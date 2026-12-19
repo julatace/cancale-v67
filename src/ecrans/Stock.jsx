@@ -38,7 +38,8 @@ import { attrCible } from '../cibleNotif.js';
 import { remettreCase, peutRemettre, resteAuStock, etatCase, annulerSortieSeule } from '../stockSortie.js';
 import { sortiesSeulesDuJour } from '../sortieExpedition.js';   // (14 déc., N° 213) « 3 paires sorties seules aujourd'hui »
 import { annoncesActuelles, annoncesVcStock, classerRangees, partagerParEtat } from '../stockAnnonces.js';
-import { fichesAPoster, statutEtagere } from '../etagereStatut.js';   // (1er déc., etagere-a-poster) « À poster » sur l'étagère
+import { fichesAPoster, statutEtagere } from '../etagereStatut.js';
+import { regleARanger } from '../stockARanger.js';   // (19 déc.) « À ranger » : en ligne, masquée, fiche à poster — une seule règle   // (1er déc., etagere-a-poster) « À poster » sur l'étagère
 import { publicationColisFraiche } from '../design/carteChiffres.js';   // (13 déc., n° 18) « Vendu, à expédier » = la publication de Ventes
 import { lireVignettesStudio } from '../enAttente/vignettes.js';
 import { pointureArticle } from '../idees29/tailles.js';   // (29 nov., idees-29) le Stock par pointure
@@ -664,7 +665,12 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // (4 déc., Julien : « ne me propose plus comme articles à ranger des articles que j'ai vendus ») Une paire VENDUE (preuve de
   // vente, toutes plateformes : `vrm_stock_vendus`) n'est JAMAIS à ranger — ni comptée, ni dans la séance, ni une case proposée.
   // Déjà rangée, elle garde sa case jusqu'à sa sortie (règles de sortie existantes) : rien n'est déplacé ici.
-  const aRanger = unParArticle(fiches.filter((f) => ((f.actuelle && f.etatAnnonce === 'enligne') || f.remise || (f.aPoster && !filtreActif)) && !f.doublure && !estVendu(f) && correspondFiltre(f)).sort((a, b) => triNum(a.numero, b.numero)), { cle: cleNum, clePhoto: photoKeyStock, estRangee: posee })
+  // ⚠️ (19 déc., Julien : « que les articles qui sont en ligne, ou qui sont en fiche de préparation avant d'être postés ») LA règle
+  // unique `regleARanger` (src/stockARanger.js) : en ligne, masquée par Vinted, fiche préparée « à poster » — rien d'autre (un retour
+  // ou un article remis qui n'est ni en ligne ni préparé n'y est plus) ; lecture pas faite ⇒ `n` null (« — »), jamais 0.
+  const regleAR = regleARanger({ fiches: fiches.slice().sort((a, b) => triNum(a.numero, b.numero)), su: !!(aa && aa.su), auMoins: !!(aa && aa.auMoins),
+    posee, estVendu, correspond: correspondFiltre, filtreActif, cle: cleNum, clePhoto: photoKeyStock });
+  const aRanger = regleAR.liste
     .map((f) => ({ ...f, aussi: [...new Set([...((ficheParCle[cleNum(f.numero)] || {}).aussi || []), ...(f.aussi || [])])] }));
   // (15 nov., Julien : « on range une ANNONCE, pas un achat ») UNE CASE PROPOSÉE PAR ARTICLE à ranger, dans l'ordre
   // de la liste, jamais la même à deux (src/ouRanger.js, `casesProposees`). Un article hors de la liste (vendu, plus
@@ -1222,8 +1228,6 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const articleRange = (a) => !!a.cle && (!!slots[a.cle] || (a.aussi || []).some((n) => !!slots[cleNum(n)]));
   const nRangees = articlesVus.filter(articleRange).length;
   const nSansNum = articlesVus.filter((a) => !a.cle).length;
-  // (4 déc.) Vendue sans case : ni rangée ni « à ranger » (elle part) — retirée du compte « à ranger ».
-  const nVenduesSansCase = articlesVus.filter((a) => a.cle && !articleRange(a) && vendus.has(a.cle)).length;
   // Les lectures qui manquent, NOMMÉES : « compte_beta sur Vinted, Leboncoin ».
   // (5 nov.) Vestiaire : la raison est dite (« jamais lu », « lue en partie »), avec le geste.
   const MOT_MANQUE_VC = { 'pas lu': 'Vestiaire (lecture ratée)', 'jamais lu': 'Vestiaire (jamais lu : ouvre « Mes articles » sur vestiairecollective.com)', 'lue en partie': 'Vestiaire (liste lue en partie : ouvre « Mes articles » jusqu’en bas)' };
@@ -1254,7 +1258,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // (14 nov., refonte — AJOUT 3) Plus de carte : une BANDE de chiffres (en ligne · rangées · à ranger)
   // posée sur le fond, les puces d'état sur une ligne, puis les filtres (petites capsules, le compte en
   // UN menu). Les mêmes nombres, les mêmes attributs ; l'explication entière reste dans sa pop-up.
-  const nARanger = nAffiche - nRangees - nSansNum - nVenduesSansCase;
+  // (19 déc.) Le même nombre que la liste « À ranger » (`regleARanger`) : en ligne + masquées + fiches à poster, sans case.
+  const nARanger = regleAR.n == null ? 0 : regleAR.n;
   // (1er déc., debutant-2 — « Pas tout lu » ne disait ni quoi ni quand) DEUX faits vrais, de la MÊME lecture (`lecture`, `aa.manque`) :
   // « Dernière lecture : il y a 2 h » (la plus ANCIENNE des lectures Vinted réussies : vraie pour toutes) et, s'il manque une lecture,
   // ce qui n'est pas lu, NOMMÉ (« Pas encore lu : eBay, Leboncoin ») — la couverture du « 1 024+ », juste sous lui.
@@ -1785,7 +1790,13 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     Icon, Photo: PhotoVinted, Mic: MicDictee, Feuille: SheetShell, dicteeOk: DICTEE_OK, mots: motsStock,
     nombres: { etat: lecture === undefined ? 'encours' : (aa && aa.su ? nAffiche : 'passu'), attente: lecture === undefined,
       enLigne: aa && aa.su && !(aa.auMoins && nAffiche === 0) ? nAffiche : null, auMoins: !!(aa && aa.auMoins), rangees: nRangees },
-    aRanger, meubles: meublesVus, ficheDe: (k) => ficheParCle[k] || null, cleDe: cleDeFiche, ouEst, estVendu,
+    aRanger, meubles: meublesVus,
+    // (19 déc., stock-a-ranger) « À ranger » en groupes (en ligne · masquées · à poster) : la règle `regleARanger`, ses lignes
+    // prêtes à dessiner (N°, photo, doublon — le seul rouge), et « pas su » (`n` null) jamais dit 0.
+    aRangerInfo: { su: regleAR.su, n: regleAR.n, auMoins: regleAR.auMoins, attente: lecture === undefined,
+      lignes: aRanger.map((f) => { const k = cleDeFiche(f); return { key: 'ar:' + k, cle: k, numero: f.numero, titre: f.title || '', photo: f.photo || null, groupe: f.groupeARanger,
+        double: doublonsStock.has(k), statut: f.groupeARanger === 'aposter' ? 'aposter' : 'enligne', taille: vendReel() === 'sneakers' ? extractSize(f.title || '') : null,
+        ids: f.id && !String(f.id).includes(':') ? [String(f.id)] : [], ...reperesSC(f) }; }) }, ficheDe: (k) => ficheParCle[k] || null, cleDe: cleDeFiche, ouEst, estVendu,
     peutRanger: (k) => aRanger.some((f) => cleDeFiche(f) === k),
     occupee: (mid, i) => !!occupant(mid, i) || !!noteeIci(mid, i),
     occupantNum: (mid, i) => { const o = occupant(mid, i); return o ? String(o.numero) : (noteeIci(mid, i) || null); },
