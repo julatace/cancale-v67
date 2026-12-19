@@ -38,7 +38,7 @@ doublons de Vinted (CLAUDE.md §3 le refuse) — le commentaire de `src/enAttent
   toile rendue (`width = 0`) après chaque photo. Ce qui ne dépend que de la clé et de l'identifiant est gardé (forme de la
   clé, directions fines, motif fin d'un identifiant : les 4 derniers). Boucles : tableaux typés, champ évalué ligne par
   ligne sans tableau plein, `decaler` et l'estimation du PSNR sur des points de mesure, UNE écriture de l'image.
-- **Extension 5.707.0** : la règle recopiée (`<filigrane-cle-regle>`, `audit-marque-cle-lue --recopie`), `soft3` passé à
+- **Extension 5.721.0** : la règle recopiée (`<filigrane-cle-regle>`, `audit-marque-cle-lue --recopie`), `soft3` passé à
   l'accord des photos ; lecture dans le service worker (hors de toute page).
 
 ## Mesures (photos INVENTÉES dans le dépôt ; deux vraies photos restées hors dépôt)
@@ -88,4 +88,4 @@ qu'avec la v2 — pas mesuré sur un vrai iPhone.
 - `audit-numeros-filigrane`, `audit-marque-cle-lue`, `audit-vente-email-marque`, `audit-republier-main`, `audit-identite`,
   `audit-attente-photos`, `audit-reglages-donnees` : verts.
 
-Geste de Julien : installer l'extension 5.707.0.
+Geste de Julien : installer l'extension 5.721.0.

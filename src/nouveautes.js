@@ -205,7 +205,7 @@ export const NOUVEAUTES = Object.freeze([
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
   // (16 déc., messages-restes) repris de #2031 : la raison sur la carte d'offre, « Toutes · Non lues » partout.
   { id: 'messages-offre-raison', date: '2026-12-16', titre: 'L’offre dit pourquoi elle est grisée', phrase: 'Une ligne sur la carte ; filtres « Toutes · Non lues ».', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
-  // (16 déc., filigrane-irregulier) docs/passation/2026-12-16-filigrane-irregulier.md : marque v3 sans tuile, lue sur la vignette de l'e-mail, accord des photos (ext. 5.707.0).
+  // (16 déc., filigrane-irregulier) docs/passation/2026-12-16-filigrane-irregulier.md : marque v3 sans tuile, lue sur la vignette de l'e-mail, accord des photos (ext. 5.721.0).
   { id: 'filigrane-v3', date: '2026-12-16', titre: 'Filigrane plus sûr et invisible', phrase: 'Reconnu même sur la petite photo des e-mails de vente.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
   { id: 'robot-infos', date: '2026-12-16', titre: 'Le robot dit ce qu’il fait maintenant', phrase: 'Touche-le : pause et heure, file, ce qu’il a fait.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
