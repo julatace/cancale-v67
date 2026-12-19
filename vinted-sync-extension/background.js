@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.710.0';
+const CODE_VERSION = '5.716.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -9381,6 +9381,12 @@ async function vintedGet(acc, endpoint, options = {}) {
   // 5.676 (`boiteapprise`) : une adresse ABSOLUE d'un hôte de Vinted (la boîte apprise) part telle quelle ; toute autre est refusée.
   const absG = /^https:\/\/(?:www|api)\.vinted\.(?:fr|com|it|de)\//.test(String(endpoint || ''));
   if (/^https?:/i.test(String(endpoint || '')) && !absG) return { status: 0, ok: false, json: null };
+  // ⚠️ 5.716 (19 déc., banc extension-gestes B, rouge sur la 5.706) : SA réponse « Non » aux jetons (`accordjetons`) laisse les
+  //    comptes SANS `access_token` (la base ne les garde plus) — la lecture par jeton partait « Bearer undefined » ⇒ 401 à
+  //    chaque fois : le PDF d'un bordereau commandé n'arrivait JAMAIS (« Vinted n'expose pas encore l'expédition », faux),
+  //    l'adresse d'envoi, la transaction… Sans jeton, la lecture part de SA page vinted.fr (`vintedPage`, GET seulement,
+  //    le compte de l'onglet revérifié, une requête à la fois) — jamais un jeton inventé, jamais une autre session.
+  if (!(acc && acc.access_token) && !absG) { noterDiag('lecture_sans_jeton_page'); return vintedPage(acc || {}, 'GET', endpoint, null, { timeoutMs: options.timeoutMs || 30000, travail: false }); }
   const cibleG = absG ? String(endpoint) : `https://${acc.domain || 'www.vinted.fr'}${endpoint}`;
   return requeteVinted('api', async () => {
     try {
