@@ -7,10 +7,10 @@ require('./_porte-banc.cjs');
 //
 //  Base INVENTÉE (`design-passe.cjs`), garde réseau. Pour CHAQUE profil, 390 sombre (tactile) ET 1512 sombre, avec la barre posée de
 //  Julien (« Aujourd'hui · Annonces · Ventes · Vinted ») :
-//    S1  la barre du bas (390) : un seul site prouvé ⇒ la barre globale (Aujourd'hui · Annonces · Ventes · Achats · Argent, sans
-//        « Plus ») ; deux sites ou plus ⇒ SA barre (Vinted gardé) ; eBay relié parmi plusieurs sites, rien posé ⇒ la barre eBay ;
-//    S2  la colonne (1512) : aucune entrée de site en tête pour un seul site ; l'entrée Vinted pour plusieurs ;
-//    S3  « Modifier la barre » : aucun onglet de site offert pour un seul site, ceux des sites prouvés sinon ;
+//    S1  la barre du bas (390) : TOUJOURS Aujourd'hui · Annonces · Ventes · Achats · Argent, sans « Plus » (audit de design §1.4 :
+//        un site n'y entre jamais, Argent y reste — même eBay relié, même avec la barre posée « … · Vinted ») ;
+//    S2  la colonne (1512) : la même tête ; le groupe « Sites » (tuile de logo) SEULEMENT pour plusieurs sites, avec CES sites ;
+//    S3  le Menu (« Plus ») : le groupe « Sites » seulement pour plusieurs sites ; « Modifier la barre » n'offre aucun site ;
 //    S4  (plusieurs sites) l'onglet Vinted : la page v3 (tuiles, groupe Comptes), le « +59 à confirmer » publié par Annonces,
 //        aucune liste d'articles recopiée (aucune image), chaque cible ≥ 44 px ;
 //    S5  aucune erreur de page.
@@ -50,10 +50,10 @@ function profil(b0, { vinted, sites = [], ebayRelie = false, pose = true }) {
 const PROFILS = [
   { id: 'vinted1', nom: 'Vinted seul, 1 compte', vinted: 1, attendu: 'global' },
   { id: 'vinted5', nom: 'Vinted seul, 5 comptes', vinted: 5, attendu: 'global' },
-  { id: 'vinted-lbc', nom: 'Vinted + Leboncoin', vinted: 2, sites: ['leboncoin'], attendu: 'sites' },
+  { id: 'vinted-lbc', nom: 'Vinted + Leboncoin', vinted: 2, sites: ['leboncoin'], attendu: 'sites', espaces: ['leboncoin', 'vinted'] },
   { id: 'lbc', nom: 'Leboncoin seul', vinted: 0, sites: ['leboncoin'], attendu: 'global' },
-  { id: 'tous', nom: 'les quatre sites (eBay relié), rien posé', vinted: 3, sites: ['leboncoin', 'vestiaire', 'ebay'], ebayRelie: true, pose: false, attendu: 'ebay' },
-  { id: 'tous-pose', nom: 'les quatre sites, barre posée', vinted: 3, sites: ['leboncoin', 'vestiaire', 'ebay'], ebayRelie: true, attendu: 'sites' },
+  { id: 'tous', nom: 'les quatre sites (eBay relié), rien posé', vinted: 3, sites: ['leboncoin', 'vestiaire', 'ebay'], ebayRelie: true, pose: false, attendu: 'sites', espaces: ['ebay', 'leboncoin', 'vestiaire', 'vinted'] },
+  { id: 'tous-pose', nom: 'les quatre sites, barre posée', vinted: 3, sites: ['leboncoin', 'vestiaire', 'ebay'], ebayRelie: true, attendu: 'sites', espaces: ['ebay', 'leboncoin', 'vestiaire', 'vinted'] },
   { id: 'nouveau', nom: 'nouveau, rien', vinted: 0, attendu: 'global' },
 ].filter((p) => !process.env.PROFILS || process.env.PROFILS.split(',').includes(p.id));
 const LARGEURS = (process.env.LARGEURS || '390,1512').split(',').map(Number);
@@ -73,10 +73,12 @@ async function un(nav, b0, p, W, erreursTout) {
   await pret(pg);
   if (W < 600) {
     const ids = await barre(pg);
-    const att = p.attendu === 'global' ? GLOBALE : p.attendu === 'ebay' ? ['journee', 'paires', 'ventes', 'achats', 'ebay'] : [...JULIEN, '__plus'];
-    dit(ids && ids.join(',') === att.join(','), `S1 ${t} barre ${p.attendu === 'global' ? 'globale, aucun onglet de site' : p.attendu === 'ebay' ? 'eBay par défaut' : 'avec Vinted'} : ${att.join(' · ')}`, ids);
+    dit(ids && ids.join(',') === GLOBALE.join(','), `S1 ${t} la barre : ${GLOBALE.join(' · ')}, aucun site, Argent dedans`, ids);
     await pg.screenshot({ path: path.join(SHOTS, `${p.id}-${W}-sombre-barre.png`) });
     await aller(pg, 'menu');
+    const grp = await pg.evaluate(() => [...document.querySelectorAll('[data-groupe-sites]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-groupe-sites')));
+    dit(grp.join(',') === (p.espaces || []).join(','), `S3 ${t} le Menu : groupe « Sites » ${p.espaces ? p.espaces.join(', ') : 'absent'}`, grp);
+    await pg.screenshot({ path: path.join(SHOTS, `${p.id}-${W}-sombre-menu.png`) });
     if (await pg.locator('[data-onglets-modifier-ouvrir]').count()) {
       await pg.locator('[data-onglets-modifier-ouvrir]').first().scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {});
       await pg.locator('[data-onglets-modifier-ouvrir]').first().tap({ timeout: 8000 }).catch(() => {});
@@ -84,13 +86,12 @@ async function un(nav, b0, p, W, erreursTout) {
     }
     const autres = await pg.evaluate(() => { const f = document.querySelector('[data-onglets-autres]'); return f ? f.getAttribute('data-onglets-autres') : null; });
     const offerts = (autres || '').split(',').filter((x) => SITES_IDS.includes(x));
-    if (p.attendu === 'global') dit(autres !== null && offerts.length === 0, `S3 ${t} « Modifier la barre » n’offre aucun onglet de site`, autres);
-    else dit(autres !== null && offerts.includes('vinted') || offerts.length >= 1, `S3 ${t} « Modifier la barre » offre les onglets des sites prouvés`, autres);
+    dit(autres !== null && offerts.length === 0, `S3 ${t} « Modifier la barre » n’offre aucun site`, autres);
   } else {
     const tete = await colonne(pg);
-    if (p.attendu === 'global') dit(tete && tete.join(',') === 'journee,annonces,ventes,achats,compta', `S2 ${t} colonne globale, aucune entrée de site en tête`, tete);
-    else if (p.attendu === 'sites') dit(tete && tete.includes('espace_vinted'), `S2 ${t} l’entrée Vinted en tête de la colonne`, tete);
-    else dit(!!tete, `S2 ${t} la colonne par défaut`, tete);
+    dit(tete && tete.join(',') === 'journee,annonces,ventes,achats,compta', `S2 ${t} tête de la colonne globale, aucun site, Argent dedans`, tete);
+    const grp = await pg.evaluate(() => [...document.querySelectorAll('[data-n-laterale] [data-groupe-sites]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-groupe-sites')));
+    dit(grp.join(',') === (p.espaces || []).join(','), `S2 ${t} la colonne : groupe « Sites » ${p.espaces ? p.espaces.join(', ') : 'absent'}`, grp);
     await pg.screenshot({ path: path.join(SHOTS, `${p.id}-${W}-sombre-colonne.png`) });
   }
   if (p.attendu !== 'global' && p.vinted) {
