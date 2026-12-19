@@ -668,24 +668,28 @@ export const CODE_RE = /^[A-HJ-NP-Z2-9]{8}$/;
 // 360 ms, sans rebond), un éclat de 10 points s'ouvre une fois, le code s'écrit lettre à lettre (40 ms d'écart).
 // `prefers-reduced-motion` : un fondu seul (communaute.css). Copier · Partager (feuille du téléphone) · C'est bon.
 export const initialesGroupe = (nom) => String(nom || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((m) => Array.from(m)[0].toUpperCase()).join('') || '·';
+// Les dix éclats de la célébration, nommés par leur direction (une liste fixe : la clé est le nom, jamais la position).
+const ECLATS = ['n', 'nne', 'ne', 'e', 'se', 's', 'so', 'o', 'no', 'nno'];
+// Chaque lettre du code porte une clé de CONTENU : la lettre et son occurrence (« S1 », « S2 »), jamais l'index du map.
+export const lettresCode = (code) => { const vus = {}; return Array.from(code).map((ch, rang) => { vus[ch] = (vus[ch] || 0) + 1; return { ch, rang, cle: ch + vus[ch] }; }); };
 function GroupeCree({ g, onFini }) {
   const [copie, setCopie] = useState('');
   const code = codeLisible(g.code);
   const copier = async () => { try { await navigator.clipboard.writeText(code); setCopie(tr('gc.copie')); } catch (_) { setCopie(tr('l13.cm.copieImpossible')); } };
   const partager = async () => {
     const text = tr('gc.partageTexte', { nom: g.nom, code });
-    if (navigator.share) { try { await navigator.share({ text }); } catch (_) {} return; }
+    if (typeof navigator.share === 'function') { try { await navigator.share({ text }); } catch (_) {} return; }
     copier();
   };
   return <div className="vrm-gc-cree" role="status" data-gc-cree={g.id}>
     <div className="vrm-gc-cree-scene" aria-hidden="true">
-      <span className="vrm-gc-cree-eclat">{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ '--i': i }} />)}</span>
+      <span className="vrm-gc-cree-eclat">{ECLATS.map((nom, rang) => <i key={nom} style={{ '--i': rang }} />)}</span>
       <span className="vrm-gc-cree-badge">{initialesGroupe(g.nom)}</span>
     </div>
     <h3>{tr('gc.creeTitre')}</h3>
     <b className="vrm-gc-cree-nom">{g.nom}</b>
     <p className="vrm-cm-note">{tr('gc.creeSous')}</p>
-    <div className="vrm-gc-cree-code" data-gc-cree-code={g.code} aria-label={code}>{Array.from(code).map((ch, i) => <span key={i} style={{ '--i': i }} aria-hidden="true">{ch}</span>)}</div>
+    <div className="vrm-gc-cree-code" data-gc-cree-code={g.code} aria-label={code}>{lettresCode(code).map((l) => <span key={l.cle} style={{ '--i': l.rang }} aria-hidden="true">{l.ch}</span>)}</div>
     <div className="vrm-cm-ligne-boutons vrm-gc-cree-actions">
       <button type="button" onClick={copier} data-gc-cree-copier="">{copie || tr('gc.copier')}</button>
       <button type="button" onClick={partager} data-gc-cree-partager="">{tr('gc.partager')}</button>
