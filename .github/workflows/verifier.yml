@@ -337,6 +337,13 @@ jobs:
           BANC_PORT: '10060'
           BANC_CAPTURE: e2e-captures
         run: node scripts/bancs/e2e-extension.cjs
+      - name: Lancer le banc extension-simulee
+        # (19 déc.) La vraie extension seule en conditions simulées : 3 comptes (3, 250, 1 500 annonces), garde du compte,
+        # plafond, 429, 403 + DataDome, fond tué, deux onglets, chaque bouton du panneau, iPhone (docs/passation/2026-12-19-extension-simulee.md).
+        if: always()
+        env:
+          BANC_PORT: '10061'
+        run: node scripts/bancs/extension-simulee.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
