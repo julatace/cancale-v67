@@ -477,6 +477,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **19 déc. · Ventes plus rapide : les lectures des 2 dernières ouvertures repartent dès l'entrée (`src/lecturesAvance.js`, ratée ⇒ l'app relit, no-store jamais servie)** ; le froid reste aux octets d'App · `2026-12-19-ventes-rapide.md` · geste : aucun.
 - **19 déc. · Train 2 (`claude/train2-19dec`, ext. 5.706.0)** : 13 lots fusionnés après le train du 18 déc. (#2262 à #2274 et `messages-ordi-suite`) ; une seule version, 5.706.0, pour `repubchoix` (5.705 jamais servie) et `accordjetons` ; détail de chaque lot : sa ligne ci-dessous ou `historique-divers.md` (fin). Geste : installer la 5.706.0.
 - **18 déc. · Communauté : palmarès par critère (ventes, vendu, paniers, achats, dépensé) × jour/semaine/mois/année, montants SEULEMENT après « Partager mes montants » (défaut non) ; groupe créé animé ; une notification par demande Discord, sans pseudo** (brouillon 068, PAS appliqué, indépendant de 066/067). `2026-12-18-communaute-suite.md`. Geste : coller 068.
 - **18 déc. · Statuts d'Annonces, Ventes, Achats : UN composant (`src/natif/StatutsChoix.jsx`), une ligne de puces avec leurs nombres (B) au téléphone** ; A (segmenté + ⋯) et C (titre-menu) essayables par `vrm_statuts_forme`. `2026-12-18-statuts-maquettes.md`. Geste : aucun.
