@@ -735,4 +735,8 @@ export default {
   "versement.lbcSans": { one: "{n} venta de Leboncoin sin fecha de venta: en ningún periodo por ahora (la extensión la recoge en leboncoin.fr).", other: "{n} ventas de Leboncoin sin fecha de venta: en ningún periodo por ahora (la extensión las recoge en leboncoin.fr)." },
   "versement.dac7Si": "sin fecha de recepción cuentan",
   "compta.couvertureAilleurs": "vendido en otro sitio",
+  "compta.r.delai": "Cuántos días entre la venta y el dinero recibido, sitio por sitio",
+  "compta.r.chargesVide": "Cajas, suscripciones, gastos: nada anotado",
+  "compta.r.packs": "Opcional: lo que pagas a las plataformas",
+  "compta.r.bilan": "Vendido, recibido, gastado, beneficio, mejor cuenta — en PDF",
 };
