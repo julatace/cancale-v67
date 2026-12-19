@@ -67,6 +67,7 @@ function partieA(sqlTexte) {
 }
 
 // ── B / C. LA ROUTE ──
+const jourParisAudit = (n) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date(Date.now() - n * 864e5));
 function fauxMonde({ moi, base, baseAbsente = false, appels }) {
   const users = [
     { id: PROPRIO, email: 'proprio@exemple.test', created_at: '2026-10-10T10:00:00Z', last_sign_in_at: new Date(Date.now() - 864e5).toISOString(), email_confirmed_at: '2026-10-10T10:00:00Z' },
@@ -90,6 +91,16 @@ function fauxMonde({ moi, base, baseAbsente = false, appels }) {
     if (u.pathname === '/auth/v1/admin/users') return Response.json({ users });
     if (u.pathname === '/rest/v1/rpc/vrm_admin_technique') return baseAbsente ? new Response('{"code":"PGRST202"}', { status: 404 }) : Response.json(base);
     if (u.pathname === '/rest/v1/rpc/vrm_usage_vendeurs') return Response.json([]);
+    if (u.pathname === '/rest/v1/app_data' && /id=eq\.vrm_fiabilite/.test(decodeURIComponent(u.search))) {
+      // (19 déc.) La fiabilité : la forme v1 servie telle que la route la projette (owner, jours) ; des pièges dedans.
+      const j0 = jourParisAudit(0), j1 = jourParisAudit(1);
+      return Response.json([
+        { owner: PROPRIO, jours: { [j1]: { ventes: { e: 'pas_su', r: 'session' } }, [j0]: { ventes: { e: 'sur' }, benefice: { e: 'partiel', r: 'prix_achat_manquant' }, colis: { e: 'perime', r: 'lecture_ancienne' }, 'Notion PIEGE': { e: 'sur' } } } },
+        { owner: AUTRE, jours: { [j0]: { ventes: { e: 'pas_su', r: 'Raison PIEGE libre' }, benefice: { e: 'sur' } } } },
+        { owner: '00000000-0000-0000-0000-000000000000', jours: { [j0]: { ventes: { e: 'pas_su', r: 'neutre' } } } },
+        { owner: 'cccccccc-0000-4000-8000-000000000099', jours: { [j0]: { ventes: { e: 'pas_su', r: 'inconnu' } } } },
+      ]);
+    }
     if (u.pathname.startsWith('/rest/v1/')) return Response.json([]);
     return new Response('?', { status: 404 });
   };
@@ -132,9 +143,18 @@ async function partieBC(base, handler, lib) {
   const fuites = PIEGES.filter((p) => JSON.stringify(corps).includes(p)).concat(sansComptes.includes('@') ? ['@ hors de la liste des comptes'] : []);
   dit(fuites.length === 0, 'B5 aucun contenu ne sort ; l’e-mail seulement dans la liste des comptes', fuites.join(', '));
   const champsCompte = corps.comptes && corps.comptes[0] ? Object.keys(corps.comptes[0]).sort().join(',') : '';
-  dit(champsCompte === 'abonnement,actionsHeure,actionsJour,connecte,courbe,cree,derniereVisite,ecritures30,email,emails30,extension,id,joursActifs30,lectures30,lecturesHeure,lignes,notifs30,notifsEchec30,octets,proprietaire,pseudos,sites', 'B6 une rangée par compte : des nombres et l’identification déjà montrée, rien d’autre', champsCompte);
+  dit(champsCompte === 'abonnement,actionsHeure,actionsJour,connecte,courbe,cree,derniereVisite,ecritures30,email,emails30,extension,fiabilite,fiabiliteFaibles,id,joursActifs30,lectures30,lecturesHeure,lignes,notifs30,notifsEchec30,octets,proprietaire,pseudos,sites', 'B6 une rangée par compte : des nombres et l’identification déjà montrée, rien d’autre', champsCompte);
   const a = (corps.comptes || []).find((c) => c.id === PROPRIO) || {};
   dit(a.octets > 0 && a.actionsJour === 7 && a.ecritures30 === 30 && Array.isArray(a.courbe) && a.courbe.length === 14 && typeof a.pseudos === 'number', 'B7 les nombres du propriétaire (poids, actions, écritures, courbe 14 j)', JSON.stringify(a));
+  // D la fiabilité des données : par notion, raisons (des CODES), score par compte, tendance 30 j ; neutre et inconnus écartés.
+  const fi = corps.fiabilite || {};
+  const nv = Object.fromEntries((fi.notions || []).map((o) => [o.notion, o]));
+  dit(fi.mesures === 2 && nv.ventes && nv.ventes.utilisateurs === 2 && nv.ventes.sur === 1 && nv.ventes.pas_su === 1 && nv.ventes.partSur === 50 && nv.benefice && nv.benefice.partiel === 1 && !Object.keys(nv).some((k) => /PIEGE/.test(k)), 'D1 par notion : la part des vendeurs aux chiffres sûrs (neutre, inconnu et code illisible écartés)', JSON.stringify(fi.notions));
+  dit(Array.isArray(fi.raisons) && fi.raisons.map((x) => x.raison).sort().join(',') === 'lecture_ancienne,prix_achat_manquant', 'D2 les raisons : des codes seulement (une raison libre est écartée)', JSON.stringify(fi.raisons));
+  dit(a.fiabilite === 50 && JSON.stringify(a.fiabiliteFaibles) === '["colis","benefice"]', 'D3 le score du compte et ses notions faibles (périmé avant partiel)', JSON.stringify([a.fiabilite, a.fiabiliteFaibles]));
+  const tf = fi.tendance || [];
+  dit(tf.length === 30 && tf[29].utilisateurs === 2 && tf[29].partSur === 50 && tf[28].utilisateurs === 1 && tf[28].partSur === 0 && tf[0].partSur === null, 'D4 la tendance sur 30 jours (un jour sans mesure = « — », jamais 0)', JSON.stringify(tf.slice(-3)));
+  dit(appels.some((x) => /id=eq\.vrm_fiabilite&select=owner,jours:data->jours/.test(x.chemin)), 'D5 la fiabilité est lue en projection (owner, jours), jamais la ligne entière');
   dit(!appels.some((x) => entiere(x.chemin)), 'B8 aucune ligne entière lue (§4.4)', appels.filter((x) => entiere(x.chemin)).map((x) => x.chemin).join(' ; '));
   dit(corps.supabase === null && corps.raisons && corps.raisons.supabase === 'pat-absent' && corps.vercel === null && corps.raisons.vercel === 'jeton-absent', 'C1 sans jetons : « — » et la raison (jamais 0)', JSON.stringify(corps.raisons));
   const egress = (corps.limites || []).find((l) => l.cle === 'supabaseEgress') || {};
@@ -176,6 +196,8 @@ const MUTATIONS = {
   'e-mail hors de la liste': ['lib', 'vendeursActifs: actifs, mau,', 'vendeursActifs: actifs, contact: Array.isArray(lu.comptes) && lu.comptes[0] ? lu.comptes[0].email : null, mau,'],
   '0 à la place de « pas su »': ['lib', "ligne('supabaseEgress', sp ? sp.egressMois : null,", "ligne('supabaseEgress', sp ? sp.egressMois : 0,"],
   'actifs sans la base devient 0': ['lib', 'const actifs = comptes && t ? comptes', 'const actifs = comptes ? comptes'],
+  'raison libre gardée (fiabilité)': ['lib', "r: CODE.test(String(v.r || '')) ? v.r : null", 'r: v.r || null'],
+  'compte inconnu compté (fiabilité)': ['lib', "|| (comptesConnus && !comptesConnus.has(owner))) continue;", ') continue;'],
   'la 069 absente devient 0': ['lib', "if (r.status === 404) return { valeur: null, raison: 'migration-069' };", "if (r.status === 404) return { valeur: {}, raison: null };"],
   'jeton Vercel envoyé à Supabase': ['lib', "const h = { headers: { Authorization: 'Bearer ' + pat, Accept: 'application/json' } };", "const h = { headers: { Authorization: 'Bearer ' + pat + ' ' + String(env.VERCEL_TOKEN || ''), Accept: 'application/json' } };"],
 };

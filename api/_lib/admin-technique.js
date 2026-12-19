@@ -179,6 +179,52 @@ export async function lireTechniqueBase({ env, fetcher }) {
 
 // ── L'ASSEMBLAGE (fonction PURE : `lu` → ce que l'écran montre) ──
 // Rien de ce qui sort n'est recopié tel quel : chaque champ est REBÂTI, nombre par nombre, sous une liste fermée de clés.
+// ── LA FIABILITÉ DES DONNÉES (19 déc., demande de Julien) ──
+// Chaque appareil écrit UNE ligne par vendeur : `app_data` id `vrm_fiabilite` (owner = le vendeur), forme v1 :
+//   data = { v: 1, at: ISO, jours: { 'AAAA-MM-JJ' (Paris): { <notion>: { e: 'sur'|'partiel'|'perime'|'pas_su', r?: <raison> } } } }
+//   (30 derniers jours au plus, la dernière photo du jour gagne ; notion et raison : codes /^[a-z][a-z0-9_]{0,40}$/, jamais un texte).
+// La route ne lit que `owner`, `at` et `jours` (projection), agrège, et ne renvoie que des codes et des nombres.
+export const ETATS_FIABILITE = Object.freeze(['sur', 'partiel', 'perime', 'pas_su']);
+const CODE = /^[a-z][a-z0-9_]{0,40}$/;
+export function assemblerFiabilite(lignes, { maintenant = Date.now(), comptesConnus = null } = {}) {
+  if (!Array.isArray(lignes)) return null;
+  const jours = listeJours(maintenant, JOURS), dans = new Set(jours);
+  const parCompte = new Map();
+  for (const l of lignes) {
+    const owner = String((l && l.owner) || '').toLowerCase();
+    if (!UUID.test(owner) || owner === NEUTRE || (comptesConnus && !comptesConnus.has(owner))) continue;
+    const J = l.jours && typeof l.jours === 'object' && !Array.isArray(l.jours) ? l.jours : {};
+    const propre = {};
+    for (const [j, notions] of Object.entries(J)) {
+      if (!JOUR.test(j) || !dans.has(j) || !notions || typeof notions !== 'object') continue;
+      const n2 = {};
+      for (const [k, v] of Object.entries(notions)) if (CODE.test(k) && v && ETATS_FIABILITE.includes(v.e)) n2[k] = { e: v.e, r: CODE.test(String(v.r || '')) ? v.r : null };
+      if (Object.keys(n2).length) propre[j] = n2;
+    }
+    if (Object.keys(propre).length) parCompte.set(owner, propre);
+  }
+  if (!parCompte.size) return { mesures: 0, notions: [], raisons: [], comptes: {}, tendance: jours.map((j) => ({ jour: j, utilisateurs: 0, partSur: null })) };
+  const score = (n) => { const v = Object.values(n); return v.length ? Math.round((v.reduce((s, x) => s + (x.e === 'sur' ? 1 : x.e === 'partiel' ? 0.5 : 0), 0) / v.length) * 100) : null; };
+  const notions = {}, raisons = {}, comptes = {};
+  for (const [owner, J] of parCompte) {
+    const dernier = J[Object.keys(J).sort().pop()];
+    for (const [k, v] of Object.entries(dernier)) {
+      const o = notions[k] || (notions[k] = { notion: k, utilisateurs: 0, sur: 0, partiel: 0, perime: 0, pas_su: 0 });
+      o.utilisateurs++; o[v.e]++;
+      if (v.e !== 'sur' && v.r) raisons[v.r] = (raisons[v.r] || 0) + 1;
+    }
+    const rang = { pas_su: 0, perime: 1, partiel: 2 };
+    comptes[owner] = { score: score(dernier), faibles: Object.entries(dernier).filter(([, v]) => v.e !== 'sur').sort((a, b) => rang[a[1].e] - rang[b[1].e] || a[0].localeCompare(b[0])).slice(0, 3).map(([k]) => k) };
+  }
+  return {
+    mesures: parCompte.size,
+    notions: Object.values(notions).map((o) => ({ ...o, partSur: Math.round((o.sur / o.utilisateurs) * 1000) / 10 })).sort((a, b) => a.partSur - b.partSur || b.utilisateurs - a.utilisateurs).slice(0, 40),
+    raisons: Object.entries(raisons).map(([raison, n2]) => ({ raison, n: n2 })).sort((a, b) => b.n - a.n || a.raison.localeCompare(b.raison)).slice(0, 10),
+    comptes,
+    tendance: jours.map((j) => { const S = [...parCompte.values()].map((J) => J[j]).filter(Boolean).map(score).filter((x) => x != null); return { jour: j, utilisateurs: S.length, partSur: S.length ? Math.round(S.reduce((a, b) => a + b, 0) / S.length) : null }; }),
+  };
+}
+
 export function assemblerTechnique(lu, { maintenant = Date.now() } = {}) {
   const raisons = { ...(lu.raisons || {}) };
   const t = lu.base || null;
@@ -251,6 +297,11 @@ export function assemblerTechnique(lu, { maintenant = Date.now() } = {}) {
     };
   }) : null;
   if (!comptes) raisons.comptes = lu.raisonComptes || 'comptes-illisibles';
+  const fiabilite = assemblerFiabilite(lu.fiabilite, { maintenant, comptesConnus: comptes ? new Set(comptes.map((c) => String(c.id).toLowerCase())) : null });
+  if (!fiabilite) raisons.fiabilite = 'base';
+  else if (!fiabilite.mesures) raisons.fiabilite = 'fiabilite-absente';
+  if (comptes) for (const c of comptes) { const f = fiabilite && fiabilite.comptes[String(c.id).toLowerCase()]; c.fiabilite = f ? f.score : null; c.fiabiliteFaibles = f ? f.faibles : null; }
+  if (fiabilite) delete fiabilite.comptes;
 
   // L'extension : versions (sur les comptes), budgets de l'heure (somme des comptes).
   const extension = comptes ? {
@@ -316,7 +367,7 @@ export function assemblerTechnique(lu, { maintenant = Date.now() } = {}) {
   const inconnues = limites.filter((l) => l.actuel == null).map((l) => l.cle);
 
   return {
-    base, supabase: sp, vercel: vc, emails, notifications, extension, plantages, activite, produit, comptes,
+    base, supabase: sp, vercel: vc, emails, notifications, extension, plantages, activite, produit, comptes, fiabilite,
     vendeursActifs: actifs, mau, limites, etudies, premiere, premiereTechnique, inconnues, fonctions: lu.fonctions, paliers: PALIERS, raisons,
   };
 }
@@ -336,7 +387,7 @@ export function resumeArgent(p) {
   };
 }
 export async function calculerTechnique({ proprio, env = process.env, fetcher = fetchAvecDelai, maintenant = Date.now(), fonctions = 12, argent = null, prix = null }) {
-  const [b, admin, sp, vc, plantages, suppressions, arg] = await Promise.all([
+  const [b, admin, sp, vc, plantages, suppressions, arg, fiab] = await Promise.all([
     lireTechniqueBase({ env, fetcher }),
     calculerAdmin({ proprio, env, fetcher, maintenant }).catch(() => null),
     lireSupabase({ env, fetcher, maintenant }).catch(() => ({ valeur: null, raison: 'supabase-muet' })),
@@ -344,6 +395,7 @@ export async function calculerTechnique({ proprio, env = process.env, fetcher = 
     listerPlantagesTerrain({ proprio, env, fetcher }).catch(() => null),
     lireTout(env, fetcher, `app_data?owner=eq.${NEUTRE}&id=like.vrm_suppression_*&select=at:meta->>at,issue:meta->>issue`),
     (argent || ((pr) => calculerPilotage({ proprio: pr, env, fetcher, maintenant, noter: false, prix })))(proprio).then(resumeArgent).catch(() => null),
+    lireTout(env, fetcher, 'app_data?id=eq.vrm_fiabilite&select=owner,jours:data->jours'),
   ]);
   const lu = {
     base: b.valeur, raisonBase: b.raison,
@@ -351,7 +403,7 @@ export async function calculerTechnique({ proprio, env = process.env, fetcher = 
     emails: admin && admin.sante ? admin.sante.emails : null,
     ecrans: admin && admin.usage ? admin.usage.ecrans : null, boutons: admin && admin.usage ? admin.usage.boutons : null,
     supabase: sp.valeur, raisonSupabase: sp.raison, vercel: vc.valeur, raisonVercel: vc.raison,
-    plantages, desinscrits: assemblerDesinscrits(suppressions, { maintenant }), argent: arg, fonctions,
+    plantages, desinscrits: assemblerDesinscrits(suppressions, { maintenant }), argent: arg, fonctions, fiabilite: fiab,
   };
   const raisons = {};
   if (!sp.valeur) raisons.supabase = sp.raison;

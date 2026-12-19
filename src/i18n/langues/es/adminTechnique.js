@@ -185,5 +185,15 @@ export default {
   "tec.courbe.leg": "{jour} · {v}",
   "tec.courbe.aria": "{titre} en {n} días",
   "tec.pied": "Solo agregados: ningún contenido de vendedor.",
-  "tec.vide": "Nada en el periodo"
+  "tec.vide": "Nada en el periodo",
+  "tec.o.fiabilite": "Fiabilidad",
+  "tec.f.titre": "Cifras fiables, hoy",
+  "tec.f.sous": "media de {n} vendedores medidos",
+  "tec.f.notions": "Por noción: vendedores con cifras fiables",
+  "tec.f.etats": "Fiable = 1, parcial = ½, caducado o desconocido = 0.",
+  "tec.f.raisons": "Por qué no es fiable",
+  "tec.f.tendance": "Cifras fiables por día",
+  "tec.f.faibles": "Las cuentas menos fiables",
+  "tec.c.t.fiabilite": "Fiabilidad",
+  "tec.raison.fiabilite-absente": "Aún no medida"
 };

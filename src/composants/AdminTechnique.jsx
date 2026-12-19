@@ -14,7 +14,7 @@ import { GrandChiffre, DuoCases, Lab, ListeChiffres, useToucheGraphe } from '../
 import './admin-technique.css';
 
 const ROUTE = '/api/compte?mode=pilotage&quoi=technique';
-const ONGLETS = ['limites', 'base', 'services', 'comptes', 'produit'];
+const ONGLETS = ['limites', 'fiabilite', 'base', 'services', 'comptes', 'produit'];
 const RAISONS = ['migration-069', 'pat-absent', 'pat-refus', 'supabase-muet', 'supabase-journaux', 'jeton-absent', 'jeton-refus', 'vercel-muet', 'vercel-facturation', 'journal-absent', 'stats-absentes', 'cron-absent', 'comptes-illisibles', 'proprietaire', 'session'];
 // Les gestes d'administrateur (Supabase, Vercel) : seulement pour le propriétaire (l'écran ne s'ouvre que pour lui, et la consigne ne s'écrit que sous `proprio`).
 const gestesPour = (proprio) => (proprio ? { 'migration-069': 'tec.geste.069', 'pat-absent': 'tec.geste.pat', 'pat-refus': 'tec.geste.pat', 'jeton-absent': 'tec.geste.vercel', 'jeton-refus': 'tec.geste.vercel' } : {});
@@ -94,8 +94,8 @@ function Batons({ points, titre, format = nombre, attrs = null }) {
 }
 
 // Une barre horizontale : libellé, barre, valeur (et la part du total, facultative).
-function Barres({ lignes, attrs = null }) {
-  const max = Math.max(1, ...lignes.map((l) => Number(l.n) || 0));
+function Barres({ lignes, attrs = null, plafond = null }) {
+  const max = plafond || Math.max(1, ...lignes.map((l) => Number(l.n) || 0));
   return (
     <div className="n-tec-barres" {...(attrs || {})}>
       {lignes.map((l) => (
@@ -147,7 +147,7 @@ function Cohortes({ semaines }) {
   );
 }
 
-const TRIS = ['octets', 'ecritures30', 'joursActifs30', 'lectures30', 'actionsJour', 'notifs30', 'emails30', 'connecte'];
+const TRIS = ['octets', 'ecritures30', 'joursActifs30', 'fiabilite', 'lectures30', 'actionsJour', 'notifs30', 'emails30', 'connecte'];
 function TableComptes({ comptes, octetsBase }) {
   const [tri, setTri] = React.useState('octets');
   const [sens, setSens] = React.useState(-1);
@@ -168,14 +168,14 @@ function TableComptes({ comptes, octetsBase }) {
         <table className="n-tec-table" data-tec-comptes={L.length} data-tec-tri-actif={tri}>
           <thead><tr>
             <th scope="col">{tr('tec.c.compte')}</th>
-            {['octets', 'ecritures30', 'joursActifs30', 'lectures30', 'actionsJour', 'notifs30', 'emails30', 'connecte'].map((k) => <th key={k} scope="col" aria-sort={tri === k ? (sens < 0 ? 'descending' : 'ascending') : 'none'}><button type="button" onClick={() => choisir(k)}>{tr('tec.c.t.' + k)}</button></th>)}
+            {['octets', 'ecritures30', 'joursActifs30', 'fiabilite', 'lectures30', 'actionsJour', 'notifs30', 'emails30', 'connecte'].map((k) => <th key={k} scope="col" aria-sort={tri === k ? (sens < 0 ? 'descending' : 'ascending') : 'none'}><button type="button" onClick={() => choisir(k)}>{tr('tec.c.t.' + k)}</button></th>)}
           </tr></thead>
           <tbody>{L.map((c) => (
             <tr key={c.id} data-tec-compte="" data-octets={c.octets == null ? '' : c.octets}>
               <th scope="row"><span className="n-tec-mail">{c.email || '—'}</span>{c.proprietaire ? <span className="n-tec-toi">{tr('tec.c.toi')}</span> : null}<small className="n-tec-gris">{sitesTxt(c)} · {ext(c)} · {offre(c)}</small></th>
               <td><b>{octets(c.octets)}</b><small>{octetsBase && c.octets != null ? tr('tec.c.part', { p: pctTxt(pct(c.octets, octetsBase)) }) : nb(c.lignes)}</small></td>
               <td><span className="n-tec-avec-etincelle"><Etincelle valeurs={c.courbe}/>{nb(c.ecritures30)}</span></td>
-              <td>{nb(c.joursActifs30)}</td><td>{nb(c.lectures30)}</td><td>{nb(c.actionsJour)}</td>
+              <td>{nb(c.joursActifs30)}</td><td data-tec-fiab={c.fiabilite == null ? '' : c.fiabilite}>{c.fiabilite == null ? '—' : pctTxt(c.fiabilite)}{c.fiabiliteFaibles && c.fiabiliteFaibles.length ? <small>{c.fiabiliteFaibles.join(' · ')}</small> : null}</td><td>{nb(c.lectures30)}</td><td>{nb(c.actionsJour)}</td>
               <td>{nb(c.notifs30)}{c.notifsEchec30 ? <small>{tr('tec.s.depErreurs', { n: nombre(c.notifsEchec30) })}</small> : null}</td>
               <td>{nb(c.emails30)}</td><td>{quand(c.connecte)}</td>
             </tr>))}</tbody>
@@ -278,6 +278,25 @@ export default function AdminTechnique({ entetes = () => ({}), proprio = false }
           <ListeChiffres attrs={{ 'data-tec-etudies': '' }} lignes={d.etudies.map((s) => ({ cle: s.cle, libelle: nomLimite(s.cle), valeur: s.sorte === 'contrat' ? tr('tec.l.sorte.contrat') : tr('tec.l.casseA', { n: '≈\u202f' + nombre(s.casseA) }) }))}/>
           <p className="n-tec-note">{tr('tec.l.regle')}</p>
         </> : null}
+
+        {!lecture && onglet === 'fiabilite' ? (() => {
+          const f = d.fiabilite;
+          if (!f || !f.mesures) return <PasSu raison={R.fiabilite}/>;
+          const tj = (f.tendance || []).filter((x) => x.partSur != null);
+          const auj = tj.length ? tj[tj.length - 1] : null;
+          return <>
+            <GrandChiffre libelle={tr('tec.f.titre')} valeur={auj ? pctTxt(auj.partSur) : null} sous={tr('tec.f.sous', { n: nombre(f.mesures) })} attrs={{ 'data-tec-fiab-heros': auj ? String(auj.partSur) : '' }}/>
+            <Lab>{tr('tec.f.notions')}</Lab>
+            <Barres plafond={100} attrs={{ 'data-tec-fiab-notions': f.notions.length }} lignes={f.notions.map((o) => ({ cle: o.notion, libelle: o.notion, n: o.partSur, texte: `${pctTxt(o.partSur)} · ${nombre(o.utilisateurs)}` }))}/>
+            <p className="n-tec-note">{tr('tec.f.etats')}</p>
+            <Lab>{tr('tec.f.raisons')}</Lab>
+            {f.raisons.length ? <ListeChiffres attrs={{ 'data-tec-fiab-raisons': f.raisons.length }} lignes={f.raisons.map((x) => ({ cle: x.raison, libelle: x.raison, valeur: tr('tec.s.comptes', { n: nombre(x.n) }) }))}/> : <p className="n-tec-note">{tr('tec.vide')}</p>}
+            <Lab>{tr('tec.f.tendance')}</Lab>
+            {tj.length > 1 ? <Courbe titre={tr('tec.f.tendance')} points={tj.map((x) => ({ jour: x.jour, n: x.partSur }))} format={(v) => pctTxt(v)} attrs={{ 'data-tec-fiab-tendance': tj.length }}/> : <p className="n-tec-note">{tr('tec.vide')}</p>}
+            <Lab>{tr('tec.f.faibles')}</Lab>
+            {(() => { const L = (d.comptes || []).filter((c) => c.fiabilite != null).sort((x, y) => x.fiabilite - y.fiabilite).slice(0, 8); return L.length ? <ListeChiffres attrs={{ 'data-tec-fiab-comptes': L.length }} lignes={L.map((c) => ({ cle: c.id, libelle: `${c.email || '—'}${c.fiabiliteFaibles && c.fiabiliteFaibles.length ? ' · ' + c.fiabiliteFaibles.join(', ') : ''}`, valeur: pctTxt(c.fiabilite) }))}/> : null; })()}
+          </>;
+        })() : null}
 
         {!lecture && onglet === 'base' ? (!b ? <PasSu raison={R.base}/> : <>
           <GrandChiffre libelle={tr('tec.b.taille')} valeur={octets(b.octets)} sous={tr('tec.b.sous', { fichiers: b.stockage ? octets(b.stockage.octets) : '—', connexions: b.connexions ? nombre(b.connexions.total) : '—', max: b.maxConnexions == null ? '—' : nombre(b.maxConnexions) })} attrs={{ 'data-tec-taille': String(b.octets || '') }}/>

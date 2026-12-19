@@ -185,5 +185,15 @@ export default {
   "tec.courbe.leg": "{jour} · {v}",
   "tec.courbe.aria": "{titre} über {n} Tage",
   "tec.pied": "Nur Aggregate: keine Inhalte von Verkäufern.",
-  "tec.vide": "Nichts im Zeitraum"
+  "tec.vide": "Nichts im Zeitraum",
+  "tec.o.fiabilite": "Verlässlichkeit",
+  "tec.f.titre": "Verlässliche Zahlen, heute",
+  "tec.f.sous": "Schnitt über {n} gemessene Verkäufer",
+  "tec.f.notions": "Pro Begriff: Verkäufer mit verlässlichen Zahlen",
+  "tec.f.etats": "Verlässlich = 1, teilweise = ½, veraltet oder unbekannt = 0.",
+  "tec.f.raisons": "Warum es nicht verlässlich ist",
+  "tec.f.tendance": "Verlässliche Zahlen pro Tag",
+  "tec.f.faibles": "Die am wenigsten verlässlichen Konten",
+  "tec.c.t.fiabilite": "Verlässlichkeit",
+  "tec.raison.fiabilite-absente": "Noch nicht gemessen"
 };

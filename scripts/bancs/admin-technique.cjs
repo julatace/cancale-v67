@@ -167,15 +167,20 @@ const BRUT = () => {
   const vercel = { deploiements: { h24: 4, erreurs24: 0, jours: Array.from({ length: 7 }, (_, k) => ({ jour: jour(6 - k), n: [3, 6, 2, 9, 4, 5, 4][k] })) }, services: { invocations: { quantite: 412000, unite: 'Invocations' }, transfert: { quantite: 18.4, unite: 'GB' } }, raisonServices: null, jourDuMois: 19 };
   const plantages = [{ jour: jour(3), types: [{ n: 2, garde: 1 }] }, { jour: jour(11), types: [{ n: 1, garde: 0 }] }];
   const argent = { mensuelCentimes: 14592, source: 'ok', abonnes: 8, impayes: 0, essais: { enCours: 4, finis: 9, convertis: 5, taux: 55.6 }, passages30: 3, departs30: 1, desabonnementsMois: 1, courbe: null };
-  return { comptes, base, emails, supabase, vercel, plantages, argent };
+  // La fiabilité (forme v1 de `vrm_fiabilite`, inventée) : 5 notions, 30 jours, des raisons en codes.
+  const jp = (n) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date(Date.now() - n * 864e5));
+  const NOTIONS = [['ventes', 0.92], ['benefice', 0.55], ['colis', 0.8], ['urssaf', 0.7], ['achats', 0.6]];
+  const RAISONS = { benefice: 'prix_achat_manquant', colis: 'lecture_ancienne', urssaf: 'versement_sans_date', achats: 'recu_absent', ventes: 'session_expiree' };
+  const fiabilite = comptes.filter((_, k) => k % 6 !== 5).map((c) => ({ owner: c.id, jours: Object.fromEntries(Array.from({ length: 30 }, (_, n) => [jp(29 - n), Object.fromEntries(NOTIONS.map(([k, p]) => { const x = hasard(); const e = x < p + n * 0.003 ? 'sur' : x < p + 0.15 ? 'partiel' : x < p + 0.22 ? 'perime' : 'pas_su'; return [k, e === 'sur' ? { e } : { e, r: RAISONS[k] }]; }))])) }));
+  return { comptes, base, emails, supabase, vercel, plantages, argent, fiabilite };
 };
 const TECHNIQUE = (variante) => {
   const b = BRUT();
   const ecrans = [['journee', 940], ['annonces', 610], ['ventes', 520], ['colis', 300], ['argent', 190]].map(([ecran, ouvertures]) => ({ ecran, ouvertures, medianeMs: 600 }));
   const boutons = [['action:imprimer', 1840], ['geste:republier', 912], ['plus:favoris-ext', 455]].map(([geste, n]) => ({ geste, n }));
   const lu = variante === 'sans-069'
-    ? { base: null, raisonBase: 'migration-069', comptes: b.comptes, emails: b.emails, ecrans, boutons, supabase: null, raisonSupabase: 'pat-absent', vercel: null, raisonVercel: 'jeton-absent', plantages: b.plantages, desinscrits: { total: 3, j30: 1, mois: [] }, argent: b.argent, fonctions: 12, raisons: { supabase: 'pat-absent', vercel: 'jeton-absent' } }
-    : { base: b.base, comptes: b.comptes, emails: b.emails, ecrans, boutons, supabase: b.supabase, vercel: b.vercel, plantages: b.plantages, desinscrits: { total: 3, j30: 1, mois: [] }, argent: b.argent, fonctions: 12, raisons: {} };
+    ? { base: null, raisonBase: 'migration-069', comptes: b.comptes, emails: b.emails, ecrans, boutons, supabase: null, raisonSupabase: 'pat-absent', vercel: null, raisonVercel: 'jeton-absent', plantages: b.plantages, desinscrits: { total: 3, j30: 1, mois: [] }, argent: b.argent, fonctions: 12, fiabilite: [], raisons: { supabase: 'pat-absent', vercel: 'jeton-absent' } }
+    : { base: b.base, comptes: b.comptes, emails: b.emails, ecrans, boutons, supabase: b.supabase, vercel: b.vercel, plantages: b.plantages, desinscrits: { total: 3, j30: 1, mois: [] }, argent: b.argent, fonctions: 12, fiabilite: b.fiabilite, raisons: {} };
   return { ok: true, at: iso(0), ...assemblerTechnique(lu) };
 };
 
@@ -232,6 +237,13 @@ async function proprietaire(nav, W, theme) {
     await montrer(o); await o.pg.waitForTimeout(300);
     await capture(o.pg, `technique-${W}-${theme}`);
     if (W === 1512) await capture(o.pg, `technique-${W}-${theme}-limites-plein`, true);
+    await onglet(o, 'fiabilite');
+    { const q = await lireTec(o.pg);
+      const f = await o.pg.evaluate(() => ({ heros: (document.querySelector('[data-tec-fiab-heros]') || { getAttribute: () => '' }).getAttribute('data-tec-fiab-heros'), notions: Number((document.querySelector('[data-tec-fiab-notions]') || { getAttribute: () => 0 }).getAttribute('data-tec-fiab-notions')), raisons: Number((document.querySelector('[data-tec-fiab-raisons]') || { getAttribute: () => 0 }).getAttribute('data-tec-fiab-raisons')), tendance: Number((document.querySelector('[data-tec-fiab-tendance]') || { getAttribute: () => 0 }).getAttribute('data-tec-fiab-tendance')), comptes: Number((document.querySelector('[data-tec-fiab-comptes]') || { getAttribute: () => 0 }).getAttribute('data-tec-fiab-comptes')) }));
+      const att = TECHNIQUE('plein').fiabilite; const auj = att.tendance.filter((x) => x.partSur != null).pop();
+      dit(f.heros === String(auj.partSur) && f.notions === 5 && f.raisons === 5 && f.tendance === 30 && f.comptes === 8, `${T} T1 fiabilité : chiffre du jour (${auj.partSur} %), 5 notions, 5 raisons, 30 jours, 8 comptes les moins fiables`, JSON.stringify(f));
+      dit(q && !q.deborde && !q.cles && !(await deborde(o.pg)), `${T} T1 (fiabilité) rien ne déborde, aucune clé brute`); }
+    await capture(o.pg, `technique-${W}-${theme}-fiabilite`, true);
     await onglet(o, 'base');
     { const q = await lireTec(o.pg);
       dit(q && q.tables >= 1 && q.barres >= 10 && /app_data/.test(q.texte) && /UPDATE app_data/.test(q.texte) && /vrm-purge-realtime/.test(q.texte), `${T} T1 base : tables, familles, requêtes (op + cible), tâches`, JSON.stringify(q && { tables: q.tables, barres: q.barres }));
@@ -269,6 +281,8 @@ async function proprietaire(nav, W, theme) {
     dit(p && p.cases.base === '—' && p.cases.actifs === '—' && !p.zero && p.gestes >= 4 && /069/.test(p.texte) && /SUPABASE_PAT/.test(p.texte) && /VERCEL_TOKEN/.test(p.texte), `${T} T2 sans 069 ni jetons : « — », la raison et le geste (069, SUPABASE_PAT, VERCEL_TOKEN), jamais 0`, JSON.stringify(p && { cases: p.cases, gestes: p.gestes }));
     await montrer(o); await o.pg.waitForTimeout(300);
     await capture(o.pg, `technique-${W}-${theme}-sans-069`);
+    await onglet(o, 'fiabilite');
+    { const q = await lireTec(o.pg); dit(q && q.passu >= 1 && /mesurée|measured/.test(q.texte), `${T} T2 fiabilité pas encore mesurée : « — » et la raison`); }
     await onglet(o, 'base');
     { const q = await lireTec(o.pg); dit(q && q.passu >= 1 && /069/.test(q.texte), `${T} T2 la section Base dit « migration 069 à appliquer »`); }
     await onglet(o, 'comptes');

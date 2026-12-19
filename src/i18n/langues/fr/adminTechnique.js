@@ -185,5 +185,15 @@ export default {
   "tec.courbe.leg": "{jour} · {v}",
   "tec.courbe.aria": "{titre} sur {n} jours",
   "tec.pied": "Agrégats seulement : aucun contenu de vendeur.",
-  "tec.vide": "Rien sur la période"
+  "tec.vide": "Rien sur la période",
+  "tec.o.fiabilite": "Fiabilité",
+  "tec.f.titre": "Chiffres sûrs, aujourd’hui",
+  "tec.f.sous": "moyenne sur {n} vendeurs mesurés",
+  "tec.f.notions": "Par notion : vendeurs aux chiffres sûrs",
+  "tec.f.etats": "Sûr = 1, partiel = ½, périmé ou pas su = 0.",
+  "tec.f.raisons": "Pourquoi ce n’est pas sûr",
+  "tec.f.tendance": "Chiffres sûrs par jour",
+  "tec.f.faibles": "Les comptes les moins fiables",
+  "tec.c.t.fiabilite": "Fiabilité",
+  "tec.raison.fiabilite-absente": "Pas encore mesurée"
 };

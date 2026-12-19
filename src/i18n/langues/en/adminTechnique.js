@@ -185,5 +185,15 @@ export default {
   "tec.courbe.leg": "{jour} · {v}",
   "tec.courbe.aria": "{titre} over {n} days",
   "tec.pied": "Aggregates only: no seller content.",
-  "tec.vide": "Nothing in this period"
+  "tec.vide": "Nothing in this period",
+  "tec.o.fiabilite": "Reliability",
+  "tec.f.titre": "Reliable figures, today",
+  "tec.f.sous": "average over {n} measured sellers",
+  "tec.f.notions": "By notion: sellers with reliable figures",
+  "tec.f.etats": "Reliable = 1, partial = ½, stale or unknown = 0.",
+  "tec.f.raisons": "Why it is not reliable",
+  "tec.f.tendance": "Reliable figures per day",
+  "tec.f.faibles": "Least reliable accounts",
+  "tec.c.t.fiabilite": "Reliability",
+  "tec.raison.fiabilite-absente": "Not measured yet"
 };
