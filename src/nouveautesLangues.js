@@ -414,6 +414,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
   },
+  'style-mes-chiffres': {
+    en: ['The My numbers style everywhere', 'Rail choices, clearer tiles, the same pieces everywhere.'],
+    es: ['El estilo de Mis cifras en todas partes', 'Opciones en riel, mosaicos más claros, las mismas piezas.'],
+    it: ['Lo stile di I miei numeri ovunque', 'Scelte a binario, riquadri più chiari, stessi pezzi ovunque.'],
+    de: ['Der Stil von Meine Zahlen überall', 'Auswahl als Schiene, klarere Kacheln, überall dieselben Teile.'],
+  },
+  'mes-chiffres': {
+    en: ['My numbers: your stats, all sites', 'Order value, time to sell, profit, countries, favourites: tap any number.'],
+    es: ['Mis cifras: tus estadísticas, todos los sitios', 'Cesta, plazo, beneficio, países, favoritos: toca cada cifra.'],
+    it: ['I miei numeri: statistiche, tutti i siti', 'Carrello, tempi, profitto, paesi, preferiti: tocca ogni numero.'],
+    de: ['Meine Zahlen: deine Statistik, alle Seiten', 'Warenkorb, Dauer, Gewinn, Länder, Favoriten: tippe jede Zahl an.'],
+  },
   'republier-choix': {
     en: ['Republish: right away or as draft', 'One tap: live fast, after your delay, or draft.'],
     es: ['Republicar: ahora mismo o en borrador', 'Un toque: en línea ya, tras tu plazo, o borrador.'],

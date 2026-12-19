@@ -529,7 +529,9 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const nSeg = (c) => (c && Number.isFinite(c[filtre.etat]) ? c[filtre.etat] : null);
   // (17 déc.) La ligne « un article sur deux sites » se décide sur les nombres SANS marque/taille/couleur : elle ne bouge pas avec eux.
   const comptesBruts = React.useMemo(() => (modele && nombreChoixF(facettes) ? compterArticles(modele.articles, opts) : comptesTous), [modele, comptesTous, sigF]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const plusieursFixe = (() => { if (!comptesBruts) return null; const t = nSeg(comptesBruts.tous); const ss = optionsSitesA.filter((o) => !o.pasLu); const somme = ss.reduce((n, o) => n + (nSeg(comptesBruts[o.cle]) || 0), 0); return Number.isFinite(t) ? ss.length > 1 && somme > t : null; })();
+  // (19 déc., puces-egales E6) …ni avec le STATUT choisi : décidée sur « Toutes » (un article sur deux sites l'est quel que soit son
+  // statut). Sur le statut montré, choisir « Brouillons 0 » retirait la ligne et la rangée des statuts remontait de 26 px sous le doigt.
+  const plusieursFixe = (() => { if (!comptesBruts) return null; const nT = (c) => (c && Number.isFinite(c.toutes) ? c.toutes : null); const t = nT(comptesBruts.tous); const ss = optionsSitesA.filter((o) => !o.pasLu); const somme = ss.reduce((n, o) => n + (nT(comptesBruts[o.cle]) || 0), 0); return Number.isFinite(t) ? ss.length > 1 && somme > t : null; })();
   // À l'ordinateur, le tableau montre TOUS les statuts : chaque site dit son nombre de RANGÉES (une par article et par compte,
   // `groupesParCompte`, Ancienneté appliquée — la règle du 22 nov.) ; au téléphone, le nombre du segment montré.
   const ordiAE = useOrdiAE();

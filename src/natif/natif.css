@@ -644,8 +644,8 @@
   .n-onglets[data-n-plus] .n-onglet-plus-disque { width: 60px; border-radius: 22px; }
   .n-onglet-plus-disque > * { transition: transform 260ms cubic-bezier(.32, .72, 0, 1); }
   .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque > * { transform: rotate(135deg);
-    transition: transform 560ms cubic-bezier(.34, 1.4, .64, 1);
-    transition: transform 560ms var(--nv-ressort, cubic-bezier(.34, 1.4, .64, 1)); }
+    transition: transform 560ms cubic-bezier(.32, .72, 0, 1);
+    transition: transform 560ms var(--nv-ressort, cubic-bezier(.32, .72, 0, 1)); }
   .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque { box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .16), 0 8px 18px -10px rgb(20 26 34 / .7)), 0 0 22px rgb(255 255 255 / .16); }
   :root:not([data-theme="dark"]) .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque { box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .16)), 0 10px 22px -8px rgb(20 26 34 / .45); }
   .n-onglet-plus[data-n-plus-ouvert]:active .n-onglet-plus-disque > * { transform: rotate(135deg); }
@@ -1014,7 +1014,7 @@
     --n-switch-piste-on: var(--n-v3-actif);
     --n-switch-pouce: var(--n-v3-surface);
     --n-switch-pouce-on: var(--n-v3-surface);
-    --n-switch-ressort: cubic-bezier(.34, 1.32, .52, 1);
+    --n-switch-ressort: cubic-bezier(.32, .72, 0, 1);
   }
   :root[data-theme="dark"] { --n-switch-pouce: var(--n-v3-actif); --n-switch-pouce-on: var(--n-v3-fond); }
   :root:root body .n-switch.n-switch.n-switch {

@@ -4,8 +4,8 @@
 @layer vrm-natif {
   :root {
     /* Un ressort (raideur 300, amortissement 22 : 7 % de dépassement, 600 ms) et un plus vif pour un tampon (17 %). */
-    --n-jeu-ressort: cubic-bezier(.34, 1.36, .5, 1);
-    --n-jeu-tampon: cubic-bezier(.3, 1.7, .5, 1);
+    --n-jeu-ressort: cubic-bezier(.32, .72, 0, 1);
+    --n-jeu-tampon: cubic-bezier(.32, .72, 0, 1);
     --n-jeu-c1: #3D4B5B; --n-jeu-c2: #17744A; --n-jeu-c3: #AEB4BE; --n-jeu-c4: #FFFFFF;
     --n-jeu-papier: #F3F1EC; --n-jeu-papier-encre: #26272B; --n-jeu-papier-bord: rgb(38 39 43 / .16);
     --n-jeu-medaille: #FFFFFF; --n-jeu-medaille-encre: #3D4B5B;
