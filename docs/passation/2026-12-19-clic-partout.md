@@ -1,0 +1,128 @@
+# 19 déc. 2026 — Clic partout : chaque écran, chaque bouton
+
+Demande de Julien (19 déc.) : « teste en conditions réelles les différents boutons, absolument tout ».
+Branche `claude/clic-partout-19dec`. Données INVENTÉES seulement (dépôt public), aucune écriture vers la base
+(toutes les écritures sont simulées par le banc).
+
+## Le banc
+
+`scripts/bancs/clic-partout.cjs` ouvre chaque écran, chaque feuille et chaque onglet, puis clique chaque élément
+(au plus `MAX_PAR_ECRAN`). Il tourne en 390 px tactile sombre (`390s`), en 390 px clair (`390c`), en 1512 px sombre
+(`1512s`) et en 390 px sombre en anglais (`390s-en`). Il enregistre C1/C2 (erreur, écran tombé), C3 (clic mort),
+C6 (cible < 44 px), C7 (texte coupé), C8 (français dans une autre langue), C13 (feuille qu'on ne ferme pas), C15
+(lien vers un ancien écran). S'y ajoutent les SCÉNARIOS (`MODE=scenarios`) et les PROFILS de vendeur (`MODE=profils`).
+
+| passe | écrans | clics |
+|---|---|---|
+| 390s | 63 | 449 |
+| 1512s | 69 | 482 |
+| 390c | 63 | 361 |
+| 390s-en | 64 | 361 |
+| parties a+b (premier passage) | 64 | 561 |
+
+**Environ 2 200 clics.** Aucun écran tombé (C1/C2), aucun clic mort (C3), aucune feuille qui ne se ferme pas (C13).
+Planche de contact (63 écrans, 390 sombre) : faite dans le dossier de travail de la session (pas dans le dépôt).
+
+## Corrigé (chaque correctif a un contrôle rouge sur le code d'avant ET rouge par mutation)
+
+| défaut | où | contrôle |
+|---|---|---|
+| Statistiques « Où je vends ? » : 0,00 € pour eBay ou Vestiaire alors que le site n'est PAS lu | `src/statsPanorama.js` `eurSiteConnu`, `StatsQuestions.jsx` | `audit-stats-site-pas-su` |
+| Bandeau Solo « choisis le compte qui vend » sur chaque écran pour un vendeur Leboncoin seul ou à un seul compte Vinted | `src/abonnement/PlansSoloPro.jsx` `plateformesAChoisir(x, autres, nVinted)` | `audit-solo-bandeau-un-compte` |
+| Annonces (téléphone) : titre sur deux lignes qui chevauche la ligne du N° | `src/natif/v3.css` (padding de la grille) | banc `annonces-finition` L3 |
+| Studio : « Terminer » à 34 px de haut | `src/atelier/atelier-vente.css` | banc `cibles-clic-partout` T1 |
+| Baisser : la pastille « € » à 40 px de large (la règle hors couche perdait contre `min-width:0 !important` de la couche vrm-v3) | `src/agir/agir.css` (dans `@layer vrm-v3`) | banc `cibles-clic-partout` T2 |
+| Quoi de neuf « Sans N°, le tampon… » menait à l'ancien écran `sales` (0 vente) | `src/nouveautes.js` (`tab: 'ventes'`) | `audit-quoi-de-neuf` |
+| En anglais, les âges de lecture restaient en français (« Read il y a 1 h », « il y a 22 min ») | `src/App.jsx` (`ageCourtVc`, `ilYaCourt`, `depuisFr`, `quandFr`) + `autoT.moinsHeure` en 5 langues | `audit-age-langue` |
+
+## Pas corrigé (reste à faire, par ordre d'importance)
+
+1. **Messages** : `?tab=messages&site=leboncoin` montre les conversations Vinted (l'écran v4 n'a pas de filtre de site).
+2. **Base injoignable** : Ventes est vide sauf la pastille « Hors ligne » ; Aujourd'hui garde un « Imprimer les
+   bordereaux » actif qui mène à ce Ventes vide.
+3. **Anglais (C8)** : textes encore en français — Annonces Leboncoin/eBay (« en ligne », « Depuis ton ordinateur »,
+   « Annonce Vinted ↗ », « vendu », « Ouvrir sur Vinted », « Aucun brouillon eBay », « 1 pas encore lue »), la phrase
+   promo eBay, le séparateur « Aujourd'hui » de la feuille Messages, les questions de l'aide Communauté, « Compte non
+   identifié » (`src/comptesLies.js:124`, `src/dac7Comptes.js:102`), la phrase Organisation, les lignes de la feuille
+   e-mail (« Rangé avec le colis n° », « Ajouté aux colis à expédier · vente n° »), « Ouvrir » dans Comptes liés.
+4. **Anglais (C6)** : « Translate » et « Clear » sous 44 px.
+5. **Textes coupés (C7)** à 390 px : pseudos longs de Comptes liés, « Où sont ces articles dans le stock »,
+   « 69 bordereaux déjà traités » ; à 1512 px l'étiquette « bordereau prêt » d'un e-mail.
+6. L'ancien écran `?tab=sales` (« Aucune vente / CA 0,00 € ») ne se joint plus que par une adresse tapée.
+7. Sans abonnement : « Imprimer 6 bordereaux » a l'air actif ; le geste est bien bloqué et la carte le dit (voulu).
+
+**Achats** : la capture de Julien (19 déc., « pourquoi j'ai ça ») a été reproduite avec des données inventées
+(« À régler · 1 » à moitié sous la barre de titre, « Colis à vérifier » en double, le trou de ~120 px, « À vérifier »
+sans raison pour les codes `sms_inconnu`/`sans_suivi` que `mentionVerif` ne connaît pas, la silhouette de chaussure
+sur un blazer, « Transporteur inconnu », « ≈ 4 j » sans libellé). **Rien n'a été codé ici** : l'écran Achats est
+refait par la branche `claude/achats-refonte-19dec`. Piste utile pour elle : `mentionVerif` (`src/retraitsVue.js`)
+ne traduit que 5 des 7 états (`delai_depasse`, `trop_long`, `sans_code`, `transporteur`, `doute_meme_relais`) ;
+`sms_inconnu` et `sans_suivi` tombent sur « À vérifier » sans raison. Le groupe « À régler » (`src/designV2/aRegler.js`)
+porte `retrait-a-verifier` sur l'onglet achats alors qu'AchatsV3 a déjà sa ligne « N colis à vérifier ».
+
+## Jugé légitime ou dû aux données du banc
+
+- Journée « CA 0,00 € » sur l'onglet Jour (aucune vente ce jour-là dans le banc).
+- Achats : titres répétés sur 3 comptes, « 120 En cours / 120 Finalisés » (forme du banc).
+- « Les abonnements ouvrent bientôt » sur Annonces sans abonnement (paiement fermé, voulu tant qu'editeur.js est vide).
+
+## Matrice des scénarios (attendu / observé)
+
+| fonction | cas | attendu | observé |
+|---|---|---|---|
+| Republier | extension connectée | atelier, choix des articles, lancer | OK |
+| Republier | extension absente | bouton éteint + raison, rien envoyé | OK (juge du banc corrigé) |
+| Republier | sans abonnement | extrait, flouté, aucune action | OK |
+| Modifier une annonce | extension connectée | feuille, envoi simulé | OK |
+| Modifier une annonce | pas connectée | lecture seule + raison | OK |
+| Baisser le prix | %, € | pastilles ≥ 44 px, plancher dit | corrigé (€ à 40 px) |
+| Messages aux favoris | connectée / pas connectée | file sur clic / bouton éteint | OK |
+| Accepter une offre | confirmée | confirmation puis envoi simulé | OK |
+| Contre-offre | sous le plancher | refus sauf SA case + confirmation | OK |
+| Imprimer les bordereaux | base OK | PDF simulé | OK |
+| Imprimer les bordereaux | base injoignable | dire la panne | NON (reste 2) |
+| Codes de retrait | comptoir, « Retiré » | annulable | OK |
+| Studio | ouvrir, Terminer | Terminer ≥ 44 px | corrigé |
+| Stats « Où je vends ? » | site pas lu | « — » | corrigé |
+| Stats | site lu à 0 | 0,00 € | OK |
+| Quoi de neuf | chaque ligne | mène à un écran vivant | corrigé (`sales` → `ventes`) |
+| Langue anglaise | âges, dates, montants | dans SA langue | âges corrigés, reste 3 |
+| Messages | `site=leboncoin` | conversations Leboncoin | NON (reste 1) |
+| Feuilles | chaque feuille | se ferme (×, retour) | OK |
+| Sans abonnement | chaque écran | extrait net, reste flouté, `inert` | OK |
+| Essai | chaque écran | tout ouvert, bandeau d'essai | OK |
+
+(35 lignes au total dans le rapport du banc ; toutes OK sauf les trois « NON » ci-dessus.)
+
+## Profils de vendeur
+
+| profil | écrans réservés au propriétaire (pilotage, signalements, demandes d'aide, /admin) | bandeau Solo |
+|---|---|---|
+| nouvel utilisateur | fermés (→ Paramètres / Aujourd'hui) | non |
+| Leboncoin seul | fermés | non (corrigé : il apparaissait) |
+| eBay seul | fermés | non |
+| un compte Vinted (Solo) | fermés | non (corrigé) |
+| plusieurs comptes Vinted (Solo) | fermés | oui, voulu |
+| Pro | fermés | non |
+
+`serveur` et `adistance` restent ouverts aux vendeurs : ce sont des fonctions vendeur.
+
+## PR #2277 (questions posées)
+
+- **« 0,00 € Dépensé »** sur Achats : dû au banc (achats lus et vides, colis venus des e-mails seulement), pas un défaut.
+- **« Contenu pas encore lu » répété sur chaque carte** : dans le vrai design il n'est pas répété en long ;
+  RetraitsPoints dit « Contenu pas encore lu » en court et un « Pourquoi » par rangée. Le regrouper une fois par point
+  reste du polissage (les bancs de retrait J6 et Z.pourquoi exigent le « Pourquoi » par rangée). #2277 ne touche pas
+  RetraitsPoints.
+
+## Relancer
+
+```
+CONFIGS=390s MAX_PAR_ECRAN=10 SHOTS=/tmp/... BANC_PORT=24140 node scripts/bancs/clic-partout.cjs
+MODE=scenarios node scripts/bancs/clic-partout.cjs
+MODE=profils node scripts/bancs/clic-partout.cjs
+node scripts/audit-stats-site-pas-su.cjs --prouve
+node scripts/audit-solo-bandeau-un-compte.cjs
+node scripts/audit-age-langue.cjs
+node scripts/bancs/cibles-clic-partout.cjs
+```
