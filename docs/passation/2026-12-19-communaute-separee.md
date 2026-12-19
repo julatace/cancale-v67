@@ -35,6 +35,15 @@ Mesuré en lecture seule le 19 déc. : 1 groupe 020 (1 membre), 0 groupe pro, 0 
 - Confidentialité inchangée : la route et les fonctions SQL ne bougent pas ; la page d'un groupe à code
   ne montre que ce que la carte montrait déjà de ses membres.
 
+## Audit de design du 19 déc. (§7 « COMMU », `claude/audit-design-19dec`)
+- **Un seul grand titre** : « Communauté » (celui de l'app). Le titre de portée (« Revendeurs VRM » / « Mes
+  groupes ») reste pour les lecteurs d'écran ; la portée se lit sur le choix segmenté, le « ? » à sa droite.
+- **La panne de la carte se dessine DANS son cadre** (`data-cm-carte-etat` : charge · pas-su · non-installe ·
+  abonnement), sous le choix de portée : « Mes groupes » reste joignable quand la carte ne se lit pas.
+- **Plus d'île « Mis à jour à hh:mm » sur la Communauté** (`src/VeilleTempsReel.jsx`, une ligne) : elle disait
+  « à jour » au-dessus d'une carte en panne.
+- **Une seule « Créer un groupe »** (ci-dessous).
+
 ## Doublons retirés (balayage de toute la Communauté)
 1. « Créer un groupe » sous la carte (020) — l'onglet Mes groupes a le sien.
 2. « Entrer un code » sous la carte (020) — « Rejoindre » de Mes groupes.
@@ -55,14 +64,17 @@ membre en attente sur sa rangée ET dans sa fiche (la fiche montre qui c'est ava
   classement sans groupe, Mes groupes sans carte ni chiffre de l'app, « Créer » et « Rejoindre » une fois,
   « Ce groupe » avec SES 2 membres seulement et son classement par son id ; chaque action une fois par
   vue, ≤ 1 bouton plein, 44 px, rien ne déborde ; une seule entrée « Créer un groupe » sur toute la
-  Communauté. Rouge sur `origin/main` ; mutation `BANC_MUTATION=groupe-tous` (la page d'un groupe montre
+  Communauté ; un seul grand titre ; la panne dans le cadre de la carte. Rouge sur `origin/main` (24 rouges) ; mutation `BANC_MUTATION=groupe-tous` (la page d'un groupe montre
   tous les profils) ⇒ rouge.
-- Captures avant/après : scratchpad de la session (`svd-capt/`).
+- Captures avant/après : scratchpad de la session (`svd-capt/avant/`, `svd-capt/apres/`).
+- Collision trouvée en passant : `src/natif/fiche.css` a sa propre `.gp-puce` (34 × 28 px) qui écrasait les filtres des
+  membres d'un groupe ; `groupes.css` repose `width/height: auto`.
 - ⚠️ `scripts/bancs/communaute-demande-discord.cjs` (hors CI) joue encore « Créer » / « Entrer un code »
   sous la carte : ces parties rapportent rouge, le chemin n'existe plus (voulu).
 
 ## Fichiers partagés touchés
-`src/nouveautes.js`, `src/nouveautesLangues.js` (une ligne « Quoi de neuf »). Les clés `cs.*` sont dans
+`src/nouveautes.js`, `src/nouveautesLangues.js` (une ligne « Quoi de neuf »), `src/VeilleTempsReel.jsx`
+(l'île se tait sur la Communauté). Les clés `cs.*` sont dans
 `src/i18n/langues/*/demandeDiscord.js` (fichiers de la Communauté seulement).
 
 ## Geste de Julien
