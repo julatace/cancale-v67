@@ -84,6 +84,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ultime vendite: niente più quadrati vuoti', 'Una miniatura per vendita, nient’altro.'],
     de: ['Letzte Verkäufe: keine leeren Kästchen mehr', 'Ein Vorschaubild pro Verkauf, sonst nichts.'],
   },
+  'mdp-renvoyer-code': {
+    en: ['Password: resend the code', 'Didn’t get it? Ask again after 60 s.'],
+    es: ['Contraseña: reenviar el código', '¿No lo recibiste? Pídelo de nuevo tras 60 s.'],
+    it: ['Password: invia di nuovo il codice', 'Non arrivato? Richiedilo dopo 60 s.'],
+    de: ['Passwort: Code erneut senden', 'Nicht erhalten? Nach 60 s erneut anfordern.'],
+  },
   'mdp-code-email': {
     en: ['Password: a code by email', 'To change it, VRM first sends you a code.'],
     es: ['Contraseña: un código por correo', 'Para cambiarla, VRM te envía primero un código.'],
