@@ -47,6 +47,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-direct-defaut', date: '2026-12-18', titre: 'eBay en direct, allumé pour tous', phrase: 'Ventes, offres et questions eBay arrivent tout de suite.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-edirect-choix]' },
   { id: 'ca-prix-de-vente', date: '2026-12-18', titre: 'CA déclaré au prix de vente', phrase: 'eBay et Vestiaire : les frais comptent en charges.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['ebay', 'vestiaire'] },
   { id: 'accueil-une-carte', date: '2026-12-18', titre: 'Un seul accueil pour commencer', phrase: 'Une carte, un geste, l’étape où tu en es.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-guide-rang]' },
+  // (18 déc., Julien : « j'aime pas trop la configuration des boutons ») Annonces, Ventes, Achats : un seul choix de statut — docs/passation/2026-12-18-statuts-maquettes.md.
+  { id: 'statuts-une-ligne', date: '2026-12-18', titre: 'Statuts sur une ligne, partout pareil', phrase: 'Annonces, Ventes et Achats : chaque statut avec son nombre.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stc]' },
   // (18 déc., ventes-email-annonces) Julien : « dans Annonces, les vendus par e-mail, je ne vois pas cette vente ».
   { id: 'ventes-email-annonces', date: '2026-12-18', titre: 'Ventes reçues par e-mail, aussi dans Annonces', phrase: 'Visibles même sans annonce lue ; un toucher ouvre la vente.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-vm-annonces]' },
   // (18 déc., scanner-colis) src/lecteurCodesOptions.js, src/ScannerRetrouver.jsx : plusieurs codes par étiquette, QR en négatif, cadre sobre.
