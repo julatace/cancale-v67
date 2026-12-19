@@ -213,7 +213,7 @@ async function verifier(racine, { bavard = true } = {}) {
   dit(/Vinted/.test(enTxt) && !/comptes|Bravo,/.test(enTxt), 'en anglais : le bravo des comptes est en anglais', enTxt);
   // L'île : UN geste plein, un « Pourquoi », et la réponse (Plus tard / Non merci, ou Ignorer).
   let src = '';
-  try { src = fs.readFileSync(path.join(racine, 'src/robot/Intelligence.jsx'), 'utf8'); } catch (_) {}
+  try { src = fs.readFileSync(path.join(racine, 'src/robot/Intelligence.jsx'), 'utf8') + '\n' + fs.readFileSync(path.join(racine, 'src/robot/ileMessage.js'), 'utf8'); } catch (_) {}
   const corps = (src.match(/export function ileDuMessage[\s\S]*?\n}\n/) || [''])[0];
   dit((corps.match(/forme: 'plein'/g) || []).length === 1 && /rg\.pourquoi/.test(corps) && /'ignore'/.test(corps) && /'non'/.test(corps) && /'plustard'/.test(corps), 'l’île du robot : UN geste plein, « Pourquoi je te dis ça », Plus tard / Non merci (Ignorer pour ce qui ne va pas)');
   dit(/__vrmBancSansConseils/.test(src) && /export default function Intelligence[\s\S]*?return null;/.test(src), 'le robot ne dessine rien lui-même (l’île seule) et se tait dans les bancs');

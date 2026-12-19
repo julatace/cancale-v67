@@ -24,6 +24,8 @@ import { verdictColisEnvoyer, verdictColisRetirer, verdictTransporteur, verdictR
 import { brancherRapport, envoyerRapport } from '../fiabilite/rapport.js';
 import { profilVendeur } from './profil.js';
 import { memo, poserMemo, vider, lireMemoire } from './memoire.js';
+import { ileDuMessage } from './ileMessage.js';
+export { texteMessage, ileDuMessage } from './ileMessage.js';
 import { candidats, choisir, repondre, noterVu, noterEcran } from './guide.js';
 import { poserComptesDits } from './dits.js';
 
@@ -111,7 +113,6 @@ function useRapport(faits) {
 
 // ── 2. LE ROBOT QUI GUIDE ─────────────────────────────────────────────────────────────────────────────────────────────
 let ileOuverte = false, derniereIle = 0, dernierGeste = Date.now();
-const aller = (g) => { if (!g || !g.tab) return; try { window.dispatchEvent(new CustomEvent('vrm:sante-aller', { detail: g })); } catch (_) {} };
 
 function calme(maintenant) {
   try {
@@ -123,30 +124,6 @@ function calme(maintenant) {
   if (maintenant - derniereIle < CALME_ILE_MS) return false;          // une autre notification vient de passer
   if (maintenant - dernierGeste < CALME_GESTE_MS) return false;       // il tape, il fait défiler : jamais pendant un geste
   return true;
-}
-
-export function texteMessage(msg) {
-  const v = { ...(msg.vars || {}) };
-  return { t0: tr(`rg.${msg.id}.t0`, v), t1: tr(`rg.${msg.id}.t1`, v), p: tr(`rg.${msg.id}.p`, v), g: tr(`rg.${msg.id}.g`, v) };
-}
-// L'île d'un message : le titre, la phrase (≤ 8 mots), « Pourquoi je te dis ça » au toucher, UN geste, puis le refus doux.
-export function ileDuMessage(msg, { surReponse } = {}) {
-  const t = texteMessage(msg);
-  const anomalie = msg.sorte === 'anomalie';
-  const rep = (etat) => () => { if (surReponse) surReponse(msg, etat); };
-  return {
-    cle: 'guide:' + msg.id, sorte: 'conseil', t0: t.t0, t1: t.t1, attendre: true, duree: 12000,
-    robot: [anomalie ? 'souci' : msg.sorte === 'bravo' ? 'bien' : 'afaire'],
-    detail: [{ cle: 'pourquoi', icone: 'info', t0: tr('rg.pourquoi'), t1: t.p, attrs: { 'data-robot-pourquoi': msg.id } }],
-    actions: [
-      ...(msg.geste ? [{ libelle: t.g, forme: 'plein', faire: () => { rep('fait')(); aller(msg.geste); }, attrs: { 'data-robot-guide-geste': msg.id } }] : []),
-      ...(anomalie ? [{ libelle: tr('rg.ignorer'), forme: 'touche', faire: rep('ignore'), attrs: { 'data-robot-guide-ignorer': msg.id } }]
-        : [{ libelle: tr('rg.plusTard'), forme: 'touche', faire: rep('plustard'), attrs: { 'data-robot-guide-plustard': msg.id } },
-          { libelle: tr('rg.nonMerci'), forme: 'touche', faire: rep('non'), attrs: { 'data-robot-guide-non': msg.id } }]),
-    ],
-    attrs: { 'data-robot-guide': msg.id, 'data-robot-guide-sorte': msg.sorte, 'data-robot-guide-ev': String(msg.evenement).slice(0, 60) },
-    onFin: () => { ileOuverte = false; derniereIle = Date.now(); },
-  };
 }
 
 function useGuide({ ecran, faits }) {
@@ -191,7 +168,7 @@ function useGuide({ ecran, faits }) {
       // DIT avant d'être montré (un rechargement ne le ramène pas) ; écrit sur la base tout de suite.
       poserMemo(repondre(m1, msg, 'dit', maintenant), true);
       ileOuverte = true;
-      montrerIle(ileDuMessage(msg, { surReponse: (x, etat) => poserMemo(repondre(memo(), x, etat, Date.now()), true) }));
+      montrerIle(ileDuMessage(msg, { surReponse: (x, etat) => poserMemo(repondre(memo(), x, etat, Date.now()), true), onFin: () => { ileOuverte = false; derniereIle = Date.now(); } }));
     };
     const t = setInterval(tour, TOUR_MS);
     const t1 = setTimeout(tour, DEPART_MS + 500);
