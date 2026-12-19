@@ -1726,7 +1726,7 @@ documenté) — d'où la moitié, dite, plutôt qu'un plafond deviné.
 ## 18 déc. — Kops et V-Tools lus par requêtes, plus aucun pilotage (ext. 5.702.0)
 Récit : `docs/passation/2026-12-18-kops-requetes.md` (droit absent ⇒ rien sur kops.gg ; carte sur l’icône ; parcours retiré ; pages suivantes par la même requête ; conversations par compte ; achats sous LEUR compte).
 
-## 19 déc. 2026 — « L'extension capte tout » (ext. 5.707.0, `dressingbout`, branche `claude/annonces-toutes-19dec`)
+## 19 déc. 2026 — « L'extension capte tout » (ext. 5.710.0, `dressingbout`, branche `claude/annonces-toutes-19dec`)
 
 Julien : « Pourquoi est-ce que l'extension ne capte pas toutes mes annonces ? » puis « C'est sur Orion » et « je veux juste
 que l'extension capte tout, je sais pas pourquoi tu as limité » (sa décision : un dressing se lit jusqu'au bout).
@@ -1750,6 +1750,18 @@ milieu ; (3) 10 pages au plus (960 articles) dans la moisson et la lecture publi
 d'après ne relit pas le dressing ; la lecture publique ne demande le budget qu'avant la 1re page ; 60 pages au plus
 (au-delà : pas complète, rien ne fait foi) ; pauses au hasard entre deux pages. Inchangé : une requête à la fois, arrêt
 au 403/429 (`frein`, pause), compte de l'onglet relu avant d'écrire, profil rendu = profil connu, 50 actions/h, prudence,
-captcha. `audit-dressing-jusqu-au-bout` (18 contrôles ; 9 rouges sur 5.706 ; 4/4 mutations rouges) ; `audit-enligne`
-B1 suit la décision (une lecture par dressing). Geste de Julien : installer 5.707.0 sur Orion (`VRM-Orion-dossier.zip`),
-ouvrir vinted.fr sur chaque compte une fois.
+captcha. `audit-enligne` B1 suit la décision (une lecture par dressing).
+
+**Suite (même jour, 5.710.0 ; 5.707 jamais servie)**, après la simulation de l'extension d'une autre session (#2278,
+5.709) : (4) le plafond de 960 articles venait aussi de `MAX_PAGES` (moisson, lecture d'abord), `ENLIGNE_MAX_PAGES`,
+`fetchAllWardrobe` (10) et l'import (12 pages, puis « partiel ») — tous ôtés : jusqu'à `total_pages`, 1000 pages =
+garde-fou seulement, l'import = UNE place pour tout le dressing ; (5) une page vue en passant (défilement, ou nos propres
+pages captées par `inject.js`) réécrivait la ligne parce que `listePlusRiche` ne comparait que des NOMBRES (page 7 de 96
+contre 90 rangées) et prévenait l'app à chaque page : une page qui se dit partielle ne remplace plus JAMAIS un dressing
+rangé (`ignore_partiel_sur_dressing`), et pendant une série lue dans la page rien ne s'écrit ni ne prévient
+(`serieDansLaPageEnCours`, variable du module bornée à 15 min : le fond mort, la garde tombe) ; (6) le retour sur Vinted
+attendait le budget de 20 lectures/h après un fond tué : `gardeRelectureDressing` (anti-robot, pause 403/429, compte de
+l'onglet, prudence ; 3 min entre deux et 4 moissons/h restent). `audit-orion-mini` T5 ôte la seule ligne
+`actions_compte_` que le décompte de CETTE lecture écrivait. `audit-dressing-jusqu-au-bout` : 114 contrôles, 10 sections
+(passif, pendant, relecture sans budget, import 15 pages, cookie 15 pages), 9/9 mutations rouges. Geste de Julien :
+installer 5.710.0 sur Orion (`VRM-Orion-dossier.zip`), ouvrir vinted.fr sur chaque compte une fois.

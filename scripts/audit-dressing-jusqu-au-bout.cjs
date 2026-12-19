@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
 //  « JE VEUX JUSTE QUE L'EXTENSION CAPTE TOUT, JE SAIS PAS POURQUOI TU AS
-//  LIMITÉ » (Julien, 19 déc. 2026, sur Orion) — extension 5.707.0,
+//  LIMITÉ » (Julien, 19 déc. 2026, sur Orion) — extension 5.710.0,
 //  `<dressing-jusqu-au-bout>`.
 //
 //  MESURÉ avant de coder (lecture seule, comptes seulement) : sur Orion, la
@@ -24,7 +24,12 @@
 //   5. tous les vendeurs (inventés) : 1 à 4 comptes, 0 à 2 150 annonces avec
 //      brouillons, masquées, réservées, vendues ; Orion et Chrome ; vinted.fr
 //      et vinted.it ; seul le compte de l'onglet lu, les autres jamais touchés ;
-//   6. le compte change pendant la lecture ⇒ rien rangé, sous aucun des deux.
+//   6. le compte change pendant la lecture ⇒ rien rangé, sous aucun des deux ;
+//   7. une page vue en passant ne remplace jamais un dressing rangé (identité
+//      d'une lecture COMPLÈTE, plus des nombres), et ne prévient pas l'app ;
+//   8. pendant la lecture entière, les pages vues en passant ne s'écrivent pas ;
+//   9. le retour sur Vinted relit sans le budget de lecture (3 min, gardes) ;
+//  10. l'import (plus de 12 pages) et la lecture par le cookie (plus de 10).
 //  Usage : node scripts/audit-dressing-jusqu-au-bout.cjs [--src background.js] [--mutation nom | --prouve]
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -35,11 +40,21 @@ const MUTATIONS = {
   // le budget redemandé à chaque page (le code d'avant)
   budget: [[`    const refus = page === 1 && avantPage ? await avantPage() : null;`, `    const refus = avantPage ? await avantPage() : null;`]],
   // 10 pages au plus pour la lecture publique
-  publiques: [[`const ENLIGNE_MAX_PAGES = 60; `, `const ENLIGNE_MAX_PAGES = 10; `]],
+  publiques: [[`const ENLIGNE_MAX_PAGES = 1000; `, `const ENLIGNE_MAX_PAGES = 10; `]],
   // 10 pages au plus pour la moisson
-  pages: [[`          const MAX_PAGES = 60;               // garde-fou (au-delà : pas complète, rien ne fait foi)`, `          const MAX_PAGES = 10;`]],
+  pages: [[`          const MAX_PAGES = 1000;               // garde-fou seulement (au-delà : pas complète, rien ne fait foi)`, `          const MAX_PAGES = 10;`]],
   // le dressing n'est plus lu et rangé d'abord sur le relais
   dabord: [[`  if (relaisDeLaPage()) {\n    dressingTot = await dressingParLaPage(`, `  if (false) {\n    dressingTot = await dressingParLaPage(`]],
+  // une page partielle remplace de nouveau un dressing rangé plus petit (on ne compare plus que des nombres)
+  passive: [[`if (cle === 'items' && isFinite(total) && total > 0 && n < total && avant > 0) {`, `if (false) {`]],
+  // les pages vues pendant la lecture entière s'écrivent et préviennent de nouveau
+  pendant: [[`  } else if (type === 'listings' && serieDansLaPageEnCours(domain) && `, `  } else if (false && `]],
+  // la relecture au retour sur Vinted reprend le budget de lecture
+  relecture: [[`    const g = await gardeRelectureDressing(uid, domain);`, `    const g = await gardeLecture(uid, { domain }, 'enligne');`]],
+  // l'import plafonné à 12 pages
+  import12: [[`  for (let p = 1; p <= DRESSING_PAGES_GARDE_FOU; p++) {`, `  for (let p = 1; p <= 12; p++) {`]],
+  // la lecture par le cookie plafonnée à 10 pages
+  cookie10: [[`async function fetchAllWardrobe(getter, profileId, maxPages = 1000, suivi) {`, `async function fetchAllWardrobe(getter, profileId, maxPages = 10, suivi) {`]],
 };
 
 function sourceAJuger() {
@@ -258,6 +273,88 @@ const relais = (f, gele) => {
       dit(r === 'abandon' && memes(ids(f), ANCIENS.map((x) => String(x.id))) && !f.lignes.harvest_222_listings, `${nav} : abandon, la liste d’avant reste, rien sous l’autre compte`, JSON.stringify({ r, n: ids(f).length, autre: !!f.lignes.harvest_222_listings }));
     });
   }
+
+  console.log('\n7. Une page vue en passant (défilement, capture passive) ne remplace jamais un dressing rangé');
+  await essaie('passive', async () => {
+    const f = monter({ orion: false });
+    // Une lecture d'avant, rangée mais pas complète (50 sur 300) : compter seulement laissait la page 7 (96) l'écraser.
+    const AVANT50 = ANCIENS.slice(0, 50);
+    f.lignes[`harvest_${UID}_listings`] = { type: 'listings', uid: UID, capturedAt: VIEUX, nItems: 50, payload: { items: AVANT50, pagination: { current_page: 1, per_page: 96, total_pages: 4, total_entries: 300 } } };
+    const AUTRES = Array.from({ length: 300 }, (_, i) => article(30000 + i));
+    const avantNotifs = [];
+    const vraiNotif = f.ctx.notifierApp; f.ctx.notifierApp = async (e) => { avantNotifs.push(e); return vraiNotif(e); };
+    await f.ctx.storeHarvest('www.vinted.fr', 'listings', String(PID), JSON.stringify(page(AUTRES, 3, 96)), `https://www.vinted.fr/api/v2/wardrobe/${PID}/items?page=3&per_page=96`, 7, 'GET', 200);
+    dit(memes(ids(f), AVANT50.map((x) => String(x.id))), 'la page 3 seule (96 sur 300) ne remplace pas les 50 annonces rangées', `${ids(f).length} rangées`);
+    dit(!avantNotifs.some((e) => e && e.quoi === 'annonces'), 'et l’app n’est pas prévenue (« maj annonces ») pour rien');
+    // Une page qui EST le dressing entier (5 sur 5) fait foi, elle.
+    const CINQ = AUTRES.slice(0, 5);
+    await f.ctx.storeHarvest('www.vinted.fr', 'listings', String(PID), JSON.stringify(page(CINQ, 1, 96)), `https://www.vinted.fr/api/v2/wardrobe/${PID}/items?page=1&per_page=96`, 7, 'GET', 200);
+    dit(memes(ids(f), CINQ.map((x) => String(x.id))), 'un dressing entier sur une page (5 sur 5) est rangé', `${ids(f).length} rangées`);
+  });
+
+  console.log('\n8. Pendant la lecture entière (Orion) : les pages vues en passant ne s’écrivent pas, ne préviennent pas');
+  await essaie('pendant', async () => {
+    const f = monter({ vinted: vintedDe(GROS, 96) });
+    const notifs = [];
+    const vraiNotif = f.ctx.notifierApp; f.ctx.notifierApp = async (e) => { notifs.push(e); return vraiNotif(e); };
+    const avantEcritures = [];
+    // Le relais rend chaque page ; la page la voit aussi passer (capture passive, comme `inject.js`) et l'envoie au fond.
+    f.ctx.chrome.tabs.sendMessage = (id, m, cb) => {
+      if (m && m.vrm === 'canalEtat') { if (cb) cb({ canal: true, douteux: false, visible: true }); return; }
+      if (m && m.vrm === 'fetchPage') {
+        f.ctx.location = new URL('https://www.vinted.fr/');
+        Promise.resolve(f.ctx.fetch(m.p, { credentials: 'include', headers: m.h || {} })).then(async (r) => {
+          let json = null; try { json = await r.json(); } catch (_) {}
+          if (/wardrobe/.test(m.p) && json) { avantEcritures.push(ids(f).length); await f.ctx.storeHarvest('www.vinted.fr', 'listings', String(PID), JSON.stringify(json), 'https://www.vinted.fr' + m.p, 7, 'GET', 200); }
+          if (cb) cb({ id: m.id, tab: m.tab, status: r.status, ok: r.ok, json, origine: 'https://www.vinted.fr' });
+        });
+        return;
+      }
+      if (typeof cb === 'function') cb();
+    };
+    await f.ctx.pageActiveFetch();
+    await attendre(20);
+    const pendant = f.j.diags.filter((d) => /ignore_dressing_pendant_lecture/.test(JSON.stringify(d))).length + Number((f.store.vrmDiag || {}).ignore_dressing_pendant_lecture || 0);
+    dit(memes(ids(f), GROS.map((x) => String(x.id))), 'à la fin, les 1 500 annonces rangées (la lecture entière)', `${ids(f).length}`);
+    dit(avantEcritures.every((n) => n === ANCIENS.length), 'pendant la lecture, la liste rangée ne bouge pas (aucune page seule ne s’y écrit)', JSON.stringify(avantEcritures.slice(0, 6)));
+    dit(notifs.filter((e) => e && e.quoi === 'annonces').length <= 1, 'l’app est prévenue une fois au plus, pas page après page', String(notifs.filter((e) => e && e.quoi === 'annonces').length));
+  });
+
+  console.log('\n9. La relecture au retour sur Vinted ne prend plus le budget de lecture');
+  await essaie('relecture', async () => {
+    const f = monter({ orion: false, vinted: vintedDe(PETIT, 48) });
+    let refus = null;
+    for (let i = 0; i < 40 && !refus; i++) refus = await f.ctx.gardeLecture(UID, { domain: 'www.vinted.fr' }, 'enligne');
+    dit(!!refus, 'le budget de lecture de l’heure est épuisé', JSON.stringify(refus && refus.code));
+    const r = await f.ctx.retourSurVinted({ tab: { id: 7, url: 'https://www.vinted.fr/' }, frameId: 0 });
+    await attendre(20);
+    dit(!!r && r.fait === true, 'le retour sur Vinted relit quand même le dressing', JSON.stringify(r));
+    dit(memes(ids(f), PETIT.map((x) => String(x.id))), 'les 92 annonces sont rangées', `${ids(f).length}`);
+    const r2 = await f.ctx.retourSurVinted({ tab: { id: 7, url: 'https://www.vinted.fr/' }, frameId: 0 });
+    dit(!!r2 && r2.fait === false, 'bornée : pas une 2e relecture dans les 3 min', JSON.stringify(r2));
+    // Les arrêts restent : une pause Vinted (403/429) et un autre compte dans l'onglet ⇒ rien.
+    const f2 = monter({ orion: false, vinted: vintedDe(PETIT, 48) });
+    f2.ctx.activeUidForDomain = async () => UID; f2.ctx.compteConnecte = async () => '999';
+    const r3 = await f2.ctx.retourSurVinted({ tab: { id: 7, url: 'https://www.vinted.fr/' }, frameId: 0 });
+    dit(!!r3 && r3.fait === false && f2.j.vinted.length === 0, 'un autre compte dans l’onglet ⇒ rien ne part', JSON.stringify({ r3, n: f2.j.vinted.length }));
+  });
+
+  console.log('\n10. L’import et la lecture par le cookie : au-delà de 12 et de 10 pages');
+  await essaie('import', async () => {
+    const GRAND = Array.from({ length: 1450 }, (_, i) => article(40000 + i));   // 15 pages de 100
+    const f = monter({ orion: false, vinted: vintedDe(GRAND, 100) });
+    f.ctx.profilIdRange = async () => String(PID);
+    f.ctx.pauseImport = async () => {};
+    const st = { annonces: {} };
+    const n = await f.ctx.importerAnnonces(UID, { vinted_user_id: UID, domain: 'www.vinted.fr', access_token: 'jeton' }, st);
+    dit(n === 15 && st.annonces.fini === true && !st.annonces.partiel, 'import : les 15 pages lues, fini, pas « partiel »', JSON.stringify({ n, an: st.annonces, souci: st.souci, pause: st.pause }));
+    dit(memes(ids(f), GRAND.map((x) => String(x.id))), 'import : les 1 450 annonces rangées', `${ids(f).length}`);
+    const ff = monter({ orion: false });
+    ff.ctx.wait = async () => {};
+    const suivi = {};
+    const out = await ff.ctx.fetchAllWardrobe(async (c) => { const p = Number(/page=(\d+)/.exec(c)[1]); return { ok: true, status: 200, json: page(GRAND, p, 100) }; }, PID, undefined, suivi);
+    dit(suivi.complet === true && out && out.items.length === 1450, 'lecture par le cookie : les 15 pages, complète', JSON.stringify({ c: suivi.complet, n: out && out.items.length }));
+  });
 
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
