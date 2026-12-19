@@ -19135,12 +19135,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
       // l'ouverture ; touché AVANT que la vitrine du téléphone soit montée (lecture en cours), le « ⋯ » menait au Menu.
       if (!pris && ongletV4 === 'achats') { try { const b = document.querySelector('[data-ach-plus]'); if (b) { b.click(); pris = true; } } catch (_) {} }
       if (pris) return; revenirSurOnglet(); if (setTab) setTab('menu'); };
-  const rondMenu = ongletV4 === 'achats'
-    /* (19 déc., refonte d'Achats — Julien : « trop brouillon ») Sur Achats, le « ⋯ » est NOMMÉ : « Filtres » (la feuille d'Achats : comptes,
-       chercher, trier, sites, puis les outils). Le même geste, les mêmes repères ; un mot au lieu de trois points. */
-    ? <button type="button" className="v2-ach-filtres" onClick={ouvrirPlusV4} aria-haspopup="dialog" data-achats-filtres-ouvrir="" data-n-coque-plus="" data-n-coque-compte="" data-v4-rond="menu" data-hors-ligne-point={horsLigneTete ? '' : undefined}>
-        <Natif.IconeV3 nom="filtre" taille={18}/><span>{tr('av3.filtres')}</span>{etat && etat.ton === 'ambre' ? <span className="n-coin-point" aria-hidden="true"/> : null}{pointHL}</button>
-    : <Natif.BoutonIcone libelle={tr('menu.ouvrirCompte') + (horsLigneTete ? ' · ' + tr('fluide.horsLigne') : '')} icone={<Natif.IconeV3 nom="points" taille={18}/>} onClick={ouvrirPlusV4}
+  const rondMenu = <Natif.BoutonIcone libelle={tr('menu.ouvrirCompte') + (horsLigneTete ? ' · ' + tr('fluide.horsLigne') : '')} icone={<Natif.IconeV3 nom="points" taille={18}/>} onClick={ouvrirPlusV4}
     attrs={{ 'data-n-coque-plus': '', 'data-n-coque-compte': '', 'data-v4-rond': 'menu', 'data-hors-ligne-point': horsLigneTete ? '' : undefined }} pastille={etat && etat.ton === 'ambre' ? <><span className="n-coin-point" aria-hidden="true"/>{pointHL}</> : pointHL}/>;
   const rondGrille = <Natif.BoutonIcone libelle={tr('v4.menu')} icone={<Natif.IconeV3 nom="grille" taille={18}/>} onClick={() => { revenirSurOnglet(); if (setTab) setTab('menu'); }}
     attrs={{ 'data-v4-rond': 'grille', 'data-v4-grille-menu': '' }}/>;

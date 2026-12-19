@@ -163,6 +163,7 @@ export default {
   "vpr.email": {"one": "{n} vente reçue par e-mail depuis.", "other": "{n} ventes reçues par e-mail depuis."},
   "vpr.geste": "Ouvre tes ventes sur Vinted, avec l’extension VRM à jour. VRM les récupère seul.",
   "av3.filtres": "Filtres",
+  "av3.tete.lib": "Colis à retirer",
   "av3.tete.titre": {"one": "{n} colis à retirer", "other": "{n} colis à retirer"},
   "av3.tete.points": {"one": "{n} point", "other": "{n} points"},
   "av3.tete.presse": "Le plus pressé : {point}",

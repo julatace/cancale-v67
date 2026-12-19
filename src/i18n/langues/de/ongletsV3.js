@@ -163,6 +163,7 @@ export default {
   "vpr.email": {"one": "{n} Verkauf seitdem per E-Mail erhalten.", "other": "{n} Verkäufe seitdem per E-Mail erhalten."},
   "vpr.geste": "Öffne deine Verkäufe auf Vinted, mit aktueller VRM-Erweiterung. VRM holt sie selbst.",
   "av3.filtres": "Filter",
+  "av3.tete.lib": "Abzuholende Pakete",
   "av3.tete.titre": {"one": "{n} Paket abzuholen", "other": "{n} Pakete abzuholen"},
   "av3.tete.points": {"one": "{n} Abholpunkt", "other": "{n} Abholpunkte"},
   "av3.tete.presse": "Am dringendsten: {point}",

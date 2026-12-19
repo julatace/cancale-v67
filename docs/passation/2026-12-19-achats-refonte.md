@@ -43,11 +43,15 @@ servent une base inventée.
   Trier, Filtres, onglets soulignés) est remis **une fois** à la vitrine (`vrm_achats_vue_tel_v3`). C'est une préférence
   d'affichage, pas une donnée : le tableau reste joignable par « Liste ». Les bancs qui jugent l'ancien tableau posent
   la marque (leur choix est postérieur à la remise).
-- En haut, une rangée de statuts, puis la **tête « À retirer »** : le nombre, ses points, le plus pressé, et un seul
-  bouton plein, « Codes », qui ouvre le comptoir du plus pressé. Un point nommé « Agence Chronopost » se dit.
-- Le « ⋯ » d'Achats devient **« Filtres »** (le même geste et les mêmes repères). Sa feuille commence par les comptes,
-  Chercher, Trier et Liste.
+- **Au dessin de « Mes chiffres »** (19 déc. au soir, Julien : « c'est ça que je veux pour le site », PR #2282) :
+  en haut, la rangée de statuts (les puces `stc-b`, celles de Mes chiffres), puis UNE rangée de puces
+  « Filtres ▾ · Chercher » (même dessin que ses « Site ▾ · Compte ▾ ») ; « Filtres ▾ » ouvre la feuille d'Achats (comptes,
+  chercher, trier, liste, sites). Puis le **héros « Colis à retirer »** : `GrandChiffre` de `src/natif/v4.jsx` (le même
+  composant que Mes chiffres : libellé gris, grand chiffre gras, une ligne grise « N points · Le plus pressé : … · quand »),
+  sans carte, et le seul bouton plein, « Codes », qui ouvre le comptoir du plus pressé. Un point nommé « Agence Chronopost » se dit.
+- Le « ⋯ » de la tête reste le rond d'origine. Une pilule « Filtres » posée dans la tête cassait la géométrie v4
+  (banc `onglets-v3` V8 : chaque rond fait 38) ; elle est passée dans la page.
 - Les rangées de codes montrent l'icône d'un colis, plus une silhouette de chaussure.
 
-Banc : `scripts/bancs/achats-refonte.cjs`, qui pose l'état de Julien (« tableau » choisi avant). Pas encore fait :
+Bancs : `onglets-v3` (géométrie de la tête, vert) ; `achats-filtres` et `achats-vue` (hors CI) étaient déjà rouges sur `main` du 18 déc. (mêmes 21 et 7 rouges, mesuré avec le build de `main`) : pas touchés. `scripts/bancs/achats-refonte.cjs`, qui pose l'état de Julien (« tableau » choisi avant). Pas encore fait :
 l'ordinateur garde sa barre (compteurs, recherche, tri) et « Photos · Liste ». H1 n'y est jugé qu'au téléphone.
