@@ -35,3 +35,15 @@ choix rendu : les filtres donnent les mêmes résultats.
 Ordinateur (≥ 760) non touché. À faire une fois choisi : passer la forme à l'ordinateur, adapter les bancs qui touchent
 une case cachée (A et C : `ventes-quatre-cases`, `onglets-v3`, `achats-filtres*` visent des cases qui passent dans la
 feuille), ligne dans `src/nouveautes.js`, une ligne dans CLAUDE.md §9.
+
+## 19 déc. — B livrée, ajustée aux bancs (rien d'affaibli)
+
+- `onglets-v3` V1 (« rien ne bouge au chargement », dans la CI) était rouge sur Ventes et Achats : les nombres arrivés
+  élargissaient les puces et poussaient leurs voisines. La case du nombre garde sa place pendant la lecture (largeur vue
+  la dernière fois, `localStorage.vrm_stc_chiffres`, sinon 3 chiffres ; lue une fois au montage) ⇒ vert.
+- `annonces-finition` P1/P2 (chaque pilule d'Annonces porte SON nombre, « 0 » compris ; pas de case vide) : en B,
+  Annonces garde ses pilules telles quelles (déjà une ligne, nombre tenu par `vrm_annonces_pilules_ch`) ; un zéro su
+  s'écrit partout (« Brouillons 0 »). ⇒ vert.
+- Hors CI, rouges AUSSI avec l'ancien dessin (même build, `FORME_DEFAUT=''`) : voir le rapport de la session
+  (`ventes-quatre-cases` Q1 ⇒ « Retours et litiges » au-delà du bord, `achats-filtres*` visent l'ancienne rangée
+  `[data-ac-filtres-n]`, `ventes-annulees-filtres` la rangée Sites · Comptes).
