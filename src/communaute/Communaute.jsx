@@ -444,23 +444,20 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
   // (19 déc., « la carte des revendeurs : il y a le groupe et en dessous les statistiques… c'est pas du tout séparé »)
   // Le titre dit la PORTÉE : « Revendeurs VRM » (toute l'app) ou « Mes groupes ». Un groupe ouvert dit « Ce groupe ».
   // (14 déc., finition-vieux-ecrans) `aide` : le « ? » de l'écran, posé À CÔTÉ de ce titre au téléphone (jamais seul sur sa ligne).
-  const entete = <header className="vrm-cm-entete" data-cm-titre={portee} data-cm-aide={aide ? '' : undefined}><div><h2>{tr('cs.titre.' + portee)}</h2></div>{aide ? <div className="vrm-cm-aide">{aide}</div> : null}</header>;
+  // (19 déc., audit design §7) UN grand titre par écran : « Communauté » (celui de l'app). La portée se dit par le choix
+  // segmenté juste dessous ; le titre de portée reste pour les lecteurs d'écran seulement (jamais deux grands titres empilés).
+  const entete = <h2 className="cs-sr" data-cm-titre={portee}>{tr('cs.titre.' + portee)}</h2>;
 
-  if (etat === 'charge') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="charge">{entete}<p role="status" className="vrm-cm-note">{tr('l13.cm.lectureCarte')}</p></section>;
-  if (etat !== 'lu') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat={etat}>{entete}
-    {etat === 'pas-su' ? <EtatPanne data-cm-panne="" quoi={tr('l13.cm.carteQuoi')} raison={pasSu()} onReessayer={() => lire()}/>
-    : <div className="vrm-cm-carton">
-      {etat === 'non-installe' ? <><b>{tr('l13.cm.pasActivee')}</b><p>{tr('l13.cm.pasActiveeSous')}</p></>
-        : <><b>{tr('l13.cm.abo')}</b><p>{tr('l13.cm.aboCarte')}</p></>}
-    </div>}</section>;
+  if (etat === 'charge') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="charge">{entete}<div className="vrm-cm-carte vrm-cm-carte-etat" data-cm-carte-etat="charge"><p role="status" className="vrm-cm-note">{tr('l13.cm.lectureCarte')}</p></div></section>;
 
   // UN choix de portée, en haut : « Revendeurs » · « Mes groupes ». La carte et le classement de l'app n'existent que sous « Revendeurs ».
-  const choixPortee = <div className="vrm-cm-onglets vrm-cm-portees" role="group" aria-label={tr('nav.communaute')}>
+  // (14 déc., finition-vieux-ecrans) `aide` : le « ? » de l'écran, posé À CÔTÉ de ce choix au téléphone (jamais seul sur sa ligne).
+  const choixPortee = <div className="cs-tete" data-cm-aide={aide ? '' : undefined}><div className="vrm-cm-onglets vrm-cm-portees" role="group" aria-label={tr('nav.communaute')}>
     {['revendeurs', 'groupes'].map((k) => <button key={k} type="button" className="vrm-cm-onglet" aria-pressed={portee === k}
       onClick={() => { setPortee(k); setGroupeCodeId(null); }} data-cm-portee-choix={k} data-cm-vue={k === 'groupes' ? 'groupes' : undefined}>{tr('cs.o.' + k)}</button>)}
-  </div>;
+  </div>{aide ? <div className="vrm-cm-aide">{aide}</div> : null}</div>;
   // Sur la page d'UN groupe, le choix de portée s'efface : « ‹ Mes groupes » y ramène (jamais deux chemins vers la liste).
-  const section = (attrs, enfants, sansChoix) => <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="lu" {...attrs}>{entete}{sansChoix ? null : choixPortee}{enfants}</section>;
+  const section = (attrs, enfants, sansChoix) => <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat={etat} {...attrs}>{entete}{sansChoix ? null : choixPortee}{enfants}</section>;
 
   if (portee === 'groupes') {
     const onFaitCode = async (t, id) => { if (t) setToast(t); await lire(true); if (id !== undefined) setGroupeCodeId(id); };
@@ -473,6 +470,15 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
           autres={listeCode} nAutres={groupes ? groupes.length : 0} onPage={setSurPagePro}
           repli={<><Accompagnement api={api} headers={headers} prenom={prenom} codeLien={codeLien} lienFormateur={lienFormateur} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast} />{listeCode}</>} />, surPagePro);
   }
+
+  // (19 déc., audit design §7) La carte n'a pas pu être lue (ou pas activée, ou sans abonnement) : l'état se dessine DANS le
+  // cadre de la carte, sous le choix de portée (« Mes groupes » reste joignable), jamais une barre seule sur un écran vide.
+  if (etat !== 'lu') return section({ 'data-cm-vue-active': 'carte', 'data-cm-portee': 'revendeurs' },
+    <div className="vrm-cm-carte vrm-cm-carte-etat" data-cm-carte-etat={etat}>
+      {etat === 'pas-su' ? <EtatPanne data-cm-panne="" quoi={tr('l13.cm.carteQuoi')} raison={pasSu()} onReessayer={() => lire()}/>
+        : etat === 'non-installe' ? <div><b>{tr('l13.cm.pasActivee')}</b><p className="vrm-cm-note">{tr('l13.cm.pasActiveeSous')}</p></div>
+        : <div><b>{tr('l13.cm.abo')}</b><p className="vrm-cm-note">{tr('l13.cm.aboCarte')}</p></div>}
+    </div>);
 
   // « Revendeurs » : tous les revendeurs VRM, jamais filtrés par un groupe. Carte · Classement.
   const choixVue = <div className="vrm-cm-onglets vrm-cm-sous-vues" role="group" aria-label={tr('cs.titre.revendeurs')}>

@@ -56,9 +56,11 @@ const HORS = ['carla_horsgroupe', 'dan_horsgroupe', 'eve_horsgroupe'];
 const G020 = { id: 'g-voisins', nom: 'Les voisins', code: 'MNPQRS23', createur: true, membres: ['p-alice', 'p-bruno'] };
 const GPRO = { id: 'g-atelier', nom: 'Atelier banc', description: '', visibilite: 'invitation', role: 'proprietaire', membres: 3, attente: 1, coachs: 0, partagent: 1, plafond: 5000, regles: 'Respect.', code: 'ABCDEFGH' };
 const appels = [];
+let PANNE = false;   // la lecture de la carte échoue (« pas su »)
 function repondre(corps) {
   const a = corps && corps.action;
   appels.push(corps || { action: '(lecture)' });
+  if (!a && PANNE) return { ok: false, erreur: 'pas-su', message: 'Pas su.' };
   if (!a) return { ok: true, carte: { moi: { ...PROFILS[0], discord: null }, profils: PROFILS, groupes: [G020] }, discordConnexion: false };
   if (a === 'discord-compte') return { ok: true, discord: '' };
   if (a === 'dd-lire') return { ok: true, demandes: { acces: true, plafond: 10, envoyees24h: 0, recues: [], envoyees: [], contacts: [], bloques: [], deja: [] } };
@@ -139,7 +141,7 @@ async function ouvrir(nav, largeur) {
 const SEL_CREER = '[data-gp-creer], [data-cm-groupe-creer], [data-cm-accomp-creer]';
 const SEL_REJOINDRE = '[data-gp-rejoindre], [data-cm-groupe-entrer], [data-cm-accomp-rejoindre]';
 const etatVue = (pg) => pg.evaluate(([C, R]) => {
-  const zone = document.querySelector('section.vrm-communaute[data-communaute-etat="lu"]');
+  const zone = document.querySelector('section.vrm-communaute[data-communaute-etat]:not(.vrm-cm-portail)');
   if (!zone) return null;
   const vis = (e) => !!(e.offsetParent || e.getClientRects().length);
   const boutons = [...zone.querySelectorAll('button, a[href]')].filter(vis);
@@ -152,7 +154,9 @@ const etatVue = (pg) => pg.evaluate(([C, R]) => {
   const petits = boutons.filter((b) => !b.closest('.maplibregl-ctrl, .maplibregl-marker')).map((b) => { const r = b.getBoundingClientRect(); return { t: nom(b).slice(0, 20), h: Math.round(r.height), w: Math.round(r.width) }; }).filter((x) => x.h < 44 || x.w < 44);
   return {
     portee: zone.getAttribute('data-cm-portee'), vue: zone.getAttribute('data-cm-vue-active'),
-    titre: (zone.querySelector('.vrm-cm-entete h2') || {}).textContent || '',
+    titre: (zone.querySelector('[data-cm-titre]') || {}).textContent || '',
+    // Les grands titres VISIBLES de la zone (le titre de l'app « Communauté » est hors zone) : aucun ne doit s'ajouter.
+    grandsTitres: [...zone.querySelectorAll('h1, h2')].filter((h) => vis(h) && h.getBoundingClientRect().height > 2 && parseFloat(getComputedStyle(h).fontSize) >= 20 && !h.closest('.gp-page-tete, [data-cm-classement], [data-pm], .vrm-cm-palmares-tete')).map((h) => h.textContent.trim()),
     surtitreGroupe: [...zone.querySelectorAll('[data-cm-portee-titre="groupe"]')].filter(vis).map((e) => e.textContent.trim()),
     texte: zone.innerText,
     carte: !!zone.querySelector('[data-cm-carte], [data-cm-liste-secours]'),
@@ -168,6 +172,7 @@ const capture = async (pg, nom) => { if (!CAPTURES) return; fs.mkdirSync(CAPTURE
 const cliquer = async (pg, sel) => { await pg.waitForSelector(sel, { timeout: 8000 }); await pg.click(sel); await pg.waitForTimeout(700); };
 // Les cibles de 44 px se jugent au DOIGT (390 tactile) ; à la souris (1512), la règle de l'app permet 36 px.
 const communs = (e, etq, tactile) => {
+  dit(e.grandsTitres.length === 0, `${etq} : un seul grand titre (celui de l'écran), aucun empilé dessous`, e.grandsTitres.join(' | '));
   dit(e.doublons.length === 0, `${etq} : chaque action une seule fois`, e.doublons.join(' | '));
   dit(e.pleins <= 1, `${etq} : au plus un bouton plein (${e.pleins})`);
   const petits = e.petits.filter((x) => (tactile ? x.h < 44 || x.w < 44 : x.h < 36 || x.w < 36));
@@ -256,6 +261,24 @@ const communs = (e, etq, tactile) => {
     });
     dit(creerTotal === 1, `${etq} : une seule entrée « Créer un groupe » sur toute la Communauté (${creerTotal})`);
     dit(erreurs.length === 0, `${etq} : aucune erreur de page`, erreurs.join(' | '));
+    await ctx.close();
+  }
+  // La panne de la carte : dessinée DANS son cadre, sous le choix de portée (« Mes groupes » reste joignable).
+  for (const largeur of [390, 1512]) {
+    const etq = largeur + ' panne';
+    PANNE = true;
+    const { ctx, pg } = await ouvrir(nav, largeur);
+    await essaie(etq, async () => {
+      await pg.waitForSelector('[data-cm-carte-etat="pas-su"]', { timeout: 10000 });
+      await capture(pg, `separee-${largeur}-6-panne`);
+      const r = await pg.evaluate(() => { const f = document.querySelector('[data-cm-carte-etat="pas-su"]'); const b = f.getBoundingClientRect();
+        return { dedans: !!f.querySelector('[data-cm-panne]'), h: Math.round(b.height), choix: document.querySelectorAll('[data-cm-portee-choix]').length }; });
+      dit(r.dedans && r.h >= 300, `${etq} : la panne est dessinée dans le cadre de la carte (${r.h} px)`, JSON.stringify(r));
+      dit(r.choix === 2, `${etq} : le choix « Revendeurs · Mes groupes » reste là`, r.choix);
+      const e = await etatVue(pg);
+      dit(e.grandsTitres.length === 0, `${etq} : un seul grand titre`, e.grandsTitres.join(' | '));
+    });
+    PANNE = false;
     await ctx.close();
   }
   await nav.close(); srv.close();
