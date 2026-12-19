@@ -170,6 +170,7 @@ const imgVisionneuse = (pg) => pg.evaluate(`(() => { const f = ${NETTETE}; const
   try {
     await essaie('N1/N2 Achats', async () => {
       const { ctx, pg, erreurs, etat } = await ouvrir(nav, 'cat_achats&vue=achats');
+      await pg.waitForFunction(() => [...document.querySelectorAll('.vrm-main img')].some((i) => /vinted\.net/.test(i.getAttribute('src') || '') && i.naturalWidth > 0), null, { timeout: 60000 }).catch(() => {});
       await pg.waitForTimeout(2500);
       await capture(pg, 'N9-achats-390x3');
       jugerNettete(await photosArticles(pg), 3, 'N9 Achats (rangées, 390 px ×3)');
@@ -209,7 +210,7 @@ const imgVisionneuse = (pg) => pg.evaluate(`(() => { const f = ${NETTETE}; const
     });
     await essaie('N3 Annonces', async () => {
       const { ctx, pg, erreurs, etat } = await ouvrir(nav, 'cat_annonces', true);
-      await pg.waitForFunction(() => [...document.querySelectorAll('.vrm-main img[data-vrm-vignette]')].some((i) => i.getBoundingClientRect().width >= 32 && i.naturalWidth > 0), null, { timeout: 60000 }).catch(() => {});
+      await pg.waitForFunction(() => [...document.querySelectorAll('.vrm-main img')].some((i) => /vinted\.net/.test(i.getAttribute('data-photo-origine') || i.getAttribute('src') || '') && i.getBoundingClientRect().width >= 32 && i.naturalWidth > 0), null, { timeout: 60000 }).catch(() => {});
       await pg.waitForTimeout(3000);
       await capture(pg, 'N3-annonces-390x3');
       const J = jugerNettete(await photosArticles(pg), 3, 'N3 Annonces (390 px ×3)');
