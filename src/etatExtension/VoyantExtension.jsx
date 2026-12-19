@@ -113,7 +113,7 @@ function CompteVoyant({ c, detail, maintenant, Icon, onMaj }) {
   const etat = tr('voy.compte.' + c.etat);
   const lu = c.lu === undefined ? tr('voy.luPasSu') : c.lu ? tr('voy.lu', { quand: ageTraduit(c.lu, maintenant), date: quandRelu(c.lu, maintenant) }) : tr('voy.jamaisLu');
   // UNE raison pour le compte (la même sur chaque tuile éteinte est UNE phrase, §7), et UN geste qui la lève.
-  const raison = c.etat === 'agit' ? '' : c.raison ? texteCourt(c.raison) : '';
+  const raison = c.raison ? texteCourt(c.raison) : '';
   const gesteEl = g === 'maj' && onMaj ? <Bouton variante="texte" onClick={onMaj} attrs={{ 'data-voyant-geste': 'maj' }}>{tr('voy.g.maj')}</Bouton>
     : g === 'ouvrir' ? <a className="sb-lien n-voyant-lien" href={LIENS[c.site]} target="_blank" rel="noreferrer" data-voyant-geste="ouvrir">{tr('voy.g.ouvrir', { site: SITES[c.site] || c.site, compte: c.nom })}</a>
     : g ? <span className="n-voyant-geste" data-voyant-geste={g}>{tr('voy.g.' + g)}</span> : null;

@@ -89,8 +89,10 @@ export function etatCompteVoyant(F, { site, id, nom = '' }, { captures, maintena
   });
   const premierNon = tuiles.find((t) => !t.ok && t.verdict);
   const agit = tuiles.some((t) => t.ok && t.geste);
+  // Un compte qui agit mais dont un geste attend la mise à jour garde CE geste (« Mets l'extension à jour ») : une tuile éteinte sans son geste ne sert à rien.
+  const majNon = tuiles.find((t) => !t.ok && t.verdict && t.famille === 'maj');
   const etat = agit ? 'agit' : ouvert === null ? 'passu' : premierNon && premierNon.famille === 'maj' ? 'retard' : ouvert ? 'lecture' : 'ferme';
-  return { site: s, id: i, nom: str(nom) || i, ouvert, vuAt, lu, etat, tuiles, raison: agit ? null : premierNon ? premierNon.verdict : null };
+  return { site: s, id: i, nom: str(nom) || i, ouvert, vuAt, lu, etat, tuiles, raison: agit ? (majNon ? majNon.verdict : null) : premierNon ? premierNon.verdict : null };
 }
 
 // L'ÉTAT GÉNÉRAL et les comptes. `comptes` : [{ site, id, nom }] (les identités lues, jamais un nom ressemblant).
@@ -124,7 +126,8 @@ export function etatVoyant(F, { comptes = [], captures = undefined, maintenant =
 
 // L'unique geste qui débloque un compte (un code ; l'écran le traduit). '' = aucun ici.
 export function gesteDeblocage(l) {
-  if (!l || l.etat === 'agit') return '';
+  if (!l) return '';
+  if (l.etat === 'agit') return l.raison && l.raison.geste === 'mettre-a-jour' ? 'maj' : '';
   const g = l.raison && l.raison.geste;
   if (g === 'mettre-a-jour') return 'maj';
   if (g === 'ouvrir-site' || g === 'ouvrir-comptes') return 'ouvrir';
