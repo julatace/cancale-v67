@@ -16,7 +16,7 @@
 //    B2  aucun « 0 » / « Aucun » en tête d'une liste NON vide de la même chose ;
 //    B3  un écran filtré sur un site (Ventes, Messages) ne montre aucune ligne d'un AUTRE site ;
 //    B4  le même geste (même libellé) n'est pas offert deux fois sur un écran, hors listes ;
-//    B5  Aujourd'hui : eBay et Vestiaire pas lus dans cette base ⇒ leur case dit « — », pas « 0 ».
+//    B5  Aujourd'hui : la vente eBay de la semaine (montant pas lu dans cette base) compte : la case eBay ne dit pas « 0 ».
 //  node scripts/audit-logique-ecrans.cjs          (dist/ requis : npm run build)
 //  --mutation=parsite|placeholder|zero|scope|double  réaffaiblit UNE règle : l'audit doit passer au rouge.
 // ════════════════════════════════════════════════════════════════════════════
@@ -102,9 +102,11 @@ const PAGE_TEST = `<!doctype html><meta charset=utf-8><div class="vrm-main">
   ok(r3.vinted === null, 'A1 un compte Vinted au nombre pas su ⇒ la case Vinted dit « — » (jamais la somme des seuls connus)');
   const r4 = Object.fromEntries(f({ cases, semaine: sem, manque: ['vendeur_2'] }).map((x) => [x.cle, x.n]));
   ok(r4.vinted === null && r4.leboncoin === 2, 'A1 un compte Vinted pas lu (son login dans « manque ») ⇒ Vinted « — », Leboncoin intact');
+  const r5 = Object.fromEntries(f({ cases, semaine: sem, manque: [], sansMontant: ['eBay', 'Vestiaire', 'Vinted'] }).map((x) => [x.cle, x.n]));
+  ok(r5.ebay === 1 && r5.vestiaire === 1 && r5.vinted === 14, `A1 une vente de la semaine SANS montant lu compte dans le nombre de son site (eBay ${r5.ebay}, Vestiaire ${r5.vestiaire}, Vinted ${r5.vinted})`);
   const v4 = sansCommentaires(lire('src/natif/ecrans/AujourdhuiV4Plus.jsx'));
   ok(/ventesParSite\(/.test(v4) && !/\.filter\(\(r\) => r && r\.site === site && r\.n != null\)/.test(v4), 'A1 Aujourd’hui passe par ventesParSite (plus de somme des seuls nombres connus)');
-  ok(/comptes\.manque\s*=/.test(sansCommentaires(lire('src/aujourdhui/Branche.jsx'))), 'A1 Branche donne à la case ce qui n’est pas lu (comptes.manque)');
+  { const br = sansCommentaires(lire('src/aujourdhui/Branche.jsx')); ok(/comptes\.manque\s*=/.test(br) && /comptes\.sansMontant\s*=/.test(br) && /sansMontant:\s*comptes/.test(v4), 'A1 Branche donne à la case ce qui n’est pas lu et les ventes sans montant (comptes.manque, comptes.sansMontant)'); }
   // A2 : le catalogue français.
   const dossier = path.join(RACINE, 'src/i18n/langues/fr');
   const trous = [];
@@ -180,7 +182,7 @@ const PAGE_TEST = `<!doctype html><meta charset=utf-8><div class="vrm-main">
           await o.pg.waitForSelector('[data-v4-sites]', { timeout: 15000 }).catch(() => {});
           const s = await o.pg.evaluate(() => { const e = document.querySelector('[data-v4-sites]'); return e ? e.getAttribute('data-v4-sites') : null; });
           const m = Object.fromEntries(String(s || '').split(',').filter(Boolean).map((x) => x.split(':')));
-          ok(s != null && m.ebay !== '0' && m.vestiaire !== '0', `B5 Aujourd’hui : eBay et Vestiaire pas lus ne disent pas « 0 » (cases : ${s})`);
+          ok(s != null && m.ebay !== '0', `B5 Aujourd’hui : la vente eBay de la semaine compte (case eBay ≠ « 0 » ; cases : ${s})`);
         }
         break;
       } catch (e) { if (essai === 2 || !/crash|closed/i.test(String(e.message))) { ok(false, `${nom} : l’écran n’a pas pu être jugé — ${String(e.message || e).slice(0, 140)}`); break; } }

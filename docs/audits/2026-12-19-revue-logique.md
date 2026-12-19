@@ -35,9 +35,9 @@ un nombre dit-il ce qu'il compte ?* (grilles `design-critique`, `impeccable`, `u
 | gravité | nombre |
 |---|---|
 | bloquant | 5 |
-| gênant | 38 |
-| détail | 15 |
-| **total** | **58** |
+| gênant | 41 |
+| détail | 16 |
+| **total** | **62** |
 
 ## Les constats
 
@@ -105,6 +105,13 @@ Leboncoin seul · **EN** = anglais. Propriétaire : la branche qui tient l'écra
 | 56 | Aujourd'hui | L 390 | grand bouton éteint « Aucun bordereau à imprimer » au-dessus de « À envoyer 1 » | un bouton mort en place d'honneur ; et il semble contredire « 1 à envoyer » (le bordereau Leboncoin se fait sur leboncoin.fr) | pas de bouton sans bordereau ; « 1 à envoyer sur Leboncoin › » | gênant | clic-partout (`Aujourdhui.jsx`) |
 | 57 | Aujourd'hui · Achats | L 390 | un bloc entier « Dépensé — · Panier moyen — · Achats — · Part du CA — · Écart de panier — » et un graphique vide pour un vendeur sans achat relevé | un bloc de tirets ne dit rien (§5 : « — » avec sa raison) | une ligne « Achats pas encore lus » + le geste, ou rien | gênant | — |
 | 58 | Mes sites | L 390 | Vinted et Vestiaire « À ouvrir sur l'ordinateur », eBay « Pas relié · Relier » pour un vendeur qui n'utilise aucun des trois | deux mots pour le même état (pas relié) ; une invitation à ouvrir un site qu'il n'utilise pas | « Pas relié » + Relier pour les trois | gênant | onglets-sites (`MesSites`) |
+| 59 | Fiche d'un article (depuis Annonces) | T 1512 (audit design) | « Prix — » dans la fiche alors que sa ligne dit 30 € | « — » veut dire « pas su » (§5) ; ici le prix est connu, il n'est simplement pas encore chargé | pendant le chargement, un squelette (état `undefined`), « — » seulement si la lecture a raté. Revérifié ici : la fiche de « Nike Samba OG · 36 · 1200 » montre « 30,00 € Prix » après 4 s — c'est un « — » transitoire, pas un faux prix | détail | clic-partout (fiches) |
+| 60 | Messages, ouvert par un lien `?tab=messages&site=leboncoin` | T 390 / 1512 (audit design) | les conversations Vinted (logo « V ») en tête, le filtre reste « Tous » | le lien est celui des notifications captées (`src/capteNotif/regle.js`, `arrivee.js`) et de Ma journée : « nouveau message Leboncoin » ouvre les messages Vinted. Le logo est juste, c'est le filtre qui n'est pas suivi : `FilsTous` ne lit que le choix rangé (`useFiltreSites('messages')`, que seul SON toucher écrit) et ignore le `site` du lien ; le commentaire de `src/liensEcrans.js` (« la liste unifiée garde déjà le site d'un lien ») est faux | un filtre PASSAGER pris du lien (sans écrire le choix rangé), avec « Tous » pour en sortir ; banc : lien `site=leboncoin` ⇒ aucune ligne `data-site` d'un autre site | gênant | clic-partout (`FilsTous.jsx`) ; onglets-sites pour la règle de lien |
+| 61 | Annonces · Tous | T 1512 (audit design) | « 1027 annonces » sous des puces qui disent « 1 024 » | deux nombres pour la même notion sur un écran (§7) : l'un somme les puces par site (un article sur deux sites compte deux fois), l'autre compte les articles | un seul nombre (les articles), la note « un article sur deux sites compte sur chacun » sous Pourquoi ; et le même format (1 024) partout | gênant | onglets-sites |
+| 62 | Coque (badge) | T 390 / 1512 (audit design) | « Hors ligne » + Wi-Fi barré quand le réseau marche mais que la base ne répond pas | une affirmation fausse : le vendeur vérifie son Wi-Fi pour rien. Voulu le 17 déc. (« hors-ligne-pareil » : `useBadgeHorsLigne`, `src/App.jsx`, une coupure de la base de moins d'une heure se dit comme le hors ligne) ; et `PorteConfidentialite.jsx` passe hors ligne sur toute erreur du `fetch` de la sonde | même badge, mais « Données injoignables » quand `navigator.onLine` est vrai (Wi-Fi non barré) ; « Hors ligne » seulement sans réseau | gênant | — (choix du 17 déc. à retrancher, pas corrigé ici) |
+
+Le n° 17 (deux statuts « choisis » à la fois dans Ventes à 1512) est aussi relevé par l'audit design
+(`docs/audits/2026-12-19-audit-design.md`, branche `claude/audit-design-19dec`) : même constat, même propriétaire.
 
 **Pas vu dans cette revue** (pages plantées sous la charge, à refaire au calme) : Semaine (390 et 1512),
 Annonces · Leboncoin à 1512, et les écrans secondaires (Stock, Compta, Colis, Paramètres en détail) des profils « 1 compte », « Leboncoin seul » et
@@ -126,33 +133,36 @@ d'annonce, d'achat) n'ont été ouvertes que par le banc `clic-partout` de leur 
 11. n° 18/34 — la même phrase sur chaque ligne (« Transporteur inconnu », « vendeur_1 »).
 12. n° 22 — Ventes · eBay et Ventes · Leboncoin n'ont pas la même forme.
 13. n° 26 — de l'argent des ventes en tête des annonces Leboncoin.
-14. n° 40 — le Menu redit la colonne à l'ordinateur.
-15. n° 8/9 — un compte « non identifié » coché, compté, et compté différemment selon l'écran.
+14. n° 60 — une notification « message Leboncoin » ouvre les messages Vinted (le site du lien n'est pas suivi).
+15. n° 62 — « Hors ligne » dit quand c'est la base qui ne répond pas.
 
 ## Par propriétaire (à transmettre)
 
-- **onglets-sites** (`claude/onglets-sites-19dec`) : 3, 5, 9, 15, 16, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 36, 55, 58.
+- **onglets-sites** (`claude/onglets-sites-19dec`) : 3, 5, 9, 15, 16, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 36, 55, 58, 61 ; 60 (la règle d'un lien de site).
 - **clic-partout** (`claude/clic-partout-19dec`, lignes de Ventes, et aussi `PlansSoloPro.jsx`, `FilsTous.jsx`, `Ebay.jsx`
-  qu'il retouche) : 4, 11 (fait chez lui), 12, 13, 14, 17, 18, 19, 20, 21, 33, 34, 35, 56 ; 2 avec style-mes-chiffres.
+  qu'il retouche) : 4, 11 (fait chez lui), 12, 13, 14, 17, 18, 19, 20, 21, 33, 34, 35, 56, 59, 60 ; 2 avec style-mes-chiffres.
 - **style-mes-chiffres** (`claude/style-mes-chiffres-19dec`) : 2, 46, 47, 48.
 - **achats-refonte** (`claude/achats-refonte-19dec`) : 44, 45.
 - **relances-offres** (`claude/relances-offres-19dec`) : 37, 38, 39, 53.
 - **app-intelligente** (`claude/app-intelligente-19dec`) : 6, 7, 54.
 - **sans-doublons** (`claude/sans-doublons-19dec`) : 33 (une annonce vendue ailleurs et encore « en ligne » avec le logo du site vendu).
 - **communaute-separee** : rien de nouveau dans ce monde (la carte n'y charge pas : artefact) — à revoir sur sa branche.
-- **Personne** : 1 (corrigé), 8, 10, 40, 41, 42, 43, 49, 50, 51, 52, 57.
+- **Personne** : 1 (corrigé), 8, 10, 40, 41, 42, 43, 49, 50, 51, 52, 57, 62.
 
 ## Ce qui est corrigé sur cette branche (`claude/revue-logique-19dec`)
 
 - **n° 1** : « Ventes de la semaine par site » passe par `ventesParSite` (`src/aujourdhui/parSite.js`) : un site
-  dans `venduManque` (pas lu), une ligne au nombre pas su, ou une lecture en cours sans ligne ⇒ « — ». Branche
-  (`src/aujourdhui/Branche.jsx`) porte `comptes.manque` / `comptes.enAttente` jusqu'à la case ; rien d'autre ne
-  change (un vrai zéro lu reste 0).
+  dans `venduManque` (pas lu), une ligne au nombre pas su, ou une lecture en cours sans ligne ⇒ « — ». Et la
+  vraie cause du « eBay 0 » de ce monde : eBay est LU, mais sa vente de la semaine n'a pas de montant lisible ;
+  elle tombait dans `venduNonComptees` (hors des lignes au montant) et disparaissait du NOMBRE. Une vente sans
+  montant reste une vente : elle compte dans sa case (`sansMontant`, filtré sur la semaine). Branche
+  (`src/aujourdhui/Branche.jsx`) porte `comptes.manque` / `comptes.enAttente` / `comptes.sansMontant` jusqu'à la
+  case ; un vrai zéro lu reste 0.
 
 ## Ce qui est gardé pour toujours — `scripts/audit-logique-ecrans.cjs`
 
 Lancé avec tous les audits (`scripts/lancer-audits.cjs`, CI « Audits », dist/ fourni par le job Construire).
-- **A1** la règle par site (5 cas : lu, pas lu, vrai zéro, compte Vinted pas su, login Vinted pas lu) et son
+- **A1** la règle par site (6 cas : lu, pas lu, vrai zéro, compte Vinted pas su, login Vinted pas lu, vente sans montant comptée) et son
   branchement (Aujourd'hui passe par elle, Branche lui passe ce qui manque).
 - **A2** aucun libellé-bouche-trou « Paire {n} », « Relais {n} », « Colis {n} »… dans le catalogue français
   (3 exceptions nommées : un article de lot sans nom, une ligne d'atelier, un compte en mode présentation).
@@ -163,7 +173,7 @@ Lancé avec tous les audits (`scripts/lancer-audits.cjs`, CI « Audits », dist/
 - **B3** un écran filtré sur un site (Ventes · Leboncoin, Ventes · eBay, Ventes filtré sur Vinted par sa puce)
   ne montre aucune ligne d'un autre site.
 - **B4** le même geste (même libellé) n'est pas offert deux fois sur un écran, hors listes.
-- **B5** Aujourd'hui : eBay et Vestiaire pas lus ⇒ pas « 0 ».
+- **B5** Aujourd'hui : la vente eBay de la semaine (montant pas lu) compte : la case eBay ne dit pas « 0 ».
 
 Preuves :
 - **Rouge sur le code d'avant** : l'audit lancé sur le dist d'`origin/main` (8ecf8b2f68) : B5 ✗

@@ -33,7 +33,7 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
   // Rien de su encore (ni ventes, ni comptes, ni ordre gardé) : aucune case plutôt qu'un ordre deviné qui changerait ensuite.
   // (19 déc., revue-logique) Un site PAS LU vaut « — », jamais 0 (src/aujourdhui/parSite.js : `comptes.manque`, posé par Branche).
   const parSite = ventesParSite({ cases: ordre.source === 'defaut' ? [] : ordre.cases, semaine: semaineLue ? comptes.semaine : null,
-    manque: comptes && comptes.manque, enAttente: !!(comptes && comptes.enAttente) });
+    manque: comptes && comptes.manque, enAttente: !!(comptes && comptes.enAttente), sansMontant: comptes && comptes.sansMontant });
   // (17 déc., revue « Vinted · Plus · Aujourd'hui ») Un seul site a vendu : la case redisait « 18 ventes » du héros juste au-dessus.
   // « Par site » ne paraît qu'à partir de DEUX sites qui ont (ou peuvent avoir, « — » pas encore lu) vendu ; un seul ⇒ rien.
   const parSiteUtile = parSite.filter((s) => s.n == null || s.n > 0).length >= 2 ? parSite : [];

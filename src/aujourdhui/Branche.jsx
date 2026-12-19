@@ -93,7 +93,12 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
   const comptes = parCompteEtSite({ lignes: lignesV || null, valeur: valeurSel });
   // (19 déc., revue-logique) CE QUI N'EST PAS LU, porté avec les lignes : « Ventes de la semaine par site » dit « — » pour un
   // site pas lu (src/aujourdhui/parSite.js), jamais « 0 ».
-  if (comptes) { comptes.manque = live && Array.isArray(live.venduManque) ? live.venduManque : null; comptes.enAttente = !!(live && live.venduEnAttente); }
+  // Et les ventes de la semaine SANS montant lu (`venduNonComptees`, datées) : une vente reste une vente, elle compte dans le
+  // nombre de SON site (le héros les dit « +N sans montant ») ; sans elles, une vente eBay au montant pas lu faisait « eBay 0 ».
+  if (comptes) {
+    comptes.manque = live && Array.isArray(live.venduManque) ? live.venduManque : null; comptes.enAttente = !!(live && live.venduEnAttente);
+    try { const de = regles.debutPeriode(maintenant, 'semaine').getTime(); comptes.sansMontant = (live && Array.isArray(live.venduNonComptees) ? live.venduNonComptees : []).filter((x) => x && x.ts != null && x.ts >= de && x.ts <= maintenant + 864e5).map((x) => x.plateforme); } catch (_) { comptes.sansMontant = null; }
+  }
   // L'objectif du mois (src/objectifMois.js).
   const type = O.mois ? O.mois.type : 'ca';
   // (23 nov., lot objectif-mois) `enregistrer(saisie, type)` : le TYPE est son choix (Vendu ou Bénéfice), le reste inchangé.
