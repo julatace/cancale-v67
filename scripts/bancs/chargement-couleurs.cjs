@@ -13,7 +13,7 @@
 //  Et, de la première image à la fin, une sonde à CHAQUE image (requestAnimationFrame) : la couleur de la page et celle de la
 //  barre latérale (ordinateur) telles qu'elles se montrent (démarrage visible ⇒ ses couleurs ; sinon la coque).
 //
-//  Jugé, pour 1512 sombre, 390 sombre, 390 clair :
+//  Jugé, pour 1512 sombre, 1512 clair, 390 sombre, 390 clair :
 //    C1 · le fond de la page, à chaque étape (pixel dominant de la capture) = celui de l'écran vrai (± 3 par canal) ;
 //    C2 · la barre latérale (ordinateur), à chaque étape = celle de l'écran vrai ;
 //    C3 · à CHAQUE image (sonde), page et barre latérale ont la couleur de l'écran vrai : aucun gris → noir, ni avant JS,
@@ -23,7 +23,7 @@
 //         vraie (+ 0,05 de luminance), les os restent pâles (contraste os/page ≤ 1,35).
 //  Les valeurs CALCULÉES (html, body, #vrm-demarrage, un os) sont rapportées à chaque étape.
 //
-//    node scripts/bancs/chargement-couleurs.cjs   (BANC_DIST=<dist> · CAS=1512-sombre,390-sombre,390-clair · SHOTS=<dossier>)
+//    node scripts/bancs/chargement-couleurs.cjs   (BANC_DIST=<dist> · CAS=1512-sombre,1512-clair,390-sombre,390-clair · SHOTS=<dossier>)
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -32,7 +32,7 @@ require('./_porte-banc.cjs');
 const P = require('./design-passe.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { PNG } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright-core', 'lib', 'utilsBundle.js'));
-const CAS = String(process.env.CAS || '1512-sombre,390-sombre,390-clair').split(',').filter(Boolean);
+const CAS = String(process.env.CAS || '1512-sombre,1512-clair,390-sombre,390-clair').split(',').filter(Boolean);
 const SHOTS = process.env.SHOTS || path.join(require('os').tmpdir(), 'banc-chargement-couleurs');
 fs.mkdirSync(SHOTS, { recursive: true });
 
@@ -56,7 +56,7 @@ function sonde() {
       }
       const k = `${demVu ? 'demarrage' : 'coque'}|${page}|${lat}`;
       const der = S.images[S.images.length - 1];
-      if (!der || der.k !== k) S.images.push({ t, k, demVu: !!demVu, page, lat });
+      if (!der || der.k !== k) S.images.push({ t, k, demVu: !!demVu, page: page && `rgb(${page})`, lat: lat && `rgb(${lat})` });
     } catch (_) {}
     if (t < 30000) requestAnimationFrame(tour);
   };
@@ -64,7 +64,15 @@ function sonde() {
 }
 
 const hex = (rgb) => '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
-const parse = (s) => { const m = String(s || '').match(/[\d.]+/g); return m ? m.slice(0, 3).map((x) => Math.round(+x)) : null; };
+// Une couleur calculée ⇒ [r, g, b, a] : rgb()/rgba(), color(srgb r g b / a) (0–1), #RRGGBB.
+const lireCouleur = (s) => { s = String(s || '').trim(); let m;
+  if ((m = s.match(/^#([0-9a-f]{6})$/i))) return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)).concat(1);
+  if ((m = s.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)/))) return [1, 2, 3].map((i) => Math.round(+m[i] * 255)).concat(m[4] != null ? +m[4] : 1);
+  if ((m = s.match(/^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/))) return [1, 2, 3].map((i) => Math.round(+m[i])).concat(m[4] != null ? +m[4] : 1);
+  return null; };
+const parse = (s) => { const c = lireCouleur(s); return c ? c.slice(0, 3) : null; };
+// La couleur montrée d'un fond translucide posé sur la page.
+const surPage = (s, page) => { const c = lireCouleur(s); if (!c || !page) return null; return c.slice(0, 3).map((v, i) => Math.round(v * c[3] + page[i] * (1 - c[3]))); };
 const proche = (a, b, tol = 3) => !!(a && b) && a.every((v, i) => Math.abs(v - b[i]) <= tol);
 const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
 const contraste = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
@@ -83,7 +91,11 @@ function partPlusClaire(img, x0, seuil) {
 
 async function mesurerEtape(pg, nom, W, sombre, cas) {
   const fichier = path.join(SHOTS, `${cas}-${nom}.png`);
-  const buf = await pg.screenshot({ path: fichier });
+  // La capture par CDP : celle de Playwright attend les polices, donc la fin du chargement que l'étape retient.
+  const cdp = await pg.context().newCDPSession(pg);
+  const buf = Buffer.from((await cdp.send('Page.captureScreenshot', { format: 'png' })).data, 'base64');
+  await cdp.detach().catch(() => {});
+  fs.writeFileSync(fichier, buf);
   const img = PNG.sync.read(buf);
   const ordi = W >= 760;
   const x0 = ordi ? Math.round(260 * img.width / W) : 0;
@@ -109,20 +121,38 @@ async function mesurerEtape(pg, nom, W, sombre, cas) {
   try {
     for (const cas of CAS) {
       const [w, theme] = cas.split('-'); const W = Number(w), sombre = theme === 'sombre', ordi = W >= 760;
-      const o = await P.ouvrir(nav, { W, sombre, b: P.base(), url: '/manifest.webmanifest', ls: { vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
+      // Sans service worker : chaque demande passe par les routes de la page (le service worker de l'app servait la feuille
+      // de l'écran large lui-même, hors des portes).
+      const o = await P.ouvrir(nav, { W, sombre, b: P.base(), url: '/manifest.webmanifest', contexte: { serviceWorkers: 'block' }, ls: { vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
       try {
         // Les deux portes : les modules de l'app, puis la base. (Playwright prend la DERNIÈRE route enregistrée en premier.)
         let lacherJs, lacherBase; const porteJs = new Promise((r) => { lacherJs = r; }), porteBase = new Promise((r) => { lacherBase = r; });
         let jsTenus = 0, baseTenue = 0;
         await o.pg.route(/\/rest\/v1\//, async (r) => { baseTenue++; await porteBase; return r.fallback(); });
         await o.pg.route(/\/assets\/.*\.js(\?|$)/, async (r) => { jsTenus++; await porteJs; return r.fallback(); });
+        // La feuille de l'écran large (v4-ordinateur), retenue à part : en production elle arrive APRÈS l'app (un aller-retour de
+        // plus) ; ce qui se montre pendant qu'elle manque doit déjà être noir.
+        let lacherFeuille; const porteFeuille = new Promise((r) => { lacherFeuille = r; }); let feuilleTenue = 0;
+        await o.pg.route(/\/assets\/v4-ordinateur[^/]*\.css(\?|$)/, async (r) => { feuilleTenue++; await porteFeuille; return r.fallback(); });
+        if (process.env.BANC_TRACE) o.ctx.on('request', (q) => { if (/v4-ordinateur/.test(q.url())) console.log('   (trace) demande', q.url(), q.serviceWorker() ? 'par le service worker' : ''); });
         await o.pg.addInitScript(sonde);
-        await o.pg.goto(`http://localhost:${P.PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
+        await o.pg.goto(`http://localhost:${P.PORT}/?tab=journee`, { waitUntil: 'commit' });   // un module retenu retient aussi DOMContentLoaded
         await o.pg.waitForFunction(() => { const s = document.querySelector('#vrm-demarrage .vrm-boot-sq'); return s && s.getClientRects().length && getComputedStyle(s).visibility !== 'hidden'; }, null, { timeout: 15000 });
         await o.pg.waitForFunction(() => document.fonts ? document.fonts.status === 'loaded' : true).catch(() => {});
         const e1 = await mesurerEtape(o.pg, '1-avant-js', W, sombre, cas);
         const avantJs = await o.pg.evaluate(() => !document.querySelector('.vrm-main'));
         lacherJs();
+        let e2a = null;
+        if (ordi) {
+          // La feuille demandée et retenue (ou la coque déjà montée sans elle) : ce qui se montre à cet instant.
+          const t0 = Date.now(); while (!feuilleTenue && Date.now() - t0 < 25000) await new Promise((r) => setTimeout(r, 50));
+          // Ce que la page montre tant qu'elle manque : l'écran de démarrage parti et la coque montée (le code d'avant), ou le
+          // démarrage qui attend la feuille (au plus 8 s : la feuille reste retenue, c'est elle qui tient l'étape).
+          await o.pg.waitForFunction(() => { const d = document.getElementById('vrm-demarrage'); return (!d || !d.isConnected || getComputedStyle(d).display === 'none' || parseFloat(getComputedStyle(d).opacity) <= 0.05) && document.querySelector('.vrm-main'); }, null, { timeout: 8000 }).catch(() => {});
+          e2a = await mesurerEtape(o.pg, '2a-feuille-retenue', W, sombre, cas);
+          dire(feuilleTenue > 0, `${cas} · la feuille de l'écran large est bien retenue pendant l'étape 2a (${feuilleTenue})`);
+        }
+        lacherFeuille();
         // La coque montée, le démarrage parti, la base toujours retenue (au moins une lecture en attente).
         await o.pg.waitForFunction(() => { const d = document.getElementById('vrm-demarrage'); const parti = !d || !d.isConnected || getComputedStyle(d).display === 'none' || parseFloat(getComputedStyle(d).opacity) <= 0.05; return parti && document.querySelector('.vrm-main'); }, null, { timeout: 25000 });
         await o.pg.waitForFunction(() => document.querySelector('.vrm-main .n-os, .vrm-main .vrm-sq-barre, .vrm-main [data-squelette]'), null, { timeout: 8000 }).catch(() => {});
@@ -135,15 +165,20 @@ async function mesurerEtape(pg, nom, W, sombre, cas) {
         const e3 = await mesurerEtape(o.pg, '3-ecran', W, sombre, cas);
         const images = await o.pg.evaluate(() => window.__cc.images);
         const vrai = e3.page, vraiLat = e3.lat, vraieCarte = parse(e3.calc.nCarte);
+        if (sombre && ordi) dire(proche(vrai, [11, 11, 13], 2), `${cas} · l'écran vrai est bien le noir v4 (#0B0B0D)`);
         console.log(`\n── ${cas} · écran vrai : page ${hex(vrai)}${ordi ? ` · barre latérale ${hex(vraiLat)}` : ''} · carte ${vraieCarte ? hex(vraieCarte) : '—'}`);
         dire(avantJs && jsTenus > 0, `${cas} · l'étape « avant JS » est bien avant JS (${jsTenus} module(s) retenu(s))`);
         dire(tenueAuSquelette > 0, `${cas} · l'étape « squelette » est bien pendant une lecture retenue (${tenueAuSquelette} requête(s))`);
-        for (const e of [e1, e2]) {
+        for (const e of [e1, e2a, e2].filter(Boolean)) {
           console.log(`   ${e.nom} : html ${e.calc.html} · body ${e.calc.body} · démarrage ${e.calc.demarrage || '—'} · os ${e.calc.os || '—'} · carte ${e.calc.carte || '—'}`);
           dire(proche(e.page, vrai), `${cas} · ${e.nom} · C1 fond de page ${hex(e.page)} = écran vrai ${hex(vrai)}`);
           if (ordi) dire(proche(e.lat, vraiLat), `${cas} · ${e.nom} · C2 barre latérale ${hex(e.lat)} = écran vrai ${hex(vraiLat)}`);
+          // La carte d'attente : la couleur de la carte vraie (C4a) ; et la carte peinte avant JS = celle du squelette React qui
+          // la remplace (C4b : rien ne change de teinte à la bascule ; le squelette React la pose à demi-teinte, 13 déc.).
           const carte = parse(e.calc.carte);
-          if (carte && vraieCarte) dire(proche(carte, vraieCarte, 2), `${cas} · ${e.nom} · C4 carte d'attente ${hex(carte)} = carte vraie ${hex(vraieCarte)}`);
+          if (carte && vraieCarte) dire(proche(carte, vraieCarte, 2), `${cas} · ${e.nom} · C4a carte d'attente ${hex(carte)} = carte vraie ${hex(vraieCarte)}`);
+          if (e === e1 && e1.calc.carte && e2.calc.carte) { const a = surPage(e1.calc.carte, e1.page), b = surPage(e2.calc.carte, e2.page);
+            dire(proche(a, b, 3), `${cas} · C4b carte avant JS ${hex(a)} = carte du squelette React ${hex(b)} (telles que montrées)`); }
           if (sombre && vraieCarte) {
             const part = partPlusClaire(e.img, e.x0, lum(vraieCarte) + 0.05);
             dire(part < 0.03, `${cas} · ${e.nom} · C4 aucune dalle claire sur le sombre (${(part * 100).toFixed(1)} % de pixels plus clairs que la carte)`);
@@ -155,7 +190,7 @@ async function mesurerEtape(pg, nom, W, sombre, cas) {
         const fausses = images.filter((i) => i.page && !proche(parse(i.page), vrai) || (ordi && i.lat && vraiLat && !proche(parse(i.lat), vraiLat)));
         dire(images.length > 0 && !fausses.length, `${cas} · C3 à chaque image (${images.length} états vus), la page et la barre latérale ont la couleur de l'écran vrai${fausses.length ? ' — ' + fausses.slice(0, 4).map((i) => `${i.t} ms ${i.demVu ? 'démarrage' : 'coque'} page ${hex(parse(i.page) || [0, 0, 0])}${i.lat ? ' latérale ' + hex(parse(i.lat)) : ''}`).join(' ; ') : ''}`);
         if (o.erreurs.length) dire(false, `${cas} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
-        console.log(`   captures : ${e1.fichier} · ${e2.fichier} · ${e3.fichier}`);
+        console.log(`   captures : ${[e1, e2a, e2, e3].filter(Boolean).map((e) => e.fichier).join(' · ')}`);
       } catch (e) { dire(false, `${cas} · le banc a échoué : ${String(e && e.message || e).slice(0, 200)}`); }
       await o.ctx.close().catch(() => {});
     }

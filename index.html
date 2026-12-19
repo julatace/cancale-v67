@@ -718,8 +718,9 @@
       :root{--vrm-verre-uni:#F2F2F4;--vrm-verre-uni-nuit:#0B0B0D}
       html[data-theme="dark"] body{background:#0B0B0D}
       html[data-theme="light"] body{background:#F2F2F4}
-      .vrm-boot-sq{--bs-carte:#FFFFFF;--bs-lat:#F2F2F4;--bs-bord:#E4E4E8}
-      html[data-theme="dark"] .vrm-boot-sq{--bs-carte:#17171A;--bs-lat:#0B0B0D;--bs-bord:#26262B}
+      /* La carte : celle du squelette de l'app qui prend la place (src/natif/anciens-ecrans.css, 13 déc. : la carte du thème à 62 %). */
+      .vrm-boot-sq{--bs-carte:color-mix(in srgb,#FFFFFF 62%,transparent);--bs-lat:#F2F2F4;--bs-bord:#E4E4E8}
+      html[data-theme="dark"] .vrm-boot-sq{--bs-carte:color-mix(in srgb,#17171A 62%,transparent);--bs-lat:#0B0B0D;--bs-bord:#26262B}
       .vrm-boot-sq .bs-carte{box-shadow:none}
     }
     /* (17 déc., Julien : « Pourquoi tu mets pas les choses qui sont là d'office ? ») CE QUI NE DÉPEND D'AUCUNE DONNÉE est écrit
