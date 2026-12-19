@@ -159,6 +159,7 @@ async function partieBC(base, handler, lib) {
   dit(r.status === 200 && r.body.base === null && r.body.raisons.base === 'migration-069' && r.body.entonnoir === undefined && r.body.produit.entonnoir === null, 'C7 sans la 069 : « — », migration à appliquer', JSON.stringify(r.body.raisons));
   const disque = (r.body.limites || []).find((l) => l.cle === 'supabaseDisque') || {};
   dit(disque.actuel === null && disque.raison === 'migration-069', 'C8 la limite du disque dit pourquoi elle manque', JSON.stringify(disque));
+  dit(r.body.vendeursActifs === null && (r.body.comptes || []).every((c) => c.octets === null && c.ecritures30 === null), 'C9 sans la 069 : vendeurs actifs et usage par compte « pas su » (null), jamais 0', JSON.stringify([r.body.vendeursActifs, (r.body.comptes || [])[0]]).slice(0, 300));
 }
 
 // ── LES MUTATIONS ──
@@ -174,6 +175,7 @@ const MUTATIONS = {
   'jeton renvoyé': ['lib', "return { valeur: { plan, apiJours", "return { valeur: { pat, plan, apiJours"],
   'e-mail hors de la liste': ['lib', 'vendeursActifs: actifs, mau,', 'vendeursActifs: actifs, contact: Array.isArray(lu.comptes) && lu.comptes[0] ? lu.comptes[0].email : null, mau,'],
   '0 à la place de « pas su »': ['lib', "ligne('supabaseEgress', sp ? sp.egressMois : null,", "ligne('supabaseEgress', sp ? sp.egressMois : 0,"],
+  'actifs sans la base devient 0': ['lib', 'const actifs = comptes && t ? comptes', 'const actifs = comptes ? comptes'],
   'la 069 absente devient 0': ['lib', "if (r.status === 404) return { valeur: null, raison: 'migration-069' };", "if (r.status === 404) return { valeur: {}, raison: null };"],
   'jeton Vercel envoyé à Supabase': ['lib', "const h = { headers: { Authorization: 'Bearer ' + pat, Accept: 'application/json' } };", "const h = { headers: { Authorization: 'Bearer ' + pat + ' ' + String(env.VERCEL_TOKEN || ''), Accept: 'application/json' } };"],
 };

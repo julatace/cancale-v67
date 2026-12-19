@@ -156,7 +156,7 @@ const BRUT = () => {
     comptes: comptes.map((c, k) => ({ owner: c.id, lignes: k === 0 ? 7400 : 120 + Math.round(900 * hasard()), octets: k === 0 ? 61e6 : Math.round(4e5 + 2.4e6 * hasard()), lectures: Math.round(3000 * hasard()), notifs: Math.round(200 * hasard()), notifs_echec: k % 11 === 0 ? 2 : 0, emails: Math.round(400 * hasard()), actions_jour: Math.round(40 * hasard()), actions_heure: Math.round(12 * hasard()), lectures_heure: Math.round(15 * hasard()) })),
     activite: jours30.map((j, k) => { const v = 14 + Math.round(6 * Math.sin(k / 3)) + Math.floor(k / 2); const o = Math.round(v * 220); return { jour: j, ecritures: o, vendeurs: v, ordinateur: Math.round(o * 0.62), iphone: Math.round(o * 0.31), android: Math.round(o * 0.04), autre: Math.round(o * 0.01), serveur: Math.round(o * 0.02) }; }),
     ecrit: familles.slice(0, 8).map(([famille, lignes], k) => ({ famille, ecritures: Math.round(lignes * (8 - k) * 3), vendeurs: 30 - k * 3 })),
-    cohortes: { semaines: Array.from({ length: 10 }, (_, s) => ({ semaine: jour(7 * (10 - s)), taille: 2 + Math.round(6 * hasard()), actifs: Array.from({ length: 10 - s }, (_, w) => Math.max(0, Math.round((w === 0 ? 1 : 0.85 - w * 0.07) * (2 + Math.round(6 * hasard()))))) })), j1: { eligibles: 40, retenus: 29 }, j7: { eligibles: 34, retenus: 22 }, j30: { eligibles: 21, retenus: 12 }, depuis: '2026-09-30' },
+    cohortes: { semaines: Array.from({ length: 10 }, (_, s) => { const taille = 3 + Math.round(6 * hasard()); return { semaine: jour(7 * (10 - s)), taille, actifs: Array.from({ length: 10 - s }, (_, w) => Math.min(taille, Math.max(0, Math.round(taille * (w === 0 ? 1 : 0.8 - w * 0.06) * (0.8 + 0.3 * hasard()))))) }; }), j1: { eligibles: 40, retenus: 29 }, j7: { eligibles: 34, retenus: 22 }, j30: { eligibles: 21, retenus: 12 }, depuis: '2026-09-30' },
     ecritures_comptes: comptes.map((c, k) => ({ owner: c.id, ecritures: k === 0 ? 61000 : Math.round(9000 * hasard()), jours: k % 6 === 5 ? 0 : 3 + Math.round(27 * hasard()), courbe: Array.from({ length: 14 }, () => Math.round(400 * hasard())) })),
     crons: ['vrm-rappels', 'vrm-veille-ebay', 'vrm-purge-realtime', 'vrm-factures'].map((nom, k) => ({ nom, horaire: k === 1 ? '*/15 * * * *' : '0 6 * * *', actif: k !== 3, dernier: { etat: k === 2 ? 'failed' : 'succeeded', debut: iso(0.1), duree_ms: 8 + k * 30 }, passages_7j: k === 1 ? 672 : 7, echecs_7j: k === 2 ? 1 : 0 })),
     requetes: [['UPDATE', 'app_data', 11628, 296], ['SELECT', 'app_data', 190287, 12], ['SELECT', 'app_data', 885, 1809], ['INSERT', 'journal_ecritures', 498856, 0.4]].map(([op, cible, appels, moy]) => ({ op, cible, appels, total_ms: Math.round(appels * moy), moyenne_ms: moy })),
@@ -203,10 +203,10 @@ const lireTec = (pg) => pg.evaluate(() => {
     barres: p.querySelectorAll('.n-tec-barre').length, zero: /^0\b/.test(((p.querySelector('[data-tec-case="base"] .n-v4-case-v') || {}).textContent || '').trim()),
     premierCompte: (() => { const e = visibles('[data-tec-compte], [data-tec-carte]')[0]; return e ? ((e.querySelector('.n-tec-mail') || {}).textContent || '').trim() : null; })(),
     cles: /\b(tec|reglages)\.[a-z]/i.test(p.textContent), texte: p.textContent,
-    deborde: [...p.querySelectorAll('.n-v4-case, .n-v4-r, .n-tec-limite, .n-tec-barre, .n-tec-carte, .n-tec-courbe, .n-tec-batons-bloc')].some((e) => e.scrollWidth > e.clientWidth + 1) };
+    deborde: [...p.querySelectorAll('.n-tec-carte, .n-tec-limite, .n-tec-barres, .n-tec-courbe')].some((e) => { const r = e.getBoundingClientRect(), q = p.getBoundingClientRect(); return r.width > 0 && (r.right > q.right + 1 || r.left < q.left - 1); }) || [...p.querySelectorAll('.n-v4-case, .n-v4-r, .n-tec-limite, .n-tec-barre, .n-tec-carte, .n-tec-courbe, .n-tec-batons-bloc')].some((e) => e.scrollWidth > e.clientWidth + 1) };
 });
 const onglet = async (o, k) => { await cliquerVisible(o.pg, `[data-tec-onglet="${k}"]`); await attendre(o.pg, async () => ((await lireTec(o.pg)) || {}).section === k, 4000); await o.pg.waitForTimeout(250); };
-const montrer = (o) => o.pg.evaluate(() => { const e = document.querySelector('[data-admin-technique]'); if (e) e.scrollIntoView({ block: 'start' }); });
+const montrer = (o) => o.pg.evaluate(() => { const e = document.querySelector('[data-admin-technique]'); if (!e) return; e.scrollIntoView({ block: 'start' }); let p = e.parentElement; while (p && p.scrollHeight <= p.clientHeight + 1) p = p.parentElement; if (p) p.scrollTop = Math.max(0, p.scrollTop - 140); });
 
 async function proprietaire(nav, W, theme) {
   const sombre = theme === 'sombre', T = `[propriétaire ${W}px ${theme}]`;
@@ -266,7 +266,7 @@ async function proprietaire(nav, W, theme) {
     await entrer(o);
     await attendre(o.pg, async () => ((await lireTec(o.pg)) || {}).etat === 'lu', 12000);
     const p = await lireTec(o.pg);
-    dit(p && p.cases.base === '—' && !p.zero && p.gestes >= 4 && /069/.test(p.texte) && /SUPABASE_PAT/.test(p.texte) && /VERCEL_TOKEN/.test(p.texte), `${T} T2 sans 069 ni jetons : « — », la raison et le geste (069, SUPABASE_PAT, VERCEL_TOKEN), jamais 0`, JSON.stringify(p && { cases: p.cases, gestes: p.gestes }));
+    dit(p && p.cases.base === '—' && p.cases.actifs === '—' && !p.zero && p.gestes >= 4 && /069/.test(p.texte) && /SUPABASE_PAT/.test(p.texte) && /VERCEL_TOKEN/.test(p.texte), `${T} T2 sans 069 ni jetons : « — », la raison et le geste (069, SUPABASE_PAT, VERCEL_TOKEN), jamais 0`, JSON.stringify(p && { cases: p.cases, gestes: p.gestes }));
     await montrer(o); await o.pg.waitForTimeout(300);
     await capture(o.pg, `technique-${W}-${theme}-sans-069`);
     await onglet(o, 'base');

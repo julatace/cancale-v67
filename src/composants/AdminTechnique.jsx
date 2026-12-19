@@ -166,17 +166,15 @@ function TableComptes({ comptes, octetsBase }) {
           <thead><tr>
             <th scope="col">{tr('tec.c.compte')}</th>
             {['octets', 'ecritures30', 'joursActifs30', 'lectures30', 'actionsJour', 'notifs30', 'emails30', 'connecte'].map((k) => <th key={k} scope="col" aria-sort={tri === k ? (sens < 0 ? 'descending' : 'ascending') : 'none'}><button type="button" onClick={() => choisir(k)}>{tr('tec.c.t.' + k)}</button></th>)}
-            <th scope="col">{tr('tec.c.sites')}</th><th scope="col">{tr('tec.c.ext')}</th><th scope="col">{tr('tec.c.offre')}</th>
           </tr></thead>
           <tbody>{L.map((c) => (
             <tr key={c.id} data-tec-compte="" data-octets={c.octets == null ? '' : c.octets}>
-              <th scope="row"><span className="n-tec-mail">{c.email || '—'}</span>{c.proprietaire ? <span className="n-tec-toi">{tr('tec.c.toi')}</span> : null}</th>
+              <th scope="row"><span className="n-tec-mail">{c.email || '—'}</span>{c.proprietaire ? <span className="n-tec-toi">{tr('tec.c.toi')}</span> : null}<small className="n-tec-gris">{sitesTxt(c)} · {ext(c)} · {offre(c)}</small></th>
               <td><b>{octets(c.octets)}</b><small>{octetsBase && c.octets != null ? tr('tec.c.part', { p: pctTxt(pct(c.octets, octetsBase)) }) : nb(c.lignes)}</small></td>
               <td><span className="n-tec-avec-etincelle"><Etincelle valeurs={c.courbe}/>{nb(c.ecritures30)}</span></td>
               <td>{nb(c.joursActifs30)}</td><td>{nb(c.lectures30)}</td><td>{nb(c.actionsJour)}</td>
               <td>{nb(c.notifs30)}{c.notifsEchec30 ? <small>{tr('tec.s.depErreurs', { n: nombre(c.notifsEchec30) })}</small> : null}</td>
               <td>{nb(c.emails30)}</td><td>{quand(c.connecte)}</td>
-              <td className="n-tec-gris">{sitesTxt(c)}</td><td className="n-tec-gris">{ext(c)}</td><td className="n-tec-gris">{offre(c)}</td>
             </tr>))}</tbody>
         </table>
       </div>
@@ -234,7 +232,7 @@ export default function AdminTechnique({ entetes = () => ({}) }) {
   const plant30 = d && d.plantages ? d.plantages.reduce((s, x) => s + x.n, 0) : null;
   const disque = d && (d.limites || []).find((l) => l.cle === 'supabaseDisque');
   const cases = [
-    { cle: 'base', valeur: lecture ? undefined : b ? octets(b.octets) : null, libelle: tr('tec.case.base'), sous: b && disque && disque.part != null ? pctTxt(disque.part) + ' / ' + octets(disque.plafond) : '', barre: disque && disque.part != null ? disque.part : undefined, onClick: () => setOnglet('base'), attrs: { 'data-tec-case': 'base' } },
+    { cle: 'base', valeur: lecture ? undefined : b ? octets(b.octets) : null, libelle: tr('tec.case.base'), sous: b && disque && disque.part != null ? pctTxt(disque.part) + ' / ' + octets(disque.plafond) : '', onClick: () => setOnglet('base'), attrs: { 'data-tec-case': 'base' } },
     { cle: 'actifs', valeur: lecture ? undefined : d.vendeursActifs == null ? null : nombre(d.vendeursActifs), libelle: tr('tec.case.actifs'), sous: d && d.comptes ? tr('tec.case.actifs.sous', { n: nombre(d.comptes.length) }) : '', onClick: () => setOnglet('comptes'), attrs: { 'data-tec-case': 'actifs' } },
     { cle: 'ecritures', valeur: lecture ? undefined : moyEcritures == null ? null : compact(moyEcritures), libelle: tr('tec.case.ecritures'), sous: '', onClick: () => setOnglet('produit'), attrs: { 'data-tec-case': 'ecritures' } },
     { cle: 'erreurs', valeur: lecture ? undefined : plant30 == null ? null : nombre(plant30), libelle: tr('tec.case.erreurs'), sous: '', onClick: () => setOnglet('services'), attrs: { 'data-tec-case': 'erreurs' } },
@@ -310,7 +308,7 @@ export default function AdminTechnique({ entetes = () => ({}) }) {
           {d.vercel ? <>
             {d.vercel.deploiements ? <Batons titre={tr('tec.s.deploiements')} points={d.vercel.deploiements.jours} attrs={{ 'data-tec-deploiements': d.vercel.deploiements.h24 }}/> : null}
             <ListeChiffres lignes={[
-              { cle: 'd24', libelle: tr('tec.s.dep24', { n: d.vercel.deploiements ? nombre(d.vercel.deploiements.h24) : '—' }), valeur: d.vercel.deploiements && d.vercel.deploiements.erreurs24 ? tr('tec.s.depErreurs', { n: nombre(d.vercel.deploiements.erreurs24) }) : null },
+              { cle: 'd24', libelle: tr('tec.s.dep24', { n: d.vercel.deploiements ? nombre(d.vercel.deploiements.h24) : '—' }), valeur: d.vercel.deploiements ? tr('tec.s.depErreurs', { n: nombre(d.vercel.deploiements.erreurs24 || 0) }) : null },
               { cle: 'inv', libelle: tr('tec.s.invocations'), valeur: d.vercel.services && d.vercel.services.invocations ? compact(d.vercel.services.invocations.quantite) : null },
               { cle: 'tr', libelle: tr('tec.s.transfert'), valeur: d.vercel.services && d.vercel.services.transfert ? compact(d.vercel.services.transfert.quantite) + ' ' + (d.vercel.services.transfert.unite || '') : null },
             ]}/>
@@ -345,7 +343,7 @@ export default function AdminTechnique({ entetes = () => ({}) }) {
           <Lab>{tr('tec.c.top')}</Lab>
           {d.comptes.some((c) => c.octets != null) ? <Barres attrs={{ 'data-tec-top': '' }} lignes={[...d.comptes].filter((c) => c.octets).sort((x, y) => y.octets - x.octets).slice(0, 5).map((c) => ({ cle: c.id, libelle: c.email || '—', n: c.octets, texte: octets(c.octets) }))}/> : <PasSu raison={R.base}/>}
           <Lab>{tr('tec.c.titre')}</Lab>
-          <TableComptes comptes={d.comptes} octetsBase={b ? (b.familles || []).reduce((s, f) => s + (f.octets || 0), 0) : null}/>
+          <TableComptes comptes={d.comptes} octetsBase={b ? Math.max((b.familles || []).reduce((s, f) => s + (f.octets || 0), 0), d.comptes.reduce((s, c) => s + (c.octets || 0), 0)) : null}/>
         </>) : null}
 
         {!lecture && onglet === 'produit' ? (() => {

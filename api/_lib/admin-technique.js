@@ -279,7 +279,8 @@ export function assemblerTechnique(lu, { maintenant = Date.now() } = {}) {
   if (!en) raisons.entonnoir = raisons.base || 'base';
 
   // Les vendeurs ACTIFS (une écriture connectée en 30 jours ; sinon : un compte qui porte des lignes).
-  const actifs = comptes ? comptes.filter((c) => (c.joursActifs30 != null ? c.joursActifs30 > 0 : (c.lignes || 0) > 3)).length : null;
+  // Sans la base (069 pas appliquée), « actifs » n'est PAS SU : null, jamais 0.
+  const actifs = comptes && t ? comptes.filter((c) => (c.joursActifs30 != null ? c.joursActifs30 > 0 : (c.lignes || 0) > 3)).length : null;
   const mau = comptes ? comptes.filter((c) => c.connecte && maintenant - Date.parse(c.connecte) < 30 * JOUR_MS).length : null;
 
   // LES LIMITES : actuel, par vendeur actif, projection, point de rupture.
