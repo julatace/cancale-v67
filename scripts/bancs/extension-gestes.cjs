@@ -63,7 +63,9 @@ const CONVS = {
   7003: { uid: '401', tx: 8803, oid: 6603, item: BASE + 15, prix: 40, etat: 10 },   // contre-offre
   7004: { uid: '401', tx: 8804, oid: 6604, item: BASE + 14, prix: 55, etat: 10 },   // vendue ailleurs : jamais acceptée
 };
-const V = { photosN: 500, brouillons: {}, prochainBrouillon: 88001, refus: {}, masquees: {}, bordereaux: 0 };
+// La vente du compte 401 (sa conversation : n° de transaction + 1, comme la liste des ventes le dit).
+const VENTE = { tx: 9401001, conv: 9401002, item: BASE + 900, ship: 5501 };
+const V = { expedie: false, commandes: 0, photosN: 500, brouillons: {}, prochainBrouillon: 88001, refus: {}, masquees: {}, bordereaux: 0 };
 const modele = (a, uid) => ({ item: { id: a.id, title: a.titre, description: 'Très bon état, boîte d’origine, portées deux fois.', price: String(Number(a.prix).toFixed(1)), currency: 'EUR', catalog_id: 1234, brand_id: 53, color_ids: [1], item_attributes: [{ code: 'size', ids: [56] }, { code: 'condition', ids: [2] }], package_size_id: 1, assigned_photos: (a.photos || [1]).map((_, k) => ({ id: a.id * 10 + k, orientation: 0 })), user_id: Number(uid), is_draft: false } });
 function vintedPlus({ m, p, corps, uid, c }) {
   const annonce = (id) => (c.annonces || []).find((x) => String(x.id) === String(id));
@@ -102,6 +104,19 @@ function vintedPlus({ m, p, corps, uid, c }) {
     let h = null; try { h = JSON.parse(corps).is_hidden; } catch (_) {}
     V.masquees[mm[1]] = h === true;
     return { status: 200, body: { item: { id: a.id, is_hidden: h === true } } };
+  }
+  if (m === 'GET' && p === `/api/v2/transactions/${VENTE.tx}`) {
+    if (uid !== '401') return { status: 404, body: { code: 404 } };
+    return { status: 200, body: { transaction: { id: VENTE.tx, item_id: VENTE.item, status: V.expedie ? 'Bordereau envoyé au vendeur' : 'Paiement validé', status_title: V.expedie ? 'Bordereau envoyé au vendeur' : 'Paiement validé', conversation_id: VENTE.conv, user_side: 'seller', shipment: V.expedie ? { id: VENTE.ship, status: 10 } : null, order: { items: [{ id: VENTE.item }] } } } };
+  }
+  if (m === 'PUT' && p === `/api/v2/transactions/${VENTE.tx}/shipment/order`) {
+    if (uid !== '401') return { status: 403, body: { code: 403 } };
+    V.commandes++; if (V.expedie) return { status: 409, body: { code: 409, message: 'déjà commandé' } };
+    V.expedie = true; return { status: 200, body: { shipment: { id: VENTE.ship } } };
+  }
+  if (m === 'GET' && p === `/api/v2/shipments/${VENTE.ship}/label_url`) {
+    if (uid !== '401' || !V.expedie) return { status: 404, body: { code: 404 } };
+    return { status: 200, body: { label_url: `https://images1.vinted.net/shipment_labels/${VENTE.ship}/label.pdf?s=banc` } };
   }
   if (m === 'POST' && p === '/api/v2/item_upload/attributes') return { status: 200, body: { attributes: [] } };
   if (m === 'POST' && p === '/api/v2/photos') {
@@ -157,6 +172,12 @@ ${attente ? '<div id="boutons"><button data-testid="offer-accept">Accepter</butt
     dl.querySelector('[data-testid=offer-close]').onclick = () => dl.remove();
     dl.querySelector('[data-testid=offer-submit]').onclick = async () => { const v = String(dl.querySelector('input').value || '').replace(',', '.'); const r = await ecrire('POST', '/api/v2/transactions/' + C.tx + '/offers', { offer: { price: v, currency: 'EUR' } }); if (r.ok) { dl.remove(); dire('Ton offre : ' + Number(v).toFixed(2).replace('.', ',') + ' €'); } };
   };
+})();</script>` };
+  }
+  if (p === `/inbox/${VENTE.conv}` && uid === '401') {
+    return { titre: 'Messages', corps: `<section id="fil"><p>Adidas Samba vendue — ${V.expedie ? 'Bordereau envoyé au vendeur' : 'Paiement validé'}</p></section>${V.expedie ? '' : '<button data-testid="shipping-label">Obtenir le bordereau</button>'}
+<script>(function(){ const b = document.querySelector('[data-testid=shipping-label]'); if (!b) return;
+  b.onclick = async () => { const r = await window.fetch('/api/v2/transactions/${VENTE.tx}/shipment/order', { method: 'PUT', credentials: 'include', headers: { 'content-type': 'application/json', 'x-csrf-token': (document.querySelector('meta[name="csrf-token"]') || {}).content || '' }, body: JSON.stringify({ seller_address_id: 777 }) }); if (r.ok) b.remove(); };
 })();</script>` };
   }
   mm = /^\/items\/(\d+)(?:-[^/]*)?\/?$/.exec(p);
@@ -241,7 +262,7 @@ const publierMaintenant = (ctx) => dansSW(ctx, async () => {
 (async () => {
   if (!pw) { console.log('❌ Playwright introuvable'); process.exit(1); }
   const tls = certificat(TMP);
-  M = monde({ tls, port: PORT, dist: TMP, comptes: COMPTES, journal: [], vintedPlus, pagePlus });
+  M = monde({ tls, port: PORT, dist: TMP, comptes: COMPTES, journal: [], vintedPlus, pagePlus, bearer: true });
   M.USERS.set(U.email, { id: U.id, email: U.email, mdp: U.mdp });
   // Ce que la base du vendeur porte déjà (la visite de son dressing l'aurait rangé) : les N° de ses cartons.
   const numeros = {}; COMPTES[401].annonces.forEach((a, i) => { numeros[String(a.id)] = { numero: NUM(i), accountId: '401' }; });
@@ -261,7 +282,7 @@ const publierMaintenant = (ctx) => dansSW(ctx, async () => {
       const d = await pg.evaluate(() => { const c = document.createElement('canvas'); c.width = 800; c.height = 800; const x = c.getContext('2d'); x.fillStyle = '#d8d2c4'; x.fillRect(0, 0, 800, 800); x.fillStyle = '#334'; x.fillRect(150, 300, 500, 200); return c.toDataURL('image/jpeg', 0.8); });
       M.st.photo = Buffer.from(d.split(',')[1], 'base64'); await pg.close(); }
     const s = M.ouvrir(M.USERS.get(U.email));
-    await dansSW(ctx, async (s) => { await saveSession({ access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + 3600e3, user_id: s.user.id, email: s.user.email, user: s.user }); if (typeof noterAccordJetons === 'function') await noterAccordJetons('oui'); }, { access_token: s.access_token, refresh_token: s.refresh_token, user: s.user });
+    await dansSW(ctx, async (s) => { await saveSession({ access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + 3600e3, user_id: s.user.id, email: s.user.email, user: s.user }); if (typeof noterAccordJetons === 'function') await noterAccordJetons(s.accord || 'oui'); }, { access_token: s.access_token, refresh_token: s.refresh_token, user: s.user, accord: process.env.BANC_ACCORD === 'non' ? 'non' : 'oui' });
     // Il ouvre son dressing (la visite range le compte, le dressing et apprend la page), répond « Oui » à la question.
     let vt = await ctx.newPage();
     await vt.goto('https://www.vinted.fr/banc/connexion?uid=401');
@@ -566,6 +587,37 @@ const publierMaintenant = (ctx) => dansSW(ctx, async () => {
       const t3 = Date.now();
       const r3 = await geste(ctx, 'masquer', { id: String(BASE + 500) });
       dit(ecritsPage(t3).length === 0, 'M : l’annonce d’un AUTRE compte ⇒ rien ne part', JSON.stringify(r3).slice(0, 300));
+    });
+
+    // ══ B. LE BORDEREAU (le bouton de SA vente, puis le PDF rangé dans VRM) ═════════════════════════════════════════
+    if (veut('B')) await cas('B. bordereau : commandé par la page, PDF rangé pour CETTE vente', async () => {
+      await lendemain(ctx); await tempsPasse(ctx);
+      const PDF = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n% bordereau invente du banc\ntrailer<</Root 1 0 R>>\n%%EOF\n');
+      M.st.fichiers = Object.assign(M.st.fichiers || {}, { [`/shipment_labels/${VENTE.ship}/label.pdf`]: { type: 'application/pdf', corps: PDF } });
+      // Ce que SA commande à la main a appris (l'adresse d'envoi), et la liste de ses ventes (la conversation de CETTE vente).
+      M.st.tables.app_data.push({ id: 'harvest_401_wreq_api_v2_transactions_id_shipment_order', owner: U.id, data: { method: 'PUT', path: `/api/v2/transactions/1/shipment/order`, body: '{"seller_address_id":777}', capturedAt: new Date().toISOString() } });
+      const ventes = await attendreQue(async () => M.ligne('harvest_401_orders_sold'), 30000, 1000);
+      dit(!!ventes, 'B : la liste des ventes du compte 401 est rangée (la conversation de la vente y est)');
+      const t0 = Date.now();
+      const r = await dansSW(ctx, async (tx) => { try { return await executerCommande({ cmd: 'bordereau', uid: '401', tx }); } catch (e) { return { erreur: String(e.message || e) }; } }, String(VENTE.tx));
+      dit(r && r.accepte === true, 'B : la commande est acceptée', JSON.stringify(r).slice(0, 300));
+      const job = await attendreQue(async () => { const j = await dansSW(ctx, async (id) => (await lireCmds())[id] || null, r && r.jobId); return j && ['fait', 'echec', 'genere_sans_pdf'].includes(j.etape) ? j : null; }, 90000, 1000);
+      dit(job && job.etape === 'fait', `B : la commande finit « fait » (${job && job.etape})`, JSON.stringify(job).slice(0, 300));
+      if (process.env.BANC_DEBUG) console.log('     B requêtes :', JSON.stringify(M.st.vinted.filter((e) => e.t >= t0).map((e) => [e.m, e.p, e.uid, e.status])));
+      const ecr = ecritsPage(t0);
+      dit(V.commandes === 1 && ecr.length === 1 && ecr[0].m === 'PUT' && ecr[0].p === `/api/v2/transactions/${VENTE.tx}/shipment/order` && ecr[0].uid === '401' && !ecr[0].auth, 'B : UNE commande de bordereau, envoyée par la page, au nom du compte de l’onglet', JSON.stringify(ecr.map((e) => [e.m, e.p, e.uid])));
+      const l = M.lignes().find((x) => x.id === `harvest_401_label_${VENTE.tx}` && x.owner === U.id);
+      const pdf = l && l.data && l.data.pdfB64 ? Buffer.from(l.data.pdfB64, 'base64') : null;
+      dit(pdf && pdf.equals(PDF) && String(l.data.tx) === String(VENTE.tx) && String(l.data.item) === String(VENTE.item), 'B : le PDF exact est rangé dans VRM, sous CETTE vente et CET article, chez CE vendeur', l ? JSON.stringify({ tx: l.data.tx, item: l.data.item, n: pdf && pdf.length }) : 'absent');
+      const t1 = Date.now();
+      const r2 = await dansSW(ctx, async (tx) => executerCommande({ cmd: 'bordereau', uid: '401', tx }), String(VENTE.tx));
+      dit(r2 && r2.deja === true && ecritsPage(t1).length === 0 && V.commandes === 1, 'B : redemandé, il est déjà rangé : rien ne repart chez Vinted', JSON.stringify(r2).slice(0, 200));
+      await vt.goto('https://www.vinted.fr/banc/connexion?uid=402'); await attendre(2000);
+      await dansSW(ctx, async () => { const c = (await chrome.storage.local.get('vrmCmds')).vrmCmds || {}; for (const k of Object.keys(c)) if (/^bord:/.test(k)) delete c[k]; await chrome.storage.local.set({ vrmCmds: c }); });
+      const t2 = Date.now();
+      const r3 = await dansSW(ctx, async () => executerCommande({ cmd: 'bordereau', uid: '401', tx: '9401999' }));
+      dit(r3 && r3.accepte === false && /compte/i.test(String(r3.raison || '')) && ecritsPage(t2).length === 0, 'B : un autre compte dans l’onglet ⇒ refusé, rien ne part', JSON.stringify(r3).slice(0, 200));
+      await vt.goto('https://www.vinted.fr/banc/connexion?uid=401'); await attendre(2000);
     });
 
     // ══ Z. ERREURS ══════════════════════════════════════════════════════════════

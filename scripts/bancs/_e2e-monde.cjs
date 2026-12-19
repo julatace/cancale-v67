@@ -61,7 +61,7 @@ function venteVinted(tx, { titre, prix, itemId, statut = 'Commande payée', stat
   };
 }
 
-function monde({ tls, port, dist, comptes, journal, vintedPlus, pagePlus }) {
+function monde({ tls, port, dist, comptes, journal, vintedPlus, pagePlus, bearer }) {
   // comptes : { [uid]: { login, annonces:[{id,titre,prix}], ventes:[{tx,titre,prix,itemId}] } }
   const st = {
     tables: { app_data: [], vinted_accounts: [] }, n: 0,
@@ -195,7 +195,12 @@ function monde({ tls, port, dist, comptes, journal, vintedPlus, pagePlus }) {
     const c = String(req.headers.cookie || '');
     const m = /(?:^|;\s*)access_token_web=([^;]+)/.exec(c);
     const pl = m && lireJwt(m[1]);
-    return pl && pl.account_id ? String(pl.account_id) : null;
+    if (pl && pl.account_id) return String(pl.account_id);
+    // (19 déc., `bearer`) comme vinted.fr : le jeton du cookie envoyé en `Authorization: Bearer` (la lecture du fond, sans cookie)
+    //   identifie aussi le compte. Sur demande du banc seulement (les autres bancs jugent qu'il ne sert à rien).
+    const b = bearer && /^Bearer\s+(\S+)$/i.exec(String(req.headers.authorization || ''));
+    const pb = b && lireJwt(b[1]);
+    return pb && pb.account_id ? String(pb.account_id) : null;
   };
   // (19 déc.) le jeton CSRF de la page, comme vinted.fr le tient (meta) — les écritures « par les requêtes de la page » le lisent.
   const PAGE = (titre) => `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="csrf-token" content="jeton-page-banc-0123456789"><title>${titre} | Vinted</title></head><body><main id="app"><h1>${titre}</h1><p>Faux vinted.fr du banc (aucune donnée réelle).</p></main></body></html>`;
@@ -288,6 +293,7 @@ document.querySelector('[data-testid=upload-form-save-button]').addEventListener
         if (host === SUPA) return supabase(req, res, url, corps);
         if (host === 'vrm.center') return vrm(req, res, url, corps);
         if (host === 'www.vinted.fr') return vinted(req, res, url, corps);
+        if (host === 'images1.vinted.net' && st.fichiers && st.fichiers[url.pathname]) { const f = st.fichiers[url.pathname]; res.writeHead(200, { 'content-type': f.type, 'access-control-allow-origin': '*' }); return res.end(f.corps); }   // (19 déc.) un fichier posé par le banc (le PDF d'un bordereau)
         if (host === 'images1.vinted.net' && st.photo) { res.writeHead(200, { 'content-type': 'image/jpeg', 'access-control-allow-origin': '*' }); return res.end(st.photo); }   // (19 déc.) une vraie photo (JPEG) quand le banc en pose une
         if (host === 'images1.vinted.net') { res.writeHead(200, { 'content-type': 'image/svg+xml', 'access-control-allow-origin': '*' }); return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#ccc"/></svg>'); }
         return rep(res, 404, '');
