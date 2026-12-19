@@ -56860,7 +56860,7 @@ const VC_AIMES_PAR_TOUCHER = 10;
 // (20 nov., 5.410) ALIGNÉ sur le rythme des favoris Vinted du 19 nov. (« on garde toujours le temps aléatoire » :
 // 40 à 90 s au hasard entre deux messages, `delaiRythme` de api/_lib/favoris-file.js) — était 8–20 s (l'attente
 // offre → message d'UN favori, pas l'écart entre deux personnes).
-const VC_AIMES_ECART_S = [40, 90];   // l'écart entre deux offres, en secondes
+const VC_AIMES_ECART_S = [20, 60];   // 5.711 : le rythme des favoris Vinted (20 à 60 s, sa demande du 21 nov.)   // l'écart entre deux offres, en secondes
 let _vcAimesChaine = Promise.resolve();
 function rangerVcAimes(m, compte) {
   const run = _vcAimesChaine.then(() => rangerVcAimesMaintenant(m, compte)).catch(() => false);
@@ -57154,7 +57154,8 @@ async function noterDiagVcFav(rep) {
 }
 // Le geste d'une raison d'arrêt : « recharge la page » ⇒ le bouton « Recharger la page » du panneau (qui le fait).
 const gesteVcFav = (r) => (/\brecharge (la|une) page\b/i.test(String(r || '')) ? 'recharger' : '');
-const VCF_ECART_S = { normal: [40, 90], prudent: [120, 240] };
+// 5.711 : le rythme des favoris Vinted (20 à 60 s au hasard depuis le 21 nov., sa demande) — « Plus prudent » 2 à 4 min.
+const VCF_ECART_S = { normal: [20, 60], prudent: [120, 240] };
 const VCF_APERCU_MS = 30 * 60000, VCF_MAX_ENVOI = 200, VCF_VERSIONS_MAX = 8, VCF_TEXTE_MAX = 1000;
 const VCF_DEFAUT = { versions: ['Bonjour {pseudo}, merci d’avoir aimé {article} ! Il est toujours disponible, je reste là si tu as une question.'], offrePct: null, rythme: 'normal' };
 let _vcFavIci = false, _vcFavStop = false;
@@ -57182,7 +57183,9 @@ function reglagesVcFavDe(brut) {
   const r = brut && typeof brut === 'object' ? brut : {};
   const versions = (Array.isArray(r.versions) ? r.versions : VCF_DEFAUT.versions).map((t) => String(t == null ? '' : t).slice(0, VCF_TEXTE_MAX)).filter((t) => t.trim()).slice(0, VCF_VERSIONS_MAX);
   const pct = Number(r.offrePct);
-  return { versions: versions.length ? versions : VCF_DEFAUT.versions.slice(), offrePct: Number.isInteger(pct) && pct >= 1 && pct <= 50 ? pct : null, rythme: r.rythme === 'prudent' ? 'prudent' : 'normal' };
+  const v = versions.length ? versions : VCF_DEFAUT.versions.slice();
+  // 5.711 : `defaut` — rien d'écrit par lui : le panneau montre le message proposé dans SA langue (et l'enregistre tel qu'il l'a vu avant l'envoi).
+  return { versions: v, offrePct: Number.isInteger(pct) && pct >= 1 && pct <= 50 ? pct : null, rythme: r.rythme === 'prudent' ? 'prudent' : 'normal', defaut: v.length === 1 && v[0] === VCF_DEFAUT.versions[0] };
 }
 async function reglagesVcFav(compte) {
   const l = await vcfLocal(VCF_REGLAGES);
@@ -57326,6 +57329,42 @@ async function lireClocheVcFav(compte) {
   }
   if (rep.etape !== 'fini') return { ok: false, code: rep.erreur || 'refus', raison: rep.erreur === 'entetes' ? 'Recharge une page Vestiaire (elle n’a encore rien demandé à Vestiaire), puis réessaie.' : rep.erreur === 'autre-compte' || rep.erreur === 'compte-pas-su' ? 'L’onglet n’est pas sur ce compte Vestiaire.' : `Vestiaire a répondu ${st || '—'} : la cloche n’est pas lue en entier.`, lus: aimes.length };
   return { ok: true, lus: aimes.length, cartes: Number(rep.lues) || 0, complet: rep.complet === true };
+}
+// 5.711 (19 déc., Julien : « ça n'a jamais marché, ça ne propose rien ») — mesuré sur la base : les j'aime lus portaient
+//    sur des articles que « Mes articles » n'avait jamais relus (`vc_listings` d'il y a trois semaines) ; le panneau les
+//    comptait (`sansArticle`) sans le dire et montrait « personne n'a aimé ». Sur SON toucher, la page relit « Mes articles »
+//    EN ENTIER à l'adresse qu'elle a elle-même demandée (seul `offset` change), page par page, budget de LECTURE du compte,
+//    1,2 à 3 s au hasard entre deux pages, 403/429/défi ⇒ pause ; chaque page suit le chemin de la capture ordinaire.
+const VCF_ANNONCES_PAGES = 12;
+async function lireAnnoncesVcFav(compte) {
+  let off = 0, lus = 0, total = null, pages = 0, fin = false;
+  while (pages < VCF_ANNONCES_PAGES) {
+    const r = await vcLecture(compte, 'annonces', LECTURES_MAX_HEURE, { offset: off });
+    if (!r || !r.ok) {
+      const code = (r && r.code) || 'muet';
+      if (pages > 0 && code === 'budget') break;                       // la suite attendra : ce qui est lu est rangé
+      const raison = code === 'liste-pas-vue' ? 'Ouvre « Mes articles » une fois dans cet onglet Vestiaire, puis touche « Relire mes articles ».'
+        : code === 'budget' ? `${LECTURES_MAX_HEURE} lectures sur ce compte Vestiaire cette heure-ci : réessaie plus tard.`
+        : code === 'vc-pause' ? 'Vestiaire a demandé de ralentir : rien n’est relu pour l’instant (pause de 30 min).'
+        : code === 'autre-compte' || code === 'compte-pas-su' ? 'L’onglet n’est pas sur ce compte Vestiaire.'
+        : code === 'entetes' ? 'Recharge la page Vestiaire (elle n’a encore rien demandé à Vestiaire), puis réessaie.'
+        : 'L’onglet Vestiaire n’a pas répondu : recharge la page, puis réessaie.';
+      return { ok: false, code, raison, lus };
+    }
+    pages++;
+    const n = Number(r.lus) || 0, lim = Number(r.limite) || n;
+    lus += n; if (typeof r.total === 'number') total = r.total;
+    off += n;
+    if (!n || n < lim || (total != null && off >= total)) { fin = true; break; }
+    await attendreLbc(1200 + Math.floor(Math.random() * 1800));
+  }
+  // La capture range en arrière-plan : on attend (6 s au plus) que la base porte ce compte sur au moins autant d'articles.
+  for (let i = 0; i < 12; i++) {
+    const its = await annoncesVcFav();
+    if (its && Object.values(its).filter((x) => x && String(x.compte || '') === String(compte)).length >= Math.min(lus, 1000)) break;
+    await attendreLbc(500);
+  }
+  return { ok: true, lus, total, complet: fin };
 }
 async function enregistrerReglagesVcFav(compte, msg) {
   const r = reglagesVcFavDe(msg && msg.reglages);
@@ -57590,6 +57629,7 @@ async function vcFavPanneau(msg, sender) {
   const a = String((msg && msg.action) || '');
   if (a === 'vcFavListe') { reprendreVcFav().catch(() => {}); return listeVcFav(compte); }
   if (a === 'vcFavLire') return lireClocheVcFav(compte);
+  if (a === 'vcFavAnnonces') return lireAnnoncesVcFav(compte);
   if (a === 'vcFavReglages') return enregistrerReglagesVcFav(compte, msg);
   if (a === 'vcFavEnvoyer') return envoyerVcFav(compte, msg);
   if (a === 'vcFavArreter') return arreterVcFav();
@@ -57893,8 +57933,11 @@ async function repondreLeboncoin(msg, opts = {}) {
     if (pause) return { accepte: false, code: 'lbc-pause', raison: `Leboncoin a demandé de ralentir (${pause.statut || 'refus'}) — rien n'est parti, réessaie après ${new Date(pause.jusqua).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` };
     const rows = await sbGet(`app_data?id=eq.lbc_fil_${encodeURIComponent(conv)}&select=compte:data->>compte`);
     if (rows === null) return { accepte: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est parti" };
-    if (!rows.length) return { accepte: false, code: 'inconnue', raison: "l'extension n'a pas encore lu cette conversation — ouvre-la une fois sur leboncoin.fr, rien n'est parti" };
-    const compte = idCompteLbc((rows[0] && rows[0].compte) || '');
+    // 5.711 : une conversation d'INTÉRÊT jamais ouverte (lue dans la liste de SES conversations, sur le compte de la série,
+    //    revérifiée juste avant par `deroulerInteressesLbc`) part sur ce compte ; toute autre conversation inconnue : rien.
+    const duBoite = !rows.length && serie && opts.compteBoite && idCompteLbc(opts.compteBoite) === idCompteLbc(opts.compte || '') ? idCompteLbc(opts.compteBoite) : '';
+    if (!rows.length && !duBoite) return { accepte: false, code: 'inconnue', raison: "l'extension n'a pas encore lu cette conversation — ouvre-la une fois sur leboncoin.fr, rien n'est parti" };
+    const compte = duBoite || idCompteLbc((rows[0] && rows[0].compte) || '');
     if (!/^[0-9a-z_-]{1,64}$/i.test(compte)) return { accepte: false, code: 'compte', raison: "je ne sais pas sur quel compte Leboncoin est cette conversation — rien n'est parti" };
     // L'onglet CONNECTÉ sur le compte du fil (identité privée) — jamais un autre, jamais un onglet ouvert par nous.
     const o = await ongletLbcDuCompte(compte);
@@ -58285,7 +58328,7 @@ async function offreAcheteurCarte(msg, sender) {
 // Le bloc <interesses-lbc-regle> est le MÊME ici et dans src/interessesLbc.js (audit-lbc-vc-interesses).
 // <interesses-lbc-regle>
 const INTERESSES_PAR_TOUCHER = 10;
-const INTERESSES_ECART_S = [40, 90];       // l'écart entre deux messages : le rythme des favoris (19 nov., « on garde toujours le temps aléatoire »)
+const INTERESSES_ECART_S = [20, 60];       // l'écart entre deux messages : le rythme des favoris Vinted (20 à 60 s depuis le 21 nov., « on garde toujours le temps aléatoire »)
 const INTERESSES_TEXTES_MAX = 5;
 // Les intéressés d'une annonce (ou de toutes) d'UN compte : une ligne par conversation où la personne a écrit, la
 // plus récente d'abord. `fils` : [{ conv, compte, annonce, deLuiN, premierDeLuiAt, dernierAt, dernierDeMoi }].
@@ -58312,6 +58355,56 @@ function textesInteresses(textes) {
   return l;
 }
 // </interesses-lbc-regle>
+// 5.711 (19 déc., capture de Julien) — SUR LEBONCOIN, « UNE PERSONNE EST INTÉRESSÉE » EST UNE CONVERSATION : Leboncoin l'ouvre
+//    lui-même avec un message automatique gris (« <pseudo> s'intéresse à votre annonce » · « Message automatique Leboncoin »),
+//    suivi le plus souvent de la phrase toute prête de l'acheteur (« Bonjour <vendeur>, votre annonce m'intéresse ! Est-elle
+//    toujours disponible ? »). La LISTE des conversations (`messaging-items-api/v3/conversations`, forme mesurée, lue par SA
+//    page) porte l'aperçu du DERNIER message : s'il est l'un de ces deux signaux, la personne s'est montrée intéressée et le
+//    vendeur n'a encore rien écrit APRÈS (sinon l'aperçu serait le sien). C'est un intéressé identifié (la conversation, son
+//    annonce, son compte), à qui l'on répond DANS sa conversation — jamais une personne devinée. Le bloc ci-dessous est le MÊME
+//    dans src/interessesLbc.js (audit-lbc-interet).
+// <interet-lbc-signal>
+const SIGNAUX_INTERET_LBC = [/s['’]\s?int[ée]resse\s+[àa]\s+(?:votre|ton|ta)\s+annonce/i, /(?:votre|ton|ta)\s+annonce\s+m['’]\s?int[ée]resse/i];
+function signalInteretLbc(t) { const s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); return !!s && s.length <= 600 && SIGNAUX_INTERET_LBC.some((r) => r.test(s)); }
+// Les intéressés de la BOÎTE (`lbc_boite.conversations` : { [conv]: { compte, date, apercu, annonce } }) d'UN compte : une
+// conversation de CE compte, sur une annonce lue, dont le dernier message est un signal d'intérêt.
+function interessesBoiteLbc(boite, { compte = '', annonce = '' } = {}) {
+  const out = [];
+  for (const [conv, e] of Object.entries(boite && typeof boite === 'object' && !Array.isArray(boite) ? boite : {})) {
+    if (!e || typeof e !== 'object' || !/^[\w-]{3,64}$/.test(conv)) continue;
+    const a = String(e.annonce == null ? '' : e.annonce);
+    if (!/^\d{6,12}$/.test(a)) continue;
+    if (compte && String(e.compte || '') !== String(compte)) continue;          // jamais un autre compte
+    if (annonce && a !== String(annonce)) continue;
+    if (!signalInteretLbc(e.apercu)) continue;                                 // le vendeur a déjà écrit après, ou pas un signal
+    out.push({ conv, annonce: a, compte: String(e.compte || ''), messagesDeLui: 1, depuis: String(e.date || ''), dernierAt: String(e.date || ''), attendTaReponse: true, canal: 'interet' });
+  }
+  return out.sort((x, y) => (y.dernierAt || '').localeCompare(x.dernierAt || ''));
+}
+// </interet-lbc-signal>
+// Les intéressés d'un compte : les conversations OUVERTES (fils, où la personne a écrit) et celles de la BOÎTE qui commencent
+// par le signal d'intérêt (jamais ouvertes). Fil illisible ⇒ null (rien n'est montré, rien ne part) ; boîte illisible ⇒ les fils seuls.
+async function boiteLbcLue() {
+  const r = await sbGet('app_data?id=eq.lbc_boite&select=c:data->conversations');
+  if (!Array.isArray(r)) return null;
+  return r[0] && r[0].c && typeof r[0].c === 'object' && !Array.isArray(r[0].c) ? r[0].c : {};
+}
+async function interessesTousLbc(compte, annonce) {
+  const [fils, boite] = await Promise.all([filsLbcDuCompte(compte), boiteLbcLue()]);
+  if (fils === null) return null;
+  const l = interessesLbcDe(fils, { compte, annonce });
+  const vus = new Set(fils.map((f) => String(f.conv || '')));
+  for (const x of interessesBoiteLbc(boite, { compte, annonce })) if (!vus.has(x.conv)) l.push(x);
+  return { liste: l.sort((x, y) => (y.dernierAt || '').localeCompare(x.dernierAt || '')), boite, boiteLue: boite !== null };
+}
+// Relire la liste de SES conversations par SA page (budget de LECTURE du compte, pause 403/429) et la ranger (`lbc_boite`).
+async function relireBoiteLbc(compte) {
+  const r = await lbcLecture(compte, 'conversations', '', LECTURES_MAX_HEURE);
+  if (!r || !r.ok) return { ok: false, code: (r && r.code) || 'muet' };
+  if (Array.isArray(r.convs) && r.convs.length) await storeLbcBoite(String(compte), r.convs).catch(() => null);
+  return { ok: true, convs: Array.isArray(r.convs) ? r.convs : [] };
+}
+const RAISON_RELIRE_LBC = { budget: `${LECTURES_MAX_HEURE} lectures sur ce compte Leboncoin cette heure-ci : réessaie plus tard`, 'lbc-pause': 'Leboncoin a demandé de ralentir : rien n’est relu pour l’instant', onglet: 'ouvre leboncoin.fr connecté sur ce compte dans cet onglet', 'autre-compte': 'l’onglet Leboncoin est sur un autre compte', 'tout-arrete': '« Tout arrêter » est posé : touche Reprendre d’abord' };
 const LBC_INTERESSES_FILE = 'vrmLbcInteressesFile';
 const LBC_INTERESSES_FAITS = 'vrmLbcInteressesFaits';
 const LBC_INTERESSES_ECART_DERNIER = 'vrmLbcInteressesEcartDernier';
@@ -58337,17 +58430,24 @@ async function interessesLbcPanneau(msg, sender) {
   if (!/(^|\.)leboncoin\.fr$/i.test(dom)) return { ok: false, code: 'site', raison: 'ouvre leboncoin.fr' };
   const compte = await compteOngletLbc(sender.tab.id);
   if (!compte) return { ok: false, code: 'compte', raison: "connecte-toi sur Leboncoin dans cet onglet : VRM ne sait pas sur quel compte tu es" };
-  const fils = await filsLbcDuCompte(compte);
-  if (fils === null) return { ok: false, code: 'lecture', raison: "la base VRM n'a pas répondu" };
+  let relu = null;
+  if (msg && msg.relire === true) { const rr = await relireBoiteLbc(compte); relu = rr.ok ? { ok: true, n: rr.convs.length } : { ok: false, code: rr.code, raison: RAISON_RELIRE_LBC[rr.code] || 'la page Leboncoin n’a pas répondu : recharge-la, puis réessaie' }; }
+  const tous = await interessesTousLbc(compte, '');
+  if (tous === null) return { ok: false, code: 'lecture', raison: "la base VRM n'a pas répondu" };
+  const fils = await filsLbcDuCompte(compte) || [];
   let faits = {}, rec = null, file = null;
   try { const o = await chrome.storage.local.get([LBC_INTERESSES_FAITS, LBC_UI, LBC_INTERESSES_FILE]); faits = o[LBC_INTERESSES_FAITS] || {}; rec = (o[LBC_UI] || {}).message || null; file = o[LBC_INTERESSES_FILE] || null; } catch (_) {}   // 5.416 : l'INTERFACE apprise, plus une recette
-  const liste = interessesLbcDe(fils, { compte, annonce: /^\d{6,12}$/.test(String((msg && msg.annonce) || '')) ? String(msg.annonce) : '' })
-    .map((x) => Object.assign(x, { dejaEcrit: !!faits[x.annonce + '|' + x.conv] }));
+  const annF = /^\d{6,12}$/.test(String((msg && msg.annonce) || '')) ? String(msg.annonce) : '';
+  const liste = tous.liste.filter((x) => !annF || x.annonce === annF)
+    .map((x) => Object.assign(x, { dejaEcrit: !!faits[x.annonce + '|' + x.conv], etatVrm: (faits[x.annonce + '|' + x.conv] || {}).etat || '' }));
+  // Le titre et la date de chaque annonce, lus dans la boîte (jamais un nom de personne).
+  const titres = {}; for (const e of Object.values(tous.boite || {})) if (e && /^\d{6,12}$/.test(String(e.annonce || '')) && e.titre && !titres[e.annonce]) titres[e.annonce] = String(e.titre).slice(0, 90);
   { const exL = await exclusLbcInteresses(); for (const x of liste) { const e = exL === null ? 'pas-su' : exclusionLbc(x.conv, exL); if (e) x.exclu = e; } }   // 5.459 : la liste d'exclusion, dite sur la rangée
   const parAnnonce = {};
   for (const x of liste) { const e = parAnnonce[x.annonce] = parAnnonce[x.annonce] || { annonce: x.annonce, n: 0, aEcrire: 0, attendent: 0, dernierAt: '' }; e.n++; if (!x.dejaEcrit) e.aEcrire++; if (x.attendTaReponse) e.attendent++; if (x.dernierAt > e.dernierAt) e.dernierAt = x.dernierAt; }
   const sansAnnonce = fils.filter((f) => Number(f.deLuiN) >= 1 && !/^\d{6,12}$/.test(String(f.annonce || ''))).length;
-  return { ok: true, compte, liste, annonces: Object.values(parAnnonce), sansAnnonce, appris: !!(rec && rec.champ && rec.envoi && adresseUiLbc(rec, { conv: 'x1y2z3' })),
+  for (const a0 of Object.values(parAnnonce)) if (titres[a0.annonce]) a0.titre = titres[a0.annonce];
+  return { ok: true, compte, liste, annonces: Object.values(parAnnonce).sort((x, y) => (y.dernierAt || '').localeCompare(x.dernierAt || '')), sansAnnonce, boiteLue: tous.boiteLue, relu, appris: !!(rec && rec.champ && rec.envoi && adresseUiLbc(rec, { conv: 'x1y2z3' })),
     serie: file && file.suivi ? Object.assign({}, file.suivi, { reste: Array.isArray(file.reste) ? file.reste.length : 0 }) : null, parToucher: INTERESSES_PAR_TOUCHER, ecartS: INTERESSES_ECART_S.slice() };
 }
 // 5.459 (28 nov., Julien) — LA LISTE D'EXCLUSION (`vrm_crm_exclus`, site leboncoin) AUSSI POUR « LEUR ÉCRIRE ».
@@ -58424,7 +58524,9 @@ async function ecrireInteressesLbc(msg, sender) {
   if (!adresseUiLbc(rec, { conv: 'x1y2z3' })) return { accepte: false, code: 'pas-rejouable', raison: "la page où tu as répondu ne porte pas la conversation dans son adresse — VRM ne pourrait pas vérifier le destinataire, rien n'est parti" };
   const fils = await filsLbcDuCompte(compte);
   if (fils === null) return { accepte: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est parti" };
-  const eligibles = new Set(interessesLbcDe(fils, { compte, annonce }).map((x) => x.conv));
+  const tousE = await interessesTousLbc(compte, annonce);
+  if (tousE === null) return { accepte: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est parti" };
+  const eligibles = new Set(tousE.liste.map((x) => x.conv));
   const horsListe = voulues.filter((c) => !eligibles.has(c));
   // ⚠️ Jamais une personne qui n'a pas pris contact sur CETTE annonce, ni une conversation d'un autre compte.
   if (horsListe.length) return { accepte: false, code: 'pas-interesse', n: horsListe.length, raison: `${horsListe.length === 1 ? 'une personne choisie n’a' : horsListe.length + ' personnes choisies n’ont'} pas écrit pour cette annonce sur ce compte — VRM n’écrit qu’aux personnes qui t’ont écrit ; rien n’est parti` };
@@ -58483,9 +58585,10 @@ async function deroulerInteressesLbc() {
       const att = await tenirAttenteLbc(compte, f.prochain);
       if (!att.ok) { await finir('arret', att.raison); break; }
       // Revérifié AVANT chaque message : toujours un intéressé de cette annonce, sur ce compte.
-      const fils = await filsLbcDuCompte(compte);
-      if (fils === null) { await finir('arret', "la base VRM n'a pas répondu — la suite n'est pas partie"); break; }
-      if (!interessesLbcDe(fils, { compte, annonce }).some((x) => x.conv === conv)) { f.reste = f.reste.slice(1); await poserFileInteressesLbc(f); continue; }
+      const tousD = await interessesTousLbc(compte, annonce);
+      if (tousD === null) { await finir('arret', "la base VRM n'a pas répondu — la suite n'est pas partie"); break; }
+      const cible = tousD.liste.find((x) => x.conv === conv);
+      if (!cible) { f.reste = f.reste.slice(1); await poserFileInteressesLbc(f); continue; }
       // 5.459 : la liste d'exclusion relue AVANT chaque message (illisible ⇒ arrêt ; exclu ⇒ sauté, jamais écrit).
       { const exL = await exclusLbcInteresses();
         if (exL === null) { await finir('arret', "ta liste d'exclusion n'a pas pu être lue — la suite n'est pas partie"); break; }
@@ -58509,8 +58612,18 @@ async function deroulerInteressesLbc() {
       f.prochain = Date.now() + s * 1000;
       f.recents = [...(f.recents || []), empreinteMessage(texte)].slice(-3);
       await poserFileInteressesLbc(f);
-      const r = await repondreLeboncoin({ conv, texte }, { serie: true, compte });
-      if (r && r.accepte === true && r.etape === 'fait') { await noter('faite'); f.suivi.faites++; n++; await noterGesteAuto('lbc:' + compte, 'favori'); await noterJournal('lbc:' + compte, 'favori', {}); }
+      const r = await repondreLeboncoin({ conv, texte }, { serie: true, compte, compteBoite: cible.canal === 'interet' ? compte : '' });
+      if (r && r.accepte === true && r.etape === 'fait') {
+        // 5.711 : « envoyé » seulement RELU — la liste de SES conversations relue par la page : le dernier message de CETTE
+        //    conversation doit être le sien. Relue mais autre ⇒ « pas vu » (dit sur la rangée) ; pas relisible (budget, pause) ⇒ « parti, pas relu ».
+        await attendreLbc(2500 + Math.floor(Math.random() * 2500));
+        const rr = await relireBoiteLbc(compte);
+        const vu = rr.ok ? rr.convs.find((c) => c && String(c.conv) === conv) : null;
+        const pareil = (a1, b1) => { const n1 = String(a1 || '').replace(/\s+/g, ' ').trim().slice(0, 60), n2 = String(b1 || '').replace(/\s+/g, ' ').trim().slice(0, 60); return !!n1 && !!n2 && (n1.startsWith(n2.slice(0, 40)) || n2.startsWith(n1.slice(0, 40))); };
+        const etatR = !rr.ok ? 'partie' : vu && pareil(vu.apercu, texte) ? 'faite' : 'pasvue';
+        await noter(etatR); f.suivi.faites++; n++; if (etatR !== 'faite') f.suivi.nonRelues = (Number(f.suivi.nonRelues) || 0) + 1;
+        await noterGesteAuto('lbc:' + compte, 'favori'); await noterJournal('lbc:' + compte, 'favori', {});
+      }
       else if (r && r.accepte === true && r.etape === 'incertain') { await noter('incertaine'); f.suivi.incertaines++; await finir('arret', r.raison || 'je ne sais pas si le message est parti — regarde la conversation sur Leboncoin'); break; }
       else { await noter(r && r.accepte === true ? 'refusee' : null); await finir('arret', (r && r.raison) || 'refusé'); break; }
       await poserFileInteressesLbc(f);
@@ -63382,8 +63495,8 @@ async function lbcLectureUn(compte, quoi, uuid, plafond) {
   return Object.assign({}, rep, { ok: true });
 }
 // Vestiaire : `quoi` 'messages' | 'moi'.
-function vcLecture(compte, quoi, plafond) { return pariteUneLecture(() => vcLectureUn(compte, quoi, plafond)); }
-async function vcLectureUn(compte, quoi, plafond) {
+function vcLecture(compte, quoi, plafond, extra) { return pariteUneLecture(() => vcLectureUn(compte, quoi, plafond, extra)); }
+async function vcLectureUn(compte, quoi, plafond, extra) {
   if (!/^\d{3,15}$/.test(String(compte || ''))) return { ok: false, code: 'compte' };
   if (!(await relaisSessionOwner())) return { ok: false, code: 'session' };
   if (await pauseVc()) return { ok: false, code: 'vc-pause' };
@@ -63394,7 +63507,7 @@ async function vcLectureUn(compte, quoi, plafond) {
   const L = await compterLecture('vc:' + compte, plafond || LECTURES_MAX_HEURE);
   if (!L || !L.ok) return { ok: false, code: 'budget' };
   let rep = null;
-  try { rep = await avecDelai(chrome.tabs.sendMessage(tabId, { from: 'vrm-fond', action: 'vcLecture', quoi, compte: String(compte) }, { frameId: 0 }), 35000, null); } catch (_) { rep = null; }
+  try { rep = await avecDelai(chrome.tabs.sendMessage(tabId, Object.assign({ from: 'vrm-fond', action: 'vcLecture', quoi, compte: String(compte) }, extra && Number(extra.offset) > 0 ? { offset: Math.floor(Number(extra.offset)) } : {}), { frameId: 0 }), 35000, null); } catch (_) { rep = null; }
   if (!rep || rep.ok !== true) return { ok: false, code: 'muet' };
   const st = Number(rep.statut) || 0;
   if (st === 403 || st === 429 || rep.defi === true) { await poserPauseVc(st || 403); noterDiag('parite_vc_pause_' + (st || 'defi')); return { ok: false, code: 'vc-pause', statut: st }; }

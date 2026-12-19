@@ -314,7 +314,7 @@ async function principal() {
   const avantMsg = S.ch.attentesPage.filter((x) => x.apres === 'read');
   dit(avantMsg.length === 2 && avantMsg.every((x) => x.ms >= 7000), 'V4 · ≥ 7 s entre l’ouverture du fil et le message', JSON.stringify(S.ch.attentesPage));
   const ec = S.ecarts();
-  dit(ec.length === 2 && ec.every((x) => x >= 40000 && x <= 90000) && ec[0] !== ec[1], 'V4 · 40 à 90 s au hasard entre deux personnes, jamais deux fois le même écart', JSON.stringify(ec));
+  dit(ec.length === 2 && ec.every((x) => x >= 20000 && x <= 60000) && ec[0] !== ec[1], 'V4 · 20 à 60 s (le rythme des favoris Vinted) au hasard entre deux personnes, jamais deux fois le même écart', JSON.stringify(ec));
   const i1 = ap.findIndex((a) => a.e === 'message'), i2 = ap.findIndex((a, i) => i > i1 && a.e === 'channel');
   dit(i2 > i1 && ap[i2].t - ap[i1].t >= 0, 'V4 · une personne APRÈS l’autre (une requête à la fois)', JSON.stringify([i1, i2]));
   const fa = S.fond.store.vrmVcFavFaits || {};

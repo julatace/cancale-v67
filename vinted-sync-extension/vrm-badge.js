@@ -4872,14 +4872,27 @@ function vrmVerifVisible(sel) {
   function barreQuatreHtml(k, noms) {
     return `<ol class="et10" data-etapes4="${k}" aria-label="${esc(TU('e10_etapes'))}">${noms.map((c, i) => `<li data-etape4-pas="${i + 1}"${i + 1 === k ? ' aria-current="step"' : ''}${i + 1 < k ? ' data-fait' : ''}><i aria-hidden="true">${i + 1 < k ? '✓' : i + 1}</i><span>${esc(TU(c))}</span></li>`).join('')}</ol>`;
   }
+  // 5.711 (19 déc., Julien : « ça ne propose même pas de message ») : la réponse du fond rangée — le MESSAGE PROPOSÉ d'office
+  //    (éditable, 5 langues), l'annonce la plus récente ouverte d'office avec ses intéressés cochés, rien ne part sans SON
+  //    « Leur écrire » puis SA confirmation. `relire` : la liste de SES conversations relue par SA page (budget de lecture).
+  function lbcIntRecu(r, garder) {
+    const d = r && r.ok ? r : null;
+    const avant = garder && lbcInt && lbcInt.textes ? lbcInt.textes : null;
+    lbcInt = { data: d, raison: r && !r.ok ? r.raison : '', coches: new Set(), textes: avant || [TU('li_defaut')], annonce: '', etat: lbcIntEtat };
+    lbcIntEtat = null;
+    if (d && d.relu) lbcInt.etat = d.relu.ok ? { ok: true, texte: TU('li_relu', { n: (d.liste || []).length }) } : { ok: false, texte: d.relu.raison || TU('ra_ko') };
+    const a0 = d && !d.serie && (d.annonces || []).find((a) => a.aEcrire > 0);
+    if (a0) { lbcInt.annonce = a0.annonce; lbcInt.coches = new Set((d.liste || []).filter((x) => x.annonce === a0.annonce && !x.dejaEcrit && !x.exclu).map((x) => x.conv)); }
+    rendre();
+  }
   function interessesLbcHtml() {
     if (!listes || listes.plateforme !== 'leboncoin') return '';
-    if (!lbcInt) { lbcInt = { charge: true }; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'interessesLbc' }, (r) => { void chrome.runtime.lastError; lbcInt = { data: r && r.ok ? r : null, raison: r && !r.ok ? r.raison : '', coches: new Set(), textes: [''], annonce: '', etat: lbcIntEtat }; lbcIntEtat = null; rendre(); }); } catch (_) {} return ''; }
+    if (!lbcInt) { lbcInt = { charge: true }; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'interessesLbc' }, (r) => { void chrome.runtime.lastError; lbcIntRecu(r); }); } catch (_) {} return ''; }
     if (lbcInt.charge) return `<section class="geste6" data-lbc-interesses="charge"><p class="note5">${esc(TU('m_charge'))}</p></section>`;
     const d = lbcInt.data;
     if (!d) return lbcInt.raison ? `<section class="geste6" data-lbc-interesses="ko"><p class="note5">${esc(lbcInt.raison)}</p></section>` : '';
     const toutes = (listes.annonces && listes.annonces.toutes) || [];
-    const titre = (id) => { const x = toutes.find((y) => String(y.id) === String(id)); return x ? x.titre : '#' + id; };
+    const titre = (id) => { const x = toutes.find((y) => String(y.id) === String(id)); if (x) return x.titre; const b = (d.annonces || []).find((y) => String(y.annonce) === String(id)); return b && b.titre ? b.titre : '#' + id; };
     // 10 déc. soir — l'iPhone : les annonces et leurs intéressés, LUS ; l'écriture (une série) se fait depuis l'ordinateur.
     if (tel10()) return `<section class="geste6" data-lbc-interesses="${(d.annonces || []).length}" data-tel10><h3>${esc(TU('li_titre', { n: (d.liste || []).length }))}</h3>${ordiHtml10('')}${(d.annonces || []).map((a) => `<div class="rg6" data-lbc-int-annonce="${esc(a.annonce)}"><span><b>${esc(titre(a.annonce))}</b><small>${esc(TU('li_n', { n: a.n, a: a.attendent }))}</small></span></div>`).join('') || `<p class="note5">${esc(TU('li_aucun'))}</p>`}</section>`;
     const etat = lbcInt.etat ? `<p class="note5" role="status" data-lbc-int-etat="${lbcInt.etat.ok ? 'ok' : 'ko'}">${esc(lbcInt.etat.texte)}</p>` : '';
@@ -4889,7 +4902,7 @@ function vrmVerifVisible(sel) {
     if (lbcInt.annonce) {
       const gens = (d.liste || []).filter((x) => x.annonce === lbcInt.annonce);
       const n = [...lbcInt.coches].filter((c) => gens.some((g) => g.conv === c && !g.dejaEcrit && !g.exclu)).length;
-      detail = `<div data-lbc-int-gens="${gens.length}">${gens.map((g) => `<label class="rg6"><span><b>${esc(TU('li_personne', { n: g.messagesDeLui }))}</b><small>${esc(depuis(Date.parse(g.dernierAt)) || '')}${g.attendTaReponse ? ' · ' + esc(TU('li_attend')) : ''}${g.dejaEcrit ? ' · ' + esc(TU('li_deja')) : ''}${g.exclu ? ' · ' + esc(TU(g.exclu === 'exclu' ? 'li_exclu' : 'li_exclu_pas_su')) : ''}</small></span><input type="checkbox" data-lbc-int-conv="${esc(g.conv)}"${g.exclu ? ` data-lbc-int-exclu="${esc(g.exclu)}"` : ''}${lbcInt.coches.has(g.conv) && !g.exclu ? ' checked' : ''}${g.dejaEcrit || g.exclu ? ' disabled' : ''}></label>`).join('')}</div>`
+      detail = `<div data-lbc-int-gens="${gens.length}">${gens.map((g) => `<label class="rg6"><span><b>${esc(g.canal === 'interet' ? TU('li_interet') : TU('li_personne', { n: g.messagesDeLui }))}</b><small>${esc(depuis(Date.parse(g.dernierAt)) || '')}${g.attendTaReponse ? ' · ' + esc(TU('li_attend')) : ''}${g.dejaEcrit ? ' · ' + esc(TU(g.etatVrm === 'pasvue' ? 'li_pas_vue' : g.etatVrm === 'partie' ? 'li_partie' : 'li_deja')) : ''}${g.exclu ? ' · ' + esc(TU(g.exclu === 'exclu' ? 'li_exclu' : 'li_exclu_pas_su')) : ''}</small></span><input type="checkbox" data-lbc-int-conv="${esc(g.conv)}"${g.exclu ? ` data-lbc-int-exclu="${esc(g.exclu)}"` : ''}${lbcInt.coches.has(g.conv) && !g.exclu ? ' checked' : ''}${g.dejaEcrit || g.exclu ? ' disabled' : ''}></label>`).join('')}</div>`
         + lbcInt.textes.map((t, i) => `<label class="champ6"><b>${esc(TU('rf_version', { n: i + 1 }))}</b><textarea data-lbc-int-texte="${i}" maxlength="2000" rows="2">${esc(t)}</textarea></label>`).join('')
         + (d.appris ? '' : `<p class="note5" data-lbc-int-pas-appris>${esc(TU('li_pas_appris'))}</p>`)
         + (lbcInt.conf ? `<div class="conf5" role="alertdialog" data-lbc-int-confirme="${n}"><p>${esc(TU('li_conf', { n, a: d.ecartS ? d.ecartS[0] : 40, b: d.ecartS ? d.ecartS[1] : 90, m: d.parToucher || 10 }))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-lbc-int-oui>${esc(TU('li_oui'))}</button><button type="button" class="vu-btn" data-lbc-int-non>${esc(TU('ra_annuler'))}</button></div></div>`
@@ -4897,7 +4910,7 @@ function vrmVerifVisible(sel) {
     }
     const k4 = d.serie ? 4 : lbcInt.conf ? 3 : lbcInt.annonce && [...lbcInt.coches].length ? 2 : 1;
     const barre = barreQuatreHtml(k4, ['e10_choisir', 'e10_message', 'e10_verifier', 'e10_envoyer']) + `<p class="note5" data-lbc-int-qui>${esc(TU('li_qui'))}</p>`;
-    return `<section class="geste6" data-lbc-interesses="${(d.annonces || []).length}"><h3>${esc(TU('li_titre', { n: (d.liste || []).length }))}</h3>${barre}${etat}${serie}${annonces || `<p class="note5">${esc(TU('li_aucun'))}</p>`}${detail}</section>`;
+    return `<section class="geste6" data-lbc-interesses="${(d.annonces || []).length}"><h3>${esc(TU('li_titre', { n: (d.liste || []).length }))}</h3>${barre}${etat}${serie}<div class="outils"><button type="button" class="vu-btn vu-sec" data-lbc-int-relire${lbcInt.relit || d.serie ? ' disabled' : ''}>${esc(TU('li_relire'))}</button></div>${annonces || `<p class="note5">${esc(TU('li_aucun'))}</p>`}${detail}</section>`;
   }
   // 5.466 (`lbcaccepteroffre`, 30 nov., Julien : « fait pareil pour leboncoin ») — LEBONCOIN : les OFFRES qui attendent la
   //    réponse du compte de l'onglet (lecture : `offresLbc`) — le montant, −N % sous le prix de l'annonce, son prix mini ;
@@ -5043,6 +5056,7 @@ function vrmVerifVisible(sel) {
     R.querySelectorAll('[data-offre-ach-oui]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-offre-ach-oui'); const a = offreAch[k]; if (!a || !a.garde) return; partir(k, a.garde.prixC); }));
   }
   function brancherLbcInt(R) {
+    { const b = R.querySelector('[data-lbc-int-relire]'); if (b) b.addEventListener('click', () => { if (!lbcInt || lbcInt.relit) return; lbcInt.relit = true; rendre(); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'interessesLbc', relire: true }, (r) => { void chrome.runtime.lastError; lbcIntRecu(r || { ok: false, raison: TU('ra_ko') }, true); }); } catch (_) { lbcInt.relit = false; rendre(); } }); }
     R.querySelectorAll('[data-lbc-int-voir]').forEach((b) => b.addEventListener('click', () => { lbcInt.annonce = b.getAttribute('data-lbc-int-voir'); lbcInt.coches = new Set((lbcInt.data.liste || []).filter((x) => x.annonce === lbcInt.annonce && !x.dejaEcrit && !x.exclu).map((x) => x.conv)); lbcInt.conf = false; rendre(); }));
     R.querySelectorAll('[data-lbc-int-conv]').forEach((c) => c.addEventListener('change', () => { const k = c.getAttribute('data-lbc-int-conv'); if (c.checked) lbcInt.coches.add(k); else lbcInt.coches.delete(k); rendre(); }));
     R.querySelectorAll('[data-lbc-int-texte]').forEach((c) => c.addEventListener('input', () => { lbcInt.textes[Number(c.getAttribute('data-lbc-int-texte'))] = c.value; }));
