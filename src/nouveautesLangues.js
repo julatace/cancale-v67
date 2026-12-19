@@ -420,6 +420,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
   },
+  'relances-regles': {
+    en: ['Ready-made follow-up rules', 'Offer not bought, thanks, review, “available?”.'],
+    es: ['Reglas de seguimiento listas', 'Oferta sin compra, gracias, valoración, «¿disponible?».'],
+    it: ['Regole di sollecito pronte', 'Offerta senza acquisto, grazie, valutazione, «disponibile?».'],
+    de: ['Fertige Nachfass-Regeln', 'Angebot ohne Kauf, Danke, Bewertung, „verfügbar?“.'],
+  },
   'republier-choix': {
     en: ['Republish: right away or as draft', 'One tap: live fast, after your delay, or draft.'],
     es: ['Republicar: ahora mismo o en borrador', 'Un toque: en línea ya, tras tu plazo, o borrador.'],
