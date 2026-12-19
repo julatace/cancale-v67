@@ -239,6 +239,9 @@ const lendemain = (ctx) => dansSW(ctx, async () => {
   const k = Object.keys(await chrome.storage.local.get(null)).filter((x) => /^vrm(PauseVinted|Captcha|FreinRepub|Actions|Prudence)/i.test(x));
   await chrome.storage.local.remove(k);
 });
+// Les pauses que l'extension TIRE elle-même avant chaque requête d'une republication (`__vrmPausesVues`, son propre relevé).
+const pausesDebut = (ctx) => dansSW(ctx, () => { self.__vrmPausesVues = []; return true; });
+const pausesLues = (ctx) => dansSW(ctx, () => (Array.isArray(self.__vrmPausesVues) ? self.__vrmPausesVues.filter((x) => /^repubpage_/.test(x[0])) : null));
 const ecritsVinted = (depuis) => M.st.vinted.filter((e) => !e.site && e.t >= depuis && e.m !== 'GET');
 const lettre = (e) => (e.m === 'GET' && /item_upload\/items\/\d+$/.test(e.p) ? 'L' : /attributes$/.test(e.p) ? 'A' : /\/photos$/.test(e.p) ? 'P' : /completion$/.test(e.p) ? 'M' : /drafts$/.test(e.p) ? 'B' : /delete$/.test(e.p) ? 'S' : /wardrobe/.test(e.p) ? 'W' : '?');
 const seqDepuis = (depuis) => M.st.vinted.filter((e) => !e.site && e.t >= depuis && (e.m !== 'GET' || /item_upload\/items\/\d+$/.test(e.p))).map(lettre).join('');
@@ -298,13 +301,14 @@ const publierMaintenant = (ctx) => dansSW(ctx, async () => {
 
     const cas = async (nom, fn) => { console.log(`\n── ${nom}`); try { await fn(); } catch (e) { dit(false, `${nom} : le banc a levé`, String(e && e.stack || e).slice(0, 400)); } await releverErreursSW(ctx); };
     const a = (i) => COMPTES[401].annonces.find((x) => x.id === BASE + i) ? BASE + i : null;
-    const ecarts = [];
+    const ecarts = [], pausesR = [];
 
     // ══ R1. EN LIGNE → EN LIGNE ═════════════════════════════════════════════════
     if (veut('R')) await cas('R1. republier en ligne → en ligne (le défaut)', async () => {
       await tempsPasse(ctx);
       const id = a(0), t0 = Date.now(); const n0 = M.st.vinted.length;
       const titre0 = COMPTES[401].annonces.find((x) => x.id === id).titre, prix0 = M.st.prix[id];
+      await pausesDebut(ctx);
       const r = await republier(ctx, '401', id, '', { num: NUM(0) }); const tR = Date.now();
       if (process.env.BANC_DEBUG) console.log('     R1 →', JSON.stringify(r).slice(0, 500));
       dit(r && r.accepte === true, 'R1 : la republication est acceptée', JSON.stringify(r).slice(0, 300));
@@ -319,6 +323,7 @@ const publierMaintenant = (ctx) => dansSW(ctx, async () => {
       const g = [];
       for (let i = 1; i < ecr.length; i++) g.push(ecr[i].t - ecr[i - 1].t);
       ecarts.push(g);
+      pausesR.push(await pausesLues(ctx));
       const brR1 = V.brouillons[Object.keys(V.brouillons).slice(-1)[0]] || {};
       dit((seq1.match(/P/g) || []).length === 3 && brR1.photos === 3, `R1 : ses 3 photos envoyées, une par une, et posées sur le brouillon (${(seq1.match(/P/g) || []).length} / ${brR1.photos})`);
       dit(brR1.titre === titre0 && Number(brR1.prix) === Number(prix0), `R1 : le brouillon porte SON titre et SON prix (${brR1.titre} · ${brR1.prix})`);
@@ -366,12 +371,20 @@ const publierMaintenant = (ctx) => dansSW(ctx, async () => {
     if (veut('R')) await cas('R4. les pauses sont tirées au hasard, jamais fixes', async () => {
       await tempsPasse(ctx);
       const t0 = Date.now();
+      await pausesDebut(ctx);
       const r = await republier(ctx, '401', a(2), '', { num: NUM(2) });
+      pausesR.push(await pausesLues(ctx));
       const g = []; const ecr = ecritsVinted(t0); for (let i = 1; i < ecr.length; i++) g.push(ecr[i].t - ecr[i - 1].t); ecarts.push(g);
       dit(r && r.accepte === true, 'R4 : une seconde republication en ligne → en ligne acceptée');
       const diffs = ecarts[0] && ecarts[2] ? ecarts[0].map((x, i) => Math.abs(x - (ecarts[2][i] || 0))) : [];
       dit(diffs.length >= 3 && diffs.filter((d) => d > 60).length >= 2, `R4 : deux republications, des écarts différents entre les mêmes requêtes (${JSON.stringify(ecarts[0])} / ${JSON.stringify(ecarts[2])})`);
       dit(ecarts.every((l) => l.length && l.every((x) => x >= 150)), 'R4 : jamais deux écritures collées (une pause entre chaque)', JSON.stringify(ecarts));
+      // La règle elle-même : chaque pause est TIRÉE (au hasard, dans SA plage) — deux republications ne tirent pas les mêmes.
+      const [p1, p2] = pausesR;
+      const par = (l) => Object.fromEntries((l || []).map((x) => [x[0], x[1]]));
+      const a1 = par(p1), a2 = par(p2), etapes = Object.keys(a1).filter((k) => k in a2);
+      dit(Array.isArray(p1) && Array.isArray(p2) && etapes.length >= 3 && etapes.filter((k) => a1[k] !== a2[k]).length >= etapes.length - 1, `R4 : les pauses de l’extension tirées au hasard, différentes d’une republication à l’autre (${etapes.map((k) => k.replace('repubpage_', '') + ' ' + a1[k] + '/' + a2[k]).join(', ')})`, JSON.stringify(pausesR));
+      dit(etapes.length >= 3 && new Set(etapes.map((k) => a1[k])).size >= Math.min(3, etapes.length), 'R4 : et jamais une même durée pour toutes les étapes', JSON.stringify(a1));
       await publierMaintenant(ctx);
       await attendre(3000);
     });
@@ -620,11 +633,72 @@ const publierMaintenant = (ctx) => dansSW(ctx, async () => {
       await vt.goto('https://www.vinted.fr/banc/connexion?uid=401'); await attendre(2000);
     });
 
+    // ══ L / C. UN VENDEUR LEBONCOIN SEUL, UN VENDEUR VESTIAIRE SEUL (Julien : « tout ce qui est fait pour moi doit aussi
+    //    être fait pour les utilisateurs ») — un compte VRM NEUF chacun, son propre navigateur, aucun compte Vinted.
+    //    Les pages des sites sont servies par le navigateur du banc (inventées, forme connue des bancs du dépôt) ; c'est la PAGE
+    //    qui lit, l'extension range — chez CE vendeur, jamais chez un autre.
+    const vendeurSeul = async (nom, u, routes, visites) => {
+      M.USERS.set(u.email, { id: u.id, email: u.email, mdp: u.mdp });
+      const ctx2 = await lancer(path.join(TMP, 'profil-' + nom), EXT); ctxs.push(ctx2);
+      ctx2.on('page', (pg) => pg.on('pageerror', (e) => erreursPages.push(`${nom} ${(pg.url() || '').slice(0, 60)} : ${String(e.message).slice(0, 200)}`)));
+      const s2 = M.ouvrir(M.USERS.get(u.email));
+      await dansSW(ctx2, async (s) => { await saveSession({ access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + 3600e3, user_id: s.user.id, email: s.user.email, user: s.user }); if (typeof noterAccordJetons === 'function') await noterAccordJetons('oui'); }, { access_token: s2.access_token, refresh_token: s2.refresh_token, user: s2.user });
+      for (const [re, fn] of routes) await ctx2.route(re, fn);
+      const pg = await ctx2.newPage();
+      for (const v of visites) { await pg.goto(v.url).catch(() => {}); await attendre(1200); if (v.lire) await pg.evaluate(v.lire).catch((e) => erreursPages.push(nom + ' lire : ' + e.message)); await attendre(2500); }
+      await releverErreursSW(ctx2);
+      return ctx2;
+    };
+    const lignesDe = (owner) => M.lignes().filter((r) => r.owner === owner).map((r) => r.id);
+    if (veut('L')) await cas('L. un vendeur Leboncoin SEUL (compte VRM neuf)', async () => {
+      const U3 = { id: 'cccccccc-0000-4000-8000-000000000033', email: 'lbc-seul@exemple.test', mdp: 'mdp-lbc-seul' };
+      const avantU = JSON.stringify(M.lignes().filter((r) => r.owner === U.id).map((r) => r.id).sort());
+      const LBCID = 'bbbb3333-0000-4000-8000-000000000003';
+      const json = (r, o) => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://www.leboncoin.fr', 'access-control-allow-credentials': 'true' }, body: JSON.stringify(o) });
+      await vendeurSeul('lbc', U3, [
+        ['https://www.leboncoin.fr/**', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="fr"><head><title>Mes annonces | leboncoin</title></head><body><h1>Mes annonces</h1><p>Faux leboncoin du banc.</p></body></html>' })],
+        ['https://api.leboncoin.fr/**', (r) => { const u = r.request().url(); return json(r, u.includes('/counter') ? { unread: 1 } : /\/members\/me\/account/.test(u) ? { account: { account_id: LBCID, type: 'private' }, member: { account_id: LBCID, nickname: { value: 'Vendeuse LBC banc' } } } : u.includes('/myads') ? { ads: [
+          { list_id: 2700000001, subject: 'Converse Chuck 70 (banc)', price: [45], images: { urls: ['https://img.leboncoin.fr/api/v1/lbcpb1/images/banc-1.jpg'] }, status: 'active' },
+          { list_id: 2700000002, subject: 'Vans Old Skool (banc)', price: [35], images: { urls: ['https://img.leboncoin.fr/api/v1/lbcpb1/images/banc-2.jpg'] }, status: 'active' }] } : {}); }],
+      ], [{ url: 'https://www.leboncoin.fr/mes-annonces', lire: async () => { await fetch(`https://api.leboncoin.fr/api/messaging/proxy/api/hal/bbbb3333-0000-4000-8000-000000000003/counter`); await fetch('https://api.leboncoin.fr/api/account/v1/members/me/account'); await fetch('https://api.leboncoin.fr/api/adfinder/v2/myads'); } }]);
+      const siennes = await attendreQue(async () => { const l = lignesDe(U3.id); return l.some((x) => /lbc/i.test(x) && /listing|annonce/i.test(x)) ? l : null; }, 30000, 1000) || lignesDe(U3.id);
+      dit(siennes.some((x) => /lbc/i.test(x)), `L : ses annonces Leboncoin rangées chez ELLE (${siennes.filter((x) => /lbc/i.test(x)).join(', ')})`, siennes.join(', '));
+      const ll = M.lignes().find((r) => r.owner === U3.id && /lbc_listings/.test(r.id));
+      const ids = ll ? Object.keys((ll.data && (ll.data.items || ll.data)) || {}) : [];
+      constat(ids.includes('2700000001') && ids.includes('2700000002'), `L : les 2 annonces, par leur n° Leboncoin (${ids.slice(0, 5).join(',')})`, ll ? JSON.stringify(ll.data).slice(0, 300) : 'pas de ligne lbc_listings');
+      dit(!M.lignes('vinted_accounts').some((r) => r.owner === U3.id), 'L : aucun compte Vinted inventé pour elle');
+      dit(!M.lignes().some((r) => r.owner !== U3.id && /^lbc_/.test(r.id)) && JSON.parse(avantU).every((id) => M.lignes().some((r) => r.owner === U.id && r.id === id)), 'L : rien de Leboncoin chez l’autre vendeur, rien de lui retiré', M.lignes().filter((r) => r.owner !== U3.id && /^lbc_/.test(r.id)).map((r) => r.owner + ':' + r.id).join(','));
+      dit(!M.lignes().some((r) => r.owner === U3.id && /harvest_40[12]_|coffre_40/.test(r.id)), 'L : aucune ligne Vinted d’un autre chez elle');
+    });
+    if (veut('C')) await cas('C. un vendeur Vestiaire SEUL (compte VRM neuf)', async () => {
+      const U4 = { id: 'cccccccc-0000-4000-8000-000000000044', email: 'vc-seul@exemple.test', mdp: 'mdp-vc-seul' };
+      const avantU = JSON.stringify(M.lignes().filter((r) => r.owner === U.id).map((r) => r.id).sort());
+      const API = 'https://apiv2.vestiairecollective.com';
+      const json = (r, o) => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://fr.vestiairecollective.com', 'access-control-allow-credentials': 'true' }, body: JSON.stringify(o) });
+      await vendeurSeul('vc', U4, [
+        ['https://fr.vestiairecollective.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="fr"><head><title>Mes articles | Vestiaire Collective</title></head><body><h1>Mes articles</h1><p>Faux Vestiaire du banc.</p></body></html>' })],
+        [API + '/**', (r) => { const u = new URL(r.request().url()); return json(r,
+          /\/users\/me\/?$/.test(u.pathname) ? { data: { id: 'vcBanc44', type: 'user', attributes: { firstname: 'Inventee' } } }
+          : /product-listings/.test(u.pathname) ? { meta: { count: 2, offset: 0 }, data: [
+            { id: 'P4401', name: 'Baskets Nike Dunk Low (banc)', status: 'on_sale', price: { cents: 9900, currency: 'EUR' }, description: 'Réf. VRM-12', pictures: [{ path: 'https://images.vestiairecollective.com/produit/banc-P4401.jpg' }] },
+            { id: 'P4402', name: 'Adidas Samba OG (banc)', status: 'on_sale', price: { cents: 7000, currency: 'EUR' }, description: 'Sans référence' }] }
+          : /awaiting-shipping-items/.test(u.pathname) ? { meta: { count: 1, offset: 0 }, data: [{ id: 'V4501', product: { id: 'P4401', description: 'Réf. VRM-12' }, status: 'to_ship', shipByDate: new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10) }] }
+          : /notification-feed-counter/.test(u.pathname) ? { data: { unseen: { messages: 2 } } } : { data: [] }); }],
+      ], [{ url: 'https://fr.vestiairecollective.com/members/profile/', lire: async () => { const A = 'https://apiv2.vestiairecollective.com'; for (const x of ['/users/me', '/users/me/product-listings?offset=0&limit=48', '/users/me/awaiting-shipping-items', '/notification-feed-counter/v2']) await fetch(A + x, { credentials: 'include' }); } }]);
+      const siennes = await attendreQue(async () => { const l = lignesDe(U4.id); return l.some((x) => /vc|vestiaire/i.test(x)) ? l : null; }, 30000, 1000) || lignesDe(U4.id);
+      dit(siennes.some((x) => /vc|vestiaire/i.test(x)), `C : ses données Vestiaire rangées chez ELLE (${siennes.filter((x) => /vc|vestiaire/i.test(x)).join(', ')})`, siennes.join(', '));
+      const txt = JSON.stringify(M.lignes().filter((r) => r.owner === U4.id).map((r) => r.data));
+      constat(/P4401/.test(txt) && /P4402/.test(txt), 'C : ses 2 annonces par leur n° Vestiaire', txt.slice(0, 300));
+      constat(/V4501/.test(txt), 'C : sa vente à expédier', txt.slice(0, 300));
+      dit(!M.lignes('vinted_accounts').some((r) => r.owner === U4.id), 'C : aucun compte Vinted inventé pour elle');
+      dit(!M.lignes().some((r) => r.owner !== U4.id && /^vc_/.test(r.id)) && JSON.parse(avantU).every((id) => M.lignes().some((r) => r.owner === U.id && r.id === id)), 'C : rien de Vestiaire chez les autres vendeurs, rien de lui retiré', M.lignes().filter((r) => r.owner !== U4.id && /^vc_/.test(r.id)).map((r) => r.owner + ':' + r.id).join(','));
+    });
+
     // ══ Z. ERREURS ══════════════════════════════════════════════════════════════
     await releverErreursSW(ctx);
     console.log('\n── Z. erreurs');
     dit(erreursSW.length === 0, `Z : aucune erreur non rattrapée dans le service worker (${erreursSW.length})`, erreursSW.slice(0, 4).join(' || '));
-    const vraies = erreursPages.filter((x) => !/^about:blank/.test(x));
+    const vraies = erreursPages.filter((x) => !/about:blank/.test(x));   // une page vide (onglet ouvert par le banc), pas un site
     dit(vraies.length === 0, `Z : aucune erreur dans les pages des sites (${vraies.length})`, vraies.slice(0, 4).join(' || '));
     dit(!M.st.vinted.some((e) => e.uid && !COMPTES[e.uid]), 'Z : aucune requête Vinted sous un compte inconnu');
   } catch (e) {
