@@ -408,6 +408,9 @@ Paramètres, Compta, E-mails, Automatismes, Premiers pas, états vides, panne, s
   caractère.
 - (Observé, non prouvé) l'écran Achats à 390 avec 240 achats a fait tomber le rendu du banc 3 fois sur 4 sous la charge de
   la machine, alors qu'Annonces (1 024 annonces) tenait : mesurer le nombre de nœuds et la mémoire de la liste.
+- Achats Leboncoin (écran entièrement vide) et Achats eBay (étiquettes orphelines « En route », « Pas lu ») : un état
+  vide ou « pas su » dessiné (§3.1 de la phase 3), dit UNE fois ; la feuille ⋯ d'Achats ne répète pas « Achats » et
+  n'a plus de croix.
 
 ### [COMMU] `claude/communaute-separee-19dec`
 - La carte des revendeurs et les statistiques sont séparées (déjà le chantier) : un titre par écran, jamais un H2 de 26 px
@@ -425,6 +428,8 @@ Paramètres, Compta, E-mails, Automatismes, Premiers pas, états vides, panne, s
 - Écrans de site à parité (2.8) : Ventes eBay, Ventes Leboncoin, Annonces Vestiaire = l'écran commun filtré.
 - Mes sites et Mes comptes : colonne de 720 centrée, état de chaque site en pastille + date (« À jour · 20:01 »), plus de
   pastille flottante ; « n° compteVc » renommé.
+- Sous-écrans eBay : Promotion dit « pas lu » UNE fois en tête (pas 4) ; Offres sans loupe isolée ni ⟳ doublé par
+  « Réessayer » ; Messages Leboncoin : vérifier que `site=leboncoin` filtre bien (des conversations « V » s'y affichent).
 
 ### [RELANCES] `claude/relances-offres-19dec`
 - Un seul en-tête (le nom du compte en puce dans la barre, l'état « Mis à jour » en méta au pied), « ‹ Règles » en
