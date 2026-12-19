@@ -19355,8 +19355,9 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
         <Natif.Rangee titre={tr('coque.cacherMontants')} icone={<Icon name="eyeOff" size={22}/>} interrupteur={{ actif: montants, onChange: (v) => poserMontants(v), attrs: { 'data-bouton-montants': '', 'data-montants-caches': montants ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'montants' }}/>
         {streamVisible || stream ? <Natif.Rangee titre={tr('natif.plus.stream')} icone={<Icon name="stream" size={22}/>} interrupteur={{ actif: stream, onChange: (v) => poserStream(v), attrs: { 'data-bouton-stream': '', 'data-stream-on': stream ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'stream' }}/> : null}
         <Natif.Rangee titre={tr('presentation.lib')} icone={<Icon name="presentation" size={22}/>} interrupteur={{ actif: presentation, onChange: (v) => poserPresentation(v), attrs: { 'data-bouton-presentation': '', 'data-presentation-on': presentation ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'presentation' }}/>
-        {/* (9 déc., onglets-au-choix) Choisir les onglets de la barre du bas (comme « Modifier » de l'onglet Plus d'iPhone). */}
-        <Natif.Rangee titre={tr('onglets.reglage.lib')} icone={<Icon name="ongletsBas" size={22}/>} fin="chevron" onClick={ouvrirModifierOnglets} attrs={{ 'data-n-plus-entree': 'onglets', 'data-onglets-modifier-ouvrir': 'menu' }}/>
+        {/* (9 déc., onglets-au-choix) Choisir les onglets de la barre du bas (comme « Modifier » de l'onglet Plus d'iPhone).
+            (19 déc., sans-doublons) Quand « Autres écrans » porte déjà « Modifier » en tête (le même geste), la rangée se tait. */}
+        {groupePlus ? null : <Natif.Rangee titre={tr('onglets.reglage.lib')} icone={<Icon name="ongletsBas" size={22}/>} fin="chevron" onClick={ouvrirModifierOnglets} attrs={{ 'data-n-plus-entree': 'onglets', 'data-onglets-modifier-ouvrir': 'menu' }}/>}
       </Natif.Groupe>
     </div>
   );

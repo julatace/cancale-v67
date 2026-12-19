@@ -27,7 +27,7 @@
 //
 //  npm run build && node scripts/bancs/doublons-actions.cjs
 //  Réglages : CONFIGS (390s,1512s), ECRANS=<regex>, FEUILLES=0 (écrans seuls),
-//  MAX_FEUILLES (12 par écran), SHOTS, RAPPORT, BANC_DIST. Un banc ne meurt pas, il rapporte.
+//  FEUILLES=tout (chaque commande ; défaut : les menus et filtres de l'en-tête), MAX_FEUILLES (12 par écran), SHOTS, RAPPORT, BANC_DIST. Un banc ne meurt pas, il rapporte.
 //  Communauté n'est PAS jugée ici (chantier `claude/communaute-separee-19dec`), sauf
 //  `AUSSI=communaute`.
 // ════════════════════════════════════════════════════════════════════════════
@@ -42,6 +42,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const RAPPORT = process.env.RAPPORT || path.join(SHOTS, 'rapport.json');
 const FILTRE = process.env.ECRANS ? new RegExp(process.env.ECRANS) : null;
 const FEUILLES = process.env.FEUILLES !== '0';
+const MODE_FEUILLES = process.env.FEUILLES === 'tout' ? 'tout' : 'entete';
 const MAX_FEUILLES = Number(process.env.MAX_FEUILLES) || 12;
 const AUSSI = String(process.env.AUSSI || '');
 const CONFIGS = String(process.env.CONFIGS || '390s,1512s').split(',').map((c) => {
@@ -165,7 +166,8 @@ function mesurer({ couche, marquer, derriere = null, gestesDerriere = null, ouvr
       const f = formeDe(a); const memes = [...a.parentElement.children].filter((c) => formeDe(c) === f).length;
       // une LIGNE (≤ 120 px de haut), pas une carte : trois cartes empilées ne font pas une liste (l'en-tête d'une carte qui
       // redit sa première ligne doit se voir)
-      if (memes >= 3 && a.getBoundingClientRect().height <= 120) return a;
+      // (un bloc titré — une <section>, un groupe avec son <h3> — n'est pas une ligne non plus)
+      if (memes >= 3 && a.getBoundingClientRect().height <= 120 && a.tagName !== 'SECTION' && !a.querySelector('h1,h2,h3,h4,[role=heading]')) return a;
     }
     return null;
   };
@@ -200,8 +202,13 @@ function mesurer({ couche, marquer, derriere = null, gestesDerriere = null, ouvr
     if (n && n.length >= 2 && c.getAttribute('role') !== 'tab') { const k = 'nom:' + n; parNom.set(k, (parNom.get(k) || []).concat(c)); }
     const cibles = [];
     if (c.tagName === 'A' && c.getAttribute('href') && !/^#?$/.test(c.getAttribute('href'))) cibles.push('href=' + c.getAttribute('href').replace(/[?&](from|src|ref)=[^&]*/g, ''));
-    for (const a of c.attributes) if (CIBLES.test(a.name) && a.value) cibles.push(a.name + '=' + a.value);
-    for (const k of cibles) parCible.set('cible:' + k, (parCible.get('cible:' + k) || []).concat(c));
+    // Les crochets de la commande ET de son enveloppe (une rangée native porte ses `attrs` sur le <div> autour du bouton),
+    // quand l'enveloppe ne contient que cette commande.
+    const porteurs = [c]; const env = c.parentElement; if (env && env.querySelectorAll(SEL).length === 1 && !env.matches('.vrm-main, [role=dialog]')) porteurs.push(env);
+    for (const e of porteurs) for (const a of e.attributes) if (CIBLES.test(a.name) && a.value) cibles.push(a.name + '=' + a.value);
+    // `data-<chose>-ouvrir="<d'où>"` : le crochet nomme ce qui s'ouvre, la valeur dit seulement D'OÙ — deux origines, un geste.
+    for (const e of porteurs) for (const a of e.attributes) if (/^data-[a-z0-9-]+-ouvrir$/.test(a.name) && a.name !== 'data-sous-ouvrir') cibles.push(a.name);
+    for (const k of new Set(cibles)) parCible.set('cible:' + k, (parCible.get('cible:' + k) || []).concat(c));
   }
   // Le même geste sous deux libellés : « Imprimer » et « Imprimer 6 bordereaux », « Créer un groupe » et « Créer » —
   // même verbe en tête, les mots de l'un tous dans l'autre (un verbe trop vague, « voir », « ouvrir », ne suffit pas).
@@ -354,7 +361,10 @@ async function visiter(nav, cfg, ecran, url, opts = {}) {
     if (ecran === 'settings' && opts.decouverts) for (const p of await o.pg.evaluate(() => [...document.querySelectorAll('[data-sous-ouvrir]')].map((x) => x.getAttribute('data-sous-ouvrir')))) opts.decouverts.push(['settings.' + p, url, p]);
     if (!FEUILLES) return;
     // Une même commande vue sur un autre écran (le « ⋯ », la loupe, la cloche) n'est ouverte qu'une fois par configuration.
-    const liste = (await o.pg.evaluate(candidats)).filter((t) => !NE_PAS_TOUCHER.test(t) && !FEUILLES_VUES.has(cfg.nom + '|' + t.replace(/\d+/g, '#'))).slice(0, MAX_FEUILLES);
+    // `FEUILLES=entete` (le défaut) : seulement les menus et filtres de l'en-tête (« ⋯ », « Menu et compte », filtres, trier),
+    // là où un geste du corps se redit ; `FEUILLES=tout` : chaque commande de l'écran (lent sur une machine chargée).
+    const ENTETE = /^(plus|menu|⋯|…|options|actions|filtr|trier|tri\b|more|filter|sort)|menu et compte|plus d.actions|autres actions/i;
+    const liste = (await o.pg.evaluate(candidats)).filter((t) => !NE_PAS_TOUCHER.test(t) && (MODE_FEUILLES === 'tout' || ENTETE.test(t)) && !FEUILLES_VUES.has(cfg.nom + '|' + t.replace(/\d+/g, '#'))).slice(0, MAX_FEUILLES);
     for (const t of liste) FEUILLES_VUES.add(cfg.nom + '|' + t.replace(/\d+/g, '#'));
     for (const t of liste) {
       try {

@@ -68,9 +68,12 @@ async function telephone(nav, b, sombre, erreursTout) {
   if ((await ecranVu(pg)) !== 'menu' && await pg.locator('[data-v4-vers-menu]').first().isVisible().catch(() => false)) { await toucher(pg, '[data-v4-vers-menu]').catch(() => {}); await pg.waitForTimeout(700); }
   if ((await ecranVu(pg)) !== 'menu') { await pg.evaluate(() => { try { window.dispatchEvent(new Event('vrm:v4-menu')); } catch (_) {} }); }
   await attendreEcran(pg, 'menu'); await pg.waitForTimeout(800);
-  const rangee = await pg.locator('[data-onglets-modifier-ouvrir="menu"]').count();
-  dit(rangee === 1, `K2 ${t} : le Menu porte « Onglets de la barre »`, rangee);
-  if (rangee) await toucher(pg, '[data-onglets-modifier-ouvrir="menu"]').catch(() => {});
+  // (19 déc., sans-doublons) UNE entrée vers la feuille « Modifier » : « Modifier » en tête d'« Autres écrans » quand le groupe
+  // est là, sinon la rangée « Onglets de la barre » — jamais les deux (le même geste deux fois sur l'écran).
+  const entrees = await pg.locator('[data-onglets-modifier-ouvrir]').evaluateAll((l) => l.filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-onglets-modifier-ouvrir')));
+  const rangee = entrees.length;
+  dit(rangee === 1, `K2 ${t} : le Menu porte UNE entrée vers « Onglets de la barre » (« Modifier » ou la rangée)`, entrees);
+  if (rangee) await toucher(pg, `[data-onglets-modifier-ouvrir="${entrees[0]}"]`).catch(() => {});
   await pg.waitForSelector('[data-onglets-modifier] [data-onglets-apercu]', { timeout: 15000 }).catch(() => {});
   await pg.waitForTimeout(700);
   const k2 = await pg.evaluate(() => { const f = document.querySelector('[data-onglets-modifier]'); return f ? { apercu: (f.querySelector('[data-onglets-apercu]') || {}).getAttribute?.('data-onglets-apercu'), barre: (f.querySelector('[data-onglets-barre]') || {}).getAttribute?.('data-onglets-barre'), autres: (f.querySelector('[data-onglets-autres]') || {}).getAttribute?.('data-onglets-autres') } : null; });
