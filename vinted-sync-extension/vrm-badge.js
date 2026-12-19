@@ -5993,7 +5993,7 @@ function vrmVerifVisible(sel) {
       </li>`;
     };
     const ailleurs = rlEtat && rlEtat.ailleurs ? rlEtat.ailleurs : {};
-    const rangAilleurs = (k, titre, etat, bouton) => `<li class="rr2-a" data-rl-ailleurs="${k}"><span><b>${esc(TU(titre))}</b><small>${esc(etat)}</small></span><button type="button" class="vu-btn vu-sec" data-rl-aller="${k}">${esc(TU(bouton))}</button></li>`;
+    const rangAilleurs = (k, titre, etat, bouton) => `<li class="rr2-a" data-rl-ailleurs="${k}"><span><b>${esc(TU(titre))}</b><small>${esc(etat)}</small></span>${bouton ? `<button type="button" class="vu-btn vu-sec" data-rl-aller="${k}">${esc(TU(bouton))}</button>` : ''}</li>`;
     const etatOn = (v) => (v === true ? TU('rr2_a_auto') : v === false ? TU('rr2_a_clic') : TU('v_pas_su'));
     return `<section class="sec6 rl6-reg rr2" data-rl-reglages role="region" aria-label="${esc(TU('rr2_titre'))}"><h3>${esc(TU('rr2_titre'))}</h3>
       <p class="note5">${esc(TU('rr2_note'))}</p>
@@ -6002,7 +6002,7 @@ function vrmVerifVisible(sel) {
       <ul class="rr2-l">${RL_REGLES_ECRAN.map(carte).join('')}</ul>
       <label class="champ6 rl6-case"><span><input type="checkbox" data-rl-champ="deuxieme"${R.deuxieme ? ' checked' : ''}> <b>${esc(TU('rl_deuxieme'))}</b></span></label>
       <h3>${esc(TU('rr2_ailleurs'))}</h3>
-      <ul class="rr2-l rr2-al">${rangAilleurs('relanceOffres', 'rr2_t_contre', etatOn(ailleurs.relanceOffres), 'rr2_regler')}${rangAilleurs('lotFavoris', 'rr2_t_lot', etatOn(ailleurs.lotFavoris), 'rr2_regler')}${rangAilleurs('reponsesRapides', 'rr2_t_reponses', TU('rr2_a_clic'), 'rr2_regler')}${rangAilleurs('rappelEnvoi', 'rr2_t_rappel', TU('rr2_a_rappel'), 'rr2_ouvrir_app')}</ul>
+      <ul class="rr2-l rr2-al">${rangAilleurs('relanceOffres', 'rr2_t_contre', etatOn(ailleurs.relanceOffres), 'rr2_regler')}${rangAilleurs('lotFavoris', 'rr2_t_lot', etatOn(ailleurs.lotFavoris), 'rr2_regler')}${rangAilleurs('reponsesRapides', 'rr2_t_reponses', TU('rr2_a_clic'), 'rr2_regler')}${rangAilleurs('rappelEnvoi', 'rr2_t_rappel', TU('rr2_a_rappel'), '')}</ul>
       ${rlRegEtat ? `<p class="note5" role="status" data-rl-reg-etat>${esc(rlRegEtat)}</p>` : ''}
       <div class="ge5"><button type="button" class="vu-btn vu-sec" data-rl-reg-fermer>${esc(TU('rl_fermer'))}</button><button type="button" class="vu-btn vu-plein" data-rl-reg-ok>${esc(TU('rl_enregistrer'))}</button></div></section>`;
   }
@@ -6084,7 +6084,6 @@ function vrmVerifVisible(sel) {
     const ao = racine.querySelector('[data-rl-auto-oui]'); if (ao) ao.addEventListener('click', () => { const mo = rlAutoQ; rlAutoQ = false; if (mo && rlReg) { fixer('regles', mo, true); fixer('auto', mo, true); } rlEnregistrer(true, true); });
     const an = racine.querySelector('[data-rl-auto-non]'); if (an) an.addEventListener('click', () => { rlAutoQ = false; rendre(); });
     racine.querySelectorAll('[data-rl-aller]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-rl-aller');
-      if (k === 'rappelEnvoi') { try { window.open('https://vrm.center/?onglet=reglages&section=notifications', '_blank', 'noopener'); } catch (_) {} return; }
       ongletListe = 'automatisations'; autoGroupe = k === 'lotFavoris' ? 'favoris' : 'offres'; autoChoisie = k === 'lotFavoris' ? 'lot' : k === 'reponsesRapides' ? 'reponses' : 'relance'; autoDetail = true; ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre(); }));
   }
   // ══ 5.425 — LE TRI DES CONVERSATIONS (Messagerie, lecture seule) : À répondre · Offre en attente · Litige / retour ·
