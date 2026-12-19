@@ -145,7 +145,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Der Roboter sagt alles, was er sendet', 'Jedes Senden an VRM, Ablehnung oder übersprungenes Lesen, mit Uhrzeit.'],
   },
   'communaute-palmares': {
-    en: ['Community: six rankings', 'Sales, sold, purchases, average baskets. Amounts if you share.'],
+    en: ['Community: six rankings', 'Sales, sold, purchases, average order values. Amounts if you share.'],
     es: ['Comunidad: seis clasificaciones', 'Ventas, vendido, compras, cestas medias. Importes si compartes.'],
     it: ['Community: sei classifiche', 'Vendite, venduto, acquisti, carrelli medi. Importi se condividi.'],
     de: ['Community: sechs Ranglisten', 'Verkäufe, verkauft, Käufe, Durchschnittskörbe. Beträge, wenn du teilst.'],
