@@ -23,7 +23,8 @@ import { jourParis } from '../dateParis.js';
 import { verdictColisEnvoyer, verdictColisRetirer, verdictTransporteur, verdictRetrait, verdictBenefice, verdictsLectures, verdictSites, verdictExtension, photoDuJour } from '../fiabilite/verdict.js';
 import { brancherRapport, envoyerRapport } from '../fiabilite/rapport.js';
 import { profilVendeur } from './profil.js';
-import { LIGNE_GUIDE, normaliserGuide, candidats, choisir, repondre, noterVu, noterEcran } from './guide.js';
+import { memo, poserMemo, vider, lireMemoire } from './memoire.js';
+import { candidats, choisir, repondre, noterVu, noterEcran } from './guide.js';
 import { poserComptesDits } from './dits.js';
 
 const T0 = Date.now();
@@ -109,11 +110,7 @@ function useRapport(faits) {
 }
 
 // ── 2. LE ROBOT QUI GUIDE ─────────────────────────────────────────────────────────────────────────────────────────────
-const lireMemoire = () => normaliserGuide(load(LIGNE_GUIDE, null));
-let memoire = null, sale = false, ileOuverte = false, derniereIle = 0, dernierGeste = Date.now();
-const memo = () => { if (!sale || !memoire) memoire = lireMemoire(); return memoire; };   // pas de changement en attente : la mémoire relue (un autre appareil a pu répondre)
-const poserMemo = (m, tout = false) => { memoire = m; sale = true; if (tout) vider(); };
-const vider = () => { if (!sale || !memoire) return; sale = false; try { save(LIGNE_GUIDE, memoire); } catch (_) {} };
+let ileOuverte = false, derniereIle = 0, dernierGeste = Date.now();
 const aller = (g) => { if (!g || !g.tab) return; try { window.dispatchEvent(new CustomEvent('vrm:sante-aller', { detail: g })); } catch (_) {} };
 
 function calme(maintenant) {

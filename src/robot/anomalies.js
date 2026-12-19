@@ -34,7 +34,7 @@ export function anomaliesDe(entree = {}, maintenant = Date.now()) {
   if (Array.isArray(vieux) && vieux.length) {
     const plusVieux = Math.min(...vieux.map((c) => c.arrivee));
     out.push({ id: 'colis-garde', sorte: 'anomalie', ecrans: ['journee', 'achats'], grace: 0,
-      evenement: vieux.map((c) => c.suivi || c.ident || String(c.arrivee)).sort().join(','),
+      evenement: vieux.map((c) => c.ident || c.nums || String(c.arrivee)).sort().join(','),
       vars: { n: vieux.length, j: Math.floor((maintenant - plusVieux) / J), max: Math.round(GARDE_MAX_MS / J), arrivee: plusVieux },
       geste: { tab: 'cat_bord', onglet: 'retirer' } });
   }

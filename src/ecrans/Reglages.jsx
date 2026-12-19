@@ -195,6 +195,7 @@ import { PlantagesTerrain } from "../composants/PlantagesTerrain.jsx";
 import { TableauProprietaire } from "../composants/TableauProprietaire.jsx";
 import { usageAutorise } from '../usage/collecte.js';   // (18 déc.) « Aider à améliorer VRM » (src/usage/)
 import { CLE_CHOIX_USAGE, CLE_LOT_USAGE } from '../usage/regle.js';
+const ReglagesRobot = lazySur(() => import('../robot/ReglagesRobot.jsx'));   // (19 déc., app intelligente) « Le robot »
 const PilotageUsage = lazySur(() => import('../composants/PilotageUsage.jsx'));   // (18 déc.) « Pilotage » : propriétaire seul
 import { SimulationCompte } from "../SimulationCompte.jsx";
 import { OuvrirPaiements } from "../composants/OuvrirPaiements.jsx";   // (12 nov.) propriétaire seul
@@ -2968,6 +2969,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         onClick:()=>{ if (conseilsOn === null) { try { window.dispatchEvent(new Event('vrm:accompagnement')); } catch (_) {} return; } if (conseilsOn === undefined) return; basculerConseils().then((r)=>{ if(r.etat==='ko') toast(tr('commun.pasPuEnregistrer')); }); },
         data:{ 'data-reglage-conseils': conseilsOn === true ? 'on' : conseilsOn === false ? 'off' : 'pas-su' } },
       { id:'conseils-revoir', type:'action', ic:'sync', lib:tr('reglages.conseils-revoir.lib'), desc:tr('reglages.conseils-revoir.desc'), onClick:()=>{ revoirLesConseils().then((r)=>toast(r.etat==='ok' ? tr('reglages.conseils.reviendront') : tr('commun.pasPuEnregistrer'))); }, data:{ 'data-reglage-conseils-revoir':'' } },
+      // (19 déc., app intelligente) Le robot qui guide : couper ses conseils, ce qu'il a dit et appris, remettre à zéro (src/robot/).
+      { id:'robot-guide', type:'panneau', nu:true, ic:'ampoule', lib:tr('rg.reglage.lib'), desc:tr('rg.reglage.desc'), data:{ 'data-reglage-robot':'' }, el:<React.Suspense fallback={null}><ReglagesRobot toast={toast}/></React.Suspense> },
       // (18 déc.) La mesure d'usage : les écrans et boutons touchés, jamais un contenu (src/usage/regle.js) ; coupée ⇒ rien ne part.
       { id:'usage-aide', type:'switch', ic:'donnees', lib:tr('reglages.usageAide.lib'), desc: usageOn ? tr('reglages.usageAide.desc') : tr('reglages.usageAide.off'), on: usageOn, onClick: basculerUsage, data:{ 'data-reglage-usage-aide': usageOn ? 'on' : 'off' } },
       // (6 nov.) Un bouton : le message part avec l'écran, les versions, le navigateur

@@ -163,7 +163,7 @@ export function verdictTransporteur(pub, { pret = true, maintenant = Date.now() 
 // à retirer, ça fait 3 semaines qu'ils ont été retirés »).
 export function colisGardeDepassee(pub, maintenant = Date.now()) {
   if (!pub || typeof pub !== 'object' || !Array.isArray(pub.colis)) return null;
-  return pub.colis.filter(Array.isArray).map((t, i) => ({ i, arrivee: ts(t[1]), limite: String(t[0] || ''), ident: String(t[3] || ''), suivi: String(t[5] || '') }))
+  return pub.colis.filter(Array.isArray).map((t, i) => ({ i, arrivee: ts(t[1]), limite: String(t[0] || ''), ident: String(t[3] || ''), nums: String(t[5] || '') }))
     .filter((c) => c.arrivee != null && maintenant - c.arrivee > GARDE_MAX_MS);
 }
 export function verdictRetrait(pub, { pret = true, maintenant = Date.now() } = {}) {

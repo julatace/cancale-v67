@@ -54,7 +54,7 @@ export default {
   "rg.republier.p": "Non hai mai aperto Ripubblica. Scegli tu gli articoli e il ritmo.",
   "rg.republier.g": "Ripubblica",
   "rg.favoris.t0": "Consiglio",
-  "rg.favoris.t1": "Scrivi a chi ti ha messo tra i preferiti.",
+  "rg.favoris.t1": "Scrivi a chi ha messo nei preferiti.",
   "rg.favoris.p": "Non hai mai aperto Preferiti. Un messaggio con un’offerta, con il tuo clic.",
   "rg.favoris.g": "Preferiti",
   "rg.colis-garde.t0": "Da controllare",
