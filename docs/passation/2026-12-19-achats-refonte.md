@@ -82,3 +82,58 @@ Reste (demandes de Julien du 19 déc. au soir, par le coordinateur) :
 6. « Retirés il y a 3 semaines encore à retirer » : mesuré, 136 e-mails « disponible » de plus de 14 jours, dont **130 ont une
    lecture du transporteur `fini=true`** du même n° — la fin existe en base, l'écran ne l'applique pas : chercher pourquoi.
 7. Matrice de profils de vendeurs inventés (banc + audit) ; « Mes points relais » (transporteur seulement s'il est prouvé).
+
+## 19 déc., nuit — deuxième session : mesuré, fait, reste
+
+### Mesuré (lecture seule, projections scalaires, chiffres anonymes)
+- **« Retirés il y a 3 semaines, encore à retirer »** — l'hypothèse du soir (« 130 colis dont le transporteur dit `fini` restent à
+  retirer ») est **fausse à la lecture du code** : 246 e-mails « disponible » de plus de 14 jours ; 155 ont une ligne `transp_` du
+  MÊME n° à `retire`/`livre` (meta et data concordent, même propriétaire, lus par `fetchTranspLignes`) et `sortiParSuivis` rend
+  `retire` sans condition de date ⇒ ils sortent déjà de « à retirer ». Ce qui restait affiché :
+  1. **8 achats que Vinted dit « au point »**, statut lu il y a 20 à 40 jours (comptes plus ouverts), sur 11 : `etapeAchat` disait
+     « À retirer » sans regarder l'âge de la lecture ⇒ **corrigé** (ci-dessous) ;
+  2. **80 e-mails Vinted « Commande mise à jour pour … »** sans n° de suivi (titre + conversation, 20 à 50 jours) : pas d'identité
+     commune avec l'e-mail du transporteur ; la règle de garde les met déjà « à vérifier » (jamais comptés), avec leur raison.
+- **Kops** : une ligne `harvest_{VRM}_achats_tiers_t3`, 95 achats, tous par n° de transaction (`tx:`), 7 comptes intérieurs **par
+  pseudo** (aucun identifiant numérique) ; 1 pseudo (42 achats) est le login d'un compte connecté, 6 ne le sont pas ; 33 achats
+  sont aussi dans les commandes natives (même n° ⇒ déjà fusionnés par `fusionAchatsImportes`).
+- **eBay dans Achats** : les tuiles et nombres publiés par `EbayAchats`. Le bloc « Retours en cours » (Comptabilite.jsx ~6592) est
+  celui des VENTES dans Colis → envoyés (pas Achats) : laissé tel quel.
+
+### Fait (branche `claude/achats-refonte-19dec`)
+- **`src/achats/pointVerifie.js`** (+ `fraicheurColis.js`, sans état de module) — les trois questions de Julien avant d'afficher un
+  point : existe-t-il (sources indépendantes du MÊME colis croisées : `sur` · `partiel` · `pas_su`, désaccord dit), nom ou rue
+  (`estUneRue` : numéro + voie, type de voie fr/de/es/it/nl/en, code postal, même texte que l'adresse ⇒ repli
+  « Point <transporteur> · <ville> », traduit `retraits.point.repli*`), le colis y est-il encore (un `fini` sur n'importe quelle
+  identité gagne, retour après l'arrivée ⇒ reparti, « en route »/incident après ⇒ à vérifier, « au point » plus vieux que la garde
+  ⇒ `perime` + son âge). Branché : `pointsARetirer({ verifierTitre })` (relaisColis.js reste sans import ; l'écran passe
+  `verifierTitreEcran` et les sources du transporteur par SON n°, `sourcesPointDe`) ; `etapeAchat({ luMs })` (la lecture de SON
+  compte ou du transporteur de SES n°, `luAuPointDe`). `audit-point-verifie` : 40 verts, rouge sur l'arbre d'avant (32) et par
+  4 mutations (rue, fini, garde, source).
+- **Les onglets à l'écran** (téléphone : UNE rangée `StatutsChoix` forme « b » ; ordinateur : les compteurs) : À retirer · En route
+  · À confirmer · Terminés · Annulés (· Retours s'il y en a), par `partagerOnglets` ; « À retirer » s'ouvre tant que les colis sont
+  en lecture, puis la règle choisit (au plus un passage). Le choix vaut pour la visite (plus gardé : il rouvrait un onglet vide
+  pendant qu'un colis attendait). i18n `a3.o.*` en 5 langues.
+- **eBay hors d'Achats** : `src/achats/sitesAchats.js` (`siteDansAchats`), lu par les tuiles et les nombres ; l'onglet eBay garde
+  ses achats. `audit-achats-sans-ebay` (rouge sur l'arbre d'avant et par mutation).
+- **Audits mis à jour** (le dessin a changé, la règle non) : `audit-achats-trois-etats` B1 (l'onglet de départ = `ongletOuvert`,
+  demande de Julien) et B2 (`partagerOnglets`, onglets dessinés aux deux tailles). `audit-cle-verifier` : la garde passée en
+  littéral (7, = `GARDE_MAX_J`) pour que la règle mémorisée n'importe pas l'état de retrait-colis.js.
+- **Bancs** (le dessin, pas la règle) : clés `cours` → `retirer`, `finalises` → `termines` dans achats-vitrine, retrait-tri-point,
+  argent-fiche-achats, onglets-v3, lots-achetes, achats-trois-etats ; T1 (six onglets, premier jamais coupé, choisi entier — la
+  rangée défile comme Mes chiffres, « rien ne déborde à droite » n'a plus de sens), T2 (« À retirer » d'abord, au plus un passage),
+  T4/V2 (somme des onglets = total). achats-rembourses, chargement-stable, maquette-v3, reperes-fixes : sélecteurs encore valides.
+- **studio-photo** (rouge en CI, une vue sur deux) : `POST /api/ebay` de la veille eBay de fond tombait dans la fenêtre de
+  l'import. Mis à part SEULEMENT s'il ne porte rien de l'image (ni `data:image`, ni base64, corps < 4 Ko) ; toute autre requête reste rouge.
+
+### Pas encore fait (à reprendre)
+1. **Captures** 390 sombre / 390 clair / 1512 sombre des onglets : le build attendait le verrou (12 builds en file) — à regarder,
+   puis ajuster (`av3-onglets` n'a pas encore de règle CSS propre : il hérite de `stc-b`).
+2. **Rangées** : « À confirmer » ne dit pas encore « retiré il y a N j » (la date de retrait n'est pas portée par la ligne) ; le
+   badge site/compte n'apparaît qu'avec plusieurs comptes.
+3. **Kops** : regrouper « Kops · <pseudo> » et trier par groupe de compte puis date ; relier un pseudo = login d'un compte connecté
+   (décision à demander : la règle actuelle refuse de relier par pseudo).
+4. **« Mes points relais »** (colis par point, délai moyen avant retrait, transporteur prouvé) : pas commencé.
+5. **Matrice de profils** (banc + audit) : pas commencée.
+6. Les sources Vinted (`pickup_point` de l'envoi) ne sont pas encore passées à `sourcesPoint` : la confiance d'un point n'a que
+   l'e-mail et le transporteur.

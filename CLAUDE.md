@@ -477,7 +477,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **19 déc. · Achats refait au téléphone** : tête « À retirer » + UN « Filtres », « tableau » remis une fois à la vitrine ; Chronopost MD/I/FI lus ; « à vérifier » pareil partout · `2026-12-19-achats-refonte.md` · geste : aucun.
+- **19 déc. · Achats refait** : 6 onglets (À retirer d'abord), eBay hors d'Achats, point vérifié (`pointVerifie.js` : jamais une rue en titre, « au point » périmé ⇒ À vérifier) · `2026-12-19-achats-refonte.md` · geste : aucun.
 - **19 déc. · À retirer : un point = une carte** : 2 n° Vinted Go au même code et au même `pointId` = 1 colis ; e-mail nommé par sa rue ⇒ nom du transporteur de CE n° ; même `pointId` chez le même transporteur = 1 carte, pour tous (matrice 8 transporteurs) · `historique-colis-retraits.md` (fin) · geste : aucun.
 - **19 déc. · Train 2 (`claude/train2-19dec`, ext. 5.706.0)** : 13 lots fusionnés après le train du 18 déc. (#2262 à #2274 et `messages-ordi-suite`) ; une seule version, 5.706.0, pour `repubchoix` (5.705 jamais servie) et `accordjetons` ; détail de chaque lot : sa ligne ci-dessous ou `historique-divers.md` (fin). Geste : installer la 5.706.0.
 - **18 déc. · Communauté : palmarès par critère (ventes, vendu, paniers, achats, dépensé) × jour/semaine/mois/année, montants SEULEMENT après « Partager mes montants » (défaut non) ; groupe créé animé ; une notification par demande Discord, sans pseudo** (brouillon 068, PAS appliqué, indépendant de 066/067). `2026-12-18-communaute-suite.md`. Geste : coller 068.
