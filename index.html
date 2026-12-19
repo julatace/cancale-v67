@@ -711,6 +711,17 @@
       .vrm-boot-sq .bs-ecran{left:240px;padding:14px 28px 0 32px}
       .vrm-boot-sq .bs-faits{grid-template-columns:repeat(3,minmax(0,1fr))}
       .vrm-boot-sq .bs-carte{border-radius:12px}
+      /* (19 déc., chargement-noir — photo de Julien, Mac, sombre : « c'est encore gris ») L'écran large est en v4 depuis le
+         10 déc. (src/natif/v4-ordinateur.css : page #0B0B0D, cartes #17171A, barre latérale du noir de la page, filet #26262B ;
+         le jour #F2F2F4, cartes #FFFFFF) ; la forme d'attente gardait l'ardoise d'avant (page #22262B, carte et barre #2E3339) :
+         gris puis noir à chaque ouverture. Les MÊMES valeurs que v4-ordinateur.css §1 (banc chargement-couleurs). */
+      :root{--vrm-verre-uni:#F2F2F4;--vrm-verre-uni-nuit:#0B0B0D}
+      html[data-theme="dark"] body{background:#0B0B0D}
+      html[data-theme="light"] body{background:#F2F2F4}
+      /* La carte : celle du squelette de l'app qui prend la place (src/natif/anciens-ecrans.css, 13 déc. : la carte du thème à 62 %). */
+      .vrm-boot-sq{--bs-carte:color-mix(in srgb,#FFFFFF 62%,transparent);--bs-lat:#F2F2F4;--bs-bord:#E4E4E8}
+      html[data-theme="dark"] .vrm-boot-sq{--bs-carte:color-mix(in srgb,#17171A 62%,transparent);--bs-lat:#0B0B0D;--bs-bord:#26262B}
+      .vrm-boot-sq .bs-carte{box-shadow:none}
     }
     /* (17 déc., Julien : « Pourquoi tu mets pas les choses qui sont là d'office ? ») CE QUI NE DÉPEND D'AUCUNE DONNÉE est écrit
        dès la première image par public/demarrage-titres.js (fabriqué par scripts/audit-demarrage-titres.cjs) : le vrai titre de
