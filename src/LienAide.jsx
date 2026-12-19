@@ -16,7 +16,7 @@
 //     grand + son QR s'il est un VRAI QR hébergé (aucun QR fabriqué : Comptabilite.jsx, « ne pas le réintroduire »).
 //     AUCUN geste d'envoi (« Emballé », « Déposé ») : retirés (CLAUDE.md §3), le dépôt est constaté par le suivi.
 import React from 'react';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import { projectionLienAide } from './lienAideProjection.js';
 import { ROUTE, PARAM_AIDE, CLE_ACTIFS, appel, lireActifs, ecrireActifs, useLienAideAJour, jetonAideDeLAdresse } from './lienAideFond.js';   // (2 déc., main-vert) le fond léger, dans le morceau App
@@ -29,12 +29,12 @@ import './styles-confort.css';
 import './styles-lien-aide.css';   // (2 déc., main-vert) les règles de la page de l'aide, chargées avec elle
 import { accompagner } from './accompagnement.js';   // (14 nov.) l'échec d'un geste en mots simples
 // « 2026-11-15 » ⇒ « sam. 15 nov. » (la langue de l'appareil).
-export const jourCourt = (j) => { try { return /^\d{4}-\d{2}-\d{2}$/.test(j) ? new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(j + 'T12:00:00')) : ''; } catch (_) { return j; } };
+export const jourCourt = (j) => { try { return /^\d{4}-\d{2}-\d{2}$/.test(j) ? new Intl.DateTimeFormat(localeCourante(), { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(j + 'T12:00:00')) : ''; } catch (_) { return j; } };
 
-const quand = (ms) => { try { return new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ms)); } catch (_) { return ''; } };
+const quand = (ms) => { try { return new Intl.DateTimeFormat(localeCourante(), { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ms)); } catch (_) { return ''; } };
 // « mercredi 20:54 » : le jour en entier (le réglage du vendeur).
-const quandLong = (ms) => { try { return new Intl.DateTimeFormat(undefined, { weekday: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(ms)); } catch (_) { return ''; } };
-const quandListe = (ms) => { try { return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ms)); } catch (_) { return ''; } };
+const quandLong = (ms) => { try { return new Intl.DateTimeFormat(localeCourante(), { weekday: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(ms)); } catch (_) { return ''; } };
+const quandListe = (ms) => { try { return new Intl.DateTimeFormat(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ms)); } catch (_) { return ''; } };
 const lienDe = (jeton) => `${location.origin}/?${PARAM_AIDE}=${jeton}`;
 // « vrm.center/?aide=…1zs » : le lien tel qu'on le reconnaît, sans le mur de caractères.
 export const lienCourt = (jeton) => { const h = (() => { try { return location.host; } catch (_) { return 'vrm.center'; } })(); return `${h}/?${PARAM_AIDE}=…${String(jeton || '').slice(-3)}`; };

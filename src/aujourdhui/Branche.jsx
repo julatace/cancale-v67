@@ -102,7 +102,9 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
   else {
     const x = O.valeur(O.mois); const prog = progressionObjectif(O.mois, x);
     objectif = !prog || prog.pct == null ? { ...base, etat: x && x.raison === 'encours' ? 'encours' : 'passu', raison: raisonCourte(x || {}) || '', valeur: null, pct: null }
-      : { ...base, etat: 'lu', valeur: prog.valeur, pct: prog.pct, partiel: !!prog.partiel, atteint: !!prog.atteint };
+      : { ...base, etat: 'lu', valeur: prog.valeur, pct: prog.pct, partiel: !!prog.partiel, atteint: !!prog.atteint,
+        // (17 déc., objectif-mois-17dec) CE QUI MANQUE au total (sites ou comptes pas lus) : la ligne de couverture de l'anneau.
+        manque: Array.isArray(prog.manque) ? [...new Set(prog.manque.filter(Boolean).map(String))] : [] };
     // (23 nov., lot objectif-mois) CE QUI RESTE, en € et en ventes moyennes (src/objectifMois.js `resteEnVentes`) :
     // la moyenne du MOIS, sur les ventes qui portent le chiffre — `nCout` (au prix d'achat connu) pour le bénéfice, le
     // nombre de ventes LU EN ENTIER pour le vendu ; les ventes sans prix d'achat sont NOMMÉES (`sansPrix`).

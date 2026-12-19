@@ -24,7 +24,9 @@ const eurC = (c, montant) => (c == null ? '—' : (c < 0 && Math.round(Math.abs(
 
 // `mode` 'mois' | 'annee' ; `points` (serieJours / serieMois) ; `courbe` (Année : centimes du bénéfice par mois, null = pas su) ;
 // `total` (euros, la règle : `beneficePeriode().ca`) ; `n` (ventes) ; `titre`.
-export default function GrapheArgent({ mode = 'mois', points = [], courbe = null, total = null, n = null, titre = '', vide = '', montant, suite = null }) {
+// `redit` (17 déc., ebay-seul — « Vendu en décembre 443,80 € » puis « Ventes finalisées en décembre 443,80 € ») : le total est déjà
+// écrit au-dessus (la rangée « Vendu en … ») ⇒ il n'est pas redit ici (§7 : un nombre une fois par écran) ; ses repères restent.
+export default function GrapheArgent({ mode = 'mois', points = [], courbe = null, total = null, n = null, titre = '', vide = '', montant, suite = null, redit = false }) {
   // Le total pas su (« — ») : aucune barre n'est dessinée (jamais un zéro inventé), l'axe reste.
   const P = (points || []).map((p) => (total == null ? { ...p, c: 0, n: 0, futur: true } : p));
   const C = mode === 'annee' && Array.isArray(courbe) && courbe.some((x) => x != null) ? courbe : null;
@@ -50,7 +52,7 @@ export default function GrapheArgent({ mode = 'mois', points = [], courbe = null
       data-arg-graphe-n={String(P.filter((p) => !p.futur).length)}>
       <div className="n-v4a-gr-tete">
         <p className="n-v4-lab" data-arg-base="vente">{titre}</p>
-        <p className="n-v4a-gr-total" data-arg-graphe-ecrit=""><b data-v4-inconnu={totalCts == null ? '' : undefined}>{totalCts == null ? '—' : eurC(totalCts, montant).replace(/\u202f/g, '\u00a0')}</b>{n != null ? <span>{tr('v4.ventes', { n })}</span> : null}{suite}</p>
+        <p className="n-v4a-gr-total" data-arg-graphe-ecrit="" data-arg-graphe-redit={redit && totalCts != null ? '1' : undefined}>{redit && totalCts != null ? null : <b data-v4-inconnu={totalCts == null ? '' : undefined}>{totalCts == null ? '—' : eurC(totalCts, montant).replace(/\u202f/g, '\u00a0')}</b>}{n != null ? <span>{tr('v4.ventes', { n })}</span> : null}{suite}</p>
       </div>
       <div className={cx('n-v4a-gr-zone', t && 'is-touche')} role="img" {...tAttrs}
         aria-label={tr('v4g.aria', { titre, total: totalCts == null ? '—' : eurC(totalCts, montant) }) + (t ? ' · ' + dateLongue(t) + ' · ' + valeurPoint(t, i) : '')}>

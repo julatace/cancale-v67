@@ -125,7 +125,9 @@ async function verifier(R, { silencieux = false } = {}) {
   // (12 nov., agent2-fiabilite-prod) `config` : les oui/non de configuration, au SEUL propriétaire connecté (absent sinon).
   const valeurOk = (l) => /^ok: true,$/.test(l) || /^etat,$/.test(l) || /^statut,$/.test(l) || /^config,$/.test(l) || /^\w+: !!process\.env\.[A-Z_]+,$/.test(l) || /^stripe: stripePret\(\),$/.test(l) || /^relancesEssai: configurationRelances\(\)\.pret,$/.test(l)
     // (1er déc., lot sonde-captures) `captures` : la projection publique de la sonde (types et dates seulement — scripts/audit-sonde-captures.cjs S11).
-    || /^captures,$/.test(l);
+    || /^captures,$/.test(l)
+    // (18 déc., revue de lancement n°5) `vitrine` : trois mots (ok/diverge/pas-su, exigé/offert) — scripts/audit-vitrine-acces.cjs.
+    || /^vitrine,$/.test(l);
   dit(paires.length >= 3 && paires.every(valeurOk), 'A12 /api/sante ne rend que des oui/non et `etat` (aucune valeur de variable, aucune donnée)', paires.filter((l) => !valeurOk(l)));
   const ETAT = await imp('api/_lib/etat-public.js');
   if (ETAT.__erreur || typeof ETAT.sonderEtat !== 'function') dit(false, 'A13 etat-public exécutable', ETAT.__erreur);
@@ -199,7 +201,7 @@ async function verifier(R, { silencieux = false } = {}) {
       dit(types.length >= 12 && !malRanges.length, 'B11 chaque type de geste a son libellé et UNE puce de filtre', malRanges);
     }
     const reg = lire('src/ecrans/Reglages.jsx') || '';
-    const journal = (/function JournalVrm\(\) \{[\s\S]*?\n\}\n/.exec(reg) || [''])[0];
+    const journal = (/function JournalVrm\([^)]*\) \{[\s\S]*?\n\}\n/.exec(reg) || [''])[0];
     const boucle = (/g\.l\.map\(\(e, i\) => \{[\s\S]*?\); \}\)\}/.exec(journal) || [''])[0];
     dit(/data-journal-preuve=\{L\.preuve \? 'oui' : 'pas-su'\}/.test(boucle) && /\{L\.preuve \|\|/.test(boucle), 'B12 l’écran affiche la preuve sur CHAQUE ligne (et « pas su » si elle manque)');
   }

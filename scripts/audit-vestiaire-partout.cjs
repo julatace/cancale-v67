@@ -204,7 +204,7 @@ function extraire(src, nom) {
       { transaction_id: 2, status: 'Commande finalisée', date: iso(now - 2 * J), price: null, _acc: { vinted_user_id: '1' } },
     ];
     const versements = { 1: iso(now - J), 2: iso(now - J) };
-    const vestiaire = VC.ventesVcDe({ ventes: { ...ventesVcBrutes, V6: { ref: '61', etat: 'payout_done', date: iso(now - 3 * J), verseLe: iso(now - J), montant: { valeur: 70, devise: 'EUR', cle: 'sellerPayout' } } }, liens });
+    const vestiaire = VC.ventesVcDe({ ventes: { ...ventesVcBrutes, V6: { ref: '61', etat: 'payout_done', date: iso(now - 3 * J), verseLe: iso(now - J), montant: { valeur: 70, devise: 'EUR', cle: 'sellerPayout' }, prixVente: { valeur: 85, devise: 'EUR', cle: 'sellerPrice' } } }, liens });
     const vf = VR.ventesFaites({ vinted, vestiaire });
     const eurV = vf.lignes.filter((l) => l.plateforme === 'Vinted').map((l) => l.eur);
     dit(eurV.length === 1 && eurV[0] === 40 && (vf.nonComptees || []).some((x) => x.plateforme === 'Vinted' && x.raison === 'prix pas lu'), 'A10 · une vente Vinted au prix illisible n’est jamais 0 € dans « vendu » : mise à part et dite', JSON.stringify({ eurV, nc: vf.nonComptees }));
@@ -214,7 +214,7 @@ function extraire(src, nom) {
     dit(ncVc.length === 2 && ncVc.some((x) => x.raison === 'montant pas sûr') && !vf.lignes.some((l) => l.eur === 150), 'Vestiaire au montant pas sûr (« price ») : hors du total, NOMMÉ ; l’annulée nulle part', JSON.stringify(ncVc));
     const vd = VR.ventesDeclarables({ vinted, vestiaire, versements });
     dit(!vd.lignes.some((l) => l.plateforme === 'Vinted' && l.eur === 0) && vd.ecartees.some((x) => x.plateforme === 'Vinted' && x.manque && x.raison === 'prix pas lu'), 'A10 · le CA déclaré : la vente au prix illisible est écartée ET marquée manque (jamais 0 €)', JSON.stringify(vd.ecartees));
-    dit(vd.lignes.some((l) => l.plateforme === 'Vestiaire' && l.eur === 70) && vd.ecartees.filter((x) => x.plateforme === 'Vestiaire' && x.manque).length === 2, 'Vestiaire dans le CA déclaré : versée, au montant sûr ⇒ comptée au mois du versement ; montant pas sûr ⇒ écartée et NOMMÉE', JSON.stringify(vd.ecartees.map((x) => x.plateforme + ':' + x.raison)));
+    dit(vd.lignes.some((l) => l.plateforme === 'Vestiaire' && l.eur === 70 && l.ca === 85) && vd.ecartees.filter((x) => x.plateforme === 'Vestiaire' && x.manque).length === 2, 'Vestiaire dans le CA déclaré : versée, au montant sûr ⇒ comptée au mois du versement, au prix de vente (18 déc.) ; montant pas sûr ⇒ écartée et NOMMÉE', JSON.stringify(vd.ecartees.map((x) => x.plateforme + ':' + x.raison)));
   });
 
   console.log('\n── A2 · Chaque lecteur d’un total « toutes plateformes » dit « au moins »');

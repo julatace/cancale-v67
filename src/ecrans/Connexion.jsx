@@ -8,14 +8,22 @@ import { CLE_PARRAIN, CODE_PARRAIN_RE } from '../abonnement/etatAbonnement.js';
 import { lireApercuParrain } from '../parrainage/parrainage.js';
 import { codePartenaireGarde } from '../partenaires/lien.js';
 import { langueNavigateur, LANGUES_COMPTE } from '../langueCompte.js';
+import { lazySur } from '../chargementSur.js';
 import { tr, langueCourante } from '../i18n/index.js';
 import { noterLienDemande } from '../lienEmail.js';
+// (16 déc., securite-connexion) UNE règle du mot de passe (10 signes, lettres et chiffres, pas un des plus courants).
+import { MDP_MIN, raisonMotDePasse, CLE_RAISON, REGLES_AFFICHEES } from '../auth/regleMotDePasse.js';
+import { compteInconnuOtp } from '../auth/reponsesNeutres.js';
 import { AUTH, AUTH_REDIRECT, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTINGS_ETAT, Bouton, BrandMark, C, CLOISONNE, DOCS_LEGAUX, Icon, MAIL_QUOTA, NAV, OAUTH_PROVIDERS, PARRAIN_DU_LIEN, PARTENAIRE_DU_LIEN, RECOVERY_PENDING, SCHEMA_MESURE, THEMES, VrmLogo, __lier, __lierConnexion, __lierRetourPerime, authCall, authSetPassword, authSignOut, avecRetour, delaiDemandeEmail, enTeteSession, etatMfa, loadAuthSettings, mapMailError, erreurAuthLisible, mfaLireFacteurs, mfaVerifierCodeParmi, oauthStart, nomFournisseurOAuth, oublierLierConnexion, providerEnabled, save, sessionFrom, sondeLectureSansCompte, texteDelaiEmail, totpNoms, useSecondesRestantes, writeSession } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 // (11 nov., lot traduction) Les textes visibles passent par `tr()` (src/i18n/index.js) :
 // `t` est pris partout dans ce fichier comme nom de variable, d'où l'alias `tr`.
 import ChoixLangue from "../i18n/ChoixLangue.jsx";
+import { Pourquoi } from '../natif/Actions.jsx';
+import './connexion-encre.css';   // (18 déc. soir) la direction « Encre » de la page de connexion
+// (16 déc., onboarding) « Vérifie ton e-mail » : l'étape du code, à part (chargée quand elle sert, ses textes avec elle).
+const CodeEmail = lazySur(() => import('../codeEmail/CodeEmail.jsx'));
 
 // ⟦← App.jsx #2⟧   // (15 nov.) programme partenaire
 const codeParrainGarde = () => { try { const c = String(localStorage.getItem(CLE_PARRAIN) || ''); return CODE_PARRAIN_RE.test(c) ? c : ''; } catch (_) { return ''; } };
@@ -58,7 +66,9 @@ const authConfirmFromLink = async (raw, email) => {
   let q = null, typeFragment='';
   // (7 déc., fix-mails-cycle) Le code de l'e-mail s'écrit souvent « 123 456 » ou « 123-456 » : chiffres seuls d'abord.
   const chiffres = /^[\d\s-]+$/.test(txt) ? txt.replace(/\D/g, '') : '';
-  if (/^\d{6}$/.test(chiffres)) q = new URLSearchParams({ token: chiffres, type: 'signup' });  // code à 6 chiffres
+  // (16 déc., onboarding) 6 à 10 chiffres : la longueur du code se règle chez Supabase (6 par défaut).
+  const estCode = /^\d{6,10}$/.test(chiffres);
+  if (estCode) q = new URLSearchParams({ token: chiffres, type: 'signup' });  // le code de l'e-mail
   else {
     try { const u=new URL(txt);q=u.searchParams;typeFragment=new URLSearchParams(u.hash.slice(1)).get('type')||''; }
     catch (_) { const i = txt.indexOf('?'); if (i >= 0) q = new URLSearchParams(txt.slice(i + 1)); }
@@ -74,12 +84,13 @@ const authConfirmFromLink = async (raw, email) => {
   // à 6 chiffres (`{token, email}`), le serveur le hache une deuxième fois et le
   // rejette systématiquement. On ne prend ce format QUE pour un vrai code court
   // tapé à la main.
-  const body = (!hash && /^\d{6}$/.test(String(token)))
+  const body = (!hash && /^\d{6,10}$/.test(String(token)))
     ? { type, token, email: String(email || '').trim().toLowerCase() }
     : { type, token_hash: hash || token };
   const r = await authCall('verify', body);
   if (!r.ok) {
-    if (/expired|invalid/i.test(r.error)) return { ok: false, error: tr('cx.lien.expire') };
+    // (16 déc., onboarding) Un CODE tapé faux n'est pas « un lien expiré » : on dit le code, et le geste (relire, ou renvoyer).
+    if (/expired|invalid/i.test(r.error)) return { ok: false, error: tr(estCode ? 'cx.lien.codeFaux' : 'cx.lien.expire') };
     return { ok: false, error: erreurAuthLisible(r.error) };
   }
   const j=r.json;
@@ -105,6 +116,9 @@ const authResendConfirm = async (email) => {
 // COLLER dans l'app, qui le vérifie elle-même.
 const authMagicLink = async (email) => {
   const r = await authCall(avecRetour('otp'), { email: String(email).trim().toLowerCase(), create_user: false });
+  // (16 déc., securite-connexion) « Signups not allowed for otp » = aucun compte à cette adresse : la réponse est
+  // la MÊME qu'un envoi réussi, sinon ce bouton dirait à n'importe qui quelles adresses sont inscrites.
+  if (!r.ok && !r.captcha && compteInconnuOtp(r)) return { ok: true };
   if (!r.ok) return { ok: false, error: mapMailError(r.error), attente: delaiDemandeEmail(r.error) };
   noterLienDemande(localStorage);
   return { ok: true };
@@ -400,7 +414,8 @@ function AuthScreen() {
     : ((/[?&]inscription(=|&|$)/.test(window.location.search || '') || PARRAIN_DU_LIEN || PARTENAIRE_DU_LIEN) ? 'up'
     // 5.328 : « Mot de passe oublié ? » dans la carte de l'extension.
     : /[?&]mot-de-passe-oublie(=|&|$)/.test(window.location.search || '') ? 'reset' : 'in')); // in · up · reset · newpw
-  const [email, setEmail] = React.useState('');
+  // (18 déc.) Arrivé par un lien de confirmation ouvert dans un autre navigateur : l'adresse du compte, déjà tapée.
+  const [email, setEmail] = React.useState(() => (AUTH_REDIRECT && typeof AUTH_REDIRECT.email === 'string' && AUTH_REDIRECT.email) || '');
   // Le prénom demandé à l'inscription : il sert au bonjour de l'accueil, rien
   // d'autre. Rangé dans le même réglage synchronisé que le champ de Réglages
   // (§11) — un seul propriétaire, `vrm_prenom`.
@@ -412,7 +427,7 @@ function AuthScreen() {
   const [fournisseurEnCours,setFournisseurEnCours]=React.useState('');
   const demandeEnCours=React.useRef(false);
   const [err, setErr] = React.useState(() => (AUTH_REDIRECT && AUTH_REDIRECT.error) || '');
-  const [info, setInfo] = React.useState('');
+  const [info, setInfo] = React.useState(() => (AUTH_REDIRECT && AUTH_REDIRECT.info) || '');
   // (13 nov., lot 54) « Offert par <nom choisi> » : lu SANS session par le code du lien (le nom seul).
   // `undefined` en cours · `null` pas su (rien n'est dit) · { ouvert, connu, nom }.
   const [apercuParrain, setApercuParrain] = React.useState(undefined);
@@ -427,6 +442,9 @@ function AuthScreen() {
   // la phrase dit le temps qui reste. Une autre adresse tapée remet à zéro.
   const [finAttente, setFinAttente] = React.useState(0);
   const resteAttente = useSecondesRestantes(finAttente);
+  // (16 déc., onboarding) L'attente du « Renvoyer le code » de l'étape du code (60 s après chaque envoi, comme Supabase).
+  const [finRenvoi, setFinRenvoi] = React.useState(0);
+  const resteRenvoi = useSecondesRestantes(finRenvoi);
   const enAttenteEmail = resteAttente > 0;
   const attendreEmail = (r) => { if (r && r.attente) { setFinAttente(Date.now() + r.attente * 1000); setErr(''); return true; } return false; };
   const captcha = useCaptcha();
@@ -480,20 +498,71 @@ function AuthScreen() {
     else if (moyensConnexion.statut === 'initial') loadAuthSettings();
   }, [moyensConnexion.statut]);
 
-  const actionConfirmation = async (action) => {
-    if(busy||demandeEnCours.current||(action!=='confirmer'&&enAttenteEmail))return;
-    demandeEnCours.current=true;setBusy(true);setErr('');setInfo('');
-    try {
-      const r=await (action==='confirmer'?authConfirmFromLink(confirmLink,email):action==='renvoyer'?authResendConfirm(email):authMagicLink(email));
-      if(!r.ok){if(r.recovery){setMode('reset');setNeedConfirm(false);setConfirmLink('');}if(!attendreEmail(r))setErr(r.error);return;}
-      if(action==='confirmer'){
-        setNeedConfirm(false);setConfirmLink('');
-        setInfo(r.connected?tr('auth.info.compteConfirme'):tr('auth.info.adresseConfirmee'));
-        if(r.connected)setTimeout(()=>location.reload(),800);
-      } else if(action==='renvoyer')setInfo(tr('auth.info.nouvelEmail'));
-      else setInfo(tr('auth.info.lienEnvoye'));
-    } catch (_) {setErr(tr('auth.err.demande'));}
-    finally {demandeEnCours.current=false;setBusy(false);}
+  // (16 déc., onboarding) L'étape du code (src/codeEmail/CodeEmail.jsx) : chaque geste rend son résultat à l'écran,
+  // qui tremble, dit, ou montre la roue. Un code bon ⇒ la session, l'app se recharge.
+  const confirmerCode = async (valeur) => {
+    const r = await authConfirmFromLink(valeur, email);
+    if (!r.ok) { if (r.recovery) { setMode('reset'); setNeedConfirm(false); setConfirmLink(''); } return r; }
+    if (r.connected) setTimeout(() => location.reload(), 400);
+    else { setNeedConfirm(false); setInfo(tr('auth.info.adresseConfirmee')); }
+    return r;
+  };
+  // (18 déc.) UN renvoi en vol à la fois, qu'il vienne du toucher ou de l'envoi automatique : un toucher pendant l'envoi
+  // automatique attend le MÊME envoi (jamais deux e-mails, le second invaliderait le premier code).
+  const renvoiEnVol = React.useRef(null);
+  const renvoyerCode = () => renvoiEnVol.current || (renvoiEnVol.current = (async () => {
+    const r = await authResendConfirm(email);
+    if (!r.ok) { if (r.attente) { setFinRenvoi(Date.now() + r.attente * 1000); return null; } return r; }
+    setFinRenvoi(Date.now() + 60 * 1000);   // Supabase refuse un nouvel e-mail avant 60 s : l'attente se voit, sans essai raté
+    return r;
+  })().finally(() => { renvoiEnVol.current = null; }));
+  // (18 déc., inscription-connexion) LE LIEN TOUCHÉ AILLEURS CONNECTE ICI. Mesuré : un lien de confirmation ouvert dans
+  // un autre navigateur (Mail de l'iPhone → Safari, alors que VRM est l'app de l'écran d'accueil ; ou sur un autre
+  // appareil) confirme bien l'adresse chez Supabase, mais cette app restait sur « Vérifie ton e-mail », sans code à taper.
+  // Ici, l'adresse et le mot de passe sont encore là (en mémoire, jamais rangés) : au RETOUR sur l'app (elle redevient
+  // visible, reprend la main) et toutes les 30 s tant qu'elle est visible, on retente la connexion EN SILENCE. Adresse
+  // confirmée ⇒ la session, l'app s'ouvre ; pas encore ⇒ rien n'est dit. Bornes : une tentative à la fois, 12 s au moins
+  // entre deux, 30 au plus, jamais sans jeton anti-robot (la route est protégée), jamais un 429 répété (arrêt).
+  const surveillance = React.useRef({ dernier: 0, n: 0, enCours: false, stop: false });
+  React.useEffect(() => {
+    if (!needConfirm || mode !== 'in' || !email.trim() || !pw) return undefined;
+    const sv = surveillance.current; sv.stop = false;
+    const essayer = async () => {
+      if (sv.stop || sv.enCours || sv.n >= 30 || demandeEnCours.current) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (Date.now() - sv.dernier < 12000) return;
+      if (captchaActif() && etatCaptcha().statut !== 'pret') return;
+      sv.enCours = true; sv.dernier = Date.now(); sv.n++;
+      let r = null; try { r = await authSignIn(email, pw); } catch (_) { r = null; }
+      sv.enCours = false;
+      if (sv.stop) return;
+      if (r && r.ok) { sv.stop = true; setInfo(tr('code.confirmeConnexion')); setTimeout(() => location.reload(), 300); return; }
+      // Trop de demandes, ou le mot de passe n'est plus le bon : on se tait et on arrête (le code et « Renvoyer » restent).
+      if (r && !r.ok && !r.needsConfirm && !r.captcha) sv.stop = true;
+    };
+    const auRetour = () => { if (document.visibilityState !== 'hidden') { sv.dernier = Math.min(sv.dernier, Date.now() - 12000); essayer(); } };
+    document.addEventListener('visibilitychange', auRetour);
+    window.addEventListener('focus', auRetour);
+    window.addEventListener('pageshow', auRetour);
+    const t = setInterval(() => { if (Date.now() - sv.dernier >= 30000) essayer(); }, 5000);
+    sv.dernier = Date.now();   // pas tout de suite : l'e-mail vient de partir
+    return () => { sv.stop = true; document.removeEventListener('visibilitychange', auRetour); window.removeEventListener('focus', auRetour); window.removeEventListener('pageshow', auRetour); clearInterval(t); };
+  }, [needConfirm, mode, email, pw]);
+  // (18 déc.) Arrivé sur « Vérifie ton e-mail » par la CONNEXION (compte jamais confirmé, l'e-mail d'inscription est
+  // peut-être vieux, perdu ou expiré) : un code NEUF part tout seul, dès que l'anti-robot est prêt — l'écran dit
+  // « Code envoyé à … », c'est vrai. Une fois par arrivée ; une attente imposée par Supabase se décompte sur « Renvoyer ».
+  const [envoiAuto, setEnvoiAuto] = React.useState(false);
+  React.useEffect(() => {
+    if (!envoiAuto || !needConfirm) return;
+    if (captchaActif() && captcha.statut !== 'pret') return;
+    setEnvoiAuto(false);
+    renvoyerCode().catch(() => {});
+  }, [envoiAuto, needConfirm, captcha.statut]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const lienConnexion = async () => {
+    const r = await authMagicLink(email);
+    if (!r.ok && r.attente) { setFinRenvoi(Date.now() + r.attente * 1000); return null; }
+    if (r.ok) setFinRenvoi(Date.now() + 60 * 1000);
+    return r;
   };
 
   const submit = async (e) => {
@@ -503,9 +572,8 @@ function AuthScreen() {
     setErr(''); setInfo('');
     if (mode !== 'newpw' && !email.trim()) { setErr(tr('auth.err.email')); return; }
     if (mode !== 'reset' && !pw) {setErr(tr('auth.err.motDePasse'));return;}
-    if ((mode === 'up' || mode === 'newpw') && pw.length < 8) { setErr(tr('auth.err.court')); return; }
-    // Un mot de passe qui protège une comptabilité mérite mieux que « 12345678 ».
-    if ((mode === 'up' || mode === 'newpw') && /^(\d+|[a-z]+)$/i.test(pw)) { setErr(tr('auth.err.melange')); return; }
+    // Un mot de passe qui protège une comptabilité mérite mieux que « 12345678 » (16 déc. : 10 signes, src/auth/regleMotDePasse.js).
+    if (mode === 'up' || mode === 'newpw') { const raison = raisonMotDePasse(pw, mode === 'up' ? email : ((AUTH.user && AUTH.user.email) || '')); if (raison) { setErr(tr(CLE_RAISON[raison], { n: MDP_MIN })); return; } }
     demandeEnCours.current=true;setBusy(true);
     try {
       if (mode === 'newpw') {
@@ -532,11 +600,11 @@ function AuthScreen() {
         try { if (prenom.trim()) { localStorage.setItem('vrm_prenom', JSON.stringify(prenom.trim())); save('vrm_prenom', prenom.trim()); } } catch (_) {}
         const r = await authSignUp(email, pw, prenom);
         if (!r.ok) { if(attendreEmail(r)){} else if(r.incertain){setMode('in');setInfo(r.error);}else setErr(r.error); }
-        else if (r.needsConfirm) { setNeedConfirm(true); setVientDeCreer(true); setMode('in'); setInfo(tr('auth.info.compteCree')); }
+        else if (r.needsConfirm) { setNeedConfirm(true); setVientDeCreer(true); setMode('in'); setInfo(''); setFinRenvoi(Date.now() + 60 * 1000); }
         else location.reload();
       } else {
         const r = await authSignIn(email, pw);
-        if (!r.ok) { setErr(r.needsConfirm?'':r.error); setNeedConfirm(!!r.needsConfirm); }
+        if (!r.ok) { setErr(r.needsConfirm?'':r.error); setNeedConfirm(!!r.needsConfirm); if (r.needsConfirm) { setInfo(''); setEnvoiAuto(true); } }
         // Rechargement volontaire après connexion : l'app relit alors le cloud
         // du bon vendeur depuis un état propre. Sans ça, un composant déjà monté
         // pourrait garder en mémoire les données du vendeur précédent.
@@ -550,12 +618,26 @@ function AuthScreen() {
   const field = { width:'100%', boxSizing:'border-box', border:`1px solid ${C.border}`, borderRadius:12,
     padding:'0 14px', height:50, fontSize:17, background:C.card, color:C.text, outline:'none', fontFamily:'inherit' };
 
+  // (16 déc., onboarding — Julien : « c'est horrible, appuie-toi sur Apple ») En attente de confirmation : l'étape du code,
+  // plein écran, à la place du formulaire (plus une boîte dans la carte de connexion).
+  if (needConfirm && mode === 'in') return (
+    <React.Suspense fallback={<div className="vrm-code" data-code-email-charge=""/>}>
+      <CodeEmail email={String(email).trim().toLowerCase()} resteAttente={Math.max(resteRenvoi, resteAttente)}
+        onValider={confirmerCode} onColler={confirmerCode} onRenvoyer={renvoyerCode} onLien={lienConnexion}
+        /* (16 déc.) « Renvoyer » et le lien de connexion sont des routes protégées (src/captcha.js) : le widget anti-robot
+           vit AUSSI sur cette étape (sinon ils partent sans jeton et GoTrue les refuse), et ils attendent qu'il soit prêt. */
+        antiRobot={captchaActif() ? <CaptchaConnexion etat={captcha}/> : null} antiRobotPret={!captchaActif() || captcha.statut === 'pret'}
+        onRetour={() => { setNeedConfirm(false); setVientDeCreer(false); setErr(''); setInfo(''); }}
+        onModifier={() => { setNeedConfirm(false); setVientDeCreer(false); setErr(''); setInfo(''); setMode('up'); }}/>
+    </React.Suspense>);
+
   // 21 oct. — « l'onglet connexion est nul » : un logo carré au milieu d'un
   // fond gris, sans dire où l'on est. Deux colonnes sur ordinateur (la marque
   // à gauche, sur l'ardoise de la page d'accueil ; le formulaire à droite),
   // un en-tête de marque sur téléphone. La logique ne change pas.
   return (
-    <div className="vrm-cx" data-espace="autres" data-connexion="">
+    // (18 déc. soir) La direction « Encre » (src/ecrans/connexion-encre.css) : une colonne, le logo, une phrase, UN plein.
+    <div className="vrm-cx" data-espace="autres" data-connexion="" data-cx-direction="encre" data-cx-mode={mode}>
       <style>{`
 .vrm-cx{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;background:${C.bg}}
 .vrm-cx-marque{position:relative;overflow:hidden;background:#1D1D1F;color:#F5F5F7;padding:calc(18px + env(safe-area-inset-top)) 20px 64px}
@@ -687,8 +769,9 @@ function AuthScreen() {
                 qui n'a pas répondu (réseau, base lente) ne fait plus dire à une
                 personne qui s'inscrit que ses données seront partagées — seul un
                 « colonne absente » MESURÉ (400) le dit ; sinon, rien. */}
+            {/* (18 déc. soir, revue des planches) Une phrase de 8 mots au plus ; le détail sous « Pourquoi ? » (§7). */}
             {mode==='up' ? (CLOISONNE
-              ? tr('auth.sous.cloisonne')
+              ? <>{tr('auth.sous.cloisonne')}<Pourquoi attrs={{ 'data-cx-pourquoi': 'cloisonne' }}>{tr('auth.sous.cloisonne.pourquoi')}</Pourquoi></>
               : SCHEMA_MESURE ? tr('auth.sous.pasCloisonne') : null)
              : mode==='reset' ? tr('auth.sous.reset')
              : mode==='newpw' ? tr('auth.sous.newpw')
@@ -760,21 +843,19 @@ function AuthScreen() {
           {mode!=='reset' && (
             <div className="vrm-cx-champ"><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginBottom:6}}>
                 <label htmlFor="vrm-cx-password">{mode==='newpw'?tr('auth.titre.newpw'):tr('auth.champ.mdp')}</label>
-                {mode==='in' && <button type="button" disabled={busy} onClick={()=>changerMode('reset')} className="vrm-cx-oublie">{tr('auth.oublie')}</button>}
               </div>
               <span className="vrm-cx-secret">
                 <input id="vrm-cx-password" type={motDePasseVisible?'text':'password'} autoComplete={(mode==='up'||mode==='newpw')?'new-password':'current-password'} required
                   aria-describedby={[(mode==='up'||mode==='newpw')?'vrm-cx-regles':'', err?'vrm-cx-erreur':''].filter(Boolean).join(' ')||undefined}
                   aria-invalid={err ? 'true' : undefined}
-                  placeholder={mode==='newpw'?tr('auth.champ.nouveauMdpPlaceholder'):tr('auth.champ.mdp')}
+                  placeholder={mode==='newpw'?tr('auth.champ.nouveauMdpPlaceholder', { n: MDP_MIN }):tr('auth.champ.mdp')}
                   disabled={busy} value={pw} onChange={e=>{setPw(e.target.value);setErr('');}} style={{...field,paddingRight:88}}/>
                 <button type="button" disabled={busy} aria-label={motDePasseVisible?tr('auth.mdp.masquerLabel'):tr('auth.mdp.afficherLabel')} aria-pressed={motDePasseVisible} onClick={()=>setMotDePasseVisible(v=>!v)}>{motDePasseVisible?tr('commun.masquer'):tr('commun.afficher')}</button>
               </span>
             </div>
           )}
           {(mode==='up'||mode==='newpw') && <ul id="vrm-cx-regles" className="vrm-cx-regles" aria-label={tr('auth.regles.label')}>
-            <li data-valide={pw.length>=8}>{tr('auth.regles.huit')}</li>
-            <li data-valide={pw.length>0&&!/^(\d+|[a-z]+)$/i.test(pw)}>{tr('auth.regles.melange')}</li>
+            {REGLES_AFFICHEES.map(r=><li key={r.id} data-regle={r.id} data-valide={r.ok(pw)}>{tr(r.cle, { n: MDP_MIN })}</li>)}
           </ul>}
 
           {mode!=='newpw' && <CaptchaConnexion etat={captcha}/>}
@@ -782,47 +863,7 @@ function AuthScreen() {
           {/* Le décompte vit sur le bouton qui envoie (inscription, mot de passe
               oublié, « Renvoyer » d'un compte pas confirmé) ; sinon dans la phrase. */}
           {enAttenteEmail && !(mode==='reset'&&resetEnvoye) && <div role="status" aria-live="polite" data-auth-attente={resteAttente} style={{fontSize:13,color:C.text,background:`${C.warn}12`,border:`1px solid ${C.warn}44`,borderRadius:12,padding:'9px 11px',marginBottom:10,lineHeight:1.4}}>{(mode==='up'||mode==='reset'||(mode==='in'&&needConfirm)) ? tr('auth.delai.bouton') : tr('auth.delai.secondes', { n: resteAttente })}</div>}
-          {needConfirm && mode==='in' && (
-            <div style={{fontSize:12,color:C.text,background:`${C.warn}10`,border:`1px solid ${C.warn}44`,borderRadius:12,padding:'10px 11px',marginBottom:10,lineHeight:1.5}}>
-              {tr('auth.attente.avant')}<b>{email}</b>{tr('auth.attente.apres')}
-              <div style={{display:'flex',gap:7,marginTop:8,flexWrap:'wrap'}}>
-                <button type="button" data-auth-renvoyer="" disabled={busy||enAttenteEmail}
-                  onClick={()=>actionConfirmation('renvoyer')}
-                  style={{border:`1px solid ${C.warn}`,background:'transparent',color:C.warn,
-                    borderRadius:12,padding:'9px 13px',fontSize:12,fontWeight:600,cursor:(busy||enAttenteEmail)?'default':'pointer',opacity:enAttenteEmail?0.5:1,fontFamily:'inherit'}}>
-                  {enAttenteEmail ? tr('auth.renvoyerDans', { s: resteAttente }) : tr('auth.renvoyerEmail')}
-                </button>
-                <button type="button" data-auth-lien-connexion="" disabled={busy||enAttenteEmail}
-                  onClick={()=>actionConfirmation('lien')}
-                  style={{border:`1px solid ${C.border}`,background:'transparent',color:C.text,
-                    borderRadius:12,padding:'9px 13px',fontSize:12,fontWeight:600,cursor:(busy||enAttenteEmail)?'default':'pointer',opacity:enAttenteEmail?0.5:1,fontFamily:'inherit'}}>
-                  {tr('auth.lienConnexion')}
-                </button>
-              </div>
-              {/* (7 déc., fix-mails-cycle) Ouvert : l'e-mail dit « à saisir dans VRM », le champ se voit sans chercher. */}
-              <details className="vrm-cx-aide-confirmation" open>
-                <summary>{tr('auth.lienAide.q')}</summary>
-              <div style={{marginTop:8,fontSize:12,color:C.muted,lineHeight:1.5}}>
-                {/* « il renvoie vers une adresse de test » : vrai le 5 octobre (Site URL
-                    resté sur localhost:3000, mesuré dans les journaux), faux dès que
-                    Julien règle Supabase. La phrase ne dit plus que ce qui reste vrai
-                    dans les deux cas. */}
-                {tr('auth.lienAide.1')}<i>{tr('auth.lienAide.2')}</i>{tr('auth.lienAide.3')}
-                <b style={{color:C.text}}>{tr('auth.lienAide.4')}</b>{tr('auth.lienAide.5')}
-              </div>
-              <input aria-label={tr('auth.lienAide.label')} value={confirmLink} onChange={e=>setConfirmLink(e.target.value)} placeholder={tr('auth.lienAide.placeholder')}
-                style={{width:'100%',boxSizing:'border-box',marginTop:8,border:`1px solid ${C.border}`,borderRadius:12,
-                  padding:'10px 11px',fontSize:17,background:C.card,color:C.text,outline:'none',fontFamily:'inherit'}}/>
-                <button type="button" disabled={busy||!confirmLink.trim()}
-                  onClick={()=>actionConfirmation('confirmer')}
-                  style={{border:'none',background:C.accent,color:C.onAccent||'#fff',borderRadius:12,padding:'9px 13px',
-                    fontSize:12,fontWeight:600,cursor:(busy||!confirmLink.trim())?'default':'pointer',opacity:(busy||!confirmLink.trim())?0.5:1,fontFamily:'inherit'}}>
-                  {tr('auth.lienAide.confirmer')}
-                </button>
-              </details>
-            </div>
-          )}
-          {info && <div role="status" aria-live="polite" style={{fontSize:13,color:C.accentTexte,background:`${C.accent}12`,border:`1px solid ${C.accent}44`,borderRadius:12,padding:'9px 11px',marginBottom:10,lineHeight:1.4}}>{info}</div>}
+          {info && <div role="status" aria-live="polite" data-auth-info="" style={{fontSize:13,color:C.accentTexte,background:`${C.accent}12`,border:`1px solid ${C.accent}44`,borderRadius:12,padding:'9px 11px',marginBottom:10,lineHeight:1.4}}>{info}</div>}
 
           {/* (8 nov., Julien) « Tu as déjà un lien qui ne s'ouvre pas ? … colle le
               lien reçu » le déroutait : la page de récupération propose elle-même
@@ -882,6 +923,8 @@ function AuthScreen() {
             ) : (
               <span style={{fontSize:15,color:C.muted,fontWeight:600}}>{tr('auth.inscriptionsBientot')}</span>
             ))}
+            {/* (18 déc. soir, « Encre ») « Mot de passe oublié ? » sur la ligne du bas, en face de « Créer un compte ». */}
+            {mode==='in' && <button type="button" disabled={busy} onClick={()=>changerMode('reset')} className="vrm-cx-oublie">{tr('auth.oublie')}</button>}
             {mode==='reset' && (
               <button type="button" disabled={busy} onClick={()=>changerMode('in')}
                 style={{border:'none',background:'transparent',color:C.muted,fontSize:15,fontWeight:600,cursor:'pointer',padding:0,fontFamily:'inherit'}}>
@@ -901,6 +944,7 @@ function AuthScreen() {
         {mode==='in' && !__lier && <div className="vrm-cx-exemple" data-cx-exemple="">
           <p>{tr('auth.exemple.note')}</p>
           <a href="/?exemple" data-cx-exemple-entrer="">{tr('auth.exemple')}</a>
+          <Pourquoi attrs={{ 'data-cx-pourquoi': 'exemple' }}>{tr('auth.exemple.pourquoi')}</Pourquoi>
         </div>}
         <LiensLegaux/>
         {/* (11 nov., lot traduction) La langue, avant même d'avoir un compte. */}

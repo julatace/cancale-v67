@@ -79,10 +79,12 @@ const essaie = async (m, f) => { try { await f(); } catch (e) { dit(false, m + '
     dit(r1.body.nouveaux === 1 && pousses.length === 1 && mails.length === 1 && r1.body.email === 'envoye', 'appareil jamais vu : UNE notification et UN e-mail', r1.body);
     const m = mails[0] || {};
     dit(m.a === 'titulaire@exemple.invalid', 'l’e-mail part à l’adresse de SA session', m.a);
-    dit(/^Nouvelle connexion à VRM — iPhone · Safari — le 16\/11 à 9 h 12$/.test(m.sujet || ''), 'le sujet : appareil, navigateur, jour et heure de Paris', m.sujet);
+    dit(/^Nouvelle connexion à votre compte — iPhone · Safari — le 16\/11 à 9 h 12$/.test(m.sujet || ''), 'le sujet : appareil, navigateur, jour et heure de Paris', m.sujet);
     const tout = JSON.stringify(m);
     dit(!/203\.0\.113|198\.51\.100|Mozilla|AppleWebKit/.test(tout), 'jamais d’IP ni d’agent brut dans l’e-mail');
-    dit(/Change ton mot de passe/.test(m.texte || '') && /reglage=appareils/.test(tout), 'il dit « Ce n’est pas toi ? Change ton mot de passe » et mène aux appareils');
+    // (18 déc., kit « Appareil ») une alerte de sécurité sans bouton : elle dit d'ouvrir VRM.center soi-même, de changer
+    // le mot de passe et où déconnecter l'appareil.
+    dit(/changez votre mot de passe/.test(m.texte || '') && /Appareils connectés/.test(m.texte || '') && !/href="https:\/\/vrm\.center\/\?tab=settings/.test(m.html || ''), 'il dit « Sinon, changez votre mot de passe » et où déconnecter l’appareil (sans bouton, kit)');
     pousses.length = 0; mails.length = 0;
     const r2 = await A.verifierNouvelAppareil({ base: 'https://banc.invalid', cle: 'k', user, fetch: banc([S1, S2], reg), pousser, envoyerMail: null });
     dit(r2.body.email === 'non-configure' && pousses.length === 1 && !mails.length, 'e-mail pas configuré : notification seule, et le serveur le dit', r2.body);

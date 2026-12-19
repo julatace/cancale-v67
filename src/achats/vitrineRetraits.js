@@ -7,6 +7,7 @@
 // `etat` : undefined (pas encore publié — lecture) · { points, aides, Photo, Logo, at }.
 
 import { useState, useEffect } from 'react';
+import { MQ_TELEPHONE } from '../coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
 import { designV2Actif } from '../designV2/reglage.js';
 
 const ecouteurs = new Set();
@@ -50,7 +51,7 @@ export const CLE_VUE_ACHATS = 'vrm_achats_vue';
 // « Action → Liste détaillée » ou « Photos · Liste ». Le choix d'hier (`vrm_achats_vue`, souvent posé à l'ordinateur) ne décide plus
 // du téléphone. Une préférence d'affichage, jamais une donnée.
 export const CLE_VUE_ACHATS_TEL = 'vrm_achats_vue_tel';
-const auTelephone = () => { try { return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 759px)').matches; } catch (_) { return false; } };
+const auTelephone = () => { try { return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(MQ_TELEPHONE).matches; } catch (_) { return false; } };
 const cleVue = () => (auTelephone() ? CLE_VUE_ACHATS_TEL : CLE_VUE_ACHATS);
 // ⚠️ (13 déc., Julien, captures d'Achats à l'ordinateur : « j'ai honte », « le site est parfait sur iPhone mais sur ordi c'est de la
 // merde ») À L'ORDINATEUR, « Liste » n'ouvre PLUS le tableau d'avant (ses six bandes empilées au-dessus du tableau) : elle range les

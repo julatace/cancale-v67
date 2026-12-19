@@ -63,10 +63,13 @@ test('proxy et renouvellement refusent une ligne étrangère même si la base ne
 test('extension : l’upsert exige une session même si le schéma manque ; le corps ne peut pas imposer un autre propriétaire',async()=>{
  const source=fs.readFileSync('vinted-sync-extension/background.js','utf8');
  const code=extraire(source,source.includes('function sessionAbsente()')?'function sessionAbsente()':'async function supabaseUpsert(','// --- Capture des comptes'); // (8 nov., 5.328) « pas connecté » n'est pas un refus : sessionAbsente précède l'envoi
+ // (19 déc., train 2, ext. 5.706 `accordjetons`) l'upsert de `vinted_accounts` passe par la porte de SON accord : la VRAIE
+ // porte (accordJetons, lignesSelonAccord) est chargée avec, sur un stockage sans réponse (« pas répondu » : aucun jeton ne part).
+ const accord=source.includes('const ACCORD_JETONS')?extraire(source,'const ACCORD_JETONS','const CHOIX_COMPTES'):'';
  for(const session of [null,{user_id:A,access_token:'token-a'}]){
   let appels=0;
-  const c=vm.createContext({authToken:async()=>session,isCloisonne:async()=>false,SUPABASE_URL:'https://base.test',SUPABASE_KEY:'anon',RE_LIGNE_CAPTURE:/^harvest_/,noterDiag(){},familleEcriture:()=>'',fetch:async(url,opts)=>{appels++;assert.equal(new URL(url).searchParams.get('on_conflict'),'owner,vinted_user_id');assert.equal(opts.headers.Authorization,'Bearer token-a');assert.equal(JSON.parse(opts.body)[0].owner,A);return {ok:true};}});
-  vm.runInContext(code,c);assert.equal(await c.supabaseUpsert('vinted_accounts',[{vinted_user_id:'42',owner:B}],'vinted_user_id'),!!session);assert.equal(appels,session?1:0);
+  const c=vm.createContext({authToken:async()=>session,isCloisonne:async()=>false,SUPABASE_URL:'https://base.test',SUPABASE_KEY:'anon',RE_LIGNE_CAPTURE:/^harvest_/,noterDiag(){},familleEcriture:()=>'',chrome:{storage:{local:{get:async()=>({}),set:async()=>{}}}},fetch:async(url,opts)=>{appels++;assert.equal(new URL(url).searchParams.get('on_conflict'),'owner,vinted_user_id');assert.equal(opts.headers.Authorization,'Bearer token-a');assert.equal(JSON.parse(opts.body)[0].owner,A);return {ok:true};}});
+  vm.runInContext(accord+code,c);assert.equal(await c.supabaseUpsert('vinted_accounts',[{vinted_user_id:'42',owner:B}],'vinted_user_id'),!!session);assert.equal(appels,session?1:0);
  }
 });
 test('eBay : aucun repli vers les jetons de l’installation, un owner du corps ne remplace pas la session',async()=>{

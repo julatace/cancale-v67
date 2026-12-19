@@ -475,20 +475,48 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // (26 nov., bancs natifs) Ventes natif n'a plus de puces de compte (le compte est une colonne / un filtre du tableau) ;
         // la rangée des comptes `[data-compte-puce]` vit dans Achats : la reprise du compte choisi y est jugée.
         await allerOnglet(pg, 'achats');
-        // (4 déc., lot selecteur-comptes) la rangée de puces est devenue LE choix de compte : on l'ouvre, puis on touche la ligne.
-        await toucher(pg, '[data-compte-puce-choisi]'); await toucher(pg, '[data-cc-feuille] [data-compte-puce="222"] button');
+        // (17 déc., bancs réparés) Achats v4 au téléphone : le même choix de compte (`SelecteurCompte`, `[data-compte-puce-choisi]`)
+        // vit dans la feuille du « ⋯ » du titre (App.jsx `[data-ach-plus-feuille] [data-ach-compte]`, maquette v4 49 du 9 déc.).
+        // On l'ouvre pour choisir, et de nouveau après le rechargement pour lire le compte retenu.
+        const ouvrirPlusAchats = async () => {
+          // le « ⋯ » de la coque envoie `vrm:v4-plus` { tab: 'achats' } : Achats ouvre sa feuille (le rond caché `[data-ach-plus]` n'est plus touchable).
+          if (!(await pg.locator('[data-ach-plus-feuille] [data-compte-puce-choisi]').filter({ visible: true }).count())) {
+            await pg.locator('.vrm-main .av3').first().waitFor({ timeout: 10000 }).catch(() => {});
+            await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: 'achats' } })));
+          }
+          await pg.locator('[data-ach-plus-feuille] [data-compte-puce-choisi]').filter({ visible: true }).first().waitFor({ timeout: 6000 }).catch(() => {});
+        };
+        const compteChoisi = () => pg.evaluate(() => ([...document.querySelectorAll('[data-compte-puce-choisi]')].find((x) => x.getClientRects().length) || { getAttribute: () => '' }).getAttribute('data-compte-puce-choisi'));
+        // (18 déc., train) Ce banc tourne sur le DOM d'avant (`vrm_banc_dom_ancien`, posé par _garde-reseau.cjs : il ne pose pas
+        // `vrm_design_v2`) : là, Achats n'a ni vitrine ni « ⋯ » et le choix de compte est sur l'écran même. Le bouton du choix est
+        // celui de la feuille s'il y en a une, sinon celui de l'écran — la MÊME exigence (le compte choisi survit au rechargement).
+        const boutonChoix = async () => ((await pg.locator('[data-ach-plus-feuille] [data-compte-puce-choisi]').filter({ visible: true }).count())
+          ? pg.locator('[data-ach-plus-feuille] [data-compte-puce-choisi]') : pg.locator('[data-compte-puce-choisi]')).filter({ visible: true }).first();
+        await ouvrirPlusAchats();
+        await (await boutonChoix()).click({ timeout: 5000 }).catch(() => {});
+        await pg.locator('[data-cc-feuille] [data-compte-puce="222"] button').first().waitFor({ timeout: 5000 }).catch(() => {});
+        await toucher(pg, '[data-cc-feuille] [data-compte-puce="222"] button');
         await pg.waitForFunction(() => [...document.querySelectorAll('[data-compte-puce-choisi="222"]')].some((x) => x.getClientRects().length), null, { timeout: 4000 }).catch(() => {});
-        const r1bavant = await ecran(pg);
+        // le choix referme la feuille : on la rouvre pour LIRE le compte retenu (le même chemin qu'après le rechargement).
+        const r1bavantEcran = await ecran(pg);
+        await ouvrirPlusAchats();
+        const r1bavant = { ...r1bavantEcran, puce: await compteChoisi() };
         await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(3000);
-        // (27 nov., WebKit) l'écran de démarrage parti, puis la rangée des comptes montrée (10 s au plus) — une puce perdue reste « * ».
-        await pg.waitForFunction(() => !document.getElementById('vrm-demarrage') && [...document.querySelectorAll('[data-compte-puce-choisi]')].some((x) => x.getClientRects().length), null, { timeout: 10000 }).catch(() => {});
-        const r1b = await ecran(pg);
+        // (27 nov., WebKit) l'écran de démarrage parti, puis Achats montré (10 s au plus).
+        await pg.waitForFunction(() => !document.getElementById('vrm-demarrage') && [...document.querySelectorAll('.vrm-main .av3')].some((x) => x.getClientRects().length), null, { timeout: 10000 }).catch(() => {});
+        const r1bEcran = await ecran(pg);
+        await ouvrirPlusAchats();
+        const r1b = { ...r1bEcran, puce: await compteChoisi() };
         dit(r1bavant.puce === '222' && r1b.ecran === 'achats' && r1b.puce === '222', `R1 ${qui} : rechargé, même compte choisi`, JSON.stringify({ avant: r1bavant, apres: r1b }));
-        await toucher(pg, '[data-compte-puce-choisi]'); await toucher(pg, '[data-cc-feuille] [data-compte-puce="*"] button');
+        await (await boutonChoix()).click({ timeout: 5000 }).catch(() => {});
+        await pg.locator('[data-cc-feuille] [data-compte-puce="*"] button').first().waitFor({ timeout: 5000 }).catch(() => {});
+        await toucher(pg, '[data-cc-feuille] [data-compte-puce="*"] button');
+        await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
+        await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
         // R2 · Colis · À retirer, app rouverte
         // (16 nov., barre-achats) Achats a son onglet dans la barre.
         await allerOnglet(pg, 'achats');
-        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=retraits' }))); /* (11 nov., lot DJ3) « À retirer » est en tête d'Achats */ await pg.locator('[data-colis-section="achats"]').first().waitFor({ timeout: 30000 });
+        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=retraits' }))); /* (11 nov., lot DJ3) « À retirer » est en tête d'Achats */ /* (17 déc., v4) Achats n'a plus de section `data-colis-section` : on attend l'écran Achats et sa liste « À retirer » */ await pg.waitForFunction(() => !!document.querySelector('.vrm-main[data-ecran="achats"]') && (document.querySelector('[data-colis-onglet]') || { getAttribute: () => '' }).getAttribute('data-colis-onglet') === 'retirer', null, { timeout: 30000 }).catch(() => {});
         const r2avant = await ecran(pg);
         await pg.close();
         ({ pg } = await ouvrirPage(ctx));
@@ -574,34 +602,38 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
           // O3 (27 nov.) AUJOURD'HUI TIENT DANS SES COLONNES : à 1008 × 633 (Edge à 150 %), trois colonnes de ~210 px
           // rognaient « 2 146 € », posaient le compte sous le prix, cassaient « nouvea / ux » et le « S » de la semaine
           // (_journee-tient.cjs). Chaque fenêtre d'ordinateur, chaque thème.
-          await pg.waitForSelector('.sj-journee[data-sj-ordi="1"] .sj-grille-colonnes .sj-v-ligne', { timeout: 8000 }).catch(() => {});
+          // (17 déc.) Aujourd'hui v4 : les deux colonnes `.n-v4-j-gauche` / `.n-v4-j-droite` (_journee-tient.cjs lit l'une ou l'autre forme).
+          await pg.waitForSelector('.sj-journee[data-sj-ordi="1"] .sj-grille-colonnes .sj-v-ligne, .vrm-main [data-v4-journee] .n-v4-j-droite, .vrm-main .n-colonnes-tb .n-colonne', { timeout: 8000 }).catch(() => {});
           await pg.evaluate(() => (document.fonts ? document.fonts.ready : null)).catch(() => {});
           const tient = await pg.evaluate(TIENT.mesureTient);
           TIENT.juger(dit, tient, `O3 ${qui} :`);
-          // O3 (27 nov., zoom 125 %) LE GRAND CHIFFRE DU JOUR ET SA PHRASE ne passent jamais SOUS la semaine : la grille « chiffre 1fr |
-          // semaine auto » écrasait « 80 € » à 8 px ; une rangée qui passe à la ligne la remplace (src/design/verre-journee.css). Chaque
-          // morceau de texte du chiffre (montant, « vendu aujourd'hui · … ») ne croise aucune barre ni lettre de la semaine.
-          const croise = await pg.evaluate(() => {
-            const a = [...document.querySelectorAll('.sj-journee[data-sj-ordi="1"] .vrm-jv2-argent')].find((x) => x.getClientRects().length); if (!a) return null;
-            // (5 déc., webkit-vert) Ce qui est PEINT : une boîte de texte est coupée par chaque ancêtre qui cache ce qui dépasse
-            // (overflow ≠ visible), et un texte rangé pour les lecteurs d'écran (`clip: rect(0 0 0 0)`, `clip-path: inset(50%)`)
-            // ne se voit pas. Avant, la boîte du TEXTE entier était jugée : pendant une lecture, « versé : lecture… » et
-            // « colis : lecture… » (src/ecrans/Comptabilite.jsx, rangés hors écran par studio-journee.css, boîte de 32 px,
-            // overflow caché) « passaient » sous la semaine sans qu'un pixel ne s'y peigne — sous WebKit en CI, où la lecture
-            // dure plus longtemps qu'à Chromium (rouge du 4–5 déc., x [474,580] ; capture : rien sur la semaine). Un texte qui
-            // déborde VRAIMENT (aucun ancêtre qui cache) reste jugé entier.
-            const cache = (e) => { for (let q = e; q && q !== document.body; q = q.parentElement) { const c = getComputedStyle(q); if (/^rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)$/.test(c.clip) || c.clipPath === 'inset(50%)') return true; } return false; };
-            const coupe = (e, q0) => { let q = { left: q0.left, right: q0.right, top: q0.top, bottom: q0.bottom };
-              for (let p = e; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (c.overflowX !== 'visible' || c.overflowY !== 'visible') { const b = p.getBoundingClientRect(); q = { left: Math.max(q.left, b.left), right: Math.min(q.right, b.right), top: Math.max(q.top, b.top), bottom: Math.min(q.bottom, b.bottom) }; } }
-              return { left: q.left, right: q.right, top: q.top, bottom: q.bottom, width: q.right - q.left, height: q.bottom - q.top }; };
-            const boites = (sel) => [...a.querySelectorAll(sel)].filter((e) => !cache(e)).flatMap((e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].map((q) => coupe(e, q)); }).filter((q) => q.width > 0.5 && q.height > 0.5);
-            const chiffre = boites('.vrm-jv2-corps .vrm-jv2-grand, .vrm-jv2-corps .vrm-jv2-faits > span');
-            const semaine = boites('.vrm-jv2-frise .vrm-jv2-jour');
-            const x = [];
-            for (const p of chiffre) for (const q of semaine) if (p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5) x.push([Math.round(p.left), Math.round(p.right), Math.round(q.left), Math.round(q.right)]);
-            return { n: chiffre.length, x };
-          });
-          dit(!!croise && croise.n > 0 && croise.x.length === 0, `O3 ${qui} : le grand chiffre et sa phrase ne passent pas sous la semaine`, JSON.stringify(croise));
+          // ⛔ RETIRÉ le 17 déc. 2026 (bancs réparés, décision du coordinateur) : Aujourd'hui v4 n'a plus la frise de la semaine à côté du
+          // grand chiffre (`.vrm-jv2-frise` ; décision du 21 nov. « la semaine vit dans Statistiques », puis maquette v4 du 9 déc.) : rien
+          // ne peut passer dessous. Le contrôle d'avant, gardé pour mémoire :
+          // // O3 (27 nov., zoom 125 %) LE GRAND CHIFFRE DU JOUR ET SA PHRASE ne passent jamais SOUS la semaine : la grille « chiffre 1fr |
+          // // semaine auto » écrasait « 80 € » à 8 px ; une rangée qui passe à la ligne la remplace (src/design/verre-journee.css). Chaque
+          // // morceau de texte du chiffre (montant, « vendu aujourd'hui · … ») ne croise aucune barre ni lettre de la semaine.
+          // const croise = await pg.evaluate(() => {
+          // const a = [...document.querySelectorAll('.sj-journee[data-sj-ordi="1"] .vrm-jv2-argent')].find((x) => x.getClientRects().length); if (!a) return null;
+          // // (5 déc., webkit-vert) Ce qui est PEINT : une boîte de texte est coupée par chaque ancêtre qui cache ce qui dépasse
+          // // (overflow ≠ visible), et un texte rangé pour les lecteurs d'écran (`clip: rect(0 0 0 0)`, `clip-path: inset(50%)`)
+          // // ne se voit pas. Avant, la boîte du TEXTE entier était jugée : pendant une lecture, « versé : lecture… » et
+          // // « colis : lecture… » (src/ecrans/Comptabilite.jsx, rangés hors écran par studio-journee.css, boîte de 32 px,
+          // // overflow caché) « passaient » sous la semaine sans qu'un pixel ne s'y peigne — sous WebKit en CI, où la lecture
+          // // dure plus longtemps qu'à Chromium (rouge du 4–5 déc., x [474,580] ; capture : rien sur la semaine). Un texte qui
+          // // déborde VRAIMENT (aucun ancêtre qui cache) reste jugé entier.
+          // const cache = (e) => { for (let q = e; q && q !== document.body; q = q.parentElement) { const c = getComputedStyle(q); if (/^rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)$/.test(c.clip) || c.clipPath === 'inset(50%)') return true; } return false; };
+          // const coupe = (e, q0) => { let q = { left: q0.left, right: q0.right, top: q0.top, bottom: q0.bottom };
+          // for (let p = e; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (c.overflowX !== 'visible' || c.overflowY !== 'visible') { const b = p.getBoundingClientRect(); q = { left: Math.max(q.left, b.left), right: Math.min(q.right, b.right), top: Math.max(q.top, b.top), bottom: Math.min(q.bottom, b.bottom) }; } }
+          // return { left: q.left, right: q.right, top: q.top, bottom: q.bottom, width: q.right - q.left, height: q.bottom - q.top }; };
+          // const boites = (sel) => [...a.querySelectorAll(sel)].filter((e) => !cache(e)).flatMap((e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].map((q) => coupe(e, q)); }).filter((q) => q.width > 0.5 && q.height > 0.5);
+          // const chiffre = boites('.vrm-jv2-corps .vrm-jv2-grand, .vrm-jv2-corps .vrm-jv2-faits > span');
+          // const semaine = boites('.vrm-jv2-frise .vrm-jv2-jour');
+          // const x = [];
+          // for (const p of chiffre) for (const q of semaine) if (p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5) x.push([Math.round(p.left), Math.round(p.right), Math.round(q.left), Math.round(q.right)]);
+          // return { n: chiffre.length, x };
+          // });
+          // dit(!!croise && croise.n > 0 && croise.x.length === 0, `O3 ${qui} : le grand chiffre et sa phrase ne passent pas sous la semaine`, JSON.stringify(croise));
           dit(!!r && r.logoEntier && r.coupes.length === 0, `O ${qui} : le logo « VRM » entier et aucun libellé de la colonne coupé`, JSON.stringify(r));
           dit(!!r && r.recouverts.length === 0, `O ${qui} : rien ne passe par-dessus la colonne`, JSON.stringify(r && r.recouverts));
           // (9 nov.) Le groupe « Plateformes » est RETIRÉ de la colonne (décision du 8 nov.,

@@ -98,14 +98,24 @@ Menu **Développeurs** (en bas à gauche) → **Clés API** → **Clé secrète*
 ### 4c. Le webhook (ce qui dit à VRM « il a payé »)
 **Développeurs → Webhooks** (ou « Destinations d'événements ») :
 - S'il existe déjà un point vers `https://vrm.center/api/stripe-webhook` (c'est le
-  cas en test) : ouvre-le → **Modifier** → vérifie les 5 événements ci-dessous.
+  cas en test) : ouvre-le → **Modifier** → vérifie les 12 événements ci-dessous.
 - Sinon : **+ Ajouter une destination / un endpoint** → URL
   `https://vrm.center/api/stripe-webhook`.
-- **Événements à envoyer** (exactement ces 5) :
-  `checkout.session.completed`, `customer.subscription.created`,
-  `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`.
-  (Sans `invoice.paid`, le mois offert du parrainage n'est jamais crédité ; VRM le
-  signale.)
+- **Événements à envoyer** (exactement ces 12 ; mis à jour le 18 déc. : avant, ce guide
+  n'en donnait que 5 et l'échec de paiement, les remboursements et les litiges n'arrivaient
+  jamais dans VRM) :
+<!-- evenements-webhook : la liste d'EVENEMENTS_WEBHOOK (api/_lib/ouverture-paiements.js), vérifiée par scripts/audit-webhook-evenements.cjs -->
+  - `checkout.session.completed` — le paiement de l'abonnement ;
+  - `customer.subscription.created`, `customer.subscription.updated`,
+    `customer.subscription.deleted` — l'abonnement commence, change, s'arrête ;
+  - `invoice.paid` — la semaine offerte du parrainage, les commissions, le reçu ;
+  - `invoice.payment_failed` — l'e-mail « ton paiement a été refusé » ;
+  - `invoice.created` — les gains de parrainage déduits de la facture suivante ;
+  - `charge.refunded`, `refund.created`, `charge.refund.updated`,
+    `charge.dispute.created`, `credit_note.created` — remboursement, litige ou avoir :
+    la commission et le gain de parrainage de cette facture sont annulés.
+<!-- /evenements-webhook -->
+  Dans VRM, Paramètres → « Ouvrir les paiements » nomme chaque événement qui manque.
 - Sur la page du point : **Secret de signature** → **Révéler** → copier (`whsec_…`).
 
 ### 4d. Les CGV dans Stripe (2 min)

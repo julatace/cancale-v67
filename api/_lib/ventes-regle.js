@@ -17,7 +17,7 @@
 /* eslint-disable */
 // (1er nov.) Les règles Vestiaire ont UN propriétaire (api/_lib/vestiaire-regle.js),
 // importé tel quel par l'app et ici — ce n'est pas une recopie.
-import { vcVenteAnnulee, montantRecuVc, dateVersementVc, dateVenteVc, etapeMotVc, vcArgentVerse } from './vestiaire-regle.js';
+import { vcVenteAnnulee, montantRecuVc, caBrutVc, dateVersementVc, dateVenteVc, etapeMotVc, vcArgentVerse } from './vestiaire-regle.js';
 // (9 nov., suites serveur) L'offre Solo / Pro a UN propriétaire (api/_lib/plan-regle.js),
 // importé tel quel par l'app ET ici : `compteEcarteRegle` (recopié d'App.jsx) l'appelle.
 // La règle de l'offre d'un vendeur est lue côté serveur par api/_lib/plan-vendeur.js
@@ -276,11 +276,14 @@ export const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, m
     const t = Date.parse(e.creationDate || '');
     // (4 déc., chasse chiffres) `tsVente` : la date de la COMMANDE, pour « Finalisé ».
     const tsVenteE = Date.parse(e.creationDate || '') || null;
-    if (!t) { if (!vus.has(id)) { vus.add(id); aDaterOuDeclaree({ id, plateforme: 'eBay', eur, titre: '', masquee: false, tsVente: tsVenteE }); } continue; }
-    const titre = (Array.isArray(e.lineItems) && e.lineItems[0] && e.lineItems[0].title) || '';
     // (11 nov., export comptable) Les frais eBay LUS (`totalMarketplaceFee`, en euros : `montantRecuEbay` l'a vérifié).
     const frais = Math.round(Number(e.totalMarketplaceFee.value) * 100) / 100;
-    const l = { id, plateforme: 'eBay', ts: t, ym: ymDeTs(t), eur, frais, titre, masquee: false, dateeAu: 'commande', tsVente: tsVenteE };
+    // (18 déc., décision de Julien — B1) `ca` : le CHIFFRE D'AFFAIRES déclaré = le prix de vente (dû au vendeur, port
+    // retiré), AVANT les frais eBay — une charge, pas une déduction. `eur` reste l'argent reçu (frais retirés).
+    const caE = Math.round(eur * 100 + frais * 100) / 100;
+    if (!t) { if (!vus.has(id)) { vus.add(id); aDaterOuDeclaree({ id, plateforme: 'eBay', eur, ca: caE, frais, titre: '', masquee: false, tsVente: tsVenteE }); } continue; }
+    const titre = (Array.isArray(e.lineItems) && e.lineItems[0] && e.lineItems[0].title) || '';
+    const l = { id, plateforme: 'eBay', ts: t, ym: ymDeTs(t), eur, ca: caE, frais, titre, masquee: false, dateeAu: 'commande', tsVente: tsVenteE };
     if (garde(l)) lignes.push(place(l));
   }
   // (1er nov., audit A2) VESTIAIRE : une vente compte si son montant REÇU est
@@ -297,12 +300,17 @@ export const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, m
     const recu = montantRecuVc(v);
     if (recu.eur == null) { vus.add(id); ecartees.push({ id, plateforme: 'Vestiaire', raison: recu.raison, titre: '', manque: true, tsVente: dateVenteVc(v) || null }); continue; }
     const t = dateVersementVc(v);
+    // (18 déc., décision de Julien — B1) Le CA déclaré = le PRIX DE VENTE lu (`caBrutVc`), la commission est une charge.
+    // Une vente comptée (versée) au prix de vente pas lu ⇒ mise à part et NOMMÉE (« au moins »), jamais le versé à sa place.
+    const brut = caBrutVc(v);
+    if (brut.eur == null) { if (t || vcArgentVerse(v)) { vus.add(id); ecartees.push({ id, plateforme: 'Vestiaire', raison: brut.raison, titre: '', manque: true, tsVente: dateVenteVc(v) || null }); } continue; }
+    const fraisV = Math.round(brut.eur * 100 - recu.eur * 100) / 100;
     // (4 déc., chasse chiffres) `tsVente` : la date de VENTE (`dateVenteVc`), pour « Finalisé » — `ts` reste celle du versement.
     const tsVenteV = dateVenteVc(v) || null;
     // (1er déc., #1576) VERSÉE selon la règle partagée (`vcArgentVerse` : le mot de la liste OU l'étape « paiement » de la frise) :
     // avant, une vente payée selon la frise seule n'était ni reçue, ni « à dater », ni « à venir ».
-    if (!t) { if (vcArgentVerse(v)) { vus.add(id); aDaterOuDeclaree({ id, plateforme: 'Vestiaire', eur: recu.eur, titre: '', masquee: false, tsVente: tsVenteV }); } continue; }
-    const l = { id, plateforme: 'Vestiaire', ts: t, ym: ymDeTs(t), eur: recu.eur, titre: '', masquee: false, tsVente: tsVenteV };
+    if (!t) { if (vcArgentVerse(v)) { vus.add(id); aDaterOuDeclaree({ id, plateforme: 'Vestiaire', eur: recu.eur, ca: brut.eur, frais: fraisV, titre: '', masquee: false, tsVente: tsVenteV }); } continue; }
+    const l = { id, plateforme: 'Vestiaire', ts: t, ym: ymDeTs(t), eur: recu.eur, ca: brut.eur, frais: fraisV, titre: '', masquee: false, tsVente: tsVenteV };
     if (garde(l)) lignes.push(place(l));
   }
   // (11 nov.) LES VENTES IMPORTÉES (Paramètres → Importer, src/importStock.js), marquées

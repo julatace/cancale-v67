@@ -1,12 +1,12 @@
 // ── LE COFFRE DU SERVEUR (chiffrement des secrets d'un vendeur) ──────────────
 // Une seule règle pour tout secret qu'un vendeur colle dans VRM (identifiants
-// Super PDP, clé Photoroom…) : AES-256-GCM, avec une clé qui n'existe QUE sur
+// Super PDP, boîte d'envoi…) : AES-256-GCM, avec une clé qui n'existe QUE sur
 // le serveur — dérivée (HKDF) de VRM_COFFRE_CLE, sinon de SUPABASE_SERVICE_KEY —
 // et l'identifiant du vendeur comme donnée associée. Un navigateur qui lit SA
 // ligne (RLS le lui permet) n'y voit qu'un chiffré ; un chiffré recopié chez un
 // autre vendeur ne se déchiffre pas. Chaque usage a SA clé dérivée (`usage` est
-// l'« info » de HKDF) : un chiffré Super PDP ne se déchiffre pas comme une clé
-// Photoroom. Sans clé de coffre : `null` partout — l'appelant ne range RIEN
+// l'« info » de HKDF) : un chiffré Super PDP ne se déchiffre pas comme
+// celui d'un autre usage. Sans clé de coffre : `null` partout — l'appelant ne range RIEN
 // (jamais en clair).
 import crypto from 'crypto';
 

@@ -85,8 +85,6 @@ export default {
   "cd.inconnu.2": "Comprar para revender, con regularidad, es una actividad comercial: se declara, por ejemplo como microempresa.",
   "cd.inconnu.3": "VRM no puede elegir por ti: las páginas oficiales de abajo lo explican, y un gestor puede decidir.",
   "cd.cta.titre": "Tus ventas, leídas por ti",
-  "cd.cta.sous": "Prueba gratuita de {jours} días.",
-  "cd.cta.sousOffert": "Gratis por ahora, sin tarjeta.",
   "cd.essayer": "Rellenar solo con VRM",
   "cd.mention": "Información, no asesoramiento fiscal.",
   "cd.mention.pq": "Compruébalo en las páginas oficiales o con un gestor.",

@@ -357,7 +357,11 @@ const lignesSignalements = () => rows.filter((r) => /^signalement_/.test(r.id));
     // (1er déc., lot sonde-captures) et la ligne bornée de la sonde des captures (`sonde_captures`, neutre, limit=1, PROJETÉE).
     const captures = lu0.filter((j) => /[?&]id=eq\.sonde_captures(&|$)/.test(j.url));
     dit(captures.length <= 1 && captures.every((j) => j.url.includes(`owner=eq.${NEUTRE}`) && /[?&]limit=1(&|$)/.test(j.url) && !/select=data(&|$)/.test(decodeURIComponent(j.url))), 'la ligne de la sonde des captures : une fois au plus, chez le neutre, une ligne, projetée', captures.map((x) => x.url));
-    const lu = lu0.filter((j) => !sondes.includes(j) && !captures.includes(j));
+    // (18 déc., revue de lancement n°5) et le réglage `abonnement_obligatoire` (une ligne, une valeur) : la page publique
+    // dit-elle ce que la base applique ? (api/_lib/vitrine-acces.js, gardé 30 s comme le reste.)
+    const reglage = lu0.filter((j) => /\/rest\/v1\/vrm_reglages\?cle=eq\.abonnement_obligatoire&select=valeur&limit=1$/.test(j.url));
+    dit(reglage.length <= 1, 'le réglage de l’accès : une fois au plus, une valeur', reglage.map((x) => x.url));
+    const lu = lu0.filter((j) => !sondes.includes(j) && !captures.includes(j) && !reglage.includes(j));
     dit(sondes.length <= 1 && sondes.every((j) => j.url.includes(`owner=eq.${NEUTRE}`) && /[?&]limit=1(&|$)/.test(j.url)), 'la ligne des sondes : une fois au plus, chez le neutre, une ligne', sondes.map((x) => x.url));
     dit(lu.length === 1 && lu[0].url.includes(`owner=eq.${NEUTRE}`) && /select=id,at:data->>at,etat:data->>etat/.test(lu[0].url) && !/select=data(&|$)/.test(lu[0].url), 'UNE lecture courte : deux scalaires du collecteur, chez le neutre (jamais `select=data`)', lu.map((x) => x.url));
     const fuite = Object.entries(SECRETS).filter(([, v]) => JSON.stringify(c).includes(v));

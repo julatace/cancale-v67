@@ -26,8 +26,17 @@ const traverse = require(path.join(R, 'node_modules', '@babel', 'traverse')).def
 // réécrit la clé dans le fichier qui PORTE ses marqueurs.
 const { sourceAppCode, fichierQuiPorte } = require('./_source-app.cjs');
 const FICHIER = path.join(R, 'src', 'App.jsx');
-const CIBLE = 'commandesAVerifierCalc';
-const DEBUT = '/* ⟦cle-verifier⟧ */', FIN = '/* ⟦/cle-verifier⟧ */';
+// (17 déc., demarrage-leger) DEUX clés vérifiées par la même analyse : « commandes à vérifier » (Ma journée) et les lignes du
+// tableau d'Achats (`lignesAchatsCalc`). `--cible=achats` choisit la seconde (pour --ecrire / --prouve) ; sans `--cible`, les deux
+// sont vérifiées (la seconde par un second passage de ce script).
+const CIBLES = {
+  verifier: { cible: 'commandesAVerifierCalc', marque: 'cle-verifier', nom: 'commandes à vérifier' },
+  achats: { cible: 'lignesAchatsCalc', marque: 'cle-achats', nom: 'lignes du tableau d\'Achats' },
+};
+const CHOIX = ((process.argv.find((x) => x.startsWith('--cible=')) || '').slice(8)) || 'verifier';
+if (!CIBLES[CHOIX]) { console.log('cible inconnue : ' + CHOIX); process.exit(2); }
+const CIBLE = CIBLES[CHOIX].cible;
+const DEBUT = `/* ⟦${CIBLES[CHOIX].marque}⟧ */`, FIN = `/* ⟦/${CIBLES[CHOIX].marque}⟧ */`;
 
 // Lus mais sans effet sur le résultat d'un rendu à l'autre — chacun avec sa raison.
 const EXEMPTS = {
@@ -37,6 +46,8 @@ const EXEMPTS = {
   memosVersion: 'référence stable (useRef) : la mémoire de `memoVersion`, rangée par version',
   INV_STATUS: 'table constante (jamais modifiée)',
   ETATS_HORS_PARCOURS: 'table constante (jamais modifiée)',
+  choixAchatsSC: 'objet neuf à chaque rendu (src/achats/FiltreAchats.jsx `useChoixAchats`) : remplacé par ce que le calcul des lignes d\'Achats en lit, le CONTENU de `choixAchatsSC.comptes` (une liste de clés de comptes refaite à chaque rendu : `JSON.stringify` la compare par valeur ; `voitCompte` n\'en lit que le contenu) — (17 déc.)',
+  boiteRecus: 'objet neuf à chaque rendu (src/mentor/useBoite.js) : remplacé par ce que le calcul des lignes d\'Achats en lit, `boiteRecus.boite` et `boiteRecus.emails` (mémo et état) — (17 déc.)',
   vcLoc0: 'remplacé par ce qu\'il porte et que le calcul lit : `vcLoc0.departs` (la carte des départs) ; le reste vient du stockage (clés lues suivies : suivreStockage) et de `_vcMem` (versionMemoire)',
   _vcMem: 'copie en mémoire des clés Vestiaire : chaque changement passe par `signalerVc` ⇒ versionMemoire',
   TXN_ETATS: 'états des transactions : remplis par `noterEtatsTxn` ⇒ versionMemoire',
@@ -47,6 +58,7 @@ const EXEMPTS = {
   // (28 nov., ebay-livraison) Atteints par `numLigneEbay` (App.jsx, le N° d'une commande eBay par son SKU) : des noms du MODULE
   // App.jsx, hors de portée de Comptabilite.jsx (les poser dans la clé fait tomber l'écran : audit-variables). Les N° eBay
   // changent avec `ebayCmd` et la numérotation, déjà dans la clé.
+  KNOWN_BRANDS: 'table constante d\'App.jsx (les marques connues de `extractBrand`, jamais modifiée), hors de portée de l\'écran : la poser dans la clé fait tomber l\'écran (audit-variables) — (17 déc.)',
   PANNE_NUMEROS: 'table constante d\'App.jsx (les dates de la panne de `main`, jamais modifiée)',
   _fichesEbayMemo: 'mémoire interne de `numLigneEbay` (App.jsx), hors de portée de l\'écran ; `ebayCmd` est dans la clé',
   _depuisEbay: 'mémoire interne de `numLigneEbay` (App.jsx), hors de portée de l\'écran ; `ebayCmd` est dans la clé',
@@ -75,6 +87,11 @@ const MODULES_ADMIS = {
   // (11 déc., train des oubliés — #1869 « vendu, payé, pas à envoyer ») `etapeVente` lit la vente « à vérifier » publiée par Colis
   // (`douteEnvoiPublie`) et la dit par `tr()` (texte de la langue, `dateLangueCR`).
   'departVente.js:_doutes': 'publiée par `publierDoutesEnvoi`, qui appelle toucherMemoire() (versionMemoire est dans la clé)',
+  // (17 déc., demarrage-leger) Atteints par les lignes du tableau d'Achats (`lignesAchatsCalc`) : quatre `new Set([...])` jamais
+  // modifiés (aucun .add / .delete / .clear dans src ni api), et le lecteur du vendeur d'Achats.
+  'achatsColis.js:SORTES_RETIRER': 'ensemble constant', 'relaisColis.js:MOTS_TYPE': 'ensemble constant',
+  'suggestionsAchat.js:MOTS_VIDES': 'ensemble constant', 'achatsKops.js:HORS_TOUTES': 'ensemble constant',
+  'achats/FiltreAchats.jsx:lireVendeur': 'lu seulement par le hook `useChoixAchats` (son résultat, `choixAchatsSC`, est dans la clé) ; posé une fois au démarrage (App.jsx : la session VRM)',
   'i18n/index.js:langue': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
   'i18n/index.js:dict': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
   'i18n/index.js:abonnes': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
@@ -90,7 +107,10 @@ const MODULES_ADMIS = {
   'i18n/index.js:enAttenteTextes': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
 };
 // (11 déc., train des oubliés — #1869) `etapeVente` (App.jsx) écrit « À vérifier » par `tr()` : la langue est dans la clé.
-const EN_PLUS = ['vcLoc0.departs', 'isCloudReady()', 'versionMemoire()', 'langueCourante()', 'Math.floor(Date.now() / 10000)'];
+const EN_PLUS = CHOIX === 'achats'
+  // (17 déc.) `boiteRecus` est un objet NEUF à chaque rendu (src/mentor/useBoite.js) : la clé porte ce que le calcul en lit.
+  ? ['boiteRecus.boite', 'boiteRecus.emails', 'JSON.stringify(choixAchatsSC.comptes)', 'versionMemoire()', 'langueCourante()', 'Math.floor(Date.now() / 10000)']
+  : ['vcLoc0.departs', 'isCloudReady()', 'versionMemoire()', 'langueCourante()', 'Math.floor(Date.now() / 10000)'];
 
 function analyser(src) {
   const ast = parser.parse(src, { sourceType: 'module', plugins: ['jsx'], errorRecovery: true });
@@ -209,8 +229,9 @@ if (process.argv.includes('--prouve')) {
     if (r.rouges.length) rougies++; else console.log(`  ✗ retirer « ${n} » ne rougit pas`);
   }
   // Un état de module importé non admis : rouge.
-  { const sauve = MODULES_ADMIS['departVente.js:_partis']; delete MODULES_ADMIS['departVente.js:_partis']; const rr = verifier(src); MODULES_ADMIS['departVente.js:_partis'] = sauve;
-    console.log(`état importé non admis (departVente.js:_partis) ⇒ ${rr.rouges.length ? 'rouge' : 'VERT (défaut)'}`); if (!rr.rouges.length) rougies = -1e9; }
+  { const E = CHOIX === 'achats' ? 'achatsColis.js:SORTES_RETIRER' : 'departVente.js:_partis';   // (17 déc.) un état que CE calcul atteint
+    const sauve = MODULES_ADMIS[E]; delete MODULES_ADMIS[E]; const rr = verifier(src); MODULES_ADMIS[E] = sauve;
+    console.log(`état importé non admis (${E}) ⇒ ${rr.rouges.length ? 'rouge' : 'VERT (défaut)'}`); if (!rr.rouges.length) rougies = -1e9; }
   // Et un nom lu ajouté au calcul sans la clé : rouge.
   const mutant = src.replace(`const ${CIBLE} = () => {`, `const ${CIBLE} = () => { void cycleRepondus;`);
   const rm = verifier(mutant);
@@ -218,7 +239,7 @@ if (process.argv.includes('--prouve')) {
   process.exit(rougies === cle.length - EN_PLUS.length && rm.rouges.length ? 0 : 1);
 }
 const r = verifier(src);
-if (!/stockageInchange\(m\.lu\)/.test(src) || !/suivreStockage\(commandesAVerifierCalc\)/.test(src)) r.rouges.push('le stockage lu par le calcul n\'est plus suivi (suivreStockage / stockageInchange)');
+if (!/stockageInchange\(m\.lu\)/.test(src) || !src.includes(`suivreStockage(${CIBLE})`)) r.rouges.push('le stockage lu par le calcul n\'est plus suivi (suivreStockage / stockageInchange)');
 for (const x of EN_PLUS) if (!(r.cle || []).includes(x)) r.rouges.push(`la clé ne porte pas « ${x} »`);
 // (8 déc.) `_harvestSeen` n'est exempté que parce que CHAQUE écriture fait monter versionMemoire : une écriture directe
 // (`_harvestSeen[k] = …`) hors de `poserHarvestSeen`, ou un `poserHarvestSeen` sans toucherMemoire, laisserait le calcul figé.
@@ -230,5 +251,10 @@ for (const x of EN_PLUS) if (!(r.cle || []).includes(x)) r.rouges.push(`la clé 
   if (directes.length) r.rouges.push(`${directes.length} écriture(s) directe(s) de \`_harvestSeen\` hors de \`poserHarvestSeen\` (versionMemoire ne monte pas)`);
 }
 if (r.rouges.length) { for (const x of r.rouges) console.log('  ❌ ' + x); console.log(`\naudit-cle-verifier : ${r.rouges.length} rouge(s) — \`node scripts/audit-cle-verifier.cjs --ecrire\` refait la liste`); process.exit(1); }
-console.log(`  ✅ la clé de « commandes à vérifier » porte les ${r.a.racines.length} entrées de l'écran et les ${r.a.modules.length} de module lues (${Object.keys(EXEMPTS).length} exemptées, raison dite) ; états de module des fichiers importés : ${r.a.etatsImportes.length}, tous admis avec leur raison`);
+console.log(`  ✅ la clé des « ${CIBLES[CHOIX].nom} » porte les ${r.a.racines.length} entrées de l'écran et les ${r.a.modules.length} de module lues (${Object.keys(EXEMPTS).length} exemptées, raison dite) ; états de module des fichiers importés : ${r.a.etatsImportes.length}, tous admis avec leur raison`);
+if (CHOIX === 'verifier' && !process.argv.some((x) => x.startsWith('--cible='))) {
+  const r2 = require('child_process').spawnSync(process.execPath, [__filename, '--cible=achats'], { encoding: 'utf8' });
+  process.stdout.write((r2.stdout || '').replace(/\naudit-cle-verifier : vert\n?$/, '\n'));
+  if (r2.status !== 0) { console.log('\naudit-cle-verifier : rouge (lignes d\'Achats)'); process.exit(1); }
+}
 console.log('\naudit-cle-verifier : vert');

@@ -152,7 +152,7 @@ const NOMS = ['centimesRecu', 'texteCentimesRecu', 'lignesRecu', 'MONTANT_RECU',
   'ventilationRecuAchat', 'txRecuAchat', 'estRecuAchat', 'recusAchatDe', 'modePaiementRecu', 'phraseSommeRecu', 'champsRecuAchat'];
 const manque = NOMS.filter((n) => !decl.has(n));
 dit(!manque.length, 'la règle du reçu existe dans App.jsx (une règle pour la feuille et la fenêtre PDF)', manque.length ? 'absent : ' + manque.join(', ') : '');
-const ctx = vm.createContext({ console });
+const ctx = vm.createContext({ console, localeCourante: () => 'fr-FR' });   // (17 déc.) les formats suivent la langue de l'app : le français ici
 let F = {};
 // (29 oct.) La règle du n° de transaction vit dans `api/_lib/recu-achat.js`
 // (une règle pour le serveur et l'app, §11) : elle est chargée telle quelle.

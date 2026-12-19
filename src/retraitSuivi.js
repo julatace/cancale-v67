@@ -22,6 +22,7 @@
 import { normaliserSuivi } from '../api/_lib/etat-colis-email.js';
 import { carrierLuDeLigne, carrierNonLu, nomTransporteur } from '../api/_lib/transporteurs.js';
 import { finDeLigne, suiviDeLigne, colisInternational, nomTransporteurSuivi } from '../api/_lib/suivi-colis.js';
+import { localeCourante } from './i18n/index.js';
 
 // Combien de jours un colis sorti reste dit sous « À retirer ».
 export const SORTIS_JOURS = 3;
@@ -33,7 +34,7 @@ const msDe = (v) => { if (Number.isFinite(v)) return v; const x = Date.parse(Str
 // « 6 nov. » — heure de Paris.
 export function jourCourt(ms) {
   if (!Number.isFinite(ms)) return '';
-  try { return new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; }
+  try { return new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; }
 }
 
 // La FIN d'un colis, DATÉE, par ses n° de suivi (le sien et ceux de ses autres

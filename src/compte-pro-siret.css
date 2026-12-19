@@ -1,0 +1,40 @@
+/* « Bravo, ton compte Vinted est un compte pro » (16 déc.) — src/CompteProSiret.jsx. Jetons --n-* seulement. */
+.vrm-cps { display: flex; flex-direction: column; gap: 14px; padding: 4px 0 8px; min-width: 0; }
+.vrm-cps-grand { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--n-encre); overflow-wrap: anywhere; }
+.vrm-cps-note { margin: 0; font-size: 13px; line-height: 18px; color: var(--n-encre-2); overflow-wrap: anywhere; }
+.vrm-cps-gestes { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.vrm-cps-refus { margin: 0; padding: 12px 14px; border-radius: var(--n-r-carte); background: var(--n-carte-2); border: 1px solid var(--n-bord); color: var(--n-encre); }
+.vrm-cps-refus p { margin: 0 0 6px; }
+.vrm-cps-champ { padding: 6px 14px; }
+.vrm-cps-questions { display: flex; flex-direction: column; gap: 14px; }
+.vrm-cps-q { border: 0; margin: 0; padding: 0; min-width: 0; }
+.vrm-cps-q legend { padding: 0; margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--n-encre); }
+.vrm-cps-choix { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; }
+.vrm-cps-tuile { min-height: 44px; padding: 10px 12px; border-radius: var(--n-r-bouton); border: 1px solid var(--n-bord-choix, var(--n-bord)); background: var(--n-carte-2); color: var(--n-encre);
+  font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.vrm-cps-tuile[aria-checked="true"] { border-color: var(--n-accent); box-shadow: inset 0 0 0 1px var(--n-accent); font-weight: 600; }
+.vrm-cps-tuile:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+.vrm-cps-suggestion { display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 15px; color: var(--n-encre); }
+.vrm-cps-suggestion input { width: 22px; height: 22px; accent-color: var(--n-accent); flex: none; }
+.vrm-cps-tout { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 14px; }
+.vrm-cps-tout + .vrm-cps-tout { border-top: 1px solid var(--n-bord); }
+.vrm-cps-coche { width: 22px; flex: none; text-align: center; font-weight: 700; color: var(--n-encre-2); }
+.vrm-cps-tout[data-cps-ok="1"] .vrm-cps-coche { color: var(--n-accent); }
+.vrm-cps-tout-t { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 15px; color: var(--n-encre); }
+.vrm-cps-tout-t small { font-size: 13px; color: var(--n-encre-2); }
+/* Le texte et les boutons de la feuille, hors des groupes (qui posent leur propre marge) : la même gouttière. */
+.vrm-cps > .vrm-cps-grand, .vrm-cps > .vrm-cps-note, .vrm-cps > .vrm-cps-gestes, .vrm-cps > .vrm-cps-questions, .vrm-cps > .vrm-cps-refus, .vrm-cps > .n-champ { margin-left: 16px; margin-right: 16px; }
+.vrm-cps-questions .vrm-cps-note { margin: 0; }
+/* (16 déc., retour de main) Les chiffres à chasse fixe (tabular-nums, posé par .n-rangee et .n-champ-saisie) élargissent
+   le trait d'union d'Inter : « Micro - entreprise », « E - mail ». Dans cette feuille, le texte garde des chiffres ordinaires. */
+.vrm-cps, .vrm-cps * { font-variant-numeric: normal; font-feature-settings: normal; }
+/* Les chiffres qu'on compare d'une ligne à l'autre (SIREN, SIRET, n° de TVA) gardent leur chasse fixe : aucun trait d'union dedans. */
+.vrm-cps :is([data-cps-montre="siren"], [data-cps-montre="siret"]) .n-rangee-sous, .vrm-cps [data-cps-siret] { font-variant-numeric: tabular-nums; }
+/* (16 déc., retour de main : double cadre autour de « E-mail de facturation ») Un seul anneau au focus, celui de la LIGNE du
+   champ (comme les champs de recherche, src/design/accessibilite.css) : l'anneau global :focus-visible de la couche vrm-a11y
+   dessinait un second cadre, décalé, autour de la seule zone de saisie. Même couche, sinon son !important gagne. */
+@layer vrm-a11y {
+  :root:root .vrm-cps .n-champ-ligne > .n-champ-saisie:is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; }
+}
+:root:root body .vrm-cps .n-champ-ligne:focus-within { box-shadow: inset 0 0 0 2px var(--n-accent); }
+.vrm-cps-questions { scroll-margin-top: 12px; }

@@ -31,8 +31,13 @@ const EXTENSION_STORE_URL = (((fs.readFileSync(path.join(__dirname, '..', 'src',
   .replace(/^(?!https:\/\/chromewebstore\.google\.com\/detail\/(?:[A-Za-z0-9%._-]{1,120}\/)?[a-p]{32}$).*$/, '');
 const LIEN_EXTENSION = EXTENSION_STORE_URL || '/VRM-extension.zip';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// (18 déc., revue de lancement n°8) `{{version-extension}}` = la version SERVIE, lue au chargement de la page dans
+// public/extension-version.json par public/aide/aide.js — jamais un numéro figé dans la page (elle disait 5.409.0
+// quand 5.684.0 était servie). Sans JavaScript : « la plus récente ». Jugé par scripts/audit-aide-version-extension.cjs.
+const VERSION_EXTENSION_HTML = '<b data-version-extension="">la plus récente</b>';
 // Un texte d'article : **gras**, `code`, [lien](url) — rien d'autre (aucun HTML brut).
 const enLigne = (s) => esc(s)
+  .replace(/\{\{version-extension\}\}/g, VERSION_EXTENSION_HTML)
   .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
   .replace(/`([^`]+)`/g, '<code>$1</code>')
   .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, u) => u === '@extension'
@@ -105,7 +110,7 @@ ${pied}`;
 // L'index de la recherche : titre, résumé et le texte de l'article (sans balises).
 function indexRecherche() {
   const brut = (b) => (typeof b === 'string' ? b : b.titre || b.note || b.legende || (b.etapes || b.liste || []).join(' ') || '');
-  const net = (t) => String(t).replace(/\*\*|`/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  const net = (t) => String(t).replace(/\{\{version-extension\}\}/g, 'la plus récente').replace(/\*\*|`/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
   return ARTICLES.map((a) => ({ slug: a.slug, titre: a.titre, resume: a.resume, mots: net([a.mots || '', ...a.blocs.map(brut)].join(' ')).slice(0, 4000) }));
 }
 

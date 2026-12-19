@@ -10,12 +10,12 @@
 //     « Plus tard » (rien n'est écrit), « Pas à ranger » (la proposition se tait).
 // Rien n'est écrit ici : `preparer` lit, `ranger` écrit (App.jsx, `RangerAchatCoque`).
 import React from 'react';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 import { lignesDeLAchat, caseChoisie, validerNumeroTape, caseEnMots, LOT_MAX } from './rangementArrivee.js';
 import './ranger-achat.css';
 
 const motCase = (c) => (c ? tr('ranger.niveau', { meuble: c.meuble, niveau: c.rangee, case: c.colonne }) : '');
-const prixAffiche = (p) => { const n = Number(String(p == null ? '' : p).replace(',', '.')); return Number.isFinite(n) && n > 0 ? n.toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €' : ''; };
+const prixAffiche = (p) => { const n = Number(String(p == null ? '' : p).replace(',', '.')); return Number.isFinite(n) && n > 0 ? n.toLocaleString(localeCourante(), { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €' : ''; };
 
 // Le plan d'un meuble : chaque case, prise (son N°), à une ligne de la feuille, libre.
 function Plan({ prep, lignes, courante, onCase }) {

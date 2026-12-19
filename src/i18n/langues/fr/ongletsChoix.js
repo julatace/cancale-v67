@@ -1,7 +1,7 @@
 // fr · la barre d'onglets au choix (9 déc., src/ongletsChoix.js, src/onglets/ModifierBarre.jsx).
 export default {
   "onglets.plus": "Plus",
-  "onglets.plus.groupe": "Plus",
+  "onglets.plus.groupe": "Autres écrans",
   "onglets.modifier": "Modifier",
   "onglets.modifier.titre": "Onglets de la barre",
   "onglets.termine": "OK",
@@ -28,5 +28,7 @@ export default {
   "onglets.espace.achats": "Achats",
   "onglets.espace.messages": "Messages",
   "onglets.espace.favoris": "Favoris",
-  "onglets.espace.republier": "Republier"
+  "onglets.espace.republier": "Republier",
+  "onglets.espace.comptes": "Mes comptes · en ligne",
+  "onglets.espace.comptesEnLigne": "{n} en ligne"
 };

@@ -1,7 +1,11 @@
 // Mesure d'audience sans cookie (Vercel Web Analytics, même origine), vrm.center seul ; adresse nettoyée avant
 // l'envoi (ni requête, ni ancre, ni N°/identifiant). Détail : docs/passation/2026-12-01-accueil-public.md.
 (function () {
+  // (18 déc.) La valeur de MESURE_AUDIENCE (src/accueil-reglages.js) : éteinte, rien n'est chargé ni envoyé.
+  // scripts/audit-confidentialite-sous-traitants.cjs exige que les deux soient identiques.
+  var MESURE_AUDIENCE = false;
   try {
+    if (!MESURE_AUDIENCE) return;
     if (location.hostname !== 'vrm.center') return;
     var nettoyer = function (u) {
       try {

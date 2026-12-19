@@ -48,6 +48,20 @@ export const REPRISE_FORCEE_MS = 30000;
 export const REVEIL_MIN_MS = 2000;
 export const BUDGET_LIGNE_MS = 10000;
 export const FENETRE_MS = 10 * 60000;
+// ⚠️ (11 déc., Julien : « j'ai reçu un bordereau par mail … ça ne se met pas à jour, je peux pas l'imprimer sur VRM »)
+// La fenêtre seule (« maintenant − 10 min ») perdait tout ce qui avait été écrit pendant une absence plus longue : l'app de
+// l'iPhone en arrière-plan 30 min, le bordereau arrivé entre-temps n'était vu ni par la prise Realtime (gelée) ni par la
+// sonde du retour — Ventes restait « sans bordereau » jusqu'à la relance. La sonde REPREND désormais à sa dernière lecture
+// RÉUSSIE moins `MARGE_REPRISE_MS` (une ligne déjà vue à la même version ne redit rien), et jamais plus de
+// `REPRISE_MAX_MS` en arrière (au-delà, l'écran relit de toute façon au retour). Une lecture ratée ne déplace rien.
+export const MARGE_REPRISE_MS = 60000;
+export const REPRISE_MAX_MS = 24 * 3600000;
+// La borne d'une sonde : la plus ancienne de « maintenant − fenêtre » et « dernière lecture réussie − marge », 24 h au plus.
+export function borneSonde(at, derniereLue, fenetreMs = FENETRE_MS) {
+  let b = at - fenetreMs;
+  if (Number.isFinite(derniereLue)) b = Math.min(b, derniereLue - MARGE_REPRISE_MS);
+  return Math.max(b, at - REPRISE_MAX_MS);
+}
 // (3 déc., capte-en-direct — Julien : « que les données s'actualisent quand on est sur Vinted ») MESURÉ : l'extension
 // n'estampille JAMAIS `updated_at` (`supabaseUpsert`, aucun déclencheur : la colonne garde la date de création, §4.3) et
 // plusieurs de ses lignes ne portent PAS `capturedAt` : `lbc_listings`/`lbc_ventes`/`lbc_messages`/`lbc_accounts`
@@ -102,6 +116,10 @@ const REGLES = [
   [/^lbc_(?:listings|ventes|accounts|messages)$/, 'lbc'],
   [/^vc_(?:listings|ventes|session|offres|messages|achats)$/, 'vestiaire'],
   [/^email_reception_[0-9a-f]{16,64}$/, 'emails'],
+  // (18 déc., train #2226) Un e-mail gardé par le serveur (`email_inconnu_*`, écrit par api/email-inbound.js) : les e-mails
+  // d'annulation non reliés (src/annulationNonReliee.js, `useAnnulationsProprietaire`) relisent sur CE signal au lieu de toutes
+  // les 2 min (charge-navigateur « coupe » : la veille + au plus 1 lecture/min). L'app ne fait que LIRE sur ce signal.
+  [/^email_inconnu_[A-Za-z0-9_]{4,80}$/, 'annulmail'],
   // (19 nov., retraits parfaits — Julien : « je dois voir dans l'app quand un nouveau QR code ou colis à retirer a été
   // détecté ») Un e-mail de colis rangé par le serveur (`email_track_*`) et un code de retrait lu dans une conversation
   // par l'extension (`panel_colis_relais`) : l'app relit CETTE famille (`lireSuivis`, `relireColisRelais`) ; la liste
@@ -145,7 +163,7 @@ const REGLES = [
   [/^vrm_blocked_accounts$/, 'comptes'],
   [/^harvest_(\d{1,20})_profile$/, 'comptes'],
 ];
-const SANS_COMPTE = new Set(['transp', 'lbc', 'vestiaire', 'emails', 'colis', 'retrait', 'retours', 'bordereaux', 'capte', 'nuage', 'presence', 'appareil', 'ventesmail', 'etatcompte', 'diag']);
+const SANS_COMPTE = new Set(['transp', 'lbc', 'vestiaire', 'emails', 'annulmail', 'colis', 'retrait', 'retours', 'bordereaux', 'capte', 'nuage', 'presence', 'appareil', 'ventesmail', 'etatcompte', 'diag']);
 export function quoiDe(id) {
   const s = String(id == null ? '' : id);
   for (const [re, quoi] of REGLES) { const m = re.exec(s); if (m) return { quoi, uid: SANS_COMPTE.has(quoi) ? null : m[1] }; }
@@ -169,7 +187,7 @@ export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintena
   const dernier = new Map();      // id → heure du dernier signal
   const differes = new Map();     // id → { quoi }
   const parRealtime = new Map();  // id → heure où un message Realtime SANS version a été dit (la sonde ne le redit pas)
-  let timer = null, vivant = true, premier = true, maxVu = null, enCours = null;
+  let timer = null, vivant = true, premier = true, maxVu = null, enCours = null, derniereLue = null;
   let realtimeProuve = false;
   const envoyer = (ids) => {
     if (!vivant || !ids.length) return;
@@ -235,9 +253,11 @@ export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintena
       // La fenêtre part de l'heure de CET appareil : une ligne écrite par un appareil dont
       // l'horloge retarde de plus de `FENETRE_MS` n'est pas vue ici (elle l'est au retour
       // sur l'onglet, comme avant).
-      const borne = new Date(at - fenetreMs).toISOString();
+      // (11 déc.) …et elle reprend à la dernière lecture réussie (`borneSonde`) : rien d'écrit pendant une absence n'est perdu.
+      const borne = new Date(borneSonde(at, derniereLue, fenetreMs)).toISOString();
       const rows = await Promise.resolve().then(() => lireDepuis(borne)).catch(() => null);
       if (!vivant || !Array.isArray(rows)) return { ok: false };   // pas su ⇒ rien
+      derniereLue = at;
       const base = premier; premier = false;
       // (22 nov. soir) La base a RÉPONDU : l'heure de cette lecture (« Mis à jour il y a 1 min » en tête d'Aujourd'hui).
       if (surLue) { try { surLue(at); } catch (_) {} }

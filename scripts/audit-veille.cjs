@@ -5,8 +5,8 @@
 //      suppressions vues) ⇒ rien ; « pas su » (stock, explication, comptes
 //      changés) ⇒ rien ; CA d'un mois PASSÉ qui baisse ⇒ alerte, mois en cours,
 //      vente déclarée ailleurs, plateforme pas lue, sélection changée ⇒ rien ;
-//      un point par jour, 90 jours, ligne petite ; « C'est vérifié » ; la
-//      notification UNE fois, mémo écrit AVANT (pas écrit ⇒ rien envoyé).
+//      un point par jour, 90 jours, ligne petite ; « C'est vérifié » ; et
+//      (18 déc.) AUCUNE notification, jamais.
 //   C. Le contrôle de nuit (src/controleNuit.js, api/_lib/controle-nuit.js) :
 //      deux paires EN LIGNE sous un N°, ventes sans versement > 30 j, comptes
 //      pas relus > 48 h, quarantaine, Stripe ; une lecture ratée ⇒ « pas su »
@@ -33,7 +33,6 @@ const MUTATIONS = {
   'vente déclarée ailleurs non expliquée': [[VC, ' - Math.max(0, (caAilB || 0) - (caAilA || 0))', '']],
   'plateforme pas lue comparée': [[VC, 'MA !== MB && MA.p === MB.p && MA.e === MB.e', 'MA !== MB']],
   '« C’est vérifié » ignoré': [[VC, '!vus[a.k] && ', '']],
-  'mémo écrit après l’envoi': [[VS, "if (!(await ecrire(MEMO_VEILLE, memoApres(memo, nouvelles, maintenant)))) return { envoye: false, raison: 'mémo non écrit — rien envoyé' };", 'await ecrire(MEMO_VEILLE, memoApres(memo, nouvelles, maintenant));']],
   'pas su compté 0': [[CN, "else controles[cle] = { n: null, raison", "else controles[cle] = { n: 0, raison"]],
   'en ordre malgré un pas su': [[CN, "etat: lignes.length ? 'probleme' : passu.length ? 'passu' : 'ok'", "etat: lignes.length ? 'probleme' : 'ok'"]],
   'même annonce comptée deux paires': [[CN, 'if (ids.size > 1) out.push(String(num));', 'if ((Array.isArray(l) ? l.length : 0) > 1) out.push(String(num));']],
@@ -112,29 +111,12 @@ const H = 3600e3, JOUR = 864e5;
   const Lv = V.marquerVue(L, L.alertes[0].k, t1 + H);
   vrai(V.alertesAMontrer(Lv, t1 + H).length === 0 && V.aNotifier(Lv, null, t1 + H).length === 0, 'V7 « C’est vérifié » : elle ne se montre plus et ne sonne plus');
   vrai(V.alertesAMontrer(L, t1 + 8 * JOUR).length === 0, 'V7 une alerte de plus de 7 jours ne se montre plus');
-  // La notification (serveur).
+  // (18 déc., Julien : « encore un truc de débile ») La veille NE SONNE PLUS : une vraie alerte ne pousse rien,
+  // n'écrit rien (scripts/audit-controles-silencieux.cjs garde le reste du chemin, mutations comprises).
   const S = await import(path.join(R, VS));
-  const run = async (ligne, memo, o = {}) => {
-    const ecrits = [], envois = [];
-    const r = await S.notifierAlertesChiffres({
-      getRow: async (id) => (id === V.CLE_VEILLE ? ligne : memo),
-      ecrire: async (id, data) => { ecrits.push({ id, data, avantEnvoi: envois.length === 0 }); return o.ecrireKo ? false : true; },
-      pousser: async (n) => { envois.push(n); return { sent: 1 }; }, maintenant: t1 + H,
-    });
-    return { r, ecrits, envois };
-  };
-  let x = await run(L, null);
-  vrai(x.envois.length === 1 && /Ton stock est passé de 180 à 120/.test(x.envois[0].title) && x.envois[0].cat === 'veille' && x.envois[0].url === '/?tab=cat_annonces', 'V9 la notification part, famille « veille », avec le geste');
-  vrai(x.ecrits.length === 1 && x.ecrits[0].id === V.MEMO_VEILLE && x.ecrits[0].avantEnvoi, 'V9 le mémo est écrit AVANT d’envoyer');
-  const memo = x.ecrits[0] && x.ecrits[0].data;
-  x = await run(L, memo);
-  vrai(x.envois.length === 0, 'V9 la même alerte ne sonne pas deux fois');
-  x = await run(L, null, { ecrireKo: true });
-  vrai(x.envois.length === 0 && x.r.envoye === false, 'V9 mémo pas écrit ⇒ rien envoyé');
-  x = await run(undefined, null);
-  vrai(x.envois.length === 0 && x.ecrits.length === 0, 'V9 ligne illisible ⇒ rien écrit, rien envoyé');
-  x = await run(L, undefined);
-  vrai(x.envois.length === 0 && x.ecrits.length === 0, 'V9 mémo illisible ⇒ rien écrit, rien envoyé');
+  const envois = [], ecrits = [];
+  const rS = await S.notifierAlertesChiffres({ getRow: async (id) => (id === V.CLE_VEILLE ? L : null), ecrire: async (id) => { ecrits.push(id); return true; }, pousser: async (n) => { envois.push(n); return { sent: 1 }; }, maintenant: t1 + H });
+  vrai(envois.length === 0 && ecrits.length === 0 && rS.envoye === false, 'V9 une vraie alerte ne fait AUCUNE notification (contrôle interne, 18 déc.)');
 
   // ── C. Le contrôle de nuit ──────────────────────────────────────────────────
   const C = await import(path.join(R, CN));

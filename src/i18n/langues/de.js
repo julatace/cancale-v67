@@ -1,16 +1,36 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
+import ecran_favoris_centre from './de/favorisCentre.js';   // (17 déc., favoris-app-17dec) les favoris : tout voir, mieux choisir
+import ecran_fin17 from './de/fin17.js';   // (17 déc., traductions-17dec) derniers restes : Pourquoi, photo de profil, colis, annonces d’exemple
+import ecran_pages17 from './de/pages17.js';   // (17 déc., traductions-17dec) SMS de colis, N°, import, tes données, agenda, rappels
+import ecran_divers17 from './de/divers17.js';   // (17 déc., traductions-17dec) Vestiaire, sites, sources d’achat, imprimante
+import ecran_periodes17 from './de/periodes17.js';   // (17 déc., traductions-17dec) périodes, calendrier, Argent
+import ecran_trainRestes17 from './de/trainRestes17.js';   // (17 déc., train #2226) textes des modules, repli trOu
+import ecran_reglages17 from './de/reglages17.js';   // (17 déc., traductions-17dec) Paramètres : sous-pages
+import ecran_libelles17 from './de/libelles17.js';   // (17 déc., traductions-17dec) les mots de l’app (src/libelles.js : notions et verbes)
+import ecran_maSemaine17 from './de/maSemaine17.js';   // (17 déc., traductions-17dec) Ma semaine, raisons courtes des chiffres, vitesse d’envoi
+import ecran_actions_groupees_17dec from './de/actionsGroupees.js';   // (17 déc.) actions groupées : Sélectionner, la barre du bas
 import ecran_republier_main_cote from './de/republierMainCote.js';   // (14 déc.) republier : le choix, le filigrane animé, la galerie
+import ecran_compte_pro_siret from './de/compteProSiret.js';   // (16 déc., lot compte-pro-siret) Bravo compte pro → SIRET → registre officiel
+import ecran_republier_simple from './de/republierSimple.js';   // (17 déc.) republier simple : confirmation, suivi, éditeur de photo
 import ecran_vitesse_sites from './de/vitesseSites.js';   // (15 déc., lot vitesse-par-site) le délai de vente d’un modèle, site par site
 import ecran_reprise_rechargement from './de/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_telephone_ordinateur from './de/telephoneOrdinateur.js';   // (15 déc.) l’aide « Téléphone ou ordinateur ? »
+import ecran_espace_carre from './de/espaceCarre.js';   // (17 déc., onglet-vinted-carre) l'espace d'un site en cases
+import ecran_mes_sites from './de/mesSites.js';   // (17 déc., brancher-sites) « Mes sites »
 import ecran_mentor from './de/mentor.js';   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
+import ecran_pilotage from './de/pilotage.js';   // (18 déc.) « Pilotage » : la mesure d'usage (src/composants/PilotageUsage.jsx)
+import ecran_ordreSites from './de/ordreSites.js';   // (17 déc.) « Accueil personnalisé »   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_comptes_mails from './de/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
 import ecran_compta_estimation from './de/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
 import ecran_agent_favoris_14dec from './de/agentFavoris14dec.js';   // (14 déc.) agent des favoris : la cloche pas relue
+import ecran_vendre_partout_17dec from './de/vendrePartout.js';   // (17 déc.) « Vendre partout, 1 fiche »
 import ecran_bilan_dimanche from './de/bilanDimanche.js';   // (15 déc.) « Bilan du dimanche » : les gestes de la semaine
 import ecran_robot_favoris_15dec from './de/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
 import ecran_robot_journal from './de/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
+import ecran_automatismes_clairs from './de/automatismesClairs.js';   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
+import ecran_sans_bordures from './de/sansBordures.js';   // (17 déc., sans-bordures-feuilles) le bloc des numéros périmés
 import ecran_une_verite from './de/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
+import ecran_lots_achetes from './de/lotsAchetes.js';   // (17 déc., lots-achetes) le suivi des lots achetés
 import ecran_stats_achats from './de/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_decisions from './de/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_supprimer_compte from './de/supprimerCompte.js';   // (15 déc., revue-parfaite-c) « Supprimer mon compte »
@@ -25,7 +45,8 @@ import ecran_connexion_erreurs from './de/connexionErreurs.js';   // (7 déc., f
 import ecran_achats_vitrine from './de/achatsVitrine.js';   // (4 déc., chantier A2) la vitrine d'Achats
 import ecran_achats_outils_aox from './de/achatsOutils.js';   // (4 déc., audit-site-2) les outils d'Achats
 import ecran_fiche_textes from './de/ficheTextes.js';   // (4 déc., audit-site-2) la fiche, textes restés en dur
-import ecran_studio_photo from './de/studioPhoto.js';   // (4 déc., audit-site-2) le studio photo
+import ecran_studio_photo from './de/studioPhoto.js';
+import ecran_studio_tuto from './de/studioTuto.js';   // (18 déc., sans-cle-detourage) le tuto et le choix du fond   // (4 déc., audit-site-2) le studio photo
 import ecran_accueil_points from './de/accueilPoints.js';   // (1er déc.) points de l'ancienne page d'accueil
 import ecran_recherche_voix from './de/rechercheVoix.js';   // (1er déc.) la recherche à la voix
 import ecran_repub_lbc_suppr_vc from './de/repubLbcSupprVc.js';   // (4 déc., ext. 5.539) Republier sur Leboncoin, supprimer sur Vestiaire
@@ -47,6 +68,8 @@ import ecran_ebay_crm from './de/ebayCrm.js';   // (28 nov.) le CRM eBay   // (2
 import ecran_accessibilite from './de/accessibilite.js';   // (17 nov.) audit d'accessibilité
 import ecran_groupes from './de/groupes.js';   // (17 nov.) Communauté → Groupes : créer en trois étapes, le coucou
 import ecran_groupesPro from './de/groupesPro.js';   // (1er déc.) Communauté → Groupes « pro » : création en quatre étapes, membres, classement, analyses
+import ecran_demandeDiscord from './de/demandeDiscord.js';   // (18 déc.) Communauté : « Veux-tu m’ajouter sur Discord ? »
+import ecran_communauteSuite from './de/communauteSuite.js';   // (18 déc.) Communauté : palmarès, groupe créé
 import ecran_suivi_vente from './de/suiviVente.js';
 import ecran_aidant from './de/aidant.js';   // (16 nov.) partager le stock avec un aidant
 import ecran_envois from './de/envois.js';   // (24 nov.) le suivi d’un envoi, « Mes envois »   // (16 nov.) le suivi des colis vendus
@@ -69,6 +92,7 @@ import ecran_ebayRetourVideo from './de/ebayRetourVideo.js';   // (9 déc., lot 
 import ecran_espaceEbay from './de/espaceEbay.js';   // (9 déc., lot espace-ebay)
 import ecran_ebayAccompagnement from './de/ebayAccompagnement.js';   // (9 déc., lot ebay-accompagnement)
 import ecran_ebayFicheTexte from './de/ebayFicheTexte.js';   // (9 déc., lot ebay-fiche-texte)
+import ecran_notifSites from './de/notifSites.js';   // (17 déc.) « Notifications au choix »
 import ecran_atelierVente from './de/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_photoPreuve from './de/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_parcoursAttente from './de/parcoursAttente.js';   // (3 déc., lot photos-parcours)
@@ -77,7 +101,8 @@ import ecran_journee_stats from './de/journeeStats.js';   // (21 nov.) Ma journ�
 import ecran_rentabilite from './de/rentabilite.js';   // (21 nov.) rentabilité : ce que tu vends le mieux, coût réel
 import ecran_gains from './de/gains.js';   // (24 nov.) ce que tu gagnes vraiment
 import ecran_export_compta from './de/exportCompta.js';   // (27 nov.) export comptable et URSSAF
-import ecran_paires_dorment from './de/pairesDorment.js';   // (27 nov.) « Paires qui dorment », le plan
+import ecran_paires_dorment from './de/pairesDorment.js';
+import ecran_partage_mois from './de/partageMois.js';   // (17 déc.) « Partager mon mois » : l’image du mois   // (27 nov.) « Paires qui dorment », le plan
 import ecran_boutons_donnees from './de/boutonsDonnees.js';   // (28 nov.) boutons et données parfaits
 import ecran_essouffle from './de/essouffle.js';   // (28 nov.) « S’essouffle »
 import ecran_sneakers from './de/sneakers.js';   // (28 nov.) « Sneakers » : référence, cote VRM, étiquettes, en masse
@@ -119,6 +144,7 @@ import ecran_achats_suivi_complet from './de/achatsSuiviComplet.js';   // (1er d
 import ecran_achats_colis from './de/achatsColis.js';
 import ecran_import_achats_csv from './de/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './de/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
+import ecran_kops_messages from './de/kopsMessages.js';   // (18 déc.) Messages : Kops par compte
 import ecran_kops_capte from './de/kops.js';   // (7 déc.) Kops : comptes et achats lus
 import ecran_venteArrivee from './de/venteArrivee.js';   // (9 déc.) la vente qui arrive
 import ecran_vestiaireTout from './de/vestiaireTout.js';   // (11 déc.) le compte Vestiaire en entier
@@ -149,6 +175,7 @@ import ecran_ebayReglagesVente from './de/ebayReglagesVente.js';   // (9 déc., 
 import ecran_ebayDirect from './de/ebayDirect.js';   // (4 déc., lot ebay-temps-reel) eBay en direct
 import ecran_ebayPlus from './de/ebayPlus.js';   // (9 déc., lot ebay-plus) ventes réussies, absence, code promo
 import ecran_ebayMarketing from './de/ebayMarketing.js';   // (9 déc., lot ebay-marketing) eBay → Promotion
+import ecran_textes_audit_17dec from './de/textesAudit17dec.js';   // (17 déc., textes-audit) textes sortis du code en dur
 import ecran_ebayImpayesFrais from './de/ebayImpayesFrais.js';   // (9 déc., ebay-impayes-frais)
 import ecran_ebayPub from './de/ebayPub.js';
 import ecran_ebayPublier from './de/ebayPublier.js';   // (11 déc., lot ebay-publier) livraison choisie, récapitulatif, à compléter   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
@@ -222,9 +249,11 @@ import ecran_compteBloque from './de/compteBloque.js';
 import ecran_reglagesDonnees from './de/reglagesDonnees.js';   // (7 déc.) lot reglages-donnees
 import ecran_assistant_litige from './de/assistantLitige.js';   // (9 déc.) lot litige-assistant
 import ecran_popupsApp from './de/popupsApp.js';   // (7 déc.) lot fix-popups-app
+import ecran_annonceIncident from './de/annonceIncident.js';   // (18 déc., idée 3) bandeau d'incident
 import ecran_relierSimple from './de/relierSimple.js';   // (12 déc.) lot relier-simple
 import ecran_vestiaireAnnonces from './de/vestiaireAnnonces.js';   // (15 déc., annonces-vc-parfait) Annonces Vestiaire, « Mettre en vente »
-import ecran_annulees from './de/annulees.js';   // (22 nov., annulées + validation Vestiaire)
+import ecran_annulees from './de/annulees.js';
+import ecran_lotAnnule from './de/lotAnnule.js';   // (17 déc., lot-annule)   // (22 nov., annulées + validation Vestiaire)
 import ecran_relancesVentes from './de/relancesVentes.js';   // (21 nov., ext. 5.425, relances)   // (19 nov., lot compte-bloque)
 import ecran_favorisSites from './de/favorisSites.js';   // (15 nov., lot favoris-sites)
 import ecran_vestiaireMessages from './de/vestiaireMessages.js';   // (21 nov., lot vestiaire-messages)
@@ -282,11 +311,13 @@ import ecran_annoncesV4 from './de/annoncesV4.js';   // (9 déc.) Annonces v4 au
 import ecran_stockV4 from './de/stockV4.js';
 import ecran_parametresV4 from './de/parametresV4.js';   // (9 déc.) Paramètres et Menu au dessin v4
 import ecran_v4Argent from './de/v4Argent.js';
+import ecran_statsQuestions from './de/statsQuestions.js';
 import ecran_ongletsChoix from './de/ongletsChoix.js';   // (9 déc.) la barre d'onglets au choix
 import ecran_ebayConnexion from './de/ebayConnexion.js';
 import ecran_fluide from './de/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
 import ecran_rendus_sites from './de/rendusSites.js';   // (15 déc.) la marque unique d'un site, ses états, l'aperçu
 import ecran_coherence from './de/coherence.js';   // (11 déc.) la garde de cohérence des données
+import ecran_recap_pdf_entree from './de/recapPdfEntree.js';   // (17 déc.) la rangée « Récap comptable » d’Argent
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -299,6 +330,7 @@ export default {
   ...ecran_achats_outils_aox,
   ...ecran_fiche_textes,
   ...ecran_studio_photo,
+  ...ecran_studio_tuto,
   ...ecran_textes_restes,
   ...ecran_loupe_num,
   ...ecran_rangement,
@@ -308,6 +340,8 @@ export default {
   ...ecran_accessibilite,
   ...ecran_groupes,
   ...ecran_groupesPro,
+  ...ecran_demandeDiscord,
+  ...ecran_communauteSuite,
   ...ecran_aidant,
   ...ecran_perso,
   ...ecran_ventesVerre,
@@ -536,7 +570,7 @@ export default {
   "nav.groupe.gerer": "Verwalten",
   "nav.groupe.moi": "Ich",
   "nav.groupe.vendre": "Verkaufen",
-  "nav.journee": "Mein Tag",
+  "nav.journee": "Heute",
   "nav.journee.court": "Heute",
   "nav.messages": "Nachrichten",
   "nav.plus": "Mehr",
@@ -556,6 +590,8 @@ export default {
   "presentation.quitter": "Präsentationsmodus beenden",
   "stream.pastille": "Stream",
   "stream.quitter": "Stream-Modus ausschalten",
+  "montants.pastille": "Beträge ausgeblendet",
+  "montants.quitter": "Beträge anzeigen",
   "presentation.compte": "Konto {n}",
   "coque.nouveau": "neu",
   "coque.misAJour": "Aktualisiert um {h}",
@@ -615,15 +651,23 @@ export default {
   "auth.champ.emailPlaceholder": "du@beispiel.de",
   "auth.champ.facultatif": "(optional)",
   "auth.champ.mdp": "Passwort",
-  "auth.champ.nouveauMdpPlaceholder": "Neues Passwort (mind. 8 Zeichen)",
+  "auth.champ.nouveauMdpPlaceholder": "Neues Passwort (mind. {n} Zeichen)",
+  "reglages.mdp.aide": "{n} Zeichen, Buchstaben und Zahlen",
+  "reglages.mdp.recevoirCode": "Code erhalten",
+  "reglages.mdp.codeEnvoye": "Code an deine E-Mail-Adresse gesendet. Gib ihn hier ein.",
+  "reglages.mdp.codeChamp": "Per E-Mail erhaltener Code",
+  "reglages.mdp.codeFormat": "Gib den 6-stelligen Code aus der E-Mail ein.",
+  "reglages.mdp.codeFaux": "Falscher oder abgelaufener Code. Fordere einen neuen an.",
+  "reglages.mdp.codeDemande": "Ein per E-Mail erhaltener Code ist nötig. Tippe auf „Code erhalten“.",
   "auth.champ.prenom": "Vorname",
   "auth.champ.prenomPlaceholder": "Wie sollen wir dich nennen?",
-  "auth.confirmer.apres": " über den Link aus der E-Mail.",
-  "auth.confirmer.avant": "Nach der Anmeldung ",
+  "auth.confirmer.apres": " per Code aus der E-Mail.",
+  "auth.confirmer.avant": "Danach ",
   "auth.confirmer.gras": "bestätige deine Adresse",
   "auth.creerCompte": "Konto erstellen",
   "auth.exemple": "Mit Beispielen entdecken",
-  "auth.exemple.note": "Noch kein Konto? Sieh VRM gefüllt. Nichts wird gespeichert.",
+  "auth.exemple.note": "Noch kein Konto?",
+  "auth.exemple.pourquoi": "Erfundene Daten, nur zum Ansehen. Nichts wird gespeichert.",
   "exemple.bandeau.aria": "Beispielmodus",
   "exemple.bandeau.etiquette": "Beispiel",
   "exemple.bandeau.titre": "Beispiel — erfundene Daten",
@@ -641,12 +685,15 @@ export default {
   "auth.dejaCompte": "Ich habe schon ein Konto",
   "auth.delai.bouton": "Aus Sicherheitsgründen geht eine neue E-Mail erst gleich raus. Schau in dein Postfach (und den Spam): Die letzte ist vielleicht schon da.",
   "auth.delai.secondes": { one: "Aus Sicherheitsgründen geht eine neue E-Mail erst in {n} Sekunde raus. Schau in dein Postfach (und den Spam): Die letzte ist vielleicht schon da.", other: "Aus Sicherheitsgründen geht eine neue E-Mail erst in {n} Sekunden raus. Schau in dein Postfach (und den Spam): Die letzte ist vielleicht schon da." },
-  "auth.err.court": "Das Passwort braucht mindestens 8 Zeichen.",
+  "auth.err.court": "Das Passwort braucht mindestens {n} Zeichen.",
   "auth.err.mdpDoubleVerif": "Dein Konto hat die Zwei-Schritt-Verifizierung: Fordere die E-Mail „Passwort vergessen“ erneut an und öffne sie, sie fragt nach deinem Code.",
   "auth.err.demande": "Die Anfrage wurde nicht bestätigt. Versuch es gleich nochmal.",
   "auth.err.email": "Gib deine E-Mail ein.",
   "auth.err.envoiLien": "Der Link-Versand ist nicht bestätigt. Versuch es in ein paar Minuten; hast du schon eine E-Mail, nimm den neuesten Link.",
   "auth.err.melange": "Mische Buchstaben und Zahlen — dieses Passwort schützt deine Buchhaltung.",
+  "auth.err.long": "Passwort zu lang: höchstens 72 Zeichen.",
+  "auth.err.courant": "Dieses Passwort ist zu verbreitet: wähle ein anderes.",
+  "auth.err.adresse": "Dein Passwort darf deine E-Mail-Adresse nicht enthalten.",
   "auth.err.motDePasse": "Gib dein Passwort ein.",
   "auth.err.ouverture": "Anmeldung lässt sich nicht öffnen. Nochmal versuchen.",
   "auth.fournisseur.continuer": "Weiter mit {nom}",
@@ -656,7 +703,7 @@ export default {
   "auth.info.compteConfirme": "Konto bestätigt. Anmeldung läuft…",
   "auth.info.compteCree": "Dein Konto ist erstellt. Bestätige deine E-Mail und melde dich dann hier an: Du musst diese Seite nicht verlassen.",
   "auth.info.emailEnvoye": "Wir haben dir eine E-Mail an {adresse} geschickt. Öffne sie auf diesem Gerät.",
-  "auth.info.lienEnvoye": "Anmeldelink gesendet. Öffne den Link in der E-Mail, um fortzufahren. Öffnet er sich nicht, nutze die Hilfe „Bestätigungslink öffnet sich nicht?“.",
+  "auth.info.lienEnvoye": "Falls es zu dieser Adresse ein Konto gibt, ist der Anmeldelink unterwegs. Öffne ihn, um fortzufahren. Öffnet er sich nicht, nutze die Hilfe „Bestätigungslink öffnet sich nicht?“.",
   "auth.info.mdpEnregistre": "Passwort gespeichert. Du bist angemeldet.",
   "auth.info.nouvelEmail": "Neue E-Mail gesendet — nimm die neueste.",
   "auth.inscriptionsBientot": "Registrierung bald möglich",
@@ -672,6 +719,26 @@ export default {
   "auth.lienAide.4": " kopiere den Link",
   "auth.lienAide.5": " (lange drücken → Link kopieren) und füge ihn hier ein — den Rest machen wir.",
   "auth.lienAide.confirmer": "Mit diesem Link bestätigen",
+  "code.titre": "Prüfe deine E-Mails",
+  "code.envoye": "Code gesendet an",
+  "code.modifier": "Ändern",
+  "code.retour": "Zurück",
+  "code.champ": "6-stelliger Code aus der E-Mail",
+  "code.rienRecu": "Nichts erhalten?",
+  "code.renvoyerDans": "Erneut senden in {t}",
+  "code.renvoyer": "Code erneut senden",
+  "code.nouveau": "Neuer Code gesendet.",
+  "code.verification": "Code wird geprüft",
+  "code.pourquoi": "Warum?",
+  "code.spams": "Die E-Mail kann eine Minute dauern. Sieh auch im Spam-Ordner nach.",
+  "code.ouLien": "Oder tippe auf den Button in der E-Mail.",
+  "code.confirmeConnexion": "Adresse bestätigt. Anmeldung…",
+  "lien.dejaServi": "Dieser Link wurde schon benutzt. Melde dich an: Falls nötig, kommt ein neuer Code.",
+  "lien.confirmeAilleurs": "Adresse bestätigt. Geh zurück zu VRM oder melde dich hier an.",
+  "code.lienPlaceholder": "Link aus der E-Mail",
+  "salut.matin": "Guten Morgen",
+  "salut.apresMidi": "Guten Tag",
+  "salut.soir": "Guten Abend",
   "auth.lienAide.label": "6-stelliger Code oder Link aus der E-Mail",
   "auth.lienAide.placeholder": "6-stelliger Code oder E-Mail-Link",
   "auth.lienAide.q": "Code aus der E-Mail eingeben",
@@ -707,15 +774,16 @@ export default {
   "auth.point3.texte": ", bereit für die URSSAF, Monat für Monat.",
   "auth.point3.titre": "Deine Zahlen",
   "auth.reessaieDans": "Nochmal in {s} s",
-  "auth.regles.huit": "Mindestens 8 Zeichen",
+  "auth.regles.longueur": "Mindestens {n} Zeichen",
   "auth.regles.label": "Passwortregeln",
-  "auth.regles.melange": "Gemischte Zeichen",
+  "auth.regles.lettresChiffres": "Buchstaben und Zahlen",
   "auth.renvoyerDans": "Erneut senden in {s} s",
   "auth.renvoyerEmail": "E-Mail erneut senden",
   "auth.sansCompte.creer": "Neues Konto mit {nom} erstellen",
   "auth.sansCompte.texte": "Melde dich zuerst an und verknüpfe {nom} dann in deinem Profil.",
   "auth.sansCompte.titre": "Kein VRM-Konto mit diesem {nom} verknüpft.",
-  "auth.sous.cloisonne": "Deine Daten (Anzeigen, Lager, Buchhaltung) sieht nur du.",
+  "auth.sous.cloisonne": "Deine Daten siehst nur du.",
+  "auth.sous.cloisonne.pourquoi": "Deine Anzeigen, dein Lager und deine Buchhaltung: Der Server trennt jedes Konto, niemand sonst sieht sie.",
   "auth.sous.newpw": "Wähle ein neues, du bleibst angemeldet.",
   "auth.sous.pasCloisonne": "Achtung: Die Datentrennung ist in der Datenbank noch nicht aktiv. Ein jetzt erstelltes Konto öffnet DENSELBEN Shop — nur für dich selbst.",
   "auth.sous.reset": "Wir schicken dir einen Link, um ein neues zu wählen.",
@@ -849,9 +917,9 @@ export default {
   "reglages.motdepasse.lib": "Passwort ändern",
   "reglages.numeros.desc.articles": "Wie die Nummern deiner nächsten Artikel aussehen.",
   "reglages.numeros.lib": "Lagernummern",
-  "reglages.ma-journee.desc": "Karten von Mein Tag zeigen, ausblenden und ordnen.",
-  "reglages.ma-journee.lib": "Mein Tag",
-  "reglages.objectif-mois.desc": "Ein monatliches Verkaufsziel: ein dünner Balken in Mein Tag.",
+  "reglages.ma-journee.desc": "Karten von „Heute“ zeigen, ausblenden und ordnen.",
+  "reglages.ma-journee.lib": "Heute",
+  "reglages.objectif-mois.desc": "Ein monatliches Verkaufsziel: ein dünner Balken in „Heute“.",
   "reglages.objectif-mois.lib": "Monatsziel",
   "reglages.objectif.benefice": "{montant} Gewinn",
   "reglages.objectif.vendu": "{montant}",
@@ -946,6 +1014,9 @@ export default {
   "reglages.widget.copier": "Adresse kopieren",
   "reglages.widget.desc": "Dein privater Link für Scriptable",
   "reglages.widget.lib": "iPhone-Widget",
+  "reglages.widget.nouvelle": "Neuer Schlüssel",
+  "reglages.widget.nouvelleAvert": "Die alte Adresse funktioniert nicht mehr: Füge die neue in Scriptable ein.",
+  "reglages.widget.nouvelleFaite": "✓ Neuer Schlüssel: Adresse neu einfügen",
   "reglages.zoom.desc": "Texte in VRM vergrößern oder verkleinern.",
   "reglages.zoom.lib": "Anzeigegröße",
   "reglages.sante.lib": "Zustand deiner Daten",
@@ -1385,7 +1456,7 @@ export default {
   "vcPhotos.source.guide": "Verkäuferratgeber",
   "vcPhotos.source.smart": "dein Vestiaire-Formular",
   "vcPhotos.choisirEtiquette": "Etikett wählen",
-  "vcPhotos.note": "VRM sieht nicht, was ein Foto zeigt: „selbst prüfen“ liegt bei dir. Der Hintergrund wird mit deinem Photoroom-Schlüssel freigestellt (Karte „Dein Photoroom-Schlüssel“).",
+  "vcPhotos.note": "VRM sieht nicht, was ein Foto zeigt: „zu prüfen“ liegt bei dir. Den Hintergrund entfernst du im Fotostudio, ohne Schlüssel.",
   "vcPhotos.confirme.titre": {"one": "{n} von Vestiaire verlangtes Foto fehlt", "other": "{n} von Vestiaire verlangte Fotos fehlen"},
   "vcPhotos.confirme.ok": "Trotzdem vorbereiten",
   "vcPhotos.confirme.annuler": "Zuerst ergänzen",
@@ -1498,8 +1569,19 @@ export default {
   "sante.etat.passu": "Zu wenig gelesen",
   "sante.lus": "{n} von {sur} Punkten gelesen · keiner über seiner Schwelle",
   "sante.voir": "Ansehen",
+  "sante.vu.titre": "Auf Vinted gesehen",
+  "sante.vu.avis": "Erfasste Bewertungen",
+  "sante.vu.abonnes": "Follower",
+  "sante.vu.favoris": "Meine Favoriten",
+  "sante.vu.restrictions": "Kontobeschränkungen",
+  "sante.vu.laisses": "Abgegebene Bewertungen",
+  "sante.vu.membres": "Gesehene Mitglieder",
+  "sante.vu.badges": "Erhaltene Abzeichen",
+  "sante.vu.sur": "{n} von {total}",
+  "sante.vu.suite": "Der Rest wird später gelesen.",
+  "sante.vu.pourquoi": "Gelesen, wenn du diese Seiten auf vinted.fr öffnest.",
   "sante.pourquoi": "Warum?",
-  "sante.encours": "Wird gelesen…",
+  "sante.encours": "Wird geladen…",
   "sante.aucun": "Kein Vinted-Konto verknüpft.",
   "sante.nSurveiller": {one: "{n} im Blick behalten", other: "{n} im Blick behalten"},
   "sante.toutVa": "Nichts rutscht ab",
@@ -1554,14 +1636,14 @@ export default {
   "sante.ps.profil": "Profil noch nicht gelesen: öffne Vinted mit diesem Konto.",
   "sante.ps.aucunAvis": "Noch keine Bewertungen.",
   "sante.ps.liste": "Bewertungen noch nicht gelesen: öffne dein Vinted-Profil.",
-  "sante.ps.envois": "Sendungen noch nicht gelesen: öffne einmal Mein Tag.",
+  "sante.ps.envois": "Sendungen noch nicht gelesen: öffne einmal „Heute“.",
   "sante.ps.sansDate": {one: "{n} Paket ohne belegtes Abgabedatum.", other: "{n} Pakete ohne belegtes Abgabedatum."},
   "sante.ps.aucunColis": "Keine Pakete in 30 Tagen.",
   "sante.ps.sansLimite": {one: "{n} Paket ohne gelesene Frist.", other: "{n} Pakete ohne gelesene Frist."},
   "sante.ps.ventes": "Verkäufe dieses Kontos nicht gelesen.",
   "sante.ps.aucuneVente": "Keine Verkäufe in 30 Tagen.",
   "sante.ps.etat": "Kontostatus noch nicht gelesen.",
-  "sante.ps.encours": "Wird gelesen…",
+  "sante.ps.encours": "Wird geladen…",
   "reglages.santecomptes.lib": "Konto-Gesundheit",
   "reglages.santecomptes.desc": "Für jedes Vinted-Konto: Bewertung, Versand, Stornierungen, Moderation.",
   // ── photosComptes (11 nov., lot photos-comptes)
@@ -1611,7 +1693,7 @@ export default {
   "tvaMarge.source.vinted": "ein Vinted-Konto",
   "tvaMarge.source.versements": "Vinted-Eingangsdaten",
   "tvaMarge.source.achats": "Einkaufspreise Leboncoin, eBay, Vestiaire",
-  "tvaMarge.pasPublie": "— Öffne einmal Mein Tag: VRM verknüpft dort Verkäufe mit Einkaufspreisen.",
+  "tvaMarge.pasPublie": "— Öffne einmal „Heute“: VRM verknüpft dort Verkäufe mit Einkaufspreisen.",
   "tvaMarge.calcule": "Berechnet um {heure}",
   "tvaMarge.csv": "CSV exportieren",
   "tvaMarge.pdf": "PDF exportieren",
@@ -1623,8 +1705,8 @@ export default {
   "tvaMarge.p.sources": "Quellen: {refs}.",
   "tvaMarge.p.verifier": "Offizielle Seiten (Légifrance, BOFiP) nicht von VRM geöffnet: mit Steuerberater prüfen.",
   // ── achats lus dans les e-mails (lot achats-auto)
-  "achatsEmail.titre": "Käufe aus deinen E-Mails",
-  "achatsEmail.pasSu": "Kauf-E-Mails konnten nicht gelesen werden (Datenbank nicht erreichbar).",
+  "achatsEmail.titre": "In deinen E-Mails gefundene Käufe",
+  "achatsEmail.pasSu": "Kauf-E-Mails vorerst nicht verfügbar.",
   "achatsEmail.explication": "Leboncoin, eBay, Vestiaire: über die Bestellnummer verknüpft, nie über den Titel. Nichts landet ohne deinen Klick in deinen Ausgaben.",
   "achatsEmail.luDansEmail": "aus der E-Mail gelesen",
   "achatsEmail.commande": "Bestellung {n}",
@@ -1997,7 +2079,7 @@ export default {
   "retours.rembourseSansMontant": "Erstattet",
   "retours.pasRembourse": "Noch nicht erstattet",
   "retours.remboursePasSu": "Erstattung: nicht gelesen",
-  "retours.passu": "— Deine Rücksendeetiketten konnten nicht gelesen werden.",
+  "retours.passu": "— Rücksendeetiketten vorerst nicht verfügbar.",
   "retours.manques": "Nicht gelesen: {liste}.",
   "pap.ouvrir": "Schritt für Schritt",
   "pap.titre": "Rücksendung Schritt für Schritt",
@@ -2044,6 +2126,14 @@ export default {
   // ── hors ligne (11 nov.)
   "horsligne.coque.attente": { one: "Offline · {n} Aktion ausstehend", other: "Offline · {n} Aktionen ausstehend" },
   "horsligne.coque.vu": "Offline · Stand {heure}",
+  "delai.jours": "{n} T",
+  "delai.aujourdhui": "Heute",
+  "delai.aria.retrait": {"one": "Noch {n} Tag zum Abholen, bis {date}", "other": "Noch {n} Tage zum Abholen, bis {date}"},
+  "delai.aria.retraitEstime": {"one": "Etwa {n} Tag zum Abholen (geschätzt), um den {date}", "other": "Etwa {n} Tage zum Abholen (geschätzt), um den {date}"},
+  "delai.aria.envoi": {"one": "Noch {n} Tag zum Versenden, bis {date}", "other": "Noch {n} Tage zum Versenden, bis {date}"},
+  "delai.aria.envoiEstime": {"one": "Etwa {n} Tag zum Versenden (geschätzt), um den {date}", "other": "Etwa {n} Tage zum Versenden (geschätzt), um den {date}"},
+  "horsligne.badge": "Offline",
+  "horsligne.badge.vuA": "Zuletzt erfasste Daten um {heure}",
   "horsligne.coque.vuInconnu": "Offline · letzter Stand auf diesem Gerät",
   "horsligne.coque.envoi": { one: "{n} Aktion wird gesendet…", other: "{n} Aktionen werden gesendet…" },
   "horsligne.coque.envoyes": "Gesendet ✓",
@@ -2634,6 +2724,7 @@ export default {
   ...ecran_enAttente,
   ...ecran_ebayFicheTexte,
   ...ecran_atelierVente,
+  ...ecran_notifSites,
   ...ecran_ebayRetourVideo,
   ...ecran_photoPreuve,
   ...ecran_espaceEbay,
@@ -2651,6 +2742,7 @@ export default {
   ...ecran_compteBloque,
   ...ecran_relancesVentes,
   ...ecran_annulees,
+  ...ecran_lotAnnule,
   ...ecran_vestiaireAnnonces,
   ...ecran_ceQuiManque,
   ...ecran_favorisSites,
@@ -2676,6 +2768,7 @@ export default {
   ...ecran_ebayDirect,
   ...ecran_ebayPlus,
   ...ecran_ebayMarketing,
+  ...ecran_textes_audit_17dec,
   ...ecran_ebayImpayesFrais,
   ...ecran_ebayToutVrm,
   ...ecran_ebayPub,
@@ -2767,6 +2860,7 @@ export default {
   ...ecran_debutant2,
   ...ecran_export_compta,
   ...ecran_paires_dorment,
+  ...ecran_partage_mois,
   ...ecran_boutons_donnees,
   ...ecran_essouffle,
   ...ecran_sneakers,
@@ -2817,27 +2911,51 @@ export default {
   ...ecran_stockV4,
   ...ecran_parametresV4,
   ...ecran_v4Argent,
+  ...ecran_statsQuestions,
   ...ecran_ongletsChoix,
   ...ecran_ebayConnexion,
   ...ecran_fluide,
   ...ecran_rendus_sites,
   ...ecran_coherence,
+  ...ecran_recap_pdf_entree,
   ...ecran_popupsApp,
+  ...ecran_annonceIncident,
   ...ecran_relierSimple,
   ...ecran_supprimer_compte,
   ...ecran_langues13dec,
   ...ecran_textesEnDur,
   ...ecran_une_verite,
+  ...ecran_lots_achetes,
+  ...ecran_automatismes_clairs,
   ...ecran_stats_achats,
   ...ecran_compta_estimation,
   ...ecran_comptes_mails,
   ...ecran_agent_favoris_14dec,
+  ...ecran_vendre_partout_17dec,
+  ...ecran_actions_groupees_17dec,
   ...ecran_republier_main_cote,
+  ...ecran_fin17,
+  ...ecran_pages17,
+  ...ecran_divers17,
+  ...ecran_periodes17,
+  ...ecran_trainRestes17,
+  ...ecran_reglages17,
+  ...ecran_libelles17,
+  ...ecran_maSemaine17,
+  ...ecran_republier_simple,
   ...ecran_robot_favoris_15dec,
   ...ecran_robot_journal,
   ...ecran_bilan_dimanche,
   ...ecran_reprise_rechargement,
   ...ecran_telephone_ordinateur,
   ...ecran_vitesse_sites,
+  ...ecran_compte_pro_siret,
   ...ecran_mentor,
+  ...ecran_espace_carre,
+  ...ecran_favoris_centre,
+  ...ecran_ordreSites,
+  ...ecran_pilotage,
+  ...ecran_mes_sites,
+  ...ecran_kops_messages,
+  ...ecran_sans_bordures,
 };

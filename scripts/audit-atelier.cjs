@@ -91,7 +91,7 @@ const dit = (vrai, quoi, detail) => { if (vrai) { ok++; console.log('  ✅ ' + q
     throw Error('réseau inattendu ' + url);
   };
   const { routeOperations } = await imp('api/_lib/operations.js');
-  const appel = async (method, body, query = {}) => { let code = 200, j; await routeOperations({ method, query: { mode: 'operations', ...query }, headers: { authorization: 'Bearer a.b.c' }, body: body ? JSON.stringify(body) : undefined }, { setHeader() {}, status(c) { code = c; return this; }, json(x) { j = x; return this; } }); return { code, j }; };
+  const appel = async (method, body, query = {}) => { let code = 200, j; await routeOperations({ method, query: { mode: 'operations', ...query }, headers: { authorization: 'Bearer a.b.c', ...(query.vendeur ? { 'x-vrm-equipe': query.vendeur } : {}) }, body: body ? JSON.stringify(body) : undefined }, { setHeader() {}, status(c) { code = c; return this; }, json(x) { j = x; return this; } }); return { code, j }; };
   let r = await appel('GET');
   const rev = () => (data ? data.revision : 0);
   r = await appel('POST', { id: crypto.randomUUID(), revision: rev(), type: 'atelier.placer', donnees: { cible: 'a:123456789', titre: 'Paire A', etape: 'recue' } });

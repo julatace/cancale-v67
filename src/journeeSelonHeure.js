@@ -1,3 +1,4 @@
+import { localeCourante } from './i18n/index.js';
 // ── MA JOURNÉE CHANGE SELON L'HEURE (14 nov., lot 117) ─────────────────────────
 // Julien : « Ma journée change selon l'heure : les colis le matin, le bilan le soir. »
 // Une règle PURE (aucun React, aucun import) : l'écran (Ma journée, refaite par
@@ -24,7 +25,7 @@ export const PRIORITES_HEURE = {
 // L'heure de Paris (0–23) d'un instant ; null si on ne sait pas la lire.
 export function heureParis(maintenant = Date.now()) {
   try {
-    const h = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' }).format(new Date(maintenant));
+    const h = new Intl.DateTimeFormat(localeCourante(), { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' }).format(new Date(maintenant));
     const n = Number(String(h).replace(/\D/g, ''));
     return Number.isInteger(n) && n >= 0 && n <= 23 ? n : null;
   } catch (_) { return null; }

@@ -144,6 +144,10 @@
   }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-foot > * { flex: 1 0 100% !important; min-width: 0 !important; margin: 0 !important; }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-foot > .vrm-chat-foot-ext { flex: 1 1 0 !important; }
+  /* (17 déc., audit tablette T9) Dans la coque d'ordinateur (`data-n-volets`), un volet étroit (iPad 1024 en paysage : 400 px) : la
+     barre « 🔒 ? Ouvrir Vinted » part de SA largeur et passe à la ligne sous « Proposer une offre » quand les deux ne tiennent pas
+     (avant : serrée à 164 px, « Ouvrir Vinte… » coupé au bord du volet). Un volet large garde UNE ligne. */
+  html:root:root:root:root:root:root:root:root body .vrm-app-shell[data-n-volets] .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-foot > .vrm-chat-foot-ext { flex: 1 1 auto !important; }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-foot > .vrm-chat-faire-offre { flex: 0 0 auto !important; width: auto !important; order: 0 !important; }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-foot > .vrm-chat-faire-offre :is(.vrm-agir-offre, .vrm-mp-contre-autre) { width: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
   html:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-chat-foot > .vrm-chat-faire-offre button {

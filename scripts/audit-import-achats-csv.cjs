@@ -306,7 +306,9 @@ const EN = csv(EN_ENTETES, LIGNES.map((r) => { const c = r.slice(); c[3] = ROLE_
     dit(/async function ecrireAchatsImportes\(recs\)[\s\S]{0,400}modifierLigneCas\(\{[^}]*id: LIGNE_IMPORT[^}]*estampille: withOwner[\s\S]{0,120}donneesApresImport\(actuel, recs\)/.test(app), 'W2 l’écriture : lire-fusionner-réécrire (modifierLigneCas, withOwner, donneesApresImport)');
     dit(/select=achats:data->achats/.test(app) && /if \(!r\.ok\) return null;/.test(app.slice(app.indexOf('function lireAchatsImportes'), app.indexOf('function lireAchatsImportes') + 900)), 'W3 la lecture est PROJETÉE et rend null (pas su) sur un échec');
     const cpt = lire('src/ecrans/Comptabilite.jsx');
-    dit(cpt.includes("const f = fusionAchatsImportes(out, imp, { exclus: new Set([...soldTxns, ...masquesA]) });"), 'W4 la liste des achats lus reçoit les importés (sans transferts ni masqués)');
+    // (12 déc., chiffres-alignes) la fusion passe par LA règle des achats qui comptent (`achatsRetenus`, src/achatsRetenus.js), qui
+    // appelle `fusionAchatsImportes` avec les mêmes exclus (transferts + masqués) — le registre la lit aussi.
+    dit(cpt.includes("const f = achatsRetenus(out, { ventesTx: soldTxns, masques: masquesA, importes: imp });"), 'W4 la liste des achats lus reçoit les importés (sans transferts ni masqués)');
     dit(cpt.includes('|| o._suiviImporte || null'), 'W5 le suivi importé sert quand aucun colis relié ne le dit');
     dit(cpt.includes(': ventilationImport(importesParTx.get(String(tx)) || null); };'), 'W6 le reçu importé sert la règle du prix');
     dit(/fusionAchatsImportes\(out, imp, \{ exclus: achatsMasques\(\) \}\)/.test(cpt), 'W7 « Relier un achat » propose aussi les achats importés');

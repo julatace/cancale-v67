@@ -5,7 +5,7 @@ export default {
   "agir.raison.compte": "Unknown account: nothing is sent",
   "agir.raison.tout-arrete": "Everything is stopped: tap Resume",
   "agir.raison.ebay-jeton": "eBay not linked: link {compte} in Settings",
-  "agir.raison.ebay-passu": "eBay token unknown: read only",
+  "agir.raison.ebay-passu": "eBay connection to check: actions off",
   "agir.raison.version-passu": "Unknown version: update the extension",
   "agir.raison.retard": "Extension {version} too old: install {attendue}",
   "agir.raison.depassee": "Extension outdated: update it",

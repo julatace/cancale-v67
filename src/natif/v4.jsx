@@ -8,7 +8,7 @@
 //   <CourbeSept jours={[{cle,de,v}]}/>                    la courbe blanche 2 px sur 7 jours, léger dégradé, jours en 12 px
 //   <BoutonBlanc icone onClick>…</BoutonBlanc>            LE geste du jour (54, rayon plein, blanc, texte noir) ; sans geste : désactivé, à sa place
 //   <DuoCases cases={[{cle,valeur,libelle}]}/>            deux cases (rayon 22) : chiffre 26/700, libellé 13 gris DESSOUS
-//   <PhotosQuatre>…</PhotosQuatre>                        quatre photos carrées (rayon 16, 8 entre deux), les cases vides gardent leur place
+//   <PhotosQuatre>…</PhotosQuatre>                        quatre photos carrées (rayon 16, 8 entre deux), lue, une case sans vente n’est pas rendue
 //   <BarresMois mois={[{cle,libelle,v,courant}]}/>        6 barres (rayon 8), gris #2A2A30, le mois en cours blanc
 //   <ListeChiffres lignes={[{cle,libelle,valeur,bon}]}/>  le détail en liste groupée (filet #26262B), le bénéfice en vert s'il est positif
 //
@@ -19,19 +19,22 @@ import React from 'react';
 import { tr, localeCourante, monnaie, date as dateLoc } from '../i18n/index.js';
 import { cx } from './outils.js';
 import { vendReel } from '../profilVendeur.js';   // (12 déc., lot stock) la silhouette d'un article sans photo : selon ce qu'il vend
+import { LogoSite } from './LogoSite.jsx';
 import './v4.css';
 
 // LE GRAND CHIFFRE. `valeur` undefined = en lecture (squelette), null = pas su (« — »), sinon le texte du montant (sans l'unité).
-export function GrandChiffre({ libelle = '', valeur, unite = '', sous = '', ecart = null, attrs = null }) {
+// (17 déc.) `coin` : un élément posé à DROITE de la rangée du chiffre, en position absolue (la pastille « Montants cachés ») — rien ne bouge.
+export function GrandChiffre({ libelle = '', valeur, unite = '', sous = '', ecart = null, attrs = null, coin = null }) {
   const lecture = valeur === undefined;
   return (
     <section className="n-v4-heros" aria-busy={lecture ? 'true' : undefined} {...(attrs || {})}>
       <p className="n-v4-lab">{libelle}</p>
       <div className="n-v4-gros" data-v4-gros="">
         {lecture ? <span className="n-v4-os n-v4-os-gros" aria-hidden="true"/> : <>{valeur == null ? <span className="n-v4-inconnu" data-v4-inconnu="">—</span> : valeur}{valeur != null && unite ? <small>{unite}</small> : null}</>}
+        {coin ? <span className="n-v4-heros-coin">{coin}</span> : null}
       </div>
       <div className="n-v4-sous">
-        {lecture ? <span className="n-v4-os n-v4-os-sous" aria-hidden="true"/> : <>{sous}{sous && ecart ? ' · ' : ''}{ecart ? <><b className={ecart.bon ? 'n-v4-bon' : undefined}>{ecart.texte}</b>{ecart.suite ? <span className="n-v4-sous-suite"> {ecart.suite}</span> : null}</> : null}{!sous && !ecart ? ' ' : null}</>}
+        {lecture ? <span className="n-v4-os n-v4-os-sous" aria-hidden="true"/> : <>{sous}{sous && ecart ? ' · ' : ''}{ecart ? <><b className={ecart.bon ? 'n-v4-bon' : undefined} data-signe={ecart.bon ? '+' : undefined}>{ecart.texte}</b>{ecart.suite ? <span className="n-v4-sous-suite"> {ecart.suite}</span> : null}</> : null}{!sous && !ecart ? ' ' : null}</>}
       </div>
     </section>
   );
@@ -101,8 +104,14 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null }) {
       </svg>
       <EmplacementValeur valeur={tVal} date={tDate}/>
       {tj ? <span className="n-v4-touche-trait" aria-hidden="true" style={{ left: (x(ti) / W) * 100 + '%' }}>{vals[ti] != null ? <i style={{ top: y(vals[ti]) + 'px' }}/> : null}</span> : null}
+      {/* (17 déc., revue) Chaque jour a SA place, sous SON point : un repère par jour à x(i) ; un jour pas su (`null`, p. ex.
+          aujourd'hui quand des comptes manquent) n'est jamais tracé à 0 (§5) — un petit trait sur la ligne de base dit « pas su »,
+          sous sa lettre, au lieu d'une lettre seule au bout de la courbe. */}
+      {L.map((j, i) => <span key={'p' + (j ? j.de : i)} className={cx('n-v4-point', vals[i] == null && 'is-passu')} aria-hidden="true" data-v4-point={i} data-v4-point-etat={vals[i] == null ? 'passu' : 'lu'}
+        style={{ left: (L.length > 1 ? (x(i) / W) * 100 : 0) + '%', top: ((vals[i] == null ? bas : y(vals[i])) / H) * 90 + 'px' }}/>)}
       <div className="n-v4-jours" aria-hidden="true">
-        {(L.length ? L : Array.from({ length: 7 }, () => null)).map((j, i, T) => <span key={j ? 'j' + j.de : 'case' + i} className={i === T.length - 1 ? 'on' : undefined}>{j ? jourLettre(j) : ' '}</span>)}
+        {(L.length ? L : Array.from({ length: 7 }, () => null)).map((j, i, T) => <span key={j ? 'j' + j.de : 'case' + i} className={i === T.length - 1 ? 'on' : undefined} data-v4-jour={i}
+          style={{ left: (T.length > 1 ? (i / (T.length - 1)) * 100 : 0) + '%' }}>{j ? jourLettre(j) : ' '}</span>)}
       </div>
     </figure>
   );
@@ -184,7 +193,7 @@ export function DuoCases({ cases = [], attrs = null }) {
       {cases.map((c) => {
         const Tag = c.onClick ? 'button' : 'div';
         return (
-          <Tag key={c.cle} type={c.onClick ? 'button' : undefined} className="n-v4-case" onClick={c.onClick || undefined} {...(c.attrs || {})}>
+          <Tag key={c.cle} type={c.onClick ? 'button' : undefined} className="n-v4-case" onClick={c.onClick || undefined} data-v4-case={c.cle || undefined} {...(c.attrs || {})}>
             <span className="n-v4-case-v">{c.valeur === undefined ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : c.valeur == null ? '—' : c.valeur}</span>
             <span className="n-v4-case-l">{c.libelle}</span>
             {/* (10 déc., onglet eBay) Une ligne de sens sous le libellé (« avant 17 h », « 12 observateurs »), place gardée quand `sous` vaut '' : rien ne bouge. */}
@@ -205,17 +214,40 @@ export function DuoCases({ cases = [], attrs = null }) {
 export function Lab({ children, attrs = null }) { return <p className="n-v4-lab n-v4-lab-section" {...(attrs || {})}>{children}</p>; }
 
 // QUATRE PHOTOS : la rangée est réservée dès la première image. (9 déc., capture de Julien : des carrés gris vides) Une case sans
-// vente n'est dessinée qu'en lecture (`attente` : le squelette) ; lue, elle garde sa place sans rien peindre — jamais un carré vide.
+// vente n'est dessinée qu'en lecture (`attente` : le squelette) ; lue, elle n'existe pas (17 déc.) — jamais un carré vide.
 export function PhotosQuatre({ children, attrs = null, attente = false, pied = null }) {
   const enfants = React.Children.toArray(children).slice(0, 4);
   return (
     <>
       <div className="n-v4-photos" role="list" {...(attrs || {})}>
-        {[0, 1, 2, 3].map((k) => enfants[k] || <span key={'v' + k} className={cx('n-v4-ph', 'n-v4-ph-vide', !attente && 'n-v4-ph-rien')} aria-hidden="true"/>)}
+        {/* (17 déc., revue du coordinateur : un 4e carré gris vide à côté de 3 ventes) Lue, une case sans vente n'est PAS rendue : 3 ventes
+            = 3 cases (la grille garde ses 4 pistes, les cases leur taille) ; le squelette (`attente`) seul tient les 4 places. */}
+        {attente ? [0, 1, 2, 3].map((k) => enfants[k] || <span key={'v' + k} className="n-v4-ph n-v4-ph-vide" aria-hidden="true"/>) : enfants}
       </div>
       {Array.isArray(pied) ? <div className="n-v4-photos-pied" aria-hidden="true">{[0, 1, 2, 3].map((k) => <span key={k}>{pied[k] || ''}</span>)}</div> : null}
     </>
   );
+}
+
+// (17 déc., déplacée d'Aujourdhui.jsx) LA VIGNETTE D'UNE VENTE : sa photo, sinon la silhouette, le logo du site et le N° (#2212) — jamais
+// un carré vide. Ma journée et l'onglet d'un site (src/ecrans/EspaceSite.jsx) dessinent la même.
+export function VignetteVenteV4({ l, Photo = null }) {
+  const [ko, setKo] = React.useState(false);
+  React.useEffect(() => { setKo(false); }, [l.photo]);
+  // (17 déc., noir-vivant — Julien refuse les vignettes à lettre « E », « L ») Sans photo : la silhouette de chaussure de toute
+  // l'app (`SilhouetteV4`), le petit logo du site dans un coin, et le N° en petit (le pied ne montre que le prix).
+  const cleSite = (() => { const s = String(l.site || '').toLowerCase(); return s.startsWith('vinted') ? 'vinted' : s.startsWith('leboncoin') ? 'leboncoin' : s.startsWith('ebay') ? 'ebay' : s.startsWith('vestiaire') ? 'vestiaire' : ''; })();
+  const repli = (
+    <span className="n-v4-repli" data-v4-repli={l.num ? 'num' : 'silhouette'}>
+      <SilhouetteV4/>
+      {cleSite ? <span className="n-v4-repli-site"><LogoSite site={cleSite} taille={14}/></span> : null}
+      {l.num ? <span className="n-v4-repli-num">{'N° ' + l.num}</span> : null}
+    </span>
+  );
+  if (!l.photo || ko) return repli;
+  return Photo
+    ? <Photo className="n-vignette" src={l.photo} alt="" loading="lazy" decoding="async" repli={repli} onError={() => setKo(true)}/>
+    : <img className="n-vignette" src={l.photo} alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async" onError={() => setKo(true)}/>;
 }
 
 // LES 6 BARRES DES MOIS : hauteur relative au plus haut ; un mois pas su = une barre vide (pointillé), jamais une barre à 0 inventée.
@@ -240,6 +272,11 @@ export function BarresMois({ mois = [], libelle = '', attrs = null }) {
 }
 
 // LE DÉTAIL EN LISTE GROUPÉE : libellé à gauche, montant à droite ; `bon` (un bénéfice positif) en vert, seul vert de l'écran.
+// (18 déc., banc onglets-v3 V1 — Argent 1512) Le « — » d'un montant pas encore lu est SON nœud : quand le montant arrive, il le
+// REMPLACE. Écrit en texte nu, React réécrivait le même nœud texte (« — » → « 3 630 € ») ; aligné à droite dans sa case de 9ch, son
+// début glissait vers la gauche et Chromium comptait un décalage de mise en page (« Argent à venir », layout-shift > 0). Rien ne change
+// à l'écran : le même tiret, au même endroit.
+const Tiret = () => <span data-v4-tiret="">—</span>;
 export function ListeChiffres({ lignes = [], attrs = null }) {
   return (
     <div className="n-v4-rep" {...(attrs || {})}>
@@ -247,7 +284,7 @@ export function ListeChiffres({ lignes = [], attrs = null }) {
         const Tag = l.onClick ? 'button' : 'div';
         return (
           <Tag key={l.cle} type={l.onClick ? 'button' : undefined} className="n-v4-r" onClick={l.onClick || undefined} {...(l.attrs || {})}>
-            <span>{l.libelle}</span><b className={l.bon ? 'n-v4-bon' : undefined}>{l.valeur == null ? '—' : l.valeur}</b>
+            <span>{l.libelle}</span><b className={l.bon ? 'n-v4-bon' : undefined} data-signe={l.bon ? '+' : undefined}>{l.valeur == null || l.valeur === '—' ? <Tiret/> : l.valeur}</b>
           </Tag>
         );
       })}

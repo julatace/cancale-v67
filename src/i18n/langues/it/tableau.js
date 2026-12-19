@@ -1,6 +1,6 @@
 // (19 nov. soir) Le tableau de travail des listes (src/natif/TableauTravail.jsx, NATIF.md §2 bis) et Automatisations.
 export default {
-  "tableau.maj.lecture": "Caricamento…",
+  "tableau.maj.lecture": "Aggiornamento…",
   "tableau.maj.passu": "Non ancora letto",
   "tableau.maj.instant": "Adesso",
   "tableau.maj.min": "Aggiornato {n} min fa",
@@ -404,4 +404,8 @@ export default {
   "la.inv.lotSans": "Lotto · {k} collegato/i: scegli l’articolo successivo",
   "tableau.pilule.tous": "Tutti",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
   "av.arriveA": "Arriva a {point}",   // (13 déc.) le point relais d'arrivée d'un achat (lecteur d'écran)
+  // (18 déc., rangees-articles) le moment d'une ligne, comme Kops
+  "tableau.quand.instant": "adesso",
+  "tableau.quand.min": "{n} min fa",
+  "tableau.quand.h": "{n} h fa",
 };

@@ -54,7 +54,13 @@ async function verifier({ memoSrc, comptaSrc, appSrc }, dire) {
   const a = S.indexOf('if (tableauAchats && !modeRetraits && !achatsVidePur) {');
   const b = a < 0 ? -1 : S.indexOf('const enCoursA', a);
   const fin = b < 0 ? -1 : S.indexOf('\n', b);
-  const bloc = a >= 0 && fin > a ? S.slice(a, fin) : '';
+  // (17 déc., train #2226) Les lignes du tableau sont bâties dans `lignesAchatsCalc` (déplacées telles quelles par #2185,
+  // demarrage-leger) : le bloc jugé = le tableau + le corps de ce calcul, sinon B3/B4 ne regardent plus les lignes.
+  const c0 = S.indexOf('const lignesAchatsCalc = () => {');
+  const c1 = c0 < 0 ? -1 : S.indexOf('\n  };\n', c0);
+  const calc = c0 >= 0 && c1 > c0 ? S.slice(c0, c1) : '';
+  const bloc = a >= 0 && fin > a ? S.slice(a, fin) + '\n' + calc : '';
+  dit(!S.includes('const lignesAchatsCalc') || !!calc, 'B0b le calcul des lignes (lignesAchatsCalc) est trouvé');
   dit(!!bloc, 'B0 le bloc du tableau d\'Achats est trouvé');
   dit(/const couleursDuTitre = memoParTexte\(\(t\) => extractColors\(t\)\)/.test(S) && /import \{ memoParTexte \} from '\.\.\/memoParTexte\.js'/.test(S), 'B1 couleursDuTitre = memoParTexte(extractColors)');
   dit(/const nomCpt = \(acc\) => \{[^\n]*accNameOf\(acc\)/.test(bloc), 'B2 nomCpt lit le nom par la règle accNameOf, une fois par compte');
@@ -72,7 +78,7 @@ async function verifier({ memoSrc, comptaSrc, appSrc }, dire) {
     const muts = [
       ['copie partagée', { memoSrc: base.memoSrc.replace('return Array.isArray(v) ? v.slice() : v;', 'return v;') }],
       ['mémoire qui ignore le texte', { memoSrc: base.memoSrc.replace("const k = texte == null ? '' : String(texte);", "const k = '';") }],
-      ['accNameOf remis par ligne', { comptaSrc: base.comptaSrc.replace("compte: o._acc ? nomCpt(o._acc) : '', etape", "compte: o._acc ? accNameOf(o._acc) : '', etape") }],
+      ['accNameOf remis par ligne', { comptaSrc: base.comptaSrc.replace("compte: o._acc ? nomCpt(o._acc) : '', compteCle", "compte: o._acc ? accNameOf(o._acc) : '', compteCle") }],
       ['extractColors remis par ligne', { comptaSrc: base.comptaSrc.replace('const c = couleursDuTitre(titre);', 'const c = extractColors(titre);') }],
     ];
     for (const [nom, m] of muts) {
