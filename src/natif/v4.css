@@ -820,4 +820,6 @@
   color: var(--n-v3-encre, inherit) !important; font-size: 15px !important; font-weight: 600 !important; white-space: nowrap !important; overflow: visible !important; }
 :root:root body .n-v3-tete .n-barre-droite > button.v2-ach-filtres::before { inset: 4px 2px !important; border-radius: 999px !important; }
 :root:root body .n-v3-tete .n-barre-droite > button.v2-ach-filtres:active { transform: scale(.97) !important; }
+  /* le trait dessiné (::before) est plein et positionné : le mot et l'icône passent devant */
+  :root:root body .n-v3-tete .n-barre-droite > button.v2-ach-filtres > * { position: relative !important; z-index: 1 !important; }
 }
