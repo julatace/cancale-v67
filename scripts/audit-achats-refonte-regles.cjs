@@ -69,6 +69,15 @@ const STATUT_RELAIS = "La livraison n'a pas encore eu lieu - colis déposé en b
   dit(ld ? ld('Relais seul') === null && ld('') === null : false, 'P3 un nom seul ⇒ rien');
   dit(/lieu: eS\.relais \|\| \(su \? lieuMail\.get\(su\)/.test(C) && /lieuMail\.set\(k, lm\)/.test(C) && /sensColis\(tm, suivisEnvoyes\) === 'sortant'/.test(C), 'P4 la publication lit l’e-mail de SON n° (entrant), après le point posé par Vinted');
 
+  console.log('— V. « À vérifier » : chaque raison dite, une seule ligne');
+  const RV = await imp('src/retraitsVue.js');
+  const mv = typeof RV.mentionVerif === 'function' ? RV.mentionVerif : () => 'autre';
+  dit(mv({ aVerifier: true, raisonCode: 'sms_inconnu' }) !== 'autre' && mv({ aVerifier: true, raisonCode: 'sans_suivi' }) !== 'autre', 'V1 « SMS pas relié » et « e-mail sans n° » disent LEUR raison (avant : « À vérifier » nu)');
+  const V3 = sansCommentaires(lire('src/natif/ecrans/AchatsV3.jsx'));
+  dit(/'sms-inconnu': 'retraits\.m\.smsInconnu'/.test(V3) && /'sans-suivi': 'retraits\.m\.sansSuivi'/.test(V3), 'V2 la vitrine traduit ces deux raisons');
+  const AR = sansCommentaires(lire('src/designV2/ARegler.jsx')), APP = sansCommentaires(lire('src/App.jsx'));
+  dit(/sans\.includes\(/.test(AR) && /SANS_REGLER_VITRINE = \['retrait-a-verifier', 'retrait-en-verification'\]/.test(APP) && /sans=\{t === 'achats' && vitrineAchatsCoque \? SANS_REGLER_VITRINE/.test(APP), 'V3 « À régler » ne redit pas « colis à vérifier » sur la vitrine d’Achats');
+
   console.log(ko ? `\n❌ ${ko} contrôle(s) rouge(s).` : `\n✅ Les règles derrière Achats tiennent (${ok}).`);
   process.exit(ko ? 1 : 0);
 })();

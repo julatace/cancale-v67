@@ -161,5 +161,12 @@ export default {
   "vpr.titre": "Tus ventas no están al día",
   "vpr.texte": "{nom}: última actualización el {date}. Pueden faltar las ventas posteriores.",
   "vpr.email": {"one": "{n} venta recibida por correo desde entonces.", "other": "{n} ventas recibidas por correo desde entonces."},
-  "vpr.geste": "Abre tus ventas en Vinted, con la extensión VRM al día. VRM las recupera solo."
+  "vpr.geste": "Abre tus ventas en Vinted, con la extensión VRM al día. VRM las recupera solo.",
+  "av3.filtres": "Filtros",
+  "av3.tete.titre": {"one": "{n} paquete por recoger", "other": "{n} paquetes por recoger"},
+  "av3.tete.points": {"one": "{n} punto", "other": "{n} puntos"},
+  "av3.tete.presse": "Lo más urgente: {point}",
+  "av3.tete.codes": "Códigos",
+  "av3.tete.agence": "Retenido en una agencia Chronopost, no en tu punto de recogida",
+  "av3.tete.jours": "en {n} d"
 };

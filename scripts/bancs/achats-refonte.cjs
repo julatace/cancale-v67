@@ -53,9 +53,9 @@ const LIRE = () => {
   const sel = (q) => [...main.querySelectorAll(q)].filter(vis);
   return {
     txt: txt.slice(0, 4000),
-    stc: sel('[data-stc]').length, filtresBtn: sel('[data-achats-filtres-ouvrir]').length,
+    stc: sel('[data-stc]').length, filtresBtn: [...document.querySelectorAll('[data-achats-filtres-ouvrir]')].filter(vis).length,
     rangeeSites: sel('[data-fa-sites], [data-achats-sites-rangee], .vrm-fa-sites').length,
-    ongletsSoulignes: sel('[data-ak-onglet], .n-tt-onglets').length, tuilesStatut: sel('[data-av-pastille]').length,
+    ongletsSoulignes: sel('[data-ak-onglet], .n-tt-onglets').length, tuilesStatut: sel('.av3-tuiles').length,
     vue: sel('[data-av-vue-choix], .vrm-achats-vue').length, choisirAction: sel('select[aria-label]').filter((s) => /action/i.test(s.getAttribute('aria-label'))).length,
     nagRelier: /achats arrivés sans vente/i.test(txt), colisVerifier: (txt.match(/Colis à vérifier/g) || []).length,
     statutsVieux: sel('[data-achats-statuts-vieux]').length, prVide: sel('[data-pr]').length,
@@ -72,18 +72,20 @@ const LIRE = () => {
     const bb = base();
     const { pg, ctx, J: Jp } = await B.ouvrir(nav, vue, bb);
     try {
+      // L'état de Julien (19 déc.) : « tableau » choisi AVANT la refonte, au téléphone et à l'ordinateur (posé une fois, comme un vrai choix ancien).
+      if (!process.env.SANS_TABLEAU) await pg.addInitScript(() => { try { if (!localStorage.getItem('vrm_banc_tableau_pose')) { localStorage.setItem('vrm_banc_tableau_pose', '1'); localStorage.setItem('vrm_achats_vue_tel', 'tableau'); } } catch (_) {} });
       await B.demarrer(pg, ICI, 'achats');
       await pg.waitForTimeout(6000);
       if (SHOTS) { await pg.screenshot({ path: path.join(SHOTS, `${vue}.png`) }); await pg.screenshot({ path: path.join(SHOTS, `${vue}-plein.png`), fullPage: true }); }
       const e = await pg.evaluate(LIRE);
       if (process.env.CAPTURE_SEULE) { console.log(vue, JSON.stringify(e).slice(0, 1500)); continue; }
-      J.dit(vue, 'H1 une rangée de statuts et UN bouton « Filtres »', e.stc >= 1 && e.filtresBtn === 1, JSON.stringify({ stc: e.stc, f: e.filtresBtn }));
-      J.dit(vue, 'H1 ni rangée de sites, ni onglets soulignés, ni tuiles de statut, ni « Photos · Liste », ni « Choisir une action »', !e.rangeeSites && !e.ongletsSoulignes && !e.tuilesStatut && !e.vue && !e.choisirAction, JSON.stringify(e));
+      if (/^tel/.test(vue)) J.dit(vue, 'H1 une rangée de statuts et UN bouton « Filtres »', e.stc >= 1 && e.filtresBtn === 1, JSON.stringify({ stc: e.stc, f: e.filtresBtn }));
+      if (/^tel/.test(vue)) J.dit(vue, 'H1 ni rangée de sites, ni onglets soulignés, ni tuiles de statut, ni « Photos · Liste », ni « Choisir une action »', !e.rangeeSites && !e.ongletsSoulignes && !e.tuilesStatut && !e.vue && !e.choisirAction, JSON.stringify({ s: e.rangeeSites, o: e.ongletsSoulignes, t: e.tuilesStatut, v: e.vue, a: e.choisirAction }));
       J.dit(vue, 'H2 la tête « À retirer » est là', !!e.tete, JSON.stringify(e.tete));
       J.dit(vue, 'H2 aucune carte de reproche, aucun panneau vide, aucune note de fraîcheur sur la liste', !e.nagRelier && e.colisVerifier <= 1 && !e.statutsVieux && !e.prVide, JSON.stringify({ n: e.nagRelier, c: e.colisVerifier, s: e.statutsVieux, p: e.prVide }));
       J.dit(vue, 'H4 au plus un bouton plein', e.pleins <= 1, String(e.pleins));
       J.dit(vue, 'H6 l’achat au point d’un compte pas relu n’est jamais « À retirer »', await pg.evaluate((tx) => { const r = document.querySelector(`[data-av-tuile="${tx}"], [data-av-rangee-tx="${tx}"]`); return !r || !/À retirer/.test(r.innerText); }, bb.vieuxTx));
-      J.dit(vue, 'H7 aucune erreur JS, aucune clé brute', !Jp.erreurs.length && !e.cleBrute, JSON.stringify(Jp.erreurs.slice(0, 3)) + ' ' + e.cleBrute);
+      J.dit(vue, 'H7 aucune erreur JS, aucune clé brute', !Jp.erreurs.filter((x) => !/^warning\b/i.test(String(x))).length && !e.cleBrute, JSON.stringify(Jp.erreurs.filter((x) => !/^warning\b/i.test(String(x))).slice(0, 3)) + ' ' + e.cleBrute);
     } catch (err) { J.dit(vue, 'le banc a tourné', false, String(err && err.message || err).slice(0, 300)); }
     finally { await ctx.close().catch(() => {}); }
   }

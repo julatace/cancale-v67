@@ -84,6 +84,8 @@ export default {
   "retraits.m.transporteur": "El transportista indica algo · a comprobar",
   "retraits.m.doute": "Quizá el mismo paquete que otro · a comprobar",
   "retraits.m.autre": "A comprobar",
+  "retraits.m.smsInconnu": "SMS aún no vinculado a un paquete · por verificar",
+  "retraits.m.sansSuivi": "E-mail sin número de seguimiento · verifica el punto",
   "retraits.m.horsCompte": "No cuenta en «por recoger»: código y QR se guardan hasta que algo pruebe que se recogió o se devolvió.",
   "retraits.m.horsCompteCourt": "No cuenta en «por recoger».",
   "retraits.v.nVerif": {"one": "{n} a comprobar", "other": "{n} a comprobar"},

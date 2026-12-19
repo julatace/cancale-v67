@@ -161,5 +161,12 @@ export default {
   "vpr.titre": "Deine Verkäufe sind nicht aktuell",
   "vpr.texte": "{nom}: zuletzt aktualisiert am {date}. Spätere Verkäufe können fehlen.",
   "vpr.email": {"one": "{n} Verkauf seitdem per E-Mail erhalten.", "other": "{n} Verkäufe seitdem per E-Mail erhalten."},
-  "vpr.geste": "Öffne deine Verkäufe auf Vinted, mit aktueller VRM-Erweiterung. VRM holt sie selbst."
+  "vpr.geste": "Öffne deine Verkäufe auf Vinted, mit aktueller VRM-Erweiterung. VRM holt sie selbst.",
+  "av3.filtres": "Filter",
+  "av3.tete.titre": {"one": "{n} Paket abzuholen", "other": "{n} Pakete abzuholen"},
+  "av3.tete.points": {"one": "{n} Abholpunkt", "other": "{n} Abholpunkte"},
+  "av3.tete.presse": "Am dringendsten: {point}",
+  "av3.tete.codes": "Codes",
+  "av3.tete.agence": "In einer Chronopost-Filiale, nicht an deinem Abholpunkt",
+  "av3.tete.jours": "in {n} T"
 };

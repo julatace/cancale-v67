@@ -84,6 +84,8 @@ export default {
   "retraits.m.transporteur": "Il corriere segnala qualcosa · da verificare",
   "retraits.m.doute": "Forse lo stesso pacco di un altro · da verificare",
   "retraits.m.autre": "Da verificare",
+  "retraits.m.smsInconnu": "SMS non ancora collegato a un pacco · da verificare",
+  "retraits.m.sansSuivi": "E-mail senza numero di tracciamento · verifica il punto",
   "retraits.m.horsCompte": "Non contato in «da ritirare»: codice e QR restano finché nulla prova che è stato ritirato o rispedito.",
   "retraits.m.horsCompteCourt": "Non contato in «da ritirare».",
   "retraits.v.nVerif": {"one": "{n} da verificare", "other": "{n} da verificare"},

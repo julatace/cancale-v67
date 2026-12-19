@@ -161,5 +161,12 @@ export default {
   "vpr.titre": "Le tue vendite non sono aggiornate",
   "vpr.texte": "{nom}: ultimo aggiornamento il {date}. Le vendite successive possono mancare.",
   "vpr.email": {"one": "{n} vendita ricevuta via e-mail da allora.", "other": "{n} vendite ricevute via e-mail da allora."},
-  "vpr.geste": "Apri le tue vendite su Vinted, con l’estensione VRM aggiornata. VRM le recupera da solo."
+  "vpr.geste": "Apri le tue vendite su Vinted, con l’estensione VRM aggiornata. VRM le recupera da solo.",
+  "av3.filtres": "Filtri",
+  "av3.tete.titre": {"one": "{n} pacco da ritirare", "other": "{n} pacchi da ritirare"},
+  "av3.tete.points": {"one": "{n} punto", "other": "{n} punti"},
+  "av3.tete.presse": "Il più urgente: {point}",
+  "av3.tete.codes": "Codici",
+  "av3.tete.agence": "Trattenuto in un'agenzia Chronopost, non al tuo punto di ritiro",
+  "av3.tete.jours": "tra {n} g"
 };

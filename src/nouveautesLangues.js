@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'achats-refonte': {
+    en: ['Clearer Purchases', 'What awaits you on top, one Filters button.'],
+    es: ['Compras más claras', 'Lo que te espera arriba, un solo botón Filtros.'],
+    it: ['Acquisti più chiari', 'Ciò che ti aspetta in alto, un solo pulsante Filtri.'],
+    de: ['Klarere Einkäufe', 'Was auf dich wartet, oben; ein einziger Filter-Knopf.'],
+  },
   'retrait-meme-point': {
     en: ['One pickup point, one card', 'The same parcel seen twice now counts once.'],
     es: ['Un punto de recogida, una sola tarjeta', 'El mismo paquete visto dos veces cuenta una vez.'],

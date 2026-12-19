@@ -84,6 +84,8 @@ export default {
   "retraits.m.transporteur": "Der Zusteller meldet etwas · prüfen",
   "retraits.m.doute": "Vielleicht dasselbe Paket wie ein anderes · prüfen",
   "retraits.m.autre": "Prüfen",
+  "retraits.m.smsInconnu": "SMS noch keinem Paket zugeordnet · zu prüfen",
+  "retraits.m.sansSuivi": "E-Mail ohne Sendungsnummer · Abholpunkt prüfen",
   "retraits.m.horsCompte": "Nicht bei „abzuholen“ gezählt: Code und QR bleiben, bis etwas beweist, dass es abgeholt oder zurückgeschickt wurde.",
   "retraits.m.horsCompteCourt": "Nicht bei „abzuholen“ gezählt.",
   "retraits.v.nVerif": {"one": "{n} zu prüfen", "other": "{n} zu prüfen"},

@@ -324,3 +324,25 @@ html:root:root body .av3-tt .av3-tt-rangee { display: grid !important; grid-temp
 .av3-tt-titre { font-size: 14px; }
 @media (max-width: 1279px) { .av3-tt-tete, html:root:root body .av3-tt .av3-tt-rangee { grid-template-columns: minmax(0, 3fr) minmax(0, 1.4fr) minmax(0, 1.5fr) 88px !important; } .av3-tt-etat { display: none !important; } }
 }
+
+/* (19 déc., refonte d'Achats) LA TÊTE « À retirer » : ce qui l'attend, d'un coup d'œil — le nombre, ses points, le plus pressé, UN
+   geste plein (« Codes »). Une carte calme : surface, aucun orange, l'encre pour le geste. */
+:root:root body .av3-tete { display: flex !important; align-items: center !important; gap: 14px !important; margin: 4px 22px 20px !important; padding: 16px !important;
+  border-radius: 16px !important; background: var(--n-v3-surface, var(--n-carte)) !important; color: var(--n-v3-encre, inherit) !important;
+  box-shadow: var(--n-v3-relief, 0 0 0 .5px rgb(0 0 0 / .08)) !important; animation: av3-tete-entre 240ms cubic-bezier(.23, 1, .32, 1) both; }
+:root:root body .av3-ordi .av3-tete { margin: 0 0 16px !important; }
+:root:root body .av3-tete-texte { flex: 1 1 auto !important; min-width: 0 !important; }
+:root:root body .av3-tete-titre { margin: 0 !important; font-size: 20px !important; line-height: 1.2 !important; font-weight: 700 !important; letter-spacing: -.01em !important; font-variant-numeric: tabular-nums !important; }
+:root:root body .av3-tete-sous { margin: 4px 0 0 !important; font-size: 13px !important; line-height: 1.35 !important; color: var(--n-v3-gris, #8a8a90) !important;
+  overflow: hidden !important; text-overflow: ellipsis !important; display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; }
+:root:root body .av3-tete-note, :root:root body .av3-point-agence { margin: 6px 0 0 !important; font-size: 13px !important; line-height: 1.35 !important; font-weight: 600 !important; color: var(--n-v3-encre, inherit) !important; }
+:root:root body .av3-point-agence { margin: -4px 22px 8px !important; }
+:root:root body .av3-ordi .av3-point-agence { margin: -2px 0 8px !important; }
+:root:root body .av3-tete .av3-tete-codes { flex: 0 0 auto !important; display: inline-flex !important; flex-direction: row !important; white-space: nowrap !important; align-items: center !important; justify-content: center !important; gap: 8px !important;
+  width: auto !important; height: 44px !important; min-width: 0 !important; min-height: 44px !important; padding: 0 18px !important; border: 0 !important; border-radius: 22px !important;
+  background: var(--n-plein, var(--n-v3-encre, #16181D)) !important; color: var(--n-plein-texte, var(--n-v3-surface, #fff)) !important; font-size: 15px !important; font-weight: 600 !important;
+  cursor: pointer !important; transition: transform 120ms ease-out !important; -webkit-tap-highlight-color: transparent; }
+:root:root body .av3-tete .av3-tete-codes:active { transform: scale(.97) !important; }
+:root:root body .av3-colis-ic { color: var(--n-v3-gris, #8a8a90) !important; background: var(--n-v3-surface-2, rgb(127 127 127 / .12)) !important; border-radius: 10px !important; }
+@keyframes av3-tete-entre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { :root:root body .av3-tete { animation: av3-tete-fondu 160ms ease both; } @keyframes av3-tete-fondu { from { opacity: 0; } to { opacity: 1; } } }

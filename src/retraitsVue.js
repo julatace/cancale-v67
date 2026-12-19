@@ -94,6 +94,9 @@ export function mentionVerif(x) {
   if (r === 'sans_code') return 'sans-code';
   if (r === 'transporteur') return 'transporteur';
   if (r === 'doute_meme_relais') return 'doute';
+  // (19 déc.) les deux états qui tombaient sur un « À vérifier » sans raison
+  if (r === 'sms_inconnu') return 'sms-inconnu';
+  if (r === 'sans_suivi') return 'sans-suivi';
   return 'autre';
 }
 

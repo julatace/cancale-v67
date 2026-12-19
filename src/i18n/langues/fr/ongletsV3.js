@@ -161,5 +161,12 @@ export default {
   "vpr.titre": "Tes ventes ne sont pas à jour",
   "vpr.texte": "{nom} : dernière mise à jour le {date}. Les ventes arrivées depuis peuvent manquer.",
   "vpr.email": {"one": "{n} vente reçue par e-mail depuis.", "other": "{n} ventes reçues par e-mail depuis."},
-  "vpr.geste": "Ouvre tes ventes sur Vinted, avec l’extension VRM à jour. VRM les récupère seul."
+  "vpr.geste": "Ouvre tes ventes sur Vinted, avec l’extension VRM à jour. VRM les récupère seul.",
+  "av3.filtres": "Filtres",
+  "av3.tete.titre": {"one": "{n} colis à retirer", "other": "{n} colis à retirer"},
+  "av3.tete.points": {"one": "{n} point", "other": "{n} points"},
+  "av3.tete.presse": "Le plus pressé : {point}",
+  "av3.tete.codes": "Codes",
+  "av3.tete.agence": "Gardé en agence Chronopost, pas à ton point relais",
+  "av3.tete.jours": "dans {n} j"
 };
