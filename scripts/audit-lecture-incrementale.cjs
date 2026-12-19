@@ -143,7 +143,10 @@ function monter(o = {}) {
   };
   vm.runInContext('(function(){ var r = Date.now; Date.now = function(){ return r() + (globalThis.__decalage || 0); }; })();', f.ctx);
   f.ctx.__decalage = 0;
-  f.ctx.setTimeout = ((st) => (fn, ms) => st(fn, (ms || 0) >= 1000 ? 5 : Math.min(ms || 0, 2)))(setTimeout);
+  // Le temps du fond est COMPRESSÉ, mais l'ordre des délais est gardé : un garde-fou (`avecDelai` 8 s, `relaisPret` 3 s)
+  //   réduit à 5 ms perdait la course contre la réponse du faux onglet sur une machine chargée (« pas su » au hasard,
+  //   mesuré le 19 déc. sur le train 3) ; divisé par 50, il reste au-dessus de toute réponse du banc.
+  f.ctx.setTimeout = ((st) => (fn, ms) => st(fn, (ms || 0) >= 1000 ? Math.round(ms / 50) : Math.min(ms || 0, 2)))(setTimeout);
   f.ctx.domaineVintedOuvert = async () => domaine;
   f.ctx.compteConnecte = async () => UID;
   f.ctx.compteOngletCapte = async () => ({ p: 'vinted', id: UID });
