@@ -41,8 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
-  // (19 déc., onglets-sites) Un seul site ⇒ aucun onglet de site ; plusieurs ⇒ l'onglet d'un site ne montre que ce qui lui est propre.
-  { id: 'onglets-sites', date: '2026-12-19', titre: 'Un onglet par site, seulement si utile', phrase: 'Un seul site : tout est global. Plusieurs : l’essentiel de chacun.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (19 déc., onglets-sites) Barre fixe pour tous ; plusieurs sites prouvés ⇒ un groupe « Sites » dans Plus, l'essentiel de chacun.
+  { id: 'onglets-sites', date: '2026-12-19', titre: 'Tes sites rangés dans Plus', phrase: 'La barre ne change plus. Plusieurs sites : le groupe Sites.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (18 déc., republier-choix, ext. 5.705 `repubchoix`) Julien : « demander si elle veut que VRM publie tout de suite ou […] brouillon ».
   { id: 'republier-choix', date: '2026-12-18', titre: 'Republier : tout de suite ou brouillon', phrase: 'Un toucher : en ligne vite, après ton délai, ou brouillon.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (18 déc., ebay-direct-defaut) Julien : « Active les notifications eBay en temps réel » — allumé par défaut, éteignable.

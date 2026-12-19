@@ -7,10 +7,10 @@
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
   'onglets-sites': {
-    en: ['One tab per site, only when useful', 'One site: everything is global. Several: the essentials of each.'],
-    es: ['Una pestaña por sitio, solo si sirve', 'Un solo sitio: todo es global. Varios: lo esencial de cada uno.'],
-    it: ['Una scheda per sito, solo se utile', 'Un solo sito: tutto è globale. Più siti: l’essenziale di ognuno.'],
-    de: ['Ein Tab pro Seite, nur wenn nützlich', 'Eine Seite: alles global. Mehrere: das Wichtigste von jeder.'],
+    en: ['Your sites, grouped in More', 'The bar stays the same. Several sites: the Sites group.'],
+    es: ['Tus sitios, agrupados en Más', 'La barra ya no cambia. Varios sitios: el grupo Sitios.'],
+    it: ['I tuoi siti, raccolti in Altro', 'La barra non cambia più. Più siti: il gruppo Siti.'],
+    de: ['Deine Plattformen unter Mehr', 'Die Leiste bleibt gleich. Mehrere: die Gruppe Plattformen.'],
   },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],
