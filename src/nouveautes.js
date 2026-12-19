@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (19 déc., style-mes-chiffres) Julien : « c'est ça que je veux pour le site » — docs/design/STYLE-MES-CHIFFRES.md.
+  { id: 'style-mes-chiffres', date: '2026-12-19', titre: 'Le style de Mes chiffres partout', phrase: 'Choix en rail, tuiles plus claires, mêmes pièces partout.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., stats-vendeur) Julien : « améliore tout ce qui est statistique chez l'utilisateur » — docs/passation/2026-12-19-stats-vendeur.md.
   { id: 'mes-chiffres', date: '2026-12-19', titre: 'Mes chiffres : tes statistiques, tous sites', phrase: 'Panier, délai, bénéfice, pays, favoris : chaque nombre se touche.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-svd-entree]' },
   // (18 déc., republier-choix, ext. 5.705 `repubchoix`) Julien : « demander si elle veut que VRM publie tout de suite ou […] brouillon ».

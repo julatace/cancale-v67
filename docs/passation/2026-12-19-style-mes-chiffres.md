@@ -1,0 +1,45 @@
+# 19 déc. 2026 — Le style de « Mes chiffres » partout (branche `claude/style-mes-chiffres-19dec`)
+
+## La demande
+Julien, devant les captures de la page « Mes chiffres » (PR #2282, branche `claude/stats-vendeur-19dec`) :
+« J'aime bien les nouvelles planches, c'est ça que je veux pour le site. » Phase 1 : une proposition (contrat, pièces
+partagées, écrans rendus) montrée sur une planche avant / après. **Rien n'est fusionné sans son OK sur la planche.**
+
+## Ce qui a été mesuré d'abord
+Rendu « comme Julien » (`_comme-julien.cjs`, données inventées) d'Aujourd'hui, Annonces, Ventes, Colis (`cat_bord` = Ventes),
+Messages, Argent à 390 sombre, 1512 sombre, 390 clair. Constat : l'app est DÉJÀ sur le v4 (fond #0B0B0D, cartes #17171A,
+`GrandChiffre`) — Mes chiffres en est bâti. Les écarts visibles avec la planche :
+1. les choix exclusifs (En ligne · Brouillons · Toutes ; Toutes · Offres · Non lues ; Mois · Année · Déclarer) en **pilules
+   blanches** au lieu du **rail** de la période de Mes chiffres ;
+2. les cases d'Aujourd'hui (En attente · Disponible) **valeur en haut, libellé dessous**, « € » de la même taille — la case de
+   Mes chiffres met le libellé en haut et le « € » petit et gris ;
+3. un défaut réel : Argent à 390, « Vendu en décembre · 2 106,00 € · une partie pas encore récupérée » **sortait de sa carte**
+   (la piste de la grille `.n-v4-rep` se calait sur le contenu sans retour à la ligne).
+
+## Ce qui est fait
+- `docs/design/STYLE-MES-CHIFFRES.md` : jetons (tous existants, `--n-v3-*`), typo, formes, composants, ce que chaque écran prend.
+- `src/natif/chiffres.jsx` + `chiffres.css` : `Tuile`, `Tuiles`, `SegmentPeriode`, `PuceFiltre`, `Rangs`, `Batons` SORTIS tels
+  quels de `StatsVendeur.jsx` / `v4-argent.css` (même DOM, mêmes classes `svd-*`, mêmes data-*) ; Mes chiffres les importe.
+  L'agent d'Achats (`claude/achats-refonte-19dec`) peut les prendre.
+- `GrandChiffre` porte `data-mc-heros` / `data-mc-heros-val` ; `DuoCases` `data-mc-tuile*` et le « € » en `<small>` (le texte
+  reste « 366,50 € » : « Cacher les montants » masque le nombre et son unité ensemble, `masquerSuite`).
+- `Segmente` porte `data-n-seg-nb` (le nombre de choix).
+- `src/natif/style-mc.css`, importé en tout dernier (couche `vrm-v3`, html + :root ×7, au-dessus d'ordi-sobre ×6) :
+  §1 rail pour `Segmente` forme « pilules » de 2 à 4 choix (au-delà, la rangée de puces reste : c'est la rangée « Ce qui
+  marche » de Mes chiffres) ; §2 anatomie de tuile pour `.n-v4-case` (hauteur fixe 97 gardée) ; §3 Argent dans sa carte (la
+  couverture va à la ligne, rien n'est coupé, `.n-v4-rep` en `minmax(0, 1fr)`).
+- Ligne « Quoi de neuf » `style-mes-chiffres` (5 langues).
+- Banc `scripts/bancs/style-mes-chiffres.cjs` (S1–S6, voir le contrat §6) ; `SHOTS=<dossier>` écrit les captures.
+
+## Ce qui n'est PAS fait (et pourquoi)
+- Achats : refonte d'un autre agent, pas touché.
+- Ventes : la rangée En cours · Terminées · Annulées · Retours · Toutes (5 choix, comptes) reste en puces ; les rangées de vente
+  (titre 17 sur deux lignes) restent celles du v4 validé le 9 déc. — un changement de rangée demande son avis sur la planche.
+- Les grands titres (34/700) restent : Mes chiffres est une page poussée (titre 22 dans sa barre), les onglets gardent le grand titre iOS.
+- Aucun nombre n'a changé de format (les centimes du héros d'Aujourd'hui restent).
+
+## Planche
+`scratchpad/style-mc/planche.png` de la session (avant / après par écran, 390 sombre, 1512 sombre, 390 clair) — non versionnée.
+
+## Geste de Julien
+Regarder la planche, dire OK (ou ce qui ne va pas) ; la PR ne se fusionne qu'après.

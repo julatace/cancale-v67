@@ -12,7 +12,7 @@
        pilules reste (c'est la rangée « Ce qui marche » de Mes chiffres). Cible 44 px par ::after, la partie peinte reste dans le rail.
    2 · LA TUILE. `DuoCases` (`.n-v4-case` : Aujourd'hui En attente · Disponible, eBay, Argent…) prend l'anatomie de la case de
        Mes chiffres : libellé 13 gris EN HAUT, valeur 24/700, une ligne 12 gris ; rayon 18 ; même hauteur fixe (97 px).
-   3 · Argent (390) : « Vendu en … » ne sort plus de sa carte (la couverture se coupe en « … », le montant jamais).
+   3 · Argent (390) : « Vendu en … » ne sort plus de sa carte (la couverture va à la ligne, rien n'est coupé).
    ════════════════════════════════════════════════════════════════════════════ */
 @layer vrm-v3 {
   /* ── 1 · LE RAIL SEGMENTÉ ─────────────────────────────────────────────────── */
@@ -57,7 +57,10 @@
   html:root:root:root:root:root:root:root body .n-v4-r[data-arg-benef-lignes] > span:first-child { flex: none !important; }
   html:root:root:root:root:root:root:root body .n-v4-r[data-arg-benef-lignes] > b { flex: 1 1 auto !important; min-width: 0 !important; overflow: hidden !important; }
   html:root:root:root:root:root:root:root body .n-v4-r[data-arg-benef-lignes] .n-v4a-benef { display: block !important; min-width: 0 !important; }
-  html:root:root:root:root:root:root:root body .n-v4-r[data-arg-benef-lignes] .n-v4a-benef small { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  html:root:root:root:root:root:root:root body .n-v4-r[data-arg-benef-lignes] .n-v4a-benef small { white-space: normal !important; overflow-wrap: anywhere !important; }
+  /* La couverture va à la ligne plutôt que de sortir (ou d'être coupée) : la rangée grandit d'autant, jamais moins que sa hauteur v4. */
+  html:root:root:root:root:root:root:root body .n-v4-r[data-arg-benef-lignes="2"] { height: auto !important; min-height: 64px !important; padding-block: 10px !important; box-sizing: border-box !important; }
+  html:root:root:root:root:root:root:root body .n-v4-r[data-arg-benef-lignes="3"] { height: auto !important; min-height: 82px !important; padding-block: 10px !important; box-sizing: border-box !important; }
 }
 /* L'ordinateur : le rail prend la largeur de ses mots (cases égales), jamais 1 500 px — comme la période de Mes chiffres. */
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
