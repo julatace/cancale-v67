@@ -15797,7 +15797,7 @@ function dernierePageCommandes(json, page, parPage) {
 // La mémoire (`vrmCmdConnus`, chrome.storage.local, §4.9) : par compte et par type,
 // `complet` et l'état des 1 500 dernières transactions lues (n° → statut).
 const CMD_CONNUS = 'vrmCmdConnus';
-const CMD_CONNUS_MAX = 1500;
+const CMD_CONNUS_MAX = 3000;   // 5.719 : 1 500 < 2 083 achats mesurés sur son grand compte
 function etatCommande(o) { return String((o && o.transaction_user_status) || '') + '|' + String((o && o.status) || ''); }
 function commandeFinie(etat) { return /^(completed|failed)\|/.test(String(etat || '')); }
 // Assez lu ? `inc` = { complet, etats } · `vus` : les n° déjà lus dans CETTE lecture.
@@ -15826,18 +15826,95 @@ async function incCommandes(uid, type) {
 }
 // Une lecture RANGÉE (écrite ou déjà identique en base) : la mémoire apprend ses états ;
 // `finNaturelle` (la dernière page atteinte d'elle-même) la rend complète.
-async function noterCommandesConnues(uid, type, lot, finNaturelle) {
+// 5.719 (`lecturenouveau`) : `opts` = { recents, reprise, tourFini, completBase } (la liste de « Mes commandes », voir
+//   <lecture-nouveau-regle>). `recents` : les N premières lignes du lot sont celles de la tête (pages 1…) — rangées en DERNIER
+//   (les plus récentes), le reste (le rattrapage des pages anciennes) avant elles ; au-delà du plafond, une vente FINIE la plus
+//   ancienne part d'abord, une vente EN COURS jamais.
+async function noterCommandesConnues(uid, type, lot, finNaturelle, opts) {
   try {
     const m = (await chrome.storage.local.get(CMD_CONNUS))[CMD_CONNUS] || {};
     const cle = `${uid}_${type}`;
     const e = m[cle] && typeof m[cle] === 'object' ? m[cle] : { complet: false, etats: {} };
     const etats = Object.assign({}, e.etats || {});
-    for (const o of Array.isArray(lot) ? lot : []) { const k = cleTxCommande(o); if (k) { delete etats[k]; etats[k] = etatCommande(o); } }
-    const cles = Object.keys(etats);
-    const garde = cles.length > CMD_CONNUS_MAX ? Object.fromEntries(cles.slice(-CMD_CONNUS_MAX).map((k) => [k, etats[k]])) : etats;
-    m[cle] = { complet: !!(e.complet || finNaturelle), etats: garde, at: Date.now() };
+    const l0 = Array.isArray(lot) ? lot : [];
+    const nR = opts && Number.isInteger(opts.recents) && opts.recents >= 0 ? Math.min(opts.recents, l0.length) : l0.length;
+    for (const o of l0.slice(nR).concat(l0.slice(0, nR))) { const k = cleTxCommande(o); if (k) { delete etats[k]; etats[k] = etatCommande(o); } }
+    let cles = Object.keys(etats);
+    if (cles.length > CMD_CONNUS_MAX) {
+      let trop = cles.length - CMD_CONNUS_MAX;
+      const ote = new Set();
+      for (const k of cles) { if (trop <= 0) break; if (commandeFinie(etats[k])) { ote.add(k); trop--; } }
+      cles = cles.filter((k) => !ote.has(k)).slice(-CMD_CONNUS_MAX);
+    }
+    const garde = Object.fromEntries(cles.map((k) => [k, etats[k]]));
+    const maintenant = Date.now();
+    const tourFini = !!(finNaturelle || (opts && opts.tourFini));
+    const complet = !!(e.complet || tourFini || (opts && opts.completBase));
+    // Le tour complet : fini maintenant ⇒ daté ; complet sans tour daté (import, base déjà pleine) ⇒ daté maintenant (le
+    // prochain tour dans CMD_TOUR_MS) ; un rattrapage en cours garde sa page de reprise.
+    const tourAt = tourFini ? maintenant : (Number(e.tourAt) || (complet ? maintenant : 0));
+    const reprise = tourFini ? null : (opts && Number.isInteger(opts.reprise) && opts.reprise > 1 ? opts.reprise : (Number.isInteger(e.reprise) ? e.reprise : null));
+    m[cle] = { complet, etats: garde, at: maintenant, ...(tourAt ? { tourAt } : {}), ...(reprise ? { reprise } : {}) };
     await chrome.storage.local.set({ [CMD_CONNUS]: bornerRegistre(m, 60 * 864e5, 40) });
   } catch (_) {}
+}
+// ══ 5.719 (19 déc., `lecturenouveau`) — LES VENTES ET ACHATS FINIS SE LISENT UNE FOIS <lecture-nouveau-regle> ══════════════
+// Julien (Orion, 19 déc.) : « le robot relit absolument toutes mes ventes à chaque fois… les ventes finalisées ça ne bouge
+// pas… les annonces bougent, les ventes en cours aussi, il faut les lire à chaque fois. Mais les achats finalisés et les
+// ventes finalisées peuvent être lus une seule fois. »
+// MESURÉ (lecture seule, 19 déc.) : son grand compte a 2 065 ventes rangées (2 025 finies, les 40 en cours toutes dans les
+// 45 premières, soit 3 pages de 20) et 2 083 achats (58 en cours, tous dans les 135 premiers, 7 pages). Depuis le 23 nov.
+// la liste `my_orders` répond 404 : c'est la liste de « Mes commandes » (`escrow-orders`, 20 par page) qui est lue — et
+// elle ne devenait JAMAIS « complète » (aucune fin naturelle sur 104 pages, plafond de 25 pages) : la règle « seulement le
+// nouveau » de la 5.370 ne s'y appliquait donc jamais ; chaque visite relisait 25 + 25 pages (50 requêtes, `NOUV_MAX_REQ`),
+// et sur Orion cette longue série retenait le reste.
+// LA RÈGLE (dans la page, recopiée dans `nouvelleListe`) :
+//  1. la tête : page 1, 2… jusqu'à une page qui porte une transaction CONNUE DANS LE MÊME ÉTAT, et une fois revue CHAQUE
+//     vente EN COURS connue (son état bouge) — ou la dernière page ;
+//  2. le rattrapage (seulement s'il est dû) : à partir de la page de reprise, `NOUV_RATTRAPAGE` pages au plus par visite ;
+//     il est dû quand le type n'est pas complet (jamais lu jusqu'au bout, et la base en a MOINS que ce que Vinted annonce,
+//     `total_entries`) ou que le dernier tour complet date de plus de `CMD_TOUR_MS` (30 j : une relecture rare, de sûreté) ;
+//  3. rien ne s'efface : la lecture se FUSIONNE par n° (côté vrm.center, 5.326) — une lecture courte n'ôte aucune vente
+//     finie ; une lecture ratée n'apprend rien (la mémoire ne bouge que sur un rangement réussi).
+// Les annonces (le dressing) restent lues en entier à chaque visite (<dressing-jusqu-au-bout>).
+// `vrmLectureCommandes` dit, par compte et par type, si la DERNIÈRE lecture était un rattrapage (1re lecture, ou pages
+// anciennes relues) ou seulement le nouveau — pour les autres lecteurs (le robot, les notifications), aucune requête.
+// </lecture-nouveau-regle>
+const CMD_TOUR_MS = 30 * 864e5;
+const LECTURE_CMD = 'vrmLectureCommandes';
+// Pour la page (`nouvelleListe`) : { etats, complet, nBase, reprise, tourDu }, ou `null` (rien de connu : lecture d'avant).
+async function incCommandesNouvelle(uid, type) {
+  try {
+    const m = (await chrome.storage.local.get(CMD_CONNUS))[CMD_CONNUS] || {};
+    const e = m[`${uid}_${type}`] || null;
+    let complet = !!(e && e.complet);
+    if (!complet) { const st = await lireImport(uid); const k = type === 'orders_sold' ? 'sold' : 'purchased'; if (st && st[k] && st[k].fini) complet = true; }
+    // Le nombre déjà rangé, en SCALAIRE (§4.4) ; pas su ⇒ null (jamais 0).
+    let nBase = null;
+    try { const rows = await sbGet(`app_data?id=eq.harvest_${encodeURIComponent(String(uid))}_${type}&select=n:data->>nItems`); if (Array.isArray(rows)) nBase = rows.length ? (Number(rows[0] && rows[0].n) || 0) : 0; } catch (_) { nBase = null; }
+    const etats = e && e.etats && typeof e.etats === 'object' && Object.keys(e.etats).length ? e.etats : null;
+    const tourAt = Number(e && e.tourAt) || 0;
+    return { complet, etats, nBase, reprise: e && Number.isInteger(e.reprise) && e.reprise > 1 ? e.reprise : null, tourDu: !!(complet && tourAt && Date.now() - tourAt > CMD_TOUR_MS) };
+  } catch (_) { return null; }
+}
+// Ce que la dernière lecture des commandes a été : 'rattrapage' (1re lecture ou pages anciennes) · 'nouveau' (la tête seule).
+async function noterLectureCommandes(uid, type, mode, pages) {
+  try {
+    if (!/^\d{1,20}$/.test(String(uid || '')) || !['orders_sold', 'orders_purchased'].includes(type) || !['rattrapage', 'nouveau'].includes(mode)) return false;
+    const g = (await chrome.storage.local.get(LECTURE_CMD))[LECTURE_CMD];
+    const c = g && g.v === 1 && g.c && typeof g.c === 'object' ? Object.assign({}, g.c) : {};
+    c[`${uid}_${type}`] = { mode, at: Date.now(), pages: Number.isSafeInteger(pages) ? pages : null };
+    await chrome.storage.local.set({ [LECTURE_CMD]: { v: 1, c: bornerRegistre(c, 30 * 864e5, 40) } });
+    return true;
+  } catch (_) { return false; }
+}
+async function lectureCommandesDe(uid) {
+  try {
+    const g = (await chrome.storage.local.get(LECTURE_CMD))[LECTURE_CMD];
+    const c = g && g.v === 1 && g.c ? g.c : {};
+    const de = (t) => { const e = c[`${uid}_${t}`]; return e && (e.mode === 'rattrapage' || e.mode === 'nouveau') ? { mode: e.mode, at: Number(e.at) || 0, pages: e.pages == null ? null : Number(e.pages) } : null; };
+    return { ventes: de('orders_sold'), achats: de('orders_purchased') };
+  } catch (_) { return null; }
 }
 async function fetchAllOrders(acc, type, maxPages = 8, suivi, inc = null) {
   let all = []; let pagination = null;
@@ -16217,6 +16294,8 @@ async function pageActiveFetch() {
     essaiPause: { sold: await listeCmdEnPause('sold'), purchased: await listeCmdEnPause('purchased') },
     // 5.510 : les paramètres que SA page envoie à la nouvelle liste (appris en passant, `apprendreParametresNouvelleListe`).
     nouvelle: await parametresNouvelleListe(),
+    // 5.719 (<lecture-nouveau-regle>) : ce que CE navigateur sait de la liste de « Mes commandes » (états, reprise, tour dû).
+    nouvInc: { sold: await incCommandesNouvelle(String(activeUid0), 'orders_sold'), purchased: await incCommandesNouvelle(String(activeUid0), 'orders_purchased') },
     // 5.583 (panne des ventes et achats, mesurée le 8 déc.) : la liste de « Mes commandes » est servie par l'hôte de l'API
     //   (`api.vinted.fr` : 200 pour la page de Vinted), JAMAIS par l'hôte de la page (`www.vinted.fr` : 404, observateur).
     hoteApi: hoteApiCommandes(domain),
@@ -16344,10 +16423,11 @@ async function pageActiveFetch() {
         // appris par `apprendreParametresNouvelleListe` : chemin et tous les paramètres, seule `page` change). Aucun modèle
         // pour ce côté ⇒ rien ne part (`modele: 'absent'`). 25 pages au plus par modèle, `NOUV_MAX_REQ` en tout.
         const nouv = {};
-        let nouvReq = 0; const NOUV_MAX_REQ = 50, NOUV_MAX_PAGES = 25;
+        let nouvReq = 0; const NOUV_MAX_REQ = 50, NOUV_MAX_PAGES = 25, NOUV_RATTRAPAGE = 10;   // 5.719 : 10 pages anciennes au plus par visite
         const etatN = (o) => String((o && o.transaction_user_status) || '') + '|' + String((o && o.status) || '');
         const nouvelleListe = async (type, inc) => {
           const cfg = (incArg && incArg.nouvelle) || {};
+          const ni = incArg && incArg.nouvInc && incArg.nouvInc[type] && typeof incArg.nouvInc[type] === 'object' ? incArg.nouvInc[type] : null;   // 5.719
           const modeles0 = Array.isArray(cfg[type]) ? cfg[type].slice(0, 4) : [];
           // <hote-commandes-regle> 5.583 : l'adresse ENTIÈRE, sur l'hôte de l'API que la page de Vinted appelle (jamais relative :
           //   relative, elle part vers www.vinted.fr, qui répond 404 depuis le 23 nov.). Rien appris ⇒ la requête MESURÉE de sa
@@ -16381,14 +16461,14 @@ async function pageActiveFetch() {
             // {statut} : seulement un filtre que SA page a envoyé (modèles appris), jamais deviné ; aucun ⇒ sans filtre.
             const sts = [...new Set(modeles.map((m) => ((Array.isArray(m && m.params) ? m.params : []).find(([k]) => k === 'status') || [])[1]).filter((x) => typeof x === 'string' && x))].slice(0, 4);
             for (const st of (sts.length ? sts : [''])) {
-              adresses.push({ recette: true, per: perR, url: (pg) => { const q = []; for (const [k, v] of Object.entries(ad.params || {})) { const val = v === '{page}' ? String(pg) : v === '{par_page}' ? String(perR) : v === '{type}' ? typeR : v === '{statut}' ? st : v; if (val === '') continue; q.push(encodeURIComponent(k) + '=' + encodeURIComponent(val)); } return absolue(ad.chemin) + '?' + q.join('&'); },
+              adresses.push({ recette: true, toutes: st === '', per: perR, url: (pg) => { const q = []; for (const [k, v] of Object.entries(ad.params || {})) { const val = v === '{page}' ? String(pg) : v === '{par_page}' ? String(perR) : v === '{type}' ? typeR : v === '{statut}' ? st : v; if (val === '') continue; q.push(encodeURIComponent(k) + '=' + encodeURIComponent(val)); } return absolue(ad.chemin) + '?' + q.join('&'); },
                 liste: (r) => auChemin(r, ad.liste), pagination: (r) => auChemin(r, ad.pagination || 'pagination') });
             }
           }
           for (const m of modeles) {
             if (!m || typeof m.chemin !== 'string' || !Array.isArray(m.params)) continue;
             const per = Number((m.params.find(([k]) => k === 'per_page') || [])[1]) || 20;
-            adresses.push({ recette: false, essai: m.essai === true, per, chemin: m.chemin, url: (pg) => absolue(m.chemin, m.api) + '?' + [['page', String(pg)]].concat(m.params).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&'), liste: listeDe, pagination: (r) => r && r.pagination });
+            adresses.push({ recette: false, essai: m.essai === true, toutes: !m.params.some(([k]) => k === 'status'), per, chemin: m.chemin, url: (pg) => absolue(m.chemin, m.api) + '?' + [['page', String(pg)]].concat(m.params).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&'), liste: listeDe, pagination: (r) => r && r.pagination });
           }
           const e = { statut: 0, pages: 0, n: 0, modeles: modeles0.length, modele: modeles.length ? (modeles0.length ? 'appris' : 'mesure') : ad ? 'recette' : 'absent', hote: hoteA ? 'api' : 'page' };
           nouv[type] = e;
@@ -16399,9 +16479,15 @@ async function pageActiveFetch() {
             if (e.essaiLu) break;                 // 5.583 : la liste sans filtre lue ⇒ la requête filtrée ne repart pas (jamais deux fois la même vente)
             if (A.essai && e.pages > 0) continue;  // 5.684 : l'adresse apprise a rendu la liste ⇒ l'adresse connue d'avance ne repart pas
             const vus = new Set();
-            for (let pg = 1; pg <= NOUV_MAX_PAGES; pg++) {
-              if (frein || nouvReq >= NOUV_MAX_REQ) break;
-              nouvReq++;
+            // 5.719 (<lecture-nouveau-regle>, recopiée du fond) : la tête jusqu'au connu (et chaque vente en cours connue revue),
+            //   puis le rattrapage des pages anciennes SEULEMENT s'il est dû (pas complet, ou dernier tour complet trop vieux).
+            //   Le rattrapage et la fin ne valent que pour une adresse SANS filtre de statut (toutes les commandes).
+            const etatsC = ni && ni.etats && typeof ni.etats === 'object' ? ni.etats : (inc && inc.complet === true && inc.etats ? inc.etats : null);
+            const toutes = A.toutes === true;
+            let pg = 1, lues = 0, phase = 1, rattr = 0;
+            while (lues < NOUV_MAX_PAGES && pg <= 1000) {
+              if (frein || nouvReq >= NOUV_MAX_REQ) { if (toutes && out) e.reprise = pg; break; }
+              nouvReq++; lues++;
               const r = await get(A.url(pg));
               e.statut = dernierStatut;
               if (A.chemin) e.chemin = A.chemin;   // 5.613 : le chemin (sans valeur) pour l'auto-diagnostic
@@ -16410,23 +16496,46 @@ async function pageActiveFetch() {
               const lot = Array.isArray(l0) ? l0 : null;
               // 5.684 : Vinted a répondu (2xx) sans la liste à sa forme connue ⇒ « pas su » (null, jamais []) et c'est DIT.
               if (!lot && r && typeof r === 'object' && dernierStatut >= 200 && dernierStatut < 300) e.forme = true;
-              if (!lot) break;
+              if (!lot) { if (toutes && out) e.reprise = pg; break; }   // une page ratée : le rattrapage reprendra ici
               e.pages++;
               if (A.recette) e.recette = true;
               if (A.essai) e.essaiLu = true;
               const pagin = A.pagination(r);
               if (!out) out = { _nouvelleListe: true, order_details_enabled: r.order_details_enabled, pagination: pagin && typeof pagin === 'object' ? pagin : null, my_orders: [] };
               out.my_orders = out.my_orders.concat(lot);
+              if (phase === 1) e.tete = out.my_orders.length; else rattr++;
+              if (pg === 1 && toutes) { const te = Number(pagin && pagin.total_entries); if (Number.isFinite(te) && te >= 0) e.total = te; }
               const tp = Number(pagin && pagin.total_pages);
-              if (!lot.length || (Number.isFinite(tp) && tp > 0 ? pg >= tp : lot.length < A.per)) break;
-              // même règle que `assez` (une transaction connue dans le même état, et chaque vente en cours connue revue)
-              if (inc && inc.complet === true && inc.etats) {
-                let connu = false;
-                for (const o of lot) { const t = o && o.transaction_id; if (t == null || String(t).trim() === '') continue; const k = String(t); vus.add(k); if (inc.etats[k] === etatN(o)) connu = true; }
-                if (connu && !Object.keys(inc.etats).some((k) => !/^(completed|failed)\|/.test(String(inc.etats[k] || '')) && !vus.has(k))) break;
+              if (!lot.length || (Number.isFinite(tp) && tp > 0 ? pg >= tp : lot.length < A.per)) {
+                // la dernière page : un tour complet (de la page 1, ou du rattrapage) ; connue dans la tête ⇒ « seulement le nouveau »
+                if (phase === 1 && etatsC && lot.some((o) => o && o.transaction_id != null && etatsC[String(o.transaction_id)] === etatN(o))) e.connu = pg;
+                if (toutes) { e.fin = true; e.reprise = null; }
+                break;
               }
+              if (phase === 2 && rattr >= NOUV_RATTRAPAGE) { e.reprise = pg + 1; break; }
+              // même règle que `assez` (une transaction connue dans le même état, et chaque vente en cours connue revue)
+              if (phase === 1 && etatsC) {
+                let connu = false;
+                for (const o of lot) { const t = o && o.transaction_id; if (t == null || String(t).trim() === '') continue; const k = String(t); vus.add(k); if (etatsC[k] === etatN(o)) connu = true; }
+                if (connu && !Object.keys(etatsC).some((k) => !/^(completed|failed)\|/.test(String(etatsC[k] || '')) && !vus.has(k))) {
+                  e.connu = pg;
+                  const completBase = !!(ni && Number.isFinite(ni.nBase) && Number.isFinite(e.total) && e.total > 0 && ni.nBase >= e.total);
+                  if (completBase) e.completBase = true;
+                  const du = toutes && ni && (ni.tourDu === true || (ni.complet !== true && !completBase));
+                  if (!du) break;
+                  phase = 2; e.rattrapage = true;
+                  pg = Math.max(pg + 1, Number.isInteger(ni.reprise) ? ni.reprise : 0);
+                  e.depuis = pg;
+                  await new Promise(res => setTimeout(res, 700));
+                  continue;
+                }
+              }
+              pg++;
               await new Promise(res => setTimeout(res, 700));
             }
+            // La tête n'a pas atteint le connu (1re lecture ici) : c'est un rattrapage aussi, repris à la page suivante.
+            if (toutes && phase === 1 && !e.connu && !e.fin && out) { e.rattrapage = true; if (e.reprise == null) e.reprise = pg; }
+            if (toutes && phase === 2 && !e.fin && e.reprise == null) e.reprise = pg;
           }
           if (out) e.n = out.my_orders.length;
           return out;
@@ -16523,7 +16632,10 @@ async function pageActiveFetch() {
     const r = await storeHarvestRow(uid, type, o, domain);
     issues[type] = r;
     if (r === 'ecrit' || r === 'inchange' || r === 'hors-sujet') stored = true; else if (r !== 'erreur-vinted' && r !== 'plus-pauvre' && r !== 'forme-inconnue') ratees++;
-    if (r === 'ecrit' || r === 'inchange') await noterCommandesConnues(String(uid), type, o.my_orders, !!(out.fin && out.fin[cle] === 'fin'));
+    // 5.719 : la liste de « Mes commandes » dit sa tête, sa reprise et sa fin (<lecture-nouveau-regle>).
+    const e = brutNouv[cle] && out.nouv && out.nouv[cle] ? out.nouv[cle] : null;
+    const opts = e ? { recents: Number.isInteger(e.tete) ? e.tete : undefined, reprise: Number.isInteger(e.reprise) ? e.reprise : undefined, tourFini: e.fin === true, completBase: e.completBase === true } : undefined;
+    if (r === 'ecrit' || r === 'inchange') await noterCommandesConnues(String(uid), type, o.my_orders, !!(out.fin && out.fin[cle] === 'fin'), opts);
   };
   // 5.510 : la nouvelle liste (lue quand `my_orders` est absente) ramenée à la forme de `my_orders` ; rien de certain ⇒ rien.
   for (const [k, cle] of [['sold', 'sold'], ['bought', 'purchased']]) {
@@ -16556,6 +16668,15 @@ async function pageActiveFetch() {
     const f = out.fin && out.fin[cle];
     if (f === 'absente') await noterCommandesAbsentes(cle, 404);
     else if (f !== 'saute' && lu && Array.isArray(lu.my_orders)) await effacerCommandesAbsentes(cle);
+  }
+  // 5.719 : rattrapage ou seulement le nouveau — posé AVANT le rangement (les notifications de ce rangement le lisent).
+  for (const [cle, type] of [['sold', 'orders_sold'], ['purchased', 'orders_purchased']]) {
+    const e = brutNouv[cle] && out.nouv && out.nouv[cle] ? out.nouv[cle] : null;
+    if (e && e.pages > 0) {
+      const mode = e.rattrapage === true || !e.connu ? 'rattrapage' : 'nouveau';
+      await noterLectureCommandes(String(uid), type, mode, e.pages);
+      noterDiag(`lecture_commandes_${mode}_${cle}`);
+    }
   }
   if (plein(out.sold, 'my_orders')) await rangeCmd('orders_sold', out.sold, 'sold');
   if (plein(out.bought, 'my_orders')) await rangeCmd('orders_purchased', out.bought, 'purchased');
@@ -39092,8 +39213,10 @@ async function robotEtat(url, tabId, langue) {
   const ici = brut === null ? null : GARDES_APP.rjLu(brut, t).filter((e) => rjPourIci(e, site, compte));
   const tx = (p) => rjEnTexte(p, langue, t);
   const T = rjTraduire(langue);
+  // 5.719 (<lecture-nouveau-regle>) : la dernière lecture des ventes et des achats de CE compte — 'rattrapage' ou 'nouveau'.
+  const lectureCommandes = site === 'vinted' && /^\d{1,20}$/.test(compte) ? await lectureCommandesDe(compte) : null;
   return {
-    ok: true, site, compte, version: CODE_VERSION,
+    ok: true, site, compte, version: CODE_VERSION, lectureCommandes,
     maintenant: { cle: m.cle, ton: m.ton, texte: tx(m) || tx({ cle: 'm_passu', v: {} }) },
     details: GARDES_APP.rjDetails(faits).map((d) => ({ cle: d.cle, texte: tx(d) })).filter((d) => d.texte),
     journal: ici === null ? null : ici.slice(0, GARDES_APP.RJ_VUS).map((e) => ({ id: e.id, at: e.at, k: e.k, x: e.x, texte: tx(GARDES_APP.rjPhrase(e)), heure: GARDES_APP.rjHeure(e.at, RJ_LOCALES[langue] || 'fr-FR', t) })).filter((e) => e.texte),
