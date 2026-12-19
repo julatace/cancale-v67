@@ -487,6 +487,12 @@
   :root:root body .n-v4-vide-titre { margin: 0 0 6px !important; font: 700 22px/28px var(--n-police) !important; color: var(--n-v3-encre) !important; letter-spacing: -0.2px !important; }
   :root:root body .n-v4-vide-ligne { margin: 0 0 24px !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; }
 }
+/* (17 déc., vendeur-neuf) Aujourd'hui sans compte : le titre et la ligne se taisent SEULEMENT quand une carte est vraiment rendue
+   au-dessus (« Bien démarrer » le dit déjà). Au téléphone, un frère avant l'état vide ; à l'ordinateur, la colonne `haut` non vide. */
+@layer vrm-v3 {
+  :root:root:root body .n-v4-journee > * ~ .n-v4-vide[data-v4-vide="sans-compte"] :is(.n-v4-vide-titre, .n-v4-vide-ligne),
+  :root:root:root body .n-colonnes:has(> .n-v4-haut > *) .n-v4-vide[data-v4-vide="sans-compte"] :is(.n-v4-vide-titre, .n-v4-vide-ligne) { display: none !important; }
+}
 /* (10 déc., bugs iPhone, point 4) « Toutes · N » de Ventes au téléphone : la liste en rangées v4 (src/ecrans/VentesToutes.jsx
    `RangeeToutesV4`) ; ce qui l'entoure (le filtre de statut, l'état des sites, les replis, « Afficher les N suivantes ») sur la
    gouttière de 22, gris, sans carte. */

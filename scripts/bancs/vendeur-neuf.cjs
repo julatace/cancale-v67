@@ -56,9 +56,11 @@ const ecouter = () => new Promise((res, rej) => {
 
 // Rend un écran pour Sophie (ou le propriétaire) et renvoie le texte, les
 // attributs utiles et les erreurs JS.
-async function rendre(nav, { tab, proprietaire = false, baseKO = false, telephone = false, apres = null, largeur = 1512 }) {
+async function rendre(nav, { tab, proprietaire = false, baseKO = false, telephone = false, apres = null, largeur = 1512, natif = false }) {
   const ctx = await nav.newContext(telephone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: largeur, height: 950 } });
   const pg = await ctx.newPage();
+  // (17 déc.) `natif` : le design de l'app tel qu'un vendeur le voit (les autres sections jugent le DOM d'échafaudage, _garde-reseau.cjs).
+  if (natif) await pg.addInitScript(() => { try { sessionStorage.setItem('banc_defaut_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); } catch (_) {} });
   await pg.addInitScript((s) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', s.user.id); localStorage.setItem('vrm_base_ko_depuis', new Date(Date.now() - 3 * 3600e3).toISOString()); } catch (_) {} }, SESSION);
   await pg.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
   await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'jeton-de-banc', refresh_token: 'r', expires_in: 3600, user: SESSION.user, factors: [] }) }));
@@ -137,6 +139,52 @@ const JULIEN = /Julien|Cancale|hopcancale|vanessa5723|angeled92/i;
       dit(!ecrans[tab].erreurs.length, `${tab} : aucune erreur JavaScript`, ecrans[tab].erreurs.slice(0, 2).join(' | '));
       dit(!ADMIN.test(ecrans[tab].texte), `${tab} : aucune consigne d'administrateur à l'écran d'une vendeuse`, (ecrans[tab].texte.match(ADMIN) || [''])[0]);
       dit(!JULIEN.test(ecrans[tab].texte), `${tab} : ni « Julien » ni « Cancale »`, (ecrans[tab].texte.match(JULIEN) || [''])[0]);
+    }
+    // (17 déc.) CE QUE VOIT VRAIMENT UN VENDEUR NEUF : le design de l'app (`natif`), au téléphone. Les sections ci-dessus jugent le
+    // DOM d'échafaudage des bancs (_garde-reseau.cjs) — qu'aucun vendeur ne voit. Mesuré : Aujourd'hui n'y montrait qu'un bouton seul
+    // (le titre et la ligne de l'état vide tus dès que `haut` existait, or `haut` est toujours un fragment), et Annonces un « Relier
+    // un compte » plus petit, gris, d'une autre forme que Ventes, Achats et Messages.
+    console.log("— 10. Dans le design de l'app (téléphone 390, ordinateur 1512)");
+    if (!fs.existsSync(SORTIE)) fs.mkdirSync(SORTIE, { recursive: true });
+    const vide = async (pg) => pg.evaluate(() => {
+      const v = document.querySelector('[data-v4-vide="sans-compte"]'); if (!v) return { vide: false };
+      const vu = (sel) => { const e = v.querySelector(sel); return !!(e && e.getBoundingClientRect().height > 0 && getComputedStyle(e).display !== 'none' && e.textContent.trim()); };
+      const avant = { titre: vu('.n-v4-vide-titre'), ligne: vu('.n-v4-vide-ligne') };
+      // Une carte posée au-dessus (« Bien démarrer ») : le titre et la ligne se taisent (elle le dit déjà).
+      const carte = document.createElement('div'); carte.textContent = 'carte'; carte.setAttribute('data-banc-carte', '');
+      const hote = v.closest('.n-colonnes') ? v.closest('.n-colonnes').querySelector('.n-v4-haut') : v.parentElement;
+      let apres = null;
+      if (hote) { if (hote === v.parentElement) hote.insertBefore(carte, v); else hote.appendChild(carte); apres = { titre: vu('.n-v4-vide-titre'), ligne: vu('.n-v4-vide-ligne') }; carte.remove(); }
+      return { vide: true, ...avant, apres, haut: !!hote };
+    });
+    const relier = async (pg) => pg.evaluate(() => [...document.querySelectorAll('.vrm-main button, main button, button')].filter((b) => /Relier un compte/.test(b.textContent) && b.getBoundingClientRect().height > 0)
+      .map((b) => ({ plein: b.classList.contains('n-v4-plein'), h: Math.round(b.getBoundingClientRect().height), w: Math.round(b.getBoundingClientRect().width) })));
+    const hauteurs = {};
+    for (const t of ['journee', 'annonces', 'ventes', 'achats', 'messages']) {
+      let v = null, r = null;
+      await rendre(nav, { tab: t, telephone: true, natif: true, apres: async (pg) => {
+        await pg.waitForSelector('[data-v4-vide], .n-v4-plein', { timeout: 12000 }).catch(() => {}); await pg.waitForTimeout(800);
+        await pg.screenshot({ path: path.join(SORTIE, `natif-390-${t}.png`) });
+        if (t === 'journee') v = await vide(pg);
+        r = await relier(pg);
+      } });
+      if (t === 'journee') {
+        dit(v && v.vide, "Aujourd'hui (390) : l'état vide « sans compte » est posé");
+        dit(v && v.titre && v.ligne, "Aujourd'hui (390) : rien au-dessus ⇒ le titre et la ligne se lisent (pas un bouton seul)", JSON.stringify(v));
+        dit(v && v.apres && !v.apres.titre && !v.apres.ligne, "Aujourd'hui (390) : une carte au-dessus ⇒ le titre et la ligne se taisent", JSON.stringify(v));
+      }
+      dit(Array.isArray(r) && r.length === 1 && r[0].plein, `${t} (390) : UN « Relier un compte », le plein blanc de l'état vide`, JSON.stringify(r));
+      if (Array.isArray(r) && r[0]) hauteurs[t] = r[0].h;
+    }
+    const hs = Object.values(hauteurs);
+    dit(hs.length === 5 && hs.every((h) => h === hs[0] && h >= 44), "« Relier un compte » : la même hauteur sur les cinq écrans (≥ 44 px)", JSON.stringify(hauteurs));
+    { let v = null;
+      await rendre(nav, { tab: 'journee', largeur: 1512, natif: true, apres: async (pg) => {
+        await pg.waitForSelector('[data-v4-vide]', { timeout: 12000 }).catch(() => {}); await pg.waitForTimeout(800);
+        await pg.screenshot({ path: path.join(SORTIE, 'natif-1512-journee.png') }); v = await vide(pg);
+      } });
+      dit(v && v.vide && v.titre && v.ligne, "Aujourd'hui (1512) : rien au-dessus ⇒ le titre et la ligne se lisent", JSON.stringify(v));
+      dit(v && v.haut ? (v.apres && !v.apres.titre && !v.apres.ligne) : true, "Aujourd'hui (1512) : une carte dans la colonne du haut ⇒ le titre et la ligne se taisent", JSON.stringify(v));
     }
     console.log('— 0. Un compte neuf est enregistré');
     for (const t of ['journee', 'annonces', 'messages']) dit(!ecrans[t].envoiAttente && !ecrans[t].pasEnregistre, `${t} : ni « Pas enregistré » ni « N changements en attente » pour un compte neuf`, JSON.stringify({ attente: ecrans[t].envoiAttente, pasEnregistre: ecrans[t].pasEnregistre }));

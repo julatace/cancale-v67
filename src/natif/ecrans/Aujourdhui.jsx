@@ -851,8 +851,11 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
         <div className="n-v4-journee">
           {haut || null}
           {/* (12 déc., premier-contact — revue) Avec « Bien démarrer » au-dessus, le titre et la ligne de l'état vide redisaient
-              « Relie ton premier compte » : il ne reste que LE plein. Sans la liste (fermée par sa croix), l'état vide entier. */}
-          <VideV4 titre={haut ? null : tr('v4.vide.compte.titre')} ligne={haut ? '' : tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>}
+              « Relie ton premier compte » : il ne reste que LE plein. Sans la liste (fermée par sa croix), l'état vide entier.
+              (17 déc., vendeur-neuf) `haut` est TOUJOURS un fragment (ses cartes décident seules de se montrer) : juger `haut`
+              cachait le titre même quand rien n'était au-dessus — un bouton seul sur un écran vide. C'est le DOM qui tranche
+              (v4.css : un frère rendu au-dessus, ou une colonne `haut` non vide, cache le titre et la ligne). */}
+          <VideV4 titre={tr('v4.vide.compte.titre')} ligne={tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>}
             onClick={onNav ? () => onNav('vintedaccounts') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/>
         </div>
       </Page>
@@ -970,9 +973,9 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
         {/* (12 déc., revue) Ni « Aucun compte relié » (la liste le dit), ni « Mis à jour à l'instant » (rien n'est lu). */}
         <header className="n-tb-tete"><div className="n-tb-gauche"><h1 className="n-tb-titre">{titre}</h1><span className="n-tb-date">{dateLongue()}</span></div>{React.isValidElement(teteDroite) ? React.cloneElement(teteDroite, { sansCompte: true }) : teteDroite}</header>
         <Colonnes className="n-colonnes-tb">
-          {haut ? <Colonne pleine>{haut}</Colonne> : null}
+          {haut ? <Colonne pleine className="n-v4-haut">{haut}</Colonne> : null}
           <Colonne pleine>
-            <VideV4 titre={haut ? null : tr('v4.vide.compte.titre')} ligne={haut ? '' : tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>}
+            <VideV4 titre={tr('v4.vide.compte.titre')} ligne={tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>}
               onClick={onNav ? () => onNav('vintedaccounts') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/>
           </Colonne>
         </Colonnes>
@@ -1009,7 +1012,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             sousTitre={plein && plein.n > 0 ? '' : tr('envoiQr.rien', { n: envoisQr.length })} fin="chevron" onClick={() => setDepotQr({ depart: envoisQr[0].cle })}
             attrs={{ 'data-v2-qr-ouvrir': '', 'data-v2-qr-rien': plein && plein.n > 0 ? '0' : '1' }}/>
         </Groupe></Colonne> : null}
-        {haut ? <Colonne pleine>{haut}</Colonne> : null}
+        {haut ? <Colonne pleine className="n-v4-haut">{haut}</Colonne> : null}
         {/* (27 nov., lot scan-ce-matin) « Ce matin », en tête : la liste ordonnée de ce qui attend (src/aujourdhui/ceMatin.js). */}
         {/* (1er déc., lot une) LA UNE : le seul grand chiffre du jour, avant tout le reste (src/aujourdhui/une.js). */}
         <Colonne pleine attrs={{ 'data-tb': 'une' }}><Une une={une} montant={montant}/></Colonne>
