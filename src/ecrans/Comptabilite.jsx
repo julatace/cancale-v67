@@ -233,6 +233,7 @@ import { Pilule as PiluleV3, IconeV3 } from '../natif/v3.jsx';   // (8 déc., Ac
 import { enregistrerGaleries } from '../visionneuse.js';
 import { useVivant, estCache, useEcranGardeMontre } from '../ecransGardes.jsx';
 import { tr, tr as trTexte, trOu, localeCourante, langueCourante, monnaie } from '../i18n/index.js';   // trTexte : là où `tr` est le transporteur (suivi ajouté)
+import { verifierTitrePoint } from '../achats/pointVerifie.js';   // (19 déc.) un point vérifié avant d'être montré
 import { poserRetraitsVitrine, vueAchatsVitrine, poserVueAchats, useVitrineMontee, lireRetraitsVitrine, abonnerRetraitsVitrine } from '../achats/vitrineRetraits.js';   // (4 déc., chantier A2) la vitrine d'Achats
 const ModeRelais = aLaDemandeFeuille(() => import('../ModeRelais.jsx'));   // (11 déc., demarrage-30ko) chargé au toucher « Au comptoir »
 const AchatsVitrine = aLaDemande(() => import('../natif/ecrans/AchatsVitrine.jsx'));   // chargée quand Achats l'affiche
@@ -10159,6 +10160,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const transpMap = useMemo(() => transpParSuivi(transp), [transp]);
   // (19 déc.) Les sources INDÉPENDANTES du point d'un colis, par SON n° de suivi seulement (§5) : ce que le transporteur écrit du
   // point (`lieuNom`, rue, code postal, ville, identifiant) — croisé avec l'e-mail par `verifierTitrePoint` (src/relaisColis.js).
+  // Le titre d'un point vérifié (jamais une rue), le repli dans la langue choisie (« Point Mondial Relay · Betton »).
+  const verifierTitreEcran = (x) => verifierTitrePoint(x, { motPoint: (tn) => tr(tn ? 'retraits.point.repliT' : 'retraits.point.repli', { t: tn }) });
   const sourcesPointDe = (x) => {
     const k = x ? normaliserSuivi(x.suivi || x.tracking || '') : '';
     const t = k && transpMap ? transpMap.get(k) : null;
@@ -16085,7 +16088,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (transpMap) for (const k of suivisAchat(o, indexSuivisAchats).map(normaliserSuivi)) { const t = k ? transpMap.get(k) : null; const v = t && t.etat === 'disponible' ? Date.parse(t.lu || t.etatAt || '') : NaN; if (Number.isFinite(v) && (lu == null || v > lu)) lu = v; }
     return lu;
   };
-  const achatStage = (o, tk) => etapeAchat(o, tk && tk.horsRetrait ? { ...tk, status: 'fini' } : tk, { luMs: luAuPointDe(o), gardeJ: GARDE_MAX_J, fini: !!(o && pickupUnion.txFinis && pickupUnion.txFinis.has(String(o.transaction_id))), aVerifier: !!(o && pickupUnion.txAVerifier && pickupUnion.txAVerifier.has(String(o.transaction_id))), retour: achatEnRetour(o, txRetourAchat), reparti: (o && pickupUnion.txRepartis && pickupUnion.txRepartis.get(String(o.transaction_id))) && !(achatAnnule(o) && pickupUnion.txRepartis.get(String(o.transaction_id)) === 'vinted' && !statutRetourneExpediteur(String(o.status || ''))) ? pickupUnion.txRepartis.get(String(o.transaction_id)) : '' });   // la règle : niveau module (§11)
+  const achatStage = (o, tk) => etapeAchat(o, tk && tk.horsRetrait ? { ...tk, status: 'fini' } : tk, { fini: !!(o && pickupUnion.txFinis && pickupUnion.txFinis.has(String(o.transaction_id))), aVerifier: !!(o && pickupUnion.txAVerifier && pickupUnion.txAVerifier.has(String(o.transaction_id))), retour: achatEnRetour(o, txRetourAchat), reparti: (o && pickupUnion.txRepartis && pickupUnion.txRepartis.get(String(o.transaction_id))) && !(achatAnnule(o) && pickupUnion.txRepartis.get(String(o.transaction_id)) === 'vinted' && !statutRetourneExpediteur(String(o.status || ''))) ? pickupUnion.txRepartis.get(String(o.transaction_id)) : '', luMs: luAuPointDe(o), gardeJ: 7 /* la garde la plus longue mesurée (GARDE_MAX_J, api/_lib/retrait-colis.js), écrite ici : règle mémorisée, audit-cle-verifier */ });   // la règle : niveau module (§11)
   // (1er déc., lot achats-suivi-complet — « fais vraiment le suivi du retour, ainsi que de l'argent dont je vais me faire rembourser »)
   // CHAQUE achat reparti chez le vendeur (LA règle `etatColisNonRetire`, par identité : statut, SA transaction, la ligne du
   // transporteur de SON n°, la preuve de la règle des retraits) et son argent (payé lu, remboursement LU par e-mail sous SON n°).
@@ -32037,7 +32040,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const pointsVinted = ((dropOffs && dropOffs.carriers) || []).flatMap(c => c.points || []);
           // (24 nov., vitesse-ecran-montre) `parPoint`, `chRet`, `sortisVus` : calculés au premier accès (« À retirer » seulement ;
           // la section de Ventes ne les lit pas — src/calculParesseux.js).
-          const parPoint = paresseux(() => pointsARetirer({ colis: ((colRet && colRet.cartes) || []).map(x => ({ ...x, id: x.cle, titre: x.nom, nom: x.lieuNom || '', adresse: x.lieuAdresse || '', sourcesPoint: sourcesPointDe(x) })), attendus: (groupesRelais && groupesRelais.attendus) || [], pointsVinted, ordonner: ordreRecentPoints }), 'parPoint', ecranCalcul);
+          const parPoint = paresseux(() => pointsARetirer({ colis: ((colRet && colRet.cartes) || []).map(x => ({ ...x, id: x.cle, titre: x.nom, nom: x.lieuNom || '', adresse: x.lieuAdresse || '', sourcesPoint: sourcesPointDe(x) })), attendus: (groupesRelais && groupesRelais.attendus) || [], pointsVinted, ordonner: ordreRecentPoints, verifierTitre: verifierTitreEcran }), 'parPoint', ecranCalcul);
           // « Pas su » se DIT dans la colonne concernée, jamais un 0 muet (§5).
           const notes = {
             prets: ((sales.loading || accountsReady !== true || accounts.length > 0) && !sales.items) ? 'Je lis tes ventes…' : (sales.error && !(sales.items||[]).length) ? 'Tes ventes Vinted n’ont pas pu être lues.' : (!labelsPrets || emailBords===null) ? 'Je lis encore tes bordereaux : il y en a peut-être plus.' : null,

@@ -181,8 +181,11 @@ async function main() {
   {
     const V3 = lire('src/natif/ecrans/AchatsV3.jsx'), VI = lire('src/natif/ecrans/AchatsVitrine.jsx'), C = lire('src/ecrans/Comptabilite.jsx');
     const sans = (s) => s.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
-    dit(/React\.useState\(lireCaseAchats\)/.test(sans(V3)) && !/const auto = /.test(sans(V3)) && !/choix \|\| auto/.test(sans(V3)), 'B1 la case de départ = SON choix ou « En cours » : aucun nombre ne la choisit (plus de saut)');
-    dit(/troisCases\(\{/.test(sans(VI)) && /CASES_ACHATS\.map/.test(sans(V3)), 'B2 la vitrine partage par `troisCases`, les trois cases sont dessinées à 390 et à 1512');
+    // (19 déc. soir, mis à jour : Julien veut « À retirer » ouvert d'abord dès que quelque chose attend — src/achats/ongletsAchats.js
+    // `ongletOuvert`, exécuté par audit-onglets-achats) : l'onglet de départ = SON choix de la visite, sinon la règle ; jamais gardé.
+    dit(/const vue = ongletOuvert\(choixVisite, O\.n\)/.test(sans(V3)) && !/ecrireCaseAchats\(/.test(sans(V3)) && !/const auto = /.test(sans(V3)), 'B1 l’onglet de départ = SON choix de la visite, sinon « À retirer » quand quelque chose attend (ongletOuvert)');
+    // (19 déc. soir, mis à jour : les quatre cases deviennent les onglets coupés dans les MÊMES cases, `partagerOnglets`.)
+    dit(/troisCases\(\{/.test(sans(VI)) && /partagerOnglets\(P\)/.test(sans(V3)) && (sans(V3).match(/ONGLETS\.map\(/g) || []).length >= 2, 'B2 la vitrine partage par `troisCases` puis `partagerOnglets`, les onglets sont dessinés à 390 et à 1512');
     dit(/annule: achatAnnule\(o\)/.test(sans(C)) && /isAtRelayStatus\(o\.status\) && !achatAnnule\(o\)/.test(sans(C)), 'B3 Achats donne l’annulation à la fin du colis, et un annulé n’est jamais « au point relais »');
     const AS = sans(lire('src/achats/AchatsSite.jsx'));
     dit(/\? 'retours' : annule \? 'annules' : recu \? 'finalises' : 'cours'/.test(AS) && /etat3: enRetour\(v\.etat\) \? 'retours' : annuleVc\(v\) \? 'annules' : recuVc\(v\) \? 'finalises' : 'cours'/.test(AS) && /MOTIFS_RETOUR\.includes\(motifDuMot\(mot\)\)/.test(AS), 'B4 Leboncoin et Vestiaire publient SA case (retour ⇒ Retours et litiges, par la règle des motifs ; reçu ⇒ Finalisés ; annulé ⇒ Annulés)');

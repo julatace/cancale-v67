@@ -1280,7 +1280,7 @@ import {arriveeColisEmail, arriveeColisVinted, jourLocal, texteArrivee} from '..
 import {transactionDeLaLigne, indexRecusParTransaction, recuDeLAchat, bilanRecusAchat} from '../api/_lib/recu-achat.js';
 import {codeRetraitTournure} from '../api/_lib/code-retrait-email.js';
 // ⟦→ ecrans/Comptabilite.jsx #60⟧
-import { etatColisVerifie } from './achats/pointVerifie.js';   // (19 déc.) un point vérifié avant d'être montré
+import { etatColisVerifie } from './achats/fraicheurColis.js';   // (19 déc.) un point vérifié avant d'être montré
 import {etatRetrait, estAVerifier, urgenceTri, lieuDepuisExtrait, limiteRetraitDepuisTexte, LIEU_AU_FUTUR, GARDE_MAX_J, gardeDe, limiteEstimee} from '../api/_lib/retrait-colis.js';
 // ⟦→ ecrans/Comptabilite.jsx #61⟧
 // ⟦→ ecrans/Ebay.jsx #5⟧
@@ -11757,7 +11757,7 @@ function phaseAchat(status) {
   if (/finalis|livr[ée]|termin|re[çc]u|complet|arriv/i.test(s)) return 'completed';
   return 'pending';
 }
-function etapeAchat(o, tk, { fini = false, retour = false, reparti = '', aVerifier = false, luMs = null, gardeJ = GARDE_MAX_J, maintenant = null } = {}) {
+function etapeAchat(o, tk, { fini = false, retour = false, reparti = '', aVerifier = false, luMs = null, gardeJ = 7, maintenant = null } = {}) {
   const s = o.status || '';
   // (7 déc., Julien : « que achat annuler en cour etc soit capter que tout soit parfait ») Un achat lu sur l'outil de ses
   // comptes d'achat porte SON état lu sur un champ machine (src/kopsEtats.js) ; les autres passent par la phrase Vinted

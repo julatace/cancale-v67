@@ -13,6 +13,8 @@
 // (`audit-point-verifie`). Les états de confiance sont ceux de la fiabilité générale : sur · partiel · perime · pas_su.
 // Toutes les sources passées ici sont celles des identités de CE colis (§5) — jamais un point voisin par ressemblance.
 
+import { etatColisVerifie } from './fraicheurColis.js';
+export { etatColisVerifie };
 export const FIAB = Object.freeze({ SUR: 'sur', PARTIEL: 'partiel', PERIME: 'perime', PAS_SU: 'pas_su' });
 
 const norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -96,30 +98,8 @@ export function confiancePoint(sources = []) {
   return { etat: FIAB.PARTIEL, raison: 'les sources ne se recoupent pas', sources: natures.length, desaccord: false };
 }
 
-// LE COLIS Y EST-IL ENCORE ? `etats` : ce que disent TOUTES les identités du colis —
-// [{ etat: 'au_point' | 'fini' | 'retour' | 'en_route' | 'incident', at: ms (l'heure du fait), lu: ms (l'heure de la lecture) }].
-// Rend { statut: 'a_retirer' | 'fini' | 'reparti' | 'a_verifier', fiab, raison, ageJ }.
-const JOUR = 86400000;
-const ms = (v) => { const n = typeof v === 'number' ? v : Date.parse(String(v || '')); return Number.isFinite(n) && n > 0 ? n : null; };
-export function etatColisVerifie(etats = [], { gardeJ = 7, maintenant = Date.now() } = {}) {
-  const es = (Array.isArray(etats) ? etats : []).filter((e) => e && e.etat).map((e) => ({ ...e, at: ms(e.at), lu: ms(e.lu) }));
-  // Un retrait / une livraison prouvés gagnent toujours, à n'importe quelle date (« un retiré reste retiré »).
-  if (es.some((e) => e.etat === 'fini')) return { statut: 'fini', fiab: FIAB.SUR, raison: 'retiré', ageJ: null };
-  const auPoint = es.filter((e) => e.etat === 'au_point');
-  const arrivee = auPoint.map((e) => e.at).filter(Boolean).sort((a, b) => a - b)[0] || null;
-  if (es.some((e) => e.etat === 'retour' && (arrivee == null || e.at == null || e.at >= arrivee))) return { statut: 'reparti', fiab: FIAB.SUR, raison: 'reparti chez l’expéditeur', ageJ: null };
-  if (!auPoint.length) return { statut: 'a_verifier', fiab: FIAB.PAS_SU, raison: 'aucune preuve que le colis est au point', ageJ: null };
-  const dernierAuPoint = Math.max(...auPoint.map((e) => e.at || 0));
-  const plusTard = es.filter((e) => (e.etat === 'en_route' || e.etat === 'incident') && e.at != null && e.at > dernierAuPoint);
-  if (plusTard.length) return { statut: 'a_verifier', fiab: FIAB.PARTIEL, raison: plusTard.some((e) => e.etat === 'incident') ? 'le transporteur signale un incident après l’arrivée' : 'le transporteur le dit reparti en route après l’arrivée', ageJ: null };
-  // La fraîcheur : la lecture la plus récente qui dit encore « au point » (sinon le fait lui-même).
-  const frais = Math.max(...auPoint.map((e) => e.lu || e.at || 0));
-  const ageJ = frais ? Math.floor((maintenant - frais) / JOUR) : null;
-  if (ageJ == null) return { statut: 'a_verifier', fiab: FIAB.PAS_SU, raison: 'on ne sait pas depuis quand', ageJ: null };
-  if (ageJ > gardeJ) return { statut: 'a_verifier', fiab: FIAB.PERIME, raison: `dernière nouvelle il y a ${ageJ} j`, ageJ };
-  return { statut: 'a_retirer', fiab: FIAB.SUR, raison: '', ageJ };
-}
-
+// LE COLIS Y EST-IL ENCORE ? `etatColisVerifie` vit dans src/achats/fraicheurColis.js (sans état de module : la règle de
+// l'étiquette d'un achat, mémorisée, la lit — audit-cle-verifier).
 // LES TROIS QUESTIONS, ENSEMBLE. `colis` : { etats, sources, transporteur, ville }. `afficher` n'est vrai que pour un colis
 // encore au point ; le titre n'est jamais une rue ; la confiance du point est dite à côté.
 export function verifierPoint(colis = {}, { gardeJ = 7, maintenant = Date.now(), nomTransporteur = (k) => k } = {}) {
@@ -129,4 +109,25 @@ export function verifierPoint(colis = {}, { gardeJ = 7, maintenant = Date.now(),
   const conf = confiancePoint(c.sources);
   return { afficher: etat.statut === 'a_retirer', statut: etat.statut, fiabColis: etat.fiab, raison: etat.raison, ageJ: etat.ageJ,
     titre: nom.titre, adresse: nom.adresse, repli: nom.repli, confiance: conf.etat, raisonPoint: conf.raison, desaccord: conf.desaccord };
+}
+
+// ── LE TITRE D'UN POINT DE « À RETIRER » (src/relaisColis.js `pointsARetirer`, option `verifierTitre`, passée par l'écran) ──
+// (19 déc., Julien : « pour Super U, tu me mets pas Super U, tu me mets rue de la Bétonnière ») LE TITRE D'UN POINT N'EST JAMAIS
+// UNE RUE : `verifierTitrePoint` (src/achats/pointVerifie.js `nomDuPoint`) garde le nom d'enseigne ; une rue lue en guise de nom
+// passe dans l'adresse, et le titre devient « Point <transporteur> · <ville> ». La confiance du point (`confiance` : sur · partiel ·
+// pas_su) croise les sources des colis de CE point (`sourcesPoint`, posées par leurs identités) — jamais un point voisin.
+const NOMS_TRANSPORTEURS = { mondialrelay: 'Mondial Relay', chronopost: 'Chronopost', relaiscolis: 'Relais Colis', vinted: 'Vinted Go', vintedgo: 'Vinted Go', colissimo: 'Colissimo', dhl: 'DHL', ups: 'UPS', gls: 'GLS', dpd: 'DPD', inpost: 'InPost', laposte: 'La Poste', poste: 'La Poste', pickup: 'Pickup', shop2shop: 'Shop2Shop', correos: 'Correos', postnl: 'PostNL', bpost: 'bpost', hermes: 'Hermes', evri: 'Evri', brt: 'BRT', poste_italiane: 'Poste Italiane', seur: 'SEUR', packeta: 'Packeta' };
+export const nomTransporteurPoint = (k) => NOMS_TRANSPORTEURS[String(k || '').toLowerCase().replace(/[\s_-]+/g, '')] || NOMS_TRANSPORTEURS[String(k || '').toLowerCase()] || '';
+export function verifierTitrePoint(x, { nomTransporteur = nomTransporteurPoint, motPoint = null } = {}) {
+  if (!x || x.inconnu) return x;
+  const transporteur = (x.transporteurs || []).find((k) => k && k !== 'autre') || '';
+  const sources = [{ source: 'email', nom: x.nom, rue: x.rue, cp: x.cp, ville: x.ville, pointId: x.pointId || '' }];
+  for (const c of (x.arrives || [])) for (const s of (Array.isArray(c && c.sourcesPoint) ? c.sourcesPoint : [])) if (s) sources.push(s);
+  const nv = nomDuPoint(sources, { transporteur, nomTransporteur, ville: x.ville, motPoint });
+  const conf = confiancePoint(sources);
+  if (!nv.repli && nv.titre === x.nom) return { ...x, confiance: conf.etat, confianceRaison: conf.raison };
+  const nomEtaitRue = !!x.nom && estUneRue(x.nom, { rue: x.rue, adresse: x.adresse, ville: x.ville });
+  const rue = x.rue || (nomEtaitRue ? String(x.nom).trim() : '');
+  return { ...x, nom: nv.titre, nomRepli: nv.repli, nomLu: x.nom || '', rue, confiance: conf.etat, confianceRaison: conf.raison,
+    adresse: x.adresse || [rue, [x.cp, x.ville].filter(Boolean).join(' ')].filter(Boolean).join(', ') };
 }

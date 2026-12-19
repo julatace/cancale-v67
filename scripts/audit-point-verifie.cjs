@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 //  AUDIT « POINT VÉRIFIÉ » (19 déc. 2026) — src/achats/pointVerifie.js EXÉCUTÉ sur des cas INVENTÉS, puis son branchement :
 //  le titre des points de « À retirer » (src/relaisColis.js `pointsARetirer`, exécuté) et l'étiquette d'un achat « au point »
-//  lu il y a trop longtemps (src/App.jsx `etapeAchat`, sa fraîcheur passée par Comptabilite `luAuPointDe`).
+//  lu il y a trop longtemps (src/App.jsx `etapeAchat`, sa fraîcheur passée par Comptabilite `luAuPointDe`). La troisième question vit dans src/achats/fraicheurColis.js.
 //  Julien : « avant d'afficher le point relais… si le point relais existe vraiment… c'est le nom de la rue, c'est pas du tout
 //  le point relais… si le statut du colis est encore en ligne ».
 //  `--racine <arbre>` : l'arbre d'avant (rouge). Mutations (rouge) : `--mutation rue` (la rue n'est plus reconnue),
@@ -21,22 +21,24 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
 const JOUR = 86400000, MAINTENANT = Date.parse('2026-12-19T12:00:00Z');
 
 (async () => {
-  const src = path.join(RACINE, 'src/achats/pointVerifie.js');
+  const src = path.join(RACINE, 'src/achats/pointVerifie.js'), srcF = path.join(RACINE, 'src/achats/fraicheurColis.js');
   let M = {};
   if (!fs.existsSync(src)) dit(false, 'P0 le module des points vérifiés existe');
   else {
-    let code = fs.readFileSync(src, 'utf8');
-    const avant = code;
+    let code = fs.readFileSync(src, 'utf8'), codeF = fs.existsSync(srcF) ? fs.readFileSync(srcF, 'utf8') : '';
+    const avant = code + codeF;
     if (MUT === 'rue') code = code.replace('if (RE_TYPE_VOIE.test(n)) return true;', '');
-    if (MUT === 'fini') code = code.replace("if (es.some((e) => e.etat === 'fini'))", 'if (false)');
-    if (MUT === 'garde') code = code.replace('if (ageJ > gardeJ)', 'if (false)');
+    if (MUT === 'fini') codeF = codeF.replace("if (es.some((e) => e.etat === 'fini'))", 'if (false)');
+    if (MUT === 'garde') codeF = codeF.replace('if (ageJ > gardeJ)', 'if (false)');
     if (MUT === 'source') code = code.replace("if (natures.length < 2) return { etat: FIAB.PARTIEL", "if (natures.length < 2) return { etat: FIAB.SUR");
-    if (MUT && code === avant) dit(false, 'la mutation « ' + MUT + ' » s’applique');
-    const f = path.join(os.tmpdir(), `point-verifie-${process.pid}.mjs`); fs.writeFileSync(f, code);
-    try { M = await import(pathToFileURL(f).href); } catch (e) { dit(false, 'P0 le module se charge', e.message); }
-    fs.rmSync(f, { force: true });
+    if (MUT && code + codeF === avant) dit(false, 'la mutation « ' + MUT + ' » s’applique');
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'point-verifie-'));
+    fs.writeFileSync(path.join(d, 'package.json'), '{"type":"module"}');
+    fs.writeFileSync(path.join(d, 'pointVerifie.js'), code); if (codeF) fs.writeFileSync(path.join(d, 'fraicheurColis.js'), codeF);
+    try { M = await import(pathToFileURL(path.join(d, 'pointVerifie.js')).href); } catch (e) { dit(false, 'P0 le module se charge', e.message); }
+    fs.rmSync(d, { recursive: true, force: true });
   }
-  const { estUneRue = () => false, nomDuPoint = () => ({}), confiancePoint = () => ({}), etatColisVerifie = () => ({}), verifierPoint = () => ({}) } = M;
+  const { estUneRue = () => false, nomDuPoint = () => ({}), confiancePoint = () => ({}), etatColisVerifie = () => ({}), verifierPoint = () => ({}), verifierTitrePoint = null } = M;
   const nt = (k) => ({ mondialrelay: 'Mondial Relay', chronopost: 'Chronopost', gls: 'GLS' }[k] || k);
 
   // ── 1. Nom ou rue ? ──
@@ -91,7 +93,7 @@ const JOUR = 86400000, MAINTENANT = Date.parse('2026-12-19T12:00:00Z');
       { id: 'a', nom: "Parc D'Activité le Grand Rigné", adresse: '35830 Betton', transporteur: 'mondialrelay', carrier: 'mondialrelay', status: 'available', code: '111111' },
       { id: 'b', nom: 'Super U', adresse: '12 Rue de la Bétonnière, 35000 Rennes', carrier: 'chronopost', code: '222222' },
       { id: 'c', nom: '4 rue Hoche', adresse: '56000 Vannes', carrier: 'gls', code: '333333' },
-    ] });
+    ], verifierTitre: verifierTitrePoint ? (x) => verifierTitrePoint(x) : null });
     const noms = (r.points || []).filter((p) => !p.inconnu).map((p) => p.nom);
     dit(noms.length >= 3, 'B0 trois points', JSON.stringify(noms));
     dit(!noms.some((n) => estUneRue(n) || /Grand Rign|rue Hoche/i.test(n)), 'B1 aucun titre de point n’est une rue', JSON.stringify(noms));
@@ -108,7 +110,8 @@ const JOUR = 86400000, MAINTENANT = Date.parse('2026-12-19T12:00:00Z');
   const iv = corps.indexOf('etatColisVerifie('), ir = corps.search(/label: 'À retirer'/);
   dit(iv > 0 && ir > iv, 'E2 la fraîcheur est jugée AVANT « À retirer »');
   const cpt = sansCommentaires(fs.readFileSync(path.join(RACINE, 'src/ecrans/Comptabilite.jsx'), 'utf8'));
-  dit(/etapeAchat\([^\n]*luMs:\s*luAuPointDe\(o\)/.test(cpt), 'E3 la liste d’Achats passe la lecture de SON compte / de SES n° (`luAuPointDe`)');
+  dit(/const achatStage = \(o, tk\) => etapeAchat\([^\n]*luMs:\s*luAuPointDe\(o\)/.test(cpt), 'E3 la liste d’Achats passe la lecture de SON compte / de SES n° (`luAuPointDe`)');
+  dit(/pointsARetirer\(\{[^\n]*verifierTitre:\s*verifierTitreEcran/.test(cpt), 'E5 l’écran passe la vérification du titre à `pointsARetirer`');
   dit(/sourcesPoint:\s*sourcesPointDe\(x\)/.test(cpt), 'E4 les points de « À retirer » reçoivent la source du transporteur (par SON n°)');
 
   console.log(`\n${ok} ✅ · ${ko} ❌`);
