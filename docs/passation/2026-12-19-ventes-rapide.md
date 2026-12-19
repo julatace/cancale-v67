@@ -30,6 +30,11 @@ avec 4 000 ventes et 5 comptes (`BASE_VENTES=4000 BASE_COMPTES=5`) : froid 35 s,
    `notif-redaction` est retenu par sa table de textes `TXT`, lue par `notif-belle` (`titreGroupe`/`corpsGroupe`,
    via `journalNotifs` et `PopEvenements`) — pas par `SORTES` (essai : rendre `SORTES` pur ne gagne rien, annulé).
    Gain possible ~10-15 Ko gz en rendant ces modules paresseux : **pas fait** (touche des écrans d'autres sessions).
+   Mesure Rollup (`renderedLength`, avant minification, main du 19 déc.) : `App-*.js` = 6,36 Mo / 788 modules, dont
+   `App.jsx` 1,83 Mo, le dictionnaire de démarrage 194 Ko et **`api/_lib` 501 Ko** (`notif-redaction` 66 Ko,
+   `suivi-colis` 42, `vestiaire-regle` 38, `retrait-colis` 35, `transporteurs` 29, `depart-vente` 25, `notif-textes` 21,
+   `colis-rappel-textes` 21) ; Comptabilité = 1,72 Mo (dont `Comptabilite.jsx` 1,12 Mo, `api/_lib` 66 Ko) ;
+   l'entrée = 254 Ko (dont `lecturesAvance` 11 Ko non minifié).
 5. Le dictionnaire français et les sections de Comptabilité sont déjà différés (sessions précédentes).
 
 ## 3. Ce qui est livré
