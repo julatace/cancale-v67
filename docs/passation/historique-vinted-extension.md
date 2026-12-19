@@ -1725,3 +1725,31 @@ documenté) — d'où la moitié, dite, plutôt qu'un plafond deviné.
 
 ## 18 déc. — Kops et V-Tools lus par requêtes, plus aucun pilotage (ext. 5.702.0)
 Récit : `docs/passation/2026-12-18-kops-requetes.md` (droit absent ⇒ rien sur kops.gg ; carte sur l’icône ; parcours retiré ; pages suivantes par la même requête ; conversations par compte ; achats sous LEUR compte).
+
+## 19 déc. 2026 — « L'extension capte tout » (ext. 5.707.0, `dressingbout`, branche `claude/annonces-toutes-19dec`)
+
+Julien : « Pourquoi est-ce que l'extension ne capte pas toutes mes annonces ? » puis « C'est sur Orion » et « je veux juste
+que l'extension capte tout, je sais pas pourquoi tu as limité » (sa décision : un dressing se lit jusqu'au bout).
+
+**Mesuré (lecture seule, scalaires, comptes anonymes)** — 22 lignes `harvest_*_listings` : toutes celles qui existent sont
+COMPLÈTES (`nItems` = `total_entries`), mais beaucoup sont vieilles (24 oct., 17-18 nov., 3 déc.). Le compte lu par l'iPhone
+(Orion 5.703) : 129 articles (60 ouverts) lus le 17 déc. 12:27 ; le 18 et le 19, la moisson d'Orion tournait (relais prêt
+2 fois par jour, profil, messages et transactions rangés le 19 à 08:57-08:58) mais le dressing n'était plus rangé, sans
+`lecture_dressing_echec_*` ; le journal du robot d'Orion ne montrait ni « dressing » ni « commandes lues » (la série ne
+finissait pas), et « Lecture sautée · annonces · assez lu cette heure » sur les deux navigateurs. L'assemblage passif des
+pages de 20 (5.648) n'avait démarré que 2 fois, jamais fini. Une annonce mise en ligne après la dernière lecture connectée
+n'entre jamais (la lecture publique n'ajoute rien, `<enligne-regle>`), et après 24 h tout le compte passe « à confirmer ».
+
+**Causes** : (1) par le relais (Orion), le dressing n'était rangé qu'à la FIN de la série entière (ventes, achats jusqu'à
+10 pages chacun, boîte, porte-monnaie) — le fond d'Orion (`persistent:false`) ou l'onglet gelé par iOS ne la laisse pas
+finir : rien n'était rangé ; (2) la relecture publique des autres comptes demandait le budget de lecture (20/h, sous la
+réserve de l'argent et des colis) à CHAQUE page et à la page 1 relue : un dressing de plusieurs pages était coupé au
+milieu ; (3) 10 pages au plus (960 articles) dans la moisson et la lecture publique.
+
+**Fait** : `dressingParLaPage` (relais seulement) lit profil + dressing seuls d'abord et les range aussitôt, la série
+d'après ne relit pas le dressing ; la lecture publique ne demande le budget qu'avant la 1re page ; 60 pages au plus
+(au-delà : pas complète, rien ne fait foi) ; pauses au hasard entre deux pages. Inchangé : une requête à la fois, arrêt
+au 403/429 (`frein`, pause), compte de l'onglet relu avant d'écrire, profil rendu = profil connu, 50 actions/h, prudence,
+captcha. `audit-dressing-jusqu-au-bout` (18 contrôles ; 9 rouges sur 5.706 ; 4/4 mutations rouges) ; `audit-enligne`
+B1 suit la décision (une lecture par dressing). Geste de Julien : installer 5.707.0 sur Orion (`VRM-Orion-dossier.zip`),
+ouvrir vinted.fr sur chaque compte une fois.

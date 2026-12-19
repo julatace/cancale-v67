@@ -56,7 +56,7 @@ else if (MUT) { console.log('❌ mutation inconnue : ' + MUT); process.exit(2); 
   // ── Des ventes INVENTÉES, à la vraie forme
   const VENTE = '2026-11-28T15:00:00+01:00', VERSE = '2026-12-04T10:00:00+01:00';
   const tVente = Date.parse(VENTE);
-  const vestiaire = [{ id: 'VC1', etat: 'Argent versé', date: VENTE, verseLe: VERSE, montant: { valeur: 120, devise: 'EUR', cle: 'sellerEarning' } }];
+  const vestiaire = [{ id: 'VC1', etat: 'Argent versé', date: VENTE, verseLe: VERSE, montant: { valeur: 120, devise: 'EUR', cle: 'sellerEarning' }, prixVente: { valeur: 140, devise: 'EUR', cle: 'sellerPrice' } }];
   const ebay = [{ orderId: 'E1', orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'FULFILLED', creationDate: '2026-11-28T14:00:00Z', _versementEbay: '2026-12-04',
     pricingSummary: { total: { value: '106', currency: 'EUR' } }, paymentSummary: { totalDueSeller: { value: '100', currency: 'EUR' } }, totalMarketplaceFee: { value: '10', currency: 'EUR' }, lineItems: [{ title: 'Paire inventée' }] }];
   const importees = [{ id: 'I1', plateforme: 'Vinted', ref: 'X9', prix: '50', date: '2026-11-28', versement: '2026-12-04' }];
@@ -76,7 +76,7 @@ else if (MUT) { console.log('❌ mutation inconnue : ' + MUT); process.exit(2); 
 
   // Une vente Vestiaire versée SANS date de versement : « à dater » côté reçu, mais sa date de
   // vente est connue ⇒ elle est dans une période « Finalisé » (avant : dans aucune).
-  const D2 = ctx.ventesDeclarables({ vinted: [], vestiaire: [{ id: 'VC2', etat: 'Argent versé', date: VENTE, montant: { valeur: 80, devise: 'EUR', cle: 'sellerEarning' } }], versements: {}, declare: {} });
+  const D2 = ctx.ventesDeclarables({ vinted: [], vestiaire: [{ id: 'VC2', etat: 'Argent versé', date: VENTE, montant: { valeur: 80, devise: 'EUR', cle: 'sellerEarning' }, prixVente: { valeur: 95, devise: 'EUR', cle: 'sellerPrice' } }], versements: {}, declare: {} });
   const a2 = D2.aDater.find((l) => l.id === 'vestiaire:VC2');
   dit(!!a2 && jour(tFinalise(a2)) === jour(tVente), 'Vestiaire versée sans date de versement : « Finalisé » à sa date de vente, jamais hors de toute période', a2 && jour(tFinalise(a2)));
   // Une vente importée sans date de vente : aucune date (un blanc), jamais celle du versement.

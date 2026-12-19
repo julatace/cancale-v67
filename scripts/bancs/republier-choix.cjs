@@ -185,8 +185,8 @@ const ouvrirChoix = async (pg, id) => {
         if (!vu) { await pg.screenshot({ path: cap('erreur') }); throw new Error('choix absent'); }
         await pg.waitForTimeout(500);
         const c = await pg.evaluate(() => { const f = document.querySelector('[data-choix-republier]'); const o = (k) => f.querySelector(`[data-choix-republier-option="${k}"]`);
-          // (15 déc., republier-modes) « Automatique » a DEUX voies (en ligne → brouillon, en ligne → en ligne) ; la raison est dite UNE fois, sous le groupe.
-          const e = o('auto-enligne'), b = o('auto-brouillon'), m = o('main'), r = f.querySelector('[data-choix-auto-raison]'); return { ext: e && b && e.getAttribute('data-choix-ok') === '0' && b.getAttribute('data-choix-ok') === '0' ? '0' : '1', main: m && m.getAttribute('data-choix-ok'), pc: !!(r && r.querySelector('[data-agir-pc]')), geste: ((r && r.querySelector('.vrm-crp-geste')) || {}).textContent || '', texte: f.innerText.slice(0, 300) }; });
+          // (18 déc., republier-choix) « Automatique » a TROIS voies (tout de suite, brouillon puis en ligne, laisser en brouillon) ; la raison est dite UNE fois, sous le groupe.
+          const e = o('auto-enligne'), v = o('auto-vite'), h = o('auto-horsligne'), m = o('main'), r = f.querySelector('[data-choix-auto-raison]'); return { ext: e && v && h && [e, v, h].every((x) => x.getAttribute('data-choix-ok') === '0') ? '0' : '1', main: m && m.getAttribute('data-choix-ok'), pc: !!(r && r.querySelector('[data-agir-pc]')), geste: ((r && r.querySelector('.vrm-crp-geste')) || {}).textContent || '', texte: f.innerText.slice(0, 300) }; });
         dit(c.ext === '0' && c.pc && c.geste.length > 10 && c.main === '1', `K2 ${T} sans extension : « Avec l'extension » éteinte (ligne courte + geste), « À la main » permise`, c);
         await pg.screenshot({ path: cap('1-choix') });
         await clic(pg, '[data-choix-republier-option="auto-enligne"]'); await pg.waitForTimeout(400);

@@ -244,7 +244,7 @@ export default {
   "pp17.imp.dejaLa": " already there",
   "pp17.imp.aVerifier": " to check",
   "pp17.imp.ignorees": {"one": " skipped", "other": " skipped"},
-  "pp17.imp.sansDate": {"one": "{n} sale with no date received: to date, in no declared month.", "other": "{n} sales with no date received: to date, in no declared month."},
+  "pp17.imp.sansDate": {"one": "{n} sale with no payment date: in no declared month.", "other": "{n} sales with no payment date: in no declared month."},
   "pp17.imp.sansRef": "Also import sales without an order number: they aren't on an account linked to VRM.",
   "pp17.imp.autresLignes": {"one": "and {n} more row (counted above).", "other": "and {n} more rows (counted above)."},
   "pp17.imp.ecriture": "Writing…",

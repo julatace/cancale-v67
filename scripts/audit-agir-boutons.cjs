@@ -42,7 +42,7 @@ const BOUTONS = [
   // (15 déc., republier-modes) « Avec l'extension » devient « Automatique » : en ligne → brouillon (SA porte `republierBrouillon`
   // en plus) et en ligne → en ligne ; « Valider » un brouillon prêt (src/agir/BrouillonsAValider.jsx) passe la porte du compte.
   ['Choix « Republier » : la voie « Automatique »', 'agir/ChoixRepublier.jsx', "const autoOk = !!(ext && ext.ok && j.ok && peutEnvoyer);", "const autoOk = !!(ext && ext.ok && peutEnvoyer);"],
-  ['Choix « Republier » : « En ligne → brouillon »', 'agir/ChoixRepublier.jsx', "const brouillonOk = autoOk && jB.ok;", 'const brouillonOk = autoOk;'],
+  ['Choix « Republier » : « Tout de suite » et « Laisser en brouillon »', 'agir/ChoixRepublier.jsx', "const choixOk = autoOk && jC.ok;", 'const choixOk = autoOk;'],
   ['Brouillon prêt : « Valider »', 'agir/BrouillonsAValider.jsx', "const ok = j.ok && !envoye;", 'const ok = !envoye;'],
   ['Choix « Republier » : la ligne courte et le geste', 'agir/ChoixRepublier.jsx', "<PasConnectee verdict={j.verdict}/>", "{null}"],
   // (18 déc., train) la raison de la porte se tait quand le groupe dit déjà la sienne (`gr.raison`) ; la porte, elle, éteint toujours.

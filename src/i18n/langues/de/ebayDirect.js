@@ -28,4 +28,7 @@ export default {
   "edirect.retrait.pasprouvee": "Verkauf bei eBay nicht belegt: nichts entfernt",
   "edirect.retrait.vintedN": "{n} auf Vinted ausgeblendet",
   "edirect.retrait.lbcN": "{n} von Leboncoin entfernt",
+  "edirect.bientot": "Aus · VRM schaltet es binnen einer Stunde ein",
+  "edirect.essai": "Noch nicht an · neuer Versuch binnen einer Stunde",
+  "edirect.auto": "Von VRM eingeschaltet · du kannst es ausschalten",
 };

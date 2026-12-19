@@ -20,6 +20,8 @@ import { AUTH, AUTH_REDIRECT, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTING
 // (11 nov., lot traduction) Les textes visibles passent par `tr()` (src/i18n/index.js) :
 // `t` est pris partout dans ce fichier comme nom de variable, d'où l'alias `tr`.
 import ChoixLangue from "../i18n/ChoixLangue.jsx";
+import { Pourquoi } from '../natif/Actions.jsx';
+import './connexion-encre.css';   // (18 déc. soir) la direction « Encre » de la page de connexion
 // (16 déc., onboarding) « Vérifie ton e-mail » : l'étape du code, à part (chargée quand elle sert, ses textes avec elle).
 const CodeEmail = lazySur(() => import('../codeEmail/CodeEmail.jsx'));
 
@@ -634,7 +636,8 @@ function AuthScreen() {
   // à gauche, sur l'ardoise de la page d'accueil ; le formulaire à droite),
   // un en-tête de marque sur téléphone. La logique ne change pas.
   return (
-    <div className="vrm-cx" data-espace="autres" data-connexion="">
+    // (18 déc. soir) La direction « Encre » (src/ecrans/connexion-encre.css) : une colonne, le logo, une phrase, UN plein.
+    <div className="vrm-cx" data-espace="autres" data-connexion="" data-cx-direction="encre" data-cx-mode={mode}>
       <style>{`
 .vrm-cx{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;background:${C.bg}}
 .vrm-cx-marque{position:relative;overflow:hidden;background:#1D1D1F;color:#F5F5F7;padding:calc(18px + env(safe-area-inset-top)) 20px 64px}
@@ -766,8 +769,9 @@ function AuthScreen() {
                 qui n'a pas répondu (réseau, base lente) ne fait plus dire à une
                 personne qui s'inscrit que ses données seront partagées — seul un
                 « colonne absente » MESURÉ (400) le dit ; sinon, rien. */}
+            {/* (18 déc. soir, revue des planches) Une phrase de 8 mots au plus ; le détail sous « Pourquoi ? » (§7). */}
             {mode==='up' ? (CLOISONNE
-              ? tr('auth.sous.cloisonne')
+              ? <>{tr('auth.sous.cloisonne')}<Pourquoi attrs={{ 'data-cx-pourquoi': 'cloisonne' }}>{tr('auth.sous.cloisonne.pourquoi')}</Pourquoi></>
               : SCHEMA_MESURE ? tr('auth.sous.pasCloisonne') : null)
              : mode==='reset' ? tr('auth.sous.reset')
              : mode==='newpw' ? tr('auth.sous.newpw')
@@ -839,7 +843,6 @@ function AuthScreen() {
           {mode!=='reset' && (
             <div className="vrm-cx-champ"><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginBottom:6}}>
                 <label htmlFor="vrm-cx-password">{mode==='newpw'?tr('auth.titre.newpw'):tr('auth.champ.mdp')}</label>
-                {mode==='in' && <button type="button" disabled={busy} onClick={()=>changerMode('reset')} className="vrm-cx-oublie">{tr('auth.oublie')}</button>}
               </div>
               <span className="vrm-cx-secret">
                 <input id="vrm-cx-password" type={motDePasseVisible?'text':'password'} autoComplete={(mode==='up'||mode==='newpw')?'new-password':'current-password'} required
@@ -920,6 +923,8 @@ function AuthScreen() {
             ) : (
               <span style={{fontSize:15,color:C.muted,fontWeight:600}}>{tr('auth.inscriptionsBientot')}</span>
             ))}
+            {/* (18 déc. soir, « Encre ») « Mot de passe oublié ? » sur la ligne du bas, en face de « Créer un compte ». */}
+            {mode==='in' && <button type="button" disabled={busy} onClick={()=>changerMode('reset')} className="vrm-cx-oublie">{tr('auth.oublie')}</button>}
             {mode==='reset' && (
               <button type="button" disabled={busy} onClick={()=>changerMode('in')}
                 style={{border:'none',background:'transparent',color:C.muted,fontSize:15,fontWeight:600,cursor:'pointer',padding:0,fontFamily:'inherit'}}>
@@ -939,6 +944,7 @@ function AuthScreen() {
         {mode==='in' && !__lier && <div className="vrm-cx-exemple" data-cx-exemple="">
           <p>{tr('auth.exemple.note')}</p>
           <a href="/?exemple" data-cx-exemple-entrer="">{tr('auth.exemple')}</a>
+          <Pourquoi attrs={{ 'data-cx-pourquoi': 'exemple' }}>{tr('auth.exemple.pourquoi')}</Pourquoi>
         </div>}
         <LiensLegaux/>
         {/* (11 nov., lot traduction) La langue, avant même d'avoir un compte. */}

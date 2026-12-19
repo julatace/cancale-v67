@@ -66,7 +66,7 @@
 .vrm-ar-conseil-tete { display: block; font-size: var(--d-t-13, 13px); font-weight: 600; color: var(--d-gris, #6e6e73); }
 .vrm-ar-conseil p { margin: 4px 0 0; font-size: var(--d-t-15, 15px); line-height: 21px; color: var(--d-encre, #1d1d1f); }
 .vrm-ar-conseil-gestes:empty { display: none; }
-.vrm-ar-voir { display: block; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: var(--d-accent-texte, #16181D); font: inherit; font-size: var(--d-t-15, 15px); font-weight: 600; cursor: pointer; }
+.vrm-ar-voir { display: block; min-height: 44px; min-width: 44px; text-align: left; margin: 0; padding: 0; border: 0; background: none; color: var(--d-accent-texte, #16181D); font: inherit; font-size: var(--d-t-15, 15px); font-weight: 600; cursor: pointer; }
 .vrm-ar-voir:focus-visible { outline: 2px solid var(--d-accent, #16181D); outline-offset: 2px; border-radius: 6px; }
 .vrm-ar-fermer { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: var(--d-gris, #6e6e73); border-radius: 50%; cursor: pointer; }
 .vrm-ar-fermer svg, .vrm-ar-fermer svg path { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; fill: none; }

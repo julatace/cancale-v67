@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.703.0';
+const CODE_VERSION = '5.707.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -1916,7 +1916,10 @@ async function viderFilesEnAttente() {
   return { captures: a, gestes: b };
 }
 async function supabaseUpsert(table, rows, onConflict, ownerAttendu = null, opts = null) {
-  const list = Array.isArray(rows) ? rows : [rows];
+  let list = Array.isArray(rows) ? rows : [rows];
+  // 18 déc. (Chrome Web Store) : aucun jeton Vinted ne part sans SON accord
+  // (`accordJetons`). Toute écriture de `vinted_accounts` passe par ici.
+  if (table === 'vinted_accounts') list = lignesSelonAccord(list, await accordJetons());
   const rejeu = !!(opts && opts.rejeu);
   // ⚠️⚠️ 19 octobre (5.193) — LA SESSION SE LIT UNE FOIS PAR ENVOI, ET SANS
   //    ELLE UNE BASE CLOISONNÉE NE REÇOIT RIEN. Mesuré chez Julien :
@@ -2067,6 +2070,40 @@ async function compteSupprime(uid) {
 //   AVANT (une nouveauté n'éteint pas ce qui marchait) ;
 // · la carte ne demande que si elle sait NOMMER le compte (login lu dans la
 //   base ou dans la réponse `users/current` déjà reçue) — jamais deviné.
+// ══ ACCORD POUR LA SESSION VINTED (18 déc., Chrome Web Store) ══════════════
+// Mesuré : les cookies de session Vinted de l'onglet (`access_token_web`,
+// `refresh_token_web`, `anon_id`) et le jeton csrf de la page partent dans
+// `vinted_accounts` (écriture directe, et `vrm.center/api/vinted-connect` pour
+// un compte neuf : le serveur relit le jeton chez Vinted pour PROUVER le
+// compte). Le serveur s'en sert pour relier un compte neuf
+// (`api/vinted-connect.js`), lire Vinted depuis l'app sans l'extension
+// (`api/vinted-proxy.js`) et garder la session vivante (`api/vinted-refresh.js`).
+// Une fois, par SON toucher : « oui » ⇒ comme avant ; « non » ⇒ plus aucun jeton
+// ne part et ceux déjà rangés sont effacés à la prochaine écriture (null) ;
+// pas répondu ⇒ plus aucun jeton ne part, rien n'est effacé (la question reste
+// posée). Les autres captures (ventes, annonces…) ne changent pas.
+const ACCORD_JETONS = 'vrmAccordJetons';
+const CHAMPS_JETONS = ['access_token', 'refresh_token', 'anon_id', 'csrf_token'];
+async function accordJetons() {
+  try {
+    const o = await chrome.storage.local.get(ACCORD_JETONS);
+    const a = o && o[ACCORD_JETONS];
+    return a && (a.choix === 'oui' || a.choix === 'non') ? a.choix : null;
+  } catch (_) { return null; }                    // pas su ⇒ rien ne part
+}
+async function noterAccordJetons(choix) {
+  if (choix !== 'oui' && choix !== 'non') return false;
+  try { await chrome.storage.local.set({ [ACCORD_JETONS]: { choix, at: Date.now() } }); return true; } catch (_) { return false; }
+}
+function lignesSelonAccord(list, accord) {
+  if (accord === 'oui') return list;
+  noterDiag(accord === 'non' ? 'jetons_refuses' : 'jetons_sans_accord');
+  return (list || []).map((r) => {
+    const o = Object.assign({}, r);
+    for (const k of CHAMPS_JETONS) { if (accord === 'non') o[k] = null; else delete o[k]; }
+    return o;
+  });
+}
 const CHOIX_COMPTES = 'vrmChoixComptes';
 const LOGINS_VUS = 'vrmLoginsVus';
 async function lireChoixComptes() {
@@ -2245,7 +2282,8 @@ async function captureDomain(domain) {
   //    L'empreinte vit dans `chrome.storage.local` (§4.9) ; perdue, elle ne
   //    coûte qu'une écriture de plus. Elle n'est posée qu'après une écriture
   //    RÉUSSIE : un refus de la base fait réessayer à la requête suivante.
-  const sig = empreinteCompte(row);
+  // L'accord fait partie de l'empreinte : le donner (ou le retirer) réécrit la ligne.
+  const sig = empreinteCompte(row) + ':' + ((await accordJetons()) || 'aucun');
   if (await compteDejaEcrit(uid, sig)) { noterDiag('compte_inchange'); noterRienDeNeuf('vinted', String(uid), 'profil'); return uid; }
   // 5.331 : jamais écrit depuis CE navigateur ⇒ première écriture de ce compte.
   const premiere = !(await compteDejaConnuIci(uid));
@@ -2281,6 +2319,8 @@ const LIAISON_ATTENTE_MS = { deja_relie: 24 * 3600000, refuse: 3600000, abonneme
 const LIAISON_ATTENTE_DEFAUT_MS = 15 * 60000;
 async function lierCompteParServeur(row) {
   const uid = String((row && row.vinted_user_id) || '');
+  // 18 déc. : la route serveur reçoit les jetons ⇒ jamais sans SON accord.
+  if ((await accordJetons()) !== 'oui') { noterDiag('liaison_serveur_sans_accord'); return false; }
   if (!/^[0-9]{1,20}$/.test(uid) || !row.access_token) return false;
   let memo = {};
   try { memo = (await chrome.storage.local.get('vrmLiaisonServeur')).vrmLiaisonServeur || {}; } catch (_) { return false; }
@@ -5644,6 +5684,25 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
         if (!/(^|\.)vinted\.fr$/.test(dom)) return { ok: false, raison: 'site' };
         if (await sansSessionPourEcrire()) return { ok: false, code: 'sans-session', raison: 'Connecte d’abord l’extension à VRM.' };
         return demanderImportTout(String(msg.uid || ''));
+      })().then(sendResponse, () => sendResponse({ ok: false, raison: 'erreur' }));
+      return true;
+    }
+    // 18 déc. : « Autoriser » / « Refuser » le partage de la session Vinted
+    //    (carte du logo sur vinted.fr, ou fenêtre de l'extension).
+    if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'accordJetons') {
+      (async () => {
+        const popup = msg.from === 'cancale-popup' && sender && sender.id === chrome.runtime.id && String(sender.url || '').split('?')[0] === chrome.runtime.getURL('popup.html');
+        let dom = ''; try { dom = new URL(sender && sender.tab && sender.tab.url).hostname; } catch (_) {}
+        const vinted = msg.from === 'vrm-badge' && /(^|\.)vinted\.[a-z.]+$/.test(dom);
+        if (!popup && !vinted) return { ok: false, raison: 'origine' };
+        if (msg.lire === true) return { ok: true, choix: await accordJetons() };
+        const choix = msg.choix === 'oui' ? 'oui' : msg.choix === 'non' ? 'non' : null;
+        if (!choix) return { ok: false, raison: 'invalide' };
+        if (!(await noterAccordJetons(choix))) return { ok: false, raison: 'stockage' };
+        logActivity(choix === 'oui' ? '✅ Session Vinted partagée avec VRM (ton accord)' : '🚫 Session Vinted gardée dans ce navigateur : fonctions du serveur éteintes');
+        if (vinted) captureDomain(dom).catch(() => {});
+        notifierApp({ type: 'maj', quoi: 'comptes' });
+        return { ok: true, choix };
       })().then(sendResponse, () => sendResponse({ ok: false, raison: 'erreur' }));
       return true;
     }
@@ -13475,7 +13534,7 @@ const ENLIGNE_MAX_PAR_VISITE = 3;
 const ENLIGNE_DELAI_MS = 30 * 60 * 1000;
 const ENLIGNE_REESSAI_MS = 5 * 60 * 1000;
 const ENLIGNE_PAR_PAGE = 96;                 // Vinted plafonne à 96 (mesuré : 101 articles = 2 pages)
-const ENLIGNE_MAX_PAGES = 10;
+const ENLIGNE_MAX_PAGES = 60;                // 5.707 : jusqu'à la dernière page (60 × 96) — au-delà, pas complète
 const ENLIGNE_ESSAIS = 'vrmEnLigneEssais';   // { [uid]: ms de la dernière tentative } (§4.9)
 const ENLIGNE_FREINS = 'vrmEnLigneFreins';   // { [uid]: ms du dernier 403/429 ; _tous : ms de la coupure } (§4.9)
 const ENLIGNE_ECHECS = 'vrmEnLigneEchecs';   // { [uid]: ms du dernier échec (lecture incomplète) }
@@ -13665,7 +13724,11 @@ async function lireDressingPublic(lire, pid, avantPage) {
   };
   const sig = (pg) => `${pg.total_entries == null ? '' : String(pg.total_entries)}|${pg.total_pages == null ? '' : String(pg.total_pages)}`;
   for (let page = 1; page <= ENLIGNE_MAX_PAGES; page++) {
-    const refus = avantPage ? await avantPage() : null;
+    // 5.707 (<dressing-jusqu-au-bout>, Julien, 19 déc. : « je veux juste que l'extension capte tout, je sais pas pourquoi tu
+    //   as limité ») : un dressing lu en entier compte pour UNE lecture — le budget est demandé avant la 1re page, les pages
+    //   suivantes (et la page 1 relue) ne sont plus comptées une à une : la lecture n'est plus coupée au milieu.
+    //   Une requête à la fois (`lire` → file Vinted), pause au hasard entre deux pages, 403/429 ⇒ arrêt : inchangés.
+    const refus = page === 1 && avantPage ? await avantPage() : null;
     if (refus) return { complet: false, raison: refus.code || 'refus' };
     const r = await lire(url(page));
     if (!r || r.pause || !r.ok || !r.json || !Array.isArray(r.json.items)) return echec(r);
@@ -13687,7 +13750,7 @@ async function lireDressingPublic(lire, pid, avantPage) {
     if (pg.total_entries != null && pg.total_entries !== '' && isFinite(Number(pg.total_entries))) total = Number(pg.total_entries);
     const tp = Number(pg.total_pages);
     if (!lot.length || (isFinite(tp) && tp > 0 && page >= tp)) { complet = true; break; }
-    await wait(1200);
+    await wait(1000 + Math.floor(Math.random() * 1000));
   }
   if (complet && total != null && items.length < total) return { complet: false, raison: 'total', total, n: items.length };
   // Sans total annoncé (forme inattendue, page vide sans pagination), on ne peut
@@ -13698,8 +13761,6 @@ async function lireDressingPublic(lire, pid, avantPage) {
   // Plusieurs pages : la page 1 relue doit être la même (une suppression suivie
   // d'une republication garde le total, mais décale la page 1).
   if (pages > 1) {
-    const refus = avantPage ? await avantPage() : null;
-    if (refus) return { complet: false, raison: refus.code || 'refus' };
     const r = await lire(url(1));
     if (!r || r.pause || !r.ok || !r.json || !Array.isArray(r.json.items)) return echec(r);
     const pg = r.json.pagination || {};
@@ -15937,6 +15998,83 @@ async function bilanAnnoncesNouvelles(cle, ids, apprendre) {
 // Une commande de Vinted dont l'état n'est lu par aucune règle (`cmdLecture` ⇒ « à vérifier »).
 const bilanCmdAVerifier = (o) => cmdLecture({ tus: o && o.transaction_user_status, code: Number(o && o.status), titre: (o && (o.status_title || o.title || (typeof o.status === 'string' ? o.status : ''))) || '' }) === 'a_verifier';
 // </bilan-lecture>
+// ══ 5.707 (19 déc., <dressing-jusqu-au-bout>) — « JE VEUX JUSTE QUE L'EXTENSION CAPTE TOUT » (Julien, sur Orion) ══════════
+// MESURÉ (lecture seule) : sur Orion, la moisson tournait (relais prêt, profil et messages rangés) mais le dressing du compte
+// restait figé au 17 déc. : il n'était rangé qu'à la FIN de la longue série par le relais (ventes, achats, boîte,
+// porte-monnaie), que le fond d'Orion (`persistent:false`) ou l'onglet gelé par iOS ne laisse pas finir. Une annonce mise
+// en ligne depuis n'entrait jamais (la lecture publique n'ajoute rien, <enligne-regle>). ⇒ Par le relais, le dressing est lu
+// SEUL d'abord (profil + toutes les pages jusqu'à la dernière, pause au hasard), et rangé aussitôt — mêmes gardes :
+// une place de la file Vinted, une requête à la fois, 403/429 arrête tout (`frein`), compte de l'onglet relu avant
+// d'écrire, profil rendu = celui connu. Complète SEULEMENT si la dernière page annoncée est atteinte (sinon rien ne fait
+// foi : `listePlusRiche` garde la liste rangée). Rend `null` (rien lu), `'abandon'` (compte changé) ou le bilan.
+// UNE série faite dans la page = UNE place de la file Vinted (la file « page »), pour la moisson comme pour le dressing
+// lu d'abord : le même appel, la même file, les mêmes freins. `apres(o)` note ce que la page a rendu.
+async function serieDansLaPage(tabId, domain, func, args, nom, apres) {
+  return requeteVinted('page', async () => {
+    try {
+      const res = await executerMain(tabId, func, args);
+      const o = res && res[0] && res[0].result;
+      if (apres) apres(o);
+      // Le statut que la file regarde : le frein reçu dans la page, sinon « lu ».
+      return { status: (o && o.frein) || (o ? 200 : 0), ok: !!o, out: o || null };
+    } catch (_) { return { status: 0, ok: false, out: null }; }
+  }, { domain }, { m: 'GET', h: 'www', c: nom });
+}
+async function dressingParLaPage(tabId, domain, csrf, knownPid, activeUid0) {
+  const rep = await serieDansLaPage(tabId, domain, async (csrfTok, knownPidArg, __relais) => {
+        const fetch = __relais ? __relais.fetch : globalThis.fetch;
+        let frein = 0, dernierStatut = 0, jetonPage = '';
+        try {
+          const RE_J = /^[A-Za-z0-9_\-+/=.:]{16,300}$/;
+          const mt = typeof document !== 'undefined' && document.querySelector && document.querySelector('meta[name="csrf-token"]');
+          const v = (mt && mt.getAttribute('content')) || ''; if (RE_J.test(v)) jetonPage = v;
+          if (!jetonPage) { const re = /\\?["']CSRF_TOKEN\\?["']\s*:\s*\\?["']([A-Za-z0-9_\-+/=.:]{16,300})\\?["']/; for (const sc of typeof document !== 'undefined' && document.scripts ? document.scripts : []) { const m = re.exec(String(sc.textContent || '')); if (m) { jetonPage = m[1]; break; } } }
+        } catch (_) {}
+        const get = async (p) => {
+          dernierStatut = 0;
+          if (frein) { dernierStatut = frein; return null; }
+          try {
+            const h = { accept: 'application/json' };
+            if (jetonPage || csrfTok) h['x-csrf-token'] = jetonPage || csrfTok;
+            const r = await fetch(p, { credentials: 'include', headers: h });
+            dernierStatut = (r && Number(r.status)) || 0;
+            if (r && (r.status === 429 || r.status === 403)) { frein = r.status; return null; }
+            if (!r || !r.ok) return null;
+            return await r.json();
+          } catch (_) { return null; }
+        };
+        const who = await get('/api/v2/users/current');
+        const pid = (who && who.user && who.user.id) || knownPidArg;
+        let listings = null, listingsComplet = false, dressingEchec = null;
+        if (pid) {
+          const MAX_PAGES = 60;
+          for (let pg = 1; pg <= MAX_PAGES; pg++) {
+            const r = await get('/api/v2/wardrobe/' + pid + '/items?page=' + pg + '&per_page=100');
+            const lot = r && Array.isArray(r.items) ? r.items : null;
+            if (!lot) { dressingEchec = { page: pg, statut: dernierStatut }; break; }
+            if (!listings) listings = r; else listings.items = listings.items.concat(lot);
+            const tp = r.pagination && r.pagination.total_pages;
+            if (!lot.length || (tp && pg >= tp)) { listingsComplet = true; break; }
+            await new Promise((ok) => setTimeout(ok, 700 + Math.floor(Math.random() * 800)));
+          }
+        }
+        return { who: who || null, listings, listingsComplet, dressingEchec, frein };
+      }, [csrf, knownPid], 'dressing-de-visite', (o) => {
+    if (o && o.dressingEchec) noterDiag(`lecture_dressing_echec_${Number(o.dressingEchec.statut) || 0}_relais`);
+  });
+  const o = rep && rep.out;
+  if (!o) { noterDiag('lecture_dressing_dabord_rien'); return null; }
+  const uid = await activeUidForDomain(domain);
+  if (!uid || String(uid) !== String(activeUid0)) { noterDiag('moisson_compte_change'); return 'abandon'; }
+  if (knownPid && o.who && o.who.user && o.who.user.id != null && String(o.who.user.id) !== String(knownPid)) { noterDiag('moisson_compte_change'); return 'abandon'; }
+  const complet = !!(o.listingsComplet && o.who && o.who.user && o.who.user.id && o.listings && Array.isArray(o.listings.items));
+  let stored = false, ratees = 0, issue = null;
+  const compte = (r) => { if (r === 'ecrit' || r === 'inchange' || r === 'hors-sujet') stored = true; else if (r !== 'erreur-vinted' && r !== 'plus-pauvre' && r !== 'forme-inconnue') ratees++; return r; };
+  if (o.who) compte(await storeHarvestRow(uid, 'profile', o.who, domain));
+  if (complet) { issue = compte(await storeHarvestRow(uid, 'listings', o.listings, domain, { complet: true })); noterDiag(`lecture_dressing_dabord_${issue || 'rien'}`.replace(/[^a-z_-]/gi, '').slice(0, 60)); }
+  else noterDiag('lecture_dressing_dabord_partiel');
+  return { complet, stored, ratees, issue, listings: o.listings, who: o.who };
+}
 async function pageActiveFetch() {
   let tabs = [];
   try { tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://*.vinted.com/*'] }); } catch (_) { return false; }
@@ -15973,14 +16111,20 @@ async function pageActiveFetch() {
     boite: await adresseBoite(domain, 1, 30) };
   // 5.541 (`recettes`) : la nouvelle adresse de « Mes commandes » servie par une recette SIGNÉE (sinon les modèles appris de SA page, 5.533).
   try { await recetteRangee(); const ad = adresseRecette('commandes'); if (ad) incPage.nouvelle.adresse = ad; } catch (_) {}
+  // 5.707 (<dressing-jusqu-au-bout>) : par le relais (Orion), le dressing est lu et RANGÉ d'abord, seul — la longue série
+  //   (ventes, achats, boîte, porte-monnaie) ne le tient plus en otage jusqu'à sa fin.
+  let dressingTot = null;
+  if (relaisDeLaPage()) {
+    dressingTot = await dressingParLaPage(tab.id, domain, csrf, knownPid, activeUid0);
+    if (dressingTot === 'abandon') return 'abandon';
+    if (dressingTot && dressingTot.complet) { incPage.dressingDeja = true; incPage.who = dressingTot.who; }
+  }
   // ⚠️ 5.162 : toute la série faite dans la page occupe UNE place de la file
   // Vinted (aucune autre requête de l'extension ne part pendant ce temps), et
   // un 429/403 reçu dans la page ARRÊTE la série sur place (`frein`) — avant,
   // la boucle en cours cassait et la suivante repartait : ventes, achats,
   // boîte, porte-monnaie, une trentaine de requêtes après le refus.
-  const rep = await requeteVinted('page', async () => {
-   try {
-    const res = await executerMain(tab.id, async (csrfTok, knownPidArg, incArg, __relais) => {
+  const rep = await serieDansLaPage(tab.id, domain, async (csrfTok, knownPidArg, incArg, __relais) => {
         // Hors de Chrome (sans monde MAIN), ses requêtes partent par la page.
         const fetch = __relais ? __relais.fetch : globalThis.fetch;
         let frein = 0;                        // Vinted a dit « ralentis » : plus rien ne part
@@ -16013,7 +16157,8 @@ async function pageActiveFetch() {
             return await r.json();
           } catch (_) { return null; }
         };
-        const who = await get('/api/v2/users/current');
+        // 5.707 : le profil déjà lu avec le dressing d'abord (relais) n'est pas redemandé (les mêmes requêtes que Chrome).
+        const who = (incArg && incArg.dressingDeja && incArg.who) ? incArg.who : await get('/api/v2/users/current');
         const pid = (who && who.user && who.user.id) || knownPidArg; // repli sur l'id connu
         // ⚠️ TOUTES LES PAGES, pas seulement la premiere. Constate en base : un
         // compte annoncait 604 articles sur 7 pages et l'app n'en voyait que 96
@@ -16024,8 +16169,10 @@ async function pageActiveFetch() {
         // dernière page annoncée) — jamais sur un échec ni au plafond.
         let listingsComplet = false;
         let dressingEchec = null;             // 5.648 : la page du dressing qui n'a pas été lue, et ce que Vinted (ou le relais) a rendu
-        if (pid) {
-          const MAX_PAGES = 10;               // garde-fou
+        // 5.707 (<dressing-jusqu-au-bout>) : déjà lu et rangé d'abord par le relais (Orion, `dressingParLaPage`) ⇒ pas relu ici.
+        if (pid && !(incArg && incArg.dressingDeja)) {
+          // 5.707 (Julien, 19 déc. : « je veux juste que l'extension capte tout ») : jusqu'à la DERNIÈRE page (60 × 96).
+          const MAX_PAGES = 60;               // garde-fou (au-delà : pas complète, rien ne fait foi)
           for (let pg = 1; pg <= MAX_PAGES; pg++) {
             const r = await get('/api/v2/wardrobe/' + pid + '/items?page=' + pg + '&per_page=100');
             const lot = r && Array.isArray(r.items) ? r.items : null;
@@ -16033,8 +16180,8 @@ async function pageActiveFetch() {
             if (!listings) listings = r; else listings.items = listings.items.concat(lot);
             const tp = r.pagination && r.pagination.total_pages;
             if (!lot.length || (tp && pg >= tp)) { listingsComplet = true; break; }
-            // Petite pause : on reste sur le rythme d'une navigation humaine.
-            await new Promise(res => setTimeout(res, 700));
+            // Petite pause AU HASARD : on reste sur le rythme d'une navigation humaine.
+            await new Promise(res => setTimeout(res, 700 + Math.floor(Math.random() * 800)));
           }
         }
         // ⚠️ LES COMMANDES AUSSI SE PAGINENT. On ne prenait QUE la page 1 ici,
@@ -16196,18 +16343,14 @@ async function pageActiveFetch() {
         //    (`storeReleve`), et le solde s'il le porte.
         const wallet = await get('/api/v2/wallet/invoices/current');
         return { who: who || null, listings: listings || null, listingsComplet, dressingEchec, pid: pid || null, sold: sold || null, bought: bought || null, inbox: inbox || null, boiteStatut, wallet: wallet || null, frein, fin, nouv, casse: casse.slice(0, 4) };
-      }, [csrf, knownPid, incPage]);
-    const o = res && res[0] && res[0].result;
+      }, [csrf, knownPid, incPage], 'moisson-de-visite', (o) => {   // 5.557 : la série lue dans la page (ventes, achats, boîte…) nommée
     if (o && Array.isArray(o.casse)) for (const c of o.casse) if (Array.isArray(c)) noterCasseCommandes(c[0], c[1]);   // 5.502 (#1601)
     // 5.648 : le dressing pas lu se COMPTE (par navigateur, publié dans `ext_appareil_{id}`) — `0` = la page n'a rien rendu (relais muet).
     if (o && o.dressingEchec) noterDiag(`lecture_dressing_echec_${Number(o.dressingEchec.statut) || 0}${relaisDeLaPage() ? '_relais' : ''}`);
     if (o && !o.who) noterDiag(`lecture_profil_echec${relaisDeLaPage() ? '_relais' : ''}`);
-    // Le statut que la file regarde : le frein reçu dans la page, sinon « lu ».
-    return { status: (o && o.frein) || (o ? 200 : 0), ok: !!o, out: o || null };
-   } catch (_) { return { status: 0, ok: false, out: null }; }
-  }, { domain }, { m: 'GET', h: 'www', c: 'moisson-de-visite' });   // 5.557 : la série lue dans la page (ventes, achats, boîte…) nommée
+  });
   const out = rep && rep.out;
-  if (!out) return false;
+  if (!out) return !!(dressingTot && dressingTot.stored);   // 5.707 : le dressing rangé d'abord compte, même si la suite s'est tue
   // On range sous l'uid du COMPTE ACTIF (decode du cookie de session).
   const uid = await activeUidForDomain(domain);
   if (!uid) return false;
@@ -16234,6 +16377,13 @@ async function pageActiveFetch() {
     issues[type] = r;
     if (r === 'ecrit' || r === 'inchange' || r === 'hors-sujet') stored = true; else if (r !== 'erreur-vinted' && r !== 'plus-pauvre' && r !== 'forme-inconnue') ratees++;   // 5.193 : un refus de VINTED n'est pas un refus de la base
   };
+  // 5.707 : le dressing rangé d'abord (relais) entre dans le bilan de cette moisson, sans être réécrit.
+  if (dressingTot && dressingTot.complet) {
+    issues.listings = dressingTot.issue;
+    if (dressingTot.stored) stored = true;
+    ratees += dressingTot.ratees || 0;
+    out.listings = dressingTot.listings; out.listingsComplet = true;
+  }
   // ⚠️ NE JAMAIS ECRASER UNE MOISSON PAR DU VIDE. Une session expiree, une
   // page pas encore chargee ou un appel refuse renvoient une LISTE VIDE, pas
   // une erreur : en rangeant ce vide, on effacait des donnees valides et
@@ -16253,7 +16403,7 @@ async function pageActiveFetch() {
   const brutCmd = { sold: out.sold && Array.isArray(out.sold.my_orders) ? out.sold.my_orders.length : 0, purchased: out.bought && Array.isArray(out.bought.my_orders) ? out.bought.my_orders.length : 0 };
   const brutNouv = { sold: !!(out.sold && out.sold._nouvelleListe), purchased: !!(out.bought && out.bought._nouvelleListe) };
   if (out.who) await range('profile', out.who);
-  if (plein(out.listings, 'items') || dressingComplet) await range('listings', out.listings, dressingComplet ? { complet: true } : undefined);
+  if (!incPage.dressingDeja && (plein(out.listings, 'items') || dressingComplet)) await range('listings', out.listings, dressingComplet ? { complet: true } : undefined);
   // 5.370 : rangées (écrites ou déjà identiques) ⇒ la mémoire du « déjà connu » apprend ;
   //    la dernière page atteinte d'elle-même rend le type complet.
   const rangeCmd = async (type, o, cle) => {
@@ -36530,6 +36680,8 @@ async function etatSite(url,tabId) {
     // 5.191 : le login de la base, sinon celui lu dans `users/current` ; et le
     // choix fait dans CE Chrome (`oui` · `non` · `null` = jamais répondu).
     site = uid ? { id: String(uid), nom: (await loginDe(String(uid))) || (await loginVu(String(uid))), choix: await choixCompte(String(uid)) } : { id: null, nom: '' };
+    // 18 déc. : l'accord pour la session Vinted (`oui` · `non` · `null` = pas répondu).
+    site.jetons = await accordJetons();
     // 5.341 : les dates de versement encore à lire sur CE compte (pas su ⇒ null).
     if (uid) site.dates = await datesPourCarte(String(uid));
     // 5.351 : « en pause car Vinted freine » — lu dans CE Chrome (stockage local,
@@ -40979,7 +41131,10 @@ function adistCommande(d) {
     //    en ligne. Tout autre mode est refusé (jamais deviné). Clé = l'annonce ET le mode (valider ≠ créer le brouillon).
     if (geste === 'republier' && a.mode != null) {
       const mode = String(a.mode);
-      if (mode !== 'brouillon' && mode !== 'valider') return { refus: 'arguments' };
+      // 5.705 (`repubchoix`, 18 déc. — Julien : « publier tout de suite, brouillon puis en ligne, ou laisser en brouillon ») :
+      //    « vite » = la séquence entière, mise en ligne après un court délai AU HASARD (45–75 s, jamais fixe) ; « horsligne » =
+      //    coffre → brouillon → suppression, AUCUNE mise en ligne (il publie lui-même le brouillon). L'ordre ne s'inverse jamais.
+      if (mode !== 'brouillon' && mode !== 'valider' && mode !== 'vite' && mode !== 'horsligne') return { refus: 'arguments' };
       return out({ id, mode }, id + ':' + mode);
     }
     return out({ id }, id);
@@ -41321,7 +41476,20 @@ async function distAttendreJob(jobId, finis, maxMs = 120000) {
 function commandeRepubMode(uid, a, d) {
   const num = d && d.num ? { num: String(d.num) } : {};
   if (a && a.mode === 'valider') return Object.assign({ cmd: 'reprendreRepub', uid, id: a.id, confirme: true, valider: true }, num);
-  return Object.assign({ cmd: 'recreerVinted', uid, id: a.id, confirme: true }, a && a.mode === 'brouillon' ? { attendreValidation: true } : {}, num);
+  return Object.assign({ cmd: 'recreerVinted', uid, id: a.id, confirme: true }, a && a.mode === 'brouillon' ? { attendreValidation: true } : modeRepubLancement(a && a.mode), num);
+}
+// 5.705 (`repubchoix`, 18 déc. — Julien : « au moment de la publication, on peut demander à la personne si elle veut que VRM
+//    publie tout de suite ou alors que passe de brouillon à en ligne ou simplement qu'elle veut republier directement
+//    brouillon […] de en ligne à brouillon ») : le choix fait AU LANCEMENT, traduit pour `recreerVinted` — rien d'autre ne change
+//    (coffre → brouillon → suppression → mise en ligne, mêmes gardes, mêmes plafonds) :
+//      « vite »      ⇒ `delaiPublication: 0` : mise en ligne après 45–75 s tirées au hasard (`delaiPublicationMs`), jamais fixe ;
+//      « horsligne » ⇒ `versBrouillon: true` : coffre → brouillon → suppression, AUCUNE mise en ligne (hors ligne jusqu'à SA
+//                      publication du brouillon) ;
+//      absent        ⇒ la séquence entière avec SON délai (défaut `DELAI_PUBLICATION_DEFAUT`).
+function modeRepubLancement(mode) {
+  if (mode === 'vite') return { delaiPublication: 0 };
+  if (mode === 'horsligne') return { versBrouillon: true };
+  return {};
 }
 // Le geste, par le chemin du clic EXISTANT (aucun nouvel endpoint, aucune requête d'écriture fabriquée ici).
 async function distanceExecuter(c, d) {

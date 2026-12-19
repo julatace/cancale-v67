@@ -242,7 +242,7 @@ export default {
   "rt.reg.part.d": "Rien à déclarer à l’URSSAF : VRM ne calcule aucune cotisation.",
   "rt.reg.micro.t": "Micro-entrepreneur",
   "rt.reg.micro.q": "Auto-entrepreneur, achat-revente",
-  "rt.reg.micro.d": "VRM estime tes cotisations URSSAF sur ce que tu reçois.",
+  "rt.reg.micro.d": "VRM estime tes cotisations URSSAF sur tes prix de vente.",
   "rt.reg.soc.t": "Société",
   "rt.reg.soc.q": "SAS, SASU, SARL, EURL…",
   "rt.reg.soc.d": "Impôts et cotisations hors chiffre d’affaires : VRM ne les estime pas.",
