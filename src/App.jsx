@@ -1280,6 +1280,7 @@ import {arriveeColisEmail, arriveeColisVinted, jourLocal, texteArrivee} from '..
 import {transactionDeLaLigne, indexRecusParTransaction, recuDeLAchat, bilanRecusAchat} from '../api/_lib/recu-achat.js';
 import {codeRetraitTournure} from '../api/_lib/code-retrait-email.js';
 // ⟦→ ecrans/Comptabilite.jsx #60⟧
+import { etatColisVerifie } from './achats/pointVerifie.js';   // (19 déc.) un point vérifié avant d'être montré
 import {etatRetrait, estAVerifier, urgenceTri, lieuDepuisExtrait, limiteRetraitDepuisTexte, LIEU_AU_FUTUR, GARDE_MAX_J, gardeDe, limiteEstimee} from '../api/_lib/retrait-colis.js';
 // ⟦→ ecrans/Comptabilite.jsx #61⟧
 // ⟦→ ecrans/Ebay.jsx #5⟧
@@ -11756,7 +11757,7 @@ function phaseAchat(status) {
   if (/finalis|livr[ée]|termin|re[çc]u|complet|arriv/i.test(s)) return 'completed';
   return 'pending';
 }
-function etapeAchat(o, tk, { fini = false, retour = false, reparti = '', aVerifier = false } = {}) {
+function etapeAchat(o, tk, { fini = false, retour = false, reparti = '', aVerifier = false, luMs = null, gardeJ = GARDE_MAX_J, maintenant = null } = {}) {
   const s = o.status || '';
   // (7 déc., Julien : « que achat annuler en cour etc soit capter que tout soit parfait ») Un achat lu sur l'outil de ses
   // comptes d'achat porte SON état lu sur un champ machine (src/kopsEtats.js) ; les autres passent par la phrase Vinted
@@ -11795,6 +11796,13 @@ function etapeAchat(o, tk, { fini = false, retour = false, reparti = '', aVerifi
   // (19 déc.) La règle des colis à retirer (`pickupUnion`) le met « à vérifier » (au point depuis plus que la garde, compte jamais
   // relu, point pas prouvé) : l'étiquette le dit aussi — jamais « À retirer » dans la liste et « à vérifier » dans la section.
   if (aVerifier && (isAtRelayStatus(s) || (tk && tk.status === 'available'))) return { label: 'À vérifier', cleLabel: 'achats.etape.aVerifier', step: 1, color: C.muted, aVerifier: true, inconnu: true };
+  // (19 déc., Julien : « ça fait 3 semaines qu'ils ont été retirés ») « Au point » lu il y a plus que la garde du point, sans
+  // lecture plus fraîche (le compte, ou le transporteur qui le dit encore « disponible ») : « À vérifier » avec son âge, jamais
+  // « À retirer » (src/achats/pointVerifie.js, `etatColisVerifie` ; audit-point-verifie). `luMs` absent = pas su : rien ne change.
+  if (isAtRelayStatus(s) && !(tk && tk.status === 'available') && Number.isFinite(luMs) && luMs > 0) {
+    const v = etatColisVerifie([{ etat: 'au_point', lu: luMs }], { gardeJ, maintenant: Number.isFinite(maintenant) ? maintenant : Date.now() });
+    if (v.statut === 'a_verifier') return { label: 'À vérifier', cleLabel: 'achats.etape.aVerifier', step: 1, color: C.muted, aVerifier: true, inconnu: true, perime: true, ageJ: v.ageJ };
+  }
   if (isAtRelayStatus(s) || (tk && tk.status === 'available')) return { label: 'À retirer', step: 3, color: C.warn };
   if (/\blivr[ée]|remis\b|r[ée]ceptionn/i.test(s) || phaseAchat(s) === 'completed') return { label: 'Arrivé', step: 4, color: C.muted };
   if (/exp[eé]di|transit|achemin|en route|envoy/i.test(s)) return { label: 'En route', step: 2, color: C.blue || C.accent };

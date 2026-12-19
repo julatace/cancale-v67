@@ -84,6 +84,8 @@ export default {
   "retraits.m.transporteur": "Il corriere segnala qualcosa · da verificare",
   "retraits.m.doute": "Forse lo stesso pacco di un altro · da verificare",
   "retraits.m.autre": "Da verificare",
+  "retraits.point.repli": "Punto di ritiro",
+  "retraits.point.repliT": "Punto {t}",
   "retraits.mc.depasse": "Scadenza superata",
   "retraits.mc.tropLong": "In attesa da tempo",
   "retraits.mc.sansCode": "Codice non letto",

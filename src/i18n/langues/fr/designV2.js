@@ -84,6 +84,8 @@ export default {
   "retraits.m.transporteur": "Le transporteur signale quelque chose · à vérifier",
   "retraits.m.doute": "Peut-être le même colis qu’un autre · à vérifier",
   "retraits.m.autre": "À vérifier",
+  "retraits.point.repli": "Point relais",
+  "retraits.point.repliT": "Point {t}",
   "retraits.mc.depasse": "Délai dépassé",
   "retraits.mc.tropLong": "Au point depuis longtemps",
   "retraits.mc.sansCode": "Code pas lu",

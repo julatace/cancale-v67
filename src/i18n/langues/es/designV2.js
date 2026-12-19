@@ -84,6 +84,8 @@ export default {
   "retraits.m.transporteur": "El transportista indica algo · a comprobar",
   "retraits.m.doute": "Quizá el mismo paquete que otro · a comprobar",
   "retraits.m.autre": "A comprobar",
+  "retraits.point.repli": "Punto de recogida",
+  "retraits.point.repliT": "Punto {t}",
   "retraits.mc.depasse": "Plazo vencido",
   "retraits.mc.tropLong": "Esperando mucho",
   "retraits.mc.sansCode": "Código no leído",

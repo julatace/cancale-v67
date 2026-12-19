@@ -84,6 +84,8 @@ export default {
   "retraits.m.transporteur": "Der Zusteller meldet etwas · prüfen",
   "retraits.m.doute": "Vielleicht dasselbe Paket wie ein anderes · prüfen",
   "retraits.m.autre": "Prüfen",
+  "retraits.point.repli": "Abholstelle",
+  "retraits.point.repliT": "{t}-Abholstelle",
   "retraits.mc.depasse": "Frist abgelaufen",
   "retraits.mc.tropLong": "Wartet schon lange",
   "retraits.mc.sansCode": "Code nicht gelesen",

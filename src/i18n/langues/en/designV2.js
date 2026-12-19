@@ -84,6 +84,8 @@ export default {
   "retraits.m.transporteur": "The carrier reports something · to check",
   "retraits.m.doute": "Maybe the same parcel as another · to check",
   "retraits.m.autre": "To check",
+  "retraits.point.repli": "Pickup point",
+  "retraits.point.repliT": "{t} point",
   "retraits.mc.depasse": "Deadline passed",
   "retraits.mc.tropLong": "Waiting a long time",
   "retraits.mc.sansCode": "Code not read",

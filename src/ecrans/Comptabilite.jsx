@@ -10157,6 +10157,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Mondial Relay fait avancer, lui aussi, l'étape d'un suivi ajouté à la main.
   const finsSuivis = useMemo(() => finsColis(trackingRetrait, suivisEnvoyes, transp), [trackingRetrait, suivisEnvoyes, transp]);
   const transpMap = useMemo(() => transpParSuivi(transp), [transp]);
+  // (19 déc.) Les sources INDÉPENDANTES du point d'un colis, par SON n° de suivi seulement (§5) : ce que le transporteur écrit du
+  // point (`lieuNom`, rue, code postal, ville, identifiant) — croisé avec l'e-mail par `verifierTitrePoint` (src/relaisColis.js).
+  const sourcesPointDe = (x) => {
+    const k = x ? normaliserSuivi(x.suivi || x.tracking || '') : '';
+    const t = k && transpMap ? transpMap.get(k) : null;
+    if (!t || !(t.lieuNom || t.lieuRue || t.lieuCp || t.pointId)) return [];
+    return [{ source: 'transporteur', nom: t.lieuNom || '', rue: t.lieuRue || '', cp: t.lieuCp || '', ville: t.lieuVille || '', pointId: t.pointId || '' }];
+  };
   // (20 nov., trajet des colis à retirer) LES ÉVÈNEMENTS DU TRANSPORTEUR des seuls colis montrés « à retirer » (comptés
   // ou à vérifier), par l'identifiant de LEUR ligne `transp_{transporteur}_{n°}` : une lecture BORNÉE (≤ 60 lignes,
   // `id=in.(…)`), projetée sur `data->evenements` (§4.4 : jamais `select=data`), relue quand la liste change.
@@ -16068,7 +16076,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // `finDeCommandeAchat({ annule })`, sans phrase « non réclamée / retournée » ni transporteur) n'est pas un retour : l'achat reste
   // « Annulé » (case Annulés). Un colis que le transporteur, l'e-mail ou la phrase de Vinted disent reparti reste un retour.
   //   (Écrit DANS `achatStage` : la règle est extraite telle quelle par les audits — loi 8, un helper hors d'elle n'y existe pas.)
-  const achatStage = (o, tk) => etapeAchat(o, tk && tk.horsRetrait ? { ...tk, status: 'fini' } : tk, { fini: !!(o && pickupUnion.txFinis && pickupUnion.txFinis.has(String(o.transaction_id))), aVerifier: !!(o && pickupUnion.txAVerifier && pickupUnion.txAVerifier.has(String(o.transaction_id))), retour: achatEnRetour(o, txRetourAchat), reparti: (o && pickupUnion.txRepartis && pickupUnion.txRepartis.get(String(o.transaction_id))) && !(achatAnnule(o) && pickupUnion.txRepartis.get(String(o.transaction_id)) === 'vinted' && !statutRetourneExpediteur(String(o.status || ''))) ? pickupUnion.txRepartis.get(String(o.transaction_id)) : '' });   // la règle : niveau module (§11)
+  // (19 déc.) La fraîcheur d'un « au point » : la lecture la plus récente de SON compte, ou du transporteur (SES n°) qui le
+  // dit encore « disponible » — passée à la règle (`etapeAchat`, `luMs`) ; rien lu ⇒ null (rien ne change).
+  const luAuPointDe = (o) => {
+    const uid = o && o._acc ? String(o._acc.vinted_user_id) : '';
+    const cap = uid ? Number(_harvestSeen[`${uid}_orders_purchased`]) : NaN;
+    let lu = Number.isFinite(cap) && cap > 0 ? cap : null;
+    if (transpMap) for (const k of suivisAchat(o, indexSuivisAchats).map(normaliserSuivi)) { const t = k ? transpMap.get(k) : null; const v = t && t.etat === 'disponible' ? Date.parse(t.lu || t.etatAt || '') : NaN; if (Number.isFinite(v) && (lu == null || v > lu)) lu = v; }
+    return lu;
+  };
+  const achatStage = (o, tk) => etapeAchat(o, tk && tk.horsRetrait ? { ...tk, status: 'fini' } : tk, { luMs: luAuPointDe(o), gardeJ: GARDE_MAX_J, fini: !!(o && pickupUnion.txFinis && pickupUnion.txFinis.has(String(o.transaction_id))), aVerifier: !!(o && pickupUnion.txAVerifier && pickupUnion.txAVerifier.has(String(o.transaction_id))), retour: achatEnRetour(o, txRetourAchat), reparti: (o && pickupUnion.txRepartis && pickupUnion.txRepartis.get(String(o.transaction_id))) && !(achatAnnule(o) && pickupUnion.txRepartis.get(String(o.transaction_id)) === 'vinted' && !statutRetourneExpediteur(String(o.status || ''))) ? pickupUnion.txRepartis.get(String(o.transaction_id)) : '' });   // la règle : niveau module (§11)
   // (1er déc., lot achats-suivi-complet — « fais vraiment le suivi du retour, ainsi que de l'argent dont je vais me faire rembourser »)
   // CHAQUE achat reparti chez le vendeur (LA règle `etatColisNonRetire`, par identité : statut, SA transaction, la ligne du
   // transporteur de SON n°, la preuve de la règle des retraits) et son argent (payé lu, remboursement LU par e-mail sous SON n°).
@@ -32020,7 +32037,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const pointsVinted = ((dropOffs && dropOffs.carriers) || []).flatMap(c => c.points || []);
           // (24 nov., vitesse-ecran-montre) `parPoint`, `chRet`, `sortisVus` : calculés au premier accès (« À retirer » seulement ;
           // la section de Ventes ne les lit pas — src/calculParesseux.js).
-          const parPoint = paresseux(() => pointsARetirer({ colis: ((colRet && colRet.cartes) || []).map(x => ({ ...x, id: x.cle, titre: x.nom, nom: x.lieuNom || '', adresse: x.lieuAdresse || '' })), attendus: (groupesRelais && groupesRelais.attendus) || [], pointsVinted, ordonner: ordreRecentPoints }), 'parPoint', ecranCalcul);
+          const parPoint = paresseux(() => pointsARetirer({ colis: ((colRet && colRet.cartes) || []).map(x => ({ ...x, id: x.cle, titre: x.nom, nom: x.lieuNom || '', adresse: x.lieuAdresse || '', sourcesPoint: sourcesPointDe(x) })), attendus: (groupesRelais && groupesRelais.attendus) || [], pointsVinted, ordonner: ordreRecentPoints }), 'parPoint', ecranCalcul);
           // « Pas su » se DIT dans la colonne concernée, jamais un 0 muet (§5).
           const notes = {
             prets: ((sales.loading || accountsReady !== true || accounts.length > 0) && !sales.items) ? 'Je lis tes ventes…' : (sales.error && !(sales.items||[]).length) ? 'Tes ventes Vinted n’ont pas pu être lues.' : (!labelsPrets || emailBords===null) ? 'Je lis encore tes bordereaux : il y en a peut-être plus.' : null,

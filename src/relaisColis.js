@@ -75,6 +75,10 @@ export function nomRelaisPropre(nom, ville = '') {
 // (« 29 RUE HOCHE VANNES » : la ville collée à la rue) est cherchée telle quelle,
 // et le résultat n'est gardé que si SA ville termine le texte et SON adresse en
 // est tout le début, mot pour mot (`jugerBan`, mode `texte`) — sinon rien, dit.
+import { nomDuPoint, confiancePoint, estUneRue } from './achats/pointVerifie.js';
+import { tr } from './i18n/index.js';
+// « Point Mondial Relay » dans la langue choisie ; dictionnaire pas chargé (banc, serveur) ⇒ le français du module.
+const motPoint = (tn) => { const k = tn ? 'retraits.point.repliT' : 'retraits.point.repli'; const s = tr(k, { t: tn }); return s && s !== k ? s : ''; };
 const RUE = /^\d{1,4}\s*(?:bis|ter)?[\s,]+\S{2,}/i;
 // (2 nov., 23 h) Une VOIE sans numéro (« Rue de la Bretonnière », le locker d'un
 // supermarché) est une adresse cherchable AVEC son code postal seulement : la Base
@@ -537,13 +541,32 @@ export const surLaCarte = (p) => !!p && !p.inconnu && Number(p.nComptes) > 0;
 // jamais écarté. Les points reçoivent un rang (`numero`, l'ordre de la liste),
 // le nombre de leur épingle (`nombreEpingle`) et, s'ils ne peuvent pas être sur
 // la carte, la raison en clair.
+// (19 déc., Julien : « pour Super U, tu me mets pas Super U, tu me mets rue de la Bétonnière ») LE TITRE D'UN POINT N'EST JAMAIS
+// UNE RUE : `verifierTitrePoint` (src/achats/pointVerifie.js `nomDuPoint`) garde le nom d'enseigne ; une rue lue en guise de nom
+// passe dans l'adresse, et le titre devient « Point <transporteur> · <ville> ». La confiance du point (`confiance` : sur · partiel ·
+// pas_su) croise les sources des colis de CE point (`sourcesPoint`, posées par leurs identités) — jamais un point voisin.
+const NOMS_TRANSPORTEURS = { mondialrelay: 'Mondial Relay', chronopost: 'Chronopost', relaiscolis: 'Relais Colis', vinted: 'Vinted Go', vintedgo: 'Vinted Go', colissimo: 'Colissimo', dhl: 'DHL', ups: 'UPS', gls: 'GLS', dpd: 'DPD', inpost: 'InPost', laposte: 'La Poste', poste: 'La Poste', pickup: 'Pickup', shop2shop: 'Shop2Shop', correos: 'Correos', postnl: 'PostNL', bpost: 'bpost', hermes: 'Hermes', evri: 'Evri', brt: 'BRT', poste_italiane: 'Poste Italiane', seur: 'SEUR', packeta: 'Packeta' };
+export const nomTransporteurPoint = (k) => NOMS_TRANSPORTEURS[String(k || '').toLowerCase().replace(/[\s_-]+/g, '')] || NOMS_TRANSPORTEURS[String(k || '').toLowerCase()] || '';
+export function verifierTitrePoint(x, { nomTransporteur = nomTransporteurPoint } = {}) {
+  if (!x || x.inconnu) return x;
+  const transporteur = (x.transporteurs || []).find((k) => k && k !== 'autre') || '';
+  const sources = [{ source: 'email', nom: x.nom, rue: x.rue, cp: x.cp, ville: x.ville, pointId: x.pointId || '' }];
+  for (const c of (x.arrives || [])) for (const s of (Array.isArray(c && c.sourcesPoint) ? c.sourcesPoint : [])) if (s) sources.push(s);
+  const nv = nomDuPoint(sources, { transporteur, nomTransporteur, ville: x.ville, motPoint });
+  const conf = confiancePoint(sources);
+  if (!nv.repli && nv.titre === x.nom) return { ...x, confiance: conf.etat, confianceRaison: conf.raison };
+  const nomEtaitRue = !!x.nom && estUneRue(x.nom, { rue: x.rue, adresse: x.adresse, ville: x.ville });
+  const rue = x.rue || (nomEtaitRue ? String(x.nom).trim() : '');
+  return { ...x, nom: nv.titre, nomRepli: nv.repli, nomLu: x.nom || '', rue, confiance: conf.etat, confianceRaison: conf.raison,
+    adresse: x.adresse || [rue, [x.cp, x.ville].filter(Boolean).join(' ')].filter(Boolean).join(', ') };
+}
 export function pointsARetirer({ colis = [], attendus = [], pointsVinted = [], ordonner = null } = {}) {
   const groupes0 = regrouperRelais({ arrives: colis, attendus });
   const groupes = typeof ordonner === 'function' ? ordonner(groupes0) : groupes0;
   let numero = 0;
   const points = groupes.map((g) => {
     if (g.inconnu) return { ...g, numero: null, repere: null, sansCarte: null, epingle: nombreEpingle(g) };
-    let x = { ...g };
+    let x = verifierTitrePoint({ ...g });
     // (1er nov.) Deux adresses pour un colis de ce point (l'e-mail et le suivi du
     // transporteur, même n°) : AUCUNE n'est mise sur la carte, et c'est dit.
     const conflit = (g.arrives || []).map((c) => c.lieuConflit).find(Boolean) || null;
