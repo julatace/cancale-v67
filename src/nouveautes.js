@@ -81,6 +81,8 @@ export const NOUVEAUTES = Object.freeze([
   // (17 déc., capte-tout) la note d'un membre ouvert sur vinted.fr, par SON identifiant, dans la fiche d'une vente et le fil.
   { id: 'note-acheteur-vu', date: '2026-12-17', titre: 'La note de l’acheteur dans la vente', phrase: 'Un membre ouvert sur Vinted montre sa note ici.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'capte-tout-vinted', date: '2026-12-17', titre: 'Vinted : évaluations, abonnés, restrictions captés', phrase: 'Ce que tes pages Vinted montrent arrive dans Santé des comptes.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-sc-vu]' },
+  // (18 déc., ebay-direct-defaut) Julien : « Active les notifications eBay en temps réel » — allumé par défaut, éteignable.
+  { id: 'ebay-direct-defaut', date: '2026-12-18', titre: 'eBay en direct, allumé pour tous', phrase: 'Ventes, offres et questions eBay arrivent tout de suite.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-edirect-choix]' },
   // (17 déc., securite-serveur, S3-2) Réglages → Widget iPhone : renouveler la clé de l'adresse.
   { id: 'ca-prix-de-vente', date: '2026-12-18', titre: 'CA déclaré au prix de vente', phrase: 'eBay et Vestiaire : les frais comptent en charges.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['ebay', 'vestiaire'] },
   { id: 'accueil-une-carte', date: '2026-12-18', titre: 'Un seul accueil pour commencer', phrase: 'Une carte, un geste, l’étape où tu en es.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-guide-rang]' },

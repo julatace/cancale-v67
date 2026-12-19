@@ -2280,6 +2280,15 @@ function lireEtat(state, nonce) {
 // l'installation), et seul ce vendeur-là y touche — exactement comme avant.
 const proprioEbay = () => process.env.VRM_OWNER_UID || '';
 
+async function allumerALaConnexion(owner, compte) {
+  let tm;
+  try {
+    await Promise.race([
+      abonnementDirect.allumerParDefaut({ owner, compte: { cle: compte.cle, pseudo: compte.pseudo || '', principal: !!compte.principal, suffixe: suffixeCompte(compte) } }, { connexion: true }),
+      new Promise((ok) => { tm = setTimeout(ok, 8000); }),
+    ]);
+  } catch (_) {} finally { clearTimeout(tm); }
+}
 async function handleCallback(req, res) {
   const q = req.query || {};
   if (q.error) { retour(res, 'refus', String(q.error).slice(0, 60)); return; }
@@ -2296,6 +2305,10 @@ async function handleCallback(req, res) {
     // jetons sont rafraîchis ; nouvelle ⇒ ajoutée ; illisible ⇒ refus (sauf le
     // tout premier compte). Voir `rangerConnexion`.
     const r = await rangerConnexion(code, etat.vendeur, { ajout: etat.ajout });
+    // (18 déc., lot ebay-direct-defaut — décision de Julien) « eBay en direct » ALLUMÉ par défaut : le compte qui vient
+    // d'être relié est abonné aux notifications d'eBay avec SON jeton, sauf si le vendeur l'avait éteint lui-même. Au plus
+    // 8 s (le retour vers l'app n'attend pas plus) ; raté ⇒ rien changé, noté, la veille de l'heure réessaie.
+    if (r.ok && r.compte && r.compte.cle) await allumerALaConnexion(etat.vendeur, r.compte);
     if (r.ok) retour(res, 'connecte', '', { compte: r.compte && r.compte.pseudo, nouveau: r.nouveau && !(r.compte && r.compte.principal) });
     else retour(res, 'erreur', r.reason || (r.error || '').slice(0, 60));
   } catch (_) { retour(res, 'erreur', 'echange impossible'); }

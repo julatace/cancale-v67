@@ -478,6 +478,7 @@ sans la fonction.
 ## 9. État actuel et décisions récentes
 - **18 déc. · Train du 18 déc. (`claude/train-18dec`, ext. 5.703.0)** : 43 lots fusionnés en une fois (#2181 à #2260, dont #2229–#2231 par #2238) ; #2214 (en-tête de Ventes et Annonces, en conflit avec main) et #2253 (chat d'aide : la route d'un vendeur lit la ligne `aide_chat_suivi` du propriétaire, rouge à `audit-cloisonnement`) laissés de côté ; l'onglet d'un site garde les cases carrées de main (#2224 n'y applique que « Plus », ⊞ et Aujourd'hui) ; une ligne par lot : `historique-divers.md`, « Lignes de CLAUDE.md §9 déplacées le 18 déc. (train) » · geste : installer 5.703.0.
 - **18 déc. · Décisions de lancement (« applique tout »)** : CA déclaré/URSSAF au PRIX DE VENTE sur eBay et Vestiaire, frais en charges (`caLigne`, `caBrutVc` ; remplace « versé » du 3 oct. pour eux) ; langue FIGÉE en français (`CHOIX_LANGUE_OUVERT`) ; vendu ailleurs ⇒ jamais compté deux fois ; un compte neuf voit UNE carte d'accueil. `2026-12-18-lancement-decisions.md`. Geste : aucun.
+- **18 déc. · eBay en direct allumé par défaut, sa demande** : à la connexion et par la veille de l'heure (une fois par compte, SON jeton) ; SON « éteint » jamais rallumé ; raté ⇒ réessayé l'heure d'après ; filet 15 min/heure gardé. `historique-ebay.md` (fin), `audit-ebay-direct-defaut`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

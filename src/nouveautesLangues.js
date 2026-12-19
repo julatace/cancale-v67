@@ -48,6 +48,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Messaggi: l’articolo a destra, l’account', 'Utente, account, «6 min fa», l’articolo in miniatura.'],
     de: ['Nachrichten: der Artikel rechts, das Konto', 'Name, Konto, „vor 6 Min.“, der Artikel als Vorschaubild.'],
   },
+  'ebay-direct-defaut': {
+    en: ['eBay live, on for everyone', 'eBay sales, offers and questions arrive right away.'],
+    es: ['eBay en directo, activado para todos', 'Ventas, ofertas y preguntas de eBay llegan al instante.'],
+    it: ['eBay in diretta, acceso per tutti', 'Vendite, offerte e domande eBay arrivano subito.'],
+    de: ['eBay live, für alle eingeschaltet', 'eBay-Verkäufe, Angebote und Fragen kommen sofort an.'],
+  },
   'dernieres-ventes-sans-vide': {
     en: ['Latest sales: no more empty squares', 'One thumbnail per sale, nothing else.'],
     es: ['Últimas ventas: ya no hay cuadros vacíos', 'Una miniatura por venta, nada más.'],
