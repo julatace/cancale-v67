@@ -276,6 +276,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Un avviso di incidente per tutti', 'La tua frase in alto nell’app, per ogni venditore.'],
     de: ['Ein Störungsbanner für alle', 'Dein Satz oben in der App, bei jedem Verkäufer.'],
   },
+  'communaute-palmares': {
+    en: ['Community: six rankings', 'Sales, sold, purchases, average order values. Amounts if you share.'],
+    es: ['Comunidad: seis clasificaciones', 'Ventas, vendido, compras, cestas medias. Importes si compartes.'],
+    it: ['Community: sei classifiche', 'Vendite, venduto, acquisti, carrelli medi. Importi se condividi.'],
+    de: ['Community: sechs Ranglisten', 'Verkäufe, verkauft, Käufe, Durchschnittskörbe. Beträge, wenn du teilst.'],
+  },
   'communaute-demande-discord': {
     en: ['Community: add me on Discord?', 'One question, Yes or No, then Discord. No more messages.'],
     es: ['Comunidad: ¿me agregas en Discord?', 'Una pregunta, Sí o No, y luego Discord. Sin mensajes.'],
