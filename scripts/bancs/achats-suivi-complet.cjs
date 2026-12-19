@@ -135,7 +135,9 @@ const relevePR = (sel) => {
         // achat de la case ouverte : « En cours »). Chaque rangée dit SON transporteur (logo + nom) ou « Pas encore dit » + SA raison,
         // et SON point : celui que Vinted écrit pour l'expédition (`vinted`), celui du COLIS lu chez le transporteur par SON n°
         // (`colis`), sinon « Point pas encore connu » — jamais une case muette.
-        const COURS = ['brt', 'seur', 'pro', 'mr1', 'chrono', 'rien', 'paye'];
+        // (19 déc.) MR1 : le transporteur le dit « disponible » au point ⇒ depuis le train du 18 déc. il est « À retirer » (à vérifier,
+        // code pas lu), plus dans la Liste « en route » : il est jugé à part ci-dessous, jamais compté absent.
+        const COURS = ['brt', 'seur', 'pro', 'chrono', 'rien', 'paye'];
         const vu = await attendre(pg, (tx) => !!document.querySelector(`[data-av-tt-rangee][data-av-tuile="${tx}"]`), 45000, String(A.brt.tx));
         await pg.waitForTimeout(1200);
         const T = await pg.evaluate((txs) => txs.map((tx) => { const r = document.querySelector(`[data-av-tt-rangee][data-av-tuile="${tx}"]`); if (!r) return { tx, absent: true };
@@ -147,10 +149,11 @@ const relevePR = (sel) => {
         dit(vu && T.every((x) => !x.absent && x.txt), `C1 les ${COURS.length} achats en cours de la Liste disent leur transporteur, aucune case vide`, T.filter((x) => x.absent || !x.txt));
         dit(de('brt').cle === 'brt' && de('brt').logo && /BRT/.test(de('brt').txt) && de('seur').cle === 'seur' && de('seur').logo && /SEUR/.test(de('seur').txt), `C1 codes Vinted : BRT et SEUR avec leur logo (« ${de('brt').txt} », « ${de('seur').txt} »)`, [de('brt'), de('seur')]);
         dit(!T.some((x) => /PRO-CARRIER/i.test(x.txt)) && /Irlande/.test(de('pro').txt), `C1 « PRO-CARRIER » jamais écrit : « ${de('pro').txt} »`, de('pro'));
-        dit(de('mr1').cle === 'mondialrelay' && de('chrono').cle === 'chronopost', 'C1 Mondial Relay, Chronopost', [de('mr1'), de('chrono')]);
+        dit(de('chrono').cle === 'chronopost', 'C1 Chronopost', [de('chrono')]);
         dit(de('rien').cle === 'pas-dit' && de('rien').raison === 'suivi-pas-lu' && /pas encore dit/i.test(de('rien').txt) && de('paye').cle === 'pas-dit' && de('paye').raison === 'pas-expedie', 'C1 « Pas encore dit » et SA raison (suivi pas lu · pas expédié)', [de('rien'), de('paye')]);
         dit(de('chrono').point === 'vinted' && /Relais Banc/.test(de('chrono').pointTxt) && /35000 Rennes/.test(de('chrono').pointTxt), `C1 point d'arrivée écrit par Vinted pour SA commande, avec sa ville : « ${de('chrono').pointTxt} »`, de('chrono'));
-        dit(de('mr1').point === 'colis' && /tabac du banc/i.test(de('mr1').pointTxt) && /22100/.test(de('mr1').pointTxt), `C1 point lu chez le transporteur par SON n° (aucun e-mail) : « ${de('mr1').pointTxt} »`, de('mr1'));
+        const mr1 = await pg.evaluate((tx) => ({ table: !!document.querySelector(`[data-av-tt-rangee][data-av-tuile="${tx}"]`), ailleurs: (document.querySelector('.vrm-main') || document.body).innerText.includes('Jordan banc MR1') }), String(A.mr1.tx));
+        dit(!mr1.table && mr1.ailleurs, `C1 MR1 « disponible » chez le transporteur : à retirer, hors de la Liste en route (${JSON.stringify(mr1)})`, mr1);
         dit(de('rien').point === 'inconnu' && /pas encore connu/i.test(de("rien").pointTxt) && de('rien').pointTitre.length > 20 && de('brt').point === 'inconnu', `C1 point inconnu ⇒ « ${de('rien').pointTxt} », la raison au survol — jamais deviné`, [de('rien'), de('brt')]);
         await pg.evaluate((tx) => { const t = document.querySelector(`[data-av-tt-rangee][data-av-tuile="${tx}"]`); if (t) t.scrollIntoView({ block: 'center' }); }, String(A.mr1.tx));
         await pg.waitForTimeout(400);
