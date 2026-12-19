@@ -28,4 +28,7 @@ export default {
   "edirect.retrait.pasprouvee": "sale not proven on eBay: nothing removed",
   "edirect.retrait.vintedN": "{n} hidden on Vinted",
   "edirect.retrait.lbcN": "{n} removed from Leboncoin",
+  "edirect.bientot": "Off · VRM turns it on within the hour",
+  "edirect.essai": "Not on yet · retrying within the hour",
+  "edirect.auto": "Turned on by VRM · you can turn it off",
 };

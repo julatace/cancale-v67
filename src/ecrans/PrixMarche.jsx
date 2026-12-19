@@ -15,7 +15,11 @@ import '../natif/ecrans/stats.css';   // (1er déc., lot argent-simple) le chiff
 
 // (18 déc., chasse-defauts) Les milliers séparés comme partout ailleurs (« 21 634,60 », jamais « 21634,60 ») ; mêmes décimales.
 const eur2 = (n) => { const d = n % 1 ? 2 : 0; try { return n.toLocaleString(localeCourante() || 'fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }); } catch (_) { return n.toFixed(d).replace('.', ','); } };
-const nomModele = (m) => String(m || '').replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+// (18 déc., chasse-defauts-suite) La clé d'un modèle est écrite en minuscules sans tiret (`extractModel`) : « xt 6 » s'affichait
+// « Xt 6 ». Les noms dont la marque écrit autrement la casse ou le tiret gardent SON écriture ; les autres, une majuscule par mot.
+const NOMS_MODELES = { 'xt 6': 'XT-6', 'p 6000': 'P-6000', p6000: 'P-6000', 'sl 72': 'SL 72', 'gel kayano': 'Gel-Kayano', 'gel nimbus': 'Gel-Nimbus',
+  'gel lyte': 'Gel-Lyte', 'gel resolution': 'Gel-Resolution' };
+const nomModele = (m) => { const k = String(m || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); return NOMS_MODELES[k] || String(m || '').replace(/(^|\s)\S/g, (c) => c.toUpperCase()); };
 // La fourchette n'est dite que si elle en est une (« de 102 à 102 € » ne s'affiche jamais).
 const plage = (gr) => (gr.min !== gr.max ? tr('ars.pm.plage', { min: eur2(gr.min), max: eur2(gr.max) }) : '');
 

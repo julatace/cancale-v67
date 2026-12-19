@@ -54,7 +54,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAACiElEQVR
 
 // ── La base : les RÈGLES de la 025 et de la 046, en JS ───────────────────────
 let B;
-const reset = (o = {}) => { B = { g20: [], m20: [], d20: [], dd066: true, demandes: [], blocages: [], signalements: [], carte47: true, profils: {}, ccarte: [], msgs: 0, installe: true, coucou: true, groupes: [], membres: [], partages: {}, habillage: {}, coucous: [], sourdines: [], ouverts: {}, discordComptes: {}, n: 1, reponses: [], envois: [], lectures: [], ...o }; };
+const reset = (o = {}) => { B = { g20: [], m20: [], d20: [], dd066: true, demandes: [], blocages: [], signalements: [], carte47: true, profils: {}, ccarte: [], msgs: 0, installe: true, coucou: true, groupes: [], membres: [], partages: {}, habillage: {}, coucous: [], sourdines: [], ouverts: {}, discordComptes: {}, n: 1, reponses: [], envois: [], lectures: [], inscrits: [], pm: {}, partage: {}, p068: true, argsPalmares: [], sonnes: [], ...o }; };
 const uuid = () => `00000000-0000-4000-8000-${String(B.n++).padStart(12, '0')}`;
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const codeNeuf = () => { let c = ''; for (let i = 0; i < 8; i++) c += ALPHA[(B.n * 7 + i * 13 + B.groupes.length * 3) % 32]; B.n++; return c; };
@@ -76,6 +76,37 @@ function rpc(fn, a, uid, service) {
     const monPid = B.profils[uid] && B.profils[uid].pid;
     const gs = B.g20.filter((g) => B.m20.some((m) => m.groupe === g.id && m.pid === monPid)).map((g) => ({ id: g.id, nom: g.nom, code: g.code, createur: g.cree_par === monPid, membres: B.m20.filter((m) => m.groupe === g.id).map((m) => m.pid) }));
     return { acces: true, moi: B.profils[uid] ? { ...B.profils[uid] } : null, profils: Object.keys(B.profils).filter((o) => !bloque1(uid, o)).map(pr), groupes: gs };
+  }
+  // (18 déc., communauté-suite) Le classement (019) et le palmarès (068), comptés par la « base » : PM[owner] = { sold, purchased }
+  // où chaque côté vaut { nb, lus, somme } ; la règle de la 068 (partage pour tout sauf « ventes », NULL sans prix lu).
+  if (fn === 'vrm_communaute_classement') {
+    const ins = Object.keys(B.profils).filter((o) => B.inscrits.includes(o));
+    const lignes = ins.map((o) => ({ pid: B.profils[o].pid, pseudo: B.profils[o].pseudo, ville: B.profils[o].ville, pays: 'FR', ventes: (B.pm[o] && B.pm[o].sold.nb) || 0, moi: o === uid }))
+      .sort((x, y) => y.ventes - x.ventes);
+    lignes.forEach((l) => { l.rang = 1 + lignes.filter((x) => x.ventes > l.ventes).length; });
+    const m = lignes.find((l) => l.moi);
+    return { acces: true, periode: a.p_periode, debut: null, fin: null, n: lignes.length, inscrit: B.inscrits.includes(uid), visible: !!B.profils[uid], moi: m ? { rang: m.rang, ventes: m.ventes } : null, lignes };
+  }
+  if (fn === 'vrm_communaute_classement_inscrire') { if (a.p_oui) B.inscrits.push(uid); else B.inscrits = B.inscrits.filter((o) => o !== uid); return { ok: true, classement: !!a.p_oui }; }
+  if (fn === 'vrm_communaute_groupe_creer') { const g = { id: uuid(), nom: a.p_nom, code: 'MNPQRS23', cree_par: B.profils[uid].pid }; B.g20.push(g); B.m20.push({ groupe: g.id, pid: g.cree_par }); return { ok: true, id: g.id, code: g.code, nom: g.nom }; }
+  if (fn === 'vrm_communaute_palmares' || fn === 'vrm_communaute_partage' || fn === 'vrm_communaute_discord_a_sonner') {
+    if (!B.p068) return undefined;
+    if (fn === 'vrm_communaute_discord_a_sonner') { if (!service) return 'refus'; B.sonnes.push(a); const d = B.demandes.find((x) => x.id === a.p_demande && x.de === a.p_de && x.etat === 'attente'); return d ? { a: d.a } : null; }
+    if (fn === 'vrm_communaute_partage') { if (a.p_oui && !B.inscrits.includes(uid)) return { ok: false, raison: 'classement-dabord' }; B.partage[uid] = !!a.p_oui; return { ok: true, partage: !!a.p_oui }; }
+    B.argsPalmares.push(a);
+    const cr = a.p_critere, montants = cr !== 'ventes', cote = /vente|vendu/.test(cr) ? 'sold' : 'purchased';
+    const membres = Object.keys(B.profils).filter((o) => B.inscrits.includes(o));
+    const retenus = membres.filter((o) => !montants || B.partage[o] || MUTATION === 'palmares-sans-partage');
+    const lignes = retenus.map((o) => {
+      const t = (B.pm[o] && B.pm[o][cote]) || { nb: 0, lus: 0, somme: 0 };
+      const valeur = cr === 'ventes' || cr === 'achats' ? t.nb : /panier/.test(cr) ? (t.lus ? Math.round(t.somme / t.lus * 100) / 100 : null) : (t.nb === 0 ? 0 : t.lus === 0 ? null : t.somme);
+      return { pid: B.profils[o].pid, pseudo: B.profils[o].pseudo, ville: B.profils[o].ville, pays: 'FR', valeur, nb: t.nb, manque: t.nb - t.lus, moi: o === uid };
+    });
+    lignes.forEach((l) => { l.rang = l.valeur === null ? null : 1 + lignes.filter((x) => x.valeur !== null && x.valeur > l.valeur).length; });
+    lignes.sort((x, y) => (x.rang === null) - (y.rang === null) || (x.rang || 0) - (y.rang || 0));
+    const m = lignes.find((l) => l.moi);
+    return { acces: true, periode: a.p_periode, critere: cr, n: lignes.length, masques: montants ? membres.filter((o) => !B.partage[o]).length : 0, inscrit: B.inscrits.includes(uid),
+      visible: !!B.profils[uid], partage: !!B.partage[uid], groupe: a.p_groupe || null, moi: m ? { rang: m.rang, valeur: m.valeur, nb: m.nb, manque: m.manque } : null, lignes };
   }
   // (18 déc.) Les groupes de la carte avec le 067 : un code dépose une DEMANDE, le créateur confirme.
   if (/^vrm_communaute_groupe_(rejoindre|attente|decider|retirer|mes_demandes)$/.test(fn)) {
@@ -410,6 +441,10 @@ const ouvrirPersonnes = async (pg) => {
         dit(B.demandes.length === 1 && req.length === 1 && Object.keys(req[0].corps).sort().join() === 'action,pid', 'la demande part : la requête ne porte que le pid public', req[0] && JSON.stringify(req[0].corps));
         dit(await attr(pg, `[data-dd-bouton="${B.profils[Bu].pid}"]`, 'data-etat') === 'demande', 'le bouton devient « Demandé »', await attr(pg, `[data-dd-bouton="${B.profils[Bu].pid}"]`, 'data-etat'));
         dit(B.msgs === 0 && !B.reponses.some((r) => ['ecrire', 'fil'].includes(r.action)), 'aucun message écrit, aucune conversation lue');
+        // (18 déc., 068) UNE notification chez celui qui reçoit : la route demande qui sonner à la CLÉ DE SERVICE, avec l'identité vérifiée.
+        const so = B.sonnes[0] || {};
+        dit(B.sonnes.length === 1 && so.p_de === A && B.demandes.some((d) => d.id === so.p_demande && d.a === Bu), 'la demande sonne chez Bruno (une fois, identité vérifiée de celle qui demande)', JSON.stringify(B.sonnes));
+        dit('sonne' in JSON.parse(req[0].body), 'la route dit si la notification est partie (« sonne »)', req[0].body);
         await capture(pg, '2-demandee-' + nomTheme);
         dit(erreurs.length === 0, 'aucune erreur de page', erreurs.join(' | '));
         await ctx.close();
@@ -525,6 +560,119 @@ const ouvrirPersonnes = async (pg) => {
       dit(B.m20.some((m) => m.pid === B.profils[Bu].pid), 'Alice accepte : Bruno est membre');
       dit(erreurs.length === 0, 'aucune erreur de page', erreurs.join(' | '));
       await ctx.close();
+    });
+
+    // ── (18 déc., communauté-suite) LE PALMARÈS, LE GROUPE CRÉÉ, LA SONNERIE ────────────────────────────────
+    const PM = () => ({ [A]: { sold: { nb: 2, lus: 2, somme: 80 }, purchased: { nb: 2, lus: 2, somme: 30 } },
+      [Bu]: { sold: { nb: 3, lus: 2, somme: 120 }, purchased: { nb: 1, lus: 0, somme: 0 } },
+      [Ca]: { sold: { nb: 5, lus: 5, somme: 900 }, purchased: { nb: 0, lus: 0, somme: 0 } } });
+    const versClassement = async (pg) => { await pg.click('[data-cm-vue="classement"]'); await pg.waitForSelector('[data-pm-criteres]', { timeout: 10000 }); await pg.waitForTimeout(300); };
+    const valeurDe = (pg, pid) => attr(pg, `[data-pm-ligne="${pid}"] [data-pm-valeur]`, 'data-pm-valeur');
+    for (const [largeur, sombre, nomTheme] of [[390, true, '390-sombre'], [1512, false, '1512-clair']].filter((x) => !process.env.BANC_THEME || x[2] === process.env.BANC_THEME)) {
+      console.log(`\n── ${nomTheme} · palmarès : six critères, partage, « — », « au moins »`);
+      reset(); surCarte(); avecCarla(); B.inscrits = [A, Bu, Ca]; B.partage = { [Bu]: true }; B.pm = PM();
+      await essaie('palmares ' + nomTheme, async () => {
+        const { ctx, pg, erreurs } = await ouvrir(nav, { qui: A, largeur, sombre });
+        const [alice, bruno, carla] = [A, Bu, Ca].map((o) => B.profils[o].pid);
+        await versClassement(pg);
+        const crit = await pg.$$eval('[data-pm-critere]', (e) => e.map((x) => x.getAttribute('data-pm-critere')));
+        dit(crit.join() === 'ventes,vendu,panier_vente,achats,depense,panier_achat', 'six critères : ventes, vendu, panier vente, achats, dépensé, panier achat', crit.join());
+        dit((await pg.$$('[data-cm-ligne]')).length === 3, '« Ventes » : le classement de la 019, comme avant (3 membres)');
+        await pg.evaluate(() => document.querySelector('[data-pm-criteres]').scrollIntoView({ block: 'start' })); await pg.evaluate(() => window.scrollBy(0, -70)); await capture(pg, 's1-classement-' + nomTheme);
+        await pg.click('[data-pm-critere="vendu"]');
+        await pg.waitForSelector('[data-pm="lu"][data-pm-de="vendu"]', { timeout: 8000 });
+        dit(!!(await pg.$('[data-pm-partage="non"]')), 'Alice ne partage pas : « Tes montants sont cachés » + « Partager mes montants »');
+        dit(!(await pg.$(`[data-pm-ligne="${carla}"]`)) && !/900/.test(await texte(pg)), 'Carla ne partage pas : ni sa ligne, ni ses 900 € à l’écran');
+        dit(await valeurDe(pg, bruno) === '120' && await attr(pg, `[data-pm-ligne="${bruno}"] [data-pm-valeur]`, 'data-pm-manque') === '1' && !!(await pg.$(`[data-pm-ligne="${bruno}"] .vrm-pm-aumoins`)), 'Bruno : « au moins » 120 €, 1 vente sans prix lu, nommée');
+        dit(await attr(pg, '[data-pm]', 'data-pm-masques') === '2' && !!(await pg.$('[data-pm-masques-dit="2"]')), '« 2 membres gardent leurs montants » (Alice, Carla) : dit');
+        const args = B.argsPalmares[B.argsPalmares.length - 1] || {};
+        dit(Object.keys(args).sort().join() === 'p_critere,p_groupe,p_periode' && args.p_critere === 'vendu' && args.p_periode === 'semaine', 'le navigateur envoie la période et le critère — jamais un chiffre', JSON.stringify(args));
+        await pg.evaluate(() => document.querySelector('[data-pm-criteres]').scrollIntoView({ block: 'start' })); await pg.evaluate(() => window.scrollBy(0, -70)); await capture(pg, 's2-vendu-cache-' + nomTheme);
+        await pg.click('[data-pm-partager]');   // la confirmation est acceptée (dialogue)
+        await pg.waitForSelector(`[data-pm-ligne="${alice}"]`, { timeout: 8000 }).catch(() => {});
+        dit(B.partage[A] === true && await valeurDe(pg, alice) === '80', 'Alice partage (après confirmation) : elle entre avec 80 €', await valeurDe(pg, alice));
+        dit(!!(await pg.$('[data-pm-partage="oui"] [data-pm-ne-plus]')), '« Tu partages tes montants · Ne plus partager »');
+        await pg.click('[data-pm-critere="panier_achat"]');
+        await pg.waitForSelector('[data-pm="lu"][data-pm-de="panier_achat"]', { timeout: 8000 });
+        const bv = await pg.$eval(`[data-pm-ligne="${bruno}"] [data-pm-valeur] b`, (e) => e.textContent).catch(() => '');
+        dit(await attr(pg, `[data-pm-ligne="${bruno}"]`, 'data-pm-rang') === 'sans' && await valeurDe(pg, bruno) === 'pas-su' && bv === '—', 'panier d’achat de Bruno sans prix lu : « — », sans rang — jamais 0 €', bv);
+        dit(await valeurDe(pg, alice) === '15' && await attr(pg, `[data-pm-ligne="${alice}"]`, 'data-pm-rang') === '1', 'panier d’achat d’Alice : 15 €, 1re');
+        await pg.evaluate(() => document.querySelector('[data-pm-criteres]').scrollIntoView({ block: 'start' })); await pg.evaluate(() => window.scrollBy(0, -70)); await capture(pg, 's3-panier-achat-' + nomTheme);
+        await pg.click('[data-cm-periode="jour"]');
+        await pg.waitForFunction(() => document.querySelector('[data-pm="lu"]'), null, { timeout: 8000 }).catch(() => {});
+        await pg.waitForTimeout(400);
+        dit((B.argsPalmares[B.argsPalmares.length - 1] || {}).p_periode === 'jour', '« Aujourd’hui » : la période part avec le critère');
+        dit(await deborde(pg) <= 0, 'aucun débordement horizontal', await deborde(pg));
+        if (largeur < 600) {
+          const petits = await pg.$$eval('[data-pm-criteres] button, .vrm-pm button', (bs) => bs.filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => b.textContent.trim()));
+          dit(petits.length === 0, 'au doigt : chaque bouton du palmarès fait au moins 44 px', petits.join(' | '));
+        }
+        dit(erreurs.length === 0, 'aucune erreur de page', erreurs.join(' | '));
+        await ctx.close();
+      });
+    }
+
+    console.log('\n── 390 px sombre · sans le 068 : « Ventes » marche, le reste « bientôt »');
+    reset({ p068: false }); surCarte(); B.inscrits = [A, Bu]; B.pm = PM();
+    await essaie('sans 068', async () => {
+      const { ctx, pg, erreurs } = await ouvrir(nav, { qui: A, largeur: 390, sombre: true });
+      await versClassement(pg);
+      dit((await pg.$$('[data-cm-ligne]')).length === 2, '« Ventes » : le classement de la 019 marche sans le 068');
+      await pg.click('[data-pm-critere="depense"]');
+      await pg.waitForSelector('[data-pm="non-installe"]', { timeout: 8000 }).catch(() => {});
+      dit(!!(await pg.$('[data-pm="non-installe"]')) && !(await pg.$('[data-pm-ligne]')), '« Dépensé » : « Ce classement arrive bientôt », aucun chiffre inventé');
+      await pg.evaluate(() => document.querySelector('[data-pm-criteres]').scrollIntoView({ block: 'start' })); await pg.evaluate(() => window.scrollBy(0, -70)); await capture(pg, 's4-sans-068-390-sombre');
+      dit(erreurs.length === 0, 'aucune erreur de page', erreurs.join(' | '));
+      await ctx.close();
+    });
+
+    console.log('\n── 390 px sombre · créer un groupe : la célébration');
+    for (const reduit of [false, true]) {
+      reset(); surCarte();
+      await essaie('groupe cree ' + (reduit ? 'mouvement réduit' : 'animé'), async () => {
+        const { ctx, pg, erreurs } = await ouvrir(nav, { qui: A, largeur: 390, sombre: true });
+        if (reduit) await pg.emulateMedia({ reducedMotion: 'reduce' });
+        await pg.waitForSelector('[data-cm-groupe-creer]', { timeout: 10000 });
+        await pg.click('[data-cm-groupe-creer]');
+        await pg.fill('[data-cm-groupe-champ]', 'Les voisins');
+        await pg.click('[data-cm-groupe-valider]');
+        await pg.waitForSelector('[data-gc-cree]', { timeout: 8000 });
+        await pg.evaluate(() => document.querySelector('[data-gc-cree]').scrollIntoView({ block: 'center' }));
+        if (CAPTURES && !reduit) { fs.mkdirSync(CAPTURES, { recursive: true }); await pg.waitForTimeout(90); await pg.screenshot({ path: path.join(CAPTURES, 'g3-cree-naissance-390-sombre.png') }); }
+        const anim = await pg.$eval('.vrm-gc-cree-badge', (e) => getComputedStyle(e).animationName);
+        dit(reduit ? anim === 'vrm-gc-fondu' : anim === 'vrm-gc-naissance', reduit ? 'mouvement réduit : un fondu seul' : 'le badge du groupe naît (animation)', anim);
+        const eclat = await pg.$eval('.vrm-gc-cree-eclat', (e) => getComputedStyle(e).display);
+        dit(reduit ? eclat === 'none' : eclat !== 'none', reduit ? 'mouvement réduit : pas d’éclat' : 'un éclat s’ouvre autour', eclat);
+        const g = B.g20.find((x) => x.nom === 'Les voisins');
+        const lettres = await pg.$$eval('[data-gc-cree-code] span', (e) => e.map((x) => x.textContent).join(''));
+        dit(g && lettres === g.code.slice(0, 4) + '-' + g.code.slice(4) && await pg.$eval('.vrm-gc-cree-badge', (e) => e.textContent) === 'LV', 'le code s’écrit lettre à lettre, le badge porte « LV »', lettres);
+        if (!reduit) { await pg.waitForTimeout(1100); await capture(pg, 'g4-cree-390-sombre'); }
+        const petits = await pg.$$eval('[data-gc-cree] button', (bs) => bs.filter((b) => b.getBoundingClientRect().height < 43.5).map((b) => b.textContent.trim()));
+        dit(petits.length === 0, 'Copier · Partager · C’est bon : 44 px au doigt', petits.join(' | '));
+        await pg.click('[data-gc-cree-fini]');
+        await pg.waitForFunction(() => !document.querySelector('[data-gc-cree]'), null, { timeout: 4000 }).catch(() => {});
+        dit(!(await pg.$('[data-gc-cree]')) && !!(await pg.$(`[data-cm-groupe-actif="${g && g.id}"]`)), '« C’est bon » : la célébration se ferme, le groupe est choisi');
+        dit(erreurs.length === 0, 'aucune erreur de page', erreurs.join(' | '));
+        await ctx.close();
+      });
+    }
+
+    console.log('\n── la notification d’une demande Discord : sans le pseudo de celle qui demande');
+    reset(); surCarte();
+    await essaie('sonnerie', async () => {
+      const S = await import('file://' + path.join(RACINE, 'api', '_lib', 'demande-discord-sonner.js'));
+      B.demandes.push({ id: '99999999-9999-4999-8999-999999999999', de: A, a: Bu, etat: 'attente', t: Date.now() });
+      const parties = [];
+      const r = await S.sonnerDemandeDiscord('99999999-9999-4999-8999-999999999999', A, { cle: process.env.SUPABASE_SERVICE_KEY, envoyer: async (p) => { parties.push(p); return { sent: 1 }; }, langue: async () => 'fr' });
+      const p = parties[0] || {};
+      dit(r === true && parties.length === 1 && p.cat === 'coucou', 'une notification part, famille « Coucous de la communauté »', JSON.stringify(parties));
+      dit(!/alice/i.test(JSON.stringify(p)) && /Discord/.test(p.title || ''), 'ni pseudo ni compte de celle qui demande (avant le Oui, rien d’elle ne sort)', JSON.stringify(p));
+      const autre = await S.sonnerDemandeDiscord('99999999-9999-4999-8999-999999999999', Ca, { cle: process.env.SUPABASE_SERVICE_KEY, envoyer: async (x) => { parties.push(x); return { sent: 1 }; }, langue: async () => 'fr' });
+      dit(autre === false && parties.length === 1, 'au nom de quelqu’un d’autre : rien ne sonne');
+      B.p068 = false;
+      const sans = await S.sonnerDemandeDiscord('99999999-9999-4999-8999-999999999999', A, { cle: process.env.SUPABASE_SERVICE_KEY, envoyer: async (x) => { parties.push(x); return { sent: 1 }; }, langue: async () => 'fr' });
+      dit(sans === false && parties.length === 1, 'sans le 068 : rien ne sonne, sans erreur');
+      dit(['en', 'es', 'it', 'de'].every((l) => S.texteDemandeDiscord(l).title !== S.texteDemandeDiscord('fr').title), 'le texte dans la langue de celui qui reçoit (5 langues)');
     });
 
     console.log('\n── 390 px sombre · sans le 066');

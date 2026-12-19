@@ -44,6 +44,7 @@ export default {
   "ac.f.effet.plancher": {"one": "{nb} artículo con suelo", "other": "{nb} artículos con suelo"},
   "ac.f.effet.refus": {"one": "{nb} artículo con umbral de rechazo", "other": "{nb} artículos con umbral de rechazo"},
   "ac.f.effet.liste": {"one": "{nb} anuncio afectado ahora", "other": "{nb} anuncios afectados ahora"},
+  "ac.f.effet.pasSu": "— : ventas directas de eBay no releídas",
   "ac.f.gardes": "Salvaguardas",
   "ac.f.pct": "Bajada",
   "ac.f.jours": "Después de",

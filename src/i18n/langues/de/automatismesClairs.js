@@ -44,6 +44,7 @@ export default {
   "ac.f.effet.plancher": {"one": "{nb} Artikel mit Untergrenze", "other": "{nb} Artikel mit Untergrenze"},
   "ac.f.effet.refus": {"one": "{nb} Artikel mit Ablehnungsschwelle", "other": "{nb} Artikel mit Ablehnungsschwelle"},
   "ac.f.effet.liste": {"one": "{nb} Anzeige jetzt betroffen", "other": "{nb} Anzeigen jetzt betroffen"},
+  "ac.f.effet.pasSu": "— : direkte eBay-Verkäufe nicht erneut gelesen",
   "ac.f.gardes": "Schutzregeln",
   "ac.f.pct": "Senkung",
   "ac.f.jours": "Nach",

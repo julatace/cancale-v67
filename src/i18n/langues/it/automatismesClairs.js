@@ -44,6 +44,7 @@ export default {
   "ac.f.effet.plancher": {"one": "{nb} articolo con soglia minima", "other": "{nb} articoli con soglia minima"},
   "ac.f.effet.refus": {"one": "{nb} articolo con soglia di rifiuto", "other": "{nb} articoli con soglia di rifiuto"},
   "ac.f.effet.liste": {"one": "{nb} annuncio coinvolto ora", "other": "{nb} annunci coinvolti ora"},
+  "ac.f.effet.pasSu": "— : vendite eBay dirette non rilette",
   "ac.f.gardes": "Protezioni",
   "ac.f.pct": "Ribasso",
   "ac.f.jours": "Dopo",
