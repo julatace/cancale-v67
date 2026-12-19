@@ -133,7 +133,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
       const tx = String(l.cle);
       const cat = l.statut === 'route' ? 'route' : l.statut === 'retirer' ? 'confirmer' : aRelier && aRelier.has(tx) ? 'relier' : 'autre';
       out.push({ cle: tx, cat, titre: l.titre, taille: l.champs ? l.champs.taille : '', photo: l.photo, prix: l.prix, code: '', etat: etatLigne(l, cat), num: l.num || '', ligne: l, t: l.t || 0, prixN: l.prixNombre, estimee: l.estimee || null,
-        site: 'vinted', compte: l.compte || '', compteCle: l.compteCle || '' });
+        site: l.site || 'vinted', compte: l.compte || '', compteCle: l.compteCle || '' });   // (18 déc.) « kops » / « vtools » pour un achat lu sur l'outil
     }
     for (const t of autresSites || []) out.push({ ...t, ligne: null, taille: '' });
     return out;

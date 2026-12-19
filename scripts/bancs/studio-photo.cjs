@@ -15,18 +15,17 @@
 //      et rien de ce moteur n'est chargé avant le clic (ni le modèle, ni le CDN) ;
 //   5. l'autre sens : caméra REFUSÉE ⇒ repli fichier + la phrase qui le dit, et
 //      la photo choisie est rangée pour sa paire, recadrée au même format ;
-//   6. (29 oct.) sans clé Photoroom à LUI, aucun bouton « Détourer avec
-//      Photoroom » ; avec SA clé rangée (session, /api/compte?mode=photoroom
-//      « posee »), le bouton existe, la photo part à /api/ai?mode=detourage
-//      AVEC sa session et l'empreinte de SES octets, et la détourée est rangée
-//      pour la bonne paire (`detourePar: 'photoroom'`) — jamais d'appel direct
-//      à Photoroom depuis le navigateur ;
-//   7. (29 oct., revue) CHANGER DE PAIRE pendant un détourage Photoroom : la
-//      réponse (tenue par le banc jusqu'à ce que la N°43 soit affichée — un
-//      ÉTAT observé, jamais un délai) est rangée avec la N°42, et l'écran de la
-//      N°43 ne montre NI la photo de la 42, NI un « Enregistrer » nommé VRM-43 ;
-//   8. (revue) une clé connue « sans formule API » : pas de bouton Photoroom
-//      (le clic reviendrait en 402), la raison dite une fois.
+//   6. (18 déc., sans-cle-detourage) PLUS AUCUN Photoroom : aucun bouton, aucune requête à /api/compte?mode=photoroom
+//      ni à /api/ai?mode=detourage, rien vers un service tiers ; le détourage LOCAL pose l'article sur SON fond
+//      (réglage `vrm_studio_detourage`), en JPEG, original gardé ; « Garder les originales » le dit à l'extension
+//      (`detoureChoisi: false`), rien n'est effacé ;
+//   7. CHANGER DE PAIRE pendant un détourage local : le modèle (tenu par le banc jusqu'à ce que la N°43 soit
+//      affichée — un ÉTAT observé, jamais un délai) finit, la détourée est rangée avec la N°42, l'écran de la N°43
+//      ne montre NI la photo de la 42, NI un « Enregistrer » nommé VRM-43 ;
+//   8. (18 déc.) LE TUTO : la 1re fois (réglage jamais vu), il s'ouvre seul ; chaque étape a UN titre (≤ 8 mots),
+//      le reste sous « Pourquoi ? » ; « Passer » mène au choix ; pas de « Suivant » sans choix ; « Oui » ⇒ l'écran du
+//      fond (couleurs prêtes, couleur libre, SON image importée et réduite ici, ombre), aperçu en direct ; le choix
+//      est RANGÉ (`vrm_studio_detourage`), rien ne sort vers un tiers ; « Revoir le tuto » et « Changer » le rouvrent.
 //   9. (12 déc., studio-ouverture) LE STUDIO EN DEUX TOUCHERS : au téléphone (390), Menu (grille) → « Photos » ouvre le
 //      viseur du studio (`[data-stu-viseur]`, src/atelier/Studio.jsx) ; à l'ordinateur, « Nouveau » → « Photos ». Rouge sur
 //      le code d'avant : la tuile « Photos » du Menu ouvrait la feuille « Préparer mes photos », et le « + » n'est plus dans
@@ -63,7 +62,7 @@ function dossierOrt() {
 }
 
 const ilYa = (j) => Math.floor((Date.now() - j * 86400000) / 1000);
-// Une session INVENTÉE (scénario « clé Photoroom rangée »).
+// Une session INVENTÉE.
 const UID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const b64u = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 const JWT = `${b64u({ alg: 'HS256', typ: 'JWT' })}.${b64u({ sub: UID, email: 'studio@exemple.test', role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 })}.c2ln`;
@@ -75,7 +74,10 @@ const ITEMS = [
   ann(9103, { title: 'Adidas Spezial noir taille 38', brand_title: 'Adidas' }),
 ];
 const ACCS = [{ id: 1, vinted_user_id: '111', login: 'compte_test', domain: 'www.vinted.fr', updated_at: new Date().toISOString() }];
-const departRows = () => new Map([
+// (18 déc.) Le réglage de détourage, tuto déjà vu : « oui », sur l'ardoise (une couleur qu'on reconnaît dans l'image rendue).
+const REGLAGE_VU = { choix: 'oui', fond: { type: 'couleur', couleur: '#3D4B5B' }, image: null, ombre: true, tutoVu: '2026-12-01T10:00:00.000Z', rev: 1 };
+const departRows = (o = {}) => new Map([
+  ...(o.sansReglage ? [] : [['vrm_studio_detourage', REGLAGE_VU]]),
   ['main', { vinted_annonce_numeros: { '9101': { numero: '41' }, '9102': { numero: '42' }, '9103': { numero: '43' } } }],
   ['harvest_111_listings', { capturedAt: new Date().toISOString(), payload: { items: ITEMS } }],
 ]);
@@ -139,25 +141,10 @@ async function preparer(ctx, rows, ort, journal, opts = {}) {
   });
   await pg.route('**/api/**', async (r) => {
     const q = r.request(), u = new URL(q.url()), mode = u.searchParams.get('mode');
-    if (opts.photoroom && u.pathname === '/api/compte' && mode === 'photoroom' && q.method() === 'GET') {
-      const auth = !!q.headers().authorization;
-      const verif = opts.photoroom.verif || 'ok';
-      return r.fulfill({ status: auth ? 200 : 401, contentType: 'application/json', body: JSON.stringify(auth ? { ok: true, etat: 'posee', coffre: true, fin: 'K9QZ', at: new Date().toISOString(), verif, verifAt: new Date().toISOString(), restant: verif === 'ok' ? 41 : null } : { ok: false, erreur: 'session' }) });
-    }
-    if (opts.photoroom && u.pathname === '/api/ai' && mode === 'detourage' && q.method() === 'POST') {
-      // La forme de la vraie route : session exigée, l'empreinte DOIT être celle des octets reçus.
-      let b = null; try { b = JSON.parse(q.postData() || 'null'); } catch (_) {}
-      const auth = String(q.headers().authorization || '');
-      const buf = b && typeof b.b64 === 'string' ? Buffer.from(b.b64, 'base64') : null;
-      const shaOk = !!(buf && buf.length && require('crypto').createHash('sha256').update(buf).digest('hex') === String(b.sha || ''));
-      opts.photoroom.appels.push({ auth: /^Bearer /.test(auth), shaOk, jpeg: !!(buf && buf[0] === 0xff && buf[1] === 0xd8), octets: buf ? buf.length : 0 });
-      if (opts.photoroom.tenir) { const t = opts.photoroom.tenir; opts.photoroom.tenir = null; await t.attente; }
-      if (!/^Bearer /.test(auth)) return r.fulfill({ status: 401, contentType: 'application/json', body: '{"ok":false,"reason":"session"}' });
-      if (!shaOk) return r.fulfill({ status: 400, contentType: 'application/json', body: '{"ok":false,"reason":"sha"}' });
-      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, hit: false, b64: opts.photoroom.blanc, type: 'image/jpeg', bytes: 1000, clePropre: true }) });
-    }
+    if (u.pathname === '/api/compte' && mode === 'photoroom') opts.journalInterdit && opts.journalInterdit.push(q.url());
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' });
   });
+  if (opts.tenirModele) await pg.route('**/modeles/u2netp.onnx', async (r) => { const t = opts.tenirModele; t.appels++; await t.attente; return r.continue(); });
   await pg.route(`**/cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_V}/dist/**`, (r) => {
     const f = path.join(ort, path.basename(new URL(r.request().url()).pathname));
     if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
@@ -228,12 +215,24 @@ const lireImage = (pg, url) => pg.evaluate(async (src) => {
   const n = d.length / 4; return { w: c.width, h: c.height, transparent: tr / n, opaque: op / n };
 }, url).catch((e) => ({ erreur: String(e) }));
 
-// Payant : Photoroom et consorts, le mode `detourage` de /api/ai (sa clé), et tout
+// Payant ou tiers : Photoroom et consorts, le mode `detourage` de /api/ai (retiré le 18 déc.), et tout
 // POST à /api/ai (l'IA facturée). Le GET nu de /api/ai ne fait que demander si
 // l'IA est branchée (gratuit) : l'app le fait déjà au chargement, hors studio.
 const PAYANT_HOTE = /photoroom|remove\.bg|clipdrop|anthropic|openai|replicate\.com/i;
 const hoteDe = (u) => { try { return new URL(u).hostname; } catch (_) { return ''; } };
-const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/api\/ai\?[^#]*mode=detourage/.test(r.url) || (/\/api\/ai(\?|$)/.test(r.url) && r.m !== 'GET');
+const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/api\/ai\?[^#]*mode=detourage|\/api\/compte\?[^#]*mode=photoroom/.test(r.url) || (/\/api\/ai(\?|$)/.test(r.url) && r.m !== 'GET');
+
+const CAPT = process.env.BANC_CAPTURES || '';
+const capture = async (pg, nom) => { if (!CAPT) return; fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, nom + '.png') }).catch(() => {}); };
+// Part des pixels proches d'une couleur (le fond choisi) dans une image rangée.
+const partCouleur = (pg, url, rgb) => pg.evaluate(async ([src, c]) => {
+  const im = new Image(); await new Promise((ok, ko) => { im.onload = ok; im.onerror = ko; im.src = src; });
+  const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+  const x = cv.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, cv.width, cv.height).data;
+  let pres = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - c[0]) + Math.abs(d[i + 1] - c[1]) + Math.abs(d[i + 2] - c[2]) < 36) pres++;
+  return { w: cv.width, h: cv.height, fond: pres / (d.length / 4) };
+}, [url, rgb]).catch((e) => ({ erreur: String(e) }));
+const mots = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
 
 (async () => {
   try { await new Promise((ok, ko) => { srv.once('error', ko); srv.listen(PORT, ok); }); }
@@ -241,25 +240,126 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
   let ort;
   try { ort = dossierOrt(); } catch (e) { console.log('KO  moteur onnxruntime-web introuvable (BANC_ORT_DIR ?) — ' + e.message); srv.close(); process.exit(1); }
   let b;
+  const ctxDe = (vp, o = {}) => b.newContext({ locale: 'fr-FR', viewport: vp, colorScheme: 'dark', ...(o.sansSw ? { serviceWorkers: 'block' } : {}), ...(o.camera === false ? {} : { permissions: ['camera'] }), ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
   try {
     b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium',
       args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+
+    // ── 8. LE TUTO, la première fois (aucun réglage rangé) ─────────────────────────────────────────────
+    for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
+      console.log(`── ${vp.width} px — le tuto la première fois, le choix, le fond`);
+      const ctx = await ctxDe(vp);
+      await cspBanc(ctx, `http://localhost:${PORT}`, 'studio tuto ' + vp.width);
+      const rows = departRows({ sansReglage: true }), journal = [], interdits = [];
+      try {
+        const { pg, errs } = await preparer(ctx, rows, ort, journal, { journalInterdit: interdits });
+        const ouvert = await ouvrirStudio(pg);
+        dit(ouvert, 'le studio s’ouvre (tuto jamais vu)');
+        if (!ouvert) continue;
+        await choisirPaire(pg, '42');
+        const tuto = await pg.waitForSelector('[data-tuto="fond"]', { timeout: 8000 }).then(() => true).catch(() => false);
+        dit(tuto, 'la 1re fois, le tuto s’ouvre SEUL sur l’article (étape « fond »)');
+        dit(await pg.locator('[data-studio-ouvrir]').count() === 0, 'pendant le tuto, rien d’autre du studio n’est à toucher');
+        const vus = [];
+        for (const etape of ['fond', 'lumiere', 'cadre', 'angles', 'defauts']) {
+          const la = await pg.waitForSelector(`[data-tuto="${etape}"]`, { timeout: 5000 }).then(() => true).catch(() => false);
+          const t = await pg.locator('[data-tuto-titre]').innerText().catch(() => '');
+          const pq = await pg.locator(`[data-tuto-pourquoi="${etape}"]`).count();
+          vus.push({ etape, la, t, n: mots(t), pq });
+          if (vp.width < 600) await capture(pg, `tuto-${vus.length}-${etape}-390`);
+          if (etape === 'angles') {
+            const avant = await pg.locator('[data-tuto-angles]').getAttribute('data-tuto-angles').catch(() => '');
+            await pg.locator('[data-tuto-famille="sacs"]').click().catch(() => {});
+            const sacs = await pg.evaluate(() => [...document.querySelectorAll('[data-tuto-angle]')].map((e) => e.getAttribute('data-tuto-angle')));
+            dit(avant === 'chaussures' || avant === 'vetements' || avant === 'sacs' || avant === 'bijoux' || avant === 'accessoires', 'les angles suivent la famille devinée du titre', avant);
+            dit(sacs.includes('dessous') && sacs.includes('interieur') && sacs.includes('serie'), 'sac : dessous, intérieur, n° de série parmi les angles', sacs.join(','));
+            if (vp.width < 600) await capture(pg, `tuto-${vus.length}-angles-sacs-390`);
+          }
+          await pg.locator('[data-tuto-suivant]').click();
+        }
+        dit(vus.every((v) => v.la && v.n > 0 && v.n <= 8 && v.pq === 1), 'cinq étapes, UN titre de 8 mots au plus chacune, le reste sous « Pourquoi ? »', JSON.stringify(vus.map((v) => [v.etape, v.n])));
+        // Le choix : pas de « Suivant » sans choix.
+        await pg.waitForSelector('[data-tuto="choix"]', { timeout: 5000 }).catch(() => {});
+        const bloque = await pg.locator('[data-tuto-suivant]').evaluate((e) => e.disabled || e.getAttribute('aria-disabled') === 'true').catch(() => null);
+        dit(bloque === true, 'au choix : « Suivant » éteint tant que rien n’est choisi', String(bloque));
+        if (vp.width < 600) await capture(pg, 'tuto-6-choix-390');
+        await pg.locator('[data-tuto-choix="oui"]').click();
+        if (vp.width < 600) await capture(pg, 'tuto-7-choix-oui-390');
+        await pg.locator('[data-tuto-suivant]').click();
+        const fond2 = await pg.waitForSelector('[data-tuto="fondChoix"]', { timeout: 5000 }).then(() => true).catch(() => false);
+        dit(fond2, '« Oui » ⇒ l’écran du fond');
+        const apercu = () => pg.locator('[data-tuto-apercu]').getAttribute('data-tuto-apercu').catch(() => '');
+        dit(String(await apercu()).toUpperCase() === '#FFFFFF', 'aperçu en direct : blanc par défaut', await apercu());
+        if (vp.width < 600) await capture(pg, 'fond-1-blanc-390');
+        await pg.locator('[data-tuto-fond="perle"]').click();
+        dit(String(await apercu()).toUpperCase() === '#DADCE0', 'une couleur prête change l’aperçu', await apercu());
+        await pg.locator('[data-tuto-fond="libre"] input[type=color]').evaluate((e) => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(e, '#7a2e3b'); e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); });
+        await pg.waitForTimeout(200);
+        dit(String(await apercu()).toUpperCase() === '#7A2E3B', 'la couleur LIBRE change l’aperçu', await apercu());
+        if (vp.width < 600) await capture(pg, 'fond-2-couleur-libre-390');
+        const avantImport = journal.length;
+        await pg.locator('[data-tuto-fond-fichier]').setInputFiles(path.join(__dirname, '..', '..', 'public', 'icon-512.png'));
+        const img = await pg.waitForSelector('[data-tuto-fond="image"]', { timeout: 6000 }).then(() => true).catch(() => false);
+        dit(img && (await apercu()) === 'image', 'SON image importée devient le fond, aperçu compris', await apercu());
+        // Rien n'est ÉCRIT nulle part et aucun hôte hors de VRM n'est contacté (les lectures de fond de l'app vers sa base restent permises).
+        const sortis = journal.slice(avantImport).filter((r) => r.m !== 'GET' || !/^https?:\/\/(localhost|127\.|[a-z0-9]+\.supabase\.co\/)/.test(r.url));
+        dit(sortis.length === 0, 'l’image importée ne part NULLE PART pendant l’aperçu', sortis.map((r) => r.m + ' ' + r.url).slice(0, 3).join(' '));
+        const ombre0 = await pg.locator('[data-tuto-ombre]').getAttribute('data-tuto-ombre');
+        await pg.locator('[data-tuto-ombre]').click();
+        const ombre1 = await pg.locator('[data-tuto-ombre]').getAttribute('data-tuto-ombre');
+        dit(ombre0 === '1' && ombre1 === '0', 'l’ombre douce se coupe d’un toucher', ombre0 + '→' + ombre1);
+        if (vp.width < 600) await capture(pg, 'fond-3-image-sans-ombre-390');
+        // Retour toujours possible : un pas en arrière garde le choix.
+        await pg.locator('[data-tuto-retour]').click();
+        const garde = await pg.locator('[data-tuto-choix="oui"]').getAttribute('aria-checked').catch(() => '');
+        dit(garde === 'true', '« Retour » revient au choix, le choix gardé', garde);
+        await pg.locator('[data-tuto-suivant]').click();
+        await pg.waitForSelector('[data-tuto="fondChoix"]', { timeout: 5000 }).catch(() => {});
+        await pg.locator('[data-tuto-suivant="fin"]').click();
+        await pg.waitForSelector('[data-studio-reglage="oui"]', { timeout: 8000 }).catch(() => {});
+        const reg = rows.get('vrm_studio_detourage');
+        dit(!!reg && reg.choix === 'oui' && reg.fond && reg.fond.type === 'image' && /^data:image\/jpeg/.test(reg.image || '') && reg.ombre === false && !!reg.tutoVu,
+          'le choix est RANGÉ (oui, SON image en JPEG, sans ombre, tuto vu)', reg ? JSON.stringify({ c: reg.choix, f: reg.fond, o: reg.ombre, v: !!reg.tutoVu, i: (reg.image || '').slice(0, 20) }) : '(rien)');
+        if (reg && reg.image) { const im = await lireImage(pg, reg.image); dit(Math.max(im.w, im.h) <= 1600 && im.w > 0, 'l’image du fond est réduite dans le navigateur (1600 px au plus)', `${im.w}×${im.h}`); }
+        dit(await pg.locator('[data-tuto]').count() === 0 && await pg.locator('[data-studio-reglage="oui"]').count() === 1, 'le tuto fermé, le studio dit le choix en une ligne');
+        if (vp.width < 600) await capture(pg, 'studio-apres-tuto-390');
+        // « Revoir le tuto » rouvre le début ; « Changer » ouvre directement le choix.
+        await pg.locator('[data-studio-revoir-tuto]').click();
+        dit(await pg.waitForSelector('[data-tuto="fond"]', { timeout: 4000 }).then(() => true).catch(() => false), '« Revoir le tuto » le rouvre au début');
+        await pg.locator('[data-tuto-retour]').click();
+        await pg.waitForTimeout(300);
+        await pg.locator('[data-studio-changer-reglage]').click();
+        dit(await pg.waitForSelector('[data-tuto="choix"]', { timeout: 4000 }).then(() => true).catch(() => false), '« Changer » ouvre directement le choix');
+        await pg.locator('[data-tuto-choix="non"]').click();
+        await pg.locator('[data-tuto-suivant="fin"]').click();
+        await pg.waitForSelector('[data-studio-reglage="non"]', { timeout: 8000 }).catch(() => {});
+        const reg2 = rows.get('vrm_studio_detourage');
+        dit(!!reg2 && reg2.choix === 'non' && reg2.image && reg2.fond.type === 'image', '« Non » est rangé, SON fond gardé pour plus tard', reg2 ? reg2.choix : '(rien)');
+        dit(await pg.locator('[data-studio-detourer-toutes]').count() === 0, '« Non » : pas de « Détourer les N photos »');
+        dit(!journal.some((r) => /u2netp|onnxruntime/.test(r.url)), 'le tuto ne charge rien du moteur de détourage');
+        dit(!journal.some(estPayant) && !interdits.length, 'aucune requête payante ni à une route Photoroom', interdits.join(' '));
+        dit(!errs.length, 'aucune erreur de page', errs[0]);
+        const sw = await pg.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+        dit(sw[0] <= sw[1] + 1, 'aucun débordement horizontal', sw.join(' > '));
+      } finally { await ctx.close(); }
+    }
+
+    // ── 1-6. Caméra accordée, détourage local sur SON fond ─────────────────────────────────────────────
     for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
       console.log(`── ${vp.width} px — caméra accordée`);
-      const ctx = await b.newContext({ locale: 'fr-FR', viewport: vp, permissions: ['camera'], ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
-      await cspBanc(ctx, `http://localhost:${PORT}`, 'studio '+vp.width);
-      const rows = departRows(), journal = [];
+      const ctx = await ctxDe(vp);
+      await cspBanc(ctx, `http://localhost:${PORT}`, 'studio ' + vp.width);
+      const rows = departRows(), journal = [], interdits = [];
       try {
-        const { pg, errs } = await preparer(ctx, rows, ort, journal);
+        const { pg, errs } = await preparer(ctx, rows, ort, journal, { journalInterdit: interdits });
         const ouvert = await ouvrirStudio(pg);
         dit(ouvert, 'le studio s’ouvre depuis Annonces → la fiche N°42 → Photos');
-        // (4 déc., audit-site-2) `vrm:atelier` ouvrait AUSSI l'« Écran d'atelier » plein écran par-dessus le studio (src/ConfortCoque.jsx) :
-        // plus aucun bouton du studio ne répondait. Rouge sur main.
         if (ouvert) { await pg.waitForTimeout(1200); dit(await pg.locator('[data-atelier]').count() === 0, 'aucun « Écran d’atelier » ne s’ouvre par-dessus le studio'); }
-        if (!ouvert) { if (process.env.BANC_CAPTURES) await pg.screenshot({ path: path.join(process.env.BANC_CAPTURES, `studio-ko-${vp.width}.png`) }); continue; }
+        if (!ouvert) { await capture(pg, `studio-ko-${vp.width}`); continue; }
         const avantClic = journal.length;
         dit(!journal.some((r) => /u2netp|onnxruntime/.test(r.url)), 'rien du moteur de détourage n’est chargé à l’ouverture (ni modèle, ni CDN)');
         await choisirPaire(pg, '42');
+        dit(await pg.locator('[data-tuto]').count() === 0, 'tuto déjà vu : il ne s’ouvre plus tout seul');
         await pg.locator('[data-studio-ouvrir]').click();
         const video = await pg.waitForFunction(() => { const v = document.querySelector('[data-studio-video]'); return v && v.videoWidth > 0; }, null, { timeout: 10000 }).then(() => true).catch(() => false);
         dit(video, 'la (fausse) caméra envoie son image');
@@ -284,25 +384,34 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
         }
         const msg = await pg.locator('[data-studio-msg]').innerText().catch(() => '');
         dit(/N°42/.test(msg), 'l’écran dit pour quelle paire la photo est rangée', msg);
-        if (process.env.SHOTS) await pg.screenshot({ path: path.join(process.env.SHOTS, `studio-${vp.width}.png`) }).catch(() => {});
-        dit(await pg.locator('[data-studio-photoroom]').count() === 0, 'sans clé Photoroom à lui : aucun bouton « Détourer avec Photoroom »');
-
-        // Détourage local.
-        console.log(`── ${vp.width} px — détourage local`);
-        await pg.locator('[data-studio-detourer]').first().click();
-        const det = await pg.waitForSelector('[data-studio-detoure]', { timeout: 120000 }).then(() => true).catch(() => false);
+        const texte = await pg.evaluate(() => document.querySelector('[data-studio]').innerText);
+        dit(!/photoroom/i.test(texte) && await pg.locator('[data-studio-photoroom]').count() === 0, 'aucun bouton ni mot « Photoroom » dans le studio');
+        // Détourage local : TOUTES les photos de l'article, un toucher, sur SON fond (ardoise).
+        console.log(`── ${vp.width} px — détourage local sur son fond`);
+        const tout = pg.locator('[data-studio-detourer-toutes]');
+        dit(await tout.count() === 1, '« Oui » rangé : « Détourer les N photos » est là');
+        await tout.click();
+        const det = await pg.waitForSelector('[data-studio-detoure="choisie"]', { timeout: 180000 }).then(() => true).catch(() => false);
         const msg2 = await pg.locator('[data-studio-msg]').innerText().catch(() => '');
         dit(det, 'la photo détourée apparaît à côté de l’originale', det ? '' : msg2);
         const l2 = rows.get('studio_photos_42');
         const ph = l2 && l2.photos && l2.photos[0];
-        dit(!!(ph && ph.img && ph.detoure), 'la détourée est RANGÉE avec la paire, l’originale gardée');
+        dit(!!(ph && ph.img && ph.detoure && ph.detoureChoisi === true), 'la détourée est RANGÉE avec la paire, choisie, l’originale gardée');
         if (ph && ph.detoure) {
-          const im = await lireImage(pg, ph.detoure);
-          dit(/^data:image\/(webp|png)/.test(ph.detoure) && im.transparent > 0.01 && im.opaque > 0.01,
-            'l’image détourée porte de la TRANSPARENCE (pixels transparents ET opaques)', `transparent ${(im.transparent * 100).toFixed(1)} % · opaque ${(im.opaque * 100).toFixed(1)} %`);
+          const im = await partCouleur(pg, ph.detoure, [0x3D, 0x4B, 0x5B]);
+          dit(/^data:image\/jpeg/.test(ph.detoure) && Math.abs(im.w / im.h - 0.75) < 0.01 && im.fond > 0.05 && im.fond < 0.97,
+            'l’article est posé sur SON fond (ardoise) : un JPEG 3:4 où l’on voit le fond ET l’article', `fond ${(im.fond * 100).toFixed(1)} % · ${im.w}×${im.h}`);
+          dit(ph.detoureFond && ph.detoureFond.couleur === '#3D4B5B' && ph.detoureFond.ombre === true && ph.detoureModele === 'rapide', 'la fiche dit le fond, l’ombre et le modèle', JSON.stringify({ f: ph.detoureFond, m: ph.detoureModele }));
         }
+        { const n = await explicationsIci(pg); dit(n === 1, 'l’explication « sans envoi » n’est écrite qu’UNE fois à l’écran', String(n)); }
+        await capture(pg, `studio-detoure-${vp.width}`);
+        // Garder les originales : rien n'est effacé, l'extension le lit.
+        await pg.locator('[data-studio-version="originales"]').click();
+        await pg.waitForSelector('[data-studio-detoure="pas-choisie"]', { timeout: 6000 }).catch(() => {});
+        const l3 = rows.get('studio_photos_42'); const p3 = l3 && l3.photos && l3.photos[0];
+        dit(!!(p3 && p3.detoure && p3.detoureChoisi === false && p3.img), '« Garder les originales » : la détourée reste, marquée non choisie', p3 ? String(p3.detoureChoisi) : '(rien)');
         const payants = journal.filter(estPayant).map((r) => r.m + ' ' + r.url);
-        dit(payants.length === 0, 'aucune requête vers un service payant', payants.slice(0, 3).join(' '));
+        dit(payants.length === 0 && !interdits.length, 'aucune requête vers un service payant ni une route Photoroom', payants.concat(interdits).slice(0, 3).join(' '));
         const externes = [...new Set(journal.slice(avantClic).map((r) => { try { return new URL(r.url).host; } catch (_) { return ''; } }))]
           .filter((h) => h && !/^localhost|^127\./.test(h) && !/supabase\.co$/.test(h));
         dit(externes.every((h) => h === 'cdn.jsdelivr.net'), 'le seul hôte extérieur contacté est le CDN du moteur (cdn.jsdelivr.net)', externes.join(', '));
@@ -311,13 +420,11 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
         const sw = await pg.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
         dit(sw[0] <= sw[1] + 1, 'aucun débordement horizontal', sw.join(' > '));
         { const t = await teteVisible(pg); dit(t.ok, 'après le détourage : le titre et le ✕ de la feuille sont toujours visibles', JSON.stringify(t)); }
-        { const n = await explicationsIci(pg); dit(n === 1, 'l’explication « sans envoi » n’est écrite qu’UNE fois à l’écran', String(n)); }
-        if (process.env.BANC_CAPTURES) { fs.mkdirSync(process.env.BANC_CAPTURES, { recursive: true }); await pg.screenshot({ path: path.join(process.env.BANC_CAPTURES, `studio-${vp.width}.png`) }); }
       } finally { await ctx.close(); }
 
       console.log(`── ${vp.width} px — caméra REFUSÉE`);
-      const ctx2 = await b.newContext({ locale: 'fr-FR', viewport: vp, ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
-      await cspBanc(ctx2, `http://localhost:${PORT}`, 'studio refusé '+vp.width);
+      const ctx2 = await ctxDe(vp, { camera: false });
+      await cspBanc(ctx2, `http://localhost:${PORT}`, 'studio refusé ' + vp.width);
       const rows2 = departRows(), journal2 = [];
       try {
         const { pg, errs } = await preparer(ctx2, rows2, ort, journal2);
@@ -344,101 +451,49 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
         dit(!errs.length, 'aucune erreur de page', errs[0]);
       } finally { await ctx2.close(); }
     }
-    // Avec SA clé Photoroom rangée : le bouton, la photo envoyée à la route de
-    // détourage avec SA session et l'empreinte de SES octets, la détourée rangée.
-    for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
-      console.log(`── ${vp.width} px — clé Photoroom rangée (session)`);
-      const ctx4 = await b.newContext({ locale: 'fr-FR', viewport: vp, permissions: ['camera'], ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
-      await cspBanc(ctx4, `http://localhost:${PORT}`, 'studio photoroom ' + vp.width);
-      const rows4 = departRows(), journal4 = [];
-      const pr = { appels: [], blanc: '' };
-      try {
-        const { pg, errs } = await preparer(ctx4, rows4, ort, journal4, { session: true, photoroom: pr });
-        const ouvert = await ouvrirStudio(pg);
-        dit(ouvert, 'le studio s’ouvre (session, clé Photoroom rangée)');
-        if (!ouvert) continue;
-        pr.blanc = await pg.evaluate(() => { const c = document.createElement('canvas'); c.width = 30; c.height = 40; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 30, 40); x.fillStyle = '#222'; x.fillRect(8, 22, 14, 10); return c.toDataURL('image/jpeg', 0.9).split(',')[1]; });
-        await choisirPaire(pg, '42');
-        await pg.locator('[data-studio-ouvrir]').click();
-        await pg.waitForFunction(() => { const v = document.querySelector('[data-studio-video]'); return v && v.videoWidth > 0; }, null, { timeout: 10000 }).catch(() => {});
-        await pg.locator('[data-studio-declencher]').click();
-        await pg.waitForSelector('[data-studio-photo]', { timeout: 8000 }).catch(() => {});
-        const bouton = pg.locator('[data-studio-photoroom]').first();
-        const vu = await bouton.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false);
-        dit(vu, 'avec SA clé rangée : le bouton « Détourer avec Photoroom » est là');
-        dit(await pg.locator('[data-studio-detourer]').count() > 0, 'le détourage local reste proposé à côté');
-        const note = await pg.locator('[data-studio-photoroom-note]').innerText().catch(() => '');
-        dit(/K9QZ/.test(note) && /ton compte Photoroom qui paie/.test(note), 'l’écran dit que c’est SA clé (…K9QZ) et SON compte qui paie', note);
-        if (vu) {
-          const h = await bouton.evaluate((e) => e.getBoundingClientRect().height);
-          if (vp.width < 600) dit(h >= 43.5, 'au doigt, le bouton fait au moins 44 px affichés', h.toFixed(1) + ' px');
-          await bouton.click();
-          const fait = await pg.waitForSelector('[data-studio-detoure]', { timeout: 15000 }).then(() => true).catch(() => false);
-          const m = await pg.locator('[data-studio-msg]').innerText().catch(() => '');
-          dit(fait, 'la détourée par Photoroom apparaît à côté de l’originale', fait ? m : m);
-          const a = pr.appels[0];
-          dit(pr.appels.length === 1 && a.auth && a.shaOk && a.jpeg, 'UNE requête à /api/ai?mode=detourage, avec SA session et l’empreinte de SES octets (JPEG)', JSON.stringify(pr.appels));
-          const l = rows4.get('studio_photos_42');
-          const ph = l && l.photos && l.photos[0];
-          dit(!!(ph && ph.img && ph.detoure && ph.detourePar === 'photoroom' && /^data:image\/jpeg/.test(ph.detoure)), 'la détourée est RANGÉE pour la bonne paire (N°42), marquée Photoroom, l’originale gardée', ph ? JSON.stringify({ par: ph.detourePar, d: (ph.detoure || '').slice(0, 24) }) : '(rien)');
-          dit(![...rows4.keys()].some((k) => /^studio_photos_/.test(k) && k !== 'studio_photos_42'), 'rien sous une autre paire');
-        }
-        const directs = journal4.filter((r) => PAYANT_HOTE.test(hoteDe(r.url))).map((r) => r.url);
-        dit(directs.length === 0, 'le navigateur n’appelle JAMAIS Photoroom lui-même (la clé reste au serveur)', directs.slice(0, 2).join(' '));
-        dit(!journal4.some((r) => /u2netp|onnxruntime/.test(r.url)), 'le moteur local n’est pas chargé pour rien');
-        dit(!errs.length, 'aucune erreur de page', errs[0]);
-        const sw = await pg.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
-        dit(sw[0] <= sw[1] + 1, 'aucun débordement horizontal', sw.join(' > '));
-        if (process.env.BANC_CAPTURES) { fs.mkdirSync(process.env.BANC_CAPTURES, { recursive: true }); await pg.screenshot({ path: path.join(process.env.BANC_CAPTURES, `studio-photoroom-${vp.width}.png`) }); }
-      } finally { await ctx4.close(); }
-    }
-    // (revue) Changer de paire PENDANT un détourage Photoroom.
-    for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
-      console.log(`── ${vp.width} px — changer de paire pendant un détourage Photoroom`);
-      const ctx5 = await b.newContext({ locale: 'fr-FR', viewport: vp, permissions: ['camera'], ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
-      await cspBanc(ctx5, `http://localhost:${PORT}`, 'studio course ' + vp.width);
+
+    // ── 7. Changer de paire PENDANT un détourage local (le modèle tenu par le banc) ─────────────────────
+    {
+      const vp = { width: 390, height: 844 };
+      console.log('── 390 px — changer de paire pendant un détourage');
+      const ctx5 = await ctxDe(vp, { sansSw: true });   // le service worker servirait le modèle sans passer par la route du banc
+      await cspBanc(ctx5, `http://localhost:${PORT}`, 'studio course');
       const rows5 = departRows(), journal5 = [];
-      let lacher; const tenir = { attente: new Promise((ok) => { lacher = ok; }) };
-      const pr = { appels: [], blanc: '', tenir };
+      let lacher; const tenir = { appels: 0, attente: new Promise((ok) => { lacher = ok; }) };
       try {
-        const { pg, errs } = await preparer(ctx5, rows5, ort, journal5, { session: true, photoroom: pr });
+        const { pg, errs } = await preparer(ctx5, rows5, ort, journal5, { tenirModele: tenir });
         const ouvert = await ouvrirStudio(pg);
         dit(ouvert, 'le studio s’ouvre (course)');
-        if (!ouvert) { lacher(); continue; }
-        pr.blanc = await pg.evaluate(() => { const c = document.createElement('canvas'); c.width = 30; c.height = 40; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 30, 40); return c.toDataURL('image/jpeg', 0.9).split(',')[1]; });
-        await choisirPaire(pg, '42');
-        await pg.locator('[data-studio-ouvrir]').click();
-        await pg.waitForFunction(() => { const v = document.querySelector('[data-studio-video]'); return v && v.videoWidth > 0; }, null, { timeout: 10000 }).catch(() => {});
-        await pg.locator('[data-studio-declencher]').click();
-        await pg.waitForSelector('[data-studio-photo]', { timeout: 8000 }).catch(() => {});
-        const id42 = await pg.locator('[data-studio-photo]').first().getAttribute('data-studio-photo').catch(() => null);
-        const bouton = pg.locator('[data-studio-photoroom]').first();
-        const vu = await bouton.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false);
-        if (!vu) { dit(false, 'le bouton « Détourer avec Photoroom » est là (préalable)'); lacher(); continue; }
-        await bouton.click();
-        // ÉTAT observé : la requête est partie (et le banc la tient).
-        for (let i = 0; i < 200 && !pr.appels.length; i++) await pg.waitForTimeout(25);
-        await choisirPaire(pg, '43');
-        await pg.waitForFunction(() => /N°43/.test(document.querySelector('[data-studio] span')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
-        const sur43 = await pg.evaluate(() => /N°43/.test(document.querySelector('[data-studio] span')?.textContent || ''));
-        lacher();
-        // La réponse arrive : attendre qu'elle soit RANGÉE (avec la 42).
-        for (let i = 0; i < 200; i++) { const l = rows5.get('studio_photos_42'); if (l && l.photos && l.photos[0] && l.photos[0].detourePar === 'photoroom') break; await pg.waitForTimeout(25); }
-        await pg.waitForTimeout(400);
-        const ecran = await pg.evaluate(() => ({ titre: document.querySelector('[data-studio] span')?.textContent || '', ids: [...document.querySelectorAll('[data-studio-photo]')].map((e) => e.getAttribute('data-studio-photo')), dl: [...document.querySelectorAll('[data-studio] a[download]')].map((a) => a.getAttribute('download')), msg: document.querySelector('[data-studio-msg]')?.textContent || '' }));
-        const l42 = rows5.get('studio_photos_42'), l43 = rows5.get('studio_photos_43');
-        dit(sur43 && /N°43/.test(ecran.titre), '(la N°43 est affichée pendant que Photoroom répond)', ecran.titre);
-        dit(!ecran.ids.includes(id42) && !ecran.dl.some((n) => /^VRM-43-/.test(n)), 'l’écran de la N°43 ne montre PAS la photo de la N°42, ni un « Enregistrer » VRM-43', JSON.stringify(ecran).slice(0, 200));
-        dit(!!(l42 && l42.photos && l42.photos[0] && l42.photos[0].detourePar === 'photoroom') && !l43, 'la détourée est rangée avec la N°42 ; rien sous la N°43', JSON.stringify({ p42: l42 && l42.photos && l42.photos[0] && l42.photos[0].detourePar, l43: !!l43 }));
-        dit(/N°42/.test(ecran.msg), 'l’écran dit que la photo de la N°42 a été rangée avec SA paire', ecran.msg);
-        dit(!errs.length, 'aucune erreur de page', errs[0]);
+        if (ouvert) {
+          await choisirPaire(pg, '42');
+          await pg.locator('[data-studio-ouvrir]').click();
+          await pg.waitForFunction(() => { const v = document.querySelector('[data-studio-video]'); return v && v.videoWidth > 0; }, null, { timeout: 10000 }).catch(() => {});
+          await pg.locator('[data-studio-declencher]').click();
+          await pg.waitForSelector('[data-studio-photo]', { timeout: 8000 }).catch(() => {});
+          const id42 = await pg.locator('[data-studio-photo]').first().getAttribute('data-studio-photo').catch(() => null);
+          await pg.locator('[data-studio-detourer-toutes]').click();
+          for (let i = 0; i < 1200 && !tenir.appels; i++) await pg.waitForTimeout(50);   // ÉTAT : le modèle est demandé (et tenu)
+          await choisirPaire(pg, '43');
+          await pg.waitForFunction(() => /N°43/.test(document.querySelector('[data-studio] span')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
+          const sur43 = await pg.evaluate(() => /N°43/.test(document.querySelector('[data-studio] span')?.textContent || ''));
+          lacher();
+          for (let i = 0; i < 1800; i++) { const l = rows5.get('studio_photos_42'); if (l && l.photos && l.photos[0] && l.photos[0].detoure) break; await pg.waitForTimeout(100); }
+          await pg.waitForTimeout(400);
+          const ecran = await pg.evaluate(() => ({ titre: document.querySelector('[data-studio] span')?.textContent || '', ids: [...document.querySelectorAll('[data-studio-photo]')].map((e) => e.getAttribute('data-studio-photo')), dl: [...document.querySelectorAll('[data-studio] a[download]')].map((a) => a.getAttribute('download')), msg: document.querySelector('[data-studio-msg]')?.textContent || '' }));
+          const l42 = rows5.get('studio_photos_42'), l43 = rows5.get('studio_photos_43');
+          dit(tenir.appels > 0 && sur43 && /N°43/.test(ecran.titre), '(la N°43 est affichée pendant que le modèle charge)', ecran.titre);
+          dit(!ecran.ids.includes(id42) && !ecran.dl.some((n) => /^VRM-43-/.test(n)), 'l’écran de la N°43 ne montre PAS la photo de la N°42, ni un « Enregistrer » VRM-43', JSON.stringify(ecran).slice(0, 200));
+          dit(!!(l42 && l42.photos && l42.photos[0] && l42.photos[0].detoure) && !l43, 'la détourée est rangée avec la N°42 ; rien sous la N°43', JSON.stringify({ d42: !!(l42 && l42.photos && l42.photos[0] && l42.photos[0].detoure), l43: !!l43 }));
+          dit(/N°42/.test(ecran.msg), 'l’écran dit que la photo de la N°42 a été rangée avec SA paire', ecran.msg);
+          dit(!errs.length, 'aucune erreur de page', errs[0]);
+        } else lacher();
       } finally { await ctx5.close(); }
     }
-    // (12 déc., studio-ouverture) Le studio en DEUX touchers, depuis n'importe quel onglet (ici Annonces) : 390 = grille → Photos,
-    // 1512 = « Nouveau » de la barre latérale → Photos. Chaque toucher est compté ; le viseur doit être là, caméra prête.
+
+    // ── 9. Le studio en DEUX touchers ───────────────────────────────────────────────────────────────────
     for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
       console.log(`── ${vp.width} px — le studio en deux touchers`);
-      const ctx7 = await b.newContext({ locale: 'fr-FR', viewport: vp, permissions: ['camera'], ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
+      const ctx7 = await ctxDe(vp);
       await cspBanc(ctx7, `http://localhost:${PORT}`, 'studio deux touchers ' + vp.width);
       try {
         const { pg, errs } = await preparer(ctx7, departRows(), ort, []);
@@ -450,45 +505,17 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
         const entree = vp.width < 600 ? '[data-v4-grille-menu]' : '.n-laterale-plus[data-nav-plus]';
         if (await toucher(entree, vp.width < 600 ? 'grille' : 'Nouveau')) await toucher('[data-preparer-photos]:visible', 'Photos');
         const viseur = await pg.waitForSelector('[data-stu-viseur]', { timeout: 10000 }).then(() => true).catch(() => false);
-        if (process.env.BANC_CAPTURES) await pg.screenshot({ path: path.join(process.env.BANC_CAPTURES, `studio-deux-touchers-${vp.width}.png`) }).catch(() => {});
+        await capture(pg, `studio-deux-touchers-${vp.width}`);
         dit(viseur && touchers.length === 2 && !touchers.some((t) => / absent$/.test(t)), `le studio (viseur) s’ouvre en deux touchers (${vp.width < 600 ? 'Menu → Photos' : 'Nouveau → Photos'})`, touchers.join(' → '));
         const prete = viseur && await pg.waitForFunction(() => { const v = document.querySelector('[data-stu-viseur] video'); return !!v && v.videoWidth > 0; }, null, { timeout: 10000 }).then(() => true).catch(() => false);
         dit(prete, 'son viseur reçoit l’image de la (fausse) caméra');
         dit(!errs.length, 'aucune erreur de page', errs[0]);
       } finally { await ctx7.close(); }
     }
-    // (revue) Une clé connue sans formule API : pas de bouton, la raison dite.
-    {
-      console.log('── 390 px — clé Photoroom « sans formule API »');
-      const ctx6 = await b.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, permissions: ['camera'], isMobile: true, hasTouch: true });
-      await cspBanc(ctx6, `http://localhost:${PORT}`, 'studio sans forfait');
-      const rows6 = departRows(), journal6 = [];
-      const pr = { appels: [], blanc: '', verif: 'sans-forfait' };
-      try {
-        const { pg, errs } = await preparer(ctx6, rows6, ort, journal6, { session: true, photoroom: pr });
-        const ouvert = await ouvrirStudio(pg);
-        dit(ouvert, 'le studio s’ouvre (sans formule API)');
-        if (ouvert) {
-          await choisirPaire(pg, '42');
-          await pg.locator('[data-studio-ouvrir]').click();
-          await pg.waitForFunction(() => { const v = document.querySelector('[data-studio-video]'); return v && v.videoWidth > 0; }, null, { timeout: 10000 }).catch(() => {});
-          await pg.locator('[data-studio-declencher]').click();
-          await pg.waitForSelector('[data-studio-photo]', { timeout: 8000 }).catch(() => {});
-          await pg.waitForTimeout(800);
-          dit(await pg.locator('[data-studio-photoroom]').count() === 0, 'clé « sans formule API » : PAS de bouton « Détourer avec Photoroom » (il reviendrait en 402)');
-          const r = await pg.locator('[data-studio-photoroom-indispo]').innerText().catch(() => '');
-          dit(/formule API/.test(r) && await pg.locator('[data-studio-photoroom-indispo]').count() === 1, 'la raison est dite, UNE fois', r);
-          dit(await pg.locator('[data-studio-detourer]').count() > 0, 'le détourage local reste proposé');
-          dit(!journal6.some(estPayant), 'aucune requête payante');
-          dit(!errs.length, 'aucune erreur de page', errs[0]);
-        }
-      } finally { await ctx6.close(); }
-    }
-    // Lecture KO, écriture OK (le cas qui détruit, §5) : la ligne de la paire
-    // ne se lit pas ⇒ on ne range RIEN (sinon elle repartirait avec la seule
-    // photo du moment) — et l'écran le dit.
+
+    // Lecture KO, écriture OK (le cas qui détruit, §5) : la ligne de la paire ne se lit pas ⇒ on ne range RIEN.
     console.log('── 390 px — la ligne de la paire ne se lit pas (522)');
-    const ctx3 = await b.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, permissions: ['camera'], isMobile: true, hasTouch: true });
+    const ctx3 = await ctxDe({ width: 390, height: 844 });
     await cspBanc(ctx3, `http://localhost:${PORT}`, 'studio 522');
     const rows3 = departRows(); rows3.set('studio_photos_42', { numero: '42', photos: [{ id: 'ancienne', img: 'data:image/jpeg;base64,AAAA' }] });
     try {

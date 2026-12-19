@@ -242,6 +242,13 @@ export default {
   "stu.galerie": "Galleria",
   "stu.publierTitre": "Pubblica",
   "stu.publierSous": "Scegli una cartella",
+  // (17 déc., studio-suite) la suite après le filigrane, « En préparation »
+  "stu.range": "Salvo le foto…",
+  "stu.preparer": "Prepara l’annuncio",
+  "stu.plusTard": "Più tardi",
+  "stu.prep.titre": "In preparazione · {n}",
+  "stu.prep.tout": "Vedi tutto · {n}",
+  "stu.prep.sansTitre": "Articolo senza titolo",
   "ea.refus.saisi": "Questo n. non è leggibile: cifre, al massimo con una lettera davanti.",
   "ea.refus.archive": "Un n. «B» è l’archivio: non si riassegna mai.",
   "ea.refus.pris": "Questo n. è già usato: un n. non si riassegna mai.",

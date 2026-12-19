@@ -197,3 +197,45 @@ button[data-agir="lecture"]:active, [role="button"][data-agir="lecture"]:active 
 .vrm-rs-etat[data-rs-etat="fait"] { background: var(--n-vert-fond, #e2f3ea); color: var(--n-vert, #0f6b4c); }
 .vrm-rs-etat[data-rs-etat="refuse"], .vrm-rs-etat[data-rs-etat="incertain"], .vrm-rs-etat[data-rs-etat="perimee"] { background: transparent; color: var(--n-encre, #16181d); box-shadow: inset 0 0 0 1px var(--n-gris-bord, #d9d9de); }
 @media (prefers-reduced-motion: reduce) { .vrm-rs-bilan-barre > span { transition: none; } }
+/* ── (17 déc., actions-groupees) « Sélectionner » comme Photos : la barre du bas et sa feuille ──────────────────────── */
+.vrm-ag-barre { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; background: var(--n-carte, #fff);   /* opaque : la barre des onglets dessous ne transparaît plus */
+  border-top: 1px solid var(--n-bord, rgba(60,60,67,0.18)); padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px));
+  -webkit-backdrop-filter: var(--n-flou, none); backdrop-filter: var(--n-flou, none); box-sizing: border-box; }
+.vrm-ag-barre-rang { display: flex; align-items: center; gap: 8px; max-width: 760px; margin: 0 auto; }
+/* (17 déc.) le NOMBRE seul, jamais coupé (« 200 » restait « 2 » à 390 px) ; la phrase est son nom accessible. */
+.vrm-ag-n { flex: none; min-width: 36px; height: 36px; padding: 0 8px; box-sizing: border-box; border-radius: 18px; display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 700; color: var(--n-encre, #1d1d1f); background: var(--n-fond-2, rgba(120,120,128,0.12)); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vrm-ag-gestes { display: flex; gap: 8px; flex: 1 1 auto; min-width: 0; justify-content: space-around; }
+:root body .vrm-ag-barre .vrm-ag-gestes > * { flex: 1 1 0; min-width: 0; }
+/* (17 déc.) le verbe sur UNE ligne, jamais coupé au milieu (« Baisse / r » à 390 px) : la taille du libellé de la barre du bas, posée
+   aussi sur ses enfants (le libellé de Bouton porte sa propre taille). */
+/*  La taille des boutons de v3 (15 px, !important) l'emportait : la règle de la barre est posée au même rang, sur le bouton ET son libellé ;
+    le bouton remplit sa part de la barre (le bloc qui l'entoure s'étire). */
+:root:root body .vrm-ag-barre .vrm-ag-gestes > .n-bouton-bloc { display: flex !important; min-width: 0 !important; }
+:root:root body .vrm-ag-barre .n-bouton.vrm-ag-geste[data-n-variante], :root:root body .vrm-ag-barre .n-bouton.vrm-ag-geste[data-n-variante] * {
+  font-size: 12px !important; line-height: 1.15 !important; white-space: nowrap !important; overflow-wrap: normal !important; word-break: keep-all !important; }
+:root:root body .vrm-ag-barre .n-bouton.vrm-ag-geste[data-n-variante] { width: 100% !important; min-width: 0 !important; padding: 4px 2px !important; }
+:root body .vrm-ag-barre .vrm-ag-geste { flex-direction: column; gap: 2px; min-width: 60px; min-height: 52px; padding: 4px 6px; font-size: 11px; font-weight: 600; line-height: 1.1; color: var(--n-encre, #1d1d1f); }
+:root body .vrm-ag-barre .vrm-ag-geste[aria-disabled="true"] { color: var(--n-encre-3, #8e8e93); }
+.vrm-ag-dit { margin: 0 auto 6px; max-width: 760px; font-size: 13px; color: var(--n-encre-2, #555); text-align: center; }
+.n-v4a-sel[data-ad-v4-sel="groupe"] .n-page-contenu, .n-page[data-eg-selection="groupe"] .n-page-contenu { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+.vrm-ag-reglage { display: flex; flex-direction: column; gap: 12px; margin: 0 var(--n-marge, 16px) 12px; }
+.vrm-ag-champ { display: flex; align-items: center; gap: 6px; min-height: 56px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--n-bord, rgba(60,60,67,0.29));
+  background: var(--g-champ-fond, var(--n-carte-2, #f2f2f7)); color: var(--n-encre, #1d1d1f); }
+.vrm-ag-champ input { flex: 1 1 auto; min-width: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; padding: 8px 0; }
+/* (17 déc., revue) Le champ de l'app : UN cadre, l'anneau de focus de l'app (celui de design/accessibilite.css) sur le champ ENTIER,
+   comme la recherche ; la saisie elle-même sans cadre, fond ni anneau (l'anneau commun lui dessinait un second cadre blanc).
+   Posé DANS la couche `vrm-a11y` : un !important hors couche y perd toujours. */
+:root:root body .vrm-ag-champ input { border: 0 !important; background: transparent !important; border-radius: 0 !important; -webkit-appearance: none; appearance: none; }
+@layer vrm-a11y {
+  :root:root body .vrm-ag-champ input:is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; }
+  :root:root body .vrm-ag-champ:focus-within { outline: 2px solid #1C1C20 !important; outline-offset: 1px !important; box-shadow: 0 0 0 5px #FFFFFF !important; }
+  :root:root[data-theme="dark"] body .vrm-ag-champ:focus-within { outline-color: #FFFFFF !important; box-shadow: 0 0 0 5px #1C1C20 !important; }
+}
+.vrm-ag-champ-moins, .vrm-ag-champ-unite { font-size: 24px; font-weight: 600; color: var(--n-encre-2, #555); }
+.vrm-ag-note { margin: 4px 0 0; font-size: 13px; color: var(--n-encre-2, #555); }
+.vrm-ag-resume { margin: 0 var(--n-marge, 16px) 16px; padding: 14px 16px; border-radius: 14px; background: var(--n-carte, #fff); border: 1px solid var(--n-bord, rgba(60,60,67,0.18)); }
+.vrm-ag-resume-t { margin: 0; font-size: 17px; font-weight: 700; color: var(--n-encre, #1d1d1f); font-variant-numeric: tabular-nums; }
+.vrm-ag-apercu { margin: 0 var(--n-marge, 16px) 12px; }
+.vrm-ag-resume-s { margin: 4px 0 0; font-size: 13px; color: var(--n-encre-2, #555); }
+@media (min-width: 900px) { .vrm-ag-barre { left: var(--n-laterale-l, 0px); } }

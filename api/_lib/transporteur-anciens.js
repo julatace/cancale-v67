@@ -27,13 +27,13 @@
 //  (`transporteurRelu`). Idempotente (un n° décidé ou vu n'est plus relu) et
 //  bornée (`max` bordereaux par passage, les plus récents d'abord).
 // ════════════════════════════════════════════════════════════════════════════
-import { transporteurDeTexteBordereau, transporteursNommes, suiviBordereauLu, formeSuiviBordereau } from './transporteur-bordereau.js';
+import { transporteurDeTexteBordereau, transporteursNommes, suiviBordereauLu } from './transporteur-bordereau.js';
 import { TEXTE_MAX } from './resume-email.js';
-import { transporteurDeForme } from './suivi-colis.js';
 import { transporteurDuPdf, REGLE_PDF, REGLE_PDF_COLISSIMO } from './transporteur-pdf.js';
 import { prefixeLike } from '../../src/motifLike.js';
 
-export const ID_BORD_TRANSPORTEURS = 'vrm_bord_transporteurs';
+import { ID_BORD_TRANSPORTEURS, transporteurRelu, REQ_RELUS, ligneRelueDe, avecRelus } from './transporteur-relu.js';   // (17 déc., budget-ventes)
+export { ID_BORD_TRANSPORTEURS };
 export const MAX_PAR_PASSAGE = 20;
 const VUS_MAX = 2000;
 const RE_TX = /^\d{6,20}$/;
@@ -153,36 +153,10 @@ export async function passeTransporteursAnciens({ lireTout, getRow, ecrire, max 
   return { fait: true, ranges, suivis, vus: nVus, restants: candidats.length - lot.length, sansEmail };
 }
 
-// L'app ET le serveur (widget, rappels, bilan) : ce qui a été relu pour un bordereau
-// (son n° de transaction), SEULEMENT là où il n'a rien — un transporteur ou un n°
-// déjà rangé n'est jamais remplacé. `ligne` : { parTx } (null = pas lue ⇒ rien).
-export function transporteurRelu(bord, ligne) {
-  if (!bord) return bord;
-  const tx = String(bord.transaction || '');
-  let out = bord;
-  // (9 nov.) Le PDF relu (passe `passeTransporteursPdf`) : seulement là où la réception n'a rien rangé.
-  const p = ligne && ligne.pdf && ligne.pdf[tx];
-  if (p && typeof p === 'object') {
-    if (!bord.transporteurPdf && typeof p.t === 'string' && p.t) out = { ...out, transporteurPdf: p.t, transporteurPdfSource: 'pdf-relu' };
-    if (!String(out.suivi || '').trim() && typeof p.s === 'string' && transporteurDeForme(p.s)) out = { ...out, suivi: p.s, suiviSource: 'pdf-relu' };
-  }
-  const e = ligne && ligne.parTx && ligne.parTx[tx];
-  if (!e || typeof e !== 'object') return out;
-  if (!bord.transporteur && typeof e.t === 'string' && e.t) out = { ...out, transporteur: e.t, transporteurSource: 'email-relu' };
-  // (9 déc.) Toute forme que la règle du texte range (Colissimo, Chronopost, Vinted Go, Mondial Relay), plus seulement 8 chiffres.
-  if (!String(out.suivi || '').trim() && !String(out.suiviPdf || '').trim() && typeof e.s === 'string' && formeSuiviBordereau(e.s)) out = { ...out, suivi: e.s, suiviSource: 'email-relu' };
-  return out;
-}
-// La lecture légère de la ligne (aucun PDF, aucun texte) et la fusion d'une liste.
-export const REQ_RELUS = `app_data?id=eq.${ID_BORD_TRANSPORTEURS}&select=parTx:data->parTx,pdf:data->pdf`;
-export const ligneRelueDe = (rows) => {
-  const r = Array.isArray(rows) && rows[0];
-  if (!r) return null;
-  const parTx = r.parTx && typeof r.parTx === 'object' ? r.parTx : null;
-  const pdf = r.pdf && typeof r.pdf === 'object' ? r.pdf : null;
-  return parTx || pdf ? { parTx: parTx || {}, pdf: pdf || {} } : null;
-};
-export const avecRelus = (bords, rows) => { const l = ligneRelueDe(rows); return Array.isArray(bords) && l ? bords.map((b) => transporteurRelu(b, l)) : bords; };
+// (17 déc., budget-ventes) `transporteurRelu`, `REQ_RELUS`, `ligneRelueDe`, `avecRelus` (ce que l'app ET le serveur lisent du
+// rattrapage) : dans api/_lib/transporteur-relu.js, réexportés d'ici tels quels. L'app n'en lit pas plus : l'importer d'ici
+// emportait les passes de rattrapage (PDF, textes) dans le morceau App de chaque ouverture.
+export { transporteurRelu, REQ_RELUS, ligneRelueDe, avecRelus };
 
 // ════════════════════════════════════════════════════════════════════════════
 //  (9 nov.) LE PDF DES ANCIENS BORDEREAUX — la même règle qu'à la réception

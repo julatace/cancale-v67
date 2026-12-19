@@ -115,7 +115,7 @@ export const PUSH_DEFAUT = {
   bilan:    true,   // bilan de la semaine, le lundi matin (api/_lib/bilan-semaine.js)
   rappel:   true,   // « Me le rappeler » : un rappel posé par LUI (api/_lib/rappels-perso.js)
   lbcsuppression: true, // Leboncoin a supprimé une annonce : ouvrir « Mes annonces » (api/_lib/lbc-suppression.js)
-  veille:   true,   // un chiffre (stock, CA d'un mois passé) a chuté d'un coup sans raison (api/_lib/veille-chiffres.js)
+  veille:   false,  // (18 déc.) les contrôles INTERNES (veille des chiffres, contrôle de nuit) ne sonnent JAMAIS — `CATS_SILENCIEUSES`
   relecture: true,  // un compte Vinted gardé dans les totaux pas relu depuis plus de 24 h (api/_lib/comptes-a-relire.js)
   doublevente: true, // vendue sur Vinted, N° PROUVÉ encore en vente sur eBay/Leboncoin (api/_lib/double-vente.js)
   action:   true,
@@ -233,6 +233,7 @@ export async function langueDuVendeur() {
 export async function pushCategorieActive(cat) {
   if (!cat) return true;
   if (CATEGORIES_RETIREES.has(cat)) return false;          // (3 nov.) plus jamais, sans même lire
+  if (CATS_SILENCIEUSES.has(cat)) return false;            // (18 déc.) un contrôle interne ne sonne jamais (plus bas)
   return decider((await prefsDuVendeur()) || {}, cat);
 }
 
@@ -379,6 +380,12 @@ export const instantNotif = () => {
 };
 // Ancien nom (rappels perso, audit-rappels-perso) : la MÊME horloge.
 export const instantCalme = instantNotif;
+// ⚠️⚠️ (18 déc., Julien : « encore un truc de débile, je viens de recevoir mon récap de mon chiffre d'affaires de juin »)
+// LES CONTRÔLES INTERNES NE SONNENT JAMAIS. La veille des chiffres (« Ton CA de juin est passé de… », src/veilleChiffres.js)
+// et le contrôle de nuit (« Tout va bien ? · à voir », api/_lib/controle-nuit.js) comparent l'app à elle-même : ce n'est
+// ni de l'argent ni un geste (§2.7, §2.10). Ils vivent, sans bruit, dans Réglages → « Tout va bien ? ». Cette porte est
+// la DERNIÈRE : même un émetteur qui l'oublie ne fait ni notification, ni entrée dans la cloche. Ne pas la retirer.
+export const CATS_SILENCIEUSES = new Set(['veille']);
 export async function sendPushToAll(payload) {
   // ⚠️ QUI NE PAIE PLUS NE REÇOIT PLUS RIEN (Julien, 4 octobre). La règle est
   //    celle de la base (`vrm_acces_pour`), la même qui ferme ses données. On
@@ -420,6 +427,7 @@ export async function sendPushToAll(payload) {
   //                coupée si SON interrupteur « par site » est éteint (api/_lib/notif-sites.js) ; jamais envoyés.
   const { cat: catBrute = null, _cat, evt: evtNotif = null, site: siteNotif = null, echeance = null, discret = false, photo = null, maj = false, cle: cleBrute = '', urgent: urgentBrut = false, image: _imageNue, redaction = null, ligne: _ligneNue, ...brut } = payload || {};
   const cat = catBrute || _cat || null;
+  if (cat && CATS_SILENCIEUSES.has(cat)) return { sent: 0, total: null, coupe: 'controle-interne' };
   let prefs = null, rangee = null;
   if (cat) {
     prefs = (await prefsDuVendeur()) || {};

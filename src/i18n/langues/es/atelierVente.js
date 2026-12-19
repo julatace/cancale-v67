@@ -242,6 +242,13 @@ export default {
   "stu.galerie": "Galería",
   "stu.publierTitre": "Publicar",
   "stu.publierSous": "Elige una carpeta",
+  // (17 déc., studio-suite) la suite après le filigrane, « En préparation »
+  "stu.range": "Guardando las fotos…",
+  "stu.preparer": "Preparar el anuncio",
+  "stu.plusTard": "Más tarde",
+  "stu.prep.titre": "En preparación · {n}",
+  "stu.prep.tout": "Ver todo · {n}",
+  "stu.prep.sansTitre": "Artículo sin título",
   "ea.refus.saisi": "Este n.º no es legible: cifras, como mucho con una letra delante.",
   "ea.refus.archive": "Un n.º «B» es el archivo: nunca se vuelve a dar.",
   "ea.refus.pris": "Este n.º ya está usado: un n.º nunca se repite.",

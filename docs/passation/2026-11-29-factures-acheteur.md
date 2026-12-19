@@ -1,5 +1,7 @@
 # 29 nov. 2026 — « Envoyer la facture à l'acheteur » (lot `factures-acheteur`)
 
+> ⚠️ **18 déc. (décision de Julien)** : les ventes « en attente de preuve » ne partent PLUS seules (l'attente de 30 jours est retirée) : elles attendent son toucher dans « À envoyer ». Voir `docs/passation/2026-12-18-factures-seulement-nouvelle.md`.
+
 Branche `claude/factures-acheteur` (depuis `origin/main` 27304adb), poussée à chaque commit. Rien dans
 `vinted-sync-extension/`. Aucune fonction `api/` de plus (toujours 12), aucune migration, aucune dépendance.
 

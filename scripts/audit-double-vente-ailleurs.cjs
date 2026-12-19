@@ -190,7 +190,7 @@ const vente = (to, article, prix = '60,00') => ({ from: "\"L'équipe Vinted\" <n
     pose(A, 'main', { vinted_annonce_numeros: {} });
     pose(B, 'main', { vinted_annonce_numeros: {} });
   };
-  const dv = (qui) => pushes.filter((p) => String(p.tag || '').startsWith('dv-') && (!qui || p.endpoint.includes('/' + qui + '-')));
+  const dv = (qui) => pushes.filter((p) => /^(dv|vr)-/.test(String(p.tag || '')) && (!qui || p.endpoint.includes('/' + qui + '-')));
   const MAINT = Date.now();
   // (9 nov., suites serveur) Une annonce Leboncoin n'est « encore en ligne » que VUE par la
   // lecture COMPLÈTE de « Mes annonces » de son compte, de moins de 24 h (src/enLigneLbc.js,
@@ -228,9 +228,11 @@ const vente = (to, article, prix = '60,00') => ({ from: "\"L'équipe Vinted\" <n
 // (8 nov.) Mise en forme commune (api/_lib/notif-belle.js) : le fait en titre (≤ 40, sans emoji),
     // « encore en ligne sur … » en tête du corps, puis l'article — rien n'est perdu.
     // (15 nov., retrait-ailleurs) « N°231 vendue sur Vinted » / « À retirer de Leboncoin · … », vers « À retirer ailleurs ».
-    dit(p.title === 'N°231 vendue sur Vinted', 'E1 titre exact « N°231 vendue sur Vinted »', JSON.stringify(p.title));
-    dit(p.body === 'À retirer de Leboncoin · Adidas Samba noire', 'E1 le corps = le geste (« À retirer de Leboncoin »), puis l’article — aucun texte explicatif', JSON.stringify(p.body));
-    dit(p.url === '/?tab=journee&cible=ailleurs&num=231', 'E1 ouvre Ma journée, « À retirer ailleurs », sur le N°231', p.url);
+    // (18 déc., vendue-retirer-partout — Julien : « attention, j'ai remarqué que le N°125 est vendu (vu par e-mail) : va vérifier,
+    // et retire-le sur Leboncoin / eBay ») le N° et l'article en titre, le geste puis « vu par e-mail » (transaction pas captée).
+    dit(p.title === 'Vendu : N°231 · Adidas Samba noire', 'E1 titre exact « Vendu : N°231 · Adidas Samba noire »', JSON.stringify(p.title));
+    dit(p.body === 'À retirer sur Leboncoin · vu par e-mail : ouvre Vinted pour confirmer', 'E1 le corps = le geste (« À retirer sur Leboncoin »), puis « vu par e-mail » — aucun texte explicatif', JSON.stringify(p.body));
+    dit(p.url === '/?tab=journee&cible=retirerpartout&num=231', 'E1 ouvre la feuille « Retirée partout » du N°231', p.url);
     dit(dv('B').length === 0, 'E1 rien chez l’autre vendeur');
   });
 
@@ -248,8 +250,8 @@ const vente = (to, article, prix = '60,00') => ({ from: "\"L'équipe Vinted\" <n
     dit(r.code === 200 && r.corps && r.corps.type === 'vente-vestiaire', 'E2 l’e-mail Vestiaire est rangé', JSON.stringify(r.corps).slice(0, 120));
     const n = dv('A'); const p = n[0] || {};
     dit(n.length === 1, 'E2 UNE notification double vente', `${n.length}`);
-    dit(p.title === 'N°45 vendue sur Vestiaire' && /^À retirer de Vinted · /.test(p.body), 'E2 « N°45 vendue sur Vestiaire » / « À retirer de Vinted · … »', JSON.stringify([p.title, p.body]));
-    dit(p.url === '/?tab=journee&cible=ailleurs&num=45', 'E2 ouvre Ma journée, « À retirer ailleurs », sur le N°45', p.url);
+    dit(/^Vendu : N°45/.test(p.title) && p.body === 'À retirer sur Vinted', 'E2 « Vendu : N°45 · … » / « À retirer sur Vinted » (vente Vestiaire prouvée : pas de « vu par e-mail »)', JSON.stringify([p.title, p.body]));
+    dit(p.url === '/?tab=journee&cible=retirerpartout&num=45', 'E2 ouvre la feuille « Retirée partout » du N°45', p.url);
     dit(!/vestiaire:/.test(p.tag || ''), 'E7 l’annonce Vestiaire vendue n’est pas « ailleurs »', p.tag);
   });
 
@@ -292,8 +294,8 @@ const vente = (to, article, prix = '60,00') => ({ from: "\"L'équipe Vinted\" <n
     dressing(A, '111', items);
     await recoit(vcVente('a@vrm.test'));
     const n = dv('A'); const p = n[0] || {};
-    dit(n.length === 1 && p.title === 'N°145 vendue sur Vestiaire' && /^À retirer de Vinted/.test(p.body), 'E4a seul le N°145 identifié est nommé', JSON.stringify(n.map((x) => [x.title, x.body])));
-    dit(/vinted:8045(?!\d)/.test(p.tag || '') && !/vinted:80(?!45)\d\d/.test(p.tag || ''), 'E4b la clé ne porte QUE l’annonce 8045', p.tag);
+    dit(n.length === 1 && /^Vendu : N°145/.test(p.title) && /^À retirer sur Vinted/.test(p.body), 'E4a seul le N°145 identifié est nommé', JSON.stringify(n.map((x) => [x.title, x.body])));
+    dit(p.tag === 'vr-vestiaire-145', 'E4b la clé est CETTE vente (site + N° identifié), une seule', p.tag);
     reset();
     pose(A, 'main', { vinted_annonce_numeros: fiches, vrm_vc_numeros: {} });
     pose(A, 'vc_listings', { items: { [PID]: { titre: 'Air Max 90' } }, liens: {}, capturedAt: iso(MAINT) });
@@ -333,13 +335,13 @@ const vente = (to, article, prix = '60,00') => ({ from: "\"L'équipe Vinted\" <n
     pose(A, 'ebay_retraits_auto', { items: [{ itemId: '1111', sku: 'VRM-231', titre: 'Adidas Samba', at: MAINT - 60e3, ou: 'Vinted' }] });
     await recoit(vente('a@vrm.test', 'Adidas Samba noire n231'));
     const p = dv('A')[0] || {};
-    dit(p.title === 'N°231 vendue sur Vinted' && /^À retirer de Leboncoin · retirée d'eBay · /.test(p.body), 'E6a « … · retirée d’eBay » quand le journal le dit', JSON.stringify([p.title, p.body]));
+    dit(/^Vendu : N°231/.test(p.title) && /^À retirer sur Leboncoin · retiré d’eBay ✓/.test(p.body), 'E6a « … · retirée d’eBay » quand le journal le dit', JSON.stringify([p.title, p.body]));
     dit(appelsEbay.length === 0, 'E6b le serveur n’appelle JAMAIS eBay (le retrait automatique n’est pas dupliqué)', `${appelsEbay.length}`);
     reset();
     pose(A, 'ebay_retraits_auto', { items: [{ itemId: '1111', sku: 'VRM-231', at: MAINT - 10 * 86400e3 }] });
     pose(A, 'lbc_listings', lbcLu({ L5: { id: 'L5', customRef: 'VRM-231', status: 'active' } })); pose(A, 'lbc_ventes', { ventes: {} });
     await recoit(vente('a@vrm.test', 'Adidas Samba noire n231'));
-    dit(!/retiré/.test((dv('A')[0] || {}).title || ''), 'E6c un retrait vieux de 10 jours ne parle pas de cette vente', JSON.stringify((dv('A')[0] || {}).title));
+    dit(!/retiré/.test(((dv('A')[0] || {}).title || '') + ' ' + ((dv('A')[0] || {}).body || '')), 'E6c un retrait vieux de 10 jours ne parle pas de cette vente', JSON.stringify([(dv('A')[0] || {}).title, (dv('A')[0] || {}).body]));
   });
 
   // ══ E7. L'annonce vendue elle-même ════════════════════════════════════════════

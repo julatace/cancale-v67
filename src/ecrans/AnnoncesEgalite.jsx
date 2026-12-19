@@ -53,7 +53,8 @@ import { annoncesVinted, annoncesLeboncoin, annoncesEbay, annoncesVestiaire, ann
 // src/ebayAnnonces.js, chargé quand la liste se LIT (cet écran est préchargé au calme, ce module non).
 let _EB = null;
 const chargerEB = () => import('../ebayAnnonces.js').then((m) => { _EB = m; return m; });
-import { venduesParMail, LIENS_VENTE_MAIL } from '../venteMailAnnonce.js';   // (24 nov.) l'annonce vendue par e-mail
+import { LIENS_VENTE_MAIL } from '../venteMailAnnonce.js';
+import { ventesEmailAnnonces } from '../ventesEmailAnnonces.js';   // (18 déc.) les ventes vues par e-mail, dans Annonces (même liste que Ventes)   // (24 nov.) l'annonce vendue par e-mail
 import { photoArticle } from '../photosArticles.js';
 import { groupesParCompte } from '../natif/ecrans/annoncesComptes.js';   // (22 nov.) le nombre de rangées d'un site (filtre Site)   // (22 nov.) la photo d'une vente Vinted (« Vendue »)
 import { CLE_VUES_LUES, noterVuesLues, vuesFavorisEnLigne, publierVuesFavoris, lectureUtile } from '../vuesFavoris.js';
@@ -63,7 +64,7 @@ import { annuaireLbc } from '../plateformes.js';
 import { numVcAnnonce } from '../../api/_lib/vestiaire-regle.js';
 import { etatDeVc } from '../enLigneVc.js';   // (26 nov.) « en ligne » / « vendue » Vestiaire : LA règle (Stock, écran Vestiaire)
 import { annonceLbcALui, comptesLbcProuves, comptesLbcSession, fetchVintedListings, lbcListingsSession, lireBaseRelue, lireProfilsVestiaire, SUPABASE_URL, lireEbayTous, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, commandeEbayEngagee, appelEbay, corpsCompteEbay, numEbayLu, numeroLbcIdentite,
-  BarreHautSlot, annonceLbcEnVente, annoncesLbcVendues, lbcSortieDe, useProfilVendeur, lienEbay, cleNum, fmt, gesteVrm, load, save, AUTH, Icon, PhotoVinted, ARegler, lireTout, useVueSession, numerosVcEffectifs, comptesStockEcartes, toast, demanderActionAnnonces, askConfirm, ANNONCES_RETIREES, lirePreuvesVenteVinted, prendreVue, fetchTxnItemIds, ventesCoqueLues, ventesConnuesCoque, lireVentesEmail, photoKey, STUDIO_BASE , isCloudReady as nuageEstPret, onCloudReady as quandNuagePret } from '../App.jsx';
+  BarreHautSlot, annonceLbcEnVente, annoncesLbcVendues, lbcSortieDe, useProfilVendeur, lienEbay, cleNum, fmt, gesteVrm, load, save, AUTH, Icon, PhotoVinted, ARegler, lireTout, useVueSession, numerosVcEffectifs, comptesStockEcartes, toast, demanderActionAnnonces, askConfirm, ANNONCES_RETIREES, lirePreuvesVenteVinted, prendreVue, fetchTxnItemIds, ventesCoqueLues, ventesEmailCoqueLues, ventesConnuesCoque, lireVentesEmail, photoKey, STUDIO_BASE , isCloudReady as nuageEstPret, onCloudReady as quandNuagePret } from '../App.jsx';
 import { ouvrirPanneau, panneauEnRetard, gesteDuPanneau } from '../ouvrirPanneau.js';
 // (22 nov., choix n° 35) « Photo en double » : la règle d'identité par le FICHIER photo exact (src/photoEnDouble.js).
 import { numerotationReglee, abonnerNumerotation } from '../numerotationEtat.js';
@@ -95,18 +96,24 @@ const ACTIONS = [
   { cle: 'recreer', libelle: 'egalite.action.republier', icone: 'sync', etats: ['enligne'], courante: true, choix: true },
   { cle: 'versBrouillon', libelle: 'egalite.action.versBrouillon', icone: 'archive', etats: ['enligne'], robot: true },
   { cle: 'enLigne', libelle: 'egalite.action.enLigne', icone: 'play', etats: ['brouillon'], robot: true },
-  { cle: 'baisser', libelle: 'egalite.action.baisser', icone: 'tag', etats: ['enligne'], courante: true },
+  // (17 déc., actions-groupees) « Baisser » : la feuille des actions groupées (src/agir/ActionsGroupees.jsx) — −x % ou −x €, sur
+  // Vinted, Leboncoin et Vestiaire (la file `prix`), le PLANCHER jamais franchi (prix mini, sinon achat + 10 % ; sans ⇒ sauté, dit).
+  { cle: 'baisser', libelle: 'egalite.action.baisser', icone: 'tag', etats: ['enligne'], courante: true, tousSites: true, sites: ['vinted', 'leboncoin', 'vestiaire'] },
+  // (17 déc., actions-groupees) « Masquer / Démasquer » (Vinted, la file `masquer` / `afficher`), réversible.
+  { cle: 'masquer', libelle: 'ag.action.masquer', icone: 'eyeOff', etats: ['enligne', 'masquee'], groupe: true },
   // (7 déc., Julien : « tu fais tout comme Vintex ») « Modifier les articles » : la feuille « Éditer les annonces » (titre, description,
   // prix, taille) quand l'extension a le compte (la file) ; sinon le panneau de l'extension, comme avant. Sous « Avancé » (premier niveau plein).
   { cle: 'modifier', libelle: 'egalite.action.modifier', icone: 'pencil', etats: ['enligne'] },
-  { cle: 'partout', libelle: 'egalite.action.partout', icone: 'link', etats: ['enligne'], tousSites: true, courante: true },
+  { cle: 'partout', libelle: 'egalite.action.partout', icone: 'plateformes', etats: ['enligne'], tousSites: true, courante: true },
   // (19 nov., publier-agent) « Publier sur… » : l'agent sans IA remplit chaque site depuis la fiche article neutre (src/publier/).
-  { cle: 'agent', libelle: 'agent.action', icone: 'link', etats: ['enligne'], tousSites: true },
+  { cle: 'agent', libelle: 'agent.action', icone: 'automatique', etats: ['enligne'], tousSites: true },
 ];
-const cleActionTr = { recreer: 'republier', main: 'main', versBrouillon: 'versBrouillon', enLigne: 'enLigne', baisser: 'baisser', partout: 'partout', modifier: 'modifier' };
+const cleActionTr = { masquer: 'masquer', recreer: 'republier', main: 'main', versBrouillon: 'versBrouillon', enLigne: 'enLigne', baisser: 'baisser', partout: 'partout', modifier: 'modifier' };
 // (20 nov., chasse-bugs) `lazySur` comme partout (audit-ouverture) : un morceau qui rate après une mise en ligne est relancé,
 // puis rechargement propre ou « Mettre à jour VRM » — plus « Cet écran a un souci » sur « Publier sur… ».
 const PublierAgent = lazySur(() => import('./PublierAgent.jsx'));
+// (17 déc., actions-groupees) La feuille Baisser · Masquer des actions groupées, chargée à la demande.
+const FeuilleGroupee = lazySur(() => import('../agir/ActionsGroupees.jsx'));
 const vintedDe = (a) => a.annonces.find((x) => x.site === 'vinted') || null;
 const propreJournal = (journal, site, id) => { const e = journal && journal['propre:' + site + ':' + id]; return !!(e && typeof e === 'object' && e.actif !== false); };
 
@@ -346,6 +353,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     return () => window.removeEventListener('vrm:vue', prendre);
   }, []);
   const [agent, setAgent] = React.useState(null);           // les articles choisis pour « Publier sur… »
+  const [seulesMail, setSeulesMail] = React.useState([]);   // (18 déc.) les ventes vues par e-mail sans annonce reliée
+  const [groupe, setGroupe] = React.useState(null);         // (17 déc., actions-groupees) { action, articles } — la feuille Baisser · Masquer
   React.useEffect(() => {
     let vivant = true;
     const cleMemo = cleLecture(cleComptes + '|' + cleBloques);
@@ -365,13 +374,18 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
         // (24 nov., vente-mail-annonce) L'annonce EN LIGNE qu'un e-mail de vente désigne (son clic, ou la photo exacte — la règle
         // de src/venteMailAnnonce.js, la même que Ventes et la fiche), lue avant l'e-mail : « Vendue · par e-mail, en attente de
         // Vinted » — hors d'« En ligne » et des totaux, rien de supprimé ; la relecture du dressing fait foi ensuite.
-        const parMail = venduesParMail({ ventes: mails, annonces: r.annonces.filter((x) => x && x.site === 'vinted' && x.etat === 'enligne').map((x) => ({ id: String(x.id), uid: String(x.compte || ''), photo: x.photo, lu: x.lu })),
-          liens: load(LIENS_VENTE_MAIL, {}) || {}, fiches: load('vinted_annonce_numeros', {}) || {} });
+        // (18 déc., ventes-email-annonces) … et « à confirmer » aussi (dressing de plus de 24 h : l'extension ne passe plus, cas
+        // mesuré le 18 déc.) ; le n° de transaction relie aussi (identité) ; une vente vue par e-mail SANS annonce reliée reste
+        // visible, seule (`seules`) — la liste de Ventes publiée par la coque, jamais recalculée ici (src/ventesEmailAnnonces.js).
+        const fichesN = load('vinted_annonce_numeros', {}) || {};
+        const { parMail, seules } = ventesEmailAnnonces({ mails, fraiches: ventesEmailCoqueLues(), annonces: r.annonces, txnItem, fiches: fichesN,
+          comptes: (r.vendusCtx || {}).comptes || {}, cle: cleNum });
+        if (vivant) setSeulesMail(seules);
         if (!plus.length && !vendues.length && !parMail.size) return;
         const parId = new Map(vendues.map((v) => [v.id, v]));
         // Une annonce déjà là (« retirée », trace) et PROUVÉE vendue devient « vendue » ; les autres s'ajoutent.
         const annonces = r.annonces.map((x) => (x && x.site === 'vinted' && parId.has(String(x.id)) ? { ...x, etat: 'vendue', bloque: null, venduLe: parId.get(String(x.id)).venduLe }
-          : x && x.site === 'vinted' && x.etat === 'enligne' && parMail.has(String(x.id)) ? { ...x, etat: 'vendue', venteMail: true, bloque: null, venduLe: parMail.get(String(x.id)).t } : x));
+          : x && x.site === 'vinted' && (x.etat === 'enligne' || x.etat === 'aconfirmer') && parMail.has(String(x.id)) ? { ...x, etat: 'vendue', venteMail: true, bloque: null, venduLe: parMail.get(String(x.id)).t } : x));
         const deja = new Set(annonces.filter((x) => x && x.site === 'vinted').map((x) => String(x.id)));
         const complet = { ...r, annonces: [...annonces, ...plus.filter((x) => !parId.has(String(x.id))), ...vendues.filter((v) => !deja.has(v.id))] };
         if (_derniereLecture.lu === r) _derniereLecture.lu = complet;
@@ -394,7 +408,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const n = (e) => { const d = e && e.detail; if (!d || !Array.isArray(d.quoi) || !d.quoi.some((q) => q && q.quoi === 'ventesmail')) return;
       Promise.resolve(lireVentesEmail(0)).catch(() => null).then(() => { if (!mortN) h(); }); };
     window.addEventListener('vrm:save', f); window.addEventListener('vrm:ext', g); window.addEventListener(EVT_RELIRE_ANNONCES, h); window.addEventListener('vrm:neuf', n);
-    return () => { mortN = true; clearTimeout(tr2); window.removeEventListener('vrm:save', f); window.removeEventListener('vrm:ext', g); window.removeEventListener(EVT_RELIRE_ANNONCES, h); window.removeEventListener('vrm:neuf', n); };
+    window.addEventListener('vrm:ventes-email-coque', h);   // (18 déc.) la liste de Ventes vue par e-mail a changé : relire
+    return () => { mortN = true; clearTimeout(tr2); window.removeEventListener('vrm:save', f); window.removeEventListener('vrm:ext', g); window.removeEventListener(EVT_RELIRE_ANNONCES, h); window.removeEventListener('vrm:neuf', n); window.removeEventListener('vrm:ventes-email-coque', h); };
   }, []);
   // (21 nov., prio-recherche) Le seuil de « Dorment » EST l'âge mini d'« À republier » (une règle, un réglage) : un état, relu
   // de cet appareil, réécrit sur SON choix (dans la feuille des réglages d'« À republier »).
@@ -757,15 +772,17 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     return { ok: true };
   };
   const actions = ACTIONS.map((A) => ({
-    cle: A.cle, libelle: tr(A.libelle), icone: A.icone, courante: !!A.courante, phrase: A.cle === 'agent' ? tr('agent.action.phrase') : tr('egalite.action.' + cleActionTr[A.cle] + '.phrase'),
+    cle: A.cle, libelle: tr(A.libelle), icone: A.icone, courante: !!A.courante, phrase: A.cle === 'agent' ? tr('agent.action.phrase') : A.cle === 'masquer' ? tr('ag.action.masquer.phrase') : tr('egalite.action.' + cleActionTr[A.cle] + '.phrase'),
     // (27 nov., banc annonces-actions S — règle du 5 nov., src/annoncesActions.js `raisonPasSelectionnable`) une annonce que Vinted
     // VÉRIFIE (lu, jamais deviné) ne se coche pour aucune action Vinted, et la raison est dite sur sa rangée.
-    pour: (a) => (A.tousSites ? !!a.numero && a.annonces.some((x) => x.etat === 'enligne') : (() => { const v = vintedDe(a); return !!v && A.etats.includes(v.etat) && !v.verif; })()),
+    pour: (a) => (A.sites ? a.annonces.some((x) => x.etat === 'enligne' && A.sites.includes(x.site) && !x.verif) : A.tousSites ? !!a.numero && a.annonces.some((x) => x.etat === 'enligne') : (() => { const v = vintedDe(a); return !!v && A.etats.includes(v.etat) && !v.verif; })()),
     raisonLigne: A.tousSites ? null : (a) => { const v = vintedDe(a); return v && v.verif ? tr('egalite.action.verifVinted') : ''; },
     juger: (sel) => {
       if (!sel.length) return { ok: false, raison: tr('egalite.selection.aucune') };
       // (25 nov., e2e-extension-vert) Un geste du panneau, et l'extension d'ici ne sait pas ouvrir le panneau : fermé, dit.
       if (A.choix) return { ok: true };   // (14 déc.) « Republier » : le choix dit si l'extension peut agir
+      // (17 déc., actions-groupees) Baisser · Masquer : la feuille juge CHAQUE annonce par la porte et dit ce qui est sauté.
+      if (A.cle === 'baisser' || A.cle === 'masquer') return { ok: true };
       if (PANNEAU_DE_SELECTION[A.cle] && panneauEnRetard()) return { ok: false, raison: panneauEnRetard() };
       if (A.robot) { const c = new Set(sel.map((a) => (vintedDe(a) || {}).compte)); if (c.size > 1) return { ok: false, raison: tr('egalite.action.vintedSeul') }; }
       // (25 nov., décision du 24 nov. — CLAUDE.md §3) Aucun compte de la sélection n'est connecté (ni par la file, ni par le
@@ -787,7 +804,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // sur son geste CONFIRMÉ (`lbcPause`, une à la fois, la réponse de Leboncoin dite), jamais une suppression.
   const lbcEnLigne = (a) => a.annonces.filter((x) => x.site === 'leboncoin' && x.etat === 'enligne');
   actions.push(
-    { cle: 'prixSites', libelle: tr('egalite.action.prixSites'), icone: 'tag', phrase: tr('egalite.action.prixSites.phrase'),
+    { cle: 'prixSites', libelle: tr('egalite.action.prixSites'), icone: 'cash', phrase: tr('egalite.action.prixSites.phrase'),
       pour: (a) => !!a.numero && a.annonces.some((x) => x.etat === 'enligne'),
       juger: (sel) => (sel.length === 1 ? { ok: true } : { ok: false, raison: sel.length ? tr('egalite.action.unALaFois') : tr('egalite.selection.aucune') }) },
     // (20 nov., décision de Julien) La pause Leboncoin se fait dans le panneau de l'extension, sur leboncoin.fr.
@@ -806,7 +823,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // (28 nov., lot sneakers-cote) « Modifier en masse » : la sélection (tous sites) ouvre la feuille Sneakers · En masse, déjà cochée ;
   // là : −x % / prix / marque / pointure ⇒ récapitulatif (plancher prix mini / achat + 10 %) ⇒ SON « Appliquer » (src/sneakers/masse.js).
   // (28 nov., main-vert) Sneakers seulement (Julien, 11 nov. : « arrête de faire allusion à des chaussures ») : référence, pointure, cote.
-  if (vendReel() === 'sneakers') actions.push({ cle: 'masse', libelle: tr('snk.action.masse'), icone: 'tag', phrase: tr('snk.action.massePhrase'),
+  if (vendReel() === 'sneakers') actions.push({ cle: 'masse', libelle: tr('snk.action.masse'), icone: 'grid', phrase: tr('snk.action.massePhrase'),
     pour: (a) => a.annonces.some((x) => x.etat === 'enligne'),
     juger: (sel) => (sel.length ? { ok: true } : { ok: false, raison: tr('egalite.selection.aucune') }) });
   const pauserLbc = (choisis) => {
@@ -826,6 +843,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       relire: () => { try { window.dispatchEvent(new CustomEvent(EVT_RELIRE_ANNONCES)); } catch (_) {} } }); return; }
     if (k === 'masse') { poserPreselectionSneakers(choisis.flatMap((a) => a.annonces.filter((x) => x.etat === 'enligne').map((x) => x.site + ':' + x.id))); try { window.dispatchEvent(new CustomEvent('vrm:sneakers', { detail: 'masse' })); } catch (_) {} return; }
     if (k === 'agent') { setAgent(choisis); return; }
+    // (17 déc., actions-groupees) le plancher jamais franchi, chaque article par la porte (src/agir/groupees.js).
+    if (k === 'baisser' || k === 'masquer') { setGroupe({ action: k, articles: choisis }); return; }
     if (k === 'partout') { const nums = choisis.map((a) => a.numero).filter(Boolean); if (nums.length) { try { window.dispatchEvent(new CustomEvent('vrm:publier-partout', { detail: { nums } })); } catch (_) {} } return; }
     const sel = choisis.map(vintedDe).filter((v) => v && !v.verif).map((v) => ({ uid: v.compte, id: v.id }));
     if (!sel.length) { toast(tr('egalite.action.vintedSeul')); return; }
@@ -942,7 +961,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   };
   return (
     <>
-    <VueAnnonces dorment={entreeDorment ? { entree: entreeDorment } : null} parMail={modele && Array.isArray(modele.articles) ? modele.articles.filter((a) => a && a.venteMail) : null} priorite={priorite} photoDouble={photoDouble} plusVueDe={plusVueDe} videAction={!accounts.length ? <BoutonNatifAE variante="teinte" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('uxr.vide.relier')}</BoutonNatifAE> : null} filtreSite={false} Logo={logoDuSite} dortDe={dortDe} Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
+    <VueAnnonces dorment={entreeDorment ? { entree: entreeDorment } : null} parMail={modele && Array.isArray(modele.articles) ? modele.articles.filter((a) => a && a.venteMail) : null} ventesMailSeules={seulesMail} priorite={priorite} photoDouble={photoDouble} plusVueDe={plusVueDe} videAction={!accounts.length ? <BoutonNatifAE variante="teinte" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('uxr.vide.relier')}</BoutonNatifAE> : null} filtreSite={false} Logo={logoDuSite} dortDe={dortDe} Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
       onCompleter={(sujet) => { try { window.dispatchEvent(new CustomEvent('vrm:completer', { detail: { sujet, num: '', lot: false, at: Date.now() } })); } catch (_) {} }} liaison={liaison} travail={tableau} articles={liste} comptes={comptes} filtre={filtre} onFiltre={setFiltre} barreSites={barreSC} sites={sites} recherche={q} onRecherche={setQ}
       triTel={triAnnoncesVersTel(triVue)} onTriTel={(t) => setTriVue(triTelVersAnnonces(t))} triTableau={triAnnoncesVersColonne(triVue)} onTriTableau={(t) => setTriVue(triColonneVersAnnonces(t))}
       actions={actions} onAction={onAction} onFait={onFait}
@@ -983,6 +1002,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       onRepublier={republierPlan} onBaisser={baisserPlan} onFavoris={favorisPlan} onAussi={(l) => aussiPlan([l])} onSerie={seriePlan} onAchat={(l) => { setPlanOuvert(false); setSaisiePlan({ article: l.article, champ: 'buyPrice' }); }}/>
     <FeuilleFait cible={saisiePlan} euros={(n) => fmt(n)} onFait={onFait} onFermer={() => { setSaisiePlan(null); setPlanOuvert(true); }}/>
     {agent ? <React.Suspense fallback={null}><PublierAgent ouverte articles={agent} onRetour={() => setAgent(null)}/></React.Suspense> : null}
+    {groupe ? <React.Suspense fallback={null}><FeuilleGroupee action={groupe.action} articles={groupe.articles} onFermer={() => setGroupe(null)}/></React.Suspense> : null}
     </>
   );
 }

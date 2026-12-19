@@ -1722,3 +1722,6 @@ Preuves : banc WebKit vert clair + sombre (g1 un toucher, g2 refus à 6, g3 phot
 documenté) — d'où la moitié, dite, plutôt qu'un plafond deviné.
 
 - **16 déc. · Republier à la main : photos dans Photos (iPhone)** : partage SANS titre (sinon pas d’« Enregistrer N images »), lots ½ si refus, « sans la photo 3 », suivi en 4 pas · `historique-vinted-extension.md` (fin) · banc WebKit `republier-main-galerie` · geste : aucun.
+
+## 18 déc. — Kops et V-Tools lus par requêtes, plus aucun pilotage (ext. 5.702.0)
+Récit : `docs/passation/2026-12-18-kops-requetes.md` (droit absent ⇒ rien sur kops.gg ; carte sur l’icône ; parcours retiré ; pages suivantes par la même requête ; conversations par compte ; achats sous LEUR compte).

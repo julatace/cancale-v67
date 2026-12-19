@@ -33,3 +33,6 @@
   [data-tb="geste"] .n-bouton-bloc { display: inline-flex; align-self: flex-start; }
   [data-tb="geste"] .n-bouton { width: auto; min-width: 280px; padding-inline: 24px; }
 }
+
+/* (17 déc., revue) « Pourquoi ? » sous « il manque 2 comptes » : aligné sur le texte du grand chiffre (sans le retrait de 14 px). */
+.n-v4-journee .n-pourquoi[data-v4-manque-pourquoi] { padding: 0 0 4px; margin: -6px 0 0; }

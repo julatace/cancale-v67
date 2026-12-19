@@ -209,9 +209,10 @@ const poserEtatCmd = (e, en) => { for (const [id, d] of posteCmd()) etat.ecrites
 const mots = (t) => String(t).split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length;
 // Les textes VISIBLES de l'étape à l'écran (hors « Pourquoi ? ») — repris de republier-feuille.
 const textesVisibles = (pg, F) => pg.evaluate((f) => {
-  const sec = document.querySelector(`${f} [data-main-section]:not([hidden])`); if (!sec) return null;
+  // (18 déc.) l'écran simple : ses trois pas ([data-rgs]) + l'étape visible (photos rouvertes), s'il y en a une
+  const secs = [document.querySelector(`${f} [data-main-section]:not([hidden])`), document.querySelector(`${f} [data-rgs]`)].filter(Boolean); if (!secs.length) return null;
   const l = [];
-  for (const el of sec.querySelectorAll('p, span, div, summary, h3, figcaption, label, output')) {
+  for (const el of secs.flatMap((sec) => [...sec.querySelectorAll('p, span, div, summary, h3, figcaption, label, output')])) {
     if (el.closest('details[data-pourquoi], .vrm-pourquoi, [data-main-champ] .vrm-main-valeur, details:not([open]) > :not(summary), .vrm-sel-liste')) continue;
     if ([...el.childNodes].every((n) => n.nodeType !== 3 || !n.textContent.trim())) continue;
     const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
@@ -235,6 +236,13 @@ const piedCoupe = (pg, F) => pg.evaluate((f) => [...document.querySelectorAll(`$
 // Ce que la page a mis dans le presse-papiers : relu (focus rendu à la page), sinon le dernier écrit (noté à l'écriture).
 const pressePapier = async (pg) => { await pg.bringToFront().catch(() => {}); return pg.evaluate(async () => { try { const t = await navigator.clipboard.readText(); if (t) return t; } catch (_) {} return window.__copie == null ? null : window.__copie; }); };
 const clicPopup = async (pg, sel) => { const [pop] = await Promise.all([pg.context().waitForEvent('page', { timeout: 5000 }).catch(() => null), clic(pg, sel)]); if (pop) await pop.close().catch(() => {}); return pop; };
+// (18 déc., republier-main-simple) L'écran simple de « Republier à la main » : une fois ses photos enregistrées (au
+// téléphone, le partage part seul juste après son toucher), elles se ROUVRENT par la rangée « Photos enregistrées ».
+const rouvrirPhotos = async (pg, F) => {
+  const r = await pg.$(`${F} [data-rgs-voir-photos="0"]`);
+  if (r) { await clic(pg, `${F} [data-rgs-voir-photos="0"]`); await pg.waitForTimeout(400); }
+  return pg.evaluate((f) => { const s = document.querySelector(`${f} [data-main-section="photos"]`); return !!(s && !s.hidden && s.getBoundingClientRect().height > 0); }, F);
+};
 const etatsLignes = (pg) => pg.$$eval('[data-rs-ligne]', (l) => l.map((x) => x.getAttribute('data-rs-ligne-etat')));
 const coinsBlancs = (pg, sel) => pg.evaluate((s) => { const i = document.querySelector(s); if (!i) return null; const st = getComputedStyle(i); return { t: st.transform, of: st.objectFit }; }, sel);
 (async () => {
@@ -313,6 +321,8 @@ const coinsBlancs = (pg, sel) => pg.evaluate((s) => { const i = document.querySe
           // la préparation finie (les photos marquées), puis la carte au milieu de l'écran
           await attendre(pg, (f) => (document.querySelector(`${f} [data-rgm-revele="1"]`) ? 1 : null), 60000, F);
           await pg.waitForTimeout(2500);
+          // (18 déc.) l'écran simple : enregistrées (le partage est parti juste après son toucher) ⇒ « Photos enregistrées » les rouvre
+          dit(await rouvrirPhotos(pg, F), `S6 ${T} ses photos restent à portée (la rangée « Photos enregistrées » les rouvre)`);
           await pg.evaluate((f) => { const c = document.querySelector(`${f} [data-rsp]`); if (c) c.scrollIntoView({ block: 'center' }); }, F);
           await pg.waitForTimeout(600); await pg.screenshot({ path: cap('6-main-photo') });
           // « Modifier » se lit comme un bouton : une touche dont le fond se distingue de la carte, 44 px
@@ -429,11 +439,29 @@ const coinsBlancs = (pg, sel) => pg.evaluate((s) => { const i = document.querySe
             dit(tx && !longs.length, `S11 ${T} étape Photos : chaque texte visible ≤ 8 mots (le reste sous « Pourquoi ? »)`, longs.slice(0, 3));
             const coupes = await piedCoupe(pg, F5);
             dit(!coupes.length, `S11 ${T} pied : chaque geste sur une ligne`, coupes);
-            // (repris de republier-guide R4 / republier-main T, retirés) L'étape Créer : les champs dans l'ordre du formulaire
+            // (18 déc., republier-main-simple) L'écran simple : plus de « Suivant » entre étapes — chaque pas s'ouvre quand le
+            // précédent est PROUVÉ. Le chemin de Julien : enregistrer ses photos (le plein du pied) ⇒ pas 2 « Supprime l'ancienne »
+            // (textes courts, pied net), puis SON « C'est fait » ⇒ pas 3 « Publie la nouvelle », où vivent les textes à copier.
+            await clic(pg, `${F5} [data-main-telecharger]`);
+            const p2 = await attendre(pg, (f) => (document.querySelector(`${f} [data-rgs="2"]`) ? 2 : null), 30000, F5);
+            dit(p2 === 2, `S11 ${T} photos enregistrées ⇒ pas 2 « Supprime l’ancienne »`, p2);
+            await pg.waitForTimeout(400);
+            { const t = await textesVisibles(pg, F5); const lg = (t || []).filter((x) => mots(x) > 8);
+              dit(t && t.length && !lg.length, `S11 ${T} pas 2 (supprimer) : chaque texte visible ≤ 8 mots`, lg.slice(0, 3));
+              const ck = await piedCoupe(pg, F5); dit(!ck.length, `S11 ${T} pas 2 (supprimer) : pied, chaque geste sur une ligne`, ck); }
+            await clic(pg, `${F5} [data-rgm-moi]`);
+            const p3 = await attendre(pg, (f) => (document.querySelector(`${f} [data-rgs="3"]`) ? 3 : null), 15000, F5);
+            dit(p3 === 3 && etat.posts.length === 0, `S11 ${T} son « C’est fait » ⇒ pas 3 « Publie la nouvelle », rien n’est parti chez Vinted`, { p3, posts: etat.posts.length });
+            await pg.waitForTimeout(400);
+            { const t = await textesVisibles(pg, F5); const lg = (t || []).filter((x) => mots(x) > 8);
+              dit(t && t.length && !lg.length, `S11 ${T} pas 3 (créer) : chaque texte visible ≤ 8 mots`, lg.slice(0, 3));
+              const ck = await piedCoupe(pg, F5); dit(!ck.length, `S11 ${T} pas 3 (créer) : pied, chaque geste sur une ligne`, ck); }
+            // (repris de republier-guide R4 / republier-main T, retirés) Créer : les champs dans l'ordre du formulaire
             // Vinted, chacun son « Copier » ; la description copiée finit par le N° (Réglages → Numéros) ; le prix copié ;
-            // « Ouvrir Vinted » mène au dépôt (items/new) ; rien n'est parti chez Vinted.
-            await clic(pg, `${F5} [data-main-aller="creer"]`); await pg.waitForTimeout(500);
-            const champs = await pg.evaluate((f) => [...document.querySelectorAll(`${f} [data-main-section="creer"] [data-main-champ]`)].map((x) => x.getAttribute('data-main-champ')).join(','), F5);
+            // « Ouvrir Vinted » mène au dépôt (items/new) ; rien n'est parti chez Vinted. (18 déc.) Sous « Titre, description, prix » du pas 3.
+            await pg.evaluate((f) => { const d = document.querySelector(`${f} [data-rgs-textes]`); if (d && !d.open) d.querySelector('summary').click(); }, F5); await pg.waitForTimeout(400);
+            await pg.screenshot({ path: cap('11-main-pas3-textes') });
+            const champs = await pg.evaluate((f) => [...document.querySelectorAll(`${f} [data-rgs-textes] [data-main-champ]`)].map((x) => x.getAttribute('data-main-champ')).join(','), F5);
             dit(/^titre,description,.*prix$/.test(champs) && /marque/.test(champs) && /taille/.test(champs) && /etat/.test(champs), `S13 ${T} Créer : les champs dans l’ordre du formulaire Vinted, chacun son « Copier »`, champs);
             await clic(pg, `${F5} [data-main-copier="description"]`); await pg.waitForTimeout(300);
             const cD = await pressePapier(pg);
@@ -451,19 +479,17 @@ const coinsBlancs = (pg, sel) => pg.evaluate((s) => { const i = document.querySe
             await clic(pg, `${F5} [data-main-copier="prix"]`); await pg.waitForTimeout(300);
             const cP2 = await pressePapier(pg);
             dit(res === '7110' && /^71[.,]10?$/.test(cP2 || ''), `S14 ${T} « −10 % » sur 79 € ⇒ 71,10 €, et c’est le prix copié`, { res, cP2 });
-            // (repris de republier-feuille H5/H10) chaque étape : textes ≤ 8 mots, pied sur une ligne par geste
-            for (const k of ['supprimer', 'creer', 'fini']) {
-              await clic(pg, `${F5} [data-main-aller="${k}"]`); await pg.waitForTimeout(400);
-              const t = await textesVisibles(pg, F5); const lg = (t || []).filter((x) => mots(x) > 8);
-              dit(t && !lg.length, `S11 ${T} étape ${k} : chaque texte visible ≤ 8 mots`, lg.slice(0, 3));
-              const ck = await piedCoupe(pg, F5); dit(!ck.length, `S11 ${T} étape ${k} : pied, chaque geste sur une ligne`, ck);
-            }
+            // (repris de republier-feuille H5/H10) chaque étape : textes ≤ 8 mots, pied sur une ligne par geste — (18 déc.) joué
+            // plus haut sur les pas 2 et 3 de l'écran simple. Retiré le 18 déc. : la boucle « Suivant » sur supprimer → créer → fini
+            // (l'écran simple n'a plus de navigation libre entre étapes) ; le pas 4 « Retrouvée » n'arrive qu'avec la nouvelle
+            // annonce reconnue, ses textes et sa fermeture sont jugés par republier-main-candidates (S3).
           }
           // rouverte : la baisse repart de « Garder »
           await ouvrirChoix(pg, 9221);
           await clic(pg, '[data-choix-republier-option="main"]');
-          if (await attendre(pg, (f) => (document.querySelector(f) ? 1 : null), 20000, F5)) {
-            await clic(pg, `${F5} [data-main-aller="creer"]`); await pg.waitForTimeout(400);
+          if (await attendre(pg, (f) => (document.querySelector(`${f} [data-rgs="3"]`) ? 1 : null), 20000, F5)) {
+            // (18 déc.) rouverte au pas 3 (photos et suppression prouvées) : « Prix et titre » sous « Titre, description, prix »
+            await pg.evaluate((f) => { const d = document.querySelector(`${f} [data-rgs-textes]`); if (d && !d.open) d.querySelector('summary').click(); }, F5); await pg.waitForTimeout(300);
             await pg.evaluate((f) => { const d = document.querySelector(`${f} [data-rg-repli-prix]`); if (d && !d.open) d.querySelector('summary').click(); }, F5); await pg.waitForTimeout(300);
             const garde = await pg.evaluate((f) => { const g = document.querySelector(`${f} [data-main-reduc="aucun"]`), m = document.querySelector(`${f} [data-main-reduc="-10"]`); return { garder: g && g.getAttribute('aria-pressed'), moins10: m && m.getAttribute('aria-pressed'), res: (document.querySelector(`${f} [data-main-prix-resultat]`) || { getAttribute: () => null }).getAttribute('data-main-prix-resultat') }; }, F5);
             dit(garde.garder === 'true' && garde.moins10 !== 'true' && garde.res === '7900', `S14 ${T} rouverte, la feuille repart de « Garder » (79 €) : la baisse ne survit pas`, garde);

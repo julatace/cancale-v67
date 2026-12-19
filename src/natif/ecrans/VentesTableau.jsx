@@ -8,7 +8,7 @@
 // onOuvrir(l) ; onImprimer([l]) (le chemin EXISTANT de l'impression) ; imprimable(l) ; Icon.
 import React from 'react';
 import { tr, localeCourante } from '../../i18n/index.js';
-import { TableauTravail } from '../TableauTravail.jsx';
+import { TableauTravail, quandOuRien } from '../TableauTravail.jsx';
 export { FiltreSeul } from '../TableauTravail.jsx';   // (27 nov.) le filtre « Compte » de « Terminées » au téléphone
 import { Plaque } from '../Plaque.jsx';
 import { CATEGORIES_VENTE, categorieVente } from '../../ventesEcran.js';
@@ -38,7 +38,7 @@ export default function VentesTableau({ lignes, haut = null, pied = '', majLe, o
   const rangees = React.useMemo(() => (Array.isArray(lignes) ? lignes.map((l) => {
     const mot = l.etat ? motEtat(l.etat) : '';
     return { ...l, v: l, titre: l.titre, photo: typeof l.photo === 'string' ? l.photo : '', statut: categorieVente(mot), statutLibelle: mot,
-      sous: joint(marqueTaille(l), nomSite(l.site), l.compte),
+      sous: joint(marqueTaille(l), nomSite(l.site)), compteArticle: l.compte || '',   // (18 déc., rangees-articles) le compte : silhouette + pseudo (plusieurs comptes)
       texte: [l.titre, l.num ? 'n' + l.num + ' n°' + l.num + ' ' + l.num : '', l.compte, nomSite(l.site), l.tr && l.tr.nom, l.id].filter(Boolean).join(' '),
       prixGrille: prix(l), attrs: { 'data-vt-site': l.site, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-toutes-compte': l.compte || '', 'data-annul-motif': l.annul ? l.annul.motif : undefined, 'data-ordre-t': l.t != null ? String(l.t) : '' } };
   }) : lignes), [lignes, motEtat, nomSite, prix]);
@@ -53,7 +53,7 @@ export default function VentesTableau({ lignes, haut = null, pied = '', majLe, o
     // par l'app (`netDe`) ; « — » s'il n'est pas su, « au plus » tant que des frais ne sont pas confirmés. Une vue : rien calculé ici.
     ...(netDe ? [{ cle: 'net', libelle: tr('cr.col.net'), num: true, tri: (l) => { const n = netDe(l.v); return n && n.c != null ? n.c : null; },
       rendu: (l) => { const n = netDe(l.v); if (!n || n.etat === 'annulee') return null; return <span data-vt-net={n.c == null ? '' : String(n.c)} data-vt-net-etat={n.etat}>{texteNet(n.c, n.etat, euros || undefined)}</span>; } }] : []),
-    { cle: 'date', libelle: tr('tableau.col.date'), num: true, tri: (l) => l.t, rendu: (l) => (l.t != null ? dateCourte(l.t) : null) },
+    { cle: 'date', libelle: tr('tableau.col.date'), num: true, tri: (l) => l.t, rendu: (l) => quandOuRien(l.t) },   // (18 déc.) « il y a 4 h », comme Kops
     { cle: 'transporteur', libelle: tr('tableau.col.transporteur'), tri: (l) => (l.tr && l.tr.nom) || null,
       rendu: (l) => (l.tr && l.tr.nom ? <span className="n-tt-transporteur" data-transporteur={l.tr.cle || ''}>{logoTransporteur(l.tr)}<span>{l.tr.nom}</span></span> : null) },
     { cle: 'statut', libelle: tr('tableau.col.statut'), tri: (l) => CATEGORIES_VENTE.indexOf(l.statut) },
@@ -69,7 +69,7 @@ export default function VentesTableau({ lignes, haut = null, pied = '', majLe, o
       onAction={(cle, ls) => { if (cle === 'imprimer' && onImprimer) onImprimer(ls.map((l) => l.v)); }}
       menuLigne={onOuvrir ? (l) => [{ cle: 'ouvrir', libelle: tr('tableau.ouvrirVente'), onClick: () => onOuvrir(l.v) }] : null}
       onOuvrir={onOuvrir ? (l) => onOuvrir(l.v) : null}
-      ligneTel={(l) => ({ sousTitre: [l.statutLibelle, l.t != null ? dateCourte(l.t) : ''].filter(Boolean).join(' · '), valeur: l.prixGrille || null, detailValeur: l.sous, plaque: l.num ? <Plaque numero={l.num}/> : null, ton: l.statut === 'envoyer' ? 'ambre' : 'neutre' })}
+      ligneTel={(l) => ({ sousTitre: [l.statutLibelle, l.t != null ? dateCourte(l.t) : ''].filter(Boolean).join(' · '), valeur: l.prixGrille || null, detailValeur: joint(l.sous, l.compteArticle), plaque: l.num ? <Plaque numero={l.num}/> : null, ton: l.statut === 'envoyer' ? 'ambre' : 'neutre' })}
       unite={(n) => tr('tableau.ventes', { n })} placeholder={tr('tableau.chercherVente')} haut={haut} pied={pied}
       vide={tr('tableau.videVentes')} Icon={Icon} attrs={{ 'data-ventes-tableau': '' }} statutsVue={statutsVue} onStatutsVue={onStatutsVue}/>
   );

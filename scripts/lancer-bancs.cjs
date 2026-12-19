@@ -60,6 +60,7 @@ const LOT = ['nouveau-vendeur', 'navigation-tache', 'ventes-e2', 'colis-retirer-
   'achats-vue',   // (6 déc.) Achats : « Photos · Liste » en haut — on passe d'un affichage à l'autre et on revient, au téléphone comme à l'ordinateur
   'telephone-moins-texte',   // (7 déc.) au téléphone : aucun bloc > 8 mots, aucun libellé sur 3 lignes, aucune phrase d'interface répétée, plafond de mots par écran
   'reglages-13dec',   // (13 déc.) Réglages · extension · comptes · langues : « Qui numérote ? » sans choix, le même nombre de comptes, Kops pas au téléphone, Classement titré, anglais sans français, adresse pas lue, ordinateur allumé → le compte
+  'chasse-defauts',   // (18 déc.) chasse aux défauts : favoris pas lus sans « 0 », même mot Aujourd'hui/Ventes, milliers, « ’ », pilule Vinted allumée
   'traits-union',   // (16 déc.) le trait d'union ne s'élargit plus sous « tnum » (rangée, champ, feuille, tableau) ; colonnes d'argent alignées
   'vestiaire-fiche-compte',   // (12 déc., lot vestiaire) un vendeur Vestiaire : pseudo du compte, fiche en ligne (on_sale) et « à corriger », case Messages
   'onglets-choix',   // (13 déc., revue navigation) SA barre : Plus = Menu avec la barre, places sans retour, espaces de site allumés sur leurs rubriques (390 et 1512)
@@ -105,6 +106,7 @@ const DUREES_CI = {
   'compta-finitions': 240,
   'vestiaire-messages-comptes': 90,   // (11 déc., vc-messages-banc) mesuré ici, seul
   'compte-pro-siret': 330,   // (16 déc., lot compte-pro-siret) mesuré ici, seul : ~5 min par largeur (2 thèmes × 5 scénarios)
+  'chasse-defauts': 240,   // (18 déc.) estimé : 2 largeurs × 6 ouvertures
   'traits-union': 150,   // (16 déc.) mesuré ici : ~2 min (2 thèmes × 7 ouvertures)
   'vestiaire-fiche-compte': 200,   // (12 déc., lot vestiaire) mesuré ici, seul : ~3 min (2 thèmes × 5 ouvertures)
   'chiffres-une-source': 240,   // (13 déc.) estimé ici, seul : 4 vues × 3 visites
@@ -114,6 +116,7 @@ const DUREES_CI = {
 // ses morceaux). Sans elles, sans-feuille-seule (486 s), onglets-v3, navigation-tache… comptaient 120 s, partaient en dernier et
 // allongeaient leur part. Toujours l'ORDRE de départ seulement. ventes-ligne-propre et ventes-ligne-etat : après ci-sante (36 et 49 s ici).
 Object.assign(DUREES_CI, {
+  'scanner-lecture': 200,   // (18 déc., scanner-colis) 6 scènes, caméra simulée
   'annulation-email': 120,   // (13 déc., annulation-email) 390 sombre × 3 variantes
   'vente-mail-annonce-direct': 200,   // (16 déc.) tel + ordi × (photo, sans photo), l'e-mail rangé app ouverte
   'sans-filigrane': 300,   // (13 déc., sans-filigrane) 4 combinaisons × 2 parcours
@@ -122,6 +125,7 @@ Object.assign(DUREES_CI, {
   'tuto-boite': 300,   // (13 déc., tuto-boite) 4 combinaisons + sans voix, iCloud, mouvement réduit
   'liens-ecrans': 240,   // (13 déc., fix-liens-13dec) 4 combinaisons × 13 liens + Quoi de neuf (~3 min ici)
   'ligne-transport': 240,   // (13 déc., ligne-transport) Ventes + Achats, 390 clair et sombre
+  'rangees-articles': 200,   // (18 déc., rangees-articles) Achats, Ventes, Annonces à 1512 (sombre, clair) + 390 sombre
   'sans-feuille-seule': 486, 'accessibilite': 909, 'accessibilite-clavier': 437, 'imprimer-compte-exact': 433, 'navigation-tache': 429,
   'aujourdhui-portes-27nov': 348, 'onglets-v3': 303, 'vrai-benefice': 287, 'iphone-reprise': 268, 'charge-navigateur': 431,
   'statut-fiscal': 221, 'barre-achats': 218, 'declare-urssaf': 217, 'budget-vitesse': 414, 'nouveau-vendeur': 200, 'defilement-navigation': 162,

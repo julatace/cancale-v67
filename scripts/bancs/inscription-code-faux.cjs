@@ -76,6 +76,9 @@ async function brancher(pg, etat) {
       if (etat.verdict !== 'ok') return j(403, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' });
       return j(200, { access_token: 'jeton-de-banc', refresh_token: 'r', expires_in: 3600, token_type: 'bearer', user: { id: UID, email: EMAIL, email_confirmed_at: new Date().toISOString(), created_at: new Date().toISOString(), factors: [] } });
     }
+    // (18 déc.) La vraie forme : un compte pas encore confirmé n'a PAS de session par mot de passe (l'étape du code la
+    // retente en silence au retour sur l'app, src/ecrans/Connexion.jsx) ; avant, ce faux GoTrue en donnait une.
+    if (/\/token$/.test(u.pathname) && u.searchParams.get('grant_type') === 'password') return j(400, { code: 400, error_code: 'email_not_confirmed', msg: 'Email not confirmed' });
     if (/\/factors|\/user$/.test(u.pathname)) return j(200, { id: UID, email: EMAIL, factors: [] });
     return j(200, { access_token: 'jeton-de-banc', refresh_token: 'r', expires_in: 3600, user: { id: UID, email: EMAIL } });
   });

@@ -161,7 +161,9 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(PA.chercherPaires(L, '42').map((p) => p.id).join() === '1', 'B16 un N° tapé désigne la paire exacte, jamais celle dont le titre le contient');
   dit(PA.chercherPaires(L, 'adidas').map((p) => p.id).join() === '3', 'B17 le titre sert seulement à chercher');
   const PAsrc = sansCommentaires(fs.readFileSync(path.join(SRC, 'publierAilleurs.js'), 'utf8')) + sansCommentaires(fs.readFileSync(path.join(SRC, 'PublierAilleurs.jsx'), 'utf8'));
-  const hote = (() => { const a = APP.indexOf('function HotePublierAilleurs('); const b = APP.indexOf('\nfunction EntreePublierAilleurs(', a); return a < 0 || b < 0 ? '' : APP.slice(a, b); })();
+  // (18 déc., train) la fonction hôte SEULE : « Vendre partout » (HoteVendrePartout, lot #2182) vit juste dessous et publie par
+  // ses propres moteurs (audit-vendre-partout) — elle n'est pas « Publier ailleurs ».
+  const hote = (() => { const a = APP.indexOf('function HotePublierAilleurs('); if (a < 0) return ''; const fins = [APP.indexOf('\nfunction EntreePublierAilleurs(', a), APP.indexOf('\nfunction ', a + 10)].filter((x) => x > a); return fins.length ? APP.slice(a, Math.min(...fins)) : ''; })();
   dit(!!hote && !/vmrCmd|appelEbay|fetch\([^)]*\/api\//.test(PAsrc + hote), 'B18 le parcours n’envoie rien : ni commande à l’extension, ni appel eBay (les moteurs existants publient)');
   dit(!/AgentEbay|agentEbay|ebay\.agent|autoPub/.test(PAsrc + hote), 'B19 l’agent eBay n’est pas réintroduit');
   // (20 nov., décision de Julien) Leboncoin et Vestiaire : le panneau de l'extension sur CET article ; eBay : son formulaire.

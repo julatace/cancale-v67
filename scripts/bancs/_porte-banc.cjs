@@ -106,9 +106,14 @@ const SCRIPT = `(() => {
     const uid = s && s.user && s.user.id;
     const memeJeton = !!(s && s.access_token && auth === 'Bearer ' + s.access_token);
     let r = null, j = null;
-    try { r = await vrai(entree, init); j = await r.clone().json(); } catch (_) {}
+    // (17 déc., hors-ligne-pareil) Une requête qui n'arrive à AUCUN serveur (réseau coupé, route avortée par le banc)
+    // échoue comme en vrai : le crochet ne répond « ok » qu'à la place d'un serveur qui a RÉPONDU sans trancher.
+    // Avant, il inventait un serveur sain derrière une connexion morte : la sonde de la porte ne pouvait jamais
+    // voir la panne (P3 « connexion morte » rouge à cause du banc, pas de l'app).
+    r = await vrai(entree, init);
+    try { j = await r.clone().json(); } catch (_) {}
     const tranche = j && (j.ok === false || j.raison || (j.ok === true && j.uid));
-    if (tranche || !uid || !memeJeton) return r || vrai(entree, init);
+    if (tranche || !uid || !memeJeton) return r;
     return new Response(JSON.stringify({ ok: true, uid }), { status: 200, headers: { 'content-type': 'application/json' } });
   };
 })();`;

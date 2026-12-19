@@ -10,7 +10,9 @@
 // Lecture ratée ⇒ null (« pas su ») : la carte ne s'affiche pas, rien n'est inventé.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { lireFavorisVinted } from './favorisVinted.js';
+// (17 déc., budget Ventes) La lecture des favoris (favorisVinted.js) n'est chargée qu'au premier tour du lecteur
+// (Ma journée seulement) : elle ne pèse plus sur Ventes. Morceau introuvable ⇒ « pas su » (null), comme une lecture ratée.
+const lireFavorisVinted = (o) => import('./favorisVinted.js').then((m) => m.lireFavorisVinted(o));
 import { relireSiVisible } from './rythmeLectures.js';
 
 export const CLE_PREPARE = 'vrm_favoris_prepare';

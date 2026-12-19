@@ -23,10 +23,6 @@ import {verifierConfidentialite} from './_lib/confidentialite.js';
 //                                 (plateforme agréée de facturation électronique) :
 //                                 statut · connecter · deconnecter · envoyer ·
 //                                 relire — voir api/_lib/superpdp.js
-//   /api/compte?mode=photoroom    (GET/POST, session) SA clé Photoroom, rangée
-//                                 chiffrée dans le coffre : statut (4 derniers
-//                                 caractères, date) · poser · verifier · retirer
-//                                 — voir api/_lib/photoroom-cle.js
 //   /api/compte?mode=facture-pro  (GET/POST, session) LA FACTURE PRO : sa boîte
 //                                 d'envoi (chiffrée), émettre, envoyer, avoir —
 //                                 voir api/_lib/facture-pro.js
@@ -76,14 +72,15 @@ import {verifierConfidentialite} from './_lib/confidentialite.js';
 //    (supabase/migrations/005-abonnements.sql). Sinon on s'abonnerait soi-même
 //    depuis la console du navigateur.
 import { utilisateurDe, jetonDe, vendeurExige, baseCloisonnee, lireCommeVendeur } from './_lib/session.js';
+import { routeAnnonce } from './_lib/annonce-incident.js';   // (18 déc., idée 3) le bandeau d'incident posé par Julien
 import { stripeApi, stripePret, stripeModeTest, signatureValide, finPeriode } from './_lib/stripe.js';
 import { configurationRappel } from './_lib/rappel-prelevement.js';   // (16 nov.) le rappel 3 jours avant un prélèvement
 import { lireMentions, mentionsManquantes } from './_lib/mentions-legales.js';
-import { etatOuverture, lireWebhooksStripe } from './_lib/ouverture-paiements.js';   // (12 nov.) « Ouvrir les paiements »
+import { etatOuverture, lireWebhooksStripe, EVENEMENTS_ANNULATION } from './_lib/ouverture-paiements.js';   // (12 nov.) « Ouvrir les paiements »
 import { sbCle } from './_lib/cle.js';
+import { concordanceVitrineMemo } from './_lib/vitrine-acces.js';   // (18 déc.) la vitrine (ACCES_OFFERT) = la base (abonnement_obligatoire)
 import { lirePhoto } from './_lib/photos.js';
 import { routeSuperPdp } from './_lib/superpdp.js';
-import { routePhotoroom } from './_lib/photoroom-cle.js';
 import { routeFacturePro } from './_lib/facture-pro.js';
 import { routeFactureAutre } from './_lib/facture-autres.js';
 import { routeEntreprise } from './_lib/entreprise.js';
@@ -122,6 +119,7 @@ import { normaliserAvis, aDemander, debutPaye, lireAvis, ecrireAvis, lirePublies
 import { recevoirRapportExt, listerRapportsExt } from './_lib/rapport-extension.js';   // (12 nov., ext. 5.371) « Envoyer un rapport »
 import { routeAlertes } from './_lib/alertes-production.js';
 import { routePilotage, lireTout as lireToutPilotage } from './_lib/pilotage.js';
+import { recevoirUsage, routeUsageAdmin, effacerUsage } from './_lib/usage-pilotage.js';   // (18 déc., lot pilotage-admin) la mesure d'usage
 import { routeAdmin } from './_lib/admin-comptes.js';
 import { routeTableauAdmin } from './_lib/admin-tableau.js';   // (7 déc.) Administration lot 3 : « tout ce qui se passe »
 import { recevoirVisite } from './_lib/visites-accueil.js';   // (5 déc.) Administration lot 2   // (5 déc.) Administration, lot 1
@@ -732,8 +730,9 @@ const ligneDeLAbonnement = (sub, livemode) => ({
 async function mailCycleBorne(f) {
   try { return await Promise.race([f(), new Promise((ok) => setTimeout(() => ok(null), 20000))]); } catch (_) { return null; }
 }
-// (15 nov.) Les événements qui annulent une commission partenaire (à cocher chez Stripe).
-export const EVENEMENTS_ANNULATION = ['charge.refunded', 'refund.created', 'charge.refund.updated', 'charge.dispute.created', 'credit_note.created'];
+// (15 nov.) Les événements qui annulent une commission partenaire (à cocher chez Stripe). (18 déc.) Leur liste vit dans
+// api/_lib/ouverture-paiements.js avec TOUS les événements à cocher (EVENEMENTS_WEBHOOK) : une seule source.
+export { EVENEMENTS_ANNULATION };
 async function webhook(req, res) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET || '';
   if (!secret) return repondre(res, 503, { erreur: 'webhook non configuré' });
@@ -804,7 +803,7 @@ async function webhook(req, res) {
     if (!ag.ok) return repondre(res, 503, { erreur: 'annulation de parrainage non rangée', reessayer: true });
     return repondre(res, 200, { recu: true });
   } else {
-    // invoice.* : le statut qui compte arrive par customer.subscription.updated.
+    // Les autres (invoice.finalized…) : acquittés sans effet ; le statut qui compte arrive par customer.subscription.updated.
     return repondre(res, 200, { recu: true, ignore: type });
   }
 
@@ -1911,6 +1910,8 @@ async function sessionNeuvePour(uid, email) {
 async function qrConnexion(req, res) {
   const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';
   if (!SERVICE) return repondre(res, 503, { erreur: 'non-configure' });
+  // (18 déc., anti-abus) Route SANS session : un débit par adresse IP AVANT tout (rien lu, rien écrit si refusé).
+  { const d = prendreDebitPublic('qr', req, null); if (!d.ok) return refuserTropVite(res, d); }
   const corps = await lireCorpsJson(req);
   if (!corps || typeof corps !== 'object' || Array.isArray(corps)) return repondre(res, 400, { erreur: 'corps-invalide' });
   const r = await routeQrConnexion({
@@ -2222,6 +2223,9 @@ async function supprimerCompte(req, res) {
   // 3) Tout le reste, compte de connexion en dernier.
   const r = await effacerCompte({ url: SUPABASE_URL, service: SERVICE, owner: u.id, proprio, inv });
   Object.assign(etapes, r.etapes);
+  // (18 déc., lot pilotage-admin) Sa mesure d'usage (pseudonyme recalculé avec la clé secrète) part aussi ; table absente ou
+  // effacement raté ⇒ dit dans les étapes, l'issue du reste ne change pas (les lignes partent de toute façon après 13 mois).
+  etapes.usage = await effacerUsage(u.id).catch(() => 'non-efface');
   const fait = [];
   if (etapes.abonnement === 'resilie' || etapes.abonnement === 'deja-resilie') fait.push('abonnement résilié (aucun nouveau prélèvement)');
   if (etapes.abonnement === 'arrete') fait.push('abonnement arrêté');
@@ -2304,14 +2308,6 @@ async function superpdp(req, res) {
   if (!vendeur) return;
   const corps = req.method === 'POST' ? await lireCorpsJson(req) : null;
   return routeSuperPdp(req, res, { vendeur, corps, acces: await accesVendeur(vendeur.id) });
-}
-
-// ── La clé Photoroom du vendeur : la session d'abord (api/_lib/photoroom-cle.js)
-async function photoroom(req, res) {
-  const vendeur = await vendeurExige(req, res);
-  if (!vendeur) return;
-  const corps = req.method === 'POST' ? await lireCorpsJson(req) : null;
-  return routePhotoroom(req, res, { vendeur, corps, acces: await accesVendeur(vendeur.id), cloisonnee: await baseCloisonnee() });
 }
 
 // ── La facture Pro : émettre, numéroter, envoyer depuis SA boîte (api/_lib/facture-pro.js)
@@ -2680,14 +2676,16 @@ async function configPourProprietaire(req) {
   const u = await utilisateurDe(req).catch(() => null);
   const proprio = u && u.id ? await proprioAlertes().catch(() => null) : null;
   if (!proprio || String(u.id).toLowerCase() !== proprio) return undefined;
-  return { detourage: !!process.env.PHOTOROOM_API_KEY, stripe: stripePret(), stripeWebhook: !!process.env.STRIPE_WEBHOOK_SECRET, relancesEssai: configurationRelances().pret };
+  return { stripe: stripePret(), stripeWebhook: !!process.env.STRIPE_WEBHOOK_SECRET, relancesEssai: configurationRelances().pret };
 }
 async function sante(req, res) {
   res.setHeader('Referrer-Policy', 'no-referrer');
   const config = await configPourProprietaire(req);
   res.setHeader('Cache-Control', config ? 'private, no-store' : 'public, max-age=0, s-maxage=30');
   if (config) res.setHeader('Vary', 'Authorization');
-  const [etat, statut0, sonde] = await Promise.all([etatPublic({ pushPret: pushConfigure(), anon: ANON }), statutPourSante().catch(() => null), lireSondeCaptures().catch(() => null)]);
+  const [etat, statut0, sonde, vitrine] = await Promise.all([etatPublic({ pushPret: pushConfigure(), anon: ANON }), statutPourSante().catch(() => null), lireSondeCaptures().catch(() => null),
+    // (18 déc., revue de lancement n°5) La page publique promet-elle ce que la base applique ? ('ok' · 'diverge' · 'pas-su')
+    concordanceVitrineMemo({ url: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '' }).catch(() => null)]);
   // (14 nov., fiabilité prod) GitHub ne lance les sondes que 3 à 4 fois par jour : un état de plus
   // de 15 min est relancé ICI (api/_lib/statut-sondes.js `relancerSondesSiVieilles`), puis relu.
   let statut = statut0;
@@ -2704,6 +2702,7 @@ async function sante(req, res) {
     etat,
     statut,
     captures,
+    vitrine,
     config,
   });
 }
@@ -2777,7 +2776,8 @@ export default async function handler(req, res) {
   if (mode === 'facture-lien') return m === 'GET' ? servirLienFacture(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   if (mode === 'facture-autre') return m === 'POST' ? factureAutre(req, res) : repondre(res, 405, { erreur: 'POST' });
   if (mode === 'facture-pro') return (m === 'GET' || m === 'POST') ? facturePro(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
-  if (mode === 'photoroom') return (m === 'GET' || m === 'POST') ? photoroom(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
+  // (18 déc., sans-cle-detourage) La route de la clé du service de détourage tiers est RETIRÉE : le détourage se fait dans le
+  //    navigateur (src/studioPhoto.js), sans clé. Les clés déjà rangées restent en base (rien n'est effacé), plus jamais lues.
   // (28 nov., lot ia-sans-cle) `ia-cle` RETIRÉ : aucune clé IA n'existe plus (l'IA tourne dans le navigateur). Aucune ligne
   //    `ia_cle` n'avait été rangée (mesuré le 28 nov. : 0).
   if (mode === 'equipe') return (m === 'GET' || m === 'POST') ? equipe(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
@@ -2803,6 +2803,14 @@ export default async function handler(req, res) {
   if (mode === 'supprimer-annuler') return m === 'POST' ? annulerSuppression(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'suppression-prevue') return m === 'GET' ? suppressionPrevue(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   if (mode === 'mes-donnees') return m === 'GET' ? mesDonnees(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
+  // (18 déc., idée 3) Le bandeau d'incident que Julien pose LUI-MÊME (api/_lib/annonce-incident.js) : GET public, POST le propriétaire seul.
+  if (mode === 'annonce') {
+    const r = await routeAnnonce({ methode: m, corps: m === 'POST' ? await lireCorpsJson(req).catch(() => null) : null,
+      qui: async () => { const u = await utilisateurDe(req).catch(() => undefined); return u === undefined ? undefined : (u && u.id) || null; },
+      proprio: () => proprioAlertes().catch(() => null) });
+    if (m === 'GET' && r.code === 200) res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30');
+    return repondre(res, r.code, r.corps);
+  }
   if (mode === 'signalement') return (m === 'GET' || m === 'POST') ? signalement(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'aide') return (m === 'GET' || m === 'POST') ? demandeAide(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'avis') return (m === 'GET' || m === 'POST') ? avisClients(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (1er déc., lot avis-clients)
@@ -2820,10 +2828,19 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     // (15 nov.) `&quoi=parcours` : Réglages → Nouveaux comptes (api/_lib/parcours-comptes.js), même garde.
     const quoi = req.query && req.query.quoi;
-    const r = quoi === 'parcours' ? await routeParcoursComptes({ utilisateur }) : quoi === 'admin' ? await routeAdmin({ utilisateur }) : quoi === 'tableau' ? await routeTableauAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : await routePilotage({ utilisateur, prix: { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV.centimes } });
+    const r = quoi === 'parcours' ? await routeParcoursComptes({ utilisateur }) : quoi === 'admin' ? await routeAdmin({ utilisateur }) : quoi === 'tableau' ? await routeTableauAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'usage' ? await routeUsageAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : await routePilotage({ utilisateur, prix: { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV.centimes } });
     return repondre(res, r.code, r.corps);
   }
   if (mode === 'mesures') return (m === 'GET' || m === 'POST') ? mesures(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
+  // (18 déc., lot pilotage-admin) « Aider à améliorer VRM » : un lot de compteurs (clés fermées, src/usage/regle.js), jeton vérifié,
+  // pseudonyme rangé (api/_lib/usage-pilotage.js). Lu par le propriétaire seul : `mode=pilotage&quoi=usage`.
+  if (mode === 'usage') {
+    if (m !== 'POST') return repondre(res, 405, { erreur: 'POST seulement' });
+    res.setHeader('Cache-Control', 'no-store');
+    const brut = await corpsBrut(req);
+    const r = await recevoirUsage({ corps: brut || (req.body && typeof req.body === 'object' ? req.body : null), verifierJeton: (j) => utilisateurDe({ headers: { authorization: 'Bearer ' + j } }) });
+    return repondre(res, r.code, r.corps);
+  }
   // (5 déc., Administration lot 2) Les visites de l'accueil public : SANS session, listes fermées,
   // aucun identifiant ni IP rangé (api/_lib/visites-accueil.js, src/visitesAccueil.js).
   if (mode === 'visite') {

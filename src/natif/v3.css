@@ -315,7 +315,7 @@
   background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; color: var(--n-v3-encre) !important; text-align: left !important; font: inherit !important;
   display: block !important; -webkit-tap-highlight-color: transparent !important; }
 :root body button.n-v3-tuile { cursor: pointer !important; }
-:root body .n-v3-tuile.is-actif { box-shadow: inset 0 0 0 1px var(--n-v3-encre) !important; }
+:root body .n-v3-tuile.is-actif { box-shadow: none !important; }
 :root body .n-v3-tuile-corps { display: block !important; min-width: 0 !important; }
 :root body .n-v3-tuile-libelle { display: flex !important; align-items: center !important; gap: 4px !important; font: 500 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 :root body .n-v3-tuile-ic { display: inline-flex !important; }
@@ -964,3 +964,5 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   html:root:root:root:root body .n-v4-gros { font-weight: var(--n-v3-heros-graisse) !important; letter-spacing: var(--n-v3-heros-serre) !important; color: var(--n-v3-encre) !important; }
 }
 
+/* (17 déc., capte-tout) une ligne de dessous qui se tait (la note d'un acheteur jamais vu) ne laisse aucun creux */
+:root body .n-v3-ligne-sous:empty, :root body .n-fait-detail:empty { display: none !important; }

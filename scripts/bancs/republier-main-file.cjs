@@ -135,10 +135,12 @@ const etatFeuille = (pg, F) => pg.evaluate((f) => {
   const x = document.querySelector(f); if (!x) return null;
   const fl = x.querySelector('[data-main-file]'); const c = document.querySelector('[data-main-compteur]');
   const ret = x.querySelector('[data-rg-retouches]'); const fa = x.querySelector('[data-rg3-faites]'); const re = x.querySelector('[data-rg3-reste]');
-  return { rang: x.getAttribute('data-main-rang'), etape: x.getAttribute('data-main-etape'), file: fl ? fl.getAttribute('data-main-file') : null,
+  // (18 déc.) l'écran simple : l'étape EST le pas prouvé (data-rgs-pas 1 · 2 · 3 · 4), plus un onglet choisi
+  return { rang: x.getAttribute('data-main-rang'), etape: x.getAttribute('data-rgs-pas') || x.getAttribute('data-main-etape'), file: fl ? fl.getAttribute('data-main-file') : null,
     etats: fl ? [...fl.querySelectorAll('[data-main-file-fait]')].map((p) => p.getAttribute('data-main-file-fait')) : [],
     retouche: ret ? ret.getAttribute('data-rg-retouches') : null, cpt: c ? c.getAttribute('data-main-compteur') : null, min: c ? c.getAttribute('data-main-compteur-min') : null, passes: c ? c.getAttribute('data-main-compteur-passes') : null,
     faites: fa ? fa.getAttribute('data-rg3-faites') : '', reste: re ? re.getAttribute('data-rg3-reste') : '',
+    icones: [...x.querySelectorAll('[data-rgm-suivi] [data-rgm-suivi-icone]')].map((i) => i.getAttribute('data-rgm-suivi-icone')).join(','),
     garde: [...x.querySelectorAll('[data-rg-photo-choix]')].map((b) => b.getAttribute('aria-pressed')) };
 }, F);
 async function ouvrirTrois(pg) {
@@ -173,6 +175,15 @@ async function ouvrirTrois(pg) {
   return n;
 }
 // Les photos enregistrées pour l'article ouvert : partage (téléphone) ou téléchargements (ordinateur).
+// (18 déc.) « Prix et titre » au pas 3 de l'écran simple : sous « Titre, description, prix », puis son repli.
+const ouvrirPrix = async (pg, F) => {
+  await pg.evaluate((f) => { const d = document.querySelector(`${f} [data-rgs-textes]`); if (d && !d.open) d.querySelector('summary').click(); }, F); await pg.waitForTimeout(300);
+  await pg.evaluate((f) => { const d = document.querySelector(`${f} [data-rg-repli-prix]`); if (d && !d.open) d.querySelector('summary').click(); }, F); await pg.waitForTimeout(300);
+};
+const rouvrirPhotos = async (pg, F) => {
+  if (await pg.$(`${F} [data-rgs-voir-photos="0"]`)) { await clic(pg, `${F} [data-rgs-voir-photos="0"]`); await pg.waitForTimeout(400); }
+  return pg.evaluate((f) => { const s = document.querySelector(`${f} [data-main-section="photos"]`); return !!(s && !s.hidden && s.getBoundingClientRect().height > 0); }, F);
+};
 async function enregistrer(pg, F, tel, dls) {
   if (tel) {
     let parts = await attendre(pg, () => ((window.__partages || []).length ? window.__partages : null), 2500);
@@ -226,9 +237,11 @@ async function enregistrer(pg, F, tel, dls) {
         const rythme = await pg.evaluate((f) => { const x = document.querySelector(f); const r = (s) => { const e = x && x.querySelector(s); return e ? e.getBoundingClientRect() : null; };
           // (16 déc., revue) Mesuré sur ce qui SE VOIT : le bas des pastilles et du lien « Tous d'un coup » (son texte), le trait, « Étape i sur n ».
           const bas = Math.max(...[...x.querySelectorAll('.rg2-file-pas, [data-main-toutes] .n-bouton-libelle')].map((e) => e.getBoundingClientRect().bottom));
-          const a = r('.rg2-paire'), b = r('.rg3-file-ligne'), c = r('.rg3-traits .rg2-trait'), d = r('.rg3-ici-rang'), tt = r('[data-main-toutes]'), p1 = r('.rg2-file-pas');
-          return a && b && c && d && tt && p1 ? { v: [Math.round(b.top - a.bottom), Math.round(c.top - bas), Math.round(d.top - c.bottom)], memeLigne: Math.abs((tt.top + tt.bottom) / 2 - (p1.top + p1.bottom) / 2) <= 2 } : null; }, F0);
-        dit(rythme && rythme.memeLigne && rythme.v[0] >= 8 && rythme.v[0] <= 28 && rythme.v.slice(1).every((v) => v >= 12 && v <= 24), `F9 ${T} carte, file, étapes : « Tous d’un coup » sur la ligne de la file, un rythme régulier (${rythme && rythme.v.join(' / ')} px)`, rythme);
+          // (18 déc., republier-main-simple) La barre de traits et « Étape i sur n » sont retirées (elles doublaient la liste) :
+          // l'écart se mesure de la file à la liste des trois pas, la même borne qu'avant (12–24 px).
+          const a = r('.rg2-paire'), b = r('.rg3-file-ligne'), c = r('[data-rgm-suivi]'), tt = r('[data-main-toutes]'), p1 = r('.rg2-file-pas');
+          return a && b && c && tt && p1 ? { v: [Math.round(b.top - a.bottom), Math.round(c.top - bas)], memeLigne: Math.abs((tt.top + tt.bottom) / 2 - (p1.top + p1.bottom) / 2) <= 2 } : null; }, F0);
+        dit(rythme && rythme.memeLigne && rythme.v[0] >= 8 && rythme.v[0] <= 28 && rythme.v.slice(1).every((v) => v >= 12 && v <= 24), `F9 ${T} carte, file, trois pas : « Tous d’un coup » sur la ligne de la file, un rythme régulier (${rythme && rythme.v.join(' / ')} px)`, rythme);
         // F10 (revue) l'avancement de la préparation dit UNE fois : le bouton du bas reste neutre (aucun nombre) pendant qu'elle tourne.
         const pendant = await attendre(pg, (f) => { const b = document.querySelector(`${f} [data-main-telecharger]`); const p = document.querySelector(`${f} [data-rgm-prep]`);
           return b && p && p.getAttribute('data-rgm-prep') === 'encours' ? b.innerText.trim() : null; }, 3000, F0);
@@ -243,15 +256,8 @@ async function enregistrer(pg, F, tel, dls) {
           const ok = await attendre(pg, (f) => (document.querySelector(f) ? 1 : null), 15000, F);
           dit(!!ok, `F1 ${T} article ${k + 1}/3 : SA feuille s’ouvre (N° ${NUMS[k]})`);
           if (!ok) { await pg.screenshot({ path: cap(`erreur-${k + 1}`) }); break; }
-          // F12 (17 déc., repris de republier-main E, retiré) la baisse choisie à la main pour l'article 1 (−10 %) vaut pour la
-          // suite de la SÉRIE : l'article 2 (80 €) s'ouvre à −10 % ⇒ 72 € (jamais oubliée en route, jamais devinée).
-          if (k === 1) {
-            const prixSerie = async () => { await clic(pg, `${F} [data-main-aller="creer"]`); await pg.waitForTimeout(300); await pg.evaluate((f) => { const d = document.querySelector(`${f} [data-rg-repli-prix]`); if (d && !d.open) d.querySelector('summary').click(); }, F); await pg.waitForTimeout(300);
-              return pg.evaluate((f) => { const m = document.querySelector(`${f} [data-main-reduc="-10"]`), r = document.querySelector(`${f} [data-main-prix-resultat]`); return { moins10: m && m.getAttribute('aria-pressed'), res: r && r.getAttribute('data-main-prix-resultat') }; }, F); };
-            const ps = await prixSerie();
-            dit(ps.moins10 === 'true' && ps.res === '7200', `F12 ${T} article 2 : la baisse de la série gardée (80 € − 10 % = 72 €)`, ps);
-            await clic(pg, `${F} [data-main-aller="photos"]`); await pg.waitForTimeout(300);
-          }
+          // F12 (17 déc., repris de republier-main E, retiré) la baisse de la série : (18 déc.) jugée plus bas, au pas 3 de
+          // l'article 2 (« Prix et titre » vit sous « Titre, description, prix » du pas 3 dans l'écran simple).
           const tete = await pg.evaluate((f) => { const x = document.querySelector(f); const fl = x.querySelector('[data-main-file]'); return { rang: x.getAttribute('data-main-rang'), file: fl ? fl.getAttribute('data-main-file') : null, nums: fl ? [...fl.querySelectorAll('[data-main-file-num]')].map((p) => p.getAttribute('data-main-file-num')) : [] }; }, F);
           // F1 (revue « un nombre ne s'écrit jamais deux fois ») : le N° de l'article UNE fois dans la feuille (la plaque), le rang
           // nulle part en toutes lettres ; la file porte les 3 identités.
@@ -323,20 +329,25 @@ async function enregistrer(pg, F, tel, dls) {
           if (suivi) ids.push(Number(suivi.marqueId));
           await pg.waitForTimeout(400);
           if (k === 0) {
-            // P1 moins d'étapes visibles : sur « Supprimer », « Photos » faite repliée en UNE ligne cochée, « Créer · Fini » discrètes.
-            await clic(pg, `${F} [data-main-aller="supprimer"]`); await pg.waitForTimeout(300);
-            const e2 = await etatFeuille(pg, F);
-            dit(e2 && e2.etape === 'supprimer' && e2.faites === 'photos' && e2.reste === 'creer,fini', `P1 ${T} « Étape 2 sur 4 · Supprimer », Photos repliée cochée, la suite discrète`, e2 && { etape: e2.etape, faites: e2.faites, reste: e2.reste });
-            // P1 (revue) l'étape dite UNE fois : la barre, « Étape 2 sur 4 » en petit et le nom en grand — aucune autre ligne d'étapes.
-            const ditEtape = await pg.evaluate((f) => { const n = document.querySelector(`${f} .rg3-etapes`); return n ? n.innerText.split('\n').map((x) => x.trim()).filter(Boolean) : null; }, F);
-            dit(Array.isArray(ditEtape) && ditEtape.length === 2 && /2/.test(ditEtape[0]) && ditEtape[1] === 'Supprimer', `P1 ${T} l’étape dite une fois (« ${ditEtape && ditEtape.join(' / ')} »)`, ditEtape);
+            // P1 moins d'étapes visibles : (18 déc., écran simple) photos enregistrées ⇒ pas 2 tout seul ; « Photos » faite en UNE
+            // ligne cochée, l'ancienne en cours (anneau), la nouvelle discrète (rond vide).
+            const e2 = await attendre(pg, (f) => (document.querySelector(`${f}[data-rgs-pas="2"]`) ? 1 : null), 6000, F) ? await etatFeuille(pg, F) : await etatFeuille(pg, F);
+            dit(e2 && e2.etape === '2' && e2.icones === 'coche,anneau,vide', `P1 ${T} pas 2 « Supprime l’ancienne » : Photos cochée, la suite discrète`, e2 && { etape: e2.etape, icones: e2.icones });
+            // P1 (revue) l'étape dite UNE fois : (18 déc.) « Étape 2 sur 4 » et la barre retirées ; le pas en cours se dit une fois.
+            const ditEtape = await pg.evaluate((f) => { const x = document.querySelector(f); return x ? (x.innerText.match(/Supprime l’ancienne sur Vinted/g) || []).length + '|' + /Étape\s+\d+\s+sur\s+\d+/.test(x.innerText) : null; }, F);
+            dit(ditEtape === '1|false', `P1 ${T} l’étape dite une fois (« Supprime l’ancienne sur Vinted », aucun « Étape i sur n »)`, ditEtape);
             await pg.screenshot({ path: cap('3b-etapes') });
           }
           if (k === 2) {
             // R rechargé à CHAQUE étape : même article, même étape, même retouche, la file et le compteur, les photos qu'il a retirées.
+            // (18 déc., écran simple) les étapes sont les pas PROUVÉS : rechargé au pas 2 (photos enregistrées), puis au pas 3
+            // (après SON « C'est fait ») — plus d'étape à choisir d'avance (« Créer », « Fini » : le pas 4 ne vient que de la
+            // nouvelle annonce reconnue). La photo retirée se retire dans ses photos rouvertes.
+            await rouvrirPhotos(pg, F);
             await clic(pg, `${F} [data-rg-photo-choix="2"]`); await pg.waitForTimeout(300);
-            for (const et of ['photos', 'supprimer', 'creer', 'fini']) {
-              await clic(pg, `${F} [data-main-aller="${et}"]`); await pg.waitForTimeout(400);
+            for (const et of ['2', '3']) {
+              if (et === '3') { await clic(pg, `${F} [data-rgm-moi]`); await attendre(pg, (f) => (document.querySelector(`${f}[data-rgs-pas="3"]`) ? 1 : null), 6000, F); }
+              await pg.waitForTimeout(400);
               const av = await etatFeuille(pg, F);
               await pg.reload({ waitUntil: 'domcontentloaded' });
               const ap = await attendre(pg, (f) => { const x = document.querySelector(f); return x && x.querySelector('[data-main-file]') && document.querySelector('[data-main-compteur]') ? 1 : null; }, 40000, F);
@@ -344,13 +355,19 @@ async function enregistrer(pg, F, tel, dls) {
               const e3 = ap ? await etatFeuille(pg, F) : null;
               const memes = e3 && av && ['rang', 'etape', 'file', 'retouche', 'cpt', 'min'].every((c) => e3[c] === av[c]) && e3.etats.join() === av.etats.join() && e3.garde.join() === av.garde.join();
               dit(memes && e3.etape === et && e3.garde[2] === 'false', `R ${T} rechargé sur « ${et} » : même article, étape, retouche, file, compteur, photo retirée`, { avant: av, apres: e3 });
-              if (et === 'creer') await pg.screenshot({ path: cap('8-recharge-creer') });
+              if (et === '3') await pg.screenshot({ path: cap('8-recharge-creer') });
             }
-            await clic(pg, `${F} [data-main-aller="photos"]`); await pg.waitForTimeout(300);
+            await rouvrirPhotos(pg, F);
             await clic(pg, `${F} [data-rg-photo-choix="2"]`); await pg.waitForTimeout(300);
             await pg.waitForTimeout(6000); dls.splice(0); await pg.evaluate(() => { window.__partages = []; });
           }
           if (k === 1) {
+            // F12 la baisse choisie à la main pour l'article 1 (−10 %) vaut pour la suite de la SÉRIE : l'article 2 (80 €) est à −10 % ⇒ 72 €.
+            // (18 déc.) « Prix et titre » vit au pas 3 : SON « C'est fait », puis le prix — jugé AVANT le rechargement, comme avant.
+            await clic(pg, `${F} [data-rgm-moi]`); await attendre(pg, (f) => (document.querySelector(`${f}[data-rgs-pas="3"]`) ? 1 : null), 6000, F);
+            await ouvrirPrix(pg, F);
+            const ps = await pg.evaluate((f) => { const m = document.querySelector(`${f} [data-main-reduc="-10"]`), r = document.querySelector(`${f} [data-main-prix-resultat]`); return { moins10: m && m.getAttribute('aria-pressed'), res: r && r.getAttribute('data-main-prix-resultat') }; }, F);
+            dit(ps.moins10 === 'true' && ps.res === '7200', `F12 ${T} article 2 : la baisse de la série gardée (80 € − 10 % = 72 €)`, ps);
             // F4 rechargement au milieu : la feuille ET la file reviennent.
             await pg.screenshot({ path: cap('4-avant-rechargement') });
             await pg.reload({ waitUntil: 'domcontentloaded' });
@@ -370,24 +387,29 @@ async function enregistrer(pg, F, tel, dls) {
             dls.splice(0);
           }
           dit((await pleinsVus(pg, F)) <= 1, `F6 ${T} article ${k + 1} : un seul plein visible`);
-          // Vers l'article suivant : l'étape « C'est republié », puis « Article suivant ».
+          // Vers l'article suivant. (18 déc., écran simple) SON « C'est fait » ⇒ pas 3 « Publie la nouvelle » ; la série y garde
+          // « Article suivant » (la nouvelle se reconnaîtra seule ensuite, par sa marque).
+          if (k < 2 || !(await pg.$(`${F}[data-rgs-pas="3"]`))) { if (await pg.$(`${F} [data-rgm-moi]`)) await clic(pg, `${F} [data-rgm-moi]`); await attendre(pg, (f) => (document.querySelector(`${f}[data-rgs-pas="3"]`) ? 1 : null), 6000, F); }
           if (k < 2) {
-            await clic(pg, `${F} [data-main-aller="fini"]`); await pg.waitForTimeout(300);
             const lib = await pg.$eval(`${F} [data-main-suivante]`, (x) => x.textContent.trim()).catch(() => null);
             const vers = await pg.$eval(`${F} [data-main-suivante]`, (x) => x.getAttribute('data-main-suivante')).catch(() => null);
             dit(lib === 'Article suivant' && vers === `${k + 2}/3`, `F5 ${T} « Article suivant » (vers ${k + 2}/3, le rang n’est pas réécrit)`, { lib, vers });
             if (k === 0) await pg.screenshot({ path: cap('6-suivant') });
+            // F13 (18 déc., repris de republier-retouche W8) le pied le plus chargé de l'écran simple — une série au pas 3 :
+            // « Article suivant » et « Ouvrir Vinted » — rien ne se chevauche ni ne sort, aucun libellé coupé.
+            const pied = await pg.evaluate((f) => { const p = document.querySelector(`${f} [data-rg-pied]`); if (!p) return null;
+              const r = [...p.querySelectorAll('button, a')].filter((x) => x.getBoundingClientRect().width > 0).map((x) => { const b = x.getBoundingClientRect(); const l = x.querySelector('.n-bouton-libelle'); return { g: Math.round(b.left), d: Math.round(b.right), h: Math.round(b.height), t: (x.textContent || '').trim().slice(0, 24), lib: l ? l.scrollWidth > l.clientWidth + 1 : false }; });
+              const chev = r.some((a, i) => r.some((c, j) => j > i && a.d > c.g - 4 && c.d > a.g - 4)); return { r, chev, pr: Math.round(p.getBoundingClientRect().right) }; }, F);
+            dit(pied && pied.r.length === 2 && !pied.chev && pied.r.every((x) => x.d <= pied.pr && !x.lib && x.h >= 44), `F13 ${T} pas 3 d’une série : « Article suivant » et « Ouvrir Vinted », rien ne se chevauche ni ne sort, 44 px`, pied);
             if (k === 0) {   // F12 : SA baisse sur l'article 1 (70 € − 10 % = 63 €), puis « Article suivant »
-              await clic(pg, `${F} [data-main-aller="creer"]`); await pg.waitForTimeout(300);
-              await pg.evaluate((f) => { const d = document.querySelector(`${f} [data-rg-repli-prix]`); if (d && !d.open) d.querySelector('summary').click(); }, F); await pg.waitForTimeout(300);
+              await ouvrirPrix(pg, F);
               await clic(pg, `${F} [data-main-reduc="-10"]`); await pg.waitForTimeout(300);
               const r1 = await pg.evaluate((f) => { const r = document.querySelector(`${f} [data-main-prix-resultat]`); return r && r.getAttribute('data-main-prix-resultat'); }, F);
               dit(r1 === '6300', `F12 ${T} article 1 : « −10 % » sur 70 € ⇒ 63 €`, r1);
-              await clic(pg, `${F} [data-main-aller="fini"]`); await pg.waitForTimeout(300);
             }
             await clic(pg, `${F} [data-main-suivante]`);
           } else {
-            await clic(pg, `${F} [data-main-aller="fini"]`); await pg.waitForTimeout(400);
+            await pg.waitForTimeout(400);
             await pg.screenshot({ path: cap('7-dernier') });
           }
         }

@@ -70,7 +70,6 @@ import { offresVestiaire, euros } from "../offresVestiaire.js";
 import { plancherOffreVc } from "../offresVestiairePlancher.js";   // (30 nov., 5.467) SON plancher, dit avant d'accepter
 // ⟦← App.jsx #4⟧
 // ⟦→ ecrans/Compta.jsx #5⟧
-import { cleUtilisable, lirePhotoroom, appelPhotoroom, phraseVerif, phraseSansReponse, dateCourte, LIEN_CLE, LIEN_TARIFS } from "../photoroomCle.js";
 // (10 nov., lot S) La facture Pro : Vestiaire ne donne pas le prix payé par l'acheteur (src/FactureAutres.jsx).
 import { DEPS_FACTURE } from '../App.jsx';
 const FactureVcTeteParesseuse = lazySur(() => import('../FactureAutres.jsx').then((m) => ({ default: m.FactureVcTete })));
@@ -96,167 +95,6 @@ const OffresVestiaire = aLaDemande(() => import('../OffresVestiaire.jsx'));
 // (colonne meta, §4.4 : jamais la ligne entière).
 // Trois états, jamais deux : `undefined` en cours · `null` pas su · objet lu
 // (`{}` = jamais relevé).
-// ── TA CLÉ PHOTOROOM (26 octobre ; carte refaite et coffre le 29 octobre) ────
-// Julien, 29 oct. : « fais un meilleur visuel pour la clé API Photoroom des
-// personnes qui utilisent VRM ». UNE carte, rendue dans l'écran Vestiaire (là
-// où elle sert : Vestiaire exige des photos sur fond net).
-// ⚠️ (29 oct., revue) PAS dans les Paramètres : le 17 octobre il a dit du
-//    détourage « ne le mets pas dans les paramètres », et sa demande du 29 ne
-//    parle pas des Paramètres. Le banc `detourage-reglage` refuse la CARTE
-//    (`data-photoroom-cle`) dans les Paramètres — pas un mot de son titre.
-// La clé ne revient JAMAIS au navigateur : il l'envoie une fois, le serveur la
-// vérifie chez Photoroom, la chiffre et la range ; on n'en montre que les 4
-// derniers caractères. Trois états, jamais deux : `undefined` lecture · `null`
-// pas su (aucun formulaire : on n'agit pas sur ce qu'on n'a pas lu) · l'objet.
-function ClePhotoroom({ cadre = true }) {
-  const owner = AUTH.user?.id;
-  const [s, setS] = useState(undefined);
-  const [val, setVal] = useState('');
-  const [remplacer, setRemplacer] = useState(false);
-  const [occupe, setOccupe] = useState('');     // '' | 'poser' | 'verifier' | 'retirer'
-  const [msg, setMsg] = useState(null);         // { ton, texte }
-  // (29 oct., revue) « maintenant chiffrée » n'est dit que si la copie EN CLAIR
-  // a vraiment été effacée (la base l'a confirmé) ; sinon on dit qu'elle reste,
-  // et le serveur réessaie à chaque ouverture de cette carte.
-  const relire = React.useCallback(async () => {
-    setS(undefined);
-    const j = await lirePhotoroom(enTeteSession());
-    setS(j);
-    if (j && j.ancienneEffacee === false) setMsg({ ton: 'attention', texte: tr('dv17.pr.ancienneRestee') });
-    else if (j && j.migree && j.ancienneEffacee === true) setMsg({ ton: 'neutre', texte: tr('dv17.pr.migree') });
-    else if (j && j.ancienneEffacee === true) setMsg({ ton: 'neutre', texte: tr('dv17.pr.ancienneEffacee') });
-  }, []);
-  useEffect(() => { if (owner && MULTI_USER) relire(); }, [owner, relire]);
-  if (!MULTI_USER || !owner) return null;
-
-  const poser = async () => {
-    const cle = val.trim();
-    if (!cle) return;
-    setOccupe('poser'); setMsg(null);
-    const { code, j } = await appelPhotoroom(enTeteSession(), { action: 'poser', cle });
-    setOccupe('');
-    if (code === 200 && j.ok) { setS(j); setVal(''); setRemplacer(false); setMsg({ ton: 'ok', texte: tr('dv17.pr.rangee', { fin: j.fin }) + (j.ancienneEffacee === false ? ' ' + tr('dv17.pr.rangeeAncienne') : '') }); return; }
-    setMsg({ ton: 'attention', texte: code === 0 ? tr('dv17.pr.poserMuet') : (j.message || tr('dv17.pr.poserRate')) });
-  };
-  const verifier = async () => {
-    setOccupe('verifier'); setMsg(null);
-    const { code, j } = await appelPhotoroom(enTeteSession(), { action: 'verifier' });
-    setOccupe('');
-    // (29 oct., revue) Photoroom muet : le serveur ne réécrit RIEN, la dernière
-    // réponse connue reste (un refus reste un refus) — et on le dit.
-    if (code === 200 && j.ok) { setS(j); if (j.sansReponse) setMsg({ ton: 'neutre', texte: phraseSansReponse(j) }); return; }
-    if (code === 409 && j.erreur === 'changee') { await relire(); setMsg({ ton: 'attention', texte: j.message }); return; }
-    setMsg({ ton: 'attention', texte: code === 0 ? tr('dv17.pr.verifMuet') : (j.message || tr('dv17.pr.verifRate')) });
-  };
-  const retirer = async () => {
-    if (!(await askConfirm({ title: tr('dv17.pr.retirerQ'), desc: tr('dv17.pr.retirerDesc'), ok: tr('dv17.pr.retirerOk'), cancel: tr('verbe.annuler'), danger: true }))) return;
-    setOccupe('retirer'); setMsg(null);
-    const { code, j } = await appelPhotoroom(enTeteSession(), { action: 'retirer', confirme: true });
-    setOccupe('');
-    if (code === 200 && j.ok) { setS(j); setRemplacer(false); setMsg({ ton: 'neutre', texte: tr('dv17.pr.retiree') }); return; }
-    setMsg({ ton: 'attention', texte: code === 0 ? tr('dv17.pr.retirerMuet') : (j.message || tr('dv17.pr.retirerRate')) });
-  };
-
-  const etat = s === undefined ? 'chargement' : s === null ? 'pas-su' : s.etat;
-  const posee = etat === 'posee' || etat === 'en-clair';
-  const verif = posee ? phraseVerif(s) : null;
-  const aRevoir = etat === 'illisible' || (verif && verif.ton === 'attention');
-  const formulaire = s && s.coffre !== false && (etat === 'aucune' || etat === 'illisible' || remplacer);
-  const ligneFine = { fontSize: 13, color: C.muted, lineHeight: 1.55 };
-  // (14 nov., passe design 3) Les deux gestes du système : principal (l'aplat bleu) ou secondaire (capsule remplie) — plus un rectangle encadré.
-  const bouton = (plein) => ({ border: 'none', background: plein ? C.accent : 'var(--d-remplir)', color: plein ? (C.onAccent || '#fff') : C.text, borderRadius: 999, padding: '0 16px', minHeight: 44, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' });
-  const pastille = etat === 'chargement' ? null : (
-    <span data-photoroom-pastille={aRevoir ? 'a-revoir' : posee ? 'rangee' : etat === 'pas-su' ? 'pas-su' : 'aucune'}
-      style={{ fontSize: 12, fontWeight: 600, padding: '4px 10px', borderRadius: 999, border: `1px solid ${aRevoir ? C.warn + '66' : C.border}`, color: aRevoir ? C.warn : posee ? C.text : C.muted, background: aRevoir ? `${C.warn}12` : 'transparent', whiteSpace: 'nowrap' }}>
-      {aRevoir ? tr('dv17.pr.aRevoir') : posee ? tr('dv17.pr.rangeeCourt') : etat === 'pas-su' ? tr('dv17.pr.pasLue') : tr('dv17.pr.aucune')}
-    </span>
-  );
-  const bloc = (titre, enfants, data) => (
-    <div data-photoroom-bloc={data} style={{ borderTop: `1px solid ${C.border}`, paddingTop: 12 }}>
-      <div style={{ fontSize: 12, fontWeight: 700, color: C.text, letterSpacing: '.01em', marginBottom: 4 }}>{titre}</div>
-      <div style={ligneFine}>{enfants}</div>
-    </div>
-  );
-  return (
-    <section data-photoroom-cle={etat} aria-label={tr('td.clePhotoroom')}
-      style={cadre ? { background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: 16, display: 'grid', gap: 14 } : { display: 'grid', gap: 14 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 12, display: 'grid', placeItems: 'center', background: `${C.text}0d`, color: C.text, flex: '0 0 auto' }}><Icon name="image" size={20}/></span>
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text, letterSpacing: '-.01em' }}>{tr('dv17.pr.titre')}</span>
-        </span>
-        {pastille}
-      </div>
-
-      {etat === 'chargement' && <div style={ligneFine}>{tr('dv17.pr.lecture')}</div>}
-      {etat === 'pas-su' && (
-        <div data-photoroom-passu="" style={{ ...ligneFine, color: C.text }}>
-          {tr('dv17.pr.passu')}
-          <div style={{ marginTop: 8 }}><button type="button" data-photoroom-relire="" onClick={relire} style={bouton(false)}>{tr('verbe.reessayer')}</button></div>
-        </div>
-      )}
-
-      {posee && (
-        <div data-photoroom-etat-cle="" style={{ display: 'grid', gap: 8 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span data-photoroom-fin={s.fin || ''} style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 15, letterSpacing: '.08em', color: C.text, background: `${C.text}0a`, border: `1px solid ${C.border}`, borderRadius: 12, padding: '6px 10px' }}>•••• {s.fin || '····'}</span>
-            <span style={ligneFine}>{s.at ? tr('dv17.pr.rangeeLe', { d: dateCourte(s.at) }) : tr('dv17.pr.rangeeBas')}{etat === 'posee' ? ' · ' + tr('dv17.pr.chiffree') : ''}</span>
-          </div>
-          {etat === 'en-clair' && <div data-photoroom-en-clair={s.cause || 'pas-su'} style={{ ...ligneFine, color: C.warn }}>{s.cause === 'coffre-absent'
-            ? tr('dv17.pr.clairSansCoffre')
-            : s.cause === 'rangement-rate'
-              ? tr('dv17.pr.clairRate')
-              : tr('dv17.pr.clair')}</div>}
-          {verif && <div data-photoroom-verif={s.verif} style={{ ...ligneFine, color: verif.ton === 'attention' ? C.warn : C.text }}>{verif.texte}</div>}
-          {!remplacer && (
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {etat === 'posee' && <button type="button" data-photoroom-verifier="" disabled={!!occupe} onClick={verifier} style={bouton(false)}>{occupe === 'verifier' ? tr('dv17.pr.verification') : tr('dv17.pr.verifier')}</button>}
-              {s.coffre !== false && <button type="button" data-photoroom-remplacer="" disabled={!!occupe} onClick={() => { setRemplacer(true); setMsg(null); }} style={bouton(false)}>{tr('dv17.pr.remplacer')}</button>}
-              <button type="button" data-photoroom-retirer="" disabled={!!occupe} onClick={retirer} style={{ ...bouton(false), color: C.muted }}>{occupe === 'retirer' ? tr('dv17.pr.retrait') : tr('dv17.pr.retirer')}</button>
-            </div>
-          )}
-        </div>
-      )}
-      {etat === 'illisible' && <div data-photoroom-illisible="" style={{ ...ligneFine, color: C.warn }}>{tr('dv17.pr.illisible')}</div>}
-      {s && s.coffre === false && !posee && <div data-photoroom-sans-coffre="" style={ligneFine}>{tr('dv17.pr.sansCoffre')}</div>}
-
-      {formulaire && (
-        <form data-photoroom-form="" onSubmit={(e) => { e.preventDefault(); poser(); }} style={{ display: 'grid', gap: 8 }}>
-          <span style={{ fontSize: 13, fontWeight: 600, color: C.text }}><label htmlFor="vrm-photoroom-cle">{remplacer ? tr('dv17.pr.colleNouvelle') : tr('dv17.pr.colle')}</label>{' '}<Pourquoi titre={tr('td.clePhotoroom')}>{tr('dv17.pr.pourquoi')}</Pourquoi></span>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <input id="vrm-photoroom-cle" data-photoroom-champ="" value={val} onChange={(e) => setVal(e.target.value)} type="password" autoComplete="off" spellCheck={false} autoCapitalize="off"
-              placeholder={tr('td.clePhotoroom')} aria-label={tr('td.cleApiPhotoroom')}
-              style={{ flex: '1 1 200px', minWidth: 0, minHeight: 44, boxSizing: 'border-box', padding: '0 12px', borderRadius: 12, border: `1px solid ${C.border}`, background: C.bg, color: C.text, fontSize: 17, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}/>
-            <button type="submit" data-photoroom-enregistrer="" disabled={!!occupe || !val.trim()} style={{ ...bouton(true), opacity: (occupe || !val.trim()) ? 0.55 : 1 }}>{occupe === 'poser' ? tr('dv17.pr.verification') : tr('dv17.pr.verifierRanger')}</button>
-            {remplacer && <Bouton variante="discret" onClick={() => { setRemplacer(false); setVal(''); }} style={bouton(false)}>{tr('verbe.annuler')}</Bouton>}
-          </div>
-        </form>
-      )}
-
-      {msg && <div data-photoroom-msg={msg.ton} role="status" style={{ ...ligneFine, color: msg.ton === 'attention' ? C.warn : C.text }}>{msg.texte}</div>}
-
-      {/* (3 nov., critique #4) Coût, usages, où la trouver : derrière un repli, plus étalés sous la carte. */}
-      <details className="vrm-repli vrm-photoroom-aide" data-photoroom-aide="">
-      <summary style={{ minHeight: 44, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 15, fontWeight: 600, color: C.text }}>{tr('dv17.pr.coutAide')}</summary>
-      <div className="vrm-photoroom-blocs" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 14 }}>
-        {bloc(tr('dv17.pr.cout'), <>{tr('dv17.pr.coutTexte')}
-          <a data-photoroom-tarifs="" href={LIEN_TARIFS} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', width: 'fit-content', minHeight: 44, color: C.text, fontWeight: 600, textDecoration: 'none' }}>{tr('dv17.pr.tarifs')}</a></>, 'cout')}
-        {bloc(tr('dv17.pr.ouSert'), <>
-          <span style={{ display: 'block' }}>· <b style={{ color: C.text }}>Vestiaire Collective</b> : {tr('dv17.pr.usageVc')}</span>
-          <span style={{ display: 'block' }}>· <b style={{ color: C.text }}>{tr('dv17.pr.studio')}</b> {tr('dv17.pr.usageStudio')}</span>
-          <span style={{ display: 'block', marginTop: 4 }}>{tr('dv17.pr.usageAutres')}</span>
-        </>, 'usages')}
-        {bloc(tr('dv17.pr.ouTrouver'), <>
-          <span style={{ display: 'block' }}>{tr('dv17.pr.etape1')}</span>
-          <span style={{ display: 'block' }}>{tr('dv17.pr.etape2')}</span>
-          <span style={{ display: 'block' }}>{tr('dv17.pr.etape3')}</span>
-          <a data-photoroom-lien="" href={LIEN_CLE} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, color: C.accentTexte, fontWeight: 600, textDecoration: 'none' }}>{tr('dv17.pr.ouvrir')}</a>
-        </>, 'trouver')}
-      </div>
-      </details>
-    </section>
-  );
-}
 // ⟦← App.jsx #7⟧
 // L'ÉTAT D'UNE ANNONCE VESTIAIRE (1er nov.) — le mot que Vestiaire écrit, rangé
 // dans une des familles qu'on sait dire. La forme n'a jamais été vue pleine : un
@@ -499,11 +337,8 @@ function PublierVestiaire({ comptes }) {
     setEtiquettes((prev) => { const u = { ...(load('vrm_vc_etiquettes', {}) || {}), ...(prev || {}) }; if (cle) u[String(id)] = cle; else delete u[String(id)]; save('vrm_vc_etiquettes', u); return u; });
     setChoixEtiq('');
   };
-  // (11 nov., lot vestiaire-plus) La clé Photoroom (détourage, Vestiaire seul) : true utilisable · false aucune · null pas su.
-  const [photoroom, setPhotoroom] = React.useState(null);
-  React.useEffect(() => { let vivant = true; if (MULTI_USER && AUTH.user?.id) lirePhotoroom(enTeteSession()).then((x) => { if (vivant) setPhotoroom(x ? cleUtilisable(x) : null); }); return () => { vivant = false; }; }, []);
   const etatEtiquette = (p) => { const ph = (p.photos || []).filter((u) => clePhotoLbc(u)); const k = etiquettes[String(p.id)] || ''; return k ? (ph.some((u) => clePhotoLbc(u) === k) ? 'choisie' : 'introuvable') : 'pas-choisie'; };
-  const photosDe = (p) => ({ famille: familleArticle({ titre: p.title, taille: p.taille, marque: p.marque }).famille, nPhotos: (p.photos || []).length, etiquette: etatEtiquette(p), photoroom });
+  const photosDe = (p) => ({ famille: familleArticle({ titre: p.title, taille: p.taille, marque: p.marque }).famille, nPhotos: (p.photos || []).length, etiquette: etatEtiquette(p) });
   const { jobs } = useExtVivante();
   const sansSouris = useSansSouris();
   const [publiees, setPubliees] = React.useState(undefined);   // undefined en cours · null pas su · Set
@@ -1241,7 +1076,7 @@ function MessagesVestiaire() {
     </div>
   );
 }
-export { ResumeVentesVc, PublierVestiaire, AnnoncesVestiaire, MessagesVestiaire, VentesVestiaire, ClePhotoroom, FilVestiaire, ficheDuNumero, OffresVestiaireMessages };
+export { ResumeVentesVc, PublierVestiaire, AnnoncesVestiaire, MessagesVestiaire, VentesVestiaire, FilVestiaire, ficheDuNumero, OffresVestiaireMessages };
 export { PhotoOffreVc };
 
 // (22 nov., Julien : « sur Vestiaire, voir quand une annonce est en attente de validation ») CE QUE VESTIAIRE COMPTE,

@@ -71,6 +71,19 @@ dit(M.copieMontrable({ ...copie(A, 'annonces'), html: 'x'.repeat(M.MAX_HTML + 1)
     dit(M.RE_VERSION_CODE.test('installe la 5.465.0') && !M.RE_VERSION_CODE.test('8 680 €') && !M.RE_VERSION_CODE.test('Semaine du 23 nov.'), 'un numéro de version se reconnaît (pas un prix, pas une date)');
   } else dit(false, 'la copie retient le build qui l\'a prise (copieAutreBuild absent)');
 }
+// 9) (17 déc., ouverture instantanée) Une copie de la VERSION D'AVANT : montrée seulement si chacune de ses feuilles existe ici
+//    sous le même nom de morceau (posée d'ici, jamais celle d'hier), avec la même table de drapeaux ; sinon jamais.
+if (typeof M.feuillesIci === 'function') {
+  const doc = (css, noms) => ({ querySelector: (q) => (q === 'script[data-css-noms]' ? { getAttribute: (a) => (a === 'data-css' ? css : a === 'data-css-noms' ? noms : null) } : null) });
+  const ici = doc('/assets/App-AAAAAAAA.css', 'v4-argent-BBBBBBBB,Ventes-CCCCCCCC');
+  const hier = { build: 'hier', dt: M.SIG_DRAPEAUX, feuilles: ['/assets/App-aaaaaaaa.css', '/assets/v4-argent-bbbbbbbb.css'] };
+  const l = M.feuillesIci(hier, ici);
+  dit(Array.isArray(l) && l.join() === '/assets/App-AAAAAAAA.css,/assets/v4-argent-BBBBBBBB.css', 'une copie d\'hier : les feuilles de CETTE version, sous les mêmes noms (' + JSON.stringify(l) + ')');
+  dit(M.feuillesIci({ ...hier, feuilles: [...hier.feuilles, '/assets/Stock-dddddddd.css'] }, ici) === null, 'une copie d\'hier dont une feuille n\'existe plus sous son nom : jamais montrée');
+  dit(M.feuillesIci({ ...hier, dt: '0:x' }, ici) === null && M.feuillesIci({ ...hier, dt: undefined }, ici) === null, 'une copie d\'hier d\'une autre table de drapeaux (ou sans table) : jamais montrée');
+  dit(M.feuillesIci(hier, doc('', '')) === null, 'sans la liste des feuilles de la version (index.html d\'avant) : jamais montrée');
+  dit(M.feuillesIci(hier, doc('/assets/App-AAAAAAAA.css', 'v4-argent-BBBBBBBB,v4-argent-EEEEEEEE')) === null, 'un nom porté par deux morceaux (ambigu) : jamais montrée');
+} else dit(false, 'feuillesIci absent (la copie d\'une autre version ne sait pas ses feuilles)');
 // 6) Le module n'exporte rien qui rende une donnée à décider (un N°, un prix) : seulement des copies À MONTRER.
 const exportes = Object.keys(M).sort();
 dit(!exportes.some((k) => /prix|numero|num\b|envoi|ecrireLigne|save/i.test(k)), 'aucune fonction de décision exportée (' + exportes.length + ' exports)');

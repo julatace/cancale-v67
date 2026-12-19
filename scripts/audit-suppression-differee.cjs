@@ -185,7 +185,7 @@ const req = (jeton, corps, method = 'POST', mode = 'supprimer') => {
     dit(restent === 'email_invoice_av902,email_invoice_tx901' && !etat.base.utilisateurs.has(A) && !etat.base.vinted_accounts.some((l) => l.owner === A), 'A : ses lignes, ses comptes de revente et son compte de connexion effacés ; ses 2 factures Pro gardées (loi)', restent);
     dit(!etat.base.app_data.some((l) => l.data && (l.data.owner === A || l.data.de === A) && !/^vrm_factures_gardees_/.test(l.id)), 'ses adresses prouvées, adresses VRM, signalements, et sa demande : effacés');
     dit(intactB() && quarantaineIntacte() && etat.base.app_data.some((l) => l.owner === P && l.id === 'main'), 'B (qui a annulé) INTACT ; les e-mails en quarantaine du neutre et la ligne du propriétaire, intacts');
-    dit(mails.length === 1 && /supprimé/.test(mails[0].sujet) && /il y a 30 jours/.test(mails[0].texte), 'un e-mail « ton compte est supprimé » (motif : demandé il y a 30 jours)', mails[0] && mails[0].sujet);
+    dit(mails.length === 1 && /supprimé|suppression/i.test(mails[0].sujet) && /il y a 30 jours/.test(mails[0].texte), 'un e-mail « ton compte est supprimé » (motif : demandé il y a 30 jours)', mails[0] && mails[0].sujet);
     const j = etat.base.app_data.find((l) => l.owner === NEUTRE && /^vrm_suppression_[0-9a-f]{32}$/.test(l.id));
     dit(!!j && j.data.issue === 'supprime' && j.data.nombres.differee === 1 && !JSON.stringify(j).includes(A), 'le journal minimal (neutre, sans identifiant), marqué « différée »', JSON.stringify(j && j.data));
     const r2 = await passage(32);

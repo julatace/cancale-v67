@@ -735,4 +735,8 @@ export default {
   "versement.lbcSans": { one: "{n} Leboncoin sale without a sale date: in no period for now (the extension picks it up on leboncoin.fr).", other: "{n} Leboncoin sales without a sale date: in no period for now (the extension picks them up on leboncoin.fr)." },
   "versement.dac7Si": "with no receipt date count",
   "compta.couvertureAilleurs": "sold elsewhere",
+  "compta.r.delai": "How many days between the sale and the money received, site by site",
+  "compta.r.chargesVide": "Boxes, subscriptions, fees: nothing noted",
+  "compta.r.packs": "Optional: what you pay the platforms",
+  "compta.r.bilan": "Sold, received, spent, profit, best account — as a PDF",
 };

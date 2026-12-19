@@ -1,40 +1,26 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // LA VEILLE DES CHIFFRES, CÔTÉ SERVEUR (11 nov., lot agent2-veille)
 // ═══════════════════════════════════════════════════════════════════════════
-// La règle et les mots : src/veilleChiffres.js (pur, importé tel quel). Ici, la
-// NOTIFICATION : appelée par l'app quand un relevé fait naître une alerte
-// (`/api/push`, action `veille` — le corps ne dit rien : tout est RELU ici, au nom
-// du vendeur de la session) et par le cron du matin (le filet : un appareil qui a
-// écrit l'alerte puis s'est fermé avant d'appeler).
-// UNE fois par alerte : le mémo `veille_chiffres_dit` (écrit par le serveur seul)
-// est écrit AVANT d'envoyer — un mémo pas écrit ⇒ rien n'est envoyé (sinon la même
-// alerte sonnerait à chaque passage). Une lecture ratée ⇒ rien (« pas su »).
-// Famille « Rappels » (`veille`), heures calmes et plafond de `sendPushToAll`.
+// ⚠️⚠️ (18 déc., Julien : « encore un truc de débile, je viens de recevoir mon récap de mon
+// chiffre d'affaires de juin ») LA VEILLE NE SONNE PLUS JAMAIS. Elle comparait le CA publié
+// d'un appareil à celui de la veille : le 18 déc. à 10 h, un téléphone qui n'avait pas encore
+// lu les prix des ventes Pro a publié juin sans elles (« mises à part, réessaie ») et la veille
+// a fait une notification « Ton CA de juin est passé de… » — une comparaison de l'app avec
+// elle-même, ni argent ni geste (§2.7, §2.10). La DÉTECTION reste (src/veilleChiffres.js, la
+// ligne `vrm_veille_chiffres`), lisible en silence dans Réglages → « Tout va bien ? ».
+// Ici ne restent que les lectures/écritures au nom du vendeur (utilisées par d'autres
+// notifications : enligne, baisse, essoufflement) et une route muette pour les anciennes
+// versions de l'app qui appellent encore `/api/push` action `veille`.
+// La porte finale : `CATS_SILENCIEUSES` dans api/_lib/push.js. Ne pas rebrancher.
 // ═══════════════════════════════════════════════════════════════════════════
-import { CLE_VEILLE, MEMO_VEILLE, CAT_VEILLE, aNotifier, memoApres, notificationAlertes } from '../../src/veilleChiffres.js';
 import { proprietaireCourant } from './owner.js';
 import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
-import { sendPushToAll, pushCategorieActive } from './push.js';
 
-// `getRow(id)` : objet · `null` (absente) · `undefined` (pas su) — au nom du vendeur du tour.
-// `ecrire(id, data)` : vrai si la base a confirmé. `pousser(notif)` : `sendPushToAll`.
-// `active()` : la famille est-elle allumée ? (`pushCategorieActive`).
-export async function notifierAlertesChiffres({ getRow, ecrire, pousser, active = async () => true, maintenant = Date.now() }) {
-  if (!(await active())) return { envoye: false, raison: 'désactivé par le vendeur' };
-  const d = await getRow(CLE_VEILLE);
-  if (d === undefined) return { envoye: false, raison: 'veille illisible — rien envoyé' };
-  if (!d) return { envoye: false, raison: 'aucun relevé' };
-  const memo = await getRow(MEMO_VEILLE);
-  if (memo === undefined) return { envoye: false, raison: 'mémo illisible — rien envoyé' };
-  const nouvelles = aNotifier(d, memo, maintenant);
-  if (!nouvelles.length) return { envoye: false, raison: 'rien de neuf' };
-  if (!(await ecrire(MEMO_VEILLE, memoApres(memo, nouvelles, maintenant)))) return { envoye: false, raison: 'mémo non écrit — rien envoyé' };
-  const n = notificationAlertes(nouvelles);
-  if (!n) return { envoye: false, raison: 'texte vide' };
-  const envoi = await pousser({ cat: CAT_VEILLE, ...n });
-  // Aucun chiffre dans la réponse : un nombre d'alertes.
-  return { envoye: true, n: nouvelles.length, envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) };
+export const RAISON_SILENCE = 'contrôle interne : jamais notifié';
+// Gardée pour l'ancien appelant (cron d'une version déployée avant, audits) : ne lit rien, n'écrit rien, n'envoie rien.
+export async function notifierAlertesChiffres() {
+  return { envoye: false, n: 0, raison: RAISON_SILENCE };
 }
 
 // ── La version « route » (`/api/push`, action `veille`) : au nom du vendeur de la
@@ -63,8 +49,7 @@ export async function ecrireVendeur(id, data) {
     return !!(r && r.ok);
   } catch (_) { return false; }
 }
-export async function notifierAlertesDuVendeur({ maintenant = Date.now() } = {}) {
-  if (!proprietaireCourant()) return { status: 401, envoye: false, raison: 'vendeur inconnu' };
-  const r = await notifierAlertesChiffres({ getRow: getRowVendeur, ecrire: ecrireVendeur, pousser: sendPushToAll, active: () => pushCategorieActive(CAT_VEILLE), maintenant });
-  return { status: /illisible|non écrit/.test(String(r.raison || '')) ? 503 : 200, ...r };
+export async function notifierAlertesDuVendeur() {
+  // Une ancienne app appelle encore cette route : 200, rien envoyé (jamais une erreur qui la ferait réessayer).
+  return { status: 200, envoye: false, raison: RAISON_SILENCE };
 }

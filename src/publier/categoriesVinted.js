@@ -68,7 +68,9 @@ export function lireFeuillesVinted() {
       try { localStorage.setItem(CLE, JSON.stringify({ at, feuilles: f })); } catch (_) {}
       return (_feuilles = f);
     } catch (_) { return garde ? garde.feuilles : null; }
-    finally { setTimeout(() => { _enVol = null; }, 1000); }
+    // (19 déc., train) Une lecture « pas su » (aucun catalogue rangé, base injoignable) est gardée 60 s comme celle de
+    // src/categoriesLecture.js : deux écrans montés à plus d'une seconde d'écart ne relisent plus la même version (budget-vitesse).
+    finally { setTimeout(() => { _enVol = null; }, 60000); }
   })();
   return _enVol;
 }

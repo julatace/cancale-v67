@@ -78,15 +78,19 @@ const lancerTravailleur = () => {
 };
 // Le lecteur se prépare DÈS l'ouverture du scanner, en même temps que la caméra (rien à attendre ensuite).
 export const prechargerLecteur = () => { try { if (typeof Worker !== 'undefined' && typeof WebAssembly !== 'undefined') lancerTravailleur(); } catch (_) {} };
-const MAX_PX = 1700;   // le grand côté d'une zone lue à taille réelle (au-delà : réduite — un code proche est grand)
+const MAX_PX = 1700;
+const PLATS_MAX = 6;   // (18 déc.) images noires d'affilée par `createImageBitmap` avant d'essayer le canvas   // le grand côté d'une zone lue à taille réelle (au-delà : réduite — un code proche est grand)
 async function lecteurWasm() {
   if (typeof Worker === 'undefined' || typeof WebAssembly === 'undefined') return null;
   const t = lancerTravailleur(); if (!t) return null;
   let capa;
   try { capa = await t.pret; } catch (_) { return null; }
   const bitmap = capa.offscreen && typeof createImageBitmap === 'function';
-  const cv = bitmap ? null : document.createElement('canvas');
-  let id = 0, tour = 0, tampon = null, bitmapKo = false;
+  let cv = bitmap ? null : document.createElement('canvas');
+  // (18 déc.) `plats` : images NOIRES d'affilée rendues par la découpe `createImageBitmap` (la vidéo joue, mais la découpe
+  // ne porte rien — un défaut connu de certains moteurs sur un flux de caméra). Au-delà de PLATS_MAX, une image passe par
+  // le canvas ; si elle, elle n'est pas noire, la découpe `createImageBitmap` est abandonnée pour de bon (`bitmapKo`).
+  let id = 0, tour = 0, tampon = null, bitmapKo = false, plats = 0;
   const envoyer = (msg, transfert) => new Promise((ok) => { if (t.mort) { ok({ vals: [] }); return; } t.attente.set(msg.id, ok); t.w.postMessage(msg, transfert); });
   return { source: 'wasm', horsFil: true, detect: async (v, zone) => {
     const W = v.videoWidth, H = v.videoHeight; if (!W || !H || t.mort) return [];
@@ -97,12 +101,13 @@ async function lecteurWasm() {
     const k = z && z.k > 1 ? z.k : Math.min(1, MAX_PX / Math.max(sw, sh));
     const w = Math.max(1, Math.round(sw * k)), h = Math.max(1, Math.round(sh * k));
     id += 1;
-    if (bitmap && !bitmapKo) {
+    const essaiCanvas = bitmap && !bitmapKo && plats >= PLATS_MAX;
+    if (bitmap && !bitmapKo && !essaiCanvas) {
       let bm = null;
       try { bm = await createImageBitmap(v, sx, sy, sw, sh); } catch (_) { bitmapKo = true; }
-      if (bm) { const r = await envoyer({ id, bitmap: bm, w, h }, [bm]); return r.vals || []; }
+      if (bm) { const r = await envoyer({ id, bitmap: bm, w, h }, [bm]); plats = r.plat ? plats + 1 : 0; return r.vals || []; }
     }
-    const c = cv || document.createElement('canvas');
+    const c = cv || (cv = document.createElement('canvas'));
     c.width = w; c.height = h;
     const ctx = c.getContext('2d', { willReadFrequently: true });
     ctx.imageSmoothingEnabled = true; ctx.drawImage(v, sx, sy, sw, sh, 0, 0, w, h);
@@ -111,8 +116,24 @@ async function lecteurWasm() {
     new Uint8ClampedArray(tampon).set(px);
     const r = await envoyer({ id, buf: tampon, w, h }, [tampon]);
     tampon = r.buf && r.buf.byteLength ? r.buf : null;
+    if (essaiCanvas) { if (r.plat) plats = 0; else bitmapKo = true; }
     return r.vals || [];
   } };
+}
+
+// (18 déc., lot scanner-colis) TOUS les codes-barres d'une IMAGE (la page d'un bordereau PDF rendue) : le même lecteur que la
+// caméra, plus de symboles par image (une étiquette en porte plusieurs). Rend [valeur…], ou null (pas su : pas de lecteur).
+let idImage = 0;
+export async function lireCodesImage(img) {
+  if (!img || !img.data || !img.width || !img.height) return null;
+  if (typeof Worker === 'undefined' || typeof WebAssembly === 'undefined') return null;
+  const t = lancerTravailleur(); if (!t) return null;
+  try { await t.pret; } catch (_) { return null; }
+  if (t.mort) return null;
+  const id = 'image-' + (++idImage);
+  const buf = img.data.buffer.slice(0);
+  const r = await new Promise((ok) => { t.attente.set(id, ok); t.w.postMessage({ id, buf, w: img.width, h: img.height, tous: true }, [buf]); });
+  return r && Array.isArray(r.vals) && !t.mort ? r.vals : null;
 }
 
 // Un lecteur `{ detect(video, zone) → Promise<[rawValue…]> }`, ou null.
@@ -204,13 +225,36 @@ const brancher = (v, flux) => {
 // (15 nov., scanner pour retrouver) `opts.surFlux(flux)` : le flux ouvert est donné à l'appelant (la lampe
 // lit la piste) ; `opts.pause` : le temps entre deux lectures (220 ms par défaut) ; `opts.zone` : { x, y, l, h } en fractions de l'image — ZXing ne lit que la zone visée
 // (moins de pixels, lecture plus rapide). Sans `opts`, rien ne change.
+//
+// (18 déc., Julien : « ça prend même la caméra en haut, le gros logo rouge » ; « un petit cadre et après ça zoome »)
+// MESURÉ (banc scanner-lecture, A) : la caméra était ROUVERTE à chaque rendu de l'écran qui porte le scanner — l'effet
+// dépendait de `traiter`, recréé dès que l'app dessous changeait (un `onArrivee` neuf à chaque rendu) : nouveau
+// `getUserMedia`, image noire, mise au point et zoom repartis de zéro, encore et encore. Désormais :
+//  - `traiter` est lu par une référence : la caméra n'est ouverte qu'UNE fois par ouverture ;
+//  - `opts.actif === false` (un résultat montré) ⇒ la caméra est RENDUE (pistes arrêtées), reprise quand il rescanne ;
+//  - l'app en arrière-plan (`visibilitychange`, `pagehide`) ⇒ la caméra est rendue, reprise au retour ;
+//  - au démontage, chaque piste est arrêtée et `srcObject` vidé (le témoin de l'iPhone s'éteint).
 export function useLectureCamera(video, traiter, opts = null) {
   const [camera, setCamera] = React.useState('demarrage');
   const optsRef = React.useRef(opts); optsRef.current = opts;
+  const traiterRef = React.useRef(traiter); traiterRef.current = traiter;
+  const actif = !opts || opts.actif !== false;
+  const [premierPlan, setPremierPlan] = React.useState(() => typeof document === 'undefined' || document.visibilityState !== 'hidden');
   React.useEffect(() => {
-    let vivant = true, flux = null, minuterie = null, rvfc = null;
+    const vu = () => setPremierPlan(document.visibilityState !== 'hidden');
+    const cache = () => setPremierPlan(false);
+    document.addEventListener('visibilitychange', vu); window.addEventListener('pagehide', cache); window.addEventListener('pageshow', vu);
+    return () => { document.removeEventListener('visibilitychange', vu); window.removeEventListener('pagehide', cache); window.removeEventListener('pageshow', vu); };
+  }, []);
+  const marche = actif && premierPlan;
+  const departs = React.useRef(0);
+  React.useEffect(() => {
+    if (!marche) return undefined;
+    let vivant = true, flux = null, minuterie = null, rvfc = null, nImage = 0;
     const nouveau = filtreRepetition(2500);
+    const traiter = (x) => { try { traiterRef.current(x); } catch (_) {} };
     derniereRaison = '';
+    if (departs.current++ > 0) setCamera('demarrage');
     // (17 nov., lot scan-instantane) Le lecteur se prépare EN MÊME TEMPS que la caméra (avant : après elle).
     prechargerLecteur();
     const lecteurP = creerLecteur();
@@ -243,7 +287,10 @@ export function useLectureCamera(video, traiter, opts = null) {
           if (!vivant) return;
           const v = video.current;
           try {
-            if (v) { brancher(v, flux); if (v.readyState >= 2) { const o = optsRef.current; const vals = await lecteur.detect(v, o && o.zone); if (vivant) for (const x of vals) if (nouveau(x)) traiter(x); } }
+            if (v) { brancher(v, flux); if (v.readyState >= 2) { const o = optsRef.current; const vals = await lecteur.detect(v, o && o.zone);
+              // (18 déc.) `opts.choisir(vals, n)` : UN code par image (le n° reconnu d'abord, src/lecteurCodesOptions.js).
+              const L = o && typeof o.choisir === 'function' ? [o.choisir(vals, nImage++)].filter(Boolean) : vals;
+              if (vivant) for (const x of L) if (nouveau(x)) traiter(x); } }
           } catch (_) {}
           suivante();
         };
@@ -255,9 +302,12 @@ export function useLectureCamera(video, traiter, opts = null) {
     return () => {
       vivant = false; if (minuterie) clearTimeout(minuterie);
       try { if (rvfc && rvfc.v.cancelVideoFrameCallback) rvfc.v.cancelVideoFrameCallback(rvfc.id); } catch (_) {}
-      if (flux) flux.getTracks().forEach((t) => t.stop()); try { if (v0) v0.srcObject = null; } catch (_) {}
+      if (flux) flux.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+      const v1 = video.current;
+      for (const v of [v0, v1]) { try { if (v && v.srcObject) { const s0 = v.srcObject; if (s0 && s0.getTracks) s0.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} }); v.srcObject = null; } } catch (_) {} }
     };
-  }, [traiter]);
+  // (18 déc.) `opts.essai` : « Réessayer » (caméra refusée, occupée) redemande la caméra. Jamais `traiter` (lu par sa référence).
+  }, [marche, opts && opts.essai]);   // eslint-disable-line react-hooks/exhaustive-deps
   return camera;
 }
 // (17 nov., lot scan-instantane) La mise au point CONTINUE quand la caméra la propose (Android, ordinateur) :
