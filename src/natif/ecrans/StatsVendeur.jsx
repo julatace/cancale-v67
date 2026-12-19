@@ -63,6 +63,8 @@ function Case({ k, lib, val, sous = '', etat = 'lu', onClick = null, attrs = nul
 }
 
 // ── Des bâtons verticaux (une série, une teinte ; le choisi à l'encre) ; toucher/survol = la valeur dans un emplacement fixe. ──
+// La clé d'un bâton : son mois (de), son jour (i) ou son heure (h), jamais sa place.
+const cleBaton = (b) => String(b.de ?? b.i ?? b.h ?? b.lettre);
 function Batons({ k, serie, lib, valeur = (x) => x.v, titre = (x) => '', hachure = () => false, on = () => false, hauteur = 120, attrs = null }) {
   const [i, setI] = React.useState(null);
   const L = Array.isArray(serie) ? serie : [];
@@ -78,14 +80,14 @@ function Batons({ k, serie, lib, valeur = (x) => x.v, titre = (x) => '', hachure
           const v = vals[j];
           const h = v == null || !(max > 0) ? 0 : Math.max(v > 0 ? 3 : 0, Math.round((v / max) * (hauteur - 4)));
           return (
-            <button key={j} type="button" className={'svd-baton' + (on(b, j) ? ' on' : '') + (i === j ? ' is-touche' : '')} aria-label={titre(b)}
+            <button key={cleBaton(b)} type="button" className={'svd-baton' + (on(b, j) ? ' on' : '') + (i === j ? ' is-touche' : '')} aria-label={titre(b)}
               onPointerEnter={() => setI(j)} onFocus={() => setI(j)} onBlur={() => setI(null)} onClick={() => setI(j)}>
               <i className={hachure(b) ? 'is-partiel' : ''} style={{ height: h }}/>
             </button>
           );
         })}
       </div>
-      <div className="svd-batons-axe" aria-hidden="true">{L.map((b, j) => <span key={j}>{b.lettre || ''}</span>)}</div>
+      <div className="svd-batons-axe" aria-hidden="true">{L.map((b) => <span key={cleBaton(b)}>{b.lettre || ''}</span>)}</div>
     </div>
   );
 }

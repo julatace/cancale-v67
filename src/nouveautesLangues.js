@@ -415,7 +415,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
   },
   'mes-chiffres': {
-    en: ['My numbers: your stats, all sites', 'Basket, time to sell, profit, countries, favourites: tap any number.'],
+    en: ['My numbers: your stats, all sites', 'Order value, time to sell, profit, countries, favourites: tap any number.'],
     es: ['Mis cifras: tus estadísticas, todos los sitios', 'Cesta, plazo, beneficio, países, favoritos: toca cada cifra.'],
     it: ['I miei numeri: statistiche, tutti i siti', 'Carrello, tempi, profitto, paesi, preferiti: tocca ogni numero.'],
     de: ['Meine Zahlen: deine Statistik, alle Seiten', 'Warenkorb, Dauer, Gewinn, Länder, Favoriten: tippe jede Zahl an.'],
