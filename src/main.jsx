@@ -31,6 +31,7 @@ import { garderCodePartenaire, envoyerClicPartenaire } from './partenaires/lien.
 // adresse ni un contenu), pour « Signaler un problème » (src/lecturesRecentes.js).
 import { installerJournalLectures } from './lecturesRecentes.js';
 installerJournalLectures();
+import { installerLecturesAvance } from './lecturesAvance.js';   // (19 déc., ventes-rapide) posé plus bas, après les exclusions
 import { cleVapid, abonnementAJour } from './vapid.js';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
@@ -322,6 +323,15 @@ const apercuPossible = (() => {
     return !!ls.getItem('vrm_journee_instantane:' + uid);
   } catch (_) { return false; }
 })();
+// (19 déc., ventes-rapide) Les lectures de la base que CET écran a faites à la dernière ouverture partent MAINTENANT, avec la
+// session de l'appareil (src/lecturesAvance.js) : l'app (3 à 4 s à s'exécuter au téléphone) les trouve arrivées au lieu de
+// les lancer après elle. Les mêmes exclusions que l'ouverture instantanée (film, comptable, partenaire, aidant, pages
+// publiques, mode exemple) ; sans session valide, double vérification passée et ouverture déjà faite ici : rien ne part.
+try {
+  if (!(filmDemande || comptableDemande || partenaireDemande || aidantDemande || pageTarifs() || pageDeclare() || exempleActif()) && /^\/(index\.html)?$/.test(window.location.pathname || '/')) {
+    installerLecturesAvance({ base: (import.meta.env && import.meta.env.VITE_SUPABASE_URL) || 'https://lgonxzrzjcqthjtbdpzo.supabase.co' });
+  }
+} catch (_) { /* rien : l'app lit comme avant */ }
 const apercuPeint = apercuPossible
   ? import('./OuvertureInstantanee.jsx').then((m) => m.ouvrirAvecInstantane({ stock: window.localStorage, search: window.location.search || '' })).catch(() => false)
   : Promise.resolve(false);

@@ -62,7 +62,8 @@ const SEUL = process.env.SEUL ? String(process.env.SEUL).split(',') : null;
 const DEBUG = !!process.env.DEBUG;
 try { fs.mkdirSync(SHOTS, { recursive: true }); } catch (_) {}
 
-let base = fabriquer({ comptes: 4, volumeReel: true, annonces: 1000, ...(process.env.BASE_FORME_REELLE ? { formeReelle: true, annoncesNeuves: Number(process.env.BASE_FORME_REELLE) || 6 } : {}) });   // BASE_FORME_REELLE=<n> : N° sous les noms que l'app lit, n annonces neuves par compte
+// (19 déc., ventes-rapide) BASE_COMPTES / BASE_VENTES : une autre échelle (ex. 5 comptes, 4 000 ventes) — diagnostic ; la CI garde 4 et la base d'avant.
+let base = fabriquer({ comptes: Number(process.env.BASE_COMPTES) || 4, volumeReel: true, annonces: 1000, ...(Number(process.env.BASE_VENTES) > 0 ? { ventes: Number(process.env.BASE_VENTES) } : {}), ...(process.env.BASE_FORME_REELLE ? { formeReelle: true, annoncesNeuves: Number(process.env.BASE_FORME_REELLE) || 6 } : {}) });   // BASE_FORME_REELLE=<n> : N° sous les noms que l'app lit, n annonces neuves par compte
 
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d != null && d !== '' ? ' — ' + d : '')); };
