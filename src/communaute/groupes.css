@@ -475,7 +475,7 @@
   --pgp-ombre: var(--n-ombre-carte, 0 1px 2px rgb(0 0 0 / .05), 0 6px 18px -10px rgb(0 0 0 / .18));
   --pgp-hausse: var(--n-vert, #17744A);
 }
-.pgp-ma { margin: 24px 16px 8px; color: var(--gp-encre); }
+.pgp-ma { margin: 24px 0 8px; color: var(--gp-encre); }
 .pgp-ma-tete, .pgp-suivi-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
 .pgp-ma-tete h3 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
 .pgp-lab { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--gp-encre-2); letter-spacing: .005em; }
@@ -521,25 +521,25 @@
 .pgp-rangee-texte { flex: 1 1 auto; min-width: 0; }
 .pgp-rangee-texte b { display: block; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pgp-rangee-texte small { display: block; margin-top: 2px; font-size: 13px; color: var(--gp-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pgp-bloc-reglages .pgp-rangee-texte small { white-space: normal; }
 .pgp-rangee-fin { flex: 0 0 auto; font-size: 14px; font-weight: 600; color: var(--gp-encre); }
-.pgp-defaut { margin: 0; padding: 0 14px 12px 62px; font-size: 13px; color: var(--gp-encre-2); }
-.pgp-reglages { padding: 4px 14px 14px; display: grid; gap: 16px; border-top: 1px solid var(--gp-bord); padding-top: 14px; }
+.pgp-reglages { padding: 4px 14px 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; border-top: 1px solid var(--gp-bord); padding-top: 14px; }
 .pgp-groupe-ctl .pgp-lab { margin-bottom: 8px; }
 .pgp-segments { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: var(--gp-carte-2); }
 .pgp-segments.is-petit { display: inline-grid; grid-template-columns: auto auto; }
-.vrm-communaute .pgp-seg, .pgp-voile .pgp-seg { min-height: 44px; padding: 6px 10px; border-radius: 9px; border: 0; background: transparent; color: var(--gp-encre-2); font: inherit; text-align: center; cursor: pointer;
+.vrm-communaute .pgp-seg, .pgp-voile .pgp-seg { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 44px; padding: 6px 10px; border-radius: 9px; border: 0; background: transparent; color: var(--gp-encre-2); font: inherit; text-align: center; cursor: pointer;
   transition: background-color .18s var(--gp-ease), color .18s ease, box-shadow .18s ease; }
 .pgp-seg b { display: block; font-size: 14px; font-weight: 600; }
 .pgp-seg small { display: block; font-size: 12px; margin-top: 1px; opacity: .85; }
 .pgp-seg.is-pris { background: var(--gp-carte); color: var(--gp-encre); box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 2px 8px -4px rgb(0 0 0 / .18); }
-.pgp-segments.is-petit .pgp-seg { min-height: 36px; padding: 0 14px; position: relative; }
-.pgp-segments.is-petit .pgp-seg::after { content: ''; position: absolute; inset: -4px 0; }
+.pgp-segments.is-petit .pgp-seg { min-height: 44px; padding: 0 16px; }
 .pgp-seg:focus-visible, .pgp-puce:focus-visible { outline: 2px solid var(--gp-encre); outline-offset: 2px; }
 .pgp-puces { display: flex; flex-wrap: wrap; gap: 8px; }
 .vrm-communaute .pgp-puce, .pgp-voile .pgp-puce { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--gp-bord-ctl);
   background: var(--gp-carte); color: var(--gp-encre); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; transition: transform .12s var(--gp-ease), background-color .15s ease; }
 .pgp-puce:active { transform: scale(.97); }
-.pgp-puce.is-pris { background: var(--gp-encre); color: var(--gp-fond); border-color: var(--gp-encre); }
+.pgp-puce.is-pris { background: var(--gp-carte-2); color: var(--gp-encre); border-color: var(--gp-encre-2); box-shadow: inset 0 1px 2px rgb(0 0 0 / .22); }
+.pgp-puce.is-pris svg { opacity: .8; }
 .pgp-cap { text-transform: capitalize; }
 .pgp-ajout { display: flex; gap: 8px; margin-top: 10px; }
 .pgp-ajout input { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--gp-bord-ctl); background: var(--gp-carte); color: var(--gp-encre); font: inherit; font-size: 16px; }

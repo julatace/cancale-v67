@@ -4,7 +4,8 @@ require('./_porte-banc.cjs');
 //  BANC « PARTAGE AVEC LE PROPRIÉTAIRE DU GROUPE » (19 déc. 2026, brouillon 070) — RENDU à 390 px
 //  tactile et 1512 px, SOMBRE (et clair à 390), sur un groupe INVENTÉ.
 //  BANC_PORT=7993 CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/bancs/groupe-partage.cjs
-//  (CAPTURES=dossier : les captures ; BANC_MUTATION=fuite-route|marque-gardee : le faux réaffaibli ⇒ ROUGE)
+//  (CAPTURES=dossier : les captures ; BANC_MUTATION=marque-gardee : la base ne filtre plus les marques ⇒ ROUGE ;
+//   BANC_MUTATION=fuite-route : la base glisse un e-mail, la route doit le retirer ⇒ reste VERT)
 //
 //  Le VRAI api/compte.js (`?mode=communaute`, actions `partage-…` et `pro-…`) est EXÉCUTÉ ; le faux
 //  PostgREST rend ce que rend la 070 (prouvée sur un vrai Postgres par scripts/audit-groupe-partage.cjs).
@@ -226,6 +227,9 @@ const mesures = (pg, sel) => pg.evaluate((s) => {
     if (r.height < 43.5 || r.width < 43.5) petits.push((e.getAttribute('data-pgp-decider') || e.className || e.tagName) + ' ' + Math.round(r.width) + '×' + Math.round(r.height));
   }
   for (const e of c.querySelectorAll('*')) { const r = e.getBoundingClientRect(); if (r.width && r.right > window.innerWidth + 1) deborde.push(e.className || e.tagName); }
+  // Rien ne sort de SA carte (un débordement coupé par `overflow: hidden` ne se voit pas dans la fenêtre).
+  for (const b of c.querySelectorAll('.pgp-bloc, .pgp-carte, .pgp-prog, .pgp-case')) { const rb = b.getBoundingClientRect();
+    for (const e of b.querySelectorAll('*')) { const r = e.getBoundingClientRect(); if (r.width && (r.right > rb.right + 1 || r.left < rb.left - 1)) deborde.push('hors de ' + b.className.split(' ')[0] + ' : ' + (e.className || e.tagName)); } }
   return { petits, deborde: deborde.slice(0, 5), texte: c.innerText };
 }, sel);
 const INTERDITS = ['fuite', 'acheteur_secret', '@exemple.test', 'alice_vinted_secret', 'bruno_vinted_secret', '6A1000'];
@@ -254,7 +258,7 @@ const INTERDITS = ['fuite', 'acheteur_secret', '@exemple.test', 'alice_vinted_se
         dit(choix.length === 2 && Math.abs(choix[0][0] - choix[1][0]) <= 2 && Math.abs(choix[0][1] - choix[1][1]) <= 2 && choix[0][2] === choix[1][2], '« Autoriser » et « Ne pas partager » : même taille, même poids', JSON.stringify(choix));
         dit(!reponses.some((x) => x.action === 'partage-decider' || x.action === 'partage-publier'), 'rien n’est décidé ni envoyé avant son toucher');
         dit(f.petits.length === 0, 'cibles de la feuille ≥ 44 px', f.petits.join(', '));
-        if (largeur < 600) dit(f.deborde.length === 0, 'rien ne déborde à 390 px', f.deborde.join(', '));
+        dit(f.deborde.length === 0, 'rien ne déborde (fenêtre ni carte)', f.deborde.join(', '));
         await pg.click('[data-pgp-personnaliser]');
         await pg.waitForSelector('[data-pgp-reglages]', { timeout: 3000 });
         await pg.click('[data-pgp-marque="adidas"]');
@@ -263,6 +267,7 @@ const INTERDITS = ['fuite', 'acheteur_secret', '@exemple.test', 'alice_vinted_se
         await capture(pg, `feuille-reglages-${tag}`);
         const r2 = await mesures(pg, '[data-pgp-feuille]');
         dit(r2.petits.length === 0, 'cibles des réglages ≥ 44 px', r2.petits.join(', '));
+        dit(r2.deborde.length === 0, 'les réglages tiennent dans leur carte', r2.deborde.join(', '));
         await pg.click('[data-pgp-decider="oui"]');
         await pg.waitForSelector('[data-pgp-carte="partage"]', { timeout: 10000 });
         await pg.waitForFunction(() => true); await pg.waitForTimeout(600);
@@ -295,7 +300,7 @@ const INTERDITS = ['fuite', 'acheteur_secret', '@exemple.test', 'alice_vinted_se
         const lou = await pg.$('[data-pgp-membre-partage="non"]');
         dit(!!lou && /Ne partage pas/.test(s.texte) && /Lou/.test(s.texte), 'Lou (refus) : « Ne partage pas »');
         dit(s.petits.length === 0, 'cibles du suivi ≥ 44 px', s.petits.join(', '));
-        if (largeur < 600) dit(s.deborde.length === 0, 'rien ne déborde à 390 px (suivi)', s.deborde.join(', '));
+        dit(s.deborde.length === 0, 'rien ne déborde (suivi)', s.deborde.join(', '));
         // Inès : Adidas et prix d'achat cachés.
         const ines = B.membres.find((m) => m.nom === 'Inès');
         await pg.click(`[data-pgp-membre="${ines.id}"] [data-pgp-membre-ouvrir], [data-pgp-membre="${ines.id}"][data-pgp-membre-ouvrir]`);
@@ -338,6 +343,7 @@ const INTERDITS = ['fuite', 'acheteur_secret', '@exemple.test', 'alice_vinted_se
         dit(cases.length >= 6 && !cases.some(([, v]) => v === '0 €' && false), 'six cases (ventes, panier, délai, marge, achats, dépensé)', JSON.stringify(cases));
         const m = await mesures(pg, '[data-pgp-ma-progression]');
         dit(m.petits.length === 0, 'cibles de Ma progression ≥ 44 px', m.petits.join(', '));
+        dit(m.deborde.length === 0, 'Ma progression tient dans ses cartes', m.deborde.join(', '));
         dit(erreurs.length === 0, 'aucune erreur de page (Statistiques)', erreurs.join(' | '));
         await ctx.close();
       });

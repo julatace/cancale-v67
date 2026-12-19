@@ -2323,7 +2323,6 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
         <span className="svd-entree-txt"><b>{tr('svd.entree')}</b><span>{tr('svd.entreeSous')}</span></span>
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
       </button>
-      {maProgression}
       {sansPanorama ? null : <div className="vrm-sv-sous-titre" data-sv-sous-titre="">{titrePeriodeStats(b)}{auMemePoint ? <span className="vrm-sv-note"> {tr('stats.memeJour')}</span> : null}</div>}
       {/* (1er déc., Julien : « fais de meilleures stats, je veux que tout soit plus visuel ») LE PANORAMA : les deux
           chiffres de la période en grand (écart en puce, couverture en jauge), l'évolution, puis les trois autres tuiles
@@ -2485,6 +2484,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
           return carte('sv-boost', tr('stats.boostRentable'), droite, corps, { 'data-sv-carte': 'boost', 'data-sv-etat': etat, 'data-sv-boostees': C2 ? C2.b : '', 'data-sv-autres': C2 ? C2.nb : '' });
         })()}
       </div>
+      {maProgression}
       {/* (21 nov., ext. 5.429) « Boosts du mois » : chaque boost relevé par l'extension, pendant contre la même durée avant. */}
       {boostsMois ? <BoostsDuMois base={STUDIO_BASE} {...boostsMois}/> : null}
       <AnnulationsEtNotes b={b} panelOff={panelOff} autres={autresAnnul} sansNotes={sansVintedStats}/>

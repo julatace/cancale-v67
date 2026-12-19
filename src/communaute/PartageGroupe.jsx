@@ -140,10 +140,10 @@ export function FeuilleConsentement({ api, headers, groupe, etat, onFerme, onFai
     <section className="pgp-bloc pgp-bloc-reglages" data-pgp-ouvert={ouvert ? 'oui' : 'non'}>
       <button type="button" className="pgp-rangee" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} data-pgp-personnaliser>
         <span className="pgp-rangee-ic"><Icone nom="reglages" /></span>
-        <span className="pgp-rangee-texte"><b>{tr('gpp.personnaliser')}</b><small data-pgp-resume>{resumeReglages(r)}</small></span>
+        <span className="pgp-rangee-texte"><b>{tr('gpp.personnaliser')}</b><small data-pgp-resume data-pgp-defaut={r.portee === DEFAUT.portee && !r.champs.length && !r.marques.length ? 'oui' : 'non'}>{resumeReglages(r)}</small></span>
         <span className="pgp-rangee-fin">{tr(ouvert ? 'gpp.replier' : 'gpp.modifier')}</span>
       </button>
-      {!ouvert ? <p className="pgp-defaut" data-pgp-defaut>{tr('gpp.defaut')}</p> : <Reglages r={r} setR={setR} marquesConnues={marquesDe(ventes)} />}
+      {ouvert ? <Reglages r={r} setR={setR} marquesConnues={marquesDe(ventes)} /> : null}
     </section>
     {apercu && apercu.ventes ? <p className="pgp-apercu" data-pgp-apercu={apercu.ventes.n}>
       {tr('gpp.apercu', { nom, n: nombre(apercu.ventes.n), ca: apercu.ventes.ca.valeur == null ? '—' : (apercu.ventes.ca.partiel ? tr('gpp.auMoins') + ' ' : '') + eur(apercu.ventes.ca.valeur) })}</p> : null}
@@ -229,7 +229,7 @@ export function Progression({ p, marquesMasquees = 0, champs = [], titre }) {
         sous={champs.includes('prix_achat') ? tr('gpp.prog.masque') : b ? tr('gpp.prog.surN', { k: b.k, n: v.n }) : ''} />
       <Case k="achats" lib={tr('gpp.prog.achats')} val={a ? nombre(a.n) : '—'} tend={p.tendance.achats} />
       <Case k="depense" lib={tr('gpp.prog.depense')} val={a && a.depense.valeur != null ? (a.depense.partiel ? tr('gpp.auMoins') + ' ' : '') + eur(a.depense.valeur) : '—'}
-        sous={champs.includes('prix_achat') ? tr('gpp.prog.masque') : ''} tend={p.tendance.depense} />
+        sous={champs.includes('prix_achat') ? tr('gpp.prog.masque') : ''} tend={champs.includes('prix_achat') ? undefined : p.tendance.depense} />
     </div>
     {marquesMasquees > 0 ? <p className="pgp-note" data-pgp-hors-marques={marquesMasquees}>{tr('gpp.prog.horsMarques', { n: marquesMasquees })}</p> : null}
   </div>;
