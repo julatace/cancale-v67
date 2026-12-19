@@ -123,6 +123,7 @@ const FORMES = (process.env.FORMES || '390-sombre,390-clair,1512-sombre').split(
         const r = b.getBoundingClientRect();
         return { niveau: b.getAttribute('data-voyant'), agit: b.getAttribute('data-voyant-agit'), a: da.getAttribute('data-voyant-diode'), b: db.getAttribute('data-voyant-diode'), h: Math.round(r.height), w: Math.round(r.width), forme: b.getAttribute('data-voyant-forme') };
       }, { A, B });
+      await attendreQue(pg, () => (/P-6000/.test(document.body.innerText) ? true : null));   // la liste chargée avant la photo
       await attendre(1500);
       await photo(pg, `voyant-${nom}`);
       dit(!!v && v.niveau === 'connecte' && v.a === 'vert' && v.b === 'gris', 'V1 le voyant : « connectée », boutique_a en vert, atelier_b en gris', JSON.stringify(v));
