@@ -16007,20 +16007,32 @@ const bilanCmdAVerifier = (o) => cmdLecture({ tus: o && o.transaction_user_statu
 // une place de la file Vinted, une requête à la fois, 403/429 arrête tout (`frein`), compte de l'onglet relu avant
 // d'écrire, profil rendu = celui connu. Complète SEULEMENT si la dernière page annoncée est atteinte (sinon rien ne fait
 // foi : `listePlusRiche` garde la liste rangée). Rend `null` (rien lu), `'abandon'` (compte changé) ou le bilan.
-async function dressingParLaPage(tabId, domain, csrf, knownPid, activeUid0) {
-  const rep = await requeteVinted('page', async () => {
+// UNE série faite dans la page = UNE place de la file Vinted (la file « page »), pour la moisson comme pour le dressing
+// lu d'abord : le même appel, la même file, les mêmes freins. `apres(o)` note ce que la page a rendu.
+async function serieDansLaPage(tabId, domain, func, args, nom, apres) {
+  return requeteVinted('page', async () => {
     try {
-      const res = await executerMain(tabId, async (csrfTok, knownPidArg, __relais) => {
+      const res = await executerMain(tabId, func, args);
+      const o = res && res[0] && res[0].result;
+      if (apres) apres(o);
+      // Le statut que la file regarde : le frein reçu dans la page, sinon « lu ».
+      return { status: (o && o.frein) || (o ? 200 : 0), ok: !!o, out: o || null };
+    } catch (_) { return { status: 0, ok: false, out: null }; }
+  }, { domain }, { m: 'GET', h: 'www', c: nom });
+}
+async function dressingParLaPage(tabId, domain, csrf, knownPid, activeUid0) {
+  const rep = await serieDansLaPage(tabId, domain, async (csrfTok, knownPidArg, __relais) => {
         const fetch = __relais ? __relais.fetch : globalThis.fetch;
         let frein = 0, dernierStatut = 0, jetonPage = '';
         try {
           const RE_J = /^[A-Za-z0-9_\-+/=.:]{16,300}$/;
           const mt = typeof document !== 'undefined' && document.querySelector && document.querySelector('meta[name="csrf-token"]');
           const v = (mt && mt.getAttribute('content')) || ''; if (RE_J.test(v)) jetonPage = v;
+          if (!jetonPage) { const re = /\\?["']CSRF_TOKEN\\?["']\s*:\s*\\?["']([A-Za-z0-9_\-+/=.:]{16,300})\\?["']/; for (const sc of typeof document !== 'undefined' && document.scripts ? document.scripts : []) { const m = re.exec(String(sc.textContent || '')); if (m) { jetonPage = m[1]; break; } } }
         } catch (_) {}
         const get = async (p) => {
           dernierStatut = 0;
-          if (frein) return null;
+          if (frein) { dernierStatut = frein; return null; }
           try {
             const h = { accept: 'application/json' };
             if (jetonPage || csrfTok) h['x-csrf-token'] = jetonPage || csrfTok;
@@ -16047,12 +16059,9 @@ async function dressingParLaPage(tabId, domain, csrf, knownPid, activeUid0) {
           }
         }
         return { who: who || null, listings, listingsComplet, dressingEchec, frein };
-      }, [csrf, knownPid]);
-      const o = res && res[0] && res[0].result;
-      if (o && o.dressingEchec) noterDiag(`lecture_dressing_echec_${Number(o.dressingEchec.statut) || 0}_relais`);
-      return { status: (o && o.frein) || (o ? 200 : 0), ok: !!o, out: o || null };
-    } catch (_) { return { status: 0, ok: false, out: null }; }
-  }, { domain }, { m: 'GET', h: 'www', c: 'dressing-de-visite' });
+      }, [csrf, knownPid], 'dressing-de-visite', (o) => {
+    if (o && o.dressingEchec) noterDiag(`lecture_dressing_echec_${Number(o.dressingEchec.statut) || 0}_relais`);
+  });
   const o = rep && rep.out;
   if (!o) { noterDiag('lecture_dressing_dabord_rien'); return null; }
   const uid = await activeUidForDomain(domain);
@@ -16108,16 +16117,14 @@ async function pageActiveFetch() {
   if (relaisDeLaPage()) {
     dressingTot = await dressingParLaPage(tab.id, domain, csrf, knownPid, activeUid0);
     if (dressingTot === 'abandon') return 'abandon';
-    if (dressingTot && dressingTot.complet) incPage.dressingDeja = true;
+    if (dressingTot && dressingTot.complet) { incPage.dressingDeja = true; incPage.who = dressingTot.who; }
   }
   // ⚠️ 5.162 : toute la série faite dans la page occupe UNE place de la file
   // Vinted (aucune autre requête de l'extension ne part pendant ce temps), et
   // un 429/403 reçu dans la page ARRÊTE la série sur place (`frein`) — avant,
   // la boucle en cours cassait et la suivante repartait : ventes, achats,
   // boîte, porte-monnaie, une trentaine de requêtes après le refus.
-  const rep = await requeteVinted('page', async () => {
-   try {
-    const res = await executerMain(tab.id, async (csrfTok, knownPidArg, incArg, __relais) => {
+  const rep = await serieDansLaPage(tab.id, domain, async (csrfTok, knownPidArg, incArg, __relais) => {
         // Hors de Chrome (sans monde MAIN), ses requêtes partent par la page.
         const fetch = __relais ? __relais.fetch : globalThis.fetch;
         let frein = 0;                        // Vinted a dit « ralentis » : plus rien ne part
@@ -16150,7 +16157,8 @@ async function pageActiveFetch() {
             return await r.json();
           } catch (_) { return null; }
         };
-        const who = await get('/api/v2/users/current');
+        // 5.707 : le profil déjà lu avec le dressing d'abord (relais) n'est pas redemandé (les mêmes requêtes que Chrome).
+        const who = (incArg && incArg.dressingDeja && incArg.who) ? incArg.who : await get('/api/v2/users/current');
         const pid = (who && who.user && who.user.id) || knownPidArg; // repli sur l'id connu
         // ⚠️ TOUTES LES PAGES, pas seulement la premiere. Constate en base : un
         // compte annoncait 604 articles sur 7 pages et l'app n'en voyait que 96
@@ -16335,16 +16343,12 @@ async function pageActiveFetch() {
         //    (`storeReleve`), et le solde s'il le porte.
         const wallet = await get('/api/v2/wallet/invoices/current');
         return { who: who || null, listings: listings || null, listingsComplet, dressingEchec, pid: pid || null, sold: sold || null, bought: bought || null, inbox: inbox || null, boiteStatut, wallet: wallet || null, frein, fin, nouv, casse: casse.slice(0, 4) };
-      }, [csrf, knownPid, incPage]);
-    const o = res && res[0] && res[0].result;
+      }, [csrf, knownPid, incPage], 'moisson-de-visite', (o) => {   // 5.557 : la série lue dans la page (ventes, achats, boîte…) nommée
     if (o && Array.isArray(o.casse)) for (const c of o.casse) if (Array.isArray(c)) noterCasseCommandes(c[0], c[1]);   // 5.502 (#1601)
     // 5.648 : le dressing pas lu se COMPTE (par navigateur, publié dans `ext_appareil_{id}`) — `0` = la page n'a rien rendu (relais muet).
     if (o && o.dressingEchec) noterDiag(`lecture_dressing_echec_${Number(o.dressingEchec.statut) || 0}${relaisDeLaPage() ? '_relais' : ''}`);
     if (o && !o.who) noterDiag(`lecture_profil_echec${relaisDeLaPage() ? '_relais' : ''}`);
-    // Le statut que la file regarde : le frein reçu dans la page, sinon « lu ».
-    return { status: (o && o.frein) || (o ? 200 : 0), ok: !!o, out: o || null };
-   } catch (_) { return { status: 0, ok: false, out: null }; }
-  }, { domain }, { m: 'GET', h: 'www', c: 'moisson-de-visite' });   // 5.557 : la série lue dans la page (ventes, achats, boîte…) nommée
+  });
   const out = rep && rep.out;
   if (!out) return !!(dressingTot && dressingTot.stored);   // 5.707 : le dressing rangé d'abord compte, même si la suite s'est tue
   // On range sous l'uid du COMPTE ACTIF (decode du cookie de session).
