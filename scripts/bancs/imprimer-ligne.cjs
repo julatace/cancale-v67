@@ -198,6 +198,21 @@ async function scenarioT(b, nom, sombre = false) {
     // Compacte : elle laisse au titre de l'article sa place (une touche large le coupait à « Fo… »).
     const place = await pg.evaluate(() => { const r = document.querySelector('[data-vn-rang="v:9301"]'); const t = r && r.querySelector('.n-v3-ligne-titre'); const b = r && r.querySelector('[data-vn-imprimer-ligne]'); return t && b ? { titre: Math.round(t.getBoundingClientRect().width), touche: Math.round(b.getBoundingClientRect().width) } : null; });
     dit(place && place.touche <= 72 && place.titre >= 110, `${nom} : T2b compacte (≤ 72 px), le titre garde au moins 110 px`, JSON.stringify(place));
+    // … et ne couvre aucun texte de la rangée (titre, prix, N° · limite, transporteur), sur CHAQUE rangée qui la porte.
+    const chevauche = await pg.evaluate(() => {
+      const coupe = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+      const out = [];
+      for (const r of document.querySelectorAll('[data-vn-rang]')) {
+        const b = r.querySelector('[data-vn-imprimer-ligne]'); if (!b) continue;
+        const bb = b.getBoundingClientRect();
+        for (const t of r.querySelectorAll('.n-v3-ligne-titre, .n-v3-ligne-valeur, .n-v3-ligne-sous *, .n-v3-ligne-sous2 *')) {
+          if (b.contains(t) || !t.getClientRects().length || !(t.textContent || '').trim()) continue;
+          if ([...t.getClientRects()].some((x) => x.width > 0 && coupe(bb, x))) out.push(r.getAttribute('data-vn-rang') + ' ' + (t.className || t.tagName) + ' « ' + (t.textContent || '').trim().slice(0, 20) + ' »');
+        }
+      }
+      return out;
+    });
+    dit(chevauche.length === 0, `${nom} : T2c la touche ne couvre aucun texte de sa rangée (titre, prix, N°, limite, transporteur)`, JSON.stringify(chevauche.slice(0, 4)));
     const pret = await attendre(pg, () => { const e = document.querySelector('[data-vn-imprimer-ligne="v:9301"]'); return e && e.getAttribute('data-impr-pret') === '1'; }, null, 30000);
     dit(pret, `${nom} : T3 son PDF est prêt AVANT le toucher (iPhone n'ouvre rien après une attente)`);
     await shot(pg, `${nom}-rangees`);

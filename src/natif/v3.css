@@ -1031,3 +1031,10 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   :root:root:root:root:root body .n-bouton.n-vn-il[data-n-variante].is-fait { background: transparent !important; box-shadow: none !important; border: 1px solid var(--n-v3-trait) !important; color: var(--n-v3-gris) !important; font-weight: 500 !important; }
   :root:root:root:root:root body [data-tt-col="imprimer"] .n-bouton.n-vn-il[data-n-variante] { flex-direction: row !important; border-radius: 999px !important; gap: 6px !important; min-width: 0 !important; padding: 0 12px !important; margin: 0 !important; font: 600 13px/16px var(--n-police) !important; }
 }
+/* (19 déc., clic-partout, revue des captures 390) La touche « Imprimer » de la rangée sort de la ligne du titre : posée en bas à droite,
+   à côté de la ligne du transport (place libre), elle rend au titre et au prix toute la largeur (« Foxtrot Cabas… » coupé à 72 px). La
+   ligne N° · limite et celle du transport gardent 64 px à droite : aucun texte ne passe dessous (banc imprimer-ligne T2b, T2c). */
+@layer vrm-v3 {
+  :root:root:root:root body .n-vt-rang-il.n-v3-ligne[data-vn-rang] > .n-vn-il-bloc { position: absolute !important; right: 0 !important; bottom: 8px !important; z-index: 1 !important; }
+  :root:root:root:root body .n-vt-rang-il.n-v3-ligne[data-vn-rang] :is(.n-v3-ligne-sous, .n-v3-ligne-sous2) { padding-right: 64px !important; box-sizing: border-box !important; }
+}
