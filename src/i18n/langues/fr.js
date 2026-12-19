@@ -288,7 +288,8 @@ import ecran_ebay_europe from './fr/ebayEurope.js';   // (9 déc.) eBay : Europe
 import ecran_parrainage20 from './fr/parrainage.js';   // (25 nov.) le parrainage à 20 %
 import ecran_une_question from './fr/uneQuestion.js';   // (1er déc.) « Une question ? »
 import ecran_avis_clients from './fr/avisClients.js';   // (1er déc.) avis de vrais clients
-import ecran_formule_annuelle from './fr/formuleAnnuelle.js';   // (1er déc.) formule annuelle « 2 mois offerts »
+import ecran_formule_annuelle from './fr/formuleAnnuelle.js';
+import ecran_offres_2025 from './fr/offres2025.js';   // (19 déc.) offres 20 / 25   // (1er déc.) formule annuelle « 2 mois offerts »
 import ecran_ameliorations27 from './fr/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_alertesGroupees from './fr/alertesGroupees.js';   // (30 nov.) les alertes d'Aujourd'hui en une ligne
 import ecran_sites_soignes from './fr/sitesSoignes.js';   // (28 nov.) les pages des sites soignées
@@ -2856,6 +2857,7 @@ export default {
   ...ecran_une_question,
   ...ecran_avis_clients,
   ...ecran_formule_annuelle,
+  ...ecran_offres_2025,
   ...ecran_ameliorations27,
   ...ecran_alertesGroupees,
   ...ecran_sites_soignes,
