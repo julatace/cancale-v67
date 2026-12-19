@@ -15,7 +15,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { tr, nombre, localeCourante, date as dateLoc, ajouterTextes } from '../../i18n/index.js';
+import { tr, nombre, localeCourante, date as dateLoc } from '../../i18n/index.js';
 import { montant } from '../../format.js';
 import { Pourquoi, Feuille } from '../index.js';
 import { GrandChiffre, Lab } from '../v4.jsx';
@@ -25,16 +25,10 @@ import { portailNatif } from '../outils.js';
 import { FermeAuRetourUi, retourDisponible } from '../../ui/retour.jsx';
 import * as S from '../../statsVendeur.js';
 import { TRANCHES_PRIX, tauxVenteMois } from '../../statsVentes.js';
+import { venteParOffre } from '../../statsOffres.js';
 import { lireOffresTxn, lireEnvoisFavoris, lireJournalGestes, evenementsRepublication, lireConversations } from '../../statsVendeurLecture.js';
 import { lireSaisieObjectif, objectifAEnregistrer, progressionObjectif, resteObjectif } from '../../objectifMois.js';
-import fr from '../../i18n/langues/fr/statsVendeur.js';
-import en from '../../i18n/langues/en/statsVendeur.js';
-import es from '../../i18n/langues/es/statsVendeur.js';
-import it from '../../i18n/langues/it/statsVendeur.js';
-import de from '../../i18n/langues/de/statsVendeur.js';
 import '../v4-argent.css';
-
-ajouterTextes({ fr, en, es, it, de });
 
 const Z_PAGE = 18000;
 const CLE_FILTRES = 'vrm_svd_filtres';   // commodité de CET appareil : la période et les filtres retrouvés
@@ -50,7 +44,7 @@ const nomCompte = (k) => { const [p, c] = String(k).split('|'); return c ? (p ==
 const lireFiltres = () => { try { const o = JSON.parse(localStorage.getItem(CLE_FILTRES) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (_) { return {}; } };
 const nomAxe = (axe, k) => (axe === 'compte' ? nomCompte(k) : axe === 'pays' ? nomPays(k) : axe === 'prix' ? libPrix(k) : k);
 const libPrix = (k) => { const i = TRANCHES_PRIX.findIndex((t) => t[2] === k); return i < 0 ? k : tr('svd.prix.' + i); };
-const JOURS_SEM = (i) => { try { return new Date(2024, 0, 1 + i).toLocaleDateString(localeCourante(), { weekday: 'short' }).replace(/\.$/, ''); } catch (_) { return String(i); } };
+const JOURS_SEM = (i) => dateLoc(new Date(2024, 0, 1 + i), { weekday: 'short' }).replace(/\.$/, '') || String(i);   // le 1er janv. 2024 est un lundi : i = 0 lundi
 
 // ── Une case : un nombre, son libellé, sa couverture ; toute la case se touche (≥ 96 px) et ouvre la liste. ──
 function Case({ k, lib, val, sous = '', etat = 'lu', onClick = null, attrs = null, bon = false }) {
@@ -223,8 +217,7 @@ function PageMesChiffres({ onFermer, lignes, releve, extras, stock, benef, objec
   const Off = React.useMemo(() => (Array.isArray(A) ? S.offresConverties(A, offreTxn || null) : A), [A, offreTxn]);
   const filtreArticle = !!(F.marque || F.taille || F.prix || (F.statut && F.statut !== 'tous') || F.compte);
   const Ret = React.useMemo(() => (Array.isArray(A) && b ? S.tauxRetours({ annulees: benef && benef.annulees, arts: A, b, filtreArticle, site: F.site }) : null), [A, b, benef, filtreArticle, F.site]);
-  const compteVinted = F.compte && F.compte.startsWith('Vinted|') ? F.compte.slice(7) : '';
-  const Dep = React.useMemo(() => (vitesse && b && (!F.site || F.site === 'Vinted') && !F.marque && !F.taille && !F.prix ? S.venteAuDepot(vitesse.lignes, { de: b.de, a: b.a, compte: compteVinted }) : null), [vitesse, b, F, compteVinted]);
+  const Dep = React.useMemo(() => (vitesse && b && (!F.site || F.site === 'Vinted') && !F.compte && !F.marque && !F.taille && !F.prix && F.statut === 'tous' ? S.venteAuDepot(vitesse.lignes, { de: b.de, a: b.a }) : null), [vitesse, b, F]);
   const ecoul = React.useMemo(() => {
     if (!R || !b || filtreArticle || F.site || !(b.a > maintenant && b.de <= maintenant)) return null;
     const enLigne = stock && stock.dort && Number.isFinite(Number(stock.dort.total)) ? Number(stock.dort.total) : null;
@@ -234,8 +227,10 @@ function PageMesChiffres({ onFermer, lignes, releve, extras, stock, benef, objec
   // Les lectures qui n'arrivent que quand leur bloc paraît.
   const [envois, refFav] = useQuandVisible(() => (outils.lireTout ? lireEnvoisFavoris(outils) : null), !!outils.lireTout);
   const [journal, refRepub] = useQuandVisible(() => (outils.lireTout ? lireJournalGestes(outils) : null), !!outils.lireTout);
-  const [repubVrm] = [outils.repub === undefined ? null : outils.repub];
-  const [convs, refMsg] = useQuandVisible(() => (outils.lireTout ? lireConversations(outils) : null), !!outils.lireTout);
+  const repubVrm = outils.repub === undefined ? null : outils.repub;
+  // Les conversations pèsent (tous leurs messages) : lues sur SON toucher seulement, une fois (10 min en mémoire).
+  const [msgDemande, setMsgDemande] = React.useState(false);
+  const [convs, refMsg] = useQuandVisible(() => (outils.lireTout ? lireConversations(outils) : null), !!outils.lireTout && msgDemande);
   const AF = React.useMemo(() => (Array.isArray(A) && envois !== undefined && b ? S.ventesApresFavoris({ envois, arts: A, de: b.de, a: b.a }) : envois === undefined ? undefined : null), [A, envois, b]);
   const evRepub = React.useMemo(() => (journal === undefined ? undefined : evenementsRepublication({ journal, repub: repubVrm, items: extras && extras.items })), [journal, repubVrm, extras]);
   const AR = React.useMemo(() => (Array.isArray(tous) && b && Array.isArray(evRepub) ? S.apresGeste({ evenements: evRepub, arts: S.filtrer(tous, { ...F }, offreDe), de: b.de, a: b.a, maintenant }) : evRepub === undefined ? undefined : null), [tous, b, evRepub, F, offreDe, maintenant]);
@@ -265,7 +260,7 @@ function PageMesChiffres({ onFermer, lignes, releve, extras, stock, benef, objec
         : periode === 'perso' ? `${dateLoc(b.de, { day: 'numeric', month: 'short' })} – ${dateLoc(b.a - 1, { day: 'numeric', month: 'short', year: 'numeric' })}`
           : dateLoc(b.de, { month: 'long', year: 'numeric' });
 
-  const moisSerie = Array.isArray(mois) ? mois.map((m) => ({ ...m, v: m.ca, lettre: (() => { try { return new Date(m.de).toLocaleDateString(localeCourante(), { month: 'narrow' }); } catch (_) { return ''; } })() })) : [];
+  const moisSerie = Array.isArray(mois) ? mois.map((m) => ({ ...m, v: m.ca, lettre: dateLoc(m.de, { month: 'narrow' }) })) : [];
   const etatR = lecture ? 'lecture' : 'lu';
 
   // Ce qui marche.
@@ -279,17 +274,19 @@ function PageMesChiffres({ onFermer, lignes, releve, extras, stock, benef, objec
 
   // Objectif du mois.
   const O = objectif && objectif.obj ? objectif.obj : null;
-  const xO = O && objectif.valeurs ? objectif.valeurs[O.type] : null;
+  const xO = O ? objectif.x : null;
   const progO = O ? progressionObjectif(O, xO || null) : null;
   const resteO = progO ? resteObjectif(progO, maintenant) : null;
   const [feuilleObj, setFeuilleObj] = React.useState(false);
   const [saisieO, setSaisieO] = React.useState('');
   const [typeO, setTypeO] = React.useState(O ? O.type : 'ca');
 
+  // « Relier » : SON toucher ouvre la feuille de liaison de CETTE vente (par identité, jamais par ressemblance). La page se ferme
+  // d'abord : la feuille vit dans l'écran des ventes, sous cette page.
   const relier = (a) => {
     const r = outils.relier ? outils.relier(a) : null;
-    if (r && typeof r === 'function') { r(); return; }
-    if (onGo) { onFermer(); onGo('relier'); }
+    onFermer();
+    if (typeof r === 'function') setTimeout(r, 0);
   };
 
   const tetePeriode = (
@@ -368,7 +365,7 @@ function PageMesChiffres({ onFermer, lignes, releve, extras, stock, benef, objec
 
         <div className="svd-grille">
           <Bloc k="marche" titre={tr('svd.b.marche')} phrase={C && C.meilleur ? tr('svd.meilleur', { k: nomAxe(axe, C.meilleur) }) : ''} pourquoi={tr('svd.pq.marche', { n: S.MIN_CLASSER })} large>
-            <div className="svd-axes" role="radiogroup" aria-label={tr('svd.b.marche')}>
+            <div className="stc-b svd-axes" role="radiogroup" aria-label={tr('svd.b.marche')}>
               {['marque', 'taille', 'prix', 'site', 'compte'].map((x) => (
                 <button key={x} type="button" role="radio" aria-checked={x === axe ? 'true' : 'false'} className="stc-puce svd-axe" data-svd-axe={x} onClick={() => setAxe(x)}>{tr('svd.axe.' + x)}</button>
               ))}
@@ -463,13 +460,14 @@ function PageMesChiffres({ onFermer, lignes, releve, extras, stock, benef, objec
 
           <div ref={refMsg} className="svd-ancre">
             <Bloc k="messages" titre={tr('svd.b.messages')} pourquoi={tr('svd.pq.messages')}>
-              <div className="svd-cases svd-cases-2">
+              {!msgDemande ? <button type="button" className="sb-touche svd-touche" onClick={() => setMsgDemande(true)} data-svd-lire-messages="">
+                <IconeV3 nom="message" taille={18}/><span>{tr('svd.lireMessages')}</span></button> : <div className="svd-cases svd-cases-2">
                 <Case k="msg-reponse" lib={tr('svd.c.reponse')} etat={Msg === undefined ? 'lecture' : 'lu'} val={Msg && Msg.medianeMinutes != null ? duree(Msg.medianeMinutes) : null}
                   sous={Msg ? (Msg.medianeMinutes != null ? tr('svd.reponsesN', { n: Msg.k }) : tr('svd.pasAssez')) : tr('svd.pasLu')} attrs={{ 'data-svd-v': Msg && Msg.medianeMinutes != null ? String(Msg.medianeMinutes) : '' }}/>
                 <Case k="msg-vente" lib={tr('svd.c.convVente')} etat={Msg === undefined ? 'lecture' : 'lu'} val={Msg && Msg.tauxVente != null ? pct(Msg.tauxVente) : null}
                   sous={Msg ? (Msg.tauxVente != null ? tr('svd.sur', { k: Msg.finies, n: Msg.avecTx }) : tr('svd.pasAssez')) : ''} attrs={{ 'data-svd-v': Msg && Msg.tauxVente != null ? String(Msg.tauxVente) : '' }}
                   onClick={Msg && Msg.finies && Array.isArray(A) ? () => { const tx = new Set((convs || []).map((c) => c.tx).filter(Boolean)); ouvrirListe('msg', tr('svd.c.convVente'), listeDe(A.filter((a) => a.plateforme === 'Vinted' && tx.has(a.id)))); } : null}/>
-              </div>
+              </div>}
             </Bloc>
           </div>
 
@@ -518,7 +516,7 @@ function PageMesChiffres({ onFermer, lignes, releve, extras, stock, benef, objec
 
       <Feuille ouverte={feuilleObj} onFermer={() => setFeuilleObj(false)} titre={tr('svd.b.objectif')} z={Z_PAGE + 1000} attrs={{ 'data-svd-feuille-objectif': '' }}>
         <div className="svd-form">
-          <div className="svd-axes" role="radiogroup" aria-label={tr('svd.objectifType')}>
+          <div className="stc-b svd-axes" role="radiogroup" aria-label={tr('svd.objectifType')}>
             {['ca', 'benefice', 'ventes'].map((t) => <button key={t} type="button" role="radio" aria-checked={t === typeO ? 'true' : 'false'} className="stc-puce svd-axe" onClick={() => setTypeO(t)} data-svd-objectif-type={t}>{tr('svd.objectif.' + t)}</button>)}
           </div>
           <label className="svd-champ"><span>{typeO === 'ventes' ? tr('svd.objectifNb') : tr('svd.objectifMontant')}</span>
@@ -538,8 +536,7 @@ function PageMesChiffres({ onFermer, lignes, releve, extras, stock, benef, objec
 }
 
 // La vente conclue par offre d'un article, par SA transaction (la règle `venteParOffre`, src/statsOffres.js).
-function offreDeTx(txn, tx) { const t = txn && tx ? txn[String(tx)] : null; return t ? S.offresConverties([{ plateforme: 'Vinted', id: String(tx) }], txn) && venteParOffreSur(t) : null; }
-import { venteParOffre as venteParOffreSur } from '../../statsOffres.js';
+function offreDeTx(txn, tx) { const t = txn && tx ? txn[String(tx)] : null; return t ? venteParOffre(t) : null; }
 function useQuandVisibleSimple(lire) {
   const [v, setV] = React.useState(undefined);
   React.useEffect(() => { let vivant = true; Promise.resolve().then(lire).then((x) => { if (vivant) setV(x == null ? null : x); }, () => { if (vivant) setV(null); }); return () => { vivant = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
