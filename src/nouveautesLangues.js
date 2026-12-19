@@ -34,6 +34,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['El transportista correcto en cada venta', 'Leído en tu etiqueta: DHL, GLS, Vinted Go, Chronopost.'],
     it: ['Il corriere giusto su ogni vendita', 'Letto sulla tua etichetta: DHL, GLS, Vinted Go, Chronopost.'],
     de: ['Der richtige Versanddienst bei jedem Verkauf', 'Vom Etikett gelesen: DHL, GLS, Vinted Go, Chronopost.'],
+  'photos-nettes-ventes': {
+    en: ['Sharp sales photos', 'The largest known size, never a stretched thumbnail.'],
+    es: ['Fotos de ventas nítidas', 'El mayor tamaño conocido, nunca una miniatura ampliada.'],
+    it: ['Foto delle vendite nitide', 'La dimensione più grande nota, mai una miniatura ingrandita.'],
+    de: ['Scharfe Verkaufsfotos', 'Die größte bekannte Größe, nie ein vergrößertes Vorschaubild.'],
   },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],

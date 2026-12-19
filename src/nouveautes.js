@@ -56,6 +56,7 @@ export const NOUVEAUTES = Object.freeze([
   // (19 déc., transporteur-juste) Julien : « j'ai fait une vente sur DHL […] tu appelles ça GLS » ; « on ne peut pas avoir transporteur inconnu ».
   { id: 'transporteur-juste', date: '2026-12-19', titre: 'Le bon transporteur sur chaque vente', phrase: 'Lu sur ton bordereau : DHL, GLS, Vinted Go, Chronopost.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vr-transport]' },
   // (18 déc., republier-choix, ext. 5.705 `repubchoix`) Julien : « demander si elle veut que VRM publie tout de suite ou […] brouillon ».
+  { id: 'photos-nettes-ventes', date: '2026-12-19', titre: 'Photos des ventes nettes', phrase: 'La plus grande taille connue, jamais une vignette agrandie.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'republier-choix', date: '2026-12-18', titre: 'Republier : tout de suite ou brouillon', phrase: 'Un toucher : en ligne vite, après ton délai, ou brouillon.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (18 déc., ebay-direct-defaut) Julien : « Active les notifications eBay en temps réel » — allumé par défaut, éteignable.
   { id: 'ebay-direct-defaut', date: '2026-12-18', titre: 'eBay en direct, allumé pour tous', phrase: 'Ventes, offres et questions eBay arrivent tout de suite.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-edirect-choix]' },

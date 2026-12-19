@@ -2147,7 +2147,7 @@ import { VueAchatsCapsule } from "./natif/ecrans/VueAchatsCapsule.jsx";   // (8 
 import "./design/accessibilite.css";   // (17 nov.) audit WCAG 2.1 AA : focus double, encre claire sur le bleu, 44 px — `@layer vrm-a11y`, nommée AVANT vrm-verre (index.html)
 // (11 nov., lot visuels-reseaux) src/visuelsReseaux.js — (11 déc., demarrage-30ko) chargé au geste « Visuel réseaux » (`vrm:visuels`), plus au démarrage.
 import { enregistrerGaleries, ouvrirVisionneuse, galerieDe, origineVignette } from "./visionneuse.js";
-import { noterPhotos, photoPour, largeurPhoto, besoinAffiche, FACTEUR_RETINA } from "./photoTaille.js";   // (23 nov., photos-nettes)
+import { noterPhotos, photoPour, largeurPhoto, besoinAffiche, facteurEcran, ecouterTailles } from "./photoTaille.js";   // (23 nov., photos-nettes)
 import { noterSuspens } from "./journalSuspens.js";
 import { EcransGardes, noterNavigationSimple, useVivant, estCache, useEcranGardeMontre, generationDonnees, AGE_MAX_CACHE_MS } from "./ecransGardes.jsx";
 import { numDataGardable, numDataFrais } from "./histoireGardee.js";   // (17 nov., lot vitesse-cache) l'histoire des N° gardée entre deux fiches
@@ -13312,7 +13312,8 @@ function PhotoVinted({ mieux, ...props }) {
   const wStyle = props.style && typeof props.style.width === 'number' ? props.style.width : 0;
   const hStyle = props.style && typeof props.style.height === 'number' ? props.style.height : 0;
   if (photosVinted.estPhotoVinted(src0)) noterPhotos(src0);
-  const depart = wStyle > 0 ? photoPour(src0, FACTEUR_RETINA * Math.max(wStyle, hStyle * 0.72)) : src0;
+  const besoinStyle = wStyle > 0 ? Math.ceil(facteurEcran() * Math.max(wStyle, hStyle * 0.72)) : 0;
+  const depart = besoinStyle > 0 ? photoPour(src0, besoinStyle) : src0;
   const [monte, setMonte] = React.useState(() => ({ de: src0, url: MIEUX_CHARGEE.get(src0) || null }));
   const essai = React.useRef({ de: null, vus: new Set() });
   if (essai.current.de !== src0) essai.current = { de: src0, vus: new Set() };
@@ -13328,6 +13329,19 @@ function PhotoVinted({ mieux, ...props }) {
     im.src = url;
   }, [src0, courant]);
   React.useEffect(() => { if (mieux && mieux !== courant && largeurPhoto(mieux) > (largeurPhoto(courant) || 0)) precharger(mieux); }, [mieux, courant, precharger]);
+  // (19 déc., lot photos-nettes-ventes) Le besoin MESURÉ (px réels) est gardé : quand le registre apprend plus tard une
+  // plus grande taille du MÊME fichier (transaction, coffre lus après le montage), la photo la précharge — avant, elle
+  // gardait la vignette 150x210 de « Mes ventes » pour toujours. Toujours une adresse LUE, jamais fabriquée.
+  const besoinMesure = React.useRef({ de: src0, px: 0 });
+  if (besoinMesure.current.de !== src0) besoinMesure.current = { de: src0, px: 0 };
+  const suivre = React.useRef(null);
+  suivre.current = () => {
+    const besoin = Math.max(besoinMesure.current.px, besoinStyle);
+    if (!(besoin > 0) || !(besoin > (largeurPhoto(courant) || 0))) return;
+    const cand = photoPour(courant, besoin);
+    if (cand && cand !== courant) precharger(cand);
+  };
+  React.useEffect(() => (photosVinted.estPhotoVinted(src0) ? ecouterTailles(() => suivre.current && suivre.current()) : undefined), [src0]);
   const onLoad0 = props.onLoad;
   const surCharge = React.useCallback((e) => {
     try {
@@ -13335,7 +13349,8 @@ function PhotoVinted({ mieux, ...props }) {
       if (im && im.getBoundingClientRect && photosVinted.estPhotoVinted(courant)) {
         const r = im.getBoundingClientRect();
         let fit = 'cover'; try { fit = (window.getComputedStyle(im).objectFit || 'fill'); } catch (_) {}
-        const besoin = besoinAffiche(r.width, r.height, im.naturalWidth, im.naturalHeight, fit === 'contain' || fit === 'scale-down' ? 'contain' : 'cover');
+        const besoin = besoinAffiche(r.width, r.height, im.naturalWidth, im.naturalHeight, fit === 'contain' || fit === 'scale-down' ? 'contain' : 'cover', facteurEcran());
+        if (besoin > 0 && besoinMesure.current.de === src0) besoinMesure.current.px = Math.max(besoinMesure.current.px, besoin);
         if (besoin > im.naturalWidth) { const cand = photoPour(courant, besoin); if (cand && cand !== courant) precharger(cand); }
       }
     } catch (_) {}
