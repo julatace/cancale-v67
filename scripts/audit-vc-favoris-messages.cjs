@@ -90,6 +90,12 @@ if (process.argv.includes('--prouve')) {
     ['canalMesureeSaute', 'src', "if (refus && rep.etape === 'channel' && rep.canal !== 'page' &&", "if (false &&"],
     ['recetteAvecIds', 'inject', "const ids = [['acheteur', m[1]], ['produit', m[2]], ['vendeur', vendeur]];", "const ids = [['acheteur', m[1]], ['produit', m[2]]].filter(() => false);"],
     ['robotLuCapteMuet', 'src', "    if (!coupe) sansRejet(robotLu(plateforme, c, sorte, parId.size, connu ? nouveaux.length : null), 'robot_lu');   // 5.621 (`robotlu`)\n", ''],
+    // 5.711 (19 déc.) : « Relire mes articles », le message proposé.
+    ['listeAdresseDevinee', 'inject', "      if (!derniereListeVc) return fin({ statut: 0, quoi: 'annonces', erreur: 'liste-pas-vue', moi: moiId });\n", "      if (!derniereListeVc) derniereListeVc = 'https://apiv2.vestiairecollective.com/users/me/product-listings?offset=0&limit=48';\n"],
+    ['listeUnePage', 'src', "    off += n;\n    if (!n ||", "    off += n; break;\n    if (!n ||"],
+    ['listePauseIgnoree', 'src', "  if (st === 403 || st === 429 || rep.defi === true) { await poserPauseVc(st || 403); if (rep.defi === true)", "  if (false) { await poserPauseVc(st || 403); if (rep.defi === true)"],
+    ['listeCaptureIgnoree', 'inject', "        noteAnnonces(u2.href, JSON.stringify(r.json));\n", ''],
+    ['defautPasDit', 'src', "defaut: v.length === 1 && v[0] === VCF_DEFAUT.versions[0] };", "defaut: false };"],
   ];
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-vc-favoris-messages-'));
   let tous = true;
@@ -177,6 +183,8 @@ function chrome2(bus, opts = {}) {
     if (e === 'active') return etat.nego[p] ? { status: 200, body: { data: { id: '9001', type: 'negotiation' } } } : { status: 404, body: { message: 'Not found' } };
     if (e === 'offre') { const c = JSON.parse(b || '{}'); return { status: 200, body: { data: { id: '9100' + appels.length, type: 'negotiation', price: { cents: c.offerInWholeNumber * 100, currency: 'EUR' }, minOffer: { cents: etat.bornes.min }, maxOffer: { cents: etat.bornes.max }, isAccepted: false, isClosed: false, lastEvent: { action: 'offer' }, userMessage: 'Votre offre a été envoyée.' } } }; }
     if (/\/users\/me\?/.test(u)) return { status: 200, body: { data: { id: MOI, type: 'user' } } };
+    // 5.711 : « Mes articles » PAGINÉ comme Vestiaire (48 par page, `meta.count` = le total) quand `listeTout` est posée.
+    if (etat.listeTout && /\/users\/me\/product-listings\?/.test(u)) { const q = new URL(u).searchParams; const off = Number(q.get('offset')) || 0, lim = Number(q.get('limit')) || 48; return { status: etat.statutListe || 200, body: { data: etat.listeTout.slice(off, off + lim), meta: { count: etat.listeTout.length, offset: off } } }; }
     if (u === URL_LISTE) return { status: 200, body: { data: [annonce(ART, 24900), annonce(ART2, 15000, 'sold')], meta: { count: 2, offset: 0 } } };
     if (/stream-chat\.com\/channels\?/.test(u)) return { status: 201, body: { channels: [] } };
     return { status: 404, body: { message: 'introuvable' } };
@@ -678,6 +686,42 @@ async function principal() {
   }
   // ── V9 : l'app.
   const app = fs.readFileSync(F.app, 'utf8');
+  // ── V17 (5.711, 19 déc., Julien : « ça n'a jamais marché, ça ne propose rien ») — mesuré sur la base : les j'aime portaient
+  //    sur des articles jamais relus par « Mes articles » ; le panneau les taisait. La page relit « Mes articles » EN ENTIER, à
+  //    l'adresse qu'ELLE a demandée (seul `offset` change), et les j'aime apparaissent ; le message proposé est signalé « défaut ».
+  {
+    const ART3 = '66669055';
+    const tout = Array.from({ length: 60 }, (_, i) => annonce(i === 55 ? ART3 : String(66669000 + i), 10000 + i * 100));
+    const W = systeme({ listeTout: tout });
+    await W.ch.page('GET', `${API}/users/me${Q}`, { 'x-vc-auth': SECRET }); await attendre(30);
+    await W.ch.page('GET', URL_LISTE, { 'x-vc-auth': SECRET }); await attendre(80);       // SA page : la 1re page seulement (48)
+    W.ch.etat.cloche = [carteAime(P1, ART3)];
+    W.fond.lignes.vrm_crm_exclus = { liste: [] };
+    await W.panneau('vcFavLire');
+    const L0 = await W.panneau('vcFavListe');
+    dit(L0 && L0.ok && L0.sansArticle === 1 && !(L0.rangees || []).some((x) => x.produit === ART3), 'V17 · avant : le j’aime d’un article de la page 2 est compté « pas encore lu » (sansArticle = 1), pas montré', JSON.stringify(L0 && { s: L0.sansArticle, n: L0.total }));
+    dit(L0 && L0.reglages && L0.reglages.defaut === true && L0.reglages.versions.length === 1, 'V17 · rien d’écrit par lui : le message proposé est marqué « défaut » (le panneau le montre dans SA langue)', JSON.stringify(L0 && L0.reglages));
+    const n0 = W.ch.appels.length;
+    const RA = await W.panneau('vcFavAnnonces');
+    const lec = W.ch.appels.slice(n0).filter((a) => /product-listings/.test(a.u));
+    const memeAdresse = lec.every((a) => { const x = new URL(a.u), y = new URL(URL_LISTE); x.searchParams.delete('offset'); y.searchParams.delete('offset'); return x.href === y.href; });
+    dit(RA && RA.ok === true && RA.lus === 60 && lec.length === 2 && /offset=0/.test(lec[0].u) && /offset=48/.test(lec[1].u) && memeAdresse && lec.every((a) => a.m === 'GET' && a.h['x-vc-auth'] === SECRET && a.cred === 'include'),
+      'V17 · « Relire mes articles » : la PAGE relit Mes articles en entier (offset 0 puis 48), à SON adresse, SES en-têtes, une GET à la fois', JSON.stringify({ RA, u: lec.map((a) => a.u.replace(API, '')) }));
+    dit(W.ch.appels.slice(n0).every((a) => a.m === 'GET'), 'V17 · relire n’écrit rien chez Vestiaire', JSON.stringify(W.ch.appels.slice(n0).filter((a) => a.m !== 'GET').map((a) => a.e)));
+    const L1 = await W.panneau('vcFavListe');
+    const r1 = (L1 && L1.rangees || []).find((x) => x.cle === `${P1}-${ART3}`);
+    dit(L1 && L1.sansArticle === 0 && r1 && r1.cochable === true && r1.prix === 155, 'V17 · après : la personne apparaît, cochable, article et prix lus', JSON.stringify(L1 && { s: L1.sansArticle, r1 }));
+    const S0 = systeme({ listeTout: tout });
+    await S0.ch.page('GET', `${API}/users/me${Q}`, { 'x-vc-auth': SECRET }); await attendre(30);
+    const k0 = S0.ch.appels.length;
+    const R0 = await S0.panneau('vcFavAnnonces');
+    dit(R0 && R0.ok === false && R0.code === 'liste-pas-vue' && /Mes articles/.test(R0.raison) && !S0.ch.appels.slice(k0).some((a) => /product-listings/.test(a.u)), 'V17 · la page n’a jamais demandé Mes articles : AUCUNE adresse devinée, le geste dit (« ouvre Mes articles »)', JSON.stringify(R0));
+    const P429 = systeme({ listeTout: tout, statutListe: 429 });
+    await P429.ch.page('GET', `${API}/users/me${Q}`, { 'x-vc-auth': SECRET }); await attendre(30);
+    P429.ch.etat.statutListe = 200; await P429.ch.page('GET', URL_LISTE, { 'x-vc-auth': SECRET }); await attendre(60); P429.ch.etat.statutListe = 429;
+    const R4 = await P429.panneau('vcFavAnnonces');
+    dit(R4 && R4.ok === false && R4.code === 'vc-pause' && P429.fond.store.vrmPauseVc, 'V17 · 429 de Vestiaire en relisant : pause posée, rien d’autre', JSON.stringify({ R4, p: P429.fond.store.vrmPauseVc }));
+  }
   dit(/vcfavmessages: '5\.642\.0'/.test(app), 'V9 · l’app connaît la capacité `vcfavmessages` (5.642.0 : refus dits par étape, connexion Stream morte reprise)');
   dit(/robotlu: '5\.642\.0'/.test(app), 'V9 · l’app connaît la capacité `robotlu` (5.642.0 : le robot dit ce que chaque lecture a écrit)');
 }

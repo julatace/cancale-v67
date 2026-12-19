@@ -5513,7 +5513,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       return true;
     }
     // 5.459 : VESTIAIRE · J'AIME — la liste, la cloche relue, les réglages, l'envoi sur SON clic, l'arrêt (compte de l'onglet).
-    if (msg && msg.from === 'vrm-badge' && /^vcFav(Liste|Lire|Reglages|Envoyer|Arreter|Etat)$/.test(String(msg.action || ''))) {
+    if (msg && msg.from === 'vrm-badge' && /^vcFav(Liste|Lire|Annonces|Reglages|Envoyer|Arreter|Etat)$/.test(String(msg.action || ''))) {
       vcFavPanneau(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
@@ -57336,10 +57336,28 @@ async function lireClocheVcFav(compte) {
 //    EN ENTIER à l'adresse qu'elle a elle-même demandée (seul `offset` change), page par page, budget de LECTURE du compte,
 //    1,2 à 3 s au hasard entre deux pages, 403/429/défi ⇒ pause ; chaque page suit le chemin de la capture ordinaire.
 const VCF_ANNONCES_PAGES = 12;
+// UNE page, par l'onglet Vestiaire de CE compte (celui des j'aime) : Tout arrêter, sécurité du compte, pause, budget de lecture.
+async function lirePageAnnoncesVc(compte, offset) {
+  try { if ((await toutArreteDepuis(null)) > 0) return { ok: false, code: 'tout-arrete' }; } catch (_) { return { ok: false, code: 'stockage' }; }
+  { const rb = await secuRobotDit('vestiaire', compte); if (rb) return { ok: false, code: rb.code || 'secu' }; }
+  if (await pauseVc()) return { ok: false, code: 'vc-pause' };
+  const ot = await ongletVestiaire(compte);
+  if (!ot.ok) return { ok: false, code: ot.code || 'onglet' };
+  const L = await compterLecture('vc:' + compte, LECTURES_MAX_HEURE);
+  if (!L || !L.ok) return { ok: false, code: 'budget' };
+  let rep = null;
+  try { rep = await avecDelai(chrome.tabs.sendMessage(ot.tabId, { from: 'vrm-fond', action: 'vcLecture', quoi: 'annonces', compte: String(compte), offset: Math.max(0, Math.floor(Number(offset) || 0)) }, { frameId: 0 }), 35000, null); } catch (_) { rep = null; }
+  if (!rep || rep.ok !== true) return { ok: false, code: 'muet' };
+  const st = Number(rep.statut) || 0;
+  if (st === 403 || st === 429 || rep.defi === true) { await poserPauseVc(st || 403); if (rep.defi === true) await secuObserver('vestiaire', compte, { status: st || 403, defi: true }); return { ok: false, code: 'vc-pause', statut: st }; }
+  if (rep.erreur) return { ok: false, code: String(rep.erreur).slice(0, 30) };
+  if (String(rep.moi || '') !== String(compte)) return { ok: false, code: 'autre-compte' };
+  return Object.assign({}, rep, { ok: true });
+}
 async function lireAnnoncesVcFav(compte) {
   let off = 0, lus = 0, total = null, pages = 0, fin = false;
   while (pages < VCF_ANNONCES_PAGES) {
-    const r = await vcLecture(compte, 'annonces', LECTURES_MAX_HEURE, { offset: off });
+    const r = await pariteUneLecture(() => lirePageAnnoncesVc(compte, off));
     if (!r || !r.ok) {
       const code = (r && r.code) || 'muet';
       if (pages > 0 && code === 'budget') break;                       // la suite attendra : ce qui est lu est rangé
