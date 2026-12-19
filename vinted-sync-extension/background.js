@@ -45959,8 +45959,6 @@ async function importerAnnonces(uid, acc, st) {
   let out = null, n = 0, complet = false;
   for (let p = 1; p <= DRESSING_PAGES_GARDE_FOU; p++) {
     if (p === 1) {
-      const l2 = await importLusHeure(uid);
-      if (l2 === null || l2.length >= IMPORT_MAX_HEURE) { st.pause = { jusqua: l2 && l2.length ? Math.min(...l2) + 3600000 : Date.now() + 15 * 60000, cause: 'rythme' }; return n; }
       const refus = await gardeLecture(uid, acc, 'import');
       if (refus) { await refusImport(st, uid, refus); return n; }
       await noterImportLu(uid);
