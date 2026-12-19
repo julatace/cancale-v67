@@ -348,6 +348,10 @@ begin
     insert into public.vrm_gp_journal (groupe, membre, proprietaire, evenement)
       select new.id, c.membre, c.proprietaire, case when new.ferme_le is not null and old.ferme_le is null then 'groupe-ferme' else 'proprietaire-change' end
         from public.vrm_gp_consentements c where c.groupe = new.id and c.decision = 'autorise';
+    -- Un consentement est donné à UNE personne : propriétaire changé ou groupe fermé ⇒ il s'arrête
+    -- (même si l'ancien propriétaire revient, la question est reposée).
+    update public.vrm_gp_consentements c set decision = 'arrete', decide_le = pg_catalog.now()
+     where c.groupe = new.id and c.decision = 'autorise';
     for o in select c.membre from public.vrm_gp_consentements c where c.groupe = new.id order by 1 loop
       perform public.vrm_gp_purger(o);
     end loop;
