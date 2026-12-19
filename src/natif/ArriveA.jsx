@@ -35,7 +35,7 @@ export function ArriveA({ d, geste = null, itineraire = '', Icon = null, logo = 
         {tete}
         <div className="n-aa-nom n-aa-gris">{tr('aa.inconnu')}</div>
         <div className="n-aa-phrase">{phrase}</div>
-        {libGeste ? (g.url
+        {libGeste && (g.url || onGeste) ? (g.url
           ? <a className="sb-touche n-aa-btn" href={g.url} target="_blank" rel="noopener noreferrer" data-aa-action="geste">{ic(g.cle === 'vinted' ? 'sortir' : 'sync', 16)}<span>{libGeste}</span></a>
           : <button type="button" className="sb-touche n-aa-btn" onClick={onGeste || undefined} data-aa-action="geste">{ic('sync', 16)}<span>{libGeste}</span></button>) : null}
       </section>

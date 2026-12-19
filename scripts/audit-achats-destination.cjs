@@ -213,6 +213,15 @@ const vintedDe = (escrow) => (req) => {
       dit(R.gesteDestination({ site: 'vinted', ext: 'retard', lien: 'https://www.vinted.fr/inbox/1' }).cle === 'extension', 'extension en retard : la mettre à jour (aucune page ne servirait)');
       dit(R.gesteDestination({ site: 'leboncoin', ext: 'ok' }).cle === 'aucun' && R.gesteDestination({ site: 'outil', ext: 'ok' }).cle === 'aucun', 'un autre site, un outil : AUCUN geste (l’extension ne peut pas le lire)');
       try { fs.unlinkSync(fichier); } catch (_) { /* rien */ }
+      // ── W : l'app LIT les nouveaux scalaires et rend la case dans la fiche de suivi d'un achat (commentaires retirés) ──
+      const racine = path.join(path.dirname(REGLE_APP), '..');
+      const sansCom = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+      const lireSrc = (f) => { try { return sansCom(fs.readFileSync(path.join(racine, f), 'utf8')); } catch (_) { return ''; } };
+      const compta = lireSrc('src/ecrans/Comptabilite.jsx');
+      const fen = lireSrc('src/natif/ecrans/AchatsSuivi.jsx');
+      dit(['ri:meta->>relaisPointId', 'rh:meta->>relaisHoraires', 'rs:meta->>relaisSorte', 'lv:meta->>livraison'].every((k) => compta.includes(k)), "W1 l'app lit l'identifiant, les horaires, la sorte et la livraison en scalaires (meta->>), jamais select=data");
+      dit(/destination:\s*\(\(\)\s*=>\s*\{\s*try\s*\{[\s\S]{0,1500}?destinationAchat\(\{\s*prevu:\s*pr,\s*arrive:\s*ar,\s*outil:\s*ou/.test(compta) && /gesteDest:\s*gesteDestination\(\{[^}]*extSait\('achatsdest'\)/.test(compta), "W2 chaque ligne d'achat porte SA destination (règle par identité) et le geste, selon l'extension (achatsdest)");
+      dit(/<ArriveA\s+d=\{[^}]*l\.destination/.test(fen) && /itineraireDestination\(l\.destination/.test(fen), 'W3 la fiche « Suivi du colis » rend la case « Arrive à » et son itinéraire');
     });
   } finally {
     try { fs.unlinkSync(BG); } catch (_) { /* rien */ }

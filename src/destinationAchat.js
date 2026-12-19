@@ -91,9 +91,10 @@ export function destinationAchat({ prevu = null, arrive = null, outil = null, tr
 //    l'extension la lit) — et sans rien ouvrir, l'extension la lit seule à la visite suivante ;
 //  · achat Vinted, extension absente ou en retard : la mettre à jour (aucune page ne servirait) ;
 //  · un autre site, un outil, un import : aucun geste (aucune page ne le donne à l'extension) — dit.
-export function gesteDestination({ site = 'vinted', ext = 'absente', lien = '' } = {}) {
+//  `lienExt` : le lien d'installation pour CE navigateur (vide ⇒ aucun bouton, la phrase seule).
+export function gesteDestination({ site = 'vinted', ext = 'absente', lien = '', lienExt = '' } = {}) {
   if (site !== 'vinted') return { cle: 'aucun', raison: 'site' };
-  if (ext !== 'ok') return { cle: 'extension', raison: ext === 'retard' ? 'retard' : 'absente' };
+  if (ext !== 'ok') return { cle: 'extension', raison: ext === 'retard' ? 'retard' : 'absente', ...(typeof lienExt === 'string' && /^(\/|https:\/\/)/.test(lienExt) ? { url: lienExt } : {}) };
   if (lien && /^https:\/\/www\.vinted\.[a-z.]+\//.test(lien)) return { cle: 'vinted', url: lien, raison: 'page' };
   return { cle: 'attendre', raison: 'visite' };
 }
