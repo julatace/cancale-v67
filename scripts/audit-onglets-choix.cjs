@@ -16,16 +16,20 @@ const MUTATIONS = {
   'defaut-change': ["export const ONGLETS_DEFAUT = Object.freeze(['journee', 'paires', 'ventes', 'achats', 'compta']);", "export const ONGLETS_DEFAUT = Object.freeze(['journee', 'paires', 'achats', 'ventes', 'compta']);"],
   'plus-absent': ["export const plusNecessaire = (ids, ctx = contexte) => !contientTout(ids, ONGLETS_DEFAUT) && !contientTout(ids, defautDe(ctx));", 'export const plusNecessaire = (ids, ctx = contexte) => false;'],
   // (13 déc., revue navigation n° 1) la règle d'avant : « Plus » dès qu'un des cinq d'aujourd'hui manque, même dans la barre eBay.
-  'plus-sans-contexte': ["export const plusNecessaire = (ids, ctx = contexte) => !contientTout(ids, ONGLETS_DEFAUT) && !contientTout(ids, defautDe(ctx));", 'export const plusNecessaire = (ids, ctx = contexte) => !contientTout(ids, ONGLETS_DEFAUT);'],
+  // (19 déc.) « plus-sans-contexte » retirée : la barre par défaut est la même pour tous (defautDe = ONGLETS_DEFAUT), la mutation
+  // ne change plus rien (équivalente) ; sa règle — aucun « Plus » sans raison — reste tenue par « plus-absent » et D1/G8.
   'site-jamais-pris': ["if (!s.groupe) { siteEnCours = maintenant - s.at < 4000 && groupe ?", "if (!s.groupe) { siteEnCours = false && groupe ?"],
   'site-jamais-efface': ['if (s.groupe !== groupe) { siteEnCours = null; direSite(); }', 'if (false) { siteEnCours = null; direSite(); }'],
   'six-places': ['export const PLACES_BARRE = 5;', 'export const PLACES_BARRE = 6;'],
   // (19 déc., onglets-sites) ancres suivies sur le code d'aujourd'hui (horsBarre et defautDe lisent la règle des sites, `ebay` se pose seul).
-  'retire-injoignable': ['export const horsBarre = (ids, ctx = contexte) => IDS_ONGLETS.filter((id) => !ids.includes(id) && ongletPermis(id, ctx));', 'export const horsBarre = (ids, ctx = contexte) => [];'],
+  'retire-injoignable': ['export const horsBarre = (ids) => IDS_ONGLETS.filter((id) => !ids.includes(id) && ongletPermis(id));', 'export const horsBarre = (ids) => [];'],
   'ancien-ecrase': ['if (ra !== rb) return ra > rb ? a : b;', 'if (ra !== rb) return b;'],
-  'ebay-ignore': ["export const defautDe = (ctx = contexte) => (ctx && ctx.ebay === true && ongletPermis('ebay', ctx) ? ONGLETS_DEFAUT_EBAY : ONGLETS_DEFAUT);", 'export const defautDe = (ctx = contexte) => ONGLETS_DEFAUT;'],
-  'ebay-pas-prouve': ["? !!(c.ebay === true) : contexte.ebay;", '? !!(c.ebay) : contexte.ebay;'],
-  'ebay-defaut-faux': ["export const ONGLETS_DEFAUT_EBAY = Object.freeze(['journee', 'paires', 'ventes', 'achats', 'ebay']);", "export const ONGLETS_DEFAUT_EBAY = Object.freeze(['journee', 'paires', 'ventes', 'ebay', 'compta']);"],
+  // (19 déc., audit de design §1.4 : « Argent doit rester dans la barre ») les mutations de la barre eBay du 10 déc. (« ebay-ignore »,
+  // « ebay-defaut-faux ») n'ont plus d'objet : la barre eBay est retirée. Elles sont remplacées par la règle d'aujourd'hui, mutée :
+  'ebay-chasse-argent': ["export const defautDe = (ctx = contexte) => (void ctx, ONGLETS_DEFAUT);", "export const defautDe = (ctx = contexte) => (ctx && ctx.ebay === true ? ONGLETS_DEFAUT_EBAY : ONGLETS_DEFAUT);"],
+  'site-dans-barre': ["export const ongletPermis = (id) => !SITES_ONGLETS.includes(id);", "export const ongletPermis = (id) => true;"],
+  'sites-jamais': ["export const sitesEspaces = (ctx = contexte) => (regleOngletsSites(ctx) === 'parSite' ? [...ctx.sites] : []);", "export const sitesEspaces = (ctx = contexte) => [];"],
+  'sites-un-seul': ["  return s.length >= 2 ? 'parSite' : 'aucun';", "  return s.length >= 1 ? 'parSite' : 'aucun';"],
 };
 if (arg === '--mutation') {
   const { execFileSync } = require('child_process');
@@ -93,13 +97,21 @@ const sans = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\
       'B3 le catalogue porte les cinq d\'aujourd\'hui, Stock, Messages, E-mails et les espaces eBay, Leboncoin, Vestiaire, Vinted', CAT);
 
     // ── C. retiré ⇒ joignable par « Plus » ─────────────────────────────────────
+    const gm0 = () => (app.match(/function groupesMenu\([\s\S]*?\n}\n/) || [''])[0];
     let perdu = null;
     for (const id of CAT) {
       const ids = M.barreDe({ barre: CAT.filter((x) => x !== id).slice(0, 4) }).ids;
+      // (19 déc.) un SITE n'est jamais dans la barre ni dans « Plus » : il est dans le groupe « Sites » quand il vend sur plusieurs sites (C1b).
+      if (M.SITES_ONGLETS.includes(id)) { if (ids.includes(id) || M.horsBarre(ids).includes(id)) { perdu = 'site dans la barre : ' + id; break; } continue; }
       if (!ids.includes(id) && !M.horsBarre(ids).includes(id)) { perdu = id; break; }
     }
-    dit(!perdu, 'C1 tout écran hors de la barre est dans « Plus » (horsBarre)', perdu);
-    const gm = (app.match(/function groupesMenu\([\s\S]*?\n}\n/) || [''])[0];
+    dit(!perdu, 'C1 tout écran hors de la barre est dans « Plus » (horsBarre) ; un site n’y est jamais', perdu);
+    { const P2 = { ebay: true, sites: ['ebay', 'leboncoin', 'vestiaire', 'vinted'] }, U1 = { ebay: false, sites: ['vinted'] };
+      const ok = eq(M.sitesEspaces(P2), ['ebay', 'leboncoin', 'vestiaire', 'vinted']) && eq(M.sitesEspaces(U1), []) && eq(M.sitesEspaces({ sites: null }), [])
+        && eq(M.sitesEspaces({ sites: ['leboncoin', 'vinted'] }), ['leboncoin', 'vinted']);
+      dit(ok && /const groupeSites = /.test(gm0()) && /\.\.\.groupeSites, \.\.\.v4/.test(gm0()) && /\.\.\.tete, \.\.\.groupeSites/.test(gm0()),
+        'C1b (19 déc.) le groupe « Sites » (Plus, colonne) : les sites prouvés à partir de deux, rien pour un seul ou pas su', M.sitesEspaces(P2)); }
+    const gm = gm0();
     dit(/horsBarre\(barre\.ids\)/.test(gm) && /cle: 'plus'/.test(gm) && /action: 'modifier'/.test(gm),
       'C2 le Menu (= « Plus ») pose en tête les écrans hors de la barre et « Modifier »');
     dit(/ongletsNatifs\.push\(\{ cle:ID_PLUS/.test(app) && /id0===ID_PLUS\?'menu'/.test(app), 'C3 la place « Plus » de la barre ouvre le Menu');
@@ -134,10 +146,12 @@ const sans = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\
     dit(/\{tab==='espace_ebay'&&/.test(app) && /chargerEspaceEbay/.test(lire('src/onglets/EspaceEbayChoix.jsx') || '') && /repli/.test(lire('src/onglets/EspaceEbayChoix.jsx') || ''),
       'F6 l\'onglet eBay : l\'espace eBay à la demande, sinon Ventes · eBay (jamais blanc)');
 
-    // ── G. (10 déc., Julien : « tu n'as pas fait un onglet dédié pour eBay ») eBay RELIÉ ⇒ la barre par défaut porte eBay ──
-    const EB = ['journee', 'paires', 'ventes', 'achats', 'ebay'];
-    const g1 = M.barreDe(null, { ebay: true });
-    dit(eq(g1.ids, EB) && g1.plus === false, 'G1 eBay relié, rien posé ⇒ Aujourd\'hui · Annonces · Ventes · Achats · eBay (5 places, sans « Plus »)', g1);
+    // ── G. (10 déc., Julien : « tu n'as pas fait un onglet dédié pour eBay ») eBay RELIÉ ⇒ la barre par défaut portait eBay. ⚠️ (19 déc.,
+    //    onglets-sites + audit de design §1.4, « Argent doit rester dans la barre » : avec 4 sites l'onglet eBay chassait Argent) G1, G5
+    //    et G8 jugent la règle d'aujourd'hui : la barre est la même pour tous, l'espace eBay est dans le groupe « Sites » (C1b).
+    const EB = ['journee', 'paires', 'ventes', 'achats', 'compta'];
+    const g1 = M.barreDe(null, { ebay: true, sites: ['ebay', 'vinted'] });
+    dit(eq(g1.ids, EB) && g1.plus === false, 'G1 eBay relié, rien posé ⇒ la barre de tous, Argent compris (5 places, sans « Plus »)', g1);
     const g2 = M.barreDe({ barre: ['journee', 'ventes', 'compta'] }, { ebay: true });
     dit(eq(g2.ids, ['journee', 'ventes', 'compta']), 'G2 un choix POSÉ gagne toujours, même avec eBay relié', g2);
     for (const [nom, c] of [['pas su (undefined)', undefined], ['null', null], ['« 1 »', { ebay: '1' }], ['faux', { ebay: false }]]) {
@@ -146,7 +160,7 @@ const sans = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\
     M.poserContexteOnglets({ ebay: 'oui' });
     dit(eq(M.barreDe(null).ids, barreApp), 'G4 le contexte n\'est vrai que PROUVÉ (ebay === true)', M.barreDe(null).ids);
     M.poserContexteOnglets({ ebay: true });
-    dit(eq(M.barreDe(null).ids, EB) && M.ordreLaterale(null).includes('compta') && M.ordreLaterale(null).includes('ebay'), 'G5 le contexte posé suit chaque lecteur (barre, colonne de l\'ordinateur avec eBay ET Argent)', M.ordreLaterale(null));
+    dit(eq(M.barreDe(null).ids, EB) && M.ordreLaterale(null).includes('compta') && !M.ordreLaterale(null).includes('ebay'), 'G5 eBay relié : la barre et la tête de la colonne gardent Argent, sans site', M.ordreLaterale(null));
     M.poserContexteOnglets({ ebay: false });
     const hook = (app.match(/function useEbayRelieBarre\([\s\S]*?\n}\n/) || [''])[0];
     dit(/if \(!Array\.isArray\(comptesEbay\)\) return;/.test(hook) && /!c\.implicite/.test(hook) && /useEbayRelieBarre\(comptesEbay\)/.test(app),
@@ -155,9 +169,10 @@ const sans = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\
     // ── G8 (13 déc., revue navigation n° 1) eBay relié : RÉORDONNER la barre eBay garde ses 5 écrans, sans « Plus » ; l'aperçu de
     //    « Modifier » est la barre elle-même (jamais un recalcul sans le contexte).
     const EBC = { ebay: true };
-    for (const [nom, l] of [['Annonces ⇄ Ventes', ['journee', 'ventes', 'paires', 'achats', 'ebay']], ['eBay en 2e', ['journee', 'ebay', 'paires', 'ventes', 'achats']], ['telle quelle', EB]]) {
+    // (19 déc.) une barre eBay POSÉE avant : eBay sort, Argent revient à la suite, sans « Plus » (rien n'est perdu).
+    for (const [nom, l, att] of [['Annonces ⇄ Ventes', ['journee', 'ventes', 'paires', 'achats', 'ebay'], ['journee', 'ventes', 'paires', 'achats', 'compta']], ['eBay en 2e', ['journee', 'ebay', 'paires', 'ventes', 'achats'], ['journee', 'paires', 'ventes', 'achats', 'compta']], ['telle quelle', EB, EB]]) {
       const b = M.barreDe({ barre: l }, EBC);
-      dit(eq(b.ids, l) && b.plus === false, `G8 eBay relié, ${nom} : les 5 écrans restent, sans « Plus »`, b);
+      dit(eq(b.ids, att) && b.plus === false, `G8 eBay relié, ${nom} : 5 écrans, Argent dedans, sans « Plus »`, b);
     }
     M.poserContexteOnglets({ ebay: true });
     const g8 = E.ajouterA([...EB], 'garage'); const bg8 = M.barreDe({ barre: g8 });

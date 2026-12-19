@@ -17,12 +17,13 @@ const { pathToFileURL } = require('url');
 const MUTATIONS = {
   // la règle des sites
   'un-site-onglets': ['src/ongletsChoix.js', "return s.length >= 2 ? 'parSite' : 'aucun';", "return s.length >= 1 ? 'parSite' : 'aucun';"],
-  'site-pas-utilise': ['src/ongletsChoix.js', "return r === 'parSite' && ctx.sites.includes(id);", "return r === 'parSite';"],
-  'passu-cache': ['src/ongletsChoix.js', "  if (r === 'passu') return true;\n", "  if (r === 'passu') return false;\n"],
+  'site-pas-utilise': ['src/ongletsChoix.js', "(regleOngletsSites(ctx) === 'parSite' ? [...ctx.sites] : [])", "(regleOngletsSites(ctx) === 'parSite' ? [...SITES_ONGLETS] : [])"],
+  'passu-promet': ['src/ongletsChoix.js', "(regleOngletsSites(ctx) === 'parSite' ? [...ctx.sites] : [])", "(regleOngletsSites(ctx) !== 'aucun' ? [...(ctx.sites || SITES_ONGLETS)] : [])"],
+  'site-dans-barre': ['src/ongletsChoix.js', 'export const ongletPermis = (id) => !SITES_ONGLETS.includes(id);', 'export const ongletPermis = (id, ctx = contexte) => !SITES_ONGLETS.includes(id) || regleOngletsSites(ctx) !== \'aucun\';'],
   'place-perdue': ['src/ongletsChoix.js', '  if (retire) for (const id of ONGLETS_DEFAUT) if (!vus.includes(id)) vus.push(id);\n', ''],
-  'pose-garde': ['src/ongletsChoix.js', 'if (ongletPermis(id, ctx)) vus.push(id); else retire = true;', 'vus.push(id);'],
-  'catalogue-tout': ['src/ongletsChoix.js', '!ids.includes(id) && ongletPermis(id, ctx));', '!ids.includes(id));'],
-  'ebay-seul-onglet': ['src/ongletsChoix.js', "ctx.ebay === true && ongletPermis('ebay', ctx) ?", 'ctx.ebay === true ?'],
+  'pose-garde': ['src/ongletsChoix.js', 'if (ongletPermis(id)) vus.push(id); else retire = true;', 'vus.push(id);'],
+  'catalogue-tout': ['src/ongletsChoix.js', '!ids.includes(id) && ongletPermis(id));', '!ids.includes(id));'],
+  'ebay-chasse-argent': ['src/ongletsChoix.js', 'export const defautDe = (ctx = contexte) => (void ctx, ONGLETS_DEFAUT);', 'export const defautDe = (ctx = contexte) => (ctx && ctx.ebay === true ? ONGLETS_DEFAUT_EBAY : ONGLETS_DEFAUT);'],
   'modifier-ajoute': ['src/onglets/edition.js', "  if (!ongletConnu(id) || !ongletPermis(id) || ids.includes(id)) return false;", "  if (!ongletConnu(id) || ids.includes(id)) return false;"],
   'sites-ecrases': ['src/ongletsChoix.js', "Object.prototype.hasOwnProperty.call(c, 'sites')\n    ?", "true\n    ?"],
   // les preuves
@@ -80,7 +81,7 @@ const fin = () => { for (const f of tmp) { try { fs.unlinkSync(f); } catch (_) {
   let S, O, E, A;
   try { [S, O, E, A] = await Promise.all([pS, pO, pE, pA].map((p) => import(pathToFileURL(p).href))); }
   catch (e) { dit(false, 'les règles se chargent', String(e && e.message)); fin(); }
-  dit(typeof S.sitesUtilises === 'function' && typeof O.regleOngletsSites === 'function' && typeof O.ongletPermis === 'function', 'la règle des onglets de site existe (`sitesUtilises`, `regleOngletsSites`, `ongletPermis`)');
+  dit(typeof S.sitesUtilises === 'function' && typeof O.regleOngletsSites === 'function' && typeof O.ongletPermis === 'function' && typeof O.sitesEspaces === 'function', 'la règle des onglets de site existe (`sitesUtilises`, `regleOngletsSites`, `ongletPermis`)');
   if (typeof S.sitesUtilises !== 'function' || typeof O.regleOngletsSites !== 'function') fin();
 
   // ── LA MATRICE DES PROFILS ──
@@ -109,12 +110,16 @@ const fin = () => { for (const f of tmp) { try { fs.unlinkSync(f); } catch (_) {
     dit(JSON.stringify(sites) === JSON.stringify(p.sites), `${T} P1 sites prouvés ${JSON.stringify(p.sites)}`, sites);
     const ctx = { ebay: p.ebay, sites };
     dit(O.regleOngletsSites(ctx) === p.regle, `${T} P2 règle « ${p.regle} »`, O.regleOngletsSites(ctx));
-    const permis = SITES.filter((s) => O.ongletPermis(s, ctx));
-    const attendus = p.regle === 'passu' ? SITES : p.regle === 'aucun' ? [] : p.sites;
-    dit(JSON.stringify(permis) === JSON.stringify(attendus), `${T} P3 onglets de site permis ${JSON.stringify(attendus)}`, permis);
-    // La barre par défaut (rien posé).
+    // (19 déc., + audit de design §1.4 : « Argent doit rester dans la barre ») la BARRE ne porte jamais un site, quel que soit le profil ;
+    // les espaces de site sont le groupe « Sites » (Plus, colonne), pour qui vend sur deux sites ou plus.
+    const espaces = O.sitesEspaces(ctx);
+    const attEsp = p.regle === 'parSite' ? p.sites : [];
+    dit(JSON.stringify(espaces) === JSON.stringify(attEsp), `${T} P3 groupe « Sites » : ${JSON.stringify(attEsp)}`, espaces);
+    const attendus = [];   // les sites permis DANS LA BARRE : aucun
+    dit(SITES.every((x) => !O.ongletPermis(x, ctx)), `${T} P3b aucun site dans la barre`);
+    // La barre par défaut (rien posé) : la même pour tous, Argent compris.
     const d = O.barreDe(null, ctx);
-    const dAtt = p.ebay && attendus.includes('ebay') ? ['journee', 'paires', 'ventes', 'achats', 'ebay'] : ['journee', 'paires', 'ventes', 'achats', 'compta'];
+    const dAtt = ['journee', 'paires', 'ventes', 'achats', 'compta'];
     dit(JSON.stringify(d.ids) === JSON.stringify(dAtt) && !d.plus, `${T} P4 barre par défaut ${dAtt.join(' · ')}`, d);
     // La barre de Julien (posée avec Vinted) : gardée seulement si Vinted est permis ; sinon la barre d'aujourd'hui, sans « Plus ».
     const b = O.barreDe(POSEE(['journee', 'paires', 'ventes', 'vinted']), ctx);
@@ -126,7 +131,7 @@ const fin = () => { for (const f of tmp) { try { fs.unlinkSync(f); } catch (_) {
     dit(['leboncoin', 'vinted', 'ebay'].every((s) => b2.ids.includes(s) === gardes.includes(s)) && b2.ids.length >= 4, `${T} P6 barre posée avec trois sites ⇒ gardés : ${gardes.join(', ') || 'aucun'}`, b2);
     // « Plus » et « Modifier » n'offrent que les sites permis.
     const hb = O.horsBarre(['journee', 'paires', 'ventes', 'achats'], ctx).filter((id) => SITES.includes(id));
-    dit(JSON.stringify(hb.slice().sort()) === JSON.stringify(attendus.slice().sort()), `${T} P7 « Plus » / « Modifier » offrent ${JSON.stringify(attendus)}`, hb);
+    dit(hb.length === 0, `${T} P7 « Modifier » n’offre aucun site`, hb);
     O.poserContexteOnglets({ ebay: p.ebay, sites });
     const ajout = E.peutAjouter(['journee', 'paires', 'ventes'], 'vinted');
     dit(ajout === attendus.includes('vinted'), `${T} P8 « Modifier » ${attendus.includes('vinted') ? 'peut' : 'ne peut pas'} ajouter Vinted`, ajout);

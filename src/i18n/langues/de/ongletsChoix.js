@@ -2,6 +2,7 @@
 export default {
   "onglets.plus": "Mehr",
   "onglets.plus.groupe": "Weitere Bildschirme",
+  "onglets.sites.groupe": "Plattformen",
   "onglets.modifier": "Bearbeiten",
   "onglets.modifier.titre": "Tabs der Leiste",
   "onglets.termine": "Fertig",

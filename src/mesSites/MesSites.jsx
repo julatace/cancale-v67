@@ -17,7 +17,7 @@ import { Page, Groupe, Rangee, Pourquoi, BoutonIcone, Glyphe, Vide, Bouton, Feui
 import { MarqueSite, nomMarqueSite } from '../plateformes/MarqueSite.jsx';
 import { load, save, useStateCle, useComptesAutresSites, lireCapturesDetail, faitsExtensionApp, useExtVivante, useSansSouris, enTeteSession, useEstProprietaire, AUTH } from '../App.jsx';
 import { lirePlateformes, CLE_PLATEFORMES } from '../plateformesAffichage.js';
-import { regleOngletsSites } from '../ongletsChoix.js';
+import { sitesEspaces } from '../ongletsChoix.js';
 import { exempleActif } from '../modeExemple.js';
 import { CLE_BIEN_DEMARRER } from '../bienDemarrer/regle.js';
 import { carteAMontrer } from '../premiersPas/regle.js';
@@ -88,7 +88,7 @@ export function faireGesteSite(x, g, relire) {
   // Relié : l'ESPACE du site (ses cases : ventes, messages, annonces…) — l'entrée de navigation de chaque site, Leboncoin et Vestiaire compris.
   // (17 déc., train #2226) Chaque lien écrit en entier : audit-liens-ecrans vérifie que chacun mène à un écran qui existe.
   // (19 déc., onglets-sites) Vinted SEUL site prouvé : pas d'onglet Vinted, ses comptes vivent dans Mes comptes (src/ongletsChoix.js).
-  if (g.geste === 'comptes' && x.site === 'vinted' && regleOngletsSites() === 'aucun') return aller('?tab=vintedaccounts');
+  if (g.geste === 'comptes' && x.site === 'vinted' && !sitesEspaces().includes('vinted')) return aller('?tab=vintedaccounts');   // (19 déc.) pas d'espace de site (un seul site, ou pas su) : Mes comptes
   if (g.geste === 'comptes') { const lien = { vinted: '?tab=espace_vinted', leboncoin: '?tab=espace_leboncoin', vestiaire: '?tab=espace_vestiaire', ebay: '?tab=espace_ebay' }[x.site]; return lien ? aller(lien) : undefined; }
   if (g.geste === 'relire') return relire && relire();
   return undefined;

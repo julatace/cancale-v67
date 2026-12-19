@@ -32,25 +32,26 @@ export const SITES_ONGLETS = Object.freeze(['ebay', 'leboncoin', 'vestiaire', 'v
 export const IDS_ONGLETS = Object.freeze(['journee', 'paires', 'ventes', 'achats', 'compta', 'garage', 'messages', 'emails', ...SITES_ONGLETS, 'communaute', 'extension', 'adistance']);
 export const ongletConnu = (id) => IDS_ONGLETS.includes(id);
 // ⚠️⚠️ (19 déc., Julien : « l'onglet Vinted … je sais qu'il sert à rien, on a déjà tout dans l'application … pour les personnes qui
-// ont que Vinted, faire un truc global ; pour les personnes qui ont plusieurs plateformes, des onglets de plateforme ») L'ONGLET D'UN
-// SITE N'EXISTE QUE POUR QUI VEND SUR PLUSIEURS SITES. `contexte.sites` : les sites PROUVÉS (src/sitesUtilises.js : un compte relié
-// ou des données lues), `null` = pas su. La règle (`regleOngletsSites`) :
-//   · pas su ⇒ rien ne change (le comportement d'avant : un site posé reste, le catalogue les offre tous) ;
-//   · un seul site (Vinted seul, même avec 5 comptes ; Leboncoin seul ; eBay seul) ou aucun ⇒ AUCUN onglet de site : la barre est
-//     globale (Aujourd'hui · Annonces · Ventes · Achats · Argent) ; un onglet de site posé avant sort de la barre et sa place revient
-//     aux onglets d'aujourd'hui ; ni « Modifier » ni « Plus » ne l'offrent ; ses comptes vivent dans Plus → Mes comptes ;
-//   · deux sites ou plus ⇒ un onglet par site QU'IL UTILISE (jamais celui d'un site qu'il n'utilise pas).
+// ont que Vinted, faire un truc global ; pour les personnes qui ont plusieurs plateformes, des onglets de plateforme ») + (19 déc.,
+// audit de design §1.4, transmis par le coordinateur : « Argent doit rester dans la barre » — avec 4 sites, l'onglet eBay chassait
+// Argent) LA BARRE DU BAS EST FIXE ET GLOBALE : Aujourd'hui · Annonces · Ventes · Achats · Argent. UN SITE N'Y ENTRE JAMAIS (ni par
+// défaut — la barre eBay du 10 déc. est retirée —, ni posé : un site posé avant sort et sa place revient aux onglets d'aujourd'hui ;
+// « Modifier » ne propose plus de site). LES ONGLETS DE PLATEFORME sont un groupe « Sites » (en tête de Plus au téléphone, dans la
+// colonne de l'ordinateur), et SEULEMENT pour qui vend sur plusieurs sites. `contexte.sites` : les sites PROUVÉS (src/sitesUtilises.js :
+// un compte relié ou des données lues), `null` = pas su. La règle (`regleOngletsSites`) :
+//   · pas su ⇒ aucun groupe « Sites » (rien n'est promis sans preuve ; la dernière réponse lue est gardée sur l'appareil) ;
+//   · un seul site (Vinted seul, même avec 5 comptes ; Leboncoin seul ; eBay seul) ou aucun ⇒ AUCUN espace de site : tout est
+//     global ; ses comptes vivent dans Plus → Mes comptes ;
+//   · deux sites ou plus ⇒ un espace par site QU'IL UTILISE (`sitesEspaces`), jamais celui d'un site qu'il n'utilise pas.
 export function regleOngletsSites(ctx = contexte) {
   const s = ctx && ctx.sites;
   if (!Array.isArray(s)) return 'passu';
   return s.length >= 2 ? 'parSite' : 'aucun';
 }
-export function ongletPermis(id, ctx = contexte) {
-  if (!SITES_ONGLETS.includes(id)) return true;
-  const r = regleOngletsSites(ctx);
-  if (r === 'passu') return true;
-  return r === 'parSite' && ctx.sites.includes(id);
-}
+// Dans la BARRE (et « Modifier ») : jamais un site.
+export const ongletPermis = (id) => !SITES_ONGLETS.includes(id);
+// Le groupe « Sites » (Plus, colonne) : les sites prouvés quand il y en a deux ou plus, sinon rien.
+export const sitesEspaces = (ctx = contexte) => (regleOngletsSites(ctx) === 'parSite' ? [...ctx.sites] : []);
 // (13 déc., Julien : « on peut mettre Vinted dans l'onglet et il y a que les ventes ») un site ⇒ SON espace (src/ecrans/EspaceSite.jsx).
 export const cibleOnglet = (id) => (id === 'ebay' ? 'espace_ebay' : SITES_ONGLETS.includes(id) ? 'espace_' + id : id);
 
@@ -67,8 +68,8 @@ export function listeChoisie(brut, ctx = contexte) {
   if (!l) return null;
   const vus = [];
   let retire = false;
-  for (const x of l) { const id = String(x || ''); if (!ongletConnu(id) || vus.includes(id)) continue; if (ongletPermis(id, ctx)) vus.push(id); else retire = true; }
-  // (19 déc.) Un onglet de site retiré par la règle rend SA place aux onglets d'aujourd'hui (dans leur ordre) : la barre redevient
+  for (const x of l) { const id = String(x || ''); if (!ongletConnu(id) || vus.includes(id)) continue; if (ongletPermis(id)) vus.push(id); else retire = true; }
+  // (19 déc.) Un onglet de site (jamais dans la barre) rend SA place aux onglets d'aujourd'hui (dans leur ordre) : la barre redevient
   // globale au lieu de rester à 3 places et « Plus ».
   if (retire) for (const id of ONGLETS_DEFAUT) if (!vus.includes(id)) vus.push(id);
   if (!vus.length) return null;
@@ -99,8 +100,9 @@ export function poserContexteOnglets(c) {
   try { if (typeof window !== 'undefined') window.dispatchEvent(new Event('vrm:onglets-contexte')); } catch (_) { /* rien */ }
   return true;
 }
-// (19 déc.) eBay relié mais eBay SEUL site prouvé ⇒ pas d'onglet eBay (la règle des sites) : la barre d'aujourd'hui.
-export const defautDe = (ctx = contexte) => (ctx && ctx.ebay === true && ongletPermis('ebay', ctx) ? ONGLETS_DEFAUT_EBAY : ONGLETS_DEFAUT);
+// (19 déc., audit de design §1.4) La barre par défaut est la même pour tous, eBay relié ou non : Argent ne sort jamais. L'espace eBay
+// est dans le groupe « Sites » quand il vend aussi ailleurs. (`ctx` gardé pour les lecteurs qui le passent.)
+export const defautDe = (ctx = contexte) => (void ctx, ONGLETS_DEFAUT);
 
 // LA BARRE à dessiner : { ids (sans « Plus »), plus, perso, auto }. `auto` : 'ebay' quand la barre par défaut porte eBay.
 export function barreDe(brut, ctx = contexte) {
@@ -116,8 +118,8 @@ export function ordreLaterale(brut, ctx = contexte) {
 }
 
 // « Plus » : les écrans du catalogue qui ne sont pas dans la barre (l'ordre du catalogue).
-// (19 déc.) Un onglet de site que la règle n'offre pas (un seul site) n'y est jamais.
-export const horsBarre = (ids, ctx = contexte) => IDS_ONGLETS.filter((id) => !ids.includes(id) && ongletPermis(id, ctx));
+// (19 déc.) Un site n'y est jamais (il est dans le groupe « Sites », `sitesEspaces`).
+export const horsBarre = (ids) => IDS_ONGLETS.filter((id) => !ids.includes(id) && ongletPermis(id));
 
 // L'onglet allumé : l'écran montré s'il est dans la barre, « Plus » s'il n'y est pas (et qu'il y a « Plus »), sinon rien.
 // `groupe` : l'onglet de l'écran montré (App.jsx `groupeBarre`) ; `site` : l'espace de site touché en dernier (sa tâche filtrée).

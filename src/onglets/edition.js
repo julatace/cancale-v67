@@ -5,7 +5,7 @@ import { ongletConnu, ongletPermis, plusNecessaire, PLACES_BARRE } from '../ongl
 
 // Peut-on AJOUTER cet écran à la liste ? 5 places en tout : 4 écrans + « Plus », sauf quand l'ajout rend les cinq d'aujourd'hui.
 export function peutAjouter(ids, id) {
-  if (!ongletConnu(id) || !ongletPermis(id) || ids.includes(id)) return false;   // (19 déc.) un onglet de site hors de la règle ne s'ajoute pas
+  if (!ongletConnu(id) || !ongletPermis(id) || ids.includes(id)) return false;   // (19 déc.) un site n'entre jamais dans la barre (groupe « Sites »)
   const apres = [...ids, id];
   return apres.length <= (plusNecessaire(apres) ? PLACES_BARRE - 1 : PLACES_BARRE);
 }
