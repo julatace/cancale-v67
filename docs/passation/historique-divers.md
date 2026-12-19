@@ -4008,3 +4008,10 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **17 déc. · Ouverture instantanée après une mise en ligne : la copie d'un écran prise par la version d'avant se montre si chacune de ses feuilles existe ici sous le même nom de morceau (`data-css-noms`) et même table de drapeaux — posées d'ici ; sinon l'attente** · `2026-12-17-ouverture-instantanee.md` · geste : aucun.
 - **17 déc. · Objectif du mois : anneau sur Aujourd'hui** (reste à faire, %, jours ; couverture nommée sans « ≥ » ; feuille ; tuile fixe 120 px ; barre fine sous CA retirée) · `2026-12-17-objectif-mois.md` · geste : aucun.
 - **17 déc. · Actions groupées (Annonces)** : Sélectionner, Baisser · Republier · Masquer · Modifier ; porte + file, plancher jamais franchi, aucune suppression · `2026-12-17-actions-groupees.md`.
+## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/lancement-decisions-18dec)
+
+- **17 déc. · L'onglet d'un site en cases carrées** : un nombre vivant par case (propriétaires existants, « — » = pas su), taille fixe, rien ne bouge · `2026-12-17-sites-et-vinted.md`
+- **17 déc. · Annonce publiée sans filigrane : « N° posé tout seul » (décision de Julien)** : plus de question ni de feuille « VRM propose le N° » ; le prochain N° libre, lu et changé dans la fiche ; un N° posé ne change jamais · `2026-12-17-sans-filigrane-seul.md` · geste : aucun.
+- **17 déc. · « Mes sites »** : un site, son état lu (pas su ≠ pas relié), UN geste ; Menu, premiers pas, Aujourd'hui (« × » pour de bon), onglet vide ⇒ « Relier » · `2026-12-17-sites-et-vinted.md`
+- **17 déc. · Traductions : montants (`montant()` par Intl, « €183.00 » en anglais, l'euro jamais converti), 427 dates/nombres sur `localeCourante()` (plus `'fr-FR'` ni la langue du navigateur), titre « Achats » ; garde `audit-traduction-formats` (rouge sur `'fr-FR'`, `undefined`, un formateur figé)** · `docs/audits/2026-12-17-traductions.md` · geste : aucun.
+- **17 déc. · Republier simple** : feuille en 3 écrans (article · ordre dessiné · suivi, « Fait » relu sur la commande) ; éditeur photo comme Photos, filigrane montré jamais enlevé · `2026-12-17-republier-simple.md` · geste : aucun.

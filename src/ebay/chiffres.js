@@ -15,7 +15,7 @@
 //   3. « Le relevé eBay du mois » — les lignes eBay de `ventesDeclarables` (App.jsx, LE propriétaire du CA déclaré :
 //      daté au VERSEMENT, `montantRecuEbay`) d'UN mois, plus la sponsorisation LUE chez eBay (Finances,
 //      `ebay_versements.commandes[n°].autresFrais`). Rien n'est recalculé : le reçu est la somme des montants
-//      que la règle a posés, et il est COMPARÉ au centime à la ligne publiée par Argent (`vinted_urssaf_mois`,
+//      que la règle a posés ; leur prix de vente (`ca`, 18 déc. : CA au brut) est COMPARÉ au centime à la ligne publiée par Argent (`vinted_urssaf_mois`,
 //      `mois[].par.eBay`) — un écart est dit, jamais lissé.
 // « Pas su » ≠ 0 : `undefined` en cours · `null` pas su · valeur lue. Aucun prix n'est produit ici (refusé, §3).
 // Exécuté par scripts/audit-ebay-chiffres.cjs (+ --mutation).
@@ -133,13 +133,15 @@ export function releveMoisEbay({ decl, ym, finances = null, publie = undefined, 
   if (decl === undefined) return undefined;
   if (!decl || !Array.isArray(decl.lignes) || !ym) return null;
   const lignes = [];
-  let cRecu = 0, cFrais = 0, cPub = 0, nPub = 0, nFrais = 0;
+  let cRecu = 0, cFrais = 0, cPub = 0, nPub = 0, nFrais = 0, cCa = 0;
   for (const l of decl.lignes) {
     if (!l || l.plateforme !== 'eBay' || l.ym !== ym) continue;
     const orderId = String(l.id || '').replace(/^ebay:/, '');
     const recu = cts(l.eur), frais = cts(l.frais), pub = pubDe(finances, orderId);
     if (recu == null) continue;   // impossible pour une ligne de la règle (montant sûr) — gardé hors du total si jamais
     cRecu += recu;
+    // (18 déc., décision de Julien — B1) Le CA déclaré publié par Argent est au PRIX DE VENTE (`ca`, avant frais eBay).
+    cCa += cts(l.ca != null ? l.ca : l.eur);
     if (frais != null) { cFrais += frais; nFrais += 1; }
     if (pub != null) { cPub += pub; nPub += 1; }
     lignes.push({ id: l.id, orderId, ts: Number.isFinite(l.ts) ? l.ts : null, tsVente: Number.isFinite(l.tsVente) ? l.tsVente : null, dateeAu: l.declaree ? 'declaration' : (l.dateeAu || 'commande'), titre: str(l.titre), cRecu: recu, cFrais: frais, cPub: pub });
@@ -154,9 +156,9 @@ export function releveMoisEbay({ decl, ym, finances = null, publie = undefined, 
   // Écartées SANS date (remboursement partiel : la règle ne garde pas la date) : leur mois n'est pas su — dites à part.
   const aPartSansMois = (decl.ecartees || []).filter((x) => x && x.plateforme === 'eBay' && x.ts == null).length;
   const pub = publie === undefined ? undefined : publie;
-  const accord = pub == null ? null : (pub.c === cRecu && pub.n === lignes.length);
+  const accord = pub == null ? null : (pub.c === cCa && pub.n === lignes.length);
   return {
-    ym, lignes, n: lignes.length, cRecu, cFrais, nFrais, cPub, nPub,
+    ym, lignes, n: lignes.length, cRecu, cCa, cFrais, nFrais, cPub, nPub,
     pubComplete: nPub === lignes.length, partiel: aPart.length > 0, aPart, aDater, aPartSansMois,
     finances: finances ? 'lu' : 'pasSu', publie: pub, accord,
   };

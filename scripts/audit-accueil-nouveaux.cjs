@@ -23,6 +23,9 @@
 //  `--prouve` : chaque mutation (copie de l'arbre) doit rendre l'audit ROUGE.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+// (18 déc., B6) Le choix de la langue est caché au lancement (src/i18n/index.js `choixLangueOuvert`) : ce contrôle juge les
+// cinq langues, il ouvre le crochet de banc (le verrou lui-même : scripts/audit-langue-lancement.cjs).
+globalThis.__vrmBancLangues = true;
 const path = require('path'), fs = require('fs'), os = require('os');
 const { pathToFileURL } = require('url');
 const { spawnSync } = require('child_process');
@@ -102,7 +105,8 @@ const stock = (init = {}) => { const m = new Map(Object.entries(init)); const ec
     const s2 = stock(); I.langueDepart(s2, { languages: ['en'] }); I.noterLangueDetecteeVue(s2);
     dit(!s2.ecrits.includes(I.CLE_LANGUE) && I.langueDetectee(s2).vu === true, 'L7 « OK » sur l’avis : noté sur l’appareil, jamais comme un choix', s2.ecrits);
     const idx = sansCommentaires(lire('src/i18n/index.js'));
-    dit(/export const langueInitiale = \(\) => langueDepart\(\)\.langue;/.test(idx) && /const l = langueInitiale\(\);/.test(idx), 'L8 le démarrage (`preparerLangue`) passe par `langueDepart`');
+    // (18 déc., B6) Quand le choix de la langue est ouvert (`choixLangueOuvert`) ; caché au lancement ⇒ le français.
+    dit(/export const langueInitiale = \(\) => \(choixLangueOuvert\(\) \? langueDepart\(\)\.langue : 'fr'\);/.test(idx) && /const l = langueInitiale\(\);/.test(idx), 'L8 le démarrage (`preparerLangue`) passe par `langueDepart`');
     // (7 déc.) La RÈGLE : la clé n'est pas dans la liste SYNC_KEYS (elle peut figurer ailleurs, p. ex. CLES_AVANT_COMPTE gardée à la 1re session).
     const syncListe = (app.match(/const SYNC_KEYS = \[[\s\S]*?\];/) || [''])[0];
     dit(!!syncListe && !/vrm_langue_detectee/.test(syncListe), 'L9 la détection reste sur l’appareil (pas dans SYNC_KEYS)');
