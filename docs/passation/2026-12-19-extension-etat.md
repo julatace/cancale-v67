@@ -16,7 +16,7 @@ tout est côté app et serveur.
   (≤ 8 mots) + LE geste qui débloque (`gesteDeblocage` : mettre à jour, ouvrir le site du compte, relier).
 - `src/etatExtension/captures.js` : UNE lecture projetée (`REQUETE_CAPTURES_VOYANT`, scalaires seulement), partagée.
 - `src/etatExtension/VoyantExtension.jsx` : `BoutonVoyant` (tête du téléphone 64 × 44 ; pied de la colonne à l'ordinateur),
-  la feuille (« Maintenant » du robot + une carte par compte), `LigneRelusComptes` (Annonces : « Relu il y a 2 min », 24 px,
+  la feuille (« Maintenant » du robot + une carte par compte), `LigneRelusComptes` (Annonces : « Relu il y a 2 min », 24 px, texte seul,
   dans la ligne du tri au téléphone, en haut du tableau à l'ordinateur).
 - Diodes : vert = peut agir, ardoise = ouvert en lecture / à mettre à jour, gris = fermé ou pas su. Ni rouge ni orange.
 - CSS `src/etatExtension/voyant.css` : les surcharges de taille vivent dans `@layer vrm-v3` (le premier calque déclaré :
