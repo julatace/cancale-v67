@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'imprimer-ligne-19dec': {
+    en: ['Print straight from each sale', 'The label opens on tap, no sheet in the way.'],
+    es: ['Imprime directamente desde cada venta', 'La etiqueta se abre al tocar, sin ficha delante.'],
+    it: ['Stampa direttamente da ogni vendita', 'L’etichetta si apre al tocco, senza scheda davanti.'],
+    de: ['Direkt aus jedem Verkauf drucken', 'Das Etikett öffnet sich beim Tippen, ohne Blatt davor.'],
+  },
   'clic-partout-19dec-2': {
     en: ['Messages: a link opens its site', 'Database unreachable: printing turns off and says why.'],
     es: ['Mensajes: un enlace abre su sitio', 'Base inaccesible: imprimir se apaga y dice por qué.'],

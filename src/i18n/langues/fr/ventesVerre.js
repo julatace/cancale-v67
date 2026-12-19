@@ -169,4 +169,9 @@ export default {
   "bc.imprime": "imprimé",
   "bc.sans.attente": "En attente",
   "bc.sans.ebay": "Sur eBay",
+  "vn.il.imprimer": "Imprimer",
+  "vn.il.imprime": "Imprimé",
+  "vn.il.aria": "Imprimer le bordereau de {titre}",
+  "vn.il.ariaImprime": "Imprimé — réimprimer le bordereau de {titre}",
+  "vn.il.col": "Bordereau",
 };

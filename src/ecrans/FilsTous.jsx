@@ -618,7 +618,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                 avec le geste qui le lève — jamais une liste réduite sans rien qui le dise. */}
             {siteLien && telV4 ? <p className="vrm-ms-site-lien" data-msg-site-lien={siteLien} style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 16px 8px', fontSize: 14, color: C.muted }}>
               <span>{tr('msg.siteLien', { site: NOM_SITE[siteLien] || siteLien })}</span>
-              <button type="button" className="sb-lien" data-msg-site-lien-tout="" onClick={() => { leverSiteMessages(); setSiteLien(''); }} style={{ minHeight: 44, minWidth: 44 }}>{tr('msg.siteLienTout')}</button>
+              <BoutonNatif variante="texte" ajuste onClick={() => { leverSiteMessages(); setSiteLien(''); }} attrs={{ 'data-msg-site-lien-tout': '' }}>{tr('msg.siteLienTout')}</BoutonNatif>
             </p> : null}
             {/* (22 nov., « zéro saut ») Les questions « même fil ? » ne se posent qu'une fois TOUTES les sources lues et les paires des
                 conversations Vinted relues (`pairesLues`) : avant, la liste sans ses N° en proposait 1 050, puis la ligne partait (−52 px). */}

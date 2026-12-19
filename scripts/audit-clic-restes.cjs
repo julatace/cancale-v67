@@ -45,7 +45,7 @@ async function juger(S) {
   dit(/const sitesF = sitesMontresMessages\(siteLien, sitesEffectifs\(/.test(fils), 'M7 Messages filtre sur le site du lien');
   dit(/useState\(\(\) => prendreSiteMessages\(\)\)/.test(fils) && /addEventListener\(EVT_SITE_MESSAGES/.test(fils), 'M8 Messages prend la demande au montage et quand il est déjà ouvert');
   dit(/const poserSites = React\.useCallback\(\(l\) => \{ leverSiteMessages\(\); setSiteLien\(''\); poserSitesRetenu\(l\); \}/.test(fils) && !/onSites=\{poserSitesRetenu\}/.test(fils), 'M9 un toucher sur la rangée des sites lève le filtre du lien');
-  dit(/data-msg-site-lien=\{siteLien\}/.test(fils) && /data-msg-site-lien-tout="" onClick=\{\(\) => \{ leverSiteMessages\(\); setSiteLien\(''\); \}\}/.test(fils), 'M10 au téléphone, le filtre du lien se dit avec « Tout voir »');
+  dit(/data-msg-site-lien=\{siteLien\}/.test(fils) && /onClick=\{\(\) => \{ leverSiteMessages\(\); setSiteLien\(''\); \}\} attrs=\{\{ 'data-msg-site-lien-tout': '' \}\}/.test(fils), 'M10 au téléphone, le filtre du lien se dit avec « Tout voir »');
   // ── S : l'ancien tableau `sales` ──
   try {
     const l = await importer('src/liensEcrans.js', S['src/liensEcrans.js']);

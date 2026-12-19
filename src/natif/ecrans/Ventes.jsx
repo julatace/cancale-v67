@@ -282,6 +282,21 @@ function RondChoix({ r, g }) {
       onChange={() => { if (g && typeof g.basculer === 'function') g.basculer(r.coche.cle); }}/>
     <span className="n-v4-choix-rond" aria-hidden="true"/></label>;
 }
+// (19 déc., Julien : « je voudrais le bouton imprimer à côté de l'article, tu vois. Parce que là, je suis obligé de cliquer ») IMPRIMER
+// SUR LA RANGÉE : une touche compacte (`.sb-touche`, 44 px au doigt) à côté de l'article, seulement quand SON bordereau est prêt (la ligne
+// du lot, `gestes.imprimerLigne`) — le `Bouton` « teinte » du design natif. Le toucher ouvre le PDF lui-même (partage d'iPhone, visionneuse qui imprime seule à l'ordinateur) —
+// jamais la fiche. Imprimé ⇒ la touche se fait discrète, « Imprimé », et réimprime toujours. `data-imprime` : la visionneuse de
+// l'ordinateur s'ouvre AU toucher (« Préparation… »), le geste se voit tout de suite.
+export function BoutonImprimerLigne({ r }) {
+  const f = r && r.gestes && typeof r.gestes.imprimerLigne === 'function' ? r.gestes.imprimerLigne : null;
+  if (!f) return null;
+  const fait = r.bordereau === 'imprime';
+  const titre = r.titre || r.num || '';
+  return <span className="n-vn-il-bloc"><Bouton variante="teinte" ajuste className={'n-vn-il' + (fait ? ' is-fait' : '')} icone={<IconeV3 nom={fait ? 'coche' : 'imprimer'} taille={18}/>}
+    onClick={(ev) => { ev.stopPropagation(); f(ev); }}
+    attrs={{ 'data-imprime': '1', 'data-vn-imprimer-ligne': r.cle, 'data-vn-imprime-ligne': fait ? '1' : '0', 'data-impr-pret': r.gestes.imprimerPret ? '1' : '0',
+      'aria-label': tr(fait ? 'vn.il.ariaImprime' : 'vn.il.aria', { titre }) }}>{tr(fait ? 'vn.il.imprime' : 'vn.il.imprimer')}</Bouton></span>;
+}
 function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierEnTete = false, plusieursComptes = false }) {
   // (10 déc., bugs iPhone) Sous l'en-tête « En route · N », le « En route · » répété sur CHAQUE rangée coupait la date
   // (« En route · vendue il y a … ») : la même phrase sur chaque ligne est UNE phrase, dans l'en-tête (CLAUDE.md §7).
@@ -314,12 +329,15 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
   const sel = !route ? rondSelection(r) : null;
   const cleMot = sel ? motChoix(r) : '';
   // « imprimé » : une petite imprimante après la plaque (le mot pour le lecteur d'écran) — la date limite garde sa place sur la ligne.
-    const imprimeMarque = cleMot && sel.rond ? <span className="n-v4-choix-imprime" data-vn-choix-mot="imprime" title={tr(cleMot)}><IconeV3 nom="imprimer" taille={14}/><span className="n-lu-seul">{tr(cleMot)}</span></span> : null;
+  // (19 déc.) La touche « Imprimer / Imprimé » de la rangée dit déjà l'état : la petite imprimante ne se répète pas (§7).
+  const toucheImpr = !route && r.gestes && typeof r.gestes.imprimerLigne === 'function';
+    const imprimeMarque = cleMot && sel.rond && !toucheImpr ? <span className="n-v4-choix-imprime" data-vn-choix-mot="imprime" title={tr(cleMot)}><IconeV3 nom="imprimer" taille={14}/><span className="n-lu-seul">{tr(cleMot)}</span></span> : null;
   // (12 déc., revue des captures) La limite passe AVANT la raison et ne se coupe jamais ; la raison suit, en un mot court (« En attente »).
   const etatChoix = cleMot && !sel.rond ? <span className="n-v4-choix-mot" data-vn-choix-mot={sel.raison}>{(ech || r.parEmail || (r.delai && r.delai.lu) ? ' · ' : '') + tr(cleMot)}</span> : null;
   return (
     <LigneListe image={vignette(r, Photo, 50)} titre={titreV4(r)} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
       debut={!route && g ? <RondChoix r={r} g={g}/> : null}
+      fin={toucheImpr ? <BoutonImprimerLigne r={r}/> : null}
       // (8 déc., cases-fixes-2 repris pour la v3) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, invisible, à sa
       // place — « N° à poser » puis la plaque arrivaient l'un après l'autre et poussaient l'échéance sous le doigt.
       // (11 déc., banc vestiaire-messages-comptes B) Les ventes de TOUS les sites sont mélangées : la rangée porte le logo de SON
@@ -630,6 +648,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   if (!iconePosee()) poserIcone(Icon);
   const [q, setQ] = React.useState('');
   const [choisie, setChoisie] = React.useState(null);
+  // (19 déc., Julien : « quand j'appuie sur imprimer, ça reste sur l'onglet imprimé et les informations ») Un bordereau qui s'imprime
+  // (rangée ou fiche, `imprimerLigne`) referme la fiche : rien ne reste devant le PDF.
+  React.useEffect(() => { const f = () => setChoisie(null); window.addEventListener('vrm:vn-imprime', f); return () => window.removeEventListener('vrm:vn-imprime', f); }, []);
   const [feuillePlateforme, setFeuillePlateforme] = React.useState(false);
   const [feuilleGestes, setFeuilleGestes] = React.useState(false);
   const [feuilleEbay, setFeuilleEbay] = React.useState(false);   // (9 déc., v4 08) « eBay · Offres, clients »

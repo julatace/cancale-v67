@@ -170,3 +170,23 @@ node scripts/audit-aide-langues.cjs --prouve
 node scripts/bancs/solo-plateformes.cjs ; BANC_MUTATION=autres node scripts/bancs/solo-plateformes.cjs
 node scripts/bancs/plans-solo-pro.cjs ; BANC_MUTATION=horsplan node scripts/bancs/plans-solo-pro.cjs
 ```
+
+## 3e tour — « Imprimer » sur la rangée (demande de Julien, priorité)
+
+Julien : « je voudrais le bouton imprimer à côté de l'article. Parce que là, je suis obligé de cliquer. Et quand j'appuie sur
+imprimer, ça reste sur l'onglet imprimé et les informations et je dois quitter cet onglet-là pour pouvoir voir le truc que je
+dois imprimer ».
+
+| quoi | où |
+|---|---|
+| UNE fonction : `imprimerLigne(cle, ev)` — la ligne du lot de CETTE vente (même identité, mêmes tampons, même papier, même garde des N° §5) ; prêt ⇒ `ouvrirPdfLot` DANS le toucher ; sinon `attendrePuisOuvrir` (visionneuse ouverte au toucher sur ordinateur) ; `{ seule: true }` ⇒ ni « Tout est sorti ? » ni rien d'autre devant ; marqué imprimé à l'ouverture | `src/ecrans/Comptabilite.jsx` (après `reimprimerUn`) |
+| Préparation d'avance au téléphone : une fois le lot prêt, les pages des 6 premiers bordereaux en sont extraites (`extraireBordereaux`, aucune lecture de plus) ; `gestes.imprimerPret` | idem, effet sous `imprimerLigne` |
+| `gestes.imprimerLigne` (toutes plateformes, ligne de lot avec PDF) ; le `gestes.imprimer` de la fiche Vinted passe par elle (sauf compte pro : bordereau + facture, chemin d'avant) ; une vente déjà partie demande toujours d'abord (`confirmerSiDejaParti`) | `rangsEnvoyerNatif` |
+| La touche `.sb-touche` « Imprimer / Imprimé » (44 px), au bout de la rangée (téléphone) et dans la colonne « Bordereau » (ordinateur) ; la petite imprimante « imprimé » et le « Imprimé » de la colonne Statut ne se répètent plus quand elle est là | `src/natif/ecrans/Ventes.jsx` `BoutonImprimerLigne`, `VentesBureau.jsx`, `src/natif/v3.css` |
+| Un bordereau qui s'imprime referme la fiche (téléphone) et le volet (ordinateur) : `vrm:vn-imprime` | `Ventes.jsx`, `VentesBureau.jsx` |
+| La touche figée au toucher (`data-imprime`) est rendue dès que le PDF est ouvert (plus de roue 30 s) | `montrerApres` |
+
+Le glisser « Imprimer » de la rangée (9 déc.) n'est pas touché : il appelle le même geste.
+Banc `scripts/bancs/imprimer-ligne.cjs` (21 contrôles, 390 iPhone et 1512) : vert sur la branche, rouge sur `origin/main`.
+Reste : un bordereau déjà imprimé (hors du lot d'office) n'est pas préparé d'avance au téléphone : son toucher passe par
+« Ouvrir le PDF » (un toucher de plus) ; la première fois, sans papier choisi, la question du papier passe d'abord.
