@@ -17,9 +17,7 @@ import { Pourquoi } from '../Actions.jsx';
 import { friseSuivi, sourcesDeFrise } from '../../achatsKops.js';
 import { AnneauDelai, CopierCode } from './AchatsPieces.jsx';
 import { ArriveA } from '../ArriveA.jsx';
-import { itineraireDestination } from '../../destinationAchat.js';
 // (19 déc.) Plans sur un appareil Apple, sinon Google Maps — lu une fois.
-const APPLE = (() => { try { return /iPhone|iPad|Macintosh/.test(navigator.userAgent || ''); } catch (_) { return false; } })();
 
 const quand = (ms) => { try { return new Date(ms).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
 
@@ -60,20 +58,22 @@ export function FenetreSuivi({ ligne: l, lireFrise = null, onFermer, onCode = nu
           <span className="n-tt-etiquette" data-tt-ton={l.statut === 'retirer' ? 'accent' : 'neutre'} data-ak-suivi-statut={l.onglet || ''}>{tr('ak.onglet.' + (l.onglet || 'averifier'))}</span>
         </div>
 
-        <div className="ak-carte" data-ak-carte-transporteur={(l.transporteur && l.transporteur.cle) || ''}>
+        {/* (19 déc.) Le transporteur s'écrit UNE fois : la carte du suivi seulement s'il y a un n° (jamais une carte « — » seule),
+            et « Arrive à » ne le redit pas alors. Sans n°, c'est « Arrive à » qui le porte. */}
+        {l.suivi ? <div className="ak-carte" data-ak-carte-transporteur={(l.transporteur && l.transporteur.cle) || ''}>
           <span className="ak-carte-logo" aria-hidden="true">{l.transporteur && l.transporteur.logo ? l.transporteur.logo : ic('truck', 20)}</span>
           <span className="ak-carte-texte">
-            <span className="ak-carte-nom">{(l.transporteur && l.transporteur.nom) || '—'}</span>
+            {l.transporteur && l.transporteur.nom && !l.transporteur.raison ? <span className="ak-carte-nom">{l.transporteur.nom}</span> : null}
             <span className="ak-carte-n" data-ak-suivi-n={l.suivi ? l.suivi.n : ''}>{l.suivi ? l.suivi.n : '—'}</span>
           </span>
           {l.suivi ? <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" data-ak-copier-suivi="" aria-label={tr('tableau.copierSuivi', { n: l.suivi.n })} title={copie ? tr('tableau.copie') : tr('tableau.copierSuivi', { n: l.suivi.n })} onClick={copier}>{ic(copie ? 'check' : 'copy', 18)}</button> : null}
           {l.suivi && l.suivi.lien && l.suivi.lien.url ? <a className="ak-suivre" href={l.suivi.lien.url} target="_blank" rel="noreferrer noopener" data-ak-suivre="">{ic('sortir', 16)}<span>{tr('ak.suivre')}</span></a> : null}
-        </div>
+        </div> : null}
 
         {/* (19 déc.) « Arrive à » : le point de CET achat, lu avec SON n° de suivi (src/destinationAchat.js) — « — » si la ligne ne le porte pas.
             À retirer, le code et le QR restent dans la carte du code (un même chiffre n'est jamais écrit deux fois), le point dans la case. */}
-        <ArriveA d={!('destination' in l) ? null : l.destination && l.destination.connu && l.statut === 'retirer' ? { ...l.destination, code: '', qr: '' } : l.destination} geste={l.gesteDest || null} itineraire={l.destination ? itineraireDestination(l.destination, { apple: APPLE }) : ''}
-          Icon={Icon} logo={l.transporteur && l.transporteur.logo && !l.transporteur.raison ? l.transporteur.logo : null} nomTransporteur={l.transporteur && !l.transporteur.raison ? (l.transporteur.nom || '') : ''} attrs={{ 'data-ak-arrive-a': l.cle }}/>
+        <ArriveA d={!('destination' in l) ? null : l.destination && l.destination.connu && l.statut === 'retirer' ? { ...l.destination, code: '', qr: '' } : l.destination} geste={l.gesteDest || null}
+          sansTransporteur={!!l.suivi} Icon={Icon} logo={!l.suivi && l.transporteur && l.transporteur.logo && !l.transporteur.raison ? l.transporteur.logo : null} nomTransporteur={!l.suivi && l.transporteur && !l.transporteur.raison ? (l.transporteur.nom || '') : ''} attrs={{ 'data-ak-arrive-a': l.cle }}/>
 
         {l.statut === 'retirer' ? (
           <div className="ak-carte ak-carte-code" data-ak-carte-code={l.code ? '1' : '0'}>

@@ -6,6 +6,7 @@
 // point, horaires, date limite, code et QR) à UN toucher sous « Détails ». Inconnu : « Point pas encore connu » et UN geste,
 // seulement si l'extension sait lire le point depuis cette page ; « pas su » (lecture en cours ou ratée) : « — ».
 // Props : d (destination, `undefined` = en cours, `null` = pas su), geste, itineraire (lien), Icon, logo (élément), compact.
+import { nomDuPoint, estUneRue, nomTransporteurPoint } from '../achats/pointVerifie.js';   // (19 déc.) le nom vérifié
 import React, { useState } from 'react';
 import { tr } from '../i18n/index.js';
 import './arrive-a.css';
@@ -20,7 +21,7 @@ export const casseLisible = (t) => {
 };
 
 // `nomTransporteur` : le nom montré (« Mondial Relay ») quand l'écran le connaît ; `d.transporteur` reste la clé lue.
-export function ArriveA({ d, geste = null, itineraire = '', Icon = null, logo = null, nomTransporteur = '', compact = false, onGeste = null, attrs = null }) {
+export function ArriveA({ d, geste = null, Icon = null, logo = null, nomTransporteur = '', sansTransporteur = false, compact = false, onGeste = null, attrs = null }) {
   const [ouvert, setOuvert] = useState(false);
   const ic = (n, t = 18) => (Icon ? <Icon name={n} size={t}/> : null);
   const tete = <div className="n-aa-tete">{ic('pin', 15)}<span>{tr('aa.titre')}</span></div>;
@@ -49,6 +50,15 @@ export function ArriveA({ d, geste = null, itineraire = '', Icon = null, logo = 
       </section>
     );
   }
+  // (19 déc.) Le NOM montré passe la vérification du point (src/achats/pointVerifie.js) : une rue n'est jamais un titre — elle
+  // passe en deuxième ligne, le titre devient « Point <transporteur> · <ville> ». À domicile : « À ton adresse », rien d'autre.
+  const domicile = d.sorte === 'domicile';
+  const nomTr = nomTransporteur || nomTransporteurPoint(d.transporteur) || d.transporteur || '';
+  const nv = domicile ? null : nomDuPoint([{ source: d.source || 'vinted', nom: d.nom || '', adresse: d.adresse || '', ville: d.ville || '', cp: d.cp || '' }],
+    { transporteur: d.transporteur || '', nomTransporteur: () => nomTr, ville: d.ville || '', motPoint: (tn) => tr(tn ? 'retraits.point.repliT' : 'retraits.point.repli', { t: tn }) });
+  const nomVu = domicile ? tr('aa.domicile') : (nv && nv.titre) || casseLisible(d.nom);
+  const rueDuNom = nv && nv.repli && d.nom && estUneRue(d.nom, { adresse: d.adresse || '' }) && !String(d.adresse || '').toLowerCase().includes(String(d.nom).toLowerCase()) ? casseLisible(d.nom) : '';
+  const adresseVue = [rueDuNom, d.adresse ? casseLisible(d.adresse) : ''].filter(Boolean).join(', ');
   const sorte = d.sorte === 'consigne' ? tr('aa.sorte.consigne') : d.sorte === 'domicile' ? tr('aa.sorte.domicile') : tr('aa.sorte.relais');
   const details = [
     d.pointId ? { k: 'id', l: tr('aa.d.id'), v: d.pointId } : null,
@@ -63,22 +73,22 @@ export function ArriveA({ d, geste = null, itineraire = '', Icon = null, logo = 
       <div className="n-aa-corps">
         <span className="n-aa-ic" aria-hidden="true">{ic(ICONE[d.sorte] || 'pin', 20)}</span>
         <div className="n-aa-texte">
-          <div className="n-aa-nom" data-aa-nom="">{d.sorte === 'domicile' ? tr('aa.domicile') : casseLisible(d.nom)}</div>
-          {d.adresse ? <div className="n-aa-adresse" data-aa-adresse="">{casseLisible(d.adresse)}</div> : null}
-          <div className="n-aa-meta">
-            {logo ? <span className="n-aa-logo" aria-hidden="true">{logo}</span> : null}
-            <span data-aa-tr="">{nomTransporteur || d.transporteur || tr('aa.transporteurPasDit')}</span>
+          <div className="n-aa-nom" data-aa-nom="" data-aa-nom-repli={nv && nv.repli ? '1' : undefined}>{nomVu}</div>
+          {!domicile && adresseVue ? <div className="n-aa-adresse" data-aa-adresse="">{adresseVue}</div> : null}
+          {domicile ? null : <div className="n-aa-meta">
+            {!sansTransporteur && logo ? <span className="n-aa-logo" aria-hidden="true">{logo}</span> : null}
+            {sansTransporteur ? null : <span data-aa-tr="">{nomTr || tr('aa.transporteurPasDit')}</span>}
             <span className="n-aa-puce" data-aa-sorte-texte="">{sorte}</span>
-          </div>
+          </div>}
           {d.change ? <div className="n-aa-phrase" data-aa-change-texte="">{tr('aa.change')}</div> : null}
         </div>
       </div>
-      <div className="n-aa-actions">
-        {itineraire ? <a className="sb-touche n-aa-btn" href={itineraire} target="_blank" rel="noopener noreferrer" data-aa-action="itineraire">{ic('nav', 16)}<span>{tr('aa.itineraire')}</span></a> : null}
+      {domicile ? null : <div className="n-aa-actions">
+        {/* (19 déc., Julien : « pas un lien vers l'itinéraire ») AUCUN itinéraire, nulle part dans Achats (audit-point-verifie I1). */}
         {details.length || d.qr ? <button type="button" className="sb-touche n-aa-btn" aria-expanded={ouvert ? 'true' : 'false'} onClick={() => setOuvert((x) => !x)} data-aa-action="details">
           {ic(ouvert ? 'chevronHaut' : 'chevronBas', 16)}<span>{tr('aa.details')}</span></button> : null}
-      </div>
-      {ouvert ? (
+      </div>}
+      {ouvert && !domicile ? (
         <dl className="n-aa-details" data-aa-details="">
           {details.map((x) => <div key={x.k} className="n-aa-ligne" data-aa-d={x.k}><dt>{x.l}</dt><dd className={x.code ? 'n-aa-code' : ''}>{x.v}</dd></div>)}
           {d.qr ? <div className="n-aa-ligne" data-aa-d="qr"><dt>{tr('aa.d.qr')}</dt><dd><img className="n-aa-qr" src={d.qr} alt={tr('aa.d.qr')} width="132" height="132" loading="lazy"/></dd></div> : null}

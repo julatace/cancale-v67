@@ -114,6 +114,22 @@ const JOUR = 86400000, MAINTENANT = Date.parse('2026-12-19T12:00:00Z');
   dit(/pointsARetirer\(\{[^\n]*verifierTitre:\s*verifierTitreEcran/.test(cpt), 'E5 l’écran passe la vérification du titre à `pointsARetirer`');
   dit(/sourcesPoint:\s*sourcesPointDe\(x\)/.test(cpt), 'E4 les points de « À retirer » reçoivent la source du transporteur (par SON n°)');
 
+  // ── 4. Aucun itinéraire dans Achats (19 déc., Julien : « pas un lien vers l'itinéraire »), le transporteur une fois, le nom vérifié. ──
+  const lireSrc = (f) => { try { return sansCommentaires(fs.readFileSync(path.join(RACINE, f), 'utf8')); } catch (_) { return null; } };
+  const SURFACES = ['src/natif/ArriveA.jsx', 'src/natif/ArriveAFiche.jsx', 'src/natif/ecrans/AchatsSuivi.jsx', 'src/natif/ecrans/AchatsV3.jsx', 'src/ventes/AchatsVerre.jsx', 'src/natif/RetraitsPoints.jsx'];
+  for (const f of SURFACES) {
+    const t = lireSrc(f); if (t == null) { dit(false, 'I1 ' + f + ' existe'); continue; }
+    dit(!/itineraireDestination\(|lienItineraire\(|data-aa-action="itineraire"|data-va-itineraire|maps\.apple\.com|google\.com\/maps/.test(t), 'I1 aucun itinéraire rendu dans ' + f);
+  }
+  const rp = lireSrc('src/natif/RetraitsPoints.jsx') || '';
+  dit((rp.match(/const lien = '';/g) || []).length >= 2, 'I1 les cartes de points n’ont aucun lien de trajet');
+  const su = lireSrc('src/natif/ecrans/AchatsSuivi.jsx') || '';
+  dit(/\{l\.suivi \? <div className="ak-carte" data-ak-carte-transporteur/.test(su) && !/l\.transporteur\.nom\) \|\| '—'/.test(su), 'I2 la carte du transporteur seulement avec un n° (jamais une carte « — » seule)');
+  dit(/sansTransporteur=\{!!l\.suivi\}/.test(su), 'I2 « Arrive à » ne redit pas le transporteur de la carte du suivi');
+  const aa = lireSrc('src/natif/ArriveA.jsx') || '';
+  dit(/nomDuPoint\(/.test(aa) && /const nomVu = domicile \? tr\('aa\.domicile'\) : \(nv && nv\.titre\)/.test(aa), 'I3 le nom de « Arrive à » passe la vérification du point (jamais une rue en titre)');
+  dit(/domicile \? null : <div className="n-aa-actions">/.test(aa), 'I4 à domicile : « À ton adresse », aucun geste');
+
   console.log(`\n${ok} ✅ · ${ko} ❌`);
   process.exit(ko ? 1 : 0);
 })();
