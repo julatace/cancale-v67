@@ -38,17 +38,28 @@ export const GARDE_MAX_MS = 21 * 24 * H;
 
 // ── LES NOTIONS (liste FERMÉE) : chacune son propriétaire, sa source, sa fenêtre de fraîcheur (documentée) ───────────
 //   fenetre : ms au-delà desquelles une lecture n'est plus actuelle ; null = la notion se juge sur une PREUVE, pas un âge.
+// Chaque notion : sa fenêtre (celle de SON propriétaire) ; d'où elle vient, en commentaire (rien de tout ça ne s'affiche).
+//   annonces : harvest_{compte}_listings (capturedAt) — Annonces · règle « en ligne » (src/comptesLies.js A_RELIRE_MS, 24 h)
+//   ventes : harvest_{compte}_orders_sold (capturedAt) — Ventes · src/comptesLies.js A_RELIRE_MS (24 h)
+//   achats : harvest_{compte}_orders_purchased (capturedAt) — Achats · src/fraicheurPublie.js FRAICHEUR_ACHATS_J (2 j)
+//   colis_envoyer : vrm_colis_aposter (at) — Ventes · src/design/carteChiffres.js PUB_COLIS_MAX_MS (12 h)
+//   colis_retirer : vrm_colis_retirer (at) — Achats · src/design/carteChiffres.js PUB_COLIS_MAX_MS (12 h)
+//   transporteur : vrm_colis_retirer (colis[2] : le transporteur lu) — Achats
+//   retrait : vrm_colis_retirer (colis[1] : arrivée au point ; au-delà de GARDE_MAX_MS = périmé) — Achats
+//   benefice : couverture des prix d’achat des ventes (connus sur total) — Ventes → Argent
+//   sites : Mes sites (src/mesSites/regle.js etatSite : relie · arouvrir · passu) — Mes sites
+//   extension : faits de l’extension (src/mesSites/regle.js etatExtension) — coque
 export const NOTIONS = Object.freeze({
-  annonces:      { fenetre: A_RELIRE_MS, source: 'harvest_{compte}_listings (capturedAt)', proprio: 'Annonces · règle « en ligne » (src/comptesLies.js A_RELIRE_MS, 24 h)' },
-  ventes:        { fenetre: A_RELIRE_MS, source: 'harvest_{compte}_orders_sold (capturedAt)', proprio: 'Ventes · src/comptesLies.js A_RELIRE_MS (24 h)' },
-  achats:        { fenetre: FRAICHEUR_ACHATS_J * 24 * H, source: 'harvest_{compte}_orders_purchased (capturedAt)', proprio: 'Achats · src/fraicheurPublie.js FRAICHEUR_ACHATS_J (2 j)' },
-  colis_envoyer: { fenetre: COLIS_FRAIS_MS, source: 'vrm_colis_aposter (at)', proprio: 'Ventes · src/design/carteChiffres.js PUB_COLIS_MAX_MS (12 h)' },
-  colis_retirer: { fenetre: COLIS_FRAIS_MS, source: 'vrm_colis_retirer (at)', proprio: 'Achats · src/design/carteChiffres.js PUB_COLIS_MAX_MS (12 h)' },
-  transporteur:  { fenetre: null, source: 'vrm_colis_retirer (colis[2] : le transporteur lu)', proprio: 'Achats' },
-  retrait:       { fenetre: null, source: 'vrm_colis_retirer (colis[1] : arrivée au point ; au-delà de GARDE_MAX_MS = périmé)', proprio: 'Achats' },
-  benefice:      { fenetre: null, source: 'couverture des prix d’achat des ventes (connus sur total)', proprio: 'Ventes → Argent' },
-  sites:         { fenetre: null, source: 'Mes sites (src/mesSites/regle.js etatSite : relie · arouvrir · passu)', proprio: 'Mes sites' },
-  extension:     { fenetre: null, source: 'faits de l’extension (src/mesSites/regle.js etatExtension)', proprio: 'coque' },
+  annonces: { fenetre: A_RELIRE_MS },
+  ventes: { fenetre: A_RELIRE_MS },
+  achats: { fenetre: FRAICHEUR_ACHATS_J * 24 * H },
+  colis_envoyer: { fenetre: COLIS_FRAIS_MS },
+  colis_retirer: { fenetre: COLIS_FRAIS_MS },
+  transporteur: { fenetre: null },
+  retrait: { fenetre: null },
+  benefice: { fenetre: null },
+  sites: { fenetre: null },
+  extension: { fenetre: null },
 });
 export const LISTE_NOTIONS = Object.freeze(Object.keys(NOTIONS));
 
