@@ -333,8 +333,8 @@ async function offrePro() {
 }
 // ── (1er déc., lot formule-annuelle) LES FORMULES ANNUELLES : « 2 MOIS OFFERTS » ────────────────────────────
 // Julien (validé le 1er déc.) : Solo et Pro annuels = 10 × le mensuel. La SEULE valeur est celle du mois (PRIX_CGV,
-// PRIX_PRO_CGV) multipliée par `MOIS_PAYES_ANNUEL` (api/_lib/plan-regle.js) : 16,99 € ⇒ 169,90 € / an, 19,99 € ⇒
-// 199,90 € / an. Chez Stripe : deux prix récurrents ANNUELS, clés de recherche `vrm_solo_annuel` et `vrm_pro_annuel`
+// PRIX_PRO_CGV) multipliée par `MOIS_PAYES_ANNUEL` (api/_lib/plan-regle.js) : 20,00 € ⇒ 200,00 € / an, 25,00 € ⇒
+// 250,00 € / an (19 déc.). Chez Stripe : deux prix récurrents ANNUELS, clés de recherche `vrm_solo_annuel` et `vrm_pro_annuel`
 // (geste de Julien, aucun secret). L'option annuelle ne s'OUVRE (et ne se MONTRE) que si le prix existe, est actif et
 // dit exactement ce montant, en euros, une fois par an ; sinon elle reste cachée — jamais un bouton mort.
 export const PRIX_SOLO_ANNUEL_CGV = { centimes: PRIX_CGV.centimes * MOIS_PAYES_ANNUEL, devise: 'eur', intervalle: 'year' };
@@ -935,7 +935,7 @@ async function abonnement(req, res) {
 // 13 novembre (lot 56) : option Solo « compte Vinted vendeur de plus » (3 € / mois, à confirmer).
 // 19 décembre (Julien : « on peut faire 20, et 25 ») : Solo 20,00 € = une plateforme, tous ses comptes ; Pro 25,00 € =
 //   toutes les plateformes ; à l'année 200,00 € / 250,00 € ; plus de compte vendeur de plus — `CGV_PLANS_DEPUIS`.
-const CGV_VERSION = '2026-12-19';   // (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
+const CGV_VERSION = '2026-12-19';   // (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
 // (7 déc., accueil-parfait) La case des CGV chez Stripe, dans la langue de la page de paiement (le lien mène aux CGV de VRM).
 const CASE_CGV_STRIPE = {
   fr: (u) => `J'accepte les [conditions générales de vente de VRM](${u}).`,

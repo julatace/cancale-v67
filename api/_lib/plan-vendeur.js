@@ -3,7 +3,7 @@
 // notifications de vente des autres plateformes ne partent pas. La RÈGLE est celle
 // de l'app (api/_lib/plan-regle.js, importée telle quelle — jamais une copie) ;
 // ici on lit seulement ce que le webhook Stripe a rangé dans la ligne
-// `abonnements` du vendeur (colonnes `plan` et `compte_vendeur`, migration 028).
+// `abonnements` du vendeur (colonnes `plan`, migration 028, et `comptes_vendeurs`, 030).
 //
 // ⚠️ « PAS SU » NE COUPE RIEN : clé de service absente, base injoignable,
 //    migration 028 pas passée (colonne absente), abonnement pas vivant ⇒ la
@@ -45,13 +45,10 @@ export async function regleDuVendeur(owner) {
       memo.set(owner, { v, t: Date.now() });
       return v;
     }
-    // (9 nov., Solo par plateforme) + `comptes_vendeurs` (migration 030) : le compte vendeur
-    // de Leboncoin, eBay, Vestiaire. 030 absente (colonne inconnue) ⇒ relu SANS elle : la règle
-    // Vinted s'applique comme avant, les autres plateformes sont « pas su » (rien bridé).
-    const lire = (cols) => fetchAvecDelai(`${SUPABASE_URL}/rest/v1/abonnements?owner=eq.${encodeURIComponent(owner)}&select=${cols}&limit=1`, { headers: sbCle(SERVICE) });
-    let r = await lire('statut,plan,compte_vendeur,comptes_vendeurs');
-    if (!r.ok && r.status === 400) r = await lire('statut,plan,compte_vendeur');
-    if (!r.ok) return null;                          // 028 absente : colonne inconnue ⇒ pas su
+    // (19 déc., offres 20/25) La plateforme Solo vit dans `comptes_vendeurs.plateforme`
+    // (migration 030). 028 ou 030 absente (colonne inconnue, 400) ⇒ « pas su » : rien n'est bridé.
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/abonnements?owner=eq.${encodeURIComponent(owner)}&select=statut,plan,comptes_vendeurs&limit=1`, { headers: sbCle(SERVICE) });
+    if (!r.ok) return null;
     const j = await r.json();
     if (!Array.isArray(j)) return null;
     const l = j[0];
@@ -63,8 +60,7 @@ export async function regleDuVendeur(owner) {
   return v;
 }
 
-// Vrai seulement quand c'est SÛR : Solo, compte vendeur choisi, et ce compte
-// (son `vinted_user_id`) n'est pas le compte vendeur.
+// Vrai seulement quand c'est SÛR : Solo, plateforme choisie, et ce n'est pas Vinted.
 export async function venteHorsPlanServeur(owner, uid) {
   const r = await regleDuVendeur(owner);
   return venteHorsPlan(r, uid);
