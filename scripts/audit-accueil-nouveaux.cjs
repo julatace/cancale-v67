@@ -52,8 +52,9 @@ if (process.argv.includes('--prouve')) {
     ['« Nouveau » chez un installé', 'src/ecransVus.js', 'if (!neuf) return { v: 1, depuis: at, installe: true, vus: {} };', 'if (!neuf) return { v: 1, depuis: at, installe: false, vus: {} };'],
     ['eBay demande l’extension', 'src/parcoursArrivee.js', "if (r.cle === 'ebay') return [compte, {", "if (r.cle === 'ebay') return [compte, ETAPES_PARCOURS[1], {"],
     ['Leboncoin coché sur le compte vu seulement', 'src/parcoursArrivee.js', "leboncoin: ['lbc_listings', 'lbc_ventes'], vestiaire", "leboncoin: ['lbc_listings', 'lbc_ventes', 'lbc_accounts'], vestiaire"],
-    ['un prix Pro écrit en dur sur /tarifs', 'src/tarifs/Tarifs.jsx', "{offre('pro', PRIX_PRO_MOIS, PRO_OUVERT)}", "{offre('pro', '18,99', PRO_OUVERT)}"],
-    ['/tarifs ne dit plus « Gratuit pour l’instant »', 'src/tarifs/Tarifs.jsx', "{ACCES_OFFERT ? <span className=\"vt-pastille\" data-acces-offert=\"\">{tr('accueil.gratuit')}</span> : null}", ''],
+    ['un prix Pro écrit en dur sur /tarifs', 'src/tarifs/Tarifs.jsx', "{offre('pro', PRIX_PRO_MOIS)}", "{offre('pro', '18,99')}"],
+    ['/tarifs ne dit plus l’essai et le prix', 'src/tarifs/Tarifs.jsx', "<p className=\"vt-etat\" data-offre-essai=\"\">{phraseEssaiPrix(tr, prix)}</p>", ''],
+    ['/tarifs redit « Bientôt » sur Pro', 'src/tarifs/Tarifs.jsx', "        <h2>{OFFRES[cle].nom}</h2>\n", "        <h2>{OFFRES[cle].nom}</h2>\n        <span data-offre-bientot=\"\">{tr('tarifs.cmp.oui')}</span>\n"],
     ['/tarifs sans le lien des CGV', 'src/tarifs/Tarifs.jsx', "['legal.cgv', '/legal/cgv.html'], ", ''],
   ];
   let rate = 0;
@@ -256,10 +257,11 @@ const stock = (init = {}) => { const m = new Map(Object.entries(init)); const ec
     const cgv = lire('public/legal/cgv.html');
     dit(cgv.includes(`${reg.PRIX_MOIS} € par mois`) && cgv.includes(`${reg.PRIX_PRO_MOIS} € par mois`) && cgv.includes(`essai gratuit de ${reg.ESSAI_JOURS} jours`), 'T3 les CGV disent les mêmes prix et le même essai');
     const tf = sansCommentaires(lire('src/tarifs/Tarifs.jsx'));
-    dit(/offre\('solo', PRIX_MOIS, true\)/.test(tf) && /offre\('pro', PRIX_PRO_MOIS, PRO_OUVERT\)/.test(tf) && /OFFRES\[cle\]\.phrase/.test(tf) && /prixCompteSupTexte\(\)/.test(tf), 'T4 montants et phrases LUS (accueil-reglages, OFFRES de plan-regle.js), Pro « bientôt » tant que fermé');
+    // (18 déc., revue des experts, B4) les offres fixées par Julien (CLAUDE.md §3) : ni « bientôt », ni supplément par compte.
+    dit(/offre\('solo', PRIX_MOIS\)/.test(tf) && /offre\('pro', PRIX_PRO_MOIS\)/.test(tf) && /OFFRES\[cle\]\.phrase/.test(tf) && !/prixCompteSupTexte|PRO_OUVERT|data-offre-bientot|vintedPlus/.test(tf), 'T4 montants et phrases LUS (accueil-reglages, OFFRES de plan-regle.js) ; ni « bientôt » ni supplément par compte');
     const dicts = ['fr', 'en', 'es', 'it', 'de'].map((l) => lire(`src/i18n/langues/${l}/tarifs.js`)).join('\n');
     dit(!/\d+[,.]\d\d/.test(tf + dicts), 'T5 aucun montant écrit en dur dans la page ni ses textes');
-    dit(/ACCES_OFFERT \? <span className="vt-pastille" data-acces-offert="">\{tr\('accueil\.gratuit'\)\}/.test(tf) && /editeur === false \? <span data-paiement-ferme="">/.test(tf), 'T6 la vérité du moment : « Gratuit pour l’instant », « Le paiement n’est pas encore ouvert »');
+    dit(/data-offre-essai="">\{phraseEssaiPrix\(tr, prix\)\}/.test(tf) && !/accueil\.gratuit|ACCES_OFFERT/.test(tf) && /data-paiement-ferme="">/.test(tf), 'T6 l’essai et le prix en UNE phrase (src/offrePublique.js, comme l’accueil), jamais « Gratuit pour l’instant » ; « Le paiement n’est pas encore ouvert » tant que l’éditeur est incomplet');
     const ctx = {}; new Function('globalThis', 'window', lire('public/legal/editeur.js'))(ctx, undefined);
     const src = lire('src/tarifs/Tarifs.jsx');
     const k0 = src.indexOf('export function editeurComplet('), k1 = src.indexOf('\n}\n', k0);
