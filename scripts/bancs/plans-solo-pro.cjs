@@ -110,6 +110,14 @@ async function ouvrir(nav, { abo, tab = 'ventes', largeur = 1512, sombre = false
   // RETOUR_VUE — le chemin de « Gérer » et des liens). Sans ça le banc mesurait Paramètres fermé : « — null ». Rien n'est affaibli.
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}${tab === 'settings' && vue ? '&vue=' + vue : ''}`, { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(4500);
+  // (19 déc., clic-partout) DÉRIVE : depuis le 5 déc. Ventes s'ouvre sur « À envoyer » ; la liste de TOUTES les ventes et ses aperçus
+  // hors offre vivent sous « Toutes » (VentesToutes). Le banc y va, comme lui. Rien n'est affaibli : il juge l'aperçu MONTRÉ.
+  // Un toucher pris avant que l'écran soit prêt se perd (machine chargée) : on rejoue jusqu'à ce que « Toutes » soit MONTRÉ.
+  if (tab === 'ventes') for (let i = 0; i < 4; i++) {
+    await pg.locator('[data-colis-onglet-choix="toutes"]:visible').first().click({ timeout: 3000 }).catch(() => {});
+    if (await pg.waitForFunction(() => !![...document.querySelectorAll('[data-colis-onglet="toutes"], [data-colis-onglet-choix="toutes"][aria-pressed="true"]')].find((e) => e.offsetParent), null, { timeout: 4000 }).then(() => true, () => false)) break;
+  }
+  await pg.waitForTimeout(1200);
   return { ctx, pg, erreurs, appels, etat };
 }
 const lireVentes = (pg) => pg.evaluate(() => {
