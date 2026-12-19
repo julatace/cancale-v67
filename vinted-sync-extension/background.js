@@ -43683,10 +43683,39 @@ async function rendreSorte(uid, sorte0, depuis0) {
 // rien aujourd'hui pour une raison encore inconnue (cf. `noterDiag`). Il se
 // construit avec CE QU'ON A : la fiche si elle existe, sinon les données du
 // dressing (titre, prix, marque, taille, photo). Il s'enrichit tout seul ensuite.
+// (19 déc., 5.715.0 — Julien : « ça enregistre plusieurs fois les photos », « la photo de VRM est d'une qualité de merde »)
+// L'IDENTITÉ D'UNE PHOTO DU COFFRE EST SON FICHIER, PAS SON ADRESSE (la même règle que `clePhoto` de l'app,
+// src/visionneuse.js) : Vinted sert le même fichier en pleine taille (`/tc/…`) et en réduite (`/t/…/f800/…`, 600 × 800),
+// chacune avec SA signature. Mesuré (19 déc., lecture seule) : 103 coffres sur 975 portaient le même fichier deux fois
+// (478 photos en trop), la copie f800 venant de la fiche lue sur la page. Désormais un fichier n'entre qu'une fois, et
+// c'est sa PLUS GRANDE adresse connue qui reste (jamais une adresse fabriquée).
+function fichierPhotoCoffre(url) {
+  const raw = String(url || '').split('?')[0].split('#')[0];
+  if (!raw) return '';
+  const segs = raw.replace(/^https?:\/\/[^/]+/i, '').split('/').filter(Boolean).filter((x) => !/^(f\d{2,4}|\d{2,4}x\d{2,4}|thumbnails?)$/i.test(x));
+  return segs.length ? segs.slice(-2).join('/').replace(/\.(jpe?g|png|webp|gif|avif)$/i, '').toLowerCase() : raw;
+}
+function largeurPhotoCoffre(url) {
+  const c = String(url || '').split('?')[0];
+  if (/\/tc\//i.test(c)) return 4096;
+  let m = /\/f(\d{2,4})\//i.exec(c); if (m) return Number(m[1]);
+  m = /\/(\d{2,4})x(\d{2,4})\//i.exec(c); return m ? Number(m[1]) : 0;
+}
+// Ajoute `u` à `liste` (EN PLACE) : un fichier déjà là n'est pas ajouté ; s'il arrive plus grand, il remplace l'autre À SA
+// PLACE. Rend true si la liste a changé.
+function ajouterPhotoCoffre(liste, u) {
+  const s = String(u || ''); if (!s) return false;
+  const k = fichierPhotoCoffre(s);
+  const i = liste.findIndex((x) => fichierPhotoCoffre(x) === k);
+  if (i < 0) { liste.push(s); return true; }
+  if (liste[i] !== s && largeurPhotoCoffre(s) > largeurPhotoCoffre(liste[i])) { liste[i] = s; return true; }
+  return false;
+}
+const memesFichiersCoffre = (a, b) => { const x = (a || []).map(fichierPhotoCoffre), y = new Set((b || []).map(fichierPhotoCoffre)); return new Set(x).size === y.size && x.every((k) => y.has(k)); };
 function coffreRecord(uid, it, fiche) {
   const f = fiche || {};
   const photos = [];
-  const push = (u) => { const s = String(u || ''); if (s && !photos.includes(s)) photos.push(s); };
+  const push = (u) => { ajouterPhotoCoffre(photos, u); };
   if (Array.isArray(f.photos)) for (const p of f.photos) push(p && (p.full_size_url || p.url));
   // ⚠️ Le DRESSING porte lui aussi toutes les photos de l'annonce. On ne les
   // lisait pas (seulement `it.photo`, la vignette) : le coffre gardait UNE
@@ -43765,7 +43794,7 @@ async function archiverAnnonceMaintenant(uid, it, fiche) {
       if (!rec.size && anc.size) rec.size = anc.size;
       if (!rec.etat && anc.etat) rec.etat = anc.etat;
       if (rec.catalogId == null && anc.catalogId != null) rec.catalogId = anc.catalogId;
-      for (const p of (anc.photos || [])) if (!rec.photos.includes(p)) rec.photos.push(p);
+      for (const p of (anc.photos || [])) ajouterPhotoCoffre(rec.photos, p);
       rec.nPhotos = Math.max(Number(rec.nPhotos) || 0, Number(anc.nPhotos) || 0, rec.photos.length);
       rec.firstSavedAt = anc.firstSavedAt || anc.savedAt;
       garderClesVrm(rec, anc);
@@ -43834,7 +43863,7 @@ async function archiverLotMaintenant(uid, items, tous) {
     if (p) {
       const t = String(p.description || '').trim();
       if (!rec.desc && t.length > 15 && !PUB.test(t)) rec.desc = t;
-      for (const u of (p.photos || [])) if (u && !rec.photos.includes(u)) rec.photos.push(u);
+      for (const u of (p.photos || [])) ajouterPhotoCoffre(rec.photos, u);
     }
     const anc = anciens[rec.id];
     if (anc) {
@@ -43843,13 +43872,13 @@ async function archiverLotMaintenant(uid, items, tous) {
       if (!rec.size && anc.size) rec.size = anc.size;
       if (!rec.etat && anc.etat) rec.etat = anc.etat;
       if (rec.catalogId == null && anc.catalogId != null) rec.catalogId = anc.catalogId;
-      for (const p of (anc.photos || [])) if (!rec.photos.includes(p)) rec.photos.push(p);
+      for (const p of (anc.photos || [])) ajouterPhotoCoffre(rec.photos, p);
       rec.nPhotos = Math.max(Number(rec.nPhotos) || 0, Number(anc.nPhotos) || 0, rec.photos.length);
       rec.firstSavedAt = anc.firstSavedAt || anc.savedAt;
       garderClesVrm(rec, anc);
       // Rien de nouveau ? on ne réécrit pas cette ligne (égress inutile).
       if (anc.title === rec.title && String(anc.price) === String(rec.price)
-          && (anc.photos || []).length === rec.photos.length && anc.desc === rec.desc
+          && memesFichiersCoffre(anc.photos, rec.photos) && anc.desc === rec.desc
           && Number(anc.nPhotos) === Number(rec.nPhotos)) continue;
     } else rec.firstSavedAt = rec.savedAt;
     out.push({ id: `coffre_${uid}_${rec.id}`, data: rec });
@@ -43873,7 +43902,7 @@ async function archiverLotMaintenant(uid, items, tous) {
     const photos = Array.isArray(anc.photos) ? anc.photos.slice() : [];
     let change = false;
     if (!anc.desc && t.length > 15 && !PUB.test(t)) { anc.desc = t; change = true; }
-    for (const u of (p.photos || [])) if (u && !photos.includes(u)) { photos.push(u); change = true; }
+    for (const u of (p.photos || [])) if (ajouterPhotoCoffre(photos, u)) change = true;
     if (!change) continue;
     anc.photos = photos;
     anc.nPhotos = Math.max(Number(anc.nPhotos) || 0, photos.length);
