@@ -175,7 +175,7 @@ export default function LigneFraicheur({ baseKO = false, comptes, onNav, publier
         data-fraicheur-source={premier ? premier.source : undefined} data-fraicheur-cle={premier ? premier.cle : undefined}
         data-fraicheur-n={f.retards.length} data-fraicheur-passu={f.passu.length ? f.passu.join(',') : undefined}
         data-fraicheur-verifie={f.etat === 'a-jour' && f.verifieAt ? Math.max(0, Math.round((maintenant - f.verifieAt) / 60000)) : undefined}
-        data-pannes-lecture={pannesL.length || undefined}
+        data-pannes-lecture={(pannesL && pannesL.length) || undefined}
         data-fraicheur-a-relire={nommes.length || undefined} data-fraicheur-a-relire-noms={nommes.length ? nommes.join(',') : undefined}
         title={f.etat === 'retard' ? f.retards.map(phraseRetard).join(' · ') : undefined}
         data-alerte-capture={panne ? f.retards.filter((r) => r.source === 'panne').length : undefined} data-alerte-cle={panne ? premier.cleAlerte : undefined}>
