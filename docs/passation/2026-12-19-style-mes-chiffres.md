@@ -39,6 +39,18 @@ Messages, Argent à 390 sombre, 1512 sombre, 390 clair. Constat : l'app est DÉJ
 - Les grands titres (34/700) restent : Mes chiffres est une page poussée (titre 22 dans sa barre), les onglets gardent le grand titre iOS.
 - Aucun nombre n'a changé de format (les centimes du héros d'Aujourd'hui restent).
 
+## Bancs et conflits avec l'ancien dessin
+- Verts : `style-mes-chiffres` (S7–S9 ROUGES sur le code d'avant : pastille blanche, libellé sous la valeur, « Vendu en
+  décembre » qui sortait de sa carte à 390), `ordi-sobre`, `aujourdhui-reel`, `stats-vendeur`, `audit-style-vintex`,
+  `audit-article-pas-paire`, `audit-traduction`, `audit-textes-courts`, `audit-quoi-de-neuf`.
+- ⚠️ `onglets-v3` V7 « l'actif plein d'encre » (banc manuel du workflow iPhone WebKit) encode l'ANCIEN dessin : la pastille
+  choisie pleine d'encre. Le rail de Mes chiffres la remplace (pastille grise près de la page) pour Argent « Mois » et
+  Ventes 1512 « En cours · À envoyer ». Pas affaibli : si Julien valide la planche, V7 se réécrit pour les rails de 2 à 5
+  choix ; sinon on retire le §1 de `style-mc.css`.
+- `v3-derniers-ecrans` : 8 rouges (Achats C1/C2 au téléphone, Argent ordinateur A1/A2) — les MÊMES sur le code d'avant
+  (`claude/stats-vendeur-19dec`), aucun n'est de cette branche.
+- Il n'existe pas de banc `contraste-gris` : `contraste-clair` a été lancé à la place.
+
 ## Planche
 `scratchpad/style-mc/planche.png` de la session (avant / après par écran, 390 sombre, 1512 sombre, 390 clair) — non versionnée.
 
