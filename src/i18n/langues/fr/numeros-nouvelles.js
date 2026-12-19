@@ -1,7 +1,6 @@
 // fr · Les nouvelles annonces sans N° (15 nov.) — src/numerosNouvelles.js. La SOURCE.
 // Deux variantes par profil (`sneakers` : « paire », `autre` : « article ») : jamais un mot remplacé dans la phrase.
 export default {
-  "nn.notif.sneakers": {"one": "{n} nouvelle paire numérotée", "other": "{n} nouvelles paires numérotées"},
   "nn.notif.autre": {"one": "{n} nouvel article numéroté", "other": "{n} nouveaux articles numérotés"},
   "nn.notif.geste": "à écrire là où ils sont rangés",
   "nn.job.detail": "À écrire là où ils sont rangés, puis « C’est écrit »",

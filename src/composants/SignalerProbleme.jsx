@@ -23,7 +23,7 @@ import { BoutonBase, SegmenteBase } from './Bouton.jsx';
 import { normaliserSignalement, lignesApercu, posterSignalement, phraseRefus, TEXTE_MAX, etatDe } from '../../api/_lib/signalement.js';
 import { contactEmail } from '../contact.js';
 import { nomEcranLisible } from '../App.jsx';
-import { tr, date as dateI18n } from '../i18n/index.js';   // (15 nov.) « Reçu · on te répond ici », la réponse
+import { tr, date as dateI18n, localeCourante } from '../i18n/index.js';   // (15 nov.) « Reçu · on te répond ici », la réponse
 
 const S = {
   muet: { color: 'var(--vrm-muted)', fontSize: 13, lineHeight: 1.45 },
@@ -61,7 +61,7 @@ export function PlanEcran({ plan, hauteurMax = 240 }) {
     </figure>
   );
 }
-const heureCourte = (iso) => { try { return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); } catch (_) { return ''; } };
+const heureCourte = (iso) => { try { return new Date(iso).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }); } catch (_) { return ''; } };
 const echec = (x) => !(x.s >= 200 && x.s < 400);
 // Les requêtes et les erreurs, dépliables (même forme dans l'aperçu et chez le propriétaire).
 export function DetailsTechniques({ s }) {
@@ -81,7 +81,7 @@ export function DetailsTechniques({ s }) {
         <details style={{ marginTop: 4 }} data-apercu-plantages={s.plantages.length}>
           <summary style={sum}>Voir les {s.plantages.length} erreur{s.plantages.length > 1 ? 's' : ''}</summary>
           <ul style={{ margin: '4px 0 0', padding: '0 0 0 18px', ...S.muet }}>
-            {s.plantages.map((p, i) => <li key={i} style={{ margin: '4px 0', overflowWrap: 'anywhere' }}>{p.message}{p.ecran ? ` · ${p.ecran}` : ''}{p.at ? ` · ${new Date(p.at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</li>)}
+            {s.plantages.map((p, i) => <li key={i} style={{ margin: '4px 0', overflowWrap: 'anywhere' }}>{p.message}{p.ecran ? ` · ${p.ecran}` : ''}{p.at ? ` · ${new Date(p.at).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</li>)}
           </ul>
         </details>
       )}
@@ -186,7 +186,7 @@ export function SignalerProbleme({ libelle = 'Signaler un problème', variante =
 
 // ── LA LISTE DU PROPRIÉTAIRE ────────────────────────────────────────────────
 // Trois états (§5) : undefined en cours · null pas su (avec la raison) · liste.
-const dateCourte = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+const dateCourte = (iso) => { try { return new Date(iso).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
 export function SignalementsRecus({ entetes, Bouton = BoutonBase, fetcher = (typeof fetch === 'function' ? fetch : null), PanneEl = null }) {
   const [liste, setListe] = React.useState(undefined);
   const [raison, setRaison] = React.useState('');

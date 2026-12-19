@@ -19,7 +19,7 @@ export default {
   "messages.apresCelleCi": "dopo questa.",
   "messages.lbcNonLus": { "one": "{n} messaggio non letto su Leboncoin", "other": "{n} messaggi non letti su Leboncoin" },
   "messages.ouvrirLbc": "Apri su Leboncoin",
-  "messages.aucuneConversationLue": "Ancora nessuna conversazione letta.",
+  "messages.aucuneConversationLue": "Nessun messaggio. Apri Vinted per recuperarli.",
   "messages.conv": "{x} conv.",
   "messages.puLireRien": "{x}: lettura non riuscita. Non si perde niente.",
   "messages.ebayMessagesLisent": "eBay: i suoi messaggi si leggono nel filtro eBay.",

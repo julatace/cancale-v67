@@ -26,7 +26,8 @@ async function juger(src) {
   const dit = (c, m, d) => { if (c) ok++; else ko++; lignes.push((c ? '✅ ' : '❌ ') + m + (c || !d ? '' : ' — ' + d)); };
   // Le module de règle est chargé depuis le texte jugé (mutations comprises).
   const tmp = path.join(require('os').tmpdir(), `offres-vc-${process.pid}-${Math.random().toString(36).slice(2)}.mjs`);
-  fs.writeFileSync(tmp, src.regle);
+  // (17 déc.) les imports relatifs du module (« ./i18n/index.js ») visent le vrai src/
+  fs.writeFileSync(tmp, src.regle.replace(/from '\.\/([^']+)'/g, (m, p) => `from '${pathToFileURL(path.join(R, 'src', p)).href}'`));
   let M;
   try { M = await import(pathToFileURL(tmp).href); } finally { try { fs.unlinkSync(tmp); } catch (_) {} }
   const T = Date.UTC(2026, 10, 5, 12, 0);

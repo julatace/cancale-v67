@@ -10,10 +10,10 @@
 // ══════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import './styles-achats-doubles.css';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 
 const eur = (n) => (n == null || !isFinite(n) ? '—' : `${Number(n).toFixed(2).replace('.', ',')} €`);
-const jour = (ms) => (Number.isFinite(ms) ? new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+const jour = (ms) => (Number.isFinite(ms) ? new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 // La référence montrée (la même pour tout le groupe) : coupée au milieu si elle est longue.
 const refCourte = (r) => { const s = String(r || ''); return s.length > 14 ? `${s.slice(0, 5)}…${s.slice(-5)}` : s; };
 

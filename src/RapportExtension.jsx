@@ -15,11 +15,12 @@ import React from 'react';
 import { vmrCmd, vmrExtPresent, onVmrExt, __vmrEtat, enTeteSession, EXT_CAPACITES, vmrExtVersion } from './App.jsx';
 import './styles-rapport-extension.css';
 import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
+import { localeCourante } from './i18n/index.js';
 
 const cmpV = (a, b) => { const x = String(a || '').split('.').map(Number), y = String(b || '').split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 const extA = (cap) => { try { return vmrExtPresent() && cmpV(vmrExtVersion(), EXT_CAPACITES[cap]) >= 0; } catch (_) { return false; } };
-const heureFr = (t) => { try { return new Date(Number(t)).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
-const dateFr = (t) => { try { return new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return '—'; } };
+const heureFr = (t) => { try { return new Date(Number(t)).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+const dateFr = (t) => { try { return new Date(t).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return '—'; } };
 
 export function BoutonRapportExtension() {
   const [etat, setEtat] = React.useState('');   // '' · 'envoi' · 'ok' · 'ko'

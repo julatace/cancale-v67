@@ -1,11 +1,12 @@
 import {useEffect,useRef,useState} from 'react';
+import { MQ_TELEPHONE } from './coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
 
 // Une conversation mobile est modale ; sur ordinateur la liste reste accessible.
 export function useConversationFocus(selectedId,onClose){
  const close=useRef(onClose);close.current=onClose;
  const [node,setNode]=useState(null);
- const [mobile,setMobile]=useState(()=>window.matchMedia('(max-width:767px)').matches);
- useEffect(()=>{const media=window.matchMedia('(max-width:767px)'),change=()=>setMobile(media.matches);media.addEventListener('change',change);return()=>media.removeEventListener('change',change);},[]);
+ const [mobile,setMobile]=useState(()=>window.matchMedia(MQ_TELEPHONE).matches);
+ useEffect(()=>{const media=window.matchMedia(MQ_TELEPHONE),change=()=>setMobile(media.matches);media.addEventListener('change',change);return()=>media.removeEventListener('change',change);},[]);
  useEffect(()=>{
   if(!selectedId || !node)return;
   const opener=document.activeElement;

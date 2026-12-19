@@ -194,4 +194,12 @@ export default {
   "fd.sites.publierSur": "Publier sur {site}",
   "fd.col.date": "Date",
   "fd.col.geste": "Geste",
+  // (18 déc., publier-relier-gestes) carte « Acheté … ? » et « En file »
+  "fd.carteAchat.question": "Acheté {prix} le {date} ?",
+  "fd.carteAchat.questionSansPrix": "Acheté le {date} ?",
+  "fd.carteAchat.questionCourt": "C’est cet achat ?",
+  "fd.carteAchat.oui": "C’est le même",
+  "fd.carteAchat.autre": "Autre achat",
+  "fd.enFile.attente": "En file · part quand l’ordinateur est ouvert",
+  "fd.enFile.pris": "En cours sur l’ordinateur",
 };

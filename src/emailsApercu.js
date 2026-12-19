@@ -13,6 +13,7 @@
 // ⚠️ « Pas su » ≠ « rien » : une lecture absente (`undefined`/`null`) ne produit
 //    ni geste ni « rien à faire » — l'écran le dit.
 import { etatCollecteur, resumeReceptionComptes } from './receptionEmail.js';
+import { localeCourante } from './i18n/index.js';
 
 const pl = (n, s, p) => `${n} ${n > 1 ? (p || s + 's') : s}`;
 
@@ -25,7 +26,7 @@ export function ilYa(v, maintenant = Date.now()) {
   if (ms >= 0 && ms < 3600e3) return `il y a ${Math.round(ms / 60000)} min`;
   if (ms >= 0 && ms < 12 * 3600e3) return `il y a ${Math.round(ms / 3600e3)} h`;
   const d = new Date(t);
-  return `le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
+  return `le ${d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' })} à ${d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' })}`;
 }
 
 // 1. « Est-ce que mes e-mails arrivent ? » — l'état du service de réception, tel

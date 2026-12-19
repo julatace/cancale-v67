@@ -49,7 +49,7 @@ const FICHIERS_TEXTE = { ebay: 'src/ecrans/Ebay.jsx', feuille: 'src/ebay/ImportV
 async function chargerModules(mut) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-ebay-import-'));
   try {
-    fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
+    fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}'); require('./_i18n-copie.cjs').copierI18n(path.join(dir, 'src'));
     for (const f of FICHIERS_MODULES) {
       let s = lire(f); if (!s) return null;
       if (mut && mut.fichier === f) { if (!s.includes(mut.de)) return { introuvable: true }; s = s.replace(mut.de, mut.vers); }

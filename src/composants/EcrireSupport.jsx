@@ -17,7 +17,7 @@
 import React from 'react';
 import { SheetShell as SheetShellBase } from './SheetShell.jsx';
 import { BoutonBase, SegmenteBase } from './Bouton.jsx';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { nomEcranLisible } from '../App.jsx';
 import { normaliserDemandeAide, lignesApercuAide, posterDemandeAide, phraseRefusAide, TEXTE_AIDE_MAX, PHRASE_RIEN_DAUTRE, PHRASE_REPONSE, ACCUSE_AIDE } from '../demandeAide.js';
 
@@ -110,7 +110,7 @@ export function EcrireSupport({ libelle = 'Écrire au support', variante = 'disc
 
 // ── « DEMANDES D'AIDE » : LA LISTE DU PROPRIÉTAIRE ──────────────────────────
 // Trois états (§5) : undefined en cours · null pas su (avec la raison) · liste.
-const dateCourte = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+const dateCourte = (iso) => { try { return new Date(iso).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
 export function DemandesAideRecues({ entetes, Bouton = BoutonBase, fetcher = (typeof fetch === 'function' ? fetch : null), PanneEl = null }) {
   const [liste, setListe] = React.useState(undefined);
   const [ecartees, setEcartees] = React.useState(0);

@@ -5,7 +5,7 @@
 // Des boutons et des nombres, pas de phrases. La règle : ../favorisModeles.js ; la ligne : ../favorisModelesLigne.js (la même
 // valeur que le panneau de l'extension). Rien ne part d'ici : on range ses textes, sur SON toucher « Enregistrer ».
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Icon, AUTH, SUPABASE_URL, sbAuth, load } from '../App.jsx';
 import { Bouton, BoutonIcone } from '../natif/Bouton.jsx';
 import { messageAutoPermis } from '../messageSur.js';
@@ -13,7 +13,7 @@ import { MODELES_MAX, MODELE_TEXTE_MAX, VARIABLES_MODELE, modelesInitiaux, inser
 import { lireModelesFavoris, rangerModelesFavoris } from '../favorisModelesLigne.js';
 
 const sur = (t) => messageAutoPermis(t, 'vinted');
-const euros = (n) => (Number(n) > 0 ? `${Number(n).toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 })} €` : '');
+const euros = (n) => (Number(n) > 0 ? `${Number(n).toLocaleString(localeCourante(), { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 })} €` : '');
 // Le nom HUMAIN d'une variable ({prenom} = Pseudo ; une inconnue : son nom nu, jamais d'accolades à l'écran).
 const nomVariable = (k) => { const c = (VARIABLES_MODELE.find(([n]) => n === (k === 'prenom' ? 'pseudo' : k)) || [])[1]; return c ? tr(c) : String(k); };
 const optsLigne = (uid) => ({ base: SUPABASE_URL, headers: sbAuth(), owner: AUTH.user?.id, ownerActuel: () => AUTH.user?.id, uid, local: load('vinted_bleam', null) });

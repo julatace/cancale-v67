@@ -5,7 +5,7 @@
 // Rien n'est écrit. Zéro vente ⇒ rien n'est inventé (« pas encore de vente de cette référence »).
 // StockX : pas sans clé, écarté sur décision du 28 nov.
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { coteVRM, margePossible } from './cote.js';
 import { normaliserRef, normaliserPointure } from './reference.js';
 import { ventesPourCote, avecFiches, CLE_SNEAKERS, sitesVentesCote } from './stockage.js';
@@ -13,8 +13,8 @@ import { CouvertureSites, texteParSite } from './Couverture.jsx';   // (28 nov.,
 import { Puce } from '../natif/Puce.jsx';
 import './sneakers.css';
 
-const eur = (c) => (c == null ? '—' : `${(c / 100).toLocaleString('fr-FR', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })} €`);
-const dateC = (ms) => new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: new Date(ms).getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined });
+const eur = (c) => (c == null ? '—' : `${(c / 100).toLocaleString(localeCourante(), { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })} €`);
+const dateC = (ms) => new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: new Date(ms).getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined });
 
 export default function CoteAchat({ achat = '', onRevente, load }) {
   const [ref, setRef] = React.useState('');

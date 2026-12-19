@@ -19,6 +19,7 @@
 // et ses textes. Un composant de forme, pas de règle.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
 
 export function GroupeIos({ titre, pied, children, className = '', ...rest }) {
   return (
@@ -30,14 +31,10 @@ export function GroupeIos({ titre, pied, children, className = '', ...rest }) {
   );
 }
 
+// (17 déc., finitions) Le dessin est celui de L'interrupteur partagé (src/natif/Interrupteur.jsx) ; un bouton `role="switch"`.
 export function Interrupteur({ on, onChange, disabled = false, label, attrs = {} }) {
-  return (
-    <button type="button" role="switch" aria-checked={on === true} aria-label={label} disabled={disabled}
-      className="vrm-ios-switch" data-on={on === true ? '1' : on === false ? '0' : 'pas-su'}
-      onClick={(e) => { e.stopPropagation(); if (!disabled && onChange) onChange(!on); }} {...attrs}>
-      <span className="vrm-ios-switch-pouce" aria-hidden="true" />
-    </button>
-  );
+  return <InterrupteurVRM element="bouton" on={on} onChange={onChange} disabled={disabled} label={label} arreter className="vrm-ios-switch"
+    attrs={{ 'data-on': on === true ? '1' : on === false ? '0' : 'pas-su', ...attrs }}/>;
 }
 
 // `onClick` ⇒ la rangée entière est un bouton (chevron). `interrupteur` ⇒ le

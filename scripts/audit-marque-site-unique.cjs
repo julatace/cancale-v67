@@ -29,7 +29,9 @@ const PERMIS = {
   'src/plateformes.js': 'la table des sites (module pur)',
   'src/transporteursVisuels.js': 'Vinted Go est un TRANSPORTEUR (bordereaux), pas le site',
 };
-const COULEUR_PERMISE = { 'src/ecrans/Achats.jsx': 'le reçu d’achat imprimé (un document)' };
+const COULEUR_PERMISE = { 'src/ecrans/Achats.jsx': 'le reçu d’achat imprimé (un document)',
+  // (18 déc., proposition « identité des sites » — Julien choisit) la teinte de Vinted en halo / matière du bloc d'identité, jamais un accent d'action.
+  'src/ecrans/espace-site.css': 'la teinte de Vinted dans le bloc d’identité de son espace (src/ecrans/IdentiteSite.jsx), décorative' };
 // Une ligne qui nomme « Vinted Go » parle du TRANSPORTEUR (sa tuile de bordereau), pas du site.
 
 function fichiers(dir, out = []) {

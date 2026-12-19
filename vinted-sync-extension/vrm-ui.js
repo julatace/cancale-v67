@@ -39,6 +39,14 @@
     tt_p_titre: { fr: "Lire un autre outil Vinted", en: "Read another Vinted tool", es: "Leer otra herramienta de Vinted", it: "Leggere un altro strumento Vinted", de: "Ein anderes Vinted-Tool lesen" },
     tt_p_texte: { fr: "VRM relèvera la forme des pages Achats et Suivi, quand tu les ouvres.", en: "VRM will note the shape of the Purchases and Tracking pages when you open them.", es: "VRM anotará la forma de las páginas de compras y seguimiento cuando las abras.", it: "VRM annoterà la forma delle pagine Acquisti e Tracciamento quando le apri.", de: "VRM merkt sich den Aufbau der Seiten Käufe und Sendungsverfolgung, wenn du sie öffnest." },
     tt_p_pied: { fr: "Jamais une valeur, aucune requête envoyée, rien écrit sur l’outil.", en: "Never a value, no request sent, nothing written to the tool.", es: "Nunca un valor, ninguna solicitud enviada, nada escrito en la herramienta.", it: "Mai un valore, nessuna richiesta inviata, niente scritto sullo strumento.", de: "Nie ein Wert, keine Anfrage gesendet, nichts ins Tool geschrieben." },
+    // 5.700 (18 déc.) : la carte « Lire Kops dans VRM ? » (tiers.html, fenêtre de l'icône sur l'outil).
+    tt2_titre: { fr: "Lire {o} dans VRM ?", en: "Read {o} in VRM?", es: "¿Leer {o} en VRM?", it: "Leggere {o} in VRM?", de: "{o} in VRM lesen?" },
+    tt2_texte: { fr: "VRM lit ce que {o} affiche déjà. Rien n’est cliqué, rien n’est envoyé.", en: "VRM reads what {o} already shows. Nothing is clicked, nothing is sent.", es: "VRM lee lo que {o} ya muestra. No se pulsa nada, no se envía nada.", it: "VRM legge ciò che {o} mostra già. Niente clic, niente invii.", de: "VRM liest, was {o} schon anzeigt. Nichts wird geklickt, nichts gesendet." },
+    tt2_comptes: { fr: "Tes comptes", en: "Your accounts", es: "Tus cuentas", it: "I tuoi account", de: "Deine Konten" },
+    tt2_achats: { fr: "Tes achats, suivi et point relais", en: "Your purchases, tracking and pickup point", es: "Tus compras, seguimiento y punto de recogida", it: "I tuoi acquisti, tracciamento e punto di ritiro", de: "Deine Käufe, Sendungsverfolgung und Abholstelle" },
+    tt2_messages: { fr: "Tes messages", en: "Your messages", es: "Tus mensajes", it: "I tuoi messaggi", de: "Deine Nachrichten" },
+    tt2_plus_tard: { fr: "Plus tard", en: "Later", es: "Más tarde", it: "Più tardi", de: "Später" },
+    tt2_ok: { fr: "C’est fait. Le robot VRM lit {o}.", en: "Done. The VRM robot is reading {o}.", es: "Hecho. El robot de VRM lee {o}.", it: "Fatto. Il robot VRM legge {o}.", de: "Erledigt. Der VRM-Roboter liest {o}." },
     tt_p_autoriser: { fr: "Autoriser", en: "Allow", es: "Permitir", it: "Consenti", de: "Erlauben" },
     tt_p_fermer: { fr: "Fermer", en: "Close", es: "Cerrar", it: "Chiudi", de: "Schließen" },
     tt_p_ok: { fr: "C’est allumé. Ouvre ses pages Achats.", en: "It is on. Open its Purchases pages.", es: "Está activado. Abre sus páginas de compras.", it: "È attivo. Apri le sue pagine Acquisti.", de: "Es ist an. Öffne dort die Käufe." },
@@ -78,7 +86,8 @@
     // 5.424 — « Publier aussi sur… » (la feuille avant / après, la frise)
     ac_aussi: { fr: "Publier aussi sur…", en: "Also list on…", es: "Publicar también en…", it: "Pubblica anche su…", de: "Auch einstellen auf…" },
     pa_titre: { fr: "Publier aussi sur…", en: "Also list on…", es: "Publicar también en…", it: "Pubblica anche su…", de: "Auch einstellen auf…" },
-    pa_n: { fr: "{n} article(s)", en: "{n} item(s)", es: "{n} artículo(s)", it: "{n} articolo/i", de: "{n} Artikel" },
+    pa_n: { fr: "{n} articles", en: "{n} items", es: "{n} artículos", it: "{n} articoli", de: "{n} Artikel" },
+    pa_n_1: { fr: "1 article", en: "1 item", es: "1 artículo", it: "1 articolo", de: "1 Artikel" },
     pa_ici: { fr: "Cette annonce", en: "This listing", es: "Este anuncio", it: "Questo annuncio", de: "Diese Anzeige" },
     pa_sur: { fr: "Sur", en: "On", es: "En", it: "Su", de: "Auf" },
     pa_prix_sur: { fr: "Prix sur {site}", en: "Price on {site}", es: "Precio en {site}", it: "Prezzo su {site}", de: "Preis auf {site}" },
@@ -887,7 +896,15 @@
     // 5.655 (15 déc., `minitel`) : le tout petit panneau de l'iPhone (l'heure de la dernière écriture acceptée, ses nombres).
     mi_maj: { fr: "Mis à jour à {h}", en: "Updated at {h}", es: "Actualizado a las {h}", it: "Aggiornato alle {h}", de: "Aktualisiert um {h}" },
     mi_maj_j: { fr: "Mis à jour le {j}, {h}", en: "Updated {j}, {h}", es: "Actualizado el {j}, {h}", it: "Aggiornato il {j}, {h}", de: "Aktualisiert am {j}, {h}" },
-    mi_maj_pas: { fr: "Mis à jour : —", en: "Updated: —", es: "Actualizado: —", it: "Aggiornato: —", de: "Aktualisiert: —" },
+    mi_maj_pas: { fr: "Ouvre tes annonces", en: "Open your listings", es: "Abre tus anuncios", it: "Apri i tuoi annunci", de: "Öffne deine Anzeigen" },
+    mi_lecture: { fr: "Lecture en cours", en: "Reading now", es: "Leyendo", it: "Lettura in corso", de: "Wird gelesen" },
+    mi_lecture_pause: { fr: "Vinted en pause · reprise seule", en: "Vinted paused · resumes itself", es: "Vinted en pausa · se reanuda solo", it: "Vinted in pausa · riprende da sé", de: "Vinted pausiert · geht selbst weiter" },
+    mi_lecture_attente: { fr: "Lu en passant sur la page", en: "Read as pages load", es: "Se lee al abrir las páginas", it: "Letto aprendo le pagine", de: "Wird beim Öffnen gelesen" },
+    mi_ko_reseau: { fr: "Réseau coupé · réessai seul", en: "Offline · retries itself", es: "Sin red · reintenta solo", it: "Rete assente · riprova", de: "Offline · neuer Versuch" },
+    mi_ko_session: { fr: "Connecte-toi dans VRM", en: "Sign in to VRM", es: "Inicia sesión en VRM", it: "Accedi a VRM", de: "In VRM anmelden" },
+    mi_ko_jeton: { fr: "Reconnecte-toi dans VRM", en: "Sign in again", es: "Vuelve a entrar", it: "Riaccedi a VRM", de: "Neu anmelden" },
+    mi_ko_refus: { fr: "Mets l’extension à jour", en: "Update the extension", es: "Actualiza la extensión", it: "Aggiorna l’estensione", de: "Erweiterung aktualisieren" },
+    mi_ko_base: { fr: "VRM muet · réessai seul", en: "VRM silent · retries itself", es: "VRM no responde · reintenta", it: "VRM muto · riprova", de: "VRM stumm · neuer Versuch" },
     mi_annonces: { fr: "{n} annonces", en: "{n} listings", es: "{n} anuncios", it: "{n} annunci", de: "{n} Anzeigen" },
     mi_annonces1: { fr: "1 annonce", en: "1 listing", es: "1 anuncio", it: "1 annuncio", de: "1 Anzeige" },
     mi_ventes: { fr: "{n} ventes", en: "{n} sales", es: "{n} ventas", it: "{n} vendite", de: "{n} Verkäufe" },
@@ -919,7 +936,8 @@
     v6_en_vente: { fr: "En vente", en: "For sale", es: "En venta", it: "In vendita", de: "Im Verkauf" },
     v6_capte: { fr: "Capté depuis ta dernière visite", en: "Picked up since your last visit", es: "Captado desde tu última visita", it: "Rilevato dalla tua ultima visita", de: "Seit deinem letzten Besuch erfasst" },
     v6_rien_capte: { fr: "Rien de nouveau depuis ta dernière visite.", en: "Nothing new since your last visit.", es: "Nada nuevo desde tu última visita.", it: "Niente di nuovo dalla tua ultima visita.", de: "Nichts Neues seit deinem letzten Besuch." },
-    a_n_articles: { fr: "{n} article(s)", en: "{n} item(s)", es: "{n} artículo(s)", it: "{n} articolo/i", de: "{n} Artikel" },
+    a_n_articles: { fr: "{n} articles", en: "{n} items", es: "{n} artículos", it: "{n} articoli", de: "{n} Artikel" },
+    a_n_articles_1: { fr: "1 article", en: "1 item", es: "1 artículo", it: "1 articolo", de: "1 Artikel" },
     a_plus: { fr: "Plus d’options", en: "More options", es: "Más opciones", it: "Altre opzioni", de: "Weitere Optionen" },
     v_chercher: { fr: "Rechercher une commande…", en: "Search an order…", es: "Buscar un pedido…", it: "Cerca un ordine…", de: "Bestellung suchen…" },
     v_n_commandes: { fr: "{n} commande(s)", en: "{n} order(s)", es: "{n} pedido(s)", it: "{n} ordine/i", de: "{n} Bestellung(en)" },
@@ -1169,6 +1187,11 @@
     rq9_publiee: { fr: "Ce qui sera publié", en: "What will be posted", es: "Lo que se publicará", it: "Ciò che sarà pubblicato", de: "Was veröffentlicht wird" },
     rq9_ordre: { fr: "Republiés dans cet ordre, un à la fois.", en: "Relisted in this order, one at a time.", es: "Republicados en este orden, uno a uno.", it: "Ripubblicati in quest'ordine, uno alla volta.", de: "In dieser Reihenfolge, einzeln." },
     rq9_photo: { fr: "Photos", en: "Photos", es: "Fotos", it: "Foto", de: "Fotos" },
+    rq9_apres: { fr: "Mise en ligne", en: "Going live", es: "Publicación", it: "Pubblicazione", de: "Veröffentlichung" },
+    rq9_c_vite: { fr: "Tout de suite", en: "Right away", es: "Ahora mismo", it: "Subito", de: "Sofort" },
+    rq9_c_delai: { fr: "Brouillon, puis en ligne", en: "Draft, then live", es: "Borrador, luego en línea", it: "Bozza, poi online", de: "Entwurf, dann online" },
+    rq9_c_brouillon: { fr: "Laisser en brouillon", en: "Keep as draft", es: "Dejar en borrador", it: "Lascia in bozza", de: "Als Entwurf lassen" },
+    rq9_c_brouillon_note: { fr: "Hors ligne jusqu’à ce que tu publies.", en: "Offline until you publish it.", es: "Sin publicar hasta que la publiques.", it: "Offline finché non la pubblichi.", de: "Offline, bis du sie veröffentlichst." },
     rq9_entiere: { fr: "Entière", en: "Full", es: "Entera", it: "Intera", de: "Ganz" },
     rq9_dans: { fr: "dans {n} min", en: "in {n} min", es: "en {n} min", it: "tra {n} min", de: "in {n} Min." },
     rq9_en_cours: { fr: "en cours…", en: "in progress…", es: "en curso…", it: "in corso…", de: "läuft…" },
@@ -1213,6 +1236,8 @@
     a_grille: { fr: "Grille", en: "Grid", es: "Cuadrícula", it: "Griglia", de: "Raster" },
     a_colonnes: { fr: "Colonnes", en: "Columns", es: "Columnas", it: "Colonne", de: "Spalten" },
     a_statut: { fr: "Statut", en: "Status", es: "Estado", it: "Stato", de: "Status" },
+    // 5.691 (`filtrestatut`) : le filtre de statut — rien de coché = tout montré ; « Tout » remet à zéro.
+    fs_tout: { fr: "Tout", en: "All", es: "Todo", it: "Tutto", de: "Alle" },
     a_statuts_pas_su: { fr: "Les statuts (brouillon, masqué, réservé, vendu) arrivent avec la prochaine lecture de ton dressing.", en: "Statuses (draft, hidden, reserved, sold) arrive with the next read of your wardrobe.", es: "Los estados (borrador, oculto, reservado, vendido) llegan con la próxima lectura de tu armario.", it: "Gli stati (bozza, nascosto, riservato, venduto) arrivano con la prossima lettura del tuo guardaroba.", de: "Die Status (Entwurf, ausgeblendet, reserviert, verkauft) kommen mit dem nächsten Lesen deines Kleiderschranks." },
     a_tout: { fr: "Tout cocher", en: "Tick all", es: "Marcar todo", it: "Seleziona tutto", de: "Alle auswählen" },
     a_lues: { fr: "Dressing lu {quand}", en: "Wardrobe read {quand}", es: "Armario leído {quand}", it: "Guardaroba letto {quand}", de: "Kleiderschrank gelesen {quand}" },
@@ -1287,7 +1312,8 @@
     au_guide: { fr: "Envoyer pas à pas", en: "Send step by step", es: "Enviar paso a paso", it: "Invia passo passo", de: "Schritt für Schritt senden" },
     au_offres: { fr: "Offres automatiques", en: "Automatic offers", es: "Ofertas automáticas", it: "Offerte automatiche", de: "Automatische Angebote" },
     au_minis: { fr: "Prix mini posés", en: "Lowest prices set", es: "Precios mínimos puestos", it: "Prezzi minimi impostati", de: "Mindestpreise gesetzt" },
-    au_minis_n: { fr: "{n} article(s)", en: "{n} item(s)", es: "{n} artículo(s)", it: "{n} articolo/i", de: "{n} Artikel" },
+    au_minis_n: { fr: "{n} articles", en: "{n} items", es: "{n} artículos", it: "{n} articoli", de: "{n} Artikel" },
+    au_minis_n_1: { fr: "1 article", en: "1 item", es: "1 artículo", it: "1 articolo", de: "1 Artikel" },
     au_refus: { fr: "Message de refus", en: "Decline message", es: "Mensaje de rechazo", it: "Messaggio di rifiuto", de: "Ablehnungsnachricht" },
     au_oui: { fr: "Oui", en: "Yes", es: "Sí", it: "Sì", de: "Ja" },
     au_non: { fr: "Non", en: "No", es: "No", it: "No", de: "Nein" },
@@ -1392,6 +1418,11 @@
     vf_env_arrete_courts: { fr: "Envoi arrêté · {f} envoyés sur {n}", en: "Sending stopped · {f} sent of {n}", es: "Envío detenido · {f} enviados de {n}", it: "Invio fermato · {f} inviati su {n}", de: "Versand gestoppt · {f} von {n} gesendet" },
     vf_recharger: { fr: "Recharger la page", en: "Reload the page", es: "Recargar la página", it: "Ricarica la pagina", de: "Seite neu laden" },
     vf_court_refus: { fr: "Vestiaire a refusé", en: "Vestiaire refused", es: "Vestiaire lo rechazó", it: "Vestiaire ha rifiutato", de: "Vestiaire hat abgelehnt" },
+    vf_court_canal: { fr: "Conversation refusée · ouvre ce j’aime dans la cloche", en: "Chat refused · open this like in the bell", es: "Chat rechazado · abre este me gusta en la campana", it: "Chat rifiutata · apri questo mi piace nella campanella", de: "Chat abgelehnt · öffne dieses Like in der Glocke" },
+    vf_court_jeton: { fr: "Clé refusée · recharge la page Vestiaire", en: "Key refused · reload the Vestiaire page", es: "Clave rechazada · recarga la página de Vestiaire", it: "Chiave rifiutata · ricarica la pagina Vestiaire", de: "Schlüssel abgelehnt · lade die Vestiaire-Seite neu" },
+    vf_court_messagerie: { fr: "Messagerie refusée · ouvre tes messages Vestiaire", en: "Inbox refused · open your Vestiaire messages", es: "Mensajería rechazada · abre tus mensajes de Vestiaire", it: "Messaggi rifiutati · apri i tuoi messaggi Vestiaire", de: "Postfach abgelehnt · öffne deine Vestiaire-Nachrichten" },
+    vf_court_message: { fr: "Message refusé · regarde la conversation", en: "Message refused · check the chat", es: "Mensaje rechazado · mira la conversación", it: "Messaggio rifiutato · guarda la chat", de: "Nachricht abgelehnt · sieh dir den Chat an" },
+    vf_court_offre: { fr: "Offre refusée · regarde la conversation", en: "Offer refused · check the chat", es: "Oferta rechazada · mira la conversación", it: "Offerta rifiutata · guarda la chat", de: "Angebot abgelehnt · sieh dir den Chat an" },
     vf_pseudo_non_lu: { fr: "Pseudo non lu", en: "Username not read", es: "Alias no leído", it: "Nome utente non letto", de: "Name nicht gelesen" },
     sa_vcf_titre: { fr: "Vestiaire · dernier refus (j’aime)", en: "Vestiaire · last refusal (likes)", es: "Vestiaire · último rechazo (me gusta)", it: "Vestiaire · ultimo rifiuto (mi piace)", de: "Vestiaire · letzte Ablehnung (Likes)" },
     sa_vcf_etape: { fr: "Étape", en: "Step", es: "Paso", it: "Passaggio", de: "Schritt" },
@@ -1647,7 +1678,7 @@
     d_a_heure: { fr: 'à {h}', en: 'at {h}', es: 'a las {h}', it: 'alle {h}', de: 'um {h}' },
     e_tout_arrete: { fr: 'Tout arrêté', en: 'All stopped', es: 'Todo detenido', it: 'Tutto fermo', de: 'Alles gestoppt' },
     e_arret_moderation: { fr: 'Arrêté : message de Vinted à lire', en: 'Stopped: Vinted message to read', es: 'Detenido: mensaje de Vinted por leer', it: 'Fermo: messaggio di Vinted da leggere', de: 'Gestoppt: Vinted-Nachricht lesen' },
-    e_arret_deconnecte: { fr: 'Arrêté : Vinted t’a déconnecté', en: 'Stopped: Vinted logged you out', es: 'Detenido: Vinted cerró tu sesión', it: 'Fermo: Vinted ti ha disconnesso', de: 'Gestoppt: Vinted hat dich abgemeldet' },
+    e_arret_deconnecte: { fr: 'VRM attend : recharge ta page vinted.fr', en: 'VRM is waiting: reload your vinted.fr page', es: 'VRM espera: recarga tu página vinted.fr', it: 'VRM attende: ricarica la pagina vinted.fr', de: 'VRM wartet: lade deine vinted.fr-Seite neu' },
     e_arret_verif: { fr: 'Arrêté : Vinted demande une vérification', en: 'Stopped: Vinted asks for a check', es: 'Detenido: Vinted pide una verificación', it: 'Fermo: Vinted chiede una verifica', de: 'Gestoppt: Vinted verlangt eine Prüfung' },
     e_prudence: { fr: 'Prudence jusqu’à {h}', en: 'Careful until {h}', es: 'Prudencia hasta las {h}', it: 'Prudenza fino alle {h}', de: 'Vorsicht bis {h}' },
     e_reseau_1: { fr: '1 geste en attente de réseau', en: '1 action waiting for network', es: '1 acción esperando red', it: '1 azione in attesa di rete', de: '1 Aktion wartet auf Netz' },
@@ -1691,7 +1722,7 @@
     c_maj_depassee: { fr: 'Extension dépassée · mise à jour nécessaire', en: 'Extension out of date · update needed', es: 'Extensión desfasada · hay que actualizar', it: 'Estensione superata · aggiornamento necessario', de: 'Erweiterung veraltet · Update nötig' },
     c_maj_comment: { fr: 'Comment ?', en: 'How?', es: '¿Cómo?', it: 'Come?', de: 'Wie?' },
     c_maj_orion1: { fr: 'Touche « Mettre à jour ».', en: 'Tap “Update”.', es: 'Toca «Actualizar».', it: 'Tocca «Aggiorna».', de: 'Tippe auf „Aktualisieren“.' },
-    c_maj_orion2: { fr: 'Orion → Extensions → + → ce fichier.', en: 'Orion → Extensions → + → this file.', es: 'Orion → Extensiones → + → este archivo.', it: 'Orion → Estensioni → + → questo file.', de: 'Orion → Erweiterungen → + → diese Datei.' },
+    c_maj_orion2: { fr: 'Fichiers : touche le zip, puis Orion → Extensions → + → le dossier VRM-Orion.', en: 'Files: tap the zip, then Orion → Extensions → + → the VRM-Orion folder.', es: 'Archivos: toca el zip, luego Orion → Extensiones → + → la carpeta VRM-Orion.', it: 'File: tocca lo zip, poi Orion → Estensioni → + → la cartella VRM-Orion.', de: 'Dateien: Tippe auf das ZIP, dann Orion → Erweiterungen → + → den Ordner VRM-Orion.' },
     c_maj_orion3: { fr: 'Recharge cette page.', en: 'Reload this page.', es: 'Recarga esta página.', it: 'Ricarica questa pagina.', de: 'Lade diese Seite neu.' },
     c_maj_chrome1: { fr: 'Ouvre le fichier : il se dézippe.', en: 'Open the file: it unzips.', es: 'Abre el archivo: se descomprime.', it: 'Apri il file: si decomprime.', de: 'Öffne die Datei: sie wird entpackt.' },
     c_maj_chrome2: { fr: 'Remplace l’ancien dossier VRM.', en: 'Replace the old VRM folder.', es: 'Sustituye la carpeta VRM antigua.', it: 'Sostituisci la vecchia cartella VRM.', de: 'Ersetze den alten VRM-Ordner.' },
@@ -1884,6 +1915,7 @@
     fa_onglet: { fr: 'Aucun onglet Vinted ouvert sur ce compte : rien ne part. Garde un onglet Vinted ouvert.', en: 'No Vinted tab open on this account: nothing is sent. Keep a Vinted tab open.', es: 'Ninguna pestaña de Vinted abierta en esta cuenta: no sale nada. Deja una abierta.', it: 'Nessuna scheda Vinted aperta su questo account: non parte nulla. Tienine una aperta.', de: 'Kein Vinted-Tab für dieses Konto offen: Nichts wird gesendet. Lass einen Vinted-Tab offen.' },
     fa_vrm: { fr: 'VRM ne répond pas pour l’instant : rien ne part. Ça reprend tout seul.', en: 'VRM is not answering right now: nothing is sent. It resumes by itself.', es: 'VRM no responde ahora: no sale nada. Se reanuda solo.', it: 'VRM non risponde ora: non parte nulla. Riprende da solo.', de: 'VRM antwortet gerade nicht: Nichts wird gesendet. Es geht von selbst weiter.' },
     fa_verification: { fr: 'Vinted demande une vérification : fais-la sur Vinted. Rien ne part avant.', en: 'Vinted asks for a check: do it on Vinted. Nothing is sent until then.', es: 'Vinted pide una verificación: hazla en Vinted. No sale nada antes.', it: 'Vinted chiede una verifica: falla su Vinted. Non parte nulla prima.', de: 'Vinted verlangt eine Prüfung: Erledige sie auf Vinted. Vorher wird nichts gesendet.' },
+    fa_vrm_attend: { fr: 'VRM attend que ta page vinted.fr réponde : recharge-la, VRM reprend seul.', en: 'VRM is waiting for your vinted.fr page to answer: reload it, VRM resumes by itself.', es: 'VRM espera que tu página vinted.fr responda: recárgala, VRM sigue solo.', it: 'VRM attende che la pagina vinted.fr risponda: ricaricala, VRM riprende da solo.', de: 'VRM wartet auf deine vinted.fr-Seite: lade sie neu, VRM macht von selbst weiter.' },
     fa_garde: { fr: 'Une protection du compte retient la suite : rien ne part. Regarde « Sécurité du compte ».', en: 'An account safeguard holds the rest: nothing is sent. See “Account safety”.', es: 'Una protección de la cuenta retiene el resto: no sale nada. Mira «Seguridad de la cuenta».', it: 'Una protezione dell’account trattiene il resto: non parte nulla. Vedi «Sicurezza dell’account».', de: 'Ein Kontoschutz hält den Rest zurück: Nichts wird gesendet. Siehe „Kontosicherheit“.' },
     // ── l'écran « action en cours » ──
     a_favoris: { fr: 'Envoi des messages aux favoris', en: 'Sending messages to favourites', es: 'Enviando mensajes a favoritos', it: 'Invio dei messaggi ai preferiti', de: 'Nachrichten an Favoriten werden gesendet' },
@@ -2219,6 +2251,8 @@
     f6_r_variable_manquante: { fr: 'variable du message inconnue pour cet article', en: 'message variable unknown for this item', es: 'variable del mensaje desconocida para este artículo', it: 'variabile del messaggio sconosciuta per questo articolo', de: 'Nachrichtenvariable für diesen Artikel unbekannt' },
     f6_r_identite_non_confirmee: { fr: 'article ou destinataire pas confirmé', en: 'item or recipient not confirmed', es: 'artículo o destinatario no confirmado', it: 'articolo o destinatario non confermato', de: 'Artikel oder Empfänger nicht bestätigt' },
     f6_r_historique_non_verifie: { fr: 'conversation pas vérifiée', en: 'conversation not verified', es: 'conversación no verificada', it: 'conversazione non verificata', de: 'Unterhaltung nicht geprüft' },
+    f6_r_vrm_attend: { fr: 'VRM attend ta page vinted.fr', en: 'VRM waits for your vinted.fr page', es: 'VRM espera tu página vinted.fr', it: 'VRM attende la pagina vinted.fr', de: 'VRM wartet auf vinted.fr' },
+    fa_r_vrm_attend: { fr: 'VRM attend · recharge ta page vinted.fr', en: 'VRM waits · reload your vinted.fr page', es: 'VRM espera · recarga tu página vinted.fr', it: 'VRM attende · ricarica la pagina vinted.fr', de: 'VRM wartet · lade vinted.fr neu' },
     f6_r_autre: { fr: 'refusé', en: 'refused', es: 'rechazado', it: 'rifiutato', de: 'abgelehnt' },
     f6_chercher: { fr: 'Chercher un article ou un acheteur', en: 'Search an item or a buyer', es: 'Buscar un artículo o un comprador', it: 'Cerca un articolo o un acquirente', de: 'Artikel oder Käufer suchen' },
     f6_reglages: { fr: 'Réglages', en: 'Settings', es: 'Ajustes', it: 'Impostazioni', de: 'Einstellungen' },
@@ -2463,6 +2497,10 @@
     m3_ecoule_seul: { fr: 'Écoulé {e}', en: 'Elapsed {e}', es: 'Transcurrido {e}', it: 'Trascorso {e}', de: 'Vergangen {e}' },
     m3_bilan: { fr: 'Faites : {ok} · à reprendre : {ko}', en: 'Done: {ok} · to resume: {ko}', es: 'Hechas: {ok} · por retomar: {ko}', it: 'Fatte: {ok} · da riprendere: {ko}', de: 'Erledigt: {ok} · fortzusetzen: {ko}' },
     m3_bilan_ok: { fr: 'Faites : {ok}', en: 'Done: {ok}', es: 'Hechas: {ok}', it: 'Fatte: {ok}', de: 'Erledigt: {ok}' },
+    // 18 déc. : republication ACCEPTÉE par Vinted (identifiant rendu) que Vinted vérifie encore — jamais « à reprendre ».
+    m3_verif: { fr: 'Vinted vérifie', en: 'Vinted is checking', es: 'Vinted revisa', it: 'Vinted controlla', de: 'Vinted prüft' },
+    m3_verif_resume: { fr: 'Publiée · Vinted vérifie', en: 'Published · Vinted is checking', es: 'Publicado · Vinted revisa', it: 'Pubblicato · Vinted controlla', de: 'Veröffentlicht · Vinted prüft' },
+    m3_verif_dit: { fr: 'Vinted a accepté la mise en ligne et la vérifie. VRM la relit seul et dira « En ligne » dès qu’elle y est — rien n’est renvoyé.', en: 'Vinted accepted the listing and is checking it. VRM rereads it on its own and will say “Live” as soon as it is — nothing is sent again.', es: 'Vinted aceptó la publicación y la está revisando. VRM la vuelve a leer solo y dirá «En línea» en cuanto lo esté — no se reenvía nada.', it: 'Vinted ha accettato la pubblicazione e la sta controllando. VRM la rilegge da solo e dirà «Online» appena lo è — non viene rinviato nulla.', de: 'Vinted hat die Veröffentlichung angenommen und prüft sie. VRM liest sie selbst erneut und sagt „Online“, sobald sie es ist — nichts wird erneut gesendet.' },
     m3_voir: { fr: 'Voir sur Vinted', en: 'See on Vinted', es: 'Ver en Vinted', it: 'Vedi su Vinted', de: 'Auf Vinted ansehen' },
     m3_ouvrir: { fr: 'Ouvrir sur Vinted', en: 'Open on Vinted', es: 'Abrir en Vinted', it: 'Apri su Vinted', de: 'Auf Vinted öffnen' },
     m3_reprendre: { fr: 'Reprendre', en: 'Resume', es: 'Retomar', it: 'Riprendi', de: 'Fortsetzen' },
@@ -2661,6 +2699,7 @@
     sr_s_note: { fr: 'Note des acheteurs', en: 'Buyer rating', es: 'Valoración de compradores', it: 'Valutazione acquirenti', de: 'Käuferbewertung' },
     sr_s_autre: { fr: 'Réglage', en: 'Setting', es: 'Ajuste', it: 'Impostazione', de: 'Einstellung' },
     m3_suivi_fin: { fr: 'Modifications terminées', en: 'Changes finished', es: 'Cambios terminados', it: 'Modifiche terminate', de: 'Änderungen fertig' },
+    m3_suivi_fin_republier: { fr: 'Republication terminée', en: 'Relisting finished', es: 'Republicación terminada', it: 'Ripubblicazione terminata', de: 'Neu einstellen fertig' },   // 18 déc. : le titre d'une republication
     // 5.430 (21 nov., Julien, choix n° 75) — LA NOTE DES ACHETEURS.
     na_note: { fr: "★ {e} · {n} évaluations", en: "★ {e} · {n} reviews", es: "★ {e} · {n} valoraciones", it: "★ {e} · {n} recensioni", de: "★ {e} · {n} Bewertungen" },
     na_note_1: { fr: "★ {e} · 1 évaluation", en: "★ {e} · 1 review", es: "★ {e} · 1 valoración", it: "★ {e} · 1 recensione", de: "★ {e} · 1 Bewertung" },
@@ -3013,6 +3052,7 @@
   .vu-fr-t b { display: block; font-weight: 600; }
   .vu-frise [data-etat="faite"] .vu-fr-t b, .vu-frise [data-etat="encours"] .vu-fr-t b { color: var(--n-encre, currentColor); }
   .vu-frise [data-etat="erreur"] .vu-fr-t { color: var(--vu-ambre); }
+  .vu-frise [data-etat="verif"] .vu-fr-i { background: var(--n-carte, var(--vu-plaque)); color: var(--n-encre, var(--vu-encre)); box-shadow: 0 0 0 2px var(--vu-barre); }
   .vu-fr-t small { display: block; font-size: 11px; font-weight: 500; }
   @keyframes vu-fr-pouls { 0%, 100% { box-shadow: 0 0 0 2px var(--vu-barre); } 50% { box-shadow: 0 0 0 5px var(--vu-teinte); } }
   .vu-aa, .vu-bl { max-width: 880px; }
@@ -3020,16 +3060,18 @@
   .vu-aa-tot { font: 650 15px/1.3 var(--vu-police); }
   .vu-aa-note { margin: 0; font-size: 13px; color: var(--n-encre-2, var(--vu-muet)); }
   .vu-aa-l { border: 1px solid var(--n-trait, var(--vu-filet)); border-radius: 14px; background: var(--n-carte, var(--vu-plaque)); color: var(--n-encre, var(--vu-encre)); overflow: hidden; }
-  .vu-aa-l > summary { list-style: none; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 10px; gap: 10px; align-items: center; min-height: 60px; padding: 8px 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .vu-aa-l > summary { list-style: none; display: grid; grid-template-columns: 44px minmax(0, 1fr) 10px; gap: 6px 10px; align-items: center; min-height: 60px; padding: 8px 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .vu-aa-l > summary::-webkit-details-marker { display: none; }
-  .vu-aa-l > summary::after { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); opacity: .4; justify-self: center; }
+  .vu-aa-l > summary::after { content: ''; grid-column: 3; grid-row: 1 / span 2; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); opacity: .4; justify-self: center; }
   .vu-aa-l[open] > summary::after { transform: rotate(225deg); }
   .vu-aa-l > summary:focus-visible { outline: none; box-shadow: inset var(--vu-anneau); }
+  /* 18 déc. : la pastille d'état (.vu-aa-d) sur SA ligne sous le titre, la photo et le chevron sur les deux lignes : à 390 px elle recouvrait « Nouveau lien · … » (banc republier-verif, contrôle C). */
+  .vu-aa-l > summary > .vu-aa-img { grid-row: 1 / span 2; }
   .vu-aa-img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; display: block; background: var(--n-neutre, var(--vu-socle)); }
   .vu-aa-ti { min-width: 0; display: grid; gap: 2px; }
   .vu-aa-ti b { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
-  .vu-aa-ti small { display: flex; gap: 6px; align-items: center; color: var(--n-encre-2, var(--vu-muet)); font-size: 12px; }
-  .vu-aa-d { font: 600 13px/1.2 var(--vu-police); white-space: normal; max-width: 48vw; text-align: center; justify-self: end; padding: 3px 8px; border-radius: 6px; background: var(--vu-chg); color: var(--vu-chg-encre); font-variant-numeric: tabular-nums; }
+  .vu-aa-ti small { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; min-width: 0; overflow-wrap: anywhere; color: var(--n-encre-2, var(--vu-muet)); font-size: 12px; }
+  .vu-aa-d { grid-column: 2; grid-row: 2; font: 600 13px/1.2 var(--vu-police); white-space: normal; max-width: 100%; text-align: start; justify-self: start; padding: 3px 8px; border-radius: 6px; background: var(--vu-chg); color: var(--vu-chg-encre); font-variant-numeric: tabular-nums; }
   .vu-aa-d[data-ton="ambre"] { background: var(--vu-ambre-fond); color: var(--vu-ambre); }
   .vu-aa-t { display: grid; grid-template-columns: minmax(78px, .7fr) minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid var(--n-trait, var(--vu-filet)); font-variant-numeric: tabular-nums; }
   .vu-aa-t > div { padding: 8px 10px; min-width: 0; border-top: 1px solid var(--n-trait, var(--vu-filet)); overflow-wrap: anywhere; }
@@ -3087,12 +3129,13 @@
     'n-inverse': '#16181D', 'n-sur-inverse': '#FFFFFF', 'n-doublon': '#BF2A21',
     'n-accent': '#16181D', 'n-plein': '#16181D', 'n-sur-plein': '#FFFFFF', 'n-teinte': 'rgb(22 24 29 / .06)', 'n-neutre': '#EDEDF0', 'n-filet': '#E6E6EA',
     'n-vert': '#16181D', 'n-vert-fond': '#EDEDF0', 'n-vert-bord': '#E6E6EA', 'n-teal': '#3A3A42', 'n-teal-fond': '#EDEDF0', 'n-teal-bord': '#E6E6EA', 'n-perle-1': '#16181D', 'n-perle-2': '#16181D', 'n-sur-perle': '#FFFFFF', 'n-laterale': '#F2F2F4' };
+  // (17 déc., train #2226) « Noir vivant » : l'encre, ses gris et le plein du sombre suivent v3.css (texte #FFFFFF, gris #9A9AA1, faible #8A8A91).
   const APP_SOMBRE = { 'n-fond': '#0B0B0D', 'n-carte': '#17171A', 'n-carte-2': '#202024', 'n-bord': '#26262B', 'n-trait': '#26262B',
-    'n-encre': '#F5F5F7', 'n-texte': '#F5F5F7', 'n-encre-2': '#8E8E95', 'n-encre-3': '#5C5C63', 'n-appui': '#202024',
-    'n-ambre': '#F5F5F7', 'n-ambre-fond': '#202024', 'n-ambre-bord': '#26262B', 'n-gris': '#C9C9CF', 'n-gris-fond': '#202024', 'n-gris-bord': '#26262B',
+    'n-encre': '#FFFFFF', 'n-texte': '#FFFFFF', 'n-encre-2': '#9A9AA1', 'n-encre-3': '#8A8A91', 'n-appui': '#202024',
+    'n-ambre': '#FFFFFF', 'n-ambre-fond': '#202024', 'n-ambre-bord': '#26262B', 'n-gris': '#D4D4D9', 'n-gris-fond': '#202024', 'n-gris-bord': '#26262B',
     'n-inverse': '#F5F5F7', 'n-sur-inverse': '#000000', 'n-doublon': '#FF7A6E',
-    'n-accent': '#F5F5F7', 'n-plein': '#F5F5F7', 'n-sur-plein': '#000000', 'n-teinte': 'rgb(245 245 247 / .08)', 'n-neutre': '#202024', 'n-filet': '#26262B',
-    'n-vert': '#F5F5F7', 'n-vert-fond': '#202024', 'n-vert-bord': '#26262B', 'n-teal': '#C9C9CF', 'n-teal-fond': '#202024', 'n-teal-bord': '#26262B', 'n-perle-1': '#F5F5F7', 'n-perle-2': '#F5F5F7', 'n-sur-perle': '#000000', 'n-laterale': '#0B0B0D' };
+    'n-accent': '#FFFFFF', 'n-plein': '#FFFFFF', 'n-sur-plein': '#000000', 'n-teinte': 'rgb(245 245 247 / .08)', 'n-neutre': '#202024', 'n-filet': '#26262B',
+    'n-vert': '#FFFFFF', 'n-vert-fond': '#202024', 'n-vert-bord': '#26262B', 'n-teal': '#C9C9CF', 'n-teal-fond': '#202024', 'n-teal-bord': '#26262B', 'n-perle-1': '#FFFFFF', 'n-perle-2': '#FFFFFF', 'n-sur-perle': '#000000', 'n-laterale': '#0B0B0D' };
   // Les jetons de l'extension (`--vu-*`, et ceux de la petite carte) tirés des mêmes valeurs.
   const derives = (c) => ({ 'vu-coque-uni': c['n-fond'], 'vu-coque': 'none', 'vu-sur': c['n-encre'], 'vu-sur-2': c['n-encre-2'], 'vu-plaque': c['n-carte'], 'vu-plaque-2': c['n-carte-2'],
     'vu-encre': c['n-encre'], 'vu-muet': c['n-encre-2'], 'vu-filet': c['n-trait'], 'vu-plein': c['n-plein'], 'vu-plein-appui': c['n-encre-2'], 'vu-plein-encre': c['n-sur-plein'],
@@ -3303,7 +3346,8 @@
     return ETAPES_MODIF[sorte].map((k) => {
       const at = Number(pr[k]);
       if (Number.isFinite(at) && at > 0) return { k, etat: 'faite', at };
-      const etat = premier ? (err ? 'erreur' : fini ? 'attente' : 'encours') : 'attente';
+      // 18 déc. : republication acceptée que Vinted vérifie ⇒ l'étape « En ligne » dit « Vinted vérifie », jamais « arrêtée ici ».
+      const etat = premier ? (sorte === 'republier' && k === 'enligne' && m.verif === true ? 'verif' : err ? 'erreur' : fini ? 'attente' : 'encours') : 'attente';
       premier = false;
       return { k, etat, at: null };
     });
@@ -3331,7 +3375,7 @@
     const f = friseModif(m);
     if (!f.length) return '';
     const es = m.essai && !m.fin && essaiTxt(m.essai) ? `<p class="vu-fr-essai" role="status" data-frise-essai="${esc(m.essai.quoi)}">${esc(essaiTxt(m.essai))}</p>` : '';
-    return es + `<ol class="vu-frise" data-frise="${esc(m.sorte)}" aria-label="${esc(T('r_etapes'))}">${f.map((e) => `<li data-etape="${e.k}" data-etat="${e.etat}" data-preuve="${e.at ? Math.round(e.at) : ''}"><span class="vu-fr-i">${e.etat === 'faite' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 12.5l4 4L18 8"/></svg>' : icone(e.k)}</span><span class="vu-fr-t"><b>${esc(nomEtape(m.sorte, e.k))}</b><small>${e.etat === 'faite' ? esc(heure(e.at)) : e.etat === 'encours' ? esc(T('m3_en_cours')) : e.etat === 'erreur' ? esc(T('m3_a_reprendre')) : '&nbsp;'}</small></span></li>`).join('')}</ol>`;
+    return es + `<ol class="vu-frise" data-frise="${esc(m.sorte)}" aria-label="${esc(T('r_etapes'))}">${f.map((e) => `<li data-etape="${e.k}" data-etat="${e.etat}" data-preuve="${e.at ? Math.round(e.at) : ''}"><span class="vu-fr-i">${e.etat === 'faite' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 12.5l4 4L18 8"/></svg>' : icone(e.k)}</span><span class="vu-fr-t"><b>${esc(nomEtape(m.sorte, e.k))}</b><small>${e.etat === 'faite' ? esc(heure(e.at)) : e.etat === 'encours' ? esc(T('m3_en_cours')) : e.etat === 'erreur' ? esc(T('m3_a_reprendre')) : e.etat === 'verif' ? esc(T('m3_verif')) : '&nbsp;'}</small></span></li>`).join('')}</ol>`;
   }
   // ── AVANT | APRÈS ─────────────────────────────────────────────────────────────────────────────────────────────
   const euro = (n) => (Number(n) > 0 ? (Math.round(Number(n) * 100) % 100 ? (Math.round(Number(n) * 100) / 100).toLocaleString(LANGUE, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : String(Math.round(Number(n)))) + ' €' : '');
@@ -3425,10 +3469,11 @@
       const voir = ok ? lien(ap.id || b.id) : lien(b.id);
       const fr = friseModif({ sorte: b.sorte, preuves: b.preuves, erreur: b.erreur || { raison: '' }, fin: 1 });
       const ou = fr.find((e) => e.etat === 'erreur');
-      const resume = ok ? (sorte === 'republier' ? `${depuisTxt(av.depuis, t) || '—'} → ${depuisTxt(ap.depuis, t) || '—'}` : resumeLigne(l, t)) : `${ou ? nomEtape(b.sorte, ou.k) + ' · ' : ''}${T('m3_a_reprendre')}`;
+      const vf = ok && b.sorte === 'republier' && b.verif === true;   // 18 déc. : acceptée, Vinted vérifie
+      const resume = vf ? T('m3_verif_resume') : ok ? (sorte === 'republier' ? `${depuisTxt(av.depuis, t) || '—'} → ${depuisTxt(ap.depuis, t) || '—'}` : resumeLigne(l, t)) : `${ou ? nomEtape(b.sorte, ou.k) + ' · ' : ''}${T('m3_a_reprendre')}`;
       const ouvert = !ok || B.length === 1;
-      return `<details class="vu-aa-l vu-bl-l" data-bilan-ligne="${esc(b.id)}" data-ok="${ok ? '1' : '0'}"${ouvert ? ' open' : ''}><summary>${photoAa(b.photo)}<span class="vu-aa-ti"><b>${esc(b.titre || '—')}</b><small>${b.num ? etiquette(b.num) : ''}${ok && b.sorte === 'republier' && ap.id && String(ap.id) !== String(b.id) ? `<span data-bilan-nouveau="${esc(ap.id)}">${esc(T('m3_lien_nouveau'))} · ${esc(ap.id)}</span>` : ''}</small></span><span class="vu-aa-d"${ok ? '' : ' data-ton="ambre"'} data-bilan-resume>${esc(resume)}</span></summary><div class="vu-bl-c">`
-        + (ok ? tableAaHtml(l, t, { photo: false, titre: false, compact: true }) : friseHtml({ sorte: b.sorte, preuves: b.preuves, erreur: b.erreur || { raison: '' }, fin: 1 }) + (b.erreur && b.erreur.raison ? `<p class="vu-bl-r" data-bilan-raison>${esc(b.erreur.raison)}</p>` : ''))
+      return `<details class="vu-aa-l vu-bl-l" data-bilan-ligne="${esc(b.id)}" data-ok="${ok ? '1' : '0'}"${vf ? ' data-verif="1"' : ''}${ouvert ? ' open' : ''}><summary>${photoAa(b.photo)}<span class="vu-aa-ti"><b>${esc(b.titre || '—')}</b><small>${b.num ? etiquette(b.num) : ''}${ok && b.sorte === 'republier' && ap.id && String(ap.id) !== String(b.id) ? `<span data-bilan-nouveau="${esc(ap.id)}">${esc(T('m3_lien_nouveau'))} · ${esc(ap.id)}</span>` : ''}</small></span><span class="vu-aa-d"${ok ? '' : ' data-ton="ambre"'} data-bilan-resume>${esc(resume)}</span></summary><div class="vu-bl-c">`
+        + (vf ? friseHtml({ sorte: b.sorte, preuves: b.preuves, verif: true, fin: 1 }) + `<p class="vu-bl-r" data-bilan-verif>${esc(T('m3_verif_dit'))}</p>` : ok ? tableAaHtml(l, t, { photo: false, titre: false, compact: true }) : friseHtml({ sorte: b.sorte, preuves: b.preuves, erreur: b.erreur || { raison: '' }, fin: 1 }) + (b.erreur && b.erreur.raison ? `<p class="vu-bl-r" data-bilan-raison>${esc(b.erreur.raison)}</p>` : ''))
         + `<div class="vu-bl-g">${!ok && b.erreur && b.erreur.geste === 'reprendre' ? `<button type="button" class="vu-btn vu-sec" data-modif-reprendre="${esc(b.id)}">${esc(T('m3_reprendre'))}</button>` : ''}${voir ? `<a class="vu-btn vu-sec" href="${esc(voir)}" target="_blank" rel="noopener" data-modif-voir="${esc(ok ? (ap.id || b.id) : b.id)}">${esc(T(ok ? 'm3_voir' : 'm3_ouvrir'))}</a>` : ''}</div></div></details>`; }).join('')}</div>`;
   }
   const MODIF = Object.freeze({ ETAPES: ETAPES_MODIF, frise: friseModif, friseHtml, avantApresHtml, bilanHtml, totalModifs, resumeLigne, euro, essaiTxt });

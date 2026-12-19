@@ -7,7 +7,7 @@
 //   · la clé Stripe (`STRIPE_SECRET_KEY`) et son mode (test / réel), lus sur Vercel ;
 //   · le secret du webhook (`STRIPE_WEBHOOK_SECRET`), lu sur Vercel ;
 //   · le webhook CHEZ STRIPE : la liste `webhook_endpoints` relue avec la clé —
-//     l'adresse de vrm.center, activé, et les 5 événements que la route traite ;
+//     l'adresse de vrm.center, activé, et TOUS les événements que la route traite (EVENEMENTS_WEBHOOK) ;
 //   · les prix Solo (16,99 €) et Pro (19,99 €) : relus chez Stripe et comparés aux
 //     CGV par les règles d'api/compte.js (`prixConforme`, `offrePro`) — passés ici ;
 //   · les mentions légales (public/legal/editeur.js) : `mentionsManquantes` ;
@@ -17,14 +17,23 @@
 // Pur, sauf `lireWebhooksStripe` (une lecture Stripe, jamais une écriture).
 // ════════════════════════════════════════════════════════════════════════════
 
-// Les événements que `webhook()` d'api/compte.js traite (les autres sont acquittés
-// sans effet). Un événement absent ⇒ un abonnement payé qui n'arrive jamais dans VRM.
+// (18 déc., revue de lancement n°4) LA SEULE LISTE des événements que `webhook()` d'api/compte.js traite (les autres
+// sont acquittés sans effet). api/compte.js l'importe (EVENEMENTS_ANNULATION), l'écran « Ouvrir les paiements » la reçoit
+// telle quelle, et docs/ouvrir-aux-clients.md + le guide de Julien doivent la recopier en entier :
+// scripts/audit-webhook-evenements.cjs lit les `type === '…'` du VRAI webhook() et rougit si l'un manque ici ou là.
+// Un événement absent chez Stripe ⇒ son effet n'arrive jamais : abonnement payé jamais rangé, e-mail « paiement refusé »
+// jamais parti, gains de parrainage jamais déduits, commission jamais annulée après un remboursement.
+// Remboursement, litige ou avoir : la commission partenaire et le gain de parrainage de la facture sont annulés.
+export const EVENEMENTS_ANNULATION = ['charge.refunded', 'refund.created', 'charge.refund.updated', 'charge.dispute.created', 'credit_note.created'];
 export const EVENEMENTS_WEBHOOK = [
   'checkout.session.completed',
   'customer.subscription.created',
   'customer.subscription.updated',
   'customer.subscription.deleted',
   'invoice.paid',
+  'invoice.payment_failed',
+  'invoice.created',
+  ...EVENEMENTS_ANNULATION,
 ];
 // Les deux adresses qui mènent à la route (vercel.json réécrit la première).
 export const URL_WEBHOOK = 'https://vrm.center/api/stripe-webhook';

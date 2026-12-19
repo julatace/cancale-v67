@@ -41,7 +41,13 @@ export function indicateursPeriodes({ stats = null, parPeriode, ecoulement = nul
     const delai = rel((r) => (r.vitesse && r.vitesse.mediane != null ? { valeur: Math.round(r.vitesse.mediane), sur: kn(r.vitesse.nDelai, r.vitesse.n) } : null));
     const marge = rel((r) => (r.marge && r.marge.pct != null ? { valeur: Math.round(r.marge.pct), sur: kn(r.marge.nCout, r.marge.n) } : null));
     const marque = rel((r) => (r.marques && r.marques.top && r.marques.top[0] && r.marques.top[0].k ? { valeur: r.marques.top[0].k, n: r.marques.top[0].n } : null));
-    const P = { ca, ventes, panier, benefice, delai, marge, marque, ecart: S && Number.isFinite(S.ecart) ? S.ecart : null };
+    // (17 déc., revue) POURQUOI le CA est « — » (pas su) : les comptes ou sites pas lus de la période, NOMMÉS par la règle (`manque`,
+    // `pasLus` de valeurChiffre) — « au moins 0 » ne se dit jamais (§5), mais « — » sans raison non plus. `lecture` : en cours.
+    const pourquoiCa = ca === null && V ? (() => {
+      const m = [...new Set([...(Array.isArray(V.pasLus) ? V.pasLus : []), ...(Array.isArray(V.manque) ? V.manque : [])].filter((x) => x && !/lecture en cours/i.test(String(x))))];
+      return m.length ? { manque: m.length } : V.attente || V.raison === 'encours' ? { lecture: true } : null;
+    })() : null;
+    const P = { ca, ventes, panier, benefice, delai, marge, marque, ecart: S && Number.isFinite(S.ecart) ? S.ecart : null, pourquoiCa };
     if (p === 'mois') {
       // Sans bornes données : le mois du calendrier (la règle de l'app, `bornesPeriode` de src/design/carteChiffres.js).
       const d0 = new Date(maintenant); d0.setHours(0, 0, 0, 0); d0.setDate(1);

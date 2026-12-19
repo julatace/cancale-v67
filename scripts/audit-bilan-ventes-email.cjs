@@ -30,7 +30,7 @@ const MUTATIONS = {
   'note-muette': ['api/_lib/bilan-semaine-mail.js', "String(v && v.n) }), noteVentes(v, L)],", "String(v && v.n) }), ''],"],
   'retenu-pas-repris': ['api/_lib/bilan-semaine-mail.js', "    if (!(x && x.issue === 'retenu')) return null;\n", '    return null;\n'],
   'controle-sourd': ['api/_lib/controle-nuit.js', "  valeurs['bilan-retenu'] = bilansRetenus(retenus, maintenant);\n", "  valeurs['bilan-retenu'] = [];\n"],
-  'logo-blanc-sur-blanc': ['api/_lib/mail-verre.js', 'letter-spacing:-0.3px;color:${VERRE.encre}">VRM</span>', 'letter-spacing:-0.3px;color:#FFFFFF">VRM</span>'],
+  'logo-noir-sur-noir': ['api/_lib/mail-verre.js', 'margin:0 0 28px;font-family:${P()};color:${VERRE.encre};font-weight:750', 'margin:0 0 28px;font-family:${P()};color:#0d0d0f;font-weight:750'],
 };
 if (process.argv.includes('--prouve')) {
   let ok = 0;
@@ -235,7 +235,7 @@ function pixelsPng(buf) {
     envoyes.length = 0;
     const r = await appel(LUNDI);
     dit(envoyes.length === 1 && r && r.issue === 'envoye', 'A7 l’e-mail du lundi part (cohérent : 4 ventes, 4 colis)', JSON.stringify(r));
-    dit(envoyes[0] && /data-vv="logo"[^>]*>VRM<\/span>/.test(envoyes[0].html), 'A8 l’e-mail porte le mot VRM en tête', '');
+    dit(envoyes[0] && /data-vv="marque"[^>]*>VRM\.center<\/p>/.test(envoyes[0].html), 'A8 l’e-mail porte le mot VRM.center en tête', '');
   });
 
   // ══ B — LISTE FIGÉE, 4 COLIS, AUCUN E-MAIL DE VENTE : LE GARDE-FOU ═══════════════════════════════════════════════
@@ -306,12 +306,12 @@ function pixelsPng(buf) {
 
   // ══ L — LE LOGO LISIBLE SUR N'IMPORTE QUEL FOND ═════════════════════════════════════════════════════════════════
   await essaie('L logo', async () => {
-    // (11 déc., lot emails-da-vrm) Le logo est du TEXTE à l'encre de la forme (classe vv-encre) : une boîte qui inverse
-    // les couleurs l'inverse avec la carte, une boîte qui bloque les images le garde — il ne disparaît jamais.
+    // (18 déc., kit VRM.center) Le logo est le MOT « VRM.center », en blanc sur la carte noire déclarée sombre (le
+    // client ne l'inverse pas) ; aucune image : une boîte qui bloque les images le garde — il ne disparaît jamais.
     const html = (await importer('api/_lib/mail-gabarit.js')).gabaritMail({ titre: 'x', paras: ['y'], chiffres: [['a', '1']] }).html;
-    const logo = (/<span[^>]*data-vv="logo"[^>]*>VRM<\/span>/.exec(html) || [''])[0];
-    dit(!!logo && !/<img\b/i.test(V.sansSigne(html)) && html.includes(V.SIGNE_IMG), 'L1 en tête le mot « VRM » en texte, à côté du signe de l’app (sa SEULE image, fond d’encre si elle est bloquée)', logo.slice(0, 80));
-    dit(/class="vv-encre"/.test(logo) && logo.includes(`color:${V.VERRE.encre}`) && V.VERRE.encre !== V.VERRE.carte, 'L2 il est à l’encre sur la carte blanche (e-mails en clair seulement)', logo.slice(0, 120));
+    const logo = (/<p[^>]*data-vv="marque"[^>]*>VRM\.center<\/p>/.exec(html) || [''])[0];
+    dit(!!logo && !/<img\b/i.test(html), 'L1 en tête le mot « VRM.center » en texte, aucune image', logo.slice(0, 80));
+    dit(logo.includes(`color:${V.VERRE.encre}`) && V.VERRE.encre.toLowerCase() === '#ffffff' && V.VERRE.carte.toLowerCase() === '#0d0d0f' && /<meta name="color-scheme" content="dark">/.test(html), 'L2 il est blanc sur la carte noire, déclarée sombre (kit du 18 déc.)', logo.slice(0, 120));
   });
 
   console.log(`\n${ko ? '❌' : '✅'} audit-bilan-ventes-email : ${okN} vert(s), ${ko} rouge(s)`);

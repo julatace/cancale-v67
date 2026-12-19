@@ -187,6 +187,21 @@ const places = (f) => ((f.store.vrmActions || {})[UID] || []).length;
     const r = await f.ctx.executerPourApp({ uid: UID, method: 'POST', endpoint: '/api/v2/conversations/555/replies', body: { reply: { body: 'Oui', photo_temp_uuids: null, is_personal_data_sharing_check_skipped: false } } }, { origin: 'https://vrm.center' });
     dit(ecr(f).length === 1 && replies(f).length === 0 && r && !r.ok && r.code === 'vinted-autre' && places(f) === 0, "sa réponse : autre compte PENDANT l'attente ⇒ rien ne part, sa place rendue", JSON.stringify([r, places(f)])); }
 
+  // 6b (18 déc., Julien : « répondre directement depuis VRM quand l'extension est allumée », délai au hasard) : le chemin RÉEL
+  //    de l'app — la commande « À distance » `repondre` (src/agir/Agir.jsx → envoyerGeste) exécutée par `distanceExecuter` —
+  //    attend SON temps d'écriture tiré au hasard (2 à 6 s), jamais deux fois le même, puis « fait » seulement envoyé.
+  { const f = monterClic();
+    const c = (t) => ({ site: 'vinted', geste: 'repondre', compte: UID, args: { conv: '555', texte: t } });
+    const r1 = await f.ctx.distanceExecuter(c('Oui, toujours dispo'), { confirme: false, num: '' }).catch((e) => ({ erreur: String(e) }));
+    const r2 = await f.ctx.distanceExecuter(c('Oui, envoi demain'), { confirme: false, num: '' }).catch((e) => ({ erreur: String(e) }));
+    const e = ecr(f);
+    dit(r1 && r1.etat === 'fait' && r2 && r2.etat === 'fait' && replies(f).length === 2 && e.length === 2 && e.every((x) => x[0] === 'ecriture:clic' && x[1] >= 2000 && x[1] <= 6000) && e[0][1] !== e[1][1],
+      'répondre depuis l’app (file « À distance ») : 2 à 6 s tirés au hasard avant CHAQUE envoi, jamais deux fois le même, puis « fait »', JSON.stringify([r1, r2, e])); }
+  { const f = faireFond({ src: SRC, connecte: UID, comptes: [ACC], vinted: (e) => (/\/replies$/.test(e.chemin) ? { status: 403, body: { code: 'ACCESS_DENIED' } } : { status: 200, body: {} }) });
+    f.ctx.__vrmPausesVues = [];
+    const r = await f.ctx.distanceExecuter({ site: 'vinted', geste: 'repondre', compte: UID, args: { conv: '555', texte: 'Oui' } }, { confirme: false, num: '' }).catch((e) => ({ erreur: String(e) }));
+    dit(r && r.etat !== 'fait', 'répondre depuis l’app : Vinted refuse (403) ⇒ jamais « fait »', JSON.stringify(r)); }
+
   // ── 7. aucune touche simulée dans le code de l'attente ──
   { const m = /async function attendreEcriture[\s\S]*?\n}\n/.exec(bg);
     const corps = m ? m[0].replace(/\/\/[^\n]*/g, '') : '';

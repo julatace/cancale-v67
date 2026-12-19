@@ -17,6 +17,31 @@ import { rechargerVersNouvelle, etatVersions, messageMaj, ETATS_VERSION } from '
 // relu ici) : « une nouvelle version est en ligne » SEULEMENT si le serveur en sert une autre ('nouvelle'). La même
 // version, ou pas su : « cet écran ne s'est pas chargé », bouton « Recharger » (Chrome garde le module raté pour la
 // page : seul un rechargement le relit). Hors ligne : la phrase du hors-ligne. Jamais une affirmation fausse.
+// (17 déc., urgence-ecran — l'iPhone de Julien à 20 h 41 : la même carte TROIS fois, empilée, sans rien d'autre) Plusieurs
+// morceaux ratés ensemble (une mise en ligne, le réseau qui coupe) posaient chacun SA carte : écran, bandeaux de Ma journée,
+// feuille toujours montée (portail plein écran). UNE carte par page : la première montée la porte (le dernier filet plein
+// écran passe devant tout), les autres ne rendent RIEN — ni carte, ni place, ni voile (`carteUnique`, lu par GardeEcran).
+// Le bouton « Recharger » relit toute la page : une carte suffit pour tous les morceaux ratés.
+const porteurs = [];   // { id, plein } dans l'ordre de montage
+const abonnes = new Set();
+const prevenir = () => { for (const f of [...abonnes]) { try { f(); } catch (_) {} } };
+const porteur = () => porteurs.find((x) => x.plein) || porteurs[0] || null;
+export function useCarteUnique(plein = false) {
+  const id = React.useRef(null);
+  if (id.current == null) id.current = Math.random().toString(36).slice(2);
+  const [, maj] = React.useReducer((n) => n + 1, 0);
+  React.useLayoutEffect(() => {
+    porteurs.push({ id: id.current, plein: !!plein });
+    abonnes.add(maj); prevenir();
+    return () => { const i = porteurs.findIndex((x) => x.id === id.current); if (i >= 0) porteurs.splice(i, 1); abonnes.delete(maj); prevenir(); };
+  }, [plein]);
+  const p = porteur();
+  // Avant le premier effet (premier rendu), on ne montre rien si une autre carte est déjà là : jamais deux, même une image.
+  return p ? p.id === id.current : porteurs.length === 0;
+}
+// Pour les bancs et les audits : combien de garde-fous voudraient montrer la carte (une seule est dessinée).
+export const nombreDemandes = () => porteurs.length;
+
 export default function MettreAJourVRM({ pleinEcran = false, err = null }) {
   const [enCours, setEnCours] = React.useState(false);
   const porte = err && ETATS_VERSION.includes(err.vrmVersion) ? err.vrmVersion : null;

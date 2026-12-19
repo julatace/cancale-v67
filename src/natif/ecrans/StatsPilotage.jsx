@@ -41,12 +41,12 @@ export default function StatsPilotage({ apercu = undefined, chiffreMois = undefi
   const G = M && M.gestes, T = M && M.temps, Se = M && M.serie, Fv = M && M.favoris, D = M && M.dernier, FvR = M ? M.favorisVentes : undefined;
   const J = M && Array.isArray(M.jours) ? M.jours : [];
   const k = jour == null || jour >= J.length ? J.length - 1 : jour, jj = J[k] || null;
-  const quand = jj ? new Date(jj.de).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+  const quand = jj ? new Date(jj.de).toLocaleDateString(localeCourante(), { weekday: 'short', day: 'numeric', month: 'short' }) : '';
   const serie = (cle, lib, fmt) => (
     <div className="n-ps-serie" data-ps-serie={cle} data-ps-serie-valeurs={J.map((x) => (x[cle] == null ? '' : cle === 'ca' ? cents(x[cle]) : String(x[cle]))).join(',')}>
       <p className="n-ps-serie-tete"><span>{lib}</span><span className="n-ps-serie-v">{[quand, jj && jj[cle] != null ? fmt(jj[cle]) : '—'].filter(Boolean).join(' · ')}</span></p>
       <Courbe className="n-ps-courbe" libelle={lib} choisie={k} onChoisir={setJour}
-        barres={J.map((x) => ({ cle: x.cle, valeur: x[cle], libelle: new Date(x.de).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + (x[cle] == null ? '—' : fmt(x[cle])) }))}
+        barres={J.map((x) => ({ cle: x.cle, valeur: x[cle], libelle: new Date(x.de).toLocaleDateString(localeCourante(), { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + (x[cle] == null ? '—' : fmt(x[cle])) }))}
         attrs={{ 'data-ps-barres': String(J.length), 'data-n-dense': J.length > 31 ? '1' : undefined }}/>
       <p className="n-ps-serie-pied" data-ps-echelle={M && M.echelles && M.echelles[cle] != null ? String(M.echelles[cle]) : ''}>
         <span>{tr('v2.ps.debut', { n: J.length ? J.length - 1 : 0 })}</span>

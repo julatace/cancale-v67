@@ -5,10 +5,11 @@ import {
   identifiantVinted,
 } from "./outilsArticlesVinted.js";
 import "./outilsArticlesVinted.css";
+import { localeCourante } from './i18n/index.js';
 const eur = (v) =>
   v == null || !Number.isFinite(v)
     ? "Non calculable"
-    : new Intl.NumberFormat("fr-FR", {
+    : new Intl.NumberFormat(localeCourante(), {
         style: "currency",
         currency: "EUR",
       }).format(v);
@@ -202,7 +203,7 @@ export function HistoriqueArticle({
                       : null,
                 )}
                 {r.saved && Number.isFinite(Date.parse(r.saved))
-                  ? ` · ${new Date(r.saved).toLocaleDateString("fr-FR")}`
+                  ? ` · ${new Date(r.saved).toLocaleDateString(localeCourante())}`
                   : ""}
               </small>
             ))}
@@ -213,7 +214,7 @@ export function HistoriqueArticle({
             .map((r, i) => (
               <small key={i}>
                 {eur(r.avant)} → {eur(r.apres)} ·{" "}
-                {new Date(r.at).toLocaleString("fr-FR")}
+                {new Date(r.at).toLocaleString(localeCourante())}
               </small>
             ))}
         </div>

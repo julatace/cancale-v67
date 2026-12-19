@@ -30,7 +30,7 @@ const MUTATIONS = {
   'harvest-pas-su-null': [['src/App.jsx', 'if (!Array.isArray(rows)) return undefined;\n    const row = rows[0] ? ligneCommandes(rows[0]) : undefined;', 'if (!Array.isArray(rows)) return null;\n    const row = rows[0] ? ligneCommandes(rows[0]) : undefined;']],
   'inbox-relais-sur-panne': [['src/App.jsx', "    if (h === undefined) return { ok: false, error: 'lecture', items: [], pagination: null, raw: null, source: 'harvest-ko' };\n", '']],
   'piece-entiere': [['src/App.jsx', 'const fus = (base && actuel) ? fusion3(sansMeta(base), sansMeta(data), sansMeta(actuel), 12) : sansMeta(data);', 'const fus = sansMeta(data);']],
-  'achat-par-titre': [['src/App.jsx', "if (type === 'purchased' && soldTxns.has(id)) continue;", "if (type === 'purchased' && (soldTxns.has(id) || /\\bn\\s?\\d{3,4}\\b/i.test(String(o.title || '')))) continue;"]],
+  'achat-par-titre': [['src/App.jsx', "if (type === 'purchased' && achatHorsComptes(id, { ventesTx: soldTxns, masques: masquesA })) continue;", "if (type === 'purchased' && (achatHorsComptes(id, { ventesTx: soldTxns, masques: masquesA }) || /\\bn\\s?\\d{3,4}\\b/i.test(String(o.title || '')))) continue;"]],
   'cas-sans-rev': [['src/ligneCas.js', "const cond = rev == null ? 'is.null' : `eq.${rev}`;\n        r = await f(`${base}/rest/v1/app_data?id=eq.${enc}${filtre}&data->>rev=${cond}`", "const cond = rev == null ? 'is.null' : `eq.${rev}`;\n        r = await f(`${base}/rest/v1/app_data?id=eq.${enc}${filtre}`"]],
   'fusion-liste-contenu': [['src/fusionNuage.js', 'if (profondeur > 0 && listeParId(l) && listeParId(n) && listeParId(bl)) return fusionParId(bl, l, n, profondeur);', '']],
   'deconnexion-sans-question': [['src/deconnexionSure.js', "  const choix = await demander(n0 == null ? 1 : n0);", "  const choix = 'quand';"]],
@@ -276,7 +276,9 @@ function baseFaussee(lignes = {}) {
     dit(!!boucle, 'App.jsx : le tri des commandes de loadOrders est trouvé');
     if (boucle) {
       const corps = `async function trier(type, sales, results, achatsMasques, accNameOf){\n${avant}\n${boucle}\nreturn out; }`;
-      const f = enVm(corps, { console }, 'trier');
+      // (12 déc., chiffres-alignes) le tri passe par LA règle des achats qui comptent (src/achatsRetenus.js, exécutée telle quelle).
+      const AR = await charger('src/achatsRetenus.js');
+      const f = enVm(corps, { console, achatHorsComptes: AR && AR.achatHorsComptes }, 'trier');
       const res = { ok: true, items: [
         { transaction_id: 1, title: 'Nike Dunk n 1234 taille 42' },      // un VRAI achat dont le vendeur a écrit « n 1234 »
         { transaction_id: 2, title: 'Air Max N°2002' },                  // idem

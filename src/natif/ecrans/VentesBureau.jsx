@@ -5,17 +5,19 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { Groupe, Rangee, Plaque, Bouton, BoutonIcone } from '../index.js';
 import { rangChoisi, statutRangee } from '../../ventes/modeleVentes.js';
-import { TableauTravail } from '../TableauTravail.jsx';
+import { TableauTravail, quandOuRien } from '../TableauTravail.jsx';
 import { gestePhotoPreuve } from '../../PhotosPreuve.jsx';
 import { FermeAuRetourUi } from '../../ui/retour.jsx';
 import { LogoSite } from '../LogoSite.jsx';
+import { AnneauDelai } from '../AnneauDelai.jsx';   // (17 déc.) le délai d'envoi en anneau, comme au téléphone
+import { DELAI_EXPEDITION_J } from '../../../api/_lib/limite-envoi.js';
 import { celluleAchat } from './celluleAchat.jsx';
 import { nombreAChercher, allerChercher } from '../../allerChercher.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
+import { NoteAnnuleesParToi } from '../../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule) « 1 vente annulée par toi »
 import NoteVentesPasRelues from '../../ventes/NoteVentesPasRelues.jsx';   // (11 déc., urgence ventes)
 import { joint, marqueTaille, attenteNum, texteEcheance, logoTr, MOT_STATUT, motStatut, NoteAConfirmer, DetailVente } from './Ventes.jsx';
 
-const datePiste = (ms) => { if (ms == null) return null; try { const d = new Date(ms); const o = { day: 'numeric', month: 'short' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString(undefined, o); } catch (_) { return null; } };
 const STATUTS_ENVOYER = ['pret', 'attente', 'imprime', 'site'];
 const statutEnvoyer = (r) => (r.bordereau === 'pret' || r.bordereau === 'attente' || r.bordereau === 'imprime' ? r.bordereau : 'site');
 const rangLimite = (e) => (!e ? null : e.ambre ? 0 : e.sorte === 'lue' ? 1 : 2);
@@ -83,10 +85,12 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
     const sous = factorise && sousR === sousCommun ? '' : sousR;
     return { cle: r.cle, r, titre: r.titre, photo: r.photo || '', image: r.photo && Photo ? <Photo src={r.photo} alt="" loading="lazy" decoding="async"/> : null,
       // (10 déc.) Une vente connue PAR E-MAIL seulement le dit dans la colonne Statut (ordinateur), comme sur la rangée du téléphone.
-      sous: joint(marqueTaille(r), sous), statut: st, statutLibelle: r.parEmail && surEnvoyer ? tr('vem.recue') : motStatut(r), nonCochable: !(r.coche && r.coche.possible), num: r.num, prix: r.prix, t: r.t, prixGrille: r.prix,
+      // (17 déc., lot-annule) un e-mail d'annulation non relié pourrait être le sien : la suggestion, discrète (le geste est dans le volet).
+      // (18 déc., rangees-articles) `compteArticle` : le compte sous le titre, comme Kops (plusieurs comptes seulement).
+      sous: joint(marqueTaille(r), sous, surEnvoyer && r.annulEmail ? tr('lan.indice') : ''), compteArticle: r.compte || '', statut: st, statutLibelle: r.parEmail && surEnvoyer ? tr('vem.recue') : motStatut(r), nonCochable: !(r.coche && r.coche.possible), num: r.num, prix: r.prix, t: r.t, prixGrille: r.prix,
       texte: [r.titre, r.num ? 'n' + r.num + ' n°' + r.num + ' ' + r.num : '', r.taille, r.acheteur, r.compte, r.transporteur, r.suivi, sousR].filter(Boolean).join(' '),
       attrs: surEnvoyer
-        ? { 'data-vn-rang': r.cle, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '', 'data-vn-num': r.num, 'data-vn-prix': r.prix, 'data-vt-site': r.site, 'data-vt-statut': 'envoyer', 'data-vt-transporteur': r.transporteurCle || '' }
+        ? { 'data-vn-rang': r.cle, 'data-lan-indice': r.annulEmail ? r.cle : undefined, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '', 'data-vn-num': r.num, 'data-vn-prix': r.prix, 'data-vt-site': r.site, 'data-vt-statut': 'envoyer', 'data-vt-transporteur': r.transporteurCle || '' }
         : { 'data-vt-site': r.site, 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vn-etape': String((r.etapes || []).filter((e) => e.fait).length), 'data-vt-statut': st, 'data-vt-transporteur': r.transporteurCle || '' } };
   });
   const statutUniforme = surEnvoyer && Array.isArray(lignes) && lignes.length > 0 && lignes.every((l) => l.statutLibelle === lignes[0].statutLibelle);
@@ -103,7 +107,7 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
     { cle: 'prix', libelle: tr('egalite.col.prix'), num: true, tri: (l) => { const n = parseFloat(String(l.prix || '').replace(/[^\d,.-]/g, '').replace(',', '.')); return Number.isFinite(n) ? n : null; }, rendu: (l) => l.prix || null },
     // (20 nov.) Tableau étroit (1280 px, Site + Achat en plus) : la date de vente se replie (src/natif/tableau.css, requête de conteneur)
     // pour que le titre garde ≥ 200 px ; la date LIMITE reste.
-    { cle: 'date', libelle: tr('tableau.col.date'), num: true, tri: (l) => l.t, rendu: (l) => datePiste(l.t) },
+    { cle: 'date', libelle: tr('tableau.col.date'), num: true, tri: (l) => l.t, rendu: (l) => quandOuRien(l.t) },   // (18 déc.) « il y a 4 h », comme Kops
     // (23 nov.) Une colonne vide sur TOUTES les rangées montrées (aucun transporteur lu) ne se montre pas (`replieVide`).
     { cle: 'transporteur', libelle: tr('tableau.col.transporteur'), replieVide: true, tri: (l) => l.r.transporteur || null,
       rendu: (l) => (l.r.transporteur ? <span className="n-tt-transporteur" data-transporteur={l.r.transporteurCle || ''} title={l.r.transporteur}>{logoTr(l.r)}<span className="n-tt-transporteur-nom">{l.r.transporteur}</span></span> : null) },
@@ -120,6 +124,9 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
         // (9 déc., lot ebay-heure-delai) eBay : le compte à rebours sur la 2e ligne (« Reste 1 j 4 h »), à la place de « dans N j ».
         const dl = l.r.delai && l.r.delai.lu ? l.r.delai : null;
         return <span className="n-vt-limite" data-vt-ambre={e.ambre ? '1' : undefined} title={t}>{dl ? <><span className="n-vt-limite-l">{deux ? tr('vv.ech.avantLe', { date: e.texte }) : t}</span><span className="n-vt-limite-l n-vt-limite-dans" data-vt-delai-ebay={String(dl.ms)}>{dl.texte}</span></>
+          // (17 déc., anneau-delai) Les jours restants sus (lue ou estimée) : l'ANNEAU sur la 2e ligne, à la place de « dans N j » —
+          // le même signe qu'au téléphone (src/natif/AnneauDelai.jsx) ; la date reste écrite une fois, sur la 1re ligne.
+          : e && e.jours != null && !masque ? <><span className="n-vt-limite-l">{deux ? tr('vv.ech.avantLe', { date: e.texte }) : t}</span><span className="n-vt-limite-l n-vt-limite-dans"><AnneauDelai sorte="envoi" jours={e.jours} fenetre={DELAI_EXPEDITION_J} estimee={e.sorte === 'estimee'} date={e.texte} attrs={{ 'data-vt-anneau': '' }}/></span></>
           : deux ? <><span className="n-vt-limite-l">{tr('vv.ech.avantLe', { date: e.texte })}</span><span className="n-vt-limite-l n-vt-limite-dans">{tr('vv.ech.dans', { n: e.dans })}</span></> : t}</span>; } }] : []),
   ];
   const statuts = surEnvoyer
@@ -157,7 +164,7 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
           // (9 déc., lot photo-preuve) le geste facultatif de la ligne, comme le balayage au téléphone
           ...(l.r.preuve ? [{ cle: 'photo-colis', libelle: tr('ppc.titre'), onClick: () => gestePhotoPreuve(l.r.preuve) }] : []),
           ...(l.r.lienSuivi ? [{ cle: 'suivre', libelle: tr('vv.volet.suivre'), onClick: () => { try { window.open(l.r.lienSuivi, '_blank', 'noopener'); } catch (_) {} } }] : [])]}
-        unite={unite} placeholder={tr('vt.chercher')} avantOutils={segment} haut={<><DonneesDu flux={['ventes', 'commandes']}/><NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/>{avant}{surEnvoyer && emailSites ? emailSites.noeud : null}{surEnvoyer ? <NoteAConfirmer rangs={rangsVus}/> : avantRoute}</>} outilsPlus={outilsPlus}
+        unite={unite} placeholder={tr('vt.chercher')} avantOutils={segment} haut={<><DonneesDu flux={['ventes', 'commandes']}/><NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/><NoteAnnuleesParToi lieu="ventes"/>{avant}{surEnvoyer && emailSites ? emailSites.noeud : null}{surEnvoyer ? <NoteAConfirmer rangs={rangsVus}/> : avantRoute}</>} outilsPlus={outilsPlus}
         pied={surEnvoyer && E.bordsPasSu ? tr('vt.bordsPasSu') : ''} grille={false}
         vide={tr(surEnvoyer ? 'v2v.vide.envoyer' : 'v2v.vide.route')} pasSu={tr('v2v.erreur')} Icon={Icon} iconeVide={surEnvoyer ? 'box' : 'truck'}
         actionPasSu={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}

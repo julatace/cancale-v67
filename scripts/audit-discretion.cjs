@@ -213,9 +213,11 @@ const sansMain = (f) => { if (f.lignes.main === undefined) f.lignes.main = {}; }
     const e = C.evenementCompteModeration('restreint', Date.now(), {});
     await C.rangerModeration(UID, [e], { at: e.t });
     await new Promise((r) => setTimeout(r, 30));
-    dit(f.store.vrmCaptcha && f.store.vrmCaptcha[UID] && f.store.vrmCaptcha[UID].quoi === 'moderation', 'modération : une modération NEUVE lue arrête les gestes automatiques du compte', JSON.stringify(f.store.vrmCaptcha));
+    // 17 déc. (Julien : « Arrête la modération ça me soule ») : l'alerte est retirée — plus aucun arrêt « moderation »
+    // (audit-sans-moderation.cjs) ; les vrais arrêts (captcha, 401, 403/429, prudence) sont jugés à côté.
+    dit(!(f.store.vrmCaptcha && f.store.vrmCaptcha[UID]), 'modération (retirée le 17 déc.) : une modération lue n’arrête PLUS les gestes du compte', JSON.stringify(f.store.vrmCaptcha));
     const p = await C.porteDiscretion(UID, 'favori');
-    dit(p && p.code === 'verification' && /modéré/.test(p.error), 'modération : la porte dit pourquoi', p && p.error);
+    dit(!(p && /modéré/.test(String(p.error || ''))), 'modération (retirée le 17 déc.) : la porte ne parle plus de modération', p && p.error);
 
     let st = 401;
     const g = fond({ vinted: () => ({ status: st, body: {} }) }); sansMain(g);

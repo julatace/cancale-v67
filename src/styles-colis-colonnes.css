@@ -236,7 +236,7 @@ html body .vrm-main .vrm-colis-titre .vrm-num, html body .vrm-tournee .vrm-num, 
 :root:root body .vrm-rpf-delai-piste { position: relative; flex: 1 1 auto; min-width: 48px; height: 4px; border-radius: 2px; overflow: hidden; background: var(--d-remplir, rgba(118,118,128,.12)); }
 :root:root body .vrm-rpf-delai-plein { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--d-gris, #6E6E73); }
 :root:root body .vrm-rpf-delai.is-ambre .vrm-rpf-delai-plein { background: var(--d-ambre, var(--vrm-warn, var(--n-ambre))); }
-:root:root body .vrm-rpf-delai-txt { flex: none; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--d-gris, #6E6E73); white-space: nowrap; font-variant-numeric: tabular-nums; }
+:root:root body .vrm-rpf-delai-txt { flex: none; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--d-gris, #6E6E73); white-space: nowrap; }
 :root:root body .vrm-rpf-delai-txt.is-ambre { color: var(--d-ambre, var(--vrm-warn, var(--n-ambre))); font-weight: 600; }
 :root:root body .vrm-rpf-delai-est { font-weight: 400; }
 /* La carte en haut de la liste (téléphone compris) ; « Agrandir » posé dans son coin, 44 px au doigt. */

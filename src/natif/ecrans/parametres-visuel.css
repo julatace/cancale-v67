@@ -61,3 +61,19 @@ button.n-qn-option[aria-checked="true"] .n-qn-rond::after { content: ''; width: 
 .vrm-numeros-replis > details > summary:focus-visible { outline: 2px solid var(--n-encre, #000); outline-offset: 2px; border-radius: 6px; }
 .vrm-numeros-replis > details > .n-pourquoi-texte { padding: 0 0 16px; color: var(--n-encre, #000); font-size: 14px; line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) { button.n-qn-option { transition: none; } button.n-qn-option:active { transform: none; } }
+
+/* (17 déc., « Accueil personnalisé ») Réglages → « Ordre des sites » : logo, nom, poignée « ≡ » qu'on fait glisser (iOS).
+   « Monter » / « Descendre » restent pour le clavier : cachés, visibles au focus. */
+.vrm-os-site { flex-wrap: nowrap; position: relative; background: inherit; }
+.vrm-os-liste[data-ordre-glisse="1"] .vrm-os-site:not(.is-glisse) { transition: transform 160ms cubic-bezier(.2,.8,.2,1); }
+.vrm-os-site.is-glisse { z-index: 2; box-shadow: 0 6px 18px rgb(0 0 0 / .18); border-radius: 10px; }
+.vrm-os-logo { display: inline-flex; width: 36px; justify-content: center; flex: 0 0 auto; margin-right: 4px; }
+/* La tuile claire de la marque à 36 px, comme Mes sites et Déclarer (l'échelle de MarqueSite s'arrête à 32). */
+/* Dans la couche de MarqueSite (src/plateformes/marque-site.css) : un !important hors couche y perdrait. */
+@layer vrm-natif { html:root:root body .vrm-os-logo .vrm-marque-site.vrm-marque-site[data-ms-forme="tuile"][data-ms-taille] { width: 36px !important; height: 36px !important; } }
+.vrm-os-site > .vrm-np-lib { font-weight: 500; font-size: 15px; }
+.vrm-os-poignee { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: 0 0 auto; margin-left: auto; color: var(--fu-gris2); touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
+.vrm-os-site.is-glisse .vrm-os-poignee { cursor: grabbing; }
+.vrm-os-cle:not(:focus-visible) { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.vrm-os-cle:focus-visible { min-width: 44px; min-height: 44px; outline: 2px solid var(--n-encre, currentColor); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .vrm-os-liste .vrm-os-site { transition: none !important; } }

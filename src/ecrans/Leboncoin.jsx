@@ -36,7 +36,7 @@ import { IconePlus } from '../plateformes/IconePlus.jsx';
 import { BoutonIcone } from '../ui/index.js';
 import { limiteRepub, noterRepub, joursRepub, JOURS_REPUB_DEFAUT, CHOIX_JOURS_REPUB, espacementPropre, ESP_DEFAUT, delaiEspacement, attenteTotale, deplacer } from '../lbcPlus.js';
 import { useLangue } from '../i18n/react.js';   // (11 nov., lot lbc-plus) baisser le prix en série, sur son clic
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Groupe as GroupeN, Rangee as RangeeN, Vignette as VignetteN, Plaque as PlaqueN, Pastille as PastilleN, Segmente as SegmenteN, Bouton as BoutonN, ChampRecherche as ChampRechercheN } from '../natif/index.js';   // (20 nov.) Ventes · Leboncoin comme Ventes · Vinted
 import { ouvrirLiaison } from '../liaisonEtat.js';   // (19 nov.) « Relier » ouvre LE parcours « Relier mes annonces »
 
@@ -409,7 +409,7 @@ function LeboncoinColis({ lbcVentes = { ventes: [] }, enSection = false, onglet 
     <div style={{ padding: enSection ? '0 16px 16px' : 16 }}>
       {/* (12 nov., finitions) En section de Ventes, l'intertitre « À expédier » suffit : « Colis Leboncoin »
           en grand juste dessous faisait deux titres l'un sur l'autre. */}
-      {enSection ? null : <ScreenHead icon="box" title={tr('td.colisLeboncoin')} desc="Génère tes bordereaux, poste tes colis — comme sur Vinted" />}
+      {enSection ? null : <ScreenHead icon="box" title={tr('td.colisLeboncoin')} desc={tr('ta17.lbcColisDesc')} />}
       {/* (10 déc.) Aucun e-mail Leboncoin jamais reçu : le guide pour les faire suivre, proposé une fois. */}
       <React.Suspense fallback={null}><ProposerGuideVentesEmail site="leboncoin"/></React.Suspense>
       {colis.length === 0 ? (
@@ -1680,7 +1680,7 @@ function LeboncoinScreen() {
             if (!so.length) return null;
             const pv = so.filter((x) => x.plusVueAt), pz = so.filter((x) => !x.plusVueAt && x.pauseAt);
             const dates = Object.values(data.lecturesLbc || {}).map((l) => Date.parse((l && l.at) || '')).filter(isFinite);
-            const quand = dates.length ? new Date(Math.max(...dates)).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+            const quand = dates.length ? new Date(Math.max(...dates)).toLocaleString(localeCourante(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
             return (
               <div data-lbc-plus-vues={so.length} style={{ fontSize: 12, color: C.muted, marginTop: 8, lineHeight: 1.5 }}>
                 {so.length} annonce{so.length > 1 ? 's' : ''} {so.length > 1 ? 'ne sont' : "n'est"} plus comptée{so.length > 1 ? 's' : ''} en ligne

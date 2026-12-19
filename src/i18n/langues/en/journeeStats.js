@@ -154,7 +154,7 @@ export default {
   "ext.sante.r.passu": "The action counter couldn’t be read.",
   "ext.sante.r.bloque": "Vinted blocked this account.",
   "ext.sante.r.captcha": "Vinted asked for a check: do it on vinted.fr, then “Resume”.",
-  "ext.sante.r.moderation": "Vinted moderated this account: check My day, then “Resume”.",
+  "ext.sante.r.moderation": "Vinted moderated this account: check “Today”, then “Resume”.",
   "ext.sante.r.deconnecte": "No longer signed in on vinted.fr: sign in again.",
   "ext.sante.r.pause_vinted": "Vinted asked to slow down: VRM resumes on its own at {h}.",
   "ext.sante.r.plafond_heure": "Hourly limit reached: VRM resumes on its own.",

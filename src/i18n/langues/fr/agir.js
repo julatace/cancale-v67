@@ -5,7 +5,7 @@ export default {
   "agir.raison.compte": "Compte inconnu : rien ne part",
   "agir.raison.tout-arrete": "Tout est arrêté : touche Reprendre",
   "agir.raison.ebay-jeton": "eBay pas relié : relie {compte} dans Paramètres",
-  "agir.raison.ebay-passu": "Jeton eBay pas su : lecture seule",
+  "agir.raison.ebay-passu": "Connexion eBay à vérifier : actions coupées",
   "agir.raison.version-passu": "Version inconnue : mets l'extension à jour",
   "agir.raison.retard": "Extension {version} trop ancienne : installe la {attendue}",
   "agir.raison.depassee": "Extension dépassée : mets-la à jour",

@@ -116,7 +116,8 @@ async function rest(route, b) {
   return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': r.range || '0-0/0' }, body: JSON.stringify(r.body) });
 }
 // (8 déc., onglets-v3) `contexte` : des options de contexte EN PLUS (l'appareil « iPhone 13 » de Playwright sous WebKit : UA, échelle 3).
-async function ouvrir(nav, { W, sombre, b, url, sansSession = false, api = null, dsf = 1, video = '', ls = null, contexte = null }) {
+// (17 déc.) `vignette` : la fonction qui dessine les photos inventées (adresse ⇒ SVG) ; « comme Julien » (_comme-julien.cjs) en passe une.
+async function ouvrir(nav, { W, sombre, b, url, sansSession = false, api = null, dsf = 1, video = '', ls = null, contexte = null, vignette: dessin = null }) {
   const tel = W < 600;
   const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: dsf } : { viewport: { width: 1512, height: 950 }, deviceScaleFactor: dsf }), colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris', ...(video ? { recordVideo: { dir: video, size: tel ? { width: 390, height: 844 } : { width: 1512, height: 950 } } } : {}) , ...(contexte || {}) });
   const pg = await ctx.newPage();
@@ -145,7 +146,7 @@ async function ouvrir(nav, { W, sombre, b, url, sansSession = false, api = null,
     const u = r.request().url();
     if (/vinted\.net|vinted\.fr\/.*\.(jpe?g|png|webp)/i.test(u) || r.request().resourceType() === 'image') {
       const vraie = photoBanc(u);
-      return vraie ? r.fulfill({ status: 200, contentType: 'image/jpeg', body: vraie }) : r.fulfill({ status: 200, contentType: 'image/svg+xml', body: vignette(u) });
+      return vraie ? r.fulfill({ status: 200, contentType: 'image/jpeg', body: vraie }) : r.fulfill({ status: 200, contentType: 'image/svg+xml', body: (dessin || vignette)(u) });
     }
     if (/\/auth\/v1\/settings/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ external: { email: true } }) });
     if (/\/auth\/v1\//.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: SESSION.access_token, refresh_token: 'r', expires_in: 3600, user: { ...SESSION.user, factors: [] }, id: UID, email: SESSION.user.email, factors: [] }) });

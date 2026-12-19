@@ -405,7 +405,7 @@
   .vrm-vcx { grid-template-columns: 60px minmax(0, 1fr) auto; min-height: 76px; padding: 8px 14px 8px 8px; }
   .vrm-vcx-photo { width: 60px; height: 60px; }
 }
-/* Le groupe « Outils Vestiaire » (ta clé Photoroom, le dernier passage de l'extension) : un titre de section, la carte dessous. */
+/* Le groupe « Outils Vestiaire » (le dernier passage de l'extension) : un titre de section, la carte dessous. */
 .vrm-vcx-outils { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0; }
 /* (la carte n'est plus une `.vrm-surface` : une règle globale y force 2 px de marge intérieure, le contenu touchait le bord) */
 .vrm-vcx-outils-carte { display: grid; gap: 14px; padding: 16px; background: var(--n-carte); color: var(--n-encre); border: 1px solid var(--n-bord); border-radius: var(--n-r-carte, 12px); box-shadow: var(--n-ombre-carte); }

@@ -21,10 +21,25 @@
 'use strict';
 
 function mesureTient() {
-  const grille = document.querySelector('.sj-journee[data-sj-ordi="1"] .sj-grille-colonnes');
+  // (17 déc., bancs réparés) Aujourd'hui v4 (src/natif/ecrans/Aujourdhui.jsx, maquette du 9 déc.) : la grille est `.n-colonnes-tb`,
+  // ses colonnes `.n-colonne` (repère `data-tb`), ses rangées `.n-rangee` et leur prix `.n-rangee-valeur` — les mêmes règles T1–T4.
+  // (17 déc., suite) Depuis le 14 déc. (ordi-sobre, « pareil que l'iPhone »), Aujourd'hui à l'ordinateur AVEC un compte est la
+  // maquette v4 en DEUX colonnes : `.n-v4-journee` > `.n-v4-j-gauche` (le chiffre, la courbe, le bouton) et `.n-v4-j-droite`
+  // (le porte-monnaie, les dernières ventes et leurs prix). `.n-colonnes-tb` ne reste que pour l'état sans compte.
+  // T4 (le prix d'une rangée d'« À envoyer ») ne juge que les rangées qui portent un prix : la v4 n'en a pas à l'ordinateur
+  // (les prix des dernières ventes sont SOUS leurs vignettes, jugés par T1–T3 comme tout texte de la colonne).
+  const vu = (e) => e.getClientRects().length && !e.closest('[hidden], [inert]');
+  const ancien = document.querySelector('.sj-journee[data-sj-ordi="1"] .sj-grille-colonnes');
+  const v4 = !ancien && [...document.querySelectorAll('.vrm-main [data-v4-journee] .n-v4-journee')].find(vu);
+  const grille = ancien || v4 || [...document.querySelectorAll('.vrm-main .n-colonnes-tb')].find(vu);
   if (!grille) return null;
-  const cols = [...grille.children].filter((c) => c.classList.contains('sj-col') && c.getClientRects().length);
-  const colonnes = cols.map((c) => { const r = c.getBoundingClientRect(); return { cle: c.getAttribute('data-sj-col'), g: Math.round(r.left), d: Math.round(r.right), l: Math.round(r.width), haut: Math.round(r.top) }; });
+  const COLS = ancien ? ['sj-col'] : v4 ? ['n-v4-j-gauche', 'n-v4-j-droite'] : ['n-colonne'];
+  const SELCOL = COLS.map((c) => '.' + c).join(', ');
+  const LIGNE = ancien ? '.sj-v-ligne' : '.n-rangee', PRIX = ancien ? '.sj-v-ligne-prix' : '.n-rangee-valeur';
+  const cleCol = (c) => c.getAttribute('data-sj-col') || c.getAttribute('data-tb') || (v4 ? COLS.find((k) => c.classList.contains(k)) : '') || String(c.className).split(' ').slice(1).join('.') || 'col';
+  const cols0 = [...grille.children].filter((c) => COLS.some((k) => c.classList.contains(k)) && c.getClientRects().length);
+  const cols = cols0.length || !v4 ? cols0 : [grille];   // v4 en une colonne (fenêtre étroite) : la grille est LA colonne
+  const colonnes = cols.map((c) => { const r = c.getBoundingClientRect(); return { cle: cleCol(c), g: Math.round(r.left), d: Math.round(r.right), l: Math.round(r.width), haut: Math.round(r.top) }; });
   const nColonnes = new Set(colonnes.map((c) => c.g)).size;   // côte à côte = des bords gauches différents
   const sortants = [], coupes = [], mots = [], dessus = [];
   const court = (s) => String(s).replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -55,11 +70,14 @@ function mesureTient() {
   for (let n = marche.nextNode(); n; n = marche.nextNode()) {
     const txt = n.nodeValue; if (!/\S/.test(txt)) continue;
     const el = n.parentElement; if (!el || !visible(el)) continue;
-    const col = el.closest('.sj-col'); if (!col) continue;
-    const rc = col.getBoundingClientRect();
+    const col = el.closest(SELCOL); if (!col || !grille.contains(col)) continue;
+    // (17 déc.) Fenêtre étroite : les deux colonnes v4 sont `display: contents` (src/natif/ordi-sobre.css, une seule colonne) — elles
+    // n'ont pas de boîte ; la colonne réelle est alors le premier ancêtre qui en a une (la grille elle-même).
+    let boite = col; while (boite && boite !== document.body && !boite.getClientRects().length) boite = boite.parentElement;
+    const rc = (boite || col).getBoundingClientRect();
     const rg = document.createRange(); rg.selectNodeContents(n);
     const lignes = [...rg.getClientRects()].filter((q) => q.width > 0.5 && q.height > 0.5);
-    const lieu = `${col.getAttribute('data-sj-col')} ${el.tagName.toLowerCase()}.${String(el.getAttribute('class') || '').split(' ')[0]}`;
+    const lieu = `${cleCol(col)} ${el.tagName.toLowerCase()}.${String(el.getAttribute('class') || '').split(' ')[0]}`;
     // T1
     for (const q of lignes) if (q.right > rc.right + 1 || q.left < rc.left - 1) { sortants.push({ lieu, texte: court(txt), ligne: [Math.round(q.left), Math.round(q.right)], colonne: [Math.round(rc.left), Math.round(rc.right)] }); break; }
     // T2
@@ -82,8 +100,8 @@ function mesureTient() {
     }
   }
   // T4
-  for (const ligne of grille.querySelectorAll('.sj-v-ligne')) {
-    const prix = ligne.querySelector('.sj-v-ligne-prix'); if (!prix || !visible(prix)) continue;
+  for (const ligne of grille.querySelectorAll(LIGNE)) {
+    const prix = ligne.querySelector(PRIX); if (!prix || !visible(prix)) continue;
     const rp = prix.getBoundingClientRect();
     const m2 = document.createTreeWalker(ligne, NodeFilter.SHOW_TEXT);
     for (let n = m2.nextNode(); n; n = m2.nextNode()) {

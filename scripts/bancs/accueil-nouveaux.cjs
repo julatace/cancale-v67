@@ -317,15 +317,17 @@ async function scenarioT(nav, W, theme) {
   const v = await o.pg.evaluate(() => {
     const t = (s) => (document.querySelector(s) || {}).textContent || '';
     const offres = [...document.querySelectorAll('[data-offre]')].map((e) => e.getBoundingClientRect());
-    return { solo: t('[data-montant="solo"]'), pro: t('[data-montant="pro"]'), offert: !!document.querySelector('[data-acces-offert]'), ferme: !!document.querySelector('[data-paiement-ferme]'),
+    return { solo: t('[data-montant="solo"]'), pro: t('[data-montant="pro"]'), offert: !!document.querySelector('[data-acces-offert]'), ferme: !!document.querySelector('[data-paiement-ferme]'), offre: t('[data-offre-essai]').replace(/\s+/g, ' ').trim(),
+      contredit: /pour l.instant|bient[oô]t|par compte de plus/i.test(document.body.innerText),
       cgv: !!document.querySelector('a[href="/legal/cgv.html"]'), conf: !!document.querySelector('a[href="/legal/confidentialite.html"]'), essai: (document.querySelector('[data-essai]') || { getAttribute: () => '' }).getAttribute('data-essai'),
       cote: offres.length === 2 && Math.abs(offres[0].top - offres[1].top) < 2, empile: offres.length === 2 && offres[1].top > offres[0].bottom - 1, bientot: !!document.querySelector('[data-offre="pro"] [data-offre-bientot]'),
       titre: document.title, rangees: document.querySelectorAll('[data-cmp]').length };
   });
   dit(/16,99/.test(v.solo) && /19,99/.test(v.pro), `${T} T2 Solo ${v.solo} · Pro ${v.pro} (les prix du serveur et des CGV)`, JSON.stringify(v));
   dit(o.tel ? v.empile : v.cote, `${T} T2 ${o.tel ? 'l’une sous l’autre au téléphone' : 'côte à côte'}`, JSON.stringify(v));
-  dit(v.offert && v.ferme && v.bientot, `${T} T3 la vérité du moment : « Gratuit pour l'instant », paiement pas encore ouvert, Pro bientôt`, JSON.stringify(v));
-  dit(v.cgv && v.conf && v.essai === '7' && v.rangees === 5, `${T} T4 CGV, confidentialité, l'essai de 7 jours, la comparaison`, JSON.stringify(v));
+  // (18 déc., revue des experts, B4) UNE phrase pour l'offre (src/offrePublique.js) ; ni « Gratuit pour l'instant », ni « bientôt », ni supplément.
+  dit(!v.offert && !v.bientot && !v.contredit && /^3 jours gratuits, (sans carte, )?puis 16,99\s*€\/mois$/.test(v.offre), `${T} T3 une seule phrase : « ${v.offre} », sans « bientôt » ni « pour l'instant »`, JSON.stringify(v));
+  dit(v.cgv && v.conf && v.essai === '3' && v.rangees === 4, `${T} T4 CGV, confidentialité, l'essai de 3 jours, la comparaison`, JSON.stringify(v));
   dit(o.journal.base === 0, `${T} T5 aucune lecture de la base (page publique)`, String(o.journal.base));
   dit(!(await deborde(o.pg)), `${T} T5 rien ne déborde`);
   const barre = await o.pg.evaluate(() => [...document.querySelectorAll('.vt-nav a')].map((a) => Math.round(a.getBoundingClientRect().height)));

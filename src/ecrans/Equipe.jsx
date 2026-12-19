@@ -3,7 +3,7 @@
 import { avecSuiviDuSujet, sortiParSuivi } from '../../api/_lib/suivi-colis.js';
 import React, { Suspense } from 'react';
 import { texteDuCartouche, etiquetteSansNum } from '../impression/tampons.js';
-import { tr as trEq } from '../i18n/index.js';   // (14 déc.) un bordereau sans N° : « <titre> · N° ? » (etiquetteSansNum)
+import { tr as trEq, localeCourante } from '../i18n/index.js';   // (14 déc.) un bordereau sans N° : « <titre> · N° ? » (etiquetteSansNum)
 import { estAVerifier, GARDE_MAX_J } from '../../api/_lib/retrait-colis.js';
 import { C, CARRIERS, EQUIPE_NON_INSTALLE_AIDE, EQUIPE_NON_INSTALLE_GESTE_AIDE, LignePanne, Operations, PhotoVinted, SUPABASE_URL, THEMES, TeteEquipe, aExpedier, boiteEquipe, cadreEquipe, cleanLieu, codeRetrait, enTeteSession, etatColisEmail, finsColis, isAtRelayStatus, joursAvant, libererOngletPdf, lirePdfLigne, messagePdfManquant, orderPhoto, ouvrirPdfOnglet, posePrefsImpression, qrImage, reclassifyTrack, sbAuth, tamponPourPage, tamponnerBordereau } from '../App.jsx';
 import { prefixeLike } from '../motifLike.js';
@@ -171,7 +171,7 @@ function ColisEquipe({ vendeur, de, onPropre }) {
               <div style={{ fontSize: 15, fontWeight: 600, color: C.text }}>{(CARRIERS[t.carrier] && CARRIERS[t.carrier].name) || 'Transporteur'}{t.lieu ? ` · ${t.lieu}` : ''}</div>
               {/* « aaaa-mm-jj » s'écrivait tel quel (revue visuelle du 17 oct.) :
                   la date se lit comme sur l'écran Achats ; illisible ⇒ rien. */}
-              {joursAvant(t.limite) != null && <div data-equipe-limite="" style={{ fontSize: 13, color: C.muted, marginTop: 3 }}>à retirer avant le {new Date(String(t.limite) + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</div>}
+              {joursAvant(t.limite) != null && <div data-equipe-limite="" style={{ fontSize: 13, color: C.muted, marginTop: 3 }}>à retirer avant le {new Date(String(t.limite) + 'T00:00:00').toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' })}</div>}
               {code ? <div className="vrm-sensible" data-stream-type="code" style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '.06em', marginTop: 8 }}>{code}</div> : null}
               {qr && <PhotoVinted src={qr} alt={tr('v2.passe.qr')} style={{ width: 140, height: 140, objectFit: 'contain', marginTop: 8, background: '#fff', borderRadius: 8 }}/>}
             </div>
@@ -184,7 +184,7 @@ function ColisEquipe({ vendeur, de, onPropre }) {
         {tracksAVerifier.map((t, i) => {
           const code = codeRetrait(t.code); const qr = qrImage(t); const e = etatColisEmail(t);
           const raison = e.etat === 'delai_depasse'
-            ? `délai de retrait dépassé${t.limite ? ` le ${new Date(String(t.limite).slice(0, 10) + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : ''}`
+            ? `délai de retrait dépassé${t.limite ? ` le ${new Date(String(t.limite).slice(0, 10) + 'T00:00:00').toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' })}` : ''}`
             : `au point relais depuis plus de ${Number.isFinite(e.garde) ? e.garde : GARDE_MAX_J} jours`;
           return (
             <div key={'v' + (t.suivi || '') + i} data-equipe-track-a-verifier={e.etat} style={carte}>

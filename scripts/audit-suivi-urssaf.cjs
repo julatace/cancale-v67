@@ -24,7 +24,7 @@ if (prouve) src = src.replace("notes.length === yms.length ? 'declaree'", "notes
   .replace("const payeDe = (d) => (d && d.paye != null", "const payeDe = (d) => (d && d.montant != null")
   .replace("const caDeclareDe = (d) => (d && d.montant != null && isFinite(Number(d.montant))) ? Number(d.montant) :", "const caDeclareDe = (d) =>");
 const noms = ['_startOfDay', 'moisPeriodeUrssaf', 'minuitParisMs', 'montantPeriodeUrssaf', 'aPayerUrssaf', 'moisDeclare', 'periodesUrssaf', 'caDeclareDe', 'payeDe', 'suiviUrssaf', 'lireMontantSaisi', 'suiviUrssafCsv'];
-let code = "const MOIS_NOMS_FR = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];\nconst tauxUrssaf = () => 12.4;\n";
+let code = "const localeCourante = () => 'fr-FR';\nconst MOIS_NOMS_FR = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];\nconst tauxUrssaf = () => 12.4;\n";
 for (const n of noms) {
   let c = extraire(src, n);
   if (['_startOfDay', 'moisDeclare', 'caDeclareDe', 'payeDe'].includes(n)) { const i = src.indexOf(`const ${n} = `); c = src.slice(i, src.indexOf('\n', i) + 1); }

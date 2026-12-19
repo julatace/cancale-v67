@@ -78,34 +78,38 @@ export function listeAEnvoyer({ ventesPro, factures, avoirs, commandesParTx, tra
 //     « À envoyer », à son clic) ;
 //   · aucune tentative d'envoi n'a jamais eu lieu sur cette facture (ni à la
 //     main, ni par l'automatique) : chaque facture part au plus UNE fois seule ;
-//   · « pas prouvé » se retente au plus toutes les 2 h, et pas au-delà de 48 h.
+//   · (18 déc.) son e-mail de vente VIENT d'arriver (AUTO_NOUVELLE_MS) : jamais une
+//     ancienne vente, un arriéré, un lot — ceux-là attendent son toucher.
 export const AUTO_FENETRE_MS = 48 * 3600 * 1000;
 export const AUTO_REESSAI_MS = 2 * 3600 * 1000;
-export const AUTO_ATTENTE_MAX_MS = 30 * 24 * 3600 * 1000;   // (29 nov.) l'attente d'une preuve, au plus
-// Les ventes qui ATTENDENT leur preuve (journal `vrm_facture_auto`) : n° de transaction, dans les 30 jours.
-export function ventesEnAttente(journal, maintenant = Date.now()) {
-  const e = (journal && journal.essais) || {};
-  // (11 déc.) + le REPLI (mentions ou acheteur incomplets) : il repart seul dès que ce qui manque est complété.
-  return Object.keys(e).filter((tx) => /^\d{4,20}$/.test(tx) && e[tx] && (e[tx].issue === 'pas-prouvee' || e[tx].repli === true) && maintenant - (Date.parse(e[tx].premier || e[tx].at || '') || 0) <= AUTO_ATTENTE_MAX_MS);
+// (18 déc., décision de Julien, factures-seulement-nouvelle) PLUS D'ATTENTE QUI PART SEULE : le 29 nov. une vente notée
+// « pas prouvée » restait 30 jours en attente et partait seule au retour de la preuve — FA-0041 et FA-0042 (ventes du 29 nov.
+// et du 2 déc.) sont parties ainsi à 05:13 le 18 déc. Désormais SEULE la vente dont l'e-mail VIENT d'arriver part seule,
+// dans les AUTO_NOUVELLE_MS qui suivent sa réception ; tout le reste attend SON toucher (Argent → Factures, « À envoyer »).
+export const AUTO_NOUVELLE_MS = 15 * 60 * 1000;   // le script Gmail relève chaque minute, avec du retard parfois
+const AUTO_AVANCE_MS = 60 * 1000;   // une horloge un peu en avance ne doit pas tout bloquer
+// La réception est-elle assez fraîche pour un envoi seul ? (`recuLe` : la réception de l'e-mail de CETTE vente)
+export function receptionFraiche(recuLe, maintenant = Date.now()) {
+  const r = Date.parse(recuLe || '');
+  if (!Number.isFinite(r)) return false;
+  const d = maintenant - r;
+  return d >= -AUTO_AVANCE_MS && d <= AUTO_NOUVELLE_MS;
 }
 export const autoAllume = (cfg) => !!(cfg && cfg.envoiAuto === true && Number.isFinite(Date.parse(cfg.envoiAutoDepuis || '')));
 // (11 déc., lot factures-pro-11dec) Le MODE du compte de la vente (src/facturePro/modeEnvoi.js) : « Me demander » ⇒ jamais seul ;
 // automatique ⇒ seulement les ventes arrivées depuis SA date (le choix du compte, le choix général, ou le changement de défaut).
-export function eligibleAuto(it, { cfg, essai = null, maintenant = Date.now() } = {}) {
+// (18 déc.) + `recuLe` OBLIGATOIRE : la réception de l'e-mail de CETTE vente, il y a AUTO_NOUVELLE_MS au plus. Sans lui ⇒ non.
+export function eligibleAuto(it, { cfg, essai = null, maintenant = Date.now(), recuLe = null } = {}) {
   if (!cfg || !it) return false;
+  if (!receptionFraiche(recuLe, maintenant)) return false;
   const mode = modeEnvoiCompte(cfg, 'vinted', it.uid);
   if (mode.mode !== 'auto') return false;
   const depuis = Date.parse(mode.depuis);
   if (!Number.isFinite(depuis)) return false;
   const vente = Date.parse(it.venteLe || '');
   if (!Number.isFinite(vente) || vente < depuis) return false;
-  // (29 nov., lot factures-acheteur-2) PAS DE VERROU DÉFINITIF : une vente notée « pas prouvée » PENDANT sa fenêtre
-  // (la liste des ventes Vinted n'était pas relue — 8 ventes du 22 au 29 nov.) reste en attente jusqu'à 30 jours, et
-  // part seule dès que la preuve revient. Une vente jamais vue dans sa fenêtre n'entre pas (son clic, « À envoyer »).
-  if (maintenant - vente > AUTO_FENETRE_MS) {
-    const attend = !!(essai && (essai.issue === 'pas-prouvee' || essai.repli === true));
-    if (!attend || maintenant - vente > AUTO_ATTENTE_MAX_MS) return false;
-  }
+  // (18 déc.) Aucune exception : une vente de plus de 48 h ne part jamais seule (même si son e-mail est relu aujourd'hui).
+  if (maintenant - vente > AUTO_FENETRE_MS) return false;
   if (it.envois > 0) return false;
   if (essai && essai.issue !== 'pas-prouvee' && essai.repli !== true) return false;
   if (essai && maintenant - (Date.parse(essai.at || '') || 0) < AUTO_REESSAI_MS) return false;

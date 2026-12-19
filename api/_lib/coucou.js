@@ -74,7 +74,7 @@ async function sonner(coucou, moi, fonction = 'vrm_coucou_a_sonner') {
 
 // Le profil Discord (identifiant signé) de ceux qui m'ont fait coucou :
 // { idCoucou: '1234…' }. Une panne ⇒ {} (le repli : le salon du groupe).
-async function profilsDesAuteurs(moi, fonction = 'vrm_coucou_auteurs') {
+export async function profilsDesAuteurs(moi, fonction = 'vrm_coucou_auteurs') {
   const cle = cleService();
   if (!cle || !UUID_RE.test(String(moi || ''))) return {};
   const r = await rpcEquipe(fonction, { p_a: moi }, sbCle(cle));

@@ -272,7 +272,7 @@ export default {
   "annonces.retirerLibereNumero": "„Entfernen“ macht die Nummer für einen anderen Artikel frei. Kommt die Anzeige zurück (Konto wieder sichtbar), bekommt sie dank Fotoerkennung ihre ursprüngliche Nummer zurück.",
   "annonces.annoncesOntEte": "Seine Anzeigen wurden automatisch entfernt (Konto reagiert nicht mehr). Du kannst es endgültig trennen.",
   "annonces.deconnecter": "„{accNameOf}“ trennen?",
-  "annonces.jetonsAnnoncesVentes": "Seine Tokens, Anzeigen und erfassten Verkäufe werden gelöscht, und die Erweiterung erfasst es nicht mehr (früher kam es nach 10 Minuten zurück). Für ein gesperrtes oder geschlossenes Konto. Umkehrbar unter „Entfernte Konten“.",
+  "annonces.jetonsAnnoncesVentes": "Dieses Konto verlässt VRM. Du kannst es unter „Entfernte Konten“ zurückholen.",
   "annonces.echecDeconnexionReessaie": "Trennen fehlgeschlagen — erneut versuchen",
   "annonces.deconnecteRechargeApp": "„{accNameOf}“ getrennt — App neu laden, damit es verschwindet",
   "annonces.deconnecteMaisBase": "„{accNameOf}“ getrennt — aber die Datenbank hat für die Notiz nicht geantwortet. Taucht es wieder auf, lösch es erneut.",

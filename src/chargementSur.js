@@ -256,7 +256,19 @@ const attendreFeuilles = (doc, ms) => new Promise((r) => {
   } catch (_) { r(); }
 });
 export const ATTENTE_RECHARGEMENT_MS = 8000;
-export async function chargerSur(charger, { relance = 450, verifier = verifierMorceauPerime, raison = 'morceau', etat = etatVersions } = {}) {
+// (17 déc., urgence-ecran) Le rechargement silencieux d'un morceau raté alors que le serveur dit la même version (ou pas
+// su) : vers la cible `relire:<version de la page>`, donc UNE fois par version et par onglet en 10 min (`rechargementPermis`).
+// Rend true si le rechargement est parti (sessionStorage illisible ⇒ false : la carte, jamais une boucle).
+export async function relireUneFois(recharger = rechargerVersNouvelle) {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+    if (!momentSur()) return false;
+    const cible = 'relire:' + (versionChargee() || '?');
+    if (!rechargementPermis(lireNote(), cible)) return false;
+    return (await recharger({ cible, raison: 'morceau-relire' })) === true;
+  } catch (_) { return false; }
+}
+export async function chargerSur(charger, { relance = 450, verifier = verifierMorceauPerime, raison = 'morceau', etat = etatVersions, recharger = rechargerVersNouvelle } = {}) {
   let err = null, vide = false;
   for (let i = 0; i < 2; i++) {
     try {
@@ -279,6 +291,16 @@ export async function chargerSur(charger, { relance = 450, verifier = verifierMo
   // « une nouvelle version est en ligne » quand aucune n'est sortie.
   let version = null;
   try { version = await etat(); } catch (_) {}
+  // (17 déc., urgence-ecran — l'iPhone de Julien à 20 h 41, huit minutes après une mise en ligne : « Cet écran ne s'est pas
+  // chargé · Ta version de VRM est à jour ») Le serveur disait la MÊME version et le morceau ratait quand même (mise en ligne
+  // en cours de propagation, réseau coupé le temps d'un fichier) ; Safari garde le module raté pour la page : seul un
+  // rechargement le relit. Avant de montrer la carte : UN rechargement silencieux, à un moment sûr, pour un écran DEMANDÉ
+  // (jamais un préchargement de fond). Gardé par la même règle que tout rechargement (`rechargementPermis` : une fois par
+  // version et par onglet en 10 min, 3 au plus ; sessionStorage illisible ⇒ aucun rechargement, jamais une boucle). Raté
+  // encore après ce rechargement ⇒ la carte, comme avant.
+  if ((version === 'meme' || version == null) && raison === 'morceau' && await relireUneFois(recharger)) {   // 'nouvelle' a déjà eu SON rechargement (`verifier`)
+    return new Promise((_, ko) => { setTimeout(() => ko(marquer(err, vide, version)), ATTENTE_RECHARGEMENT_MS); });
+  }
   throw marquer(err, vide, version);
 }
 

@@ -16,6 +16,7 @@ import { useReglageDiscretion } from '../Discretion.jsx';
 import { CLE_DISCRETION } from '../discretion.js';
 import { SUPABASE_URL, sbAuth, load, lireCapturesDetail, useComptesAutresSites, faitsExtensionApp, useExtVivante, useSansSouris } from '../App.jsx';
 import { nomCompteLie } from '../comptesLies.js';
+import { lirePlateformes, CLE_PLATEFORMES } from '../plateformesAffichage.js';
 import { signalFrais } from '../aDistance.js';
 
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion', brave: 'Brave' };
@@ -118,6 +119,7 @@ export function useBrancher({ comptesVinted, ecarte = () => false, faitsForces =
     listes,
     lusSu: faitsForces ? true : lus !== null,
     serveur: lignesServeur(presences, maintenant),
+    sites: (lirePlateformes(load(CLE_PLATEFORMES, null)) || {}).sites || null,   // (17 déc.) ses sites : le geste « aucun compte » les nomme
   });
   return { faits, vm, etat, listes, rows, reg, ecrire, brut, maintenant, autresSites, relireAutres, lus, appareils, presences, sansSouris };
 }

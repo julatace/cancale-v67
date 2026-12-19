@@ -20,22 +20,22 @@ const dist=process.env.BANC_DIST||path.join(__dirname,'../../dist');
    if(u.includes('/api/'))return json(200,{});
    if(u.startsWith(origine+'/'))return r.continue();return r.abort();
   });
-  await p.goto(origine+'/?inscription');await p.locator('input[type=email]').fill('Client@exemple.test');await p.getByPlaceholder('Mot de passe',{exact:true}).fill('Secret123');
+  await p.goto(origine+'/?inscription');await p.locator('input[type=email]').fill('Client@exemple.test');await p.getByPlaceholder('Mot de passe',{exact:true}).fill('Secret1234');
   assert.equal(await p.getByRole('textbox',{name: /^Adresse e-?mail$/}).count(),1,'Libellé email permanent');
   const secret=p.locator('#vrm-cx-password');
   assert.equal(await secret.getAttribute('type'),'password');
   await p.getByRole('button',{name:'Afficher le mot de passe',exact:true}).click();
   assert.equal(await secret.getAttribute('type'),'text');
-  assert.equal(await secret.inputValue(),'Secret123','Afficher conserve la saisie');
+  assert.equal(await secret.inputValue(),'Secret1234','Afficher conserve la saisie');
   await p.getByRole('button',{name:'Masquer le mot de passe',exact:true}).click();
   assert.equal(await secret.getAttribute('type'),'password');
   assert.equal(await p.locator('#vrm-cx-regles [data-valide=true]').count(),2,'Les règles reflètent la saisie');
   await secret.fill('abc');
   assert.equal(await p.locator('#vrm-cx-regles [data-valide=true]').count(),0);
   await p.getByRole('button',{name:'Créer mon compte',exact:true}).click();
-  await p.getByRole('alert').filter({hasText:'au moins 8 caractères'}).waitFor();
+  await p.getByRole('alert').filter({hasText:'au moins 10 caractères'}).waitFor();
   assert.equal(appels,0,'Un mot de passe incomplet ne lance pas une inscription');
-  await secret.fill('Secret123');
+  await secret.fill('Secret1234');
   assert.equal(await p.getByRole('alert').count(),0,'L’erreur précédente disparaît pendant la correction');
   assert.equal(await p.getByRole('button',{name:'Mot de passe oublié ?',exact:true}).count(),0,'Pas de diversion de récupération pendant la création');
   await p.screenshot({path:`/tmp/vrm-inscription-${largeur}.png`,fullPage:true});
@@ -45,8 +45,16 @@ const dist=process.env.BANC_DIST||path.join(__dirname,'../../dist');
   assert.equal(await p.locator('input[type=email]').isDisabled(),true);assert.equal(await p.getByPlaceholder('Mot de passe',{exact:true}).isDisabled(),true);
   assert.equal(corps.email,'client@exemple.test');assert.equal(new URL(retour).origin,origine);
   liberer();
-  await p.getByRole('status').filter({hasText:mode==='confirmation'?'Ton compte est créé':'Je ne peux pas confirmer le résultat'}).waitFor();
-  assert.equal(await p.getByRole('button',{name:'Se connecter',exact:true}).isEnabled(),true);
+  // (16 déc., onboarding) Compte créé, adresse à confirmer : l'étape « Vérifie ton e-mail » (six cases, l'adresse, le code de Mail).
+  if(mode==='confirmation'){
+    await p.locator('[data-code-email] [data-code-champ]').waitFor();
+    assert.equal((await p.locator('[data-code-adresse]').innerText()).trim(),'client@exemple.test','L’étape du code dit l’adresse');
+    assert.equal(await p.locator('[data-code-champ]').getAttribute('autocomplete'),'one-time-code');
+    assert.equal(await p.locator('[data-code-case]').count(),6);
+  }else{
+    await p.getByRole('status').filter({hasText:'Je ne peux pas confirmer le résultat'}).waitFor();
+    assert.equal(await p.getByRole('button',{name:'Se connecter',exact:true}).isEnabled(),true);
+  }
   assert.equal(await p.getByRole('alert').count(),0,'Un résultat incertain ne devient pas un faux échec définitif');
   assert.equal(await p.evaluate(()=>localStorage.getItem('vrm_session')),null,'Aucune session inventée avant confirmation');
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);

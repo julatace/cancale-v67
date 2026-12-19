@@ -21,13 +21,16 @@ import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { cx } from './outils.js';
 import { Pastille } from './Pastille.jsx';
+import { MQ_ORDINATEUR } from '../coque.js';
 
 // (10 déc., v4 à l'ordinateur) La feuille de la v4 des écrans larges (src/natif/v4-ordinateur.css, ≥ 760 px) : demandée dès que ce
 // module est lu, SEULEMENT si l'écran est large (ou le devient) — le téléphone ne la télécharge jamais (budget-vitesse à 390).
 (() => {
   try {
     if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(min-width: 760px)');
+    // (17 déc., audit tablette T12) LA règle de coque (src/coque.js) : sous « 760 px » seule, l'iPad mini en portrait (744 px, coque
+    // d'ordinateur) ne recevait jamais cette feuille ; un iPhone couché (coque téléphone) la téléchargeait.
+    const mq = window.matchMedia(MQ_ORDINATEUR);
     let fait = false;
     const charger = () => { if (fait || !mq.matches) return; fait = true; import('./v4-ordinateur.css').catch(() => { fait = false; }); };
     charger();

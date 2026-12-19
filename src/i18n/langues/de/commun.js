@@ -9,7 +9,7 @@ export default {
   "commun.actionsEcran": "Aktionen dieses Bildschirms",
   "commun.impossibleChargerCes": "Daten konnten nicht geladen werden",
   // ── App.jsx + ecrans/FilsTous.jsx + ecrans/MessagesLeboncoin.jsx + BilanSynchronisation.jsx + SynchronisationVinted.jsx + OffresAuto.jsx + ActionsClaires.jsx + composants/EtatPanne.jsx + composants/ChampRecherche.jsx + composants/Illustration.jsx
-  "commun.jeAiPu": "Ich konnte deine Vinted-Konten nicht lesen — das heißt nicht „kein Konto verknüpft“.",
+  "commun.jeAiPu": "Vinted-Konten vorerst nicht verfügbar. Nichts geht verloren.",
   "commun.aucunCompteVinted": "Kein Vinted-Konto verknüpft",
   "commun.relierCompte": "Konto verknüpfen",
   "commun.dicterRecherche": "Suche diktieren",
@@ -27,10 +27,10 @@ export default {
   "commun.verifie2": "Geprüft",
   "commun.resteJour": " · der Rest ist aktuell.",
   // (15 déc., revue parfaite C) EtatPanne et « Revoir l’accueil des comptes reliés » passent par tr()
-  "panne.passu": "{quoi}: vorerst unbekannt.",
-  "panne.cetteLecture": "Diese Abfrage",
-  "panne.sansRaison": "Die Abfrage hat nicht geantwortet.",
-  "panne.enCours": "Wird gelesen…",
+  "panne.passu": "{quoi}: Laden nicht möglich.",
+  "panne.cetteLecture": "Dieser Inhalt",
+  "panne.sansRaison": "Der Server hat nicht geantwortet.",
+  "panne.enCours": "Wird geladen…",
   "cnx.revoirAccueil": "Begrüßung der verknüpften Konten erneut ansehen",
   "reglages.statut.local": "Nur auf diesem Gerät",
   "reglages.statut.lectureSeule": "Ohne Abo: vorerst wird nichts gespeichert",

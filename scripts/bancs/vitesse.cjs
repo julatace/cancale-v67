@@ -172,8 +172,10 @@ async function ouvrir(b, vp, tab, attendre, frappe, opts = {}) {
   // valeur (un héros qui apparaît tôt avec un FAUX chiffre ne compte pas).
   await pg.addInitScript((t0) => {
     window.__heros = [];
-    const note = () => { const e = document.querySelector('[data-vendu-mois]'); const v = e ? e.getAttribute('data-vendu-mois') : null; const l = window.__heros[window.__heros.length - 1]; if (!l || l.v !== v) window.__heros.push({ t: Date.now() - t0, v }); };
-    document.addEventListener('DOMContentLoaded', () => new MutationObserver(note).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-vendu-mois'] }));
+    // (17 déc., demarrage-leger) Le VRAI héros (`BANC_DESIGN_V2=defaut`, src/natif/ecrans/Aujourdhui.jsx) : `data-v4-vendu` sur le bloc
+    // `[data-v2-bloc=chiffres]`, sa valeur seulement une fois lu (`data-v2-chiffres` ≠ « encours ») ; l'ancien DOM : `data-vendu-mois`.
+    const note = () => { const n = document.querySelector('[data-v2-bloc="chiffres"][data-v4-vendu]'); const e = n ? null : document.querySelector('[data-vendu-mois]'); const v = n ? (n.getAttribute('data-v2-chiffres') === 'encours' ? null : n.getAttribute('data-v4-vendu')) : e ? e.getAttribute('data-vendu-mois') : null; const l = window.__heros[window.__heros.length - 1]; if (!l || l.v !== v) window.__heros.push({ t: Date.now() - t0, v }); };
+    document.addEventListener('DOMContentLoaded', () => new MutationObserver(note).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-vendu-mois', 'data-v4-vendu', 'data-v2-chiffres'] }));
   }, t0);
   await pg.addInitScript(() => { const voir = () => { if (!window.__vrmCoque && document.querySelector('.vrm-app-header')) window.__vrmCoque = Math.round(performance.now()); }; document.addEventListener('DOMContentLoaded', () => { voir(); new MutationObserver(voir).observe(document.body, { subtree: true, childList: true }); }); });
   await pg.route('**/rest/v1/**', async (route) => {
@@ -206,7 +208,11 @@ async function ouvrir(b, vp, tab, attendre, frappe, opts = {}) {
     await new Promise((r) => setTimeout(r, delai));
     return route.fulfill({ status: rep.status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', ...(rep.headers || {}) }, body });
   });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true,"devices":1}' }));
+  // (18 déc., ebay-vendu-direct) `/api/ebay` action `vendudirect` servie dans SA forme (aucune vente directe rangée : `direct:null`) —
+  // la réponse générique ci-dessous serait lue « pas su » et publierait des listes « vendue ailleurs » incomplètes.
+  await pg.route('**/api/**', (r) => { let a = ''; try { a = JSON.parse(r.request().postData() || '{}').action || ''; } catch (_) { a = ''; }
+    if (/\/api\/ebay(?:\?|$)/.test(r.request().url()) && a === 'vendudirect') return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"direct":null}' });
+    return r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true,"devices":1}' }); });
   // (19 nov., capacite-3000) `opts.pendant(pg, t0)` : ce qu'un banc observe PENDANT l'ouverture
   // (captures en série du banc chargement-propre). Lancé avant le chargement, jamais attendu ici.
   // (25 nov., mise-a-jour-auto) Des routes du banc posées AVANT la page (elles passent devant celles-ci : Playwright
@@ -407,7 +413,10 @@ const ECRANS = [
   // passation du 6 nov.) : le premier écran UTILE est aussi « <montant> € · Vendu · mois » écrit.
   // (26 nov., vitesse-webkit) « · » est collé au mot d'avant par une espace insécable depuis le 23 nov. (483a41d39,
   // CarteMois) : « Vendu\u00a0· mois » — la règle lit toute espace (\s), jamais l'espace ordinaire seule.
-  ['journee', () => !!document.querySelector('[data-vendu-mois],[data-vendu-pas-su]') || /\d\s?€\s*Vendu\s·\s*mois/.test(document.body.innerText) || /pas pu s'afficher/.test(document.body.innerText)],
+  // (17 déc., demarrage-leger) Le VRAI design (`BANC_DESIGN_V2=defaut`) n'a plus ni `data-vendu-mois` ni « Vendu · mois » : son
+  // héros est le bloc `[data-v2-bloc=chiffres]` (src/natif/ecrans/Aujourdhui.jsx), UTILE une fois lu ou « pas su » — jamais pendant
+  // « encours ». Sans ce prédicat, Ma journée n'était « jamais affichée » sous BANC_DESIGN_V2=defaut (rouge sur main du 17 déc.).
+  ['journee', () => !!document.querySelector('[data-v2-bloc="chiffres"][data-v2-chiffres="lu"],[data-v2-bloc="chiffres"][data-v2-chiffres="passu"]') || !!document.querySelector('[data-vendu-mois],[data-vendu-pas-su]') || /\d\s?€\s*Vendu\s·\s*mois/.test(document.body.innerText) || /pas pu s'afficher/.test(document.body.innerText)],
   ['cat_ventes', () => document.querySelectorAll('[data-vente],[data-tx]').length > 0 || /\d+ ventes/.test(document.body.innerText), 'input[aria-label="Rechercher dans les ventes Vinted"]'],
   ['cat_bord', () => /bordereau/i.test(document.body.innerText)],
   ['cat_annonces', () => /en ligne/i.test(document.body.innerText), 'input[aria-label="Rechercher une annonce"]'],

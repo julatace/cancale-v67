@@ -44,6 +44,7 @@
 import React from 'react';
 import { SELECT_JOURNAL_CAPTE, CLE_VU_NUAGE, CLE_VU_ICI, fusionner, marqueur, depuis, vuJusqua } from './arrivee.js';
 import { capteCoupe, SORTES_CAPTE } from './regle.js';
+import { localeCourante } from '../i18n/index.js';
 
 const DIRECT_APRES_MS = 3000;   // le toast de l'extension (même navigateur) pose « vu » 2 s après son lot : il passe d'abord
 // L'heure du marqueur, dans la langue de l'app : « 09:12 » le jour même, « 2 déc. » avant.
@@ -51,8 +52,8 @@ export function depuisQuand(vu, maintenant = Date.now()) {
   if (!(Number(vu) > 0)) return '';
   const d = new Date(Number(vu)), m = new Date(maintenant);
   try {
-    if (d.toDateString() === m.toDateString()) return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-    return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    if (d.toDateString() === m.toDateString()) return d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' });
   } catch (_) { return ''; }
 }
 // Les nouveautés d'une vérification en direct ⇒ UN lot (la forme des lots de l'extension, ./regle.js) : un seul toast à la

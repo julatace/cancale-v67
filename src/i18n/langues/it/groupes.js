@@ -1,6 +1,6 @@
 // it · gruppi (17 nov.) — Comunità → Gruppi: creazione in tre passi, pagina del gruppo, il saluto (senza testo, Discord).
 export default {
-  "grp.pasSu": "Non sono riuscito a leggere i tuoi gruppi: non si è perso nulla, è fallita solo la lettura.",
+  "grp.pasSu": "Gruppi non disponibili. Nulla è perso. Riprova.",
   "grp.lecture": "Lettura dei tuoi gruppi…",
   "grp.lectureCourte": "Lettura…",
   "grp.tesGroupes": "I tuoi gruppi",
