@@ -32,6 +32,7 @@ import { montrerIle, dureeIle } from '../natif/ile.js';
 import Accompagnement from './Accompagnement.jsx';
 // (1er déc.) Les groupes « pro » (051) : l'ancien parcours (025) reste le repli tant que la 051 manque.
 import GroupesPro from './GroupesPro.jsx';
+import { Logo } from './CreerGroupePro.jsx';
 import Pourquoi from '../composants/PourquoiReplie.jsx';
 import { lienFormateurLu } from './formateur.js';
 import { codeDuLien } from './accompagnement.js';
@@ -345,8 +346,11 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
   const [lienFormateur] = useState(() => { try { const c = sessionStorage.getItem('vrm_form_lien'); sessionStorage.removeItem('vrm_form_lien'); return lienFormateurLu(c); } catch (_) { return null; } });
   // (17 nov.) Une notification de coucou ouvre Groupes (`vrm_cm_vue`, gardé par l'app).
   const [vueLien] = useState(() => { try { const v = sessionStorage.getItem('vrm_cm_vue'); sessionStorage.removeItem('vrm_cm_vue'); return v === 'groupes' ? v : ''; } catch (_) { return ''; } });
-  const [vue, setVue] = useState(codeLien || lienFormateur || vueLien ? 'groupes' : 'carte');   // carte · classement · groupes
-  const [groupeId, setGroupeId] = useState(null);     // null = tous les membres
+  // (19 déc.) DEUX portées, jamais mêlées : « Revendeurs » (tous les revendeurs VRM : carte, chiffres, classement)
+  // et « Mes groupes » (chaque groupe sur SA page, rien de l'app entière dessous).
+  const [portee, setPortee] = useState(codeLien || lienFormateur || vueLien ? 'groupes' : 'revendeurs');   // revendeurs · groupes
+  const [vue, setVue] = useState('carte');            // dans « Revendeurs » : carte · classement
+  const [groupeCodeId, setGroupeCodeId] = useState(null);   // un groupe à code (020) ouvert dans « Mes groupes »
   const vivant = useRef(true);
   const lire = useCallback(async (discret) => {
     if (!discret) setEtat((e) => (e === 'lu' ? e : 'charge'));
@@ -392,14 +396,15 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
   }, [etat]);
 
   const moi = carte && carte.moi;
+  // (19 déc., « c'est pas du tout séparé ») Les groupes à code (020) ne filtrent plus la carte : la carte et ses chiffres
+  // sont TOUJOURS ceux de tous les revendeurs VRM ; un groupe s'ouvre dans « Mes groupes », sur SA page.
   const groupes = carte && Array.isArray(carte.groupes) ? carte.groupes : null;   // null : la 020 n'est pas installée
-  const groupe = (groupes && groupeId && groupes.find((g) => g.id === groupeId)) || null;
-  useEffect(() => { if (groupeId && groupes && !groupe) setGroupeId(null); }, [groupeId, groupes, groupe]);
-  const tousProfils = (carte && carte.profils) || [];
-  const profils = useMemo(() => (groupe ? tousProfils.filter((p) => p.moi || groupe.membres.includes(p.pid)) : tousProfils), [carte, groupe]);
-  const cells = useMemo(() => cellules(profils, moi), [profils]);
-  const r = useMemo(() => resume(profils, moi), [profils]);
-  const pres = useMemo(() => (moi ? profils.filter((p) => !p.moi && distanceKm({ lat: +moi.lat, lon: +moi.lon }, { lat: +p.lat, lon: +p.lon }) <= RAYON_PRES_KM) : []), [profils]);
+  const groupeCode = (groupes && groupeCodeId && groupes.find((g) => g.id === groupeCodeId)) || null;
+  useEffect(() => { if (groupeCodeId && groupes && !groupeCode) setGroupeCodeId(null); }, [groupeCodeId, groupes, groupeCode]);
+  const profils = (carte && carte.profils) || [];
+  const cells = useMemo(() => cellules(profils, moi), [carte]);
+  const r = useMemo(() => resume(profils, moi), [carte]);
+  const pres = useMemo(() => (moi ? profils.filter((p) => !p.moi && distanceKm({ lat: +moi.lat, lon: +moi.lon }, { lat: +p.lat, lon: +p.lon }) <= RAYON_PRES_KM) : []), [carte]);
 
   // (1er nov.) Se retirer SUPPRIME sa ligne (et son rang de « premier de ta ville ») :
   // le geste demande d'abord, comme bloquer, entrer au classement ou quitter un groupe.
@@ -435,9 +440,10 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
   // Les feuilles et le toast vivent sur <body> : l'écran est dans une coque
   // zoomée / empilée, où un `position:fixed` resterait sous la barre du bas.
   const portail = (x) => createPortal(<div className="vrm-communaute vrm-cm-portail" data-dark={sombre ? 'true' : 'false'}>{x}</div>, document.body);
-  // (13 déc., constat 31) Le titre SUIT l'onglet : Carte · Classement · Groupes (avant : « La carte des revendeurs » au-dessus du classement).
+  // (19 déc., « la carte des revendeurs : il y a le groupe et en dessous les statistiques… c'est pas du tout séparé »)
+  // Le titre dit la PORTÉE : « Revendeurs VRM » (toute l'app) ou « Mes groupes ». Un groupe ouvert dit « Ce groupe ».
   // (14 déc., finition-vieux-ecrans) `aide` : le « ? » de l'écran, posé À CÔTÉ de ce titre au téléphone (jamais seul sur sa ligne).
-  const entete = <header className="vrm-cm-entete" data-cm-titre={vue === 'groupes' || vue === 'classement' ? vue : 'carte'} data-cm-aide={aide ? '' : undefined}><div><h2>{tr('l13.cm.titre.' + (vue === 'groupes' || vue === 'classement' ? vue : 'carte'))}</h2></div>{aide ? <div className="vrm-cm-aide">{aide}</div> : null}</header>;
+  const entete = <header className="vrm-cm-entete" data-cm-titre={portee} data-cm-aide={aide ? '' : undefined}><div><h2>{tr('cs.titre.' + portee)}</h2></div>{aide ? <div className="vrm-cm-aide">{aide}</div> : null}</header>;
 
   if (etat === 'charge') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="charge">{entete}<p role="status" className="vrm-cm-note">{tr('l13.cm.lectureCarte')}</p></section>;
   if (etat !== 'lu') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat={etat}>{entete}
@@ -447,31 +453,40 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
         : <><b>{tr('l13.cm.abo')}</b><p>{tr('l13.cm.aboCarte')}</p></>}
     </div>}</section>;
 
-  const onglets = <div className="vrm-cm-onglets" role="group" aria-label={tr('nav.communaute')}>
-    {['carte', 'classement', 'groupes'].map((k) => <button key={k} type="button" className="vrm-cm-onglet" aria-pressed={vue === k} onClick={() => setVue(k)} data-cm-vue={k}>{tr('l13.cm.o.' + k)}</button>)}
+  // UN choix de portée, en haut : « Revendeurs » · « Mes groupes ». La carte et le classement de l'app n'existent que sous « Revendeurs ».
+  const choixPortee = <div className="vrm-cm-onglets vrm-cm-portees" role="group" aria-label={tr('nav.communaute')}>
+    {['revendeurs', 'groupes'].map((k) => <button key={k} type="button" className="vrm-cm-onglet" aria-pressed={portee === k}
+      onClick={() => { setPortee(k); setGroupeCodeId(null); }} data-cm-portee-choix={k} data-cm-vue={k === 'groupes' ? 'groupes' : undefined}>{tr('cs.o.' + k)}</button>)}
   </div>;
-  const blocGroupes = groupes && <Groupes api={api} moi={moi} groupes={groupes} actif={groupe} profils={tousProfils} onChoisir={setGroupeId}
-    onFait={async (t, id) => { setToast(t); await lire(true); if (id !== undefined) setGroupeId(id); }} />;
-  if (vue === 'groupes') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="lu" data-cm-vue-active="groupes">
-    {entete}{onglets}
-    {lienFormateur ? <Accompagnement api={api} headers={headers} prenom={prenom} codeLien={codeLien} lienFormateur={lienFormateur} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast} />
-      : <GroupesPro api={api} headers={headers} prenom={prenom} codeLien={codeLien} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast}
-        repli={<Accompagnement api={api} headers={headers} prenom={prenom} codeLien={codeLien} lienFormateur={lienFormateur} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast} />} />}
-  </section>;
-  if (vue === 'classement') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="lu" data-cm-vue-active="classement">
-    {entete}{onglets}{blocGroupes}
-    <Classement key={groupe ? groupe.id : 'tous'} api={api} moi={moi} groupe={groupe} />
-  </section>;
+  const section = (attrs, enfants) => <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="lu" {...attrs}>{entete}{choixPortee}{enfants}</section>;
 
-  return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="lu" data-cm-total={r.total} data-cm-vue-active="carte">
-    {entete}{onglets}
+  if (portee === 'groupes') {
+    const onFaitCode = async (t, id) => { if (t) setToast(t); await lire(true); if (id !== undefined) setGroupeCodeId(id); };
+    if (groupeCode) return section({ 'data-cm-vue-active': 'groupes', 'data-cm-portee': 'groupe' },
+      <PageGroupeCode api={api} g={groupeCode} profils={profils} moi={moi} onRetour={() => setGroupeCodeId(null)} onFait={onFaitCode} />);
+    const listeCode = groupes && groupes.length > 0 ? <ListeGroupesCode api={api} moi={moi} groupes={groupes} onOuvrir={setGroupeCodeId} /> : null;
+    return section({ 'data-cm-vue-active': 'groupes', 'data-cm-portee': 'groupes' },
+      lienFormateur ? <><Accompagnement api={api} headers={headers} prenom={prenom} codeLien={codeLien} lienFormateur={lienFormateur} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast} />{listeCode}</>
+        : <GroupesPro api={api} headers={headers} prenom={prenom} codeLien={codeLien} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast}
+          autres={listeCode} nAutres={groupes ? groupes.length : 0}
+          repli={<><Accompagnement api={api} headers={headers} prenom={prenom} codeLien={codeLien} lienFormateur={lienFormateur} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast} />{listeCode}</>} />);
+  }
+
+  // « Revendeurs » : tous les revendeurs VRM, jamais filtrés par un groupe. Carte · Classement.
+  const choixVue = <div className="vrm-cm-onglets vrm-cm-sous-vues" role="group" aria-label={tr('cs.titre.revendeurs')}>
+    {['carte', 'classement'].map((k) => <button key={k} type="button" className="vrm-cm-onglet" aria-pressed={vue === k} onClick={() => setVue(k)} data-cm-vue={k}>{tr('l13.cm.o.' + k)}</button>)}
+  </div>;
+  if (vue === 'classement') return section({ 'data-cm-vue-active': 'classement', 'data-cm-portee': 'revendeurs' }, <>{choixVue}
+    <Classement key="tous" api={api} moi={moi} groupe={null} />
+  </>);
+
+  return section({ 'data-cm-total': r.total, 'data-cm-vue-active': 'carte', 'data-cm-portee': 'revendeurs' }, <>{choixVue}
     {/* La carte d'abord : sous trois blocs, elle tombait sous la barre du bas sur téléphone. */}
     {enListe ? <div className="vrm-cm-carton" data-cm-liste-secours>
       <p className="vrm-cm-note" data-cm-en-liste="">{tr('cm.enListeCourt')}</p><Pourquoi>{tr('cm.enListePourquoi')}</Pourquoi>
       <ul className="vrm-cm-liste">{cells.map((c) => <li key={c.cle}><div><b>{c.villes.join(' · ')}</b><small>{tr('l13.cm.nRevendeurs', { n: c.personnes.length })}</small></div>
         <button type="button" onClick={() => setCellsOuvertes([c])}>{tr('l13.cm.voir')}</button></li>)}</ul>
     </div> : <Carte cells={cells} moi={moi} sombre={CARTE_TOUJOURS_CLAIRE ? false : sombre} onCellules={setCellsOuvertes} onEchec={() => setEnListe(true)} />}
-    {blocGroupes}
     {msgEtat && etat === 'lu' && <p className="vrm-cm-note" role="status">{msgEtat}</p>}
 
     {(!moi?discordPret:'discord' in moi)&&<div className="vrm-cm-identite-discord"><AvatarProfil profil={moi||{pseudo:prenom}} grand/><MonDiscord api={api} headers={headers} oauth={discordPret} actuel={moi?.discord||''} compte={discordCompte} onFait={t=>{setToast(t);lire(true);}}/></div>}
@@ -491,14 +506,11 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
     </div>
 
     {/* Ce qui se passe : uniquement ce qui est lu */}
-    {r.autres === 0 ? (groupe ? <div className="vrm-cm-carton vrm-cm-vide" data-cm-vide="groupe">
-      <b>{tr('l13.cm.seulGroupe', { nom: groupe.nom })}</b>
-      <p>{tr('l13.cm.donneCode', { code: codeLisible(groupe.code) })}</p>
-    </div> : <div className="vrm-cm-carton vrm-cm-vide" data-cm-vide>
+    {r.autres === 0 ? <div className="vrm-cm-carton vrm-cm-vide" data-cm-vide>
       <b>{moi ? tr('l13.cm.seulCarte') : tr('l13.cm.personneCarte')}</b>
       <p>{moi ? tr('dd.videMoi') : tr('l13.cm.soisPremier')}</p>
-    </div>) : <ul className="vrm-cm-chiffres" aria-label={tr('td.communauteChiffres')}>
-      <li data-cm-chiffre="total"><b>{r.total}</b> {groupe ? tr('l13.cm.membresDans', { n: r.total, nom: groupe.nom }) : tr('l13.cm.revendeursCarte', { n: r.total })}</li>
+    </div> : <ul className="vrm-cm-chiffres" aria-label={tr('td.communauteChiffres')} data-cm-chiffres-portee="revendeurs">
+      <li data-cm-chiffre="total"><b>{r.total}</b> {tr('l13.cm.revendeursCarte', { n: r.total })}</li>
       <li data-cm-chiffre="villes"><b>{r.villes}</b> {tr('l13.cm.villes', { n: r.villes })}</li>
       {moi && <li data-cm-chiffre="ville"><b>{r.dansMaVille}</b> {tr('l13.cm.autresA', { n: r.dansMaVille, ville: moi.ville })}</li>}
       {moi && <li data-cm-chiffre="pres"><b>{r.pres}</b> {tr('l13.cm.moinsDe', { km: RAYON_PRES_KM })}</li>}
@@ -520,7 +532,7 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
     {cellsOuvertes && portail(<Personnes cells={cellsOuvertes} moi={moi} dd={dd} FermeAuRetour={FermeAuRetour} onFerme={() => setCellsOuvertes(null)} onDemander={demander} onPlus={(p) => { setCellsOuvertes(null); setDdPlus(p); }} />)}
     {ddPlus && portail(<FeuillePersonneDiscord p={ddPlus} FermeAuRetour={FermeAuRetour} onFerme={() => setDdPlus(null)}
       onBloquer={() => bloquer(ddPlus, true)} onSignaler={(m) => signaler(ddPlus, m)} />)}
-  </section>;
+  </>);
 }
 
 // ── LE PSEUDO DISCORD (019) ──────────────────────────────────────────────────
@@ -557,12 +569,13 @@ function MonDiscord({ api, headers, oauth, actuel, compte = '', onFait }) {
   };
   if (!ouvert) return <div className="vrm-cm-discord-moi" data-cm-mon-discord={actuel ? 'oui' : 'non'}>
     {actuel ? <><span>{tr('l13.cm.discord')} <b>{actuel}</b></span>
-      <div className="vrm-cm-ligne-boutons">{boutonOauth}<button type="button" onClick={() => { setV(actuel); setOuvert(true); }} data-cm-discord-modifier>{tr('l13.cm.modifier')}</button>
+      {/* (19 déc., doublons) UNE façon de changer son Discord : la connexion Discord quand elle existe, sinon la saisie. */}
+      <div className="vrm-cm-ligne-boutons">{boutonOauth || <button type="button" onClick={() => { setV(actuel); setOuvert(true); }} data-cm-discord-modifier>{tr('l13.cm.modifier')}</button>}
         <button type="button" className="vrm-cm-lien" onClick={() => poser('')} disabled={occupe} data-cm-discord-retirer>{tr('l13.cm.retirer')}</button></div></>
       : <><span>{tr('l13.cm.discord')} <i>{tr('l13.cm.facultatif')}</i></span>
-        <div className="vrm-cm-ligne-boutons">{compte && <button type="button" onClick={() => poser(compte)} disabled={occupe} data-cm-discord-du-compte={compte}>{tr('l13.cm.afficherRelie', { nom: compte })}</button>}
-          {boutonOauth}
-          <button type="button" onClick={() => { setV(''); setOuvert(true); }} data-cm-discord-ajouter>{oauth ? tr('l13.cm.taperMain') : tr('l13.cm.ajouterDiscord')}</button></div></>}
+        {/* (19 déc., doublons) UN geste : le Discord déjà relié au compte, sinon la connexion Discord, sinon la saisie. */}
+        <div className="vrm-cm-ligne-boutons">{compte ? <button type="button" onClick={() => poser(compte)} disabled={occupe} data-cm-discord-du-compte={compte}>{tr('l13.cm.afficherRelie', { nom: compte })}</button>
+          : boutonOauth || <button type="button" onClick={() => { setV(''); setOuvert(true); }} data-cm-discord-ajouter>{tr('l13.cm.ajouterDiscord')}</button>}</div></>}
     {msg && <p className="vrm-cm-msg" role="alert">{msg}</p>}
   </div>;
   return <form className="vrm-cm-discord-moi" onSubmit={(e) => { e.preventDefault(); poser(v); }} data-cm-mon-discord="saisie">
@@ -664,154 +677,104 @@ export const codeLisible = (c) => (String(c || '').length === 8 ? c.slice(0, 4) 
 export const codeTape = (x) => String(x || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
 export const CODE_RE = /^[A-HJ-NP-Z2-9]{8}$/;
 
-// (18 déc.) « Je veux une vraie animation quand tu crées un groupe » : le badge du groupe naît (fondu + échelle,
-// 360 ms, sans rebond), un éclat de 10 points s'ouvre une fois, le code s'écrit lettre à lettre (40 ms d'écart).
-// `prefers-reduced-motion` : un fondu seul (communaute.css). Copier · Partager (feuille du téléphone) · C'est bon.
-export const initialesGroupe = (nom) => String(nom || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((m) => Array.from(m)[0].toUpperCase()).join('') || '·';
-// Les dix éclats de la célébration, nommés par leur direction (une liste fixe : la clé est le nom, jamais la position).
-const ECLATS = ['n', 'nne', 'ne', 'e', 'se', 's', 'so', 'o', 'no', 'nno'];
-// Chaque lettre du code porte une clé de CONTENU : la lettre et son occurrence (« S1 », « S2 »), jamais l'index du map.
-export const lettresCode = (code) => { const vus = {}; return Array.from(code).map((ch, rang) => { vus[ch] = (vus[ch] || 0) + 1; return { ch, rang, cle: ch + vus[ch] }; }); };
-function GroupeCree({ g, onFini }) {
-  const [copie, setCopie] = useState('');
-  const code = codeLisible(g.code);
-  const copier = async () => { try { await navigator.clipboard.writeText(code); setCopie(tr('gc.copie')); } catch (_) { setCopie(tr('l13.cm.copieImpossible')); } };
-  const partager = async () => {
-    const text = tr('gc.partageTexte', { nom: g.nom, code });
-    if (typeof navigator.share === 'function') { try { await navigator.share({ text }); } catch (_) {} return; }
-    copier();
-  };
-  return <div className="vrm-gc-cree" role="status" data-gc-cree={g.id}>
-    <div className="vrm-gc-cree-scene" aria-hidden="true">
-      <span className="vrm-gc-cree-eclat">{ECLATS.map((nom, rang) => <i key={nom} style={{ '--i': rang }} />)}</span>
-      <span className="vrm-gc-cree-badge">{initialesGroupe(g.nom)}</span>
-    </div>
-    <h3>{tr('gc.creeTitre')}</h3>
-    <b className="vrm-gc-cree-nom">{g.nom}</b>
-    <p className="vrm-cm-note">{tr('gc.creeSous')}</p>
-    <div className="vrm-gc-cree-code" data-gc-cree-code={g.code} aria-label={code}>{lettresCode(code).map((l) => <span key={l.cle} style={{ '--i': l.rang }} aria-hidden="true">{l.ch}</span>)}</div>
-    <div className="vrm-cm-ligne-boutons vrm-gc-cree-actions">
-      <button type="button" onClick={copier} data-gc-cree-copier="">{copie || tr('gc.copier')}</button>
-      <button type="button" onClick={partager} data-gc-cree-partager="">{tr('gc.partager')}</button>
-      <button type="button" className="vrm-cm-lien" onClick={onFini} data-gc-cree-fini="">{tr('gc.fini')}</button>
-    </div>
-    <Pourquoi>{tr('gc.creePourquoi')}</Pourquoi>
-  </div>;
+// (19 déc.) Les groupes à code (020) ne se CRÉENT plus et ne s'entrent plus ici : « Créer un groupe » et « Rejoindre »
+// n'existent qu'une fois, dans « Mes groupes » (GroupesPro). Les groupes à code déjà là restent : une rangée dans
+// « Mes groupes », et SA page (« Ce groupe ») — ses membres, ses chiffres, son classement, rien de l'app entière.
+const Fleche = () => <svg className="gp-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+function ListeGroupesCode({ api, moi, groupes, onOuvrir }) {
+  const [mesDemandes, setMesDemandes] = useState([]);
+  useEffect(() => { if (!moi) return; api({ action: 'groupe-mes-demandes' }).then((m) => setMesDemandes(m.ok && Array.isArray(m.demandes) ? m.demandes.filter((d) => d && d.etat === 'attente') : [])); }, [moi && moi.pid]);
+  return <section className="gp-section" aria-labelledby="cs-code-t" data-cm-groupes-code={groupes.length}>
+    <h3 id="cs-code-t" className="gp-section-titre">{tr('cs.groupesCode')}</h3>
+    <ul className="gp-liste">{groupes.map((g) => <li key={g.id} data-cm-groupe-code-ligne={g.id}>
+      <button type="button" className="gp-rangee" onClick={() => onOuvrir(g.id)} data-cm-groupe-ouvrir={g.id}>
+        <Logo nom={g.nom} taille="m" />
+        <span className="gp-rangee-texte"><b>{g.nom}</b><small>{tr('l13.cm.nMembres', { n: g.membres.length })}</small></span>
+        <Fleche />
+      </button></li>)}</ul>
+    {mesDemandes.length > 0 && <p className="gp-aide" data-gc-mes-demandes={mesDemandes.length}>{tr('gc.enAttenteDe', { noms: mesDemandes.map((d) => d.nom).join(', ') })}</p>}
+  </section>;
 }
-
-function Groupes({ api, moi, groupes, actif, profils = [], onChoisir, onFait }) {
-  // (18 déc., brouillon 067) Le créateur CONFIRME chaque entrée : undefined en cours · null pas activé/pas su · liste lue.
-  const [attente, setAttente] = useState(undefined), [mesDemandes, setMesDemandes] = useState([]);
-  const [cree, setCree] = useState(null);
+function PageGroupeCode({ api, g, profils = [], moi, onRetour, onFait }) {
+  // (18 déc., 067) Le créateur CONFIRME chaque entrée : undefined en cours · null pas activé/pas su · liste lue.
+  const [attente, setAttente] = useState(undefined), [msg, setMsg] = useState(''), [copie, setCopie] = useState('');
   const lireAttente = useCallback(async () => {
-    const [a, m] = await Promise.all([api({ action: 'groupe-attente' }), api({ action: 'groupe-mes-demandes' })]);
-    setAttente(a.ok && Array.isArray(a.demandes) ? a.demandes : null);
-    setMesDemandes(m.ok && Array.isArray(m.demandes) ? m.demandes.filter((d) => d && d.etat === 'attente') : []);
-  }, [api]);
-  useEffect(() => { if (moi) lireAttente(); }, [moi && moi.pid, groupes.length]);
+    const a = await api({ action: 'groupe-attente' });
+    setAttente(a.ok && Array.isArray(a.demandes) ? a.demandes.filter((d) => d.groupe === g.id) : null);
+  }, [api, g.id]);
+  useEffect(() => { if (g.createur) lireAttente(); else setAttente(null); }, [g.id, g.membres.length]);
+  // Les membres de CE groupe, et eux seuls (le pseudo et la ville qu'ils montrent déjà sur la carte).
+  const membres = profils.filter((p) => g.membres.includes(p.pid));
+  const villes = new Set(membres.map((p) => p.ville)).size;
   const decider = async (d, oui) => {
     const r = await api({ action: 'groupe-decider', groupe: d.groupe, pid: d.pid, oui });
     if (!r.ok) { setMsg(r.message || pasSu()); return; }
     await lireAttente(); onFait(oui ? tr('gc.accepteFait', { nom: d.pseudo, groupe: d.groupe_nom }) : tr('gc.refuseFait'));
   };
   const retirer = async (p) => {
-    if (!actif || !window.confirm(tr('gc.retirerQ', { nom: p.pseudo, groupe: actif.nom }))) return;
-    const r = await api({ action: 'groupe-retirer', groupe: actif.id, pid: p.pid });
+    if (!window.confirm(tr('gc.retirerQ', { nom: p.pseudo, groupe: g.nom }))) return;
+    const r = await api({ action: 'groupe-retirer', groupe: g.id, pid: p.pid });
     if (!r.ok) { setMsg(r.message || pasSu()); return; }
     onFait(tr('gc.retireFait', { nom: p.pseudo }));
   };
-  const [mode, setMode] = useState(''), [v, setV] = useState(''), [msg, setMsg] = useState(''), [occupe, setOccupe] = useState(false), [copie, setCopie] = useState('');
-  const fermer = () => { setMode(''); setV(''); setMsg(''); };
-  const entrer = async (e) => {
-    e.preventDefault();
-    const c = codeTape(v);
-    if (!CODE_RE.test(c)) { setMsg(tr('l13.cm.codeForme')); return; }
-    if (!window.confirm(tr('td.entrerGroupeSesMembres'))) return;
-    setOccupe(true); setMsg('');
-    const r = await api({ action: 'groupe-entrer', code: c });
-    setOccupe(false);
-    if (!r.ok) { setMsg(r.message || pasSu()); return; }
-    // (18 déc., 067) Un code ne fait plus entrer : la demande attend le Oui du créateur.
-    if (r.statut === 'attente') { fermer(); await lireAttente(); onFait(tr('gc.demandeEnvoyee', { nom: r.nom })); return; }
-    fermer(); onFait(r.deja ? tr('l13.cm.dejaDans', { nom: r.nom }) : tr('l13.cm.bienvenue', { nom: r.nom }), r.id);
-  };
-  const creer = async (e) => {
-    e.preventDefault();
-    const n = v.trim();
-    if (n.length < 2 || n.length > 40 || /[@<>]/.test(n)) { setMsg(tr('l13.cm.nomForme')); return; }
-    setOccupe(true); setMsg('');
-    const r = await api({ action: 'groupe-creer', nom: n });
-    setOccupe(false);
-    if (!r.ok) { setMsg(r.message || pasSu()); return; }
-    // (18 déc.) Une vraie célébration : le groupe naît, son code s'écrit lettre à lettre (mouvement réduit : un fondu).
-    fermer(); setCree({ id: r.id, nom: n, code: r.code }); onFait('', r.id);
-  };
   const quitter = async () => {
-    if (!actif || !window.confirm(tr('td.grp.quitterQ', { nom: actif.nom }))) return;
-    const r = await api({ action: 'groupe-quitter', groupe: actif.id });
+    if (!window.confirm(tr('td.grp.quitterQ', { nom: g.nom }))) return;
+    const r = await api({ action: 'groupe-quitter', groupe: g.id });
     if (!r.ok) { setMsg(r.message || pasSu()); return; }
-    onFait(tr('l13.cm.aQuitte', { nom: actif.nom }), null);
+    onFait(tr('l13.cm.aQuitte', { nom: g.nom }), null);
   };
   const nouveauCode = async () => {
-    if (!actif || !window.confirm(tr('td.changerCodeAncienNe'))) return;
-    const r = await api({ action: 'groupe-code', groupe: actif.id });
+    if (!window.confirm(tr('td.changerCodeAncienNe'))) return;
+    const r = await api({ action: 'groupe-code', groupe: g.id });
     if (!r.ok) { setMsg(r.message || pasSu()); return; }
     onFait(tr('l13.cm.nouveauCodeFait', { code: codeLisible(r.code) }));
   };
   const copier = async () => {
-    try { await navigator.clipboard.writeText(codeLisible(actif.code)); setCopie(tr('l13.cm.copie')); }
+    try { await navigator.clipboard.writeText(codeLisible(g.code)); setCopie(tr('l13.cm.copie')); }
     catch (_) { setCopie(tr('l13.cm.copieImpossible')); }
   };
-  return <div className="vrm-cm-carton vrm-cm-groupes" data-cm-groupes={groupes.length}>
-    {cree && <GroupeCree g={cree} onFini={() => setCree(null)} />}
-    <div className="vrm-cm-groupes-tete"><b>{tr('l13.cm.groupeComparaison')}</b>
-      <Pourquoi>{tr('cm.groupePourquoi')}</Pourquoi></div>
-    {groupes.length > 0 && <div className="vrm-cm-onglets vrm-cm-choix-groupe" role="group" aria-label={tr('td.quiAfficher')}>
-      <button type="button" className="vrm-cm-onglet" aria-pressed={!actif} onClick={() => onChoisir(null)} data-cm-groupe-choix="tous">{tr('l13.cm.tousMembres')}</button>
-      {groupes.map((g) => <button key={g.id} type="button" className="vrm-cm-onglet" aria-pressed={!!actif && actif.id === g.id} onClick={() => onChoisir(g.id)} data-cm-groupe-choix={g.id}>{g.nom}</button>)}
-    </div>}
-    {actif && <div className="vrm-cm-groupe-actif" data-cm-groupe-actif={actif.id}>
-      <span>{tr('l13.cm.membresCode', { n: actif.membres.length })} <b className="vrm-cm-select" data-cm-groupe-code={actif.code}>{codeLisible(actif.code)}</b></span>
-      <div className="vrm-cm-ligne-boutons">
-        <button type="button" onClick={copier} data-cm-groupe-copier>{copie || tr('l13.cm.copierCode')}</button>
-        {actif.createur && <button type="button" className="vrm-cm-lien" onClick={nouveauCode} data-cm-groupe-nouveau-code>{tr('l13.cm.nouveauCode')}</button>}
-        <button type="button" className="vrm-cm-lien" onClick={quitter} data-cm-groupe-quitter>{tr('l13.cm.quitterGroupe')}</button>
-      </div>
-    </div>}
-    {Array.isArray(attente) && attente.length > 0 && <div className="vrm-gc-attente" data-gc-attente={attente.length}>
-      <h4 className="vrm-dd-sous">{tr('gc.aConfirmer', { n: attente.length })}</h4>
-      <ul className="vrm-cm-liste">{attente.map((d) => <li key={d.groupe + d.pid} className="vrm-dd-recue" data-gc-demande={d.pid}>
-        <div><b>{tr('gc.veutEntrer', { nom: d.pseudo, groupe: d.groupe_nom })}</b><small>{d.ville}</small></div>
-        <div className="vrm-cm-ligne-boutons">
-          <button type="button" className="vrm-dd-oui" onClick={() => decider(d, true)} data-gc-accepter={d.pid}>{tr('gc.accepter')}</button>
-          <button type="button" className="vrm-dd-non" onClick={() => decider(d, false)} data-gc-refuser={d.pid}>{tr('gc.refuser')}</button>
-        </div>
-      </li>)}</ul>
-    </div>}
-    {mesDemandes.length > 0 && <p className="vrm-cm-note" data-gc-mes-demandes={mesDemandes.length}>{tr('gc.enAttenteDe', { noms: mesDemandes.map((d) => d.nom).join(', ') })}</p>}
-    {/* (18 déc., train) « Retirer » n'existe qu'avec la 067 : sans elle (ou pas su), la gestion des membres ne se montre pas. */}
-    {actif && actif.createur && Array.isArray(attente) && <details className="vrm-gc-membres" data-gc-membres={actif.membres.length}>
-      <summary>{tr('gc.gererMembres', { n: actif.membres.length })}</summary>
-      <ul className="vrm-cm-liste">{profils.filter((p) => actif.membres.includes(p.pid) && !p.moi).map((p) => <li key={p.pid} data-gc-membre={p.pid}>
-        <div><b>{p.pseudo}</b><small>{p.ville}</small></div>
-        <button type="button" className="vrm-cm-lien" onClick={() => retirer(p)} data-gc-retirer={p.pid}>{tr('gc.retirer')}</button></li>)}</ul>
-    </details>}
-    {!moi ? <p className="vrm-cm-note" data-cm-groupe-carte-requise>{tr('l13.cm.groupeCarteRequise')}</p>
-      : mode === '' ? <div className="vrm-cm-ligne-boutons">
-        <button type="button" onClick={() => setMode('entrer')} data-cm-groupe-entrer>{tr('l13.cm.entrerCode')}</button>
-        <button type="button" onClick={() => setMode('creer')} data-cm-groupe-creer>{tr('l13.cm.creerGroupe')}</button>
-      </div>
-      : <form className="vrm-cm-ville" onSubmit={mode === 'entrer' ? entrer : creer} data-cm-groupe-form={mode}>
-        <label className="vrm-cm-champ"><span>{mode === 'entrer' ? tr('l13.cm.codeGroupe') : tr('l13.cm.nomGroupe')}</span>
-          <input value={v} maxLength={mode === 'entrer' ? 12 : 40} autoCapitalize={mode === 'entrer' ? 'characters' : 'sentences'} autoCorrect="off" spellCheck={false}
-            onChange={(e) => setV(e.target.value)} placeholder={mode === 'entrer' ? 'ABCD-2345' : tr('l13.cm.exNomGroupe')} data-cm-groupe-champ /></label>
-        {mode === 'entrer' ? <p className="vrm-cm-note">{tr('l13.cm.ilsVerront')}</p>
-          : <p className="vrm-cm-note">{tr('l13.cm.recevrasCode')}</p>}
-        <div className="vrm-cm-ligne-boutons">
-          <button type="submit" className="vrm-cm-primaire" disabled={occupe} data-cm-groupe-valider>{occupe ? tr('l13.cm.instant') : mode === 'entrer' ? tr('l13.cm.entrerGroupe') : tr('l13.cm.creerLeGroupe')}</button>
-          <button type="button" className="vrm-cm-lien" onClick={fermer}>{tr('l13.cm.annuler')}</button>
-        </div>
-      </form>}
-    {msg && <p className="vrm-cm-msg" role="alert">{msg}</p>}
-  </div>;
+  // « Retirer » n'existe qu'avec la 067 (la liste d'attente lue) : sans elle, la liste se lit seulement.
+  const peutRetirer = g.createur && Array.isArray(attente);
+  return <article className="gp gp-page" data-cm-groupe-page={g.id} data-cm-portee-page="groupe">
+    <button type="button" className="gp-retour" onClick={onRetour} data-cm-groupe-retour>
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3.5L5.5 8 10 12.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>{tr('cs.o.groupes')}</button>
+    <header className="gp-page-tete">
+      <Logo nom={g.nom} taille="l" />
+      <div className="gp-page-titre"><p className="gp-surtitre" data-cm-portee-titre="groupe">{tr('cs.ceGroupe')}</p><h2>{g.nom}</h2></div>
+    </header>
+    <dl className="gp-kpi cs-kpi" data-cm-chiffres-portee="groupe">
+      <div><dt>{tr('cs.kpi.membres')}</dt><dd className="gp-num" data-cm-groupe-chiffre="membres">{g.membres.length}</dd></div>
+      <div><dt>{tr('cs.kpi.villes')}</dt><dd className="gp-num" data-cm-groupe-chiffre="villes">{membres.length ? villes : '—'}</dd></div>
+    </dl>
+    <div className="cs-code" data-cm-groupe-actif={g.id}>
+      <span><small>{tr('cs.code')}</small><b className="vrm-cm-select gp-mono" data-cm-groupe-code={g.code}>{codeLisible(g.code)}</b></span>
+      <button type="button" className="gp-btn gp-btn-2" onClick={copier} data-cm-groupe-copier>{copie || tr('l13.cm.copierCode')}</button>
+    </div>
+    {Array.isArray(attente) && attente.length > 0 && <section className="gp-section" data-gc-attente={attente.length}>
+      <h3 className="gp-section-titre">{tr('gc.aConfirmer', { n: attente.length })}</h3>
+      <ul className="gp-liste">{attente.map((d) => <li key={d.groupe + d.pid} className="gp-membre cs-ligne" data-gc-demande={d.pid}>
+        <span className="gp-rangee-texte"><b>{d.pseudo}</b><small>{d.ville}</small></span>
+        <span className="gp-rangee-gestes">
+          <button type="button" className="gp-btn gp-btn-2 gp-petit" onClick={() => decider(d, true)} data-gc-accepter={d.pid}>{tr('gc.accepter')}</button>
+          <button type="button" className="gp-btn gp-btn-3 gp-petit" onClick={() => decider(d, false)} data-gc-refuser={d.pid}>{tr('gc.refuser')}</button>
+        </span></li>)}</ul>
+    </section>}
+    <section className="gp-section" data-gc-membres={membres.length}>
+      <h3 className="gp-section-titre">{tr('cs.membres')}</h3>
+      {membres.length === 0 ? <p className="gp-aide" data-cm-groupe-seul>{tr('l13.cm.donneCode', { code: codeLisible(g.code) })}</p>
+        : <ul className="gp-liste">{membres.map((p) => <li key={p.pid} className="gp-membre cs-ligne" data-gc-membre={p.pid}>
+          <AvatarProfil profil={p} />
+          <span className="gp-rangee-texte"><b>{p.pseudo}{p.moi ? ' · ' + tr('l13.cm.toi') : ''}</b><small>{p.ville}</small></span>
+          {peutRetirer && !p.moi ? <button type="button" className="gp-btn gp-btn-3 gp-petit" onClick={() => retirer(p)} data-gc-retirer={p.pid}>{tr('gc.retirer')}</button> : null}
+        </li>)}</ul>}
+    </section>
+    <section className="gp-section cs-classement" data-cm-groupe-classement>
+      <Classement key={g.id} api={api} moi={moi} groupe={g} />
+    </section>
+    {msg && <p className="gp-erreur gp-erreur-bloc" role="alert">{msg}</p>}
+    <div className="gp-rangee-btn gp-fin">
+      {g.createur && <button type="button" className="gp-btn gp-btn-3" onClick={nouveauCode} data-cm-groupe-nouveau-code>{tr('l13.cm.nouveauCode')}</button>}
+      <button type="button" className="gp-btn gp-btn-danger" onClick={quitter} data-cm-groupe-quitter>{tr('l13.cm.quitterGroupe')}</button>
+    </div>
+  </article>;
 }

@@ -235,6 +235,7 @@ function PageGroupe({ api, g, photo, onRetour, onFeuille, version }) {
     <header className="gp-page-tete">
       <Logo photo={photo} nom={g.nom} taille="l" />
       <div className="gp-page-titre">
+        <p className="gp-surtitre" data-cm-portee-titre="groupe">{tr('cs.ceGroupe')}</p>
         <h2>{g.nom}</h2>
         <p><span data-gp-acces-page={g.visibilite}>{tr('gp.acces.' + g.visibilite + '.t')}</span><PuceRole role={g.role} /></p>
       </div>
@@ -249,7 +250,8 @@ function PageGroupe({ api, g, photo, onRetour, onFeuille, version }) {
       <div><dt>{tr('gp.kpi.membres')}</dt><dd className="gp-num" data-gp-kpi-membres={g.membres}>{nombre(g.membres)}</dd><small>{tr('gp.kpi.plafond', { n: nombre(g.plafond) })}</small></div>
       <div><dt>{tr('gp.kpi.partagent')}</dt><dd className="gp-num">{nombre(g.partagent)}</dd><small>{g.membres ? tr('gp.kpi.pct', { n: Math.round((g.partagent / g.membres) * 100) }) : '—'}</small></div>
       <div className={g.attente ? 'gp-kpi-geste' : ''}><dt>{tr('gp.kpi.attente')}</dt><dd className="gp-num" data-gp-kpi-attente={g.attente}>{nombre(g.attente)}</dd>
-        {g.attente ? <button type="button" className="gp-lien" onClick={() => setOnglet('membres')}>{tr('gp.kpi.traiter')}</button> : <small>{tr('gp.kpi.rienAttente')}</small>}</div>
+        {/* (19 déc., doublons) Plus de « Traiter » : il menait à l'onglet Membres, juste en dessous (deux chemins vers le même endroit). */}
+        <small>{g.attente ? tr('cs.aTraiter') : tr('gp.kpi.rienAttente')}</small></div>
       <div><dt>{tr('gp.kpi.coachs')}</dt><dd className="gp-num">{nombre(g.coachs)}</dd><small>{proprio ? tr('gp.kpi.coachsAide') : ' '}</small></div>
     </dl>
     <div className="gp-onglets" role="tablist" aria-label={g.nom}>
@@ -259,14 +261,14 @@ function PageGroupe({ api, g, photo, onRetour, onFeuille, version }) {
       {onglet === 'membres' && <Membres api={api} g={g} version={version} onMembre={(m) => onFeuille({ type: 'membre', g, m })} onFait={(t) => onFeuille({ type: 'fait', t })} />}
       {onglet === 'classement' && <ClassementGroupe api={api} groupe={g.id} role={g.role} />}
       {onglet === 'analyses' && <AnalysesGroupe api={api} groupe={g.id} />}
-      {onglet === 'regles' && <Regles texte={g.regles} proprio={proprio} onModifier={() => onFeuille({ type: 'reglages', g })} />}
+      {onglet === 'regles' && <Regles texte={g.regles} proprio={proprio} />}
     </section>
   </article>;
 }
-function Regles({ texte, proprio, onModifier }) {
+function Regles({ texte, proprio }) {
   return <div className="gp-regles" data-gp-regles={texte ? 'oui' : 'non'}>
     {texte ? <div className="gp-regles-texte">{texte}</div> : <div className="gp-vide-bloc"><b>{tr('gp.regles.aucune')}</b>{proprio ? <p>{tr('gp.regles.aucuneAide')}</p> : null}</div>}
-    {proprio && <button type="button" className="gp-btn gp-btn-2" onClick={onModifier} data-gp-regles-modifier>{tr('gp.regles.modifier')}</button>}
+    {/* (19 déc., doublons) Plus de « Modifier les règles » ici : le « ⋯ » du groupe (Réglages) les modifie déjà. */}
   </div>;
 }
 
@@ -286,7 +288,7 @@ function PageAdhesion({ api, a, photo, onRetour, onFait }) {
     <Retour onClick={onRetour} libelle={tr('gp.tesGroupes')} />
     <header className="gp-page-tete">
       <Logo photo={photo} nom={a.nom} taille="l" />
-      <div className="gp-page-titre"><h2>{a.nom}</h2>
+      <div className="gp-page-titre"><p className="gp-surtitre" data-cm-portee-titre="groupe">{tr('cs.ceGroupe')}</p><h2>{a.nom}</h2>
         <p>{tr('gp.a.par', { nom: a.createur })} · {tr('gp.a.membres', { n: a.membres })} · <PuceRole role={a.ferme ? 'ferme' : a.statut === 'attente' ? 'attente' : a.role} /></p></div>
     </header>
     {a.statut === 'attente' && <p className="gp-bandeau" role="status" data-gp-attente>{tr('gp.a.attente', { nom: a.createur })}</p>}
@@ -362,7 +364,8 @@ function Rejoindre({ api, prenom, codeInitial = '', onFait, onFerme, FermeAuReto
 }
 
 // ── L'ONGLET ─────────────────────────────────────────────────────────────────
-export default function GroupesPro({ api, headers, prenom = '', codeLien = '', portail, FermeAuRetour, onToast, repli }) {
+// (19 déc.) `autres` : les groupes à code (020) déjà là, rangés SOUS la liste (jamais sous la page d'un groupe).
+export default function GroupesPro({ api, headers, prenom = '', codeLien = '', portail, FermeAuRetour, onToast, repli, autres = null, nAutres = 0 }) {
   useLangue();
   const [etat, setEtat] = useState('charge'), [msg, setMsg] = useState('');
   const [d, setD] = useState(null), [cc, setCc] = useState(undefined);
@@ -417,7 +420,7 @@ export default function GroupesPro({ api, headers, prenom = '', codeLien = '', p
   if (adhesion) return <div className="gp" data-gp="lu">
     <PageAdhesion api={api} a={adhesion} photo={photoDe(adhesion.groupe)} onRetour={() => setVue(null)} onFait={fait} />{feuilles}</div>;
 
-  const aucun = d.equipe.length === 0 && d.rejoints.length === 0;
+  const aucun = d.equipe.length === 0 && d.rejoints.length === 0 && !nAutres;
   const aValider = d.equipe.reduce((s, g) => s + (Number(g.attente) || 0), 0);
   return <div className="gp" data-gp="lu" data-gp-equipe={d.equipe.length} data-gp-rejoints={d.rejoints.length}>
     <div className="gp-accueil-tete">
@@ -451,6 +454,7 @@ export default function GroupesPro({ api, headers, prenom = '', codeLien = '', p
           <Chevron />
         </button></li>)}</ul>
     </section>}
+    {autres}
     <p className="gp-aide gp-pied-note">{tr('gp.piedNote')} <Pourquoi>{tr('gp.piedPourquoi')}</Pourquoi></p>
     {feuilles}
   </div>;
