@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'retrait-meme-point': {
+    en: ['One pickup point, one card', 'The same parcel seen twice now counts once.'],
+    es: ['Un punto de recogida, una sola tarjeta', 'El mismo paquete visto dos veces cuenta una vez.'],
+    it: ['Un punto di ritiro, una sola scheda', 'Lo stesso pacco visto due volte conta una volta.'],
+    de: ['Ein Abholpunkt, eine Karte', 'Dasselbe Paket, zweimal gesehen, zählt nur einmal.'],
+  },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],
     es: ['Estados en una línea, igual en todas partes', 'Anuncios, Ventas y Compras: cada estado con su número.'],

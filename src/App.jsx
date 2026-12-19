@@ -28246,7 +28246,10 @@ const titleCasePR = (s) => s.toLowerCase().replace(/(^|[^a-zà-ÿ0-9])([a-zà-ÿ
 // gras, le type générique en tête (gardé dans `type`) et un nom répété.
 // (23 nov., Julien : « comment ça le point relais n'est pas reconnu ») Vinted Go écrit aussi « Relais Vinted Go, Joubert Peintures,
 // 10 Rue Du Bois Aurant » (mesuré, 2 e-mails) : « Relais Vinted Go » est le TYPE, le nom suit — sans quoi le nom était perdu (point « pas encore connu »).
-const TYPE_LIEU = /^(?:relais\s+vinted(?:\s*go)?|point\s+relais|point\s+de\s+retrait|consigne(?:\s+vinted\s*go|\s+pick-?up|\s+automatique)?|locker(?:\s*24\s*\/?\s*7)?|casier)\b\s*[:\-–]?\s*/i;
+// (19 déc.) Pour TOUS les transporteurs : « Consigne Mondial Relay, <Enseigne>, … », « Locker InPost, <Enseigne>, … » — le nom du
+// TRANSPORTEUR après le type (ou seul en tête : « Relais Colis, <Enseigne>, … ») est le type, jamais le nom du point (la carte
+// s'appelait « Mondial Relay »). Seulement des marques de transporteur, jamais une enseigne.
+const TYPE_LIEU = /^(?:(?:consigne|locker|casier|point\s+relais|point\s+de\s+retrait|relais)(?:\s+(?:vinted\s*go|pick-?up(?:\s+station)?|mondial\s*relay|inpost|relais\s*colis|chronopost|colissimo|la\s*poste|dpd|ups|gls|shop2shop|automatique|24\s*\/?\s*7))+|(?:vinted\s*go|pick-?up(?:\s+station)?|mondial\s*relay|inpost|relais\s*colis|chronopost|colissimo|la\s*poste|dpd(?:\s+pick-?up)?|ups(?:\s+access\s+point)?|gls|shop2shop)(?=\s*$)|relais\s+vinted(?:\s*go)?|point\s+relais|point\s+de\s+retrait|consigne|locker|casier)\b\s*[:\-–]?\s*/i;
 const cleanLieu = (raw) => {
   let s = String(raw || '').replace(/®|™|©/g, ' ').replace(/[*_]+/g, ' ').replace(/\s+/g, ' ').trim();
   if (!s) return { nom: '', adresse: '', display: '', type: '' };
