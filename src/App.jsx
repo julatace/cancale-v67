@@ -1031,7 +1031,9 @@ const ModifierBarre = aLaDemandeDiscret(() => import('./onglets/ModifierBarre.js
 const EspaceEbayChoix = aLaDemande(() => import('./onglets/EspaceEbayChoix.jsx'));
 const EspaceSite = aLaDemande(() => import('./ecrans/EspaceSite.jsx'));
 // (17 déc., onglet-vinted-carre) Ce que la coque sait déjà pour les cases de l'espace Vinted : en ligne, non lues (undefined · null · n).
-const vivantsEspace = (ls, nonLus, sans, comptes) => (sans ? { online: null, nonLus: null, comptes } : !ls ? { comptes } : { online: ls.online, nonLus: Array.isArray(ls.unreadConvs) ? nonLus : null, ventesJour: ls.ventesJour, aConfirmer: Array.isArray(ls.annAConfirmer) ? ls.annAConfirmer.length : null, comptes });   // (13 déc.) l'onglet Vinted / Leboncoin / Vestiaire : SON espace
+// (19 déc., onglets-sites) « en ligne » et « à confirmer » ne passent plus par ici : l'onglet lit ce que l'écran Annonces publie
+// (src/annoncesEnLignePub.js) — `ls.online` était une seconde addition, la cause du « 2 annonces en ligne ».
+const vivantsEspace = (ls, nonLus, sans, comptes) => (sans ? { nonLus: null, comptes } : !ls ? { comptes } : { nonLus: Array.isArray(ls.unreadConvs) ? nonLus : null, ventesJour: ls.ventesJour, comptes });   // (13 déc.) l'onglet Vinted / Leboncoin / Vestiaire : SON espace
 const EbayAnnonces = aLaDemande(() => import('./ecrans/Ebay.jsx').then((m) => ({ default: m.EbayAnnonces })));
 const EbayConnexion = aLaDemande(() => import('./ecrans/Ebay.jsx').then((m) => ({ default: m.EbayConnexion })));
 const GuidesEbay = aLaDemande(() => import('./ecrans/Ebay.jsx').then((m) => ({ default: m.GuidesEbay })));

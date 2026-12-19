@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (19 déc., onglets-sites) Un seul site ⇒ aucun onglet de site ; plusieurs ⇒ l'onglet d'un site ne montre que ce qui lui est propre.
+  { id: 'onglets-sites', date: '2026-12-19', titre: 'Un onglet par site, seulement si utile', phrase: 'Un seul site : tout est global. Plusieurs : l’essentiel de chacun.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (18 déc., republier-choix, ext. 5.705 `repubchoix`) Julien : « demander si elle veut que VRM publie tout de suite ou […] brouillon ».
   { id: 'republier-choix', date: '2026-12-18', titre: 'Republier : tout de suite ou brouillon', phrase: 'Un toucher : en ligne vite, après ton délai, ou brouillon.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (18 déc., ebay-direct-defaut) Julien : « Active les notifications eBay en temps réel » — allumé par défaut, éteignable.
@@ -87,8 +89,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'connexion-encre', date: '2026-12-18', titre: 'Une page de connexion plus simple', phrase: 'Une colonne, un seul bouton plein, Google à côté.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., securite-serveur, S3-2) Réglages → Widget iPhone : renouveler la clé de l'adresse.
   // (18 déc., identite-sites) src/ecrans/IdentiteSite.jsx : chaque espace de site a son bloc d'identité (proposition, Julien choisit).
-  // (18 déc. soir, identite-sites A) Les cases Achats et Annonces d'un espace de site montrent les photos de leurs articles.
-  { id: 'cases-photos', date: '2026-12-18', titre: 'Tes articles en photo', phrase: 'Annonces et Achats montrent leurs dernières photos.', tab: 'espace_vinted', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin'], cible: '[data-esc-photos]' },
+  // (18 déc. soir) « cases-photos » retirée le 19 déc. : l'onglet d'un site refait n'a plus de cases à photos (onglets-sites).
   { id: 'identite-sites', date: '2026-12-18', titre: 'Chaque site a son visage', phrase: 'Vinted, Leboncoin, eBay, Vestiaire : on sait où on est.', tab: 'espace_vinted', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'ebay', 'vestiaire'], cible: '[data-identite]' },
   // (17 déc., favoris-marchent, ext. 5.690) Vestiaire : la conversation s'ouvre comme la page l'ouvre ; Vinted reprend seul après une attente.
   { id: 'favoris-marchent', date: '2026-12-17', titre: 'Favoris : Vestiaire repart, Vinted reprend seul', phrase: 'Ouvre un j’aime dans la cloche Vestiaire, puis envoie.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted', 'vestiaire'] },

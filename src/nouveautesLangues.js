@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'onglets-sites': {
+    en: ['One tab per site, only when useful', 'One site: everything is global. Several: the essentials of each.'],
+    es: ['Una pestaña por sitio, solo si sirve', 'Un solo sitio: todo es global. Varios: lo esencial de cada uno.'],
+    it: ['Una scheda per sito, solo se utile', 'Un solo sito: tutto è globale. Più siti: l’essenziale di ognuno.'],
+    de: ['Ein Tab pro Seite, nur wenn nützlich', 'Eine Seite: alles global. Mehrere: das Wichtigste von jeder.'],
+  },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],
     es: ['Estados en una línea, igual en todas partes', 'Anuncios, Ventas y Compras: cada estado con su número.'],
@@ -59,12 +65,6 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['eBay en directo, activado para todos', 'Ventas, ofertas y preguntas de eBay llegan al instante.'],
     it: ['eBay in diretta, acceso per tutti', 'Vendite, offerte e domande eBay arrivano subito.'],
     de: ['eBay live, für alle eingeschaltet', 'eBay-Verkäufe, Angebote und Fragen kommen sofort an.'],
-  },
-  'cases-photos': {
-    en: ['Your items in photos', 'Listings and Purchases show their latest photos.'],
-    es: ['Tus artículos en fotos', 'Anuncios y Compras muestran sus últimas fotos.'],
-    it: ['I tuoi articoli in foto', 'Annunci e Acquisti mostrano le ultime foto.'],
-    de: ['Deine Artikel in Fotos', 'Anzeigen und Käufe zeigen ihre neuesten Fotos.'],
   },
   'identite-sites': {
     en: ['Each site has its own face', 'Vinted, Leboncoin, eBay, Vestiaire: you know where you are.'],

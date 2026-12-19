@@ -20,17 +20,19 @@ const MUTATIONS = {
   'site-jamais-pris': ["if (!s.groupe) { siteEnCours = maintenant - s.at < 4000 && groupe ?", "if (!s.groupe) { siteEnCours = false && groupe ?"],
   'site-jamais-efface': ['if (s.groupe !== groupe) { siteEnCours = null; direSite(); }', 'if (false) { siteEnCours = null; direSite(); }'],
   'six-places': ['export const PLACES_BARRE = 5;', 'export const PLACES_BARRE = 6;'],
-  'retire-injoignable': ['export const horsBarre = (ids) => IDS_ONGLETS.filter((id) => !ids.includes(id));', 'export const horsBarre = (ids) => [];'],
+  // (19 déc., onglets-sites) ancres suivies sur le code d'aujourd'hui (horsBarre et defautDe lisent la règle des sites, `ebay` se pose seul).
+  'retire-injoignable': ['export const horsBarre = (ids, ctx = contexte) => IDS_ONGLETS.filter((id) => !ids.includes(id) && ongletPermis(id, ctx));', 'export const horsBarre = (ids, ctx = contexte) => [];'],
   'ancien-ecrase': ['if (ra !== rb) return ra > rb ? a : b;', 'if (ra !== rb) return b;'],
-  'ebay-ignore': ['export const defautDe = (ctx = contexte) => (ctx && ctx.ebay === true ? ONGLETS_DEFAUT_EBAY : ONGLETS_DEFAUT);', 'export const defautDe = (ctx = contexte) => ONGLETS_DEFAUT;'],
-  'ebay-pas-prouve': ['const ebay = !!(c && c.ebay === true);', 'const ebay = !!(c && c.ebay);'],
+  'ebay-ignore': ["export const defautDe = (ctx = contexte) => (ctx && ctx.ebay === true && ongletPermis('ebay', ctx) ? ONGLETS_DEFAUT_EBAY : ONGLETS_DEFAUT);", 'export const defautDe = (ctx = contexte) => ONGLETS_DEFAUT;'],
+  'ebay-pas-prouve': ["? !!(c.ebay === true) : contexte.ebay;", '? !!(c.ebay) : contexte.ebay;'],
   'ebay-defaut-faux': ["export const ONGLETS_DEFAUT_EBAY = Object.freeze(['journee', 'paires', 'ventes', 'achats', 'ebay']);", "export const ONGLETS_DEFAUT_EBAY = Object.freeze(['journee', 'paires', 'ventes', 'ebay', 'compta']);"],
 };
 if (arg === '--mutation') {
   const { execFileSync } = require('child_process');
   let ok = true;
   for (const m of Object.keys(MUTATIONS)) {
-    let rouge = false; try { execFileSync(process.execPath, [__filename, '--mutation=' + m], { stdio: 'pipe' }); } catch (_) { rouge = true; }
+    // (19 déc.) seul un contrôle ROUGE (code 1) attrape une mutation : une ancre perdue (code 2) n'est plus comptée comme attrapée.
+    let rouge = false; try { execFileSync(process.execPath, [__filename, '--mutation=' + m], { stdio: 'pipe' }); } catch (e) { rouge = e.status === 1; }
     console.log(`${rouge ? '✅' : '❌'} mutation « ${m} » ${rouge ? 'vire au rouge' : 'reste VERTE (le contrôle ne la voit pas)'}`);
     if (!rouge) ok = false;
   }
