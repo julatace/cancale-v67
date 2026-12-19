@@ -1,0 +1,56 @@
+/* ── src/etatExtension/voyant.css — le voyant de l'extension (19 déc. 2026) ──────────────────────────────────────────
+   Taille FIXE réservée (rien ne bouge quand l'état arrive) ; aucune couleur hors des jetons ; vert = tu peux agir,
+   ardoise = ouvert en lecture / à mettre à jour, gris = fermé ou pas su. Jamais rouge, jamais orange, jamais violet. */
+.n-voyant { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; min-width: 44px; padding: 0 4px; border: 0; background: transparent;
+  color: var(--n-encre); font: inherit; cursor: pointer; border-radius: 22px; -webkit-tap-highlight-color: transparent; flex-shrink: 0; }
+.n-voyant[data-voyant-forme="tete"] { width: 64px; justify-content: center; }
+.n-voyant[data-voyant-forme="pied"] { width: 100%; padding: 6px 8px; border-radius: 12px; justify-content: flex-start; text-align: left; }
+.n-voyant:active { transform: scale(.97); transition: transform 90ms; }
+.n-voyant:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+.n-voyant-pile { display: inline-flex; align-items: center; height: 28px; }
+.n-voyant-pile .n-voyant-av + .n-voyant-av { margin-left: -9px; }
+.n-voyant-av { position: relative; display: inline-flex; width: 24px; height: 24px; border-radius: 50%; box-shadow: 0 0 0 2px var(--n-fond); flex-shrink: 0; }
+.n-voyant-av.is-grand { width: 40px; height: 40px; box-shadow: none; }
+.n-voyant-ext { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--n-gris-fond); color: var(--n-encre-2); }
+.n-voyant-diode { position: absolute; right: -2px; bottom: -2px; width: 10px; height: 10px; border-radius: 50%; background: var(--n-encre-3); box-shadow: 0 0 0 2px var(--n-fond); }
+.n-voyant-av.is-grand .n-voyant-diode { width: 13px; height: 13px; right: -1px; bottom: -1px; box-shadow: 0 0 0 2.5px var(--n-carte); }
+[data-voyant-diode="vert"] > .n-voyant-diode, .n-voyant-entete[data-voyant-diode="vert"] .n-voyant-diode { background: var(--n-vert); }
+[data-voyant-diode="ardoise"] > .n-voyant-diode, .n-voyant-entete[data-voyant-diode="ardoise"] .n-voyant-diode { background: var(--n-encre-2); }
+[data-voyant-diode="gris"] > .n-voyant-diode { background: transparent; box-shadow: inset 0 0 0 2px var(--n-encre-3), 0 0 0 2px var(--n-fond); }
+.n-voyant-textes { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.n-voyant-phrase { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.n-voyant-sous { font-size: 12px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* La feuille */
+.n-voyant-entete { display: flex; align-items: center; gap: 12px; margin: 4px var(--n-marge, 16px) 14px; }
+.n-voyant-entete .n-voyant-diode.is-grande { position: static; width: 14px; height: 14px; box-shadow: none; flex-shrink: 0; }
+.n-voyant-entete[data-voyant-diode="gris"] .n-voyant-diode { background: transparent; box-shadow: inset 0 0 0 2px var(--n-encre-3); }
+.n-voyant-entete-t { display: flex; flex-direction: column; gap: 2px; }
+.n-voyant-entete-t b { font-size: 17px; font-weight: 700; }
+.n-voyant-entete-t span { font-size: 13px; color: var(--n-encre-2); }
+.n-voyant-robot { margin: 0 0 8px; }
+.n-voyant-vide { margin: 8px var(--n-marge, 16px); color: var(--n-encre-2); }
+.n-voyant-carte { margin: 0 var(--n-marge, 16px) 12px; padding: 14px; border-radius: 14px; background: var(--n-carte); border: 1px solid var(--n-gris-bord); }
+.n-voyant-tete { display: flex; gap: 12px; align-items: flex-start; }
+.n-voyant-tete-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.n-voyant-nom { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; }
+.n-voyant-etat { font-size: 13px; font-weight: 600; color: var(--n-encre-2); }
+.n-voyant-etat[data-voyant-diode="vert"] { color: var(--n-vert); }
+.n-voyant-lu, .n-voyant-capte { font-size: 12px; color: var(--n-encre-2); }
+.n-voyant-tuiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.n-voyant-tuile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 60px; padding: 8px 4px;
+  border-radius: 10px; border: 1px solid var(--n-gris-bord); background: var(--n-fond); font-size: 13px; font-weight: 600; text-align: center; }
+.n-voyant-tuile[data-voyant-ok="oui"] .n-voyant-tuile-ic { color: var(--n-vert); }
+.n-voyant-tuile[data-voyant-ok="non"] { color: var(--n-encre-2); border-style: dashed; background: transparent; }
+.n-voyant-tuile[data-voyant-ok="non"] .n-voyant-tuile-ic { color: var(--n-encre-3); }
+.n-voyant-pourquoi { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 10px; font-size: 13px; color: var(--n-encre-2); }
+.n-voyant-lien, .n-voyant-geste { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--n-encre); }
+
+/* La ligne calme d'Annonces : hauteur réservée, rien ne bouge. */
+.n-voyant-relus { display: flex; flex-wrap: nowrap; gap: 12px; align-items: center; height: 24px; margin: 0 var(--n-marge, 16px) 6px; overflow-x: auto; scrollbar-width: none;
+  font-size: 12px; color: var(--n-encre-2); white-space: nowrap; }
+.n-voyant-relus::-webkit-scrollbar { display: none; }
+.n-voyant-relu { display: inline-flex; align-items: center; gap: 5px; }
+.n-voyant-relu .n-voyant-av { width: 16px; height: 16px; box-shadow: none; }
+.n-voyant-relu .n-voyant-diode { width: 7px; height: 7px; right: -2px; bottom: -2px; box-shadow: 0 0 0 1.5px var(--n-fond); }
+@media (prefers-reduced-motion: reduce) { .n-voyant:active { transform: none; } }

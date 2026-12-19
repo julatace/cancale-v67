@@ -28,6 +28,7 @@ import { DESTINATIONS, lienNotif } from './lien-notif.js';
 import { decisionNotif } from './notif-textes.js';
 import { CORPS_MAX } from './notif-redaction.js';
 import { srvTexte, srvMs, SRV_EMAIL_FENETRE_MS } from '../../src/ordinateurServeur.js';
+import { preparerDeco, texteDeco } from './deco-notif.js';   // (19 déc.) « déconnecté » : une fois par panne, seulement si quelque chose attend
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const SUPABASE_KEY = () => process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '';
@@ -228,6 +229,9 @@ export async function notifierServeur(body, maintenant = Date.now()) {
     if (r.rien) { rien++; continue; }
     // (30 nov.) Déjà sonné par la voie « capte » (un autre Chrome du même compte) : un message, une notification.
     if (e.s === 'message' && !e.site && dejaSonneAilleurs(await vuDeConversation(e.conv).catch(() => null), 'serveur', r.d && r.d.at)) { rien++; continue; }
+    // (19 déc.) La déconnexion : la règle d'api/_lib/deco-notif.js (une fois par panne, sonne seulement si quelque chose attend,
+    // jamais la nuit, SON interrupteur par compte) — sinon rien, ni sonnerie ni cloche.
+    if (e.s === 'deconnecte') { const dc = await preparerDeco(e.c, maintenant); if (!dc.dire) { rien++; continue; } prouves.push({ e, d: { ...(r.d || {}), deco: dc } }); continue; }
     prouves.push({ e, d: r.d || {} });
   }
   if (!prouves.length) return { status: 200, envoye: false, coupe, rien, n: 0 };
@@ -247,6 +251,13 @@ export async function notifierServeur(body, maintenant = Date.now()) {
   let envoyes = 0;
   // UNE notification par conversation (et par compte déconnecté) : chacune dit SA question, SON compte.
   for (const { e, d } of neufs) {
+    if (e.s === 'deconnecte' && d.deco) {
+      const dc = d.deco;
+      const envoiD = await sendPushToAll({ cat: 'capture', ...(dc.sonner ? {} : { discret: true }), ...texteDeco(d.nom || e.c, dc), tag: `vrm-deco-${e.c}`, cle: cleServeur(e), url: DESTINATIONS.comptes(),
+        redaction: { sorte: 'verification', compte: d.nom || '', quoi: 'deconnecte', depuis: dc.depuis || '', attente: Number.isInteger(dc.attente) ? dc.attente : 0 } });
+      if (envoiD && (envoiD.sent > 0 || envoiD.calme || envoiD.attente)) envoyes++;
+      continue;
+    }
     const t = texteServeur(e, d, langue, plusieurs);
     // Le `tag` n'est d'aucun genre regroupé (`msg-`, `offer-`, api/_lib/notif-belle.js) : deux messages proches ne deviennent
     // jamais « 2 nouveaux messages » sans texte — chacun dit SA question.

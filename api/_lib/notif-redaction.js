@@ -769,6 +769,7 @@ const T2 = {
     attend: (s) => `${s} t'attend`, tonColis: 'Ton colis', tonColisDe: (t) => `Ton colis ${t}`, jusquaL: (l, h, vers) => `${vers ? 'vers le' : "jusqu'au"} ${l}${h ? ` à ${h}` : ''}`, auPoint: 'Au point de retrait',
     verif: 'Vinted demande une vérification', verifCorps: 'fais-la sur vinted.fr, puis touche Reprendre dans VRM.',
     deco: 'Compte Vinted déconnecté', decoCorps: 'reconnecte-toi sur vinted.fr ; VRM attend sans agir.',
+    decoDepuis: (d) => `pas relu depuis ${d}`, decoAttente: (n) => `${n} action${n > 1 ? 's' : ''} en attente`, decoGeste: 'reconnecte-toi sur vinted.fr.',
     // Le vocabulaire du vendeur (`mots`, motsServeur) ; sans lui, le mot neutre « article ».
     enLigne1: (m) => `${m.Un || 'Un article'} vendu${m.e == null ? '' : m.e} encore en ligne`, enLigneN: (n, m) => `${n} ${m.noms || 'articles'} vendu${m.es == null ? 's' : m.es} encore en ligne`,
     retire: (sites, n, m) => `${sites} : retire-${n > 1 ? 'les' : (m.la || 'le')}, risque de double vente.`,
@@ -782,6 +783,7 @@ const T2 = {
     attend: (s) => `${s} is waiting`, tonColis: 'Your parcel', tonColisDe: (t) => `Your ${t} parcel`, jusquaL: (l, h, vers) => `${vers ? 'around' : 'until'} ${l}${h ? ` at ${h}` : ''}`, auPoint: 'At the pickup point',
     verif: 'Vinted asks for a verification', verifCorps: 'do it on vinted.fr, then tap Resume in VRM.',
     deco: 'Vinted account signed out', decoCorps: 'sign in again on vinted.fr; VRM waits meanwhile.',
+    decoDepuis: (d) => `not read for ${d}`, decoAttente: (n) => `${n} action${n > 1 ? 's' : ''} waiting`, decoGeste: 'sign in again on vinted.fr.',
     enLigne1: () => 'Sold item still listed', enLigneN: (n) => `${n} sold items still listed`,
     retire: (sites, n) => `${sites}: remove ${n > 1 ? 'them' : 'it'}, risk of double sale.`,
     test: 'VRM — test passed!', testCorps: 'Push notifications work on your devices.',
@@ -794,6 +796,7 @@ const T2 = {
     attend: (s) => `${s} te espera`, tonColis: 'Tu paquete', tonColisDe: (t) => `Tu paquete ${t}`, jusquaL: (l, h, vers) => `${vers ? 'hacia el' : 'hasta el'} ${l}${h ? ` a las ${h}` : ''}`, auPoint: 'En el punto de recogida',
     verif: 'Vinted pide una verificación', verifCorps: 'hazla en vinted.fr y toca Reanudar en VRM.',
     deco: 'Cuenta de Vinted desconectada', decoCorps: 'vuelve a conectarte en vinted.fr; VRM espera.',
+    decoDepuis: (d) => `sin leer desde hace ${d}`, decoAttente: (n) => `${n} acci${n > 1 ? 'ones' : 'ón'} en espera`, decoGeste: 'vuelve a conectarte en vinted.fr.',
     enLigne1: () => 'Artículo vendido aún en línea', enLigneN: (n) => `${n} artículos vendidos aún en línea`,
     retire: (sites, n) => `${sites}: retíra${n > 1 ? 'los' : 'lo'}, riesgo de doble venta.`,
     test: 'VRM — ¡prueba superada!', testCorps: 'Las notificaciones push funcionan en tus dispositivos.',
@@ -806,6 +809,7 @@ const T2 = {
     attend: (s) => `${s} ti aspetta`, tonColis: 'Il tuo pacco', tonColisDe: (t) => `Il tuo pacco ${t}`, jusquaL: (l, h, vers) => `${vers ? 'verso il' : 'fino al'} ${l}${h ? ` alle ${h}` : ''}`, auPoint: 'Al punto di ritiro',
     verif: 'Vinted chiede una verifica', verifCorps: 'falla su vinted.fr, poi tocca Riprendi in VRM.',
     deco: 'Account Vinted disconnesso', decoCorps: 'riaccedi su vinted.fr; VRM aspetta.',
+    decoDepuis: (d) => `non letto da ${d}`, decoAttente: (n) => `${n} azion${n > 1 ? 'i' : 'e'} in attesa`, decoGeste: 'riaccedi su vinted.fr.',
     enLigne1: () => 'Articolo venduto ancora online', enLigneN: (n) => `${n} articoli venduti ancora online`,
     retire: (sites, n) => `${sites}: rimuovil${n > 1 ? 'i' : 'o'}, rischio di doppia vendita.`,
     test: 'VRM — test riuscito!', testCorps: 'Le notifiche push funzionano sui tuoi dispositivi.',
@@ -818,6 +822,7 @@ const T2 = {
     attend: (s) => `${s} wartet auf dich`, tonColis: 'Dein Paket', tonColisDe: (t) => `Dein ${t}-Paket`, jusquaL: (l, h, vers) => `${vers ? 'um den' : 'bis'} ${l}${h ? ` um ${h}` : ''}`, auPoint: 'Am Abholpunkt',
     verif: 'Vinted verlangt eine Prüfung', verifCorps: 'erledige sie auf vinted.fr, dann tippe in VRM auf Fortsetzen.',
     deco: 'Vinted-Konto abgemeldet', decoCorps: 'melde dich auf vinted.fr neu an; VRM wartet.',
+    decoDepuis: (d) => `seit ${d} nicht gelesen`, decoAttente: (n) => `${n} Aktion${n > 1 ? 'en' : ''} warten`, decoGeste: 'melde dich auf vinted.fr neu an.',
     enLigne1: () => 'Verkaufter Artikel noch online', enLigneN: (n) => `${n} verkaufte Artikel noch online`,
     retire: (sites, n) => `${sites}: entferne ${n > 1 ? 'sie' : 'ihn'}, Gefahr eines Doppelverkaufs.`,
     test: 'VRM — Test erfolgreich!', testCorps: 'Push-Benachrichtigungen funktionieren auf deinen Geräten.',
@@ -885,6 +890,13 @@ SORTES.verification = (d, T, ctx) => {
   const W = T2[ctx.langue];
   const nom = espaces(d.compte).slice(0, 40);
   const deco = d.quoi === 'deconnecte';
+  // (19 déc.) La déconnexion dit le CONCRET : depuis quand le compte n'est plus relu, et ce qui attend (api/_lib/deco-notif.js).
+  if (deco && (str(d.depuis) || Number.isInteger(d.attente))) {
+    const sep = ctx.langue === 'fr' ? ' : ' : ': ';
+    const morceaux = [str(d.depuis) ? W.decoDepuis(str(d.depuis).slice(0, 12)) : '', Number.isInteger(d.attente) && d.attente > 0 ? W.decoAttente(d.attente) : ''].filter(Boolean);
+    const corps = `${nom ? nom + ' · ' : ''}${morceaux.join(' · ')}${morceaux.length ? sep : ''}${W.decoGeste}`;
+    return { title: W.deco, body: corps.length <= CORPS_MAX ? corps : `${morceaux.join(' · ')}${morceaux.length ? sep : ''}${W.decoGeste}`, ligne: nom };
+  }
   return { title: `🛑 ${deco ? W.deco : W.verif}`, body: `${nom ? nom + (ctx.langue === 'fr' ? ' : ' : ': ') : ''}${deco ? W.decoCorps : W.verifCorps}`, ligne: nom };
 };
 // Une paire vendue, encore en ligne sur un autre site depuis 30 min : le geste TIENT dans les 90 caractères.
