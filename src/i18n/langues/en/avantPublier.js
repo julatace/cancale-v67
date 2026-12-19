@@ -129,4 +129,5 @@ export default {
   "fa.etape.fait": "done",
   "fa.etape.enCours": "in progress",
   "fa.etape.aVenir": "next",
+  "fa.titreSeul": "No. {n} on {site}",
 };

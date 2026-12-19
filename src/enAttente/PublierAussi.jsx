@@ -54,7 +54,7 @@ function ProgressionTache({ site, j }) {
       {l.map((x) => <Rangee key={x.k} titre={tr('fa.etape.' + x.k)}
         pastille={x.etat === 'fait' ? <Pastille ton="accent">{tr('fa.etape.fait')}</Pastille> : x.etat === 'en-cours' ? <Pastille>{tr('fa.etape.enCours')}</Pastille> : x.etat === 'arret' ? <Pastille>{tr('fa.c.arrete')}</Pastille> : null}
         attrs={{ 'data-fa-etape': x.k, 'data-fa-etape-etat': x.etat, 'aria-current': x.etat === 'en-cours' ? 'step' : undefined }}/>)}
-      {(j.etat === 'arrete' || j.etat === 'pas-su') && j.raison ? <Rangee titre={String(j.raison)} lignes={3} attrs={{ 'data-fa-progression-raison': '' }}/> : null}
+      {(j.etat === 'arrete' || j.etat === 'pas-su') && j.raison ? <Rangee titre={tr('fa.c.arrete')} sousTitre={String(j.raison)} sousLignes={2} attrs={{ 'data-fa-progression-raison': '' }}/> : null}
     </Groupe>
   );
 }
@@ -70,7 +70,7 @@ export default function PublierAussi({ seul = null, brouillon, photosN = 0, tach
   const photos = Array.from({ length: Math.max(0, Math.min(20, photosN)) }, (_, i) => 'data:image/jpeg;base64,AAAA' + 'A'.repeat(i));   // distinctes : comptées, pas fusionnées
   const entree = faEntree(b, photos);
   const f = sites.length ? feuilleAussi(entree, { sites, reponses: rep, pct: {}, deja: Object.fromEntries(sites.map((s) => [s, false])), marqueVc: entree.marque ? { etat: 'listee', valeur: entree.marque } : null }) : null;
-  const libres = FA_SITES.filter((s) => { const j = taches[faCle(s, b.numero, cleNum)]; return !j || ['arrete', 'annule', 'a-choisir'].includes(j.etat); });
+  const libres = FA_SITES.filter((s) => !seul || s === seul).filter((s) => { const j = taches[faCle(s, b.numero, cleNum)]; return !j || ['arrete', 'annule', 'a-choisir'].includes(j.etat); });
   const pret = !!(f && f.ok && f.pret && sites.length);
   const mettre = async () => {
     if (!pret || envoi) return;
@@ -80,15 +80,15 @@ export default function PublierAussi({ seul = null, brouillon, photosN = 0, tach
     if (r && r.ok) onFermer && onFermer(); else setDit(tr('fa.pasEcrit'));
   };
   return (
-    <Feuille ouverte onFermer={onFermer} titre={tr('fa.titre', { n: String(b.numero || '') })} detente="pleine" attrs={{ 'data-fa-feuille': String(b.id || ''), 'data-fa-pret': pret ? '1' : '0' }}
-      pied={<Bouton variante="plein" large onClick={mettre} indisponible={!pret} raison={pret ? '' : !libres.length ? tr('fa.toutEnFile') : tr('fa.pasPret')} attrs={{ 'data-fa-mettre': sites.join(',') }}>{sites.length === 1 ? tr('fa.publierSur', { site: NOM_SITE_AUSSI[sites[0]] || sites[0] }) : tr('fa.mettre', { n: String(sites.length) })}</Bouton>}>
+    <Feuille ouverte onFermer={onFermer} titre={seul ? tr('fa.titreSeul', { n: String(b.numero || ''), site: NOM_SITE_AUSSI[seul] || seul }) : tr('fa.titre', { n: String(b.numero || '') })} detente="pleine" attrs={{ 'data-fa-feuille': String(b.id || ''), 'data-fa-pret': pret ? '1' : '0' }}
+      pied={<Bouton variante="plein" large onClick={mettre} indisponible={!pret} raison={pret ? '' : !libres.length ? tr('fa.toutEnFile') : tr('fa.pasPret')} attrs={{ 'data-fa-mettre': sites.join(',') }}>{seul || sites.length === 1 ? tr('fa.publierSur', { site: NOM_SITE_AUSSI[seul || sites[0]] || seul || sites[0] }) : tr('fa.mettre', { n: String(sites.length) })}</Bouton>}>
       <Groupe titre={tr('fa.sites')}>
-        {FA_SITES.map((s) => { const j = taches[faCle(s, b.numero, cleNum)]; const libre = libres.includes(s);
+        {FA_SITES.filter((s) => !seul || s === seul).map((s) => { const j = taches[faCle(s, b.numero, cleNum)]; const libre = libres.includes(s);
           return <Rangee key={s} titre={NOM_SITE_AUSSI[s]} icone={<LogoSite site={s} taille={22} nom={NOM_SITE_AUSSI[s]}/>} sousTitre={j ? texteTache(j) : ''} fin={libre && sites.includes(s) ? 'coche' : null}
             onClick={libre ? () => setSites((l) => (l.includes(s) ? l.filter((x) => x !== s) : [...l, s])) : null} indisponible={!libre} raison={!libre && j ? texteTache(j) : ''}
             attrs={{ 'data-fa-site': s, 'aria-pressed': sites.includes(s) ? 'true' : 'false', 'data-fa-choisi': sites.includes(s) ? '1' : '0', 'data-fa-etat': j ? j.etat : '' }}/>; })}
       </Groupe>
-      {FA_SITES.map((s) => <ProgressionTache key={'p-' + s} site={s} j={taches[faCle(s, b.numero, cleNum)]}/>)}
+      {FA_SITES.filter((s) => !seul || s === seul).map((s) => <ProgressionTache key={'p-' + s} site={s} j={taches[faCle(s, b.numero, cleNum)]}/>)}
       {f && f.ok ? sites.map((s) => { const S = f.sites[s]; if (!S) return null;
         return <Groupe key={s} titre={tr('fa.ceQuiPart', { site: NOM_SITE_AUSSI[s] })} attrs={{ 'data-fa-apercu': s, 'data-fa-apercu-etat': S.etat }}>
           {S.etat === 'refus' ? <Rangee titre={texteRefus((S.refus && S.refus.code) || '')} attrs={{ 'data-fa-refus': String((S.refus && S.refus.code) || '') }}/> : (S.lignes || []).map((l) => (

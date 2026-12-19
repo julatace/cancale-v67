@@ -76,7 +76,7 @@ function gesteBrut(o = {}) {
     { action: 'choisir', genre: 'categorie', attente: { ms: 300 }, cible: { reperes: [{ par: 'css', v: 'div > ul > li:nth-of-type(2)' }], sig: sig({ tag: 'li', role: 'option', ancre: 'e2' }) }, option: { rang: 1 } },
     suite('e2'), suite('e3'), suite('e4'),
     { action: 'saisir', genre: 'description', attente: { ms: 500 }, saisie: { min: 1, max: 4000 },
-      cible: { reperes: o.descAmbigue ? [{ par: 'css', v: 'textarea, input' }] : [{ par: 'name', v: 'champ_b' }, { par: 'id', v: 'd' }, { par: 'label', v: 'votre texte' }, { par: 'css', v: 'textarea#d' }], sig: sig({ tag: 'textarea', id: 'd', name: 'champ_b', ancre: 'e5' }) } },
+      cible: { reperes: o.descAmbigue ? [{ par: 'css', v: 'textarea' }] : [{ par: 'name', v: 'champ_b' }, { par: 'id', v: 'd' }, { par: 'label', v: 'votre texte' }, { par: 'css', v: 'textarea#d' }], sig: sig({ tag: 'textarea', id: 'd', name: 'champ_b', ancre: 'e5' }) } },
     suite('e5'),
     { action: 'saisir', genre: 'prix', attente: { ms: 500 }, saisie: { min: 1, max: 6, nombre: true },
       cible: { reperes: [{ par: 'name', v: 'champ_c' }, { par: 'id', v: 'p' }, { par: 'label', v: 'montant' }, { par: 'css', v: 'input#p' }], sig: sig({ tag: 'input', id: 'p', name: 'champ_c', type: 'text', ancre: 'e6' }) } },
@@ -85,7 +85,7 @@ function gesteBrut(o = {}) {
       cible: { reperes: [{ par: 'testid', v: o.publierFaux ? 'publish-now' : 'submit-ad' }, { par: 'role', role: 'button', nom: 'mettre l annonce en ligne' }, { par: 'css', v: o.publierFaux ? 'button#publish' : 'button#pub' }], sig: sig({ tag: 'button', testid: o.publierFaux ? 'publish-now' : 'submit-ad', type: 'button', ancre: 'e7' }) } },
     // Une fenêtre de connexion après l'envoi (mot de passe) : jamais un repère de dépôt.
     { action: 'saisir', genre: 'sensible', attente: { ms: 500 }, cible: { reperes: [{ par: 'id', v: 'pub' }, { par: 'css', v: 'button#pub' }], sig: sig({ tag: 'input', id: 'pwd', dialogue: true }) } },
-    { action: 'cliquer', genre: 'bouton', attente: { ms: 100 }, cible: { reperes: [{ par: 'id', v: 't' }], sig: sig({ tag: 'button', id: 'ok', dialogue: true }) } },
+    { action: 'cliquer', genre: 'bouton', attente: { ms: 100 }, cible: { reperes: [{ par: 'testid', v: 'confirm-identity' }], sig: sig({ tag: 'button', testid: 'confirm-identity', dialogue: true }) } },
     { action: 'page', genre: 'texte', page: 'www.leboncoin.fr/deposer-une-annonce/confirmation/{id}', attente: { ms: 200, navigation: true } },
   ].map((e, i) => Object.assign({ n: i + 1 }, e));
   return { format: 'vrm-geste-appris', v: 1, site: 'leboncoin', geste: 'publier', id: 'g' + (o.id || 'banc01'), appris: '2026-12-19T10:00:00.000Z', duree: 95, outil: '1.0.0',
@@ -117,17 +117,17 @@ try { ({ chromium } = require('playwright')); } catch (_) { ({ chromium } = requ
   const nav = await chromium.launch(fs.existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader'] } : { args: ['--no-sandbox'] });
   try {
     // ── G5 : les repères gardés par le fond (le même fond que la publication) ──
-    {
+    try {
       const B = await scenario(nav, { inconnu: true, geste: geste() });
       const r = B.F.ctx.reperesAppris(geste(), 'leboncoin');
       const tous = JSON.stringify(r || {});
       dit(!!r && r.champs && r.champs.titre && r.champs.description && r.champs.prix && !r.champs.categorie && r.continuer.length === 6 && r.publier.length === 1
-        && !/pwd|"ok"|"par":"role"|"par":"texte"|nth-of-type|"min"|"max"/.test(tous) && !/"v":"t"\}\]\]/.test(JSON.stringify(r.continuer)),
+        && !/pwd|confirm-identity|"par":"role"|"par":"texte"|nth-of-type|"min"|"max"/.test(tous),
       'G5 — gardés : titre, description, prix, 6 « suite », 1 envoi ; écartés : fenêtre de connexion, option de liste, rôle et texte, toute valeur', tous);
       dit(B.F.ctx.reperesAppris(Object.assign(geste(), { site: 'vestiaire' }), 'leboncoin') === null && B.F.ctx.reperesAppris({ format: 'autre' }, 'leboncoin') === null,
         'G5 — un geste d’un autre site ou d’une autre forme n’est jamais pris', '');
       await B.fermer();
-    }
+    } catch (e) { dit(false, 'G5 — le fond sait lire un geste appris (`reperesAppris`)', String(e).slice(0, 200)); }
     // ── G1 : sans geste ──
     {
       const B = await scenario(nav, { inconnu: true });

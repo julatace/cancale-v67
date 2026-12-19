@@ -122,7 +122,7 @@ const etapes = [
      + '<label for="et">État</label><select id="et">' + opt(['Neuf avec étiquette', 'Neuf sans étiquette', 'Très bon état', 'Bon état', 'État satisfaisant'], S.etat) + '</select>'
      + ${o.sansCouleur ? "''" : `'<label for="co">Couleur</label><select id="co">' + opt(['Blanc', 'Noir', 'Gris / Anthracite'], S.couleur) + '</select>'`},
   () => '<label for="ph">Photos</label><input id="ph" type="file" accept="image/*" multiple><div id="vigs">' + Array.from({ length: S.photos }, () => '<img class="vig" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">').join('') + '</div>',
-  () => ${o.inconnu ? `'<label for="d">Votre texte</label><textarea id="d" name="champ_b" rows="6"></textarea>'` : `'<label for="d">Description</label><textarea id="d" rows="6"></textarea>'`},
+  () => ${o.inconnu ? `'<label for="n">Note pour moi (jamais publiée)</label><textarea id="n" name="champ_note" rows="2"></textarea><label for="d">Votre texte</label><textarea id="d" name="champ_b" rows="6"></textarea>'` : `'<label for="d">Description</label><textarea id="d" rows="6"></textarea>'`},
   () => ${o.inconnu ? `'<label for="p">Montant</label><input id="p" name="champ_c" inputmode="numeric">'` : `'<label for="p">Prix</label><input id="p" name="price" inputmode="numeric">'`},
   () => '<label for="loc">Localisation</label><input id="loc" required value="69001 Lyon"><label><input type="checkbox" name="urgent"> Logo urgent 2,99 €</label><button type="button" id="pub" data-testid="submit-ad">${o.renomme ? 'Envoyer' : o.inconnu ? 'Mettre l’annonce en ligne' : 'Publier mon annonce'}</button>',
 ];

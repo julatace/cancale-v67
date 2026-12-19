@@ -33614,7 +33614,7 @@ function reperesAppris(fiche, site) {
       const suite = E.slice(i + 1).find((x) => x.action === 'page' || (x.cible && x.cible.sig && x.cible.sig.dialogue !== true));
       const change = suite && (suite.action === 'page' || (sig.ancre && suite.cible.sig.ancre && suite.cible.sig.ancre !== sig.ancre));
       const r = change ? rep(e.cible) : [];
-      if (r.length && continuer.length < 6) continuer.push(r);
+      if (r.length && continuer.length < 12) continuer.push(r);
     }
     if (e.action === 'envoyer' && !publier.length) publier = rep(e.cible);
   });

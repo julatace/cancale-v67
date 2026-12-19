@@ -97,10 +97,12 @@ function juger(regleSource) {
   dit(/if \(!r\) return;/.test(ecoute), 'une écriture « pas su » ne répond rien (le pont redemande)');
   const appJsx = fs.readFileSync(path.join(RACINE, 'src/App.jsx'), 'utf8');
   dit(/import\("\.\/gestesAppris\/ecoute\.js"\)/.test(appJsx), 'l’app écoute le pont (chargé à part)');
-  // 7. L'extension principale n'est pas touchée
-  let diff = '';
-  try { diff = require('child_process').execFileSync('git', ['diff', '--name-only', 'origin/main', '--', 'vinted-sync-extension', 'public/VRM-extension.zip', 'public/VRM-extension-webstore.zip'], { cwd: RACINE, encoding: 'utf8' }).trim(); } catch (_) { diff = ''; }
-  dit(!diff, 'l’extension principale et ses zips sont intacts', diff);
+  // 7. Les deux extensions restent SÉPARÉES (19 déc., phase 2 : la principale lit le geste rangé dans la base, jamais un
+  //    fichier de l'apprentie ; l'apprentie n'embarque rien de la principale et ne peut rien publier).
+  const principale = fs.readdirSync(path.join(RACINE, 'vinted-sync-extension'));
+  const mPrinc = JSON.parse(fs.readFileSync(path.join(RACINE, 'vinted-sync-extension/manifest.json'), 'utf8'));
+  dit(!principale.some((f) => /apprentie/i.test(f)) && !JSON.stringify(mPrinc).includes('apprentie'), 'l’extension principale n’embarque aucun fichier de l’apprentie', principale.filter((f) => /apprentie/i.test(f)).join(', '));
+  dit(!fs.readdirSync(D).some((f) => /^(vrm-depot-aussi|lbc-|vc-|content|inject|bridge)/.test(f)) && !/vrm-depot-aussi|aussiUI|publierAussi/.test(lire('background.js')), 'l’apprentie n’embarque rien de la principale et ne publie rien');
   return { ok, ko };
 }
 

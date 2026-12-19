@@ -105,8 +105,49 @@ l'extension en `connect-src 'none'`. Version **1.0.0**, la sienne (l'extension p
 - `node scripts/audit-extension-zip.cjs` §9 — un dossier, octet pour octet, son numéro, contenu jamais changé sous un
   numéro servi.
 
-## Reste (phase 2)
+## Phase 2 — le geste appris, rejoué par l'extension principale (ext. 5.707.0, `gesteappris`)
 
-Brancher la fiche dans la publication « Vendre partout » de l'extension principale (`partoutfiche`, 5.703) : quand
-une étape manque à son chemin Leboncoin / Vestiaire, la fiche donne repères et ordre ; un repère introuvable arrête
-et dit l'étape, jamais deviné ; « fait » seulement quand la nouvelle annonce est VUE.
+Branché sur le chemin EXISTANT « Publier aussi » / la file `vrm_aussi_file` (`partoutfiche`, 5.703 ; `publierUnAussi` →
+`ordreAussi` → `vrm-depot-aussi.js`). Aucun chemin parallèle : toutes les gardes restent celles de `publierUnAussi`
+(SON toucher ou SA tâche « Autres sites », compte de l'onglet, `secuGeste`, plafond 50/h, une à la fois, arrêt à la
+vérification visible, option payante ⇒ arrêt, relecture avant « Publier », « Publier » cliqué une fois, « fait »
+seulement quand le site a rendu l'identifiant de l'annonce).
+
+- `background.js` : `lireGesteAppris(site)` lit `vrm_gestes_appris → sites.<site>` (une lecture ratée ⇒ `null` : le
+  dépôt garde ses seuls repères, comme avant). `reperesAppris(fiche, site)` n'en garde que des REPÈRES (`testid`, `id`,
+  `name`, `label`, `css` ; ni rôle, ni texte, ni valeur) : le premier geste saisir / choisir / téléverser de chaque
+  champ connu (titre, description, prix, catégorie, marque, taille, état, couleur, photos), hors fenêtre de dialogue et
+  hors option de liste ; les boutons qui ont fait changer SA page (« continuer ») ; son envoi final (« publier »).
+  Passés aux ordres `page`, `continuer`, `relire`, `publier`.
+- `vrm-depot-aussi.js` : un repère appris sert SEULEMENT quand le repère de VRM ne trouve rien, et seulement s'il
+  désigne UN élément visible du bon genre (champ texte non sensible, liste, groupe de boutons radio, bouton non payant
+  et non grisé). Zéro ou deux ⇒ repère suivant ; aucun ⇒ l'arrêt habituel, l'étape nommée. Rien n'est deviné.
+- Chaque étape prouvée est aussi posée sur la tâche partagée (`etapes`, écriture conditionnelle, `maj` intact) :
+  l'app montre la progression pas à pas.
+- App : sur l'article « En attente », un bouton « Publier sur Leboncoin » (la même feuille, Leboncoin seul, titre
+  « N°… sur Leboncoin », bouton plein « Publier sur Leboncoin ») ; la feuille montre « Où en est Leboncoin » : Article
+  vérifié · Page du site ouverte · Bon compte connecté · Photos déposées · Champs remplis · Tout relu · « Publier »
+  touché · Annonce vue en ligne (fait / en cours / arrêtée + la raison). Quoi de neuf `publier-lbc-appris`.
+- Vestiaire : le même code sert (le geste rangé sous `sites.vestiaire`) ; le bouton direct n'est posé que pour
+  Leboncoin (Vestiaire reste dans « Autres sites »).
+
+Preuves :
+- `node scripts/bancs/publier-geste-appris.cjs` — le VRAI fond et le VRAI `vrm-depot-aussi.js` sur le faux Leboncoin
+  de `publier-aussi.cjs` aux libellés inconnus (« Intitulé », « Votre texte », « Montant », « Suite › », « Mettre
+  l’annonce en ligne ») : G0 le geste rangé passe par `ficheSure` de l'enregistreur ; G1 sans geste ⇒ arrêt nommé,
+  0 publication ; G2 avec son geste ⇒ publiée une fois, champs égaux, les 8 étapes ; G3 repère ambigu ⇒ écarté ; G4
+  bouton final introuvable ⇒ arrêt avant, rien de noté ; G5 repères gardés. Rouge sur le code d'avant ;
+  `--prouve` : 4 mutations rouges.
+- `node scripts/bancs/publier-lbc-progression.cjs` — la vraie feuille dans ses 4 états, 390 clair/sombre et 1512 ;
+  `--prouve` : 2 mutations rouges.
+- `publier-aussi.cjs` (les 10 scénarios d'avant) reste vert.
+
+⚠️ Non vérifié en vrai : les formulaires réels de Leboncoin et Vestiaire n'ont jamais été vus d'ici (403). Le geste de
+Julien est ce qui les décrit ; tant qu'il n'est pas rangé, le dépôt fait exactement ce qu'il faisait avant.
+
+## Ce que Julien fait
+
+1. Installer `VRM-Apprentie.zip` (un dossier) ; sur leboncoin.fr, « Apprendre Leboncoin », publier UNE annonce à la
+   main jusqu'au bout, « Arrêter » ; garder un onglet vrm.center ouvert (« Dans VRM ✓ »). Pareil pour Vestiaire.
+2. Installer l'extension principale **5.707.0** (`VRM-extension.zip`), ⟳ dans chaque Chrome.
+3. Sur un article « En attente » : « Publier sur Leboncoin », garder un onglet leboncoin.fr connecté ; suivre les étapes.
