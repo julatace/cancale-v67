@@ -407,3 +407,4 @@ form.vrm-cm-discord-moi { display: block !important; }
 .vrm-communaute .vrm-cm-carte-etat { display: grid; place-items: center; text-align: center; padding: 24px; }
 .vrm-communaute .vrm-cm-carte-etat > * { max-width: 420px; }
 .vrm-communaute .vrm-cm-carte-etat .vrm-etat-panne { margin: 0; background: transparent; border: 0; box-shadow: none; }
+.vrm-communaute .vrm-cm-carte-etat .vrm-etat-panne { display: grid; justify-items: center; gap: 8px; text-align: center; }

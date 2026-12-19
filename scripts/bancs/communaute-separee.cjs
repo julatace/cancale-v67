@@ -78,7 +78,13 @@ function repondre(corps) {
 }
 
 // La mutation : la règle « les membres de CE groupe, et eux seuls » réaffaiblie dans le code servi.
-const muter = (txt) => (MUTATION === 'groupe-tous' ? txt.replace(/\.filter\((\w+)=>(\w+)\.membres\.includes\(\1\.pid\)\)/g, '.filter($1=>!0)') : txt);
+// (Le minifieur écrit `.filter((e=>t.membres.includes(e.pid)))` : les parenthèses autour de la flèche sont facultatives.)
+const muter = (txt) => (MUTATION === 'groupe-tous' ? txt.replace(/\.filter\(\(?(\w+)=>(\w+)\.membres\.includes\(\1\.pid\)\)?\)/g, '.filter(($1=>!0))') : txt);
+if (MUTATION === 'groupe-tous') {
+  // Une mutation qui ne touche rien n'est pas une preuve : elle doit trouver la règle dans le code servi.
+  const n = fs.readdirSync(path.join(DIST, 'assets')).filter((f) => f.endsWith('.js')).reduce((s2, f) => { const t = fs.readFileSync(path.join(DIST, 'assets', f), 'utf8'); return s2 + (muter(t) !== t ? 1 : 0); }, 0);
+  if (!n) { console.log('❌ mutation « groupe-tous » : la règle « ses membres seulement » est introuvable dans le code servi'); process.exit(1); }
+}
 const srv = http.createServer((q, r) => {
   let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
   const p = path.join(DIST, f);
