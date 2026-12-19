@@ -27,6 +27,7 @@
 // MÊMES fonctions (§11).
 
 import { motsVendeur } from './profilVendeur.js';
+import { localeCourante } from './i18n/index.js';
 export const CLE_JOURNAL_NUMEROS = 'vrm_numeros_journal';
 // Le jour où le journal a commencé : avant, on ne sait que le DERNIER changement de chaque fiche.
 export const JOURNAL_DEBUT = '2026-11-09';
@@ -185,7 +186,7 @@ export function historiqueNumero({ cle: cible, fiches, saleOv = null, journal = 
   const lettre = m ? str(m.archive).toUpperCase() : '';
   if (lettre && (typeof estArchive === 'function' ? estArchive(k) : k.startsWith(lettre)) && k.startsWith(lettre)) {
     origineConnue = true;
-    pousser({ cle: 'archive', quoi: 'b013', at: isoOk(m.appliqueLe) || isoOk(m.coupure), texte: `Ancien N°${k.slice(lettre.length)} passé en « ${k} » à la remise à zéro`, preuve: `migration 013${isoOk(m.coupure) ? ` · annonces d’avant le ${new Date(Date.parse(m.coupure)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}` });
+    pousser({ cle: 'archive', quoi: 'b013', at: isoOk(m.appliqueLe) || isoOk(m.coupure), texte: `Ancien N°${k.slice(lettre.length)} passé en « ${k} » à la remise à zéro`, preuve: `migration 013${isoOk(m.coupure) ? ` · annonces d’avant le ${new Date(Date.parse(m.coupure)).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}` });
   }
 
   // f. Sa case du Stock libérée (colis parti) — le N° reste.
@@ -206,5 +207,5 @@ export function historiqueNumero({ cle: cible, fiches, saleOv = null, journal = 
 // Le jour d'une ligne (« 3 nov. 2026 »), ou « — » sans date.
 export const dateLigne = (iso) => {
   const t = Date.parse(iso || '');
-  return Number.isFinite(t) ? new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+  return Number.isFinite(t) ? new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 };

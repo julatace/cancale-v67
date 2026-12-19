@@ -22,7 +22,7 @@ export default {
   "acc.raison.onglet": "aucun onglet du site n’est ouvert sur ce compte",
   "acc.raison.serveur": "VRM ne répond pas pour l’instant",
   "acc.raison.pasSu": "VRM ne sait pas si c’est parti",
-  "acc.raison.inconnu": "quelque chose a bloqué",
+  "acc.raison.inconnu": "erreur inconnue : réessaie",
 
   "acc.geste.horsligne": "Reviens en ligne, puis réessaie ›",
   "acc.geste.reseau": "Vérifie ta connexion, puis réessaie ›",
@@ -170,7 +170,7 @@ export default {
   "acc.connexion.qr.avant": "Cet appareil est connecté à ton compte VRM.",
   "acc.connexion.qr.pas": "Ton mot de passe n’est pas partagé.",
   "acc.connexion.qr.apres": "Appareil connecté",
-  "acc.connexion.qr.ensuite": "ouvrir Ma journée",
+  "acc.connexion.qr.ensuite": "ouvrir « Aujourd’hui »",
 
   "acc.fiches.fusion.avant": "Les deux fiches deviennent une seule, avec ce qui est listé ci-dessus.",
   "acc.fiches.fusion.pas": "Aucun N° n’est réattribué ni supprimé.",

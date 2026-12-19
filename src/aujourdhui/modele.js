@@ -110,6 +110,12 @@ export function statsPeriodes({ valeur, precedente = null, raisonCourte = () => 
   for (const p of periodes) {
     const V = valeur('vendu', p) || {}, N = valeur('ventes', p) || {};
     const vendu = { valeur: lu(V) ? V.valeur : null, partiel: lu(V) && !!V.partiel, note: lu(V) ? '' : (raisonCourte(V) || '') };
+    // (17 déc., finitions) Un vendu partiel garde CE QUI MANQUE (comptes pas lus, ventes sans montant, lecture en cours) : le héros
+    // le nomme sous la somme connue, au lieu de « pas tout lu ».
+    if (vendu.partiel) vendu.manque = { pasLus: Array.isArray(V.pasLus) ? V.pasLus : [], sansMontant: Number(V.sansMontant) || 0, attente: !!V.attente };
+    // (17 déc., revue) Un vendu PAS SU (« au moins 0 » ne se dit pas, §5) garde aussi POURQUOI : les comptes et sites pas lus
+    // (`pasLus`, nommés par la règle) ou la lecture en cours (`attente`) — la case CA le dit sous son « — ».
+    if (!lu(V)) { const pl = [...new Set([...(Array.isArray(V.pasLus) ? V.pasLus : []), ...(Array.isArray(V.manque) ? V.manque : [])])]; if (pl.length) vendu.pasLus = pl; if (V.attente || V.raison === 'encours') vendu.attente = true; }
     const ventes = { valeur: lu(N) ? N.valeur : null, partiel: lu(N) && !!N.partiel, note: lu(N) ? '' : (raisonCourte(N) || '') };
     const entier = (x) => x.valeur != null && !x.partiel;
     // (7 déc., jour-ventes) Les ventes comptées par la publication (`k`) couvrent-elles les ventes de la période ? Lues en

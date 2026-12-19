@@ -2669,7 +2669,6 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 - Installer l’extension **5.475.0** (pause des favoris en clair, couleurs de l’app ; 5.474.0 offres partout ; 5.472.0 publier, favoris, contre-offres ; 5.471.0 Vestiaire, supprimer sur Vinted ; 5.470.0 mode ordinateur allumé ; 5.469.0 marque des photos lue ; 5.468.0 profils qui se relaient ; 5.467.0 offres Vestiaire ; 5.466.0 offres Leboncoin : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`). Versions d’avant : `historique-divers.md`.
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., republier-main 5.484.0, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., commandes-panne, pour rester sous 60 Ko)
-- Installer l’extension **5.475.0** (pause des favoris en clair, couleurs de l’app ; 5.474.0 offres partout ; 5.472.0 publier, favoris, contre-offres ; 5.471.0 Vestiaire, supprimer sur Vinted ; 5.470.0 mode ordinateur allumé ; 5.469.0 marque des photos lue ; 5.468.0 profils qui se relaient ; 5.467.0 offres Vestiaire ; 5.466.0 offres Leboncoin : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`). Versions d’avant : `historique-divers.md`.
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., commandes-panne, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., tout-compter, pour rester sous 60 Ko)
 - **1er déc. · Achetés, pas en ligne** : ses comptes Leboncoin seuls (pas ceux des annonces d'autrui), achats peut-être vendus hors compte, « au moins N », un manque en une ligne. `2026-12-01-achetes-pas-en-ligne.md`. Geste : aucun.
@@ -2908,9 +2907,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
 - **1er déc. · Fiche en frise + la Une d’Aujourd’hui** : fiche = tout le PROUVÉ, le plus récent en haut (`friseFiche`) ; Aujourd’hui : UN chiffre (`src/aujourdhui/une.js`). `audit-une-frise`, banc `une-frise`. Geste : aucun.
-- **3 déc. · Budget de démarrage (#1659)** : −65 Ko au démarrage (loupe, panneaux de Paramètres, Factur-X, fenêtres de Comptabilité à la demande), budget inchangé. `2026-12-02-budget-demarrage.md`. Geste : aucun.
 - **3 déc. · Dossier de passation** : livré, en cours, suite pas à pas. `docs/passation/2026-12-03-dossier/`.
-- **2 déc. · main remis au vert** : rouges des fusions du jour corrigés (annulés hors « Toutes », carte Achats accessible, page de l'aide à la demande, budget journée/ventes relevé +23/+22 Ko). `2026-12-02-main-vert.md`. Geste : aucun.
 
 - **23 nov. · Intégration des PR du 16–17 nov.** : en ligne #1237 (rappel 3 j avant prélèvement), #1223 (reprendre 12 h), #1232 (banc barre) ; #1220, #1240 fermées (déjà sur main) ; 15 PR refusionnées et prêtes (gel des fusions jusqu'au 24 nov. 07:00 UTC) ; extension (#1186, #1191, #1219) et #1228 à refaire sur la 5.440. `2026-11-23-integration-prs.md`. Geste : aucun.
 ### Ligne déplacée de CLAUDE.md §9 (3 déc., fusion #1610, pour rester sous 60 Ko)
@@ -2968,9 +2965,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **7 déc. · Annonces disparues → Republiée ?** (suggestion, relié seulement sur son Oui) · PR #1847 · geste : aucun.
 - **7 déc. · Téléphone : moins de texte** : phrase répétée une fois, « Relier un achat » en icône, panneau sous « Pourquoi ? » · `historique-interface-stock.md` · geste : installer 5.574.0.
 - **7 déc. · Annonces disparues → Republiée ?** (suggestion, relié seulement sur son Oui) · PR #1847 · geste : aucun.
-- **7 déc. · Éditer les annonces comme Vintex, ext. 5.575.0** : titre, description, prix, taille, en place par les requêtes de la page · `2026-12-07-modifier-annonce-vintex.md` · geste : installer 5.569.0.
-- **7 déc. · Republier comme Vintex, ext. 5.576.0** : requêtes de la page par défaut, options et délais de Vintex au hasard · `2026-12-07-republier-vintex.md` · geste : installer 5.576.0.
-- **7 déc. · Kops automatique, états exacts, e-mail relié, petite « VRM Kops » en secours, ext. 5.577.0** · `2026-12-07-kops-tout-capter.md` · geste : 5.577, VRM-Kops, « Autoriser ».
 - **7 déc. · VTools, achats reliés aux e-mails, reçu VRM ; ext. 5.578** · `2026-12-07-vtools-mails-recus.md` · geste : « Tout lire ».
 - **7 déc. · « Tout comme Vintex » (Julien : design et fonctions, couleurs VRM)** : prime sur les règles visuelles plus anciennes (§7) ; lot 1 : « Choisir une action ▾ », Favoris en tableau (Traitée / Non traitée) · `2026-12-07-tableaux-de-bord.md`.
 
@@ -2995,21 +2989,13 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **8 déc. · Cases fixes au chargement** (Julien : « ça bouge quand ça charge », « les cases changent de taille ») : chaque case a sa taille dès la 1re image (squelettes à la même taille, places tenues) ; carte « N° à écrire » retirée d'Aujourd'hui (liste dans Stock) ; banc `cases-fixes` (WebKit 390 en CI à la demande, `iphone-webkit.yml` `cases_fixes`) · geste : aucun.
 - **8 déc. · Cases fixes 2** : CLS 0 partout ; N° pas sûr = blanc invisible (20 s), jamais celui de l'e-mail avant l'identité ; copie périmée si l'écran change ; banc : boutons, `ul`, `div`, repères · geste : aucun.
 - **8 déc. · Moins de phrases, pilules « Contour actif »** (« que des boutons ») : consignes en boutons, explications sous « Pourquoi ? » ; UN dessin des pilules et actions secondaires, `Puce` + `src/natif/contour.css` (`n-contour` : 34 px dans 44, filet 1 px, 13 px, choisie pleine `--n-pilule-actif`), banc `pilules-contour` · `historique-interface-stock.md` · geste : aucun.
-- **7 déc. · Administration : « tout ce qui se passe »** (Julien : « je veux absolument tout ») : activité, rétention, extensions, captchas, incidents, recherche · `2026-12-07-admin-tout.md` · geste : aucun.
-- **7 déc. · Conseils Supabase + coûts à 1 000/3 000/10 000** : 057 (anon n'exécute plus 8 fonctions ; `famille` garde son conseil, voulu) · `2026-12-07-couts-limites.md` · geste : essai puis 057, Auth en %, Vercel Pro.
-- **7 déc. · CI plus rapide, rien retiré** : tests `*.cjs` de Parcours critiques 4 à la fois (job 25–30 → 18 min), bancs Chromium rééquilibrés · `2026-12-07-ci-rapide.md` · geste : aucun.
-- **7 déc. · E-mails « dégradés » les 4-5 déc. : vrai refus, pas un retard général** : 3 e-mails iCloud refusés 24 h, le reste < 1 min ; sonde sans faux « ok », script : signature de Gmail · `2026-12-07-emails-sonde.md` · geste : recoller `gmail-forwarder.gs`.
-- **8 déc. · VRM Kops = copieur de découverte (5.580.0.1)** : copie tout ce que Kops montre (réponses, WebSocket, instantanés), aucun calque ni requête ; import retiré · `2026-12-08-kops-copieur.md` · geste : installer, « Tout copier », envoyer le fichier.
 
 ### Lignes de §9 déplacées le 9 déc. (atelier-vente, CLAUDE.md à 60 Ko)
-- **8 déc. · Ext. 5.579.0 : panneau libre pendant une tâche, le nouveau en surbrillance, « Arrêter » ferme l'onglet de travail** (voile sous le panneau ; « déjà vu » par identité ; onglet à lui seulement déverrouillé) · `historique-vinted-extension.md` · geste : installer 5.579.0.
 - **8 déc. · Onglets au dessin v3 validé** (« je ne tolère pas autre chose ») : pièces `src/natif/v3.jsx` + `v3.css` (pilule, capsule, liste groupée, tuile, héros, alerte), barre du haut opaque avec sa zone, clair = v3 inversée, rien ne bouge au chargement ; Achats = maquettes iPhone droite / ordi B (compteurs, points, plaque + QR + « Retiré », « Annulés et retours » = annulés + repartis, `src/annulesRetours.js` ; pied 2×2) ; bancs `onglets-v3`, `achats-vitrine` · `2026-12-08-onglets-v3.md` · geste : aucun.
 
 ### Lignes de §9 déplacées le 9 déc. (filigrane-v2 et ebay-chiffres, CLAUDE.md à 60 Ko)
-- **8 déc. · Favoris : plusieurs messages au hasard, puces de variables, aperçu réel, ext. 5.582.0** (Messages → Favoris → Messages ; même valeur que le panneau ; tirage neutre ne répète plus ; l'app n'écrit plus `vrm_favoris_reglages_*`, la carte lit `favMessages` d'abord ; < 5.580 : ancien texte jusqu'à « Enregistrer » au panneau) · `historique-favoris-messages.md` · geste : installer 5.582.0.
 
 ### Ligne de §9 déplacée le 9 déc. (ebay-fiche-texte et photo-preuve, la même, CLAUDE.md à 60 Ko)
-- **8 déc. · Prix mini : en ligne et invendues seulement** (« pas de prix mini sur des articles vendus ») : `prixMiniManquants` seul propriétaire (Offres auto, « Compléter », Aujourd'hui, Annonces) ; « à confirmer » à part ; entrée : Annonces → Actions « Prix mini · N à poser » (Liste · Un par un) · `audit-prix-mini-en-ligne`, banc `prix-mini-en-ligne` · geste : aucun.
 
 ### Lignes de §9 déplacées le 9 déc. (design-v4, CLAUDE.md à 60 Ko)
 - **8 déc. · 403 des favoris et ventes/achats figés depuis le 23 nov. : causes mesurées, ext. 5.583.0** (403 `inquiries` = jeton gardé par le fond passé avant celui de la page ⇒ jeton de la page d'abord, XHR, corps de Vintex ; « Mes commandes » rejouée sur www (404) ⇒ api.vinted.fr, « Toutes » d'abord ; pause = petite note ; table `audit-table-vintex`) · `2026-12-08-requetes-vintex.md` · geste : installer 5.583.0.
@@ -3089,71 +3075,30 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **9 déc. · eBay : paiements en attente, acheteurs qui reviennent, lien fournitures** (retenu + raison et libération LUES, prochain versement daté, autre devise à part ; « Revient » par identifiant, information seule ; lien externe, VRM n'achète rien) · `2026-12-09-ebay-paiements-fideles.md`. Geste : aucun.
 - **9 déc. · eBay : ordre des photos (↑ ↓, glisser, « Appliquer sur eBay » ordre seul, relu) et santé de chaque annonce** (score sur les faits LUS, « — » jamais pénalisé, prix vs SES ventes seulement, chaque point faible ouvre son geste). `2026-12-09-ebay-photos-sante.md`. Geste : aucun.
 - **9 déc. · eBay plus : ventes réussies (FAITS 90 j, aucun prix proposé ; Insights restreint ⇒ lien Terapeak), mode absence (boutique, SON toucher), code promo PUBLIC (fin obligatoire, jamais sous le plancher)** — `src/ebay/EbayPlus.jsx`. `2026-12-09-ebay-plus.md`. Geste : demander l'accès Insights (pas à pas dedans).
-- **9 déc. · eBay pas à pas** : assistant « premier article » (photos → aperçu, rien sans « Oui, publier »), aperçu acheteur, bulles d'aide une fois (synchronisées), mode simple par défaut. `2026-12-09-ebay-accompagnement.md`. Geste : aucun.
-- **9 déc. · eBay : connexion belle** (accueil « pourra / jamais », retour animé avec site et particulier/pro LUS, comptes en liste + feuille par compte, « Bien démarrer » en 5 feuilles qui se passent et se reprennent ; `audit-ebay-connexion`) · `2026-12-09-ebay-connexion.md` · geste : aucun.
-- **9 déc. · Mode vacances partout en un geste** (Réglages → Mode vacances : dates, message, sites ; Vinted par la porte, Leboncoin par `vacances_lbc`, eBay délai d'envoi relu/noté/remis, Vestiaire à la main ; « Je suis rentré » remet l'avant LU). `2026-12-09-mode-vacances.md`. Geste : aucun.
-- **9 déc. · Photos guidées** : cadre fantôme par vue, « il manque », ordre des vues (`src/photosGuidees.js`). `2026-12-09-photos-guidees.md`. Geste : aucun.
 ### Lignes de §9 déplacées le 10 déc. (fusion de #1891, CLAUDE.md à 60 Ko)
-- **9 déc. · eBay « Importer mes annonces Vinted » : coche ⇒ brouillons (jamais publiés), « Publier » d'un toucher + confirmation, plancher gardé ; 1re vente eBay fêtée une fois ; part eBay de Ma semaine et du bilan du dimanche** — `2026-12-09-ebay-import-reussite.md`. Geste : aucun.
-- **9 déc. · eBay : « Annonces qui dorment » (recréer : fin + remise en vente, même SKU, SON toucher) et « Modifier plusieurs » (prix/%, quantité, délai, texte en fin ; aperçu ; garde + plancher)** (Automatismes eBay › Outils ; `api/_lib/ebay-dormantes.js`, aucun automatisme) · `2026-12-09-ebay-dormantes-groupe.md` · Geste : aucun.
-- **9 déc. · eBay Marketing** : promotion Standard éteinte + plafond, « rentable ? » (AD_FEE), soldes et remise multi-articles jamais sous le plancher. `2026-12-09-ebay-marketing.md`. Geste : reconnecter eBay si demandé.
-- **9 déc. · eBay : paiements en attente, acheteurs qui reviennent, lien fournitures** (retenu + raison et libération LUES, prochain versement daté, autre devise à part ; « Revient » par identifiant, information seule ; lien externe, VRM n'achète rien) · `2026-12-09-ebay-paiements-fideles.md`. Geste : aucun.
-- **9 déc. · eBay : ordre des photos (↑ ↓, glisser, « Appliquer sur eBay » ordre seul, relu) et santé de chaque annonce** (score sur les faits LUS, « — » jamais pénalisé, prix vs SES ventes seulement, chaque point faible ouvre son geste). `2026-12-09-ebay-photos-sante.md`. Geste : aucun.
-- **9 déc. · eBay plus : ventes réussies (FAITS 90 j, aucun prix proposé ; Insights restreint ⇒ lien Terapeak), mode absence (boutique, SON toucher), code promo PUBLIC (fin obligatoire, jamais sous le plancher)** — `src/ebay/EbayPlus.jsx`. `2026-12-09-ebay-plus.md`. Geste : demander l'accès Insights (pas à pas dedans).
 - **9 déc. · eBay « Analyse » (onglet eBay)** : entonnoir 30 j et UN geste par annonce (aucun prix conseillé), niveau vendeur et « pour monter », caractéristiques complétées sur SON toucher (le certain seul, prix jamais touché). `2026-12-09-ebay-analyse.md`. Geste : reconnecter eBay si l'écran le dit.
 ### Lignes de §9 déplacées le 10 déc. (fusion de #1892, CLAUDE.md à 60 Ko)
-- **9 déc. · eBay Marketing** : promotion Standard éteinte + plafond, « rentable ? » (AD_FEE), soldes et remise multi-articles jamais sous le plancher. `2026-12-09-ebay-marketing.md`. Geste : reconnecter eBay si demandé.
-- **9 déc. · eBay : paiements en attente, acheteurs qui reviennent, lien fournitures** (retenu + raison et libération LUES, prochain versement daté, autre devise à part ; « Revient » par identifiant, information seule ; lien externe, VRM n'achète rien) · `2026-12-09-ebay-paiements-fideles.md`. Geste : aucun.
-- **9 déc. · eBay : ordre des photos (↑ ↓, glisser, « Appliquer sur eBay » ordre seul, relu) et santé de chaque annonce** (score sur les faits LUS, « — » jamais pénalisé, prix vs SES ventes seulement, chaque point faible ouvre son geste). `2026-12-09-ebay-photos-sante.md`. Geste : aucun.
-- **9 déc. · eBay plus : ventes réussies (FAITS 90 j, aucun prix proposé ; Insights restreint ⇒ lien Terapeak), mode absence (boutique, SON toucher), code promo PUBLIC (fin obligatoire, jamais sous le plancher)** — `src/ebay/EbayPlus.jsx`. `2026-12-09-ebay-plus.md`. Geste : demander l'accès Insights (pas à pas dedans).
-- **9 déc. · eBay « Analyse » (onglet eBay)** : entonnoir 30 j et UN geste par annonce (aucun prix conseillé), niveau vendeur et « pour monter », caractéristiques complétées sur SON toucher (le certain seul, prix jamais touché). `2026-12-09-ebay-analyse.md`. Geste : reconnecter eBay si l'écran le dit.
 - **9 déc. · eBay : retour contrôlé à l'arrivée + vidéo dans l'annonce** (feuille : photos de SA fiche, de l'annonce, du colis, 4 cases ; « pas ma paire » ⇒ dossier + assistant ; retenue SAISIE par lui, seulement si eBay la propose pour son site ET son compte, sinon dit ; stock sous le N° d'origine ; vidéo par l'API Media, limites jugées avant l'envoi) · `2026-12-09-ebay-retour-video.md` · geste : aucun.
 ### Ligne de §9 déplacée le 10 déc. après-midi (fusion de main dans v4-ecrans, CLAUDE.md à 60 Ko)
-- **9 déc. · Vendue ⇒ retirée seule des autres sites, feuille « Retirée partout », ext. 5.592.0** (par identité ; Leboncoin en pause, eBay quantité 0 sinon fin, Vinted masquée, Vestiaire « à toi » ; pas sûr ⇒ rien ; annulée ⇒ remis ; une notification) · `2026-12-09-retirer-partout.md` · geste : installer 5.592.0.
-- **9 déc. · Vente Vestiaire captée à la visite, feuille « Nouvelle vente », bordereau dans Ventes, ext. 5.590.0** (veille : les adresses de la page rejouées, budget de lecture, 20 min ; preuve `venteVcProuvee` par identité ; feuille une fois, animée la 1re fois ; exception voulue à « aucune feuille seule ») · `2026-12-09-vestiaire-vente.md` · geste : installer 5.590.0, ouvrir « Mes ventes » de Vestiaire.
-- **9 déc. · eBay : vendre un lot, boîte et accessoires, défauts** (SKU `VRM-LOT-…` = les N° du lot, chaque N° vendu à la vente ; plancher = somme des prix mini ; défauts en tête + ConditionDescription, jamais inventés). `2026-12-09-ebay-lot-boite-defauts.md`. Geste : aucun.
-- **9 déc. · main au vert (prod saine)** : « comme un client » touche la loupe v4 à 390 px (la recherche y est derrière elle) ; banc des milliers : le passage horaire du soir joué à heure fixe (15 h en B, 20 h 30 en A, seuils du résumé), il rougissait chaque soir après 20 h ; budget-vitesse : feuille du « ? » et support à la demande (`AideEcranFeuille.jsx`). `scripts/verif-prod.cjs`, `scripts/charge/banc-milliers.cjs`. Geste : aucun.
 - **9 déc. · Fluide** : onglets revenus tels quels, tirer pour actualiser, point gris hors ligne, onglet retouché remonte, lancement noir. `2026-12-09-fluide.md`, banc `fluide`. Geste : aucun.
 - **9 déc. · Rien ne bouge au chargement** : banc `rien-ne-bouge` ; Paramètres tient sa rangée d'alerte dès la 1re image · `2026-12-09-rien-ne-bouge.md` · geste : aucun.
-- **7 déc. · Tout supprimer un compte Vinted** : deux temps, nom tapé, copie avant ; N° et compta gardés · `2026-12-01-compte-tout-supprimer.md`.
-- **7 déc. · Administration : « tout ce qui se passe »** (Julien : « je veux absolument tout ») : activité, rétention, extensions, captchas, incidents, recherche · `2026-12-07-admin-tout.md` · geste : aucun.
 
-- **9 déc. · Atelier : publier sur N sites d'un bouton (ext. 5.589.0)** : « Où vendre » (comptes, prix gardé, N°), Vinted par la file → dépôt existant, Leboncoin/Vestiaire par la file, eBay par l'API ; « En ligne » seulement VU. `2026-12-09-atelier-publier.md`. Geste : installer 5.589.0.
-- **9 déc. · Vendue ⇒ retirée seule des autres sites, feuille « Retirée partout », ext. 5.592.0** (par identité ; Leboncoin en pause, eBay quantité 0 sinon fin, Vinted masquée, Vestiaire « à toi » ; pas sûr ⇒ rien ; annulée ⇒ remis ; une notification) · `2026-12-09-retirer-partout.md` · geste : installer 5.592.0.
-- **9 déc. · Vente Vestiaire captée à la visite, feuille « Nouvelle vente », bordereau dans Ventes, ext. 5.590.0** (veille : les adresses de la page rejouées, budget de lecture, 20 min ; preuve `venteVcProuvee` par identité ; feuille une fois, animée la 1re fois ; exception voulue à « aucune feuille seule ») · `2026-12-09-vestiaire-vente.md` · geste : installer 5.590.0, ouvrir « Mes ventes » de Vestiaire.
 
 ### Ligne(s) de §9 déplacée(s) le 10 déc. (v4-ordinateur-noir, CLAUDE.md à 60 Ko)
-- **9 déc. · Vente Vestiaire captée à la visite, feuille « Nouvelle vente », bordereau dans Ventes, ext. 5.590.0** (veille : les adresses de la page rejouées, budget de lecture, 20 min ; preuve `venteVcProuvee` par identité ; feuille une fois, animée la 1re fois ; exception voulue à « aucune feuille seule ») · `2026-12-09-vestiaire-vente.md` · geste : installer 5.590.0, ouvrir « Mes ventes » de Vestiaire.
-- **9 déc. · Vendue ⇒ retirée seule des autres sites, feuille « Retirée partout », ext. 5.592.0** (par identité ; Leboncoin en pause, eBay quantité 0 sinon fin, Vinted masquée, Vestiaire « à toi » ; pas sûr ⇒ rien ; annulée ⇒ remis ; une notification) · `2026-12-09-retirer-partout.md` · geste : installer 5.592.0.
 ### Ligne de §9 déplacée le 10 déc. après-midi (fusion de main dans v4-ecrans, CLAUDE.md à 60 Ko)
 
 ## Ligne §9 de CLAUDE.md déplacée le 10 déc. (après-midi, quatre cases), telle quelle
 ## Ligne §9 de CLAUDE.md déplacée le 10 déc. (après-midi, lot argent-benefice), telle quelle
 
-- **9 déc. · Atelier : publier sur N sites d'un bouton (ext. 5.589.0)** : « Où vendre » (comptes, prix gardé, N°), Vinted par la file → dépôt existant, Leboncoin/Vestiaire par la file, eBay par l'API ; « En ligne » seulement VU. `2026-12-09-atelier-publier.md`. Geste : installer 5.589.0.
 ## Ligne §9 de CLAUDE.md déplacée le 10 déc. (lot pop-ups v4), telle quelle
 
 
 ### Lignes de §9 déplacées le 10 déc. nuit (chargement-rapide, CLAUDE.md à 60 Ko)
-- **9 déc. · eBay : vendre un lot, boîte et accessoires, défauts** (SKU `VRM-LOT-…` = les N° du lot, chaque N° vendu à la vente ; plancher = somme des prix mini ; défauts en tête + ConditionDescription, jamais inventés). `2026-12-09-ebay-lot-boite-defauts.md`. Geste : aucun.
-- **9 déc. · Vente Vestiaire captée à la visite, feuille « Nouvelle vente », bordereau dans Ventes, ext. 5.590.0** (veille : les adresses de la page rejouées, budget de lecture, 20 min ; preuve `venteVcProuvee` par identité ; feuille une fois, animée la 1re fois ; exception voulue à « aucune feuille seule ») · `2026-12-09-vestiaire-vente.md` · geste : installer 5.590.0, ouvrir « Mes ventes » de Vestiaire.
-- **9 déc. · Vendue ⇒ retirée seule des autres sites, feuille « Retirée partout », ext. 5.592.0** (par identité ; Leboncoin en pause, eBay quantité 0 sinon fin, Vinted masquée, Vestiaire « à toi » ; pas sûr ⇒ rien ; annulée ⇒ remis ; une notification) · `2026-12-09-retirer-partout.md` · geste : installer 5.592.0.
-- **9 déc. · main au vert (prod saine)** : « comme un client » touche la loupe v4 à 390 px (la recherche y est derrière elle) ; banc des milliers : le passage horaire du soir joué à heure fixe (15 h en B, 20 h 30 en A, seuils du résumé), il rougissait chaque soir après 20 h ; budget-vitesse : feuille du « ? » et support à la demande (`AideEcranFeuille.jsx`). `scripts/verif-prod.cjs`, `scripts/charge/banc-milliers.cjs`. Geste : aucun.
-- **9 déc. · eBay : vendre un lot, boîte et accessoires, défauts** (SKU `VRM-LOT-…` = les N° du lot, chaque N° vendu à la vente ; plancher = somme des prix mini ; défauts en tête + ConditionDescription, jamais inventés). `2026-12-09-ebay-lot-boite-defauts.md`. Geste : aucun.
 
 ### Lignes de §9 déplacées le 10 déc. nuit (chargement-rapide, CLAUDE.md à 60 Ko)
 - **10 déc. · Argent : plus de signe ≥ (décision de Julien), plus visuel ; point de fin de matinée** : ordre de fusion, lots en cours. `2026-12-10-passation-nuit.md` §7. Geste : installer l'extension 5.592.0.
 - **10 déc. · Passation de la nuit** : en prod design v4 complet (#1917), main au vert (#1921) ; ~30 PR prêtes en file de CI, ordre des versions d'extension 1920 → 1919 → 1884 → 1895. `2026-12-10-passation-nuit.md`. Geste : installer l'extension quand annoncée.
-- **9 déc. · Rien ne bouge au chargement** : banc `rien-ne-bouge` ; Paramètres tient sa rangée d'alerte dès la 1re image · `2026-12-09-rien-ne-bouge.md` · geste : aucun.
-- **9 déc. · Fluide** : onglets revenus tels quels, tirer pour actualiser, point gris hors ligne, onglet retouché remonte, lancement noir. `2026-12-09-fluide.md`, banc `fluide`. Geste : aucun.
-- **9 déc. · Fluide** : onglets revenus tels quels, tirer pour actualiser, point gris hors ligne, onglet retouché remonte, lancement noir. `2026-12-09-fluide.md`, banc `fluide`. Geste : aucun.
 ### Lignes de §9 déplacées le 10 déc. soir (fusion de main dans ebay-onglet-integration, CLAUDE.md à 60 Ko)
-- **9 déc. · Onglets du bas au choix** (« comme les apps iPhone ») : rien posé = barre d'aujourd'hui ; un retiré ⇒ « Plus » (2 touchers) ; `src/ongletsChoix.js`. `2026-12-09-onglets-au-choix.md`. Geste : aucun.
-- **9 déc. · Modèles de description : un par défaut PAR SITE, rempli avec l'ARTICLE (champ inconnu ⇒ « {défauts} » nommé) ; « Depuis une photo » : l'IA du navigateur PROPOSE marque/type/couleur/titre, SON « Valider »** (absente ⇒ dit, iPhone ⇒ rien, jamais de prix). `2026-12-09-modeles-fiche-photo.md`.
-- **9 déc. · Rien ne bouge au chargement** : banc `rien-ne-bouge` ; Paramètres tient sa rangée d'alerte dès la 1re image · `2026-12-09-rien-ne-bouge.md` · geste : aucun.
-- **9 déc. · Fluide** : onglets revenus tels quels, tirer pour actualiser, point gris hors ligne, onglet retouché remonte, lancement noir. `2026-12-09-fluide.md`, banc `fluide`. Geste : aucun.
-- **10 déc. · Passation de la nuit** : en prod design v4 complet (#1917), main au vert (#1921) ; ~30 PR prêtes en file de CI, ordre des versions d'extension 1920 → 1919 → 1884 → 1895. `2026-12-10-passation-nuit.md`. Geste : installer l'extension quand annoncée.
-- **10 déc. · Argent : plus de signe ≥ (décision de Julien), plus visuel ; point de fin de matinée** : ordre de fusion, lots en cours. `2026-12-10-passation-nuit.md` §7. Geste : installer l'extension 5.592.0.
 - **10 déc. · La v4 à l'ordinateur et sur l'iPad (≥ 760 px), sombre = le NOIR du téléphone (Julien : « le design en noir comme sur iPhone sur l'ordinateur »)** : jetons et fonds v4, barre latérale, titres 34/700 sur une ligne, contrôles de 44, aucune carte cerclée — `src/natif/v4-ordinateur.css` (chargée à la demande, jamais au téléphone), banc `v4-ordinateur`. `2026-12-10-v4-ordinateur.md`. Geste : aucun.
 ## Ligne §9 de CLAUDE.md déplacée le 10 déc. (soir, fusion de main dans argent-benefice), telle quelle
 - **10 déc. · Argent v4 : bénéfice et marge en tête, graphique du vendu, par site** (Julien : « graphiques hyper simples » ; plus AUCUN « ≥ », couverture en ligne touchable, bénéfice partiel jamais « au moins ») : mois au choix, barres par jour / par mois + courbe du bénéfice, total écrit = somme des barres, ce qui sort, à venir, annulées à part ; même vue à l'ordinateur sur deux colonnes. `2026-12-10-argent-benefice.md`. Geste : aucun.
@@ -3161,7 +3106,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **10 déc. · Chargement stable** : voile à 0,45, Achats plus vide, ligne « en cours de lecture » flottante si tardive, pas d'écran vide au plafond, démarrage v4 ; banc `chargement-stable` 18 → 1. `2026-12-10-chargement-stable.md`. Geste : aucun.
 
 ## Ligne §9 de CLAUDE.md déplacée le 11 déc. (fusion de main dans bugs-logique-10dec), telle quelle
-- **10 déc. · Pop-ups v4 (PR #1930)** : UN dialogue (`src/natif/V4Dialogue.jsx`) ; « Mets ton extension à jour » (versions dites, une fois par jour) remplace la bulle « en retard » ; confirmations et bulles en v4. `2026-12-10-popups-v4.md`. Geste : aucun.
 ### Lignes de §9 déplacées le 10 déc. au soir (lot v4-suite, CLAUDE.md à 60 Ko)
 - **10 déc. · v4 : la suite** : écrans ouverts du Menu et Ma semaine au téléphone en tête v4 (rond de retour, un titre) ; inventaire écran par écran et les 15 pires : `2026-12-10-v4-inventaire.md`. Geste : aucun.
 
@@ -3169,8 +3113,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **10 déc. · Nouveau vendeur (nouveau-vendeur-parfait)** : « Bien démarrer » = 4 étapes au plus, seulement celles qui servent (eBay seul : 3, ni extension ni import), Ventes/Achats vides sans « installe l’extension » pour un vendeur sans Vinted, vitrine v4 sobre (aperçu droit, Solo/Pro en 2 lignes, 3 · 3 · 3, aucun paragraphe). `2026-12-10-nouveau-vendeur.md` §6 (ses gestes pour ouvrir). Geste : ceux du §6.
 
 ### Ligne(s) de §9 déplacée(s) le 10 déc. (fusion de train-10dec-b dans ventes-email-plateformes, CLAUDE.md à 60 Ko), telle(s) quelle(s)
-- **10 déc. · Argent : plus de signe ≥ (décision de Julien), plus visuel ; point de fin de matinée** : ordre de fusion, lots en cours. `2026-12-10-passation-nuit.md` §7. Geste : installer l'extension 5.592.0.
-- **10 déc. · Chargement stable** : voile à 0,45, Achats plus vide, ligne « en cours de lecture » flottante si tardive, pas d'écran vide au plafond, démarrage v4 ; banc `chargement-stable` 18 → 1. `2026-12-10-chargement-stable.md`. Geste : aucun.
 - **10 déc. · Revue des bugs de logique** : colis compté deux fois, date CSV impossible, retours non reclassés, lectures non paginées, achat à 0 € — corrigés. `2026-12-10-bugs-logique.md`. Geste : aucun.
 - **10 déc. · Ventes Vestiaire mieux lues (ext. 5.597.0)** : x-siteid/x-language/x-currency plus des filtres (« à expédier » entière fait foi), vente finie lue ⇒ plus à envoyer, veille garde les listes des nouvelles ventes et suit la frise des ventes en cours, trace de forme sans valeurs (pagination inconnue). `historique-vestiaire.md` (10 déc.). Geste : installer la 5.597.0, ouvrir « Mes ventes ».
 - **10 déc. · Favoris : « Envoyer fait rien » (ext. 5.598.0, contient 5.597)** : J'aime Vestiaire, la confirmation s'écrivait sous la liste, hors de l'écran ⇒ collée en bas (banc `favoris-envoyer-visible`) ; Vinted et Leboncoin vérifiés. `2026-12-10-favoris-envoi.md`. Geste : installer la 5.598.0 partout.
@@ -3178,13 +3120,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **10 déc. · Extension magnifique (ext. 5.594.0, SERVIE)** : connexion d'une phrase + UN « Se connecter avec VRM » ; Accueil en un coup d'œil + « Ici, je peux » (ce site, cet appareil) ; robot des pages et bandeaux ; moins de texte partout ; **iPhone à part** (paquet Orion : barre d'origine, lecture seule, favoris/republication/impression « depuis l'ordinateur ») ; conversations/notifications rejouées. `2026-12-10-extension-magnifique.md`. Geste : installer la 5.594.0 (Chrome et Orion).
 
 ### Ligne de §9 déplacée le 11 déc. (lot demarrage-leger, CLAUDE.md à 60 Ko)
-- **10 déc. · Pop-ups v4 (PR #1930)** : UN dialogue (`src/natif/V4Dialogue.jsx`) ; « Mets ton extension à jour » (versions dites, une fois par jour) remplace la bulle « en retard » ; confirmations et bulles en v4. `2026-12-10-popups-v4.md`. Geste : aucun.
-- **10 déc. · Argent : plus de signe ≥ (décision de Julien), plus visuel ; point de fin de matinée** : ordre de fusion, lots en cours. `2026-12-10-passation-nuit.md` §7. Geste : installer l'extension 5.592.0.
 - **10 déc. · Achats et Ventes en quatre cases (PR #1927)** : En cours · Finalisés/Terminées · Annulés · Retours et litiges, chaque élément dans UNE case (`src/achats/troisEtats.js`, `src/ventes/quatreCases.js`) ; annulé jamais à retirer ; case : En cours ou son choix. `2026-12-10-achats-ventes-etats.md`. Geste : aucun.
 - **10 déc. · Bugs du téléphone (bugs-iphone-10dec)** : 6 + 2ᵉ passe (chaque vente dans une case, prix « 28,00 € » partout, états vides v4, Toutes et feuille d'une vente en v4, 44 px). `2026-12-10-bugs-iphone.md`. Geste : aucun.
-- **7 déc. · Tout supprimer un compte Vinted** : deux temps, nom tapé, copie avant ; N° et compta gardés · `2026-12-01-compte-tout-supprimer.md`.
-- **7 déc. · Codes de retrait : par point relais, puis transporteur** (Achats, mode relais ; point inconnu en dernier) — `grouperParPointTransporteur`, banc `retrait-tri-point`. Geste : aucun.
-- **7 déc. · Stock : les portants dessinés en portants** (« les portants sont mal représentés ») : tringle par barre, montants, socle, chaque article PENDU sur un cintre avec SON N° (plusieurs par case, dans l'ordre), cintres vides = places libres, « 6/8 » par barre, dans Meubles ET l'étagère en photos ; vue seule (`src/stockV2/MeubleDessin.jsx` `Portant`, banc `stock-portants`). Le Stock 3D (`RoomPlan`) n'est rendu nulle part. Geste : aucun.
 
 ### Ligne de §9 de #1871 (claude/nouveautes-surbrillance, 8 déc.), entrée dans main le 11 déc. (interface-oublies) — telle quelle
 - **8 déc. · « Nouveau » en petites îles en haut, l'ajout entouré** (Julien : « le pop-up, c'est vraiment de la grosse merde ») : la FEUILLE « Nouveau » et sa carte sont REFUSÉES, ne jamais les remettre ; une île par nouveauté à `cible` `data-*`, toucher ⇒ écran + anneau · `2026-12-08-nouveautes-surbrillance.md` · geste : aucun.
@@ -3197,13 +3134,10 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Lignes de §9 déplacées le 11 déc. (lot emails-da-vrm, CLAUDE.md à 60 Ko)
 - **11 déc. · Budget stable (budget-stable)** : chaque écran n'emporte que SA part du français (plus `fr-reste` entier, 253 Ko) ; mesure honnête `VITESSE_HONNETE=1` Ma journée 2 500 → 2 256 (plafond 2 033, CI inchangée) ; banc `francais-filet`. `2026-12-11-budget-stable.md`. Geste : aucun.
 - **11 déc. · Démarrage léger (demarrage-leger)** : Ma journée ne charge plus « Tout va bien ? », Stock ni FacturePro pour trois lectures ; onglets préchargés après le 1er geste ; mesure honnête 2 730 → 2 500 Ko (plafond 2 033). `2026-12-11-demarrage-leger.md`. Geste : aucun.
-- **10 déc. · Bugs du téléphone (bugs-iphone-10dec)** : 6 + 2ᵉ passe (chaque vente dans une case, prix « 28,00 € » partout, états vides v4, Toutes et feuille d'une vente en v4, 44 px). `2026-12-10-bugs-iphone.md`. Geste : aucun.
 ### Déplacé tel quel de CLAUDE.md §9 (7 déc., fix-mails-cycle, pour rester sous 60 Ko)
-- **7 déc. · Tout supprimer un compte Vinted** : deux temps, nom tapé, copie avant ; N° et compta gardés · `2026-12-01-compte-tout-supprimer.md`.
 
 ### Déplacé tel quel de CLAUDE.md §9 (11 déc., fusion de fix-mails-cycle dans emails-da-vrm, pour rester sous 60 Ko)
 - **7 déc. · E-mails du cycle justes** (rappel annuel, sites de vente, offre ouverte, pages traduites, factures en pause) · `historique-compta-urssaf-abonnement.md` · geste : recoller 9 modèles Supabase + allumer les 6 « Security ».
-- **7 déc. · Nouveau client en 5 langues** (accueil ardoise, erreurs de connexion, lien expiré `l=`, Stripe ; reprend #1679 et #1836) · `2026-12-07-accueil-parfait.md` · geste : recoller les modèles Supabase.
 ### Lignes §9 des PR du train des oubliés (11 déc., claude/train-oublies-11dec), telles quelles
 - **8 déc. · Scanner plein écran** (« c'est pas ouf », « pas le logo en haut ») : caméra bord à bord, fenêtre = zone lue, croix seule, 3 mots, pilules v3 « Contour actif » (34/44 px) · `historique-interface-stock.md` · banc `scanner-plein-ecran` (WebKit) · geste : aucun.
 - **8 déc. · Relier achats et ventes au téléphone : deux colonnes compactes** (« faut juste des colonnes plus petites ») : une pilule v3 par colonne, un cadre de recherche, la feuille suit le clavier ; « relié » = achat relié seul (« Pas d’achat relié ») · `historique-interface-stock.md` · geste : aucun.
@@ -3212,22 +3146,17 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **9 déc. · Envois sans impression : QR de dépôt Leboncoin hors du lot « Imprimer N »** (règle unique `src/envoiDepot.js` imprimer · qr · pas su ; seule forme mesurée : `lbc_ventes` label.qrUrl, même colis que le PDF ; Vinted Go : aucune forme en base ⇒ rien deviné ; ligne « À présenter au dépôt · QR » dans Ventes, « Montrer le QR » sur Aujourd'hui v4, feuille plein écran hors ligne ; équipe : non, `lbc_ventes` porte les prix) · `2026-12-09-envois-qr.md` · geste : aucun.
 
 ### Ligne(s) de §9 déplacée(s) le 11 déc. (train des oubliés, CLAUDE.md à 60 Ko), telle(s) quelle(s)
-- **10 déc. · Ventes Leboncoin, eBay, Vestiaire lues dans leur e-mail, sans gabarit** (faisceau : expéditeur exact et signé, sujet d'abord en 5 langues, n° de commande / chemin des liens / schema.org ; sûre · à confirmer hors totaux · gardé ; `vente_email_*`, Vestiaire aussi dans `vc_ventes` ; groupe « Reçues par e-mail » d'À envoyer, VENDU). `2026-12-10-ventes-email-plateformes.md`. Geste : règles iCloud `vestiairecollective`, `leboncoin`, `ebay`.
 ### Lignes de §9 déplacées le 11 déc. (lot entete-fixe, CLAUDE.md à 60 Ko)
 
 
 ### Lignes de §9 déplacées le 10 déc. soir (fusion de train-10dec-b dans ebay-onglet-integration)
-- **10 déc. · Chargement stable** : voile à 0,45, Achats plus vide, ligne « en cours de lecture » flottante si tardive, pas d'écran vide au plafond, démarrage v4 ; banc `chargement-stable` 18 → 1. `2026-12-10-chargement-stable.md`. Geste : aucun.
 
 ### Ligne de §9 déplacée le 11 déc. (lot extension-oublies-11dec, CLAUDE.md à 60 Ko)
-- **10 déc. · Bugs du téléphone (bugs-iphone-10dec)** : 6 + 2ᵉ passe (chaque vente dans une case, prix « 28,00 € » partout, états vides v4, Toutes et feuille d'une vente en v4, 44 px). `2026-12-10-bugs-iphone.md`. Geste : aucun.
-- **11 déc. · Démarrage léger (demarrage-leger)** : Ma journée ne charge plus « Tout va bien ? », Stock ni FacturePro pour trois lectures ; onglets préchargés après le 1er geste ; mesure honnête 2 730 → 2 500 Ko (plafond 2 033). `2026-12-11-demarrage-leger.md`. Geste : aucun.
 ### Ligne de §9 déplacée le 11 déc. (lot extension-oublies-11dec, CLAUDE.md à 60 Ko)
 - **11 déc. · PR oubliées** : #1666 reprise (vente e-mail ⇒ N° par la marque lue juste au serveur) ; #1599 dehors (G5) ; #1683 dehors (Kops le fait). `2026-12-11-extension-oublies.md`. Geste : aucun.
 - **11 déc. · Bugs à l'ordinateur, 2e passe (bugs-ordi-10dec, PR #1953)** : haut d'écran = UN modèle (cloche sur le titre, iPad compris), Argent une navigation, Ventes un « Toutes », E-mails < 1 100 px réduits, sauts corrigés. `2026-12-10-bugs-ordinateur.md`. Geste : aucun.
 
 ### Lignes de §9 déplacées le 11 déc. (lot article-pas-paire, CLAUDE.md à 60 Ko)
-- **10 déc. · Ventes Leboncoin, eBay, Vestiaire lues dans leur e-mail, sans gabarit** (faisceau : expéditeur exact et signé, sujet d'abord en 5 langues, n° de commande / chemin des liens / schema.org ; sûre · à confirmer hors totaux · gardé ; `vente_email_*`, Vestiaire aussi dans `vc_ventes` ; groupe « Reçues par e-mail » d'À envoyer, VENDU). `2026-12-10-ventes-email-plateformes.md`. Geste : règles iCloud `vestiairecollective`, `leboncoin`, `ebay`.
 - **11 déc. · Article, pas paire (article-pas-paire)** : Julien, mot pour mot : « Et dit article pas paires. » ⇒ « article » pour TOUS, Sneakers compris (l'app pose `MOT_DE_TOUS`, fonctions Sneakers par `vendReel()`, variante `.art` de t(), aide, « Quoi de neuf », 72 traductions) ; extension : liste dans `2026-12-11-article-pas-paire.md` (lot de la 5.599). Geste : aucun.
 ### Ligne de §9 déplacée le 11 déc. (2e fusion de main dans chargement-rapide, CLAUDE.md à 60 Ko), telle quelle
 
@@ -3249,19 +3178,13 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **11 déc. · N° sans suggestion** : l'app numérote seule, plus aucune invitation à écrire un N° (la carte du Stock montrait 11 vendus sur 44) ; ext. 5.602.0. `2026-12-11-numeros-sans-suggestion.md`. Geste : installer 5.602.0.
 - **11 déc. · Vestiaire « à envoyer » lu sur « Mes ventes » (ext. 5.602.0)** : `ACTION_NEEDED` d'une liste ⇒ à envoyer (règle unique `aExpedierVc`), rangée comme Vinted (photo, N°, prix, bordereau imprimable, filtre Vestiaire). `2026-12-11-vestiaire-a-expedier.md`. Geste : extension 5.600.0.
 
-- **11 déc. · Démarrage léger (demarrage-leger)** : Ma journée ne charge plus « Tout va bien ? », Stock ni FacturePro pour trois lectures ; onglets préchargés après le 1er geste ; mesure honnête 2 730 → 2 500 Ko (plafond 2 033). `2026-12-11-demarrage-leger.md`. Geste : aucun.
-- **9 déc. · Vendue ⇒ retirée seule des autres sites, feuille « Retirée partout », ext. 5.592.0** (par identité ; Leboncoin en pause, eBay quantité 0 sinon fin, Vinted masquée, Vestiaire « à toi » ; pas sûr ⇒ rien ; annulée ⇒ remis ; une notification) · `2026-12-09-retirer-partout.md` · geste : installer 5.592.0.
 
 ### Ligne de §9 déplacée le 11 déc. (fusion de main dans securite-milliers, CLAUDE.md à 60 Ko), telle quelle
-- **10 déc. · Extension magnifique (ext. 5.594.0, SERVIE)** : connexion d'une phrase + UN « Se connecter avec VRM » ; Accueil en un coup d'œil + « Ici, je peux » (ce site, cet appareil) ; robot des pages et bandeaux ; moins de texte partout ; **iPhone à part** (paquet Orion : barre d'origine, lecture seule, favoris/republication/impression « depuis l'ordinateur ») ; conversations/notifications rejouées. `2026-12-10-extension-magnifique.md`. Geste : installer la 5.594.0 (Chrome et Orion).
 
 ### Ligne de §9 déplacée le 11 déc. (2ᵉ fusion de main dans securite-milliers, CLAUDE.md à 60 Ko), telle quelle
-- **10 déc. · Ventes Leboncoin, eBay, Vestiaire lues dans leur e-mail, sans gabarit** (faisceau : expéditeur exact et signé, sujet d'abord en 5 langues, n° de commande / chemin des liens / schema.org ; sûre · à confirmer hors totaux · gardé ; `vente_email_*`, Vestiaire aussi dans `vc_ventes` ; groupe « Reçues par e-mail » d'À envoyer, VENDU). `2026-12-10-ventes-email-plateformes.md`. Geste : règles iCloud `vestiairecollective`, `leboncoin`, `ebay`.
 
 ### Ligne de §9 raccourcie le 11 déc. (fusion de main dans securite-milliers, CLAUDE.md à 60 Ko) — version longue, telle quelle
 - **10 déc. · Sécurité avant des milliers (securite-milliers)** : aucune fuite entre vendeurs trouvée ; 029 et 058 (jetons eBay invisibles au navigateur) APPLIQUÉES le 10 déc. avec son accord ; 059 (double vérification par la base) reste un BROUILLON (`supabase/brouillons/`, ne pas appliquer) ; fast-xml-parser 5.12.1. `2026-12-10-securite-milliers.md` §4. Geste : réglages Auth.
-- **11 déc. · Budget stable (budget-stable)** : chaque écran n'emporte que SA part du français (plus `fr-reste` entier, 253 Ko) ; mesure honnête `VITESSE_HONNETE=1` Ma journée 2 500 → 2 256 (plafond 2 033, CI inchangée) ; banc `francais-filet`. `2026-12-11-budget-stable.md`. Geste : aucun.
-- **11 déc. · Bugs à l'ordinateur, 2e passe (bugs-ordi-10dec, PR #1953)** : haut d'écran = UN modèle (cloche sur le titre, iPad compris), Argent une navigation, Ventes un « Toutes », E-mails < 1 100 px réduits, sauts corrigés. `2026-12-10-bugs-ordinateur.md`. Geste : aucun.
 ### Lignes de CLAUDE.md §9 déplacées le 11 déc. (reprise de la PR #1832, telles quelles)
 - **7 déc. · Aide à la décision (reprend #1231, sans la contre-offre auto)** : « reste par vente » par modèle, délai d'envoi par compte (alerte douce), argent qui dort par meuble (Statistiques) · `2026-11-16-aide-decision.md` · geste : aucun.
 - **7 déc. · Satisfaction des clients (reprend #1233)** : contrôle de nuit iPhone (WebKit, base inventée), signalements reçu · en cours · corrigé, 10 premières minutes anonymes (coupables), Ma semaine + argent à venir et temps gagné · `2026-11-16-satisfaction-clients.md` · geste : aucun.
@@ -3278,12 +3201,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - Bancs locaux : la machine partagée tuait les builds (OOM) et faisait tomber le moteur de rendu ; aide-decision vert à 390 clair/sombre, 1512 pas joué localement. `signaler-etat` : les rouges de la FEUILLE (« Plantages » renommé « Erreurs de cet appareil » par main, Envoyer mesuré 22 px) viennent de main, la partie « Corrigé » du lot g est verte.
 - **11 déc. · Lot g repris sur le v4 (PR #1832, brouillon)** : aide à la décision (reste par modèle, délai d'envoi par compte en ligne neutre, argent qui dort par meuble — Statistiques, carte cachée tant qu'elle ne dirait que « — »), satisfaction (signalements reçu·en cours·corrigé, 10 premières minutes anonymes coupables, Ma semaine), lien aidant lecture seule (photo : domaines nommés), frise d'un article en attente · détail : `historique-divers.md` (fin) · geste : regarder les captures, puis décider de la fusion.
 
-- **10 déc. · Ventes Leboncoin, eBay, Vestiaire lues dans leur e-mail, sans gabarit** (faisceau : expéditeur exact et signé, sujet d'abord en 5 langues, n° de commande / chemin des liens / schema.org ; sûre · à confirmer hors totaux · gardé ; `vente_email_*`, Vestiaire aussi dans `vc_ventes` ; groupe « Reçues par e-mail » d'À envoyer, VENDU). `2026-12-10-ventes-email-plateformes.md`. Geste : règles iCloud `vestiairecollective`, `leboncoin`, `ebay`.
 ### Lignes de §9 déplacées le 11 déc. (lot ebay-publier, CLAUDE.md à 60 Ko)
-- **11 déc. · Bugs à l'ordinateur, 2e passe (bugs-ordi-10dec, PR #1953)** : haut d'écran = UN modèle (cloche sur le titre, iPad compris), Argent une navigation, Ventes un « Toutes », E-mails < 1 100 px réduits, sauts corrigés. `2026-12-10-bugs-ordinateur.md`. Geste : aucun.
 - **11 déc. · eBay Publier** : livraison choisie (gérée, ou SES règles lues, jamais choisies par VRM), récap avant « Publier », auto relue chez eBay, série. `2026-12-11-ebay-publier.md`. Geste : décisions en fin de passation.
-- **11 déc. · Budget stable (budget-stable)** : chaque écran n'emporte que SA part du français (plus `fr-reste` entier, 253 Ko) ; mesure honnête `VITESSE_HONNETE=1` Ma journée 2 500 → 2 256 (plafond 2 033, CI inchangée) ; banc `francais-filet`. `2026-12-11-budget-stable.md`. Geste : aucun.
-- **11 déc. · eBay après la vente (ebay-apres-vente)** : Ce matin dit « À répondre sur eBay » (date LUE) et « Vendues ailleurs, encore sur eBay » ; argent par vente. `2026-12-11-ebay-apres-vente.md`. Geste : aucun.
 ### Ligne de §9 déplacée le 11 déc. (accueil-vendeurs, pour rester sous 60 Ko)
 - **11 déc. · eBay sans extension** : `2026-12-10-ebay-onglet.md`. Geste : aucun.
 - **11 déc. · Le robot qui conseille (robot-conseiller)** : une ligne en tête de Ma journée et des écrans, le geste qui presse puis « +N » ; moteur pur `src/conseils/`, « Pas maintenant » jusqu'à ce que le fait change. `2026-12-11-robot-conseiller.md`. Geste : aucun.
@@ -3294,34 +3213,23 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Lignes de §9 déplacées le 11 déc. (favoris-envoi-revenu, fusion des trois lots 5.602.0)
 
 ### Ligne de §9 déplacée le 11 déc. (litige-sans-retour, CLAUDE.md à 60 Ko)
-- **11 déc. · Budget stable (budget-stable)** : chaque écran n'emporte que SA part du français (plus `fr-reste` entier, 253 Ko) ; mesure honnête `VITESSE_HONNETE=1` Ma journée 2 500 → 2 256 (plafond 2 033, CI inchangée) ; banc `francais-filet`. `2026-12-11-budget-stable.md`. Geste : aucun.
 
 ### Ligne de §9 déplacée le 11 déc. (vestiaire-a-expedier)
-- **11 déc. · Démarrage léger (demarrage-leger)** : Ma journée ne charge plus « Tout va bien ? », Stock ni FacturePro pour trois lectures ; onglets préchargés après le 1er geste ; mesure honnête 2 730 → 2 500 Ko (plafond 2 033). `2026-12-11-demarrage-leger.md`. Geste : aucun.
-- **11 déc. · PR oubliées** : #1666 reprise (vente e-mail ⇒ N° par la marque lue juste au serveur) ; #1599 dehors (G5) ; #1683 dehors (Kops le fait). `2026-12-11-extension-oublies.md`. Geste : aucun.
-- **11 déc. · Bugs à l'ordinateur, 2e passe (bugs-ordi-10dec, PR #1953)** : haut d'écran = UN modèle (cloche sur le titre, iPad compris), Argent une navigation, Ventes un « Toutes », E-mails < 1 100 px réduits, sauts corrigés. `2026-12-10-bugs-ordinateur.md`. Geste : aucun.
 
 ### Lignes de §9 déplacées le 11 déc. (lot article-pas-paire, CLAUDE.md à 60 Ko)
-- **10 déc. · Ventes Leboncoin, eBay, Vestiaire lues dans leur e-mail, sans gabarit** (faisceau : expéditeur exact et signé, sujet d'abord en 5 langues, n° de commande / chemin des liens / schema.org ; sûre · à confirmer hors totaux · gardé ; `vente_email_*`, Vestiaire aussi dans `vc_ventes` ; groupe « Reçues par e-mail » d'À envoyer, VENDU). `2026-12-10-ventes-email-plateformes.md`. Geste : règles iCloud `vestiairecollective`, `leboncoin`, `ebay`.
-- **11 déc. · Article, pas paire (article-pas-paire)** : Julien, mot pour mot : « Et dit article pas paires. » ⇒ « article » pour TOUS, Sneakers compris (l'app pose `MOT_DE_TOUS`, fonctions Sneakers par `vendReel()`, variante `.art` de t(), aide, « Quoi de neuf », 72 traductions) ; extension : liste dans `2026-12-11-article-pas-paire.md` (lot de la 5.599). Geste : aucun.
 ### Ligne de §9 déplacée le 11 déc. (2e fusion de main dans chargement-rapide, CLAUDE.md à 60 Ko), telle quelle
 
 ### Ligne de §9 déplacée le 11 déc. (3e fusion de main dans chargement-rapide, CLAUDE.md à 60 Ko), telle quelle
-- **10 déc. · Chargement rapide** : l'écran ouvert lit d'abord (`src/lecturesEcran.js`, plafond 8 s, banc `lectures-ouverture`) ; CSS mort retiré (`scripts/css-morte.cjs`, App.css −330 Ko) ; feuilles des onglets préchargées sans s'appliquer. `2026-12-10-chargement-rapide.md`. Geste : aucun.
 
 ### Lignes de §9 déplacées le 11 déc. (lot studio-photo-11dec, CLAUDE.md à 60 Ko), telles quelles
-- **11 déc. · Démarrage −30 Ko (demarrage-30ko)** : ancienne mesure avant le service worker Ma journée −34, Messages −34, Stock −435 Ko gz (main `846f5cd3`) : l'impression dans `src/ecrans/Impression.js` (`decouper-app.cjs --async`), visuels / loupe montant / collage / « Au comptoir » au geste, Comptabilite pas préchargé sur Stock, Argent, E-mails ; banc `gestes-a-la-demande`. `2026-12-11-demarrage-30ko.md`. Geste : aucun.
 
 ### Lignes de §9 déplacées le 11 déc. (favoris-envoi-revenu, fusion des trois lots 5.602.0)
 - **11 déc. · eBay sans extension** : `2026-12-10-ebay-onglet.md`. Geste : aucun.
-- **11 déc. · Bugs à l'ordinateur, 2e passe (bugs-ordi-10dec, PR #1953)** : haut d'écran = UN modèle (cloche sur le titre, iPad compris), Argent une navigation, Ventes un « Toutes », E-mails < 1 100 px réduits, sauts corrigés. `2026-12-10-bugs-ordinateur.md`. Geste : aucun.
 
 ### Ligne de §9 déplacée le 11 déc. (fusion de main dans vestiaire-tout-11dec)
-- **11 déc. · Démarrage −30 Ko (demarrage-30ko)** : ancienne mesure avant le service worker Ma journée −34, Messages −34, Stock −435 Ko gz (main `846f5cd3`) : l'impression dans `src/ecrans/Impression.js` (`decouper-app.cjs --async`), visuels / loupe montant / collage / « Au comptoir » au geste, Comptabilite pas préchargé sur Stock, Argent, E-mails ; banc `gestes-a-la-demande`. `2026-12-11-demarrage-30ko.md`. Geste : aucun.
 
 ### Ligne de §9 déplacée le 11 déc. (vestiaire-tout-11dec)
 
-- **11 déc. · N° sans suggestion** : l'app numérote seule, plus aucune invitation à écrire un N° (la carte du Stock montrait 11 vendus sur 44) ; ext. 5.602.0. `2026-12-11-numeros-sans-suggestion.md`. Geste : installer 5.602.0.
 ### Ligne de §9 déplacée le 10 déc. soir (lot echelle-base-serveur, CLAUDE.md à 60 Ko)
 
 ### Ligne de §9 déplacée le 11 déc. (fusion de main dans echelle-base-serveur, CLAUDE.md à 60 Ko), telle quelle
@@ -3332,47 +3240,35 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **10 déc. · Des milliers de vendeurs : base et serveur** : mesures du jour, ce qui casse en premier (Vercel Hobby au 1er client payant, serveur de base Micro vers 300–500 actifs, journal des écritures jamais purgé), RLS prouvée (transaction annulée), migration **060** (purge du journal) APPLIQUÉE le 10 déc. avec son accord, appelée chaque nuit ; test k6 prêt. `2026-12-10-echelle-base-serveur.md`. Geste : appliquer 057, Vercel Pro.
 
 ### Lignes de §9 déplacées le 11 déc. (lot coherence-donnees, CLAUDE.md sous 60 Ko) — telles quelles
-- **11 déc. · Budget stable (budget-stable)** : chaque écran n'emporte que SA part du français (plus `fr-reste` entier, 253 Ko) ; mesure honnête `VITESSE_HONNETE=1` Ma journée 2 500 → 2 256 (plafond 2 033, CI inchangée) ; banc `francais-filet`. `2026-12-11-budget-stable.md`. Geste : aucun.
 
 ### Lignes de §9 déplacées le 11 déc. (fusion de main dans studio-photo-11dec, CLAUDE.md à 60 Ko), telles quelles
 - **10 déc. · Des milliers de vendeurs : base et serveur** : ce qui casse en premier, RLS prouvée, migration **060** (purge du journal) APPLIQUÉE le 10 déc., appelée chaque nuit ; test k6 prêt. `2026-12-10-echelle-base-serveur.md`. Geste : 057, Vercel Pro.
 
 ### Lignes de §9 déplacées le 11 déc. (fusion de studio-photo dans vestiaire-egalite-11dec, CLAUDE.md < 60 Ko), telles quelles
-- **10 déc. · Des milliers de vendeurs : base et serveur** : ce qui casse en premier, RLS prouvée, migration **060** (purge du journal) APPLIQUÉE le 10 déc., appelée chaque nuit ; test k6 prêt. `2026-12-10-echelle-base-serveur.md`. Geste : 057, Vercel Pro.
-- **11 déc. · E-mails dans la DA de VRM, en blanc et carrés (emails-da-vrm, PR #1959 brouillon, + fix-mails-cycle #1850)** : UN gabarit (`api/_lib/mail-verre.js`, `mail-gabarit.js`) ; ⚠️ décisions de Julien : **e-mails en BLANC seulement — ne pas remettre le sombre** ; « carrés, propres et classe » (rayon 0, carte 560 à filet, icône + VRM, sur-titre, bouton noir rectangulaire) ; code d'un bloc, centré, en tête du pré-en-tête · `2026-12-11-emails.md` · geste : recoller les 12 modèles (`docs/emails/supabase/LISEZMOI.md`).
 
 ### Ligne de §9 déplacée le 11 déc. (vestiaire-egalite-11dec), telle quelle
-- **11 déc. · eBay après la vente (ebay-apres-vente)** : Ce matin dit « À répondre sur eBay » (date LUE) et « Vendues ailleurs, encore sur eBay » ; argent par vente. `2026-12-11-ebay-apres-vente.md`. Geste : aucun.
 ### Ligne de §9 déplacée le 11 déc. (2ᵉ fusion de main dans vestiaire-tout-11dec, CLAUDE.md à 60 Ko), telle quelle
-- **10 déc. · Des milliers de vendeurs : base et serveur** : ce qui casse en premier, RLS prouvée, migration **060** (purge du journal) APPLIQUÉE le 10 déc., appelée chaque nuit ; test k6 prêt. `2026-12-10-echelle-base-serveur.md`. Geste : 057, Vercel Pro.
 
 ### Ligne de §9 déplacée le 11 déc. (robot-relie, ext. 5.607.0)
 - **11 déc. · Favoris : raison et geste EN HAUT, `acheteurId` réel (ext. 5.602.0)** : `2026-12-11-favoris-envoi-revenu.md`. Geste : installer 5.602.0.
-- **11 déc. · Démarrage −30 Ko (demarrage-30ko)** : ancienne mesure avant le service worker Ma journée −34, Messages −34, Stock −435 Ko gz (main `846f5cd3`) : l'impression dans `src/ecrans/Impression.js` (`decouper-app.cjs --async`), visuels / loupe montant / collage / « Au comptoir » au geste, Comptabilite pas préchargé sur Stock, Argent, E-mails ; banc `gestes-a-la-demande`. `2026-12-11-demarrage-30ko.md`. Geste : aucun.
 - **11 déc. · eBay sans extension** : `2026-12-10-ebay-onglet.md`. Geste : aucun.
 
-- **11 déc. · Bugs à l'ordinateur, 2e passe (bugs-ordi-10dec, PR #1953)** : haut d'écran = UN modèle (cloche sur le titre, iPad compris), Argent une navigation, Ventes un « Toutes », E-mails < 1 100 px réduits, sauts corrigés. `2026-12-10-bugs-ordinateur.md`. Geste : aucun.
 - **11 déc. · eBay sans extension** : `2026-12-10-ebay-onglet.md`. Geste : aucun.
 - **11 déc. · Interface : quatre PR d'avant la v4 reprises (interface-oublies-11dec)** : #1848 fenêtres justes + `audit-popups-app` ; #1871 « Nouveau » en îles, l'ajout entouré (feuille refusée partie, chargé au toucher) ; #1692 icônes Lucide trait 1,5, mot VRM en vecteur ; #1864 en partie : mot VRM + pourcentage de la barre en CSS seul (zéro JS, squelette gardé). `2026-12-11-interface-oublies.md`. Geste : aucun.
-- **11 déc. · Le robot qui conseille (robot-conseiller)** : une ligne en tête de Ma journée et des écrans, le geste qui presse puis « +N » ; moteur pur `src/conseils/`, « Pas maintenant » jusqu'à ce que le fait change. `2026-12-11-robot-conseiller.md`. Geste : aucun.
 
 ### Ligne de §9 déplacée le 11 déc. (main, interface-oublies), telle quelle
 
 ### Ligne de §9 déplacée le 11 déc. (main, interface-oublies), telle quelle
 
-- **11 déc. · Le robot qui conseille (robot-conseiller)** : une ligne en tête de Ma journée et des écrans, le geste qui presse puis « +N » ; moteur pur `src/conseils/`, « Pas maintenant » jusqu'à ce que le fait change. `2026-12-11-robot-conseiller.md`. Geste : aucun.
 ### Ligne de §9 déplacée le 11 déc. (3ᵉ fusion de main dans vestiaire-tout-11dec, CLAUDE.md à 60 Ko), telle quelle
 - **11 déc. · Stock à 400 paires (stock-400-v4, reprise de #1866 + #1942)** : N° en double cerclé de rouge au téléphone, loupe « N résultats » et « Voir N de plus », plus de re-rendu de toute l'app au défilement. `historique-interface-stock.md` (11 déc.). Geste : aucun.
 
 ### Lignes de §9 déplacées le 11 déc. (fusion de main dans extension-autonome-11dec, CLAUDE.md à 60 Ko), telles quelles
 - **11 déc. · Factures Pro dès l'e-mail** : e-mail Vinted Pro SIGNÉ ⇒ facture envoyée sans app ni extension ; Automatique (défaut dès le 11 déc.) ou « Me demander » par compte. `2026-12-11-factures-pro.md`. Geste : aucun.
-- **11 déc. · Favoris : raison et geste EN HAUT, `acheteurId` réel (ext. 5.602.0)** : `2026-12-11-favoris-envoi-revenu.md`. Geste : installer 5.602.0.
-- **11 déc. · Vestiaire « à envoyer » lu sur « Mes ventes » (ext. 5.602.0)** : `ACTION_NEEDED` d'une liste ⇒ à envoyer (règle unique `aExpedierVc`), rangée comme Vinted (photo, N°, prix, bordereau imprimable, filtre Vestiaire). `2026-12-11-vestiaire-a-expedier.md`. Geste : extension 5.600.0.
 - **11 déc. · Vestiaire en entier (ext. 5.608.0)** : robot « Allumé sur Vestiaire Collective · pseudo », photo par `seller/stats`, carte du compte (infos, messages, offres, ventes, achats), achats `ots/orders`. `2026-12-11-vestiaire-tout.md`. Geste : installer 5.608.0, ouvrir « Mes ventes » et « Mes achats » sur Vestiaire.
 
 ### Lignes de §9 déplacées le 11 déc. (3ᵉ fusion de main dans decisions-expliquees, CLAUDE.md à 60 Ko), telles quelles
 - **11 déc. · Confiance et argent** : bénéfice par compte dans Argent, journal plus complet, sauvegarde sans PDF par défaut, /etat en 5 langues. `2026-12-11-confiance-argent.md`. Geste : aucun.
-- **11 déc. · Factures Pro dès l'e-mail** : e-mail Vinted Pro SIGNÉ ⇒ facture envoyée sans app ni extension ; Automatique (défaut dès le 11 déc.) ou « Me demander » par compte. `2026-12-11-factures-pro.md`. Geste : aucun.
 
 ### Ligne de §9 déplacée le 11 déc. (2ᵉ fusion de main dans coherence-donnees, CLAUDE.md sous 60 Ko) — telle quelle
 - **11 déc. · Cohérence des données (coherence-donnees)** : base mesurée (183 ventes « completed » anglaises hors du reçu ⇒ comptées ; 4 remboursées ⇒ « à vérifier »), garde `src/coherence/` (16 invariants, une ligne « à vérifier »), contrôle de nuit. `2026-12-11-coherence-donnees.md`. Geste : aucun.
@@ -3380,17 +3276,13 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Ligne de §9 déplacée le 11 déc. (fusion du train A dans extension-autonome-11dec, CLAUDE.md à 60 Ko), telle quelle
 - **11 déc. · Action ratée qui rassure (ext. 5.599.0)** : le robot parle (une bulle, sans voile ; site, VRM), état RELU (intact · changé · pas su) ; `2026-12-11-echecs-rassurants.md`. Geste : installer 5.599.0.
 ### Ligne de §9 déplacée le 11 déc. (4ᵉ fusion de main dans decisions-expliquees, CLAUDE.md à 60 Ko), telle quelle
-- **11 déc. · Favoris : raison et geste EN HAUT, `acheteurId` réel (ext. 5.602.0)** : `2026-12-11-favoris-envoi-revenu.md`. Geste : installer 5.602.0.
 
 ### Ligne de §9 déplacée le 11 déc. (fusion de main dans ventes-vide-11dec, CLAUDE.md au-dessus de 60 Ko) — telle quelle
-- **11 déc. · Le robot qui conseille (robot-conseiller)** : une ligne en tête de Ma journée et des écrans, le geste qui presse puis « +N » ; moteur pur `src/conseils/`, « Pas maintenant » jusqu'à ce que le fait change. `2026-12-11-robot-conseiller.md`. Geste : aucun.
 - **11 déc. · Ventes vides (ventes-vide-11dec)** : un seul « Rien à envoyer », plus de bouton gris « Aucun bordereau à imprimer », cases « au moins N » + site manquant nommé au lieu de « — » ; vente e-mail = En cours (règle du 6 nov.). `2026-12-11-ventes-vide.md`. Geste : aucun.
 
 ### Ligne de §9 déplacée le 12 déc. (train du 12 déc., CLAUDE.md à 60 Ko), telle quelle
 - **11 déc. · VRM a décidé (decisions-expliquees)** : l'ÎLE du haut (plus de feuille) dit une fois (48 h) ce que VRM fait seul, groupé, détail au toucher, preuve dessous ; masquée Vinted ⇒ « Annuler » par `peutAgir` ; « Mis à jour à » en île ; un seul réglage. `2026-12-11-decisions-expliquees.md`. Geste : aucun.
 
-- **11 déc. · Favoris : raison et geste EN HAUT, `acheteurId` réel (ext. 5.602.0)** : `2026-12-11-favoris-envoi-revenu.md`. Geste : installer 5.602.0.
-- **11 déc. · Le robot qui conseille (robot-conseiller)** : une ligne en tête de Ma journée et des écrans, le geste qui presse puis « +N » ; moteur pur `src/conseils/`, « Pas maintenant » jusqu'à ce que le fait change. `2026-12-11-robot-conseiller.md`. Geste : aucun.
 
 ### Ligne de §9 déplacée le 12 déc. (train du 12 déc., securite-milliers, CLAUDE.md à 60 Ko), telle quelle
 - **10 déc. · Sécurité avant des milliers (securite-milliers)** : 029 et 058 APPLIQUÉES le 10 déc. ; 059 = BROUILLON (`supabase/brouillons/`, ne pas appliquer) ; fast-xml-parser 5.12.1. `2026-12-10-securite-milliers.md` §4. Geste : réglages Auth.
@@ -3398,30 +3290,21 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Ligne de §9 déplacée le 12 déc. (train du 12 déc., train B, CLAUDE.md à 60 Ko), telle quelle
 - **11 déc. · Extension autonome (ext. 5.617.0 ; 5.613, 5.611 jamais servies)** : configuration distante SIGNÉE (données : où apprendre les commandes, autres noms de champs, statuts, versions minimales ; jamais une écriture, un autre hôte, une garde ou un plafond ; absente ⇒ valeurs intégrées), auto-diagnostic des lectures (`pl` dans `ext_appareil_*`, dit une fois), « Mettre à jour » panneau/carte/robot ; recommandation : Chrome Web Store non répertorié. `2026-12-11-extension-autonome.md`. Geste : poser `VRM_CONFIG_CLE_PRIVEE` sur Vercel ; compte Store 5 $ et envoi du paquet.
 
-- **11 déc. · Vestiaire « à envoyer » lu sur « Mes ventes » (ext. 5.602.0)** : `ACTION_NEEDED` d'une liste ⇒ à envoyer (règle unique `aExpedierVc`), rangée comme Vinted (photo, N°, prix, bordereau imprimable, filtre Vestiaire). `2026-12-11-vestiaire-a-expedier.md`. Geste : extension 5.600.0.
 
 ### Lignes de §9 déplacées le 12 déc. (train du 12 déc., litige sans retour, CLAUDE.md à 60 Ko), telles quelles
 - **11 déc. · Accueillir les nouveaux vendeurs (accueil-vendeurs)** : parcours « Plus tard » = écarté pour de bon (plus relancé, plus de carte), Réglages dit où il en est, « Sans l'extension, déjà » ; Importer : copier-coller + « Annuler » juste après ; mode exemple vérifié. `2026-12-11-accueil-vendeurs.md`. Geste : aucun.
-- **11 déc. · Ventes vides (ventes-vide-11dec)** : un seul « Rien à envoyer », plus de bouton gris « Aucun bordereau à imprimer », cases « au moins N » + site manquant nommé au lieu de « — » ; vente e-mail = En cours (règle du 6 nov.). `2026-12-11-ventes-vide.md`. Geste : aucun.
 
 ### Lignes de §9 déplacées le 11 déc. (fusion de main dans studio-photo-11dec, CLAUDE.md à 60 Ko), telles quelles
-- **10 déc. · Des milliers de vendeurs : base et serveur** : ce qui casse en premier, RLS prouvée, migration **060** (purge du journal) APPLIQUÉE le 10 déc., appelée chaque nuit ; test k6 prêt. `2026-12-10-echelle-base-serveur.md`. Geste : 057, Vercel Pro.
 - **11 déc. · eBay : 2 choix de Julien (train B)** : « Mes règles eBay » ⇒ défaut = SA 1re règle (ordre d'eBay), jamais une qui offre le port ; publication auto avec elle ; « Imprimer le bordereau » en haut de l'accueil eBay. `historique-ebay.md`. Geste : aucun.
 
 ### Lignes de §9 déplacées le 11 déc. (fusion de main dans vestiaire-egalite-11dec, CLAUDE.md < 60 Ko), telles quelles
-- **11 déc. · Stock à 400 paires (stock-400-v4, reprise de #1866 + #1942)** : N° en double cerclé de rouge au téléphone, loupe « N résultats » et « Voir N de plus », plus de re-rendu de toute l'app au défilement. `historique-interface-stock.md` (11 déc.). Geste : aucun.
-- **11 déc. · Démarrage −30 Ko (demarrage-30ko)** : ancienne mesure avant le service worker Ma journée −34, Messages −34, Stock −435 Ko gz (main `846f5cd3`) : l'impression dans `src/ecrans/Impression.js` (`decouper-app.cjs --async`), visuels / loupe montant / collage / « Au comptoir » au geste, Comptabilite pas préchargé sur Stock, Argent, E-mails ; banc `gestes-a-la-demande`. `2026-12-11-demarrage-30ko.md`. Geste : aucun.
 ### Ligne de §9 déplacée le 11 déc. (3ᵉ fusion de main dans vestiaire-tout-11dec, CLAUDE.md à 60 Ko), telle quelle
-- **11 déc. · Stock à 400 paires (stock-400-v4, reprise de #1866 + #1942)** : N° en double cerclé de rouge au téléphone, loupe « N résultats » et « Voir N de plus », plus de re-rendu de toute l'app au défilement. `historique-interface-stock.md` (11 déc.). Geste : aucun.
 
 ### Ligne(s) de §9 déplacée(s) le 11 déc. (fusion du train A 5.614 dans robot-relie, CLAUDE.md à 60 Ko), telle(s) quelle(s)
-- **11 déc. · Le robot qui conseille (robot-conseiller)** : une ligne en tête de Ma journée et des écrans, le geste qui presse puis « +N » ; moteur pur `src/conseils/`, « Pas maintenant » jusqu'à ce que le fait change. `2026-12-11-robot-conseiller.md`. Geste : aucun.
 
 ### Ligne de §9 déplacée le 12 déc. (fusion de main dans vc-messages-banc-11dec, CLAUDE.md à 60 Ko), telle quelle
-- **11 déc. · VRM a décidé (decisions-expliquees)** : l'ÎLE du haut (plus de feuille) dit une fois (48 h) ce que VRM fait seul, groupé, détail au toucher, preuve dessous ; masquée Vinted ⇒ « Annuler » par `peutAgir` ; « Mis à jour à » en île ; un seul réglage. `2026-12-11-decisions-expliquees.md`. Geste : aucun.
 
 ### Ligne de §9 déplacée le 12 déc. (fusion de main dans colis-deduits-11dec, CLAUDE.md à 60 Ko), telle quelle
-- **11 déc. · Extension autonome (ext. 5.617.0 ; 5.613, 5.611 jamais servies)** : configuration distante SIGNÉE (données : où apprendre les commandes, autres noms de champs, statuts, versions minimales ; jamais une écriture, un autre hôte, une garde ou un plafond ; absente ⇒ valeurs intégrées), auto-diagnostic des lectures (`pl` dans `ext_appareil_*`, dit une fois), « Mettre à jour » panneau/carte/robot ; recommandation : Chrome Web Store non répertorié. `2026-12-11-extension-autonome.md`. Geste : poser `VRM_CONFIG_CLE_PRIVEE` sur Vercel ; compte Store 5 $ et envoi du paquet.
 
 ### Ligne de §9 déplacée le 12 déc. (fusion de #1995 dans le train du 12 déc., CLAUDE.md à 60 Ko), telle quelle
 - **11 déc. · Litige sans retour (litige-sans-retour)** : un versement prouvé (450, e-mail « finalisée », conversation, relevé) par SON n° fait la vente finalisée (Vendu, Reçu au versement, bénéfice, pas de retour en stock) ; remboursée/annulée jamais levée ; litige ouvert inchangé. `2026-12-11-litige-sans-retour.md`. Geste : aucun.
@@ -3448,7 +3331,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - Extension servie, avant le 11 déc. : 10 déc. : extension magnifique, iPhone à part, « Ici, je peux » ; 5.592.0 avant ; 9 déc. : 5.592 retirée partout seule ; 5.591 design v4 ; 5.590 veille des ventes Vestiaire ; atelier, Vinted par la file ; 5.587 marque v2, eBay lu par la marque ; 5.586 photo de profil Leboncoin et Vestiaire ; 5.584 n° Colissimo relu ; 5.583 favoris et commandes ; 5.582 modèles de messages aux favoris ; 5.581 parcours automatique de Kops éteint ; 5.579 panneau libre, nouveau en surbrillance, Arrêter ferme l'onglet ; 5.578 VTools, achats reliés aux e-mails ; 5.577 Kops automatique + VRM-Kops.zip ; 5.576 republier comme Vintex 
 - Installer l’extension, avant le 11 déc. : 10 déc. : extension magnifique, iPhone à part ; 5.592 retirée partout seule ; 5.591 design v4 ; 5.590 ventes Vestiaire ; atelier publier ; 5.587 marque v2 ; 5.586 photo de profil Leboncoin et Vestiaire ; 5.584 Colissimo déposé reconnu ; 5.583 favoris et commandes ; 5.582 modèles favoris ; 5.581 Kops éteint ; 5.579 panneau libre ; 5.578 VTools ; 5.577 Kops
 ### Ligne de §9 déplacée le 12 déc. (apercu-net-12dec, CLAUDE.md à 60 Ko), telle quelle
-- **11 déc. · Banc vestiaire-messages-comptes en CI (vc-messages-banc)** : pied du fil = champ de l'app gardé par `peutAgir` (banc périmé depuis f5c3b4e14d) ; logo du site revenu sur les rangées de vente au téléphone (régression 709d815c9d / e0c57a1762). `2026-12-11-vc-messages-banc.md`. Geste : aucun.
 
 ### Lignes de CLAUDE.md §9 déplacées le 12 déc. (argent-ecrans)
 - **12 déc. · Aperçu des bordereaux flou = mode stream (apercu-net-12dec)** : l'interrupteur Stream de nouveau caché du Menu tant qu'il n'est pas choisi (montré à tous depuis le 9 déc.) ; pastille « Stream » au téléphone (un toucher l'éteint) ; l'aperçu flouté le dit, « Montrer » le rend net ici ; banc `apercu-net`. `2026-12-12-apercu-net.md`. Geste : aucun.
@@ -3459,7 +3341,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **11 déc. · Choisir les bordereaux (bordereaux-choix-11dec)** : un rond par vente d'« À envoyer » au téléphone ; relus au retour. `2026-12-11-choisir-bordereaux.md`. Geste : aucun.
 ### Ligne(s) de §9 déplacée(s) le 12 déc. (prod-lent-csp-12dec, CLAUDE.md à 60 Ko), telle(s) quelle(s)
 - **12 déc. · Ventes sans trou sous « Imprimer » (ventes-ligne-etat-12dec)** : la ligne d'état (`LigneEtatVentes`) se referme à 0 quand elle n'a rien à dire ; banc `ventes-ligne-etat`. `historique-interface-stock.md`. Geste : aucun.
-- **11 déc. · Colis déduits (colis-deduits)** : e-mail « a reçu sa commande » relié par identité ⇒ hors d'« À envoyer », preuve sûre de « VRM a décidé » ; Vestiaire : frise « envoi en attente » ⇒ à envoyer. `2026-12-11-colis-deduits.md`. Geste : installer 5.618.0.
 - **12 déc. · Republier clair (republier-clair-12dec, ext. 5.622.0)** : vérification bornée (45 s fond, 60 s panneau ⇒ « pas vérifié », le bouton s'ouvre ; rien ne part d'incomplet) ; bouton éteint = sa raison sur la ligne d'état ; l'après = `photoReglee` (`atelierApercuPhoto`) ; une carte v4. `2026-12-12-republier-clair.md`. Geste : installer 5.622.0.
 ### Ligne de §9 déplacée le 12 déc. (pannes-12dec, CLAUDE.md à 60 Ko), telle quelle
 ### Ligne de §9 déplacée le 12 déc. (isolation-12dec, CLAUDE.md à 60 Ko), telle quelle
@@ -3673,7 +3554,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, annonces-vc-parfait, 3e fusion)
 
-- **15 déc. · iPhone : un tout petit panneau ; le robot dit les bordereaux (orion-mini-panneau, 5.655.0)** : iPhone ⇒ plus de grand panneau, « Mis à jour à HH:MM · N annonces · N ventes · N bordereaux » (écritures acceptées, « pas su » = —, jetons du panneau) ; ordinateur : « Lu, dans VRM : 1 bordereau » ; coffre Orion des pages assemblées réparé · `docs/passation/2026-12-15-orion-mini-panneau.md` · geste : installer 5.655.0.
 ## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, annonces-vc-parfait, 3e fusion)
 
 
@@ -3690,7 +3570,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, import-vitesse)
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, revue-parfaite-c, cinquième merge)
 
-- **15 déc. · Revue parfaite B (Annonces, Stock, sites)** : colonne N° d'Annonces réservée (les prix ne bougent plus, banc en CI) ; capsule de choix dans l'écran au téléphone ; Stock Vinted et Catalogue : N° à lettres triés, « 007 » retirable · `2026-12-15-revue-parfaite-b.md` · geste : aucun.
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, revue-parfaite-c, cinquième merge)
 
 
@@ -3732,9 +3611,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, rendu-sites, fusion)
 
-- **15 déc. · Revue parfaite C (revue-parfaite-c)** : Paramètres → Abonnement ne plante plus (aidant sans `liens` ⇒ pas su) ; « pas su » jamais « 0 » ni « Tout va bien » ; fraîcheur traduite (`src/fraicheurTextes.js`, `masque` = drapeau, `ageLecture` serveur intact) ; E-mails, Favoris, Argent, Paramètres, Parrainage, Menu · `2026-12-15-revue-parfaite-c.md` · geste : aucun.
 
-- **15 déc. · Chrome Web Store « non répertoriée » (chrome-web-store)** : paquet `public/VRM-extension-webstore.zip` (manifeste à la racine, même code que le zip, refait par `zip-extension.cjs`), aucun changement de l'extension ; fiches FR/EN, images, lien boutique validé (`EXTENSION_STORE_URL` vide ⇒ zip) ; pas de `key` (l'identifiant s'apprend par le pont) ; `audit-web-store` · `docs/web-store/LISEZMOI.md` · geste : publier.
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, republier-modes)
 
 
@@ -3742,9 +3619,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, rendu-sites, fusion 2)
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, fusion de main)
 
-- **15 déc. · Revue parfaite C (revue-parfaite-c)** : Paramètres → Abonnement ne plante plus (aidant sans `liens` ⇒ pas su) ; « pas su » jamais « 0 » ni « Tout va bien » ; fraîcheur traduite (`src/fraicheurTextes.js`, `masque` = drapeau, `ageLecture` serveur intact) ; E-mails, Favoris, Argent, Paramètres, Parrainage, Menu · `2026-12-15-revue-parfaite-c.md` · geste : aucun.
 
-- **15 déc. · Chrome Web Store « non répertoriée » (chrome-web-store)** : paquet `public/VRM-extension-webstore.zip` (manifeste à la racine, même code que le zip, refait par `zip-extension.cjs`), aucun changement de l'extension ; fiches FR/EN, images, lien boutique validé (`EXTENSION_STORE_URL` vide ⇒ zip) ; pas de `key` (l'identifiant s'apprend par le pont) ; `audit-web-store` · `docs/web-store/LISEZMOI.md` · geste : publier.
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, dates-argent, fusion 3)
 
 
@@ -3776,7 +3651,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, publier-prepare-robot-4)
 
-- **15 déc. · Republier à la main : plus de coins blancs, plusieurs articles guidés, retouches montrées (repub-main-photos)** : photo tournée agrandie juste assez (`couvrirRotation`, app = extension 5.658) ; la file des articles gardée au rechargement (identités) et visible « Article 2/3 · N° 13 » ; 5 retouches modérées rendues sur SA photo, filigrane toujours relu ; feuille au langage v4, étapes repliées, avant/après, photos des suivants préparées d'avance, compteur mesuré, kit marqué, reprise à chaque étape · `docs/passation/2026-12-15-repub-main-photos.md` · geste : installer 5.664.0.
 
 
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, declare-aide-essai, fusion)
@@ -3787,7 +3661,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 
 
-- **15 déc. · Republier sur Leboncoin et eBay (repub-sites, 5.665.0)** : Leboncoin toutes catégories, critères relus chez Leboncoin AVANT de supprimer (pas sûr ⇒ SA réponse, rien supprimé), ordre, espacement au hasard, compteur, « Reprendre » ; eBay sans frais par défaut, compteur, reprise ; Vestiaire : rien (revue) · `docs/passation/2026-12-15-repub-sites.md` · geste : extension 5.665.0.
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, publier-prepare-robot-4)
 
 
@@ -3813,7 +3686,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **15 déc. · Bilan du dimanche (bilan-dimanche)** : la notification du dimanche soir (cron du soir existant, AUCUN second cron) dit vendu · bénéfice brut « (2 sur 3) » · colis · « +N gestes » · qui dorment (90 car., par priorité) ; Ma semaine les nomme (`src/gestesSemaine.js` : colis, prix d'achat, qui dorment) ; sa ligne « Bilan du dimanche » dans Notifications · `docs/passation/2026-12-15-bilan-dimanche.md` · geste : aucun.
 
-- **15 déc. · Republier sur Leboncoin et eBay (repub-sites, 5.665.0)** : Leboncoin toutes catégories, critères relus chez Leboncoin AVANT de supprimer (pas sûr ⇒ SA réponse, rien supprimé), ordre, espacement au hasard, compteur, « Reprendre » ; eBay sans frais par défaut, compteur, reprise ; Vestiaire : rien (revue) · `docs/passation/2026-12-15-repub-sites.md` · geste : extension 5.665.0.
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, repub-reconnu-3)
 
 
@@ -3824,6 +3696,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **16 déc. · Vente par e-mail : Annonces écoute le signal et sort SON annonce d'« En ligne » sans rechargement (7 s, 50 identiques, identité photo/marque, jamais le titre), #2126** · `historique-interface-stock.md` · geste : aucun.
 
+- **16 déc. · Republiée : « N° X reconnu » et « l'ancienne annonce est encore en ligne » (repub-reconnu, ext. 5.667)** : marque lue ⇒ app (île) et robot le disent une fois ; ancienne PROUVÉE en ligne (lecture complète < 24 h) ⇒ « Voir l'ancienne », jamais supprimée seule ; sur l'annonce et la fiche : « N° · relié par … » (`src/reconnu/pourquoi.js`) · `src/reconnu/ancienne.js`, `audit-repub-reconnu` · geste : installer 5.667.0.
 - **16 déc. · Vente par e-mail : Annonces écoute le signal et sort SON annonce d'« En ligne » sans rechargement (7 s, 50 identiques, identité photo/marque, jamais le titre), #2126** · `historique-interface-stock.md` · geste : aucun.
 
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, claude/inbox-404-16dec)
@@ -3831,14 +3704,332 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
 
 - **16 déc. · Republiée : « N° X reconnu » et « l'ancienne annonce est encore en ligne » (repub-reconnu, ext. 5.667)** : marque lue ⇒ app (île) et robot le disent une fois ; ancienne PROUVÉE en ligne (lecture complète < 24 h) ⇒ « Voir l'ancienne », jamais supprimée seule ; sur l'annonce et la fiche : « N° · relié par … » (`src/reconnu/pourquoi.js`) · `src/reconnu/ancienne.js`, `audit-repub-reconnu` · geste : installer 5.667.0.
+- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
+- **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
 
-## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/sante-accueil-5671)
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/favoris-app-17dec)
+
+- **12 déc. · Aperçu des bordereaux flou = mode stream (apercu-net-12dec)** : l'interrupteur Stream de nouveau caché du Menu tant qu'il n'est pas choisi (montré à tous depuis le 9 déc.) ; pastille « Stream » au téléphone (un toucher l'éteint) ; l'aperçu flouté le dit, « Montrer » le rend net ici ; banc `apercu-net`. `2026-12-12-apercu-net.md`. Geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-galerie-16dec, fusion de main)
+
+(Déplacées de CLAUDE.md §9 le 16 déc., tri des PR ouvertes : CLAUDE.md sous 60 Ko)
+- **12 déc. · iPhone sans saut (iphone-12dec)** : squelettes avec la place du robot (`ECRANS_ROBOT` dans `src/robot/ici.jsx`), le titre ne bouge plus à l'entrée, barre d'état = fond peint de la page (`src/barreEtat.js`) ; banc `iphone-natif` en CI (Chromium + WebKit). `2026-12-12-iphone.md`. Geste : aucun.
+  - (16 déc., fusion tardive par le tri des PR) **La place du robot dans les squelettes n'est PAS venue** : depuis le 12 déc. (notifs-iphone) le robot ne dessine plus de ligne et `PlaceRobot` ne réserve rien ; `src/Squelette.jsx` et `src/robot/ici.jsx` sont ceux de main (les formes remesurées le 12 déc. visaient des écrans refaits depuis). Venus : barre d'état = fond peint (`src/barreEtat.js`), titre fixe à l'entrée (`src/natif/mouvement.js`), banc `iphone-natif` (part 3).
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/traits-union-tnum-16dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-galerie-16dec, fusion de main)
+
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-galerie-16dec)
 
 - **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
+### Lignes de CLAUDE.md §9 déplacées le 13 déc. (rattrapage crons-supabase-doc-12dec)
+
+- **12 déc. · Crons dans la base (crons-supabase-12dec)** : 11 cadences en pg_cron (migration **061 appliquée**, clé tirée par la base dans le Vault, empreinte `CRON_SECRET_PG_SHA256` sur Vercel) ; 12 passages, 12 × 200 ; workflows = garde 1×/j. `2026-12-12-crons-supabase.md`. Geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/amazing-lovelace-xd7obl)
+
+(Déplacées de CLAUDE.md §9 le 16 déc., tri des PR ouvertes : CLAUDE.md sous 60 Ko)
+- **12 déc. · Chiffres alignés (chiffres-alignes-12dec)** : compte perso hors de TOUS les totaux (`comptesHorsTotauxLus`) ; Argent = Vendu d'Aujourd'hui (ventes par e-mail) ; Stats au versement ; achats : une population, un coût (`src/achatsRetenus.js`). `2026-12-12-chiffres-alignes.md`. Geste : aucun.
+- **16 déc. · Messages : raison sur la carte d'offre, « Toutes · Non lues » partout (messages-restes, repris de #2031)** · `historique-favoris-messages.md` · geste : aucun.
 ### Lignes de CLAUDE.md §9 déplacées le 13 déc. (rattrapage veille-reprise-11dec)
 
 - **11 déc. · La veille reprend à sa dernière lecture** : un bordereau (ou toute ligne) écrit pendant que l'app était cachée > 10 min n'était plus signalé au retour ; `borneSonde` (src/tempsReel.js), 24 h au plus. `2026-12-11-veille-reprise.md`. Geste : aucun.
 
-## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/sante-accueil-5671)
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/onglet-vinted-carre-17dec)
+### Extension servie — déplacé de CLAUDE.md §9 le 17 déc. (tel quel)
+14 déc. : 5.649 = 5.648 + 5.646 + point des achats appris ; 5.648 = 5.647 + Orion lit toutes les annonces ; 5.646 = 5.645 + panneau sobre ; 5.645 = 5.643 + point des achats appris ; 5.647 = 5.643 + automatismes réparés (favoris, republication, offres, baisses, cadence, coupures, captures) ; 13 déc. : 5.643 = 5.642 + boîte Leboncoin, catégories par chemin ; 12 déc. : 5.642 = 5.635 + Leboncoin republié sans Vinted, « J'aime » Vestiaire dans la fenêtre de Vinted (refus 400 repris), brouillon qui attend sa mise en ligne sous l'écran (5.627 et 5.640 jamais servies) ; 5.635 = 5.634 + abonnement fini ⇒ plus d’action (5.628 jamais servie) ; 5.634 = 5.633 + écritures identiques sautées (données propres) ; 5.633 = 5.631 + panneau simple (`panneausimple`) ; 5.631 = 5.625 + moteur robuste (5.626 jamais servie) ; 5.625 = 5.624 + gris faible du panneau en clair = celui de l’app (#6E6E76, mode-clair) ; 5.624 = 5.622 + état des dates de versement (`datesetat`) ; 5.622 republier clair ; 5.620 = 5.619 (robot relié + Kops, sur 5.618 colis déduits) + studio photo (`marquetoutes`, codée en 5.603) + Vestiaire comme Vinted (N° sur les pages, acheteurs ; codée en 5.610) 
+### Lignes de CLAUDE.md §9 déplacées le 17 déc. (dorment-retours-partage, CLAUDE.md > 60 Ko)
 
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/textes-audit-17dec)
+
+### Lignes de CLAUDE.md §9 déplacées le 17 déc. (dorment-retours-partage, CLAUDE.md > 60 Ko)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/iphone-12dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/mise-en-ligne-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/messages-restes-16dec)
+
+
+### Lignes de CLAUDE.md §9 déplacées le 17 déc. (demarrage-leger)
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-galerie-16dec)
+
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/partager-mois-17dec)
+
+- **16 déc. · Connexion : mot de passe 10 signes, déconnexion fermée chez Supabase, lien muet** · `2026-12-16-securite-connexion.md` · geste : réglages Supabase §4.
+- **16 déc. · Republier à la main : photos dans Photos (iPhone)** : partage SANS titre (sinon pas d’« Enregistrer N images »), lots ½ si refus, « sans la photo 3 », suivi en 4 pas · `historique-vinted-extension.md` (fin) · banc WebKit `republier-main-galerie` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/moderation-ventes-17dec)
+
+- **17 déc. · « Vinted a modéré ce compte » à tort : une annonce ABSENTE n'est « disparue » que si les ventes du compte sont relues après (sinon reportée) ; ext. 5.677** · `2026-12-17-moderation-ventes.md` · geste : installer 5.677.0, toucher « Reprendre ».
+- **16 déc. · Traits d'union : « tnum » retiré de `body` et des conteneurs de texte** (« e - mail ») ; gardé sur les nombres · `historique-interface-stock.md` · banc `traits-union` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/prod-1449-robot)
+
+- **16 déc. · Messages Vinted : `/api/v2/inbox` en 404 depuis le 14 déc. ⇒ la boîte APPRISE de SA page (rien deviné, l'ancienne plus redemandée 24 h, forme inconnue ⇒ `null`), ext. 5.676 `boiteapprise` ; l'alerte « Lectures de Vinted » part UNE fois par incident (plus par jour) puis « c'est reparti »** · `docs/passation/2026-12-16-boite-404.md` · geste : installer 5.676.0, puis ouvrir ses messages sur vinted.fr une fois sur chaque compte.
+
+### Lignes de CLAUDE.md §9 déplacées le 17 déc. (sans-filigrane-seul)
+
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/demarrage-leger-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/demarrage-leger-17dec)
+
+- **17 déc. · Démarrage léger (constat 1 de l'audit perf) : −14 Ko gz avant le 1er écran (App.js −11,8, App.css −2,9), rien de visible ne change ; le gros gain = sortir les feuilles d'`AppCoeur`, cascade CSS en couches par écran** · `2026-12-17-demarrage-leger.md` · geste : aucun.
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/textes-audit-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/textes-audit-17dec)
+
+- **17 déc. · Textes de l’audit appliqués (textes-audit)** : « pas su », « lecture », « à dater », jargon ⇒ mots simples, « — » + raison ; renvois « Aujourd’hui » ; copie seule · `docs/audits/2026-12-17-textes.md` · geste : aucun.
+### Lignes de CLAUDE.md §9 déplacées le 17 déc. (dorment-retours-partage, CLAUDE.md > 60 Ko)
+
+### Extension servie — déplacé de CLAUDE.md §9 le 17 déc. (tel quel)
+### Lignes de CLAUDE.md §9 déplacées le 17 déc. (traductions-17dec)
+
+### Lignes de CLAUDE.md §9 déplacées le 17 déc. (dorment-retours-partage, CLAUDE.md > 60 Ko)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-simple-17dec, fusion de main)
+### Lignes de CLAUDE.md §9 déplacées le 17 déc. (lots-achetes)
+
+- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
+### Lignes de CLAUDE.md §9 déplacées le 17 déc. (dorment-retours-partage, CLAUDE.md > 60 Ko)
+
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/iphone-12dec)
+
+- **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
+- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/automatismes-clairs-17dec)
+
+
+### « Extension servie » — déplacé de CLAUDE.md §9 le 17 déc. (tel quel, la fin de la liste)
+
+5.625 = 5.624 + gris faible du panneau en clair = celui de l’app (#6E6E76, mode-clair) ; 5.624 = 5.622 + état des dates de versement (`datesetat`) ; 5.622 republier clair ; 5.620 = 5.619 (robot relié + Kops, sur 5.618 colis déduits) + studio photo (`marquetoutes`, codée en 5.603) + Vestiaire comme Vinted (N° sur les pages, acheteurs ; codée en 5.610) 
+
+### Ligne de CLAUDE.md §9 du 16 déc. (déplacée telle quelle le 17 déc.)
+### Ligne de CLAUDE.md §9 du 16 déc. — robot-infos (déplacée telle quelle le 17 déc.)
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/mise-en-ligne-17dec)
+
+- **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/messages-restes-16dec)
+
+- **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
+- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/objectif-mois-17dec et claude/recap-pdf-17dec)
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/favoris-app-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/chiffres-alignes-12dec)
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/lot-annule-17dec)
+### Lignes de CLAUDE.md §9 déplacées le 17 déc. (tablette-17dec)
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-galerie-16dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/retours-litiges-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/squelette-entete-17dec)
+
+- **17 déc. · Messages : la ligne d'état prend la place que la copie lui garde ; elle ne périme plus la copie à chaque visite (copie à 1,1 s, CLS 0,108 → 0)** · `2026-12-17-ouverture-instantanee.md` §6 · geste : aucun.
+- **16 déc. · Traits d'union : « tnum » retiré de `body` et des conteneurs de texte** (« e - mail ») ; gardé sur les nombres · `historique-interface-stock.md` · banc `traits-union` · geste : aucun.
+- **16 déc. · Messages Vinted : `/api/v2/inbox` en 404 depuis le 14 déc. ⇒ la boîte APPRISE de SA page (rien deviné, l'ancienne plus redemandée 24 h, forme inconnue ⇒ `null`), ext. 5.676 `boiteapprise` ; l'alerte « Lectures de Vinted » part UNE fois par incident (plus par jour) puis « c'est reparti »** · `docs/passation/2026-12-16-boite-404.md` · geste : installer 5.676.0, puis ouvrir ses messages sur vinted.fr une fois sur chaque compte.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/partager-mois-17dec)
+
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/compte-pro-siret-16dec)
+
+- **17 déc. · Articles qui dorment (4 sites, liste propre, gestes dans la fiche, série au plancher) · Retours et litiges (un cas par vente, « À vérifier » visible, stock sous SON N°) · Partager mon mois (image canvas, montants ou %, sans nom)** · `docs/passation/2026-12-17-dorment-retours-partage.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/recap-pdf-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/recap-pdf-17dec)
+
+- **17 déc. · Récap comptable PDF (Argent → ⋯ ou Rapports à partager)** : mois, trimestre, année ; vendu, reçu, par site, achats k/n, base URSSAF, ventes, méthode ; fait dans le navigateur · `2026-12-17-recap-pdf.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/favoris-app-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/favoris-app-17dec)
+
+- **17 déc. · Favoris dans l'app : tout voir (état, offre, 4 sites), filtres, « Tout sélectionner », feuille « Écrire » (offre jamais sous le plancher) ; 3 volets / feuille ; bornes inchangées** · `2026-12-17-favoris-automatismes.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/sans-moderation-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/sans-moderation-17dec)
+
+- **17 déc. · Alerte « Vinted a modéré ce compte » RETIRÉE (`ALERTE_MODERATION=false`)** : ni ligne, ni notification, ni arrêt ; l'arrêt déjà posé se lève seul ; ext. 5.683 · `2026-12-17-sans-moderation.md` · geste : installer 5.683.0.
+- **17 déc. · Accueil personnalisé : Aujourd'hui range ses sites selon SES ventes des 90 jours (`ventesFaites`, comptes sélectionnés), sinon ses sites reliés ; ordre gardé sur l'appareil, lu avant le 1er rendu ; « Ordre des sites » à la main dans Réglages** (`src/accueilSites.js`) · `docs/passation/2026-12-17-accueil-perso.md` · geste : aucun.
+- **17 déc. · Notifications au choix : un interrupteur par événement ET par site (vente, offre ; colis à retirer, bordereau, paiement : Vinted seul, les autres sites « pas encore possible »), `push_prefs.sites` respecté par `sendPushToAll` (`api/_lib/notif-sites.js`)** · `docs/passation/2026-12-17-notifications-accueil.md` · geste : aucun.
+- **16 déc. · Compte Vinted Pro ⇒ « Bravo » ⇒ SIRET ⇒ registre officiel (API Recherche d'entreprises, sans clé) ⇒ Ma facture + URSSAF sur SON « C'est bien moi »** : champs vides seulement, régime jamais deviné (question + « Je ne sais pas »), 12,4 % suggéré (NAF commerce), cessée / nom différent ⇒ rien ; Vinted n'expose aucun SIRET mesuré (lu seulement s'il apparaît) · `2026-12-16-compte-pro-siret.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/prod-1449-robot)
+
+- **17 déc. · Commandes : l'adresse de « Mes commandes » est fournie d'avance** (Julien : « pour que les autres n'aient pas à faire ça ») ; sur Orion, le relais la jetait · `2026-12-17-robot-tout-commandes.md` · geste : extension 5.684.
+
+## Installer l’extension — déplacé de CLAUDE.md §9 « Gestes » le 17 déc. 2026 (tel quel, train)
+
+- 14 déc. : Orion lit toutes les annonces ; automatismes réparés, panneau sobre ; 13 déc. : point relais des achats ; boîte Leboncoin, catégories ; 12 déc. : Leboncoin sans Vinted ; J'aime Vestiaire ; brouillon qui attend ; abonnement ; moins d’écritures ; panneau simple ; moteur robuste ; gris faible du panneau lisible en clair ; dates de versement « Lecture en cours » ; republier clair ; studio photo, Vestiaire comme Vinted ; 5.619 robot qui dit ce qu’il envoie, Kops dit tout ; 5.618 colis déduits ; 11 déc. : extension autonome, robot qui rassure, statuts en toute langue, Vestiaire en entier, favoris, Vestiaire à envoyer, N° sans « écris-le » ; 10 déc. : extension magnifique, iPhone à part ; 5.592 retirée partout seule ; 5.591 design v4 ; 5.590 ventes Vestiaire ; atelier publier ; 5.587 marque v2 ; 5.586 photo de profil Leboncoin et Vestiaire ; 5.584 Colissimo déposé reconnu ; 5.583 favoris et commandes ; 5.582 modèles favoris ; 5.581 Kops éteint ; 5.579 panneau libre ; 5.578 VTools ; 5.577 Kops ;
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/brancher-sites-17dec)
+
+- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
 - **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/traductions-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/traductions-17dec-ecrans)
+
+- **17 déc. · Traductions : montants (`montant()` par Intl, « €183.00 » en anglais, l'euro jamais converti), 427 dates/nombres sur `localeCourante()` (plus `'fr-FR'` ni la langue du navigateur), titre « Achats »; écrans (Ma semaine, ~25 sous-pages de Paramètres, Vestiaire, sites, sources) ; gardes `audit-traduction-formats`, `audit-traduction-restes` (props `l=`/`desc=`, modules .js) et banc `traduction-rendue` (français compté à l'écran, plafonds qui ne font que baisser) ; `trOu` garde le démarrage FR ≤ 86 Ko** · `docs/passation/2026-12-17-traductions.md` · geste : aucun.
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-simple-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/chiffres-alignes-12dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/chiffres-alignes-12dec)
+
+- **17 déc. · chiffres-croises rouge après main = son attendu au jour de la VENTE (le bénéfice est au VERSEMENT depuis #2072, décision du 14 déc.) ; CLS d'Achats 1512 = blocs d'après la liste libérés avant la vitrine posée (défaut de main aussi)** · `2026-12-12-chiffres-alignes.md` §8 · geste : aucun.
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/lots-achetes-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/lots-achetes-17dec)
+
+- **17 déc. · Suivi des lots achetés (maquette des cases) : « 160 € récupérés · 3 cases sur 4 », un lot de N = N cases (article relié par `buyFromId`, vente groupée = une tuile comptée une fois, case vide « à relier ») ; prix du lot JAMAIS divisé, reçu = `ventesDeclarables`, « N ventes sans montant », bénéfice quand tout est vendu** · `2026-12-17-lots-achetes.md` · geste : Achats → toucher le lot.
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/articles-dorment-17dec, fusion de main)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/annonces-filtres-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/annonces-filtres-17dec)
+
+- **17 déc. · Annonces : filtrer par marque, taille, couleur (champs des annonces, JAMAIS le titre ; « Non renseignée » comptée), compte, plateforme ; trier prix ↑/↓ (sans prix à la fin), compte, plateforme ; puces posées, rangée fixe** · `2026-12-17-annonces-filtres.md` · geste : aucun.
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/lot-annule-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/lot-annule-17dec)
+
+- **17 déc. · « Vente annulée sur Vinted ? » (lot-annule)** : SON geste dans « ⋯ » range la TRANSACTION (`vrm_ventes_annulees_lui`), réversible ; elle sort des envois, bordereaux, CA, widget ; e-mail d'annulation non relié ⇒ indice sur la rangée (suggestion seule) et « Peut-être faux » sous le chiffre, inchangé ; ventes pas relues > 3 j dites · `2026-12-17-lot-annule.md` · geste : marquer le lot annulé.
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/tablette-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/tablette-17dec)
+
+- **17 déc. · Tablette : UNE règle de coque pour les écrans et la coque (`useOrdinateur` lit `MQ_ORDINATEUR`, deux colonnes = `MQ_CONTENU_LARGE` de `src/coque.js`) ; iPad en portrait : fiche à droite de la barre, Paramètres sommaire puis page, Messages liste OU conversation, Argent et Stats tiennent ; banc `ipad.cjs` refait sur le DOM v4** · `2026-12-17-tablette.md` · geste : aucun.
+- **16 déc. · Connexion : mot de passe 10 signes, déconnexion fermée chez Supabase, lien muet** · `2026-12-16-securite-connexion.md` · geste : réglages Supabase §4.
+- **16 déc. · Republier à la main : photos dans Photos (iPhone)** : partage SANS titre (sinon pas d’« Enregistrer N images »), lots ½ si refus, « sans la photo 3 », suivi en 4 pas · `historique-vinted-extension.md` (fin) · banc WebKit `republier-main-galerie` · geste : aucun.
+
+
+### « Extension servie », suite déplacée de CLAUDE.md §9 le 17 déc. (telle quelle)
+
+15 déc. : 5.663 = 5.655 + republier en brouillon à valider ; 5.655 = 5.653 + iPhone : tout petit panneau, robot des bordereaux ; 5.653 = 5.652 + favoris : premier message tout de suite, puis 1 à 2 min ; 5.652 = 5.651 + N° qui suit l’article ; 5.651 = 5.650 + favoris : lot de l'agent, robot des favoris ; 5.650 = 5.649 + observateur des recettes (lecture seule ; 5.647–5.649 de sa branche jamais servies) ; 14 déc. : 5.649 = 5.648 + 5.646 + point des achats appris ; 5.648 = 5.647 + Orion lit toutes les annonces ; 5.646 = 5.645 + panneau sobre ; 5.645 = 5.643 + point des achats appris ; 5.647 = 5.643 + automatismes réparés (favoris, republication, offres, baisses, cadence, coupures, captures) ; 13 déc. : 5.643 = 5.642 + boîte Leboncoin, catégories par chemin ; 12 déc. : 5.642 = 5.635 + Leboncoin republié sans Vinted, « J'aime » Vestiaire dans la fenêtre de Vinted (refus 400 repris), brouillon qui attend sa mise en ligne sous l'écran (5.627 et 5.640 jamais servies) ; 5.635 = 5.634 + abonnement fini ⇒ plus d’action (5.628 jamais servie) ; 5.634 = 5.633 + écritures identiques sautées (données propres) ; 5.633 = 5.631 + panneau simple (`panneausimple`) ; 5.631 = 5.625 + moteur robuste (5.626 jamais servie) ; 5.625 = 5.624 + gris faible du panneau en clair = celui de l’app (#6E6E76, mode-clair) ; 5.624 = 5.622 + état des dates de versement (`datesetat`) ; 5.622 republier clair ; 5.620 = 5.619 (robot relié + Kops, sur 5.618 colis déduits) + studio photo (`marquetoutes`, codée en 5.603) + Vestiaire comme Vinted (N° sur les pages, acheteurs ; codée en 5.610)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/orion-annonces-17dec)
+
+- **17 déc. · Annonce publiée sans filigrane : « N° posé tout seul » (décision de Julien)** : plus de question ni de feuille « VRM propose le N° » ; le prochain N° libre, lu et changé dans la fiche ; un N° posé ne change jamais · `2026-12-17-sans-filigrane-seul.md` · geste : aucun.
+- **17 déc. · « Mes sites »** : un site, son état lu (pas su ≠ pas relié), UN geste ; Menu, premiers pas, Aujourd'hui (« × » pour de bon), onglet vide ⇒ « Relier » · `2026-12-17-sites-et-vinted.md`
+- **17 déc. · Traductions : montants (`montant()` par Intl, « €183.00 » en anglais, l'euro jamais converti), 427 dates/nombres sur `localeCourante()` (plus `'fr-FR'` ni la langue du navigateur), titre « Achats » ; garde `audit-traduction-formats` (rouge sur `'fr-FR'`, `undefined`, un formateur figé)** · `docs/audits/2026-12-17-traductions.md` · geste : aucun.
+- **17 déc. · Republier simple** : feuille en 3 écrans (article · ordre dessiné · suivi, « Fait » relu sur la commande) ; éditeur photo comme Photos, filigrane montré jamais enlevé · `2026-12-17-republier-simple.md` · geste : aucun.
+
+### Déplacé de CLAUDE.md §9 le 17 déc. (capte-tout), tel quel
+- **17 déc. · Automatismes clairs (automatismes-clairs-17dec)** : un interrupteur par automatisme (groupes du panneau + « Vendu ailleurs »), allumer = feuille guidée (maintenant, gardes, « Allumer »), journal du robot + la trace serveur de #2066 (« Aujourd'hui », dernier geste, journal filtré) ; plancher prouvé (`audit-automatismes-clairs`) · `2026-12-17-automatismes-clairs.md` · geste : aucun.
+
+### « Extension servie », suite déplacée de CLAUDE.md §9 le 18 déc. (telle quelle, claude/extension-trio-18dec)
+
+15 déc. : 5.663 = 5.655 + republier en brouillon à valider ; 5.655 = 5.653 + iPhone : tout petit panneau, robot des bordereaux ; 5.653 = 5.652 + favoris : premier message tout de suite, puis 1 à 2 min ; 5.652 = 5.651 + N° qui suit l’article ; 5.651 = 5.650 + favoris : lot de l'agent, robot des favoris ; 5.650 = 5.649 + observateur des recettes (lecture seule ; 5.647–5.649 de sa branche jamais servies) ; 14 déc. : 5.649 = 5.648 + 5.646 + point des achats appris ; 5.648 = 5.647 + Orion lit toutes les annonces ; 5.646 = 5.645 + panneau sobre ; 5.645 = 5.643 + point des achats appris ; 5.647 = 5.643 + automatismes réparés (favoris, republication, offres, baisses, cadence, coupures, captures) ; 13 déc. : 5.643 = 5.642 + boîte Leboncoin, catégories par chemin ; 12 déc. : 5.642 = 5.635 + Leboncoin republié sans Vinted, « J'aime » Vestiaire dans la fenêtre de Vinted (refus 400 repris), brouillon qui attend sa mise en ligne sous l'écran (5.627 et 5.640 jamais servies) ; 5.635 = 5.634 + abonnement fini ⇒ plus d’action (5.628 jamais servie) ; 5.634 = 5.633 + écritures identiques sautées (données propres) ; 5.633 = 5.631 + panneau simple (`panneausimple`) ; 5.631 = 5.625 + moteur robuste (5.626 jamais servie) ;
+
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 18 déc. (taille du fichier, claude/favoris-regressions-18dec)
+
+- **17 déc. · Capte tout (ext. 5.692 `captetout`)** : évaluations (pages vues + résumé, fusion), abonnés, ses favoris, restrictions, badges captés en PASSIF ; « Vu sur Vinted » dans Santé des comptes · `2026-12-17-capte-tout.md` · geste : installer 5.693.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 18 déc. (taille)
+- **17 déc. · L'onglet d'un site en cases carrées** : un nombre vivant par case (propriétaires existants, « — » = pas su), taille fixe, rien ne bouge · `2026-12-17-sites-et-vinted.md`
+
+
+## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/inscription-connexion-18dec)
+## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/confort-annonce-18dec)
+## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/publier-extension-18dec)
+
+- **17 déc. · Republier simple** : feuille en 3 écrans (article · ordre dessiné · suivi, « Fait » relu sur la commande) ; éditeur photo comme Photos, filigrane montré jamais enlevé · `2026-12-17-republier-simple.md` · geste : aucun.
+
+- **17 déc. · Automatismes clairs (automatismes-clairs-17dec)** : un interrupteur par automatisme (groupes du panneau + « Vendu ailleurs »), allumer = feuille guidée (maintenant, gardes, « Allumer »), journal du robot + la trace serveur de #2066 (« Aujourd'hui », dernier geste, journal filtré) ; plancher prouvé (`audit-automatismes-clairs`) · `2026-12-17-automatismes-clairs.md` · geste : aucun.
+
+
+## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/scanner-colis-18dec)
+
+- **17 déc. · Republier simple** : feuille en 3 écrans (article · ordre dessiné · suivi, « Fait » relu sur la commande) ; éditeur photo comme Photos, filigrane montré jamais enlevé · `2026-12-17-republier-simple.md` · geste : aucun.
+## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/anti-abus-18dec)
+### Déplacé de CLAUDE.md §9 le 18 déc. (tel quel)
+## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/lancement-corrections-18dec)
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 18 déc. (taille, fusion de claude/regressions-vintex-18dec)
+- **17 déc. · Morceau raté, même version ⇒ 1 rechargement muet ; 1 carte par page ; /assets/ absent ⇒ 404 no-store** · `2026-12-17-urgence-ecran.md`
+- **17 déc. · Extension cohérente (5.691.0, `etatunique` + `filtrestatut`) : UN état (`lienVrm`/`etatExtension` : robot, panneau, fenêtre, Accueil disent pareil, « pas su » jamais « connecte-toi ») ; le paquet se lit sur le PAQUET (`PAQUET_EXT`, jamais `typeof browser`, que Chrome expose aussi : l'ordinateur recevait le paquet Orion) ; filtre de statut sans case cochée d'office, « Tout » remet à zéro, retenu par site** · `docs/passation/2026-12-17-extension-coherente.md` · geste : télécharger https://vrm.center/VRM-extension.zip une fois (la 5.676 propose encore Orion).
+### Ligne déplacée de CLAUDE.md §9 le 18 déc. (telle quelle)
+## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/confort-annonce-18dec, fusion de main)
+## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/pilotage-admin-18dec)
+## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/stats-comme-journee-18dec)
+## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/sans-photoroom-18dec)
+(Ligne de CLAUDE.md §9 déplacée telle quelle le 18 déc., taille du fichier :)
+- **17 déc. · Traductions : montants (`montant()` par Intl, « €183.00 » en anglais, l'euro jamais converti), 427 dates/nombres sur `localeCourante()` (plus `'fr-FR'` ni la langue du navigateur), titre « Achats » ; garde `audit-traduction-formats` (rouge sur `'fr-FR'`, `undefined`, un formateur figé)** · `docs/audits/2026-12-17-traductions.md` · geste : aucun.
+## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/rangees-articles-18dec)
+## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/publier-relier-gestes-18dec)
+- **16 déc. · Traits d'union : « tnum » retiré de `body` et des conteneurs de texte** (« e - mail ») ; gardé sur les nombres · `historique-interface-stock.md` · banc `traits-union` · geste : aucun.
+## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/veille-chiffres-silence-18dec)
+<!-- Déplacé tel quel de CLAUDE.md §9 le 17 déc. (lot studio-suite, CLAUDE.md sous 60 Ko) -->
+### Extension servie — du 12 au 14 déc. (déplacé tel quel de CLAUDE.md §9 le 17 déc.)
+14 déc. : 5.649 = 5.648 + 5.646 + point des achats appris ; 5.648 = 5.647 + Orion lit toutes les annonces ; 5.646 = 5.645 + panneau sobre ; 5.645 = 5.643 + point des achats appris ; 5.647 = 5.643 + automatismes réparés (favoris, republication, offres, baisses, cadence, coupures, captures) ; 13 déc. : 5.643 = 5.642 + boîte Leboncoin, catégories par chemin ; 12 déc. : 5.642 = 5.635 + Leboncoin republié sans Vinted, « J'aime » Vestiaire dans la fenêtre de Vinted (refus 400 repris), brouillon qui attend sa mise en ligne sous l'écran (5.627 et 5.640 jamais servies) ; 5.635 = 5.634 + abonnement fini ⇒ plus d’action (5.628 jamais servie) ; 5.634 = 5.633 + écritures identiques sautées (données propres) ; 5.633 = 5.631 + panneau simple (`panneausimple`) ; 5.631 = 5.625 + moteur robuste (5.626 jamais servie) ; 5.625 = 5.624 + gris faible du panneau en clair = celui de l’app (#6E6E76, mode-clair) ; 5.624 = 5.622 + état des dates de versement (`datesetat`) ; 5.622 republier clair ; 5.620 = 5.619 (robot relié + Kops, sur 5.618 colis déduits) + studio photo (`marquetoutes`, codée en 5.603) + Vestiaire comme Vinted (N° sur les pages, acheteurs ; codée en 5.610)
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/actions-groupees-17dec)
+
+### Lignes de CLAUDE.md §9 déplacées le 18 déc. (train)
+- **18 déc. · Republier et modifier comme Vintex : le jeton de la PAGE d'abord (ext. 5.695.0 ; 5.701.0 : une mise en ligne acceptée se suit par son identifiant, « Publiée · Vinted vérifie » puis « En ligne », jamais « à reprendre » ; `claude/regressions-vintex-18dec`)** : aucun chemin changé depuis la 5.583 ; mesuré `repub_csrf_entete` 17 / page 0 ⇒ jeton de la config de la page avant celui du fond ; la panne de ces jours = arrêts `deconnecte`/`moderation` (réparés par #2238/#2239) ; répondre et offres vérifiés. `2026-12-18-regressions-vintex.md`. Geste : installer 5.701.0 partout.
+- **18 déc. · Favoris Vinted : 0 régression du chemin depuis 5.568 (série de 5 verte sur 5.550/5.568/5.635/5.693) ; un 401 de la page ⇒ onglet rechargé, demande refaite 1 fois (ext. 5.694)** · `2026-12-18-favoris-regressions.md` · geste : 5.694 dans CHAQUE Chrome.
+- **18 déc. · Trio d'extension en UNE version, 5.693.0** (`claude/extension-trio-18dec`) : favoris (#2229), Orion (#2231), capte tout (#2230) fusionnés ; 5.690–5.692 jamais servies, toutes leurs capacités à 5.693.0 · lignes ci-dessous · geste : installer 5.693.0 (Chrome : `VRM-extension.zip` ; iPhone : `VRM-Orion-dossier.zip`).
+- **18 déc. · Annonces : les ventes vues par e-mail (la liste de Ventes publiée par la coque) — reliées par photo ou n° de transaction, « à confirmer » compris, sinon visibles seules, un toucher ouvre SA fiche** · `2026-12-18-ventes-email-annonces.md` · Geste : aucun.
+- **18 déc. · Scanner de colis (Aujourd'hui)** : plusieurs codes par étiquette, QR en négatif, caméra ouverte une fois et rendue (résultat, arrière-plan, fermeture), plus de zoom seul ; ventes sans n° rangé reconnues par les codes-barres de LEUR PDF (égalité, unicité). `2026-12-18-scanner-colis.md`. Geste : aucun.
+- **18 déc. · Revue de lancement, points 4, 5, 8, 9, 11** : webhook Stripe = 12 événements (une liste), vitrine ≠ base ⇒ alerte, aide = version servie, sous-traitants réels · `2026-12-18-lancement-corrections.md`. Geste : cocher les 12 événements chez Stripe.
+- **18 déc. · Inscription : lien touché ailleurs ⇒ l'app se connecte seule au retour ; lien déjà servi ⇒ « connecte-toi » ; compte pas confirmé ⇒ code neuf envoyé seul** (mesuré : 0 compte non confirmé ; l'e-mail du 12 déc. n'avait qu'un lien). `2026-12-18-inscription-connexion.md`. Geste : SMTP Brevo, Redirect URLs, modèles (§4).
+- **18 déc. · Confort : 8 idées mesurées (7 existaient) + bandeau d'incident posé par Julien (`mode=annonce`)** : `2026-12-18-confort.md`. Geste : aucun.
+- **18 déc. · Communauté : « M’ajouter sur Discord ? » remplace tout message ; un code de groupe = une demande que le créateur confirme** (brouillons 066 et 067, PAS appliqués) ; Discord d’un autre visible seulement après Oui. `2026-12-18-communaute-discord.md`, modération du serveur : `2026-12-18-discord-moderation.md`. Geste : coller 066 puis 067.
+- **18 déc. · Statistiques « comme Ma journée » au téléphone (stats-comme-journee)** : Semaine · Mois · Année ; « Combien j’ai vendu ? » en grand + bâtons, puis une question par carte (gagné, délai, ce qui part vite, où, quel compte), sa feuille ; mêmes règles, aucun chiffre neuf ; l’ordinateur inchangé. `2026-12-18-stats-comme-journee.md`. Geste : aucun.
+- **18 déc. · Détourage sans clé (ext. 5.690.0)** : Photoroom retiré partout (carte, route, extension) ; Studio photo : tuto, choix oui/non, fond au choix, détourage local + bords affinés ; banc des modèles · `2026-12-18-sans-cle-detourage.md` · geste : installer l'extension.
+- **18 déc. · Chat d'aide** : vendeur ↔ Julien, sans IA, filtre de politesse. `2026-12-18-chat-aide.md`. Geste : aucun.
+- **18 déc. · Kops et V-Tools lus par REQUÊTES, plus aucun pilotage (ext. 5.702.0, 5.700 jamais servie)** : badge + carte « Lire Kops ? » sur l'icône, robot sans recharger, pages suivantes par la même requête, conversations par compte dans Messages, achats sous LEUR compte. `2026-12-18-kops-requetes.md`. Geste : installer, ouvrir Kops, « Autoriser ».
+- **18 déc. · Mails au kit VRM.center de Julien (noir, « vous ») : remplace le « en blanc » du 11 déc.** ; 12 modèles Supabase, facture/avoir, tous les mails du serveur (5 langues) · `2026-12-18-kit-mails.md`. Geste : recoller les 12 modèles.
+- **18 déc. · Cases des articles comme Kops (`rangees-articles`)** : prix · compte (si plusieurs) sous le titre, une ligne, « il y a 4 h » ; Achats « Liste » en colonnes Kops ; aucun point sur une vente. `2026-12-18-rangees-articles.md`. Geste : aucun.
+- **18 déc. · Publier, relier, gestes (audit d'usage n°2, 3, 5, 6, 8)** : « Préparer sur eBay » ferme la fiche ; Leboncoin « En file » lu dans la file ; fiche « Acheté X € ? · C’est le même » (très probable, SON toucher), « Achat — » ⇒ Relier ; série : sûrs d'abord · `2026-12-18-publier-relier-gestes.md` · geste : valider les captures.
+- **18 déc. · Republier à la main : UN écran de trois pas (photos ✓ · « Ouvrir sur Vinted » l'ancienne · « Ouvrir Vinted ») ; ⚠️ Julien : « ça ne doit même pas me proposer une annonce à relier » ⇒ AUCUNE liste ni question, la nouvelle retrouvée SEULE par la marque (« Annonce republiée retrouvée · N° · Bravo »), l'ancienne encore en ligne ⇒ « Supprimée ? » Oui / Non** · `docs/passation/2026-12-18-republier-main-simple.md` · geste : aucun.
+- **18 déc. · Publier l'extension (Chrome, Edge, Safari)** : fiches à jour (Edge recopiée), refus probables + correctifs (consentement avant l'envoi des jetons Vinted d'abord), Safari pas maintenant. `2026-12-18-publier-extension.md`. Geste : editeur.js, puis les pas à pas.
+- **18 déc. · Anti-abus (`claude/anti-abus-18dec`)** : freins serveur (QR par IP, points relais, notification d'essai, renouvellement Vinted ; `audit-anti-abus`) ; brouillon 062 NON appliqué (plafonds de `app_data` : 20 Mo/ligne, 100 000 lignes, 500 Mo par vendeur ; freins de l'accompagnement ; `audit-anti-abus-base`). `2026-12-18-anti-abus.md`. Geste : réglages Supabase/Vercel/Stripe, puis la 062.
+- **18 déc. · Relier : de vraies suggestions** : même marque + un mot du modèle (rien de contraire), les plus récents d'abord (en ligne / retiré aujourd'hui en tête), 5 au plus, « Voir tout » + recherche ; SON toucher relie · `2026-12-18-relier-achat-suggestions.md` · geste : aucun.
+- **18 déc. · Vendu sur un site ⇒ « à retirer sur les autres », dès l'e-mail (vendue-retirer-partout)** : UNE notification par vente (« Vendu : N°125 · … » / « À retirer sur Leboncoin, eBay · vu par e-mail : ouvre Vinted pour confirmer », « à vérifier » quand « en ligne » n'est pas prouvé) ; ventes Leboncoin / eBay sûres par e-mail branchées ; ligne `vrm_vendu_email` jointe par l'app (prouvée ⇒ `items`, vue par e-mail ⇒ `pasSurs`, rien d'auto). ⚠️ `ebay_tokens_vendu_direct` illisible par l'app depuis 058. `2026-12-18-vendue-retirer-partout.md`. Geste : aucun.
+- **18 déc. · « Pilotage » (propriétaire seul) + « Aider à améliorer VRM » (allumé, coupable d'un toucher)** : usage par jour sous pseudonyme, jamais un contenu ; favoris → vente par identité · `2026-12-18-pilotage-admin.md` · Geste : appliquer la migration 062.
+- **18 déc. · Les contrôles internes (veille des chiffres, contrôle de nuit) ne font PLUS JAMAIS de notification ni de carte de Ma journée** (Julien : « encore un truc de débile ») ; `CATS_SILENCIEUSES` dans `api/_lib/push.js`, lus en silence dans « Tout va bien ? » ; le CA de juin « baissé » = ventes Pro pas encore lues sur un appareil, pas une perte · `2026-12-18-controles-silencieux.md` · geste : aucun.
+- **18 déc. · Factures Pro : SEULE la vente dont l'e-mail VIENT d'arriver part seule** (`seulement`, 15 min, date d'origine comprise) ; passage complet, arriéré, ancienne vente « pas prouvée », avoirs : son toucher (« À envoyer ») ; pg_cron `vrm-factures` désactivée, ne pas la réactiver · `2026-12-18-factures-seulement-nouvelle.md` · geste : aucun.
+- **17 déc. · Favoris : Vestiaire ouvre la conversation comme SA page (400 mesuré à `chat/channel`), « envoyé » seulement relu ; Vinted : l'arrêt « déconnecté » tombe sur une lecture normale, « VRM attend » ≠ « Vinted refuse » (vrai 4xx seulement), ext. 5.690** · `docs/passation/2026-12-17-favoris-marchent.md` · geste : 5.693 dans SON Chrome (il était en 5.635), ouvrir UN j'aime dans la cloche Vestiaire, puis Envoyer.
+- **17 déc. · Orion relit toutes ses annonces : le relais pose le jeton CSRF de la PAGE (celui du fond pouvait être périmé : profil, dressing, commandes « statut 0 » mesurés sur son iPhone) ; un refus se note avec son statut ; faits « moderation » d'avant filtrés et retirés ; phrase du robot entière (ext. 5.691)** · `2026-12-17-orion-annonces.md` · geste : installer 5.693.0 (iPhone : `VRM-Orion-dossier.zip`).
+- **17 déc. · Studio : après le filigrane, « Préparer l'annonce » (seul plein) ou « Plus tard » ; la fiche existe dès la marque posée (`surFiche`), le rangement réseau des photos ne bloque plus l'écran « 8 sur 8 » ; « En préparation · N » à l'accueil du studio (reprend la fiche sur ce qui manque)** · `docs/passation/2026-12-17-studio-suite.md` · banc `studio-suite` · geste : aucun.
+- **17 déc. · Prix : une écriture, avec centimes (`montant()`), héros compris ; Argent, fiche, Achats retouchés** · `2026-12-17-argent-fiche-achats.md` · geste : aucun.
+- **17 déc. · « Vendre partout, 1 fiche » (vendre-partout, ext. 5.677.0 `partoutfiche`)** : la tuile « Publier » de la fiche ⇒ Leboncoin, Vestiaire (file par site, porte `publierpartout`) et eBay (brouillon `VRM-{N°}`) d'un toucher, catégorie dans l'arbre du site, « Il manque » nommé ; fiche à part `vrm_partout_fiches` · `2026-12-17-vendre-partout.md` · geste : installer 5.677.0.
+- **17 déc. · Forme d'attente : le vrai titre, ses ronds et SA barre du bas (notée sur l'appareil, `vrm_barre_dessin`) dès la première image (`public/demarrage-titres.js`, fabriqué par `audit-demarrage-titres`) ; lignes et chiffres restent gris ; banc ouverture T1 (± 1 px) ; formes remesurées (squelette-a-sa-place ± 4 px), Sites · Comptes et onglets d'état touchables pendant l'attente** · `2026-12-17-squelette-entete.md` · geste : aucun.
+- **17 déc. · Ouverture instantanée après une mise en ligne : la copie d'un écran prise par la version d'avant se montre si chacune de ses feuilles existe ici sous le même nom de morceau (`data-css-noms`) et même table de drapeaux — posées d'ici ; sinon l'attente** · `2026-12-17-ouverture-instantanee.md` · geste : aucun.
+- **17 déc. · Objectif du mois : anneau sur Aujourd'hui** (reste à faire, %, jours ; couverture nommée sans « ≥ » ; feuille ; tuile fixe 120 px ; barre fine sous CA retirée) · `2026-12-17-objectif-mois.md` · geste : aucun.
+- **17 déc. · Actions groupées (Annonces)** : Sélectionner, Baisser · Republier · Masquer · Modifier ; porte + file, plancher jamais franchi, aucune suppression · `2026-12-17-actions-groupees.md`.
+## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/lancement-decisions-18dec)
+
+- **17 déc. · L'onglet d'un site en cases carrées** : un nombre vivant par case (propriétaires existants, « — » = pas su), taille fixe, rien ne bouge · `2026-12-17-sites-et-vinted.md`
+- **17 déc. · Annonce publiée sans filigrane : « N° posé tout seul » (décision de Julien)** : plus de question ni de feuille « VRM propose le N° » ; le prochain N° libre, lu et changé dans la fiche ; un N° posé ne change jamais · `2026-12-17-sans-filigrane-seul.md` · geste : aucun.
+- **17 déc. · « Mes sites »** : un site, son état lu (pas su ≠ pas relié), UN geste ; Menu, premiers pas, Aujourd'hui (« × » pour de bon), onglet vide ⇒ « Relier » · `2026-12-17-sites-et-vinted.md`
+- **17 déc. · Traductions : montants (`montant()` par Intl, « €183.00 » en anglais, l'euro jamais converti), 427 dates/nombres sur `localeCourante()` (plus `'fr-FR'` ni la langue du navigateur), titre « Achats » ; garde `audit-traduction-formats` (rouge sur `'fr-FR'`, `undefined`, un formateur figé)** · `docs/audits/2026-12-17-traductions.md` · geste : aucun.
+<!-- déplacé tel quel de CLAUDE.md §9 le 18 déc. (taille < 60 Ko) -->
+### Ligne déplacée telle quelle de CLAUDE.md §9 le 18 déc. (taille)
+- **17 déc. · Republier simple** : feuille en 3 écrans (article · ordre dessiné · suivi, « Fait » relu sur la commande) ; éditeur photo comme Photos, filigrane montré jamais enlevé · `2026-12-17-republier-simple.md` · geste : aucun.
+
+- **17 déc. · Traductions : montants (`montant()` par Intl, « €183.00 » en anglais, l'euro jamais converti), 427 dates/nombres sur `localeCourante()` (plus `'fr-FR'` ni la langue du navigateur), titre « Achats » ; garde `audit-traduction-formats` (rouge sur `'fr-FR'`, `undefined`, un formateur figé)** · `docs/audits/2026-12-17-traductions.md` · geste : aucun.
+
+### Extension servie — du 12 au 17 déc. (déplacé tel quel de CLAUDE.md §9 le 19 déc., train 2)
+17 déc. : 5.684 = 5.683 + le robot dit chaque envoi, commandes relues seules sur Orion ; 5.683 = 5.677 + alerte de modération retirée ; 5.677 = 5.676 + plus de « modéré » sur une absence sans ventes relues ; 16 déc. : 5.676 = 5.670 + boîte de messages apprise de la page ; 5.670 = 5.667 + le robot dit tout ; 5.667 = 5.666 + « N° reconnu », ancienne encore en ligne, « relié par … » ; 5.666 = 5.665 + publier préparé, robot, « Valider » refusé ne coince plus ; 5.665 = 5.664 + republier sur Leboncoin (toutes catégories) et eBay sans frais ; 5.664 = 5.663 + republier à la main : photo tournée sans coins blancs, rotation et zoom nets ; 15 déc. : 5.663 = 5.655 + republier en brouillon à valider ; 5.655 = 5.653 + iPhone : tout petit panneau, robot des bordereaux ; 5.653 = 5.652 + favoris : premier message tout de suite, puis 1 à 2 min ; 5.652 = 5.651 + N° qui suit l’article ; 5.651 = 5.650 + favoris : lot de l'agent, robot des favoris ; 5.650 = 5.649 + observateur des recettes (lecture seule ; 5.647–5.649 de sa branche jamais servies) ; 14 déc. : 5.649 = 5.648 + 5.646 + point des achats appris ; 5.648 = 5.647 + Orion lit toutes les annonces ; 5.646 = 5.645 + panneau sobre ; 5.645 = 5.643 + point des achats appris ; 5.647 = 5.643 + automatismes réparés (favoris, republication, offres, baisses, cadence, coupures, captures) ; 13 déc. : 5.643 = 5.642 + boîte Leboncoin, catégories par chemin ; 12 déc. : 5.642 = 5.635 + Leboncoin republié sans Vinted, « J'aime » Vestiaire dans la fenêtre de Vinted (refus 400 repris), brouillon qui attend sa mise en ligne sous l'écran (5.627 et 5.640 jamais servies) ; 5.635 = 5.634 + abonnement fini ⇒ plus d’action (5.628 jamais servie) ; 5.634 = 5.633 + écritures identiques sautées (données propres) ; 5.633 = 5.631 + panneau simple (`panneausimple`) ; 5.631 = 5.625 + moteur robuste (5.626 jamais servie) ;
+
+### Installer l’extension — du 15 au 17 déc. (déplacé tel quel de CLAUDE.md §9 le 19 déc., train 2)
+17 déc. : robot qui dit chaque envoi, commandes relues sur Orion ; modération retirée ; 16 déc. : N° reconnu, ancienne annonce signalée, « relié par … » ; publier préparé, « Valider » refusé ne coince plus ; republier sur Leboncoin et eBay ; republier à la main sans coins blancs, photos nettes ; 15 déc. : brouillon à valider ; iPhone tout petit panneau, robot des bordereaux ; favoris tout de suite, puis 1 à 2 min ; N° qui suit l’article ; favoris en lot, le robot dit tout ; observateur des recettes ;
+
+### Lignes de CLAUDE.md §9 déplacées telles quelles le 19 déc. (train 2, taille < 60 Ko)
+- **18 déc. · Revue des experts B4/B5** : l'offre publique en UNE phrase (`src/offrePublique.js`, `audit-offre-publique`) ; `parcours-iphone` joue le VRAI design du téléphone, vert ici (CI : WebKit, non bloquant). `2026-12-18-parcours-iphone-vert.md`. Geste : aucun.
+- **18 déc. · Train du 18 déc. (`claude/train-18dec`, ext. 5.703.0)** : 43 lots fusionnés en une fois (#2181 à #2260, dont #2229–#2231 par #2238) ; #2214 (en-tête de Ventes et Annonces, en conflit avec main) et #2253 (chat d'aide : la route d'un vendeur lit la ligne `aide_chat_suivi` du propriétaire, rouge à `audit-cloisonnement`) laissés de côté ; l'onglet d'un site garde les cases carrées de main (#2224 n'y applique que « Plus », ⊞ et Aujourd'hui) ; une ligne par lot : `historique-divers.md`, « Lignes de CLAUDE.md §9 déplacées le 18 déc. (train) » · geste : installer 5.703.0.
+- **18 déc. · Décisions de lancement (« applique tout »)** : CA déclaré/URSSAF au PRIX DE VENTE sur eBay et Vestiaire, frais en charges (`caLigne`, `caBrutVc` ; remplace « versé » du 3 oct. pour eux) ; langue FIGÉE en français (`CHOIX_LANGUE_OUVERT`) ; vendu ailleurs ⇒ jamais compté deux fois ; un compte neuf voit UNE carte d'accueil. `2026-12-18-lancement-decisions.md`. Geste : aucun.
+- **18 déc. · eBay en direct allumé par défaut, sa demande** : à la connexion et par la veille de l'heure (une fois par compte, SON jeton) ; SON « éteint » jamais rallumé ; raté ⇒ réessayé l'heure d'après ; filet 15 min/heure gardé. `historique-ebay.md` (fin), `audit-ebay-direct-defaut`. Geste : aucun.

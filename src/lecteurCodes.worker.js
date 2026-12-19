@@ -13,12 +13,10 @@
 // ════════════════════════════════════════════════════════════════════════════
 import { readBarcodes, prepareZXingModule } from 'zxing-wasm/reader';
 import wasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url';
+import { OPTIONS_LECTEUR, OPTIONS_PAGE, imagePlate } from './lecteurCodesOptions.js';
 
-// Les formats IMPRIMÉS sur les étiquettes (Code 128 : Mondial Relay, Chronopost, Colissimo, Vinted Go ;
-// DataMatrix : Chronopost, DPD ; QR : Vinted Go, Relais Colis), plus EAN-13 (la boîte : « pas un n° de
-// suivi », dit) et les 1D bon marché déjà lus avant (Code 39, ITF). Chaque format 2D en plus coûte cher.
-const FORMATS = ['Code128', 'DataMatrix', 'QRCode', 'EAN13', 'Code39', 'ITF'];
-const OPTIONS = { formats: FORMATS, tryHarder: true, tryRotate: true, tryInvert: false, tryDownscale: true, maxNumberOfSymbols: 1, textMode: 'Plain' };
+// Les formats et réglages : src/lecteurCodesOptions.js (18 déc. : plusieurs codes par image, négatif essayé — mesuré là).
+const OPTIONS = OPTIONS_LECTEUR;
 
 const pret = (async () => {
   prepareZXingModule({ overrides: { locateFile: (p, prefix) => (p.endsWith('.wasm') ? new URL(wasmUrl, self.location.href).href : prefix + p) }, fireImmediately: true });
@@ -42,14 +40,16 @@ self.onmessage = async (ev) => {
   const d = ev.data || {};
   if (d.type === 'prechauffer') { try { await pret; self.postMessage({ type: 'pret', offscreen }); } catch (e) { self.postMessage({ type: 'echec', raison: String((e && e.message) || e) }); } return; }
   const t0 = performance.now();
-  let vals = [];
+  let vals = [], plat = false;
   try {
     await pret;
     const img = d.bitmap ? pixelsDe(d.bitmap, d.w, d.h) : { width: d.w, height: d.h, data: new Uint8ClampedArray(d.buf) };
-    const r = await readBarcodes(img, OPTIONS);
-    vals = (r || []).filter((x) => x && x.isValid && x.text).map((x) => x.text);
+    // (18 déc.) Une image sans aucun contraste (noire) est DITE : le fil de l'écran essaie alors l'autre découpe.
+    plat = imagePlate(img.data, img.width, img.height);
+    const r = plat ? [] : await readBarcodes(img, d.tous ? OPTIONS_PAGE : OPTIONS);
+    vals = [...new Set((r || []).filter((x) => x && x.isValid && x.text).map((x) => x.text))];
   } catch (_) { vals = []; }
   // Le tampon revient (transféré) : le fil de l'écran le réutilise, aucune allocation par image.
-  if (d.buf) self.postMessage({ id: d.id, vals, ms: performance.now() - t0, buf: d.buf }, [d.buf]);
-  else self.postMessage({ id: d.id, vals, ms: performance.now() - t0 });
+  if (d.buf) self.postMessage({ id: d.id, vals, plat, ms: performance.now() - t0, buf: d.buf }, [d.buf]);
+  else self.postMessage({ id: d.id, vals, plat, ms: performance.now() - t0 });
 };

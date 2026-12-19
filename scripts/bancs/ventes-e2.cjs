@@ -257,7 +257,9 @@ const ANNUL = async (pg) => {
   const v4 = await pg.locator('[data-arg-v4-stats]:visible').count();
   if (v4) {
     const f = await pg.getAttribute('[data-arg-v4-stats]', 'data-sv-v4-fenetre');
-    if (f !== '30') throw new Error(`Statistiques (v4) n'est pas sur la fenêtre de 30 j : ${f}`);
+    // (18 déc., stats-comme-journee) Le téléphone est sur Semaine · Mois · Année (Mois par défaut) ; la feuille « Toutes les
+    // statistiques » (`data-sv-v4-page="comptes"`) garde SA fenêtre de 30 j, jugée juste dessous comme avant.
+    if (f !== 'mois') throw new Error(`Statistiques (v4) n'est pas sur le Mois par défaut : ${f}`);
     await pg.locator('[data-arg-v4-stats] [data-sv-v4-page="comptes"]').first().click({ timeout: 20000 });
     await pg.waitForSelector('[data-stats-v4-detail] [data-sv-periode]', { timeout: 25000 });
   }

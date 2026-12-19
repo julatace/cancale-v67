@@ -21,6 +21,11 @@
 //    compte Vestiaire) — jamais deviné : inconnu ⇒ '' (rien d'écrit plutôt
 //    qu'un faux, §5).
 
+// francais-differe: repli dire   (17 déc. : le français est dans le code, sa clé n'a rien à faire au démarrage)
+import { tr, trOu } from './i18n/index.js';
+// (17 déc., traductions) un texte dans la langue de l'app, lu à l'APPEL ; une clé pas chargée (module lu hors de l'app) ⇒ le français.
+const dire = (cle, fr) => trOu(cle, fr);
+
 export const PLATEFORMES = Object.freeze([
   Object.freeze({ id: 'vinted', nom: 'Vinted', logo: '/brands/vinted.svg' }),
   Object.freeze({ id: 'leboncoin', nom: 'Leboncoin', logo: '/brands/leboncoin.svg' }),
@@ -40,7 +45,7 @@ export const NOM_ONGLET = Object.freeze({ annonces: 'Annonces', ventes: 'Ventes'
 // [{ id, nom, court, logo }] — `id: 'toutes'` sans logo.
 export function optionsSelecteur({ site = null, sites = null, toutes = false } = {}) {
   const voit = (id) => !sites || (typeof sites.has === 'function' && sites.has(id)) || id === site;
-  const out = toutes ? [{ id: 'toutes', nom: 'Tous les sites', court: 'Tous', logo: '' }] : [];
+  const out = toutes ? [{ id: 'toutes', nom: dire('dv17.tousSites', 'Tous les sites'), court: dire('dv17.tous', 'Tous'), logo: '' }] : [];
   for (const p of PLATEFORMES) if (voit(p.id)) out.push({ id: p.id, nom: p.nom, court: p.nom, logo: p.logo });
   return out;
 }
@@ -82,7 +87,9 @@ export const ONGLET_SANS_DONNEE = Object.freeze({
 // → { manque, geste } ou null (site/onglet inconnu : on ne dit rien plutôt qu'un faux).
 export const ongletSansDonnee = (site, onglet) => {
   const s = ONGLET_SANS_DONNEE[site];
-  return (s && s[onglet]) || null;
+  const m = (s && s[onglet]) || null;
+  // la règle (le français) reste ONGLET_SANS_DONNEE ; la phrase affichée, dans la langue de l'app
+  return m && { manque: dire(`dv17.sd.${site}.${onglet}.m`, m.manque), geste: dire(`dv17.sd.${site}.${onglet}.g`, m.geste) };
 };
 
 // ── Le compte d'une vente, par identité ─────────────────────────────────────

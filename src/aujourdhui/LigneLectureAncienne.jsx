@@ -7,7 +7,7 @@
 // à chaque ouverture (§2.10). La règle et la source : la publication de la ligne de fraîcheur (src/fraicheur.js) — rien
 // n'est relu ici, rien n'est recalculé. Textes par tr().
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Groupe, Rangee } from '../natif/index.js';
 import { Actions, Pourquoi } from '../natif/Actions.jsx';
 import { fraicheurPubliee, suivreFraicheur } from '../fraicheurPublie.js';
@@ -17,7 +17,7 @@ import { lecturesAnciennes, aMontrer, ranger } from '../lectureAncienne.js';
 const CLE = 'vrm_lecture_ancienne_rangee';
 const lireRanges = () => { try { const v = JSON.parse(localStorage.getItem(CLE) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
 const ecrireRanges = (v) => { try { localStorage.setItem(CLE, JSON.stringify(v)); } catch (_) { /* rangée pour cette visite seulement */ } };
-const dateCourte = (ms) => { try { return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }); } catch (_) { return ''; } };
+const dateCourte = (ms) => { try { return new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' }); } catch (_) { return ''; } };
 
 export default function LigneLectureAncienne({ Icon = null }) {
   const [f, setF] = React.useState(() => fraicheurPubliee());

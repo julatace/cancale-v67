@@ -352,8 +352,8 @@ function Plateau({ t, W, H, portrait, court }) {
     const a = court ? [1.2, 3.7, 4.5] : [6.0, 8.4, 9.0];
     if (t >= a[0] && t < a[2] + 0.25) {
       const y1 = portrait ? L.titreY : L.titreY;
-      libres.push(<Mots key="tu1" texte="Tu ouvres VRM." t={t} t0={a[0]} tSortie={a[2]} couleur={K.muted} style={titreStyle(y1)} />);
-      libres.push(<Mots key="tu2" texte="Tu sais quoi faire." t={t} t0={a[1]} tSortie={a[2]} style={titreStyle(y1 + T * 1.12)} />);
+      libres.push(<Mots key="tu1" texte={tr('ta17.d.film.ouvres')} t={t} t0={a[0]} tSortie={a[2]} couleur={K.muted} style={titreStyle(y1)} />);
+      libres.push(<Mots key="tu2" texte={tr('ta17.d.film.sais')} t={t} t0={a[1]} tSortie={a[2]} style={titreStyle(y1 + T * 1.12)} />);
     }
   }
 
@@ -426,7 +426,7 @@ function Plateau({ t, W, H, portrait, court }) {
   // P9 — « Et tout le reste. » et quatre cartes.
   if (!court && t >= 28.0 && t < 30.85) {
     const out = seg(t, 30.5, 30.8);
-    libres.push(<div key="reste-t" style={{ opacity: 1 - out }}><Mots texte="Et tout le reste." t={t} t0={28.1} style={titreStyle(portrait ? 300 : 150)} /></div>);
+    libres.push(<div key="reste-t" style={{ opacity: 1 - out }}><Mots texte={tr('ta17.d.film.reste')} t={t} t0={28.1} style={titreStyle(portrait ? 300 : 150)} /></div>);
     const cartes = [
       ['Code de retrait', R.code, R.lieu, PLATEFORMES.vinted.point],
       ['Messages', `${DEMO.jour.messages.n} non lus`, DEMO.jour.messages.comptes.join(', '), null],
@@ -455,10 +455,10 @@ function Plateau({ t, W, H, portrait, court }) {
       const y = portrait ? 640 : 230;
       libres.push(<img key="logo-fin" src="/vrm-logo-v5-192.png" alt="" width="120" height="120" style={{ position: 'absolute', left: W / 2 - 60, top: y, width: 120, height: 120, borderRadius: 24,
         opacity: lp, transform: `scale(${mix(0.96, 1, lp).toFixed(4)})`, filter: lp < 1 ? `blur(${(6 * (1 - lp)).toFixed(2)}px)` : undefined }} />);
-      libres.push(<Mots key="f1" texte="Tu ouvres VRM." t={t} t0={tf[1]} couleur={K.muted} style={titreStyle(y + 170)} />);
-      libres.push(<Mots key="f2" texte="Tu sais quoi faire." t={t} t0={tf[2]} style={titreStyle(y + 170 + T * 1.12)} />);
+      libres.push(<Mots key="f1" texte={tr('ta17.d.film.ouvres')} t={t} t0={tf[1]} couleur={K.muted} style={titreStyle(y + 170)} />);
+      libres.push(<Mots key="f2" texte={tr('ta17.d.film.sais')} t={t} t0={tf[2]} style={titreStyle(y + 170 + T * 1.12)} />);
       libres.push(<Mots key="f3" texte="vrm.center" t={t} t0={tf[3]} style={titreStyle(y + 170 + T * 2.24 + 70, 40, { fontWeight: 600 })} />);
-      libres.push(<Mots key="f4" texte="Crée ton compte" t={t} t0={tf[3] + 0.15} couleur={K.muted} style={{ ...titreStyle(y + 170 + T * 2.24 + 130, 24), fontFamily: "'Inter',sans-serif", fontWeight: 400, letterSpacing: 0 }} />);
+      libres.push(<Mots key="f4" texte={tr('ta17.d.film.creer')} t={t} t0={tf[3] + 0.15} couleur={K.muted} style={{ ...titreStyle(y + 170 + T * 2.24 + 130, 24), fontFamily: "'Inter',sans-serif", fontWeight: 400, letterSpacing: 0 }} />);
     }
   }
 

@@ -1,3 +1,4 @@
+import { localeCourante } from '../i18n/index.js';
 // ═══════════════════════════════════════════════════════════════════════════
 // L'ABONNEMENT, LU DU SERVEUR — UNE règle d'affichage (8 nov., « abonnement
 // propre »). Julien : « des vendeurs vont payer — fais tout ».
@@ -30,7 +31,7 @@ export function joursAvant(finIso, maintenant = Date.now()) {
 }
 
 const dateCourte = (iso) => {
-  try { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }); } catch (_) { return ''; }
+  try { return new Date(iso).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }); } catch (_) { return ''; }
 };
 export const dansJours = (j) => j === 0 ? "aujourd'hui" : j === 1 ? 'demain' : `dans ${j} jours`;
 

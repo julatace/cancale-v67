@@ -44,7 +44,7 @@ export default {
   "popups.panne.titre": "Ich erreiche deine Daten nicht",
   "popups.panne.serveur": "Der Server antwortet nicht.",
   "popups.panne.rienPerdu": "Nichts ist verloren",
-  "popups.panne.lecture": ": Nur das Lesen schlägt fehl.",
+  "popups.panne.lecture": ": deine Daten sind sicher.",
   "popups.panne.vendeurLongue": "VRM ist {depuis} nicht erreichbar.",
   "popups.panne.vendeurRien": "Du musst nichts tun: VRM kümmert sich darum.",
   "popups.panne.codesPlusBas": "Deine Abholcodes bleiben unten lesbar.",

@@ -14,6 +14,24 @@
    ou de la copie (Messages, banc cases-fixes). Rien ne bouge à l'écran : le contenu est au même endroit. */
 .vrm-attente { display: flow-root; }
 .vrm-attente-cache { position: absolute; left: 0; right: 0; top: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+/* (17 déc., squelette-entete — « les parties fixes doivent être touchables, pas seulement dessinées ») Quand l'écran caché porte
+   une partie FIXE déjà montée (la rangée Sites · Comptes `.n-fsc-colle`, ou un bloc `[data-attente-tot]` ; src/AttenteEcran.jsx
+   pose `data-attente-tot`), l'hôte prend sa hauteur (toujours invisible), et cette partie est montrée et touchable À SA PLACE,
+   au-dessus du squelette, qui dessine la même forme dessous ; le reste attend. L'attente coupe ce qui dépasse le squelette : la
+   page ne s'allonge pas d'un écran invisible. */
+.vrm-attente[data-attente-tot] { overflow-y: clip; }
+/* L'hôte montré se place sur l'attente : elle reste le repère, même quand un écran la met en `static` (src/design/studio-paires.css,
+   Annonces à l'ordinateur, dès que « À faire » est monté — la rangée remontait de 79 px, banc parties-fixes-touchables P3).
+   Dans la MÊME couche (`vrm-premium`) : un `!important` d'une couche passe devant tout `!important` hors couche, quelle que soit
+   sa force — c'est la force du sélecteur qui tranche ensuite. */
+@layer vrm-premium { :root:root:root:root:root:root body .vrm-attente.vrm-attente[data-attente-tot] { position: relative !important; } }
+.vrm-attente[data-attente-tot] > .vrm-attente-cache { height: auto; overflow: visible; }
+/* les onglets d'état vrais sont montrés : ceux du squelette, dessous, se taisent (leurs pilules vides ne transparaissent pas) */
+.vrm-attente[data-attente-tot] > [data-squelette] [data-sq-onglets] { visibility: hidden; }
+.vrm-attente[data-attente-tot] > .vrm-attente-cache :is(.n-fsc-colle, [data-attente-tot]) { visibility: visible; pointer-events: auto; }
+.vrm-attente[data-attente-tot] > .vrm-attente-cache [data-attente-tot]:not(.n-fsc-colle) { position: relative; z-index: 1; }
+/* Leurs NOMBRES attendent encore (un « — » pendant la lecture dirait « pas su ») : la pastille vide, comme dans le squelette. */
+.vrm-attente[data-attente-tot] > .vrm-attente-cache [data-attente-tot] :is(.n-v3-tuile-valeur, .n-segmente-n) { color: transparent !important; }
 /* Il arrive d'UN bloc, en fondu (opacité seule : un transform décalerait les
    feuilles en position fixe). `backwards`, jamais `both` (index.html). */
 /* (25 nov., chargement propre) 140 ms (≤ 150 ms) : une section entière apparaît d'un coup, jamais élément par élément ;

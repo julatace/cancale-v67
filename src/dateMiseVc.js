@@ -1,3 +1,4 @@
+import { localeCourante } from './i18n/index.js';
 // ════════════════════════════════════════════════════════════════════════════
 //  VESTIAIRE : DEPUIS QUAND UN ARTICLE EST EN LIGNE (20 nov., lot lbc-vc-interesses, extension 5.410)
 //
@@ -21,6 +22,6 @@ export function phraseEnLigneVc(it, tr, langue = 'fr-FR') {
   const d = dateEnLigneVc(it);
   if (!d) return '';
   let jour = '';
-  try { jour = new Date(d.t).toLocaleDateString(langue, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Paris' }); } catch (_) { jour = new Date(d.t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Paris' }); }   // langue inconnue : le jour de Paris, jamais l'UTC
+  try { jour = new Date(d.t).toLocaleDateString(langue, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Paris' }); } catch (_) { jour = new Date(d.t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Paris' }); }   // langue inconnue : le jour de Paris, jamais l'UTC
   return d.exacte ? tr('vcDate.depuis', { jour }) : tr('vcDate.auMoins', { jour });
 }

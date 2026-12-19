@@ -86,7 +86,10 @@ function valeurExtension(ext) {
   if (ext.etat === 'passu') return tr('dm.etat.passu');
   return tr('dm.ext.absente');
 }
-function PageExtension({ ext, navExt, inst, pageExt, onBrancher, onDetails, onEbay, onImporter }) {
+// (17 déc., brancher-sites — audit UX S1.1) Les sites COCHÉS qui ne se lisent qu'avec l'extension (Vinted, Leboncoin, Vestiaire),
+// nommés un par un : un vendeur Leboncoin sait que SON site en a besoin (eBay reste dans « Sans l'extension, déjà »).
+const SITES_AVEC_EXTENSION = ['vinted', 'leboncoin', 'vestiaire'];
+function PageExtension({ ext, navExt, inst, pageExt, onBrancher, onDetails, onEbay, onImporter, sites = [] }) {
   const nom = NOM_NAV[inst.nav] || tr('dm.ext.ceNavigateur');
   // (12 déc., premier-contact) Les pas d'installation sont montrés ⇒ ils disent quoi faire : la phrase de la page Extension se
   // tait (mesuré sur iPhone : « Laisse VRM ouvert sur l'ordinateur » au-dessus de « Installe Orion » — deux ordres contraires).
@@ -94,6 +97,7 @@ function PageExtension({ ext, navExt, inst, pageExt, onBrancher, onDetails, onEb
   // l'ordinateur » se tait (elle le contredisait).
   const pasMontres = (inst.mode === 'orion' || inst.mode === 'orion-app') && ext.etat !== 'fait' && ext.etat !== 'inutile' && !(navExt && navExt.geste === 'brancher');
   const phrase = navExt && navExt.cle && !pasMontres ? tr(navExt.cle, navExt.vars || {}) : '';
+  const besoin = SITES_AVEC_EXTENSION.filter((x) => (sites || []).includes(x));
   return (
     <>
       <Groupe titre={tr('dm.ext.groupeIci')} attrs={{ 'data-dm-ext-etat': ext.etat, 'data-dm-ext-code': ext.code || '', 'data-dm-nav': inst.nav, 'data-dm-mode': inst.mode }}>
@@ -102,6 +106,12 @@ function PageExtension({ ext, navExt, inst, pageExt, onBrancher, onDetails, onEb
         {navExt && navExt.geste === 'brancher' && onBrancher ? <Rangee titre={tr('dm.ext.brancher')} fin="chevron" onClick={onBrancher} attrs={{ 'data-dm-brancher': '' }}/> : null}
         {onDetails ? <Rangee titre={tr('dm.ext.details')} fin="chevron" onClick={onDetails} attrs={{ 'data-dm-ext-details': '' }}/> : null}
       </Groupe>
+      {besoin.length ? (
+        <Groupe titre={tr('dm.ext.besoin.groupe')} attrs={{ 'data-dm-ext-besoin': besoin.join(',') }}>
+          {besoin.map((x) => <Rangee key={x} titre={NOM_SITE[x]} icone={<MarqueSite site={x} taille={24} forme="tuile"/>}
+            valeur={tr(ext.etat === 'fait' ? 'dm.ext.besoin.pret' : 'dm.ext.besoin.val')} valeurForte={ext.etat === 'fait'} attrs={{ 'data-dm-ext-site': x }}/>)}
+        </Groupe>
+      ) : null}
       {ext.etat !== 'fait' ? <SansExtension onEbay={onEbay} onImporter={onImporter}/> : null}
     </>
   );
@@ -255,7 +265,7 @@ export default function Demarrage({
     : etape === 'comptes' && ebaySeul ? tr('dm.comptes.phraseEbay') : tr('dm.' + etape + '.phrase');
   // « Passer » : toujours là sur une étape (jamais bloquant), sauf quand le plein fait déjà la même chose (« Continuer »).
   const passer = etape && etape !== 'pret' && (plein.href || plein.geste || (etape === 'extension' && navExt && navExt.geste === 'brancher') || (etape === 'plateformes'))
-    ? <Bouton variante="texte" onClick={() => aller(suivante)} attrs={{ 'data-pn-continuer': '', 'data-dm-passer': '' }}>{etape === 'plateformes' ? tr('dm.passer') : fait(etats[etape]) || (etape === 'extension' && fait(ext)) ? tr('dm.continuer') : tr('dm.passer')}</Bouton>
+    ? <Bouton variante="texte" onClick={() => aller(suivante)} attrs={{ 'data-pn-continuer': '', 'data-dm-passer': '' }}>{etape === 'plateformes' ? tr('dm.passer') : fait(etats[etape]) || (etape === 'extension' && fait(ext)) ? tr('dm.continuer') : etape === 'extension' && sites.some((x) => x === 'leboncoin' || x === 'vestiaire') ? tr('dm.plusTard') : tr('dm.passer')}</Bouton>
     : null;
 
   return (
@@ -280,7 +290,7 @@ export default function Demarrage({
           {phrase ? <p className="dm-phrase">{phrase}</p> : null}
           {!etape ? <Sommaire etats={etats} aFaire={A_FAIRE} ebaySeul={ebaySeul} onAller={aller} onExemple={onExemple}/> : null}
           {etape === 'plateformes' ? <PagePlateformes choix={choix} setChoix={setChoix} erreur={erreur}/> : null}
-          {etape === 'extension' ? <PageExtension ext={ext} navExt={navExt} inst={inst} pageExt={pageExt} onBrancher={onBrancher} onDetails={onDetailsExtension} onEbay={onEbay} onImporter={onImporter}/> : null}
+          {etape === 'extension' ? <PageExtension sites={sites} ext={ext} navExt={navExt} inst={inst} pageExt={pageExt} onBrancher={onBrancher} onDetails={onDetailsExtension} onEbay={onEbay} onImporter={onImporter}/> : null}
           {etape === 'comptes' ? <PageComptes sites={sites} captes={captes} ouOuvrir={ouOuvrir} onEbay={onEbay}/> : null}
           {etape === 'etiquetage' ? <div className="dm-etiquetage" data-dm-etiquetage={etats.etiquetage ? etats.etiquetage.etat : ''}>{etiquetage}</div> : null}
           {etape === 'historique' ? <PageHistorique h={etats.historique}/> : null}

@@ -123,9 +123,15 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
       const cases = await o.pg.evaluate(() => { const c = document.querySelector('.n-poussee.n-fiche [data-fd-v4-cases]'); return c ? c.innerText.replace(/[\s\u202f]/g, '') : null; });
       dire(!!prixListe && !!cases && cases.includes(prixListe), `${v} · B8 Fiche d'un achat · le prix de la liste (${prixListe || 'pas lu'}) est dans ses cases (${cases || 'pas vues'})`);
       await cap(o, theme, 'fiche-achat');
-      // B5 — une feuille : Préparer mes photos (Menu → Photos)
+      // B5 — une feuille : Préparer mes photos.
+      // (17 déc., bancs réparés) « Photos » du Menu et du « + » ouvrent désormais le studio photo (src/atelier/Studio.jsx, son viseur) ;
+      // la feuille « Nouvel article » (src/enAttente/EnAttente.jsx `Creer`, son plein `data-ea-reserver`) s'ouvre par « + » → « Mes N° en
+      // attente » → « Nouvel article » (`data-ea-nouveau`). Le « + » de la barre envoie `vrm:nouveau` (src/enAttente/preparer.js) : le banc
+      // envoie le même évènement, puis touche les deux entrées.
       await aller(o, 'menu');
-      await o.pg.getByText('Photos', { exact: true }).first().click({ timeout: 8000 }).catch(() => {});
+      await o.pg.evaluate(() => window.dispatchEvent(new Event('vrm:nouveau'))).catch(() => {});
+      await o.pg.locator('[data-nv-action="en-attente"]:visible').first().click({ timeout: 8000 }).catch(() => {});
+      await o.pg.locator('[data-ea-nouveau]:visible').first().click({ timeout: 10000 }).catch(() => {});
       await o.pg.waitForSelector('.n-feuille [data-ea-reserver]', { timeout: 15000 }).catch(() => {});
       await att(o.pg, 800);
       const plein = await o.pg.evaluate(() => { const b = document.querySelector('.n-feuille [data-ea-reserver]'); return b ? getComputedStyle(b).backgroundColor : null; });
@@ -180,13 +186,13 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
         dire(e.vu && e.geste === 'Relier un compte' && e.mots > 0 && e.mots <= 8 && e.gauche === 22 && !e.attente && !e.paragraphe && !e.replis, `390 sombre · B9 ${nom} sans compte · état vide v4 (${JSON.stringify(e)})`);
         await cap(o, 'sombre', tab + '-sans-compte');
       }
-      // B12 — Stock sans aucune étagère : l'état vide v4 et UN bouton « Créer une étagère »
+      // B12 — Stock sans aucune étagère : l'état vide v4 et UN bouton « Créer un meuble » (18 déc., chasse-defauts-suite : le mot de l'ordinateur et de « Mes meubles »)
       await aller(o, 'garage');
       await o.pg.waitForSelector('[data-v4-vide="stock"]', { timeout: 15000 }).catch(() => {});
       await att(o.pg, 800);
       const st = await o.pg.evaluate(() => { const v = document.querySelector('[data-v4-vide="stock"]'); const r = v ? v.getBoundingClientRect() : null; const g = v ? v.querySelector('[data-v4-vide-geste]') : null;
         return { vu: !!(r && r.height > 0), geste: g ? g.innerText.trim() : '', h: g ? Math.round(g.getBoundingClientRect().height) : 0, gauche: r ? Math.round(r.left) : null }; });
-      dire(st.vu && st.geste === 'Créer une étagère' && st.h >= 44 && st.gauche === 22, `390 sombre · B12 Stock sans étagère · état vide v4 (${JSON.stringify(st)})`);
+      dire(st.vu && st.geste === 'Créer un meuble' && st.h >= 44 && st.gauche === 22, `390 sombre · B12 Stock sans étagère · état vide v4 (${JSON.stringify(st)})`);
       await cap(o, 'sombre', 'stock-vide');
       if (o.erreurs.length) dire(false, `390 sombre vide · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
       await o.ctx.close().catch(() => {});

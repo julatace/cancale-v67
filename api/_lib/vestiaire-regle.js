@@ -249,6 +249,22 @@ export function fraisVc(v) {
   const cFrais = cPrix - cVerse;
   return { lu: true, raison: '', cPrix, cVerse, cFrais, prix: cPrix / 100, verse: cVerse / 100, frais: cFrais / 100, pct: Math.round(cFrais * 1000 / cPrix) / 10 };
 }
+// (18 déc., décision de Julien — revue de lancement B1) LE CHIFFRE D'AFFAIRES D'UNE VENTE VESTIAIRE = SON PRIX DE VENTE
+// (brut) : une micro-entreprise déclare le prix encaissé, la commission de Vestiaire est une CHARGE, pas une déduction.
+// Lu, jamais déduit du versé : `prixVente` sous la clé `sellerPrice` (extension 5.340) ou « Votre prix de vente » de
+// l'e-mail (sans clé, api/_lib/vestiaire-email.js), en euros, > 0, jamais sous le versé quand il est lu. Sinon
+// `{ eur: null, raison }` : la vente est mise à part et NOMMÉE dans le CA déclaré — jamais le versé à sa place.
+// Exécuté par scripts/audit-ca-brut.cjs.
+export function caBrutVc(v) {
+  const pv = v && objet(v.prixVente);
+  if (!pv || typeof pv.valeur !== 'number' || !isFinite(pv.valeur) || pv.valeur <= 0) return { eur: null, raison: 'prix de vente pas lu' };
+  const cle = String(pv.cle == null ? '' : pv.cle);
+  if (cle && cle !== 'sellerPrice') return { eur: null, raison: 'prix de vente pas sûr' };
+  if (String(pv.devise || '').toUpperCase() !== 'EUR') return { eur: null, raison: pv.devise ? 'autre devise' : 'devise non dite' };
+  const c = Math.round(pv.valeur * 100), recu = montantRecuVc(v);
+  if (recu.eur != null && Math.round(recu.eur * 100) > c) return { eur: null, raison: 'versé plus haut que le prix' };
+  return { eur: c / 100, raison: '' };
+}
 // La date de versement : seulement une clé qui la PORTE (jamais la date de la
 // vente, jamais l'heure de lecture). 0 = pas su.
 // (1er déc., « Vestiaire nickel ») Vestiaire ÉCRIT ses dates de frise en toutes lettres (« 23 novembre 2026 », mesuré

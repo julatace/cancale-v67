@@ -36,6 +36,7 @@
 //    Exemple :
 //      <ChampRecherche valeur={q} onChange={setQ} placeholder="N°, titre, acheteur" onScanner={ouvrirScanner}/>
 import React from 'react';
+import { MQ_ORDINATEUR } from '../coque.js';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
@@ -370,7 +371,7 @@ export function PagePoussee({ ouverte = true, titre = '', onRetour, libelleRetou
   };
 
   if (!monte) return null;
-  if (!volet && neVolet.current && typeof matchMedia === 'function' && matchMedia('(min-width: 1024px)').matches) return null;
+  if (!volet && neVolet.current && typeof matchMedia === 'function' && matchMedia(MQ_ORDINATEUR).matches) return null;   // (17 déc.) la règle de coque, src/coque.js
   const cible = volet || portailNatif(); if (!cible) return null;
   return createPortal(
     <div

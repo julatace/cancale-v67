@@ -357,13 +357,14 @@ async function vue(nom, vp, sombre) {
     }
     await fermerEtCouper(pg, nom, 'B');
   }, { debut: tel ? 'journee' : 'ventes' });
-  // C — QR (lien de suivi) depuis Achats ⇒ l'achat, son code et son point.
+  // C — QR (lien de suivi) depuis Achats ⇒ l'achat (sans son code ni son point : le colis est en main, 18 déc.).
   await scene(nom, vp, sombre, 'C', async ({ pg }, shot) => {
     await pret(pg, 'achats');
     const m = await ouvrirEtLire(pg, ['[data-scan-retrouver-bouton="achats"]']);
     const e = await etat(pg);
     dit(e && e.resultat === 'un' && e.fiche === 'achat:a:9301', `${nom} C : QR (lien Mondial Relay) depuis Achats ⇒ l’achat de ce n°`, JSON.stringify(e && { r: e.resultat, f: e.fiche, m }));
-    dit(e && e.code === '012345' && e.etat === 'afaire', `${nom} C : son code de retrait et « à retirer »`, JSON.stringify(e && { code: e.code, etat: e.etat }));
+    // (18 déc., Julien : « ça ne sert à rien de montrer le code de retrait si on scanne le colis ») : le colis est en main.
+    dit(e && e.code === null && e.etat !== 'afaire', `${nom} C : colis en main ⇒ ni code de retrait ni « à retirer »`, JSON.stringify(e && { code: e.code, etat: e.etat }));
     await communs(pg, nom, 'C'); await shot(pg, '4-achat');
     await fermerEtCouper(pg, nom, 'C');
   }, { debut: 'achats' });

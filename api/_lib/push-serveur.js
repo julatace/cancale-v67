@@ -250,7 +250,7 @@ export async function notifierServeur(body, maintenant = Date.now()) {
     const t = texteServeur(e, d, langue, plusieurs);
     // Le `tag` n'est d'aucun genre regroupé (`msg-`, `offer-`, api/_lib/notif-belle.js) : deux messages proches ne deviennent
     // jamais « 2 nouveaux messages » sans texte — chacun dit SA question.
-    const envoi = await sendPushToAll({ cat: e.s === 'offre' ? 'offre' : e.s === 'message' ? 'message' : 'capture', title: t.title, body: t.body, tag: 'vrm-srv-' + cleServeur(e), cle: cleServeur(e), url: urlServeur(e) });
+    const envoi = await sendPushToAll({ cat: e.s === 'offre' ? 'offre' : e.s === 'message' ? 'message' : 'capture', ...(e.s === 'offre' ? { evt: 'offre', site: 'vinted' } : {}), title: t.title, body: t.body, tag: 'vrm-srv-' + cleServeur(e), cle: cleServeur(e), url: urlServeur(e) });
     if (envoi && (envoi.sent > 0 || envoi.calme || envoi.attente)) envoyes++;
   }
   return { status: 200, envoye: envoyes > 0, n: neufs.length, coupe, rien, deja };

@@ -139,7 +139,7 @@ export default {
   "clo.rSeuilsAnnee": "this year's thresholds not checked",
   "clo.rInvPublication": "list not read yet: open Listings",
   "clo.rSeuilsPartiel": "on a minimum revenue",
-  "clo.rPasSu": "unknown",
+  "clo.rPasSu": "—",
   "clo.fini": "I'm done",
   "clo.faite": "{annee} closed on {date}",
   "clo.rouvrir": "Reopen the list",

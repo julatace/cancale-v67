@@ -32,6 +32,7 @@
 //  Tout texte visible passe par tr() (src/i18n/langues/*/groupes.js).
 // ════════════════════════════════════════════════════════════════════════════
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
 import qrcode from 'qrcode-generator';
 import { EtatPanne } from '../composants/EtatPanne.jsx';
 import Pourquoi from '../composants/PourquoiReplie.jsx';
@@ -353,7 +354,7 @@ function Adhesion({ api, a, h, cc, onFait, onVoir, outils = null }) {
       </li>)}</ul>
       <label className="vrm-gc-bascule">
         <span><b>{tr('grp.coucou.ouvrir')}</b><small>{tr('grp.coucou.ouvrirNote')}</small></span>
-        <input type="checkbox" role="switch" checked={h.ouvert === true} disabled={occupe} onChange={(e) => ouvrir(e.target.checked)} data-cm-coucou-ouvrir={h.ouvert ? 'oui' : 'non'} />
+        <InterrupteurVRM actif={h.ouvert === true} disabled={occupe} onChange={(oui) => ouvrir(oui)} attrs={{ 'data-cm-coucou-ouvrir': h.ouvert ? 'oui' : 'non' }} />
       </label>
     </section>}
     {vivant && <>

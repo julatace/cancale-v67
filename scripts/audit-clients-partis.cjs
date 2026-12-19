@@ -110,7 +110,7 @@ const envoyer = async (m) => { mails.push(m); return { issue: 'envoye' }; };
     dit(etat.base.utilisateurs.has(P) && etat.base.app_data.some((l) => l.owner === P && l.id === 'main'), 'P (le propriétaire, abonnement terminé aussi) : intact');
     const j = etat.base.app_data.find((l) => l.owner === NEUTRE && /^vrm_suppression_/.test(l.id));
     dit(!!j && j.data.nombres.depart === 1 && !JSON.stringify(j).includes(A) && !/@/.test(JSON.stringify(j)), 'le journal minimal : sans identifiant ni e-mail', JSON.stringify(j && j.data).slice(0, 120));
-    dit(mails.length === 1 && /est supprimé/.test(mails[0].sujet), 'l’e-mail de confirmation part (adresse lue AVANT la suppression)', mails.map((m) => m.sujet).join(' | '));
+    dit(mails.length === 1 && /est supprimé|Confirmation de suppression/.test(mails[0].sujet), 'l’e-mail de confirmation part (adresse lue AVANT la suppression)', mails.map((m) => m.sujet).join(' | '));
     const vrais = () => etat.deletes.filter((x) => !/vrm_suppression_|vrm_factures_gardees_/.test(x)).length;
     const n = vrais(); mails = [];
     const r2 = await passe(mois(12, 2));

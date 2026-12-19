@@ -72,12 +72,23 @@ async function juger({ borne, geste, app, fpro, fautres }) {
   dit(G.natureEchec('error', 'la base a répondu 400') === 'definitif', 'R13 « répondu 400 » reste un refus');
   dit(G.natureEchec('refus', '429') === 'definitif', 'R14 un refus déclaré reste un refus');
 
+  // (17 déc., capture de Julien : « 8 changements en attente · part au retour du r… » EN LIGNE) La borne d'une écriture
+  // grandit avec son corps (main ≈ 670 Ko) ; la pastille ne dit « réseau » que pour une VRAIE coupure.
+  {
+    const d = (n) => (typeof R.delaiEcriturePour === 'function' ? R.delaiEcriturePour(n) : NaN);
+    dit(d(2000) === R.DELAI_ECRITURE_MS, 'R15 petit corps ⇒ la borne d’écriture habituelle');
+    dit(d(668311) >= 45000, 'R16 corps de 668 Ko ⇒ borne d’au moins 45 s (elle grandit avec le corps)');
+    dit(d(50e6) === R.DELAI_ECRITURE_MAX_MS && d(1e6) <= R.DELAI_ECRITURE_MAX_MS, 'R17 la borne a un plafond');
+    const rr = typeof R.raisonEstReseau === 'function' ? R.raisonEstReseau : () => true;
+    dit(!rr('la base n’a pas répondu à temps — nouvel essai automatique', false), 'R18 « n’a pas répondu » en ligne n’est PAS « hors ligne »');
+    dit(rr('pas de connexion internet', false) && rr('', true), 'R19 une vraie coupure (ou hors ligne mesuré) est « réseau »');
+  }
   // ── B : le branchement ───────────────────────────────────────────────────
   const A = sansCommentaires(app);
   const tranche = (debut, fin) => { const i = A.indexOf(debut); if (i < 0) return ''; const j = A.indexOf(fin, i + debut.length); return A.slice(i, j < 0 ? i + 20000 : j); };
   const push = tranche('const cloudPush = () => {', 'onCloudReady(() => { if (_pushPending)');
-  dit(/fetchBorne\(fetch,\s*`\$\{SUPABASE_URL\}\/rest\/v1\/app_data\?id=eq\.\$\{SUPABASE_ROW\}[^`]*\$\{cond\}[^`]*`,\s*\{\s*method:\s*'PATCH'[\s\S]*?\},\s*DELAI_ECRITURE_MS\)/.test(push), 'B1 cloudPush : le PATCH conditionnel est borné');
-  dit(/fetchBorne\(fetch,\s*`\$\{SUPABASE_URL\}\/rest\/v1\/app_data(?:\?select=[a-z_,]+)?`,\s*\{\s*method:\s*'POST'[\s\S]*?\},\s*DELAI_ECRITURE_MS\)/.test(push), 'B2 cloudPush : l’insertion est bornée');
+  dit(/fetchBorne\(fetch,\s*`\$\{SUPABASE_URL\}\/rest\/v1\/app_data\?id=eq\.\$\{SUPABASE_ROW\}[^`]*\$\{cond\}[^`]*`,\s*\{\s*method:\s*'PATCH'[\s\S]*?\},\s*delaiEcriturePour\(corps\.length\)\)/.test(push), 'B1 cloudPush : le PATCH conditionnel est borné');
+  dit(/fetchBorne\(fetch,\s*`\$\{SUPABASE_URL\}\/rest\/v1\/app_data(?:\?select=[a-z_,]+)?`,\s*\{\s*method:\s*'POST'[\s\S]*?\},\s*delaiEcriturePour\(corpsIns\.length\)\)/.test(push), 'B2 cloudPush : l’insertion est bornée');
   dit(!/[^.\w]fetch\(`\$\{SUPABASE_URL\}/.test(push), 'B3 cloudPush : aucune requête nue');
   dit(/if \(st === 401 && !deja401\)[\s\S]{0,200}authRefresh\(\)[\s\S]{0,120}=== true[\s\S]{0,60}continue;/.test(push), 'B4 cloudPush : 401 ⇒ jeton renouvelé PUIS renvoyé (une fois)');
   dit(/_emitSync\('error',\s*raisonStatut\(st\)\)/.test(push), 'B5 cloudPush : la phrase d’échec vient de raisonStatut');

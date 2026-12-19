@@ -113,7 +113,7 @@ export default {
   "fa.ach.sansId": "{site} doesn’t say who the buyer is: nothing is remembered.",
   "fa.attente.titre": "Waiting: your Vinted sales haven’t been read since {date}",
   "fa.attente.titreJamais": "Waiting: your Vinted sales aren’t being read",
-  "fa.attente.n": {"one": "{n} invoice is waiting for its buyer’s proof, it will go out by itself.", "other": "{n} invoices are waiting for their buyer’s proof, they will go out by themselves."},
+  "fa.attente.n": {"one": "{n} invoice is waiting for its buyer’s proof, then your tap.", "other": "{n} invoices are waiting for their buyers’ proof, then your tap."},
   "fa.attente.geste": "Open “My sales” on Vinted, on each account.",
   // (30 nov., lot facture-acheteur-pro-bouton)
   "fa.revoir": "Review",
@@ -148,7 +148,7 @@ export default {
   "fa.pasEncore": "No invoice possible yet",
   "fa.ouvrirConvVinted": "Open the conversation on Vinted",
   "fa.ouvrirVentesVinted": "Open my sales on Vinted",
-  "fa.partiraSeule": "Automatic sending is on: it will go out on its own once the buyer is proven.",
+  "fa.partiraSeule": "Once the buyer is proven, it moves to “To send”: one tap sends it.",
   "fa.prouveTransaction": "Buyer proven by Vinted: transaction {tx} of this account, seller side, and the Pro email name the same buyer ({pseudo}).",
   "fa.prouveConversation": "Buyer proven by Vinted: the conversation of transaction {tx}, seller side, and the Pro email name the same buyer ({pseudo}).",
   "fa.aEnvoyer.titre": "To send",

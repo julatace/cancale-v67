@@ -37,6 +37,7 @@
 
 import { motsVendeur } from './profilVendeur.js';   // (12 nov., intégration) « paire » seulement pour Sneakers
 import { jourParis, moisDecale } from './dateParis.js';   // (12 nov., intégration) famille « dates à l'heure de Paris »
+import { localeCourante } from './i18n/index.js';
 export const CLE_VEILLE = 'vrm_veille_chiffres';
 export const MEMO_VEILLE = 'veille_chiffres_dit';     // le mémo des notifications (écrit par le serveur seul)
 export const CAT_VEILLE = 'veille';
@@ -64,7 +65,7 @@ const ecartJours = (j0, j1) => Math.round((Date.parse(j1 + 'T12:00:00Z') - Date.
 const deMois = (ym) => { const m = moisLisible(ym); return /^[aeiouyàâéèêëîïôûü]/i.test(m) ? `d’${m}` : `de ${m}`; };
 export const moisLisible = (ym) => { const m = /^(\d{4})-(\d{2})$/.exec(String(ym || '')); return m ? `${MOIS[Number(m[2]) - 1]} ${m[1]}` : String(ym || ''); };
 const jourLisible = (j) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(j || '')); return m ? `${Number(m[3])} ${MOIS[Number(m[2]) - 1]}` : String(j || ''); };
-const euros = (x) => `${Math.round(Number(x) || 0).toLocaleString('fr-FR')} €`;
+const euros = (x) => `${Math.round(Number(x) || 0).toLocaleString(localeCourante())} €`;
 
 // Une signature courte et stable d'une liste (FNV-1a) : les comptes comptés, les
 // comptes sélectionnés. Un NOMBRE (rien de lisible ne part).

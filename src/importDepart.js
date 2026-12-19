@@ -1,3 +1,4 @@
+import { localeCourante } from './i18n/index.js';
 // ═══════════════════════════════════════════════════════════════════════════
 // L'IMPORT DE DÉPART (11 nov., lot import-depart, extension 5.344)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -98,8 +99,8 @@ export async function lireImportDepart(uids, lireTout) {
   return out;
 }
 
-const fr = (n) => Number(n || 0).toLocaleString('fr-FR');
-export const heureCourte = (ms) => { try { return new Date(Number(ms)).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+const fr = (n) => Number(n || 0).toLocaleString(localeCourante());
+export const heureCourte = (ms) => { try { return new Date(Number(ms)).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
 export function dureeImport(min) {
   const m = Number(min);
   if (!Number.isFinite(m) || m <= 0) return '';

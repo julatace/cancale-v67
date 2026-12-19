@@ -129,6 +129,7 @@ function course(base) {
     b.L.set('push_prefs', { ...lue, calme: { actif: true, debut: '22:00', fin: '08:00' } });
     const ctx = { fetch: b.f, SUPABASE_URL: 'http://b', SB_CONFLICT: 'id', sbAuth: () => ({}), withOwner: (o) => o, ecrireDifference: C ? C.ecrireDifference : undefined, console };
     let res = null; const fetch0 = globalThis.fetch; globalThis.fetch = b.f;   // src/ligneCas.js lit le `fetch` global
+    // (17 déc., train #2226) viderAvantFermeture lit aussi l'envoi paresseux (#2210, `_paresseuxT` / `cloudPush`) : aucun en attente ici.
     try {
       vm.createContext(ctx);
       vm.runInContext(src.replace(/^async function ecrirePushPrefs/, 'globalThis.ecrirePushPrefs = async function'), ctx);
@@ -208,7 +209,7 @@ function course(base) {
     ctx._cloudRun = () => faits.push('nuage');
     try {
       vm.createContext(ctx);
-      vm.runInContext(`var _saveTimers = this._saveTimers, _saveRun = this._saveRun, _cloudTimer = this._cloudTimer, _cloudRun = this._cloudRun, _enSortie = false;\n${vs.replace(/^const /, 'var ')}\n${fv.replace(/^const /, 'var ')}\nviderAvantFermeture(); this.sortie = _enSortie;`, ctx);
+      vm.runInContext(`var _saveTimers = this._saveTimers, _saveRun = this._saveRun, _cloudTimer = this._cloudTimer, _cloudRun = this._cloudRun, _enSortie = false, _paresseuxT = null, cloudPush = () => this.faits.push('paresseux');\n${vs.replace(/^const /, 'var ')}\n${fv.replace(/^const /, 'var ')}\nviderAvantFermeture(); this.sortie = _enSortie;`, ctx);
     } catch (e) { faits.push('erreur : ' + e.message); }
     dit(faits.includes('fiches') && faits.includes('prix'), 'les DEUX sauvegardes en attente sont faites tout de suite (navigateur + file d\'envoi)', faits.join(','));
     dit(faits.indexOf('nuage') > faits.indexOf('prix') && faits.indexOf('nuage') > faits.indexOf('fiches') && ctx.sortie === true, 'puis l\'envoi au nuage part sans attendre (en `keepalive`)', faits.join(',') + ' sortie=' + ctx.sortie);

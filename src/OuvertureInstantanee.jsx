@@ -26,7 +26,7 @@ import { copieDAutreCase } from './achats/caseAchats.js';
 // (20 nov., affichage instantané) La COPIE de l'écran qui s'ouvre (src/copieEcran.js) : sa coque copiée, peinte telle
 // quelle (inerte, datée) avant l'app. Lue d'IndexedDB (400 ms au plus) ; gardée en mémoire pour la coque de l'app,
 // qui la montre à la même place dès son premier rendu.
-import { prechargerCopie, lireIndexCopies, chargerFeuillesCopie, poserDrapeauxCopie, copieAutreBuild } from './copieEcran.js';
+import { prechargerCopie, lireIndexCopies, chargerFeuillesCopie, poserDrapeauxCopie, feuillesIci } from './copieEcran.js';
 import { CoqueCopie } from './CopieEcran.jsx';
 
 const DELAI_FEUILLE_MS = 1500;
@@ -104,8 +104,9 @@ const DELAI_COPIE_MS = 400;
 export async function peindreCopie(copie) {
   try {
     if (!copie || !copie.coque || !copie.coque.html || typeof document === 'undefined') return false;
-    // (5 déc.) Prise par une AUTRE version : ses feuilles et ses couleurs sont d'hier (le noir avant le gris) — rien n'est peint.
-    if (copieAutreBuild(copie)) return false;
+    // (5 déc.) Prise par une AUTRE version : jamais ses feuilles ni ses couleurs d'hier (le noir avant le gris). (17 déc.) Peinte
+    // seulement si chacune de ses feuilles existe dans CETTE version sous le même nom (`feuillesIci`) — posées, elles, d'ici.
+    if (!feuillesIci(copie)) return false;
     const boot = document.getElementById('vrm-demarrage');
     if (!boot || boot.hasAttribute('data-sortie')) return false;
     const feuilles = feuillesApp();

@@ -136,7 +136,9 @@ export function apercuCopie({ stock, search = '', maintenant = Date.now(), large
     if (e.jour !== jour) return { raison: 'copie:jour' };
     if (largeur && e.largeur && Math.abs(e.largeur - largeur) > 2) return { raison: 'copie:largeur' };
     if ((e.theme || '') !== (theme || '')) return { raison: 'copie:theme' };
-    if (build && String(e.build || '') !== build) return { raison: 'copie:build' };
+    // (17 déc.) Une autre version : seulement une copie qui sait sa table de drapeaux (`dt`) — ses feuilles sont jugées une fois
+    // lue (src/copieEcran.js `feuillesIci`).
+    if (build && String(e.build || '') !== build && !e.dt) return { raison: 'copie:build' };
     return { uid: p.uid, ecran };
   } catch (_) { return { raison: 'erreur' }; }
 }

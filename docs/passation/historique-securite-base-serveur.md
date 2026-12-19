@@ -2745,3 +2745,5 @@ ne sert aucun type suivi ne sonne plus. Elle reste visible dans Paramètres → 
 Preuve : `scripts/audit-sonde-captures.cjs` 29 OK ; sur l'ancien code S8 et S10 rouges avec le texte exact reçu par
 Julien ; S8b/S10b (plus rien reçu ⇒ sonne) ; mutation `rien-ne-manque` ajoutée, 10/10 rouges.
 Non traité : la cause du double envoi (deux e-mails identiques à 19:00) n'est pas mesurée.
+
+- **16 déc. · Connexion : mot de passe 10 signes, déconnexion fermée chez Supabase, lien muet** · `2026-12-16-securite-connexion.md` · geste : réglages Supabase §4.

@@ -7,6 +7,7 @@
 // Au CLAVIER, la poignée garde ses flèches haut/bas, Début/Fin (annoncé). La règle (ordre, visibilité, urgences)
 // est src/journeePerso.js : ce fichier ne fait que la montrer. Textes : tr('jp.*'), 5 langues.
 import React from 'react';
+import { Interrupteur as InterrupteurVRM } from './natif/Interrupteur.jsx';
 import { BoutonBase } from './composants/Bouton.jsx';
 import { tr } from './i18n/index.js';
 import { CARTES_JOURNEE, ZONES_JOURNEE, ordreJournee, ordreMobile, visibiliteCarte, basculerCarte, deplacerCarte, monterCarte, descendreCarte, revenirOrigine, estOrigine, carteJournee } from './journeePerso.js';
@@ -110,8 +111,8 @@ export function JourneePersoEditeur({ reglage, poser, mode, accent = '#16181D', 
                         <button type="button" className="vrm-jp-fleche" data-jp-descendre={id} disabled={k >= mob.length - 1} aria-label={tr('jp.descendre', { nom })}
                           onClick={() => appliquer(id, z.id, descendreCarte(r, id), { sel: `[data-jp-descendre="${id}"]`, repli: `[data-jp-monter="${id}"]` })}><Fleche/></button>
                       </span>)}
-                    <button type="button" role="switch" aria-checked={v.choisie} aria-label={tr(v.choisie ? 'jp.affichee' : 'jp.cachee', { nom })}
-                      className="vrm-switch" style={{ '--vrm-sw': v.choisie ? accent : eteint }} data-jp-interrupteur={id}
+                    <InterrupteurVRM element="bouton" on={!!v.choisie} label={tr(v.choisie ? 'jp.affichee' : 'jp.cachee', { nom })}
+                      className="vrm-switch" attrs={{ 'data-jp-interrupteur': id }}
                       onClick={() => poser(basculerCarte(r, id, !v.choisie))}/>
                   </li>
                 );

@@ -19,7 +19,7 @@ import { Numero } from './composants/Numero.jsx';
 import { motsVendeur } from './profilVendeur.js';
 import './styles-inventaire-annuel.css';
 import { BoutonBase } from './composants/Bouton.jsx';
-import { tr } from './i18n/index.js';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
+import { tr, localeCourante } from './i18n/index.js';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 
 const lireLocal = (owner) => { try { const v = localStorage.getItem('vrm_inventaire_local_' + (owner || 'anon')); return v ? normaliserInventaire(JSON.parse(v)) : inventaireVide(); } catch (_) { return inventaireVide(); } };
 const telecharger = (contenu, nom, type) => {
@@ -63,7 +63,7 @@ function useVerification(owner, lire) {
 }
 
 const plur = (n, s, p) => `${n} ${n > 1 ? (p || s + 's') : s}`;
-const jour = (t) => { try { return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); } catch (_) { return ''; } };
+const jour = (t) => { try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' }); } catch (_) { return ''; } };
 const MAX_LISTE = 40;
 
 export function InventaireAnnuel({ owner = '', cle, Feuille, onFermer, onSaisirPrix = null, onVerifier = null, onAnnonces = null, lire = null, maintenant = null }) {

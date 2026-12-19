@@ -9,6 +9,10 @@ import { Lab, ListeChiffres, RangeeSites } from '../v4.jsx';
 import { choisirPlateformeDe } from '../FiltrePlateformes.jsx';   // « Par site » ouvre Ventes filtré
 import { indicateursPeriodes, seriesBatons } from '../../aujourdhui/indicateurs.js';
 import IndicateursPeriodes from './IndicateursJournee.jsx';
+import { useOrdreSites } from '../../accueilSites.js';   // (17 déc.) « Accueil personnalisé »
+import { lazySur } from '../../chargementSur.js';
+// (17 déc., objectif-mois-17dec) L'anneau de l'objectif du mois : SON morceau, chargé seulement quand un objectif est posé.
+const ObjectifMoisAnneau = lazySur(() => import('./ObjectifMoisAnneau.jsx'), { raison: 'fond' });
 
 const SITES_V4 = [['Vinted', 'vinted'], ['Leboncoin', 'leboncoin'], ['eBay', 'ebay'], ['Vestiaire', 'vestiaire']];
 
@@ -19,28 +23,43 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
   const ind = indicateursPeriodes({ stats: SM, parPeriode: stats2 ? stats2.parPeriode : undefined, ecoulement: stats2 ? stats2.ecoulement : null, bornes, enLecture: enCours || !SM });
   // (14 déc.) Les bâtons CA + bénéfice des périodes passées (src/aujourdhui/indicateurs.js `seriesBatons`, sources déjà publiées).
   const series = seriesBatons({ ind, courbe, enLecture: enCours || !SM });
-  const barreObj = objectif && objectif.etat && objectif.etat !== 'aucun' && Number.isFinite(objectif.pct) ? objectif.pct : null;
-  const parSite = comptes && Array.isArray(comptes.semaine) ? SITES_V4.map(([site, cle]) => {
-    const L = comptes.semaine.filter((r) => r && r.site === site && r.n != null);
-    return { site, cle, n: L.length ? L.reduce((t, r) => t + r.n, 0) : 0 };
-  }).filter((s) => s.n > 0) : [];
+  // (17 déc., revue) Plus de barre fine d'objectif sous « CA » : l'anneau au-dessus la remplace (deux objectifs sur un écran, c'est trop).
+  // (17 déc., accueil-perso) LES CASES PAR SITE, À PLACES FIXES, dans l'ordre de CE vendeur (src/accueilSites.js : là où il vend le
+  // plus sur 90 jours, sinon ses sites reliés, sinon son choix dans Réglages) — l'ordre est connu au premier rendu (gardé sur
+  // l'appareil) ; la valeur de la semaine arrive DANS sa case (« — » tant qu'elle n'est pas lue). Avant : Vinted toujours d'abord.
+  const ordre = useOrdreSites();
+  const NOM_V4 = Object.fromEntries(SITES_V4.map(([site, cle]) => [cle, site]));
+  const semaineLue = !!(comptes && Array.isArray(comptes.semaine));
+  // Rien de su encore (ni ventes, ni comptes, ni ordre gardé) : aucune case plutôt qu'un ordre deviné qui changerait ensuite.
+  const parSite = (ordre.source === 'defaut' ? [] : ordre.cases).map((cle) => {
+    const site = NOM_V4[cle];
+    const L = semaineLue ? comptes.semaine.filter((r) => r && r.site === site && r.n != null) : [];
+    return { site, cle, n: semaineLue ? L.reduce((t, r) => t + r.n, 0) : null };
+  });
+  // (17 déc., revue « Vinted · Plus · Aujourd'hui ») Un seul site a vendu : la case redisait « 18 ventes » du héros juste au-dessus.
+  // « Par site » ne paraît qu'à partir de DEUX sites qui ont (ou peuvent avoir, « — » pas encore lu) vendu ; un seul ⇒ rien.
+  const parSiteUtile = parSite.filter((s) => s.n == null || s.n > 0).length >= 2 ? parSite : [];
   const versVentesSite = (cle) => { try { choisirPlateformeDe('ventes', cle); } catch (_) {} if (onVentes) onVentes(); };
   const enLigne = stats2 && stats2.stock ? stats2.stock.enLigne : undefined;
   const ic = (nom) => <span className="n-v4-r-ic"><Icon name={nom} size={18}/></span>;
-  const ligne = (cle, icone, cleTexte, v, onClick) => ({ cle, libelle: <>{ic(icone)}{tr(cleTexte)}</>, valeur: v == null ? null : nombre(v), onClick: onClick || undefined, attrs: { 'data-v4-info': cle, 'data-v4-info-n': v == null ? '' : String(v) } });
+  const ligne = (cle, icone, cleTexte, v, onClick) => ({ cle, libelle: <>{ic(icone)}{tr(cleTexte)}</>, valeur: v == null ? null : nombre(v), onClick: onClick || undefined, attrs: { 'data-v4-info': cle, 'data-v4-info-icone': icone, 'data-v4-info-n': v == null ? '' : String(v) } });
   // une rangée dont la valeur SUE est 0 se tait (sauf En ligne) ; pas su ⇒ « — ».
   const infos = !pret ? [] : [
     n == null || n > 0 ? ligne('expedier', 'box', 'v4.aj.expedier', n, onColis) : null,
     nRet == null || nRet > 0 ? ligne('retirer', 'pin', 'v4.aj.retirer', nRet, onRetraits) : null,
     offresSR && offresSR.n > 0 ? ligne('offres', 'tag', 'v4.aj.offres', offresSR.n, offresSR.ouvrir) : null,
-    ligne('enligne', 'heart', 'v4.aj.enLigne', enLigne == null ? null : enLigne, onNav ? () => onNav('cat_annonces') : null),
+    ligne('enligne', 'vitrine', 'v4.aj.enLigne', enLigne == null ? null : enLigne, onNav ? () => onNav('cat_annonces') : null),
   ].filter(Boolean);
   return (
     <>
+      {/* (17 déc., objectif-mois-17dec) L'OBJECTIF DU MOIS, une tuile à taille fixe (120 px, sa place tenue pendant le chargement) —
+          seulement quand il est posé ; sans objectif, rien (l'entrée est dans Réglages et Argent, §2.10). */}
+      {objectif && objectif.etat && objectif.etat !== 'aucun' && objectif.cible != null
+        ? <React.Suspense fallback={<div className="n-oma-place" aria-hidden="true" style={{ height: 120, marginTop: 14, marginBottom: 34 }}/>}><ObjectifMoisAnneau objectif={objectif} montant={montant}/></React.Suspense> : null}
       {/* (13 déc.) Les indicateurs par période remplacent « Ce mois · Bénéfice semaine » (les mêmes chiffres, dedans). */}
-      <IndicateursPeriodes ind={ind} series={series} montant={montant} barreMois={barreObj} onNav={onNav}/>
-      {parSite.length ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSite.map((s) => s.cle + ':' + s.n).join(',') }}
-        sites={parSite.map((s) => ({ cle: s.cle, libelle: s.site + ' · ' + tr('v4.ventes', { n: s.n }), icone: <LogoSite site={s.cle} taille={18}/>, texte: nombre(s.n) }))}/></> : null}
+      <IndicateursPeriodes ind={ind} series={series} montant={montant} onNav={onNav}/>
+      {parSiteUtile.length ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSiteUtile.map((s) => s.cle + ':' + (s.n == null ? '' : s.n)).join(','), 'data-v4-sites-ordre': ordre.source }}
+        sites={parSiteUtile.map((s) => ({ cle: s.cle, libelle: s.site + ' · ' + (s.n == null ? '—' : tr('v4.ventes', { n: s.n })), icone: <LogoSite site={s.cle} taille={18}/>, texte: s.n == null ? '—' : nombre(s.n) }))}/></> : null}
       {infos.length ? <ListeChiffres lignes={infos} attrs={{ 'data-v4-infos': infos.map((x) => x.cle).join(',') }}/> : null}
     </>
   );

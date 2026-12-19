@@ -25,12 +25,12 @@ import { Carte, Rangee, Pastille, Bouton, AvatarCompte } from './natif/index.js'
 
 // ── LES LECTURES (une fois pour les trois places, relues quand l'extension écrit) ──
 // La même projection que « Notes reçues » de Statistiques (petites lignes, jamais `select=data`).
-const SEL_PROFIL = 'id,uid:data->>uid,at:data->>capturedAt,login:data->payload->user->>login,rep:data->payload->user->>feedback_reputation,n:data->payload->user->>feedback_count,pos:data->payload->user->>positive_feedback_count,neu:data->payload->user->>neutral_feedback_count,neg:data->payload->user->>negative_feedback_count';
+const SEL_PROFIL = 'id,uid:data->>uid,at:data->>capturedAt,login:data->payload->user->>login,rep:data->payload->user->>feedback_reputation,n:data->payload->user->>feedback_count,pos:data->payload->user->>positive_feedback_count,neu:data->payload->user->>neutral_feedback_count,neg:data->payload->user->>negative_feedback_count,ab:data->payload->user->>followers_count';
 const get = async (q) => {
   try { const r = await fetch(`${SUPABASE_URL}/rest/v1/${q}`, { headers: sbAuth(), cache: 'no-store' }); if (!r.ok) return null; const j = await r.json(); return Array.isArray(j) ? j : null; } catch (_) { return null; }
 };
 export async function lireSourcesSante() {
-  const [p, f, e, m, ab] = await Promise.all([
+  const [p, f, e, m, ab, cv] = await Promise.all([
     get(`app_data?id=like.harvest_*_profile&select=${SEL_PROFIL}`),
     get('app_data?id=like.harvest_*_feedbacks&data->>type=eq.feedbacks&select=id,avis:data->payload->user_feedbacks,pag:data->payload->pagination,hist:data->payload->historique'),
     lireEtatsComptes(),   // (11 nov., intégration) partagée avec « Tout va bien ? »
@@ -38,6 +38,9 @@ export async function lireSourcesSante() {
     // (16 nov.) Les avis bas DATÉS par leur arrivée (le serveur, lot avis-negatif) : projection des alertes seules.
     // (17 nov.) Partagée avec la carte de Ma journée (src/lectureAvisBas.js) : une lecture, pas deux.
     lireAlertesAvisBas(get),
+    // (17 déc., ext. 5.692 `captetout`) Ce que SA page Vinted a chargé et que l'extension garde désormais : abonnés, ses favoris,
+    // restrictions du compte, badges obtenus — des SCALAIRES projetés (jamais `select=data`), une seule requête.
+    get('app_data?or=(id.like.harvest_*_abonnes,id.like.harvest_*_mesfavoris,id.like.harvest_*_restrictions,id.like.harvest_*_badges_obtenus,id.like.harvest_*_avis_laisses,id.like.harvest_*_membres)&select=id,n:data->>nItems,t:data->payload->total,r:data->payload->n'),
   ]);
   let profils = null;
   if (p) {
@@ -53,7 +56,29 @@ export async function lireSourcesSante() {
   let moderation = null;
   if (m) { moderation = {}; for (const x of m) { const u = String((x && x.id) || '').match(/^moderation_vinted_(\d+)$/); if (u && Array.isArray(x.e)) moderation[u[1]] = { e: x.e }; } }
   const avisArrives = ab === null ? null : (ab[0] && Array.isArray(ab[0].a) ? ab[0].a : []);
-  return { profils, etats, moderation, avisArrives };
+  return { profils, etats, moderation, avisArrives, vu: vuSurVinted(p, f, cv) };
+}
+
+// (17 déc., `captetout`) « Vu sur Vinted » par compte : des nombres LUS, ou null (« — », jamais 0 deviné). Une lecture ratée
+// (requête KO) ⇒ tout null ; une ligne absente ⇒ null (jamais lu), pas 0.
+const entier = (v) => { if (v === null || v === undefined || v === '') return null; const n = Number(v); return Number.isInteger(n) && n >= 0 ? n : null; };
+export function vuSurVinted(p, f, cv) {
+  const vu = {};
+  const de = (uid) => (vu[uid] = vu[uid] || { avis: null, avisTotal: null, abonnes: null, abonnesLus: null, favoris: null, restrictions: null, badges: null, laisses: null, membres: null });
+  for (const x of p || []) { const u = String((x && x.id) || '').match(/^harvest_(\d+)_profile$/); if (u) de(u[1]).abonnes = entier(x.ab); }
+  for (const x of f || []) { const u = String((x && x.id) || '').match(/^harvest_(\d+)_feedbacks$/); if (u && Array.isArray(x.avis)) { const o = de(u[1]); o.avis = x.avis.length; o.avisTotal = x.pag && typeof x.pag === 'object' ? entier(x.pag.total_entries) : null; } }
+  for (const x of cv || []) {
+    const u = String((x && x.id) || '').match(/^harvest_(\d+)_(abonnes|mesfavoris|restrictions|badges_obtenus|avis_laisses|membres)$/);
+    if (!u) continue;
+    const o = de(u[1]);
+    if (u[2] === 'abonnes') { const t = entier(x.t); if (t != null) o.abonnes = t; o.abonnesLus = entier(x.n); }
+    else if (u[2] === 'avis_laisses') o.laisses = entier(x.n);
+    else if (u[2] === 'membres') o.membres = entier(x.n);
+    else if (u[2] === 'mesfavoris') o.favoris = entier(x.t) != null ? entier(x.t) : entier(x.n);
+    else if (u[2] === 'restrictions') o.restrictions = entier(x.r);
+    else o.badges = entier(x.r);
+  }
+  return vu;
 }
 
 let memo = null, promesse = null;
@@ -198,6 +223,24 @@ function Indicateur({ i }) {
   );
 }
 
+// (17 déc., ext. 5.692 `captetout`) Julien : « capte absolument tout… du simple favori, de l'évaluation d'un membre ».
+// Ce que SA page Vinted a chargé, en nombres : « — » quand rien n'a été lu (jamais 0 deviné).
+function VuSurVinted({ v }) {
+  const o = v || {};
+  const n = (x) => (x == null ? '—' : nombre(x));
+  const avis = o.avis == null ? '—' : o.avisTotal != null && o.avisTotal > o.avis ? tr('sante.vu.sur', { n: nombre(o.avis), total: nombre(o.avisTotal) }) : nombre(o.avis);
+  // « 120 sur 340, la suite plus tard » : la suite se lit dans le budget, page par page (décision de Julien, 17 déc.).
+  const abonnes = o.abonnes == null ? '—' : o.abonnesLus != null && o.abonnesLus < o.abonnes ? tr('sante.vu.sur', { n: nombre(o.abonnesLus), total: nombre(o.abonnes) }) : nombre(o.abonnes);
+  const suiteAvis = o.avis != null && o.avisTotal != null && o.avisTotal > o.avis, suiteAb = o.abonnes != null && o.abonnesLus != null && o.abonnesLus < o.abonnes;
+  const lignes = [['avis', avis, o.avis, suiteAvis], ['laisses', n(o.laisses), o.laisses], ['abonnes', abonnes, o.abonnes, suiteAb], ['favoris', n(o.favoris), o.favoris], ['membres', n(o.membres), o.membres], ['restrictions', n(o.restrictions), o.restrictions], ['badges', n(o.badges), o.badges]];
+  return (
+    <div className="n-arg-sc-vu" data-sc-vu="">
+      <Rangee titre={tr('sante.vu.titre')} sousTitre={tr('sante.vu.pourquoi')} attrs={{ 'data-sc-vu-tete': '' }}/>
+      {lignes.map(([k, texte, brut, suite]) => <Rangee key={k} titre={tr('sante.vu.' + k)} valeur={texte} sousTitre={suite ? tr('sante.vu.suite') : ''} attrs={{ 'data-sc-vu-k': k, 'data-sc-vu-valeur': brut == null ? '' : String(brut), 'data-sc-vu-suite': suite ? '1' : '0' }}/>)}
+    </div>
+  );
+}
+
 function Compte({ c }) {
   const [ouvert, setOuvert] = React.useState(false);
   const lignes = ['note', 'avisBas', 'delai', 'retards', 'annulees', 'moderation', 'freins', 'fraicheur'].map((k) => c.indicateurs[k]).filter(Boolean);
@@ -212,6 +255,7 @@ function Compte({ c }) {
       {ouvert ? (
         <div className="vrm-sc-inds n-arg-sc-inds" data-sc-inds="">
           {lignes.map((i) => <Indicateur key={i.k} i={i}/>)}
+          <VuSurVinted v={memo && memo.vu ? memo.vu[c.uid] : null}/>
           {c.raison ? <div className="n-arg-sc-geste"><Bouton variante="texte" onClick={() => aller(c.raison.geste)} attrs={{ 'data-sc-geste': c.raison.geste }}>{tr('sante.voir')}</Bouton></div> : null}
         </div>
       ) : null}

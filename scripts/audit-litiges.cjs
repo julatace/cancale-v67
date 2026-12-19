@@ -77,7 +77,7 @@ if (arg.includes('--prouve')) {
   }
   // La copie (mutée ou non) importe la VRAIE lecture du corps (api/_lib) par chemin absolu.
   src = src.replace("'../api/_lib/achat-arrive-relais.js'", JSON.stringify(pathToFileURL(path.join(RACINE, 'api', '_lib', 'achat-arrive-relais.js')).href));
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'litiges-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'litiges-')); require('./_i18n-copie.cjs').copierI18n(dir);
   const f = path.join(dir, 'litiges.mjs'); fs.writeFileSync(f, src);
   let L, E;
   try { L = await import(pathToFileURL(f).href); } catch (e) { console.log('❌ la règle ne se charge pas : ' + e.message); process.exit(1); }

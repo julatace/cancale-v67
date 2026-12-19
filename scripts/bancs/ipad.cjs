@@ -1,245 +1,294 @@
-// Banc : la mise en page TABLETTE (iPad), 11 novembre — récit docs/passation/2026-11-11-ipad.md.
+require('./_porte-banc.cjs');
+// ════════════════════════════════════════════════════════════════════════════
+//  BANC : LA TABLETTE (iPad) — refait le 17 déc. sur le VRAI DOM v4.
+//  Récit : docs/audits/2026-12-17-tablette.md (T1–T14) · docs/passation/2026-12-17-tablette.md.
 //
-// Mesuré sur origin/main avant le chantier : un iPad en PORTRAIT (744 à 1023 px,
-// au doigt) recevait la coque TÉLÉPHONE étirée (barre du bas, une colonne de
-// 820 px), et en PAYSAGE la coque ordinateur avec ses commandes de 32-36 px
-// (trop petites pour un doigt) — et la rotation passait d'une coque à l'autre,
-// ce qui remontait l'écran (fiche refermée, défilement perdu).
+//  L'ancien banc (11 nov.) cherchait `.vrm-sidebar`, `.vrm-tabbar`, `.vrm-rail-button` et les écrans
+//  `cat_annonces`, `cat_msg` : la coque v4 ne les rend plus ⇒ 207 rouges qui ne voulaient rien dire, et les
+//  défauts S1 de l'audit tablette (T1–T4) sont passés sans alerte. Celui-ci lit la coque native
+//  (`.n-laterale`, `.n-onglets`, `data-tablette`, `data-n-volets`) et juge la RÈGLE, jamais un libellé :
 //
-// Ce banc rend l'app aux tailles réelles des iPad (tactile, sans survol, avec
-// l'agent utilisateur « Macintosh » d'iPadOS : le choix ne doit JAMAIS lire le
-// nom de l'appareil) et juge la RÈGLE, pas un libellé :
-//   · tablette (portrait comme paysage) : rail à gauche, pas de barre du bas,
-//     `data-tablette` posé sur la racine ; rien ne déborde ; chaque commande du
-//     rail, de l'île et de l'écran fait au moins 44 px ; rien n'est caché en
-//     attendant un survol ;
-//   · rotation : la coque n'est pas remontée (même nœud `.vrm-main`), la
-//     conversation ouverte le reste, le défilement est gardé ;
-//   · Magic Keyboard : « g » puis « p » ouvre Paramètres, « / » la recherche ;
-//   · témoins : 390 et iPhone couché (932×430) au doigt gardent la coque
-//     téléphone ; 1512 et 900 à la souris gardent la coque ordinateur SANS
-//     les règles tablette.
+//    K  coque : tablette au doigt ⇒ barre latérale, aucune barre du bas, `data-tablette` juste ;
+//       ACCORD : les écrans natifs se croient à l'ordinateur (`data-n-volets` posé par useOrdinateur de
+//       src/natif/Coque.jsx) EXACTEMENT quand la coque est celle de l'ordinateur (src/coque.js) — la cause
+//       commune de l'audit (deux seuils : 744 et 1024) ;
+//    P  Paramètres (T1) : chaque colonne de la grille ≥ 240 px, le grand titre visible dans la coque d'ordinateur ;
+//    M  Messages (T2) : la conversation ouverte ≥ 320 px de large, aucun bouton hors de la vue ;
+//    F  fiche d'une annonce (T3) : à droite de la barre latérale (jamais par-dessus), son contenu ≥ 12 px
+//       du bord gauche de la fiche, et un seul « retour » ;
+//    S  Argent · Statistiques (T4) : chaque rubrique tient dans sa piste, la période « 30 j » n'en recouvre aucune ;
+//    R  Argent · Mois (T5) : aucun montant ne sort de sa carte ;
+//    T  tableau « Sur les sites » de la fiche (T9) : rien ne dépasse à droite de la fiche ;
+//    X  partout : aucun débordement de page, aucune erreur JS, aucun mot de 6 lettres ou plus coupé en deux
+//       lignes dans les écrans jugés ;
+//    (17 déc., suite) T7 en portrait la barre latérale ≤ 104 px avec ses libellés ; T9 aucun bouton de la conversation hors de son
+//       volet ; T10 les commandes d'ordinateur gardent 44 px au doigt ; T11 avec une barre d'accueil de 20 px (posée par le banc sur
+//       `--n-bas-sur`), le bas de la barre latérale reste au-dessus.
+//  Témoins : 390 au doigt (coque téléphone) et 1512 à la souris (coque ordinateur, sans règle tablette) — rien
+//  ne doit y changer.
 //
-// Lancer : npm run build && BANC_PORT=… node scripts/bancs/ipad.cjs
-//   CAPTURES=dossier pour garder les images · SOMBRE=1 pour l'app en sombre
-//   ONLY=ipad10-portrait,… pour une partie des tailles.
-// Données INVENTÉES (aucun vrai pseudo), comme edge-tailles.cjs.
-const path = require('path'), fs = require('fs'), http = require('http');
-let chromium;
-try { ({ chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'))); }
-catch (_) { ({ chromium } = require('playwright')); }
-const { metaVersData } = require('./_meta.cjs');
+//  Tailles (au doigt, agent utilisateur iPadOS « Macintosh » : le choix ne lit JAMAIS le nom de l'appareil) :
+//  744, 768, 820, 834, 1024 en portrait ET paysage (1133, 1024, 1180, 1194, 1366).
+//
+//  ⚠️ Lancer AVEC `BANC_DESIGN_V2=defaut` (posé ici par défaut) : sans lui, _garde-reseau rend le DOM d'avant le
+//  17 nov., que personne ne voit.
+//    npm run build && node scripts/bancs/ipad.cjs
+//    ONLY=air-portrait,ipad9-portrait  THEMES=clair,sombre (défaut sombre)  SHOTS=dossier  BANC_DIST=autre/dist
+//  Base INVENTÉE (design-passe : vendeur_1…3, exemple.test). Un banc ne meurt pas, il rapporte.
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
+const path = require('path'), fs = require('fs');
+const P = require('./design-passe.cjs');
+const SHOTS = process.env.SHOTS || '';
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
+const THEMES = liste('THEMES', 'sombre');
 
-const DIST = path.join(__dirname, '..', '..', 'dist');
-const ISO = (ms) => new Date(Date.now() - ms).toISOString();
-const SOMBRE = process.env.SOMBRE === '1';
-const accounts = [
-  { vinted_user_id: '111', login: 'boutique_test_a', domain: 'www.vinted.fr', updated_at: ISO(0), created_at: ISO(500 * 3600e3) },
-  { vinted_user_id: '222', login: 'boutique_test_b', domain: 'www.vinted.fr', updated_at: ISO(0), created_at: ISO(500 * 3600e3) },
-];
-const main = [{ id: 'main', data: { vinted_dark: SOMBRE } }];
-const INBOX = accounts.map((a, k) => ({ id: `harvest_${a.vinted_user_id}_inbox`, data: { capturedAt: ISO(60e3), payload: { conversations: Array.from({ length: 18 }, (_, i) => ({
-  id: 900000 + k * 100 + i, description: 'Bonjour, est-elle toujours disponible ? ' + i, unread: i % 3 === 0, updated_at: ISO((i + 1) * 3600e3),
-  opposite_user: { id: 70000 + i, login: 'acheteur_test_' + i, photo: null }, item_count: 1, item_photos: [],
-})), pagination: { current_page: 1, total_pages: 1 } } } }));
-const LISTV = accounts.map((a, k) => ({ id: `harvest_${a.vinted_user_id}_listings`, data: { capturedAt: ISO(60e3), payload: { items: Array.from({ length: 14 }, (_, i) => ({
-  id: 5000000 + k * 100 + i, title: `Paire test ${k}-${i}`, brand_title: 'Nike', size_title: String(38 + (i % 8)), price: { amount: String(30 + i), currency_code: 'EUR' },
-  is_closed: false, is_hidden: false, is_draft: false, photo: { url: '' }, created_at_ts: ISO((i + 2) * 86400e3),
-})), pagination: null } } }));
-const rows = [...LISTV, ...INBOX];
-
-function projette(row, select) {
-  if (!select || select === '*') return row;
-  const out = {};
-  for (const part of select.split(',')) {
-    const m = /^(?:([^:]+):)?(.+)$/.exec(part.trim()); if (!m) continue;
-    const alias = m[1] || m[2].split('->').pop().replace(/^>/, ''); const src = m[2];
-    if (src === 'id' || src === 'updated_at' || src === 'owner') { out[alias] = row[src]; continue; }
-    if (src === 'data') { out[alias] = row.data; continue; }
-    if (/^data(->|->>)/.test(src)) {
-      let v = row.data; for (const seg of src.replace(/^data(->>|->)/, '').split(/->>|->/)) v = (v == null ? null : v[seg]);
-      out[alias] = v == null ? null : v; continue;
-    }
-    out[alias] = row[src];
-  }
-  return out;
-}
-
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
-const srv = http.createServer((q, r) => {
-  let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
-  const p = path.join(DIST, f); if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(fs.readFileSync(p));
-});
-const PORT = Number(process.env.BANC_PORT || process.env.PORT) || 9473;
-const CAPT = process.env.CAPTURES || '';
-if (CAPT) fs.mkdirSync(CAPT, { recursive: true });
-
-// iPadOS envoie l'agent utilisateur d'un Mac : c'est exprès qu'on le sert.
 const UA_IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
 const UA_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
-const UA_PC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36';
 const CONFIGS = [
-  { id: 'ipad10-portrait', w: 820, h: 1180, tablette: 'etroite', tourne: 'ipad10-paysage' },
-  { id: 'ipad10-paysage', w: 1180, h: 820, tablette: 'large' },
-  { id: 'tactile-768', w: 768, h: 1024, tablette: 'etroite' },
-  { id: 'mini-portrait', w: 744, h: 1133, tablette: 'etroite', tourne: 'mini-paysage' },
+  { id: 'mini-portrait', w: 744, h: 1133, tablette: 'etroite' },
   { id: 'mini-paysage', w: 1133, h: 744, tablette: 'large' },
+  { id: 'ipad9-portrait', w: 768, h: 1024, tablette: 'etroite' },
+  { id: 'ipad9-paysage', w: 1024, h: 768, tablette: 'large' },
+  { id: 'ipad10-portrait', w: 820, h: 1180, tablette: 'etroite' },
+  { id: 'ipad10-paysage', w: 1180, h: 820, tablette: 'large' },
+  { id: 'air-portrait', w: 834, h: 1194, tablette: 'etroite' },
+  { id: 'air-paysage', w: 1194, h: 834, tablette: 'large' },
   { id: 'pro-portrait', w: 1024, h: 1366, tablette: 'large' },
   { id: 'pro-paysage', w: 1366, h: 1024, tablette: 'large' },
   { id: 'iphone-390', w: 390, h: 844, telephone: true },
-  { id: 'iphone-couche', w: 932, h: 430, telephone: true },
-  { id: 'souris-1512', w: 1512, h: 945, souris: true },
-  { id: 'souris-900', w: 900, h: 760, souris: true },
+  { id: 'souris-1512', w: 1512, h: 950, souris: true },
 ].filter((c) => !process.env.ONLY || process.env.ONLY.split(',').includes(c.id));
-const PAR = Object.fromEntries(CONFIGS.map((c) => [c.id, c]));
-const ECRANS = ['journee', 'cat_annonces', 'cat_ventes', 'cat_msg', 'cat_bord', 'compta', 'cat_achats', 'garage', 'settings'];
+const ECRANS = liste('ECRANS', 'journee,settings,messages,fiche,stats,argent,achats');
 
 let ok = 0, ko = 0;
 const dit = (c, l, d) => { if (c) { ok++; console.log('  ✅ ' + l); } else { ko++; console.log('  ❌ ' + l + (d ? ' — ' + d : '')); } };
 
-const MESURE = () => {
+// Ce que toute vue mesure : la coque, l'accord écrans/coque, le débordement, les mots coupés.
+const COQUE = () => {
   const vis = (e) => { if (!e) return false; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return false; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2; };
-  const de = document.documentElement, mainEl = document.querySelector('.vrm-main') || document.querySelector('main');
   const racine = document.querySelector('.vrm-app-shell');
-  const out = { mainDroite: mainEl ? Math.round(mainEl.getBoundingClientRect().right) : 0, vw: de.clientWidth, vh: innerHeight, docSw: de.scrollWidth, mainSw: mainEl ? mainEl.scrollWidth : 0, mainCw: mainEl ? mainEl.clientWidth : 0,
-    sidebar: vis(document.querySelector('.vrm-sidebar')), tabbar: vis(document.querySelector('.vrm-tabbar')),
-    tablette: (racine && racine.getAttribute('data-tablette')) || '', coarse: matchMedia('(pointer: coarse)').matches,
-    mort: /n'a pas pu s'afficher|Cannot access|is not defined/.test(document.body.innerText || ''),
-    railL: (() => { const s = document.querySelector('.vrm-sidebar'); return s && vis(s) ? Math.round(s.getBoundingClientRect().width) : 0; })() };
-  out.libelles = (() => { const bs = [...document.querySelectorAll('.vrm-sidebar .vrm-rail-button')].filter(vis); return bs.length > 0 && bs.every((b) => vis(b.querySelector('.vrm-rail-lib'))); })();
-  // La barre du haut : la recherche, les filtres de site et l'île ne se chevauchent pas.
-  out.chevauche = (() => {
-    const boites = [document.querySelector('.vrm-barre-recherche'), document.querySelector('.vrm-barre-haut-droite .vrm-filtre-site'), document.querySelector('header.vrm-app-header')].filter(vis).map((e) => e.getBoundingClientRect());
-    for (let i = 0; i < boites.length; i++) for (let j = i + 1; j < boites.length; j++) { const a = boites[i], b = boites[j]; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) return `${Math.round(a.left)}–${Math.round(a.right)} / ${Math.round(b.left)}–${Math.round(b.right)}`; }
-    return '';
-  })();
-  // Ce qui se touche : rail, île et écran. Une feuille ouverte n'est pas mesurée ici.
-  const zones = [document.querySelector('.vrm-sidebar'), document.querySelector('header.vrm-app-header'), mainEl].filter(Boolean);
-  const SEL = 'button, a[href], [role="button"], [role="tab"], [role="switch"], [role="checkbox"], select, summary, input:not([type="hidden"]):not([type="file"])';
-  const petits = [], fantomes = []; let n = 0;
-  // L'opacité vue, et si elle est en train de changer (un fondu d'arrivée n'est pas un survol).
-  const opaciteVisible = (el) => { let o = 1, anime = false; for (let e = el; e && e !== document.body; e = e.parentElement) { const op = Number(getComputedStyle(e).opacity); if (op < 1 && e.getAnimations && e.getAnimations().length) anime = true; o *= op; } return { o, anime }; };
-  for (const z of zones) for (const el of z.querySelectorAll(SEL)) {
-    if (el.closest('.vrm-sr, [inert], [aria-hidden="true"]')) continue;
-    const cs = getComputedStyle(el); if (cs.display === 'none') continue;
-    const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
-    if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;   // hors de la vue : mesuré quand on y défile
-    // Un champ caché derrière son libellé (case maison) : c'est le libellé qu'on touche.
-    if (el.tagName === 'INPUT' && /^(checkbox|radio)$/.test(el.type) && (cs.opacity === '0' || r.width < 6)) continue;
-    // Un <select> natif transparent posé SUR son libellé visible (le doigt ouvre la liste du système) : c'est le libellé qu'on voit.
-    if (el.tagName === 'SELECT' && cs.opacity === '0' && el.closest('label') && el.closest('label') !== el) continue;
-    // Un lien DANS une phrase se touche comme la phrase (WCAG 2.5.8, exception « en ligne »).
-    if (el.tagName === 'A' && el.parentElement && (el.parentElement.tagName === 'P' || (/inline/.test(cs.display) && /^(SPAN|LI|DIV|SMALL)$/.test(el.parentElement.tagName) && (el.parentElement.innerText || '').length > (el.innerText || '').length + 12))) continue;
-    n++;
-    const op = opaciteVisible(el); if (op.anime) continue;
-    if (cs.visibility === 'hidden' || op.o < 0.15) { fantomes.push((el.getAttribute('aria-label') || el.innerText || el.tagName).trim().slice(0, 28)); continue; }
-    if (r.height < 43.5 || r.width < 43.5) petits.push(`${(el.getAttribute('aria-label') || el.innerText || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 26)} ${Math.round(r.width)}×${Math.round(r.height)}`);
+  const lat = document.querySelector('.n-laterale');
+  const de = document.documentElement;
+  // Un mot (≥ 6 lettres) dont les lettres tombent sur deux lignes : la colonne est trop étroite pour lui.
+  const coupes = [];
+  const zone = document.querySelector('.vrm-main');
+  if (zone) {
+    const tw = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT);
+    let n = 0;
+    while (tw.nextNode() && n < 4000) {
+      const t = tw.currentNode; n++;
+      const el = t.parentElement; if (!el || !vis(el) || el.closest('[aria-hidden="true"], .vrm-sr, [hidden], svg')) continue;
+      const cs = getComputedStyle(el); if (/break-all|anywhere/.test(cs.wordBreak + cs.overflowWrap) && false) continue;
+      for (const m of t.data.matchAll(/[\p{L}]{6,}/gu)) {
+        const rg = document.createRange(); rg.setStart(t, m.index); rg.setEnd(t, m.index + m[0].length);
+        const rs = [...rg.getClientRects()].filter((r) => r.width > 0.5);
+        if (rs.length > 1 && Math.abs(rs[0].top - rs[rs.length - 1].top) > 4 && rs[0].bottom > 0 && rs[0].top < innerHeight) { coupes.push(m[0]); if (coupes.length > 8) break; }
+      }
+      if (coupes.length > 8) break;
+    }
   }
-  out.nCibles = n; out.petits = petits; out.fantomes = fantomes;
-  return out;
+  return {
+    tablette: (racine && racine.getAttribute('data-tablette')) || '',
+    volets: !!(racine && racine.hasAttribute('data-n-volets')),
+    laterale: vis(lat), lateraleDroite: lat && vis(lat) ? Math.round(lat.getBoundingClientRect().right) : 0,
+    // T7 : chaque entrée de la barre montre son libellé (une vraie boîte de texte, pas le texte caché au lecteur d'écran)
+    libelles: lat ? [...lat.querySelectorAll('.n-laterale-entree')].filter(vis).every((e) => { const l = e.querySelector('.n-laterale-libelle'); if (!l) return false; const r = l.getBoundingClientRect(); return r.width > 20 && r.height >= 10; }) : false,
+    // T10 : les commandes de l'ordinateur au doigt (barre d'outils d'Achats, période de Stats, prix et tri des tableaux)
+    petites: [...document.querySelectorAll('.vrm-main :is(.av3-cherche, .av3-tri, .av3-outils .n-v3-pilule, .n-ps-fenetre select, .n-eg-cellule, .n-tt-tri)')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 2 && r.bottom > 0 && r.top < innerHeight && (r.height < 43.5 || r.width < 43.5); }).map((e) => e.className.toString().split(' ')[0] + ' ' + Math.round(e.getBoundingClientRect().width) + '×' + Math.round(e.getBoundingClientRect().height)),
+    // T11 : avec une barre d'accueil de 20 px (posée par le banc), le bas de la barre latérale reste au-dessus d'elle
+    basLaterale: lat && vis(lat) ? (() => { const d = [...lat.querySelectorAll('button, a')].filter(vis).map((b) => b.getBoundingClientRect().bottom); return d.length ? Math.round(Math.max(...d)) : 0; })() : 0,
+    vh: innerHeight,
+    onglets: vis(document.querySelector('.n-onglets')),
+    coarse: matchMedia('(pointer: coarse)').matches,
+    mort: /n'a pas pu s'afficher|Cannot access|is not defined/.test(document.body.innerText || ''),
+    vw: de.clientWidth, docSw: de.scrollWidth, coupes,
+  };
 };
 
-async function nouvelleVue(b, cf) {
-  const tactile = !cf.souris;
-  const ctx = await b.newContext({ viewport: { width: cf.w, height: cf.h }, deviceScaleFactor: 1, isMobile: tactile, hasTouch: tactile,
-    userAgent: cf.telephone ? UA_IPHONE : tactile ? UA_IPAD : UA_PC });
-  const pg = await ctx.newPage(); const errs = [];
-  pg.on('pageerror', (e) => errs.push(e.message.slice(0, 120)));
-  await pg.addInitScript((s) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_dark', s ? 'true' : 'false'); } catch (_) {} }, SOMBRE);
-  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r3) => { const t3 = r3.request().resourceType(); if (t3 === 'image' || t3 === 'media' || t3 === 'font') return r3.abort(); return r3.continue(); });
-  await pg.route('**/rest/v1/**', (route) => {
-    const u = metaVersData(route.request().url());
-    const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(d) });
-    if (/select=owner/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":1}' });
-    if (/\/rest\/v1\/vinted_accounts/.test(u)) { const ow = (/owner=eq\.([^&]*)/.exec(u) || [])[1]; return j(accounts.map((a) => ({ ...a, owner: ow ? decodeURIComponent(ow) : a.owner }))); }
-    const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1]; const S = sel ? decodeURIComponent(sel) : null;
-    if (/id=eq\.main/.test(u)) return j(main.map((r) => projette(r, S)));
-    const eq = /id=eq\.([^&]*)/.exec(u); if (eq) { const k = decodeURIComponent(eq[1]); return j(rows.filter((r) => r.id === k).map((r) => projette(r, S))); }
-    const m = /id=like\.([^&]*)/.exec(u); if (m) { const re = require('../_like.cjs').likeRegex(decodeURIComponent(m[1])); return j(rows.filter((r) => re.test(r.id)).map((r) => projette(r, S))); }
-    return j([]);
-  });
-  await pg.route('**/api/**', (r2) => r2.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true,"devices":1}' }));
-  return { ctx, pg, errs };
-}
-const aller = async (pg, t) => {
-  await pg.goto(`http://localhost:${PORT}/?tab=${t}`, { waitUntil: 'domcontentloaded' });
-  await pg.waitForSelector('.vrm-app-shell', { timeout: 20000 }).catch(() => {});
-  if (t === 'cat_msg') await pg.waitForSelector('[data-messagerie] .vrm-msg-bar', { timeout: 15000 }).catch(() => {});
-  await pg.waitForTimeout(2400);
+const PARAMETRES = () => {
+  const set = document.querySelector('.vrm-main .vrm-set');
+  if (!set) return { trouve: false };
+  const cs = getComputedStyle(set);
+  const cols = cs.display === 'grid' ? cs.gridTemplateColumns.split(/\s+/).map(parseFloat).filter((n) => n > 0) : [Math.round(set.getBoundingClientRect().width)];
+  const h1 = set.querySelector('.vrm-set-h1');
+  const h1r = h1 ? h1.getBoundingClientRect() : null;
+  return { trouve: true, cols: cols.map(Math.round), disposition: set.getAttribute('data-reglages-disposition') || '', titre: !!(h1r && h1r.width > 10 && h1r.height > 10 && getComputedStyle(h1).display !== 'none') };
 };
+
+const MESSAGES = () => {
+  const chat = [...document.querySelectorAll('.vrm-main .vrm-chat-column')].find((e) => e.getBoundingClientRect().width > 2);
+  const r = chat ? chat.getBoundingClientRect() : null;
+  const hors = [...document.querySelectorAll('.vrm-main button, .vrm-main a[href]')].filter((b) => { const q = b.getBoundingClientRect(); return q.width > 2 && q.height > 2 && getComputedStyle(b).visibility !== 'hidden' && q.right > innerWidth + 1 && q.left < innerWidth; })
+    .map((b) => (b.getAttribute('aria-label') || b.innerText || b.className).toString().trim().slice(0, 24) + ' → ' + Math.round(b.getBoundingClientRect().right));
+  // T9 : aucun bouton ou lien de la conversation ne dépasse le bord droit de son volet (« Ouvrir Vinte… » à 1024 en paysage)
+  const horsVolet = chat ? [...chat.querySelectorAll('button, a[href]')].filter((b) => { const q = b.getBoundingClientRect(); return q.width > 2 && q.height > 2 && getComputedStyle(b).visibility !== 'hidden' && q.right > r.right + 1; }).map((b) => (b.innerText || b.getAttribute('aria-label') || '').trim().slice(0, 20) + ' → ' + Math.round(b.getBoundingClientRect().right) + '/' + Math.round(r.right)) : [];
+  const esp = document.querySelector('.vrm-main .vrm-message-workspace');
+  const ouverte = !!(chat && (chat.getAttribute('data-conv-ouverte') || (esp && esp.hasAttribute('data-fil-ouvert')) || (chat.firstElementChild && !chat.querySelector(':scope > .vrm-chat-empty'))));
+  return { trouve: !!chat, ouverte, largeur: r ? Math.round(r.width) : 0, gauche: r ? Math.round(r.left) : 0, hors, horsVolet };
+};
+
+const FICHE = () => {
+  const f = [...document.querySelectorAll('.n-poussee.n-fiche')].find((e) => { const r = e.getBoundingClientRect(); return r.width > 50 && getComputedStyle(e).visibility !== 'hidden'; });
+  if (!f) return { trouve: false };
+  const r = f.getBoundingClientRect();
+  // Le bord gauche de ce qui est ÉCRIT dans la fiche (textes visibles), comparé au bord de la fiche.
+  let minG = Infinity;
+  const tw = document.createTreeWalker(f.querySelector('.n-page-contenu') || f, NodeFilter.SHOW_TEXT);
+  while (tw.nextNode()) { const t = tw.currentNode; if (!t.data.trim()) continue; const el = t.parentElement; if (!el || el.closest('[aria-hidden="true"], .vrm-sr')) continue; const rg = document.createRange(); rg.selectNodeContents(t); for (const q of rg.getClientRects()) if (q.width > 1 && q.bottom > 0 && q.top < innerHeight) minG = Math.min(minG, q.left); }
+  const retours = [...f.querySelectorAll('button, a')].filter((b) => { const q = b.getBoundingClientRect(); return q.width > 2 && q.top < r.top + 160 && /retour|back/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('data-n-retour') != null ? 'retour' : '') + ' ' + b.className); }).length;
+  const sites = f.querySelector('.nf-sites'); const sr = sites ? sites.getBoundingClientRect() : null;
+  const deborde = sites ? [...sites.querySelectorAll('*')].filter((e) => { const q = e.getBoundingClientRect(); return q.width > 1 && q.right > sr.right + 1; }).length : 0;
+  // La photo de la fiche est une CARTE, jamais une gélule : le rayon dessiné (borné à la moitié du petit côté, comme le navigateur)
+  // de la photo et de chaque boîte qui la rogne, jusqu'à la fiche.
+  const img = f.querySelector('.n-v4f-photo img, .nf-galerie img, .nf-photo img, .n-v4f-photo, .nf-defile');
+  let rayon = -1;
+  if (img) for (let e = img; e && e !== f; e = e.parentElement) {
+    const cs = getComputedStyle(e), q = e.getBoundingClientRect(); if (q.width < 40 || q.height < 40) continue;
+    const brut = parseFloat(cs.borderTopLeftRadius) || 0; const vu = Math.min(brut, Math.min(q.width, q.height) / 2);
+    if (brut > 0 && (cs.overflow !== 'visible' || cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || e.tagName === 'IMG')) rayon = Math.max(rayon, Math.round(vu));
+  }
+  return { trouve: true, gauche: Math.round(r.left), largeur: Math.round(r.width), texteG: Number.isFinite(minG) ? Math.round(minG - r.left) : -1, retours, sites: !!sites, sitesScroll: sites ? sites.scrollWidth - sites.clientWidth : 0, deborde, rayon };
+};
+
+// Argent · Statistiques : la barre « Aperçu · Pilotage · Finances · Gains · Livreurs » et sa période (« 30 j »). Aucun choix ne sort
+// de sa piste ni de la vue, et la période ne se pose sur aucune rubrique (le centre de chaque rubrique reçoit SON toucher).
+// Aujourd'hui : le titre, la barre « 1 alerte », « Vendu cette semaine » et le bouton plein partent du MÊME bord gauche.
+const JOURNEE = () => {
+  const vis = (e) => e && e.getBoundingClientRect().width > 2;
+  const j = document.querySelector('.vrm-main .n-v4-journee');
+  if (!j) return { trouve: false };
+  const bords = {};
+  const h = j.querySelector(':scope > .n-tb-tete h1'); if (vis(h)) bords.titre = Math.round(h.getBoundingClientRect().left);
+  const al = [...j.querySelectorAll(':scope > div > section.n-groupe')].find(vis); if (al) bords.alerte = Math.round(al.getBoundingClientRect().left);
+  const v = j.querySelector('.n-v4-heros .n-v4-lab, .n-v4-lab'); if (vis(v)) bords.vendu = Math.round(v.getBoundingClientRect().left);
+  const b = j.querySelector('.n-v4-plein'); if (vis(b)) bords.bouton = Math.round(b.getBoundingClientRect().left);
+  const vals = Object.values(bords);
+  return { trouve: true, bords, ecart: vals.length ? Math.max(...vals) - Math.min(...vals) : 0 };
+};
+
+const STATS = () => {
+  const barre = document.querySelector('.vrm-main .n-ps-barre');
+  if (!barre) return { trouve: false };
+  const seg = barre.querySelector('.n-segmente'); const per = barre.querySelector('.n-ps-fenetre');
+  const s = seg ? seg.getBoundingClientRect() : null;
+  const choix = seg ? [...seg.querySelectorAll('.n-segmente-choix')] : [];
+  const sorties = choix.filter((c) => { const q = c.getBoundingClientRect(); return q.right > s.right + 1 || q.right > innerWidth + 1; }).map((c) => (c.innerText || '').trim() + ' → ' + Math.round(c.getBoundingClientRect().right));
+  const caches = choix.filter((c) => { const q = c.getBoundingClientRect(); const x = q.left + q.width / 2, y = q.top + q.height / 2; if (x < 0 || x > innerWidth) return true; const e = document.elementFromPoint(x, y); return !e || !(c.contains(e) || e.contains(c)) && !(seg.contains(e) && !per.contains(e)); }).map((c) => (c.innerText || '').trim());
+  const p = per ? per.getBoundingClientRect() : null;
+  const chev = p && s && p.left < s.right - 1 && s.left < p.right - 1 && p.top < s.bottom - 1 && s.top < p.bottom - 1 ? `période ${Math.round(p.left)}–${Math.round(p.right)} sur rubriques ${Math.round(s.left)}–${Math.round(s.right)}` : '';
+  return { trouve: true, sorties, caches, chev };
+};
+
+// Argent · Mois : aucun montant ne sort de sa carte (« Vendu en décembre 1 680 € » serré dans 212 px).
+const MOIS = () => {
+  const cartes = [...document.querySelectorAll('.vrm-main .n-v4-rep, .vrm-main .n-v4a-tete2 > *')].filter((e) => e.getBoundingClientRect().width > 2);
+  if (!cartes.length) return { trouve: false };
+  const sortent = [];
+  for (const c of cartes) { const r = c.getBoundingClientRect(); for (const e of c.querySelectorAll('*')) { if (e.children.length) continue; const q = e.getBoundingClientRect(); if (q.width > 1 && (q.right > r.right + 1 || q.left < r.left - 1)) sortent.push((e.textContent || '').trim().slice(0, 20) + ' → ' + Math.round(q.right) + '/' + Math.round(r.right)); } }
+  return { trouve: true, sortent, min: Math.round(Math.min(...cartes.map((e) => e.getBoundingClientRect().width))) };
+};
+
+async function vue(nav, cf, sombre, url) {
+  const contexte = cf.souris ? { viewport: { width: cf.w, height: cf.h } }
+    : { viewport: { width: cf.w, height: cf.h }, isMobile: true, hasTouch: true, userAgent: cf.telephone ? UA_IPHONE : UA_IPAD };
+  const o = await P.ouvrir(nav, { W: cf.telephone ? 390 : 1512, sombre, b: P.base(), url, contexte });
+  // T11 : Chromium ne connaît pas `env(safe-area-inset-bottom)` (0) : la tablette reçoit la barre d'accueil d'un iPad installé (20 px)
+  // par le jeton qui la porte (`--n-bas-sur`, src/natif/jetons.css).
+  if (!cf.telephone && !cf.souris) await o.pg.addStyleTag({ content: ':root:root:root { --n-bas-sur: 20px !important; }' }).catch(() => {});
+  await P.pret(o.pg);
+  return o;
+}
+const toucher = async (pg, sel) => { const l = pg.locator(sel).first(); try { await l.scrollIntoViewIfNeeded({ timeout: 3000 }); await l.click({ timeout: 4000 }); return true; } catch (_) { return false; } };
+const capture = async (pg, nom) => { if (SHOTS) { try { await pg.screenshot({ path: path.join(SHOTS, nom + '.png') }); } catch (_) {} } };
 
 (async () => {
-  await new Promise((res, rej) => { srv.once('error', rej); srv.listen(PORT, res); }).catch(() => { console.log('❌ port ' + PORT + ' pris — relance avec BANC_PORT=…'); process.exit(1); });
-  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
-  for (const cf of CONFIGS) {
-    console.log(`\n── ${cf.id} ${cf.w}×${cf.h} (${cf.souris ? 'souris' : 'doigt'})${SOMBRE ? ' · sombre' : ''}`);
-    const { ctx, pg, errs } = await nouvelleVue(b, cf);
-    for (const t of ECRANS) {
-      await aller(pg, t);
-      const r = await pg.evaluate(MESURE);
-      if (CAPT) { try { await pg.screenshot({ path: path.join(CAPT, `${cf.id}-${t}${SOMBRE ? '-sombre' : ''}.png`) }); } catch (_) {} }
-      const nom = `${cf.id} ${t}`;
-      dit(!r.mort, `${nom} : l'écran s'affiche`);
-      dit(r.docSw <= r.vw + 1 && r.mainSw <= r.mainCw + 1 && r.mainDroite <= r.vw + 1, `${nom} : aucun débordement horizontal`, `page ${r.docSw}/${r.vw}, main ${r.mainSw}/${r.mainCw}, bord droit de main ${r.mainDroite}`);
-      if (cf.tablette) dit(!r.chevauche, `${nom} : recherche, filtres de site et île ne se chevauchent pas`, r.chevauche);
-      if (cf.tablette) {
-        dit(r.coarse, `${nom} : le banc sert bien un pointeur au doigt`);
-        dit(r.sidebar && !r.tabbar, `${nom} : coque tablette (rail à gauche, pas de barre du bas)`, `rail ${r.sidebar} · barre du bas ${r.tabbar}`);
-        dit(r.tablette === cf.tablette, `${nom} : disposition « ${cf.tablette} » posée sur la racine`, `data-tablette="${r.tablette}"`);
-        if (cf.w <= 1199) dit(r.railL > 0 && r.railL <= 104 && r.libelles, `${nom} : ≤ 1199 px, rail étroit et libellé (icône + mot)`, `${r.railL} px · libellés ${r.libelles}`);
-        dit(r.petits.length === 0, `${nom} : chaque commande fait au moins 44 px (${r.nCibles} mesurées)`, `${r.petits.length} trop petites : ${r.petits.slice(0, 6).join(' | ')}`);
-        dit(r.fantomes.length === 0, `${nom} : rien n'attend un survol pour se montrer`, r.fantomes.slice(0, 6).join(' | '));
-      } else if (cf.telephone) {
-        dit(!r.sidebar && r.tabbar && !r.tablette, `${nom} : coque téléphone au doigt, sans règle tablette`, `rail ${r.sidebar} · barre ${r.tabbar} · tablette "${r.tablette}"`);
-      } else {
-        dit(r.sidebar && !r.tabbar && !r.tablette, `${nom} : coque ordinateur à la souris, sans règle tablette`, `rail ${r.sidebar} · barre ${r.tabbar} · tablette "${r.tablette}"`);
-      }
+  await new Promise((res, rej) => { P.srv.once('error', rej); P.srv.listen(P.PORT, res); }).catch(() => { console.log('❌ port ' + P.PORT + ' pris — relance avec BANC_PORT=…'); process.exit(1); });
+  const nav = await P.chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  for (const theme of THEMES) for (const cf of CONFIGS) {
+    const sombre = theme === 'sombre';
+    const tab = !cf.telephone && !cf.souris;
+    console.log(`\n── ${cf.id} ${cf.w}×${cf.h} (${cf.souris ? 'souris' : 'doigt'}) · ${theme}`);
+    for (const e of ECRANS) {
+      const url = { journee: '/?tab=journee', settings: '/?tab=settings', messages: '/?tab=messages', fiche: '/?tab=annonces', stats: '/?tab=stats', argent: '/?tab=argent', achats: '/?tab=achats' }[e];
+      if (!url) continue;
+      let o;
+      try { o = await vue(nav, cf, sombre, url); } catch (x) { dit(false, `${cf.id} ${e} : la vue s'ouvre`, String(x.message).slice(0, 120)); continue; }
+      const { ctx, pg, erreurs } = o;
+      const nom = `${cf.id} ${e}`;
+      try {
+        if (e === 'messages') { await toucher(pg, '.vrm-main .vrm-inbox-column button.vg-fil, .vrm-main button.vrm-inbox-row[data-conv]'); await pg.waitForTimeout(1500); }
+        if (e === 'fiche') { await toucher(pg, '.vrm-main tr[data-tt-ligne] .n-tt-article-titre, .vrm-main .n-ar-corps'); await pg.waitForTimeout(1800); }
+        const k = await pg.evaluate(COQUE);
+        await capture(pg, `${cf.id}-${e}-${theme}`);
+        dit(!k.mort && erreurs.length === 0, `${nom} : l'écran s'affiche sans erreur`, erreurs.slice(0, 2).join(' | '));
+        dit(k.docSw <= k.vw + 1, `${nom} : aucun débordement de la page`, `${k.docSw}/${k.vw}`);
+        if (tab) {
+          dit(k.coarse && k.laterale && !k.onglets && k.tablette === cf.tablette, `${nom} : coque tablette (barre latérale, pas de barre du bas, « ${cf.tablette} »)`, `doigt ${k.coarse} · latérale ${k.laterale} · onglets ${k.onglets} · data-tablette « ${k.tablette} »`);
+          if (cf.tablette === 'etroite') dit(k.lateraleDroite > 0 && k.lateraleDroite <= 104 && k.libelles, `${nom} : en portrait, barre latérale étroite (≤ 104 px) et chaque entrée montre son libellé (T7)`, `${k.lateraleDroite} px · libellés ${k.libelles}`);
+          dit(k.petites.length === 0, `${nom} : les commandes d'ordinateur gardent 44 px au doigt (T10)`, k.petites.slice(0, 5).join(' | '));
+          if (e === 'settings') dit(k.basLaterale > 0 && k.basLaterale <= k.vh - 20, `${nom} : avec une barre d'accueil de 20 px, le bas de la barre latérale reste au-dessus (T11)`, `dernier bouton jusqu'à ${k.basLaterale} sur ${k.vh}`);
+        } else if (cf.telephone) {
+          dit(!k.laterale && k.onglets && !k.tablette, `${nom} : coque téléphone, sans règle tablette`, `latérale ${k.laterale} · onglets ${k.onglets} · « ${k.tablette} »`);
+        } else {
+          dit(k.laterale && !k.onglets && !k.tablette, `${nom} : coque ordinateur à la souris, sans règle tablette`, `latérale ${k.laterale} · onglets ${k.onglets} · « ${k.tablette} »`);
+        }
+        dit(k.volets === k.laterale, `${nom} : les écrans et la coque sont d'accord (écrans « ordinateur » ⇔ barre latérale)`, `écrans ordinateur ${k.volets} · barre latérale ${k.laterale}`);
+        dit(k.coupes.length === 0, `${nom} : aucun mot coupé en deux lignes`, k.coupes.slice(0, 6).join(', '));
+        if (e === 'settings') {
+          const r = await pg.evaluate(PARAMETRES);
+          dit(r.trouve, `${nom} : Paramètres rendu`);
+          if (r.trouve) {
+            dit(r.cols.every((c) => c >= 240), `${nom} : chaque colonne de Paramètres ≥ 240 px (T1)`, `${r.disposition} · colonnes ${r.cols.join(' / ')}`);
+            if (k.laterale) dit(r.titre, `${nom} : le grand titre « Paramètres » se voit dans la coque d'ordinateur (T1)`);
+          }
+        }
+        if (e === 'messages') {
+          const r = await pg.evaluate(MESSAGES);
+          dit(r.trouve && r.ouverte, `${nom} : une conversation s'ouvre au toucher`, `trouvée ${r.trouve} · ouverte ${r.ouverte}`);
+          if (r.trouve) {
+            dit(r.largeur >= Math.min(320, cf.w - 32), `${nom} : la conversation ouverte ≥ 320 px (T2)`, `${r.largeur} px`);
+            dit(r.hors.length === 0, `${nom} : aucun bouton hors de la vue (T2)`, r.hors.slice(0, 4).join(' | '));
+            dit(r.horsVolet.length === 0, `${nom} : aucun bouton de la conversation hors de son volet (T9)`, r.horsVolet.slice(0, 4).join(' | '));
+          }
+        }
+        if (e === 'fiche') {
+          const r = await pg.evaluate(FICHE);
+          dit(r.trouve, `${nom} : la fiche s'ouvre au toucher d'une annonce`);
+          if (r.trouve) {
+            if (k.laterale) dit(r.gauche >= k.lateraleDroite - 1, `${nom} : la fiche s'ouvre à droite de la barre latérale, jamais par-dessus (T3)`, `fiche à x=${r.gauche}, barre jusqu'à ${k.lateraleDroite}`);
+            dit(r.texteG >= 12, `${nom} : le contenu de la fiche a sa marge (≥ 12 px du bord) (T3)`, `${r.texteG} px`);
+            if (r.sites) dit(r.deborde === 0 && r.sitesScroll <= 1, `${nom} : le tableau « Sur les sites » tient dans la fiche (T9)`, `${r.deborde} éléments dépassent · défilement caché ${r.sitesScroll} px`);
+            dit(r.rayon >= 0 && r.rayon <= 28, `${nom} : la photo de la fiche est une carte (rayon ≤ 28 px), jamais une gélule`, `rayon dessiné ${r.rayon} px`);
+          }
+        }
+        if (e === 'journee') {
+          const r = await pg.evaluate(JOURNEE);
+          if (!r.trouve) console.log(`  · ${nom} : Aujourd'hui sans la vue v4 (rapporté)`);
+          else if (k.laterale) dit(r.ecart <= 1, `${nom} : Aujourd'hui — titre, « 1 alerte », « Vendu cette semaine » et bouton au même bord gauche`, JSON.stringify(r.bords));
+        }
+        if (e === 'stats') {
+          const r = await pg.evaluate(STATS);
+          // Au téléphone, Statistiques est l'écran v4 du téléphone (sans la barre des rubriques) : rapporté, pas jugé.
+          if (!r.trouve && !k.laterale) console.log(`  · ${nom} : écran Statistiques du téléphone, sans barre de rubriques (rapporté)`);
+          else dit(r.trouve, `${nom} : Argent · Statistiques rendu`);
+          if (r.trouve) {
+            dit(r.sorties.length === 0, `${nom} : chaque rubrique tient dans sa piste et dans la vue (T4)`, r.sorties.join(' | '));
+            dit(!r.chev && r.caches.length === 0, `${nom} : la période ne recouvre aucune rubrique (T4)`, [r.chev, ...r.caches.map((c) => 'caché : ' + c)].filter(Boolean).slice(0, 3).join(' | '));
+          }
+        }
+        if (e === 'argent') {
+          const r = await pg.evaluate(MOIS);
+          dit(r.trouve, `${nom} : Argent · Mois rendu`);
+          if (r.trouve) dit(r.sortent.length === 0, `${nom} : aucun montant ne sort de sa carte (T5)`, `carte la plus étroite ${r.min} px · ${r.sortent.slice(0, 3).join(' | ')}`);
+        }
+      } catch (x) { dit(false, `${nom} : mesuré`, String(x.message).slice(0, 160)); }
+      await ctx.close();
     }
-    if (cf.tablette) {
-      // Magic Keyboard : les raccourcis de l'ordinateur répondent.
-      await aller(pg, 'journee');
-      await pg.mouse.click(Math.round(cf.w * 0.6), Math.round(cf.h * 0.5)).catch(() => {});
-      await pg.keyboard.press('Escape');
-      await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} });
-      await pg.keyboard.press('g'); await pg.keyboard.press('p'); await pg.waitForTimeout(1500);
-      const reglages = await pg.evaluate(() => !!document.querySelector('.vrm-nav-compte[aria-current="page"], [data-nav-entree="settings"][aria-current="page"]') || /tab=settings/.test(location.search));
-      dit(reglages, `${cf.id} clavier : « g » puis « p » ouvre Paramètres`);
-      await pg.keyboard.press('/'); await pg.waitForTimeout(600);
-      const cherche = await pg.evaluate(() => { const a = document.activeElement; return !!(a && (a.matches('input[type="search"], [role="combobox"], [data-recherche-champ], input') )); });
-      dit(cherche, `${cf.id} clavier : « / » ouvre la recherche (le champ a le focus)`);
-    }
-    if (cf.tourne && PAR[cf.tourne] !== undefined) {
-      const vers = PAR[cf.tourne];
-      // Rotation 1 : la conversation ouverte reste ouverte.
-      await aller(pg, 'cat_msg');
-      const conv = pg.locator('.vrm-inbox-column button.vrm-inbox-row[data-conv]').nth(2);
-      const voulue = await conv.getAttribute('data-conv', { timeout: 4000 }).catch(() => '');
-      await conv.click({ timeout: 4000 }).catch(() => {});
-      await pg.waitForTimeout(1200);
-      const lire = () => { const c = document.querySelector('.vrm-chat-column'); return { sel: (c && c.getAttribute('data-conv-ouverte')) || '', meme: window.__vrmMain === document.querySelector('.vrm-main'), tablette: (document.querySelector('.vrm-app-shell') || {}).getAttribute?.('data-tablette') || '' }; };
-      const avant = await pg.evaluate(() => { window.__vrmMain = document.querySelector('.vrm-main'); const c = document.querySelector('.vrm-chat-column'); return { sel: (c && c.getAttribute('data-conv-ouverte')) || '' }; });
-      await pg.setViewportSize({ width: vers.w, height: vers.h }); await pg.waitForTimeout(1500);
-      const apres = await pg.evaluate(lire);
-      if (CAPT) { try { await pg.screenshot({ path: path.join(CAPT, `${cf.id}-rotation-messages${SOMBRE ? '-sombre' : ''}.png`) }); } catch (_) {} }
-      dit(apres.meme, `${cf.id} → ${vers.id} : la rotation ne remonte pas l'écran (même nœud)`);
-      dit(apres.tablette === vers.tablette, `${cf.id} → ${vers.id} : la disposition suit la rotation`, `data-tablette="${apres.tablette}"`);
-      dit(!!voulue && avant.sel === voulue && apres.sel === voulue, `${cf.id} → ${vers.id} : la conversation ouverte le reste`, `touchée ${voulue} · avant ${avant.sel} · après ${apres.sel}`);
-      // Rotation 2 (retour) : le défilement est gardé.
-      await pg.setViewportSize({ width: cf.w, height: cf.h }); await aller(pg, 'cat_annonces');
-      const pos = await pg.evaluate(() => {
-        window.__vrmMain = document.querySelector('.vrm-main');
-        const zone = [document.scrollingElement, ...document.querySelectorAll('.vrm-main, .vrm-main *')].find((e) => e && e.scrollHeight > e.clientHeight + 300 && /auto|scroll/.test(getComputedStyle(e).overflowY) || e === document.scrollingElement && e.scrollHeight > innerHeight + 300);
-        if (!zone) return { y: -1 }; zone.scrollTop = 300; window.__vrmZone = zone; return { y: zone.scrollTop };
-      });
-      await pg.setViewportSize({ width: vers.w, height: vers.h }); await pg.waitForTimeout(1500);
-      const pos2 = await pg.evaluate(() => ({ y: window.__vrmZone ? window.__vrmZone.scrollTop : -1, meme: window.__vrmMain === document.querySelector('.vrm-main') }));
-      dit(pos.y > 0 && pos2.y > 0 && pos2.meme, `${cf.id} → ${vers.id} (Annonces) : le défilement est gardé à la rotation`, `avant ${pos.y} · après ${pos2.y} · même nœud ${pos2.meme}`);
-    }
-    if (errs.length) console.log('  (erreurs de page : ' + errs.slice(0, 3).join(' | ') + ')');
-    await ctx.close();
   }
-  await b.close(); srv.close();
+  await nav.close(); P.srv.close();
   console.log(`\n${ok} conformes · ${ko} non conformes`);
   process.exit(ko ? 1 : 0);
 })();

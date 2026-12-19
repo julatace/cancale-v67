@@ -22,7 +22,7 @@ export function motsAnneau(prog, maintenant = Date.now()) {
   if (prog.valeur == null || prog.pct == null) return pasSu;
   const r = resteObjectif(prog, maintenant);
   if (!r) return pasSu;
-  const centre = `${prog.partiel && !prog.atteint ? '≥ ' : ''}${prog.pct} %`;
+  const centre = `${prog.partiel && !prog.atteint ? tr('ta17.auMoins') : ''}${prog.pct} %`;   // (17 déc., textes-audit n° 27) « au moins », jamais « ≥ »
   if (r.atteint) return { titre, centre, ligne: tr('ann.atteint'), etat: 'atteint', pct: 100 };
   const d = new Date(maintenant);
   const jour = dateLoc(new Date(d.getFullYear(), d.getMonth(), r.dernier), { day: 'numeric', month: 'short' });

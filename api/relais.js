@@ -17,6 +17,7 @@ import { corsExtension } from './_lib/cors-extension.js';
 import { etiquettesDuVendeur } from './_lib/etiquettes-vendeur.js';
 import { MAX_PDF_APP, BUDGET_PDF_APP_MS } from './_lib/transporteur-anciens.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';   // (18 déc., anti-abus)
 
 // ── (24 oct.) LE STATUT DES COLIS CHEZ LEUR TRANSPORTEUR (api/_lib/transporteurs*.js)
 // Trois modes, sans 13e fonction (le plan Hobby en permet 12) :
@@ -185,7 +186,11 @@ export default async function handler(req, res) {
   const mode = String((req.query && req.query.mode) || '');
   if (mode === 'transp' || mode === 'transp-a-lire' || mode === 'transp-brut') { await transp(req, res, mode); return; }
   if (mode === 'etiquettes') { await etiquettes(req, res); return; }
-  if (!(await vendeurExige(req, res))) return;
+  const vendeur = await vendeurExige(req, res);
+  if (!vendeur) return;
+  // (18 déc., anti-abus) Chaque recherche part chez trois miroirs Overpass : une boucle ferait bannir VRM chez
+  // OpenStreetMap pour tout le monde. Un débit par vendeur, avant tout appel sortant.
+  { const d = prendreDebit('relais', vendeur.id); if (!d.ok) return refuserTropVite(res, d); }
   let city = (req.query && req.query.city ? String(req.query.city) : '').trim().slice(0, 80);   // (11 nov., B123) borné
   const lat = req.query && req.query.lat, lon = req.query && req.query.lon;
   try {

@@ -63,7 +63,8 @@ const MUTATIONS = {
   // L'écran propose de répondre dans l'app.
   'ecran-repondre': { f: ECRAN, m: (s) => remplace(s, "        <button type=\"button\" className=\"vrm-gc-plus\" onClick={() => onPlus(r)}", "        <textarea data-cm-coucou-reponse /><button type=\"button\" className=\"vrm-gc-plus\" onClick={() => onPlus(r)}", 'er') },
   // (17 nov., carte) La carte retrouve un champ de message.
-  'carte-texte': { f: CARTE, m: (s) => remplace(s, "    <CoucousCarte cc={cc} onPlus={setCoucouPlus} />", "    <CoucousCarte cc={cc} onPlus={setCoucouPlus} /><textarea data-cm-texte />", 'ct') },
+  // (18 déc.) Les coucous de la carte sont remplacés par les demandes Discord (066) : l'ancre suit.
+  'carte-texte': { f: CARTE, m: (s) => remplace(s, "    <CarteDemandesDiscord dd={dd}", "    <textarea data-cm-texte /><CarteDemandesDiscord dd={dd}", 'ct') },
   // La route laisse encore écrire un message sur la carte.
   'carte-ecrire': { f: COMMU, m: (s) => remplace(s, "export const MESSAGES_RETIRES = new Set(['ecrire', 'fil', 'bloquer', 'signaler']);", "export const MESSAGES_RETIRES = new Set(['bloquer', 'signaler']);", 'ce') },
   // Le coucou de la carte relaie un texte.
