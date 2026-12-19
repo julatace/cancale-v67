@@ -25,23 +25,23 @@ const T = {
   en: { aujourdhui: 'Today', annonces: 'Listings', ventes: 'Sales', achats: 'Purchases', argent: 'Money', aEnvoyer: 'To ship', aRetirer: 'To pick up', vendu7: 'Sold · 7 d', enLigne: 'Live', imprimer: 'Print 4 labels', avant: 'by', code: 'Code', ferme: 'closes', recu: 'received', pret: 'Label ready', enRoute: 'In transit', livre: 'Delivered', aEnv: 'To ship', tous: 'All', toutes: 'All', brouillons: 'Drafts', enCours: 'Ongoing', terminees: 'Done', j: 'd', vide: 'Nothing to ship today', videS: 'Link an account to see your sales.', relier: 'Link an account', vues: 'views', semaine: 'this week', point: 'Pick-up' },
 };
 const ANN = [
-  { t: 'Nike Air Max 90 Infrared', tl: 'Nike Air Max 90 « Infrared » OG 2020 — édition anniversaire, boîte d’origine, lacets de rechange', s: '42', p: 85, n: '128', site: 'vinted', c: 'julien.sneak', cl: 'julien.sneakers.paris.officiel', d: 12, f: 8, v: 140, e: 'enligne' },
-  { t: 'New Balance 550 White Green', s: '43', p: 95, n: '131', site: 'vinted', c: 'julien.sneak', d: 3, f: 14, v: 212, e: 'enligne' },
-  { t: 'Adidas Samba OG Black', s: '41', p: 70, n: '117', site: 'leboncoin', c: 'Julien L.', d: 21, f: 2, v: 58, e: 'enligne' },
-  { t: 'Jordan 1 Mid Chicago', s: '44', p: 120, n: 'B230', site: 'vestiaire', c: 'julienvc', d: 33, f: 5, v: 96, e: 'pause' },
-  { t: 'Asics Gel-1130 Silver', s: '42', p: 65, n: '133', site: 'ebay', c: 'jl-kicks', d: 1, f: 0, v: 11, e: 'enligne' },
-  { t: 'Salomon XT-6 Black', s: '45', p: 110, n: '126', site: 'vinted', c: 'vanessa5723', d: 9, f: 6, v: 87, e: 'brouillon' },
-  { t: 'Nike Dunk Low Panda', s: '40', p: 75, n: '119', site: 'vinted', c: 'julien.sneak', d: 45, f: 22, v: 410, e: 'enligne' },
-  { t: 'Puma Speedcat Red', s: '39', p: 60, n: '134', site: 'leboncoin', c: 'Julien L.', d: 2, f: 1, v: 19, e: 'enligne' },
+  { t: 'Nike Air Max 90 Infrared', tl: 'Nike Air Max 90 « Infrared » OG 2020 — édition anniversaire, boîte d’origine, lacets de rechange', s: '42', p: 85, n: '128', site: 'vinted', c: 'atelier_sneakers', cl: 'atelier.sneakers.boutique.officielle', d: 12, f: 8, v: 140, e: 'enligne' },
+  { t: 'New Balance 550 White Green', s: '43', p: 95, n: '131', site: 'vinted', c: 'atelier_sneakers', d: 3, f: 14, v: 212, e: 'enligne' },
+  { t: 'Adidas Samba OG Black', s: '41', p: 70, n: '117', site: 'leboncoin', c: 'Camille D.', d: 21, f: 2, v: 58, e: 'enligne' },
+  { t: 'Jordan 1 Mid Chicago', s: '44', p: 120, n: 'B230', site: 'vestiaire', c: 'boutique_demo', d: 33, f: 5, v: 96, e: 'pause' },
+  { t: 'Asics Gel-1130 Silver', s: '42', p: 65, n: '133', site: 'ebay', c: 'vendeur_2', d: 1, f: 0, v: 11, e: 'enligne' },
+  { t: 'Salomon XT-6 Black', s: '45', p: 110, n: '126', site: 'vinted', c: 'kicks_lab', d: 9, f: 6, v: 87, e: 'brouillon' },
+  { t: 'Nike Dunk Low Panda', s: '40', p: 75, n: '119', site: 'vinted', c: 'atelier_sneakers', d: 45, f: 22, v: 410, e: 'enligne' },
+  { t: 'Puma Speedcat Red', s: '39', p: 60, n: '134', site: 'leboncoin', c: 'Camille D.', d: 2, f: 1, v: 19, e: 'enligne' },
 ];
 const VEN = [
-  { t: 'Nike Air Force 1 Low White', r: 62.4, pays: 'FR', etat: 'aEnv', date: '21 déc.', tr: 'Mondial Relay', suivi: '…4F2K', pret: true, site: 'vinted', c: 'julien.sneak' },
-  { t: 'Adidas Gazelle Indoor Blue', r: 78.1, pays: 'IT', etat: 'aEnv', date: '22 déc.', tr: 'Vinted Go', suivi: '…9A31', pret: true, site: 'vinted', c: 'vanessa5723' },
-  { t: 'New Balance 2002R Grey', r: 104.0, pays: 'DE', etat: 'enRoute', date: '18 déc.', tr: 'DHL', suivi: '…7712', pret: false, site: 'ebay', c: 'jl-kicks' },
-  { t: 'Nike Air Max 1 Patta Waves Noise Aqua — taille 42,5 avec boîte', r: 155.0, pays: 'ES', etat: 'enRoute', date: '17 déc.', tr: 'Colissimo', suivi: '…0C8E', pret: false, site: 'vestiaire', c: 'julienvc' },
-  { t: 'Asics Gel-Kayano 14 Cream', r: 89.0, pays: 'FR', etat: 'livre', date: '15 déc.', tr: 'Relais Colis', suivi: '…K2Q1', pret: false, site: 'leboncoin', c: 'Julien L.' },
-  { t: 'Nike Vomero 5 Photon Dust', r: 97.5, pays: 'BE', etat: 'livre', date: '14 déc.', tr: 'Mondial Relay', suivi: '…1Z90', pret: false, site: 'vinted', c: 'julien.sneak' },
-  { t: 'Converse Chuck 70 Hi Parchment', r: 48.0, pays: 'FR', etat: 'livre', date: '13 déc.', tr: 'Vinted Go', suivi: '…33LM', pret: false, site: 'vinted', c: 'vanessa5723' },
+  { t: 'Nike Air Force 1 Low White', r: 62.4, pays: 'FR', etat: 'aEnv', date: '21 déc.', tr: 'Mondial Relay', suivi: '…4F2K', pret: true, site: 'vinted', c: 'atelier_sneakers' },
+  { t: 'Adidas Gazelle Indoor Blue', r: 78.1, pays: 'IT', etat: 'aEnv', date: '22 déc.', tr: 'Vinted Go', suivi: '…9A31', pret: true, site: 'vinted', c: 'kicks_lab' },
+  { t: 'New Balance 2002R Grey', r: 104.0, pays: 'DE', etat: 'enRoute', date: '18 déc.', tr: 'DHL', suivi: '…7712', pret: false, site: 'ebay', c: 'vendeur_2' },
+  { t: 'Nike Air Max 1 Patta Waves Noise Aqua — taille 42,5 avec boîte', r: 155.0, pays: 'ES', etat: 'enRoute', date: '17 déc.', tr: 'Colissimo', suivi: '…0C8E', pret: false, site: 'vestiaire', c: 'boutique_demo' },
+  { t: 'Asics Gel-Kayano 14 Cream', r: 89.0, pays: 'FR', etat: 'livre', date: '15 déc.', tr: 'Relais Colis', suivi: '…K2Q1', pret: false, site: 'leboncoin', c: 'Camille D.' },
+  { t: 'Nike Vomero 5 Photon Dust', r: 97.5, pays: 'BE', etat: 'livre', date: '14 déc.', tr: 'Mondial Relay', suivi: '…1Z90', pret: false, site: 'vinted', c: 'atelier_sneakers' },
+  { t: 'Converse Chuck 70 Hi Parchment', r: 48.0, pays: 'FR', etat: 'livre', date: '13 déc.', tr: 'Vinted Go', suivi: '…33LM', pret: false, site: 'vinted', c: 'kicks_lab' },
 ];
 const eur = (x, en) => en ? '€' + x.toFixed(x % 1 ? 2 : 0) : (x % 1 ? x.toFixed(2).replace('.', ',') : String(x)) + ' €';
 
@@ -189,7 +189,7 @@ function ordi(dir, L) {
    <div class="rail" style="padding:12px 0 6px">${railSites(L).replace('<div class="rail">', '').replace(/<\/div>$/, '')}</div>
    <div style="border-radius:16px;background:var(--carte);overflow:hidden;margin-top:8px"><table style="width:100%;border-collapse:collapse"><thead><tr style="height:36px;text-align:left" class="lbl"><th></th><th style="font-weight:500">Article</th><th style="font-weight:500">Site</th><th style="font-weight:500">N°</th><th style="font-weight:500">État</th><th style="font-weight:500">En ligne</th><th style="font-weight:500">♡</th><th style="font-weight:500">Vues</th><th style="text-align:right;padding-right:20px;font-weight:500">Prix</th></tr></thead><tbody>${lignes}</tbody></table></div></div>
    <div style="padding:20px;border-left:.5px solid var(--filet)">${dir === 'A' ? `<div style="border-radius:22px;height:300px;background:linear-gradient(160deg,#3D4B5B,#0E1116);display:flex;align-items:center;justify-content:center">${photo(0, 200, 20)}</div>` : `<div style="border-radius:16px;overflow:hidden">${photo(0, 320, 16)}</div>`}
-     <div style="font:600 18px/24px Inter;margin-top:16px">Nike Air Max 90 Infrared</div><div class="m" style="margin-top:4px;gap:6px">${badge('vinted', 16)} 42 · julien.sneak · <span class="n">128</span></div>
+     <div style="font:600 18px/24px Inter;margin-top:16px">Nike Air Max 90 Infrared</div><div class="m" style="margin-top:4px;gap:6px">${badge('vinted', 16)} 42 · atelier_sneakers · <span class="n">128</span></div>
      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:16px">${[['Prix', '85 €'], ['Favoris', '8'], ['Vues', '140']].map(([l, v]) => `<div style="border-radius:12px;background:var(--carte);padding:10px 12px"><div class="lbl">${l}</div><div style="font:700 20px/26px Inter">${v}</div></div>`).join('')}</div></div></div>`;
 }
 
