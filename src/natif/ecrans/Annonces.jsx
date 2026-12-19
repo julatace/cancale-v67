@@ -746,11 +746,14 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     // L'état choisi dans Filtres qui n'est pas une des trois : SA pilule, posée seulement quand on l'a choisi.
     ...(PILULES_V4.includes(filtre.etat) ? [] : [{ cle: filtre.etat, libelle: filtre.etat === 'photodouble' ? tr('v4a.photoDouble') : tr('egalite.etat.' + filtre.etat), attrs: { 'data-eg-segment': filtre.etat } }]),
   ];
+  // (19 déc., onglets-sites — audit de design §1.6) Au téléphone, UNE ligne : la puce des sites (« Tous ⌄ » ouvre leur feuille) en tête
+  // des statuts ; la rangée des sites au-dessus disparaît (src/natif/FiltrePlateformes.jsx `fusion`).
+  const fusionSites = !ordinateur && !A && barreSites && (!formeStatuts() || formeStatuts() === 'b') ? React.cloneElement(barreSites, { fusion: true }) : null;
   const teteV4 = A ? tete : <div ref={refPilules} className="n-eg-tete n-v3-pilules n-v3-defile" data-eg-tete="" data-eg-tete-v3="" data-attente-tot="" data-ad-v4-pilules="" data-ad-pilules-deborde={pilulesDeborde || undefined}>
     {/* (19 déc.) B = les pilules d'Annonces telles quelles (déjà UNE ligne, chaque statut avec son nombre, la case du nombre
         tenue pendant la lecture : bancs annonces-finition P1/P2) ; A et C restent essayables ici. */}
     {formeStatuts() && formeStatuts() !== 'b' ? <StatutsChoix libelle={tr('egalite.etat.libelle')} valeur={filtre.etat} onChange={(e) => onFiltre({ ...filtre, etat: e })} options={optionsV4}/>
-      : <Segmente forme="pilules" libelle={tr('egalite.etat.libelle')} valeur={filtre.etat} onChange={(e) => onFiltre({ ...filtre, etat: e })} options={optionsV4}/>}
+      : <>{fusionSites}<Segmente forme="pilules" libelle={tr('egalite.etat.libelle')} valeur={filtre.etat} onChange={(e) => onFiltre({ ...filtre, etat: e })} options={optionsV4}/></>}
   </div>;
   // Filtres (03).
   const sitesV4 = sc ? (sc.sites || []).map((o) => ({ cle: o.cle, libelle: nomSite(o.cle) })) : [];
@@ -809,7 +812,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
           pastille={nFiltres ? <span className="n-af-pastille-n" aria-hidden="true">{nombreI18n(nFiltres)}</span> : null} attrs={{ 'data-v4-rond': 'filtres', 'data-ad-v4-rond-filtres': '', 'data-af-filtrer': String(nFiltres) }}/></div>}>
       {/* (14 déc., Julien : « on ne peut pas cliquer sur les onglets […] Vinted, Leboncoin, eBay, Vestiaire ») La rangée des sites, la
           MÊME qu'à l'ordinateur (BarreSitesComptes, choix retenu par écran) : au téléphone elle n'était que dans la feuille Filtres. */}
-      {barreSites && !A ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="">{barreSites}</div> : null}
+      {barreSites && !A && !fusionSites ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="">{barreSites}</div> : null}
       {teteV4}
       {!enPrio ? parMailHaut : null}
       {/* (17 déc., ci-vrai-design D3) « À régler » publié pour Annonces (src/designV2/ARegler.jsx), quel que soit le filtre. */}

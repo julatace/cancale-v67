@@ -8,6 +8,7 @@ export default {
   "fsc.toutesCourt": "Alle",
   "fsc.tous": "Alle",
   "fsc.nComptes": {"one": "{n} Konto", "other": "{n} Konten"},
+  "fsc.nSites": {"one": "{n} Plattform", "other": "{n} Plattformen"},
   "fsc.toutesPlateformes": "Alle Plattformen",
   "fsc.tousComptes": "Alle Konten",
   "fsc.toutVoir": "Alles zeigen",

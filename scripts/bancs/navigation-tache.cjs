@@ -405,14 +405,17 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         // (14 déc., onglets-sites) La rangée des sites est AUSSI en haut de la page au téléphone (`[data-fsc-haut]`) : elle se touche
         // là, sans ouvrir la feuille (c'est le geste demandé par Julien) — la feuille, ouverte par-dessus, la couvrirait. Sans elle, la
         // feuille Filtres comme avant. B, G et L jugent le même choix retenu.
-        const surPage = await pg.locator('[data-fsc-haut] [data-fsc="annonces"]:visible').count() > 0;
-        const v4 = !surPage && await pg.locator('[data-ad-v4-rond-filtres]:visible').count() > 0;
+        // (19 déc., onglets-sites — audit de design §1.6) ou UNE puce « Tous ⌄ » en tête des statuts (`[data-fsc-fusion]`) : sa feuille.
+        const fusion = await pg.locator('[data-fsc="annonces"][data-fsc-fusion]:visible').count() > 0;
+        const surPage = !fusion && await pg.locator('[data-fsc-haut] [data-fsc="annonces"]:visible').count() > 0;
+        const v4 = !fusion && !surPage && await pg.locator('[data-ad-v4-rond-filtres]:visible').count() > 0;
         const ouvrirFiltres = async () => { if (!v4) return; await toucher(pg, tel, '[data-ad-v4-rond-filtres]:visible'); await pg.locator('[data-fsc="annonces"]:visible').first().waitFor({ timeout: 4000 }).catch(() => {}); };
         const fermerFiltres = async () => { if (!v4) return; await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600); };
         await ouvrirFiltres();
         let fl = await filtre(pg, 'annonces');
         dit(!!fl && fl.sites.includes('vinted') && fl.sites.includes('vestiaire') && fl.choix === 'toutes', 'B. Annonces : un filtre par site présent (Vinted, Vestiaire), sur « Toutes »', JSON.stringify(fl));
-        if (surPage) await toucher(pg, tel, '[data-fsc-haut] [data-fsc="annonces"]:visible [data-fsc-site="vestiaire"]');
+        if (fusion) await FSC.choisirSite(pg, tel, 'annonces', 'vestiaire');
+        else if (surPage) await toucher(pg, tel, '[data-fsc-haut] [data-fsc="annonces"]:visible [data-fsc-site="vestiaire"]');
         else if (v4) await toucher(pg, tel, '[data-fsc="annonces"]:visible [data-fsc-site="vestiaire"]');
         else await toucher(pg, tel, '[data-fp="annonces"] [data-fp-site="vestiaire"]');
         await fermerFiltres();
