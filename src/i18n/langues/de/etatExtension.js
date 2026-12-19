@@ -48,5 +48,7 @@ export default {
   "voy.g.brancher": "Erweiterung mit VRM verbinden",
   "voy.peut": "Was du tun kannst",
   "voy.aucunCompte": "Kein Konto von der Erweiterung gesehen.",
-  "voy.relu": "Gelesen {quand}"
+  "voy.relu": "Gelesen {quand}",
+  "reglages.push.deco.titre": "Konto getrennt",
+  "reglages.push.deco.desc": "Einmal pro Ausfall, nie nachts"
 };

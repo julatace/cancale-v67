@@ -48,5 +48,7 @@ export default {
   "voy.g.brancher": "Connecte l’extension à VRM",
   "voy.peut": "Ce que tu peux faire",
   "voy.aucunCompte": "Aucun compte vu par l’extension.",
-  "voy.relu": "Relu {quand}"
+  "voy.relu": "Relu {quand}",
+  "reglages.push.deco.titre": "Compte déconnecté",
+  "reglages.push.deco.desc": "Une fois par panne, jamais la nuit"
 };

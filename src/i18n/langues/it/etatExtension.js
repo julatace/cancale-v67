@@ -48,5 +48,7 @@ export default {
   "voy.g.brancher": "Collega l’estensione a VRM",
   "voy.peut": "Cosa puoi fare",
   "voy.aucunCompte": "Nessun account visto dall’estensione.",
-  "voy.relu": "Letto {quand}"
+  "voy.relu": "Letto {quand}",
+  "reglages.push.deco.titre": "Account disconnesso",
+  "reglages.push.deco.desc": "Una volta per interruzione, mai di notte"
 };

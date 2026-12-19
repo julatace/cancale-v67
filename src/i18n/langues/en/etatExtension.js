@@ -48,5 +48,7 @@ export default {
   "voy.g.brancher": "Connect the extension to VRM",
   "voy.peut": "What you can do",
   "voy.aucunCompte": "No account seen by the extension.",
-  "voy.relu": "Read {quand}"
+  "voy.relu": "Read {quand}",
+  "reglages.push.deco.titre": "Account disconnected",
+  "reglages.push.deco.desc": "Once per outage, never at night"
 };
