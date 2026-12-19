@@ -163,7 +163,9 @@ function mesurer({ couche, marquer, derriere = null, gestesDerriere = null, ouvr
     for (let a = el, i = 0; a && a.parentElement && i < 7; a = a.parentElement, i++) {
       if (a.matches('.vrm-main, [role=dialog], body')) break;
       const f = formeDe(a); const memes = [...a.parentElement.children].filter((c) => formeDe(c) === f).length;
-      if (memes >= 3) return a;
+      // une LIGNE (≤ 120 px de haut), pas une carte : trois cartes empilées ne font pas une liste (l'en-tête d'une carte qui
+      // redit sa première ligne doit se voir)
+      if (memes >= 3 && a.getBoundingClientRect().height <= 120) return a;
     }
     return null;
   };
@@ -261,8 +263,8 @@ function mesurer({ couche, marquer, derriere = null, gestesDerriere = null, ouvr
   // D3 — la même phrase sur 3 lignes ou plus ; D5 — un texte de donnée hors liste ET dans une ligne.
   const phrases = new Map();
   for (const [t, el] of textes) {
-    if (el.closest(SEL)) continue;
-    const k = t.replace(/\s+/g, ' ').trim(); if (k.length < 14) continue;
+    { const c = el.closest(SEL); if (c && c.getBoundingClientRect().height <= 60) continue; }   // le libellé d’un bouton (D1) ; une carte entière qui se touche reste lue
+    const k = t.replace(/\s+/g, ' ').trim(); if (k.length < 4) continue;
     phrases.set(k, (phrases.get(k) || []).concat(el));
   }
   for (const [k, els0] of phrases) {
@@ -271,7 +273,8 @@ function mesurer({ couche, marquer, derriere = null, gestesDerriere = null, ouvr
     const lettres = k.replace(/[^a-zà-ÿ]/gi, '').length;
     if (els.length >= 3 && lettres >= 24 && / /.test(k) && /[a-zà-ÿ]{3,} [a-zà-ÿ]{2,} [a-zà-ÿ]{2,}/i.test(k) && !/\d/.test(k)) { signaler('D3', 'phrase:' + k.slice(0, 80), els); continue; }
     const hors = els.filter((e, i) => !lignes[i]); const enLigne = els.filter((e, i) => lignes[i]);
-    if (hors.length && enLigne.length && lettres >= 12) signaler('D5', 'texte:' + k.slice(0, 80), els);
+    const enGrand = hors.some((e) => parseFloat(getComputedStyle(e).fontSize) >= 22);
+    if (hors.length && enLigne.length && (lettres >= 12 || (enGrand && lettres >= 4))) signaler('D5', 'texte:' + k.slice(0, 80), els);
     else if (hors.length >= 2 && lettres >= 18) signaler('D5', 'texte:' + k.slice(0, 80), hors);
   }
 
