@@ -20,7 +20,11 @@
 //      rangée reste entière ;
 //   4. la lecture publique : un dressing entier = UNE lecture du budget (les
 //      pages suivantes ne sont plus comptées), jusqu'à la dernière page ; un
-//      budget vide refuse la 1re page (rien ne part) ; un 403 ⇒ « frein ».
+//      budget vide refuse la 1re page (rien ne part) ; un 403 ⇒ « frein » ;
+//   5. tous les vendeurs (inventés) : 1 à 4 comptes, 0 à 2 150 annonces avec
+//      brouillons, masquées, réservées, vendues ; Orion et Chrome ; vinted.fr
+//      et vinted.it ; seul le compte de l'onglet lu, les autres jamais touchés ;
+//   6. le compte change pendant la lecture ⇒ rien rangé, sous aucun des deux.
 //  Usage : node scripts/audit-dressing-jusqu-au-bout.cjs [--src background.js] [--mutation nom | --prouve]
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -187,6 +191,73 @@ const relais = (f, gele) => {
     const lu4 = await f.ctx.lireDressingPublic(async (c) => (/page=4/.test(c) ? { status: 403, ok: false, json: null } : lire(c)), PID, async () => null);
     dit(lu4.complet === false && lu4.raison === 'frein', 'un 403 en route ⇒ « frein », rien de complet', JSON.stringify({ c: lu4.complet, r: lu4.raison }));
   });
+
+  // 5. « Tout ce qui est fait pour moi doit aussi être fait pour les utilisateurs » (Julien, 19 déc.) : rien de propre à SES
+  //    comptes. Des vendeurs inventés, 1 à 4 comptes, 0 à 2 150 annonces (brouillons, masquées, réservées, vendues), Orion et
+  //    Chrome, vinted.fr et un autre domaine ; seul le compte de l'onglet est lu, jamais un autre, jamais mélangé.
+  console.log('\n5. Tous les vendeurs : 1 à 4 comptes, 0 à 2 150 annonces, Orion et Chrome, plusieurs domaines');
+  const varie = (base, n, pid) => Array.from({ length: n }, (_, i) => Object.assign(article(base + i), { user_id: pid,
+    is_draft: i % 11 === 3, is_hidden: i % 13 === 5, is_reserved: i % 17 === 7, is_closed: i % 7 === 2, item_closing_action: i % 7 === 2 ? 'sold' : null }));
+  const VENDEURS = [
+    { nom: 'vendeur A', comptes: ['301'], n: [0], dom: 'www.vinted.fr' },
+    { nom: 'vendeur B', comptes: ['401', '402', '403'], n: [1, 96, 97], dom: 'www.vinted.fr' },
+    { nom: 'vendeur C', comptes: ['501', '502', '503', '504'], n: [2150, 5, 0, 300], dom: 'www.vinted.it' },
+  ];
+  for (const v of VENDEURS) for (const orion of [true, false]) for (let k = 0; k < v.comptes.length; k++) {
+    const uid = v.comptes[k], pid = 7000 + Number(uid), n = v.n[k], nav = orion ? 'Orion' : 'Chrome';
+    await essaie(`${v.nom} ${uid} ${nav}`, async () => {
+      const liste = varie(Number(uid) * 10000, n, pid);
+      const lignes = {};
+      for (const u of v.comptes) {
+        lignes[`harvest_${u}_profile`] = { type: 'profile', capturedAt: VIEUX, payload: { user: { id: 7000 + Number(u), login: 'banc_' + u } } };
+        lignes[`harvest_${u}_listings`] = { type: 'listings', uid: u, capturedAt: VIEUX, nItems: 1, payload: { items: [article(Number(u))], pagination: { current_page: 1, per_page: 96, total_pages: 1, total_entries: 1 } } };
+      }
+      const autres0 = JSON.stringify(v.comptes.filter((u) => u !== uid).map((u) => lignes[`harvest_${u}_listings`]));
+      const t = Date.now();
+      const store = { vrmMinuteries: Object.fromEntries(['cancale-sync', 'cancale-active', 'vrm-session', 'vrm-photos', 'vrm-relais', 'vrm-lbc', 'vrm-offres', 'vrm-transp', 'vrm-versement', 'vrm-import', 'vrm-empreintes'].map((x) => [x, t])) };
+      const vinted = (e) => {
+        const c = e.chemin;
+        if (/\/users\/current/.test(c)) return { status: 200, body: { user: { id: pid, login: 'banc_' + uid } } };
+        const w = /\/wardrobe\/(\d+)\/items\?page=(\d+)/.exec(c);
+        if (w) return Number(w[1]) === pid ? { status: 200, body: page(liste, Number(w[2]), 96) } : { status: 404, body: {} };
+        if (/my_orders/.test(c)) return { status: 404, body: {} };
+        return { status: 200, body: {} };
+      };
+      const f = faireFond({ src: SRC, lignes, store, connecte: uid, onglets: [{ id: 7, url: `https://${v.dom}/`, status: 'complete' }],
+        comptes: v.comptes.map((u) => ({ vinted_user_id: u, login: 'banc_' + u, domain: v.dom, access_token: 'jeton' })),
+        retirer: orion ? ORION : [], globales: orion ? { __vrmOrionCompat: true } : null, vinted });
+      f.ctx.setTimeout = (fn, ms) => setTimeout(fn, (ms || 0) >= 20000 ? 1500 : (ms || 0) >= 3000 ? 40 : Math.min(ms || 0, 2));
+      if (orion) relais(f, null);
+      await f.ctx.pageActiveFetch();
+      await attendre(20);
+      const l = f.lignes[`harvest_${uid}_listings`] || {};
+      const lus = ((l.payload || {}).items || []);
+      const pagesW = f.j.vinted.filter((x) => /wardrobe/.test(x.chemin));
+      dit(memes(lus.map((x) => String(x.id)), liste.map((x) => String(x.id))) && Number(l.nItems) === n && l.capturedAt !== VIEUX,
+        `${v.nom} · compte ${k + 1}/${v.comptes.length} · ${n} annonces · ${nav} · ${v.dom} : toutes rangées, complètes`, `${lus.length}/${n}`);
+      const etat = (x) => `${!!x.is_draft}${!!x.is_hidden}${!!x.is_reserved}${!!x.is_closed}`;
+      const parId = new Map(liste.map((x) => [String(x.id), etat(x)]));
+      dit(lus.every((x) => parId.get(String(x.id)) === etat(x)), `  brouillons, masquées, réservées, vendues gardent leur état`);
+      dit(pagesW.length === Math.max(1, Math.ceil(n / 96)) && pagesW.every((x) => new RegExp('/wardrobe/' + pid + '/').test(x.chemin)), `  seul le dressing du compte de l'onglet est lu, une fois par page (${pagesW.length})`, JSON.stringify(pagesW.map((x) => x.chemin).slice(0, 3)));
+      dit(JSON.stringify(v.comptes.filter((u) => u !== uid).map((u) => f.lignes[`harvest_${u}_listings`])) === autres0, `  les autres comptes du vendeur ne sont pas touchés`);
+      dit(f.j.maxEnVol === 1, `  une requête Vinted à la fois`, String(f.j.maxEnVol));
+    });
+  }
+
+  console.log('\n6. Le compte change pendant la lecture : rien n’est rangé, sous aucun des deux');
+  for (const orion of [true, false]) {
+    await essaie('bascule ' + orion, async () => {
+      const f = monter({ orion, vinted: vintedDe(GROS, 96) });
+      if (orion) relais(f, null);
+      let appels = 0;
+      f.ctx.activeUidForDomain = async () => (++appels > 1 ? '222' : UID);
+      f.ctx.activeAccountId = async () => (appels > 1 ? '222' : UID);
+      const r = await f.ctx.pageActiveFetch();
+      await attendre(20);
+      const nav = orion ? 'Orion' : 'Chrome';
+      dit(r === 'abandon' && memes(ids(f), ANCIENS.map((x) => String(x.id))) && !f.lignes.harvest_222_listings, `${nav} : abandon, la liste d’avant reste, rien sous l’autre compte`, JSON.stringify({ r, n: ids(f).length, autre: !!f.lignes.harvest_222_listings }));
+    });
+  }
 
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
