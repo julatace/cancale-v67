@@ -60,6 +60,7 @@ function sourceAJuger() {
     const [f, de, vers] = MUTATIONS_SERVEUR[nom];
     const dos = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-mut-routes-'));
     for (const d of ['api', 'src']) fs.cpSync(path.join(RACINE, d), path.join(dos, d), { recursive: true });
+    fs.mkdirSync(path.join(dos, 'public'), { recursive: true }); fs.copyFileSync(path.join(RACINE, 'public', 'vinted-routes.json'), path.join(dos, 'public', 'vinted-routes.json'));
     fs.writeFileSync(path.join(dos, f), remplacer(fs.readFileSync(path.join(dos, f), 'utf8'), de, vers));
     try { fs.symlinkSync(path.join(__dirname, '..', 'node_modules'), path.join(dos, 'node_modules')); } catch (_) {}
     fs.writeFileSync(path.join(dos, 'package.json'), fs.readFileSync(path.join(__dirname, '..', 'package.json')));
