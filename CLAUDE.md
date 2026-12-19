@@ -429,7 +429,7 @@ déploient pas (`vercel.json`) ; ne jamais « promouvoir » une prévisualisatio
 > **pas d'orange** (23 nov.) : un geste à faire = gras + l'accent ardoise ; **rouge** seulement pour deux paires sous un N°.
 
 - **VRM natif** (19 nov., remplace « Verre dépoli ») : `src/natif/` (jetons `--n-*`, couche `@layer vrm-natif`, composants `Page`, `Groupe`, `Rangee`, `BarreOnglets`…), contrat `docs/design/NATIF.md`, mode d'emploi `docs/design/NATIF-composants.md` ; apparence par défaut = le gris de vrm.center (23 nov., `src/apparence.js`), « Clair » au choix. Une règle sur la racine (html, body, `.vrm-app-shell`, `.vrm-main`) ne s'écrit plus en `:has(...)` : un drapeau `data-vrm-dN` posé par `src/drapeauxRacine.js` (`node scripts/alleger-has.cjs`, banc `drapeaux-justes`).
-- **Style « Mes chiffres » (19 déc.)** : héros `GrandChiffre`, `Tuile`/`DuoCases`, rail `SegmentPeriode` (ou `Segmente` pilules de 2 à 4 choix), `PuceFiltre`, `Rangs`, `Batons` — `src/natif/chiffres.jsx`, `style-mc.css`, contrat `docs/design/STYLE-MES-CHIFFRES.md`.
+- **Style « Mes chiffres » (19 déc.)** : héros `GrandChiffre`, `Tuile`/`DuoCases`, rail `SegmentPeriode` (ou `Segmente` pilules de 2 à 5 choix), `PuceFiltre`, `Rangs`, `Batons` — `src/natif/chiffres.jsx`, `style-mc.css`, contrat `docs/design/STYLE-MES-CHIFFRES.md`.
 - **Quatre formes de bouton, aucune autre** : `.sb-btn-plein` (rond d'encre, **UN par écran** au plus),
   `.sb-touche`, `.sb-rond`, `.sb-lien` ; une rangée ou une tuile entière se touche. Aucun bouton inutile
   (navigation seule, doublon, explication, état) ; actif = enfoncé + diode. Matières : porcelaine

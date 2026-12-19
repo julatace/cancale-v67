@@ -9,7 +9,8 @@ partagées, écrans rendus) montrée sur une planche avant / après. **Rien n'es
 Rendu « comme Julien » (`_comme-julien.cjs`, données inventées) d'Aujourd'hui, Annonces, Ventes, Colis (`cat_bord` = Ventes),
 Messages, Argent à 390 sombre, 1512 sombre, 390 clair. Constat : l'app est DÉJÀ sur le v4 (fond #0B0B0D, cartes #17171A,
 `GrandChiffre`) — Mes chiffres en est bâti. Les écarts visibles avec la planche :
-1. les choix exclusifs (En ligne · Brouillons · Toutes ; Toutes · Offres · Non lues ; Mois · Année · Déclarer) en **pilules
+1. les choix exclusifs (dont, à l'ordinateur, Mois · Année · Statistiques · Déclarer · Factures — banc ordi-sobre P : le même
+   contrôle a le même dessin au téléphone et à l'ordinateur, d'où le rail jusqu'à 5 choix) (En ligne · Brouillons · Toutes ; Toutes · Offres · Non lues ; Mois · Année · Déclarer) en **pilules
    blanches** au lieu du **rail** de la période de Mes chiffres ;
 2. les cases d'Aujourd'hui (En attente · Disponible) **valeur en haut, libellé dessous**, « € » de la même taille — la case de
    Mes chiffres met le libellé en haut et le « € » petit et gris ;
@@ -25,7 +26,7 @@ Messages, Argent à 390 sombre, 1512 sombre, 390 clair. Constat : l'app est DÉJ
   reste « 366,50 € » : « Cacher les montants » masque le nombre et son unité ensemble, `masquerSuite`).
 - `Segmente` porte `data-n-seg-nb` (le nombre de choix).
 - `src/natif/style-mc.css`, importé en tout dernier (couche `vrm-v3`, html + :root ×7, au-dessus d'ordi-sobre ×6) :
-  §1 rail pour `Segmente` forme « pilules » de 2 à 4 choix (au-delà, la rangée de puces reste : c'est la rangée « Ce qui
+  §1 rail pour `Segmente` forme « pilules » de 2 à 5 choix (le rail défile s'il est plus large que l'écran ; au-delà de 5, la rangée de puces reste : c'est la rangée « Ce qui
   marche » de Mes chiffres) ; §2 anatomie de tuile pour `.n-v4-case` (hauteur fixe 97 gardée) ; §3 Argent dans sa carte (la
   couverture va à la ligne, rien n'est coupé, `.n-v4-rep` en `minmax(0, 1fr)`).
 - Ligne « Quoi de neuf » `style-mes-chiffres` (5 langues).
@@ -33,8 +34,8 @@ Messages, Argent à 390 sombre, 1512 sombre, 390 clair. Constat : l'app est DÉJ
 
 ## Ce qui n'est PAS fait (et pourquoi)
 - Achats : refonte d'un autre agent, pas touché.
-- Ventes : la rangée En cours · Terminées · Annulées · Retours · Toutes (5 choix, comptes) reste en puces ; les rangées de vente
-  (titre 17 sur deux lignes) restent celles du v4 validé le 9 déc. — un changement de rangée demande son avis sur la planche.
+- Ventes : les rangées de vente (titre 17 sur deux lignes) restent celles du v4 validé le 9 déc. — un changement de rangée
+  demande son avis sur la planche. (La rangée En cours · Terminées · Annulées · Retours · Toutes devient un rail qui défile.)
 - Les grands titres (34/700) restent : Mes chiffres est une page poussée (titre 22 dans sa barre), les onglets gardent le grand titre iOS.
 - Aucun nombre n'a changé de format (les centimes du héros d'Aujourd'hui restent).
 

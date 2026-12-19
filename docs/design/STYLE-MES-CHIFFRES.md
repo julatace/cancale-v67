@@ -73,7 +73,7 @@ Interdits inchangés : ni orange, ni violet, ni bleu vif ; rouge = deux articles
 | `Tuiles` | idem | la grille | |
 | `DuoCases` | `src/natif/v4.jsx` | deux tuiles (même anatomie depuis le 19 déc.) | `data-mc-tuile`, `data-v4-case` |
 | `SegmentPeriode` | `src/natif/chiffres.jsx` | le rail « Jour · Semaine · Mois · Année · Dates » | `data-mc-segment`, clé par choix |
-| `Segmente forme="pilules"` (2 à 4 choix) | `src/natif/Segmente.jsx` | **le même rail** (`style-mc.css` §1) | `data-n-seg-nb` |
+| `Segmente forme="pilules"` (2 à 5 choix) | `src/natif/Segmente.jsx` | **le même rail** (`style-mc.css` §1) | `data-n-seg-nb` |
 | `PuceFiltre` | `src/natif/chiffres.jsx` | « Marque ⌄ », sa feuille de choix | `data-svd-filtre` |
 | `Rangs` | idem | nom · valeur · piste fine, le premier à l'encre | `data-svd-rang` |
 | `Batons` | idem | les bâtons à toucher (valeur dans un emplacement fixe) | `data-svd-batons` |
@@ -81,8 +81,8 @@ Interdits inchangés : ni orange, ni violet, ni bleu vif ; rouge = deux articles
 | `Page`, `Groupe`, `Rangee`, `Actions`, `Pourquoi` | `src/natif/` | inchangés : la structure des écrans ne bouge pas | |
 
 Règle d'emploi : un écran qui montre un chiffre-clé prend `GrandChiffre` ; ses chiffres secondaires, `Tuile`/`DuoCases` ;
-un choix exclusif de 2 à 4 cases, `SegmentPeriode` ou `Segmente forme="pilules"` (qui devient le rail) ; au-delà de 4, ou
-pour un filtre, la rangée de puces. Jamais une carte héros sombre sur un écran de liste (AJOUT 3 de `vrm-design`).
+un choix exclusif de 2 à 5 cases, `SegmentPeriode` ou `Segmente forme="pilules"` (qui devient le rail) ; au-delà de 5, ou
+pour un filtre, la rangée de puces. Le rail est au moins aussi large que ses mots : plus large que l'écran, il défile. Jamais une carte héros sombre sur un écran de liste (AJOUT 3 de `vrm-design`).
 
 ## 4. Ce que chaque écran prend (19 déc.)
 
@@ -90,7 +90,7 @@ pour un filtre, la rangée de puces. Jamais une carte héros sombre sur un écra
 |---|---|---|
 | Aujourd'hui | En attente · Disponible : tuiles (libellé en haut, € petit) | `DuoCases` |
 | Annonces | En ligne · Brouillons · Toutes : rail | aucun |
-| Ventes | Imprimer, rangées : inchangés ; rangée En cours… (5 choix) : puces, comme « Ce qui marche » | aucun |
+| Ventes | En cours · Terminées · … : rail qui défile ; À envoyer · En route (1512) : rail ; rangées inchangées | aucun |
 | Colis (`cat_bord`, dans Ventes) | idem Ventes | aucun |
 | Messages | Conversations · Favoris et Toutes · Offres · Non lues : rails | aucun |
 | Argent | Mois · Année · Déclarer : rail (téléphone) ; « Vendu en … » ne sort plus de sa carte (390) | aucun |
