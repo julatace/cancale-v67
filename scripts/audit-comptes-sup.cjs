@@ -300,7 +300,9 @@ const MUTATIONS_ROUTE = [
     dit(/il ne peut pas être dépassé/.test(cgv) && /elle n’existe pas en Pro/.test(cgv), 'CGV : la quantité payée est la limite ; Pro inchangé (illimité)');
     const plans = sansCommentaires(lire('src/abonnement/PlansSoloPro.jsx')), reg = sansCommentaires(lire('src/ecrans/Reglages.jsx')), acc = sansCommentaires(lire('src/Accueil.jsx'));
     dit(!/[+]\s?3\s?€|3,00 €|3 € \/ mois/.test(plans + reg) && /texteSup\(/.test(plans) && /texteSup\(/.test(reg), 'écran : aucun « 3 € » écrit en dur (Paramètres, feuille, aperçu des ventes)');
-    dit(/OFFRES\.solo\.supplement/.test(acc) && /OFFRES\.solo\.supplement/.test(plans), 'accueil et offres de Paramètres : la phrase `OFFRES.solo.supplement`');
+    // (18 déc., revue des experts, B4) La page publique ne vend pas le compte de plus (Solo = un compte vendeur par plateforme,
+    // CLAUDE.md §3 « Offres ») : la phrase vit dans Paramètres seulement, jamais sur l'accueil.
+    dit(!/OFFRES\.solo\.supplement|prixCompteSupTexte|solo-supplement/.test(acc) && /OFFRES\.solo\.supplement/.test(plans), 'offres de Paramètres : la phrase `OFFRES.solo.supplement` ; l’accueil n’en dit rien');
     dit(/PRIX_COMPTE_SUP_CGV = \{ centimes: PRIX_COMPTE_SUP_CENTIMES/.test(cpt), 'serveur : la conformité du prix Stripe compare à la constante');
     const nApi = fs.readdirSync(path.join(RACINE, 'api')).filter((f) => f.endsWith('.js')).length;
     dit(nApi <= 12, 'toujours 12 fonctions `api/` au plus', String(nApi));

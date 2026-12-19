@@ -194,4 +194,12 @@ export default {
   "fd.sites.publierSur": "Publicar en {site}",
   "fd.col.date": "Fecha",
   "fd.col.geste": "Acción",
+  // (18 déc., publier-relier-gestes) carte « Acheté … ? » et « En file »
+  "fd.carteAchat.question": "¿Comprado por {prix} el {date}?",
+  "fd.carteAchat.questionSansPrix": "¿Comprado el {date}?",
+  "fd.carteAchat.questionCourt": "¿Es esta compra?",
+  "fd.carteAchat.oui": "Es el mismo",
+  "fd.carteAchat.autre": "Otra compra",
+  "fd.enFile.attente": "En cola · sale con el ordenador abierto",
+  "fd.enFile.pris": "En curso en el ordenador",
 };

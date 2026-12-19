@@ -19,6 +19,13 @@ const CLE_PARTAGE = '/__vrm_partage_photo';
 // (src/stockHorsLigne.js). `vrm-hl-` : la purge d'activation la garde, la
 // déconnexion la vide. ⚠️ `estPhotoGardable` et `PHOTOS_MAX` ÉGAUX au module.
 const CACHE_PHOTOS = 'vrm-hl-photos';
+// (17 déc., hors-ligne-pareil — Julien : « les photos des annonces ne sont pas affichées » hors ligne ; « je veux que ce soit
+// exactement pareil ») LES PHOTOS DÉJÀ VUES, toutes : chaque image d'un hôte de photos connu (`estPhotoGardable`) que la page
+// affiche passe par le réseau D'ABORD (en ligne, rien ne change : la photo du jour) ; vue une fois, elle est gardée ici ; sans
+// réseau, la photo gardée est rendue. Une réserve `vrm-hl-*` (gardée à la mise à jour, vidée à la déconnexion), `VUES_MAX` au
+// plus (les plus anciennes partent). Rien d'autre n'est rangé : ni la base, ni `/api/`, ni une navigation.
+const CACHE_VUES = 'vrm-hl-vues';
+const VUES_MAX = 400;
 const PHOTOS_MAX = 120;
 const HOTES_PHOTOS = /^(?:[a-z0-9-]+\.)*(?:vinted\.net|ebayimg\.com|vestiairecollective\.com)$|^img\.leboncoin\.fr$/;
 function estPhotoGardable(u) {
@@ -531,6 +538,33 @@ self.addEventListener('fetch', event => {
     return;
   }
 
+  // 1 bis'') (17 déc., hors-ligne-pareil) Les photos affichées par la page (annonces, ventes, achats…) : réseau d'abord, gardées
+  //    une fois vues, rendues sans réseau (voir `CACHE_VUES`).
+  if (req.method === 'GET' && req.destination === 'image' && req.mode !== 'navigate' && url.origin !== self.location.origin && estPhotoGardable(req.url)) {
+    event.respondWith((async () => {
+      try {
+        const res = await fetch(req);
+        if (res && (res.ok || res.type === 'opaque')) {
+          const copie = res.clone();
+          event.waitUntil((async () => {
+            try {
+              const c = await caches.open(CACHE_VUES);
+              if (await c.match(req.url)) return;
+              await c.put(req.url, copie);
+              const cles = await c.keys();
+              for (const k of cles.slice(0, Math.max(0, cles.length - VUES_MAX))) await c.delete(k);
+            } catch (_) {}
+          })());
+        }
+        return res;
+      } catch (e) {
+        try { const c = await caches.open(CACHE_VUES); const hit = await c.match(req.url); if (hit) return hit; } catch (_) {}
+        return new Response('', { status: 504 });
+      }
+    })());
+    return;
+  }
+
   // 1 ter) (10 nov., lot J) PARTAGER UNE PHOTO VERS VRM (`share_target` du manifeste) :
   //    l'app Photos envoie la photo en POST ici. Rien n'est écrit en base : la photo
   //    attend dans la réserve de l'appareil (`CACHE_PARTAGE`, une seule, 15 Mo au plus,
@@ -688,7 +722,11 @@ self.addEventListener('fetch', event => {
     const hit = await cache.match(req);
     if (hit && immuable) { const copie = await copieSure(hit.clone()); if (copie) return copie; }
     try {
-      const res = await fetch(req);
+      let res = await fetch(req);
+      // (17 déc., urgence-ecran) Un fichier du build en 404 : vercel.json pose `immutable` sur TOUTE adresse /assets/, 404
+      // compris — le navigateur pouvait garder ce 404 un an (une mise en ligne en cours de propagation à 20 h 41) et chaque
+      // relance retombait dessus. Relu UNE fois au réseau, sans le cache HTTP ; toujours 404 ⇒ rendu tel quel.
+      if (immuable && res && res.status === 404) { try { res = await fetch(req, { cache: 'reload' }); } catch (_) {} }
       // ⚠️ Une adresse AVEC paramètres n'entre pas dans le cache : la vérification
       // de version (`/?_v=<horodatage>`, main.jsx, chaque minute) y laissait une
       // copie de la page à chaque fois, jamais relue ni purgée.

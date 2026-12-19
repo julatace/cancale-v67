@@ -19,6 +19,8 @@
 // Aucune règle d'identité n'est réécrite : le module ne fait que RANGER ce que l'app lui passe.
 // Exécuté par scripts/audit-relier-simple.cjs (avec mutations) et la feuille src/relier/FeuilleRelier.jsx.
 
+import { prochesRelier, MAX_PROCHES } from './prochesRelier.js';
+
 const sansAccent = (s) => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const cleDe = (x) => (x && x.cle != null ? String(x.cle) : '');
 
@@ -35,8 +37,13 @@ export function correspond(el, q) {
 // certains : [{ cle, ... }] — reliés par identité (montrés en tête). propositions : { meilleure, autres, egalite } dont chaque
 // entrée porte `cle` (la clé d'un élément) et `morceaux` (sa raison, src/relierPropositions.js `raisonsProposition`) ; une proposition dont la clé n'est pas dans `elements` n'est pas montrée.
 // ecartes : Set des clés écartées pendant cette ouverture (« Pas celui-ci »).
-// Rend { certains, suggestions: [{ el, meilleure, raison }], egalite, liste, total }.
-export function sectionsRelier({ elements = [], certains = [], propositions = null, ecartes = null, q = '', max = 4 } = {}) {
+// (18 déc., lot relier-achat-suggestions — Julien : « que ça propose des vraies annonces qui ont un rapport ») `cible` (ce qu'on
+// relie, LU : { titre, marque, taille, couleur, photo, avantMs, apresMs }) et `lecture` ({ marqueDe, couleursDe, modeleDe }, les
+// règles de l'app) : après les propositions de la règle pondérée, les éléments PROCHES (src/relier/prochesRelier.js : même
+// marque, un mot du modèle en commun, rien de contradictoire), les plus proches et les plus récents d'abord — 5 au plus.
+// Rend { certains, suggestions: [{ el, meilleure, raison, morceaux, proche }], egalite, liste, total }.
+export function sectionsRelier({ elements = [], certains = [], propositions = null, ecartes = null, q = '', max = MAX_PROCHES,
+  cible = null, lecture = null, maintenant = Date.now() } = {}) {
   const els = Array.isArray(elements) ? elements.filter((x) => cleDe(x)) : [];
   const parCle = new Map(els.map((x) => [cleDe(x), x]));
   const cert = (Array.isArray(certains) ? certains : []).filter((x) => cleDe(x));
@@ -45,12 +52,21 @@ export function sectionsRelier({ elements = [], certains = [], propositions = nu
   const suggestions = [];
   const p = propositions && typeof propositions === 'object' ? propositions : {};
   const brutes = [...(p.meilleure ? [{ ...p.meilleure, _meilleure: true }] : []), ...(Array.isArray(p.autres) ? p.autres : [])];
-  for (const s of brutes) {
-    const k = cleDe(s);
-    if (!k || pris.has(k) || ec.has(k) || !parCle.has(k) || suggestions.length >= max) continue;
-    pris.add(k);
-    suggestions.push({ el: parCle.get(k), meilleure: !!s._meilleure, raison: s.raison || '', morceaux: Array.isArray(s.morceaux) ? s.morceaux : [] });
-  }
+  const pousser = (s, extra = {}) => { const k = cleDe(s); if (!k || pris.has(k) || ec.has(k) || !parCle.has(k) || suggestions.length >= max) return;
+    pris.add(k); suggestions.push({ el: parCle.get(k), meilleure: !!s._meilleure, raison: s.raison || '', morceaux: Array.isArray(s.morceaux) ? s.morceaux : [], ...extra }); };
+  if (cible && lecture) {
+    // (18 déc., relier-achat-suggestions) LA meilleure (« très probable », ou nettement devant) reste en tête ; les AUTRES
+    // propositions de la règle pondérée et les proches sont rangées ENSEMBLE par l'ordre des proches (ressemblance + fraîcheur :
+    // l'article mis en ligne aujourd'hui avant celui d'il y a 5 jours) ; une autre que les proches n'ont pas retenue vient après.
+    const tete = brutes.filter((s) => s._meilleure);
+    for (const s of tete) pousser(s);
+    const autres = brutes.filter((s) => !s._meilleure);
+    const parCleAutre = new Map(autres.map((s) => [cleDe(s), s]));
+    let proches = [];
+    try { proches = prochesRelier({ cible, elements: els.filter((x) => !pris.has(cleDe(x)) && !ec.has(cleDe(x))), ...lecture, maintenant, max: els.length }); } catch (_) { proches = []; }
+    for (const pr of proches) { const a = parCleAutre.get(pr.cle); if (a) pousser(a); else pousser({ cle: pr.cle, morceaux: pr.morceaux }, { proche: true }); }
+    for (const s of autres) pousser(s);
+  } else for (const s of brutes) pousser(s);
   const restants = els.filter((x) => !pris.has(cleDe(x)));
   const liste = restants.filter((x) => correspond(x, q))
     .sort((a, b) => (Number.isFinite(b.t) ? b.t : -Infinity) - (Number.isFinite(a.t) ? a.t : -Infinity));

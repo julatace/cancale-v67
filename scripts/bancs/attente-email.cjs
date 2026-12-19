@@ -173,15 +173,21 @@ async function scenarios(nav, taille) {
     await pg.waitForSelector('input[type=password]', { timeout: 10000 });
     await pg.fill('input[type=email]', ATTENTE); await pg.fill('input[type=password]', 'motdepasse42');
     await pg.click('form button[type=submit]'); await pause(800);
-    const ok1 = await clicTexte(pg, "Renvoyer l'email"); await attendrePhrase(pg);
-    const t = await texte(pg), a = await attente(pg);
-    const boutons = await pg.evaluate(() => ['[data-auth-renvoyer]', '[data-auth-lien-connexion]'].map((s) => { const b = document.querySelector(s); return b ? { off: b.disabled, txt: b.innerText.trim() } : null; }));
-    dit(ok1 && !ANGLAIS.test(t), 'aucun message en anglais après « Renvoyer l\'email »', (t.match(ANGLAIS) || [''])[0]);
-    dit(!!a && a.n >= 55, 'l\'attente porte le nombre de secondes refusé', a ? String(a.n) : 'aucune phrase');
-    dit(boutons.every((x) => x && x.off), '« Renvoyer » ET « Recevoir un lien de connexion » sont grisés pendant l\'attente', JSON.stringify(boutons));
-    await unSeulDecompte(pg, 'compte pas confirmé');
+    // (16 déc., onboarding) Adresse pas confirmée ⇒ l'étape « Vérifie ton e-mail » : « Rien reçu ? Renvoyer le code » ; un renvoi
+    // refusé pour attente devient « Renvoyer dans 0:59 » (le décompte, une fois) et le lien de connexion (sous « Pourquoi ? ») est grisé.
+    await pg.waitForSelector('[data-code-renvoyer]', { timeout: 8000 }).catch(() => {});
+    const ok1 = await pg.click('[data-code-renvoyer]', { timeout: 4000 }).then(() => true).catch(() => false);
+    await pg.waitForSelector('[data-code-attente]', { timeout: 8000 }).catch(() => {});
+    const t = await texte(pg);
+    const a = await pg.evaluate(() => { const e = document.querySelector('[data-code-attente]'); return e ? { n: Number(e.getAttribute('data-code-attente')), txt: e.innerText } : null; });
+    const boutons = await pg.evaluate(() => { const r = document.querySelector('[data-code-renvoyer]'), l = document.querySelector('[data-code-lien-connexion]'); return { renvoyer: r ? (r.disabled ? 'grisé' : 'actif') : 'remplacé par le décompte', lien: l ? l.disabled : null }; });
+    dit(ok1 && !ANGLAIS.test(t), 'aucun message en anglais après « Renvoyer le code »', (t.match(ANGLAIS) || [''])[0]);
+    dit(!!a && a.n >= 55, 'l\'attente porte le nombre de secondes refusé', a ? String(a.n) : 'aucun décompte');
+    dit(boutons.renvoyer !== 'actif' && boutons.lien === true, '« Renvoyer » ET « Recevoir un lien de connexion » sont retenus pendant l\'attente', JSON.stringify(boutons));
+    const decs = (t.match(/\b\d+:\d{2}\b/g) || []);
+    dit(decs.length === 1, '§7 compte pas confirmé : le compte à rebours n\'est écrit qu\'UNE fois', JSON.stringify(decs));
     await pg.clock.fastForward(61000); await pause(1200);
-    const apres = await pg.evaluate(() => ['[data-auth-renvoyer]', '[data-auth-lien-connexion]'].map((s) => { const b = document.querySelector(s); return b ? b.disabled : null; }));
+    const apres = await pg.evaluate(() => { const r = document.querySelector('[data-code-renvoyer]'), l = document.querySelector('[data-code-lien-connexion]'); return [r ? r.disabled : null, l ? l.disabled : null]; });
     dit(apres.every((x) => x === false), 'l\'attente finie : les deux boutons reviennent', JSON.stringify(apres));
     await ctx.close();
   }

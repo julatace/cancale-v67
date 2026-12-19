@@ -2,7 +2,7 @@ import React from 'react';
 import {resumeSelection,lireParcours} from './parcoursQuotidien.js';
 import './styles-parcours.css';
 import { cleNum } from '../api/_lib/numerotation.js';
-import { tr } from './i18n/index.js';   // (11 nov.) deux N° se comparent par cleNum
+import { tr, localeCourante } from './i18n/index.js';   // (11 nov.) deux N° se comparent par cleNum
 export function RecapSelection({lignes,coches}){
  const r=resumeSelection(lignes,coches);
  return <section className="vrm-parcours-recap" aria-label={tr('td.recapitulatifAvantImpression')} data-recap-selection={r.total}>
@@ -24,7 +24,7 @@ export function HistoriqueModifications({owner,numero}){
  return <details className="vrm-parcours-historique" key={owner} data-historique-local={revision}>
   <summary>Modifications enregistrées sur cet appareil ({lignes.length})</summary>
   <p>Depuis ce navigateur, sur les sept derniers jours. Ce journal ne confirme pas la synchronisation et ne reconstitue pas les changements antérieurs.</p>
-  {!lignes.length?<p>Aucune modification enregistrée ici.</p>:<ol>{lignes.map((l,i)=><li key={i}><time dateTime={l.at}>{new Date(l.at).toLocaleString('fr-FR')}</time><b>{l.label}{l.numero?` · N°${l.numero}`:''}</b><span className={l.label==='Prix d’achat'?'vrm-sensible':undefined}>{l.avant===''?'Non renseigné':String(l.avant)+(l.label==='Prix d’achat'?' €':'')} → {l.apres===''?'Non renseigné':String(l.apres)+(l.label==='Prix d’achat'?' €':'')}</span></li>)}</ol>}
+  {!lignes.length?<p>Aucune modification enregistrée ici.</p>:<ol>{lignes.map((l,i)=><li key={i}><time dateTime={l.at}>{new Date(l.at).toLocaleString(localeCourante())}</time><b>{l.label}{l.numero?` · N°${l.numero}`:''}</b><span className={l.label==='Prix d’achat'?'vrm-sensible':undefined}>{l.avant===''?'Non renseigné':String(l.avant)+(l.label==='Prix d’achat'?' €':'')} → {l.apres===''?'Non renseigné':String(l.apres)+(l.label==='Prix d’achat'?' €':'')}</span></li>)}</ol>}
  </details>;
 }
 export function CompteurListe({affiches,total}){return <p className="vrm-parcours-compteur" role="status">{Math.min(affiches,total)} sur {total} résultat{total>1?'s':''} affiché{total>1?'s':''}</p>}

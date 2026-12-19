@@ -82,7 +82,7 @@ function verifier(src) {
   dit(!textes.length, 'R2 aucun texte visible en dur dans l\'appareil et la grille (tout par tr())', textes);
 }
 
-const src = { auj: lire('src/natif/ecrans/Aujourdhui.jsx'), compta: lire('src/ecrans/Comptabilite.jsx'), app: lire('src/App.jsx'), raf: lire('src/enAttente/Rafale.jsx'), studio: lire('src/studioPhoto.js'), ea: lire('src/enAttente/EnAttente.jsx') };
+const src = { auj: lire('src/natif/ecrans/Aujourdhui.jsx'), compta: lire('src/ecrans/Comptabilite.jsx'), app: require('./_source-app.cjs').sourceAppCode(R) /* (17 déc., demarrage-leger) recollé : creerArticleEnAttente vit dans ecrans/GestesDifferes.js */, raf: lire('src/enAttente/Rafale.jsx'), studio: lire('src/studioPhoto.js'), ea: lire('src/enAttente/EnAttente.jsx') };
 if (MUT) {
   const muts = {
     'publier-revient': { ...src, auj: src.auj.replace("onRelier ? { cle: 'relier'", "{ cle: 'publier', libelle: 'P', onClick: onPublier, attrs: { 'data-v2-publier': '' } },\n            onRelier ? { cle: 'relier'") },

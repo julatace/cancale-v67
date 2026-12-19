@@ -50,6 +50,7 @@
 // `scripts/audit-litiges.cjs`.
 
 import { texteDuBrut } from '../api/_lib/achat-arrive-relais.js';
+import { localeCourante } from './i18n/index.js';
 
 export const LITIGE_EMAIL_MAX_J = 30;
 // Une date lue à moins de 48 h : la ligne passe « pressée » (ambre, §7).
@@ -438,5 +439,5 @@ export function litigeDeVente(res, o) {
 export function texteLimite(l) {
   const ms = l && l.limite ? Date.parse(l.limite) : NaN;
   if (!isFinite(ms)) return null;
-  try { return new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return null; }
+  try { return new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return null; }
 }

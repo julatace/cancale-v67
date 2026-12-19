@@ -28,6 +28,7 @@ import { empreinteJeton, memeJeton } from './jeton-index.js';
 import { PROPRIETAIRE_NEUTRE } from './proprietaire-email.js';
 import { lireLigne, modifierSi, creer, condRev, nouveauRev } from './facture-pro.js';
 import { pdfFacture } from '../../src/facturePro/pdf.js';
+import { prendreDebitPublic, refuserTropVite } from './debit-vendeur.js';   // (17 déc., S3-10) le frein des liens publics
 import { nomFichier } from '../../src/facturePro/regle.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -39,6 +40,7 @@ export const LIEN_JOURS = 90;                 // ⚠️ décision attendue de Ju
 export const LIEN_RENOUVELER_J = 7;           // un lien qui expire dans moins de 7 j est remplacé à la demande suivante
 export const ID_VUES = 'vrm_facture_liens';
 export const VUES_MAX = 500;
+export const VUE_ESPACE_MS = 3600000;   // (17 déc., S3-10) une ouverture notée par heure au plus
 export const RE_JETON_FACTURE = /^[A-Za-z0-9_-]{32}\.[0-9a-z]{6,10}\.[A-Za-z0-9_-]{22}$/;
 // Une PIÈCE de VRM (facture ou avoir, toutes plateformes) — jamais un reçu d'achat (`type` vérifié à la lecture).
 export const RE_ID_PIECE = /^email_invoice_(?:tx|av|lbc|ebay|vc|avlbc|avebay|avvc)[0-9A-Za-z-]{3,40}$/;
@@ -134,6 +136,8 @@ async function noterVue(owner, id, maintenant) {
     const v = { ...((d && d.v) || {}) };
     const at = new Date(maintenant).toISOString();
     const x = v[id] || { n: 0, premiere: at };
+    // (17 déc., S3-10) une vue par heure au plus : un lien rouvert en boucle n'écrit plus à chaque appel.
+    if (x.derniere && maintenant - Date.parse(x.derniere) < VUE_ESPACE_MS) return true;
     v[id] = { n: (Number(x.n) || 0) + 1, premiere: x.premiere || at, derniere: at };
     const ids = Object.keys(v);
     if (ids.length > VUES_MAX) ids.sort((a, b) => String(v[a].derniere).localeCompare(String(v[b].derniere))).slice(0, ids.length - VUES_MAX).forEach((k) => { delete v[k]; });
@@ -155,6 +159,9 @@ export async function servirLienFacture(req, res, { env = process.env, maintenan
   const introuvable = () => { res.setHeader('Content-Type', 'text/plain; charset=utf-8'); return res.status(404).send('Ce lien de facture n’existe plus (expiré ou remplacé). Demande-le de nouveau au vendeur.'); };
   if (req.method !== 'GET') return res.status(405).end();
   const jeton = String((req.query && req.query.j) || '');
+  // (17 déc., S3-10) chaque appel fabrique un PDF : le même frein que l'agenda, le catalogue et le comptable (par adresse
+  // et par jeton, jugé AVANT toute vérification ou lecture ; un refus ne consomme rien).
+  { const d = prendreDebitPublic('facture', req, jeton); if (!d.ok) return refuserTropVite(res, d); }
   const v0 = verifierJetonFacture(jeton, secret(env), maintenant);
   if (!v0.ok) return introuvable();
   let ix;

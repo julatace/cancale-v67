@@ -6,10 +6,11 @@
 // les virements vers la banque quand le relevé les donne. La règle :
 // src/porteMonnaie.js. Rien n'est déduit des ventes.
 import React from 'react';
+import { localeCourante } from './i18n/index.js';
 
-const eur = (v) => (v == null ? '—' : v.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €');
+const eur = (v) => (v == null ? '—' : v.toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €');
 const ilYa = (t, maintenant = Date.now()) => { if (!t) return ''; const m = Math.max(0, Math.round((maintenant - t) / 60000)); return m < 60 ? `il y a ${m} min` : m < 48 * 60 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
-const jour = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+const jour = (t) => new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' });
 
 export default function PorteMonnaie({ pm }) {
   if (!pm || pm.etat === 'encours') return <div className="vrm-pm" data-pm="encours"><div className="vrm-pm-vide">…</div></div>;

@@ -15,7 +15,7 @@ const { build } = require("esbuild"),
     stdin: {
       resolveDir: root,
       loader: "jsx",
-      contents: `import React from'react';import{createRoot}from'react-dom/client';import{tr,ajouterSourceApp}from'./src/i18n/index.js';import ChoixLangue from'./src/i18n/ChoixLangue.jsx';import frApp from'./src/i18n/langues/fr.js';import{lireApercuParrain}from'./src/parrainage/parrainage.js';import{MDP_MIN,raisonMotDePasse,CLE_RAISON,REGLES_AFFICHEES}from'./src/auth/regleMotDePasse.js';import{compteInconnuOtp}from'./src/auth/reponsesNeutres.js';/* (16 déc., securite-connexion) la règle du mot de passe et le lien muet, importés par Connexion.jsx */ajouterSourceApp(frApp);
+      contents: `import React from'react';import{createRoot}from'react-dom/client';import{tr,ajouterSourceApp}from'./src/i18n/index.js';import ChoixLangue from'./src/i18n/ChoixLangue.jsx';import frApp from'./src/i18n/langues/fr.js';import{lireApercuParrain}from'./src/parrainage/parrainage.js';import{MDP_MIN,raisonMotDePasse,CLE_RAISON,REGLES_AFFICHEES}from'./src/auth/regleMotDePasse.js';import{compteInconnuOtp}from'./src/auth/reponsesNeutres.js';/* (16 déc., securite-connexion) la règle du mot de passe et le lien muet, importés par Connexion.jsx */import CodeEmail from'./src/codeEmail/CodeEmail.jsx';import{Pourquoi}from'./src/natif/Actions.jsx';/* (18 déc., connexion-encre) le « Pourquoi ? » sous le sous-titre et sous l'exemple, importé par Connexion.jsx *//* (16 déc., onboarding) l'étape du code, chargée à la demande dans l'app */ajouterSourceApp(frApp);
  const C={text:'#223d41',muted:'#647676',bg:'#f2f5f0',card:'#fff',border:'#dce4de',accent:'#315e62',warn:'#946d27',danger:'#a33c36',onAccent:'#fff'},AUTH_REDIRECT=null,CLOISONNE=true,__lier=null;
  const sondeLectureSansCompte=async()=>false,useSecondesRestantes=()=>0,useCaptcha=()=>({statut:'pret'}),captchaActif=()=>false,confirmRequired=()=>false,CaptchaConnexion=()=>null,LiensLegaux=()=>null,BrandMark=()=>null,VrmLogo=()=>null;/* (3 déc., icones-minimales) le logo de l'écran est le mot VRM (VrmLogo d'App.jsx) */
  const etatAuthSettings=()=>({statut:'pret'}),onAuthSettingsChange=()=>()=>{},loadAuthSettings=async()=>{};
@@ -29,6 +29,7 @@ const { build } = require("esbuild"),
     },
     bundle: true,
     write: false,
+    loader: { ".css": "empty" },
     logLevel: "silent",
   });
   const browser = await chromium.launch({
@@ -120,15 +121,17 @@ const { build } = require("esbuild"),
         needsConfirm: true,
         error: "Email non confirmé",
       });
-      await p.locator("[data-auth-renvoyer]").waitFor();
+      // (16 déc., onboarding) Adresse pas confirmée ⇒ l'étape « Vérifie ton e-mail » (src/codeEmail/CodeEmail.jsx) :
+      // « Rien reçu ? Renvoyer le code », et sous « Pourquoi ? » le lien de connexion et le lien à coller.
+      await p.locator("[data-code-renvoyer]").waitFor();
       await p.evaluate(() => {
-        const b = document.querySelector("[data-auth-renvoyer]");
+        const b = document.querySelector("[data-code-renvoyer]");
         b.click();
         b.click();
       });
       assert.equal((await appels()).filter((x) => x === "renvoyer").length, 1);
       assert.equal(
-        await p.locator("[data-auth-lien-connexion]").isDisabled(),
+        await p.locator("[data-code-lien-connexion]").isDisabled(),
         true,
       );
       await resoudre("renvoyer", { ok: false, error: "Envoi indisponible." });
@@ -136,21 +139,18 @@ const { build } = require("esbuild"),
         .getByRole("alert")
         .filter({ hasText: "Envoi indisponible" })
         .waitFor();
-      await p.locator("[data-auth-lien-connexion]").click();
+      await p.locator("[data-code-pourquoi] summary").click();
+      await p.locator("[data-code-lien-connexion]").click();
       await resoudre("lien", { ok: true });
       await p
         .getByRole("status")
         .filter({ hasText: "le lien de connexion vient de partir" })
         .waitFor();
-      // L'aide est ouverte d'emblée depuis le champ du code visible : on l'exige ouverte, sans la replier.
-      await p.locator(".vrm-cx-aide-confirmation[open]").waitFor();
       await p
-        .getByLabel("Code à 6 chiffres ou lien reçu par e-mail", { exact: true })
+        .locator("[data-code-lien]")
         .fill("https://exemple.test/?token_hash=fictif");
       await p.evaluate(() => {
-        const b = [...document.querySelectorAll("button")].find((b) =>
-          b.textContent.includes("Confirmer avec ce lien"),
-        );
+        const b = document.querySelector("[data-code-lien-ok]");
         b.click();
         b.click();
       });
@@ -162,7 +162,7 @@ const { build } = require("esbuild"),
           hasText: "Adresse confirmée. Tu peux maintenant te connecter",
         })
         .waitFor();
-      assert.equal(await p.locator("[data-auth-renvoyer]").count(), 0);
+      assert.equal(await p.locator("[data-code-email]").count(), 0);
       assert.equal(
         await p
           .getByRole("button", { name: "Se connecter", exact: true })
@@ -196,16 +196,14 @@ const { build } = require("esbuild"),
         .getByRole("button", { name: "Se connecter", exact: true })
         .click();
       await resoudre("connexion", { ok: false, needsConfirm: true });
-      // L'aide est ouverte d'emblée depuis le champ du code visible : on l'exige ouverte, sans la replier.
-      await p.locator(".vrm-cx-aide-confirmation[open]").waitFor();
+      // (16 déc., onboarding) Le lien se colle sous « Pourquoi ? » de l'étape du code.
+      await p.locator("[data-code-pourquoi] summary").click();
       await p
-        .getByLabel("Code à 6 chiffres ou lien reçu par e-mail", { exact: true })
+        .locator("[data-code-lien]")
         .fill(
           "https://vrm.center/recuperation.html#type=recovery&token_hash=fictif",
         );
-      await p
-        .getByRole("button", { name: "Confirmer avec ce lien", exact: true })
-        .click();
+      await p.locator("[data-code-lien-ok]").click();
       await resoudre("confirmer", {
         ok: false,
         recovery: true,
@@ -221,7 +219,7 @@ const { build } = require("esbuild"),
         0,
       );
       assert.equal(await p.getByText(/colle le lien reçu/i).count(), 0);
-      assert.equal(await p.locator("[data-auth-renvoyer]").count(), 0);
+      assert.equal(await p.locator("[data-code-email]").count(), 0);
       await p.evaluate(() => window.forcerRecuperation());
       await p
         .getByRole("heading", { name: "Nouveau mot de passe", exact: true })

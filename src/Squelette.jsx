@@ -13,7 +13,7 @@
 import React from 'react';
 import './styles-attente.css';
 import { Attente } from './natif/Attente.jsx';
-import { tr } from './i18n/index.js';
+import { tr, connu } from './i18n/index.js';
 
 const px = (v) => (typeof v === 'number' ? v + 'px' : v);
 export function SqBarre({ l = '60%', h = 12, r = 6, style }) {
@@ -98,25 +98,91 @@ const V4 = {
     ['graphe', 165, 22, 346, 115, 16], ['plein', 308, 22, 346, 54, 27],
     ['case', 396, 22, 167, 97, 22], ['case', 396, 201, 167, 97, 22],
     ['lab', 530, 22, 120, 13, 6], ...[0, 1, 2, 3].map((i) => ['photo', 556, 22 + i * 88, 81, 81, 14]),
-    ['case', 690, 22, 167, 97, 22], ['case', 690, 201, 167, 97, 22],
+    // (17 déc., squelette-a-sa-place) sous les photos, le choix Jour · Semaine · Mois des indicateurs (plus deux cases : mesuré)
+    ['indseg', 692, 22, 346, 38, 19],
   ] },
 };
 // « Retirée partout » (Aujourd'hui) : quand une liste est rangée sur l'appareil, l'écran réserve sa rangée de 72 px en tête
 // (src/ecrans/Comptabilite.jsx `CarteRetraits`) — le squelette la réserve AUSSI, et tout le reste descend de 84 px (mesuré).
 const DECAL_RETRAITS = 84;
 const aDesRetraitsRanges = () => { try { const l = JSON.parse(localStorage.getItem('vrm_retirer_partout') || 'null'); return !!(l && ((Array.isArray(l.items) && l.items.length) || (Array.isArray(l.pasSurs) && l.pasSurs.length))); } catch (_) { return false; } };
-// (10 déc., suite) Ventes et Achats : les QUATRE cases (2 × 2, #1927 achats-trois-etats), puis le bouton plein et la liste (Ventes)
-// ou le titre de section (Achats : la suite dépend des points relais lus). Annonces : les puces des sites, puis les états.
-const tuiles4 = (y) => [['tuile', y, 22, 168, 76, 18], ['tuile', y, 200, 168, 76, 18], ['tuile', y + 86, 22, 168, 76, 18], ['tuile', y + 86, 200, 168, 76, 18]];
-// (12 déc.) la ligne d'état de Ventes (`LigneEtatVentes`) ne réserve plus rien quand elle n'a rien à dire (le cas courant) : la
-// section suit le bouton plein, comme avant le 10 déc.
-V4.ventes = { h: 700, blocs: [...tuiles4(28), ['plein', 212, 22, 346, 54, 27], ['lab', 303, 22, 120, 13, 6],
-  ...[0, 1, 2, 3].map((i) => ['rangee', 329 + i * 76 + 8, 38, 314, 60, 14])] };
-V4.achats = { h: 700, blocs: [...tuiles4(24), ['lab', 229, 22, 120, 13, 6]] };
-V4.annonces = { h: 700, blocs: [['puces', 8, 16, 280, 28, 14], ['segment', 46, 22, 346, 28, 14]] };
+// (17 déc., squelette-entete — coordination : « la grille 2 × 2 de Ventes, puis un écran d'une autre forme : un saut ») Ventes, Achats
+// et Annonces ont changé de forme le 13 et le 14 déc. (une rangée d'onglets d'état, les pilules des sites) : leurs os sont REMESURÉS
+// sur l'écran vrai (390, sombre, vrai design ; banc scripts/bancs/squelette-a-sa-place.cjs, ± 4 px). Ce qui ne dépend d'aucune
+// donnée est DESSINÉ pour de vrai : le nom des onglets d'état (« En cours · Terminées · Annulées »), avec les mêmes classes que
+// l'écran (src/natif/v4.css), donc la même largeur dans chaque langue ; seuls leurs nombres restent gris.
+// y relatifs au haut du squelette = haut de la page − SQ_HAUT (la tête de 66 px et la marge du contenu).
+const SQ_HAUT = 70;
+const os = (repere, x, y, w, h, r, enfants) => ['os', repere, y - SQ_HAUT, x, w, h, r, enfants];
+// Une rangée de liste : la boîte de la rangée (repère, transparente), sa vignette, deux traits de texte.
+const rangeeV4 = (x, y, w, h, vx, tx, tw, sw) => [
+  os('rangee', x, y, w, h, 0), os('vignette', vx, y + 13, 50, 50, 14), os('rtitre', tx, y + 15, tw, 14, 7), os('rsous', tx, y + Math.min(48, h - 30), sw, 13, 6)];
+// Leur nom : celui que la forme d'attente d'avant l'app a posé (public/demarrage-titres.js, la langue de l'app), sinon le
+// dictionnaire s'il est déjà là — jamais une clé (le dictionnaire de l'app arrive après le squelette).
+const nomEtat = (k) => { try { const b = window.__vrmTextesEtats; if (b && typeof b[k] === 'string' && b[k]) return b[k]; } catch (_) {} return connu(k) ? tr(k) : ''; };
+// Les onglets d'état : les VRAIES classes (rangée défilante de Ventes, grille de quatre d'Achats), le nom écrit, le nombre gris.
+const ongletsEtat = (cles, achats) => <div aria-hidden="true" className={achats ? 'av3-tel' : 'vq-cases-tel'} data-sq-onglets=""
+  style={{ position: 'absolute', top: (achats ? 94 : 112) - SQ_HAUT, left: 0, right: 0, margin: 0, padding: 0, pointerEvents: 'none' }}>
+  <div className={achats ? 'n-v3-tuiles av3-tuiles n-cases4 vq-une-ligne' : 'n-v3-tuiles vq-tuiles n-cases4 vq-une-ligne'} data-v3-colonnes="4" style={{ marginBottom: 0 }}>
+    {cles.map((c) => <div key={c} className="n-v3-tuile" data-sq-repere="tuile">{/* Ventes : un bouton vrai centre son corps (36 px dans 44, +4) ; la tuile de la forme, un bloc, le pose à la main. Achats : un bloc des deux côtés. */}<span className="n-v3-tuile-corps" style={achats ? undefined : { marginTop: 4 }}>
+      <span className="n-v3-tuile-libelle">{nomEtat(c)}</span>
+      <b className="n-v3-tuile-valeur"><span className="n-os" style={{ display: 'inline-block', verticalAlign: 'middle', width: achats ? 22 : 16, height: achats ? 14 : 12, borderRadius: 6, margin: 0 }}/></b>
+    </span></div>)}
+  </div>
+</div>;
+// Annonces : les états (« En ligne · Brouillons · Toutes ») dans la rangée de pilules de l'écran, leur nombre gris.
+const etatsAnnonces = <div aria-hidden="true" className="n-eg-tete n-v3-pilules n-v3-defile" data-eg-tete-v3="" data-sq-onglets=""
+  style={{ position: 'absolute', top: 184 - SQ_HAUT, left: 0, right: 0, margin: 0, pointerEvents: 'none' }}>
+  <div className="n-segmente" data-v3-forme="pilules" data-n-rangee-pilules="" data-sq-repere="segment">
+    {['egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes'].map((c) => <span key={c} className="n-segmente-choix">
+      <span className="n-segmente-libelle">{nomEtat(c)}</span>{' '}
+      {/* le nombre gris, plus étroit que tout nombre lu : la rangée ne dépasse jamais la vraie (banc reperes-fixes R3) */}
+      <span className="n-segmente-n" style={{ minWidth: 0 }}><span className="n-os" style={{ display: 'inline-block', verticalAlign: 'middle', width: 12, height: 12, borderRadius: 6, margin: 0 }}/></span>
+    </span>)}
+  </div>
+</div>;
+V4.ventes = { h: 760, dessus: ongletsEtat(['vq.cours', 'vq.terminees', 'vq.annulees', 'vq.retours'], false), blocs: [
+  os('puce', 22, 70, 46, 40, 20), os('comptes', 318, 70, 50, 40, 20),
+  os('filtre', 22, 206, 80, 19, 7), os('plein', 22, 248, 346, 54, 27), os('lab', 22, 339, 120, 13, 6),
+  // la carte de la liste (sans repère : sa hauteur suit le nombre de ventes du groupe), puis ses rangées de 108 (vignette, deux lignes)
+  ['carte', null, 394 - SQ_HAUT, 22, 346, 432, 22],
+  ...[0, 1, 2, 3].flatMap((k) => [os(null, 38, 394 + 108 * k + 42, 24, 24, 12), ...rangeeV4(38, 394 + 108 * k, 314, 108, 76, 140, 130, 90)]),
+] };
+V4.achats = { h: 700, dessus: ongletsEtat(['a3.cours', 'a3.finalises', 'a3.annules', 'a3.retoursCourt'], true), blocs: [
+  os('lab', 22, 177, 110, 13, 6), os('lab', 22, 218, 150, 13, 6),
+  ['carte', null, 244 - SQ_HAUT, 22, 346, 76, 22], ...rangeeV4(38, 244, 314, 76, 38, 102, 150, 80),
+] };
+V4.annonces = { h: 760, dessus: etatsAnnonces, blocs: [
+  os('recherche', 22, 90, 346, 40, 12), os('puce', 22, 142, 54, 40, 20), os('comptes', 318, 142, 50, 40, 20), os('lab', 22, 243, 90, 13, 6),
+  ['carte', null, 269 - SQ_HAUT, 22, 346, 532, 22],
+  ...[0, 1, 2, 3, 4, 5, 6].flatMap((k) => rangeeV4(38, 269 + 76 * k, 314, 76, 38, 102, 150, 60)),
+] };
+// (17 déc., finitions — audit UX #21) Paramètres : il attendait sous la forme GÉNÉRIQUE (un bloc de rangées) puis l'écran posait la
+// recherche, la rangée du compte et la liste groupée, d'un coup : tout sautait. La forme v4 au pixel (mesurée à 390, sombre,
+// scripts/bancs/reglages-attente.cjs) : la recherche (44, rayon 22), le compte (60), la liste des huit rubriques (8 × 54).
+V4.settings = { h: 640, blocs: [['recherche', 6, 22, 346, 44, 22], ['compte', 82, 22, 346, 60, 22], ['rubriques', 170, 22, 346, 432, 22, 8]] };
 const formeV4 = (f, retraits = false) => { const d = retraits ? DECAL_RETRAITS : 0; return <div className="vrm-sq-v4" style={{ position: 'relative', height: f.h + d }}>
   {retraits ? <span className="n-os" data-sq-repere="retraits" style={{ position: 'absolute', top: 24, left: 22, width: 346, height: 72, borderRadius: 22, margin: 0 }}/> : null}
-  {f.blocs.map(([repere, top, left, width, height, r], i) => <span key={i} className="n-os" data-sq-repere={repere} style={{ position: 'absolute', top: top + d, left, width, height, borderRadius: r, margin: 0 }}/>)}
+  {f.blocs.map((b) => {
+    // [repère, haut, gauche, largeur, hauteur, rayon] ; `os(...)` : ['os', repère, haut, gauche, largeur, hauteur, rayon] (une rangée :
+    // une boîte transparente, à la place de la rangée vraie) ; ['carte', …] : le fond pâle d'une liste groupée, sans repère.
+    const [repere, top, left, width, height, r] = b[0] === 'os' || b[0] === 'carte' ? b.slice(1) : b;
+    const style = { position: 'absolute', top: top + d, left, width, height, borderRadius: r, margin: 0 };
+    if (b[0] === 'carte') return <span key={String(b)} aria-hidden="true" data-sq-carte="" style={{ ...style, background: 'var(--n-v3-surface, rgb(127 127 127 / .08))', opacity: 0.55 }}/>;
+    if (repere === 'rangee') return <span key={String(b)} aria-hidden="true" data-sq-repere="rangee" style={style}/>;
+    return <span key={String(b)} className="n-os" data-sq-repere={repere || undefined} style={style}/>;
+  })}
+  {f.dessus || null}
+  {/* (17 déc., finitions) Une liste groupée en attente : ses rangées dessinées (carré d'icône, filet) aux hauteurs réelles, pour
+      qu'elle ne soit pas une dalle vide. Posées PAR-DESSUS le bloc, sans repère : la place du bloc reste celle de l'écran. */}
+  {f.blocs.filter((b) => b[0] !== 'os' && b[0] !== 'carte' && b[6]).map(([repere, top, left, width, height, , n]) => <span key={'l' + repere} aria-hidden="true" data-sq-lignes={repere}
+    style={{ position: 'absolute', top: top + d, left, width, height, pointerEvents: 'none' }}>
+    {Array.from({ length: n }, (_, k) => <React.Fragment key={repere + ':' + k}>
+      <span style={{ position: 'absolute', top: k * (height / n) + (height / n - 28) / 2, left: 15, width: 28, height: 28, borderRadius: 8, background: 'var(--n-v3-plaque, rgb(127 127 127 / .14))' }}/>
+      <span style={{ position: 'absolute', top: k * (height / n) + (height / n - 12) / 2, left: 58, width: [96, 78, 112, 64, 104, 92, 84, 52][k % 8], height: 12, borderRadius: 6, background: 'var(--n-v3-plaque, rgb(127 127 127 / .14))' }}/>
+      {k ? <span style={{ position: 'absolute', top: k * (height / n), left: 58, right: 14, height: 1, background: 'var(--n-v3-trait, rgb(127 127 127 / .18))' }}/> : null}
+    </React.Fragment>)}
+  </span>)}
 </div>; };
 export const FORMES = {
   journee: ({ ordi } = {}) => (!ordi ? formeV4(V4.journee, aDesRetraitsRanges()) : <>
@@ -138,6 +204,8 @@ export const FORMES = {
   connexions: () => <><Attente forme="rangees" n={4} vignette={44} titre/><Attente forme="rangees" n={3} titre/></>,
   adistance: () => <><Attente forme="rangees" n={5} vignette={44} titre/></>,
   communaute: () => <>{segmente}<Attente forme="rangees" n={6} vignette={44} titre/></>,
+  // (17 déc., finitions) Paramètres au téléphone : sa forme v4 (à l'ordinateur, deux colonnes : les rangées, comme avant).
+  settings: ({ ordi } = {}) => (ordi ? FORME_GENERIQUE() : formeV4(V4.settings)),
   compta: ({ ordi } = {}) => (!ordi ? formeV4(V4.compta) : <>
     <Attente forme="affiche"/>
     <Attente forme="faits" n={3} colonnes={3}/>

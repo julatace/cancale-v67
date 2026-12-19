@@ -16,6 +16,7 @@
 //     navigateur (src/atelier/iaFiche.js) — sur iPhone, AUCUNE mention d'IA.
 // ══════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { MQ_ORDINATEUR } from '../coque.js';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { Glyphe } from '../natif/icones.jsx';
@@ -36,6 +37,10 @@ import { useFeuilleReprise } from '../reprise/useReprise.js';   // (15 déc.) l'
 // (11 déc., studio-photo-11dec) LE STUDIO : le viseur, l'enregistrement du dossier, la gravure du filigrane, le choix d'un dossier.
 import { Viseur, FeuilleEnregistrer, Gravure, Parcours, ChoixDossier, cameraPossible } from './Studio.jsx';
 const MesArticles = lazySur(() => import('./Articles.jsx'));   // (14 déc.) « Mes articles », chargé à la demande
+// (17 déc., studio-suite) « En préparation · N » : l'accueil du studio, les articles créés pas encore postés.
+const EnPreparation = lazySur(() => import('./EnPreparation.jsx'));
+// Les photos (filigranées) des articles de CETTE séance, par id de fiche : reprendre un article ne les attend pas sur le réseau.
+const PHOTOS_SEANCE = new Map();
 import { garderPrises, lirePrises, effacerPrises } from './reprise.js';
 import { vuesPour } from '../photosGuidees.js';
 import { CLE_JE_VENDS, lireReglageJeVends, vendReel } from '../profilVendeur.js';
@@ -62,7 +67,7 @@ const estImage = (f) => f && (/^image\//.test(f.type || '') || /\.(jpe?g|png|hei
 const lireLocal = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
 const ecrireLocal = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
 function useOrdinateur() {
-  const q = '(min-width: 1024px)';
+  const q = MQ_ORDINATEUR;   // (17 déc.) la règle de coque, src/coque.js
   const [o, setO] = React.useState(() => (typeof matchMedia === 'function' ? matchMedia(q).matches : false));
   React.useEffect(() => { if (typeof matchMedia !== 'function') return undefined; const m = matchMedia(q); const f = () => setO(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
   return o;
@@ -491,9 +496,14 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   const urls = React.useRef(new Set());
   const file = React.useRef([]); const tourne = React.useRef(false); const finAnalyse = React.useRef(null);
   const refBoite = React.useRef(null);
+  // (17 déc., studio-suite) La SÉANCE : « Plus tard » ou le retour de la fiche remettent l'accueil du studio ; le rangement des photos
+  // encore en cours d'un article (le retour de `creerArticleEnAttente`) ne touche plus l'écran d'une séance passée.
+  const seance = React.useRef(0);
+  const vigLocales = React.useRef({});
+  const [champVise, setChampVise] = React.useState('');
 
   const libererTout = () => { for (const u of urls.current) { try { URL.revokeObjectURL(u); } catch (_) {} } urls.current.clear(); };
-  const vider = () => { libererTout(); file.current = []; setViseur(false); setFeuilleEnr(false); setRaisonEnr(''); setPoses([]); setRepris(0); setEtape('photos'); setPhotos([]); refPhotos.current = []; setChoisie(''); setCree(null); setMarque({ fait: 0, total: 0 }); setSortie(''); setPaquets([]); setTri({ lus: 0, total: 0 }); setDeplacer(null); setCreation({ fait: 0, total: 0 }); setCreees([]); setFicheOuverte(null); setRaison(''); setImporter(false); };
+  const vider = () => { seance.current += 1; setChampVise(''); libererTout(); file.current = []; setViseur(false); setFeuilleEnr(false); setRaisonEnr(''); setPoses([]); setRepris(0); setEtape('photos'); setPhotos([]); refPhotos.current = []; setChoisie(''); setCree(null); setMarque({ fait: 0, total: 0 }); setSortie(''); setPaquets([]); setTri({ lus: 0, total: 0 }); setDeplacer(null); setCreation({ fait: 0, total: 0 }); setCreees([]); setFicheOuverte(null); setRaison(''); setImporter(false); };
   React.useEffect(() => { if (!ouverte) vider(); }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => () => libererTout(), []);
 
@@ -587,6 +597,16 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
     return () => clearTimeout(t);
   }, [ouverte, depart]);
 
+  React.useEffect(() => {
+    if (!ouverte || etape !== 'fiche' || !champVise) return undefined;
+    const k = champVise;
+    const t = setTimeout(() => { try {
+      const el = document.querySelector(`[data-atv-champ="${k === 'couleurs' ? 'couleur' : k}"]`) || document.querySelector(`[data-atv-champ^="${k}"]`);
+      if (!el) return; el.scrollIntoView({ block: 'center' }); el.setAttribute('data-atv-vise', '');
+    } catch (_) {} }, 350);
+    return () => clearTimeout(t);
+  }, [ouverte, etape, champVise]);
+
   const ranger = (de, vers) => setPhotos((o) => { const l = o.slice(); const [x] = l.splice(de, 1); l.splice(vers, 0, x); refPhotos.current = l; return l; });
   // (10 déc., plus-photos) Une photo ratée se relance d'un toucher ; « Reprendre » remplace la photo montrée À SA PLACE (même rang,
   // la couverture reste la couverture). Rien n'est écrit : la mise au format reste en mémoire, comme à l'ajout.
@@ -616,16 +636,51 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
     const marquer = marquerActif(M);
     setFeuilleEnr(false); setPoses([]); setCree(null);
     setEtape('marquage'); setMarque({ fait: 0, total: prets.length, numero: numeroSaisi || '' });
+    const s0 = seance.current;
+    // (17 déc., studio-suite) `surFiche` : la fiche existe (N° réservé, marque posée) ⇒ la suite se montre TOUT DE SUITE ; le
+    // rangement des photos continue (`envoi`) et son issue arrive avec le retour. Une séance passée (« Plus tard ») n'est plus touchée.
+    const poser = (r, enCours) => {
+      if (seance.current !== s0 || !r || !r.fiche) return;
+      const finales = Array.isArray(r.finales) && r.finales.length ? r.finales : prets.map((p) => p.img);
+      const marquees = !!r.fiche.marquees;
+      PHOTOS_SEANCE.set(String(r.fiche.id), finales);
+      if (finales[0]) vigLocales.current[M.cleNum(r.numero)] = finales[0];
+      setMarque({ fait: marquees ? finales.length : 0, total: finales.length, numero: r.numero });
+      setCree((c) => (c && c.fiche && c.fiche.id === r.fiche.id
+        ? { ...c, fiche: { ...r.fiche, ...c.fiche, ...(r.fiche.registre ? { registre: r.fiche.registre } : {}), ...(r.fiche.numeroPar ? { numeroPar: r.fiche.numeroPar } : {}) }, finales, photosOk: enCours ? c.photosOk : r.photosOk !== false, envoi: enCours }
+        : { fiche: r.fiche, numero: r.numero, finales, marquees, marquer, photosOk: enCours ? true : r.photosOk !== false, envoi: enCours }));
+      effacerPrises();
+      // Sans filigrane (SON réglage « Marquer mes photos » éteint) : aucune gravure à montrer — jamais une animation d'une marque absente.
+      if (!marquees) setEtape((e) => (e === 'marquage' ? 'marquees' : e));
+    };
     const r = await M.creerArticleEnAttente({ titre: '', marque: '', description: note, numeroSaisi, photos: prets.map((p) => p.img), empreintes: prets.map((p) => p.empreinte).filter(Boolean),
-      marquer, photosDe: () => null, atelier: 'article', surMarque: (fait, total, img, numero) => { setMarque({ fait, total, numero }); if (typeof img === 'string') setPoses((l) => [...l, img]); } });
+      marquer, photosDe: () => null, atelier: 'article', surMarque: (fait, total, img, numero) => { if (seance.current !== s0) return; setMarque({ fait, total, numero }); if (typeof img === 'string') setPoses((l) => [...l, img]); },
+      surFiche: (x) => poser(x, true) });
+    if (seance.current !== s0) return;
     if (!r || !r.ok) { setEtape('photos'); setRaisonEnr(tr('ea.refus.' + ((r && r.raison) || 'numeros'))); setFeuilleEnr(true); return; }
-    const finales = Array.isArray(r.finales) && r.finales.length ? r.finales : prets.map((p) => p.img);
-    const marquees = !!(r.fiche && r.fiche.marquees);
-    setMarque({ fait: marquees ? finales.length : 0, total: finales.length, numero: r.numero });
-    setCree({ fiche: r.fiche, numero: r.numero, finales, marquees, marquer, photosOk: r.photosOk !== false });
-    effacerPrises();
-    // Sans filigrane (SON réglage « Marquer mes photos » éteint) : aucune gravure à montrer — jamais une animation d'une marque absente.
-    if (!marquees) setEtape('marquees');
+    poser(r, false);
+  };
+  // (17 déc., studio-suite) Ouvrir la FICHE d'un article (« Préparer l'annonce », une rangée « En préparation ») ; le retour ramène
+  // à l'accueil du studio, où il le retrouve. `champ` : ce qui manque, amené en vue.
+  const ouvrirFiche = (f, finales, { champ = '', garder = false } = {}) => {
+    if (!garder) setCree({ fiche: f, numero: f.numero, finales, marquees: !!f.marquees, photosOk: true });
+    setFicheOuverte({ fiche: { ...f, vignettes: finales }, photo: finales[0] || '', retour: 'studio' });
+    setChampVise(champ); setEtape('fiche');
+  };
+  const preparer = () => {
+    if (!cree || !cree.fiche) return;
+    const f = ((typeof M.chargerPublie === 'function' ? M.chargerPublie : M.load)('vrm_fiches_neuves', {}) || {})[cree.fiche.id] || cree.fiche;
+    ouvrirFiche({ ...cree.fiche, ...f }, cree.finales, { garder: true });
+  };
+  const reprendre = async (x) => {
+    const f = x && x.fiche; if (!f) return;
+    let finales = PHOTOS_SEANCE.get(String(f.id)) || [];
+    if (!finales.length) {
+      try { const { lireStudioTout } = await import('../studioPhoto.js'); const lu = M.STUDIO_BASE ? await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)) : null; finales = lu && Array.isArray(lu.photos) ? lu.photos.map((p) => p && p.img).filter((u) => typeof u === 'string') : []; } catch (_) { finales = []; }
+    }
+    // « Prête » (ou seul le prix manque : il se pose dans « Où vendre ») ⇒ « Où vendre », là où il s'était arrêté. Sinon la fiche, sur ce qui manque.
+    if (x.prete || x.manque === 'prix') { setCree({ fiche: f, numero: f.numero, finales, marquees: !!f.marquees, photosOk: true }); setEtape('fin'); return; }
+    ouvrirFiche(f, finales, { champ: x.manque === 'photos' ? '' : x.manque });
   };
   const enregistrerGalerie = async () => {
     if (!cree) return;
@@ -687,6 +742,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
           <Titre titre={tr('stu.titre')} sous={sous} actions={ordinateur && n >= 1 ? enregistrer : null}/>
           {repris ? <p className="stu-repris" role="status" data-stu-repris={String(repris)}><Glyphe nom="restore" taille={14}/>{tr('stu.repris', { n: repris })}
             <button type="button" className="atv-lien" onClick={() => { effacerPrises(); setRepris(0); libererTout(); refPhotos.current = []; setPhotos([]); setChoisie(''); }} data-stu-effacer="">{tr('stu.effacer')}</button></p> : null}
+          {!n ? <React.Suspense fallback={null}><EnPreparation M={M} vigLocales={vigLocales.current} onReprendre={reprendre} onToutVoir={() => setEtape('articles')}/></React.Suspense> : null}
           {!n && ordinateur ? (
             <label className="atv-depot" data-atv-depot=""
               onDragOver={(e) => { e.preventDefault(); }} onDrop={(e) => { e.preventDefault(); ajouter([...(e.dataTransfer.files || [])]); }}>
@@ -736,7 +792,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
         <div className="atv-defile">
           <Tete onFermer={fermer} droite={<span className="stu-puce-article">{marque.numero ? tr('stu.numeroN', { n: marque.numero }) : tr('stu.nouvel')}</span>}/>
           <Titre titre={tr('stu.gravure')} sous={<><b>{marque.fait}</b> {tr('atv.surN', { n: marque.total })}</>}/>
-          <Gravure poses={poses} total={marque.total} numero={marque.numero || ''} fini={!!cree} onFini={() => setEtape('marquees')}/>
+          <Gravure poses={poses} total={marque.total} numero={marque.numero || ''} fini={!!cree} onFini={() => setEtape('marquees')} attente={tr('stu.range')}/>
         </div>
       </div>);
   } else if (etape === 'marquees') {
@@ -750,6 +806,8 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
             <span className="atv-fait-rond stu-fait-rond" aria-hidden="true"><Glyphe nom="check" taille={26}/></span>
             <h2 className="atv-titre" data-atv-titre="">{tr('stu.dossierN', { n: cree ? cree.numero : '' })}</h2>
             <p className="atv-sous">{tr('atv.nPhotos', { n: imgs.length })}</p>
+            {/* (17 déc., studio-suite) Le rangement des photos continue : dit, sans rien bloquer. */}
+            {cree && cree.envoi ? <p className="stu-attente-range" role="status" data-stu-envoi=""><i aria-hidden="true"/>{tr('stu.range')}</p> : null}
           </div>
           <div className={'atv-grille stu-grille' + (ordinateur ? ' atv-grille-ligne' : '')} data-atv-grille={String(imgs.length)}>
             {imgs.map((src, i) => (
@@ -764,9 +822,12 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
           {cree && cree.photosOk === false ? <p className="atv-dit" role="status" data-stu-photos-pas-ecrites="">{tr('stu.photosPasEcrites')}</p> : null}
           {sortie === 'rate' ? <p className="atv-dit" role="status">{tr('ea.photosPasSorties')}</p> : null}
         </div>
-        <div className="atv-pied stu-pied">
-          <Pilule onClick={enregistrerGalerie} icone={<Glyphe nom="image" taille={16}/>} attrs={{ 'data-atv-enregistrer': '' }}>{tr('stu.galerie')}</Pilule>
-          <Pilule plein onClick={fermer} attrs={{ 'data-atv-termine': '' }}>{tr('atv.termine')}</Pilule>
+        {/* (17 déc., studio-suite — Julien : « après le filigrane, on ne me propose plus rien ») UNE suite : « Préparer l'annonce »
+            (la fiche de CET article, ses photos) ; « Plus tard » ramène à l'accueil du studio, où l'article attend « En préparation ». */}
+        <div className="atv-pied stu-pied stu-suite" data-stu-suite="">
+          <button type="button" className="atv-rond stu-pied-rond" onClick={enregistrerGalerie} aria-label={tr('stu.galerie')} data-atv-enregistrer=""><Glyphe nom="image" taille={18}/></button>
+          <Pilule plein onClick={preparer} desactive={!cree || !cree.fiche} icone={<Glyphe nom="pencil" taille={16}/>} attrs={{ 'data-stu-preparer': '' }}>{tr('stu.preparer')}</Pilule>
+          <button type="button" className="atv-lien stu-plus-tard" onClick={vider} data-stu-plus-tard="">{tr('stu.plusTard')}</button>
         </div>
       </div>);
   } else if (etape === 'dossiers') {
@@ -814,7 +875,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
         <div className="atv-pied"><Pilule plein onClick={fermer} attrs={{ 'data-atv-termine': '' }}>{tr('atv.termine')}</Pilule></div>
       </div>);
   } else if (etape === 'fiche' && ficheOuverte) {
-    corps = <Fiche M={M} fiche={ficheOuverte.fiche} photo={ficheOuverte.photo} ordinateur={ordinateur} onFermer={() => { if (ficheOuverte.retour === 'creees') setEtape('creees'); else fermer(); }}
+    corps = <Fiche M={M} fiche={ficheOuverte.fiche} photo={ficheOuverte.photo} ordinateur={ordinateur} onFermer={() => { if (ficheOuverte.retour === 'creees') setEtape('creees'); else if (ficheOuverte.retour === 'studio') vider(); else fermer(); }}
       onFini={(f) => {
         if (ficheOuverte.retour === 'creees') { setCreees((l) => l.map((x) => (x.fiche.id === f.id ? { ...x, fiche: f, rempli: true } : x))); setEtape('creees'); return; }
         if (ficheOuverte.retour === 'fermer') { fermer(); return; }

@@ -226,50 +226,38 @@ const { chromium } = require("playwright"),
       await p
         .getByRole("button", { name: "Se connecter", exact: true })
         .click();
-      await p.locator("[data-auth-renvoyer]").waitFor();
+      // (16 déc., onboarding) Adresse pas confirmée : l'étape « Vérifie ton e-mail » (src/codeEmail/CodeEmail.jsx) — six cases,
+      // le champ du code (one-time-code) se voit SANS chercher ; le lien reçu se colle sous « Pourquoi ? » (repliable) ;
+      // « Rien reçu ? » donne le renvoi. Avant : une aide <details> ouverte sous le formulaire.
+      await p.locator("[data-code-email] [data-code-champ]").waitFor();
       assert.equal(
         await p.getByRole("alert").count(),
         0,
         "La confirmation attendue n’est pas doublée d’une erreur",
       );
-      const aide = p.locator(".vrm-cx-aide-confirmation");
-      // (11 déc., fix-mails-cycle repris dans emails-da-vrm) L'e-mail dit « à saisir dans VRM » : le champ du code se voit
-      // SANS chercher (aide ouverte d'emblée). Avant : repliée, il fallait la trouver.
-      assert.notEqual(await aide.getAttribute("open"), null, "L’aide de confirmation est ouverte d’emblée");
-      assert.equal(
-        await p.getByLabel(/^Code à 6 chiffres ou lien reçu par e-?mail$/).isVisible(),
-        true,
-        "Le champ du code se voit sans chercher",
-      );
-      assert.equal(await p.locator("[data-auth-renvoyer]").isVisible(), true);
+      assert.equal(await p.locator("[data-code-case]").first().isVisible(), true, "Le champ du code se voit sans chercher");
+      assert.equal(await p.locator("[data-code-champ]").getAttribute("autocomplete"), "one-time-code");
+      assert.equal(await p.locator("[data-code-renvoi]").isVisible(), true);
       await p.screenshot({
         path: `/tmp/vrm-connexion-confirmation-${largeur}.png`,
         fullPage: true,
       });
+      const aide = p.locator("[data-code-pourquoi]");
+      assert.equal(await p.locator("[data-code-lien]").isVisible(), false, "Le lien se colle sous « Pourquoi ? », replié");
       await aide.locator("summary").click();
-      assert.equal(
-        await p.getByLabel(/^Code à 6 chiffres ou lien reçu par e-?mail$/).isVisible(),
-        false,
-        "L’aide reste repliable",
-      );
+      assert.equal(await p.locator("[data-code-lien]").isVisible(), true);
       await aide.locator("summary").click();
-      assert.equal(
-        await p.getByLabel(/^Code à 6 chiffres ou lien reçu par e-?mail$/).isVisible(),
-        true,
-      );
+      assert.equal(await p.locator("[data-code-lien]").isVisible(), false, "L’aide reste repliable");
       assert.equal(
         await p.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
         true,
-        "L’aide ouverte ne déborde pas",
+        "L’étape du code ne déborde pas",
       );
-      await p
-        .getByRole("button", { name: "Mot de passe oublié ?", exact: true })
-        .click();
-      await p.getByRole("button", { name: "Retour", exact: true }).click();
+      await p.locator("[data-code-retour]").click();
       assert.equal(
-        await aide.count(),
+        await p.locator("[data-code-email]").count(),
         0,
         "Les anciens états sont nettoyés au retour",
       );

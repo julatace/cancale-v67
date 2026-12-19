@@ -14,7 +14,7 @@ export default {
   "prixPartout.raisonSite": "Coche au moins un site.",
   "prixPartout.passu": "pas lu",
   "prixPartout.etat.fait": "Fait",
-  "prixPartout.etat.faitRelu": "Fait · relu {prix}",
+  "prixPartout.etat.faitRelu": "Fait · {prix} ✓",
   "prixPartout.etat.deja": "Déjà à ce prix",
   "prixPartout.etat.attente": "En attente : partira dès que {site} est ouvert sur {compte}",
   "prixPartout.etat.attenteSans": "En attente : partira dès que {site} est ouvert sur ce compte",

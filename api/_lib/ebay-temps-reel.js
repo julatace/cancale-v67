@@ -317,7 +317,34 @@ export function preferencesLues(xml) {
 export const tousActifs = (p) => Object.keys(EVENEMENTS).every((e) => p[e] === 'Enable');
 export const aucunActif = (p) => Object.keys(EVENEMENTS).every((e) => p[e] !== 'Enable');
 
-//   accessToken(ctx) → {ok, token}
+
+// ── 7. (18 déc., lot ebay-direct-defaut) ALLUMÉ PAR DÉFAUT — décision de Julien : « Active les notifications eBay en
+// temps réel », pour CHAQUE compte eBay relié, sans que personne ait à toucher quoi que ce soit :
+//   · à la CONNEXION d'un compte eBay (retour du consentement), le serveur l'allume avec le jeton de CE compte ;
+//   · les comptes déjà reliés : la veille de chaque heure l'allume UNE fois par compte, tant que le vendeur n'a
+//     jamais choisi ;
+//   · SON choix est noté (`abonnements[ref].choix` : 'vendeur' sur SON toucher ; tout abonnement noté sans `choix`
+//     vient de son clic d'avant le 18 déc.) : un « éteint » posé par lui n'est JAMAIS rallumé ;
+//   · un échec ne change rien (route remise si eBay refuse) et se NOTE (`essais[ref]` : l'écran le dit) ; l'heure
+//     d'après réessaie. Rien d'autre que des NOTIFICATIONS : aucune acceptation, aucune réponse, aucune étiquette.
+export const CHOIX_AUTO = 'auto';
+export function choixDe(ab) {
+  if (!ab || typeof ab !== 'object') return null;
+  return ab.choix === CHOIX_AUTO ? CHOIX_AUTO : 'vendeur';
+}
+// Faut-il que le serveur l'allume ? (pur) — `connexion` : le retour du consentement (le compte vient d'être relié).
+export function aAllumer(d, ref, { connexion = false } = {}) {
+  const abs = d && typeof d === 'object' && d.abonnements && typeof d.abonnements === 'object' ? d.abonnements : {};
+  const ab = ref ? abs[ref] : null;
+  const c = choixDe(ab);
+  if (c === 'vendeur') return { oui: false, raison: 'choisi' };
+  if (c === CHOIX_AUTO && ab.actif === true && !connexion) return { oui: false, raison: 'deja' };
+  return { oui: true, raison: null };
+}
+// Les entrées de la table de routage qui désignent CE compte eBay (pour les remettre si eBay refuse).
+const entreesDe = (routes, cle) => Object.fromEntries(Object.entries(routes && typeof routes === 'object' ? routes : {}).filter(([, v]) => v && typeof v === 'object' && v.cle === cle));
+
+//   jeton(ctx) → {ok, token}
 //   tradingCall(token, appel, inner) → {ok, status, ack, err, xml}
 //   identiteEbay(token) → {cle, pseudo} | null
 //   lireComptes(owner), comptesActifs(reg) → le registre : le compte doit y être, actif, sous CETTE clé (sinon la
@@ -337,14 +364,16 @@ export function creerAbonnementDirect({ jeton, tradingCall, identiteEbay, lireDo
     const a = jeton ? await jeton(ctx) : null;
     const prefs = a && a.ok && a.token ? await lirePrefs(a.token) : null;
     const ab = d && d.abonnements && d.abonnements[ref] ? d.abonnements[ref] : null;
+    const es = d && d.essais && d.essais[ref] && typeof d.essais[ref] === 'object' ? d.essais[ref] : null;
     return rep(200, { ok: true, pret: !!cles(), actif: prefs ? tousActifs(prefs) : null, partiel: prefs ? (!tousActifs(prefs) && !aucunActif(prefs)) : null,
       depuis: ab && ab.actif ? Number(ab.at) || null : null, recuLe: Number(d && d.recuLe) || null,
+      // (18 déc.) qui a choisi : 'vendeur' (SON toucher) · 'auto' (allumé par VRM) · null (personne : VRM l'allume dans l'heure)
+      choix: choixDe(ab), essai: es ? { at: Number(es.at) || null, raison: String(es.raison || '').slice(0, 30) } : null,
       derniers: (Array.isArray(d && d.derniers) ? d.derniers : []).filter((e) => e && e.ref === ref).slice(0, 10).map((e) => ({ sorte: e.sorte, id: String(e.id || ''), titre: e.titre || '', eur: e.eur != null ? e.eur : null, at: e.at, ...(e.retrait && typeof e.retrait === 'object' ? { retrait: { masquer: Number(e.retrait.masquer) || 0, retirer: Number(e.retrait.retirer) || 0, ...(e.retrait.rien ? { rien: String(e.retrait.rien).slice(0, 30) } : {}) } } : {}) })) });
   }
-  // ÉCRITURE : SON clic (`confirme:true`), activer ou couper. Relu après : « fait » seulement si eBay le montre.
-  async function regler(b, ctx) {
-    if (b.confirme !== true) return rep(400, { ok: false, reason: 'confirmation', error: 'Confirme d\'abord — rien n\'a changé.' });
-    const actif = b.actif === true;
+  // Activer ou couper CE compte, avec SON jeton. `choix` : 'vendeur' (SON toucher) ou 'auto' (le serveur, 18 déc.).
+  async function appliquer(ctx, actif, choix) {
+    const auto = choix === CHOIX_AUTO;
     if (actif && !cles()) return rep(503, { ok: false, reason: 'cles', error: 'EBAY_DEV_ID manque sur le serveur : eBay ne peut pas signer ses notifications pour VRM. Rien n\'a changé.' });
     const a = await jeton(ctx);
     if (!a || !a.ok || !a.token) return rep((a && a.status) || 502, { ok: false, reason: (a && a.reason) || 'jeton', error: (a && a.error) || 'Compte eBay indisponible.' });
@@ -360,18 +389,90 @@ export function creerAbonnementDirect({ jeton, tradingCall, identiteEbay, lireDo
     const ref = ctx.compte && ctx.compte.principal ? 'principal' : id.cle;
     // Activer : la route d'abord (une notification qui arrive tout de suite trouve son vendeur), puis eBay.
     // Couper : eBay d'abord, la route ensuite (eBay refuse ⇒ la route reste, rien n'est perdu).
-    const ecrireRoute = () => modifierDonnee(LIGNE_ROUTES, NEUTRE, (d) => ({ routes: routesApres(d && d.routes, { owner: ctx.owner, cle: id.cle, pseudo: id.pseudo, actif, maintenant: now }), maj: now }));
+    let avant = {};
+    const ecrireRoute = (on = actif) => modifierDonnee(LIGNE_ROUTES, NEUTRE, (d) => { avant = entreesDe(d && d.routes, id.cle); return { routes: routesApres(d && d.routes, { owner: ctx.owner, cle: id.cle, pseudo: id.pseudo, actif: on, maintenant: now }), maj: now }; });
+    // (18 déc.) L'allumage du serveur refusé par eBay : la table remise comme avant (rien n'a changé).
+    const remettreRoute = (entrees) => modifierDonnee(LIGNE_ROUTES, NEUTRE, (d) => { const r = {}; for (const [k, v] of Object.entries(d && d.routes && typeof d.routes === 'object' ? d.routes : {})) if (!(v && v.cle === id.cle)) r[k] = v; return { routes: { ...r, ...entrees }, maj: now }; });
     if (actif && (await ecrireRoute()) !== true) return rep(503, { ok: false, reason: 'base', error: 'Je n\'ai pas pu le noter dans VRM — rien n\'a été demandé à eBay.' });
+    const routesAvant = avant;
     const w = await tradingCall(a.token, 'SetNotificationPreferences', xmlPreferences({ url: urlDirect(), actif }));
     if (!w || !w.ack) return rep(504, { ok: false, reason: 'incertain', error: 'eBay n\'a pas répondu clairement. Rouvre cette page pour voir l\'état.' });
-    if (!w.ok) return rep(422, { ok: false, reason: 'refus', error: String(w.err || 'eBay a refusé.').slice(0, 300) });
+    if (!w.ok) {
+      if (auto && actif) { try { await remettreRoute(routesAvant); } catch (_) {} }
+      return rep(422, { ok: false, reason: 'refus', error: String(w.err || 'eBay a refusé.').slice(0, 300) });
+    }
     const prefs = await lirePrefs(a.token);
     const vu = prefs ? (actif ? tousActifs(prefs) : aucunActif(prefs)) : null;
     if (!actif && vu === true && (await ecrireRoute()) !== true) return rep(503, { ok: false, reason: 'base', error: 'eBay a coupé, mais VRM n\'a pas pu le noter. Réessaie.' });
-    await modifierDonnee(LIGNE_DIRECT, ctx.owner, (d) => { const m = d && typeof d === 'object' ? d : {}; const { rev: _r, ...r } = m; return { ...r, abonnements: { ...(m.abonnements || {}), [ref]: { actif, at: now, pseudo: txt(id.pseudo, 64) } } }; });
+    if (auto) {
+      // Pas relu allumé ⇒ rien noté : l'heure d'après réessaie.
+      if (vu === false) return rep(409, { ok: false, reason: 'pas-relu', error: 'eBay a répondu, mais l\'état relu n\'est pas celui demandé.' });
+      // SON choix posé PENDANT l'allumage gagne toujours : rien n'est noté, et s'il a éteint, c'est recoupé.
+      let sien = null;
+      const wa = await modifierDonnee(LIGNE_DIRECT, ctx.owner, (d) => {
+        const m = d && typeof d === 'object' ? d : {};
+        const ab = m.abonnements && typeof m.abonnements === 'object' ? m.abonnements[ref] : null;
+        if (choixDe(ab) === 'vendeur') { sien = ab; return undefined; }
+        sien = null;
+        const { rev: _r, ...r } = m;
+        const essais = { ...(m.essais && typeof m.essais === 'object' ? m.essais : {}) }; delete essais[ref];
+        return { ...r, essais, abonnements: { ...(m.abonnements || {}), [ref]: { actif: true, at: now, pseudo: txt(id.pseudo, 64), choix: CHOIX_AUTO } } };
+      });
+      if (sien) {
+        if (sien.actif !== true) {
+          try { await tradingCall(a.token, 'SetNotificationPreferences', xmlPreferences({ url: urlDirect(), actif: false })); await ecrireRoute(false); } catch (_) {}
+        }
+        return rep(409, { ok: false, reason: 'choisi', error: 'Le vendeur a choisi entre-temps : son choix est gardé.' });
+      }
+      if (wa !== true) return rep(503, { ok: false, reason: 'base', error: 'eBay est prévenu, mais VRM n\'a pas pu le noter.' });
+      return rep(200, { ok: true, actif: true, relu: vu === true ? true : null, choix: CHOIX_AUTO });
+    }
+    await modifierDonnee(LIGNE_DIRECT, ctx.owner, (d) => { const m = d && typeof d === 'object' ? d : {}; const { rev: _r, ...r } = m; return { ...r, abonnements: { ...(m.abonnements || {}), [ref]: { actif, at: now, pseudo: txt(id.pseudo, 64), choix: 'vendeur' } } }; });
     if (vu === null) return rep(200, { ok: true, actif, relu: null });
     if (!vu) return rep(409, { ok: false, reason: 'pas-relu', error: 'eBay a répondu, mais l\'état relu n\'est pas celui demandé. Réessaie.' });
     return rep(200, { ok: true, actif, relu: true });
   }
-  return { lire, regler };
+  // ÉCRITURE : SON clic (`confirme:true`), activer ou couper. Relu après : « fait » seulement si eBay le montre.
+  async function regler(b, ctx) {
+    if (b.confirme !== true) return rep(400, { ok: false, reason: 'confirmation', error: 'Confirme d\'abord — rien n\'a changé.' });
+    return appliquer(ctx, b.actif === true, 'vendeur');
+  }
+  // (18 déc.) LE SERVEUR L'ALLUME, si le vendeur n'a jamais choisi (à la connexion, puis la veille de l'heure). Rend
+  // `{fait, raison}` (des mots courts, jamais un pseudo) ; un échec est NOTÉ (`essais[ref]`) et réessayé l'heure d'après.
+  async function allumerParDefaut(ctx, { connexion = false } = {}) {
+    if (!ctx || !ctx.owner || !ctx.compte || ctx.compte.implicite) return { fait: false, raison: 'sans-compte' };
+    const ref = refDe(ctx.compte);
+    if (!ref) return { fait: false, raison: 'sans-compte' };
+    const d = await lireDonnee(LIGNE_DIRECT, ctx.owner);
+    if (d === undefined) return { fait: false, raison: 'base', echec: true };
+    const q = aAllumer(d, ref, { connexion });
+    if (!q.oui) return { fait: false, raison: q.raison };
+    if (!cles()) return { fait: false, raison: 'cles' };
+    let r;
+    try { r = await appliquer(ctx, true, CHOIX_AUTO); } catch (_) { r = rep(503, { ok: false, reason: 'panne' }); }
+    if (r && r.status === 200 && r.body && r.body.ok) return { fait: true, raison: null };
+    const raison = String((r && r.body && r.body.reason) || 'panne').slice(0, 30);
+    if (raison !== 'choisi') {
+      try { await modifierDonnee(LIGNE_DIRECT, ctx.owner, (x) => { const m = x && typeof x === 'object' ? x : {}; if (choixDe(m.abonnements && m.abonnements[ref]) === 'vendeur') return undefined; const { rev: _r, ...rest } = m; return { ...rest, essais: { ...(m.essais && typeof m.essais === 'object' ? m.essais : {}), [ref]: { at: maintenant(), raison } } }; }); } catch (_) {}
+    }
+    return { fait: false, raison, echec: raison !== 'choisi' };
+  }
+  return { lire, regler, allumerParDefaut };
+}
+
+// (18 déc.) Les comptes d'UN vendeur, l'un après l'autre, dans un budget (la veille de chaque heure). Des NOMBRES.
+export async function allumerComptes({ owner, comptes, allumer, budgetMs = 15000 }) {
+  const fin = Date.now() + budgetMs;
+  const out = { allumes: 0, echecs: 0, choisis: 0, deja: 0 };
+  for (const c of comptes || []) {
+    if (!c || c.implicite) continue;
+    if (Date.now() > fin) break;
+    let r;
+    try { r = await allumer({ owner, compte: c }); } catch (_) { r = { fait: false, echec: true }; }
+    if (r && r.fait) out.allumes++;
+    else if (r && r.raison === 'choisi') out.choisis++;
+    else if (r && r.raison === 'deja') out.deja++;
+    else if (r && r.echec) out.echecs++;
+  }
+  return out;
 }

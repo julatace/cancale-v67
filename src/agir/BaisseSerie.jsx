@@ -7,7 +7,7 @@
 // Une annonce dont le compte n'est ouvert dans aucun onglet reste visible, en lecture seule, avec la raison ; rien ne part
 // pour elle. La garde du prix (src/gardePrix.js) : une chute suspecte demande SA confirmation, comme « Changer le prix ».
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Bouton } from '../natif/index.js';
 import { useFaitsAgir, agirMaintenant, envoyerSerie } from './porte.js';
 import { texteRaison, IssueOuSuivi } from './Agir.jsx';
@@ -15,7 +15,7 @@ import { bilanSerie } from './issueSerie.js';   // (11 déc., recherche-historiq
 import { gardePrixRegle } from '../gardePrix.js';
 import { seuilGardeApp } from './gardeApp.js';   // (7 déc., revue n° 51) SON seuil, celui que l'extension relit
 
-const eur = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toLocaleString(undefined, { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2 }));
+const eur = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toLocaleString(localeCourante(), { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2 }));
 export const prixBaisse = (prix, pct) => { const p = Number(prix), x = Number(pct); if (!(p > 0) || !(x >= 1 && x <= 90)) return null; const c = Math.round(p * (100 - x)); return c >= 100 && c < Math.round(p * 100) ? c / 100 : null; };
 
 // (25 nov.) Le prix CONSEILLÉ d'une annonce (« Baisses conseillées » : `cible`), sous son prix, 1 € au moins — tant qu'aucun

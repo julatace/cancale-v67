@@ -94,7 +94,11 @@ function BlocPeriode({ p, P, serie, eur, barreMois, onNav, cote }) {
   const val = (cle, x) => (x === undefined ? undefined : x == null ? null : eur(x.valeur));
   // Jamais « ≥ » devant un chiffre (décision de Julien du 10 déc.) : le chiffre, et le manque NOMMÉ dessous (« en partie lu »).
   // (« en partie lu · 9/39 » était coupé à 390 px : la couverture k/n passe dans le titre de la case, lue au survol et par VoiceOver.)
-  const sous = (cle, x) => (x && (x.auMoins || x.sur) ? tr('v4ns.partielCourt') : '\u00a0');
+  // (17 déc., revue) Un CA « — » dit POURQUOI sous lui (« il manque 2 comptes », « lecture… ») : une fois, sous le CA seul (le panier et
+  // le bénéfice « — » ont la même raison : la même phrase ne s'écrit pas trois fois).
+  const sous = (cle, x) => (x && (x.auMoins || x.sur) ? tr('v4ns.partielCourt')
+    : x === null && cle === 'ca' && P.pourquoiCa ? (P.pourquoiCa.manque ? tr('v4.manque.pasLus', { n: P.pourquoiCa.manque }) : tr('v2.jour.lecture'))
+      : '\u00a0');
   const titreCase = (cle, x) => (x && x.sur ? tr('v4.ind.' + cle) + ' · ' + tr('v4ns.partielCourt') + ' · ' + x.sur.k + '/' + x.sur.n : undefined);
   const cles = CLES.filter((cle) => !(cote && cle === 'ca'));
   return (
@@ -110,6 +114,7 @@ function BlocPeriode({ p, P, serie, eur, barreMois, onNav, cote }) {
               // (14 déc., fix-chiffres n° 17) Le bénéfice de la SEMAINE ouvre Ma semaine (la même semaine, la même règle), jamais le mois d'Argent.
               onClick={Tag === 'button' ? () => onNav(p === 'semaine' ? 'semaine' : 'compta') : undefined}
               data-v4-partiel={x && (x.auMoins || x.sur) ? '1' : undefined} title={titreCase(cle, x)}
+              data-v4-ind-pourquoi={x === null && cle === 'ca' && P.pourquoiCa ? (P.pourquoiCa.manque ? 'manque' : 'lecture') : undefined}
               data-v4-ind-cle={cle} data-v4-ind-v={x && x.valeur != null ? String(x.valeur) : ''} data-v4-ind-etat={etatDe(x)}>
               <span className="n-v4-ind-l">{tr('v4.ind.' + cle)}</span>
               <span className="n-v4-ind-v">{v === undefined ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : v == null ? '—' : v}</span>

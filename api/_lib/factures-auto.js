@@ -1,8 +1,16 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  L'ENVOI AUTOMATIQUE DES FACTURES PRO (10 nov., lot Q)
 // ════════════════════════════════════════════════════════════════════════════
-// Appelé par `api/ship-reminders.js?moment=factures` (GitHub, toutes les 30 min :
-// .github/workflows/factures-auto.yml ; CRON_SECRET). Aucune nouvelle fonction api/.
+// ⚠️⚠️ (18 déc., décision de Julien — « factures-seulement-nouvelle ») UNE FACTURE NE PART SEULE QUE POUR LA VENTE DONT
+// L'E-MAIL VIENT D'ARRIVER : `factureAutoVendeur(owner, { seulement: [tx] })`, appelé par api/email-inbound.js, dans les
+// AUTO_NOUVELLE_MS (src/facturePro/registre.js) qui suivent la réception de CET e-mail. JAMAIS une ancienne vente, un
+// arriéré, un lot : le 17 déc. 5 factures sont parties d'un coup, le 18 déc. à 05:13 FA-0041 et FA-0042 (ventes du 29 nov.
+// et du 2 déc.) — par le passage complet (pg_cron `vrm-factures`, toutes les 30 min). Ce passage complet (sans
+// `seulement`) n'envoie plus RIEN : il note seulement la pause (fiche, abonnement). Le reste attend SON toucher (Argent →
+// Factures, « À envoyer »). Les AVOIRS ne partent jamais seuls : proposés dans l'app (« Vente annulée »), son toucher.
+// Le cron `vrm-factures` est DÉSACTIVÉ depuis le 18 déc. (sa décision) : ne pas le réactiver
+// (supabase/NOTE-2026-12-18-vrm-factures-desactive.md).
+// Historique : appelé par `api/ship-reminders.js?moment=factures` (GitHub puis pg_cron, toutes les 30 min).
 //
 // ÉTEINT PAR DÉFAUT. Seuls les vendeurs dont la fiche `vrm_pro_facture` porte
 // `envoiAuto: true` ET une date `envoiAutoDepuis` (posées par SON geste dans « Ma
@@ -10,7 +18,7 @@
 //   1. la PAUSE, dite et rien envoyé : fiche incomplète (le manque nommé), envoi par
 //      VRM sans serveur d'envoi (`RELANCES_SMTP_*`), sans son e-mail (copie et
 //      « répondre à »), ou boîte du vendeur pas connectée ;
-//   2. les ventes Pro arrivées depuis qu'il a allumé (48 h au plus) : la preuve de
+//   2. (18 déc.) la SEULE vente de `seulement`, son e-mail reçu il y a quelques minutes : la preuve de
 //      l'acheteur relue PAR LE SERVEUR (src/facturePro/rattachement.js) et la règle
 //      d'éligibilité (src/facturePro/registre.js `eligibleAuto`) — jamais une
 //      adresse devinée, jamais une vente annulée, chaque facture une seule fois ;
@@ -22,11 +30,10 @@
 // Une base muette ⇒ le vendeur est laissé pour le passage suivant (« pas su »).
 import { lireLigne, lireListe, lirePreuveEtCommandes, emettre, envoyer, configurationEnvoiVrm, lireBoite, creer, modifierSi, condRev, nouveauRev, ID_AUTO, idFacture } from './facture-pro.js';
 import { manquantsVendeur, emailValide, adresseVintedLisible } from '../../src/facturePro/regle.js';
-import { etatVentePro, eligibleAuto, AUTO_FENETRE_MS, ventesEnAttente } from '../../src/facturePro/registre.js';
+import { etatVentePro, eligibleAuto, receptionFraiche } from '../../src/facturePro/registre.js';
 // (11 déc., lot factures-pro-11dec) Le MODE par compte pro (automatique par défaut, « Me demander » au choix) et l'avoir
 // automatique d'une vente annulée — src/facturePro/modeEnvoi.js, la même règle que l'app.
-import { autoQuelquePart, autoChoisi, debutAuto, modeEnvoiCompte } from '../../src/facturePro/modeEnvoi.js';
-import { avoirPiece } from './facture-pro.js';
+import { autoQuelquePart, modeEnvoiCompte } from '../../src/facturePro/modeEnvoi.js';
 // (29 nov., lot factures-acheteur-2) Le lien aussi dans la conversation (réglage `convAuto`, éteint par défaut) : une
 // COMMANDE déposée pour l'extension, jamais une requête vers Vinted (api/_lib/facture-conversation.js).
 import { deposerConvAuto, convAutoAllume } from './facture-conversation.js';
@@ -37,7 +44,6 @@ import { accesVendeur } from './abonnement.js';
 import { ordreDuJour, creneauPassage } from './cron-lots.js';
 
 export const MAX_PAR_VENDEUR = 5;
-const VISITES_MAX = 40;   // (29 nov.) les ventes lues par passage (attentes comprises), au plus
 const ESSAIS_MAX = 100;
 const TX_RE = /^\d{4,20}$/;
 const capture = () => { const r = { code: 0, corps: null }; r.status = (c) => { r.code = c; return { json: (j) => { r.corps = j; return r; } }; }; return r; };
@@ -74,7 +80,9 @@ async function ecrireJournal(owner, lu, maj) {
 // Un vendeur. Rend { fait, envoyees, refusees, pause, raison? }.
 // (11 déc., lot factures-pro-11dec) `seulement` : les n° de transaction à traiter TOUT DE SUITE (l'e-mail de vente vient
 // d'arriver : api/email-inbound.js) — les MÊMES gardes, le même journal, aucune autre vente touchée.
-export async function factureAutoVendeur(owner, { maintenant = Date.now(), env = process.env, seulement = null, acces = accesVendeur } = {}) {
+// (18 déc.) Sans `seulement` ⇒ RIEN N'EST ENVOYÉ (la pause seule est notée). `emailAt` : la date d'origine de l'e-mail (sa
+// boîte) — un vieil e-mail renvoyé aujourd'hui (script relancé, fil transféré) n'est pas une vente nouvelle.
+export async function factureAutoVendeur(owner, { maintenant = Date.now(), env = process.env, seulement = null, acces = accesVendeur, emailAt = null } = {}) {
   const [cfg, journal] = await Promise.all([lireLigne('vrm_pro_facture', owner), lireLigne(ID_AUTO, owner, 'data')]);
   if (cfg === undefined || journal === undefined) return { fait: false, raison: 'pas-su' };
   if (!cfg || !autoQuelquePart(cfg)) return { fait: true, envoyees: 0, refusees: 0, eteint: true };
@@ -100,16 +108,16 @@ export async function factureAutoVendeur(owner, { maintenant = Date.now(), env =
     if (!memePause || Object.keys(essaisP).length) await ecrireJournal(owner, journal, { at, pause, essais: essaisP });
     return { fait: pause.code !== 'pas-su', envoyees: 0, refusees: 0, pause: pause.code };
   }
-  // Les ventes Pro arrivées depuis qu'un envoi seul vaut, dans la fenêtre (projection scalaire).
-  const debut = Date.parse(debutAuto(cfg) || '');
-  if (!Number.isFinite(debut)) return { fait: true, envoyees: 0, refusees: 0, eteint: true };
-  const depuis = new Date(Math.max(debut, maintenant - AUTO_FENETRE_MS) - 15 * 60 * 1000).toISOString();
-  const mails = Array.isArray(seulement) ? [] : await lireListe(`id=like.email_sale_*&data->>pro=eq.true&data->>receivedAt=gte.${encodeURIComponent(depuis)}&select=transaction:data->>transaction,receivedAt:data->>receivedAt`, owner);
-  if (mails === undefined) return { fait: false, raison: 'pas-su' };
-  // (29 nov., lot factures-acheteur-2) + les ventes qui ATTENDENT leur preuve (notées « pas prouvée » dans leur fenêtre) :
-  // aucun verrou définitif — elles partent seules dès que la liste des ventes Vinted est relue (30 jours au plus).
-  const txs = Array.isArray(seulement) ? [...new Set(seulement.map(String).filter((t) => TX_RE.test(t)))].slice(0, MAX_PAR_VENDEUR)
-    : [...new Set([...mails.map((m) => String((m && m.transaction) || '')), ...ventesEnAttente(journal, maintenant)].filter((t) => TX_RE.test(t)))].slice(0, VISITES_MAX);
+  // (18 déc.) LE PASSAGE COMPLET N'ENVOIE RIEN : ni ancienne vente, ni arriéré, ni lot, ni avoir. La pause est notée
+  // plus haut ; les ventes et les avoirs attendent SON toucher dans l'app (« À envoyer », « Vente annulée »).
+  if (!Array.isArray(seulement)) {
+    // (18 déc.) Les avoirs : proposés dans l'app, jamais émis ni envoyés seuls.
+    if (journal && journal.pause) await ecrireJournal(owner, journal, { at, pause: null, essais: {} });
+    return { fait: true, envoyees: 0, refusees: 0, pause: null, sansEnvoi: true };
+  }
+  // Une date d'origine d'e-mail lisible et vieille ⇒ pas une vente nouvelle : rien ne part seul.
+  const origineFraiche = emailAt == null || emailAt === '' || receptionFraiche(emailAt, maintenant);
+  const txs = [...new Set(seulement.map(String).filter((t) => TX_RE.test(t)))].slice(0, MAX_PAR_VENDEUR);
   const essais = {};
   let envoyees = 0, refusees = 0, faits = 0, pauseFin = null;
   for (const tx of txs) {
@@ -123,7 +131,10 @@ export async function factureAutoVendeur(owner, { maintenant = Date.now(), env =
     const lu = await lirePreuveEtCommandes(owner, tx, facture);
     if (lu === undefined) return { fait: false, raison: 'pas-su' };
     const it = etatVentePro({ tx, mails: lu.mails, facture, avoir, commandes: lu.commandes, transactions: lu.transactions || [], classer: classifyOrderStatus, adresseLisible: adresseVintedLisible });
-    if (!eligibleAuto(it, { cfg, essai: deja || null, maintenant })) {
+    // (18 déc.) La réception de CETTE vente : la PREMIÈRE réception gardée de son e-mail (jamais une autre vente).
+    const recus = (lu.mails || []).map((m) => Date.parse((m && m.receivedAt) || '')).filter(Number.isFinite);
+    const recuLe = origineFraiche && recus.length ? new Date(Math.min(...recus)).toISOString() : null;
+    if (!eligibleAuto(it, { cfg, essai: deja || null, maintenant, recuLe })) {
       // (29 nov.) Re-noter une attente ne compte pas dans les 5 envois du passage (elle n'envoie rien) ; `premier` garde
       // le jour où elle a commencé d'attendre.
       // (11 déc.) Un compte en « Me demander » n'est jamais noté en attente : c'est l'app qui demande (pop-up).
@@ -156,53 +167,16 @@ export async function factureAutoVendeur(owner, { maintenant = Date.now(), env =
     if (r2.code === 429) { pauseFin = { code: 'plafond', texte: String(c.message || 'Plafond du jour atteint.') }; break; }
     if (r2.code === 503) { pauseFin = c.erreur === 'vrm-smtp' ? { code: 'smtp', texte: "L'envoi par VRM n'est pas encore ouvert : rien n'est parti. Choisis « Depuis ma propre boîte » pour envoyer." } : null; break; }
   }
-  // (11 déc.) L'AVOIR d'une vente annulée ou retournée (PROUVÉ : la vente Vinted de CE n° le dit), sur un compte automatique :
-  // émis (la même série, jamais deux fois) puis envoyé à l'acheteur de la facture. « Me demander » ⇒ proposé dans l'app.
-  if (!Array.isArray(seulement) && !pauseFin) {
-    const r = await avoirsAuto(owner, cfg, journal, { maintenant, env, at, reste: Math.max(0, MAX_PAR_VENDEUR - faits) });
-    if (r === undefined) { await ecrireJournal(owner, journal, { at, pause: pauseFin, essais }); return { fait: false, raison: 'pas-su' }; }
-    Object.assign(essais, r.essais); envoyees += r.envoyees;
-  }
   await ecrireJournal(owner, journal, { at, pause: pauseFin, essais });
   return { fait: true, envoyees, refusees, pause: pauseFin ? pauseFin.code : null };
 }
 
-export const AVOIR_FENETRE_MS = 60 * 24 * 3600 * 1000;
-// undefined = pas su. Clé du journal : `av<tx>` (jamais rejouée après une issue autre que « pas su »).
-export async function avoirsAuto(owner, cfg, journal, { maintenant = Date.now(), env = process.env, at = new Date(maintenant).toISOString(), reste = MAX_PAR_VENDEUR } = {}) {
-  const out = { essais: {}, envoyees: 0 };
-  if (reste <= 0) return out;
-  const depuis = new Date(maintenant - AVOIR_FENETRE_MS).toISOString();
-  const emises = await lireListe(`id=like.email_invoice_tx*&data->>type=eq.facture_pro&data->>emiseLe=gte.${encodeURIComponent(depuis)}&data->>annuleePar=is.null&select=transaction:data->>transaction,uid:data->preuve->>uid,numero:data->>number`, owner);
-  if (emises === undefined) return undefined;
-  let faits = 0;
-  for (const f of emises) {
-    if (faits >= reste) break;
-    const tx = String((f && f.transaction) || '');
-    if (!TX_RE.test(tx)) continue;
-    const deja = journal && journal.essais && journal.essais['av' + tx];
-    if (deja && deja.issue !== 'pas-su') continue;
-    if (modeEnvoiCompte(cfg, 'vinted', f.uid).mode !== 'auto') continue;
-    const lu = await lirePreuveEtCommandes(owner, tx, null);
-    if (lu === undefined) return undefined;
-    const annulee = (lu.commandes || []).some((c) => c && String(c.transaction_id) === tx && classifyOrderStatus(c.status) === 'cancelled');
-    if (!annulee) continue;
-    faits++;
-    const r1 = capture();
-    await avoirPiece(owner, { idF: idFacture(tx), idA: idFacture(tx, true), cle: `av${tx}`, transaction: tx }, r1);
-    if (r1.code !== 200) { out.essais['av' + tx] = { issue: r1.code === 503 ? 'pas-su' : 'pas-emise', raison: String((r1.corps && r1.corps.message) || 'l’avoir n’a pas pu être émis').slice(0, 300), at, avoir: true }; if (r1.code === 503) break; continue; }
-    const numero = String((r1.corps && r1.corps.avoir && r1.corps.avoir.numero) || '').slice(0, 40);
-    const r2 = capture();
-    await envoyer(owner, { tx, confirme: true, avoir: true }, r2, env, { auto: true });
-    const c = r2.corps || {};
-    if (c.issue === 'envoye') { out.envoyees++; out.essais['av' + tx] = { issue: 'envoyee', raison: '', at, numero, avoir: true }; continue; }
-    out.essais['av' + tx] = { issue: c.issue === 'incertain' ? 'incertaine' : 'refusee', raison: String((c.envoi && c.envoi.message) || c.message || 'pas envoyé').slice(0, 300), at, numero, avoir: true };
-    if (r2.code === 429 || r2.code === 503) break;
-  }
-  return out;
-}
+// (18 déc., décision de Julien) Plus d'`avoirsAuto` : un avoir n'est jamais émis ni envoyé seul. L'app le PROPOSE
+// (« Vente annulée », src/FacturePro.jsx `faireAvoir`) et c'est son toucher qui l'émet puis l'envoie.
 
 // Le passage : les vendeurs qui ont ALLUMÉ l'envoi automatique, dans le temps donné.
+// (18 déc.) Il n'ENVOIE plus rien (factureAutoVendeur sans `seulement`) : il ne fait que noter les pauses. Son cron
+// pg_cron `vrm-factures` est désactivé depuis le 18 déc. — ne pas le réactiver.
 export async function passageFacturesAuto({ lire, maintenant = Date.now(), budgetMs = 100000, env = process.env, exclus = [] } = {}) {
   const debut = Date.now();
   // (11 déc., lot factures-pro-11dec) L'envoi automatique est le DÉFAUT (décision de Julien) : chaque fiche « Ma facture » est

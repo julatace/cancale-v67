@@ -49,8 +49,11 @@
     var q = new URLSearchParams(location.search || '');
     var t = q.get('tab') || '';
     var autresLiens = /[?&](connexion|inscription|code|error|error_description|type|lier-extension|confirmer-adresse|parrain|film|exemple|print|achat|ebay|discord)(=|&|$)/.test(location.search || '');
-    var forme = !t || t === 'journee' ? 'journee' : t === 'compta' ? 'compta' : /^(annonces|ventes|achats|messages|garage|emails)$/.test(t) ? 'liste' : '';
+    var forme = !t || t === 'journee' ? 'journee' : t === 'compta' ? 'compta' : /^(annonces|ventes|achats|messages|favoris|garage|emails)$/.test(t) ? 'liste' : '';
     if (session && forme && !autresLiens && (chemin === '/' || chemin === '/index.html')) document.documentElement.setAttribute('data-vrm-boot-forme', forme);
+    // (17 déc., squelette-entete) L'écran du lien, AVANT le premier dessin : la forme d'attente réserve la place de son vrai titre
+    // (index.html), que public/demarrage-titres.js écrit ensuite — rien ne bouge quand il arrive (CLS 0).
+    if (session && forme && !autresLiens && (chemin === '/' || chemin === '/index.html')) document.documentElement.setAttribute('data-vrm-boot-ecran', t || 'journee');
     if (session && forme === 'liste' && /^(ventes|achats|annonces)$/.test(t)) document.documentElement.setAttribute('data-vrm-boot-tab', t);   // (10 déc.) leur forme v4
     // (10 déc., chargement-rapide) Aujourd'hui réserve la rangée « Retirée partout » quand une liste est rangée sur l'appareil
     // (src/ecrans/Comptabilite.jsx `CarteRetraits`) : la forme d'attente la réserve aussi (index.html `.bs-v4-retraits`).

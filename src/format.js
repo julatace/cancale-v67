@@ -23,6 +23,8 @@
 // des quatre anciennes fonctions.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { localeCourante, nombre } from './i18n/index.js';
+
 export const VIDE = '—';
 const ESPACE_MILLIERS = ' ';
 
@@ -91,6 +93,17 @@ export function montant(v, opts = {}) {
     if (Number(s) === 0) n = 0;            // « -0,001 » ⇒ « 0 € », jamais « -0 € »
   }
   const signe = n < 0 ? '-' : (opts.signe && n > 0 ? '+' : '');
+  // (17 déc., audit des traductions S2-1) Hors français, l'écriture de la LANGUE de l'app (Intl, `localeCourante()`) :
+  // « €183.00 » en anglais, « 1.680,00 € » en allemand. Le NOMBRE est celui calculé ci-dessus (même arrondi, même
+  // « −0 » refusé), seule l'écriture change ; l'euro reste l'euro, une devise étrangère est dite par son code, jamais convertie.
+  const loc = localeCourante();
+  if (loc !== 'fr-FR') {
+    try {
+      const nd = decimales.length;
+      // `nombre` (src/i18n) garde le formateur par (langue, options) : pas un Intl.NumberFormat neuf par montant.
+      return signe + nombre(Number(entier + (nd ? '.' + decimales : '')), { style: 'currency', currency: devise, currencyDisplay: devise === 'EUR' ? 'symbol' : 'code', minimumFractionDigits: nd, maximumFractionDigits: nd, useGrouping: opts.milliers !== false });
+    } catch (_) { /* devise inconnue d'Intl : l'écriture française ci-dessous */ }
+  }
   const corps = (opts.milliers === false ? entier : grouper(entier)) + (decimales ? ',' + decimales : '');
   // L'espace avant la devise est INSÉCABLE (U+00A0) : « € » ne passe jamais seul à la ligne.
   return `${signe}${corps}\u00a0${devise === 'EUR' ? '€' : devise}`;

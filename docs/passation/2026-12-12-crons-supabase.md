@@ -1,5 +1,7 @@
 # 12 déc. 2026 — Les tâches planifiées passent de GitHub à pg_cron (lot « crons-supabase »)
 
+> ⚠️ **18 déc. (décision de Julien)** : `vrm-factures` est **DÉSACTIVÉE** et ne doit pas être réactivée ; le passage `?moment=factures` n'envoie plus rien. Une facture ne part seule que pour la vente dont l'e-mail vient d'arriver. Voir `docs/passation/2026-12-18-factures-seulement-nouvelle.md`.
+
 Branches `claude/crons-supabase-a-12dec` (PR #2011, étape 1) et `claude/crons-supabase-12dec` (PR #2008, étape 2).
 **Migration 061 APPLIQUÉE le 12 déc. à 17 h 01 UTC** (accord de Julien, par l'outil Supabase), vérifiée : voir « En service ».
 
@@ -47,7 +49,7 @@ sauvegarde (due 02:23) entre 10:30 et 19:48. Tout passage qui a lieu réussit. E
 | `vrm-colis` | `6,21,36,51 5-21 * * *` | `?moment=colis` | 150 s |
 | `vrm-groupe` | `4,19,34,49 * * * *` | `?moment=groupe` | 280 s |
 | `vrm-ebayveille` | `8,38,53 * * * *` | `?moment=ebayveille` | 280 s |
-| `vrm-factures` | `13,43 5-21 * * *` | `?moment=factures` | 150 s |
+| `vrm-factures` | `13,43 5-21 * * *` | `?moment=factures` | 150 s — ⛔ **désactivée le 18 déc.** (décision de Julien), retirée de la 061 |
 | `vrm-alertes` | `41 * * * *` | `?moment=alertes` | 280 s |
 | `vrm-ebayauto` | `23 * * * *` | `?moment=ebayauto` | 280 s |
 | `vrm-sondes` | `3,13,23,33,43,53 * * * *` | `?moment=sondes` | 90 s |

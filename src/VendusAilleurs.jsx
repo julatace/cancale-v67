@@ -6,6 +6,7 @@ import {
 import "./bilanSynchronisation.css";
 import { lignesPeutEtre } from "./retirerAilleurs.js";
 import { PhotoVide } from "./composants/PhotoVide.jsx";
+import { localeCourante } from './i18n/index.js';
 // (5 nov., chantier E2) Le composant seul (sa place dans Ma journée appartient à E1) :
 // « Rien à retirer » plutôt que « 0 annonce à vérifier » (revue 3.5), des pluriels
 // justes, une date de lecture courte, une vignette vide dessinée comme partout
@@ -14,7 +15,7 @@ const pluriel = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
 const dateCourte = (t) => {
   const d = new Date(t);
   if (!Number.isFinite(d.getTime())) return "";
-  return `${d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} à ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
+  return `${d.toLocaleDateString(localeCourante(), { day: "numeric", month: "short" })} à ${d.toLocaleTimeString(localeCourante(), { hour: "2-digit", minute: "2-digit" })}`;
 };
 // Keep unresolved alerts when navigating to the platform to handle a withdrawal.
 // This memory belongs to one logged-in owner and is never persisted.

@@ -174,7 +174,7 @@ export function FeuilleAlertes({ actif = true }) {
   const hl = useHorsLigneEtat();
   const ailleurs = aReglerAilleurs(useARegler());
   return (
-    <Feuille ouverte={ouverte && actif} onFermer={() => poserOuverte(false)} titre={tr('alertesG.titre')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-alertes-feuille': String(n) }}>
+    <Feuille ouverte={ouverte && actif} onFermer={() => poserOuverte(false)} titre={tr('alertesG.titre')} detente="moitie" detentes={['moitie', 'pleine']} className="n-v4a-feuille" attrs={{ 'data-alertes-feuille': String(n), 'data-feuille-plus': 'alertes' }}>
       {hl ? <LigneHorsLigne/> : null}
       {n === 0 && ailleurs > 0 ? (
         <Groupe attrs={{ 'data-alertes-tvb': String(ailleurs) }}>

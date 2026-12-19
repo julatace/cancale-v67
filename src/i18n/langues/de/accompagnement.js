@@ -19,7 +19,7 @@ export default {
   "acc.raison.onglet": "kein Tab der Seite ist mit diesem Konto offen",
   "acc.raison.serveur": "VRM antwortet gerade nicht",
   "acc.raison.pasSu": "VRM weiß nicht, ob es rausging",
-  "acc.raison.inconnu": "etwas hat es blockiert",
+  "acc.raison.inconnu": "unbekannter Fehler: versuch es erneut",
 
   "acc.geste.horsligne": "Geh wieder online, dann erneut ›",
   "acc.geste.reseau": "Prüfe die Verbindung, dann erneut ›",
@@ -167,7 +167,7 @@ export default {
   "acc.connexion.qr.avant": "Dieses Gerät wird mit deinem VRM-Konto angemeldet.",
   "acc.connexion.qr.pas": "Dein Passwort wird nicht geteilt.",
   "acc.connexion.qr.apres": "Gerät angemeldet",
-  "acc.connexion.qr.ensuite": "Mein Tag öffnen",
+  "acc.connexion.qr.ensuite": "„Heute“ öffnen",
 
   "acc.fiches.fusion.avant": "Die zwei Karten werden eine, mit dem oben Aufgeführten.",
   "acc.fiches.fusion.pas": "Keine N° wird neu vergeben oder gelöscht.",

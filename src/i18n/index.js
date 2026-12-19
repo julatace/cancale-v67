@@ -32,6 +32,16 @@ export const NOMS_LANGUES = { fr: 'Français', en: 'English', es: 'Español', it
 // La région des formats : l'euro et le jour avant le mois partout (Europe).
 export const LOCALES = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' };
 export const CLE_LANGUE = 'vrm_langue';
+// ⚠️ (18 déc., décision de Julien — revue de lancement B6) AU LANCEMENT, VRM EST EN FRANÇAIS SEULEMENT. Plusieurs écrans
+// (Argent, Premiers pas, Republier, Facture Pro…) ne sont traduits qu'en partie : un vendeur anglophone y lirait des
+// chiffres mal dits. Le choix de la langue est CACHÉ (Paramètres → Langue, le sélecteur des pages publiques, la carte
+// « VRM est en … ») et une langue déjà rangée (`vrm_langue`, la langue du navigateur) est IGNORÉE : tout s'affiche en
+// français. RÉVERSIBLE : rien n'est effacé (`vrm_langue` reste rangé, les dictionnaires et `tr()` sont intacts) ; passer
+// ce drapeau à `true` rend le choix tel qu'il était. Tenu par scripts/audit-langue-lancement.cjs.
+export const CHOIX_LANGUE_OUVERT = false;
+// Le crochet de banc (comme `__vrmBancSansConseils`) : posé par scripts/bancs/_porte-banc.cjs (sauf `BANC_LANGUE_LANCEMENT=1`)
+// et par les audits qui jugent les traductions, pour que les cinq langues restent vérifiées pendant que le choix est caché.
+export const choixLangueOuvert = () => CHOIX_LANGUE_OUVERT || (typeof globalThis !== 'undefined' && globalThis.__vrmBancLangues === true);
 
 const deux = (a, b) => Promise.all([a, b]).then(([x, y]) => ({ default: { ...(x && x.default), ...(y && y.default) } }));
 // (7 déc., accueil-design) Les deux parties de chaque langue, chargeables à part : la page d'accueil publique (comme le
@@ -136,7 +146,7 @@ export function noterLangueDetecteeVue(stockage = (typeof localStorage !== 'unde
   if (!d || d.vu) return false;
   try { stockage.setItem(CLE_LANGUE_DETECTEE, JSON.stringify({ ...d, vu: true })); return true; } catch (_) { return false; }
 }
-export const langueInitiale = () => langueDepart().langue;
+export const langueInitiale = () => (choixLangueOuvert() ? langueDepart().langue : 'fr');
 
 function emettre() {
   try { if (typeof document !== 'undefined') document.documentElement.lang = langue; } catch (_) {}
@@ -188,7 +198,7 @@ export function completerLangueCourante() { return completerLangue(langue).catch
 // Pose une langue (chargée d'abord : jamais une moitié d'écran dans l'autre langue).
 // Un chargement raté garde la langue d'avant et rend false.
 export async function appliquerLangue(l) {
-  const cible = estLangue(l) ? l : 'fr';
+  const cible = choixLangueOuvert() && estLangue(l) ? l : 'fr';   // (18 déc.) choix caché au lancement : le français
   let d = null;
   try { d = await chargerLangue(cible); } catch (_) { d = null; }
   if (!d) return false;
@@ -214,7 +224,7 @@ function planifierCompletion(l) {
 }
 // Le choix du vendeur : rangé (par `ranger`, le `save` de l'app ⇒ synchronisé), puis posé.
 export function choisirLangue(l, ranger) {
-  if (!estLangue(l)) return Promise.resolve(false);
+  if (!choixLangueOuvert() || !estLangue(l)) return Promise.resolve(false);   // (18 déc.) choix caché : rien n'est rangé
   try { if (typeof ranger === 'function') ranger(CLE_LANGUE, l); else localStorage.setItem(CLE_LANGUE, JSON.stringify(l)); } catch (_) {}
   return appliquerLangue(l);
 }
@@ -328,3 +338,11 @@ export const aCle = (cle) => { const ok = dict[cle] != null || fr[cle] != null; 
 // Pour les bancs et l'audit : le dictionnaire source.
 export const SOURCE = fr;
 export const tr = t;
+// (17 déc., traductions) Pour un module PUR qu'un audit exécute hors de l'app (le français de l'app pas posé) : la clé
+// absente rend le texte français donné, jamais la clé brute. Dans l'app, c'est `t()`.
+// En français, le français écrit dans le code fait foi (le même texte que le dictionnaire) : rien n'est lu — la clé peut
+// rester hors du démarrage (scripts/_francais-differe.cjs saute le premier argument de `trOu`).
+export const trOu = (cle, repli, vars) => { if (langue === 'fr') return remplir(repli, vars); const v = t(cle, vars); return v === cle ? remplir(repli, vars) : v; };
+// (17 déc., squelette-a-sa-place) La clé est-elle DÉJÀ là (sans rien charger ni rien noter) ? La forme d'attente (src/Squelette.jsx)
+// écrit les noms des onglets d'état avant l'arrivée du dictionnaire de l'app : elle ne doit jamais montrer une clé.
+export const connu = (cle) => variante(cle) != null || dict[cle] != null || fr[cle] != null;

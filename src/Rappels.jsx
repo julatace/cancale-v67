@@ -36,37 +36,37 @@ export function FeuilleRappel({ Feuille, cible, libelle = '', existant = null, m
   const choixEffectif = choix === 'date' ? date : choix;
   const jour = jourDuChoix(choixEffectif, maintenant);
   const rapides = NOTES_RAPIDES[cible && cible.sorte] || [];
-  const titre = mode === 'reporter' ? 'Reporter le rappel' : 'Me le rappeler';
+  const titre = mode === 'reporter' ? tr('pp17.rp.reporter') : tr('pp17.rp.meLeRappeler');
   const sous = libelle || (cible ? capital(objetRappel(cible)) : '');
   return (
     <Feuille onClose={onFermer} titre={titre} sousTitre={sous || undefined} data-rappel-feuille={mode} maxWidth={440}>
       <div className="vrm-rp-feuille">
         {existant && mode === 'creer' ? <p className="vrm-rp-deja" data-rappel-deja={existant.id}>Déjà prévu {quandEnMots(existant.jour, maintenant)} : l’enregistrer le remplace.</p> : null}
         <fieldset className="vrm-rp-quand">
-          <legend>Quand</legend>
+          <legend>{tr('pp17.rp.quand')}</legend>
           {CHOIX_QUAND.map((c) => (
             <button key={c.id} type="button" className="vrm-rp-choix" aria-pressed={choix === c.id} data-rappel-choix={c.id} onClick={() => setChoix(c.id)}>
               <b>{c.lib}</b><small>{capital(quandEnMots(ajouterJours(auj, c.jours), maintenant))} · 9 h</small>
             </button>
           ))}
           <label className={'vrm-rp-choix vrm-rp-date' + (choix === 'date' ? ' is-choisi' : '')} data-rappel-choix="date">
-            <b>Une date</b>
+            <b>{tr('pp17.rp.uneDate')}</b>
             <input type="date" min={auj} value={date} aria-label={tr('td.dateRappel')} data-rappel-date="" onFocus={() => setChoix('date')} onChange={(e) => { setDate(e.target.value); setChoix('date'); }}/>
           </label>
         </fieldset>
         {mode === 'creer' ? <>
           <label className="vrm-rp-note">
-            <span>Note <small>facultative</small></span>
+            <span>{tr('pp17.rp.note')} <small>{tr('pp17.rp.facultative')}</small></span>
             <input type="text" value={note} maxLength={NOTE_MAX} placeholder={tr('td.exempleRebaisserPrix')} data-rappel-note="" onChange={(e) => setNote(e.target.value)}/>
           </label>
           {rapides.length ? <div className="vrm-rp-rapides" role="group" aria-label={tr('td.notesRapides')}>
             {rapides.map((t) => <button key={t} type="button" className="vrm-rp-rapide" aria-pressed={note === t} data-rappel-rapide={t} onClick={() => setNote(note === t ? '' : t)}>{t}</button>)}
           </div> : null}
         </> : null}
-        <p className="vrm-rp-quand-dit" data-rappel-jour={jour || ''}>{jour ? <>Une notification <b>{quandEnMots(jour, maintenant)}</b> à 9 h, et la carte dans Ma journée.</> : choix === 'date' ? 'Choisis une date (aujourd’hui ou plus tard).' : 'Choisis quand.'}</p>
+        <p className="vrm-rp-quand-dit" data-rappel-jour={jour || ''}>{jour ? <>Une notification <b>{quandEnMots(jour, maintenant)}</b> à 9 h, et la carte dans Ma journée.</> : choix === 'date' ? tr('pp17.rp.choisisDate') : tr('pp17.rp.choisisQuand')}</p>
       </div>
       <div className="vrm-fs-pied">
-        <button type="button" className="vrm-rp-enregistrer" data-rappel-enregistrer="" disabled={!jour} onClick={() => jour && onEnregistrer({ choix: choixEffectif, note })}>{mode === 'reporter' ? 'Reporter' : 'Enregistrer'}</button>
+        <button type="button" className="vrm-rp-enregistrer" data-rappel-enregistrer="" disabled={!jour} onClick={() => jour && onEnregistrer({ choix: choixEffectif, note })}>{mode === 'reporter' ? tr('pp17.rp.reporterBtn') : tr('pp17.rp.enregistrer')}</button>
       </div>
     </Feuille>
   );
@@ -80,14 +80,14 @@ function LigneRappel({ r, etat, maintenant, onOuvrir, onFait, onReporter, onSupp
       <button type="button" className="vrm-rp-ouvrir" data-rappel-ouvrir={r.id} onClick={() => onOuvrir(r)} aria-label={`Ouvrir ${obj}${r.note ? ' — ' + r.note : ''}`}>
         <span className="vrm-rp-obj">{capital(obj)}{r.note ? <> · <span className="vrm-rp-texte">{r.note}</span></> : null}</span>
         <small className="vrm-rp-sous">
-          {r.etat === 'fait' ? 'Fait' : enRetard ? `Prévu ${quandEnMots(r.jour, maintenant)}` : capital(quandEnMots(r.jour, maintenant))}
+          {r.etat === 'fait' ? tr('pp17.rp.fait') : enRetard ? `Prévu ${quandEnMots(r.jour, maintenant)}` : capital(quandEnMots(r.jour, maintenant))}
           {etat && etat.phrase ? <> · <span data-rappel-phrase="">{etat.phrase}</span></> : null}
         </small>
       </button>
       {r.etat === 'actif' ? <span className="vrm-rp-gestes">
         {onFait ? <button type="button" className="vrm-rp-geste" data-rappel-fait={r.id} onClick={() => onFait(r)}>Fait</button> : null}
-        <button type="button" className="vrm-rp-geste" data-rappel-reporter={r.id} onClick={() => onReporter(r)}>Reporter</button>
-        <button type="button" className="vrm-rp-geste is-discret" data-rappel-supprimer={r.id} aria-label={`Supprimer le rappel ${obj}`} onClick={() => onSupprimer(r)}>Supprimer</button>
+        <button type="button" className="vrm-rp-geste" data-rappel-reporter={r.id} onClick={() => onReporter(r)}>{tr('pp17.rp.reporterBtn')}</button>
+        <button type="button" className="vrm-rp-geste is-discret" data-rappel-supprimer={r.id} aria-label={`Supprimer le rappel ${obj}`} onClick={() => onSupprimer(r)}>{tr('pp17.rp.supprimer')}</button>
       </span> : null}
     </li>
   );
@@ -99,7 +99,7 @@ export function CarteRappelsJour({ lignes, maintenant = Date.now(), ...gestes })
   const auj = jourParis(maintenant);
   return (
     <section className="vrm-rp-carte" id="vrm-rappels-jour" data-rappels-jour={lignes.length} aria-labelledby="vrm-rp-carte-titre">
-      <h3 id="vrm-rp-carte-titre"><IconeRappel size={18}/><span>Rappels du jour</span><small>{lignes.length}</small></h3>
+      <h3 id="vrm-rp-carte-titre"><IconeRappel size={18}/><span>{tr('pp17.rp.duJour')}</span><small>{lignes.length}</small></h3>
       <ul className="vrm-rp-liste">
         {lignes.map(({ r, etat }) => <LigneRappel key={r.id} r={r} etat={etat} maintenant={maintenant} enRetard={r.jour < auj} {...gestes}/>)}
       </ul>
@@ -111,7 +111,7 @@ export function CarteRappelsJour({ lignes, maintenant = Date.now(), ...gestes })
 export function ListeRappels({ duJour = [], avenir = [], faits = [], maintenant = Date.now(), ...gestes }) {
   const auj = jourParis(maintenant);
   if (!duJour.length && !avenir.length && !faits.length) {
-    return <div className="vrm-rp-vide" data-rappels-liste="0"><IconeRappel size={22}/><p>Aucun rappel. Pose-en un avec « Me le rappeler » sur la fiche d’un article, d’une vente ou d’un achat.</p></div>;
+    return <div className="vrm-rp-vide" data-rappels-liste="0"><IconeRappel size={22}/><p>{tr('pp17.rp.vide')}</p></div>;
   }
   const bloc = (titre, lignes, cle, avecFait = true) => (lignes.length ? <section className="vrm-rp-bloc" data-rappels-bloc={cle}>
     <h4>{titre}</h4>
@@ -119,9 +119,9 @@ export function ListeRappels({ duJour = [], avenir = [], faits = [], maintenant 
   </section> : null);
   return (
     <div className="vrm-rp-params" data-rappels-liste={duJour.length + avenir.length}>
-      {bloc('Aujourd’hui', duJour, 'jour')}
-      {bloc('À venir', avenir, 'avenir', false)}
-      {bloc('Faits ces 30 derniers jours', faits.slice(0, 20), 'faits')}
+      {bloc(tr('pp17.rp.aujourdhui'), duJour, 'jour')}
+      {bloc(tr('pp17.rp.aVenir'), avenir, 'avenir', false)}
+      {bloc(tr('pp17.rp.faits30'), faits.slice(0, 20), 'faits')}
       <p className="vrm-rp-pied">À 9 h le jour choisi (après tes heures calmes). Synchronisés sur tes appareils.</p>
     </div>
   );
@@ -137,12 +137,12 @@ export function BandeauRappel({ r, etat, maintenant = Date.now(), onFait, onRepo
       <IconeRappel size={20}/>
       <div className="vrm-rp-bandeau-txt">
         <b>Rappel · {obj}{r.note ? ` · ${r.note}` : ''}</b>
-        <small>{r.etat === 'fait' ? 'Déjà fait.' : r.etat === 'supprime' ? 'Ce rappel a été supprimé.' : vide ? etat.phrase : `Prévu ${quandEnMots(r.jour, maintenant)}.`}</small>
+        <small>{r.etat === 'fait' ? tr('pp17.rp.dejaFait') : r.etat === 'supprime' ? tr('pp17.rp.supprime') : vide ? etat.phrase : `Prévu ${quandEnMots(r.jour, maintenant)}.`}</small>
       </div>
       <span className="vrm-rp-gestes">
         {vide && onHistoire ? <button type="button" className="vrm-rp-geste" data-rappel-histoire={r.id} onClick={() => onHistoire(r, etat)}>{etat.etat === 'vendu' && etat.tx ? 'Voir la vente' : 'Voir son histoire'}</button> : null}
         {r.etat === 'actif' ? <button type="button" className="vrm-rp-geste" data-rappel-fait={r.id} onClick={() => onFait(r)}>Fait</button> : null}
-        {r.etat === 'actif' ? <button type="button" className="vrm-rp-geste" data-rappel-reporter={r.id} onClick={() => onReporter(r)}>Reporter</button> : null}
+        {r.etat === 'actif' ? <button type="button" className="vrm-rp-geste" data-rappel-reporter={r.id} onClick={() => onReporter(r)}>{tr('pp17.rp.reporterBtn')}</button> : null}
         <button type="button" className="vrm-rp-geste is-discret" aria-label={tr('fd.fermer')} data-rappel-bandeau-fermer="" onClick={onFermer}>×</button>
       </span>
     </div>
@@ -153,8 +153,8 @@ export function BandeauRappel({ r, etat, maintenant = Date.now(), onFait, onRepo
 export function BoutonRappelVue({ actif = null, onClick, variante = 'bloc', maintenant = Date.now() }) {
   return (
     <button type="button" className={'vrm-rp-bouton' + (variante === 'ligne' ? ' is-ligne' : '')} data-rappel-bouton={actif ? 'actif' : 'neuf'} onClick={onClick}
-      aria-label={actif ? `Rappel prévu ${quandEnMots(actif.jour, maintenant)} — le modifier` : 'Me le rappeler'}>
-      <IconeRappel size={17}/><span>{actif ? `Rappel ${quandEnMots(actif.jour, maintenant)}` : 'Me le rappeler'}</span>
+      aria-label={actif ? `Rappel prévu ${quandEnMots(actif.jour, maintenant)} — le modifier` : tr('pp17.rp.meLeRappeler')}>
+      <IconeRappel size={17}/><span>{actif ? `Rappel ${quandEnMots(actif.jour, maintenant)}` : tr('pp17.rp.meLeRappeler')}</span>
     </button>
   );
 }

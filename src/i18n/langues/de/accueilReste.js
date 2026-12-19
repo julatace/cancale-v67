@@ -145,7 +145,7 @@ export default {
   "aides.glossaire": "Erklärte Wörter",
   "aides.glossaire.desc": "Ein Tipp auf ein unterstrichenes Wort erklärt es in einem Satz.",
   "aides.conseil": "Tipp des Tages",
-  "aides.conseil.desc": "Ein Tipp pro Tag, 30 Tage lang, unten in Mein Tag.",
+  "aides.conseil.desc": "Ein Tipp pro Tag, 30 Tage lang, unten in „Heute“.",
   "aides.revoir": "Touren erneut zeigen",
   "aides.revoir.desc": "Jeder Bildschirm zeigt seine Tour beim nächsten Öffnen wieder.",
   "aides.revoir.geste": "Erneut zeigen",

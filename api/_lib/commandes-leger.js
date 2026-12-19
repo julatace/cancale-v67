@@ -67,6 +67,11 @@ const listeTx = (v, max = FENETRE_MAX) => (Array.isArray(v) && v.length <= max &
 //   { erreur }                                          envoi illisible (400) ;
 //   { ecrit:false, manquants }                          rien d'applicable ;
 //   { ecrit:true, data, complet, manquants }            la ligne à écrire.
+// (17 déc., S2) Les champs d'une vente que lisent le widget et le filet du prix d'achat (`ventesSansPrix` : n°, date,
+// prix, état pour « annulée », titre pour la notification) — rien d'autre.
+export const RECENTES_JOURS = 7;
+export const resumeVente = (o) => ({ transaction_id: o.transaction_id != null ? String(o.transaction_id) : null, date: o.date == null ? null : o.date,
+  price: o.price == null ? null : o.price, status: o.status == null ? null : o.status, title: typeof o.title === 'string' ? o.title.slice(0, 120) : null });
 export function appliquerEnvoi(avant, envoi, maintenant = Date.now()) {
   const e = envoi && typeof envoi === 'object' ? envoi : null;
   if (!e || !TYPES.has(e.type)) return { erreur: 'type' };
@@ -124,9 +129,30 @@ export function appliquerEnvoi(avant, envoi, maintenant = Date.now()) {
   // par rafraîchissement du widget, mesuré au banc `scripts/charge/`). Une vente
   // sans date lisible n'y est pas : le lecteur relit sa liste, comme avant.
   const dates = {};
+  // (17 déc., securite-serveur, S2) DEUX RÉSUMÉS DE PLUS (ventes seulement) pour que le widget et le filet du prix
+  // d'achat ne relisent plus `my_orders` entier : `tx` = TOUS les n° de la liste (dans son ordre), `recentes` = les
+  // quelques champs (date, prix, état, titre) des ventes des RECENTES_JOURS derniers jours. Hors fenêtre, une commande
+  // n'est parfois qu'un tenant-lieu (migration 042) : on reprend SON entrée de l'ancien résumé, et cela dans LES DEUX
+  // chemins (la ligne écrite reste identique, audit-serveur-migrations) ; pas d'entrée ⇒ `recentesOk:false` et le
+  // lecteur relit la liste, comme avant (« pas su » ≠ « rien »). Une lecture complète (toute la liste dans la fenêtre)
+  // remet le résumé d'aplomb.
+  const vente = e.type === 'orders_sold';
+  const tous = [], recentes = {};
+  let recentesOk = true;
+  const ancRec = avant && avant.resume && avant.resume.recentesOk === true && avant.resume.recentes && typeof avant.resume.recentes === 'object' ? avant.resume.recentes : null;
+  const depuis = maintenant - RECENTES_JOURS * 86400000;
   for (const o of payload.my_orders) {
     const k = cleTxCommande(o);
     if (!k) continue;
+    if (vente) {
+      tous.push(k);
+      const t = Date.parse((o && o.date) || '');
+      if (!Number.isFinite(t) || t >= depuis) {
+        if (appliquees.has(k)) recentes[k] = resumeVente(o);   // la fenêtre : la commande entière, lue ou rangée telle quelle
+        else if (ancRec && ancRec[k] && typeof ancRec[k] === 'object') recentes[k] = ancRec[k];
+        else recentesOk = false;
+      }
+    }
     const oui = appliquees.has(k) ? aeS.has(k) : !!(ancien && ancien.has(k));
     if (oui && !(ex && ex.has(k))) {
       txns.push(k);
@@ -139,7 +165,7 @@ export function appliquerEnvoi(avant, envoi, maintenant = Date.now()) {
   const data = {
     type: e.type, uid: String(e.uid), domain: typeof e.domain === 'string' && /^[a-z0-9.-]{1,60}$/i.test(e.domain) ? e.domain : 'www.vinted.fr',
     capturedAt, payload, nItems: payload.my_orders.length,
-    resume: { n: payload.my_orders.length, txns, at: maintenant, ...(e.type === 'orders_sold' ? { dates } : {}) },
+    resume: { n: payload.my_orders.length, txns, at: maintenant, ...(vente ? { dates, tx: tous, recentes, recentesOk } : {}) },
     rev: (Number(avant && avant.rev) || 0) + 1,
     envoi: 'leger',
   };

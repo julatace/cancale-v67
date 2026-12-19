@@ -147,7 +147,7 @@ async function controles(T, ok) {
   const ed = sansCommentaires(T.editeur || '');
   ok(/e\.key === 'ArrowUp' \? i - 1 : e\.key === 'ArrowDown' \? i \+ 1 : e\.key === 'Home' \? 0 : e\.key === 'End'/.test(ed) && /onKeyDown=\{\(e\) => auClavier\(e, id, z\.id\)\}/.test(ed) && /aria-live="polite"/.test(ed), 'S7 la poignée se déplace au clavier (flèches, Début/Fin), annoncé');
   ok(/onPointerDown=\{\(e\) => glisser\(e, id, z\.id\)\}/.test(ed) && /setPointerCapture/.test(ed) && /data-jp-poignee=\{id\} style=\{\{ touchAction: 'none' \}\}/.test(ed), 'S7 la poignée se glisse au doigt (pointeur capté, aucun défilement volé)');
-  ok(/role="switch" aria-checked=\{v\.choisie\}/.test(ed) && /poser\(revenirOrigine\(\)\)/.test(ed), 'S7 un interrupteur par carte, « Revenir au réglage d’origine »');
+  ok(/(role="switch" aria-checked=\{v\.choisie\}|<InterrupteurVRM element="bouton" on=\{!!v\.choisie\})/.test(ed)   /* (17 déc.) l'interrupteur partagé, src/natif/Interrupteur.jsx */ && /poser\(revenirOrigine\(\)\)/.test(ed), 'S7 un interrupteur par carte, « Revenir au réglage d’origine »');
 }
 
 async function lancer(T, muet) {

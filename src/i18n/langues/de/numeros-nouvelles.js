@@ -1,6 +1,5 @@
 // de · Neue Anzeigen ohne Nummer (15. Nov.) — Quelle: fr/numeros-nouvelles.js.
 export default {
-  "nn.notif.sneakers": {"one": "{n} neues Paar nummeriert", "other": "{n} neue Paare nummeriert"},
   "nn.notif.autre": {"one": "{n} neuer Artikel nummeriert", "other": "{n} neue Artikel nummeriert"},
   "nn.notif.geste": "auf ihre Kartons schreiben",
   "nn.job.detail": "Auf ihre Kartons schreiben, dann „Geschrieben“",

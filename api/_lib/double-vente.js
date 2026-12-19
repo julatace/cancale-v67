@@ -186,7 +186,22 @@ function annonceLbcEnVente(ad, vendues) {
 // confirmer » : AUCUNE notification (pas su ≠ en ligne ; l'app le dit, avec le
 // geste « ouvre Mes annonces »). La règle `<lbc-en-vente-regle>` reste la
 // première porte (état mort, vendue, plus vue, en pause).
-export function annoncesLbcParNumero(items, ventes, liens, mk, accounts = {}, lectures = null, maintenant = Date.now()) {
+// (18 déc., vendue-retirer-partout) Les N° d'UNE annonce Leboncoin, par identité seulement : le lien posé à la main
+// (`vrm_lbc_liens`), sinon la référence VRM (réf / CustomRef) traduite par 013 (`lbcAnnonces`). Jamais le titre.
+export function numerosAnnonceLbc(ad, liens, mk) {
+  const ks = [];
+  if (!ad || ad.id == null) return ks;
+  const push = (v) => { const k = cleNum(v); if (k && NUM_OK.test(k) && !ks.includes(k)) ks.push(k); };
+  const ext = (v) => { const k = cleNum(v); if (k) push(numeroExterne(k, ad.id, 'lbcAnnonces', null, mk)); };
+  const lien = liens && liens[String(ad.id)];
+  if (lien != null && String(lien).trim()) push(lien);
+  if (ad.customRef) ext(refVRMDe(ad.customRef));
+  if (ad.ref) ext(ad.ref);
+  return ks;
+}
+// `aConfirmer` (18 déc., facultatif) : une Map remplie des annonces À LUI, en vente d'après la règle, mais dont « en ligne »
+// n'est pas prouvé (lecture complète de plus de 24 h, jamais faite, partielle) — jamais « en ligne », seulement « à vérifier ».
+export function annoncesLbcParNumero(items, ventes, liens, mk, accounts = {}, lectures = null, maintenant = Date.now(), aConfirmer = null) {
   const out = new Map();
   const prouves = new Set(), vendues = annoncesLbcVendues(ventes);
   for (const v of Object.values(ventes || {})) {
@@ -198,14 +213,12 @@ export function annoncesLbcParNumero(items, ventes, liens, mk, accounts = {}, le
   const aLui = (ad) => !!(ad.ref || ad.customRef || (ad.lbcUser && prouves.has(String(ad.lbcUser))) || (ad.account && prouves.has(String(ad.account))));
   for (const ad of Object.values(items || {})) {
     if (!annonceLbcEnVente(ad, vendues) || !aLui(ad)) continue;
-    if (etatEnLigneLbc(ad, { enVente: (x) => annonceLbcEnVente(x, vendues), lectures: lectures || null, maintenant }).etat !== 'enligne') continue;
-    const ks = [];
-    const push = (v) => { const k = cleNum(v); if (k && NUM_OK.test(k) && !ks.includes(k)) ks.push(k); };
-    const ext = (v) => { const k = cleNum(v); if (k) push(numeroExterne(k, ad.id, 'lbcAnnonces', null, mk)); };
-    const lien = liens && liens[String(ad.id)];
-    if (lien != null && String(lien).trim()) push(lien);
-    if (ad.customRef) ext(refVRMDe(ad.customRef));
-    if (ad.ref) ext(ad.ref);
+    const etat = etatEnLigneLbc(ad, { enVente: (x) => annonceLbcEnVente(x, vendues), lectures: lectures || null, maintenant }).etat;
+    if (etat !== 'enligne') {
+      if (etat === 'aconfirmer' && aConfirmer instanceof Map) for (const k of numerosAnnonceLbc(ad, liens, mk)) { if (!aConfirmer.has(k)) aConfirmer.set(k, []); aConfirmer.get(k).push({ id: String(ad.id), titre: String(ad.subject || ad.title || '') }); }
+      continue;
+    }
+    const ks = numerosAnnonceLbc(ad, liens, mk);
     for (const k of ks) {
       if (!out.has(k)) out.set(k, []);
       out.get(k).push({ id: String(ad.id), titre: String(ad.subject || ad.title || '') });

@@ -22,6 +22,7 @@
 // dite « en vérification » (pas su ≠ oui) — et l'extension revérifie tout au
 // lancement de toute façon.
 import { motsNavigateur } from './navigateurExtension.js';
+import { motsModele, ecartParRessemblance, pointsProches } from './republieeDisparue.js';
 // (11 nov., famille « N° par cleNum ») l'identité d'un N° : la règle `cleNum` (api/_lib/numerotation.js),
 // recopiée ici car des audits chargent ce module SEUL ; scripts/audit-numeros-clenum.cjs vérifie qu'elle rend la même chose.
 const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
@@ -231,23 +232,42 @@ export function fusionLiensRecrees(recrees, manuels) {
 }
 // Les annonces qu'il PEUT désigner comme la nouvelle : en ligne, sur le MÊME
 // compte, pas l'ancienne, pas déjà désignée pour une autre, sans N° posé à la
-// main. Triées de la plus récente à la plus ancienne (pour qu'il la trouve vite) ;
-// la date n'est jamais une preuve : rien n'est choisi à sa place.
-export function candidatsNouvelle({ ancienId, uid, enLigne, numeros, suivis, debut, recrees }) {
+// main. Rien n'est choisi à sa place : c'est SON toucher « C'est celle-ci » qui relie.
+// (18 déc., republier-main-propre — capture de Julien : une Puma republiée, VRM proposait quatre Nike) Une PROPOSITION, donc
+// la règle de suggestion de §5, la MÊME que « Annonces disparues → Republiée ? » (src/republieeDisparue.js
+// `ecartParRessemblance`) :
+//   · APPARUE APRÈS le début de CETTE republication (`debut`, l'heure posée à son premier geste) : mise en ligne à partir de
+//     `debut` − 2 min (horloges), ou, date inconnue, un identifiant plus grand que le plus grand lu sur ce compte au début
+//     (`idMax`, Vinted numérote dans l'ordre) ; ni l'un ni l'autre ⇒ écartée (rien n'est deviné) ; début inconnu ⇒ aucune ;
+//   · marque DIFFÉRENTE de l'ancienne ⇒ écartée ; taille différente ⇒ écartée ; aucun mot de modèle commun ⇒ écartée ;
+//   · rangées par proximité (titre, marque, taille, prix… identiques), puis de la plus récente à la plus ancienne.
+// `ancienne` = { titre, marque, taille, prix } de l'ancienne annonce ; `marqueDe(titre)` / `tailleDe(titre)` : la marque et
+// la taille lues dans un titre quand l'annonce ne les porte pas.
+export const MARGE_DEBUT_MS = 2 * 60000;
+export function candidatsNouvelle({ ancienId, uid, enLigne, numeros, suivis, debut, recrees, idMax = null, ancienne = null, marqueDe = null, tailleDe = null }) {
   const anc = String(ancienId || ''); const u = String(uid || '');
   const pris = new Set(Object.entries(suivis || {}).filter(([k, s]) => k !== anc && s && s.nouvelId).map(([, s]) => String(s.nouvelId)));
   const t0 = Number(debut) || 0;
+  if (!(t0 > 0)) return [];
+  const max = Number(idMax);
   const date = (it) => { const c = Number(it && it.createdTs); return Number.isFinite(c) && c > 0 ? (c < 1e12 ? c * 1000 : c) : null; };
+  const apparue = (it) => { const d = date(it); if (d != null) return d >= t0 - MARGE_DEBUT_MS; return Number.isFinite(max) && max > 0 && Number(it.id) > max; };
+  const lu = (titre, v, f) => String(v || '').trim() || (typeof f === 'function' ? String(f(String(titre || '')) || '') : '');
+  const a0 = ancienne && typeof ancienne === 'object' ? ancienne : {};
+  const ref = { titre: String(a0.titre || ''), marque: lu(a0.titre, a0.marque, marqueDe), taille: lu(a0.titre, a0.taille, tailleDe), prix: a0.prix != null ? a0.prix : null };
+  const motsAnc = motsModele(ref.titre, ref.marque);
+  const vue = (it) => ({ titre: String(it.titre || ''), marque: lu(it.titre, it.marque, marqueDe), taille: lu(it.titre, it.taille, tailleDe), prix: it.prix != null ? it.prix : null });
   return (enLigne || [])
     .filter((it) => it && String(it.uid || '') === u && String(it.id) !== anc && !pris.has(String(it.id)))
     .filter((it) => { const e = (numeros || {})[it.id]; return !(e && String(e.numero || '').trim() && (!e.auto || e.manuelAt)); })
     // (revue du 5 nov.) Déjà la remplaçante PROUVÉE d'une autre annonce (table de
     // l'extension, ou N° déjà repris) : ce n'est pas la nouvelle de celle-ci.
     .filter((it) => { const e = (numeros || {})[it.id]; const r = recrees && typeof recrees === 'object' ? recrees[String(it.id)] : undefined; return !(e && e.recreeDe && String(e.recreeDe) !== anc) && !(r && String(r) !== anc); })
-    // Une annonce mise en ligne bien AVANT qu'il commence (plus de 10 min) ne
-    // peut pas être la nouvelle : elle sort de la liste (date connue seulement).
-    .filter((it) => { const d = date(it); return !(t0 && d != null && d < t0 - 10 * 60000); })
-    .sort((a, b) => (date(b) || 0) - (date(a) || 0));
+    .filter(apparue)
+    .map((it) => ({ it, v: vue(it) }))
+    .filter(({ v }) => !ecartParRessemblance(ref, v, motsAnc))
+    .map(({ it, v }) => ({ ...it, proche: pointsProches(ref, v) }))
+    .sort((a, b) => (b.proche.length - a.proche.length) || ((date(b) || 0) - (date(a) || 0)) || (Number(b.id) - Number(a.id)));
 }
 // Où en est un suivi : 'attente' (pas encore désignée) · 'lie' (désignée, l'ancienne
 // encore en ligne : le N° attend) · 'fait' (la nouvelle porte le N°).

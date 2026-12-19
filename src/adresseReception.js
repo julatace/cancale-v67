@@ -1,3 +1,4 @@
+import { localeCourante } from './i18n/index.js';
 // ══════════════════════════════════════════════════════════════════════════════
 // LA FEUILLE « TON ADRESSE VRM » — les mots et les pas-à-pas (8 nov.)
 // ══════════════════════════════════════════════════════════════════════════════
@@ -20,7 +21,7 @@ export function ilYa(at, maintenant = Date.now()) {
   if (h < 24) return `il y a ${h} h`;
   const j = Math.round(h / 24);
   if (j < 7) return `il y a ${j} j`;
-  return 'le ' + new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return 'le ' + new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' });
 }
 
 // L'état de l'adresse, en une ligne (le point et sa phrase).

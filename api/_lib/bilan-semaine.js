@@ -62,43 +62,15 @@ import { partEbaySemaine, ligneEbaySemaine } from '../../src/ebay/recapSemaine.j
 import { beneficeDesJours } from './benefice-regle.js';
 import { chiffreBrut } from '../../src/beneficeNoms.js';
 import { gestesSemaine } from '../../src/gestesSemaine.js';
+import { minuitParis, dateParis, plusJours, semainePassee } from './semaine-paris.js';   // (17 déc., budget-ventes)
 
 const JOUR = 86400000;
 const PARIS = 'Europe/Paris';
 
-// L'heure qu'il est À PARIS à l'instant `t`, comme si c'était de l'UTC.
-// (9 nov., vitesse) Le format créé UNE fois (même texte) : le refaire à chaque appel coûtait
-// ~70 ms au démarrage de l'app au téléphone (Ma journée l'appelle pour chaque jour).
-let _fmtParis = null;
-function murParis(t) {
-  if (!_fmtParis) _fmtParis = new Intl.DateTimeFormat('en-US', { timeZone: PARIS, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
-  const p = _fmtParis.formatToParts(new Date(t));
-  const g = (k) => Number((p.find((x) => x.type === k) || {}).value);
-  return Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute'), g('second'));
-}
-// 'YYYY-MM-DD' (date de Paris) → l'instant UTC de minuit À PARIS ce jour-là.
-// Deux passes : l'écart avec UTC change au passage heure d'été / heure d'hiver.
-export function minuitParis(ymd) {
-  const [y, m, d] = String(ymd).split('-').map(Number);
-  const mur = Date.UTC(y, m - 1, d);
-  let t = mur;
-  for (let i = 0; i < 2; i++) t = mur - (murParis(t) - Math.floor(t / 1000) * 1000);
-  return t;
-}
-let _fmtDateParis = null;
-export const dateParis = (t) => (_fmtDateParis || (_fmtDateParis = new Intl.DateTimeFormat('en-CA', { timeZone: PARIS }))).format(new Date(t));
-export const plusJours = (ymd, k) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + k)).toISOString().slice(0, 10); };
-
-// La semaine TERMINÉE la plus récente (lundi 00:00 → lundi suivant 00:00, à
-// Paris), et le jour d'aujourd'hui (1 = lundi … 7 = dimanche).
-export function semainePassee(maintenant = Date.now()) {
-  const auj = dateParis(maintenant);
-  const [y, m, d] = auj.split('-').map(Number);
-  const jour = ((new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7) + 1;
-  const lundiCourant = plusJours(auj, -(jour - 1));
-  const lundi = plusJours(lundiCourant, -7);
-  return { lundi, dimanche: plusJours(lundiCourant, -1), debut: minuitParis(lundi), fin: minuitParis(lundiCourant), jour };
-}
+// (17 déc., budget-ventes) L'heure de Paris, minuit à Paris, la date de Paris, `plusJours` et LA SEMAINE PASSÉE : dans
+// api/_lib/semaine-paris.js, réexportés d'ici tels quels. L'app ne lit que `semainePassee` : importée d'ici, elle emportait tout le
+// bilan (et ses règles) dans chaque ouverture.
+export { minuitParis, dateParis, plusJours, semainePassee };
 
 // La semaine EN COURS (lundi 00:00 → MAINTENANT), pour le bilan du DIMANCHE SOIR
 // (26 octobre, demande de Julien). `lundi` ici vaut le lundi de CETTE semaine —

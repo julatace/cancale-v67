@@ -17,7 +17,7 @@
 //     le texte de la notification ni par ressemblance (§5).
 import {ageFavori} from './favorisVinted.js';
 import { motsNavigateur } from './navigateurExtension.js';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 // (5 nov.) Le navigateur d'ICI, nommé seulement s'il est su (jamais « Chrome » sur Orion).
 const NAV = motsNavigateur();
 
@@ -27,7 +27,7 @@ export const MOTS_INTERDITS_FAVORIS=[/\bfiles?\b/i,/jetons?/i,/\b(?:401|403|404|
 export function jargonFavoris(texte){const t=String(texte||'');return MOTS_INTERDITS_FAVORIS.filter(re=>re.test(t)).map(String);}
 export const EMOJI_RE=/[\u{1F000}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{FE0F}]/u;
 
-const heureParis=t=>{try{const d=new Date(Number(t)||Date.parse(t));if(!Number.isFinite(d.getTime()))return '';return d.toLocaleString('fr-FR',{timeZone:'Europe/Paris',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}catch{return '';}};
+const heureParis=t=>{try{const d=new Date(Number(t)||Date.parse(t));if(!Number.isFinite(d.getTime()))return '';return d.toLocaleString(localeCourante(),{timeZone:'Europe/Paris',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}catch{return '';}};
 export const dateFavori=heureParis;
 
 // L'identifiant d'annonce Vinted porté par le lien du favori (seule identité).
@@ -120,6 +120,7 @@ export const RAISONS_ECRAN={
   vinted_robot:{texte:'Vinted a parlé d’activité automatisée'},
   tout_arrete:{texte:'« Tout arrêter » : offre faite, message pas parti'},
   vinted_refus:{texte:'Vinted a refusé l’envoi'},
+  get vrm_attend(){return {texte:tr('fav.etat.vrmAttend.texte'),geste:tr('fav.etat.vrmAttend.geste')};},
   historique:{texte:'VRM n’a pas pu relire la conversation avant d’écrire'},
   autre_personne:{texte:'Vinted montre une autre personne dans la conversation'},
   autre_article:{texte:'Vinted montre un autre article dans la conversation'},
@@ -144,7 +145,7 @@ const CODE_RAISON={
   vendue:'vendue',article_vendu:'vendue',reservee:'reservee',en_pause:'en_pause',fermee:'fermee',annonce_absente:'annonce_absente',
   destinataire_non_prouve:'destinataire',identite_non_confirmee:'destinataire',destinataire_different:'autre_personne',article_different:'autre_article',variable_manquante:'variable',fil_non_relu:'historique',
   expire:'expire',essais_epuises:'essais_epuises',offre_refusee:'offre_refusee',offre_prix_inconnu:'offre_prix_inconnu',offre_incertaine:'offre_incertaine',offre_apres_message:'offre_pas_suivie',offre_annonce_demande:'offre_annonce_demande',creation_non_confirmee:'ouverture',
-  quota_extension:'limite_heure',pause_vinted:'vinted_frein',tout_arrete:'tout_arrete',trop_tard:'interrompu',vinted_frein:'vinted_frein',vinted_robot:'vinted_robot',vinted_refus:'vinted_refus',
+  quota_extension:'limite_heure',pause_vinted:'vinted_frein',tout_arrete:'tout_arrete',trop_tard:'interrompu',vinted_frein:'vinted_frein',vinted_robot:'vinted_robot',vinted_refus:'vinted_refus',vrm_attend:'vrm_attend',
   historique_non_verifie:'historique',favori_trop_ancien:'trop_ancien',notification_pas_trouvee:'notif_pas_trouvee',ecran_inactif:'ecran_quitte',onglet_vinted:'onglet_vinted',
   compte_vinted_absent:'compte_vinted_absent',compte_vinted_different:'compte_vinted_different',
   extension_indisponible:'extension',session_extension:'session_extension',autorisation_expiree:'arrete',

@@ -272,7 +272,7 @@ export default {
   "annonces.retirerLibereNumero": "« Retirer » libère le numéro pour un autre article. Si l'annonce revient (compte démasqué), elle retrouvera son numéro d'origine grâce à la reconnaissance par photo.",
   "annonces.annoncesOntEte": "Ses annonces ont été retirées automatiquement (le compte ne répond plus). Tu peux le déconnecter définitivement.",
   "annonces.deconnecter": "Déconnecter « {accNameOf} » ?",
-  "annonces.jetonsAnnoncesVentes": "Ses jetons, ses annonces et ses ventes captées sont supprimés, et l'extension ne le recaptera plus (avant, il revenait tout seul au bout de 10 minutes). À faire pour un compte banni ou fermé. Réversible depuis « Comptes retirés ».",
+  "annonces.jetonsAnnoncesVentes": "Ce compte sort de VRM. Tu peux le remettre depuis « Comptes retirés ».",
   "annonces.echecDeconnexionReessaie": "Échec de la déconnexion — réessaie",
   "annonces.deconnecteRechargeApp": "« {accNameOf} » déconnecté — recharge l'app pour le voir disparaître",
   "annonces.deconnecteMaisBase": "« {accNameOf} » déconnecté — mais la base n'a pas répondu pour le mémo. S'il réapparaît, resupprime-le.",
