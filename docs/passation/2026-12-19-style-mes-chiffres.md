@@ -77,3 +77,53 @@ Messages, Argent à 390 sombre, 1512 sombre, 390 clair. Constat : l'app est DÉJ
 
 ## Geste de Julien
 Regarder la planche, dire OK (ou ce qui ne va pas) ; la PR ne se fusionne qu'après.
+
+## Suite du 19 déc. (soir) — directions, rangée des sites, phase 0
+
+### Directions A / B / C (son choix, rien n'est dans l'app)
+Maquettes à données INVENTÉES (pseudos `atelier_sneakers`, `kicks_lab`, `boutique_demo`, `vendeur_2`, « Camille D. » —
+jamais un nom réel : le dépôt est public) : `docs/design/directions-19dec/maquettes.mjs` (rend les PNG par Playwright)
+et `planche.py` (assemble). `node docs/design/directions-19dec/maquettes.mjs && python3 docs/design/directions-19dec/planche.py`.
+- **A · Ardoise** : héros ardoise→noir à halo (le chiffre 64, UN plein « Imprimer N bordereaux »), tuiles en dégradé, vert
+  seulement sur un écart positif ; « À retirer » = le point relais et SON code (17 px, chasse fixe) ; rangée 68, photo 52,
+  deux lignes (Annonces : titre · prix / N° · site · taille · compte · jours · ♡ · vues ; Ventes : titre · reçu / site ·
+  pays · état + date · « Bordereau prêt » ou le n° de suivi). Recommandée.
+- **B · Vitrine** : photo 72, pile de photos derrière le chiffre, grille de photos ; ses rangées ont TROIS lignes (écart
+  assumé à « deux lignes au plus », à trancher).
+- **C · Registre** : rangée 58, colonnes (♡ vues | prix N°), bande de trois chiffres au lieu du héros.
+- Les trois : « Comptes » monte dans la ligne du titre (rond + pastille du nombre), la rangée des sites s'efface au bord,
+  aucun glissement (sa décision), un seul plein. Vérifiées sur vendeur neuf (pas de tuile « — » : « Relier un compte »),
+  Leboncoin seul, Vestiaire seul, anglais, clair, titre et pseudo longs (planche « pour tous »).
+
+### Rangée des sites au téléphone (« la puce eBay coupée sous Comptes »)
+`style-mc.css` §4 (i) : à moins de 600 px, pilules à 9 px de côté et 6 px entre elles, « Comptes » au repos = rond de 44
+(nom et chevron reviennent quand un compte est choisi) ; au-delà de 4 sites la rangée défile et s'efface avant le bouton.
+Banc `puces-egales` **E8** : à 390, 2 à 4 sites, chaque pilule et son nombre entiers, aucun fondu posé, et rien ne les
+recouvre (`elementFromPoint` au milieu du nombre et aux deux bords). ⚠️ Pas encore lancé au moment d'écrire (verrou de build
+saturé) : le lancer `node scripts/bancs/puces-egales.cjs` sur un `dist/` frais ; s'il est rouge, serrer encore (gap 4) ou
+passer « Comptes » dans la ligne du titre comme sur les maquettes.
+
+### Phase 0 de l'audit design (fondation)
+- 0.1 (partiel) : les jetons NEUFS du système (`--n-surface-1..3`, `--n-degrade-carte/heros`, `--n-ombre-flottant/feuille`,
+  `--n-r-xs..feuille`, `--n-t-heros/titre/valeur/rangee/label/meta`, `--n-sortie`, `--n-d-*`) en fin de `jetons.css`. Les
+  noms qui existaient (`--n-trait`, `--n-reflet`, `--n-ombre-carte`, `--n-voile`, `--n-t-section`, `--n-t-corps`,
+  `--n-t-onglet`, `--n-courbe`) gardent leur valeur, et les `--n-v3-*` ne sont PAS encore des alias : c'est visible, donc
+  phase 1, écran par écran, capture à l'appui.
+- 0.2 : les 13 courbes à rebond de `src/natif/` (ile, jeu, natif, v4) remplacées par la courbe iOS `cubic-bezier(.32,.72,0,1)`.
+  Il en reste 32 HORS de `src/natif/` (pas dans le périmètre du garde).
+- 0.3 : `scripts/audit-jetons-uniques.cjs` (lancé par `lancer-audits`) : J1 aucun rebond, J2–J5 rayons (32), ombres (184),
+  tailles (36), courbes (8) ≤ la mesure de départ (`audit-jetons-uniques.base.json`, `--mesurer` refuse une hausse), J6
+  `!important` mesuré seulement (10 989), J7 les 29 jetons présents. Rouge sur le code d'avant (13 rebonds, 14 courbes, 25
+  jetons absents) ; `--mutation` : rebond, rayon, ombre, taille, jeton retiré ⇒ rouges.
+- 0.4 (une version par écran) : pas fait.
+
+### Pas fait
+Phases 1–3 de l'audit (un en-tête, rangée 64, feuille unique, « Mis à jour » 2 s, états vides, erreurs dessinées, un
+« Relier un compte », grille et barre d'outils à l'ordinateur, une grammaire de graphiques) : elles attendent le choix de
+la direction. Captures 1512 des badges ; `puces-egales` sous WebKit (CI manuelle `iphone-webkit.yml`).
+
+### Gestes de Julien
+1. Choisir A, B ou C (planches `planche-directions.png`, `planche-directions-pour-tous.png` — à refaire par les deux commandes
+   ci-dessus si elles ne sont plus là).
+2. Badges : « tuile » (défaut) ou « mono ».
+3. Ensuite seulement : fusion de la PR #2290.
