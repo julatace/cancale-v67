@@ -70,7 +70,7 @@ export function BoutonVoyant({ base, entetes, Icon = null, onMaj = null, forme =
   const nom = `${phrase}${e.nAgit ? ' · ' + tr('voy.nAgit', { n: e.nAgit }) : ''}`;
   return (
     <>
-      <button type="button" className="n-voyant" data-voyant={e.niveau} data-voyant-forme={forme} data-voyant-agit={String(e.nAgit)} aria-label={nom} aria-haspopup="dialog" title={nom}
+      <button type="button" className="n-voyant" data-voyant={e.niveau} data-voyant-forme={forme} data-voyant-agit={String(e.nAgit)} aria-label={forme === 'tete' ? nom : undefined} aria-haspopup="dialog" title={nom}
         onClick={() => setOuvert(true)}>
         <span className="n-voyant-pile" aria-hidden="true">
           {visibles.length ? visibles.map((c) => (
