@@ -7574,9 +7574,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const offs = [CLE_REPONSES_EA, CLE_FICHES_EA].map((k) => onCleRelue(k, f));
     window.addEventListener('vrm:en-attente', f);
     relireEaMarques();
+    // (18 déc., republier-main) Il republie sur Vinted puis REVIENT dans VRM : les marques sont relues à ce retour (page de
+    // nouveau visible ; puis 20 s au moins entre deux lectures) — la nouvelle annonce se retrouve seule par SA marque, sans recharger l'app.
+    // Une lecture ratée garde les marques déjà lues (« pas su » n'efface rien).
+    let derniereLecture = 0;
+    const auRetour = () => { if (document.visibilityState !== 'visible' || Date.now() - derniereLecture < 20000) return; derniereLecture = Date.now(); relireEaMarques(); };
+    document.addEventListener('visibilitychange', auRetour);
     // (11 déc., studio-photo) Les annonces dont l'extension a lu TOUTES les photos sans filigrane (5.603) : un nouvel article.
     import('../enAttente/marquesLues.js').then((m) => m.lireAnnoncesSansMarque()).then((x) => setEaMarquesSans(x || null)).catch(() => setEaMarquesSans(null));
-    return () => { offs.forEach((o) => { if (typeof o === 'function') o(); }); window.removeEventListener('vrm:en-attente', f); };
+    return () => { offs.forEach((o) => { if (typeof o === 'function') o(); }); window.removeEventListener('vrm:en-attente', f); document.removeEventListener('visibilitychange', auRetour); };
   }, []);
   // transaction → id d'annonce, tel que Vinted le dit (cf. fetchTxnItemIds).
   const [txnItem, setTxnItem] = useState({});
@@ -35664,10 +35670,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         return <ChoixRepublier n={ch.length} cibles={cibles} ext={rec ? { ok: rec.ok, raison: rec.raison } : null} main={mn ? { ok: mn.ok, raison: mn.raison } : null}
           articles={ch.map(a=>({ compte:String(a.uid), id:String(a.id), photo:a.photo||'', titre:a.titre||'', numero:a.numero||'' }))}
           onFermer={()=>setChoixRepub(null)}
-          onExtension={(mode)=>{ setChoixRepub(null); lancerActionSel('recreer', ch, mode==='brouillon' ? 'brouillon' : ''); }}   /* (15 déc., republier-modes) en ligne → brouillon | en ligne → en ligne */
+          onExtension={(mode)=>{ setChoixRepub(null); lancerActionSel('recreer', ch, mode==='vite' || mode==='horsligne' ? mode : ''); }}   /* (18 déc., republier-choix) tout de suite | brouillon puis en ligne | laisser en brouillon */
           /* (17 déc., republier-simple) LA FEUILLE confirme elle-même « en ligne → en ligne » (l'ordre dessiné, SON « Oui, republier »)
              puis SUIT chaque article ; la porte dépose (`republierDansApp`, sans seconde confirmation). Refus de toutes ⇒ la raison. */
-          envoyer={(mode)=>republierDansApp(ch.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id) })), null, mode==='brouillon' ? 'brouillon' : '')}
+          envoyer={(mode)=>republierDansApp(ch.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id) })), null, mode==='vite' || mode==='horsligne' ? mode : '')}   /* (18 déc., republier-choix) tout de suite · brouillon puis en ligne · laisser en brouillon */
           onRefus={(r)=>{ setChoixRepub(null); toast(texteRaisonAgir(r && r.verdict) || tr('rs.raison.pasParti')); }}
           onMain={()=>{ setChoixRepub(null); lancerActionSel('main', ch); }}/>;
       })()}

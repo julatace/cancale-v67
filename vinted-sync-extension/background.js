@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.703.0';
+const CODE_VERSION = '5.705.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -40979,7 +40979,10 @@ function adistCommande(d) {
     //    en ligne. Tout autre mode est refusé (jamais deviné). Clé = l'annonce ET le mode (valider ≠ créer le brouillon).
     if (geste === 'republier' && a.mode != null) {
       const mode = String(a.mode);
-      if (mode !== 'brouillon' && mode !== 'valider') return { refus: 'arguments' };
+      // 5.705 (`repubchoix`, 18 déc. — Julien : « publier tout de suite, brouillon puis en ligne, ou laisser en brouillon ») :
+      //    « vite » = la séquence entière, mise en ligne après un court délai AU HASARD (45–75 s, jamais fixe) ; « horsligne » =
+      //    coffre → brouillon → suppression, AUCUNE mise en ligne (il publie lui-même le brouillon). L'ordre ne s'inverse jamais.
+      if (mode !== 'brouillon' && mode !== 'valider' && mode !== 'vite' && mode !== 'horsligne') return { refus: 'arguments' };
       return out({ id, mode }, id + ':' + mode);
     }
     return out({ id }, id);
@@ -41321,7 +41324,20 @@ async function distAttendreJob(jobId, finis, maxMs = 120000) {
 function commandeRepubMode(uid, a, d) {
   const num = d && d.num ? { num: String(d.num) } : {};
   if (a && a.mode === 'valider') return Object.assign({ cmd: 'reprendreRepub', uid, id: a.id, confirme: true, valider: true }, num);
-  return Object.assign({ cmd: 'recreerVinted', uid, id: a.id, confirme: true }, a && a.mode === 'brouillon' ? { attendreValidation: true } : {}, num);
+  return Object.assign({ cmd: 'recreerVinted', uid, id: a.id, confirme: true }, a && a.mode === 'brouillon' ? { attendreValidation: true } : modeRepubLancement(a && a.mode), num);
+}
+// 5.705 (`repubchoix`, 18 déc. — Julien : « au moment de la publication, on peut demander à la personne si elle veut que VRM
+//    publie tout de suite ou alors que passe de brouillon à en ligne ou simplement qu'elle veut republier directement
+//    brouillon […] de en ligne à brouillon ») : le choix fait AU LANCEMENT, traduit pour `recreerVinted` — rien d'autre ne change
+//    (coffre → brouillon → suppression → mise en ligne, mêmes gardes, mêmes plafonds) :
+//      « vite »      ⇒ `delaiPublication: 0` : mise en ligne après 45–75 s tirées au hasard (`delaiPublicationMs`), jamais fixe ;
+//      « horsligne » ⇒ `versBrouillon: true` : coffre → brouillon → suppression, AUCUNE mise en ligne (hors ligne jusqu'à SA
+//                      publication du brouillon) ;
+//      absent        ⇒ la séquence entière avec SON délai (défaut `DELAI_PUBLICATION_DEFAUT`).
+function modeRepubLancement(mode) {
+  if (mode === 'vite') return { delaiPublication: 0 };
+  if (mode === 'horsligne') return { versBrouillon: true };
+  return {};
 }
 // Le geste, par le chemin du clic EXISTANT (aucun nouvel endpoint, aucune requête d'écriture fabriquée ici).
 async function distanceExecuter(c, d) {
