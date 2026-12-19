@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'favoris-lbc-vc': {
+    en: ['Message to interested buyers on Leboncoin and Vestiaire', 'The message is suggested, you choose, VRM sends it.'],
+    es: ['Mensaje a interesados en Leboncoin y Vestiaire', 'El mensaje se propone, eliges, VRM lo envía.'],
+    it: ['Messaggio agli interessati su Leboncoin e Vestiaire', 'Il messaggio è proposto, scegli tu, VRM lo invia.'],
+    de: ['Nachricht an Interessenten auf Leboncoin und Vestiaire', 'Die Nachricht wird vorgeschlagen, du wählst, VRM sendet.'],
+  },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],
     es: ['Estados en una línea, igual en todas partes', 'Anuncios, Ventas y Compras: cada estado con su número.'],
