@@ -426,6 +426,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Regole di sollecito pronte', 'Offerta senza acquisto, grazie, valutazione, «disponibile?».'],
     de: ['Fertige Nachfass-Regeln', 'Angebot ohne Kauf, Danke, Bewertung, „verfügbar?“.'],
   },
+  'mes-chiffres': {
+    en: ['My numbers: your stats, all sites', 'Order value, time to sell, profit, countries, favourites: tap any number.'],
+    es: ['Mis cifras: tus estadísticas, todos los sitios', 'Cesta, plazo, beneficio, países, favoritos: toca cada cifra.'],
+    it: ['I miei numeri: statistiche, tutti i siti', 'Carrello, tempi, profitto, paesi, preferiti: tocca ogni numero.'],
+    de: ['Meine Zahlen: deine Statistik, alle Seiten', 'Warenkorb, Dauer, Gewinn, Länder, Favoriten: tippe jede Zahl an.'],
+  },
   'republier-choix': {
     en: ['Republish: right away or as draft', 'One tap: live fast, after your delay, or draft.'],
     es: ['Republicar: ahora mismo o en borrador', 'Un toque: en línea ya, tras tu plazo, o borrador.'],
