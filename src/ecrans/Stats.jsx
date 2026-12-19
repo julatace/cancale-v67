@@ -118,6 +118,7 @@ import { useOrdinateur, Feuille as NFeuilleSt } from '../natif/index.js';   // (
 import ComptesVinted from '../ComptesVinted.jsx';
 import { EcartPuce, JaugeCouverture, EvolutionCarte, RepartitionCarte } from '../natif/ecrans/StatsPanorama.jsx';   // (1er déc.) « plus visuel »
 import { serieEvolution, repartitionSites, ecartSur, GRAINS } from '../statsPanorama.js';   // (13 nov., lot 36-27) « Tes comptes Vinted » sur 30 j / 90 j / année
+const MaProgressionParesseuse = React.lazy(() => import('../communaute/PartageGroupe.jsx').then((m) => ({ default: m.MaProgression })));
 
 // ⟦← App.jsx #6⟧
 // « Annonces en ligne » : UNE règle d'écriture pour chaque écran qui la montre
@@ -1976,6 +1977,9 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   const [mesChiffres, setMesChiffres] = React.useState(false);
   const fermerMesChiffres = React.useCallback(() => setMesChiffres(false), []);
   const RMC = { releve, stock, benef, extras: extrasLu, lignes };
+  // (19 déc., brouillon 070) « Ma progression » : la même règle que ce que voit le propriétaire d'un groupe (src/communaute/PartageGroupe.jsx).
+  const maProgression = <React.Suspense fallback={null}><MaProgressionParesseuse /></React.Suspense>;
+  React.useEffect(() => { if (Array.isArray(lignes)) import('../communaute/partageGroupe.js').then((m) => m.noterReleveProgression(lignes)).catch(() => {}); }, [lignes]);
   const porteMesChiffres = <MesChiffresPorte ouvert={mesChiffres} onFermer={fermerMesChiffres} R={RMC} liveStats={liveStats} onGo={onGo}/>;
   // (22 nov., chasse P2-5) « Je lis les dates de mise en ligne… » finit : sans réponse après 10 s ⇒ pas su (« n'ont pas pu être lues »).
   const extras = useLectureBornee(extrasLu);
@@ -2310,7 +2314,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       : { liste: comptes.map((c) => ({ k: c.k, nom: c.nom, site: c.site || '', n: c.n, eur: c.eur })), meilleur: meilleurCompte };
     return <>{porteMesChiffres}<StatsQuestions S={{ ...v4, mesChiffres: () => setMesChiffres(true), periode: b.type, eur: (x) => (Math.abs(x) >= 100 ? fmt(Math.round(x)).replace(/[,.]00(?=\D*$)/, '') : fmt(x)),
       vendu: vendu4, batons: batons4, benefice: benef4, marge: marge4, delai: delai4, rapides: rapides4, rapidesTout: C4tout ? (C4tout.classes || []).map(versRapide) : null,
-      sites: repartition, comptes: comptes4 }}/></>;
+      sites: repartition, comptes: comptes4 }}/>{maProgression}</>;
   }
   return (
     <div className="vrm-stats-vitrine" data-sv-periode={b.type} data-sv-de={b.de} data-sv-a={b.a}>
@@ -2319,6 +2323,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
         <span className="svd-entree-txt"><b>{tr('svd.entree')}</b><span>{tr('svd.entreeSous')}</span></span>
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
       </button>
+      {maProgression}
       {sansPanorama ? null : <div className="vrm-sv-sous-titre" data-sv-sous-titre="">{titrePeriodeStats(b)}{auMemePoint ? <span className="vrm-sv-note"> {tr('stats.memeJour')}</span> : null}</div>}
       {/* (1er déc., Julien : « fais de meilleures stats, je veux que tout soit plus visuel ») LE PANORAMA : les deux
           chiffres de la période en grand (écart en puce, couverture en jauge), l'évolution, puis les trois autres tuiles

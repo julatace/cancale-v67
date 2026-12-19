@@ -42,7 +42,7 @@ export default function StatsBranche({ valeurSel, live, outils, montant, Icon, o
   // appareil seulement ; rien ne part tant que le membre ne partage rien (src/communaute/groupesPro.js `publierPro`).
   React.useEffect(() => {
     if (L.extras === undefined || L.releve === undefined) return;
-    try { const r = lignesReleve(L.releve, L.extras, outils && outils.enLigne); if (Array.isArray(r)) import('../communaute/groupesPro.js').then((m) => m.noterReleveGroupe(r)).catch(() => {}); } catch (_) { /* pas su : rien rangé */ }
+    try { const r = lignesReleve(L.releve, L.extras, outils && outils.enLigne); if (Array.isArray(r)) import('../communaute/groupesPro.js').then((m) => m.noterReleveGroupe(r)).catch(() => {}); if (Array.isArray(r)) import('../communaute/partageGroupe.js').then((m) => m.noterReleveProgression(r)).catch(() => {}); } catch (_) { /* pas su : rien rangé */ }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [L.extras, L.releve]);
   // (21 nov., ext. 5.420) Les réponses aux messages des favoris, publiées par l'extension (`favoris_reponses_{uid}_{nav}`,

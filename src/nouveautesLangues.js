@@ -414,6 +414,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
   },
+  'groupe-partage': {
+    en: ['Groups: share your figures, with your consent', 'You choose what the owner sees. Stop anytime.'],
+    es: ['Grupos: comparte tus cifras, con tu permiso', 'Eliges lo que ve el propietario. Paras cuando quieras.'],
+    it: ['Gruppi: condividi le tue cifre, col tuo consenso', 'Scegli cosa vede il proprietario. Smetti quando vuoi.'],
+    de: ['Gruppen: deine Zahlen teilen, mit deiner Zustimmung', 'Du wählst, was der Inhaber sieht. Jederzeit beenden.'],
+  },
   'mes-chiffres': {
     en: ['My numbers: your stats, all sites', 'Order value, time to sell, profit, countries, favourites: tap any number.'],
     es: ['Mis cifras: tus estadísticas, todos los sitios', 'Cesta, plazo, beneficio, países, favoritos: toca cada cifra.'],

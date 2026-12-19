@@ -131,6 +131,7 @@ import ecran_lotachat from './en/lotAchat.js';   // (22 nov.) achats en lot : di
 import ecran_ext5438 from './en/ext5438.js';   // (22 nov.) ext. 5.438
 import ecran_visuelAnnonces from './en/visuelAnnonces.js';   // (24 nov.) l'inventaire Annonces / Stock
 import ecran_stats_vendeur from './en/statsVendeur.js';   // (19 déc., stats-vendeur) « Mes chiffres »
+import ecran_groupe_partage from './en/groupePartage.js';   // (19 déc., brouillon 070) partage avec le propriétaire du groupe
 import ecran_argentQuestions from './en/argentQuestions.js';   // (4 déc.) Argent : un onglet = une question
 import ecran_argentVisuel from './en/argentVisuel.js';   // (24 nov.) Argent, Messages, Paramètres visuels   // (24 nov.) le langage « jeu vidéo »   // (23 nov.) « Vinted a agi » regroupée
 import ecran_visuelJeu from './en/visuelJeu.js';   // (24 nov.) le langage « jeu vidéo »   // (23 nov.) « Vinted a agi » regroupée
@@ -341,6 +342,7 @@ export default {
   ...ecran_accessibilite,
   ...ecran_groupes,
   ...ecran_groupesPro,
+  ...ecran_groupe_partage,
   ...ecran_demandeDiscord,
   ...ecran_communauteSuite,
   ...ecran_aidant,

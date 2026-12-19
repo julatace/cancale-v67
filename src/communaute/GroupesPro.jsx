@@ -21,6 +21,7 @@ import { ClassementGroupe, AnalysesGroupe, Courbe, Pastille, formatValeur } from
 import { VueMembre } from './Accompagnement.jsx';
 import { codeTape, CODE_RE, noterNiveau, publierPartage } from './accompagnement.js';
 import { coucousLus } from './coucou.js';
+import { CartePartage, SuiviMembres } from './PartageGroupe.jsx';   // (19 déc., brouillon 070) partage avec le propriétaire
 import { erreurChamp, noterAnalysesPro, publierPro, clesCourbe, pointsCourbe, debutCle, periodeDe } from './groupesPro.js';
 
 const NIVEAUX = ['rien', 'chiffres', 'detail'];
@@ -226,7 +227,9 @@ function Reglages({ api, g, onFerme, onFait, FermeAuRetour }) {
 
 // ── LA PAGE D'UN GROUPE (propriétaire ou coach) ──────────────────────────────
 const ONGLETS_EQUIPE = ['membres', 'classement', 'analyses', 'regles'];
-function PageGroupe({ api, g, photo, onRetour, onFeuille, version }) {
+// (19 déc.) « Suivi » : les ventes et achats que ses membres partagent avec LUI — le propriétaire seul (070).
+const ongletsEquipe = (proprio) => (proprio ? ['membres', 'suivi', 'classement', 'analyses', 'regles'] : ONGLETS_EQUIPE);
+function PageGroupe({ api, g, photo, onRetour, onFeuille, version, portail, FermeAuRetour }) {
   useLangue();
   const [onglet, setOnglet] = useState('membres');
   const proprio = g.role === 'proprietaire';
@@ -253,10 +256,11 @@ function PageGroupe({ api, g, photo, onRetour, onFeuille, version }) {
       <div><dt>{tr('gp.kpi.coachs')}</dt><dd className="gp-num">{nombre(g.coachs)}</dd><small>{proprio ? tr('gp.kpi.coachsAide') : ' '}</small></div>
     </dl>
     <div className="gp-onglets" role="tablist" aria-label={g.nom}>
-      {ONGLETS_EQUIPE.map((k) => <button key={k} type="button" role="tab" id={'gp-t-' + k} aria-selected={onglet === k} aria-controls={'gp-p-' + k} className={'gp-onglet' + (onglet === k ? ' pris' : '')} onClick={() => setOnglet(k)} data-gp-onglet={k}>{tr('gp.onglet.' + k)}</button>)}
+      {ongletsEquipe(proprio).map((k) => <button key={k} type="button" role="tab" id={'gp-t-' + k} aria-selected={onglet === k} aria-controls={'gp-p-' + k} className={'gp-onglet' + (onglet === k ? ' pris' : '')} onClick={() => setOnglet(k)} data-gp-onglet={k}>{tr('gp.onglet.' + k)}</button>)}
     </div>
     <section role="tabpanel" id={'gp-p-' + onglet} aria-labelledby={'gp-t-' + onglet} className="gp-panneau">
       {onglet === 'membres' && <Membres api={api} g={g} version={version} onMembre={(m) => onFeuille({ type: 'membre', g, m })} onFait={(t) => onFeuille({ type: 'fait', t })} />}
+      {onglet === 'suivi' && proprio && <SuiviMembres api={api} groupe={g.id} portail={portail} FermeAuRetour={FermeAuRetour} />}
       {onglet === 'classement' && <ClassementGroupe api={api} groupe={g.id} role={g.role} />}
       {onglet === 'analyses' && <AnalysesGroupe api={api} groupe={g.id} />}
       {onglet === 'regles' && <Regles texte={g.regles} proprio={proprio} onModifier={() => onFeuille({ type: 'reglages', g })} />}
@@ -271,7 +275,7 @@ function Regles({ texte, proprio, onModifier }) {
 }
 
 // ── MON ADHÉSION (côté membre) ───────────────────────────────────────────────
-function PageAdhesion({ api, a, photo, onRetour, onFait }) {
+function PageAdhesion({ api, a, photo, onRetour, onFait, headers, portail, FermeAuRetour, onToast }) {
   useLangue();
   const accepte = a.statut === 'accepte' && !a.ferme;
   const [onglet, setOnglet] = useState(accepte ? 'classement' : 'partage');
@@ -290,6 +294,7 @@ function PageAdhesion({ api, a, photo, onRetour, onFait }) {
         <p>{tr('gp.a.par', { nom: a.createur })} · {tr('gp.a.membres', { n: a.membres })} · <PuceRole role={a.ferme ? 'ferme' : a.statut === 'attente' ? 'attente' : a.role} /></p></div>
     </header>
     {a.statut === 'attente' && <p className="gp-bandeau" role="status" data-gp-attente>{tr('gp.a.attente', { nom: a.createur })}</p>}
+    {!a.ferme && (a.statut === 'attente' || a.statut === 'accepte') ? <CartePartage api={api} headers={headers} groupe={a.groupe} portail={portail} FermeAuRetour={FermeAuRetour} onToast={onToast} /> : null}
     <div className="gp-onglets" role="tablist" aria-label={a.nom}>
       {onglets.map((k) => <button key={k} type="button" role="tab" id={'gp-ta-' + k} aria-selected={onglet === k} aria-controls={'gp-pa-' + k} className={'gp-onglet' + (onglet === k ? ' pris' : '')} onClick={() => setOnglet(k)} data-gp-onglet={k}>{tr('gp.onglet.' + k)}</button>)}
     </div>
@@ -410,12 +415,12 @@ export default function GroupesPro({ api, headers, prenom = '', codeLien = '', p
     {feuille && feuille.type === 'reglages' && portail(<Reglages api={api} g={feuille.g} FermeAuRetour={FermeAuRetour} onFerme={fermer} onFait={(t, ok) => { if (ok) fermer(); fait(t); }} />)}
     {feuille && feuille.type === 'membre' && portail(<FicheMembre api={api} g={feuille.g} m={feuille.m} FermeAuRetour={FermeAuRetour} onFerme={fermer} onFait={(t, ferme) => { if (ferme) fermer(); fait(t); }} />)}
     {feuille && feuille.type === 'rejoindre' && portail(<Rejoindre api={api} prenom={prenom} codeInitial={feuille.code} FermeAuRetour={FermeAuRetour} onFerme={fermer}
-      onFait={(r) => { fermer(); fait(r.deja ? tr('gp.rej.dejaDedans') : r.statut === 'accepte' ? tr('gp.rej.entreFait', { nom: r.nom }) : tr('gp.rej.demandeFaite', { nom: r.nom })); }} />)}
+      onFait={(r) => { fermer(); if (r && r.id) setVue({ type: 'adhesion', id: r.id }); fait(r.deja ? tr('gp.rej.dejaDedans') : r.statut === 'accepte' ? tr('gp.rej.entreFait', { nom: r.nom }) : tr('gp.rej.demandeFaite', { nom: r.nom })); }} />)}
   </>;
   if (groupe) return <div className="gp" data-gp="lu">
-    <PageGroupe api={api} g={groupe} photo={photoDe(groupe.id)} version={version} onRetour={() => setVue(null)} onFeuille={surFeuille} />{feuilles}</div>;
+    <PageGroupe api={api} g={groupe} photo={photoDe(groupe.id)} version={version} onRetour={() => setVue(null)} onFeuille={surFeuille} portail={portail} FermeAuRetour={FermeAuRetour} />{feuilles}</div>;
   if (adhesion) return <div className="gp" data-gp="lu">
-    <PageAdhesion api={api} a={adhesion} photo={photoDe(adhesion.groupe)} onRetour={() => setVue(null)} onFait={fait} />{feuilles}</div>;
+    <PageAdhesion api={api} a={adhesion} photo={photoDe(adhesion.groupe)} onRetour={() => setVue(null)} onFait={fait} headers={headers} portail={portail} FermeAuRetour={FermeAuRetour} onToast={onToast} />{feuilles}</div>;
 
   const aucun = d.equipe.length === 0 && d.rejoints.length === 0;
   const aValider = d.equipe.reduce((s, g) => s + (Number(g.attente) || 0), 0);
