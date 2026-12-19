@@ -64,3 +64,19 @@ Les trois audits neufs et `audit-ordinateur-serveur-route` (R5d) sont rouges sur
 
 ## Gestes de Julien
 Aucun. (Les interrupteurs sont allumés par défaut, « Compte déconnecté » aussi.)
+
+## 5. « Nouvelle vente » seulement si elle est neuve (demande du 19 déc., soir)
+Julien : « on reçoit une notification dès que l'extension a capté une nouvelle vente… en soi on a déjà fait la vente il y a
+longtemps ». Règle (`api/_lib/push-capte.js`, `quandVente`, `venteNeuveCapte`, dans le comparer-et-échanger de `notifierCapte`) :
+- la date est lue dans SA ligne (Vinted `my_orders[].date`, Leboncoin `dateVente`, Vestiaire `dateVenteVc`), jamais dans le corps ;
+- elle sonne si elle date de moins de 2 h (36 h pour une date au jour près), ou d'après la lecture précédente de CE compte
+  (`push_dedup.lectures["site:compte"]`, écrite ici seule, à chaque appel qui porte une vente de ce compte) ;
+- date pas sue ⇒ rien ; vente déjà finie vue au premier passage d'un compte ⇒ rien ;
+- la réponse dit `anciennes: N` (vues mais pas nouvelles) : de quoi pour le robot de l'extension (« Lu : N ventes »), pas fait ici
+  (aucune modification de l'extension dans ce lot).
+Mesuré au banc sur l'ancien code : un premier passage de 300 ventes finies faisait sonner 40 notifications (les 40 relues).
+Garde : `scripts/audit-push-capte.cjs` S13a–g (300 vieilles ⇒ 0 ; une de maintenant ⇒ 1 ; 3 j après la lecture précédente ⇒ 1 ;
+premier passage 3 j ⇒ 0 ; pas su ⇒ 0 ; Leboncoin 40 j ⇒ 0), `--prouve` : 15 mutations rouges (dont 7 neuves ; 3 ancres
+périmées remises à jour).
+Les sortes captées sont vente, offre, message : offre et message sont déjà jugés sur leur état (en attente, non lu). Aucun
+« nouvel article », achat ou « j'aime » ne part de cette voie.

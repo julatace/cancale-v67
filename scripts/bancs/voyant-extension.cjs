@@ -118,16 +118,18 @@ const FORMES = (process.env.FORMES || '390-sombre,390-clair,1512-sombre').split(
       const v = await attendreQue(pg, ({ A, B }) => {
         const b = [...document.querySelectorAll('.n-voyant')].find((x) => x.getClientRects().length);
         if (!b) return null;
-        const da = b.querySelector(`[data-voyant-compte="vinted:${A}"]`), db = b.querySelector(`[data-voyant-compte="vinted:${B}"]`);
+        // (19 déc.) l'état de CHAQUE compte, porté par le bouton (au téléphone, un seul rond : les comptes sont dans la feuille)
+        const cs = Object.fromEntries(String(b.getAttribute('data-voyant-comptes') || '').split(',').filter(Boolean).map((x) => x.split('=')));
+        const da = cs['vinted:' + A], db = cs['vinted:' + B];
         if (!da || !db) return null;
         const r = b.getBoundingClientRect();
-        return { niveau: b.getAttribute('data-voyant'), agit: b.getAttribute('data-voyant-agit'), a: da.getAttribute('data-voyant-diode'), b: db.getAttribute('data-voyant-diode'), h: Math.round(r.height), w: Math.round(r.width), forme: b.getAttribute('data-voyant-forme') };
+        return { niveau: b.getAttribute('data-voyant'), agit: b.getAttribute('data-voyant-agit'), a: da, b: db, h: Math.round(r.height), w: Math.round(r.width), forme: b.getAttribute('data-voyant-forme') };
       }, { A, B });
       await attendreQue(pg, () => (/P-6000/.test(document.body.innerText) ? true : null));   // la liste chargée avant la photo
       await attendre(1500);
       await photo(pg, `voyant-${nom}`);
       dit(!!v && v.niveau === 'connecte' && v.a === 'vert' && v.b === 'gris', 'V1 le voyant : « connectée », boutique_a en vert, atelier_b en gris', JSON.stringify(v));
-      dit(!!v && v.h >= 44 && (mobile ? v.w === 64 && v.forme === 'tete' : v.forme === 'pied'), `V1 taille fixe (${mobile ? 'tête 64 × 44' : 'pied de colonne'})`, JSON.stringify(v));
+      dit(!!v && v.h >= 44 && (mobile ? v.w === 44 && v.forme === 'tete' : v.forme === 'pied'), `V1 taille fixe (${mobile ? 'tête : un rond 44 × 44' : 'pied de colonne'})`, JSON.stringify(v));
       const relus = await pg.evaluate(() => { const l = document.querySelector('[data-voyant-relus]'); if (!l) return null; const r = l.getBoundingClientRect(); return { n: Number(l.getAttribute('data-voyant-relus')), h: Math.round(r.height), t: l.innerText.replace(/\s+/g, ' ').trim() }; }).catch(() => null);
       dit(!!relus && relus.n >= 1 && relus.h === 24 && /Relu il y a/.test(relus.t), 'V3 Annonces : la ligne calme « Relu il y a … » (24 px)', JSON.stringify(relus));
       await pg.evaluate(() => { const b = [...document.querySelectorAll('.n-voyant')].find((x) => x.getClientRects().length); if (b) b.click(); });

@@ -521,7 +521,7 @@ import { vueAchatsVitrine, useVueAchatsVitrine } from "./achats/vitrineRetraits.
 const Operations = lazySur(() => import("./operations/Operations.jsx"));
 // (19 déc., extension-etat-visible) LE VOYANT de l'extension : la tête (téléphone), le pied de la colonne (ordinateur). Place réservée.
 const BoutonVoyant = lazySur(() => import('./etatExtension/VoyantExtension.jsx').then((m) => ({ default: m.BoutonVoyant })));
-const voyantApp = (forme) => <Suspense fallback={<span aria-hidden="true" data-voyant-place={forme} style={forme === 'tete' ? { width: 64, height: 44, flex: 'none', display: 'inline-block' } : { display: 'block', height: 48 }}/>}><BoutonVoyant base={`${SUPABASE_URL}/rest/v1`} entetes={sbAuth} Icon={Icon} onMaj={ouvrirPageExtension} forme={forme}/></Suspense>;
+const voyantApp = (forme) => <Suspense fallback={<span aria-hidden="true" data-voyant-place={forme} style={forme === 'tete' ? { width: 44, height: 44, flex: 'none', display: 'inline-block' } : { display: 'block', height: 52 }}/>}><BoutonVoyant base={`${SUPABASE_URL}/rest/v1`} entetes={sbAuth} Icon={Icon} onMaj={ouvrirPageExtension} forme={forme}/></Suspense>;
 const Communaute = lazySur(() => import("./communaute/Communaute.jsx"));
 // (30 nov., marque-lue) « Préparer mes photos » d'un geste (le « + » de la barre, la barre latérale, le Menu) — chargé au 1er toucher.
 const PreparerPhotos = lazySur(() => import("./enAttente/PreparerPhotos.jsx"));
@@ -19148,7 +19148,8 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   </>);
   const actionsV4 = actionsSousV4 || (!ongletV4 ? null : (<>
     {/* (19 déc., extension-etat-visible) le voyant : les comptes et leur diode, un toucher ⇒ la feuille (src/etatExtension/). */}
-    {voyantApp('tete')}
+    {/* (19 déc., banc onglets-v3 : 3 ronds au plus) sur Annonces seulement (⋯ et Menu à côté) ; ailleurs, en tête du Menu. */}
+    {ongletV4 === 'annonces' ? voyantApp('tete') : null}
     {ongletV4 === 'journee' ? rondScanner : null}
     {ongletV4 === 'journee' ? <Natif.ActionsCoque ecran sansCompte messages={{ horsLigne: horsLigneTete, n: nMsg || (nAlertesV4 > 0 ? true : undefined), libelle: tr('nav.messages'), libellePastille: nMsg ? `${tr('nav.messages')} · ${nMsg}` : nAlertesV4 > 0 ? tr('alertesG.n', { n: nAlertesV4 }) : '', icone: <Natif.IconeV3 nom="message" taille={18}/>, onOuvrir: () => { revenirSurOnglet(); ouvrirEntree(ONGLET_MESSAGES, setTab); } }}/> : null}
     {/* (9 déc., v4) la loupe est TOUJOURS là (maquette 06) : sur la liste des colis, elle ouvre la recherche de la liste (`vrm:vn-chercher`) */}
@@ -19349,6 +19350,8 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
   if (!cssPret) return null;
   return (
     <div className="n-menu n-menu-v4" data-n-menu="" data-n-feuille-plus="" data-onglets-plus={groupePlus ? '1' : '0'}>
+      {/* (19 déc., extension-etat-visible) l'état de l'extension, atteignable de chaque onglet : un toucher ⇒ sa feuille. */}
+      <div className="n-voyant-menu" data-voyant-menu="">{voyantApp('pied')}</div>
       {groupePlus ? <GrilleMenu key="plus" titre={groupePlus.titre} action={boutonModifier} tuiles={groupePlus.tuiles} attrs={{ 'data-n-menu-groupe': 'plus' }}/> : null}
       <CarteCompte avatar={uid ? <PastilleProfil owner={uid} headers={enTeteSession} nom={nomCompte} email={mail} taille={40} className="vrm-sensible"/> : <Natif.Avatar compte={{ initiales: 'V' }} taille={40}/>}
         nom={<span className="vrm-sensible">{uid ? (prenomCoque || nomCoque.texte) : tr('menu.compte')}</span>} sousTitre={tr('menu.parametres')}

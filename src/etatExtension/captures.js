@@ -44,6 +44,9 @@ async function lire(base, entetes) {
   return memo.vol;
 }
 
+// Sur SON geste (la feuille qui s'ouvre) : relu si la dernière lecture a plus d'une minute.
+export const relireCapturesVoyant = (base, entetes) => { if (base && Date.now() - memo.at > 60000) lire(base, entetes); };
+
 // `undefined` = en lecture · `null` = pas su · { lus, detail }.
 export function useCapturesVoyant({ base, entetes, comptes = [] }) {
   const [, rafraichir] = React.useState(0);
@@ -51,9 +54,9 @@ export function useCapturesVoyant({ base, entetes, comptes = [] }) {
   const avecVinted = (Array.isArray(comptes) ? comptes : []).some((c) => c && c.site === 'vinted');
   React.useEffect(() => {
     if (!base || !avecVinted) return undefined;
-    const go = () => { if (Date.now() - memo.at > 60000) lire(base, entetes); };
+    const go = () => { if (Date.now() - memo.at > 240000) lire(base, entetes); };
     go();
-    return relireSiVisible(go, 120000);
+    return relireSiVisible(go, 300000);   // (19 déc., banc charge-navigateur : au repos, la veille + au plus 1 lecture/min) toutes les 5 min, la feuille relit à son ouverture
   }, [base, entetes, avecVinted]);
   return avecVinted ? memo.val : { lus: { __sites: ['vinted'] }, detail: {} };
 }

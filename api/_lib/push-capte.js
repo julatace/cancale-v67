@@ -39,7 +39,7 @@ import { decisionNotif, capteActif, CAPTE_TYPES } from './notif-textes.js';
 import { decisionSite } from './notif-sites.js';
 import { venteHorsPlanServeur } from './plan-vendeur.js';
 import { lbcAnnulee } from './ventes-regle.js';
-import { vcVenteAnnulee } from './vestiaire-regle.js';
+import { vcVenteAnnulee, dateVenteVc } from './vestiaire-regle.js';
 import { texteOffreSimple, texteMessageSimple, texteVenteSimple } from './notif-simple.js';   // (3 déc.) « comme Vinted, des choses simples »
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -60,6 +60,33 @@ const propre = (s, n) => str(s).replace(/<[^>]*>/g, ' ').replace(/[\u0000-\u001f
 // Un pseudo : lettres, chiffres, point, tiret, souligné — rien d'autre (ni nom, ni e-mail).
 const pseudoSur = (s) => { const x = str(s); return /^[\w.-]{2,30}$/.test(x) && !/@/.test(x) ? x : ''; };
 const RE_ISO = /^\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:?\d{2})?$/;
+
+// ── 0. UNE VENTE « NOUVELLE » SE JUGE SUR SA DATE (19 déc., Julien) ───────────────────────────────────────────────────
+// « En soi on a déjà fait la vente il y a longtemps… c'est plutôt "le robot VRM est en train de capter toutes les annonces" » :
+// une vente que l'extension VOIT pour la première fois (premier passage, relecture complète, compte ajouté, Orion qui rattrape)
+// n'est PAS une nouvelle. Elle ne sonne que si SA date (lue dans SA ligne, jamais dans le corps) est
+//   · après la lecture précédente de CE compte (`lectures` du mémo `push_dedup`, écrit ici seul), ou
+//   · dans la fenêtre courte : 2 h (date à l'heure près), 36 h (date au jour près : Leboncoin, Vestiaire).
+// Date pas sue ⇒ pas de notification. Une vente déjà FINIE vue à la première lecture d'un compte ⇒ pas de notification.
+// Un rattrapage ne sonne pas article par article : le robot le dit (« Maintenant »), rien de plus.
+export const FENETRE_VENTE_NEUVE_MS = 2 * 3600e3;
+export const FENETRE_VENTE_NEUVE_JOUR_MS = 36 * 3600e3;
+const FINIE = /finalis|termin|complet|compl[eé]t|delivered|livr[ée]e?\b.*confirm/i;
+export function quandVente(brut, statut = '') {
+  if (typeof brut === 'number') return Number.isFinite(brut) && brut > 0 ? { at: brut, jour: false, fini: FINIE.test(str(statut)) } : null;
+  const x = str(brut);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(x)) { const t = Date.parse(x + 'T12:00:00+01:00'); return Number.isFinite(t) ? { at: t, jour: true, fini: FINIE.test(str(statut)) } : null; }
+  const t = Date.parse(x);
+  return Number.isFinite(t) && t > 0 ? { at: t, jour: false, fini: FINIE.test(str(statut)) } : null;
+}
+export function venteNeuveCapte(q, precedente, maintenant = Date.now()) {
+  if (!q || !Number.isFinite(q.at)) return false;                                   // pas su ⇒ pas de notification
+  const prec = Number.isFinite(precedente) && precedente > 0 ? precedente : null;
+  if (q.fini && prec == null) return false;                                          // déjà finie, vue au premier passage
+  if (maintenant - q.at <= (q.jour ? FENETRE_VENTE_NEUVE_JOUR_MS : FENETRE_VENTE_NEUVE_MS) && q.at - maintenant <= 86400e3) return true;
+  return prec != null && q.at > prec;
+}
+const cleLecture = (e) => e.p + ':' + e.c;
 
 // ── 1. LA FORME DU CORPS (identités seulement) ─────────────────────────────
 export function evenementCapte(x) {
@@ -136,7 +163,7 @@ export async function relireCapte(e, memo = new Map()) {
     if (!moi) return { rien: 'compte' };
     const qui = { nom: pseudoSur(moi.login), plusieurs: comptes.length > 1 };
     const d0 = await relireCapteVinted(e, une);
-    return d0 && d0.d ? { d: Object.assign({}, qui, d0.d) } : d0;
+    return d0 && d0.d ? { d: Object.assign({}, qui, d0.d), ...(d0.quand !== undefined ? { quand: d0.quand } : {}) } : d0;
   }
   return relireCapteAutres(e, une);
 }
@@ -149,7 +176,7 @@ async function relireCapteVinted(e, une) {
       const o = Object.keys(r0).map((k) => r0[k]).find((x) => x && typeof x === 'object' && str(x.transaction_id) === e.tx);
       if (!o) return { rien: 'pas-dans-ses-ventes' };
       if (PAS_UNE_VENTE.test(str(o.status))) return { rien: 'pas-une-vente' };
-      return { d: { titre: propre(o.title, 70), taille: tailleDe(o), prix: prixDe(o.price) } };
+      return { d: { titre: propre(o.title, 70), taille: tailleDe(o), prix: prixDe(o.price) }, quand: quandVente(o.date, o.status) };
     }
     if (e.s === 'offre') {
       const rows = await une('conv:' + e.c + ':' + e.conv, `app_data?id=eq.harvest_${e.c}_conv_${e.conv}&select=cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,ti:data->payload->conversation->transaction->>item_title,msgs:data->payload->conversation->messages`);
@@ -197,7 +224,7 @@ async function relireCapteAutres(e, une) {
     if (!v || typeof v !== 'object' || v.isSeller !== true || cleLbc(v.account) !== cleLbc(e.c)) return { rien: 'pas-dans-ses-ventes' };
     if (lbcAnnulee(v)) return { rien: 'pas-une-vente' };
     const c = Number(v.price);
-    return { d: { titre: propre(v.title, 70), prix: Number.isFinite(c) && c > 0 ? c / 100 : null } };
+    return { d: { titre: propre(v.title, 70), prix: Number.isFinite(c) && c > 0 ? c / 100 : null }, quand: quandVente(v.dateVente || v.date, v.stepStatus || v.status) };
   }
   // Vestiaire
   if (e.s === 'vente') {
@@ -206,7 +233,7 @@ async function relireCapteAutres(e, une) {
     const v = rows[0] && rows[0].v;
     if (!v || typeof v !== 'object' || (v.compte && str(v.compte) !== e.c)) return { rien: 'pas-dans-ses-ventes' };
     if (vcVenteAnnulee(v)) return { rien: 'pas-une-vente' };
-    return { d: { titre: propre(v.titre, 70), prix: v.prixVente && v.prixVente.devise === 'EUR' ? prixDe(v.prixVente) : null } };
+    return { d: { titre: propre(v.titre, 70), prix: v.prixVente && v.prixVente.devise === 'EUR' ? prixDe(v.prixVente) : null }, quand: quandVente(dateVenteVc(v) || null, v.statut || v.status) };
   }
   if (e.s === 'offre') {
     const rows = await une('vco:' + e.oid, `app_data?id=eq.vc_offres&select=o:data->offres->n${encodeURIComponent(e.oid)}`);
@@ -290,20 +317,33 @@ export async function notifierCapte(body) {
     // (30 nov., ext. 5.469.0) Le message Vinted déjà sonné par l'ordinateur allumé (avec son texte) : un message, une
     // notification — l'autre Chrome du même compte se tait (api/_lib/push-serveur.js, `dejaSonneAilleurs`). Pas su ⇒ il sonne.
     if (e.p === 'vinted' && e.s === 'message' && dejaSonneAilleurs(await vuDeConversation(e.conv).catch(() => null), 'capte', Date.parse(e.at))) { rien++; continue; }
-    prouves.push({ e, d: r.d || {} });
+    prouves.push({ e, d: r.d || {}, quand: e.s === 'vente' ? (r.quand || null) : undefined });
   }
   if (!prouves.length) return { status: 200, envoye: false, coupe, rien, n: 0 };
   // Jamais deux fois : réservé AVANT l'envoi, en UN comparer-et-échanger.
-  let neufs = [];
+  let neufs = [], anciennes = 0;
+  const maintenant = Date.now();
   const res = await modifierCas('push_dedup', (d) => {
     const ks = d && Array.isArray(d.keys) ? d.keys.filter((x) => typeof x === 'string') : [];
-    neufs = prouves.filter((x) => !ks.includes(cleCapte(x.e)));
-    if (!neufs.length) return undefined;
-    return { ...(d || {}), keys: [...neufs.map((x) => cleCapte(x.e)), ...ks].slice(0, 300) };
+    // (19 déc.) La lecture précédente de chaque compte ; une vente vue pour la première fois mais VIEILLE ne sonne pas.
+    const lus = d && d.lectures && typeof d.lectures === 'object' && !Array.isArray(d.lectures) ? d.lectures : {};
+    anciennes = 0;
+    neufs = prouves.filter((x) => {
+      if (ks.includes(cleCapte(x.e))) return false;
+      if (x.e.s !== 'vente') return true;
+      if (venteNeuveCapte(x.quand, Number(lus[cleLecture(x.e)]), maintenant)) return true;
+      anciennes++; return false;
+    });
+    const comptesVente = [...new Set(prouves.filter((x) => x.e.s === 'vente').map((x) => cleLecture(x.e)))];
+    if (!neufs.length && !comptesVente.length) return undefined;
+    const lectures = { ...lus };
+    for (const k of comptesVente) lectures[k] = Math.max(Number(lus[k]) || 0, maintenant);
+    const garde = Object.keys(lectures).sort((a, b) => lectures[b] - lectures[a]).slice(0, 200);
+    return { ...(d || {}), keys: [...neufs.map((x) => cleCapte(x.e)), ...ks].slice(0, 300), lectures: Object.fromEntries(garde.map((k) => [k, lectures[k]])) };
   });
   if (res === null) return { status: 503, raison: 'pas-su' };
-  const deja = prouves.length - neufs.length;
-  if (res === false || !neufs.length) return { status: 200, envoye: false, coupe, rien, deja, n: 0 };
+  const deja = prouves.length - neufs.length - anciennes;
+  if (res === false || !neufs.length) return { status: 200, envoye: false, coupe, rien, deja, n: 0, ...(anciennes ? { anciennes } : {}) };
   const langue = await langueDuVendeur().catch(() => 'fr');
   // (3 déc., Julien : « comme Vinted ») UNE notification par événement, chacune sa phrase : plus de « 3 nouveautés ».
   // Le `tag` n'est d'aucun genre regroupé par le téléphone (`vrm-capte-…`, comme la veille de l'ordinateur allumé) ; la
@@ -321,6 +361,6 @@ export async function notifierCapte(body) {
     // (19 déc.) l'offre Vinted sonnée : notée par SA conversation, l'e-mail de la même offre se tait (extension-allumee.js).
     ...neufs.filter((x) => x.e.p === 'vinted' && x.e.s === 'offre').map((x) => ({ conv: x.e.conv, at: Date.now(), sorte: 'offre' })),
   ]).catch(() => false);
-  return { status: 200, envoye: envoyes > 0, n: neufs.length, coupe, rien, deja, ...(envoi && envoi.calme ? { calme: true } : {}) };
+  return { status: 200, envoye: envoyes > 0, n: neufs.length, coupe, rien, deja, ...(anciennes ? { anciennes } : {}), ...(envoi && envoi.calme ? { calme: true } : {}) };
 }
 export { CAPTE_TYPES };

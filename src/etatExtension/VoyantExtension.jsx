@@ -16,7 +16,7 @@ import { texteCourt } from '../agir/Agir.jsx';
 import { ageTraduit } from '../fraicheurTextes.js';
 import { quandRelu } from '../fraicheurComptes.js';
 import { etatVoyant, gesteDeblocage, VOYANT_ALLUME_MS } from './regle.js';
-import { useCapturesVoyant, detailCapturesVoyant } from './captures.js';
+import { useCapturesVoyant, detailCapturesVoyant, relireCapturesVoyant } from './captures.js';
 import { lazySur } from '../chargementSur.js';
 import './voyant.css';
 
@@ -67,19 +67,23 @@ export function BoutonVoyant({ base, entetes, Icon = null, onMaj = null, forme =
   React.useEffect(() => { const f = () => setOuvert(true); window.addEventListener('vrm:voyant-ouvrir', f); return () => window.removeEventListener('vrm:voyant-ouvrir', f); }, []);
   const visibles = e.comptes.slice().sort((a, b) => (a.etat === 'agit' ? 0 : 1) - (b.etat === 'agit' ? 0 : 1)).slice(0, 3);
   const phrase = phraseGlobale(e, maintenant);
+  const diodeTete = e.niveau === 'connecte' ? (e.nAgit ? 'vert' : 'ardoise') : DIODE_GLOBALE[e.niveau];
   const nom = `${phrase}${e.nAgit ? ' · ' + tr('voy.nAgit', { n: e.nAgit }) : ''}`;
   return (
     <>
       <button type="button" className="n-voyant" data-voyant={e.niveau} data-voyant-forme={forme} data-voyant-agit={String(e.nAgit)} aria-haspopup="dialog" title={nom}
-        onClick={() => setOuvert(true)}>
-        <span className="n-voyant-pile" aria-hidden="true">
+        data-voyant-comptes={e.comptes.map((c) => `${c.site}:${c.id}=${DIODE[c.etat]}`).join(',')} onClick={() => { setOuvert(true); relireCapturesVoyant(base, entetes); }}>
+        {/* (19 déc., banc onglets-v3) Au téléphone, la tête a 3 ronds au plus, dessinés à 38 : le voyant y est UN rond comme les autres
+            (son icône et UNE diode — vert si un compte peut agir), les comptes un par un sont dans sa feuille. */}
+        {forme === 'tete' ? <span className="n-bouton-icone n-voyant-rond" data-voyant-diode={diodeTete} aria-hidden="true">{Icon ? <Icon name="pulse" size={18}/> : null}<span className="n-voyant-diode"/></span> : null}
+        {forme === 'tete' ? null : <span className="n-voyant-pile" aria-hidden="true">
           {visibles.length ? visibles.map((c) => (
             <span key={c.site + ':' + c.id} className="n-voyant-av" data-voyant-compte={c.site + ':' + c.id} data-voyant-diode={DIODE[c.etat]}>
               <AvatarCompte compte={{ uid: c.id, login: c.nom, site: c.site }} taille={24} site={forme !== 'tete'}/>
               <span className="n-voyant-diode"/>
             </span>))
             : <span className="n-voyant-av" data-voyant-diode={DIODE_GLOBALE[e.niveau]}><span className="n-voyant-ext">{Icon ? <Icon name="spark" size={14}/> : null}</span><span className="n-voyant-diode"/></span>}
-        </span>
+        </span>}
         {forme === 'tete' ? <span className="vrm-sr">{nom}</span> : null}
         {forme === 'pied' ? <span className="n-voyant-textes"><span className="n-voyant-phrase">{phrase}</span><span className="n-voyant-sous">{e.nAgit ? tr('voy.nAgit', { n: e.nAgit }) : sousGlobale(e, maintenant) || '\u00a0'}</span></span> : null}
       </button>

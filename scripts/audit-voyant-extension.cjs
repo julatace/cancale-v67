@@ -142,8 +142,8 @@ async function charger() {
     const css = fs.readFileSync(path.join(DIR, 'voyant.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const couleurs = css.match(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|\b(?:red|orange|purple|violet)\b/gi) || [];
     dit(couleurs.length === 0, 'V13 voyant.css : aucune couleur en dur (jetons --n-* seulement : ni rouge, ni orange, ni violet)', couleurs.join(' '));
-    dit(/min-height:\s*44px/.test(css) && /\[data-voyant-forme="tete"\]\s*\{[^}]*width:\s*64px/.test(css) && /\.n-voyant-relus\s*\{[^}]*height:\s*24px/.test(css),
-      'V14 tailles FIXES : bouton 44 px de haut, 64 px de large en tête, ligne d’Annonces 24 px (rien ne bouge)');
+    dit(/min-height:\s*44px/.test(css) && !/\[data-voyant-forme="tete"\]\s*\{[^}]*\bwidth:/.test(css) && /\.n-voyant-relus\s*\{[^}]*height:\s*24px/.test(css),
+      'V14 tailles FIXES : bouton 44 px de haut, en tête le rond de la tête (aucune largeur à lui : 3 ronds de 38 au plus), ligne d’Annonces 24 px (rien ne bouge)');
   }
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
   if (ko) console.log('❌ audit-voyant-extension : rouge'); else console.log('✅ audit-voyant-extension : le voyant ne promet que ce que la porte accepte');
