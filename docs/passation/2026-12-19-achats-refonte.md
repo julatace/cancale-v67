@@ -127,8 +127,9 @@ Reste (demandes de Julien du 19 déc. au soir, par le coordinateur) :
   l'import. Mis à part SEULEMENT s'il ne porte rien de l'image (ni `data:image`, ni base64, corps < 4 Ko) ; toute autre requête reste rouge.
 
 ### Pas encore fait (à reprendre)
-1. **Captures** 390 sombre / 390 clair / 1512 sombre des onglets : le build attendait le verrou (12 builds en file) — à regarder,
-   puis ajuster (`av3-onglets` n'a pas encore de règle CSS propre : il hérite de `stc-b`).
+1. Captures faites (banc `achats-refonte`, 14 OK / 0 KO aux trois vues). Lu à l'écran : la puce « À retirer 150 » = 8 colis + 142
+   « à vérifier » (montrés sous les points, comme l'ancien « 142 colis à vérifier ») alors que le héros dit « Colis à retirer 8 » —
+   juste mais à clarifier (héros « + N à vérifier » ou puce limitée aux colis : décision de dessin).
 2. **Rangées** : « À confirmer » ne dit pas encore « retiré il y a N j » (la date de retrait n'est pas portée par la ligne) ; le
    badge site/compte n'apparaît qu'avec plusieurs comptes.
 3. **Kops** : regrouper « Kops · <pseudo> » et trier par groupe de compte puis date ; relier un pseudo = login d'un compte connecté
@@ -137,3 +138,16 @@ Reste (demandes de Julien du 19 déc. au soir, par le coordinateur) :
 5. **Matrice de profils** (banc + audit) : pas commencée.
 6. Les sources Vinted (`pickup_point` de l'envoi) ne sont pas encore passées à `sourcesPoint` : la confiance d'un point n'a que
    l'e-mail et le transporteur.
+
+### Après la fusion de #2283 (`claude/achats-destination-19dec`, ext. 5.714.0)
+- Fusion vraie (`acf51569fd`), conflits CLAUDE.md / `nouveautes*.js` gardés des deux côtés.
+- **Aucun itinéraire** nulle part (Arrive à, fiche, « Suivi du colis », comptoir, cartes de points `RetraitsPoints`) ; gardes I1–I4
+  dans `audit-point-verifie` (51 verts ; rouge sur l'arbre d'avant la correction : 11).
+- « Suivi du colis » : la carte du transporteur n'existe qu'avec un n° de suivi, jamais une carte « — » seule ; « Arrive à » ne
+  répète pas le transporteur (`sansTransporteur`).
+- « Arrive à » : nom passé par `nomDuPoint` (une rue ⇒ « Point <transporteur> · <ville> », la rue va dans l'adresse) ; à domicile :
+  « À ton adresse », sans geste.
+- Plus de groupe « Point relais inconnu » : un point pas encore nommé dit son transporteur (`nomPointInconnu`).
+- Planche avant/après (données inventées du banc) : scratchpad de la session, `planche-achats-refonte.html`.
+- Reste de l'audit design §7 : rangées de 64 px avec prix et vignettes, grille ordinateur, Scanner, feuille ⋯ (titre, croix),
+  états vides Leboncoin, mesure du plantage du banc à 240 achats — pas faits.
