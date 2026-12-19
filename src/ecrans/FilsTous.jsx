@@ -745,7 +745,10 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
       {telV4 ? <Feuille ouverte={feuilleV4} onFermer={() => setFeuilleV4(false)} titre={tr('nav.messages')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-msg-v4-feuille': '' }}>
         <GroupeNatif>
           {onFavoris ? <RangeeNatif titre={tr('menu.favorisCourt')} icone={<Icon name="heart" size={20}/>} fin="chevron" onClick={() => { setFeuilleV4(false); onFavoris(); }} attrs={{ 'data-msg-v4-favoris': '' }}/> : null}
-          <RangeeNatif titre={tr('v4.chercher')} icone={<Icon name="search" size={20}/>} fin="chevron" onClick={() => { setFeuilleV4(false); setChercheV4(true); }} attrs={{ 'data-msg-v4-chercher': '' }}/>
+          {/* (19 déc., sans-doublons) La loupe de la barre du haut (`data-v4-chercher`, App.jsx) ouvre déjà la recherche : « Chercher »
+              ici seulement quand la barre n'en porte pas (titre posé par l'écran) — pas deux fois. */}
+          {feuilleV4 && typeof document !== 'undefined' && document.querySelector('[data-v4-chercher]') ? null
+            : <RangeeNatif titre={tr('v4.chercher')} icone={<Icon name="search" size={20}/>} fin="chevron" onClick={() => { setFeuilleV4(false); setChercheV4(true); }} attrs={{ 'data-msg-v4-chercher': '' }}/>}
           {sitesFils.includes('ebay') ? <RangeeNatif titre={tr('tableau.msg.relireEbay')} icone={<Icon name="sync" size={20}/>} onClick={() => { setFeuilleV4(false); relireEbay(); }} attrs={{ 'data-msg-relire-ebay': '' }}/> : null}
           <RangeeNatif titre={tr('v4.menu')} icone={<Icon name="grid" size={20}/>} fin="chevron" onClick={() => { setFeuilleV4(false); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-msg-v4-menu': '' }}/>
         </GroupeNatif>
