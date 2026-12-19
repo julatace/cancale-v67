@@ -23598,7 +23598,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         num, numPasSu: !num && identitesPasLues(), numDouble: !!(num && conflitsNum.some((x) => cleNum(x.numero) === cleNum(num))), titre, photo,
         taille: o && (typeof o.size_title === 'string' ? o.size_title : (typeof o.size === 'string' ? o.size : '')),
         achat: o ? achatNatifDe(o) : null, marque: (o && (o.brand_title || o.brand)) || extractBrand(String(titre || '')) || '',
-        prix, vendueLe: o && o.date, transporteur: trV && trV.nom, transporteurCle: trV && trV.cle, t: [o && o.date, b && b.date, b && b.receivedAt], pdf, imprime, depose: !!posted,
+        prix, vendueLe: o && o.date, transporteur: trV && trV.nom, transporteurCle: trV && trV.cle, bordExiste: !!(b || capte), t: [o && o.date, b && b.date, b && b.receivedAt], pdf, imprime, depose: !!posted,
         ligneLot: lotPar.get(String(e.txn || e.key)) || null, lotEnLecture, coches,
         echeance: ec, limiteEstimee: estimee, presse: avantDemainColis(e), place: ouE, attente: attenteColis(e),
         notes: [(() => { const f = posted || suiviLisibleVente(e.txn, b) ? null : fraicheurVentesColis(o); return f ? { cle: 'a-confirmer', compte: f.compte, heures: f.heures, texte: `${tr('envois.aConfirmer', { compte: f.compte, depuis: depuisAConfirmer(f.heures) })} · ${tr('envois.aConfirmerGeste', { compte: f.compte })}` } : null; })(),

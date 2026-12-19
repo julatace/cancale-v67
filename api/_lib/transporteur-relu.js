@@ -4,7 +4,7 @@
 // réexporte (même règle, un seul propriétaire). L'app (la liste des bordereaux) ne lit que ça : l'importer de transporteur-anciens
 // emportait les passes de rattrapage (lecture des PDF, des textes) dans le morceau App de chaque ouverture. Pur.
 // ────────────────────────────────────────────────────────────────────────────
-import { formeSuiviBordereau } from './transporteur-bordereau.js';
+import { formeSuiviBordereau, REGLE_NOMS_PDF } from './transporteur-bordereau.js';
 import { transporteurDeForme } from './suivi-colis.js';
 
 export const ID_BORD_TRANSPORTEURS = 'vrm_bord_transporteurs';
@@ -19,7 +19,12 @@ export function transporteurRelu(bord, ligne) {
   // (9 nov.) Le PDF relu (passe `passeTransporteursPdf`) : seulement là où la réception n'a rien rangé.
   const p = ligne && ligne.pdf && ligne.pdf[tx];
   if (p && typeof p === 'object') {
-    if (!bord.transporteurPdf && typeof p.t === 'string' && p.t) out = { ...out, transporteurPdf: p.t, transporteurPdfSource: 'pdf-relu' };
+    // (19 déc., transporteur-juste) Une relecture faite sous une règle des noms PLUS RÉCENTE que celle de la réception
+    // (`g` ≥ REGLE_NOMS_PDF, `pdfRegle` absent ou plus petit) REMPLACE la décision de la réception : un « gls » lu sur une
+    // étiquette DHL (« GLS certified label ») devient « dhl » ; relue sans nom (`t: ''`), l'ancien nom faux est effacé.
+    const plusRecente = Number(p.g) >= REGLE_NOMS_PDF && !(Number(bord.pdfRegle) >= REGLE_NOMS_PDF);
+    if (plusRecente && typeof p.t === 'string') out = { ...out, transporteurPdf: p.t, transporteurPdfSource: 'pdf-relu' };
+    else if (!bord.transporteurPdf && typeof p.t === 'string' && p.t) out = { ...out, transporteurPdf: p.t, transporteurPdfSource: 'pdf-relu' };
     if (!String(out.suivi || '').trim() && typeof p.s === 'string' && transporteurDeForme(p.s)) out = { ...out, suivi: p.s, suiviSource: 'pdf-relu' };
   }
   const e = ligne && ligne.parTx && ligne.parTx[tx];
