@@ -3234,3 +3234,49 @@ retiré ; domicile ; deux codes ; sans lien ; pub « SAVE20 » ; ancienne forme 
 lieu, date limite). Rien à rejouer. Si Julien veut le voir rangé lui aussi, le geste existant est de le refaire
 passer par le script Gmail (le transfert rejoue la route) — aucune écriture SQL.
 **Geste de Julien** : aucun.
+
+---
+
+## 19 déc. 2026 — Un point = une carte, même quand ses e-mails l'écrivent autrement (`claude/retrait-meme-point-19dec`)
+
+**Julien** : le même casier Vinted Go en DEUX cartes, sous deux noms (l'enseigne et le lieu-dit), avec les mêmes codes de
+retrait ; l'une porte le nom de l'article, l'autre « colis Vinted Go » ; et, à un autre casier, un pull et un colis en deux
+cartes alors qu'ils sont au même endroit.
+
+**Mesuré (lecture seule, projections scalaires, aucun code ni n° recopié ici)** :
+- **A — un colis Vinted Go, deux e-mails, deux n°.** Vinted Go écrit la consigne (`email_track_vinted_VGS…`, lieu « Consigne Vinted Go, <Enseigne>, <lieu-dit> », code, QR, sans titre) ET Vinted
+  (« <article> a été livré », `email_track_vinted_{16 chiffres}`, lieu « <lieu-dit>, <Ville>, <CP> », le MÊME code, le
+  titre). Aucune autre ligne (commande, conversation) ne porte l'un des deux n° ni le code. Le suivi Vinted Go de CHACUN des
+  deux n° (`transp_vinted_…`) donne le MÊME `pointId`. `fusionnerParCode` refusait (« deux n° : on ne choisit pas ») ⇒ deux
+  colis ; `cleanLieu` lisait « <Enseigne> » (sans code postal) et « <lieu-dit> » (avec) ⇒ deux cartes, le même code deux fois.
+- **B — deux colis Chronopost du même casier.** L'un : e-mail Vinted « <article> a été livré », lieu « RUE DE …, <VILLE>,
+  <CP> » (la rue sans numéro, aucun nom) ; l'autre : « Consigne Pickup <Enseigne>, RUE DE …, <CP> <VILLE> ». Les deux
+  `consigne: true`. Le suivi Chronopost de CHACUN dit `lieuNom` « CONSIGNE PICKUP <ENSEIGNE> », même code postal, même
+  ville, sans `pointId`. Le premier point se nommait de sa rue ⇒ deux cartes.
+
+**Correctifs (identités seulement)** :
+- `src/retraitPreuves.js` `memeColisDeuxNumeros` : même code (vérifié par `fusionnerParCode`) + même transporteur + même
+  `pointId` lu chez lui pour CHACUN des deux n° (+ deux comptes connus et différents ⇒ non) ⇒ un colis. `fusionnerParCode`
+  prend l'option `numerosDuMemeColis` ; sans elle, rien ne change. Branché dans `pickupUnion` (Comptabilite.jsx, `tpm`).
+- `lieuReuni` : les deux moitiés du colis réuni se complètent quand la ligne d'adresse (le lieu-dit) est écrite pareil des
+  deux côtés et que le nom suit un type écrit (« Consigne … ») : « Consigne Vinted Go, <Enseigne>, <lieu-dit>, <CP>
+  <Ville> ». `fusionLignesMemeSuivi` l'utilise quand `memePoint` échoue, garde `artTitle` de l'autre moitié (le nom de
+  l'article sur la ligne) et `suivisAutres`.
+- `src/relaisColis.js` `nommeParLeTransporteur` (appelé en tête de `lieuCompleteParTransporteur`) : un e-mail qui n'a pour
+  nom QUE sa rue reçoit le nom que le transporteur de CE n° donne, si le code postal est le même des deux côtés, la ville ne
+  se contredit pas et le transporteur ne donne pas une autre rue. Le point rejoint alors l'autre colis par la clé
+  existante (nom + code postal + rue). Un e-mail qui a déjà un nom n'est jamais renommé.
+- `regrouperRelais` : le même point écrit « MARCHE » et « Marché » montre l'écriture accentuée.
+
+**Ce qui reste à part, exprès** : deux n° sans identifiant de point commun (ou un seul côté lu), deux transporteurs, deux
+comptes ; deux enseignes de la même rue ; une consigne et le comptoir du même magasin ; un lieu-dit sans code postal
+(« <Enseigne>, <lieu-dit> » seul) ne rejoint pas un point du même nom ailleurs (nom seul = ressemblance). Le filet « deux
+points qui partagent un code ⇒ une carte » n'est pas posé : une fois le colis réuni, le code n'est qu'à un endroit ; deux
+lignes au même code qu'aucune identité ne réunit restent deux colis (on ne choisit pas).
+
+**Preuves** : `scripts/audit-retrait-meme-point.cjs` (27 contrôles ; 9 rouges sur l'arbre d'`origin/main`, qui reproduit
+« Épicerie Test | Le Hameau » et « Marché Test | Rue des Essais » ; `--prouve` : 6/6 mutations rouges) ;
+`scripts/bancs/retrait-meme-point.cjs` (Achats → À retirer rendu, 390 sombre/clair + 1512 : une ligne, trois cartes, le
+titre, `vrm_colis_retirer.total` = 4). Données inventées.
+
+**Geste de Julien** : aucun (relire l'onglet À retirer après le déploiement).

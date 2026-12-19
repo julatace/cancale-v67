@@ -194,6 +194,10 @@ export function regrouperRelais({ arrives = [], attendus = [] } = {}) {
         : rueOk && RUE.test(rueOk) && villeLue ? 'adr:' + sorteCle + normNomRelais(rueOk) + '|~' + normNomRelais(villeLue) : CLE_INCONNU);
     const inconnu = cle === CLE_INCONNU;
     const p = points.get(cle) || { cle, nom: inconnu ? '' : nom, nomConnu: !!nom, inconnu, adressePasLue: nomSeul, rue: '', cp, ville: '', transporteurs: [], arrives: [], attendus: [] };
+    // (19 déc.) Le même nom écrit par deux sources (« MARCHE » chez le transporteur, « Marché » dans l'e-mail) : l'écriture la
+    // plus complète (accents, minuscules) est montrée. Le même point (même clé) : rien d'autre ne change.
+    { const ecr = (t) => { const x = String(t || ''); return (/[À-ÿ]/.test(x) ? 2 : 0) + (x !== x.toUpperCase() ? 1 : 0); };
+      if (!inconnu && nom && p.nom && p.nom !== nom && ecr(nom) > ecr(p.nom)) p.nom = nom; }
     if (!inconnu) {
       p.rue = p.rue || rueEcrite || '';
       p.ville = p.ville || morceaux.ville || '';
@@ -362,6 +366,33 @@ export function lieuTransporteurRepare(tr) {
 // colis DISPONIBLE à une AUTRE adresse, par un événement daté APRÈS cet e-mail, le plus récent PROUVÉ gagne :
 // son adresse, et `lieuDeplace` ({ carrier, at }) pour que l'écran le dise (« déplacé · selon … à 14:05 »).
 // Sans date des deux côtés : le conflit est dit, rien n'est choisi (comme avant).
+// (19 déc., Julien : deux colis du même casier, un pull et un colis, en deux cartes : « c'était censé être au même
+// endroit ») UN E-MAIL QUI NE NOMME LE POINT QUE PAR SA RUE, NOMMÉ PAR LE TRANSPORTEUR DE CE N°. Mesuré (lecture
+// seule) : l'e-mail Vinted « … a été livré » écrit « RUE DE …, <VILLE>, <CP> » (la rue sans numéro, aucun nom) ; le suivi
+// Chronopost du MÊME n° dit « CONSIGNE PICKUP <ENSEIGNE> », même code postal, même ville. Le point de ce colis se nommait de
+// sa rue (une carte) et l'autre colis du même casier de son enseigne (une 2e carte). Le nom vient du transporteur de CE n°
+// (une source du MÊME colis, règle du 11 nov.), seulement quand : l'e-mail n'a pour nom que sa rue, les deux disent le MÊME
+// code postal, la ville ne se contredit pas, et le transporteur ne donne pas une autre rue. Jamais le nom d'un autre colis.
+// Rend le lieu nommé, ou null (rien ne change).
+const villeDeAdresse = (s) => String(s || '').replace(/\b\d{5}\b/g, ' ').replace(/[,;]+/g, ' ').replace(/\s+/g, ' ').trim();
+export function nommeParLeTransporteur(base, tr) {
+  if (!base || !tr || typeof tr !== 'object') return null;
+  const nom = String(base.lieuNom || '').trim();
+  if (!nom || !(VOIE_SANS_NUMERO.test(nom) || RUE.test(nom))) return null;              // l'e-mail a un vrai nom : rien
+  const trNom = String(tr.lieuNom || '').trim();
+  if (!trNom || !nomRelaisPropre(trNom) || VOIE_SANS_NUMERO.test(nomRelaisPropre(trNom)) || RUE.test(trNom)) return null;
+  const adr = String(base.lieuAdresse || '');
+  const cps = [...new Set(adr.match(/\b\d{5}\b/g) || [])];
+  const trCp = /^\d{5}$/.test(String(tr.lieuCp || '')) ? String(tr.lieuCp) : '';
+  if (cps.length !== 1 || !trCp || cps[0] !== trCp) return null;                          // le même code postal, lu des deux côtés
+  const ville = villeDeAdresse(adr), trVille = String(tr.lieuVille || '').trim();
+  if (/\d/.test(ville)) return null;
+  if (ville && trVille && normNomRelais(ville) !== normNomRelais(trVille)) return null;
+  const trRue = String(tr.lieuRue || '').trim();
+  if (trRue && normRue(trRue) !== normRue(nom)) return null;                               // une autre rue : on ne choisit pas
+  const v = ville || trVille;
+  return { lieuNom: lisible(trNom), lieuAdresse: `${lisible(nom)}, ${[trCp, lisible(v)].filter(Boolean).join(' ')}`, lieuComplete: 'transporteur', lieuNommePar: String(tr.carrier || '') };
+}
 export function lieuCompleteParTransporteur(lu, tr, emailMs = null) {
   const base = { lieuNom: String((lu && lu.lieuNom) || ''), lieuAdresse: String((lu && lu.lieuAdresse) || '') };
   if (!tr || typeof tr !== 'object' || !['disponible', 'retire'].includes(tr.etat)) return base;
@@ -369,6 +400,7 @@ export function lieuCompleteParTransporteur(lu, tr, emailMs = null) {
   const trRue = String(tr.lieuRue || '').trim();
   const trCp = /^\d{5}$/.test(String(tr.lieuCp || '')) ? String(tr.lieuCp) : '';
   const trVille = String(tr.lieuVille || '').trim();
+  { const n = nommeParLeTransporteur(base, tr); if (n) return n; }
   if (!RUE.test(trRue) || (!trCp && trVille.length < 2)) return base;
   const e = decouperAdresse(base.lieuAdresse);
   const eRue = RUE.test(String(e.rue || '').trim()) ? String(e.rue).trim() : '';

@@ -300,7 +300,7 @@ import { listesDesSuivisVinted, liensContredits } from '../memeColis.js';
 import {sourcesDuColis,codeLuDeLigne,verdictCode,codesDesLignes,NOMS_SOURCES,texteVerifie} from '../sourcesRetrait.js';
 import { dateLocale } from '../formatsDate.js';
 import {achatParConversation, regrouperArrivees, temoinsDe, texteDuBrut} from '../../api/_lib/achat-arrive-relais.js';
-import {indexCodesSuivis, finParIdentite, fusionnerParCode, suivisLiesDuColis, reunirParIdentite, grouperParIdentite} from '../retraitPreuves.js';
+import {indexCodesSuivis, finParIdentite, fusionnerParCode, suivisLiesDuColis, reunirParIdentite, grouperParIdentite, memeColisDeuxNumeros, lieuReuni} from '../retraitPreuves.js';
 // ⟦← App.jsx #17⟧
 import { statutAVerifier } from '../statutAVerifier.js';
 import { garderSelonAnnules, nombreAnnules, FILTRE_ANNULES } from '../achatsAnnules.js';
@@ -5868,7 +5868,10 @@ const fusionLignesMemeSuivi = (m, s) => {
   // l'autre porte l'adresse plus complète (code postal, ville) : c'est elle qui gagne.
   const lp = cleanLieu(p.lieu), lq = cleanLieu(q.lieu);
   const lpA = { lieuNom: lp.nom, lieuAdresse: lp.adresse }, lqA = { lieuNom: lq.nom, lieuAdresse: lq.adresse };
-  const lieuF = lp.nom ? ((lq.nom && memePoint(lpA, lqA) && completudeLieu(lqA) > completudeLieu(lpA)) ? q.lieu : p.lieu) : (q.lieu || p.lieu);
+  const lieuF0 = lp.nom ? ((lq.nom && memePoint(lpA, lqA) && completudeLieu(lqA) > completudeLieu(lpA)) ? q.lieu : p.lieu) : (q.lieu || p.lieu);
+  // (19 déc.) Le MÊME colis décrit à moitié par chacun (le nom d'un côté, le code postal de l'autre, la même ligne
+  // d'adresse écrite des deux côtés) : les deux moitiés se complètent (src/retraitPreuves.js `lieuReuni`), une carte.
+  const lieuF = (lp.nom && lq.nom && !memePoint(lpA, lqA) && lieuReuni(p.lieu, q.lieu)) || lieuF0;
   // (10 nov., retraits irréprochables) Ce que CHAQUE ligne disait du code (source, émetteur, date) : la
   // carte dit d'où vient le code, « sûr » quand deux voix concordent, et un désaccord n'est jamais tranché
   // en silence (src/sourcesRetrait.js).
@@ -5880,8 +5883,11 @@ const fusionLignesMemeSuivi = (m, s) => {
   // (`conv`, une identité) que seule la moitié Vinted porte était perdue à la réunion (`...m` garde la ligne du transporteur) :
   // la ligne réunie ne trouvait plus son achat. Elle la garde — une seule conversation, jamais deux (désaccord ⇒ aucune).
   const convs = [...new Set([m.conv, s.conv].map((v) => String(v || '').trim()).filter(Boolean))];
+  // (19 déc.) Le nom de l'article que seule l'autre moitié porte (« <article> a été livré ») : la ligne réunie le garde.
+  const artTitle = m.artTitle || s.artTitle || null;
+  const suivisAutres = [...new Set([...(m.suivisAutres || []), ...(s.suivisAutres || []), s.suivi && s.suivi !== m.suivi ? s.suivi : ''].filter(Boolean))];
   return { ...m, lieu: lieuF || null, codesLus,
-    code: src.code || null, code2: src.code2 || (memeCode ? autre.code2 : null) || null,
+    code: src.code || null, ...(artTitle ? { artTitle } : {}), ...(suivisAutres.length ? { suivisAutres } : {}), code2: src.code2 || (memeCode ? autre.code2 : null) || null,
     qrB64: qrSrc.qrB64 || null, qrType: qrSrc.qrType || null, qrUrl: qrSrc.qrUrl || null, consigne: !!(m.consigne || s.consigne),
     limite: p.limite || q.limite || null, limiteAt: p.limiteAt || q.limiteAt || null, ...(clesMoities.length > 1 ? { clesMoities } : {}),
     conv: convs.length === 1 ? convs[0] : '' };
@@ -9760,7 +9766,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (garde.length !== emailList.length) emailList.splice(0, emailList.length, ...garde);
       // (5 nov.) …et PAR SON CODE DE RETRAIT (une identité, §5) : la moitié Vinted
       // « Utilise le code B12345 » et la consigne au même code sont un colis.
-      const parCode = fusionnerParCode(emailList, { codeDe: codeLigne, suiviDe: suiviDeLigne, score: scoreLigneRetrait, fusion: fusionLignesMemeSuivi });
+      // (19 déc., Julien : le même casier en deux cartes, les mêmes codes) Deux n° au même code sont UN
+      // colis quand le transporteur lit, pour CHACUN des deux n°, le MÊME identifiant de point (src/retraitPreuves.js
+      // `memeColisDeuxNumeros`) : la consigne Vinted Go (VGS…) et l'e-mail de Vinted (le n° Vinted) du même colis.
+      const pointIdDuN = (t) => { const k = suiviDeLigne(t); const tr = tpm && k ? tpm.get(k) : null; return (tr && tr.pointId) || ''; };
+      const parCode = fusionnerParCode(emailList, { codeDe: codeLigne, suiviDe: suiviDeLigne, score: scoreLigneRetrait, fusion: fusionLignesMemeSuivi,
+        numerosDuMemeColis: (a, b) => memeColisDeuxNumeros(a, b, { pointIdDe: pointIdDuN }) });
       if (parCode !== emailList) {
         for (const t of parCode) if (!cmdParColis.has(colisKey(t))) { const c = commandeDuColis(t); if (c) cmdParColis.set(colisKey(t), c); }
         emailList.splice(0, emailList.length, ...parCode);

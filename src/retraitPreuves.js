@@ -56,20 +56,72 @@ export function finParIdentite(t, opts = {}) {
 // le même colis, une seule ligne (la plus complète garde la place ; le lieu, le
 // code, la limite de l'autre la complètent). Deux lignes au même code et à deux
 // n° différents : rien n'est fusionné (on ne choisit pas).
-export function fusionnerParCode(liste, { codeDe, suiviDe, score = () => 0, fusion = (m, s) => ({ ...s, ...m }) } = {}) {
+// (19 déc.) `numerosDuMemeColis(a, b)` : deux lignes au même code et à deux n° DIFFÉRENTS sont le même colis quand une
+// AUTRE identité le prouve pour chaque paire (`memeColisDeuxNumeros` : le même point chez le même transporteur, lu pour
+// CHACUN des deux n°). Sans elle, rien ne change : deux n° ⇒ on ne choisit pas.
+export function fusionnerParCode(liste, { codeDe, suiviDe, score = () => 0, fusion = (m, s) => ({ ...s, ...m }), numerosDuMemeColis = null } = {}) {
   const parCode = new Map();
   for (const t of liste || []) { const c = codeDe(t); if (!c) continue; if (!parCode.has(c)) parCode.set(c, []); parCode.get(c).push(t); }
   const remplace = new Map(), retire = new Set();
   for (const [, ts] of parCode) {
     if (ts.length < 2) continue;
     const ns = new Set(ts.map(suiviDe).filter(Boolean));
-    if (ns.size > 1) continue;
+    if (ns.size > 1) {
+      if (typeof numerosDuMemeColis !== 'function') continue;
+      const avec = ts.filter((t) => suiviDe(t));
+      let ok = true;
+      for (let i = 0; i < avec.length && ok; i++) for (let j = i + 1; j < avec.length && ok; j++) if (suiviDe(avec[i]) !== suiviDe(avec[j]) && !numerosDuMemeColis(avec[i], avec[j])) ok = false;
+      if (!ok) continue;
+    }
     const [m, ...autres] = [...ts].sort((a, b) => (suiviDe(b) ? 1 : 0) - (suiviDe(a) ? 1 : 0) || score(b) - score(a));
     let f = m; for (const s of autres) { f = fusion(f, s); retire.add(s); }
     remplace.set(m, f);
   }
   if (!retire.size) return liste;
   return (liste || []).filter((t) => !retire.has(t)).map((t) => remplace.get(t) || t);
+}
+
+// ── (19 déc.) DEUX N° POUR UN COLIS VINTED GO, PROUVÉS PAR LE POINT DU TRANSPORTEUR ─────────────────────────────────
+// Julien : le même casier Vinted Go en deux cartes, sous deux noms, « c'est les mêmes codes de retrait ». Mesuré (lecture seule) : Vinted Go écrit DEUX e-mails pour un colis, chacun sous SON
+// n° — la consigne (VGS…) et Vinted (« <article> a été livré », le n° Vinted de 16 chiffres) —, au
+// MÊME code de retrait, et le suivi Vinted Go de CHACUN des deux n° donne le MÊME identifiant de point (`pointId`). Deux n°
+// différents ⇒ `fusionnerParCode` ne choisissait pas : deux colis, deux cartes (le lieu de chaque e-mail s'écrit autrement).
+// LA RÈGLE (identités seulement) : le même code (vérifié par l'appelant) ET le même transporteur ET le même identifiant de
+// point lu chez lui pour CHACUN des deux n° ⇒ un colis. Un identifiant manquant d'un côté, deux identifiants, deux
+// transporteurs ou deux comptes ⇒ non (deux colis, comme avant). Jamais le titre, le nom du point ni la date.
+// `a`, `b` : les lignes ; `carrierDe(t)`, `pointIdDe(t)` (l'identifiant lu chez le transporteur pour SON n°), `compteDe(t)`.
+export function memeColisDeuxNumeros(a, b, { carrierDe = (t) => (t && t.carrier) || '', pointIdDe = () => '', compteDe = (t) => (t && t.account) || '' } = {}) {
+  if (!a || !b) return false;
+  const ca = String(carrierDe(a) || '').trim(), cb = String(carrierDe(b) || '').trim();
+  if (!ca || ca !== cb || ca === 'autre') return false;
+  const pa = String(pointIdDe(a) || '').trim(), pb = String(pointIdDe(b) || '').trim();
+  if (!pa || pa !== pb) return false;
+  const ka = String(compteDe(a) || '').trim().toLowerCase(), kb = String(compteDe(b) || '').trim().toLowerCase();
+  if (ka && kb && ka !== kb) return false;
+  return true;
+}
+
+// Le LIEU du colis réuni (19 déc.) : ses deux e-mails décrivent le MÊME endroit (le colis est prouvé un), chacun à moitié —
+// la consigne « Consigne Vinted Go, <Enseigne>, <lieu-dit> » (le nom, sans code postal) et Vinted « <lieu-dit>, <Ville>,
+// <CP> » (l'adresse, sans nom). Ils se complètent quand la ligne d'adresse est ÉCRITE pareil des deux côtés (le lieu-dit) :
+// « Consigne Vinted Go, <Enseigne>, <lieu-dit>, <CP> <Ville> ». Sinon null (le lieu de la ligne qui fait foi reste).
+// Chaînes brutes ; aucune ressemblance de nom : seule la ligne d'adresse commune, et un colis déjà prouvé le même.
+const morceauxLieu = (s) => String(s || '').replace(/[*_]+/g, ' ').split(',').map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+const normMorceau = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+export function lieuReuni(la, lb) {
+  const essai = (A, B) => {
+    const a = morceauxLieu(A), b = morceauxLieu(B);
+    if (a.length < 2 || b.length < 2 || /\b\d{5}\b/.test(A) || !/\b\d{5}\b/.test(B)) return null;
+    if (!/^(?:consigne|locker|casier|relais|point)\b/i.test(a[0])) return null;   // le nom n'est sûr qu'après le type écrit
+    if (normMorceau(a[a.length - 1]) !== normMorceau(b[0]) || !normMorceau(b[0])) return null;
+    const reste = b.slice(1).join(' ');
+    const cps = [...new Set(reste.match(/\b\d{5}\b/g) || [])];
+    if (cps.length !== 1) return null;
+    const ville = reste.replace(/\b\d{5}\b/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!ville || /\d/.test(ville)) return null;
+    return `${a.join(', ')}, ${cps[0]} ${ville}`;
+  };
+  return essai(la, lb) || essai(lb, la);
 }
 
 // ── (6 nov., statut des colis) « PEUT-ÊTRE EN DOUBLE », EXPLIQUÉ UNE FOIS ──────────
