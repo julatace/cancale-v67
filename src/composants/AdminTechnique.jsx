@@ -15,7 +15,7 @@ import './admin-technique.css';
 
 const ROUTE = '/api/compte?mode=pilotage&quoi=technique';
 const ONGLETS = ['limites', 'fiabilite', 'base', 'services', 'comptes', 'produit'];
-const RAISONS = ['migration-069', 'pat-absent', 'pat-refus', 'supabase-muet', 'supabase-journaux', 'jeton-absent', 'jeton-refus', 'vercel-muet', 'vercel-facturation', 'journal-absent', 'stats-absentes', 'cron-absent', 'comptes-illisibles', 'proprietaire', 'session'];
+const RAISONS = ['migration-069', 'pat-absent', 'pat-refus', 'supabase-muet', 'supabase-journaux', 'jeton-absent', 'jeton-refus', 'vercel-muet', 'vercel-facturation', 'journal-absent', 'stats-absentes', 'cron-absent', 'comptes-illisibles', 'proprietaire', 'session', 'fiabilite-absente'];
 // Les gestes d'administrateur (Supabase, Vercel) : seulement pour le propriétaire (l'écran ne s'ouvre que pour lui, et la consigne ne s'écrit que sous `proprio`).
 const gestesPour = (proprio) => (proprio ? { 'migration-069': 'tec.geste.069', 'pat-absent': 'tec.geste.pat', 'pat-refus': 'tec.geste.pat', 'jeton-absent': 'tec.geste.vercel', 'jeton-refus': 'tec.geste.vercel' } : {});
 const Gestes = React.createContext({});
