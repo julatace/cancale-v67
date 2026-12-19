@@ -11,7 +11,7 @@ import { ACTIONS_EXTENSION, PANNEAU_DE_SELECTION } from '../actionsExtension.js'
 import { ouvrirPanneau } from '../ouvrirPanneau.js';
 import { avatarPersonne } from '../messages/avatarPersonne.js';   // (28 nov., messages-parfaits) la photo de profil de l'en-tête du fil (jamais la photo de l'article)
 // (22 nov., choix n° 33 et 35 de Julien) Les offres reçues restées sans réponse, la même photo sur deux annonces en ligne.
-import { offresSansReponse } from '../offresSansReponse.js';
+import { offresSansReponse, publierOffresSansReponse } from '../offresSansReponse.js';
 import { joursBenefice, jourVente } from '../ventesJours.js';   // (30 nov., lot benefices-jours) le bénéfice jour par jour, au jour de Paris
 import { photosEnDouble, numerosEnExemplaires, CLE_PHOTO_DOUBLE_NON } from '../photoEnDouble.js';
 import OffresSansReponseListe from '../natif/ecrans/OffresSansReponse.jsx';
@@ -11398,6 +11398,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const v = offresSR === undefined || (offresSR && offresSR.etat === 'encours') ? undefined : offresSR && offresSR.etat === 'lu'
       ? { n: Number(offresSR.n) || 0, sig: (offresSR.lignes || []).map((l) => String((l && (l.id || l.conv || l.offre)) || '')).join(',').slice(0, 300) } : null;
     publierChiffre('robot.offres', v);
+    // (19 déc., onglets-sites) Le nombre PAR SITE, pour l'onglet d'un site (src/ecrans/EspaceSite.jsx) : la même liste, rien de recompté.
+    if (offresSR && offresSR.etat === 'lu' && AUTH.user?.id) publierOffresSansReponse(offresSR, { owner: AUTH.user.id });
   }, [offresSR]);
   useEffect(() => () => retirerChiffre('robot.offres'), []);
   // Le toucher : la conversation dans le PANNEAU de l'extension (page « offres », l'identifiant de la conversation ou de

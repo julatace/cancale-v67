@@ -1145,6 +1145,7 @@ import { ID_PAIRES, ECRANS_PAIRES, estPaires, dernierePaire, noterPaire, groupeB
 // (9 déc., onglets-au-choix — Julien : « laisser le choix, comme les apps iPhone, de mettre les onglets qu'on veut ») La barre du bas au choix.
 import { publierVentesAccueil, brancherOutilsAccueil } from "./accueilSites.js";   // (17 déc.) « Accueil personnalisé » : l'ordre des sites
 import { directionIdentite } from './ecrans/identiteDirection.js';
+import { sitesUtilises } from "./sitesUtilises.js";   // (19 déc.) les sites prouvés ⇒ les onglets de site
 import { CLE_ONGLETS, ID_PLUS, useOngletsChoix, ongletAllume, ordreLaterale, horsBarre, ongletConnu, cibleOnglet, SITES_ONGLETS, tabsDeBarre, choixCourant, barreDe, poserContexteOnglets, ONGLETS_DEFAUT, annoncerSiteEnCours, poserSiteEnCours, suivreSiteEnCours, siteAllumePour, useSiteEnCours } from "./ongletsChoix.js";
 import { entreeHistorique } from "./navHistorique.js";   // (16 nov., barre-achats) passer d'un onglet de la barre à un autre n'empile rien   // (14 nov., n° 61) l'onglet « Paires »
 // (14 nov., Studio bleu clair) L'espace d'un écran, le disque et son éventail, l'ondulation au changement d'espace.
@@ -22952,6 +22953,21 @@ function useEbayRelieBarre(comptesEbay) {
     try { const k = cleBarreEbay(); if (k) window.localStorage.setItem(k, relie ? '1' : '0'); } catch (_) { /* stockage refusé : la barre suivra la lecture */ }
   }, [comptesEbay]);
 }
+// ⚠️⚠️ (19 déc., Julien : « pour les personnes qui ont que Vinted, faire un truc global ; pour les personnes qui ont plusieurs
+// plateformes, des onglets de plateforme ») LES SITES PROUVÉS ⇒ LES ONGLETS DE SITE (src/sitesUtilises.js, src/ongletsChoix.js
+// `regleOngletsSites`). Comme eBay ci-dessus : la dernière réponse LUE est gardée sur cet appareil (`vrm_barre_sites:{owner}`, un
+// souvenir d'affichage réécrit à chaque lecture) et posée avant le premier dessin ; « pas su » ne change rien.
+const cleBarreSites = () => { const o = (AUTH.user && AUTH.user.id) || ''; return o ? 'vrm_barre_sites:' + o : ''; };
+function useSitesBarre({ vinted, lus, ebay }) {
+  React.useState(() => { let v = null; try { const k = cleBarreSites(); const j = k ? JSON.parse(window.localStorage.getItem(k) || 'null') : null; v = Array.isArray(j) ? j : null; } catch (_) { v = null; } poserContexteOnglets({ sites: v }); return v; });
+  const sites = sitesUtilises({ vinted, lus, ebay });
+  const cle = Array.isArray(sites) ? sites.join(',') : '';
+  React.useEffect(() => {
+    if (!Array.isArray(sites)) return;   // on lit ou pas su : on garde ce qu'on savait
+    poserContexteOnglets({ sites });
+    try { const k = cleBarreSites(); if (k) window.localStorage.setItem(k, JSON.stringify(sites)); } catch (_) { /* stockage refusé : la barre suivra la lecture */ }
+  }, [cle, Array.isArray(sites)]);   // eslint-disable-line react-hooks/exhaustive-deps
+}
 // ═══════════════════════════════════════════════════════════════════════════
 // (24 nov., lot agir-si-connecte) LA SOURCE DE LA PORTE — Julien : « faire absolument tout si l'extension est connectée ;
 // si l'extension n'est pas connectée sur un compte, on peut voir les données mais on ne peut pas agir dessus ».
@@ -34102,6 +34118,7 @@ function AppCoeur() {
       const ids=new Set(j.map(x=>String(x&&x.id))); if(vivant && numero===sequence) setSitesLus({ leboncoin:['lbc_listings','lbc_ventes','lbc_accounts'].some(k=>ids.has(k)), vestiaire:['vc_session','vc_listings','vc_ventes'].some(k=>ids.has(k)), ebay:['ebay_orders','ebay_listings'].some(k=>ids.has(k)) });
     }catch(_){ if(vivant && numero===sequence) setSitesLus(avant=>avant===undefined?null:avant); }
   }; lire(); const off=onCloudReady(relire); const ext=e=>{ if(e?.detail?.type==='maj') relire(); }; window.addEventListener('vrm:ext',ext); window.addEventListener('focus',relire); return ()=>{ vivant=false; clearTimeout(timer); if(typeof off==='function')off(); window.removeEventListener('vrm:ext',ext); window.removeEventListener('focus',relire); }; },[]);
+  useSitesBarre({ vinted: !accountsLoaded ? undefined : baseKO ? null : vintedAccounts, lus: sitesLus, ebay: comptesEbay });   // (19 déc.) un site ⇒ aucun onglet de site
   const profilSites = useProfilVendeur();
   // (9 déc., vendeur eBay seul) SES plateformes (`plateformesAffichees` : son choix, ou — sans choix — Vinted retiré
   // quand on SAIT qu'il n'y a aucun compte et qu'un autre site est relié) sans Vinted : ni Vinted ni Vestiaire ne
