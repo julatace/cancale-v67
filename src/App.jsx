@@ -11754,7 +11754,7 @@ function phaseAchat(status) {
   if (/finalis|livr[ée]|termin|re[çc]u|complet|arriv/i.test(s)) return 'completed';
   return 'pending';
 }
-function etapeAchat(o, tk, { fini = false, retour = false, reparti = '' } = {}) {
+function etapeAchat(o, tk, { fini = false, retour = false, reparti = '', aVerifier = false } = {}) {
   const s = o.status || '';
   // (7 déc., Julien : « que achat annuler en cour etc soit capter que tout soit parfait ») Un achat lu sur l'outil de ses
   // comptes d'achat porte SON état lu sur un champ machine (src/kopsEtats.js) ; les autres passent par la phrase Vinted
@@ -11788,6 +11788,9 @@ function etapeAchat(o, tk, { fini = false, retour = false, reparti = '' } = {}) 
   // (15 nov.) Un bordereau de retour reçu pour CET achat (par son n°) : il l'a, il le renvoie — jamais « À retirer ».
   if (retour) return { label: 'À renvoyer', step: 1, color: C.warn, retour: true };
   if (fini && (isAtRelayStatus(s) || (tk && tk.status === 'available'))) return { label: 'Arrivé', step: 4, color: C.muted, parTransporteur: true };
+  // (19 déc.) La règle des colis à retirer (`pickupUnion`) le met « à vérifier » (au point depuis plus que la garde, compte jamais
+  // relu, point pas prouvé) : l'étiquette le dit aussi — jamais « À retirer » dans la liste et « à vérifier » dans la section.
+  if (aVerifier && (isAtRelayStatus(s) || (tk && tk.status === 'available'))) return { label: 'À vérifier', cleLabel: 'achats.etape.aVerifier', step: 1, color: C.muted, aVerifier: true, inconnu: true };
   if (isAtRelayStatus(s) || (tk && tk.status === 'available')) return { label: 'À retirer', step: 3, color: C.warn };
   if (/\blivr[ée]|remis\b|r[ée]ceptionn/i.test(s) || phaseAchat(s) === 'completed') return { label: 'Arrivé', step: 4, color: C.muted };
   if (/exp[eé]di|transit|achemin|en route|envoy/i.test(s)) return { label: 'En route', step: 2, color: C.blue || C.accent };
