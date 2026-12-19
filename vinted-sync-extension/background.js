@@ -35775,8 +35775,11 @@ async function publierAppareilUn(force) {
   }
   const data = { v: 1, appareil: decrireAppareil(), ver, code: CODE_VERSION, at: new Date(t).toISOString(), atMs: t, flux: fl, vus: local[COMPTES_VUS_STORE] || {},
     ...(local[DIAG_NAV] ? { diag: local[DIAG_NAV] } : {}),   // 5.409 : le diagnostic des lectures de CE navigateur
-    pl: pannesPourFiche(local[PANNES_LECTURE], t),            // 5.613 (`autodiag`) : les lectures essentielles en panne répétée
-    derives: derivesPourFiche(local[ROUTES_DERIVES], t) };    // 5.718 (`routesadaptatives`) : les adresses que Vinted a changées, reprises ou non (aucune valeur)
+    pl: pannesPourFiche(local[PANNES_LECTURE], t) };          // 5.613 (`autodiag`) : les lectures essentielles en panne répétée
+  // 5.718 (`routesadaptatives`) : les adresses que Vinted a changées, reprises ou non (aucune valeur) — posées seulement s'il y en a
+  // (rien vu ⇒ la ligne reste octet pour octet celle d'avant : audit-orion-mini T5).
+  const derives = derivesPourFiche(local[ROUTES_DERIVES], t);
+  if (derives.length) data.derives = derives;
   // Son propre échec ne doit pas devenir « le dernier refus » d'une capture.
   const garde = [_statutDernierRefus, _familleDernierRefus, _octetsDernierRefus];
   let ok = false;
