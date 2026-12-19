@@ -701,7 +701,7 @@ import { RETIRER_CLE, listeRetirerPartout } from '../retirerPartout.js';
 import { aRepondreEbay, encoreSurEbay } from '../ebay/apresVente.js';   // (11 déc., lot ebay-apres-vente) « Ce matin » eBay
 import { journalEbayParId } from '../../api/_lib/retrait-guide.js';
 import { FeuilleARepondreEbay, FeuilleEncoreSurEbay } from '../ebay/ApresVenteFeuilles.jsx';
-import { LIGNE_VENDU_DIRECT, fusionnerVenduDirect } from '../ebay/venduDirect.js';   // (11 déc.) la vente eBay vue en secondes, lue par l'app
+import { lireVenduDirect, appliquerVenduDirect } from '../ebay/venduDirect.js';   // (11 déc.) la vente eBay vue en secondes, lue par l'app
 import { LIGNE_VENDU_EMAIL, fusionnerVenduEmail } from '../../api/_lib/vendu-retirer.js';   // (18 déc.) la vente vue par E-MAIL, jointe à « Retirée partout »
 import { NUM_RETRAIT_LIEN, EBAY_ENCORE_LIEN } from '../retrait/lien.js';   // (22 nov., intégration finale ; 11 déc. : la notification eBay)
 let _eavLienPris = false;   // le lien de la notification n'ouvre la liste qu'une fois par chargement
@@ -24751,13 +24751,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       try { const data = await chargerRetraitsMulti(); dataRp = data; l = listeMasquerAilleurs(data, articlesVendusAilleurs(data)); rp = listeRetirerPartout(data); }
       catch (_) { l = listeMasquerAilleurs(null, null); rp = listeRetirerPartout(null); }
       // (11 déc., eBay sans extension) une vente eBay vue en SECONDES par le serveur (notification signée, commande relue) :
-      // l'app la joint à ses deux listes (le chemin habituel fait le reste). Lecture ratée ⇒ rien d'ajouté, rien d'enlevé.
+      // l'app la joint à ses deux listes (le chemin habituel fait le reste). (18 déc.) La ligne `ebay_tokens_vendu_direct` est
+      // CACHÉE au navigateur par la RLS (migration 058) : elle est servie par le serveur (`/api/ebay` `vendudirect`, SA session).
+      // Pas su ⇒ rien d'ajouté, et les deux listes partent INCOMPLÈTES avec la raison (rien démasqué) — jamais une liste vide.
       if (dataRp && l && rp) {
-        try {
-          const o = AUTH.user?.id;
-          const rows = o ? await lireTout(`owner=eq.${encodeURIComponent(o)}&id=eq.${LIGNE_VENDU_DIRECT}&select=masquer:data->masquer,retirer:data->retirer`, { strict: true }) : null;
-          if (Array.isArray(rows) && rows[0]) { const f = fusionnerVenduDirect(l, rp, rows[0], dataRp.commandesEbay); l = f.masq; rp = f.rp; }
-        } catch (_) {}
+        // `vrmEcritLignes` : la route ne fait que LIRE cette ligne — sans la déclaration, son retour viderait TOUTES les lectures
+        // partagées (src/lecturesPartagees.js) et Annonces, Achats relisaient leurs sites une 2e fois (banc budget-vitesse).
+        const lecture = await lireVenduDirect((corps) => fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify(corps), vrmEcritLignes: ['ebay_tokens_vendu_direct'] }));
+        const f = appliquerVenduDirect(l, rp, lecture, dataRp.commandesEbay); l = f.masq; rp = f.rp;
         // (18 déc., vendue-retirer-partout) Une vente vue par E-MAIL (api/_lib/vendu-retirer.js, ligne du serveur) : PROUVÉE ⇒ ses
         // annonces ailleurs rejoignent la liste (l'extension agit, ses gardes) ; vue par e-mail seulement ⇒ « pas sûr » (rien
         // d'automatique, la feuille le dit). Une vente que l'app a lue elle-même (`ventesLues`) : SA liste fait foi. Lecture ratée ⇒ rien.
