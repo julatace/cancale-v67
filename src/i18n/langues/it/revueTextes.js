@@ -242,7 +242,7 @@ export default {
   "rt.reg.part.d": "Niente da dichiarare all’URSSAF: VRM non calcola contributi.",
   "rt.reg.micro.t": "Microimprenditore",
   "rt.reg.micro.q": "Lavoratore autonomo, compravendita",
-  "rt.reg.micro.d": "VRM stima i tuoi contributi URSSAF su ciò che ricevi.",
+  "rt.reg.micro.d": "VRM stima i tuoi contributi URSSAF sui tuoi prezzi di vendita.",
   "rt.reg.soc.t": "Società",
   "rt.reg.soc.q": "SAS, SASU, SARL, EURL…",
   "rt.reg.soc.d": "Imposte e contributi oltre il fatturato: VRM non li stima.",

@@ -85,8 +85,6 @@ export default {
   "cd.inconnu.2": "Regelmäßig kaufen, um weiterzuverkaufen, ist eine gewerbliche Tätigkeit: sie wird gemeldet, zum Beispiel als Kleinunternehmen.",
   "cd.inconnu.3": "VRM kann nicht für dich wählen: die offiziellen Seiten unten erklären es, und ein Steuerberater kann entscheiden.",
   "cd.cta.titre": "Deine Verkäufe, für dich gelesen",
-  "cd.cta.sous": "{jours} Tage kostenlos testen.",
-  "cd.cta.sousOffert": "Vorerst kostenlos, ohne Karte.",
   "cd.essayer": "Automatisch ausfüllen mit VRM",
   "cd.mention": "Information, keine Steuerberatung.",
   "cd.mention.pq": "Prüfe auf den offiziellen Seiten oder bei einem Steuerberater.",

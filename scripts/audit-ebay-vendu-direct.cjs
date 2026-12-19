@@ -7,7 +7,7 @@
 //    V2 une commande que l'app a LUE (annulée comprise) n'ajoute rien : sa liste fait foi ;
 //    V3 une entrée de plus de 48 h, ou de forme fausse (id, uid, N°), n'ajoute rien ;
 //    V4 jamais en double, jamais une ligne de l'app retirée, `complet` inchangé ;
-//    V5 câblé : Comptabilite lit la ligne PROJETÉE (jamais `select=data`) et joint AVANT de publier ;
+//    V5 câblé : Comptabilite la DEMANDE au serveur (18 déc. : RLS 058, jamais lue par le navigateur) et joint AVANT de publier ;
 //    V6 aucune écriture orpheline : la ligne a un lecteur dans src/ ;
 //    M  mutations (garde 48 h retirée, commande lue ignorée) ⇒ rouge.
 //  Données INVENTÉES (dépôt public).
@@ -57,14 +57,17 @@ async function controles(fichier, silencieux = false) {
   const eff = (/listeRetirerPartout\(data\); \}[\s\S]{0,4000}?publierSiNeuf\(MASQUER_CLE, l\)/.exec(C) || [''])[0];
   d5(eff);
   function d5(e) {
-    dit(/id=eq\.\$\{LIGNE_VENDU_DIRECT\}&select=masquer:data->masquer,retirer:data->retirer/.test(e) && !/select=data[&`,]/.test(e), 'V5 la ligne est lue PROJETÉE (jamais select=data)');
-    dit(/fusionnerVenduDirect\(l, rp, rows\[0\], dataRp\.commandesEbay\)/.test(e) && e.indexOf('fusionnerVenduDirect') < e.indexOf('publierSiNeuf'), 'V5 jointe aux deux listes AVANT de les publier');
+    // (18 déc.) La RLS 058 cache `ebay_tokens*` au navigateur : la ligne est servie PROJETÉE par la route serveur
+    // (`/api/ebay` `vendudirect`, exécutée par scripts/audit-ebay-vendu-direct-serveur.cjs) ; l'app ne la lit plus elle-même.
+    dit(/lireVenduDirect\(\(corps\) => fetch\('\/api\/ebay'/.test(e) && !/select=data[&`,]/.test(e) && !/LIGNE_VENDU_DIRECT/.test(e), 'V5 la ligne est demandée au serveur (jamais lue par le navigateur, jamais select=data)');
+    dit(/appliquerVenduDirect\(l, rp, lecture, dataRp\.commandesEbay\)/.test(e) && e.indexOf('appliquerVenduDirect') < e.indexOf('publierSiNeuf'), 'V5 jointe aux deux listes AVANT de les publier');
   }
   dit(/commandesEbay = new Set\(\(ev\?\.items \|\| \[\]\)\.map/.test(C), 'V2 les commandes LUES (toutes, annulées comprises) sont passées');
   const lecteurs = [];
   const parcourir = (dir) => { for (const n of fs.readdirSync(dir)) { const p = path.join(dir, n); if (fs.statSync(p).isDirectory()) parcourir(p); else if (/\.(jsx?|mjs)$/.test(n) && /LIGNE_VENDU_DIRECT|ebay_tokens_vendu_direct/.test(fs.readFileSync(p, 'utf8'))) lecteurs.push(path.relative(R, p)); } };
   parcourir(path.join(R, 'src'));
-  dit(lecteurs.includes(path.join('src', 'ebay', 'venduDirect.js')) && lecteurs.includes(path.join('src', 'ecrans', 'Comptabilite.jsx')), 'V6 la ligne écrite par le serveur a un lecteur dans l’app (aucune écriture orpheline)', lecteurs.join(', '));
+  const A = lire('api/ebay.js');
+  dit(lecteurs.includes(path.join('src', 'ebay', 'venduDirect.js')) && /lireVenduDirect/.test(C) && /action === 'vendudirect'[\s\S]{0,400}LIGNE_VENDU_DIRECT/.test(A), 'V6 la ligne écrite par le serveur a un lecteur (route `vendudirect` → app) — aucune écriture orpheline', lecteurs.join(', '));
 
   if (!process.argv.includes('--sans-mutation')) {
     const src = fs.readFileSync(SRC, 'utf8');

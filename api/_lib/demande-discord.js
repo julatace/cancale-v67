@@ -22,6 +22,7 @@ import { rpcEquipe } from './equipe.js';
 import { profilsDesAuteurs } from './coucou.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { DISCORD_WEBHOOK_RE } from './demande-aide.js';
+import { sonnerDemandeDiscord } from './demande-discord-sonner.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
@@ -72,7 +73,7 @@ export function demandesLues(d, ouverts = {}) {
   };
 }
 
-export async function routeDemandeDiscord(req, res, { corps, qui, action, utilisateur = null, env = process.env, fetcher = fetchAvecDelai }) {
+export async function routeDemandeDiscord(req, res, { corps, qui, action, utilisateur = null, env = process.env, fetcher = fetchAvecDelai, sonner = sonnerDemandeDiscord }) {
   const dire = (code, c) => res.status(code).json(c);
   const nonInstalle = () => dire(503, { ok: false, erreur: 'non-installe', message: DEMANDE_DISCORD_NON_INSTALLE });
   const pasSu = () => dire(503, { ok: false, erreur: 'pas-su', message: PAS_SU });
@@ -122,8 +123,10 @@ export async function routeDemandeDiscord(req, res, { corps, qui, action, utilis
     const relaye = r.data.deja === true ? null : await relayer(r.data.pseudo, args.p_raison, { env, fetcher });
     return dire(200, { ok: true, relaye });
   }
+  // (18 déc., 068) Une notification chez celui qui reçoit, sans le pseudo de celui qui demande. Rien ne sonne ⇒ la demande reste faite.
+  const sonne = action === 'dd-demander' && UUID_RE.test(String(r.data.id || '')) ? await sonner(r.data.id, moi).catch(() => false) : undefined;
   const { ok: _ok, pseudo: _p, ...reste } = r.data;
-  return dire(200, { ok: true, ...reste });
+  return dire(200, { ok: true, ...reste, ...(sonne === undefined ? {} : { sonne }) });
 }
 
 export async function effacerDemandesDiscord(owner, SERVICE, sbCle) {

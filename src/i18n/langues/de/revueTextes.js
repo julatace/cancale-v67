@@ -242,7 +242,7 @@ export default {
   "rt.reg.part.d": "Nichts an die URSSAF zu melden: VRM berechnet keine Beiträge.",
   "rt.reg.micro.t": "Kleinunternehmer",
   "rt.reg.micro.q": "Selbstständig, An- und Verkauf",
-  "rt.reg.micro.d": "VRM schätzt deine URSSAF-Beiträge auf das, was du erhältst.",
+  "rt.reg.micro.d": "VRM schätzt deine URSSAF-Beiträge auf deine Verkaufspreise.",
   "rt.reg.soc.t": "Gesellschaft",
   "rt.reg.soc.q": "SAS, SASU, SARL, EURL…",
   "rt.reg.soc.d": "Steuern und Beiträge außerhalb des Umsatzes: VRM schätzt sie nicht.",

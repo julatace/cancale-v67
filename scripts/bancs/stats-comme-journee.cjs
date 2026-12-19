@@ -137,7 +137,8 @@ srv.on('error', (e) => { console.log('❌ le port ' + PORT + ' est pris (' + e.c
 srv.listen(PORT);
 
 let ko = 0, ok = 0; const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d != null && d !== '' ? ' — ' + d : '')); };
-const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e.message || e).slice(0, 300)); } };
+const SEUL = process.env.BANC_SEUL || ''; // « C » : ne joue que ce morceau (diagnostic)
+const essaie = async (nom, f) => { if (SEUL && !nom.startsWith(SEUL)) return; try { await f(); } catch (e) { dit(false, nom, String(e.message || e).slice(0, 300)); } };
 const T390 = { nom: '390', vp: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const T1512 = { nom: '1512', vp: { width: 1512, height: 950 } };
 
@@ -353,8 +354,14 @@ const attendreLu = (pg) => pg.waitForFunction(() => { const e = document.querySe
       await pg.waitForFunction(() => { const e = document.querySelector('[data-stq="vendu"]'); return e && e.getAttribute('data-stq-etat') !== 'lecture'; }, null, { timeout: 25000 }).catch(() => {});
       const r = await lire(pg);
       const txt = await pg.evaluate(() => (document.querySelector('[data-stq="vendu"]') || {}).innerText || '');
-      dit((r.vendu || {}).etat === 'passu' && !(r.vendu || {}).v, 'Vendu pas su ⇒ état « pas su », aucune valeur', JSON.stringify(r.vendu));
-      dit(!/\d\s?€/.test(txt) && /—/.test(txt), 'Vendu pas su ⇒ « — », aucun montant écrit', txt.replace(/\s+/g, ' ').slice(0, 120));
+      if (!r.vendu && process.env.BANC_CAPTURE) { await pg.screenshot({ path: require('path').join(process.env.BANC_CAPTURE, 'C-ventes-ko.png') }).catch(() => {}); console.log('  (C) écran :', (await pg.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(0, 400)); }
+      // Aucune vente lisible et rien en cache = « premier jour » pour la coque (`premierJour`, App.jsx) : le téléphone garde alors la
+      // page d'avant, dont la tuile Vendu dit déjà « — » et la raison. La règle jugée est la même sur l'une ou l'autre page.
+      const vieille = r.vendu ? null : await pg.evaluate(() => { const e = document.querySelector('[data-sv-tuile="vendu"]'); return e ? { etat: e.getAttribute('data-sv-etat'), txt: e.innerText } : null; });
+      const etat = r.vendu ? r.vendu.etat : vieille && vieille.etat;
+      const texte = r.vendu ? txt : (vieille ? vieille.txt : '');
+      dit(etat === 'passu' && !(r.vendu || {}).v, 'Vendu pas su ⇒ état « pas su », aucune valeur' + (r.vendu ? '' : ' (page du premier jour)'), JSON.stringify(r.vendu || vieille));
+      dit(!/\d\s?€/.test(texte) && /—/.test(texte) && (r.vendu || /pas pu/.test(texte)), 'Vendu pas su ⇒ « — » et la raison, aucun montant écrit', texte.replace(/\s+/g, ' ').slice(0, 120));
       dit(r.batons === 'passu' || r.batons === null, 'les bâtons ne s\'inventent pas', r.batons);
       dit(errs.length === 0, 'aucune erreur de page', errs.join(' | ').slice(0, 300));
       await ctx.close();

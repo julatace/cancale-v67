@@ -242,7 +242,7 @@ export default {
   "rt.reg.part.d": "Nothing to declare to URSSAF: VRM calculates no contributions.",
   "rt.reg.micro.t": "Micro-entrepreneur",
   "rt.reg.micro.q": "Self-employed, buying and reselling",
-  "rt.reg.micro.d": "VRM estimates your URSSAF contributions on what you receive.",
+  "rt.reg.micro.d": "VRM estimates your URSSAF contributions on your sale prices.",
   "rt.reg.soc.t": "Company",
   "rt.reg.soc.q": "SAS, SASU, SARL, EURL…",
   "rt.reg.soc.d": "Taxes and contributions beyond turnover: VRM does not estimate them.",

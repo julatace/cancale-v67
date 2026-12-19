@@ -101,7 +101,9 @@ async function ouvrir(b, vp, sombre, cas) {
     if (body.action === 'directlire') {
       if (cas.panne) return j({ ok: false, reason: 'base', error: 'Je n\'ai pas pu relire VRM.' }, 503);
       const a = etat.actif[ref];
-      return j({ ok: true, pret: cas.pret !== false, actif: a, partiel: a === null ? null : false, depuis: a ? Date.now() - 3600000 : null, recuLe: a ? DERNIERS[0].at : null, derniers: a ? DERNIERS : [] });
+      return j({ ok: true, pret: cas.pret !== false, actif: a, partiel: a === null ? null : false, depuis: a ? Date.now() - 3600000 : null, recuLe: a ? DERNIERS[0].at : null, derniers: a ? DERNIERS : [],
+        // (18 déc., ebay-direct-defaut) qui a choisi : le banc sert « vendeur » par défaut (le parcours de SON toucher)
+        choix: cas.choix !== undefined ? cas.choix : 'vendeur', essai: cas.essai || null });
     }
     if (body.action === 'directregler') {
       if (body.confirme !== true) return j({ ok: false, reason: 'confirmation', error: 'confirme' }, 400);
@@ -192,6 +194,23 @@ const petites = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-e
     await pg.screenshot({ path: path.join(CAPT, '390-indispo.png') });
     await ctx.close();
   });
+  // (18 déc., ebay-direct-defaut) Allumé PAR DÉFAUT : personne n'a choisi ⇒ « VRM l'allume dans l'heure » ; un essai raté ⇒
+  // « nouvel essai » ; allumé par VRM ⇒ « Allumé par VRM », l'interrupteur reste à SON toucher.
+  for (const [nom, cas0, attendu, texte] of [
+    ['defaut-bientot', { pret: true, actif: false, choix: null }, 'eteint', /VRM l'allume dans l'heure/],
+    ['defaut-essai', { pret: true, actif: false, choix: null, essai: { at: Date.now(), raison: 'refus' } }, 'eteint', /nouvel essai dans l'heure/],
+    ['defaut-auto', { pret: true, actif: true, choix: 'auto' }, 'actif', /Allumé par VRM/],
+  ]) {
+    await essaie(nom, async () => {
+      const { ctx, pg } = await ouvrir(b, vp, nom === 'defaut-auto', cas0);
+      await attendre(pg, `[data-edirect="${attendu}"]`);
+      await pg.locator('[data-edirect]').first().scrollIntoViewIfNeeded();
+      const t = await pg.evaluate(() => { const e = document.querySelector('[data-edirect]'); return { choix: e.getAttribute('data-edirect-choix'), texte: e.innerText, inter: (e.querySelector('[data-edirect-interrupteur]') || { getAttribute: () => null }).getAttribute('data-edirect-interrupteur') }; });
+      dit(texte.test(t.texte) && t.choix === (cas0.choix || '') && t.inter === (attendu === 'actif' ? '1' : '0'), nom + ' : la ligne dit ce que VRM fait (allumé par défaut)', JSON.stringify(t).slice(0, 200));
+      await pg.screenshot({ path: path.join(CAPT, '390-' + nom + '.png') });
+      await ctx.close();
+    });
+  }
   await essaie('pas-lues', async () => {
     const { ctx, pg } = await ouvrir(b, vp, true, { pret: true, actif: true, pasLues: true });
     await attendre(pg, '[data-ebay-argent-recu]');
