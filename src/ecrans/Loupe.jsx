@@ -4,6 +4,7 @@ import { motsVendeur } from '../profilVendeur.js';
 import { tr, localeCourante } from '../i18n/index.js';
 import { C, commandeEbayEngagee, etapeVente, lbcAnnulee, lbcEuro, lbcFinalisee, prixCourt, rechercheParNumero, PhotoVinted, orderPhoto, Icon } from '../App.jsx';
 import { etapeMotVc } from '../../api/_lib/vestiaire-regle.js';
+import { motEtatVente } from '../ventesEcran.js';   // (18 déc., chasse-defauts-suite) « À expédier » s'écrit « À envoyer », comme Ventes
 import { titreTaille } from '../natif/v4.jsx';
 import { CompteV4 } from '../natif/CompteV4.jsx';
 import { MarqueSite } from '../plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) la case du site : la marque unique   // (9 déc., v4) « Modèle · taille »
@@ -72,7 +73,7 @@ function ToutSurLeNumero({ q, achatDuNum = null, numData, comptes, onNav, onStoc
     ...rn.annoncesEbay.map((a) => ligne('ea' + a.itemId, { 'data-tout-annonce-ebay': String(a.itemId) }, a.title || 'Annonce eBay', 'En vente sur eBay', () => onNav('ebay_annonces'), null, null, 'ebay')),
   ];
   const lignesVente = [
-    ...vinted.map((o) => { const etape = `${etapeVente(o, { poste: (x) => !!shipDone[String(x.transaction_id)] }).label}${o.date ? ' · ' + jour(o.date) : ''}`; const meme = !!o.title && o.title === tete.titre;
+    ...vinted.map((o) => { const etape = `${motEtatVente(etapeVente(o, { poste: (x) => !!shipDone[String(x.transaction_id)] }).label)}${o.date ? ' · ' + jour(o.date) : ''}`; const meme = !!o.title && o.title === tete.titre;
       return ligne('v' + o._tx, { 'data-tout-vente': 'vinted', 'data-tout-tx': o._tx }, meme ? 'Vente Vinted' : (o.title || '(sans titre)'), meme ? etape : `Vente Vinted · ${etape}`, () => onNav('cat_ventes', { type: 'vente', tx: String(o._tx) }), meme ? 'bag' : null); }),
     ...lbc.map((v) => ligne('l' + v._id, { 'data-tout-vente': 'leboncoin' }, v.title || '(sans titre)', `Vente Leboncoin · ${lbcAnnulee(v) ? 'annulée' : lbcFinalisee(v) ? 'finalisée' : 'en cours'}${v.price != null ? ' · ' + lbcEuro(v.price) : ''}`, () => onNav('plat_leboncoin'))),
     ...ebay.map((c) => ligne('e' + c.orderId, { 'data-tout-vente': 'ebay' }, ((c.lineItems || [])[0] || {}).title || 'Commande eBay', `Vente eBay · ${commandeEbayEngagee(c) ? 'payée' : 'annulée ou remboursée'}${c.creationDate ? ' · ' + jour(c.creationDate) : ''}`, () => onNav('ebay_ventes'))),

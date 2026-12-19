@@ -208,7 +208,11 @@ async function ouvrir(b, vp, tab, attendre, frappe, opts = {}) {
     await new Promise((r) => setTimeout(r, delai));
     return route.fulfill({ status: rep.status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', ...(rep.headers || {}) }, body });
   });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true,"devices":1}' }));
+  // (18 déc., ebay-vendu-direct) `/api/ebay` action `vendudirect` servie dans SA forme (aucune vente directe rangée : `direct:null`) —
+  // la réponse générique ci-dessous serait lue « pas su » et publierait des listes « vendue ailleurs » incomplètes.
+  await pg.route('**/api/**', (r) => { let a = ''; try { a = JSON.parse(r.request().postData() || '{}').action || ''; } catch (_) { a = ''; }
+    if (/\/api\/ebay(?:\?|$)/.test(r.request().url()) && a === 'vendudirect') return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"direct":null}' });
+    return r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true,"devices":1}' }); });
   // (19 nov., capacite-3000) `opts.pendant(pg, t0)` : ce qu'un banc observe PENDANT l'ouverture
   // (captures en série du banc chargement-propre). Lancé avant le chargement, jamais attendu ici.
   // (25 nov., mise-a-jour-auto) Des routes du banc posées AVANT la page (elles passent devant celles-ci : Playwright

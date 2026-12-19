@@ -70,7 +70,11 @@ const fichierDe = (url) => {
   return p;
 };
 const srv = http.createServer((q, r) => {
-  let f = fichierDe(q.url);
+  // (18 déc.) Comme Vercel : un FICHIER présent est servi d'abord, les réécritures ne jouent qu'ensuite — sinon
+  // `/assets/(.*)` (17 déc., morceau absent ⇒ 404) renvoyait chaque morceau en HTML et la page restait au chargement.
+  const brut = decodeURIComponent(q.url.split('?')[0].split('#')[0]);
+  const direct = brut !== '/' && path.extname(brut) && fs.existsSync(path.join(DIST, brut)) && path.join(DIST, brut).startsWith(DIST);
+  let f = direct ? brut : fichierDe(q.url);
   if (f === '/' || !path.extname(f)) f = '/index.html';
   const p = path.join(DIST, f);
   if (!p.startsWith(DIST) || !fs.existsSync(p)) { r.writeHead(404); return r.end('nope'); }
@@ -184,10 +188,16 @@ async function controlesRendu(nav, nom, opt, S) {
     dit(variante === (opt.mobile ? 'tactile' : 'souris'), `${nom} : le prérequis parle à ${opt.mobile ? 'un téléphone' : 'un ordinateur'}`, `variante ${variante}`);
     const cta = await visibleDansEcran(pg, '[data-section="hero"] [data-cta="inscription"]');
     dit(cta && cta.bottom <= H && cta.top >= 0, `${nom} : « Essayer gratuitement » (data-cta=inscription) est dans le premier écran`, cta ? `${Math.round(cta.top)}–${Math.round(cta.bottom)}` : 'absent');
+    // (18 déc., revue des experts, B4) La page disait « 3 jours gratuits » en haut et « Gratuit pour l'instant · Ensuite, 3 jours
+    // d'essai » plus bas, Pro « bientôt », Solo « +3 €/compte · bientôt ». UNE phrase (src/offrePublique.js) : l'essai, « sans carte »
+    // tant qu'ACCES_OFFERT, puis le prix Solo des CGV ; jamais « gratuit pour l'instant », « bientôt », ni supplément par compte.
     const offert = S.reglages.ACCES_OFFERT;
-    const off = await pg.evaluate(() => ({ a: document.querySelectorAll('[data-acces-offert]').length, carte: document.querySelectorAll('[data-sans-carte]').length }));
-    if (offert === 'true') dit(off.a > 0 && off.carte > 0, `${nom} : ACCES_OFFERT = true → « Gratuit pour l'instant » et « Aucune carte bancaire »`, JSON.stringify(off));
-    else dit(off.a === 0 && off.carte === 0, `${nom} : ACCES_OFFERT ≠ true → ni « gratuit », ni « aucune carte »`, JSON.stringify(off));
+    const off = await pg.evaluate(() => ({ a: document.querySelectorAll('[data-acces-offert]').length, carte: document.querySelectorAll('[data-sans-carte]').length,
+      essai: (document.querySelector('[data-offre-essai]') || {}).innerText || '', page: (document.querySelector('[data-accueil]') || document.body).innerText.replace(/\s+/g, ' ') }));
+    if (offert === 'true') dit(off.carte > 0, `${nom} : ACCES_OFFERT = true → « Aucune carte bancaire »`, JSON.stringify({ carte: off.carte }));
+    else dit(off.carte === 0, `${nom} : ACCES_OFFERT ≠ true → « aucune carte » jamais dit`, JSON.stringify({ carte: off.carte }));
+    dit(off.a === 0 && !/pour l.instant|bient[oô]t|par compte de plus/i.test(off.page), `${nom} : ni « Gratuit pour l'instant », ni « bientôt », ni supplément par compte (B4)`, (off.page.match(/.{0,30}(pour l.instant|bient[oô]t|par compte de plus).{0,30}/i) || [''])[0]);
+    dit(new RegExp(`^${S.essaiCgv} jours gratuits, ${offert === 'true' ? 'sans carte, ' : ''}puis ${S.prixCgv}\\s*€/mois$`).test(off.essai.replace(/\s+/g, ' ').trim()), `${nom} : une phrase pour l'offre : ${S.essaiCgv} jours gratuits, puis ${S.prixCgv} €/mois`, off.essai);
 
     // Les images du premier écran seulement, avant tout défilement.
     await pg.waitForTimeout(600);

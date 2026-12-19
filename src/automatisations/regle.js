@@ -102,7 +102,7 @@ export function etatAutomatisme(a, { load, comptes = [], serveur = null } = {}) 
 //   refus    : articles avec un seuil de refus
 //   paliers  : articles avec un plancher (prix mini, sinon achat + 10 %)            — sans plancher, aucune contre-offre
 //   baisse   : articles avec un plancher                                              — sans plancher, aucune baisse
-//   masquer / retirer : annonces en jeu dans la liste publiée
+//   masquer / retirer : annonces en jeu dans la liste publiée ; `pasSu` (18 déc.) : la vente eBay en direct pas relue ⇒ « — »
 // `null` = pas su (fiches illisibles).
 export function effetAutomatisme(a, { load } = {}) {
   if (!a || typeof load !== 'function') return null;
@@ -115,12 +115,12 @@ export function effetAutomatisme(a, { load } = {}) {
   if (a.cle === 'offres') return { n: avecMini, sur: F.length, k: 'mini' };
   if (a.cle === 'refus') return { n: F.filter((f) => centimesPoses(f.refuse) != null).length, sur: F.length, k: 'refus' };
   if (a.cle === 'paliers' || a.cle === 'baisse') return { n: avecPlancher, sur: F.length, k: 'plancher' };
-  if (a.cle === 'masquer') { const l = lireSur(load, 'vinted_masquer_ailleurs', null); return l === undefined ? null : { n: l && Array.isArray(l.items) ? l.items.length : 0, k: 'liste' }; }
+  if (a.cle === 'masquer') { const l = lireSur(load, 'vinted_masquer_ailleurs', null); return l === undefined ? null : { n: l && Array.isArray(l.items) ? l.items.length : 0, k: 'liste', ...(l && l.pasSu ? { pasSu: true } : {}) }; }
   if (a.cle === 'retirerLbc' || a.cle === 'retirerVc') {
     const l = lireSur(load, 'vrm_retirer_partout', null); if (l === undefined) return null;
     const site = a.cle === 'retirerLbc' ? 'leboncoin' : 'vestiaire';
     const items = l && Array.isArray(l.items) ? l.items : [];
-    return { n: items.filter((x) => x && (x.site === site || (Array.isArray(x.cibles) && x.cibles.some((c) => c && c.site === site)))).length, k: 'liste' };
+    return { n: items.filter((x) => x && (x.site === site || (Array.isArray(x.cibles) && x.cibles.some((c) => c && c.site === site)))).length, k: 'liste', ...(l && l.pasSu ? { pasSu: true } : {}) };
   }
   return null;
 }

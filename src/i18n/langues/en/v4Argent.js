@@ -5,7 +5,7 @@ export default {
   "v4a.dec.titreSans": "To declare",
   "v4a.dec.cotis": "contributions {m} · {taux} %",
   "v4a.dec.aiDeclare": "I declared {mois}",
-  "v4a.dec.aDater": "Sales to date",
+  "v4a.dec.aDater": "Sales with no payment date",
   "v4a.dec.aDaterEnCours": "Reading in progress",
   "v4a.dec.plafond": "Micro ceiling",
   "v4a.dec.causeStatut": "Choose your status to work this out.",

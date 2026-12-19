@@ -101,3 +101,65 @@ export function dernieresDuSite(pub, site, maintenant = Date.now()) {
   const L = pub.parSite[site];
   return Array.isArray(L) ? L.filter((l) => l && l.cle).slice(0, 4) : [];
 }
+
+// ── (18 déc. soir, « les cases Achats et Annonces ont l'air vides ») LES VIGNETTES D'UNE CASE : les photos de SES articles, LUES
+// dans ce que l'app a déjà (le dressing capté, les achats captés, les annonces Leboncoin) — jamais une photo devinée ni rapprochée
+// par ressemblance : chaque photo est celle de l'article lu lui-même. Trois états (§5) : `undefined` on lit · `null` pas su (aucune
+// lecture n'a répondu) · la liste (3 au plus, sans doublon, adresses https seulement ; [] = rien à montrer).
+//   lectures : [{ ok, items }] (une par compte) · photoDe(item) → adresse · garder(item) → bool · trier(a, b) → ordre.
+export const PHOTOS_CASE_MAX = 3;
+const adresseSure = (u) => (typeof u === 'string' && u.length <= 2000 && /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : '');
+export function apercuPhotos(lectures, photoDe, { garder = null, trier = null } = {}) {
+  if (!Array.isArray(lectures) || typeof photoDe !== 'function') return null;
+  const lues = lectures.filter((r) => r && r.ok && Array.isArray(r.items));
+  if (!lues.length) return null;
+  let tous = [];
+  for (const r of lues) for (const it of r.items) { if (it && (!garder || garder(it))) tous.push(it); }
+  if (trier) tous = tous.slice().sort(trier);
+  const vus = new Set(), out = [];
+  for (const it of tous) {
+    let u = ''; try { u = adresseSure(photoDe(it)); } catch (_) { u = ''; }
+    if (!u || vus.has(u)) continue;
+    vus.add(u); out.push(u);
+    if (out.length >= PHOTOS_CASE_MAX) break;
+  }
+  return out;
+}
+
+// La pile d'une case Achats : les achats que Vinted dit « au point relais » quand la case compte des retraits ; sinon (0 ou pas su)
+// les derniers achats — jamais des photos d'achats quelconques sous « 3 à retirer » (elles diraient : ce sont ceux-là).
+export function pileAchats(n, ap) {
+  if (!ap) return ap === null ? null : undefined;
+  if (Number.isFinite(n) && n > 0) return ap.relais;
+  return ap.derniers;
+}
+
+// (18 déc. soir, revue des planches) Combien d'articles d'une lecture passent `garder` (un par identifiant : la même commande lue
+// sur deux lectures ne compte qu'une fois). Rien lu ⇒ null (pas su), jamais 0.
+export function compterLues(lectures, garder, idDe) {
+  if (!Array.isArray(lectures)) return null;
+  const lues = lectures.filter((r) => r && r.ok && Array.isArray(r.items));
+  if (!lues.length) return null;
+  const vus = new Set(); let sansId = 0;
+  for (const r of lues) for (const it of r.items) {
+    if (!it || (garder && !garder(it))) continue;
+    let id = ''; try { id = idDe ? String(idDe(it) ?? '') : ''; } catch (_) { id = ''; }
+    if (id) vus.add(id); else sansId++;
+  }
+  return vus.size + sansId;
+}
+// La case Achats (direction A) : son nombre, sa ligne et sa pile. Le nombre publié (`vrm_colis_retirer`) d'abord ; sinon, quand la
+// lecture des achats en voit AU POINT RELAIS, leur nombre (les photos montrées en sont : on sait combien) ; sinon « — », et les
+// photos des derniers achats se disent pour ce qu'elles sont (« Derniers achats »), jamais comme des articles à retirer.
+export function caseAchats(n, ap) {
+  if (Number.isFinite(n)) {
+    const photos = pileAchats(n, ap);
+    return { nombre: n, photos, derniers: n === 0 && Array.isArray(photos) && photos.length > 0 };
+  }
+  if (ap && Number.isFinite(ap.relaisN) && ap.relaisN > 0) return { nombre: ap.relaisN, photos: ap.relais, source: 'relais' };
+  const photos = pileAchats(n, ap);
+  return { nombre: n, photos, derniers: Array.isArray(photos) && photos.length > 0 };
+}
+
+// Le bloc d'identité : les comptes Leboncoin / Vestiaire dont l'extension a LU le pseudo (jamais un compte « non identifié » nommé).
+export const comptesIdentifies = (liste) => (Array.isArray(liste) ? liste.filter((c) => c && !c.nonIdentifie) : null);

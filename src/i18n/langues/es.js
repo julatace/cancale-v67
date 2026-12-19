@@ -69,6 +69,7 @@ import ecran_accessibilite from './es/accessibilite.js';   // (17 nov.) audit d'
 import ecran_groupes from './es/groupes.js';   // (17 nov.) Communauté → Groupes : créer en trois étapes, le coucou
 import ecran_groupesPro from './es/groupesPro.js';   // (1er déc.) Communauté → Groupes « pro » : création en quatre étapes, membres, classement, analyses
 import ecran_demandeDiscord from './es/demandeDiscord.js';   // (18 déc.) Communauté : « Veux-tu m’ajouter sur Discord ? »
+import ecran_communauteSuite from './es/communauteSuite.js';   // (18 déc.) Communauté : palmarès, groupe créé
 import ecran_suivi_vente from './es/suiviVente.js';
 import ecran_aidant from './es/aidant.js';   // (16 nov.) partager le stock avec un aidant
 import ecran_envois from './es/envois.js';   // (24 nov.) le suivi d’un envoi, « Mes envois »   // (16 nov.) le suivi des colis vendus
@@ -340,6 +341,7 @@ export default {
   ...ecran_groupes,
   ...ecran_groupesPro,
   ...ecran_demandeDiscord,
+  ...ecran_communauteSuite,
   ...ecran_aidant,
   ...ecran_perso,
   ...ecran_ventesVerre,
@@ -659,12 +661,13 @@ export default {
   "reglages.mdp.codeDemande": "Se necesita un código recibido por correo. Toca «Recibir el código».",
   "auth.champ.prenom": "Nombre",
   "auth.champ.prenomPlaceholder": "¿Cómo te llamamos?",
-  "auth.confirmer.apres": " con el código que recibirás por e-mail.",
-  "auth.confirmer.avant": "Tras registrarte, ",
+  "auth.confirmer.apres": " con un código por e-mail.",
+  "auth.confirmer.avant": "Después, ",
   "auth.confirmer.gras": "confirma tu dirección",
   "auth.creerCompte": "Crear una cuenta",
   "auth.exemple": "Descubrir con ejemplos",
-  "auth.exemple.note": "¿Aún sin cuenta? Mira VRM lleno. No se guarda nada.",
+  "auth.exemple.note": "¿Aún sin cuenta?",
+  "auth.exemple.pourquoi": "Datos inventados, para mirar. No se guarda nada.",
   "exemple.bandeau.aria": "Modo ejemplo",
   "exemple.bandeau.etiquette": "Ejemplo",
   "exemple.bandeau.titre": "Ejemplo — datos inventados",
@@ -779,7 +782,8 @@ export default {
   "auth.sansCompte.creer": "Crear una cuenta nueva con {nom}",
   "auth.sansCompte.texte": "Inicia sesión primero y luego vincula {nom} en tu perfil.",
   "auth.sansCompte.titre": "Ninguna cuenta VRM vinculada a este {nom}.",
-  "auth.sous.cloisonne": "Tus datos (anuncios, stock, contabilidad) solo serán visibles para ti.",
+  "auth.sous.cloisonne": "Tus datos solo los ves tú.",
+  "auth.sous.cloisonne.pourquoi": "Tus anuncios, tu stock y tu contabilidad: el servidor separa cada cuenta, nadie más los ve.",
   "auth.sous.newpw": "Elige una nueva, seguirás conectado.",
   "auth.sous.pasCloisonne": "Atención: la separación de datos aún no está activada en la base. Una cuenta creada ahora abre la MISMA tienda — resérvala para ti.",
   "auth.sous.reset": "Te enviamos un enlace para elegir una nueva.",

@@ -25,5 +25,17 @@ export default {
   "esc.r.republier": "Republier : ouvre Aujourd’hui pour les relire.",
   "esc.r.messagesAutre": "Messages : VRM ne compte pas encore les non lus de ce site.",
   "esc.passu": "pas su",
-  "esc.lecture": "lecture en cours"
+  "esc.lecture": "lecture en cours",
+  // (18 déc.) l’identité des espaces de site — src/ecrans/IdentiteSite.jsx
+  "esc.ajour": "à jour",
+  "ids.enligne": {"one": "article en ligne", "other": "articles en ligne"},
+  "ids.passu": "Pas encore lu",
+  "ids.passu.ouvrir": "Ouvre tes annonces sur {site}",
+  "esc.i.relire": "Touche pour relire",
+  "esc.i.pasLu": "Pas encore lu",
+  "esc.i.derniersAchats": "Derniers achats",
+  "esc.voir": "Voir la liste",
+  "esc.a.annonces": {"one": "{n} photo : ta dernière annonce", "other": "{n} photos : tes dernières annonces"},
+  "esc.a.relais": {"one": "{n} photo : un achat au point relais", "other": "{n} photos : tes achats au point relais"},
+  "esc.a.achats": {"one": "{n} photo : ton dernier achat", "other": "{n} photos : tes derniers achats"}
 };
