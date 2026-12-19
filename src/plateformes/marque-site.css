@@ -98,3 +98,30 @@
 @layer vrm-natif {
   .n-fsc-plusieurs { margin: 2px 0 8px; padding: 0; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--n-v3-gris, var(--n-encre-2)); }
 }
+
+/* ── (19 déc.) LE BADGE D'UN SITE — Julien : « le petit logo Vinted, le petit rond dégueulasse, mal centré, c'est moche » ────────
+   Avant : la marque dans une boîte 1,5 × plus large que haute (24 × 16), posée sur une « tuile » peinte par une ombre de 3 px
+   (v3.css, 17 déc.) — un rectangle aux coins de 4 px où le V étroit flottait à gauche du centre. Ici UN carré de côté fixe (l'échelle
+   14 · 16 · 20 · 24), rayon 30 %, la marque centrée à sa taille optique (src/plateformes/marques.js `BADGE`).
+   Deux styles, choisis à la racine (une décision de Julien, sur la planche) :
+     · « tuile » (défaut) : un voile de l'encre à 11 % (lisible sur la page comme sur une carte), un filet de 0,5 px, la marque à l'encre ;
+     · « mono » (`html[data-vrm-badges="mono"]`) : aucune tuile, la marque à l'encre secondaire.
+   Dans une puce, un bouton choisi ou une pilule, le badge perd sa tuile : la puce est déjà la tuile, la marque prend son encre. */
+@layer vrm-natif {
+  html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="badge"] { flex: 0 0 auto !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
+    border-radius: 30% !important; background-color: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 11%, transparent) !important;
+    box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 9%, transparent) !important; color: var(--n-v3-encre, var(--n-encre)) !important; margin-inline: 0 !important; }
+  html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="badge"][data-ms-taille="12"] { width: 12px !important; height: 12px !important; }
+  html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="badge"][data-ms-taille="14"] { width: 14px !important; height: 14px !important; }
+  html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="badge"][data-ms-taille="16"] { width: 16px !important; height: 16px !important; }
+  html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="badge"][data-ms-taille="20"] { width: 20px !important; height: 20px !important; }
+  html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="badge"][data-ms-taille="24"] { width: 24px !important; height: 24px !important; }
+  html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="badge"] > .vrm-ms-dessin { display: block !important; flex: none !important; }
+  /* « mono » : la marque seule, centrée dans le même carré. */
+  html[data-vrm-badges="mono"]:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="badge"] { background-color: transparent !important; box-shadow: none !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
+  /* Dans une puce, une pilule, un bouton choisi, un segment, une pastille : la puce est la tuile. */
+  html:root:root body :is(.n-contour, .n-v3-pilule, .stc-puce, .n-segmente-choix, .vrm-pastille-site, .vrm-etat-site, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .n-onglet) .vrm-marque-site.vrm-marque-site[data-ms-forme="badge"] {
+    background-color: transparent !important; box-shadow: none !important; color: inherit !important; }
+  /* Dans la méta d'une rangée : la place d'une lettre, ni marge collée ni débord. */
+  html:root:root body :is(.n-rangee, .n-ar-meta, .n-vr-meta, .n-v3-ligne-textes) .vrm-marque-site.vrm-marque-site[data-ms-forme="badge"] { margin-inline: 0 6px !important; vertical-align: middle !important; }
+}

@@ -9,6 +9,8 @@ import React from 'react';
 import './logo-site.css';
 import { MarqueSite } from '../plateformes/MarqueSite.jsx';
 
+// (19 déc.) Le style des badges (« tuile » par défaut, « mono » à essayer) : `localStorage.vrm_badges`, lu une fois, posé à la racine.
+try { if (typeof document !== 'undefined' && localStorage.getItem('vrm_badges') === 'mono') document.documentElement.setAttribute('data-vrm-badges', 'mono'); } catch (_) {}
 const SITES = new Set(['vinted', 'leboncoin', 'ebay', 'vestiaire']);
 export function LogoSite({ site, taille = 16, nom = '', serree = false }) {
   // (18 déc.) Kops et V-Tools (outils de comptes d'achat, choisis comme un site dans Achats) : leur initiale dans un carré arrondi,
@@ -19,6 +21,9 @@ export function LogoSite({ site, taille = 16, nom = '', serree = false }) {
       style={{ display: 'inline-grid', placeItems: 'center', width: t, height: t, borderRadius: Math.round(t * 0.28), border: '1.5px solid currentColor', fontSize: Math.round(t * 0.62), fontWeight: 700, lineHeight: 1, flex: 'none' }}>{site === 'kops' ? 'K' : 'V'}</span>;
   }
   if (!SITES.has(site)) return null;
-  return <MarqueSite site={site} taille={taille} nom={nom} forme={serree ? 'serree' : 'seule'} className="n-logo-site" attrs={{ 'data-site': site }}/>;
+  // (19 déc.) Le BADGE carré partout jusqu'à 24 px (rangées, pilules, colonnes, avatars) : le même dessin centré pour les quatre
+  // sites. Au-delà (une tête de site), la marque seule.
+  const t = Number(taille) || 16;
+  return <MarqueSite site={site} taille={taille} nom={nom} forme={t <= 24 ? 'badge' : serree ? 'serree' : 'seule'} className="n-logo-site" attrs={{ 'data-site': site }}/>;
 }
 export default LogoSite;

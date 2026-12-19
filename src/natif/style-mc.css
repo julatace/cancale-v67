@@ -80,3 +80,52 @@
 @layer vrm-v3 {
   html:root:root:root:root:root:root:root body .n-v4-case-u { margin-left: 0 !important; font: 600 16px/1 var(--n-police) !important; letter-spacing: 0 !important; color: var(--n-v3-gris) !important; }
 }
+
+/* ── §4 LA PUCE CHOISIE EST « COMME LES AUTRES » (19 déc.) ───────────────────────────────────────────────────────────────────
+   Julien : « c'est surtout le contour quand on sélectionne qui est moche », « il est pas comme les autres, c'est tout bête, mais
+   c'est moche ». Mesuré (banc puces-egales) : la règle de l'état choisi posait `background:` en raccourci, qui remet
+   `background-clip` à `border-box` — la choisie se peignait sur ses bordures transparentes (44 px), ses voisines sur 34 ; la pilule
+   « Tous » des sites était une bulle blanche seule parmi des logos nus, serrée (6 px de marge) ; la choisie passait en 600 et
+   élargissait sa puce (la rangée bougeait). Ici, UNE famille de puces (statuts `StatutsChoix`, sites `BarreSitesComptes`) :
+   la MÊME boîte (44 au doigt, peinte sur 34 au centre, rayon plein, 0 12px, 500 14px) ; seuls le fond et l'encre changent. */
+@layer vrm-v3 {
+  /* a · Toute puce choisie se peint au centre, comme ses voisines (jamais sur ses bordures transparentes). */
+  html:root:root:root:root:root:root:root body :is(button, [role="radio"], [role="tab"], a):is([aria-checked="true"], [aria-pressed="true"], [aria-selected="true"], .is-actif) { background-clip: padding-box !important; }
+  /* b · Les puces de statut : même graisse choisie ou non (la choisie ne pousse plus ses voisines). */
+  html:root:root:root:root:root:root:root body .stc-b .stc-puce { font-weight: 500 !important; background-clip: padding-box !important; }
+  html:root:root:root:root:root:root:root body .stc-b .stc-puce[aria-checked="true"] { background-color: var(--n-v3-actif) !important; background-clip: padding-box !important; font-weight: 500 !important; }
+  /* c · Les pilules des sites : la famille des puces de statut (fond du puits pour toutes, l'encre inversée pour la choisie). */
+  html:root:root:root:root:root:root:root body .n-fsc-sec .n-fsc-defile > .n-contour,
+  html:root:root:root:root:root:root:root body .n-fsc-sec > .n-fsc-b.n-contour {
+    box-sizing: border-box !important; height: 44px !important; min-height: 44px !important; padding: 0 12px !important; gap: 5px !important;
+    border: solid transparent !important; border-width: 5px 0 !important; border-radius: 999px !important;
+    background-color: var(--n-v3-puits) !important; background-image: none !important; background-clip: padding-box !important; box-shadow: none !important;
+    color: var(--n-v3-gris-2, var(--n-v3-gris)) !important; font: 500 14px/18px var(--n-police) !important; }
+  html:root:root:root:root:root:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif),
+  html:root:root:root:root:root:root:root body .n-fsc-sec > .n-fsc-b.n-contour.is-actif {
+    background-color: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; }
+  html:root:root:root:root:root:root:root body .n-fsc-sec .n-fsc-defile > .n-contour > .n-ad-puce-pilule,
+  html:root:root:root:root:root:root:root body .n-fsc-sec > .n-fsc-b.n-contour > .n-ad-puce-pilule {
+    display: inline-flex !important; align-items: center !important; gap: 5px !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; font: inherit !important; color: inherit !important; }
+  html:root:root:root:root:root:root:root body .n-fsc-sec .n-fsc-defile > .n-contour .n-ad-puce-n { font: 500 13px/18px var(--n-police) !important; font-variant-numeric: tabular-nums !important; color: inherit !important; opacity: .72 !important; }
+  html:root:root:root:root:root:root:root body .n-fsc-sec .n-fsc-defile > .n-contour .n-logo-site { opacity: 1 !important; color: inherit !important; }
+  /* Un site PAS LU garde son dessin au repos (aucun fond : il n'est pas un choix). */
+  html:root:root:root:root:root:root:root body .n-fsc-sec .n-fsc-defile > .n-ad-puce.n-fp-paslu { background: transparent !important; }
+  /* d · Le défilement part avec sa marge : la première puce n'est jamais coupée, ni au repos ni quand la choisie revient en vue. */
+  html:root:root:root:root:root:root:root body :is(.stc-b .stc-defile, .n-fsc-sec .n-fsc-defile) { scroll-padding-inline: 16px !important; }
+  /* e · Le rail (segmenté de 2 à 5 choix) : même graisse choisie ou non. */
+  html:root:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"]:is([data-n-seg-nb="2"], [data-n-seg-nb="3"], [data-n-seg-nb="4"], [data-n-seg-nb="5"]) > .n-segmente-choix[aria-checked="true"] { font-weight: 500 !important; }
+  /* f · L'appui : la puce s'enfonce (0,97), aucun éclair ; le contour du CLAVIER seul (`:focus-visible`), jamais au doigt ni à la souris. */
+  html:root:root:root:root:root:root:root body :is(.stc-b .stc-puce, .n-fsc-sec .n-contour, .n-segmente-choix) { transition: transform 100ms cubic-bezier(.23, 1, .32, 1), background-color 160ms ease-out, color 160ms ease-out !important; }
+  html:root:root:root:root:root:root:root body :is(.stc-b .stc-puce, .n-fsc-sec .n-contour, .n-segmente-choix):active { transform: scale(.97) !important; }
+}
+/* g · Aucun éclair gris au toucher (iPhone, Orion) : la propriété s'hérite, posée une fois à la racine. */
+html, body { -webkit-tap-highlight-color: transparent; }
+/* h · Le contour du clavier SEUL : un focus venu du doigt ou de la souris (`:focus` sans `:focus-visible`) ne dessine rien. */
+@layer vrm-v3 {
+  html:root:root:root:root:root:root:root body :is(button, [role="button"], [role="radio"], [role="tab"], [role="option"], a, summary, [tabindex]):focus:not(:focus-visible) { outline: none !important; }
+  html:root:root:root:root:root:root:root body :is(.stc-b .stc-puce, .n-fsc-sec .n-contour, .n-segmente-choix):focus-visible { outline: 2px solid color-mix(in srgb, var(--n-v3-encre) 60%, transparent) !important; outline-offset: 2px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root:root:root:root:root:root:root body :is(.stc-b .stc-puce, .n-fsc-sec .n-contour, .n-segmente-choix):active { transform: none !important; }
+}

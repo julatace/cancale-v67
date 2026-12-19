@@ -16,7 +16,7 @@
 //                      jetons de VRM : la DISPOSITION du site, jamais ses couleurs ni son nom de marque au-delà du logo.
 // Aucun autre fichier ne dessine un site (scripts/audit-marque-site-unique.cjs, banc scripts/bancs/rendu-sites.cjs).
 import React from 'react';
-import { marque } from './marques.js';
+import { marque, BADGE } from './marques.js';
 import { tr, localeCourante } from '../i18n/index.js';
 import './marque-site.css';
 
@@ -49,9 +49,24 @@ function Dessin({ m, boiteL, boiteH }) {
 // Props : site, taille (sur l'échelle), forme ('seule' | 'serree' | 'tuile'), ton ('doux' : l'encre secondaire, défaut | 'encre'),
 // nom (lu par le lecteur d'écran ; sans nom la marque est décorative), className, attrs (posés sur la boîte).
 export function MarqueSite({ site, taille = 16, forme = 'seule', ton = 'doux', nom = '', className = '', attrs = null, style }) {
-  const m = marque(site);
-  if (!m) return null;
+  const m0 = marque(site);
+  if (!m0) return null;
   const t = tailleMarque(taille);
+  // (19 déc., Julien : « le petit logo Vinted, le petit rond dégueulasse, mal centré, c'est moche ») LE BADGE : un carré de côté t,
+  // rayon 30 %, la marque CENTRÉE au milieu à sa taille optique (`BADGE`) ; eBay y met sa lettre « e ». Le style (tuile ou marque
+  // seule) se règle à la racine (`html[data-vrm-badges]`, marque-site.css) : un seul dessin pour les quatre sites, partout.
+  if (forme === 'badge') {
+    const m = m0.badge ? { ...m0, vb: m0.badge.vb, elements: m0.badge.elements } : m0;
+    const o = BADGE[site] || { h: 0.6, l: 0.6 };
+    return (
+      <span className={'vrm-marque-site' + (className ? ' ' + className : '')} data-marque-site={site} data-ms-taille={t} data-ms-forme="badge" data-ms-ton={ton}
+        role={nom ? 'img' : undefined} aria-label={nom || undefined} aria-hidden={nom ? undefined : 'true'} title={nom || undefined}
+        style={{ width: t, height: t, '--ms-l': t + 'px', ...(style || {}) }} {...(attrs || {})}>
+        <Dessin m={{ ...m, echelle: 1 }} boiteL={t * o.l} boiteH={t * o.h}/>
+      </span>
+    );
+  }
+  const m = m0;
   const tuile = forme === 'tuile';
   // « serree » (dans une pilule, une pastille, une ligne de texte) : la boîte prend la largeur naturelle de la marque,
   // bornée à 1,5 × la hauteur comme « seule » (eBay garde la même lisibilité) ; « seule » garde une largeur commune
