@@ -90,7 +90,7 @@ const mesure = () => {
 const lire = (pg, k) => pg.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } }, k);
 const toucher = (pg, sel) => pg.evaluate((sel) => { const e = [...document.querySelectorAll(sel)].find((x) => x.getClientRects().length); const b = e && (e.matches('button') ? e : e.querySelector('button') || e); if (b) { b.scrollIntoView({ block: 'center' }); b.click(); return true; } return false; }, sel);
 async function montrerFinalises(pg) {
-  await toucher(pg, '[data-av-pastille="finalises"]');
+  await toucher(pg, '[data-av-pastille="termines"]');
   return attendre(pg, (tx) => !!document.querySelector(`[data-av-tuile="${tx}"]`), 20000, TX_A);
 }
 async function ouvrirLot(pg, tx) {
@@ -109,7 +109,7 @@ const fermerFeuille = async (pg) => { await pg.keyboard.press('Escape').catch(()
       console.log(`\n── Suivi des lots · ${W} · ${theme}`);
       const A = await ouvrir(nav, { W: tel ? 390 : 1512, sombre, b: baseLots(), url: '/?tab=achats', dsf: DSF });
       const pg = A.pg;
-      await attendre(pg, () => !!document.querySelector('[data-av-pastille="finalises"]'), 45000);
+      await attendre(pg, () => !!document.querySelector('[data-av-pastille="termines"]'), 45000);
       dit(await montrerFinalises(pg), 'Achats (Finalisés) montre le lot');
       // R — la rangée.
       await attendre(pg, (tx) => { const r = document.querySelector(`[data-av-tuile="${tx}"]`); return !!r && r.getAttribute('data-achat-lot-suivi') === 'lu' && /4\/4/.test(r.textContent || ''); }, 40000, TX_A);

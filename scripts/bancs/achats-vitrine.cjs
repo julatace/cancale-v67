@@ -83,7 +83,7 @@ function base(cas) {
       // Achats (le geste du téléphone), puis la tuile.
       const versRoute = async () => {
         // (10 déc., trois états) En route vit dans « En cours » (après les colis à retirer).
-        await pg.locator('[data-av-pastille="cours"]').first().click(); await pg.waitForTimeout(400);
+        await pg.locator('[data-av-pastille="retirer"]').first().click(); await pg.waitForTimeout(400);
       };
       await ouvrirFiltre();
       const mesurer = () => pg.evaluate(() => {
@@ -106,8 +106,8 @@ function base(cas) {
       const m = await mesurer();
       if (tel) {
         // (10 déc., trois états) Les colis à retirer vivent EN TÊTE de « En cours » (la case de départ) : y être, puis relire.
-        await pg.locator('[data-av-pastille="cours"]').first().click();
-        const page = await pg.waitForSelector('[data-av][data-av3-page="cours"]', { timeout: 8000 }).then(() => true).catch(() => false);
+        await pg.locator('[data-av-pastille="retirer"]').first().click();
+        const page = await pg.waitForSelector('[data-av][data-av3-page="retirer"]', { timeout: 8000 }).then(() => true).catch(() => false);
         J.dit(nom, 'V2c au téléphone, la case « En cours » montre les colis à retirer', page);
         await pg.waitForTimeout(400);
         const m2 = await mesurer();
@@ -119,7 +119,8 @@ function base(cas) {
         J.dit(nom, 'V2b « N à relier à une vente » est une rangée sous la liste (un toucher)', m.relier > 0 ? m.relierRangee : !m.relierRangee, JSON.stringify({ r: m.relier, l: m.relierRangee }));
       }
       // (10 déc., Julien : « un achat finalisé, achat en cours et achat annulé ») trois cases, au téléphone comme à l'ordinateur.
-      J.dit(nom, 'V2 trois cases (En cours · Finalisés · Annulés), chacune LE nombre de la vitrine, la somme = le total', m.past.length === 3 && m.past.map((x) => x.cle).join() === 'cours,finalises,annules' && pn('cours') === m.cours && pn('finalises') === m.finalises && pn('annules') === m.annules && Number(m.cours) + Number(m.finalises) + Number(m.annules) === Number(m.total), JSON.stringify({ past: m.past, t: m.total }));
+      // (19 déc. soir, mis à jour : les cases deviennent les onglets de src/achats/ongletsAchats.js ; la somme reste le total.)
+      J.dit(nom, 'V2 les onglets (À retirer · En route · À confirmer · Terminés · Annulés), chacun SON nombre, la somme = le total', /^retirer,route,confirmer,termines,annules(,retours)?$/.test(m.past.map((x) => x.cle).join()) && m.past.reduce((t, x) => t + Number(x.n || 0), 0) === Number(m.total), JSON.stringify({ past: m.past, t: m.total }));
       J.dit(nom, 'V3 « À retirer » = le nombre publié pour le widget (un seul nombre)', m.pub != null && Number(m.retirer) === m.pub, JSON.stringify({ vitrine: m.retirer, publie: m.pub }));
       const attendu = { aucun: 0, un: 1, plusieurs: 3, depasse: 1, sites: 3 }[cas];
       J.dit(nom, `V3b ${attendu} colis à retirer`, Number(m.retirer) === attendu, m.retirer);
@@ -219,13 +220,13 @@ function base(cas) {
             carteArgent: !!document.querySelector('[data-rv-court], [data-retours-anciens]') };
         }, bb.arTx);
         J.dit(nom, 'AR1 le reparti, le reparti sans prix et l’annulé sont dans « Annulés et retours », chacun SA sorte', ar.ici && /^retour:/.test(ar.retour) && /^retour:/.test(ar.sansPrix) && ar.annule === 'annule:rembourse', JSON.stringify(ar));
-        await pg.locator('[data-av-pastille="cours"]').first().click().catch(() => {}); await pg.waitForTimeout(400);
+        await pg.locator('[data-av-pastille="retirer"]').first().click().catch(() => {}); await pg.waitForTimeout(400);
         const enRoute = await pg.evaluate((T) => ({ n: document.querySelectorAll('[data-av] [data-av-tuile], [data-av] [data-av-rangee]').length, l: Object.values(T).filter((tx) => document.querySelector(`[data-av] [data-av-tuile="${tx}"], [data-av] [data-av-rangee-tx="${tx}"]`)) }), bb.arTx);
         J.dit(nom, 'AR2 aucun n’est dans En cours (ni à retirer, ni en route)', enRoute.n > 0 && enRoute.l.length === 0, JSON.stringify({ r: enRoute }));
         await pg.locator('[data-av-pastille="annules"]').first().click().catch(() => {}); await pg.waitForTimeout(400);
         J.dit(nom, 'AR3 un prix pas lu ⇒ « au moins … à revenir » (31 € sus)', ar.auMoins === '1' && ar.eur === '3100' && /au moins/.test(ar.texte), JSON.stringify({ a: ar.auMoins, e: ar.eur, t: ar.texte }));
         J.dit(nom, 'AR4 à sa place : la case « Annulés » (10 déc.), plus de carte « Argent à revenir » ni de lien des remboursés', ar.place === 'case-annules' && !ar.carteArgent, JSON.stringify({ p: ar.place, c: ar.carteArgent }));
-        await pg.locator('[data-av-pastille="cours"]').first().click().catch(() => {}); await pg.waitForTimeout(400);
+        await pg.locator('[data-av-pastille="retirer"]').first().click().catch(() => {}); await pg.waitForTimeout(400);
         if (SHOTS) { await pg.evaluate(() => { const b = document.querySelector('[data-ar]'); if (b) b.scrollIntoView({ block: 'center' }); }); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `achats-vitrine-${vue}-annules-retours.png`) }); }
       }
       if (cas === 'un') {

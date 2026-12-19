@@ -267,7 +267,9 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // vide pendant qu'un colis attend).
   const O = React.useMemo(() => partagerOnglets(P), [P]);
   const [choixVisite, setChoixVisite] = React.useState(null);
-  const vue = ongletOuvert(choixVisite, O.n);
+  // Tant que les colis ne sont pas lus (`nCours` null), « À retirer » montre SON attente ; lus, la règle choisit (au plus un passage,
+  // jamais un aller-retour : banc achats-trois-etats T2).
+  const vue = choixVisite || (nCours == null ? 'retirer' : ongletOuvert(null, O.n));
   const [voir, setVoir] = React.useState(PAR_PAGE);
   // (17 déc., ci-vrai-design D1) « À vérifier » replié par défaut — sauf quand il n'y a RIEN de compté à retirer : un achat au point
   // relais dont le code n'est pas lu n'était plus montré nulle part (le lien « À retirer » des notifications arrivait sur un écran

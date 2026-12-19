@@ -357,7 +357,7 @@ async function jouerGlisse(pg, onglet) {
   const pb = [];
   const attr = onglet === 'ventes' ? 'data-vn-glisse' : 'data-av-glisse';
   await pg.evaluate(() => { window.__glisse = []; window.addEventListener('vrm:v4-glisse-fait', (e) => window.__glisse.push(String(e.detail || ''))); });
-  if (onglet === 'achats') { await pg.click('[data-av3-tuile="cours"]').catch(() => {}); await pg.waitForTimeout(600); }   // (10 déc.) les colis à retirer en tête d'« En cours »
+  if (onglet === 'achats') { await pg.click('[data-av3-tuile="retirer"]').catch(() => {}); await pg.waitForTimeout(600); }   // (10 déc.) les colis à retirer en tête d'« En cours »
   const n = await pg.evaluate((a) => document.querySelectorAll('[' + a + ']').length, attr);
   if (!n) return ['aucune ligne avec l’action (' + attr + ')'];
   const tous = await pg.evaluate(() => document.querySelectorAll('[data-v4-glisse]').length);
