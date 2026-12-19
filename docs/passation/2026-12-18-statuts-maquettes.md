@@ -47,3 +47,5 @@ feuille), ligne dans `src/nouveautes.js`, une ligne dans CLAUDE.md §9.
 - Hors CI, rouges AUSSI avec l'ancien dessin (même build, `FORME_DEFAUT=''`) : voir le rapport de la session
   (`ventes-quatre-cases` Q1 ⇒ « Retours et litiges » au-delà du bord, `achats-filtres*` visent l'ancienne rangée
   `[data-ac-filtres-n]`, `ventes-annulees-filtres` la rangée Sites · Comptes).
+- `ligne-transport` T3 (dans la CI : « les QUATRE statuts sur une ligne », repère `.n-cases4.vq-une-ligne`) : en B, Ventes
+  garde ses quatre statuts sur la ligne (`ligneClasse`) et « Toutes » reste le lien dessous (`toutesLigneV`) ⇒ vert.
