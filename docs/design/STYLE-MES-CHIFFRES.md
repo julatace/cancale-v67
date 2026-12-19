@@ -90,7 +90,7 @@ pour un filtre, la rangée de puces. Le rail est au moins aussi large que ses mo
 |---|---|---|
 | Aujourd'hui | En attente · Disponible : tuiles (libellé en haut, € petit) | `DuoCases` |
 | Annonces | En ligne · Brouillons · Toutes : rail | aucun |
-| Ventes | En cours · Terminées · … : rail qui défile ; À envoyer · En route (1512) : rail ; rangées inchangées | aucun |
+| Ventes | En cours · Terminées · … : déjà les puces `stc-puce` de Mes chiffres (#2274), inchangées ; À envoyer · En route (1512) : rail ; rangées inchangées | aucun |
 | Colis (`cat_bord`, dans Ventes) | idem Ventes | aucun |
 | Messages | Conversations · Favoris et Toutes · Offres · Non lues : rails | aucun |
 | Argent | Mois · Année · Déclarer : rail (téléphone) ; « Vendu en … » ne sort plus de sa carte (390) | aucun |

@@ -12,7 +12,11 @@ require('./_porte-banc.cjs');
 //    S3 aucun orange ni violet calculé sur un élément visible (teinte 15–45° ou 260–320°, saturation > 40 %) ;
 //    S4 le héros partagé (`[data-mc-heros]`) quand l'écran en a un : chiffre ≥ 40 px, graisse ≥ 700, unité plus petite et grise ;
 //    S5 une tuile partagée (`[data-mc-tuile]`) : libellé gris 13, valeur ≥ 22 px / 700, aucun contour visible ;
-//    S6 rien ne déborde horizontalement de la page (scrollWidth ≤ largeur).
+//    S6 rien ne déborde horizontalement de la page (scrollWidth ≤ largeur) ;
+//    S7 un choix exclusif de 2 à 5 cases (`Segmente` pilules) est un RAIL : la case choisie est à peine plus claire que la page
+//       (écart de luminance < 0,35), jamais la pilule pleine inversée (blanche la nuit, encre le jour) — rouge sur le code d'avant ;
+//    S8 une case `DuoCases` (`.n-v4-case`) dit son libellé AU-DESSUS de sa valeur — rouge sur le code d'avant ;
+//    S9 aucune rangée v4 (`.n-v4-r`) ne sort de sa liste (Argent 390 : « Vendu en … ») — rouge sur le code d'avant.
 //  `SHOTS=<dossier>` écrit les captures ; `BANC_DIST=…` rend un autre dist/ (avant/après) ; `ECRANS=journee,annonces,…`.
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path');
@@ -50,7 +54,11 @@ const mesure = (pg) => pg.evaluate(() => {
   }
   const heros = [...document.querySelectorAll('[data-mc-heros]')].filter(vis).map((h) => { const v = h.querySelector('[data-mc-heros-val]'); const u = h.querySelector('[data-mc-heros-val] small, [data-mc-unite]'); const cv = v && getComputedStyle(v), cu = u && getComputedStyle(u); return { taille: cv ? parseFloat(cv.fontSize) : 0, graisse: cv ? Number(cv.fontWeight) : 0, unite: cu ? parseFloat(cu.fontSize) : null }; });
   const tuiles = [...document.querySelectorAll('[data-mc-tuile]')].filter(vis).slice(0, 8).map((t) => { const l = t.querySelector('[data-mc-tuile-lib]'), v = t.querySelector('[data-mc-tuile-val]'); const cs = getComputedStyle(t); const bord = parseFloat(cs.borderTopWidth) > 0 && (rgb(cs.borderTopColor) || { a: 0 }).a > 0.05; return { lib: l ? parseFloat(getComputedStyle(l).fontSize) : 0, val: v ? parseFloat(getComputedStyle(v).fontSize) : 0, graisse: v ? Number(getComputedStyle(v).fontWeight) : 0, bord, ombre: cs.boxShadow !== 'none' }; });
-  return { fondLum: lum(fond), pleins, vives, heros, tuiles, deborde: document.documentElement.scrollWidth - innerWidth };
+  const rails = [...document.querySelectorAll('.n-segmente[data-v3-forme="pilules"]')].filter(vis).filter((g) => { const n = g.querySelectorAll(':scope > .n-segmente-choix').length; return n >= 2 && n <= 5; })
+    .map((g) => { const c = g.querySelector(':scope > .n-segmente-choix[aria-checked="true"]'); const b = c && rgb(getComputedStyle(c).backgroundColor); return b && b.a > 0.3 ? Math.abs(lum(b) - lum(fond)) : 0; });
+  const cases = [...document.querySelectorAll('.n-v4-case')].filter(vis).map((c) => { const l = c.querySelector('.n-v4-case-l'), v = c.querySelector('.n-v4-case-v'); return l && v ? Math.round(l.getBoundingClientRect().top - v.getBoundingClientRect().top) : 0; });
+  const sorties = [...document.querySelectorAll('.n-v4-rep')].filter(vis).flatMap((r) => { const R = r.getBoundingClientRect(); return [...r.querySelectorAll('.n-v4-r, .n-v4-r *')].filter((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.right > R.right + 1; }).map((e) => (e.getAttribute('data-arg-panneau') || e.tagName) + ' +' + Math.round(e.getBoundingClientRect().right - R.right)); });
+  return { fondLum: lum(fond), pleins, vives, heros, tuiles, rails, cases, sorties, deborde: document.documentElement.scrollWidth - innerWidth };
 });
 
 (async () => {
@@ -76,6 +84,9 @@ const mesure = (pg) => pg.evaluate(() => {
         dire(m.heros.every((h) => h.taille >= 40 && h.graisse >= 700 && (h.unite == null || h.unite < h.taille * 0.6)), `${v} · S4 héros : grand chiffre, unité plus petite (${JSON.stringify(m.heros)})`);
         dire(m.tuiles.every((t) => t.lib <= 14 && t.val >= 20 && t.graisse >= 700 && !t.bord && !t.ombre), `${v} · S5 tuiles : libellé 13, valeur grasse, sans contour (${JSON.stringify(m.tuiles.slice(0, 3))})`);
         dire(m.deborde <= 1, `${v} · S6 rien ne déborde (${m.deborde} px)`);
+        dire(m.rails.every((x) => x < 0.35), `${v} · S7 choix exclusifs en rail, pastille près de la page (${JSON.stringify(m.rails.map((x) => +x.toFixed(2)))})`);
+        dire(m.cases.every((x) => x < 0), `${v} · S8 cases : libellé au-dessus de la valeur (${JSON.stringify(m.cases)})`);
+        dire(!m.sorties.length, `${v} · S9 aucune rangée hors de sa liste (${m.sorties.slice(0, 3).join(' | ')})`);
       }
       if (o.erreurs && o.erreurs.length) dire(false, `${vue} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
       await o.ctx.close().catch(() => {});

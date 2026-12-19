@@ -35,7 +35,7 @@ Messages, Argent à 390 sombre, 1512 sombre, 390 clair. Constat : l'app est DÉJ
 ## Ce qui n'est PAS fait (et pourquoi)
 - Achats : refonte d'un autre agent, pas touché.
 - Ventes : les rangées de vente (titre 17 sur deux lignes) restent celles du v4 validé le 9 déc. — un changement de rangée
-  demande son avis sur la planche. (La rangée En cours · Terminées · Annulées · Retours · Toutes devient un rail qui défile.)
+  demande son avis sur la planche. (La rangée En cours · Terminées · … est déjà faite des puces `stc-puce` de Mes chiffres : inchangée.)
 - Les grands titres (34/700) restent : Mes chiffres est une page poussée (titre 22 dans sa barre), les onglets gardent le grand titre iOS.
 - Aucun nombre n'a changé de format (les centimes du héros d'Aujourd'hui restent).
 
