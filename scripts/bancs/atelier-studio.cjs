@@ -109,37 +109,68 @@ async function passe(nav, { largeur, hauteur, tactile, theme, moi = false, redui
   await page.clock.install(); await page.clock.resume();
   const nom = `S${largeur}-${theme}${reduit ? '-reduit' : ''}${moi ? '-moi' : ''}`;
   const shot = async (n) => { if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `${nom}-${n}.png`) }); };
-  // (12 déc., studio-qualite) la caméra en direct est le défaut partout (modèle de Julien) ; caméra refusée ⇒ appareil du téléphone (banc studio-qualite).
+  // (12 déc. soir, studio-qualite — Julien sur son iPhone : « Toujours le même pb de merde », la pastille ROUGE du direct) la caméra en
+  // direct à l'ORDINATEUR seulement ; sur un écran TACTILE, l'appareil photo DU TÉLÉPHONE (`<input capture>`), getUserMedia jamais
+  // appelé (src/atelier/camera.js). Le banc juge les deux : un viseur en direct revenu sur le tactile ROUGIT ici (V-natif).
   await page.goto(`http://127.0.0.1:${PORT}/?camera=1&theme=${theme}`);
   await page.waitForSelector('[data-banc-ouvrir]');
   await page.evaluate(() => window.__ouvrir({ appareil: true }));
-  // V — le viseur.
-  let pret = true; try { await page.waitForSelector('[data-stu-viseur][data-etat="pret"]', { timeout: 15000 }); } catch (_) { pret = false; }
-  dit(pret, `${nom} V le viseur plein écran s'ouvre, caméra prête`, await page.evaluate(() => { const v = document.querySelector('[data-stu-viseur]'); return v ? v.getAttribute('data-etat') : 'absent'; }));
-  if (!pret) { await shot('00-viseur-ko'); await ctx.close(); return; }
-  await page.waitForTimeout(300);
-  // (12 déc., studio-qualite — Julien : « arrête de supposer des chaussures ») AUCUN guide de vue dans le cadre, ni bande de vues.
-  const guide = await page.evaluate(() => ({ pg: document.querySelectorAll('[data-stu-viseur] [data-pg-cadre], [data-stu-viseur] .pg-cadre').length, cases: document.querySelectorAll('[data-stu-case], [data-stu-vue]').length }));
-  dit(guide.pg === 0 && guide.cases === 0, `${nom} V aucun guide de vue dans le cadre, aucune vue imposée`, guide);
-  await shot('01-viseur');
-  for (let i = 1; i <= 3; i++) {
+  if (tactile) {
+    // V (tactile) — l'appareil photo du téléphone : aucun flux, le déclencheur est un champ `capture`, chaque photo s'ajoute.
+    let natifVu = true; try { await page.waitForSelector('[data-stu-viseur][data-stu-mode="natif"]', { timeout: 15000 }); } catch (_) { natifVu = false; }
+    const etatN = await page.evaluate(() => { const v = document.querySelector('[data-stu-viseur]'); const inp = document.querySelector('[data-stu-viseur] [data-stu-natif-input]');
+      return { etat: v ? v.getAttribute('data-etat') : 'absent', mode: v ? v.getAttribute('data-stu-mode') : '', capture: inp ? inp.getAttribute('capture') : null, flux: (window.__flux || []).length, video: !!document.querySelector('[data-stu-viseur] video') }; });
+    dit(natifVu && etatN.etat === 'natif' && etatN.capture === 'environment' && etatN.flux === 0 && !etatN.video,
+      `${nom} V-natif tactile : l'appareil photo du téléphone (capture="environment"), aucun flux en direct, aucun viseur vidéo`, etatN);
+    if (!natifVu) { await shot('00-natif-ko'); await ctx.close(); return; }
+    await shot('01-natif');
+    const img = path.join(__dirname, '..', '..', 'public', 'icon-512.png');
+    for (let i = 1; i <= 3; i++) {
+      await page.setInputFiles('[data-stu-viseur] [data-stu-natif-input]', img);
+      await page.waitForFunction((n) => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === String(n), i, { timeout: 8000 });
+    }
+    const compte = await page.evaluate(() => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises'));
+    dit(compte === '3', `${nom} V trois photos du téléphone ⇒ 3 photos`, compte);
+    await page.waitForTimeout(450);
+    await shot('02-natif-3');
+    await visuels(page, nom, 'viseur', '[data-stu-viseur]');
+    // Une 4e photo s'ajoute (aucune photo jetée), comme au direct.
+    await page.setInputFiles('[data-stu-viseur] [data-stu-natif-input]', img);
+    let quatreN = true; try { await page.waitForFunction(() => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '4', null, { timeout: 8000 }); } catch (_) { quatreN = false; }
+    dit(quatreN, `${nom} V une 4e photo s'ajoute (aucune photo jetée)`);
+    await toucher(page, tactile, '[data-stu-terminer]');
+    await page.waitForSelector('[data-stu-viseur]', { state: 'detached', timeout: 8000 });
+    const fluxN = await page.evaluate(() => (window.__flux || []).length);
+    dit(fluxN === 0, `${nom} V « Terminer » : aucun flux n'a jamais été ouvert`, fluxN);
+  } else {
+    // V — le viseur.
+    let pret = true; try { await page.waitForSelector('[data-stu-viseur][data-etat="pret"]', { timeout: 15000 }); } catch (_) { pret = false; }
+    dit(pret, `${nom} V le viseur plein écran s'ouvre, caméra prête`, await page.evaluate(() => { const v = document.querySelector('[data-stu-viseur]'); return v ? v.getAttribute('data-etat') : 'absent'; }));
+    if (!pret) { await shot('00-viseur-ko'); await ctx.close(); return; }
+    await page.waitForTimeout(300);
+    // (12 déc., studio-qualite — Julien : « arrête de supposer des chaussures ») AUCUN guide de vue dans le cadre, ni bande de vues.
+    const guide = await page.evaluate(() => ({ pg: document.querySelectorAll('[data-stu-viseur] [data-pg-cadre], [data-stu-viseur] .pg-cadre').length, cases: document.querySelectorAll('[data-stu-case], [data-stu-vue]').length }));
+    dit(guide.pg === 0 && guide.cases === 0, `${nom} V aucun guide de vue dans le cadre, aucune vue imposée`, guide);
+    await shot('01-viseur');
+    for (let i = 1; i <= 3; i++) {
+      await toucher(page, tactile, '[data-stu-declencheur]');
+      await page.waitForFunction((n) => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === String(n), i, { timeout: 8000 });
+      await page.waitForTimeout(80);
+    }
+    const compte = await page.evaluate(() => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises'));
+    dit(compte === '3', `${nom} V trois prises ⇒ 3 photos`, compte);
+    await page.waitForTimeout(450);
+    await shot('02-viseur-3');
+    await visuels(page, nom, 'viseur', '[data-stu-viseur]');
+    // Reprendre la 1re vue : l'ancienne passe « En plus ».
     await toucher(page, tactile, '[data-stu-declencheur]');
-    await page.waitForFunction((n) => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === String(n), i, { timeout: 8000 });
-    await page.waitForTimeout(80);
+    let quatre = true; try { await page.waitForFunction(() => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '4', null, { timeout: 8000 }); } catch (_) { quatre = false; }
+    dit(quatre, `${nom} V une 4e prise s'ajoute (aucune photo jetée)`);
+    await toucher(page, tactile, '[data-stu-terminer]');
+    await page.waitForSelector('[data-stu-viseur]', { state: 'detached', timeout: 8000 });
+    const vivantes = await page.evaluate(() => ({ flux: window.__flux.length, vivantes: window.__flux.reduce((n, f) => n + f.getTracks().filter((t) => t.readyState === 'live').length, 0) }));
+    dit(vivantes.flux >= 1 && vivantes.vivantes === 0, `${nom} V « Terminer » : la caméra est ARRÊTÉE (aucune piste vivante sur ${vivantes.flux} flux)`, vivantes);
   }
-  const compte = await page.evaluate(() => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises'));
-  dit(compte === '3', `${nom} V trois prises ⇒ 3 photos`, compte);
-  await page.waitForTimeout(450);
-  await shot('02-viseur-3');
-  await visuels(page, nom, 'viseur', '[data-stu-viseur]');
-  // Reprendre la 1re vue : l'ancienne passe « En plus ».
-  await toucher(page, tactile, '[data-stu-declencheur]');
-  let quatre = true; try { await page.waitForFunction(() => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '4', null, { timeout: 8000 }); } catch (_) { quatre = false; }
-  dit(quatre, `${nom} V une 4e prise s'ajoute (aucune photo jetée)`);
-  await toucher(page, tactile, '[data-stu-terminer]');
-  await page.waitForSelector('[data-stu-viseur]', { state: 'detached', timeout: 8000 });
-  const vivantes = await page.evaluate(() => ({ flux: window.__flux.length, vivantes: window.__flux.reduce((n, f) => n + f.getTracks().filter((t) => t.readyState === 'live').length, 0) }));
-  dit(vivantes.flux >= 1 && vivantes.vivantes === 0, `${nom} V « Terminer » : la caméra est ARRÊTÉE (aucune piste vivante sur ${vivantes.flux} flux)`, vivantes);
   await page.waitForSelector('[data-stu-enregistrer-bouton]', { timeout: 15000 });
   await page.waitForFunction(() => { const b = document.querySelector('[data-stu-enregistrer-bouton]'); return b && !b.disabled; }, null, { timeout: 15000 });
   await page.waitForTimeout(300);
