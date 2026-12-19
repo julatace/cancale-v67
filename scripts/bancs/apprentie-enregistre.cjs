@@ -164,6 +164,17 @@ async function jouer(ext, { captures = false, libelle = '' } = {}) {
       if (!w) await new Promise((ok) => setTimeout(ok, 300));
     }
     if (!w) throw Error('aucun service worker vivant pour l’apprentie');
+    // Un service worker MV3 peut être arrêté puis relancé par Chrome : on reprend toujours le VIVANT (relancé au besoin
+    // par une page de l'extension), jamais une poignée morte.
+    const w0 = w;
+    w = { evaluate: async (fn, arg) => {
+      for (let i = 0; i < 20; i++) {
+        const l = c.serviceWorkers().filter((x) => x.url().startsWith('chrome-extension://' + id + '/')).reverse();
+        for (const s of l.length ? l : [w0]) { try { return await s.evaluate(fn, arg); } catch (_) {} }
+        const r = await c.newPage(); await r.goto('chrome-extension://' + id + '/popup.html').catch(() => {}); await r.waitForTimeout(300); await r.close();
+      }
+      throw Error('service worker injoignable');
+    } };
     const bruit = [];
     await c.route('https://www.leboncoin.fr/**', (r) => { const u = r.request().url(); if (/\/collect/.test(u)) { bruit.push(u); return r.fulfill({ status: 204, body: '' }); } return r.fulfill({ contentType: 'text/html', body: PAGE_LBC }); });
     await c.route('https://api.leboncoin.fr/**', (r) => { const h = { 'access-control-allow-origin': 'https://www.leboncoin.fr', 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'POST, PUT, GET, OPTIONS' }; if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h }); const u = r.request().url(); return r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: JSON.stringify(/upload/.test(u) ? { filename: 'f1.jpg', url: 'https://img.leboncoin.fr/x.jpg' } : { ad_id: 2468013579, action_id: 7, status: 'pending' }) }); });
@@ -288,7 +299,7 @@ function juger(f, site, dit, bruit) {
   if (site === 'leboncoin') {
     const attendu = ['saisir:titre', 'cliquer:categorie', 'choisir:categorie', 'choisir:categorie', 'cliquer:bouton', 'choisir:taille', 'saisir:marque', 'choisir:marque', 'choisir:etat', 'saisir:description', 'televerser:photos', 'cliquer:bouton', 'saisir:prix', 'saisir:sensible', 'saisir:sensible', 'cocher:case', 'envoyer:bouton', 'saisir:sensible', 'cliquer:bouton'];
     dit(ordre(attendu), S + ' : les gestes sont dans l’ordre (titre → catégorie → … → Publier → identité)', seq.join(' '));
-    dit(!seq.slice(0, 2).includes('choisir:categorie') || seq.indexOf('saisir:titre') === 0, S + ' : le clic FABRIQUÉ par la page n’a pas été noté', seq.slice(0, 3).join(' '));
+    dit(seq[0] === 'saisir:titre', S + ' : le clic FABRIQUÉ par la page n’a pas été noté (le premier geste est le titre)', seq.slice(0, 3).join(' '));
     const titre = g.find((e) => e.genre === 'titre');
     dit(titre && titre.cible.sig && titre.cible.sig.name === 'subject' && titre.cible.reperes.some((r) => r.par === 'label' && /titre de l'annonce/.test(r.v)), S + ' : le titre a ses repères (name, étiquette)', JSON.stringify(titre && titre.cible));
     dit(titre && titre.saisie && titre.saisie.modele === '{titre}' && titre.saisie.longueur === SECRETS.titre.length && titre.saisie.max === 70, S + ' : le titre est un modèle, avec sa longueur et sa limite', JSON.stringify(titre && titre.saisie));
@@ -341,9 +352,12 @@ function copieMutee(remplacements) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'apprentie-mutee-'));
   fs.cpSync(EXT, d, { recursive: true });
   for (const [f, a, b] of remplacements) {
-    const p = path.join(d, f); const s = fs.readFileSync(p, 'utf8');
-    if (!s.includes(a)) throw Error('mutation introuvable dans ' + f + ' : ' + a.slice(0, 60));
-    fs.writeFileSync(p, s.replace(a, b));
+    // regle-page.js est regle.js octet pour octet (la même règle dans le monde de la page) : muté avec elle.
+    for (const g of f === 'regle.js' ? ['regle.js', 'regle-page.js'] : [f]) {
+      const p = path.join(d, g); const s = fs.readFileSync(p, 'utf8');
+      if (!s.includes(a)) throw Error('mutation introuvable dans ' + g + ' : ' + a.slice(0, 60));
+      fs.writeFileSync(p, s.replace(a, b));
+    }
   }
   return d;
 }
@@ -356,13 +370,16 @@ function copieMutee(remplacements) {
       'une valeur de requête gardée': [['regle.js', "const ligne = (l) => (Array.isArray(l) ? l : []).filter((c) => typeof c === 'string' && /^[\\w$.{}()[\\]-]{1,90}:[a-z]{3,10}$/.test(c) && !/\\d{3,}/.test(c)).slice(0, 60);", "const ligne = (l) => (Array.isArray(l) ? l : []).filter((c) => typeof c === 'string').slice(0, 60);"], ['regle.js', "else out.push((pre || '(racine)').slice(0, 80) + ':' + typeDe(x));", "else out.push((pre || '(racine)').slice(0, 80) + ':' + typeDe(x) + '=' + String(x));"]],
       'les clics fabriqués comptés': [['apprentie.js', 'function surClic(ev) {\n    if (!actif || !ev.isTrusted) return;', 'function surClic(ev) {\n    if (!actif) return;']],
     };
+    // Chaque mutation doit faire tomber LE contrôle qui la garde (pas un autre par hasard).
+    const ATTENDU = { 'le mot de passe gardé': /aucune valeur privée/, 'plus aucun champ sensible reconnu': /champs sensibles|champ sensible/, 'une valeur de requête gardée': /aucune valeur privée|aucun en-tête/, 'les clics fabriqués comptés': /FABRIQUÉ/ };
     let rouges = 0;
     for (const [nom, rem] of Object.entries(MUT)) {
       const d = copieMutee(rem);
       let r; try { r = await jouer(d, { libelle: '-mutee' }); } catch (e) { r = { ko: ['erreur ' + e.message], ok: [] }; }
       fs.rmSync(d, { recursive: true, force: true });
-      const rouge = r.ko.length > 0;
-      console.log((rouge ? '✓' : '✗'), 'mutation « ' + nom + ' » :', rouge ? 'ROUGE (' + r.ko[0] + ')' : 'restée VERTE — le banc ne la voit pas');
+      const vise = r.ko.find((x) => ATTENDU[nom].test(x));
+      const rouge = !!vise;
+      console.log((rouge ? '✓' : '✗'), 'mutation « ' + nom + ' » :', rouge ? 'ROUGE (' + vise.slice(0, 160) + ')' : 'le contrôle visé est resté VERT — ' + (r.ko[0] || 'tout vert'));
       if (rouge) rouges++;
     }
     const n = Object.keys(MUT).length;
