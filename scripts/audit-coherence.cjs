@@ -48,7 +48,12 @@ let S=SECOURS.slice();
 const APPSRC=APP;
 const URLB=(/const SUPABASE_URL = [^"\n]*"([^"]+)"/.exec(APPSRC)||[])[1];
 const KEYB=(/const SUPABASE_KEY = [^"\n]*"([^"]+)"/.exec(APPSRC)||[])[1];
+// (19 déc., audit complet) LA VRAIE BASE N'EST PLUS LUE PAR DÉFAUT. Ce script lisait, à CHAQUE lancement (CI comprise),
+// `select=data` sur les lignes de commandes de la PRODUCTION (§4.4 : jamais `select=data` sur une ligne lourde ; §6 : un
+// audit sert des données inventées). Le corpus par défaut est SECOURS (les statuts connus) ; la lecture réelle ne se fait
+// que sur demande, à la main (`AUDIT_COHERENCE_BASE_REELLE=1`), et la garde réseau la refuse sous lancer-audits/CI.
 async function corpus(){
+  if(process.env.AUDIT_COHERENCE_BASE_REELLE!=='1') return;
   if(!URLB||!KEYB) return;
   try{
     const r=await fetch(`${URLB}/rest/v1/app_data?id=like.harvest_%25_orders_%25&select=data`,{headers:{apikey:KEYB,Authorization:'Bearer '+KEYB}});

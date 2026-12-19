@@ -241,6 +241,40 @@ function poserFin() {
     try { process.reallyExit(1); } catch (_) {}
   });
 }
+// (19 déc., audit complet) LE PROCESSUS NODE LUI-MÊME NE JOINT PLUS LA PRODUCTION. La garde ne tenait que les navigateurs
+// Playwright : `audit-coherence.cjs` lisait, à CHAQUE lancement (CI comprise), `app_data?id=like.harvest_%_orders_%&select=data`
+// sur la VRAIE base avec la clé publique (§4.4 : jamais `select=data` sur une ligne lourde ; §6 : un audit sert des données
+// inventées). Ici, un `fetch` ou un `http(s).request` de Node vers la production est REFUSÉ sans partir et NOTÉ (le banc,
+// l'audit ou le test est rouge). Une requête servie par un faux `fetch` du script ne passe pas ici (il remplace celui-ci).
+// Aucun interrupteur, comme le reste de la garde.
+function poserGardeNode() {
+  const versProd = (u) => { try { const h = typeof u === 'string' ? new URL(u).hostname : (u instanceof URL ? u.hostname : (u && (u.hostname || String(u.host || '').replace(/:\d+$/, ''))) || ''); return !!h && PROD.test(h); } catch (_) { return false; } };
+  const urlDe = (u) => { try { return typeof u === 'string' ? u : (u instanceof URL ? u.href : (u && u.url) || `${(u && u.protocol) || 'https:'}//${(u && (u.hostname || u.host)) || '?'}${(u && u.path) || ''}`); } catch (_) { return '?'; } };
+  if (typeof globalThis.fetch === 'function' && !globalThis.fetch.__vrmGardeNode) {
+    const f0 = globalThis.fetch;
+    const f = function (entree, init) {
+      const u = typeof entree === 'string' || entree instanceof URL ? String(entree) : (entree && entree.url) || '';
+      if (versProd(u)) { noter('production (Node)', u); return Promise.reject(new TypeError('garde réseau : la production est refusée depuis un banc ou un audit')); }
+      return f0.call(this, entree, init);
+    };
+    f.__vrmGardeNode = true;
+    globalThis.fetch = f;
+  }
+  for (const nom of ['http', 'https']) {
+    let mod; try { mod = require(nom); } catch (_) { continue; }
+    for (const fn of ['request', 'get']) {
+      const o = mod[fn]; if (typeof o !== 'function' || o.__vrmGardeNode) continue;
+      const w = function (a, b) {
+        const cible = (typeof a === 'string' || a instanceof URL) ? a : (a && typeof a === 'object' ? a : b);
+        if (versProd(cible)) { noter('production (Node)', urlDe(cible)); throw new Error('garde réseau : la production est refusée depuis un banc ou un audit'); }
+        return o.apply(this, arguments);
+      };
+      w.__vrmGardeNode = true;
+      mod[fn] = w;
+    }
+  }
+}
+poserGardeNode();
 poserFin();
 try { poserGarde(require('playwright')); } catch (_) {}
 try { poserGarde(require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'))); } catch (_) {}
