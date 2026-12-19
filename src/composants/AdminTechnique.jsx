@@ -291,7 +291,6 @@ export default function AdminTechnique({ entetes = () => ({}), proprio = false }
             <p className="n-tec-note">{tr('tec.f.etats')}</p>
             <Lab>{tr('tec.f.raisons')}</Lab>
             {f.raisons.length ? <ListeChiffres attrs={{ 'data-tec-fiab-raisons': f.raisons.length }} lignes={f.raisons.map((x) => ({ cle: x.raison, libelle: x.raison, valeur: tr('tec.s.comptes', { n: nombre(x.n) }) }))}/> : <p className="n-tec-note">{tr('tec.vide')}</p>}
-            <Lab>{tr('tec.f.tendance')}</Lab>
             {tj.length > 1 ? <Courbe titre={tr('tec.f.tendance')} points={tj.map((x) => ({ jour: x.jour, n: x.partSur }))} format={(v) => pctTxt(v)} attrs={{ 'data-tec-fiab-tendance': tj.length }}/> : <p className="n-tec-note">{tr('tec.vide')}</p>}
             <Lab>{tr('tec.f.faibles')}</Lab>
             {(() => { const L = (d.comptes || []).filter((c) => c.fiabilite != null).sort((x, y) => x.fiabilite - y.fiabilite).slice(0, 8); return L.length ? <ListeChiffres attrs={{ 'data-tec-fiab-comptes': L.length }} lignes={L.map((c) => ({ cle: c.id, libelle: `${c.email || '—'}${c.fiabiliteFaibles && c.fiabiliteFaibles.length ? ' · ' + c.fiabiliteFaibles.join(', ') : ''}`, valeur: pctTxt(c.fiabilite) }))}/> : null; })()}

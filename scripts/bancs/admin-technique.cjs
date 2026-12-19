@@ -241,7 +241,7 @@ async function proprietaire(nav, W, theme) {
     { const q = await lireTec(o.pg);
       const f = await o.pg.evaluate(() => ({ heros: (document.querySelector('[data-tec-fiab-heros]') || { getAttribute: () => '' }).getAttribute('data-tec-fiab-heros'), notions: Number((document.querySelector('[data-tec-fiab-notions]') || { getAttribute: () => 0 }).getAttribute('data-tec-fiab-notions')), raisons: Number((document.querySelector('[data-tec-fiab-raisons]') || { getAttribute: () => 0 }).getAttribute('data-tec-fiab-raisons')), tendance: Number((document.querySelector('[data-tec-fiab-tendance]') || { getAttribute: () => 0 }).getAttribute('data-tec-fiab-tendance')), comptes: Number((document.querySelector('[data-tec-fiab-comptes]') || { getAttribute: () => 0 }).getAttribute('data-tec-fiab-comptes')) }));
       const att = TECHNIQUE('plein').fiabilite; const auj = att.tendance.filter((x) => x.partSur != null).pop();
-      dit(f.heros === String(auj.partSur) && f.notions === 5 && f.raisons === 5 && f.tendance === 30 && f.comptes === 8, `${T} T1 fiabilité : chiffre du jour (${auj.partSur} %), 5 notions, 5 raisons, 30 jours, 8 comptes les moins fiables`, JSON.stringify(f));
+      dit(f.heros === String(auj.partSur) && f.notions === 5 && f.raisons === att.raisons.length && att.raisons.length >= 3 && f.tendance === 30 && f.comptes === 8, `${T} T1 fiabilité : chiffre du jour (${auj.partSur} %), 5 notions, ${att.raisons.length} raisons, 30 jours, 8 comptes les moins fiables`, JSON.stringify(f));
       dit(q && !q.deborde && !q.cles && !(await deborde(o.pg)), `${T} T1 (fiabilité) rien ne déborde, aucune clé brute`); }
     await capture(o.pg, `technique-${W}-${theme}-fiabilite`, true);
     await onglet(o, 'base');
@@ -282,7 +282,7 @@ async function proprietaire(nav, W, theme) {
     await montrer(o); await o.pg.waitForTimeout(300);
     await capture(o.pg, `technique-${W}-${theme}-sans-069`);
     await onglet(o, 'fiabilite');
-    { const q = await lireTec(o.pg); dit(q && q.passu >= 1 && /mesurée|measured/.test(q.texte), `${T} T2 fiabilité pas encore mesurée : « — » et la raison`); }
+    { const q = await lireTec(o.pg); dit(q && q.passu >= 1 && /mesurée|measured/.test(q.texte), `${T} T2 fiabilité pas encore mesurée : « — » et la raison`, q && JSON.stringify({ section: q.section, passu: q.passu, texte: q.texte.slice(0, 300) })); }
     await onglet(o, 'base');
     { const q = await lireTec(o.pg); dit(q && q.passu >= 1 && /069/.test(q.texte), `${T} T2 la section Base dit « migration 069 à appliquer »`); }
     await onglet(o, 'comptes');
