@@ -270,6 +270,7 @@ aucun mot de modèle commun écarte la suggestion).
 - **Un total partiel qui se présente comme complet est pire qu'un total absent** : on
   somme ce qu'on connaît et on affiche la couverture à côté (« au moins », « sur N »),
   le manque NOMMÉ. Vaut pour le bénéfice, l'argent en attente, l'URSSAF, les colis.
+- ⚠️ **La fiabilité (19 déc.) ne s'AFFICHE pas** : verdict par notion (`src/fiabilite/verdict.js`, codes fermés), invariants des publications ⇒ « — » ; le compte rendu va dans la ligne `vrm_fiabilite` du vendeur (`withOwner`, 30 j, hors SYNC_KEYS), lue par l'Administration seule (`audit-fiabilite`).
 - **« Pas su » ne vaut pas « oui », et « rien lu » ne vaut pas « rien »** : une lecture
   ratée rend `null` (jamais `[]` ni `0`) et l'écran dit « — » avec la raison. Trois
   états partout : `undefined` en cours · `null` pas su · valeur lue.
@@ -477,6 +478,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **19 déc. · App intelligente : la fiabilité d'un chiffre n'est JAMAIS montrée au vendeur (« — » / « au moins » seulement ; un chiffre qui se contredit ⇒ « — »), elle part chez Julien dans `vrm_fiabilite` ; le robot qui guide (profil prouvé, un message au calme, « Non merci » = jamais, Réglages → Le robot) ; ce qui ne va pas dit une fois** · `2026-12-19-app-intelligente.md` · geste : aucun.
 - **19 déc. · Train 2 (`claude/train2-19dec`, ext. 5.706.0)** : 13 lots fusionnés après le train du 18 déc. (#2262 à #2274 et `messages-ordi-suite`) ; une seule version, 5.706.0, pour `repubchoix` (5.705 jamais servie) et `accordjetons` ; détail de chaque lot : sa ligne ci-dessous ou `historique-divers.md` (fin). Geste : installer la 5.706.0.
 - **18 déc. · Communauté : palmarès par critère (ventes, vendu, paniers, achats, dépensé) × jour/semaine/mois/année, montants SEULEMENT après « Partager mes montants » (défaut non) ; groupe créé animé ; une notification par demande Discord, sans pseudo** (brouillon 068, PAS appliqué, indépendant de 066/067). `2026-12-18-communaute-suite.md`. Geste : coller 068.
 - **18 déc. · Statuts d'Annonces, Ventes, Achats : UN composant (`src/natif/StatutsChoix.jsx`), une ligne de puces avec leurs nombres (B) au téléphone** ; A (segmenté + ⋯) et C (titre-menu) essayables par `vrm_statuts_forme`. `2026-12-18-statuts-maquettes.md`. Geste : aucun.
