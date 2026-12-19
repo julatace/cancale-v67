@@ -8207,7 +8207,7 @@ const MOIS_COURT_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.'
 const quandFr = (ts, maintenant = Date.now()) => {
   const d = new Date(Number(ts)); if (isNaN(d)) return '';
   const min = Math.round((maintenant - d.getTime()) / 60000);
-  if (min < 60) return `il y a ${Math.max(1, min)} min`;
+  if (min < 60) return tr('autoT.min', { n: Math.max(1, min) });
   const hm = `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
   const j0 = new Date(maintenant); j0.setHours(0, 0, 0, 0);
   const t0 = new Date(d.getTime()); t0.setHours(0, 0, 0, 0);
@@ -8252,7 +8252,7 @@ const dressingsAnciens = (lues, enLigne, maintenant = Date.now(), activite = nul
 const depuisFr = (ts, maintenant = Date.now()) => {
   const h = (maintenant - Number(ts)) / 3600000;
   if (!isFinite(h) || !(Number(ts) > 0)) return '';
-  return h < 48 ? `il y a ${Math.max(1, Math.round(h))} h` : `il y a ${Math.round(h / 24)} j`;
+  return h < 48 ? tr('autoT.h', { n: Math.max(1, Math.round(h)) }) : tr('autoT.j', { n: Math.round(h / 24) });   // (19 déc., clic-partout) dans SA langue
 };
 // UNE phrase pour l'écran Annonces ET le tableau de bord (§11). Elle dit, une
 // fois au-dessus de la grille (§7), sans couleur (rien n'est cassé, c'est une
@@ -20873,7 +20873,8 @@ function etatActionsExt(sansSouris) {
 // l'extension tourne en ce moment.
 const ilYaCourt = (ts) => {
   const m = Math.max(0, Math.round((Date.now() - ts) / 60000));
-  return m < 1 ? "à l'instant" : m < 60 ? `il y a ${m} min` : m < 48 * 60 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`;
+  // (19 déc., clic-partout) dans SA langue (« Read il y a 22 min » en anglais) : les mêmes seuils, les textes de autoT.*
+  return m < 1 ? tr('autoT.maintenant') : m < 60 ? tr('autoT.min', { n: m }) : m < 48 * 60 ? tr('autoT.h', { n: Math.round(m / 60) }) : tr('autoT.j', { n: Math.round(m / 1440) });
 };
 async function lireDerniereCaptureExt() {
   try {
@@ -23738,7 +23739,7 @@ function nonLusVestiaire(compteur, compteurs) {
   if (compteur && typeof compteur.messages === 'number' && isFinite(compteur.messages)) return { n: compteur.messages, comptes: 1, at: compteur.at || '' };
   return null;
 }
-const ageCourtVc = (iso) => { const t = Date.parse(iso || ''); if (!isFinite(t)) return ''; const h = Math.max(0, Math.round((Date.now() - t) / 3600000)); return h < 1 ? "il y a moins d'une heure" : h < 24 ? `il y a ${h} h` : `il y a ${Math.round(h / 24)} j`; };
+const ageCourtVc = (iso) => { const t = Date.parse(iso || ''); if (!isFinite(t)) return ''; const h = Math.max(0, Math.round((Date.now() - t) / 3600000)); return h < 1 ? tr('autoT.moinsHeure') : h < 24 ? tr('autoT.h', { n: h }) : tr('autoT.j', { n: Math.round(h / 24) }); };   // (19 déc., clic-partout) traduit : « Read il y a 1 h » en anglais
 // (2 nov., soir) La photo Vestiaire ENTIÈRE : `contenue` (fond blanc, rien de
 // recadré) — Vestiaire détoure ses produits sur blanc, un recadrage « cover »
 // zoomait sur un détail. `data-photo-vc` porte l'adresse (lue par les bancs).
@@ -24570,7 +24571,7 @@ function VestiaireMesure() {
   const cap = extSait('vestiaire');
   if (m === undefined) return null;
   const vu = m && m.vuAt ? Date.parse(m.vuAt) : 0;
-  const age = vu ? (() => { const h = Math.round((Date.now() - vu) / 3600000); return h < 1 ? "il y a moins d'une heure" : h < 24 ? `il y a ${h} h` : `il y a ${Math.round(h / 24)} j`; })() : '';
+  const age = vu ? (() => { const h = Math.round((Date.now() - vu) / 3600000); return h < 1 ? tr('autoT.moinsHeure') : h < 24 ? tr('autoT.h', { n: h }) : tr('autoT.j', { n: Math.round(h / 24) }); })() : '';
   // (18 déc.) Seule dans sa carte depuis le retrait de la clé de détourage : plus de trait de séparation au-dessus.
   const style = { fontSize: 13, color: C.muted, lineHeight: 1.55 };
   if (m === null) return <div data-vc-mesure="pas-su" style={style}>Mesure Vestiaire pas lue (rien perdu) : réessaie.</div>;

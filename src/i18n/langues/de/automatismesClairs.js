@@ -276,6 +276,7 @@ export default {
   "autoT.min": "vor {n} Min.",
   "autoT.h": "vor {n} Std.",
   "autoT.j": "vor {n} T.",
+  "autoT.moinsHeure": "vor weniger als einer Stunde",
   "autoT.regler": "Einstellen",
   "autoT.journal": "Was VRM getan hat",
   "autoT.toujours": "Immer",
