@@ -23,6 +23,7 @@ import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Page, Groupe, Rangee, Actions, Pourquoi } from '../natif/index.js';
 import { IconeV3 } from '../natif/v3.jsx';
+import { choisirPlateformeDe } from '../natif/FiltrePlateformes.jsx';
 import { load, onCloudReady, lireCapturesDetail, demanderVue, AUTH } from '../App.jsx';
 import { useMesSites, ageCourt } from '../mesSites/MesSites.jsx';
 import { CLE_PUB_ENLIGNE, EVT_PUB_ENLIGNE, lirePubEnLigneBrute } from '../annoncesEnLignePub.js';
@@ -92,6 +93,13 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
   const aller = (ou) => {
     if (!onAller) return;
     if (ou.offres) { try { demanderVue('offressansreponse'); window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'offressansreponse' })); } catch (_) {} onAller({ vue: 'cat_msg' }); return; }
+    // ⚠️ (19 déc., audit de design §2.8, transmis par le coordinateur : « Ventes eBay, Ventes Leboncoin et Annonces Vestiaire ont
+    // chacun un dessin ») ÉCRANS DE SITE À PARITÉ : une tuile ouvre l'écran COMMUN (le même que « Tous », mêmes puces, mêmes gestes)
+    // avec SON filtre posé sur ce site (`choisirPlateformeDe`, le choix retenu de l'écran) — plus l'écran d'avant du site.
+    if (ou.section === 'ventes' || ou.section === 'annonces' || ou.section === 'achats' || ou.section === 'messages') {
+      try { choisirPlateformeDe(ou.section, site); } catch (_) { /* rien : l'écran s'ouvre sur son dernier choix */ }
+      onAller({ vue: ou.section, site }); return;
+    }
     onAller(ou);
   };
   const vers = (vue) => () => { if (onAller) onAller({ vue }); };

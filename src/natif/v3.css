@@ -1014,3 +1014,7 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 /* (19 déc., onglets-sites — audit de design §1.6) La puce des sites en tête de la ligne des statuts : la même ligne, le même pas. */
 :root body .stc-b .stc-defile.stc-avec-sites > .stc-radios { display: contents !important; }
 :root body .stc-b .stc-defile.stc-avec-sites > .n-fsc-fusion, :root body .n-eg-tete .n-fsc-fusion { flex: none !important; min-height: 44px !important; }
+/* (19 déc., onglets-sites — audit de design §1.9 : « Mes sites et Mes comptes : colonne de 720 centrée », jamais collée à gauche). */
+@media (min-width: 900px) {
+  :root body .n-page-contenu.vrm-colonne-lecture { max-width: 720px !important; margin-left: auto !important; margin-right: auto !important; width: 100% !important; box-sizing: border-box !important; }
+}

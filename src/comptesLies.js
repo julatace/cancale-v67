@@ -121,7 +121,9 @@ export const refDeLigneEbay = (id) => { const m = String(id || '').match(/^ebay_
 export function nomCompteLie(c) {
   if (!c) return '';
   if (c.nom) return c.nom;
-  if (c.plateforme === 'vestiaire') return c.nonIdentifie ? 'Compte non identifié' : `n° ${c.id}`;
+  // (19 déc., audit de design : « n° compteVc » sous Mes comptes) sans pseudo lu, le compte se NOMME (le site), son numéro après
+  // quand il en a un (chiffres) ; un identifiant d'une autre forme ne s'écrit pas.
+  if (c.plateforme === 'vestiaire') return c.nonIdentifie ? 'Compte non identifié' : /^\d{1,15}$/.test(String(c.id)) ? `Compte Vestiaire n° ${c.id}` : 'Compte Vestiaire';
   if (c.plateforme === 'ebay') return c.principal ? 'Compte principal' : `n° ${String(c.id).slice(0, 8)}`;
   return `n° ${String(c.id).slice(0, 8)}`;
 }

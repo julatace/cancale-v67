@@ -215,18 +215,22 @@ async function navigation(nav, b, sombre, erreursTout) {
     await parMenu('vestiaire'); await attendreEcran(pg, 'espace_vestiaire'); await pg.waitForTimeout(1000);
     await toucher(pg, '[data-espace-site-rubrique="annonces"]').catch(() => {}); await attendreEcran(pg, 'annonces'); await pg.waitForTimeout(2200);
     const a = await pg.evaluate(() => { const vis = (x) => !!x && x.getClientRects().length > 0; const sec = [...document.querySelectorAll('section[data-tache="annonces"]')].find(vis);
-      return { site: sec ? sec.getAttribute('data-tache-site') : null, bandeau: vis(document.querySelector('[data-tache-vue-site]')), egRetour: vis(document.querySelector('[data-eg-retour]')) }; });
+      const fsc = [...document.querySelectorAll('[data-fsc="annonces"]')].find(vis);
+      return { site: sec ? sec.getAttribute('data-tache-site') : null, filtre: fsc ? fsc.getAttribute('data-fp-choix') : null, bandeau: vis(document.querySelector('[data-tache-vue-site]')), egRetour: vis(document.querySelector('[data-eg-retour]')) }; });
     const n4 = { ecran: await ecranVu(pg), actif: (await barre(pg) || {}).actif, ...a, annonces: await h1Vus(pg, 'Annonces') };
-    dit(n4.ecran === 'annonces' && n4.site === 'vestiaire', `N4 ${t} : Vestiaire · Annonces — Annonces filtré sur Vestiaire`, n4);
-    dit(n4.annonces === 1 && n4.bandeau && !n4.egRetour, `N4 ${t} : UN titre « Annonces », « Tous les sites » sans « ‹ Annonces » en double (n° 7)`, n4);
+    // (19 déc., audit de design §2.8 : écrans de site à parité) la rubrique ouvre l'écran COMMUN, son filtre posé sur le site
+    // (plus l'écran d'avant du site ni son bandeau « Tous les sites ») ; un seul titre, aucun « ‹ Annonces ».
+    dit(n4.ecran === 'annonces' && n4.filtre === 'vestiaire', `N4 ${t} : Vestiaire · Annonces — l’écran commun, filtré sur Vestiaire`, n4);
+    dit(n4.annonces === 1 && !n4.bandeau && !n4.egRetour, `N4 ${t} : UN titre « Annonces », aucun bandeau ni « ‹ Annonces » en double (n° 7)`, n4);
     await pg.screenshot({ path: path.join(SHOTS, `390-${th}-n4-vestiaire-annonces.png`) });
-    await toucher(pg, '[data-tache-vue-site-tous]').catch(() => {}); await pg.waitForTimeout(1500);
-    const n6 = await pg.evaluate(() => { const vis = (x) => !!x && x.getClientRects().length > 0; const sec = [...document.querySelectorAll('section[data-tache="annonces"]')].find(vis); return { site: sec ? sec.getAttribute('data-tache-site') : null, bandeau: vis(document.querySelector('[data-tache-vue-site]')), ecran: document.querySelector('.vrm-main').getAttribute('data-ecran') }; });
-    dit(n6.ecran === 'annonces' && n6.site !== 'vestiaire' && !n6.bandeau, `N4 ${t} : « Tous les sites » montre Annonces de tous les sites (n° 6)`, n6);
+    // « Tous » se choisit dans le filtre de l'écran (la puce des sites, ou la rangée) : la liste de tous les sites revient.
+    await require('./_fsc.cjs').choisirSite(pg, true, 'annonces', 'toutes'); await pg.waitForTimeout(1200);
+    const n6 = await pg.evaluate(() => { const vis = (x) => !!x && x.getClientRects().length > 0; const fsc = [...document.querySelectorAll('[data-fsc="annonces"]')].find(vis); return { ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), filtre: fsc ? fsc.getAttribute('data-fp-choix') : null }; });
+    dit(n6.ecran === 'annonces' && n6.filtre === 'toutes', `N4 ${t} : « Tous » montre Annonces de tous les sites (n° 6)`, n6);
     await parMenu('vestiaire'); await attendreEcran(pg, 'espace_vestiaire'); await pg.waitForTimeout(800);
     await toucher(pg, '[data-espace-site-rubrique="ventes"]').catch(() => {}); await attendreEcran(pg, 'ventes'); await pg.waitForTimeout(1200);
-    const n14 = await pg.evaluate(() => { const vis = (x) => !!x && x.getClientRects().length > 0; const sec = [...document.querySelectorAll('section[data-tache]')].find(vis); return { ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), site: sec ? sec.getAttribute('data-tache-site') : null }; });
-    dit(n14.ecran === 'ventes' && n14.site === 'vestiaire', `N4 ${t} : Vestiaire · Ventes — Ventes filtré sur Vestiaire (n° 14)`, n14);
+    const n14 = await pg.evaluate(() => { const vis = (x) => !!x && x.getClientRects().length > 0; const sec = [...document.querySelectorAll('section[data-tache]')].find(vis); const fsc = [...document.querySelectorAll('[data-fsc="ventes"]')].find(vis); return { ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), site: sec ? sec.getAttribute('data-tache-site') : null, filtre: fsc ? fsc.getAttribute('data-fp-choix') : null }; });
+    dit(n14.ecran === 'ventes' && n14.filtre === 'vestiaire', `N4 ${t} : Vestiaire · Ventes — l’écran commun Ventes, filtré sur Vestiaire (n° 14)`, n14);
     erreursTout.push(...erreurs); await ctx.close(); }
   { const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre, b, url: '/?tab=plat_leboncoin&section=colis', dsf: DSF });
     await pret(pg); await pg.waitForTimeout(1200);
