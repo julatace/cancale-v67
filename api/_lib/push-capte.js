@@ -316,7 +316,11 @@ export async function notifierCapte(body) {
     if (!envoi || (r && r.sent > 0)) envoi = r;
   }
   // (30 nov.) Les messages Vinted sonnés ici sont notés : la veille de l'ordinateur allumé ne les redira pas.
-  await noterCapteSonne(neufs.filter((x) => x.e.p === 'vinted' && x.e.s === 'message').map((x) => ({ conv: x.e.conv, at: Date.parse(x.e.at) }))).catch(() => false);
+  await noterCapteSonne([
+    ...neufs.filter((x) => x.e.p === 'vinted' && x.e.s === 'message').map((x) => ({ conv: x.e.conv, at: Date.parse(x.e.at) })),
+    // (19 déc.) l'offre Vinted sonnée : notée par SA conversation, l'e-mail de la même offre se tait (extension-allumee.js).
+    ...neufs.filter((x) => x.e.p === 'vinted' && x.e.s === 'offre').map((x) => ({ conv: x.e.conv, at: Date.now(), sorte: 'offre' })),
+  ]).catch(() => false);
   return { status: 200, envoye: envoyes > 0, n: neufs.length, coupe, rien, deja, ...(envoi && envoi.calme ? { calme: true } : {}) };
 }
 export { CAPTE_TYPES };

@@ -34,7 +34,7 @@ async function lire(base, entetes) {
   if (memo.vol) return memo.vol;
   memo.vol = (async () => {
     let rows = null;
-    try { const r = await fetch(`${base}/rest/v1/${REQUETE_CAPTURES_VOYANT}`, { headers: typeof entetes === 'function' ? entetes() : entetes || {}, cache: 'no-store' }); rows = r.ok ? await r.json() : null; } catch (_) { rows = null; }
+    try { const r = await fetch(`${base}/${REQUETE_CAPTURES_VOYANT}`, { headers: typeof entetes === 'function' ? entetes() : entetes || {}, cache: 'no-store' }); rows = r.ok ? await r.json() : null; } catch (_) { rows = null; }
     const v = capturesDepuisLignes(rows);
     // Une relecture ratée ne fait pas oublier ce qui a été lu.
     memo = { at: Date.now(), val: v === null && memo.val ? memo.val : v, vol: null };

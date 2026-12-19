@@ -188,7 +188,9 @@ export async function noterCapteSonne(liste) {
   if (!l.length) return true;
   const r = await modifierCas('push_serveur_vu', (d) => {
     const c = Object.assign({}, d && d.c && typeof d.c === 'object' ? d.c : {});
-    for (const x of l) { const k = 'k' + str(x.conv); const v = Object.assign({}, c[k] || {}); v.capteMsgAt = Math.max(Number(v.capteMsgAt) || 0, Number(x.at)); if (!v.capteAt) v.capteAt = Date.now(); c[k] = v; }
+    // (19 déc.) une OFFRE sonnée par « capte » est notée à part (`capteOffreAt`, l'instant de la sonnerie) : l'e-mail de la même
+    // conversation se tait ensuite (api/_lib/extension-allumee.js) ; `capteMsgAt` garde son sens (l'instant du message).
+    for (const x of l) { const k = 'k' + str(x.conv); const v = Object.assign({}, c[k] || {}); if (x.sorte === 'offre') v.capteOffreAt = Math.max(Number(v.capteOffreAt) || 0, Number(x.at)); else v.capteMsgAt = Math.max(Number(v.capteMsgAt) || 0, Number(x.at)); if (!v.capteAt) v.capteAt = Date.now(); c[k] = v; }
     const ks = Object.keys(c).sort((a, b) => (Number(c[b].at || c[b].capteAt) || 0) - (Number(c[a].at || c[a].capteAt) || 0));
     for (const k of ks.slice(300)) delete c[k];
     return { ...(d || {}), c };

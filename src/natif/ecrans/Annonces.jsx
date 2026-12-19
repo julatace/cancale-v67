@@ -25,6 +25,7 @@
 // « — » se touche et ouvre SA saisie sur place. AUCUN bouton par rangée ; « à relier » est un état discret.
 import { ChoixCompte } from '../ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes)
 import React from 'react';
+import { LigneRelusComptes } from '../../etatExtension/VoyantExtension.jsx';   // (19 déc., extension-etat-visible) « Relu il y a 12 min »
 import { createPortal } from 'react-dom';
 import { lazySur } from '../../chargementSur.js';
 import { ouvrirCompleter, useCompteursCompleter } from '../../completer/porte.js';   // (8 déc.) « Prix mini · N à poser » : le compteur de l'atelier (src/prixMiniManquants.js, en ligne et invendues)
@@ -807,6 +808,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
           MÊME qu'à l'ordinateur (BarreSitesComptes, choix retenu par écran) : au téléphone elle n'était que dans la feuille Filtres. */}
       {barreSites && !A ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="">{barreSites}</div> : null}
       {teteV4}
+      {!A && !enPrio ? <LigneRelusComptes site={filtre.site}/> : null}
       {!enPrio ? parMailHaut : null}
       {/* (17 déc., ci-vrai-design D3) « À régler » publié pour Annonces (src/designV2/ARegler.jsx), quel que soit le filtre. */}
       {aReglerV2 && !A && !enPrio ? aReglerV2 : null}

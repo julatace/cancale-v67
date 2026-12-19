@@ -519,6 +519,9 @@ import { lazySur } from "./chargementSur.js";
 import { apresEcran, noterEcran, installerPorteEcran } from "./lecturesEcran.js";   // (10 déc., chargement-rapide) les lectures de l'écran montré d'abord
 import { vueAchatsVitrine, useVueAchatsVitrine } from "./achats/vitrineRetraits.js";   // (4 déc., chantier A2) la vitrine d'Achats
 const Operations = lazySur(() => import("./operations/Operations.jsx"));
+// (19 déc., extension-etat-visible) LE VOYANT de l'extension : la tête (téléphone), le pied de la colonne (ordinateur). Place réservée.
+const BoutonVoyant = lazySur(() => import('./etatExtension/VoyantExtension.jsx').then((m) => ({ default: m.BoutonVoyant })));
+const voyantApp = (forme) => <Suspense fallback={<span aria-hidden="true" data-voyant-place={forme} style={forme === 'tete' ? { width: 64, height: 44, flex: 'none', display: 'inline-block' } : { display: 'block', height: 48 }}/>}><BoutonVoyant base={`${SUPABASE_URL}/rest/v1`} entetes={sbAuth} Icon={Icon} onMaj={ouvrirPageExtension} forme={forme}/></Suspense>;
 const Communaute = lazySur(() => import("./communaute/Communaute.jsx"));
 // (30 nov., marque-lue) « Préparer mes photos » d'un geste (le « + » de la barre, la barre latérale, le Menu) — chargé au 1er toucher.
 const PreparerPhotos = lazySur(() => import("./enAttente/PreparerPhotos.jsx"));
@@ -19106,6 +19109,8 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     {plusV4(sousV4)}
   </>);
   const actionsV4 = actionsSousV4 || (!ongletV4 ? null : (<>
+    {/* (19 déc., extension-etat-visible) le voyant : les comptes et leur diode, un toucher ⇒ la feuille (src/etatExtension/). */}
+    {voyantApp('tete')}
     {ongletV4 === 'journee' ? rondScanner : null}
     {ongletV4 === 'journee' ? <Natif.ActionsCoque ecran sansCompte messages={{ horsLigne: horsLigneTete, n: nMsg || (nAlertesV4 > 0 ? true : undefined), libelle: tr('nav.messages'), libellePastille: nMsg ? `${tr('nav.messages')} · ${nMsg}` : nAlertesV4 > 0 ? tr('alertesG.n', { n: nAlertesV4 }) : '', icone: <Natif.IconeV3 nom="message" taille={18}/>, onOuvrir: () => { revenirSurOnglet(); ouvrirEntree(ONGLET_MESSAGES, setTab); } }}/> : null}
     {/* (9 déc., v4) la loupe est TOUJOURS là (maquette 06) : sur la liste des colis, elle ouvre la recherche de la liste (`vrm:vn-chercher`) */}
@@ -37200,7 +37205,7 @@ function AppCoeur() {
       {/* (17 nov., accessibilité WCAG 2.4.1) Le lien d'évitement : invisible tant qu'on ne tabule pas, il mène au contenu. */}
       <a href="#vrm-contenu" className="vrm-aller-contenu" data-aller-contenu="" onClick={(e)=>{ e.preventDefault(); const m=document.getElementById('vrm-contenu'); if(m){ m.setAttribute('tabindex','-1'); try{ m.focus({preventScroll:true}); }catch(_){} } }}>{tr('a11y.allerContenu')}</a>
       {ordi ? <LateraleNative nComptes={Array.isArray(vintedAccounts) && accountsLoaded && !baseKO ? vintedAccounts.length : null} reduite={lateraleReduite} onReduire={poserLateraleReduite} tab={tab} setTab={setTab} entreprise={entreprise} sites={sitesPresents} badges={badgesStables}
-        etat={<span className="vrm-hdr-sync" style={{position:'relative',display:'inline-flex'}}><BoutonSync ouvert={syncOuvert} onBasculer={()=>setSyncOuvert(v=>!v)}/>{syncOuvert && <GardeEcran nom="sync" feuille onFermer={()=>setSyncOuvert(false)}><PanneauSync onFermer={()=>setSyncOuvert(false)} onReglages={()=>{ setSyncOuvert(false); setTab('settings'); }}/></GardeEcran>}</span>}
+        etat={<>{voyantApp('pied')}<span className="vrm-hdr-sync" style={{position:'relative',display:'inline-flex'}}><BoutonSync ouvert={syncOuvert} onBasculer={()=>setSyncOuvert(v=>!v)}/>{syncOuvert && <GardeEcran nom="sync" feuille onFermer={()=>setSyncOuvert(false)}><PanneauSync onFermer={()=>setSyncOuvert(false)} onReglages={()=>{ setSyncOuvert(false); setTab('settings'); }}/></GardeEcran>}</span></>}
         outils={<>
           {/* (24 nov., lot scanner-universel) Le scanner universel, à l'ordinateur aussi (webcam ou douchette) : sur chaque écran.
               (14 déc., barre-laterale) Les outils d'hier (quatre icônes muettes au pied) sont des lignes NOMMÉES du menu de la carte du compte. */}

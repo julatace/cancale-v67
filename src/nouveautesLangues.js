@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'voyant-extension': {
+    en: ['See if the extension is connected', 'Each account, its last read and what you can do.'],
+    es: ['Ver si la extensión está conectada', 'Cada cuenta, su última lectura y lo que puedes hacer.'],
+    it: ['Vedi se l’estensione è connessa', 'Ogni account, l’ultima lettura e cosa puoi fare.'],
+    de: ['Sehen, ob die Erweiterung verbunden ist', 'Jedes Konto, sein letztes Lesen und was du tun kannst.'],
+  },
   'aider-ameliorer': {
     en: ['Help improve VRM', 'The screens and buttons used, never your data. Turn it off in Settings.'],
     es: ['Ayudar a mejorar VRM', 'Las pantallas y botones usados, nunca tus datos. Se desactiva en Ajustes.'],

@@ -15,9 +15,13 @@ import { useFaitsAgir } from '../agir/porte.js';
 import { texteCourt } from '../agir/Agir.jsx';
 import { ageTraduit } from '../fraicheurTextes.js';
 import { quandRelu } from '../fraicheurComptes.js';
-import { etatVoyant, gesteDeblocage } from './regle.js';
+import { etatVoyant, gesteDeblocage, VOYANT_ALLUME_MS } from './regle.js';
 import { useCapturesVoyant, detailCapturesVoyant } from './captures.js';
+import { lazySur } from '../chargementSur.js';
 import './voyant.css';
+
+// « Maintenant » (le robot, 5.670) : chargé seulement quand la feuille s'ouvre.
+const RobotMaintenant = lazySur(() => import('../robot/RobotMaintenant.jsx'));
 
 const SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective' };
 const LIENS = { vinted: 'https://www.vinted.fr', leboncoin: 'https://www.leboncoin.fr/compte/part/mes-annonces', vestiaire: 'https://fr.vestiairecollective.com' };
@@ -40,7 +44,7 @@ export function useVoyant({ base, entetes }) {
   const comptes = React.useMemo(() => comptesDesFaits(F), [F]);
   const caps = useCapturesVoyant({ base, entetes, comptes });
   const e = React.useMemo(() => etatVoyant(F, { comptes, captures: caps === undefined ? undefined : caps ? caps.lus : null, maintenant }), [F, comptes, caps, maintenant]);
-  return { e, caps, maintenant };
+  return { e, caps, maintenant, F };
 }
 
 const phraseGlobale = (e, maintenant) => {
@@ -57,8 +61,8 @@ const sousGlobale = (e, maintenant) => {
 };
 
 // LE BOUTON. `forme` : 'tete' (téléphone) · 'pied' (colonne de l'ordinateur, avec sa phrase).
-export function BoutonVoyant({ base, entetes, Icon = null, onMaj = null, Robot = null, forme = 'tete' }) {
-  const { e, caps, maintenant } = useVoyant({ base, entetes });
+export function BoutonVoyant({ base, entetes, Icon = null, onMaj = null, forme = 'tete' }) {
+  const { e, caps, maintenant, F } = useVoyant({ base, entetes });
   const [ouvert, setOuvert] = React.useState(false);
   React.useEffect(() => { const f = () => setOuvert(true); window.addEventListener('vrm:voyant-ouvrir', f); return () => window.removeEventListener('vrm:voyant-ouvrir', f); }, []);
   const visibles = e.comptes.slice().sort((a, b) => (a.etat === 'agit' ? 0 : 1) - (b.etat === 'agit' ? 0 : 1)).slice(0, 3);
@@ -78,7 +82,7 @@ export function BoutonVoyant({ base, entetes, Icon = null, onMaj = null, Robot =
         </span>
         {forme === 'pied' ? <span className="n-voyant-textes"><span className="n-voyant-phrase">{phrase}</span><span className="n-voyant-sous">{e.nAgit ? tr('voy.nAgit', { n: e.nAgit }) : sousGlobale(e, maintenant) || '\u00a0'}</span></span> : null}
       </button>
-      {ouvert ? <FeuilleVoyant e={e} caps={caps} maintenant={maintenant} Icon={Icon} onMaj={onMaj} Robot={Robot} onFermer={() => setOuvert(false)}/> : null}
+      {ouvert ? <FeuilleVoyant e={e} caps={caps} maintenant={maintenant} Icon={Icon} onMaj={onMaj} presences={F && F.presences} base={base} entetes={entetes} onFermer={() => setOuvert(false)}/> : null}
     </>
   );
 }
@@ -134,15 +138,16 @@ function CompteVoyant({ c, detail, maintenant, Icon, onMaj }) {
   );
 }
 
-export function FeuilleVoyant({ e, caps, maintenant, Icon, onMaj, Robot, onFermer }) {
+export function FeuilleVoyant({ e, caps, maintenant, Icon, onMaj, presences = null, base = '', entetes = null, onFermer }) {
   const sous = sousGlobale(e, maintenant);
+  const allumes = Array.isArray(presences) ? presences.filter((p) => p && Number(p.atMs) > 0 && maintenant - Number(p.atMs) < VOYANT_ALLUME_MS) : [];
   return (
     <Feuille ouverte onFermer={onFermer} titre={tr('voy.titre')} attrs={{ 'data-voyant-feuille': e.niveau }}>
       <div className="n-voyant-entete" data-voyant-diode={DIODE_GLOBALE[e.niveau]}>
         <span className="n-voyant-diode is-grande" aria-hidden="true"/>
         <span className="n-voyant-entete-t"><b data-voyant-phrase="">{phraseGlobale(e, maintenant)}</b>{sous ? <span>{sous}</span> : null}</span>
       </div>
-      {Robot ? <div className="n-voyant-robot">{Robot}</div> : null}
+      {allumes.length ? <div className="n-voyant-robot"><React.Suspense fallback={null}><RobotMaintenant presences={allumes} base={base} entetes={entetes} Icon={Icon}/></React.Suspense></div> : null}
       {!e.comptes.length ? <p className="n-voyant-vide">{tr('voy.aucunCompte')}</p>
         : e.comptes.map((c) => <CompteVoyant key={c.site + ':' + c.id} c={c} detail={detailCapturesVoyant(caps, c.site, c.id)} maintenant={maintenant} Icon={Icon} onMaj={onMaj}/>)}
     </Feuille>
@@ -150,3 +155,29 @@ export function FeuilleVoyant({ e, caps, maintenant, Icon, onMaj, Robot, onFerme
 }
 
 export default BoutonVoyant;
+
+// LA LIGNE CALME d'Annonces : « Relu il y a 12 min », compte par compte (Vinted : ses captures lues). Hauteur réservée
+// (24 px, rien ne bouge) ; elle ne relit rien elle-même (le voyant de la tête ou de la colonne la nourrit) ; « pas su » = rien
+// d'affirmé ; jamais une carte, jamais un reproche. Un toucher ouvre la feuille du voyant.
+export function LigneRelusComptes({ site = 'tous' }) {
+  const F = useFaitsAgir();
+  const comptes = React.useMemo(() => comptesDesFaits(F).filter((c) => c.site === 'vinted'), [F]);
+  const caps = useCapturesVoyant({ base: '', comptes });
+  const [maintenant, setMaintenant] = React.useState(() => Date.now());
+  React.useEffect(() => { const t = setInterval(() => setMaintenant(Date.now()), 60000); return () => clearInterval(t); }, []);
+  if (!comptes.length || (site !== 'tous' && site !== 'vinted')) return null;
+  const e = etatVoyant(F, { comptes, captures: caps === undefined ? undefined : caps ? caps.lus : null, maintenant });
+  const lus = e.comptes.filter((c) => Number(c.lu) > 0);
+  return (
+    <button type="button" className="n-voyant-relus sb-lien" data-voyant-relus={String(lus.length)} aria-label={tr('voy.titre')}
+      onClick={() => { try { window.dispatchEvent(new Event('vrm:voyant-ouvrir')); } catch (_) {} }}
+      style={{ border: 0, background: 'transparent', width: 'calc(100% - 32px)', padding: 0, textAlign: 'left', font: 'inherit' }}>
+      {lus.map((c) => (
+        <span key={c.id} className="n-voyant-relu" data-voyant-relu={c.id} title={quandRelu(c.lu, maintenant)}>
+          <span className="n-voyant-av" data-voyant-diode={DIODE[c.etat]} aria-hidden="true"><AvatarCompte compte={{ uid: c.id, login: c.nom, site: c.site }} taille={16}/><span className="n-voyant-diode"/></span>
+          {e.comptes.length > 1 ? <span className="vrm-sensible">{c.nom}</span> : null}
+          <span>{tr('voy.relu', { quand: ageTraduit(c.lu, maintenant) })}</span>
+        </span>))}
+    </button>
+  );
+}
