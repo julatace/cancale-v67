@@ -275,8 +275,10 @@ function panneau() {
   const motifs = ['offre', 'livre', 'relais', 'merci', 'avis', 'dispo'];
   dit(/const RL_REGLES_ECRAN = \['offre', 'livre', 'relais', 'merci', 'avis', 'dispo'\]/.test(s), 'U1 l’écran liste chaque règle prédéfinie (6) au même endroit');
   dit(/data-rl-regle-case/.test(s) && /data-rl-regle-delai/.test(s) && /data-rl-regle-auto/.test(s) && /data-rl-modele=/.test(s), 'U2 chaque règle : sa case, son délai, son automatique, son message');
+  // U2b (revue du 19 déc. soir) : allumer l'automatique passe TOUJOURS par la confirmation — le segment « Automatique » pose rlAutoQ, jamais auto=true.
+  dit(/if \(k === 'auto'\) \{ if \(!rlAutoOn\(rlReg, mo\) \|\| !rlRegleOn\(rlReg, mo\)\) \{ rlAutoQ = mo; rendre\(\); \} return; \}/.test(s) && (s.match(/fixer\('auto', mo, true\)/g) || []).length === 1, 'U2b « Automatique » dans la feuille : SA confirmation d’abord, un seul chemin pose auto=true (« Oui, allumer »)');
   dit(/data-rl-ailleurs="\$\{k\}"/.test(s) && ['relanceOffres', 'lotFavoris', 'reponsesRapides', 'rappelEnvoi'].every((k) => s.includes(`rangAilleurs('${k}'`)), 'U3 les règles réglées ailleurs (contre-offre, lot, rappel d’envoi, réponses rapides) sont listées et joignables');
-  const cles = [...new Set((s.match(/TU\('(rr2_[a-z0-9_]+)'/g) || []).map((x) => x.slice(4, -1)))];
+  const cles = [...new Set((s.match(/(?:TU\(|: )'(rr[23]_[a-z0-9_]+)'/g) || []).map((x) => x.replace(/^(?:TU\(|: )'/, '').slice(0, -1)))];
   const manquent = cles.filter((k) => !new RegExp(`\\b${k}: \\{ fr: "[^"]+", en: "[^"]+", es: "[^"]+", it: "[^"]+", de: "[^"]+" \\}`).test(ui));
   dit(cles.length >= 20 && !manquent.length, `U4 chaque texte de l’écran (${cles.length} clés) existe dans les 5 langues`, manquent.join(','));
   for (const m of motifs) dit(new RegExp(`${m}: 'rr2_t_${m}'`).test(s) && new RegExp(`${m}: 'rr2_d_${m}'`).test(s), `U5 la règle « ${m} » a son titre et sa phrase`);

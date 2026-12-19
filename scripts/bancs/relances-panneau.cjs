@@ -232,8 +232,17 @@ const lireR = (pg) => pg.evaluate(() => {
     conf: q('[data-rl-confirme]') ? q('[data-rl-confirme]').textContent : '', bas: q('[data-rl-bas]') ? { n: q('[data-rl-bas]').getAttribute('data-rl-bas'), b: q('button[data-rl-lot]').textContent, vis: vis(q('[data-rl-bas]')) } : null,
     reg: !!q('[data-rl-reglages]'), autoQ: q('[data-rl-auto-q]') ? q('[data-rl-auto-q]').getAttribute('data-rl-auto-q') : '',
     regles: Array.from(r.querySelectorAll('[data-rl-regle]')).map((li) => li.getAttribute('data-rl-regle')),
+    rangs3: Array.from(r.querySelectorAll('[data-rl-regle]')).map((li) => ({ mo: li.getAttribute('data-rl-regle'), sw: !!li.querySelector('input[role="switch"][data-rl-regle-case]'), etat: (li.querySelector('[data-rl-etat]') || {}).textContent || '', ouvrir: !!li.querySelector('[data-rl-ouvrir-regle]') })),
     ailleurs: Array.from(r.querySelectorAll('[data-rl-ailleurs]')).map((li) => li.getAttribute('data-rl-ailleurs')),
-    pro: !!q('[data-rl-pro]'),
+    allerBoutons: r.querySelectorAll('[data-rl-ailleurs] [data-rl-aller]').length,
+    ecranTexte: (() => { const sec = q('[data-rl-reglages]'); if (!sec) return {}; const l = sec.querySelector('.rr3-l'); const txt = Array.from(sec.childNodes).filter((n) => !(n.classList && (n.classList.contains('rr3-f') || n.classList.contains('rr3-pq')))).map((n) => n.textContent).join(' ');
+      return { zone: !!Array.from(sec.querySelectorAll('textarea')).filter((x) => !x.closest('.rr3-f')).length, txt, h1: l ? Math.round(l.getBoundingClientRect().height) : 9999 }; })(),
+    feuille: q('[data-rl-feuille]') ? q('[data-rl-feuille]').getAttribute('data-rl-feuille') : '',
+    pro: !!q('[data-rl-feuille] .rr3-pq [data-rl-pro="pas-su"]'), facture: !!q('[data-rl-feuille] .rr3-pq [data-rl-merci-facture]'), pqFerme: !!(q('[data-rl-feuille] .rr3-pq') && !q('[data-rl-feuille] .rr3-pq').open),
+    mode: q('[data-rl-feuille] [data-rl-mode-actuel]') ? q('[data-rl-feuille] [data-rl-mode-actuel]').getAttribute('data-rl-mode-actuel') : '',
+    delai: q('[data-rl-feuille] output[data-rl-regle-delai]') ? q('[data-rl-feuille] output[data-rl-regle-delai]').getAttribute('data-v') : '',
+    bulle: (q('[data-rl-feuille] [data-rl-bulle-regle]') || {}).textContent || '', zoneF: !!q('[data-rl-feuille] textarea[data-rl-modele]'),
+    vars: Array.from(r.querySelectorAll('[data-rl-feuille] [data-rl-var]')).map((b) => b.getAttribute('data-rl-var')),
     envoyes: window.__envoyes.filter((m) => m.action === 'relancesEnvoyer' || m.action === 'reglageAuto'),
     tri: q('[data-tri-conv]') ? Array.from(r.querySelectorAll('[data-tc-g]')).map((b) => b.getAttribute('data-tc-g') + ':' + b.querySelector('b').textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')) : null,
     convs: Array.from(r.querySelectorAll('.gauche5 [data-conv]')).map((b) => b.getAttribute('data-conv') + '|' + ((b.querySelector('[data-tc-groupe]') || {}).textContent || '') + '|' + (b.querySelector('[data-urgent]') ? 'u' : '')),
@@ -293,15 +302,38 @@ const lireR = (pg) => pg.evaluate(() => {
       await clic(t.pg, '[data-rl-reg-ouvrir]');
       c = await lireR(t.pg);
       dit(c.reg, `${T} P6 — « Réglages des relances » s’ouvre`);
-      dit(c.regles.join(',') === 'offre,livre,relais,merci,avis,dispo', `${T} P7 — l’écran des règles : les 6 règles prédéfinies, une carte chacune`, c.regles.join(','));
-      dit(['relanceOffres', 'lotFavoris', 'reponsesRapides', 'rappelEnvoi'].every((k) => c.ailleurs.includes(k)), `${T} P7 — « Réglées ailleurs » : contre-offre, lot, réponses rapides, rappel d’envoi`, c.ailleurs.join(','));
-      dit(c.pro, `${T} P7 — pro pas su ⇒ dit sur la règle merci (traité en particulier)`);
-      await cap(t.pg, N('5-regles'), true);
-      // Cocher « Merci » sur un compte pas pro ⇒ l'automatique lui est proposé d'office (SA confirmation).
+      dit(c.regles.join(',') === 'offre,livre,relais,merci,avis,dispo', `${T} P7 — l’écran des règles : les 6 règles prédéfinies, une rangée chacune`, c.regles.join(','));
+      dit(c.rangs3.length === 6 && c.rangs3.every((x) => x.sw && x.etat && x.ouvrir), `${T} P7 — chaque rangée : nom, état d’une ligne, interrupteur, la rangée ouvre SA feuille`, JSON.stringify(c.rangs3));
+      dit(c.rangs3.find((x) => x.mo === 'offre').etat === 'Sur ton toucher · après 24 h' && c.rangs3.find((x) => x.mo === 'merci').etat === 'Éteinte', `${T} P7 — états lus : « Sur ton toucher · après 24 h », « Éteinte »`, JSON.stringify(c.rangs3.map((x) => x.etat)));
+      dit(['relanceOffres', 'lotFavoris', 'reponsesRapides', 'rappelEnvoi'].every((k) => c.ailleurs.includes(k)) && c.allerBoutons === 3, `${T} P7 — « Réglées ailleurs » : une rangée calme chacune (3 joignables, le rappel dit où)`, c.ailleurs.join(',') + ' · ' + c.allerBoutons);
+      dit(!c.ecranTexte.zone && !/\{pseudo\}/.test(c.ecranTexte.txt) && c.ecranTexte.h1 <= 420, `${T} P7 — écran court : aucune zone de texte, aucune variable, les 6 règles tiennent (${c.ecranTexte.h1} px)`, JSON.stringify(c.ecranTexte).slice(0, 300));
+      await cap(t.pg, N('5-regles'));
+      // Allumer « Merci » sur un compte pas pro ⇒ l'automatique lui est proposé d'office (SA confirmation).
       await t.pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-rl-regle-case="merci"]'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); }); await t.pg.waitForTimeout(220);
       c = await lireR(t.pg);
-      dit(c.autoQ === 'merci', `${T} P7 — cocher « Merci » (particulier) : l’automatique proposé d’office`, c.autoQ);
+      dit(c.autoQ === 'merci' && !c.envoyes.some((m) => m.action === 'reglageAuto' && m.confirme), `${T} P7 — allumer « Merci » (particulier) : l’automatique proposé d’office, rien d’allumé`, c.autoQ);
       await clic(t.pg, '[data-rl-auto-non]');
+      // La feuille « Merci » : pro pas su ⇒ dit (traité en particulier), la facture dite — sous « Pourquoi ? ».
+      await clic(t.pg, '[data-rl-ouvrir-regle="merci"]');
+      c = await lireR(t.pg);
+      dit(c.feuille === 'merci' && c.pro && c.facture && c.pqFerme, `${T} P7 — feuille « Merci » : pro pas su et facture DITS, sous « Pourquoi ? »`, JSON.stringify([c.feuille, c.pro, c.facture, c.pqFerme]));
+      await clic(t.pg, '[data-rl-feuille-fermer]');
+      // La feuille « Offre sans achat » : mode en segments, délai par pas, le message en bulle ; « Modifier » ⇒ l'éditeur et ses variables.
+      await clic(t.pg, '[data-rl-ouvrir-regle="offre"]');
+      c = await lireR(t.pg);
+      dit(c.feuille === 'offre' && c.mode === 'clic' && c.delai === '24' && /toujours valable/.test(c.bulle) && !c.zoneF, `${T} P8 — feuille : « Sur mon toucher », 24 h, le message en bulle (pas de zone de texte)`, JSON.stringify([c.feuille, c.mode, c.delai, c.bulle.slice(0, 60), c.zoneF]));
+      await cap(t.pg, N('6-feuille'));
+      await clic(t.pg, '[data-rl-delai-plus="offre"]');
+      await clic(t.pg, '[data-rl-modele-modifier="offre"]');
+      c = await lireR(t.pg);
+      dit(c.delai === '48' && c.zoneF && c.vars.join(',') === '{pseudo},{article}', `${T} P8 — « + » ⇒ 48 h ; « Modifier » ⇒ la zone et ses variables en pilules`, JSON.stringify([c.delai, c.zoneF, c.vars]));
+      await cap(t.pg, N('7-editeur'));
+      await clic(t.pg, '[data-rl-reg-ok]'); await t.pg.waitForTimeout(200);
+      c = await lireR(t.pg);
+      const rd = c.envoyes.filter((m) => m.action === 'reglageAuto').pop();
+      dit(rd && rd.valeur.valeur.delais.offre === 48 && rd.confirme === false && !c.feuille, `${T} P8 — « Enregistrer » : le délai enregistré, la feuille fermée`, JSON.stringify(rd && rd.valeur.valeur.delais));
+      // « Automatique » dans la feuille « Livrée » : SA confirmation d'abord.
+      await clic(t.pg, '[data-rl-ouvrir-regle="livre"]');
       await clic(t.pg, '[data-rl-regle-auto="livre"]');
       c = await lireR(t.pg);
       dit(c.autoQ === 'livre' && !c.envoyes.some((m) => m.action === 'reglageAuto' && m.confirme), `${T} P6 — « Automatique » : SA confirmation d’abord, rien d’allumé`);

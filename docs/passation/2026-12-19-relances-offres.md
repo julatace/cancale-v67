@@ -54,11 +54,16 @@ compte de l'onglet (`gardeStricte`), plafond des actions, pause de SA cadence en
   `toutinterface`), la forme apprise de SA propre évaluation servant à reconnaître la réponse : pas de nouvelle écriture
   par requête ajoutée. Sans forme apprise : rien ne part, le registre est rendu, et la raison dit quoi faire.
 
-**L'écran des règles** (panneau → Commandes → « À relancer » → « Règles ») : les 6 règles en cartes (case, Automatique,
-délai, message de la langue choisie), « Autoriser une 2e relance » (livrée / point relais), puis **Réglées ailleurs** :
-contre-offre aux offres refusées (`relanceOffres`), offre lot (`lotFavoris`), réponses rapides, rappel avant la date
-limite d'envoi (ouvre VRM). Les listes à relancer ont un groupe par règle ; l'app (Ventes → « À relancer ») dit les
-nouveaux motifs (`rlv.offre`, `rlv.merci`, `rlv.avis`, `rlv.dispo`).
+**L'écran des règles** (panneau → Commandes → « À relancer » → « Règles › ») — refait le 19 au soir sur la revue (« trop de
+texte, 6 800 px ») dans le style de « Mes chiffres » : fond noir, cases gris foncé, nom en gras, état gris, pilules. Une LISTE :
+une rangée par règle (icône, nom, « Sur ton toucher · après 24 h » / « Automatique · après … » / « Éteinte », interrupteur qui
+enregistre tout de suite) ; les 6 tiennent sur un écran de téléphone (banc : ≤ 420 px). Toucher une rangée ouvre SA FEUILLE :
+mode en segments (Éteinte · Sur mon toucher · Automatique — ce dernier = SA confirmation), délai par pas (− 24 h +), le
+message en bulle (variables en pastilles) et « Modifier » (zone, langue, pilules « + pseudo »…), toute explication sous
+« Pourquoi ? » (dont facture et pro/particulier pour le merci). « Autoriser une 2e relance » en interrupteur ; **Réglées
+ailleurs** : une rangée calme avec chevron (contre-offre, lot, réponses rapides), le rappel d'envoi dit où il se règle (le
+panneau n'ouvre pas vrm.center). Pendant les règles, les puces de filtres de Ventes se taisent. Les listes à relancer ont un
+groupe par règle ; l'app (Ventes → « À relancer ») dit les nouveaux motifs (`rlv.offre`, `rlv.merci`, `rlv.avis`, `rlv.dispo`).
 
 ## Leboncoin et Vestiaire
 
@@ -74,7 +79,8 @@ l'offre et la commande par identité.
 - `node scripts/audit-relances-regles.cjs` (règle, réglage, VRAI `background.js` dans `_fond-vm.cjs`, panneau) et
   `--prouve` (15 mutations, toutes rouges). Sur le code d'avant (`git archive origin/main`), l'audit est rouge.
 - `node scripts/audit-relances.cjs` (73) et `audit-reglages-auto` restent verts.
-- Banc `scripts/bancs/relances-panneau.cjs` : captures 390 Orion sombre et 1512 sombre de l'écran des règles.
+- Banc `scripts/bancs/relances-panneau.cjs` (P6–P8) : la liste, les états, la feuille, le pas du délai, l'éditeur, la confirmation ;
+  captures 390 Orion sombre et 1512 sombre (`*-5-regles`, `*-6-feuille`, `*-7-editeur`, `*-4-reglages`).
 
 ## Geste de Julien
 
