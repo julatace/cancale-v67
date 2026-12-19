@@ -1528,7 +1528,63 @@ function suiviLieuDe(o) {
   }
   if (!/^\d{5}$/.test(cp)) cp = '';
   if (rue && !/^\d{1,4}\s*(?:bis|ter)?[\s,]+\S/i.test(rue) && !/\b(?:rue|avenue|av\.?|bd|boulevard|chemin|place|all[ée]e|impasse|route|quai|cours|zone|centre|za|zi)\b/i.test(rue)) rue = '';
-  return { nom: nom.slice(0, 80), rue: rue.slice(0, 100), cp, ville: ville.slice(0, 60) };
+  // (19 déc., 5.714 `achatsdest`) Julien : « ça capte le point relais et le numéro suivi, avec toutes les informations ».
+  //    Sous CET objet de point (jamais ailleurs) : son IDENTIFIANT chez le transporteur, ses HORAIRES s'ils sont donnés,
+  //    et sa SORTE (consigne / relais) dite par une clé ou par son nom — jamais un nombre de Vinted interprété.
+  const pointId = suiviIdPoint(o);
+  const horaires = suiviHoraires(o);
+  const sorte = suiviSorte(o, nom);
+  const l = { nom: nom.slice(0, 80), rue: rue.slice(0, 100), cp, ville: ville.slice(0, 60) };
+  if (pointId) l.pointId = pointId;
+  if (horaires) l.horaires = horaires;
+  if (sorte) l.sorte = sorte;
+  return l;
+}
+// L'identifiant du point chez le transporteur (lettres, chiffres, tiret ; 2 à 40) : une clé qui le DIT (`point_id`,
+// `pickup_point_id`, `external_id`, `id`…), jamais un `code` (sous un point, ce peut être le CODE DE RETRAIT), ni un texte libre, ni une personne.
+function suiviIdPoint(o) {
+  for (const k of ['point_id', 'pickup_point_id', 'external_id', 'carrier_point_id', 'shop_id', 'id']) {
+    const v = suiviVal(o, k);
+    if ((typeof v === 'string' || typeof v === 'number') && /^[A-Za-z0-9_-]{2,40}$/.test(String(v).trim())) return String(v).trim();
+  }
+  return '';
+}
+// Les horaires du point : un texte, ou une liste de jours (`day`, `opens`/`from`, `closes`/`to`, ou un texte par jour) —
+// mis bout à bout (« lun 09:00–19:00 · mar … »), 300 caractères au plus ; ni e-mail ni téléphone.
+function suiviHoraires(o) {
+  let src = null;
+  for (const k of Object.keys(o).slice(0, 80)) if (/^(?:opening_?hours|business_?hours|hours|horaires|schedule|opening_?times|timetable)$/.test(suiviSnake(k))) { src = o[k]; break; }
+  if (src == null) return '';
+  if (typeof src === 'string') return suiviTexteLieu(src, 300);
+  const parts = [];
+  const jour = (x) => {
+    if (typeof x === 'string') { const t = suiviTexteLieu(x, 80); if (t) parts.push(t); return; }
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return;
+    const d = suiviTexteLieu(x.day != null ? x.day : (x.weekday != null ? x.weekday : (x.label != null ? x.label : x.name)), 20);
+    const plages = [];
+    const plage = (a, b) => { const ta = suiviTexteLieu(a, 8), tb = suiviTexteLieu(b, 8); if (/^\d{1,2}[:h.]\d{2}$/.test(ta) && /^\d{1,2}[:h.]\d{2}$/.test(tb)) plages.push(ta + '–' + tb); };
+    plage(x.opens != null ? x.opens : (x.from != null ? x.from : x.open), x.closes != null ? x.closes : (x.to != null ? x.to : x.close));
+    for (const h of (Array.isArray(x.hours) ? x.hours : Array.isArray(x.slots) ? x.slots : []).slice(0, 4)) if (h && typeof h === 'object') plage(h.opens != null ? h.opens : (h.from != null ? h.from : h.open), h.closes != null ? h.closes : (h.to != null ? h.to : h.close)); else if (typeof h === 'string') { const t = suiviTexteLieu(h, 20); if (t) plages.push(t); }
+    if (d && plages.length) parts.push(d + ' ' + plages.join(', '));
+    else if (d && (x.closed === true || x.is_closed === true)) parts.push(d + ' fermé');
+  };
+  if (Array.isArray(src)) for (const x of src.slice(0, 14)) jour(x);
+  else if (typeof src === 'object') for (const k of Object.keys(src).slice(0, 14)) { const v = src[k]; if (typeof v === 'string') { const t = suiviTexteLieu(v, 60); const dk = suiviTexteLieu(k, 20); if (t && dk) parts.push(dk + ' ' + t); } else if (v && typeof v === 'object') jour(Array.isArray(v) ? { day: k, hours: v } : { day: k, ...v }); }
+  return suiviTexteLieu(parts.join(' · '), 300);
+}
+// La sorte du point : « consigne » quand une clé de CE point la dit (`type`, `point_type`, `kind`, `category` en texte
+// « locker », « consigne », « casier » ; `is_locker` vrai) ou que son nom la porte (« Consigne Vinted Go », « Locker ») ;
+// « relais » quand une de ces clés dit un commerce (shop, relay, store, pudo) ; sinon '' (pas su — jamais deviné).
+function suiviSorte(o, nom) {
+  if (o.is_locker === true || o.locker === true) return 'consigne';
+  for (const k of ['type', 'point_type', 'kind', 'category', 'pickup_type_name']) {
+    const v = suiviVal(o, k);
+    if (typeof v !== 'string') continue;
+    if (/locker|consigne|casier|automat|parcel_?machine|apm/i.test(v)) return 'consigne';
+    if (/shop|relay|relais|store|pudo|commerce|point/i.test(v)) return 'relais';
+  }
+  if (/\b(?:consigne|locker|lockers|casier)\b/i.test(String(nom || ''))) return 'consigne';
+  return '';
 }
 function relaisDestination(racine) {
   const vus = [];
@@ -1538,7 +1594,7 @@ function relaisDestination(racine) {
     // (21 nov., 5.411) LA FORME PLATE de l'expédition d'une commande (`escrow_orders/{id}/shipment`, mesurée dans
     // `panel_formes_suivi.escrow` : `pickup_point_name`, `pickup_point_address` — un texte — à côté de `carrier.name`) :
     // le point de retrait est dit par le NOM DE LA CLÉ, sans objet parent. Même règle : nom exigé, l'adresse d'un commerce.
-    if (!interdit && typeof v.pickup_point_name === 'string') { const l = suiviLieuDe({ name: v.pickup_point_name, address: v.pickup_point_address }); if (l) vus.push(l); }
+    if (!interdit && typeof v.pickup_point_name === 'string') { const l = suiviLieuDe({ name: v.pickup_point_name, address: v.pickup_point_address, point_id: v.pickup_point_id, opening_hours: v.pickup_point_opening_hours, type: typeof v.pickup_point_type === 'string' ? v.pickup_point_type : undefined }); if (l) vus.push(l); }
     for (const k of Object.keys(v).slice(0, 80)) {
       const x = v[k];
       if (!x || typeof x !== 'object') continue;
@@ -1551,7 +1607,7 @@ function relaisDestination(racine) {
   marche(racine, 0, false);
   const cle = (l) => `${l.nom.toLowerCase().replace(/[^a-z0-9]+/g, '')}|${l.cp}`;
   const uniques = new Map();
-  for (const l of vus) { const c = cle(l); const p = uniques.get(c); uniques.set(c, p ? { nom: p.nom, rue: p.rue || l.rue, cp: p.cp || l.cp, ville: p.ville || l.ville } : l); }
+  for (const l of vus) { const c = cle(l); const p = uniques.get(c); uniques.set(c, p ? { ...l, ...p, rue: p.rue || l.rue, cp: p.cp || l.cp, ville: p.ville || l.ville } : l); }
   return uniques.size === 1 ? [...uniques.values()][0] : null;
 }
 function arriveeEstimeeSuivi(racine) {
@@ -1592,7 +1648,21 @@ function periodeEstimeeSuivi(racine) {
 // bornés, refaits par la même règle — rien d'autre ne passe.
 function nettoyerRelaisSuivi(r) {
   if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
-  return suiviLieuDe({ name: r.nom, address_line1: r.rue, postal_code: r.cp, city: r.ville });
+  // 5.714 : l'identifiant, les horaires et la sorte passent aussi, refaits par la même règle (rien d'autre).
+  const o = { name: r.nom, address_line1: r.rue, postal_code: r.cp, city: r.ville };
+  if (r.pointId != null) o.point_id = r.pointId;
+  if (typeof r.horaires === 'string') o.opening_hours = r.horaires;
+  if (r.sorte === 'consigne') o.is_locker = true; else if (r.sorte === 'relais') o.type = 'relay';
+  return suiviLieuDe(o);
+}
+// (19 déc., 5.714) LIVRÉ À DOMICILE : l'expédition d'une commande (forme plate mesurée) dont l'adresse d'arrivée est une
+// adresse (`to_address_id`, un nombre) et qui n'a AUCUN point (`pickup_point_name` et `pickup_type` à null, aucun objet
+// de point). Rien de l'adresse n'est lu ni rangé (c'est celle d'une personne) : seulement « à domicile ».
+function livraisonDomicile(ex) {
+  if (!ex || typeof ex !== 'object' || Array.isArray(ex)) return false;
+  if (!(typeof ex.to_address_id === 'number' && ex.to_address_id > 0)) return false;
+  if (ex.pickup_point_name != null || ex.pickup_type != null || ex.pickup_point != null) return false;
+  return true;
 }
 // </suivi-regle>
 
@@ -1707,7 +1777,9 @@ function nettoyerRelaisSuivi(r) {
           const pe = periodeEstimeeSuivi(j); if (pe) msg.periode = pe;
           if (quoi === 'escrow') { const o = (j.shipment && typeof j.shipment === 'object' && !Array.isArray(j.shipment)) ? j.shipment : j;
             if (/^\d{1,20}$/.test(String(o.receiver_id == null ? '' : o.receiver_id))) msg.receveur = String(o.receiver_id);
-            if (o.carrier && typeof o.carrier === 'object' && typeof o.carrier.name === 'string') msg.transp = o.carrier.name.slice(0, 60); } }
+            if (o.carrier && typeof o.carrier === 'object' && typeof o.carrier.name === 'string') msg.transp = o.carrier.name.slice(0, 60);
+            // 5.714 (`achatsdest`) : livré à DOMICILE (une adresse d'arrivée, aucun point) — un oui, jamais l'adresse.
+            if (typeof o.to_address_id === 'number' && o.to_address_id > 0 && o.pickup_point_name == null && o.pickup_type == null && o.pickup_point == null) msg.domicile = true; } }
         post(msg);
       }).catch(() => {});
     } catch (_) {}

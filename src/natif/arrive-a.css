@@ -1,0 +1,31 @@
+/* ── src/natif/arrive-a.css — la case « Arrive à » d'un achat (19 déc.) ──
+   Neutre (carte, filet), l'accent ardoise sur l'icône du point seulement ; ni orange ni violet. Cibles 44 px. */
+@layer vrm-natif {
+  .n-aa { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 12px 14px; border: 1px solid var(--n-bord); border-radius: 14px;
+    background: var(--n-carte); color: var(--n-texte); min-width: 0; }
+  .n-aa-tete { display: flex; align-items: center; gap: 6px; font: var(--n-t-second-fort, 600 12px/1.3 system-ui); color: var(--n-encre-2); text-transform: uppercase; letter-spacing: .04em; }
+  .n-aa-corps { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+  .n-aa-ic { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px;
+    color: var(--n-accent); background: color-mix(in srgb, var(--n-accent) 10%, transparent); }
+  .n-aa-texte { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .n-aa-nom { font: var(--n-t-titre-rangee, 600 16px/1.3 system-ui); color: var(--n-encre); overflow-wrap: anywhere; }
+  .n-aa-gris { color: var(--n-encre-2); }
+  .n-aa-adresse { font: var(--n-t-second, 14px/1.35 system-ui); color: var(--n-encre-2); overflow-wrap: anywhere; }
+  .n-aa-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font: var(--n-t-second, 13px/1.3 system-ui); color: var(--n-encre-2); margin-top: 2px; }
+  .n-aa-logo { display: inline-flex; }
+  .n-aa-puce { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--n-bord); color: var(--n-texte); font-weight: 600; }
+  .n-aa-phrase { font: var(--n-t-second, 13px/1.35 system-ui); color: var(--n-encre-2); }
+  .n-aa-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .n-aa-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 12px;
+    font-weight: 600; text-decoration: none; cursor: pointer; }
+  .n-aa-details { display: grid; gap: 8px; margin: 0; padding-top: 8px; border-top: 1px solid var(--n-bord); }
+  .n-aa-ligne { display: grid; grid-template-columns: minmax(96px, max-content) minmax(0, 1fr); gap: 4px 12px; align-items: baseline; }
+  .n-aa-ligne dt { font: var(--n-t-second, 13px/1.3 system-ui); color: var(--n-encre-2); }
+  .n-aa-ligne dd { margin: 0; color: var(--n-texte); overflow-wrap: anywhere; }
+  .n-aa-code { font: 700 22px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; color: var(--n-encre); }
+  .n-aa-qr { display: block; width: 132px; height: 132px; border-radius: 8px; background: #fff; padding: 6px; }
+  .n-aa-compact { padding: 10px 12px; gap: 6px; }
+  .n-aa-compact .n-aa-ic { width: 32px; height: 32px; }
+  @media (prefers-reduced-motion: no-preference) { .n-aa-details { animation: n-aa-ouvre 160ms ease-out; } }
+  @keyframes n-aa-ouvre { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+}

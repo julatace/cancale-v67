@@ -1,0 +1,81 @@
+// ── src/natif/ArriveA.jsx — LA CASE « ARRIVE À » D'UN ACHAT (19 déc.) ──────────────────────────────────────────────────
+// Julien : « sur tous les achats, je veux qu'on puisse voir où ça va aller, la case comme dans Kops » ; « le point relais et
+// le numéro de suivi, avec toutes les informations ». La MÊME case sur Achats, la fiche d'un achat et Aujourd'hui « à retirer ».
+// Elle ne calcule rien : elle rend `destinationAchat` (src/destinationAchat.js, la règle par identité) et le geste
+// `gesteDestination`. L'essentiel à l'écran (nom, adresse, transporteur et sorte, « Itinéraire ») ; le reste (identifiant du
+// point, horaires, date limite, code et QR) à UN toucher sous « Détails ». Inconnu : « Point pas encore connu » et UN geste,
+// seulement si l'extension sait lire le point depuis cette page ; « pas su » (lecture en cours ou ratée) : « — ».
+// Props : d (destination, `undefined` = en cours, `null` = pas su), geste, itineraire (lien), Icon, logo (élément), compact.
+import React, { useState } from 'react';
+import { tr } from '../i18n/index.js';
+import './arrive-a.css';
+
+const ICONE = { relais: 'shop', consigne: 'box', domicile: 'home' };
+
+export function ArriveA({ d, geste = null, itineraire = '', Icon = null, logo = null, compact = false, onGeste = null, attrs = null }) {
+  const [ouvert, setOuvert] = useState(false);
+  const ic = (n, t = 18) => (Icon ? <Icon name={n} size={t}/> : null);
+  const tete = <div className="n-aa-tete">{ic('pin', 15)}<span>{tr('aa.titre')}</span></div>;
+  // Trois états : en cours (undefined), pas su (null), lu.
+  if (d === undefined || d === null) {
+    return (
+      <section className="n-aa" data-arrive-a={d === null ? 'pas-su' : 'en-cours'} aria-busy={d === undefined ? 'true' : undefined} {...(attrs || {})}>
+        {tete}
+        <div className="n-aa-nom n-aa-gris" data-aa-pas-su="">—</div>
+        {d === null ? <div className="n-aa-phrase">{tr('aa.pasSu')}</div> : null}
+      </section>
+    );
+  }
+  if (!d.connu) {
+    const g = geste || { cle: 'aucun' };
+    const libGeste = g.cle === 'vinted' ? tr('aa.geste.vinted') : g.cle === 'extension' ? tr('aa.geste.extension') : '';
+    const phrase = g.cle === 'vinted' ? tr('aa.phrase.vinted') : g.cle === 'extension' ? tr('aa.phrase.extension') : g.cle === 'attendre' ? tr('aa.phrase.attendre') : tr('aa.phrase.site');
+    return (
+      <section className="n-aa n-aa-inconnu" data-arrive-a="inconnu" data-aa-geste={g.cle} {...(attrs || {})}>
+        {tete}
+        <div className="n-aa-nom n-aa-gris">{tr('aa.inconnu')}</div>
+        <div className="n-aa-phrase">{phrase}</div>
+        {libGeste ? (g.url
+          ? <a className="sb-touche n-aa-btn" href={g.url} target="_blank" rel="noopener noreferrer" data-aa-action="geste">{ic(g.cle === 'vinted' ? 'sortir' : 'sync', 16)}<span>{libGeste}</span></a>
+          : <button type="button" className="sb-touche n-aa-btn" onClick={onGeste || undefined} data-aa-action="geste">{ic('sync', 16)}<span>{libGeste}</span></button>) : null}
+      </section>
+    );
+  }
+  const sorte = d.sorte === 'consigne' ? tr('aa.sorte.consigne') : d.sorte === 'domicile' ? tr('aa.sorte.domicile') : tr('aa.sorte.relais');
+  const details = [
+    d.pointId ? { k: 'id', l: tr('aa.d.id'), v: d.pointId } : null,
+    d.horaires ? { k: 'horaires', l: tr('aa.d.horaires'), v: d.horaires } : null,
+    d.limite ? { k: 'limite', l: tr('aa.d.limite'), v: d.limite } : null,
+    d.code ? { k: 'code', l: tr('aa.d.code'), v: d.code, code: true } : null,
+  ].filter(Boolean);
+  return (
+    <section className={'n-aa' + (compact ? ' n-aa-compact' : '')} data-arrive-a="connu" data-aa-sorte={d.sorte} data-aa-source={d.source}
+      data-aa-transporteur={d.transporteur || ''} data-aa-change={d.change ? '1' : '0'} {...(attrs || {})}>
+      {tete}
+      <div className="n-aa-corps">
+        <span className="n-aa-ic" aria-hidden="true">{ic(ICONE[d.sorte] || 'pin', 20)}</span>
+        <div className="n-aa-texte">
+          <div className="n-aa-nom" data-aa-nom="">{d.sorte === 'domicile' ? tr('aa.domicile') : d.nom}</div>
+          {d.adresse ? <div className="n-aa-adresse" data-aa-adresse="">{d.adresse}</div> : null}
+          <div className="n-aa-meta">
+            {logo ? <span className="n-aa-logo" aria-hidden="true">{logo}</span> : null}
+            <span data-aa-tr="">{d.transporteur || tr('aa.transporteurPasDit')}</span>
+            <span className="n-aa-puce" data-aa-sorte-texte="">{sorte}</span>
+          </div>
+          {d.change ? <div className="n-aa-phrase" data-aa-change-texte="">{tr('aa.change')}</div> : null}
+        </div>
+      </div>
+      <div className="n-aa-actions">
+        {itineraire ? <a className="sb-touche n-aa-btn" href={itineraire} target="_blank" rel="noopener noreferrer" data-aa-action="itineraire">{ic('nav', 16)}<span>{tr('aa.itineraire')}</span></a> : null}
+        {details.length || d.qr ? <button type="button" className="sb-touche n-aa-btn" aria-expanded={ouvert ? 'true' : 'false'} onClick={() => setOuvert((x) => !x)} data-aa-action="details">
+          {ic(ouvert ? 'chevronHaut' : 'chevronBas', 16)}<span>{tr('aa.details')}</span></button> : null}
+      </div>
+      {ouvert ? (
+        <dl className="n-aa-details" data-aa-details="">
+          {details.map((x) => <div key={x.k} className="n-aa-ligne" data-aa-d={x.k}><dt>{x.l}</dt><dd className={x.code ? 'n-aa-code' : ''}>{x.v}</dd></div>)}
+          {d.qr ? <div className="n-aa-ligne" data-aa-d="qr"><dt>{tr('aa.d.qr')}</dt><dd><img className="n-aa-qr" src={d.qr} alt={tr('aa.d.qr')} width="132" height="132" loading="lazy"/></dd></div> : null}
+        </dl>) : null}
+    </section>
+  );
+}
+export default ArriveA;
