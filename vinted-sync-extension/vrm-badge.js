@@ -8888,8 +8888,10 @@ function vrmVerifVisible(sel) {
   // Une fois, avant qu'aucun jeton ne parte : « Autoriser » ou « Refuser ».
   // Pas répondu ⇒ aucun jeton ne part (le fond le garde, `accordJetons`).
   let jetonsFermee = false, jetonsErreur = '', jetonsRefus = false;
+  // 19 déc. (train 2) : seulement sur la réponse du FOND (`null` = pas répondu) ; un état qui ne dit rien de l'accord
+  // (`undefined`) ne pose pas la question à sa place. La porte des jetons reste au fond (`accordJetons`), quoi qu'on affiche.
   const aDemanderJetons = (e) => !!(e && e.plateforme === 'vinted' && e.capte && e.site && e.site.id
-    && !e.site.jetons && !jetonsFermee && !(e.vrm && e.vrm.connecte === false));
+    && e.site.jetons === null && !jetonsFermee && !(e.vrm && e.vrm.connecte === false));
   function envoyerAccord(choix) {
     const s = etat && etat.site;
     if (!s || !s.id) return;
