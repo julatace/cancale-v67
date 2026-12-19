@@ -35,7 +35,7 @@ const MUTATIONS = {
   lecture: ["    const r = await relireServeur(e, comptes, memo);\n    if (r === null) return { status: 503, raison: 'pas-su' };", "    const r = await relireServeur(e, comptes, memo);\n    if (r === null) continue;"],
   voieserveur: ["    if (e.s === 'message' && !e.site && dejaSonneAilleurs(await vuDeConversation(e.conv).catch(() => null), 'serveur', r.d && r.d.at)) { rien++; continue; }", ''],
   voiecapte: ["    if (e.p === 'vinted' && e.s === 'message' && dejaSonneAilleurs(await vuDeConversation(e.conv).catch(() => null), 'capte', Date.parse(e.at))) { rien++; continue; }", ''],
-  notecapte: ["  await noterCapteSonne(neufs.filter(", "  if (0) await noterCapteSonne(neufs.filter("],
+  notecapte: ["  await noterCapteSonne([", "  if (0) await noterCapteSonne(["],
   texte: ["return { d: { ...base, texte, at:", "return { d: { ...base, texte: '', at:"],
   plusieurs: ['const plusieurs = comptes.length > 1;', 'const plusieurs = false;'],
   sitepreuve: ["if (!v || typeof v !== 'object' || str(v.site) !== e.site || str(v.compte) !== e.c || str(v.conv) !== e.conv || Number(v.at) !== e.at) return { rien: 'conversation' };", "if (!v || typeof v !== 'object') return { rien: 'conversation' };"],
