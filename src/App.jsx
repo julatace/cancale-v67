@@ -4608,6 +4608,9 @@ const ENTREPRISE_VIDE = {
 // Compta, Vendu, Colis, widget, rappels). UNE règle pour tous les lecteurs (§11).
 const VENTES_MASQUEES_AUCUNE = () => [];
 const SYNC_KEYS = [
+  // (19 déc., app-intelligente) Le robot qui guide (src/robot/guide.js) : ce qu'il a dit, SES réponses (« Plus tard », « Non merci »,
+  // « Ignorer »), ce qu'il a appris (écrans ouverts, filtres) — d'un appareil à l'autre.
+  'vrm_robot_guide',
   // (18 déc.) « Aider à améliorer VRM » : { on, at } — SON toucher (src/usage/regle.js) ; absent = allumé.
   'vrm_usage_aide',
   // (17 déc., lot-annule) « Vente annulée sur Vinted ? » : { [tx]: { at, uid, titre } } — SON toucher seulement (src/venteAnnuleeLui.js).
@@ -16179,6 +16182,9 @@ function ChiffreConseilExtension() {
 const MajExtensionDiff = lazySur(() => import('./MajExtension.jsx'));
 // (11 déc., robot-conseiller) Le robot qui conseille : src/conseils/LigneConseil.jsx, chargé à la demande (rien au démarrage).
 const RobotConseilLazy = lazySur(() => import('./conseils/LigneConseil.jsx'));
+// (19 déc., app-intelligente) Le robot qui GUIDE (profil, paliers, « je vois… », ce qui ne va pas) et le compte rendu de fiabilité pour
+// Julien : src/robot/Intelligence.jsx, chargé à la demande, monté UNE fois par la coque (rien au démarrage).
+const IntelligenceLazy = lazySur(() => import('./robot/Intelligence.jsx'), { raison: 'fond' });
 // La ligne du robot SOUS le titre (src/robot/ici.jsx) : à l'ordinateur, dans la place que l'écran a posée sous SON titre
 // (`PlaceRobot`, portail) ; sinon (téléphone, titre dans la coque) en tête de l'écran. La place est réservée avant le chargement.
 function RobotIci({ ecran, children }) {
@@ -37544,7 +37550,7 @@ function AppCoeur() {
         {/* (14 nov., ouverture instantanée) Jamais de capture pendant une panne ou hors ligne : un écran lu à moitié
             (« — » partout) remplacerait le dernier instantané COMPLET (§4.2). */}
         {tab==='journee'&&uidInstantane&&!baseKO&&!horsLigne&&<GardeEcran nom="capture-journee"><CaptureJournee uid={uidInstantane}/></GardeEcran>}
-        {/* (12 déc., lot ebay) l'onglet eBay d'un vendeur SANS compte eBay relié dit lui-même le geste (Relier) : pas de ligne du robot, pas de place vide au-dessus. Décidé au même rendu que l'écran sort de son attente. */}{ECRANS_ROBOT.includes(tab)&&!baseKO&&!(tab==='ebay'&&Array.isArray(comptesEbay)&&!comptesEbay.some((c)=>c&&!c.implicite))&&<GardeEcran nom="robot-conseil"><RobotIci ecran={tab}>{(dansPlace)=><Suspense fallback={<div className="vrm-rc-place" style={reserveRc(dansPlace)} data-robot-ligne="" data-robot-etat="charge"/>}><RobotConseilLazy ecran={tab} dansPlace={dansPlace} notifs={notifsLus?notifItems:undefined} comptes={comptesARelireDe(liveStatsVus)} aller={allerTrancher} outils={OUTILS_ROBOT}/></Suspense>}</RobotIci></GardeEcran>}
+        {/* (12 déc., lot ebay) l'onglet eBay d'un vendeur SANS compte eBay relié dit lui-même le geste (Relier) : pas de ligne du robot, pas de place vide au-dessus. Décidé au même rendu que l'écran sort de son attente. */}{!baseKO&&accountsLoaded&&<GardeEcran nom="robot-guide"><Suspense fallback={null}><IntelligenceLazy ecran={tab} comptesVinted={vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}{ECRANS_ROBOT.includes(tab)&&!baseKO&&!(tab==='ebay'&&Array.isArray(comptesEbay)&&!comptesEbay.some((c)=>c&&!c.implicite))&&<GardeEcran nom="robot-conseil"><RobotIci ecran={tab}>{(dansPlace)=><Suspense fallback={<div className="vrm-rc-place" style={reserveRc(dansPlace)} data-robot-ligne="" data-robot-etat="charge"/>}><RobotConseilLazy ecran={tab} dansPlace={dansPlace} notifs={notifsLus?notifItems:undefined} comptes={comptesARelireDe(liveStatsVus)} aller={allerTrancher} outils={OUTILS_ROBOT}/></Suspense>}</RobotIci></GardeEcran>}
         {/* (11 nov., lot DJ3) Plus d'onglet Colis : son instantané (`CaptureColis`) n'a plus d'écran à photographier. */}
         {tab==='settings'&&<GardeEcran nom="settings" resetKey={platSub}><SettingsScreen setTab={setTab} onPlateforme={plat=>{subVoulue.current=plat==='plat_leboncoin'?'annonces':'compte';setTab(plat);}} ebayCompte={ebayCompteReglage} ouvrir={platSub==='ebay'?'ebay':null} onOuvert={()=>{ histoRef.current.silence=true; setPlatSub('reglages'); }} comptes={vintedAccounts}
 
@@ -38013,6 +38019,7 @@ export { avecRafaleEtiquettes };   // (22 nov., défaut « Argent bloqué ») la
 export { lireLitigesVinted, changerCompteVrm };
 // // (11 nov., lot thermique) l'aperçu de Paramètres → Ventes et colis → Imprimante
 export { InfoPop };
+export { beneficeDesJours, typeCompteVinted };   // (19 déc., app-intelligente) lus par src/robot/Intelligence.jsx (la couverture du bénéfice, le compte pro)
 export { relireTransporteursSiVieux };
 export { oublierReglageMontage };   // (11 nov., intégration) la lecture gardée au montage, oubliée par une écriture directe
 // // (11 nov., robustesse) la synchro de l'inventaire relie par identité

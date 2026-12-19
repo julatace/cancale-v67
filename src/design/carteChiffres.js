@@ -31,6 +31,7 @@ import { dateLocale } from '../formatsDate.js';   // (9 nov., vitesse) un format
 export const CLE_CARTE_STATS = 'vrm_carte_stats';
 import { motsVendeur } from '../profilVendeur.js';
 import { localeCourante, trOu } from '../i18n/index.js';
+import { invariantsColisEnvoyer, invariantsColisRetirer } from '../fiabilite/verdict.js';   // (19 déc., app-intelligente) un chiffre qui se contredit s'écrit « — »
 
 export const SITES = ['toutes', 'vinted', 'vestiaire', 'leboncoin', 'ebay'];
 export const NOM_SITE = { toutes: 'Tous les sites', vinted: 'Vinted', vestiaire: 'Vestiaire', leboncoin: 'Leboncoin', ebay: 'eBay' };
@@ -450,6 +451,9 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
     // « À envoyer — pas lu » au-dessus de 11 ventes « À envoyer ». Absente, ou de plus de 12 h (la
     // règle du badge de Colis : le même nombre ou rien), la case dit le geste (« ouvre Colis »).
     if (!pub || !Number.isFinite(pub.total) || !publicationColisFraiche(pub, maintenant)) return vide('colis');
+    // (19 déc., app-intelligente) La publication se contredit (« 0 colis » avec une liste de colis, un total qui n'est pas la
+    // somme de ses sites) : « — » plutôt qu'un nombre faux ; la contradiction part chez Julien (src/fiabilite/rapport.js).
+    if (invariantsColisEnvoyer(pub).length) return vide('pasSu');
     if (site === 'toutes') {
       const manque = ['ebay', 'leboncoin', 'vestiaire'].filter((k) => pub[k] === null).map((k) => NOM_SITE[k]);
       if (manque.length && !(pub.total > 0)) return vide('partiel', { manque });
@@ -461,6 +465,7 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
   if (id === 'retirer') {
     const pub = S.colisARetirer;
     // (6 nov.) Absente pendant que l'écran ouvert la prépare : « lecture… », jamais « pas lu ».
+    if (pub && invariantsColisRetirer(pub).length) return vide('pasSu');   // (19 déc.) une publication qui se contredit : « — »
     return pub && Number.isFinite(pub.total) ? { valeur: pub.total, partiel: false, manque: [], hors: '', p: null, raison: '' } : vide(S.enPreparation && S.enPreparation.retirer ? 'encours' : 'pasSu');
   }
   if (id === 'attente' || id === 'dispo' || id === 'enligne') {
