@@ -44,6 +44,7 @@ import { MetaVente, useAchatRange } from './rangeeVente.jsx';   // (25 nov., ven
 import { texteCommun, PointDit } from '../texteCommun.jsx';   // (7 déc., telephone-moins-texte) la même échéance UNE fois
 import { demanderOuEst } from '../../ouEstLaPaire.js';
 import { nombreAChercher, allerChercher } from '../../allerChercher.js';   // (4 déc., stock-simple) « Aller chercher N » après « Imprimer »   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » en très grand
+import { StatutsChoix, formeStatuts } from '../StatutsChoix.jsx';   // (18 déc.) maquettes « statuts » à choisir
 import { FiltrePlateformes, useFiltrePlateforme, filtreTableau, phraseFiltre, usePasLus, useFiltreSites, useFiltreComptes, BarreSitesComptes, CachesParFiltre, texteFiltre } from '../FiltrePlateformes.jsx';   // (25 nov.) « Toutes · Vinted · Leboncoin… » de l'onglet
 import { TOUTES, nombresPlateformes, optionsPlateformes, choixEffectif, filtrerPlateforme, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../../filtrePlateforme.js';
 import { DonneesDu, useIncidentsFraicheur } from '../../DonneesDu.jsx';
@@ -861,13 +862,14 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // (10 déc. après-midi) Les quatre cases en DEUX rangées de deux (le nom entier de chaque case, dans les cinq langues), comme Achats.
   // (13 déc., Julien : « en route, litige, annulé, essaye de faire ça sur une seule ligne ») UNE ligne de pilules (le nom entier et
   // son nombre dans une pastille, comme les onglets de Kops) qui défile de côté si la langue est longue ; les mêmes boutons, les mêmes repères.
+  // « Toutes les ventes » (la somme des quatre cases) : un lien discret sous les cases, la liste entière.
+  const toutesLigneV = <div className="vq-toutes-ligne"><Bouton variante="texte" className="vq-toutes" onClick={() => g.onglet && g.onglet('toutes')}
+      attrs={{ 'aria-pressed': m.onglet === 'toutes' ? 'true' : 'false', 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined }}><span>{tr('vq.toutes')}</span>{nToutesV != null && plancherV(nToutesV) != null ? <span className="vq-toutes-n">{' · ' + (auMoinsV ? tr('vq.auMoinsN', { n: nToutesV.toLocaleString(localeCourante()) }) : nToutesV.toLocaleString(localeCourante()))}</span> : null}</Bouton>{nToutesV != null ? pourquoiManque : null}</div>;
   const tuilesCases = <>
     <Tuiles colonnes={4} className="vq-tuiles n-cases4 vq-une-ligne" attrs={{ 'data-attente-tot': '' }}>
       {CASES_V.map(([c, o, lib, n]) => <Tuile key={c} libelle={lib} valeur={n != null ? n.toLocaleString(localeCourante()) : null} onClick={() => g.onglet && g.onglet(o)} actif={caseActive === c} attrs={attrsCaseV(c, o, n)}/>)}
     </Tuiles>
-    {/* « Toutes les ventes » (la somme des quatre cases) : un lien discret sous les cases, la liste entière. */}
-    <div className="vq-toutes-ligne"><Bouton variante="texte" className="vq-toutes" onClick={() => g.onglet && g.onglet('toutes')}
-      attrs={{ 'aria-pressed': m.onglet === 'toutes' ? 'true' : 'false', 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined }}><span>{tr('vq.toutes')}</span>{nToutesV != null && plancherV(nToutesV) != null ? <span className="vq-toutes-n">{' · ' + (auMoinsV ? tr('vq.auMoinsN', { n: nToutesV.toLocaleString(localeCourante()) }) : nToutesV.toLocaleString(localeCourante()))}</span> : null}</Bouton>{nToutesV != null ? pourquoiManque : null}</div>
+    {toutesLigneV}
   </>;
   // (24 nov., main-vert) Les repères d'avant (`data-colis-onglet-choix`, `data-colis-onglet-n`, VentesVerre) remis sur le segmenté
   // natif : la visite guidée (src/accueilReste/visiteEcrans.js, cible « envoyer ») et les bancs les touchent ; le natif les avait perdus.
@@ -939,7 +941,18 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     // 1re image (éteint s'il n'y a rien à imprimer) ; puis « Avant demain · N » (l'échéance ambre, la même que « N avant demain ») et le
     // reste. « À régler et retours », « N sans bordereau », la note « à confirmer » et « données du … » : dans « ⋯ » ou sous la liste,
     // jamais au-dessus (rien n'est inséré au-dessus de ce qui est affiché).
-    const segTel = tuilesCases;
+    // (18 déc., maquettes « statuts » à choisir) Le choix du statut d'Annonces, Ventes et Achats en UN composant (src/natif/StatutsChoix.jsx) ;
+    // sans forme choisie, les cases d'avant.
+    const formeStc = formeStatuts();
+    // (19 déc.) En B : les QUATRE statuts sur la ligne (bancs ligne-transport T3, ventes-quatre-cases), « Toutes » reste le lien
+    // discret dessous (la liste entière, « au moins N » et « Pourquoi ? ») ; en A et C, « Toutes » est un choix de la feuille.
+    const segTel = formeStc ? <>
+      <StatutsChoix forme={formeStc} ligneClasse="n-cases4 vq-une-ligne" attrs={{ 'data-attente-tot': '' }} libelle={tr('vv.seg.label')} valeur={caseActive === 'cours' ? 'envoyer' : m.onglet} onChange={g.onglet}
+        principaux={['envoyer', 'terminees', 'annulees']}
+        options={[...CASES_V.map(([c, o, lib, n]) => ({ cle: o, libelle: lib, n: comptesPrets && n != null ? n : undefined, attrs: attrsCaseV(c, o, n) })),
+          ...(formeStc === 'b' ? [] : [{ cle: 'toutes', libelle: tr('vq.toutes'), n: comptesPrets && nToutesV != null && !auMoinsV ? nToutesV : undefined, attrs: { 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined } }])]}/>
+      {formeStc === 'b' ? toutesLigneV : m.onglet === 'toutes' && comptesPrets && auMoinsV ? <span className="vq-au-moins stc-note" data-vq-au-moins-ligne=""><span className="vq-au-moins-mot">{tr('vq.toutes') + ' · ' + tr('vq.auMoinsN', { n: nToutesV.toLocaleString(localeCourante()) })}</span>{pourquoiManque}</span> : null}
+    </> : tuilesCases;
     const peutImprimer = (P.n > 0 || P.occupe) && (P.dispo || P.occupe);
     // (11 déc., ventes-vide — capture de Julien : un bouton gris « Aucun bordereau à imprimer » pleine largeur) §7 : aucun bouton qui ne
     // dit qu'un état. Rien à imprimer, SU (ventes ET bordereaux lus) ⇒ pas de bouton. Tant que ce n'est pas su, il garde sa place (rien

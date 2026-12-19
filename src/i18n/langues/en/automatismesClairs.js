@@ -44,6 +44,7 @@ export default {
   "ac.f.effet.plancher": {"one": "{nb} item with a floor", "other": "{nb} items with a floor"},
   "ac.f.effet.refus": {"one": "{nb} item with a decline threshold", "other": "{nb} items with a decline threshold"},
   "ac.f.effet.liste": {"one": "{nb} listing concerned now", "other": "{nb} listings concerned now"},
+  "ac.f.effet.pasSu": "— : direct eBay sales not read again",
   "ac.f.gardes": "Safeguards",
   "ac.f.pct": "Drop",
   "ac.f.jours": "After",

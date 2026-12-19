@@ -98,11 +98,13 @@ async function serveurVrm(base, T0) {
 }
 
 // ── Le monde : le vrai fond, sa base, son faux Vinted, son faux vrm.center.
+// (19 déc., ext. 5.706 `accordjetons`) son vendeur a répondu « Autoriser » (sans réponse, la question de SON accord remplace
+// le panneau) ; un banc qui joue la question passe `store: { vrmAccordJetons: undefined }`. La porte a son audit (audit-accord-jetons).
 async function monde(o = {}) {
   const T0 = Date.now();
   const base = baseInventee(T0);
   const sv = await serveurVrm(base, T0);
-  const f = faireFond({ src: path.join(EXT, 'background.js'), lectureKO: o.lectureKO || (() => false), connecte: o.connecte === undefined ? UID : o.connecte, lignes: Object.assign(base.lignes, o.lignes || {}), store: Object.assign({}, o.store || {}), vrm: o.vrm || sv.vrm,
+  const f = faireFond({ src: path.join(EXT, 'background.js'), lectureKO: o.lectureKO || (() => false), connecte: o.connecte === undefined ? UID : o.connecte, lignes: Object.assign(base.lignes, o.lignes || {}), store: Object.assign({ vrmAccordJetons: { choix: 'oui', at: T0 } }, o.store || {}), vrm: o.vrm || sv.vrm,
     vinted: o.vinted || (() => ({ status: 404, body: {} })), onglets: o.onglets || [{ id: 7, url: o.url || 'https://www.vinted.fr/catalog', status: 'complete', active: true, windowId: 1 }],
     comptes: [{ vinted_user_id: UID, login: 'shop_sophie', domain: 'www.vinted.fr' }, { vinted_user_id: '222', login: 'julien_kicks', domain: 'www.vinted.fr' }] });
   f.ctx.compteConnecte = async () => (o.connecte === undefined ? UID : o.connecte);

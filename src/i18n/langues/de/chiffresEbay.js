@@ -66,7 +66,7 @@ export default {
   "ebc.export.csv": "Als CSV exportieren",
   "ebc.export.pdf": "Als PDF exportieren",
   "ebc.export.fait": "Datei bereit.",
-  "ebc.releve.pourquoi": "Die eBay-Verkäufe im erklärten Umsatz dieses Monats: auf den Tag der bezahlten Bestellung datiert (nie auf eBays Überweisung an deine Bank), zum Betrag, den du erhältst (dem Verkäufer geschuldet minus gelesene eBay-Gebühren). Der Versand, vom Käufer bezahlt, ist nicht enthalten. Die Werbung ist die, die eBay jedem Verkauf zuordnet. Die Summe wird mit Geld verglichen.",
+  "ebc.releve.pourquoi": "Die eBay-Verkäufe im erklärten Umsatz dieses Monats: auf den Tag der bezahlten Bestellung datiert (nie auf eBays Überweisung an deine Bank), zum Verkaufspreis (dem Verkäufer geschuldet, vor den gelesenen eBay-Gebühren, als Kosten gezählt). Der Versand, vom Käufer bezahlt, ist nicht enthalten. Die Werbung ist die, die eBay jedem Verkauf zuordnet. Die Summe wird mit Geld verglichen.",
   "ebc.csv.titre": "eBay-Übersicht {mois}",
   "ebc.csv.ventes": "Verkäufe",
   "ebc.csv.recu": "Erhalten (gemeldeter Umsatz)",

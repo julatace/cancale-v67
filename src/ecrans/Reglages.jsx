@@ -224,7 +224,7 @@ import { ligneEmailsCompte } from "../emailsCompteLie.js";
 // dans une base de production sans le relire.
 // (11 nov., lot traduction) Les textes de Paramètres passent par `tr()` (src/i18n/index.js).
 import { exemplesVendeur, CATEGORIES_AVEC_EXEMPLES, EXEMPLES_NEUTRES } from '../vocabulaireVendeur.js';
-import { tr, trOu, monnaie, LANGUES, NOMS_LANGUES, langueCourante, choisirLangue, date as dateI18n, heure as heureI18n, localeCourante } from '../i18n/index.js';
+import { tr, trOu, monnaie, LANGUES, NOMS_LANGUES, langueCourante, choisirLangue, date as dateI18n, heure as heureI18n, localeCourante, choixLangueOuvert } from '../i18n/index.js';
 // (17 déc.) Les textes de src/etiquetteNumero.js (module partagé avec l'extension : il reste en français) traduits AU RENDU.
 const CLE_POURQUOI_NUM = { aucune: 'vrm', 'titre_fin|parentheses': 'listeDiscret', 'titre_fin|numero': 'liste', 'desc_fin|ref': 'annonceDiscret', 'desc_debut|numero': 'annonce' };
 const placeNum = (p, c) => (p ? trOu(`pp17.num.${p.v}.${c}`, p[c]) : '');
@@ -2896,7 +2896,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'ordre-sites', type:'panneau', nu:false, ic:'plateformes', lib:tr('ordreSites.lib'), desc:tr('ordreSites.desc'), val: ordreSitesR.source === 'choix' ? tr('ordreSites.main') : tr('ordreSites.auto'), data:{ 'data-reglage-ordre-sites': ordreSitesR.source === 'choix' ? 'main' : 'auto' }, el:<OrdreSitesSetting/> },
       { id:'objectif-mois', type:'panneau', nu:true, ic:'chart', lib:tr('reglages.objectif-mois.lib'), desc:tr('reglages.objectif-mois.desc'), val: valObjectif, data:{ 'data-reglage-objectif': objectifR ? objectifR.type : 'aucun' }, el:<ObjectifMoisSetting/> },
       // (11 nov., lot traduction) La langue de VRM (src/i18n/) : Français · English · Español · Italiano · Deutsch.
-      { id:'langue', type:'panneau', nu:true, ic:'langue', lib:tr('reglages.langue.lib'), desc:tr('reglages.langue.desc'), val: NOMS_LANGUES[langueCourante()] || '', data:{ 'data-reglage-langue': langueCourante() }, el:<LangueSetting/> },
+      // (18 déc., décision de Julien — B6) Français seul au lancement : Paramètres → Langue caché (`choixLangueOuvert`).
+      ...(choixLangueOuvert() ? [{ id:'langue', type:'panneau', nu:true, ic:'langue', lib:tr('reglages.langue.lib'), desc:tr('reglages.langue.desc'), val: NOMS_LANGUES[langueCourante()] || '', data:{ 'data-reglage-langue': langueCourante() }, el:<LangueSetting/> }] : []),
       { id:'je-vends', type:'panneau', nu:true, ic:'bag', lib:tr('reglages.je-vends.lib'), desc:tr('reglages.je-vends.desc'), val: (() => { const n = nomsCategories(profilV.categories || [], lireReglageJeVends(load(CLE_JE_VENDS, null)).autre); return n.length ? (n.length > 2 ? `${n.slice(0, 2).join(', ')}…` : n.join(', ')) : (profilV.vend === 'sneakers' ? 'Sneakers' : 'Autre'); })(), data:{ 'data-reglage-vends': profilV.vend || 'autre' }, el:<JeVendsSetting/> },
       // (14 déc., Julien : « l'utilisateur choisit de trier les onglets par app ou non ») Ranger par site (la rangée des sites en haut
       // de chaque onglet, choix retenu par écran) · Tout ensemble (aucune rangée, tout montré). Aucune donnée touchée (src/filtrePlateforme.js).

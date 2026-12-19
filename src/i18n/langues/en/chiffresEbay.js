@@ -66,7 +66,7 @@ export default {
   "ebc.export.csv": "Export as CSV",
   "ebc.export.pdf": "Export as PDF",
   "ebc.export.fait": "File ready.",
-  "ebc.releve.pourquoi": "The eBay sales in this month’s declared revenue: dated on the day the order was paid (never on eBay’s transfer to your bank), at the amount you receive (due to seller minus the eBay fees read). Shipping, paid by the buyer, is not in it. Sponsorship is what eBay links to each sale. The total is compared with Money.",
+  "ebc.releve.pourquoi": "The eBay sales in this month’s declared revenue: dated on the day the order was paid (never on eBay’s transfer to your bank), at the sale price (due to seller, before the eBay fees read, counted as costs). Shipping, paid by the buyer, is not in it. Sponsorship is what eBay links to each sale. The total is compared with Money.",
   "ebc.csv.titre": "eBay statement {mois}",
   "ebc.csv.ventes": "Sales",
   "ebc.csv.recu": "Received (declared turnover)",

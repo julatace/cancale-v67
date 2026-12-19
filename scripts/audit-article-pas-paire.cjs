@@ -22,6 +22,9 @@
 //  de ses chaînes est dans docs/passation/2026-12-11-article-pas-paire.md.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+// (18 déc., B6) Le choix de la langue est caché au lancement (src/i18n/index.js `choixLangueOuvert`) : ce contrôle juge les
+// cinq langues, il ouvre le crochet de banc (le verrou lui-même : scripts/audit-langue-lancement.cjs).
+globalThis.__vrmBancLangues = true;
 const path = require('path'), fs = require('fs'), os = require('os'), cp = require('child_process');
 const { pathToFileURL } = require('url');
 const RACINE = path.join(__dirname, '..');
