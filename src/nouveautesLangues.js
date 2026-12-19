@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'photos-nettes-ventes': {
+    en: ['Sharp sales photos', 'The largest known size, never a stretched thumbnail.'],
+    es: ['Fotos de ventas nítidas', 'El mayor tamaño conocido, nunca una miniatura ampliada.'],
+    it: ['Foto delle vendite nitide', 'La dimensione più grande nota, mai una miniatura ingrandita.'],
+    de: ['Scharfe Verkaufsfotos', 'Die größte bekannte Größe, nie ein vergrößertes Vorschaubild.'],
+  },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],
     es: ['Estados en una línea, igual en todas partes', 'Anuncios, Ventas y Compras: cada estado con su número.'],

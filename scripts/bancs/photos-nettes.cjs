@@ -22,6 +22,12 @@ require('./_porte-banc.cjs');
 //      150 suffit ne télécharge pas la pleine taille (la plus petite qui suffit) ;
 //   N4 aucune adresse Vinted demandée qui ne soit pas dans la base (rien de fabriqué) ;
 //   N5 une photo sans plus grande taille connue reste la sienne (aucune erreur, chargée).
+//  (19 déc., lot photos-nettes-ventes — Julien : « sur Ventes, TOUTES les photos sont floues ») MESURÉ : « Mes ventes »
+//  ne donne que la 150x210 ; la transaction rangée et le coffre ont le MÊME fichier en f800 / pleine taille.
+//   N6 Ventes (390 px ×3, rangées) et N7 la fiche d'une vente, N8 Ventes à l'ordinateur (1512 px ×2, tableau et volet) :
+//      CHAQUE photo d'article Vinted à l'écran a une largeur naturelle ≥ largeur affichée × devicePixelRatio, OU c'est déjà
+//      la plus grande taille que la base connaît pour ce fichier (dit : aucune plus grande n'existe) ;
+//   N3 (Annonces) et N9 (Achats, rangées) se jugent de même au devicePixelRatio de l'écran (3).
 //  `SHOTS=dossier` range les captures (à REGARDER, §6.2). `BANC_DIST`, `BANC_PORT`.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -50,6 +56,12 @@ const thumbs = (seg) => ['70x100', '150x210', '310x430'].map((t) => ({ url: VT(s
   .concat([{ url: VT(seg, 'f800'), type: 'thumb428x624', width: 321, height: 428, original_size: true }]);
 const photoObj = (seg) => ({ id: 1, url: VT(seg, 'f800'), full_size_url: VT(seg, 'tc'), thumbnails: thumbs(seg) });
 
+const SEG_V1 = '06_01c41_BancVenteTxn', SEG_V2 = '06_01c41_BancVenteCoffre', SEG_V3 = '06_01c41_BancVenteSeule';
+const VENTES = [
+  { transaction_id: 74000, item_id: 52000, title: 'Asics Gel-1130 argent taille 42', price: { amount: '70.0', currency_code: 'EUR' }, status: 'Le paiement a été validé', transaction_user_status: 'needs_action', date: iso(1), photo: { url: VT(SEG_V1, '150x210') } },
+  { transaction_id: 74001, item_id: 52001, title: 'New Balance 530 blanche taille 40', price: { amount: '60.0', currency_code: 'EUR' }, status: 'Commande finalisée', transaction_user_status: 'completed', date: iso(3), photo: { url: VT(SEG_V2, '150x210') } },
+  { transaction_id: 74002, item_id: 52002, title: 'Adidas Samba noire taille 44', price: { amount: '55.0', currency_code: 'EUR' }, status: 'Commande finalisée', transaction_user_status: 'completed', date: iso(4), photo: { url: VT(SEG_V3, '150x210') } },
+];
 const SEG_ACHAT = '05_00a97_BancAchat01', SEG_ACHAT2 = '05_00a97_BancAchatSeul', SEG_ANN = '02_015b3_BancAnnonce1';
 const ACHATS = [
   { transaction_id: 73000, conversation_id: 84000, title: 'Jordan 1 Mid chicago taille 42', price: { amount: '45', currency_code: 'EUR' }, status: 'Le vendeur a expédié la commande', transaction_user_status: 'waiting', date: iso(1), photo: { url: VT(SEG_ACHAT, '150x210') } },
@@ -61,7 +73,12 @@ const ACCOUNTS = [{ id: 1, vinted_user_id: '111', login: 'vendeuse_a', domain: '
 const base = () => [
   { id: 'main', data: { vrm_bienvenue_vue: { at: iso(0) }, vrm_visite_vue: { at: iso(0) }, vinted_annonce_numeros: { 51000: { numero: '1' } } } },
   { id: 'harvest_111_listings', data: { capturedAt: iso(0.01), payload: { items: LISTINGS } } },
-  { id: 'harvest_111_orders_sold', data: { capturedAt: iso(0.01), payload: { my_orders: [] } } },
+  { id: 'harvest_111_orders_sold', data: { capturedAt: iso(0.01), nItems: VENTES.length, payload: { my_orders: VENTES } } },
+  // La transaction de la 1re vente (forme MESURÉE le 19 déc. : order.items[0].photos[0] = f800 + full_size_url du MÊME fichier).
+  { id: 'harvest_111_txn_74000', meta: { id: '74000' }, data: { capturedAt: iso(0.5), payload: { transaction: { id: 74000, item_id: 52000, user_side: 'seller', items_count: 1, status: 300, status_title: VENTES[0].status,
+    buyer: { login: 'acheteur_c' }, item: { id: 52000, title: VENTES[0].title }, order: { items: [{ id: 52000, title: VENTES[0].title, photos: [photoObj(SEG_V1)] }] } } } } },
+  // Le coffre de la 2e vente : sa pleine taille (`/tc/`), comme l'extension l'archive.
+  { id: 'coffre_111_52001', data: { capturedAt: iso(3), id: 52001, title: VENTES[1].title, photos: [VT(SEG_V2, 'tc')] } },
   { id: 'harvest_111_orders_purchased', data: { capturedAt: iso(0.01), payload: { my_orders: ACHATS } } },
   // Le détail de la transaction du 1er achat (forme MESURÉE le 23 nov. : order.items[].photos[] f800 + thumbnails).
   { id: 'harvest_111_txn_73000', meta: { id: '73000' }, data: { capturedAt: iso(0.5), payload: { transaction: { id: 73000, user_side: 'buyer', items_count: 1, seller: { login: 'vendeur_b' },
@@ -79,8 +96,8 @@ const srv = http.createServer((q, r) => {
 });
 srv.on('error', (e) => { console.log('❌ le port ' + PORT + ' est pris (' + e.code + ') — BANC_PORT=…'); process.exit(1); });
 
-async function ouvrir(nav, tab, grille = false) {
-  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3, colorScheme: 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
+async function ouvrir(nav, tab, grille = false, ordi = false) {
+  const ctx = await nav.newContext({ ...(ordi ? { viewport: { width: 1512, height: 982 }, deviceScaleFactor: 2 } : { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 }), colorScheme: 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris', serviceWorkers: 'block' });
   const pg = await ctx.newPage();
   const erreurs = []; pg.on('pageerror', (e) => erreurs.push(String(e.message || e).slice(0, 200)));
   await pg.addInitScript(() => { try { if (!sessionStorage.getItem('banc_init')) { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_dark', 'false'); sessionStorage.setItem('banc_init', '1'); } } catch (_) {} });
@@ -132,6 +149,19 @@ async function toucherSegment(pg, seg) {
   }
   return { charge: true, ouverte: false };
 }
+// La plus grande largeur que la BASE connaît pour le fichier d'une adresse (le segment du banc) : la seule excuse d'une photo
+// qui n'a pas ses px réels est qu'aucune plus grande n'existe (on ne fabrique rien).
+const SEGS = [SEG_V1, SEG_V2, SEG_V3, SEG_ACHAT, SEG_ACHAT2, SEG_ANN];
+const segDe = (u) => SEGS.find((g) => String(u || '').includes('/' + g + '/')) || null;
+const plusGrandeConnue = (seg) => Math.max(0, ...[...CONNUES].filter((u) => u.includes('/' + seg + '/')).map((u) => { const m = /\/t\/[^/]+\/([^/]+)\//.exec(u); return LARG(/\/tc\//.test(u) ? 'tc' : m ? m[1] : '150x210'); }));
+const photosArticles = (pg, sel = '.vrm-main') => pg.evaluate(`(() => { const f = ${NETTETE}; return [...document.querySelectorAll(${JSON.stringify(sel)} + ' img')].filter((i) => /vinted\\.net/.test(i.getAttribute('data-photo-origine') || i.getAttribute('src') || '') && i.getBoundingClientRect().width >= 24).map((i) => { const x = f(i); return x && { ...x, origine: i.getAttribute('data-photo-origine') || i.getAttribute('src') }; }).filter(Boolean); })()`);
+function jugerNettete(L, dpr, quoi) {
+  const juges = L.filter((x) => segDe(x.origine)).map((x) => { const seg = segDe(x.origine), max = plusGrandeConnue(seg); return { seg, nw: x.nw, pt: x.affichee, rapport: x.rapport, max, net: x.rapport >= dpr, sansPlus: x.nw >= max }; });
+  dit(juges.length > 0, `${quoi} : ${juges.length} photo(s) d’article Vinted à l’écran`);
+  const flous = juges.filter((j) => !j.net && !j.sansPlus);
+  dit(juges.length > 0 && !flous.length, `${quoi} : chaque photo a ≥ ${dpr} px réels par point, ou c’est la plus grande taille connue (${juges.map((j) => `${j.seg.split('_').pop()} ${j.nw}px/${j.pt}pt${j.net ? '' : j.sansPlus ? ' (aucune plus grande)' : ' FLOUE'}`).join(', ')})`, JSON.stringify(flous));
+  return juges;
+}
 const imgVisionneuse = (pg) => pg.evaluate(`(() => { const f = ${NETTETE}; const i = document.querySelector('[data-visionneuse] img[data-visionneuse-img]'); return i ? f(i) : (document.querySelector('[data-visionneuse]') ? 'sans-image' : null); })()`);
 
 (async () => {
@@ -140,6 +170,9 @@ const imgVisionneuse = (pg) => pg.evaluate(`(() => { const f = ${NETTETE}; const
   try {
     await essaie('N1/N2 Achats', async () => {
       const { ctx, pg, erreurs, etat } = await ouvrir(nav, 'cat_achats&vue=achats');
+      await pg.waitForTimeout(2500);
+      await capture(pg, 'N9-achats-390x3');
+      jugerNettete(await photosArticles(pg), 3, 'N9 Achats (rangées, 390 px ×3)');
       const t = await toucherSegment(pg, SEG_ACHAT);
       dit(!!t && t.charge, 'N1 Achats : la vignette 150x210 de l’achat est à l’écran, chargée');
       if (!t) { await capture(pg, 'N1-achats-sans-vignette'); await ctx.close(); return; }
@@ -168,13 +201,48 @@ const imgVisionneuse = (pg) => pg.evaluate(`(() => { const f = ${NETTETE}; const
       const { ctx, pg, erreurs, etat } = await ouvrir(nav, 'cat_annonces', true);
       await pg.waitForFunction(() => [...document.querySelectorAll('.vrm-main img[data-vrm-vignette]')].some((i) => i.getBoundingClientRect().width >= 32 && i.naturalWidth > 0), null, { timeout: 60000 }).catch(() => {});
       await pg.waitForTimeout(3000);
-      const L = await pg.evaluate(`(() => { const f = ${NETTETE}; return [...document.querySelectorAll('.vrm-main img[data-vrm-vignette]')].filter((i) => i.getBoundingClientRect().width >= 32 && /vinted\\.net/.test(i.getAttribute('data-photo-origine') || i.getAttribute('src') || '')).map(f).filter(Boolean); })()`);
       await capture(pg, 'N3-annonces-390x3');
-      dit(L.length > 0, `N3 Annonces : ${L.length} photo(s) de carte Vinted à l’écran`);
-      const flous = L.filter((x) => x.rapport < 2);
-      dit(L.length > 0 && !flous.length && L.every((x) => x.affichee * 2 > 150 || /150x210/.test(x.src)), `N3 chaque photo d’annonce a ≥ 2 px réels par point, sans pleine taille inutile (une vignette de liste qui a assez de 150 la garde) (${L.map((x) => `${x.nw}/${x.affichee}`).join(', ')})`, JSON.stringify(flous));
+      const J = jugerNettete(await photosArticles(pg), 3, 'N3 Annonces (390 px ×3)');
+      dit(J.every((j) => j.pt * 3 > 150 || j.nw === 150), `N3 une vignette à qui 150 suffit ne télécharge pas plus grand (la plus petite qui suffit) (${J.map((j) => j.nw + '/' + j.pt).join(', ')})`);
       dit(!etat.inventees.length, 'N4 Annonces : aucune adresse Vinted fabriquée', etat.inventees.join(' | '));
       dit(!erreurs.length, 'Annonces : aucune erreur', erreurs.join(' | '));
+      await ctx.close();
+    });
+    await essaie('N6/N7 Ventes (téléphone)', async () => {
+      const { ctx, pg, erreurs, etat } = await ouvrir(nav, 'ventes');
+      await pg.waitForFunction((segs) => segs.filter((g) => [...document.querySelectorAll('.vrm-main img')].some((i) => (i.getAttribute('data-photo-origine') || i.getAttribute('src') || '').includes(g) && i.naturalWidth > 0)).length >= 1, [SEG_V1, SEG_V2, SEG_V3], { timeout: 60000 }).catch(() => {});
+      await pg.waitForTimeout(4000);
+      await capture(pg, 'N6-ventes-390x3');
+      const J = jugerNettete(await photosArticles(pg), 3, 'N6 Ventes (rangées, 390 px ×3)');
+      dit(J.some((j) => j.seg === SEG_V1 && j.nw >= 310), 'N6 la vente dont la TRANSACTION connaît la f800 ne garde pas la 150x210 de « Mes ventes »', JSON.stringify(J.filter((j) => j.seg === SEG_V1)));
+      // N7 la fiche de la vente (rangée touchée)
+      const pos = await pg.evaluate((seg) => { const i = [...document.querySelectorAll('.vrm-main img')].find((x) => (x.getAttribute('data-photo-origine') || x.getAttribute('src') || '').includes(seg)); if (!i) return null; i.scrollIntoView({ block: 'center' }); const r = i.getBoundingClientRect(); return { x: r.left + r.width / 2 + 120, y: r.top + r.height / 2 }; }, SEG_V1);
+      if (pos) { await pg.touchscreen.tap(Math.min(370, pos.x), pos.y); await pg.waitForTimeout(3500); }
+      await capture(pg, 'N7-fiche-vente-390x3');
+      jugerNettete(await photosArticles(pg, 'body'), 3, 'N7 fiche de la vente (390 px ×3)');
+      // N6b « Terminées » : la vente dont seul le COFFRE a la pleine taille, et celle qui n'a que sa 150x210.
+      await pg.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await pg.waitForSelector('.vrm-main', { timeout: 60000 }).catch(() => {});
+      await pg.waitForTimeout(2500);
+      const seg = await pg.evaluate(() => { const b = [...document.querySelectorAll('.vrm-main button, .vrm-main [role="tab"]')].find((x) => /^\s*Terminées/.test(x.textContent || '')); if (b) { b.click(); return true; } return false; });
+      await pg.waitForTimeout(4000);
+      await capture(pg, 'N6b-ventes-terminees-390x3');
+      const J2 = seg ? jugerNettete(await photosArticles(pg), 3, 'N6b Ventes « Terminées » (390 px ×3)') : [];
+      dit(seg, 'N6b le segment « Terminées » se touche');
+      dit(J2.some((j) => j.seg === SEG_V2 && j.nw >= 310), 'N6b la vente dont seul le COFFRE a la pleine taille ne garde pas la 150x210', JSON.stringify(J2.filter((j) => j.seg === SEG_V2)));
+      dit(J2.some((j) => j.seg === SEG_V3 && j.nw === 150 && j.sansPlus), 'N6b la vente sans plus grande taille connue garde sa 150x210 (aucune plus grande n’existe, rien d’inventé)', JSON.stringify(J2.filter((j) => j.seg === SEG_V3)));
+      dit(!etat.inventees.length, 'N4 Ventes : aucune adresse Vinted fabriquée', etat.inventees.join(' | '));
+      const neuves = erreurs.filter((e) => !/localStorage' property from 'Window': Access is denied/.test(e));
+      dit(!neuves.length, 'Ventes : aucune erreur', neuves.join(' | '));
+      await ctx.close();
+    });
+    await essaie('N8 Ventes (ordinateur)', async () => {
+      const { ctx, pg, etat } = await ouvrir(nav, 'ventes', false, true);
+      await pg.waitForFunction((segs) => segs.some((g) => [...document.querySelectorAll('.vrm-main img')].some((i) => (i.getAttribute('data-photo-origine') || i.getAttribute('src') || '').includes(g) && i.naturalWidth > 0)), [SEG_V1, SEG_V2, SEG_V3], { timeout: 60000 }).catch(() => {});
+      await pg.waitForTimeout(4000);
+      await capture(pg, 'N8-ventes-1512x2');
+      jugerNettete(await photosArticles(pg), 2, 'N8 Ventes à l’ordinateur (1512 px ×2)');
+      dit(!etat.inventees.length, 'N4 Ventes (ordinateur) : aucune adresse Vinted fabriquée', etat.inventees.join(' | '));
       await ctx.close();
     });
   } finally { await nav.close(); srv.close(); }

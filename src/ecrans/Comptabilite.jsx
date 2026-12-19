@@ -155,6 +155,7 @@ import { indexRecusParTransaction, recuDeLAchat, bilanRecusAchat } from '../../a
 import { etatRetrait, estAVerifier, urgenceTri, GARDE_MAX_J, limiteEstimee } from '../../api/_lib/retrait-colis.js';
 import { DELAI_EXPEDITION_J, limiteExpedition, lireDateLimite, echeanceLimite, texteLimiteEnvoi, bordsParTransaction, TEXTE_ESTIMEE_DEPASSEE, heureCourte as heureCourteJ, limiteDepuisInstant } from '../../api/_lib/limite-envoi.js';
 import { photoArticle, photoCommande, demandesPhotosVentes, photosTransactionsLues, photosVenteVintedCandidates, choisirPhotoDisponible } from '../photosArticles.js';
+import { noterPhotos } from '../photoTaille.js';   // (19 déc., photos-nettes-ventes)
 import { publierPhotosVentes, photoVentePubliee } from '../ventes/photosVentesPub.js';
 import { ResponsiveChatPortal, telFil, useDeuxVolets } from '../ChatPortal.jsx';
 import { installerExtensionIci, estAndroid, pageExtensionsIci } from '../navigateurExtension.js';
@@ -15612,7 +15613,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const rows=await lireTout(`id=in.(${lot.join(',')})&select=id,photo:data->photos->0`,{strict:true});
           if(!Array.isArray(rows)){lot.forEach(id=>lues.delete(id));continue;}
           const patch={};
-          for(const row of rows){const key=besoins.archives.get(row.id);if(key && photoArticle({photo:row.photo}))patch[key]={photo:row.photo};}
+          // (19 déc., photos-nettes-ventes) la pleine taille du coffre entre au registre : la vignette de CE fichier s'y agrandit
+          for(const row of rows){if(row && row.photo)noterPhotos(row.photo);const key=besoins.archives.get(row.id);if(key && photoArticle({photo:row.photo}))patch[key]={photo:row.photo};}
           if(Object.keys(patch).length)setPhotosVentesArchivees(prev=>({...prev,...patch}));
         }catch(_){ lot.forEach(id=>lues.delete(id)); /* Une archive illisible ne supprime pas les photos déjà lues. */ }
       }

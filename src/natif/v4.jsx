@@ -20,6 +20,7 @@ import { tr, localeCourante, monnaie, date as dateLoc } from '../i18n/index.js';
 import { cx } from './outils.js';
 import { vendReel } from '../profilVendeur.js';   // (12 déc., lot stock) la silhouette d'un article sans photo : selon ce qu'il vend
 import { LogoSite } from './LogoSite.jsx';
+import { usePhotoNette } from '../photoNette.js';   // (19 déc., photos-nettes-ventes) la bonne taille connue du même fichier
 import './v4.css';
 
 // LE GRAND CHIFFRE. `valeur` undefined = en lecture (squelette), null = pas su (« — »), sinon le texte du montant (sans l'unité).
@@ -358,10 +359,11 @@ export function SilhouetteV4() {
 export function VignetteV4({ src = '', alt = '', taille = 50, rayon = null, attrs = null }) {
   const [ko, setKo] = React.useState(false);
   React.useEffect(() => { setKo(false); }, [src]);
+  const [nette, surCharge] = usePhotoNette(src, taille);
   const style = taille ? { width: taille, height: taille, ...(rayon != null ? { borderRadius: rayon } : {}) } : (rayon != null ? { borderRadius: rayon } : undefined);
   return (
     <span className={cx('n-v4-vig', !taille && 'n-v4-vig-plein')} style={style} data-v4-vig={src && !ko ? 'photo' : 'vide'} {...(attrs || {})}>
-      {src && !ko ? <img src={src} alt={alt} loading="lazy" decoding="async" onError={() => setKo(true)}/> : <SilhouetteV4/>}
+      {src && !ko ? <img src={nette || src} alt={alt} loading="lazy" decoding="async" onLoad={surCharge} onError={() => setKo(true)} data-photo-origine={nette && nette !== src ? src : undefined}/> : <SilhouetteV4/>}
     </span>
   );
 }
