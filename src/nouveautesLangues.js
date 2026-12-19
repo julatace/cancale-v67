@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'transporteur-juste': {
+    en: ['The right carrier on every sale', 'Read from your label: DHL, GLS, Vinted Go, Chronopost.'],
+    es: ['El transportista correcto en cada venta', 'Leído en tu etiqueta: DHL, GLS, Vinted Go, Chronopost.'],
+    it: ['Il corriere giusto su ogni vendita', 'Letto sulla tua etichetta: DHL, GLS, Vinted Go, Chronopost.'],
+    de: ['Der richtige Versanddienst bei jedem Verkauf', 'Vom Etikett gelesen: DHL, GLS, Vinted Go, Chronopost.'],
+  },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],
     es: ['Estados en una línea, igual en todas partes', 'Anuncios, Ventas y Compras: cada estado con su número.'],
