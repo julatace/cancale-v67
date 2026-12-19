@@ -44,6 +44,8 @@ export const NOUVEAUTES = Object.freeze([
   // (19 déc., retrait-meme-point) Julien : le même casier en deux cartes, les mêmes codes — docs/passation/historique-colis-retraits.md (fin).
   // (19 déc., achats-refonte) Julien : « trop brouillon… pas compréhensible ». La tête « À retirer », UN bouton « Filtres ».
   { id: 'achats-refonte', date: '2026-12-19', titre: 'Achats plus clair', phrase: 'Ce qui t’attend en tête, un seul bouton Filtres.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (19 déc., achats-destination, ext. 5.714 `achatsdest`) Julien : « sur tous les achats, voir où ça va aller, comme dans Kops ».
+  { id: 'achats-destination', date: '2026-12-19', titre: 'Arrive à : le point de chaque achat', phrase: 'Lu avec son n° de suivi, dès le paiement.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'retrait-meme-point', date: '2026-12-19', titre: 'Un point relais, une seule carte', phrase: 'Le même colis vu deux fois ne compte qu’une fois.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (18 déc., republier-choix, ext. 5.705 `repubchoix`) Julien : « demander si elle veut que VRM publie tout de suite ou […] brouillon ».
   { id: 'republier-choix', date: '2026-12-18', titre: 'Republier : tout de suite ou brouillon', phrase: 'Un toucher : en ligne vite, après ton délai, ou brouillon.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },

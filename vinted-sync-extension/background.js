@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.706.0';
+const CODE_VERSION = '5.714.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -14615,7 +14615,63 @@ function suiviLieuDe(o) {
   }
   if (!/^\d{5}$/.test(cp)) cp = '';
   if (rue && !/^\d{1,4}\s*(?:bis|ter)?[\s,]+\S/i.test(rue) && !/\b(?:rue|avenue|av\.?|bd|boulevard|chemin|place|all[ée]e|impasse|route|quai|cours|zone|centre|za|zi)\b/i.test(rue)) rue = '';
-  return { nom: nom.slice(0, 80), rue: rue.slice(0, 100), cp, ville: ville.slice(0, 60) };
+  // (19 déc., 5.714 `achatsdest`) Julien : « ça capte le point relais et le numéro suivi, avec toutes les informations ».
+  //    Sous CET objet de point (jamais ailleurs) : son IDENTIFIANT chez le transporteur, ses HORAIRES s'ils sont donnés,
+  //    et sa SORTE (consigne / relais) dite par une clé ou par son nom — jamais un nombre de Vinted interprété.
+  const pointId = suiviIdPoint(o);
+  const horaires = suiviHoraires(o);
+  const sorte = suiviSorte(o, nom);
+  const l = { nom: nom.slice(0, 80), rue: rue.slice(0, 100), cp, ville: ville.slice(0, 60) };
+  if (pointId) l.pointId = pointId;
+  if (horaires) l.horaires = horaires;
+  if (sorte) l.sorte = sorte;
+  return l;
+}
+// L'identifiant du point chez le transporteur (lettres, chiffres, tiret ; 2 à 40) : une clé qui le DIT (`point_id`,
+// `pickup_point_id`, `external_id`, `id`…), jamais un `code` (sous un point, ce peut être le CODE DE RETRAIT), ni un texte libre, ni une personne.
+function suiviIdPoint(o) {
+  for (const k of ['point_id', 'pickup_point_id', 'external_id', 'carrier_point_id', 'shop_id', 'id']) {
+    const v = suiviVal(o, k);
+    if ((typeof v === 'string' || typeof v === 'number') && /^[A-Za-z0-9_-]{2,40}$/.test(String(v).trim())) return String(v).trim();
+  }
+  return '';
+}
+// Les horaires du point : un texte, ou une liste de jours (`day`, `opens`/`from`, `closes`/`to`, ou un texte par jour) —
+// mis bout à bout (« lun 09:00–19:00 · mar … »), 300 caractères au plus ; ni e-mail ni téléphone.
+function suiviHoraires(o) {
+  let src = null;
+  for (const k of Object.keys(o).slice(0, 80)) if (/^(?:opening_?hours|business_?hours|hours|horaires|schedule|opening_?times|timetable)$/.test(suiviSnake(k))) { src = o[k]; break; }
+  if (src == null) return '';
+  if (typeof src === 'string') return suiviTexteLieu(src, 300);
+  const parts = [];
+  const jour = (x) => {
+    if (typeof x === 'string') { const t = suiviTexteLieu(x, 80); if (t) parts.push(t); return; }
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return;
+    const d = suiviTexteLieu(x.day != null ? x.day : (x.weekday != null ? x.weekday : (x.label != null ? x.label : x.name)), 20);
+    const plages = [];
+    const plage = (a, b) => { const ta = suiviTexteLieu(a, 8), tb = suiviTexteLieu(b, 8); if (/^\d{1,2}[:h.]\d{2}$/.test(ta) && /^\d{1,2}[:h.]\d{2}$/.test(tb)) plages.push(ta + '–' + tb); };
+    plage(x.opens != null ? x.opens : (x.from != null ? x.from : x.open), x.closes != null ? x.closes : (x.to != null ? x.to : x.close));
+    for (const h of (Array.isArray(x.hours) ? x.hours : Array.isArray(x.slots) ? x.slots : []).slice(0, 4)) if (h && typeof h === 'object') plage(h.opens != null ? h.opens : (h.from != null ? h.from : h.open), h.closes != null ? h.closes : (h.to != null ? h.to : h.close)); else if (typeof h === 'string') { const t = suiviTexteLieu(h, 20); if (t) plages.push(t); }
+    if (d && plages.length) parts.push(d + ' ' + plages.join(', '));
+    else if (d && (x.closed === true || x.is_closed === true)) parts.push(d + ' fermé');
+  };
+  if (Array.isArray(src)) for (const x of src.slice(0, 14)) jour(x);
+  else if (typeof src === 'object') for (const k of Object.keys(src).slice(0, 14)) { const v = src[k]; if (typeof v === 'string') { const t = suiviTexteLieu(v, 60); const dk = suiviTexteLieu(k, 20); if (t && dk) parts.push(dk + ' ' + t); } else if (v && typeof v === 'object') jour(Array.isArray(v) ? { day: k, hours: v } : { day: k, ...v }); }
+  return suiviTexteLieu(parts.join(' · '), 300);
+}
+// La sorte du point : « consigne » quand une clé de CE point la dit (`type`, `point_type`, `kind`, `category` en texte
+// « locker », « consigne », « casier » ; `is_locker` vrai) ou que son nom la porte (« Consigne Vinted Go », « Locker ») ;
+// « relais » quand une de ces clés dit un commerce (shop, relay, store, pudo) ; sinon '' (pas su — jamais deviné).
+function suiviSorte(o, nom) {
+  if (o.is_locker === true || o.locker === true) return 'consigne';
+  for (const k of ['type', 'point_type', 'kind', 'category', 'pickup_type_name']) {
+    const v = suiviVal(o, k);
+    if (typeof v !== 'string') continue;
+    if (/locker|consigne|casier|automat|parcel_?machine|apm/i.test(v)) return 'consigne';
+    if (/shop|relay|relais|store|pudo|commerce|point/i.test(v)) return 'relais';
+  }
+  if (/\b(?:consigne|locker|lockers|casier)\b/i.test(String(nom || ''))) return 'consigne';
+  return '';
 }
 function relaisDestination(racine) {
   const vus = [];
@@ -14625,7 +14681,7 @@ function relaisDestination(racine) {
     // (21 nov., 5.411) LA FORME PLATE de l'expédition d'une commande (`escrow_orders/{id}/shipment`, mesurée dans
     // `panel_formes_suivi.escrow` : `pickup_point_name`, `pickup_point_address` — un texte — à côté de `carrier.name`) :
     // le point de retrait est dit par le NOM DE LA CLÉ, sans objet parent. Même règle : nom exigé, l'adresse d'un commerce.
-    if (!interdit && typeof v.pickup_point_name === 'string') { const l = suiviLieuDe({ name: v.pickup_point_name, address: v.pickup_point_address }); if (l) vus.push(l); }
+    if (!interdit && typeof v.pickup_point_name === 'string') { const l = suiviLieuDe({ name: v.pickup_point_name, address: v.pickup_point_address, point_id: v.pickup_point_id, opening_hours: v.pickup_point_opening_hours, type: typeof v.pickup_point_type === 'string' ? v.pickup_point_type : undefined }); if (l) vus.push(l); }
     for (const k of Object.keys(v).slice(0, 80)) {
       const x = v[k];
       if (!x || typeof x !== 'object') continue;
@@ -14638,7 +14694,7 @@ function relaisDestination(racine) {
   marche(racine, 0, false);
   const cle = (l) => `${l.nom.toLowerCase().replace(/[^a-z0-9]+/g, '')}|${l.cp}`;
   const uniques = new Map();
-  for (const l of vus) { const c = cle(l); const p = uniques.get(c); uniques.set(c, p ? { nom: p.nom, rue: p.rue || l.rue, cp: p.cp || l.cp, ville: p.ville || l.ville } : l); }
+  for (const l of vus) { const c = cle(l); const p = uniques.get(c); uniques.set(c, p ? { ...l, ...p, rue: p.rue || l.rue, cp: p.cp || l.cp, ville: p.ville || l.ville } : l); }
   return uniques.size === 1 ? [...uniques.values()][0] : null;
 }
 function arriveeEstimeeSuivi(racine) {
@@ -14679,7 +14735,21 @@ function periodeEstimeeSuivi(racine) {
 // bornés, refaits par la même règle — rien d'autre ne passe.
 function nettoyerRelaisSuivi(r) {
   if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
-  return suiviLieuDe({ name: r.nom, address_line1: r.rue, postal_code: r.cp, city: r.ville });
+  // 5.714 : l'identifiant, les horaires et la sorte passent aussi, refaits par la même règle (rien d'autre).
+  const o = { name: r.nom, address_line1: r.rue, postal_code: r.cp, city: r.ville };
+  if (r.pointId != null) o.point_id = r.pointId;
+  if (typeof r.horaires === 'string') o.opening_hours = r.horaires;
+  if (r.sorte === 'consigne') o.is_locker = true; else if (r.sorte === 'relais') o.type = 'relay';
+  return suiviLieuDe(o);
+}
+// (19 déc., 5.714) LIVRÉ À DOMICILE : l'expédition d'une commande (forme plate mesurée) dont l'adresse d'arrivée est une
+// adresse (`to_address_id`, un nombre) et qui n'a AUCUN point (`pickup_point_name` et `pickup_type` à null, aucun objet
+// de point). Rien de l'adresse n'est lu ni rangé (c'est celle d'une personne) : seulement « à domicile ».
+function livraisonDomicile(ex) {
+  if (!ex || typeof ex !== 'object' || Array.isArray(ex)) return false;
+  if (!(typeof ex.to_address_id === 'number' && ex.to_address_id > 0)) return false;
+  if (ex.pickup_point_name != null || ex.pickup_type != null || ex.pickup_point != null) return false;
+  return true;
 }
 // </suivi-regle>
 
@@ -14901,7 +14971,7 @@ async function rangerSuiviUn(uid, tx, contrat, source, forme) {
   try {
     if (!uid || !/^\d{4,20}$/.test(String(tx || '')) || !contrat) return false;
     const id = `harvest_${uid}_suivi_${tx}`;
-    const rows = await sbGet(`app_data?id=eq.${id}&select=d:data->dernier,e:data->etapes,s:data->>source,tr:data->>transporteur,nu:data->>suivi,cap:data->>capturedAt,rn:data->>relaisNom,rr:data->>relaisRue,rc:data->>relaisCp,rv:data->>relaisVille,ae:data->>arriveeEstimee,ap:data->>arriveePeriode,ll:data->>lieuLuAt,sv:data->>suivisVinted,tv:data->>transporteursVinted,sc:data->>suiviCourant,sl:data->>suivisLusAt`);
+    const rows = await sbGet(`app_data?id=eq.${id}&select=d:data->dernier,e:data->etapes,s:data->>source,tr:data->>transporteur,nu:data->>suivi,cap:data->>capturedAt,rn:data->>relaisNom,rr:data->>relaisRue,rc:data->>relaisCp,rv:data->>relaisVille,ae:data->>arriveeEstimee,ap:data->>arriveePeriode,ll:data->>lieuLuAt,sv:data->>suivisVinted,tv:data->>transporteursVinted,sc:data->>suiviCourant,sl:data->>suivisLusAt,ri:data->>relaisPointId,rh:data->>relaisHoraires,rs:data->>relaisSorte,lv:data->>livraison,pv:data->>pointVuAt`);
     if (rows === null) { noterDiag('suivi_lecture_ratee'); return null; }       // pas su : on n'écrase rien
     const r0 = rows[0];
     const avant = r0 ? { dernier: (r0.d && typeof r0.d === 'object') ? r0.d : null, etapes: Array.isArray(r0.e) ? r0.e : [], source: r0.s || '' } : null;
@@ -14923,11 +14993,22 @@ async function rangerSuiviUn(uid, tx, contrat, source, forme) {
       arriveeEstimee: est || (r0 && r0.ae) || null,
       // 5.411 : la période d'arrivée écrite par Vinted (`estimated_detail.time_period`), un texte court.
       arriveePeriode: periodePropre(contrat.periode) || (r0 && r0.ap) || null,
+      // 5.714 (`achatsdest`) : l'identifiant du point, ses horaires, sa sorte — du MÊME point seulement (un autre point
+      //    remplace tout) ; « livraison » : 'point' (un point lu) ou 'domicile' (l'expédition le dit, aucune adresse gardée).
+      relaisPointId: rel ? garder(rel.pointId, r0 && r0.ri) : ((r0 && r0.ri) || null),
+      relaisHoraires: rel ? garder(rel.horaires, r0 && r0.rh) : ((r0 && r0.rh) || null),
+      relaisSorte: rel ? garder(rel.sorte, r0 && r0.rs) : ((r0 && r0.rs) || null),
+      livraison: rel ? 'point' : (contrat.domicile === true ? 'domicile' : ((r0 && r0.lv) || null)),
     };
-    const lieuChange = !!r0 && ['relaisNom', 'relaisRue', 'relaisCp', 'relaisVille', 'arriveeEstimee', 'arriveePeriode'].some((k) => (lieu[k] || null) !== ((r0 && r0[{ relaisNom: 'rn', relaisRue: 'rr', relaisCp: 'rc', relaisVille: 'rv', arriveeEstimee: 'ae', arriveePeriode: 'ap' }[k]]) || null));
+    if (lieu.livraison === 'domicile') { lieu.relaisNom = null; lieu.relaisRue = null; lieu.relaisCp = null; lieu.relaisVille = null; lieu.relaisPointId = null; lieu.relaisHoraires = null; lieu.relaisSorte = null; }
+    const LIEU_COURT = { relaisNom: 'rn', relaisRue: 'rr', relaisCp: 'rc', relaisVille: 'rv', arriveeEstimee: 'ae', arriveePeriode: 'ap', relaisPointId: 'ri', relaisHoraires: 'rh', relaisSorte: 'rs', livraison: 'lv' };
+    const lieuChange = !!r0 && Object.keys(LIEU_COURT).some((k) => (lieu[k] || null) !== ((r0 && r0[LIEU_COURT[k]]) || null));
     // 5.411 : un point de destination LU (neuf ou changé) suffit à ouvrir ou réécrire la ligne, même sans étape
     //    (l'expédition d'une commande n'en a pas) : c'est ce qui permet de prévoir « en route vers ce point ».
-    const relaisNeuf = !!rel && (!r0 || lieuChange);
+    const relaisNeuf = (!!rel || contrat.domicile === true) && (!r0 || lieuChange);
+    // 5.714 : l'expédition de CETTE commande a été LUE sans point ni domicile (Vinted ne le dit pas encore) : noté une fois
+    //    (`pointVuAt`), pour qu'un achat déjà arrivé ne soit pas relu à chaque visite pour un point qui ne viendra pas.
+    const pointVu = !!r0 && contrat.pointVu === true && !rel && contrat.domicile !== true && !r0.pv;
     // 5.372 : un n° de suivi (ou un transporteur) NOUVEAU suffit à réécrire la ligne — avant, un n°
     //    lu sur des étapes inchangées était jeté (achats « en route » sans n°, mesuré le 12 nov.).
     //    Un n° lu AVANT toute étape (vendeur qui vient de télécharger le bordereau) ouvre la ligne.
@@ -14940,18 +15021,20 @@ async function rangerSuiviUn(uid, tx, contrat, source, forme) {
     const listeNeuve = !!(nt && !(r0 && r0.sl)) || sv.length > svAvant.length;
     // 5.449 : le transporteur lu sur l'expédition d'une commande (forme mesurée, sans étape ni point) ouvre la ligne de CET achat.
     const numeroNeuf = !!((contrat.suivi && (!r0 || contrat.suivi !== r0.nu)) || (r0 && contrat.transporteur && !r0.tr) || (!r0 && source === 'escrow' && contrat.transporteur)) || listeNeuve;
-    if (!dec.ecrire && !(numeroNeuf || relaisNeuf || (lieuChange && avant && (avant.etapes.length || avant.dernier)))) { noterDiag(`suivi_${dec.raison}`); return false; }
+    if (!dec.ecrire && !(numeroNeuf || relaisNeuf || pointVu || (lieuChange && avant && (avant.etapes.length || avant.dernier)))) { noterDiag(`suivi_${dec.raison}`); return false; }
     const garde = !dec.ecrire;
     const etapesE = garde ? (avant ? avant.etapes : []) : dec.etapes, dernierE = garde ? (avant ? avant.dernier : null) : dec.dernier;
     const data = { v: 1, tx: String(tx), source: garde ? ((avant && avant.source) || source) : dec.source, capturedAt: garde ? ((r0 && r0.cap) || new Date().toISOString()) : new Date().toISOString(),
       etapes: etapesE, dernier: dernierE, n: etapesE.length,
       transporteur: contrat.transporteur || (r0 && r0.tr) || null, suivi: contrat.suivi || (r0 && r0.nu) || null,
-      ...lieu, lieuLuAt: rel || est || periodePropre(contrat.periode) ? new Date().toISOString() : ((r0 && r0.ll) || undefined),
+      ...lieu, lieuLuAt: rel || contrat.domicile === true || est || periodePropre(contrat.periode) ? new Date().toISOString() : ((r0 && r0.ll) || undefined),
+      pointVuAt: pointVu ? new Date().toISOString() : ((r0 && r0.pv) || undefined),
       suivisVinted: sv.length ? sv.join(',') : undefined, transporteursVinted: tv.length ? tv.join(',') : undefined,
       suiviCourant: (nt && nt.courant) || (r0 && r0.sc) || undefined,
       suivisLusAt: nt ? new Date().toISOString() : ((r0 && r0.sl) || undefined),
       forme: nettoyerFormeSuivi(forme) };
-    for (const k of ['lieuLuAt', 'suivisVinted', 'transporteursVinted', 'suiviCourant', 'suivisLusAt']) if (data[k] === undefined) delete data[k];
+    for (const k of ['lieuLuAt', 'pointVuAt', 'suivisVinted', 'transporteursVinted', 'suiviCourant', 'suivisLusAt']) if (data[k] === undefined) delete data[k];
+    for (const k of ['relaisPointId', 'relaisHoraires', 'relaisSorte', 'livraison']) if (data[k] == null) delete data[k];
     const ok = await supabaseUpsert('app_data', [{ id, data }], 'id');
     if (ok === false) { noterDiag('suivi_ecriture_ratee'); return null; }
     noterDiag(`suivi_ecrit_${source}`);
@@ -15144,7 +15227,9 @@ async function noterSuiviPage(domain, msg) {
     //    sans étape, qui ne range QUE le lieu et le transporteur (`relaisDestinationEscrow`).
     const relaisPage = relaisDestinationEscrow(quoi === 'escrow' ? { relais: msg.relais, receveur: msg.receveur } : { relais: msg.relais }, uid);
     // 5.645 : l'adresse qui a DONNÉ un point est apprise (la page de Vinted la choisit ; VRM la suit sans mise à jour).
-    if (quoi === 'escrow' && relaisPage) await apprendreModeleExpedition(msg.modele);
+    // 5.714 : une réponse qui porte un point (achat OU vente) prouve que CETTE adresse de la page le donne : elle est apprise
+    //    aussi (seulement l'adresse, jamais le point d'un autre) — la lecture des achats la rejoue ensuite pour SES commandes.
+    if (quoi === 'escrow' && (relaisPage || nettoyerRelaisSuivi(msg.relais))) await apprendreModeleExpedition(msg.modele);
     if (!contrat && quoi === 'escrow' && relaisPage) contrat = { etapes: [], dernier: null, transporteur: transporteurEscrow(msg.transp), suivi: null };
     // 5.449 : la forme RÉELLE sans point (mesurée, `formeEscrowMesuree`) : le transporteur d'un ACHAT de ce compte — le
     //    destinataire (`receiver_id`, toujours donné dans cette forme) doit être le compte de l'onglet, sinon c'est une
@@ -15152,7 +15237,9 @@ async function noterSuiviPage(domain, msg) {
     if (!contrat && quoi === 'escrow' && formeEscrowMesuree(forme)) {
       if (String(msg.receveur == null ? '' : msg.receveur) !== String(uid)) { await rangerFormeSuivi(quoi, forme, 'reconnue'); noterDiag('suivi_escrow_pas_le_destinataire'); return false; }
       const tr = transporteurEscrow(msg.transp);
-      if (tr) { contrat = { etapes: [], dernier: null, transporteur: tr, suivi: null }; noterDiag('suivi_escrow_forme_mesuree'); }
+      // 5.714 : « livré à domicile » dit par la page (`msg.domicile`, aucune adresse) pour CET achat (destinataire vérifié).
+      const dom = msg.domicile === true;
+      if (tr || dom) { contrat = { etapes: [], dernier: null, transporteur: tr, suivi: null, ...(dom ? { domicile: true } : {}) }; noterDiag(dom ? 'suivi_escrow_domicile' : 'suivi_escrow_forme_mesuree'); }
     }
     // (31 oct., 5.295) le point relais de destination (relu par la règle, rien
     // d'autre ne passe) et l'arrivée estimée (sur le contenu allégé : ses dates
@@ -44267,8 +44354,10 @@ function achatASuivre(o, derniers, maintenant) {
   // 5.403 : une ligne rangée AVANT la liste de tous les n° (`suivisLusAt` absent) est relue une fois,
   //    même arrivée : son 2e n° (trajet à deux transporteurs) relie le colis du transporteur à l'achat.
   if (listeARelire(o, da)) return true;
-  if (/livr[ée]e/i.test(st) && !/pas\s+encore/i.test(st) && aSonNumero) return false;
-  if (da && SUIVI_ARRIVE.test(da.t || '') && aSonNumero) return false;
+  // 5.714 (`achatsdest`) : arrivé ou livré avec son n°, il est encore lu UNE fois si son point n'a jamais été lu
+  //    (`pointALire` : ni point, ni domicile, ni « vu sans point ») — la case « Arrive à » de CET achat.
+  if (/livr[ée]e/i.test(st) && !/pas\s+encore/i.test(st) && aSonNumero) return pointALire(da);
+  if (da && SUIVI_ARRIVE.test(da.t || '') && aSonNumero) return pointALire(da);
   return true;
 }
 // 5.403 — LES ACHATS QUI ATTENDENT LEUR LISTE DE N° : une ligne de suivi existe (déjà lue avant la 5.403),
@@ -44422,6 +44511,51 @@ async function oterSuiviAFaire(uid, txs) {
     await chrome.storage.local.set({ [SUIVI_A_FAIRE]: af });
   } catch (_) {}
 }
+// ══ 5.714 (19 déc., `achatsdest`) — LE POINT D'ARRIVÉE LU AVEC LE N° DE SUIVI ═══════════════════════════════════════════
+// Julien : « ça doit capter où ça va arriver, comme quand ça capte le numéro de suivi : le point relais et le numéro de
+// suivi, avec toutes les informations ». MESURÉ (lecture seule, 19 déc.) : 66 lignes de suivi d'achats, AUCUNE avec un
+// point ; la lecture de l'expédition (5.411) ne venait qu'APRÈS le suivi d'un colis déjà parti, et jamais pour un achat
+// payé pas encore expédié (le point est pourtant choisi au paiement) ni pour un achat arrivé.
+// `lirePointCommande` : l'expédition de CETTE commande (l'id de commande lu dans SA transaction rangée, jamais deviné),
+// depuis l'adresse apprise de sa page, sinon l'ancienne ; destinataire = le compte de l'onglet ; une lecture du budget
+// « suivi » (mêmes bornes) ; rend le point (nom, adresse, identifiant, horaires, sorte), « domicile », ou « vu sans point ».
+// `pointALire` : rien encore de rangé pour le lieu (ni point, ni domicile, ni « vu sans point »).
+const pointALire = (d) => !(d && (d.rn || d.lv === 'domicile' || d.pv));
+// `arrive` : l'achat est déjà arrivé (son n° lu) — l'expédition lue sans point vaut alors « vu sans point » (`pointVuAt`,
+// plus relu pour rien) ; en route, le point est encore cherché avec le suivi. Une commande introuvable ne coûte AUCUNE
+// lecture chez Vinted (rien n'est demandé sans l'identifiant de SA commande).
+async function lirePointCommande(uid, acc, tx, contrat, colis, arrive = false) {
+  const out = { lus: 0, arret: false, rep: null };
+  try {
+    const oid = await commandeDeTx(uid, tx);
+    if (!oid) { noterDiag('suivi_relais_commande_inconnue'); return out; }
+    const refus3 = await gardeLecture(uid, acc, colis ? 'suivicolis' : 'suivi');
+    if (refus3 || !(await compterLectureSuivi(uid))) return out;
+    out.lus = 1;
+    // 5.645 : l'adresse APPRISE de sa page (lue depuis sa page, comme elle) ; rien d'appris ⇒ l'ancienne.
+    const apprise = await adresseExpeditionApprise(acc, oid);
+    let re = apprise ? await vintedPage(acc, 'GET', apprise, null, { travail: false }) : null;
+    if (apprise) noterDiag(re && re.ok ? 'suivi_relais_adresse_apprise' : `suivi_relais_apprise_${(re && (re.sansPage || re.status)) || 0}`);
+    if (!re || re.sansPage) re = await vintedGet(acc, `/api/v2/escrow_orders/${encodeURIComponent(oid)}/shipment`);
+    if (re && re.ok && re.json && !estErreurVinted(re.json)) {
+      const ex = (re.json.shipment && typeof re.json.shipment === 'object' && !Array.isArray(re.json.shipment)) ? re.json.shipment : re.json;
+      const autreTx = ex.transaction_id != null && String(ex.transaction_id) !== String(tx);
+      const pourMoi = String(ex.receiver_id == null ? '' : ex.receiver_id) === String(uid);
+      const rel = autreTx ? null : relaisDestinationEscrow({ relais: relaisDestination(re.json), receveur: ex.receiver_id }, uid);
+      const fe = formeSuivi(re.json), mesuree = !autreTx && formeEscrowMesuree(fe) && pourMoi;
+      await rangerFormeSuivi('escrow', fe, rel || mesuree ? 'reconnue' : 'inconnue');
+      const tr = ex.carrier && typeof ex.carrier === 'object' ? transporteurEscrow(ex.carrier.name) : null;
+      if (rel) { contrat.relais = rel; if (!contrat.transporteur && tr) contrat.transporteur = tr; noterDiag('suivi_relais_lu_commande'); }
+      else if (!autreTx && pourMoi && livraisonDomicile(ex)) { contrat.domicile = true; if (!contrat.transporteur && tr) contrat.transporteur = tr; noterDiag('suivi_relais_domicile'); }
+      else {
+        if (mesuree && !contrat.transporteur && tr) { contrat.transporteur = tr; noterDiag('suivi_escrow_forme_mesuree'); }
+        if (!autreTx && pourMoi && arrive) contrat.pointVu = true;   // en route : relu avec le suivi, rien de plus à écrire
+        noterDiag(autreTx ? 'suivi_relais_autre_transaction' : 'suivi_relais_pas_dit');
+      }
+    } else { noterDiag(`suivi_relais_refuse_${(re && re.status) || 0}`); out.arret = true; out.rep = re; }
+  } catch (_) {}
+  return out;
+}
 async function capterSuivisAchats(uid) {
   try {
     if (!uid) return 0;
@@ -44431,12 +44565,12 @@ async function capterSuivisAchats(uid) {
     if (!acc) return 0;
     const achats = await achatsDuCompte(uid);
     if (achats === null) return 0;                                         // pas su
-    const suivis = await sbGetTout(`app_data?id=like.harvest_${uid}_suivi_*&select=id,da:data->dernier->>at,dt:data->dernier->>t,nu:data->>suivi,lu:data->>capturedAt,sl:data->>suivisLusAt,rn:data->>relaisNom`);
+    const suivis = await sbGetTout(`app_data?id=like.harvest_${uid}_suivi_*&select=id,da:data->dernier->>at,dt:data->dernier->>t,nu:data->>suivi,lu:data->>capturedAt,sl:data->>suivisLusAt,rn:data->>relaisNom,lv:data->>livraison,pv:data->>pointVuAt`);
     if (suivis === null) return 0;                                         // pas su
     const derniers = new Map();
     for (const r of suivis) {
       const tx = (/_suivi_(\d+)$/.exec(String((r && r.id) || '')) || [])[1];
-      if (tx) derniers.set(tx, { ms: Date.parse((r && (r.lu || r.da)) || ''), t: String((r && r.dt) || ''), nu: (r && r.nu) || null, sl: !!(r && r.sl), rn: !!(r && r.rn) });
+      if (tx) derniers.set(tx, { ms: Date.parse((r && (r.lu || r.da)) || ''), t: String((r && r.dt) || ''), nu: (r && r.nu) || null, sl: !!(r && r.sl), rn: !!(r && r.rn), lv: (r && r.lv) || '', pv: !!(r && r.pv) });
     }
     const maintenant = Date.now();
     // 5.409 : les achats vus passer à « expédié » (capture), en tête ; un qui a déjà son n° en sort.
@@ -44475,6 +44609,20 @@ async function capterSuivisAchats(uid) {
       if (!aLire(o)) continue;
       const tx = String(o.transaction_id);
       const colis = suiviColis(o, derniers, tete);
+      // 5.714 (`achatsdest`) : ARRIVÉ ou livré avec son n°, son point jamais lu — seulement l'expédition de SA commande (le suivi
+      //    est déjà rangé) : une lecture si l'identifiant de commande est connu, AUCUNE sinon.
+      const da0 = derniers.get(tx) || {};
+      const livre0 = /livr[ée]e/i.test(String(o.status || '')) && !/pas\s+encore/i.test(String(o.status || ''));
+      if (da0.nu && pointALire(da0) && (livre0 || SUIVI_ARRIVE.test(da0.t || '')) && !listeARelire(o, da0)) {
+        memo[tx] = Date.now();
+        const ct = { etapes: [], dernier: null, transporteur: null, suivi: null };
+        const lp = await lirePointCommande(uid, acc, tx, ct, colis, true);
+        n += lp.lus;
+        if (lp.lus) noterDiag('suivi_point_seul');
+        if (ct.relais || ct.domicile === true || ct.pointVu === true) { const r = await rangerSuivi(uid, tx, ct, 'escrow', null); if (r === null) { delete memo[tx]; break; } if (r) ecrits++; }
+        if (lp.arret && memoApresEchec(memo, tx, lp.rep, SUIVI_RETRY_MS)) break;
+        continue;
+      }
       const refus = await gardeLecture(uid, acc, colis ? 'suivicolis' : 'suivi');
       if (refus) { noterDiag(`suivi_refus_${colis ? 'colis' : 'autre'}_${String(refus.code || '').replace(/[^a-z-]/g, '').slice(0, 24)}`); if (refus.code !== 'vinted-pause') logActivity(`⚠️ Suivi d'un achat non lu : ${refus.error}`); break; }
       if (!(await compterLectureSuivi(uid))) { noterDiag('suivi_plafond_heure'); break; }
@@ -44491,9 +44639,19 @@ async function capterSuivisAchats(uid) {
         if (estErreurVinted(rt.json)) { noterDiag('suivi_erreur_vinted'); continue; }
         const st = suiviDeTransaction(rt.json);
         await rangerFormeSuivi('transaction', formeSuivi(rt.json), st ? 'reconnue' : 'inconnue');
-        if (!st) { noterDiag('suivi_transaction_forme_inconnue'); continue; }
-        if (!st.suivi) { noterDiag('suivi_transaction_sans_numero'); continue; }
-        const r = await rangerSuivi(uid, tx, { etapes: [], dernier: null, transporteur: st.transporteur || null, suivi: st.suivi, relais: st.relais, estimee: st.estimee }, 'transaction', formeSuivi(rt.json));
+        if (!st) noterDiag('suivi_transaction_forme_inconnue');
+        // 5.714 : le POINT est lu en même temps que le n° (et dès le paiement : il est choisi à la commande) — même quand le
+        //    détail de la transaction n'a pas une forme reconnue (le point vient de l'expédition, pas d'elle).
+        const ct = { etapes: [], dernier: null, transporteur: (st && st.transporteur) || null, suivi: (st && st.suivi) || null, relais: st ? st.relais : null, estimee: st ? st.estimee : null };
+        let arretT = false;
+        if (!ct.relais && pointALire(derniers.get(tx)) && n < max) {
+          const lp = await lirePointCommande(uid, acc, tx, ct, colis);
+          n += lp.lus;
+          arretT = !!(lp.arret && memoApresEchec(memo, tx, lp.rep, SUIVI_RETRY_MS));
+        }
+        if (!ct.suivi && !ct.relais && ct.domicile !== true) { noterDiag('suivi_transaction_sans_numero'); if (arretT) break; continue; }
+        const r = await rangerSuivi(uid, tx, ct, 'transaction', formeSuivi(rt.json));
+        if (arretT) { if (r) ecrits++; break; }
         if (r === null) { delete memo[tx]; break; }
         if (r) ecrits++;
         continue;
@@ -44542,30 +44700,11 @@ async function capterSuivisAchats(uid) {
       //    commande lu dans SA transaction rangée — jamais deviné), une lecture de plus dans les MÊMES bornes (budget
       //    « suivi », 6/h, une requête à la fois, compte de l'onglet). Destinataire qui n'est pas ce compte ⇒ rien.
       let arretRelais = false;
-      if (contrat && !contrat.relais && !((derniers.get(tx) || {}).rn) && !SUIVI_FINI.test(String(o.status || '')) && n < max) {
-        const oid = await commandeDeTx(uid, tx);
-        if (!oid) noterDiag('suivi_relais_commande_inconnue');
-        else {
-          const refus3 = await gardeLecture(uid, acc, colis ? 'suivicolis' : 'suivi');
-          if (!refus3 && (await compterLectureSuivi(uid))) {
-            n++;
-            // 5.645 : l'adresse APPRISE de sa page (lue depuis sa page, comme elle) ; rien d'appris ⇒ l'ancienne.
-            const apprise = await adresseExpeditionApprise(acc, oid);
-            let re = apprise ? await vintedPage(acc, 'GET', apprise, null, { travail: false }) : null;
-            if (apprise) noterDiag(re && re.ok ? 'suivi_relais_adresse_apprise' : `suivi_relais_apprise_${(re && (re.sansPage || re.status)) || 0}`);
-            if (!re || re.sansPage) re = await vintedGet(acc, `/api/v2/escrow_orders/${encodeURIComponent(oid)}/shipment`);
-            if (re && re.ok && re.json && !estErreurVinted(re.json)) {
-              const ex = (re.json.shipment && typeof re.json.shipment === 'object' && !Array.isArray(re.json.shipment)) ? re.json.shipment : re.json;
-              const autreTx = ex.transaction_id != null && String(ex.transaction_id) !== tx;
-              const rel = autreTx ? null : relaisDestinationEscrow({ relais: relaisDestination(re.json), receveur: ex.receiver_id }, uid);
-              const fe = formeSuivi(re.json), mesuree = !autreTx && formeEscrowMesuree(fe) && String(ex.receiver_id) === String(uid);
-              await rangerFormeSuivi('escrow', fe, rel || mesuree ? 'reconnue' : 'inconnue');
-              if (!rel && mesuree && !contrat.transporteur && ex.carrier && typeof ex.carrier === 'object') { contrat.transporteur = transporteurEscrow(ex.carrier.name); noterDiag('suivi_escrow_forme_mesuree'); }
-              if (rel) { contrat.relais = rel; if (!contrat.transporteur && ex.carrier && typeof ex.carrier === 'object') contrat.transporteur = transporteurEscrow(ex.carrier.name); noterDiag('suivi_relais_lu_commande'); }
-              else noterDiag(autreTx ? 'suivi_relais_autre_transaction' : 'suivi_relais_pas_dit');
-            } else { noterDiag(`suivi_relais_refuse_${(re && re.status) || 0}`); if (memoApresEchec(memo, tx, re, SUIVI_RETRY_MS)) arretRelais = true; }
-          }
-        }
+      // 5.714 (`achatsdest`) : la même lecture, partagée avec le détail de la transaction (`lirePointCommande`).
+      if (contrat && !contrat.relais && pointALire(derniers.get(tx)) && !SUIVI_FINI.test(String(o.status || '')) && n < max) {
+        const lp = await lirePointCommande(uid, acc, tx, contrat, colis);
+        n += lp.lus;
+        arretRelais = !!(lp.arret && memoApresEchec(memo, tx, lp.rep, SUIVI_RETRY_MS));
       }
       const r = await rangerSuivi(uid, tx, contrat, 'journey', forme);
       // Lu mais PAS rangé (notre base) : relu à la visite suivante, et on s'arrête.

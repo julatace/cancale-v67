@@ -378,7 +378,7 @@ const ecrits = (f, id) => f.j.posts.filter((ids) => ids.includes(id)).length;
         dit(formePropre(l.forme), 'la forme rangée : des types seulement', JSON.stringify(l.forme).slice(0, 160));
         dit(fuite(l).length === 0, 'la ligne rangée ne porte aucune donnée personnelle', fuite(l).join(', '));
         const cles = Object.keys(l).sort().join();
-        dit(cles === 'arriveeEstimee,arriveePeriode,capturedAt,dernier,etapes,forme,lieuLuAt,n,relaisCp,relaisNom,relaisRue,relaisVille,source,suivi,suivisLusAt,transporteur,tx,v', 'aucune autre clé que celles du CONTRAT (et `n`, le nombre d’étapes ; 5.295 : le point relais de destination et l’arrivée estimée ; 5.403 : `suivisLusAt`, la liste des n° lue ; 5.411 : `arriveePeriode`, la période écrite par Vinted)', cles);
+        dit(cles === 'arriveeEstimee,arriveePeriode,capturedAt,dernier,etapes,forme,lieuLuAt,livraison,n,relaisCp,relaisNom,relaisRue,relaisVille,source,suivi,suivisLusAt,transporteur,tx,v', 'aucune autre clé que celles du CONTRAT (et `n`, le nombre d’étapes ; 5.295 : le point relais de destination et l’arrivée estimée ; 5.403 : `suivisLusAt`, la liste des n° lue ; 5.411 : `arriveePeriode`, la période écrite par Vinted ; 5.714 : `livraison` « point »)', cles);
         dit(l.relaisNom === 'Relais Banc' && l.relaisRue === '3 avenue des Tilleuls' && l.relaisCp === '35000' && l.relaisVille === 'Rennes', '5.295 : le point relais OÙ le colis arrive (nom, rue, code postal, ville), lu sous `pickup_point` — jamais l’adresse du destinataire', JSON.stringify({ n: l.relaisNom, r: l.relaisRue, c: l.relaisCp, v: l.relaisVille }));
         dit(l.arriveeEstimee === null, '5.295 : aucune clé d’ESTIMATION dans la réponse ⇒ arrivée estimée `null` (jamais devinée)', String(l.arriveeEstimee));
         dit(l.n === l.etapes.length, '`n` = le nombre d’étapes rangées (un scalaire, lu par l’app sans les décompresser)', `${l.n} ${l.etapes.length}`);
@@ -933,11 +933,26 @@ const ecrits = (f, id) => f.j.posts.filter((ids) => ids.includes(id)).length;
       dit(parPeriode.reduce((a, b) => a + b, 0) <= 1 && ((fi.lignes.panel_formes_suivi || {}).journey || {}).etat === 'inconnue', 'une forme jamais reconnue : une seule lecture de mesure (pas une par achat toutes les 3 h)', JSON.stringify(parPeriode));
       // c. un achat dont la dernière étape rangée est déjà une ARRIVÉE n'est plus relu
       const lr = { harvest_111_orders_purchased: { type: 'orders_purchased', payload: { my_orders: [{ transaction_id: 35000000001, title: 'Arrivé', status: "La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais", transaction_user_status: 'needs_action', date: H(30) }, { transaction_id: 35000000002, title: 'En route', status: 'Colis expédié', transaction_user_status: 'waiting', date: H(30) }] } },
-        harvest_111_suivi_35000000001: { v: 1, tx: '35000000001', source: 'journey', capturedAt: H(2), etapes: [{ t: 'Colis disponible au point relais', at: H(3), code: 'at_pickup' }], dernier: { t: 'Colis disponible au point relais', at: H(3), code: 'at_pickup' }, transporteur: 'Relais Banc', suivi: 'AB1234567', suivisLusAt: H(2), forme: {} } };   // (5.372) arrivé AVEC son n° : plus relu ; sans n°, il l'est (5.403 : avec sa liste de n° lue)
+        harvest_111_suivi_35000000001: { v: 1, tx: '35000000001', source: 'journey', capturedAt: H(2), etapes: [{ t: 'Colis disponible au point relais', at: H(3), code: 'at_pickup' }], dernier: { t: 'Colis disponible au point relais', at: H(3), code: 'at_pickup' }, transporteur: 'Relais Banc', suivi: 'AB1234567', suivisLusAt: H(2), relaisNom: 'Relais Banc', forme: {} } };   // (5.372) arrivé AVEC son n° : plus relu ; sans n°, il l'est (5.403 : avec sa liste de n° lue ; 5.714 : et son point lu)
       const fr = faireFond({ src: BG, lignes: lr, vinted: vintedSuivi() });
       await fr.ctx.capterSuivisAchats('111');
       const chemins = lusJ(fr).map((v) => v.chemin.split('/')[4]);
       dit(JSON.stringify(chemins) === JSON.stringify(['35000000002']), 'un achat déjà arrivé au point relais n’est plus relu ; celui en route, si', JSON.stringify(chemins));
+      // (19 déc., 5.714 `achatsdest`) arrivé avec son n° mais SANS point jamais lu : relu UNE fois (son point avec son n°) ;
+      //    l'expédition lue sans point ⇒ `pointVuAt`, et plus relu ensuite (pas une lecture toutes les 3 h pour rien).
+      const lr2 = JSON.parse(JSON.stringify(lr)); delete lr2.harvest_111_suivi_35000000001.relaisNom;
+      lr2.harvest_111_txn_35000000001 = { payload: { transaction: { id: 35000000001, order: { id: 85000000001, transaction_id: 35000000001 } } } };
+      const fr2 = faireFond({ src: BG, lignes: lr2, vinted: (e) => (/escrow_orders\/85000000001\/shipment/.test(e.chemin) ? { status: 200, body: { id: 1, code: 1, type: 1, status: 1, sender_id: 9, receiver_id: 111, entry_type: 1, shipping_order_id: 1, pickup_type: null, to_address_id: null, pickup_point_name: null, pickup_point_address: null, carrier: { name: 'Relais Banc', icon: null, reservation_link: null, drop_off_point_url: null, drop_off_map_available: null } } } : vintedSuivi()(e)) });
+      await fr2.ctx.capterSuivisAchats('111');
+      const ch2 = lusJ(fr2).map((v) => v.chemin.split('/')[4]);
+      const esc2 = fr2.j.vinted.filter((v) => /escrow_orders\/85000000001\/shipment/.test(v.chemin)).length;
+      dit(!ch2.includes('35000000001') && esc2 === 1 && !!(fr2.lignes.harvest_111_suivi_35000000001 || {}).pointVuAt, '5.714 : arrivé sans point lu ⇒ l’expédition de SA commande lue UNE fois, sans relire son suivi (pointVuAt)', JSON.stringify({ ch2, esc2, pv: (fr2.lignes.harvest_111_suivi_35000000001 || {}).pointVuAt }));
+      for (const k of Object.keys(fr2.store.vrmSuiviFaits || {})) fr2.store.vrmSuiviFaits[k] = Date.now() - 3 * 3600000 - 60000;
+      for (const c of ['vrmSuiviLus', 'vrmLectures']) for (const k of Object.keys(fr2.store[c] || {})) fr2.store[c][k] = fr2.store[c][k].map((t) => t - 3 * 3600000 - 60000);
+      const n2 = lusJ(fr2).length;
+      await fr2.ctx.capterSuivisAchats('111');
+      const esc3 = fr2.j.vinted.filter((v) => /escrow_orders\/85000000001\/shipment/.test(v.chemin)).length;
+      dit(!lusJ(fr2).slice(n2).some((v) => /35000000001/.test(v.chemin)) && esc3 === 1, '5.714 : puis plus relu (point « vu sans point »)', JSON.stringify({ esc3, lus: lusJ(fr2).slice(n2).map((v) => v.chemin) }));
     });
 
     // ═══ L ═══════════════════════════════════════════════════════════════════
