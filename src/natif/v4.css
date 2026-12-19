@@ -299,6 +299,9 @@
   /* (11 déc., vestiaire-finitions) « Tes meilleures sources » sur Achats est déjà DANS un bloc qui a sa gouttière : sans les 22 px de
      plus (elle débordait du bord des autres blocs, « — » collé au bord gauche). */
   :root:root body .vrm-main:not([data-espace="autres"]) .vrm-achats > .vrm-achats-sources > .n-carte { margin: 0 0 28px !important; }
+  /* (18 déc., chasse-defauts-suite) Prix du marché pose SA gouttière (celle du grand titre, src/natif/ecrans/stats.css) : sa carte et
+     ses groupes n'en rajoutent pas (la carte se posait à 44 px, « Top ventes » à 22). */
+  :root:root body .vrm-main:not([data-espace="autres"]) .n-pm[data-prix-marche] > :is(.n-carte, .n-groupe) { margin: 0 !important; }
 
   /* Les listes groupées : UN bloc graphite (rayon 22, padding 0 16), un filet #26262B entre deux articles ; rangées 13 px, vignette 50 rayon 14. */
   :root:root body .n-v3-liste, :root:root body .vrm-main:not([data-espace="autres"]) .n-groupe-carte { margin: 0 22px 28px !important; padding: 0 16px !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; border: 0 !important; }

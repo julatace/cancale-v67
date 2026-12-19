@@ -24,3 +24,24 @@ tableau « geste → où il est → nom ») sont restés hors du dépôt (captur
 Pop-up « Vendue sur Vinted » qui recouvre le titre de la fiche à 1512 ; rangée collée sans fond sous le titre de Ventes au
 défilement ; deux retours sur Prix du marché ; « étagère »/« meuble » ; trois chemins « Mon compte » à 1512 ; place de la
 recherche différente sur chaque écran ; « Terminées »/« Finalisés » ; avatars de Messages différents entre 390 et 1512.
+
+## Suite (18 déc. soir, « fais tout bien » — branche `claude/chasse-defauts-suite-18dec`)
+Banc : les parties M1 et S2–S6 de `scripts/bancs/chasse-defauts.cjs` (rouges sur origin/main 7fafad314d, vertes après).
+- **M1 le même mot** : « à expédier » ne s'écrit plus nulle part (eBay : tuile, bande, « N colis/commandes à … », Santé des
+  données, Stock « Vendu, à … », loupe Vestiaire, scanner) — « à envoyer », le mot de Ventes ; l'état d'une vente dans la loupe
+  (`Loupe.jsx`), la recherche (`PanneauRecherche.jsx`) et le scanner passe par `motEtatVente` (« À envoyer », « En route »).
+  `etapeVente` garde ses étiquettes internes (audits) ; `vt.expedier` reste « À expédier » : c'est l'ancien mot que la mutation
+  d'`audit-statut-commandes` remet dans la liste native (non rendu). Stock vide : « Aucun meuble · Créer un meuble » (5 langues),
+  le mot de l'ordinateur et de « Mes meubles » (banc `bugs-iphone-10dec` B12 suit le nouveau mot).
+- **S2** la ligne « Ventes en cours de lecture » (comptes VINTED) se tait sur l'écran d'un autre site (Ventes · eBay, Leboncoin,
+  Vestiaire ; Achats, Messages idem) : elle doublait le « pas encore lu » du site (`App.jsx`, montage d'`EtatLecture`).
+- **S3** Aujourd'hui à l'ordinateur : l'île « Mis à jour à hh:mm » se tait dès que l'en-tête est monté (`.n-tb-lu`), avant sa
+  première heure (`VeilleTempsReel.jsx`) — avant : les deux heures côte à côte.
+- **S4** Paramètres à l'ordinateur : la carte du compte choisie se voit choisie (surface 2) — « Mon compte » à droite est SON détail.
+- **S5** Automatismes au téléphone : la rangée « ouvre + interrupteur à part » prend le retrait de 14 px des autres (`complements.css`).
+- **S6** Prix du marché : « XT-6 », « Gel-Kayano »… (`NOMS_MODELES`) ; un seul bord à gauche (carte sans marge, page à 22 px au
+  téléphone comme le grand titre de la coque).
+
+Pas touché : « Rien à envoyer » de Ventes · eBay quand eBay n'est pas lu (la règle du « lu » d'eBay est à mesurer d'abord) ; le
+« ‹ Mes ventes » de Prix du marché (ce n'est pas un doublon du rond : il mène à Statistiques · Mes ventes, le rond à l'écran
+d'avant) ; le pop-up « Vendue sur » (décision du 13 déc., à Julien) ; les chantiers des autres (statuts, statistiques, scanner…).
