@@ -14,6 +14,7 @@
 //   valeur    la clé choisie
 //   onChange  (cle) => …
 //   libelle   le nom du groupe (lecteur d'écran, titre de la feuille)
+//   ligneClasse (b) classes de la ligne des puces (Ventes, Achats : `n-cases4 vq-une-ligne`, le repère de « la ligne des statuts »)
 //   principaux (a) les clés du segmenté, 3 au plus ; défaut : les 3 premières. Le statut choisi hors d'eux prend la 3e place.
 import React from 'react';
 import { tr, nombre } from '../i18n/index.js';
@@ -59,7 +60,7 @@ function FeuilleStatuts({ ouverte, onFermer, titre, options, valeur, choisir }) 
 const CLE_CH = 'vrm_stc_chiffres';
 const lireCh = () => { try { const o = JSON.parse(localStorage.getItem(CLE_CH) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (_) { return {}; } };
 
-export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onChange, libelle = '', principaux = null, className = '', attrs = null }) {
+export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onChange, libelle = '', principaux = null, className = '', attrs = null, ligneClasse = '' }) {
   const [feuille, setFeuille] = React.useState(false);
   const [chVus] = React.useState(() => (lireCh()[libelle] || {}));
   const lus = options.filter((o) => o.n !== undefined).map((o) => o.cle + ':' + texteN(o.n).length).join(',');
@@ -92,7 +93,7 @@ export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onC
   if (forme === 'b') {
     return (
       <div className={'stc stc-b ' + className} data-stc="b" {...(attrs || {})}>
-        <div className="stc-defile" role="radiogroup" aria-label={libelle}>
+        <div className={'stc-defile' + (ligneClasse ? ' ' + ligneClasse : '')} role="radiogroup" aria-label={libelle}>
           {options.map((o) => (
             <button key={o.cle} type="button" role="radio" aria-checked={o.cle === valeur ? 'true' : 'false'} className="stc-puce"
               onClick={() => choisir(o.cle)} {...(o.attrs || {})} aria-pressed={undefined}>

@@ -415,7 +415,7 @@ function AchatsV3Tel({ vue, choisir, casesN, LIB, attrsCase, attrsSection, conte
   React.useEffect(() => { try { window.__vrmAv4 = { tri, libTri: (optionsTri.find((o) => o.cle === tri) || {}).libelle || '', liste: g.onListe || null }; } catch (_) {} });
   return (
     <section className="av3 av3-tel av3-v4" {...attrsSection}>
-      {formeStatuts() ? <StatutsChoix attrs={{ 'data-attente-tot': '' }} libelle={tr('a3.statuts')} valeur={vue} onChange={choisir}
+      {formeStatuts() ? <StatutsChoix ligneClasse="n-cases4 vq-une-ligne" attrs={{ 'data-attente-tot': '' }} libelle={tr('a3.statuts')} valeur={vue} onChange={choisir}
         options={CASES_ACHATS.map((cle) => ({ cle, libelle: cle === 'retours' ? tr('a3.retoursCourt') : LIB[cle], n: casesN[cle] == null ? undefined : casesN[cle], attrs: { 'data-av3-tuile': cle, ...attrsCase(cle) } }))}/>
       : <Tuiles colonnes={4} className="av3-tuiles n-cases4 vq-une-ligne" attrs={{ 'data-attente-tot': '' }}>
         {CASES_ACHATS.map((cle) => (
