@@ -8,6 +8,7 @@ import { Rangee } from './natif/Rangee.jsx';
 import { Bouton } from './natif/Bouton.jsx';   // (28 nov.) les pages des sites soignées   // (15 nov., 2e tour) les libellés des gestes nouveaux du journal
 import { motsVendeur } from './profilVendeur.js';
 import {appelerEbay} from './ebayRequetes.js';
+import { usePasLu } from './ebay/PasLuUneFois.jsx';   // (19 déc.) « pas lu » dit une fois en tête de Promotion
 import { AlerteArnaque } from './AlerteArnaque.jsx';
 import {useReponseIncertaine} from './ebayEtatIncertain.js';
 import {lireBrouillon,sauverBrouillon,effacerBrouillonSiIdentique} from './brouillonsMessages.js';
@@ -257,7 +258,7 @@ export function EbayOffres({compte='principal',cible,onClearCible,headers,confir
   if(!await confirm({title:`${action} ${decision==='Counter'?montant(String(prix).replace(',','.'),o.currency):montant(o.price,o.currency)} ?`,desc:`${gardeTxt}${o.titre}\nAcheteur : ${o.buyer || '—'}\nQuantité : ${o.quantity}\n\n${decision==='Accept'?'Cette décision accepte le prix proposé ; elle ne prouve pas le paiement.':'La réponse sera transmise à l’acheteur sur eBay.'}`,ok:action,cancel:'Annuler'}))return;
   setBusy(true);setMessage('');try{await call('repondreoffre',{itemId:o.itemId,offerId:o.id,decision,price:prix,expectedPrice:o.price,currency:o.currency,confirme:true},headers,{write:true});await charger();setMessage('Réponse à l’offre acceptée par eBay.');}catch(e){setMessage(e.message);}finally{setBusy(false);}
  }
- return <section className="vrm-ebay-offers"><div style={{display:'flex',alignItems:'center',gap:8,marginBottom:12}}><h2 className="vrm-ebay-titre-onglet" style={{margin:0,fontSize:20,color:C.text}}>Offres eBay</h2><button type="button" className="sb-rond" onClick={()=>charger()} disabled={busy} aria-busy={busy?'true':undefined} aria-label={trEbt('ss.cx.actualiser')} title={trEbt('ss.cx.actualiser')} data-ebay-offres-relire="" style={{marginLeft:'auto'}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/></svg></button></div>{rows===null && message && !busy ? <EtatSite site="ebay" sorte="panne" titre={trEbt('ss.offres.illisibles.titre')} phrase={trEbt('ss.offres.illisibles.phrase')} action={{libelle:trEbt('ebt.reessayer'),onClick:()=>charger()}} attrs={{'data-ebay-offres':'illisibles'}}/> : <Erreur message={message}/>}
+ return <section className="vrm-ebay-offers"><div style={{display:'flex',alignItems:'center',gap:8,marginBottom:12}}><h2 className="vrm-ebay-titre-onglet" style={{margin:0,fontSize:20,color:C.text}}>Offres eBay</h2>{/* (19 déc., audit design §7) la carte « illisibles » porte déjà « Réessayer » : le ⟳ ne la double plus */}{rows===null && message && !busy ? null : <button type="button" className="sb-rond" onClick={()=>charger()} disabled={busy} aria-busy={busy?'true':undefined} aria-label={trEbt('ss.cx.actualiser')} title={trEbt('ss.cx.actualiser')} data-ebay-offres-relire="" style={{marginLeft:'auto'}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/></svg></button>}</div>{rows===null && message && !busy ? <EtatSite site="ebay" sorte="panne" titre={trEbt('ss.offres.illisibles.titre')} phrase={trEbt('ss.offres.illisibles.phrase')} action={{libelle:trEbt('ebt.reessayer'),onClick:()=>charger()}} attrs={{'data-ebay-offres':'illisibles'}}/> : <Erreur message={message}/>}
   {rows===null && busy && <p style={{fontSize:12,color:C.muted}}>Lecture des offres…</p>}{rows && !rows.length && <p style={{fontSize:12,color:C.muted}}>Aucune offre reçue en attente.</p>}
   {cible && <p style={{fontSize:12}}>Offre {cible.id} <button type="button" onClick={onClearCible}>Voir toutes les offres</button>{rows && !rows.some(o=>String(o.id)===cible.id) && <span role="status"> · Cette offre n’est plus dans la page lue. Actualise ou charge la suite.</span>}</p>}
   {!cible && rows && <div className="vrm-ebay-offer-toolbar"><input type="search" aria-label={tr('td.rechercherOffreEbay')} value={search} onChange={e=>setSearch(e.target.value)} placeholder={tr('td.articleOuAcheteur')} style={S.input}/><label style={S.label}><select aria-label={tr('td.trierOffresEbay')} value={sort} onChange={e=>setSort(e.target.value)} style={S.input}><option value="deadline">Échéance</option><option value="title">Article</option><option value="buyer">Acheteur</option></select></label></div>}
@@ -421,6 +422,7 @@ export function EbayPromotion({compte='principal',headers,confirm,theme:C}){
  const S=styleUI(C),[data,setData]=useState(undefined),[message,setMessage]=useState(''),[raison,setRaison]=useState(''),[busy,setBusy]=useState(false),[taux,setTaux]=useState({});
  async function charger(){setBusy(true);try{const j=await call('promotion',{},headers);setData(j);setRaison('');}catch(e){setData(null);setRaison(e.message);}finally{setBusy(false);}}
  useEffect(()=>{charger();},[]);
+ const enTete=usePasLu('promotion',data===null,raison);
  async function geste(action,payload,dialog){if(!await confirm(dialog))return;setBusy(true);setMessage('');
   try{await call(action,{...payload,confirme:true},headers,{write:true});setMessage('Fait, confirmé par eBay.');await charger();}
   catch(x){setMessage(x.reason==='incertain'?'Je ne sais pas si c’est parti : regarde sur eBay avant de recommencer.':x.message);setBusy(false);}}
@@ -432,7 +434,7 @@ export function EbayPromotion({compte='principal',headers,confirm,theme:C}){
   {/* (28 nov., sites soignés) En-tête, frais et état en liste groupée native (la tête du site dit déjà « Promotion eBay »). */}
   <Groupe titre={trEbt('ss.promo.titre')} pied={FRAIS} action={<Bouton variante="texte" onClick={charger} chargement={busy}>{trEbt('ss.cx.actualiser')}</Bouton>} attrs={{'data-ss-promo':''}}>
    {data===undefined && <Rangee titre={trEbt('ss.promo.lecture')}/>}
-   {data===null && <Rangee titre={trEbt('ss.promo.passu')} sousTitre={raison || ''} sousLignes={2} ton="ambre" attrs={{'data-pas-su':'promotion'}}/>}
+   {data===null && <Rangee titre={enTete?trEbt('plu.voir'):trEbt('ss.promo.passu')} sousTitre={enTete?'':(raison || '')} valeur={enTete?'—':undefined} sousLignes={2} ton="ambre" attrs={{'data-pas-su':'promotion'}}/>}
    {data && !lignes.length && <Rangee titre={trEbt('ss.promo.aucune')}/>}
    {data && lignes.length>0 && <Rangee titre={trEbt('ss.promo.n', {n: String(promues.size), total: String(lignes.length)})}/>}
   </Groupe>
