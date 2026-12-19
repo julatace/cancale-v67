@@ -1916,7 +1916,10 @@ async function viderFilesEnAttente() {
   return { captures: a, gestes: b };
 }
 async function supabaseUpsert(table, rows, onConflict, ownerAttendu = null, opts = null) {
-  const list = Array.isArray(rows) ? rows : [rows];
+  let list = Array.isArray(rows) ? rows : [rows];
+  // 18 déc. (Chrome Web Store) : aucun jeton Vinted ne part sans SON accord
+  // (`accordJetons`). Toute écriture de `vinted_accounts` passe par ici.
+  if (table === 'vinted_accounts') list = lignesSelonAccord(list, await accordJetons());
   const rejeu = !!(opts && opts.rejeu);
   // ⚠️⚠️ 19 octobre (5.193) — LA SESSION SE LIT UNE FOIS PAR ENVOI, ET SANS
   //    ELLE UNE BASE CLOISONNÉE NE REÇOIT RIEN. Mesuré chez Julien :
@@ -2067,6 +2070,40 @@ async function compteSupprime(uid) {
 //   AVANT (une nouveauté n'éteint pas ce qui marchait) ;
 // · la carte ne demande que si elle sait NOMMER le compte (login lu dans la
 //   base ou dans la réponse `users/current` déjà reçue) — jamais deviné.
+// ══ ACCORD POUR LA SESSION VINTED (18 déc., Chrome Web Store) ══════════════
+// Mesuré : les cookies de session Vinted de l'onglet (`access_token_web`,
+// `refresh_token_web`, `anon_id`) et le jeton csrf de la page partent dans
+// `vinted_accounts` (écriture directe, et `vrm.center/api/vinted-connect` pour
+// un compte neuf : le serveur relit le jeton chez Vinted pour PROUVER le
+// compte). Le serveur s'en sert pour relier un compte neuf
+// (`api/vinted-connect.js`), lire Vinted depuis l'app sans l'extension
+// (`api/vinted-proxy.js`) et garder la session vivante (`api/vinted-refresh.js`).
+// Une fois, par SON toucher : « oui » ⇒ comme avant ; « non » ⇒ plus aucun jeton
+// ne part et ceux déjà rangés sont effacés à la prochaine écriture (null) ;
+// pas répondu ⇒ plus aucun jeton ne part, rien n'est effacé (la question reste
+// posée). Les autres captures (ventes, annonces…) ne changent pas.
+const ACCORD_JETONS = 'vrmAccordJetons';
+const CHAMPS_JETONS = ['access_token', 'refresh_token', 'anon_id', 'csrf_token'];
+async function accordJetons() {
+  try {
+    const o = await chrome.storage.local.get(ACCORD_JETONS);
+    const a = o && o[ACCORD_JETONS];
+    return a && (a.choix === 'oui' || a.choix === 'non') ? a.choix : null;
+  } catch (_) { return null; }                    // pas su ⇒ rien ne part
+}
+async function noterAccordJetons(choix) {
+  if (choix !== 'oui' && choix !== 'non') return false;
+  try { await chrome.storage.local.set({ [ACCORD_JETONS]: { choix, at: Date.now() } }); return true; } catch (_) { return false; }
+}
+function lignesSelonAccord(list, accord) {
+  if (accord === 'oui') return list;
+  noterDiag(accord === 'non' ? 'jetons_refuses' : 'jetons_sans_accord');
+  return (list || []).map((r) => {
+    const o = Object.assign({}, r);
+    for (const k of CHAMPS_JETONS) { if (accord === 'non') o[k] = null; else delete o[k]; }
+    return o;
+  });
+}
 const CHOIX_COMPTES = 'vrmChoixComptes';
 const LOGINS_VUS = 'vrmLoginsVus';
 async function lireChoixComptes() {
@@ -2245,7 +2282,8 @@ async function captureDomain(domain) {
   //    L'empreinte vit dans `chrome.storage.local` (§4.9) ; perdue, elle ne
   //    coûte qu'une écriture de plus. Elle n'est posée qu'après une écriture
   //    RÉUSSIE : un refus de la base fait réessayer à la requête suivante.
-  const sig = empreinteCompte(row);
+  // L'accord fait partie de l'empreinte : le donner (ou le retirer) réécrit la ligne.
+  const sig = empreinteCompte(row) + ':' + ((await accordJetons()) || 'aucun');
   if (await compteDejaEcrit(uid, sig)) { noterDiag('compte_inchange'); noterRienDeNeuf('vinted', String(uid), 'profil'); return uid; }
   // 5.331 : jamais écrit depuis CE navigateur ⇒ première écriture de ce compte.
   const premiere = !(await compteDejaConnuIci(uid));
@@ -2281,6 +2319,8 @@ const LIAISON_ATTENTE_MS = { deja_relie: 24 * 3600000, refuse: 3600000, abonneme
 const LIAISON_ATTENTE_DEFAUT_MS = 15 * 60000;
 async function lierCompteParServeur(row) {
   const uid = String((row && row.vinted_user_id) || '');
+  // 18 déc. : la route serveur reçoit les jetons ⇒ jamais sans SON accord.
+  if ((await accordJetons()) !== 'oui') { noterDiag('liaison_serveur_sans_accord'); return false; }
   if (!/^[0-9]{1,20}$/.test(uid) || !row.access_token) return false;
   let memo = {};
   try { memo = (await chrome.storage.local.get('vrmLiaisonServeur')).vrmLiaisonServeur || {}; } catch (_) { return false; }
@@ -5644,6 +5684,25 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
         if (!/(^|\.)vinted\.fr$/.test(dom)) return { ok: false, raison: 'site' };
         if (await sansSessionPourEcrire()) return { ok: false, code: 'sans-session', raison: 'Connecte d’abord l’extension à VRM.' };
         return demanderImportTout(String(msg.uid || ''));
+      })().then(sendResponse, () => sendResponse({ ok: false, raison: 'erreur' }));
+      return true;
+    }
+    // 18 déc. : « Autoriser » / « Refuser » le partage de la session Vinted
+    //    (carte du logo sur vinted.fr, ou fenêtre de l'extension).
+    if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'accordJetons') {
+      (async () => {
+        const popup = msg.from === 'cancale-popup' && sender && sender.id === chrome.runtime.id && String(sender.url || '').split('?')[0] === chrome.runtime.getURL('popup.html');
+        let dom = ''; try { dom = new URL(sender && sender.tab && sender.tab.url).hostname; } catch (_) {}
+        const vinted = msg.from === 'vrm-badge' && /(^|\.)vinted\.[a-z.]+$/.test(dom);
+        if (!popup && !vinted) return { ok: false, raison: 'origine' };
+        if (msg.lire === true) return { ok: true, choix: await accordJetons() };
+        const choix = msg.choix === 'oui' ? 'oui' : msg.choix === 'non' ? 'non' : null;
+        if (!choix) return { ok: false, raison: 'invalide' };
+        if (!(await noterAccordJetons(choix))) return { ok: false, raison: 'stockage' };
+        logActivity(choix === 'oui' ? '✅ Session Vinted partagée avec VRM (ton accord)' : '🚫 Session Vinted gardée dans ce navigateur : fonctions du serveur éteintes');
+        if (vinted) captureDomain(dom).catch(() => {});
+        notifierApp({ type: 'maj', quoi: 'comptes' });
+        return { ok: true, choix };
       })().then(sendResponse, () => sendResponse({ ok: false, raison: 'erreur' }));
       return true;
     }
@@ -36530,6 +36589,8 @@ async function etatSite(url,tabId) {
     // 5.191 : le login de la base, sinon celui lu dans `users/current` ; et le
     // choix fait dans CE Chrome (`oui` · `non` · `null` = jamais répondu).
     site = uid ? { id: String(uid), nom: (await loginDe(String(uid))) || (await loginVu(String(uid))), choix: await choixCompte(String(uid)) } : { id: null, nom: '' };
+    // 18 déc. : l'accord pour la session Vinted (`oui` · `non` · `null` = pas répondu).
+    site.jetons = await accordJetons();
     // 5.341 : les dates de versement encore à lire sur CE compte (pas su ⇒ null).
     if (uid) site.dates = await datesPourCarte(String(uid));
     // 5.351 : « en pause car Vinted freine » — lu dans CE Chrome (stockage local,
