@@ -345,6 +345,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ricavi dichiarati al prezzo di vendita', 'eBay e Vestiaire: le commissioni contano come spese.'],
     de: ['Gemeldeter Umsatz zum Verkaufspreis', 'eBay und Vestiaire: Gebühren zählen als Ausgaben.'],
   },
+  'robot-guide': {
+    en: ['The robot guides you', 'A tip suited to you, at the right time.'],
+    es: ['El robot te acompaña', 'Un consejo adaptado a ti, en el momento justo.'],
+    it: ['Il robot ti accompagna', 'Un consiglio adatto a te, al momento giusto.'],
+    de: ['Der Roboter begleitet dich', 'Ein Tipp, der zu dir passt, im richtigen Moment.'],
+  },
   'accueil-une-carte': {
     en: ['One welcome card to start', 'One card, one action, the step you are on.'],
     es: ['Una sola bienvenida para empezar', 'Una tarjeta, un gesto, el paso en el que estás.'],

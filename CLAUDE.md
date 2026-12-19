@@ -272,6 +272,7 @@ aucun mot de modèle commun écarte la suggestion).
 - **Un total partiel qui se présente comme complet est pire qu'un total absent** : on
   somme ce qu'on connaît et on affiche la couverture à côté (« au moins », « sur N »),
   le manque NOMMÉ. Vaut pour le bénéfice, l'argent en attente, l'URSSAF, les colis.
+- ⚠️ **La fiabilité (19 déc.) ne s'AFFICHE pas** : verdict par notion (`src/fiabilite/verdict.js`, codes fermés), invariants des publications ⇒ « — » ; le compte rendu va dans la ligne `vrm_fiabilite` du vendeur (`withOwner`, 30 j, hors SYNC_KEYS), lue par l'Administration seule (`audit-fiabilite`).
 - **« Pas su » ne vaut pas « oui », et « rien lu » ne vaut pas « rien »** : une lecture
   ratée rend `null` (jamais `[]` ni `0`) et l'écran dit « — » avec la raison. Trois
   états partout : `undefined` en cours · `null` pas su · valeur lue.
@@ -479,6 +480,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **19 déc. · App intelligente : la fiabilité d'un chiffre n'est JAMAIS montrée au vendeur (« — » / « au moins » seulement ; un chiffre qui se contredit ⇒ « — »), elle part chez Julien dans `vrm_fiabilite` ; le robot qui guide (profil prouvé, un message au calme, « Non merci » = jamais, Réglages → Le robot) ; ce qui ne va pas dit une fois** · `2026-12-19-app-intelligente.md` · geste : aucun.
 - **19 déc. · « Technique et statistiques » (Réglages, propriétaire seul)** : base, services, usage par compte, entonnoir/cohortes/argent, limites projetées (1re : contrat Vercel au 1er abonné ; disque ≈ 200 vendeurs, se paie ; Micro ≈ 300) ; agrégats seuls, 403 avant toute lecture · `2026-12-19-admin-technique.md`, `audit-admin-technique` · geste : appliquer la 069 ; facultatif `SUPABASE_PAT`, `VERCEL_TOKEN` ; phrase de confidentialité à décider.
 - **19 déc. · Sans doublons : chaque geste à UN endroit (Menu, eBay À traiter, Stock, Vestiaire Publier, Factures, E-mails) ; banc `doublons-actions` (geste, nombre, phrase, filtres, carte redite ; liste blanche raisonnée)** · `2026-12-19-sans-doublons.md` · geste : aucun.
 - **19 déc. · Photos des ventes nettes** : la 150x210 de « Mes ventes » ne suffit plus à sauter la transaction/le coffre ; le registre prévient les photos montées ; `VignetteV4` prend la bonne taille ; besoin au devicePixelRatio (3 sur iPhone) · `2026-12-19-photos-nettes-ventes.md`, banc `photos-nettes` · geste : aucun.

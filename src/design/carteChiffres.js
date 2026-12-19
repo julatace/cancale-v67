@@ -326,6 +326,31 @@ export const recuPublieEntre = (publie, { de, a, ym, complet }, maintenant = Dat
 //   debutPeriode(t, p) · decalerPeriode(d, p, k)
 // → { valeur (nombre | null), partiel, manque: [], hors: '', p, attrs }
 // (6 nov., onglets A) UNE règle de fraîcheur pour `vrm_colis_aposter` : la carte et le badge de Colis.
+const entierInv = (x) => Number.isInteger(x) && x >= 0;
+// ── (19 déc., app-intelligente) LES INVARIANTS SUR LES PUBLICATIONS (« un chiffre qui se contredit ») ─────────────────────────────────────────────
+// Chaque invariant lit UNE publication (son propriétaire l'a écrite) et dit si elle se contredit. Cassé ⇒ la notion est
+// `pas_su` (« — » à l'écran, au lieu de deux nombres différents) et 'contradiction' part chez Julien (jamais au vendeur).
+export function invariantsColisEnvoyer(pub) {
+  if (!pub || typeof pub !== 'object') return [];
+  if (!entierInv(pub.total)) return ['total_illisible'];
+  const casses = [];
+  const n = (x) => (x == null ? 0 : Number(x));
+  if (entierInv(pub.vinted) && pub.total !== pub.vinted + n(pub.ebay) + n(pub.leboncoin) + n(pub.vestiaire)) casses.push('total_somme_sites');
+  if (entierInv(pub.enRetard) && pub.enRetard > pub.total) casses.push('retard_plus_que_total');
+  // « 0 colis » avec une carte de colis : la liste nomme des colis Vinted que le nombre ne compte pas (ou l'inverse).
+  if (Array.isArray(pub.liste) && entierInv(pub.vinted) && pub.vinted <= 100 && pub.liste.length !== pub.vinted) casses.push('liste_differe_nombre');
+  return casses;
+}
+export function invariantsColisRetirer(pub) {
+  if (!pub || typeof pub !== 'object') return [];
+  if (!entierInv(pub.total)) return ['total_illisible'];
+  const casses = [];
+  if (entierInv(pub.urgents) && pub.urgents > pub.total) casses.push('urgents_plus_que_total');
+  if (entierInv(pub.prets) && pub.prets > pub.total) casses.push('prets_plus_que_total');
+  if (Array.isArray(pub.colis) && pub.colis.length !== pub.total) casses.push('liste_differe_nombre');
+  return casses;
+}
+
 export const PUB_COLIS_MAX_MS = 12 * 3600000;
 export const publicationColisFraiche = (pub, maintenant = Date.now()) => !!pub && (!Number.isFinite(Number(pub.at)) || pub.at == null || maintenant - Number(pub.at) < PUB_COLIS_MAX_MS);
 // (11 nov., états vides) Aucun compte relié, PROUVÉ par la coque (`sources.sansCompte`) : un chiffre
@@ -450,6 +475,9 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
     // « À envoyer — pas lu » au-dessus de 11 ventes « À envoyer ». Absente, ou de plus de 12 h (la
     // règle du badge de Colis : le même nombre ou rien), la case dit le geste (« ouvre Colis »).
     if (!pub || !Number.isFinite(pub.total) || !publicationColisFraiche(pub, maintenant)) return vide('colis');
+    // (19 déc., app-intelligente) La publication se contredit (« 0 colis » avec une liste de colis, un total qui n'est pas la
+    // somme de ses sites) : « — » plutôt qu'un nombre faux ; la contradiction part chez Julien (src/fiabilite/rapport.js).
+    if (invariantsColisEnvoyer(pub).length) return vide('pasSu');
     if (site === 'toutes') {
       const manque = ['ebay', 'leboncoin', 'vestiaire'].filter((k) => pub[k] === null).map((k) => NOM_SITE[k]);
       if (manque.length && !(pub.total > 0)) return vide('partiel', { manque });
@@ -461,6 +489,7 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
   if (id === 'retirer') {
     const pub = S.colisARetirer;
     // (6 nov.) Absente pendant que l'écran ouvert la prépare : « lecture… », jamais « pas lu ».
+    if (pub && invariantsColisRetirer(pub).length) return vide('pasSu');   // (19 déc.) une publication qui se contredit : « — »
     return pub && Number.isFinite(pub.total) ? { valeur: pub.total, partiel: false, manque: [], hors: '', p: null, raison: '' } : vide(S.enPreparation && S.enPreparation.retirer ? 'encours' : 'pasSu');
   }
   if (id === 'attente' || id === 'dispo' || id === 'enligne') {
