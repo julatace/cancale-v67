@@ -57,7 +57,7 @@ Leboncoin seul · **EN** = anglais. Propriétaire : la branche qui tient l'écra
 | 8 | Brancher VRM | T 390 | « Compte non identifié » (Vestiaire) a une coche verte et compte dans les « 7 comptes branchés », mais l'état dit « Pas su » | une coche sur un compte qu'on ne connaît pas | ne pas compter ni cocher un compte non identifié ; le dire à part | gênant | — |
 | 9 | Mes sites ↔ Mes comptes | T 390 | « Vestiaire Collective · 2 comptes » d'un côté, 1 compte Vestiaire de l'autre | le même nombre change d'un écran à l'autre (le « non identifié » compté ici) | même règle de comptage des deux côtés | gênant | onglets-sites (`MesSites`) |
 | 10 | Mes comptes, Brancher VRM | T 390 | « n° compteVc » comme nom de compte | un identifiant technique en guise de nom | « Compte Vestiaire » + l'identifiant sous « Pourquoi ? » | détail | — |
-| 11 | Partout (coque) | N 390 | « Ton offre Solo : choisis le compte qui vend » montré à un vendeur **sans aucun compte** | rien à choisir ; reproche récurrent (§2.10) | ne demander qu'à partir de 2 comptes | gênant | clic-partout (déjà corrigé sur sa branche, `plateformesAChoisir`) |
+| 11 | Partout (coque) | N 390, 1 390, L 390 | « Ton offre Solo : choisis le compte qui vend » montré à un vendeur **sans aucun compte** | rien à choisir ; reproche récurrent (§2.10) | ne demander qu'à partir de 2 comptes | gênant | clic-partout (déjà corrigé sur sa branche, `plateformesAChoisir`) |
 | 12 | Partout (coque) | T, EN | le même bandeau Solo (2 phrases, 18 mots) en tête de **chaque** écran, en français dans l'anglais | > 8 mots visibles (§7) ; pas de `tr()` | « Choisis le compte qui vend » + Choisir ; `tr()` | gênant | clic-partout (`PlansSoloPro.jsx`) |
 | 13 | Partout (coque) | N 390 | deux bandeaux empilés (essai + Solo) avant tout contenu, sur chaque écran | l'écran vide est poussé sous deux messages qui n'ont rien à voir | un seul bandeau à la fois, l'essai d'abord | gênant | clic-partout |
 | 14 | Ventes, Messages, Achats (vides) | N 390 | « Aucune vente lue pour l'instant » d'un côté, « Relie ton premier compte » de l'autre, pour la même cause | trois vides, deux voix | la même phrase et le même geste partout (« Relier un compte ») | détail | clic-partout (Ventes) |
@@ -80,7 +80,7 @@ Leboncoin seul · **EN** = anglais. Propriétaire : la branche qui tient l'écra
 | 31 | Annonces · eBay | T 390 | un onglet « Annonces » à l'intérieur de l'écran « Annonces » | le titre redit par un onglet (doublon de navigation) | renommer « En ligne » | gênant | onglets-sites |
 | 32 | Annonces · eBay | T 390 | « Programmées sur eBay — Lecture… » sans fin ; « Règle d'offre · à relire · 1 pas encore lue » | une attente sans fin ; libellé technique | « — · pas lu » + Pourquoi | gênant | onglets-sites |
 | 33 | Annonces · Tous | T 390 | 1212 (vendue sur eBay) toujours « En ligne » avec le logo eBay | un logo de site où l'article n'est plus en vente | le logo seulement là où il est en ligne | gênant | clic-partout / sans-doublons |
-| 34 | Messages · Vinted | T 390 / 1512 | en-tête de groupe « vendeur_1 » puis « vendeur_1 » sur **chaque** ligne | la même phrase sur chaque ligne (§7) | le compte une fois, dans l'en-tête | gênant | clic-partout (`FilsTous.jsx`) |
+| 34 | Messages · Vinted, Ventes | T 390 / 1512, 1 390 | en-tête de groupe « vendeur_1 » puis « vendeur_1 » sur **chaque** ligne — même avec UN seul compte (Messages et lignes de Ventes) | la même phrase sur chaque ligne (§7) | le compte une fois, dans l'en-tête | gênant | clic-partout (`FilsTous.jsx`) |
 | 35 | Messages, Favoris | T 390 | une rangée « À vérifier » en tête, sans dire quoi | libellé vague | « 3 messages à vérifier » ou rien | gênant | clic-partout |
 | 36 | Messages | T 1512 | une seule puce « V 1 000 » alors que Leboncoin, eBay, Vestiaire sont reliés | le filtre de sites ment par omission | toutes les puces de sites reliés, « — » si pas lu | gênant | onglets-sites |
 | 37 | Favoris · autres sites | T 390 | « eBay 0 · Qui : pas fourni » ; « Vestiaire 0 · Pseudos dans ton navigateur » | un 0 sur des favoris jamais lus (eBay) ; deux sous-titres techniques | « — » ; « eBay ne dit pas qui » | gênant | relances-offres |
@@ -107,8 +107,8 @@ Leboncoin seul · **EN** = anglais. Propriétaire : la branche qui tient l'écra
 | 58 | Mes sites | L 390 | Vinted et Vestiaire « À ouvrir sur l'ordinateur », eBay « Pas relié · Relier » pour un vendeur qui n'utilise aucun des trois | deux mots pour le même état (pas relié) ; une invitation à ouvrir un site qu'il n'utilise pas | « Pas relié » + Relier pour les trois | gênant | onglets-sites (`MesSites`) |
 
 **Pas vu dans cette revue** (pages plantées sous la charge, à refaire au calme) : Semaine (390 et 1512),
-Annonces · Leboncoin à 1512, le profil « 1 compte », et une partie des écrans des profils « Leboncoin seul » et
-« anglais » (les captures prises sont dans `…/scratchpad/revue2/`). Les feuilles (fiches de vente,
+Annonces · Leboncoin à 1512, et les écrans secondaires (Stock, Compta, Colis, Paramètres en détail) des profils « 1 compte », « Leboncoin seul » et
+« anglais » (captures prises : `…/scratchpad/revue/`). Les feuilles (fiches de vente,
 d'annonce, d'achat) n'ont été ouvertes que par le banc `clic-partout` de leur propriétaire.
 
 ## Les 15 premiers (par gravité, puis par portée)
