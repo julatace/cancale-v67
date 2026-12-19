@@ -220,8 +220,11 @@ button[data-agir="lecture"]:active, [role="button"][data-agir="lecture"]:active 
 .vrm-ag-dit { margin: 0 auto 6px; max-width: 760px; font-size: 13px; color: var(--n-encre-2, #555); text-align: center; }
 .n-v4a-sel[data-ad-v4-sel="groupe"] .n-page-contenu, .n-page[data-eg-selection="groupe"] .n-page-contenu { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .vrm-ag-reglage { display: flex; flex-direction: column; gap: 12px; margin: 0 var(--n-marge, 16px) 12px; }
-/* (19 déc., clic-partout) « % » / « € » : un choix d’UNE lettre se touche quand même au doigt (44 px affichés, §7) — il en faisait 40. */
-:root:root body .vrm-ag-reglage .n-segmente-choix { min-width: 44px !important; }
+/* (19 déc., clic-partout) « % » / « € » : un choix d’UNE lettre se touche quand même au doigt (44 px affichés, §7) — il en faisait 40.
+   Dans la couche vrm-v3 et plus précis que sa règle des pilules (`min-width: 0 !important`, v3.css) : hors couche, un !important perd. */
+@layer vrm-v3 {
+  :root:root body .vrm-ag-reglage .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix, :root:root body .vrm-ag-reglage .n-segmente-choix { min-width: 44px !important; }
+}
 .vrm-ag-champ { display: flex; align-items: center; gap: 6px; min-height: 56px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--n-bord, rgba(60,60,67,0.29));
   background: var(--g-champ-fond, var(--n-carte-2, #f2f2f7)); color: var(--n-encre, #1d1d1f); }
 .vrm-ag-champ input { flex: 1 1 auto; min-width: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; padding: 8px 0; }

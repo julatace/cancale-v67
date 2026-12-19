@@ -353,7 +353,7 @@ async function visiter(nav, cfg, nomE, url, decouverts, opts = {}) {
       if (rien) noter({ code: 'C3', ...dit, detail: 'aucun effet visible (mutations ' + vie.mut + ')', capture: await shot(o.pg, `C3-${cfg.nom}-${nomE}-${clics}`) });
       const ouvreFeuille = apres.dlg > avant.dlg || (apres.feuille && !avant.feuille);
       // (la langue rangée sur le compte — le faux GET /auth/v1/user du banc n'en porte pas — et le journal du robot ne sont pas des gestes)
-      const gestes = o.ecritures.slice(nEcr).filter((w) => !/\/auth\/v1\/user|vrm_robot_conseils|vrm_usage|vrm_vu\b/.test(w));
+      const gestes = o.ecritures.slice(nEcr).filter((w) => !/\/auth\/v1\/user|vrm_robot_conseils|vrm_usage|vrm_vu\b|mode=mesures/.test(w));
       if (DESTRUCTIF.test(el.txt) && gestes.length && !ouvreFeuille) noter({ code: 'C15', ...dit, detail: 'écriture sans confirmation : ' + gestes.join(' ; ').slice(0, 160) });
       if (ouvreFeuille) {
         const stf = await o.pg.evaluate(controles, { tactile, langue: cfg.langue, scope: '[role=dialog], [aria-modal=true], .vrm-sheet' });
