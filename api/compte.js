@@ -988,10 +988,11 @@ async function checkout(req, res) {
   // (9 nov.) S'abonner directement à Pro : seulement quand son prix est posé
   // (Stripe + `PRIX_PRO_CGV` + CGV) ; sinon rien ne part.
   const veutPro = corps.plan === PLAN_PRO;
-  // (19 déc., offres 20/25) Solo : la PLATEFORME est choisie par LUI avant de payer (jamais devinée), rangée dans
-  // les métadonnées de SON abonnement. Ce premier choix est libre : aucune date posée, il peut la corriger tout de suite.
-  const plateformeSolo = veutPro ? null : String(corps.plateforme || '');
-  if (!veutPro && !plateformeValide(plateformeSolo)) return repondre(res, 400, { erreur: 'plateforme', message: "Choisis ta plateforme Solo (Vinted, Leboncoin, eBay ou Vestiaire Collective) avant de payer." });
+  // (19 déc., offres 20/25) Solo : la PLATEFORME est choisie par LUI avant de payer (l'écran l'exige ; jamais devinée),
+  // rangée dans les métadonnées de SON abonnement. Ce premier choix est libre : aucune date posée, il peut la corriger
+  // tout de suite. Absente (un ancien écran) ⇒ rien de rangé : « pas su » ne bride jamais, la coque la lui demande ensuite.
+  const plateformeSolo = veutPro || corps.plateforme == null || corps.plateforme === '' ? '' : String(corps.plateforme);
+  if (plateformeSolo && !plateformeValide(plateformeSolo)) return repondre(res, 400, { erreur: 'plateforme', message: "Choisis ta plateforme Solo (Vinted, Leboncoin, eBay ou Vestiaire Collective) avant de payer." });
   if (veutPro && !(await offrePro()).ouvert) return repondre(res, 503, { erreur: 'pro-ferme', message: "L'offre Pro n'est pas encore ouverte : rien n'a été prélevé." });
   // (1er déc., lot formule-annuelle) « À l'année, 2 mois offerts » : le prix annuel du plan, seulement s'il est OUVERT
   // (prix Stripe présent et = 10 × le mois). Sinon rien ne part — jamais un mensuel à la place de l'annuel demandé.

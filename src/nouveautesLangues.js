@@ -414,6 +414,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
   },
+  'offres-20-25': {
+    en: ['Solo €20, Pro €25', 'Solo: one platform, all your accounts.'],
+    es: ['Solo 20 €, Pro 25 €', 'Solo: una plataforma, todas tus cuentas.'],
+    it: ['Solo 20 €, Pro 25 €', 'Solo: una piattaforma, tutti i tuoi account.'],
+    de: ['Solo 20 €, Pro 25 €', 'Solo: eine Plattform, alle deine Konten.'],
+  },
   'republier-choix': {
     en: ['Republish: right away or as draft', 'One tap: live fast, after your delay, or draft.'],
     es: ['Republicar: ahora mismo o en borrador', 'Un toque: en línea ya, tras tu plazo, o borrador.'],
