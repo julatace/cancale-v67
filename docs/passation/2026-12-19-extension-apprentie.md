@@ -15,8 +15,8 @@ principale rejoue ce geste appris pour un article « En attente » (lot suivant,
 2. Toucher l'icône VRM Apprentie → **« Apprendre Leboncoin »**. Un onglet « Déposer une annonce » s'ouvre, une
    pastille « Enregistrement en cours » apparaît en bas à droite de la page. Publier l'annonce **comme d'habitude,
    jusqu'à l'écran de confirmation**, puis rouvrir l'icône → **Arrêter** → « C'est appris ✓ ».
-3. Avoir un onglet **vrm.center** ouvert (connecté) : le geste s'y range tout seul dans son compte (« Dans VRM »).
-   Sinon le bouton « Ranger dans VRM » ouvre vrm.center. Puis la même chose avec **« Apprendre Vestiaire »**.
+3. Avoir un onglet **vrm.center** ouvert (connecté) : le geste s’y range tout seul, sans aucun bouton (« Dans VRM ✓ »).
+   Sinon UN bouton « Ranger dans VRM » (nuage) ouvre vrm.center et range. Aucun texte orange (sa règle). Puis la même chose avec **« Apprendre Vestiaire »**.
 
 Rien n'est cliqué à sa place. Fermer l'onglet ou attendre 45 min arrête aussi l'enregistrement (ce qui est appris est
 gardé). « Télécharger » (flèche) donne le fichier du geste ; la croix l'oublie dans l'extension (pas dans VRM).
@@ -95,7 +95,7 @@ l'extension en `connect-src 'none'`. Version **1.0.0**, la sienne (l'extension p
 - `node scripts/bancs/apprentie-enregistre.cjs` — la VRAIE extension dans Chromium, deux faux formulaires réalistes
   (Leboncoin : 3 écrans, catégorie en arbre, pointure, marque à suggestions, état, photos, prix, code postal,
   téléphone, case, « Confirme ton identité » avec mot de passe ; Vestiaire : arbre, créateur, taille en grille,
-  état, description éditable, photos, prix, IBAN), publiés par de vrais clics et frappes : **37 contrôles** (ordre,
+  état, description éditable, photos, prix, IBAN), publiés par de vrais clics et frappes : **42 contrôles** (ordre,
   repères, attentes, confirmation, requêtes en forme, bruit écarté, clic fabriqué ignoré, AUCUNE valeur privée ni de
   l'annonce dans l'extension ni dans la ligne VRM écrite par le VRAI `src/gestesAppris/ecoute.js`) + captures du
   panneau (clair, sombre). `--mutation` : mot de passe gardé, sensibles non reconnus, valeur de requête gardée,

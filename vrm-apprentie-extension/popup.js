@@ -45,9 +45,8 @@
         montrer('fin');
         $('fin-quoi').textContent = 'Publier sur ' + NOMS[g.fiche.site] + ' · ' + gestes(nbGestes(g.fiche));
         $('fin-incomplet').hidden = !!g.fiche.resume.complet;
-        const v = $('fin-vrm');
-        v.className = 'etat-vrm ' + (g.envoye ? 'ok' : 'afaire');
-        v.textContent = g.envoye ? 'Rangé dans ton compte VRM ✓' : 'Pas encore dans ton compte VRM';
+        // Rangé tout seul dès qu'un onglet vrm.center est ouvert ; sinon UN bouton, qui l'ouvre et range.
+        $('fin-vrm').hidden = !g.envoye;
         $('fin-ouvrir').hidden = !!g.envoye;
         return;
       }
@@ -61,7 +60,7 @@
       const t = document.createElement('div'); t.className = 'geste-texte';
       const a = document.createElement('div'); a.className = 'geste-titre';
       const nom = document.createElement('span'); nom.textContent = NOMS[f.site];
-      const e = document.createElement('span'); e.className = 'etiquette ' + (g.envoye ? 'ok' : 'afaire'); e.textContent = g.envoye ? 'Dans VRM' : 'À ranger';
+      const e = document.createElement('span'); e.className = 'etiquette ' + (g.envoye ? 'ok' : 'attente'); e.textContent = g.envoye ? 'Dans VRM' : 'À ranger';
       a.append(nom, e);
       const b = document.createElement('div'); b.className = 'geste-sous'; b.textContent = gestes(nbGestes(f)) + ' · ' + date(f.appris);
       t.append(a, b); row.appendChild(t);

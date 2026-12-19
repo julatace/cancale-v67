@@ -20,7 +20,7 @@ require('./_garde-reseau.cjs');
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
 const RACINE = path.resolve(__dirname, '../..');
-const EXT = path.join(RACINE, 'vrm-apprentie-extension');
+const EXT = process.env.BANC_EXT ? path.resolve(process.env.BANC_EXT) : path.join(RACINE, 'vrm-apprentie-extension');   // BANC_EXT : jouer une autre version (preuve « rouge avant »)
 const SORTIE = process.env.BANC_SORTIE || path.join(os.tmpdir(), 'banc-apprentie');
 fs.mkdirSync(SORTIE, { recursive: true });
 const CHROME = process.env.CHROMIUM_PATH || (fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : '/opt/pw-browsers/chromium');
@@ -136,6 +136,22 @@ window.__pret = true;`);
 
 const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==', 'base64');
 
+// Les textes ORANGE visibles du panneau (teinte 15–50°, saturée) : aucun, c'est une règle de Julien.
+async function orange(page) {
+  return page.evaluate(() => {
+    const out = [];
+    for (const el of document.querySelectorAll('body *')) {
+      if (!el.getClientRects().length || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+      const m = /rgba?\((\d+), (\d+), (\d+)/.exec(getComputedStyle(el).color); if (!m) continue;
+      const [r, g, b] = [m[1], m[2], m[3]].map((x) => Number(x) / 255);
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+      if (d < 0.25 || mx !== r) continue;
+      const h = (60 * ((g - b) / d) + 360) % 360;
+      if (h >= 15 && h <= 50) out.push(el.textContent.trim().slice(0, 30));
+    }
+    return out;
+  });
+}
 // Des photos posées comme le fait le sélecteur de fichiers (événements de confiance) : par le protocole du navigateur.
 async function photos(page, sel, n) {
   const fichiers = [];
@@ -232,12 +248,29 @@ async function jouer(ext, { captures = false, libelle = '' } = {}) {
     dit(Number(nEnCours) >= 14, 'le panneau compte les gestes en direct', 'compté : ' + nEnCours);
     await popup.click('#arreter'); await popup.waitForTimeout(600);
     await capture('3-appris');
+    // Aucun onglet vrm.center : UN bouton « Ranger dans VRM » (nuage, pas la flèche de téléchargement), aucune phrase
+    // « pas encore », aucun texte orange (règle de Julien).
+    const finSans = await popup.evaluate(() => {
+      const vis = (el) => !!el && !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+      const btns = [...document.querySelectorAll('#fin button')].filter(vis);
+      const ranger = btns.filter((b) => /Ranger dans VRM/.test(b.textContent));
+      return { n: ranger.length, nuage: ranger.length === 1 && !!ranger[0].querySelector('svg[data-icone="nuage"]'), pasEncore: /pas encore/i.test(document.getElementById('fin').innerText), dansVrm: vis(document.getElementById('fin-vrm')) };
+    });
+    dit(finSans.n === 1 && finSans.nuage, 'sans onglet VRM : un seul bouton « Ranger dans VRM », icône nuage', JSON.stringify(finSans));
+    dit(!finSans.pasEncore && !finSans.dansVrm, 'sans onglet VRM : aucune phrase « pas encore », « Dans VRM » pas encore dit', JSON.stringify(finSans));
+    dit((await orange(popup)).length === 0, 'aucun texte orange sur « C’est appris »', JSON.stringify(await orange(popup)));
     const lbcLocal = await w.evaluate(async () => (await chrome.storage.local.get('apprentieGestes')).apprentieGestes);
     const fl = lbcLocal && lbcLocal[0] && lbcLocal[0].fiche;
     res.lbc = fl;
     juger(fl, 'leboncoin', dit, bruit);
     if (process.env.BANC_TRACE) console.log(JSON.stringify(await w.evaluate(async () => chrome.storage.local.get(null)), null, 1).slice(0, 6000), res);
     await popup.click('#termine'); await popup.waitForTimeout(300);
+    await capture('4-liste-a-ranger');
+    dit((await orange(popup)).length === 0, 'aucun texte orange dans la liste (« À ranger » en gris neutre)', JSON.stringify(await orange(popup)));
+
+    // ── Un onglet vrm.center s'ouvre (le VRAI module de l'app, base simulée) : le geste en attente s'y range seul. ──
+    const vrm = await c.newPage();
+    await vrm.goto('https://vrm.center/');
 
     // ── VESTIAIRE ──
     const avant2 = new Set(c.pages());
@@ -256,18 +289,20 @@ async function jouer(ext, { captures = false, libelle = '' } = {}) {
     await v.click('#iban'); await v.keyboard.type('FR7630006000011234567890189'); await v.click('h1');
     await v.click('[data-testid=sl-submit]'); await v.waitForTimeout(2600);
     await rouvrir();
-    await popup.click('#arreter'); await popup.waitForTimeout(600);
+    await popup.click('#arreter');
+    // Onglet vrm.center ouvert : rangé SANS AUCUN bouton, et l'écran le dit (« Dans VRM ✓ ») une fois relu.
+    let dansVrm = false;
+    for (const t0 = Date.now(); !dansVrm && Date.now() - t0 < 8000;) { dansVrm = await popup.evaluate(() => { const el = document.getElementById('fin-vrm'); return !!el && !el.hidden && el.getClientRects().length > 0 && /Dans VRM ✓/.test(el.textContent) && document.getElementById('fin-ouvrir').hidden; }).catch(() => false); if (!dansVrm) await popup.waitForTimeout(250); }
+    dit(dansVrm, 'avec un onglet vrm.center ouvert : rangé tout seul, « Dans VRM ✓ » sans aucun toucher');
+    await capture('3b-appris-dans-vrm');
     const vcLocal = await w.evaluate(async () => (await chrome.storage.local.get('apprentieGestes')).apprentieGestes);
     const fv = vcLocal && vcLocal[0] && vcLocal[0].fiche;
     res.vc = fv;
     juger(fv, 'vestiaire', dit, []);
     INTERDITS.push('fr7630006000011234567890189', '918273');
     await popup.click('#termine'); await popup.waitForTimeout(300);
-    await capture('4-liste-a-ranger');
 
-    // ── LE PONT : vrm.center (le vrai module de l'app) écrit la ligne, l'apprentie passe à « Dans VRM ». ──
-    const vrm = await c.newPage();
-    await vrm.goto('https://vrm.center/');
+    // ── LE PONT : vrm.center (le vrai module de l'app) a écrit la ligne, l'apprentie est passée à « Dans VRM ». ──
     let base = null;
     for (const t0 = Date.now(); Date.now() - t0 < 12000;) { base = await vrm.evaluate(() => window.__base && window.__base.vrm_gestes_appris).catch(() => null); if (base && base.sites && base.sites.leboncoin && base.sites.vestiaire) break; await vrm.waitForTimeout(300); }
     dit(!!(base && base.sites && base.sites.leboncoin && base.sites.leboncoin.id === fl.id), 'la ligne VRM `vrm_gestes_appris` porte le geste Leboncoin (écrit par l’app)');

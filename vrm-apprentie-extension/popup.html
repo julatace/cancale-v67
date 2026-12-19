@@ -35,7 +35,7 @@
     <div id="liste" class="carte"></div>
     <p id="vide" class="vide" hidden>Aucun geste appris pour l’instant.</p>
     <button id="ranger" class="touche" type="button" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true" data-icone="nuage"><path d="M7 18a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17.3 9.2 4.4 4.4 0 0 1 17 18"/><path d="M12 12v8m0-8l-3 3m3-3l3 3"/></svg>
       <span>Ranger dans VRM</span>
     </button>
     <details class="pourquoi">
@@ -71,12 +71,12 @@
     <h1 class="centre">C’est appris ✓</h1>
     <p class="centre intro" id="fin-quoi"></p>
     <div class="carte info" id="fin-incomplet" hidden>
-      <div class="info-titre ambre">Je n’ai pas vu « Publier »</div>
+      <div class="info-titre">Je n’ai pas vu « Publier »</div>
       <div class="info-sous">Recommence et va jusqu’au bout.</div>
     </div>
-    <div class="etat-vrm" id="fin-vrm"></div>
+    <div class="etat-vrm ok" id="fin-vrm" hidden>Dans VRM ✓</div>
     <button id="fin-ouvrir" class="touche" type="button" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true" data-icone="nuage"><path d="M7 18a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17.3 9.2 4.4 4.4 0 0 1 17 18"/><path d="M12 12v8m0-8l-3 3m3-3l3 3"/></svg>
       <span>Ranger dans VRM</span>
     </button>
     <button id="termine" class="plein" type="button"><span>Terminé</span></button>
