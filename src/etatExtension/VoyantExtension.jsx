@@ -75,7 +75,7 @@ export function BoutonVoyant({ base, entetes, Icon = null, onMaj = null, forme =
         <span className="n-voyant-pile" aria-hidden="true">
           {visibles.length ? visibles.map((c) => (
             <span key={c.site + ':' + c.id} className="n-voyant-av" data-voyant-compte={c.site + ':' + c.id} data-voyant-diode={DIODE[c.etat]}>
-              <AvatarCompte compte={{ uid: c.id, login: c.nom, site: c.site }} taille={24}/>
+              <AvatarCompte compte={{ uid: c.id, login: c.nom, site: c.site }} taille={24} site={forme !== 'tete'}/>
               <span className="n-voyant-diode"/>
             </span>))
             : <span className="n-voyant-av" data-voyant-diode={DIODE_GLOBALE[e.niveau]}><span className="n-voyant-ext">{Icon ? <Icon name="spark" size={14}/> : null}</span><span className="n-voyant-diode"/></span>}
@@ -169,12 +169,12 @@ export function LigneRelusComptes({ site = 'tous' }) {
   const e = etatVoyant(F, { comptes, captures: caps === undefined ? undefined : caps ? caps.lus : null, maintenant });
   const lus = e.comptes.filter((c) => Number(c.lu) > 0);
   return (
-    <button type="button" className="n-voyant-relus sb-lien" data-voyant-relus={String(lus.length)} aria-label={tr('voy.titre')}
+    <button type="button" className="n-voyant-relus" data-voyant-relus={String(lus.length)} aria-label={tr('voy.titre')}
       onClick={() => { try { window.dispatchEvent(new Event('vrm:voyant-ouvrir')); } catch (_) {} }}
-      style={{ border: 0, background: 'transparent', width: 'calc(100% - 32px)', padding: 0, textAlign: 'left', font: 'inherit' }}>
+      style={{ textAlign: 'left' }}>
       {lus.map((c) => (
         <span key={c.id} className="n-voyant-relu" data-voyant-relu={c.id} title={quandRelu(c.lu, maintenant)}>
-          <span className="n-voyant-av" data-voyant-diode={DIODE[c.etat]} aria-hidden="true"><AvatarCompte compte={{ uid: c.id, login: c.nom, site: c.site }} taille={16}/><span className="n-voyant-diode"/></span>
+          <span className="n-voyant-av" data-voyant-diode={DIODE[c.etat]} aria-hidden="true"><AvatarCompte compte={{ uid: c.id, login: c.nom, site: c.site }} taille={16} site={false}/><span className="n-voyant-diode"/></span>
           {e.comptes.length > 1 ? <span className="vrm-sensible">{c.nom}</span> : null}
           <span>{tr('voy.relu', { quand: ageTraduit(c.lu, maintenant) })}</span>
         </span>))}
