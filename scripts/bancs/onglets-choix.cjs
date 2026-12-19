@@ -140,14 +140,14 @@ async function sites(nav, b, erreursTout) {
   const espace = (pg) => pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), rubriques: [...document.querySelectorAll('[data-espace-site-rubrique]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-espace-site-rubrique')).join(','), titre: ((document.querySelector('.vrm-main h1') || {}).textContent || '').trim() }));
   await toucher(pg, '[data-n-onglet="vinted"]').catch(() => {}); await attendreEcran(pg, 'espace_vinted'); await pg.waitForTimeout(900);
   const v = { ...(await espace(pg)), actif: (await barre(pg) || {}).actif };
-  dit(v.ecran === 'espace_vinted' && v.rubriques === 'annonces,ventes,achats,messages,favoris,republier' && v.titre === 'Vinted' && v.actif === 'vinted', 'K8 390 : Vinted ouvre SON espace (Annonces · Ventes · Achats · Messages · Favoris · Republier), son onglet s’allume', v);
+  dit(v.ecran === 'espace_vinted' && /^ventes,achats,offres,messages(,annonces)?$/.test(v.rubriques) && v.titre === 'Vinted' && v.actif === 'vinted', 'K8 390 : Vinted ouvre SON espace (19 déc. : Ventes · Achats · Offres · Messages, Annonces si le titre ne la porte pas), son onglet s’allume', v);
   await pg.screenshot({ path: path.join(SHOTS, '390-clair-6-vinted.png') });
   await toucher(pg, '[data-espace-site-rubrique="annonces"]').catch(() => {}); await attendreEcran(pg, 'annonces'); await pg.waitForTimeout(900);
   const va = await pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), site: (document.querySelector('[data-tache-site][aria-pressed="true"], [data-tache-site].is-actif, [data-tache-site][aria-checked="true"]') || { getAttribute: () => null }).getAttribute('data-tache-site') }));
   dit(va.ecran === 'annonces', 'K8 390 : Vinted · Annonces ouvre Annonces', va);
   await toucher(pg, '[data-n-onglet="leboncoin"]').catch(() => {}); await attendreEcran(pg, 'espace_leboncoin'); await pg.waitForTimeout(900);
   const l = { ...(await espace(pg)), actif: (await barre(pg) || {}).actif };
-  dit(l.ecran === 'espace_leboncoin' && l.rubriques === 'annonces,ventes,messages' && l.actif === 'leboncoin', 'K8 390 : Leboncoin ouvre SON espace, son onglet s’allume', l);
+  dit(l.ecran === 'espace_leboncoin' && /^ventes(,annonces)?$/.test(l.rubriques) && l.actif === 'leboncoin', 'K8 390 : Leboncoin ouvre SON espace, son onglet s’allume', l);
   await pg.screenshot({ path: path.join(SHOTS, '390-clair-6-leboncoin.png') });
   await toucher(pg, '[data-espace-site-rubrique="ventes"]').catch(() => {}); await attendreEcran(pg, 'ventes'); await pg.waitForTimeout(900);
   dit((await ecranVu(pg)) === 'ventes', 'K8 390 : Leboncoin · Ventes ouvre Ventes', await ecranVu(pg));
@@ -267,6 +267,12 @@ async function ordinateur(nav, b, sombre, erreursTout) {
   await new Promise((r) => srv.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   const b = base();
+  // (19 déc., onglets-sites) La base de ce banc est MULTI-SITES : depuis la décision de Julien (« pour les personnes qui ont que Vinted,
+  // faire un truc global ; pour les personnes qui ont plusieurs plateformes, des onglets de plateforme »), un onglet de site n'existe
+  // que si deux sites au moins sont PROUVÉS (src/sitesUtilises.js). Sans ces lignes, la base « Vinted seul » retirerait Leboncoin,
+  // Vinted et eBay de la barre (K2, K8, N*) : ce n'est pas ce que ce banc juge. Seule leur EXISTENCE compte (la sonde lit `select=id`).
+  // Vinted seul / un site : scripts/bancs/barre-sites-prouves.cjs.
+  for (const id of ['lbc_accounts', 'vc_session', 'ebay_orders']) b.rows.push({ id, data: { capturedAt: new Date().toISOString(), items: [] } });
   const erreurs = [];
   try {
     for (const sombre of [false, true]) { console.log(`\nTéléphone 390 · ${sombre ? 'sombre' : 'clair'}`); await telephone(nav, b, sombre, erreurs); }
