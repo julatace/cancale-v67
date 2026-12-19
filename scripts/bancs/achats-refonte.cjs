@@ -70,6 +70,8 @@ const LIRE = () => {
     nagRelier: /achats arrivés sans vente/i.test(txt), colisVerifier: (txt.match(/Colis à vérifier/g) || []).length,
     statutsVieux: sel('[data-achats-statuts-vieux]').length, prVide: sel('[data-pr]').length,
     tete: tete ? { txt: tete.innerText.replace(/\s+/g, ' ').slice(0, 300), n: tete.getAttribute('data-achats-tete-n') } : null,
+    puceRetirer: (() => { const b = sel('[data-av3-tuile="retirer"][data-av-n]')[0]; return b ? b.getAttribute('data-av-n') : null; })(),
+    aVerifierN: (() => { const g = sel('[data-av-a-verifier-n]')[0]; return g ? g.getAttribute('data-av-a-verifier-n') : null; })(),
     pleins: sel('.sb-btn-plein, [data-v2-principal], .n-bouton-plein').length,
     sousCoupes: [...main.querySelectorAll('[data-av-rangee] .n-v3-ligne-sous')].filter(vis).filter((e) => [e, ...e.querySelectorAll('*')].some((t) => !t.classList.contains('vrm-sr') && t.clientWidth > 0 && t.scrollWidth > t.clientWidth + 1)).map((e) => e.innerText.slice(0, 40)),
     transpGenerique: [...main.querySelectorAll('[data-av-rangee] .n-v3-ligne-sous')].filter((e) => /^Transporteur\b/.test(e.innerText.trim())).length,
@@ -98,6 +100,8 @@ const LIRE = () => {
       if (/^tel/.test(vue)) J.dit(vue, 'H1 ni rangée de sites, ni onglets soulignés, ni tuiles de statut, ni « Photos · Liste », ni « Choisir une action »', !e.rangeeSites && !e.ongletsSoulignes && !e.tuilesStatut && !e.vue && !e.choisirAction, JSON.stringify({ s: e.rangeeSites, o: e.ongletsSoulignes, t: e.tuilesStatut, v: e.vue, a: e.choisirAction }));
       J.dit(vue, 'H2 la tête « À retirer » est là', !!e.tete, JSON.stringify(e.tete));
       J.dit(vue, 'H2 aucune carte de reproche, aucun panneau vide, aucune note de fraîcheur sur la liste', !e.nagRelier && e.colisVerifier <= 1 && !e.statutsVieux && !e.prVide, JSON.stringify({ n: e.nagRelier, c: e.colisVerifier, s: e.statutsVieux, p: e.prVide }));
+      // (19 déc. nuit) la puce « À retirer » et le héros disent le MÊME nombre ; les « à vérifier » ont leur groupe, leur nombre.
+      J.dit(vue, 'H9 la puce « À retirer » = le héros « Colis à retirer » ; les « à vérifier » dans leur groupe', !!e.tete && e.puceRetirer === e.tete.n && Number(e.aVerifierN) > 0, JSON.stringify({ puce: e.puceRetirer, heros: e.tete && e.tete.n, aVerifier: e.aVerifierN }));
       J.dit(vue, 'H4 au plus un bouton plein', e.pleins <= 1, String(e.pleins));
       J.dit(vue, 'H6 l’achat au point d’un compte pas relu n’est jamais « À retirer »', await pg.evaluate((tx) => { const r = document.querySelector(`[data-av-tuile="${tx}"], [data-av-rangee-tx="${tx}"]`); return !r || !/À retirer/.test(r.innerText); }, bb.vieuxTx));
       if (/^tel/.test(vue)) J.dit(vue, 'H8 aucune ligne d’état coupée, aucun « Transporteur » générique', !e.sousCoupes.length && !e.transpGenerique, JSON.stringify({ c: e.sousCoupes.slice(0, 3), t: e.transpGenerique }));

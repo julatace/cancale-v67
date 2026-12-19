@@ -141,6 +141,7 @@ export default {
   "a3.o.termines": "Conclusi",
   "a3.o.auPoint": "Al punto secondo Vinted · {n}",
   "a3.o.confirmerN": "Ricevuti, non ancora confermati · {n}",
+  "a3.o.aVerifierN": "Da verificare · {n}",
   "a3.o.rienRetirer": "Niente da ritirare.",
   "a3.o.rienRoute": "Nessun pacco in arrivo.",
   "a3.o.rienConfirmer": "Niente da confermare.",

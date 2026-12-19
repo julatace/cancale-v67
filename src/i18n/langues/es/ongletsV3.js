@@ -141,6 +141,7 @@ export default {
   "a3.o.termines": "Terminados",
   "a3.o.auPoint": "En el punto según Vinted · {n}",
   "a3.o.confirmerN": "Recibidos, sin validar · {n}",
+  "a3.o.aVerifierN": "Por comprobar · {n}",
   "a3.o.rienRetirer": "Nada que recoger.",
   "a3.o.rienRoute": "Ningún paquete en camino.",
   "a3.o.rienConfirmer": "Nada que confirmar.",

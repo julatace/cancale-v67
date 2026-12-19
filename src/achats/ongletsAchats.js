@@ -26,12 +26,16 @@ export function partagerOnglets(P) {
   const confirmer = fin.filter(attendValidation);
   const termines = fin.filter((t) => !attendValidation(t));
   const colis = p.retirer || [], verif = p.verif || [];
-  const n = { retirer: colis.length + verif.length + auPoint.length, route: route.length, confirmer: confirmer.length, termines: termines.length,
-    annules: (p.annules || []).length, retours: (p.retours || []).length };
-  return { colis, verif, auPoint, route, confirmer, termines, annules: p.annules || [], retours: p.retours || [], n,
-    total: n.retirer + n.route + n.confirmer + n.termines + n.annules + n.retours };
+  // (19 déc. nuit) La puce « À retirer » = les VRAIS colis à retirer (`compte`), le même nombre que le héros « Colis à retirer » ;
+  // les « à vérifier » (colis non comptés, règle des points, achats « au point » sans colis) ont LEUR groupe et LEUR nombre
+  // (`n.aVerifier`), dans le même onglet. Le total les compte une fois.
+  const comptes = colis.filter((c) => c && c.compte);
+  const n = { retirer: comptes.length, aVerifier: (colis.length - comptes.length) + verif.length + auPoint.length, route: route.length,
+    confirmer: confirmer.length, termines: termines.length, annules: (p.annules || []).length, retours: (p.retours || []).length };
+  return { colis, comptes, verif, auPoint, route, confirmer, termines, annules: p.annules || [], retours: p.retours || [], n,
+    total: n.retirer + n.aVerifier + n.route + n.confirmer + n.termines + n.annules + n.retours };
 }
 // « Retours » seulement s'il en a (ou s'il est choisi : la vue ne se perd jamais).
 export const ongletsMontres = (n, choisi = '') => ONGLETS_ACHATS.filter((k) => k !== 'retours' || (n && n.retours > 0) || choisi === 'retours');
 // « À retirer » s'ouvre d'abord dès que quelque chose attend (sa demande) ; sinon le choix de la visite ; sinon « En route ».
-export const ongletOuvert = (choixVisite, n) => choixVisite || (n && n.retirer > 0 ? 'retirer' : 'route');
+export const ongletOuvert = (choixVisite, n) => choixVisite || (n && (n.retirer > 0 || n.aVerifier > 0) ? 'retirer' : 'route');

@@ -141,6 +141,7 @@ export default {
   "a3.o.termines": "Completed",
   "a3.o.auPoint": "At the point per Vinted · {n}",
   "a3.o.confirmerN": "Received, not yet confirmed · {n}",
+  "a3.o.aVerifierN": "To check · {n}",
   "a3.o.rienRetirer": "Nothing to collect.",
   "a3.o.rienRoute": "No parcel on the way.",
   "a3.o.rienConfirmer": "Nothing to confirm.",

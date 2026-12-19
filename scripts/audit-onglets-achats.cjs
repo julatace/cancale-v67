@@ -30,7 +30,7 @@ const dit = (c, m, d = '') => { if (c) { ok++; console.log('✅ ' + m); } else {
   // Des achats INVENTÉS, un par état (la forme des cases de troisCases : tuiles { cle, cat, ligne: { statut, etape } }).
   const T = (cle, cat, statut, etape) => ({ cle, cat, ligne: { statut, etape } });
   const P = {
-    retirer: [{ cle: 'c1', tx: '1', compte: true }], verif: [{ cle: 'v1', tx: '2', compte: false }],
+    retirer: [{ cle: 'c1', tx: '1', compte: true }, { cle: 'c2', tx: '3', compte: false }], verif: [{ cle: 'v1', tx: '2', compte: false }],
     cours: [T('paye', 'autre', 'paye', { step: 1 }), T('route', 'route', 'route', { step: 2 }), T('aupoint', 'confirmer', 'retirer', { step: 3 }),
       T('relier-point', 'relier', 'retirer', { step: 3 }), T('relier-route', 'relier', 'route', { step: 2 })],
     finalises: [T('livre', 'autre', 'arrive', { step: 4 }), T('remis-transp', 'autre', 'arrive', { step: 4, parTransporteur: true }),
@@ -42,13 +42,17 @@ const dit = (c, m, d = '') => { if (c) { ok++; console.log('✅ ' + m); } else {
   const ou = (cle) => { if (!o) return []; return ['auPoint', 'route', 'confirmer', 'termines', 'annules', 'retours', 'colis', 'verif'].filter((k) => (o[k] || []).some((t) => t.cle === cle)); };
   if (o) {
     dit(o.total === totalP, 'O1 la somme des onglets = le total (aucun achat perdu, aucun compté deux fois)', `${o.total} / ${totalP}`);
-    const tous = ['c1', 'v1', 'paye', 'route', 'aupoint', 'relier-point', 'relier-route', 'livre', 'remis-transp', 'finalise', 'vc:1', 'annule', 'retour'];
+    const tous = ['c1', 'c2', 'v1', 'paye', 'route', 'aupoint', 'relier-point', 'relier-route', 'livre', 'remis-transp', 'finalise', 'vc:1', 'annule', 'retour'];
     const doubles = tous.filter((k) => ou(k).length !== 1);
     dit(!doubles.length, 'O2 chaque achat est dans UN onglet', JSON.stringify(doubles.map((k) => [k, ou(k)])));
     dit(ou('livre')[0] === 'confirmer' && ou('remis-transp')[0] === 'confirmer', 'O3 « livré » ou remis par le transporteur, pas finalisé ⇒ À confirmer', JSON.stringify([ou('livre'), ou('remis-transp')]));
     dit(ou('finalise')[0] === 'termines' && ou('vc:1')[0] === 'termines', 'O4 finalisé (ou finalisé lu par un autre site) ⇒ Terminés', JSON.stringify([ou('finalise'), ou('vc:1')]));
     dit(ou('aupoint')[0] === 'auPoint' && ou('relier-point')[0] === 'auPoint' && ou('relier-route')[0] === 'route', 'O5 « au point » selon Vinted sans colis relié ⇒ À retirer (code pas lu), jamais En route', JSON.stringify([ou('aupoint'), ou('relier-point'), ou('relier-route')]));
-    dit(o.n.retirer === 4, 'O6 « À retirer » compte ses colis, ses « à vérifier » et ses achats au point', String(o.n.retirer));
+    // (19 déc. nuit) la puce = les VRAIS colis à retirer (la règle du héros : `compte`), les « à vérifier » ont leur nombre.
+    const heros = P.retirer.filter((c) => c && c.compte).length;
+    dit(o.n.retirer === heros && heros === 1, 'O6 la puce « À retirer » = les colis comptés, le même nombre que le héros « Colis à retirer »', `${o.n.retirer} / héros ${heros}`);
+    dit(o.n.aVerifier === 4, 'O6b les « à vérifier » (colis non compté, règle des points, au point sans colis) ont LEUR nombre, hors de la puce', String(o.n.aVerifier));
+    dit(M.ongletOuvert('', { retirer: 0, aVerifier: 2 }) === 'retirer', 'O6c rien à retirer mais des « à vérifier » ⇒ « À retirer » s’ouvre quand même (ils y sont)');
     dit(M.ongletOuvert('', o.n) === 'retirer' && M.ongletOuvert('', { retirer: 0 }) === 'route' && M.ongletOuvert('termines', o.n) === 'termines', 'O7 « À retirer » s’ouvre d’abord dès que quelque chose attend ; le choix de la visite gagne');
     dit(!M.ongletsMontres({ retours: 0 }).includes('retours') && M.ongletsMontres({ retours: 2 }).includes('retours') && M.ongletsMontres({ retours: 0 }, 'retours').includes('retours'), 'O8 « Retours » seulement s’il en a (ou s’il est choisi)');
   }

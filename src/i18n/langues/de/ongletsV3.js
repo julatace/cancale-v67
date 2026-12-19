@@ -141,6 +141,7 @@ export default {
   "a3.o.termines": "Abgeschlossen",
   "a3.o.auPoint": "Laut Vinted an der Stelle · {n}",
   "a3.o.confirmerN": "Erhalten, nicht bestätigt · {n}",
+  "a3.o.aVerifierN": "Zu prüfen · {n}",
   "a3.o.rienRetirer": "Nichts abzuholen.",
   "a3.o.rienRoute": "Kein Paket unterwegs.",
   "a3.o.rienConfirmer": "Nichts zu bestätigen.",

@@ -81,7 +81,7 @@ function base(cas) {
       const lireCases = () => pg.evaluate(() => {
         const s = document.querySelector('[data-av]');
         const cases = [...s.querySelectorAll('[data-av-pastille]')].filter((x) => x.getClientRects().length).map((x) => { const r = x.getBoundingClientRect(); return { cle: x.getAttribute('data-av-pastille'), n: x.getAttribute('data-av-n'), h: Math.round(r.height), droite: r.right <= window.innerWidth + 1, gauche: r.left >= -1, choisi: x.getAttribute('aria-checked') === 'true' || x.getAttribute('aria-pressed') === 'true' }; });
-        return { cases, vue: s.getAttribute('data-av3'), cours: s.getAttribute('data-av-cours'), fin: s.getAttribute('data-av-finalises'), ann: s.getAttribute('data-av-annules'), ret: s.getAttribute('data-av-retours'), total: s.getAttribute('data-av-total'),
+        return { cases, vue: s.getAttribute('data-av3'), cours: s.getAttribute('data-av-cours'), fin: s.getAttribute('data-av-finalises'), ann: s.getAttribute('data-av-annules'), ret: s.getAttribute('data-av-retours'), total: s.getAttribute('data-av-total'), aVerifier: s.getAttribute('data-av-a-verifier'),
           cleBrute: ((s.innerText || '').match(/\b(?:a3|av3?)\.[a-zA-Z.]+/) || [''])[0] };
       });
       const c0 = await lireCases();
@@ -96,8 +96,8 @@ function base(cas) {
       // (19 déc. soir, mis à jour) « À retirer » (son attente) d'abord, puis au plus UN passage vers l'onglet de la règle — jamais un aller-retour.
       J.dit(nom, 'T2 « À retirer » dès la première image, puis au plus un passage', vues.length >= 1 && vues.length <= 2 && vues[0].v === 'retirer', JSON.stringify(vues));
       const nC = Number(c0.cours), nF = Number(c0.fin), nA = Number(c0.ann), nR = Number(c0.ret);
-      const sommeN = c0.cases.reduce((t, x) => t + Number(x.n || 0), 0);
-      J.dit(nom, 'T4 la somme des onglets = le total (chaque achat dans UN onglet)', c0.total !== '' && sommeN === Number(c0.total), JSON.stringify(c0));
+      const sommeN = c0.cases.reduce((t, x) => t + Number(x.n || 0), 0) + Number(c0.aVerifier || 0); // (19 déc. nuit) les « à vérifier » : hors de la puce, dans le total
+      J.dit(nom, 'T4 la somme des onglets + les « à vérifier » = le total (chaque achat compté une fois)', c0.total !== '' && sommeN === Number(c0.total), JSON.stringify(c0));
       J.dit(nom, 'T4 Terminés + À confirmer = les finalisés de la vitrine, Annulés et Retours inchangés', (() => { const n = (k) => Number((c0.cases.find((x) => x.cle === k) || {}).n || 0); return n('annules') === nA && (n('retours') === nR || (!nR && !c0.cases.some((x) => x.cle === 'retours'))); })(), JSON.stringify(c0));
       if (cas === 'gros') J.dit(nom, 'T4 gros : au moins 200 annulés et 200 retours', nA >= 200 && nR >= 200, JSON.stringify(c0));
       // Les rangées d'une case : colis (comptés + « à vérifier » repliés), tuiles, rangées du bloc « Annulés et retours » (+ « plus anciens »).
