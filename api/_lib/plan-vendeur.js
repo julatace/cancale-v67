@@ -1,6 +1,6 @@
 // ── SOLO / PRO CÔTÉ SERVEUR : LA VENTE D'UN COMPTE HORS OFFRE SONNE-T-ELLE ? ──
-// (9 nov.) En Solo, seules les ventes du compte vendeur CHOISI comptent ; les
-// notifications de vente des autres comptes ne partent pas. La RÈGLE est celle
+// (19 déc.) En Solo, seules les ventes de la PLATEFORME choisie comptent ; les
+// notifications de vente des autres plateformes ne partent pas. La RÈGLE est celle
 // de l'app (api/_lib/plan-regle.js, importée telle quelle — jamais une copie) ;
 // ici on lit seulement ce que le webhook Stripe a rangé dans la ligne
 // `abonnements` du vendeur (colonnes `plan` et `compte_vendeur`, migration 028).
@@ -55,7 +55,8 @@ export async function regleDuVendeur(owner) {
     const j = await r.json();
     if (!Array.isArray(j)) return null;
     const l = j[0];
-    v = l && VIVANTS.has(String(l.statut || '')) ? regleVentes({ plan: l.plan, compteVendeur: l.compte_vendeur, comptesVendeurs: l.comptes_vendeurs }) : regleVentes(null);
+    // (19 déc., offres 20/25) La plateforme Solo est rangée par le webhook dans `comptes_vendeurs.plateforme`.
+    v = l && VIVANTS.has(String(l.statut || '')) ? regleVentes({ plan: l.plan, comptesVendeurs: l.comptes_vendeurs }) : regleVentes(null);
   } catch (_) { return null; }
   if (memo.size > 1000) memo.clear();
   memo.set(owner, { v, t: Date.now() });
