@@ -625,8 +625,25 @@ const publierMaintenant = (ctx) => dansSW(ctx, async () => {
       const t1 = Date.now();
       const r2 = await dansSW(ctx, async (tx) => executerCommande({ cmd: 'bordereau', uid: '401', tx }), String(VENTE.tx));
       dit(r2 && r2.deja === true && ecritsPage(t1).length === 0 && V.commandes === 1, 'B : redemandé, il est déjà rangé : rien ne repart chez Vinted', JSON.stringify(r2).slice(0, 200));
+      // B2 — il a répondu « Non » aux jetons (5.706 `accordjetons`) : la base ne garde AUCUN jeton Vinted de ses comptes.
+      //   Le bordereau doit arriver quand même (les lectures partent de SA page) — rouge sur la 5.706 : le PDF n'arrivait jamais.
+      const oublierBord = () => dansSW(ctx, async () => { const c = (await chrome.storage.local.get('vrmCmds')).vrmCmds || {}; for (const k of Object.keys(c)) if (/^bord:/.test(k)) delete c[k]; await chrome.storage.local.set({ vrmCmds: c }); });
+      const jetons = ['access_token', 'refresh_token', 'anon_id', 'csrf_token'];
+      for (const r0 of M.lignes('vinted_accounts')) if (r0.owner === U.id) for (const k of jetons) r0[k] = null;
+      M.st.tables.app_data = M.st.tables.app_data.filter((x) => !/^harvest_401_label_/.test(x.id));
+      V.expedie = false; V.commandes = 0; await oublierBord(); await lendemain(ctx); await tempsPasse(ctx);
+      // (le monde « dé-expédie » la vente : aucun onglet ne doit garder l'ancienne page de la conversation, déjà sans bouton)
+      for (const pg of ctx.pages()) if (/vinted\.fr\/inbox/.test(pg.url())) await pg.goto('https://www.vinted.fr/').catch(() => {});
+      const tB = Date.now();
+      const rB = await dansSW(ctx, async (tx) => executerCommande({ cmd: 'bordereau', uid: '401', tx }), String(VENTE.tx));
+      const jB = await attendreQue(async () => { const j = await dansSW(ctx, async (id) => (await lireCmds())[id] || null, rB && rB.jobId); return j && ['fait', 'echec', 'genere_sans_pdf'].includes(j.etape) ? j : null; }, 90000, 1000);
+      if (process.env.BANC_DEBUG) { const l = M.st.vinted.filter((e) => e.t >= tB); const jj = await dansSW(ctx, async (id) => (await lireCmds())[id] || null, rB && rB.jobId); const dg = await dansSW(ctx, async () => (await chrome.storage.local.get('vrmDiagRecents')).vrmDiagRecents || []); console.log('     B2 diag :', JSON.stringify(dg.slice(-20).map((d) => d.k))); console.log('     B2 job :', JSON.stringify(rB), JSON.stringify(jj).slice(0,600)); console.log('     B2 :', l.length, 'requêtes', JSON.stringify(l.slice(0, 30).map((e) => [e.m, e.p, e.uid, e.status]))); }
+      const lB = M.lignes().find((x) => x.id === `harvest_401_label_${VENTE.tx}` && x.owner === U.id);
+      const pB = lB && lB.data && lB.data.pdfB64 ? Buffer.from(lB.data.pdfB64, 'base64') : null;
+      dit(jB && jB.etape === 'fait' && pB && pB.equals(PDF), `B2 : « Non » aux jetons (aucun jeton en base) ⇒ le bordereau arrive quand même, le PDF exact rangé (${jB && jB.etape})`, JSON.stringify(jB).slice(0, 300));
+      dit(M.st.vinted.filter((e) => e.t >= tB && e.auth).length === 0 && M.st.vinted.filter((e) => e.t >= tB && !e.site).every((e) => e.uid === '401'), 'B2 : aucune requête avec un jeton, toutes au nom du compte de l’onglet', JSON.stringify(M.st.vinted.filter((e) => e.t >= tB).map((e) => [e.m, e.p, e.uid, e.auth, e.status])).slice(0, 400));
       await vt.goto('https://www.vinted.fr/banc/connexion?uid=402'); await attendre(2000);
-      await dansSW(ctx, async () => { const c = (await chrome.storage.local.get('vrmCmds')).vrmCmds || {}; for (const k of Object.keys(c)) if (/^bord:/.test(k)) delete c[k]; await chrome.storage.local.set({ vrmCmds: c }); });
+      await oublierBord();
       const t2 = Date.now();
       const r3 = await dansSW(ctx, async () => executerCommande({ cmd: 'bordereau', uid: '401', tx: '9401999' }));
       dit(r3 && r3.accepte === false && /compte/i.test(String(r3.raison || '')) && ecritsPage(t2).length === 0, 'B : un autre compte dans l’onglet ⇒ refusé, rien ne part', JSON.stringify(r3).slice(0, 200));

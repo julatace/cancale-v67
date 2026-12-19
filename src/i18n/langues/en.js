@@ -69,6 +69,7 @@ import ecran_accessibilite from './en/accessibilite.js';   // (17 nov.) audit d'
 import ecran_groupes from './en/groupes.js';   // (17 nov.) Communauté → Groupes : créer en trois étapes, le coucou
 import ecran_groupesPro from './en/groupesPro.js';   // (1er déc.) Communauté → Groupes « pro » : création en quatre étapes, membres, classement, analyses
 import ecran_demandeDiscord from './en/demandeDiscord.js';   // (18 déc.) Communauté : « Veux-tu m’ajouter sur Discord ? »
+import ecran_communauteSuite from './en/communauteSuite.js';   // (18 déc.) Communauté : palmarès, groupe créé
 import ecran_suivi_vente from './en/suiviVente.js';
 import ecran_aidant from './en/aidant.js';   // (16 nov.) partager le stock avec un aidant
 import ecran_envois from './en/envois.js';   // (24 nov.) le suivi d’un envoi, « Mes envois »   // (16 nov.) le suivi des colis vendus
@@ -340,6 +341,7 @@ export default {
   ...ecran_groupes,
   ...ecran_groupesPro,
   ...ecran_demandeDiscord,
+  ...ecran_communauteSuite,
   ...ecran_aidant,
   ...ecran_perso,
   ...ecran_ventesVerre,
@@ -659,12 +661,13 @@ export default {
   "reglages.mdp.codeDemande": "A code received by email is required. Tap “Get the code”.",
   "auth.champ.prenom": "First name",
   "auth.champ.prenomPlaceholder": "What should we call you?",
-  "auth.confirmer.apres": " with the code we email you.",
-  "auth.confirmer.avant": "After signing up, ",
+  "auth.confirmer.apres": " with an emailed code.",
+  "auth.confirmer.avant": "Then, ",
   "auth.confirmer.gras": "confirm your address",
   "auth.creerCompte": "Create an account",
   "auth.exemple": "Explore with sample data",
-  "auth.exemple.note": "No account yet? See VRM filled in. Nothing is saved.",
+  "auth.exemple.note": "No account yet?",
+  "auth.exemple.pourquoi": "Made-up data, just to look. Nothing is saved.",
   "exemple.bandeau.aria": "Sample mode",
   "exemple.bandeau.etiquette": "Sample",
   "exemple.bandeau.titre": "Sample — made-up data",
@@ -779,7 +782,8 @@ export default {
   "auth.sansCompte.creer": "Create a new account with {nom}",
   "auth.sansCompte.texte": "Sign in first, then link {nom} in your profile.",
   "auth.sansCompte.titre": "No VRM account linked to this {nom}.",
-  "auth.sous.cloisonne": "Your data (listings, stock, accounting) will be visible to you only.",
+  "auth.sous.cloisonne": "Your data is visible to you only.",
+  "auth.sous.cloisonne.pourquoi": "Your listings, stock and accounting: the server keeps each account apart, nobody else sees them.",
   "auth.sous.newpw": "Choose a new one, you’ll stay signed in.",
   "auth.sous.pasCloisonne": "Careful: data separation isn’t enabled in the database yet. An account created now opens the SAME shop — keep it for yourself.",
   "auth.sous.reset": "We’ll send you a link to choose a new one.",

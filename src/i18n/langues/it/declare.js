@@ -85,8 +85,6 @@ export default {
   "cd.inconnu.2": "Comprare per rivendere, regolarmente, è un’attività commerciale: si dichiara, per esempio in microimpresa.",
   "cd.inconnu.3": "VRM non può scegliere al posto tuo: le pagine ufficiali qui sotto lo spiegano, e un commercialista può decidere.",
   "cd.cta.titre": "Le tue vendite, lette per te",
-  "cd.cta.sous": "Prova gratuita di {jours} giorni.",
-  "cd.cta.sousOffert": "Gratis per ora, senza carta.",
   "cd.essayer": "Compila da solo con VRM",
   "cd.mention": "Informazione, non consulenza fiscale.",
   "cd.mention.pq": "Verifica sulle pagine ufficiali o con un commercialista.",

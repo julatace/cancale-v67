@@ -595,6 +595,9 @@
 :root:root body .n-stq-jauge > i { display: block !important; height: 100% !important; border-radius: 2px !important; background: var(--n-v3-encre) !important; }
 :root:root body .n-stq .n-v4-lab-section { margin-top: 26px !important; }
 :root:root body .n-stq-pq { margin: 14px 2px 0 !important; }
+/* La période en cours à l'encre, comme Ma journée (le seul accent du graphique) ; en partie lue ⇒ hachures d'encre. */
+:root:root body .n-stq-batons .n-v4-ind-col.on .n-v4-ind-col-zone > i { background: var(--n-v3-encre) !important; }
+:root:root body .n-stq-batons .n-v4-ind-col.on .n-v4-ind-col-zone > i.is-partiel { background: repeating-linear-gradient(135deg, var(--n-v3-encre) 0 3px, color-mix(in srgb, var(--n-v3-encre) 45%, transparent) 3px 6px) !important; }
 @media (prefers-reduced-motion: reduce) { :root:root body button.n-stq-carte { transition: none !important; } :root:root body button.n-stq-carte:active { transform: none !important; } }
 }
 

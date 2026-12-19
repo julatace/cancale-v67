@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'statuts-une-ligne': {
+    en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],
+    es: ['Estados en una línea, igual en todas partes', 'Anuncios, Ventas y Compras: cada estado con su número.'],
+    it: ['Stati su una riga, uguali ovunque', 'Annunci, Vendite e Acquisti: ogni stato con il suo numero.'],
+    de: ['Status in einer Zeile, überall gleich', 'Anzeigen, Verkäufe und Käufe: jeder Status mit seiner Zahl.'],
+  },
   'aider-ameliorer': {
     en: ['Help improve VRM', 'The screens and buttons used, never your data. Turn it off in Settings.'],
     es: ['Ayudar a mejorar VRM', 'Las pantallas y botones usados, nunca tus datos. Se desactiva en Ajustes.'],
@@ -47,6 +53,30 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Mensajes: el artículo a la derecha, la cuenta', 'Usuario, cuenta, «hace 6 min», el artículo en miniatura.'],
     it: ['Messaggi: l’articolo a destra, l’account', 'Utente, account, «6 min fa», l’articolo in miniatura.'],
     de: ['Nachrichten: der Artikel rechts, das Konto', 'Name, Konto, „vor 6 Min.“, der Artikel als Vorschaubild.'],
+  },
+  'ebay-direct-defaut': {
+    en: ['eBay live, on for everyone', 'eBay sales, offers and questions arrive right away.'],
+    es: ['eBay en directo, activado para todos', 'Ventas, ofertas y preguntas de eBay llegan al instante.'],
+    it: ['eBay in diretta, acceso per tutti', 'Vendite, offerte e domande eBay arrivano subito.'],
+    de: ['eBay live, für alle eingeschaltet', 'eBay-Verkäufe, Angebote und Fragen kommen sofort an.'],
+  },
+  'cases-photos': {
+    en: ['Your items in photos', 'Listings and Purchases show their latest photos.'],
+    es: ['Tus artículos en fotos', 'Anuncios y Compras muestran sus últimas fotos.'],
+    it: ['I tuoi articoli in foto', 'Annunci e Acquisti mostrano le ultime foto.'],
+    de: ['Deine Artikel in Fotos', 'Anzeigen und Käufe zeigen ihre neuesten Fotos.'],
+  },
+  'identite-sites': {
+    en: ['Each site has its own face', 'Vinted, Leboncoin, eBay, Vestiaire: you know where you are.'],
+    es: ['Cada sitio tiene su cara', 'Vinted, Leboncoin, eBay, Vestiaire: sabes dónde estás.'],
+    it: ['Ogni sito ha il suo volto', 'Vinted, Leboncoin, eBay, Vestiaire: sai dove sei.'],
+    de: ['Jede Seite hat ihr Gesicht', 'Vinted, Leboncoin, eBay, Vestiaire: du weißt, wo du bist.'],
+  },
+  'connexion-encre': {
+    en: ['A simpler sign-in page', 'One column, a single filled button, Google beside it.'],
+    es: ['Una página de acceso más sencilla', 'Una columna, un solo botón lleno, Google al lado.'],
+    it: ['Una pagina di accesso più semplice', 'Una colonna, un solo pulsante pieno, Google accanto.'],
+    de: ['Eine einfachere Anmeldeseite', 'Eine Spalte, ein einziger voller Knopf, Google daneben.'],
   },
   'dernieres-ventes-sans-vide': {
     en: ['Latest sales: no more empty squares', 'One thumbnail per sale, nothing else.'],
@@ -246,6 +276,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Un avviso di incidente per tutti', 'La tua frase in alto nell’app, per ogni venditore.'],
     de: ['Ein Störungsbanner für alle', 'Dein Satz oben in der App, bei jedem Verkäufer.'],
   },
+  'communaute-palmares': {
+    en: ['Community: six rankings', 'Sales, sold, purchases, average order values. Amounts if you share.'],
+    es: ['Comunidad: seis clasificaciones', 'Ventas, vendido, compras, cestas medias. Importes si compartes.'],
+    it: ['Community: sei classifiche', 'Vendite, venduto, acquisti, carrelli medi. Importi se condividi.'],
+    de: ['Community: sechs Ranglisten', 'Verkäufe, verkauft, Käufe, Durchschnittskörbe. Beträge, wenn du teilst.'],
+  },
   'communaute-demande-discord': {
     en: ['Community: add me on Discord?', 'One question, Yes or No, then Discord. No more messages.'],
     es: ['Comunidad: ¿me agregas en Discord?', 'Una pregunta, Sí o No, y luego Discord. Sin mensajes.'],
@@ -263,6 +299,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Kops en Mensajes, cuenta por cuenta', 'Sus conversaciones leídas, sin manejar nada en Kops.'],
     it: ['Kops nei Messaggi, account per account', 'Le sue conversazioni lette, senza pilotare nulla su Kops.'],
     de: ['Kops in Nachrichten, Konto für Konto', 'Seine Unterhaltungen gelesen, nichts auf Kops gesteuert.'],
+  },
+  'ca-prix-de-vente': {
+    en: ['Declared revenue at sale price', 'eBay and Vestiaire: fees count as expenses.'],
+    es: ['Ingresos declarados al precio de venta', 'eBay y Vestiaire: las comisiones cuentan como gastos.'],
+    it: ['Ricavi dichiarati al prezzo di vendita', 'eBay e Vestiaire: le commissioni contano come spese.'],
+    de: ['Gemeldeter Umsatz zum Verkaufspreis', 'eBay und Vestiaire: Gebühren zählen als Ausgaben.'],
+  },
+  'accueil-une-carte': {
+    en: ['One welcome card to start', 'One card, one action, the step you are on.'],
+    es: ['Una sola bienvenida para empezar', 'Una tarjeta, un gesto, el paso en el que estás.'],
+    it: ['Un solo benvenuto per iniziare', 'Una scheda, un gesto, il passo in cui sei.'],
+    de: ['Ein einziger Start-Hinweis', 'Eine Karte, ein Schritt, dort wo du stehst.'],
   },
   'widget-nouvelle-cle': {
     en: ['iPhone widget: new key', 'The old address stops; paste the new one.'],
@@ -365,6 +413,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
+  },
+  'republier-choix': {
+    en: ['Republish: right away or as draft', 'One tap: live fast, after your delay, or draft.'],
+    es: ['Republicar: ahora mismo o en borrador', 'Un toque: en línea ya, tras tu plazo, o borrador.'],
+    it: ['Ripubblica: subito o in bozza', 'Un tocco: online subito, dopo il tuo intervallo, o bozza.'],
+    de: ['Neu einstellen: sofort oder als Entwurf', 'Ein Tipp: sofort online, nach deiner Wartezeit, oder Entwurf.'],
   },
   'scanner-colis-net': {
     en: ['The scanner reads every parcel code', 'Barcode, QR or pickup code: the right card.'],

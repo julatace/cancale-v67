@@ -159,7 +159,7 @@ conversation avec « Accepter », « Refuser », « Faire une offre » → « Pr
 vraie photo JPEG, un PDF servi par `images1.vinted.net`, la lecture par jeton (`bearer`, sur demande), le défi
 DataDome à sa forme (403, `x-datadome: protected`, l'adresse du défi sous un nom `.invalid`). Chaque geste part par
 l'entrée de l'app (`executerCommande`, `commandeRepubMode`, `distanceExecuter`). Jugé sur les requêtes REÇUES.
-Résultat : **98 verts, 0 rouge** (5.709.0). Mutations (copie de l'extension modifiée, `BANC_EXT`) : pause de
+Résultat : **98 verts, 0 rouge** (5.709.0) ; 100 avec B2 (5.716.0). Mutations (copie de l'extension modifiée, `BANC_EXT`) : pause de
 republication fixe ⇒ R4 rouge ; garde anti double-vente ignorée ⇒ O2 rouge ; PDF rangé sous un autre n° ⇒ B rouge.
 
 | geste | cas | attendu | observé |
@@ -193,6 +193,15 @@ banc B sur la copie du train 2, « Non » ⇒ le bordereau est commandé mais le
 « Vinted n'expose pas encore l'expédition de cette vente » (faux) ; « Oui » ⇒ 12/12 verts. À régler sur le train 2
 (lire par la page, ou dire « jetons refusés » au lieu d'un faux motif).
 
+**Réglé en 5.716.0 (après fusion de `main`, qui porte le train 2)** : `vintedGet` sans jeton (« Non ») lit par SA page
+vinted.fr (`vintedPage` : GET seulement, compte de l'onglet revérifié, une requête à la fois, `travail: false`) —
+jamais un jeton inventé ni une autre session ; diag `lecture_sans_jeton_page`. Une adresse ABSOLUE (`absG`) garde son
+chemin d'avant. Banc **B2** : jetons effacés des lignes `vinted_accounts` de CE vendeur, ligne du PDF retirée,
+bordereau relancé ⇒ « fait », PDF exact rangé, aucune requête avec jeton, toutes au compte de l'onglet. Rouge sur la
+5.706 de `main` (`BANC_EXT` = `git archive origin/main`, 401 sur chaque lecture, « l'extension a redémarré… ») et sous
+mutation (repli retiré ⇒ 3 rouges). Aussi : les 5 `sendMessage` de `lbc-relay.js` ont leur rappel
+`chrome.runtime.lastError` (la correction du premier tour, recopiée après la fusion).
+
 ## Ce qui reste
 - Le dressing au-delà de 960 annonces et la page captée en passant qui réécrit la ligne (session
   `annonces-toutes-19dec`).
@@ -206,4 +215,4 @@ banc B sur la copie du train 2, « Non » ⇒ le bordereau est commandé mais le
   conteneur) n'est pas établie — le banc lance Chromium avec `--no-proxy-server` et `MAP * ~NOTFOUND`.
 
 ## Geste de Julien
-Installer l'extension 5.709.0 (remplacer le dossier, ⟳ dans chaque Chrome) quand ce lot est fusionné.
+Installer l'extension 5.716.0 (remplacer le dossier, ⟳ dans chaque Chrome) quand ce lot est fusionné.

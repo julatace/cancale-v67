@@ -186,13 +186,13 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
         dire(e.vu && e.geste === 'Relier un compte' && e.mots > 0 && e.mots <= 8 && e.gauche === 22 && !e.attente && !e.paragraphe && !e.replis, `390 sombre · B9 ${nom} sans compte · état vide v4 (${JSON.stringify(e)})`);
         await cap(o, 'sombre', tab + '-sans-compte');
       }
-      // B12 — Stock sans aucune étagère : l'état vide v4 et UN bouton « Créer une étagère »
+      // B12 — Stock sans aucune étagère : l'état vide v4 et UN bouton « Créer un meuble » (18 déc., chasse-defauts-suite : le mot de l'ordinateur et de « Mes meubles »)
       await aller(o, 'garage');
       await o.pg.waitForSelector('[data-v4-vide="stock"]', { timeout: 15000 }).catch(() => {});
       await att(o.pg, 800);
       const st = await o.pg.evaluate(() => { const v = document.querySelector('[data-v4-vide="stock"]'); const r = v ? v.getBoundingClientRect() : null; const g = v ? v.querySelector('[data-v4-vide-geste]') : null;
         return { vu: !!(r && r.height > 0), geste: g ? g.innerText.trim() : '', h: g ? Math.round(g.getBoundingClientRect().height) : 0, gauche: r ? Math.round(r.left) : null }; });
-      dire(st.vu && st.geste === 'Créer une étagère' && st.h >= 44 && st.gauche === 22, `390 sombre · B12 Stock sans étagère · état vide v4 (${JSON.stringify(st)})`);
+      dire(st.vu && st.geste === 'Créer un meuble' && st.h >= 44 && st.gauche === 22, `390 sombre · B12 Stock sans étagère · état vide v4 (${JSON.stringify(st)})`);
       await cap(o, 'sombre', 'stock-vide');
       if (o.erreurs.length) dire(false, `390 sombre vide · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
       await o.ctx.close().catch(() => {});

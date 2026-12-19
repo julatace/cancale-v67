@@ -140,6 +140,10 @@
   /* La catégorie choisie : la rangée sur la surface 2, d'un bord à l'autre du bloc. */
   :root:root body .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-sommaire .vrm-set-ligne[aria-current="true"]:not(.vrm-pm-moi) { margin: 0 -16px !important; width: calc(100% + 32px) !important; padding: 8px 16px !important; background: var(--n-v3-surface-2) !important; }
   :root:root body .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-sommaire .vrm-set-ligne[aria-current="true"]::before { display: none !important; }
+  /* (18 déc., chasse-defauts-suite) La carte du compte choisie se voit aussi (surface 2, la carte entière) : sans elle, « Mon compte » à droite
+     semblait un troisième chemin à côté de la carte et du bas de la barre latérale, au lieu du DÉTAIL de la carte. */
+  :root:root body .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-sommaire .vrm-set-liste[data-pm-moi]:has(> .vrm-pm-moi[aria-current="true"]) { background: var(--n-v3-surface-2) !important; }
+  :root:root body .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-sommaire .vrm-set-liste[data-pm-moi] > .vrm-pm-moi[aria-current="true"] { background: transparent !important; }
   :root:root body .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-contenu .vrm-pm-cat-h { display: block !important; margin: 0 0 24px !important; padding: 0 !important; font: 700 26px/32px var(--n-police) !important; letter-spacing: -.65px !important; color: var(--n-v3-encre) !important; }
   :root:root body .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-contenu .vrm-pm-cat { margin: 0 !important; padding: 0 !important; }
 }
