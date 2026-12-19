@@ -1141,6 +1141,13 @@ function vrmVerifVisible(sel) {
   .vf6 .vf-pq > summary::-webkit-details-marker { display: none; }
   .vf6 .vf-pq > p { margin: 0 0 6px; white-space: normal; max-width: 46ch; }
   .vf6 .fav6-envoi [data-vf-recharger] { min-height: 44px; }
+  .vf6 .vf-msg { margin: 8px 16px 12px; padding: 12px 14px; border: 1px solid var(--n-trait); border-radius: 12px; background: var(--n-carte); display: flex; flex-direction: column; gap: 8px; max-width: 720px; box-sizing: border-box; }
+  .vf6 .vf-msg > h3 { margin: 0; font: 600 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .vf6 .vf-msg > textarea { width: 100%; box-sizing: border-box; min-height: 76px; font: 400 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); background: var(--n-carte-2, transparent); border: 1px solid var(--n-trait); border-radius: 10px; padding: 10px 12px; resize: vertical; }
+  .vf6 .vf-msg > small[data-vf-msg-autres] { font: 400 12px/16px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .vf6 .vf-msg > [data-vf-apercu] { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--n-carte-2, rgba(127,127,127,.08)); white-space: normal; }
+  .vf6 .vf-msg > .champ6 { padding: 0; border: 0; }
+  .vf6 .vf-msg > .champ6 input { max-width: 120px; }
   /* ══ 5.554 (Julien, 5 déc. : « fais quelque chose d'un peu mieux en termes de design ») — LA RANGÉE D'UN FAVORI CONTACTÉ ══
      Le prix porte l'offre faite (« 49 € → 26,60 € », la réduction en petite plaque), l'état une pastille à icône (✓ envoyé ·
      bulle « déjà contacté », contour seul : un fait calme), puis UNE ligne (« 09:57 · version 2 », l'heure à l'encre). Gris de
