@@ -63312,6 +63312,8 @@ async function relancesUniquesLire(u, { cmds, env, R, vu, bmTx, t }) {
   const lignes = []; let litiges = 0, pro = null;
   if (!R) return { lignes, litiges, pro };
   const envois = (tx, motif) => (env ? relEnvoisDe(env, tx, motif) : []);
+  // Le compte est-il PRO ? Le profil Vinted lu (`business`, rangé dans `panel_comptes_etat`) ; pas lu ⇒ null, traité en particulier (dit).
+  { const pr = await sbGet(`app_data?id=eq.panel_comptes_etat&select=p:data->comptes->${u}->>pro`); pro = pr === null || !pr[0] ? null : rlComptePro(pr[0].p); }
   // ── merci · avis : les ventes FINALISÉES (preuve partagée <preuve-vente-regle>), datées par le fil ou la 1re fois vue.
   if (R.regles.merci || R.regles.avis) {
     const fins = cmds.filter((o) => /finalis/i.test(String(o.status || '')));
@@ -63324,8 +63326,6 @@ async function relancesUniquesLire(u, { cmds, env, R, vu, bmTx, t }) {
       const fils = await filsConversations(u, fins.map((o) => o.conversation_id));
       if (fils === null) return null;
       const factures = R.regles.merci ? await facturesEnvoyees(fins.map((o) => o.transaction_id)) : new Set();
-      const pr = await sbGet(`app_data?id=eq.panel_comptes_etat&select=p:data->comptes->${u}->>pro`);
-      pro = pr === null ? null : rlComptePro(pr[0] ? pr[0].p : null);
       for (const o of fins) {
         const tx = String(o.transaction_id), conv = /^[1-9]\d{0,19}$/.test(String(o.conversation_id == null ? '' : o.conversation_id)) ? String(o.conversation_id) : '';
         const f = conv ? fils.get(conv) : null;
@@ -63479,7 +63479,9 @@ async function relancesAcheteursCarte(msg, sender) {   // (22 nov., intégration
     await modifierLigneCas(RELANCES_ID(u), (d) => Object.assign({}, d || {}, { v: 1, liste: pub, listeAt: new Date().toISOString(), compte: u }));
   } catch (_) {}
   let lot = null; try { lot = (await chrome.storage.local.get(RELANCES_LOT))[RELANCES_LOT] || null; } catch (_) {}
-  return { ok: true, compte: u, lignes, litiges: lu.litiges, reglage: lu.reglage, memoOk: lu.memoOk, lu: lu.lu, lot: lot && lot.uid === u ? { i: lot.i, n: lot.items.length, prochainAt: lot.prochainAt, res: lot.res || {}, fin: lot.fin || null } : null };
+  // (19 déc.) l'écran des règles : les messages proposés (exemples), le compte pro lu (ou pas su), et les règles réglées ailleurs.
+  let ailleurs = {}; try { const B = await bleamCompte(u); if (B) ailleurs = { relanceOffres: !!(B.relanceOffres && B.relanceOffres.actif), lotFavoris: !!(B.lotFavoris && B.lotFavoris.actif) }; } catch (_) { ailleurs = {}; }
+  return { ok: true, compte: u, lignes, litiges: lu.litiges, reglage: lu.reglage, memoOk: lu.memoOk, lu: lu.lu, modelesDefaut: RL_MODELES_DEFAUT, pro: lu.pro === undefined ? null : lu.pro, ailleurs, lot: lot && lot.uid === u ? { i: lot.i, n: lot.items.length, prochainAt: lot.prochainAt, res: lot.res || {}, fin: lot.fin || null } : null };
 }
 async function relancesEnvoyerCarte(msg, sender) {
   const o = ongletCarte(sender);

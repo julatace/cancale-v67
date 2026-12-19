@@ -189,7 +189,7 @@ async function fond() {
   const of = Object.fromEntries((r.lignes || []).filter((x) => x.motif === 'offre').map((x) => [x.conv, x]));
   dit(r.ok && of['801'] && of['801'].eligible.ok && of['802'] && of['802'].eligible.ok, 'E1a SON offre et l’offre acceptée, pas achetées, article en vente ⇒ « à relancer »', JSON.stringify(r).slice(0, 500));
   dit(!of['803'] && !of['804'] && !of['805'], 'E1b réservée, payée, ou absente du dressing (pas su) ⇒ jamais montrée', JSON.stringify(Object.keys(of)));
-  dit(of['801'].texte && /toujours valable/.test(of['801'].texte) && /acheteur_801/.test(of['801'].texte), 'E1c le message poli est prêt, avec SON pseudo', of['801'].texte);
+  dit(of['801'].texte && /toujours valable|tient toujours/.test(of['801'].texte) && /acheteur_801/.test(of['801'].texte), 'E1c le message poli est prêt, avec SON pseudo', of['801'].texte);
   dit(ecrits(f).length === 0, 'E1d lire la liste n’écrit rien chez Vinted');
   await envoyer(f, [{ tx: '8001', motif: 'offre' }, { tx: '8002', motif: 'offre' }]);
   dit(replies(f, 801).length === 1 && replies(f, 802).length === 1 && replies(f).length === 2, 'E1e son toucher confirmé ⇒ UN message dans CHAQUE conversation, par la page', JSON.stringify(replies(f).map((x) => x.chemin)));
@@ -264,11 +264,11 @@ function panneau() {
   const motifs = ['offre', 'livre', 'relais', 'merci', 'avis', 'dispo'];
   dit(/const RL_REGLES_ECRAN = \['offre', 'livre', 'relais', 'merci', 'avis', 'dispo'\]/.test(s), 'U1 l’écran liste chaque règle prédéfinie (6) au même endroit');
   dit(/data-rl-regle-case/.test(s) && /data-rl-regle-delai/.test(s) && /data-rl-regle-auto/.test(s) && /data-rl-modele=/.test(s), 'U2 chaque règle : sa case, son délai, son automatique, son message');
-  dit(/data-rl-ailleurs="relanceOffres"/.test(s) && /data-rl-ailleurs="lotFavoris"/.test(s) && /data-rl-ailleurs="rappelEnvoi"/.test(s) && /data-rl-ailleurs="reponsesRapides"/.test(s), 'U3 les règles réglées ailleurs (contre-offre, lot, rappel d’envoi, réponses rapides) sont listées et joignables');
+  dit(/data-rl-ailleurs="\$\{k\}"/.test(s) && ['relanceOffres', 'lotFavoris', 'reponsesRapides', 'rappelEnvoi'].every((k) => s.includes(`rangAilleurs('${k}'`)), 'U3 les règles réglées ailleurs (contre-offre, lot, rappel d’envoi, réponses rapides) sont listées et joignables');
   const cles = [...new Set((s.match(/TU\('(rr2_[a-z0-9_]+)'/g) || []).map((x) => x.slice(4, -1)))];
   const manquent = cles.filter((k) => !new RegExp(`\\b${k}: \\{ fr: "[^"]+", en: "[^"]+", es: "[^"]+", it: "[^"]+", de: "[^"]+" \\}`).test(ui));
   dit(cles.length >= 20 && !manquent.length, `U4 chaque texte de l’écran (${cles.length} clés) existe dans les 5 langues`, manquent.join(','));
-  for (const m of motifs) dit(new RegExp(`rr2_t_${m}\\b`).test(s), `U5 la règle « ${m} » a son titre`);
+  for (const m of motifs) dit(new RegExp(`${m}: 'rr2_t_${m}'`).test(s) && new RegExp(`${m}: 'rr2_d_${m}'`).test(s), `U5 la règle « ${m} » a son titre et sa phrase`);
 }
 
 (async () => {

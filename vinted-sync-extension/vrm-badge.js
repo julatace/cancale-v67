@@ -1210,6 +1210,25 @@ function vrmVerifVisible(sel) {
   .tc6-r { display: block; color: var(--n-encre-2); font-size: 12px; line-height: 16px; }
   .tc6-r[data-urgent] { color: var(--n-ambre, #8A4B00); }
   .tc6-pt { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: middle; }
+  /* (19 déc.) L'écran des règles : une carte par règle (case + automatique en tête, délai, message), puis « Ailleurs ». */
+  .rr2-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  @media (min-width: 900px) { .rr2-l:not(.rr2-al) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .rr2-c { border: 1px solid var(--bord, rgba(127,127,127,.25)); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .rr2-c[data-on="0"] { opacity: .72; }
+  .rr2-h { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+  .rr2-case { display: flex; align-items: center; gap: 10px; min-height: 44px; flex: 1; min-width: 0; cursor: pointer; }
+  .rr2-case input[type="checkbox"] { width: 22px !important; height: 22px; min-height: 0; flex: 0 0 22px; margin: 0; padding: 0; }
+  .rr2-h .vu-btn { flex: 0 0 auto; width: auto; min-height: 44px; }
+  .rr2-h .vu-btn[aria-pressed="true"] { font-weight: 700; }
+  .rr2-d { opacity: .8; line-height: 1.35; }
+  .rr2-delai { display: flex; align-items: center; gap: 8px; flex-direction: row; }
+  .rr2-delai span { flex: 1; }
+  .rr2-c textarea { min-height: 88px; width: 100%; box-sizing: border-box; }
+  .rr2-c .note5 { margin: 0; }
+  .rr2-a { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--bord, rgba(127,127,127,.2)); }
+  .rr2-a span { display: flex; flex-direction: column; min-width: 0; }
+  .rr2-a .vu-btn { flex: 0 0 auto; width: auto; min-height: 44px; }
+  @media (max-width: 760px) { .rr2-a { flex-direction: column; align-items: stretch; } .rr2-a .vu-btn { width: 100%; } }
   @media (max-width: 760px) { .rl6-m, .rl6-ko { margin-left: 0; } .rl6-t { flex-direction: column; align-items: stretch; gap: 8px; } .rl6-t .vu-btn { width: 100%; } .rl6-r { padding: 10px 8px; } .rl6-l { gap: 8px; } .rl6-l .v6 { align-self: flex-start; } }
   .ven6-seg button { flex: 1 1 auto; min-height: 44px; }
   .ven6-bas { flex-wrap: wrap; }
@@ -5888,7 +5907,12 @@ function vrmVerifVisible(sel) {
   const rlNbOk = () => (rlEtat && Array.isArray(rlEtat.lignes) ? rlEtat.lignes.filter((x) => x.eligible && x.eligible.ok).length : null);
   const rlJour = (t) => { try { return new Date(Number(t)).toLocaleDateString(U.langue ? U.langue() : 'fr', { day: '2-digit', month: '2-digit' }); } catch (_) { return ''; } };
   const rlHeure = (t) => { try { return new Date(Number(t)).toLocaleTimeString(U.langue ? U.langue() : 'fr', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+  // (19 déc.) l'âge d'un événement en heures (offre, question) ou en jours.
+  const rlAge = (t) => { const h = Math.max(0, Math.floor((Date.now() - Number(t)) / 36e5)); return h < 48 ? TU('rr2_il_y_a_h', { n: h }) : TU('rr2_il_y_a_j', { n: Math.floor(h / 24) }); };
   function rlPhrase(x) {
+    if (x.motif === 'offre') return TU(x.sorteOffre === 'acceptee' ? 'rr2_p_offre_acceptee' : 'rr2_p_offre_vendeur', { p: x.offrePrix != null ? eurosL(x.offrePrix) : '—', a: x.depuis ? rlAge(x.depuis) : '—' }) + ' · ' + TU('rr2_p_pas_achete');
+    if (x.motif === 'merci' || x.motif === 'avis') return TU('rr2_p_finalisee', { a: x.depuis ? rlAge(x.depuis) : '—' }) + (x.motif === 'merci' && x.eligible && x.eligible.raison === 'facture' ? ' · ' + TU('rr2_p_facture') : '');
+    if (x.motif === 'dispo') return TU('rr2_p_dispo', { a: x.depuis ? rlAge(x.depuis) : '—' });
     const j = x.depuis ? Math.max(0, Math.floor((Date.now() - Number(x.depuis)) / 864e5)) : null;
     if (x.motif === 'livre') return j == null ? TU('rl_titre_livre') : TU(x.preuve === 'vu' ? 'rl_livre_depuis_vu' : 'rl_livre_depuis', { n: j });
     const a = j == null ? TU('rl_m_relais') : TU(x.preuve === 'vu' ? 'rl_relais_depuis_vu' : 'rl_relais_depuis', { n: j });
@@ -5899,8 +5923,11 @@ function vrmVerifVisible(sel) {
   function rlEtiquette(x) {
     const e = x.eligible || {}, res = rlEtat && rlEtat.lot && rlEtat.lot.res ? rlEtat.lot.res[rlCle(x)] : null;
     if (res && res.ok) return etiquette5('fait', TU('rl_envoyee'), '');
-    if (e.ok) return etiquette5('a_relancer', TU(e.rang === 2 ? 'rl_rang2' : 'rl_rang1'), 'ambre');
+    if (e.ok) return etiquette5('a_relancer', TU(e.rang === 2 ? 'rl_rang2' : x.motif === 'avis' ? 'rr2_e_avis' : x.motif === 'merci' ? 'rr2_e_merci' : x.motif === 'dispo' ? 'rr2_e_dispo' : 'rl_rang1'), 'ambre');
     const der = (x.envois || [])[x.envois.length - 1];
+    if (e.raison === 'facture') return etiquette5('facture', TU('rr2_e_facture'), '');
+    if (e.raison === 'trop-tot' && e.quand) return etiquette5('attente', TU('rr2_e_a', { h: rlHeure(e.quand) }), '');
+    if (e.raison === 'relire') return etiquette5('attente', TU('rr2_e_relire'), '');
     if (e.raison === 'deja-deux') return etiquette5('relancee', TU('rl_deja_deux'), '');
     if (e.raison === 'trop-tot-2') return etiquette5('relancee', TU('rl_trop_tot_2', { d: rlJour(der), n: Math.max(1, Math.ceil((Number(der) + (e.seuil || 1) * 864e5 - Date.now()) / 864e5)) }), '');
     return etiquette5('relancee', TU('rl_deja', { d: rlJour(der) }), '');
@@ -5920,21 +5947,52 @@ function vrmVerifVisible(sel) {
         <div class="ge5"><button type="button" class="vu-btn vu-sec" data-rl-modifier="${esc(k)}"${enCours ? ' disabled' : ''}>${esc(rlEdit === k ? TU('rl_fermer') : TU('rl_modifier'))}</button><button type="button" class="vu-btn vu-sec" data-rl-un="${esc(k)}"${enCours || !txt.trim() ? ' disabled' : ''}>${esc(TU('rl_envoyer_un'))}</button></div></div>` : ''}
     </li>`;
   }
+  // ══ 19 déc. — L'ÉCRAN DES RÈGLES : CHAQUE règle prédéfinie au même endroit — sa case (proposée ou non), son délai, son
+  //    « Automatique » (éteint par défaut, allumer = SA confirmation), son message (5 langues, une version par ligne). Puis les
+  //    règles qui se règlent ailleurs (contre-offre, lot, réponses rapides, rappel d'envoi), avec leur état et leur chemin.
+  const RL_REGLES_ECRAN = ['offre', 'livre', 'relais', 'merci', 'avis', 'dispo'];
+  // Les clés écrites en entier (audit-extension-feuille L3).
+  const RR2_T = { offre: 'rr2_t_offre', livre: 'rr2_t_livre', relais: 'rr2_t_relais', merci: 'rr2_t_merci', avis: 'rr2_t_avis', dispo: 'rr2_t_dispo' };
+  const RR2_D = { offre: 'rr2_d_offre', livre: 'rr2_d_livre', relais: 'rr2_d_relais', merci: 'rr2_d_merci', avis: 'rr2_d_avis', dispo: 'rr2_d_dispo' };
+  const RR2_G = { offre: 'rr2_g_offre', merci: 'rr2_g_merci', avis: 'rr2_g_avis', dispo: 'rr2_g_dispo' };
+  const RL_DELAI_ECRAN = { livre: ['livreJours', 1, 14, 'rr2_u_j'], relais: ['relaisJours', 1, 14, 'rr2_u_j'], offre: ['offre', 1, 168, 'rr2_u_h'], merci: ['merci', 0, 72, 'rr2_u_h'], avis: ['avis', 0, 72, 'rr2_u_h'], dispo: ['dispo', 1, 240, 'rr2_u_min'] };
+  const RL_DEF_REGLES = { livre: true, relais: true, offre: true, merci: false, avis: false, dispo: false };
+  const rlRegleOn = (R, m) => (R.regles && typeof R.regles[m] === 'boolean' ? R.regles[m] : RL_DEF_REGLES[m]);
+  const rlAutoOn = (R, m) => (R.auto && typeof R.auto[m] === 'boolean' ? R.auto[m] : (m === 'livre' || m === 'relais') ? R.actif === true : false);
+  const rlDelaiVal = (R, m) => { const d = RL_DELAI_ECRAN[m]; return m === 'livre' || m === 'relais' ? R[d[0]] : ((R.delais || {})[m] != null ? R.delais[m] : { offre: 24, merci: 1, avis: 2, dispo: 10 }[m]); };
   function rlReglagesHtml() {
     if (!rlReg) return '';
     const R = rlReg, lg = rlRegLangue || (U.langue ? U.langue() : 'fr');
+    const defauts = (rlEtat && rlEtat.modelesDefaut) || {};
     const m = (motif) => ((R.modeles || {})[motif] || {})[lg] || [];
-    const auto = rlAutoQ ? `<div class="conf5" role="alertdialog" data-rl-auto-q><p>${esc(TU('rl_auto_q'))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-rl-auto-oui>${esc(TU('rl_allumer'))}</button><button type="button" class="vu-btn" data-rl-auto-non>${esc(TU('rl_annuler'))}</button></div></div>` : '';
-    return `<section class="sec6 rl6-reg" data-rl-reglages role="region" aria-label="${esc(TU('rl_reglages'))}"><h3>${esc(TU('rl_reglages'))}</h3>
-      <label class="champ6"><b>${esc(TU('rl_seuil_livre'))}</b><input type="number" min="1" max="14" step="1" data-rl-champ="livreJours" value="${esc(R.livreJours)}"></label>
-      <label class="champ6"><b>${esc(TU('rl_seuil_relais'))}</b><input type="number" min="1" max="14" step="1" data-rl-champ="relaisJours" value="${esc(R.relaisJours)}"></label>
-      <label class="champ6 rl6-case"><span><input type="checkbox" data-rl-champ="deuxieme"${R.deuxieme ? ' checked' : ''}> <b>${esc(TU('rl_deuxieme'))}</b></span></label>
-      <div class="rg6"><span><b>${esc(TU('rl_auto'))}</b><small>${esc(TU('rl_auto_note'))}</small></span><button type="button" class="vu-btn ra6" data-rl-auto aria-pressed="${R.actif === true}">${esc(TU(R.actif ? 'ra_eteindre' : 'ra_allumer'))}</button></div>${auto}
+    const pro = rlEtat ? rlEtat.pro : null;
+    const auto = rlAutoQ ? `<div class="conf5" role="alertdialog" data-rl-auto-q="${esc(rlAutoQ)}"><p>${esc(TU('rr2_auto_q', { r: TU(RR2_T[rlAutoQ] || 'rr2_t_offre') }))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-rl-auto-oui>${esc(TU('rl_allumer'))}</button><button type="button" class="vu-btn" data-rl-auto-non>${esc(TU('rl_annuler'))}</button></div></div>` : '';
+    const carte = (mo) => {
+      const on = rlRegleOn(R, mo), au = rlAutoOn(R, mo), d = RL_DELAI_ECRAN[mo];
+      const note = mo === 'merci' ? `<p class="note5" data-rl-merci-facture>${esc(TU('rr2_merci_facture'))}</p><p class="note5" data-rl-pro="${pro === true ? 'pro' : pro === false ? 'particulier' : 'pas-su'}">${esc(TU(pro === true ? 'rr2_pro_oui' : pro === false ? 'rr2_pro_non' : 'rr2_pro_passu'))}</p>`
+        : mo === 'avis' ? `<p class="note5" data-rl-avis-note>${esc(TU('rr2_avis_note'))}</p>` : mo === 'dispo' ? `<p class="note5">${esc(TU('rr2_dispo_note'))}</p>` : mo === 'offre' ? `<p class="note5">${esc(TU('rr2_offre_note'))}</p>` : '';
+      const exemple = ((defauts[mo] || {})[lg] || [])[0] || '';
+      return `<li class="rr2-c" data-rl-regle="${mo}" data-on="${on ? '1' : '0'}">
+        <div class="rr2-h"><label class="rr2-case"><input type="checkbox" data-rl-regle-case="${mo}"${on ? ' checked' : ''}> <b>${esc(TU(RR2_T[mo]))}</b></label><button type="button" class="vu-btn ra6" data-rl-regle-auto="${mo}" aria-pressed="${on && au}"${on ? '' : ' disabled'} title="${esc(TU('rl_auto_note'))}">${esc(TU(on && au ? 'rr2_auto_on' : 'rr2_auto_off'))}</button></div>
+        <small class="rr2-d">${esc(TU(RR2_D[mo]))}</small>
+        <label class="champ6 rr2-delai"><span>${esc(TU('rr2_delai'))}</span><input type="number" min="${d[1]}" max="${d[2]}" step="1" data-rl-regle-delai="${mo}" value="${esc(rlDelaiVal(R, mo))}"${on ? '' : ' disabled'}> <i>${esc(TU(d[3]))}</i></label>
+        ${note}
+        <label class="champ6"><span>${esc(TU('rr2_message', { l: TU(RL_LG[lg] || 'rl_lg_fr') }))}</span><textarea data-rl-modele="${mo}" rows="3" maxlength="10000" placeholder="${esc(exemple)}"${on ? '' : ' disabled'}>${esc(m(mo).join('\n'))}</textarea></label>
+      </li>`;
+    };
+    const ailleurs = rlEtat && rlEtat.ailleurs ? rlEtat.ailleurs : {};
+    const rangAilleurs = (k, titre, etat, bouton) => `<li class="rr2-a" data-rl-ailleurs="${k}"><span><b>${esc(TU(titre))}</b><small>${esc(etat)}</small></span><button type="button" class="vu-btn vu-sec" data-rl-aller="${k}">${esc(TU(bouton))}</button></li>`;
+    const etatOn = (v) => (v === true ? TU('rr2_a_auto') : v === false ? TU('rr2_a_clic') : TU('v_pas_su'));
+    return `<section class="sec6 rl6-reg rr2" data-rl-reglages role="region" aria-label="${esc(TU('rr2_titre'))}"><h3>${esc(TU('rr2_titre'))}</h3>
+      <p class="note5">${esc(TU('rr2_note'))}</p>
       <div class="rg6"><span><b>${esc(TU('rl_modeles'))}</b><small>${esc(TU('rl_modeles_note'))}</small></span><select data-rl-langue aria-label="${esc(TU('rl_modeles'))}">${['fr', 'en', 'es', 'it', 'de'].map((l) => `<option value="${l}"${l === lg ? ' selected' : ''}>${esc(TU(RL_LG[l]))}</option>`).join('')}</select></div>
-      <label class="champ6"><b>${esc(TU('rl_m_livre'))}</b><textarea data-rl-modele="livre" rows="3" maxlength="10000">${esc(m('livre').join('\n'))}</textarea></label>
-      <label class="champ6"><b>${esc(TU('rl_m_relais'))}</b><textarea data-rl-modele="relais" rows="3" maxlength="10000">${esc(m('relais').join('\n'))}</textarea></label>
+      ${auto}
+      <ul class="rr2-l">${RL_REGLES_ECRAN.map(carte).join('')}</ul>
+      <label class="champ6 rl6-case"><span><input type="checkbox" data-rl-champ="deuxieme"${R.deuxieme ? ' checked' : ''}> <b>${esc(TU('rl_deuxieme'))}</b></span></label>
+      <h3>${esc(TU('rr2_ailleurs'))}</h3>
+      <ul class="rr2-l rr2-al">${rangAilleurs('relanceOffres', 'rr2_t_contre', etatOn(ailleurs.relanceOffres), 'rr2_regler')}${rangAilleurs('lotFavoris', 'rr2_t_lot', etatOn(ailleurs.lotFavoris), 'rr2_regler')}${rangAilleurs('reponsesRapides', 'rr2_t_reponses', TU('rr2_a_clic'), 'rr2_regler')}${rangAilleurs('rappelEnvoi', 'rr2_t_rappel', TU('rr2_a_rappel'), 'rr2_ouvrir_app')}</ul>
       ${rlRegEtat ? `<p class="note5" role="status" data-rl-reg-etat>${esc(rlRegEtat)}</p>` : ''}
-      <div class="ge5"><button type="button" class="vu-btn vu-sec" data-rl-reg-fermer>${esc(TU('rl_fermer'))}</button><button type="button" class="vu-btn vu-sec" data-rl-reg-ok>${esc(TU('rl_enregistrer'))}</button></div></section>`;
+      <div class="ge5"><button type="button" class="vu-btn vu-sec" data-rl-reg-fermer>${esc(TU('rl_fermer'))}</button><button type="button" class="vu-btn vu-plein" data-rl-reg-ok>${esc(TU('rl_enregistrer'))}</button></div></section>`;
   }
   function relancesAcheteursHtml() {   // (22 nov., intégration) renommée : la 5.421 a déjà `relancesHtml` (relance des offres) — la seconde déclaration écrasait celle-ci
     if (!listes || listes.plateforme !== 'vinted') return `<div class="val gris">${esc(TU('m_site', { site: NOM_SITE[listes && listes.plateforme] || '' }))}</div>`;
@@ -5948,10 +6006,12 @@ function vrmVerifVisible(sel) {
     const etatLot = !lot ? '' : enCours ? TU('rl_en_cours', { i: Math.min(lot.n, lot.i + 1), n: lot.n }) + (lot.prochainAt > Date.now() ? ' · ' + TU('rl_prochain', { h: rlHeure(lot.prochainAt) }) : '')
       : lot.fin && lot.fin.raison !== 'fait' ? TU('rl_arrete', { r: lot.fin.raison }) : TU('rl_fini', { ok: Object.values(lot.res || {}).filter((y) => y.ok).length, ko: Object.values(lot.res || {}).filter((y) => !y.ok).length });
     const groupe = (motif, titre) => { const l = montrees.filter((x) => x.motif === motif); return `<section class="sec6 rl6-g" data-rl-groupe="${motif}"><h3>${esc(TU(titre))} · <b data-n="${l.length}">${l.length}</b></h3>${l.length ? `<ul class="rangs rl6-l0">${l.map(rlRangee).join('')}</ul>` : ''}</section>`; };
-    const tete = `<div class="rl6-t"><p class="note5" data-rl-note>${esc(TU('rl_note'))}</p><button type="button" class="vu-btn vu-sec" data-rl-reg-ouvrir aria-expanded="${rlReg ? 'true' : 'false'}">${esc(TU('rl_reglages'))}</button></div>`
+    const tete = `<div class="rl6-t"><p class="note5" data-rl-note>${esc(TU('rl_note'))}</p><button type="button" class="vu-btn vu-sec" data-rl-reg-ouvrir aria-expanded="${rlReg ? 'true' : 'false'}">${esc(TU('rr2_ouvrir'))}</button></div>`
       + (etatLot ? `<p class="note5 imp-etat6" role="status" data-rl-lot="${enCours ? 'en-cours' : 'fini'}">${esc(etatLot)}</p>` : '') + (rlInfo ? `<p class="note5 imp-etat6" role="status" data-ton="ambre" data-rl-info>${esc(rlInfo)}</p>` : '');
     const pied = (rlEtat.litiges ? `<p class="note5" data-rl-litiges="${rlEtat.litiges}">${esc(TU('rl_litiges', { n: rlEtat.litiges }))}</p>` : '') + (autres ? `<p class="note5" data-rl-autres="${autres}">${esc(TU('rl_autres', { n: autres }))}</p>` : '');
-    const corps = montrees.length ? groupe('livre', 'rl_titre_livre') + groupe('relais', 'rl_titre_relais') : `<div class="val gris vide6" data-relances="0">${esc(TU('rl_vide'))}</div>`;
+    // (19 déc.) une liste par règle ; une règle sans ligne ne prend pas de place (sauf livrée / au point relais, comme avant).
+    const gUn = (motif) => (montrees.some((x) => x.motif === motif) ? groupe(motif, RR2_G[motif]) : '');
+    const corps = montrees.length ? gUn('offre') + groupe('livre', 'rl_titre_livre') + groupe('relais', 'rl_titre_relais') + gUn('merci') + gUn('avis') + gUn('dispo') : `<div class="val gris vide6" data-relances="0">${esc(TU('rl_vide'))}</div>`;
     const sel = [...rlSel];
     const cad = (listes && listes.automatisations && listes.automatisations.cadence) || {};
     const conf = rlConfirme ? `<div class="ven6-conf" role="alertdialog" data-rl-confirme="${rlConfirme.length}"><span>${esc(TU('rl_conf', { n: rlConfirme.length, compte: (listes.compte && listes.compte.nom) || '', a: Number(cad.pauseMin) || 20, b: Number(cad.pauseMax) || 60 }))}</span><button type="button" class="vu-btn vu-sec" data-rl-non>${esc(TU('rl_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-rl-oui>${esc(TU('rl_oui'))}</button></div>` : '';
@@ -5973,13 +6033,15 @@ function vrmVerifVisible(sel) {
   function rlEnregistrer(actif, confirme) {
     const uid = listes && listes.compte && listes.compte.id;
     if (!rlReg || !uid) return;
-    const valeur = { actif: actif === true, livreJours: Number(rlReg.livreJours), relaisJours: Number(rlReg.relaisJours), deuxieme: rlReg.deuxieme === true, modeles: rlReg.modeles || {} };
+    const regles = {}, auto = {};
+    for (const mo of RL_REGLES_ECRAN) { regles[mo] = rlRegleOn(rlReg, mo); auto[mo] = rlAutoOn(rlReg, mo); }
+    const valeur = { actif: actif === true, livreJours: Number(rlReg.livreJours), relaisJours: Number(rlReg.relaisJours), deuxieme: rlReg.deuxieme === true, regles, auto, delais: Object.assign({}, rlReg.delais || {}), allumeLe: Object.assign({}, rlReg.allumeLe || {}), modeles: rlReg.modeles || {} };
     try {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reglageAuto', cle: 'vinted_bleam', valeur: { uid, section: 'relances', valeur }, confirme: confirme === true }, (r) => {
         void chrome.runtime.lastError;
-        if (r && r.code === 'confirmation') { rlAutoQ = true; rendre(); return; }
+        if (r && r.code === 'confirmation') { rlAutoQ = rlAutoQ || 'offre'; rendre(); return; }
         rlRegEtat = r && r.ok ? TU('rl_enregistre') : ((r && r.raison) || TU('ra_ko'));
-        if (r && r.ok) { rlReg.actif = actif === true; rlEtat = null; chargerRelances(); }
+        if (r && r.ok) { rlEtat = null; chargerRelances(); }
         rendre();
       });
     } catch (_) { rlRegEtat = TU('ra_ko'); rendre(); }
@@ -5999,9 +6061,19 @@ function vrmVerifVisible(sel) {
     const lg = racine.querySelector('[data-rl-langue]'); if (lg) lg.addEventListener('change', () => { rlRegLangue = lg.value; rendre(); });
     racine.querySelectorAll('[data-rl-modele]').forEach((t) => t.addEventListener('input', () => { if (!rlReg) return; const motif = t.getAttribute('data-rl-modele'), l = rlRegLangue || (U.langue ? U.langue() : 'fr'); const m = (rlReg.modeles = rlReg.modeles || {}); m[motif] = Object.assign({}, m[motif] || {}, { [l]: t.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 5) }); }));
     const ok = racine.querySelector('[data-rl-reg-ok]'); if (ok) ok.addEventListener('click', () => rlEnregistrer(rlReg && rlReg.actif === true, false));
-    const au = racine.querySelector('[data-rl-auto]'); if (au) au.addEventListener('click', () => { if (!rlReg) return; if (rlReg.actif) rlEnregistrer(false, false); else { rlAutoQ = true; rendre(); } });
-    const ao = racine.querySelector('[data-rl-auto-oui]'); if (ao) ao.addEventListener('click', () => { rlAutoQ = false; rlEnregistrer(true, true); });
+    // (19 déc.) chaque règle : sa case, son délai, son automatique (éteindre tout de suite ; allumer = « Oui, allumer »).
+    const fixer = (cle, mo, v) => { if (!rlReg) return; rlReg[cle] = Object.assign({}, rlReg[cle] || {}); rlReg[cle][mo] = v; };
+    racine.querySelectorAll('[data-rl-regle-case]').forEach((c) => c.addEventListener('change', () => { const mo = c.getAttribute('data-rl-regle-case'); fixer('regles', mo, c.checked);
+      // Le merci : quand il le coche, « Automatique » est déjà choisi pour un compte PARTICULIER (ou pas su) — jamais pour un compte pro.
+      if (mo === 'merci' && c.checked && rlEtat && rlEtat.pro !== true && !rlAutoOn(rlReg, 'merci')) { rlAutoQ = 'merci'; }
+      rendre(); }));
+    racine.querySelectorAll('[data-rl-regle-delai]').forEach((c) => c.addEventListener('input', () => { const mo = c.getAttribute('data-rl-regle-delai'); if (mo === 'livre' || mo === 'relais') { if (rlReg) rlReg[RL_DELAI_ECRAN[mo][0]] = c.value; } else fixer('delais', mo, Number(c.value)); }));
+    racine.querySelectorAll('[data-rl-regle-auto]').forEach((b) => b.addEventListener('click', () => { const mo = b.getAttribute('data-rl-regle-auto'); if (!rlReg) return; if (rlAutoOn(rlReg, mo)) { fixer('auto', mo, false); rlEnregistrer(rlReg.actif === true, false); } else { rlAutoQ = mo; rendre(); } }));
+    const ao = racine.querySelector('[data-rl-auto-oui]'); if (ao) ao.addEventListener('click', () => { const mo = rlAutoQ; rlAutoQ = false; if (mo && rlReg) { fixer('regles', mo, true); fixer('auto', mo, true); } rlEnregistrer(true, true); });
     const an = racine.querySelector('[data-rl-auto-non]'); if (an) an.addEventListener('click', () => { rlAutoQ = false; rendre(); });
+    racine.querySelectorAll('[data-rl-aller]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-rl-aller');
+      if (k === 'rappelEnvoi') { try { window.open('https://vrm.center/?onglet=reglages&section=notifications', '_blank', 'noopener'); } catch (_) {} return; }
+      ongletListe = 'automatisations'; autoGroupe = k === 'lotFavoris' ? 'favoris' : 'offres'; autoChoisie = k === 'lotFavoris' ? 'lot' : k === 'reponsesRapides' ? 'reponses' : 'relance'; autoDetail = true; ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre(); }));
   }
   // ══ 5.425 — LE TRI DES CONVERSATIONS (Messagerie, lecture seule) : À répondre · Offre en attente · Litige / retour ·
   //    En attente de l'acheteur · Traité (· Pas encore lu) ; les urgentes d'abord, la raison en petit ; compte de l'onglet.
