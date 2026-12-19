@@ -479,6 +479,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **19 déc. · Sans doublons : chaque geste à UN endroit (Menu, eBay À traiter, Stock, Vestiaire Publier, Factures, E-mails) ; banc `doublons-actions` (geste, nombre, phrase, filtres, carte redite ; liste blanche raisonnée)** · `2026-12-19-sans-doublons.md` · geste : aucun.
 - **19 déc. · Photos des ventes nettes** : la 150x210 de « Mes ventes » ne suffit plus à sauter la transaction/le coffre ; le registre prévient les photos montées ; `VignetteV4` prend la bonne taille ; besoin au devicePixelRatio (3 sur iPhone) · `2026-12-19-photos-nettes-ventes.md`, banc `photos-nettes` · geste : aucun.
 - **19 déc. · Transporteur juste** : DHL lu GLS (« GLS certified label » de DHL) corrigé ; étiquette > e-mail > forme propre ; anciennes décisions relues ; vente sans transporteur : « Bordereau pas encore généré » / « à identifier » · `2026-12-19-transporteur-juste.md`, `audit-transporteur-juste` · geste : aucun.
 - **19 déc. · Revue logique de tous les écrans** (62 constats : 5 bloquants, 41 gênants, 16 détails, par propriétaire) ; « Ventes de la semaine par site » : un site pas lu dit « — », jamais 0, une vente sans montant compte ; garde `audit-logique-ecrans` (bouche-trous, « 0 » sur une liste, site d'un autre, geste en double) · `docs/audits/2026-12-19-revue-logique.md` · geste : aucun.

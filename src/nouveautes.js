@@ -55,6 +55,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'photos-nettes-une-fois', date: '2026-12-19', titre: 'Republier : photos nettes, une seule fois', phrase: 'La pleine taille de chaque photo, jamais deux fois dans ta galerie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (19 déc., transporteur-juste) Julien : « j'ai fait une vente sur DHL […] tu appelles ça GLS » ; « on ne peut pas avoir transporteur inconnu ».
   { id: 'transporteur-juste', date: '2026-12-19', titre: 'Le bon transporteur sur chaque vente', phrase: 'Lu sur ton bordereau : DHL, GLS, Vinted Go, Chronopost.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vr-transport]' },
+  // (19 déc., sans-doublons) Julien : « c'est ce genre de choses qui sont débiles » (« Créer un groupe » offert deux fois).
+  { id: 'sans-doublons', date: '2026-12-19', titre: 'Chaque geste à un seul endroit', phrase: 'Les boutons en double ont disparu des écrans.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (18 déc., republier-choix, ext. 5.705 `repubchoix`) Julien : « demander si elle veut que VRM publie tout de suite ou […] brouillon ».
   { id: 'photos-nettes-ventes', date: '2026-12-19', titre: 'Photos des ventes nettes', phrase: 'La plus grande taille connue, jamais une vignette agrandie.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'republier-choix', date: '2026-12-18', titre: 'Republier : tout de suite ou brouillon', phrase: 'Un toucher : en ligne vite, après ton délai, ou brouillon.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },

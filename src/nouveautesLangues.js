@@ -39,6 +39,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Fotos de ventas nítidas', 'El mayor tamaño conocido, nunca una miniatura ampliada.'],
     it: ['Foto delle vendite nitide', 'La dimensione più grande nota, mai una miniatura ingrandita.'],
     de: ['Scharfe Verkaufsfotos', 'Die größte bekannte Größe, nie ein vergrößertes Vorschaubild.'],
+  'sans-doublons': {
+    en: ['Each action in one place', 'Duplicate buttons are gone from the screens.'],
+    es: ['Cada acción en un solo lugar', 'Los botones repetidos han desaparecido.'],
+    it: ['Ogni azione in un solo posto', 'I pulsanti doppi sono spariti dalle schermate.'],
+    de: ['Jede Aktion an einem Ort', 'Doppelte Schaltflächen sind verschwunden.'],
   },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],
