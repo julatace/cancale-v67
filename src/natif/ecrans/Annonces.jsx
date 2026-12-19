@@ -553,7 +553,8 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   // (17 déc., vendeur-neuf — revue du coordinateur) AUCUN compte relié sur aucun site (prouvé) : ni recherche, ni filtres, ni
   // « En ligne 0 · Brouillons 0 · Toutes 0 » — rien à chercher ni à trier. L'état vide simple des autres écrans : « Relie ton
   // premier compte », SA ligne, LE plein blanc (`sansCompte`). Après tous les crochets (l'ordre des crochets ne change pas).
-  if (sansCompte) {
+  // Au téléphone : à l'ordinateur, le tableau (TableauTravail) a déjà SON état sans compte, avec « Relier » (`data-tt-relier`).
+  if (sansCompte && !ordinateur) {
     return (
       <Page titre={tr('egalite.titre')} plein={plein} attrs={{ 'data-eg-ecran': '', 'data-ux-vide-ecran': 'annonces', 'data-vide-premier-site': '' }}>
         <Vide icone={Icon ? <Icon name="link" size={40}/> : null} phrase={tr('v4.vide.compte.titre')} detail={tr('pc.vide.annonces')} action={sansCompte}/>
