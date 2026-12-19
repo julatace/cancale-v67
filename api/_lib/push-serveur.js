@@ -28,7 +28,7 @@ import { DESTINATIONS, lienNotif } from './lien-notif.js';
 import { decisionNotif } from './notif-textes.js';
 import { CORPS_MAX } from './notif-redaction.js';
 import { srvTexte, srvMs, SRV_EMAIL_FENETRE_MS } from '../../src/ordinateurServeur.js';
-import { preparerDeco, texteDeco } from './deco-notif.js';   // (19 déc.) « déconnecté » : une fois par panne, seulement si quelque chose attend
+import { preparerDeco } from './deco-notif.js';   // (19 déc.) « déconnecté » : une fois par panne, seulement si quelque chose attend
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const SUPABASE_KEY = () => process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '';
@@ -255,8 +255,9 @@ export async function notifierServeur(body, maintenant = Date.now()) {
   for (const { e, d } of neufs) {
     if (e.s === 'deconnecte' && d.deco) {
       const dc = d.deco;
-      const envoiD = await sendPushToAll({ cat: 'capture', ...(dc.sonner ? {} : { discret: true }), ...texteDeco(d.nom || e.c, dc), tag: `vrm-deco-${e.c}`, cle: cleServeur(e), url: DESTINATIONS.comptes(),
-        redaction: { sorte: 'verification', compte: d.nom || '', quoi: 'deconnecte', depuis: dc.depuis || '', attente: Number.isInteger(dc.attente) ? dc.attente : 0 } });
+      // Le texte de l'ordinateur allumé (SA langue, le nom de l'ordinateur, le geste), le lien de sa page ; « discret » si rien n'attend.
+      const td = texteServeur(e, d, langue, plusieurs);
+      const envoiD = await sendPushToAll({ cat: 'capture', ...(dc.sonner ? {} : { discret: true }), title: td.title, body: td.body, tag: 'vrm-srv-' + cleServeur(e), cle: cleServeur(e), url: urlServeur(e) });
       if (envoiD && (envoiD.sent > 0 || envoiD.calme || envoiD.attente)) envoyes++;
       continue;
     }

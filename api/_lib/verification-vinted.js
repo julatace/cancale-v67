@@ -72,7 +72,7 @@ export async function notifierVerificationVinted(uidBrut, { maintenant = Date.no
     const d = await preparerDeco(uid, maintenant);
     if (!d.dire) return { status: 200, envoye: false, raison: d.raison };
     const envoiD = await sendPushToAll({ cat: 'capture', ...(d.sonner ? {} : { discret: true }), ...texteDeco(nom, d), tag: `vrm-deco-${uid}`, url: DESTINATIONS.comptes(),
-      redaction: { sorte: 'verification', compte: nom, quoi: 'deconnecte', depuis: d.depuis || '', attente: Number.isInteger(d.attente) ? d.attente : 0 } });
+      redaction: { sorte: 'verification', compte: nom, quoi: 'deconnecte', depuis: d.depuis || '', depuisMs: d.depuisMs || null, attente: Number.isInteger(d.attente) ? d.attente : 0 } });
     return { status: 200, envoye: !!(envoiD && envoiD.sent), sonne: d.sonner, raison: d.raison };
   }
   const envoi = await sendPushToAll({ cat: 'capture', urgent: true, ...texteVerification(nom, ar.quoi), tag: `vrm-verif-${uid}-${cap}`, url: DESTINATIONS.journee(),

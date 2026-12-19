@@ -40,7 +40,8 @@ const RE_UID = /^\d{1,20}$/;
 
 // L'heure de Paris (0–23) d'un instant.
 export function heureParisDe(t) {
-  try { const h = Number(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' }).format(new Date(t))); return Number.isFinite(h) ? h : null; } catch (_) { return null; }
+  // ⚠️ `format()` rend « 14 h » en français : on lit la PART « hour » seule (formatToParts), jamais la chaîne entière.
+  try { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(t)).find((x) => x.type === 'hour'); const h = p ? Number(p.value) : NaN; return Number.isFinite(h) && h >= 0 && h < 24 ? h : null; } catch (_) { return null; }
 }
 export const estNuitParis = (t) => { const h = heureParisDe(t); return h === null || h >= NUIT_DEBUT_H || h < NUIT_FIN_H; };
 
@@ -120,7 +121,7 @@ export async function preparerDeco(uid, maintenant = Date.now()) {
   const d = decisionDeco({ uid, prefs: f.prefs, memo: f.memo, lu: f.lu, attente: f.attente, maintenant });
   if (!d.dire) return d;
   if (!(await reserverDeco(uid, maintenant))) return { dire: false, raison: 'mémo non écrit — rien' };
-  return { ...d, lu: f.lu, attente: f.attente, depuis: f.lu ? dureeDepuis(f.lu, maintenant) : '' };
+  return { ...d, lu: f.lu, attente: f.attente, depuis: f.lu ? dureeDepuis(f.lu, maintenant) : '', depuisMs: f.lu ? Math.max(0, maintenant - f.lu) : null };
 }
 
 // Le texte français (repli ; la rédaction `verification` le refait dans la langue du compte) : le CONCRET.

@@ -885,15 +885,27 @@ SORTES.arrivee = (d, T, ctx) => {
   }
   return { title: W.attend(sujet), body: corps, ligne: a || sujet };
 };
+// (19 déc.) Une durée (ms) dans la langue du compte : « 12 min », « 3 h » (« 3 Std. »), « 2 j » / « 2 d » / « 2 g » / « 2 T. ».
+const JOUR_COURT = { fr: 'j', en: 'd', es: 'd', it: 'g', de: 'T.' };
+export function dureeLangue(ms, langue = 'fr') {
+  const x = Number(ms);
+  if (!(x >= 0) || !Number.isFinite(x)) return '';
+  const min = Math.round(x / 60000);
+  if (min < 60) return `${Math.max(1, min)} min`;
+  const h = Math.round(x / 3600000);
+  if (h < 48) return langue === 'de' ? `${h} Std.` : `${h} h`;
+  return `${Math.round(x / 86400000)} ${JOUR_COURT[langue] || 'j'}`;
+}
 // Vinted a arrêté l'extension sur un compte : une vérification (captcha) ou une déconnexion. `compte` = SON pseudo.
 SORTES.verification = (d, T, ctx) => {
   const W = T2[ctx.langue];
   const nom = espaces(d.compte).slice(0, 40);
   const deco = d.quoi === 'deconnecte';
   // (19 déc.) La déconnexion dit le CONCRET : depuis quand le compte n'est plus relu, et ce qui attend (api/_lib/deco-notif.js).
-  if (deco && (str(d.depuis) || Number.isInteger(d.attente))) {
+  if (deco && (str(d.depuis) || Number(d.depuisMs) > 0 || Number.isInteger(d.attente))) {
     const sep = ctx.langue === 'fr' ? ' : ' : ': ';
-    const morceaux = [str(d.depuis) ? W.decoDepuis(str(d.depuis).slice(0, 12)) : '', Number.isInteger(d.attente) && d.attente > 0 ? W.decoAttente(d.attente) : ''].filter(Boolean);
+    const duree = dureeLangue(d.depuisMs, ctx.langue) || str(d.depuis).slice(0, 12);
+    const morceaux = [duree ? W.decoDepuis(duree) : '', Number.isInteger(d.attente) && d.attente > 0 ? W.decoAttente(d.attente) : ''].filter(Boolean);
     const corps = `${nom ? nom + ' · ' : ''}${morceaux.join(' · ')}${morceaux.length ? sep : ''}${W.decoGeste}`;
     return { title: W.deco, body: corps.length <= CORPS_MAX ? corps : `${morceaux.join(' · ')}${morceaux.length ? sep : ''}${W.decoGeste}`, ligne: nom };
   }
