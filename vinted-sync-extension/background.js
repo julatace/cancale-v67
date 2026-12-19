@@ -3181,6 +3181,408 @@ async function noterFormeBoite(brut, uid) {
   try { await chrome.storage.local.set({ [BOITE_FORME]: { at: Date.now(), forme } }); } catch (_) {}
   if (uid) signalerForme(uid, { type: 'inbox', page: 'messagerie', champ: 'conversations', attendu: 'liste', vu: 'inconnue', forme }).catch(() => {});
 }
+// ══ 5.718 (`routesadaptatives`, 19 déc.) — LES LECTURES QUI S'ADAPTENT SEULES QUAND VINTED CHANGE UNE ADRESSE OU UNE FORME ═
+// Récit : `docs/passation/2026-12-19-vinted-adresses.md`. Julien (19 déc.) : « l'extension doit être intelligente : à chaque
+// fois que Vinted change une adresse, elle doit juste tout capter » ; « sinon on va devoir changer toutes les semaines sur
+// le Chrome Web Store, c'est pas viable ». UNE couche partagée par les LECTURES (jamais par une écriture) <routes-lecture> :
+//   · LA TABLE DES ROUTES DE LECTURE, par notion : les adresses connues dans l'ordre, le chemin de la liste, les champs
+//     requis et leurs alias. La copie intégrée ci-dessous, ou celle que sert vrm.center (`/vinted-routes.json`) : des
+//     DONNÉES (aucun code, aucune expression, aucun hôte), validées par un schéma strict (`validerTableRoutes`) à chaque
+//     lecture ; mauvaise, trop grosse ou injoignable ⇒ la copie intégrée, rien ne casse. Une correction = un JSON publié
+//     avec le site, sans nouvelle version de l'extension.
+//   · LES ADRESSES APPRISES DE SA PAGE (`formeLecture` d'inject.js : le chemin, les noms des paramètres, la forme clés:types
+//     — jamais une valeur) : une adresse n'est apprise, PAR COMPTE, que si la forme porte TOUS les champs requis de la
+//     notion ; le n° de son propre compte dans le chemin devient `{uid}`, tout autre n° ou uuid ⇒ rien appris (un objet,
+//     ou le dressing d'un AUTRE membre, §5).
+//   · LA CHAÎNE DE REPLI : la route promue (la dernière qui a marché), l'apprise, puis celles de la table. Une route qui
+//     répond 400/404/410, ou 200 d'une forme qui ne porte pas les champs requis, est mise de côté (24 h ; 7 j quand une
+//     autre a pris le relais) et UNE autre est essayée, dans la même file, le même budget, les mêmes freins (une requête à
+//     la fois, pause 403/429, captcha, compte de l'onglet — tout cela reste dans le code appelant). 401/403/429/5xx ne sont
+//     pas une adresse changée : aucune autre route n'est essayée.
+//   · « Pas su » ⇒ `null` et RIEN n'est écrit (§4.2) ; jamais un champ deviné par ressemblance : seuls les alias déclarés,
+//     jugés par la règle du code (`canonRoute`).
+//   · Chaque changement (notion, ancienne adresse, nouvelle, repris ou non) est noté SANS aucune donnée d'un vendeur
+//     (`vrmDerives`) et part dans la fiche de ce navigateur (`derives`) : le propriétaire le voit (« Changements de Vinted »).
+// Ce que la couche ne fait JAMAIS : une écriture (les listes blanches `ECRITURES_FAVORI`, `ECRITURES_MODIF` et la séquence
+// de republication restent écrites dans le code), un autre hôte que www/api du site Vinted du compte, une adresse devinée.
+const ROUTES_URL = 'https://vrm.center/vinted-routes.json';
+const ROUTES_STOCK = 'vrmRoutesTable', ROUTES_ETAT = 'vrmRoutesEtat', ROUTES_DERIVES = 'vrmDerives';
+const ROUTES_MS = 6 * 3600000, ROUTES_ESSAI_MS = 15 * 60000, ROUTES_OCTETS_MAX = 16384;
+const ROUTES_PAUSE_MS = 24 * 3600000, ROUTES_PAUSE_REPLI_MS = 7 * 24 * 3600000, ROUTES_DERIVES_MAX = 20, ROUTES_COMPTES_MAX = 30;
+const ROUTES_NOTIONS = Object.freeze(['boite', 'annonces', 'commandes', 'transactions', 'favoris', 'bordereaux', 'profil']);
+const ROUTES_CANONS = Object.freeze(['id', 'title', 'price', 'status', 'user', 'updated_at', 'transaction_id', 'item_id']);
+const RE_ROUTE_SEG = /^(?:[a-z][a-z0-9_-]{0,39}|\{uid\})$/;
+const RE_ROUTE_PARAM = /^[a-z][a-zA-Z0-9_]{0,29}$/;
+const RE_ROUTE_MOT = /^[a-z][a-z0-9_-]{1,19}$/;
+const RE_ROUTE_ALIAS = /^[a-z_][a-zA-Z0-9_]{0,39}(?:\.[a-z_][a-zA-Z0-9_]{0,39}){0,3}$/;
+const RE_ROUTE_ID = /^[a-z][a-z0-9-]{1,39}$/;
+const RE_ROUTE_HOTE = /^(www|api)\.vinted\.(?:fr|com|it|de)$/;
+// Un mot d'écriture dans le chemin ⇒ jamais une route de lecture (même en GET).
+const RE_ROUTE_ECRITURE = /(?:^|\/)(?:delete|destroy|remove|create|update|send|reply|replies|accept|decline|bump|push_up|mark_as_read|mark_as_sold|toggle|submit|completion|logout|refresh|checkout|pay|payments|transfer|withdraw)(?:\/|$)/;
+const ROUTES_INTEGREES = Object.freeze({ v: 1, version: 1, notions: {
+  boite: { routes: [{ id: 'inbox-v2', hote: 'www', chemin: '/api/v2/inbox', page: 'page', parPage: 'per_page' }], liste: ['conversations'], requis: { id: ['id', 'core_id_deprecated'] }, mots: ['inbox', 'conversation', 'messag', 'thread'], interdits: ['notification'] },
+  annonces: { routes: [{ id: 'wardrobe-v2', hote: 'www', chemin: '/api/v2/wardrobe/{uid}/items', page: 'page', parPage: 'per_page' }], liste: ['items'], requis: { id: ['id', 'item_id', 'itemId'], title: ['title', 'name'] }, mots: ['wardrobe', 'closet', 'listings', 'items'] },
+  profil: { routes: [{ id: 'users-current-v2', hote: 'www', chemin: '/api/v2/users/current' }], liste: ['user'], objet: true, requis: { id: ['id', 'user_id'] }, mots: ['current', 'me', 'users'] },
+  commandes: { routes: [{ id: 'escrow-orders-v2', hote: 'api', chemin: '/escrow-orders/api/v2/current-user/escrow-orders', page: 'page', parPage: 'per_page' }], liste: ['orders', 'escrow_orders', 'my_orders'], requis: { id: ['transaction_id', 'transactionId', 'id'] }, mots: ['orders', 'escrow-orders', 'my_orders'] },
+  favoris: { routes: [{ id: 'notifications-v1', hote: 'www', chemin: '/inbox-notifications/v1/notifications', page: 'page', parPage: 'per_page' }], liste: ['notifications'], requis: { id: ['id'] }, mots: ['notifications'] },
+} });
+// ── LE SCHÉMA (strict : toute autre clé, tout autre type ⇒ la table entière est refusée) ──
+function routeValide(r) {
+  if (!estObjetSimple(r)) return null;
+  for (const k of Object.keys(r)) if (!['id', 'hote', 'chemin', 'page', 'parPage', 'fixes'].includes(k)) return null;   // aucune méthode : une lecture est un GET, écrit dans le code
+  if (typeof r.id !== 'string' || !RE_ROUTE_ID.test(r.id)) return null;
+  if (r.hote !== 'www' && r.hote !== 'api') return null;
+  if (typeof r.chemin !== 'string' || r.chemin.length > 160 || r.chemin.includes('//')) return null;
+  const segs = r.chemin.split('/');
+  if (segs[0] !== '' || segs.length < 2 || segs.length > 9 || !segs.slice(1).every((s) => RE_ROUTE_SEG.test(s))) return null;
+  if (RE_ROUTE_ECRITURE.test(r.chemin) || RECETTE_INTERDIT.test(r.chemin.replace(/\//g, '.'))) return null;
+  for (const k of ['page', 'parPage']) if (r[k] !== undefined && r[k] !== '' && !(typeof r[k] === 'string' && RE_ROUTE_PARAM.test(r[k]))) return null;
+  const fixes = {};
+  if (r.fixes !== undefined) {
+    if (!estObjetSimple(r.fixes) || Object.keys(r.fixes).length > 4) return null;
+    for (const [k, v] of Object.entries(r.fixes)) { if (!RE_ROUTE_PARAM.test(k) || RECETTE_INTERDIT.test(k) || typeof v !== 'string' || !/^[a-z][a-z0-9_-]{0,19}$/i.test(v)) return null; fixes[k] = v; }
+  }
+  return { id: r.id, hote: r.hote, chemin: r.chemin, page: r.page || '', parPage: r.parPage || '', fixes };
+}
+const aliasSur = (p) => typeof p === 'string' && RE_ROUTE_ALIAS.test(p) && !RECETTE_INTERDIT.test(p);
+// Rend { table } (nettoyée : seulement ce qui est permis) ou { raison }.
+function validerTableRoutes(t, octets) {
+  if (octets != null && !(octets > 0 && octets <= ROUTES_OCTETS_MAX)) return { raison: 'taille' };
+  if (!estObjetSimple(t)) return { raison: 'pas_objet' };
+  for (const k of Object.keys(t)) if (!['v', 'version', 'emise', 'notions'].includes(k)) return { raison: 'cle_inconnue' };
+  if (t.v !== 1) return { raison: 'format' };
+  if (t.version !== undefined && !(Number.isInteger(t.version) && t.version >= 1 && t.version <= 1e6)) return { raison: 'version' };
+  if (t.emise !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(t.emise))) return { raison: 'emise' };
+  if (!estObjetSimple(t.notions)) return { raison: 'notions' };
+  const notions = {};
+  for (const [nom, n] of Object.entries(t.notions)) {
+    if (!ROUTES_NOTIONS.includes(nom)) return { raison: 'notion_inconnue' };
+    if (!estObjetSimple(n)) return { raison: 'notion' };
+    for (const k of Object.keys(n)) if (!['routes', 'liste', 'objet', 'requis', 'mots', 'interdits'].includes(k)) return { raison: 'notion_cle' };
+    if (!Array.isArray(n.routes) || n.routes.length > 6) return { raison: 'routes' };
+    const routes = [];
+    for (const r of n.routes) { const x = routeValide(r); if (!x) return { raison: 'route' }; routes.push(x); }
+    if (new Set(routes.map((r) => r.id)).size !== routes.length) return { raison: 'route_double' };
+    if (!Array.isArray(n.liste) || !n.liste.length || n.liste.length > 6 || !n.liste.every((p) => p === '' || aliasSur(p))) return { raison: 'liste' };
+    if (n.objet !== undefined && typeof n.objet !== 'boolean') return { raison: 'objet' };
+    if (!estObjetSimple(n.requis) || !Object.keys(n.requis).length || Object.keys(n.requis).length > 6) return { raison: 'requis' };
+    const requis = {};
+    for (const [c, al] of Object.entries(n.requis)) {
+      if (!ROUTES_CANONS.includes(c)) return { raison: 'requis_inconnu' };
+      if (!Array.isArray(al) || !al.length || al.length > 6 || !al.every(aliasSur)) return { raison: 'alias' };
+      requis[c] = al.slice();
+    }
+    if (!requis.id) return { raison: 'requis_id' };   // l'identité est toujours requise (§5)
+    const mots = n.mots === undefined ? [] : n.mots, interdits = n.interdits === undefined ? [] : n.interdits;
+    for (const l of [mots, interdits]) if (!Array.isArray(l) || l.length > 10 || !l.every((m) => typeof m === 'string' && RE_ROUTE_MOT.test(m))) return { raison: 'mots' };
+    notions[nom] = { routes, liste: n.liste.slice(), objet: n.objet === true, requis, mots: mots.slice(), interdits: interdits.slice() };
+  }
+  return { table: { v: 1, version: Number(t.version) || 0, notions } };
+}
+// La table en vigueur : la copie intégrée, la table servie (validée À CHAQUE FOIS) remplaçant une notion qu'elle décrit.
+function fusionTablesRoutes(servie) {
+  const base = validerTableRoutes(ROUTES_INTEGREES).table;
+  if (!servie) return Object.assign(base, { source: 'integree' });
+  return { v: 1, version: servie.version, source: 'servie', notions: Object.assign({}, base.notions, servie.notions) };
+}
+let _routesEnVol = null;
+async function rafraichirTableRoutes() {
+  if (_routesEnVol) return _routesEnVol;
+  _routesEnVol = (async () => {
+    try { const g = (await chrome.storage.local.get(ROUTES_STOCK))[ROUTES_STOCK] || {}; await chrome.storage.local.set({ [ROUTES_STOCK]: Object.assign({}, g, { essai: Date.now() }) }); } catch (_) {}
+    let texte = null;
+    try {
+      const rep = await avecDelai(fetch(ROUTES_URL, { cache: 'no-store', credentials: 'omit' }), 8000, null);
+      if (!rep || !rep.ok) { noterDiag('routes_table_pas_lue'); return null; }
+      const lg = Number(rep.headers && rep.headers.get ? rep.headers.get('content-length') : 0) || 0;
+      if (lg > ROUTES_OCTETS_MAX) { noterDiag('routes_table_refusee_taille'); return null; }
+      texte = await rep.text();
+    } catch (_) { noterDiag('routes_table_pas_lue'); return null; }
+    if (typeof texte !== 'string' || !texte.length || texte.length > ROUTES_OCTETS_MAX) { noterDiag('routes_table_refusee_taille'); return null; }
+    let j = null; try { j = JSON.parse(texte); } catch (_) { noterDiag('routes_table_refusee_json'); return null; }
+    const v = validerTableRoutes(j, texte.length);
+    if (!v.table) { noterDiag('routes_table_refusee_' + v.raison); return null; }
+    try { await chrome.storage.local.set({ [ROUTES_STOCK]: { table: j, version: v.table.version, at: Date.now() } }); } catch (_) { return null; }
+    noterDiag('routes_table_ok');
+    return v.table;
+  })().finally(() => { _routesEnVol = null; });
+  return _routesEnVol;
+}
+// La table (relit vrm.center en fond si elle est ancienne ; `attendre` : la relecture est attendue, 9 s au plus).
+async function tableRoutes({ attendre = false } = {}) {
+  let g = null; try { g = (await chrome.storage.local.get(ROUTES_STOCK))[ROUTES_STOCK] || null; } catch (_) { g = null; }
+  const t = Date.now();
+  const frais = g && g.table && t - Number(g.at || 0) < ROUTES_MS && Number(g.at) <= t + 60000;
+  const essai = g && Number(g.essai) > 0 && t - Number(g.essai) < ROUTES_ESSAI_MS && Number(g.essai) <= t + 60000;
+  if (!frais && !essai) {
+    const p = rafraichirTableRoutes().catch(() => null);
+    if (attendre) await avecDelai(p, 9000, null);
+    try { g = (await chrome.storage.local.get(ROUTES_STOCK))[ROUTES_STOCK] || null; } catch (_) { g = null; }
+  }
+  let servie = null;
+  if (g && g.table) { let n = 0; try { n = JSON.stringify(g.table).length; } catch (_) { n = 0; } const v = validerTableRoutes(g.table, n); servie = v.table || null; if (!servie) noterDiag('routes_table_rangee_refusee_' + v.raison); }
+  return fusionTablesRoutes(servie);
+}
+// ── LA FORME : les alias déclarés, jugés par la règle du code (jamais une ressemblance) ──
+function valeurAlias(o, chemins) { for (const c of chemins) { const v = valeurAuChemin(o, c); if (v !== undefined && v !== null && v !== '') return v; } return undefined; }
+function canonRoute(c, v) {
+  if (c === 'id' || c === 'item_id' || c === 'transaction_id') {
+    if (typeof v === 'number' && Number.isSafeInteger(v) && v > 0) return v;
+    if (typeof v === 'string' && RE_N_BOITE.test(v) && Number.isSafeInteger(Number(v))) return Number(v);
+    if (c === 'id' && typeof v === 'string' && RE_UUID_BOITE.test(v)) return v.toLowerCase();
+    return undefined;
+  }
+  if (c === 'price') {
+    const montant = (a) => (typeof a === 'number' && Number.isFinite(a) && a >= 0 && a < 1e7) ? String(a) : (typeof a === 'string' && /^\d{1,7}(?:[.,]\d{1,2})?$/.test(a)) ? a.replace(',', '.') : undefined;
+    if (v && typeof v === 'object' && !Array.isArray(v)) { const m = montant(v.amount); return m === undefined ? undefined : Object.assign({}, v, { amount: m }); }
+    const m = montant(v); return m === undefined ? undefined : { amount: m };
+  }
+  if (c === 'title' || c === 'status') return typeof v === 'string' && v.length <= 500 ? v : (c === 'status' && typeof v === 'number' && Number.isInteger(v) ? v : undefined);
+  if (c === 'updated_at') return typeof v === 'string' && Number.isFinite(Date.parse(v)) ? v : undefined;
+  if (c === 'user') return v && typeof v === 'object' && !Array.isArray(v) ? v : undefined;
+  return undefined;
+}
+// Un élément de la notion, ses champs requis posés sous leur nom (`id`, `title`, `price`…) · null (il ne les porte pas).
+function elementNotion(n, el) {
+  if (!el || typeof el !== 'object' || Array.isArray(el)) return null;
+  let o = null;
+  for (const [c, al] of Object.entries(n.requis)) {
+    const cv = canonRoute(c, valeurAlias(el, al));
+    if (cv === undefined) return null;
+    const deja = canonRoute(c, el[c]);
+    if (deja !== undefined && JSON.stringify(deja) === JSON.stringify(cv)) continue;
+    if (c === 'price' && deja !== undefined) continue;     // un prix déjà lisible sous son nom n'est jamais remplacé
+    o = o || Object.assign({}, el); o[c] = cv;
+  }
+  return o || el;
+}
+function listeNotion(n, j) {
+  for (const p of n.liste) {
+    const v = p === '' ? j : valeurAuChemin(j, p);
+    if (n.objet ? (v && typeof v === 'object' && !Array.isArray(v)) : Array.isArray(v)) return { v, chemin: p || '(racine)', declaree: true };
+  }
+  if (n.objet || !j || typeof j !== 'object') return null;
+  if (Array.isArray(j)) return j.some((x) => elementNotion(n, x)) ? { v: j, chemin: '[]' } : null;
+  const file = [[j, '', 0]];
+  while (file.length) {
+    const [o, ch, d] = file.shift();
+    for (const k of Object.keys(o).slice(0, 40)) {
+      const v = o[k], c = ch ? ch + '.' + k : k;
+      if (Array.isArray(v)) { if (v.length && v.every((x) => elementNotion(n, x))) return { v, chemin: c.slice(0, 80) }; }
+      else if (v && typeof v === 'object' && d < 2) file.push([v, c, d + 1]);
+    }
+  }
+  return null;
+}
+// La réponse comprise : { liste, chemin } · { objet, chemin } · null (« pas su » : rien n'est écrit). Une liste dont UN
+// élément ne porte pas les champs requis n'est pas comprise (jamais une liste amputée qui se présenterait comme entière).
+function formeNotion(nom, j, table) {
+  if (nom === 'boite') { const b = boiteNormalisee(j); return b ? { liste: b.conversations, chemin: 'conversations', boite: b } : null; }
+  const n = table && table.notions && table.notions[nom];
+  if (!n || !j || typeof j !== 'object') return null;
+  const t = listeNotion(n, j);
+  if (!t) return null;
+  if (n.objet) { const e = elementNotion(n, t.v); return e ? { objet: e, chemin: t.chemin } : null; }
+  if (!t.v.length) return t.declaree ? { liste: [], chemin: t.chemin } : null;
+  const liste = t.v.map((x) => elementNotion(n, x));
+  if (liste.some((x) => !x)) return null;
+  return { liste, chemin: t.chemin };
+}
+// La forme clés:types (inject.js `formeLecture`) porte-t-elle les champs requis ? Rend le chemin de la liste · null.
+function formeEmpreinteConvient(n, f) {
+  if (!Array.isArray(f) || !f.length) return null;
+  const a = f.filter((x) => typeof x === 'string' && x.length <= 160);
+  const porte = (prefixe) => Object.values(n.requis).every((al) => al.some((p) => a.some((x) => x.startsWith(prefixe + p + ':') || x.startsWith(prefixe + p + '.'))));
+  const listes = n.objet ? n.liste : [...new Set(n.liste.concat(a.map((x) => (/^([a-zA-Z0-9_.]{1,80})\[\]\./.exec(x) || [])[1]).filter(Boolean)))];
+  for (const L of listes) { if (porte(n.objet ? (L ? L + '.' : '') : L + '[].')) return L; }
+  return null;
+}
+// La route d'une adresse que SA page a demandée (hôte www/api de Vinted ; son n° ⇒ `{uid}` ; tout autre n° ou uuid ⇒ null).
+function routeDepuisPage(nom, n, hote, brut, params, uid) {
+  const h = RE_ROUTE_HOTE.exec(String(hote || '').toLowerCase());
+  if (!h || typeof brut !== 'string' || brut.length > 300) return null;
+  const segs = brut.replace(/\/+$/, '').split('/').slice(1);
+  if (!segs.length || segs.length > 8) return null;
+  const out = [];
+  for (const s of segs) { if (uid && s === String(uid)) out.push('{uid}'); else if (RE_ROUTE_SEG.test(s) && s !== '{uid}') out.push(s); else return null; }
+  const chemin = '/' + out.join('/');
+  const bas = chemin.toLowerCase();
+  if (!n.mots.some((m) => out.some((s) => s.includes(m))) || n.interdits.some((m) => bas.includes(m))) return null;
+  if (nom === 'boite' && RE_BOITE_ANCIENNE.test(chemin)) return null;
+  if (nom === 'annonces' && !out.includes('{uid}')) return null;   // SES annonces : son n° dans le chemin, jamais un catalogue ni le dressing d'un autre (§5)
+  let page = '', parPage = ''; const fixes = {};
+  for (const [k, v] of Object.entries(params && typeof params === 'object' ? params : {})) {
+    if (k === 'page') page = k;
+    else if (/^(?:per_page|perPage|limit|page_size)$/.test(k)) parPage = k;
+    else if (RE_ROUTE_PARAM.test(k) && typeof v === 'string' && /^[a-z][a-z0-9_-]{0,19}$/i.test(v) && Object.keys(fixes).length < 4) fixes[k] = v;
+  }
+  return routeValide({ id: 'appris-' + nom, hote: h[1], chemin, ...(page ? { page } : {}), ...(parPage ? { parPage } : {}), fixes });
+}
+// ── L'ÉTAT PAR COMPTE (chrome.storage.local, §4.9) : { [uid]: { [notion]: { promue, apprise, mortes: { [id]: { at, st, repli } } } } } ──
+let _routesChaine = Promise.resolve();
+function modifierEtatRoutes(fn) {
+  const p = _routesChaine.then(async () => {
+    let m = {}; try { m = (await chrome.storage.local.get(ROUTES_ETAT))[ROUTES_ETAT] || {}; } catch (_) { return undefined; }
+    const r = fn(m);
+    const cles = Object.keys(m);
+    if (cles.length > ROUTES_COMPTES_MAX) for (const k of cles.sort((a, b) => (Number((m[a] || {}).at) || 0) - (Number((m[b] || {}).at) || 0)).slice(0, cles.length - ROUTES_COMPTES_MAX)) delete m[k];
+    try { await chrome.storage.local.set({ [ROUTES_ETAT]: m }); } catch (_) {}
+    return r;
+  });
+  _routesChaine = p.catch(() => {});
+  return p;
+}
+async function etatNotion(nom, uid) { try { const m = (await chrome.storage.local.get(ROUTES_ETAT))[ROUTES_ETAT] || {}; return ((m[String(uid)] || {})[nom]) || {}; } catch (_) { return {}; } }
+const cleRoute = (r) => `${r.hote} ${r.chemin}`;
+async function apprendreRoute(nom, uid, route) {
+  if (!route || !/^\d{1,20}$/.test(String(uid || ''))) return false;
+  const neuve = await modifierEtatRoutes((m) => {
+    const c = m[String(uid)] = m[String(uid)] || {}; c.at = Date.now();
+    const e = c[nom] = c[nom] || {};
+    const avant = e.apprise && cleRoute(e.apprise);
+    e.apprise = Object.assign({}, route, { at: Date.now() });
+    if (e.mortes) delete e.mortes[route.id];
+    return avant !== cleRoute(route);
+  });
+  if (neuve) noterDiag('route_apprise_' + nom);
+  return !!neuve;
+}
+// Les routes à essayer, dans l'ordre : promue, apprise(s), table ; celles mises de côté (pause) retirées.
+async function candidatsNotion(nom, uid) {
+  const table = await tableRoutes();
+  const n = table.notions[nom];
+  if (!n) return { table, vivantes: [], toutes: [] };
+  const e = await etatNotion(nom, uid);
+  const l = [];
+  if (e.apprise) { const r = routeValide({ id: e.apprise.id, hote: e.apprise.hote, chemin: e.apprise.chemin, ...(e.apprise.page ? { page: e.apprise.page } : {}), ...(e.apprise.parPage ? { parPage: e.apprise.parPage } : {}), fixes: e.apprise.fixes || {} }); if (r) l.push(Object.assign(r, { appris: 'compte' })); }
+  if (nom === 'boite') { const g = await routeBoiteApprise(); if (g) { const r = routeValide({ id: 'appris-boite-page', hote: g.hote, chemin: g.chemin, ...(g.page ? { page: g.page } : {}), ...(g.parPage ? { parPage: g.parPage } : {}), fixes: g.fixes || {} }); if (r) l.push(Object.assign(r, { appris: 'boite' })); } }
+  for (const r of n.routes) l.push(r);
+  const vus = new Set(), toutes = [];
+  for (const r of l) { const k = cleRoute(r); if (!vus.has(k)) { vus.add(k); toutes.push(r); } }
+  if (e.promue) { const i = toutes.findIndex((r) => cleRoute(r) === e.promue); if (i > 0) toutes.unshift(toutes.splice(i, 1)[0]); }
+  const t = Date.now(), vivantes = [];
+  for (const r of toutes) {
+    if (nom === 'boite' && r.id === 'inbox-v2' && await boiteAncienneMorte()) continue;   // 5.676 : l'ancienne boîte morte, un essai par jour
+    const mo = e.mortes && e.mortes[cleRoute(r)];
+    const age = mo ? t - Number(mo.at || 0) : Infinity;
+    if (mo && age >= 0 && age < (mo.repli ? ROUTES_PAUSE_REPLI_MS : ROUTES_PAUSE_MS)) continue;
+    vivantes.push(r);
+  }
+  return { table, n, vivantes, toutes };
+}
+function adresseDeRoute(r, domaine, uid, page, parPage) {
+  const base = String(domaine || 'www.vinted.fr').toLowerCase().replace(/^(?:www|api)\./, '');
+  if (!/^vinted\.(?:fr|com|it|de)$/.test(base)) return null;
+  if (r.chemin.includes('{uid}') && !/^\d{1,20}$/.test(String(uid || ''))) return null;
+  const q = Object.entries(r.fixes || {}).map(([k, v]) => [k, String(v)]);
+  if (r.page) q.push([r.page, String(page)]);
+  if (r.parPage) q.push([r.parPage, String(parPage)]);
+  const s = q.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
+  const hote = `${r.hote}.${base}`, chemin = r.chemin.replace('{uid}', String(uid)) + (s ? '?' + s : '');
+  return { hote, chemin, url: `https://${hote}${chemin}` };
+}
+async function noterDerive(nom, de, vers, st, ok) {
+  const t = Date.now();
+  try {
+    const l = (await chrome.storage.local.get(ROUTES_DERIVES))[ROUTES_DERIVES];
+    const liste = Array.isArray(l) ? l.filter((x) => x && t - Number(x.at || 0) < 30 * 864e5) : [];
+    const cle = `${nom}|${de}|${vers || ''}`;
+    const i = liste.findIndex((x) => `${x.n}|${x.de}|${x.vers || ''}` === cle);
+    const e = { n: nom, de: String(de || '').slice(0, 120), vers: vers ? String(vers).slice(0, 120) : null, st: String(st).replace(/[^\w]/g, '').slice(0, 8), ok: !!ok, at: t, fois: (i >= 0 ? Number(liste[i].fois) || 1 : 0) + 1 };
+    if (i >= 0) liste.splice(i, 1);
+    liste.unshift(e);
+    await chrome.storage.local.set({ [ROUTES_DERIVES]: liste.slice(0, ROUTES_DERIVES_MAX) });
+    if (i < 0) publierAppareil(true).catch(() => {});
+  } catch (_) {}
+}
+// Ce qui part dans la fiche du navigateur : notion, chemins (des mots et `{uid}`), code, repris — aucune valeur.
+function derivesPourFiche(l, t = Date.now()) {
+  return (Array.isArray(l) ? l : []).filter((x) => x && ROUTES_NOTIONS.includes(x.n) && t - Number(x.at || 0) < 7 * 864e5).slice(0, 10)
+    .map((x) => ({ n: x.n, de: cheminSansValeur(x.de), vers: x.vers ? cheminSansValeur(x.vers) : null, st: String(x.st || ''), ok: !!x.ok, at: Number(x.at) || 0, fois: Number(x.fois) || 1 }));
+}
+async function routeEchouee(nom, uid, r, st) {
+  await modifierEtatRoutes((m) => {
+    const c = m[String(uid)] = m[String(uid)] || {}; c.at = Date.now();
+    const e = c[nom] = c[nom] || {};
+    e.mortes = e.mortes || {}; e.mortes[cleRoute(r)] = { at: Date.now(), st: String(st) };
+    if (r.appris === 'compte' && e.apprise && cleRoute(e.apprise) === cleRoute(r)) e.apprise = null;   // apprise morte ⇒ oubliée (la page la réapprendra)
+    if (e.promue === cleRoute(r)) e.promue = null;
+  });
+  noterDiag(`route_${nom}_${String(st).replace(/[^\w]/g, '')}`);
+  if (nom === 'boite') {
+    if (r.appris === 'boite') { await oublierRouteBoite(); noterDiag('lecture_boite_apprise_' + st); }
+    else if (r.id === 'inbox-v2' && st !== 'forme') await noterBoiteAbsente(st);
+  }
+}
+async function routeReussie(nom, uid, r, avant) {
+  await modifierEtatRoutes((m) => {
+    const c = m[String(uid)] = m[String(uid)] || {}; c.at = Date.now();
+    const e = c[nom] = c[nom] || {};
+    e.promue = cleRoute(r);
+    if (e.mortes) delete e.mortes[cleRoute(r)];
+    if (avant && e.mortes && e.mortes[cleRoute(avant.r)]) e.mortes[cleRoute(avant.r)].repli = true;   // une autre a pris le relais : 7 j
+  });
+  if (avant) { noterDiag('route_reprise_' + nom); await noterDerive(nom, avant.r.chemin, r.chemin, avant.st, true); }
+  if (nom === 'boite' && r.id === 'inbox-v2') await effacerBoiteAbsente(); else panneLectureRevenue(nom).catch(() => {});
+}
+// LA LECTURE D'UNE NOTION. `faire(adresse)` → { status, json, pause? } : la requête du code appelant (sa file, son budget,
+// ses freins). `seule` : cette route seulement (pages suivantes). Rend { ok:true, forme, route, repli, status, json }
+// · { ok:false, passu:true, code, raison?, pause? } — jamais une liste vide à la place de « pas su ».
+async function lireNotion(nom, { uid, domaine = 'www.vinted.fr', page = 1, parPage = 30, faire, seule = null } = {}) {
+  const c = await candidatsNotion(nom, uid);
+  const l = (seule ? [seule] : c.vivantes).filter((r) => page <= 1 || r.page);
+  if (!l.length) return { ok: false, passu: true, code: 'route-inconnue', ...(nom === 'boite' ? { raison: PHRASE_BOITE_INCONNUE } : {}) };
+  let premier = null;
+  for (const r of l.slice(0, 2)) {                         // la route en vigueur, puis UNE autre au plus
+    const a = adresseDeRoute(r, domaine, uid, page, parPage);
+    if (!a) continue;
+    const rep = await faire(a, r);
+    if (!rep || rep.pause) return { ok: false, passu: true, code: 'pause', pause: true, rep };
+    const st = Number(rep.status) || 0;
+    if (st === 400 || st === 404 || st === 410) { await routeEchouee(nom, uid, r, st); premier = premier || { r, st }; continue; }
+    if (st && (st < 200 || st >= 300)) return { ok: false, passu: true, code: 'statut', status: st, rep };   // 401/403/429/5xx : pas une adresse changée
+    if (!st && !rep.json) return { ok: false, passu: true, code: 'reseau', rep };
+    const f = formeNotion(nom, rep.json, c.table);
+    if (!f) {
+      if (nom === 'boite') await noterFormeBoite(rep.json, uid); else noterDiag('route_forme_inconnue_' + nom);
+      await routeEchouee(nom, uid, r, 'forme'); premier = premier || { r, st: 'forme' }; continue;
+    }
+    await routeReussie(nom, uid, r, premier);
+    return { ok: true, forme: f, route: r, repli: !!premier, status: st, json: rep.json };
+  }
+  if (premier) {
+    await noterDerive(nom, premier.r.chemin, null, premier.st, false);
+    // Rien n'a repris : la boîte ⇒ UN geste simple pour lui (l'app le dit une fois, jamais la nuit) ; le reste ⇒ au propriétaire.
+    if (nom === 'boite') noterPanneLecture('boite', 'geste', '/inbox', 1).catch(() => {});
+    else noterPanneLecture('lecture_' + nom, premier.st, premier.r.chemin).catch(() => {});
+  }
+  return { ok: false, passu: true, code: premier ? 'route-morte' : 'route-inconnue', ...(nom === 'boite' ? { raison: PHRASE_BOITE_INCONNUE } : {}) };
+}
+// La boîte lue par la couche : { rep, nb } — `nb` = `{ conversations }` (comprise) · null (pas su, rien rangé).
+async function lireBoiteAdaptee(domaine, page, parPage, uid, faire) {
+  const L = await lireNotion('boite', { uid, domaine, page, parPage, faire });
+  if (L.ok) return { rep: { status: L.status, ok: true, json: L.json }, nb: L.forme.boite, route: L.route, repli: L.repli };
+  return { rep: L.rep || null, nb: null, code: L.code, raison: L.raison, pause: !!L.pause };
+}
+// SA page a reçu une réponse GET 2xx (inject.js `formeLecture` : hôte, chemin, noms des paramètres, forme clés:types) :
+// pour chaque notion dont la forme porte TOUS les champs requis et dont le chemin est fait de ses mots, l'adresse est apprise
+// pour CE compte (celui de l'onglet). Aucune valeur n'est gardée ; un canal douteux n'apprend rien (voir `PAGE_SORTES_PREUVE`).
+async function recevoirFormeLecture(domain, msg) {
+  if (!msg || Number(msg.st) < 200 || Number(msg.st) >= 300 || !Array.isArray(msg.f)) return;
+  const uid = await activeAccountId(domain);
+  if (!uid || await compteNonCapte(uid)) return;
+  const table = await tableRoutes();
+  for (const nom of ROUTES_NOTIONS) {
+    const n = table.notions[nom]; if (!n) continue;
+    if (!formeEmpreinteConvient(n, msg.f.slice(0, 60))) continue;
+    const r = routeDepuisPage(nom, n, msg.h || domain, msg.brut, msg.q, uid);
+    if (!r) continue;
+    if (n.routes.some((x) => cleRoute(x) === cleRoute(r))) { await routeReussiePage(nom, uid, r); continue; }   // une route connue : rien à apprendre
+    await apprendreRoute(nom, uid, r);
+  }
+}
+async function routeReussiePage(nom, uid, r) { await modifierEtatRoutes((m) => { const e = ((m[String(uid)] || {})[nom]); if (e && e.mortes) delete e.mortes[cleRoute(r)]; }); }
+// </routes-lecture>
 // Un envoi vers la route. Rend { j, octets } (réponse `ok`), 'absent' (route
 // inconnue de ce `vrm.center`), ou `null` (refus, coupure, session : rien rangé,
 // et le refus est noté comme ceux de `supabaseUpsert`, pour la carte).
@@ -3721,7 +4123,7 @@ function cheminSansValeur(x) {
   return p.split('/').map((s) => (/\d/.test(s) && /^[\w-]+$/.test(s) && (/^\d+$/.test(s) || /^[0-9a-f-]{16,}$/i.test(s)) ? '{n}' : s.replace(/[^\w{}.-]/g, '').slice(0, 40))).join('/').slice(0, 120);
 }
 let _pannesChaine = Promise.resolve();
-function noterPanneLecture(cle, code, chemin) {
+function noterPanneLecture(cle, code, chemin, seuil = PANNE_SEUIL) {
   const k = String(cle || '').replace(/[^\w]/g, '').slice(0, 40), s = String(code == null ? '' : code).replace(/[^\w]/g, '').slice(0, 12), p = cheminSansValeur(chemin);
   if (!k || !s) return Promise.resolve(false);
   _pannesChaine = _pannesChaine.then(async () => {
@@ -3730,7 +4132,7 @@ function noterPanneLecture(cle, code, chemin) {
     const id = `${k}|${s}|${p}`;
     const e = m[id] && typeof m[id] === 'object' ? m[id] : { c: k, s, p, t: [], d: 0 };
     e.t = (Array.isArray(e.t) ? e.t : []).filter((x) => t - x < PANNE_FENETRE_MS && x <= t + 60000).concat(t).slice(-20);
-    const neuve = e.t.length >= PANNE_SEUIL && !(e.d > 0);
+    const neuve = e.t.length >= (Number(seuil) > 0 ? Number(seuil) : PANNE_SEUIL) && !(e.d > 0);   // 5.718 : la boîte sans repli possible ⇒ dite dès la 1re fois (le geste à faire)
     if (neuve) e.d = t;   // signalée une fois (jusqu'à ce qu'elle revienne ou 24 h sans échec)
     m[id] = e;
     for (const x of Object.keys(m)) if (!(m[x].t || []).some((y) => t - y < PANNE_FENETRE_MS)) delete m[x];
@@ -5081,7 +5483,7 @@ async function commandeParcours(msg,sender){return parcoursSerie(async()=>{
 });}
 
 // --- Messages venant de content.js ----------------------------------------
-const PAGE_SORTES_PREUVE = new Set(['label', 'receipt', 'suppression', 'vacances', 'writereq', 'fiche', 'publication', 'brouillon', 'brouillonPublie']);
+const PAGE_SORTES_PREUVE = new Set(['label', 'receipt', 'suppression', 'vacances', 'writereq', 'fiche', 'publication', 'brouillon', 'brouillonPublie', 'formeLecture']);   // 5.718 : une adresse apprise guide les lectures suivantes
 function canalPageDouteux(msg) {
   if (msg && msg.canal === 'douteux') return true;
   let orion = false; try { orion = !!globalThis.__vrmOrionCompat; } catch (_) {}
@@ -6653,6 +7055,9 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
   } else if (msg.kind === 'observation' && Array.isArray(msg.ev)) {
     // 5.440.3 : la frise de « Observer Vinted » (formes seulement), rebâtie entrée par entrée (`entreeObservation`).
     recevoirObservation(domain, msg.ev, sender).catch(() => {});
+  } else if (msg.kind === 'formeLecture' && Array.isArray(msg.f)) {
+    // 5.718 (`routesadaptatives`) : la forme d'une lecture que SA page a reçue — une adresse de lecture apprise si elle porte tout.
+    if (!(sender && sender.frameId > 0)) recevoirFormeLecture(domain, msg).catch(() => {});
   } else if (msg.kind === 'seen_urls' && Array.isArray(msg.paths)) {
     storeSeenUrls(domain, msg.paths, msg.reponses, msg.conversation);
   } else if (msg.kind === 'suppression' && msg.itemId) {
@@ -9407,13 +9812,11 @@ async function vintedGet(acc, endpoint, options = {}) {
 async function lireBoitePourApp(acc, endpoint, uid) {
   let page = 1, pp = 20;
   try { const u = new URL(String(endpoint || ''), 'https://www.vinted.fr/'); page = Math.max(1, Math.min(50, parseInt(u.searchParams.get('page') || '1', 10) || 1)); pp = Math.max(1, Math.min(50, parseInt(u.searchParams.get('per_page') || '20', 10) || 20)); } catch (_) {}
-  const adr = await adresseBoite(acc.domain || 'www.vinted.fr', page, pp);
-  if (!adr.chemin) return { status: 0, ok: false, json: null, code: adr.code, raison: adr.raison, error: adr.raison };
-  const r = await vintedGet(acc, adr.appris ? adr.url : adr.chemin);
-  if (!r || r.pause) return r;
-  const st = Number(r.status) || 0;
-  const nb = adr.appris && (st === 404 || st === 410) ? null : await apresLectureBoite(adr, st, r.json, uid);
-  return Object.assign({}, r, { ok: !!(r.ok && nb), json: nb });
+  // 5.718 (`routesadaptatives`) : par la couche des routes (promue, apprise, table) ; une adresse morte ⇒ UNE autre essayée.
+  const L = await lireBoiteAdaptee(acc.domain || 'www.vinted.fr', page, pp, uid || acc.vinted_user_id, (a) => vintedGet(acc, a.hote === String(acc.domain || 'www.vinted.fr').toLowerCase() ? a.chemin : a.url));
+  if (L.pause) return L.rep;
+  if (!L.nb) { if (L.rep) return Object.assign({}, L.rep, { ok: false, json: null }); return { status: 0, ok: false, json: null, code: L.code, raison: L.raison, error: L.raison }; }
+  return Object.assign({}, L.rep, { ok: true, json: L.nb });
 }
 
 // Renouvelle le token d'un compte — MAIS uniquement s'il est celui actuellement
@@ -15643,14 +16046,20 @@ async function noterSuiviAnnonces(uid, items, maintenant = Date.now()) {
 // `suivi` (facultatif) reçoit `complet` : VRAI seulement si la boucle s'est
 // arrêtée d'elle-même (page vide, ou dernière page annoncée par Vinted) — jamais
 // sur un échec ni au plafond de pages (5.165, voir `dressingCompletFaitFoi`).
-async function fetchAllWardrobe(getter, profileId, maxPages = 10, suivi) {
-  let out = null;
+// 5.718 (`routesadaptatives`) : la page 1 par la couche des routes (promue, apprise de SA page, table servie par vrm.center) —
+//   une adresse morte ou une forme qui ne porte plus `id` + `title` (alias déclarés : `item_id`, `name`…) ⇒ UNE autre route ;
+//   les pages suivantes par la route qui a marché. Rien compris ⇒ null (« pas su », rien n'est rangé, jamais une liste vide).
+async function fetchAllWardrobe(getter, profileId, maxPages = 10, suivi, domaine = 'www.vinted.fr') {
+  let out = null, route = null;
   if (suivi) suivi.complet = false;
   for (let page = 1; page <= maxPages; page++) {
-    const r = await getter(`/api/v2/wardrobe/${profileId}/items?page=${page}&per_page=100`);
-    const lot = r && r.ok && r.json && Array.isArray(r.json.items) ? r.json.items : null;
+    const L = await lireNotion('annonces', { uid: String(profileId), domaine, page, parPage: 100, seule: route, faire: (a) => getter(a.hote === String(domaine).toLowerCase() ? a.chemin : a.url) });
+    const lot = L.ok && L.forme && Array.isArray(L.forme.liste) ? L.forme.liste : null;
     if (!lot) break;
+    route = L.route;
+    const r = { json: Object.assign({}, L.json && typeof L.json === 'object' && !Array.isArray(L.json) ? L.json : {}, { items: lot }) };
     if (!out) out = r.json; else out.items = out.items.concat(lot);
+    if (!route.page) break;   // une route sans page : une seule lecture (jamais « complet » déduit)
     const tp = r.json.pagination && r.json.pagination.total_pages;
     if (!lot.length || (tp && page >= tp)) { if (suivi) suivi.complet = true; break; }
     await wait(1200); // rythme d'une navigation humaine
@@ -16477,7 +16886,7 @@ async function activeFetchActiveAccount() {
     await wait(1200);
     if (profileId && !change) {
       const suivi = {};
-      const w = await fetchAllWardrobe((path) => vintedGetCookie(domain, path), profileId, undefined, suivi);
+      const w = await fetchAllWardrobe((path) => vintedGetCookie(domain, path), profileId, undefined, suivi, domain);
       // Lu en entier par son propriétaire (5.165) : vide ou plus court fait foi.
       if (w && Array.isArray(w.items) && (w.items.length || suivi.complet)) await range('listings', w, suivi.complet ? { complet: true } : undefined);
       await wait(1200);
@@ -16492,12 +16901,10 @@ async function activeFetchActiveAccount() {
     await wait(1200);
     if (change || await pauseVinted()) return fin();
     // 5.676 (`boiteapprise`) : la boîte à l'adresse apprise de SA page (sinon l'ancienne ; morte et rien d'appris ⇒ rien ne part).
-    const adrBoite = await adresseBoite(domain, 1, 30);
-    if (adrBoite.chemin) {
-      const inbox = await vintedGetCookie(domain, adrBoite.appris ? adrBoite.url : adrBoite.chemin);
-      const nb = inbox && !inbox.pause ? await apresLectureBoite(adrBoite, inbox.status, inbox.json, uid) : null;
-      if (nb && Array.isArray(nb.conversations) && nb.conversations.length) await range('inbox', nb);
-    }
+    // 5.718 (`routesadaptatives`) : par la couche des routes — l'adresse morte ⇒ UNE autre (apprise de SA page, ou de la table).
+    const LB = await lireBoiteAdaptee(domain, 1, 30, uid, (a) => vintedGetCookie(domain, a.url));
+    const nb = LB.nb;
+    if (nb && Array.isArray(nb.conversations) && nb.conversations.length) await range('inbox', nb);
     return fin();
   } finally { cookieFetchRunning = false; }
 }
@@ -35329,7 +35736,7 @@ async function publierAppareilUn(force) {
   const s = await loadSession();
   if (!s || s.mort || !(s.access_token || s.refresh_token)) return false;   // AUCUN réseau sans session
   let local = {};
-  try { local = await chrome.storage.local.get(['vrmFlux', APPAREIL_PUB_STORE, COMPTES_VUS_STORE, DIAG_NAV, PANNES_LECTURE]); } catch (_) { return false; }
+  try { local = await chrome.storage.local.get(['vrmFlux', APPAREIL_PUB_STORE, COMPTES_VUS_STORE, DIAG_NAV, PANNES_LECTURE, ROUTES_DERIVES]); } catch (_) { return false; }
   const flux = local.vrmFlux || {}, pub = local[APPAREIL_PUB_STORE] || {};
   const t = Date.now();
   const dernierKo = Math.max(0, ...PLATEFORMES_APPAREIL.map((p) => Number((flux[p] || {}).koAt) || 0));
@@ -35346,7 +35753,8 @@ async function publierAppareilUn(force) {
   }
   const data = { v: 1, appareil: decrireAppareil(), ver, code: CODE_VERSION, at: new Date(t).toISOString(), atMs: t, flux: fl, vus: local[COMPTES_VUS_STORE] || {},
     ...(local[DIAG_NAV] ? { diag: local[DIAG_NAV] } : {}),   // 5.409 : le diagnostic des lectures de CE navigateur
-    pl: pannesPourFiche(local[PANNES_LECTURE], t) };          // 5.613 (`autodiag`) : les lectures essentielles en panne répétée
+    pl: pannesPourFiche(local[PANNES_LECTURE], t),            // 5.613 (`autodiag`) : les lectures essentielles en panne répétée
+    derives: derivesPourFiche(local[ROUTES_DERIVES], t) };    // 5.718 (`routesadaptatives`) : les adresses que Vinted a changées, reprises ou non (aucune valeur)
   // Son propre échec ne doit pas devenir « le dernier refus » d'une capture.
   const garde = [_statutDernierRefus, _familleDernierRefus, _octetsDernierRefus];
   let ok = false;
@@ -42119,15 +42527,17 @@ async function serveurTickUn(source) {
   await serveurNoterEtat({ prochain: t + ecart, precedent: ecart });
   // 5.676 (`boiteapprise`) : l'adresse de la boîte (apprise de SA page). L'ancienne morte et rien d'appris ⇒ rien ne part,
   //    aucune lecture comptée, et le panneau dit le geste : « Ouvre tes messages sur vinted.fr une fois ».
-  const adrB = await adresseBoite('www.vinted.fr', 1, SRV_CONVS_LUES);
+  const candB = await candidatsNotion('boite', u);   // 5.718 : une route vivante (promue, apprise, table) ?
+  const adrB = candB.vivantes.length ? { chemin: 'couche' } : await adresseBoite('www.vinted.fr', 1, SRV_CONVS_LUES);
   if (!adrB.chemin) { await serveurNoterEtat({ code: 'boite' }); noterDiag('serveur_boite_inconnue'); await publierPresence(moi, true).catch(() => {}); return { lu: false, saute: 'boite-inconnue', raison: adrB.raison }; }
   if (etat.code === 'boite') await serveurNoterEtat({ code: 'pret' });
   const L = await compterLecture(u, plafondVeille);
   if (!L || !L.ok) { await serveurNoterEtat({ code: 'budget', prochain: t + 60000 + Math.floor(Math.random() * 60000) }); await publierPresence(moi, true).catch(() => {}); return { saute: 'budget' }; }
-  const r0 = await vintedGetCookie('www.vinted.fr', adrB.appris ? adrB.url : adrB.chemin);
-  // La réponse lue défensivement (`apresLectureBoite`) : comprise ⇒ `{ conversations }` ; 404 ⇒ noté (route oubliée ou ancienne
-  //    en pause) ; forme inconnue ⇒ notée — jamais une liste vide à la place.
-  const nbB = r0 && !r0.pause ? await apresLectureBoite(adrB, r0.status, r0.json, u) : null;
+  // 5.718 (`routesadaptatives`) : la boîte par la couche des routes — 400/404/410 ou forme inconnue ⇒ UNE autre route, dans
+  //    la même lecture comptée ; comprise ⇒ `{ conversations }` ; rien compris ⇒ null (jamais une liste vide à la place).
+  const LB = await lireBoiteAdaptee('www.vinted.fr', 1, SRV_CONVS_LUES, u, (a) => vintedGetCookie('www.vinted.fr', a.url));
+  const r0 = LB.rep || (LB.pause ? { pause: true } : { status: 0, ok: false, json: null });
+  const nbB = LB.nb;
   const r = r0 && !r0.pause ? Object.assign({}, r0, { ok: !!(r0.ok && nbB), json: nbB }) : r0;
   // 5.561 : une lecture REFUSÉE AVANT DE PARTIR (pause de Vinted posée entre-temps, sas des favoris) n'est pas une lecture ratée :
   //    rien n'a été demandé à Vinted ⇒ jamais comptée dans `echecs`, jamais un rechargement de l'onglet pour elle.
@@ -45299,12 +45709,12 @@ async function commandesBoiteUn() {
     if (!e.file.length) {
       const p = e.fondFini ? 1 : Math.max(1, e.page || 1);
       // 5.676 (`boiteapprise`) : la boîte à l'adresse apprise de SA page ; l'ancienne morte et rien d'appris ⇒ rien ne part.
-      const adrB = await adresseBoite(acc.domain || 'www.vinted.fr', p, CMD_BOITE_PAR_PAGE);
-      if (!adrB.chemin) { noterDiag('cmd_boite_route_inconnue'); await ecrireEtatCmdBoite(uid, e); return lus; }
+      // 5.718 (`routesadaptatives`) : par la couche des routes (une adresse morte ⇒ UNE autre, dans le même budget).
       dernierLu = null;
-      const j0 = await lire(adrB.appris ? adrB.url : adrB.chemin);
-      const j = dernierLu && !dernierLu.pause ? await apresLectureBoite(adrB, dernierLu.status, j0, uid) : null;
-      if (!j) { if (j0) noterDiag('cmd_boite_boite_forme'); await ecrireEtatCmdBoite(uid, e); return lus; }
+      const LB = await lireBoiteAdaptee(acc.domain || 'www.vinted.fr', p, CMD_BOITE_PAR_PAGE, uid, async (a) => { await lire(a.url); return dernierLu || { status: 0, ok: false, json: null }; });
+      if (LB.code === 'route-inconnue') { noterDiag('cmd_boite_route_inconnue'); await ecrireEtatCmdBoite(uid, e); return lus; }
+      const j = LB.nb;
+      if (!j) { if (LB.rep && LB.rep.json) noterDiag('cmd_boite_boite_forme'); await ecrireEtatCmdBoite(uid, e); return lus; }
       const convs = Array.isArray(j.conversations) ? j.conversations : null;
       if (!convs) { noterDiag('cmd_boite_boite_forme'); await ecrireEtatCmdBoite(uid, e); return lus; }
       if (convs.length) { try { await storeHarvestRow(uid, 'inbox', j, acc.domain || 'www.vinted.fr'); } catch (_) {} }

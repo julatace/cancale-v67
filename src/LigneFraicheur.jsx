@@ -25,6 +25,7 @@ import { EXT_ATTENDUE, DEMANDE_REGLAGE_SOUS, useEtatEmailsComptes, useComptesExc
 import { tr } from './i18n/index.js';
 import { trj } from './i18n/react.js';
 import { relireSiVisible } from './rythmeLectures.js';
+import { messageLectureUtilisateur } from './lectureUtilisateur.js';
 // (15 nov., lot fiabilite-auto) L'extension de CE navigateur en retard : la ligne le dit, le paquet à côté.
 import { useRetardIci, phraseRetardIci } from './fiabilite/Fiabilite.jsx';
 import { Bouton as BoutonNatif } from './natif/Bouton.jsx';
@@ -127,18 +128,17 @@ export default function LigneFraicheur({ baseKO = false, comptes, onNav, publier
   const signature = `${f.etat}|${f.raison || ''}|${f.retards.map((r) => r.cle).join(',')}|${f.passu.join(',')}`;
   const fRef = React.useRef(f); fRef.current = f;
   React.useEffect(() => { if (publier) publierFraicheur(fRef.current); }, [signature, publier]);
-  // (11 déc., ext. 5.613 `autodiag`) Une lecture essentielle que l'extension signale en panne répétée (404, forme inconnue) :
-  // dite UNE fois par panne (signature gardée dans ce navigateur) ; la ligne `ext_appareil_*` (champ `pl`) reste en base.
-  const pannesL = cap && Array.isArray(cap.pannesLecture) ? cap.pannesLecture : [];
-  const sigPannes = pannesL.map((p) => p.signature).join(',');
+  // (19 déc., ext. 5.718 `routesadaptatives`) Le vendeur n'entend parler QUE de sa boîte, quand l'extension n'a pu reprendre
+  // seule (`code: 'geste'`) : UN message simple, une fois par incident, jamais la nuit (src/lectureUtilisateur.js). Les codes
+  // et adresses (404, forme inconnue) restent au propriétaire (Paramètres, « Lectures de Vinted »).
+  const pannesL = cap && Array.isArray(cap.pannesLecture) ? cap.pannesLecture : null;
+  const sigPannes = pannesL ? pannesL.map((p) => p.signature).join(',') : '?';
   React.useEffect(() => {
-    if (!publier || !sigPannes) return;
+    if (!publier || !pannesL) return;
     let dites = []; try { dites = JSON.parse(localStorage.getItem(PANNES_DITES) || '[]'); } catch (_) { dites = []; }
-    if (!Array.isArray(dites)) dites = [];
-    const neuves = pannesL.filter((p) => !dites.includes(p.signature));
-    if (!neuves.length) return;
-    try { window.dispatchEvent(new CustomEvent('vrm:toast', { detail: { texte: tr('fraicheur.panneLecture', { code: neuves[0].code, n: neuves.length }), ton: 'info' } })); } catch (_) {}
-    try { localStorage.setItem(PANNES_DITES, JSON.stringify(dites.concat(neuves.map((p) => p.signature)).slice(-40))); } catch (_) {}
+    const r = messageLectureUtilisateur(pannesL, { heure: new Date().getHours(), dites });
+    if (r.message) { try { window.dispatchEvent(new CustomEvent('vrm:toast', { detail: { texte: tr(r.message.cle), ton: 'info' } })); } catch (_) {} }
+    try { localStorage.setItem(PANNES_DITES, JSON.stringify(r.dites)); } catch (_) {}
   }, [sigPannes, publier]); // eslint-disable-line react-hooks/exhaustive-deps
   if (f.etat === 'cache') return null;
 
