@@ -7,7 +7,7 @@
 //  comptée par `statsOffres` sur les bornes de CE tableau. Rien n'est écrit en base.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 import { statsOffres } from './statsOffres.js';
 import { journalOffres } from './offresSures.js';
 import { MIN_DONNEES } from './statsPlus.js';
@@ -54,7 +54,7 @@ export default function ComptesVinted({ vendu, manque = [], nonComptees = [], re
     else if (lus.some((l) => l.delaiRaison === 'passu')) notes.push(['delai', tr('stats.cv.delaiPasLu')]);
     else if (lus.some((l) => l.delaiRaison === 'releve')) notes.push(['delai', tr('stats.cv.delaiReleve')]);
     const part = lus.filter((l) => l.offresRaison === 'partiel' && Number.isFinite(l.luJusqua)).map((l) => l.luJusqua);
-    if (part.length) notes.push(['offres', tr('stats.cv.offresJusqua', { x: new Date(Math.min(...part)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) })]);
+    if (part.length) notes.push(['offres', tr('stats.cv.offresJusqua', { x: new Date(Math.min(...part)).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) })]);
     else if (lus.some((l) => l.offresRaison === 'passu')) notes.push(['offres', tr('stats.cv.offresPasLu')]);
     if (lus.some((l) => l.offresRaison === 'peu')) notes.push(['offrespeu', tr('stats.cv.offresDes', { n: MIN_DONNEES })]);
     if (lus.some((l) => l.offres == null && (l.vrmAcc || 0) + (l.vrmRef || 0) > 0)) notes.push(['offresvrm', tr('stats.cv.offresVrmNote', { j: 30 })]);

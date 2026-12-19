@@ -9,7 +9,7 @@
 //   · En masse : cocher ⇒ −x % / prix / marque / pointure ⇒ récapitulatif ⇒ SON « Appliquer » (src/sneakers/masse.js).
 // ⚠️ Jamais à la mise en ligne (§3) : cette feuille n'est montée par aucun écran de publication (audit-sneakers §C).
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Bouton, Segmente, Tuiles, Tuile, Champ, Puce, Vide } from '../natif/index.js';
 import { ouvrirPanneau, gesteDuPanneau } from '../ouvrirPanneau.js';
 import { BoutonCibles } from '../agir/Agir.jsx';   // (1er déc.) le lien vers le panneau, par la porte du compte (la ligne courte sinon)
@@ -25,8 +25,8 @@ import { useEtatSneakers, PucesTags } from './BlocFiche.jsx';
 import './sneakers.css';
 
 const NOM_SITE = { vinted: 'Vinted', ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
-const eur = (c) => (c == null ? '—' : `${(c / 100).toLocaleString('fr-FR', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })} €`);
-const dateC = (ms) => new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+const eur = (c) => (c == null ? '—' : `${(c / 100).toLocaleString(localeCourante(), { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })} €`);
+const dateC = (ms) => new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' });
 
 // Les paires présentes : une par N° (plusieurs sites = UNE paire), sinon une par annonce sans N°.
 function stockDe(annonces, etat) {

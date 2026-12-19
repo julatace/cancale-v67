@@ -80,7 +80,7 @@ if (arg.includes('--prouve')) {
 const lire = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null);
 const charger = async (src, nom) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-doublons-historique-'));
-  fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}'); require('./_i18n-copie.cjs').copierI18n(dir);
   fs.writeFileSync(path.join(dir, nom), src);
   fs.copyFileSync(path.join(__dirname, '..', 'src', 'profilVendeur.js'), path.join(dir, 'profilVendeur.js'));   // (lot vocabulaire-article) le mot du vendeur, importé par la règle
   return import(pathToFileURL(path.join(dir, nom)).href);

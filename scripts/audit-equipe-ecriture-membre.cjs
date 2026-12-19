@@ -62,6 +62,8 @@ const MUTATIONS = {
   // L'appartenance n'est plus vérifiée vendeur par vendeur.
   vendeur: ['api/_lib/operations.js', (s) => s.replace('x.vendeur===owner&&x.acces===true', 'x.acces===true')],
   // Le membre lit toute la ligne du vendeur.
+  // (17 déc., S3-9) l'en-tête n'est plus exigé par la route.
+  entete: ['api/_lib/operations.js', (s) => s.replace("if(hEq!==owner)throw", "if(false)throw")],
   projection: ['api/_lib/operations.js', (s) => s.replace('function projection(d,membre){return membre?', 'function projection(d,membre){return false?')],
 };
 
@@ -133,7 +135,7 @@ function donneesVendeur() {
 }
 
 // Un monde : `lister` = ce que rend rpc/vrm_equipe_lister (404 = sans la 016).
-async function scenario({ lister, methode = 'POST', vendeur = V, commande }) {
+async function scenario({ lister, methode = 'POST', vendeur = V, commande, equipe = vendeur }) {
   const journal = [];
   let ligne = donneesVendeur();
   globalThis.fetch = async (url, opt = {}) => {
@@ -153,7 +155,7 @@ async function scenario({ lister, methode = 'POST', vendeur = V, commande }) {
   const { routeOperations } = await import(pathToFileURL(path.join(TMP, 'api/_lib/operations.js')).href);
   let statut, corps;
   const res = { setHeader() {}, status(s) { statut = s; return { json(j) { corps = j; } }; } };
-  await routeOperations({ method: methode, query: { vendeur }, headers: { authorization: 'Bearer a.b.c' }, body: commande }, res);
+  await routeOperations({ method: methode, query: { vendeur }, headers: { authorization: 'Bearer a.b.c', ...(equipe ? { 'x-vrm-equipe': equipe } : {}) }, body: commande }, res);
   const ecritures = journal.filter((x) => x.m === 'PATCH' || x.m === 'DELETE' || (x.m === 'POST' && x.u.includes('/rest/v1/app_data')));
   return { statut, corps, ecritures, journal, ligne };
 }
@@ -194,6 +196,13 @@ const cmd = (n, type, donnees) => ({ id: uuid(n), type, revision: 3, donnees });
   const ailleurs = await scenario({ lister: MEMBRE(true, V), vendeur: W, commande: cmd(10, 'mission.etat', { cible: MA, etat: 'en_cours' }) });
   dit(ailleurs.statut === 403 && ailleurs.ecritures.length === 0, "un vendeur dont il n'est PAS membre : refusé, aucune lecture ni écriture",
     `statut ${ailleurs.statut}, ${ailleurs.ecritures.length} écriture(s)`);
+  // (17 déc., securite-serveur, S3-9) l'en-tête `x-vrm-equipe` est exigé par la route elle-même (clé de service, hors RLS).
+  const sansEntete = await scenario({ lister: MEMBRE(), equipe: '', commande: cmd(11, 'mission.etat', { cible: MA, etat: 'en_cours' }) });
+  const autreEntete = await scenario({ lister: MEMBRE(), equipe: W, commande: cmd(12, 'mission.etat', { cible: MA, etat: 'en_cours' }) });
+  dit(sansEntete.statut === 403 && sansEntete.ecritures.length === 0 && autreEntete.statut === 403 && autreEntete.ecritures.length === 0,
+    'sans l’en-tête x-vrm-equipe, ou s’il nomme un autre vendeur : refusé, aucune écriture', `statut ${sansEntete.statut}/${autreEntete.statut}`);
+  const appOps = fs.readFileSync(path.join(RACINE, 'src/operations/Operations.jsx'), 'utf8');
+  dit(/'x-vrm-equipe':String\(vendeur\)/.test(appOps) && !/fetch\(endpoint,\{[^}]*headers:(\{\.\.\.)?headers\(\)/.test(appOps), 'l’écran de l’équipe envoie cet en-tête à chaque appel de la route');
   const lit = await scenario({ lister: MEMBRE(), methode: 'GET' });
   const vu = lit.corps && lit.corps.donnees;
   dit(lit.statut === 200 && vu && vu.missions.length === 3 && vu.missions.every((x) => x.id !== MX) && vu.reservations === undefined

@@ -11,7 +11,7 @@ export default {
   "nav.sous.ebay.promo": "Promotion",
 
   "ebt.tableau.titre": "Ton eBay",
-  "ebt.bande.expedier": "à expédier",
+  "ebt.bande.expedier": "à envoyer",
   "ebt.bande.offres": "offres",
   "ebt.bande.messages": "messages",
   "ebt.bande.verse": "viré · {mois}",
@@ -45,7 +45,7 @@ export default {
   "ebt.panne.reconnecter": "eBay a refusé la connexion de ce compte.",
   "ebt.panne.reconnecter.geste": "Reconnecte-le dans Paramètres → Plateformes → Comptes eBay.",
 
-  "ebt.afaire.expedier": { "one": "{n} colis à expédier", "other": "{n} colis à expédier" },
+  "ebt.afaire.expedier": { "one": "{n} colis à envoyer", "other": "{n} colis à envoyer" },
   "ebt.afaire.expedier.geste": "L’étiquette prépayée est dans eBay (payée par l’acheteur).",
   "ebt.afaire.litiges": { "one": "{n} litige attend ta réponse", "other": "{n} litiges attendent ta réponse" },
   "ebt.afaire.litiges.geste": "Réponds avant la date limite, dans eBay.",

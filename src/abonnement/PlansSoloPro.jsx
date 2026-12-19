@@ -29,10 +29,10 @@ import { APERCU_LIGNES, bloquerGestes } from './apercu.js';
 import './plans.css';
 import { Bouton as BoutonNatif } from '../natif/Bouton.jsx';
 import { Segmente } from '../natif/Segmente.jsx';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { BoutonBase } from '../composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 
-const dateLongue = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
+const dateLongue = (iso) => { try { return new Date(iso).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 const uidDe = (o) => String((o && o._acc && o._acc.vinted_user_id) || '');
 
 export const EVT_QUEL_COMPTE = 'vrm:quel-compte';

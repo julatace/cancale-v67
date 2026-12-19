@@ -1,3 +1,4 @@
+import { localeCourante } from './i18n/index.js';
 // ════════════════════════════════════════════════════════════════════════════
 //  MA JOURNÉE HORS LIGNE (21 octobre) — une photo PAR VENDEUR, sur l'appareil.
 // ════════════════════════════════════════════════════════════════════════════
@@ -191,11 +192,11 @@ export function listeDuSoir(photo, maintenant = Date.now()) {
 // « 14:32 », « hier 14:32 », « 12 oct. 14:32 » — l'heure de la photo.
 export function heurePhoto(at, maintenant = Date.now()) {
   const d = new Date(at); if (isNaN(d)) return '';
-  const h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const h = d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' });
   const j = joursAvantJour(jourLocal(at), maintenant);
   if (j === 0) return h;
   if (j === -1) return 'hier ' + h;
-  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' ' + h;
+  return d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) + ' ' + h;
 }
 
 // L'adresse locale d'un QR hébergé : le service worker la sert depuis sa
@@ -210,7 +211,7 @@ export const adresseQrLocale = (url) => '/hl-qr?u=' + encodeURIComponent(url);
 // heure seule se lit « aujourd'hui » — un état de la veille passait pour frais).
 export function quandEtat(at) {
   const d = new Date(at); if (!Number.isFinite(at) || isNaN(d)) return '';
-  return `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
+  return `${d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' })} à ${d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' })}`;
 }
 // Au-delà, une ligne le dit (un colis a pu être retiré ou arriver depuis).
 export const ETAT_VIEUX_H = 12;

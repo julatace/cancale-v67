@@ -5,3 +5,5 @@
 // build : tout ce qu'elles peuvent montrer est dedans. Hors Vite (audits, bancs esbuild) : la liste complète, ci-dessous.
 export { NOUVEAUTES as NOUVEAUTES_RECENTES } from './nouveautes.js';
 export { TRADUCTIONS_NOUVEAUTES as TRADUCTIONS_RECENTES } from './nouveautesLangues.js';
+// Hors Vite, toutes les traductions sont déjà là : rien à charger par langue (au build, un morceau par langue).
+export const chargerTraductionsRecentes = () => Promise.resolve({ default: {} });

@@ -29,8 +29,11 @@
 //  Module PUR (sauf la publication, sur l'appareil). Exécuté par
 //  scripts/audit-meilleures-sources.cjs.
 // ════════════════════════════════════════════════════════════════════════════
+// francais-differe: repli dire   (17 déc. : le français est dans le code, sa clé n'a rien à faire au démarrage)
 import { sourceSaisie, horsParNumero } from './sourceAchats.js';
-import { tr } from './i18n/index.js';
+import { tr, langueCourante, nombre } from './i18n/index.js';
+// (17 déc., traductions) hors français, la phrase dans la langue de l'app ; en français (ou clé pas chargée) la phrase d'avant, telle quelle.
+const dire = (cle, vars, fr) => { if (langueCourante() === 'fr') return fr; const v = tr(cle, vars); return v === cle ? fr : v; };
 import { motsVendeur } from './profilVendeur.js';
 
 const J = 86400000;
@@ -208,33 +211,34 @@ const pl = (n, s, p) => `${n} ${n > 1 ? (p || s + 's') : s}`;
 export function euros(c, { signe = false } = {}) {
   if (c == null || !Number.isFinite(c)) return '—';
   const e = Math.round(Math.abs(c) / 100);
-  const t = String(e).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' €';
+  const t = langueCourante() === 'fr' ? String(e).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' €'
+    : nombre(e, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, minimumFractionDigits: 0 });   // l'euro, écrit dans la langue
   return (c < 0 ? '−' : (signe && c > 0 ? '+' : '')) + t;
 }
-export const jours = (n) => (n == null ? '—' : n < 1 ? 'moins d’un jour' : pl(n, 'jour'));
+export const jours = (n) => (n == null ? '—' : n < 1 ? dire('dv17.ms.moins1j', null, 'moins d’un jour') : dire('dv17.ms.jours', { n }, pl(n, 'jour')));
 // « 12 revendus sur 30 achetés · 4 sans prix d'achat »
 export function texteCouvertureSource(s) {
   if (!s) return '';
-  let t = `${s.revendus} revendu${s.revendus > 1 ? 's' : ''} sur ${s.articles} acheté${s.articles > 1 ? 's' : ''}`;
-  if (s.sansPrix) t += ` · ${s.sansPrix} sans prix d’achat`;
-  if (s.revendus && s.nBenef < s.revendus) t += ` · bénéfice connu pour ${s.nBenef}`;
+  let t = dire('dv17.ms.couv', { r: s.revendus, n: s.articles }, `${s.revendus} revendu${s.revendus > 1 ? 's' : ''} sur ${s.articles} acheté${s.articles > 1 ? 's' : ''}`);
+  if (s.sansPrix) t += ' · ' + dire('dv17.ms.sansPrix', { n: s.sansPrix }, `${s.sansPrix} sans prix d’achat`);
+  if (s.revendus && s.nBenef < s.revendus) t += ' · ' + dire('dv17.ms.benefConnu', { n: s.nBenef }, `bénéfice connu pour ${s.nBenef}`);
   return t;
 }
 // « +420 € » · « au plus +420 € » · « — »
 export function texteBenefice(s) {
   if (!s || s.benefice == null) return '—';
-  return (s.partiel ? 'au plus ' : '') + euros(s.benefice, { signe: true });
+  return (s.partiel ? dire('dv17.ms.auPlus', null, 'au plus') + ' ' : '') + euros(s.benefice, { signe: true });
 }
 // « 300 € » · « au moins 300 € » (un achat au prix illisible) · « — »
 export function texteInvesti(s) {
   if (!s || s.investi == null) return '—';
-  return (s.sansPrix ? 'au moins ' : '') + euros(s.investi);
+  return (s.sansPrix ? dire('dv17.ms.auMoins', null, 'au moins') + ' ' : '') + euros(s.investi);
 }
-export const texteMarge = (s) => (s && s.marge != null ? `${String(s.marge).replace('.', ',')} %` : '—');
+export const texteMarge = (s) => (s && s.marge != null ? (langueCourante() === 'fr' ? `${String(s.marge).replace('.', ',')} %` : nombre(s.marge / 100, { style: 'percent', maximumFractionDigits: 1 })) : '—');
 // « revendu en 18 jours en moyenne · sur 9 » ; rien de mesurable ⇒ « — »
 export function texteDelai(s) {
   if (!s || s.delaiMoyen == null) return '—';
-  return `${jours(s.delaiMoyen)}${s.nDelai < s.revendus ? ` · sur ${s.nDelai}` : ''}`;
+  return `${jours(s.delaiMoyen)}${s.nDelai < s.revendus ? ' · ' + dire('dv17.ms.sur', { n: s.nDelai }, `sur ${s.nDelai}`) : ''}`;
 }
 // « 18 pas revendus · 41 j en moyenne · max 94 j » (11 déc., bugs-ordi : traduit, 12 mots au plus ; 19 mots en dur avant,
 // « sans date d'achat » compris — ce nombre reste dans `s.sansDate`).
@@ -248,9 +252,9 @@ export function texteAttente(s) {
 export function texteHorsSources(r) {
   if (!r) return [];
   const l = [];
-  if (r.sansAchat) l.push(`${pl(r.sansAchat, 'vente')} sans achat relié : comptée${r.sansAchat > 1 ? 's' : ''} dans aucune source (Ventes → la vente → « Relier un achat »).`);
-  if (r.achatPasLu) l.push(`${pl(r.achatPasLu, 'vente')} reliée${r.achatPasLu > 1 ? 's' : ''} à un achat Vinted pas lu ici (compte écarté ou achat masqué).`);
-  if (r.vintedLus === false) l.push('Achats Vinted pas lus : ouvre Achats pour les compter.');
+  if (r.sansAchat) l.push(dire('dv17.ms.horsSansAchat', { n: r.sansAchat }, `${pl(r.sansAchat, 'vente')} sans achat relié : comptée${r.sansAchat > 1 ? 's' : ''} dans aucune source (Ventes → la vente → « Relier un achat »).`));
+  if (r.achatPasLu) l.push(dire('dv17.ms.horsPasLu', { n: r.achatPasLu }, `${pl(r.achatPasLu, 'vente')} reliée${r.achatPasLu > 1 ? 's' : ''} à un achat Vinted pas lu ici (compte écarté ou achat masqué).`));
+  if (r.vintedLus === false) l.push(dire('dv17.ms.horsVinted', null, 'Achats Vinted pas lus : ouvre Achats pour les compter.'));
   return l;
 }
 

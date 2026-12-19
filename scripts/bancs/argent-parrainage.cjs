@@ -9,7 +9,7 @@
 //   · prix d'achat saisis sur 5 ventes sur 8 ⇒ bénéfice brut PAS prévu, « 5/8 » dit ; sur 8/8 ⇒ prévu ;
 //   · la vente 94001 note un boost de 3 € et un port payé de 2,50 € ⇒ « Mois par mois » : Vinted ce mois
 //     5,50 €, détail boost / étiquettes « noté sur tes fiches » ; « Sur la période » rend la carte d'avant ;
-//   · Ma journée : UNE ligne « À ce rythme, novembre finira vers 700 € », le même centre ;
+//   · (RETIRÉ le 17 déc., Aujourd'hui v4 n'a plus la ligne) Ma journée : UNE ligne « À ce rythme, novembre finira vers 700 € » ;
 //   · aucun débordement, aucun rouge, aucune erreur ; cibles ≥ 44 px.
 const path=require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
@@ -112,6 +112,13 @@ const aller=async(pg,tab,repere,ms=1500)=>{
   if(repere) await pg.waitForFunction((r)=>document.querySelector(r)||/pas pu s'afficher/.test(document.body.innerText),repere,{timeout:25000}).catch(()=>{});
   await pg.waitForTimeout(ms);
 };
+// (17 déc., bancs réparés) Au téléphone, Statistiques v4 (src/ecrans/Stats.jsx `telSt`) montre la vitrine ; la page complète — dont la
+// prévision du mois et « Frais par site » — s'ouvre dans sa feuille par « Par compte › » (`data-sv-v4-page="comptes"`). Mêmes exigences.
+const ouvrirStatsComplet=async(pg)=>{
+  if(await pg.$('[data-argent-plus="prevision"]')) return;
+  const b=await pg.$('[data-stats-v4] [data-sv-v4-page="comptes"]'); if(!b) return;
+  await b.click(); await pg.waitForSelector('[data-stats-v4-detail] [data-argent-plus="prevision"]',{timeout:15000}).catch(()=>{}); await pg.waitForTimeout(500);
+};
 const publier=async(pg)=>{
   await aller(pg,'cat_ventes',null,500);
   await pg.waitForFunction(()=>{ try{ return !!JSON.parse(localStorage.getItem('vrm_stats_ventes')||'null'); }catch(_){ return false; } },null,{timeout:25000}).catch(()=>{});
@@ -141,7 +148,7 @@ const attendre=(pg,sel)=>pg.waitForFunction((s)=>{ const e=document.querySelecto
       await essaie('A'+suf,async()=>{
         const { ctx, pg, errs }=await page(b,T,{ main:{ vinted_sale_overrides:OV, ...(sombre?{vinted_dark:true}:{}) }, sombre });
         await publier(pg);
-        await aller(pg,'dashboard','[data-argent-plus="prevision"]',2500);
+        await aller(pg,'dashboard','[data-argent-plus="prevision"], [data-stats-v4]',2500); await ouvrirStatsComplet(pg);
         await attendre(pg,'[data-argent-plus="prevision"]');
         let r=await lirePrev(pg,'[data-argent-plus="prevision"]');
         dit(r && r.etat==='ok' && r.jours==='19','Statistiques : la prévision est sue, « sur 19 jours lus »',r&&JSON.stringify({e:r.etat,j:r.jours}));
@@ -168,12 +175,16 @@ const attendre=(pg,sel)=>pg.waitForFunction((s)=>{ const e=document.querySelecto
         await captureEl(pg,'[data-argent-plus="cout-mois"]',`cout-mois-${suf}`);
         await pg.locator('[data-cout-vue-choix="periode"]').first().click(); await pg.waitForTimeout(300);
         // ── Ma journée : une ligne, le même centre.
-        await aller(pg,'journee','[data-argent-plus="prevision-ligne"]',2500);
-        await attendre(pg,'[data-argent-plus="prevision-ligne"]');
-        const l=await lirePrev(pg,'[data-argent-plus="prevision-ligne"]');
-        dit(l && l.centre==='70000' && /^À ce rythme, novembre finira vers 700\s€/.test(l.texte) && l.h>=44,'Ma journée : « À ce rythme, novembre finira vers 700 € » — le même centre, ≥ 44 px',l&&(l.texte+' h='+l.h));
-        dit(l && l.deb<=0,'Ma journée : rien ne déborde',l&&l.deb);
-        await captureEl(pg,'[data-argent-plus="prevision-ligne"]',`journee-ligne-${suf}`);
+        // ⛔ RETIRÉ le 17 déc. 2026 (bancs réparés, décision du coordinateur) : Aujourd'hui v4 (maquette du 9 déc.) n'a plus la ligne
+        // « À ce rythme, novembre finira vers … » (`PrevisionLigne`, rendue seulement par l'ancienne journée, src/ecrans/Comptabilite.jsx).
+        // La fonction est retirée exprès de Ma journée : on ne la remet pas. La prévision elle-même reste jugée plus haut (Statistiques).
+        // Contrôles retirés, gardés ici pour mémoire :
+        //   await aller(pg,'journee','[data-argent-plus="prevision-ligne"]',2500);
+        //   await attendre(pg,'[data-argent-plus="prevision-ligne"]');
+        //   const l=await lirePrev(pg,'[data-argent-plus="prevision-ligne"]');
+        //   dit(l && l.centre==='70000' && /^À ce rythme, novembre finira vers 700\s€/.test(l.texte) && l.h>=44,'Ma journée : « À ce rythme, novembre finira vers 700 € » — le même centre, ≥ 44 px');
+        //   dit(l && l.deb<=0,'Ma journée : rien ne déborde');
+        await aller(pg,'journee',null,1500);
         if(CAPT){ fs.mkdirSync(CAPT,{recursive:true}); await pg.screenshot({path:path.join(CAPT,`journee-${suf}.png`)}).catch(()=>{}); }
         dit(errs.length===0,'aucune erreur d’app',errs.join(' | ').slice(0,200));
         await ctx.close();
@@ -182,7 +193,7 @@ const attendre=(pg,sel)=>pg.waitForFunction((s)=>{ const e=document.querySelecto
       await essaie('B'+suf,async()=>{
         const { ctx, pg, errs }=await page(b,T,{ main:{ vinted_sale_overrides:OV_TOUS } });
         await publier(pg);
-        await aller(pg,'dashboard','[data-argent-plus="prevision"]',2500);
+        await aller(pg,'dashboard','[data-argent-plus="prevision"], [data-stats-v4]',2500); await ouvrirStatsComplet(pg);
         await attendre(pg,'[data-argent-plus="prevision"]');
         const r=await lirePrev(pg,'[data-argent-plus="prevision"]');
         dit(r && r.benef==='ok' && +r.benefC>0 && r.couv==='8/8' && /si ta marge reste la même/.test(r.texte),'prix d’achat sur 8/8 : bénéfice brut prévu, « si ta marge reste la même »',r&&(r.benef+' '+r.benefC+' '+r.couv));

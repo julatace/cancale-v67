@@ -3,6 +3,7 @@
 // `useTelephoneV4()` : vrai au téléphone (≤ 759 px, la même limite que src/natif/v4.css) — l'écran y montre SEULEMENT ce que la
 // maquette montre ; le reste d'hier passe dans la feuille du « ⋯ » (rien n'est perdu). À l'ordinateur, rien ne change.
 import React from 'react';
+import { MQ_TELEPHONE } from '../coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
 // (10 déc., budget de vitesse) La feuille de la liste (src/natif/v4-messages.css) n'est plus importée ici (ce module part au
 // démarrage, par Agir et Comptabilité) : l'écran FilsTous, chargé à la demande, l'importe et elle arrive AVEC lui. Celle d'une
 // conversation (src/natif/v4-conversation.css) se demande à l'ouverture ; `AvecCssConversationV4` attend qu'elle soit là pour
@@ -18,7 +19,7 @@ export function AvecCssConversationV4({ children }) {
   return pret ? children : null;
 }
 
-const REQUETE = '(max-width: 759px)';
+const REQUETE = MQ_TELEPHONE;
 const abonner = (fn) => { try { const m = window.matchMedia(REQUETE); m.addEventListener('change', fn); return () => m.removeEventListener('change', fn); } catch (_) { return () => {}; } };
 const lire = () => { try { return window.matchMedia(REQUETE).matches; } catch (_) { return false; } };
 export function useTelephoneV4() { return React.useSyncExternalStore(abonner, lire, () => false); }

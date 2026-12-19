@@ -9,15 +9,15 @@
 //   2. la caméra s'ouvre avec un CADRE au format des annonces (3:4), une ligne
 //      de sol et des repères : toutes les paires se photographient pareil ;
 //   3. la photo prise est rangée pour CETTE paire (`studio_photos_{N°}`) ;
-//   4. on peut la détourer ICI, dans le navigateur, sans envoi ni clé ;
-//   5. (29 oct.) et, SI le vendeur a rangé SA clé Photoroom (écran Vestiaire
-//      Collective), la détourer avec Photoroom : la photo part au serveur, qui
-//      appelle Photoroom avec SA clé (son compte paie — jamais celle de Julien,
-//      §2.9). Sans clé utilisable à lui, le bouton n'existe pas (la raison est
-//      dite une fois) et le détourage local reste.
+//   4. on peut la détourer ICI, dans le navigateur, sans envoi ni clé, posée sur SON fond (couleur, ou SON image),
+//      l'originale toujours gardée à côté.
+//   5. (18 déc., sans-cle-detourage) Le service de détourage tiers (avec la clé du vendeur) est RETIRÉ. À la première
+//      ouverture, un TUTO (src/StudioTuto.jsx) montre comment photographier l'article (angles selon sa famille) et
+//      lui fait CHOISIR : détourer ou non, et sur quel fond. Le choix est un réglage (`vrm_studio_detourage`),
+//      « Changer » le rouvre ; « Revoir le tuto » rejoue le tout.
 // ⚠️ (29 oct., revue) Une opération (détourage, rangement, retrait) est LIÉE à
 //    la paire où elle a commencé : si la personne change de paire pendant
-//    qu'elle tourne (un détourage Photoroom peut durer 20 s), le résultat est
+//    qu'elle tourne (un détourage peut durer plusieurs secondes), le résultat est
 //    rangé avec SA paire, et l'écran — qui montre une AUTRE paire — n'est pas
 //    touché. Sinon la photo de la N°42 s'affichait sous « N°43 » et se
 //    téléchargeait nommée « VRM-43 » (§5 : une photo n'est jamais rattachée à
@@ -28,7 +28,9 @@
 import { ModaleAccessible } from './natif/modaleAccessible.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ouvrirFlux, arreterFlux, cameraNative } from './atelier/camera.js';
-import { RATIO_CADRE, PHOTOS_MAX_PAR_PAIRE, recadrer, recadrerFichier, lireStudio, modifierStudio, detourerLocal } from './studioPhoto.js';
+import { RATIO_CADRE, PHOTOS_MAX_PAR_PAIRE, recadrer, recadrerFichier, lireStudio, modifierStudio, detourerSurFond } from './studioPhoto.js';
+import { lireReglage, modifierReglage, familleStudio, descriptionFond, reglageNet, REGLAGE_DEFAUT, FONDS_PRETS } from './studioDetourage.js';
+import StudioTuto from './StudioTuto.jsx';
 import { motsVendeur } from './profilVendeur.js';
 // (23 nov., lot photos-un-geste) lumière, recadrage, fond uniforme — dans la page, sans IA ni envoi (src/ameliorerPhoto.js).
 import { ameliorerDataUrl, REGLAGES_DEFAUT } from './ameliorerPhoto.js';
@@ -40,7 +42,6 @@ import { FermeAuRetourUi } from './ui/retour.jsx';   // (12 déc.) le geste reto
 const tv = (k, p) => tr(motsVendeur().nom === 'paire' ? k : k + '.art', p);
 const CLE_REGLAGES_GESTE = 'vrm_studio_un_geste';
 const lireReglagesGeste = () => { try { const v = JSON.parse(localStorage.getItem(CLE_REGLAGES_GESTE) || 'null'); return v && typeof v === 'object' ? { ...REGLAGES_DEFAUT, ...v } : { ...REGLAGES_DEFAUT }; } catch (_) { return { ...REGLAGES_DEFAUT }; } };
-import { lirePhotoroom, cleUtilisable, raisonSansPhotoroom, detourerAvecPhotoroom } from './photoroomCle.js';
 // (14 nov., proposition 102) Chaque photo prise est mesurée sur le téléphone (worker) : « floue ? » / « sombre ? »
 // s'affiche sur sa vignette et se range AVEC elle (`qualite`). Un simple avertissement : la photo est rangée quoi qu'il dise.
 import { analyserPhoto } from './qualitePhotoClient.js';
@@ -72,20 +73,22 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
   const [occupe, setOccupe] = useState('');
   const [reglagesGeste, setReglagesGeste] = useState(lireReglagesGeste);   // UN réglage pour toutes les photos (cet appareil)
   const videoRef = useRef(null), fluxRef = useRef(null), fichierRef = useRef(null);
-  // SA clé Photoroom : trois états (undefined lecture · null pas su · objet).
-  // Le bouton ne s'affiche que sur une clé LUE et utilisable.
-  const [cleP, setCleP] = useState(undefined);
-  useEffect(() => {
-    let vivant = true;
-    // Sans session (accès direct, base non cloisonnée), aucune clé n'est à lui :
-    // on ne demande rien.
-    const e = base && typeof base.entete === 'function' ? base.entete() : null;
-    if (!e || !e.Authorization) { setCleP(null); return undefined; }
-    lirePhotoroom(e).then((j) => { if (vivant) setCleP(j); });
-    return () => { vivant = false; };
-  }, [base]);
-  const avecPhotoroom = cleUtilisable(cleP);
-  const sansPhotoroom = avecPhotoroom ? null : raisonSansPhotoroom(cleP);
+  // (18 déc.) SON réglage de détourage : trois états (undefined lecture · null pas su · objet lu). Le tuto s'ouvre seul
+  // UNE fois (réglage lu, jamais vu) ; « pas su » n'ouvre rien (on ne redemande pas ce qu'on n'a pas pu lire).
+  const [reglage, setReglage] = useState(undefined);
+  const [tuto, setTuto] = useState(null);             // null · 'debut' · 'choix'
+  const [tutoEcrit, setTutoEcrit] = useState(false);
+  useEffect(() => { let vivant = true; lireReglage(base).then((r) => { if (vivant) setReglage(r); }); return () => { vivant = false; }; }, [base]);
+  useEffect(() => { if (sel && reglage && !reglage.tutoVu && tuto === null) setTuto('debut'); }, [sel, reglage]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const R = reglage || reglageNet(REGLAGE_DEFAUT);
+  const finirTuto = async (n) => {
+    setTutoEcrit(true);
+    const w = await modifierReglage(base, () => n);
+    setTutoEcrit(false);
+    setReglage(w.ok ? w.reglage : reglageNet(n));
+    setTuto(null);
+    setMsg(w.ok ? '' : tr('sp.det.reglageKo'));
+  };
   // La paire AFFICHÉE en ce moment (lue à la fin d'une opération longue).
   const selRef = useRef(sel); selRef.current = sel;
   const toujoursLa = (p) => !!(p && selRef.current && selRef.current.cle === p.cle);
@@ -165,35 +168,33 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
     ranger(await recadrerFichier(f));
   };
 
-  const detourer = async (ph) => {
-    const p = sel;
-    setOccupe('detour:' + ph.id); setMsg(tr('sp.m.detourageIci'));
-    const r = await detourerLocal(ph.img);
-    if (!r.ok) { setOccupe(''); appliquer(p, null, tr('sp.m.detourageKo', { raison: r.raison })); return; }
-    const w = await modifierStudio(base, p.cle, p.num, (l) => l.map((x) => (x.id === ph.id ? { ...x, detoure: r.img, detoureAt: new Date().toISOString() } : x)));
+  // (18 déc.) Détourer = poser l'article sur SON fond (dans ce navigateur). `liste` : une photo, ou toutes celles de
+  // l'article (un toucher). Une écriture à la fin, liée à l'article où le geste a commencé. L'original reste (`img`).
+  const detourer = async (liste) => {
+    const p = sel; const l = (Array.isArray(liste) ? liste : [liste]).filter(Boolean);
+    if (!p || !l.length || occupe) return;
+    const reg = R; const fond = descriptionFond(reg);
+    setOccupe(l.length === 1 ? 'detour:' + l[0].id : 'detour:tout');
+    const faits = new Map(); let raison = '';
+    for (let k = 0; k < l.length; k++) {
+      setMsg(l.length > 1 ? tr('sp.det.encours', { k: k + 1, n: l.length }) : tr('sp.m.detourageIci'));
+      const r = await detourerSurFond(l[k].img, reg);
+      if (r.ok) faits.set(l[k].id, r); else raison = r.raison;
+    }
+    if (!faits.size) { setOccupe(''); appliquer(p, null, tr('sp.m.detourageKo', { raison })); return; }
+    const at = new Date().toISOString();
+    const w = await modifierStudio(base, p.cle, p.num, (x) => x.map((ph) => (faits.has(ph.id) ? { ...ph, detoure: faits.get(ph.id).img, detoureAt: at, detoureFond: fond, detoureModele: faits.get(ph.id).modele, detoureChoisi: true } : ph)));
     setOccupe('');
     if (!w.ok) { appliquer(p, null, tr('sp.m.detoureeBaseKo')); return; }
-    appliquer(p, w.photos, tr('sp.m.detoureeIci'));
+    const rates = l.length - faits.size;
+    appliquer(p, w.photos, [l.length > 1 ? tr('sp.det.fait', { n: faits.size }) : tr('sp.m.detoureeIci'), rates ? tr('sp.det.rates', { n: rates }) : ''].filter(Boolean).join(' '));
   };
-  const detourerPhotoroom = async (ph) => {
-    const p = sel;
-    setOccupe('photoroom:' + ph.id); setMsg(tr('sp.m.photoroomEnCours'));
-    const r = await detourerAvecPhotoroom(base.entete(), ph.img);
-    if (!r.ok) {
-      setOccupe('');
-      // (revue) Seul un refus qui VIENT de Photoroom lui est attribué : un refus
-      // de VRM (clé pas lue, session, abonnement…) n'a rien envoyé à Photoroom.
-      appliquer(p, null, r.incertain
-        ? tr('sp.m.photoroomIncertain')
-        : r.source === 'photoroom'
-          ? tr('sp.m.photoroomRefus', { raison: r.raison })
-          : tr('sp.m.photoroomPasParti', { raison: r.raison }));
-      return;
-    }
-    const w = await modifierStudio(base, p.cle, p.num, (l) => l.map((x) => (x.id === ph.id ? { ...x, detoure: r.img, detoureAt: new Date().toISOString(), detourePar: 'photoroom' } : x)));
-    setOccupe('');
-    if (!w.ok) { appliquer(p, null, tr('sp.m.photoroomBaseKo')); return; }
-    appliquer(p, w.photos, r.cache ? tr('sp.m.photoroomCache') : tr('sp.m.photoroomFait'));
+  // Les originales ou les détourées : CE qui part sur les sites (l'extension lit `detoureChoisi`). Rien n'est effacé.
+  const choisirVersion = async (detourees) => {
+    const p = sel; if (!p || occupe) return;
+    const w = await modifierStudio(base, p.cle, p.num, (x) => x.map((ph) => (ph.detoure ? { ...ph, detoureChoisi: !!detourees } : ph)));
+    if (!w.ok) { appliquer(p, null, tr('ug.baseKo')); return; }
+    appliquer(p, w.photos, detourees ? tr('sp.det.versionDetourees') : tr('sp.det.versionOriginales'));
   };
   // (23 nov., lot photos-un-geste) AMÉLIORER EN UN GESTE : le MÊME réglage sur CHAQUE photo de la paire, dans ce
   // navigateur ; le résultat est rangé À CÔTÉ de l'original (`ameliore`), jamais à sa place. Une écriture, à la fin,
@@ -248,6 +249,9 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
           {sel && <button type="button" className={B.d} data-studio-changer="" onClick={() => { couper(); setSel(null); setMode('choix'); setMsg(''); }}>{tv('sp.changer')}</button>}
           <button type="button" aria-label={tr('sp.fermer')} data-studio-fermer="" onClick={fermer} style={{ border: 'none', background: 'transparent', color: C.muted, fontSize: 20, minWidth: 44, minHeight: 44, cursor: 'pointer' }}>✕</button>
         </div>
+        {tuto ? <StudioTuto reglage={R} famille={familleStudio(sel && sel.titre)} etapeDepart={tuto} enregistrement={tutoEcrit}
+          onFini={finirTuto} onFermer={() => setTuto(null)}/> : null}
+        {tuto ? null : <>
         <div style={{ fontSize: 13, color: C.muted, lineHeight: 1.5, marginBottom: 12 }}>
           {tv('sp.intro')}
         </div>
@@ -292,7 +296,23 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
           </div>
           {msg && <div data-studio-msg style={{ fontSize: 13, color: C.text, lineHeight: 1.5, marginBottom: 10 }}>{msg}</div>}
 
+          {/* (18 déc.) SON choix de détourage, en une ligne : ce qu'il a choisi, « Changer », « Revoir le tuto ». */}
+          <div className="vrm-studio-detourage" data-studio-reglage={reglage === undefined ? 'lecture' : reglage === null ? 'pas-su' : (R.choix || 'pas-choisi')}>
+            {R.choix === 'oui' ? <span className="vrm-studio-detourage-pastille" aria-hidden="true" style={R.fond.type === 'image' && R.image ? { backgroundImage: `url(${R.image})` } : { background: R.fond.couleur }}/> : null}
+            <span className="vrm-studio-detourage-texte">{reglage === undefined ? tr('sp.lecture') : R.choix === 'oui' ? tr('sp.det.oui', { fond: (R.fond.type === 'image' ? tr('tuto.fond.tonImage') : (FONDS_PRETS.find((f) => f.couleur === R.fond.couleur) ? tr('tuto.fond.' + FONDS_PRETS.find((f) => f.couleur === R.fond.couleur).cle) : tr('tuto.fond.libre'))) }) : R.choix === 'non' ? tr('sp.det.non') : tr('sp.det.pasChoisi')}</span>
+            <BoutonN variante="texte" indisponible={reglage === undefined || !!occupe} onClick={() => setTuto('choix')} attrs={{ 'data-studio-changer-reglage': '' }}>{R.choix ? tr('sp.det.changer') : tr('sp.det.choisir')}</BoutonN>
+            <button type="button" className="sb-lien" data-studio-revoir-tuto="" disabled={reglage === undefined || !!occupe} onClick={() => setTuto('debut')}>{tr('sp.det.revoir')}</button>
+          </div>
           <div style={{ fontSize: 13, fontWeight: 700, color: C.text, margin: '6px 0' }}>{tv('sp.photosDe', { num: sel.num })}</div>
+          {R.choix === 'oui' && Array.isArray(photos) && photos.length ? (
+            <div data-studio-detourer-tout="" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '0 0 10px' }}>
+              <BoutonN variante="teinte" icone={<Glyphe nom="image"/>} chargement={occupe === 'detour:tout'} indisponible={!!occupe && occupe !== 'detour:tout'} onClick={() => detourer(photos)}
+                attrs={{ 'data-studio-detourer-toutes': String(photos.length) }}>{tr('sp.det.tout', { n: photos.length })}</BoutonN>
+              {photos.some((x) => x.detoure) ? (photos.some((x) => x.detoure && x.detoureChoisi !== false)
+                ? <BoutonN variante="texte" indisponible={!!occupe} onClick={() => choisirVersion(false)} attrs={{ 'data-studio-version': 'originales' }}>{tr('sp.det.garderOriginales')}</BoutonN>
+                : <BoutonN variante="texte" indisponible={!!occupe} onClick={() => choisirVersion(true)} attrs={{ 'data-studio-version': 'detourees' }}>{tr('sp.det.utiliserDetourees')}</BoutonN>) : null}
+            </div>
+          ) : null}
           {Array.isArray(photos) && photos.length ? (
             <div data-ug-panneau="" data-ug-n={String(photos.length)} style={{ border: `1px solid ${C.border}`, borderRadius: 12, padding: '10px 12px', margin: '0 0 10px', background: C.card }}>
               <div style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{tr('ug.titre')}</div>
@@ -320,12 +340,11 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
                     <div style={{ display: 'flex', gap: 4, position: 'relative' }}>
                       <span style={{ position: 'absolute', left: 6, bottom: 6, zIndex: 1, maxWidth: 'calc(100% - 12px)' }}><AvisPhoto src={ph.img} qualite={ph.qualite && ph.qualite.v ? ph.qualite : null}/></span>
                       <img src={ph.img} alt={tv('sp.altPhoto', { i: i + 1, num: sel.num })} style={{ width: ph.detoure || ph.ameliore ? '50%' : '100%', aspectRatio: `${RATIO_CADRE}`, objectFit: 'cover', borderRadius: 6 }} />
-                      {ph.detoure && <img src={ph.detoure} data-studio-detoure alt={tr('sp.altDetouree')} style={{ width: '50%', aspectRatio: `${RATIO_CADRE}`, objectFit: 'contain', borderRadius: 6, background: damier }} />}
+                      {ph.detoure && <img src={ph.detoure} data-studio-detoure={ph.detoureChoisi === false ? 'pas-choisie' : 'choisie'} alt={tr('sp.altDetouree')} style={{ width: '50%', aspectRatio: `${RATIO_CADRE}`, objectFit: 'cover', borderRadius: 6, background: /^data:image\/jpe?g/.test(ph.detoure) ? C.card : damier, opacity: ph.detoureChoisi === false ? 0.55 : 1 }} />}
                       {!ph.detoure && ph.ameliore && <img src={ph.ameliore} data-ug-ameliore={ph.id} alt={tr('ug.alt')} style={{ width: '50%', aspectRatio: `${RATIO_CADRE}`, objectFit: 'cover', borderRadius: 6, border: `1px solid ${C.border}`, boxSizing: 'border-box' }} />}
                     </div>
                     <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 }}>
-                      {!ph.detoure && <button type="button" data-studio-detourer={ph.id} className={B.sp} disabled={!!occupe} onClick={() => detourer(ph)}>{occupe === 'detour:' + ph.id ? tr('sp.detourage') : tr('sp.detourer')}</button>}
-                      {!ph.detoure && avecPhotoroom && <button type="button" data-studio-photoroom={ph.id} className={B.sp} disabled={!!occupe} onClick={() => detourerPhotoroom(ph)}>{occupe === 'photoroom:' + ph.id ? tr('sp.photoroomEnCours') : tr('sp.photoroom')}</button>}
+                      <button type="button" data-studio-detourer={ph.id} className={B.sp} disabled={!!occupe} onClick={() => detourer(ph)}>{occupe === 'detour:' + ph.id ? tr('sp.detourage') : ph.detoure ? tr('sp.det.refaire') : tr('sp.detourer')}</button>
                       {/* (12 déc., republier-main) La photo qui SORT porte la marque à clé de CET article, relue sur le fichier
                           (src/studioMarque.js) ; une marque ratée ⇒ rien ne sort, et c'est dit. Jamais un fichier sans marque en silence. */}
                       <button type="button" data-studio-telecharger={ph.id} className={B.sp} disabled={!!occupe} onClick={() => telecharger(ph, i)}>{occupe === 'marque:' + ph.id ? tr('sp.marque.en') : tr('sp.telecharger')}</button>
@@ -337,10 +356,9 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
             )}
           <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.5, marginTop: 10 }}>
             <Pourquoi attrs={{ 'data-studio-note-ici': '' }}>{tr('sp.noteIci')}</Pourquoi>
-            {avecPhotoroom && <span data-studio-photoroom-note="" style={{ display: 'block', marginTop: 4 }}>{tr('sp.notePhotoroom', { fin: (cleP && cleP.fin) || '····' })}</span>}
-            {sansPhotoroom && <span data-studio-photoroom-indispo={cleP.verif} style={{ display: 'block', marginTop: 4 }}>{sansPhotoroom}</span>}
           </div>
         </>)}
+        </>}
       </div>
     </ModaleAccessible>
   );

@@ -44,7 +44,7 @@ export default {
   "popups.panne.titre": "Je n'arrive pas à joindre tes données",
   "popups.panne.serveur": "Le serveur ne répond pas.",
   "popups.panne.rienPerdu": "Rien n'est perdu",
-  "popups.panne.lecture": " : c'est la lecture qui échoue.",
+  "popups.panne.lecture": " : tes données sont à l’abri.",
   "popups.panne.vendeurLongue": "VRM est indisponible {depuis}.",
   "popups.panne.vendeurRien": "Rien à faire de ton côté : VRM s’en occupe.",
   "popups.panne.codesPlusBas": "Tes codes de retrait restent lisibles plus bas.",

@@ -9,7 +9,7 @@
 // Chaque nombre rendu porte son attribut (centimes, '' = « — ») pour le banc.
 import React from 'react';
 import { AXES_RAPPORTE, classementRapporte, phraseMoitie } from '../ceQuiRapporte.js';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Carte, Segmente as NSegmente } from '../natif/index.js';
 
 const cents = (v) => (v == null ? '' : String(Math.round(Number(v) * 100)));
@@ -22,7 +22,7 @@ export default function CeQuiRapporte({ lignes, fmt, etat }) {
   const choisir = (v) => { setAxe(v); setOuvert(null); setTout(false); try { localStorage.setItem('vrm_cr_axe', v); } catch (_) {} };
   const C = React.useMemo(() => (Array.isArray(lignes) ? classementRapporte(lignes, axe) : null), [lignes, axe]);
   const pl = (n, s, p) => `${n} ${n > 1 ? (p || s + 's') : s}`;
-  const jour = (ts) => new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  const jour = (ts) => new Date(ts).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' });
   const montant = (v) => (v == null ? '—' : fmt(v));
 
   let corps;

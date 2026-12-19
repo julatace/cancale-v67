@@ -12,12 +12,13 @@ import { Vivant as RechercheVivante } from '../LoupeVivante.jsx';
 import { FIL_RECHERCHE, memoSur, numerosDesVentes, facturesPourRecherche, motPastille, MOTIFS as MOTIFS_RECHERCHE, noterRecent, oublierRecents, demanderOuverture, requeteEmails, ventesAutresPourRecherche, annoncesEbayPourRecherche } from '../rechercheEcran.js';
 import { LogoTransporteur } from '../PastilleTransporteur.jsx';
 import { publicationColisFraiche } from '../design/carteChiffres.js';
+import { motEtatVente } from '../ventesEcran.js';   // (18 déc., chasse-defauts-suite) l'état d'une vente : les mots de Ventes
 import { redirigerOnglet } from '../navigationTache.js';
 import { CLE_STOCK_IMPORTE } from '../importStockCles.js';
 import { importeesPourRecherche } from '../stockImporteVue.js';
 import { LogoSite } from '../SelecteurSites.jsx';
 import { actionsPour } from '../annulerCommandes.js';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { rechercheParNumero, lbcAnnulee, commandeEbayEngagee } from '../App.jsx';   // (12 déc., une-verite) les actions d'un N° VENDU
 import { C, CARRIERS, DEMANDE_EBAY_CIBLE, DEMANDE_STOCK_CHERCHE, FermeAuRetour, Icon, ONGLETS_DEPLACES, PROFIL_VENDEUR, PhotoVinted, Pourquoi, _acctCache, aLaDemande, archiveNumeros, carrierKey, casesDe, cleNum, comptesRecherche, demanderVue, dimsMeuble, etapeAchat, etapeVente, graviteCases, lireStockImporte, load, meubleACases, nomCase, normalizePlan, numEbayLu, numLigneEbay, numeroLbcIdentite, orderPhoto, ouvrirAtelier, poserCible, prefixeNumeros, prixCourt, vendActuel } from '../App.jsx';
 
@@ -139,7 +140,7 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
         const total = trouve ? GROUPES_LOUPE.reduce((n,[t])=>n+groupe(t).length,0) + exactes.length + listeMails.length : 0;
         const shipDoneGs = load('vinted_ship_done', {}) || {};
         const posteMain = (o) => !!(o && shipDoneGs[String(o.transaction_id)]);
-        const jourCourt = (d) => { const t = new Date(d); return isNaN(t.getTime()) ? '' : t.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); };
+        const jourCourt = (d) => { const t = new Date(d); return isNaN(t.getTime()) ? '' : t.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); };
         const nomCompteGs = (uid) => { const a = (vintedAccounts || []).find(x => String(x.vinted_user_id) === String(uid)); if (!a) return ''; const labels = load('vinted_account_labels', {}) || {}; return labels[a.vinted_user_id] || a.login || ''; };
         const numBadge=(n)=> <span className="vrm-recherche-num" style={{flexShrink:0,minWidth:26,height:26,borderRadius:12,background:C.accent,color:C.onAccent,fontSize:12,fontWeight:700,display:'flex',alignItems:'center',justifyContent:'center',padding:'0 5px'}}>{n?`N°${n}`:'—'}</span>;
         const thumb=(src,fb)=> <div style={{width:44,height:44,borderRadius:12,background:C.border,flexShrink:0,overflow:'hidden',display:'flex',alignItems:'center',justifyContent:'center'}}>{src?<PhotoVinted src={src} alt="" loading="lazy" decoding="async" style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<span style={{fontSize:20,display:'flex'}}>{fb||<Icon name="image" size={18} style={{color:C.muted,opacity:.55}}/>}</span>}</div>;
@@ -232,7 +233,7 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
             titre = e.titre || `Facture ${e.facture}`;
             info = [`Facture ${e.facture}`, e.x && e.x.pro ? 'Pro' : '', e.date ? jourCourt(e.date) : '', e.montants[0] ? prixCourt(e.montants[0] / 100) : ''].filter(Boolean).join(' · ');
           } else {
-            etat = type==='vente' ? etapeVente(o, { poste: posteMain }).label : type==='achat' ? etapeAchat(o, null).label : ({ available:'À retirer', retour:'Reparti', delivered:'Retiré' }[c.status] || (c.lieu ? String(c.lieu).split(',')[0] : (c.carrier || '')));
+            etat = type==='vente' ? motEtatVente(etapeVente(o, { poste: posteMain }).label) : type==='achat' ? etapeAchat(o, null).label : ({ available:'À retirer', retour:'Reparti', delivered:'Retiré' }[c.status] || (c.lieu ? String(c.lieu).split(',')[0] : (c.carrier || '')));
             vignette = type === 'colis' ? thumb(null, <LogoTransporteur cle={carrierKey(c.carrier || '')} taille={26} repli={<Icon name="box" size={18} style={{color:C.muted}}/>}/>) : thumb(e.photo || (o ? orderPhoto(o) : null));
             titre = e.titre || (type==='colis' ? (c.carrier ? `Colis ${(CARRIERS[carrierKey(c.carrier)] || {}).name || c.carrier}` : 'Colis') : '(sans titre)');   // (24 nov., parcours iPhone) le NOM du transporteur, jamais son identifiant (« Colis mondial_relay »)
             info = [etat, e.numero ? `N°${e.numero}` : '', e.date ? jourCourt(e.date) : '', type !== 'colis' && e.montants && e.montants[0] ? prixCourt(e.montants[0] / 100) : ''].filter(Boolean).join(' · ');

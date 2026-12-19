@@ -6,7 +6,7 @@
 // Props : entrees (undefined · null · [e]) ; lu (la ligne du « lu », null = pas su) ; types [{ id, titre }] ; nomType(f) ;
 // etatTexte(e) ; quand(t) ; heure(t) ; majLe ; onRafraichir ; onOuvrir(e) ; onMarquerLues([e]) ; estLue(e, lu) ; icone(e) ; haut ; Icon.
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr, localeCourante } from '../../i18n/index.js';
 import { TableauTravail } from '../TableauTravail.jsx';
 
 const JOUR = 86400000;
@@ -15,7 +15,7 @@ const JOUR = 86400000;
 export const siteNotif = (url) => { const u = String(url || '').toLowerCase();
   if (/leboncoin|lbc/.test(u)) return 'leboncoin'; if (/ebay/.test(u)) return 'ebay'; if (/vestiaire|(^|[=&_])vc[_&=]/.test(u)) return 'vestiaire'; if (/vinted/.test(u)) return 'vinted'; return 'aucun'; };
 const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
-const dateHeure = (t) => { try { return new Date(t).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+const dateHeure = (t) => { try { return new Date(t).toLocaleString(localeCourante(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
 
 export default function NotificationsTableau({ entrees, lu = null, types = [], nomType = (f) => f, etatTexte = () => '', majLe, onRafraichir = null,
   onOuvrir, onMarquerLues = null, estLue = () => true, icone = () => null, haut = null, Icon = null }) {

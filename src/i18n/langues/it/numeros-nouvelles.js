@@ -1,6 +1,5 @@
 // it · Nuovi annunci senza numero (15 nov.) — fonte: fr/numeros-nouvelles.js.
 export default {
-  "nn.notif.sneakers": {"one": "{n} nuovo paio numerato", "other": "{n} nuove paia numerate"},
   "nn.notif.autre": {"one": "{n} nuovo articolo numerato", "other": "{n} nuovi articoli numerati"},
   "nn.notif.geste": "scrivili sulle loro scatole",
   "nn.job.detail": "Scrivili sulle loro scatole, poi «Scritto»",

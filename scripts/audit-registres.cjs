@@ -140,7 +140,7 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     venteHorsPlanUid: () => false,
     // (9 nov., suites serveur) `compteEcarte` = `compteEcarteRegle(…, reglePlanCourante())` : règle « pas sue » ⇒ rien bridé.
     venteHorsPlan: () => false, reglePlanCourante: () => null };
-  if (V) Object.assign(ctx, { vcVenteAnnulee: V.vcVenteAnnulee, montantRecuVc: V.montantRecuVc, dateVersementVc: V.dateVersementVc, etapeMotVc: V.etapeMotVc, dateVenteVc: V.dateVenteVc });
+  if (V) Object.assign(ctx, { vcVenteAnnulee: V.vcVenteAnnulee, montantRecuVc: V.montantRecuVc, caBrutVc: V.caBrutVc, dateVersementVc: V.dateVersementVc, etapeMotVc: V.etapeMotVc, dateVenteVc: V.dateVenteVc });
   vm.createContext(ctx);
   const absents = [];
   for (const n of NOMS) { const t = extraire(APP, n); if (!t) { absents.push(n); continue; } try { vm.runInContext(t.replace(/^const /, 'var ') + `\n;this.${n} = ${n};`, ctx); } catch (e) { absents.push(n + ' (' + e.message + ')'); } }
@@ -172,7 +172,7 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     { orderId: 'E2', orderPaymentStatus: 'PAID', creationDate: D(10, 8), paymentSummary: { totalDueSeller: { value: '55.00', currency: 'EUR' } }, lineItems: [{ title: 'eBay frais pas lus' }], _compte: 'eb1' },
   ];
   const vestiaire = [
-    { id: 'C1', etat: 'payout done', montant: { valeur: 120, cle: 'sellerEarning', devise: 'EUR' }, verseLe: D(10, 9), date: D(10, 1), compte: 'vc1' },
+    { id: 'C1', etat: 'payout done', montant: { valeur: 120, cle: 'sellerEarning', devise: 'EUR' }, prixVente: { valeur: 140, cle: 'sellerPrice', devise: 'EUR' }, verseLe: D(10, 9), date: D(10, 1), compte: 'vc1' },
     { id: 'C2', etat: 'payout done', montant: { valeur: 90, cle: 'price', devise: 'EUR' }, verseLe: D(10, 9), date: D(10, 1), compte: 'vc1' },
   ];
   const excluAutre = (p, v) => p === 'leboncoin' && String(v.account || '').endsWith(':X');
@@ -197,17 +197,18 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(![nov, an].some((R) => ids(R).includes('lbc:L2')), 'R3 · compte Leboncoin écarté : nulle part');
   dit(ids(nov).includes('lbc:L1') && nov.lignes.find((l) => l.id === 'lbc:L1').montant === 40, 'Leboncoin : datée au jour de la vente, au prix final (40 €)');
   const e1 = nov.lignes.find((l) => l.id === 'ebay:E1'), e2 = nov.lignes.find((l) => l.id === 'ebay:E2');
-  dit(!!e1 && e1.montant === 70.5, 'R4 · eBay au montant REÇU (80 − 9,50)', e1 && String(e1.montant));
+  // (18 déc., décision de Julien — B1) La recette = le PRIX DE VENTE ; les frais eBay sont une charge, dite à côté.
+  dit(!!e1 && e1.montant === 80 && e1.frais === 9.5, 'R4 · eBay au PRIX DE VENTE (80), frais 9,50 à côté', e1 && String(e1.montant));
   dit(!!e2 && e2.montant === null, 'R4 · eBay aux frais pas lus : une ligne SANS montant (jamais 0 €)', e2 && String(e2.montant));
   const v5 = nov.lignes.find((l) => l.id === 'vinted:9005');
   dit(!!v5 && v5.montant === null, 'R4 · Vinted au prix illisible : une ligne sans montant', v5 && String(v5.montant));
-  dit(ids(nov).includes('vestiaire:C1') && !ids(nov).includes('vestiaire:C2'), 'R4 · Vestiaire : au montant sûr seulement');
+  dit(ids(nov).includes('vestiaire:C1') && nov.lignes.find((l) => l.id === 'vestiaire:C1').montant === 140 && !ids(nov).includes('vestiaire:C2'), 'R4 · Vestiaire : au montant sûr seulement, au prix de vente (140, versé 120)');
   dit(nov.sansMontant === 2 && nov.complet === false, 'R4 · « N lignes sans montant » et total « au moins »', `${nov.sansMontant} · complet=${nov.complet}`);
   dit(M.resumeRegistre(nov).some(([k, v]) => k === 'Total' && /^au moins /.test(v)), 'R4 · le résumé dit « au moins »');
   dit(nov.lignes.find((l) => l.id === 'vinted:9002').num === '41' && nov.lignes.find((l) => l.id === 'vinted:9008').num === '42', 'R5 · même titre, deux N° : chacun le sien, par identité');
   dit(!ids(nov).includes('vinted:9006'), 'une vente pas finalisée n’est pas une recette');
   const somme = (R) => R.lignes.reduce((s, l) => s + (l.montant == null ? 0 : Math.round(l.montant * 100)), 0);
-  dit(Math.round(nov.total * 100) === somme(nov) && somme(nov) === 5000 + 6000 + 6000 + 4000 + 7050 + 12000, 'R6 · total = somme des lignes (au centime)', String(nov.total));
+  dit(Math.round(nov.total * 100) === somme(nov) && somme(nov) === 5000 + 6000 + 6000 + 4000 + 8000 + 14000, 'R6 · total = somme des lignes (au centime)', String(nov.total));
   dit(Math.round(an.total * 100) === somme(nov) + 3000 && an.n === nov.n + oct.n, 'R6 · l’année = ses mois', `${an.total} · ${an.n}`);
   const tri = nov.lignes.map((l) => l.ts); dit(tri.every((t, i) => i === 0 || t == null || tri[i - 1] == null || tri[i - 1] <= t), 'chronologique');
 

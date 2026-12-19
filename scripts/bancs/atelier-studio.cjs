@@ -40,7 +40,7 @@ const MUTATIONS = {
   // (12 déc., studio-qualite) l'arrêt passe par `arreterFlux` ; plus aucun guide : un guide remis DOIT rougir.
   'camera-vivante': ['src/atelier/Studio.jsx', 'const f = refFlux.current; refFlux.current = null; arreterFlux(f); if (refVideo.current) refVideo.current.srcObject = null; };', 'const f = refFlux.current; refFlux.current = null; void f; if (refVideo.current) refVideo.current.srcObject = null; };'],
   'guide-remis': ['src/atelier/Studio.jsx', '<div className="stu-cadre" data-stu-cadre="" data-stu-cadre-mode={mode}>', '<div className="stu-cadre" data-stu-cadre="" data-stu-cadre-mode={mode}><svg className="pg-cadre" data-pg-cadre="semelle"><path d="M0 0"/></svg>'],
-  'reduit-ignore': ['src/atelier/Studio.jsx', 'export function Gravure({ poses, total, numero, fini, onFini }) {\n  const reduit = mouvementReduit();', 'export function Gravure({ poses, total, numero, fini, onFini }) {\n  const reduit = false;'],
+  'reduit-ignore': ['src/atelier/Studio.jsx', 'export function Gravure({ poses, total, numero, fini, onFini, attente = \'\' }) {\n  const reduit = mouvementReduit();', 'export function Gravure({ poses, total, numero, fini, onFini, attente = \'\' }) {\n  const reduit = false;'],
 };
 
 function construire(mutation) {

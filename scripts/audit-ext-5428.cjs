@@ -109,6 +109,8 @@ async function regles({ moder = MODER, courbe = COURBE, direct = DIRECT } = {}) 
 
 // ── E. LE VRAI background.js ──────────────────────────────────────────────────
 async function fond(src) {
+  // 17 déc. : l'alerte de modération est retirée (drapeau faux) ; sa mécanique dormante est jugée drapeau remis à vrai.
+  src = require('./_moderation-dormante.cjs').avecAlerteModeration(src);
   if (!process.env.AUDIT_MUET) console.log('\nE · le vrai background.js (vm) — ' + path.basename(path.dirname(src)) + '/' + path.basename(src));
   const { faireFond } = require('./_fond-vm.cjs');
   const UID = '111';

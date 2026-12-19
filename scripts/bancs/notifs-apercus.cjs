@@ -25,7 +25,9 @@ const imp = (f) => import('file://' + path.join(R, f));
   const DV = await imp('api/_lib/double-vente.js');
   const TR = await imp('api/_lib/transporteurs.js');
   const SC = await imp('api/_lib/suivi-colis.js');
-  const dv = DV.notificationDoubleVente([{ numero: '124', plateforme: 'leboncoin', annonces: [{ id: '1' }] }], 'Nike Air Max 90 taille 42', { venduSur: 'vinted' });
+  // (18 déc., vendue-retirer-partout) la notification « Vendu : N° · à retirer sur … » : sa VRAIE fabrique (api/_lib/vendu-retirer.js).
+  const VR = await imp('api/_lib/vendu-retirer.js'); const RED = await imp('api/_lib/notif-redaction.js'); void DV;
+  const dv = VR.notifVenduRetirer(VR.planVenduRetirer({ numeros: ['124'], venduSur: 'vinted', ailleurs: { leboncoin: new Map([['124', [{ id: '1000000124' }]]]) } }), { titre: 'Nike Air Max 90 taille 42', rediger: (r) => RED.rediger(r) });
   const brut = [
     ['Ventes', 'vente', A.texteVendu({ article: 'Nike Air Max 90 taille 42', prix: '65.00', compte: 'boutique_camille' }), 'Voir la vente', true],
     ['Double vente', 'doublevente', { title: dv.title || dv.titre, body: dv.body || dv.corps }, 'Retirer l’annonce'],

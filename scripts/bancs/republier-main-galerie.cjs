@@ -15,7 +15,10 @@
 //       « Réessayer » ; le plein n'est jamais éteint sans issue ; un toucher enregistre les 5 vérifiées ;
 //    G4 le suivi de la publication : photos (fait, N dans la galerie) → ancienne → créer → nouvelle annonce « en attente
 //       de lecture », dit honnêtement (jamais « publiée » sans preuve) ;
-//    G5 un seul plein visible, rien ne déborde à 390, aucune erreur de page.
+//    G5 un seul plein visible, rien ne déborde à 390, aucune erreur de page ;
+//    G6 (18 déc., revue d'accompagnement) le téléphone refuse TOUT partage, même une photo : l'écran le dit en 8 mots au plus
+//       ET nomme son geste (télécharger) ; le PLEIN devient « Télécharger plutôt » (44 px, jamais « 1 à 1 » refusé encore, un seul
+//       bouton) ; un toucher range les photos (photosAt).
 //  §6.1 : sur origin/main (avant), G1 (titre ⇒ pas enregistrable, pas d'état « galerie »), G2 (bloqué sur 6), G3 (plein
 //  éteint) et G4 (aucun suivi) sont rouges.
 // ════════════════════════════════════════════════════════════════════════════
@@ -254,7 +257,7 @@ const toucher = async (pg, F) => { const l = pg.locator(`${F} [data-rg-pied] [da
 (async () => {
   const b = await lancer(pw, { executablePath: CHROMIUM, args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   const vp = { width: 390, height: 844 };
-  const SC = (process.env.SCENARIOS || 'g1,g2,g3').split(',');
+  const SC = (process.env.SCENARIOS || 'g1,g2,g3,g6').split(',');
   try {
     for (const sombre of (process.env.THEMES || 'clair,sombre').split(',').map((x) => x === 'sombre')) for (const sc of SC) {
       const T = `${sc} 390 ${sombre ? 'sombre' : 'clair'}`;
@@ -263,6 +266,7 @@ const toucher = async (pg, F) => { const l = pg.locator(`${F} [data-rg-pied] [da
       console.log('── ' + T + (estWebkit ? ' (WebKit)' : ' (Chromium)'));
       const { ctx, pg, errs } = await contexte(b, vp, sombre, null);
       if (sc === 'g2') await pg.addInitScript(() => { window.__iosMax = 4; });
+      if (sc === 'g6') await pg.addInitScript(() => { window.__iosMax = 0; });   // tout partage refusé, même une seule photo
       if (sc === 'g3') await pg.addInitScript(() => { window.__rateesVerif = [3, 4]; });   // le 3e appel et sa reprise ratés : UNE photo (laquelle dépend de l'ordre des relectures, lu ci-dessous)
       try {
         const F = await ouvrir(pg, 9210);
@@ -292,44 +296,37 @@ const toucher = async (pg, F) => { const l = pg.locator(`${F} [data-rg-pied] [da
           dit(tu.length === 6 && tu.every((x) => x === '1'), `G1 ${T} chaque miniature dit « Dans ta galerie »`, tu);
           await pg.waitForTimeout(400);
           await pg.screenshot({ path: cap('2-galerie') });
-          // G4 le suivi : à l'étape « C'est republié ».
-          await clic(pg, `${F} [data-main-aller="fini"]`); await pg.waitForTimeout(500);
-          const sv = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgm-suivi]`); if (!x || x.getBoundingClientRect().height === 0) return null; return [...x.querySelectorAll('[data-rgm-suivi-pas]')].map((p) => ({ k: p.getAttribute('data-rgm-suivi-pas'), e: p.getAttribute('data-rgm-suivi-etat'), t: p.textContent.trim() })); }, F);
+          // G4 le suivi. (18 déc., republier-main-simple) L'écran simple EST le suivi : trois rangées prouvées, toujours visibles
+          // (plus d'étape « C'est republié » à ouvrir). Photos faites ; l'ancienne et la nouvelle dites honnêtement.
+          const lireSuivi = () => pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgm-suivi]`); if (!x || x.getBoundingClientRect().height === 0) return null; return [...x.querySelectorAll('[data-rgm-suivi-pas]')].map((p) => ({ k: p.getAttribute('data-rgm-suivi-pas'), e: p.getAttribute('data-rgm-suivi-etat'), ici: p.getAttribute('data-rgm-suivi-ici') === '1', icone: (p.querySelector('[data-rgm-suivi-icone]') || { getAttribute: () => null }).getAttribute('data-rgm-suivi-icone'), t: p.textContent.trim() })); }, F);
+          const sv = await lireSuivi();
           const pas = (k) => (sv || []).find((x) => x.k === k) || {};
-          dit(!!sv && sv.length >= 3 && pas('photos').e === 'fait' && /6/.test(pas('photos').t || '') && ['attente', 'a-faire'].includes(pas('nouvelle').e) && (pas('nouvelle').t || '').length > 10 && ['a-faire', 'ouvert'].includes(pas('ancienne').e), `G4 ${T} le suivi : photos faites (6), l’ancienne et la nouvelle annonce dites honnêtement (à faire / en attente de lecture, jamais « publiée » sans preuve)`, sv);
+          // « (6) » : le compte n'est plus écrit sur la rangée (« Photos enregistrées », une phrase) — la rangée rouvre ses 6 photos,
+          // chacune « Dans ta galerie » (jugé sur la grille rouverte, plus fort qu'un chiffre dans un texte).
+          await clic(pg, `${F} [data-rgs-voir-photos="0"]`); await pg.waitForTimeout(400);
+          const rouv = await pg.evaluate((f) => { const s = document.querySelector(`${f} [data-main-section="photos"]`); return s && !s.hidden ? [...s.querySelectorAll('[data-rgm-tuile]')].filter((t) => t.getBoundingClientRect().height > 0 && t.getAttribute('data-rgm-tuile-galerie') === '1').length : 0; }, F);
+          await clic(pg, `${F} [data-rgs-voir-photos="1"]`); await pg.waitForTimeout(300);
+          dit(!!sv && sv.length === 3 && pas('photos').e === 'fait' && rouv === 6 && ['ouvert', 'a-faire'].includes(pas('ancienne').e) && pas('nouvelle').e === 'a-faire', `G4 ${T} le suivi : photos faites (les 6 rouvertes, « dans ta galerie »), l’ancienne et la nouvelle dites honnêtement (à faire, jamais « publiée » sans preuve)`, { sv, rouv });
           dit((await pleinsVus(pg, F)).length <= 1, `G5 ${T} un seul plein au suivi`, await pleinsVus(pg, F));
-          // R2 (16 déc., revue de « Étape 4 sur 4 · Fini » avec 3 cases ouvertes) la barre suit la liste (pleine dans l'ordre, sur
-          // preuve), le titre dit l'état vrai (jamais « Fini » sans la nouvelle annonce relue), « pas encore lue » dit UNE fois.
-          const r2 = await pg.evaluate((f) => { const x = document.querySelector(f); if (!x) return null;
-            const traits = [...x.querySelectorAll('.rg3-traits [data-rg-trait]')].map((t) => t.getAttribute('data-rg-trait'));
-            const nom = x.querySelector('[data-rg3-ici]');
-            const fin = x.querySelector('[data-rg-fin]');
-            const txt = x.innerText;
-            const rang = x.querySelector('[data-rg3-rang]'); const sec = x.querySelector('[data-main-section="fini"]');
-            const lien = x.querySelector('[data-rgm-suivi-ouvrir]'); const lr = lien ? lien.getBoundingClientRect() : null;
-            return { traits, titre: nom ? nom.textContent.trim() : null, prouve: nom ? nom.getAttribute('data-rg3-prouve') : null,
-              rang: rang ? rang.getAttribute('data-rg3-rang') : null, sousTitre: sec ? !!sec.querySelector('h3') : null,
-              lien: lien ? { k: lien.getAttribute('data-rgm-suivi-ouvrir'), href: lien.getAttribute('href'), h: Math.round(lr.height), n: x.querySelectorAll('[data-rgm-suivi-ouvrir]').length } : null,
-              finTexte: fin ? fin.textContent.trim() : null, aucune: !!x.querySelector('[data-main-aucun-candidat]'),
-              pasEncore: (txt.match(/pas encore (?:lue|vue)|aucune nouvelle annonce/gi) || []).length }; }, F);
-          const pleins = r2 ? r2.traits.filter((t) => t === 'fait').length : -1;
-          dit(r2 && pleins === 1 && r2.traits[0] === 'fait' && r2.traits[r2.traits.length - 1] !== 'fait' && r2.titre && !/^fini$/i.test(r2.titre) && !r2.prouve,
-            `R2 ${T} la barre : 1 trait plein (photos prouvées), le titre « ${r2 && r2.titre} » (pas « Fini »)`, r2);
-          // (revue 2) le titre et le rang nomment la PREMIÈRE rangée non prouvée (l'ancienne annonce, encore en ligne), dans l'ordre du guide.
-          dit(r2 && r2.rang === '2' && /ancienne annonce/i.test(r2.titre || '') && r2.sousTitre === false, `R2 ${T} « Étape 2 sur 4 · ${r2 && r2.titre} » : la 1re rangée non prouvée, sans sous-titre redondant`, r2);
-          // (revue 3) le trait à mi-teinte est celui de l'étape nommée (2), les suivants vides ; la rangée en cours ouvre l'ancienne annonce.
-          dit(r2 && r2.traits.join(',') === 'fait,ici,apres,apres', `R2 ${T} la barre : 1 plein, le 2 à mi-teinte, 3 et 4 vides`, r2 && r2.traits);
-          dit(r2 && r2.lien && r2.lien.n === 1 && r2.lien.k === 'ancienne' && /^https:\/\/www\.vinted\.fr\/items\/\d+$/.test(r2.lien.href) && r2.lien.h >= 44, `R4 ${T} la rangée en cours (l'ancienne annonce) se touche et l'ouvre sur Vinted`, r2 && r2.lien);
-          dit(r2 && !r2.finTexte && !r2.aucune && r2.pasEncore === 1, `R2 ${T} « pas encore lue » dit une fois, sur la rangée du suivi`, r2);
+          // R2 (16 déc., revue de « Étape 4 sur 4 · Fini » avec 3 cases ouvertes). Retiré le 18 déc. (republier-main-simple) : la
+          // barre de traits et le titre « Étape N sur 4 » — elles DOUBLAIENT la liste (Julien : « fais des choses simples »).
+          // L'intention reste exigée sur la liste elle-même : pleine dans l'ordre, sur preuve ; la rangée « ici » est la PREMIÈRE
+          // non prouvée (l'ancienne, encore en ligne) ; fait = coche, ici = anneau, après = rond vide ; jamais « fait » sans preuve.
+          dit(sv && sv.map((x) => x.icone).join(',') === 'coche,anneau,vide' && pas('ancienne').ici && !pas('photos').ici && !pas('nouvelle').ici && sv.filter((x) => x.e === 'fait').length === 1,
+            `R2 ${T} la liste : photos ✓ (prouvées), l’ancienne « ici » (anneau), la nouvelle à venir (rond vide)`, sv);
+          // R4 : le geste du pas en cours (l'ancienne annonce) l'ouvre sur Vinted — UN lien vers elle, au doigt.
+          const r4 = await pg.evaluate((f) => { const l = [...document.querySelectorAll(`${f} [data-rg-ouvrir-ancienne]`)].filter((x) => x.getBoundingClientRect().height > 0); const r = l[0] && l[0].getBoundingClientRect(); return l.length ? { n: l.length, href: l[0].getAttribute('href'), h: Math.round(r.height) } : null; }, F);
+          dit(r4 && r4.n === 1 && /^https:\/\/www\.vinted\.fr\/items\/\d+$/.test(r4.href) && r4.h >= 44, `R4 ${T} le pas en cours (l'ancienne annonce) s’ouvre sur Vinted d’un toucher`, r4);
           await pg.waitForTimeout(500);
           await pg.screenshot({ path: cap('3-suivi') });
-          // Il ouvre Vinted pour créer la nouvelle : le suivi passe à « en attente de lecture » (honnête : pas encore relue).
+          // Il a supprimé l'ancienne (SON « C'est fait »), il ouvre Vinted pour créer la nouvelle : « pas encore vue », dit UNE fois
+          // (honnête : pas encore relue), jamais « publiée ».
           ctx.on('page', (p) => { p.close().catch(() => {}); });
-          await clic(pg, `${F} [data-main-aller="creer"]`); await pg.waitForTimeout(300);
+          await clic(pg, `${F} [data-rgm-moi]`); await pg.waitForTimeout(500);
           await clic(pg, `${F} [data-main-ouvrir-vinted]`); await pg.waitForTimeout(600);
-          await clic(pg, `${F} [data-main-aller="fini"]`); await pg.waitForTimeout(500);
-          const sv2 = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgm-suivi]`); return x ? Object.fromEntries([...x.querySelectorAll('[data-rgm-suivi-pas]')].map((p) => [p.getAttribute('data-rgm-suivi-pas'), { e: p.getAttribute('data-rgm-suivi-etat'), t: p.textContent.trim() }])) : null; }, F);
-          dit(sv2 && sv2.creer && sv2.creer.e === 'ouvert' && sv2.nouvelle && sv2.nouvelle.e === 'attente' && /pas encore lue/i.test(sv2.nouvelle.t), `G4 ${T} Vinted ouvert : « Nouvelle annonce · à publier », la nouvelle « pas encore lue »`, sv2);
+          const sv2 = Object.fromEntries(((await lireSuivi()) || []).map((x) => [x.k, x]));
+          const pasEncore = await pg.evaluate((f) => ((document.querySelector(f) || { innerText: '' }).innerText.match(/pas encore (?:lue|vue)|aucune nouvelle annonce/gi) || []).length, F);
+          dit(sv2.ancienne && sv2.ancienne.e === 'fait' && sv2.nouvelle && sv2.nouvelle.e === 'ouvert' && sv2.nouvelle.ici && pasEncore === 1 && !!(await pg.$(`${F} [data-rgs-pas-vue]`)) && !(await pg.$(`${F} [data-rg-fin="fait"]`)), `G4 ${T} Vinted ouvert : « Publie la nouvelle » en cours, « pas encore vue » dit une fois, jamais publiée sans preuve`, { sv2, pasEncore });
           await pg.screenshot({ path: cap('4-attente') });
         } else if (sc === 'g2') {
           let n = 0; const vus = [];
@@ -348,6 +345,21 @@ const toucher = async (pg, F) => { const l = pg.locator(`${F} [data-rg-pied] [da
           const s2 = await suivi(pg);
           dit(!!(s2 && s2.photosAt), `G2 ${T} enregistrées (photosAt) une fois TOUTES passées`, s2 && { photosAt: !!s2.photosAt });
           await pg.screenshot({ path: cap('2-fini') });
+        } else if (sc === 'g6') {
+          let n = 0;
+          for (; n < 8 && !(await pg.$(`${F} [data-rgm-galerie="erreur"]`)); n++) { const p = await plein(pg, F); if (!p || p.dis) break; await toucher(pg, F); }
+          await pg.waitForTimeout(300);
+          const err = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgm-galerie="erreur"]`); const b = document.querySelector(`${f} [data-rgm-telecharger]`);
+            const t = x ? x.textContent.trim() : ''; return { t, mots: t.split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length, b: b && b.getBoundingClientRect().height > 0 ? Math.round(b.getBoundingClientRect().height) : 0 }; }, F);
+          // Le geste est NOMMÉ dans la phrase : le mot de « Télécharger plutôt » (sa racine, dans la langue de l'écran) y figure.
+          const racine = await pg.evaluate((f) => { const b = document.querySelector(`${f} [data-rgm-telecharger]`); return b ? b.textContent.trim().split(/\s+/)[0].slice(0, 7).toLowerCase() : ''; }, F);
+          dit(!!err.t && err.mots <= 8 && !!racine && err.t.toLowerCase().includes(racine), `G6 ${T} partage refusé : l'écran le dit en ${err.mots} mots ET nomme le geste (« ${racine}… »)`, { err, racine, touchers: n });
+          const pl6 = await pleinsVus(pg, F); const tl = await pg.$$eval(`${F} [data-rgm-telecharger]`, (l) => l.filter((x) => x.getBoundingClientRect().height > 0).map((x) => ({ plein: !!x.closest('[data-rg-pied]'), t: x.textContent.trim() })));
+          dit(err.b >= 44 && tl.length === 1 && tl[0].plein && pl6.length === 1, `G6 ${T} le plein DEVIENT « Télécharger plutôt » (${err.b} px), un seul bouton pour ce geste`, { err, tl, pl6 });
+          await pg.screenshot({ path: cap('1-refuse') });
+          await pg.locator(`${F} [data-rgm-telecharger]`).first().click({ timeout: 5000 }).catch(() => {});
+          const s6 = await attendre(pg, () => { try { const r = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210']; return r && r.photosAt ? r : null; } catch (_) { return null; } }, 8000);
+          dit(!!(s6 && s6.photosAt), `G6 ${T} un toucher sur « Télécharger plutôt » range ses photos (photosAt)`, s6 && { photosAt: !!s6.photosAt });
         } else if (sc === 'g3') {
           const ko = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgm-recap-ko]`); const tt = document.querySelector(`${f} [data-rgm-prep] [data-rgm-titre]`); return x ? { titre: tt ? tt.textContent.trim() : '', refaire: !!x.querySelector('[data-rgm-refaire]'), laquelle: x.getAttribute('data-rgm-echecs-nums') } : null; }, F);
           const kE = avant.prep && Array.isArray(avant.prep.tuiles) ? avant.prep.tuiles.indexOf('echec') : -1, nE = kE + 1;

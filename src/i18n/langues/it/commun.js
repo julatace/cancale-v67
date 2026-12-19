@@ -9,7 +9,7 @@ export default {
   "commun.actionsEcran": "Azioni di questa schermata",
   "commun.impossibleChargerCes": "Impossibile caricare questi dati",
   // ── App.jsx + ecrans/FilsTous.jsx + ecrans/MessagesLeboncoin.jsx + BilanSynchronisation.jsx + SynchronisationVinted.jsx + OffresAuto.jsx + ActionsClaires.jsx + composants/EtatPanne.jsx + composants/ChampRecherche.jsx + composants/Illustration.jsx
-  "commun.jeAiPu": "Non ho potuto leggere i tuoi account Vinted — non è «nessun account collegato».",
+  "commun.jeAiPu": "Account Vinted non disponibili per ora. Nulla è perso.",
   "commun.aucunCompteVinted": "Nessun account Vinted collegato",
   "commun.relierCompte": "Collega un account",
   "commun.dicterRecherche": "Detta la ricerca",
@@ -27,10 +27,10 @@ export default {
   "commun.verifie2": "Verificato",
   "commun.resteJour": " · il resto è aggiornato.",
   // (15 déc., revue parfaite C) EtatPanne et « Revoir l’accueil des comptes reliés » passent par tr()
-  "panne.passu": "{quoi}: non noto per ora.",
-  "panne.cetteLecture": "Questa lettura",
-  "panne.sansRaison": "La lettura non ha risposto.",
-  "panne.enCours": "Lettura in corso…",
+  "panne.passu": "{quoi}: caricamento non riuscito.",
+  "panne.cetteLecture": "Questo contenuto",
+  "panne.sansRaison": "Il server non ha risposto.",
+  "panne.enCours": "Caricamento…",
   "cnx.revoirAccueil": "Rivedi l’accoglienza degli account collegati",
   "reglages.statut.local": "Solo su questo dispositivo",
   "reglages.statut.lectureSeule": "Senza abbonamento: per ora non si salva nulla",

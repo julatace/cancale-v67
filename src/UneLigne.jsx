@@ -8,6 +8,7 @@
 //  phrase, raccourcie à l'affichage seulement.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { MQ_TELEPHONE } from './coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
 import { rafraichirDrapeaux } from './drapeauxRacine.js';
 
 const SEPARATEURS_FIN = /[\s·,:;—–-]+$/u;
@@ -22,7 +23,7 @@ export function couperAuMot(mots, n) {
 
 // `lignesTel` : au téléphone (< 768 px), le texte peut prendre N lignes avant d'être
 // coupé (un détail qui porte un N°, une heure limite, un nom de paire) ; ailleurs, une.
-const auTel = () => { try { return window.matchMedia('(max-width: 767px)').matches; } catch (_) { return false; } };
+const auTel = () => { try { return window.matchMedia(MQ_TELEPHONE).matches; } catch (_) { return false; } };
 
 // (7 nov., vitesse) LES MESURES SONT GROUPÉES. Avant : chaque ligne posait son
 // texte puis relisait la mise en page, à son tour, et une recherche par moitiés

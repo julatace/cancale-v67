@@ -26,9 +26,9 @@ export function changementsAuth({sujets,lireModele}){
 //     dans le tableau de bord (anti-robot allumé le 22 nov.) ; on vérifie seulement qu'il reste allumé ;
 //   · `password_hibp_enabled` (mots de passe divulgués) : offre Pro de Supabase seulement ⇒ `--pro` ;
 //   · `sessions_timebox` / `sessions_inactivity_timeout` : offre Pro aussi ⇒ `--pro` ;
-//   · `security_update_password_require_reauthentication` (« Secure password change ») : l'app ne sait pas
-//     encore demander le code de réauthentification (`/reauthenticate` + `nonce`) — l'allumer casserait
-//     « Changer mon mot de passe » de Réglages pour une session de plus de 24 h. Lot à ouvrir avant.
+//   (17 déc., securite-reauth, O1) `security_update_password_require_reauthentication` (« Secure password
+//     change ») est maintenant DANS la liste : Réglages → « Changer mon mot de passe » demande le code de
+//     `/reauthenticate` et l'envoie (`nonce`) — à n'appliquer qu'une fois cette version de l'app EN LIGNE.
 // ⚠️ La longueur doit rester celle de l'écran (src/auth/regleMotDePasse.js, MDP_MIN) : audit-securite-connexion.
 export const REGLAGES_SECURITE = {
   mailer_autoconfirm: false,                       // confirmation d'e-mail obligatoire (rend l'inscription muette sur les adresses déjà prises)
@@ -47,6 +47,7 @@ export const REGLAGES_SECURITE = {
   mfa_totp_enroll_enabled: true,                   // double vérification proposée (jamais imposée)
   mfa_totp_verify_enabled: true,
   mfa_max_enrolled_factors: 10,
+  security_update_password_require_reauthentication: true,   // « Secure password change » : code par e-mail (Réglages le demande)
 };
 export const REGLAGES_SECURITE_PRO = {
   password_hibp_enabled: true,                     // refuse un mot de passe déjà paru dans une fuite (HaveIBeenPwned)

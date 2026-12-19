@@ -20,7 +20,8 @@ import React from 'react';
 import { tr, date as dateLangue } from './i18n/index.js';
 import { montant } from './format.js';
 import { jourParis } from './dateParis.js';   // (16 nov.) le jour PRÉVU à l'heure de Paris
-import { ETAPES_A_VENIR, friseAVenir } from './argentAVenir.js';
+import { friseAVenir } from './argentAVenir.js';
+import { couvertureAVenir, resumeEtapes, ouvrirArgentAVenir, ETAPES_A_VENIR } from './argentAVenirResume.js';   // (17 déc., budget-ventes)
 import { MarqueSite } from './plateformes/MarqueSite.jsx';   // (15 déc.) la marque unique
 import './styles-avenir.css';
 
@@ -34,20 +35,6 @@ function Somme({ v, classe = 'sb-prix' }) {
   const t = montant(v);
   const m = /^(.*?)[\s  ]*€$/.exec(String(t));
   return <bdi className={classe + (m ? ' vrm-sensible' : '')} data-stream-type={m ? 'montant' : undefined}>{m ? <>{m[1]}<span className="sb-eur">{' '}€</span></> : t}</bdi>;
-}
-
-// La couverture du total : ce qui manque, nommé ; rien quand tout est lu.
-export function couvertureAVenir(A) {
-  if (!A) return [];
-  const out = [];
-  const nc = A.nonComptees || [];
-  if ((A.manque || []).length) out.push({ cle: 'manque', texte: tr('avenir.sansLu', { x: A.manque.join(', ') }) });
-  const dev = nc.filter((x) => x.sorte === 'devise');
-  if (dev.length) out.push({ cle: 'devise', n: dev.length, texte: tr('avenir.devise', { n: dev.length, d: [...new Set(dev.map((x) => x.devise || '?'))].join(', ') }) });
-  const ill = nc.filter((x) => x.sorte !== 'devise');
-  if (ill.length) out.push({ cle: 'illisible', n: ill.length, texte: tr('avenir.illisible', { n: ill.length }) });
-  if (A.estimes && A.estimes.n > 0) out.push({ cle: 'estime', n: A.estimes.n, texte: tr('avenir.estime', { n: A.estimes.n, m: montant(A.estimes.eur) }) });
-  return out;
 }
 
 // La date d'une étape (ou d'un groupe) : sûre ⇒ « vers le … » ; sinon « — » et POURQUOI.
@@ -289,20 +276,7 @@ export function ArgentAVenirEcran({ A, porteMonnaie = null, recu = null, Feuille
   );
 }
 
-// ── LE RÉSUMÉ COMPACT (Ventes, Ma journée, Argent) : le total, sa couverture, les étapes en une ligne. ──
-// Toute la carte se touche et ouvre l'écran (`onOuvrir`). Les data-* d'avant restent (bancs, instantané).
-export function resumeEtapes(A, plateforme = null) {
-  if (!A || !Array.isArray(A.lignes)) return [];
-  const dans = (l) => !plateforme || l.plateforme === plateforme;
-  const out = [];
-  for (const k of ETAPES_A_VENIR) {
-    const n = A.lignes.filter((l) => dans(l) && (l.etape || 'autre') === k).length;
-    if (n) out.push({ cle: k, n, texte: tr('avenir.court.' + k, { n }) });
-  }
-  const nb = A.bloquees && Array.isArray(A.bloquees.lignes) ? A.bloquees.lignes.filter(dans).length : 0;
-  if (nb) out.push({ cle: 'bloquee', n: nb, texte: tr('avenir.court.bloquee', { n: nb }) });
-  return out;
-}
-// Ouvrir l'écran depuis n'importe où (la coque l'écoute et le monte).
-export const ouvrirArgentAVenir = () => { try { window.dispatchEvent(new CustomEvent('vrm:argent-a-venir')); } catch (_) {} };
-export { ETAPES_A_VENIR };
+// ── LE RÉSUMÉ COMPACT (Ventes, Ma journée, Argent) : `resumeEtapes`, `ouvrirArgentAVenir` — et `couvertureAVenir` — dans
+// src/argentAVenirResume.js (17 déc., budget-ventes), réexportés d'ici : la carte de Ventes et de Ma journée les lit sans emporter
+// l'écran, chargé à son ouverture.
+export { couvertureAVenir, resumeEtapes, ouvrirArgentAVenir, ETAPES_A_VENIR };

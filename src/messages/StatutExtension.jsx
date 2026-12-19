@@ -4,7 +4,7 @@
 // sur « Revérifier » ; avant chaque geste, la porte revérifie elle-même (src/agir/porte.js `poserReverifAgir`).
 // `useStatutExtension()` est LA source de l'intertitre « Compte de l'onglet » (une seule règle, plus deux qui se contredisent).
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { useFaitsAgir } from '../agir/porte.js';
 import { reverifierExtension, extensionVerifiee, onVmrExt } from '../App.jsx';
 import { statutExtension } from './statutExtension.js';
@@ -31,7 +31,7 @@ export function useStatutExtension({ verifier = false } = {}) {
   return { ...s, enCours, revoir };
 }
 
-const heure = (t) => { try { return new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' }); } catch (_) { return ''; } };
+const heure = (t) => { try { return new Date(t).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }); } catch (_) { return ''; } };
 
 // (1er déc., debutant-2 — revue « débutant en 3 secondes ») LE GESTE qui débloque, selon le code de la règle (rien d'autre
 // ne change : mêmes états, mêmes codes). Au téléphone, l'extension est celle de l'ordinateur : ni « Ouvrir Vinted » ni

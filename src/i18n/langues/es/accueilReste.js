@@ -145,7 +145,7 @@ export default {
   "aides.glossaire": "Palabras explicadas",
   "aides.glossaire.desc": "Tocar una palabra subrayada la explica en una frase.",
   "aides.conseil": "Consejo del día",
-  "aides.conseil.desc": "Un consejo al día durante 30 días, abajo en Mi día.",
+  "aides.conseil.desc": "Un consejo al día durante 30 días, abajo en «Hoy».",
   "aides.revoir": "Volver a ver las visitas",
   "aides.revoir.desc": "Cada pantalla mostrará su visita la próxima vez que se abra.",
   "aides.revoir.geste": "Volver a ver",

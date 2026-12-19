@@ -38,14 +38,35 @@
   const RE_EM = /^[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})*\.[a-z]{2,24}$/;
   const email = (v) => (typeof v === 'string' && v.length <= 254 && RE_EM.test(v) ? v : '');
   const compte = (c) => (c && typeof c === 'object' && (RE_PS.test(String(c.pseudo || '')) || /^\d{1,20}$/.test(String(c.id || ''))) ? { pseudo: RE_PS.test(String(c.pseudo || '')) ? String(c.pseudo) : '', id: /^\d{1,20}$/.test(String(c.id || '')) ? String(c.id) : '', etat: typeof c.etat === 'string' && c.etat.length <= 30 && !/@/.test(c.etat) ? c.etat : '', email: email(c.email) } : null);
+  const discussion = (x) => {
+    if (!x || typeof x !== 'object' || !/^\d{5,20}$/.test(String(x.id || ''))) return null;
+    const o = { id: String(x.id) };
+    for (const k of ['compte', 'autre']) if (RE_PS.test(String(x[k] || ''))) o[k] = String(x[k]);
+    if (/^\d{1,20}$/.test(String(x.autreId || ''))) o.autreId = String(x.autreId);
+    if (/^\d{5,20}$/.test(String(x.tx || ''))) o.tx = String(x.tx);
+    if (typeof x.texte === 'string' && x.texte.length <= 300 && !/@/.test(x.texte)) o.texte = x.texte;
+    if (typeof x.maj === 'string' && x.maj.length <= 40 && Number.isFinite(Date.parse(x.maj))) o.maj = x.maj;
+    if (typeof x.nonLu === 'boolean') o.nonLu = x.nonLu;
+    if (x.fantome === true) o.fantome = true;
+    if (Number.isSafeInteger(x.nb) && x.nb > 0 && x.nb < 1000) o.nb = x.nb;
+    if (typeof x.etape === 'string' && /^[a-z][a-z_]{1,29}$/.test(x.etape)) o.etape = x.etape;
+    if (typeof x.photo === 'string' && /^https:\/\/[^\s"'<>]{4,600}$/i.test(x.photo)) o.photo = x.photo;
+    return o.compte || o.autre ? o : null;
+  };
   let na = 0;
   window.addEventListener('message', (ev) => {
     try {
-      if (ev.source !== window || !ev.data || ev.data[ETIQ_A] !== 1 || na >= 400 || !vivant()) return;
+      if (ev.source !== window || !ev.data || ev.data[ETIQ_A] !== 1 || na >= 2000 || !vivant()) return;   // 5.700 : 2000 (la lecture par requêtes lit toutes les pages)
       const d = ev.data;
       if (typeof d.ailleurs === 'string') {
         const h = d.ailleurs.toLowerCase();
         if (/^[a-z0-9.-]{3,80}$/.test(h)) { na++; chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'ailleurs', hote: h }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); }
+        return;
+      }
+      // 5.700 (`kopsmessages`) : les CONVERSATIONS de ses comptes d'achat — n° (chiffres), pseudos, aperçu, date, non lu ; rien d'autre.
+      if (Array.isArray(d.discussions)) {
+        const ds = d.discussions.slice(0, 100).map(discussion).filter(Boolean);
+        if (ds.length) { na++; chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'discussions', discussions: ds }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); }
         return;
       }
       const achats = (Array.isArray(d.achats) ? d.achats : []).slice(0, 100).map((r) => propre(r, true)).filter(Boolean);
@@ -67,7 +88,7 @@
       const hote = String(d.hote || '').toLowerCase();
       const chemin = String(d.chemin || '');
       if (!/^[a-z0-9.-]{3,80}$/.test(hote) || !RE_CHEMIN.test(chemin) || !apresNomMasque(chemin)) return;
-      const forme = (Array.isArray(d.forme) ? d.forme : []).slice(0, 120).map(String).filter((l) => RE_LIGNE.test(l));
+      const forme = (Array.isArray(d.forme) ? d.forme : []).slice(0, 200).map(String).filter((l) => RE_LIGNE.test(l));
       if (!forme.length) return;
       const methode = /^(?:GET|POST|PUT|PATCH|DELETE)$/.test(String(d.methode)) ? String(d.methode) : 'GET';
       const op = /^[A-Za-z_]\w{0,59}$/.test(String(d.op || '')) ? String(d.op) : '';

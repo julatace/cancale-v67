@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { etatEmballages, lireReglage, poserType, retirerType, poserDefaut, choisirPourColis, typeDuColis, AUCUN, CLE_EMBALLAGES, propositionFormat, commeDerniereFois } from './emballages.js';
 import { modeleSur } from './ceQuiRapporte.js';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 import './styles-calculette-emballages.css';
 import './styles-colis-plus.css';
 
@@ -14,7 +14,7 @@ import './styles-colis-plus.css';
 // ════════════════════════════════════════════════════════════════════════════
 
 const CLES_FAITS = ['vinted_ship_done', 'vrm_lbc_colis_done', 'vrm_vc_colis_done'];
-const dateCourte = (ms) => new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+const dateCourte = (ms) => new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' });
 
 // Relit les « Colis fait » à chaque écriture de leurs clés (ici ou sur un autre appareil).
 function useFaits(lireFaits) {

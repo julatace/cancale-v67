@@ -2,7 +2,7 @@ import React,{useState,useEffect} from 'react';
 import {ADRESSE_COLLECTRICE} from '../api/_lib/proprietaire-email.js';
 import {etapesTransfert} from './receptionEmail.js';
 import Pourquoi from './composants/PourquoiReplie.jsx';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 const services={gmail:{nom:'Gmail',url:'https://mail.google.com/mail/u/0/#settings/fwdandpop',etapes:'Paramètres → Voir tous les paramètres → Transfert et POP/IMAP → Ajouter une adresse de transfert.'},outlook:{nom:'Outlook',url:'https://outlook.live.com/mail/0/options/mail/forwarding',etapes:'Paramètres → Courrier → Transfert, ou crée une règle pour les e-mails Vinted et des transporteurs.'},icloud:{nom:'iCloud',url:'https://www.icloud.com/mail/',etapes:'Réglages Mail → Règles : crée une règle de transfert pour les e-mails Vinted et des transporteurs.'},autre:{nom:'Autre messagerie',etapes:'Dans les paramètres de ta messagerie, crée une règle de transfert ciblant Vinted et les transporteurs.'}};
 const libelles={fait:'Confirmé', 'non-requis':'Non requis', 'a-faire':'À faire',attente:'En attente',externe:'Dans ta messagerie',inconnu:'Non vérifié',preparation:'Lien en préparation'};
 export default function ConfigurerTransfert({adresses=[],preuves,onComptes,onDeclarer,onConfirmer,onActualiser,ouvert=false,adresseInitiale,onChoixAdresse}){
@@ -31,13 +31,13 @@ export default function ConfigurerTransfert({adresses=[],preuves,onComptes,onDec
      VRM le lui rend ICI, et seulement à lui (l'adresse source, confirmée par lui —
      api/_lib/transfert-gmail.js). Trois états : `undefined` pas lu · `null` aucun · code. */}
  {service==='gmail'&&<div className="vrm-transfert-code" data-code-gmail={a.codeGmail?'recu':a.codeGmail===null?'attente':'pas-lu'}>
-  {a.codeGmail?<p role="status">Code Gmail : <b data-code-gmail-valeur="">{a.codeGmail.code}</b>{a.codeGmail.recuLe?<small> (reçu le {new Date(a.codeGmail.recuLe).toLocaleString('fr-FR')})</small>:null}. Tape-le dans Gmail (« Vérifier »), puis crée la règle.</p>
+  {a.codeGmail?<p role="status">Code Gmail : <b data-code-gmail-valeur="">{a.codeGmail.code}</b>{a.codeGmail.recuLe?<small> (reçu le {new Date(a.codeGmail.recuLe).toLocaleString(localeCourante())})</small>:null}. Tape-le dans Gmail (« Vérifier »), puis crée la règle.</p>
   :etapes[2].etat!=='fait'&&etapes[2].etat!=='non-requis'?<div><p>Le code Gmail s’affichera ici une fois ton adresse confirmée (étape 3).</p><Pourquoi>Gmail enverra un code de validation à la boîte VRM : VRM te le rendra ici, mais seulement une fois ton adresse confirmée (étape 3) — c'est ce qui prouve qu'il est à toi.</Pourquoi></div>
   :<p>Le code Gmail arrive ici en une à deux minutes. Pas là ? Touche « Actualiser ».</p>}
   {!a.codeGmail&&<button type="button" disabled={busy||!onActualiser} onClick={()=>agir(async()=>true)}>Actualiser</button>}
  </div>}
  <p>{service==='gmail'?'Une fois le code validé, crée une règle (un filtre) pour Vinted et les transporteurs.':'Valide le transfert si ta messagerie le demande, puis crée une règle pour Vinted et les transporteurs.'} Inutile de transférer tout ton courrier personnel.</p></>}
- {active===4&&<><p>{etapes[4].etat==='fait'?`Un e-mail a été observé le ${new Date(a.derniereReception).toLocaleString('fr-FR')}. Cela ne certifie pas la réception de tout ton historique.`:'Après un prochain e-mail réel, actualise ce suivi. Aucune réception n’est inventée pour terminer le parcours.'}</p><button type="button" disabled={busy||!onActualiser} onClick={()=>agir(async()=>true)}>Actualiser la réception</button></>}
+ {active===4&&<><p>{etapes[4].etat==='fait'?`Un e-mail a été observé le ${new Date(a.derniereReception).toLocaleString(localeCourante())}. Cela ne certifie pas la réception de tout ton historique.`:'Après un prochain e-mail réel, actualise ce suivi. Aucune réception n’est inventée pour terminer le parcours.'}</p><button type="button" disabled={busy||!onActualiser} onClick={()=>agir(async()=>true)}>Actualiser la réception</button></>}
  {retour&&<p role="status">{retour}</p>}
  </section>
  <div className="vrm-transfert-navigation"><button type="button" disabled={busy||active===0} onClick={()=>setEtape(active-1)}>← Précédent</button><button type="button" disabled={busy||active===4} onClick={()=>setEtape(active+1)}>Étape suivante →</button></div>

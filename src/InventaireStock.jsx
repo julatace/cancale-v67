@@ -37,7 +37,7 @@ import { useLectureCamera, phraseSansCamera, creerBip } from './ScannerColis.jsx
 import { numeroDuScan } from './inventaireAnnuel.js';
 import './styles-inventaire-annuel.css';
 import { BoutonBase } from './composants/Bouton.jsx';
-import { tr } from './i18n/index.js';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
+import { tr, localeCourante } from './i18n/index.js';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 
 const plur = (n, s, p) => `${n} ${n > 1 ? (p || s + 's') : s}`;
 const cleLocale = (owner) => 'vrm_inventaire_local_' + (owner || 'anon');
@@ -67,8 +67,8 @@ function PaveGeant({ onTouche, desactive }) {
     </div>
   );
 }
-const heure = (t) => { try { return new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
-const jour = (t) => { try { return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); } catch (_) { return ''; } };
+const heure = (t) => { try { return new Date(t).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+const jour = (t) => { try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' }); } catch (_) { return ''; } };
 
 // Le mot d'un jugement, une règle pour le retour immédiat et la liste.
 export function motJugement(j) {

@@ -31,7 +31,7 @@
     pas_relie: { fr: 'Pas relié à VRM.', en: 'Not linked to VRM.', es: 'Sin vincular a VRM.', it: 'Non collegato a VRM.', de: 'Nicht mit VRM verbunden.' },
     // 5.619 (`robotrelie`) : « pas su » ⇒ il vérifie, jamais « Pas relié » ; le geste quand c'est PROUVÉ.
     verif: { fr: 'Je vérifie le lien avec VRM…', en: 'Checking the link with VRM…', es: 'Compruebo el vínculo con VRM…', it: 'Verifico il collegamento con VRM…', de: 'Ich prüfe die Verbindung zu VRM…' },
-    connecter: { fr: 'Me connecter', en: 'Connect', es: 'Conectar', it: 'Collegati', de: 'Verbinden' },
+    connecter: { fr: 'Se connecter avec VRM', en: 'Sign in with VRM', es: 'Conectarse con VRM', it: 'Accedi con VRM', de: 'Mit VRM anmelden' },   // 5.691 : le mot du panneau (cx6_bouton)
     // 5.619 : ce que l'extension a ENVOYÉ à VRM (écriture acceptée), court, avec le N° de la pastille quand il est prouvé.
     vente_num: { fr: 'Vente lue · N° {num}', en: 'Sale read · No. {num}', es: 'Venta leída · N.º {num}', it: 'Vendita letta · N. {num}', de: 'Verkauf gelesen · Nr. {num}' },
     ventes_lues: { fr: ['Vente lue', '{n} ventes lues'], en: ['Sale read', '{n} sales read'], es: ['Venta leída', '{n} ventas leídas'], it: ['Vendita letta', '{n} vendite lette'], de: ['Verkauf gelesen', '{n} Verkäufe gelesen'] },
@@ -76,6 +76,9 @@
     sorte_achats: { fr: 'Achat', en: 'Purchase', es: 'Compra', it: 'Acquisto', de: 'Kauf' },
     bravo: { fr: 'Bravo, {x} !', en: 'Nice, {x}!', es: '¡Bien, {x}!', it: 'Ottimo, {x}!', de: 'Super, {x}!' },
     envoie: { fr: 'Je l’envoie à VRM…', en: 'Sending it to VRM…', es: 'Lo envío a VRM…', it: 'Lo invio a VRM…', de: 'Ich sende es an VRM…' },
+    // 5.700 (18 déc., `kopsrequetes`) : les TOTAUX dans VRM pour l'outil, après chaque écriture acceptée (« — » = pas su).
+    tot_lu: { fr: 'Lu dans {o} : {c} comptes · {m} conversations · {a} achats', en: 'Read in {o}: {c} accounts · {m} conversations · {a} purchases', es: 'Leído en {o}: {c} cuentas · {m} conversaciones · {a} compras', it: 'Letto in {o}: {c} account · {m} conversazioni · {a} acquisti', de: 'In {o} gelesen: {c} Konten · {m} Unterhaltungen · {a} Käufe' },
+    tot_msgs: { fr: ['Nouvelle conversation lue', '{n} nouvelles conversations lues'], en: ['New conversation read', '{n} new conversations read'], es: ['Conversación nueva leída', '{n} conversaciones nuevas leídas'], it: ['Nuova conversazione letta', '{n} nuove conversazioni lette'], de: ['Neue Unterhaltung gelesen', '{n} neue Unterhaltungen gelesen'] },
     dans_vrm: { fr: 'C’est dans VRM.', en: 'It’s in VRM.', es: 'Ya está en VRM.', it: 'È in VRM.', de: 'Es ist in VRM.' },
     garde: { fr: 'Gardé ici, renvoyé plus tard.', en: 'Kept here, resent later.', es: 'Guardado aquí, reenvío luego.', it: 'Tenuto qui, rinvio dopo.', de: 'Hier behalten, später gesendet.' },
     reparti: { fr: 'Renvoyé : c’est dans VRM.', en: 'Resent: it’s in VRM.', es: 'Reenviado: está en VRM.', it: 'Rinviato: è in VRM.', de: 'Gesendet: in VRM.' },
@@ -165,7 +168,7 @@
     maj_c2: { fr: '2. Remplace l’ancien dossier VRM.', en: '2. Replace the old VRM folder.', es: '2. Sustituye la carpeta VRM antigua.', it: '2. Sostituisci la vecchia cartella VRM.', de: '2. Ersetze den alten VRM-Ordner.' },
     maj_c3: { fr: '3. chrome://extensions → ⟳ sur VRM.', en: '3. chrome://extensions → ⟳ on VRM.', es: '3. chrome://extensions → ⟳ en VRM.', it: '3. chrome://extensions → ⟳ su VRM.', de: '3. chrome://extensions → ⟳ bei VRM.' },
     maj_o1: { fr: '1. Touche « Mettre à jour ».', en: '1. Tap “Update”.', es: '1. Toca «Actualizar».', it: '1. Tocca «Aggiorna».', de: '1. Tippe auf „Aktualisieren“.' },
-    maj_o2: { fr: '2. Orion → Extensions → + → ce fichier.', en: '2. Orion → Extensions → + → this file.', es: '2. Orion → Extensiones → + → este archivo.', it: '2. Orion → Estensioni → + → questo file.', de: '2. Orion → Erweiterungen → + → diese Datei.' },
+    maj_o2: { fr: '2. Fichiers : touche le zip, puis Orion → Extensions → + → le dossier VRM-Orion.', en: '2. Files: tap the zip, then Orion → Extensions → + → the VRM-Orion folder.', es: '2. Archivos: toca el zip, luego Orion → Extensiones → + → la carpeta VRM-Orion.', it: '2. File: tocca lo zip, poi Orion → Estensioni → + → la cartella VRM-Orion.', de: '2. Dateien: Tippe auf das ZIP, dann Orion → Erweiterungen → + → den Ordner VRM-Orion.' },
     maj_o3: { fr: '3. Recharge cette page.', en: '3. Reload this page.', es: '3. Recarga esta página.', it: '3. Ricarica questa pagina.', de: '3. Lade diese Seite neu.' },
     b_fait: { fr: 'Fait', en: 'Done', es: 'Hecho', it: 'Fatto', de: 'Erledigt' },
     b_fait_l: { fr: 'Action de VRM faite.', en: 'VRM action done.', es: 'Acción de VRM hecha.', it: 'Azione VRM fatta.', de: 'VRM-Aktion erledigt.' },
@@ -411,7 +414,7 @@
     coin.setAttribute('data-humeur', 'content');
     if (bot.animate) bot.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
   }
-  const LIENS_MAJ = ['https://vrm.center/VRM-extension.zip', 'https://vrm.center/VRM-Orion.xpi'];
+  const LIENS_MAJ = ['https://vrm.center/VRM-extension.zip', 'https://vrm.center/VRM-Orion.xpi', 'https://vrm.center/VRM-Orion-dossier.zip'];
   const bouton = (texte, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.textContent = texte; b.addEventListener('click', fn); return b; };
 
   // ── LES BANDEAUX (ce que l'extension a FAIT) : du haut, ressort ; 3 s ; deux au plus ; glisser vers le haut ⇒ il part ─────
@@ -483,7 +486,11 @@
   //   serveur a refusé la session, ou aucune session ici) · null (pas su). « Pas relié » ne se dit QUE sur false, avec le geste
   //   « Me connecter » ; « pas su » ⇒ le robot redemande une fois après 5 s, puis se tait (ou « Je vérifie… » si on le touche).
   const allumeTexte = (r) => { const s = NOM_SITE[r.site]; return r.nom ? T('allume', { s, c: r.nom }) : T('allume_sans', { s }); };
-  const ouvrirVrm = () => { try { window.open('https://vrm.center/?tab=extension', '_blank', 'noopener'); } catch (_) {} };
+  // 5.691 (`etatunique`, <lien-unique-regle> du fond) : « Se connecter avec VRM » du robot est LE MÊME geste que celui du
+  //   panneau (`lierAvecVRM`) : la demande de liaison est posée, l'onglet VRM s'ouvre (ou passe devant) et rend SA session à
+  //   l'extension, puis on revient sur CET onglet. Avant, il ouvrait vrm.center?tab=extension SANS demande : l'app, connectée au
+  //   bon compte, ne rendait rien à une extension déconnectée par son geste — et le robot redisait « Pas relié ».
+  const ouvrirVrm = () => { envoyer('lierAvecVRM').then((r) => { if (!(r && r.ok)) { try { window.open('https://vrm.center/?tab=extension', '_blank', 'noopener'); } catch (_) {} } }); };
   const etapeLien = (r, ms) => (r.relie === true ? { texte: allumeTexte(r), ms }
     : r.relie === false ? { texte: T('pas_relie'), actes: [bouton(T('connecter'), ouvrirVrm)], ms: ms + 1800 }
       : { texte: T('verif'), humeur: 'doute', ms });
@@ -517,7 +524,7 @@
     const mj = await envoyer('miseAJour');
     const depassee = !!(mj && Array.isArray(mj.depassees) && mj.depassees.length);
     if (mj && mj.ok && (mj.nouvelle === true || depassee) && mj.origine !== 'boutique' && LIENS_MAJ.includes(String(mj.lien || ''))) {
-      const o = mj.moteur === 'firefox' ? 'o' : 'c';
+      const o = mj.paquet === 'orion' ? 'o' : 'c';   // 5.691 (`etatunique`) : le PAQUET, jamais « firefox » deviné
       coin.setAttribute('data-maj', String(mj.servie || ''));
       etapes.push({ texte: depassee ? T('maj_depassee') : T('maj', { v: String(mj.servie || '') }), actes: [bouton(T('maj_b'), () => { try { window.open(mj.lien, '_blank', 'noopener'); } catch (_) {} })], ms: 4200 });
       for (const i of [1, 2, 3]) etapes.push({ texte: T('maj_' + o + i), ms: 2600 });
@@ -1081,6 +1088,30 @@
       } catch (_) {}
     });
   } catch (_) {}
+  // 5.700 (18 déc., Julien : « qu'on VOIE que ça capte ») : les TOTAUX dans VRM, envoyés par le fond APRÈS une écriture
+  //  acceptée (« pas su » = « — », jamais 0). Dits au plus une fois toutes les 20 s, et la même phrase pas avant 3 min.
+  let totDit = '', totAt = 0;
+  try {
+    chrome.runtime.onMessage.addListener((m, s) => {
+      try {
+        if (!m || m.from !== 'vrm-bilan-fond' || m.action !== 'totaux' || !s || s.id !== chrome.runtime.id || s.tab) return;
+        if (!['t2', 't3'].includes(m.source) || reglage === 'non' || reglage === 'ventes') return;
+        const t = m.totaux || {};
+        const nb = (v) => (Number.isSafeInteger(v) && v >= 0 ? String(v) : '—');
+        const texte = T('tot_lu', { o: NOM_SITE[m.source === 't2' ? 'vtools' : 'kops'], c: nb(t.comptes), m: nb(t.conversations), a: nb(t.achats) });
+        const maintenant = Date.now();
+        if (maintenant - totAt < 20000 || (texte === totDit && maintenant - totAt < 180000)) return;
+        totDit = texte; totAt = maintenant;
+        coin.setAttribute('data-totaux', [t.comptes, t.conversations, t.achats].map((v) => (Number.isSafeInteger(v) ? v : '-')).join('/'));
+        const etapes = [];
+        const nm = Number.isSafeInteger(t.nouvellesConversations) && t.nouvellesConversations > 0 ? t.nouvellesConversations : 0;
+        if (nm) etapes.push({ texte: T('tot_msgs', { n: nm }), humeur: 'content', ms: 2000 });
+        etapes.push({ texte, humeur: t.pasSu ? 'doute' : 'content', ms: 3200 });
+        etapes.push(t.pasSu ? { texte: T('outil_garde'), ms: 2400 } : { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 });
+        dire(etapes);
+      } catch (_) {}
+    });
+  } catch (_) {}
   // ══ 5.599 (`retourrassurant`, 11 déc. — Julien : « quand une action ne réussit pas […] un pop-up qui rassure »,
   //    « quand une action réussit, on reçoit le pop-up ou une info », « mets le petit robot », puis, en voyant la feuille :
   //    « Tu peux juste faire le robot qui parle ») — LE RETOUR D'UNE ACTION, DIT PAR LE ROBOT ════════════════════════════
@@ -1165,7 +1196,7 @@
       g.addEventListener('click', () => {
         g.disabled = true;
         if (m.cleGeste === 'ouvrir') { envoyer('retourVu', { id: x.id }); ouvrirSite(x); finirR([x.id]); return; }
-        if (m.cleGeste === 'connecter') { envoyer('retourVu', { id: x.id }); try { window.open('https://vrm.center/?tab=extension', '_blank', 'noopener'); } catch (_) {} finirR([x.id]); return; }
+        if (m.cleGeste === 'connecter') { envoyer('retourVu', { id: x.id }); ouvrirVrm(); finirR([x.id]); return; }   // 5.691 : le même geste que le panneau
         envoyer('retourGeste', { id: x.id, geste: m.cleGeste }).then(() => finirR([x.id]));
       });
       l.appendChild(g);

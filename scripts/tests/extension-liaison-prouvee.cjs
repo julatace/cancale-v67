@@ -19,7 +19,10 @@ let n = 0;
 const ok = (c, m, d) => { if (!c) { console.log('  ❌ ' + m + (d ? ' — ' + d : '')); process.exitCode = 1; } else { n++; console.log('  ✅ ' + m); } };
 
 function monter({ refus = 'preuve', route = () => ({ status: 200, body: { ok: true, account: { vinted_user_id: '4242', login: 'shop_neuf' } } }), sansSession = false } = {}) {
-  const store = sansSession ? { __sansSession: true } : {};
+  // (19 déc., ext. 5.706 `accordjetons`) ce vendeur a répondu « Autoriser » : sans SON accord, aucun jeton ne part et la route
+  // de liaison n'est jamais appelée (audit-accord-jetons le prouve).
+  const accord = { vrmAccordJetons: { choix: 'oui', at: 1 } };
+  const store = sansSession ? { __sansSession: true, ...accord } : { ...accord };
   const f = faireFond({ src: SRC, store });
   const j = { upserts: 0, routes: [] };
   const avant = f.ctx.fetch;

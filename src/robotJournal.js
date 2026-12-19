@@ -17,16 +17,25 @@
 //   leurs bulles : rien n'est dit deux fois).
 
 // <robot-journal-regle>
-export const RJ_MAX = 30;
-export const RJ_VUS = 20;
+export const RJ_MAX = 60;
+export const RJ_VUS = 40;
 export const RJ_FUSION_MS = 10 * 60000;
+// 17 déc. (« il doit dire tout ce qu'il capte », « mais vraiment tout ») : les envois, refus, lectures sautées et « rien de neuf »
+// se REGROUPENT par heure (même sorte, même raison : une ligne « ×N », les nombres de la dernière) — rien n'est jeté.
+export const RJ_FUSION_CAPTURE_MS = 60 * 60000;
+export const RJ_CAPTURES = ['envoi', 'envoi_ko', 'saute', 'rien'];
 export const RJ_VIE_MS = 48 * 3600000;
 export const RJ_CODES = ['pause', 'prudence', 'verification', 'moderation', 'deconnecte', 'verif_passee', 'arret', 'reprise', 'restreint',
-  'plafond', 'plafond_jour', 'action', 'envoi', 'dressing', 'marque'];
+  'plafond', 'plafond_jour', 'action', 'envoi', 'dressing', 'marque',
+  'envoi_ko', 'saute', 'rien', 'commandes'];
 export const RJ_SITES = ['vinted', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'vtools'];
 export const RJ_SORTES = ['republier', 'baisse', 'masquer', 'supprimer', 'publier', 'favori', 'lot', 'message', 'offre', 'reponse', 'agent', 'relance',
   'bordereau', 'vacances', 'evaluation', 'apresvente', 'pause', 'retrait', 'prix', 'autre'];
-export const RJ_LUS = ['ventes', 'achats', 'bordereaux', 'codes', 'versements', 'messages', 'offres', 'annonces', 'numerotes', 'aimes'];
+export const RJ_LUS = ['ventes', 'achats', 'bordereaux', 'codes', 'versements', 'messages', 'offres', 'annonces', 'numerotes', 'aimes',
+  'profil', 'transactions', 'colis', 'avis', 'favoris', 'lectures'];
+// 17 déc. : pourquoi un envoi à VRM n'est pas passé (chacun a SON geste, ≤ 8 mots, dans le texte) ; une lecture sautée et sa raison.
+export const RJ_ECHECS = ['reseau', 'session', 'jeton', 'refus', 'base', 'autre'];
+export const RJ_SAUTS = ['budget', 'pause', 'captcha', 'compte', 'prudence', 'stockage'];
 export const RJ_ISSUES = ['faite', 'refusee', 'pas-partie', 'incertaine', 'retiree', 'erreur'];
 // Les raisons d'un refus que la règle sait dire (le `code` posé par la porte) ; une autre ⇒ « raison pas sue ».
 export const RJ_RAISONS = ['plafond', 'plafond-jour', 'plafond-bordereaux', 'prudence', 'tour', 'file-pause', 'retiree', 'verification', 'tout-arrete',
@@ -51,7 +60,14 @@ function rjVars(k, v) {
     if (RJ_ISSUES.includes(x.i)) o.i = x.i; else return null;
     if (x.r != null && x.r !== '') o.r = RJ_RAISONS.includes(x.r) ? x.r : '?';
   }
-  if (k === 'envoi') { if (RJ_LUS.includes(x.s)) o.s = x.s; else return null; if (o.q == null || o.q < 1) return null; }
+  // 17 déc. : un envoi porte sa sorte ; le nombre peut être 0 (une boîte vide) ou pas su (absent ⇒ « — »), jamais inventé.
+  if (k === 'envoi' || k === 'envoi_ko' || k === 'saute' || k === 'rien') { if (RJ_LUS.includes(x.s)) o.s = x.s; else return null; }
+  if (k === 'envoi_ko') { if (RJ_ECHECS.includes(x.e)) o.e = x.e; else o.e = 'autre'; }
+  if (k === 'saute') { if (RJ_SAUTS.includes(x.r)) o.r = x.r; else return null; }
+  if (k === 'commandes') {
+    if (['apprise', 'manque', 'forme', 'lues'].includes(x.i)) o.i = x.i; else return null;
+    if (x.i === 'lues') { if (x.s === 'ventes' || x.s === 'achats') o.s = x.s; else return null; if (o.q == null) return null; }
+  }
   return o;
 }
 // Un fait lu (stockage, présence) remis en forme ; illisible ⇒ null (jamais un fait inventé).
@@ -64,7 +80,7 @@ export function rjFait(e) {
 }
 // La signature d'un fait : deux faits de même signature dans les 10 min n'en font qu'un. Ce qui est envoyé à VRM se regroupe par
 // sorte (les nombres de la DERNIÈRE écriture restent : une page relue toutes les minutes ne remplit pas le journal).
-const rjSig = (e) => [e.k, e.p, e.c, e.k === 'envoi' ? e.v.s : JSON.stringify(e.v)].join('|');
+const rjSig = (e) => [e.k, e.p, e.c, e.k === 'envoi' || e.k === 'rien' ? e.v.s : e.k === 'envoi_ko' ? e.v.s + ':' + e.v.e : e.k === 'saute' ? e.v.s + ':' + e.v.r : JSON.stringify(e.v)].join('|');
 // Le journal lu, propre, le plus récent d'abord ; illisible ⇒ [] (rien) — `null` reste « pas su » chez l'appelant.
 export function rjLu(journal, maintenant) {
   if (!Array.isArray(journal)) return [];
@@ -85,7 +101,8 @@ export function rjNoter(journal, ev, maintenant, id) {
   const f = rjFait({ id: id || ('j' + t.toString(36)), at: t, k: ev && ev.k, p: ev && ev.p, c: ev && ev.c, v: ev && ev.v, x: 1 });
   if (!f) return { journal: l, fait: null, neuf: false };
   const sig = rjSig(f);
-  const i = l.findIndex((e) => rjSig(e) === sig && t - e.at < RJ_FUSION_MS);
+  const fen = RJ_CAPTURES.includes(f.k) ? RJ_FUSION_CAPTURE_MS : RJ_FUSION_MS;
+  const i = l.findIndex((e) => rjSig(e) === sig && t - e.at < fen);
   if (i >= 0) {
     const e = Object.assign({}, l[i], { at: t, v: f.v, x: Math.min(l[i].x + 1, 999) });
     const reste = l.filter((_, j) => j !== i);
@@ -119,7 +136,11 @@ export function rjPhrase(e) {
       if (v.r && v.i !== 'faite') vv.r = v.r;
       return { cle: base + (v.n ? '_n' : ''), v: vv };
     }
-    case 'envoi': return { cle: v.nv ? 'e_envoi_nv' : 'e_envoi', v: Object.assign({ l: v.s, q: v.q }, v.nv ? { nv: v.nv } : {}) };
+    case 'envoi': return v.q == null ? { cle: 'e_envoi_0', v: { l: v.s } } : { cle: v.nv ? 'e_envoi_nv' : 'e_envoi', v: Object.assign({ l: v.s, q: v.q }, v.nv ? { nv: v.nv } : {}) };
+    case 'envoi_ko': return { cle: 'e_envoi_ko_' + v.e, v: { l: v.s } };
+    case 'saute': return { cle: 'e_saute_' + v.r, v: { l: v.s } };
+    case 'rien': return { cle: 'e_rien', v: { l: v.s } };
+    case 'commandes': return v.i === 'lues' ? { cle: 'e_cmd_lues', v: { l: v.s, q: v.q } } : { cle: 'e_cmd_' + v.i, v: {} };
     case 'dressing': return { cle: v.q != null ? 'e_dressing' : 'e_dressing_0', v: v.q != null ? { q: v.q } : {} };
     case 'marque': return { cle: v.n ? 'e_marque' : 'e_marque_0', v: v.n ? { n: v.n } : {} };
     default: return { cle: 'e_' + f.k, v: {} };
@@ -190,7 +211,17 @@ export function rjDetails(f) {
   }
   const fi = x.file && typeof x.file === 'object' ? x.file : null;
   l.push(!fi ? { cle: 'd_file_0', v: {} } : rjEnt(fi.n) ? { cle: 'd_file', v: { q: rjEnt(fi.n) } } : { cle: 'd_file_vide', v: {} });
-  if (x.site !== '') l.push(x.envoiAt === null || x.envoiAt === undefined ? { cle: 'd_envoi_0', v: {} } : rjMs(x.envoiAt) ? { cle: 'd_envoi', v: { h: rjMs(x.envoiAt) } } : { cle: 'd_envoi_jamais', v: {} });
+  // 17 déc. (capture de Julien sur Orion : « Rien envoyé à VRM » alors que l'iPhone écrivait) : « rien envoyé » SEULEMENT quand rien
+  //   n'a été tenté, et il dit pourquoi ; un envoi refusé dit son heure et sa raison (`envoiKo` : { at, e }).
+  const ko = x.envoiKo && typeof x.envoiKo === 'object' && rjMs(x.envoiKo.at) ? { h: rjMs(x.envoiKo.at), e: RJ_ECHECS.includes(x.envoiKo.e) ? x.envoiKo.e : 'autre' } : null;
+  // 5.684 : le compte de l'onglet pas reconnu ⇒ aucune lecture possible, et c'est la seule fois où il faut ouvrir ses annonces.
+  if (x.sansCompte === true) l.push({ cle: 'd_compte_inconnu', v: {} });
+  if (x.site !== '') {
+    if (x.envoiAt === null || x.envoiAt === undefined) l.push({ cle: 'd_envoi_0', v: {} });
+    else if (rjMs(x.envoiAt)) l.push({ cle: 'd_envoi', v: { h: rjMs(x.envoiAt) } });
+    if (ko && !(rjMs(x.envoiAt) > ko.h)) l.push({ cle: 'd_envoi_ko_' + ko.e, v: { h: ko.h } });
+    else if (x.envoiAt === 0) l.push({ cle: 'd_envoi_jamais', v: {} });
+  }
   const ver = /^\d{1,4}\.\d{1,5}\.\d{1,6}$/.test(String(x.version || '')) ? String(x.version) : '';
   if (x.depassee === true && /^\d{1,4}\.\d{1,5}\.\d{1,6}$/.test(String(x.servie || ''))) l.push({ cle: 'd_version_vieille', v: { v: ver || '—', w: String(x.servie) } });
   else if (x.depassee === false && ver) l.push({ cle: 'd_version_ok', v: { v: ver } });

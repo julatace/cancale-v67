@@ -144,7 +144,7 @@ async function juger(src) {
     dit(appels.length >= 2 && appels.every((x) => /marquerSortie=\{marquerPhotoStudio\}/.test(x)), 'S4e chaque écran qui ouvre le studio lui passe la marque', appels.length);
     dit(/const M = React\.useMemo\(\(\) => \(\{[^}]*\bmarquerSortiesDossier\b/.test(appJs) && /export \{[^}]*\bmarquerSortiesDossier\b/.test(appJs) && /lire: lireMarqueCleImage/.test(appJs),
       'S4f l’app fournit la porte (atelier et En attente) avec la relecture');
-    dit(/'actif' in r \? !!r\.actif : true/.test(lireSrc('src/atelier/Atelier.jsx')) && /'actif' in r \? !!r\.actif : true/.test(lireSrc('src/enAttente/EnAttente.jsx')) && /c\.marquer !== false/.test(appJs),
+    dit(/'actif' in r \? !!r\.actif : true/.test(lireSrc('src/atelier/Atelier.jsx')) && /'actif' in r \? !!r\.actif : true/.test(lireSrc('src/enAttente/EnAttente.jsx')) && /c\.marquer !== false/.test(appJs + lireSrc('src/ecrans/GestesDifferes.js')),   // (18 déc.) la création d'article chargée à son premier appel (src/ecrans/GestesDifferes.js)
       'S4g « Marquer mes photos » allumé par défaut (atelier, En attente, création)');
   }
   try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {}

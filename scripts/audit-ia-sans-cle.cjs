@@ -58,7 +58,8 @@ async function juger(racine, bavard = true) {
     dit(!fautes.length, 'A aucun écran ne lit, ne demande ni n\'envoie une clé IA, aucun appel à l\'IA du serveur', fautes.join(' · '));
     const i18n = fichiers(path.join(racine, 'src', 'i18n', 'langues'), ['.js']);
     const textes = [];
-    const CLE = /(clé|cle) (ia|api ia|anthropic)|ta clé ia|ai key|your key[^"]*anthropic|anthropic|sk-ant|clave de (ia|la ia)|tu clave[^"]*ia|chiave (ia|dell)|ki-schlüssel|dein(en)? schlüssel[^"]*ki/i;
+    const CLE = /(clé|cle) (ia|api ia|anthropic)|ta clé ia|ai key|your key[^"]*anthropic|anthropic|sk-ant|clave de (ia|la ia)\b|tu clave[^"]*\bia\b|chiave (ia\b|dell['’]ia\b)|ki-schlüssel|dein(en)? schlüssel[^"]*ki/i;
+    // (17 déc.) mots entiers : « copia », « della cassaforte » (la clé Photoroom) ne sont pas une clé IA
     for (const f of i18n) for (const [, k, v] of fs.readFileSync(f, 'utf8').matchAll(/^\s*"([^"]+)":\s*"((?:[^"\\]|\\.)*)"/gm)) if (CLE.test(v)) textes.push(path.relative(racine, f) + ' ' + k);
     dit(!textes.length, 'A aucun texte (5 langues) ne parle d\'une clé IA', textes.slice(0, 8).join(' · '));
     const leg = fs.readFileSync(path.join(racine, 'public', 'legal', 'confidentialite.html'), 'utf8');
@@ -88,7 +89,9 @@ async function juger(racine, bavard = true) {
         dit(r.code === 410 && r.corps && r.corps.reason === 'retire' && r.corps.ready !== true && sorties.length === 0, `B ${nom} ⇒ 410 « retire », aucun appel sortant (même AI_API_KEY posée)`, `HTTP ${r.code} ${JSON.stringify(r.corps)} sorties=${JSON.stringify(sorties)}`);
       }
       const src = sansCommentaires(fs.readFileSync(path.join(racine, 'api', 'ai.js'), 'utf8'));
-      dit(/mode === 'detourage'\) return handleDetourage\(req, res\)/.test(src), 'B le détourage reste routé (/api/detourage)', '');
+      // (18 déc., sans-cle-detourage) Le détourage serveur (service tiers à clé) est RETIRÉ lui aussi : la route ne route plus
+      //    rien (scripts/audit-photoroom-cle.cjs l'EXÉCUTE : 410, aucun appel sortant).
+      dit(!/handleDetourage|import\s[^;]*detourage/.test(src), 'B plus aucun détourage serveur dans /api/ai (il se fait dans le navigateur)', '');
     }
     globalThis.fetch = fetchAvant;
     delete process.env.AI_API_KEY; delete process.env.ANTHROPIC_API_KEY;

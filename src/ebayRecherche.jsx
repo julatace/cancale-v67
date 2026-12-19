@@ -83,7 +83,7 @@ export function raisonEchec(res) {
 // charger cet écran) ; ré-exporté ici, ses lecteurs ne changent pas.
 import { repereAdmis } from './repereEbay.js';
 import { jourParis as jourParisRegle } from './dateParis.js';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 export { repereAdmis };
 // (11 nov.) La forme vit dans metier.js : le serveur des alertes la lit aussi (§11).
 export { criteresDeVeille };
@@ -111,9 +111,9 @@ const cleOctets = (owner) => 'vrm_ebay_octets_' + (owner || 'local');
 const lireOctets = (owner) => { try { const o = JSON.parse(localStorage.getItem(cleOctets(owner)) || 'null'); return o && o.jour === jourParis() ? o : null; } catch (_) { return null; } };
 const noterOctets = (owner, oct) => { if (!oct) return null; try { const a = lireOctets(owner) || { jour: jourParis(), n: 0, ebay: 0, vrm: 0 }; const o = { jour: a.jour, n: a.n + 1, ebay: a.ebay + (Number(oct.ebay) || 0), vrm: a.vrm + (Number(oct.vrm) || 0) }; localStorage.setItem(cleOctets(owner), JSON.stringify(o)); return o; } catch (_) { return null; } };
 
-const eur = (c) => (Number.isFinite(c) ? (c / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u00a0€' : '—');
-const ko = (n) => (Number.isFinite(n) ? (Math.max(1, Math.round(n / 102.4)) / 10).toLocaleString('fr-FR') + ' Ko' : '—');
-const heure = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''; };
+const eur = (c) => (Number.isFinite(c) ? (c / 100).toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u00a0€' : '—');
+const ko = (n) => (Number.isFinite(n) ? (Math.max(1, Math.round(n / 102.4)) / 10).toLocaleString(localeCourante()) + ' Ko' : '—');
+const heure = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? new Date(t).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) : ''; };
 
 const phraseRepere = (rp) => <>Repère du modèle « {rp.modele} »{rp.partiel ? ` (pour les ${motsVendeur().noms} de ce modèle)` : ''} : {eur(Math.round(rp.moyenne * 100))} en moyenne sur {rp.n} de tes ventes — le modèle, pas {motsVendeur().ce}.</>;
 function Resultat({ x, nouveau, rp, C }) {
@@ -341,7 +341,7 @@ export default function RechercheEbay({ headers, theme: C, owner, repere, sessio
   // tête du fil ; la recherche ne garde qu'une mention courte).
   const etatAffiche = (e) => e.etat === 'criteres' ? 'criteres' : e.etat === 'encours' ? 'encours' : e.etat === 'lu' ? 'lu' : filArrete ? 'plafond' : arret ? 'pas-su' : (e.etat || 'attente');
   const premieres = dansFil.filter((v) => { const e = fil[v.id]; return e && e.r && (e.r.items || []).length > 0 && !vusAvant.current[v.id]; }).length;
-  const heureMs = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const heureMs = (t) => new Date(t).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' });
 
   return <section data-ebay-recherche="" style={{ display: 'grid', gap: 18, marginBottom: 18 }}>
     <div>
@@ -397,7 +397,7 @@ export default function RechercheEbay({ headers, theme: C, owner, repere, sessio
     <div data-ebay-donnees="" style={{ fontSize: 12, color: C.muted, lineHeight: 1.6, borderTop: `1px solid ${C.border}`, paddingTop: 10 }}>
       <b style={{ color: C.text, fontWeight: 600 }}>Les données</b>
       <p style={{ margin: '4px 0' }} data-ebay-appels={ap ? ap.aujourdhui : ''}>{ap ? <>Aujourd’hui : {ap.aujourdhui} recherche{ap.aujourdhui > 1 ? 's' : ''} sur {ap.plafond} (ton plafond dans VRM){Number.isFinite(ap.fil) && Number.isFinite(ap.plafondFil) ? <>, dont {ap.fil} par le fil ({ap.plafondFil} au plus : le reste est gardé pour chercher à la main)</> : null}.</> : <>Chaque recherche = un appel à eBay ; {MAX_FIL} recherches au plus dans le fil, relues au plus toutes les 15 min.</>}</p>
-      <p style={{ margin: '4px 0' }} data-ebay-quota={usage && usage.quotaEbay ? usage.quotaEbay.restant : ''}>{usage && usage.quotaEbay ? <>eBay : {usage.quotaEbay.restant.toLocaleString('fr-FR')} recherches restantes sur {usage.quotaEbay.limite.toLocaleString('fr-FR')} aujourd’hui, pour toute l’application VRM (dit par eBay).</> : <>eBay limite toute l’application VRM à 5 000 recherches par jour (documentation d’eBay — pas encore mesuré).</>}</p>
+      <p style={{ margin: '4px 0' }} data-ebay-quota={usage && usage.quotaEbay ? usage.quotaEbay.restant : ''}>{usage && usage.quotaEbay ? <>eBay : {usage.quotaEbay.restant.toLocaleString(localeCourante())} recherches restantes sur {usage.quotaEbay.limite.toLocaleString(localeCourante())} aujourd’hui, pour toute l’application VRM (dit par eBay).</> : <>eBay limite toute l’application VRM à 5 000 recherches par jour (documentation d’eBay — pas encore mesuré).</>}</p>
       {usage && usage.octets && <p style={{ margin: '4px 0' }} data-ebay-octets={usage.octets.vrm}>Dernière recherche : {ko(usage.octets.ebay)} reçus d’eBay, {ko(usage.octets.vrm)} vers cet appareil (sans les photos).</p>}
       {octetsJour && octetsJour.n > 0 && <p style={{ margin: '4px 0' }} data-ebay-octets-jour={octetsJour.vrm}>Aujourd’hui ici : {octetsJour.n} recherche{octetsJour.n > 1 ? 's' : ''}, {ko(octetsJour.vrm)} reçus ({ko(octetsJour.ebay)} reçus d’eBay, réduits).</p>}
     </div>

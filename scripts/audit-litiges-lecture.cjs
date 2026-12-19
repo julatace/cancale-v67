@@ -55,7 +55,7 @@ if (arg.includes('--prouve')) {
     src = src.replace(m[0], m[1]);
   }
   src = src.replace("'../api/_lib/achat-arrive-relais.js'", JSON.stringify(pathToFileURL(path.join(RACINE, 'api', '_lib', 'achat-arrive-relais.js')).href));
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'litiges-lecture-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'litiges-lecture-')); require('./_i18n-copie.cjs').copierI18n(dir);
   const f = path.join(dir, 'litiges.mjs'); fs.writeFileSync(f, src);
   let L;
   try { L = await import(pathToFileURL(f).href); } catch (e) { console.log('❌ la règle ne se charge pas : ' + e.message); process.exit(1); }

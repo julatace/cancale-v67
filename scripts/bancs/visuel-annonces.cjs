@@ -76,8 +76,10 @@ const MESURE = () => {
   const cartes = [...document.querySelectorAll('[data-ad-carte][data-eg-article], [data-ad-rangee][data-eg-article]')]; r.liste = !!document.querySelector('[data-ad-rangee][data-eg-article]');
   r.nCartes = cartes.length; r.nVisibles = cartes.filter((c) => vis(c.getBoundingClientRect())).length;
   const g = document.querySelector('[data-inv-grille]'); r.grille = !!g; r.nGrille = g ? Number(g.getAttribute('data-inv-n')) : 0; r.hGrille = g ? Math.round(g.getBoundingClientRect().height) : 0;
-  r.logosRepetes = document.querySelector('[data-eg-groupe]') ? cartes.filter((c) => c.querySelectorAll(':is(.n-ad-ligne, .n-ar-meta) :is(.n-logo-site, [data-logo])').length === 1).length : 0;
-  r.tuiles = cartes.filter((c) => c.querySelector('.n-tuile-paire') || c.querySelector('.n-ar-photo')).length; r.etiqs = cartes.filter((c) => c.querySelector('[data-n-etiq], [data-n-doublon]')).length; r.avatars = cartes.filter((c) => c.querySelector('[data-inv-avatar]')).length; r.pastilles = cartes.filter((c) => c.querySelector('.n-inv-stat, .n-ar-stats [data-ad-stat]')).length;
+  // (17 déc.) Le logo n'est « répété » que sous un intertitre de COMPTE qui le dit déjà ; la liste v4 n'a qu'un groupe « tous », sans intertitre
+  // (14 déc., Julien : « laisse bien les logos ») : chaque rangée porte alors SON site.
+  r.logosRepetes = document.querySelector('[data-eg-groupe]:not([data-eg-groupe="tous"])') ? cartes.filter((c) => c.querySelectorAll(':is(.n-ad-ligne, .n-ar-meta) :is(.n-logo-site, [data-logo])').length === 1).length : 0;
+  r.tuiles = cartes.filter((c) => c.querySelector('.n-tuile-paire') || c.querySelector('.n-ar-photo')).length; r.etiqs = cartes.filter((c) => c.querySelector('[data-n-etiq], .n-ar-etiq[data-inv-n], [data-n-doublon]')).length; r.avatars = cartes.filter((c) => c.querySelector('[data-inv-avatar]')).length; r.pastilles = cartes.filter((c) => c.querySelector('.n-inv-stat, .n-ar-stats [data-ad-stat], .n-ar-v4-fav[data-ad-stat="favoris"]:not(:empty)')).length;   // (17 déc.) la rangée v4 : « ♡ 4 » à droite (AnnoncesCartes.jsx)
   r.carres = cartes.slice(0, 12).map((c) => { const b = (c.querySelector('.n-ad-photo, .n-ar-photo') || c).getBoundingClientRect(); return Math.abs(b.width - b.height) <= 1.5 ? 1 : Math.round(b.width) + 'x' + Math.round(b.height); });
   const att = window.__attendu || {};
   for (const c of cartes) {
@@ -85,8 +87,9 @@ const MESURE = () => {
     const voulu = cle in att ? att[cle] : undefined;
     if (voulu === undefined) continue;
     if ((voulu || null) !== (src || null)) r.identite.push({ cle, voulu, src });
-    const e = c.querySelector('[data-n-etiq]'); const num = c.getAttribute('data-eg-numero') || '';
-    if (num && !c.querySelector('[data-n-doublon]') && (!e || e.getAttribute('data-n-etiq') !== num.toUpperCase())) r.etiq.push({ cle, num, etiq: e && e.getAttribute('data-n-etiq') });
+    // (17 déc.) La rangée v4 (AnnoncesCartes.jsx) porte l'étiquette en `.n-ar-etiq[data-inv-n]` ; la carte, en `[data-n-etiq]` : la même exigence.
+    const e = c.querySelector('[data-n-etiq], .n-ar-etiq[data-inv-n]'); const num = c.getAttribute('data-eg-numero') || ''; const lu = e && (e.getAttribute('data-n-etiq') ?? e.getAttribute('data-inv-n'));
+    if (num && !c.querySelector('[data-n-doublon]') && (!e || lu !== num.toUpperCase() || (e.matches('.n-ar-etiq') && e.textContent.trim() !== num.toUpperCase()))) r.etiq.push({ cle, num, etiq: lu, texte: e && e.textContent.trim() });
   }
   r.leurreVu = (window.__leurre || []).map((k) => { const c = document.querySelector(`[data-eg-article="${CSS.escape(k)}"]`); const im = c && c.querySelector('.n-ad-photo img, .n-ar-photo img'); return im ? new URL(im.getAttribute('src'), location.href).pathname : null; });
   const dans = (b, p, m = 0.6) => b.left >= p.left - m && b.right <= p.right + m && b.top >= p.top - m && b.bottom <= p.bottom + m;
@@ -214,20 +217,30 @@ async function cas(nav, nom, opts, theme) {
     dit(tap.dom < 100, `S toucher un segment ⇒ 1er contenu dans la page en ${tap.dom} ms (< 100) ; à l'écran à l'image suivante : ${tap.image} ms (rapporté)`, tap);
     // P · la praticité (téléphone) : puces au pouce, tri, glisser pour les gestes rapides, « Copier le lien ».
     await pg.evaluate(() => { document.querySelector('[data-eg-segment="enligne"]').click(); window.scrollTo(0, 0); }); await pg.waitForTimeout(250);
+    // (17 déc., v4) « Sans N° » vit dans la feuille « ⋯ » (FeuillePlus) et « Trier par » dans la feuille Filtres (FeuilleFiltres) : les ronds du
+    // haut de la coque les ouvrent par `vrm:v4-plus` / `vrm:ad-v4-filtres` (App.jsx) — le banc envoie les MÊMES évènements (le harnais n'a pas la coque).
+    const ouvrirPlus = () => pg.evaluate(async () => { window.dispatchEvent(new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: 'annonces' } })); await new Promise((ok) => setTimeout(ok, 350)); });
+    await ouvrirPlus();
     const p1 = await pg.evaluate(async () => { const c = document.querySelector('[data-ad-puce="sansnum"]'); if (!c) return { absente: true }; const n = Number(c.getAttribute('data-ad-puce-n')); const b = c.getBoundingClientRect(); c.click();
-      await new Promise((ok) => setTimeout(ok, 150)); const l = [...document.querySelectorAll('[data-ad-rangee][data-eg-article]')]; const r = { n, vus: l.length, avecN: l.filter((x) => x.getAttribute('data-eg-numero')).length, h: Math.round(b.height) };
-      document.querySelector('[data-ad-puce="sansnum"]').click(); await new Promise((ok) => setTimeout(ok, 150)); return r; });
+      await new Promise((ok) => setTimeout(ok, 450)); const l = [...document.querySelectorAll('[data-ad-rangee][data-eg-article]')]; return { n, vus: l.length, avecN: l.filter((x) => x.getAttribute('data-eg-numero')).length, h: Math.round(b.height) }; });
+    if (!p1.absente) { await ouvrirPlus(); await pg.evaluate(async () => { const c = document.querySelector('[data-ad-puce="sansnum"]'); if (c) c.click(); await new Promise((ok) => setTimeout(ok, 450)); }); }
     dit(!p1.absente && p1.vus === p1.n && p1.avecN === 0 && p1.h >= 44, `P puce « Sans N° » : ${p1.vus} rangée(s) = son nombre (${p1.n}), aucune avec N°, cible ${p1.h} px`, p1);
-    await pg.click('[data-ad-tri]'); await pg.click('[data-ad-tri-choix="prixHaut"]'); await pg.waitForTimeout(500);
-    const p2 = await pg.evaluate(() => { const v = [...document.querySelectorAll('[data-eg-groupe]')][0]; const prix = [...v.querySelectorAll('[data-ad-rangee] .n-ar-prix')].map((e) => parseFloat(e.textContent.replace(/\s/g, '').replace(',', '.'))).filter((x) => !isNaN(x));
-      return { n: prix.length, ordonne: prix.every((x, i) => !i || x <= prix[i - 1]), tri: document.querySelector('[data-ad-tri]').getAttribute('data-ad-tri'), feuille: !!document.querySelector('[data-ad-menu-tri]') }; });
-    await pg.click('[data-ad-tri]'); await pg.click('[data-ad-tri-choix="recent"]'); await pg.waitForTimeout(600);
+    const trier = async (cle) => { await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:ad-v4-filtres'))); await pg.click('[data-ad-v4-filtres] [data-ad-v4-r="tri"]'); await pg.click(`[data-ad-v4-choix="tri"] [data-ad-v4-choix-cle="${cle}"]`); await pg.waitForTimeout(400); };
+    await trier('prixHaut');
+    // L'état du tri : la coche de la feuille de choix, relue en la rouvrant.
+    await pg.click('[data-ad-v4-filtres] [data-ad-v4-r="tri"]'); await pg.waitForTimeout(300);
+    const triCoche = await pg.evaluate(() => { const o = [...document.querySelectorAll('[data-ad-v4-choix="tri"] [data-ad-v4-choix-cle]')].find((e) => e.querySelector('.n-v4a-ok')); return o ? o.getAttribute('data-ad-v4-choix-cle') : null; });
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(300); await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
+    const p2 = await pg.evaluate((triCoche) => { const v = [...document.querySelectorAll('[data-eg-groupe]')][0]; const prix = [...v.querySelectorAll('[data-ad-rangee] .n-ar-prix')].map((e) => parseFloat(e.textContent.replace(/\s/g, '').replace(',', '.'))).filter((x) => !isNaN(x));
+      return { n: prix.length, ordonne: prix.every((x, i) => !i || x <= prix[i - 1]), tri: triCoche }; }, triCoche);
+    await trier('recent'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(500);
     dit(p2.n > 3 && p2.ordonne && p2.tri === 'prixHaut', `P tri « Prix décroissant » : ${p2.n} prix dans l'ordre`, p2);
     const row = await pg.$('[data-ad-rangee][data-eg-article] .n-ar-glisse'); const bb = await row.boundingBox();
     await pg.mouse.move(bb.x + bb.width - 70, bb.y + bb.height / 2); await pg.mouse.down(); for (let k = 1; k <= 8; k++) await pg.mouse.move(bb.x + bb.width - 70 - k * 28, bb.y + bb.height / 2 + 1); await pg.mouse.up(); await pg.waitForTimeout(350);
     const p3 = await pg.evaluate(() => { const r = document.querySelector('[data-ad-rangee][data-ad-ouvert="1"]'); if (!r) return { ouvert: false }; const bs = [...r.querySelectorAll('[data-ad-rapide]')].map((b) => { const x = b.getBoundingClientRect(); return { cle: b.getAttribute('data-ad-rapide'), w: Math.round(x.width), h: Math.round(x.height), vu: x.left >= 0 && x.right <= innerWidth + 0.5 }; }); return { ouvert: true, cle: r.getAttribute('data-eg-article'), bs }; });
     let lance = null; if (p3.ouvert) { await pg.click('[data-ad-rangee][data-ad-ouvert="1"] [data-ad-rapide="baisser"]'); await pg.waitForTimeout(150); lance = await pg.evaluate(() => (window.__lance || []).slice(-1)[0] || null); }
-    dit(p3.ouvert && p3.bs.length === 2 && p3.bs.every((b) => b.w >= 44 && b.h >= 44 && b.vu) && lance && lance[0] === 'baisser' && lance[1][0] === p3.cle, `P glisser la rangée : « Baisser » et « Republier » (≥ 44 px) ; « Baisser » lancé sur CETTE annonce`, { p3, lance });
+    // (17 déc.) `plusAuGlisse` (Annonces.jsx) ajoute « ⋯ » (les gestes de la rangée) après les deux : « Baisser » et « Republier » restent exigés, dans cet ordre.
+    dit(p3.ouvert && p3.bs.length >= 2 && p3.bs[0].cle === 'baisser' && p3.bs[1].cle === 'recreer' && p3.bs.slice(2).every((b) => b.cle === 'plus') && p3.bs.every((b) => b.w >= 44 && b.h >= 44 && b.vu) && lance && lance[0] === 'baisser' && lance[1][0] === p3.cle, `P glisser la rangée : « Baisser » et « Republier » (≥ 44 px) ; « Baisser » lancé sur CETTE annonce`, { p3, lance });
     const p4 = await pg.evaluate(async () => { const b = document.querySelector('[data-ad-rangee][data-eg-article] [data-ad-gestes]'); b.click(); await new Promise((ok) => setTimeout(ok, 300)); const ok = !!document.querySelector('[data-ad-feuille-gestes] [data-ad-geste="lien"]'); const bai = !!document.querySelector('[data-ad-feuille-gestes] [data-ad-geste="action:baisser"]'); return { lien: ok, baisser: bai }; });
     dit(p4.lien && p4.baisser, `P « ⋯ » d'une rangée : « Copier le lien » et « Baisser le prix » sans quitter la liste`, p4);
   }

@@ -17,7 +17,7 @@
 // Aucun autre fichier ne dessine un site (scripts/audit-marque-site-unique.cjs, banc scripts/bancs/rendu-sites.cjs).
 import React from 'react';
 import { marque } from './marques.js';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import './marque-site.css';
 
 export const SITES_MARQUE = Object.freeze(['vinted', 'leboncoin', 'ebay', 'vestiaire']);
@@ -77,7 +77,7 @@ export function PastilleSite({ site, n = null, nom = '', attrs = null }) {
   return (
     <span className="vrm-pastille-site" data-pastille-site={site} aria-label={nom || undefined} role={nom ? 'img' : undefined} {...(attrs || {})}>
       <MarqueSite site={site} taille={14} forme="serree"/>
-      {a != null ? <span className="vrm-ps-n" data-pastille-n="" aria-hidden={nom ? 'true' : undefined}>{a.toLocaleString('fr-FR')}</span> : null}
+      {a != null ? <span className="vrm-ps-n" data-pastille-n="" aria-hidden={nom ? 'true' : undefined}>{a.toLocaleString(localeCourante())}</span> : null}
     </span>
   );
 }

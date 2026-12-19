@@ -38,12 +38,16 @@ export async function duVendeur(url, _cloisonnee) {
 }
 
 // Ajoute le propriétaire à une ligne à écrire (sans effet s'il n'est pas réglé).
-export const withOwner = (row) => (OWNER ? { owner: OWNER, ...row } : row);
+// (17 déc., securite-serveur, S3-8) Le VENDEUR DE LA REQUÊTE d'abord : estampiller `VRM_OWNER_UID` pendant le tour d'un
+// autre vendeur écrirait chez le propriétaire de l'installation, sans aucune erreur. `VRM_OWNER_UID` ne sert plus
+// qu'hors de tout tour de vendeur (emails non cloisonnés, mémos de l'installation), comme avant.
+const ownerEcriture = () => proprietaireCourant() || OWNER;
+export const withOwner = (row) => { const o = ownerEcriture(); return o ? { owner: o, ...row } : row; };
 
 // Idem pour un lot de lignes.
 export const withOwnerAll = (rows) => (Array.isArray(rows) ? rows.map(withOwner) : rows);
 
 // La cible d'upsert change avec la clé primaire : `(owner, id)` une fois migré.
-export const conflictTarget = (base = 'id') => (OWNER ? `owner,${base}` : base);
+export const conflictTarget = (base = 'id') => (ownerEcriture() ? `owner,${base}` : base);
 
 export const ownerConfigured = () => !!OWNER;

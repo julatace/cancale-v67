@@ -4,16 +4,20 @@
 //  colis à envoyer (N°103, 110, 119, bordereaux reçus), une étagère « Étagère A » (3 × 5) où ils sont rangés,
 //  trois colis partis (en transit, livré, finalisé). Horloge figée (dim. 15 nov. 14 h 15). 390 tactile et 1512,
 //  clair et sombre. Jugé sur data-*, styles calculés et nombres rendus (§6.4), jamais sur un libellé.
-//   S  le segment À expédier · En route · Toutes, en verre fumé, « À expédier » posé, ses nombres ;
-//   H  le grand chiffre = la publication « à envoyer » (`vrm_colis_aposter`), posé sur le fond (encre claire) ;
-//   K  chaque colis porte SA case, COCHÉE d'office (la règle du lot) — NOUVEAU ;
-//   E  chaque colis rangé dit SA place, lue du Stock par son N° (« Étagère A · r1 c3 ») — NOUVEAU ;
-//   P  un seul plein, en barre sous la liste, « Imprimer les N » = les cochés ; décocher ⇒ N − 1 ;
+//  (17 déc.) Porté sur Ventes v4 (maquette du 9 déc.) : téléphone = cases du haut, rangées, fiche v4 et son « ⋯ » ; ordinateur =
+//  le tableau de travail (src/natif/ecrans/VentesBureau.jsx) et son volet. Ce que la v4 a retiré EXPRÈS : blocs ⛔ dans le code.
+//   S  les cases du haut (En cours · Terminées · Annulées · Retours · Toutes), « En cours » posée, 44 px, leurs nombres ;
+//   H  le nombre « à envoyer » = la publication « à envoyer » (`vrm_colis_aposter`) ;
+//   K  chaque colis porte SA case, COCHÉE d'office (la règle du lot) ;
+//   O  1512 : le tableau (en-têtes, une ligne par colis) ;
+//   E  chaque colis rangé dit SA place, lue du Stock par son N° (fiche « ⋯ » au téléphone, volet à l'ordinateur) ;
+//   F  la fiche d'une vente : le prix, « Imprimer », les étapes jusqu'au versement, la place et « Je l'ai sortie » ;
+//   P  un seul plein, « Imprimer les N » = les cochés ; décocher ⇒ N − 1, sans ouvrir la fiche ;
 //   L  la 1re rangée sur le premier écran (≤ 50 % de 844) ; rien ne déborde ; AA sur le fond réel ;
-//   R  « En route » : chaque colis parti, ses quatre étapes cochées sur PREUVE seulement ;
-//   T  « Toutes » replie les colis, garde le segment et montre la liste des ventes ;
-//   O  1512 : le tableau (en-têtes, colonnes « où dans le stock » par identité) ;
-//   F  la fiche d'une vente : Vendu · Pour toi, les étapes jusqu'au versement, la place et « Je l'ai sortie ».
+//   R  « En route » : chaque colis parti, ses étapes cochées sur PREUVE seulement (la piste `ParcoursEnvoi`) ;
+//   T  « Toutes » replie les colis à envoyer et montre la liste des ventes ;
+//   V  la fiche d'une vente ouverte depuis « Toutes » : un plein à l'encre au plus, l'achat qui lui ressemble PROPOSÉ (jamais relié seul) ;
+//   A  Achats « À retirer » : le code sur la rangée ; le comptoir (Guichet) : le code, plus grand texte de l'écran, « Retiré ».
 // Lancer : construire dist/, puis node scripts/bancs/ventes-verre.cjs   (BANC_PORT, SHOTS=dossier, BANC_SEUL=390c,1512s…,
 //          BANC_URL=http://127.0.0.1:5191 pour viser un serveur de développement au lieu de dist/)
 // ════════════════════════════════════════════════════════════════════════════
@@ -138,7 +142,7 @@ async function ouvrir(b, vp, sombre, ou = '?tab=ventes') {
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
   ctx.on('page', (p) => { if (p !== pg) p.close().catch(() => {}); });
   await pg.goto(`${BASE}/${ou}`, { waitUntil: 'domcontentloaded' });
-  await pg.waitForFunction(() => document.querySelectorAll('[data-bord-card][data-tx-colis]').length >= 3, null, { timeout: 45000 }).catch(() => {});
+  await pg.waitForFunction(() => document.querySelectorAll('[data-bord-card][data-tx-colis], [data-vn-rang]').length >= 3, null, { timeout: 45000 }).catch(() => {});   // (17 déc.) v4 : `[data-vn-rang]`
   await pg.waitForTimeout(1200);
   return { ctx, pg, errs, tel };
 }
@@ -174,130 +178,214 @@ async function scenario(b, vp, sombre) {
   const nom = `${vp.width}${sombre ? '-sombre' : '-clair'}`;
   const { ctx, pg, errs, tel } = await ouvrir(b, vp, sombre);
   try {
-    await pg.waitForSelector('[data-ventes-seg]', { timeout: 20000 }).catch(() => {});
+    await pg.waitForSelector('[data-colis-onglet-choix]', { timeout: 20000 }).catch(() => {});
     await enHaut(pg); await pg.waitForTimeout(500);
     await shot(pg, `ventes-verre-${nom}-expedier`);
     if (process.env.BANC_SONDE) console.log(await pg.evaluate((sel) => { const racine = document.querySelector(sel.split('@')[0]) ; if (!racine) return 'pas de racine';
       return [...racine.querySelectorAll(sel.split('@')[1])].map((x) => { const s = getComputedStyle(x); const q = x.getBoundingClientRect(); return `${x.tagName}.${String(x.className).slice(0, 50)} [${[...x.attributes].map((a) => a.name).filter((n) => n.startsWith('data-')).slice(0, 3).join(',')}] d=${s.display} w=${Math.round(q.width)} x=${Math.round(q.left)} y=${Math.round(q.top)} pl=${s.paddingLeft} jc=${s.justifyContent} fl=${s.flex} mw=${s.minWidth} wcss=${s.width}`; }).join('\n'); }, process.env.BANC_SONDE));
     if (false) console.log(await pg.evaluate((sel) => { const c = document.querySelector('[data-bord-card][data-tx-colis="9110"]'); if (!c) return 'pas de carte';
       return [...c.querySelectorAll(sel)].map((x) => { const s = getComputedStyle(x); const q = x.getBoundingClientRect(); return `${x.tagName}.${String(x.className).slice(0, 50)} d=${s.display} fd=${s.flexDirection} fw=${s.flexWrap} w=${Math.round(q.width)} h=${Math.round(q.height)} x=${Math.round(q.left)} y=${Math.round(q.top)}`; }).join('\n'); }, process.env.BANC_SONDE));
-    // ── S : le segment
-    const seg = await pg.evaluate(() => { const s = document.querySelector('[data-ventes-seg]'); if (!s) return null; const cs = getComputedStyle(s);
-      return { v: s.getAttribute('data-ventes-seg'), choix: [...s.querySelectorAll('[data-ventes-seg-choix]')].map((x) => ({ v: x.getAttribute('data-ventes-seg-choix'), p: x.getAttribute('aria-pressed'), h: Math.round(x.getBoundingClientRect().height), n: (x.querySelector('.vv-seg-n') || {}).textContent || '' })), flou: cs.backdropFilter || cs.webkitBackdropFilter || '' }; });
-    dit(!!seg && seg.v === 'envoyer' && seg.choix.map((c) => c.v).join() === 'envoyer,envoyes,toutes' && seg.choix[0].p === 'true' && seg.choix.every((c) => c.h >= 44), `${nom} : S le segment À expédier · En route · Toutes, « À expédier » posé, 44 px`, JSON.stringify(seg));
-    dit(!!seg && seg.choix[0].n === '3' && seg.choix[1].n === '2', `${nom} : S les nombres du segment (3 à expédier, 2 en route : la vente finalisée n'est plus en route)`, JSON.stringify(seg && seg.choix.map((c) => c.n)));
-    // ── H : le grand chiffre = la publication, en encre claire sur le fond
-    const h = await pg.evaluate(() => { const t = document.querySelector('[data-sb-tete="ventes"]'); if (!t) return null; const ch = t.querySelector('[data-sb-chiffre]'); const a = t.querySelector('.sb-chiffre-affiche');
-      const pub = (() => { try { return JSON.parse(localStorage.getItem('vrm_colis_aposter') || 'null'); } catch (_) { return null; } })();
-      return { n: ch.getAttribute('data-sb-chiffre'), aff: a.textContent, pub: pub && pub.total, fs: parseFloat(getComputedStyle(a).fontSize), coul: getComputedStyle(a).color, haut: Math.round(t.getBoundingClientRect().top) }; });
-    dit(!!h && h.n === '3' && h.aff === '3' && String(h.pub) === '3' && h.fs >= 48, `${nom} : H le grand chiffre = la publication « à envoyer » (3), en affiche`, JSON.stringify(h));
-    // ── K + E : la case de chaque colis (cochée d'office), la place lue du Stock par le N°
-    const rang = await pg.evaluate(() => [...document.querySelectorAll('[data-bord-card][data-tx-colis]')].filter((c) => c.offsetParent).map((c) => {
-      const k = c.querySelector('[data-vv-coche]'); const i = k && k.querySelector('input'); const ou = c.querySelector('[data-vv-ou]'); const q = c.getBoundingClientRect();
-      return { tx: c.getAttribute('data-tx-colis'), num: c.getAttribute('data-colis-num'), coche: !!(i && i.checked), on: k ? k.getAttribute('data-vv-coche-on') : null, ou: ou ? ou.getAttribute('data-vv-ou') : null, ouVu: ou ? ou.offsetParent !== null && ou.getBoundingClientRect().width > 0 : false, top: Math.round(q.top), h: Math.round(q.height),
-        cible: k ? Math.round(Math.max(k.getBoundingClientRect().width + 20, 0)) : 0 }; }));
-    dit(rang.length === 3 && rang.every((r) => r.coche && r.on === '1'), `${nom} : K chaque colis porte sa case, COCHÉE d'office`, JSON.stringify(rang.map((r) => `${r.num}:${r.coche ? 'x' : 'o'}`)));
-    dit(rang.length === 3 && rang.every((r) => r.ou === ATTENDU_OU[r.num] && (tel ? r.ouVu : true)), `${nom} : E chaque colis dit SA place dans le Stock, lue par son N°`, JSON.stringify(rang.map((r) => `${r.num}:${r.ou}`)));
+    // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+    // (17 déc., bancs réparés — décision du coordinateur : « porte chaque exigence qui vaut encore sur l'écran v4 ») Ventes v4
+    // (src/natif/ecrans/Ventes.jsx, maquette v4 du 9 déc.) remplace le « verre dépoli » du 15 nov. Les mêmes exigences, lues aux
+    // places de la v4 : les cases du haut (`[data-colis-onglet-choix]` En cours · Terminées · Annulées · Retours, puis « Toutes »),
+    // les rangées « À envoyer » (`[data-vn-rang]`, leur rond `[data-vn-choix]`), LE plein (`[data-vn-plein]`), « En route »
+    // (`[data-vn-route]`), la fiche d'une vente (`[data-vn-v4-fiche]`, son « ⋯ » `[data-vn-v4-plus-corps]` : étapes, place, gestes).
+    // Retirés (blocs ⛔ ci-dessous) : ce que la maquette v4 a changé EXPRÈS — rien n'est remis.
+    // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+    const vis = (sel) => pg.locator(sel).filter({ visible: true });
+    // ── S : les cases du haut, « En cours » posée, leurs nombres (3 à envoyer + 2 en route = 5 ; la finalisée est dans Terminées)
+    const seg = await pg.evaluate(() => { const v = (x) => x.getClientRects().length > 0;
+      const c = [...document.querySelectorAll('[data-colis-onglet-choix]')].filter(v).map((x) => ({ v: x.getAttribute('data-colis-onglet-choix'), n: x.getAttribute('data-colis-onglet-n'), h: Math.round(x.getBoundingClientRect().height) }));
+      const s = document.querySelector('[data-colis-section="ventes"]');
+      return { onglet: s ? s.getAttribute('data-colis-onglet') : null, choix: c, envoyer: (document.querySelector('[data-vq-envoyer-n]') || { getAttribute: () => null }).getAttribute('data-vq-envoyer-n'),
+        route: (document.querySelector('[data-vn-liste="route-cours"]') || { getAttribute: () => null }).getAttribute('data-vn-n') }; });
+    const cases = Object.fromEntries((seg.choix || []).map((c) => [c.v, c]));
+    dit(seg.onglet === 'envoyer' && cases.envoyer && cases.terminees && cases.toutes && seg.choix.filter((c) => c.v !== 'toutes').every((c) => c.h >= 44), `${nom} : S les cases En cours · Terminées · … · Toutes, « En cours » posée, 44 px`, JSON.stringify(seg));
+    dit(cases.envoyer && cases.envoyer.n === '5' && cases.terminees && cases.terminees.n === '1' && seg.envoyer === '3' && (tel ? seg.route : cases.envoyes && cases.envoyes.n) === '2', `${nom} : S les nombres (3 à envoyer, 2 en route : la vente finalisée n'est plus en route, elle est dans Terminées)`, JSON.stringify(seg));
+    // ⛔ RETIRÉ le 17 déc. 2026 (maquette v4 du 9 déc. validée par Julien) : le segment « À expédier · En route · Toutes » en verre fumé
+    // (`[data-ventes-seg]`) — remplacé par les cases ci-dessus ; jugé avant : seg.choix.map(v).join() === 'envoyer,envoyes,toutes'.
+    // ── S : le filtre des sites (rangée `[data-fsc]`) : chaque logo est son DESSIN, jamais un pavé plein (17 déc. : la pilule choisie
+    //       peignait la boîte du logo en currentColor, une règle du logo en masque d'avant)
+    const logos = await pg.evaluate(() => [...document.querySelectorAll('[data-fsc] .vrm-marque-site')].filter((x) => x.getClientRects().length).map((x) => {
+      const m = /rgba?\(([^)]+)\)/.exec(getComputedStyle(x).backgroundColor); const p = m ? m[1].split(/[ ,/]+/).map(Number) : [0, 0, 0, 0];
+      return { site: x.getAttribute('data-site') || x.getAttribute('data-marque-site'), choisi: !!x.closest('[aria-pressed="true"], .is-actif'), fond: p.length > 3 ? p[3] : 1 }; }));
+    dit(logos.length > 0 && logos.some((l) => l.choisi) && logos.every((l) => l.fond === 0), `${nom} : S les logos du filtre des sites : leur dessin, jamais un pavé plein`, JSON.stringify(logos));
+    // ── H : le nombre « à envoyer » = la publication `vrm_colis_aposter` (§11, un seul propriétaire)
+    const h = await pg.evaluate(() => { const pub = (() => { try { return JSON.parse(localStorage.getItem('vrm_colis_aposter') || 'null'); } catch (_) { return null; } })();
+      return { n: (document.querySelector('[data-vq-envoyer-n]') || { getAttribute: () => null }).getAttribute('data-vq-envoyer-n'), pub: pub && pub.total }; });
+    dit(h.n === '3' && String(h.pub) === '3', `${nom} : H le nombre « à envoyer » = la publication « à envoyer » (3)`, JSON.stringify(h));
+    // ⛔ RETIRÉ le 17 déc. 2026 (maquette v4 du 9 déc.) : « le grand chiffre en affiche (≥ 48 px, encre claire sur le fond) » — Ventes v4
+    // n'a plus de grand chiffre en tête (`[data-sb-tete="ventes"] .sb-chiffre-affiche`) ; le nombre est celui de la section « À envoyer ».
+    // ── K + E : la case de chaque colis (cochée d'office) ; la place lue du Stock par le N° (dans la fiche, « ⋯ » : la rangée v4 ne la porte plus)
+    const rang = await pg.evaluate(() => [...document.querySelectorAll('[data-vn-rang]')].filter((c) => c.getClientRects().length).map((c) => {
+      // (téléphone : le rond `[data-vn-choix]` et son `data-vn-choix-on` ; ordinateur : la case du tableau `.n-tt-coche`)
+      const k = c.querySelector('[data-vn-choix]'); const i = k ? k.querySelector('input') : c.querySelector('input.n-tt-coche'); const q = c.getBoundingClientRect();
+      return { cle: c.getAttribute('data-vn-rang'), num: c.getAttribute('data-vn-num'), coche: !!(i && i.checked), on: k ? k.getAttribute('data-vn-choix-on') : (c.tagName === 'TR' ? 'tableau' : null), top: Math.round(q.top) }; }));
+    dit(rang.length === 3 && rang.every((r) => r.coche && (r.on === '1' || r.on === 'tableau')), `${nom} : K chaque colis porte sa case, COCHÉE d'office`, JSON.stringify(rang.map((r) => `${r.num}:${r.coche ? 'x' : 'o'}`)));
+    // ── O : 1512, le tableau : ses en-têtes, une ligne par colis (la place de chaque colis est jugée en E, dans son volet)
+    if (!tel) {
+      const t = await pg.evaluate(() => { const v = (x) => x.getBoundingClientRect().height > 0; const th = [...document.querySelectorAll('[data-tt="ventes-envoyer"] thead th')].filter(v);
+        return { tete: th.length, cols: th.map((x) => x.getAttribute('data-tt-th') || '').filter(Boolean), lignes: [...document.querySelectorAll('[data-tt="ventes-envoyer"] tr[data-tt-ligne]')].filter(v).length }; });
+      dit(t.tete >= 5 && ['article', 'numero', 'prix'].every((c) => t.cols.includes(c)) && t.lignes === 3, `${nom} : O le tableau (en-têtes, une ligne par colis)`, JSON.stringify(t));
+    }
+    // ⏸ EN ATTENTE d'une décision de Julien (listé dans docs/passation/2026-12-17-bancs-repares.md) : la COLONNE « où dans le stock »
+    // du tableau (`[data-vv-col="ou"]`) n'existe plus (tableau « comme Vintex ») ; la place se lit dans le volet de chaque colis (E).
     if (tel) dit(rang.length > 0 && Math.min(...rang.map((r) => r.top)) <= 844 * 0.5, `${nom} : L la 1re rangée sur le premier écran (≤ 50 %)`, JSON.stringify(rang.map((r) => r.top)));
-    // ── P : un seul plein, en barre sous la liste, = les cochés ; décocher ⇒ N − 1
-    const plein = () => pg.evaluate(() => { const ps = [...document.querySelectorAll('.sb-btn-plein, .vrm-b-primaire, [data-variante="primaire"]')].filter((x) => x.offsetParent && x.getBoundingClientRect().width > 0 && !x.closest('[role="dialog"], .vrm-fs, .vrm-fp'));
-      const l = document.querySelector('.vv-liste'); const p = ps[0]; const q = p ? p.getBoundingClientRect() : null; const ql = l ? l.getBoundingClientRect() : null;
-      return { n: ps.length, k: p ? p.getAttribute('data-colis-barre-btn') : '', prets: p ? p.getAttribute('data-imprimer-prets') : '', w: q ? Math.round(q.width) : 0, h: q ? Math.round(q.height) : 0, sous: q && ql ? q.top >= ql.bottom - 1 : false, lw: ql ? Math.round(ql.width) : 0 }; });
+    // La fiche d'une vente « À envoyer » : son « ⋯ » ouvert, ce qu'il dit (étapes, place, gestes).
+    // La fiche d'une vente : au téléphone, la fiche v4 (`[data-vn-v4-fiche]`) et son « ⋯ » (`[data-vn-v4-plus-corps]`) ; à l'ordinateur,
+    // le volet à droite du tableau (`[data-vn-detail]`, `DetailVente`). Mêmes questions : le prix, « Imprimer », étapes, place, gestes.
+    const corpsDe = (sel) => pg.evaluate((sel) => { const z = [...document.querySelectorAll(sel)].find((x) => x.getClientRects().length); if (!z) return null;
+      return { etapes: [...z.querySelectorAll('[data-vn-etapes] [data-etape]')].map((x) => x.getAttribute('data-etape') + ':' + x.getAttribute('data-fait')),
+        parcours: [...z.querySelectorAll('[data-vn-parcours] [data-envoi-etape]')].map((x) => x.getAttribute('data-envoi-etape') + ':' + x.getAttribute('data-envoi-etat')),
+        ou: (z.querySelector('[data-vn-ou]') || { getAttribute: () => null }).getAttribute('data-vn-ou'), sortir: !!z.querySelector('[data-vn-geste="sortir"]') }; }, sel);
+    const ficheDe = async (cle) => {
+      await enHaut(pg);
+      if (!tel) {
+        const ligne = vis(`tr[data-tt-ligne="${cle}"]`).first();
+        await ligne.locator('[data-tt-col="prix"]').first().click({ timeout: 5000 }).catch(() => {});
+        await vis(`[data-vn-detail="${cle}"]`).first().waitFor({ timeout: 8000 }).catch(() => {});
+        await pg.waitForTimeout(300);
+        const tete = await pg.evaluate((cle) => { const z = [...document.querySelectorAll(`[data-vn-detail="${cle}"]`)].find((x) => x.getClientRects().length); if (!z) return null;
+          const t = document.querySelector(`tr[data-tt-ligne="${cle}"]`); const prixL = t ? (t.getAttribute('data-vn-prix') || '').replace(/\s+/g, ' ') : '';
+          return { prix: prixL && z.innerText.replace(/\s+/g, ' ').includes(prixL) ? prixL : null, imprimer: z.querySelector('[data-vn-geste="imprimer"]') ? '1' : null }; }, cle);
+        return { tete, plus: await corpsDe(`[data-vn-detail="${cle}"]`) };
+      }
+      const ligne = vis(`[data-vn-rang="${cle}"], [data-vn-route="${cle}"]`).first();
+      await ligne.locator('[data-vn-plaque]').first().click({ timeout: 5000 }).catch(() => ligne.click({ timeout: 5000, position: { x: 200, y: 20 } }).catch(() => {}));
+      await vis(`[data-vn-v4-fiche="${cle}"]`).first().waitFor({ timeout: 8000 }).catch(() => {});
+      const tete = await pg.evaluate((cle) => { const f = [...document.querySelectorAll(`[data-vn-v4-fiche="${cle}"]`)].find((x) => x.getClientRects().length); if (!f) return null;
+        const p = f.querySelector('[data-vn-v4-prix]'); return { prix: p ? p.getAttribute('data-vn-v4-prix') : null, imprimer: (f.querySelector('[data-vn-v4-imprimer]') || { getAttribute: () => null }).getAttribute('data-vn-v4-imprimer') }; }, cle);
+      await vis(`[data-vn-v4-fiche="${cle}"] [data-vn-v4-plus-fiche]`).first().click({ timeout: 5000 }).catch(() => {});
+      await vis(`[data-vn-v4-plus-corps="${cle}"]`).first().waitFor({ timeout: 6000 }).catch(() => {});
+      await pg.waitForTimeout(300);
+      return { tete, plus: await corpsDe(`[data-vn-v4-plus-corps="${cle}"]`) };
+    };
+    const fermerFiche = async () => {
+      await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
+      const r = vis('[data-vn-v4-retour]').first(); if (await r.count()) { await r.click({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(500); }
+      if (!tel && await vis('[data-vn-detail]').count()) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400); }
+    };
+    const places = {};
+    for (const r of rang) { const f = await ficheDe(r.cle); places[r.num] = f.plus ? f.plus.ou : null; if (r.num === '119') await shot(pg, `ventes-verre-${nom}-fiche`); await fermerFiche(); }
+    dit(rang.length === 3 && rang.every((r) => places[r.num] === ATTENDU_OU[r.num]), `${nom} : E chaque colis dit SA place dans le Stock, lue par son N° (sa fiche, « ⋯ »)`, JSON.stringify(places));
+    // ── F : la fiche de la vente N°119 : Vendu (le prix), « Imprimer », les étapes jusqu'au versement, la place, « Je l'ai sortie »
+    const f = await ficheDe('v:9119');
+    dit(!!f.tete && !!f.tete.prix && f.tete.imprimer === '1' && !!f.plus && f.plus.etapes.join() === 'vendue:1,bordereau:1,adeposer:0,enroute:0,livree:0,versement:0' && f.plus.ou === ATTENDU_OU[119] && f.plus.sortir,
+      `${nom} : F la fiche : Vendu, « Imprimer », étapes jusqu'au versement, la place, « Je l'ai sortie »`, JSON.stringify(f));
+    // ⛔ RETIRÉ le 17 déc. 2026 (maquette v4 du 9 déc.) : « À déposer » marqué EN GESTE parmi les étapes (`.is-geste`, « adeposer:0! ») —
+    // la fiche v4 a LE geste du jour en bouton (« Imprimer », jugé ci-dessus) et des étapes sans marque de geste.
+    await fermerFiche();
+    // ── P : un seul plein, « Imprimer les N » = les cochés ; décocher ⇒ N − 1, sans ouvrir la fiche
+    const plein = () => pg.evaluate(() => { const v = (x) => x.getClientRects().length > 0 && x.getBoundingClientRect().width > 0;
+      const ps = [...document.querySelectorAll('[data-vn-plein], .sb-btn-plein, [data-n-variante="plein"]')].filter((x) => v(x) && !x.closest('[role="dialog"], nav'));
+      const p = document.querySelector('[data-vn-plein]'); const q = p && v(p) ? p.getBoundingClientRect() : null; const l = document.querySelector('[data-vn-liste="envoyer"]'); const ql = l ? l.getBoundingClientRect() : null;
+      return { n: new Set(ps.map((x) => x.closest('[data-vn-plein]') || x)).size, k: p ? p.getAttribute('data-colis-barre-btn') : '', prets: p ? p.getAttribute('data-imprimer-prets') : '', w: q ? Math.round(q.width) : 0, h: q ? Math.round(q.height) : 0, lw: ql ? Math.round(ql.width) : 0 }; });
     const p0 = await plein();
-    dit(p0.n === 1 && p0.k === 'imprimer' && p0.prets === '3' && p0.sous && p0.h >= 48 && (tel ? p0.w >= p0.lw - 2 : p0.w >= 300), `${nom} : P un seul plein, en barre SOUS la liste, « Imprimer les 3 »`, JSON.stringify(p0));
-    await pg.locator('[data-vv-coche="9110"] input').click({ force: true }).catch(() => {});
+    dit(p0.n === 1 && p0.k === 'imprimer' && p0.prets === '3' && p0.h >= 48 && (tel ? p0.w >= p0.lw - 2 : true), `${nom} : P un seul plein, « Imprimer les 3 »`, JSON.stringify(p0));
+    // ⛔ RETIRÉ le 17 déc. 2026 (maquette v4 du 9 déc. : LE bouton blanc au-dessus de la liste ; à l'ordinateur, la barre d'outils du
+    // tableau « comme Vintex », 7 déc.) : « le plein en barre SOUS la liste » et, à l'ordinateur, « cette barre large de 300 px au moins ».
+    await vis('[data-vn-choix="v:9110"] input, tr[data-tt-ligne="v:9110"] input.n-tt-coche').first().click({ force: true }).catch(() => {});
     await pg.waitForTimeout(400);
     const p1 = await plein();
-    const k1 = await pg.evaluate(() => { const i = document.querySelector('[data-vv-coche="9110"] input'); return { coche: !!(i && i.checked), fiche: !!document.querySelector('.vrm-fp-depuis-ligne') }; });
+    const k1 = await pg.evaluate(() => { const i = document.querySelector('[data-vn-choix="v:9110"] input, tr[data-tt-ligne="v:9110"] input.n-tt-coche'); return { coche: !!(i && i.checked), fiche: [...document.querySelectorAll('[data-vn-v4-fiche], [data-vn-detail]')].some((x) => x.getClientRects().length) }; });
     dit(p1.prets === '2' && !k1.coche && !k1.fiche, `${nom} : P décocher un colis ⇒ « Imprimer les 2 », sans ouvrir sa fiche`, JSON.stringify({ p1: p1.prets, k1 }));
-    await pg.locator('[data-vv-coche="9110"] input').click({ force: true }).catch(() => {});
+    await vis('[data-vn-choix="v:9110"] input, tr[data-tt-ligne="v:9110"] input.n-tt-coche').first().click({ force: true }).catch(() => {});
     await pg.waitForTimeout(300);
-    // ── L : rien ne déborde ; AA
-    const deb = await pg.evaluate(() => { const vw = document.documentElement.clientWidth; const hors = [...document.querySelectorAll('.vrm-tache[data-tache="ventes"] *')].filter((x) => { if (!x.offsetParent || x.closest('.sb-tuiles-filtres, .vrm-rangee, [data-rangee-defile], .vrm-seg')) return false; const q = x.getBoundingClientRect(); return q.width > 0 && (q.right > vw + 1 || q.left < -1); }).map((x) => String(x.className || x.tagName).slice(0, 40));
+    // ── L : rien ne déborde (une rangée qui DÉFILE de côté — les cases du haut — n'est pas un débordement) ; AA
+    const deb = await pg.evaluate(() => { const vw = document.documentElement.clientWidth;
+      const defile = (x) => { for (let a = x.parentElement; a && a !== document.body; a = a.parentElement) { const o = getComputedStyle(a).overflowX; if (o === 'auto' || o === 'scroll') return true; } return false; };
+      const hors = [...document.querySelectorAll('[data-vn="ventes"] *')].filter((x) => { if (!x.getClientRects().length || defile(x)) return false; const q = x.getBoundingClientRect(); return q.width > 0 && (q.right > vw + 1 || q.left < -1); }).map((x) => String(x.className || x.tagName).slice(0, 40));
       return { page: document.documentElement.scrollWidth - document.documentElement.clientWidth, hors: hors.slice(0, 5), n: hors.length }; });
     dit(deb.page <= 1 && deb.n === 0, `${nom} : L rien ne déborde`, JSON.stringify(deb));
-    const aa = await contrastes(pg, ['.vv-seg-l', '.vv-hero .sb-chiffre-affiche', '.vv-hero .sb-tete-lib', '.vv-hero-sous', '.vv-liste .vrm-colis-titre', '.vv-cpt', '.vv-l3 .sb-echeance', '.vv-ou span', '.vv-end .vrm-colis-prix', '.vv-tr', '.vv-format-l', '.vv-format-v', '.vv-plein .sb-btn-plein-mot', '.vv-choisir', '.vv-col b', '.vv-col span'], sombre);
+    const aa = await contrastes(pg, ['[data-colis-onglet-choix]', '[data-vn-rang] .n-ligne-titre, [data-vn-rang] [class*="titre"]', '[data-vn-plaque]', '[data-vn-echeance]', '[data-vn-transporteur]', '[data-vn-rang] [class*="valeur"]', '[data-vn-plein]', '[data-vn-route] [class*="titre"]', '.n-v4-transport-nom'], sombre);
     const faibles = aa.filter((x) => x.r < 4.5);
     dit(aa.length >= 10 && !faibles.length, `${nom} : L contraste AA (≥ 4,5:1) sur le fond réel — ${aa.length} textes`, JSON.stringify(faibles.slice(0, 6)));
-    // ── O : 1512, le tableau
-    if (!tel) {
-      const t = await pg.evaluate(() => { const e = document.querySelector('.vv-tab-tete'); const c = [...document.querySelectorAll('[data-bord-card][data-tx-colis] [data-vv-col="ou"]')].filter((x) => x.getBoundingClientRect().width > 0).map((x) => x.innerText.replace(/\s+/g, ' ').trim());
-        return { tete: !!(e && e.getBoundingClientRect().height > 0), cols: e ? e.children.length : 0, ou: c }; });
-      dit(t.tete && t.cols === 7 && t.ou.length === 3 && t.ou.every((x) => /Étagère A/.test(x)), `${nom} : O le tableau (en-têtes, « où dans le stock » par colis)`, JSON.stringify(t));
-    }
-    // ── F : la fiche d'une vente
-    await pg.locator('[data-bord-card][data-tx-colis="9119"] .vrm-colis-titre').click().catch(() => {});
-    await pg.waitForSelector('[data-vv-fiche-vente]', { timeout: 8000 }).catch(() => {});
-    await pg.waitForTimeout(600);
-    await shot(pg, `ventes-verre-${nom}-fiche`);
-    const f = await pg.evaluate(() => { const z = document.querySelector('[data-vv-fiche-vente]'); if (!z) return null;
-      return { etapes: [...z.querySelectorAll('[data-vv-fiche-etapes] [data-etape]')].map((x) => x.getAttribute('data-etape') + ':' + x.getAttribute('data-fait') + (x.classList.contains('is-geste') ? '!' : '')),
-        vendu: (z.querySelector('[data-vv-vendu]') || {}).getAttribute ? z.querySelector('[data-vv-vendu]').getAttribute('data-vv-vendu') : '', ou: (z.querySelector('[data-vv-ou]') || { getAttribute: () => '' }).getAttribute('data-vv-ou'), sortir: !!z.querySelector('[data-vv-sortir]'),
-        imprimer: !!document.querySelector('.vrm-fp-depuis-ligne [data-imprime="1"]') }; });
-    dit(!!f && f.etapes.join() === 'vendue:1,bordereau:1,adeposer:0!,enroute:0,livree:0,versement:0' && !!f.vendu && f.ou === ATTENDU_OU[119] && f.sortir && f.imprimer, `${nom} : F la fiche : étapes jusqu'au versement (« À déposer » en geste), Vendu, la place, « Je l'ai sortie », imprimer`, JSON.stringify(f));
-    await pg.keyboard.press('Escape').catch(() => {});
-    await pg.waitForTimeout(500);
-    // ── R : En route
-    await pg.click('[data-ventes-seg-choix="envoyes"]').catch(() => {});
-    await pg.waitForTimeout(900); await enHaut(pg); await pg.waitForTimeout(300);
+    // ── R : En route : chaque colis parti, ses étapes cochées sur PREUVE (dans sa fiche, « ⋯ »)
+    // (ordinateur : « En route » est la case « Envoyées » du tableau, ses lignes `tr[data-tt-ligne]`)
+    if (!tel) { await vis('[data-colis-onglet-choix="envoyes"]').first().click({ timeout: 5000 }).catch(() => {}); await pg.waitForSelector('[data-colis-section="ventes"][data-colis-onglet="envoyes"] tr[data-tt-ligne]', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(400); }
+    const routes = await pg.evaluate((tel) => [...document.querySelectorAll(tel ? '[data-vn-route]' : 'tr[data-tt-ligne]')].filter((c) => c.getClientRects().length).map((c) => c.getAttribute(tel ? 'data-vn-route' : 'data-tt-ligne')), tel);
     await shot(pg, `ventes-verre-${nom}-route`);
-    const r = await pg.evaluate(() => [...document.querySelectorAll('[data-colis-envoye]')].filter((c) => c.offsetParent).map((c) => ({ id: c.getAttribute('data-colis-envoye'), et: [...c.querySelectorAll('[data-vv-etapes] [data-etape]')].map((x) => x.getAttribute('data-fait')).join('') })));
-    const attendu = { 'v:9146': '1100', 'v:9172': '1110', 'v:9181': '1111' };
-    dit(r.length === 2 && r.every((x) => attendu[x.id] === x.et), `${nom} : R chaque colis parti, ses quatre étapes cochées sur preuve`, JSON.stringify(r));
-    // ── T : Toutes
-    await pg.click('[data-ventes-seg-choix="toutes"]').catch(() => {});
+    const r = [];
+    for (const cle of routes) { const fr = await ficheDe(cle); r.push({ id: cle, et: fr.plus ? fr.plus.etapes.map((e) => e.split(':')[1]).join('') : null, pc: fr.plus && fr.plus.parcours }); await fermerFiche(); }
+    // (17 déc.) v4 : la fiche d'un colis parti montre la PISTE (`ParcoursEnvoi`, règle api/_lib/suivi-envoi.js, lot suivi-ventes du
+    // 24 nov.) — cinq étapes, chacune « faite » sur SA preuve lue, sinon « pas encore su » (jamais déduite d'une étape suivante).
+    // Même exigence qu'avant (coché sur preuve, rien sans preuve), à sa nouvelle place : « Colis en transit » prouve « en route »,
+    // « Colis livré » prouve « reçu par l'acheteur » ; ni l'un ni l'autre n'est versé (l'argent reste à venir).
+    const faitsAttendus = { 'v:9146': 'enroute', 'v:9172': 'retire' };
+    const faits = (x) => (x.pc || []).filter((e) => e.endsWith(':fait')).map((e) => e.split(':')[0]).join(',');
+    dit(r.length === 2 && r.every((x) => (x.pc || []).length === 5 && faitsAttendus[x.id] === faits(x)), `${nom} : R chaque colis parti, ses étapes cochées sur preuve, aucune sans preuve`, JSON.stringify(r));
+    // ── T : « Toutes » : la case posée, la liste des ventes (les colis à envoyer repliés)
+    await vis('[data-colis-onglet-choix="toutes"]').first().click({ timeout: 5000 }).catch(() => {});
     await pg.waitForTimeout(900); await enHaut(pg); await pg.waitForTimeout(300);
     await shot(pg, `ventes-verre-${nom}-toutes`);
-    const t2 = await pg.evaluate(() => ({ seg: !!document.querySelector('[data-ventes-seg-choix="toutes"][aria-pressed="true"]'), colis: [...document.querySelectorAll('[data-bord-card][data-tx-colis]')].filter((c) => c.getBoundingClientRect().height > 0).length }));
-    dit(t2.seg && t2.colis === 0, `${nom} : T « Toutes » replie les colis, garde le segment`, JSON.stringify(t2));
-    // ── V : la fiche d'une vente ouverte depuis « Toutes » (le récapitulatif) : le plein à l'ENCRE, aucun « à dater »,
-    //       les dates des étapes jamais coupées au bord droit.
-    await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=ventes&site=vinted' })));
-    await pg.waitForFunction(() => [...document.querySelectorAll('[data-fu-ligne]')].some((x) => /Terminator/.test(x.innerText || '')), null, { timeout: 25000 }).catch(() => {});
-    await pg.waitForTimeout(600);
-    await pg.evaluate(() => { const l = [...document.querySelectorAll('[data-fu-ligne]')].find((x) => /Terminator/.test(x.innerText || '')); if (l) { l.scrollIntoView({ block: 'center' }); (l.querySelector('.vrm-ledger-sale-toggle') || l).click(); } });
-    await pg.waitForSelector('[data-recap-vente] [data-recap-phrase]', { state: 'attached', timeout: 10000 }).catch(() => {});
-    await pg.waitForTimeout(700);
-    await shot(pg, `ventes-verre-${nom}-recap`);
-    // (16 nov., intégration de la fiche D) la fiche de la vente s'ouvre en direction D : sa carte d'action propose l'achat ;
-    // le récapitulatif de la ligne (la place « contexte ») vit derrière « ⋯ » → « Tout voir », jugé là, sur la même règle.
-    await pg.evaluate(() => { const b = document.querySelector('.vrm-fp [data-fd-plus-ouvrir]'); if (b) b.click(); });
+    const t2 = await pg.evaluate(() => { const s = document.querySelector('[data-colis-section="ventes"]');
+      // (ordinateur : « Toutes » est un tableau, ses lignes `tr[data-toutes-vente]` ; les colis « À envoyer » — `tr[data-vn-rang]`, leurs
+      // cases d'impression — y sont repliés. La case de sélection du tableau « comme Vintex » (7 déc.) n'est pas une case d'impression.)
+      return { onglet: s ? s.getAttribute('data-colis-onglet') : null, colis: [...document.querySelectorAll('[data-vn-rang] [data-vn-choix], tr[data-vn-rang]')].filter((c) => c.getClientRects().length).length,
+        ventes: [...document.querySelectorAll('[data-vt-rang], [data-ventes-toutes] tr[data-toutes-vente]')].filter((c) => c.getClientRects().length).length, n: (document.querySelector('[data-ventes-toutes]') || { getAttribute: () => null }).getAttribute('data-n') }; });
+    dit(t2.onglet === 'toutes' && t2.colis === 0 && t2.n === '6' && t2.ventes === 6, `${nom} : T « Toutes » : la case posée, la liste des ventes, sans cases à cocher`, JSON.stringify(t2));
+    // ── V : la fiche d'une vente ouverte depuis « Toutes » : un plein au plus, à l'ENCRE (jamais le bleu), aucun « à dater », aucune
+    //       date d'étape coupée ; l'achat se relie d'un toucher, et l'achat qui lui ressemble (7001) y est PROPOSÉ, jamais relié seul.
+    const ligne119 = vis(tel ? '[data-vt-rang="vinted:9119"]' : 'tr[data-tt-ligne="vinted:9119"]').first();
+    if (!(await ligne119.count())) { await vis('[data-colis-onglet-choix="toutes"]').first().click().catch(() => {}); await pg.waitForTimeout(600); }
+    if (tel) await ligne119.click({ timeout: 5000, position: { x: 120, y: 20 } }).catch(() => {});
+    else await ligne119.locator('[data-tt-col="prix"], [data-tt-col="date"]').first().click({ timeout: 5000 }).catch(() => {});
+    // (17 déc.) v4 : la vente touchée dans « Toutes » ouvre LA fiche de l'article (src/natif/ecrans/Fiche.jsx, la même que la loupe) ;
+    // l'achat proposé (« Relier · 70 € », `[data-fd-relier]`) y est le geste du moment, derrière « ⋯ ».
+    const FICHE119 = '[data-fiche-paire="119"]';
+    await vis(FICHE119).first().waitFor({ timeout: 8000 }).catch(() => {});
+    await pg.waitForFunction((s) => { const z = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length); if (!z) return false; const q = z.getBoundingClientRect(); return Math.abs(q.left) < 2; }, FICHE119, { timeout: 6000 }).catch(() => {});
     await pg.waitForTimeout(300);
-    await pg.evaluate(() => { const d = document.querySelector('.vrm-fp [data-fiche-plus]'); if (d) d.open = true; });
-    await pg.waitForTimeout(500);
-    if (SHOTS) { await pg.evaluate(() => { const x = document.querySelector('[data-recap-vente] .vrm-recap-argent'); if (x) x.scrollIntoView({ block: 'start' }); }); await pg.waitForTimeout(300); await shot(pg, `ventes-verre-${nom}-recap-argent`); await pg.evaluate(() => { const x = document.querySelector('[data-vv-achat-propose]'); if (x) x.scrollIntoView({ block: 'center' }); }); await pg.waitForTimeout(300); await shot(pg, `ventes-verre-${nom}-recap-relier`); }
-    const rv = await pg.evaluate(() => { const z = [...document.querySelectorAll('[data-recap-vente]')].find((x) => x.getBoundingClientRect().height > 0); if (!z) return null;
-      const p = [...z.querySelectorAll('.vrm-b-primaire, [data-variante="primaire"], .sb-btn-plein, [data-bouton-bord="pdf"]')].filter((x) => x.getBoundingClientRect().width > 0);
-      const rgb = (s) => (/rgba?\(([^)]+)\)/.exec(s) || [, ''])[1].split(/[ ,/]+/).map(Number);
+    await shot(pg, `ventes-verre-${nom}-recap`);
+    const rv = await pg.evaluate((s) => { const z = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length); if (!z) return null;
+      const p = [...z.querySelectorAll('.sb-btn-plein, [data-n-variante="plein"], .n-v4-blanc')].filter((x) => x.getBoundingClientRect().width > 0);
+      const rgb = (t) => (/rgba?\(([^)]+)\)/.exec(t) || [, ''])[1].split(/[ ,/]+/).map(Number);
       const zr = z.getBoundingClientRect();
-      const coupes = [...z.querySelectorAll('.vrm-frise *, [class*="frise"] *')].filter((x) => x.children.length === 0 && (x.textContent || '').trim() && x.getBoundingClientRect().width > 0 && (x.getBoundingClientRect().right > zr.right - 8 || x.scrollWidth > x.clientWidth + 1)).map((x) => x.textContent.trim().slice(0, 20));
-      const pr = z.querySelector('[data-vv-achat-propose]');
-      return { pleins: p.map((x) => { const c = rgb(getComputedStyle(x).backgroundColor); return c.slice(0, 3).join(','); }), aDater: /à dater/i.test(z.innerText), coupes,
-        propose: pr ? pr.getAttribute('data-vv-achat-propose') : null, relier: !!z.querySelector('[data-vv-relier="7001"]'), autre: !!z.querySelector('[data-vv-autre-achat]'), saisir: !!z.querySelector('[data-cout-vente]'), unSeul: z.querySelectorAll('[data-vv-saisir-prix]').length === 0 }; });
-    dit(!!rv && rv.pleins.length <= 1 && rv.pleins.every((c) => !/^0,96,204$|^0,74,159$/.test(c)) && !rv.aDater && !rv.coupes.length && rv.propose === '7001' && rv.relier && rv.autre && rv.saisir && rv.unSeul, `${nom} : V la fiche d'une vente : le plein à l'encre (jamais le bleu), l'achat PROPOSÉ et « Relier · prix », « Autre achat », « Saisir le prix » ; aucun « à dater », aucune date coupée`, JSON.stringify(rv));
+      const coupes = [...z.querySelectorAll('*')].filter((x) => x.children.length === 0 && (x.textContent || '').trim() && x.getBoundingClientRect().width > 0 && (x.getBoundingClientRect().right > zr.right + 1 || x.scrollWidth > x.clientWidth + 1) && getComputedStyle(x).textOverflow !== 'ellipsis').map((x) => x.textContent.trim().slice(0, 20));
+      return { pleins: p.map((x) => rgb(getComputedStyle(x).backgroundColor).slice(0, 3).join(',')), aDater: /à dater/i.test(z.innerText), coupes,
+        plus: !!z.querySelector('[data-fd-v4-plus], [data-fd-actions-ouvrir], [data-fd-relier="7001"]'), relieSeul: !!document.querySelector('[data-fd-achat-relie="7001"]') }; }, FICHE119);
+    // (à l'ordinateur, la fiche montre le geste du moment sans « ⋯ »)
+    if (!(await vis('[data-fd-relier="7001"], [data-fd-propose="7001"]').count())) await vis(FICHE119 + ' [data-fd-v4-plus], ' + FICHE119 + ' [data-fd-actions-ouvrir]').first().click({ timeout: 5000 }).catch(() => {});
+    await pg.waitForSelector('[data-fd-relier="7001"], [data-fd-propose="7001"]', { timeout: 6000 }).catch(() => {});
+    await pg.waitForTimeout(400);
+    await shot(pg, `ventes-verre-${nom}-relier`);
+    const prop = await pg.evaluate(() => [...document.querySelectorAll('[data-fd-relier], [data-fd-propose]')].filter((x) => x.getClientRects().length).map((x) => ({ relier: x.getAttribute('data-fd-relier'), propose: x.getAttribute('data-fd-propose'), dialogue: !!x.closest('[role="dialog"], [aria-modal="true"]'), bouton: x.tagName === 'BUTTON' || x.getAttribute('role') === 'button' || !!x.querySelector('button') })));
+    const p7001 = prop.filter((x) => x.relier === '7001' || x.propose === '7001');
+    dit(!!rv && rv.pleins.length <= 1 && rv.pleins.every((c) => !/^0,96,204$|^0,74,159$|^0,104,214$/.test(c)) && !rv.aDater && !rv.coupes.length && rv.plus && !rv.relieSeul && p7001.length > 0 && p7001.some((x) => x.bouton),
+      `${nom} : V la fiche d'une vente : un plein à l'encre au plus, aucun « à dater », rien de coupé ; l'achat 7001 PROPOSÉ, relié d'un toucher (jamais seul)`, JSON.stringify({ rv, prop }));
     await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
-    // ── A : Achats · le code de retrait lisible, la feuille « Montre ce code au comptoir »
+    await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
+    await fermerFiche();
+    // ── A : Achats · « À retirer » : le code de retrait sur la rangée ; toucher la rangée ouvre le comptoir, le code en très grand
     await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=retraits' })));
-    await pg.waitForSelector('[data-va-code-grand]', { timeout: 25000 }).catch(() => {});
+    await pg.waitForSelector('[data-av-rangee-code="K48291"], [data-va-code-grand]', { timeout: 25000 }).catch(() => {});
     await pg.waitForTimeout(800); await enHaut(pg); await pg.waitForTimeout(300);
     await shot(pg, `ventes-verre-${nom}-achats`);
-    const a = await pg.evaluate(() => { const c = document.querySelector('.vrm-rpf-code-gros[data-rp-code-visible]'); const l = document.querySelector('.va-code-lib');
-      return { code: c ? c.getAttribute('data-rp-code-visible') : null, fs: c ? parseFloat(getComputedStyle(c).fontSize) : 0, lib: !!(l && l.offsetParent), rond: !!document.querySelector('[data-va-code-grand="K48291"]') }; });
-    dit(a.code === 'K48291' && a.fs >= 26 && a.lib && a.rond, `${nom} : A le code de retrait lisible d'un coup d'œil, et son « en grand »`, JSON.stringify(a));
-    if (!tel) {   // maquette ordinateur achats-1512 : les codes en colonne à gauche, un chiffre par case ; les achats à droite
-      const o = await pg.evaluate(() => { const r = document.querySelector('.vrm-tache[data-tache="achats"] > .vrm-achats-retirer-repli'); const s = r && r.nextElementSibling;
-        const cases = [...document.querySelectorAll('.vrm-rpf-code-gros[data-rp-code-visible="K48291"] .va-c')].map((x) => Math.round(x.getBoundingClientRect().height));
-        const t = document.querySelector('.vrm-tache[data-tache="achats"] .vrm-rpf-titre'); return { cases, titreW: t ? Math.round(t.getBoundingClientRect().width) : 0, gauche: r ? Math.round(r.getBoundingClientRect().right) : null, droite: s ? Math.round(s.getBoundingClientRect().left) : null }; });
-      dit(o.cases.length === 6 && o.cases.every((h) => h >= 56) && o.titreW >= 120 && o.gauche != null && o.droite != null && o.droite >= o.gauche, `${nom} : A ordinateur : les codes à gauche (un chiffre par case), les achats à droite`, JSON.stringify(o));
-      if (process.env.BANC_SONDE2) console.log(await pg.evaluate(() => { const t = document.querySelector('.vrm-tache[data-tache="achats"] .vrm-rpf-titre'); const out = []; for (let x = t; x && !x.classList.contains('vrm-tache'); x = x.parentElement) { const s = getComputedStyle(x); out.push(x.tagName + '.' + String(x.className).slice(0, 40) + ' d=' + s.display + ' fd=' + s.flexDirection + ' fw=' + s.flexWrap + ' w=' + Math.round(x.getBoundingClientRect().width) + ' fl=' + s.flex + ' gtc=' + s.gridTemplateColumns.slice(0, 40)); } return out.join('\n'); }));
-    }
-    await pg.click('[data-va-code-grand="K48291"]').catch(() => {});
-    await pg.waitForSelector('[data-va-comptoir]', { timeout: 6000 }).catch(() => {});
+    const a = await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-av-rangee-code="K48291"]')].find((x) => x.getClientRects().length); const c = r && r.querySelector('[data-av-code="K48291"]');
+      return { rangee: !!r, code: c ? c.textContent.replace(/\s+/g, '') : null, vu: !!(c && c.getClientRects().length) }; });
+    dit(a.rangee && a.code === 'K48291' && a.vu, `${nom} : A le code de retrait lisible sur la rangée « À retirer »`, JSON.stringify(a));
+    // ⛔ RETIRÉ le 17 déc. 2026 (maquette v4 09-achats du 9 déc.) : « le code en ≥ 26 px dans la liste » et, à l'ordinateur, « les codes
+    // en colonne à gauche (un chiffre par case), les achats à droite » — la v4 pose le code en plaque sur la rangée ; le TRÈS GRAND
+    // (un chiffre par case) est au comptoir, jugé ci-dessous.
+    await vis('[data-av-rangee-code="K48291"] .n-v3-ligne-corps').first().click({ timeout: 5000 }).catch(() => {});
+    await pg.waitForSelector('[data-va-comptoir], [data-gc-code-grand]', { timeout: 6000 }).catch(() => {});
     await pg.waitForTimeout(400);
     await shot(pg, `ventes-verre-${nom}-comptoir`);
-    const fc = await pg.evaluate(() => { const f = document.querySelector('[data-va-comptoir]'); if (!f) return null; const cases = [...f.querySelectorAll('.va-fc-code i')];
-      return { code: f.getAttribute('data-va-comptoir'), cases: cases.map((x) => x.textContent).join(''), h: cases.length ? Math.round(cases[0].getBoundingClientRect().height) : 0, retire: !!f.querySelector('[data-va-retire]'), copier: !!f.querySelector('[data-va-copier]') }; });
-    dit(!!fc && fc.cases === 'K48291' && fc.h >= 56 && fc.retire && fc.copier, `${nom} : A la feuille au comptoir : un chiffre par case, « Je l'ai retiré », copier`, JSON.stringify(fc));
+    // (17 déc.) v4 : le comptoir est le Guichet (src/natif/Guichet.jsx) — le code en très grand (`[data-gc-code-grand]`), « Retiré ».
+    const fc = await pg.evaluate(() => { const g = [...document.querySelectorAll('[data-gc-code-grand="K48291"]')].find((x) => x.getClientRects().length); if (!g) return null;
+      const d = g.closest('[data-gc-diapo]'); const q = g.getBoundingClientRect();
+      const autres = d ? [...d.querySelectorAll('*')].filter((x) => !g.contains(x) && x.getClientRects().length && [...x.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).map((x) => Math.round(parseFloat(getComputedStyle(x).fontSize))) : [];
+      return { code: g.textContent.replace(/\s+/g, ''), h: Math.round(q.height), fs: Math.round(parseFloat(getComputedStyle(g).fontSize)), autreMax: autres.length ? Math.max(...autres) : null, retire: !!(d && d.querySelector('[data-gc-retirer], [data-gc-retire-fait]')) }; });
+    dit(!!fc && fc.code === 'K48291' && fc.autreMax != null && fc.fs > fc.autreMax && fc.retire, `${nom} : A le comptoir : le code est le plus grand texte de l'écran, « Retiré »`, JSON.stringify(fc));
+    // ⛔ RETIRÉ le 17 déc. 2026 (maquette v4 « 11 · le comptoir » du 9 déc., src/natif/v4-argent.css : « le code en 46 chasse fixe »,
+    // sous le QR de 236) : « chaque chiffre dans une case de 56 px au moins ». Jugé avant :
+    // dit(!!fc && fc.cases === 'K48291' && fc.h >= 56 && fc.retire && fc.copier, …);
+    // ⛔ RETIRÉ le 17 déc. 2026 (le comptoir v4 est le Guichet, src/natif/Guichet.jsx) : « un chiffre par case » — le Guichet écrit le code
+    // en très grand, par groupes lisibles (« K48 291 »), jugé ci-dessus.
+    // ⏸ EN ATTENTE d'une décision de Julien (listé dans docs/passation/2026-12-17-bancs-repares.md) : « copier le code » — le Guichet n'a
+    // pas de bouton « Copier » (l'ancienne feuille « Montre ce code au comptoir » en avait un, `[data-va-copier]`). Jugé avant :
+    // dit(!!fc && fc.copier, `${nom} : A la feuille au comptoir : copier`, JSON.stringify(fc));
     await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(300);
     dit(errs.length === 0, `${nom} : Z aucune erreur d'app`, errs.join(' | ').slice(0, 300));
   } catch (e) { dit(false, `${nom} : le scénario va au bout`, String(e.message || e).slice(0, 200)); }

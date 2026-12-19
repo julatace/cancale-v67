@@ -64,7 +64,7 @@ export const urlDirect = () => String(process.env.EBAY_DIRECT_URL || 'https://vr
 // La notification d'un objet : la vente par la famille « Vendu ! » existante, l'offre et la question par celle de la
 // veille (mêmes clés : jamais deux fois).
 export function notifObjet(sorte, objet, pseudoCompte) {
-  if (sorte === 'vente') return { ...texteVendu(donneesVendu({ site: 'ebay', titre: objet.titre, eur: objet.eur, num: '' })), tag: `vendu-ebay-${objet.id}`, cle: `vendu-ebay-${objet.id}`, url: lienNotif('ventes', { site: 'ebay' }), cat: 'vente' };
+  if (sorte === 'vente') return { ...texteVendu(donneesVendu({ site: 'ebay', titre: objet.titre, eur: objet.eur, num: '' })), tag: `vendu-ebay-${objet.id}`, cle: `vendu-ebay-${objet.id}`, url: lienNotif('ventes', { site: 'ebay' }), cat: 'vente', evt: 'vente', site: 'ebay' };
   if (sorte === 'offre') return notifVeille({ sorte: 'offres', id: objet.id, titre: objet.titre, eur: objet.eur, expire: objet.expire || null }, pseudoCompte);
   return notifVeille({ sorte: 'messages', id: objet.id, titre: objet.titre, extrait: objet.extrait || '' }, pseudoCompte);
 }

@@ -9,7 +9,7 @@ export default {
   "commun.actionsEcran": "Acciones de esta pantalla",
   "commun.impossibleChargerCes": "No se pudieron cargar estos datos",
   // ── App.jsx + ecrans/FilsTous.jsx + ecrans/MessagesLeboncoin.jsx + BilanSynchronisation.jsx + SynchronisationVinted.jsx + OffresAuto.jsx + ActionsClaires.jsx + composants/EtatPanne.jsx + composants/ChampRecherche.jsx + composants/Illustration.jsx
-  "commun.jeAiPu": "No pude leer tus cuentas de Vinted — no es «ninguna cuenta vinculada».",
+  "commun.jeAiPu": "Cuentas de Vinted no disponibles por ahora. No se pierde nada.",
   "commun.aucunCompteVinted": "Ninguna cuenta de Vinted vinculada",
   "commun.relierCompte": "Vincular una cuenta",
   "commun.dicterRecherche": "Dictar la búsqueda",
@@ -27,10 +27,10 @@ export default {
   "commun.verifie2": "Comprobado",
   "commun.resteJour": " · el resto está al día.",
   // (15 déc., revue parfaite C) EtatPanne et « Revoir l’accueil des comptes reliés » passent par tr()
-  "panne.passu": "{quoi}: sin datos por ahora.",
-  "panne.cetteLecture": "Esta lectura",
-  "panne.sansRaison": "La lectura no respondió.",
-  "panne.enCours": "Leyendo…",
+  "panne.passu": "{quoi}: no se pudo cargar.",
+  "panne.cetteLecture": "Este contenido",
+  "panne.sansRaison": "El servidor no respondió.",
+  "panne.enCours": "Cargando…",
   "cnx.revoirAccueil": "Volver a ver la bienvenida de las cuentas vinculadas",
   "reglages.statut.local": "Solo en este dispositivo",
   "reglages.statut.lectureSeule": "Sin suscripción: no se guarda nada por ahora",

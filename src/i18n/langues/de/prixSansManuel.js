@@ -14,7 +14,7 @@ export default {
   "prixPartout.raisonSite": "Wähle mindestens eine Seite.",
   "prixPartout.passu": "nicht gelesen",
   "prixPartout.etat.fait": "Erledigt",
-  "prixPartout.etat.faitRelu": "Erledigt · geprüft {prix}",
+  "prixPartout.etat.faitRelu": "Erledigt · {prix} ✓",
   "prixPartout.etat.deja": "Schon dieser Preis",
   "prixPartout.etat.attente": "Wartet: startet, sobald {site} mit {compte} offen ist",
   "prixPartout.etat.attenteSans": "Wartet: startet, sobald {site} mit diesem Konto offen ist",

@@ -8,9 +8,9 @@ import {reponseReception,gestesEmails,ceQueVrmAFait,arriveesParAdresse} from './
 import {requeteJsonBornee} from './requeteJsonBornee.js';
 import {EtatPanne} from './composants/EtatPanne.jsx';
 import {ChampRecherche} from './composants/ChampRecherche.jsx';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 import { trj } from './i18n/react.js';
-const date=v=>v?new Date(v).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Pas encore mesuré';
+const date=v=>v?new Date(v).toLocaleString(localeCourante(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Pas encore mesuré';
 const Picto=({nom,...props})=><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{nom==='refresh'?<><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 6.1a8 8 0 0 1 13 2.4M4.9 15.5a8 8 0 0 0 13 2.4"/></>:nom==='chevron'?<path d="m9 5 7 7-7 7"/>:<><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></>}</svg>;
 const libelles={integre:'Rangé','a-verifier':'À vérifier',erreur:'En attente'};
 export default function ReceptionEmails({owner,headers,quarantaine,onVerifier,theme={},version=0,onAdresses,onComptes,onDeclarer,preuves,onConfirmer,section='tout',adresseGuide,guideOuvert=false,onFermerGuide,onVoirReception,onAdresseGuide,onJournal,onOnglet}){

@@ -71,7 +71,7 @@ if (arg.includes('--prouve')) {
   const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom + ' : ' + e.message); } };
   // Les sources, copiées (et mutées) dans un dossier neuf.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-deux-comptes-'));
-  fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}'); require('./_i18n-copie.cjs').copierI18n(path.join(dir, 'src'));
   const sources = {};
   for (const f of FICHIERS) { const p = path.join(RACINE, f); sources[f] = fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null; }
   let appSrc = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
@@ -241,7 +241,7 @@ if (arg.includes('--prouve')) {
     dit(/https:\/\/www\.vinted\.fr\/items\//.test(sources['src/deuxComptes.js'] || ''), 'le lien vise vinted.fr/items/{id}');
     const app = sans(appSrc);
     dit(/groupesDeuxComptes\(\{ enLigneDeux, photos: photosComptes, infoDe:/.test(app), 'l’app passe par la règle, avec les annonces EN LIGNE d’`enLigneDeux` et les empreintes');
-    dit(/return \{ numeros, annonces, ventes, manques, completes, memes(?:, commandesEbay)? \};/.test(app) && /const memes = memesPairesFiches\(numeros, pairesFusionnees\(/.test(app), '« À retirer ailleurs » reçoit les IDENTITÉS (photo exacte, recreeDe, fusions)');
+    dit(/return \{ numeros, annonces, ventes, manques, completes, memes(?:, commandesEbay)?(?:, ventesLues)? \};/.test(app) && /const memes = memesPairesFiches\(numeros, pairesFusionnees\(/.test(app), '« À retirer ailleurs » reçoit les IDENTITÉS (photo exacte, recreeDe, fusions)');
     dit(/data-journee-deux-comptes=/.test(app) && /\(deuxComptesJ\.length \? 1 : 0\)/.test(app), 'Ma journée : une carte, comptée dans les gestes');
     dit(/<DeuxComptesAlerte res=\{deuxComptes\}/.test(app) && /<VersAFaire><DeuxComptesAlerte/.test(app), 'Annonces : une ligne dans « À faire »');
     dit(/autreInitial=\{fusionDeux\[1\]\}/.test(app), '« C’est la même paire » ouvre la fusion EXISTANTE (aperçu, SON clic)');
