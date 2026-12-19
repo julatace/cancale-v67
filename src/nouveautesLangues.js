@@ -11,6 +11,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Estadísticas: un sitio no leído muestra «—»', 'Títulos en dos líneas nítidos; Solo con una cuenta, sin aviso.'],
     it: ['Statistiche: un sito non letto mostra «—»', 'Titoli su due righe nitidi; Solo con un account, senza avviso.'],
     de: ['Statistik: eine ungelesene Seite zeigt „—“', 'Zweizeilige Titel sauber; Solo mit einem Konto, ohne Hinweis.'],
+  },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],
     es: ['Estados en una línea, igual en todas partes', 'Anuncios, Ventas y Compras: cada estado con su número.'],
