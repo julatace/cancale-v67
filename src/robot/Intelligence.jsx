@@ -102,11 +102,13 @@ function useRapport(faits) {
       L.annonces, L.ventes, L.achats, verdictSites(faits.etats), verdictExtension(faits.ext, { telephone: faits.telephone }),
     ].filter(Boolean);
   }, [pret, faits.captures, faits.vinted, faits.etats, faits.ext, faits.telephone, faits.tick]); // eslint-disable-line react-hooks/exhaustive-deps
-  const cle = JSON.stringify(photoDuJour(verdicts));
+  const photo = React.useMemo(() => photoDuJour(verdicts), [verdicts]);
+  const photoRef = React.useRef(photo); photoRef.current = photo;
+  const cle = JSON.stringify(photo);
   React.useEffect(() => {
     if (!pret || cle === '{}' || !AUTH.user) return undefined;
     // Les lectures arrivent l'une après l'autre : 20 s de calme d'abord (une photo à moitié lue ne part pas).
-    const t = setTimeout(() => { envoyerRapport(jourParis(Date.now()), JSON.parse(cle)).catch(() => {}); }, Math.max(20000, DEPART_MS - (Date.now() - T0)));
+    const t = setTimeout(() => { envoyerRapport(jourParis(Date.now()), photoRef.current).catch(() => {}); }, Math.max(20000, DEPART_MS - (Date.now() - T0)));
     return () => clearTimeout(t);
   }, [cle, pret]);
 }
