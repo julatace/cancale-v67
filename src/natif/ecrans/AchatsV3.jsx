@@ -297,7 +297,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const parX = new Map([...(P.retirer || []), ...(P.verif || [])].map((c) => [c.x, c]));
   const points = vintedVu ? (groupesPoints || []).map((gp) => {
     const tous = gp.colis.map((x) => parX.get(x)).filter(Boolean);
-    return { g: gp, l: tous.filter((c) => gardes.has(c) && voitCode(c)), n: tous.filter((c) => c.compte).length, nom: gp.inconnu ? tr('retraits.tri.pointInconnu') : nomPoint(gp.p) };
+    return { g: gp, l: tous.filter((c) => gardes.has(c) && voitCode(c)), n: tous.filter((c) => c.compte).length, nom: gp.inconnu ? nomPointInconnu(gp, nomTransp) : nomPoint(gp.p) };
   }) : [];
   const verif = vintedVu ? (P.verif || []) : [];
   const auPoint = trier((O.auPoint || []).filter(trouve));
@@ -450,6 +450,13 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   return <AchatsV3Tel {...{ vue, choisir, casesN, LIB, ONGLETS, attrsCase, attrsSection, contenu, recherche, q, setQ, tri, setTri, optionsTri, rembourses, g }}/>;
 }
 
+// (19 déc., audit design §7) Plus de groupe « Point relais inconnu » : un point pas encore nommé dit SON transporteur
+// (« Point Mondial Relay »), le repli de src/achats/pointVerifie.js ; plusieurs transporteurs ou aucun ⇒ « Point relais ».
+function nomPointInconnu(g, nomTransp) {
+  const ks = [...new Set((g.colis || []).map((x) => x && x.transporteur).filter((k) => k && k !== 'autre'))];
+  const tn = ks.length === 1 ? (nomTransp(ks[0]) || '') : '';
+  return tn ? tr('retraits.point.repliT', { t: tn }) : tr('retraits.point.repli');
+}
 // Sous le nom du point, en gris : la ville (quand le nom ne la dit pas) · le(s) transporteur(s) de SES colis.
 function sousPoint(g, nomTransp) {
   if (g.inconnu || !g.p) return '';
