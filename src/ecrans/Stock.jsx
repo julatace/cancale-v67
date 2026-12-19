@@ -513,8 +513,14 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const vcStock = vcStock0 && vcStock0.lue === false && sitesStock && !sitesStock.includes('vestiaire') ? undefined : vcStock0;
   const [preuvesStock, setPreuvesStock] = React.useState(undefined);   // undefined en cours · null pas su · preuves
   const coqueVentes = useVentesCoque();
-  const nVentesCoque = Array.isArray(coqueVentes.ventes) ? coqueVentes.ventes.length : -1;
+  const nVentesCoque = Array.isArray(coqueVentes.ventes) ? coqueVentes.ventes.length : coqueVentes.ventes === undefined ? -2 : -1;   // -2 en cours · -1 pas su
+  // (budget-vitesse) La preuve attend les ventes de la COQUE (déjà lues pour toute l'app) : sans elles, elle relisait elle-même la liste
+  // des ventes de chaque compte (≈ 450 Ko de plus à la 2ᵉ ouverture du Stock). La coque en échec (`null`) ⇒ la preuve lit seule ; la coque
+  // muette 8 s ⇒ idem (jamais d'attente infinie).
+  const [coqueTardive, setCoqueTardive] = React.useState(false);
+  React.useEffect(() => { if (coqueVentes.ventes !== undefined) return undefined; const t = setTimeout(() => setCoqueTardive(true), 8000); return () => clearTimeout(t); }, [coqueVentes.ventes === undefined]);
   React.useEffect(() => {
+    if (coqueVentes.ventes === undefined && !coqueTardive) return undefined;
     let vivant = true;
     const v = Array.isArray(coqueVentes.ventes) ? coqueVentes.ventes : null;
     const ko = new Set((coqueVentes.ko || []).map(String));
@@ -522,7 +528,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     Promise.resolve().then(() => lirePreuvesVenteVinted(connues ? { ventesConnues: connues } : {})).then((p) => { if (vivant) setPreuvesStock(p || null); }).catch(() => { if (vivant) setPreuvesStock(null); });
     return () => { vivant = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nVentesCoque]);
+  }, [nVentesCoque, coqueTardive]);
   // Les annonces Vinted PRÉSENTES (en ligne, à confirmer, masquées) par clé de N°, avec leur date de mise en ligne : une vente sous ce
   // N° par une AUTRE annonce, plus ancienne que l'annonce présente, ne la retire pas (« à vérifier »).
   const presentesVinted = new Map();
