@@ -332,7 +332,7 @@ html:root:root body .av3-tt .av3-tt-rangee { display: grid !important; grid-temp
   color: var(--n-v3-encre, inherit) !important; animation: av3-tete-entre 240ms cubic-bezier(.23, 1, .32, 1) both; }
 :root:root body .av3-ordi .av3-tete { margin: 0 0 18px !important; }
 :root:root body .av3-tete .n-v4-heros { margin: 0 0 12px !important; }
-:root:root body .av3-tete .n-v4-sous { height: auto !important; max-height: 44px !important; white-space: normal !important; overflow: hidden !important; display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; }
+@layer vrm-v3 { :root:root body .av3-tete .n-v4-sous { height: auto !important; max-height: 44px !important; white-space: normal !important; overflow: hidden !important; display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; } }
 :root:root body .av3-tete-note, :root:root body .av3-point-agence { margin: 6px 0 0 !important; font-size: 13px !important; line-height: 1.35 !important; font-weight: 600 !important; color: var(--n-v3-encre, inherit) !important; }
 :root:root body .av3-point-agence { margin: -4px 22px 8px !important; }
 :root:root body .av3-ordi .av3-point-agence { margin: -2px 0 8px !important; }
