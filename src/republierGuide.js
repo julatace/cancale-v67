@@ -186,6 +186,38 @@ export function photosDeLAnnonce({ coffre = null, detail = null, liste = null, c
   const manque = connu ? Math.max(0, n - photos.length) : (source === 'couverture' ? null : 0);
   return { photos, source, attendu: connu ? n : null, manque, doublons };
 }
+// L'empreinte EXACTE d'une photo lue (ses octets, en data:) : deux hachages FNV-1a de 32 bits et la longueur — deux photos
+// n'ont la même que si leurs octets sont identiques (à 2⁻⁶⁴ près). Jamais une ressemblance.
+export function empreinteDonnee(s) {
+  const t = String(s || ''); let a = 0x811c9dc5, b = 0x01000193 ^ t.length;
+  for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193) >>> 0; b = Math.imul((b ^ c) + 0x9e3779b9, 0x85ebca6b) >>> 0; }
+  return `${t.length}:${a.toString(16)}:${b.toString(16)}`;
+}
+// (19 déc., Julien : « ça enregistre plusieurs fois les photos, je t'ai déjà dit ») CE QUI EST DÉJÀ DANS SA GALERIE, par
+// article (compte:id) : la préparation (réglage + marque) et les FICHIERS envoyés, dans l'ordre. Avant, `envoyees` vivait dans
+// la feuille seule : refermée après le 1er lot de 10, rouverte, elle repartait de la photo 1 — les 10 premières entraient deux
+// fois dans Photos (et il en choisissait 20 sur Vinted, doublons compris). Désormais la feuille rouverte reprend où il en était ;
+// toutes déjà envoyées ⇒ rien ne repart seul, et « Enregistrer encore » demande un 2e toucher. Gardé dans CE navigateur
+// (30 articles au plus) ; rien ne part.
+export const CLE_GALERIE_REPUB = 'vrm_rgm_galerie';
+export function lireGalerieDe(stock, cle) {
+  try { const v = JSON.parse(stock.getItem(CLE_GALERIE_REPUB) || '{}')[cle]; return v && typeof v.r === 'string' && Array.isArray(v.k) ? { r: v.r, k: v.k.filter((x) => typeof x === 'string'), v: v.v === 'telecharge' ? 'telecharge' : 'partage' } : null; }
+  catch (_) { return null; }
+}
+export function garderGalerieDans(stock, cle, r, k, voie) {
+  try {
+    const v = JSON.parse(stock.getItem(CLE_GALERIE_REPUB) || '{}') || {};
+    delete v[cle]; v[cle] = { r, k: k.slice(0, 20), v: voie === 'telecharge' ? 'telecharge' : 'partage', at: new Date().toISOString() };
+    const c = Object.keys(v); for (const x of c.slice(0, Math.max(0, c.length - 30))) delete v[x];
+    stock.setItem(CLE_GALERIE_REPUB, JSON.stringify(v));
+  } catch (_) {}
+}
+// Combien des premiers fichiers préparés sont DÉJÀ dans la galerie (même préparation, mêmes fichiers, même ordre).
+export function dejaEnvoyees(memo, r, cles) {
+  if (!memo || memo.r !== r || !Array.isArray(cles)) return 0;
+  let n = 0; while (n < cles.length && n < memo.k.length && memo.k[n] === cles[n]) n++;
+  return n;
+}
 // Les photos CHOISIES (il peut en décocher) : l’ordre de l’annonce, sans celles qu’il a retirées (par adresse ou rang).
 export function photosChoisies(photos, exclues) {
   const ex = exclues instanceof Set ? exclues : new Set(Array.isArray(exclues) ? exclues : []);

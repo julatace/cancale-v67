@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'photos-nettes-une-fois': {
+    en: ['Relist: sharp photos, saved once', 'Each photo at full size, never twice in your gallery.'],
+    es: ['Republicar: fotos nítidas, una sola vez', 'Cada foto a tamaño completo, nunca dos veces en tu galería.'],
+    it: ['Ripubblica: foto nitide, una volta sola', 'Ogni foto a piena risoluzione, mai due volte nella galleria.'],
+    de: ['Neu einstellen: scharfe Fotos, nur einmal', 'Jedes Foto in voller Größe, nie doppelt in deiner Galerie.'],
+  },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],
     es: ['Estados en una línea, igual en todas partes', 'Anuncios, Ventas y Compras: cada estado con su número.'],
