@@ -23991,7 +23991,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   const ou = o._importe && tk && tk.lieu && !lieuBrut ? (() => { const cl = cleanLieu(tk.lieu); return { nom: cl.nom || '', adresse: cl.adresse || '', source: 'outil' }; })() : null;
                   return destinationAchat({ prevu: pr, arrive: ar, outil: ou, transporteur: car || '' });
                 } catch (_) { return null; } })(),
-                gesteDest: gesteDestination({ site: siteAchatDe(o), ext: extSait('achatsdest'), lien: lienConv(o) || '', lienExt: (() => { try { return lienInstallerIci(false) || ''; } catch (_) { return ''; } })() }),
+                siteDest: siteAchatDe(o),   // le geste (selon l'extension, qui change sans que la ligne change) se pose hors du calcul mémorisé
                 champs: { marque: (() => { try { return extractBrand(titre) || ''; } catch (_) { return ''; } })(), taille: tailleT, couleurs: couleursT, couleurSource: couleursT.length ? 'titre' : '',
                   prix: m, vendeur: (d && d.vendeur) || '', transporteur: car || (trC && trC.cle) || '', point: '', compte: o._acc ? nomCpt(o._acc) : '', date: quandCommandeVinted(o), limite } };
             });
@@ -29771,7 +29771,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // L'identité de chaque point (une fois pour la liste) ; le point de la ligne prend son nom propre, son adresse ENTIÈRE.
             const idsPoints = Array.isArray(lignesBrutes) ? pointsDesAchats(lignesBrutes.filter((l) => l._lieu).map((l) => ({ id: l.cle, nom: l._lieu.nom, adresse: l._lieu.adresse, transporteur: l.champs.transporteur, pointId: l._lieu.pointId, sorte: l._lieu.sorte }))) : null;
             const libellesPoints = new Map();
-            const lignesP = Array.isArray(lignesBrutes) ? lignesBrutes.map((l) => {
+            // (19 déc., achats-destination) LE geste « Arrive à » de chaque achat dont le point n'est pas connu : selon l'extension
+            // (`achatsdest`) — lu ICI, hors de `lignesAchatsCalc` (l'état de l'extension n'est pas dans sa clé).
+            const extDest = extSait('achatsdest');
+            const lienExtDest = (() => { try { return lienInstallerIci(false) || ''; } catch (_) { return ''; } })();
+            const lignesP = Array.isArray(lignesBrutes) ? lignesBrutes.map((l0) => {
+              const l = l0 && l0.destination && !l0.destination.connu ? { ...l0, gesteDest: gesteDestination({ site: l0.siteDest || 'vinted', ext: extDest, lien: l0.conv || '', lienExt: lienExtDest }) } : l0;
               const p = idsPoints && l._lieu ? idsPoints.get(l.cle) : null;
               if (!p || p.inconnu) return l;
               const point = { cle: p.cle, nom: p.nom || p.rue || l._lieu.nom, adresse: p.adresse || l._lieu.adresse, rue: p.rue, cp: p.cp, ville: p.ville, pointId: p.pointId, horaires: l._lieu.horaires,

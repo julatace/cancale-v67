@@ -3,7 +3,7 @@
 @layer vrm-natif {
   .n-aa { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 12px 14px; border: 1px solid var(--n-bord); border-radius: 14px;
     background: var(--n-carte); color: var(--n-texte); min-width: 0; }
-  .n-aa-tete { display: flex; align-items: center; gap: 6px; font: var(--n-t-second-fort, 600 12px/1.3 system-ui); color: var(--n-encre-2); text-transform: uppercase; letter-spacing: .04em; }
+  .n-aa-tete { display: flex; align-items: center; gap: 6px; font: var(--n-t-second-fort, 600 12px/1.3 system-ui); color: var(--n-encre-2); }
   .n-aa-corps { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
   .n-aa-ic { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px;
     color: var(--n-accent); background: color-mix(in srgb, var(--n-accent) 10%, transparent); }
