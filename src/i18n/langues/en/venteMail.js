@@ -13,4 +13,8 @@ export default {
   "fd.pourquoi": "Why?",
   "fd.pourquoi.passu": "VRM has not yet re-read all your Vinted sales. Until then it says neither “sold” nor “for sale”, and the figures stay “—”. Open Vinted in the browser where the extension is installed: the sheet completes itself.",
   "fd.pourquoi.vendueMail": "The sale email points to this listing (the same photo, or your choice). Vinted has not been re-read yet: the listing no longer counts as “live”, nothing is deleted. Open Vinted so everything updates.",
+  "vea.sansAnnonce": "listing not read yet",
+  "vea.vueEmail": "Seen by email",
+  "vea.fichePhrase": "Seen by email, not yet read again on Vinted.",
+  "vea.ouvrirVinted": "Open on Vinted",
 };

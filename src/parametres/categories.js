@@ -41,7 +41,7 @@ export const CATEGORIES = [
     { id: 'supprimer', items: ['fermer'] },
   ] },
   { id: 'plateformes', ic: 'grid', groupes: [
-    { id: 'comptes', items: ['liens', 'mes-plateformes', 'ebay', 'historique'] },
+    { id: 'comptes', items: ['messites', 'liens', 'mes-plateformes', 'ebay', 'historique'] },   // (17 déc.) « Mes sites » en tête
     { id: 'lectures', titre: 'parametres.g.lectures', items: ['adresse-vrm', 'ventes-email', 'adresses', 'sms-colis', 'import'] },
   ] },
   { id: 'extension', ic: 'spark', groupes: [
@@ -63,7 +63,7 @@ export const CATEGORIES = [
   ] },
   { id: 'apparence', ic: 'palette', groupes: [
     { id: 'langue', items: ['langue', 'apparence', 'sombre', 'taille-texte', 'zoom', 'onglets-par-site'] },
-    { id: 'ecrans', titre: 'parametres.g.ecrans', items: ['affichage-mode', 'onglets-barre', 'ma-journee', 'atelier'] },
+    { id: 'ecrans', titre: 'parametres.g.ecrans', items: ['affichage-mode', 'onglets-barre', 'ma-journee', 'ordre-sites', 'atelier'] },
     { id: 'stream', titre: 'parametres.g.stream', items: ['presentation', 'stream-on', 'stream'] },
     { id: 'raccourcis', titre: 'parametres.g.raccourcis', items: ['widget', 'raccourcis-siri', 'raccourcis-clavier'] },
   ] },
@@ -73,14 +73,14 @@ export const CATEGORIES = [
     { id: 'securite', items: ['securite'] },
     { id: 'sauvegarde', titre: 'parametres.g.sauvegarde', items: ['export', 'restaurer', 'revenir', 'corbeille'], pied: 'sauvegarde' },
     { id: 'fichiers', titre: 'parametres.g.fichiers', items: ['donnees', 'copieannonces', 'importer'] },
-    { id: 'confidentialite', titre: 'reglages.groupe.donnees', items: ['tes-donnees', 'journal-vrm', 'mesure-demarrage', 'conditions'] },
+    { id: 'confidentialite', titre: 'reglages.groupe.donnees', items: ['tes-donnees', 'journal-vrm', 'mesure-demarrage', 'usage-aide', 'conditions'] },
   ] },
   { id: 'aide', ic: 'help', groupes: [
     { id: 'etat', titre: 'parametres.g.etat', items: ['toutvabien', 'verifier', 'connexions', 'sante', 'statut'] },
     { id: 'aide', titre: 'reglages.groupe.aide', items: ['depannage', 'telephone-ordinateur', 'centre-aide', 'support', 'signaler', 'mes-signalements'] },
     { id: 'nouveautes', titre: 'parametres.g.nouveautes', items: ['quoi-de-neuf', 'mon-avis', 'version'] },
     { id: 'revoir', titre: 'parametres.g.revoir', items: ['configuration', 'bien-demarrer', 'visite', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils', 'conseils-revoir'] },
-    { id: 'proprietaire', titre: 'parametres.g.proprietaire', items: ['pilotage', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] },
+    { id: 'proprietaire', titre: 'parametres.g.proprietaire', items: ['pilotage', 'pilotage-usage', 'nouveaux-comptes', 'paiements', 'annonce-incident', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] },
   ] },
 ];
 

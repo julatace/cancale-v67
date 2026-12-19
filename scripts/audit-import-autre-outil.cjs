@@ -364,7 +364,10 @@ async function reglesApp() {
     dit(/numerosServisImport\(\)/.test(ecr) && /const pris2 = w\.items\.filter\(\(x\) => pris\.has\(cleNum\(x\.numero\)\)\);\s*if \(pris2\.length\) return \{ ok: false/.test(ecr) && /numerotationPermise\(\)/.test(ecr), 'au moment d’écrire : N° relus, un N° servi entre-temps ⇒ rien écrit');
     dit(/pool\.push\(ep\)/.test(ecr) && !/pool\.(splice|filter|pop|shift)/.test(ecr) && !/vinted_annonce_numeros/.test(ecr), 'pool append-only ; aucune fiche d’annonce touchée par l’import');
     dit(/couts\[n\] == null \|\| String\(couts\[n\]\)\.trim\(\) === ''/.test(ecr), 'un coût déjà là n’est jamais remplacé (relu au moment d’écrire)');
-    const nApp = (app.match(/importees: (ventesImp|lireVentesImportees\(\))/g) || []).length, nCompta = (compta.match(/importees: lireVentesImportees\(\)/g) || []).length;
+    // (12 déc., chiffres-alignes) VENDU reçoit `importeesVendu(...)` (les importées + les ventes des autres sites vues par e-mail) :
+    // la même entrée, comptée ici ; la fonction elle-même doit lire `lireVentesImportees()`.
+    const RE_IMP = /importees: (ventesImp|lireVentesImportees\(\)|importeesVendu\()/g;
+    const nApp = (app.match(RE_IMP) || []).length + (/const importeesVendu = \(sites\) => \[\.\.\.lireVentesImportees\(\)/.test(app) ? 0 : -99), nCompta = (compta.match(RE_IMP) || []).length;
     dit(nApp >= 5 && nCompta >= 3, `les écrans de chiffres passent les ventes importées (${nApp} + ${nCompta})`);
     const srv = lire('api/_lib/ventes-regle.js');
     dit(/importees/.test(srv), 'la copie serveur des règles (refabriquée) les connaît');

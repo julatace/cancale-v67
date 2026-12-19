@@ -132,11 +132,26 @@ export async function ecrirePublies(proprio, liste, { env = process.env, fetcher
 }
 // Tous les avis scellés (propriétaire) : [{ owner, d }] · undefined (pas su). Projection : la seule colonne `data` d'une
 // ligne minuscule (note, texte ≤ 600, prénom).
+const AVIS_PAGES_MAX = 60;
 export async function tousLesAvis({ env = process.env, fetcher = fetchAvecDelai } = {}) {
   const { url, service } = cfg(env);
   if (!service) return undefined;
-  const j = await lireJson(fetcher, `${url}/rest/v1/app_data?id=eq.${ID_AVIS}&select=owner,data&order=updated_at.desc&limit=1000`, sbCle(service));
-  if (!j) return undefined;
+  // (17 déc., securite-serveur, S3-4) §4.5 : PAGINÉ par `Range` (avant : `limit=1000`, la suite tombait sans le dire).
+  // On avance du nombre de lignes REÇUES et on ne s'arrête que sur une page vide ou un 416 (une page courte ne prouve pas
+  // la fin si la base plafonne plus bas) ; ordre stable (owner en départage) ; au garde-fou ⇒ « pas su ».
+  const j = [];
+  let fin = false;
+  for (let de = 0, n = 0; n < AVIS_PAGES_MAX; n++) {
+    let r;
+    try { r = await fetcher(`${url}/rest/v1/app_data?id=eq.${ID_AVIS}&select=owner,data&order=updated_at.desc,owner.asc`, { headers: { ...sbCle(service), Range: `${de}-${de + 999}`, 'Range-Unit': 'items' } }); } catch (_) { return undefined; }
+    if (r && r.status === 416) { fin = true; break; }
+    if (!r || !r.ok) return undefined;
+    const page = await r.json().catch(() => null);
+    if (!Array.isArray(page)) return undefined;
+    if (!page.length) { fin = true; break; }
+    j.push(...page); de += page.length;
+  }
+  if (!fin) return undefined;
   return j.filter((x) => x && UUID.test(String(x.owner || '')) && x.data && sceauValable(x.owner, x.data, service) && Number.isInteger(x.data.note)).map((x) => ({ owner: String(x.owner).toLowerCase(), d: x.data }));
 }
 // Ce que la page d'accueil peut montrer : CHOISI par Julien ET accord du client ET prénom ⇒ { prenom, note, texte, mois }.

@@ -113,7 +113,7 @@ export default {
   "fa.ach.sansId": "{site} non dice chi è l’acquirente: nulla viene memorizzato.",
   "fa.attente.titre": "In attesa: le tue vendite Vinted non sono più lette dal {date}",
   "fa.attente.titreJamais": "In attesa: le tue vendite Vinted non vengono lette",
-  "fa.attente.n": {"one": "{n} fattura attende la prova dell’acquirente, partirà da sola.", "other": "{n} fatture attendono la prova dell’acquirente, partiranno da sole."},
+  "fa.attente.n": {"one": "{n} fattura attende la prova del suo acquirente, poi il tuo tocco.", "other": "{n} fatture attendono la prova dei loro acquirenti, poi il tuo tocco."},
   "fa.attente.geste": "Apri «Le mie vendite» su Vinted, su ogni account.",
   // (30 nov., lot facture-acheteur-pro-bouton)
   "fa.revoir": "Rivedi",
@@ -148,7 +148,7 @@ export default {
   "fa.pasEncore": "Fattura non ancora possibile",
   "fa.ouvrirConvVinted": "Apri la conversazione su Vinted",
   "fa.ouvrirVentesVinted": "Apri le mie vendite su Vinted",
-  "fa.partiraSeule": "L’invio automatico è attivo: partirà da sola appena l’acquirente è provato.",
+  "fa.partiraSeule": "Provato l’acquirente, passa in «Da inviare»: un tocco la invia.",
   "fa.prouveTransaction": "Acquirente provato da Vinted: la transazione {tx} di questo account, lato venditore, e l’e-mail Pro nominano lo stesso acquirente ({pseudo}).",
   "fa.prouveConversation": "Acquirente provato da Vinted: la conversazione della transazione {tx}, lato venditore, e l’e-mail Pro nominano lo stesso acquirente ({pseudo}).",
   "fa.aEnvoyer.titre": "Da inviare",

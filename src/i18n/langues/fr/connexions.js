@@ -8,7 +8,7 @@ export default {
   "cnx.groupe.anciens": "Anciennes installations",
   "cnx.pied.relu": "Relu {age} · toutes les minutes",
   "cnx.maintenant": "à l’instant",
-  "cnx.passu": "Je n'ai pas pu lire tes navigateurs",
+  "cnx.passu": "Je n’ai pas pu lire tes navigateurs",
   "cnx.reessayer": "Réessayer",
   "cnx.aucun": "Aucun navigateur avec l’extension",
   "cnx.aucun.sous": "Installe-la, puis connecte-la à VRM.",

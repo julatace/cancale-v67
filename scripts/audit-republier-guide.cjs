@@ -237,8 +237,12 @@ async function auditer(src) {
   dit(/const lecturePh = photosDeLAnnonce\(\{ coffre: f\.photos, detail, liste: paire\.photos, couverture: paire\.photo/.test(main) && /id=eq\.vinted_item_details&select=ph:data->/.test(main) && !/select=data[&`]/.test(main)
     && /const choisies = photosChoisies\(photos, exclues\)/.test(main) && !/paire\.photo \? \[paire\.photo\]/.test(main) && /photos: \(Array\.isArray\(it\.photosDetail\)/.test(app),
     'D6 la feuille prend TOUTES les photos (coffre, fiche de la page en projection, dressing), plus jamais la vignette seule par défaut ; il peut en retirer');
-  { const iC = ecran.indexOf('function CurseursPresentation'); const cur = iC >= 0 ? ecran.slice(iC, ecran.indexOf('\nfunction ', iC + 10)) : '';
-    dit(/CURSEURS_PHOTO\.map/.test(cur) && /onDoubleClick=\{\(\) => neutreCle\(c\.cle\)\}/.test(cur) && /onPointerUp: \(ev\) => \{[^\n]*relache\(c\.cle\)/.test(cur) && /data-rg-valeur=/.test(cur) && /data-main-neutre/.test(cur) && /<CurseursPresentation regs=\{regs\}/.test(main) && !/regs\.photo\[\s*(?:i|j|u|photo)/.test(cur),
+  // (17 déc., republier-simple) les barres vivent dans l'éditeur plein écran (src/republier/EditeurPhoto.jsx) : une règle par
+  // outil (`CURSEURS_PHOTO`), valeur dite (`aria-valuetext` + le rond), double-toucher = zéro, « Réinitialiser » ; UN réglage
+  // (`brouillon`) rendu à la feuille, écrit pour toutes les photos (`poserRegs(… photo …)`).
+  { const edi = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'republier', 'EditeurPhoto.jsx'), 'utf8');
+    dit(/CURSEURS_PHOTO\.find/.test(edi) && /onVif\(PHOTO_NEUTRE\[c\.cle\]\)/.test(edi) && /aria-valuetext=\{valeurEditeur\(/.test(edi) && /data-ed-zero/.test(edi) && /onValider\(bornerPhoto\(brouillon\)\)/.test(edi)
+      && /<EditeurPhotoParesseux [^>]*reglage=\{regs\.photo\}/.test(main) && /onValider=\{\(r\) => \{ poserRegs\(\(x\) => \(\{ photo: \{ \.\.\.x\.photo, \.\.\.r \} \}\)\)/.test(main) && !/regs\.photo\[\s*(?:i|j|u|photo)/.test(edi),
       'D7 les barres : une pour toutes les photos, valeur dite, double-toucher = zéro, « Réinitialiser » ; jamais un réglage par photo'); }
   dit(main && !/vmrCmd|executerCommande|method:\s*'(POST|PUT|DELETE)'/.test(main), 'D3 rien ne part chez Vinted depuis le parcours guidé (c’est lui qui supprime et publie)');
   const enDur = [];

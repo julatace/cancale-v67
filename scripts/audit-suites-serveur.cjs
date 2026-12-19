@@ -151,7 +151,7 @@ const autresSites = () => {
   const lbc = (tx, eur, compte) => ({ txId: tx, title: 'Paire ' + tx, isSeller: true, price: eur * 100, dateVente: d, stepStatus: 'done', account: compte });
   const eb = (id, eur) => ({ orderId: id, orderPaymentStatus: 'PAID', creationDate: d, lineItems: [{ title: 'Paire ' + id }],
     paymentSummary: { totalDueSeller: { value: String(eur + 5), currency: 'EUR' } }, totalMarketplaceFee: { value: '5', currency: 'EUR' } });
-  const vc = (eur, compte) => ({ titre: 'Paire vc', date: d, compte, etat: 'Vendu', montant: { valeur: eur, cle: 'payout', devise: 'EUR' } });
+  const vc = (eur, compte) => ({ titre: 'Paire vc', date: d, compte, etat: 'Vendu', montant: { valeur: eur, cle: 'payout', devise: 'EUR' }, prixVente: { valeur: eur, cle: 'sellerPrice', devise: 'EUR' } });   // (18 déc.) le prix de vente LU : le CA déclaré l'exige
   return [
     { id: 'lbc_ventes', data: { ventes: { LT1: lbc('LT1', 60, 'lbc-account:L1'), LT2: lbc('LT2', 600, 'L2') } } },
     { id: 'ebay_comptes', data: { comptes: [{ principal: true, pseudo: 'vend' }, { cle: '0123456789abcdef', pseudo: 'achete' }] } },

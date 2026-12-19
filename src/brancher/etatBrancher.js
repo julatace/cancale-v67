@@ -110,7 +110,13 @@ function etapeComptes(vm, f) {
   if (premier) return etape('comptes', 'afaire', { raison: premier.etat, geste: premier.geste, vars: { compte: premier.nom || premier.id, site: premier.site }, compte: premier, comptes, n, total });
   if (passuSites.length || comptes.some((c) => c.etat === 'passu')) return etape('comptes', 'passu', { raison: 'lecture-comptes', geste: 'revoir', vars: { sites: passuSites }, comptes, n, total });
   if (!vm || enLecture.length) return etape('comptes', 'lecture', { comptes, n, total });
-  if (!total) return etape('comptes', 'afaire', { raison: 'aucun', geste: 'ouvrir-vinted', comptes, n, total });
+  // (17 déc., brancher-sites — audit UX S1.4) Aucun compte : le geste nomme SES sites (« Où vends-tu ? », `f.sites`), jamais
+  // « Ouvre Vinted » à qui ne vend pas sur Vinted. Sites pas sus ⇒ Vinted, comme avant.
+  if (!total) {
+    const ch = Array.isArray(f.sites) && f.sites.length ? f.sites : null;
+    const site = !ch || ch.includes('vinted') ? 'vinted' : ['leboncoin', 'vestiaire', 'ebay'].find((x) => ch.includes(x)) || 'vinted';
+    return etape('comptes', 'afaire', { raison: site === 'vinted' ? 'aucun' : 'aucun-' + site, geste: site === 'ebay' ? 'relier-ebay' : 'ouvrir-' + site, comptes, n, total });
+  }
   return etape('comptes', 'fait', { comptes, n, total });
 }
 

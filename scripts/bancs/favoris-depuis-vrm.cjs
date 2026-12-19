@@ -7,7 +7,7 @@
 //   P1 connecté, envoi EN COURS pendant une pause de Vinted : n/N, « ⏸ Vinted · reprise hh:mm » + compte à rebours, chaque
 //      rangée (✓ Envoyé · heure, En cours, Pas parti, Déjà contacté), un déjà contacté sans case ;
 //   P2 Pause ⇒ UNE commande `favorisPilote` pause ; Tout arrêter ⇒ UNE commande arreter ; une case cochée + Envoyer +
-//      SA confirmation (« Envoyer à 1 favori ? », au singulier depuis le 12 déc.) ⇒ UNE commande `favoris` avec CE favori seul ;
+//      Écrire + « Envoyer » dans SA feuille (17 déc., remplace la confirmation « Envoyer à 1 favori ? ») ⇒ UNE commande `favoris` avec CE favori seul ;
 //      Relancer · 1 ⇒ le « Pas parti » ;
 //   P3 SA pause publiée ⇒ « ⏸ Pause » et Reprendre à la place de Pause ;
 //   P4 pas d'extension ⇒ gestes visibles, éteints, « Extension pas connectée », un toucher n'envoie RIEN ;
@@ -136,8 +136,8 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
 const attendreQue = async (pg, f, a, ms = 40000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { presenceFraiche(); const v = await pg.evaluate(f, a).catch(() => null); if (v) return v; await attendre(500); } return null; };
 const LIRE = () => {
   const r = document.querySelector('[data-favoris-pilote]'); if (!r) return null;
-  const g = {}; for (const b of r.querySelectorAll('[data-fp-geste]')) g[b.getAttribute('data-fp-geste')] = b.getAttribute('data-fp-permis');
-  const rangees = {}; for (const x of r.querySelectorAll('[data-fp-rangee]')) rangees[x.getAttribute('data-fp-rangee')] = { etat: x.getAttribute('data-fp-etat'), cases: x.querySelectorAll('input[type=checkbox]').length, pastille: (x.querySelector('[data-fp-pastille]') || {}).innerText || '' };
+  const g = {}; for (const b of document.querySelectorAll('[data-favoris-pilote] [data-fp-geste], [data-fp-v4-feuille] [data-fp-geste]')) g[b.getAttribute('data-fp-geste')] = b.getAttribute('data-fp-permis');
+  const rangees = {}; for (const x of r.querySelectorAll('[data-fp-rangee]')) rangees[x.getAttribute('data-fp-rangee')] = { etat: x.getAttribute('data-fp-etat'), cases: x.querySelectorAll('input[type=checkbox]').length, pastille: (x.querySelector('[data-fp-pastille], .n-rangee-valeur') || {}).innerText || '' };
   return { porte: r.getAttribute('data-fp-porte'), lecture: r.getAttribute('data-fp-lecture'), etat: r.getAttribute('data-fp-etat'), g, rangees,
     raison: (r.querySelector('[data-fp-raison]') || {}).innerText || '', tete: (r.querySelector('[data-fp-tete]') || {}).innerText || '', rebours: (r.querySelector('[data-fp-rebours]') || {}).innerText || '',
     compteur: (r.querySelector('[data-fp-compteur]') || {}).innerText || '' };
@@ -146,10 +146,19 @@ const LIRE = () => {
 const TEXTES = () => {
   const r = document.querySelector('[data-favoris-pilote]'); if (!r) return ['absent'];
   const mal = []; const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
-  for (let n = w.nextNode(); n; n = w.nextNode()) { const t = n.nodeValue.trim(); if (!t || n.parentElement.closest('.vfp-titre, .n-tt-article-titre')) continue; const mots = t.split(/\s+/).filter((x) => /[\p{L}]/u.test(x)).length; if (mots > 5 || /[.!]$/.test(t) && !/…$/.test(t)) mal.push(t); }
+  for (let n = w.nextNode(); n; n = w.nextNode()) { const t = n.nodeValue.trim(); if (!t || n.parentElement.closest('.vfp-titre, .n-tt-article-titre, .n-rangee-titre, .n-rangee-sous, .n-rangee-sous-texte, .n-rangee-valeur, .vfc-detail, [data-fc-feuille-ecrire]')) continue; const mots = t.split(/\s+/).filter((x) => /[\p{L}]/u.test(x)).length; if (mots > 5 || /[.!]$/.test(t) && !/…$/.test(t)) mal.push(t); }
   return mal;
 };
 async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.querySelector(s); if (b) b.click(); }, sel).catch(() => {}); }
+// (17 déc.) Au téléphone (v4 du 9 déc.), Pause, Tout arrêter, Reprendre et Relancer sont dans la feuille du « ⋯ » : le banc la
+//    touche (le VRAI bouton de la barre du haut, `data-v4-plus="messages"`) avant de lire ou de toucher un geste.
+async function feuillePlus(pg, mobile) {
+  if (!mobile) return;
+  if (await pg.$('[data-fp-v4-feuille] [data-fp-geste]')) return;
+  await toucher(pg, '[data-v4-plus="messages"]');
+  const t0 = Date.now(); while (Date.now() - t0 < 6000) { if (await pg.$('[data-fp-v4-feuille] [data-fp-geste]')) break; await new Promise((r) => setTimeout(r, 200)); }
+  await new Promise((r) => setTimeout(r, 400));
+}
 
 (async () => {
   if (!pw) { console.log('❌ Playwright introuvable'); process.exit(1); }
@@ -176,11 +185,11 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
       await attendre(900);
       let v = await pg.evaluate(LIRE).catch(() => null);
       await photo(pg, `en-cours-pause-vinted-${nom}`);
-      dit(v && v.porte === 'ok' && v.compteur === '1/4 envoyés', 'P1 connecté : « 1/4 envoyés »', JSON.stringify(v && { porte: v.porte, compteur: v.compteur }));
+      dit(v && v.porte === 'ok' && v.compteur === '1 sur 4 envoyés', 'P1 connecté : « 1 sur 4 envoyés »', JSON.stringify(v && { porte: v.porte, compteur: v.compteur }));
       dit(v && v.etat === 'vinted' && /Vinted · reprise \d\d:\d\d/.test(v.tete) && /^1[34]:\d\d$/.test(v.rebours), 'P1 « ⏸ Vinted · reprise hh:mm » et son compte à rebours', JSON.stringify(v && { etat: v.etat, tete: v.tete, rebours: v.rebours }));
       const R = v ? v.rangees : {};
-      dit(R.n1 && R.n1.etat === 'envoye' && /✓\s*Envoyé\s*· \d\d:\d\d/.test(R.n1.pastille) && R.n3 && R.n3.etat === 'cours' && R.n7 && R.n7.etat === 'attente' && R.n4 && R.n4.etat === 'pas' && R.n6 && R.n6.etat === 'choisir',
-        'P1 rangées : ✓ Envoyé · heure, En cours, En attente, Pas parti, à choisir', JSON.stringify(R));
+      dit(R.n1 && R.n1.etat === 'envoye' && /Envoyé\s*· \d\d:\d\d/.test(R.n1.pastille) && R.n3 && R.n3.etat === 'cours' && R.n7 && R.n7.etat === 'attente' && R.n4 && R.n4.etat === 'pas' && R.n6 && R.n6.etat === 'choisir',
+        'P1 rangées : Envoyé · heure, En cours, En attente, Pas parti, à choisir', JSON.stringify(R));
       dit(R.n2 && R.n2.etat === 'deja' && R.n2.cases === 0 && /Déjà contacté/.test(R.n2.pastille) && R.n5 && R.n5.etat === 'deja' && R.n5.cases === 0 && R.n6 && R.n6.cases === 1,
         'P1 « Déjà contacté » : pastille, AUCUNE case ; seul le favori jamais contacté se coche', JSON.stringify({ n2: R.n2, n5: R.n5, n6: R.n6 }));
       const mal = await pg.evaluate(TEXTES).catch(() => ['?']);
@@ -188,6 +197,7 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
       const deb = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth).catch(() => null);
       dit(deb != null && deb <= 0, 'T aucun débordement horizontal', deb);
       // P2 : les gestes ⇒ UNE commande chacun
+      await feuillePlus(pg, mobile);
       await toucher(pg, '[data-fp-geste="pause"]');
       await attendreQue(pg, () => true, null, 1000); await attendre(1500);
       dit(commandes().filter((c) => c.geste === 'favorisPilote' && c.args && c.args.quoi === 'pause' && c.compte === A).length === 1, 'P2 Pause ⇒ UNE commande `favorisPilote` pause, au nom du compte', JSON.stringify(commandes()));
@@ -195,13 +205,17 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
       dit(commandes().filter((c) => c.geste === 'favorisPilote' && c.args && c.args.quoi === 'arreter').length === 1, 'P2 Tout arrêter ⇒ UNE commande arreter', JSON.stringify(commandes().map((c) => c.geste + ':' + JSON.stringify(c.args))));
       await pg.evaluate(() => { const c = document.querySelector('[data-fp-rangee="n6"] input[type=checkbox]'); if (c) c.click(); }).catch(() => {});
       await attendre(400);
-      await toucher(pg, '[data-fp-geste="envoyer"]');
-      const conf = await attendreQue(pg, () => { const s = document.querySelector('.vrm-confirmation'); return s ? s.innerText : null; }, null, 8000);
+      // (17 déc., favoris-app-17dec) « Écrire · 1 » ouvre la feuille qui DIT qui part, le rythme et les plafonds ; « Envoyer » dans la
+      //    feuille dépose la MÊME commande `favoris` (confirmée par ce toucher) — plus de seconde question.
+      await toucher(pg, 'button[data-fc-ecrire]');
+      const conf = await attendreQue(pg, () => { const s = document.querySelector('[data-fc-feuille-ecrire]'); const b = s && s.querySelector('[data-fc-envoyer]'); return s && b ? { texte: s.innerText, qui: (s.querySelector('[data-fc-e-qui]') || {}).innerText || '', nQui: (s.querySelector('[data-fc-e-qui]') || { getAttribute: () => null }).getAttribute('data-fc-e-qui'), n: (document.querySelector('button[data-fc-ecrire]') || { getAttribute: () => null }).getAttribute('data-fc-ecrire') } : null; }, null, 8000);
       await photo(pg, `confirmation-${nom}`);
-      await pg.evaluate(() => { const s = document.querySelector('.vrm-confirmation'); const b = s && [...s.querySelectorAll('button')].filter((x) => /Envoyer/.test(x.innerText)).pop(); if (b) b.click(); }).catch(() => {});
+      await toucher(pg, '[data-fc-feuille-ecrire] [data-fc-envoyer]');
       await attendre(2000);
       const fav = commandes().filter((c) => c.geste === 'favoris');
-      dit(conf && /Envoyer à 1 favori ?/.test(conf) && !/1 favoris/.test(conf) && fav.length === 1 && fav[0].confirme === true && JSON.stringify(fav[0].args.ids) === '["n6"]', 'P2 une case + Envoyer + SA confirmation ⇒ UNE commande `favoris` avec CE favori seul', JSON.stringify({ conf, fav }));
+      dit(conf && conf.n === '1' && conf.nQui === '1' && /@/.test(conf.qui) && fav.length === 1 && fav[0].confirme === true && JSON.stringify(fav[0].args.ids) === '["n6"]', 'P2 une case + Écrire + Envoyer dans SA feuille ⇒ UNE commande `favoris` avec CE favori seul', JSON.stringify({ conf, fav }));
+      await pg.keyboard.press('Escape').catch(() => {}); await attendre(400);
+      await feuillePlus(pg, mobile);
       await toucher(pg, '[data-fp-geste="relancer"]');
       await attendreQue(pg, () => (document.querySelector('.vrm-confirmation') ? true : null), null, 8000);
       await pg.evaluate(() => { const s = document.querySelector('.vrm-confirmation'); const b = s && [...s.querySelectorAll('button')].filter((x) => /Envoyer/.test(x.innerText)).pop(); if (b) b.click(); }).catch(() => {});
@@ -224,7 +238,7 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
         semer({ presence: 'ok', vinted: true, agent: s7, pilote: false });
         const c7 = await contexte(nav, { mobile, sombre }); const p7 = await ouvrir(c7);
         await pret(p7, 'ok');
-        const r7 = await attendreQue(p7, (mob) => { const e = document.querySelector('[data-fp-robot]'); if (!e || !e.innerText.trim()) return null; const b = e.getBoundingClientRect(); const nb = (k) => { const c = document.querySelector(`[data-fp-v4-case="${k}"]`); const m = c && /\d+/.exec(c.innerText); return m ? +m[0] : null; };
+        const r7 = await attendreQue(p7, (mob) => { const e = document.querySelector('[data-fp-robot]'); if (!e || !e.innerText.trim()) return null; const b = e.getBoundingClientRect(); const lignes = [...document.querySelectorAll('[data-favoris-pilote] [data-fp-rangee]')]; const nb = (k) => (lignes.length ? (k === 'semaine' ? lignes.length : lignes.filter((x) => x.getAttribute('data-fp-etat') === 'envoye').length) : null);
           const r = { etat: e.getAttribute('data-fp-robot'), texte: e.innerText.replace(/\u00a0/g, ' ').trim(), w: b.width, droite: b.right, vw: document.documentElement.clientWidth, deb: document.documentElement.scrollWidth - document.documentElement.clientWidth,
             semaine: nb('semaine'), ecrits: nb('ecrits'), compteurs: [...document.querySelectorAll('[data-favoris-pilote] *')].filter((x) => !x.children.length && /^\d+\/\d+ envoyés$/.test(x.textContent.trim())).length };
           return mob && (r.semaine == null || r.ecrits == null) ? null : r; }, mobile, 20000);
@@ -233,7 +247,8 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
         if (CAPT) { try { fs.mkdirSync(CAPT, { recursive: true }); await p7.screenshot({ path: path.join(CAPT, `robot-agent-${nom}.png`) }); } catch (_) {} }
         dit(r7 && r7.etat === 'cours' && r7.texte === '1/4 envoyés' && r7.droite <= r7.vw && r7.deb <= 0,
           'P7 la série publiée ⇒ « 1/4 envoyés » (la phrase du robot de vinted.fr), sans débordement', JSON.stringify(r7));
-        // Aucune contradiction : au téléphone, « Écrits » compte au moins les messages de la série, « Cette semaine » au moins ses favoris ;
+        // Aucune contradiction : au téléphone, la liste montre au moins les favoris de la série et au moins un « Envoyé » (17 déc. : les
+        //    deux cases « Cette semaine · Écrits » sont remplacées par la liste du centre des favoris, chaque état sur sa rangée) ;
         //    « n/N envoyés » n'est écrit qu'une fois sur l'écran.
         dit(r7 && (!mobile || (r7.semaine >= 4 && r7.ecrits >= 1)) && r7.compteurs === 1, 'P7 les cases de l’écran et le robot disent la même chose (Cette semaine ≥ 4, Écrits ≥ 1, « 1/4 envoyés » une fois)', JSON.stringify(r7 && { semaine: r7.semaine, ecrits: r7.ecrits, compteurs: r7.compteurs }));
         DATES = false;
@@ -246,37 +261,29 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
         semer({ presence: 'ok', vinted: true });
         ctx = await contexte(nav, { mobile, sombre }); pg = await ouvrir(ctx);
         await pret(pg, 'ok'); await attendre(900);
-        const T = await pg.evaluate(() => { const t = document.querySelector('[data-favoris-pilote] [data-fp-tableau]'); if (!t) return null;
-          const st = {}; for (const r of t.querySelectorAll('[data-tt-ligne]')) { const k = r.getAttribute('data-tt-statut-ligne'); st[k] = (st[k] || 0) + 1; }
-          return { th: [...t.querySelectorAll('[data-tt-th]')].map((x) => x.getAttribute('data-tt-th')), st, action: !!t.querySelector('[data-tt-ouvre="action"]'),
-            casesN2: (t.querySelector('[data-tt-ligne="n2"]') || document).querySelectorAll('input[type=checkbox]').length, nombre: (t.querySelector('[data-tt-nombre]') || {}).getAttribute ? t.querySelector('[data-tt-nombre]').getAttribute('data-tt-nombre') : null }; }).catch(() => null);
-        dit(T && T.th.includes('statut') && T.th.includes('envoi') && T.action && T.st.traitee === 3 && T.st.nontraitee === 2 && T.casesN2 === 0 && T.nombre === '7',
-          'P6 1512 : un tableau (Statut, Envoi), 3 Traitée · 2 Non traitée, « 7 favoris », « Choisir une action », aucune case sur un déjà contacté', JSON.stringify(T));
-        // Le filtre Statut en PILULES à compteurs (maquettes du 7 déc.) ; toucher « Non traitée » ne montre qu'elles.
-        const cpt = await pg.evaluate(() => { const o = {}; for (const c of document.querySelectorAll('[data-fp-tableau] [data-tt-pilule]')) o[c.getAttribute('data-tt-pilule')] = Number(c.querySelector('[data-tt-n]').getAttribute('data-tt-n')); return o; }).catch(() => null);
-        await toucher(pg, '[data-fp-tableau] [data-tt-pilule="nontraitee"]'); await attendre(300);
-        const vues = await pg.evaluate(() => [...document.querySelectorAll('[data-fp-tableau] [data-tt-ligne]')].map((r) => r.getAttribute('data-tt-statut-ligne'))).catch(() => null);
-        dit(cpt && cpt.traitee === 3 && cpt.nontraitee === 2 && cpt.tous === 7 && vues && vues.length === 2 && vues.every((x) => x === 'nontraitee'),
-          'P6 pilules Statut : Non traitée 2, Traitée 3, Tous 7 ; « Non traitée » touchée ⇒ ses 2 lignes seules', JSON.stringify({ cpt, vues }));
-        await toucher(pg, '[data-fp-tableau] [data-tt-pilule="tous"]'); await attendre(300);
-        await pg.evaluate(() => { const c = document.querySelector('[data-fp-tableau] [data-tt-ligne="n6"] input[type=checkbox]'); if (c) c.click(); }).catch(() => {});
+        // (17 déc., favoris-app-17dec) le tableau devient le CENTRE en trois volets (filtres · liste · détail) ; une case cochée + Écrire +
+        //    Envoyer ⇒ UNE commande `favoris` avec CE favori seul ; un déjà contacté n'a pas de case.
+        const T = await pg.evaluate(() => { const c = document.querySelector('[data-favoris-pilote] [data-fc-centre="ordi"]'); if (!c) return null;
+          return { volets: c.querySelectorAll(':scope > .vfc-volet').length, casesN2: (document.querySelector('[data-fp-rangee="n2"]') || document.body).querySelectorAll('input[type=checkbox]').length,
+            compte: (c.querySelector('[data-fc-compte]') || { getAttribute: () => null }).getAttribute('data-fc-compte') }; }).catch(() => null);
+        dit(T && T.volets >= 3 && T.casesN2 === 0, 'P6 1512 : trois volets (filtres, liste, détail), aucune case sur un déjà contacté', JSON.stringify(T));
+        await pg.evaluate(() => { const c = document.querySelector('[data-fp-rangee="n6"] input[type=checkbox]'); if (c) c.click(); }).catch(() => {});
         await attendre(400);
-        await toucher(pg, '[data-fp-tableau] [data-tt-ouvre="action"]'); await attendre(300);
-        const choix = await pg.evaluate(() => { const b = document.querySelector('[data-tt-action="repondre"]'); return b ? { n: b.getAttribute('data-tt-action-n'), permis: b.getAttribute('data-tt-action-permis'), texte: b.innerText } : null; }).catch(() => null);
-        await toucher(pg, '[data-tt-action="repondre"]');
-        const conf6 = await attendreQue(pg, () => { const s = document.querySelector('.vrm-confirmation'); return s ? s.innerText : null; }, null, 8000);
+        await toucher(pg, 'button[data-fc-ecrire]');
+        const f6 = await attendreQue(pg, () => { const s = document.querySelector('[data-fc-feuille-ecrire]'); return s && s.querySelector('[data-fc-envoyer]') ? s.getAttribute('data-fc-feuille-ecrire') || 'oui' : null; }, null, 8000);
         await photo(pg, `tableau-repondre-${nom}`);
-        await pg.evaluate(() => { const s = document.querySelector('.vrm-confirmation'); const b = s && [...s.querySelectorAll('button')].filter((x) => /Envoyer/.test(x.innerText)).pop(); if (b) b.click(); }).catch(() => {});
+        await toucher(pg, '[data-fc-feuille-ecrire] [data-fc-envoyer]');
         await attendre(2000);
         const fav6 = commandes().filter((c) => c.geste === 'favoris');
-        dit(choix && choix.n === '1' && choix.permis === 'oui' && /Répondre aux favoris · 1/.test(choix.texte) && conf6 && /Envoyer à 1 favori ?/.test(conf6) && !/1 favoris/.test(conf6) && fav6.length === 1 && fav6[0].confirme === true && JSON.stringify(fav6[0].args.ids) === '["n6"]',
-          'P6 « Choisir une action → Répondre aux favoris · 1 » + SA confirmation ⇒ UNE commande `favoris` avec CE favori seul', JSON.stringify({ choix, conf6, fav6 }));
+        dit(f6 && fav6.length === 1 && fav6[0].confirme === true && JSON.stringify(fav6[0].args.ids) === '["n6"]',
+          'P6 1512 : case + Écrire + Envoyer ⇒ UNE commande `favoris` avec CE favori seul', JSON.stringify({ f6, fav6 }));
         await ctx.close();
       }
       // ── P3 : SA pause publiée
       semer({ presence: 'ok', vinted: false, pause: 'oui' });
       ctx = await contexte(nav, { mobile, sombre }); pg = await ouvrir(ctx);
       await pret(pg, 'ok'); await attendre(900);
+      await feuillePlus(pg, mobile);
       v = await pg.evaluate(LIRE).catch(() => null);
       await photo(pg, `sa-pause-${nom}`);
       dit(v && v.etat === 'pause' && /Pause/.test(v.tete) && v.g.reprendre === 'oui' && !('pause' in v.g), 'P3 SA pause : « ⏸ Pause », Reprendre à la place de Pause', JSON.stringify(v && { etat: v.etat, g: v.g }));
@@ -290,6 +297,7 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
       await pg.route(/\/rest\/v1\//, (r) => { const q = r.request(); const corps = q.postData() || ''; if (q.method() !== 'GET' && /cmd_dist_/.test(corps + q.url())) return r.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"banc : base indisponible"}' }); return r.fallback(); });
       await pret(pg, 'ok'); await attendre(900);
       const avantP6 = commandes().filter((c) => c.args && c.args.quoi === 'reprendre').length;
+      await feuillePlus(pg, mobile);
       await toucher(pg, '[data-fp-geste="reprendre"]');
       const refus = await attendreQue(pg, () => { const e = document.querySelector('[data-fp-refus]'); return e ? { geste: e.getAttribute('data-fp-refus-geste'), raison: e.getAttribute('data-fp-refus'), texte: e.innerText, h: e.getBoundingClientRect().height } : null; }, null, 15000);
       await photo(pg, `refus-${nom}`);
@@ -301,6 +309,7 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
         semer({ presence: '' });
         ctx = await contexte(nav, { mobile, sombre }); pg = await ouvrir(ctx);
         await pret(pg, 'connexion'); await attendre(900);
+        await feuillePlus(pg, mobile);
         v = await pg.evaluate(LIRE).catch(() => null);
         await photo(pg, `pas-connectee-${nom}`);
         dit(v && v.porte === 'connexion' && v.raison === 'Extension pas connectée' && Object.values(v.g).length >= 3 && Object.values(v.g).every((x) => x === 'non'), 'P4 pas connectée : gestes visibles, tous éteints, « Extension pas connectée »', JSON.stringify(v && { porte: v.porte, raison: v.raison, g: v.g }));
@@ -313,6 +322,7 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
         semer({ presence: 'vieille' });
         ctx = await contexte(nav, { mobile, sombre }); pg = await ouvrir(ctx);
         await pret(pg, 'maj'); await attendre(900);
+        await feuillePlus(pg, mobile);
         v = await pg.evaluate(LIRE).catch(() => null);
         await photo(pg, `mettre-a-jour-${nom}`);
         dit(v && v.porte === 'maj' && v.raison === 'Mets l\'extension à jour' && Object.values(v.g).every((x) => x === 'non'), 'P5 extension 5.551 : « Mets l’extension à jour », gestes éteints', JSON.stringify(v && { porte: v.porte, raison: v.raison, g: v.g }));

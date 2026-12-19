@@ -103,44 +103,44 @@ export default function SmsColisSetting({ jeton = '', onJeton, toast = () => {},
     <div className="vrm-sc" data-sms-colis={etat}>
       <p className="vrm-sc-intro">
         {/* (15 nov., rouges-connus) Plus en gras : le titre du panneau (« SMS de colis ») ne se redit pas, en gras, juste dessous (§7). */}
-        Tes SMS de colis (Mondial Relay en casier, Vinted Go, Pickup) arrivent dans VRM comme tes e-mails : une automatisation de ton iPhone les transfère, le colis apparaît dans Achats → À retirer avec son code.
+        {tr('pp17.sms.intro')}
       </p>
       {etat !== 'actif' ? (
         <div className="vrm-sc-bloc">
-          <div className="vrm-sc-etat" data-sms-etat={etat}>{etat === 'coupe' ? 'Réception coupée : aucun SMS n’est accepté.' : 'Pas encore activé.'}</div>
-          <Bouton variante="primaire" data-sms-creer="" onClick={creer}>{etat === 'coupe' ? 'Créer une nouvelle adresse' : 'Créer mon adresse SMS'}</Bouton>
+          <div className="vrm-sc-etat" data-sms-etat={etat}>{etat === 'coupe' ? tr('pp17.sms.coupe') : tr('pp17.sms.pasActive')}</div>
+          <Bouton variante="primaire" data-sms-creer="" onClick={creer}>{etat === 'coupe' ? tr('pp17.sms.creerNouvelle') : tr('pp17.sms.creer')}</Bouton>
         </div>
       ) : (
         <div className="vrm-sc-bloc">
           <div className="vrm-sc-gestes">
-            <Bouton variante="primaire" data-sms-copier-url="" onClick={() => copier(url, 'Adresse')}>Copier l’adresse</Bouton>
-            <Bouton variante="secondaire" data-sms-tester="" occupe={!!(essai && essai.busy)} disabled={!!(essai && essai.busy)} onClick={tester}>{essai && essai.busy ? 'Essai…' : 'Tester'}</Bouton>
+            <Bouton variante="primaire" data-sms-copier-url="" onClick={() => copier(url, 'Adresse')}>{tr('pp17.sms.copierAdresse')}</Bouton>
+            <Bouton variante="secondaire" data-sms-tester="" occupe={!!(essai && essai.busy)} disabled={!!(essai && essai.busy)} onClick={tester}>{essai && essai.busy ? tr('pp17.sms.essaiEnCours') : tr('pp17.sms.tester')}</Bouton>
           </div>
           <div className="vrm-sc-code" data-sms-url="">{voir ? url : url.replace(jeton, masque)}</div>
           {essai && !essai.busy ? <div className={'vrm-sc-essai' + (essai.ok ? '' : ' is-ambre')} role="status" data-sms-essai={essai.ok ? 'ok' : 'ko'}>{essai.t}</div> : null}
           <div className="vrm-sc-gestes vrm-sc-jeton" data-sms-jeton={voir ? 'visible' : 'masque'}>
-            <Bouton variante="discret" data-sms-voir="" onClick={() => setVoir((v) => !v)}>{voir ? 'Masquer' : 'Afficher'}</Bouton>
-            <Bouton variante="discret" data-sms-copier-jeton="" onClick={() => copier(jeton, 'Jeton')}>Copier le jeton</Bouton>
-            <Bouton variante="discret" data-sms-regenerer="" onClick={() => setConfirme('regenerer')}>Régénérer</Bouton>
-            <Bouton variante="discret" data-sms-couper="" onClick={() => setConfirme('couper')}>Couper</Bouton>
+            <Bouton variante="discret" data-sms-voir="" onClick={() => setVoir((v) => !v)}>{voir ? tr('pp17.sms.masquer') : tr('pp17.sms.afficher')}</Bouton>
+            <Bouton variante="discret" data-sms-copier-jeton="" onClick={() => copier(jeton, 'Jeton')}>{tr('pp17.sms.copierJeton')}</Bouton>
+            <Bouton variante="discret" data-sms-regenerer="" onClick={() => setConfirme('regenerer')}>{tr('pp17.sms.regenerer')}</Bouton>
+            <Bouton variante="discret" data-sms-couper="" onClick={() => setConfirme('couper')}>{tr('pp17.sms.couper')}</Bouton>
           </div>
           {confirme ? (
             <div className="vrm-sc-confirme" role="alertdialog" aria-label={tr('evente.conf.ok')} data-sms-confirme={confirme}>
-              <span>{confirme === 'regenerer' ? 'L’ancienne adresse ne marchera plus : il faudra recoller la nouvelle dans Raccourcis.' : 'Plus aucun SMS ne sera accepté tant que tu ne crées pas de nouvelle adresse.'}</span>
+              <span>{confirme === 'regenerer' ? tr('pp17.sms.confRegenerer') : tr('pp17.sms.confCouper')}</span>
               <div className="vrm-sc-gestes">
-                <Bouton variante="danger" data-sms-confirmer="" onClick={confirme === 'regenerer' ? creer : couper}>{confirme === 'regenerer' ? 'Régénérer' : 'Couper'}</Bouton>
-                <Bouton variante="discret" onClick={() => setConfirme('')}>Annuler</Bouton>
+                <Bouton variante="danger" data-sms-confirmer="" onClick={confirme === 'regenerer' ? creer : couper}>{confirme === 'regenerer' ? tr('pp17.sms.regenerer') : tr('pp17.sms.couper')}</Bouton>
+                <Bouton variante="discret" onClick={() => setConfirme('')}>{tr('pp17.annuler')}</Bouton>
               </div>
             </div>
           ) : null}
-          <div className="vrm-sc-sous">L’adresse contient ton jeton : elle suffit pour ranger des colis chez toi, ne la partage pas. « Tester » envoie un SMS d’exemple inventé : rien n’est rangé.</div>
+          <div className="vrm-sc-sous">{tr('pp17.sms.sous')}</div>
         </div>
       )}
       <ol className="vrm-sc-court" aria-label={tr('td.transfererSms5Etapes')} data-sms-court="">
         {ETAPES_RACCOURCI.map((e) => <li key={e.cle} data-sms-etape={e.cle}>{e.court || e.titre}</li>)}
       </ol>
       <details className="vrm-sc-detail" data-sms-detail="">
-        <summary>Voir chaque écran en détail</summary>
+        <summary>{tr('pp17.sms.detail')}</summary>
         <ol className="vrm-sc-etapes" aria-label={tr('td.creerAutomatisationRaccourcis')}>
           {ETAPES_RACCOURCI.map((e, i) => {
             const D = DESSINS[e.dessin];
@@ -156,7 +156,7 @@ export default function SmsColisSetting({ jeton = '', onJeton, toast = () => {},
             );
           })}
         </ol>
-        <p className="vrm-sc-sous">Il faut iOS 17 ou plus récent. Si le colis arrive sans texte, touche la variable « Entrée du raccourci » dans le champ et choisis « Contenu ». Les codes de vérification ne sont jamais rangés ; un SMS d’un autre expéditeur est ignoré.</p>
+        <p className="vrm-sc-sous">{tr('pp17.sms.ios')}</p>
         <ul className="vrm-sc-mots" data-sms-expediteurs="">{EXPEDITEURS_SMS.map((x) => <li key={x.nom} data-sms-expediteur={x.nom}><b>{x.nom}</b> — {x.quoi}</li>)}</ul>
       </details>
     </div>

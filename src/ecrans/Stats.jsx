@@ -1,6 +1,8 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { comptesHorsTotauxLus, CLES_HORS_TOTAUX } from '../rolesComptes.js';   // (12 déc., lot chiffres-alignes) la population des totaux
 import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov., phase 2)
+import { MQ_TELEPHONE } from '../coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
 import '../natif/ecrans/argent-pont.css';   // (20 nov., lot argent-natif) titres des cartes d'avant au style §2 bis
 import { BoutonV2 } from '../designV2/BoutonV2.jsx';
 import { motsVendeur } from '../profilVendeur.js';
@@ -11,7 +13,7 @@ import { LogoSite } from '../SelecteurSites.jsx';
 import { comptesQuiAnnulent, SEUILS_ANNULATIONS, pctFr } from '../ventesEcran.js';   // (27 nov.) « un compte annule plus que les autres », la règle du 5 nov.
 import { modeleSur, classementRapporte, eclaterReleveLots } from '../ceQuiRapporte.js';
 import { classerSansConclureTropVite, compteQuiVendLeMieux, brutParCompte, cleBrutCompte, SEUIL_CONCLUSION } from '../vendrePlus.js';   // (9 nov., « vendre plus »)
-import { rythmeVendu, ecartPct, quandTuVends, margesPar, delaisPar, tranchePrix, TRANCHES_PRIX, SEUILS_DORT, rotationStock, tauxVenteMois, tauxAnnulation, PERIODES, bornesPeriode, dansBornes, venduPeriode, ventesPar } from '../statsVentes.js';
+import { rythmeVendu, ecartPct, quandTuVends, margesPar, delaisPar, tranchePrix, TRANCHES_PRIX, SEUILS_DORT, rotationStock, tauxVenteMois, tauxAnnulation, PERIODES, bornesPeriode, dansBornes, venduPeriode, ventesPar, barresGrain } from '../statsVentes.js';
 import React, { useState, useMemo } from 'react';
 import { L } from '../libelles.js';
 import { etapeMotVc, vcVenteAnnulee, montantRecuVc, dateVenteVc, fraisVc, etatAnnonceVcBrut } from '../../api/_lib/vestiaire-regle.js';
@@ -73,11 +75,11 @@ import { lireTableFamilles, lireCategoriesFiches, fabriqueFamDe } from '../categ
 import { valeurSue } from '../sommeConnue.js';   // (11 nov.) « pas su » ≠ 0
 import { totauxVentesManuelles, beneficeVenteManuelle } from '../venteManuelle.js';
 import { ecrireLocal } from '../stockageSur.js';   // (11 nov.) Safari privé / quota : le bouton ferme quand même
-import { tr, nombre as nombreI18n } from '../i18n/index.js';
+import { tr, nombre as nombreI18n, localeCourante } from '../i18n/index.js';
 import { useLectureBornee } from '../attenteBornee.js';
 import { trj } from '../i18n/react.js';
 import ObjectifDuMois from './ObjectifDuMois.jsx';
-import { StatsV4 } from '../natif/ecrans/ArgentV4.jsx';
+import { StatsQuestions } from '../natif/ecrans/StatsQuestions.jsx';   // (18 déc., stats-comme-journee) Statistiques au téléphone, comme Ma journée
 import { ListeGroupee as ListeV3, LigneListe as LigneV3 } from '../natif/v3.jsx';   // (13 déc., lot stats-achats) l'entrée « Statistiques d'achats »
 import { useArgentLarge } from '../natif/ecrans/argentQuestion.js';
 import { useOrdinateur, Feuille as NFeuilleSt } from '../natif/index.js';   // (5 déc.) rendu dans Argent · Mois ; ici seulement l'écran d'avant le natif
@@ -107,13 +109,14 @@ const texteEnLigne = (liveStats) => {
 function useCompteEcarte(panelOff) {
   const [tick, setTick] = React.useState(0);
   React.useEffect(() => {
-    const f = (e) => { const k = e && e.detail && e.detail.k; if (k === 'vinted_accounts_hidden' || k === CLE_SUPPRIMES) setTick((t) => t + 1); };
+    const f = (e) => { const k = e && e.detail && e.detail.k; if (CLES_HORS_TOTAUX.includes(k) || k === CLE_SUPPRIMES) setTick((t) => t + 1); };
     window.addEventListener('vrm:save', f);
     const stop = onCloudReady(() => setTick((t) => t + 1));
     return () => { window.removeEventListener('vrm:save', f); if (typeof stop === 'function') stop(); };
   }, []);
   return React.useMemo(() => {
-    const hAcc = new Set((load('vinted_accounts_hidden', []) || []).map(String));
+    // (12 déc., lot chiffres-alignes) Statistiques ne parle que de TOTAUX : écartés ET personnels (src/rolesComptes.js).
+    const hAcc = comptesHorsTotauxLus(load);
     const sup = lireSupprimes();
     const ecarte = (u) => sup.has(String(u)) || compteEcarte(u, hAcc, panelOff || {});
     ecarte.cle = [...hAcc].sort().join(',') + '|' + [...sup].sort().join(',') + '|' + JSON.stringify(panelOff || {});
@@ -143,14 +146,14 @@ const TOTAL_SLOTS = LAYOUT.reduce((s,z)=>s+z.cols.reduce((ss,b)=>ss+b,0),0);
 // complet, §5). Sur téléphone, douze valeurs ne tiennent pas côte à côte : on
 // n'écrit que le meilleur mois, le dernier et celui qu'on a touché ; les
 // autres sont dans l'infobulle et au toucher (`onChoisir`).
-function CourbeMois({ mois, presentation = 'barres', valeur = (m) => m.eur, format = (v) => `${Math.round(v).toLocaleString('fr-FR')}\u00a0€`, hauteur = 176, choisi = null, onChoisir = null, attr = 'data-courbe-mois', legende = true }) {
+function CourbeMois({ mois, presentation = 'barres', valeur = (m) => m.eur, format = (v) => `${Math.round(v).toLocaleString(localeCourante())}\u00a0€`, hauteur = 176, choisi = null, onChoisir = null, attr = 'data-courbe-mois', legende = true }) {
   const ref=React.useRef(null);
   const [W,setW]=React.useState(340);
-  const [compact,setCompact]=React.useState(()=>window.matchMedia('(max-width:767px)').matches);
+  const [compact,setCompact]=React.useState(()=>window.matchMedia(MQ_TELEPHONE).matches);
   const [lecture,setLecture]=React.useState(null);
   React.useLayoutEffect(()=>{
     const el=ref.current;if(!el)return;
-    const mesure=()=>{setCompact(window.matchMedia('(max-width:767px)').matches);if(el.clientWidth>0)setW(el.clientWidth);};
+    const mesure=()=>{setCompact(window.matchMedia(MQ_TELEPHONE).matches);if(el.clientWidth>0)setW(el.clientWidth);};
     mesure();const ro=new ResizeObserver(mesure);ro.observe(el);return()=>ro.disconnect();
   },[]);
   const uid=React.useId().replace(/:/g,'');
@@ -171,7 +174,7 @@ function CourbeMois({ mois, presentation = 'barres', valeur = (m) => m.eur, form
   const lu=externe>=0?externe:local>=0?local:n-1;
   const meilleur=vals.indexOf(Math.max(...vals));
   const pas=col<30?2:1;
-  const court=m=>{const d=new Date(String(cleDe(m))+'-01T12:00:00');return isNaN(d)?String(m.label||''):d.toLocaleDateString('fr-FR',{month:'short'}).replace('.','');};
+  const court=m=>{const d=new Date(String(cleDe(m))+'-01T12:00:00');return isNaN(d)?String(m.label||''):d.toLocaleDateString(localeCourante(),{month:'short'}).replace('.','');};
   const choisir=(m,i)=>{setLecture(cleDe(m));if(onChoisir)onChoisir(i===externe?null:cleDe(m));};
   return <div ref={ref} className="vrm-chart-months" style={{width:'100%',minWidth:0}}>
     <svg {...{[attr]:''}} width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="group"
@@ -375,9 +378,12 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
   // (évolution, frais, prévision, comparer deux mois, les cartes de la vitrine…) dans une feuille, ouverte par « Par compte » et « Boost ».
   const ordiSt = useOrdinateur(), largeSt = useArgentLarge();
   const telSt = !ordiSt && !largeSt && !!pilotage;
-  const lireFenV4 = () => { try { const v = localStorage.getItem('vrm_stats_v4'); return ['30', '90', 'annee'].includes(v) ? v : '30'; } catch (_) { return '30'; } };
+  // (18 déc., stats-comme-journee) Julien : « beaucoup plus Apple, inspire-toi de Ma journée » ⇒ Semaine · Mois · Année (le rail de Ma
+  // journée), retenu sur l'appareil (`vrm_stats_v4_p`) : des périodes de CALENDRIER, celles qu'ont déjà toutes les règles (le Bénéfice de
+  // Comptabilité se compte au mois et à l'année, jamais sur 30 jours glissants). La feuille « Toutes les statistiques » garde sa fenêtre.
+  const lireFenV4 = () => { try { const v = localStorage.getItem('vrm_stats_v4_p'); return ['semaine', 'mois', 'annee'].includes(v) ? v : 'mois'; } catch (_) { return 'mois'; } };
   const [fenV4, setFenV4Etat] = useState(lireFenV4);
-  const setFenV4 = (v) => { setFenV4Etat(v); try { localStorage.setItem('vrm_stats_v4', v); } catch (_) {} };
+  const setFenV4 = (v) => { setFenV4Etat(v); try { localStorage.setItem('vrm_stats_v4_p', v); } catch (_) {} };
   const [detailSt, setDetailSt] = useState('');
   React.useEffect(() => {
     if (!detailSt) return undefined;
@@ -447,7 +453,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
     const prevSun=new Date(lastSun);prevSun.setDate(prevSun.getDate()-7);
     const prevV=encaissees.filter(v=>{const d=parseDt(v.receiveDate);return d&&d>=prevMon&&d<=prevSun;});
     const prevCa=prevV.reduce((s,v)=>s+ +v.sellPrice,0);
-    return{count:ventes.length,ca,profit,prevCa,prevCount:prevV.length,from:lastMon.toLocaleDateString('fr-FR'),to:lastSun.toLocaleDateString('fr-FR')};
+    return{count:ventes.length,ca,profit,prevCa,prevCount:prevV.length,from:lastMon.toLocaleDateString(localeCourante()),to:lastSun.toLocaleDateString(localeCourante())};
   },[encaissees]);
 
   const monthlyRecapData=useMemo(()=>{
@@ -856,7 +862,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
           const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
           const k = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
           mois.push({ cle:k, eur: liveStats.caParMois[k] || 0, n: (liveStats.ventesParMois||{})[k] || 0,
-            long: d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}) });
+            long: d.toLocaleDateString(localeCourante(),{month:'long',year:'numeric'}) });
         }
         const tot = mois.reduce((a,m)=>a+m.eur,0);
         if (!tot) return null;
@@ -1051,7 +1057,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
               <Segmente label={tr('stats.montrer')} value={caMode} onChange={setCaMode} options={[{v:'ca',l:'CA\u00a0€'},{v:'ventes',l:'Ventes'}]}/>
             </div>
             <div style={{fontSize:11,color:C.muted,marginBottom:14}}>{trj('stats.moisTouchePoint', { moisMoissonN: moisMoisson.length })}</div>
-            <CourbeMois mois={moisMoisson.map(h=>({cle:h.key,long:h.nomComplet,n:h.ventes,ca:h.ca,ventes:h.ventes,enCours:h.enCours}))} valeur={(m)=>caMode==='ca'?m.ca:m.ventes} format={(v)=>caMode==='ca'?`${Math.round(v).toLocaleString('fr-FR')}\u00a0€`:String(Math.round(v))} choisi={selMois} onChoisir={setSelMois} attr="data-courbe-finalise"/>
+            <CourbeMois mois={moisMoisson.map(h=>({cle:h.key,long:h.nomComplet,n:h.ventes,ca:h.ca,ventes:h.ventes,enCours:h.enCours}))} valeur={(m)=>caMode==='ca'?m.ca:m.ventes} format={(v)=>caMode==='ca'?`${Math.round(v).toLocaleString(localeCourante())}\u00a0€`:String(Math.round(v))} choisi={selMois} onChoisir={setSelMois} attr="data-courbe-finalise"/>
             {sel&&(
               <div style={{marginTop:12,paddingTop:12,borderTop:`1px solid ${C.border}`,fontSize:13,color:C.text}}>
                 <b>{sel.nomComplet}</b>{sel.enCours&&<span style={{color:C.muted,fontWeight:400}}> {tr('stats.coursFinalise2')}</span>} — <b>{fmt(sel.ca)}</b> · {sel.ventes} {tr('journee.vente')}{sel.ventes>1?'s':''}
@@ -1070,7 +1076,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
           <Card>
             <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:6}}>{tr('stats.evolutionCaVentes')}</div>
             <div className="vrm-aide" style={{fontSize:11,color:C.muted,marginBottom:14}}>{tr('stats.touchePointVoir')}</div>
-            <CourbeMois mois={caHistory.map(h=>({cle:h.key,long:h.nomComplet,ca:h.ca,n:h.ventes.length}))} valeur={(m)=>m.ca} format={(v)=>`${Math.round(v).toLocaleString('fr-FR')}\u00a0€`} choisi={selMonthEnc} onChoisir={setSelMonthEnc} attr="data-courbe-encaisse"/>
+            <CourbeMois mois={caHistory.map(h=>({cle:h.key,long:h.nomComplet,ca:h.ca,n:h.ventes.length}))} valeur={(m)=>m.ca} format={(v)=>`${Math.round(v).toLocaleString(localeCourante())}\u00a0€`} choisi={selMonthEnc} onChoisir={setSelMonthEnc} attr="data-courbe-encaisse"/>
             {sel&&<MonthDetail mois={sel} type="encaisse" C={C} fmt={fmt} catMap={catMap} catalog={catalog} onClose={()=>setSelMonthEnc(null)}/>}
           </Card>
         );
@@ -1117,7 +1123,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
           <Card>
             <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:6}}>{tr('stats.evolutionCaDate')}</div>
             <div className="vrm-aide" style={{fontSize:11,color:C.muted,marginBottom:14}}>{tr('stats.touchePointVoir')}</div>
-            <CourbeMois mois={caHistoryVente.map(h=>({cle:h.key,long:h.nomComplet,ca:h.ca,n:h.ventes.length}))} valeur={(m)=>m.ca} format={(v)=>`${Math.round(v).toLocaleString('fr-FR')}\u00a0€`} choisi={selMonthVente} onChoisir={setSelMonthVente} attr="data-courbe-vente"/>
+            <CourbeMois mois={caHistoryVente.map(h=>({cle:h.key,long:h.nomComplet,ca:h.ca,n:h.ventes.length}))} valeur={(m)=>m.ca} format={(v)=>`${Math.round(v).toLocaleString(localeCourante())}\u00a0€`} choisi={selMonthVente} onChoisir={setSelMonthVente} attr="data-courbe-vente"/>
             {sel&&<MonthDetail mois={sel} type="vente" C={C} fmt={fmt} catMap={catMap} catalog={catalog} onClose={()=>setSelMonthVente(null)}/>}
           </Card>
         );
@@ -1195,8 +1201,9 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
   if (!telSt) return pageAvant;
   return (
     <div className="vrm-finance-page n-arg-v4page" data-espace="argent" data-stats-v4="">
-      <StatsVitrine liveStats={liveStats} panelOff={panelOff} periode={fenV4 === 'annee' ? 'annee' : 'j' + fenV4} onGo={onGo}
-        v4={{ fenetre: fenV4, setFenetre: setFenV4, parCompte: () => setDetailSt('comptes'), parModele: () => setDetailSt('rapides'), boost: () => setDetailSt('boost'), prix: versPrix, semaine: onGo ? () => onGo('semaine') : null }}/>
+      <StatsVitrine liveStats={liveStats} panelOff={panelOff} periode={fenV4} onGo={onGo}
+        v4={{ periode: fenV4, setPeriode: setFenV4, tout: () => setDetailSt('comptes'), boost: () => setDetailSt('boost'), prix: versPrix, semaine: onGo ? () => onGo('semaine') : null,
+          onBenefice: onGo ? () => onGo(fenV4 === 'semaine' ? 'semaine' : 'compta') : null }}/>
       <NFeuilleSt ouverte={!!detailSt} onFermer={() => setDetailSt('')} titre={tr('v4.ar.stats')} detente="pleine" attrs={{ 'data-stats-v4-detail': detailSt }}>{pageAvant}</NFeuilleSt>
     </div>
   );
@@ -1314,9 +1321,9 @@ const CLE_VITE = { modele: (l) => l.modele, marque: (l) => l.marqueLue, taille: 
 // Le titre de la période : « Octobre · comparé à septembre ».
 const titrePeriodeStats = (b) => {
   const maj = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-  if (b.type === 'semaine') return `Semaine du ${new Date(b.de).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} · comparée à la précédente`;
+  if (b.type === 'semaine') return `Semaine du ${new Date(b.de).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' })} · comparée à la précédente`;
   if (b.type === 'annee') return `${new Date(b.de).getFullYear()} · comparée à ${new Date(b.prevDe).getFullYear()}`;
-  return `${maj(new Date(b.de).toLocaleDateString('fr-FR', { month: 'long' }))} · comparé à ${new Date(b.prevDe).toLocaleDateString('fr-FR', { month: 'long' })}`;
+  return `${maj(new Date(b.de).toLocaleDateString(localeCourante(), { month: 'long' }))} · comparé à ${new Date(b.prevDe).toLocaleDateString(localeCourante(), { month: 'long' })}`;
 };
 // ── ANNULATIONS PAR COMPTE ET NOTES REÇUES (3 nov.) ─────────────────────────
 // Deux cartes de Statistiques, sur les règles pures `bilanAnnulees`
@@ -1400,7 +1407,7 @@ function AnnulationsEtNotes({ b, panelOff, autres = null, sansNotes = false }) {
   const pl = (n, s1, p) => `${n} ${n > 1 ? (p || s1 + 's') : s1}`;
   const pctTxt = (t) => (t == null ? '—' : `${String(t).replace('.', ',')}\u00a0%`);
   const note = (x) => (x == null ? '—' : String(x).replace('.', ','));
-  const jour = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  const jour = (t) => new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' });
   const carte = (k, titre, droite, corps, attrs) => <CarteStatsVitrine k={k} titre={titre} droite={droite} corps={corps} attrs={attrs}/>;
   const vide = videStatsVitrine;
   const SITE_A = { Vinted: 'vinted', Leboncoin: 'leboncoin', eBay: 'ebay', Vestiaire: 'vestiaire' };
@@ -1408,7 +1415,7 @@ function AnnulationsEtNotes({ b, panelOff, autres = null, sansNotes = false }) {
   const maxT = Math.max(1, ...lignesA.map((g) => g.taux || 0));
   const T = A.total;
   const lienA = (x) => (x.plateforme === 'Vinted' ? lienVenteVinted({ conversation_id: x.conv || null, transaction_id: x.id }) : '');
-  const moisTxt = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }); };
+  const moisTxt = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(localeCourante(), { month: 'short', year: 'numeric' }); };
   const pasLues = A.plateformes ? A.plateformes.filter((p) => p.etat === 'passu').map((p) => p.plateforme) : [];
   const enCoursA = A.plateformes ? A.plateformes.filter((p) => p.etat === 'encours').map((p) => p.plateforme) : [];
   const manquantsV = A.plateformes ? ((A.plateformes.find((p) => p.plateforme === 'Vinted') || {}).manquants || []) : [];
@@ -1604,7 +1611,7 @@ function PoserCategories({ cles, titres, vendu, main, onClose }) {
     save(CLE_CATEGORIES_MAIN, ecritureCategoriesMain(lireCategoriesMain(), choisies, f, [], Date.now()));
     setFait((x) => x + choisies.length); setCoche(new Set());
   };
-  const date = (ts) => (ts ? new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '');
+  const date = (ts) => (ts ? new Date(ts).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : '');
   return (
     <SheetShell onClose={onClose} titre={tr('stats.poserCategorie')} sousTitre={tr('stats.cocheVentesPuis')} maxWidth={560} data-feuille-categories="">
       <div className="vrm-cat-feuille">
@@ -1645,7 +1652,7 @@ const ecartTxt = (e, nomPrec) => (e == null ? '' : `${e > 0 ? '+' : e < 0 ? '−
 // ventes ; la vente : son détail) et mène à l'écran Ventes. Rien n'est rangé : recalculé.
 const MOIS_LONGS_SP = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const nomMoisSP = (ym) => { const [y, m] = String(ym).split('-').map(Number); return `${MOIS_LONGS_SP[m - 1]} ${y}`; };
-const dateSP = (ts) => new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+const dateSP = (ts) => new Date(ts).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', year: 'numeric' });
 const delaiSP = (r) => (r.heures < 24 ? `${Math.max(1, r.heures)} h` : `${String(r.jours).replace('.', ',')} j`);
 function MesRecords({ vendu, releve, partiel, onGo }) {
   const R = React.useMemo(() => recordsDe({ vendu, releve, partiel }), [vendu, releve, partiel]);
@@ -1678,7 +1685,7 @@ function MesRecords({ vendu, releve, partiel, onGo }) {
     let titre = '', sous = '', corps = null;
     if (ouvert === 'mois' || ouvert === 'semaine') {
       const [de, a] = ouvert === 'mois' ? bornesMois(M.k) : [S.de, S.a];
-      titre = ouvert === 'mois' ? `Meilleur mois · ${nomMoisSP(M.k)}` : `Meilleure semaine · du ${new Date(de).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`;
+      titre = ouvert === 'mois' ? `Meilleur mois · ${nomMoisSP(M.k)}` : `Meilleure semaine · du ${new Date(de).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' })}`;
       const L = lignesDe(de, a);
       sous = `${fmt((ouvert === 'mois' ? M : S).eur)} · ${plSP(L.length, 'vente')}`;
       corps = (
@@ -1686,7 +1693,7 @@ function MesRecords({ vendu, releve, partiel, onGo }) {
           {L.slice(0, 60).map((l, i) => (
             <li key={`${l.tx || ''}-${i}`} className="vrm-sp-top-ligne">
               <span className="vrm-sp-top-rang" aria-hidden="true">{i + 1}</span>
-              <span className="vrm-sp-top-nom"><span>{new Date(Number(l.ts)).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</span><small>{l.plateforme === 'Vinted' && l.compte ? l.compte : l.plateforme}</small></span>
+              <span className="vrm-sp-top-nom"><span>{new Date(Number(l.ts)).toLocaleDateString(localeCourante(), { weekday: 'short', day: 'numeric', month: 'short' })}</span><small>{l.plateforme === 'Vinted' && l.compte ? l.compte : l.plateforme}</small></span>
               <span className="vrm-sv-chiffre vrm-sp-top-brut">{fmt(Number(l.eur))}</span>
             </li>
           ))}
@@ -1721,7 +1728,7 @@ function MesRecords({ vendu, releve, partiel, onGo }) {
     <>
       <div className="vrm-sp-records" data-sp-records="">
         {ligne('mois', tr('stats.meilleurMois2'), M, M && !M.pasAssez ? fmt(M.eur) : '', M && !M.pasAssez ? `${nomMoisSP(M.k)} · ${plSP(M.n, 'vente')}${lu}` : M ? `pas assez de données (${plSP(M.nGroupes, 'mois', 'mois')} de ventes)` : '', M && !M.pasAssez ? { 'data-sp-record-k': M.k, 'data-sp-record-v': String(Math.round(M.eur * 100)) } : {})}
-        {ligne('semaine', tr('stats.meilleureSemaine'), S, S && !S.pasAssez ? fmt(S.eur) : '', S && !S.pasAssez ? `du ${new Date(S.de).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })} · ${plSP(S.n, 'vente')}${lu}` : S ? 'pas assez de données' : '', S && !S.pasAssez ? { 'data-sp-record-v': String(Math.round(S.eur * 100)) } : {})}
+        {ligne('semaine', tr('stats.meilleureSemaine'), S, S && !S.pasAssez ? fmt(S.eur) : '', S && !S.pasAssez ? `du ${new Date(S.de).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' })} · ${plSP(S.n, 'vente')}${lu}` : S ? 'pas assez de données' : '', S && !S.pasAssez ? { 'data-sp-record-v': String(Math.round(S.eur * 100)) } : {})}
         {ligne('vente', tr('stats.meilleureVente'), V, V && !V.pasAssez ? `+${fmt(V.brut)}` : '', V && !V.pasAssez ? `parmi les ventes au prix d’achat connu (${V.nCout} sur ${V.n}) · ${V.titre || 'Sans titre'}` : V ? `pas assez de données\u00a0· prix d’achat connu ${V.nCout} sur ${V.n}` : '', V && !V.pasAssez ? { 'data-sp-record-v': String(Math.round(V.brut * 100)), 'data-sp-record-couv': `${V.nCout}/${V.n}` } : {})}
         {sansVintedRec ? null : ligne('rapide', tr('stats.ventePlusRapide'), Q, Q && !Q.pasAssez ? delaiSP(Q) : '', Q && !Q.pasAssez ? `parmi ${plSP(Q.nDelai, 'vente Vinted datée', 'ventes Vinted datées')} · ${Q.titre || 'Sans titre'}` : Q ? 'pas assez de ventes Vinted à la date de mise en ligne connue' : '', Q && !Q.pasAssez ? { 'data-sp-record-h': String(Q.heures) } : {})}
       </div>
@@ -1828,7 +1835,7 @@ function StatsPlus({ natif = false, evolution = null, V, partielVendu, lp, stock
               {T.lignes.map((l, i) => (
                 <li key={`${l.id}-${i}`} className="vrm-sp-top-ligne" data-sp-top-brut={Math.round(l.brut * 100)}>
                   <span className="vrm-sp-top-rang" aria-hidden="true">{i + 1}</span>
-                  <span className="vrm-sp-top-nom"><span>{l.titre || tr('annonces.sansTitre')}</span><small>{new Date(l.ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} · {l.plateforme === 'Vinted' && l.compte ? l.compte : l.plateforme} {tr('stats.vendu3')} {fmt(l.eur)}{tr('stats.achete')} {fmt(l.achat)}</small></span>
+                  <span className="vrm-sp-top-nom"><span>{l.titre || tr('annonces.sansTitre')}</span><small>{new Date(l.ts).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' })} · {l.plateforme === 'Vinted' && l.compte ? l.compte : l.plateforme} {tr('stats.vendu3')} {fmt(l.eur)}{tr('stats.achete')} {fmt(l.achat)}</small></span>
                   <span className="vrm-sv-chiffre vrm-sp-top-brut">{l.brut >= 0 ? '+' : '−'}{fmt(Math.abs(l.brut))}</span>
                 </li>
               ))}
@@ -2119,7 +2126,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   const jours = (j) => (j == null ? '—' : j < 1 ? '< 1 j' : `${jTxt(j)} j`);
   const joursLong = (j) => (j == null ? '—' : j < 1 ? 'moins d’un jour' : `${jTxt(j)} jour${j10(j) >= 2 ? 's' : ''}`);
   const cents = (v) => (v == null ? '' : String(Math.round(v * 100)));
-  const nomPrec = b.jours ? tr('sa.precFenetre', { n: b.jours }) : b.type === 'semaine' ? 'la semaine d’avant' : b.type === 'annee' ? String(new Date(b.prevDe).getFullYear()) : new Date(b.prevDe).toLocaleDateString('fr-FR', { month: 'long' });
+  const nomPrec = b.jours ? tr('sa.precFenetre', { n: b.jours }) : b.type === 'semaine' ? 'la semaine d’avant' : b.type === 'annee' ? String(new Date(b.prevDe).getFullYear()) : new Date(b.prevDe).toLocaleDateString(localeCourante(), { month: 'long' });
   const auMemePoint = b.prevCoupe < b.prevA;
 
   // ── Les 4 tuiles ──
@@ -2150,7 +2157,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
     for (const l of vendu) { if (!l || !isFinite(l.ts) || !(l.ts > 0) || !isFinite(Number(l.eur))) continue; n += 1; c += Math.round(Number(l.eur) * 100); if (premier == null || l.ts < premier) premier = l.ts; }
     const ncTout = nonCompteesDe(liveStats && liveStats.venduNonComptees, 0, Infinity);
     const partiel = manque.length > 0 || ncTout.length > 0;
-    const depuis = premier != null ? ` · depuis le ${new Date(premier).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}` : '';
+    const depuis = premier != null ? ` · depuis le ${new Date(premier).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', year: 'numeric' })}` : '';
     return tuile('total', tr('stats.caDepuisDebut'), n === 0 && !partiel ? '0,00 €' : `${partiel ? 'au moins ' : ''}${fmt(c / 100)}`, n === 0 ? 'aucune vente lue pour l’instant' : <>{pl(n, 'vente')}{depuis}</>,
       { 'data-sv-etat': 'lu', 'data-sv-n': n, 'data-sv-eur': String(c), 'data-sv-partiel': partiel ? '1' : '0' },
       tr('stats.toutesVentesToutes'));
@@ -2231,16 +2238,42 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   // (les DEUX premiers modèles classés par `classerSansConclureTropVite`, jamais un groupe à moins de 5 ventes datées) ; puis Par compte
   // (le compte qui vend le mieux, `compteQuiVendLeMieux`), Prix du marché, Boost rentable ?, Ma semaine. Aucune règle neuve.
   if (v4) {
-    const delai = lignes === undefined || extras === undefined ? undefined : datesPasSu || !Dl || !(Dl.nDelai > 0) ? null : Dl.mediane;
+    // (18 déc., stats-comme-journee) Les QUESTIONS (src/natif/ecrans/StatsQuestions.jsx). Chaque nombre ci-dessous est celui de la
+    // tuile ou de la carte d'hier, par la MÊME règle et la même période (`b`) — rien de neuf n'est calculé :
+    //   Vendu = `V` (`venduPeriode`, la tuile « Vendu ») ; bâtons = `barresGrain` (le propriétaire de l'Évolution) : la semaine et le
+    //   mois en cours sont le DERNIER bâton (= `V`), l'année est la somme de ses mois ; Bénéfice = la tuile (semaine : `chiffreBrut(B)`,
+    //   mois et année : `chiffreBenefice(BP)`) ; Marge = `margeConnue` ; Délai = `Dl` ; ce qui part vite = `classerSansConclureTropVite`
+    //   par modèle ; Où = `repartition` ; Par compte = `comptes` et `compteQuiVendLeMieux` (au nombre de ventes, la règle du 9 nov.).
+    const vendu4 = vendu === undefined ? undefined : V == null ? null
+      : { eur: V.eur, n: V.n, ecart: V.ecart == null ? null : ecartSur(V.eur, V.prec.eur), partiel: partielVendu, nomPrec };
+    const batons4 = (() => {
+      if (vendu === undefined) return undefined;
+      const grain = b.type === 'semaine' ? 'semaine' : 'mois';
+      const L = barresGrain(vendu, grain, maintenant);
+      if (!L) return null;
+      const an0 = new Date(new Date(maintenant).getFullYear(), 0, 1).getTime();
+      const garde = b.type === 'semaine' ? L.slice(-8) : b.type === 'mois' ? L.slice(-6) : L.filter((x) => x.debut >= an0);
+      // Un site pas lu ⇒ chaque bâton est un minimum (hachuré) ; une vente de la période à l'argent illisible ⇒ celui de la période.
+      return garde.map((x) => ({ de: x.debut, v: x.eur, courant: !!x.enCours, partiel: manque.length > 0 || (!!x.enCours && ncPeriode.length > 0) }));
+    })();
+    const benef4 = (() => {
+      if (b.type === 'semaine') { if (!benef) return null; const R = chiffreBrut(B); return B ? { valeur: R.valeur, k: B.nCout, n: B.n, brut: true, raison: R.valeur == null ? (B.n === 0 ? 'rien' : 'achats') : '' } : null; }
+      if (!BP) return etatBP === 'encours' ? undefined : null;
+      const CB = chiffreBenefice(BP, etatBP);
+      return { valeur: CB.valeur, k: BP.nCout, n: BP.n, brut: false, raison: CB.valeur == null ? (['achats', 'frais', 'cotisations', 'rien'].includes(CB.raison) ? CB.raison : 'pasSu') : '' };
+    })();
     const M4 = lp === undefined ? undefined : margeConnue(lp === null ? null : lp);
-    const marge = M4 === undefined ? undefined : !M4 || M4.marge == null ? null : M4.marge;
+    const marge4 = M4 === undefined ? undefined : !M4 || M4.marge == null ? null : { marge: M4.marge, k: M4.nCout, n: M4.n };
+    const delai4 = !releve ? null : extras === undefined ? undefined : datesPasSu ? null : !Dl ? null : { mediane: Dl.nDelai > 0 ? Dl.mediane : null, k: Dl.nDelai, n: Dl.n };
     const C4 = lv ? classerSansConclureTropVite(delaisPar(lv, CLE_VITE.modele), SEUIL_CONCLUSION, 5) : null;
-    const rapides4 = C4 ? (C4.classes || []).map((g) => ({ k: String(g.k), titre: String(g.k), mediane: g.mediane })) : lignes === undefined || extras === undefined ? undefined : null;
-    const nomC = (k) => { const c = Array.isArray(comptes) ? comptes.find((x) => x.k === k) : null; return c ? c.nom : ''; };
-    const compte = meilleurCompte ? nomC(meilleurCompte) : Array.isArray(comptes) && comptes.length === 1 ? comptes[0].nom : '';
-    const kC = meilleurCompte || (Array.isArray(comptes) && comptes.length === 1 ? comptes[0].k : '');
-    const compteV4 = compte ? { uid: /^\d{1,20}$/.test(String(kC || '')) ? String(kC) : '', login: compte, site: 'vinted' } : null;   // (9 déc.) photo ronde + pseudo (CompteV4)
-    return <StatsV4 S={{ ...v4, delai, marge, rapides: rapides4, compte, compteV4 }}/>;
+    const C4tout = lv ? classerSansConclureTropVite(delaisPar(lv, CLE_VITE.modele), SEUIL_CONCLUSION, 200) : null;
+    const versRapide = (g) => ({ k: String(g.k), titre: String(g.k), mediane: g.mediane, nDelai: g.nDelai });
+    const rapides4 = C4 ? (C4.classes || []).map(versRapide) : !lignes ? (releve ? undefined : null) : extras === undefined ? undefined : null;
+    const comptes4 = vendu === undefined ? undefined : !Array.isArray(comptes) ? null
+      : { liste: comptes.map((c) => ({ k: c.k, nom: c.nom, site: c.site || '', n: c.n, eur: c.eur })), meilleur: meilleurCompte };
+    return <StatsQuestions S={{ ...v4, periode: b.type, eur: (x) => (Math.abs(x) >= 100 ? fmt(Math.round(x)).replace(/[,.]00(?=\D*$)/, '') : fmt(x)),
+      vendu: vendu4, batons: batons4, benefice: benef4, marge: marge4, delai: delai4, rapides: rapides4, rapidesTout: C4tout ? (C4tout.classes || []).map(versRapide) : null,
+      sites: repartition, comptes: comptes4 }}/>;
   }
   return (
     <div className="vrm-stats-vitrine" data-sv-periode={b.type} data-sv-de={b.de} data-sv-a={b.a}>
@@ -2739,14 +2772,14 @@ function StatsDetaillees({ liveStats, panelOff, onVoirDorment = null }) {
   }, [lignes, extras, axeDelai]);
   const annul = React.useMemo(() => {
     if (!Array.isArray(ventesCoque)) return null;
-    const hAcc = new Set((load('vinted_accounts_hidden', []) || []).map(String));
+    const hAcc = comptesHorsTotauxLus(load);   // (12 déc., chiffres-alignes) écartés ET personnels
     return tauxAnnulation(ventesCoque.filter((o) => o && !compteEcarte(o._acc && o._acc.vinted_user_id, hAcc, panelOff || {})).map((o) => classifyOrderStatus(o.status)));
   }, [ventesCoque, panelOff]);
   const vint30 = Array.isArray(vendu) ? vendu.filter((l) => l.plateforme === 'Vinted' && l.ts >= minuitLocalStats(-29)).length : null;
   const vintMois = Array.isArray(vendu) ? (() => { const d = new Date(); const de = new Date(d.getFullYear(), d.getMonth(), 1).getTime(); return vendu.filter((l) => l.plateforme === 'Vinted' && l.ts >= de).length; })() : null;
   const enLigne = stock ? stock.dort.total : null;
   const rot = rotationStock(enLigne, vint30), tauxV = tauxVenteMois(vintMois, enLigne);
-  const quand = (at) => at ? new Date(at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '';
+  const quand = (at) => at ? new Date(at).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' }) : '';
   const jFmt = (j) => j == null ? '—' : j < 1 ? '< 1 j' : `${Math.round(j)} j`;
   const pl = (n, s, p) => `${n} ${n > 1 ? (p || s + 's') : s}`;
   const fig = (lib, val, sous, attr) => (

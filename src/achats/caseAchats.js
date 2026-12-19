@@ -19,7 +19,21 @@ export function ecrireCaseAchats(v) {
 // (10 déc.) Une COPIE d'Achats (src/copieEcran.js) prise sur une AUTRE case que SON dernier choix (choisi, puis page quittée
 // avant la reprise de la copie) : jamais peinte — la case sauterait de la copie à l'écran vrai. Lue sur l'attribut que la
 // section porte (`data-av3-page`) ; une copie sans lui (autre écran) n'est jamais refusée pour ça.
+// (17 déc., annonces-filtres — revue 3 : « le premier toucher sur × après un rechargement est ignoré ») Annonces : la copie
+// (inerte) tenait la place de l'écran vrai pendant sa relecture ; avec des filtres posés (Marque, Taille, Couleur), elle
+// montrait une AUTRE liste, et ses « × » copiés ne répondaient pas : le premier toucher tombait dans le vide. Une copie
+// n'est donc jamais peinte quand des filtres sont posés, ni quand elle en portait (`data-af-actifs` > 0) : l'écran vrai,
+// seul, montre les puces, et la première fois qu'un « × » paraît, il répond. Clé lue telle quelle (src/articles/facettes.js
+// `CLE_FACETTES`), sans charger le module au démarrage (budget-vitesse) ; illisible ⇒ « pas de filtre ».
+export function filtresAnnoncesPoses() {
+  try {
+    const t = typeof localStorage !== 'undefined' ? localStorage.getItem('vrm_annonces_facettes') : null;
+    const c = t ? JSON.parse(t) : null;
+    return !!c && typeof c === 'object' && ['marque', 'taille', 'couleur'].some((k) => Array.isArray(c[k]) && c[k].length > 0);
+  } catch (_) { return false; }
+}
 export function copieDAutreCase(copie, ecran) {
+  if (ecran === 'annonces' && copie) return filtresAnnoncesPoses() || /data-af-actifs="[1-9]/.test(String(copie.html || ''));
   // (10 déc. après-midi) Ventes aussi : la case de la copie (`data-vn-onglet`) contre SON dernier choix (src/ventes/caseVentes.js).
   if (ecran === 'ventes' && copie) { const v = /data-vn-onglet="(\w+)"/.exec(String(copie.html || '')); return !!v && caseDOnglet(v[1]) !== lireCaseVentes(); }
   if (ecran !== 'achats' || !copie) return false;

@@ -140,7 +140,7 @@ async function texteDuPdf(octets) {
   const ctx = { Date, Math, Number, String, Object, Array, JSON, Map, Set, isFinite, parseFloat, isNaN, console, RAISON_NON_COMPTEE: {},
     // (9 nov.) `compteEcarte` = `compteEcarteRegle(…, reglePlanCourante())` (offre Solo) : règle « pas sue » ⇒ rien bridé.
     venteHorsPlan: () => false, reglePlanCourante: () => null };
-  Object.assign(ctx, { vcVenteAnnulee: V.vcVenteAnnulee, montantRecuVc: V.montantRecuVc, dateVersementVc: V.dateVersementVc, etapeMotVc: V.etapeMotVc, dateVenteVc: V.dateVenteVc });
+  Object.assign(ctx, { vcVenteAnnulee: V.vcVenteAnnulee, montantRecuVc: V.montantRecuVc, caBrutVc: V.caBrutVc, dateVersementVc: V.dateVersementVc, etapeMotVc: V.etapeMotVc, dateVenteVc: V.dateVenteVc });
   vm.createContext(ctx);
   const absents = [];
   for (const n of NOMS) { const t = extraire(APP, n); if (!t) { absents.push(n); continue; } try { vm.runInContext(t.replace(/^const /, 'var ') + `\n;this.${n} = ${n};`, ctx); } catch (e) { absents.push(n + ' (' + e.message + ')'); } }
@@ -183,7 +183,7 @@ async function texteDuPdf(octets) {
     { orderId: 'E1', orderPaymentStatus: 'PAID', creationDate: D(2026, 9, 7), paymentSummary: { totalDueSeller: { value: '80.00', currency: 'EUR' } }, totalMarketplaceFee: { value: '9.50', currency: 'EUR' }, lineItems: [{ title: 'eBay inventé' }], _compte: 'principal' },
   ];
   const vestiaire = [
-    { id: 'C1', etat: 'payout done', montant: { valeur: 120, cle: 'sellerEarning', devise: 'EUR' }, verseLe: D(2026, 9, 9), date: D(2026, 9, 1), compte: '' },
+    { id: 'C1', etat: 'payout done', montant: { valeur: 120, cle: 'sellerEarning', devise: 'EUR' }, prixVente: { valeur: 140, cle: 'sellerPrice', devise: 'EUR' }, verseLe: D(2026, 9, 9), date: D(2026, 9, 1), compte: '' },
   ];
   const { decl } = ctx.declarablesCompta({ ventes, ko: ['777'], lbc, ebay, vestiaire, rates: [], versements, hTx: new Set(), hAcc: new Set(['666']), panelOff: {}, excluAutre: null });
   const index = M.indexComptesVentes({ vinted: ventes, lbc, ebay, vestiaire, nomVinted: (u, l) => l || u, nomAutre: (p, c) => (p === 'Leboncoin' && c === 'AAA' ? 'Boutique LBC' : '') });

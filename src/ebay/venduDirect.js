@@ -12,7 +12,12 @@
 //     n'ajoute plus rien (une commande annulée depuis ne reste pas masquée) ;
 //   · on AJOUTE seulement (jamais on ne retire une ligne de l'app) ; `complet` ne change pas.
 // ════════════════════════════════════════════════════════════════════════════
+// ⚠️ (18 déc.) Depuis la migration 058, la RLS CACHE au navigateur toute ligne `ebay_tokens*` : lue par l'app, cette ligne
+// rendait `[]` sans erreur et la vente eBay disparaissait en silence. L'app ne la lit plus JAMAIS directement : elle la
+// demande à la route serveur (`/api/ebay`, action `vendudirect`, clé de service filtrée sur SA session) — `lireVenduDirect`.
+// Pas su ⇒ les deux listes sont publiées INCOMPLÈTES (`complet:false`, `pasSu` = la raison) : rien n'est démasqué ni remis.
 export const LIGNE_VENDU_DIRECT = 'ebay_tokens_vendu_direct';
+export const ACTION_VENDU_DIRECT = 'vendudirect';
 export const GARDE_MS = 48 * 3600 * 1000;
 const ID_VINTED = /^\d{4,15}$/;
 const ID_LBC = /^[\w-]{3,40}$/;
@@ -52,4 +57,29 @@ export function fusionnerVenduDirect(masq, rp, direct, commandesLues, maintenant
     if (neufs.length) { ajoutes += neufs.length; r = { ...rp, items: [...rp.items, ...neufs] }; }
   }
   return { masq: m, rp: r, ajoutes };
+}
+
+// (18 déc.) LA LECTURE, PAR LE SERVEUR. `appel(corps)` : fetch de `/api/ebay` (POST, session). Rend
+// { etat:'lu', direct } (direct = null : aucune vente directe rangée) · { etat:'pas-su', raison } — jamais une liste vide inventée.
+export async function lireVenduDirect(appel) {
+  let r;
+  try { r = await appel({ action: ACTION_VENDU_DIRECT }); } catch (_) { return { etat: 'pas-su', raison: 'réseau' }; }
+  if (!r || !r.ok) return { etat: 'pas-su', raison: 'serveur ' + (r && r.status ? r.status : '?') };
+  let j = null;
+  try { j = await r.json(); } catch (_) { return { etat: 'pas-su', raison: 'réponse illisible' }; }
+  if (!j || j.ok !== true || !('direct' in j)) return { etat: 'pas-su', raison: String((j && (j.reason || j.error)) || 'réponse inattendue').slice(0, 80) };
+  const d = j.direct;
+  if (d === null) return { etat: 'lu', direct: null };
+  if (!d || typeof d !== 'object' || !Array.isArray(d.masquer) || !Array.isArray(d.retirer)) return { etat: 'pas-su', raison: 'forme inattendue' };
+  return { etat: 'lu', direct: { masquer: d.masquer, retirer: d.retirer } };
+}
+
+// (18 déc.) Joindre la lecture aux deux listes. Lue ⇒ `fusionnerVenduDirect`. Pas su ⇒ les listes de l'app gardées telles
+// quelles mais marquées INCOMPLÈTES, avec la raison : « pas su » ne vaut pas « rien vendu sur eBay » (sinon l'extension,
+// sur une liste `complet:true`, démasquerait une annonce vendue sur eBay que l'app n'a pas encore lue).
+export function appliquerVenduDirect(masq, rp, lecture, commandesLues, maintenant = Date.now()) {
+  if (lecture && lecture.etat === 'lu') return fusionnerVenduDirect(masq, rp, lecture.direct, commandesLues, maintenant);
+  const raison = 'vente eBay en direct pas relue' + (lecture && lecture.raison ? ' (' + String(lecture.raison).slice(0, 80) + ')' : '');
+  const incomplete = (l) => (l && typeof l === 'object' ? { ...l, complet: false, pasSu: raison } : l);
+  return { masq: incomplete(masq), rp: incomplete(rp), ajoutes: 0, pasSu: raison };
 }

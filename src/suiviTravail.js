@@ -1,3 +1,4 @@
+import { localeCourante } from './i18n/index.js';
 // ═══════════════════════════════════════════════════════════════════════════
 // LE SUIVI D'UN TRAVAIL LONG (11 nov., demande de Julien : « quand l'app
 // republie, publie de Vinted à Leboncoin, je veux que VRM reste FIGÉ et qu'il y
@@ -202,7 +203,7 @@ export function recap(s) {
 // Le texte copiable (journal entier, une ligne par geste).
 export function texteJournal(s) {
   if (!s) return '';
-  const tete = `${s.titre} — ${new Date(s.debut).toLocaleString('fr-FR')}`;
+  const tete = `${s.titre} — ${new Date(s.debut).toLocaleString(localeCourante())}`;
   return [tete, ...s.journal.map((l) => [heureJournal(l.at), l.qui, l.texte].filter(Boolean).join(' · '))].join('\n');
 }
 

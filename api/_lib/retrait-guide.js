@@ -73,7 +73,8 @@ export function etatLigne({ item, registre, masquees, ebay, marques, reglage, eb
     if (lu != null && lu > marqueAt) return { etat: 'aToi', raison: 'encore' };
     return { etat: 'note' };
   }
-  if (pasSur) return { etat: 'pasSur', raison: 'pasSur' };
+  // (18 déc.) Une vente vue par E-MAIL seulement (api/_lib/vendu-retirer.js) : « pas sûr » aussi, avec SA raison (confirmer sur le site).
+  if (pasSur) return { etat: 'pasSur', raison: it.raison === 'email' ? 'email' : 'pasSur' };
   // 3. ENVOYÉ SANS CONSTAT, REFUSÉ, PAS APPRIS.
   if (site === 'vinted') {
     const q = masquees && typeof masquees === 'object' ? masquees[id] : null;

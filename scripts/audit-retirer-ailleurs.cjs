@@ -84,7 +84,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').m
   if (regleSrc != null) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-retirer-ailleurs-'));
     fs.mkdirSync(path.join(dir, 'src')); fs.mkdirSync(path.join(dir, 'api', '_lib'), { recursive: true });
-    fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
+    fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}'); require('./_i18n-copie.cjs').copierI18n(path.join(dir, 'src'));
     fs.writeFileSync(path.join(dir, 'src', 'retirerAilleurs.js'), regleSrc);
     fs.copyFileSync(path.join(RACINE, 'src', 'bilanSynchronisation.js'), path.join(dir, 'src', 'bilanSynchronisation.js'));
     fs.copyFileSync(path.join(RACINE, 'src', 'profilVendeur.js'), path.join(dir, 'src', 'profilVendeur.js'));   // (11 nov., 5.355) vocabulaire

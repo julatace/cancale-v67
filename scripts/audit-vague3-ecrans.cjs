@@ -87,7 +87,8 @@ function verifier(M, dit) {
   dit(/c\.type === 'case'[^\n]*DEMANDE_STOCK_CASE\.m\s*=/.test(app), 'S', '`poserCible` fait sélectionner la case par le Stock (DEMANDE_STOCK_CASE)');
   // ── X
   const ecr = corps(app, 'useCompteEcarte');
-  dit(/onCloudReady\(/.test(ecr) && /vinted_accounts_hidden/.test(ecr) && /vrm:save/.test(ecr) && /lireSupprimes\(\)/.test(ecr), 'X', '`useCompteEcarte` relit les comptes écartés à l’arrivée du nuage et à chaque « Masquer »');
+  // (12 déc., chiffres-alignes) la population des totaux : `comptesHorsTotauxLus(load)` (écartés + personnels), relue sur `CLES_HORS_TOTAUX`.
+  dit(/onCloudReady\(/.test(ecr) && (/vinted_accounts_hidden/.test(ecr) || (/comptesHorsTotauxLus\(load\)/.test(ecr) && /CLES_HORS_TOTAUX\.includes\(k\)/.test(ecr))) && /vrm:save/.test(ecr) && /lireSupprimes\(\)/.test(ecr), 'X', '`useCompteEcarte` relit les comptes écartés à l’arrivée du nuage et à chaque « Masquer »');
   const an = corps(app, 'AnnulationsEtNotes'), sv = corps(app, 'StatsVitrine');
   dit(/useCompteEcarte\(panelOff\)/.test(an) && !/load\('vinted_accounts_hidden'/.test(an), 'X', '« Annulations » et « Notes reçues » : le crochet partagé, plus de lecture figée au montage');
   dit(/useCompteEcarte\(panelOff\)/.test(sv) && !/load\('vinted_accounts_hidden'/.test(sv), 'X', '« Boost » et « Offres » (StatsVitrine) : le même crochet');

@@ -1,3 +1,4 @@
+import { localeCourante, trOu } from './i18n/index.js';
 // ── SÉCURITÉ DU COMPTE VRM — les règles de l'écran (4 nov.) ──────────────────
 // Trois gestes de Paramètres → Mon compte, chacun avec une règle pure que
 // `scripts/audit-securite-compte.cjs` exécute :
@@ -21,21 +22,9 @@ export async function deconnecterPartout({ fetch: f, url, apikey, jeton }) {
   } catch (_) { return 'injoignable'; }
 }
 
-// (16 déc., securite-connexion) « Se déconnecter » fermait la session DANS CE NAVIGATEUR seulement : le jeton de
-// renouvellement restait valable chez Supabase (des semaines), et une copie volée (ordinateur prêté, sauvegarde du
-// navigateur) rouvrait le compte après la déconnexion. Désormais Supabase ferme AUSSI cette session (`scope=local` :
-// CELLE-CI, pas les autres appareils ni la session à part de l'extension). `keepalive` : la demande part même si la
-// page se recharge juste après. Au mieux : une panne ne retient pas la déconnexion locale (on ne garde jamais
-// quelqu'un connecté parce que le réseau est coupé). Rend 'ok' · 'refuse' · 'injoignable'.
-export async function fermerCetteSession({ fetch: f, url, apikey, jeton }) {
-  if (!jeton || typeof f !== 'function') return 'refuse';
-  try {
-    const r = await f(`${url}/auth/v1/logout?scope=local`, { method: 'POST', keepalive: true, headers: { apikey, Authorization: `Bearer ${jeton}` } });
-    if (r && (r.status === 204 || r.status === 200)) return 'ok';
-    if (r && (r.status === 401 || r.status === 403)) return 'refuse';
-    return 'injoignable';
-  } catch (_) { return 'injoignable'; }
-}
+// (16 déc., securite-connexion) `fermerCetteSession` (« Se déconnecter » ferme AUSSI cette session chez Supabase) : dans
+// src/securiteSession.js, réexportée d'ici (17 déc., budget-ventes : App ne charge plus tout ce module pour elle seule).
+export { fermerCetteSession } from './securiteSession.js';
 
 // (11 nov., lot connexions-oauth) « Déconnecter les autres appareils » : Supabase
 // ferme toutes les sessions SAUF celle de ce jeton (`scope=others`). Même trois
@@ -150,12 +139,12 @@ export function ligneJournal(e, { numeroDeItem, nomCompte } = {}) {
   if (!article && c.facture) article = c.facture;   // (11 déc.) la facture par SON numéro (FA-2026-0040)
   if (!article && c.tx) article = 'commande ' + c.tx;
   if (!article && c.lbc) article = 'annonce Leboncoin ' + c.lbc;
-  const compte = e && e.compte ? ((nomCompte && nomCompte(e.compte)) || (e.compte === 'principal' ? 'compte eBay principal' : null)) : null;
+  const compte = e && e.compte ? ((nomCompte && nomCompte(e.compte)) || (e.compte === 'principal' ? trOu('sc.ebayPrincipal', 'compte eBay principal') : null)) : null;
   const titre = ((e && e.type === 'ebay_action' && e.action) ? e.action : (LIBELLES_TYPE[e && e.type] || 'Action')) + (e && e.auto === true ? ' (auto)' : '')
     // (12 nov., ext. 5.369) La version du message envoyée (n°, jamais le texte).
     + (e && Number.isInteger(e.variante) && e.variante >= 1 && e.variante <= 5 ? ` · version ${e.variante}` : '');
   // (10 nov., lot G) Les prix notés par l'extension : « 60 € → 54 € » ou « 52 € » (jamais deviné).
-  const eur = (n) => `${Number(n).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} €`;
+  const eur = (n) => `${Number(n).toLocaleString(localeCourante(), { maximumFractionDigits: 2 })} €`;
   const px = e && e.prix && typeof e.prix === 'object' ? e.prix : null;
   const montant = px && Number.isFinite(px.de) && Number.isFinite(px.vers) ? `${eur(px.de)} → ${eur(px.vers)}` : px && Number.isFinite(px.p) ? eur(px.p) : null;
   // (11 déc.) Le N° réattribué : l'article est dit par son N° ACTUEL (sa fiche) ; ici l'ancien, s'il est noté (jamais deviné).

@@ -104,6 +104,7 @@ const COUPLES = {
   // (8 déc., onglets v3) des liens ouverts d'un clic : « Ouvrir Vinted » d'un état de lecture, le porte-monnaie, les ventes.
   'src/reconnu/annoncer.js|www.vinted.fr': ['lien', LIEN + ' — « Voir l’ancienne » : l’ancienne annonce encore en ligne après une republication, ouverte sur SON toucher ; supprimer reste SON clic confirmé (16 déc., repub-reconnu)'],
   'src/EtatLecture.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir Vinted » sous « Pourquoi » d’une lecture pas faite (8 déc.)'],
+  'src/natif/ecrans/Annonces.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir sur Vinted » : la page de SA transaction (n° lu dans l’e-mail), ouverte sur SON toucher depuis la fiche d’une vente vue par e-mail (18 déc., ventes-email-annonces)'],
   'src/natif/ecrans/Aujourdhui.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir mon porte-monnaie » quand rien n’est lu (8 déc.)'],
   'src/ventes/NoteVentesPasRelues.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir Mes ventes » de la note « Ventes de … lues le … » (11 déc., urgence ventes)'],
   'src/natif/ecrans/Ventes.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir mes ventes » de l’alerte « à confirmer » (8 déc.)'],
@@ -313,6 +314,8 @@ const COUPLES = {
   // (20 nov., chasse-bugs) Groupes (19 nov.) : le lien d'invitation Discord que le créateur COLLE — vérifié par sa forme
   // (`lienDiscordGroupe`), jamais appelé par la page ; l'exemple du champ dans les cinq langues.
   'src/communaute/coucou.js|discord.com': ['lien', 'invitation Discord collée par le créateur du groupe (forme vérifiée, ouverte sur son clic)'],
+  'src/communaute/DemandeDiscord.jsx|discord.com': ['lien', 'ouvrir Discord après un Oui (« Copier et ouvrir Discord »), sur le clic de la personne'],
+  'api/_lib/demande-discord.js|discord.com': ['lien', 'adresse de webhook du salon de modération, forme vérifiée par DISCORD_WEBHOOK_RE (rien de codé en dur)'],
   'src/i18n/langues/fr/groupes.js|discord.gg': ['lien', 'exemple du champ « invitation Discord » (texte, jamais appelé)'],
   'src/i18n/langues/en/groupes.js|discord.gg': ['lien', 'exemple du champ « invitation Discord » (texte, jamais appelé)'],
   'src/i18n/langues/es/groupes.js|discord.gg': ['lien', 'exemple du champ « invitation Discord » (texte, jamais appelé)'],
@@ -340,6 +343,9 @@ const COUPLES = {
   'src/deuxComptes.js|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir sur Vinted » une des deux annonces (deux comptes, même paire)'],
   'src/kops/KopsResume.jsx|kops.gg': ['lien', LIEN + ' — « Ouvrir mes achats » sur l’outil de ses comptes d’achat (un onglet à lui, jamais appelé par VRM)'],
   'src/outilSuivi.js|kops.gg': ['lien', LIEN + ' — « Ouvrir Kops » du suivi de connexion (5.578, un onglet à lui, jamais appelé par VRM)'],
+  'src/mesSites/regle.js|www.vinted.fr': ['lien', LIEN + ' — « Mes sites » : le geste « Ouvrir » ouvre le site dans un onglet, sur SON toucher (window.open de MesSites.jsx, jamais appelé par VRM ; 17 déc., sites-et-vinted)'],
+  'src/mesSites/regle.js|www.leboncoin.fr': ['lien', LIEN + ' — « Mes sites » : le geste « Ouvrir » ouvre « Mes annonces » dans un onglet, sur SON toucher (window.open de MesSites.jsx, jamais appelé par VRM ; 17 déc., sites-et-vinted)'],
+  'src/mesSites/regle.js|www.vestiairecollective.com': ['lien', LIEN + ' — « Mes sites » : le geste « Ouvrir » ouvre le site dans un onglet, sur SON toucher (window.open de MesSites.jsx, jamais appelé par VRM ; 17 déc., sites-et-vinted)'],
   'src/premiersPas/regle.js|www.vinted.fr': ['lien', LIEN + ' — « Premiers pas » : le geste « Ouvrir Vinted » ouvre le site dans un onglet, sur SON toucher (window.open, jamais appelé par VRM ; 15 déc., premier-jour)'],
   'src/premiersPas/regle.js|www.leboncoin.fr': ['lien', LIEN + ' — « Premiers pas » : le geste « Ouvrir Leboncoin » ouvre le site dans un onglet, sur SON toucher (window.open, jamais appelé par VRM ; 15 déc., premier-jour)'],
   'src/premiersPas/regle.js|www.vestiairecollective.com': ['lien', LIEN + ' — « Premiers pas » : le geste « Ouvrir Vestiaire » ouvre le site dans un onglet, sur SON toucher (window.open, jamais appelé par VRM ; 15 déc., premier-jour)'],

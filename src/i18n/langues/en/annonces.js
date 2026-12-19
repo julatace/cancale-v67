@@ -272,7 +272,7 @@ export default {
   "annonces.retirerLibereNumero": "“Remove” frees the number for another item. If the listing comes back (account unhidden), it gets its original number back thanks to photo matching.",
   "annonces.annoncesOntEte": "Its listings were removed automatically (the account no longer responds). You can disconnect it for good.",
   "annonces.deconnecter": "Disconnect “{accNameOf}”?",
-  "annonces.jetonsAnnoncesVentes": "Its tokens, listings and captured sales are deleted, and the extension won’t capture it again (before, it came back on its own after 10 minutes). For a banned or closed account. Reversible from “Removed accounts”.",
+  "annonces.jetonsAnnoncesVentes": "This account leaves VRM. You can bring it back from “Removed accounts”.",
   "annonces.echecDeconnexionReessaie": "Disconnect failed — try again",
   "annonces.deconnecteRechargeApp": "“{accNameOf}” disconnected — reload the app to see it go",
   "annonces.deconnecteMaisBase": "“{accNameOf}” disconnected — but the database didn’t reply for the memo. If it reappears, delete it again.",

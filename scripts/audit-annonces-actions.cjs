@@ -156,11 +156,17 @@ async function auditer(sources) {
       { id: '10000001', uid: '111', titre: 'Nike Dunk', createdTs: (t0 - 40 * 86400e3) / 1000 },      // l'ancienne
     ];
     const numeros = { 20000005: { numero: '77', manuelAt: '2026-11-05' }, 20000001: { numero: '901', auto: true } };
-    const c = R.candidatsNouvelle({ ancienId: '10000001', uid: '111', enLigne, numeros, suivis: {}, debut: t0 }).map((x) => x.id);
-    dit(c.includes('20000001') && c.includes('20000004'), 'C2 proposées : la nouvelle (même compte, après), et une sans date (rien n’est deviné)', c.join(','));
+    // (18 déc., republier-main-propre) La règle de suggestion de §5 : `ancienne` connue ; une sans date n'est proposée que si son
+    // identifiant est plus grand que le plus grand lu au début (`idMax`) ; une autre marque, aucun mot de modèle commun ⇒ écartée.
+    enLigne.push({ id: '20000006', uid: '111', titre: 'Nike Dunk', createdTs: null }, { id: '20000007', uid: '111', titre: 'Puma Dunk', marque: 'Puma', createdTs: (t0 + 7 * 60000) / 1000 }, { id: '20000008', uid: '111', titre: 'Nike Cortez', createdTs: (t0 + 8 * 60000) / 1000 });
+    const ANC = { titre: 'Nike Dunk', marque: 'Nike' }, mq = (t) => (/nike/i.test(t) ? 'Nike' : /puma/i.test(t) ? 'Puma' : /adidas/i.test(t) ? 'Adidas' : '');
+    const c = R.candidatsNouvelle({ ancienId: '10000001', uid: '111', enLigne, numeros, suivis: {}, debut: t0, idMax: 20000005, ancienne: ANC, marqueDe: mq }).map((x) => x.id);
+    dit(c.includes('20000001') && c.includes('20000006') && !c.includes('20000004'), 'C2 proposées : la nouvelle (même compte, après), une sans date mais d’identifiant neuf ; jamais une sans date ni identifiant neuf (rien n’est deviné)', c.join(','));
+    dit(!c.includes('20000007') && !c.includes('20000008'), 'C2b jamais une autre marque (Puma), jamais sans mot de modèle commun (Cortez)', c.join(','));
+    dit(R.candidatsNouvelle({ ancienId: '10000001', uid: '111', enLigne, numeros, suivis: {}, debut: 0, ancienne: ANC, marqueDe: mq }).length === 0, 'C2c début inconnu ⇒ aucune proposition');
     dit(!c.includes('20000003') && !c.includes('10000001') && !c.includes('20000005') && !c.includes('20000002'), 'C3 jamais : un autre compte, l’ancienne, une numérotée à la main, une mise en ligne bien avant', c.join(','));
     dit(c[0] === '20000001', 'C4 la plus récente en tête (rien n’est choisi à sa place)');
-    const c2 = R.candidatsNouvelle({ ancienId: '10000001', uid: '111', enLigne, numeros, suivis: { 10000008: { nouvelId: '20000001' } }, debut: t0 }).map((x) => x.id);
+    const c2 = R.candidatsNouvelle({ ancienId: '10000001', uid: '111', enLigne, numeros, suivis: { 10000008: { nouvelId: '20000001' } }, debut: t0, ancienne: ANC, marqueDe: mq }).map((x) => x.id);
     dit(!c2.includes('20000001'), 'C5 une annonce déjà désignée pour une autre n’est plus proposée');
     // La reprise : la MÊME règle que les republications.
     const nums = { 10000001: { numero: '42' }, 20000001: { numero: '901', auto: true } };
@@ -227,7 +233,7 @@ async function auditer(sources) {
   { const f = R.fusionLiensRecrees({ 20000001: '10000005' }, { 20000001: '10000001', 20000002: '10000003' });
     dit(f['20000001'] === '10000005' && f['20000002'] === '10000003', 'G8 un lien posé à la main ne remplace jamais l’identité prouvée par l’extension');
     dit(R.fusionLiensRecrees(undefined, { 1: 2 }) === undefined, 'G9 table de l’extension pas lue ⇒ on attend');
-    const c = R.candidatsNouvelle({ ancienId: '10000001', uid: '111', enLigne: [{ id: '20000001', uid: '111' }, { id: '20000002', uid: '111' }], numeros: { 20000002: { numero: '7', auto: true, recreeDe: '10000005' } }, suivis: {}, recrees: { 20000001: '10000009' } }).map((x) => x.id);
+    const c = R.candidatsNouvelle({ ancienId: '10000001', uid: '111', enLigne: [{ id: '20000001', uid: '111', titre: 'Nike Dunk' }, { id: '20000002', uid: '111', titre: 'Nike Dunk' }], numeros: { 20000002: { numero: '7', auto: true, recreeDe: '10000005' } }, suivis: {}, recrees: { 20000001: '10000009' }, debut: Date.now(), idMax: 1, ancienne: { titre: 'Nike Dunk' } }).map((x) => x.id);
     dit(c.length === 0, 'G10 une annonce déjà remplaçante d’une AUTRE n’est pas proposée', c.join(',')); }
   dit(R.etatSuiviMain({ num: '' }, {}) === 'fait' && R.etatSuiviMain({ nouvelId: '20000001', num: '' }, { numeros: {} }) === 'fait', 'G11 rien à remettre (pas de N°) ⇒ le suivi ne reste pas ouvert à vie');
   return out;

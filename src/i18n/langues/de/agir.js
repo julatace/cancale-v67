@@ -5,7 +5,7 @@ export default {
   "agir.raison.compte": "Unbekanntes Konto: nichts wird gesendet",
   "agir.raison.tout-arrete": "Alles ist gestoppt: tippe auf Fortsetzen",
   "agir.raison.ebay-jeton": "eBay nicht verbunden: verbinde {compte} in den Einstellungen",
-  "agir.raison.ebay-passu": "eBay-Token unbekannt: nur lesen",
+  "agir.raison.ebay-passu": "eBay-Verbindung prüfen: Aktionen aus",
   "agir.raison.version-passu": "Version unbekannt: aktualisiere die Erweiterung",
   "agir.raison.retard": "Erweiterung {version} zu alt: installiere {attendue}",
   "agir.raison.depassee": "Erweiterung veraltet: aktualisiere sie",

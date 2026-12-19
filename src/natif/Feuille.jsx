@@ -60,7 +60,9 @@ export function Feuille({ ouverte = true, onFermer, titre = '', detente = 'auto'
     if (!monte || !ouverte) return undefined;
     avant.current = document.activeElement;
     const el = ref.current;
-    if (el) { try { el.focus({ preventScroll: true }); } catch (_) {} }
+    // (17 déc., argent-fiche-achats) Un champ déjà focalisé DANS la feuille (le prix d'achat tapé sur place, `autoFocus`) garde le focus :
+    // le reprendre le faisait quitter aussitôt (blur ⇒ fin de la saisie) — « Achat — » ouvrait la feuille sans champ.
+    if (el && !el.contains(document.activeElement)) { try { el.focus({ preventScroll: true }); } catch (_) {} }
     return () => {
       const a = avant.current; avant.current = null;
       if (a && a.isConnected && typeof a.focus === 'function') { try { a.focus({ preventScroll: true }); } catch (_) {} }

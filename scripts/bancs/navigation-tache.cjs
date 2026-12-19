@@ -40,7 +40,7 @@
 //   L. chaque section propre d'un site est joignable depuis SA tâche :
 //      Ventes · eBay (Commandes · À traiter · Offres), Annonces · eBay
 //      (Annonces · Promotion), Achats · Leboncoin / eBay / Vestiaire, Colis ·
-//      Leboncoin, Annonces · Vestiaire (sa clé Photoroom), Paramètres → Comptes
+//      Leboncoin, Annonces · Vestiaire (ses outils), Paramètres → Comptes
 //      eBay ; et les anciens liens (`plat_ebay&section=…`, `plat_leboncoin&
 //      section=colis`, `plat_vestiaire`, `cat_achats`) y mènent.
 // ⚠️ (26 nov., bancs natifs) RÉÉCRIT SUR LES ÉCRANS « VRM NATIF » (src/natif/, docs/design/NATIF.md). Ce qui a changé
@@ -54,7 +54,7 @@
 //     et la section d'un ancien lien (le filtre de site est le choix de l'appareil, aucun lien ne l'écrit) ;
 //   · D/E sur « Terminées » de Ventes (`[data-toutes-vente]`, les mêmes identités) ; K sur Ventes (À envoyer · En route ·
 //     Terminées) et Achats (À retirer en tête) ; L : sections eBay, morceaux d'Achats par site, colis Leboncoin dans
-//     « À envoyer », écran Vestiaire (clé Photoroom) par le menu d'actions d'Annonces filtré sur Vestiaire.
+//     « À envoyer », écran Vestiaire (ses outils) par le menu d'actions d'Annonces filtré sur Vestiaire.
 // `BANC_PORT` (défaut 8940), `CAPTURES=<dossier>` pour garder les captures,
 // `BANC_TAILLE=390|1512` pour une seule taille.
 'use strict';
@@ -422,14 +422,14 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         fl = await filtre(pg, 'annonces');
         dit(!!fl && fl.choix === 'vestiaire', 'G. Annonces rouvre sur le dernier filtre choisi (Vestiaire)', JSON.stringify(fl));
         await fermerFiltres();
-        // L. Annonces · Vestiaire : l'écran du site (sa clé Photoroom — jamais les Paramètres, décision du 17 oct.) est à deux touchers.
+        // L. Annonces · Vestiaire : l'écran du site (ses outils ; 18 déc. : plus de clé de détourage, nulle part) est à deux touchers.
         if (v4 || surPage) { await toucher(pg, tel, '[data-v4-rond="menu"]:visible'); await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]:visible'); }
         else { await toucher(pg, tel, '[data-eg-actions]');
           await toucher(pg, tel, '[data-eg-avance]').catch(() => {}); await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]'); }
-        await pg.locator('[data-photoroom-cle]').first().waitFor({ timeout: 10000 }).catch(() => {});
-        const v = await pg.evaluate(() => ({ cle: document.querySelectorAll('[data-photoroom-cle], [data-photoroom-bloc]').length, ecran: document.querySelector('.vrm-main').getAttribute('data-ecran') }));
+        await pg.locator('[data-tache-vestiaire="annonces"] [data-vcx-outils]').first().waitFor({ timeout: 10000 }).catch(() => {});
+        const v = await pg.evaluate(() => ({ outils: document.querySelectorAll('[data-tache-vestiaire="annonces"] [data-vcx-outils]').length, cle: document.querySelectorAll('[data-photoroom-cle], [data-photoroom-bloc]').length, ecran: document.querySelector('.vrm-main').getAttribute('data-ecran') }));
         await capture(pg, 'annonces-vestiaire-tel');
-        dit(v.cle > 0 && v.ecran === 'annonces', 'L. Annonces · Vestiaire : l’écran du site porte la clé Photoroom (jamais les Paramètres)', JSON.stringify(v));
+        dit(v.outils > 0 && v.cle === 0 && v.ecran === 'annonces', 'L. Annonces · Vestiaire : l’écran du site et ses outils, sans aucune clé de détourage (18 déc.)', JSON.stringify(v));
         dit(errs.length === 0, `${qui} : aucune erreur`, errs.join(' | '));
         await ctx.close();
       });

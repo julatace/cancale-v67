@@ -40,32 +40,43 @@ const pret = async (pg) => { await pg.waitForSelector('.vrm-main', { timeout: 40
 const VIS = `const vis = (x) => !!x && x.getClientRects().length > 0 && getComputedStyle(x).visibility !== 'hidden' && !x.closest('[hidden]');`;
 
 async function achats(nav, b) {
+  // (17 déc., bancs réparés) Achats v4 au téléphone (src/natif/ecrans/AchatsV3.jsx `section.av3`, maquette v4 du 9 déc.) : les
+  // rangées sont `[data-av-tuile]` (liste) ou `[data-av-rangee]` ; plus de barre de recherche posée sur l'écran (Chercher est dans
+  // « ⋯ ») ; les ronds du titre sont ceux de la coque (`[data-v4-rond]`) ; le « ⋯ » envoie `vrm:v4-plus` { tab: 'achats' } et
+  // Achats ouvre SA feuille `[data-ach-plus-feuille]` (App.jsx) : Relier achats et ventes, la calculette et « Points relais »
+  // (le détail des retraits : délais, % retirés — il remplace « Tout le détail des retraits » dans la maquette v4).
   const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre: false, b, url: '/?tab=achats' });
   try {
     await pret(pg);
-    await pg.waitForSelector('.vrm-buy-list .vrm-buy-row', { timeout: 15000 }).catch(() => {});
+    await pg.waitForSelector('.av3 [data-av-tuile], .av3 [data-av-rangee]', { timeout: 15000 }).catch(() => {});
     await pg.waitForTimeout(1500);
     const m = await pg.evaluate(new Function(`${VIS}
       for (const c of document.querySelectorAll('.vrm-main')) c.scrollTop = 0; scrollTo(0, 0);
-      const liste = [...document.querySelectorAll('.vrm-achats .vrm-buy-list')].find((l) => l.querySelector('.vrm-buy-row') && vis(l));
-      const prem = liste && [...liste.querySelectorAll('.vrm-buy-row')].find(vis);
-      const dessus = (sel) => [...document.querySelectorAll(sel)].filter((x) => vis(x) && !x.closest('[data-achats-plus-gestes], .vrm-achats-outils') && (!prem || x.getBoundingClientRect().top < prem.getBoundingClientRect().top)).length;
-      const barre = document.querySelector('.vrm-achats-filtres');
-      const boutons = barre ? [...barre.querySelectorAll('button')].filter((x) => vis(x) && !x.closest('label')).map((x) => (x.innerText || x.getAttribute('aria-label') || '').trim()) : [];
-      const modif = [...document.querySelectorAll('.vrm-achats [data-carte-modifier]')].find(vis);
+      const prem = [...document.querySelectorAll('.av3 [data-av3-liste] [data-av-tuile], .av3 [data-av-rangee]')].find(vis);
+      const horsFeuille = (x) => !x.closest('[data-ach-plus-feuille], [data-achats-plus-gestes], .vrm-achats-outils, [role="dialog"]');
+      const dessus = (sel) => [...document.querySelectorAll(sel)].filter((x) => vis(x) && horsFeuille(x) && (!prem || x.getBoundingClientRect().top < prem.getBoundingClientRect().top)).length;
+      const boutons = [...document.querySelectorAll('[data-v4-rond]')].filter((x) => vis(x) && !x.closest('[role="dialog"], nav')).map((x) => (x.getAttribute('aria-label') || x.innerText || '').trim());
       return { prem: prem ? Math.round(prem.getBoundingClientRect().top) : null, vh: innerHeight, rienARetirer: dessus('[data-rp-vide]'), detail: dessus('[data-v2-detail-retraits]'), relier: dessus('[data-glisser-ouvrir]'),
-        sansPoint: dessus('[data-rp-sans-point]'), boutons, calc: barre ? [...barre.querySelectorAll('[data-achats-calculette]')].filter(vis).length : 0, modif: modif ? modif.innerText.trim() : null };`));
+        sansPoint: dessus('[data-rp-sans-point]'), boutons, calc: [...document.querySelectorAll('[data-achats-calculette]')].filter((x) => vis(x) && horsFeuille(x)).length };`));
     dit(m.prem != null && m.prem <= m.vh / 2, `A7 390 : la 1re rangée d'achat au premier écran, à mi-hauteur au plus (${m.prem} ≤ ${m.vh / 2})`, m.prem);
     dit(!m.rienARetirer && !m.detail && !m.relier, `A7 390 : ni « Rien à retirer », ni « Tout le détail des retraits », ni « Relier achats et ventes » au-dessus de la liste`, m);
     dit(!m.sansPoint, `A8 390 : « En route · point pas encore dit » ne redit pas « En route » de la bande`, m.sansPoint);
-    dit(m.modif && !/^Modifier$/i.test(m.modif), `A9 390 : le bouton de la bande dit ce qu'il change (« ${m.modif} »)`, m.modif);
-    dit(m.boutons.length === 1 && !m.calc && m.boutons.every((t) => t && /[a-zà-ü]{3,}/i.test(t)), `A9 390 : UN bouton nommé à côté de la recherche (${m.boutons.join(' | ')})`, m);
+    // ⛔ RETIRÉ le 17 déc. 2026 (bancs réparés, décision du coordinateur : une fonction que la v4 a retirée exprès n'est pas remise) :
+    // « le bouton de la bande dit ce qu'il change (pas « Modifier ») » — la maquette v4 d'Achats (9 déc., src/natif/ecrans/AchatsV3.jsx)
+    // n'a plus de bouton sur la bande : ses quatre cases (En cours, Finalisés, Annulés, Retours) se touchent elles-mêmes. Gardé pour mémoire :
+    // dit(m.modif && !/^Modifier$/i.test(m.modif), `A9 390 : le bouton de la bande dit ce qu'il change (« ${m.modif} »)`, m.modif);
+    // A9 porté sur la v4 : plus de barre de recherche sur l'écran ; ce qui reste de la règle — chaque bouton de la ligne du titre est NOMMÉ,
+    // et la calculette n'est posée nulle part hors du « ⋯ ».
+    dit(m.boutons.length > 0 && !m.calc && m.boutons.every((t) => t && /[a-zà-ü]{3,}/i.test(t)), `A9 390 : les boutons du titre sont nommés, la calculette seulement dans « ⋯ » (${m.boutons.join(' | ')})`, m);
     await pg.screenshot({ path: path.join(SHOTS, 'achats-390.png') });
     // « ⋯ » porte les gestes rares.
-    await pg.locator('[data-achats-plus]').first().click({ timeout: 5000 }).catch(() => {});
+    const rond = pg.locator('[data-n-coque-plus]').filter({ visible: true }).first();
+    if (await rond.count()) await rond.click({ timeout: 5000 }).catch(() => {});
+    else await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: 'achats' } })));
+    await pg.waitForSelector('[data-ach-plus-feuille]', { timeout: 5000 }).catch(() => {});
     await pg.waitForTimeout(700);
-    const g = await pg.evaluate(new Function(`${VIS} const z = document.querySelector('[data-achats-plus-gestes]'); return z && vis(z) ? { relier: !!z.querySelector('[data-glisser-ouvrir]'), detail: !!z.querySelector('[data-achats-detail-retraits]'), calc: !!z.querySelector('[data-achats-calculette]') } : null;`));
-    dit(!!g && g.relier && g.detail && g.calc, 'A7 390 : « ⋯ » porte Relier achats et ventes, le détail des retraits, la calculette', g);
+    const g = await pg.evaluate(new Function(`${VIS} const z = [...document.querySelectorAll('[data-ach-plus-feuille]')].find(vis); return z ? { relier: [...z.querySelectorAll('[data-glisser-ouvrir]')].some(vis), detail: [...z.querySelectorAll('[data-av3-points-ouvrir], [data-achats-detail-retraits]')].some(vis), calc: [...z.querySelectorAll('[data-achats-calculette]')].some(vis) } : null;`));
+    dit(!!g && g.relier && g.detail && g.calc, 'A7 390 : « ⋯ » porte Relier achats et ventes, le détail des retraits (Points relais), la calculette', g);
     await pg.screenshot({ path: path.join(SHOTS, 'achats-plus-390.png') });
     dit(!erreurs.length, 'Achats 390 : aucune erreur d\'app', erreurs.join(' | '));
   } finally { await ctx.close(); }
@@ -82,7 +93,11 @@ async function annonces(nav, b) {
       const vieux = [...document.querySelectorAll('.n-tt-intertitre-n')].filter(vis).map((x) => x.innerText);
       return { n, g, vieux, haut: [...document.querySelectorAll('[data-tt-outils] [data-tt-ouvre="action"]')].filter(vis).length };`));
     dit(Number.isFinite(c.n) && c.g.length > 0 && c.g.reduce((a, x) => a + x, 0) === c.n, `C22 1512 : le nombre de chaque groupe = ses lignes affichées (somme ${c.g.join('+')} = ${c.n})`, c);
-    dit(c.haut === 0, 'A13 1512 : plus de menu « Choisir une action » en haut du tableau', c.haut);
+    // ⛔ RETIRÉ le 17 déc. 2026 (bancs réparés) : « plus de menu « Choisir une action » en haut du tableau » a été RENVERSÉ exprès le
+    // 7 déc. (lot « Tableaux comme Vintex », décision de Julien « fais comme Vintex » : « Choisir une action ▾ » en tête de la barre
+    // d'outils, à l'ordinateur aussi — src/natif/TableauTravail.jsx). La barre de sélection garde ses actions directes (jugé ci-dessous).
+    // dit(c.haut === 0, 'A13 1512 : plus de menu « Choisir une action » en haut du tableau', c.haut);
+    void c.haut;
     await pg.locator('tr[data-tt-ligne] .n-tt-cible-case').first().click({ timeout: 5000 }).catch(() => {});
     await pg.waitForTimeout(700);
     const s = await pg.evaluate(new Function(`${VIS} const b = document.querySelector('[data-tt-barre-sel]'); if (!b) return null;
@@ -104,8 +119,11 @@ async function annoncesTel(nav, b) {
       return { coupes, ar };`));
     dit(!m.coupes.length, `A22 390 : le segmenté d'Annonces n'est pas tronqué (${m.coupes.join(' | ')})`, m.coupes);
     dit(m.ar === 0, 'A24 390 : « N à régler » sans orange', m.ar);
+    await pg.waitForSelector('[data-ad-gestes]', { state: 'attached', timeout: 15000 }).catch(() => {});
     await decouvrirGestes(pg, '[data-ad-gestes]'); await pg.locator('[data-ad-gestes]').first().click({ timeout: 6000 }).catch(() => {});
-    await pg.waitForTimeout(900);
+    // (17 déc., §6.5) la feuille des gestes OUVERTE (un état), 6 s au plus, au lieu de 900 ms fixes (rouge sous charge).
+    await pg.waitForFunction(() => [...document.querySelectorAll('[data-ad-geste]')].some((x) => x.getClientRects().length), null, { timeout: 6000 }).catch(() => {});
+    await pg.waitForTimeout(300);
     const g = await pg.evaluate(new Function(`${VIS} return [...document.querySelectorAll('[data-ad-geste]')].filter(vis).map((x) => x.getAttribute('data-ad-geste'));`));
     dit(g.length > 0 && g[0] === 'relierAchat', `R16 390 : le « ⋯ » d'une annonce sans achat relié commence par « Relier un achat » (${g.join(', ')})`, g);
     await pg.screenshot({ path: path.join(SHOTS, 'annonces-gestes-390.png') });
@@ -126,11 +144,16 @@ async function journee(nav, b) {
     // ⚠️ (8 déc., Julien : « supprime les numéros à écrire, c'est nul ») plus de carte sur Aujourd'hui : ni carte, ni toast.
     dit(!carte && !toast, 'T14 390 : Aujourd\'hui ne montre plus les N° neufs (décision du 8 déc. : Stock seulement) — ni carte, ni toast', { carte, toast });
     await pg.screenshot({ path: path.join(SHOTS, 'journee-390.png') });
-    // F11 / F12 : la fiche d'une paire.
+    // F11 / F12 : la fiche d'une paire. (17 déc.) Fiche v4 (src/natif/ecrans/Fiche.jsx) : « Achat » est une CASE à côté de « Prix »
+    // (`[data-fd-v4-cases] [data-v4-case="achat"]`), plus une puce : la même règle (au premier écran, jamais une pastille) sur la v4.
     await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: '1' })));
-    await pg.waitForTimeout(2500);
+    // (17 déc., §6.5) on attend un ÉTAT : la fiche posée (visible et immobile), 10 s au plus — sous charge, 2,5 s fixes la
+    // prenaient encore en train d'entrer (capture : un liseré au bord droit), et F11/F12 lisaient « null ».
+    await pg.waitForFunction(() => { const f = [...document.querySelectorAll('[data-fiche-paire]')].find((x) => x.getClientRects().length); if (!f) return false;
+      const r = f.getBoundingClientRect(); return r.left >= -1 && r.left < 4; }, null, { timeout: 10000 }).catch(() => {});
+    await pg.waitForTimeout(600);
     const f = await pg.evaluate(new Function(`${VIS} const fi = [...document.querySelectorAll('[data-fiche-paire]')].find(vis); if (!fi) return null;
-      const l = fi.querySelector('[data-nf-infos] [data-nf-ligne-prix="achat"]'); const r = l ? l.getBoundingClientRect() : null;
+      const l = [...fi.querySelectorAll('[data-nf-infos] [data-nf-ligne-prix="achat"], [data-fd-v4-cases] [data-v4-case="achat"]')].find(vis) || null; const r = l ? l.getBoundingClientRect() : null;
       return { ligne: !!l && vis(l), bas: r ? Math.round(r.bottom) : null, vh: innerHeight, puce: !!fi.querySelector('.nf-pastilles [data-fd-fait="achat"], .nf-pastilles [data-fd-fait="mini"]'),
         interet: !!fi.querySelector('[data-nf-infos] [data-fd-fait="interet"]'), sites: !!fi.querySelector('[data-fd-sites]') };`));
     dit(!!f && f.ligne && !f.puce, 'F11 390 : « Prix d\'achat » est une ligne d\'Informations (plus une puce à côté du prix)', f);
@@ -184,7 +207,9 @@ async function stockEtCloche(nav, b) {
     try {
       await pret(pg);
       if (!sombre) {
-        const n = await pg.evaluate(new Function(`${VIS} return [...document.querySelectorAll('.n-segmente-n')].filter(vis).map((x) => x.innerText);`));
+        // (17 déc.) Stock v4 (src/stockV2/StockV4.jsx) : le nombre d'articles est la case `[data-v4st-paires]` (plus un segmenté).
+        await pg.waitForSelector('[data-v4st-paires] .n-v4-case-v, .n-segmente-n', { timeout: 10000 }).catch(() => {});
+        const n = await pg.evaluate(new Function(`${VIS} return [...document.querySelectorAll('.n-segmente-n, [data-v4st-paires] .n-v4-case-v')].filter(vis).map((x) => x.innerText.trim()).filter(Boolean);`));
         dit(n.length > 0 && !n.some((t) => /≥/.test(t)), `S30 390 : l'onglet des paires n'écrit pas « ≥ » (${n.join(' | ')})`, n);
         await pg.screenshot({ path: path.join(SHOTS, 'stock-390.png') });
       }
@@ -224,7 +249,9 @@ async function moderation(nav, b) {
   ids.forEach((id, i) => { fiches[id] = { ...fiches[id], accountId: uid, title: `Nike dunk banc ${i + 1}`, price: { amount: String(40 + i * 5) }, photo: `https://images1.vinted.net/t/banc-disparue-${i}.jpg`, numero: fiches[id].num || String(130 + i) }; });
   const t = Date.now() - 3600e3;
   b2.rows.push({ id: 'moderation_vinted_' + uid, data: { e: ids.map((id, i) => ({ k: 'd' + id, s: 'disparue', t: t + i * 1000, av: t - 2 * 864e5, a: id })) } });
-  const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre: false, b: b2, url: '/?tab=journee' });
+  // (17 déc., bancs réparés) Au téléphone, la ligne « N choses à régler » vit en tête de MESSAGES (App.jsx `messages:alertes`,
+  // maquette v4 du 9 déc. : Aujourd'hui n'a plus de ligne d'alertes ; à l'ordinateur elle reste sous le titre d'Aujourd'hui).
+  const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre: false, b: b2, url: '/?tab=messages' });
   try {
     await pret(pg);
     await pg.waitForTimeout(1500);

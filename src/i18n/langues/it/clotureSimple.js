@@ -139,7 +139,7 @@ export default {
   "clo.rSeuilsAnnee": "soglie di quest’anno non verificate",
   "clo.rInvPublication": "lista non ancora letta: apri Annunci",
   "clo.rSeuilsPartiel": "su un fatturato minimo",
-  "clo.rPasSu": "non so",
+  "clo.rPasSu": "—",
   "clo.fini": "Ho finito",
   "clo.faite": "{annee} chiuso il {date}",
   "clo.rouvrir": "Riapri la lista",

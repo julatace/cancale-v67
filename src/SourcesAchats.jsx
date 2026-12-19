@@ -25,7 +25,6 @@ export function useSources(owner) {
   return v;
 }
 
-const pl = (k, s, p) => `${k} ${k > 1 ? (p || s + 's') : s}`;
 
 // owner : le compte VRM ; de, a : les bornes de la période (ms).
 export default function SourcesAchats({ owner = '', de, a }) {
@@ -34,7 +33,7 @@ export default function SourcesAchats({ owner = '', de, a }) {
   // (20 nov., lot argent-natif) AU STYLE NATIF §2 bis : une carte à filet, une rangée par source (le nom, « sur N ventes »
   // en gris, le bénéfice moyen à droite, aligné), le manque NOMMÉ en lignes grises dessous. Les mêmes textes (`texteSource`).
   let corps;
-  if (!r) corps = <Rangee titre="—" sousTitre="ouvre Ventes pour les calculer" attrs={{ 'data-sa-etat': 'passu' }}/>;
+  if (!r) corps = <Rangee titre="—" sousTitre={tr('dv17.sa.ouvreVentes')} attrs={{ 'data-sa-etat': 'passu' }}/>;
   else if (!r.n) corps = <Rangee titre={tr('ac.qr.aucune')} attrs={{ 'data-sa-etat': 'lu', 'data-sa-n': '0' }}/>;
   else corps = (
     <div className="vrm-sa" data-sa-etat="lu" data-sa-n={r.n}>
@@ -43,9 +42,9 @@ export default function SourcesAchats({ owner = '', de, a }) {
         return <Rangee key={g.cle} titre={g.libelle} sousTitre={t.sur} valeur={t.montant} valeurForte
           attrs={{ 'data-sa-source': g.cle, 'data-sa-moyenne': g.moyenne == null ? '' : String(g.moyenne), 'data-sa-n': g.n, 'data-sa-connu': g.nConnu, 'data-sa-partiel': g.partiel ? '1' : undefined }}/>;
       })}
-      {r.sansSource ? <p className="n-arg-pied" data-sa-sans-source={r.sansSource}>{pl(r.sansSource, 'vente')} : source pas saisie sur l’achat (Achats → l’achat → « Où »).</p> : null}
-      {r.sansAchat ? <p className="n-arg-pied" data-sa-sans-achat={r.sansAchat}>{pl(r.sansAchat, 'vente')} sans achat relié : source pas sue.</p> : null}
+      {r.sansSource ? <p className="n-arg-pied" data-sa-sans-source={r.sansSource}>{tr('dv17.sa.sansSource', { n: r.sansSource })}</p> : null}
+      {r.sansAchat ? <p className="n-arg-pied" data-sa-sans-achat={r.sansAchat}>{tr('dv17.sa.sansAchat', { n: r.sansAchat })}</p> : null}
     </div>
   );
-  return <Carte titre={tr('td.t.dOuViennentMes')} sousTitre="bénéfice moyen" className="vrm-sa-carte" attrs={{ 'data-stats-carte': 'sources-achats' }}>{corps}</Carte>;
+  return <Carte titre={tr('td.t.dOuViennentMes')} sousTitre={tr('dv17.sa.moyen')} className="vrm-sa-carte" attrs={{ 'data-stats-carte': 'sources-achats' }}>{corps}</Carte>;
 }

@@ -28,7 +28,7 @@ const resembleCode = (v) => typeof v === 'string' && /^[A-Za-z][A-Za-z0-9]*(?:[_
 const T = (etat, liste) => liste.map((k) => [k, etat]);
 export const CODES_OUTIL = Object.freeze(Object.fromEntries([
   ...T('en_cours', ['pending', 'created', 'new', 'ordered', 'in_progress', 'processing', 'awaiting_payment', 'payment_pending', 'pending_payment', 'waiting_payment', 'en_cours']),
-  ...T('paye', ['paid', 'payment_validated', 'payment_confirmed', 'payment_succeeded', 'payment_success', 'awaiting_shipment', 'waiting_shipment', 'to_ship', 'to_be_shipped', 'preparing', 'preparation', 'label_created', 'paye', 'payee']),
+  ...T('paye', ['paid', 'payment_validated', 'payment_confirmed', 'payment_succeeded', 'payment_success', 'awaiting_shipment', 'waiting_shipment', 'to_ship', 'to_be_shipped', 'preparing', 'preparation', 'label_created', 'paye', 'payee', 'not_sent', 'label_pending', 'label_ready']),   // 5.700 : « not_sent » LU dans SA ligne (18 déc.)
   ...T('envoye', ['shipped', 'sent', 'dropped_off', 'handed_over', 'expediee', 'expedie', 'envoyee', 'envoye']),
   ...T('transit', ['in_transit', 'transit', 'on_the_way', 'out_for_delivery', 'in_delivery', 'en_transit', 'en_livraison']),
   ...T('retirer', ['ready_for_pickup', 'available_for_pickup', 'at_pickup_point', 'awaiting_pickup', 'to_pick_up', 'to_pickup', 'pickup_available', 'ready_to_pickup', 'ready_to_pick_up', 'a_retirer', 'pret_a_retirer']),
@@ -53,7 +53,7 @@ export function etatDuCodeVinted(v) {
 }
 export const LIBELLES = Object.freeze(Object.fromEntries([
   ...T('en_cours', ['en cours', 'commande en cours', 'in progress', 'pending', 'paiement en attente', 'en attente de paiement']),
-  ...T('paye', ['payee', 'paye', 'payees', 'paid', 'paiement valide', 'preparation', 'en preparation', 'a expedier']),
+  ...T('paye', ['payee', 'paye', 'payees', 'paid', 'paiement valide', 'preparation', 'en preparation', 'a expedier', 'etiquette en attente', 'etiquette prete']),   // 5.700 : les badges de Kops (photos du 18 déc.)
   ...T('envoye', ['expediee', 'expedie', 'expediees', 'envoyee', 'envoye', 'shipped', 'colis expedie', 'colis envoye']),
   ...T('transit', ['en transit', 'en livraison', 'in transit', 'in delivery', 'en route', 'colis en transit']),
   ...T('retirer', ['pret a retirer', 'prets a retirer', 'a retirer', 'ready for pickup', 'ready to pick up', 'disponible au point relais', 'colis disponible au point relais', 'au point relais']),
@@ -63,7 +63,7 @@ export const LIBELLES = Object.freeze(Object.fromEntries([
   ...T('rembourse', ['remboursee', 'remboursees', 'rembourse', 'refunded', 'commande remboursee']),
   ...T('retour', ['retour', 'retours', 'retour en cours', 'retour initie', 'return', 'returned item']),
   ...T('litige', ['litige', 'litiges', 'en litige', 'litige en cours', 'dispute', 'suspendue']),
-  ...T('non_reclame', ['non reclamee', 'non reclamees', 'non reclame', 'not collected', 'unclaimed', 'commande non reclamee', 'retournee a l expediteur']),
+  ...T('non_reclame', ['non reclamee', 'non reclamees', 'non reclame', 'not collected', 'unclaimed', 'commande non reclamee', 'retournee a l expediteur', 'retourne a l expediteur']),
 ]));
 
 // Un onglet qui ne dit aucun état (« Toutes ») n'est ni un état ni un « inconnu ».

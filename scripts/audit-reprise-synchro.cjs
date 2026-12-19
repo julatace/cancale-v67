@@ -74,7 +74,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reprise-synchro-'));
   for (const k of ['synchro', 'reprise', 'parcours', 'fusion', 'nav']) fs.writeFileSync(path.join(dir, path.basename(F[k])), src[k]);
-  fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}'); require('./_i18n-copie.cjs').copierI18n(dir);
   let S, N, Fu;
   try {
     S = await import(pathToFileURL(path.join(dir, 'repriseSynchro.js')).href);

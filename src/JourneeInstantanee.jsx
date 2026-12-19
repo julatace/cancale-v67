@@ -16,16 +16,17 @@ import { BarreObjectif } from './design/BarreObjectif.jsx';
 import { SqLignes } from './Squelette.jsx';
 // (9 nov., soir) Le rendu commun des instantanés (Ma journée, Colis, Ventes).
 import { useInerte, useMaintenant, MentionInstantane, CasesInstantanees, progObjectif } from './InstantaneCommun.jsx';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
+import { salutation } from './salutation.js';
 import { MQ_ORDINATEUR } from './coque.js';
 // (14 nov., Studio) La grille d'ordinateur ou de téléphone, comme l'écran vrai (`useOrdinateur`).
 const ordiJI = () => { try { return window.matchMedia(MQ_ORDINATEUR).matches; } catch (_) { return false; } };
 
 const LETTRES = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 const majuscule = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
-let _fmtJour = null;
+let _fmtJour = null, _fmtLoc = null;
 const nomJour = (d) => {
-  try { if (!_fmtJour) _fmtJour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (_) { _fmtJour = null; }
+  try { if (!_fmtJour || _fmtLoc !== localeCourante()) _fmtLoc = localeCourante(), _fmtJour = new Intl.DateTimeFormat(localeCourante(), { weekday: 'long', day: 'numeric', month: 'long' }); } catch (_) { _fmtJour = null; }
   const t = _fmtJour ? _fmtJour.format(d) : d.toDateString();
   return majuscule(d.getDate() === 1 ? t.replace(/\b1\b/, '1er') : t);
 };
@@ -41,7 +42,7 @@ export function JourneeInstantanee({ snap, maintenant = null, ScreenHead = null,
   const M = instantaneMontrable(snap, now);
   if (!M) return null;
   const h = new Date(now).getHours();
-  const hello = h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
+  const hello = salutation(h);   // (16 déc., onboarding) dans sa langue
   const largeurOk = typeof window !== 'undefined' && M.largeur && Math.abs((window.innerWidth || 0) - M.largeur) < 2;
   const F = M.frise;
   const max = F ? Math.max(0, ...F.jours.map((j) => j.v || 0)) : 0;
@@ -50,7 +51,7 @@ export function JourneeInstantanee({ snap, maintenant = null, ScreenHead = null,
   let P = F && F.panneau ? { ...F.panneau, choisi: F.panneau.periode } : null;
   if (F && !P) {
     const vendu = [...F.jours].reverse().find((j) => j.k > 0 && j.v > 0);
-    P = vendu ? { choisi: vendu.iso, nom: vendu.k === 1 ? 'Hier' : nomJour(vendu.d), vendu: String(vendu.v), grand: fmt ? fmt(vendu.v / 100) : `${(vendu.v / 100).toLocaleString('fr-FR')} €`, faits: vendu.n != null ? [`${vendu.n.toLocaleString('fr-FR')} vente${vendu.n > 1 ? 's' : ''}`] : [], semaine: '' }
+    P = vendu ? { choisi: vendu.iso, nom: vendu.k === 1 ? 'Hier' : nomJour(vendu.d), vendu: String(vendu.v), grand: fmt ? fmt(vendu.v / 100) : `${(vendu.v / 100).toLocaleString(localeCourante())} €`, faits: vendu.n != null ? [`${vendu.n.toLocaleString(localeCourante())} vente${vendu.n > 1 ? 's' : ''}`] : [], semaine: '' }
       : { choisi: F.jours[6].iso, nom: 'Aujourd’hui', vendu: '', grand: '—', faits: ['lecture…'], semaine: '' };
   }
   const prog = fmt ? progObjectif(M.objectif) : null;

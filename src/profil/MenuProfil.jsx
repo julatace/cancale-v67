@@ -1,4 +1,5 @@
 import { tr } from '../i18n/index.js';
+import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
 import React,{useState} from 'react';
 import {AvatarCompte,ChoixPhoto,useNomMasque,poserNomMasque} from './AvatarPersonnel.jsx';
 import {nomAffiche,initialeAffichee,emailMasque} from './identiteProfil.js';
@@ -62,7 +63,7 @@ export default function MenuProfil({owner,headers,email,nom,offre,theme:C,Feuill
     <label className="vrm-profil-ligne vrm-profil-bascule" data-profil-menu="masquer">
      <span className="vrm-profil-ligne-ic" aria-hidden="true"><Icon name="eye" size={18}/></span>
      <span className="vrm-profil-ligne-lib">{tr('profil.masquerNom')}</span>
-     <input type="checkbox" role="switch" checked={masque===true} disabled={occupe||masque===undefined} onChange={basculer} aria-label={tr('profil.masquerNom')}/>
+     <InterrupteurVRM actif={masque===true} disabled={occupe||masque===undefined} onChange={(_, e)=>basculer(e)} label={tr('profil.masquerNom')}/>
     </label>
    </div>
    {msg&&<p role="alert" style={{fontSize:13,margin:'0 4px'}}>{msg}</p>}

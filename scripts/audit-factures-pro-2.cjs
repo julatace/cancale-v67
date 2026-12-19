@@ -203,12 +203,15 @@ const faireRes = () => { const r = { code: 0, corps: null }; r.setHeader = () =>
     // mais seulement pour les ventes arrivées depuis le changement de défaut (jamais une rafale sur les ventes d'avant) ; « Me
     // demander » (SON choix, général ou par compte) n'envoie jamais rien seul.
     const DEF = Date.parse('2026-12-11T00:00:00.000Z');
-    dit(VIDE && /envoiAuto: false/.test(VIDE[1]) && REG.eligibleAuto(it, { cfg: {}, maintenant }) === (Date.parse(it.venteLe) >= DEF) && !REG.eligibleAuto({ ...it, venteLe: '2026-12-01T10:00:00.000Z' }, { cfg: {}, maintenant: Date.parse('2026-12-01T12:00:00.000Z') }), 'E1 défaut AUTOMATIQUE, seulement depuis le changement de défaut (jamais les ventes d’avant)');
-    dit(!REG.eligibleAuto(it, { cfg: { envoiAutoChoix: 'demander' }, maintenant }) && !REG.eligibleAuto({ ...it, uid: '42' }, { cfg: { envoiComptes: { 'vinted:42': { mode: 'demander' } }, envoiAuto: true, envoiAutoDepuis: depuis }, maintenant }), 'E2 « Me demander » (général, ou CE compte) ⇒ jamais envoyé seul');
-    dit(REG.eligibleAuto(it, { cfg: { envoiAuto: true, envoiAutoDepuis: depuis }, maintenant }), 'E3 allumé + vente prouvée après ⇒ part');
-    dit(!REG.eligibleAuto({ ...it, venteLe: iso(maintenant - 2 * 86400e3) }, { cfg: { envoiAuto: true, envoiAutoDepuis: depuis }, maintenant }), 'E4 vente d’AVANT qu’il allume ⇒ ne part pas seule');
-    dit(!REG.eligibleAuto({ ...it, envois: 1 }, { cfg: { envoiAuto: true, envoiAutoDepuis: depuis }, maintenant }) && !REG.eligibleAuto(it, { cfg: { envoiAuto: true, envoiAutoDepuis: depuis }, essai: { issue: 'refusee', at: iso(maintenant - 86400e3) }, maintenant }), 'E5 une tentative déjà faite (à la main ou seule) ⇒ jamais retentée seule');
-    dit(!REG.eligibleAuto({ ...it, etat: 'pas-prouvee' }, { cfg: { envoiAuto: true, envoiAutoDepuis: depuis }, maintenant }) && !REG.eligibleAuto({ ...it, etat: 'a-annuler' }, { cfg: { envoiAuto: true, envoiAutoDepuis: depuis }, maintenant }), 'E6 pas prouvée ou annulée ⇒ ne part pas');
+    // (18 déc., décision de Julien) Un envoi seul exige `recuLe` : la réception de l'e-mail de CETTE vente, il y a quelques minutes.
+    const R = iso(maintenant - 60e3);
+    dit(VIDE && /envoiAuto: false/.test(VIDE[1]) && REG.eligibleAuto(it, { cfg: {}, maintenant, recuLe: R }) === (Date.parse(it.venteLe) >= DEF) && !REG.eligibleAuto({ ...it, venteLe: '2026-12-01T10:00:00.000Z' }, { cfg: {}, maintenant: Date.parse('2026-12-01T12:00:00.000Z'), recuLe: '2026-12-01T11:59:00.000Z' }), 'E1 défaut AUTOMATIQUE, seulement depuis le changement de défaut (jamais les ventes d’avant)');
+    dit(!REG.eligibleAuto(it, { cfg: { envoiAutoChoix: 'demander' }, maintenant, recuLe: R }) && !REG.eligibleAuto({ ...it, uid: '42' }, { cfg: { envoiComptes: { 'vinted:42': { mode: 'demander' } }, envoiAuto: true, envoiAutoDepuis: depuis }, maintenant, recuLe: R }), 'E2 « Me demander » (général, ou CE compte) ⇒ jamais envoyé seul');
+    dit(REG.eligibleAuto(it, { cfg: { envoiAuto: true, envoiAutoDepuis: depuis }, maintenant, recuLe: R }), 'E3 allumé + vente prouvée après, son e-mail VIENT d’arriver ⇒ part');
+    dit(!REG.eligibleAuto(it, { cfg: { envoiAuto: true, envoiAutoDepuis: depuis }, maintenant }) && !REG.eligibleAuto(it, { cfg: { envoiAuto: true, envoiAutoDepuis: depuis }, maintenant, recuLe: iso(maintenant - 20 * 60e3) }), 'E8 (18 déc.) sans réception fraîche (passage complet, e-mail reçu il y a 20 min) ⇒ ne part pas seule');
+    dit(!REG.eligibleAuto({ ...it, venteLe: iso(maintenant - 2 * 86400e3) }, { cfg: { envoiAuto: true, envoiAutoDepuis: depuis }, maintenant, recuLe: R }), 'E4 vente d’AVANT qu’il allume ⇒ ne part pas seule');
+    dit(!REG.eligibleAuto({ ...it, envois: 1 }, { cfg: { envoiAuto: true, envoiAutoDepuis: depuis }, maintenant, recuLe: R }) && !REG.eligibleAuto(it, { cfg: { envoiAuto: true, envoiAutoDepuis: depuis }, essai: { issue: 'refusee', at: iso(maintenant - 86400e3) }, maintenant, recuLe: R }), 'E5 une tentative déjà faite (à la main ou seule) ⇒ jamais retentée seule');
+    dit(!REG.eligibleAuto({ ...it, etat: 'pas-prouvee' }, { cfg: { envoiAuto: true, envoiAutoDepuis: depuis }, maintenant, recuLe: R }) && !REG.eligibleAuto({ ...it, etat: 'a-annuler' }, { cfg: { envoiAuto: true, envoiAutoDepuis: depuis }, maintenant, recuLe: R }), 'E6 pas prouvée ou annulée ⇒ ne part pas');
     const setters = [...src.matchAll(/envoiAuto: true/g)].length;
     dit(setters === 1 && /askConfirm\(\{ title: 'Envoyer les factures tout seul \?'/.test(src), 'E7 un seul endroit allume l’envoi auto, après SA confirmation');
   });
@@ -256,6 +259,14 @@ const faireRes = () => { const r = { code: 0, corps: null }; r.setHeader = () =>
     const r3 = await passer();
     const vus = new Set(requetes.slice(n0).map((x) => x.owner).filter(Boolean));
     dit(!facture(A, '7100000001') && !base.has(cle(A, 'vrm_facture_auto')) && !smtp.recus.some((x) => x.rcpt.some((y) => /client7100000001/.test(y))), 'S3 vendeur en « Me demander » : rien émis, rien envoyé, rien écrit', JSON.stringify([...vus].map((x) => x.slice(0, 2))));
+    // (18 déc., décision de Julien) Le passage complet n'envoie RIEN ; la facture part seule à l'ARRIVÉE de son e-mail
+    // (api/email-inbound.js → `seulement`), dans les minutes qui suivent sa réception.
+    dit(smtp.recus.length === 0 && !(facture(B, '7200000001') && facture(B, '7200000001').emiseLe), 'S3b (18 déc.) le passage complet n’envoie rien, n’émet rien', `${smtp.recus.length} message(s)`);
+    const FA = await imp('api/_lib/factures-auto.js');
+    const recuDe = (tx) => Date.parse(base.get(cle(B, 'email_sale_m' + tx)).receivedAt);
+    await FA.factureAutoVendeur(B, { seulement: ['7200000001'], maintenant: recuDe('7200000001') + 2 * 60e3 });
+    await FA.factureAutoVendeur(B, { seulement: ['7200000003'], maintenant: recuDe('7200000003') + 2 * 60e3 });
+    await FA.factureAutoVendeur(B, { seulement: ['7200000004'], maintenant: recuDe('7200000004') + 2 * 60e3 });
     const f1 = facture(B, '7200000001');
     const m = smtp.recus[0] || { rcpt: [], data: '' };
     dit(f1 && f1.contenu && f1.envoi && f1.envoi.etat === 'envoyee' && f1.envoi.auto === true && smtp.recus.length === 1, 'S4 vente prouvée, après : émise ET envoyée, une fois, marquée « auto »', JSON.stringify(f1 && f1.envoi));
@@ -351,7 +362,7 @@ const faireRes = () => { const r = { code: 0, corps: null }; r.setHeader = () =>
     ['api/_lib/facture-pro.js', 'numéro réattribué (réémission ⇒ nouveau n°)', "  if (ligne && ligne.contenu) return repondre(res, 200, { ok: true, deja: true, facture: facturePublique(ligne, id) });\n", ''],
     ['api/_lib/facture-pro.js', 'numéro réattribué (compteur qui ne monte pas)', '    const n = repris ? der.n : c.n + 1;', '    const n = repris ? der.n : Math.max(1, c.n);'],
     ['api/_lib/facture-pro.js', 'facture supprimée (action « supprimer »)', "  if (action === 'avoir') return avoir(owner, corps, res);", "  if (action === 'avoir') return avoir(owner, corps, res);\n  if (action === 'supprimer') { await fetch(url(idFacture(corps.tx), owner), { method: 'DELETE', headers: enTetes() }); return repondre(res, 200, { ok: true }); }"],
-    ['api/_lib/factures-auto.js', 'envoi sans adresse prouvée', '    if (!eligibleAuto(it, { cfg, essai: deja || null, maintenant })) {', "    if (!(it.etat === 'pas-prouvee' || eligibleAuto(it, { cfg, essai: deja || null, maintenant }))) {"],
+    ['api/_lib/factures-auto.js', 'envoi sans adresse prouvée', '    if (!eligibleAuto(it, { cfg, essai: deja || null, maintenant, recuLe })) {', "    if (!(it.etat === 'pas-prouvee' || eligibleAuto(it, { cfg, essai: deja || null, maintenant, recuLe }))) {"],
     ['api/_lib/factures-auto.js', 'SMTP absent pas vérifié', "  if (!conf.pret) return { code: 'smtp'", "  if (false) return { code: 'smtp'"],
     ['api/_lib/factures-auto.js', 'fiche incomplète pas vérifiée', '  if (mv.length) return { code:', '  if (false) return { code:'],
     ['src/facturePro/modeEnvoi.js', '« Me demander » ignoré', "  if (cfg && cfg.envoiAutoChoix === 'demander') return { mode: 'demander', depuis: null, source: 'general' };", ''],

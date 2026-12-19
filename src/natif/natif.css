@@ -848,6 +848,10 @@
     .n-coque[data-n-defile="ecran"] > .n-coque-ecran[data-n-volets="trois"] { flex: 1 1 auto; width: var(--n-l-liste); max-width: var(--n-l-liste); border-right: .5px solid var(--n-trait); }
     .n-coque[data-n-defile="ecran"] > .n-coque-detail { position: fixed; z-index: 1; top: 0; bottom: 0; right: 0; left: calc(var(--n-l-laterale) + var(--n-l-liste)); height: auto; }
     .n-coque-detail { position: relative; height: 100dvh; min-width: 0; overflow: hidden; background: var(--n-fond); }
+    /* (17 déc., audit tablette T11) iPad installé (« Sur l'écran d'accueil », viewport-fit=cover) : la barre d'accueil réserve ~20 px
+       en bas ; le détail et la fin de la liste s'arrêtent au-dessus (`--n-bas-sur` = env(safe-area-inset-bottom), 0 partout ailleurs). */
+    .n-coque-detail { box-sizing: border-box; padding-bottom: var(--n-bas-sur, 0px); }
+    .n-coque[data-n-defile="ecran"] > .n-coque-ecran::after { height: calc(var(--n-toast-reserve, 0px) + var(--n-bas-sur, 0px)); }
     .n-coque-fente { display: contents; }
     .n-coque-detail-vide { display: none; height: 100%; align-items: center; justify-content: center; }
     .n-coque-fente:empty ~ .n-coque-detail-vide { display: flex; }
@@ -900,6 +904,10 @@
   .n-laterale-reduire:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
   @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
     .n-coque[data-n-reduite="1"] { --n-l-laterale: 72px; }
+    /* (17 déc., audit tablette T7) La largeur réduite aussi sur la racine (`data-n-lat`, App.jsx) : la fiche et l'île vivent dans le
+       portail, hors de la coque ; elles lisaient 240 px et s'ouvraient loin de la barre réduite. iPad en portrait : 88 px (libellé). */
+    :root[data-n-lat="72"] { --n-l-laterale: 72px; }
+    :root[data-n-lat="88"], .n-coque[data-n-reduite="1"][data-tablette="etroite"] { --n-l-laterale: 88px; }
     .n-laterale[data-n-reduite="1"] { padding-inline: 8px; }
     .n-laterale[data-n-reduite="1"] .n-laterale-tete { justify-content: center; padding-inline: 0; }
     .n-laterale[data-n-reduite="1"] .n-marque-vrm { width: 50px; height: auto; margin: 0; }
@@ -990,4 +998,65 @@
   .n-cc-rien { margin: 12px 4px; font: var(--n-t-corps); color: var(--n-encre-2); }
   .n-cc .n-rangee[translate] .n-rangee-titre { overflow-wrap: anywhere; }
   .n-cc-bouton .n-logo-site { flex: none; margin-inline-end: 6px; }
+}
+
+/* ── L'INTERRUPTEUR, UN SEUL DESSIN (17 déc., finitions — Julien : « de beaux interrupteurs », « inspire-toi d'Apple ») ─────────
+   Composant : src/natif/Interrupteur.jsx (classe `n-switch`, sur une case, un bouton ou un dessin seul). Le dessin d'iOS :
+   l'élément occupe 51 × 44 (la zone au doigt), la piste (::before) 51 × 31 au milieu, le pouce (::after) 27, blanc, ombré, qui
+   glisse avec un léger ressort et s'étire quand on appuie. Allumé : la piste à l'encre de VRM (`--n-v3-actif`, jamais du vert :
+   le vert dit une hausse) et le pouce contrasté (blanc le jour, noir la nuit sur la piste claire). Éteint : une piste grise tirée
+   du gris de VRM. « Pas su » : le pouce au milieu. Couche vrm-v3 (la première déclarée : ses !important passent avant ceux de
+   toutes les autres couches) et un sélecteur plus fort que chaque ancien dessin (.vrm-switch, .vrm-ios-switch, .n-interrupteur,
+   les cases des Paramètres, du Menu, de Communauté…), qui gardent leurs classes pour les bancs. Banc : scripts/bancs/interrupteurs.cjs. */
+@layer vrm-v3 {
+  :root {
+    --n-switch-piste: color-mix(in srgb, var(--n-v3-gris) 34%, var(--n-v3-surface));
+    --n-switch-piste-on: var(--n-v3-actif);
+    --n-switch-pouce: var(--n-v3-surface);
+    --n-switch-pouce-on: var(--n-v3-surface);
+    --n-switch-ressort: cubic-bezier(.34, 1.32, .52, 1);
+  }
+  :root[data-theme="dark"] { --n-switch-pouce: var(--n-v3-actif); --n-switch-pouce-on: var(--n-v3-fond); }
+  :root:root body .n-switch.n-switch.n-switch {
+    -webkit-appearance: none !important; appearance: none !important; position: relative !important; display: inline-block !important;
+    flex: 0 0 51px !important; box-sizing: border-box !important; width: 51px !important; min-width: 51px !important; max-width: 51px !important;
+    height: 44px !important; min-height: 44px !important; max-height: 44px !important; margin: 0 !important; padding: 0 !important;
+    border: 0 !important; border-radius: 16px !important; background: transparent !important; background-image: none !important;
+    box-shadow: none !important; color: transparent !important; font-size: 0 !important; line-height: 0 !important; opacity: 1 !important;
+    vertical-align: middle !important; cursor: pointer !important; transform: none !important; filter: none !important; overflow: visible !important;
+    inset: auto !important; z-index: auto !important; -webkit-tap-highlight-color: transparent !important; touch-action: manipulation !important;
+  }
+  :root:root body .n-switch.n-switch.n-switch > * { display: none !important; }
+  :root:root body .n-switch.n-switch.n-switch::before {
+    content: "" !important; display: block !important; position: absolute !important; inset: auto !important; left: 0 !important; top: 6.5px !important;
+    width: 51px !important; height: 31px !important; margin: 0 !important; border: 0 !important; border-radius: 15.5px !important;
+    background: var(--n-switch-piste) !important; background-image: none !important; box-shadow: none !important; opacity: 1 !important;
+    transform: none !important; transition: background-color 240ms ease !important; pointer-events: none !important;
+  }
+  :root:root body .n-switch.n-switch.n-switch::after {
+    content: "" !important; display: block !important; position: absolute !important; inset: auto !important; left: 2px !important; top: 8.5px !important;
+    width: 27px !important; height: 27px !important; margin: 0 !important; border: 0 !important; border-radius: 13.5px !important;
+    background: var(--n-switch-pouce) !important; background-image: none !important; opacity: 1 !important;
+    box-shadow: 0 3px 8px rgb(0 0 0 / .15), 0 3px 1px rgb(0 0 0 / .06), 0 0 0 .5px rgb(0 0 0 / .04) !important;
+    transform: translate3d(0, 0, 0) !important; pointer-events: none !important;
+    transition: transform 320ms var(--n-switch-ressort), width 180ms ease, background-color 240ms ease !important;
+  }
+  :root:root body .n-switch.n-switch.n-switch:is(:checked, [aria-checked="true"], [data-n-switch="on"])::before { background: var(--n-switch-piste-on) !important; }
+  :root:root body .n-switch.n-switch.n-switch:is(:checked, [aria-checked="true"], [data-n-switch="on"])::after { transform: translate3d(20px, 0, 0) !important; background: var(--n-switch-pouce-on) !important; }
+  :root:root body .n-switch.n-switch.n-switch[data-n-switch="pas-su"]:not(:checked)::after { transform: translate3d(10px, 0, 0) !important; }
+  /* L'appui : le pouce s'étire vers le centre (iOS), sans rien déplacer autour. */
+  :root:root body .n-switch.n-switch.n-switch:not(:disabled):not([aria-disabled="true"]):active::after { width: 33px !important; }
+  :root:root body .n-switch.n-switch.n-switch:is(:checked, [aria-checked="true"], [data-n-switch="on"]):not(:disabled):not([aria-disabled="true"]):active::after { transform: translate3d(14px, 0, 0) !important; }
+  :root:root body .n-switch.n-switch.n-switch:is(:disabled, [aria-disabled="true"]) { cursor: default !important; }
+  :root:root body .n-switch.n-switch.n-switch:is(:disabled, [aria-disabled="true"])::before,
+  :root:root body .n-switch.n-switch.n-switch:is(:disabled, [aria-disabled="true"])::after { opacity: .45 !important; }
+  :root:root body .n-switch.n-switch.n-switch:focus { outline: none !important; }
+  :root:root body .n-switch.n-switch.n-switch:focus-visible::before { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+  /* Le dessin seul, dans une rangée-bouton `role="switch"` : son état est celui de la rangée. */
+  :root:root body .n-switch.n-switch.n-switch-dessin { pointer-events: none !important; cursor: inherit !important; }
+  :root:root body [aria-checked="true"] > .n-switch.n-switch.n-switch-dessin::before { background: var(--n-switch-piste-on) !important; }
+  :root:root body [aria-checked="true"] > .n-switch.n-switch.n-switch-dessin::after { transform: translate3d(20px, 0, 0) !important; background: var(--n-switch-pouce-on) !important; }
+  @media (prefers-reduced-motion: reduce) {
+    :root:root body .n-switch.n-switch.n-switch::before, :root:root body .n-switch.n-switch.n-switch::after { transition: none !important; }
+  }
 }

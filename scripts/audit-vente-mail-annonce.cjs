@@ -33,7 +33,7 @@ if (process.argv.includes('--prouve')) {
       "const memes = [...parId.values()].filter((a) => str(a.uid) === n.uid && String(a.titre || '').toLowerCase() === String(n.titre || a.titre || '').toLowerCase()).slice(0, 1);"]],
     'sans photo, la première annonce du compte': [[F, 'const k = cleImageVinted(n.photo); if (!k) continue;', 'const k = cleImageVinted(n.photo) || [...parImage.keys()][0];']],
     'deux annonces à la même image : la première': [[F, 'if (memes.length !== 1) continue;', 'if (!memes.length) continue;']],
-    'image d’un autre compte admise': [[F, 'const memes = (parImage.get(k) || []).filter((a) => str(a.uid) === n.uid);', 'const memes = (parImage.get(k) || []);'], [F, "if (!a || str(a.uid) !== n.uid) return false;", 'if (!a) return false;']],
+    'image d’un autre compte admise': [[F, 'const memes = (parImage.get(k) || []).filter((a) => str(a.uid) === n.uid);', 'const memes = (parImage.get(k) || []);'], [F, "if (!a || !n || str(a.uid) !== str(n.uid)) return false;", 'if (!a || !n) return false;']],
     'la lecture d’après l’e-mail ne fait plus foi': [[F, 'const lu = msLu(a.lu); if (!Number.isFinite(lu) || !(lu < n.t)) return false;', '']],
     'paire renumérotée après l’e-mail reliée': [[F, 'const tf = tsFiche(fiches && fiches[str(a.id)]); if (tf != null && tf > n.t) return false;', '']],
     'un lien posé à la main relit (2 déc. : plus lu)': [[F, "    const k = cleImageVinted(n.photo); if (!k) continue;\n    const memes", "    { const li = (liens || {})[n.cle]; if (li && li.item && parId.has(String(li.item))) { prendre(String(li.item), 'main', n); continue; } }\n    const k = cleImageVinted(n.photo); if (!k) continue;\n    const memes"]],
@@ -145,7 +145,7 @@ const dit = (c, m, d) => { if (!c) ko++; console.log(`${c ? '✅' : '❌'} ${m}$
   dit(/o\._fromEmail && o\.transaction_id != null && venteMailItem\.has\(/.test(comp), 'M8 Comptabilite : la vente e-mail relie par `identiteAnnonce`');
   dit(!/relierAnnonce\s*:/.test(comp) && !/RelierAnnonceMail/.test(lire('src/natif/ecrans/Ventes.jsx')), 'M8 (2 déc.) Ventes : plus de geste « Relier à l’annonce » (le lien est automatique)');
   const eg = lire('src/ecrans/AnnoncesEgalite.jsx');
-  dit(/venduesParMail\(\{ ventes: mails,/.test(eg) && /parMail\.has\(String\(x\.id\)\) \? \{ \.\.\.x, etat: 'vendue', venteMail: true/.test(eg), 'M8 Annonces : la MÊME règle, l’annonce passe « Vendue · par e-mail »');
+  dit(/ventesEmailAnnonces\(\{ mails,/.test(eg) && /venduesParMail\(\{ ventes: \[\.\.\.\(Array\.isArray\(mails\)/.test(lire('src/ventesEmailAnnonces.js')) && /parMail\.has\(String\(x\.id\)\) \? \{ \.\.\.x, etat: 'vendue', venteMail: true/.test(eg), 'M8 Annonces : la MÊME règle, l’annonce passe « Vendue · par e-mail »');
   const app = lire('src/App.jsx');
   dit(/venduesMail=new Set\(venduesParMail\(\{ ventes:mails,/.test(app) && /venduesMail: nd\.venduesMail/.test(app), 'M8 la fiche : la MÊME règle (plus « en ligne », « vendue · par e-mail »)');
   dit(!/titre|title/.test(lire('src/venteMailAnnonce.js').split('export const annonceDeVente')[0].split('export function venduesParMail')[1] || 'titre'), 'M8 la règle qui relie ne lit aucun titre');

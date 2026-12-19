@@ -113,7 +113,7 @@ export default {
   "fa.ach.sansId": "{site} sagt nicht, wer der Käufer ist: nichts wird gespeichert.",
   "fa.attente.titre": "Wartet: deine Vinted-Verkäufe wurden seit {date} nicht mehr gelesen",
   "fa.attente.titreJamais": "Wartet: deine Vinted-Verkäufe werden nicht gelesen",
-  "fa.attente.n": {"one": "{n} Rechnung wartet auf den Käufernachweis, sie geht dann von selbst raus.", "other": "{n} Rechnungen warten auf den Käufernachweis, sie gehen dann von selbst raus."},
+  "fa.attente.n": {"one": "{n} Rechnung wartet auf den Beleg ihres Käufers, dann auf dein Tippen.", "other": "{n} Rechnungen warten auf den Beleg ihrer Käufer, dann auf dein Tippen."},
   "fa.attente.geste": "Öffne „Meine Verkäufe“ auf Vinted, auf jedem Konto.",
   // (30 nov., lot facture-acheteur-pro-bouton)
   "fa.revoir": "Ansehen",
@@ -148,7 +148,7 @@ export default {
   "fa.pasEncore": "Noch keine Rechnung möglich",
   "fa.ouvrirConvVinted": "Unterhaltung auf Vinted öffnen",
   "fa.ouvrirVentesVinted": "Meine Verkäufe auf Vinted öffnen",
-  "fa.partiraSeule": "Der automatische Versand ist an: Sie geht von selbst raus, sobald der Käufer belegt ist.",
+  "fa.partiraSeule": "Ist der Käufer belegt, kommt sie zu „Zu senden“: ein Tippen sendet sie.",
   "fa.prouveTransaction": "Käufer von Vinted belegt: Transaktion {tx} dieses Kontos, Verkäuferseite, und die Pro-E-Mail nennen denselben Käufer ({pseudo}).",
   "fa.prouveConversation": "Käufer von Vinted belegt: die Unterhaltung der Transaktion {tx}, Verkäuferseite, und die Pro-E-Mail nennen denselben Käufer ({pseudo}).",
   "fa.aEnvoyer.titre": "Zu senden",

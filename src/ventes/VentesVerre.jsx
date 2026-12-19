@@ -170,10 +170,12 @@ export function DuoMontants({ vendu, pourToi, frais = null }) {
 // LA FICHE D'UNE VENTE (rendue DANS la fiche de la paire ouverte depuis sa rangée, place « contexte ») : qui a vendu et
 // à qui (tels que lus), Vendu · Pour toi, les étapes jusqu'au versement, la place dans le Stock et « Je l'ai sortie ».
 // (1er déc., lot ou-est-la-paire) `onOuEst` : la place (ou « Pas rangée ») se touche ⇒ « Où est-elle ? » en très grand.
-export function FicheVenteBloc({ site = null, compte = '', acheteur = '', vendu, pourToi, frais = null, etapes, details = {}, emplacement = null, onSortir = null, sortie = false, onOuEst = null }) {
+export function FicheVenteBloc({ site = null, compte = '', acheteur = '', note = null, vendu, pourToi, frais = null, etapes, details = {}, emplacement = null, onSortir = null, sortie = false, onOuEst = null }) {
   return (
     <section className="vv-fiche" data-vv-fiche-vente="">
       {compte || acheteur ? <p className="vv-fiche-qui">{site}<span>{[compte, acheteur ? tr('vv.fiche.acheteur', { pseudo: acheteur }) : ''].filter(Boolean).join(' · ')}</span></p> : null}
+      {/* (17 déc.) la note de l'acheteur vu sur vinted.fr (par SON identifiant) — rien si jamais vu */}
+      {note}
       <DuoMontants vendu={vendu} pourToi={pourToi} frais={frais}/>
       {etapes ? <div className="vv-fiche-st"><EtapesVente etapes={etapes} details={details}/></div> : null}
       {emplacement ? (

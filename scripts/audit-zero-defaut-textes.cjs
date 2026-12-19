@@ -31,6 +31,9 @@
 //  réaffaiblie) et exige le rouge ; sur origin/main d'avant le lot, D1 D2 D3 D4
 //  D5 L1 L2 S1 S2 S3 sont rouges.
 // ═══════════════════════════════════════════════════════════════════════════
+// (18 déc., B6) Le choix de la langue est caché au lancement (src/i18n/index.js `choixLangueOuvert`) : ce contrôle juge les
+// cinq langues, il ouvre le crochet de banc (le verrou lui-même : scripts/audit-langue-lancement.cjs).
+globalThis.__vrmBancLangues = true;
 const fs = require('fs'), path = require('path'), os = require('os');
 const { spawnSync } = require('child_process');
 const { pathToFileURL } = require('url');
