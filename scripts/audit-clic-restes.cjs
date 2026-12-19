@@ -85,6 +85,7 @@ async function juger(S) {
   dit(/:root:root body \.n-v4a-lien \{[^}]*min-width: 44px !important;/.test(S['src/natif/v4-annonces.css']), 'T2 « Clear » ≥ 44 px de large');
   // ── L : Leboncoin et eBay en anglais (2e tour) ──
   dit(/tr\('plr\.lu', \{ quand: ilYaCourt\(lbcVentes\.maj\) \}\)/.test(app) && /\$\{tr\('plr\.caFinalise'\)\}/.test(app) && /\$\{tr\('plr\.enAttente'\)\}/.test(app), 'L1 le résumé Leboncoin (CA finalisé, En attente, Lu …) est traduit');
+  dit(/const ar = lbcArgent\(lbcVentes\); const e2 = \(n\) => monnaieI18n\(n\);/.test(app), 'L1b ses montants dans SA langue (« €70.00 »)');
   dit(/texte: `\$\{trOu\('ms\.p\.ordinateur', 'Depuis ton ordinateur'\)\}\$\{ffAndroid \? trOu\('relais\.ouFirefox'/.test(app), 'L2 « Depuis ton ordinateur » et ses suites sont traduits');
   dit(!/LignePanne>Je n'ai pas pu lire tes données/.test(app), 'L3 aucune ligne de panne en français en dur dans la coque');
   const lbc = sansCommentaires(S['src/ecrans/Leboncoin.jsx']);

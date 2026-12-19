@@ -36633,7 +36633,7 @@ function AppCoeur() {
               VentesLeboncoin/AchatsLeboncoin), les Colis, et « À publier ».
               L'onglet Achats est toujours là : sans achat capté, il dit pourquoi
               (jamais lu ≠ lu et vide), il ne reste jamais blanc. */}
-          {(() => { const ar = lbcArgent(lbcVentes); const e2 = (n) => n.toFixed(2).replace('.', ',') + '\u00a0€';
+          {(() => { const ar = lbcArgent(lbcVentes); const e2 = (n) => monnaieI18n(n);   // (19 déc., clic-partout) dans SA langue (« €70.00 »), l'euro jamais converti
             const note = (ar.actives && lbcVentes.maj)
               ? tr('plr.lu', { quand: ilYaCourt(lbcVentes.maj) })
               : null;

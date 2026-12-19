@@ -10,7 +10,8 @@
 //   R4  L'ancien écran `?tab=sales` mène à Ventes.
 //   R5  En anglais, les textes relevés ne sont plus en français (Leboncoin, eBay, promotion eBay, Mes comptes, fraîcheur),
 //       et leur version anglaise EST là (un écran vide ne passe pas).
-//   R6  « Translate » (.vrm-trad-btn) et « Clear » (.n-v4a-lien) : 44 px de cible, posés dans la page réelle.
+//   R6  « Translate » (.vrm-trad-btn, mesuré DANS la conversation ouverte, là où la couche v3 le rabattait à 40 px) et
+//       « Clear » (.n-v4a-lien, posé avec un contenu d'une lettre : c'est la largeur minimale qui se mesure) : 44 px de cible.
 //   R7  Les deux options du stock (Ventes, .vv-opt-deux) passent à la ligne au lieu d'être coupées.
 //   R8  À 1512 px, le geste d'un e-mail (« bordereau prêt ») n'est jamais coupé.
 //   R9  Mes comptes → un compte : le pseudo d'un acheteur passe sur deux lignes (data-n-lignes=2), sans coupure.
@@ -78,7 +79,7 @@ const texteVisible = (pg) => pg.evaluate(() => document.body.innerText);
 
   // R5 — anglais
   const EN = [
-    ['/?tab=annonces&site=leboncoin', /CA finalisé|En attente ·|à publier sur Leboncoin|Publier sur Leboncoin|déjà reconnue|Annonce Vinted|Depuis ton ordinateur|^Lu /m, /to publish on Leboncoin/],
+    ['/?tab=annonces&site=leboncoin', /\d,\d\d\s€|CA finalisé|En attente ·|à publier sur Leboncoin|Publier sur Leboncoin|déjà reconnue|Annonce Vinted|Depuis ton ordinateur|^Lu /m, /to publish on Leboncoin/],
     ['/?tab=annonces&site=ebay', /Ouvrir sur Vinted|en ligne ·|Aucun brouillon eBay|pas encore lue|à l’instant|à l'instant/, /online|Open on Vinted|No eBay drafts/],
     ['/?tab=plat_ebay&section=promo', /UNIQUEMENT si/, /ONLY if the item sells/],
     ['/?tab=vintedaccounts', /il y a \d|à l'instant|à l’instant/, /ago|just now|Read/],
@@ -88,17 +89,17 @@ const texteVisible = (pg) => pg.evaluate(() => document.body.innerText);
     note('R5 ' + url, !m && en.test(t), m ? `français restant : « ${m[0]} »` : en.test(t) ? 'aucun texte relevé en français, l\'anglais est là' : 'texte anglais attendu absent (écran vide ?)');
   });
 
-  // R6 + R7 — règles posées dans la page réelle
-  await avec(nav, {}, '/?tab=ventes', null, async (pg) => {
+  // R6b + R7 — règles posées dans la page réelle (Annonces : la feuille de style v4-annonces ne se charge qu'avec son écran)
+  await avec(nav, {}, '/?tab=annonces&site=vinted', null, async (pg) => {
     const r = await pg.evaluate(() => {
       const hote = document.querySelector('.vrm-main') || document.body;
       const mk = (html) => { const d = document.createElement('div'); d.innerHTML = html; hote.appendChild(d); return d; };
-      const a = mk('<button type="button" class="vrm-trad-btn">Translate</button>'), b = mk('<button type="button" class="n-v4a-lien">Clear</button>');
+      const a = null, b = mk('<button type="button" class="n-v4a-lien">x</button>');
       const c = mk('<div class="n-v3-ligne vv-opt-deux" style="width:180px"><span class="n-v3-ligne-titre">69 labels already handled and more words</span></div>');
       const R = (e) => e.getBoundingClientRect(); const t = c.querySelector('.n-v3-ligne-titre');
-      const out = { trad: [R(a.firstChild).width, R(a.firstChild).height], clear: [R(b.firstChild).width, R(b.firstChild).height], ws: getComputedStyle(t).whiteSpace, coupe: t.scrollWidth > t.clientWidth + 1 };
-      a.remove(); b.remove(); c.remove(); return out; });
-    note('R6', Math.min(...r.trad) >= 44 && Math.min(...r.clear) >= 44, `Translate ${r.trad.map(Math.round).join('×')}, Clear ${r.clear.map(Math.round).join('×')}`);
+      const out = { clear: [R(b.firstChild).width, R(b.firstChild).height], ws: getComputedStyle(t).whiteSpace, coupe: t.scrollWidth > t.clientWidth + 1 };
+      b.remove(); c.remove(); return out; });
+    note('R6b', Math.min(...r.clear) >= 44, `Clear (une lettre) ${r.clear.map(Math.round).join('×')}`);
     note('R7', r.ws === 'normal' && !r.coupe, `option du stock : white-space ${r.ws}, coupée=${r.coupe}`);
   });
 
@@ -122,6 +123,8 @@ const texteVisible = (pg) => pg.evaluate(() => document.body.innerText);
     await pg.locator('[data-fil]').first().click({ timeout: 3000 }).catch(() => {});
     await pg.waitForTimeout(2500);
     const s = await pg.evaluate(() => [...document.querySelectorAll('[data-jour-sep]')].map((e) => e.textContent.trim()));
+    const t = await pg.evaluate(() => [...document.querySelectorAll('.vrm-trad-btn')].filter((e) => e.offsetParent).map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; }));
+    note('R6a', t.length > 0 && t.every(([w, h]) => w >= 44 && h >= 44), `Translate dans la conversation : ${t.map((x) => x.join('×')).join(', ') || 'aucun'}`);
     note('R10', s.length > 0 && !s.some((x) => /Aujourd|Hier/.test(x)), `séparateurs : ${s.slice(0, 3).join(' | ') || 'aucun'}`);
   });
 
