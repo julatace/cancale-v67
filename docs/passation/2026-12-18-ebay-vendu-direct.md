@@ -32,6 +32,10 @@ Branche `claude/ebay-vendu-direct-18dec`.
 
 ## Contrôles
 
+- ⚠️ La demande `fetch('/api/ebay', …)` porte `vrmEcritLignes: ['ebay_tokens_vendu_direct']` : sans elle, le retour d'une route
+  vide TOUTES les lectures partagées (`src/lecturesPartagees.js`) et Annonces, Achats relisaient leurs sites une 2e fois
+  (banc `budget-vitesse` rouge, mesuré puis vert). Le banc `vitesse.cjs` sert `vendudirect` dans sa forme (`direct:null`).
+
 - `scripts/audit-ebay-vendu-direct-serveur.cjs` : S1 (préfixes cachés LUS dans les migrations ⇒ aucune lecture du
   navigateur ne les vise), S2 (la vraie route exécutée : sa ligne, filtrée, projetée, 503 en panne, 401 sans session),
   S3 (pas su ⇒ incomplet + raison), S4 (câblage), 5 mutations rouges. Rouge sur `origin/main` d'avant (10 KO, dont S1 :
