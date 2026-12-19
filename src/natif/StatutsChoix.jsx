@@ -29,8 +29,9 @@ export function formeStatuts() {
   return FORME_DEFAUT;
 }
 
-// Un zéro SU ne s'écrit pas (« Annulés » suffit, comme #2214) ; « pas su » non plus (jamais un « 0 » faux).
-const texteN = (n) => (n == null || n === '' || n === 0 || n === '0' ? '' : typeof n === 'number' ? nombre(n) : String(n));
+// Un zéro SU s'écrit (« Brouillons 0 » : chaque statut porte SON nombre, banc annonces-finition P1) ; « pas su » ne s'écrit pas
+// (jamais un « 0 » faux).
+const texteN = (n) => (n == null || n === '' ? '' : typeof n === 'number' ? nombre(n) : String(n));
 const texteNCourt = texteN;
 
 // La feuille des statuts (a : les autres ; c : tous) — une rangée par statut, le nombre à droite, une coche sur le choisi.
