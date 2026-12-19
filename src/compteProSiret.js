@@ -281,3 +281,33 @@ export function marquerVu(vus, uid) {
   if (!l.includes(String(uid))) l.push(String(uid));
   return { uids: l, at: new Date().toISOString() };
 }
+
+// ── 9. LA FEUILLE NE REVIENT PAS (19 déc., bug de Julien : « ça n'enregistre pas, elle revient à chaque fois ») ──
+// Avant : un drapeau « vu » dans le localStorage de CE navigateur seulement — un autre profil Chrome (un par compte
+// Vinted), un autre ordinateur ou une reconnexion la remontrait, même avec « Ma facture » déjà remplie.
+// Désormais tout se lit dans SON compte :
+//   · « Ma facture » (`vrm_pro_facture`) porte un SIRET valide ⇒ plus jamais ;
+//   · la ligne `vrm_pro_bravo` : `fait[uid]` (« C'est bien moi » réussi) ⇒ plus jamais pour ce compte Vinted ;
+//     `reporte[uid]` = la date jusqu'à laquelle « Plus tard » (ou la croix) la fait taire (7 jours au moins) ;
+//   · une lecture ratée (fiche ou ligne `null`) ⇒ on se tait (« pas su » ne vaut pas « montre-la »).
+export const CLE_BRAVO_LIGNE = 'vrm_pro_bravo';
+export const REPORT_JOURS = 7;
+const objet = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+export function ficheASiret(fiche) { return objet(fiche) && verifierSiret(String(fiche.siret || '').replace(/[\s.-]/g, '')).etat === 'ok'; }
+export function bravoAMontrer({ fiche, etat, uid, maintenant = Date.now() }) {
+  if (!objet(fiche) || !objet(etat)) return false;            // pas su ⇒ rien
+  if (ficheASiret(fiche)) return false;
+  const u = String(uid || '');
+  if (objet(etat.fait) && etat.fait[u]) return false;
+  const r = objet(etat.reporte) ? Date.parse(etat.reporte[u] || '') : NaN;
+  if (Number.isFinite(r) && r > maintenant) return false;
+  return true;
+}
+export function etatReporte(etat, uid, maintenant = Date.now(), jours = REPORT_JOURS) {
+  const e = objet(etat) ? etat : {};
+  return { ...e, reporte: { ...(objet(e.reporte) ? e.reporte : {}), [String(uid)]: new Date(maintenant + jours * 86400000).toISOString() } };
+}
+export function etatFait(etat, uid, maintenant = Date.now()) {
+  const e = objet(etat) ? etat : {};
+  return { ...e, fait: { ...(objet(e.fait) ? e.fait : {}), [String(uid)]: new Date(maintenant).toISOString() } };
+}

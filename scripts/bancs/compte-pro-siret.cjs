@@ -12,6 +12,10 @@
 //   K5  une saisie à la main (nom, ville) n'est JAMAIS écrasée ;
 //   K6  entreprise CESSÉE ⇒ dite, aucun « C'est bien moi », rien écrit ;
 //   K7  nom différent du compte Vinted Pro ⇒ dit, rien écrit.
+//   (19 déc., bug de Julien : la feuille revenait à chaque ouverture, « ça n'enregistre pas »)
+//   R1–R3 « C'est bien moi » puis rechargement, puis un AUTRE navigateur : la feuille ne revient pas ;
+//   R4  Ma facture déjà remplie (SIRET valide) ⇒ aucune feuille ; R5 écriture ratée ⇒ dite, jamais « C'est fait » ;
+//   K10 « Plus tard » tenu 7 jours dans SON compte (un autre navigateur ne la remontre pas).
 //  `SHOTS=dossier` : captures (à REGARDER, §6.2). `THEMES` (clair,sombre), `LARGEURS` (390,1512). Un banc ne meurt pas.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -23,7 +27,7 @@ const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'p
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const THEMES = liste('THEMES', 'clair,sombre');
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
-const SCENARIOS = liste('SCENARIOS', 'remplir,saisie,cessee,nom,plustard');
+const SCENARIOS = liste('SCENARIOS', 'remplir,saisie,cessee,nom,plustard');   // + recharge,dejaremplie,ratee (19 déc. ; la CI les lance à part)
 const SHOTS = process.env.SHOTS || '';
 let ko = 0, ok = 0;
 const dit = (bon, quoi, det) => { if (bon) ok++; else ko++; console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det ? ' — ' + String(typeof det === 'string' ? det : JSON.stringify(det)).slice(0, 400) : ''}`); };
@@ -163,8 +167,8 @@ async function jusquaRevue(o) {
         const f = ligne(b, 'vrm_pro_facture') || {};
         dit(f.siret === SIRET && f.nom === 'ATELIER EXEMPLE SNEAKERS' && f.adresse === '8 RUE DE L’EXEMPLE' && f.codePostal === '35000' && f.ville === 'RENNES' && f.forme === 'EI' && f.tva_regime === 'franchise' && f.email === 'factures@exemple.fr' && !f.tva,
           `${T('remplir')} K4 « C'est bien moi » : Ma facture remplie (franchise ⇒ aucun n° de TVA)`, f);
-        const ls = await o.pg.evaluate(() => ({ regime: localStorage.getItem('vinted_regime'), taux: localStorage.getItem('vinted_urssaf_taux'), opts: localStorage.getItem('vrm_micro_options'), vu: localStorage.getItem('vrm_pro_bravo_vu') }));
-        dit(/micro/.test(ls.regime || '') && /12\.4/.test(ls.taux || '') && /vente/.test(ls.opts || '') && /111/.test(ls.vu || ''), `${T('remplir')} K4 statut micro, 12,4 % (activité achat-revente) posés sur SES réponses ; compte noté vu`, ls);
+        const ls = await o.pg.evaluate(() => ({ regime: localStorage.getItem('vinted_regime'), taux: localStorage.getItem('vinted_urssaf_taux'), opts: localStorage.getItem('vrm_micro_options') })); ls.vu = (ligne(b, 'vrm_pro_bravo') || {}).fait;
+        dit(/micro/.test(ls.regime || '') && /12\.4/.test(ls.taux || '') && /vente/.test(ls.opts || '') && !!(ls.vu && ls.vu['111']), `${T('remplir')} K4 statut micro, 12,4 % (activité achat-revente) posés sur SES réponses ; « fait » rangé dans SON compte`, ls);
         await capture(o.pg, `${W}-${theme}-5-fait`);
         dit(!o.journal.erreurs.length, `${T('remplir')} aucune erreur JS`, o.journal.erreurs.join(' | '));
         await o.ctx.close().catch(() => {});
@@ -211,12 +215,73 @@ async function jusquaRevue(o) {
         await o.pg.waitForSelector('[data-cps-feuille]', { timeout: 20000 }).catch(() => {});
         await o.pg.click('[data-cps-plus-tard]', { timeout: 8000 }).catch(() => {});
         await o.pg.waitForTimeout(1500).catch(() => {});
-        const vu = await o.pg.evaluate(() => localStorage.getItem('vrm_pro_bravo_vu'));
-        dit(/111/.test(vu || '') && !(await vis(o.pg, '[data-cps-etape]')) && ligne(b, 'vrm_pro_facture') === null, `${T('plustard')} K1 « Plus tard » : fermée, compte noté vu, rien d'autre écrit`, vu);
+        const rep = (ligne(b, 'vrm_pro_bravo') || {}).reporte || {};
+        const jours = (Date.parse(rep['111'] || '') - Date.now()) / 86400000;
+        dit(jours >= 6.9 && !(await vis(o.pg, '[data-cps-etape]')) && ligne(b, 'vrm_pro_facture') === null, `${T('plustard')} K1 « Plus tard » : fermée, tue ≥ 7 jours DANS SON COMPTE, rien d'autre écrit`, rep);
         await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(7000).catch(() => {});
         dit(!(await vis(o.pg, '[data-cps-feuille]')), `${T('plustard')} K1 une fois : rechargée, la feuille ne revient pas`);
         await o.ctx.close().catch(() => {});
+        // K10 (19 déc.) un AUTRE navigateur (autre profil Chrome, autre ordinateur) : le « Plus tard » est dans SON compte.
+        const o2 = await ouvrir(nav, W, sombre, b, false);
+        await o2.pg.waitForTimeout(7000).catch(() => {});
+        dit(!(await vis(o2.pg, '[data-cps-feuille]')), `${T('plustard')} K10 « Plus tard » tenu dans un autre navigateur (rangé dans son compte, pas dans le navigateur)`);
+        await o2.ctx.close().catch(() => {});
       } catch (e) { dit(false, `[${W} ${theme}] le scénario va au bout (un banc ne meurt pas)`, e.message); }
+      // ── (19 déc., bug de Julien) « Renseigner mon entreprise », C'est bien moi, puis rechargement : la feuille ne revient PLUS.
+      if (SCENARIOS.includes('recharge')) try {
+        const b = base(); const o = await ouvrir(nav, W, sombre, b, false);
+        await o.pg.waitForSelector('[data-cps-feuille]', { timeout: 20000 }).catch(() => {});
+        await jusquaRevue(o);
+        await o.pg.click('[data-cps-regime="micro"]').catch(() => {});
+        await o.pg.click('[data-cps-tvaregime="franchise"]').catch(() => {});
+        await o.pg.fill('[data-cps-champ="email"] input', 'factures@exemple.fr').catch(() => {});
+        await o.pg.click('[data-cps-cestmoi]', { timeout: 8000 }).catch(() => {});
+        await o.pg.waitForSelector('[data-cps-etape="fait"]', { timeout: 12000 }).catch(() => {});
+        await o.pg.waitForTimeout(1500).catch(() => {});
+        const f = ligne(b, 'vrm_pro_facture') || {};
+        dit(f.siret === SIRET && await vis(o.pg, '[data-cps-etape="fait"]'), `${T('recharge')} R1 « C'est bien moi » : Ma facture porte le SIRET, « C'est fait » dit`, f);
+        await capture(o.pg, `${W}-${theme}-r1-avant-rechargement`);
+        await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(7500).catch(() => {});
+        dit(!(await vis(o.pg, '[data-cps-feuille]')), `${T('recharge')} R2 rechargée : la feuille ne revient pas`);
+        await capture(o.pg, `${W}-${theme}-r2-apres-rechargement`);
+        await o.ctx.close().catch(() => {});
+        // R3 : un autre navigateur (son autre profil Chrome) — rien dans son localStorage, tout dans SON compte.
+        const o2 = await ouvrir(nav, W, sombre, b, false);
+        await o2.pg.waitForTimeout(7500).catch(() => {});
+        dit(!(await vis(o2.pg, '[data-cps-feuille]')), `${T('recharge')} R3 un autre navigateur : la feuille ne revient pas`);
+        await o2.ctx.close().catch(() => {});
+      } catch (e) { dit(false, `[${W} ${theme}] le scénario recharge va au bout (un banc ne meurt pas)`, e.message); }
+
+      // R4 : « Ma facture » déjà remplie AILLEURS (SIRET valide) ⇒ la feuille ne se montre jamais.
+      if (SCENARIOS.includes('dejaremplie')) try {
+        const b = base({ fiche: { siret: SIRET, nom: 'ATELIER EXEMPLE SNEAKERS', rev: 3 } }); const o = await ouvrir(nav, W, sombre, b, false);
+        await o.pg.waitForTimeout(7500).catch(() => {});
+        dit(!(await vis(o.pg, '[data-cps-feuille]')), `${T('dejaremplie')} R4 Ma facture porte déjà un SIRET valide ⇒ aucune feuille`);
+        await o.ctx.close().catch(() => {});
+      } catch (e) { dit(false, `[${W} ${theme}] le scénario dejaremplie va au bout`, e.message); }
+
+      // R5 : l'enregistrement de Ma facture RATE ⇒ dit dans la feuille, jamais « C'est fait » ; elle reviendra.
+      if (SCENARIOS.includes('ratee')) try {
+        const b = base(); const o = await ouvrir(nav, W, sombre, b, false);
+        await o.pg.route('**/rest/v1/app_data**', (r) => {
+          const q = r.request(); const m = q.method(); const u = decodeURIComponent(q.url()); const corps = q.postData() || '';
+          if ((m === 'POST' || m === 'PATCH') && (/id=eq\.vrm_pro_facture/.test(u) || /"id":"vrm_pro_facture"/.test(corps))) return r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"panne du banc"}' });
+          return r.fallback();
+        });
+        await o.pg.waitForSelector('[data-cps-feuille]', { timeout: 20000 }).catch(() => {});
+        await jusquaRevue(o);
+        await o.pg.click('[data-cps-regime="micro"]').catch(() => {});
+        await o.pg.click('[data-cps-tvaregime="franchise"]').catch(() => {});
+        await o.pg.click('[data-cps-cestmoi]', { timeout: 8000 }).catch(() => {});
+        await o.pg.waitForTimeout(2500).catch(() => {});
+        // L'erreur doit se VOIR sans défiler (dans la fenêtre, pas en bas de la revue).
+        const err = await o.pg.evaluate(() => [...document.querySelectorAll('[data-cps-erreur]')].some((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; })).catch(() => false);
+        const fait = await vis(o.pg, '[data-cps-etape="fait"]');
+        const etat = ligne(b, 'vrm_pro_bravo') || {};
+        dit(err && !fait && !(etat.fait && etat.fait['111']) && ligne(b, 'vrm_pro_facture') === null, `${T('ratee')} R5 écriture ratée : dite dans la feuille, jamais « C'est fait », rien noté « fait »`, { err, fait, etat });
+        await capture(o.pg, `${W}-${theme}-r5-ecriture-ratee`);
+        await o.ctx.close().catch(() => {});
+      } catch (e) { dit(false, `[${W} ${theme}] le scénario ratee va au bout`, e.message); }
     }
   } finally { await nav.close().catch(() => {}); NV.srv.close(); }
   console.log(`\n${ok} OK · ${ko} KO`);

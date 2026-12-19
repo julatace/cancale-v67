@@ -16,7 +16,8 @@ import { tr, date as dateFmt, heure as heureFmt } from './i18n/index.js';
 import { Feuille, Groupe, Rangee, Bouton, Champ, TuileRadio } from './natif/index.js';
 import './compte-pro-siret.css';
 import {
-  CLE_BRAVO_VU, siretSaisi, revueRegistre, ecritureCestMoi, toutRenseigner, comptesProAFeliciter, marquerVu,
+  siretSaisi, revueRegistre, ecritureCestMoi, toutRenseigner, comptesProAFeliciter,
+  CLE_BRAVO_LIGNE, bravoAMontrer, etatReporte, etatFait,
 } from './compteProSiret.js';
 import { natureEnMots } from './entrepriseRecherche.js';
 import { REGIMES_TVA } from './facturePro/regle.js';
@@ -26,32 +27,47 @@ const SELECT_PROFILS = 'id=like.harvest_*_profile&select=id,uid:data->>uid,login
 const groupeSiret = (ch) => String(ch || '').replace(/^(\d{3})(\d{3})(\d{3})(\d{5})$/, '$1 $2 $3 $4');
 const DELAI_LECTURE_MS = 4000;
 
+// (19 déc., bug de Julien : la feuille revenait à chaque ouverture) Tout se lit et s'écrit dans SON compte
+// (src/compteProSiret.js §9) : « Ma facture » avec un SIRET valide ⇒ plus jamais ; « C'est bien moi » réussi ⇒ plus jamais ;
+// « Plus tard » ou la croix ⇒ 7 jours. Rien dans le localStorage. Une lecture ratée ⇒ la feuille se tait.
+const marquerBravo = async (deps, f) => {
+  try {
+    const avant = await deps.lireReglage(CLE_BRAVO_LIGNE);
+    if (avant === null || avant === undefined) return false;           // relue ratée : rien écrit
+    return !!(await deps.ecrireReglage(CLE_BRAVO_LIGNE, f(avant), avant));
+  } catch (_) { return false; }
+};
+
 export default function CompteProSiretHote({ deps, retenu = false }) {
   const [liste, setListe] = React.useState(null);     // null : pas encore lu (ou lecture ratée : on se tait)
   const [ferme, setFerme] = React.useState(false);
   React.useEffect(() => {
     let mort = false;
     const t = setTimeout(() => {
-      Promise.resolve().then(() => deps.lireTout(SELECT_PROFILS)).then((rows) => {
+      Promise.all([
+        Promise.resolve().then(() => deps.lireTout(SELECT_PROFILS)).catch(() => null),
+        Promise.resolve().then(() => deps.lireReglage(ID_FICHE)).catch(() => null),
+        Promise.resolve().then(() => deps.lireReglage(CLE_BRAVO_LIGNE)).catch(() => null),
+      ]).then(([rows, fiche, etat]) => {
         if (mort || !Array.isArray(rows)) return;
-        setListe(comptesProAFeliciter(rows, deps.typeCompteVinted, deps.load(CLE_BRAVO_VU, null)));
+        setListe(comptesProAFeliciter(rows, deps.typeCompteVinted, null).filter((c) => bravoAMontrer({ fiche, etat, uid: c.uid })));
       }).catch(() => {});
     }, DELAI_LECTURE_MS);
     return () => { mort = true; clearTimeout(t); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const compte = Array.isArray(liste) && liste.length ? liste[0] : null;
   if (!compte || ferme) return null;
-  const vu = () => new Promise((res) => deps.save(CLE_BRAVO_VU, marquerVu(deps.load(CLE_BRAVO_VU, null), compte.uid), (ok) => res(ok !== false)));
   const suivant = () => { setListe((l) => (Array.isArray(l) ? l.slice(1) : l)); };
   return <FeuilleComptePro key={compte.uid} compte={compte} deps={deps} ouverte={!retenu}
-    onFermer={() => { vu(); suivant(); if (!liste || liste.length <= 1) setFerme(true); }}/>;
+    onFait={() => marquerBravo(deps, (e) => etatFait(e, compte.uid))}
+    onFermer={(fait) => { if (!fait) marquerBravo(deps, (e) => etatReporte(e, compte.uid)); suivant(); if (!liste || liste.length <= 1) setFerme(true); }}/>;
 }
 
 function Ligne({ cle, titre, valeur }) {
   return <Rangee titre={titre} sousTitre={valeur} sousLignes={2} attrs={{ 'data-cps-montre': cle }}/>;
 }
 
-export function FeuilleComptePro({ compte, deps, ouverte = true, onFermer }) {
+export function FeuilleComptePro({ compte, deps, ouverte = true, onFermer: onFermerHote, onFait }) {
   const [etape, setEtape] = React.useState('bravo');          // bravo · siret · cherche · revue · fait
   const [siret, setSiret] = React.useState(compte.siretLu ? compte.siretLu.siret : '');
   const [fiche, setFiche] = React.useState(undefined);         // undefined lecture · null pas su · objet
@@ -62,6 +78,8 @@ export function FeuilleComptePro({ compte, deps, ouverte = true, onFermer }) {
   const [occupe, setOccupe] = React.useState(false);
   const [erreur, setErreur] = React.useState('');
   const [manque, setManque] = React.useState(null);
+  const faitRef = React.useRef(false);
+  const onFermer = () => { if (onFermerHote) onFermerHote(faitRef.current); };
   const refQuestions = React.useRef(null), refEmail = React.useRef(null);
   const actuels = () => ({ regime: deps.load('vinted_regime', null), taux: deps.load('vinted_urssaf_taux', null), microOptions: deps.load('vrm_micro_options', null) });
 
@@ -114,7 +132,8 @@ export function FeuilleComptePro({ compte, deps, ouverte = true, onFermer }) {
       if (w.regime) await poser('vinted_regime', w.regime);
       if (w.microOptions) await poser('vrm_micro_options', w.microOptions);
       if (w.taux != null) await poser('vinted_urssaf_taux', w.taux);
-      await poser(CLE_BRAVO_VU, marquerVu(deps.load(CLE_BRAVO_VU, null), compte.uid));
+      faitRef.current = true;
+      if (onFait) await onFait();
       setManque(toutRenseigner({ ...frais, ...w.fiche }, actuels().regime || w.regime || null));
       setEtape('fait');
     } finally { setOccupe(false); }
@@ -230,13 +249,15 @@ export function FeuilleComptePro({ compte, deps, ouverte = true, onFermer }) {
             </Groupe>
           </>
         )}
-        {erreur ? <p className="vrm-cps-refus" role="alert" data-cps-erreur="">{erreur}</p> : null}
       </div>
     );
     pied = refus
       ? <Bouton variante="plein" large attrs={{ 'data-cps-autre': '' }} onClick={() => { setRep(null); setEtape('siret'); }}>{tr(revue.etat === 'passu' ? 'cps.reessayer' : 'cps.autreSiret')}</Bouton>
       : <Bouton variante="plein" large chargement={occupe} indisponible={fiche === undefined || fiche === null} raison={tr('cps.erreur.lecture')}
           attrs={{ 'data-cps-cestmoi': '' }} onClick={confirmer}>{tr('cps.cestMoi')}</Bouton>;
+    // (19 déc.) Un enregistrement raté se dit AU-DESSUS du bouton, toujours visible : en bas de la revue, il passait inaperçu
+    // (Julien croyait sa facture enregistrée). Jamais « C'est fait » sans l'écriture acceptée.
+    if (erreur) pied = <div className="vrm-cps-pied"><p className="vrm-cps-refus" role="alert" data-cps-erreur="">{erreur}</p>{pied}</div>;
   } else if (etape === 'fait') {
     titre = tr('cps.titre.fait');
     corps = (

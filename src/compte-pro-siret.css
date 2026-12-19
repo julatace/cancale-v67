@@ -38,3 +38,4 @@
 }
 :root:root body .vrm-cps .n-champ-ligne:focus-within { box-shadow: inset 0 0 0 2px var(--n-accent); }
 .vrm-cps-questions { scroll-margin-top: 12px; }
+.vrm-cps-pied { display: flex; flex-direction: column; gap: 10px; }
