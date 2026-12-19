@@ -37,8 +37,10 @@ sous charge) : pas dans la CI, le morceau rapide est `ECRANS='^(menu|ventes\.eba
 | eBay › Ventes › À traiter | 4 « Actualiser » (retours, réclamations, agent, évaluations) | UN « Actualiser » en tête (`EbayATraiter`, `src/ebayGestion.jsx`) qui relit les quatre ; chaque bloc garde le sien ailleurs (`actualiserIci`) |
 | Stock, téléphone sans meuble | « ⋯ » › « Ajouter un meuble » = « Créer un meuble » de l'état vide | la rangée du « ⋯ » se tait quand l'état vide la porte |
 | Stock, ordinateur | « ⋯ » › « Trouver par photo », « Ajouter un meuble », « Assistant de rangement » déjà sur l'écran (appareil photo du champ « Où est… », état vide, carte « Assistant ») | les trois rangées ne sont plus dans le « ⋯ » à l'ordinateur ; l'appareil photo du champ porte `data-stock-recherche-photo` (banc `recherche-photo`) |
-| Vestiaire › Publier | « Extension pas connectée sur ce compte » sous CHAQUE article | dite UNE fois en tête de la liste, chaque bouton reste éteint, la raison en infobulle (`sansRaison`) |
+| Vestiaire › Publier, Leboncoin › à publier | « Extension pas connectée sur ce compte » sous CHAQUE article (×12, ×40) | dite UNE fois en tête de la liste, chaque bouton reste éteint, la raison en infobulle (`sansRaison`) |
 | Argent › Factures | « ⋯ » › « + Nouvelle facture » alors que l'écran porte le plein « Nouvelle facture » ou « Créer une facture » (état vide) | la rangée du « ⋯ » seulement si l'écran n'en porte aucune |
+| Messages, téléphone | « ⋯ » › « Chercher » alors que la loupe de la barre du haut ouvre la même recherche | la rangée seulement quand la barre n'a pas de loupe |
+| Argent (vue v4) | la rangée « Comptes · 3 » dans le groupe des pages du « ⋯ » ET redite sous le panneau de la question | le panneau ne la redit plus dans cette feuille |
 | E-mails, ordinateur | « ⋯ » › le choix du compte et « Relier ma boîte », déjà sur la rangée des outils | la règle CSS « ≥ 600 px : caché » était annulée par un `display: block` plus bas (corrigé) ; « Relier ma boîte » seulement au téléphone dans le « ⋯ » |
 
 ## Signalé aux autres chantiers (pas touché ici)

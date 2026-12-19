@@ -194,6 +194,11 @@ function mesurer({ couche, marquer, derriere = null, gestesDerriere = null, ouvr
   };
   // Un ARTICLE d'une liste de cartes (une fiche par annonce, plus haute qu'une ligne) : ses gestes et ses chiffres sont les siens.
   const itemDe = (el) => { for (let a = el, i = 0; a && a.parentElement && i < 9; a = a.parentElement, i++) { if (a.matches('.vrm-main, [role=dialog], body')) break; const f = formeDe(a); if ([...a.parentElement.children].filter((c) => formeDe(c) === f).length >= 3 && a.tagName !== 'SECTION' && !a.querySelector('h1,h2,[role=heading]')) return a; } return null; };
+  // L'ARTICLE qui porte un texte : le plus proche bloc (≤ 420 px) qui montre UN N° de rangement. Deux occurrences dans deux
+  // articles de N° différents (deux annonces au même prix, deux titres inventés pareils) ne sont pas une information redite.
+  const NUM_SEL = '[class*=n-num], .sb-plaque, [class*=plaque], [data-num], [data-numero]';
+  const articleDe = (el) => { for (let a = el.parentElement, i = 0; a && i < 8; a = a.parentElement, i++) { if (a.matches('.vrm-main, [role=dialog], body')) break; const ns = a.querySelectorAll(NUM_SEL); if (ns.length === 1 && a.getBoundingClientRect().height <= 420) return (ns[0].innerText || ns[0].getAttribute('data-num') || '').trim() || null; if (ns.length > 1) break; } return null; };
+  const articlesDistincts = (els) => { const n = els.map(articleDe); return n.every(Boolean) && new Set(n).size === n.length; };
   const parLigne = (els, de = ligneDe) => { const ls = els.map(de); if (ls.some((l) => !l)) return false; if (new Set(ls).size < ls.length) return false; const parents = new Set(ls.map((l) => l.parentElement)); const formes = new Set(ls.map(formeDe)); return parents.size === 1 || formes.size === 1; };
   const nomAcc = (el) => {
     let t = el.getAttribute('aria-label') || '';
@@ -248,7 +253,10 @@ function mesurer({ couche, marquer, derriere = null, gestesDerriere = null, ouvr
   const dejaVus = new Set();
   const uneParLigne = new Set(); for (const [, els] of parNom) if (els.length >= 2 && parLigne(els)) for (const e of els) uneParLigne.add(e);
   for (const m of [parNom, parCible]) for (const [k0, els0] of m) {
-    const k = k0; const els = / ~ /.test(k) ? els0.filter((e) => !uneParLigne.has(e) && !ligneDe(e)) : els0;
+    const k = k0; let els = / ~ /.test(k) ? els0.filter((e) => !uneParLigne.has(e) && !ligneDe(e)) : els0;
+    // Le geste de CHAQUE article (un par carte) et le même verbe pour TOUS en tête (« + Publier sur Leboncoin ») : deux portées,
+    // pas un doublon — on retire ceux des articles et on juge le reste.
+    { const enArt = els.filter((e) => ligneDe(e) || itemDe(e)); if (enArt.length >= 2 && enArt.length < els.length && (parLigne(enArt) || parLigne(enArt, itemDe))) els = els.filter((e) => !enArt.includes(e)); }
     if (els.length < 2 || parLigne(els) || parLigne(els, itemDe) || els.every((e) => ligneDe(e))) continue;   // tous dans des lignes : un geste par article
     // Trois entrées ou plus du même crochet, chacune vers SA valeur (« data-categorie-ouvrir » = Plateformes, Extension…) : un
     // sommaire de destinations, pas un geste redit (deux origines d'UN geste, c'est deux entrées).
@@ -288,7 +296,7 @@ function mesurer({ couche, marquer, derriere = null, gestesDerriere = null, ouvr
     const occ = occ0.filter((o, i) => occ0.findIndex((x) => x.el === o.el) === i);
     if (occ.length < 2) continue;
     // Tous dans des lignes de liste : des articles différents au même prix, pas un chiffre redit.
-    if (occ.every((o) => ligneDe(o.el)) || parLigne(occ.map((o) => o.el)) || parLigne(occ.map((o) => o.el), itemDe)) continue;
+    if (occ.every((o) => ligneDe(o.el)) || parLigne(occ.map((o) => o.el)) || parLigne(occ.map((o) => o.el), itemDe) || articlesDistincts(occ.map((o) => o.el))) continue;
     // Un petit compte (< 100) ne se juge que s'il parle de la même chose (un mot commun) : « Vinted 30 » et « Annulées 30 » non.
     // Deux options d'une MÊME rangée de filtres (« En cours 120 », « Finalisés 120 ») comptent deux choses différentes : une seule compte.
     let garde = occ.filter((o, i) => { const g = o.el.closest(FILTRES); return !g || occ.findIndex((x) => x.el.closest(FILTRES) === g) === i; });
@@ -309,6 +317,7 @@ function mesurer({ couche, marquer, derriere = null, gestesDerriere = null, ouvr
     const lignes = els.map(ligneDe);
     const lettres = k.replace(/[^a-zà-ÿ]/gi, '').length;
     if (els.length >= 3 && lettres >= 24 && / /.test(k) && /[a-zà-ÿ]{3,} [a-zà-ÿ]{2,} [a-zà-ÿ]{2,}/i.test(k) && !/\d/.test(k)) { signaler('D3', 'phrase:' + k.slice(0, 80), els, k); continue; }
+    if (articlesDistincts(els)) continue;   // le même titre ou prix sur deux articles de N° différents : deux articles, pas une carte redite
     const hors = els.filter((e, i) => !lignes[i]); const enLigne = els.filter((e, i) => lignes[i]);
     const enGrand = hors.some((e) => parseFloat(getComputedStyle(e).fontSize) >= 22);
     if (hors.length && enLigne.length && (lettres >= 12 || (enGrand && lettres >= 4))) signaler('D5', 'texte:' + k.slice(0, 80), els);
