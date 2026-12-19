@@ -343,6 +343,6 @@ html:root:root body .av3-tt .av3-tt-rangee { display: grid !important; grid-temp
   background: var(--n-plein, var(--n-v3-encre, #16181D)) !important; color: var(--n-plein-texte, var(--n-v3-surface, #fff)) !important; font-size: 15px !important; font-weight: 600 !important;
   cursor: pointer !important; transition: transform 120ms ease-out !important; -webkit-tap-highlight-color: transparent; }
 :root:root body .av3-tete .av3-tete-codes:active { transform: scale(.97) !important; }
-:root:root body .av3-colis-ic { color: var(--n-v3-gris, #8a8a90) !important; background: var(--n-v3-surface-2, rgb(127 127 127 / .12)) !important; border-radius: 10px !important; }
+:root:root body .av3-sans-photo[data-av-colis-ic] { color: var(--n-v3-gris, #8a8a90) !important; background: var(--n-v3-surface-2, rgb(127 127 127 / .12)) !important; border-radius: 10px !important; }
 @keyframes av3-tete-entre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { :root:root body .av3-tete { animation: av3-tete-fondu 160ms ease both; } @keyframes av3-tete-fondu { from { opacity: 0; } to { opacity: 1; } } }
