@@ -9,11 +9,11 @@
 //   · la paire de gestes (`GestesOffreVinted` : Refuser · Accepter, Proposer en discret ; Accepter DEMANDE toujours).
 // Affichage seul : aucune règle ici. Les montants viennent de l'écran (identité de l'offre : tx + offer_request_id).
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Glyphe, Pourquoi } from '../natif/index.js';
 import { comparaisonMinimum } from '../actionsClaires.js';
 
-const heure = (ts) => { const d = ts ? new Date(ts) : null; return d && Number.isFinite(d.getTime()) ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : ''; };
+const heure = (ts) => { const d = ts ? new Date(ts) : null; return d && Number.isFinite(d.getTime()) ? d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) : ''; };
 const ok = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
 
 export function CarteOffre({ qui = '', offre, affiche = null, mini = null, fmt, quand = null, plancher = null, gestes = null, attrs = null }) {

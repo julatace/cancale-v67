@@ -42,7 +42,7 @@ export default function VitesseEnvoi({ owner = '', maintenant = null }) {
         <ol className="vrm-ve-liste">
           {V.comptes.map((c) => (
             <li key={c.cle || '?'} className="vrm-ve-ligne" data-ve-compte={c.cle} data-ve-mediane={c.mediane == null ? '' : c.mediane} data-ve-n={c.n} data-ve-sans-date={c.sansDate}
-              title={c.moyenne != null ? `moyenne ${texteDuree(c.moyenne)}` : undefined}>
+              title={c.moyenne != null ? tr('ve17.moyenne', { d: texteDuree(c.moyenne) }) : undefined}>
               <span className="vrm-ve-nom">{c.nom || 'Compte'}</span>
               <span className="vrm-ve-val">{texteDuree(c.mediane)}</span>
               <span className="vrm-ve-piste" aria-hidden="true"><span style={{ width: `${c.mediane != null && max > 0 ? Math.max(3, (c.mediane / max) * 100) : 0}%` }}/></span>
@@ -70,9 +70,9 @@ export function LigneVitesse({ owner = '' }) {
   // Le widget de Ma semaine (classes de src/styles-ma-semaine.css) : rien de dessiné à part.
   return (
     <section className="vrm-ms-w is-large" data-ms-chiffre="vitesse" data-ve-semaine={V.tout.mediane}>
-      <span className="vrm-ms-l">Vitesse d’envoi</span>
+      <span className="vrm-ms-l">{tr('ve17.titre')}</span>
       <b className="vrm-ms-v">{texteDuree(V.tout.mediane)}</b>
-      <small className="vrm-ms-sous">médiane sur {JOURS_VITESSE} jours · {texteCouvertureVitesse(V.tout)}</small>
+      <small className="vrm-ms-sous">{tr('ve17.mediane', { j: JOURS_VITESSE, c: texteCouvertureVitesse(V.tout) })}</small>
     </section>
   );
 }

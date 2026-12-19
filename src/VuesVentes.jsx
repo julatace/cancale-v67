@@ -1,8 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { lireVues, ecrireVues, nettoyerVue, restaurerVue } from './vuesVentes.js';
 import './vues-ventes.css';
-import { tr } from './i18n/index.js';
-const periodeLisible = p => p ? [p.from,p.to].map(d=>d?new Date(d).toLocaleDateString('fr-FR'):'…').join(' → ') : '';
+import { tr, localeCourante } from './i18n/index.js';
+const periodeLisible = p => p ? [p.from,p.to].map(d=>d?new Date(d).toLocaleDateString(localeCourante()):'…').join(' → ') : '';
 const libelles = { all:'Toutes', pending:'À envoyer', done:'Terminées', cancelled:'Annulées', aexpedier:'À envoyer', transit:'En route', finalisees:'Finalisées', annulees:'Annulées' };
 export default function VuesVentes({ owner, plateforme, valeur, onAppliquer }) {
   const contexte = JSON.stringify([owner, plateforme]);

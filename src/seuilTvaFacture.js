@@ -30,6 +30,7 @@
 //   · un CA partiel est un MINIMUM : à 80 % ou au-delà, c'est une certitude
 //     (le vrai CA est au moins celui-là) ; en dessous, « au moins », sans alerte.
 import { jaugeSeuils, PROCHE_PCT } from './microEntreprise.js';
+import { localeCourante } from './i18n/index.js';
 
 export const ASSUJETTIS = ['normal', 'marge'];
 export { PROCHE_PCT };
@@ -72,7 +73,7 @@ export function alerteSeuilTva({ ligne, now = new Date(), activite = 'vente', re
 // La même source que le chiffre (§5 : « la phrase vient de la même source »).
 export function phrasesSeuilTva(a) {
   if (!a) return null;
-  const eur = (n) => `${Math.round(n).toLocaleString('fr-FR').replace(/ | /g, ' ')} €`;
+  const eur = (n) => `${Math.round(n).toLocaleString(localeCourante()).replace(/ | /g, ' ')} €`;
   switch (a.etat) {
     case 'proche': return { titre: `Tu factures sans TVA : ${String(Math.floor(a.pct)).replace('.', ',')} % du seuil.`, change: `Au-delà de ${eur(a.seuil)}, TVA dès le 1er janvier ${a.annee + 1}.` };
     case 'base_depasse': return { titre: `Seuil de TVA de ${eur(a.seuil)} dépassé.`, change: `Tu factures la TVA dès le 1er janvier ${a.annee + 1}.`, plus: `Au-delà de ${eur(a.majore)}, elle serait due le jour même.` };

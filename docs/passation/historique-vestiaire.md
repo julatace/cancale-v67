@@ -1047,7 +1047,7 @@ La page ne demande plus la liste « à expédier » (dernière lecture le 28 nov
 dite « Pas su · Vendue ». La règle lit maintenant l'état (`attendEnvoiLuVc`), la rangée est celle de Vinted, et le bordereau est
 imprimable. Récit, mesure et preuves : `docs/passation/2026-12-11-vestiaire-a-expedier.md`.
 
-## 16 déc. · « Le mail de confirmation d'envoi n'a pas mis à jour VRM » — ext. 5.677.0 (codée en 5.675, renumérotée à la fusion) (branche `claude/vestiaire-suivi-16dec`)
+## 16 déc. · « Le mail de confirmation d'envoi n'a pas mis à jour VRM » — ext. 5.708.0 (codée en 5.675, renumérotée aux fusions : 5.677, 5.682, puis 5.708 au-dessus de main 5.706) (branche `claude/vestiaire-suivi-16dec`)
 
 **La demande** (Julien, 16 déc.) : sur une vente Vestiaire, « le bordereau a bien été capté, l'annonce a bien été envoyée, mais
 ça n'a pas dû prendre en compte le numéro de suivi, et lorsque le mail de confirmation d'envoi est arrivé, ça n'a pas mis à jour
@@ -1078,7 +1078,7 @@ les formes MESURÉES le 11 déc. (`etat: 'ACTION_NEEDED'`, `sources: ['ventes']`
 même titre : seule celle de la réf sort » ; sur `origin/main` (git archive) 16 rouges ; `--prouve` 11/11 mutations tuées. Voisins
 verts : vestiaire-email, vestiaire-emails-autres, ventes-email-plateformes, colis-sortants, vestiaire-a-expedier, capture-vc-lbc,
 vc-ventes-lecture, vestiaire-partout, coherence, extension-zip, fonctions-api, mr-cp-acheteur, suivi-ventes-mr, quoi-de-neuf.
-**Geste de Julien** : installer la 5.677.0 ; pour la vente déjà coincée, ouvrir sur vestiairecollective.com « Mes ventes » puis
+**Geste de Julien** : installer la 5.708.0 (ou plus récente) ; pour la vente déjà coincée, ouvrir sur vestiairecollective.com « Mes ventes » puis
 CETTE vente (sa page de suivi) : la frise relue dit « envoi fait » et la vente passe envoyée ; sinon, ouvrir VRM : le passage du
 serveur lit son n° chez Chronopost (au plus toutes les 2 h). Si l'e-mail d'expédition apparaît « à vérifier » dans le journal des
 e-mails, envoyer à la session son sujet et la ligne où Vestiaire écrit la réf ou le n° de suivi.

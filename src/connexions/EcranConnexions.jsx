@@ -231,6 +231,9 @@ export function LigneConnexionsJournee({ comptesVinted, ecarte = () => false, on
     const inst = installerExtensionIci();
     return (
       <div className="cnx-journee cnx-journee-maj" role="status" data-cnx-journee={a.code} data-cnx-ver={vars.ver || ''} data-cnx-installer={vars.installer || ''}>
+        {/* (17 déc., sans-bordures-feuilles — revue « tout ») Seule dans la feuille Alertes, la carte n'avait qu'un bouton : UNE phrase
+            dit de quoi il s'agit (les deux versions restent sous « Pourquoi ? »). */}
+        <span className="cnx-journee-texte" data-cnx-maj-phrase="">{tr('cnx.journee.majPhrase')}</span>
         <Actions elements={[{ cle: 'maj', icone: <Icon name="sync" size={18}/>, libelle: tr('cnx.journee.maj'), onClick: () => ouvrir(inst.lien, inst.boutique), attrs: { 'data-cnx-maj': '' } }]}/>
         <Pourquoi attrs={{ 'data-cnx-maj-pourquoi': '' }}>{tr('cnx.journee.majPourquoi', vars)}</Pourquoi>
       </div>

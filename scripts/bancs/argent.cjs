@@ -165,13 +165,17 @@ const lireStats = (pg) => pg.evaluate(() => {
           const Qy = Object.fromEntries(tete.q.map((x) => [x.id, x]));
           const bento = Qy.vendu && Qy.recu && Qy.benefice && Qy.declarer
             && Qy.recu.y === Qy.benefice.y && Qy.vendu.y < Qy.recu.y && Qy.declarer.y > Qy.recu.y
-            && Qy.vendu.w > Qy.recu.w * 1.8 && Qy.declarer.w > Qy.recu.w * 1.8 && Qy.vendu.h >= Qy.recu.h;
+            && Qy.vendu.w > Qy.recu.w * 1.8 && Qy.declarer.w > Qy.recu.w * 1.8;
+          // (12 déc., chiffres-alignes) v4 (maquettes du 9 déc.) : « Vendu » est grand par sa LARGEUR (pleine ligne) ; la tuile « Reçu »
+          // porte sa note (« au jour du versement », « au moins ») et peut être plus haute — l'ancien `vendu.h >= recu.h` rougissait selon le jeu.
           dit(bento && tete.q.every((x) => x.h >= 44), `N7 ${T} : le Bento (Vendu en grand, Reçu · Bénéfice, À déclarer), ≥ 44 px`, JSON.stringify(tete.q.map((x) => [x.id, x.x, x.y, Math.round(x.w), Math.round(x.h)])));
           dit(!tete.deborde, `N7 ${T} : rien ne déborde`);
         } else {
           // (15 nov., maquette ORDINATEUR « Verre dépoli » validée) « Vendu » en affiche AU-DESSUS ; Reçu · Bénéfice · URSSAF sur UNE ligne.
           const Qo = Object.fromEntries(tete.q.map((x) => [x.id, x]));
-          dit(Qo.vendu && Qo.recu && Qo.benefice && Qo.declarer && Qo.vendu.y < Qo.recu.y && new Set([Qo.recu.y, Qo.benefice.y, Qo.declarer.y]).size === 1, `N7 ${T} : « Vendu » au-dessus, Reçu · Bénéfice · URSSAF sur une ligne`, JSON.stringify(tete.q.map((x) => [x.id, x.x, x.y])));
+          // (12 déc., chiffres-alignes) v4 à l'ordinateur (9 déc.) : « Vendu » en affiche au-dessus, Reçu · Bénéfice sur UNE ligne,
+          // l'URSSAF (« À déclarer ») en rangée pleine largeur dessous — l'ancienne maquette « Verre dépoli » les mettait à trois.
+          dit(Qo.vendu && Qo.recu && Qo.benefice && Qo.declarer && Qo.vendu.y < Qo.recu.y && Qo.recu.y === Qo.benefice.y && Qo.recu.x < Qo.benefice.x && Qo.declarer.y > Qo.recu.y, `N7 ${T} : « Vendu » au-dessus, Reçu · Bénéfice sur une ligne, URSSAF dessous`, JSON.stringify(tete.q.map((x) => [x.id, x.x, x.y])));
         }
         const longues = tete.resumes.filter((t) => t.split(/\s+/).length > 12);
         dit(!longues.length, `N7 ${T} : les phrases des replis font ≤ 12 mots`, longues.join(' ¦ '));
@@ -198,16 +202,17 @@ const lireStats = (pg) => pg.evaluate(() => {
           } else console.log(`·  N6 ${T} : pas de « Les dater » dans ce jeu (prévision « ${cp['prevision.carte']} ») — non jugé`);
         }
         await aller(pg, 'compta', 2600);
+        // (12 déc.) v4 au téléphone : Statistiques et Factures sont des pages d'Argent (le segment actif le dit) avec leur grand titre.
         await pg.locator('[data-argent-q="vendu"]').click();
         await pg.waitForTimeout(2200);
         const v = await pg.evaluate(() => ({ coupe: [...document.querySelectorAll('[data-argent-nav] [data-section], [data-argent-nav] [data-section] *')].filter((e) => e.scrollWidth > e.clientWidth + 1).length, stats: !!document.querySelector('[data-comparer-ligne]') || !!document.querySelector('.vrm-stats-vitrine'), on: (document.querySelector('[data-argent-nav] [aria-current="page"]') || { getAttribute: () => '' }).getAttribute('data-section'), h1: ([...document.querySelectorAll('.vrm-main h1')].find((e) => e.getClientRects().length) || {}).innerText }));
-        dit(v.stats && v.on === 'stats' && v.h1 === 'Argent' && !v.coupe, `N4 ${T} : Vendu ouvre Statistiques (dans Argent, aucun segment coupé)`, JSON.stringify(v));
+        dit(v.stats && v.on === 'stats' && v.h1 === (tel ? 'Statistiques' : 'Argent') && !v.coupe, `N4 ${T} : Vendu ouvre Statistiques (dans Argent, aucun segment coupé)`, JSON.stringify(v));
         await capture(pg, `stats-${scen}-${W}${sombre ? '-sombre' : '-clair'}`);
         // Factures, par son segment.
         await pg.locator('[data-argent-nav] [data-section="factures"]').click();
         await pg.waitForTimeout(2200);
         const f = await pg.evaluate(() => ({ on: (document.querySelector('[data-argent-nav] [aria-current="page"]') || { getAttribute: () => '' }).getAttribute('data-section'), fx: !!document.querySelector('[data-argent-vue="factures"]:not([hidden])'), coupe: [...document.querySelectorAll('[data-argent-nav] [data-section], [data-argent-nav] [data-section] *')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.innerText.trim()), h1: ([...document.querySelectorAll('.vrm-main h1')].find((e) => e.getClientRects().length) || {}).innerText }));
-        dit(f.on === 'factures' && f.fx && f.h1 === 'Argent' && !f.coupe.length, `N2 ${T} : le segment Factures (aucun segment coupé par ses actions)`, JSON.stringify(f));
+        dit(f.on === 'factures' && f.fx && f.h1 === (tel ? 'Factures' : 'Argent') && !f.coupe.length, `N2 ${T} : le segment Factures (aucun segment coupé par ses actions)`, JSON.stringify(f));
         await capture(pg, `factures-${scen}-${W}${sombre ? '-sombre' : '-clair'}`);
         // ── N5 : les anciens liens ──
         if (scen === SCEN[0]) {

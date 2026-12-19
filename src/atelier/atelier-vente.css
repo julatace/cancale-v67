@@ -430,10 +430,26 @@
   .stu-grave-pt.is-ici { box-shadow: inset 0 0 0 2px var(--n-encre); transform: scale(1.08); }
   .stu-passer { min-height: 44px; }
   .stu-passer-cale { height: 44px; }
+  /* (17 déc., studio-suite) Les poses vues, l'article pas encore rendu : la phrase qui dit qu'on range (jamais un écran muet). */
+  .stu-attente-range { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; font-size: 14px; color: var(--n-encre-2); }
+  .stu-attente-range i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--n-carte-2); border-top-color: var(--n-encre); animation: stu-tourne .8s linear infinite; }
+  /* La suite du dossier enregistré : la galerie (rond), « Préparer l'annonce » (le seul plein), « Plus tard » dessous. */
+  .stu-suite .stu-plus-tard { grid-column: 1 / -1; justify-self: center; padding: 0 16px; }
+  [data-atv-ordi="1"] .stu-suite { grid-template-columns: auto auto auto; }
+  [data-atv-ordi="1"] .stu-suite .stu-plus-tard { grid-column: auto; order: -1; }
+  /* « En préparation · N » : l'accueil du studio. */
+  .stu-prep { margin: 0 0 18px; }
+  .stu-prep-titre { margin: 0 4px 8px; font: 600 13px var(--n-police); color: var(--n-encre-2); }
+  .stu-prep-liste { margin-top: 0; }
+  .stu-prep-ligne .atv-ligne-txt b .atv-num { margin-right: 2px; }
+  .stu-prep-tout { display: block; margin: 4px auto 0; padding: 0 16px; }
 
   .stu-enregistre { display: grid; justify-items: center; text-align: center; gap: 4px; margin: 6px 0 18px; }
   .stu-fait-rond { animation: stu-estampe .42s cubic-bezier(.34, 1.56, .64, 1); }
   .stu-grille { margin-bottom: 18px; }
+  /* (17 déc., studio-suite) Au téléphone, 4 par rangée : le dossier, sa frise et la suite tiennent dans l'écran (rien coupé sous le pied). */
+  .stu-grille:not(.atv-grille-ligne) { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .stu-grille:not(.atv-grille-ligne) .atv-case { border-radius: 12px; }
   .stu-mini-plaque { position: absolute; right: 6px; bottom: 6px; padding: 2px 6px; border-radius: 6px; background: rgb(0 0 0 / .6); color: #fff; font: 700 11px var(--n-police); font-variant-numeric: tabular-nums; }
   .stu-vide-rond { background: var(--n-carte-2); color: var(--n-encre-2); }
 

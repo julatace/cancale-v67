@@ -72,8 +72,13 @@ function creer(R) {
     const dejaVus = new Set();
     const debutFin = (a, b) => CLE.test(a) && CLE.test(b) && /[._-]$/.test(a) && /^[._-]/.test(b) && /[A-Za-z0-9]/.test(a) && /[A-Za-z0-9]/.test(b);
     const plat = (n, acc) => { if (n && n.type === 'BinaryExpression' && n.operator === '+') { plat(n.left, acc); plat(n.right, acc); } else acc.push(n); return acc; };
+    // (17 déc., traductions) Une clé passée à `trOu('cle', 'français')` — ou à une enveloppe que le module DÉCLARE
+    // (`// francais-differe: repli dire, dit`) — porte son français dans le code : en français l'app ne lit pas le
+    // dictionnaire (src/i18n/index.js `trOu`), la clé n'a rien à faire au démarrage. Le premier argument est sauté.
+    const replis = new Set(['trOu', ...((/francais-differe:\s*repli\s+([\w ,]+)/.exec(src) || [])[1] || '').split(/[\s,]+/).filter(Boolean)]);
     const visiter = (n) => {
       if (!n || typeof n.type !== 'string') return;
+      if (n.type === 'CallExpression' && n.callee && n.callee.type === 'Identifier' && replis.has(n.callee.name) && n.arguments.length >= 2) { for (const x of n.arguments.slice(1)) visiter(x); return; }
       if (n.type === 'TemplateLiteral' && n.quasis.length >= 2) {
         const q0 = n.quasis[0], qz = n.quasis[n.quasis.length - 1], v = (q) => (q.value.cooked != null ? q.value.cooked : q.value.raw);
         if (debutFin(v(q0), v(qz))) { o.paires.add(v(q0) + '\u0000' + v(qz)); dejaVus.add(q0); dejaVus.add(qz); }

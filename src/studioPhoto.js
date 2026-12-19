@@ -23,12 +23,12 @@
 // Rien ne part chez un service : la photo reste dans le navigateur pendant le
 // calcul. Aucune route serveur n'est ajoutée (plafond des 12 fonctions).
 //
-// ⚠️ QUALITÉ NON MESURÉE SUR DE VRAIES CHAUSSURES : u2netp est un modèle de
-// « sujet saillant » léger. Sur un fond uni (ce que le cadre demande) il
-// détoure correctement ; ses bords restent doux. L'écran le dit et garde
+// (18 déc.) QUALITÉ MESURÉE sur un banc de photos libres (docs/passation/2026-12-18-sans-cle-detourage.md) :
+// u2netp est un modèle « sujet saillant » léger ; ses bords sont affinés (src/studioDetourage.js). L'écran garde
 // TOUJOURS la photo d'origine à côté : jamais un remplacement silencieux.
 
 import { modifierLigneCas } from './ligneCas.js';
+import { rendreSurFond } from './studioDetourage.js';
 export const ORT_VERSION = '1.22.0';
 export const ORT_BASE = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
 export const ORT_SCRIPT = `${ORT_BASE}ort.wasm.min.js`;
@@ -201,7 +201,24 @@ export const modifierStudio = async (base, cle, numero, changer) => {
 };
 
 // ── Détourage local ──────────────────────────────────────────────────────────
-let _ort = null, _session = null;
+// (18 déc., sans-cle-detourage) Le SEUL détourage de VRM (le service tiers à clé est retiré). Deux étages :
+//   1. `masqueLocal` : le modèle (ONNX, dans la page) rend un masque 0..1 à la taille de la photo ;
+//   2. `detourerSurFond` : bords affinés (src/studioDetourage.js : masque resserré, halo de l'ancien fond retiré)
+//      puis l'article posé sur SON fond (couleur ou SON image), ombre douce au choix ⇒ un JPEG. L'original reste.
+// Les modèles : `MODELES` (taille d'entrée, normalisation, sortie). `rapide` = u2netp (servi par VRM, 4,6 Mo).
+// `precis` n'est utilisé que si `MODELE_PRECIS` le désigne (voir docs/passation/2026-12-18-sans-cle-detourage.md :
+// le banc comparatif et ce qu'il faut pour le servir) ; il est alors gardé dans le cache du navigateur après le
+// premier téléchargement, et le rapide reste le secours (un échec du précis n'est jamais une photo perdue).
+const IMN = [[0.485, 0.456, 0.406], [0.229, 0.224, 0.225]];
+export const MODELES = Object.freeze({
+  rapide: { url: MODELE_URL, taille: MODELE_TAILLE, norm: IMN, sortie: 'minmax' },
+  precis: { url: '/modeles/isnet-general-use-q8.onnx', taille: 1024, norm: [[0.5, 0.5, 0.5], [1, 1, 1]], sortie: 'minmax' },
+});
+export const MODELE_PRECIS = false;   // ← vrai seulement une fois le modèle précis servi par VRM (décision de Julien)
+const CACHE_MODELES = 'vrm-modeles-v1';
+
+let _ort = null;
+const _sessions = {};
 const chargerOrt = () => {
   if (_ort) return _ort;
   _ort = new Promise((ok, ko) => {
@@ -220,55 +237,83 @@ const chargerOrt = () => {
   _ort.catch(() => { _ort = null; });   // un échec n'est pas définitif : le clic suivant réessaie
   return _ort;
 };
-const chargerSession = () => {
-  if (_session) return _session;
-  _session = chargerOrt().then(async (ort) => {
-    const r = await fetch(MODELE_URL);
-    if (!r.ok) throw new Error('modèle injoignable');
-    const buf = await r.arrayBuffer();
-    return ort.InferenceSession.create(buf, { executionProviders: ['wasm'] });
-  });
-  _session.catch(() => { _session = null; });
-  return _session;
+// Les octets d'un modèle : le cache du navigateur d'abord (un gros modèle ne se télécharge qu'UNE fois), sinon VRM.
+const octetsModele = async (url, garder) => {
+  let cache = null;
+  if (garder && typeof caches !== 'undefined') { try { cache = await caches.open(CACHE_MODELES); const r = await cache.match(url); if (r && r.ok) return await r.arrayBuffer(); } catch (_) { cache = null; } }
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('modèle injoignable');
+  if (cache) { try { await cache.put(url, r.clone()); } catch (_) {} }
+  return r.arrayBuffer();
+};
+const chargerSession = (cle) => {
+  if (_sessions[cle]) return _sessions[cle];
+  const m = MODELES[cle];
+  _sessions[cle] = chargerOrt().then(async (ort) => ort.InferenceSession.create(await octetsModele(m.url, cle !== 'rapide'), { executionProviders: ['wasm'] }));
+  _sessions[cle].catch(() => { delete _sessions[cle]; });
+  return _sessions[cle];
 };
 
-const MOY = [0.485, 0.456, 0.406], ECT = [0.229, 0.224, 0.225];
+const CALCUL_IMPOSSIBLE = 'calcul impossible dans ce navigateur';
+// Le masque du modèle `cle`, à la taille T × T (Float32 0..1).
+const masqueModele = async (im, cle) => {
+  const m = MODELES[cle];
+  const [session, ort] = await Promise.all([chargerSession(cle), chargerOrt()]);
+  const T = m.taille;
+  const cv = document.createElement('canvas'); cv.width = T; cv.height = T;
+  const cx = cv.getContext('2d', { willReadFrequently: true });
+  cx.drawImage(im, 0, 0, T, T);
+  const px = cx.getImageData(0, 0, T, T).data;
+  let max = 0; for (let i = 0; i < px.length; i += 4) { max = Math.max(max, px[i], px[i + 1], px[i + 2]); }
+  if (!max) max = 255;
+  const [MOY, ECT] = m.norm;
+  const n = T * T, entree = new Float32Array(3 * n);
+  for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) entree[c * n + i] = (px[i * 4 + c] / max - MOY[c]) / ECT[c];
+  const sortie = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', entree, [1, 3, T, T]) });
+  const pred = sortie[session.outputNames[0]].data;
+  const out = new Float32Array(n);
+  if (m.sortie === 'sigmoide') { for (let i = 0; i < n; i++) out[i] = 1 / (1 + Math.exp(-pred[i])); return { masque: out, T }; }
+  let mi = Infinity, ma = -Infinity; for (let i = 0; i < n; i++) { const v = pred[i]; if (v < mi) mi = v; if (v > ma) ma = v; }
+  const et = (ma - mi) || 1;
+  for (let i = 0; i < n; i++) out[i] = (pred[i] - mi) / et;
+  return { masque: out, T };
+};
 
-// Rend { ok:true, img } (PNG ou WebP AVEC transparence) ou { ok:false, raison }.
-export const detourerLocal = async (srcDataUrl, { largeur = 720 } = {}) => {
+// Le masque à la taille de sortie (w × h, ≤ `largeur`), agrandi en douceur par le canvas.
+// Rend { ok:true, im, masque, w, h, modele } ou { ok:false, raison }.
+export const masqueLocal = async (srcDataUrl, { largeur = 1200 } = {}) => {
   let im;
   try { im = await chargerImage(srcDataUrl); } catch (_) { return { ok: false, raison: 'photo illisible' }; }
-  let session, ort;
-  try { session = await chargerSession(); ort = await chargerOrt(); }
-  catch (e) { return { ok: false, raison: (e && e.message) || 'chargement impossible' }; }
+  let r = null, modele = '';
+  for (const cle of (MODELE_PRECIS ? ['precis', 'rapide'] : ['rapide'])) {
+    try { r = await masqueModele(im, cle); modele = cle; break; } catch (e) { r = { erreur: (e && e.message) || 'chargement impossible' }; }
+  }
+  if (!r || r.erreur) return { ok: false, raison: (r && r.erreur) || CALCUL_IMPOSSIBLE };
   try {
-    const T = MODELE_TAILLE;
-    const cv = document.createElement('canvas'); cv.width = T; cv.height = T;
-    const cx = cv.getContext('2d', { willReadFrequently: true });
-    cx.drawImage(im, 0, 0, T, T);
-    const px = cx.getImageData(0, 0, T, T).data;
-    let max = 0; for (let i = 0; i < px.length; i += 4) { max = Math.max(max, px[i], px[i + 1], px[i + 2]); }
-    if (!max) max = 255;
-    const n = T * T, entree = new Float32Array(3 * n);
-    for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) entree[c * n + i] = (px[i * 4 + c] / max - MOY[c]) / ECT[c];
-    const sortie = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', entree, [1, 3, T, T]) });
-    const pred = sortie[session.outputNames[0]].data;
-    let mi = Infinity, ma = -Infinity; for (let i = 0; i < n; i++) { const v = pred[i]; if (v < mi) mi = v; if (v > ma) ma = v; }
-    const et = (ma - mi) || 1;
-    const masque = cx.createImageData(T, T);
-    for (let i = 0; i < n; i++) { const a = Math.round(((pred[i] - mi) / et) * 255); masque.data[i * 4] = 255; masque.data[i * 4 + 1] = 255; masque.data[i * 4 + 2] = 255; masque.data[i * 4 + 3] = a; }
-    cx.putImageData(masque, 0, 0);
+    const T = r.T;
+    const petit = document.createElement('canvas'); petit.width = T; petit.height = T;
+    const pc = petit.getContext('2d', { willReadFrequently: true });
+    const md = pc.createImageData(T, T);
+    for (let i = 0; i < T * T; i++) { const v = Math.round(r.masque[i] * 255); md.data[i * 4] = v; md.data[i * 4 + 1] = v; md.data[i * 4 + 2] = v; md.data[i * 4 + 3] = 255; }
+    pc.putImageData(md, 0, 0);
     const w = Math.min(largeur, im.naturalWidth), h = Math.round(w * im.naturalHeight / im.naturalWidth);
-    const out = document.createElement('canvas'); out.width = w; out.height = h;
-    const ox = out.getContext('2d', { willReadFrequently: true });
-    ox.drawImage(cv, 0, 0, w, h);                    // le masque, agrandi
-    const alpha = ox.getImageData(0, 0, w, h).data;
-    ox.clearRect(0, 0, w, h); ox.drawImage(im, 0, 0, w, h);
-    const img = ox.getImageData(0, 0, w, h);
-    for (let i = 3; i < img.data.length; i += 4) img.data[i] = alpha[i];
-    ox.putImageData(img, 0, 0);
-    let url = out.toDataURL('image/webp', 0.9);
-    if (!/^data:image\/webp/.test(url)) url = out.toDataURL('image/png');   // Safari ancien : PNG
-    return { ok: true, img: url };
-  } catch (e) { return { ok: false, raison: 'calcul impossible dans ce navigateur' }; }
+    const grand = document.createElement('canvas'); grand.width = w; grand.height = h;
+    const gc = grand.getContext('2d', { willReadFrequently: true });
+    gc.imageSmoothingQuality = 'high';
+    gc.drawImage(petit, 0, 0, w, h);
+    const g = gc.getImageData(0, 0, w, h).data;
+    const masque = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) masque[i] = g[i * 4] / 255;
+    return { ok: true, im, masque, w, h, modele };
+  } catch (_) { return { ok: false, raison: CALCUL_IMPOSSIBLE }; }
+};
+
+// LE détourage du studio : la photo posée sur SON fond. Rend { ok:true, img (JPEG), modele } ou { ok:false, raison }.
+export const detourerSurFond = async (srcDataUrl, reglage, o = {}) => {
+  const m = await masqueLocal(srcDataUrl, o);
+  if (!m.ok) return m;
+  try {
+    const img = await rendreSurFond(m.im, m.masque, m.w, m.h, reglage);
+    return img ? { ok: true, img, modele: m.modele } : { ok: false, raison: CALCUL_IMPOSSIBLE };
+  } catch (_) { return { ok: false, raison: CALCUL_IMPOSSIBLE }; }
 };

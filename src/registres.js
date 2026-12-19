@@ -7,8 +7,9 @@
 // AUCUNE RÈGLE DE VENTE ICI (§5 « une seule règle par notion ») :
 //   · une RECETTE est une ligne de `ventesDeclarables` (App.jsx) — la règle du
 //     CA déclaré : finalisée, datée au jour du VERSEMENT pour Vinted et
-//     Vestiaire, de la vente pour Leboncoin, de la commande pour eBay ; eBay au
-//     montant REÇU (`montantRecuEbay`), Vestiaire seulement au montant sûr ;
+//     Vestiaire, de la vente pour Leboncoin, de la commande pour eBay ; eBay et
+//     Vestiaire au PRIX DE VENTE (`ca`, 18 déc., décision de Julien : frais et
+//     commission en charges, colonne « frais ») ;
 //     comptes exclus déjà dehors. Ce module RANGE ses lignes par période
 //     (`l.ym`, le mois que la règle leur donne) ; une vente « à dater » (sans
 //     date de versement) n'est dans AUCUNE période : elle est listée à part,
@@ -47,7 +48,7 @@
 // « encaissé » (§5).
 // ─────────────────────────────────────────────────────────────────────────────
 import { motsVendeur } from './profilVendeur.js';
-import { montantPropose } from './prixAchatPropose.js';
+import { montantAchat } from './prixAchatPropose.js';   // (12 déc., chiffres-alignes) le coût d'un achat, celui de « Dépensé »
 import { modePaiementLu, libellePaiement } from './modePaiement.js';
 import { jourParis, moisParis } from './dateParis.js';
 
@@ -98,6 +99,8 @@ const triChrono = (a, b) => (a.ts == null ? Infinity : a.ts) - (b.ts == null ? I
 // periode : 'AAAA' ou 'AAAA-MM'
 // numDe(id), compteDe(id) : le N° et le compte d'une vente PAR SON IDENTITÉ ('' inconnu)
 // manque  : ce qui n'a pas pu être lu (noms), dit à côté du total
+// (18 déc., B1) Le montant d'une recette = le CA de la ligne (`ca` posé par la règle pour eBay et Vestiaire, sinon `eur`).
+const caDe = (l) => (l && l.ca != null && Number.isFinite(Number(l.ca)) ? Number(l.ca) : Number(l && l.eur));
 export function livreDesRecettes({ decl, periode, numDe = () => '', compteDe = () => '', manque = [] } = {}) {
   if (!decl || !Array.isArray(decl.lignes) || !PERIODE_OK.test(String(periode || ''))) return null;
   const ligne = (l, montant, raison) => ({
@@ -121,7 +124,7 @@ export function livreDesRecettes({ decl, periode, numDe = () => '', compteDe = (
   const lignes = [], horsPeriode = [];
   for (const l of decl.lignes) {
     if (!l || !dansPeriode(l.ym, periode)) continue;
-    lignes.push(ligne(l, Number(l.eur), ''));
+    lignes.push(ligne(l, caDe(l), ''));
   }
   // Une vente dont l'argent ne se lit pas : une ligne SANS montant si sa date
   // tombe dans la période, sinon listée à part (jamais 0 €, jamais tue).
@@ -130,7 +133,7 @@ export function livreDesRecettes({ decl, periode, numDe = () => '', compteDe = (
     if (x.ts != null && Number.isFinite(x.ts)) { if (dansPeriode(ymLocal(x.ts), periode)) lignes.push(ligne(x, null, x.raison || 'montant pas lu')); }
     else horsPeriode.push({ ...ligne(x, null, x.raison || 'montant pas lu'), date: '' });
   }
-  for (const a of (decl.aDater || [])) if (a) horsPeriode.push({ ...ligne({ ...a, ts: null }, Number(a.eur), 'à dater'), date: '' });
+  for (const a of (decl.aDater || [])) if (a) horsPeriode.push({ ...ligne({ ...a, ts: null }, caDe(a), 'à dater'), date: '' });
   lignes.sort(triChrono);
   horsPeriode.sort((a, b) => String(a.plateforme).localeCompare(String(b.plateforme)) || String(a.id).localeCompare(String(b.id)));
   const total = lignes.reduce((s, l) => s + (l.montant == null ? 0 : Math.round(l.montant * 100)), 0) / 100;
@@ -195,21 +198,11 @@ export function registreDesAchats({ achats = null, hors = [], fiches = null, ven
     vus.add(id);
     const liees = tx ? (parTx.get(tx) || []) : [];
     const nums = liees.map((e) => String(e.numero == null ? '' : e.numero).trim()).filter(Boolean).sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
-    let montant = null, source = '', raison = '';
-    // (9 nov.) Le COÛT SAISI par lui : les prix d'achat des fiches reliées à CET
-    // achat par SON clic (`buyFromId`), tous présents ; sinon null (« vide »).
-    const saisisC = liees.map((e) => (lienGros(e) ? null : centimesTexte(e.buyPrice)));
-    const saisi = liees.length && saisisC.every((c) => c != null) ? saisisC.reduce((t, c) => t + c, 0) / 100 : null;
-    const m = montantPropose(o, tx ? ventilationDe(tx) : null);
-    if (m && m.source === 'recu') { montant = m.centimes / 100; source = 'recu'; }
-    else {
-      // Un prix posé par un achat en gros (`buyGros`) appartient à CET achat en
-      // gros (compté par son total) : jamais un « saisi » de cet achat Vinted.
-      const saisis = liees.map((e) => (lienGros(e) ? null : centimesTexte(e.buyPrice)));
-      if (liees.length && saisis.every((c) => c != null)) { montant = saisis.reduce((s, c) => s + c, 0) / 100; source = 'saisi'; }
-      else if (m) { montant = m.centimes / 100; source = 'article'; }
-      else raison = String((o.price && o.price.currency_code) || 'EUR').toUpperCase() !== 'EUR' ? 'autre devise' : 'prix pas lu';
-    }
+    // (12 déc., lot chiffres-alignes) LE montant d'un achat : `montantAchat` (src/prixAchatPropose.js) — reçu juste, sinon les
+    // prix SAISIS des fiches reliées par SON clic (`buyFromId`, jamais un prix d'achat en gros), sinon l'article seul. La même
+    // règle que « Dépensé » de l'écran Achats. `ventilationDe(tx, achat)` : l'appelant rend aussi le reçu d'un achat IMPORTÉ.
+    const vent = ventilationDe(tx, o);
+    let { montant, source, raison, saisi } = montantAchat(o, { ventilation: vent, liees });
     // (21 nov., lot relier-retires) Un remboursement PARTIEL lu (src/coutAchatNet.js, `_rembPartiel`, par SON n°) : seul le
     // RESTE est un achat ; le remboursé est dit sur la ligne (`rembourse`). Jamais sous 0.
     let rembourse = null;

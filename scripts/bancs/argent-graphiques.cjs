@@ -64,7 +64,9 @@ const FICHES = {
   '581003': { numero: '33', title: 'Baskets inventées 81003', buyPrice: '70' },
   '581006': { numero: '36', title: 'Baskets inventées 81006', buyPrice: '100000' },
   e34: { numero: '34', title: 'Paire inventée eBay 34', buyPrice: '60' },
-  e35: { numero: '35', title: 'Paire inventée eBay 35', buyPrice: '30' },
+  // (17 déc., bancs réparés) 31 et non 30 : avec 30, les achats du mois (45 + 70 + 60 + 30 = 205 €) tombaient par hasard sur les ventes
+  // d'atelier_sneak (120 + 85 = 205 €) — deux notions, un même nombre inventé : la fiction est corrigée, la règle G4 reste entière.
+  e35: { numero: '35', title: 'Paire inventée eBay 35', buyPrice: '31' },
 };
 function projette(row, select) {
   if (!select || select === '*') return row;
@@ -162,7 +164,7 @@ const lireVue = (pg) => pg.evaluate((RACINE) => {
   };
 }, RACINE);
 // « Reçu » (daté au VERSEMENT) est une autre notion que le vendu (daté à la VENTE) : il peut tomber sur le même nombre quand tout est
-// versé ; il est écarté de la comparaison (comme dans argent-par-site). « 0 € » (frais nuls, rien en attente) n'est pas un nombre redit.
+// versé ; il est écarté de la comparaison (comme dans argent-par-site). « 0 € » ou « 0,00 € » (frais nuls, rien en attente : le même zéro, écrit au centime) n'est pas un nombre redit.
 // La capture ENTIÈRE de l'écran : l'app défile dans son conteneur (une capture d'élément s'arrête au bas de l'écran) ⇒ la fenêtre est
 // agrandie à la hauteur du contenu le temps de la capture, puis remise.
 const captureEntiere = async (pg, T, fichier) => {
@@ -171,7 +173,7 @@ const captureEntiere = async (pg, T, fichier) => {
   await pg.screenshot({ path: fichier, fullPage: false }).catch(() => {});
   await pg.setViewportSize(T.vp); await pg.waitForTimeout(300);
 };
-const doublons = (L) => { const vus = new Map(); for (const x of L) if (x !== '0 €') vus.set(x, (vus.get(x) || 0) + 1); return [...vus].filter(([, n]) => n > 1).map(([x]) => x); };
+const doublons = (L) => { const vus = new Map(); for (const x of L) if (!/^0(?:,00)?\s?€$/.test(x.replace(/\u202f|\u00a0/g, ' ').trim())) vus.set(x, (vus.get(x) || 0) + 1); return [...vus].filter(([, n]) => n > 1).map(([x]) => x); };
 // Le total écrit : au centime, ou à l'euro quand il s'écrit sans centimes (au-delà de 1 000 €, la règle d'affichage d'Argent).
 const memeTotal = (G) => !!G && G.total !== '' && G.total === G.somme && G.ecritCents != null && (G.ecritCents === Number(G.total) || (!/,\d{2} €/.test(G.ecrit) && G.ecritCents === Math.round(Number(G.total) / 100) * 100));
 // La place des blocs, image par image, pendant le chargement (rien ne bouge : un bloc qui a paru garde sa place).

@@ -11,7 +11,7 @@
 //   déjà peint (aucun saut). Une lecture faite au RETOUR sur l'app (l'autre appareil vient de servir) peut l'ajouter.
 // · Masquer : « × » (ou balayer) ⇒ cette entrée-là ne revient plus sur cet appareil (`reprise_masquee`, local).
 import React from 'react';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 import { lireLigne, modifierLigne } from './ligneCas.js';
 import { LIGNE_REPRISE, CLE_APPAREIL, CLE_MASQUEE, formeAppareil, noterOuvert, aReprendre, cleMasquee } from './reprise.js';
 import { useEssentiel, useEcranMontre } from './AttenteEcran.jsx';
@@ -75,7 +75,7 @@ export function publierOuvert({ ecran, id }) {
 }
 
 const lireMasquee = () => { try { return localStorage.getItem(CLE_MASQUEE) || ''; } catch (_) { return ''; } };
-const heure = (ms) => { try { return new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+const heure = (ms) => { try { return new Date(ms).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
 
 // La rangée. `titreDe(id)` : le titre de la paire dans les données de CET appareil (par son N°), ou ''.
 // `onOuvrir(id)` : ouvre la fiche.

@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  UNE ANNONCE PUBLIÉE SANS LE FILIGRANE VRM (13 déc., lot sans-filigrane) — src/sansFiligrane.js
-//  Julien : « VRM le dit et propose un numéro ; la personne dit oui ou non ; elle peut attribuer ; si le 280 est
-//  déjà pris, VRM lui dit et lui propose autre chose ».
+//  UNE ANNONCE PUBLIÉE SANS LE FILIGRANE VRM — src/sansFiligrane.js
+//  17 déc., décision de Julien : « N° posé tout seul » (remplace la question du 13 déc.) : le N° neuf, sans rien demander ;
+//  SA réponse d'avant (un N° dit, encore libre) reste sa saisie. `verifierNumeroChoisi` (la règle d'un N° libre) est gardée.
 // ════════════════════════════════════════════════════════════════════════════
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,15 +32,16 @@ test('jamais un N° d’archive, jamais une saisie vide ou fausse', () => {
   assert.equal(verifierNumeroChoisi('12.5', opts).raison, 'format');
 });
 
-test('la décision : pas lue sans filigrane ⇒ le chemin d’avant ; sans réponse ⇒ on demande', () => {
+test('la décision : avec ou sans filigrane, sans réponse ⇒ le N° neuf, posé tout seul (jamais une question)', () => {
   assert.deepEqual(decisionSansFiligrane({ sans: false, ...opts }), { action: 'neuf' });
-  assert.deepEqual(decisionSansFiligrane({ sans: true, ...opts }), { action: 'demander', refuse: '' });
+  assert.deepEqual(decisionSansFiligrane({ sans: true, ...opts }), { action: 'neuf' });
+  assert.deepEqual(decisionSansFiligrane({ sans: true, reponse: { choix: 'non', at: 'x' }, ...opts }), { action: 'neuf' });
 });
 
-test('SON oui pose le N° s’il est encore libre ; pris entre-temps ⇒ redemandé en le disant', () => {
+test('SA réponse d’avant (« oui, le 290 ») reste sa saisie si le N° est libre ; pris entre-temps ⇒ le N° neuf, rien demandé', () => {
   assert.deepEqual(decisionSansFiligrane({ sans: true, reponse: reponseOui('290'), ...opts }), { action: 'poser', numero: '290' });
-  assert.deepEqual(decisionSansFiligrane({ sans: true, reponse: reponseOui('280'), ...opts }), { action: 'demander', refuse: '280' });
-  assert.deepEqual(decisionSansFiligrane({ sans: true, reponse: { choix: 'non', at: 'x' }, ...opts }), { action: 'demander', refuse: '' });
+  assert.deepEqual(decisionSansFiligrane({ sans: true, reponse: reponseOui('280'), ...opts }), { action: 'neuf' });
+  assert.deepEqual(decisionSansFiligrane({ sans: true, reponse: reponseOui('B230'), ...opts }), { action: 'neuf' });
 });
 
 test('la réponse rangée, synchronisée', () => {

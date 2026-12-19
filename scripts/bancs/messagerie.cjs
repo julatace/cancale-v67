@@ -210,6 +210,9 @@ const PONT = ({ version, filExt, fils }) => {
 async function rendre(b, { version, tel = false, lignes = rows, offresKO = false, filsEnPlus = {} }) {
   const vp = tel ? { width: 390, height: 844 } : { width: 1512, height: 950 };
   const ctx = await b.newContext({ viewport: vp, ...(tel ? { isMobile: true, hasTouch: true } : {}) });
+  // (18 déc., train) Aussi au niveau du CONTEXTE : une requête d'image partie hors de la page (worker, service worker) n'était pas
+  // retenue par `pg.route` et joignait images1.vinted.net en CI (garde réseau rouge). Même règle : rien ne sort.
+  await ctx.route(/^https?:\/\/[^/]*vinted\.net\//i, (r) => r.abort());
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   const execs = [];

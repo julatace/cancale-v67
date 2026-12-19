@@ -209,10 +209,10 @@ async function audit(M, bavard) {
     'PhotoVide : case 56 × 56, icône, nom lu « Pas de photo », aucun mot dedans', pv);
   dit(/border-radius:12px/.test(rendre(h(M.PhotoVide, { taille: 40 }))) && /border-radius:14px/.test(pv), 'PhotoVide : rayon 14 (12 sous 44 px)');
   const ep = rendre(h(M.EtatPanne, { quoi: 'Le porte-monnaie Vinted', raison: 'Vinted a refusé la lecture (429).', onReessayer: () => {} }));
-  dit((ep.match(/<button/g) || []).length === 1 && /Réessayer/.test(ep) && /Le porte-monnaie Vinted : pas su pour l’instant\./.test(ep) && /429/.test(ep) && /role="status"/.test(ep),
-    'EtatPanne : la phrase « pas su », la raison, UN bouton « Réessayer »', ep);
+  dit((ep.match(/<button/g) || []).length === 1 && /Réessayer/.test(ep) && /Le porte-monnaie Vinted : chargement impossible\./.test(ep) && /429/.test(ep) && /role="status"/.test(ep),
+    'EtatPanne : la phrase « chargement impossible » (17 déc., textes-audit), la raison, UN bouton « Réessayer »', ep);
   const ep2 = rendre(h(M.EtatPanne, { quoi: 'Les ventes' }));
-  dit(!/<button/.test(ep2) && /La lecture n’a pas répondu\./.test(ep2), 'EtatPanne sans onReessayer : aucun bouton, une raison par défaut', ep2);
+  dit(!/<button/.test(ep2) && /Le serveur n’a pas répondu\./.test(ep2), 'EtatPanne sans onReessayer : aucun bouton, une raison par défaut', ep2);
   dit(!/0,00/.test(ep + ep2), 'EtatPanne n\'écrit jamais « 0,00 € »');
   const cr = rendre(h(M.ChampRecherche, { valeur: 'nike', onChange: () => {} }));
   dit(/type="search"/.test(cr) && /data-champ-recherche-effacer/.test(cr) && /aria-label="Effacer la recherche"/.test(cr) && /value="nike"/.test(cr), 'ChampRecherche : la croix d\'effacement quand il y a du texte', cr);

@@ -194,4 +194,12 @@ export default {
   "fd.sites.publierSur": "Auf {site} einstellen",
   "fd.col.date": "Datum",
   "fd.col.geste": "Aktion",
+  // (18 déc., publier-relier-gestes) carte « Acheté … ? » et « En file »
+  "fd.carteAchat.question": "Für {prix} am {date} gekauft?",
+  "fd.carteAchat.questionSansPrix": "Am {date} gekauft?",
+  "fd.carteAchat.questionCourt": "Ist es dieser Kauf?",
+  "fd.carteAchat.oui": "Es ist derselbe",
+  "fd.carteAchat.autre": "Anderer Kauf",
+  "fd.enFile.attente": "In Warteschlange · startet bei offenem Computer",
+  "fd.enFile.pris": "Läuft auf dem Computer",
 };

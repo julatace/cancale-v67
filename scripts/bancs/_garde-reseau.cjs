@@ -120,6 +120,15 @@ function surveiller(ctx, cartes) {
     ctx.route((u) => PROD.test(u.hostname) && !carteDe(cartes, u.hostname), (r) => { noter('production', r.request().url()); if (process.env.BANC_GARDE_TRACE) { const q = r.request(); let fr = ''; try { fr = q.frame().url(); } catch (_) { fr = 'sw?'; } console.log('GARDE', q.method(), q.resourceType(), fr, q.url().slice(0, 200)); } return r.abort('blockedbyclient'); }).catch(() => {});
   } catch (_) {}
   try {
+    // (18 déc., train) LES PHOTOS DES SITES DEMANDÉES PAR LE SERVICE WORKER. Depuis « hors-ligne-pareil » (public/sw.js,
+    // `estPhotoGardable`), une image vinted.net / ebayimg.com / vestiairecollective.com / img.leboncoin.fr affichée par la page
+    // est refaite PAR LE SERVICE WORKER : ce `fetch` ne passe pas par les routes de la PAGE (`pg.route`) d'un banc, et la
+    // CI le voyait joindre le vrai hôte (offres-objectif, messagerie : garde rouge). Coupée ici, au niveau du contexte — comme
+    // en local, où la règle de résolution de Chromium la fait échouer ; une route du banc posée sur le contexte passe avant.
+    const HOTES_PHOTOS = /^(?:[a-z0-9-]+\.)*(?:vinted\.net|ebayimg\.com|vestiairecollective\.com)$|^img\.leboncoin\.fr$/;
+    ctx.route((u) => HOTES_PHOTOS.test(u.hostname) && !carteDe(cartes, u.hostname), (r) => r.abort('blockedbyclient')).catch(() => {});
+  } catch (_) {}
+  try {
     // (28 nov., ext. 5.460) LA VÉRIFICATION ANTI-ROBOT DE LA CONNEXION DE L'EXTENSION, SERVIE ICI. Le formulaire de
     // connexion (vrm-badge.js, popup.js) pose en cadre `https://vrm.center/verif-extension.html`, qui charge Turnstile chez
     // Cloudflare. Tout test ou banc qui ouvre le panneau pas connecté demandait donc la production (CI rouge, PR #1461).

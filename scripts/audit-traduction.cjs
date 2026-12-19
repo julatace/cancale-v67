@@ -27,6 +27,9 @@
 //  `--prouve` : chaque mutation doit rendre l'audit ROUGE.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+// (18 déc., B6) Le choix de la langue est caché au lancement (src/i18n/index.js `choixLangueOuvert`) : ce contrôle juge les
+// cinq langues, il ouvre le crochet de banc (le verrou lui-même : scripts/audit-langue-lancement.cjs).
+globalThis.__vrmBancLangues = true;
 const fs = require('fs'), path = require('path'), os = require('os');
 const { spawnSync } = require('child_process');
 const { pathToFileURL } = require('url');
@@ -197,6 +200,10 @@ async function principal() {
   dit(!plurielsKo.length, 'D4 chaque pluriel porte `one` et `other`', plurielsKo);
   const vidFr = cles.filter((k) => formes(fr[k]).some((x) => typeof x !== 'string' || !x.length));
   dit(!vidFr.length, 'D6 fr : aucune valeur vide', vidFr);
+  // D14 (18 déc., revue de lancement B6) « à dater » traduit « to date » voulait dire « cumulé à ce jour » : le vendeur
+  // croyait son total complet. En anglais, « to date » ne se dit qu'en « up to date » (« no payment date » sinon).
+  const toDate = Object.entries(D.en || {}).filter(([, v]) => formes(v).some((x) => /\bto[\s-]date\b/i.test(String(x).replace(/\bup[\s-]to[\s-]date\b/gi, '')))).map(([k]) => k);
+  dit(!toDate.length, 'D14 en : jamais « to date » (hors « up to date ») — « à dater » se dit « no payment date »', toDate);
   try {
     const P = await import(pathToFileURL(path.join(R, 'api', '_lib', 'plan-regle.js')).href);
     dit(fr['accueil.offre.solo.phrase'] === P.OFFRES.solo.phrase && fr['accueil.offre.pro.phrase'] === P.OFFRES.pro.phrase,
@@ -381,6 +388,8 @@ async function principal() {
     { prefixe: 'lotachat.geste.', fichiers: ['src/natif/ecrans/DiviserAchat.jsx'], valeurs: () => propDans('src/achatDivise.js', null, 'geste'), source: 'l’historique de src/achatDivise.js' },
     // Les codes de l'extension, ramenés à leur liste blanche (sinon « autre ») par src/connexions/connexions.js.
     { prefixe: 'cnx.arret.', fichiers: ['src/connexions/connexions.js'], valeurs: () => ({ vals: (valeursDe('src/connexions/connexions.js', 'ARRETS') || [null]).concat('autre'), ko: [] }), source: 'ARRETS (src/connexions/connexions.js), et « autre »' },
+    // (16 déc., lot compte-pro-siret) « Tout renseigner » : la liste fermée GESTES_TOUT (src/compteProSiret.js).
+    { prefixe: 'cps.tout.geste.', fichiers: ['src/CompteProSiret.jsx'], valeurs: () => ({ vals: valeursDe('src/compteProSiret.js', 'GESTES_TOUT'), ko: [] }), source: 'GESTES_TOUT (src/compteProSiret.js)' },
     { prefixe: 'cnx.sante.', fichiers: ['src/connexions/connexions.js'], valeurs: () => ({ vals: (valeursDe('src/connexions/connexions.js', 'SANTES') || [null]).filter((v) => v !== 'ok').concat('autre'), ko: [] }), source: 'SANTES (src/connexions/connexions.js) sauf « ok », et « autre »' },
   ];
   const absDom = [], koDom = [];

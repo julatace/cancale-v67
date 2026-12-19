@@ -19,7 +19,7 @@ export default {
   "acc.raison.onglet": "nessuna scheda del sito è aperta su questo account",
   "acc.raison.serveur": "VRM non risponde per ora",
   "acc.raison.pasSu": "VRM non sa se è partito",
-  "acc.raison.inconnu": "qualcosa l’ha bloccato",
+  "acc.raison.inconnu": "errore sconosciuto: riprova",
 
   "acc.geste.horsligne": "Torna online, poi riprova ›",
   "acc.geste.reseau": "Controlla la connessione, poi riprova ›",
@@ -167,7 +167,7 @@ export default {
   "acc.connexion.qr.avant": "Questo dispositivo viene collegato al tuo account VRM.",
   "acc.connexion.qr.pas": "La tua password non viene condivisa.",
   "acc.connexion.qr.apres": "Dispositivo collegato",
-  "acc.connexion.qr.ensuite": "aprire La mia giornata",
+  "acc.connexion.qr.ensuite": "aprire «Oggi»",
 
   "acc.fiches.fusion.avant": "Le due schede diventano una sola, con quanto elencato sopra.",
   "acc.fiches.fusion.pas": "Nessun N° viene riassegnato o eliminato.",

@@ -14,7 +14,7 @@
 // CE QUI NE PART PAS, et le fichier LISEZMOI le dit :
 //   · les PDF de bordereau, pièces jointes d'e-mails, HTML bruts, transactions
 //     brutes (lourds, ils se retéléchargent) : leur RÉSUMÉ part (id, date, `meta`) ;
-//   · les jetons et clés (Vinted, eBay, widget, Photoroom, téléphones) : un
+//   · les jetons et clés (Vinted, eBay, widget, téléphones, anciennes clés de services) : un
 //     fichier téléchargé ne doit jamais pouvoir ouvrir un compte ;
 //   · l'identité des AUTRES (le parrain, les filleuls) : seulement des nombres.
 // ⚠️ CHAQUE lecture porte `owner=eq.<lui>` (ou, sous le propriétaire neutre /
@@ -184,7 +184,7 @@ export function lisezMoi(maintenant = Date.now()) {
     '',
     'Ce qui ne figure pas ici, exprès :',
     ' - les PDF de bordereau et les pièces jointes : ils se retéléchargent depuis la plateforme ou ton e-mail ;',
-    ' - les jetons et clés de connexion (Vinted, eBay, widget, Photoroom, téléphones) : un fichier ne doit jamais pouvoir ouvrir un compte ;',
+    ' - les jetons et clés de connexion (Vinted, eBay, widget, téléphones, anciennes clés de services) : un fichier ne doit jamais pouvoir ouvrir un compte ;',
     ' - l’identité des autres personnes (parrain, filleuls) : seulement des nombres.',
     '',
     'Pour corriger ou supprimer : Paramètres → Mon compte. Pour toute question : l’adresse de contact des mentions légales (vrm.center/legal/mentions-legales.html).',

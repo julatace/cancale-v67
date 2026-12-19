@@ -73,7 +73,9 @@ const mesure = () => {
     suggestions: f && f.querySelector('[data-fr-suggestions]') ? Number(f.querySelector('[data-fr-suggestions]').getAttribute('data-fr-suggestions')) : 0,
     meilleure: !!(f && f.querySelector('[data-fr-meilleure] [data-fr-relier]')), egalite: !!(f && f.querySelector('[data-la-egalite]')),
     raison: ((f && f.querySelector('[data-fr-meilleure] [data-fr-raison]')) || { textContent: '' }).textContent.trim(),
-    tous: f && f.querySelector('[data-fr-tous]') ? Number(f.querySelector('[data-fr-tous]').getAttribute('data-fr-tous')) : -1, recherche: !!(f && f.querySelector('[data-fr-recherche]')),
+    // (18 déc., relier-achat-suggestions) avec des suggestions, la liste attend « Voir tout » (son nombre, sa recherche derrière).
+    tous: f && f.querySelector('[data-fr-tous]') ? Number(f.querySelector('[data-fr-tous]').getAttribute('data-fr-tous')) : (f && f.querySelector('[data-fr-voir-tout]') ? Number(f.querySelector('[data-fr-voir-tout]').getAttribute('data-fr-voir-tout')) : -1),
+    recherche: !!(f && (f.querySelector('[data-fr-recherche]') || f.querySelector('[data-fr-voir-tout]'))),
     relierH: rel.length ? Math.min(...rel.map((b) => Math.round(R(b).height))) : 0, petits, oui: !!document.querySelector('[data-la-oui]'),
     deborde: boite ? [...boite.querySelectorAll('.n-fr-rangee, .n-fr-cible')].filter(vis).some((e) => R(e).right > R(boite).right + 1) : true, debordePage: document.documentElement.scrollWidth - innerWidth };
 };
@@ -96,10 +98,10 @@ const ouvrirRangee = async (pg, i) => {
     }
     const ar = await pg.evaluate(() => { const b = document.querySelector('[data-vn-v4-achat="arelier"]'); if (!b) return false; (b.querySelector('button') || b).click(); return true; });
     if (!ar) return 0;
-    return (await attendre(pg, () => !!document.querySelector('[data-fr-feuille][data-fr-charge="1"] [data-fr-tous]'), 12000)) ? 2 : 0;
+    return (await attendre(pg, () => !!document.querySelector('[data-fr-feuille][data-fr-charge="1"] :is([data-fr-tous], [data-fr-voir-tout])'), 12000)) ? 2 : 0;
   }
   await pg.evaluate((i) => { const r = [...document.querySelectorAll('[data-vt-relier="libre"]')].filter((e) => e.getClientRects().length)[i]; if (r) { r.scrollIntoView({ block: 'center' }); r.click(); } }, i);
-  return (await attendre(pg, () => !!document.querySelector('[data-fr-feuille][data-fr-charge="1"] [data-fr-tous]'), 12000)) ? 1 : 0;
+  return (await attendre(pg, () => !!document.querySelector('[data-fr-feuille][data-fr-charge="1"] :is([data-fr-tous], [data-fr-voir-tout])'), 12000)) ? 1 : 0;
 };
 const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data-vn-v4-retour]').first().click({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(500); } };
 
@@ -179,6 +181,8 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
         }
         if (!vuR && m.tous > 1) {
           vuR = true;
+          await pg.locator('[data-fr-voir-tout]').click({ timeout: 1500 }).catch(() => {});
+          await pg.waitForTimeout(300);
           await pg.locator('[data-fr-recherche]').fill('zzzz introuvable');
           await pg.waitForTimeout(300);
           const v = await pg.evaluate(() => !!document.querySelector('[data-fr-vide]'));
@@ -228,7 +232,7 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
           if (!it) { await A.pg.keyboard.press('Escape').catch(() => {}); await A.pg.waitForTimeout(150); continue; }
           // Un achat sans article vendu APRÈS lui n'a rien à proposer (juste) : on referme et on prend le suivant.
           await attendre(A.pg, () => !!document.querySelector('[data-fr-feuille="article"][data-fr-charge="1"]'), 15000);
-          if (await A.pg.evaluate(() => !!document.querySelector('[data-fr-tous] [data-fr-relier]'))) ouvert = true;
+          if (await A.pg.evaluate(() => !!document.querySelector('[data-fr-tous] [data-fr-relier], [data-fr-suggestions] [data-fr-relier]'))) ouvert = true;
           else { await A.pg.locator('[data-relier-fermer]').first().click().catch(() => {}); await A.pg.waitForTimeout(400); }
         }
       }
@@ -237,7 +241,7 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
         await attendre(A.pg, () => !!document.querySelector('[data-fr-feuille="article"][data-fr-charge="1"]'), 15000);
         await A.pg.waitForTimeout(600);
         // Série : un achat sans article vendu APRÈS lui n'a rien à proposer (« Rien d'autre à relier », juste) ⇒ « Passer ».
-        for (let k = 0; k < 20 && await A.pg.evaluate(() => !document.querySelector('[data-fr-tous] [data-fr-relier]') && !!document.querySelector('[data-la-passer]')); k++) {
+        for (let k = 0; k < 20 && await A.pg.evaluate(() => !document.querySelector('[data-fr-tous] [data-fr-relier], [data-fr-suggestions] [data-fr-relier]') && !!document.querySelector('[data-la-passer]')); k++) {
           await A.pg.locator('[data-la-passer]').click(); await A.pg.waitForTimeout(500);
         }
         const m = await A.pg.evaluate(mesure);

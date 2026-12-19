@@ -13,11 +13,11 @@
 //     pendant une vérification réelle.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { phraseARelier, verifRelie } from './relierCompte.js';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 
 const RELIRE_MS = 60e3;
-const heure = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''; };
-const jour = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
+const heure = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) : ''; };
+const jour = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
 const initiale = (s) => (String(s || '?').trim()[0] || '?').toUpperCase();
 
 export const IconeHorloge = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>;

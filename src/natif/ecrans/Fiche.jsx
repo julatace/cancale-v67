@@ -18,13 +18,14 @@
 // VUE PURE : elle ne lit aucune donnée et ne porte aucune règle — elle dessine l'objet de `articleFiche`
 // (src/ficheProduit.js) et les gestes que lui passe `FichePaire.jsx`. Aucun style en ligne : src/natif/fiche.css.
 import React from 'react';
-import { PagePoussee, Groupe, Rangee, Plaque, Bouton, BoutonIcone, Feuille, Photos, Herite, Glyphe, useOrdinateur } from '../index.js';
+import { PagePoussee, Groupe, Rangee, Plaque, Bouton, BoutonIcone, Feuille, Photos, Herite, Glyphe, useContenuLarge } from '../index.js';
 import { poserZoneMessages, retirerZoneMessages } from '../zoneMessages.js';
 import '../fiche.css';
 import { EtatSite, etatVisuelSite } from '../../plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) l'état d'un site dit par un mot et un point
 import { GroupeV4, RangV4, FeuilleV4, LettreSite, IcoV4, useCssAnnoncesV4 } from './AnnoncesV4.jsx';   // (10 déc.) sa feuille v4 à l'ouverture (budget de vitesse)
 import { DuoCases, titreTaille, VignetteV4 } from '../v4.jsx';
 import { AvatarCompte } from '../CompteV4.jsx';
+import { IconeV3 } from '../v3.jsx';   // (17 déc.) le « ⋯ » de la fiche, le même que celui de la vente ouverte
 import BoutonRelie from '../BoutonRelie.jsx';   // (1er déc.) « Relié » en vert
 import '../encre-tableaux.css';
 import Puce from '../Puce.jsx';   // (29 nov., idees-29) les puces de marge de la calculette du prix mini
@@ -59,8 +60,11 @@ export default function Fiche(props) {
   return pret ? <FicheDessinee {...props}/> : null;
 }
 function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', libelleRetour = '', onRetour, attrs = null, textes: T, rendre, portes = {}, edition = null, setEdition, calculMini = null,
-  contexteBarre = '', publierSur = null, plein = null, proposition = null, ligneAction = null, gestes = [], rares = [], histoire = null, achatRelie = null, blocs = {}, sansNumero = '', suiteEtat = null }) {
-  const ordi = useOrdinateur();
+  contexteBarre = '', publierSur = null, plein = null, proposition = null, ligneAction = null, gestes = [], rares = [], histoire = null, achatRelie = null, blocs = {}, sansNumero = '', suiteEtat = null,
+  carteAchat = null, relierAchatVide = null, enFile = null, textesFile = null }) {
+  // (17 déc., audit tablette T3) Deux colonnes seulement quand la place y est (≥ 1024 px, src/coque.js MQ_CONTENU_LARGE) ; de 744 à
+  // 1023 px la coque est celle de l'ordinateur (la fiche s'ouvre à droite de la barre latérale, fiche.css) avec la colonne unique.
+  const ordi = useContenuLarge();
   const [grand, setGrand] = React.useState(null);        // l'indice de la photo montrée en plein écran
   const [menu, setMenu] = React.useState(false);         // « Choisir une action »
   const [toutHist, setToutHist] = React.useState(false);
@@ -186,6 +190,11 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               {achatRelie.recu ? <Bouton variante="texte" taille="compact" className="nf-lien" onClick={achatRelie.onRecu} attrs={{ 'data-fd-recu': achatRelie.tx }}>{T.recu}</Bouton> : null}
               <Bouton variante="texte" ton="ambre" taille="compact" className="nf-lien" onClick={achatRelie.onDelier} attrs={{ 'data-fd-delier': achatRelie.tx, 'data-fd-achat-relie': achatRelie.tx }}>{T.delier}</Bouton>
             </div> : null}
+            {/* (17 déc., lot lots-achetes) Le même bloc à l'ordinateur (sous « Relié ») : « Lot de 4 · Nike — Case 3 › », « Prix d'achat — compté dans le lot ». */}
+            {achatRelie && achatRelie.lot ? <Groupe className="nf-lot" attrs={{ 'data-fd-lot': achatRelie.lot.tx }}>
+              <Rangee titre={achatRelie.lot.nom} valeur={achatRelie.lot.caseTexte || null} fin={achatRelie.lot.onVoir ? 'chevron' : null} onClick={achatRelie.lot.onVoir || null} attrs={{ 'data-fd-lot-voir': achatRelie.lot.tx }}/>
+              <Rangee titre={achatRelie.lot.prixLibelle} valeur={achatRelie.lot.prixTexte} attrs={{ 'data-fd-lot-prix': '' }}/>
+            </Groupe> : null}
             {tous.length > HISTOIRE_REPLIEE || blocs.toutVoir ? <span className="nf-tout"><Bouton variante="texte" onClick={() => setToutHist((x) => !x)} attrs={{ 'data-fd-tout-voir': '', 'aria-expanded': toutHist ? 'true' : 'false' }}>{toutHist ? T.replier : T.toutVoir}</Bouton></span> : null}
           </section> : null}
           {histoire && toutHist && blocs.toutVoir ? <Herite attrs={{ 'data-fiche-plus': '' }}>{blocs.toutVoir}</Herite> : null}
@@ -229,8 +238,23 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
   // (10 déc.) Le détail d'une LIGNE (la place « contexte » et ses gestes, src/DansFiche.jsx) : à l'écran de la fiche v4
   // du téléphone, il est DANS le corps (touchée depuis un colis, une vente, un retrait, on le voit) — jamais derrière « Plus ».
   const v4Tel = !ordi && !!(A || sans);
+  // (18 déc., publier-relier-gestes n°5) « Acheté 38 € le 9 déc. ? » · « C'est le même » : la proposition « très probable » d'une
+  // annonce sans achat (posée par FichePaire) ; SON toucher relie. « Autre achat » ouvre la feuille « Relier ».
+  const blocCarteAchat = carteAchat ? <div className="nf-carte-achat" {...(carteAchat.attrs || {})}>
+    <div className="nf-carte-achat-tete">
+      <span className="nf-carte-achat-photo"><VignetteV4 src={carteAchat.photo || ''} taille={44} rayon={10}/></span>
+      <span className="nf-carte-achat-txt"><b className="nf-carte-achat-q" data-fd-carte-question="">{carteAchat.question}</b>{carteAchat.titre ? <span className="nf-carte-achat-titre">{carteAchat.titre}</span> : null}</span>
+    </div>
+    <div className="nf-carte-achat-gestes">
+      <Bouton variante="teinte" onClick={carteAchat.onOui} attrs={{ 'data-fd-carte-oui': '' }}>{carteAchat.oui}</Bouton>
+      {carteAchat.onAutre ? <Bouton variante="texte" onClick={carteAchat.onAutre} attrs={{ 'data-fd-carte-autre': '' }}>{carteAchat.autre}</Bouton> : null}
+    </div>
+  </div> : null;
+  // (18 déc., n°3) Une publication qui attend dans la file pour ce site : le mot, jamais un second « Publier ».
+  const motFile = (site) => (enFile && enFile[site] && textesFile ? textesFile[enFile[site]] || textesFile.attente : '');
   const blocLigne = <>{blocs.contexte || null}{blocs.actions || null}</>;
   const blocContexte = <>
+          {!v4Tel ? blocCarteAchat : null}
           {proposition ? <Groupe titre={T.achatPropose} attrs={{ 'data-fd-action-contexte': '' }}>
             <Rangee vignette={rendre.vignette(proposition.photo)} titre={proposition.titre} lignes={2} sousTitre={proposition.sous} attrs={proposition.attrs}/>
             {proposition.onAutre ? <Rangee titre={T.autreAchat} fin="chevron" onClick={proposition.onAutre} attrs={{ 'data-fd-relier-autre': '' }}/> : null}
@@ -275,7 +299,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
                   <span role="cell" className="nf-c-num nf-c-fav" data-nf-vide={Number.isFinite(s.favoris) ? undefined : '1'}><span className="nf-coeur" aria-hidden="true">♡</span>{nb(s.favoris)}</span>
                   <span role="cell" className="nf-c-date" data-nf-vide={s.date != null ? undefined : '1'} data-fiche-site-date={s.date != null ? s.dateSorte : undefined}>{s.date != null ? <><span className="nf-date-long">{T.dateSite(s)}</span><span className="nf-date-court">{T.date(s.date)}</span></> : '—'}</span>
                   <span role="cell" className="nf-c-etat"><span className="nf-etat-ligne"><span className="nf-etat-site" data-nf-ton={s.etat}>{etatVisuelSite(s.etat) ? <EtatSite site={s.site} etat={s.etat} mot={T.etatSite(s)} avecMarque={false}/> : T.etatSite(s)}</span>{s.etat === 'pas-su' ? <span className="nf-raison nf-etat-raison">{T.raisonSite(s)}</span> : null}</span>
-                    {s.publier && publierSur ? <span className="nf-geste"><Bouton variante="teinte" onClick={() => publierSur(s.site)} attrs={{ 'data-fiche-publier-sur': s.site, 'aria-label': T.publierSur(s.site) }}>{T.publier}</Bouton></span> : null}</span>
+                    {s.publier && publierSur && motFile(s.site) ? <span className="nf-geste nf-en-file" data-fiche-en-file={s.site}>{motFile(s.site)}</span>
+                      : s.publier && publierSur ? <span className="nf-geste"><Bouton variante="teinte" onClick={() => publierSur(s.site)} attrs={{ 'data-fiche-publier-sur': s.site, 'aria-label': T.publierSur(s.site) }}>{T.publier}</Bouton></span> : null}</span>
                 </Tag>;
               })}
             </div> : <p className="nf-vide">{T.aucunSite}</p>}
@@ -344,7 +369,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
     const achatVente = !A && sans && sans.contexte !== 'achat' && sans.achatVente ? sans.achatVente : null;
     const rondsV4 = <span className="n-v4f-ronds">
       <BoutonIcone className="n-v4f-rond" libelle={T.partager} icone={<IcoV4 nom="partager" taille={18}/>} onClick={partager} indisponible={!partager} attrs={{ 'data-fd-v4-partager': '' }}/>
-      <BoutonIcone className="n-v4f-rond" libelle={T.choisirAction} icone={<IcoV4 nom="plus3" taille={18}/>} onClick={() => setV4Plus(true)} attrs={{ 'aria-haspopup': 'dialog', 'data-fd-actions-ouvrir': '', 'data-fd-v4-plus': '' }}/>
+      <BoutonIcone className="n-v4f-rond" libelle={T.choisirAction} icone={<IconeV3 nom="points" taille={18}/>} onClick={() => setV4Plus(true)} attrs={{ 'aria-haspopup': 'dialog', 'data-fd-actions-ouvrir': '', 'data-fd-v4-plus': '' }}/>
     </span>;
     return (
       <PagePoussee ouverte titre="" libelleRetour={libelleRetour} onRetour={onRetour} className="n-fiche n-v4f" attrs={{ 'aria-label': [marque, modele].filter(Boolean).join(' ') || titre, ...(attrs || {}) }} actions={rondsV4}>
@@ -357,7 +382,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
             <div className="n-v4f-tete-t">
               <h2 className="n-v4f-titre" data-fd-titre="">{modele}</h2>
               {sousT ? <p className="n-v4f-sous" data-fd-v4-sous="">{sousT}</p> : null}
-              {blocs.relie ? <div data-fd-relie-par="">{blocs.relie}</div> : null}
+              {/* (17 déc., argent-fiche-achats) La plaque à côté dit déjà le N° : la ligne « relié par … » ne le redit pas seul (`plaqueVisible`). */}
+              {blocs.relie ? <div data-fd-relie-par="">{React.isValidElement(blocs.relie) ? React.cloneElement(blocs.relie, { plaqueVisible: true }) : blocs.relie}</div> : null}
             </div>
             {A ? <span className="n-v4f-plaque" data-fiche-grand-num=""><Plaque numero={A.num} doublon={A.double} grand/></span>
               : sansNumero ? <span className="n-v4f-plaque" data-fiche-grand-num="" data-fiche-sans-num="">{sansNumero}</span> : null}
@@ -365,14 +391,24 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
           {blocs.alerte || null}
           <DuoCases attrs={{ 'data-fd-v4-cases': '' }} cases={[
             { cle: 'prix', libelle: T.casePrix, valeur: prixF ? (suDe(prixF, prixV) ? prixV : null) : prixLigne, onClick: prixF && prixPorte ? () => toucherFait(prixF) : null, attrs: prixF ? attrsFait(prixF, suDe(prixF, prixV), prixPorte) : null },
-            { cle: 'achat', libelle: T.caseAchat, valeur: achatF ? (suDe(achatF, achatV) ? achatV : null) : (achatLigne || (achatVente ? achatVente.prix : null)), ...(achatVente && achatVente.sous !== undefined ? { sous: achatVente.sous } : {}), onClick: achatF && porteDe(achatF) ? () => { if (porteDe(achatF) === 'achat') setEdition('achat'); ouvrirV4('infos'); } : null, attrs: achatF ? attrsFait(achatF, suDe(achatF, achatV), porteDe(achatF)) : null },
+            { cle: 'achat', libelle: T.caseAchat, valeur: achatF ? (suDe(achatF, achatV) ? achatV : null) : (achatLigne || (achatVente ? achatVente.prix : null)), ...(achatVente && achatVente.sous !== undefined ? { sous: achatVente.sous } : {}), onClick: achatF && relierAchatVide && !suDe(achatF, achatV) ? relierAchatVide : achatF && porteDe(achatF) ? () => { if (porteDe(achatF) === 'achat') setEdition('achat'); ouvrirV4('infos'); } : null, attrs: achatF ? { ...attrsFait(achatF, suDe(achatF, achatV), porteDe(achatF)), ...(relierAchatVide && !suDe(achatF, achatV) ? { 'data-fd-achat-relier': '' } : {}) } : null },
           ]}/>
+          {blocCarteAchat}
+          {/* (17 déc., lot lots-achetes ; maquette) L'achat relié est un LOT (par identité, src/lotsAchetes.js `lotDeLArticle`) : « Lot de 4 · Nike —
+              Case 3 › » ouvre le suivi du lot dans Achats ; « Prix d'achat — compté dans le lot » (le prix du lot n'est jamais divisé). Textes
+              passés tout traduits par la coque (src/App.jsx). */}
+          {achatRelie && achatRelie.lot ? <GroupeV4 attrs={{ 'data-fd-lot': achatRelie.lot.tx }}>
+            <RangV4 t={achatRelie.lot.nom} val={achatRelie.lot.caseTexte || null} onClick={achatRelie.lot.onVoir || null} attrs={{ 'data-fd-lot-voir': achatRelie.lot.tx }}/>
+            <RangV4 t={achatRelie.lot.prixLibelle} val={achatRelie.lot.prixTexte} fin="none" attrs={{ 'data-fd-lot-prix': '' }}/>
+          </GroupeV4> : null}
           {rangees.length ? <GroupeV4 attrs={{ 'data-fd-sites': rangees.length, 'data-fiche-sites': rangees.length }}>
             {rangees.map((s, i) => {
-              const publier = s.publier && publierSur;
+              const fileMot = s.publier && publierSur ? motFile(s.site) : '';
+              const publier = s.publier && publierSur && !fileMot;
               const lead = s.compte ? <AvatarCompte compte={{ login: s.compte, site: s.site }} taille={30}/> : <LettreSite site={s.site}/>;
-              return <RangV4 key={s.site + i} av={lead} t={s.compte ? T.site(s.site) + ' · ' + s.compte : T.site(s.site)}
-                val={publier ? <span className="n-v4f-publier">{T.publier}</span> : (etatVisuelSite(s.etat) ? <EtatSite site={s.site} etat={s.etat} mot={T.etatSite(s)} avecMarque={false}/> : T.etatSite(s))}
+              // (17 déc., argent-fiche-achats) Le site, puis le compte ENTIER sur sa ligne (« atelier_sneak… » était coupé par l'état à droite).
+              return <RangV4 key={s.site + i} av={lead} t={s.compte ? <span className="n-v4f-site-t" aria-label={T.site(s.site) + ' · ' + s.compte}><span aria-hidden="true">{T.site(s.site)}</span><small aria-hidden="true" data-fd-site-compte="">{s.compte}</small></span> : T.site(s.site)}
+                val={fileMot ? <span className="n-v4f-en-file" data-fiche-en-file={s.site}>{fileMot}</span> : publier ? <span className="n-v4f-publier">{T.publier}</span> : (etatVisuelSite(s.etat) ? <EtatSite site={s.site} etat={s.etat} mot={T.etatSite(s)} avecMarque={false}/> : T.etatSite(s))}
                 onClick={publier ? () => publierSur(s.site) : s.lien ? () => { try { window.open(s.lien, '_blank', 'noopener'); } catch (_) { /* rien */ } } : null}
                 attrs={{ 'data-fiche-site': s.site, 'data-fiche-site-etat': s.etat, ...(publier ? { 'data-fiche-publier-sur': s.site } : {}), ...(s.lien ? { 'data-fiche-site-lien': '' } : {}) }}/>;
             })}
@@ -403,7 +439,9 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
   }
 
   return (
-    <PagePoussee ouverte titre={titreBarre} libelleRetour={libelleRetour} onRetour={onRetour} className="n-fiche" attrs={attrs}>
+    // (17 déc., tablette — relecture) Le N° est sur la PLAQUE de la photo : la barre ne le réécrit pas (le même nombre ne s'écrit jamais
+    // deux fois sur un écran, CLAUDE.md §7). Sans plaque (fiche sans N°), la barre garde son titre ; le lecteur d'écran garde un nom.
+    <PagePoussee ouverte titre={A && A.num ? '' : titreBarre} libelleRetour={libelleRetour} onRetour={onRetour} className="n-fiche" attrs={{ 'aria-label': titreBarre || titre || undefined, ...(attrs || {}) }}>
       <div className="nf-messages" ref={zone} data-fiche-messages=""/>
       <div className="nf" data-nf-ordi={ordi ? '1' : undefined} data-nf-titre-long={typeof titre === 'string' && titre.length > 70 ? '1' : undefined}>
         {A || sans ? galerie : null}
@@ -419,7 +457,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               {etat && etat.pourquoi && T.pourquoi ? <Bouton variante="texte" className="nf-pourquoi" onClick={() => setPourquoi((v) => !v)} attrs={{ 'aria-expanded': pourquoi ? 'true' : 'false', 'data-fd-pourquoi': etat.pourquoi }}>{T.pourquoi}</Bouton> : null}
             </div>
             {/* (16 déc., <pourquoi-regle>) « N° 117 · relié par le filigrane de la photo » : ce qui a relié l'annonce à son N°. */}
-            {blocs.relie ? <div data-fd-relie-par="">{blocs.relie}</div> : null}
+            {/* (17 déc.) Sur la photo, la plaque dit déjà le N° : la ligne ne le redit pas seule (`plaqueVisible`, comme la fiche v4). */}
+            {blocs.relie ? <div data-fd-relie-par="">{A && React.isValidElement(blocs.relie) ? React.cloneElement(blocs.relie, { plaqueVisible: true }) : blocs.relie}</div> : null}
             {/* (24 nov., vente-mail-annonce) La raison du « pas su », UNE fois, sur demande — gris clair, jamais orange. */}
             {etat && etat.pourquoi && pourquoi ? <p className="nf-pourquoi-texte" data-fd-pourquoi-texte="">{T.raison(etat.pourquoi)}</p> : null}
           </header> : null}

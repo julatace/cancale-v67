@@ -9,7 +9,7 @@
 // Un bouton éteint ne cache RIEN et n'envoie RIEN : le toucher ne fait que dire la raison (lecteur d'écran compris).
 // Tout ce qui part passe par `envoyerGeste` (src/agir/porte.js) ⇒ la file `cmd_dist_*` exécutée par l'extension.
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Bouton, Feuille, Glyphe } from '../natif/index.js';
 import { phraseSuivi, suiviTermine } from './suivi.js';
 import { usePeutAgir, useCompteAgir, envoyerGeste, useSuiviCommande, agirOuPanneau, useFaitsAgir as useFaitsAgirA, envoyerSerie as envoyerSerieA, agirMaintenant as agirMaintenantA, faitsAgir as faitsAgirA, useJugerCibles as useJugerCiblesA } from './porte.js';
@@ -159,7 +159,7 @@ const ICONE_TON = { file: 'clock', ok: 'check', doute: 'alert', echec: 'close' }
 export const MOTS_BEAUX = { 'agir.suivi.attente': 'beau.file', 'agir.suivi.attend': 'beau.attend', 'agir.suivi.pris': 'beau.pris', 'agir.suivi.fait': 'beau.envoye',
   'agir.suivi.refuse': 'beau.echec', 'agir.suivi.refuseSans': 'beau.echec', 'agir.suivi.incertain': 'beau.doute', 'agir.suivi.perimee': 'beau.perime',
   'agir.suivi.annulee': 'beau.annule', 'agir.suivi.passu': 'beau.passu' };
-const heureCourte = (ms) => { const d = Number(ms) > 0 ? new Date(Number(ms)) : null; return d && Number.isFinite(d.getTime()) ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : ''; };
+const heureCourte = (ms) => { const d = Number(ms) > 0 ? new Date(Number(ms)) : null; return d && Number.isFinite(d.getTime()) ? d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) : ''; };
 const PhraseRetourDiff = lazySur(() => import('../retourAction/RetoursAction.jsx').then((m) => ({ default: m.PhraseRetour })));
 export function etatCourt(vue, cles = null) {
   const p = phraseSuivi(vue);
@@ -302,7 +302,7 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
   );
 }
 
-export const eur = (n) => { const x = Number(n); return Number.isFinite(x) ? x.toLocaleString(undefined, { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(x) ? 0 : 2 }) : '—'; };
+export const eur = (n) => { const x = Number(n); return Number.isFinite(x) ? x.toLocaleString(localeCourante(), { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(x) ? 0 : 2 }) : '—'; };
 
 // Les gestes d'une offre Vinted reçue (5.135 → file 5.436) : Accepter vend la paire ⇒ SA confirmation (§2.10) ;
 // Refuser part en un toucher ; Proposer N € seulement quand N vient de SON prix mini (`contreOffreMini`).
@@ -392,6 +392,9 @@ export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, 
         <BoutonAgir {...base} par="file" variante="teinte" className="vrm-mp-refuser" onClick={() => partir('refuser', ids)} attrs={{ 'data-agir-refuser': '' }}>{tr('agir.offre.refuser')}</BoutonAgir>
         <BoutonAgir {...base} geste="accepter" decrit={vOffre.ok ? '' : decrit} par="file" variante="plein" className="vrm-mp-accepter" icone={<Glyphe nom="check" taille={17}/>} onClick={enCours ? undefined : () => setConfirmer(true)} attrs={{ 'data-agir-accepter': String(prix), ...(ecartPct != null ? { 'data-agir-ecart': String(ecartPct) } : {}), ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}>{tr('agir.offre.accepter', { prix: eur(prix) })}</BoutonAgir>
       </div>}
+      {/* (16 déc., repris de #2031) Gestes éteints par la porte (extension pas à jour, pas connectée…) ⇒ UNE ligne SUR la carte
+          dit pourquoi : la raison du champ de réponse est en bas de l'écran, loin des boutons gris (banc messages-justes). */}
+      {!fini && !vOffre.ok ? <p className="vrm-mp-offre-raison" data-agir-offre-raison={vOffre.raison || 'passu'}><PasConnectee verdict={vOffre}/></p> : null}
       {/* (30 nov., 5.472 `contreoffrepage`) La contre-offre : CETTE offre (`oid`), son prix VU (`vuC`), l'article, SA confirmation du
           chiffre sous la garde — l'extension relit le fil, tape SON prix, touche « Proposer », la VOIT partie. */}
       {!fini && (vContre.ok || vOffre.ok) ? <GesteContreOffre site="vinted" compte={compte} offre={prix} affiche={affiche} plancher={plancher} decrit={decrit}

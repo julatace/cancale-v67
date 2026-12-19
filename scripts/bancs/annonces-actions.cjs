@@ -80,7 +80,9 @@ const lignes = (etat) => {
   const mnt = Math.floor(Date.now() / 1000); const frais = { 9120: 60, 9121: 50 };
   const i111 = ITEMS_111.map((x) => ((x.id === 9102 && etat.sans9102) || (x.id === 9110 && etat.sans9110) ? { ...x, is_closed: true } : x)).map((x) => (frais[x.id] ? { ...x, created_at_ts: mnt - frais[x.id] } : x));
   return [
-    { id: 'main', data: MAIN },
+    { id: 'main', data: etat.repub ? { ...MAIN, vrm_repub_main: etat.repub, vrm_cle_marque: { v: 1, cle: 'cd'.repeat(32), at: auj.toISOString() } } : MAIN },
+    // (18 déc.) la nouvelle 9120 porte la marque invisible des photos de 9102 : l'identité qui la retrouve seule.
+    ...(etat.marque ? [{ id: 'photo_marque_111', data: { type: 'photo_marques', payload: { version: 1, marques: { 9120: 'k4343' } } } }] : []),
     { id: 'harvest_111_listings', data: { capturedAt: auj.toISOString(), payload: { items: i111, pagination: { total_entries: i111.length } } } },
     { id: 'harvest_222_listings', data: { capturedAt: auj.toISOString(), payload: { items: ITEMS_222, pagination: { total_entries: ITEMS_222.length } } } },
     { id: 'vinted_brouillon_9201', data: { id: '9201', uid: '111', titre: 'Nike Air Max 1 dark teal', prix: 65, nPhotos: 4, etat: 'brouillon' } },
@@ -192,10 +194,20 @@ const articles = (pg) => pg.evaluate(() => { const vus = new Set(); return [...d
     etat: x.getAttribute('data-ad-etat') || x.getAttribute('data-tt-statut-ligne') || '', coche: x.getAttribute('data-eg-coche') || x.getAttribute('data-tt-coche') || '0', grise: x.getAttribute('data-ad-grise') === '1', numero: x.getAttribute('data-eg-numero') || '' };
 }); });
 // (9 déc., v4 — maquettes 03/24) Le filtre de compte du téléphone : rond Filtres → « Compte » → le compte ('' = tous les comptes).
+// (18 déc., train #2226) Depuis #2156 (annonces-filtres), la feuille « Filtrer » porte le Compte en PUCES (`data-af-compte`, choix
+// multiple, `aria-pressed`) et la rangée « Compte » n'y est plus : on décoche tout, on coche le compte voulu ('' = aucun = tous),
+// puis « Voir » ferme la feuille. Le chemin change ; ce qui est jugé ensuite (les rangées montrées, leur compte) ne change pas.
 const choisirCompte = async (pg, cle) => {
   await geste(pg, true, '[data-ad-v4-rond-filtres]');
-  await geste(pg, true, '[data-ad-v4-r="compte"]');
-  await geste(pg, true, `[data-ad-v4-compte-choix="${cle}"]`);
+  if (await pg.locator('[data-ad-v4-r="compte"]:visible').count()) {
+    await geste(pg, true, '[data-ad-v4-r="compte"]');
+    await geste(pg, true, `[data-ad-v4-compte-choix="${cle}"]`);
+  } else {
+    await pg.locator('[data-af-compte]:visible').first().waitFor({ timeout: 10000 }).catch(() => {});
+    for (let k = 0; k < 6; k++) { const on = pg.locator('[data-af-compte][aria-pressed="true"]:visible'); if (!(await on.count())) break; await geste(pg, true, '[data-af-compte][aria-pressed="true"]'); }
+    if (cle) await geste(pg, true, `[data-af-compte="${cle}"]`);
+    await geste(pg, true, '[data-ad-v4-voir]');
+  }
   await pg.waitForTimeout(800); };
 // Le segment montré (`[data-eg-ecran][data-eg-etat]`) : un toucher pendant le calcul de l'écran peut se perdre — attendu, un 2ᵉ au plus (§6.5).
 const segment = async (pg, tel, e) => { for (let k = 0; k < 2; k++) { await geste(pg, tel, `[data-eg-segment="${e}"]`);
@@ -246,7 +258,11 @@ const selection = async (pg, tel, k, ids) => {
 };
 const choisir = async (pg, tel, k) => { await geste(pg, tel, `[data-choix-republier-option="${k}"]`); await pg.waitForTimeout(400); };
 // La confirmation d'un geste : un dialogue visible qui n'est PAS la feuille du choix.
-const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].find((x) => x.getClientRects().length && !x.closest('[data-choix-republier]') && !x.querySelector('[data-choix-republier]'));
+// (18 déc., train #2226) Depuis #2171 (republier-simple), SA confirmation est le 2ᵉ écran de la MÊME feuille que le choix
+// (`data-rs-ecran="confirmer"`, « Oui, republier » `data-rs-confirmer-ok`, « Retour » `data-rs-retour`) : elle compte comme la
+// confirmation ; l'écran « choix » ne compte toujours pas.
+const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].find((x) => { if (!x.getClientRects().length) return false;
+  const c = x.closest('[data-choix-republier]') || x.querySelector('[data-choix-republier]'); return !c || (c.getAttribute('data-rs-ecran') === 'confirmer' && !!c.querySelector('[data-rs-confirmer-ok]')); });
 
 (async () => {
   let b;
@@ -257,7 +273,7 @@ const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], 
         const T = `${vp.width}${sombre ? ' sombre' : ' clair'}`, tel = vp.width < 600;
         const nomF = (x) => path.join(SHOTS, `annonces-actions-${vp.width}-${sombre ? 'sombre' : 'clair'}-${x}.png`);
         console.log(`── ${T}`);
-        const etat = { sans9102: false, sans9110: false };
+        const etat = { sans9102: false, sans9110: false, repub: null, marque: false };
         const { ctx, pg, errs } = await contexte(b, vp, sombre, etat);
         const ecrits = []; pg.on('request', (r) => { if (r.method() !== 'GET' && /\/rest\/v1\//.test(r.url())) ecrits.push(r.url() + ' ' + (r.postData() || '').slice(0, 300)); });
         try {
@@ -330,8 +346,11 @@ const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], 
             const conf = await pg.evaluate(`(() => { const d = (${dialogueHorsChoix.toString()})(); return d ? d.innerText.replace(/\\s+/g, ' ').slice(0, 160) : ''; })()`);
             await pg.screenshot({ path: nomF('confirmer') });
             dit(/2/.test(conf) && ecrituresDe(ecrits) === avant && (await pg.evaluate(() => window.__envois.length)) === 0, `R ${T} lancer demande SA confirmation (« · 2 ») — rien n’est parti avant`, conf);
-            const annuler = pg.locator('[role="dialog"]:visible:not([data-choix-republier]) button, [role="alertdialog"]:visible button').first();
-            await annuler.click().catch(() => {}); await pg.waitForTimeout(800);
+            // (18 déc.) la confirmation dans la feuille du choix (#2171) : « Retour » puis la feuille fermée ; sinon l'ancienne boîte.
+            if (await pg.locator('[data-rs-retour]:visible').count()) { await geste(pg, tel, '[data-rs-retour]'); await fermerChoix(pg, tel); }
+            else { const annuler = pg.locator('[role="dialog"]:visible:not([data-choix-republier]) button, [role="alertdialog"]:visible button').first();
+              await annuler.click().catch(() => {}); }
+            await pg.waitForTimeout(800);
             dit(ecrituresDe(ecrits) === avant && (await pg.evaluate(() => window.__envois.length)) === 0, `R ${T} « Annuler » ⇒ rien n’est parti`, ecrits.slice(-3).join(' | '));
             // A — « Remettre en ligne » : seuls les brouillons se cochent.
             await reouvrirAnnonces(pg);
@@ -347,6 +366,7 @@ const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], 
             l = await lancer(pg, tel, 'enLigne');
             dit(M['9201'] && M['9201'].coche === '1' && !!l && !l.off, `A ${T} un brouillon ⇒ « Remettre en ligne » se coche et se lance`, JSON.stringify({ a: M['9201'], l }));
             // M — « Republier à la main » : deux comptes permis (une paire à la fois, chacune avec son compte).
+            etat.repub = { 9102: { uid: '111', num: '42', titre: 'Salomon XT-6 blanc taille 40', domain: 'www.vinted.fr', at: new Date(Date.now() - 10 * 60000).toISOString(), photosAt: new Date(Date.now() - 9 * 60000).toISOString(), marquees: true, marqueId: 4343, idMax: 9110, supp: { voie: 'moi', at: new Date(Date.now() - 8 * 60000).toISOString() } } };
             await reouvrirAnnonces(pg);
             await ecranMontre(pg);
             await segment(pg, tel, 'enligne');
@@ -359,28 +379,34 @@ const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], 
             await selection(pg, tel, 'recreer', ['9102']);
             await geste(pg, tel, '[data-eg-lancer="recreer"]');
             await lireChoix(pg);
+            // Le suivi (photos chez lui, l'ancienne supprimée par lui) posé comme l'app le range : la clé `vrm_repub_main` et SON
+            // évènement de sauvegarde (la page est déjà ouverte : la ligne `main` relue plus tard ne suffit pas).
+            await pg.evaluate((r) => { try { localStorage.setItem('vrm_repub_main', JSON.stringify(r)); window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k: 'vrm_repub_main' } })); } catch (_) {} }, etat.repub);
+            await pg.waitForTimeout(300);
             await choisir(pg, tel, 'main');
-            // (26 nov.) La feuille « à la main » est un GUIDE par étapes (src/ecrans/Republier.jsx `RepublierALaMain` : Photos ·
-            // Supprimer · Créer · Fini, `[data-rg-etapes]`, `[data-main-aller]`) : les champs à copier vivent dans l'étape qui les montre.
-            await pg.waitForSelector('[data-rg-etapes]', { timeout: 8000 }).catch(() => {});
+            // (18 déc., écran simple) La feuille « à la main » : trois pas prouvés (photos · supprime l'ancienne · publie la
+            // nouvelle). Le banc part d'un suivi où ses photos sont chez lui et l'ancienne supprimée par lui (SON « C'est fait ») :
+            // le pas 3 montre « Titre, description, prix » à copier. Puis la nouvelle se RETROUVE SEULE par la marque de ses photos :
+            // aucune liste « relier » (Julien : « ça ne doit même pas me proposer une annonce à relier »).
+            await pg.waitForSelector('[data-repub-main="9102"]', { timeout: 8000 }).catch(() => {});
             for (let i = 0; i < 20; i++) { if (!(await pg.$('[data-main-lecture]'))) break; await pg.waitForTimeout(200); }
-            const etapes = String(await pg.getAttribute('[data-rg-etapes]', 'data-rg-etapes').catch(() => '') || '').split(',').filter(Boolean);
             const photosN = await pg.getAttribute('[data-main-photos]', 'data-main-photos').catch(() => null);
-            for (const k of etapes) { await geste(pg, tel, `[data-main-aller="${k}"]`); if (await pg.locator('[data-main-champ="titre"]:visible').count()) break; }
+            await pg.waitForSelector('[data-rgs="3"]', { timeout: 10000 }).catch(() => {});
+            if (await pg.$('[data-rgs-textes]')) await pg.$eval('[data-rgs-textes]', (d) => { d.open = true; }).catch(() => {});
+            await pg.waitForTimeout(300);
             const champs = await pg.$$eval('[data-main-champ]', (x) => Object.fromEntries(x.filter((e) => e.getClientRects().length).map((e) => [e.getAttribute('data-main-champ'), e.textContent])));
             dit(/Salomon XT-6/.test(champs.titre || '') && /boîte d’origine/.test(champs.description || champs.desc || '') && /49/.test(champs.prix || ''), `M ${T} titre, description et prix prêts à copier (le coffre de CETTE annonce)`, JSON.stringify(Object.keys(champs)));
-            dit(await pg.locator('[data-main-copier]:visible').count() >= 3 && photosN === '2', `M ${T} boutons « Copier » et les 2 photos du coffre`, JSON.stringify({ etapes, photosN }));
-            if (etapes.length) await geste(pg, tel, `[data-main-aller="${etapes[etapes.length - 1]}"]`);
+            dit(await pg.locator('[data-main-copier]:visible').count() >= 3 && photosN === '2', `M ${T} boutons « Copier » et les 2 photos du coffre`, JSON.stringify({ pas: await pg.getAttribute('[data-rgs]', 'data-rgs').catch(() => null), photosN }));
             const [pop] = await Promise.all([pg.context().waitForEvent('page', { timeout: 5000 }).catch(() => null), geste(pg, tel, '[data-main-ouvrir-vinted]')]);
             if (pop) await pop.close().catch(() => {});
-            await pg.waitForSelector('[data-main-candidat]', { timeout: 5000 }).catch(() => {});
-            const cands = await pg.$$eval('[data-main-candidat]', (x) => x.map((e) => e.getAttribute('data-main-candidat')));
-            dit(cands.includes('9120') && !cands.includes('9301') && !cands.includes('9102') && !cands.includes('9103'), `M ${T} proposées : la nouvelle du MÊME compte ; jamais celle de même titre de l’autre compte, ni l’ancienne, ni une autre numérotée`, cands.join(','));
+            await pg.waitForTimeout(2500);
+            const cands = await pg.$$eval('[data-main-candidat], [data-main-lier], [data-rgs-question]', (x) => x.filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-main-candidat') || e.getAttribute('data-main-lier') || 'question'));
+            dit(cands.length === 0, `M ${T} aucune annonce proposée « à relier » (ni la nouvelle, ni l’autre compte, ni l’ancienne)`, cands.join(','));
             await pg.screenshot({ path: nomF('main') });
-            await geste(pg, tel, '[data-main-lier="9120"]');
-            { const oui = pg.locator('button', { hasText: 'Oui, c’est elle' }).last(); await oui.waitFor({ state: 'visible', timeout: 4000 }).catch(() => {}); await oui.click({ timeout: 4000 }).catch(async () => { if (await oui.count()) await oui.evaluate((x) => x.click(), null, { timeout: 4000 }).catch(() => {}); }); }
-            await pg.waitForSelector('[data-main-lie="9120"]', { timeout: 4000 }).catch(() => {});
-            dit(await pg.locator('[data-main-lie="9120"]').count() > 0, `M ${T} SON clic relie la nouvelle annonce (confirmée)`);
+            etat.marque = true;
+            await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+            await pg.waitForSelector('[data-rgs-nouvelle="9120"]', { timeout: 30000 }).catch(() => {});
+            dit(await pg.locator('[data-rgs-nouvelle="9120"]').count() > 0, `M ${T} la nouvelle (9120) retrouvée SEULE par la marque de ses photos, sans question`);
             // K/M — le N° : tant que l'ancienne est en ligne, le N°42 reste à elle seule (jamais deux annonces sous un N°).
             for (let i = 0; i < 40; i++) { if (await pg.evaluate(() => /"9102":\{[^}]*"nouvelId":"9120"/.test(localStorage.getItem('vrm_repub_main') || ''))) break; await pg.waitForTimeout(250); }
             await nouvelleOuverture(pg);

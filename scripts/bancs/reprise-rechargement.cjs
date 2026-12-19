@@ -159,12 +159,22 @@ const ouvrir = async (pg, id) => {
     // Ordinateur (tableau de travail) : cocher la ligne, puis « Republier à la main » (action directe, ou « Plus d'actions »).
     await pg.locator(coche).first().check({ force: true, timeout: 5000 }).catch(() => {});
     await pg.waitForSelector('[data-tt-barre-sel]', { timeout: 8000 }).catch(() => {});
-    if (!(await pg.$('[data-tt-action-directe="main"]'))) { await clic(pg, '[data-tt-action-bas]'); await pg.waitForSelector('[data-tt-action="main"]', { timeout: 6000 }).catch(() => {}); }
-    await clic(pg, '[data-tt-action-directe="main"], [data-tt-action="main"]');
+    // (18 déc.) Depuis le 14 déc. la barre dit « Republier » (le CHOIX), puis « À la main » — comme republier-main-parcours.
+    // L'ancienne action directe « main » n'existe plus : à 1512 ce banc ne trouvait plus la feuille.
+    await pg.waitForSelector('[data-tt-action-directe="recreer"]', { timeout: 8000 }).catch(() => {});
+    if (!(await pg.$('[data-tt-action-directe="recreer"]'))) { await clic(pg, '[data-tt-action-bas]'); await pg.waitForSelector('[data-tt-action="recreer"]', { timeout: 6000 }).catch(() => {}); }
+    for (let essai = 0; essai < 3 && !(await pg.$('[data-choix-republier]')); essai++) {
+      await pg.waitForTimeout(essai ? 600 : 250);
+      await clic(pg, '[data-tt-action-directe="recreer"], [data-tt-action="recreer"]');
+      await pg.waitForSelector('[data-choix-republier-option="main"]', { timeout: 4000 }).catch(() => {});
+    }
+    await clic(pg, '[data-choix-republier-option="main"]');
   } else if (await pg.$(g)) {
     await decouvrirGestes(pg, g); await clic(pg, g);
     if (process.env.DEBUG_RM) { await pg.waitForTimeout(800); console.log('    menu ' + id + ' : ' + JSON.stringify(await pg.$$eval('button.n-rangee-corps', (l) => l.filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim().slice(0, 30))))); }
-    const r = pg.locator('button.n-rangee-corps:visible', { hasText: 'Republier à la main' }).last();
+    // (18 déc.) Depuis le 14 déc. le menu dit « Republier » (le CHOIX), puis « À la main » — comme republier-main-parcours.
+    // L'ancien libellé « Republier à la main » n'existe plus dans le menu : ce banc ne trouvait plus la feuille.
+    const r = { waitFor: (o) => pg.waitForSelector('[data-ad-geste="action:recreer"]', o), click: async (o) => { await pg.click('[data-ad-geste="action:recreer"]', o); await pg.waitForSelector('[data-choix-republier-option="main"]', { timeout: 8000 }); await clic(pg, '[data-choix-republier-option="main"]'); } };
     if (process.env.DEBUG_RM) pg.evaluate(() => { window.__toasts = []; const o = new MutationObserver(() => { for (const x of document.querySelectorAll('[role=status], [role=alert], .vrm-toast')) { const t = x.textContent.trim(); if (t && !window.__toasts.includes(t)) window.__toasts.push(t.slice(0, 160)); } }); o.observe(document.body, { subtree: true, childList: true, characterData: true }); }).catch(() => {});
     await r.waitFor({ timeout: 8000 }).catch(() => {}); await r.click({ timeout: 5000 }).catch(async () => { if (process.env.DEBUG_RM) console.log('    menu : ' + JSON.stringify(await pg.$$eval('button.n-rangee-corps', (l) => l.map((x) => x.textContent.trim().slice(0, 40))))); });
   } else if (await pg.$('[data-tt-ouvre="action"]')) {
@@ -194,7 +204,8 @@ const etatEcran = (pg) => pg.evaluate((cmd) => {
   const f = document.querySelector('[data-repub-main]');
   const i = document.querySelector('[data-reprise-action]');
   const nav = [...document.querySelectorAll('[aria-current="page"], [aria-current="true"]')].map((x) => (x.textContent || '').trim().slice(0, 20));
-  return { feuille: f ? f.getAttribute('data-repub-main') : null, etape: f ? f.getAttribute('data-main-etape') : null,
+  // (18 déc.) l'écran simple : l'étape EST le pas prouvé (data-rgs-pas), plus un onglet choisi
+  return { feuille: f ? f.getAttribute('data-repub-main') : null, etape: f ? (f.getAttribute('data-rgs-pas') || f.getAttribute('data-main-etape')) : null,
     ile: i ? { etat: i.getAttribute('data-reprise-action'), ids: i.getAttribute('data-reprise-ids'), texte: (i.textContent || '').trim().slice(0, 120) } : null,
     partie: !!document.querySelector('[data-reprise-feuille="partie"]'), nav, url: location.search };
 }, CMD);
@@ -214,9 +225,13 @@ const etatEcran = (pg) => pg.evaluate((cmd) => {
         const F = await ouvrir(pg, 9210);
         dit(!!F, `R1 ${T} « Republier à la main » s’ouvre depuis Annonces`);
         if (!F) throw new Error('feuille absente');
-        await clic(pg, `${F} [data-main-aller="supprimer"]`);
-        const et0 = await attendre(pg, (f) => { const x = document.querySelector(f); return x && x.getAttribute('data-main-etape') === 'supprimer' ? 1 : null; }, 5000, F);
-        dit(!!et0, `R1 ${T} il passe à l’étape « Supprimer »`);
+        // (18 déc., écran simple) plus d'onglet « Supprimer » à ouvrir : le pas 2 « Supprime l'ancienne » s'ouvre quand ses
+        // photos sont enregistrées (seules, juste après son toucher, sinon SON toucher sur « Enregistrer »).
+        await attendre(pg, (f) => { const p = document.querySelector(`${f} [data-rgm-prep]`); return p && p.getAttribute('data-rgm-prep') !== 'encours' ? 1 : null; }, 90000, F);
+        await pg.waitForTimeout(2600);
+        if (await pg.$(`${F}[data-rgs-pas="1"]`)) await clic(pg, `${F} [data-rg-pied] [data-main-telecharger]`);
+        const et0 = await attendre(pg, (f) => (document.querySelector(`${f}[data-rgs-pas="2"]`) ? 1 : null), 15000, F);
+        dit(!!et0, `R1 ${T} il passe à l’étape « Supprimer » (pas 2, photos enregistrées)`);
         // R2 une action part : la commande déposée (l'évènement que l'app émet après le dépôt), prise par l'extension.
         etat.cmd = 'pris'; etat.cmdAt = Date.now();
         await pg.evaluate((id) => window.dispatchEvent(new CustomEvent('vrm:agir-envoye', { detail: { id, geste: 'republier', site: 'vinted', compte: '111' } })), CMD);
@@ -225,11 +240,11 @@ const etatEcran = (pg) => pg.evaluate((cmd) => {
         const postsAvant = etat.posts.length;
         // R3 RECHARGEMENT (iOS qui tue l'onglet, une mise à jour, ⟳) : la même adresse que la page avait.
         await pg.reload({ waitUntil: 'domcontentloaded' });
-        const ap = await attendre(pg, () => { const f = document.querySelector('[data-repub-main]'); return f && f.getAttribute('data-main-etape') ? 1 : null; }, 30000);
+        const ap = await attendre(pg, () => { const f = document.querySelector('[data-repub-main]'); return f && f.getAttribute('data-rgs-pas') ? 1 : null; }, 30000);
         const e1 = await etatEcran(pg);
         dit(!!ap && e1.feuille === '9210', `R3 ${T} après le rechargement : la feuille de CETTE annonce revient (9210)`, e1);
         dit(e1.nav.some((x) => /Annonces/.test(x)), `R3 ${T} … sur le même écran (Annonces)`, e1.nav);
-        dit(e1.etape === 'supprimer', `R3 ${T} … à SON étape (« Supprimer »)`, e1.etape);
+        dit(e1.etape === '2', `R3 ${T} … à SON étape (« Supprimer », pas 2)`, e1.etape);
         // R4 l'île : l'état RELU dans la file.
         const i1 = await attendre(pg, () => { const i = document.querySelector('[data-reprise-action]'); return i && i.getAttribute('data-reprise-action') === 'encours' ? i.getAttribute('data-reprise-ids') : null; }, 15000);
         dit(i1 === CMD && etat.lecturesCmd > 0, `R4 ${T} l’île dit l’action « en cours », lue dans la file`, { i1, lectures: etat.lecturesCmd, ile: (await etatEcran(pg)).ile });
@@ -245,6 +260,13 @@ const etatEcran = (pg) => pg.evaluate((cmd) => {
         // R6 la cible n'existe plus : l'annonce partie (lecture complète du compte), aucun suivi.
         etat.cmd = null; etat.partie = true;
         await pg.evaluate(() => { try { for (const s of [sessionStorage]) for (let i = s.length - 1; i >= 0; i--) { const k = s.key(i); if (/^vrm_acct_cache|^vrm_lect/.test(k)) s.removeItem(k); } } catch (_) {} });
+        // (18 déc., écran simple) R1 passe par SES photos enregistrées : un SUIVI existe. L'ancienne partie + ce suivi ⇒ la feuille
+        // revient, au pas 3 « Publie la nouvelle » (elle a bien été supprimée) — la reprise juste, pas une feuille fantôme.
+        await pg.reload({ waitUntil: 'domcontentloaded' });
+        const p6a = await attendre(pg, () => { const f = document.querySelector('[data-repub-main="9210"]'); return f && f.getAttribute('data-rgs-pas') === '3' ? 1 : null; }, 30000);
+        dit(!!p6a, `R6 ${T} l’ancienne partie, SON suivi gardé : la feuille revient au pas 3 « Publie la nouvelle »`, await etatEcran(pg));
+        // Puis, comme avant : aucun suivi (il l'a refermée sans rien garder) ⇒ pas de feuille, une phrase le dit.
+        await pg.evaluate(() => { try { const v = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}'); delete v['9210']; localStorage.setItem('vrm_repub_main', JSON.stringify(v)); for (let i = sessionStorage.length - 1; i >= 0; i--) { const k = sessionStorage.key(i); if (/^vrm_acct_cache|^vrm_lect/.test(k)) sessionStorage.removeItem(k); } } catch (_) {} });
         await pg.reload({ waitUntil: 'domcontentloaded' });
         const p6 = await attendre(pg, () => (document.querySelector('[data-reprise-feuille="partie"]') ? 1 : null), 30000);
         const e6 = await etatEcran(pg);

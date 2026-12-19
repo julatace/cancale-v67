@@ -18,6 +18,13 @@
 //    pas su (l'API n'a pas répondu ⇒ 503, jamais « inconnu »).
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 const API = 'https://recherche-entreprises.api.gouv.fr/search';
+// (16 déc.) Le SEUL hôte que cette route appelle : une URL qui n'y mène pas ne part pas.
+export const HOTE_REGISTRE = 'recherche-entreprises.api.gouv.fr';
+export function urlRegistre(ch) {
+  const u = new URL(API);
+  u.searchParams.set('q', chiffresSiret(ch)); u.searchParams.set('per_page', '5'); u.searchParams.set('page', '1');
+  return u.protocol === 'https:' && u.host === HOTE_REGISTRE ? u.toString() : null;
+}
 
 export function chiffresSiret(v) { return String(v == null ? '' : v).replace(/\D/g, ''); }
 
@@ -71,6 +78,12 @@ export function lireReponseEntreprise(json, saisi) {
     // result.activite_principale) ; absent ⇒ '' (rien montré, rien deviné).
     nomCommercial: etab ? (propre(etab.nom_commercial) || (Array.isArray(etab.liste_enseignes) ? propre(etab.liste_enseignes.find((x) => propre(x)) || '') : '')) : '',
     ape: propre((etab && etab.activite_principale) || r.activite_principale || ''),
+    // (16 déc., lot compte-pro-siret — « Bravo, ton compte Vinted est un compte pro ») la
+    // section NAF (lettre, `section_activite_principale`) et la date de création de l'unité
+    // (`date_creation`, AAAA-MM-JJ), tels que le registre les dit (forme mesurée le 16 déc.
+    // sur la réponse réelle) ; absent ⇒ '' (rien deviné).
+    section: /^[A-U]$/.test(propre(r.section_activite_principale)) ? propre(r.section_activite_principale) : '',
+    dateCreation: /^\d{4}-\d{2}-\d{2}$/.test(propre(r.date_creation)) ? propre(r.date_creation) : '',
   };
 }
 
@@ -82,7 +95,9 @@ export async function routeEntreprise(saisi, fetchFn = fetchAvecDelai) {
   try {
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const minuteur = ctl ? setTimeout(() => ctl.abort(), 6000) : null;
-    rep = await fetchFn(`${API}?q=${ch}&per_page=5&page=1`, { headers: { accept: 'application/json' }, signal: ctl ? ctl.signal : undefined });
+    const url = urlRegistre(ch);
+    if (!url) throw new Error('hote');
+    rep = await fetchFn(url, { headers: { accept: 'application/json' }, signal: ctl ? ctl.signal : undefined });
     if (minuteur) clearTimeout(minuteur);
   } catch (_) { return { status: 503, body: { erreur: "Le registre des entreprises ne répond pas — réessaie dans un moment.", code: 'pas-su' } }; }
   if (!rep || !rep.ok) return { status: 503, body: { erreur: "Le registre des entreprises ne répond pas — réessaie dans un moment.", code: 'pas-su' } };

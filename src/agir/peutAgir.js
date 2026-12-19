@@ -68,6 +68,10 @@ export const GESTES_AGIR = Object.freeze({
     //    ligne) — la commande `republier` avec son `mode` ; une extension plus ancienne ignorerait le mode et SUPPRIMERAIT
     //    l'ancienne : jamais promis avant la 5.657 (« Mets l'extension à jour »).
     republierBrouillon: { cap: 'repubmodes', dist: 'republier', distCap: 'repubmodes' },
+    // 5.705 (`repubchoix`, 18 déc. — Julien : « publier tout de suite », « brouillon puis en ligne », « laisser en brouillon ») :
+    //    la commande `republier` avec le mode « vite » (mise en ligne après 45–75 s au hasard) ou « horsligne » (coffre →
+    //    brouillon → suppression, rien en ligne) ; une extension plus ancienne ignorerait le mode : jamais promis avant la 5.705.
+    republierChoix: { cap: 'repubchoix', dist: 'republier', distCap: 'repubchoix' },
     supprimer: { cap: 'supprimervinted', dist: 'supprimer', distCap: 'repubmain' },   // 5.483 : l'ancienne d'une republication à la main, SON clic « sans retour »
     baisser: { cap: 'baisseprix', dist: 'prix' },
     prix: { cap: 'baisseprix', dist: null },               // changer / remettre un prix (une hausse ne part jamais par la file)
@@ -101,6 +105,9 @@ export const GESTES_AGIR = Object.freeze({
     favoris: { cap: 'lbcecrireinteresses', dist: null },
     automatisations: { cap: 'panneaucomplet', dist: null },
     publierfile: { cap: 'aussifile', dist: null, distCap: 'aussifile', fileSite: true },   // 9 déc. : la file par site (5.472)
+    // 17 déc. (« Vendre partout, 1 fiche », ext. 5.677.0 `partoutfiche`) : la même file, pour la fiche « partout » d'un article déjà en ligne
+    //   (`vrm_partout_fiches`) — une extension plus ancienne ne la retrouverait pas (la tâche s'arrêterait, rien ne part) : elle n'est pas promise.
+    publierpartout: { cap: 'partoutfiche', dist: null, distCap: 'partoutfiche', fileSite: true },
   }),
   vestiaire: Object.freeze({
     repondre: { cap: 'vcrepondre', dist: 'repondre' },
@@ -116,6 +123,9 @@ export const GESTES_AGIR = Object.freeze({
     favoris: { cap: 'vcaimes', dist: 'aimes', distCap: 'agirtout' },
     automatisations: { cap: 'panneaucomplet', dist: null },
     publierfile: { cap: 'aussifile', dist: null, distCap: 'aussifile', fileSite: true },   // 9 déc. : la file par site (5.472)
+    // 17 déc. (« Vendre partout, 1 fiche », ext. 5.677.0 `partoutfiche`) : la même file, pour la fiche « partout » d'un article déjà en ligne
+    //   (`vrm_partout_fiches`) — une extension plus ancienne ne la retrouverait pas (la tâche s'arrêterait, rien ne part) : elle n'est pas promise.
+    publierpartout: { cap: 'partoutfiche', dist: null, distCap: 'partoutfiche', fileSite: true },
   }),
 });
 

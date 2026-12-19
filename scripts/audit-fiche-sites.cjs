@@ -160,7 +160,8 @@ async function lancer(R) {
   const fiche = fs.readFileSync(path.join(R, 'src/natif/ecrans/Fiche.jsx'), 'utf8');
   dit(/A\.rangeesSites/.test(fiche) && /data-fiche-publier-sur=|'data-fiche-publier-sur'/.test(fiche) && /publierSur\(s\.site\)/.test(fiche), 'S7 la fiche dessine les rangées et « Publier » appelle le geste de CE site');
   const app = require('./_source-app.cjs').sourceApp(R === RACINE ? undefined : R);
-  dit(app.includes("onPublierSur={(n, site)=>setPubAil({ num: String(n), site: ['leboncoin','vestiaire','ebay'].includes(site) ? site : null })}"), 'S7 « Publier sur… » ouvre « Publier ailleurs » sur CE site (le parcours existant, rien ne part seul)');
+  // (18 déc., train) « fermerFiche » (lot #2182) : la fiche se referme quand la feuille s'ouvre — le parcours reste le même.
+  dit(/onPublierSur=\{\(n, site\)=>setPubAil\(\{ num: String\(n\), site: \['leboncoin','vestiaire','ebay'\]\.includes\(site\) \? site : null(?:, fermerFiche: fermer)? \}\)\}/.test(app), 'S7 « Publier sur… » ouvre « Publier ailleurs » sur CE site (le parcours existant, rien ne part seul)');
   dit(/const sitesAutresFiche = \(\(\) => \{[\s\S]{0,600}for \(const a of \(rn\.annonces \|\| \[\]\)\)/.test(app), 'S7 les annonces Vinted pas en ligne viennent de la fiche du N° (`rn.annonces`, par identité)');
 
   // S8 la série depuis Achats

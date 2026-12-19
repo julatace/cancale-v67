@@ -85,10 +85,10 @@ export default {
   "pn.historique.passu": "No se sabe: el estado de la importación no se leyó",
   "pn.historique.souci": "Detenido: vuelve a abrir vinted.fr conectado para seguir",
   "pn.historique.inutile": "Leboncoin, Vestiaire, eBay: VRM lee lo que abres, nada que esperar",
-  "pn.historique.ou": "Sigue el avance en Mi día.",
+  "pn.historique.ou": "Sigue el avance en «Hoy».",
 
   "pn.journee.titre": "Tu día, cada mañana",
-  "pn.journee.phrase": "Por enviar, por recoger, los mensajes, la cifra del día: todo empieza en Mi día.",
+  "pn.journee.phrase": "Por enviar, por recoger, los mensajes, la cifra del día: todo empieza en «Hoy».",
   "pn.journee.l1": "Por enviar: la etiqueta se imprime con un toque.",
   "pn.journee.l2": "Por recoger: el código del punto de recogida, incluso sin red.",
   "pn.journee.l3": "¿Un problema? El «?» de cada pantalla y luego «Avisar de un problema».",

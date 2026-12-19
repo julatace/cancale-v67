@@ -12,6 +12,12 @@
 const arr = (a) => (Array.isArray(a) ? a : []);
 const str = (v) => (v == null ? '' : String(v).trim());
 const nb = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
+// (17 déc., annonces-filtres) La marque, la taille et les couleurs LUES sur l'annonce (champs structurés seulement, jamais le titre) :
+// Vinted les envoie tantôt en texte (`brand: "Nike"`), tantôt en objet (`brand: { title }`, `brand_dto: { title }`, `color1: { title }`).
+const texteChamp = (...vs) => { for (const v of vs) { const t = typeof v === 'string' ? v : (v && typeof v === 'object' && typeof v.title === 'string' ? v.title : ''); if (t && t.trim() && t.trim() !== '[object Object]') return t.trim(); } return ''; };
+export const marqueLue = (it) => (it ? texteChamp(it.brand_title, it.brand, it.brand_dto, it.marque) : '');
+export const tailleLue = (it) => (it ? texteChamp(it.size_title, it.size, it.taille) : '');
+export const couleursLues = (it) => { if (!it) return []; const l = Array.isArray(it.colors) ? it.colors.map((c) => texteChamp(c)) : [texteChamp(it.color1), texteChamp(it.color2)]; return [...new Set(l.filter(Boolean))].slice(0, 2); };
 const photoDe = (p) => (typeof p === 'string' ? p : (p && typeof p === 'object' && typeof p.url === 'string' ? p.url : '')) || null;
 
 // Vinted. `comptes` : [{ uid, pseudo, ok, enLigne, aConfirmer, masquees, vendues?, retirees? }] (la lecture de l'app).
@@ -28,7 +34,7 @@ export function annoncesVinted(comptes) {
       const etat = trace || (c.horsLigne && !['vendue', 'retiree'].includes(etat0)) ? 'bloque' : etat0;
       const bloque = etat === 'bloque' ? (trace || { le: Number.isFinite(c.lu) ? c.lu : null, par: 'lecture' }) : null;
       out.push({ bloque, site: 'vinted', id: String(it.id), compte: str(c.uid), pseudo: str(c.pseudo), titre: str(it.title), photo: photoDe(it.photo),
-      prix: it.price, taille: str(it.size), condition: str(it.condition), marque: str(it.brand), depuis: it.createdTs != null ? it.createdTs : (it.created_at_ts != null ? it.created_at_ts : null),
+      prix: it.price, taille: tailleLue(it), condition: str(it.condition), marque: marqueLue(it), couleurs: couleursLues(it), depuis: it.createdTs != null ? it.createdTs : (it.created_at_ts != null ? it.created_at_ts : null),
       favoris: nb(it.favourites), vues: nb(it.views), messages: null, etat, numero: '', vintedId: '', url: str(it.url),
       // (27 nov.) « en vérification par Vinted » (`verifVinted`, LU dans le dressing — src/annoncesActions.js) : rien ne part dessus.
       verif: it.verifVinted ? str(it.verifVinted) : '',
@@ -62,7 +68,7 @@ export function annoncesVintedVendues({ ventes, txnItem, vendus, comptes, dressi
   const pousse = (uid, it, venduLe) => {
     const id = str(it && it.id); if (!id || vus.has(id) || !vendus.has(id) || !(uid in comptes)) return; vus.add(id);
     out.push({ bloque: null, site: 'vinted', id, compte: uid, pseudo: str(comptes[uid]), titre: str(it.title), photo: photoDe(it) || photoDe2(it.photo),
-      prix: it.price, taille: str(it.size), condition: str(it.condition), marque: str(it.brand), depuis: it.createdTs != null ? it.createdTs : null,
+      prix: it.price, taille: tailleLue(it), condition: str(it.condition), marque: marqueLue(it), couleurs: couleursLues(it), depuis: it.createdTs != null ? it.createdTs : null,
       favoris: nb(it.favourites), vues: nb(it.views), messages: null, etat: 'vendue', numero: '', vintedId: '', url: str(it.url), lu: null,
       venduLe: Number.isFinite(venduLe) ? venduLe : null });
   };
@@ -111,7 +117,7 @@ export function annoncesLeboncoin(items, { etatDe, numeroDe, vintedDe = null, ps
     const e = typeof etatDe === 'function' ? str(etatDe(ad)) : '';
     const s = ad.stats && typeof ad.stats === 'object' ? ad.stats : {};
     out.push({ site: 'leboncoin', id: String(ad.id), compte: str(compteDe ? compteDe(ad) : (ad.account || ad.lbcUser)).replace(/^lbc-account:/i, ''), pseudo: str(pseudoDe ? pseudoDe(ad) : ad.accountName),
-      titre: str(ad.subject || ad.title), photo: photoDe(arr(ad.images)[0]), prix: ad.price, taille: str(ad.taille || ad.size), condition: str(ad.condition),
+      titre: str(ad.subject || ad.title), photo: photoDe(arr(ad.images)[0]), prix: ad.price, taille: str(ad.taille || ad.size), condition: str(ad.condition), marque: marqueLue(ad), couleurs: couleursLues(ad),
       depuis: ad.publieeLe || ad.first_publication_date || ad.indexeeLe || ad.index_date || null,
       favoris: nb(s.favoris), vues: nb(s.vues), messages: nb(s.messages), etat: ETAT_LBC[e] || 'retiree', lu: Number.isFinite(Date.parse(s.at || '')) ? Date.parse(s.at) : null,
       numero: str(typeof numeroDe === 'function' ? numeroDe(ad) : ''), vintedId: str(vintedDe ? vintedDe(ad) : ''), url: str(ad.url), propre: !!(propreDe && propreDe(ad)),
@@ -127,7 +133,7 @@ export function annoncesEbay(items, { numeroDe, vintedDe = null, propreDe = null
     const fini = !!x.fin && Number.isFinite(Date.parse(String(x.fin))) && Date.parse(String(x.fin)) < Date.now();
     const vendu = nb(x.vendus) != null && nb(x.qty) != null && x.vendus > 0 && x.qty - x.vendus <= 0;
     out.push({ site: 'ebay', id: String(x.itemId), compte: str(x._compte), pseudo: str(x._pseudo), titre: str(x.title), photo: photoDe(x.photo),
-      prix: str(x.currency || 'EUR').toUpperCase() === 'EUR' ? (x.price != null ? x.price : x.prix) : null, taille: str(x.taille), condition: str(x.condition),
+      prix: str(x.currency || 'EUR').toUpperCase() === 'EUR' ? (x.price != null ? x.price : x.prix) : null, taille: str(x.taille), condition: str(x.condition), marque: marqueLue(x), couleurs: couleursLues(x),
       depuis: x.depuis || null, favoris: nb(x.observateurs), vues: nb(x.vues), messages: null,
       // (1er déc., ebay-parite) `_etat` : posé par SA source (terminée sans vente ⇒ 'retiree', commande engagée ⇒ 'vendue',
       // src/ebayParite.js) ; sinon la lecture des annonces en ligne, comme avant.
@@ -153,7 +159,7 @@ export function annoncesVestiaire(items, { etatDe, numeroDe, vintedDe = null, vi
     const p = it.prix && typeof it.prix === 'object' ? (it.prix.vente != null ? it.prix.vente : it.prix.valeur != null ? it.prix.valeur : it.prix.amount) : it.prix;
     const compte = str(it.compte) || str(typeof compteDe === 'function' ? compteDe(id, it) : '');
     out.push({ site: 'vestiaire', id: String(id), compte, pseudo: str(it.pseudo || (compte && typeof pseudoDe === 'function' ? pseudoDe(compte) : '') || compte), titre: str(it.titre), photo: photoDe(it.photo),
-      prix: p, taille: str(it.taille), condition: str(it.etat),
+      prix: p, taille: str(it.taille), condition: str(it.etat), marque: marqueLue(it), couleurs: couleursLues(it),
       // (20 nov., ext. 5.410) La date de mise en ligne LUE chez Vestiaire (`misEnLigne`, exacte) — jamais la borne basse
       // `vueDepuis` (« au moins »), qui ne se présente pas comme une date de mise en ligne (src/dateMiseVc.js).
       depuis: it.depuis || it.misEnLigne || null, favoris: nb(it.favoris), vues: null, messages: null,

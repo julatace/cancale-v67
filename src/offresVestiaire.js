@@ -1,3 +1,4 @@
+import { localeCourante } from './i18n/index.js';
 // ═══════════════════════════════════════════════════════════════════════════
 // LES OFFRES VESTIAIRE — la règle (4 nov., extension 5.319)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -55,7 +56,7 @@ export function prixContre(texte, offre) {
   return { cents, erreur: '' };
 }
 
-export const euros = (c) => (c == null ? '—' : (c / 100).toLocaleString('fr-FR', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }) + ' €');
+export const euros = (c) => (c == null ? '—' : (c / 100).toLocaleString(localeCourante(), { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }) + ' €');
 export function resteAvant(exp, maintenant = Date.now()) {
   if (exp == null) return '';
   const m = Math.max(0, Math.round((exp - maintenant) / 60000));

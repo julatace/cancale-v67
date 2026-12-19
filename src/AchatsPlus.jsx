@@ -12,7 +12,7 @@
 // Les données et les gestes viennent d'App.jsx (props) : ce fichier ne lit rien seul.
 // ══════════════════════════════════════════════════════════════════════════════
 import React, { useEffect, useMemo, useState } from 'react';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 import { vendReel } from './profilVendeur.js';   // (11 déc.) les fonctions et exemples de Sneakers : ce qu'il vend VRAIMENT (le mot est « article » pour tous)   // (26 nov.) exemples de Sneakers seulement chez qui vend des sneakers
 import { Feuille } from './ui/Feuille.jsx';
 import { Ligne } from './ui/Ligne.jsx';
@@ -21,9 +21,9 @@ import { carnetVendeurs } from './carnetVendeurs.js';
 import { listePropre, resumeRecherche, rechercheNette } from './listeRecherche.js';
 import './styles-aide-reponse.css';
 
-const eur = (c) => (c == null || !Number.isFinite(c) ? '—' : new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Math.round(c / 100)));
+const eur = (c) => (c == null || !Number.isFinite(c) ? '—' : new Intl.NumberFormat(localeCourante(), { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Math.round(c / 100)));
 const signe = (c) => (c > 0 ? '+' : c < 0 ? '−' : '') + eur(Math.abs(c));
-const jourCourt = (d) => { const t = Date.parse(String(d || '').length === 10 ? d + 'T12:00:00' : d); return Number.isFinite(t) ? new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
+const jourCourt = (d) => { const t = Date.parse(String(d || '').length === 10 ? d + 'T12:00:00' : d); return Number.isFinite(t) ? new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
 const Icone = ({ d }) => <span className="vrm-plus-icone" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{d}</svg></span>;
 const pl = (cle, n, vars = {}) => tr(cle, { n, ...vars });
 

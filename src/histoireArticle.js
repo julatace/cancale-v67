@@ -26,6 +26,7 @@ import { seriePrix } from './historiquePrix.js';
 import { etatOffreVinted } from './offresVinted.js';
 import { venteVcProuvee, montantRecuVc, dateVenteVc, dateVersementVc } from '../api/_lib/vestiaire-regle.js';   // (11 déc., recherche-historique) la vente Vestiaire PROUVÉE
 import { preuveDeLigne } from '../api/_lib/depart-vente.js';   // (29 nov., lot parcours-recherche) le dépôt PROUVÉ par le transporteur   // (15 nov.) l'état d'une offre : acceptée · refusée · en attente…
+import { localeCourante } from './i18n/index.js';
 
 export const ORDRE_HISTOIRE = ['achat', 'numero', 'stock', 'annonces', 'prix', 'offres', 'favoris', 'vente', 'colis', 'argent', 'retour', 'benefice'];
 // (9 nov., fiche paire) LA FRISE DU COLIS, prouvée par la transaction de LA vente :
@@ -146,7 +147,7 @@ export function histoireArticle(rn, d = {}, o = {}) {
     const serie = seriePrix(ids, { lus: d.prixLus, prixVinted: d.prixVinted });
     serie.points.forEach((pt, i) => { if (pt.source === 'lu') ev.push({ at: pt.at, texte: `Vinted · ${eur(pt.prix / 100)}`, preuve: `annonce ${pt.item} · lu dans le dressing`, cle: 'prix-lu',
       avant: i > 0 ? serie.points[i - 1].prix / 100 : null, apres: pt.prix / 100, site: 'vinted' }); });
-    const depuis = serie.depuis ? `prix lus depuis le ${new Date(serie.depuis + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}` : null;
+    const depuis = serie.depuis ? `prix lus depuis le ${new Date(serie.depuis + 'T12:00:00').toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' })}` : null;
     pose('prix', ev.length ? 'fait' : 'absent', 'Prix', ev, ev.length ? depuis : (depuis ? `aucun prix lu ni changé · ${depuis}` : 'aucun changement fait depuis VRM'));
     etapes[etapes.length - 1].serie = serie.points;
   }

@@ -6,10 +6,10 @@
 //     CGV et au serveur (`PRIX_CGV`, `PRIX_PRO_CGV` d'api/compte.js) par
 //     scripts/audit-accueil-nouveaux.cjs ; les phrases des offres : `OFFRES`
 //     (api/_lib/plan-regle.js) — la même que Paramètres et l'accueil ;
-//   · le supplément d'un compte Vinted de plus : `prixCompteSupTexte()` (plan-regle.js) ;
-//   · l'essai : `ESSAI_JOURS` (= le serveur et les CGV) ;
-//   · « Gratuit pour l'instant » tant que `ACCES_OFFERT` ; Pro « bientôt » tant que
-//     `PRO_OUVERT` est faux ; « Le paiement n'est pas encore ouvert » tant que l'identité
+//   · l'essai et le prix en UNE phrase : `phraseEssaiPrix` (src/offrePublique.js), la même que
+//     l'accueil et /declarer — (18 déc., revue des experts, B4) ni « Gratuit pour l'instant », ni
+//     « bientôt », ni supplément par compte : les offres fixées par Julien (CLAUDE.md §3) ;
+//   · « Le paiement n'est pas encore ouvert » tant que l'identité
 //     de l'éditeur (public/legal/editeur.js, la même source que le serveur) est incomplète.
 // Aucune fonction promise qui n'existe pas. Liens CGV, confidentialité, mentions légales.
 // Un morceau à part (chargé seulement sur /tarifs) ; ses textes aussi (`ajouterTextes`).
@@ -19,8 +19,9 @@ import React from 'react';
 import { tr, monnaie, langueCourante, ajouterTextes } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import ChoixLangue from '../i18n/ChoixLangue.jsx';
-import { ACCES_OFFERT, PRIX_MOIS, PRIX_PRO_MOIS, PRO_OUVERT, ESSAI_JOURS } from '../accueil-reglages.js';
-import { OFFRES, prixCompteSupTexte } from '../../api/_lib/plan-regle.js';
+import { PRIX_MOIS, PRIX_PRO_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
+import { OFFRES } from '../../api/_lib/plan-regle.js';
+import { phraseEssaiPrix } from '../offrePublique.js';
 import fr from '../i18n/langues/fr/tarifs.js';
 import en from '../i18n/langues/en/tarifs.js';
 import es from '../i18n/langues/es/tarifs.js';
@@ -63,30 +64,27 @@ export default function Tarifs() {
   // Le montant : la valeur des CGV telle quelle en français, au format de la langue ailleurs.
   const prix = (p) => (langueCourante() === 'fr' ? `${p} €` : monnaie(Number(String(p).replace(',', '.'))));
   const phrase = (cle) => (langue === 'fr' ? OFFRES[cle].phrase : tr(`accueil.offre.${cle}.phrase`));
-  const supplement = langue === 'fr' ? OFFRES.solo.supplement : tr('accueil.offre.solo.supplement').replace('{prix}', prixCompteSupTexte());
   const lignes = [
     ['vendeurs', tr('tarifs.cmp.vendeurs.solo'), tr('tarifs.cmp.vendeurs.pro')],
     ['achat', tr('tarifs.cmp.illimites'), tr('tarifs.cmp.illimites')],
-    ['vintedPlus', tr('tarifs.cmp.vintedPlus.solo', { prix: prixCompteSupTexte() }), tr('tarifs.cmp.inclus')],
     ['tout', tr('tarifs.cmp.oui'), tr('tarifs.cmp.oui')],
     ['sites', tr('tarifs.cmp.sites.valeur'), tr('tarifs.cmp.sites.valeur')],
   ];
-  const offre = (cle, montant, ouvert) => (
-    <article className={`vt-offre vt-offre-${cle}`} data-offre={cle} data-prix-offre={montant} data-offre-ouverte={ouvert ? '1' : '0'}>
+  const offre = (cle, montant) => (
+    <article className={`vt-offre vt-offre-${cle}`} data-offre={cle} data-prix-offre={montant}>
       <div className="vt-offre-tete">
         <h2>{OFFRES[cle].nom}</h2>
-        {!ouvert ? <span className="vt-bientot" data-offre-bientot="">{tr('tarifs.bientot')}</span> : null}
       </div>
       <p className="vt-montant"><b data-montant={cle}>{prix(montant)}</b><span>{tr('accueil.prix.parMois')}</span></p>
       <p className="vt-phrase" data-offre-phrase={cle}>{phrase(cle)}</p>
-      {cle === 'solo' ? <p className="vt-supplement" data-solo-supplement="">{supplement}</p> : <p className="vt-supplement">{tr('tarifs.pro.pourQui')}</p>}
+      <p className="vt-supplement" data-offre-pour={cle}>{tr(`tarifs.${cle}.pourQui`)}</p>
       <ul className="vt-inclus">
         {(cle === 'solo' ? ['solo1', 'commun1', 'commun2', 'commun3'] : ['pro1', 'commun1', 'commun2', 'commun3']).map((k) => <li key={k}><Coche />{tr(`tarifs.inclus.${k}`)}</li>)}
       </ul>
     </article>
   );
   return (
-    <div className="vt" data-tarifs="" data-acces-offert={ACCES_OFFERT ? '1' : '0'} data-editeur={editeur === undefined ? 'lecture' : editeur === null ? 'passu' : editeur ? 'complet' : 'incomplet'}>
+    <div className="vt" data-tarifs="" data-editeur={editeur === undefined ? 'lecture' : editeur === null ? 'passu' : editeur ? 'complet' : 'incomplet'}>
       <div className="vt-lumiere" aria-hidden="true" />
       <header className="vt-nav">
         <a className="vt-marque" href="/"><img src="/vrm-logo-v5-96.png" srcSet="/vrm-logo-v5-96.png 1x, /vrm-logo-v5-192.png 2x" alt="" width="28" height="28" /><b>VRM</b></a>
@@ -100,17 +98,13 @@ export default function Tarifs() {
           <p className="vt-surtitre">{tr('tarifs.surtitre')}</p>
           <h1 className="vt-h1">{tr('tarifs.titre')}</h1>
           <p className="vt-chapo">{tr('tarifs.chapo')}</p>
-          {ACCES_OFFERT || editeur === false ? (
-            <div className="vt-etat" role="note" data-etat-paiement={ACCES_OFFERT ? 'offert' : 'ferme'}>
-              {ACCES_OFFERT ? <span className="vt-pastille" data-acces-offert="">{tr('accueil.gratuit')}</span> : null}
-              <span>{ACCES_OFFERT ? tr('tarifs.etat.offert') : ''}{editeur === false ? <span data-paiement-ferme="">{(ACCES_OFFERT ? ' ' : '') + tr('tarifs.etat.ferme')}</span> : null}</span>
-            </div>
-          ) : null}
+          <p className="vt-etat" data-offre-essai="">{phraseEssaiPrix(tr, prix)}</p>
+          {editeur === false ? <div className="vt-etat" role="note" data-etat-paiement="ferme"><span data-paiement-ferme="">{tr('tarifs.etat.ferme')}</span></div> : null}
         </section>
 
         <section className="vt-offres" aria-label={tr('tarifs.offres.titre')}>
-          {offre('solo', PRIX_MOIS, true)}
-          {offre('pro', PRIX_PRO_MOIS, PRO_OUVERT)}
+          {offre('solo', PRIX_MOIS)}
+          {offre('pro', PRIX_PRO_MOIS)}
         </section>
 
         <section className="vt-section" aria-labelledby="vt-cmp">
@@ -125,7 +119,6 @@ export default function Tarifs() {
 
         <section className="vt-section" aria-labelledby="vt-essai">
           <h2 id="vt-essai" className="vt-h2">{tr('tarifs.essai.titre', { n: ESSAI_JOURS })}</h2>
-          {ACCES_OFFERT ? <p className="vt-note" data-essai-plus-tard="">{tr('tarifs.essai.offert')}</p> : null}
           <ol className="vt-frise" data-essai={ESSAI_JOURS}>
             <li><span className="vt-jour">{tr('tarifs.essai.j1')}</span><b>{tr('tarifs.essai.debut.titre')}</b><p>{tr('tarifs.essai.debut.texte')}</p></li>
             <li><span className="vt-jour">{tr('tarifs.essai.pendant', { n: ESSAI_JOURS })}</span><b>{tr('tarifs.essai.milieu.titre')}</b><p>{tr('tarifs.essai.milieu.texte')}</p></li>

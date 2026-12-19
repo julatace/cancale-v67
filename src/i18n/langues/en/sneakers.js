@@ -170,5 +170,7 @@ export default {
   "prixPartout.ebayAjuste.sous": "Your eBay setting: {base} → {prix}, on eBay only",
   "prixPartout.ebayAjuste.sousVide": "Your eBay setting, on eBay only",
   "prixPartout.ebayAjuste.pied": "The other sites keep the price you typed. The floor doesn’t change: the eBay price is never lower.",
-  "snk.ent.partielles": "Leboncoin and Vestiaire: open Listings so their listings count here."
+  "snk.ent.partielles": "Leboncoin and Vestiaire: open Listings so their listings count here.",
+  "fin17.ex.sneakers.titre": "White Nike Air Max 90 size 42",   // (17 déc.) l’annonce d’exemple du N° (Sneakers seulement)
+  "fin17.ex.sneakers.desc": "Worn a few times, very good condition.\nClean sole, original box.\nFast, careful shipping.",   // (17 déc.) l’annonce d’exemple du N° (Sneakers seulement)
 };

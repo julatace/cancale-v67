@@ -220,3 +220,9 @@
 .n-eg-mini-tt { margin: 0 0 6px; padding: 0 0 6px; border-bottom: 1px solid var(--n-bord); }   /* en tête du menu : à faire, vu sans défiler */
 .n-eg-mini-tt-titre { margin: 2px 10px 4px; font: var(--n-t-legende); color: var(--n-encre-2); }
 .n-eg-mini-tt .n-eg-mini-ac { margin: 2px 10px 4px; padding: 0; }
+
+/* (18 déc., ventes-email-annonces) La fiche d'une vente vue par e-mail (posée dans la place « contexte » de la fiche) : une phrase,
+   la date et le compte, « Ouvrir sur Vinted ». */
+.n-vea-fiche { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 22px; }
+.n-vea-fiche-phrase { margin: 0; font: 600 16px/22px var(--n-police); color: var(--n-v3-encre, var(--n-texte)); }
+.n-vea-fiche-sous { margin: 0 0 10px; font: 400 14px/20px var(--n-police); color: var(--n-v3-gris, var(--n-texte-2)); }

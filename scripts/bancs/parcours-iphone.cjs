@@ -11,6 +11,10 @@
 //    Achats → À retirer → code en grand → retour · Annonces → une annonce → retour ·
 //    Argent → un mois → retour · Messages · Paramètres (chaque section) · la loupe ·
 //    tourner, quitter et revenir, réseau lent.
+//  (18 déc., B5) Joué sur le VRAI design du téléphone (v4) : « À retirer » = la liste d'Achats, toucher une ligne ouvre
+//  son code en grand (« Au comptoir ») ; la bulle Messages et le Scanner vivent sur Aujourd'hui ; le menu = la grille ;
+//  la loupe de la coque est jouée là où elle existe, sinon le Scanner et sa saisie (P11 y est jugé).
+//  Récit : docs/passation/2026-12-18-parcours-iphone-vert.md.
 //  (Le démarrage à froid hors ligne a son banc : hors-ligne-froid.cjs. Réseau lent : l'ouverture attend UNE
 //  vérification de la séparation des données — PorteConfidentialite, voulu — d'où un seuil d'un aller-retour + 1,5 s.)
 //  Après CHAQUE geste, jugé sur la règle (attributs, boîtes, nombres — jamais un libellé) :
@@ -29,6 +33,11 @@
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path'), fs = require('fs');
+// (18 déc., B5 de la revue des experts) Ce banc joue la VRAIE app : le design du téléphone (v4), pas l'échafaudage
+// `vrm_banc_dom_ancien` que _garde-reseau.cjs pose par défaut pour les vieux bancs. Sur cet échafaudage, Achats
+// montrait deux titres et deux scanners que Julien ne voit jamais, et chaque geste visait des boutons disparus
+// (« rien ne se passe » ⇒ jamais vert). Posé AVANT _porte-banc.cjs, qui le lit.
+process.env.BANC_DESIGN_V2 = 'defaut';
 require('./_porte-banc.cjs');
 const P = require('./design-passe.cjs');
 const B = require('./_base-messages-stock.cjs');
@@ -47,7 +56,9 @@ const CHARGE = (() => { try { const os = require('os'); return (os.loadavg()[0] 
 //  · Achats : la section des codes de retrait (e-mails du transporteur) arrive APRÈS « À vérifier » et la pousse ;
 //    en bas d'Achats, la liste qui s'allonge ; · la loupe : « Colis à retirer » arrive après « Dernières ventes » ;
 //    · Argent : la carte « Tes seuils de l'année » (DAC7) arrive après le reste et le pousse.
-const SAUTS_CONNUS = /^(onglet-achats|onglet-achats-bas|achats|a-retirer|loupe|lent-achats|onglet-compta|argent|lent-compta)$/;
+// (18 déc.) VIDE : joués dans le VRAI design (plus l'échafaudage d'avant le 17 nov.), Achats, Argent et la recherche ne sautent plus
+// (deux passages, clair et sombre, CLS 0). La liste d'avant : onglet-achats, achats, a-retirer, loupe, lent-achats, onglet-compta, argent, lent-compta.
+const SAUTS_CONNUS = /^$/;
 const STRICT = process.env.CI === 'true' || process.env.SEUIL_STRICT === '1';
 const LENT = { ms: 0 };
 
@@ -86,10 +97,13 @@ function controle() {
   const coque = document.querySelector('.vrm-app-shell, .n-coque');
   if (g) out.blanc = 'garde-fou ' + (g.getAttribute('data-garde-ecran') || g.getAttribute('data-garde-morceau') || '?');
   else if (!coque) out.blanc = 'aucune coque : ' + (document.body.innerText || '').slice(0, 80).replace(/\s+/g, ' ');
-  else if ((document.body.innerText || '').replace(/\s+/g, '').length < 40) out.blanc = 'écran presque vide';
+  else if ((document.body.innerText || '').replace(/\s+/g, '').length < 40 && ![...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].some((d) => d.getBoundingClientRect().height > 200 && d.querySelector('input, button'))) out.blanc = 'écran presque vide';   // (18 déc.) une feuille modale plein écran (le scanner sans caméra : une phrase, sa saisie) n'est pas un écran vide
   // vu = peint à l'écran : ni caché, ni rogné par un ancêtre (overflow, clip-path « inset(50%) » des textes pour lecteur d'écran)
   const vis = (el) => {
     const c = getComputedStyle(el); if (c.display === 'none' || c.visibility === 'hidden' || parseFloat(c.opacity) < 0.05) return false;
+    // (18 déc.) le contenu d'un <details> FERMÉ garde ses boîtes mais n'est pas peint (content-visibility du navigateur) :
+    // l'interrupteur « Colis en danger » des Paramètres → Notifications passait pour « sous la barre du bas ».
+    if (typeof el.checkVisibility === 'function' && !el.checkVisibility()) return false;
     const r = el.getBoundingClientRect(); if (!(r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth)) return false;
     for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
       const ca = getComputedStyle(a); if (parseFloat(ca.opacity) < 0.05) return false;
@@ -135,7 +149,12 @@ function controle() {
     if (!vis(el) || el.closest('[aria-hidden="true"], svg, .n-onglets')) continue;
     const c = getComputedStyle(el);
     if (el.scrollWidth > el.clientWidth + 2 && /hidden|clip/.test(c.overflowX) && c.textOverflow !== 'ellipsis' && !/^(auto|scroll)$/.test(c.overflowX) && el.clientWidth > 0) out.coupes.push(`« ${(el.innerText || '').trim().slice(0, 30)} » ${el.scrollWidth}>${el.clientWidth}`);
-    const rng = document.createRange(); rng.selectNodeContents(el); const rr = [...rng.getClientRects()].filter((x) => x.width > 2 && x.height > 2);
+    // (18 déc.) le texte PEINT : un nom tronqué (overflow hidden + « … ») ne se peint pas au-delà de sa boîte ; sa partie
+    // rognée n'est pas « superposée » au voisin. La découpe = les boîtes de l'élément et de ses ancêtres qui rognent.
+    let clip = { left: -1e9, top: -1e9, right: 1e9, bottom: 1e9 };
+    for (let a = el; a && a !== document.body; a = a.parentElement) { const ca = a === el ? c : getComputedStyle(a); if (/hidden|clip/.test(ca.overflowX) || /hidden|clip/.test(ca.overflowY)) { const q = a.getBoundingClientRect(); clip = { left: Math.max(clip.left, q.left), top: Math.max(clip.top, q.top), right: Math.min(clip.right, q.right), bottom: Math.min(clip.bottom, q.bottom) }; } }
+    const rng = document.createRange(); rng.selectNodeContents(el);
+    const rr = [...rng.getClientRects()].map((x) => { const l = Math.max(x.left, clip.left), t = Math.max(x.top, clip.top), r = Math.min(x.right, clip.right), b = Math.min(x.bottom, clip.bottom); return { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t }; }).filter((x) => x.width > 2 && x.height > 2);
     for (const x of rr) feuilles.push({ el, r: x });
     if (feuilles.length > 600) break;
   }
@@ -192,7 +211,7 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
         try { await faire(); } catch (e) { ok = false; dit(false, `${nomEtape} : le geste échoue`, String(e.message || e).split('\n')[0].slice(0, 140)); }
         let ms = null;
         if (ok && attendu) {
-          try { await pg.waitForFunction(attendu.f, attendu.a, { timeout: 8000, polling: 'raf' }); ms = Math.round(await pg.evaluate(() => performance.now() - window.__pi.toucher)); }
+          try { await pg.waitForFunction(attendu.f, attendu.a, { timeout: Math.max(8000, lent + 2000), polling: 'raf' }); ms = Math.round(await pg.evaluate(() => performance.now() - window.__pi.toucher)); }
           catch (_) { ok = false; dit(false, `${nomEtape} : rien ne se passe (P3)`, attendu.quoi || ''); }
         }
         // P10 : rouge en CI (machine à soi) ; sur une machine partagée (charge > 1 par cœur), rapporté seulement.
@@ -216,6 +235,10 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
         return { ok, ms, c, fichier };
       };
       const tap = (sel) => async () => { const l = pg.locator(sel).first(); await l.waitFor({ state: 'visible', timeout: 6000 }); await l.tap({ timeout: 4000 }); };
+      // (18 déc.) Annonces n'est « là » qu'avec ses lignes : la liste attend la numérotation des annonces neuves (src/numerotationEtat.js,
+      // borne de 8 s VOULUE le 8 déc. : rien ne bouge au chargement) — d'où son budget de 9 s, dit à part.
+      const LENT_ANNONCES = 9000;
+      const annoncesListees = { quoi: 'les annonces listées', f: () => !!document.querySelector('.n-onglet[data-n-onglet="paires"][aria-current="page"]') && document.querySelectorAll('.vrm-main .n-ar-corps').length > 3 };
       const surOnglet = (id) => ({ quoi: `onglet ${id} actif`, f: (id) => !!document.querySelector(`.n-onglet[data-n-onglet="${id}"][aria-current="page"]`) && !!document.querySelector('.vrm-main, main') && !document.querySelector('[data-en-cours]'), a: id });
       const feuilleOuverte = { quoi: 'une feuille ouverte', f: () => [...document.querySelectorAll('[role="dialog"], .vrm-fs, .n-feuille, .n-poussee, [data-n-recherche-ouverte]')].some((d) => { const r = d.getBoundingClientRect(); return r.width > 100 && r.height > 100 && getComputedStyle(d).visibility !== 'hidden'; }) };
       const aucuneFeuille = { quoi: 'feuille fermée', f: () => ![...document.querySelectorAll('[role="dialog"][aria-modal="true"], .vrm-fs, .n-feuille, .n-poussee, [data-n-recherche-ouverte]')].some((d) => { const r = d.getBoundingClientRect(); return r.width > 100 && r.height > 100 && getComputedStyle(d).visibility !== 'hidden'; }) };
@@ -255,12 +278,12 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
       await basDePage('aujourdhui');
       // 3. Chaque onglet du bas (et chaque écran jusqu'en bas)
       const onglets = await pg.evaluate(() => [...document.querySelectorAll('.n-onglet')].map((x) => x.getAttribute('data-n-onglet')));
-      for (const id of [...onglets.slice(1), onglets[0]]) { await geste(`onglet-${id}`, tap(`.n-onglet[data-n-onglet="${id}"]`), surOnglet(id)); await basDePage(`onglet-${id}`); }
+      for (const id of [...onglets.slice(1), onglets[0]]) { await geste(`onglet-${id}`, tap(`.n-onglet[data-n-onglet="${id}"]`), id === 'paires' ? annoncesListees : surOnglet(id), id === 'paires' ? { lent: LENT_ANNONCES } : {}); await basDePage(`onglet-${id}`); }
       // 4. Une vente, puis retour ; imprimer
       await geste('ventes', tap('.n-onglet[data-n-onglet="ventes"]'), surOnglet('ventes'), { capture: false });
       await defiler(260); await pg.waitForTimeout(300);
       const yVentes = await defile();
-      const v = await geste('vente-ouverte', tapLigne('.vrm-main .n-rangee-corps', 2), feuilleOuverte);
+      const v = await geste('vente-ouverte', tapLigne('.vrm-main [data-vn-rang] .n-v3-ligne-corps', 2), feuilleOuverte);
       if (v.ok) await retour('vente-retour', 'ventes', yVentes);
       await defiler(0);
       await pg.evaluate(() => { window.__piImpr = 0; const o = window.open; window.open = (...a) => { window.__piImpr++; return o ? o.apply(window, a) : null; }; window.print = () => { window.__piImpr++; }; });
@@ -268,37 +291,42 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
       if (im.ok && await feuillePresente()) await retour('imprimer-retour', 'ventes', null);
       // 5. Achats → À retirer → code en grand → retour
       await geste('achats', tap('.n-onglet[data-n-onglet="achats"]'), surOnglet('achats'), { capture: false });
-      await pg.waitForSelector('[aria-label="Montrer le code en grand"], [data-hl-code]', { timeout: 10000 }).catch(() => {});   // les codes arrivent après le reste (voir SAUTS_CONNUS)
-      const dejaOuvert = await pg.evaluate(() => !!document.querySelector('[data-hl-code], [data-retrait-code], [data-code-retrait], [data-retirer-code], [aria-label="Montrer le code en grand"]'));
-      note(`À retirer ${dejaOuvert ? 'déjà ouvert à l\'arrivée sur Achats' : 'replié'}`);
-      const ar = dejaOuvert ? { ok: true } : await geste('a-retirer', tap('.vrm-achats-retirer-ligne'), { quoi: 'la liste « À retirer »', f: () => !!document.querySelector('[data-hl-code], [data-retrait-code], [data-code-retrait], [data-retirer-code]') });
-      const selGrand = '[data-hl-en-grand], [data-en-grand], [aria-label="Montrer le code en grand"]';
-      if (await pg.locator(selGrand).count()) {
-        await pg.locator(selGrand).first().evaluate((e) => e.scrollIntoView({ block: 'center' })); await pg.waitForTimeout(400);
+      // (18 déc.) Sur le téléphone, « À retirer » est une liste d'Achats ([data-av3-liste="retirer"]) : chaque ligne porte SON
+      // code ([data-av-rangee-code]) et la toucher ouvre le code en grand (« Au comptoir », [data-gc]) ; le retour la ferme.
+      const selLigneCode = '[data-av3-liste="retirer"] [data-av-rangee-code] .n-v3-ligne-corps';
+      const ar = await geste('a-retirer', async () => { await pg.waitForSelector(selLigneCode, { timeout: 10000 }); }, { quoi: 'la liste « À retirer » avec ses codes', f: () => document.querySelectorAll('[data-av3-liste="retirer"] [data-av-rangee-code]').length >= 2 }, { lent: 8000 });
+      if (ar.ok) {
+        await pg.locator(selLigneCode).first().evaluate((e) => e.scrollIntoView({ block: 'center' })); await pg.waitForTimeout(400);
         const yA = await defile();
-        const g = await geste('code-en-grand', tap(selGrand), { quoi: 'le code en grand', f: () => [...document.querySelectorAll('[role="dialog"], .vrm-fs, .n-feuille, .n-poussee, [data-hl-en-grand-code], [data-code-grand]')].some((d) => d.getBoundingClientRect().height > 20) });
-        if (g.ok && await feuillePresente()) await retour('code-retour', 'achats', yA);
-      } else dit(false, 'a-retirer : aucun bouton pour le code en grand (P3)');
-      void ar;
+        const code = await pg.locator(selLigneCode).first().evaluate((e) => e.closest('[data-av-rangee-code]').getAttribute('data-av-rangee-code'));
+        const g = await geste('code-en-grand', tap(selLigneCode), { quoi: 'le code en grand', f: (code) => [...document.querySelectorAll('[data-gc]')].some((d) => d.getBoundingClientRect().height > 100 && (d.innerText || '').replace(/\s+/g, '').includes(code)), a: code });
+        if (g.ok) {
+          await retour('code-retour', 'achats', yA);
+          dit(await pg.evaluate(() => ![...document.querySelectorAll('[data-gc]')].some((d) => d.getBoundingClientRect().height > 20)), 'code-retour : le code en grand est fermé (P4)');
+        }
+      }
       // 6. Annonces → une annonce → retour
-      await geste('annonces', tap('.n-onglet[data-n-onglet="paires"]'), surOnglet('paires'), { capture: false });
+      await geste('annonces', tap('.n-onglet[data-n-onglet="paires"]'), annoncesListees, { capture: false, lent: LENT_ANNONCES });
       await defiler(300); await pg.waitForTimeout(300);
       const yAnn = await defile();
       const an = await geste('annonce-ouverte', tapLigne('.vrm-main .n-ar-corps', 3), feuilleOuverte);
       if (an.ok) await retour('annonce-retour', 'paires', yAnn);
       // 7. Argent → un mois → retour
       await geste('argent', tap('.n-onglet[data-n-onglet="compta"]'), surOnglet('compta'), { capture: false });
-      const am = await geste('argent-mois', tap('[data-argent-q="vendu"]'), change);
-      // Argent ↔ Statistiques sont des SEGMENTS d'Argent (src/navHistorique.js : l'un remplace l'autre, voulu) : on revient par « Résumé ».
-      if (am.ok) await geste('argent-resume', tap('[data-section="resume"], [data-argent-seg="resume"], .vrm-seg-btn >> nth=0'), { quoi: 'le résumé', f: () => !!document.querySelector('[data-argent-q="vendu"]') });
+      // (18 déc.) Argent v4 : trois segments (Résumé · Année · Déclarer) ; l'année porte les mois. On y va, on revient par « Résumé ».
+      const am = await geste('argent-mois', tap('[data-section="annee"]'), change);
+      if (am.ok) await geste('argent-resume', tap('[data-section="resume"]'), { quoi: 'le résumé', f: () => !!document.querySelector('[data-arg-panneau="vendu"], [data-argent-q="vendu"]') });
       // 8. Messages
+      // (18 déc.) La bulle des messages vit sur Aujourd'hui (v4) : on y passe d'abord.
+      await geste('journee-messages', tap('.n-onglet[data-n-onglet="journee"]'), surOnglet('journee'), { capture: false });
       const ms = await geste('messages', tap('[data-n-coque-messages]'), change);
       if (ms.ok) { await basDePage('messages'); await defiler(0); }
       // 9. Paramètres : le menu, puis chaque section
-      const pm = await geste('menu', tap('[data-n-coque-plus]'), change);
+      await geste('journee-menu', tap('.n-onglet[data-n-onglet="journee"]'), surOnglet('journee'), { capture: false });
+      const pm = await geste('menu', tap('[data-v4-grille-menu], [data-n-coque-plus]'), change);
       if (pm.ok) {
         await basDePage('menu');
-        const pr = await geste('parametres', tap('[data-nav-entree="settings"]'), change);
+        const pr = await geste('parametres', tap('[data-nav-entree="settings"]'), { quoi: 'les sections des Paramètres', f: () => document.querySelectorAll('[data-categorie-ouvrir]').length > 2 });
         const sections = pr.ok ? await pg.evaluate(() => [...document.querySelectorAll('[data-categorie-ouvrir]')].map((x) => x.getAttribute('data-categorie-ouvrir'))) : [];
         note(`Paramètres : ${sections.length} sections (${sections.join(', ')})`);
         for (const s of sections) {
@@ -310,16 +338,32 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
       // 10. La loupe
       if (await feuillePresente()) await pg.goBack().catch(() => {});
       await pg.locator('.n-onglet[data-n-onglet="journee"]').tap().catch(() => {}); await pg.waitForTimeout(800);
-      const lp = await geste('loupe', tap('[data-recherche-loupe], [data-n-tete-loupe]'), { quoi: 'la recherche ouverte', f: () => !!document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName) });
-      if (lp.ok) {
-        // P11 : une ligne « colis » de la loupe dit le NOM du transporteur, jamais son identifiant machine (« mondial_relay »)
-        await pg.waitForSelector('[data-recherche-resultat="colis"]', { timeout: 5000 }).catch(() => {});
-        const colis = await pg.evaluate(() => [...document.querySelectorAll('[data-recherche-resultat="colis"]')].map((x) => (x.innerText || '').split('\n')[0].trim()));
-        dit(colis.length > 0 && colis.every((t) => !/_/.test(t) && !/^Colis [a-z]/.test(t)), 'loupe : chaque colis porte le nom de son transporteur (P11)', colis.join(' | '));
-        await pg.keyboard.type('1205', { delay: 40 }).catch(() => {});
-        await geste('loupe-resultat', async () => {}, { quoi: 'un résultat', f: () => /1205/.test(document.body.innerText.replace(/\D+/g, ' ')) });
-        if (await pg.evaluate(() => !!document.querySelector('[data-n-recherche-ouverte]'))) await retour('loupe-retour', 'journee', null);
-        dit(await pg.evaluate(() => !document.querySelector('[data-n-recherche-ouverte]')), 'loupe : le retour ferme la recherche (P4)');
+      // (18 déc.) Sur le téléphone (v4), « chercher » depuis Aujourd'hui = le Scanner (maquette validée : pas de loupe sur
+      // Aujourd'hui) ; il a sa saisie au clavier (N° de suivi). La loupe de la coque reste jouée là où elle existe.
+      if (await pg.locator('[data-recherche-loupe]').first().isVisible().catch(() => false)) {
+        const lp = await geste('loupe', tap('[data-recherche-loupe]'), { quoi: 'la recherche ouverte', f: () => !!document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName) });
+        if (lp.ok) {
+          // P11 : une ligne « colis » de la loupe dit le NOM du transporteur, jamais son identifiant machine (« mondial_relay »)
+          await pg.waitForSelector('[data-recherche-resultat="colis"]', { timeout: 5000 }).catch(() => {});
+          const colis = await pg.evaluate(() => [...document.querySelectorAll('[data-recherche-resultat="colis"]')].map((x) => (x.innerText || '').split('\n')[0].trim()));
+          dit(colis.length > 0 && colis.every((t) => !/_/.test(t) && !/^Colis [a-z]/.test(t)), 'loupe : chaque colis porte le nom de son transporteur (P11)', colis.join(' | '));
+          await pg.keyboard.type('1205', { delay: 40 }).catch(() => {});
+          await geste('loupe-resultat', async () => {}, { quoi: 'un résultat', f: () => /1205/.test(document.body.innerText.replace(/\D+/g, ' ')) });
+          if (await pg.evaluate(() => !!document.querySelector('[data-n-recherche-ouverte]'))) await retour('loupe-retour', 'journee', null);
+          dit(await pg.evaluate(() => !document.querySelector('[data-n-recherche-ouverte]')), 'loupe : le retour ferme la recherche (P4)');
+        }
+      } else {
+        const sc = await geste('scanner', tap('[data-n-tete-scanner]'), { quoi: 'le scanner et sa saisie', f: () => !!document.querySelector('[data-scan-r-saisie]') && document.querySelector('[data-scan-r-saisie]').getBoundingClientRect().height > 20 });
+        if (sc.ok) {
+          await pg.locator('[data-scan-r-saisie]').fill('MR999000111');
+          // la fiche s'ouvre seule après un instant (« Ouverture… ») : son texte est lu à l'instant où elle paraît
+          await geste('scanner-resultat', tap('[data-scan-r-ok]'), { quoi: 'la fiche du colis', f: () => { const x = [...document.querySelectorAll('[data-scan-r-resultat]')].map((d) => d.innerText || '').join(' | '); if (document.querySelector('[data-scan-r-fiche]')) { window.__piFiche = x; return true; } return false; } });
+          // P11 : la fiche ne montre jamais l'identifiant machine d'un transporteur (« mondial_relay »)
+          const lu = await pg.evaluate(() => String(window.__piFiche || '').replace(/\s+/g, ' ').trim());
+          dit(!!lu && !/mondial_relay|_relay|\bvinted_/i.test(lu), 'scanner : le colis porte le nom de son transporteur (P11)', lu.slice(0, 120));
+          await retour('scanner-retour', 'journee', null);
+          dit(await pg.evaluate(() => !document.querySelector('[data-scan-r-saisie]')), 'scanner : le retour ferme le scanner (P4)');
+        }
       }
       // 11. Tourner
       await geste('paysage', () => pg.setViewportSize({ width: 844, height: 390 }), null);
