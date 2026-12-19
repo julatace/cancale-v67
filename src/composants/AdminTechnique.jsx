@@ -7,6 +7,7 @@
 // `/api/compte?mode=pilotage&quoi=technique` (api/_lib/admin-technique.js), qui refuse tout autre compte que le propriétaire (403)
 // AVANT toute lecture. Trois états (§5) : `undefined` en lecture, `null` pas su (« — » et la raison, et le geste qui le débloque),
 // la valeur. Courbes : une série chacune, à l'encre, l'axe dit le maximum, le doigt ou la souris donne la valeur du jour.
+import { jourParis } from '../dateParis.js';
 import React from 'react';
 import { tr, nombre, date as dateLoc, localeCourante } from '../i18n/index.js';
 import { GrandChiffre, DuoCases, Lab, ListeChiffres, useToucheGraphe } from '../natif/v4.jsx';
@@ -28,7 +29,7 @@ export function octets(n) {
   try { return new Intl.NumberFormat(localeCourante(), { style: 'unit', unit: u, unitDisplay: 'short', maximumFractionDigits: v / d >= 100 ? 0 : 1 }).format(v / d); } catch (_) { return nombre(Math.round(v / d)); }
 }
 const compact = (n) => { if (n == null) return '—'; try { return new Intl.NumberFormat(localeCourante(), { notation: 'compact', maximumFractionDigits: 1 }).format(n); } catch (_) { return nombre(n); } };
-const quand = (iso) => { if (!iso) return tr('tec.c.jamais'); const t = Date.parse(iso); if (!Number.isFinite(t)) return '—'; const j = Math.floor((Date.now() - t) / 864e5); try { return new Intl.RelativeTimeFormat(localeCourante(), { numeric: 'auto', style: 'short' }).format(-j, 'day'); } catch (_) { return jourCourt(new Date(t).toISOString().slice(0, 10)); } };
+const quand = (iso) => { if (!iso) return tr('tec.c.jamais'); const t = Date.parse(iso); if (!Number.isFinite(t)) return '—'; const j = Math.floor((Date.now() - t) / 864e5); try { return new Intl.RelativeTimeFormat(localeCourante(), { numeric: 'auto', style: 'short' }).format(-j, 'day'); } catch (_) { return jourCourt(jourParis(t)); } };
 const valeurLimite = (cle, v) => (v == null ? null : /Disque|Egress|Stockage|Transfert/.test(cle) ? octets(v) : compact(v));
 
 // « — » avec sa raison, et le geste qui débloque (replié sous « Pourquoi ? »).
@@ -129,14 +130,14 @@ function Cohortes({ semaines }) {
   const palier = (p) => (p == null || p <= 0 ? 0 : Math.min(4, Math.ceil(p / 25)));
   return (
     <div className="n-tec-cohortes" role="table" aria-label={tr('tec.p.cohorte.aria')} data-tec-cohortes={S.length} style={{ '--n-tec-col': largeur }}>
-      <div className="n-tec-coh-tete" role="row"><span role="columnheader"/><span role="columnheader"/>{Array.from({ length: largeur }, (_, k) => <span key={k} role="columnheader">S{k}</span>)}</div>
+      <div className="n-tec-coh-tete" role="row"><span role="columnheader"/><span role="columnheader"/>{Array.from({ length: largeur }, (_, k) => <span key={'S' + k} role="columnheader">S{k}</span>)}</div>
       {S.map((s) => (
         <div key={s.semaine} className="n-tec-coh-ligne" role="row">
           <span role="rowheader" className="n-tec-coh-sem">{jourCourt(s.semaine)}</span>
           <span role="cell" className="n-tec-coh-taille">{nombre(s.taille)}</span>
           {Array.from({ length: largeur }, (_, k) => {
             const v = s.actifs[k]; const p = v == null ? null : pct(v, s.taille);
-            return <span key={k} role="cell" className="n-tec-coh-case" data-p={v == null ? '' : palier(p)} title={v == null ? '' : `${tr('tec.p.cohorte.semaine', { jour: jourCourt(s.semaine) })} · S${k} · ${pctTxt(p)}`}>{v == null ? '' : p}</span>;
+            return <span key={'S' + k} role="cell" className="n-tec-coh-case" data-p={v == null ? '' : palier(p)} title={v == null ? '' : `${tr('tec.p.cohorte.semaine', { jour: jourCourt(s.semaine) })} · S${k} · ${pctTxt(p)}`}>{v == null ? '' : p}</span>;
           })}
         </div>
       ))}
