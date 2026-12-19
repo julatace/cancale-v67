@@ -22,12 +22,14 @@ export function demanderSiteMessages(site, maintenant = Date.now()) {
   return true;
 }
 
-// Prendre la demande (une seule fois) : le site si elle est fraîche, sinon ''.
+// Lire la demande : le site si elle est fraîche, sinon ''. Elle n'est PAS consommée : l'écran peut se monter deux fois
+// (téléphone ⇄ ordinateur, coque qui se repose) — une demande prise une fois laissait le second montage sur tous les sites
+// (`site=vinted`, banc clic-restes R1b). Elle tombe quand il touche la rangée des sites ou « Tout voir » (`leverSiteMessages`),
+// quand un lien vers Messages sans site arrive, ou au bout d'une minute.
 export function prendreSiteMessages(maintenant = Date.now()) {
-  const s = DEMANDE.site && maintenant - DEMANDE.at >= 0 && maintenant - DEMANDE.at < FRAIS_MS ? DEMANDE.site : '';
-  DEMANDE.site = ''; DEMANDE.at = 0;
-  return s;
+  return DEMANDE.site && maintenant - DEMANDE.at >= 0 && maintenant - DEMANDE.at < FRAIS_MS ? DEMANDE.site : '';
 }
+export function leverSiteMessages() { DEMANDE.site = ''; DEMANDE.at = 0; }
 
 // Les sites montrés : le site du lien s'il y en a un, sinon le choix de la rangée.
 export const sitesMontresMessages = (siteLien, sitesChoisis) => (siteLien ? [siteLien] : (Array.isArray(sitesChoisis) ? sitesChoisis : []));

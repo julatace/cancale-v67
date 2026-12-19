@@ -34,17 +34,18 @@ async function juger(S) {
       && m.siteMessagesDuLien('messages', 'vestiaire') === 'vestiaire' && m.siteMessagesDuLien('messages', 'vinted') === 'vinted', 'M1 chaque site d’un lien vers Messages est pris');
     dit(m.siteMessagesDuLien('messages', 'toutes') === '' && m.siteMessagesDuLien('ventes', 'leboncoin') === '' && m.siteMessagesDuLien('messages', 'x') === '', 'M2 rien d’autre (« toutes », un autre écran, un site inconnu)');
     const t0 = 1e12; m.demanderSiteMessages('leboncoin', t0);
-    dit(m.prendreSiteMessages(t0 + 1000) === 'leboncoin' && m.prendreSiteMessages(t0 + 1000) === '', 'M3 la demande se prend UNE fois');
+    dit(m.prendreSiteMessages(t0 + 1000) === 'leboncoin' && m.prendreSiteMessages(t0 + 2000) === 'leboncoin', 'M3 la demande survit à un second montage');
+    m.leverSiteMessages(); dit(m.prendreSiteMessages(t0 + 3000) === '', 'M3b son toucher (ou un lien sans site) la lève');
     m.demanderSiteMessages('ebay', t0); dit(m.prendreSiteMessages(t0 + 120000) === '', 'M4 une demande périmée ne filtre plus');
     dit(JSON.stringify(m.sitesMontresMessages('leboncoin', ['vinted', 'ebay'])) === '["leboncoin"]' && JSON.stringify(m.sitesMontresMessages('', ['vinted'])) === '["vinted"]', 'M5 le site du lien passe devant le choix retenu, sans lui le choix');
   } catch (e) { dit(false, 'M0 src/messagesSiteLien.js : ' + e.message.slice(0, 80)); }
   const app = sansCommentaires(S['src/App.jsx']);
-  dit(/const vs=vueDuSite\(t, site\);[^\n]*\n\s*\{ const sm=siteMessagesDuLien\(t, site\); if\(sm\) demanderSiteMessages\(sm\); \}/.test(app), 'M6 le lien (`goto`) pose la demande du site de Messages');
+  dit(/const vs=vueDuSite\(t, site\);[^\n]*\n\s*\{ const sm=siteMessagesDuLien\(t, site\); if\(sm\) demanderSiteMessages\(sm\); else if\(t==='messages'\) leverSiteMessages\(\); \}/.test(app), 'M6 le lien (`goto`) pose la demande du site de Messages');
   const fils = sansCommentaires(S['src/ecrans/FilsTous.jsx']);
   dit(/const sitesF = sitesMontresMessages\(siteLien, sitesEffectifs\(/.test(fils), 'M7 Messages filtre sur le site du lien');
   dit(/useState\(\(\) => prendreSiteMessages\(\)\)/.test(fils) && /addEventListener\(EVT_SITE_MESSAGES/.test(fils), 'M8 Messages prend la demande au montage et quand il est déjà ouvert');
-  dit(/const poserSites = React\.useCallback\(\(l\) => \{ setSiteLien\(''\); poserSitesRetenu\(l\); \}/.test(fils) && !/onSites=\{poserSitesRetenu\}/.test(fils), 'M9 un toucher sur la rangée des sites lève le filtre du lien');
-  dit(/data-msg-site-lien=\{siteLien\}/.test(fils) && /data-msg-site-lien-tout="" onClick=\{\(\) => setSiteLien\(''\)\}/.test(fils), 'M10 au téléphone, le filtre du lien se dit avec « Tout voir »');
+  dit(/const poserSites = React\.useCallback\(\(l\) => \{ leverSiteMessages\(\); setSiteLien\(''\); poserSitesRetenu\(l\); \}/.test(fils) && !/onSites=\{poserSitesRetenu\}/.test(fils), 'M9 un toucher sur la rangée des sites lève le filtre du lien');
+  dit(/data-msg-site-lien=\{siteLien\}/.test(fils) && /data-msg-site-lien-tout="" onClick=\{\(\) => \{ leverSiteMessages\(\); setSiteLien\(''\); \}\}/.test(fils), 'M10 au téléphone, le filtre du lien se dit avec « Tout voir »');
   // ── S : l'ancien tableau `sales` ──
   try {
     const l = await importer('src/liensEcrans.js', S['src/liensEcrans.js']);
@@ -82,16 +83,35 @@ async function juger(S) {
   // ── T : cibles ──
   dit(/@layer vrm-v3 \{\s*:root:root body \.vrm-trad-btn \{ min-height: 44px !important; min-width: 44px !important; \}/.test(S['src/styles-traduire.css']), 'T1 « Translate » ≥ 44 px dans la couche qui rabattait sa hauteur');
   dit(/:root:root body \.n-v4a-lien \{[^}]*min-width: 44px !important;/.test(S['src/natif/v4-annonces.css']), 'T2 « Clear » ≥ 44 px de large');
+  // ── L : Leboncoin et eBay en anglais (2e tour) ──
+  dit(/tr\('plr\.lu', \{ quand: ilYaCourt\(lbcVentes\.maj\) \}\)/.test(app) && /\$\{tr\('plr\.caFinalise'\)\}/.test(app) && /\$\{tr\('plr\.enAttente'\)\}/.test(app), 'L1 le résumé Leboncoin (CA finalisé, En attente, Lu …) est traduit');
+  dit(/texte: `\$\{trOu\('ms\.p\.ordinateur', 'Depuis ton ordinateur'\)\}\$\{ffAndroid \? trOu\('relais\.ouFirefox'/.test(app), 'L2 « Depuis ton ordinateur » et ses suites sont traduits');
+  dit(!/LignePanne>Je n'ai pas pu lire tes données/.test(app), 'L3 aucune ligne de panne en français en dur dans la coque');
+  const lbc = sansCommentaires(S['src/ecrans/Leboncoin.jsx']);
+  dit(/tr\('lbcap\.aPublier', \{ n: /.test(lbc) && /tr\(data\.autoMatched > 1 \? 'lbcap\.reconnues' : 'lbcap\.reconnue'/.test(lbc) && /\{tr\('lbcap\.lienVinted'\)\}<\/a>/.test(lbc) && /trOu\(data\.queue\.length > 1 \? 'lbcap\.prets' : 'lbcap\.pret1'/.test(lbc) && /<b>\{tr\(place === 'lbc' \? 'agir\.lbc\.publier' : 'eba\.publier'\)\}<\/b>/.test(lbc), 'L4 « à publier sur Leboncoin », « déjà reconnue », « Annonce Vinted ↗ », « prêts à publier » traduits');
+  const eb = sansCommentaires(S['src/ecrans/Ebay.jsx']);
+  dit((eb.match(/tr\('ebx\.supprimee'\)/g) || []).length === 2 && /tr\('ebx\.aucunBrouillon'\)/.test(eb) && /tr\('ebx\.pasLue', \{ n: pasSuRegle\.length \}\)/.test(eb) && (eb.match(/tr\('ebx\.ouvrirVinted'\)/g) || []).length === 2 && !/'supprimée d’eBay'|>Aucun brouillon eBay|>Ouvrir sur Vinted/.test(eb), 'L5 les annonces eBay (état, brouillons, règle, Vinted) traduites');
+  dit(/const FRAIS=trOuEbt\('ebx\.fraisPromo', /.test(sansCommentaires(S['src/ebayGestion.jsx'])), 'L6 la phrase des frais de promotion eBay traduite');
+  dit(/if \(m < 1\) return tr\('autoT\.maintenant'\);\s*if \(m < 60\) return tr\('autoT\.min', \{ n: m \}\);/.test(sansCommentaires(S['src/LigneFraicheur.jsx'])), 'L7 « vérifié à l’instant » de la ligne de fraîcheur traduit');
+  const cpt = sansCommentaires(S['src/ecrans/Comptabilite.jsx']);
+  dit(/if \(jour\(d\) === jour\(auj\)\) return tr\('bm\.aujourdhui'\);/.test(cpt) && /return \/\^fr\/i\.test\(localeCourante\(\)\) \? txt\.replace/.test(cpt), 'L8 le séparateur de jour d’une conversation dans SA langue, « 1er » en français seulement');
+  // ── X : textes coupés (2e tour) ──
+  dit(/\.n-mail-geste \{ flex: 0 0 auto; max-width: 100%;/.test(S['src/emails-mail.css']), 'X1 le geste d’un e-mail ne cède plus sa place');
+  dit(/titre=\{c\.qui \|\| NOMS_SITES\[site\]\} lignes=\{2\}/.test(sansCommentaires(S['src/aDistance/EcranADistance.jsx'])), 'X2 le pseudo d’une conversation (Mes comptes) sur deux lignes');
+  dit(/titre=\{a\.title \|\| a\.itemId\} lignes=\{2\}/.test(sansCommentaires(S['src/ebay/VendreEurope.jsx'])), 'X3 le titre d’une annonce eBay (vendre en Europe) sur deux lignes');
   // ── les clés, dans les cinq langues ──
   const CLES = { ongletsV3: ['v4.imprimerPanne', 'v4.panneLecture'], messages: ['msg.siteLien', 'msg.siteLienTout', 'messages.compteNonIdentifie'], connexions: ['cl.ouvrir', 'ops.description'],
-    emails: ['je.rangeColis', 'je.ajouteExpedier', 'je.garde', 'je.notif'] };
-  for (const [f, cles] of Object.entries(CLES)) for (const l of LANGUES) { const t = S[`src/i18n/langues/${l}/${f}.js`] || ''; for (const k of cles) dit(new RegExp(`"${k.replace(/\./g, '\\.')}":\\s*"[^"]+"`).test(t), `K ${k} en ${l}`); }
+    emails: ['je.rangeColis', 'je.ajouteExpedier', 'je.garde', 'je.notif'],
+    ongletsV3b: ['plr.caFinalise', 'plr.enAttente', 'plr.lu', 'lbcap.aPublier', 'lbcap.reconnue', 'lbcap.reconnues', 'lbcap.lienVinted', 'lbcap.pret1', 'lbcap.prets', 'relais.ouFirefox', 'relais.ouOrion'],
+    espaceEbay: ['ebx.supprimee', 'ebx.enligne', 'ebx.photos', 'ebx.aucunBrouillon', 'ebx.pasLue', 'ebx.ouvrirVinted', 'ebx.fraisPromo'] };
+  for (const [f0, cles] of Object.entries(CLES)) { const f = f0.replace(/b$/, ''); for (const l of LANGUES) { const t = S[`src/i18n/langues/${l}/${f}.js`] || ''; for (const k of cles) dit(new RegExp(`"${k.replace(/\./g, '\\.')}":\\s*(?:"[^"]+"|\\{"one":\\s*"[^"]+")`).test(t), `K ${k} en ${l}`); } }
   return ko;
 }
 
 const FICHIERS = ['src/messagesSiteLien.js', 'src/liensEcrans.js', 'src/comptesLies.js', 'src/App.jsx', 'src/ecrans/FilsTous.jsx', 'src/natif/ecrans/Aujourdhui.jsx', 'src/ecrans/Comptabilite.jsx',
   'src/journalEmail.js', 'src/operations/Operations.jsx', 'src/styles-traduire.css', 'src/natif/v4-annonces.css',
-  ...['ongletsV3', 'messages', 'connexions', 'emails'].flatMap((f) => LANGUES.map((l) => `src/i18n/langues/${l}/${f}.js`))];
+  'src/ecrans/Leboncoin.jsx', 'src/ecrans/Ebay.jsx', 'src/ebayGestion.jsx', 'src/LigneFraicheur.jsx', 'src/emails-mail.css', 'src/aDistance/EcranADistance.jsx', 'src/ebay/VendreEurope.jsx',
+  ...['ongletsV3', 'messages', 'connexions', 'emails', 'espaceEbay'].flatMap((f) => LANGUES.map((l) => `src/i18n/langues/${l}/${f}.js`))];
 const S0 = {}; for (const f of FICHIERS) { try { S0[f] = lire(f); } catch (_) { S0[f] = ''; } }
 
 (async () => {
@@ -99,10 +119,17 @@ const S0 = {}; for (const f of FICHIERS) { try { S0[f] = lire(f); } catch (_) { 
   if (process.argv.includes('--prouve')) {
     const mut = (f, a, b) => (S) => ({ ...S, [f]: S[f].replace(a, b) });
     const M = [
-      ['M lien perdu (goto)', mut('src/App.jsx', '{ const sm=siteMessagesDuLien(t, site); if(sm) demanderSiteMessages(sm); }', '')],
+      ['M lien perdu (goto)', mut('src/App.jsx', "{ const sm=siteMessagesDuLien(t, site); if(sm) demanderSiteMessages(sm); else if(t==='messages') leverSiteMessages(); }", '')],
       ['M filtre ignoré', mut('src/ecrans/FilsTous.jsx', 'const sitesF = sitesMontresMessages(siteLien, sitesEffectifs(', 'const sitesF = ((x, y) => y)(siteLien, sitesEffectifs(')],
       ['M demande jamais périmée', mut('src/messagesSiteLien.js', 'maintenant - DEMANDE.at < FRAIS_MS', 'true')],
-      ['M demande gardée', mut('src/messagesSiteLien.js', "DEMANDE.site = ''; DEMANDE.at = 0;\n  return s;", 'return s;')],
+      ['M demande prise une fois (second montage perdu)', mut('src/messagesSiteLien.js', "return DEMANDE.site && maintenant", "const s = DEMANDE.site && maintenant - DEMANDE.at >= 0 && maintenant - DEMANDE.at < FRAIS_MS ? DEMANDE.site : ''; DEMANDE.site = ''; return s; return DEMANDE.site && maintenant")],
+      ['M jamais levée', mut('src/messagesSiteLien.js', "export function leverSiteMessages() { DEMANDE.site = ''; DEMANDE.at = 0; }", 'export function leverSiteMessages() {}')],
+      ['L résumé Leboncoin en dur', mut('src/App.jsx', "[`${tr('plr.enAttente')}", '[`En attente')],
+      ['L lien Vinted en dur', mut('src/ecrans/Leboncoin.jsx', "{tr('lbcap.lienVinted')}</a>", 'Annonce Vinted ↗</a>')],
+      ['L brouillon eBay en dur', mut('src/ecrans/Ebay.jsx', "{tr('ebx.aucunBrouillon')}", 'Aucun brouillon eBay')],
+      ['L « Aujourd’hui » en dur', mut('src/ecrans/Comptabilite.jsx', "return tr('bm.aujourdhui');", 'return "Aujourd\'hui";')],
+      ['X geste qui cède', mut('src/emails-mail.css', '.n-mail-geste { flex: 0 0 auto;', '.n-mail-geste { flex: 0 1 auto;')],
+      ['K pluriel absent en italien', mut('src/i18n/langues/it/espaceEbay.js', '"ebx.pasLue"', '"ebx.pasLue_"')],
       ['S sales rouvert', mut('src/liensEcrans.js', "Object.freeze({ sales: 'ventes' })", 'Object.freeze({})')],
       ['P bouton actif', mut('src/natif/ecrans/Aujourdhui.jsx', 'const versBordereaux = !peutImprimer && !panneBords && ', 'const versBordereaux = !peutImprimer && ')],
       ['P panne cachée', mut('src/App.jsx', '<CacheSiV2 si={!baseKO && (natifV', '<CacheSiV2 si={(natifV')],

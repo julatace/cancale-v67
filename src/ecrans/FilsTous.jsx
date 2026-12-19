@@ -257,7 +257,7 @@ function useEbayTous() {
 import { enTeteSession, useProfilVendeur } from '../App.jsx';
 import { ouvrirFicheAcheteur } from '../crm/api.js';
 import ModelesReponse from '../crm/ModelesReponse.jsx';
-import { prendreSiteMessages, sitesMontresMessages, EVT_SITE_MESSAGES } from '../messagesSiteLien.js';   // (19 déc., clic partout)
+import { prendreSiteMessages, leverSiteMessages, sitesMontresMessages, EVT_SITE_MESSAGES } from '../messagesSiteLien.js';   // (19 déc., clic partout)
 // Le fil d'un échange eBay : la question, ses réponses, et « Envoyer » sur SON clic
 // (confirmé) seulement pour une question d'acheteur sur une annonce — la route relit
 // la question chez eBay juste avant (`repondre`, AddMemberMessageRTQ).
@@ -363,7 +363,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   // un toucher sur la rangée des sites ou « Tout voir » le lève (src/messagesSiteLien.js).
   const [siteLien, setSiteLien] = React.useState(() => prendreSiteMessages());
   React.useEffect(() => { const f = () => { const s = prendreSiteMessages(); if (s) setSiteLien(s); }; window.addEventListener(EVT_SITE_MESSAGES, f); return () => window.removeEventListener(EVT_SITE_MESSAGES, f); }, []);
-  const poserSites = React.useCallback((l) => { setSiteLien(''); poserSitesRetenu(l); }, [poserSitesRetenu]);
+  const poserSites = React.useCallback((l) => { leverSiteMessages(); setSiteLien(''); poserSitesRetenu(l); }, [poserSitesRetenu]);
   const [choixComptes, poserComptes] = useFiltreComptes('messages', (AUTH.user && AUTH.user.id) || '');
   const optionsSites = React.useMemo(() => { const n = {}; for (const f of fils) for (const p of f.plateformes) n[p] = (n[p] || 0) + 1; return ORDRE_FILTRE.filter((s) => n[s] > 0).map((s) => ({ cle: s, n: n[s] })); }, [fils]);
   const sitesF = sitesMontresMessages(siteLien, sitesEffectifs(choixSites.join(','), optionsSites));
@@ -618,7 +618,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                 avec le geste qui le lève — jamais une liste réduite sans rien qui le dise. */}
             {siteLien && telV4 ? <p className="vrm-ms-site-lien" data-msg-site-lien={siteLien} style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 16px 8px', fontSize: 14, color: C.muted }}>
               <span>{tr('msg.siteLien', { site: NOM_SITE[siteLien] || siteLien })}</span>
-              <button type="button" className="sb-lien" data-msg-site-lien-tout="" onClick={() => setSiteLien('')} style={{ minHeight: 44, minWidth: 44 }}>{tr('msg.siteLienTout')}</button>
+              <button type="button" className="sb-lien" data-msg-site-lien-tout="" onClick={() => { leverSiteMessages(); setSiteLien(''); }} style={{ minHeight: 44, minWidth: 44 }}>{tr('msg.siteLienTout')}</button>
             </p> : null}
             {/* (22 nov., « zéro saut ») Les questions « même fil ? » ne se posent qu'une fois TOUTES les sources lues et les paires des
                 conversations Vinted relues (`pairesLues`) : avant, la liste sans ses N° en proposait 1 050, puis la ligne partait (−52 px). */}

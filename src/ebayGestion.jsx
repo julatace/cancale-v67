@@ -1,5 +1,5 @@
 import {formaterMontantEbay as montant} from './montantsEbay.js';
-import { tr as trEbt, monnaie as monnaieTr, localeCourante } from './i18n/index.js';
+import { tr as trEbt, trOu as trOuEbt, monnaie as monnaieTr, localeCourante } from './i18n/index.js';
 import { planchersAPublier } from './ebay/automatismes.js';   // (9 déc., lot espace-ebay) les repères d'une offre
 import { reperesOffre } from './ebay/espace.js';
 import { EtatSite } from './sites/SiteSoigne.jsx';
@@ -427,7 +427,7 @@ export function EbayPromotion({compte='principal',headers,confirm,theme:C}){
  const promues=new Map((data?.promues||[]).map(p=>[p.listingId,p]));
  const promoActive=!!data?.reglages?.promo?.actif,plafondPromo=data?.reglages?.promo?.plafond ?? null;
  const lignes=data?(Array.isArray(data.annonces)?data.annonces:[...promues.keys()].map(id=>({itemId:id,titre:''}))):[];
- const FRAIS=`Des frais prélevés par eBay UNIQUEMENT si ${motsVendeur().le} se vend par la promotion : ce pourcentage du prix de vente, en plus des frais habituels.`;
+ const FRAIS=trOuEbt('ebx.fraisPromo', `Des frais prélevés par eBay UNIQUEMENT si ${motsVendeur().le} se vend par la promotion : ce pourcentage du prix de vente, en plus des frais habituels.`);
  return <section data-ebay-promotion={data===undefined?'en-cours':data===null?'pas-su':promues.size}>
   {/* (28 nov., sites soignés) En-tête, frais et état en liste groupée native (la tête du site dit déjà « Promotion eBay »). */}
   <Groupe titre={trEbt('ss.promo.titre')} pied={FRAIS} action={<Bouton variante="texte" onClick={charger} chargement={busy}>{trEbt('ss.cx.actualiser')}</Bouton>} attrs={{'data-ss-promo':''}}>

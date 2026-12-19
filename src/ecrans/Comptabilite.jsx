@@ -1990,11 +1990,13 @@ const etatConversation = (st, side) => {
 const libelleJour = (t) => {
   const d = new Date(t), auj = new Date();
   const jour = (x) => `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`;
-  if (jour(d) === jour(auj)) return "Aujourd'hui";
+  // (19 déc., clic-partout) dans SA langue : « Today » en anglais ; le « 1er » n'est que français (« 1 de diciembre » en espagnol).
+  if (jour(d) === jour(auj)) return tr('bm.aujourdhui');
   const hier = new Date(auj); hier.setDate(auj.getDate() - 1);
-  if (jour(d) === jour(hier)) return 'Hier';
+  if (jour(d) === jour(hier)) return tr('bm.hier');
   const opts = { weekday: 'long', day: 'numeric', month: 'long' }; if (d.getFullYear() !== auj.getFullYear()) opts.year = 'numeric';
-  return d.toLocaleDateString(localeCourante(), opts).replace(/(^|\s)1(?= \p{L})/u, '$11er'); // « 1er novembre », jamais « 1 novembre »
+  const txt = d.toLocaleDateString(localeCourante(), opts);
+  return /^fr/i.test(localeCourante()) ? txt.replace(/(^|\s)1(?= \p{L})/u, '$11er') : txt; // « 1er novembre », jamais « 1 novembre »
 };
 const cleJour = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 // ⟦← App.jsx #156⟧
