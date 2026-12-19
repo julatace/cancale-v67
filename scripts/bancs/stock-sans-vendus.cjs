@@ -9,7 +9,8 @@
 //   N°5 VENDU, à poster, rangé B2 · N°6 VENDU, à poster, sans case · N°7 VENDU ET EXPÉDIÉ, rangé B3 ;
 //   N°8 vente ANNULÉE (annonce de nouveau en ligne) · N°9 RETOUR (annonce en ligne) ;
 //   N°10 vendu il y a 10 j, puis une AUTRE annonce sous le N°10 mise en ligne il y a 2 j : pas sûr ⇒ « à vérifier » ;
-//   N°20…69 : 50 articles au MÊME titre, en ligne ; seul le N°33 (SON annonce) est vendu, à poster.
+//   N°20…69 : 50 articles au MÊME titre, en ligne ; seul le N°33 (SON annonce) est vendu, à poster — vendu il y a 30 min, le dressing
+//   lu il y a 1 h le dit ENCORE en ligne (LE cas de Julien : sans `vrm_stock_vendus` à jour sur l'appareil, il repartait « à ranger »).
 // Pour chaque rendu (390 sombre, 390 clair, 1512 sombre) :
 //   A  « À ranger » ne propose AUCUN vendu (5, 6, 7, 33) ; le témoin N°2 y est ; les annulés/retours (8, 9) y sont ;
 //   B  « À expédier » = { 5, 6, 33 } : le 5 porte SA case « B2 » (`data-stx-case`), le 6 « — » (sans case) ; aucun des 49 autres N° du même titre ;
@@ -52,7 +53,7 @@ const MAIN = {
 const VENDUS = ['5', '6', '7', '10', '33'];
 const annonce = (n, extra = {}) => ({ id: idDe(n), title: MOD[n], is_closed: false, is_hidden: false, is_draft: false, price: { amount: '80.0', currency_code: 'EUR' }, photo: null, description: '', created_at_ts: Math.round((AUJ - 30 * J) / 1000), ...extra });
 const items = () => [
-  ...Object.keys(MOD).map((n) => (VENDUS.includes(n) ? annonce(n, { is_closed: true, item_closing_action: 'sold' }) : n === '3' ? annonce(n, { is_hidden: true }) : annonce(n))),
+  ...Object.keys(MOD).map((n) => (VENDUS.includes(n) && n !== '33' ? annonce(n, { is_closed: true, item_closing_action: 'sold' }) : n === '3' ? annonce(n, { is_hidden: true }) : annonce(n))),
   { ...annonce(10), id: 7110, created_at_ts: Math.round((AUJ - 2 * J) / 1000) },
 ];
 // Les ventes (la liste de Vinted) et leurs transactions (la preuve) — un n° de transaction = 9000 + N°.
@@ -63,7 +64,7 @@ const VENTE = {
   8: { status: 'Commande annulée', tus: 'failed', ti: 'Commande annulée', j: 4 },
   9: { status: 'Retour initié', tus: 'waiting', ti: 'Retour initié', j: 6 },
   10: { status: 'Commande finalisée', tus: 'completed', ti: 'Commande finalisée', j: 10 },
-  33: { status: 'Bordereau envoyé au vendeur', tus: 'needs_action', ti: 'Bordereau envoyé au vendeur', j: 1 },
+  33: { status: 'Bordereau envoyé au vendeur', tus: 'needs_action', ti: 'Bordereau envoyé au vendeur', j: 0.02 },   // vendu il y a 30 min : le dressing (lu il y a 1 h) le dit ENCORE en ligne
 };
 let ETAT = JSON.parse(JSON.stringify(VENTE));
 const ordres = () => Object.entries(ETAT).map(([n, v]) => ({ transaction_id: 9000 + Number(n), id: 9000 + Number(n), title: MOD[n], status: v.status, transaction_user_status: v.tus, date: iso(AUJ - v.j * J), conversation_id: 8000 + Number(n), price: { amount: '80.0', currency_code: 'EUR' } }));
@@ -161,7 +162,8 @@ const lire = (pg) => pg.evaluate(() => {
   const b = await chromium.launch({ executablePath: CHROMIUM, args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
     let nARangerOrdi = null;
-    for (const [W, sombre] of [[1512, true], [390, true], [390, false]]) {
+    const RENDUS = (process.env.BANC_RENDUS || '1512s,390s,390c').split(',');   // ex. BANC_RENDUS=1512s (un seul rendu)
+    for (const [W, sombre] of [[1512, true], [390, true], [390, false]].filter(([w, sb]) => RENDUS.includes(w + (sb ? 's' : 'c')))) {
       ETAT = JSON.parse(JSON.stringify(VENTE)); CAP = AUJ - H;
       const nom = `${W} ${sombre ? 'sombre' : 'clair'}`;
       const r = await rendre(b, port, { W, sombre });
