@@ -170,12 +170,12 @@ const NM = (() => { try { return fs.realpathSync(path.join(R0, 'node_modules'));
 
   // ── La chaîne des ventes de l'app ───────────────────────────────────────────
   const NOMS = ['classifyOrderStatus', 'venteFinalisee', 'tsCommande', 'montantCommandeLu', 'ymDeTs', 'indexDeclarations', 'moisDeclare', 'lbcAnnulee', 'lbcFinalisee',
-    'commandeEbayEngagee', 'montantRecuEbay', 'compteEcarteChoix', 'compteEcarteRegle', 'compteEcarte', 'phraseNonComptees', 'STATUT_FINALISEE_VERSEMENT', 'ETAT_VENTE_DEFINITIF', 'finaliseeAuVersement', 'ventesAuVersement', 'ventesDeclarables', 'declarablesCompta', 'caDeclarableParMois',
+    'commandeEbayEngagee', 'montantRecuEbay', 'compteEcarteChoix', 'compteEcarteRegle', 'compteEcarte', 'phraseNonComptees', 'STATUT_FINALISEE_VERSEMENT', 'ETAT_VENTE_DEFINITIF', 'finaliseeAuVersement', 'ventesAuVersement', 'ventesDeclarables', 'declarablesCompta', 'caLigne', 'caDeclarableParMois',
     'moisPeriodeUrssaf', 'minuitParisMs', 'montantPeriodeUrssaf', 'tauxDe', 'aPayerUrssaf', 'regimeValide', 'REGIMES_FISCAUX', 'CLES_REGIMES', 'trRegime', 'libelleRegime', 'TAUX_URSSAF_DEFAUT'];
   const ctx = { Date, Math, Number, String, Object, Array, JSON, Map, Set, Intl, isFinite, parseFloat, isNaN, console, RAISON_NON_COMPTEE: {},
     // (9 nov.) `compteEcarte` = `compteEcarteRegle(…, reglePlanCourante())` (offre Solo) : règle « pas sue » ⇒ rien bridé.
     venteHorsPlan: () => false, reglePlanCourante: () => null };
-  if (V) Object.assign(ctx, { vcVenteAnnulee: V.vcVenteAnnulee, montantRecuVc: V.montantRecuVc, dateVersementVc: V.dateVersementVc, etapeMotVc: V.etapeMotVc, dateVenteVc: V.dateVenteVc });
+  if (V) Object.assign(ctx, { vcVenteAnnulee: V.vcVenteAnnulee, montantRecuVc: V.montantRecuVc, caBrutVc: V.caBrutVc, dateVersementVc: V.dateVersementVc, etapeMotVc: V.etapeMotVc, dateVenteVc: V.dateVenteVc });
   vm.createContext(ctx);
   const absents = [];
   for (const n of NOMS) { const t = extraire(APP, n); if (!t) { absents.push(n); continue; } try { vm.runInContext(t.replace(/^const /, 'var ') + `\n;this.${n} = ${n};`, ctx); } catch (e) { absents.push(n + ' (' + e.message + ')'); } }

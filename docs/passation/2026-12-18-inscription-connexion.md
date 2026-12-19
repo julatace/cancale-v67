@@ -137,7 +137,7 @@ Ou d'un coup depuis son ordinateur (jeton personnel Supabase dans l'environnemen
 | nouvel appareil | alerte « Nouvel appareil : Chrome sur Mac. Ce n'est pas toi ? » (`api/_lib/appareil-nouveau.js`, notification) |
 | suppression du compte | Paramètres → Supprimer mon compte (tape SUPPRIMER) |
 | **ouvert** : code à 6 chiffres DANS l'e-mail « mot de passe oublié » | le modèle n'a que le bouton ; il faudrait `{{ .Token }}` dans `recovery.html` ET un champ « code » sur `recuperation.html` (vérification `type=recovery` avec l'adresse). Le bouton marche déjà sur tous les appareils : non bloquant. |
-| **ouvert** : deux directions de la page de connexion | planches A « Encre » et B « Vitrine » proposées à Julien (hors dépôt) ; rien n'est changé dans l'écran tant qu'il n'a pas choisi |
+| **fait** (18 déc.) : la page de connexion en direction A « Encre » | B « Vitrine » abandonnée. Une colonne centrée (380 px au plus), logo en icône, titre + une phrase, champs posés sur la page (52 px), UN seul plein à l'encre (« Se connecter »), Google en contour, « Créer un compte » et « Mot de passe oublié ? » en bas, la langue et les mentions en gris. Tout dans `src/ecrans/connexion-encre.css` (`@layer vrm-v3`, `data-cx-direction="encre"`) ; aucun texte ni règle d'authentification changé (le bouton « oublié » a seulement changé de place). |
 
 ## 6. Preuves
 

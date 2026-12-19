@@ -151,7 +151,7 @@ if (!bloc || !/caUrssafParMois/.test(bloc)) {
       { txId: 'E', isSeller: true, price: 4500, stepLabel: 'Colis à envoyer', dateVente: '2026-09-20T10:00:00+02:00', title: 'en cours' },
     ];
     const EBAY = [
-      { orderId: 'X1', orderPaymentStatus: 'PAID', creationDate: '2026-09-21T10:00:00.000Z', pricingSummary: { total: { value: '72.00', currency: 'EUR' } }, paymentSummary: { totalDueSeller: { value: '66.00', currency: 'EUR' } }, totalMarketplaceFee: { value: '6.00', currency: 'EUR' } },   // l'argent reçu : 66 − 6 = 60 (le port de l'acheteur n'est pas compté)
+      { orderId: 'X1', orderPaymentStatus: 'PAID', creationDate: '2026-09-21T10:00:00.000Z', pricingSummary: { total: { value: '72.00', currency: 'EUR' } }, paymentSummary: { totalDueSeller: { value: '66.00', currency: 'EUR' } }, totalMarketplaceFee: { value: '6.00', currency: 'EUR' } },   // le CA : 66 (prix de vente) ; l'argent reçu : 66 − 6 = 60 (le port de l'acheteur n'est pas compté)
       { orderId: 'X2', orderPaymentStatus: 'FULLY_REFUNDED', creationDate: '2026-09-21T10:00:00.000Z', pricingSummary: { total: { value: '30.00', currency: 'EUR' } } },
       { orderId: 'X3', orderPaymentStatus: 'PAID', creationDate: '2026-09-22T10:00:00.000Z', pricingSummary: { total: { value: '50.00', currency: 'USD' } }, paymentSummary: { totalDueSeller: { value: '50.00', currency: 'USD' } }, totalMarketplaceFee: { value: '5.00', currency: 'USD' } },
     ];
@@ -159,9 +159,11 @@ if (!bloc || !/caUrssafParMois/.test(bloc)) {
     r = ctxP.ventesDeclarables({ vinted: VINTED, lbc: LBC, ebay: EBAY, versements: VERS });
     const sept = (ctxP.caDeclarableParMois(r.lignes))['2026-09'] || {};
     const par = sept.par || {};
-    Math.abs((sept.ca || 0) - 215) < 0.001
-      ? ok('septembre = 80 (Vinted finalisée) + 75 (Leboncoin, centimes) + 60 (eBay payée) — rien d\'autre')
-      : nok('le CA du mois additionne les trois plateformes, et elles seules', 'obtenu ' + sept.ca + ' au lieu de 215');
+    // (18 déc., décision de Julien — B1) eBay au PRIX DE VENTE : 66 (dû au vendeur, port retiré) — les 6 € de frais sont
+    // une charge, jamais retirés du CA.
+    Math.abs((sept.ca || 0) - 221) < 0.001
+      ? ok('septembre = 80 (Vinted finalisée) + 75 (Leboncoin, centimes) + 66 (eBay payée, au prix de vente) — rien d\'autre')
+      : nok('le CA du mois additionne les trois plateformes, et elles seules', 'obtenu ' + sept.ca + ' au lieu de 221');
     Math.abs(((par.Vinted || {}).ca || 0) + ((par.Leboncoin || {}).ca || 0) + ((par.eBay || {}).ca || 0) - (sept.ca || 0)) < 0.001 && (par.Leboncoin || {}).n === 1
       ? ok('les « dont » somment au total, et une vente vue deux fois compte UNE fois')
       : nok('les « dont » somment au total sans doublon', JSON.stringify(par));

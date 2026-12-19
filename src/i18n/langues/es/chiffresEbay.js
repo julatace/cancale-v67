@@ -66,7 +66,7 @@ export default {
   "ebc.export.csv": "Exportar en CSV",
   "ebc.export.pdf": "Exportar en PDF",
   "ebc.export.fait": "Archivo listo.",
-  "ebc.releve.pourquoi": "Las ventas eBay de la facturación declarada de este mes: fechadas el día del pedido pagado (nunca con la transferencia de eBay a tu banco), por el importe que recibes (debido al vendedor menos las comisiones eBay leídas). El envío, pagado por el comprador, no está. El patrocinio es el que eBay vincula a cada venta. El total se compara con Dinero.",
+  "ebc.releve.pourquoi": "Las ventas eBay de la facturación declarada de este mes: fechadas el día del pedido pagado (nunca con la transferencia de eBay a tu banco), por el precio de venta (debido al vendedor, antes de las comisiones eBay leídas, contadas como gastos). El envío, pagado por el comprador, no está. El patrocinio es el que eBay vincula a cada venta. El total se compara con Dinero.",
   "ebc.csv.titre": "Extracto de eBay {mois}",
   "ebc.csv.ventes": "Ventas",
   "ebc.csv.recu": "Recibido (facturación declarada)",

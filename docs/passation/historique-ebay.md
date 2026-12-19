@@ -2016,3 +2016,31 @@ Mandat du 11 déc. (« Tout ce que tu me proposes, tu le fais ») :
 - **Accueil eBay** : le geste du haut « Envoyer cette vente » devient **« Imprimer le bordereau »** (« Imprimer les
   bordereaux » quand il y en a plusieurs), icône imprimante, 5 langues : eBay fournit l'étiquette prépayée, VRM n'achète
   rien. `audit-espace-ebay` V5 (rouge si le libellé redevient « Envoyer cette vente »).
+
+## 18 déc. 2026 — eBay en direct ALLUMÉ PAR DÉFAUT (lot ebay-direct-defaut)
+
+Julien : « Active les notifications eBay en temps réel ». Constat en production : la fonction existait depuis le 4 déc.
+(`api/_lib/ebay-temps-reel.js`, Réglages → eBay → « Prévenu tout de suite »), les clés EBAY_DEV_ID/APP_ID/CERT_ID sont
+posées sur Vercel, mais AUCUN compte ne l'avait jamais allumée (aucune ligne `ebay_direct*`) : tout arrivait par la
+relecture des 15 min / de l'heure.
+
+Décision : allumé PAR DÉFAUT pour chaque compte eBay relié, sans toucher, et toujours éteignable par le vendeur.
+- **À la connexion** (`api/ebay.js` `handleCallback` → `allumerALaConnexion`, 8 s au plus) : le compte qui vient d'être
+  relié est abonné (SetNotificationPreferences) avec SON jeton, la route écrite par le serveur chez le NEUTRE.
+- **Comptes déjà reliés** : la veille de l'HEURE (`veilleEbayVendeur`, non rapide ; `?moment=ebayauto`) appelle
+  `abonnementDirect.allumerParDefaut` pour chaque compte actif (`allumerComptes`, 15 s) — UNE fois par compte.
+- **Son choix** : `ebay_direct.abonnements[ref].choix` = `'vendeur'` (SON toucher, `directregler`) ou `'auto'` (le
+  serveur). Un abonnement noté sans `choix` (avant le 18 déc.) compte comme SON choix. Un « éteint » à lui n'est jamais
+  rallumé (ni l'heure, ni une reconnexion) ; s'il choisit PENDANT un allumage, son choix gagne (recoupé chez eBay).
+- **Échec** : rien noté allumé, route remise comme avant si eBay refuse, l'essai noté dans `ebay_direct.essais[ref]`
+  ({at, raison}) — l'écran dit « Pas encore allumé · nouvel essai dans l'heure » ; l'heure d'après réessaie.
+- **Filet gardé** : la veille de l'heure relit tout ; celle des 15 min saute les comptes en direct. Une seule
+  notification par événement (tag `vendu-ebay-{commande}` dans `push_dedup`, clés `o:`/`m:` posées dans le mémo de la
+  veille, idempotence du jour de `sendPushToAll`).
+- Notifications SEULEMENT : aucune acceptation, réponse ni étiquette (§2.8, §3 eBay).
+- Écran (`src/ebay/EnDirectEbay.jsx` `sousDirect`) : « Éteint · VRM l'allume dans l'heure », « Allumé par VRM · tu peux
+  l'éteindre » ; 5 langues (`edirect.bientot`, `edirect.essai`, `edirect.auto`).
+- Preuves : `scripts/audit-ebay-direct-defaut.cjs` (vrai retour du consentement, vraie veille, faux eBay ; 8 mutations
+  rouges ; rouge sur `origin/main` d'avant : 18 contrôles) ; banc `scripts/bancs/ebay-direct.cjs` (3 états ajoutés).
+- ⚠️ Toujours NON MESURÉ : la forme réelle d'une notification reçue (ebay-vente-direct.js). Le premier allumage en
+  production le permettra.

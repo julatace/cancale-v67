@@ -159,7 +159,9 @@ function lireRangees() {
         artImg: !!(art && art.querySelector('img')), logo: !!(av && av.querySelector('[data-logo-site]')),
         compte: compte ? compte.innerText.trim() : null, compteBx: bx(compte), quand: quand ? quand.textContent.trim() : null, quandBx: bx(quand), nomBx: bx(nom),
         point: !!b.querySelector('[data-fil-nl]'), lignes: [b.querySelector('.vrm-kr-1'), b.querySelector('.vrm-kr-2'), b.querySelector('.vrm-kr-3')].every(uneLigne),
-        nomTxt: nom ? nom.textContent.trim() : '' };
+        nomTxt: nom ? nom.textContent.trim() : '',
+        // (18 déc., suite) Le badge de l'offre se lit EN ENTIER (au téléphone, il était rogné par l'étiquette du compte : « Offre de 70,0 »).
+        offreCoupee: (() => { const o = b.querySelector('[data-fil-badge-offre]'); if (!o) return null; const r = o.getBoundingClientRect(), z = o.parentElement.getBoundingClientRect(); return r.right > z.right + 1 || r.left < z.left - 1 || o.scrollWidth > o.clientWidth + 1; })() };
     }),
   };
 }
@@ -197,6 +199,7 @@ function lireRangees() {
       dit(!geo.length, `${nom} : chaque rangée = la personne à gauche, le texte, l'article en vignette à DROITE`, JSON.stringify(geo.map((r) => ({ f: r.fil, av: r.av, mid: r.mid, art: r.art }))));
       dit(r1.article === 'photo' && r1.artImg && r1.plaque === '124', `${nom} : l'article de Léa (par sa transaction) en vignette, son N°124 dessous`, JSON.stringify(r1));
       dit([r2, r3, rb, rl].every((r) => r.article === 'aucune' && !r.plaque), `${nom} : sans article relié ⇒ le carré neutre, aucun N° deviné`, JSON.stringify([r2, r3, rb, rl].map((r) => [r.article, r.plaque])));
+      dit(r1.offreCoupee === false, `${nom} : l'offre de Léa se lit en entier (badge pas rogné)`, JSON.stringify(r1.offreCoupee));
       dit(r1.tuile === 'avatar' && r2.tuile === 'initiale' && rl.tuile === 'site' && rl.logo, `${nom} : la personne (photo, sinon initiales) ; pas nommée (Leboncoin) ⇒ le logo du site`, JSON.stringify([r1.tuile, r2.tuile, rl.tuile, rl.logo]));
       dit(/boutique_a/.test(r1.compte || '') && /boutique_a/.test(r3.compte || '') && /atelier_b/.test(rb.compte || '') && /Julie/.test(rl.compte || ''), `${nom} : l'étiquette du compte VRM concerné sur chaque rangée`, JSON.stringify([r1.compte, rb.compte, rl.compte]));
       // À l'ordinateur : pseudo · compte · heure sur UNE ligne. Au téléphone : pseudo · heure en haut (le pseudo garde sa place),

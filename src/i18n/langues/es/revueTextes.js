@@ -242,7 +242,7 @@ export default {
   "rt.reg.part.d": "Nada que declarar a la URSSAF: VRM no calcula ninguna cotización.",
   "rt.reg.micro.t": "Microempresario",
   "rt.reg.micro.q": "Autónomo, compraventa",
-  "rt.reg.micro.d": "VRM estima tus cotizaciones URSSAF sobre lo que recibes.",
+  "rt.reg.micro.d": "VRM estima tus cotizaciones URSSAF sobre tus precios de venta.",
   "rt.reg.soc.t": "Sociedad",
   "rt.reg.soc.q": "SAS, SASU, SARL, EURL…",
   "rt.reg.soc.d": "Impuestos y cotizaciones fuera de la facturación: VRM no los estima.",
