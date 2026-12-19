@@ -314,6 +314,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Un avviso di incidente per tutti', 'La tua frase in alto nell’app, per ogni venditore.'],
     de: ['Ein Störungsbanner für alle', 'Dein Satz oben in der App, bei jedem Verkäufer.'],
   },
+  'communaute-separee': {
+    en: ['Community: resellers and groups apart', 'One switch at the top. Each group on its page.'],
+    es: ['Comunidad: revendedores y grupos aparte', 'Un selector arriba. Cada grupo en su página.'],
+    it: ['Community: rivenditori e gruppi separati', 'Una scelta in alto. Ogni gruppo nella sua pagina.'],
+    de: ['Community: Verkäufer und Gruppen getrennt', 'Eine Wahl oben. Jede Gruppe auf ihrer Seite.'],
+  },
   'communaute-palmares': {
     en: ['Community: six rankings', 'Sales, sold, purchases, average order values. Amounts if you share.'],
     es: ['Comunidad: seis clasificaciones', 'Ventas, vendido, compras, cestas medias. Importes si compartes.'],
