@@ -90,8 +90,10 @@ export function fusionnerParCode(liste, { codeDe, suiviDe, score = () => 0, fusi
 // point lu chez lui pour CHACUN des deux n° ⇒ un colis. Un identifiant manquant d'un côté, deux identifiants, deux
 // transporteurs ou deux comptes ⇒ non (deux colis, comme avant). Jamais le titre, le nom du point ni la date.
 // `a`, `b` : les lignes ; `carrierDe(t)`, `pointIdDe(t)` (l'identifiant lu chez le transporteur pour SON n°), `compteDe(t)`.
-export function memeColisDeuxNumeros(a, b, { carrierDe = (t) => (t && t.carrier) || '', pointIdDe = () => '', compteDe = (t) => (t && t.account) || '' } = {}) {
+export function memeColisDeuxNumeros(a, b, { carrierDe = (t) => (t && t.carrier) || '', pointIdDe = () => '', compteDe = (t) => (t && t.account) || '', vendeurDe = (t) => (t && t.owner) || '' } = {}) {
   if (!a || !b) return false;
+  // Deux vendeurs (le propriétaire de la ligne) : jamais le même colis, quoi qu'il arrive.
+  { const va = String(vendeurDe(a) || '').trim(), vb = String(vendeurDe(b) || '').trim(); if (va && vb && va !== vb) return false; }
   const ca = String(carrierDe(a) || '').trim(), cb = String(carrierDe(b) || '').trim();
   if (!ca || ca !== cb || ca === 'autre') return false;
   const pa = String(pointIdDe(a) || '').trim(), pb = String(pointIdDe(b) || '').trim();

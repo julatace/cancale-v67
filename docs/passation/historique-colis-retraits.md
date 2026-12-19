@@ -3274,8 +3274,31 @@ comptes ; deux enseignes de la même rue ; une consigne et le comptoir du même 
 points qui partagent un code ⇒ une carte » n'est pas posé : une fois le colis réuni, le code n'est qu'à un endroit ; deux
 lignes au même code qu'aucune identité ne réunit restent deux colis (on ne choisit pas).
 
-**Preuves** : `scripts/audit-retrait-meme-point.cjs` (27 contrôles ; 9 rouges sur l'arbre d'`origin/main`, qui reproduit
-« Épicerie Test | Le Hameau » et « Marché Test | Rue des Essais » ; `--prouve` : 6/6 mutations rouges) ;
+**Suite du même jour — pour TOUS les vendeurs, aucun nom écrit dans la règle** (rien de propre à un magasin, une adresse ou
+un transporteur) :
+- `regrouperRelais` : deux colis DIFFÉRENTS dont le suivi donne le même `pointId` chez le même transporteur (posé sur la
+  carte par l'écran, `pointIdDe`) sont au même point ⇒ une carte. Jamais entre deux transporteurs, jamais entre une
+  consigne et un comptoir, jamais un point qui porte deux identifiants du même transporteur. La carte garde le vrai nom ;
+  un nom qui n'est que le lieu (rue, ville, lieu-dit) de l'autre cède (`lieuxLus`, interne).
+- `TYPE_LIEU` (App.jsx) : « Consigne Mondial Relay, <Enseigne>, … », « Locker InPost … », « Relais Colis, <Enseigne> … »,
+  « UPS Access Point … », « Point relais DPD Pickup … » : la MARQUE du transporteur après le type (ou seule en tête) est le
+  type, jamais le nom du point (la carte s'appelait « Mondial Relay »). Seulement des marques de transporteur.
+- `memeColisDeuxNumeros` : deux vendeurs connus et différents (`owner`) ⇒ jamais le même colis (en plus de la base, qui
+  ne donne à chacun que SES lignes).
+
+**La matrice** (section C de l'audit, 99 cas) : 8 transporteurs (Vinted Go, Mondial Relay, Relais Colis, Chronopost/Pickup,
+InPost, Colissimo, DPD, UPS) × [deux n° du même colis réunis, titre gardé ; deux `pointId`, deux comptes, deux vendeurs ⇒
+deux ; e-mail nommé par sa rue ⇒ le nom du transporteur, autre CP ⇒ deux ; deux colis au même `pointId` écrits
+autrement ⇒ une carte au nom de l'enseigne ; consigne/comptoir ⇒ deux ; le libellé du transporteur en tête n'est pas le
+nom] ; le même identifiant chez deux transporteurs ⇒ deux ; point ambigu ⇒ rien ; colis SANS code ⇒ jamais réunis par le
+code (une carte s'ils sont à la même adresse) ; adresse : casse, accents/apostrophe, « bis » des deux côtés (= un), « 12
+bis »/« 12 » (= deux), ponctuation, code postal manquant d'un côté, lieu du suivi « <n° rue>, <ville> » ⇒ un ; même rue
+autre numéro, deux enseignes à une adresse, même nom autre ville ⇒ deux ; trois sources (e-mail du transporteur, Vinted,
+suivi) au même `pointId` ⇒ une carte.
+
+**Preuves** : `scripts/audit-retrait-meme-point.cjs` (sections A, B, C ; 41 rouges sur l'arbre d'`origin/main`, dont 32 de
+la matrice ; `--prouve` : 12/12 mutations rouges) ; avant la suite : 27 contrôles, 9 rouges sur `origin/main`, qui
+reproduit « Épicerie Test | Le Hameau » et « Marché Test | Rue des Essais », 6/6 mutations ;
 `scripts/bancs/retrait-meme-point.cjs` (Achats → À retirer rendu, 390 sombre/clair + 1512 : une ligne, trois cartes, le
 titre, `vrm_colis_retirer.total` = 4). Données inventées.
 

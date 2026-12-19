@@ -205,6 +205,7 @@ export function regrouperRelais({ arrives = [], attendus = [] } = {}) {
       (p.ecrituresRue = p.ecrituresRue || []).push(rueEcrite); (p.ecrituresVille = p.ecrituresVille || []).push(morceaux.ville || '');
     }
     if (x.transporteur && !p.transporteurs.includes(x.transporteur)) p.transporteurs.push(x.transporteur);
+    (p.lieuxLus = p.lieuxLus || []).push(String(x.adresse || ''));
     const reste = { ...x };
     for (const k of ['nom', 'adresse', 'rue', 'cp', 'ville']) delete reste[k];
     const colis = { ...reste, id: idc, titre: x.titre || '', aCode: x.aCode === true };
@@ -291,13 +292,51 @@ export function regrouperRelais({ arrives = [], attendus = [] } = {}) {
     if (p.ville) p.ville = parVille.get(p.cp + '|' + normRue(p.ville)) || p.ville;
     delete p.ecrituresRue; delete p.ecrituresVille;
   }
+  // (19 déc.) LE MÊME IDENTIFIANT DE POINT CHEZ LE MÊME TRANSPORTEUR = LE MÊME POINT. Deux colis dont le suivi de LEUR n° donne
+  // le même identifiant (`pointId`, posé par l'écran : Vinted Go le donne) sont au même endroit, même quand leurs e-mails
+  // l'écrivent autrement (« <Enseigne>, <lieu-dit> » et « <lieu-dit>, <Ville>, <CP> ») : une carte. Pour tous les vendeurs,
+  // aucun nom ni transporteur écrit ici. Un point qui porte DEUX identifiants du même transporteur ne se réunit à rien (on ne
+  // choisit pas) ; une consigne et un comptoir (sorte) ne se réunissent jamais. La carte qui reste : celle qui a un vrai nom
+  // (pas sa rue), puis l'adresse la plus complète ; l'autre la complète (rue, code postal, ville).
+  {
+    const consigneDe = (p) => /(^|:)consigne~/.test(p.cle);
+    const idsDe = (p) => { const m = new Map(); for (const c of [...p.arrives, ...p.attendus]) { const t = String(c.transporteur || '').trim(), i = String(c.pointId || '').trim(); if (!t || !i || t === 'autre') continue; if (!m.has(t)) m.set(t, new Set()); m.get(t).add(i); } return m; };
+    const ambigu = (m) => [...m.values()].some((s) => s.size > 1);
+    const nomRue = (p) => !p.nom || RUE.test(String(p.nom).trim()) || VOIE_SANS_NUMERO.test(String(p.nom).trim());
+    const poids = (p) => (nomRue(p) ? 0 : 8) + (p.cp ? 4 : 0) + (p.rue ? 2 : 0) + (p.ville ? 1 : 0);
+    let change = true;
+    while (change) {
+      change = false;
+      const L = [...points.values()].filter((p) => !p.inconnu);
+      for (let i = 0; i < L.length && !change; i++) for (let j = i + 1; j < L.length && !change; j++) {
+        const a = L[i], b = L[j];
+        if (consigneDe(a) !== consigneDe(b)) continue;
+        const ia = idsDe(a), ib = idsDe(b);
+        if (!ia.size || !ib.size || ambigu(ia) || ambigu(ib)) continue;
+        let commun = false, contraire = false;
+        for (const [t, s] of ia) if (ib.has(t)) { const x = [...s][0], y = [...ib.get(t)][0]; if (x === y) commun = true; else contraire = true; }
+        if (!commun || contraire) continue;
+        // Le nom d'un point qui n'est que le lieu (rue, ville, lieu-dit) de l'AUTRE n'est pas une enseigne : l'autre garde son nom.
+        const lieuDeLAutre = (x, y) => { const n = normRue(x.nom || ''); if (!n) return false; return [y.rue, y.ville, ...(y.lieuxLus || []).flatMap((v) => v.split(','))].some((v) => v && normRue(String(v).replace(/\b\d{5}\b/g, '')) === n); };
+        const pa = poids(a) - (lieuDeLAutre(a, b) ? 8 : 0), pb = poids(b) - (lieuDeLAutre(b, a) ? 8 : 0);
+        const [q, p] = pb > pa ? [b, a] : [a, b];
+        q.arrives.push(...p.arrives); q.attendus.push(...p.attendus);
+        for (const t of p.transporteurs) if (!q.transporteurs.includes(t)) q.transporteurs.push(t);
+        q.rue = q.rue || p.rue; q.cp = q.cp || p.cp; q.ville = q.ville || p.ville;
+        if ((nomRue(q) || lieuDeLAutre(q, p)) && !nomRue(p) && !lieuDeLAutre(p, q)) { q.nom = p.nom; q.nomConnu = true; }
+        q.adressePasLue = q.adressePasLue && p.adressePasLue; (q.lieuxLus = q.lieuxLus || []).push(...(p.lieuxLus || []));
+        (q.ecrituresRue = q.ecrituresRue || []).push(...(p.ecrituresRue || [])); (q.ecrituresVille = q.ecrituresVille || []).push(...(p.ecrituresVille || []));
+        points.delete(p.cle); change = true;
+      }
+    }
+  }
   // La clé rendue garde la forme d'avant (« nom|code postal ») quand UN seul point porte ce nom à ce code
   // postal ; deux points du même nom au même code postal (deux rues) gardent leur rue dans la clé.
   { const parBase = new Map();
     for (const p of points.values()) { if (p.inconnu || p.adressePasLue || p.cle.startsWith('adr:')) continue; const b = p.cle.split('|').slice(0, 2).join('|'); parBase.set(b, (parBase.get(b) || 0) + 1); }
     for (const p of points.values()) { if (p.inconnu || p.adressePasLue || p.cle.startsWith('adr:')) continue; const b = p.cle.split('|').slice(0, 2).join('|'); if (parBase.get(b) === 1) p.cle = b; } }
   const liste = [...points.values()].map((p) => {
-    delete p.ecrituresRue; delete p.ecrituresVille;
+    delete p.ecrituresRue; delete p.ecrituresVille; delete p.lieuxLus;
     const est = p.attendus.map((c) => c.estimee).filter(Boolean).sort();
     p.attendus.sort((a, b) => (a.estimee ? 0 : 1) - (b.estimee ? 0 : 1) || String(a.estimee || '').localeCompare(String(b.estimee || '')));
     // La date limite la plus proche, parmi les colis COMPTÉS (un « à vérifier »

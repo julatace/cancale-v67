@@ -32,6 +32,12 @@ const MUTATIONS = {
   'titre-perdu': ['src/ecrans/Comptabilite.jsx', '  const artTitle = m.artTitle || s.artTitle || null;', '  const artTitle = m.artTitle || null;'],
   'transporteur-ne-nomme-pas': ['src/relaisColis.js', '  { const n = nommeParLeTransporteur(base, tr); if (n) return n; }', ''],
   'autre-cp-accepte': ['src/relaisColis.js', '  if (cps.length !== 1 || !trCp || cps[0] !== trCp) return null;', '  if (!trCp) return null;'],
+  'point-id-point-ignore': ['src/relaisColis.js', '        if (!commun || contraire) continue;', '        continue;'],
+  'point-id-autre-transporteur': ['src/relaisColis.js', 'for (const [t, s] of ia) if (ib.has(t)) {', 'for (const [t, s] of ia) for (const [, ys] of ib) if (ys) { ib.set(t, ys);'],
+  'consigne-et-comptoir': ['src/relaisColis.js', '        if (consigneDe(a) !== consigneDe(b)) continue;', ''],
+  'nom-du-lieu-dit': ['src/relaisColis.js', "const n = normRue(x.nom || ''); if (!n) return false;", 'return false;'],
+  'vendeurs-melanges': ['src/retraitPreuves.js', "if (va && vb && va !== vb) return false;", ''],
+  'marque-pas-type': ['src/App.jsx', '(?:\\s+(?:vinted\\s*go|pick-?up(?:\\s+station)?|mondial', '(?:\\s+(?:vinted\\s*go|pick-?up(?:\\s+station)?|xmondial'],
 };
 if (process.argv.includes('--prouve')) {
   let ok = 0;
@@ -159,6 +165,100 @@ function chargeApp(noms, injecte) {
     const consigneComptoir = points([pull(), { ...colis(), consigne: false, lieu: 'Marché Test, RUE DES ESSAIS, 99002 VILLETEST' }], tpmB());
     dit(consigneComptoir.length === 2, 'B une consigne et le comptoir du même magasin restent deux points', consigneComptoir.map((p) => p.nom).join(' | '));
   });
+
+  // ── C. LA MATRICE (pour TOUS les vendeurs : aucun nom, aucune adresse, aucun transporteur écrit dans la règle) ────────
+  // Transporteurs × sources × écritures du lieu × comptes et vendeurs. Chaque cas : ce qui DOIT être réuni, ce qui ne doit
+  // JAMAIS l'être. Les clés de transporteur sont celles des lignes de l'app.
+  const TRANSPORTEURS = ['vinted', 'mondialrelay', 'relaiscolis', 'chronopost', 'inpost', 'colissimo', 'dpd', 'ups'];
+  // Le libellé de consigne de chaque transporteur, comme ses e-mails l'écrivent en tête du lieu (le TYPE, jamais le nom du point).
+  const ETIQUETTE = { vinted: 'Consigne Vinted Go', mondialrelay: 'Consigne Mondial Relay', relaiscolis: 'Relais Colis', chronopost: 'Consigne Pickup', inpost: 'Locker InPost', colissimo: 'Consigne La Poste', dpd: 'Point relais DPD Pickup', ups: 'UPS Access Point' };
+  const matrice = { cas: 0, rouges: 0 };
+  const cas = (c, m, d) => { matrice.cas++; if (!c) matrice.rouges++; dit(c, m, d); };
+  // L'écran avec l'identifiant de point de CHAQUE n° (posé par l'écran sur la carte, `pointId`).
+  const pointsAvecId = (lignes, tpm) => RC.pointsARetirer({ colis: lignes.map((t) => {
+    const tr = tpm.get(t.suivi) || null;
+    const lu = RC.lieuCompleteParTransporteur(lieuDe(t.lieu), tr, null);
+    return { id: 'e:' + t.suivi, nom: lu.lieuNom, adresse: lu.lieuAdresse, transporteur: t.carrier, sorte: t.consigne ? 'consigne' : 'comptoir', code: t.code, pointId: (tr && tr.pointId) || '' };
+  }) }).points;
+
+  await essaie('C1. deux n° du même colis (même code + même identifiant de point), par transporteur', async () => {
+    for (const k of TRANSPORTEURS) {
+      const a = { suivi: `${k.toUpperCase()}A1`, carrier: k, account: 'compte_1', code: 'Z90001', lieu: `${ETIQUETTE[k]}, Enseigne Une, Le Lieu-Dit`, consigne: true };
+      const b = { suivi: `${k.toUpperCase()}B1`, carrier: k, account: 'compte_1', code: 'Z90001', lieu: 'Le Lieu-Dit, Bourg-Test, 99020', consigne: true, artTitle: 'Article Matrice' };
+      const tpm = new Map([[a.suivi, { pointId: '700001' }], [b.suivi, { pointId: '700001' }]]);
+      const L = fondre([a, b], tpm);
+      cas(L.length === 1 && L[0].artTitle === 'Article Matrice', `C1 ${k} : réunis, le titre gardé`, `${L.length}`);
+      cas(fondre([a, b], new Map([[a.suivi, { pointId: '700001' }], [b.suivi, { pointId: '700002' }]])).length === 2, `C1 ${k} : deux identifiants de point ⇒ deux colis`);
+      cas(fondre([a, { ...b, account: 'compte_2' }], tpm).length === 2, `C1 ${k} : deux comptes ⇒ deux colis`);
+      cas(fondre([{ ...a, owner: 'vendeur-1' }, { ...b, owner: 'vendeur-2' }], tpm).length === 2, `C1 ${k} : deux vendeurs ⇒ jamais réunis`);
+    }
+    const a = { suivi: 'XA1', carrier: 'mondialrelay', code: 'Z90002' }, b = { suivi: 'XB1', carrier: 'inpost', code: 'Z90002' };
+    cas(fondre([a, b], new Map([['XA1', { pointId: '700003' }], ['XB1', { pointId: '700003' }]])).length === 2, 'C1 deux transporteurs, même code et même identifiant ⇒ deux colis');
+    const sansCode = [{ suivi: 'NC1', carrier: 'dpd', code: '', lieu: 'Relais Test, 1 Rue Une, 99021 Bourg' }, { suivi: 'NC2', carrier: 'dpd', code: '', lieu: 'Relais Test, 1 Rue Une, 99021 Bourg' }];
+    cas(fondre(sansCode, new Map([['NC1', { pointId: '700004' }], ['NC2', { pointId: '700004' }]])).length === 2, 'C1 deux colis SANS code : rien n’est réuni par le code (deux colis)');
+    const p0 = pointsAvecId(sansCode, new Map());
+    cas(p0.length === 1 && p0[0].arrives.length === 2, 'C1 …mais au même point (même adresse) : une carte, deux colis', p0.map((p) => p.nom).join(' | '));
+  });
+
+  await essaie('C2. le point nommé par le transporteur de CE n° (e-mail qui ne dit que la rue), par transporteur', async () => {
+    for (const k of TRANSPORTEURS) {
+      const rue = { suivi: `${k}R1`, carrier: k, code: '1', consigne: true, lieu: 'RUE DES ESSAIS, BOURG-TEST, 99030' };
+      const nomme = { suivi: `${k}R2`, carrier: k, code: '2', consigne: true, lieu: 'Consigne Enseigne Deux, RUE DES ESSAIS, 99030 BOURG-TEST' };
+      const tr = { carrier: k, etat: 'disponible', lieuNom: 'CONSIGNE ENSEIGNE DEUX', lieuCp: '99030', lieuVille: 'Bourg-Test' };
+      const ps = points([rue, nomme], new Map([[rue.suivi, tr]]));
+      cas(ps.length === 1 && ps[0].arrives.length === 2, `C2 ${k} : une carte, deux colis`, ps.map((p) => p.nom).join(' | '));
+      cas(points([rue, nomme], new Map([[rue.suivi, { ...tr, lieuCp: '99031' }]])).length === 2, `C2 ${k} : autre code postal chez le transporteur ⇒ deux cartes`);
+    }
+    const sansCp = RC.lieuCompleteParTransporteur({ lieuNom: 'Rue des Essais', lieuAdresse: 'Bourg-Test' }, { etat: 'disponible', lieuNom: 'CONSIGNE ENSEIGNE DEUX', lieuCp: '99030', lieuVille: 'Bourg-Test' }, null);
+    cas(sansCp.lieuNom === 'Rue des Essais', 'C2 l’e-mail sans code postal : le nom du transporteur n’est pas pris (le même code postal n’est pas lu des deux côtés)', sansCp.lieuNom);
+  });
+
+  await essaie('C3. deux colis DIFFÉRENTS au même identifiant de point, lieux écrits autrement, par transporteur', async () => {
+    for (const k of TRANSPORTEURS) {
+      const a = { suivi: `${k}P1`, carrier: k, code: 'P1', consigne: true, lieu: `${ETIQUETTE[k]}, Enseigne Trois, Le Lieu-Dit` };
+      const b = { suivi: `${k}P2`, carrier: k, code: 'P2', consigne: true, lieu: 'Le Lieu-Dit, Bourg-Test, 99040' };
+      const ps = pointsAvecId([a, b], new Map([[a.suivi, { pointId: '710001' }], [b.suivi, { pointId: '710001' }]]));
+      cas(lieuDe(a.lieu).lieuNom === 'Enseigne Trois', `C3 ${k} : « ${ETIQUETTE[k]} » en tête est le type, le point s’appelle « Enseigne Trois »`, lieuDe(a.lieu).lieuNom);
+      cas(ps.length === 1 && ps[0].arrives.length === 2 && /Enseigne Trois/.test(ps[0].nom) && ps[0].cp === '99040', `C3 ${k} : une carte au nom de l’enseigne, le code postal lu de l’autre`, ps.map((p) => `${p.nom} ${p.cp}`).join(' | '));
+      cas(pointsAvecId([a, b], new Map([[a.suivi, { pointId: '710001' }], [b.suivi, { pointId: '710002' }]])).length === 2, `C3 ${k} : deux identifiants ⇒ deux cartes`);
+      cas(pointsAvecId([a, { ...b, consigne: false }], new Map([[a.suivi, { pointId: '710001' }], [b.suivi, { pointId: '710001' }]])).length === 2, `C3 ${k} : une consigne et un comptoir ⇒ deux cartes`);
+    }
+    const x = { suivi: 'Q1', carrier: 'vinted', code: 'Q1', lieu: 'Enseigne Quatre, Le Lieu-Dit' }, y = { suivi: 'Q2', carrier: 'mondialrelay', code: 'Q2', lieu: 'Le Lieu-Dit, Bourg-Test, 99041' };
+    cas(pointsAvecId([x, y], new Map([['Q1', { pointId: '720001' }], ['Q2', { pointId: '720001' }]])).length === 2, 'C3 le même identifiant chez deux transporteurs ⇒ deux cartes (un identifiant ne vaut que chez SON transporteur)');
+    const ambigu = pointsAvecId([x, { ...x, suivi: 'Q3', code: 'Q3' }, { ...y, carrier: 'vinted' }], new Map([['Q1', { pointId: '720001' }], ['Q3', { pointId: '720009' }], ['Q2', { pointId: '720001' }]]));
+    cas(ambigu.length === 2, 'C3 un point qui porte deux identifiants du même transporteur ne se réunit à rien', ambigu.map((p) => p.nom).join(' | '));
+  });
+
+  await essaie('C4. les écritures d’une adresse (casse, accents, « bis », ponctuation, code postal manquant)', async () => {
+    const n = (a, b) => RC.pointsARetirer({ colis: [{ id: '1', transporteur: 'relaiscolis', ...a }, { id: '2', transporteur: 'relaiscolis', ...b }] }).points.length;
+    const c = (nom, adresse) => ({ nom, adresse });
+    cas(n(c('Tabac Matrice', '12 Rue des Essais, 99050 Bourg'), c('TABAC MATRICE', '12 RUE DES ESSAIS, 99050 BOURG')) === 1, 'C4 la casse ⇒ un point');
+    cas(n(c('Café Matrice', '3 Rue de l’Église, 99050 Bourg'), c('CAFE MATRICE', '3 RUE DE L EGLISE, 99050 BOURG')) === 1, 'C4 les accents et l’apostrophe ⇒ un point');
+    cas(n(c('Tabac Matrice', '12 bis Rue des Essais, 99050 Bourg'), c('Tabac Matrice', '12 BIS RUE DES ESSAIS, 99050 Bourg')) === 1, 'C4 « bis » des deux côtés ⇒ un point');
+    cas(n(c('Tabac Matrice', '12 bis Rue des Essais, 99050 Bourg'), c('Tabac Matrice', '12 Rue des Essais, 99050 Bourg')) === 2, 'C4 « 12 bis » et « 12 » ⇒ deux points');
+    cas(n(c('Tabac Matrice', '12, Rue des Essais., 99050 Bourg'), c('Tabac Matrice', '12 Rue des Essais, 99050 Bourg')) === 1, 'C4 la ponctuation ⇒ un point');
+    cas(n(c('Tabac Matrice', '12 Rue des Essais, Bourg'), c('Tabac Matrice', '12 Rue des Essais, 99050 Bourg')) === 1, 'C4 le code postal manquant d’un côté (même nom, même rue et numéro, même ville) ⇒ un point');
+    cas(n(c('12 Rue des Essais', 'Bourg'), c('Tabac Matrice', '12 Rue des Essais, 99050 Bourg')) === 1, 'C4 le lieu du suivi (« <n° et rue>, <ville> ») et le nom de l’enseigne à cette adresse ⇒ un point');
+    cas(n(c('Tabac Matrice', '14 Rue des Essais, 99050 Bourg'), c('Tabac Matrice', '12 Rue des Essais, 99050 Bourg')) === 2, 'C4 la même rue, un autre numéro ⇒ deux points');
+    cas(n(c('14 Rue des Essais', 'Bourg'), c('Tabac Matrice', '12 Rue des Essais, 99050 Bourg')) === 2, 'C4 le lieu du suivi à un autre numéro ⇒ deux points');
+    cas(n(c('Tabac Matrice', '12 Rue des Essais, 99050 Bourg'), c('Presse Matrice', '12 Rue des Essais, 99050 Bourg')) === 2, 'C4 deux enseignes à la même adresse ⇒ deux points');
+    cas(n(c('Tabac Matrice', '12 Rue des Essais, 99050 Bourg'), c('Tabac Matrice', '12 Rue des Essais, 99051 Autre-Bourg')) === 2, 'C4 le même nom dans une autre ville ⇒ deux points');
+  });
+
+  await essaie('C5. les sources (e-mail, Vinted, transporteur) et les vendeurs', async () => {
+    // La même consigne vue par l'e-mail du transporteur (lieu complet), par Vinted (lieu-dit + code postal) et par le suivi
+    // (rien que l'identifiant) : une carte.
+    const tpm = new Map([['S1', { pointId: '730001' }], ['S2', { pointId: '730001' }], ['S3', { pointId: '730001' }]]);
+    const ps = pointsAvecId([
+      { suivi: 'S1', carrier: 'vinted', code: 'S1', consigne: true, lieu: 'Consigne Vinted Go, Enseigne Cinq, Le Lieu-Dit' },
+      { suivi: 'S2', carrier: 'vinted', code: 'S2', consigne: true, lieu: 'Le Lieu-Dit, Bourg-Test, 99060', source: 'vinted-commande' },
+      { suivi: 'S3', carrier: 'vinted', code: 'S3', consigne: true, lieu: 'Enseigne Cinq, Le Lieu-Dit, 99060 Bourg-Test' },
+    ], tpm);
+    cas(ps.length === 1 && ps[0].arrives.length === 3, 'C5 trois sources, trois écritures, le même identifiant ⇒ une carte, trois colis', ps.map((p) => p.nom).join(' | '));
+    // Deux vendeurs : chacun ne lit que SES lignes (la base les sépare) ; la règle de deux n° le refuse aussi.
+    cas(!P.memeColisDeuxNumeros({ carrier: 'vinted', owner: 'v1' }, { carrier: 'vinted', owner: 'v2' }, { pointIdDe: () => '730001' }), 'C5 deux vendeurs ⇒ jamais le même colis');
+  });
+  console.log(`\nMatrice : ${matrice.cas} cas, ${matrice.rouges} rouge(s) — ${TRANSPORTEURS.length} transporteurs.`);
 
   console.log(ko ? `\n${ko} contrôle(s) rouge(s).` : '\nTout est vert.');
   process.exit(ko ? 1 : 0);
