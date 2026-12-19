@@ -148,14 +148,59 @@ mention.
 Le train 2 lancé hors du dépôt (copie `git archive`) : `audit-orion-mini` T5 et `audit-extension-zip` ne lisent
 pas l'historique de git — artefact de la copie, pas un défaut.
 
+## Suite (19 déc., après-midi) — chaque geste de bout en bout : banc `scripts/bancs/extension-gestes.cjs`
+
+Un vrai Chromium, la vraie extension, un onglet vinted.fr. Le faux monde (`_e2e-monde.cjs`) sert désormais les
+ÉCRITURES de Vinted à leur forme réelle (reprise de `audit-repub-requetes-vintex`) par deux crochets du banc :
+`vintedPlus` (les adresses `/api/` : lecture de l'annonce, attributs, photos, brouillon, suppression, completion, PUT en
+place, conversation, offres, masquer, transaction, commande du bordereau, adresse du PDF) et `pagePlus` (les pages :
+conversation avec « Accepter », « Refuser », « Faire une offre » → « Proposer », « Obtenir le bordereau » ; annonce avec
+« Masquer » / « Afficher » — c'est la PAGE qui envoie, comme vinted.fr). Aussi : le jeton CSRF de la page (meta), une
+vraie photo JPEG, un PDF servi par `images1.vinted.net`, la lecture par jeton (`bearer`, sur demande), le défi
+DataDome à sa forme (403, `x-datadome: protected`, l'adresse du défi sous un nom `.invalid`). Chaque geste part par
+l'entrée de l'app (`executerCommande`, `commandeRepubMode`, `distanceExecuter`). Jugé sur les requêtes REÇUES.
+Résultat : **98 verts, 0 rouge** (5.709.0). Mutations (copie de l'extension modifiée, `BANC_EXT`) : pause de
+republication fixe ⇒ R4 rouge ; garde anti double-vente ignorée ⇒ O2 rouge ; PDF rangé sous un autre n° ⇒ B rouge.
+
+| geste | cas | attendu | observé |
+|---|---|---|---|
+| Republier, en ligne → en ligne | normal | coffre AVANT toute écriture ; lecture → attributs → 3 photos → brouillon → suppression ; mise en ligne à SON délai (15 min ± 20 %) ; ancienne partie, nouvelle en ligne ; N° 41 porté ; « fait » relu | ✅ `LAPPPBS…M`, cookie du compte, aucun `Authorization`, titre et prix du brouillon = les siens |
+| Republier, en ligne → brouillon | normal | brouillon, AUCUNE suppression, ancienne en ligne, N° porté | ✅ |
+| Valider le brouillon | normal | ancienne retirée PUIS brouillon en ligne, aucun second brouillon | ✅ `SM` |
+| Pauses | — | tirées au hasard par étape, différentes d'une republication à l'autre, jamais collées | ✅ (relevé `__vrmPausesVues` de l'extension) |
+| Brouillon refusé 422 / 429 / 403 | exception | refus dit, rien supprimé ; 429/403 ⇒ pause posée | ✅ |
+| Photo refusée | exception | « la photo » dite, ni brouillon ni suppression | ✅ |
+| Captcha (DataDome) | exception | « vérification » dite, rien supprimé, tout geste refusé ensuite ; levée seule après une lecture normale ; prudence 24 h | ✅ |
+| Autre compte dans l'onglet | exception | refus dit, RIEN chez Vinted | ✅ |
+| Onglet parti ailleurs / aucun onglet | exception | ramené par VRM (5.568) sous SON compte / rien ne part, « ouvre vinted.fr », aucun onglet ouvert seul | ✅ |
+| Plafond plein | exception | refus dit, rien ne part | ✅ |
+| Fond tué après le brouillon | exception | « Reprendre » : ni second brouillon ni suppression à l'aveugle, « regarde tes brouillons » | ✅ |
+| Modifier le prix | normal / autre compte | attributs puis UN PUT en place ; prix « 55 » ; photos, catégorie, marque, taille, état inchangés ; relu / rien | ✅ |
+| Accepter une offre | normal / relancée | UNE écriture par la page, « fait » ; relancée ⇒ rien | ✅ |
+| Accepter — vendue ailleurs | exception | rien ne part, « déjà vendue sur un autre site » | ✅ |
+| Refuser une offre | normal | une écriture, bon compte | ✅ |
+| Contre-offre | normal / autre compte | SON prix, une fois, « fait » vu dans le fil / rien | ✅ |
+| Masquer / afficher | pas appris / normal / autre compte | « fais-le une fois à la main » / une écriture, réversible / rien | ✅ |
+| Bordereau | normal / redemandé / autre compte | UNE commande par la page, le PDF EXACT rangé sous CETTE vente et CET article / rien ne repart / rien | ✅ |
+| Vendeur Leboncoin seul (compte VRM neuf) | — | ses `lbc_*` chez lui, ses 2 annonces par n°, aucun compte Vinted inventé, rien chez un autre | ✅ |
+| Vendeur Vestiaire seul (compte VRM neuf) | — | ses `vc_*` chez lui, 2 annonces + la vente à expédier, rien chez un autre | ✅ |
+| Erreurs | — | aucune erreur non rattrapée (fond, pages) | ✅ |
+
+**Constat sur le train 2 (5.706, `claude/train2-19dec`)** : avec le consentement « Non » (jetons Vinted non envoyés),
+`getStoredAccounts` relit les comptes dans la base, donc sans `access_token` : toutes les lectures du fond par jeton
+(`vintedGet`, 21 appels : transaction, adresse du PDF du bordereau, adresse d'envoi…) partent sans jeton ⇒ 401. Mesuré :
+banc B sur la copie du train 2, « Non » ⇒ le bordereau est commandé mais le PDF n'arrive JAMAIS, et la commande dit
+« Vinted n'expose pas encore l'expédition de cette vente » (faux) ; « Oui » ⇒ 12/12 verts. À régler sur le train 2
+(lire par la page, ou dire « jetons refusés » au lieu d'un faux motif).
+
 ## Ce qui reste
 - Le dressing au-delà de 960 annonces et la page captée en passant qui réécrit la ligne (session
   `annonces-toutes-19dec`).
 - `audit-vc-accepter-offre` V1 (course du banc).
-- Le banc ne joue pas encore dans le navigateur : republication, favoris, offres, bordereaux, Leboncoin,
-  Vestiaire (le faux monde ne sert que Vinted lecture + la page « Modifier ») ; ces gestes sont tenus par les audits
-  du vrai `background.js` ci-dessus. Le paquet Orion (MV2) ne se charge pas dans Chromium : le banc J joue l'agent et
-  l'écran d'un iPhone avec la version MV3.
+- Le paquet Orion (MV2) ne se charge pas dans Chromium : le banc J joue l'agent et l'écran d'un iPhone avec la
+  version MV3.
+- Leboncoin et Vestiaire : lus de bout en bout (banc `extension-gestes` L, C) ; leurs ÉCRITURES (republier, messages,
+  « J'aime ») restent tenues par les audits du vrai `background.js` (tableau plus haut), pas par le navigateur.
 - Pendant les passages, le mandataire réseau de la session a noté des tentatives vers www.vinted.fr,
   fr.vestiairecollective.com et des hôtes de Chromium, toutes refusées ; l'origine (ce banc ou une autre session du
   conteneur) n'est pas établie — le banc lance Chromium avec `--no-proxy-server` et `MAP * ~NOTFOUND`.
