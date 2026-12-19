@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'achats-destination': {
+    en: ['Arrives at: the point of each purchase', 'Read with its tracking number, from payment.'],
+    es: ['Llega a: el punto de cada compra', 'Leído con su número de seguimiento, desde el pago.'],
+    it: ['Arriva a: il punto di ogni acquisto', 'Letto con il suo numero di tracciamento, dal pagamento.'],
+    de: ['Kommt an: der Punkt jedes Kaufs', 'Mit der Sendungsnummer gelesen, ab der Zahlung.'],
+  },
   'retrait-meme-point': {
     en: ['One pickup point, one card', 'The same parcel seen twice now counts once.'],
     es: ['Un punto de recogida, una sola tarjeta', 'El mismo paquete visto dos veces cuenta una vez.'],
