@@ -38019,7 +38019,6 @@ export { avecRafaleEtiquettes };   // (22 nov., défaut « Argent bloqué ») la
 export { lireLitigesVinted, changerCompteVrm };
 // // (11 nov., lot thermique) l'aperçu de Paramètres → Ventes et colis → Imprimante
 export { InfoPop };
-export { beneficeDesJours, typeCompteVinted };   // (19 déc., app-intelligente) lus par src/robot/Intelligence.jsx (la couverture du bénéfice, le compte pro)
 export { relireTransporteursSiVieux };
 export { oublierReglageMontage };   // (11 nov., intégration) la lecture gardée au montage, oubliée par une écriture directe
 // // (11 nov., robustesse) la synchro de l'inventaire relie par identité
