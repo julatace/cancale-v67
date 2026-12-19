@@ -19,6 +19,7 @@ import { tr, nombre, localeCourante, date as dateLoc } from '../../i18n/index.js
 import { montant } from '../../format.js';
 import { Pourquoi, Feuille } from '../index.js';
 import { GrandChiffre, Lab } from '../v4.jsx';
+import { Tuile as Case, Batons, Rangs, PuceFiltre as PuceFiltreBase, SegmentPeriode } from '../chiffres.jsx';   // (19 déc.) les pièces de Mes chiffres, partagées par tous les écrans
 import { LogoSite } from '../LogoSite.jsx';
 import { IconeV3 } from '../v3.jsx';
 import { portailNatif } from '../outils.js';
@@ -46,101 +47,7 @@ const nomAxe = (axe, k) => (axe === 'compte' ? nomCompte(k) : axe === 'pays' ? n
 const libPrix = (k) => { const i = TRANCHES_PRIX.findIndex((t) => t[2] === k); return i < 0 ? k : tr('svd.prix.' + i); };
 const JOURS_SEM = (i) => dateLoc(new Date(2024, 0, 1 + i), { weekday: 'short' }).replace(/\.$/, '') || String(i);   // le 1er janv. 2024 est un lundi : i = 0 lundi
 
-// ── Une case : un nombre, son libellé, sa couverture ; toute la case se touche (≥ 96 px) et ouvre la liste. ──
-function Case({ k, lib, val, sous = '', etat = 'lu', onClick = null, attrs = null, bon = false }) {
-  const [c, u] = val == null ? ['—', ''] : separer(val);
-  const Corps = (
-    <>
-      <span className="svd-case-lib">{lib}</span>
-      <span className={'svd-case-val' + (val == null ? ' is-inconnu' : '') + (bon ? ' is-bon' : '')}>
-        {etat === 'lecture' ? <span className="svd-os" aria-hidden="true"/> : <>{c}{u ? <small>{u}</small> : null}</>}
-      </span>
-      <span className="svd-case-sous">{etat === 'lecture' ? '' : sous || '\u00a0'}</span>
-    </>
-  );
-  const a = { 'data-svd-case': k, 'data-svd-etat': etat, ...(attrs || {}) };
-  return onClick ? <button type="button" className="svd-case" onClick={onClick} {...a}>{Corps}</button> : <div className="svd-case" {...a}>{Corps}</div>;
-}
-
-// ── Des bâtons verticaux (une série, une teinte ; le choisi à l'encre) ; toucher/survol = la valeur dans un emplacement fixe. ──
-// La clé d'un bâton : son mois (de), son jour (i) ou son heure (h), jamais sa place.
-const cleBaton = (b) => String(b.de ?? b.i ?? b.h ?? b.lettre);
-function Batons({ k, serie, lib, valeur = (x) => x.v, titre = (x) => '', hachure = () => false, on = () => false, hauteur = 120, attrs = null }) {
-  const [i, setI] = React.useState(null);
-  const L = Array.isArray(serie) ? serie : [];
-  const vals = L.map((x) => { const v = valeur(x); return v == null ? null : Number(v); });
-  const max = Math.max(0, ...vals.filter((v) => v != null));
-  const x = i != null ? L[i] : null;
-  const ligne = x ? titre(x) : '';
-  return (
-    <div className="svd-batons" data-svd-batons={k} data-svd-valeurs={vals.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',')} {...(attrs || {})}>
-      <div className="svd-batons-ligne" aria-live="polite">{ligne || '\u00a0'}</div>
-      <div className="svd-batons-zone" style={{ height: hauteur }} role="img" aria-label={lib} onPointerLeave={() => setI(null)}>
-        {L.map((b, j) => {
-          const v = vals[j];
-          const h = v == null || !(max > 0) ? 0 : Math.max(v > 0 ? 3 : 0, Math.round((v / max) * (hauteur - 4)));
-          return (
-            <button key={cleBaton(b)} type="button" className={'svd-baton' + (on(b, j) ? ' on' : '') + (i === j ? ' is-touche' : '')} aria-label={titre(b)}
-              onPointerEnter={() => setI(j)} onFocus={() => setI(j)} onBlur={() => setI(null)} onClick={() => setI(j)}>
-              <i className={hachure(b) ? 'is-partiel' : ''} style={{ height: h }}/>
-            </button>
-          );
-        })}
-      </div>
-      <div className="svd-batons-axe" aria-hidden="true">{L.map((b) => <span key={cleBaton(b)}>{b.lettre || ''}</span>)}</div>
-    </div>
-  );
-}
-
-// ── Des rangs : nom, valeur, piste fine (le premier à l'encre) ; une rangée se touche et ouvre SA liste. ──
-function Rangs({ k, groupes, max, nom, val, sous = null, onRang = null, premier = null, logo = null }) {
-  return (
-    <div className="svd-rangs" data-svd-rangs={k}>
-      {groupes.map((g, i) => {
-        const p = max > 0 ? Math.max(2, Math.round((g.mesure / max) * 100)) : 0;
-        const corps = (
-          <>
-            <span className="svd-rang-nom">{logo ? logo(g) : null}<span>{nom(g)}</span></span>
-            <span className="svd-rang-val">{val(g)}</span>
-            {sous ? <span className="svd-rang-sous">{sous(g)}</span> : null}
-            <span className="svd-rang-piste" aria-hidden="true"><i style={{ width: p + '%' }}/></span>
-          </>
-        );
-        const a = { 'data-svd-rang': g.k, 'data-svd-rang-n': String(g.n == null ? '' : g.n), 'data-svd-rang-v': g.ca == null ? '' : cts(g.ca) };
-        const cls = 'svd-rang' + ((premier ? premier === g.k : i === 0) ? ' is-on' : '');
-        return onRang ? <button key={g.k} type="button" className={cls} onClick={() => onRang(g)} {...a}>{corps}</button> : <div key={g.k} className={cls} {...a}>{corps}</div>;
-      })}
-    </div>
-  );
-}
-
-// ── Une puce de filtre : « Marque » ou la valeur choisie ; ouvre la feuille des choix (une rangée chacun, son nombre). ──
-function PuceFiltre({ k, lib, valeur, choix, onChange, nomDe = (x) => x }) {
-  const [ouvert, setOuvert] = React.useState(false);
-  const actif = !!valeur && valeur !== 'tous';
-  const titre = actif ? nomDe(valeur) : lib;
-  return (
-    <>
-      <button type="button" className="stc-puce svd-puce" role="radio" aria-checked={actif ? 'true' : 'false'} aria-haspopup="dialog"
-        aria-label={lib + (actif ? ' : ' + titre : '')} onClick={() => setOuvert(true)} data-svd-filtre={k} data-svd-filtre-v={valeur || ''}>
-        <span className="stc-puce-lib">{titre}</span>
-        <svg className="svd-puce-chevron" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-      </button>
-      <Feuille ouverte={ouvert} onFermer={() => setOuvert(false)} titre={lib} detente="moitie" detentes={['moitie', 'pleine']} z={Z_PAGE + 1000} attrs={{ 'data-svd-feuille-filtre': k }}>
-        <div className="stc-liste" role="radiogroup" aria-label={lib}>
-          {[{ k: '', n: null, tous: true }, ...(choix || [])].map((o) => (
-            <button key={o.k || '_'} type="button" role="radio" aria-checked={(valeur || '') === o.k ? 'true' : 'false'} className="stc-rangee"
-              onClick={() => { setOuvert(false); onChange(o.k); }} data-svd-choix={o.k}>
-              <span className="stc-rangee-lib">{o.tous ? tr('svd.tous') : nomDe(o.k)}</span>
-              <span className="stc-rangee-n">{o.n == null ? '' : nombre(o.n)}</span>
-              <span className="stc-rangee-coche" aria-hidden="true">{(valeur || '') === o.k ? <IconeV3 nom="coche" taille={18}/> : null}</span>
-            </button>
-          ))}
-        </div>
-      </Feuille>
-    </>
-  );
-}
+const PuceFiltre = (p) => <PuceFiltreBase z={Z_PAGE + 1000} {...p}/>;
 
 // ── Une section : son titre hors de la carte, une phrase (≤ 8 mots), le contenu, « Pourquoi ? » replié. ──
 function Bloc({ k, titre, phrase = '', pourquoi = '', children, large = false, attrs = null }) {
@@ -292,12 +199,9 @@ function PageMesChiffres({ onFermer, lignes, releve, extras, stock, benef, objec
   };
 
   const tetePeriode = (
-    <div className="n-v4-ind-seg svd-seg" role="radiogroup" aria-label={tr('svd.periode')}>
-      {S.PERIODES_SV.map((p) => (
-        <button key={p} type="button" role="radio" aria-checked={p === periode ? 'true' : 'false'} className="n-v4-ind-seg-c" data-svd-p={p}
-          onClick={() => { if (p === 'perso') setFeuilleDates(true); else setPeriode(p); }}>{tr('svd.p.' + p)}</button>
-      ))}
-    </div>
+    <SegmentPeriode libelle={tr('svd.periode')} className="svd-seg" valeur={periode} cle="data-svd-p"
+      options={S.PERIODES_SV.map((p) => ({ k: p, lib: tr('svd.p.' + p) }))}
+      onChoisir={(p) => { if (p === 'perso') setFeuilleDates(true); else setPeriode(p); }}/>
   );
 
   return (

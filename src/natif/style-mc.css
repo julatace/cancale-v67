@@ -1,0 +1,76 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   src/natif/style-mc.css — LE STYLE « MES CHIFFRES » PARTOUT (19 déc. 2026, lot style-mes-chiffres)
+   Julien, devant les captures de Mes chiffres : « J'aime bien les nouvelles planches, c'est ça que je veux pour le site. »
+   Contrat : docs/design/STYLE-MES-CHIFFRES.md. Importé EN DERNIER par src/natif/index.js, dans la couche `vrm-v3`, un cran plus
+   précis que ordi-sobre.css et boutons-parfaits.css (html + :root ×7). AUCUNE règle métier, aucun chiffre, aucun data-* touché :
+   le même DOM, dessiné comme Mes chiffres. Banc : scripts/bancs/style-mes-chiffres.cjs.
+
+   1 · LE RAIL SEGMENTÉ. Un choix exclusif de 2 à 4 cases (`Segmente` forme « pilules » : Annonces En ligne · Brouillons · Toutes,
+       Messages Toutes · Offres · Non lues, Argent Mois · Année · Déclarer…) prend le dessin de la période de Mes chiffres
+       (`.n-v4-ind-seg`) : un rail gris, la pastille DANS le rail (3 px de retrait), choisie à peine plus claire, texte à l'encre
+       600 ; jamais la pilule blanche. Au-delà de 4 (Ventes : En cours · Terminées · Annulées · Retours · Toutes), la rangée de
+       pilules reste (c'est la rangée « Ce qui marche » de Mes chiffres). Cible 44 px par ::after, la partie peinte reste dans le rail.
+   2 · LA TUILE. `DuoCases` (`.n-v4-case` : Aujourd'hui En attente · Disponible, eBay, Argent…) prend l'anatomie de la case de
+       Mes chiffres : libellé 13 gris EN HAUT, valeur 24/700, une ligne 12 gris ; rayon 18 ; même hauteur fixe (97 px).
+   3 · Argent (390) : « Vendu en … » ne sort plus de sa carte (la couverture se coupe en « … », le montant jamais).
+   ════════════════════════════════════════════════════════════════════════════ */
+@layer vrm-v3 {
+  /* ── 1 · LE RAIL SEGMENTÉ ─────────────────────────────────────────────────── */
+  html:root:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"]:is([data-n-seg-nb="2"], [data-n-seg-nb="3"], [data-n-seg-nb="4"]) {
+    position: relative !important; display: grid !important; grid-template-columns: none !important; grid-auto-flow: column !important; grid-auto-columns: minmax(0, 1fr) !important;
+    align-items: center !important; gap: 0 !important; box-sizing: border-box !important; flex: 1 1 auto !important;
+    width: auto !important; max-width: 100% !important; height: 38px !important; min-height: 0 !important; padding: 3px !important; margin: 0 !important;
+    border: 0 !important; border-radius: 19px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; overflow: visible !important; }
+  html:root:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"]:is([data-n-seg-nb="2"], [data-n-seg-nb="3"], [data-n-seg-nb="4"]) > .n-segmente-curseur { display: none !important; }
+  html:root:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"]:is([data-n-seg-nb="2"], [data-n-seg-nb="3"], [data-n-seg-nb="4"]) > .n-segmente-choix {
+    appearance: none !important; -webkit-appearance: none !important; position: relative !important; box-sizing: border-box !important;
+    display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important;
+    height: 32px !important; min-height: 0 !important; max-height: 32px !important; min-width: 0 !important; width: auto !important; margin: 0 !important; padding: 0 10px !important;
+    border: 0 !important; border-radius: 16px !important; background: transparent !important; background-clip: border-box !important; box-shadow: none !important; transform: none !important; outline-offset: -2px !important;
+    color: var(--n-v3-gris) !important; font: 500 14px/32px var(--n-police) !important; letter-spacing: 0 !important; white-space: nowrap !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
+  html:root:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"]:is([data-n-seg-nb="2"], [data-n-seg-nb="3"], [data-n-seg-nb="4"]) > .n-segmente-choix::before { content: none !important; }
+  html:root:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"]:is([data-n-seg-nb="2"], [data-n-seg-nb="3"], [data-n-seg-nb="4"]) > .n-segmente-choix::after {
+    content: '' !important; position: absolute !important; inset: -6px 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+  html:root:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"]:is([data-n-seg-nb="2"], [data-n-seg-nb="3"], [data-n-seg-nb="4"]) > .n-segmente-choix[aria-checked="true"] {
+    background: color-mix(in srgb, var(--n-v3-encre) 11%, var(--n-v3-surface)) !important; color: var(--n-v3-encre) !important; font-weight: 600 !important; }
+  html:root:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"]:is([data-n-seg-nb="2"], [data-n-seg-nb="3"], [data-n-seg-nb="4"]) > .n-segmente-choix:active:not([aria-checked="true"]) {
+    background: color-mix(in srgb, var(--n-v3-encre) 6%, var(--n-v3-surface)) !important; }
+  html:root:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"]:is([data-n-seg-nb="2"], [data-n-seg-nb="3"], [data-n-seg-nb="4"]) > .n-segmente-choix .n-segmente-libelle { overflow: hidden !important; text-overflow: ellipsis !important; min-width: 0 !important; }
+  html:root:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"]:is([data-n-seg-nb="2"], [data-n-seg-nb="3"], [data-n-seg-nb="4"]) > .n-segmente-choix .n-segmente-n {
+    flex: none !important; opacity: 1 !important; color: var(--n-v3-gris) !important; font: 400 13px/32px var(--n-police) !important; font-variant-numeric: tabular-nums !important; min-width: 0 !important; }
+  html:root:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"]:is([data-n-seg-nb="2"], [data-n-seg-nb="3"], [data-n-seg-nb="4"]) > .n-segmente-choix:focus-visible { outline: 2px solid var(--n-v3-encre) !important; }
+  /* Là où la rangée portait sa propre gouttière (padding 0 22px 28px, v4-messages.css), le rail la reprend en marge. */
+  html:root:root:root:root:root:root:root body .vrm-main .vg-ms-vues > .n-segmente[data-v3-forme="pilules"]:is([data-n-seg-nb="2"], [data-n-seg-nb="3"], [data-n-seg-nb="4"]) { margin: 0 22px 28px !important; max-width: none !important; }
+  html:root:root:root:root:root:root:root body .vrm-lit .vrm-lit-v4 .n-segmente[data-v3-forme="pilules"]:is([data-n-seg-nb="2"], [data-n-seg-nb="3"], [data-n-seg-nb="4"]) { margin: 0 6px 28px !important; max-width: none !important; }
+  /* Dans une rangée qui défile, le rail prend la largeur (le fondu de bord n'a plus rien à couper). */
+  html:root:root:root:root:root:root:root body .n-v3-pilules:has(> .n-segmente[data-v3-forme="pilules"]:is([data-n-seg-nb="2"], [data-n-seg-nb="3"], [data-n-seg-nb="4"]):only-child) { -webkit-mask: none !important; mask: none !important; overflow: visible !important; }
+
+  /* ── 2 · LA TUILE (DuoCases) ──────────────────────────────────────────────── */
+  html:root:root:root:root:root:root:root body .n-v4-case { justify-content: flex-start !important; padding: 13px 14px 12px !important; border-radius: 18px !important; }
+  html:root:root:root:root:root:root:root body .n-v4-case-l { order: -1 !important; height: 18px !important; margin: 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  html:root:root:root:root:root:root:root body .n-v4-case-v { height: 34px !important; margin-top: 4px !important; font: 700 24px/34px var(--n-police) !important; letter-spacing: -.02em !important; }
+  html:root:root:root:root:root:root:root body .n-v4-case-s { display: block !important; height: 18px !important; margin-top: 2px !important; font: 400 12px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  html:root:root:root:root:root:root:root body button.n-v4-case:active { background: color-mix(in srgb, var(--n-v3-encre) 8%, var(--n-v3-surface)) !important; }
+
+  /* ── 3 · Argent : « Vendu en … » dans sa carte ───────────────────────────── */
+  html:root:root:root:root:root:root:root body .n-v4-rep { grid-template-columns: minmax(0, 1fr) !important; }
+  html:root:root:root:root:root:root:root body .n-v4-r[data-arg-benef-lignes] > span:first-child { flex: none !important; }
+  html:root:root:root:root:root:root:root body .n-v4-r[data-arg-benef-lignes] > b { flex: 1 1 auto !important; min-width: 0 !important; overflow: hidden !important; }
+  html:root:root:root:root:root:root:root body .n-v4-r[data-arg-benef-lignes] .n-v4a-benef { display: block !important; min-width: 0 !important; }
+  html:root:root:root:root:root:root:root body .n-v4-r[data-arg-benef-lignes] .n-v4a-benef small { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+}
+/* L'ordinateur : le rail prend la largeur de ses mots (cases égales), jamais 1 500 px — comme la période de Mes chiffres. */
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
+  @layer vrm-v3 {
+    html:root:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"]:is([data-n-seg-nb="2"], [data-n-seg-nb="3"], [data-n-seg-nb="4"]) {
+      display: inline-grid !important; grid-auto-columns: 1fr !important; width: max-content !important; min-width: 0 !important; flex: none !important; }
+    html:root:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"]:is([data-n-seg-nb="2"], [data-n-seg-nb="3"], [data-n-seg-nb="4"]) > .n-segmente-choix { padding: 0 18px !important; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @layer vrm-v3 { html:root:root:root:root:root:root:root body button.n-v4-case:active { transform: none !important; } }
+}
+/* La tuile : le « € » plus petit et gris, comme la case de Mes chiffres (`.svd-case-val small`). */
+@layer vrm-v3 {
+  html:root:root:root:root:root:root:root body .n-v4-case-u { margin-left: 0 !important; font: 600 16px/1 var(--n-police) !important; letter-spacing: 0 !important; color: var(--n-v3-gris) !important; }
+}

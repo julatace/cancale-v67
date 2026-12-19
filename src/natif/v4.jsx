@@ -27,9 +27,9 @@ import './v4.css';
 export function GrandChiffre({ libelle = '', valeur, unite = '', sous = '', ecart = null, attrs = null, coin = null }) {
   const lecture = valeur === undefined;
   return (
-    <section className="n-v4-heros" aria-busy={lecture ? 'true' : undefined} {...(attrs || {})}>
+    <section className="n-v4-heros" aria-busy={lecture ? 'true' : undefined} data-mc-heros="" {...(attrs || {})}>
       <p className="n-v4-lab">{libelle}</p>
-      <div className="n-v4-gros" data-v4-gros="">
+      <div className="n-v4-gros" data-v4-gros="" data-mc-heros-val="">
         {lecture ? <span className="n-v4-os n-v4-os-gros" aria-hidden="true"/> : <>{valeur == null ? <span className="n-v4-inconnu" data-v4-inconnu="">—</span> : valeur}{valeur != null && unite ? <small>{unite}</small> : null}</>}
         {coin ? <span className="n-v4-heros-coin">{coin}</span> : null}
       </div>
@@ -187,15 +187,22 @@ function TraceCase({ v }) {
     </svg>
   );
 }
+// (19 déc., style-mes-chiffres) Le « € » d'une case comme dans Mes chiffres : plus petit, gris (le texte reste « 366,50 € » à la
+// lecture : le nombre puis son unité, que « Cacher les montants » masque ensemble, src/montantsCaches.js masquerSuite).
+function ValeurEuro({ v }) {
+  if (typeof v !== 'string') return v;
+  const m = /^(.*?\d)([\s\u00a0\u202f]*€)$/.exec(v);
+  return m ? <>{m[1]}<small className="n-v4-case-u" data-mc-unite="">{m[2]}</small></> : v;
+}
 export function DuoCases({ cases = [], attrs = null }) {
   return (
     <div className="n-v4-duo" {...(attrs || {})}>
       {cases.map((c) => {
         const Tag = c.onClick ? 'button' : 'div';
         return (
-          <Tag key={c.cle} type={c.onClick ? 'button' : undefined} className="n-v4-case" onClick={c.onClick || undefined} data-v4-case={c.cle || undefined} {...(c.attrs || {})}>
-            <span className="n-v4-case-v">{c.valeur === undefined ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : c.valeur == null ? '—' : c.valeur}</span>
-            <span className="n-v4-case-l">{c.libelle}</span>
+          <Tag key={c.cle} type={c.onClick ? 'button' : undefined} className="n-v4-case" onClick={c.onClick || undefined} data-v4-case={c.cle || undefined} data-mc-tuile={c.cle || ''} {...(c.attrs || {})}>
+            <span className="n-v4-case-v" data-mc-tuile-val="">{c.valeur === undefined ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : c.valeur == null ? '—' : <ValeurEuro v={c.valeur}/>}</span>
+            <span className="n-v4-case-l" data-mc-tuile-lib="">{c.libelle}</span>
             {/* (10 déc., onglet eBay) Une ligne de sens sous le libellé (« avant 17 h », « 12 observateurs »), place gardée quand `sous` vaut '' : rien ne bouge. */}
             {c.sous !== undefined ? <span className="n-v4-case-s">{c.sous || '\u00a0'}</span> : null}
             {/* (9 déc.) Une mini-barre vers un objectif POSÉ (0–100), au pied de la case, sans changer sa hauteur ; rien sans objectif. */}

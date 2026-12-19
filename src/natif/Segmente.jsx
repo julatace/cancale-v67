@@ -66,7 +66,7 @@ export function Segmente({ options = [], valeur, onChange, libelle = '', classNa
       data-n-rangee-pilules={forme === 'pilules' ? '' : undefined}
       data-n-seg-attente={cache ? '' : undefined}
       aria-busy={cache ? 'true' : undefined}
-      style={{ '--n-seg-n': options.length || 1, '--n-seg-i': i }}
+      data-n-seg-nb={String(options.length || 1)} style={{ '--n-seg-n': options.length || 1, '--n-seg-i': i }}
     >
       <span className="n-segmente-curseur" aria-hidden="true"/>
       {options.map((o, k) => (
