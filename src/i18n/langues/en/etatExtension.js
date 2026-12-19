@@ -50,5 +50,9 @@ export default {
   "voy.aucunCompte": "No account seen by the extension.",
   "voy.relu": "Read {quand}",
   "reglages.push.deco.titre": "Account disconnected",
-  "reglages.push.deco.desc": "Once per outage, never at night"
+  "reglages.push.deco.desc": "Once per outage, never at night",
+  "reglages.push.fin.titre": "When it’s done",
+  "reglages.push.fin.repetitions": "A series of actions",
+  "reglages.push.fin.favoris": "Messages to favourites",
+  "reglages.push.fin.desc": "A refusal always rings"
 };

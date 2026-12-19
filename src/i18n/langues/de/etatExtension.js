@@ -50,5 +50,9 @@ export default {
   "voy.aucunCompte": "Kein Konto von der Erweiterung gesehen.",
   "voy.relu": "Gelesen {quand}",
   "reglages.push.deco.titre": "Konto getrennt",
-  "reglages.push.deco.desc": "Einmal pro Ausfall, nie nachts"
+  "reglages.push.deco.desc": "Einmal pro Ausfall, nie nachts",
+  "reglages.push.fin.titre": "Wenn es fertig ist",
+  "reglages.push.fin.repetitions": "Eine Reihe von Aktionen",
+  "reglages.push.fin.favoris": "Nachrichten an Favoriten",
+  "reglages.push.fin.desc": "Eine Ablehnung klingelt immer"
 };

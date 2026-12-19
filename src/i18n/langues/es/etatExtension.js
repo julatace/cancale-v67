@@ -50,5 +50,9 @@ export default {
   "voy.aucunCompte": "Ninguna cuenta vista por la extensión.",
   "voy.relu": "Leído {quand}",
   "reglages.push.deco.titre": "Cuenta desconectada",
-  "reglages.push.deco.desc": "Una vez por corte, nunca de noche"
+  "reglages.push.deco.desc": "Una vez por corte, nunca de noche",
+  "reglages.push.fin.titre": "Cuando termina",
+  "reglages.push.fin.repetitions": "Una serie de acciones",
+  "reglages.push.fin.favoris": "Mensajes a favoritos",
+  "reglages.push.fin.desc": "Un rechazo siempre suena"
 };

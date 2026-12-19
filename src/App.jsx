@@ -22929,9 +22929,9 @@ const depAgir = () => ({ base: `${SUPABASE_URL}/rest/v1`, entetes: (x) => sbAuth
 const aleaAgir = () => { try { const b = new Uint8Array(6); crypto.getRandomValues(b); return Array.from(b, (x) => x.toString(36).padStart(2, '0')).join('').slice(0, 8); } catch (_) { return Math.random().toString(36).slice(2, 10); } };
 // (28 nov., messages-parfaits) Avant chaque geste : l'état du pont revérifié s'il a plus de 10 s (src/agir/porte.js).
 poserReverifAgir(async () => { if (Date.now() - __vmrEtatAt < 10000) return; await reverifierExtension(2500); await new Promise((r) => setTimeout(r, 60)); });
-poserEnvoiAgir({ deposer: async ({ geste, site, compte, args, confirme, num, avant }) => {
+poserEnvoiAgir({ deposer: async ({ geste, site, compte, args, confirme, num, avant, lot = '' }) => {
   const owner = AUTH.user && AUTH.user.id;
-  const c = commandeDistanceAgir({ geste, site, compte, args, owner, confirme, num, avant, alea: aleaAgir() });
+  const c = commandeDistanceAgir({ geste, site, compte, args, owner, confirme, num, avant, lot, alea: aleaAgir() });
   if (!c) return null;
   const r = await deposerDistanceAgir(depAgir(), c).catch(() => null);
   if (r && r.deja) return { deja: r.deja };

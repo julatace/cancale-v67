@@ -2035,6 +2035,18 @@ function PushPrefsSetting({ comptes, onMuets }) {
         {/* (19 déc., extension-etat-visible) « Compte déconnecté » PAR COMPTE : `push_prefs.decoComptes[uid] === false` coupe
             (défaut : allumé). Une fois par panne, ne sonne que si quelque chose attend, jamais la nuit (api/_lib/deco-notif.js). */}
         <NotifDecoComptes prefs={prefs} busy={busy} ecrirePrefs={ecrirePrefs}/>
+        {/* (19 déc.) « Quand c'est fini » : la fin d'une série (republier, prix…) et des messages aux favoris SONNENT par défaut ;
+            coupé (`push_prefs.finSeries.{repetitions,favoris} === false`) ⇒ rangée sans sonner, sauf un refus (api/_lib/distance-notif.js, favoris.js). */}
+        <section className="vrm-notif-groupe" data-notif-fin="">
+          <h4 className="vrm-notif-groupe-titre">{tr('reglages.push.fin.titre')}</h4>
+          <div className="vrm-notif-groupe-corps" style={{padding:'0 12px'}}>
+            {['repetitions', 'favoris'].map((k) => { const on = !(prefs && prefs.finSeries && prefs.finSeries[k] === false); const nom = tr('reglages.push.fin.' + k); return (
+              <div key={k} className="vrm-np-ligne" data-np-fin={k} data-np-fin-etat={on ? 'on' : 'off'}>
+                <span className="vrm-np-lib">{nom}<small>{tr('reglages.push.fin.desc')}</small></span>
+                <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), finSeries: { ...((prefs && prefs.finSeries) || {}), [k]: !on } }, `« ${nom} »`)} disabled={!prefs || busy} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
+              </div>); })}
+          </div>
+        </section>
         {/* (28 nov., choix de Julien) « N annonces s'essoufflent » : ÉTEINTE par défaut (seul `push_prefs.essouffle === true`
             l'allume), une par jour au plus — décidé par le serveur (api/_lib/essoufflement-notif.js). Aucune carte récurrente. */}
         <section className="vrm-notif-groupe" data-notif-essouffle="">

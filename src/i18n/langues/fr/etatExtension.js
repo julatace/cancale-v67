@@ -50,5 +50,9 @@ export default {
   "voy.aucunCompte": "Aucun compte vu par l’extension.",
   "voy.relu": "Relu {quand}",
   "reglages.push.deco.titre": "Compte déconnecté",
-  "reglages.push.deco.desc": "Une fois par panne, jamais la nuit"
+  "reglages.push.deco.desc": "Une fois par panne, jamais la nuit",
+  "reglages.push.fin.titre": "Quand c’est fini",
+  "reglages.push.fin.repetitions": "Une série d’actions",
+  "reglages.push.fin.favoris": "Messages aux favoris",
+  "reglages.push.fin.desc": "Un refus sonne toujours"
 };

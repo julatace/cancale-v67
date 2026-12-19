@@ -318,7 +318,7 @@ export { ADIST_MS, ADIST_PRIS_MS, ADIST_ALLUME_MS, ADIST_REPORTS, ADIST_RE_ID, A
 
 // ── CÔTÉ APP : la ligne d'une commande neuve ─────────────────────────────────
 // `null` ⇒ ce n'est pas une commande permise (rien n'est écrit). `alea` : 8 caractères [a-z0-9].
-export function nouvelleCommandeDistance({ geste, site, compte, args = {}, owner, confirme = false, num = '', avant = null, maintenant = Date.now(), alea = '' } = {}) {
+export function nouvelleCommandeDistance({ geste, site, compte, args = {}, owner, confirme = false, num = '', avant = null, lot = '', maintenant = Date.now(), alea = '' } = {}) {
   if (!owner) return null;
   const data = { v: 1, geste: String(geste || ''), site: String(site || ''), compte: String(compte == null ? '' : compte), args: { ...args }, pour: String(owner), demandeLe: maintenant,
     expire: maintenant + ADIST_MS, etat: 'attente', reports: 0, par: 'app', ...(confirme === true ? { confirme: true } : {}) };
@@ -328,6 +328,9 @@ export function nouvelleCommandeDistance({ geste, site, compte, args = {}, owner
   data.empreinte = adistEmpreinte(data);
   // À plat pour `meta` (une lecture ne décompresse jamais `data`, §4.4).
   Object.assign(data, { cle: c0.cle, num: String(num || '').slice(0, 12), ...(avant != null && Number.isFinite(Number(avant)) ? { avant: Number(avant) } : {}) });
+  // (19 déc.) Le LOT d'une série (« Republier 8 ») : le serveur en fait UNE notification quand la dernière est finie
+  // (api/_lib/distance-notif.js) ; hors de l'empreinte (l'extension ne le lit pas, elle le garde en réécrivant la ligne).
+  if (/^[a-z0-9]{6,24}$/.test(String(lot || ''))) data.lot = String(lot);
   const suffixe = String(alea || '').toLowerCase().replace(/[^a-z0-9]/g, '').padEnd(8, '0').slice(0, 8);
   return { id: 'cmd_dist_' + maintenant.toString(36) + suffixe, data };
 }

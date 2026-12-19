@@ -50,5 +50,9 @@ export default {
   "voy.aucunCompte": "Nessun account visto dall’estensione.",
   "voy.relu": "Letto {quand}",
   "reglages.push.deco.titre": "Account disconnesso",
-  "reglages.push.deco.desc": "Una volta per interruzione, mai di notte"
+  "reglages.push.deco.desc": "Una volta per interruzione, mai di notte",
+  "reglages.push.fin.titre": "Quando è finito",
+  "reglages.push.fin.repetitions": "Una serie di azioni",
+  "reglages.push.fin.favoris": "Messaggi ai preferiti",
+  "reglages.push.fin.desc": "Un rifiuto suona sempre"
 };
