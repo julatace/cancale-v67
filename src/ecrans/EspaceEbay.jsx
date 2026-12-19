@@ -151,6 +151,8 @@ const PARTIE_DE_SECTION = Object.freeze({ annonces: ['annonces', 'enligne'], ven
 // (9 déc., lot ebay-accompagnement) `load` / `save` : SES réglages synchronisés (clé `vrm_ebay_accompagnement`, SYNC_KEYS d'App.jsx) ;
 // `onCloudReady` : les bulles attendent le nuage (un autre appareil qui les a fermées ne les remontre pas) ; `publication` :
 // { appel, comptes, compte, defauts, typeCompte, corpsCompte } pour l'assistant (la route eBay de l'app, jamais une autre).
+import IdentiteSite, { directionIdentite } from './IdentiteSite.jsx';
+
 export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier = null, baseKO = false, load = null, save = null, onCloudReady = null, publication = null, lirePolitiques = null, compteNom = '' }) {
   const rub = rubriqueDe(sub);
   const publier = String(sub || '') === SUB_PUBLIER && !!publication;
@@ -271,14 +273,17 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     const neuf = !!(r.enLigne && r.enLigne.n === 0) && n === 0;
     const of = r.offres && Number.isFinite(r.offres.n) ? r.offres.n : 0, ms = r.messages && Number.isFinite(r.messages.n) ? r.messages.n : 0;
     const valeurs = {
-      annonces: r.enLigne && r.enLigne.n > 0 ? tr('ebe.accueil.enligne', { n: r.enLigne.n }) : null,
+      // (18 déc., identité A) le grand chiffre « en ligne » est dans le bloc d'identité : la rangée ne le redit pas (§7).
+      annonces: r.enLigne && r.enLigne.n > 0 && directionIdentite() !== 'a' ? tr('ebe.accueil.enligne', { n: r.enLigne.n }) : null,
       ventes: n > 0 ? <b data-ebe-valeur-forte="">{tr('ebe.accueil.aenvoyer', { n })}</b> : null,
       // Ce qui attend le plus (les offres, elles expirent), sinon les messages : une valeur courte, le titre reste lisible à 390.
       echanges: of > 0 ? tr('ebe.accueil.offres', { n: of }) + (r.offres.auMoins ? '+' : '') : ms > 0 ? tr('ebe.accueil.messages', { n: ms }) + (r.messages.auMoins ? '+' : '') : null,
       chiffres: null,
     };
+    const dir = directionIdentite();
     return (
       <>
+        {dir ? <IdentiteSite site="ebay" direction={dir} ligne={compteNom || ''} qui={compteNom || ''} enLigne={r.enLigne ? r.enLigne.n : r.enLigne}/> : null}
         {n > 0 ? (
           <ListeGroupee attrs={{ 'data-ebe-geste': 'envoyer' }}>
             {/* (11 déc., choix de Julien) « Imprimer le bordereau » : eBay fournit l'étiquette PRÉPAYÉE (l'acheteur a payé le
@@ -299,7 +304,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
         </div>
       </>
     );
-  }, [onPublier, ouvrirVente, montrerPartie]);
+  }, [onPublier, ouvrirVente, montrerPartie, compteNom]);
   const espace = React.useMemo(() => ({ rubriques: null, mode, onCase: (k) => montrerPartie(k), reussir, conseil, accueil }), [mode, montrerPartie, reussir, conseil, accueil]);
   React.useEffect(() => { if (rub || publier) { try { window.scrollTo({ top: 0 }); } catch (_) {} } }, [rub && rub.cle, publier]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Les bulles de CET écran (la première fois seulement), posées une fois l'écran dessiné (leurs cibles existent alors).

@@ -71,7 +71,7 @@ export default {
   "v4.ventes": {"one": "{n} vente", "other": "{n} ventes"},
   "v4.imprimer": "Imprimer les bordereaux",
   "v4.rienImprimer": "Aucun bordereau à imprimer",
-  "v4.ebayExpedier": {"one": "{n} commande à expédier", "other": "{n} commandes à expédier"},
+  "v4.ebayExpedier": {"one": "{n} commande à envoyer", "other": "{n} commandes à envoyer"},
   "v4.courbe": "Vendu par jour, 7 derniers jours",
   "v4.menu": "Menu",
   "v4.chercher": "Chercher",

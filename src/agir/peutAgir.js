@@ -68,6 +68,10 @@ export const GESTES_AGIR = Object.freeze({
     //    ligne) — la commande `republier` avec son `mode` ; une extension plus ancienne ignorerait le mode et SUPPRIMERAIT
     //    l'ancienne : jamais promis avant la 5.657 (« Mets l'extension à jour »).
     republierBrouillon: { cap: 'repubmodes', dist: 'republier', distCap: 'repubmodes' },
+    // 5.705 (`repubchoix`, 18 déc. — Julien : « publier tout de suite », « brouillon puis en ligne », « laisser en brouillon ») :
+    //    la commande `republier` avec le mode « vite » (mise en ligne après 45–75 s au hasard) ou « horsligne » (coffre →
+    //    brouillon → suppression, rien en ligne) ; une extension plus ancienne ignorerait le mode : jamais promis avant la 5.705.
+    republierChoix: { cap: 'repubchoix', dist: 'republier', distCap: 'repubchoix' },
     supprimer: { cap: 'supprimervinted', dist: 'supprimer', distCap: 'repubmain' },   // 5.483 : l'ancienne d'une republication à la main, SON clic « sans retour »
     baisser: { cap: 'baisseprix', dist: 'prix' },
     prix: { cap: 'baisseprix', dist: null },               // changer / remettre un prix (une hausse ne part jamais par la file)

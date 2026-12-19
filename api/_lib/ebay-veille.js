@@ -202,7 +202,10 @@ export async function passerComptes({ comptes: liste, passer, budgetMs = 40000, 
 // ── LE VENDEUR (le cron) : ses comptes ACTIFS, l'un après l'autre, dans un budget ─────────────────────
 // `rapide` : la relecture rapprochée — seuls les comptes PAS en direct, au plus `quota()` comptes (le passage tient
 // le compte de tous les vendeurs).
-export async function veilleEbayVendeur(owner, { pousser, budgetMs = 40000, rapide = false, quota = () => true } = {}) {
+// (18 déc., lot ebay-direct-defaut) La veille de l'HEURE (pas celle des 15 min) allume aussi « eBay en direct » sur chaque
+// compte dont le vendeur n'a jamais choisi (api/_lib/ebay-temps-reel.js `allumerParDefaut`) : une fois par compte, avec
+// SON jeton ; son « éteint » n'est jamais rallumé ; raté ⇒ réessayé l'heure d'après. Le filet (cette veille) reste.
+export async function veilleEbayVendeur(owner, { pousser, budgetMs = 40000, rapide = false, quota = () => true, allumer = null } = {}) {
   const E = await import('./ebay.js');
   const { avecMarche, marcheDuCompte, MARCHE_DEFAUT } = await import('./ebay-marches.js');
   const { relireCommandesCompte } = await import('./ebay-relecture.js');
@@ -213,8 +216,17 @@ export async function veilleEbayVendeur(owner, { pousser, budgetMs = 40000, rapi
     pousser, avecMarche, marcheDe: (c) => marcheDuCompte(c) || MARCHE_DEFAUT });
   let direct = null;
   if (rapide) { try { direct = await E.lireDonnee('ebay_direct', owner); } catch (_) { direct = undefined; } }
+  let directAllume = null;
+  if (!rapide) {
+    try {
+      let f = allumer;
+      if (!f) { const { abonnementDirect } = await import('./ebay-direct-route.js'); f = (ctx) => abonnementDirect.allumerParDefaut(ctx); }
+      const { allumerComptes } = await import('./ebay-temps-reel.js');
+      directAllume = await allumerComptes({ owner, comptes: E.comptesActifs(reg), allumer: f, budgetMs: 15000 });
+    } catch (_) { directAllume = { allumes: 0, echecs: 1, choisis: 0, deja: 0 }; }
+  }
   const comptes = await passerComptes({ comptes: E.comptesActifs(reg), passer: (c) => v.passerCompte({ owner, compte: c }), budgetMs, rapide, direct, quota });
-  return { fait: true, comptes };
+  return { fait: true, comptes, ...(directAllume ? { directAllume } : {}) };
 }
 
 // Les vendeurs qui ont un eBay : le jeton du compte principal (`ebay_tokens`) ou le registre des comptes

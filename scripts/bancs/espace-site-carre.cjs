@@ -113,7 +113,9 @@ const sonde = (pg) => pg.evaluate(() => {
         const ratio = (a, c) => { const x1 = lum(a), y1 = lum(c); return Math.round(((Math.max(x1, y1) + 0.05) / (Math.min(x1, y1) + 0.05)) * 10) / 10; };
         const fond = getComputedStyle(b).backgroundColor, sn = getComputedStyle(n), sl = getComputedStyle(b.querySelector('.vrm-esc-libelle')), su = getComputedStyle(b.querySelector('.vrm-esc-unite'));
         const sb = getComputedStyle(b); return { long: n.classList.contains('vrm-esc-n-long'), contour: (sb.boxShadow !== 'none' ? sb.boxShadow : '') + (parseFloat(sb.borderTopWidth) || parseFloat(sb.borderLeftWidth) ? ' bord' : '') + (sb.outlineStyle !== 'none' && parseFloat(sb.outlineWidth) ? ' trait' : ''), fond, nT: parseFloat(sn.fontSize), nP: +sn.fontWeight, nR: ratio(sn.color, fond), lT: parseFloat(sl.fontSize), lR: ratio(sl.color, fond), uT: parseFloat(su.fontSize), uR: ratio(su.color, fond) }; })() }; });
-  const lc = g.querySelector('[data-esc-compte]');
+  // La phrase du compte : sa ligne (sans bloc d'identité) ou la ligne du bloc d'identité A (src/ecrans/IdentiteSite.jsx), même texte.
+  const lc0 = g.querySelector('[data-esc-compte]'), li = g.querySelector('[data-identite] .vrm-ids-ligne');
+  const lc = lc0 || (li ? { getAttribute: () => 'un', textContent: li.textContent } : null);
   const dv = g.querySelector('[data-esc-dernieres]'); const dvPrix = dv ? [...dv.querySelectorAll('.n-v4-photos-pied > span')].map((x) => x.textContent).filter(Boolean) : [];
   const dvCases = dv ? [...dv.querySelectorAll('[data-esc-vente]')].map((b) => { const z = b.getBoundingClientRect(); return { w: Math.round(z.width), h: Math.round(z.height), vide: !b.textContent.trim() && !b.querySelector('img') }; }) : [];
   const E = window.__esc || {};

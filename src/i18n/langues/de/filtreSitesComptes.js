@@ -36,4 +36,8 @@ export default {
   "fsc.rangement.lib": "Tabs nach Plattform ordnen",
   "fsc.rangement.site": "Alle Seiten · Vinted · Leboncoin · eBay · Vestiaire oben in jedem Tab",
   "fsc.rangement.ensemble": "Alles zusammen: jeder Tab zeigt alle Seiten, das Logo der Seite auf jeder Karte",
+  // (18 déc.) src/natif/StatutsChoix.jsx — le choix du statut (maquettes à choisir)
+  "stc.autres": "Weitere Status",
+  "stc.titre": "Status",
+  "a3.statuts": "Status der Käufe",
 };

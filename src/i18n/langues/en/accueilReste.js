@@ -108,7 +108,7 @@ export default {
   "trouve.colis-retard.nom": "Late parcels",
   "trouve.ventes-a-dater": {"one": "{n} sale without a {mot} date", "other": "{n} sales without a {mot} date"},
   "trouve.ventes-a-dater.zero": "All your sales have their {mot} date",
-  "trouve.ventes-a-dater.nom": "Sales to date",
+  "trouve.ventes-a-dater.nom": "Sales with no payment date",
   "trouve.sans-numero": {"one": "{n} listing without a {mot}", "other": "{n} listings without a {mot}"},
   "trouve.sans-numero.zero": "All your listings have their {mot}",
   "trouve.sans-numero.nom": "Listings without a No.",
