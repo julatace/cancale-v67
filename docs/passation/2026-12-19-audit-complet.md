@@ -14,7 +14,7 @@ les autres ; deux constructions tuées par manque de mémoire. Les rouges « mac
 |---|---|---|---|---|
 | `origin/main` 87c76fd896 (train du 18 déc.) | 1 339 | 1 337 | 2 | `audit-facturx` (d : validateurs officiels absents ici, la CI les installe) · `audit-import-autre-outil` (c : vert seul, 86/86) |
 | `origin/claude/train2-19dec` 645d39aa7d | 1 349 | 1 347 | 2 | `audit-facturx` (d) · `audit-favoris-envoi-direct` (c : vert seul) |
-| la branche après `git merge origin/main` (train 2 fusionné) | voir §5 | | | |
+| la branche (main 8ecf8b2f68 + ces correctifs, nouvelle garde Node), 3 à la fois sur une machine à charge 25 | 1 349 | 1 342 | 7 | `audit-facturx` (d) · 6 instables, verts seuls (c) : `argent-lbc`, `vc-publier`, `boutons-natifs`, `controle-prod-quotidien`, `favoris-demande`, `favoris-envoi-direct` |
 
 **Sorties réseau** : les audits du train 2 ont tourné sous un journal des sorties de Node (`fetch`,
 `http(s).request`, `curl`) et des navigateurs (requêtes échouées au relais). Un seul audit sortait :
