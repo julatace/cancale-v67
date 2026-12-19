@@ -20,7 +20,8 @@
 //     une demande de l'app avec un autre jeton (renouvelé, autre compte) ne la rejoint jamais (la clé porte l'en-tête) ;
 //   · une lecture avant la double vérification ou sans session valide : rien ne part (jeton absent, qui expire dans la minute,
 //     double vérification pas passée — la règle de `etatMfa` d'App.jsx, sans le cas « à vérifier ») ;
-//   · une lecture annulable (`signal`) ou un `Request` : passe tel quel, jamais servi d'avance ;
+//   · une lecture annulable (`signal`), une lecture `no-store` (la ligne fraîche avant une écriture) ou un `Request` : passe
+//     telle quelle, jamais servie d'avance (une `no-store` jette en plus la lecture d'avance de la même demande) ;
 //   · une adresse qui change à chaque fois (une date, un horodatage) : jamais apprise ;
 //   · une lecture servie deux fois : chaque lecture d'avance ne sert qu'UNE demande (les suivantes partent sur le réseau,
 //     ou rejoignent la première par lecturesPartagees comme avant).
@@ -147,6 +148,11 @@ export function creerLecturesAvance(fetchOrig, opts = {}) {
     const auth = lireEntete(hs, 'authorization');
     const h = {}; for (const n of ENTETES) { const v = lireEntete(hs, n); if (v) h[n] = v; }
     const annulable = !!(init && init.signal);
+    // Une lecture `no-store` veut la ligne FRAÎCHE (la relecture avant une écriture, `lireNuageComplet`) : jamais servie
+    // d'avance, jamais apprise ; la lecture d'avance de la même demande est jetée (une lecture plus tardive ne recevra
+    // jamais une réponse plus ancienne que celle-ci).
+    const fraiche = !!(init && init.cache === 'no-store');
+    if (fraiche) { const k = cle(url, auth, h); if (enAvance.delete(k)) etat.jetees++; return fetchOrig(input, init); }
     const p = servir(url, auth, h, annulable, () => fetchOrig(input, init));
     // Apprendre (seulement les lectures du vendeur de la session, jamais une adresse qui change).
     if (session && !rangee && !ferme && auth === session.auth && !annulable && !CHANGEANTE.test(url)) {

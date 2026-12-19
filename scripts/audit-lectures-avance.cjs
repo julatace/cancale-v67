@@ -79,6 +79,12 @@ const T0 = 1_000_000_000_000;
     dit(r.n === 2, 'J2 une lecture annulable (`signal`) passe telle quelle');
   }
   {
+    const f = faux(200); const la = creer(memoire({ ...traces, vrm_session: sess(), ...liste([{ u: U1, h: H }]) }), f);
+    const r = await la.fetch(U1, { headers: { apikey: 'cle', Authorization: auth, Range: '0-999' }, cache: 'no-store' });
+    const r2 = await la.fetch(U1, { headers: { apikey: 'cle', Authorization: auth, Range: '0-999' } });
+    dit(r.n === 2 && r2.n === 3, 'J2b une lecture `no-store` (la ligne fraîche avant une écriture) part sur le réseau et jette la lecture d\u2019avance : la suivante ne reçoit jamais plus ancien');
+  }
+  {
     const f = faux(200); const t = { v: T0 }; const la = creer(memoire({ ...traces, vrm_session: sess(), ...liste([{ u: U1, h: H }]) }), f, t);
     t.v += L.AVANCE_MAX_MS + 1;
     const r = await la.fetch(U1, { headers: { apikey: 'cle', Authorization: auth, Range: '0-999' } });
