@@ -73,7 +73,7 @@ export function FenetreSuivi({ ligne: l, lireFrise = null, onFermer, onCode = nu
         {/* (19 déc.) « Arrive à » : le point de CET achat, lu avec SON n° de suivi (src/destinationAchat.js) — « — » si la ligne ne le porte pas.
             À retirer, le code et le QR restent dans la carte du code (un même chiffre n'est jamais écrit deux fois), le point dans la case. */}
         <ArriveA d={!('destination' in l) ? null : l.destination && l.destination.connu && l.statut === 'retirer' ? { ...l.destination, code: '', qr: '' } : l.destination} geste={l.gesteDest || null} itineraire={l.destination ? itineraireDestination(l.destination, { apple: APPLE }) : ''}
-          Icon={Icon} logo={l.transporteur && l.transporteur.logo && !l.transporteur.raison ? l.transporteur.logo : null} attrs={{ 'data-ak-arrive-a': l.cle }}/>
+          Icon={Icon} logo={l.transporteur && l.transporteur.logo && !l.transporteur.raison ? l.transporteur.logo : null} nomTransporteur={l.transporteur && !l.transporteur.raison ? (l.transporteur.nom || '') : ''} attrs={{ 'data-ak-arrive-a': l.cle }}/>
 
         {l.statut === 'retirer' ? (
           <div className="ak-carte ak-carte-code" data-ak-carte-code={l.code ? '1' : '0'}>

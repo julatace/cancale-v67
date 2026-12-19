@@ -3303,3 +3303,53 @@ reproduit « Épicerie Test | Le Hameau » et « Marché Test | Rue des Essais �
 titre, `vrm_colis_retirer.total` = 4). Données inventées.
 
 **Geste de Julien** : aucun (relire l'onglet À retirer après le déploiement).
+
+## 19 déc. — Achats : « Arrive à », le point de chaque achat lu AVEC son n° de suivi (extension 5.714.0, `achatsdest`)
+
+**Demande de Julien** : « sur tous les achats, je veux qu'on puisse voir où ça va aller, la case comme dans Kops » ; « ça capte
+le point relais et le numéro de suivi, avec toutes les informations nécessaires » ; « ça me propose des points relais que j'ai
+même pas choisi ».
+
+**Mesure de la vraie base (lecture seule, scalaires seulement, 19 déc.)** — pourcentages anonymes :
+- 66 lignes de suivi d'achats `harvest_{uid}_suivi_{tx}`, toutes avec leur n° : **0 % portaient le point prévu par Vinted** ;
+- sur ces 66 : e-mail d'arrivée avec un lieu, relié par le n° de suivi, 67 % (code 67 %, date limite 59 %) ; ligne de code de la
+  conversation (`panel_colis_relais`, par n° de transaction) 52 % ; l'un ou l'autre 77 % — mais seulement APRÈS l'arrivée.
+  En route : 0 % ;
+- Kops (`achats_tiers_t3`) : 95 achats, 0 % avec un point, 71 % avec un transporteur, 38 % avec un n° de suivi ;
+- compteurs de l'extension : `suivi_relais_lu_commande` 0, `suivi_relais_commande_inconnue` 11, `suivi_escrow_pas_le_destinataire` 325.
+
+**Cause** : la lecture du point ne partait qu'APRÈS une relecture du trajet d'un achat déjà expédié ; jamais pour un achat payé
+pas encore expédié, jamais pour un achat arrivé sans point, et le modèle d'adresse de l'expédition n'était jamais appris
+(la page ne le servait qu'aux VENTES, écartées avant l'apprentissage).
+
+**Ce qui est fait** :
+- **Extension 5.714.0** (`lirePointCommande`, background.js) : le point de SA commande (`escrow_orders/{id}/shipment`, l'adresse
+  apprise de la page sinon l'ancienne, par la page vinted.fr, dans le budget de LECTURE, `gardeLecture`) est lu dès le paiement,
+  pendant le trajet, et une fois pour un achat arrivé sans point ; gardes : la réponse doit nommer CETTE transaction
+  (`autreTx`) et CE compte comme destinataire (`pourMoi`), commande inconnue ⇒ aucune requête et rien d'écrit. Rangé sur la
+  MÊME ligne que le n° de suivi (`rangerSuiviUn`) : `relaisNom/Rue/Cp/Ville` + `relaisPointId` (jamais `code`, qui peut être le
+  code de retrait), `relaisHoraires`, `relaisSorte` (consigne/relais lus d'un texte, jamais d'un nombre), `livraison`
+  ('point' | 'domicile' : `to_address_id` sans aucun point), `pointVuAt` (« Vinted ne dit pas » : pas relu avant 3 h). Le
+  modèle d'adresse est appris aussi d'une vente (seul le gabarit est gardé). inject.js : `msg.domicile`.
+- **Règle** `src/destinationAchat.js` : arrivé (e-mail par SON n°, conversation par SA transaction) > prévu (Vinted, SA commande)
+  > outil (Kops, CETTE ligne) ; le MÊME point (nom + CP) complète, un autre est dit « changé » ; domicile ; sinon
+  `{ connu:false }`. `gesteDestination` : achat Vinted + extension à jour ⇒ ouvrir SA commande ; extension absente/en retard ⇒
+  la mettre à jour (lien du navigateur) ; autre site ou outil ⇒ aucun geste. `itineraireDestination` : Plans/Google Maps,
+  jamais vers un domicile.
+- **Case** `src/natif/ArriveA.jsx` (+ `arrive-a.css`, `aa.*` en 5 langues) : nom (ou « À ton adresse »), adresse,
+  transporteur, sorte, « Itinéraire » ; « Détails » : n° du point, horaires, date limite, code, QR. Trois états
+  (en cours, pas su « — », lu). Rendue dans la **fiche d'un achat** (`src/natif/ArriveAFiche.jsx`, par SA clé de ligne, comme
+  `MentorRecuFiche`) et dans la feuille **« Suivi du colis »** (`AchatsSuivi.jsx` ; à retirer, le code reste dans sa carte,
+  jamais écrit deux fois). Chaque ligne d'achat porte `destination` et `gesteDest` (Comptabilite.jsx `lignesAchats`) : la
+  refonte d'Achats (`claude/achats-refonte-19dec`) les reprend telles quelles.
+- **Aujourd'hui « à retirer »** : NON doublé — ses cartes « un point = une carte » portent déjà nom, adresse et itinéraire ;
+  une case par colis y écrirait deux fois le même point.
+
+**Preuves** : `scripts/audit-achats-destination.cjs` (34 verts ; 11 rouges sur l'arbre d'`origin/main` ; mutations transaction,
+arrive, domicile, horaires, code, identite, priorite, geste toutes rouges) ; `audit-suivi-vinted` 135/0 (nouveaux cas 5.714) ;
+`scripts/bancs/achats-destination.cjs` (fiche et feuille, 390 sombre/clair + 1512 sombre ; Mondial Relay payé, Chronopost,
+Relais Colis, consigne Vinted Go, domicile Colissimo, arrivé par e-mail, aucun point ⇒ « pas encore connu » + geste).
+Données inventées.
+
+**Geste de Julien** : installer l'extension 5.714.0 et garder un onglet vinted.fr ouvert (les points se remplissent seuls à la
+visite suivante).

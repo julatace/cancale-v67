@@ -11,8 +11,16 @@ import { tr } from '../i18n/index.js';
 import './arrive-a.css';
 
 const ICONE = { relais: 'shop', consigne: 'box', domicile: 'home' };
+// Un nom ou une adresse écrits TOUT EN MAJUSCULES (e-mails des transporteurs) se lisent en casse de titre — l'affichage seulement,
+// la valeur lue ne change pas (data-aa-*). Un texte déjà en casse mixte est gardé tel quel.
+export const casseLisible = (t) => {
+  const s = String(t || '');
+  if (!/[A-ZÀ-Þ]/.test(s) || /[a-zß-ÿ]/.test(s)) return s;
+  return s.toLocaleLowerCase('fr').replace(/(^|[\s\-'’(/])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('fr'));
+};
 
-export function ArriveA({ d, geste = null, itineraire = '', Icon = null, logo = null, compact = false, onGeste = null, attrs = null }) {
+// `nomTransporteur` : le nom montré (« Mondial Relay ») quand l'écran le connaît ; `d.transporteur` reste la clé lue.
+export function ArriveA({ d, geste = null, itineraire = '', Icon = null, logo = null, nomTransporteur = '', compact = false, onGeste = null, attrs = null }) {
   const [ouvert, setOuvert] = useState(false);
   const ic = (n, t = 18) => (Icon ? <Icon name={n} size={t}/> : null);
   const tete = <div className="n-aa-tete">{ic('pin', 15)}<span>{tr('aa.titre')}</span></div>;
@@ -55,11 +63,11 @@ export function ArriveA({ d, geste = null, itineraire = '', Icon = null, logo = 
       <div className="n-aa-corps">
         <span className="n-aa-ic" aria-hidden="true">{ic(ICONE[d.sorte] || 'pin', 20)}</span>
         <div className="n-aa-texte">
-          <div className="n-aa-nom" data-aa-nom="">{d.sorte === 'domicile' ? tr('aa.domicile') : d.nom}</div>
-          {d.adresse ? <div className="n-aa-adresse" data-aa-adresse="">{d.adresse}</div> : null}
+          <div className="n-aa-nom" data-aa-nom="">{d.sorte === 'domicile' ? tr('aa.domicile') : casseLisible(d.nom)}</div>
+          {d.adresse ? <div className="n-aa-adresse" data-aa-adresse="">{casseLisible(d.adresse)}</div> : null}
           <div className="n-aa-meta">
             {logo ? <span className="n-aa-logo" aria-hidden="true">{logo}</span> : null}
-            <span data-aa-tr="">{d.transporteur || tr('aa.transporteurPasDit')}</span>
+            <span data-aa-tr="">{nomTransporteur || d.transporteur || tr('aa.transporteurPasDit')}</span>
             <span className="n-aa-puce" data-aa-sorte-texte="">{sorte}</span>
           </div>
           {d.change ? <div className="n-aa-phrase" data-aa-change-texte="">{tr('aa.change')}</div> : null}

@@ -29,3 +29,11 @@
   @media (prefers-reduced-motion: no-preference) { .n-aa-details { animation: n-aa-ouvre 160ms ease-out; } }
   @keyframes n-aa-ouvre { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 }
+/* Hors couche, spécificité haute : la fiche et ses feuilles posent des remises à zéro non couchées (fond, bord, couleur des liens)
+   qui effaçaient la carte et teintaient « Itinéraire » en violet. La case garde SA carte neutre et des boutons à l'encre. */
+:root:root body .n-aa.n-aa { border: 1px solid var(--n-bord) !important; background: var(--n-carte) !important; border-radius: 14px !important; padding: 12px 14px !important; margin: 8px 0 0 !important; }
+:root:root body .n-aa.n-aa-compact { padding: 10px 12px !important; }
+:root:root body .n-aa .n-aa-btn.n-aa-btn { color: var(--n-encre) !important; background: color-mix(in srgb, var(--n-encre) 7%, transparent) !important; border: 1px solid var(--n-bord) !important;
+  min-height: 44px !important; border-radius: 12px !important; text-decoration: none !important; box-shadow: none !important; }
+:root:root body .n-aa .n-aa-btn.n-aa-btn:active { background: color-mix(in srgb, var(--n-encre) 12%, transparent) !important; }
+:root:root body .n-aa .n-aa-ic { color: var(--n-accent) !important; }
