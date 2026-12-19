@@ -1,0 +1,31 @@
+/* ── src/stockV2/aexpedier.css — « À expédier », « À vérifier », « Depuis ta dernière visite » du Stock (19 déc., stock-sans-vendus) ──
+   Jetons --n-v3-* seulement. Le mouvement : une ligne qui PART (vendu et expédié) glisse de 12 px vers la droite en s'effaçant,
+   puis se replie (360 ms, courbe de sortie douce, aucun rebond) ; une ligne qui ARRIVE (annulée, retour) apparaît en fondu en
+   montant de 6 px (280 ms). Mouvement réduit : des fondus seuls, pas de déplacement ni de repli. */
+@layer vrm-v3 {
+  :root:root body .stx { margin-top: 24px !important; }
+  :root:root body .stx .n-v4-lab { display: flex !important; align-items: baseline !important; }
+  :root:root body .stx-case { font: 700 17px/17px var(--n-police) !important; min-width: 60px !important; padding: 11px 14px !important; font-variant-numeric: tabular-nums !important; }
+  :root:root body .stx-case.is-vide { background: transparent !important; color: var(--n-v3-gris) !important; box-shadow: inset 0 0 0 1px var(--n-v3-filet, rgba(127,127,127,.3)) !important; }
+  :root:root body .stx-ligne { overflow: hidden !important; }
+  :root:root body .stx-ligne.is-sort { animation: stx-sort 420ms cubic-bezier(.32,.72,0,1) both !important; pointer-events: none !important; }
+  :root:root body .stx-ligne.is-entre { animation: stx-entre 280ms cubic-bezier(.2,.8,.2,1) both !important; }
+  :root:root body .stx-depuis { display: flex !important; align-items: center !important; gap: 8px !important; margin: 12px 0 0 !important; min-height: 32px !important;
+    color: var(--n-v3-gris) !important; font: 500 14px/18px var(--n-police) !important; animation: stx-entre 280ms cubic-bezier(.2,.8,.2,1) both !important; }
+  :root:root body .stx-depuis-txt { flex: 1 1 auto !important; min-width: 0 !important; }
+  :root:root body .stx-depuis-x { appearance: none !important; flex: none !important; width: 44px !important; height: 44px !important; margin: -6px -10px -6px 0 !important; border: 0 !important; background: none !important;
+    color: var(--n-v3-gris) !important; font: 400 20px/1 var(--n-police) !important; cursor: pointer !important; border-radius: 8px !important; }
+  :root:root body .stx-depuis-x:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: -4px !important; }
+}
+@keyframes stx-sort {
+  0% { opacity: 1; transform: none; max-height: 96px; }
+  55% { opacity: 0; transform: translateX(12px); max-height: 96px; }
+  100% { opacity: 0; transform: translateX(12px); max-height: 0; padding-top: 0; padding-bottom: 0; }
+}
+@keyframes stx-entre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes stx-fondu-sort { from { opacity: 1; } to { opacity: 0; } }
+@keyframes stx-fondu-entre { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  :root:root body .stx-ligne.is-sort { animation: stx-fondu-sort 200ms linear both !important; }
+  :root:root body .stx-ligne.is-entre, :root:root body .stx-depuis { animation: stx-fondu-entre 200ms linear both !important; }
+}

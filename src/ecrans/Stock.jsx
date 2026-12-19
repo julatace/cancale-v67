@@ -35,8 +35,9 @@ import { methodeDe, CLE_ETIQUETAGE, ecrituresMethode } from '../etiquetage/metho
 import { appliquerPlan as appliquerPlanRangement } from '../rangement/plan.js';   // (28 nov., agent-rangement) l'assistant de rangement : le plan VALIDÉ, recalculé avant d'écrire   // (19 nov., lot stock-etiquetage) la méthode choisie, LUE (jamais écrite ici)
 import { imprimerEtiquettes } from '../etiquetage/impression.js';
 import { attrCible } from '../cibleNotif.js';
-import { remettreCase, peutRemettre, resteAuStock, etatCase, annulerSortieSeule } from '../stockSortie.js';
-import { sortiesSeulesDuJour } from '../sortieExpedition.js';   // (14 déc., N° 213) « 3 paires sorties seules aujourd'hui »
+import { remettreCase, peutRemettre, resteAuStock, etatCase, annulerSortieSeule, libererCasesPartis } from '../stockSortie.js';
+import { sortiesSeulesDuJour, statutDitParti } from '../sortieExpedition.js';
+import { etatsVenteStock, imageStock, depuisDerniereVisite, changementsStock } from '../stockVenteEtat.js';   // (19 déc., stock-sans-vendus) la preuve de vente lue par le Stock lui-même   // (14 déc., N° 213) « 3 paires sorties seules aujourd'hui »
 import { annoncesActuelles, annoncesVcStock, classerRangees, partagerParEtat } from '../stockAnnonces.js';
 import { fichesAPoster, statutEtagere } from '../etagereStatut.js';   // (1er déc., etagere-a-poster) « À poster » sur l'étagère
 import { publicationColisFraiche } from '../design/carteChiffres.js';   // (13 déc., n° 18) « Vendu, à expédier » = la publication de Ventes
@@ -52,7 +53,7 @@ import { trierSerie, resumeSerie, csvDe } from '../selectionSerie.js';   // (10 
 import { CLE_EMBALLAGES, colisFaits } from '../emballages.js';
 import { CLE_STOCK_IMPORTE } from '../importStockCles.js';
 import { importeesAuStock } from '../stockImporteVue.js';   // (16 nov., lot ecrans-restes) le stock importé d'un autre outil, montré
-import { demanderActionAnnonces, useProfilVendeur, enTeteSession, achatDuNumeroLu, useMotsArticle, useExemplesVendeur, NotePaireCoque, gesteVrm, InfoPop, Pourquoi, AUTH, Badge, Bouton, C, COL_H, Card, ChoixPlanches, DEMANDE_SAISIE_PRIX, DEMANDE_STOCK_CASE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, INVENTAIRE_FEUILLE, DICTEE_OK, FermeAuRetour, INV_STATUS, Icon, LAYOUT, MicDictee, NAV, NOM_PLAT_STOCK, PhotoVinted, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, StatBox, annonceDeclareePartie, fetchTxnItemIds, annotateAndDownloadBordereau, archiveNumeros, askChoix, askConfirm, classifyOrderStatus, cleDeclarationPartie, cleNum, comptesStockEcartes, estTamponAnnule, fetchHarvest, fetchVintedListings, fetchVintedOrders, filtreInventaire, lireBaseRelue, lireEbayEnLigne, lireLbcEnVente, load, loadRoomPlan, masqueesPresentes, normTitle, normalizePlan, onCloudReady, orderPhoto, ouDansMeubles, ouEstNumero, ouvrirRecherchePhoto, extractSize, photoKey, placeDansMeubles, poserCible, save, saveTout, sbAuth, toast, tod, triNum, uid, useStateCle, useVcLocal, withOwner } from '../App.jsx';
+import { lirePreuvesVenteVinted, useVentesCoque, isCloudReady, aExpedier as aExpedierVente, demanderActionAnnonces, useProfilVendeur, enTeteSession, achatDuNumeroLu, useMotsArticle, useExemplesVendeur, NotePaireCoque, gesteVrm, InfoPop, Pourquoi, AUTH, Badge, Bouton, C, COL_H, Card, ChoixPlanches, DEMANDE_SAISIE_PRIX, DEMANDE_STOCK_CASE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, INVENTAIRE_FEUILLE, DICTEE_OK, FermeAuRetour, INV_STATUS, Icon, LAYOUT, MicDictee, NAV, NOM_PLAT_STOCK, PhotoVinted, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, StatBox, annonceDeclareePartie, fetchTxnItemIds, annotateAndDownloadBordereau, archiveNumeros, askChoix, askConfirm, classifyOrderStatus, cleDeclarationPartie, cleNum, comptesStockEcartes, estTamponAnnule, fetchHarvest, fetchVintedListings, fetchVintedOrders, filtreInventaire, lireBaseRelue, lireEbayEnLigne, lireLbcEnVente, load, loadRoomPlan, masqueesPresentes, normTitle, normalizePlan, onCloudReady, orderPhoto, ouDansMeubles, ouEstNumero, ouvrirRecherchePhoto, extractSize, photoKey, placeDansMeubles, poserCible, save, saveTout, sbAuth, toast, tod, triNum, uid, useStateCle, useVcLocal, withOwner } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 import StockExplication from "../StockExplication.jsx";
@@ -444,8 +445,12 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const aExpCles = new Set(aExpPub && Array.isArray(aExpPub.liste) && publicationColisFraiche(aExpPub)
     ? aExpPub.liste.flatMap((x) => String((x && x.num) || '').split(/[\s,+·&/]+/)).map((x) => cleNum(x)).filter(Boolean) : []);
   const venduSig = load('vrm_stock_vendus', null);
-  const vendus = new Set((venduSig && Array.isArray(venduSig.nums) ? venduSig.nums : []).map((x) => cleNum(x)).filter(Boolean));
-  const estVendu = (f) => vendus.has(cleNum(f.numero));
+  const vendusPublies = new Set((venduSig && Array.isArray(venduSig.nums) ? venduSig.nums : []).map((x) => cleNum(x)).filter(Boolean));
+  // ⚠️⚠️ (19 déc., stock-sans-vendus — Julien : « le stock me propose de ranger des articles qui sont vendus, c'est débile ») LA CAUSE :
+  // `vrm_stock_vendus` est une clé de l'APPAREIL (jamais au nuage), publiée par Annonces seulement. Sur un appareil où Annonces n'a pas
+  // tourné depuis la vente, l'ensemble était vide ou vieux : la paire vendue repartait « à ranger ». Le Stock lit maintenant la PREUVE
+  // dans la base (<preuve-vente-regle>, `lirePreuvesVenteVinted`) et l'état d'envoi dans les ventes de la coque (`aExpedier`,
+  // `statutDitParti`) — la règle : src/stockVenteEtat.js. La publication d'Annonces reste lue (les autres sites).
   // ⚠️⚠️ (5 nov.) Julien : « pour le stock onglet je veux que ça soit les annonces
   // actuelles ». Avant, le Stock proposait TOUTES les fiches numérotées jamais
   // vues (mesuré chez lui : 521 fiches, dont 401 « B » d'archive, pour 56
@@ -506,6 +511,41 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const profilStock = useProfilVendeur();
   const sitesStock = Array.isArray(profilStock.plateformes) ? profilStock.plateformes : null;
   const vcStock = vcStock0 && vcStock0.lue === false && sitesStock && !sitesStock.includes('vestiaire') ? undefined : vcStock0;
+  const [preuvesStock, setPreuvesStock] = React.useState(undefined);   // undefined en cours · null pas su · preuves
+  const coqueVentes = useVentesCoque();
+  const nVentesCoque = Array.isArray(coqueVentes.ventes) ? coqueVentes.ventes.length : -1;
+  React.useEffect(() => {
+    let vivant = true;
+    const v = Array.isArray(coqueVentes.ventes) ? coqueVentes.ventes : null;
+    const ko = new Set((coqueVentes.ko || []).map(String));
+    const connues = v ? v.reduce((o, x) => { const u = x && x._acc && x._acc.vinted_user_id != null ? String(x._acc.vinted_user_id) : ''; if (u && !ko.has(u)) (o[u] = o[u] || []).push(x); return o; }, {}) : undefined;
+    Promise.resolve().then(() => lirePreuvesVenteVinted(connues ? { ventesConnues: connues } : {})).then((p) => { if (vivant) setPreuvesStock(p || null); }).catch(() => { if (vivant) setPreuvesStock(null); });
+    return () => { vivant = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nVentesCoque]);
+  // Les annonces Vinted PRÉSENTES (en ligne, à confirmer, masquées) par clé de N°, avec leur date de mise en ligne : une vente sous ce
+  // N° par une AUTRE annonce, plus ancienne que l'annonce présente, ne la retire pas (« à vérifier »).
+  const presentesVinted = new Map();
+  const fermeesVendues = new Set();
+  for (const c of (lecture && Array.isArray(lecture.vinted) ? lecture.vinted : [])) {
+    if (!c || !c.ok) continue;
+    for (const id of (Array.isArray(c.soldIds) ? c.soldIds : [])) fermeesVendues.add(String(id));
+    for (const it of [...(c.enLigne || []), ...(c.aConfirmer || []), ...(c.masquees || [])]) {
+      if (!it || it.id == null) continue; const k = cleNum((numeros[String(it.id)] || {}).numero); if (!k) continue;
+      const d = presentesVinted.get(k) || { ids: new Set(), depuis: null };
+      d.ids.add(String(it.id));
+      const t = Number.isFinite(it.createdTs) ? it.createdTs * (it.createdTs < 1e12 ? 1000 : 1) : null;
+      if (t != null && (d.depuis == null || t > d.depuis)) d.depuis = t;
+      presentesVinted.set(k, d);
+    }
+  }
+  const annuleeVente = (o) => classifyOrderStatus(String((o && o.status) || '')) === 'cancelled' || String((o && o.transaction_user_status) || '') === 'failed' || /retour|non\s+r[ée]clam/i.test(String((o && o.status) || ''));
+  const ev = etatsVenteStock({ preuves: preuvesStock, ventes: Array.isArray(coqueVentes.ventes) ? coqueVentes.ventes : null, numeros, publies: vendusPublies, aExpPub: aExpCles,
+    actuelles: presentesVinted, fermeesVendues, cle: cleNum,
+    aExpedier: (o) => aExpedierVente(o), parti: (o) => !aExpedierVente(o) && statutDitParti(o.status, o.transaction_user_status), annulee: annuleeVente });
+  const vendus = ev.vendus;
+  const estVendu = (f) => vendus.has(cleNum(f.numero));
+  const etatVenteDe = (k) => { const d = ev.etat.get(cleNum(k)); return d ? d.etat : null; };
   const aa = lecture ? annoncesActuelles({
     vinted: lecture.vinted.map((c) => (c.ok ? { ...c, masquees: masqueesPresentes(c.masquees, numeros, pairsLost) } : c)),
     numeros, ebay: lecture.ebay, lbc: lecture.lbc, vestiaire: vcStock, vendus, cle: cleNum, clePhoto: photoKey,
@@ -696,6 +736,68 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const exactNum = (f) => qEstNum && cleNum(f.numero) === cleNum(motsQ[0]);
   const resultats = filtre ? fiches.filter(correspond).sort((a, b) => (exactNum(b) - exactNum(a)) || ((+cleNum(a.numero) || 0) - (+cleNum(b.numero) || 0))) : [];
   const ouEst = (f) => ouDansMeubles(f.numero, meubles, slots);
+  // ── (19 déc., stock-sans-vendus) VENDU ET EXPÉDIÉ ⇒ SORTI DU STOCK TOUT SEUL, ICI AUSSI ───────────────────────────────────────
+  // La sortie automatique ne tournait que sur l'écran Ventes (`sortirPartisDuStock`) : sans lui, la case d'un article parti restait
+  // prise. Même règle (`libererCasesPartis`, src/stockSortie.js) : la vente PROUVÉE, le statut de la plateforme dit le colis parti
+  // (`ev.expedies`), aucune annonce présente ne porte encore ce N° (§5 : son annonce lue en ligne contredit la vente ⇒ rien), jamais
+  // une paire « Remettre » (`garder`). Seule la CASE se libère : le N° ne change jamais.
+  const cleExpSortir = ev.su && Array.isArray(coqueVentes.ventes)
+    ? [...ev.expedies].filter((k) => slots[k] && !garder[k] && !presentesVinted.has(k) && !(actuellesCles && actuellesCles.has(k))).sort().join(',') : '';
+  React.useEffect(() => {
+    if (!cleExpSortir || !isCloudReady()) return;
+    const cand = cleExpSortir.split(',').map((k) => { const f = ficheParCle[k] || (fichesParCle[k] || [])[0] || null; const d = ev.etat.get(k);
+      return { cle: k, num: String((f && f.numero) || k), tx: (d && d.tx) || '', titre: (f && (f.title || f.titre)) || '', statut: tr('stx.sortie.statut'), plateforme: 'Vinted', auto: true }; });
+    const r = libererCasesPartis({ slots: load('vrm_slots', {}) || {}, meubles: load('vrm_meubles', []) || [], candidats: cand, garder: load('vrm_stock_garder', {}) || {}, cle: cleNum });
+    if (!r.sortis.length) return;
+    saveTout('vrm_slots', r.slots);
+    const lim = Date.now() - 60 * 86400000; const j = {}; const ancien = load('vrm_stock_sortis', {}) || {};
+    for (const k in ancien) if (ancien[k] && ancien[k].at > lim) j[k] = ancien[k];
+    for (const x of r.sortis) j[x.cle] = x;
+    saveTout('vrm_stock_sortis', j);
+    try { window.dispatchEvent(new CustomEvent('vrm:stock-slots')); } catch (_) {}
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cleExpSortir]);
+  // ── (19 déc.) CE QUI EST MONTRÉ : « À expédier » (vendu, encore là, avec SON N° et SA case), « À vérifier » (pas sûr : il reste),
+  // et ce qui a bougé — pendant l'écran (une animation, une phrase) ou depuis la dernière visite (UNE ligne, jamais une carte).
+  const ficheDeCle = (k) => ficheParCle[k] || (fichesParCle[k] || []).map((f) => ({ ...f, title: f.title || '' }))[0] || null;
+  const lignesAExpedier = ev.su || aExpCles.size ? [...ev.aExpedier].map((k) => { const f = ficheDeCle(k); if (!f) return null; const d = ev.etat.get(k);
+    return { cle: k, numero: String(f.numero || k), titre: f.title || '', photo: f.photo || null, ou: ouEst({ numero: f.numero || k }), etat: d ? d.etat : 'vendue' }; }).filter(Boolean).sort((a, b) => triNum(a.numero, b.numero)) : [];
+  const lignesAVerifier = [...ev.aVerifier].filter(([k]) => presentesVinted.has(k) || slots[k]).map(([k, raison]) => { const f = ficheDeCle(k); if (!f) return null;
+    return { cle: k, numero: String(f.numero || k), titre: f.title || '', photo: f.photo || null, ou: ouEst({ numero: f.numero || k }), raison }; }).filter(Boolean).sort((a, b) => triNum(a.numero, b.numero));
+  const pretImage = !!(ev.su && aa && aa.su && lecture && Array.isArray(coqueVentes.ventes));
+  const presentsCles = pretImage ? [...new Set([...aRanger.map(cleDeFiche), ...Object.keys(slots).filter((k) => ficheParCle[k] && !vendus.has(k)), ...aPosterCles].filter((k) => k && !vendus.has(k)))] : [];
+  const imgCle = pretImage ? presentsCles.slice().sort().join(',') + '|' + [...ev.aExpedier].sort().join(',') + '|' + [...ev.expedies].sort().join(',') : '';
+  const [depuisVisite, setDepuisVisite] = React.useState(null);
+  const [mouvements, setMouvements] = React.useState({ partants: [], arrivants: [] });
+  const imgRef = React.useRef(null);
+  React.useEffect(() => {
+    if (!imgCle) return undefined;
+    const img = imageStock({ presents: presentsCles, expedies: ev.expedies, vendus: ev.aExpedier });
+    const cleVu = 'vrm_stock_vu:' + String((AUTH.user && AUTH.user.id) || '');
+    if (!imgRef.current) {
+      let avant = null; try { avant = JSON.parse(localStorage.getItem(cleVu) || 'null'); } catch (_) { avant = null; }
+      const d = depuisDerniereVisite(avant, { presents: img.presents, expedies: img.expedies });
+      if (d && (d.retires.length || d.revenus.length)) setDepuisVisite(d);
+    } else {
+      const ch = changementsStock(imgRef.current, img);
+      const num = (k) => String((ficheDeCle(k) || {}).numero || k);
+      if (ch.sortis.length) toast(ch.sortis.length === 1 ? tr('stx.toast.sorti', { num: num(ch.sortis[0]) }) : tr('stx.toast.sortis', { n: nombre(ch.sortis.length) }));
+      if (ch.revenus.length) toast(ch.revenus.length === 1 ? tr('stx.toast.revenu', { num: num(ch.revenus[0]) }) : tr('stx.toast.revenus', { n: nombre(ch.revenus.length) }));
+      if (ch.aExpedier.length) toast(ch.aExpedier.length === 1 ? tr('stx.toast.vendu', { num: num(ch.aExpedier[0]) }) : tr('stx.toast.vendus', { n: nombre(ch.aExpedier.length) }));
+      if (ch.sortis.length || ch.revenus.length || ch.aExpedier.length) {
+        const partants = ch.sortis.map((k) => { const f = ficheDeCle(k) || {}; return { cle: k, numero: String(f.numero || k), titre: f.title || '', photo: f.photo || null, ou: null, etat: 'expedie', partant: true }; });
+        setMouvements({ partants, arrivants: [...ch.revenus, ...ch.aExpedier], at: Date.now() });
+      }
+    }
+    imgRef.current = img; try { localStorage.setItem(cleVu, JSON.stringify(img)); } catch (_) {}
+    return undefined;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [imgCle]);
+  React.useEffect(() => {
+    if (!mouvements.partants.length && !mouvements.arrivants.length) return undefined;
+    const t = setTimeout(() => setMouvements({ partants: [], arrivants: [] }), 1400);
+    return () => clearTimeout(t);
+  }, [mouvements]);
   // Montrer une paire : défiler jusqu'à SA case et la faire clignoter.
   const montrer = (f) => {
     const k = cleDeFiche(f); setFlash(k); setQ(''); setCibles([k]);   // la liste se referme, la case reste désignée
@@ -1214,7 +1316,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const comptesNoms = new Map((lecture ? lecture.vinted : []).map((c) => [c.uid, c.nom]));
   // (11 nov., lot DJ4) Le Stock = les paires EN LIGNE ; « à confirmer » et « masquées par Vinted »
   // sont dites à part (`partagerParEtat`, src/stockAnnonces.js), jamais mêlées.
-  const parEtat = partagerParEtat(aa ? aa.articles.filter(correspondFiltre) : []);
+  // (19 déc., stock-sans-vendus) Vendu ET expédié : plus au Stock (une annonce restée en ligne chez Vinted après la vente n'en refait pas un article).
+  const parEtat = partagerParEtat(aa ? aa.articles.filter((a) => correspondFiltre(a) && !(a.cle && ev.expedies.has(a.cle))) : []);
   const articlesVus = parEtat.enLigne;
   const nAffiche = articlesVus.length;
   const nAConf = parEtat.aConfirmer.length;
@@ -1767,6 +1870,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
         double: doublonsStock.has(k), pointure: pointureArticle({ titre: f.title }, fichesParCle[k] || []), statut: 'vendue', ...reperesSC(f) });
     }
   }
+  // (19 déc., stock-sans-vendus) Vendu et expédié, sans case : plus sur l'étagère (la case d'un rangé se libère seule, plus haut).
+  for (let i = lignesV2.length - 1; i >= 0; i--) { const l = lignesV2[i]; if (l.cle && ev.expedies.has(l.cle) && !slots[l.cle]) lignesV2.splice(i, 1); }
   // Ce qui n'est pas compté « en ligne », DIT avec son geste (dans « ⋯ ») — les mêmes nombres que la bande d'avant.
   const nSansTout = aa ? nSansNum + sansNumAutres + vcSansNum.length : 0;
   const etatsV2 = !designV2 || !(aa && aa.su) ? [] : [
@@ -1777,6 +1882,9 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   ].filter(Boolean);
   const sV2 = designV2 ? {
     Segmente, Retour: FermeAuRetour, lignes: lignesV2, etats: etatsV2, barreSC,
+    // (19 déc., stock-sans-vendus) « À expédier » (SON N°, SA case), « À vérifier », ce qui a bougé (src/stockV2/AExpedier.jsx).
+    aExpedier: [...lignesAExpedier.map((l) => (mouvements.arrivants.includes(l.cle) ? { ...l, arrivant: true } : l)), ...mouvements.partants.filter((p) => !lignesAExpedier.some((l) => l.cle === p.cle))], aVerifier: lignesAVerifier,
+    arrivants: mouvements.arrivants, depuisVisite, oublierDepuis: () => setDepuisVisite(null),
     versAnnonces: () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vinted_annonces' })); } catch (_) {} },
     // (11 déc., recherche-historique) LES GESTES EN SÉRIE DU STOCK qui partent chez Vinted (baisser, modifier, publier ailleurs) :
     // la MÊME demande que le bouton « Actions » d'Annonces (`demanderActionAnnonces` → `lancerActionSel`, la porte, les feuilles
