@@ -27000,6 +27000,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               // (undefined). « Aucun bordereau à imprimer » ne se dit que sur « su » (§5 : « pas su » ne vaut pas « aucun »).
               pretsSu={!lu(xE) ? (xE && xE.pasSu ? false : undefined) : nE === 0 || xE.t.pretsSu !== false || nPrets > 0}
               allerBordereaux={onNav ? () => onNav(xE && xE.tab ? xE.tab : 'cat_ventes') : null}
+              baseKO={!!baseKO}
               onScanner={() => ouvrirRetrouver('journee')}
               // (9 déc., envois sans impression) Les envois au QR publiés par Colis (`vrm_envois_qr`, src/envoiDepot.js), frais seulement.
               envoisQr={baseKO ? null : (() => { const a = load(CLE_ENVOIS_QR, null); return a && Array.isArray(a.envois) && a.envois.length && publicationColisFraiche(a) ? a.envois : null; })()}

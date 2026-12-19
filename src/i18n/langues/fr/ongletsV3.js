@@ -161,5 +161,7 @@ export default {
   "vpr.titre": "Tes ventes ne sont pas à jour",
   "vpr.texte": "{nom} : dernière mise à jour le {date}. Les ventes arrivées depuis peuvent manquer.",
   "vpr.email": {"one": "{n} vente reçue par e-mail depuis.", "other": "{n} ventes reçues par e-mail depuis."},
-  "vpr.geste": "Ouvre tes ventes sur Vinted, avec l’extension VRM à jour. VRM les récupère seul."
+  "vpr.geste": "Ouvre tes ventes sur Vinted, avec l’extension VRM à jour. VRM les récupère seul.",
+  "v4.imprimerPanne": "Bordereaux pas lus · connexion coupée",
+  "v4.panneLecture": "Je n'ai pas pu lire tes données — rien n'est perdu, c'est la lecture qui a échoué.",
 };

@@ -161,5 +161,7 @@ export default {
   "vpr.titre": "Deine Verkäufe sind nicht aktuell",
   "vpr.texte": "{nom}: zuletzt aktualisiert am {date}. Spätere Verkäufe können fehlen.",
   "vpr.email": {"one": "{n} Verkauf seitdem per E-Mail erhalten.", "other": "{n} Verkäufe seitdem per E-Mail erhalten."},
-  "vpr.geste": "Öffne deine Verkäufe auf Vinted, mit aktueller VRM-Erweiterung. VRM holt sie selbst."
+  "vpr.geste": "Öffne deine Verkäufe auf Vinted, mit aktueller VRM-Erweiterung. VRM holt sie selbst.",
+  "v4.imprimerPanne": "Etiketten nicht gelesen · Verbindung weg",
+  "v4.panneLecture": "Ich konnte deine Daten nicht lesen – nichts ist verloren, nur das Lesen ist fehlgeschlagen.",
 };

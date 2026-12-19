@@ -161,5 +161,7 @@ export default {
   "vpr.titre": "Tus ventas no están al día",
   "vpr.texte": "{nom}: última actualización el {date}. Pueden faltar las ventas posteriores.",
   "vpr.email": {"one": "{n} venta recibida por correo desde entonces.", "other": "{n} ventas recibidas por correo desde entonces."},
-  "vpr.geste": "Abre tus ventas en Vinted, con la extensión VRM al día. VRM las recupera solo."
+  "vpr.geste": "Abre tus ventas en Vinted, con la extensión VRM al día. VRM las recupera solo.",
+  "v4.imprimerPanne": "Etiquetas no leídas · conexión cortada",
+  "v4.panneLecture": "No he podido leer tus datos: no se ha perdido nada, solo ha fallado la lectura.",
 };
