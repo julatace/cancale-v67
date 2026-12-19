@@ -34,10 +34,10 @@ un nombre dit-il ce qu'il compte ?* (grilles `design-critique`, `impeccable`, `u
 
 | gravité | nombre |
 |---|---|
-| bloquant | 6 |
-| gênant | 34 |
-| détail | 14 |
-| **total** | **54** |
+| bloquant | 5 |
+| gênant | 38 |
+| détail | 15 |
+| **total** | **58** |
 
 ## Les constats
 
@@ -49,9 +49,9 @@ Leboncoin seul · **EN** = anglais. Propriétaire : la branche qui tient l'écra
 |---|---|---|---|---|---|---|---|
 | 1 | Aujourd'hui · « Ventes de la semaine par site » | T 390 | **eBay 0, Vestiaire 0** alors que l'Argent du même monde dit « il manque 2 sites » et que Ventes montre une vente eBay de la semaine | « pas su » affiché 0 (§5) : la case additionnait les seules lignes au nombre connu | un site pas lu ⇒ « — » (`src/aujourdhui/parSite.js`) | **bloquant** | **corrigé ici** |
 | 2 | Statistiques · « Où je vends ? » | T 390 | « eBay 0,00 € · Vestiaire 0,00 € » sous un total « incomplet » | même défaut que n° 1 : un site pas lu devient 0,00 € | « — · pas lu » pour un site du `venduManque` | **bloquant** | style-mes-chiffres / clic-partout (`statsPanorama`) |
-| 3 | Ventes · Leboncoin | T 390 | la vente « Paiement en attente » est rangée dans **À envoyer** avec « à générer », alors que « Tous » la dit « En attente » | dire d'envoyer un colis pas encore payé ; deux écrans se contredisent sur la même vente | une vente au paiement en attente n'est jamais « à envoyer » (la règle de « Tous ») | **bloquant** | onglets-sites |
+| 3 | Ventes · Leboncoin, Ventes · Tous | T 390, L 390 | la vente « Paiement en attente » est rangée dans **À envoyer** (« à générer » dans la vue Leboncoin, « En attente » + horloge dans « Tous ») | dire d'envoyer un colis pas encore payé ; deux écrans se contredisent sur la même vente | une vente au paiement en attente n'est jamais « à envoyer » (la règle de « Tous ») | **bloquant** | onglets-sites |
 | 4 | Annonces · eBay | T 390 | « 1 article vendu sur eBay — **retire-la** de Vinted » | « article » est masculin depuis le 11 déc. (« retire-le ») ; texte en dur, sans `tr()` (anglais en français) | `retire-le`, clé `tr()` | gênant | clic-partout (`Ebay.jsx`) |
-| 5 | Annonces · Tous | T 390 | puce Vinted « — » et « VRM n'a pas pu lire tes annonces — rien n'est perdu » alors qu'Aujourd'hui dit **En ligne 1 024** et Stock **1 024 articles** | deux écrans se contredisent ; l'alerte ne dit ni quel site ni quoi faire (§2.7) | une seule source pour « en ligne » ; l'alerte nomme le site et le geste (« Ouvre vinted.fr ») | **bloquant** | onglets-sites |
+| 5 | Annonces · Tous | T 390 | puce Vinted « — » et « VRM n'a pas pu lire tes annonces — rien n'est perdu » alors qu'Aujourd'hui dit **En ligne 1 024** et Stock **1 024 articles** | deux écrans se contredisent ; l'alerte ne dit ni quel site ni quoi faire (§2.7) | une seule source pour « en ligne » ; l'alerte nomme le site et le geste (« Ouvre vinted.fr »). Vu sur une passe sur deux (la passe anglaise lit bien 1 024) : la contradiction naît d'une lecture ratée, l'alerte muette sur le geste est constante | gênant | onglets-sites |
 | 6 | Favoris | T 390 / 1512 | trois états à la fois : « Extension pas connectée », « Favoris pas lus — Ouvre vinted.fr », « Favoris en cours de lecture » (+ « Extension pas joignable · Installer » à 1512) | trois phrases pour un seul état, dont deux se contredisent (pas lus / en cours) | UN état, une phrase, un geste | **bloquant** | app-intelligente (état de l'extension) |
 | 7 | Brancher VRM ↔ Favoris, Automatismes, Annonces | T 390 | « Prêt · 7 comptes branchés · Extension : Fait » ici, « Extension pas connectée sur ce compte » ailleurs | les deux sont vrais (le compte / CE navigateur) mais disent l'inverse en mots | dire « pas dans ce navigateur » au lieu de « pas connectée » | gênant | app-intelligente |
 | 8 | Brancher VRM | T 390 | « Compte non identifié » (Vestiaire) a une coche verte et compte dans les « 7 comptes branchés », mais l'état dit « Pas su » | une coche sur un compte qu'on ne connaît pas | ne pas compter ni cocher un compte non identifié ; le dire à part | gênant | — |
@@ -101,9 +101,13 @@ Leboncoin seul · **EN** = anglais. Propriétaire : la branche qui tient l'écra
 | 52 | Aujourd'hui | T 390 | « Coefficient, marques, sites — Voir » | trois mots techniques pour une porte | « Plus de chiffres » | détail | — |
 | 53 | Automatismes | T 390 | « Allumé sur 0 / 3 comptes » sur 8 lignes, à côté d'un interrupteur éteint ; « Masquer sur Vinted · Toujours · Toujours actif » | dit deux fois par ligne ; la même phrase sur chaque ligne | l'interrupteur seul ; le détail quand c'est partiel | détail | relances-offres |
 | 54 | Automatismes | T 390 | « Journal pas encore lu — L'extension 5.670 ou plus le publie » alors que la 5.709 est branchée | un numéro de version au vendeur, et faux ici | « Pas encore lu — ouvre vinted.fr » | gênant | app-intelligente |
+| 55 | Annonces (vide) | N 390 | recherche, filtre, puce « Tous », choix de compte et trois onglets à 0 au-dessus de « Aucune annonce en ligne » | des outils de tri sur une liste vide | sans annonce : le vide et son geste seuls | détail | onglets-sites |
+| 56 | Aujourd'hui | L 390 | grand bouton éteint « Aucun bordereau à imprimer » au-dessus de « À envoyer 1 » | un bouton mort en place d'honneur ; et il semble contredire « 1 à envoyer » (le bordereau Leboncoin se fait sur leboncoin.fr) | pas de bouton sans bordereau ; « 1 à envoyer sur Leboncoin › » | gênant | clic-partout (`Aujourdhui.jsx`) |
+| 57 | Aujourd'hui · Achats | L 390 | un bloc entier « Dépensé — · Panier moyen — · Achats — · Part du CA — · Écart de panier — » et un graphique vide pour un vendeur sans achat relevé | un bloc de tirets ne dit rien (§5 : « — » avec sa raison) | une ligne « Achats pas encore lus » + le geste, ou rien | gênant | — |
+| 58 | Mes sites | L 390 | Vinted et Vestiaire « À ouvrir sur l'ordinateur », eBay « Pas relié · Relier » pour un vendeur qui n'utilise aucun des trois | deux mots pour le même état (pas relié) ; une invitation à ouvrir un site qu'il n'utilise pas | « Pas relié » + Relier pour les trois | gênant | onglets-sites (`MesSites`) |
 
 **Pas vu dans cette revue** (pages plantées sous la charge, à refaire au calme) : Semaine (390 et 1512),
-Annonces · Leboncoin à 1512, et la plupart des écrans des profils « 1 compte », « Leboncoin seul » et
+Annonces · Leboncoin à 1512, le profil « 1 compte », et une partie des écrans des profils « Leboncoin seul » et
 « anglais » (les captures prises sont dans `…/scratchpad/revue2/`). Les feuilles (fiches de vente,
 d'annonce, d'achat) n'ont été ouvertes que par le banc `clic-partout` de leur propriétaire.
 
@@ -112,10 +116,10 @@ d'annonce, d'achat) n'ont été ouvertes que par le banc `clic-partout` de leur 
 1. n° 1 — eBay et Vestiaire « 0 » dans « Ventes de la semaine par site » (corrigé ici).
 2. n° 2 — « Où je vends ? » : eBay / Vestiaire 0,00 € sous un total incomplet.
 3. n° 3 — une vente Leboncoin au paiement en attente rangée « À envoyer ».
-4. n° 5 — Annonces « pas pu lire » contre Aujourd'hui « En ligne 1 024 ».
+4. n° 7 — « Prêt » ici, « Extension pas connectée » ailleurs.
 5. n° 6 — Favoris : trois états contradictoires de l'extension.
 6. n° 47 — un graphique d'Argent qui exige d'ouvrir Ventes.
-7. n° 7 — « Prêt » ici, « Extension pas connectée » ailleurs.
+7. n° 5 — Annonces « pas pu lire » sans geste (et, ce jour-là, contre « En ligne 1 024 »).
 8. n° 44 — Achats : En cours 120 = Finalisés 120.
 9. n° 11/12/13 — le bandeau Solo partout (même sans compte, en français dans l'anglais, empilé avec l'essai).
 10. n° 15 — des nombres de puces qui ne disent pas ce qu'ils comptent.
@@ -127,16 +131,16 @@ d'annonce, d'achat) n'ont été ouvertes que par le banc `clic-partout` de leur 
 
 ## Par propriétaire (à transmettre)
 
-- **onglets-sites** (`claude/onglets-sites-19dec`) : 3, 5, 9, 15, 16, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 36.
+- **onglets-sites** (`claude/onglets-sites-19dec`) : 3, 5, 9, 15, 16, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 36, 55, 58.
 - **clic-partout** (`claude/clic-partout-19dec`, lignes de Ventes, et aussi `PlansSoloPro.jsx`, `FilsTous.jsx`, `Ebay.jsx`
-  qu'il retouche) : 4, 11 (fait chez lui), 12, 13, 14, 17, 18, 19, 20, 21, 33, 34, 35 ; 2 avec style-mes-chiffres.
+  qu'il retouche) : 4, 11 (fait chez lui), 12, 13, 14, 17, 18, 19, 20, 21, 33, 34, 35, 56 ; 2 avec style-mes-chiffres.
 - **style-mes-chiffres** (`claude/style-mes-chiffres-19dec`) : 2, 46, 47, 48.
 - **achats-refonte** (`claude/achats-refonte-19dec`) : 44, 45.
 - **relances-offres** (`claude/relances-offres-19dec`) : 37, 38, 39, 53.
 - **app-intelligente** (`claude/app-intelligente-19dec`) : 6, 7, 54.
 - **sans-doublons** (`claude/sans-doublons-19dec`) : 33 (une annonce vendue ailleurs et encore « en ligne » avec le logo du site vendu).
 - **communaute-separee** : rien de nouveau dans ce monde (la carte n'y charge pas : artefact) — à revoir sur sa branche.
-- **Personne** : 1 (corrigé), 8, 10, 40, 41, 42, 43, 49, 50, 51, 52.
+- **Personne** : 1 (corrigé), 8, 10, 40, 41, 42, 43, 49, 50, 51, 52, 57.
 
 ## Ce qui est corrigé sur cette branche (`claude/revue-logique-19dec`)
 
