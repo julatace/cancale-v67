@@ -222,6 +222,7 @@ async function jouer(ext, { captures = false, libelle = '' } = {}) {
     await p.click('#location'); await p.keyboard.type(SECRETS.cp); await p.click('h1');
     await p.click('#phone'); await p.keyboard.type(SECRETS.tel); await p.click('h1');
     await p.click('label:has-text("Masquer mon numéro")');
+    if (captures) await p.screenshot({ path: path.join(SORTIE, 'apprentie-0-page-pastille.png') });
     await p.click('#deposer'); await p.waitForTimeout(400);
     await p.click('#pwd'); await p.keyboard.type(SECRETS.mdp); await p.click('#ident label');
     await p.click('#okident'); await p.waitForTimeout(2600);
