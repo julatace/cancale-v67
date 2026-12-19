@@ -17,7 +17,7 @@
 //   S12 50 articles au MÊME titre : seule la paire dont l'ANNONCE est prouvée vendue sort ; aucune autre (identité seule)
 //   S13 la publication fraîche de Ventes (à expédier) l'emporte sur « parti » (jamais retirée trop tôt)
 //   S14 « Depuis ta dernière visite » : 1 retiré, 1 revenu ; première visite ⇒ rien ; pendant l'écran : sorti, revenu, vendu
-// Preuve : `--mutation=X` réaffaiblit la règle ⇒ au moins un rouge (absence|titre|annulee|remise|envoi|visite).
+// Preuve : `--mutation=X` réaffaiblit la règle ⇒ au moins un rouge (absence|titre|annulee|remise|envoi|visite|defait).
 // Lancer : node scripts/audit-stock-sans-vendus.cjs [--mutation=…]
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const path = require('path'), fs = require('fs'), os = require('os');
@@ -35,6 +35,7 @@ if (MUT) {
   if (MUT === 'annulee') mod("if (o && typeof annulee === 'function' && annulee(o)) continue;", '');
   if (MUT === 'remise') mod("if (depuis != null && d.date != null && depuis > d.date && d.etat !== 'aexpedier') { etat.delete(k); aVerifier.set(k, 'remise-en-ligne'); }", '');
   if (MUT === 'envoi') mod("for (const k of aexp) { if (!k) continue; if (etat.has(k)) { const d = etat.get(k); if (d.etat !== 'aexpedier') d.etat = 'aexpedier'; } else poser(k, 'aexpedier', '', NaN, null); }", '');
+  if (MUT === 'defait') mod("...[...aSet(avant.vendus)].filter((k) => !aSet(apres.vendus).has(k) && !e1.has(k) && !p1.has(k))", '');
   if (MUT === 'visite') mod("const retires = [...e1].filter((k) => !e0.has(k) && (p0.has(k) || v0.has(k))).sort();", 'const retires = [];');
   fs.writeFileSync(p, s); fichier = p;
 }
@@ -98,6 +99,11 @@ const code = `
   r.s14c = M.depuisDerniereVisite(null, { presents: ['1'], expedies: ['6'] }) === null;
   const ch = M.changementsStock(M.imageStock({ presents: ['1', '5'], expedies: [], vendus: ['5'] }), M.imageStock({ presents: ['1', '7'], expedies: ['5'], vendus: ['1'] }));
   r.s14d = ch.sortis.join() === '5' && ch.aExpedier.join() === '1';
+  // S14e : la vente du 6 (à expédier) est DÉFAITE (annulée) avant que son annonce soit relue : « revenu », jamais disparu sans un mot.
+  const ch2 = M.changementsStock(M.imageStock({ presents: ['1'], expedies: [], vendus: ['6'] }), M.imageStock({ presents: ['1'], expedies: [], vendus: [] }));
+  const d3 = M.depuisDerniereVisite(M.imageStock({ presents: ['1'], expedies: [], vendus: ['6'] }), { presents: ['1'], expedies: [], vendus: [] });
+  const ch3 = M.changementsStock(M.imageStock({ presents: ['1'], expedies: [], vendus: ['6'] }), M.imageStock({ presents: ['1'], expedies: ['6'], vendus: [] }));
+  r.s14e = ch2.revenus.join() === '6' && !!d3 && d3.revenus.join() === '6' && ch3.revenus.join() === '' && ch3.sortis.join() === '6';
   console.log(JSON.stringify(r));
 `;
 const out = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }).trim().split('\n').pop());
@@ -108,7 +114,7 @@ const LIB = {
   s9: 'S9 remise en ligne après la vente : « à vérifier », reste', s10: 'S10 Vinted dit vendue sans preuve : « à vérifier »',
   s11a: 'S11 preuve pas lue, rien publié : rien de vendu', s11b: 'S11 la publication d’Annonces reste lue', s11c: 'S11 une vieille publication ne refait pas vendue une vente annulée',
   s12: 'S12 50 articles au même titre : seul le N° dont l’ANNONCE est vendue', s13: 'S13 la publication de Ventes « à expédier » l’emporte sur « parti »',
-  s14a: 'S14 depuis la dernière visite : 1 retiré', s14b: 'S14 depuis la dernière visite : 1 revenu', s14c: 'S14 première visite : rien dit', s14d: 'S14 pendant l’écran : sorti, vendu',
+  s14a: 'S14 depuis la dernière visite : 1 retiré', s14b: 'S14 depuis la dernière visite : 1 revenu', s14c: 'S14 première visite : rien dit', s14d: 'S14 pendant l’écran : sorti, vendu', s14e: 'S14 vente défaite (annulée) avant la relecture : « revenu », jamais disparu en silence',
 };
 for (const [k, l] of Object.entries(LIB)) { const ok = out[k] === true; if (!ok) ko++; console.log((ok ? 'OK  ' : 'KO  ') + l); }
 console.log(ko ? `\n${ko} rouge(s)${MUT ? ' (mutation ' + MUT + ')' : ''}` : '\naudit-stock-sans-vendus : tout est vert');

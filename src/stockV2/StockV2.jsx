@@ -53,7 +53,7 @@ import { ouvrirCompleter, useCompteursCompleter } from '../completer/porte.js';
 import { useSelectionSerie, BarreSerie } from '../composants/SelectionSerie.jsx';   // (11 déc., recherche-historique) gestes en série du Stock
 import { trierSerie, portee as porteeSerie, resumeSerie } from '../selectionSerie.js';
 import { gestesStock } from './serieStock.js';
-import { AExpedierStock, AVerifierStock, DepuisVisite } from './AExpedier.jsx';   // (19 déc., stock-sans-vendus)   // sans couche : rend aux pièces natives du Stock ce que dit la couche natif
+import { AExpedierStock, AVerifierStock, DepuisVisite, ArriveesStock } from './AExpedier.jsx';   // (19 déc., stock-sans-vendus)   // sans couche : rend aux pièces natives du Stock ce que dit la couche natif
 // (7 déc., lot stock-portants) Le compte d'un meuble : un portant se compte en ARTICLES PENDUS sur ses places (3 pulls et une paire
 // dans une case = 4), les autres meubles en cases prises — la même règle que le dessin (`comptePortant`).
 const pleinDe = (s, m, c) => { if (m && m.type === 'portant') { const p = comptePortant(m, (i) => s.caseInfo(m.id, i)); return tr('port.compte', { n: p.n, t: nombre(p.t) }); } return tr('sr.places.plein', { n: c.pleines, t: nombre(c.total) }); };
@@ -1002,8 +1002,9 @@ export default function StockV2({ s }) {
         {s.lignes.length ? <Statuts n={nStatuts} statut={statut} setStatut={setStatut}/> : null}
         {/* (19 déc., stock-sans-vendus) Ce qui a bougé depuis la dernière visite (UNE ligne) ; les vendus encore là, avec SA case ; les ventes pas sûres. */}
         <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/>
-        <AExpedierStock lignes={s.aExpedier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) voir(f); }}/>
-        <AVerifierStock lignes={s.aVerifier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) voir(f); }}/>
+        <ArriveesStock cles={s.arrivants}/>
+        <AExpedierStock ordi={ordinateur} lignes={s.aExpedier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) voir(f); }}/>
+        <AVerifierStock ordi={ordinateur} lignes={s.aVerifier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) voir(f); }}/>
         <ArrivesARanger Icon={s.Icon}/>
         {/* « À RANGER · N » : la liste d'abord, « Ranger » au bout de chaque rangée. */}
         {/* Pendant la lecture, le squelette a la FORME de « À ranger » (5 rangées) : la liste arrive à sa place, les meubles

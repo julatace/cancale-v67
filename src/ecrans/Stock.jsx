@@ -770,22 +770,31 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const [depuisVisite, setDepuisVisite] = React.useState(null);
   const [mouvements, setMouvements] = React.useState({ partants: [], arrivants: [] });
   const imgRef = React.useRef(null);
+  const aExpVusRef = React.useRef([]);   // les lignes « À expédier » du dernier rendu (la case d'une ligne qui part)
   React.useEffect(() => {
     if (!imgCle) return undefined;
     const img = imageStock({ presents: presentsCles, expedies: ev.expedies, vendus: ev.aExpedier });
     const cleVu = 'vrm_stock_vu:' + String((AUTH.user && AUTH.user.id) || '');
     if (!imgRef.current) {
       let avant = null; try { avant = JSON.parse(localStorage.getItem(cleVu) || 'null'); } catch (_) { avant = null; }
-      const d = depuisDerniereVisite(avant, { presents: img.presents, expedies: img.expedies });
+      const d = depuisDerniereVisite(avant, { presents: img.presents, expedies: img.expedies, vendus: img.vendus });
       if (d && (d.retires.length || d.revenus.length)) setDepuisVisite(d);
     } else {
       const ch = changementsStock(imgRef.current, img);
       const num = (k) => String((ficheDeCle(k) || {}).numero || k);
-      if (ch.sortis.length) toast(ch.sortis.length === 1 ? tr('stx.toast.sorti', { num: num(ch.sortis[0]) }) : tr('stx.toast.sortis', { n: nombre(ch.sortis.length) }));
-      if (ch.revenus.length) toast(ch.revenus.length === 1 ? tr('stx.toast.revenu', { num: num(ch.revenus[0]) }) : tr('stx.toast.revenus', { n: nombre(ch.revenus.length) }));
-      if (ch.aExpedier.length) toast(ch.aExpedier.length === 1 ? tr('stx.toast.vendu', { num: num(ch.aExpedier[0]) }) : tr('stx.toast.vendus', { n: nombre(ch.aExpedier.length) }));
+      // UN toast (l'île n'en montre qu'un) : la phrase précise quand une seule sorte a bougé, sinon « Stock à jour · 1 retiré, 1 revenu ».
+      const sortes = [ch.sortis, ch.revenus, ch.aExpedier].filter((x) => x.length).length;
+      if (sortes > 1) toast(tr('stx.toast.mix', { liste: [
+        ch.sortis.length ? tr(ch.sortis.length === 1 ? 'stx.depuis.retire' : 'stx.depuis.retires', { n: nombre(ch.sortis.length) }) : '',
+        ch.revenus.length ? tr(ch.revenus.length === 1 ? 'stx.depuis.revenu' : 'stx.depuis.revenus', { n: nombre(ch.revenus.length) }) : '',
+        ch.aExpedier.length ? tr('stx.mix.aExpedier', { n: nombre(ch.aExpedier.length) }) : ''].filter(Boolean).join(', ') }));
+      else if (ch.sortis.length) toast(ch.sortis.length === 1 ? tr('stx.toast.sorti', { num: num(ch.sortis[0]) }) : tr('stx.toast.sortis', { n: nombre(ch.sortis.length) }));
+      else if (ch.revenus.length) toast(ch.revenus.length === 1 ? tr('stx.toast.revenu', { num: num(ch.revenus[0]) }) : tr('stx.toast.revenus', { n: nombre(ch.revenus.length) }));
+      else if (ch.aExpedier.length) toast(ch.aExpedier.length === 1 ? tr('stx.toast.vendu', { num: num(ch.aExpedier[0]) }) : tr('stx.toast.vendus', { n: nombre(ch.aExpedier.length) }));
       if (ch.sortis.length || ch.revenus.length || ch.aExpedier.length) {
-        const partants = ch.sortis.map((k) => { const f = ficheDeCle(k) || {}; return { cle: k, numero: String(f.numero || k), titre: f.title || '', photo: f.photo || null, ou: null, etat: 'expedie', partant: true }; });
+        // La ligne qui part garde SA place et SA case (celle du rendu d'avant) le temps de glisser : on voit ce qui sort, et d'où.
+        const avantL = new Map((aExpVusRef.current || []).map((l) => [l.cle, l]));
+        const partants = ch.sortis.map((k) => { const a = avantL.get(k); if (a) return { ...a, etat: 'expedie', partant: true }; const f = ficheDeCle(k) || {}; return { cle: k, numero: String(f.numero || k), titre: f.title || '', photo: f.photo || null, ou: null, etat: 'expedie', partant: true }; });
         setMouvements({ partants, arrivants: [...ch.revenus, ...ch.aExpedier], at: Date.now() });
       }
     }
@@ -793,6 +802,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     return undefined;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [imgCle]);
+  // APRÈS l'effet de l'image (même rendu : il lit d'abord les lignes d'avant) : les lignes « À expédier » de ce rendu.
+  React.useEffect(() => { aExpVusRef.current = lignesAExpedier; });
   React.useEffect(() => {
     if (!mouvements.partants.length && !mouvements.arrivants.length) return undefined;
     const t = setTimeout(() => setMouvements({ partants: [], arrivants: [] }), 1400);
@@ -1860,9 +1871,11 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // qu'ils aient une case ou non. Avant, seule une vendue POSÉE sur une étagère comptait : sans meuble, « 0 » pour toujours
   // à côté de « Ventes 30 ». Une ligne par N° (jamais deux) ; un N° publié sans fiche connue ne s'invente pas.
   if (lignesV2.length || (designV2 && aa && aa.su)) {
-    for (let i = 0; i < lignesV2.length; i++) if (lignesV2[i].cle && aExpCles.has(lignesV2[i].cle) && lignesV2[i].statut !== 'vendue') lignesV2[i] = { ...lignesV2[i], statut: 'vendue' };
+    // (19 déc., stock-sans-vendus) + les vendus que le Stock PROUVE lui-même (`ev.aExpedier`) : « Vendu, à envoyer » = « À expédier », le même nombre.
+    const aEnvoyerV2 = new Set([...aExpCles, ...ev.aExpedier]);
+    for (let i = 0; i < lignesV2.length; i++) if (lignesV2[i].cle && aEnvoyerV2.has(lignesV2[i].cle) && lignesV2[i].statut !== 'vendue') lignesV2[i] = { ...lignesV2[i], statut: 'vendue' };
     const vusV2 = new Set(lignesV2.map((x) => x.cle).filter(Boolean));
-    for (const k of aExpCles) {
+    for (const k of aEnvoyerV2) {
       if (vusV2.has(k)) continue;
       const f = (fichesParCle[k] || [])[0]; if (!f) continue;
       vusV2.add(k);
@@ -1883,7 +1896,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const sV2 = designV2 ? {
     Segmente, Retour: FermeAuRetour, lignes: lignesV2, etats: etatsV2, barreSC,
     // (19 déc., stock-sans-vendus) « À expédier » (SON N°, SA case), « À vérifier », ce qui a bougé (src/stockV2/AExpedier.jsx).
-    aExpedier: [...lignesAExpedier.map((l) => (mouvements.arrivants.includes(l.cle) ? { ...l, arrivant: true } : l)), ...mouvements.partants.filter((p) => !lignesAExpedier.some((l) => l.cle === p.cle))], aVerifier: lignesAVerifier,
+    aExpedier: [...lignesAExpedier.map((l) => (mouvements.arrivants.includes(l.cle) ? { ...l, arrivant: true } : l)), ...mouvements.partants.filter((p) => !lignesAExpedier.some((l) => l.cle === p.cle))].sort((a, b) => triNum(a.numero, b.numero)), aVerifier: lignesAVerifier,
     arrivants: mouvements.arrivants, depuisVisite, oublierDepuis: () => setDepuisVisite(null),
     versAnnonces: () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vinted_annonces' })); } catch (_) {} },
     // (11 déc., recherche-historique) LES GESTES EN SÉRIE DU STOCK qui partent chez Vinted (baisser, modifier, publier ailleurs) :

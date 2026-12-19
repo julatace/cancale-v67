@@ -104,12 +104,15 @@ export function etatsVenteStock({ preuves, ventes, numeros, publies, aExpPub, ac
 export function imageStock({ presents, expedies, vendus, at = Date.now() } = {}) {
   return { at, presents: [...aSet(presents)].sort(), expedies: [...aSet(expedies)].sort(), vendus: [...aSet(vendus)].sort() };
 }
-export function depuisDerniereVisite(avant, { presents, expedies } = {}) {
+// `vendus` (facultatif) : les vendus d'aujourd'hui — un article vendu la dernière fois, ni vendu ni expédié aujourd'hui, a vu sa vente
+// DÉFAITE (annulée, retour) : il est revenu, même si son annonce n'est pas encore relue (sinon il disparaissait d'« À expédier » sans un mot).
+export function depuisDerniereVisite(avant, { presents, expedies, vendus } = {}) {
   if (!avant || !Array.isArray(avant.presents)) return null;
   const p0 = new Set(avant.presents.map(String)), e0 = new Set((avant.expedies || []).map(String)), v0 = new Set((avant.vendus || []).map(String));
   const p1 = aSet(presents), e1 = aSet(expedies);
   const retires = [...e1].filter((k) => !e0.has(k) && (p0.has(k) || v0.has(k))).sort();
-  const revenus = [...p1].filter((k) => !p0.has(k) && (e0.has(k) || v0.has(k))).sort();
+  const defaits = vendus == null ? [] : [...v0].filter((k) => !aSet(vendus).has(k) && !e1.has(k) && !p1.has(k));
+  const revenus = [...new Set([...[...p1].filter((k) => !p0.has(k) && (e0.has(k) || v0.has(k))), ...defaits])].sort();
   return { retires, revenus, at: Number.isFinite(avant.at) ? avant.at : null };
 }
 // Pendant que l'écran est ouvert : ce qui SORT (vendu et expédié) et ce qui REVIENT, d'un rendu à l'autre.
@@ -118,7 +121,9 @@ export function changementsStock(avant, apres) {
   const e0 = aSet(avant.expedies), e1 = aSet(apres.expedies), p0 = aSet(avant.presents), p1 = aSet(apres.presents);
   return {
     sortis: [...e1].filter((k) => !e0.has(k) && (p0.has(k) || aSet(avant.vendus).has(k))).sort(),
-    revenus: [...p1].filter((k) => !p0.has(k) && (e0.has(k) || aSet(avant.vendus).has(k))).sort(),
+    // revenu : présent de nouveau après une vente ou un envoi, OU une vente défaite (annulée, retour) avant même que son annonce soit relue
+    revenus: [...new Set([...[...p1].filter((k) => !p0.has(k) && (e0.has(k) || aSet(avant.vendus).has(k))),
+      ...[...aSet(avant.vendus)].filter((k) => !aSet(apres.vendus).has(k) && !e1.has(k) && !p1.has(k))])].sort(),
     // vendu pendant l'écran : il passe de « présent » à « à expédier » (une ligne qui ARRIVE dans « À expédier »)
     aExpedier: [...aSet(apres.vendus)].filter((k) => !aSet(avant.vendus).has(k)).sort(),
   };

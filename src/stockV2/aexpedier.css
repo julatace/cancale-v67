@@ -3,13 +3,16 @@
    puis se replie (360 ms, courbe de sortie douce, aucun rebond) ; une ligne qui ARRIVE (annulée, retour) apparaît en fondu en
    montant de 6 px (280 ms). Mouvement réduit : des fondus seuls, pas de déplacement ni de repli. */
 @layer vrm-v3 {
-  :root:root body .stx { margin-top: 24px !important; }
+  :root:root body .stx { margin-top: 24px !important; margin-bottom: 16px !important; }
+  :root:root body .stx.stx-ordi { margin-bottom: 24px !important; }
+  :root:root body .stx + .stx { margin-top: 0 !important; }
   :root:root body .stx .n-v4-lab { display: flex !important; align-items: baseline !important; }
   :root:root body .stx-case { font: 700 17px/17px var(--n-police) !important; min-width: 60px !important; padding: 11px 14px !important; font-variant-numeric: tabular-nums !important; }
   :root:root body .stx-case.is-vide { background: transparent !important; color: var(--n-v3-gris) !important; box-shadow: inset 0 0 0 1px var(--n-v3-filet, rgba(127,127,127,.3)) !important; }
   :root:root body .stx-ligne { overflow: hidden !important; }
   :root:root body .stx-ligne.is-sort { animation: stx-sort 420ms cubic-bezier(.32,.72,0,1) both !important; pointer-events: none !important; }
   :root:root body .stx-ligne.is-entre { animation: stx-entre 280ms cubic-bezier(.2,.8,.2,1) both !important; }
+  :root:root body .stx-revenu { animation: stx-entre 280ms cubic-bezier(.2,.8,.2,1) both !important; }
   :root:root body .stx-depuis { display: flex !important; align-items: center !important; gap: 8px !important; margin: 12px 0 0 !important; min-height: 32px !important;
     color: var(--n-v3-gris) !important; font: 500 14px/18px var(--n-police) !important; animation: stx-entre 280ms cubic-bezier(.2,.8,.2,1) both !important; }
   :root:root body .stx-depuis-txt { flex: 1 1 auto !important; min-width: 0 !important; }
@@ -27,5 +30,5 @@
 @keyframes stx-fondu-entre { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   :root:root body .stx-ligne.is-sort { animation: stx-fondu-sort 200ms linear both !important; }
-  :root:root body .stx-ligne.is-entre, :root:root body .stx-depuis { animation: stx-fondu-entre 200ms linear both !important; }
+  :root:root body .stx-ligne.is-entre, :root:root body .stx-depuis, :root:root body .stx-revenu { animation: stx-fondu-entre 200ms linear both !important; }
 }

@@ -22,7 +22,7 @@ import { vendReel } from '../profilVendeur.js';
 import { numeroVoisin, lettresMeubles, libelleCase, dimsMeuble, estPortant, placesLibres, casesLibres, caseLibreSuivante } from './casesV4.js';
 import { caseUtilisable } from '../stockPlaces.js';
 import '../natif/v4-stock.css';
-import { AExpedierStock, AVerifierStock, DepuisVisite } from './AExpedier.jsx';   // (19 déc., stock-sans-vendus)
+import { AExpedierStock, AVerifierStock, DepuisVisite, ArriveesStock } from './AExpedier.jsx';   // (19 déc., stock-sans-vendus)
 
 const RES_PAR_PAGE = 30;
 // La teinte d'une paire : stable pour SON N° (une distinction entre les articles, jamais une information).
@@ -396,6 +396,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
       ]}/>
       {/* (19 déc., stock-sans-vendus) Depuis la dernière visite (UNE ligne) ; « À expédier » : SA case en grand, un toucher l'ouvre allumée. */}
       <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/>
+      <ArriveesStock cles={s.arrivants}/>
       <AExpedierStock lignes={s.aExpedier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) montrerPaire(f); }}/>
       <AVerifierStock lignes={s.aVerifier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) montrerPaire(f); }}/>
       {/* (10 déc., bugs iPhone) Aucun meuble : rien sous les deux cases (ni phrase ni geste). L'état vide v4 et SON geste. */}

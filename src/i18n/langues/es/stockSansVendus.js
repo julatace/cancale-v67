@@ -7,6 +7,8 @@ export default {
   "stx.toast.revenus": "Ventas anuladas · {n} vuelven al stock",
   "stx.toast.vendu": "Vendido · N.º {num} por enviar",
   "stx.toast.vendus": "Vendidos · {n} por enviar",
+  "stx.toast.mix": "Stock actualizado · {liste}",
+  "stx.mix.aExpedier": "{n} por enviar",
   "stx.depuis": "Desde tu última visita: {liste}",
   "stx.depuis.retire": "{n} retirado",
   "stx.depuis.retires": "{n} retirados",

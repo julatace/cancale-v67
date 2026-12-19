@@ -14,6 +14,7 @@
 import React from 'react';
 import { tr, nombre } from '../i18n/index.js';
 import { ListeGroupee, LigneListe } from '../natif/v3.jsx';
+import { Groupe, Rangee, Vignette } from '../natif/index.js';
 import { Lab, VignetteV4, titreTaille } from '../natif/v4.jsx';
 import { cx } from '../natif/outils.js';
 import { lettresMeubles, libelleCase, estPortant } from './casesV4.js';
@@ -40,45 +41,67 @@ export function DepuisVisite({ d, oublier }) {
   );
 }
 
-export function AExpedierStock({ lignes, meubles, onVoir }) {
+// `ordi` : à l'ordinateur, la MÊME forme que « À ranger » (Groupe + Rangee, alignés) ; au téléphone, la liste v4 (Lab + LigneListe).
+function Liste({ ordi, titre, quoi, n, lignes }) {
+  if (ordi) return (
+    <Groupe titre={titre} className="stx stx-ordi" attrs={{ 'data-stx': quoi, 'data-stx-n': String(n) }}>
+      {lignes.map((l) => <Rangee key={l.cle} className={l.className} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || '—'} sousTitre={l.sous}
+        fin={l.fin} onClick={l.onClick} attrs={l.attrs}/>)}
+    </Groupe>);
+  return (
+    <section className="stx" data-stx={quoi} data-stx-n={String(n)}>
+      <Lab attrs={{ 'data-stx-titre': quoi }}>{titre}</Lab>
+      <ListeGroupee attrs={{ 'data-stx-liste': quoi }}>
+        {lignes.map((l) => <LigneListe key={l.cle} className={l.className} image={<VignetteV4 src={l.photo || ''} alt=""/>} titre={l.titre ? titreTaille(l.titre, null) : '—'}
+          sous={l.sous} fin={l.fin} onClick={l.onClick} attrs={l.attrs}/>)}
+      </ListeGroupee>
+    </section>);
+}
+
+export function AExpedierStock({ lignes, meubles, onVoir, ordi = false }) {
   const lettres = React.useMemo(() => lettresMeubles(meubles || []), [meubles]);
   const L = Array.isArray(lignes) ? lignes : [];
   if (!L.length) return null;
   const n = L.filter((l) => !l.partant).length;
-  return (
-    <section className="stx" data-stx="aexpedier" data-stx-n={String(n)}>
-      <Lab attrs={{ 'data-stx-titre': 'aexpedier' }}>{tr('stx.aExpedier', { n: nombre(n) })}</Lab>
-      <ListeGroupee attrs={{ 'data-stx-liste': 'aexpedier' }}>
-        {L.map((l) => {
-          const { adr, mots } = adresseDe(l.ou, lettres);
-          const sous = [tr('v4st.num', { num: String(l.numero) }), l.partant ? tr('stx.parti') : (mots || tr('stx.sansCase')), !l.partant && l.etat === 'vendue' ? tr('stx.envoiPasLu') : ''].filter(Boolean).join(' · ');
-          return <LigneListe key={l.cle} className={cx('stx-ligne', l.partant && 'is-sort', l.arrivant && 'is-entre')}
-            image={<VignetteV4 src={l.photo || ''} alt=""/>} titre={l.titre ? titreTaille(l.titre, null) : '—'} sous={sous}
-            fin={<span className={cx('v4st-plaque', 'stx-case', !adr && 'is-vide')} data-stx-case={adr || ''} aria-label={adr ? tr('stx.caseAria', { c: adr }) : tr('stx.sansCase')}>{adr || '—'}</span>}
-            onClick={l.partant || !onVoir || !l.ou ? null : () => onVoir(l)}
-            attrs={{ 'data-stx-article': l.cle, 'data-stx-etat': l.partant ? 'parti' : l.etat, 'data-stx-num': String(l.numero), 'data-stx-adr': adr || 'aucune' }}/>;
-        })}
-      </ListeGroupee>
-    </section>
-  );
+  const rangs = L.map((l) => {
+    const { adr, mots } = adresseDe(l.ou, lettres);
+    return { cle: l.cle, photo: l.photo, titre: l.titre,
+      sous: [tr('v4st.num', { num: String(l.numero) }), l.partant ? tr('stx.parti') : (mots || tr('stx.sansCase')), !l.partant && l.etat === 'vendue' ? tr('stx.envoiPasLu') : ''].filter(Boolean).join(' · '),
+      className: cx('stx-ligne', l.partant && 'is-sort', l.arrivant && 'is-entre'),
+      fin: <span className={cx('v4st-plaque', 'stx-case', !adr && 'is-vide')} data-stx-case={adr || ''} aria-label={adr ? tr('stx.caseAria', { c: adr }) : tr('stx.sansCase')}>{adr || '—'}</span>,
+      onClick: l.partant || !onVoir || !l.ou ? null : () => onVoir(l),
+      attrs: { 'data-stx-article': l.cle, 'data-stx-etat': l.partant ? 'parti' : l.etat, 'data-stx-num': String(l.numero), 'data-stx-adr': adr || 'aucune' } };
+  });
+  return <Liste ordi={ordi} titre={tr('stx.aExpedier', { n: nombre(n) })} quoi="aexpedier" n={n} lignes={rangs}/>;
 }
 
-export function AVerifierStock({ lignes, meubles, onVoir }) {
+export function AVerifierStock({ lignes, meubles, onVoir, ordi = false }) {
   const lettres = React.useMemo(() => lettresMeubles(meubles || []), [meubles]);
   const L = Array.isArray(lignes) ? lignes : [];
   if (!L.length) return null;
-  return (
-    <section className="stx" data-stx="averifier" data-stx-n={String(L.length)}>
-      <Lab attrs={{ 'data-stx-titre': 'averifier' }}>{tr('stx.aVerifier', { n: nombre(L.length) })}</Lab>
-      <ListeGroupee attrs={{ 'data-stx-liste': 'averifier' }}>
-        {L.map((l) => {
-          const { adr } = adresseDe(l.ou, lettres);
-          return <LigneListe key={l.cle} className="stx-ligne" image={<VignetteV4 src={l.photo || ''} alt=""/>} titre={l.titre ? titreTaille(l.titre, null) : '—'}
-            sous={tr('v4st.num', { num: String(l.numero) }) + ' · ' + tr('stx.raison.' + l.raison)}
-            fin={adr ? <span className="v4st-plaque stx-case" data-stx-case={adr}>{adr}</span> : null}
-            onClick={onVoir && l.ou ? () => onVoir(l) : null} attrs={{ 'data-stx-article': l.cle, 'data-stx-etat': 'averifier', 'data-stx-raison': l.raison }}/>;
-        })}
-      </ListeGroupee>
-    </section>
-  );
+  const rangs = L.map((l) => {
+    const { adr } = adresseDe(l.ou, lettres);
+    return { cle: l.cle, photo: l.photo, titre: l.titre, sous: tr('v4st.num', { num: String(l.numero) }) + ' · ' + tr('stx.raison.' + l.raison), className: 'stx-ligne',
+      fin: adr ? <span className="v4st-plaque stx-case" data-stx-case={adr}>{adr}</span> : null,
+      onClick: onVoir && l.ou ? () => onVoir(l) : null, attrs: { 'data-stx-article': l.cle, 'data-stx-etat': 'averifier', 'data-stx-raison': l.raison } };
+  });
+  return <Liste ordi={ordi} titre={tr('stx.aVerifier', { n: nombre(L.length) })} quoi="averifier" n={L.length} lignes={rangs}/>;
+}
+
+// Les articles REVENUS au Stock pendant que l'écran est ouvert (vente annulée, retour) : leur ligne, où qu'elle soit (« À ranger »,
+// l'étagère, la liste des articles), apparaît en fondu (`stx-revenu`, 280 ms). Rien n'est rendu ni écrit : une classe posée puis
+// retirée sur les lignes déjà là, par leur clé de N° (`data-sr-ligne`, `data-v4st-article`, `data-v4st-ranger`).
+export function ArriveesStock({ cles }) {
+  const sig = Array.isArray(cles) ? cles.slice().sort().join(',') : '';
+  React.useEffect(() => {
+    if (!sig || typeof document === 'undefined') return undefined;
+    const esc = (k) => (window.CSS && CSS.escape ? CSS.escape(k) : k.replace(/"/g, ''));
+    const sel = sig.split(',').flatMap((k) => [`[data-sr-ligne="${esc(k)}"]`, `[data-v4st-article="${esc(k)}"]`, `[data-v4st-ranger="${esc(k)}"]`]).join(',');
+    let els = [];
+    const poser = () => { els = [...document.querySelectorAll(sel)]; for (const e of els) { e.classList.add('stx-revenu'); e.setAttribute('data-stx-revenu', ''); } };
+    const r = requestAnimationFrame(poser);
+    const t = setTimeout(() => { for (const e of els) { e.classList.remove('stx-revenu'); e.removeAttribute('data-stx-revenu'); } }, 1400);
+    return () => { cancelAnimationFrame(r); clearTimeout(t); for (const e of els) { e.classList.remove('stx-revenu'); e.removeAttribute('data-stx-revenu'); } };
+  }, [sig]);
+  return null;
 }
