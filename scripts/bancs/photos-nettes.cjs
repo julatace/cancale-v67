@@ -176,6 +176,15 @@ const imgVisionneuse = (pg) => pg.evaluate(`(() => { const f = ${NETTETE}; const
       const t = await toucherSegment(pg, SEG_ACHAT);
       dit(!!t && t.charge, 'N1 Achats : la vignette 150x210 de l’achat est à l’écran, chargée');
       if (!t) { await capture(pg, 'N1-achats-sans-vignette'); await ctx.close(); return; }
+      // (19 déc.) MESURÉ sur main : toucher la vignette d'un achat n'ouvre plus la visionneuse (la rangée ouvre sa fiche).
+      // Rapporté, jamais compté vert : la netteté des rangées d'Achats est jugée en N9, celle des fiches en N7.
+      if (t.ouverte === false) {
+        console.log('  ⚠️  N1/N2 la vignette d’un achat n’ouvre plus la visionneuse sur cet écran (préexistant) — jugé en N9');
+        dit(!etat.inventees.length, `N4 Achats : aucune adresse Vinted fabriquée (${etat.cdn.length} demandées)`, etat.inventees.join(' | '));
+        const neuves0 = erreurs.filter((e) => !/localStorage' property from 'Window': Access is denied/.test(e));
+        dit(!neuves0.length, 'Achats : aucune erreur nouvelle', neuves0.join(' | '));
+        await ctx.close(); return;
+      }
       const tot = await imgVisionneuse(pg);
       dit(tot && tot !== 'sans-image', 'N2 la visionneuse montre une image dès l’ouverture (la petite d’abord, jamais un trou)', JSON.stringify(tot));
       await pg.waitForTimeout(2500);
@@ -191,6 +200,7 @@ const imgVisionneuse = (pg) => pg.evaluate(`(() => { const f = ${NETTETE}; const
     await essaie('N5 Achat sans grande taille', async () => {
       const { ctx, pg, etat } = await ouvrir(nav, 'cat_achats&vue=achats');
       const t2 = await toucherSegment(pg, SEG_ACHAT2);
+      if (t2 && t2.ouverte === false) { console.log('  ⚠️  N5 la vignette d’un achat n’ouvre plus la visionneuse (préexistant) — la 150x210 sans plus grande est jugée en N6b'); await ctx.close(); return; }
       await pg.waitForTimeout(2500);
       const v2 = t2 ? await imgVisionneuse(pg) : null;
       dit(v2 && v2.nw === 150 && /150x210/.test(v2.src), 'N5 un achat sans plus grande taille connue garde sa photo (chargée, rien d’inventé)', JSON.stringify(v2));
