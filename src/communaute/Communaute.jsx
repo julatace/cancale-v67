@@ -351,6 +351,7 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
   const [portee, setPortee] = useState(codeLien || lienFormateur || vueLien ? 'groupes' : 'revendeurs');   // revendeurs · groupes
   const [vue, setVue] = useState('carte');            // dans « Revendeurs » : carte · classement
   const [groupeCodeId, setGroupeCodeId] = useState(null);   // un groupe à code (020) ouvert dans « Mes groupes »
+  const [surPagePro, setSurPagePro] = useState(false);       // une page de groupe « pro » ouverte (GroupesPro le dit)
   const vivant = useRef(true);
   const lire = useCallback(async (discret) => {
     if (!discret) setEtat((e) => (e === 'lu' ? e : 'charge'));
@@ -458,18 +459,19 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
     {['revendeurs', 'groupes'].map((k) => <button key={k} type="button" className="vrm-cm-onglet" aria-pressed={portee === k}
       onClick={() => { setPortee(k); setGroupeCodeId(null); }} data-cm-portee-choix={k} data-cm-vue={k === 'groupes' ? 'groupes' : undefined}>{tr('cs.o.' + k)}</button>)}
   </div>;
-  const section = (attrs, enfants) => <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="lu" {...attrs}>{entete}{choixPortee}{enfants}</section>;
+  // Sur la page d'UN groupe, le choix de portée s'efface : « ‹ Mes groupes » y ramène (jamais deux chemins vers la liste).
+  const section = (attrs, enfants, sansChoix) => <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="lu" {...attrs}>{entete}{sansChoix ? null : choixPortee}{enfants}</section>;
 
   if (portee === 'groupes') {
     const onFaitCode = async (t, id) => { if (t) setToast(t); await lire(true); if (id !== undefined) setGroupeCodeId(id); };
     if (groupeCode) return section({ 'data-cm-vue-active': 'groupes', 'data-cm-portee': 'groupe' },
-      <PageGroupeCode api={api} g={groupeCode} profils={profils} moi={moi} onRetour={() => setGroupeCodeId(null)} onFait={onFaitCode} />);
+      <PageGroupeCode api={api} g={groupeCode} profils={profils} moi={moi} onRetour={() => setGroupeCodeId(null)} onFait={onFaitCode} />, true);
     const listeCode = groupes && groupes.length > 0 ? <ListeGroupesCode api={api} moi={moi} groupes={groupes} onOuvrir={setGroupeCodeId} /> : null;
-    return section({ 'data-cm-vue-active': 'groupes', 'data-cm-portee': 'groupes' },
+    return section({ 'data-cm-vue-active': 'groupes', 'data-cm-portee': surPagePro ? 'groupe' : 'groupes' },
       lienFormateur ? <><Accompagnement api={api} headers={headers} prenom={prenom} codeLien={codeLien} lienFormateur={lienFormateur} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast} />{listeCode}</>
         : <GroupesPro api={api} headers={headers} prenom={prenom} codeLien={codeLien} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast}
-          autres={listeCode} nAutres={groupes ? groupes.length : 0}
-          repli={<><Accompagnement api={api} headers={headers} prenom={prenom} codeLien={codeLien} lienFormateur={lienFormateur} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast} />{listeCode}</>} />);
+          autres={listeCode} nAutres={groupes ? groupes.length : 0} onPage={setSurPagePro}
+          repli={<><Accompagnement api={api} headers={headers} prenom={prenom} codeLien={codeLien} lienFormateur={lienFormateur} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast} />{listeCode}</>} />, surPagePro);
   }
 
   // « Revendeurs » : tous les revendeurs VRM, jamais filtrés par un groupe. Carte · Classement.

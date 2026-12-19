@@ -159,16 +159,19 @@ const etatVue = (pg) => pg.evaluate(([C, R]) => {
     chiffresApp: zone.querySelectorAll('[data-cm-chiffres-portee="revendeurs"], [data-cm-chiffre]').length,
     totalApp: (zone.querySelector('[data-cm-chiffre="total"] b') || {}).textContent || null,
     choixGroupe: zone.querySelectorAll('[data-cm-groupe-choix], [data-cm-groupes]').length,
+    choixPortee: [...zone.querySelectorAll('[data-cm-portee-choix]')].filter(vis).length,
     creer: [...zone.querySelectorAll(C)].filter(vis).length, rejoindre: [...zone.querySelectorAll(R)].filter(vis).length,
     doublons, pleins, petits, deborde: document.documentElement.scrollWidth - window.innerWidth,
   };
 }, [SEL_CREER, SEL_REJOINDRE]);
 const capture = async (pg, nom) => { if (!CAPTURES) return; fs.mkdirSync(CAPTURES, { recursive: true }); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(CAPTURES, nom + '.png'), fullPage: true }); };
 const cliquer = async (pg, sel) => { await pg.waitForSelector(sel, { timeout: 8000 }); await pg.click(sel); await pg.waitForTimeout(700); };
-const communs = (e, etq) => {
+// Les cibles de 44 px se jugent au DOIGT (390 tactile) ; à la souris (1512), la règle de l'app permet 36 px.
+const communs = (e, etq, tactile) => {
   dit(e.doublons.length === 0, `${etq} : chaque action une seule fois`, e.doublons.join(' | '));
   dit(e.pleins <= 1, `${etq} : au plus un bouton plein (${e.pleins})`);
-  dit(e.petits.length === 0, `${etq} : cibles de 44 px`, JSON.stringify(e.petits.slice(0, 6)));
+  const petits = e.petits.filter((x) => (tactile ? x.h < 44 || x.w < 44 : x.h < 36 || x.w < 36));
+  dit(petits.length === 0, `${etq} : cibles de ${tactile ? 44 : 36} px`, JSON.stringify(petits.slice(0, 6)));
   dit(e.deborde <= 1, `${etq} : rien ne déborde (${e.deborde} px)`);
 };
 
@@ -192,7 +195,7 @@ const communs = (e, etq) => {
       dit(e.totalApp === '5', `${etq} carte : les chiffres de TOUTE l'app (5 revendeurs)`, e.totalApp);
       dit(e.choixGroupe === 0 && !e.texte.includes(G020.nom) && !e.texte.includes(GPRO.nom), `${etq} carte : aucun groupe sous la carte (ni choix, ni nom)`, `choix=${e.choixGroupe}`);
       dit(e.creer === 0 && e.rejoindre === 0, `${etq} carte : ni « Créer un groupe » ni « Rejoindre »`, `creer=${e.creer} rejoindre=${e.rejoindre}`);
-      communs(e, etq + ' carte'); creerTotal += e.creer;
+      communs(e, etq + ' carte', largeur < 600); creerTotal += e.creer;
     });
     await essaie(etq + ' revendeurs · classement', async () => {
       const avant = appels.length;
@@ -204,7 +207,7 @@ const communs = (e, etq) => {
       dit(e.portee === 'revendeurs' && /Revendeurs VRM/.test(e.titre), `${etq} classement : sous « Revendeurs VRM »`, `${e.portee} · ${e.titre}`);
       dit(cl.length > 0 && cl.every((x) => !x.groupe), `${etq} classement : demandé SANS groupe (toute l'app)`, JSON.stringify(cl));
       dit(e.choixGroupe === 0 && !e.texte.includes(G020.nom) && e.creer === 0 && e.rejoindre === 0, `${etq} classement : aucun groupe, aucune création`, `choix=${e.choixGroupe} creer=${e.creer}`);
-      communs(e, etq + ' classement'); creerTotal += e.creer;
+      communs(e, etq + ' classement', largeur < 600); creerTotal += e.creer;
     });
     await essaie(etq + ' mes groupes', async () => {
       await cliquer(pg, '[data-cm-portee-choix="groupes"]');
@@ -216,7 +219,7 @@ const communs = (e, etq) => {
       dit(!e.carte && e.chiffresApp === 0, `${etq} mes groupes : ni carte ni chiffre de l'app`, `carte=${e.carte} chiffres=${e.chiffresApp}`);
       dit(e.creer === 1 && e.rejoindre === 1, `${etq} mes groupes : « Créer un groupe » et « Rejoindre » UNE fois`, `creer=${e.creer} rejoindre=${e.rejoindre}`);
       dit(e.texte.includes(G020.nom) && e.texte.includes(GPRO.nom), `${etq} mes groupes : le groupe à code et le groupe pro sont rangés ici`);
-      communs(e, etq + ' mes groupes'); creerTotal += e.creer;
+      communs(e, etq + ' mes groupes', largeur < 600); creerTotal += e.creer;
     });
     await essaie(etq + ' ce groupe (à code)', async () => {
       const avant = appels.length;
@@ -233,7 +236,8 @@ const communs = (e, etq) => {
       dit(!e.carte && e.chiffresApp === 0 && !e.texte.includes('5 revendeurs'), `${etq} ce groupe : ni carte ni chiffre de l'app dessous`, `carte=${e.carte} chiffres=${e.chiffresApp}`);
       dit(cl.length > 0 && cl.every((x) => x.groupe === G020.id), `${etq} ce groupe : son classement est demandé AVEC son id`, JSON.stringify(cl));
       dit(e.creer === 0 && e.rejoindre === 0, `${etq} ce groupe : aucune création ni « Rejoindre »`);
-      communs(e, etq + ' ce groupe'); creerTotal += e.creer;
+      dit(e.choixPortee === 0, `${etq} ce groupe : le choix « Revendeurs · Mes groupes » s'efface (le retour suffit)`, e.choixPortee);
+      communs(e, etq + ' ce groupe', largeur < 600); creerTotal += e.creer;
       await cliquer(pg, '[data-cm-groupe-retour]');
     });
     await essaie(etq + ' ce groupe (pro)', async () => {
@@ -245,9 +249,10 @@ const communs = (e, etq) => {
       dit(e.surtitreGroupe.includes('Ce groupe'), `${etq} groupe pro : la page dit « Ce groupe »`, e.surtitreGroupe);
       dit(!e.carte && e.chiffresApp === 0 && HORS.every((x) => !e.texte.includes(x)), `${etq} groupe pro : ni carte, ni chiffre, ni revendeur de l'app`, `carte=${e.carte} chiffres=${e.chiffresApp}`);
       dit(e.creer === 0, `${etq} groupe pro : aucune création`);
+      dit(e.portee === 'groupe' && e.choixPortee === 0, `${etq} groupe pro : portée « groupe », sans le choix de portée`, `${e.portee} · ${e.choixPortee}`);
       const regles = await pg.$$eval('[data-gp-regles-modifier]', (l) => l.length);
       dit(regles === 0, `${etq} groupe pro : « Modifier les règles » n'existe plus à côté de « ⋯ » (un seul chemin)`);
-      communs(e, etq + ' groupe pro'); creerTotal += e.creer;
+      communs(e, etq + ' groupe pro', largeur < 600); creerTotal += e.creer;
     });
     dit(creerTotal === 1, `${etq} : une seule entrée « Créer un groupe » sur toute la Communauté (${creerTotal})`);
     dit(erreurs.length === 0, `${etq} : aucune erreur de page`, erreurs.join(' | '));

@@ -231,7 +231,7 @@ function PageGroupe({ api, g, photo, onRetour, onFeuille, version }) {
   const [onglet, setOnglet] = useState('membres');
   const proprio = g.role === 'proprietaire';
   return <article className="gp-page" data-gp-page={g.id} data-gp-role-moi={g.role}>
-    <Retour onClick={onRetour} libelle={tr('gp.tesGroupes')} />
+    <Retour onClick={onRetour} libelle={tr('cs.o.groupes')} />
     <header className="gp-page-tete">
       <Logo photo={photo} nom={g.nom} taille="l" />
       <div className="gp-page-titre">
@@ -285,7 +285,7 @@ function PageAdhesion({ api, a, photo, onRetour, onFait }) {
   const quitter = async () => { if (!window.confirm(tr('gp.a.quitterConfirmer', { nom: a.nom }))) return; const r = await api({ action: 'accomp-quitter', adhesion: a.id }); onFait(r.ok ? tr('gp.a.quitteFait', { nom: a.nom }) : (r.message || pasSu()), undefined, true); };
   const onglets = accepte ? ['classement', 'analyses', 'partage', 'regles'] : ['partage', 'regles'];
   return <article className="gp-page" data-gp-adhesion={a.id} data-gp-statut={a.ferme ? 'ferme' : a.statut}>
-    <Retour onClick={onRetour} libelle={tr('gp.tesGroupes')} />
+    <Retour onClick={onRetour} libelle={tr('cs.o.groupes')} />
     <header className="gp-page-tete">
       <Logo photo={photo} nom={a.nom} taille="l" />
       <div className="gp-page-titre"><p className="gp-surtitre" data-cm-portee-titre="groupe">{tr('cs.ceGroupe')}</p><h2>{a.nom}</h2>
@@ -365,7 +365,7 @@ function Rejoindre({ api, prenom, codeInitial = '', onFait, onFerme, FermeAuReto
 
 // ── L'ONGLET ─────────────────────────────────────────────────────────────────
 // (19 déc.) `autres` : les groupes à code (020) déjà là, rangés SOUS la liste (jamais sous la page d'un groupe).
-export default function GroupesPro({ api, headers, prenom = '', codeLien = '', portail, FermeAuRetour, onToast, repli, autres = null, nAutres = 0 }) {
+export default function GroupesPro({ api, headers, prenom = '', codeLien = '', portail, FermeAuRetour, onToast, repli, autres = null, nAutres = 0, onPage }) {
   useLangue();
   const [etat, setEtat] = useState('charge'), [msg, setMsg] = useState('');
   const [d, setD] = useState(null), [cc, setCc] = useState(undefined);
@@ -398,6 +398,10 @@ export default function GroupesPro({ api, headers, prenom = '', codeLien = '', p
   const fermer = () => setFeuille(null);
   const surFeuille = (f) => { if (f.type === 'fait') { fait(f.t); return; } setFeuille(f); };
 
+  // (19 déc.) La page d'un groupe le dit à l'écran : le choix « Revendeurs · Mes groupes » s'efface (le retour suffit).
+  const surPage = !!(vue && d && (vue.type === 'groupe' ? (d.equipe || []).some((x) => x.id === vue.id) : (d.rejoints || []).some((x) => x.id === vue.id)));
+  useEffect(() => { if (onPage) onPage(surPage); }, [surPage]);
+  useEffect(() => () => { if (onPage) onPage(false); }, []);
   if (etat === 'non-installe') return repli;
   if (etat === 'charge') return <div className="gp-squelette" role="status" aria-label={tr('gp.lecture')} data-gp="charge"><span /><span /><span /></div>;
   if (etat === 'pas-su') return <EtatPanne data-gp={etat} quoi={tr('gp.tesGroupes')} raison={msg || pasSu()} onReessayer={() => lire()} />;
