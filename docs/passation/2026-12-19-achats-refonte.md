@@ -55,3 +55,30 @@ servent une base inventée.
 
 Bancs : `onglets-v3` (géométrie de la tête, vert) ; `achats-filtres` et `achats-vue` (hors CI) étaient déjà rouges sur `main` du 18 déc. (mêmes 21 et 7 rouges, mesuré avec le build de `main`) : pas touchés. `scripts/bancs/achats-refonte.cjs`, qui pose l'état de Julien (« tableau » choisi avant). Pas encore fait :
 l'ordinateur garde sa barre (compteurs, recherche, tri) et « Photos · Liste ». H1 n'y est jugé qu'au téléphone.
+
+## 19 déc. au soir — fait, et ce qui reste (à reprendre par la session suivante)
+
+Fait (branche `claude/achats-refonte-19dec`) :
+- Points à la **même adresse** (même code postal + même rue, jamais deux identifiants de point différents) : jamais fusionnés,
+  côte à côte, le second dit « même adresse » (`grouperParPointTransporteur` → `serrerMemeAdresse`, src/retraitsVue.js).
+  Mesuré : un même magasin écrit de 4 façons par 3 transporteurs, même code postal et même rue, aucun identifiant de point dans les e-mails.
+- Au téléphone, un état court par rangée (`retraits.mc.*`, ≤ 26 signes), jamais coupé ; le nom de l'article sur deux lignes ;
+  le transporteur « autre » ne s'écrit plus « Transporteur » ; la puce de statut choisie reste entière à l'écran (StatutsChoix).
+- Plaque du code au dessin de Mes chiffres ; aucun glisser sur Achats (sa décision) — `onglets-v3` V15 inversé pour Achats.
+- **Module des onglets** `src/achats/ongletsAchats.js` + `audit-onglets-achats` (rouge sur l'arbre d'avant et par 2 mutations) :
+  À retirer · En route · À confirmer · Terminés · Annulés (· Retours s'il en a) ; `etapeAchat` pose `valide` sur la finalisation lue.
+  ⚠️ PAS ENCORE BRANCHÉ à l'écran.
+- Chronopost « en agence » : relu à 16:59 UTC, toujours aucun évènement de remise (MD, I, puis 2 SMS de rappel) — rien ne prouve la fin.
+
+Reste (demandes de Julien du 19 déc. au soir, par le coordinateur) :
+1. Brancher les onglets dans AchatsV3 (téléphone et ordinateur), « À retirer » d'abord ; mettre à jour les 10 bancs qui cliquent
+   `data-av3-tuile` (achats-rembourses, achats-trois-etats, achats-vitrine, argent-fiche-achats, chargement-stable, lots-achetes,
+   maquette-v3, onglets-v3, reperes-fixes, retrait-tri-point).
+2. eBay hors d'Achats : `EbayAchats` (src/ebayGestion.jsx l. 469) publie ses tuiles dans la grille (`publierTuilesSite('ebay', …)`) ;
+   la vitrine doit les écarter (elles restent dans l'onglet eBay) ; aussi le bloc « Annulés et retours » (Comptabilite.jsx ~6610).
+3. Rangée complète sans toucher (photo, titre, prix, site/compte, état ; point+ville, code, limite ; transporteur ; depuis quand).
+4. Comptes intérieurs de Kops (« via Kops », dédoublonné par n° de transaction seulement) — à mesurer.
+5. Nom du point jamais une rue (sinon « Point <transporteur> · <ville> ») ; audit dédié.
+6. « Retirés il y a 3 semaines encore à retirer » : mesuré, 136 e-mails « disponible » de plus de 14 jours, dont **130 ont une
+   lecture du transporteur `fini=true`** du même n° — la fin existe en base, l'écran ne l'applique pas : chercher pourquoi.
+7. Matrice de profils de vendeurs inventés (banc + audit) ; « Mes points relais » (transporteur seulement s'il est prouvé).
