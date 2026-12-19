@@ -139,8 +139,8 @@ en pilule ; « Menu » à l'ordinateur duplique la latérale en tuiles de 300 px
 
 ### 3.10 Accessibilité (relevé rapide, WCAG 2.1 AA)
 - Libellés d'icônes trompeurs (« Menu et compte » ouvre des actions).
-- Le gris `--n-v3-gris` #9A9AA1 sur #17171A = 6,3:1 : bon ; mais les textes de 11 px des E-mails (1512) et « vendeur_1 »
-  dans les badges de Messages descendent sous 4,5:1 à leur taille réelle (≈ #6E6E76 sur #17171A = 3,6:1).
+- Le gris `--n-v3-gris` #9A9AA1 sur #17171A = 6,4:1 : bon ; mais les textes de 11 px des E-mails (1512) et « vendeur_1 »
+  dans les badges de Messages descendent sous 4,5:1 à leur taille réelle (≈ #6E6E76 sur #17171A = 3,5:1).
 - Cibles : les puces de sites et le « Tous » font 34 px dessinés, sauvés par `::after` (OK) ; la croix des feuilles 28 px
   dessinée sans zone étendue sur « Onglets de la barre » (« OK » 24 px de haut).
 - Mouvement : `prefers-reduced-motion` respecté par `mouvements.css`, mais les 4 courbes à rebond ne le sont pas toutes.
@@ -298,7 +298,7 @@ d'aide sous les puces (« Un article sur deux sites compte pour chacun. ») vont
 | 3.2 | **Squelettes** visibles dès 150 ms aux hauteurs exactes (`Attente`), le héros a son squelette (`affiche`) | `Attente` | [STYLE] |
 | 3.3 | **Mouvement** §4.6 : apparition des 12 premières rangées, roulement du chiffre héros, pastille du rail qui glisse, appui 0,97 sur rangées et tuiles | `mouvements.css` | [STYLE] |
 | 3.4 | **Sans abonnement** : la carte « VRM » en texte devient la marque dessinée (logo `vrm-marque`), un titre 22/700, une ligne, le bouton plein « Voir les offres » ; fond flouté de l'app derrière (déjà la règle §3) | `abonnement/apercu.js` | [STYLE] |
-| 3.5 | **Accessibilité** : libellés vrais (« Actions d'Annonces » au lieu de « Menu et compte »), méta ≥ 4,5:1 à sa taille (12 px ⇒ ≥ #8E8E95 sur #141416), croix et « OK » des feuilles à 44 | `Rangee`, `Feuille`, `Page` | [STYLE] |
+| 3.5 | **Accessibilité** : libellés vrais (« Actions d'Annonces » au lieu de « Menu et compte »), méta ≥ 4,5:1 à sa taille (12 px ⇒ ≥ #8E8E95 sur #141416, 5,6:1), croix et « OK » des feuilles à 44 | `Rangee`, `Feuille`, `Page` | [STYLE] |
 | 3.6 | **Page d'accueil (non connecté)** : la maquette du téléphone montre des données parlantes (bordereaux à imprimer, tuiles remplies, vraies vignettes, pas « Aucun bordereau à imprimer », « — », « L », « V ») ; la rangée « Marche avec » prend les 4 tuiles de logo | `src/accueil/` | [STYLE] |
 
 ---
@@ -438,16 +438,25 @@ Paramètres, Compta, E-mails, Automatismes, Premiers pas, états vides, panne, s
 - Un seul plein par écran est tenu presque partout.
 - Aucun orange, aucun violet, aucun « paire » vu dans les captures.
 
-## 9. Méthode et limites
-- Build : `dist` d'`origin/main` 8ecf8b2f68 (construit sous `flock /tmp/vrm-build.lock`), servi par `design-passe.cjs`
-  + les mondes de `clic-partout.cjs` (base inventée), 390 tactile et 1512, sombre ; 390 clair partiel.
-- La machine tournait à un chargement de 28 à 43 avec 1,3 Go de disque libre : plusieurs écrans n'ont pas pu être
-  capturés (le rendu tombait). Ils sont notés « non capturé » et forment la vague suivante (§10).
-- Mesures de code : `grep` sur `src/natif/*.css` et `src/**/*.jsx` d'`origin/main` (commandes dans le récit de session).
+### 8.1 Le clair (390)
+Le clair tient **mieux** que le sombre, et c'est instructif : les cartes blanches sur #F2F2F4 donnent la profondeur que le
+noir n'a pas (§3.5). Mêmes défauts de structure (tuiles « — », rangées identiques d'Achats, rail coupé, « eBay » dans la
+barre), plus deux propres au clair : les photos des « Dernières ventes » restent des cases grises au chargement, et
+l'aire sous la courbe d'Aujourd'hui est un gris sale. Notes clair : Aujourd'hui 6,5 · Achats 4 · Statistiques 7 ·
+Messages 6 · Stock 5,5 · Menu 5,5 · Communauté 4 · Paramètres 8,5. Le plan §4 donne les valeurs claires entre parenthèses.
 
-## 10. Vagues suivantes (à pousser au fil de l'eau)
-- Vague 2 : feuilles de chaque écran à 390 (chaque ⋯, chaque fiche d'article, de vente, d'achat, chaque « Pourquoi ? »),
-  Compta et Factures, Republier (atelier), Automatismes, E-mails, Mes sites, Mes comptes, Communauté à 390.
-- Vague 3 : le reste des liens profonds (`emails`, `semaine`, `parrainage`, `adistance`, `connexions`, `organisation`,
-  `masques`, `espace_ebay`, `stockvinted`, `litiges`, `trancher`, `serveur`, sous-écrans eBay agent / offres / promo,
-  Messages et Achats par site) et toute la passe 390 clair.
+## 9. Méthode et limites
+- Build : `dist` d'`origin/main` 8ecf8b2f68 (construit sous `flock /tmp/vrm-build.lock` ; repris tel quel d'un arbre
+  propre au même commit, la file de build ayant 10 à 25 builds d'avance), servi par `design-passe.cjs` + les mondes de
+  `clic-partout.cjs` (base inventée), 390 tactile et 1512 sombre, 390 clair sur 8 écrans.
+- Parcours : chaque lien profond de `clic-partout.cjs` (SEMIS, 55 destinations), chaque bouton du haut, le ⋯, la
+  recherche, les filtres et la fiche du premier élément de chaque écran principal, plus les états vide, panne, sans
+  abonnement, chargement, et la page d'accueil non connectée.
+- La machine tournait à un chargement de 28 à 43 avec 1,3 Go de disque libre : le rendu du banc est tombé plusieurs fois.
+  Ce qui n'a pas pu être capturé est noté « non capturé » ou « — », jamais jugé bon.
+- Mesures de code : `grep` sur `src/natif/*.css` et `src/**/*.jsx` d'`origin/main`.
+
+## 10. Ce qui reste à capturer (vague suivante, même méthode)
+- Les « Pourquoi ? » ouverts (le geste ne s'est pas trouvé par le banc sur les écrans principaux), la fiche d'une vente,
+  l'atelier Republier ouvert, Organisation, Achats masqués, `espace_ebay`, `stockvinted`, `litiges`, `trancher`,
+  `serveur`, Messages et Achats par site, Ventes eBay Offres et Promotion à 1512, et la passe clair à 1512.
