@@ -476,6 +476,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **18 déc. · Identité des sites A « Enseigne » : Annonces et Achats en photos** (3 dernières lues, « — » + « Touche pour relire » si pas su) · `2026-12-18-identite-sites.md`
 - **18 déc. · Republier : le choix au lancement (ext. 5.705 `repubchoix`)** : « Automatique » = UN toucher parmi trois — tout de suite (en ligne après 45–75 s au hasard), brouillon puis en ligne (SON délai), laisser en brouillon (ancienne supprimée, rien en ligne) ; chacun par SA confirmation, l'ordre jamais inversé, dernier choix retenu ; l'ancien « en ligne → brouillon, tu valides » n'est plus proposé · `2026-12-18-republier-choix.md` · geste : installer 5.705.
 - **18 déc. · Revue des experts B4/B5** : l'offre publique en UNE phrase (`src/offrePublique.js`, `audit-offre-publique`) ; `parcours-iphone` joue le VRAI design du téléphone, vert ici (CI : WebKit, non bloquant). `2026-12-18-parcours-iphone-vert.md`. Geste : aucun.
 - **18 déc. · Train du 18 déc. (`claude/train-18dec`, ext. 5.703.0)** : 43 lots fusionnés en une fois (#2181 à #2260, dont #2229–#2231 par #2238) ; #2214 (en-tête de Ventes et Annonces, en conflit avec main) et #2253 (chat d'aide : la route d'un vendeur lit la ligne `aide_chat_suivi` du propriétaire, rouge à `audit-cloisonnement`) laissés de côté ; l'onglet d'un site garde les cases carrées de main (#2224 n'y applique que « Plus », ⊞ et Aujourd'hui) ; une ligne par lot : `historique-divers.md`, « Lignes de CLAUDE.md §9 déplacées le 18 déc. (train) » · geste : installer 5.703.0.
