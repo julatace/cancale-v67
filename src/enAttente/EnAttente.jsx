@@ -891,7 +891,7 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
           { cle: 'copier', icone: <Glyphe nom="copy" taille={18}/>, libelle: tr('ea.act.copier'), onClick: copier, attrs: { 'data-ea-copier': '' } },
           ebayPret ? null : { cle: 'ebay', icone: <Glyphe nom="tag" taille={18}/>, libelle: tr('ea.act.ebay'),
             onClick: async () => { if (!f.prix) return tr('ea.ebay.refus.prix'); setEbayConf(true); return ''; }, attrs: { 'data-ea-ebay': '' } },
-          // (19 déc., ext. 5.707.0 `gesteappris`) « Publier sur Leboncoin » d'un toucher : la même feuille, Leboncoin seul choisi ;
+          // (19 déc., ext. 5.722.0 `gesteappris`) « Publier sur Leboncoin » d'un toucher : la même feuille, Leboncoin seul choisi ;
           // l'extension publie par la file (gardes inchangées) et la feuille montre la progression pas à pas.
           { cle: 'lbc', icone: <LogoSite site="leboncoin" taille={18} nom="Leboncoin"/>, libelle: tr('fa.publierSur', { site: 'Leboncoin' }), onClick: async () => { setAussi('leboncoin'); return ''; }, attrs: { 'data-ea-publier-lbc': f.numero } },
           { cle: 'aussi', icone: <Glyphe nom="send" taille={18}/>, libelle: tr('fa.act'), onClick: async () => { setAussi(true); return ''; }, attrs: { 'data-ea-aussi': f.numero } },

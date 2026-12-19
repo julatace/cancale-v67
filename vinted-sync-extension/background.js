@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.707.0';
+const CODE_VERSION = '5.722.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -33579,7 +33579,7 @@ async function deroulerAussi(jobId) {
   await aussiMajJob(jobId, (x) => { x.etat = 'fini'; });
   try { notifierApp({ type: 'maj', quoi: 'lbc' }); notifierApp({ type: 'maj', quoi: 'vestiaire' }); } catch (_) {}
 }
-// 5.707.0 (`gesteappris`, 19 déc. — Julien : « que VRM apprenne à publier automatiquement une annonce ») : chaque étape
+// 5.722.0 (`gesteappris`, 19 déc. — Julien : « que VRM apprenne à publier automatiquement une annonce ») : chaque étape
 // prouvée est AUSSI posée sur la tâche partagée (`vrm_aussi_file`, champ `etapes`) quand le dépôt vient de la file : l'app
 // montre la progression pas à pas (src/enAttente/PublierAussi.jsx). Écriture conditionnelle (toujours « en cours ») ; son
 // `maj` n'est pas touché (`faClorePerdues` s'y fie) ; une écriture ratée ne change rien au dépôt.
@@ -33590,7 +33590,7 @@ async function aussiEtape(jobId, artId, site, k, extra) {
   }
   return j;
 }
-// 5.707.0 (`gesteappris`) — LE GESTE APPRIS DE SA MAIN. VRM Apprentie (extension à part, vrm-apprentie-extension/) a
+// 5.722.0 (`gesteappris`) — LE GESTE APPRIS DE SA MAIN. VRM Apprentie (extension à part, vrm-apprentie-extension/) a
 // enregistré UNE publication faite par Julien ; l'app l'a rangée dans `vrm_gestes_appris` (src/gestesAppris/ecoute.js).
 // Ici, seuls ses REPÈRES sont gardés (testid, id, name, libellé, chemin ; jamais une valeur — il n'en porte aucune) :
 //   · champs : le premier geste « saisir / choisir / téléverser » de chaque genre connu de la file (titre, description,
@@ -33683,7 +33683,7 @@ async function publierUnAussi(jobId, uid, art, site) {
     await aussiEtape(jobId, art.id, site, 'compte');
     // 4. LES PAGES DU FORMULAIRE : chaque champ rempli par l'interface puis RELU ; un écart ⇒ arrêt avant « Publier ».
     const attendu = S.attendu; const lus = {}; const faits = [];
-    const appris = await lireGesteAppris(site);   // 5.707 : le geste appris de SA main (repères seulement), ou null
+    const appris = await lireGesteAppris(site);   // 5.722 : le geste appris de SA main (repères seulement), ou null
     const titreFrise = `N°${art.numero} · ${GARDES_APP.NOM_SITE_AUSSI[site]}`;
     let publication = false;
     for (let p = 0; p < AUSSI_PAGES_MAX && !publication; p++) {

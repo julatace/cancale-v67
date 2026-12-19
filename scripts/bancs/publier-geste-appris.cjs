@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-//  LE GESTE APPRIS, REJOUÉ (19 déc., ext. 5.707.0 — `gesteappris`)
+//  LE GESTE APPRIS, REJOUÉ (19 déc., ext. 5.722.0 — `gesteappris`)
 //        node scripts/bancs/publier-geste-appris.cjs [--src background.js] [--depot vrm-depot-aussi.js] [--prouve]
 //
 //  Julien : « prépare-moi une extension à part qui va apprendre tous les faits et gestes pour publier une annonce sur

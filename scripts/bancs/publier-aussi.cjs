@@ -87,7 +87,7 @@ function base(o = {}) {
     details[id] = { codes: { catalog_id: o.catalog || 1242 }, description: 'Portées deux fois, boîte d’origine.', couleur: 'Blanc', marque: 'Nike', taille: o.taille || '42', etat: 'Très bon état', photos: [photo(i, 1), photo(i, 2), photo(i, 3)] };
   });
   lignes.main = { vinted_annonce_numeros: fiches, vinted_buyprice_by_num: {} };
-  // (19 déc., ext. 5.707 `gesteappris`) le geste appris de SA main, rangé par l'app (scripts/bancs/publier-geste-appris.cjs).
+  // (19 déc., ext. 5.722 `gesteappris`) le geste appris de SA main, rangé par l'app (scripts/bancs/publier-geste-appris.cjs).
   if (o.geste) lignes.vrm_gestes_appris = { v: 1, sites: { leboncoin: o.geste } };
   lignes.vinted_item_details = details;
   lignes.lbc_publiees = { publiees: {} };

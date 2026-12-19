@@ -105,7 +105,7 @@ l'extension en `connect-src 'none'`. Version **1.0.0**, la sienne (l'extension p
 - `node scripts/audit-extension-zip.cjs` §9 — un dossier, octet pour octet, son numéro, contenu jamais changé sous un
   numéro servi.
 
-## Phase 2 — le geste appris, rejoué par l'extension principale (ext. 5.707.0, `gesteappris`)
+## Phase 2 — le geste appris, rejoué par l'extension principale (ext. 5.722.0, `gesteappris`)
 
 Branché sur le chemin EXISTANT « Publier aussi » / la file `vrm_aussi_file` (`partoutfiche`, 5.703 ; `publierUnAussi` →
 `ordreAussi` → `vrm-depot-aussi.js`). Aucun chemin parallèle : toutes les gardes restent celles de `publierUnAussi`
@@ -149,5 +149,5 @@ Julien est ce qui les décrit ; tant qu'il n'est pas rangé, le dépôt fait exa
 
 1. Installer `VRM-Apprentie.zip` (un dossier) ; sur leboncoin.fr, « Apprendre Leboncoin », publier UNE annonce à la
    main jusqu'au bout, « Arrêter » ; garder un onglet vrm.center ouvert (« Dans VRM ✓ »). Pareil pour Vestiaire.
-2. Installer l'extension principale **5.707.0** (`VRM-extension.zip`), ⟳ dans chaque Chrome.
+2. Installer l'extension principale **5.722.0** (`VRM-extension.zip`), ⟳ dans chaque Chrome.
 3. Sur un article « En attente » : « Publier sur Leboncoin », garder un onglet leboncoin.fr connecté ; suivre les étapes.

@@ -257,7 +257,7 @@
     }
     return { relu: String(Math.max(gardes && vignettes() - base, ((champPhoto()[0] || {}).files || []).length)) };
   }
-  // ── 5.707.0 (`gesteappris`, 19 déc.) : LE GESTE APPRIS DE SA MAIN (VRM Apprentie, ligne `vrm_gestes_appris`) ──
+  // ── 5.722.0 (`gesteappris`, 19 déc.) : LE GESTE APPRIS DE SA MAIN (VRM Apprentie, ligne `vrm_gestes_appris`) ──
   // Julien a publié UNE annonce à la main avec VRM Apprentie : ses repères (testid, id, name, libellé, chemin) disent OÙ
   // est chaque champ et chaque bouton qu'il a touché. Ils servent SEULEMENT quand le repère de VRM ne trouve rien : un
   // repère appris doit désigner UN élément visible (zéro ou deux ⇒ repère suivant ; aucun ⇒ rien, l'arrêt habituel,
@@ -410,7 +410,7 @@
       const valeur = k === 'prix' ? String(attendu.prix) : String(attendu[k]);
       if (def.sorte === 'texte') {
         let l = champsTexte(def);
-        if (!l.length) { const a = apprisTexte(k); if (a) l = [a]; }   // 5.707 : le repère de SA main, s'il désigne UN champ
+        if (!l.length) { const a = apprisTexte(k); if (a) l = [a]; }   // 5.722 : le repère de SA main, s'il désigne UN champ
         if (!l.length) continue;                        // pas sur cette page (le dépôt est en étapes)
         if (l.length > 1) return { ok: false, erreur: 'champ-ambigu', element: NOM[k], remplis };
         friseEtat[k] = 'cours'; dessinerFrise(o.titre);
@@ -510,7 +510,7 @@
       if (q === 'pret') { sendResponse({ ok: true, site: SITE, href: String(location.href).slice(0, 300) }); return; }
       if (q === 'stop') { stop = true; sendResponse({ ok: true }); return; }
       if (q === 'fin') { finFrise(msg); sendResponse({ ok: true }); return; }
-      if (msg.appris && typeof msg.appris === 'object') appris = msg.appris;   // 5.707 : le geste appris (repères seulement), rangé par le fond
+      if (msg.appris && typeof msg.appris === 'object') appris = msg.appris;   // 5.722 : le geste appris (repères seulement), rangé par le fond
       const f = q === 'page' ? page(msg) : q === 'continuer' ? continuer() : q === 'relire' ? Promise.resolve({ ok: true, lus: relire(msg.champs) }) : q === 'publier' ? publier(msg) : null;
       if (!f) { sendResponse({ ok: false, erreur: 'ordre' }); return; }
       f.then(sendResponse, () => sendResponse({ ok: false, erreur: 'interrompu' }));

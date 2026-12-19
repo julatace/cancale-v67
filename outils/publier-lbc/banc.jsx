@@ -1,4 +1,4 @@
-// La page du banc scripts/bancs/publier-lbc-progression.cjs (19 déc., ext. 5.707.0 `gesteappris`) : la feuille « Publier sur
+// La page du banc scripts/bancs/publier-lbc-progression.cjs (19 déc., ext. 5.722.0 `gesteappris`) : la feuille « Publier sur
 // Leboncoin » (src/enAttente/PublierAussi.jsx) dans chacun de ses états, sur un article INVENTÉ (aucune donnée réelle).
 // ?etat=pret|encours|fait|arrete&theme=dark
 import React from 'react';
@@ -28,7 +28,7 @@ const tache = {
   encours: { site: 'leboncoin', brouillon: 'e0banc', numero: '215', etat: 'en-cours', at: T0, maj: T0, etapes: pas(TOUTES.slice(0, 4)) },
   fait: { site: 'leboncoin', brouillon: 'e0banc', numero: '215', etat: 'fait', at: T0, maj: T0, id: '2999000101', lien: 'https://www.leboncoin.fr/ad/x/2999000101', etapes: pas(TOUTES) },
   arrete: { site: 'leboncoin', brouillon: 'e0banc', numero: '215', etat: 'arrete', code: 'bouton-absent', at: T0, maj: T0, etapes: pas(TOUTES.slice(0, 5)),
-    raison: 'le bouton attendu n’est pas sur la page — arrêté avant « Publier » (Continuer)' },
+    raison: 'le bouton attendu n’est pas sur la page — arrêté avant « Publier » (Continuer)' },   // la phrase de l'extension : jamais montrée telle quelle
 }[ETAT];
 const taches = tache ? { 'leboncoin:215': tache } : {};
 window.__mis = null;

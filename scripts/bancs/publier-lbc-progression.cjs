@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════
-//  BANC — « PUBLIER SUR LEBONCOIN » ET SA PROGRESSION PAS À PAS (19 déc., ext. 5.707.0 `gesteappris`)
+//  BANC — « PUBLIER SUR LEBONCOIN » ET SA PROGRESSION PAS À PAS (19 déc., ext. 5.722.0 `gesteappris`)
 //  Construit outils/publier-lbc/ (esbuild, hors paquet de prod) : la VRAIE feuille src/enAttente/PublierAussi.jsx, ouverte
 //  sur Leboncoin seul, dans ses quatre états, sur un article INVENTÉ. Mesures (data-* et nombres), 390 tactile et 1512, clair
 //  et sombre :
@@ -39,6 +39,8 @@ function construire(mutation) {
       let s = fs.readFileSync(a.path, 'utf8');
       if (mutation === 'sans-progression') s = s.replace("{FA_SITES.filter((s) => !seul || s === seul).map((s) => <ProgressionTache", "{[].map((s) => <ProgressionTache");
       if (mutation === 'arret-en-cours') s = s.replace("x.etat === 'en-cours' && fin ? 'arret'", "false ? 'arret'");
+      if (mutation === 'jargon') s = s.replace("titre={tr('fa.arret.' + a.quoi, { site: nom })}", "titre={String(j.raison)}");
+      if (mutation === 'coche-arretee') s = s.replace("&& !(j && ['arrete', 'annule', 'pas-su'].includes(j.etat))", '');
       return { contents: s, loader: 'jsx' };
     });
   } };
@@ -67,7 +69,7 @@ const MESURE = () => {
   for (const el of box.querySelectorAll('*')) { const cs = getComputedStyle(el); for (const c of [cs.color, cs.backgroundColor]) { const t = teinte(c); if (t && el.getBoundingClientRect().height > 0) couleurs.add(t + ':' + (el.getAttribute('data-fa-etape') || el.className || el.tagName)); } }
   const petites = [...box.querySelectorAll('button, [role="button"]')].filter((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && (r.height < 43.5 || r.width < 43.5); }).map((b) => (b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 30));
   return { etapes, pleins: pleins.length, plein: pleins[0] ? pleins[0].textContent.trim() : '', sites: [...box.querySelectorAll('[data-fa-site]')].map((x) => x.getAttribute('data-fa-site')),
-    raison: !!box.querySelector('[data-fa-progression-raison]'), raisonTexte: (box.querySelector('[data-fa-progression-raison]') || {}).textContent || '', raisonH: (box.querySelector('[data-fa-progression-raison]') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height, titre: (document.querySelector('[role="dialog"] h2, .n-feuille-titre') || {}).textContent || '',
+    raison: !!box.querySelector('[data-fa-progression-raison]'), raisonTexte: (box.querySelector('[data-fa-progression-raison]') || {}).textContent || '', geste: (box.querySelector('[data-fa-progression-geste]') || { getAttribute: () => '' }).getAttribute('data-fa-progression-geste'), gesteTexte: (box.querySelector('[data-fa-progression-geste]') || {}).textContent || '', coche: !!box.querySelector('[data-fa-site="leboncoin"] .n-rangee-fin [data-n-fin="coche"], [data-fa-site="leboncoin"] [data-n-fin="coche"]'), cocheHtml: !!box.querySelector('[data-fa-site="leboncoin"] .n-rangee-coche'), logo: !!box.querySelector('[data-fa-site="leboncoin"] [data-fa-logo="leboncoin"][data-ms-forme="tuile"]'), raisonH: (box.querySelector('[data-fa-progression-raison]') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height, titre: (document.querySelector('[role="dialog"] h2, .n-feuille-titre') || {}).textContent || '',
     couleurs: [...couleurs].slice(0, 6), debord: document.scrollingElement.scrollWidth - innerWidth, petites };
 };
 
@@ -108,8 +110,9 @@ async function tourner(nav, mutation) {
         const ORDRE = 'verifie,onglet,compte,photos,champs,relu,publie,retenue';
         if (etat === 'encours') dit(m.plein === 'Publier sur Leboncoin' && /N°215 sur Leboncoin/.test(m.titre) && ordre === ORDRE && m.etapes.map((x) => x[1]).join() === 'fait,fait,fait,fait,en-cours,a-venir,a-venir,a-venir', `${n} E. titre « N°215 sur Leboncoin », 8 étapes dans l’ordre : 4 faites, « Champs remplis » en cours, 3 à venir (« Annonce vue » pas avant)`, { etapes: m.etapes, plein: m.plein, titre: m.titre });
         if (etat === 'fait') dit(ordre === ORDRE && m.etapes.every((x) => x[1] === 'fait'), `${n} F. publiée : les 8 étapes faites, jusqu’à « Annonce vue en ligne »`, m.etapes);
-        if (etat === 'arrete') dit(ordre === ORDRE && m.etapes.map((x) => x[1]).join() === 'fait,fait,fait,fait,fait,arret,a-venir,a-venir' && m.raison && /Continuer/.test(m.raisonTexte) && m.raisonH > 40,
-          `${n} A. arrêtée : « Tout relu » dite arrêtée, la raison dessous (l’étape nommée), rien d’autre n’avance`, { etapes: m.etapes, raison: m.raisonTexte });
+        if (etat === 'arrete') dit(ordre === ORDRE && m.etapes.map((x) => x[1]).join() === 'fait,fait,fait,fait,fait,arret,a-venir,a-venir' && m.raison && /bouton pour continuer/.test(m.raisonTexte) && /Rien n’est parti/.test(m.raisonTexte) && !/\(|—/.test(m.raisonTexte) && m.geste === 'apprendre' && /VRM Apprentie/.test(m.gesteTexte) && !m.cocheHtml,
+          `${n} A. arrêtée : « Tout relu » dite arrêtée ; en clair « Le bouton pour continuer n’a pas été trouvé. Rien n’est parti. » (sans jargon) ; le geste « Publie-le une fois à la main avec VRM Apprentie… » ; Leboncoin pas coché`, { etapes: m.etapes, raison: m.raisonTexte, geste: m.gesteTexte, coche: m.cocheHtml });
+        dit(m.logo, `${n} L. le logo Leboncoin en tuile (la marque de l’app)`, m.logo);
         dit(!m.couleurs.length, `${n} C. ni orange ni rouge dans la feuille`, m.couleurs);
         dit(m.debord <= 0 && (!tactile || !m.petites.length), `${n} D. aucun débordement, cibles ≥ 44 au doigt`, { debord: m.debord, petites: m.petites });
       }
@@ -124,7 +127,7 @@ async function tourner(nav, mutation) {
   try {
     if (PROUVE) {
       let tous = true;
-      for (const mut of ['sans-progression', 'arret-en-cours']) {
+      for (const mut of ['sans-progression', 'arret-en-cours', 'jargon', 'coche-arretee']) {
         rouges = 0; verts = 0;
         await tourner(nav, mut);
         console.log(`${rouges ? '✅' : '❌'} mutation « ${mut} » ⇒ ${rouges} rouge(s)`);
