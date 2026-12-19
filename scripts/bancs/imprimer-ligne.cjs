@@ -10,7 +10,7 @@
 //    « Imprimer N bordereaux » marche toujours (l'aperçu du lot).
 //  O (1512) — la touche « Imprimer » de la ligne du tableau (≥ 44 px) : la visionneuse s'ouvre avec CE bordereau et l'impression part
 //    seule ; la ligne ne s'ouvre pas, aucune feuille ; « Imprimé » ensuite ; « Imprimer » du volet ouvre la visionneuse et ferme le volet.
-// Lancer : construire dist/, puis BANC_PORT=… node scripts/bancs/imprimer-ligne.cjs   (IL_VUES=T,O ; BANC_DIST=… pour un autre dist)
+// Lancer : construire dist/, puis BANC_PORT=… node scripts/bancs/imprimer-ligne.cjs   (IL_VUES=T,O,T-sombre,O-sombre ; BANC_DIST=… pour un autre dist)
 'use strict';
 const path = require('path');
 const fs = require('fs'), http = require('http');
@@ -23,7 +23,7 @@ const PDFJS = fs.existsSync(path.join(NM, 'pdfjs-dist')) ? path.join(NM, 'pdfjs-
 const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || 4637);
 const SHOTS = process.env.SHOTS || '';
-const VUES = process.env.IL_VUES ? process.env.IL_VUES.split(',') : ['T', 'O'];
+const VUES = process.env.IL_VUES ? process.env.IL_VUES.split(',') : ['T', 'O', 'T-sombre', 'O-sombre'];
 const MAINTENANT = Date.now(), H = 3600000, J = 24 * H;
 const ilYaH = (h) => new Date(MAINTENANT - h * H).toISOString();
 const dansJ = (j) => new Date(MAINTENANT + j * J).toISOString();
@@ -186,9 +186,9 @@ const touche = (tx) => `[data-vn-imprimer-ligne="v:${tx}"]`;
 const taille = (pg, sel) => pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length); if (!e) return null; const b = e.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), mot: e.innerText.trim(), fait: e.getAttribute('data-vn-imprime-ligne'), occupe: e.hasAttribute('data-occupe') }; }, sel);
 const imprimes = (pg) => pg.evaluate(() => { try { return Object.keys(JSON.parse(localStorage.getItem('vinted_bords_printed') || '{}')); } catch (_) { return []; } });
 
-async function scenarioT(b, nom) {
+async function scenarioT(b, nom, sombre = false) {
   const LIGNES = await donnees();
-  const o = { ...(await ouvrir(b, { tactile: true, sombre: false, imprimante: 'normale', LIGNES })), tactile: true, touchers: 0 };
+  const o = { ...(await ouvrir(b, { tactile: true, sombre, imprimante: 'normale', LIGNES })), tactile: true, touchers: 0 };
   const { pg } = o;
   try {
     const la = await attendre(pg, (n) => n.every((tx) => !!document.querySelector(`[data-vn-imprimer-ligne="v:${tx}"]`)), V.map((v) => v.tx), 45000);
@@ -245,9 +245,9 @@ async function scenarioT(b, nom) {
   await o.ctx.close();
 }
 
-async function scenarioO(b, nom) {
+async function scenarioO(b, nom, sombre = false) {
   const LIGNES = await donnees();
-  const o = { ...(await ouvrir(b, { tactile: false, sombre: false, imprimante: 'normale', LIGNES })), tactile: false, touchers: 0 };
+  const o = { ...(await ouvrir(b, { tactile: false, sombre, imprimante: 'normale', LIGNES })), tactile: false, touchers: 0 };
   const { pg } = o;
   try {
     const la = await attendre(pg, (n) => n.every((tx) => [...document.querySelectorAll(`[data-vn-imprimer-ligne="v:${tx}"]`)].some((x) => x.getClientRects().length)), V.map((v) => v.tx), 45000);
@@ -299,6 +299,8 @@ let srvPret;
       console.log('\n— ' + v);
       if (v === 'T') await scenarioT(b, '390');
       else if (v === 'O') await scenarioO(b, '1512');
+      else if (v === 'T-sombre') await scenarioT(b, '390-sombre', true);
+      else if (v === 'O-sombre') await scenarioO(b, '1512-sombre', true);
     }
   } catch (e) { dit(false, 'le banc s’exécute', String(e.stack || e.message || e).slice(0, 300)); }
   finally {
