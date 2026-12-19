@@ -414,6 +414,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
   },
+  'compte-ajoute-anim': {
+    en: ['An account added, its photo shown big', 'VRM, the extension, Kops or V-Tools: an animation announces it.'],
+    es: ['Una cuenta añadida, su foto en grande', 'VRM, la extensión, Kops o V-Tools: una animación lo anuncia.'],
+    it: ['Un account aggiunto, la sua foto in grande', 'VRM, l’estensione, Kops o V-Tools: un’animazione lo annuncia.'],
+    de: ['Ein Konto hinzugefügt, sein Foto groß', 'VRM, die Erweiterung, Kops oder V-Tools: eine Animation zeigt es an.'],
+  },
   'republier-choix': {
     en: ['Republish: right away or as draft', 'One tap: live fast, after your delay, or draft.'],
     es: ['Republicar: ahora mismo o en borrador', 'Un toque: en línea ya, tras tu plazo, o borrador.'],

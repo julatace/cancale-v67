@@ -88,6 +88,7 @@ import ecran_design_v2 from './fr/designV2.js';   // (17 nov.) le nouveau design
 import ecran_argent_v2 from './fr/argentV2.js';   // (17 nov., phase 2) Argent et Paramètres, nouveau design
 import ecran_v2_ventes from './fr/v2ventes.js';   // (17 nov.) Ventes, nouveau design (phase 2)
 import ecran_correspondances from './fr/correspondances.js';   // (15 nov.) Publier partout : catégories qui correspondent
+import ecran_compte_ajoute from './fr/compteAjoute.js';   // (19 déc., compte-ajoute) l'animation « Compte ajouté »
 import ecran_capte from './fr/capte.js';   // (14 nov., extension 5.377) « L'extension a capté »
 import ecran_depot from './fr/depot.js';
 import ecran_modelesFiche from './fr/modelesFiche.js';
@@ -2723,6 +2724,7 @@ export default {
   ...ecran_argent_v2,
   ...ecran_v2_ventes,
   ...ecran_capte,
+  ...ecran_compte_ajoute,
   ...ecran_depot,
   ...ecran_modelesFiche,
   ...ecran_avant_publier,
