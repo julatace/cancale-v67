@@ -51,8 +51,23 @@ function FeuilleStatuts({ ouverte, onFermer, titre, options, valeur, choisir }) 
   );
 }
 
+// (19 déc., banc onglets-v3 V1 « rien ne bouge au chargement ») La case du nombre d'une puce (b) garde sa place pendant la
+// lecture : la largeur vue la dernière fois (`vrm_stc_chiffres`, en caractères, par groupe et par statut), sinon 3 chiffres ;
+// lue UNE fois au montage (elle ne rétrécit jamais pendant la visite : une puce qui rétrécit pousse ses voisines).
+// Comme la case du nombre des pilules d'Annonces (`vrm_annonces_pilules_ch`).
+const CLE_CH = 'vrm_stc_chiffres';
+const lireCh = () => { try { const o = JSON.parse(localStorage.getItem(CLE_CH) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (_) { return {}; } };
+
 export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onChange, libelle = '', principaux = null, className = '', attrs = null }) {
   const [feuille, setFeuille] = React.useState(false);
+  const [chVus] = React.useState(() => (lireCh()[libelle] || {}));
+  const lus = options.filter((o) => o.n !== undefined).map((o) => o.cle + ':' + texteN(o.n).length).join(',');
+  React.useEffect(() => {
+    if (forme !== 'b' || !lus) return;
+    const tout = lireCh(); const g = { ...(tout[libelle] || {}) };
+    for (const o of options) if (o.n !== undefined) g[o.cle] = texteN(o.n).length;
+    const j = JSON.stringify({ ...tout, [libelle]: g }); try { if (j !== localStorage.getItem(CLE_CH)) localStorage.setItem(CLE_CH, j); } catch (_) {}
+  }, [forme, libelle, lus]); // eslint-disable-line react-hooks/exhaustive-deps
   const choisir = (cle) => { setFeuille(false); if (cle !== valeur && onChange) onChange(cle); };
   const choisi = options.find((o) => o.cle === valeur) || options[0] || null;
 
@@ -81,7 +96,11 @@ export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onC
             <button key={o.cle} type="button" role="radio" aria-checked={o.cle === valeur ? 'true' : 'false'} className="stc-puce"
               onClick={() => choisir(o.cle)} {...(o.attrs || {})} aria-pressed={undefined}>
               <span className="stc-puce-lib">{o.libelle}</span>
-              {texteNCourt(o.n) ? <span className="stc-puce-n">{texteNCourt(o.n)}</span> : null}
+              {(() => {
+                const t = texteNCourt(o.n);
+                const place = 'n' in o ? (Number.isFinite(chVus[o.cle]) ? chVus[o.cle] : 3) : 0;
+                return t || place ? <span className="stc-puce-n" aria-hidden={t ? undefined : 'true'} style={place ? { minWidth: place + 'ch' } : undefined}>{t}</span> : null;
+              })()}
             </button>
           ))}
         </div>
