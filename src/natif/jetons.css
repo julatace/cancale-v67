@@ -212,3 +212,38 @@
   }
 
 }
+
+/* ══ (19 déc., audit design §4, phase 0.1) LE SYSTÈME UNIQUE — les jetons qui manquaient ════════════════════════════════════════
+   Les valeurs du système cible (docs/audits/2026-12-19-audit-design.md §4.1–4.6, branche claude/audit-design-19dec). Seuls les
+   noms NEUFS sont posés ici ; ceux qui existaient déjà (--n-trait, --n-reflet, --n-ombre-carte, --n-voile, --n-t-section,
+   --n-t-corps, --n-t-onglet, --n-courbe) gardent leur valeur : les faire changer d'aspect est la phase 1, écran par écran,
+   capture à l'appui. Un nouveau dessin s'écrit AVEC ces jetons ; `scripts/audit-jetons-uniques.cjs` refuse qu'une valeur hors
+   liste (rayon, ombre, taille de texte, courbe) s'ajoute dans src/natif/. */
+@layer vrm-natif {
+  :root {
+    --n-surface-1: #FFFFFF; --n-surface-2: #F7F7F9; --n-surface-3: #EDEDF0;
+    --n-degrade-carte: linear-gradient(180deg, #FFFFFF 0%, #FBFBFC 100%);
+    --n-degrade-heros: radial-gradient(120% 90% at 18% 0%, rgb(16 18 24 / .035) 0%, transparent 62%);
+    --n-ombre-flottant: 0 12px 32px -10px rgb(16 18 24 / .18);
+    --n-ombre-feuille: 0 -1px 0 rgb(16 18 24 / .06), 0 -16px 48px rgb(16 18 24 / .16);
+    --n-r-xs: 6px; --n-r-s: 10px; --n-r-m: 14px; --n-r-l: 18px; --n-r-xl: 22px; --n-r-feuille: 28px; --n-r-rond: 999px;
+    --n-t-heros: 700 56px/56px var(--n-police);
+    --n-t-titre: 700 30px/36px var(--n-police);
+    --n-t-valeur: 700 22px/28px var(--n-police);
+    --n-t-rangee: 600 15px/20px var(--n-police);
+    --n-t-label: 500 13px/18px var(--n-police);
+    --n-t-meta: 400 12px/16px var(--n-police);
+    --n-sortie: cubic-bezier(.4, 0, 1, 1);
+    --n-d-appui: 90ms; --n-d-etat: 160ms; --n-d-entree: 280ms; --n-d-feuille: 380ms; --n-d-chiffre: 450ms;
+  }
+  :root[data-theme="dark"] {
+    --n-surface-1: #141416; --n-surface-2: #1B1B1E; --n-surface-3: #232327;
+    --n-degrade-carte: linear-gradient(180deg, rgb(255 255 255 / .035) 0%, rgb(255 255 255 / 0) 42%);
+    --n-degrade-heros: radial-gradient(120% 90% at 18% 0%, rgb(255 255 255 / .07) 0%, rgb(255 255 255 / 0) 62%);
+    --n-ombre-flottant: 0 12px 32px -8px rgb(0 0 0 / .7);
+    --n-ombre-feuille: 0 -1px 0 rgb(255 255 255 / .06), 0 -16px 48px rgb(0 0 0 / .55);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --n-d-entree: 120ms; --n-d-feuille: 120ms; --n-d-chiffre: 0ms; }
+  }
+}

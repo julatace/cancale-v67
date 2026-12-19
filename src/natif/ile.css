@@ -13,7 +13,7 @@
    l'argent d'une vente. Aucune autre couleur. Mouvement réduit : un fondu. */
 /* Hors couche : une règle de bouton globale (sans couche) ne doit pas gagner sur l'île. */
   .n-ile-zone { position: fixed; z-index: 30500; top: calc(env(safe-area-inset-top, 0px) + 10px + var(--n-retour-h, 0px)); left: 0; right: 0; height: 0; pointer-events: none;
-    --n-ile-ressort: cubic-bezier(.2, 1.3, .35, 1);
+    --n-ile-ressort: cubic-bezier(.32, .72, 0, 1);
     --ile-fond: var(--n-carte, #2E3339); --ile-encre: var(--n-encre, #fff); --ile-rond: var(--n-carte-2, #383E45); --ile-vert: var(--n-vert, #7BE8BE); --ile-ombre: rgb(0 0 0 / .62); --n-ile-doux: cubic-bezier(.22, 1, .36, 1); --n-ile-rd: .62s; }
   @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
     .n-ile-zone { left: var(--n-l-laterale, 240px); top: calc(12px + var(--n-retour-h, 0px)); }
@@ -72,7 +72,7 @@
   @media (hover: hover) and (pointer: fine) { .n-ile-action:hover { background: color-mix(in srgb, var(--ile-encre) 20%, transparent); } }
   /* (3 déc., animations-voyage) Un travail qui change d'état SUR PLACE : la même île se remodèle (ressort vif ≤ 0,4 s), son
      contenu reste lisible (aucun fondu de contenu à chaque état). */
-  .n-ile[data-n-ile-enplace][data-n-ile-phase="ouvert"] { transition: width var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)), height var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)),
+  .n-ile[data-n-ile-enplace][data-n-ile-phase="ouvert"] { transition: width var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.32, .72, 0, 1)), height var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.32, .72, 0, 1)),
     border-radius .3s var(--n-ile-doux), box-shadow .3s, opacity .18s linear, transform .3s var(--n-ile-doux); }
   /* La petite pilule (en route) : un rond de 28, une ligne, le fil dessous. */
   .n-ile[data-n-ile-compact] .n-ile-contenu { padding: 7px 16px 9px 8px; }
@@ -96,7 +96,7 @@
   /* Deux photos côte à côte (deux articles qu'on relie) ; `fusion` : la 2e glisse sur la 1re, une seule reste (pop léger). */
   .n-ile-duo { flex: none; position: relative; width: 62px; height: 40px; }
   .n-ile-duo-a, .n-ile-duo-b { position: absolute; top: 0; left: 0; width: 40px; height: 40px; border-radius: 50%;
-    transition: transform var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)), opacity .22s linear .12s; }
+    transition: transform var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.32, .72, 0, 1)), opacity .22s linear .12s; }
   .n-ile-duo-b { transform: translateX(22px); box-shadow: 0 0 0 2px var(--ile-fond); }
   .n-ile-duo[data-n-ile-fusion="1"] .n-ile-duo-a { transform: translateX(11px) scale(1.06); }
   .n-ile-duo[data-n-ile-fusion="1"] .n-ile-duo-b { transform: translateX(11px) scale(1.06); opacity: 0; }
@@ -106,7 +106,7 @@
   /* (11 déc., lot decisions-expliquees) UN GROUPE (« 3 colis partis ») : un toucher le DÉPLIE sur place, sur le ressort vif ; le
      détail est une liste de lignes (photo 32, titre court, ligne forte, preuve) et leur geste discret à droite (« Pas parti ? »,
      un lien souligné de 44 px, jamais un aplat). Les deux photos d'un groupe se chevauchent (le duo). */
-  .n-ile[data-n-ile-groupe][data-n-ile-phase="ouvert"], .n-ile[data-n-ile-deplie][data-n-ile-phase="ouvert"] { transition: width var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)), height var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)),
+  .n-ile[data-n-ile-groupe][data-n-ile-phase="ouvert"], .n-ile[data-n-ile-deplie][data-n-ile-phase="ouvert"] { transition: width var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.32, .72, 0, 1)), height var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.32, .72, 0, 1)),
     border-radius .3s var(--n-ile-doux), box-shadow .3s, opacity .18s linear, transform .3s var(--n-ile-doux); }
   .n-ile-detail { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; animation: n-ile-detail .26s var(--n-ile-doux) both; }
   @keyframes n-ile-detail { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
@@ -154,7 +154,7 @@
   .n-feuille.n-feuille-ile { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); border-radius: 34px;
     background: var(--n-carte); color: var(--n-encre); box-shadow: 0 0 0 .5px color-mix(in srgb, var(--n-encre) 10%, transparent), 0 24px 60px -16px rgb(0 0 0 / .7);
     /* (13 déc.) les couleurs du THÈME choisi (avant : un gris foncé fixe, jour comme nuit) */
-    --n-ressort: cubic-bezier(.2, 1.3, .35, 1); --n-feuille-duree: .5s; --n-bas-sur: 0px;
+    --n-ressort: cubic-bezier(.32, .72, 0, 1); --n-feuille-duree: .5s; --n-bas-sur: 0px;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter VRM", Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   .n-feuille.n-feuille-ile .n-groupe-carte, .n-feuille.n-feuille-ile .n-groupe > ul { border-radius: 24px; }
   .n-feuille.n-feuille-ile .n-rangee-coche { color: var(--n-encre); }
