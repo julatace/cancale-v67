@@ -41,6 +41,7 @@ import { lienEntree } from './accueil/lienEntree.js';
 import { tr, preparerLangue, langueInitiale, completerLangueCourante } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import { DemarrageVRM } from './Chargement.jsx';
+import { MQ_ORDINATEUR } from './coque.js';
 import { suivreDemarrage, etapeDemarrage } from './demarrage.js';
 // (15 nov., chantier « ouverture ») Un morceau de l'app qui ne se charge pas : relancé une fois, puis
 // rechargement PROPRE vers la nouvelle version, sinon « Mettre à jour VRM » — jamais un écran tombé ni
@@ -193,7 +194,12 @@ if (typeof window !== 'undefined') {
 // (7 déc., accueil-design) Venu de la page d'accueil dans une autre langue que le français, l'app attend SA langue entière
 // (la page publique n'en a chargé que la partie « accueil », src/i18n/index.js) : jamais une phrase en français le temps
 // qu'elle arrive. Une langue déjà entière (ou le français) ne fait rien attendre.
-const App = lazySur(() => Promise.all([import('./App.jsx'), completerLangueCourante()]).then(([m]) => m));
+// (19 déc., chargement-noir — photo de Julien, Mac : « c'est encore gris ») À l'écran large, la feuille de la v4
+// (src/natif/v4-ordinateur.css : page #0B0B0D, cartes #17171A) n'était demandée qu'au montage de la barre latérale : entre la
+// forme d'attente et son arrivée, la coque et ses squelettes s'affichaient à l'ardoise d'avant, puis passaient au noir. Elle part
+// EN MÊME TEMPS que l'app et l'app attend qu'elle soit posée (un échec ne bloque rien) ; le téléphone ne la télécharge toujours pas.
+const feuilleEcranLarge = () => { try { if (window.matchMedia && window.matchMedia(MQ_ORDINATEUR).matches) return import('./natif/v4-ordinateur.css').catch(() => null); } catch (_) {} return null; };
+const App = lazySur(() => Promise.all([import('./App.jsx'), completerLangueCourante(), feuilleEcranLarge()]).then(([m]) => m));
 // Le film de la page d'accueil (`?film`, export MP4) est un morceau à part : un
 // visiteur de la page ne le télécharge jamais, et `?film` ne charge pas l'app.
 const Film = lazySur(() => import('./AccueilFilm.jsx'));
