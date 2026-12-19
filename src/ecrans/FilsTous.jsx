@@ -666,7 +666,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                 <Segmente forme="pilules" libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={setVue}
                   options={[['toutes', tr('verre2.msg.toutes'), null], ['offres', tr('verre2.msg.offres'), nOffresDe(filsCompte)], ['nonlues', tr('verre2.msg.nonLues'), nNonLuesDe(filsCompte)]].map(([k, l, n]) => ({ cle: k, libelle: l, n: n || null, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/>
               </div>
-              {!filsMontres.length ? <div data-fils-filtre-vide={vue} className="vrm-ms-rien">{tr(vue === 'offres' ? 'verre2.msg.aucuneOffre' : 'verre2.msg.aucuneNonLue')}</div> : null}
+              {!filsMontres.length ? <div data-fils-filtre-vide={vue} className="vrm-ms-rien">{tr(vue === 'offres' ? 'verre2.msg.aucuneOffre' : vue === 'nonlues' ? 'verre2.msg.aucuneNonLue' : 'msg.aucuneIci')}</div> : null}
               {(() => { let reste = 80; return groupesFils.map((g) => {
                 if (reste <= 0) return null;
                 const vus = g.fils.slice(0, reste); reste -= vus.length;

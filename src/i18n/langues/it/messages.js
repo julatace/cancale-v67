@@ -167,4 +167,5 @@ export default {
   "messages.lbcBoite.ouvrir": "Aprila una volta: VRM legge tutto.",
   "msg.siteLien": "Solo {site}",
   "msg.siteLienTout": "Vedi tutto",
+  "msg.aucuneIci": "Nessuna conversazione qui.",
 };

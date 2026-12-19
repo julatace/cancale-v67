@@ -288,6 +288,9 @@
 :root body .n-v3-ligne-textes { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; }
 :root body .n-v3-ligne-titre { font: 600 15px/19px var(--n-police) !important; letter-spacing: -.2px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 :root body .n-v3-ligne-icone .n-v3-ligne-titre { font-weight: 400 !important; }
+/* (19 déc., clic partout) Une rangée d'OPTION (un libellé, pas une donnée) passe à la ligne plutôt que d'être coupée : « 69 bordereaux
+   déjà traités · Les voir », « Où sont ces articles dans le stock » (feuille « ⋯ » de Ventes, 390 px). */
+:root body .n-v3-ligne.vv-opt-deux .n-v3-ligne-titre { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
 :root body .n-v3-ligne-sous { margin-top: 3px !important; display: flex !important; gap: 6px !important; align-items: center !important; font: 400 12.5px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; }
 :root body .n-v3-ligne-valeur { font: 600 15px/19px var(--n-police) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
 :root body .n-v3-ligne-icone .n-v3-ligne-valeur { color: var(--n-v3-gris-2) !important; }
