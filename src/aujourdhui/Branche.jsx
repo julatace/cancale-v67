@@ -91,6 +91,9 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
   } catch (_) { return null; } })();
   const lignesV = live && Array.isArray(live.venduLignes) ? live.venduLignes : (live ? null : undefined);
   const comptes = parCompteEtSite({ lignes: lignesV || null, valeur: valeurSel });
+  // (19 déc., revue-logique) CE QUI N'EST PAS LU, porté avec les lignes : « Ventes de la semaine par site » dit « — » pour un
+  // site pas lu (src/aujourdhui/parSite.js), jamais « 0 ».
+  if (comptes) { comptes.manque = live && Array.isArray(live.venduManque) ? live.venduManque : null; comptes.enAttente = !!(live && live.venduEnAttente); }
   // L'objectif du mois (src/objectifMois.js).
   const type = O.mois ? O.mois.type : 'ca';
   // (23 nov., lot objectif-mois) `enregistrer(saisie, type)` : le TYPE est son choix (Vendu ou Bénéfice), le reste inchangé.

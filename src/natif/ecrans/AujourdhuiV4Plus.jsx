@@ -11,6 +11,7 @@ import { indicateursPeriodes, seriesBatons } from '../../aujourdhui/indicateurs.
 import IndicateursPeriodes from './IndicateursJournee.jsx';
 import { useOrdreSites } from '../../accueilSites.js';   // (17 déc.) « Accueil personnalisé »
 import { lazySur } from '../../chargementSur.js';
+import { ventesParSite } from '../../aujourdhui/parSite.js';   // (19 déc., revue-logique) « — » pour un site pas lu
 // (17 déc., objectif-mois-17dec) L'anneau de l'objectif du mois : SON morceau, chargé seulement quand un objectif est posé.
 const ObjectifMoisAnneau = lazySur(() => import('./ObjectifMoisAnneau.jsx'), { raison: 'fond' });
 
@@ -28,14 +29,11 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
   // plus sur 90 jours, sinon ses sites reliés, sinon son choix dans Réglages) — l'ordre est connu au premier rendu (gardé sur
   // l'appareil) ; la valeur de la semaine arrive DANS sa case (« — » tant qu'elle n'est pas lue). Avant : Vinted toujours d'abord.
   const ordre = useOrdreSites();
-  const NOM_V4 = Object.fromEntries(SITES_V4.map(([site, cle]) => [cle, site]));
   const semaineLue = !!(comptes && Array.isArray(comptes.semaine));
   // Rien de su encore (ni ventes, ni comptes, ni ordre gardé) : aucune case plutôt qu'un ordre deviné qui changerait ensuite.
-  const parSite = (ordre.source === 'defaut' ? [] : ordre.cases).map((cle) => {
-    const site = NOM_V4[cle];
-    const L = semaineLue ? comptes.semaine.filter((r) => r && r.site === site && r.n != null) : [];
-    return { site, cle, n: semaineLue ? L.reduce((t, r) => t + r.n, 0) : null };
-  });
+  // (19 déc., revue-logique) Un site PAS LU vaut « — », jamais 0 (src/aujourdhui/parSite.js : `comptes.manque`, posé par Branche).
+  const parSite = ventesParSite({ cases: ordre.source === 'defaut' ? [] : ordre.cases, semaine: semaineLue ? comptes.semaine : null,
+    manque: comptes && comptes.manque, enAttente: !!(comptes && comptes.enAttente) });
   // (17 déc., revue « Vinted · Plus · Aujourd'hui ») Un seul site a vendu : la case redisait « 18 ventes » du héros juste au-dessus.
   // « Par site » ne paraît qu'à partir de DEUX sites qui ont (ou peuvent avoir, « — » pas encore lu) vendu ; un seul ⇒ rien.
   const parSiteUtile = parSite.filter((s) => s.n == null || s.n > 0).length >= 2 ? parSite : [];
