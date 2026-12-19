@@ -47,7 +47,7 @@ const U = { id: 'cccccccc-0000-4000-8000-000000000003', email: 'gestes@exemple.t
 const ilYa = (j) => Math.floor((Date.now() - j * 86400e3) / 1000);
 const BASE = 94010000;
 const COMPTES = {
-  401: { login: 'gestes_a', annonces: Array.from({ length: 12 }, (_, i) => ({ id: BASE + i, titre: `Nike Air Max 1 (gestes ${i + 1})`, prix: 60 + i, cree: ilYa(40 + i) })), ventes: [{ tx: 9401001, titre: 'Adidas Samba vendue', prix: 70, itemId: BASE + 900 }] },
+  401: { login: 'gestes_a', annonces: Array.from({ length: 16 }, (_, i) => ({ id: BASE + i, titre: `Nike Air Max 1 (gestes ${i + 1})`, prix: 60 + i, cree: ilYa(40 + i) })), ventes: [{ tx: 9401001, titre: 'Adidas Samba vendue', prix: 70, itemId: BASE + 900 }] },
   402: { login: 'gestes_b', annonces: [{ id: BASE + 500, titre: 'Puma Suede (autre compte)', prix: 40, cree: ilYa(10) }], ventes: [] },
 };
 const NUM = (i) => String(41 + i);
@@ -56,6 +56,13 @@ const photosDe = (a) => [1, 2, 3].map((k) => `https://images1.vinted.net/t/0${k}
 for (const c of Object.values(COMPTES)) for (const a of c.annonces) a.photos = photosDe(a);   // le N° écrit sur le carton de l'annonce BASE+i
 
 // ── Le faux Vinted des écritures (forme réelle) ─────────────────────────────
+// Les conversations d'offres (inventées) : une offre EN ATTENTE de l'acheteuse 9901 sur CET article.
+const CONVS = {
+  7001: { uid: '401', tx: 8801, oid: 6601, item: BASE + 12, prix: 50, etat: 10 },   // accepter
+  7002: { uid: '401', tx: 8802, oid: 6602, item: BASE + 13, prix: 30, etat: 10 },   // refuser
+  7003: { uid: '401', tx: 8803, oid: 6603, item: BASE + 15, prix: 40, etat: 10 },   // contre-offre
+  7004: { uid: '401', tx: 8804, oid: 6604, item: BASE + 14, prix: 55, etat: 10 },   // vendue ailleurs : jamais acceptée
+};
 const V = { photosN: 500, brouillons: {}, prochainBrouillon: 88001, refus: {}, masquees: {}, bordereaux: 0 };
 const modele = (a, uid) => ({ item: { id: a.id, title: a.titre, description: 'Très bon état, boîte d’origine, portées deux fois.', price: String(Number(a.prix).toFixed(1)), currency: 'EUR', catalog_id: 1234, brand_id: 53, color_ids: [1], item_attributes: [{ code: 'size', ids: [56] }, { code: 'condition', ids: [2] }], package_size_id: 1, assigned_photos: (a.photos || [1]).map((_, k) => ({ id: a.id * 10 + k, orientation: 0 })), user_id: Number(uid), is_draft: false } });
 function vintedPlus({ m, p, corps, uid, c }) {
@@ -67,6 +74,34 @@ function vintedPlus({ m, p, corps, uid, c }) {
     const b = V.brouillons[mm[1]];
     if (b && b.uid === uid) return { status: 200, body: { item: { id: Number(mm[1]), is_draft: !b.publie, title: b.titre } } };
     return { status: 404, body: { code: 404, message: 'not found' } };
+  }
+  if (m === 'GET' && (mm = /^\/api\/v2\/conversations\/(\d+)$/.exec(p))) {
+    const cv = CONVS[mm[1]];
+    if (!cv || cv.uid !== uid) return { status: 404, body: { code: 404 } };
+    const msgs = [{ id: Number(mm[1]) * 10, entity_type: 'offer_request_message', created_at_ts: new Date(Date.now() - 3600e3).toISOString(),
+      entity: { user_id: 9901, status: cv.etat, status_title: cv.etat === 10 ? '' : cv.etat === 20 ? 'Offre acceptée' : 'Offre refusée', price: { amount: cv.prix.toFixed(1), currency_code: 'EUR' }, transaction_id: cv.tx, offer_request_id: cv.oid, current: true } }]
+      .concat((cv.contre || []).map((x, k) => ({ id: Number(mm[1]) * 10 + 1 + k, entity_type: 'offer_message', created_at_ts: new Date().toISOString(), entity: { user_id: Number(uid), price: { amount: x.toFixed(1), currency_code: 'EUR' }, transaction_id: cv.tx } })));
+    return { status: 200, body: { conversation: { id: Number(mm[1]), opposite_user: { id: 9901, login: 'acheteuse_banc' }, transaction: { id: cv.tx, item_id: cv.item, status: 0 }, messages: msgs } } };
+  }
+  if (m === 'PUT' && (mm = /^\/api\/v2\/transactions\/(\d+)\/offer_requests\/(\d+)\/(accept|reject)$/.exec(p))) {
+    const cv = Object.values(CONVS).find((x) => String(x.tx) === mm[1] && String(x.oid) === mm[2]);
+    if (!cv || cv.uid !== uid || cv.etat !== 10) return { status: 422, body: { code: 422, message: 'offre plus en attente' } };
+    cv.etat = mm[3] === 'accept' ? 20 : 30; cv.repondu = (cv.repondu || 0) + 1;
+    return { status: 200, body: { offer_request: { id: cv.oid, status: cv.etat } } };
+  }
+  if (m === 'POST' && (mm = /^\/api\/v2\/transactions\/(\d+)\/offers$/.exec(p))) {
+    const cv = Object.values(CONVS).find((x) => String(x.tx) === mm[1]);
+    if (!cv || cv.uid !== uid) return { status: 404, body: { code: 404 } };
+    let px = null; try { const b = JSON.parse(corps); px = Number(b.offer && b.offer.price); } catch (_) {}
+    cv.contre = (cv.contre || []).concat([px]);
+    return { status: 200, body: { offer: { id: 7700 + cv.contre.length, price: { amount: String(px), currency_code: 'EUR' } } } };
+  }
+  if (m === 'PUT' && (mm = /^\/api\/v2\/items\/(\d+)\/is_hidden$/.exec(p))) {
+    const a = annonce(mm[1]);
+    if (!a) return { status: 404, body: { code: 404 } };
+    let h = null; try { h = JSON.parse(corps).is_hidden; } catch (_) {}
+    V.masquees[mm[1]] = h === true;
+    return { status: 200, body: { item: { id: a.id, is_hidden: h === true } } };
   }
   if (m === 'POST' && p === '/api/v2/item_upload/attributes') return { status: 200, body: { attributes: [] } };
   if (m === 'POST' && p === '/api/v2/photos') {
@@ -94,6 +129,46 @@ function vintedPlus({ m, p, corps, uid, c }) {
     c.annonces.unshift({ id: Number(mm[1]), titre: b.titre, prix: Number(b.prix), cree: Math.floor(Date.now() / 1000), photos: b.urls });
     M.st.prix[Number(mm[1])] = Number(b.prix);
     return { status: 200, body: { item: { id: Number(mm[1]) } } };
+  }
+  return null;
+}
+// Les PAGES de Vinted que l'extension touche (forme minimale, libellés réels) : la conversation d'une offre (« Accepter »,
+//   « Refuser », « Faire une offre » → sa fenêtre, « Proposer »), la page d'une annonce (« Masquer » / « Afficher »). C'est la
+//   PAGE qui envoie la requête quand VRM touche le bouton (comme vinted.fr), avec son jeton ; VRM lit la réponse.
+function pagePlus(p, req, url, uid) {
+  let mm = /^\/inbox\/(\d+)\/?$/.exec(p);
+  if (mm && CONVS[mm[1]] && CONVS[mm[1]].uid === uid) {
+    const cv = CONVS[mm[1]];
+    const attente = cv.etat === 10;
+    return { titre: 'Messages', corps: `<section id="fil" data-conv="${mm[1]}"><p>acheteuse_banc t'a fait une offre : ${cv.prix},00 €</p>${cv.etat === 20 ? '<p>Offre acceptée</p>' : cv.etat === 30 ? '<p>Offre refusée</p>' : ''}${(cv.contre || []).map((x) => `<p>Ton offre : ${x},00 €</p>`).join('')}</section>
+${attente ? '<div id="boutons"><button data-testid="offer-accept">Accepter</button> <button data-testid="offer-decline">Refuser</button></div>' : ''}<button data-testid="make-offer">Faire une offre</button>
+<script>(function(){
+  const C = ${JSON.stringify({ conv: Number(mm[1]), tx: cv.tx, oid: cv.oid })};
+  const jeton = () => (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+  const ecrire = (m, u, b) => window.fetch(u, { method: m, credentials: 'include', headers: { 'content-type': 'application/json', 'x-csrf-token': jeton() }, body: b ? JSON.stringify(b) : undefined });
+  const fil = document.getElementById('fil'), dire = (t) => { const x = document.createElement('p'); x.textContent = t; fil.appendChild(x); };
+  const rep = (quoi) => async () => { const r = await ecrire('PUT', '/api/v2/transactions/' + C.tx + '/offer_requests/' + C.oid + '/' + quoi); if (r.ok) { const b = document.getElementById('boutons'); if (b) b.remove(); dire(quoi === 'accept' ? 'Offre acceptée' : 'Offre refusée'); } };
+  const a = document.querySelector('[data-testid=offer-accept]'), d = document.querySelector('[data-testid=offer-decline]');
+  if (a) a.onclick = rep('accept'); if (d) d.onclick = rep('reject');
+  document.querySelector('[data-testid=make-offer]').onclick = () => {
+    const dl = document.createElement('div'); dl.setAttribute('role', 'dialog'); dl.setAttribute('aria-modal', 'true');
+    dl.innerHTML = '<label>Prix <input name="price" inputmode="decimal"></label> <button data-testid="offer-submit">Proposer</button> <button data-testid="offer-close">Fermer</button>';
+    document.body.appendChild(dl);
+    dl.querySelector('[data-testid=offer-close]').onclick = () => dl.remove();
+    dl.querySelector('[data-testid=offer-submit]').onclick = async () => { const v = String(dl.querySelector('input').value || '').replace(',', '.'); const r = await ecrire('POST', '/api/v2/transactions/' + C.tx + '/offers', { offer: { price: v, currency: 'EUR' } }); if (r.ok) { dl.remove(); dire('Ton offre : ' + Number(v).toFixed(2).replace('.', ',') + ' €'); } };
+  };
+})();</script>` };
+  }
+  mm = /^\/items\/(\d+)(?:-[^/]*)?\/?$/.exec(p);
+  const c = uid && COMPTES[uid], a = c && mm && c.annonces.find((x) => String(x.id) === mm[1]);
+  if (a) {
+    const h = V.masquees[mm[1]] === true;
+    return { titre: a.titre, corps: `<h1>${a.titre}</h1><p>${M.st.prix[a.id]},00 €</p><button id="vis" data-testid="${h ? 'item-show' : 'item-hide'}">${h ? 'Afficher' : 'Masquer'}</button>
+<script>(function(){
+  const b = document.getElementById('vis'); let cache = ${h};
+  b.onclick = async () => { const r = await window.fetch('/api/v2/items/${a.id}/is_hidden', { method: 'PUT', credentials: 'include', headers: { 'content-type': 'application/json', 'x-csrf-token': (document.querySelector('meta[name="csrf-token"]') || {}).content || '' }, body: JSON.stringify({ is_hidden: !cache }) });
+    if (r.ok) { cache = !cache; b.textContent = cache ? 'Afficher' : 'Masquer'; b.setAttribute('data-testid', cache ? 'item-show' : 'item-hide'); } };
+})();</script>` };
   }
   return null;
 }
@@ -166,11 +241,12 @@ const publierMaintenant = (ctx) => dansSW(ctx, async () => {
 (async () => {
   if (!pw) { console.log('❌ Playwright introuvable'); process.exit(1); }
   const tls = certificat(TMP);
-  M = monde({ tls, port: PORT, dist: TMP, comptes: COMPTES, journal: [], vintedPlus });
+  M = monde({ tls, port: PORT, dist: TMP, comptes: COMPTES, journal: [], vintedPlus, pagePlus });
   M.USERS.set(U.email, { id: U.id, email: U.email, mdp: U.mdp });
   // Ce que la base du vendeur porte déjà (la visite de son dressing l'aurait rangé) : les N° de ses cartons.
   const numeros = {}; COMPTES[401].annonces.forEach((a, i) => { numeros[String(a.id)] = { numero: NUM(i), accountId: '401' }; });
-  M.st.tables.app_data.push({ id: 'main', owner: U.id, data: { capturedAt: new Date().toISOString(), vinted_annonce_numeros: numeros } });
+  // La garde anti double-vente que l'app publie (`vinted_offres_garde`) : l'annonce BASE+14 est vendue sur un autre site.
+  M.st.tables.app_data.push({ id: 'main', owner: U.id, data: { capturedAt: new Date().toISOString(), vinted_annonce_numeros: numeros, vinted_offres_garde: { v: 1, at: Date.now(), complet: true, items: [String(BASE + 14)] } } });
   try { await M.ecouter(); } catch (e) { console.log(`❌ le port ${PORT} est pris`); process.exit(1); }
   const EXT = path.join(TMP, 'ext'); fs.cpSync(EXT0, EXT, { recursive: true });
   ID = extId(EXT);
@@ -422,6 +498,74 @@ const publierMaintenant = (ctx) => dansSW(ctx, async () => {
       ditRaison(r2, /compte|autre/i, 'P : onglet sur un autre compte ⇒ refusé, dit');
       dit(ecritsVinted(t1).length === 0, 'P : rien n’est écrit');
       await vt.goto('https://www.vinted.fr/banc/connexion?uid=401'); await attendre(2000);
+    });
+
+    // ══ O. LES OFFRES : accepter, refuser, contre-offre (par la page, comme l'app le commande « à distance ») ═══════════
+    const geste = (ctx, g, args) => dansSW(ctx, async (x) => { try { return await distanceExecuter({ site: 'vinted', geste: x.g, compte: '401', args: x.args }, {}); } catch (e) { return { erreur: String(e && e.message || e) }; } }, { g, args });
+    const ecritsPage = (t0) => M.st.vinted.filter((e) => e.t >= t0 && e.m !== 'GET');
+    if (veut('O')) await cas('O1. accepter une offre (garde anti double-vente, prix vu)', async () => {
+      await lendemain(ctx); await tempsPasse(ctx);
+      const cv = CONVS[7001], t0 = Date.now();
+      const r = await geste(ctx, 'accepter', { tx: String(cv.tx), oid: String(cv.oid), conv: '7001', prix: 50, item: String(cv.item) });
+      const ecr = ecritsPage(t0);
+      dit(cv.etat === 20 && cv.repondu === 1, 'O1 : l’offre est acceptée chez Vinted, une fois', JSON.stringify({ r, etat: cv.etat, n: cv.repondu }).slice(0, 300));
+      dit(ecr.length === 1 && /offer_requests\/6601\/accept$/.test(ecr[0].p) && ecr[0].uid === '401' && !ecr[0].auth, 'O1 : UNE écriture, envoyée par la page, au nom du compte de l’onglet', JSON.stringify(ecr.map((e) => [e.m, e.p, e.uid, e.auth])));
+      dit(r && (r.etat === 'fait' || r.accepte === true || r.ok === true), 'O1 : la commande dit « fait »', JSON.stringify(r).slice(0, 300));
+      const t1 = Date.now();
+      const r2 = await geste(ctx, 'accepter', { tx: String(cv.tx), oid: String(cv.oid), conv: '7001', prix: 50, item: String(cv.item) });
+      dit(ecritsPage(t1).length === 0 && cv.repondu === 1, 'O1 : relancée, elle ne repart pas (l’offre n’attend plus)', JSON.stringify(r2).slice(0, 300));
+    });
+    if (veut('O')) await cas('O2. accepter une offre sur un article VENDU AILLEURS : jamais', async () => {
+      await tempsPasse(ctx);
+      const cv = CONVS[7004], t0 = Date.now();
+      const r = await geste(ctx, 'accepter', { tx: String(cv.tx), oid: String(cv.oid), conv: '7004', prix: 55, item: String(cv.item) });
+      dit(cv.etat === 10 && ecritsPage(t0).length === 0, 'O2 : rien ne part', JSON.stringify(ecritsPage(t0).map((e) => e.p)));
+      dit(r && /vendu|ailleurs/i.test(JSON.stringify(r)), 'O2 : la raison dit « déjà vendue sur un autre site »', JSON.stringify(r).slice(0, 300));
+    });
+    if (veut('O')) await cas('O3. refuser une offre', async () => {
+      await tempsPasse(ctx);
+      const cv = CONVS[7002], t0 = Date.now();
+      const r = await geste(ctx, 'refuser', { tx: String(cv.tx), oid: String(cv.oid), conv: '7002' });
+      const ecr = ecritsPage(t0);
+      dit(cv.etat === 30 && ecr.length === 1 && /offer_requests\/6602\/reject$/.test(ecr[0].p) && ecr[0].uid === '401', 'O3 : refusée chez Vinted, une écriture, au bon compte', JSON.stringify({ r, ecr: ecr.map((e) => e.p) }).slice(0, 300));
+    });
+    if (veut('O')) await cas('O4. contre-offre (SON prix, au-dessus du plancher)', async () => {
+      await tempsPasse(ctx);
+      const cv = CONVS[7003], t0 = Date.now();
+      const r = await geste(ctx, 'contreOffre', { tx: String(cv.tx), oid: String(cv.oid), conv: '7003', prix: 58, vuC: 4000, itemId: String(cv.item) });
+      const ecr = ecritsPage(t0);
+      dit(ecr.length === 1 && /transactions\/8803\/offers$/.test(ecr[0].p) && ecr[0].uid === '401' && (cv.contre || [])[0] === 58, 'O4 : SA contre-offre de 58 € envoyée par la page, une fois, au bon compte', JSON.stringify({ r, ecr: ecr.map((e) => e.p + ' ' + e.corps), contre: cv.contre }).slice(0, 400));
+      dit(r && (r.etat === 'fait' || r.ok === true || r.accepte === true), 'O4 : « fait » (l’offre vue dans le fil)', JSON.stringify(r).slice(0, 300));
+    });
+    if (veut('O')) await cas('O5. une offre sous un autre compte dans l’onglet', async () => {
+      await vt.goto('https://www.vinted.fr/banc/connexion?uid=402'); await attendre(2000);
+      const cv = CONVS[7003], t0 = Date.now();
+      const r = await geste(ctx, 'contreOffre', { tx: String(cv.tx), oid: String(cv.oid), conv: '7003', prix: 57, vuC: 4000, itemId: String(cv.item) });
+      dit(ecritsPage(t0).length === 0, 'O5 : rien ne part', JSON.stringify(ecritsPage(t0).map((e) => e.p + ' ' + e.uid)));
+      dit(r && /compte/i.test(JSON.stringify(r)), 'O5 : la raison dit le compte', JSON.stringify(r).slice(0, 300));
+      await vt.goto('https://www.vinted.fr/banc/connexion?uid=401'); await attendre(2000);
+    });
+
+    // ══ M. MASQUER / AFFICHER (geste appris de SA main, par la page de l'annonce) ══════════════════════════════════
+    if (veut('M')) await cas('M. masquer puis afficher une annonce', async () => {
+      await lendemain(ctx); await tempsPasse(ctx);
+      const id = BASE + 11, t0 = Date.now();
+      const r0 = await geste(ctx, 'masquer', { id: String(id) });
+      dit(ecritsPage(t0).length === 0 && /appris|toi-même|une fois/i.test(JSON.stringify(r0)), 'M : pas encore appris ⇒ rien ne part, la raison dit de le faire une fois à la main', JSON.stringify(r0).slice(0, 300));
+      // Il masque une annonce lui-même une fois (VRM range la forme du geste) :
+      M.st.tables.app_data.push({ id: 'harvest_401_wreq_api_v2_items_id_is_hidden', owner: U.id, data: { method: 'PUT', path: '/api/v2/items/' + (BASE + 10) + '/is_hidden', body: '{"is_hidden":true}', capturedAt: new Date().toISOString() } });
+      await tempsPasse(ctx);
+      const t1 = Date.now();
+      const r1 = await geste(ctx, 'masquer', { id: String(id) });
+      const e1 = ecritsPage(t1);
+      dit(V.masquees[id] === true && e1.length === 1 && e1[0].m === 'PUT' && e1[0].p === `/api/v2/items/${id}/is_hidden` && e1[0].uid === '401' && !e1[0].auth, 'M : masquée chez Vinted, UNE écriture par la page, au bon compte', JSON.stringify({ r1, e1: e1.map((e) => [e.m, e.p, e.uid]) }).slice(0, 300));
+      await tempsPasse(ctx);
+      const t2 = Date.now();
+      const r2 = await geste(ctx, 'afficher', { id: String(id) });
+      dit(V.masquees[id] === false && ecritsPage(t2).length === 1, 'M : puis ré-affichée (réversible)', JSON.stringify(r2).slice(0, 300));
+      const t3 = Date.now();
+      const r3 = await geste(ctx, 'masquer', { id: String(BASE + 500) });
+      dit(ecritsPage(t3).length === 0, 'M : l’annonce d’un AUTRE compte ⇒ rien ne part', JSON.stringify(r3).slice(0, 300));
     });
 
     // ══ Z. ERREURS ══════════════════════════════════════════════════════════════
