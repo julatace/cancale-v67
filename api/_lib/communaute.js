@@ -31,6 +31,7 @@
 //   POST { action: 'accomp-…' }               (025 — les groupes d'accompagnement :
 //                                               api/_lib/accompagnement.js)
 //   POST { action: 'pro-…' }                  (051 — groupes pro : api/_lib/groupesPro.js)
+//   POST { action: 'partage-…' }              (070 — partage avec le propriétaire : api/_lib/groupe-partage.js)
 //   POST { action: 'form-…' }                 (032 — l'espace formateur :
 //                                               api/_lib/formateur.js)
 // TROIS ÉTATS, JAMAIS DEUX :
@@ -51,6 +52,7 @@ export const MESSAGES_RETIRES_TEXTE = 'Les messages se font sur Discord : VRM n�
 import { routeFormateur, effacerFormateur } from './formateur.js';
 import { routeDemandeDiscord, effacerDemandesDiscord } from './demande-discord.js';
 import { routeGroupesPro, effacerGroupesPro } from './groupesPro.js';
+import { routeGroupePartage } from './groupe-partage.js';   // (19 déc.) partage avec le propriétaire du groupe (brouillon 070)
 import { discordConfigure, lirePreuve } from './discord.js';
 import {lireIdentiteDiscord,signerAvatarPublic,avatarPublicVerifie,ajouterAvatars,urlAvatarDiscord,signerIdDiscord} from './avatar-discord.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
@@ -267,6 +269,8 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
   if (action.startsWith('form-')) return routeFormateur(req, res, { corps, qui, action });
   // (1er déc.) Les groupes « pro » (051) : rôles, règles, membres paginés, classement, analyses.
   if (action.startsWith('pro-')) return routeGroupesPro(req, res, { corps, qui, action });
+  // (19 déc.) « Tu autorises VRM à partager tes ventes et tes achats avec le propriétaire ? » (070).
+  if (action.startsWith('partage-')) return routeGroupePartage(req, res, { corps, qui, action, utilisateur });
   if (action === 'ville') {
     const g = await geocoderVille({ q: corps.q, lat: corps.lat, lon: corps.lon });
     if (!g.ok) return dire(503, { ok: false, erreur: 'geocodage', message: "Je n'ai pas pu chercher la ville (le service de carte ne répond pas). Réessaie dans un instant." });

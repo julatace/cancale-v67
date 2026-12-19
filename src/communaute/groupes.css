@@ -461,3 +461,158 @@
 .gp-intervalle { position: relative; width: 96px; height: 8px; border-radius: 4px; background: var(--gp-carte-2); }
 .gp-intervalle::before { content: ''; position: absolute; top: 2px; height: 4px; left: calc(var(--a) * 100%); width: calc((var(--b) - var(--a)) * 100%); border-radius: 2px; background: var(--gp-encre-3); }
 .gp-intervalle span { position: absolute; top: -1px; left: calc(var(--m) * 100% - 5px); width: 10px; height: 10px; border-radius: 999px; background: var(--gp-encre); border: 2px solid var(--gp-carte); box-sizing: border-box; }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   PARTAGE AVEC LE PROPRIÉTAIRE DU GROUPE (19 déc. 2026, brouillon 070) — `pgp-*`
+   La feuille du consentement, la carte du membre, le « Suivi » du propriétaire, le
+   bloc « Progression » (aussi « Ma progression » dans Statistiques). Style « Mes
+   chiffres » : le grand chiffre, des cases égales, une profondeur douce (dégradé de
+   la surface vers le fond, ombre de carte). Jetons --gp-* / --n-* seulement ; vert =
+   hausse seule ; aucun orange, ambre, violet ni bleu ; rouge jamais. Cibles 44 px.
+   ════════════════════════════════════════════════════════════════════════════ */
+.pgp-ma, .pgp-voile, .pgp-suivi, .pgp-carte, .pgp-prog {
+  --pgp-surface: linear-gradient(180deg, var(--gp-carte) 0%, color-mix(in srgb, var(--gp-carte) 86%, var(--gp-fond)) 100%);
+  --pgp-ombre: var(--n-ombre-carte, 0 1px 2px rgb(0 0 0 / .05), 0 6px 18px -10px rgb(0 0 0 / .18));
+  --pgp-hausse: var(--n-vert, #17744A);
+}
+.pgp-ma { margin: 24px 0 8px; color: var(--gp-encre); }
+.pgp-ma-tete, .pgp-suivi-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.pgp-ma-tete h3 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.pgp-lab { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--gp-encre-2); letter-spacing: .005em; }
+.pgp-note { margin: 12px 0 0; font-size: 13px; line-height: 1.45; color: var(--gp-encre-2); }
+.pgp-compte { font-variant-numeric: tabular-nums; color: var(--gp-encre-3); font-weight: 600; margin-left: 4px; }
+.pgp-ic { flex: 0 0 auto; }
+.pgp-os { display: block; height: 16px; border-radius: 8px; background: var(--gp-carte-2); margin: 10px 0; }
+.pgp-os-grand { height: 120px; border-radius: 16px; }
+
+/* ── La feuille du consentement ── */
+.pgp-feuille { width: min(560px, 100%); }
+.pgp-feuille-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 6px 20px; }
+.pgp-feuille-tete h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; outline: none; overflow-wrap: anywhere; }
+.pgp-corps { padding: 4px 16px 20px; }
+.pgp-heros { position: relative; margin: 0 0 16px; padding: 22px 20px 20px; border-radius: 20px; text-align: center; overflow: hidden;
+  background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--gp-encre) 7%, var(--gp-carte)) 0%, var(--gp-carte) 62%), var(--gp-carte);
+  border: 1px solid var(--gp-bord); box-shadow: var(--pgp-ombre); }
+.pgp-duo { display: flex; align-items: center; justify-content: center; margin: 0 0 14px; }
+.pgp-avatar { flex: 0 0 auto; width: 52px; height: 52px; border-radius: 999px; display: grid; place-items: center; font-size: 17px; font-weight: 700; letter-spacing: .02em;
+  color: var(--gp-sur-plein); background: linear-gradient(160deg, color-mix(in srgb, var(--gp-plein) 82%, var(--gp-fond)) 0%, var(--gp-plein) 100%);
+  box-shadow: 0 0 0 3px var(--gp-carte), 0 6px 16px -8px rgb(0 0 0 / .45); }
+.pgp-avatar.is-moi { background: var(--gp-carte-2); color: var(--gp-encre); font-size: 13px; }
+.pgp-avatar.is-petit { width: 40px; height: 40px; font-size: 14px; box-shadow: none; }
+.pgp-avatar.is-eteint { background: var(--gp-carte-2); color: var(--gp-encre-3); }
+.pgp-lien-duo { width: 44px; height: 2px; margin: 0 -2px; background: repeating-linear-gradient(90deg, var(--gp-encre-3) 0 4px, transparent 4px 8px); opacity: .7; }
+.pgp-heros-sur { margin: 0; font-size: 13px; font-weight: 600; color: var(--gp-encre-2); }
+.pgp-question { margin: 6px auto 0; max-width: 30ch; font-size: 19px; line-height: 1.3; font-weight: 700; letter-spacing: -.015em; color: var(--gp-encre); text-wrap: balance; }
+.pgp-colonnes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 10px; }
+@media (max-width: 359px) { .pgp-colonnes { grid-template-columns: 1fr; } }
+.pgp-bloc { border-radius: 16px; padding: 14px 14px 12px; background: var(--pgp-surface); border: 1px solid var(--gp-bord); box-shadow: var(--pgp-ombre); }
+.pgp-bloc .pgp-lab { margin-bottom: 8px; }
+.pgp-liste-faits { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.pgp-liste-faits li { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.3; color: var(--gp-encre); }
+.pgp-bloc.is-oui .pgp-ic { color: var(--pgp-hausse); }
+.pgp-bloc.is-non .pgp-ic { color: var(--gp-encre-3); }
+.pgp-bloc.is-non li { color: var(--gp-encre-2); }
+.pgp-bloc-reglages { padding: 0; overflow: hidden; }
+.vrm-communaute .pgp-rangee, .pgp-voile .pgp-rangee { width: 100%; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: transparent; border: 0; border-radius: 0;
+  color: var(--gp-encre); text-align: left; font: inherit; cursor: pointer; transition: background-color .15s ease; }
+.pgp-rangee:active { background: var(--gp-carte-2); }
+.pgp-rangee:focus-visible { outline: 2px solid var(--gp-encre); outline-offset: -2px; }
+.pgp-rangee-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--gp-carte-2); color: var(--gp-encre); flex: 0 0 auto; }
+.pgp-rangee-texte { flex: 1 1 auto; min-width: 0; }
+.pgp-rangee-texte b { display: block; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pgp-rangee-texte small { display: block; margin-top: 2px; font-size: 13px; color: var(--gp-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pgp-bloc-reglages .pgp-rangee-texte small { white-space: normal; }
+.pgp-rangee-fin { flex: 0 0 auto; font-size: 14px; font-weight: 600; color: var(--gp-encre); }
+.pgp-reglages { padding: 4px 14px 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; border-top: 1px solid var(--gp-bord); padding-top: 14px; }
+.pgp-groupe-ctl .pgp-lab { margin-bottom: 8px; }
+.pgp-segments { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: var(--gp-carte-2); }
+.pgp-segments.is-petit { display: inline-grid; grid-template-columns: auto auto; }
+.vrm-communaute .pgp-seg, .pgp-voile .pgp-seg { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 44px; padding: 6px 10px; border-radius: 9px; border: 0; background: transparent; color: var(--gp-encre-2); font: inherit; text-align: center; cursor: pointer;
+  transition: background-color .18s var(--gp-ease), color .18s ease, box-shadow .18s ease; }
+.pgp-seg b { display: block; font-size: 14px; font-weight: 600; }
+.pgp-seg small { display: block; font-size: 12px; margin-top: 1px; opacity: .85; }
+.pgp-seg.is-pris { background: var(--gp-carte); color: var(--gp-encre); box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 2px 8px -4px rgb(0 0 0 / .18); }
+.pgp-segments.is-petit .pgp-seg { min-height: 44px; padding: 0 16px; }
+.pgp-seg:focus-visible, .pgp-puce:focus-visible { outline: 2px solid var(--gp-encre); outline-offset: 2px; }
+.pgp-puces { display: flex; flex-wrap: wrap; gap: 8px; }
+.vrm-communaute .pgp-puce, .pgp-voile .pgp-puce { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--gp-bord-ctl);
+  background: var(--gp-carte); color: var(--gp-encre); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; transition: transform .12s var(--gp-ease), background-color .15s ease; }
+.pgp-puce:active { transform: scale(.97); }
+.pgp-puce.is-pris { background: var(--gp-carte-2); color: var(--gp-encre); border-color: var(--gp-encre-2); box-shadow: inset 0 1px 2px rgb(0 0 0 / .22); }
+.pgp-puce.is-pris svg { opacity: .8; }
+.pgp-cap { text-transform: capitalize; }
+.pgp-ajout { display: flex; gap: 8px; margin-top: 10px; }
+.pgp-ajout input { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--gp-bord-ctl); background: var(--gp-carte); color: var(--gp-encre); font: inherit; font-size: 16px; }
+.pgp-apercu { margin: 12px 2px 0; font-size: 14px; color: var(--gp-encre); font-variant-numeric: tabular-nums; }
+.pgp-pied { padding-top: 12px; }
+.pgp-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.vrm-communaute .pgp-choix, .pgp-voile .pgp-choix { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; border-radius: 14px; font-size: 16px; font-weight: 650;
+  background: var(--pgp-surface, var(--gp-carte)); color: var(--gp-encre); border: 1px solid var(--gp-bord-ctl); box-shadow: var(--n-ombre-xs, 0 1px 2px rgb(0 0 0 / .05)); }
+.pgp-choix:active:not(:disabled) { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .pgp-choix:active:not(:disabled), .pgp-puce:active { transform: none; } }
+
+/* ── La carte du membre (page du groupe) ── */
+.pgp-carte { margin: 16px 0; padding: 14px; border-radius: 18px; background: var(--pgp-surface); border: 1px solid var(--gp-bord); box-shadow: var(--pgp-ombre); }
+.pgp-carte-tete { display: flex; align-items: center; gap: 12px; }
+.pgp-carte-texte { flex: 1 1 auto; min-width: 0; }
+.pgp-carte-texte h3 { margin: 0; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.pgp-carte-texte p { margin: 2px 0 0; font-size: 13px; color: var(--gp-encre-2); }
+.pgp-etat { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--gp-carte-2); color: var(--gp-encre-2); }
+.pgp-etat i { width: 7px; height: 7px; border-radius: 999px; background: var(--gp-encre-3); }
+.pgp-etat.is-oui { background: var(--n-vert-fond, var(--gp-carte-2)); color: var(--gp-encre); }
+.pgp-etat.is-oui i { background: var(--pgp-hausse); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pgp-hausse) 22%, transparent); }
+.pgp-carte-gestes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.pgp-carte-gestes .gp-btn:only-child { grid-column: 1 / -1; }
+
+/* ── La progression (le style « Mes chiffres ») ── */
+.pgp-prog-heros { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: end; padding: 18px; border-radius: 20px; margin: 0 0 10px;
+  background: radial-gradient(140% 120% at 0% 0%, color-mix(in srgb, var(--gp-encre) 6%, var(--gp-carte)) 0%, var(--gp-carte) 55%), var(--gp-carte);
+  border: 1px solid var(--gp-bord); box-shadow: var(--pgp-ombre); }
+.pgp-prog-lib { margin: 0; font-size: 13px; font-weight: 600; color: var(--gp-encre-2); }
+.pgp-prog-chiffre { margin: 4px 0 6px; font-size: 34px; line-height: 1.05; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--gp-encre); white-space: nowrap; }
+.pgp-au-moins { display: block; font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--gp-encre-2); margin-bottom: 2px; }
+.pgp-prog-sous { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--gp-encre-2); }
+.pgp-tend { display: inline-flex; align-items: center; gap: 2px; padding: 2px 7px 2px 4px; border-radius: 999px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: var(--gp-carte-2); color: var(--gp-encre-2); white-space: nowrap; }
+.pgp-tend .pgp-ic { width: 14px; height: 14px; }
+.pgp-tend.is-haut { color: var(--pgp-hausse); background: var(--n-vert-fond, var(--gp-carte-2)); }
+.pgp-tend.is-nul { padding: 2px 8px; font-weight: 600; }
+.pgp-barres { display: flex; align-items: flex-end; gap: 5px; height: 84px; }
+.pgp-barre { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; width: 18px; height: 100%; }
+.pgp-barre i { display: block; width: 100%; border-radius: 6px 6px 3px 3px; background: color-mix(in srgb, var(--gp-encre) 18%, var(--gp-carte)); transition: height .32s var(--gp-ease); }
+.pgp-barre.is-cours i { background: linear-gradient(180deg, color-mix(in srgb, var(--pgp-hausse) 78%, var(--gp-carte)) 0%, var(--pgp-hausse) 100%); }
+.pgp-barre.is-nul i { background: var(--gp-carte-2); }
+.pgp-barre span { font-size: 10px; color: var(--gp-encre-3); white-space: nowrap; text-transform: lowercase; }
+@media (prefers-reduced-motion: reduce) { .pgp-barre i { transition: none; } }
+.pgp-cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 760px) { .pgp-cases { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pgp-case { display: flex; flex-direction: column; gap: 4px; min-height: 96px; padding: 12px 14px; border-radius: 16px; background: var(--pgp-surface); border: 1px solid var(--gp-bord); box-shadow: var(--pgp-ombre); }
+.pgp-case-lib { font-size: 13px; font-weight: 600; color: var(--gp-encre-2); }
+.pgp-case-val { font-size: 22px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--gp-encre); overflow-wrap: anywhere; }
+.pgp-case-val.is-nul { color: var(--gp-encre-3); }
+.pgp-case-bas { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 22px; }
+.pgp-case-bas small { font-size: 12px; color: var(--gp-encre-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Le « Suivi » du propriétaire ── */
+.pgp-suivi-bande { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 4px 0 20px; }
+.pgp-kpi { padding: 12px; border-radius: 16px; background: var(--pgp-surface); border: 1px solid var(--gp-bord); box-shadow: var(--pgp-ombre); min-width: 0; }
+.pgp-kpi span { display: block; font-size: 12px; font-weight: 600; color: var(--gp-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pgp-kpi b { display: block; margin-top: 4px; font-size: 22px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pgp-kpi b small { font-size: 14px; font-weight: 600; color: var(--gp-encre-3); }
+.pgp-liste { list-style: none; margin: 0; padding: 0; border-radius: 16px; background: var(--gp-carte); border: 1px solid var(--gp-bord); box-shadow: var(--pgp-ombre); overflow: hidden; }
+.pgp-liste > li { position: relative; }
+.pgp-liste > li + li::before { content: ''; position: absolute; top: 0; left: 66px; right: 0; border-top: 1px solid var(--gp-bord); pointer-events: none; }
+.pgp-ligne + .pgp-ligne::before { left: 14px !important; }
+.pgp-pas { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px; }
+.pgp-pas .pgp-rangee-texte b { color: var(--gp-encre-2); font-weight: 500; }
+.pgp-membres .pgp-tend { margin-left: auto; }
+.pgp-ligne { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 14px; }
+.pgp-ligne-texte { flex: 1 1 auto; min-width: 0; }
+.pgp-ligne-texte b { display: block; font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pgp-ligne-texte small { display: block; font-size: 12px; color: var(--gp-encre-2); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pgp-ligne-val { flex: 0 0 auto; text-align: right; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pgp-ligne-val small { display: block; font-size: 12px; font-weight: 400; color: var(--gp-encre-2); }
+.pgp-section { margin-top: 20px; }
+.pgp-fiche-tete { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
+.pgp-fiche-tete p { flex: 1 1 auto; margin: 0; font-size: 13px; color: var(--gp-encre-2); }
+.pgp-pages { display: flex; justify-content: space-between; gap: 10px; margin-top: 12px; }

@@ -29,7 +29,7 @@ import { recuPublieEntre, valeurObjectif, valeurObjectifMois } from '../design/c
 import { TYPES_OBJECTIF, estEuros, lireSaisieObjectif, objectifAEnregistrer, progressionObjectif, phraseResteObjectif, resteObjectif, rythmeObjectif, phraseRythme, moisPleinsAvant, objectifDuMoisYm } from '../objectifMois.js';
 import { PropositionObjectif, BilanObjectif, bilanObjectif } from '../design/CarteStats.jsx';
 import { NOM_BENEFICE, NOM_BENEFICE_BRUT, chiffreBenefice, chiffreBrut } from '../beneficeNoms.js';
-import { STUDIO_BASE, AUTH, FermeAuRetour, Bouton, SheetShell, save, C, Card, DEMANDE_SAISIE_PRIX, FraicheurAnnonces, Icon, LAYOUT, LiveStatsCarte, MOIS_COURTS, PeriodePicker, Pourquoi, REGLES_CARTE, RepartitionsVentes, SUPABASE_URL, ScreenHead, Segmente, StatBox, aPayerUrssaf, beneficeDesJours, beneficeDuMoisPub, bilanLignes, caEbayPayees, classifyOrderStatus, clesVenteStats, commandeEbayEngagee, compteEcarte, dateLocaleISO, dateMiseEnLigneMs, demanderVue, fmt, isCloudReady, lbcAnnulee, lbcFinalisee, lireBeneficeJours, lireComptaSynchro, lireExtrasRepartition, lireReleveVentes, lireTout, load, montantCommande, netApresUrssafDe, nonCompteesDe, onCloudReady, phraseNonComptees, recuAvecADater, sbAuth, tauxUrssaf, useBeneficeCalcul, useExcluAutre, useLigneSynchro, useLigneUrssaf, useObjectifMois, useRegimeFiscal, useSourcesCarte, useVentesCoque, ymCourant, lireDatesLbc, avecDatesLbc, montantRecuEbay, useSansCompte, chargeAbonnement } from '../App.jsx';
+import { STUDIO_BASE, AUTH, FermeAuRetour, Bouton, SheetShell, save, C, Card, DEMANDE_SAISIE_PRIX, FraicheurAnnonces, Icon, LAYOUT, LiveStatsCarte, MOIS_COURTS, PeriodePicker, Pourquoi, REGLES_CARTE, RepartitionsVentes, SUPABASE_URL, ScreenHead, Segmente, StatBox, aPayerUrssaf, beneficeDesJours, beneficeDuMoisPub, bilanLignes, caEbayPayees, classifyOrderStatus, clesVenteStats, commandeEbayEngagee, compteEcarte, dateLocaleISO, dateMiseEnLigneMs, demanderVue, fmt, isCloudReady, lbcAnnulee, lbcFinalisee, lireBeneficeJours, lireComptaSynchro, lireExtrasRepartition, lireReleveVentes, lireTout, load, montantCommande, netApresUrssafDe, nonCompteesDe, onCloudReady, phraseNonComptees, recuAvecADater, sbAuth, tauxUrssaf, useBeneficeCalcul, useExcluAutre, useLigneSynchro, useLigneUrssaf, useObjectifMois, useRegimeFiscal, useSourcesCarte, useVentesCoque, ymCourant, lireDatesLbc, avecDatesLbc, montantRecuEbay, useSansCompte, chargeAbonnement, RELIER_VENTES } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 import { notesParCompte } from '../notesRecues.js';
@@ -56,6 +56,38 @@ import QuoiRacheter from "../design/QuoiRacheter.jsx";
 import SourcesAchats from "../SourcesAchats.jsx";
 import { lazySur } from '../chargementSur.js';
 const RentabiliteSources = lazySur(() => import('../RentabiliteSources.jsx'));   // (9 déc., lot message-vente-source) bénéfice par source d'achat
+import { useJournalRepub } from '../HistoriqueRepub.jsx';
+import { lireVitesse } from '../vitesseEnvoi.js';
+// (19 déc., lot stats-vendeur) « MES CHIFFRES » — la page des statistiques du vendeur, tous sites (src/natif/ecrans/StatsVendeur.jsx,
+// règles src/statsVendeur.js). Chargée au premier toucher. Elle reçoit les lignes du relevé (`useReleveStats`, les mêmes que cet
+// écran), l'objectif du mois (LE réglage `useObjectifMois` et LA valeur `valeurObjectif` de la carte — aucune seconde somme), le
+// journal des republications, les départs publiés (`vrm_vitesse_envoi`) et « Relier » (`RELIER_VENTES.de`, la feuille de Ventes).
+const MesChiffresPage = lazySur(() => import('../natif/ecrans/StatsVendeur.jsx'));
+const SITE_RELIER = { Vinted: 'vinted', Leboncoin: 'leboncoin', eBay: 'ebay', Vestiaire: 'vestiaire' };
+function MesChiffresOuvert({ onFermer, R, liveStats, onGo }) {
+  const [obj, poser, brut] = useObjectifMois();
+  const liveCoque = React.useContext(LiveStatsCarte);
+  const sources = useSourcesCarte(liveStats || liveCoque);
+  const owner = (AUTH.user && AUTH.user.id) || '';
+  const repub = useJournalRepub(true);
+  const vitesse = React.useMemo(() => lireVitesse(owner), [owner]);
+  const x = obj ? valeurObjectif(obj, sources, REGLES_CARTE) : null;
+  const objectif = React.useMemo(() => ({ obj, poser, brut, x }), [obj, poser, brut, x]);
+  const outils = React.useMemo(() => ({ lireTout, owner, repub,
+    // « Relier » : la feuille de liaison de Ventes sur CETTE vente (par son identité) ; sans elle, la saisie des prix d'achat.
+    relier: (a) => {
+      let r = null;
+      try { r = typeof RELIER_VENTES.de === 'function' ? RELIER_VENTES.de(a.plateforme === 'Vinted' ? a.id : { site: SITE_RELIER[a.plateforme] || '', id: a.id, num: a.numero || '', titre: a.titre || '' }) : null; } catch (_) { r = null; }
+      if (r && typeof r.ouvrir === 'function') return r.ouvrir;
+      return () => { onFermer(); DEMANDE_SAISIE_PRIX.on = true; if (onGo) onGo('vinted_annonces'); };
+    } }), [owner, repub, onFermer, onGo]);
+  return <MesChiffresPage ouverte onFermer={onFermer} lignes={R.lignes} releve={R.releve} extras={R.extras} stock={R.stock} benef={R.benef}
+    objectif={objectif} vitesse={vitesse} outils={outils} onGo={onGo}/>;
+}
+function MesChiffresPorte({ ouvert, onFermer, R, liveStats, onGo }) {
+  if (!ouvert) return null;
+  return <React.Suspense fallback={null}><MesChiffresOuvert onFermer={onFermer} R={R} liveStats={liveStats} onGo={onGo}/></React.Suspense>;
+}
 import MeilleuresSources from "../MeilleuresSources.jsx";
 import MargePlateforme from "../MargePlateforme.jsx";   // (10 nov., lot I) marge par plateforme — un bloc isolé
 import VitesseEnvoi from "../VitesseEnvoi.jsx";
@@ -86,6 +118,7 @@ import { useOrdinateur, Feuille as NFeuilleSt } from '../natif/index.js';   // (
 import ComptesVinted from '../ComptesVinted.jsx';
 import { EcartPuce, JaugeCouverture, EvolutionCarte, RepartitionCarte } from '../natif/ecrans/StatsPanorama.jsx';   // (1er déc.) « plus visuel »
 import { serieEvolution, repartitionSites, ecartSur, GRAINS } from '../statsPanorama.js';   // (13 nov., lot 36-27) « Tes comptes Vinted » sur 30 j / 90 j / année
+const MaProgressionParesseuse = React.lazy(() => import('../communaute/PartageGroupe.jsx').then((m) => ({ default: m.MaProgression })));
 
 // ⟦← App.jsx #6⟧
 // « Annonces en ligne » : UNE règle d'écriture pour chaque écran qui la montre
@@ -1940,6 +1973,14 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   const maintenant = React.useMemo(() => Date.now(), [periode, liveStats]); // eslint-disable-line react-hooks/exhaustive-deps
   const b = React.useMemo(() => bornesPeriode(periode, maintenant), [periode, maintenant]);
   const { releve, stock, benef, extras: extrasLu, lignes, autres } = useReleveStats();
+  // (19 déc., lot stats-vendeur) « Mes chiffres » : la page s'ouvre par-dessus (téléphone : « Aller plus loin » ; ordinateur : la rangée du haut).
+  const [mesChiffres, setMesChiffres] = React.useState(false);
+  const fermerMesChiffres = React.useCallback(() => setMesChiffres(false), []);
+  const RMC = { releve, stock, benef, extras: extrasLu, lignes };
+  // (19 déc., brouillon 070) « Ma progression » : la même règle que ce que voit le propriétaire d'un groupe (src/communaute/PartageGroupe.jsx).
+  const maProgression = <React.Suspense fallback={null}><MaProgressionParesseuse /></React.Suspense>;
+  React.useEffect(() => { if (Array.isArray(lignes)) import('../communaute/partageGroupe.js').then((m) => m.noterReleveProgression(lignes)).catch(() => {}); }, [lignes]);
+  const porteMesChiffres = <MesChiffresPorte ouvert={mesChiffres} onFermer={fermerMesChiffres} R={RMC} liveStats={liveStats} onGo={onGo}/>;
   // (22 nov., chasse P2-5) « Je lis les dates de mise en ligne… » finit : sans réponse après 10 s ⇒ pas su (« n'ont pas pu être lues »).
   const extras = useLectureBornee(extrasLu);
   const { ventes: ventesCoque } = useVentesCoque();
@@ -2271,12 +2312,17 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
     const rapides4 = C4 ? (C4.classes || []).map(versRapide) : !lignes ? (releve ? undefined : null) : extras === undefined ? undefined : null;
     const comptes4 = vendu === undefined ? undefined : !Array.isArray(comptes) ? null
       : { liste: comptes.map((c) => ({ k: c.k, nom: c.nom, site: c.site || '', n: c.n, eur: c.eur })), meilleur: meilleurCompte };
-    return <StatsQuestions S={{ ...v4, periode: b.type, eur: (x) => (Math.abs(x) >= 100 ? fmt(Math.round(x)).replace(/[,.]00(?=\D*$)/, '') : fmt(x)),
+    return <>{porteMesChiffres}<StatsQuestions S={{ ...v4, mesChiffres: () => setMesChiffres(true), periode: b.type, eur: (x) => (Math.abs(x) >= 100 ? fmt(Math.round(x)).replace(/[,.]00(?=\D*$)/, '') : fmt(x)),
       vendu: vendu4, batons: batons4, benefice: benef4, marge: marge4, delai: delai4, rapides: rapides4, rapidesTout: C4tout ? (C4tout.classes || []).map(versRapide) : null,
-      sites: repartition, comptes: comptes4 }}/>;
+      sites: repartition, comptes: comptes4 }}/>{maProgression}</>;
   }
   return (
     <div className="vrm-stats-vitrine" data-sv-periode={b.type} data-sv-de={b.de} data-sv-a={b.a}>
+      {porteMesChiffres}
+      <button type="button" className="svd-entree" onClick={() => setMesChiffres(true)} data-svd-entree="">
+        <span className="svd-entree-txt"><b>{tr('svd.entree')}</b><span>{tr('svd.entreeSous')}</span></span>
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      </button>
       {sansPanorama ? null : <div className="vrm-sv-sous-titre" data-sv-sous-titre="">{titrePeriodeStats(b)}{auMemePoint ? <span className="vrm-sv-note"> {tr('stats.memeJour')}</span> : null}</div>}
       {/* (1er déc., Julien : « fais de meilleures stats, je veux que tout soit plus visuel ») LE PANORAMA : les deux
           chiffres de la période en grand (écart en puce, couverture en jauge), l'évolution, puis les trois autres tuiles
@@ -2438,6 +2484,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
           return carte('sv-boost', tr('stats.boostRentable'), droite, corps, { 'data-sv-carte': 'boost', 'data-sv-etat': etat, 'data-sv-boostees': C2 ? C2.b : '', 'data-sv-autres': C2 ? C2.nb : '' });
         })()}
       </div>
+      {maProgression}
       {/* (21 nov., ext. 5.429) « Boosts du mois » : chaque boost relevé par l'extension, pendant contre la même durée avant. */}
       {boostsMois ? <BoostsDuMois base={STUDIO_BASE} {...boostsMois}/> : null}
       <AnnulationsEtNotes b={b} panelOff={panelOff} autres={autresAnnul} sansNotes={sansVintedStats}/>

@@ -32525,6 +32525,11 @@ function AppCoeur() {
   React.useEffect(()=>{ let fin=null, mort=false;
     import("./communaute/groupesPro.js").then(m=>{ if(!mort) fin=m.ecouterPartagePro(enTeteSession); }).catch(()=>{});
     return ()=>{ mort=true; if(typeof fin==="function") fin(); }; },[]);
+  // (19 déc., brouillon 070) Partage avec le propriétaire d'un groupe : SES ventes et achats repartent quand ils changent,
+  // seulement s'il a touché « Autoriser » quelque part (la base refuse sinon). Chargé à part, comme les groupes pro.
+  React.useEffect(()=>{ let fin=null, mort=false;
+    import("./communaute/partageGroupe.js").then(m=>{ if(!mort) fin=m.ecouterPartageGroupe(enTeteSession); }).catch(()=>{});
+    return ()=>{ mort=true; if(typeof fin==="function") fin(); }; },[]);
   // ── LE JOURNAL DES PLANTAGES PART DANS SA BASE (src/plantages.js) ──────────
   // AppCoeur ne monte qu'avec une session : c'est ici seulement qu'on peut
   // écrire AU NOM du vendeur (RLS). Une écriture non confirmée reste en file et
