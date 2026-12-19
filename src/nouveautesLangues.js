@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'sans-doublons': {
+    en: ['Each action in one place', 'Duplicate buttons are gone from the screens.'],
+    es: ['Cada acción en un solo lugar', 'Los botones repetidos han desaparecido.'],
+    it: ['Ogni azione in un solo posto', 'I pulsanti doppi sono spariti dalle schermate.'],
+    de: ['Jede Aktion an einem Ort', 'Doppelte Schaltflächen sind verschwunden.'],
+  },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],
     es: ['Estados en una línea, igual en todas partes', 'Anuncios, Ventas y Compras: cada estado con su número.'],

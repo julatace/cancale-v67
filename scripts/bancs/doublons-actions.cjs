@@ -59,6 +59,7 @@ const ADMIS = [
   { quoi: 'D1', motif: /^nom:(copier|copy)$/, raison: 'copier : un par valeur copiée (le code, le n° de suivi…), chacun copie SA valeur' },
   { quoi: 'D2', motif: /^chiffre:0,00€$/, raison: 'deux indicateurs à zéro (CA et bénéfice d’un jour sans vente) : ce n’est pas la même information écrite deux fois' },
   { quoi: 'D1', motif: /^nom:creer facture ~ creer facture recue$/, raison: '« Créer une facture » (de vente, à l’acheteur) et « Ajouter une facture reçue » (d’achat, d’un fournisseur) : deux objets différents, pas le même geste' },
+  { quoi: 'D5', motif: /^texte:Rouvre cet écran dans un instant\.$/, raison: 'deux lectures DIFFÉRENTES en panne (partenaires, parrainage) : chacune dit SA panne sous SON titre, jamais une phrase recopiée' },
   { quoi: 'D1', motif: /^nom:(modifier|changer)$/, raison: '« Modifier » au bout de chaque réglage modifie CE réglage (rangées d’un formulaire)' },
 ];
 // D3 ne juge que les phrases de L'APP (le dictionnaire français, `src/i18n/langues/fr/*.js`, « {n} » = n'importe quoi) :
