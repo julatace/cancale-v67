@@ -135,11 +135,11 @@ const SEMIS = [
   ['plat_vinted', '/?tab=plat_vinted'], ['plat_vestiaire', '/?tab=plat_vestiaire'], ['plat_leboncoin', '/?tab=plat_leboncoin'], ['plat_ebay', '/?tab=plat_ebay'],
   ['litiges', '/?tab=litiges'], ['trancher', '/?tab=trancher'], ['settings', '/?tab=settings'],
 ];
-const NE_PAS_TOUCHER = /d[ée]connect|sign out|log out|supprim|delete|effacer|vider|republi|accept|refus|retirer|envoyer|publier|payer|s'abonner|annuler la vente|mettre en pause|valider|enregistrer|imprimer/i;
+const NE_PAS_TOUCHER = /^retour|^back\b|d[ée]connect|sign out|log out|supprim|delete|effacer|vider|republi|accept|refus|retirer|envoyer|publier|payer|s'abonner|annuler la vente|mettre en pause|valider|enregistrer|imprimer/i;
 
 // ── LA MESURE, DANS la page ───────────────────────────────────────────────────
 //  `couche` : 'ecran' (`.vrm-main` + l'île du haut, feuilles exclues) ou 'feuille' (la feuille du dessus seulement).
-function mesurer({ couche, marquer, derriere = null }) {
+function mesurer({ couche, marquer, derriere = null, gestesDerriere = null, ouvreur = '' }) {
   const FILTRES = '[role=tablist], [role=radiogroup], .n-segment, [class*=segment], [data-filtres], [class*=filtres], [class*=puces], [class*=chips]';
   const vis = (el) => {
     if (!el.isConnected || el.closest('[inert],[hidden],.vrm-sr-only,.sr-only,[aria-hidden="true"]')) return false;
@@ -176,7 +176,9 @@ function mesurer({ couche, marquer, derriere = null }) {
     return t;
   };
   const VIDES = new Set(['le', 'la', 'les', 'l', 'de', 'des', 'du', 'd', 'un', 'une', 'mes', 'mon', 'ma', 'tes', 'ton', 'ta', 'ses', 'son', 'sa', 'ce', 'cet', 'cette', 'ces', 'a', 'au', 'aux', 'en', 'et', 'pour', 'tout', 'tous', 'toutes', 'the', 'my', 'your', 'all', 'n', 'no']);
-  const normNom = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[0-9]+([.,][0-9]+)?\s*(€|%)?/g, ' ').replace(/[«»"“”'’()[\]:;,.!?·•…+\-–—/]+/g, ' ').split(/\s+/).filter((m) => m && !VIDES.has(m)).map((m) => m.length > 3 ? m.replace(/(s|x)$/, '') : m).join(' ').trim();
+  // Le même verbe sous deux mots : « Créer un meuble » et « Ajouter un meuble », « Nouvel article » et « Créer un article ».
+  const SYNONYMES = { ajouter: 'creer', nouvel: 'creer', nouveau: 'creer', nouvelle: 'creer', cree: 'creer', new: 'creer', add: 'creer', create: 'creer', chercher: 'rechercher', search: 'rechercher', imprime: 'imprimer', print: 'imprimer', parametre: 'reglage', settings: 'reglage' };
+  const normNom = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[0-9]+([.,][0-9]+)?\s*(€|%)?/g, ' ').replace(/[«»"“”'’()[\]:;,.!?·•…+\-–—/]+/g, ' ').split(/\s+/).filter((m) => m && !VIDES.has(m)).map((m) => m.length > 3 ? m.replace(/(s|x)$/, '') : m).map((m) => SYNONYMES[m] || m).join(' ').trim();
   const etiq = (el) => { const r = el.getBoundingClientRect(); return { t: (nomAcc(el) || el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 60), x: Math.round(r.left), y: Math.round(r.top + scrollY), dans: (el.closest('[data-ecran],[data-volet],section,[class*=volet],[class*=carte],[class*=groupe]') || {}).className ? String(el.closest('[data-ecran],[data-volet],section,[class*=volet],[class*=carte],[class*=groupe]').className).split(/\s+/).slice(0, 2).join('.') : '' }; };
   const out = { D1: [], D2: [], D3: [], D4: [], D5: [] };
   let marque = 0;
@@ -288,7 +290,18 @@ function mesurer({ couche, marquer, derriere = null }) {
     if (communs.length >= 2) signaler('D4', 'filtres-feuille:' + communs.slice(0, 4).join('|'), groupes);
   }
 
-  return { ...out, nCmds: cmds.length, nFeuille: racines.length, options: couche === 'ecran' ? [...new Set(groupes.flatMap(optionsDe))] : [] };
+  // D1 (feuille) — le menu « ⋯ » / une feuille qui redit un geste déjà visible sur l'écran derrière elle (en-tête ET corps).
+  if (couche === 'feuille' && gestesDerriere && gestesDerriere.length) {
+    const sauf = normNom(ouvreur || '');
+    for (const c of cmds) {
+      const n = normNom(nomAcc(c)); if (!n || n === sauf || VAGUES.test(n.split(' ')[0])) continue;
+      const a = n.split(' ');
+      const meme = gestesDerriere.find((g) => { const b = g.split(' '); if (g === n) return true; if (a[0] !== b[0] || Math.max(a.length, b.length) > 4) return false; const [p, q] = a.length <= b.length ? [a, b] : [b, a]; return p.every((m) => q.includes(m)); });
+      if (meme && meme !== sauf) signaler('D1', 'feuille+ecran:' + n + (meme !== n ? ' ~ ' + meme : ''), [c]);
+    }
+  }
+  const gestes = couche === 'ecran' ? [...new Set(cmds.filter((c) => !ligneDe(c)).map((c) => normNom(nomAcc(c))).filter((n) => n && n.length >= 3))] : [];
+  return { ...out, nCmds: cmds.length, nFeuille: racines.length, options: couche === 'ecran' ? [...new Set(groupes.flatMap(optionsDe))] : [], gestes };
 }
 
 // Les commandes de l'écran qui peuvent ouvrir une feuille (on ne touche ni les gestes, ni les liens sortants).
@@ -309,8 +322,8 @@ function candidats() {
 
 const trouves = []; const vus = new Set(); const admisVus = new Map(); const FEUILLES_VUES = new Set();
 const shot = async (pg, nom) => { const f = path.join(SHOTS, nom.replace(/[^a-z0-9._-]+/gi, '_').slice(0, 110) + '.jpg'); await pg.screenshot({ path: f, type: 'jpeg', quality: 55, fullPage: true }).catch(() => {}); return f; };
-async function juger(pg, cfg, ecran, couche, quoi, derriere = null) {
-  const r = await pg.evaluate(mesurer, { couche, marquer: true, derriere }).catch((e) => ({ erreur: String(e.message || e) }));
+async function juger(pg, cfg, ecran, couche, quoi, derriere = null, gestesDerriere = null, ouvreur = '') {
+  const r = await pg.evaluate(mesurer, { couche, marquer: true, derriere, gestesDerriere, ouvreur }).catch((e) => ({ erreur: String(e.message || e) }));
   if (r.erreur) { trouves.push({ code: 'D0', cfg: cfg.nom, ecran, quoi, cle: 'mesure', detail: r.erreur }); return; }
   let neuf = 0;
   for (const code of ['D1', 'D2', 'D3', 'D4', 'D5']) for (const d of r[code]) {
@@ -320,7 +333,7 @@ async function juger(pg, cfg, ecran, couche, quoi, derriere = null) {
     trouves.push({ code, cfg: cfg.nom, ecran, quoi, cle: d.cle, n: d.n, ou: d.ou }); neuf++;
     if (process.env.EN_DIRECT !== '0') console.log(`    ✗ ${code} ${ecran} · ${quoi} — ${d.cle} ×${d.n} ${(d.ou || []).map((x) => '«' + x.t + '»@' + x.x + ',' + x.y).join(' / ').slice(0, 220)}`);
   }
-  if (couche === 'ecran') juger.options = r.options;
+  if (couche === 'ecran') { juger.options = r.options; juger.gestes = r.gestes; }
   if (neuf) {
     await pg.evaluate(() => { const e = document.querySelector('[data-banc-doublon]'); if (e) e.scrollIntoView({ block: 'center' }); }).catch(() => {});
     await pg.waitForTimeout(200);
@@ -334,7 +347,7 @@ async function visiter(nav, cfg, ecran, url, opts = {}) {
     o = await ouvrir(nav, cfg, url);
     if (opts.panneau) { await o.pg.locator(`[data-sous-ouvrir="${opts.panneau}"]`).first().click({ timeout: 3000 }).catch(() => {}); await o.pg.waitForTimeout(900); }
     await juger(o.pg, cfg, ecran, 'ecran', 'ecran');
-    const optionsEcran = juger.options || [];
+    const optionsEcran = juger.options || []; const gestesEcran = juger.gestes || [];
     if (ecran === 'settings' && opts.decouverts) for (const p of await o.pg.evaluate(() => [...document.querySelectorAll('[data-sous-ouvrir]')].map((x) => x.getAttribute('data-sous-ouvrir')))) opts.decouverts.push(['settings.' + p, url, p]);
     if (!FEUILLES) return;
     // Une même commande vue sur un autre écran (le « ⋯ », la loupe, la cloche) n'est ouverte qu'une fois par configuration.
@@ -350,7 +363,7 @@ async function visiter(nav, cfg, ecran, url, opts = {}) {
         await o.pg.evaluate(() => document.querySelectorAll('[data-banc-cible]').forEach((e) => e.removeAttribute('data-banc-cible'))).catch(() => {});
         await o.pg.waitForTimeout(700);
         const apres = await o.pg.evaluate(() => [...document.querySelectorAll('[role=dialog],[aria-modal=true],.vrm-sheet')].filter((d) => d.getClientRects().length).length).catch(() => 0);
-        if (apres > avant) await juger(o.pg, cfg, ecran, 'feuille', 'feuille «' + t.slice(0, 30) + '»', optionsEcran);
+        if (apres > avant) await juger(o.pg, cfg, ecran, 'feuille', 'feuille «' + t.slice(0, 30) + '»', optionsEcran, gestesEcran, t);
         // revenir à l'écran de départ (refermer, sinon recharger)
         if (apres > avant) { await o.pg.keyboard.press('Escape').catch(() => {}); await o.pg.waitForTimeout(350); }
         const encore = await o.pg.evaluate(([u, n]) => location.search !== u || [...document.querySelectorAll('[role=dialog],[aria-modal=true],.vrm-sheet')].filter((d) => d.getClientRects().length).length > n, [new URL('http://x' + url).search, avant]).catch(() => true);
@@ -358,25 +371,37 @@ async function visiter(nav, cfg, ecran, url, opts = {}) {
         else await o.pg.evaluate(() => document.querySelectorAll('[data-banc-doublon]').forEach((e) => { e.style.outline = ''; e.removeAttribute('data-banc-doublon'); })).catch(() => {});
       } catch (e) { if (!/context was destroyed|navigation|closed/.test(String(e.message))) trouves.push({ code: 'D0', cfg: cfg.nom, ecran, quoi: t, cle: 'clic', detail: String(e.message).slice(0, 160) }); await o.ctx.close().catch(() => {}); o = await ouvrir(nav, cfg, url); }
     }
-  } catch (e) { trouves.push({ code: 'D0', cfg: cfg.nom, ecran, quoi: 'visite', cle: 'visite', detail: String(e.message || e).slice(0, 200) }); }
+  } catch (e) { trouves.push({ code: 'D0', cfg: cfg.nom, ecran, quoi: 'visite', cle: 'visite', detail: String(e.message || e).slice(0, 200) }); console.log('    ✗ D0 ' + ecran + ' — ' + String(e.message || e).slice(0, 120)); }
   finally { if (o) await o.ctx.close().catch(() => {}); }
 }
 
 if (require.main === module) (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
-  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
+  const lancer = () => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
+  let nav = await lancer();
   const t0 = Date.now();
   try {
     for (const cfg of CONFIGS) {
       const decouverts = [];
-      for (const [ecran, url] of SEMIS) { if (FILTRE && !FILTRE.test(ecran)) continue; await visiter(nav, cfg, ecran, url, { decouverts }); process.stdout.write(`  · ${cfg.nom} ${ecran} — ${trouves.length} (${Math.round((Date.now() - t0) / 1000)} s)\n`); }
-      for (const [ecran, url, panneau] of decouverts) { if (FILTRE && !FILTRE.test(ecran)) continue; await visiter(nav, cfg, ecran, url, { panneau }); process.stdout.write(`  · ${cfg.nom} ${ecran} — ${trouves.length}\n`); }
+      // Un navigateur tombé (machine chargée : « Page crashed ») est relancé et l'écran revisité une fois — jamais compté comme jugé.
+      const unEcran = async (ecran, url, opts) => {
+        for (let essai = 0; essai < 2; essai++) {
+          const n0 = trouves.length;
+          await visiter(nav, cfg, ecran, url, opts);
+          const tombe = trouves.slice(n0).some((t) => t.code === 'D0' && /closed|crashed/i.test(t.detail || ''));
+          if (!tombe) break;
+          if (essai === 0) { trouves.splice(n0); await nav.close().catch(() => {}); nav = await lancer(); }
+        }
+        process.stdout.write(`  · ${cfg.nom} ${ecran} — ${trouves.length} (${Math.round((Date.now() - t0) / 1000)} s)\n`);
+      };
+      for (const [ecran, url] of SEMIS) { if (FILTRE && !FILTRE.test(ecran)) continue; await unEcran(ecran, url, { decouverts }); }
+      for (const [ecran, url, panneau] of decouverts) { if (FILTRE && !FILTRE.test(ecran)) continue; await unEcran(ecran, url, { panneau }); }
     }
   } finally { await nav.close().catch(() => {}); P.srv.close(); }
   fs.writeFileSync(RAPPORT, JSON.stringify({ trouves, admis: [...admisVus].map(([k, r]) => ({ cle: k, raison: r })) }, null, 1));
   const par = {}; for (const t of trouves) par[t.code] = (par[t.code] || 0) + 1;
   console.log(`\n${trouves.length} doublons (${Math.round((Date.now() - t0) / 1000)} s) ${JSON.stringify(par)} · ${admisVus.size} répétitions admises`);
-  for (const t of trouves) console.log(`  ✗ ${t.code} [${t.cfg}] ${t.ecran} · ${t.quoi} — ${t.cle} ×${t.n || ''} ${(t.ou || []).map((x) => '«' + x.t + '»@' + x.x + ',' + x.y + (x.dans ? ' ' + x.dans : '')).join(' / ').slice(0, 260)}`);
+  for (const t of trouves) console.log(`  ✗ ${t.code} [${t.cfg}] ${t.ecran} · ${t.quoi} — ${t.cle} ×${t.n || ''} ${t.detail || ''} ${(t.ou || []).map((x) => '«' + x.t + '»@' + x.x + ',' + x.y + (x.dans ? ' ' + x.dans : '')).join(' / ').slice(0, 260)}`);
   console.log('rapport :', RAPPORT, '· captures :', SHOTS);
   process.exit(trouves.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
