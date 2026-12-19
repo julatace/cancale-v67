@@ -2970,7 +2970,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         data:{ 'data-reglage-conseils': conseilsOn === true ? 'on' : conseilsOn === false ? 'off' : 'pas-su' } },
       { id:'conseils-revoir', type:'action', ic:'sync', lib:tr('reglages.conseils-revoir.lib'), desc:tr('reglages.conseils-revoir.desc'), onClick:()=>{ revoirLesConseils().then((r)=>toast(r.etat==='ok' ? tr('reglages.conseils.reviendront') : tr('commun.pasPuEnregistrer'))); }, data:{ 'data-reglage-conseils-revoir':'' } },
       // (19 déc., app intelligente) Le robot qui guide : couper ses conseils, ce qu'il a dit et appris, remettre à zéro (src/robot/).
-      { id:'robot-guide', type:'panneau', nu:true, ic:'ampoule', lib:tr('rg.reglage.lib'), desc:tr('rg.reglage.desc'), data:{ 'data-reglage-robot':'' }, el:<React.Suspense fallback={null}><ReglagesRobot toast={toast}/></React.Suspense> },
+      { id:'robot-guide', type:'panneau', nu:true, ic:'journal', lib:tr('rg.reglage.lib'), desc:tr('rg.reglage.desc'), data:{ 'data-reglage-robot':'' }, el:<React.Suspense fallback={null}><ReglagesRobot toast={toast}/></React.Suspense> },
       // (18 déc.) La mesure d'usage : les écrans et boutons touchés, jamais un contenu (src/usage/regle.js) ; coupée ⇒ rien ne part.
       { id:'usage-aide', type:'switch', ic:'donnees', lib:tr('reglages.usageAide.lib'), desc: usageOn ? tr('reglages.usageAide.desc') : tr('reglages.usageAide.off'), on: usageOn, onClick: basculerUsage, data:{ 'data-reglage-usage-aide': usageOn ? 'on' : 'off' } },
       // (6 nov.) Un bouton : le message part avec l'écran, les versions, le navigateur

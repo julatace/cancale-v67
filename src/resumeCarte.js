@@ -15,8 +15,7 @@
 //  (eBay, Leboncoin ou Vestiaire à `null`) ⇒ `auMoins` (un minimum, jamais un
 //  total partiel présenté complet).
 // ════════════════════════════════════════════════════════════════════════════
-import { publicationColisFraiche } from './design/carteChiffres.js';
-import { invariantsColisEnvoyer } from './fiabilite/verdict.js';   // (19 déc., app-intelligente) une publication qui se contredit ⇒ « — »
+import { publicationColisFraiche, invariantsColisEnvoyer } from './design/carteChiffres.js';   // (19 déc., app-intelligente) une publication qui se contredit ⇒ « — »
 
 export function aExpedierPourCarte(pub, maintenant = Date.now()) {
   if (!pub || typeof pub !== 'object') return { n: null, auMoins: false, at: null };

@@ -24,6 +24,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 import { A_RELIRE_MS } from '../comptesLies.js';
 import { FRAICHEUR_ACHATS_J } from '../fraicheurPublie.js';
+import { invariantsColisEnvoyer, invariantsColisRetirer } from '../design/carteChiffres.js';
 
 export const VERDICTS = Object.freeze(['sur', 'partiel', 'perime', 'pas_su']);
 export const CODE = /^[a-z][a-z0-9_]{0,40}$/;
@@ -73,7 +74,7 @@ export const RAISONS = Object.freeze([
   'achats_48h',             // achats lus il y a plus de 2 jours
   'publication_vieille',    // la publication de l'écran propriétaire a plus que sa fenêtre
   'site_pas_lu',            // un site du total n'a pas été lu (le total est « au moins »)
-  'transporteur_pas_su',    // des colis sans transporteur lu
+  'sans_transporteur',    // des colis sans transporteur lu
   'garde_depassee',         // un colis « à retirer » arrivé au-delà de la garde (statut périmé)
   'prix_achat_manquants',   // des ventes sans prix d'achat (bénéfice « sur N »)
   'site_a_rouvrir',         // un site relié, lu il y a plus de 24 h (ou eBay à relier)
@@ -122,29 +123,9 @@ export function affichage(vd) {
   return { montrer: false, auMoins: false, tiret: true, geste: g };
 }
 
-// ── LES INVARIANTS SUR LES PUBLICATIONS (« un chiffre qui se contredit ») ─────────────────────────────────────────────
-// Chaque invariant lit UNE publication (son propriétaire l'a écrite) et dit si elle se contredit. Cassé ⇒ la notion est
-// `pas_su` (« — » à l'écran, au lieu de deux nombres différents) et 'contradiction' part chez Julien (jamais au vendeur).
-export function invariantsColisEnvoyer(pub) {
-  if (!pub || typeof pub !== 'object') return [];
-  if (!entier(pub.total)) return ['total_illisible'];
-  const casses = [];
-  const n = (x) => (x == null ? 0 : Number(x));
-  if (entier(pub.vinted) && pub.total !== pub.vinted + n(pub.ebay) + n(pub.leboncoin) + n(pub.vestiaire)) casses.push('total_somme_sites');
-  if (entier(pub.enRetard) && pub.enRetard > pub.total) casses.push('retard_plus_que_total');
-  // « 0 colis » avec une carte de colis : la liste nomme des colis Vinted que le nombre ne compte pas (ou l'inverse).
-  if (Array.isArray(pub.liste) && entier(pub.vinted) && pub.vinted <= 100 && pub.liste.length !== pub.vinted) casses.push('liste_differe_nombre');
-  return casses;
-}
-export function invariantsColisRetirer(pub) {
-  if (!pub || typeof pub !== 'object') return [];
-  if (!entier(pub.total)) return ['total_illisible'];
-  const casses = [];
-  if (entier(pub.urgents) && pub.urgents > pub.total) casses.push('urgents_plus_que_total');
-  if (entier(pub.prets) && pub.prets > pub.total) casses.push('prets_plus_que_total');
-  if (Array.isArray(pub.colis) && pub.colis.length !== pub.total) casses.push('liste_differe_nombre');
-  return casses;
-}
+// ── LES INVARIANTS SUR LES PUBLICATIONS : leur propriétaire est la carte des chiffres (src/design/carteChiffres.js), qui
+//    les applique (« — ») ; ils sont repris ici tels quels pour le verdict.
+export { invariantsColisEnvoyer, invariantsColisRetirer };
 
 // ── LES VERDICTS DES PUBLICATIONS CONNUES (un par notion, sur les lignes que l'app a déjà) ──────────────────────────
 // `pret` : le nuage est arrivé (avant, une publication absente est EN COURS ; après, PAS SUE — jamais 0).
@@ -168,7 +149,7 @@ export function verdictTransporteur(pub, { pret = true, maintenant = Date.now() 
   if (!pub || typeof pub !== 'object' || !Array.isArray(pub.colis)) return verdict({ notion: 'transporteur', valeur: absente(pret), maintenant });
   const L = pub.colis.filter(Array.isArray);
   const sans = L.filter((t) => !String(t[2] || '').trim()).length;
-  return { ...verdict({ notion: 'transporteur', valeur: L.length, manque: sans ? ['transporteur_pas_su'] : [], maintenant }), connus: L.length - sans, total: L.length };
+  return { ...verdict({ notion: 'transporteur', valeur: L.length, manque: sans ? ['sans_transporteur'] : [], maintenant }), connus: L.length - sans, total: L.length };
 }
 // Un colis « à retirer » arrivé il y a plus de 21 jours : son statut est PÉRIMÉ (Julien, 19 déc. : « des articles marqués
 // à retirer, ça fait 3 semaines qu'ils ont été retirés »).

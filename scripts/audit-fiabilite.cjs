@@ -142,8 +142,8 @@ async function verifier(racine, { bavard = true } = {}) {
   const sync = (app.match(/SYNC_KEYS\s*=\s*\[[\s\S]*?\]/) || [''])[0];
   dit(!!sync && !/vrm_fiabilite/.test(sync) && /vrm_robot_guide/.test(sync), 'vrm_fiabilite n’est PAS une clé synchronisée (sa ligne à lui, hors `main`) ; la mémoire du robot l’est');
   const fichiers = cp.execSync(`grep -rlE --include=*.js --include=*.jsx -e "from '[./]*fiabilite/(verdict|rapport)" src`, { cwd: racine, encoding: 'utf8' }).split('\n').filter(Boolean).sort();
-  const permis = ['src/design/carteChiffres.js', 'src/resumeCarte.js', 'src/robot/Intelligence.jsx', 'src/robot/anomalies.js', 'src/fiabilite/rapport.js'];
-  dit(fichiers.every((f) => permis.includes(f)), 'seuls la carte, le badge (invariants → « — ») et le robot invisible lisent la fiabilité', fichiers.join(', '));
+  const permis = ['src/robot/Intelligence.jsx', 'src/robot/anomalies.js', 'src/fiabilite/rapport.js'];
+  dit(fichiers.every((f) => permis.includes(f)), 'seul le robot invisible lit la fiabilité (la carte et le badge n’en ont que les invariants, chez eux)', fichiers.join(', '));
   const usagesRapport = fichiers.filter((f) => /from '[./]*fiabilite\/rapport/.test(lire(f)));
   dit(usagesRapport.every((f) => f === 'src/robot/Intelligence.jsx'), 'le compte rendu ne part que du robot invisible', usagesRapport.join(', '));
   const intel = sansCom(lire('src/robot/Intelligence.jsx'));
@@ -188,8 +188,8 @@ const MUTATIONS = [
   ['src/fiabilite/verdict.js', "if (age > f) return v(notion, 'perime', [raisonPerime], { age });", '', 'jamais périmé'],
   ['src/fiabilite/verdict.js', "if (contredit) return v(notion, 'pas_su', ['contradiction']);", '', 'contradiction ignorée'],
   ['src/fiabilite/verdict.js', "if (valeur === null) return v(notion, 'pas_su', [raisonPasSu]);", "if (valeur === null) return v(notion, 'sur');", 'pas su = sûr'],
-  ['src/fiabilite/verdict.js', "pub.liste.length !== pub.vinted", 'false', '« 0 colis » avec une liste'],
-  ['src/fiabilite/verdict.js', "if (Array.isArray(pub.colis) && pub.colis.length !== pub.total) casses.push('liste_differe_nombre');", '', 'à retirer contradictoire'],
+  ['src/design/carteChiffres.js', "pub.liste.length !== pub.vinted", 'false', '« 0 colis » avec une liste'],
+  ['src/design/carteChiffres.js', "if (Array.isArray(pub.colis) && pub.colis.length !== pub.total) casses.push('liste_differe_nombre');", '', 'à retirer contradictoire'],
   ['src/fiabilite/verdict.js', 'maintenant - c.arrivee > GARDE_MAX_MS', 'false', 'garde ignorée'],
   ['src/fiabilite/verdict.js', "const manque = ages.some((t) => t == null) ? ['compte_jamais_relu'] : [];", 'const manque = [];', 'compte jamais relu oublié'],
   ['src/fiabilite/verdict.js', "out[vd.notion] = r ? { e: vd.etat, r } : { e: vd.etat };", 'out[vd.notion] = { ...vd };', 'la photo emporte tout'],

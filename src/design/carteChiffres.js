@@ -31,7 +31,6 @@ import { dateLocale } from '../formatsDate.js';   // (9 nov., vitesse) un format
 export const CLE_CARTE_STATS = 'vrm_carte_stats';
 import { motsVendeur } from '../profilVendeur.js';
 import { localeCourante, trOu } from '../i18n/index.js';
-import { invariantsColisEnvoyer, invariantsColisRetirer } from '../fiabilite/verdict.js';   // (19 déc., app-intelligente) un chiffre qui se contredit s'écrit « — »
 
 export const SITES = ['toutes', 'vinted', 'vestiaire', 'leboncoin', 'ebay'];
 export const NOM_SITE = { toutes: 'Tous les sites', vinted: 'Vinted', vestiaire: 'Vestiaire', leboncoin: 'Leboncoin', ebay: 'eBay' };
@@ -327,6 +326,31 @@ export const recuPublieEntre = (publie, { de, a, ym, complet }, maintenant = Dat
 //   debutPeriode(t, p) · decalerPeriode(d, p, k)
 // → { valeur (nombre | null), partiel, manque: [], hors: '', p, attrs }
 // (6 nov., onglets A) UNE règle de fraîcheur pour `vrm_colis_aposter` : la carte et le badge de Colis.
+const entierInv = (x) => Number.isInteger(x) && x >= 0;
+// ── (19 déc., app-intelligente) LES INVARIANTS SUR LES PUBLICATIONS (« un chiffre qui se contredit ») ─────────────────────────────────────────────
+// Chaque invariant lit UNE publication (son propriétaire l'a écrite) et dit si elle se contredit. Cassé ⇒ la notion est
+// `pas_su` (« — » à l'écran, au lieu de deux nombres différents) et 'contradiction' part chez Julien (jamais au vendeur).
+export function invariantsColisEnvoyer(pub) {
+  if (!pub || typeof pub !== 'object') return [];
+  if (!entierInv(pub.total)) return ['total_illisible'];
+  const casses = [];
+  const n = (x) => (x == null ? 0 : Number(x));
+  if (entierInv(pub.vinted) && pub.total !== pub.vinted + n(pub.ebay) + n(pub.leboncoin) + n(pub.vestiaire)) casses.push('total_somme_sites');
+  if (entierInv(pub.enRetard) && pub.enRetard > pub.total) casses.push('retard_plus_que_total');
+  // « 0 colis » avec une carte de colis : la liste nomme des colis Vinted que le nombre ne compte pas (ou l'inverse).
+  if (Array.isArray(pub.liste) && entierInv(pub.vinted) && pub.vinted <= 100 && pub.liste.length !== pub.vinted) casses.push('liste_differe_nombre');
+  return casses;
+}
+export function invariantsColisRetirer(pub) {
+  if (!pub || typeof pub !== 'object') return [];
+  if (!entierInv(pub.total)) return ['total_illisible'];
+  const casses = [];
+  if (entierInv(pub.urgents) && pub.urgents > pub.total) casses.push('urgents_plus_que_total');
+  if (entierInv(pub.prets) && pub.prets > pub.total) casses.push('prets_plus_que_total');
+  if (Array.isArray(pub.colis) && pub.colis.length !== pub.total) casses.push('liste_differe_nombre');
+  return casses;
+}
+
 export const PUB_COLIS_MAX_MS = 12 * 3600000;
 export const publicationColisFraiche = (pub, maintenant = Date.now()) => !!pub && (!Number.isFinite(Number(pub.at)) || pub.at == null || maintenant - Number(pub.at) < PUB_COLIS_MAX_MS);
 // (11 nov., états vides) Aucun compte relié, PROUVÉ par la coque (`sources.sansCompte`) : un chiffre

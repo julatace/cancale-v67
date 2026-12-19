@@ -275,8 +275,7 @@ const charger = async (texte, nom) => {
       // (11 nov.) la carte importe aussi src/formatsDate.js (un format créé une fois) : le vrai fichier
       .replace("from '../formatsDate.js'", `from 'file://${path.join(R, 'src', 'formatsDate.js')}'`)
       .replace("from '../profilVendeur.js'", `from 'file://${path.join(R, 'src', 'profilVendeur.js')}'`)
-      .replace("from '../i18n/index.js'", `from 'file://${path.join(R, 'src', 'i18n', 'index.js')}'`)   // (17 déc.) la langue de l'app (formats)
-      .replace("from '../fiabilite/verdict.js'", `from 'file://${path.join(R, 'src', 'fiabilite', 'verdict.js')}'`);   // (19 déc.) les invariants des publications (« — »)
+      .replace("from '../i18n/index.js'", `from 'file://${path.join(R, 'src', 'i18n', 'index.js')}'`);   // (17 déc.) la langue de l'app (formats)
     let K = null; try { K = (await charger(carteTxt, 'carte')).mod; } catch (e) { K = null; }
     dit(!!K, 'src/design/carteChiffres.js se charge');
     if (K) {

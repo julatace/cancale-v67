@@ -39,14 +39,15 @@ export const SORTES = Object.freeze(['anomalie', 'explique', 'bravo', 'suggere',
 const RANG = { anomalie: 0, explique: 1, bravo: 2, suggere: 3, astuce: 4 };
 const MAX_VU = 80, MAX_M = 60;
 
-// L'heure de Paris (0–23) d'un instant — `formatToParts`, jamais l'heure de l'appareil.
+// L'heure de Paris (0–23) d'un instant — la règle européenne de l'heure d'été (dernier dimanche de mars 1 h UTC → dernier
+// dimanche d'octobre 1 h UTC, la même que src/dateParis.js), jamais l'heure ni la langue de l'appareil.
+const dernierDimanche = (an, mois) => { const d = new Date(Date.UTC(an, mois + 1, 0)); return Date.UTC(an, mois, d.getUTCDate() - d.getUTCDay(), 1); };
 export function heureParis(ms) {
-  try {
-    const p = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms));
-    const h = Number((p.find((x) => x.type === 'hour') || {}).value);
-    if (Number.isInteger(h) && h >= 0 && h < 24) return h;
-  } catch (_) {}
-  return new Date(ms).getUTCHours() + 1;
+  const t = Number(ms);
+  if (!Number.isFinite(t)) return 12;
+  const an = new Date(t).getUTCFullYear();
+  const ete = t >= dernierDimanche(an, 2) && t < dernierDimanche(an, 9);
+  return new Date(t + (ete ? 2 : 1) * 3600e3).getUTCHours();
 }
 export const estNuit = (ms) => { const h = heureParis(ms); return h >= NUIT.debut || h < NUIT.fin; };
 
