@@ -127,3 +127,8 @@
   :root:root body .n-tec-cartes { display: none !important; }
   :root:root body .n-tec .n-v4-duo { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
 }
+
+/* Les cases du haut : la ligne de sens sous le libellé (place gardée), la mini-barre SOUS elle (jamais par-dessus). */
+:root:root body .n-tec .n-v4-duo > .n-v4-case { height: 112px !important; padding-bottom: 14px !important; }
+:root:root body .n-tec .n-v4-case-s { display: block !important; height: 16px !important; margin-top: 2px !important; font: 400 12px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .n-tec .n-v4-duo > .n-v4-case .n-v4-case-barre { bottom: 12px !important; }

@@ -476,6 +476,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **19 déc. · « Technique et statistiques » (Réglages, propriétaire seul)** : base, services, usage par compte, entonnoir/cohortes/argent, limites projetées (1re : contrat Vercel au 1er abonné ; disque ≈ 200 vendeurs, se paie ; Micro ≈ 300) ; agrégats seuls, 403 avant toute lecture · `2026-12-19-admin-technique.md`, `audit-admin-technique` · geste : appliquer la 069 ; facultatif `SUPABASE_PAT`, `VERCEL_TOKEN` ; phrase de confidentialité à décider.
 - **18 déc. · Train du 18 déc. (`claude/train-18dec`, ext. 5.703.0)** : 43 lots fusionnés en une fois (#2181 à #2260, dont #2229–#2231 par #2238) ; #2214 (en-tête de Ventes et Annonces, en conflit avec main) et #2253 (chat d'aide : la route d'un vendeur lit la ligne `aide_chat_suivi` du propriétaire, rouge à `audit-cloisonnement`) laissés de côté ; l'onglet d'un site garde les cases carrées de main (#2224 n'y applique que « Plus », ⊞ et Aujourd'hui) ; une ligne par lot : `historique-divers.md`, « Lignes de CLAUDE.md §9 déplacées le 18 déc. (train) » · geste : installer 5.703.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
