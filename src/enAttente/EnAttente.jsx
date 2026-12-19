@@ -891,6 +891,9 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
           { cle: 'copier', icone: <Glyphe nom="copy" taille={18}/>, libelle: tr('ea.act.copier'), onClick: copier, attrs: { 'data-ea-copier': '' } },
           ebayPret ? null : { cle: 'ebay', icone: <Glyphe nom="tag" taille={18}/>, libelle: tr('ea.act.ebay'),
             onClick: async () => { if (!f.prix) return tr('ea.ebay.refus.prix'); setEbayConf(true); return ''; }, attrs: { 'data-ea-ebay': '' } },
+          // (19 déc., ext. 5.707.0 `gesteappris`) « Publier sur Leboncoin » d'un toucher : la même feuille, Leboncoin seul choisi ;
+          // l'extension publie par la file (gardes inchangées) et la feuille montre la progression pas à pas.
+          { cle: 'lbc', icone: <LogoSite site="leboncoin" taille={18} nom="Leboncoin"/>, libelle: tr('fa.publierSur', { site: 'Leboncoin' }), onClick: async () => { setAussi('leboncoin'); return ''; }, attrs: { 'data-ea-publier-lbc': f.numero } },
           { cle: 'aussi', icone: <Glyphe nom="send" taille={18}/>, libelle: tr('fa.act'), onClick: async () => { setAussi(true); return ''; }, attrs: { 'data-ea-aussi': f.numero } },
           // (9 déc., atelier-publier) SA publication sur N sites lancée depuis l'atelier : le suivi se reprend ici (l'app fermée entre-temps).
           f.atelierPub && f.atelierPub.lance ? { cle: 'suivi', icone: <Glyphe nom="check" taille={18}/>, libelle: tr('atvp.suivre'),
@@ -898,7 +901,7 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
         ]}/>
         {ordinateur ? <Rangee titre="Vinted" icone={<LogoSite site="vinted" taille={22} nom="Vinted"/>} fin={<BoutonExtension action="creerVinted" ids={[String(f.numero)]} attrs={{ 'data-ea-extension': f.numero }}/>} className="ea-ext"/> : null}
       <Pourquoi>{[f.marquees ? tr('ea.pq.photosMarquees') : tr('ea.pq.photos'), tr('ea.pq.copier', { ref: texteReference(f.numero) }), f.prix ? tr('ea.pq.ebay', { prix: eur(f.prix), n: f.numero }) : tr('ea.pq.ebaySansPrix'), tr('fa.pq.file')].join(' ')}</Pourquoi></Groupe>
-      {aussi ? <React.Suspense fallback={null}><PublierAussi brouillon={f} cleNum={M.cleNum} taches={FA.taches || {}}
+      {aussi ? <React.Suspense fallback={null}><PublierAussi seul={typeof aussi === 'string' ? aussi : null} brouillon={f} cleNum={M.cleNum} taches={FA.taches || {}}
         photosN={Array.isArray(f.photosOrigine) && f.photosOrigine.length ? f.photosOrigine.length : (f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0)}
         onMettre={async (d) => {
           const sitesV = d.map((x) => x.site).filter((s) => !voys.current[s]);

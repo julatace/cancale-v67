@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'publier-lbc-appris': {
+    en: ['Publish on Leboncoin, learned from you', 'One tap, then each step ticked until the listing is seen.'],
+    es: ['Publicar en Leboncoin, aprendido de ti', 'Un toque y cada paso marcado hasta ver el anuncio.'],
+    it: ['Pubblica su Leboncoin, imparato da te', 'Un tocco, poi ogni passo spuntato fino all’annuncio visto.'],
+    de: ['Auf Leboncoin veröffentlichen, von dir gelernt', 'Ein Tipp, dann jeder Schritt abgehakt bis zur sichtbaren Anzeige.'],
+  },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],
     es: ['Estados en una línea, igual en todas partes', 'Anuncios, Ventas y Compras: cada estado con su número.'],

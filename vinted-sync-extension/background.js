@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.706.0';
+const CODE_VERSION = '5.707.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -33579,7 +33579,53 @@ async function deroulerAussi(jobId) {
   await aussiMajJob(jobId, (x) => { x.etat = 'fini'; });
   try { notifierApp({ type: 'maj', quoi: 'lbc' }); notifierApp({ type: 'maj', quoi: 'vestiaire' }); } catch (_) {}
 }
-const aussiEtape = (jobId, artId, site, k, extra) => aussiMajJob(jobId, (x) => { const a = x.articles.find((y) => y.id === artId); if (a) { a.sites[site].etapes[k] = Date.now(); a.sites[site].etat = 'en-cours'; if (extra) Object.assign(a.sites[site], extra); } });
+// 5.707.0 (`gesteappris`, 19 déc. — Julien : « que VRM apprenne à publier automatiquement une annonce ») : chaque étape
+// prouvée est AUSSI posée sur la tâche partagée (`vrm_aussi_file`, champ `etapes`) quand le dépôt vient de la file : l'app
+// montre la progression pas à pas (src/enAttente/PublierAussi.jsx). Écriture conditionnelle (toujours « en cours ») ; son
+// `maj` n'est pas touché (`faClorePerdues` s'y fie) ; une écriture ratée ne change rien au dépôt.
+async function aussiEtape(jobId, artId, site, k, extra) {
+  const j = await aussiMajJob(jobId, (x) => { const a = x.articles.find((y) => y.id === artId); if (a) { a.sites[site].etapes[k] = Date.now(); a.sites[site].etat = 'en-cours'; if (extra) Object.assign(a.sites[site], extra); } });
+  if (j && typeof j.file === 'string' && j.file) {
+    try { await faEcrire(j.file, (x) => (x.etat === 'en-cours' ? Object.assign(x, { etapes: Object.assign({}, x.etapes && typeof x.etapes === 'object' ? x.etapes : {}, { [k]: Date.now() }) }) : null)); } catch (_) {}
+  }
+  return j;
+}
+// 5.707.0 (`gesteappris`) — LE GESTE APPRIS DE SA MAIN. VRM Apprentie (extension à part, vrm-apprentie-extension/) a
+// enregistré UNE publication faite par Julien ; l'app l'a rangée dans `vrm_gestes_appris` (src/gestesAppris/ecoute.js).
+// Ici, seuls ses REPÈRES sont gardés (testid, id, name, libellé, chemin ; jamais une valeur — il n'en porte aucune) :
+//   · champs : le premier geste « saisir / choisir / téléverser » de chaque genre connu de la file (titre, description,
+//     prix, catégorie, marque, taille, état, couleur, photos), hors fenêtre de dialogue et hors option de liste ;
+//   · continuer : un bouton qu'il a cliqué et qui a fait changer la page (ou sa section) ;
+//   · publier : son envoi final.
+// La page s'en sert SEULEMENT quand son repère ne trouve rien, et un repère doit désigner UN élément (vrm-depot-aussi.js).
+const APPRIS_CHAMPS = ['photos', 'titre', 'description', 'prix', 'categorie', 'marque', 'taille', 'etat', 'couleur'];
+function reperesAppris(fiche, site) {
+  if (!fiche || typeof fiche !== 'object' || fiche.format !== 'vrm-geste-appris' || fiche.site !== site || !Array.isArray(fiche.etapes)) return null;
+  const rep = (c) => (c && Array.isArray(c.reperes) ? c.reperes : [])
+    .filter((r) => r && ['testid', 'id', 'name', 'label', 'css'].includes(r.par) && typeof r.v === 'string' && r.v && r.v.length <= 160)
+    .slice(0, 6).map((r) => ({ par: r.par, v: r.v }));
+  const E = fiche.etapes.slice(0, 300).filter((e) => e && typeof e === 'object');
+  const champs = {}; const continuer = []; let publier = [];
+  E.forEach((e, i) => {
+    const sig = e.cible && e.cible.sig && typeof e.cible.sig === 'object' ? e.cible.sig : null;
+    if (!sig || sig.dialogue === true) return;
+    if (APPRIS_CHAMPS.includes(e.genre) && ['saisir', 'choisir', 'televerser'].includes(e.action) && sig.role !== 'option' && !champs[e.genre]) { const r = rep(e.cible); if (r.length) champs[e.genre] = r; }
+    if (e.action === 'cliquer' && e.genre === 'bouton') {
+      const suite = E.slice(i + 1).find((x) => x.action === 'page' || (x.cible && x.cible.sig && x.cible.sig.dialogue !== true));
+      const change = suite && (suite.action === 'page' || (sig.ancre && suite.cible.sig.ancre && suite.cible.sig.ancre !== sig.ancre));
+      const r = change ? rep(e.cible) : [];
+      if (r.length && continuer.length < 6) continuer.push(r);
+    }
+    if (e.action === 'envoyer' && !publier.length) publier = rep(e.cible);
+  });
+  if (!Object.keys(champs).length && !continuer.length && !publier.length) return null;
+  return { id: String(fiche.id || '').slice(0, 40), champs, continuer, publier: publier.length ? [publier] : [] };
+}
+// La ligne relue (une lecture ratée ou absente ⇒ null : le dépôt garde ses seuls repères, comme avant).
+async function lireGesteAppris(site) {
+  if (site !== 'leboncoin' && site !== 'vestiaire') return null;
+  try { const rows = await sbGet(`app_data?id=eq.vrm_gestes_appris&select=g:data->sites->${site}`); return rows && rows[0] ? reperesAppris(rows[0].g, site) : null; } catch (_) { return null; }
+}
 const AUSSI_TEXTE_ARRET = {
   verification: 'une vérification est affichée sur la page : fais-la, puis relance — arrêté avant « Publier »',
   'autre-compte': 'l’onglet de travail est connecté sur un AUTRE compte que celui vérifié : rien n’a été rempli',
@@ -33637,11 +33683,12 @@ async function publierUnAussi(jobId, uid, art, site) {
     await aussiEtape(jobId, art.id, site, 'compte');
     // 4. LES PAGES DU FORMULAIRE : chaque champ rempli par l'interface puis RELU ; un écart ⇒ arrêt avant « Publier ».
     const attendu = S.attendu; const lus = {}; const faits = [];
+    const appris = await lireGesteAppris(site);   // 5.707 : le geste appris de SA main (repères seulement), ou null
     const titreFrise = `N°${art.numero} · ${GARDES_APP.NOM_SITE_AUSSI[site]}`;
     let publication = false;
     for (let p = 0; p < AUSSI_PAGES_MAX && !publication; p++) {
       const st = await aussiLire(AUSSI_JOBS); if (!st || !st[jobId] || st[jobId].stop) { await rendre(); return arret('stop'); }
-      const r = await ordreAussi(tabId, { quoi: 'page', attendu, chemin: S.chemin || [], faits: faits.slice(), jobId, numero: art.numero, titre: titreFrise }, AUSSI_ORDRE_MS);
+      const r = await ordreAussi(tabId, { quoi: 'page', attendu, chemin: S.chemin || [], faits: faits.slice(), jobId, numero: art.numero, titre: titreFrise, appris }, AUSSI_ORDRE_MS);
       if (!r || r.ok !== true) { await rendre(); if (r && r.erreur === 'verification') { try { await secuObserver(pf, compte, { status: 403, defi: true }); } catch (_) {} } return arret((r && r.erreur) || 'canal', { element: r && r.element }); }
       for (const [k, v] of Object.entries(r.remplis || {})) { lus[k] = v; if (!faits.includes(k)) faits.push(k); }
       if (faits.includes('photos')) await aussiEtape(jobId, art.id, site, 'photos');
@@ -33651,13 +33698,13 @@ async function publierUnAussi(jobId, uid, art, site) {
       if (!j0.ok) { await rendre(); return arret('relecture', { ecarts: j0.ecarts }); }
       if (r.publication) { publication = true; break; }
       if (!r.continuer) { await rendre(); return arret(r.manque ? 'champ-obligatoire' : 'bouton-absent', { element: r.manque || 'Continuer' }); }
-      const c = await ordreAussi(tabId, { quoi: 'continuer' }, 30000);
+      const c = await ordreAussi(tabId, { quoi: 'continuer', appris }, 30000);
       if (!c || c.ok !== true) { await rendre(); return arret((c && c.erreur) || 'pas-avance', { element: c && c.element }); }
     }
     if (!publication) { await rendre(); return arret('pas-avance', { element: 'Publier' }); }
     await aussiEtape(jobId, art.id, site, 'champs');
     // 5. LA RELECTURE COMPLÈTE, AVANT « PUBLIER » : chaque champ attendu doit avoir été relu, égal.
-    const rr = await ordreAussi(tabId, { quoi: 'relire', champs: Object.keys(attendu) }, 30000);
+    const rr = await ordreAussi(tabId, { quoi: 'relire', champs: Object.keys(attendu), appris }, 30000);
     if (rr && rr.ok && rr.lus) for (const [k, v] of Object.entries(rr.lus)) if (v != null && v !== '') lus[k] = v;
     const jr = GARDES_APP.relireFormulaire(attendu, lus);
     if (!jr.ok) { await rendre(); return arret('relecture', { ecarts: jr.ecarts }); }
@@ -33669,7 +33716,7 @@ async function publierUnAussi(jobId, uid, art, site) {
     if (fx[k]) { await rendre(); return arret('deja', { raison: 'déjà notée sur ce site : rien ne repart' }); }
     fx[k] = { etat: 'envol', at: Date.now(), tabId, vinted: art.id };
     if (!(await aussiPoser(AUSSI_FAITS, fx))) { await rendre(); return arret('stockage', { raison: RAISON_STOCKAGE }); }
-    const pub = await ordreAussi(tabId, { quoi: 'publier', cle: jobId + ':' + art.id + ':' + site }, 30000);
+    const pub = await ordreAussi(tabId, { quoi: 'publier', cle: jobId + ':' + art.id + ':' + site, appris }, 30000);
     if (!pub || pub.ok !== true || pub.clique !== true) {
       // Rien n'a été cliqué : la note est retirée (la place aussi).
       if (pub && pub.clique === false) { const f2 = await aussiLire(AUSSI_FAITS); if (f2) { delete f2[k]; await aussiPoser(AUSSI_FAITS, f2); } await rendre(); return arret((pub && pub.erreur) || 'bouton-absent', { element: pub && pub.element }); }
