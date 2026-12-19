@@ -3221,7 +3221,7 @@ const RE_ROUTE_HOTE = /^(www|api)\.vinted\.(?:fr|com|it|de)$/;
 const RE_ROUTE_ECRITURE = /(?:^|\/)(?:delete|destroy|remove|create|update|send|reply|replies|accept|decline|bump|push_up|mark_as_read|mark_as_sold|toggle|submit|completion|logout|refresh|checkout|pay|payments|transfer|withdraw)(?:\/|$)/;
 const ROUTES_INTEGREES = Object.freeze({ v: 1, version: 1, notions: {
   boite: { routes: [{ id: 'inbox-v2', hote: 'www', chemin: '/api/v2/inbox', page: 'page', parPage: 'per_page' }], liste: ['conversations'], requis: { id: ['id', 'core_id_deprecated'] }, mots: ['inbox', 'conversation', 'messag', 'thread'], interdits: ['notification'] },
-  annonces: { routes: [{ id: 'wardrobe-v2', hote: 'www', chemin: '/api/v2/wardrobe/{uid}/items', page: 'page', parPage: 'per_page' }], liste: ['items'], requis: { id: ['id', 'item_id', 'itemId'], title: ['title', 'name'] }, mots: ['wardrobe', 'closet', 'listings', 'items'] },
+  annonces: { routes: [{ id: 'wardrobe-v2', hote: 'www', chemin: '/api/v2/wardrobe/{uid}/items', page: 'page', parPage: 'per_page' }], liste: ['items'], requis: { id: ['id', 'item_id', 'itemId'], title: ['title', 'name'] }, champs: { price: ['price', 'price_numeric', 'prix'] }, mots: ['wardrobe', 'closet', 'listings', 'items'] },
   profil: { routes: [{ id: 'users-current-v2', hote: 'www', chemin: '/api/v2/users/current' }], liste: ['user'], objet: true, requis: { id: ['id', 'user_id'] }, mots: ['current', 'me', 'users'] },
   commandes: { routes: [{ id: 'escrow-orders-v2', hote: 'api', chemin: '/escrow-orders/api/v2/current-user/escrow-orders', page: 'page', parPage: 'per_page' }], liste: ['orders', 'escrow_orders', 'my_orders'], requis: { id: ['transaction_id', 'transactionId', 'id'] }, mots: ['orders', 'escrow-orders', 'my_orders'] },
   favoris: { routes: [{ id: 'notifications-v1', hote: 'www', chemin: '/inbox-notifications/v1/notifications', page: 'page', parPage: 'per_page' }], liste: ['notifications'], requis: { id: ['id'] }, mots: ['notifications'] },
@@ -3258,7 +3258,7 @@ function validerTableRoutes(t, octets) {
   for (const [nom, n] of Object.entries(t.notions)) {
     if (!ROUTES_NOTIONS.includes(nom)) return { raison: 'notion_inconnue' };
     if (!estObjetSimple(n)) return { raison: 'notion' };
-    for (const k of Object.keys(n)) if (!['routes', 'liste', 'objet', 'requis', 'mots', 'interdits'].includes(k)) return { raison: 'notion_cle' };
+    for (const k of Object.keys(n)) if (!['routes', 'liste', 'objet', 'requis', 'champs', 'mots', 'interdits'].includes(k)) return { raison: 'notion_cle' };
     if (!Array.isArray(n.routes) || n.routes.length > 6) return { raison: 'routes' };
     const routes = [];
     for (const r of n.routes) { const x = routeValide(r); if (!x) return { raison: 'route' }; routes.push(x); }
@@ -3273,9 +3273,20 @@ function validerTableRoutes(t, octets) {
       requis[c] = al.slice();
     }
     if (!requis.id) return { raison: 'requis_id' };   // l'identité est toujours requise (§5)
+    // `champs` : des champs FACULTATIFS lus par leurs alias (le prix en nombre, en texte, `{ amount }` ou `price.amount`) — posés
+    // sous leur nom seulement si la règle du code les comprend ; jamais l'identité (elle est requise).
+    const champs = {};
+    if (n.champs !== undefined) {
+      if (!estObjetSimple(n.champs) || Object.keys(n.champs).length > 6) return { raison: 'champs' };
+      for (const [c, al] of Object.entries(n.champs)) {
+        if (!ROUTES_CANONS.includes(c) || c === 'id' || requis[c]) return { raison: 'champ_inconnu' };
+        if (!Array.isArray(al) || !al.length || al.length > 6 || !al.every(aliasSur)) return { raison: 'alias' };
+        champs[c] = al.slice();
+      }
+    }
     const mots = n.mots === undefined ? [] : n.mots, interdits = n.interdits === undefined ? [] : n.interdits;
     for (const l of [mots, interdits]) if (!Array.isArray(l) || l.length > 10 || !l.every((m) => typeof m === 'string' && RE_ROUTE_MOT.test(m))) return { raison: 'mots' };
-    notions[nom] = { routes, liste: n.liste.slice(), objet: n.objet === true, requis, mots: mots.slice(), interdits: interdits.slice() };
+    notions[nom] = { routes, liste: n.liste.slice(), objet: n.objet === true, requis, champs, mots: mots.slice(), interdits: interdits.slice() };
   }
   return { table: { v: 1, version: Number(t.version) || 0, notions } };
 }
@@ -3352,6 +3363,13 @@ function elementNotion(n, el) {
     const deja = canonRoute(c, el[c]);
     if (deja !== undefined && JSON.stringify(deja) === JSON.stringify(cv)) continue;
     if (c === 'price' && deja !== undefined) continue;     // un prix déjà lisible sous son nom n'est jamais remplacé
+    o = o || Object.assign({}, el); o[c] = cv;
+  }
+  for (const [c, al] of Object.entries(n.champs || {})) {
+    const lisible = canonRoute(c, el[c]);
+    if (lisible !== undefined && JSON.stringify(lisible) === JSON.stringify(el[c])) continue;   // déjà sous sa forme : jamais remplacé
+    const cv = canonRoute(c, valeurAlias(el, al));
+    if (cv === undefined) continue;                            // facultatif : pas compris ⇒ rien posé (jamais deviné)
     o = o || Object.assign({}, el); o[c] = cv;
   }
   return o || el;
@@ -16051,6 +16069,7 @@ async function noterSuiviAnnonces(uid, items, maintenant = Date.now()) {
 //   les pages suivantes par la route qui a marché. Rien compris ⇒ null (« pas su », rien n'est rangé, jamais une liste vide).
 async function fetchAllWardrobe(getter, profileId, maxPages = 10, suivi, domaine = 'www.vinted.fr') {
   let out = null, route = null;
+  const vus = new Set();
   if (suivi) suivi.complet = false;
   for (let page = 1; page <= maxPages; page++) {
     const L = await lireNotion('annonces', { uid: String(profileId), domaine, page, parPage: 100, seule: route, faire: (a) => getter(a.hote === String(domaine).toLowerCase() ? a.chemin : a.url) });
@@ -16058,7 +16077,10 @@ async function fetchAllWardrobe(getter, profileId, maxPages = 10, suivi, domaine
     if (!lot) break;
     route = L.route;
     const r = { json: Object.assign({}, L.json && typeof L.json === 'object' && !Array.isArray(L.json) ? L.json : {}, { items: lot }) };
-    if (!out) out = r.json; else out.items = out.items.concat(lot);
+    const neufs = lot.filter((x) => !vus.has(String(x.id)));
+    for (const x of neufs) vus.add(String(x.id));
+    if (lot.length && !neufs.length) break;   // la même page rendue encore (une route qui ignore `page`) : on s'arrête, jamais de doublon
+    if (!out) out = Object.assign(r.json, { items: neufs }); else out.items = out.items.concat(neufs);
     if (!route.page) break;   // une route sans page : une seule lecture (jamais « complet » déduit)
     const tp = r.json.pagination && r.json.pagination.total_pages;
     if (!lot.length || (tp && page >= tp)) { if (suivi) suivi.complet = true; break; }

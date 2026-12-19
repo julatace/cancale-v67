@@ -55,6 +55,13 @@
      "name"
     ]
    },
+   "champs": {
+    "price": [
+     "price",
+     "price_numeric",
+     "prix"
+    ]
+   },
    "mots": [
     "wardrobe",
     "closet",
