@@ -43,6 +43,7 @@ const MUTATIONS = {
   noteAvant: ['B', "  if (!(await relanceNoter(uid, ligne.tx, ligne.motif, at, ligne.eligible.rang))) return { pasParti: true, code: 'ecriture'", "  if (false) return { pasParti: true, code: 'ecriture'"],
   // (le saut « déjà au registre » de l'après-vente est doublé par relanceNoter(…, 1) : E7c le tient, aucune mutation seule ne le fait rougir)
   factureApresVente: ['B', "if (fa.has(a.tx)) { await noterMemo('facture');", "if (false) { await noterMemo('facture');"],
+  proCheminNu: ['B', 'data->comptes->"${u}"->>pro', 'data->comptes->${u}->>pro'],
   autoParRegle: ['B', "  const a = lu.lignes.find((x) => rlAutoPermis(x, R));", "  const a = lu.lignes.find((x) => x.eligible.ok);"],
 };
 if (args.includes('--prouve')) {
@@ -216,6 +217,10 @@ async function fond() {
   dit(mer['901'] && mer['901'].eligible.ok && mer['902'] && mer['902'].eligible.raison === 'facture' && !mer['903'] && !mer['904'], 'E3b merci : finalisée prouvée ⇒ prêt ; SA facture partie ⇒ pas de 2ᵉ merci ; pas prouvée / remboursée ⇒ jamais', JSON.stringify(Object.values(mer).map((x) => [x.tx, x.eligible.raison])));
   await envoyer(g, [{ tx: '901', motif: 'merci' }, { tx: '902', motif: 'merci' }]);
   dit(replies(g, 9901).length === 1 && replies(g, 9902).length === 0, 'E3c envoyé : un merci dans SA conversation, aucun là où la facture est partie', JSON.stringify(replies(g).map((x) => x.chemin)));
+  // E3d — pro lu du profil rangé (`panel_comptes_etat`), uid entre guillemets dans le chemin JSON ; absent ⇒ pas su.
+  const gp = monde({ ventes: vts, txn, convs: fils, lignes: Object.assign({ panel_comptes_etat: { comptes: { [UID]: { pro: true } } } }, facture), main: bleam({ regles: { merci: true } }) });
+  const rp = await gp.ctx.relancesAcheteursCarte({}, sender);
+  dit(rp.pro === true && rg.pro === null, 'E3d compte pro lu de VRM (profil rangé) ; rien rangé ⇒ « pas su », jamais deviné', JSON.stringify([rp.pro, rg.pro]));
   // E4 — l'évaluation : apprise ⇒ elle part par la page ; jamais apprise ⇒ rien, et c'est dit.
   await envoyer(g, [{ tx: '901', motif: 'avis' }]);
   const evKo = ecrits(g).filter((x) => /feedback/.test(x.chemin));

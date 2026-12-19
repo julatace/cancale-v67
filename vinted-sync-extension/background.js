@@ -63390,7 +63390,7 @@ async function relancesUniquesLire(u, { cmds, env, R, vu, bmTx, t }) {
   if (!R) return { lignes, litiges, pro };
   const envois = (tx, motif) => (env ? relEnvoisDe(env, tx, motif) : []);
   // Le compte est-il PRO ? Le profil Vinted lu (`business`, rangé dans `panel_comptes_etat`) ; pas lu ⇒ null, traité en particulier (dit).
-  { const pr = await sbGet(`app_data?id=eq.panel_comptes_etat&select=p:data->comptes->${u}->>pro`); pro = pr === null || !pr[0] ? null : rlComptePro(pr[0].p); }
+  { const pr = await sbGet(`app_data?id=eq.panel_comptes_etat&select=p:data->comptes->"${u}"->>pro`); pro = pr === null || !pr[0] ? null : rlComptePro(pr[0].p); }
   // ── merci · avis : les ventes FINALISÉES (preuve partagée <preuve-vente-regle>), datées par le fil ou la 1re fois vue.
   if (R.regles.merci || R.regles.avis) {
     const fins = cmds.filter((o) => /finalis/i.test(String(o.status || '')));
