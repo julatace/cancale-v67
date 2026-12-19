@@ -237,23 +237,32 @@ document.querySelector('[data-testid=upload-form-save-button]').addEventListener
     if (!e.site) { st.enVol++; if (st.enVol > st.maxEnVol) { st.maxEnVol = st.enVol; st.chevauchement = st.vinted.filter((x) => !x.site && x.status == null).map((x) => `${x.m} ${x.p}${x.q} [${x.origine || 'sans origine'} · ${x.mode}]`); } }
     const fin = (code, corpsR) => { if (!e.site) st.enVol--; e.status = code; rep(res, code, corpsR); };
     await new Promise((r) => setTimeout(r, 40));     // une requête prend un peu de temps : le « en vol » se mesure
-    const f = st.forcer.find((x) => x.m === m && x.re.test(p) && x.fois > 0);
-    if (f) { f.fois--; return fin(f.status, { message: 'Too Many Requests', code: f.status }); }
+    // (19 déc., extension-simulee) `apres` : la règle ne mord qu'après N requêtes qui lui correspondent (la page 4 d'un
+    // dressing) ; `html` : un corps de page (le défi DataDome, la forme d'un captcha), sinon le JSON d'avant.
+    const f = st.forcer.find((x) => x.m === m && x.re.test(p + (url.search || '')) && x.fois > 0 && (!(x.apres > 0) || (x.apres--, false)));
+    if (f) { f.fois--; if (!e.site) st.enVol--; e.status = f.status; return rep(res, f.status, f.html || { message: 'Too Many Requests', code: f.status }, f.html ? { 'content-type': 'text/html', 'x-datadome': '1' } : {}); }
     const c = uidCookie && comptes[uidCookie];
     if (!c) return fin(401, { code: 100, message: 'Token is invalid' });
     if (p === '/api/v2/users/current') return fin(200, { user: { id: Number(uidCookie), login: c.login, business: false, item_count: (c.annonces || []).length } });
     let mm = /^\/api\/v2\/wardrobe\/(\d+)\/items$/.exec(p);
     if (mm) {
       const cible = comptes[mm[1]];
-      const items = cible ? cible.annonces.map((a) => annonceVinted(a.id, { titre: a.titre, prix: st.prix[a.id], uid: mm[1], login: cible.login, cree: a.cree })) : [];
-      return fin(200, { items, pagination: { current_page: 1, total_pages: 1, total_entries: items.length, per_page: 200 } });
+      // (19 déc.) PAGINÉ comme Vinted : `per_page` plafonné à 96 (mesuré), `page` à partir de 1, total annoncé.
+      const tous = cible ? cible.annonces : [];
+      const per = Math.max(1, Math.min(96, Number(url.searchParams.get('per_page')) || 20));
+      const pg = Math.max(1, Number(url.searchParams.get('page')) || 1);
+      const items = tous.slice((pg - 1) * per, pg * per).map((a) => annonceVinted(a.id, { titre: a.titre, prix: st.prix[a.id], uid: mm[1], login: cible.login, cree: a.cree }));
+      return fin(200, { items, pagination: { current_page: pg, total_pages: Math.max(1, Math.ceil(tous.length / per)), total_entries: tous.length, per_page: per } });
     }
     if (p === '/api/v2/my_orders') {
       const type = url.searchParams.get('type');
-      const l = type === 'sold' ? (c.ventes || []).map((v) => venteVinted(v.tx, v)) : [];
-      return fin(200, { my_orders: l, pagination: { current_page: 1, total_pages: 1, total_entries: l.length, per_page: 100 } });
+      const tous = type === 'sold' ? (c.ventes || []).map((v) => venteVinted(v.tx, v)) : type === 'purchased' ? (c.achats || []).map((v) => venteVinted(v.tx, v)) : [];
+      const per = Math.max(1, Math.min(100, Number(url.searchParams.get('per_page')) || 100));
+      const pg = Math.max(1, Number(url.searchParams.get('page')) || 1);
+      const l = tous.slice((pg - 1) * per, pg * per);
+      return fin(200, { my_orders: l, pagination: { current_page: pg, total_pages: Math.max(1, Math.ceil(tous.length / per)), total_entries: tous.length, per_page: per } });
     }
-    if (p === '/api/v2/inbox') return fin(200, { conversations: [], pagination: { current_page: 1, total_pages: 1, total_entries: 0 } });
+    if (p === '/api/v2/inbox') { const cv = c.conversations || []; return fin(200, { conversations: cv, pagination: { current_page: 1, total_pages: 1, total_entries: cv.length } }); }
     mm = /^\/api\/v2\/item_upload\/items\/(\d+)$/.exec(p);
     if (mm) {
       const a = (c.annonces || []).find((x) => String(x.id) === mm[1]);

@@ -801,7 +801,7 @@
             .map((el) => { const t = String(el.innerText || el.value || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim(); return { t: t.slice(0, 50), prix: PRIX_ARGENT.test(t), off: !!el.disabled || el.getAttribute('aria-disabled') === 'true' }; })
             .filter((b) => b.t).slice(0, 25),
           optionsCochees: optionsBoost().filter(estCoche).length,
-          etape: signature.slice(0, 160) });
+          etape: signature.slice(0, 160) }, () => { void (chrome.runtime && chrome.runtime.lastError); });   // 19 déc. : jamais une promesse rejetée hors du try
       }
     } catch (_) {}
   }
