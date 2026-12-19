@@ -60,6 +60,22 @@ const ADMIS = [
   { quoi: 'D2', motif: /^chiffre:0,00€$/, raison: 'deux indicateurs à zéro (CA et bénéfice d’un jour sans vente) : ce n’est pas la même information écrite deux fois' },
   { quoi: 'D1', motif: /^nom:(modifier|changer)$/, raison: '« Modifier » au bout de chaque réglage modifie CE réglage (rangées d’un formulaire)' },
 ];
+// D3 ne juge que les phrases de L'APP (le dictionnaire français, `src/i18n/langues/fr/*.js`, « {n} » = n'importe quoi) :
+// un message d'acheteur, un titre d'annonce répétés par la base inventée sont des données, pas une explication redite.
+const PHRASES_APP = (() => {
+  const exactes = new Set(), motifs = [];
+  const dossier = path.join(__dirname, '..', '..', 'src', 'i18n', 'langues', 'fr');
+  for (const f of fs.readdirSync(dossier).filter((x) => /\.js$/.test(x))) {
+    const re = /^\s*"[^"]+":\s*"((?:[^"\\]|\\.)*)",?\s*$/gm; const t = fs.readFileSync(path.join(dossier, f), 'utf8'); let m;
+    while ((m = re.exec(t))) {
+      let v; try { v = JSON.parse('"' + m[1] + '"'); } catch (_) { continue; }
+      v = v.replace(/\s+/g, ' ').trim(); if (v.length < 14) continue;
+      if (/\{[^}]+\}/.test(v)) { try { motifs.push(new RegExp('^' + v.split(/\{[^}]+\}/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.{0,40}') + '$')); } catch (_) {} } else exactes.add(v);
+    }
+  }
+  return { exactes, motifs };
+})();
+const phraseDeLApp = (t) => PHRASES_APP.exactes.has(t) || PHRASES_APP.motifs.some((r) => r.test(t));
 const admis = (quoi, cle, ecran) => ADMIS.find((a) => a.quoi === quoi && a.motif.test(cle) && (!a.ecran || a.ecran.test(ecran)));
 
 // ── La base : inventée, au volume (la même que clic-partout) ─────────────────
@@ -143,7 +159,9 @@ const NE_PAS_TOUCHER = /^retour|^back\b|d[ée]connect|sign out|log out|supprim|d
 function mesurer({ couche, marquer, derriere = null, gestesDerriere = null, ouvreur = '' }) {
   const FILTRES = '[role=tablist], [role=radiogroup], .n-segment, [class*=segment], [data-filtres], [class*=filtres], [class*=puces], [class*=chips]';
   const vis = (el) => {
-    if (!el.isConnected || el.closest('[inert],[hidden],.vrm-sr-only,.sr-only,[aria-hidden="true"]')) return false;
+    if (!el.isConnected || el.closest('[inert],[hidden],.vrm-sr-only,.sr-only,.n-lu-seul,[class*=lu-seul],[class*=sr-only],[aria-hidden="true"]')) return false;
+    // ce qui n'est lu qu'au lecteur d'écran (rogné par clip / clip-path) ne se voit pas : pas un doublon visible
+    for (let a = el, i = 0; a && a !== document.body && i < 8; a = a.parentElement, i++) { const cs = getComputedStyle(a); if ((cs.clip && cs.clip !== 'auto' && /rect\(0/.test(cs.clip)) || /inset\(50%|inset\(100%/.test(cs.clipPath)) return false; }
     const det = el.closest('details'); if (det && !det.open && !(el.matches('summary') && el.parentElement === det) && !el.closest('summary')) return false;
     if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
     const r = el.getBoundingClientRect(); return r.width >= 2 && r.height >= 2;
@@ -171,7 +189,9 @@ function mesurer({ couche, marquer, derriere = null, gestesDerriere = null, ouvr
     }
     return null;
   };
-  const parLigne = (els) => { const ls = els.map(ligneDe); if (ls.some((l) => !l)) return false; if (new Set(ls).size < ls.length) return false; const parents = new Set(ls.map((l) => l.parentElement)); const formes = new Set(ls.map(formeDe)); return parents.size === 1 || formes.size === 1; };
+  // Un ARTICLE d'une liste de cartes (une fiche par annonce, plus haute qu'une ligne) : ses gestes et ses chiffres sont les siens.
+  const itemDe = (el) => { for (let a = el, i = 0; a && a.parentElement && i < 9; a = a.parentElement, i++) { if (a.matches('.vrm-main, [role=dialog], body')) break; const f = formeDe(a); if ([...a.parentElement.children].filter((c) => formeDe(c) === f).length >= 3 && a.tagName !== 'SECTION' && !a.querySelector('h1,h2,[role=heading]')) return a; } return null; };
+  const parLigne = (els, de = ligneDe) => { const ls = els.map(de); if (ls.some((l) => !l)) return false; if (new Set(ls).size < ls.length) return false; const parents = new Set(ls.map((l) => l.parentElement)); const formes = new Set(ls.map(formeDe)); return parents.size === 1 || formes.size === 1; };
   const nomAcc = (el) => {
     let t = el.getAttribute('aria-label') || '';
     if (!t && el.getAttribute('aria-labelledby')) t = el.getAttribute('aria-labelledby').split(/\s+/).map((i) => (document.getElementById(i) || {}).innerText || '').join(' ');
@@ -186,7 +206,7 @@ function mesurer({ couche, marquer, derriere = null, gestesDerriere = null, ouvr
   const etiq = (el) => { const r = el.getBoundingClientRect(); return { t: (nomAcc(el) || el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 60), x: Math.round(r.left), y: Math.round(r.top + scrollY), dans: (el.closest('[data-ecran],[data-volet],section,[class*=volet],[class*=carte],[class*=groupe]') || {}).className ? String(el.closest('[data-ecran],[data-volet],section,[class*=volet],[class*=carte],[class*=groupe]').className).split(/\s+/).slice(0, 2).join('.') : '' }; };
   const out = { D1: [], D2: [], D3: [], D4: [], D5: [] };
   let marque = 0;
-  const signaler = (code, cle, els) => { const m = marquer ? ++marque : 0; if (m) for (const e of els) { e.style.outline = '3px solid #ff2d55'; e.style.outlineOffset = '2px'; e.setAttribute('data-banc-doublon', code + '-' + m); } out[code].push({ cle, n: els.length, ou: els.slice(0, 4).map(etiq) }); };
+  const signaler = (code, cle, els, texte = '') => { const m = marquer ? ++marque : 0; if (m) for (const e of els) { e.style.outline = '3px solid #ff2d55'; e.style.outlineOffset = '2px'; e.setAttribute('data-banc-doublon', code + '-' + m); } out[code].push({ cle, texte, n: els.length, ou: els.slice(0, 4).map(etiq) }); };
 
   // D1 — les commandes : même nom, même cible.
   const SEL = 'button, a[href], [role=button], [role=tab], [role=menuitem], [role=switch], [role=link], summary';
@@ -224,7 +244,7 @@ function mesurer({ couche, marquer, derriere = null, gestesDerriere = null, ouvr
   const uneParLigne = new Set(); for (const [, els] of parNom) if (els.length >= 2 && parLigne(els)) for (const e of els) uneParLigne.add(e);
   for (const m of [parNom, parCible]) for (const [k0, els0] of m) {
     const k = k0; const els = / ~ /.test(k) ? els0.filter((e) => !uneParLigne.has(e) && !ligneDe(e)) : els0;
-    if (els.length < 2 || parLigne(els) || els.every((e) => ligneDe(e))) continue;   // tous dans des lignes : un geste par article
+    if (els.length < 2 || parLigne(els) || parLigne(els, itemDe) || els.every((e) => ligneDe(e))) continue;   // tous dans des lignes : un geste par article
     const id = els.map((e) => cmds.indexOf(e)).sort().join(','); if (dejaVus.has(id)) continue; dejaVus.add(id);
     signaler('D1', k, els);
   }
@@ -260,10 +280,12 @@ function mesurer({ couche, marquer, derriere = null, gestesDerriere = null, ouvr
     const occ = occ0.filter((o, i) => occ0.findIndex((x) => x.el === o.el) === i);
     if (occ.length < 2) continue;
     // Tous dans des lignes de liste : des articles différents au même prix, pas un chiffre redit.
-    if (occ.every((o) => ligneDe(o.el)) || parLigne(occ.map((o) => o.el))) continue;
+    if (occ.every((o) => ligneDe(o.el)) || parLigne(occ.map((o) => o.el)) || parLigne(occ.map((o) => o.el), itemDe)) continue;
     // Un petit compte (< 100) ne se juge que s'il parle de la même chose (un mot commun) : « Vinted 30 » et « Annulées 30 » non.
-    let garde = occ;
-    if (occ[0].petit) { garde = occ.filter((o) => occ.some((x) => x !== o && [...o.mots].some((w) => x.mots.has(w)))); }
+    // Deux options d'une MÊME rangée de filtres (« En cours 120 », « Finalisés 120 ») comptent deux choses différentes : une seule compte.
+    let garde = occ.filter((o, i) => { const g = o.el.closest(FILTRES); return !g || occ.findIndex((x) => x.el.closest(FILTRES) === g) === i; });
+    if (garde.length < 2) continue;
+    if (occ[0].petit) { const g0 = garde; garde = g0.filter((o) => g0.some((x) => x !== o && [...o.mots].some((w) => x.mots.has(w)))); }
     if (garde.length >= 2) signaler('D2', k, garde.map((o) => o.el));
   }
 
@@ -278,7 +300,7 @@ function mesurer({ couche, marquer, derriere = null, gestesDerriere = null, ouvr
     const els = [...new Set(els0)]; if (els.length < 2) continue;
     const lignes = els.map(ligneDe);
     const lettres = k.replace(/[^a-zà-ÿ]/gi, '').length;
-    if (els.length >= 3 && lettres >= 24 && / /.test(k) && /[a-zà-ÿ]{3,} [a-zà-ÿ]{2,} [a-zà-ÿ]{2,}/i.test(k) && !/\d/.test(k)) { signaler('D3', 'phrase:' + k.slice(0, 80), els); continue; }
+    if (els.length >= 3 && lettres >= 24 && / /.test(k) && /[a-zà-ÿ]{3,} [a-zà-ÿ]{2,} [a-zà-ÿ]{2,}/i.test(k) && !/\d/.test(k)) { signaler('D3', 'phrase:' + k.slice(0, 80), els, k); continue; }
     const hors = els.filter((e, i) => !lignes[i]); const enLigne = els.filter((e, i) => lignes[i]);
     const enGrand = hors.some((e) => parseFloat(getComputedStyle(e).fontSize) >= 22);
     if (hors.length && enLigne.length && (lettres >= 12 || (enGrand && lettres >= 4))) signaler('D5', 'texte:' + k.slice(0, 80), els);
@@ -337,6 +359,7 @@ async function juger(pg, cfg, ecran, couche, quoi, derriere = null, gestesDerrie
   if (r.erreur) { trouves.push({ code: 'D0', cfg: cfg.nom, ecran, quoi, cle: 'mesure', detail: r.erreur }); return; }
   let neuf = 0;
   for (const code of ['D1', 'D2', 'D3', 'D4', 'D5']) for (const d of r[code]) {
+    if (code === 'D3' && !phraseDeLApp(d.texte || '')) continue;   // une donnée répétée (message, titre), pas une phrase de l'app
     const a = admis(code, d.cle, ecran);
     if (a) { admisVus.set(code + ' ' + d.cle, a.raison); continue; }
     const cle = [code, cfg.nom, ecran, d.cle].join('·'); if (vus.has(cle)) continue; vus.add(cle);
@@ -364,8 +387,9 @@ async function visiter(nav, cfg, ecran, url, opts = {}) {
     // `FEUILLES=entete` (le défaut) : seulement les menus et filtres de l'en-tête (« ⋯ », « Menu et compte », filtres, trier),
     // là où un geste du corps se redit ; `FEUILLES=tout` : chaque commande de l'écran (lent sur une machine chargée).
     const ENTETE = /^(plus|menu|⋯|…|options|actions|filtr|trier|tri\b|more|filter|sort)|menu et compte|plus d.actions|autres actions/i;
-    const liste = (await o.pg.evaluate(candidats)).filter((t) => !NE_PAS_TOUCHER.test(t) && (MODE_FEUILLES === 'tout' || ENTETE.test(t)) && !FEUILLES_VUES.has(cfg.nom + '|' + t.replace(/\d+/g, '#'))).slice(0, MAX_FEUILLES);
-    for (const t of liste) FEUILLES_VUES.add(cfg.nom + '|' + t.replace(/\d+/g, '#'));
+    const liste = (await o.pg.evaluate(candidats)).filter((t) => !NE_PAS_TOUCHER.test(t) && (MODE_FEUILLES === 'tout' || ENTETE.test(t)) && !FEUILLES_VUES.has(cfg.nom + '|' + url + '|' + t.replace(/\d+/g, '#'))).slice(0, MAX_FEUILLES);
+    // (le « ⋯ » d'un écran n'est pas celui d'un autre : la clé porte l'écran)
+    for (const t of liste) FEUILLES_VUES.add(cfg.nom + '|' + url + '|' + t.replace(/\d+/g, '#'));
     for (const t of liste) {
       try {
         const avant = await o.pg.evaluate(() => [...document.querySelectorAll('[role=dialog],[aria-modal=true],.vrm-sheet')].filter((d) => d.getClientRects().length).length);
@@ -419,4 +443,4 @@ if (require.main === module) (async () => {
   process.exit(trouves.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
 
-module.exports = { mesurer, ADMIS, ouvrir, SEMIS };
+module.exports = { mesurer, ADMIS, ouvrir, SEMIS, phraseDeLApp };
