@@ -32,6 +32,26 @@ comptes supprimés).
 Le grand chiffre = **la première limite TECHNIQUE** (en vendeurs). Le contrat Vercel Hobby (gratuit = pas
 d'usage commercial) est dit à part, sous le chiffre : il tombe au 1er abonné, quelle que soit la charge.
 
+## Fiabilité des données (section « Fiabilité », ajoutée sur demande de Julien)
+La section montre si les vendeurs ont vraiment des chiffres sûrs : la part de vendeurs aux chiffres sûrs par
+notion, les raisons les plus fréquentes, un score par compte (colonne « Fiabilité » de la table des comptes,
+avec ses notions faibles) et la tendance sur 30 jours. Les COMPTEURS sont produits côté app par le chantier
+`claude/app-intelligente-19dec` ; cette route ne fait que lire et agréger.
+
+**Format attendu de la ligne (v1)** : une ligne `app_data` par vendeur, `id = 'vrm_fiabilite'`, `owner` = le vendeur,
+écrite comme les autres (withOwner) :
+```
+data = { v: 1, at: '<ISO>', jours: { 'AAAA-MM-JJ' (jour de Paris): { <notion>: { e: 'sur'|'partiel'|'perime'|'pas_su', r?: <raison> } } } }
+```
+- 30 jours au plus, la dernière photo du jour gagne ; `notion` et `raison` sont des CODES `/^[a-z][a-z0-9_]{0,40}$/`
+  (ex. `ventes`, `benefice`, `colis`, `urssaf` ; `prix_achat_manquant`, `lecture_ancienne`) ; tout le reste est écarté,
+  jamais un texte libre.
+- Lu en projection `select=owner,jours:data->jours` ; le neutre et un compte inconnu sont écartés.
+- Calcul (`assemblerFiabilite`) : par notion, le dernier jour de chaque vendeur ; score = sûr 1, partiel ½, périmé ou
+  pas su 0 ; les 3 notions les plus faibles (pas su, puis périmé, puis partiel) ; tendance = moyenne du score des
+  vendeurs mesurés ce jour-là (un jour sans mesure = « — », jamais 0). Aucune ligne ⇒ « — : pas encore mesurée ».
+- Prouvé par `audit-admin-technique` D1–D5 (+ 2 mutations) et le banc (T1 fiabilité, T2 pas mesurée).
+
 ## Règles tenues
 - La porte d'abord (`proprietaireInstallation`), 403 pour tout autre compte AVANT toute lecture ; la mémoire de
   5 min est derrière la porte (audit B1, B2b).
