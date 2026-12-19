@@ -14,6 +14,9 @@
 //    E4 la première puce n'est jamais coupée : sa partie peinte commence dans sa rangée qui défile, à 12 px au moins de l'écran ;
 //    E5 aucun éclair au toucher : `-webkit-tap-highlight-color` transparent sur chaque puce ;
 //    E7 jamais une bulle seule : une choisie peinte a des voisines peintes, ou la rangée est un rail (fond propre) ;
+//    E8 (19 déc., « la puce eBay coupée sous le bouton des comptes ») au téléphone, la rangée des SITES avec 4 sites au plus :
+//       chaque pilule et son NOMBRE sont entiers dans la rangée, aucun fondu posé, et rien ne les recouvre (le point au milieu
+//       du nombre et les deux bords de la pilule désignent la pilule elle-même, jamais « Comptes » ni un autre contrôle) ;
 //    E6 un TOUCHER (écran tactile) sur une autre puce : la rangée ne bouge pas (hauts et hauteurs inchangés), et la puce
 //       touchée ne porte aucun anneau (contour ou ombre) que le clavier seul doit montrer (`:focus` sans `:focus-visible`).
 //  Profils (PROFILS=…) : `julien` (3 comptes Vinted + Leboncoin + eBay + Vestiaire), `lbc` (Leboncoin seul), `vc` (Vestiaire
@@ -141,6 +144,26 @@ function juger(ou, groupes) {
           await o.pg.screenshot({ path: path.join(SORTIE, `${nomP}-${tab}-${W}.png`), clip: { x: 0, y: 0, width: W, height: Math.min(520, W < 600 ? 844 : 950) } });
           if (!avant.length) { console.log(`· ${ou} : aucune rangée de choix montée`); continue; }
           juger(ou, avant);
+          if (W < 600) {
+            const rangs = await o.pg.evaluate(() => [...document.querySelectorAll('.n-fsc-sec')].filter((f) => f.getBoundingClientRect().height > 0 && !f.closest('[aria-hidden="true"], [inert], .vrm-apercu-flou')).map((f) => {
+              const d = f.querySelector('.n-fsc-defile'); if (!d) return null; const rd = d.getBoundingClientRect();
+              const sites = d.querySelectorAll('[data-fsc-site]').length;
+              const dedans = (x, y, k) => { const e = document.elementFromPoint(x, y); return !!e && k.contains(e); };
+              const pil = [...d.children].map((k) => {
+                const r = k.getBoundingClientRect(), n = k.querySelector('.n-ad-puce-n'); const rn = n ? n.getBoundingClientRect() : null;
+                const pein = k.querySelector(':scope > .n-ad-puce-pilule') || k; const rp = pein.getBoundingClientRect();
+                const cy = r.top + r.height / 2;
+                return { nom: (k.getAttribute('aria-label') || k.textContent || '').trim().slice(0, 20), g: r.left, d: r.right,
+                  entier: r.left >= rd.left - 0.5 && r.right <= rd.right + 0.5 && (!rn || !rn.width || (rn.left >= rd.left - 0.5 && rn.right <= rd.right + 0.5)),
+                  libre: (!rn || !rn.width || dedans(rn.left + rn.width / 2, rn.top + rn.height / 2, k)) && dedans(rp.left + 3, cy, k) && dedans(rp.right - 3, cy, k) };
+              });
+              return { ecran: f.getAttribute('data-fsc'), sites, deborde: f.getAttribute('data-fsc-deborde') || '', defile: [rd.left, rd.right], pil };
+            }).filter(Boolean));
+            for (const r of rangs) if (r.sites >= 2 && r.sites <= 4) {
+              dit(r.pil.every((p) => p.entier) && !r.deborde, `E8 ${ou} · sites (${r.sites}) : chaque pilule et son nombre entiers, sans fondu`, { deborde: r.deborde, defile: r.defile, pil: r.pil.map((p) => `${p.nom} ${p.g.toFixed(0)}–${p.d.toFixed(0)}${p.entier ? '' : ' COUPÉE'}`) });
+              dit(r.pil.every((p) => p.libre), `E8 ${ou} · sites (${r.sites}) : rien ne recouvre une pilule`, r.pil.filter((p) => !p.libre).map((p) => p.nom));
+            }
+          }
           // E6 : un toucher sur une puce NON choisie de chaque rangée (la première qui en a une), au doigt.
           if (W < 600) for (let gi = 0; gi < avant.length; gi++) {
             const g0 = avant[gi]; const g = (await o.pg.evaluate(LIRE)).find((x) => x.sel === g0.sel); if (!g) continue;
