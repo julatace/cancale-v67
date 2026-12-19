@@ -51,6 +51,27 @@ Messages, Argent à 390 sombre, 1512 sombre, 390 clair. Constat : l'app est DÉJ
   (`claude/stats-vendeur-19dec`), aucun n'est de cette branche.
 - Il n'existe pas de banc `contraste-gris` : `contraste-clair` a été lancé à la place.
 
+## Suite du 19 déc. — « le contour quand on sélectionne », « il est pas comme les autres »
+- Mesuré (banc `scripts/bancs/puces-egales.cjs`, 390 tactile) : la règle de l'état choisi des puces de statut (`.stc-puce`,
+  v3.css) posait `background:` en raccourci, qui remet `background-clip` à `border-box` : la choisie se peignait sur ses 5 px de
+  bordures transparentes (44 px de haut), ses voisines sur 34 — plus haute, pas alignée. Même défaut pour la pilule « Tous »
+  des sites (bulle blanche seule parmi des logos nus, 6 px de marge) ; la choisie passait en 600 et poussait ses voisines.
+- Fait (partagé, `src/natif/style-mc.css` §4) : `background-clip: padding-box` gardé sur tout état choisi ; pilules des sites
+  au dessin des puces de statut (puits pour toutes, encre inversée pour la choisie, 0 12px, 500 14px) ; même graisse choisie
+  ou non (puces, rail) ; `scroll-padding-inline: 16px` ; appui 0,97 ; `-webkit-tap-highlight-color: transparent` à la racine ;
+  `:focus:not(:focus-visible)` sans contour (le clavier garde le sien, discret).
+- Annonces : la ligne « Un article sur deux sites compte pour chacun » se décide sur « Toutes » (choisir « Brouillons 0 » la
+  retirait : la rangée des statuts remontait de 26 px sous le doigt — E6).
+- Banc `puces-egales` (E1 boîte, E2 partie peinte, E3 rayon/texte/découpe, E4 première puce pas coupée, E5 aucun éclair,
+  E6 un toucher ne fait rien bouger ni d'anneau, E7 jamais une bulle seule) sur 6 profils inventés (julien 4 sites, Leboncoin
+  seul, Vestiaire seul, vendeur neuf, anglais, clair) : 15 rouges sur le code d'avant (ae4be8880c), 203 verts après.
+  `NAVIGATEUR=webkit` pour le moteur de Safari (pas de WebKit dans ce conteneur : à lancer dans la CI iPhone).
+- Badges de site (« le petit rond dégueulasse, mal centré ») : `MarqueSite forme="badge"` — un carré (14 · 16 · 20 · 24),
+  rayon 30 %, la marque centrée à sa taille optique (`BADGE`, src/plateformes/marques.js ; eBay : sa lettre « e », dessinée
+  pour VRM) ; `LogoSite` l'emploie jusqu'à 24 px. Deux styles à choisir : « tuile » (défaut, voile de l'encre à 11 %) ou « mono »
+  (`localStorage.vrm_badges = 'mono'`). Dans une puce, la puce est la tuile (la marque à 140 %).
+- Planches : `planche-puces.png` et `planche-badges.png` (scratchpad de la session, copies dans /home/user/style-mc-travail/).
+
 ## Planche
 `scratchpad/style-mc/planche.png` de la session (avant / après par écran, 390 sombre, 1512 sombre, 390 clair) — non versionnée.
 

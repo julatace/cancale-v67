@@ -122,6 +122,8 @@
   /* Dans une puce, une pilule, un bouton choisi, un segment, une pastille : la puce est la tuile. */
   html:root:root body :is(.n-contour, .n-v3-pilule, .stc-puce, .n-segmente-choix, .vrm-pastille-site, .vrm-etat-site, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .n-onglet) .vrm-marque-site.vrm-marque-site[data-ms-forme="badge"] {
     background-color: transparent !important; box-shadow: none !important; color: inherit !important; }
+  /* …et la marque y reprend sa taille de lettre (sans tuile autour, 60 % du carré la rendait plus petite que le texte voisin). */
+  html:root:root body :is(.n-contour, .n-v3-pilule, .stc-puce, .n-segmente-choix, .vrm-pastille-site, .vrm-etat-site, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .n-onglet) .vrm-marque-site.vrm-marque-site[data-ms-forme="badge"] > .vrm-ms-dessin { transform: scale(1.4); }
   /* Dans la méta d'une rangée : la place d'une lettre, ni marge collée ni débord. */
   html:root:root body :is(.n-rangee, .n-ar-meta, .n-vr-meta, .n-v3-ligne-textes) .vrm-marque-site.vrm-marque-site[data-ms-forme="badge"] { margin-inline: 0 6px !important; vertical-align: middle !important; }
 }

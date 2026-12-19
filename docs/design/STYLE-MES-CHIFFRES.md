@@ -106,3 +106,11 @@ pour un filtre, la rangée de puces. Le rail est au moins aussi large que ses mo
 
 `scripts/bancs/style-mes-chiffres.cjs` (S1 fond, S2 un plein au plus, S3 ni orange ni violet, S4 héros, S5 tuiles, S6 rien
 ne déborde) sur Aujourd'hui, Annonces, Ventes, Colis, Messages, Argent, à 390 sombre, 1512 sombre et 390 clair.
+
+## Puces et badges (19 déc., suite)
+- **Une famille de puces** (statuts `StatutsChoix`, sites `BarreSitesComptes`) : la même boîte (44 au doigt, peinte sur 34),
+  rayon plein, `0 12px`, 500 14px ; seuls le fond (puits → encre inversée) et l'encre changent. Jamais `background:` en
+  raccourci sur un état choisi (il remet `background-clip`). Banc `puces-egales`.
+- **Badge de site** : `MarqueSite forme="badge"`, un carré de l'échelle, rayon 30 %, marque centrée (`BADGE`) ; tuile (défaut)
+  ou mono (`vrm_badges`). Dans une puce, pas de tuile.
+
