@@ -20,7 +20,8 @@
 //   F  (1512 seulement, puis 390) PENDANT l'écran : le N°5 part (expédié) ⇒ sa ligne glisse et se replie (`is-sort`), un toast
 //      « … retiré du stock », sa case B2 libérée ; le N°6 voit sa vente ANNULÉE ⇒ « revenu » (toast) ; images de l'animation prises ;
 //   G  « Depuis ta dernière visite » : la visite suivante (même appareil) dit UNE ligne (`data-stx-depuis`), jamais une carte.
-// Preuve : `BANC_DIST=<build d'origin/main>` ⇒ rouge (A, B, C) ; mutation dans Stock.jsx (`estVendu` revenu à `vendusPublies`) ⇒ rouge.
+// Preuve : `BANC_DIST=<build d'origin/main>` ⇒ rouge (A : le N°33 vendu proposé « à ranger », B, C, D, F) ; mutation dans Stock.jsx
+// (`etatsVenteStock({ preuves: null, …})` : le Stock ne lit plus la preuve) ⇒ 9 rouges. `BANC_RENDUS=1512s` : un seul rendu.
 // Lancer : construire dist/, puis BANC_PORT=8974 SHOTS=<dossier> node scripts/bancs/stock-sans-vendus.cjs
 require('./_porte-banc.cjs');
 const path = require('path');
