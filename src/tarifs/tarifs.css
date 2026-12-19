@@ -43,7 +43,7 @@
 .vt-offres { display: grid; grid-template-columns: 1fr; gap: 16px; }
 @media (min-width: 744px) { .vt-offres { grid-template-columns: 1fr 1fr; gap: 20px; } }
 .vt-offre { position: relative; border-radius: 28px; padding: 28px 24px 26px; background: var(--vt-carte); box-shadow: none; display: flex; flex-direction: column; animation: vt-monte .5s cubic-bezier(.2,.8,.2,1) both; }
-.vt-offre-pro { background: var(--vt-encre-carte); color: #F5F5F7; --vt-gris: rgba(235,235,245,.68); --vt-filet: rgba(255,255,255,.14); animation-delay: 80ms; overflow: hidden; }
+.vt-offre-pro { background: var(--vt-encre-carte); color: #F5F5F7; --vt-gris: rgba(235,235,245,.68); --vt-filet: rgba(255,255,255,.14); overflow: hidden; }   /* (18 déc.) plus de décalage de 80 ms : les deux offres montent ENSEMBLE (src/CLAUDE.md : stagger ≤ 15 ms ; banc accueil-nouveaux T2 « côte à côte ») */
 .vt-offre-pro::after { content: ""; position: absolute; inset: auto -20% -40% auto; width: 70%; height: 70%; background: radial-gradient(circle, rgba(244, 244, 245,.35), transparent 70%); pointer-events: none; }
 .vt-offre-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .vt-offre h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.016em; }

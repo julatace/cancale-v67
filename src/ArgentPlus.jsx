@@ -14,7 +14,7 @@ import React from 'react';
 import { previsionMois, textePrevision, eurosRonds } from './previsionMois.js';
 import { coutParPlateforme, sitesMontresCout, moisAvant, nomMois, CATEGORIES_COUT } from './coutPlateformes.js';
 import './argent-plus.css';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 
 const lireReleveLocal = () => { try { const v = JSON.parse(localStorage.getItem('vrm_stats_ventes') || 'null'); return v && Array.isArray(v.l) ? v.l : null; } catch (_) { return null; } };
 // Le relevé de Ventes, relu quand l'écran Ventes le republie (même évènement que `useLigneSynchro`).
@@ -104,7 +104,7 @@ export function PrevisionLigne({ liveStats, onOuvrir = null }) {
 // ── Ce que te coûte chaque site : la période (carte d'avant) ou mois par mois ─
 const SRC = { lu: 'lu chez le site', fiche: 'noté sur tes fiches', depenses: 'noté dans Dépenses', acheteur: 'payé par l’acheteur', passu: 'pas lu' };
 const NOM_SITE = { Vinted: 'Vinted', Leboncoin: 'Leboncoin', eBay: 'eBay', Vestiaire: 'Vestiaire' };
-const eur2 = (cts) => (cts == null ? '—' : `${(cts / 100).toLocaleString('fr-FR', { minimumFractionDigits: cts % 100 ? 2 : 0, maximumFractionDigits: 2 })} €`);
+const eur2 = (cts) => (cts == null ? '—' : `${(cts / 100).toLocaleString(localeCourante(), { minimumFractionDigits: cts % 100 ? 2 : 0, maximumFractionDigits: 2 })} €`);
 const CLE_VUE = 'vrm_cout_sites_vue';
 
 export function CoutPlateformes({ parPeriode = null, releve, ebay, compta, excluAutre, R, chargeAbo, Segmente = null, maintenant: tFourni = null }) {

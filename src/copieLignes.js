@@ -1,3 +1,4 @@
+import { localeCourante } from './i18n/index.js';
 // ════════════════════════════════════════════════════════════════════════════
 //  LES LISTES GARDÉES SUR L'APPAREIL, REVALIDÉES PAR LEUR VERSION
 //  (10 nov., lot K « ouverture encore plus légère », proposition 12)
@@ -274,7 +275,7 @@ export function effacerCopies() {
 }
 export function heureVu(ts) {
   if (!Number.isFinite(ts)) return null;
-  try { return new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }); } catch (_) { return null; }
+  try { return new Date(ts).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }); } catch (_) { return null; }
 }
 
 // ════════════════════════════════════════════════════════════════════════════

@@ -36,4 +36,8 @@ export default {
   "fsc.rangement.lib": "Sort tabs by site",
   "fsc.rangement.site": "All sites · Vinted · Leboncoin · eBay · Vestiaire at the top of each tab",
   "fsc.rangement.ensemble": "All together: each tab shows all your sites, the site badge on each card",
+  // (18 déc.) src/natif/StatutsChoix.jsx — le choix du statut (maquettes à choisir)
+  "stc.autres": "Other statuses",
+  "stc.titre": "Status",
+  "a3.statuts": "Purchase status",
 };

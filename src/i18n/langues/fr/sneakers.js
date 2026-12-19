@@ -170,5 +170,7 @@ export default {
   "prixPartout.ebayAjuste.sous": "Ton réglage eBay : {base} → {prix}, sur eBay seulement",
   "prixPartout.ebayAjuste.sousVide": "Ton réglage eBay, sur eBay seulement",
   "prixPartout.ebayAjuste.pied": "Les autres sites gardent le prix tapé. Le plancher ne change pas : le prix eBay n’est jamais plus bas.",
-  "snk.ent.partielles": "Leboncoin et Vestiaire : ouvre Annonces pour que leurs annonces comptent ici."
+  "snk.ent.partielles": "Leboncoin et Vestiaire : ouvre Annonces pour que leurs annonces comptent ici.",
+  "fin17.ex.sneakers.titre": "Nike Air Max 90 blanches taille 42",   // (17 déc.) l’annonce d’exemple du N° (Sneakers seulement)
+  "fin17.ex.sneakers.desc": "Portées quelques fois, très bon état.\nSemelle propre, boîte d’origine.\nEnvoi rapide et soigné.",   // (17 déc.) l’annonce d’exemple du N° (Sneakers seulement)
 };

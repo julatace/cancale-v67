@@ -119,7 +119,7 @@ const VENDEUR = '3f2b8c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f';
   global.fetch = async (url, o = {}) => {
     const u = decodeURIComponent(String(url));
     const m = (o.method || 'GET').toUpperCase();
-    journal.push({ u, m });
+    journal.push({ u, m, b: o.body });
     if (/\/auth\/v1\/settings$/.test(u)) return J(200, { external: { email: true, google: false }, disable_signup: false });
     if (/\/rpc\/vrm_acces_pour/.test(u)) return J(200, true);
     if (!/\/rest\/v1\//.test(u)) return J(200, []);
@@ -179,7 +179,7 @@ const VENDEUR = '3f2b8c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f';
   vrai(a0.res.code === 200 && base().etat === 'pas_su' && base().raison === 'sans-reponse', 'S3 pas de réponse de la base ⇒ « pas su » (sans-reponse), jamais « ok »', base());
   await appel();
   vrai(base().etat === 'pas_su' && !base().incident && (base().echecs || 0) === 0 && notifs.length === 0, 'S3 deux « pas su » de suite ⇒ aucun incident, aucune notification', base());
-  vrai(a0.j.every((x) => !/select=data(&|$)/.test(x.u) || /id=eq\.(statut_sondes|alertes_production)/.test(x.u)), 'S3 aucune lecture `select=data` hors des petites lignes d’état (sondes, journal des alertes du propriétaire)', a0.j.map((x) => x.u).filter((u) => /select=data(&|$)/.test(u)));
+  vrai(a0.j.every((x) => !/select=data(&|$)/.test(x.u) || /id=eq\.(statut_sondes|alertes_production|cron_bail_sondes)(&|$)/.test(x.u)), 'S3 aucune lecture `select=data` hors des petites lignes d’état (sondes, bail des sondes, journal des alertes du propriétaire)', a0.j.map((x) => x.u).filter((u) => /select=data(&|$)/.test(u)));
   const autres = etat().composants || {};
   vrai(autres.connexion && autres.connexion.etat === 'ok' && autres.emails && autres.emails.etat === 'pas_su' && autres.emails.raison === 'dependance' && autres.extension.raison === 'dependance' && autres.envoi.etat === 'pas_su' && autres.envoi.raison === 'non-configure',
     'S3 base muette ⇒ e-mails et extension « pas su » (dépendance) ; envoi pas configuré ⇒ « pas su », pas « ok »', Object.fromEntries(Object.entries(autres).map(([k, v]) => [k, v.etat + '/' + v.raison])));
@@ -233,7 +233,7 @@ const VENDEUR = '3f2b8c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f';
   mode.ecriture = 'ok'; mode.lectureEtat = 'http';
   const n5 = journal.length;
   const a6 = await appel();
-  vrai(a6.res.code === 503 && !journal.slice(n5).some((x) => x.m !== 'GET'), 'S5 état illisible ⇒ 503, RIEN écrit', journal.slice(n5).map((x) => x.m));
+  vrai(a6.res.code === 503 && !journal.slice(n5).some((x) => x.m !== 'GET' && !/cron_bail_sondes/.test(x.u + JSON.stringify(x.b || ''))), 'S5 état illisible ⇒ 503, RIEN écrit (hors le bail des sondes)', journal.slice(n5).map((x) => x.m));
   mode.lectureEtat = 'ok';
 
   if (L) {

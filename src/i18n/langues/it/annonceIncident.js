@@ -1,0 +1,21 @@
+// it · Le bandeau d'incident posé par Julien (18 déc., idée 3) : src/App.jsx BandeauAnnonce, src/composants/AnnonceProprietaire.jsx.
+export default {
+  "annonce.bandeau.titre": "Info VRM:",
+  "annonce.proprio.lib": "Avviso di incidente",
+  "annonce.proprio.desc": "Una frase vista da tutti",
+  "annonce.proprio.phrase": "Visibile in alto nell'app per ogni venditore, si può chiudere.",
+  "annonce.proprio.champ": "La tua frase",
+  "annonce.proprio.exemple": "Vinted ha cambiato qualcosa, stiamo correggendo.",
+  "annonce.proprio.duree": "Durata",
+  "annonce.proprio.dh": "{h} h",
+  "annonce.proprio.d72": "3 giorni",
+  "annonce.proprio.publier": "Pubblica per tutti",
+  "annonce.proprio.retirer": "Rimuovi",
+  "annonce.proprio.instant": "Un attimo…",
+  "annonce.proprio.publiee": "Pubblicato: ogni venditore lo vede.",
+  "annonce.proprio.retiree": "Rimosso per tutti.",
+  "annonce.proprio.jusqua": "Fino a {quand}",
+  "annonce.proprio.refus": "Non pubblicato ({raison}). Nulla è cambiato.",
+  "annonce.proprio.reseau": "Nessuna rete. Nulla è cambiato.",
+  "annonce.proprio.pasSu": "Avviso attuale: non si sa (server muto).",
+};

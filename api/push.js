@@ -46,6 +46,7 @@ import './_lib/sans-bruit.js';
 import {nettoyerAbonnementPush} from './_lib/abonnement-push.js';
 import { loadSubs, modifierSubs, sendPushToAll, pushConfigure, PUSH_MAX_APPAREILS } from './_lib/push.js';
 import { contexteVendeur } from './_lib/owner.js';
+import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';   // (18 déc., anti-abus)
 import { utilisateurDe } from './_lib/session.js';
 import { notifierRetraitConversation } from './email-inbound.js';
 import { notifierSuiviVinted } from './_lib/suivi-vinted.js';
@@ -274,6 +275,8 @@ async function traiter(req, res) {
     }
 
     if (body.action === 'test') {
+      // (18 déc., anti-abus) l'essai sonne sur TOUS ses appareils : un débit par vendeur (son clic, pas une boucle).
+      { const d = prendreDebit('push-test', contexteVendeur.getStore()?.owner); if (!d.ok) return refuserTropVite(res, d); }
       const r = await sendPushToAll({
         cat: 'test',
         title: '🔔 VRM — test réussi !',

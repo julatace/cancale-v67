@@ -19,7 +19,7 @@ export default {
   "acc.raison.onglet": "no hay ninguna pestaña del sitio abierta en esta cuenta",
   "acc.raison.serveur": "VRM no responde por ahora",
   "acc.raison.pasSu": "VRM no sabe si se ha enviado",
-  "acc.raison.inconnu": "algo lo ha bloqueado",
+  "acc.raison.inconnu": "error desconocido: inténtalo de nuevo",
 
   "acc.geste.horsligne": "Vuelve a conectarte y reintenta ›",
   "acc.geste.reseau": "Revisa tu conexión y reintenta ›",
@@ -167,7 +167,7 @@ export default {
   "acc.connexion.qr.avant": "Este dispositivo queda conectado a tu cuenta VRM.",
   "acc.connexion.qr.pas": "Tu contraseña no se comparte.",
   "acc.connexion.qr.apres": "Dispositivo conectado",
-  "acc.connexion.qr.ensuite": "abrir Mi día",
+  "acc.connexion.qr.ensuite": "abrir «Hoy»",
 
   "acc.fiches.fusion.avant": "Las dos fichas se convierten en una, con lo indicado arriba.",
   "acc.fiches.fusion.pas": "Ningún N° se reasigna ni se borra.",

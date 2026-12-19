@@ -75,7 +75,7 @@ if (mut) {
 const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map((l) => l.replace(/(^|[^:'"`])\/\/.*$/, '$1')).join('\n');
 
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fiab1dec-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fiab1dec-')); require('./_i18n-copie.cjs').copierI18n(dir);
   const charger = async (cle, remplacements = {}) => {
     if (textes[cle] == null) return null;
     let s = textes[cle];

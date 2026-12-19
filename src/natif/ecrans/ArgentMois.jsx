@@ -33,10 +33,13 @@ import './argent.css';
 // (8 déc., v3) La question choisie, partagée avec la rangée de pilules de la tête d'Argent.
 import { QUESTIONS_ARGENT, useQuestionArgent, useArgentLarge } from './argentQuestion.js';
 import { GrandChiffre, BarresMois, ListeChiffres } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
-import { PilulesArgentV4, AnneeV4, useVueArgentV4, ParSiteLazy, LabBaseVentes, valeurBenefice, lignesBenefice, couvrir, LigneCouverture, VueArgentV4 } from './ArgentV4.jsx';   // (9 déc.) la maquette 13 (Année), en place
+import { PilulesArgentV4, AnneeV4, useVueArgentV4, ParSiteLazy, LabBaseVentes, valeurBenefice, lignesBenefice, couvrir, LigneCouverture, VueArgentV4, chiffreHeros } from './ArgentV4.jsx';   // (9 déc.) la maquette 13 (Année), en place
 import { Feuille, Groupe, Rangee } from '../index.js';
 import { comparerMois, textePct } from '../../argentComparaison.js';   // (5 déc.) l'écart au mois d'avant, une règle
 import { useFeuilleEtat } from '../../reprise/useReprise.js';   // (15 déc., reprise-partout)
+import { lazySur } from '../../chargementSur.js';
+// (17 déc., recap-pdf-17dec) « Récap comptable » : la feuille (période · Télécharger le PDF) et pdf-lib se chargent au toucher.
+const RecapPdfFeuille = lazySur(() => import('./RecapPdfFeuille.jsx'), { raison: 'fond' });
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 // « 1 107 € » ⇒ [« 1 107 », « € »] : l'unité est posée à côté du chiffre.
@@ -147,9 +150,12 @@ function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, o
     : <div className="n-arg-recu-chiffre" {...props}>{corps}</div>;
 }
 
+// (17 déc., sans-bordures-feuilles) Les icônes du « ⋯ » d'Argent : une par rangée, toutes différentes (noms de ICON_PATHS).
+const ICONES_QUESTION = { vendu: 'bag', gagne: 'euro', declare: 'receipt', attends: 'clock' };
+
 export default function ArgentMois({ couvertureRecu = '', poster, phrase, note = '', moisLong, barres, faits, geste, versements, montant, vendu = null, comptes = null, sansBarres = false, objectif = null, avenir = null, seuils = null, nombre = undefined, onPasSu = null,
   vendu6 = null, venduAvant = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, allerFactures = null, question: questionImposee = null,
-  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null, repartition = null, vsMois = null, annee = null, vues = null, aRegler = null, sansCompte = null }) {
+  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null, repartition = null, vsMois = null, annee = null, vues = null, aRegler = null, sansCompte = null, recap = null }) {
   const ordi = useOrdinateur();
   const [qChoisie, choisir] = useQuestionArgent();
   const q = QUESTIONS_ARGENT.includes(questionImposee) ? questionImposee : qChoisie;
@@ -436,6 +442,7 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
   // en cours en blanc) ; Ventes · Achats · Frais · Bénéfice (le cumul du bénéfice du mois, `resumeBenefice` : aucune règle neuve).
   // Les quatre questions d'hier (Vendu · Gagné · À déclarer · À venir), Factures, Statistiques et le Menu : dans le « ⋯ » du haut.
   const [feuilleV4, setFeuilleV4] = React.useState(false);
+  const [recapOuvert, setRecapOuvert] = React.useState(false);   // (17 déc., recap-pdf-17dec)
   // (10 déc. après-midi) La vue v4 d'Argent (bénéfice en tête, graphique, par site…) est la MÊME au téléphone et à l'ordinateur ;
   // à l'ordinateur elle se pose sur deux colonnes (le graphique large, « Par site » à côté — v4-argent.css).
   const v4 = !!vues || (!ordi && !large);
@@ -481,6 +488,7 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
     }
     const moisCourt = (ym) => { try { const [y, m] = String(ym).split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'short' }); } catch (_) { return ''; } };
     // (11 déc.) Dès 760 px Statistiques et Factures sont dans la rangée des pilules : la feuille « ⋯ » ne les redit pas.
+    const icoFeuille = (nom) => (Icon && nom ? <Icon name={nom} size={18}/> : null);
     const pages = v4Large ? [] : [['factures', allerFactures, 'doc', tr('v4.ar.factures')], ['stats', allerStats, 'chart', tr('v4.ar.stats')]].filter(([, f]) => f);
     return (
       <section ref={racine} className="n-arg n-arg-mois n-arg-v4" data-v2-argent-mois="" data-arg-v4="" data-arg-question={q} aria-label={tr('v2.ar.seg.resume')}>
@@ -494,7 +502,7 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
         </div>
         {vues ? <VueArgentV4 key={vueV4} V={vueV4 === 'annee' ? vues.annee : vues.mois} montant={montant}/>
           : vueV4 === 'annee' ? <AnneeV4 A={annee} montant={montant}/> : <div className="n-v4-col">
-          <GrandChiffre libelle={tr('v4.recu', { mois: moisLong })} valeur={!lu ? undefined : valeur == null ? null : nb(valeur)} unite="€"
+          <GrandChiffre libelle={tr('v4.recu', { mois: moisLong })} valeur={!lu ? undefined : valeur == null ? null : chiffreHeros(valeur)} unite="€"
             sous={lu && valeur != null && partiel ? <LigneCouverture texte={couvertureRecu || tr('v4ns.partiel')}/> : ''} ecart={vsMois && vsMois.texte ? { texte: vsMois.texte, suite: vsMois.suite, bon: vsMois.bon } : null}
             attrs={{ 'data-arg-panneau': 'recu', 'data-arg-recu': cents(valeur), 'data-arg-partiel': partiel ? '1' : undefined, 'data-arg-vs': vsMois && vsMois.pct != null ? String(vsMois.pct) : '', 'data-arg-vs-raison': vsMois ? vsMois.raison || '' : 'absent' }}/>
           <BarresMois libelle={tr('v4.mois6')} mois={barres.slice(-6).map((b, i, a) => ({ cle: b.cle, libelle: moisCourt(b.cle), v: b.v, courant: i === a.length - 1 }))}/>
@@ -503,20 +511,24 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
           <ParSiteLazy R={R} montant={montant}/>
         </div>}
         </>}
-        <Feuille ouverte={feuilleV4} onFermer={() => setFeuilleV4(false)} titre={tr('v4.argent')} detente="moitie" attrs={{ 'data-arg-v4-feuille': '' }}>
+        {/* (17 déc., sans-bordures-feuilles) le « ⋯ » d'Argent dans la feuille de Ventes et d'Annonces : grand titre à gauche, une
+            icône par rangée (chacune la sienne), aucun contour (src/natif/v4-annonces.css, `.n-v4a-feuille`). */}
+        <Feuille ouverte={feuilleV4} onFermer={() => setFeuilleV4(false)} titre={tr('v4.argent')} detente="moitie" className="n-v4a-feuille" attrs={{ 'data-arg-v4-feuille': '', 'data-feuille-plus': 'argent' }}>
           {/* (9 déc.) Choisir une question GARDE la feuille ouverte : son panneau (« En attente », l'objectif du mois…) vit dessous,
               dans la feuille ; la refermer le rendait introuvable. */}
           {aRegler}
           <Groupe>
-            {QUESTIONS_ARGENT.map((id) => <Rangee key={id} titre={tr('arq.q.' + id)} fin={id === q ? 'coche' : 'chevron'} onClick={() => choisir(id)} attrs={{ 'data-arg-q': id, 'aria-current': id === q ? 'true' : undefined }}/>)}
+            {QUESTIONS_ARGENT.map((id) => <Rangee key={id} icone={icoFeuille(ICONES_QUESTION[id])} titre={tr('arq.q.' + id)} fin={id === q ? 'coche' : 'chevron'} onClick={() => choisir(id)} attrs={{ 'data-arg-q': id, 'aria-current': id === q ? 'true' : undefined }}/>)}
           </Groupe>
           <Groupe>
-            {pages.map(([id, f, , titre]) => <Rangee key={id} titre={titre} fin="chevron" onClick={() => { setFeuilleV4(false); f(); }} attrs={{ 'data-arg-page-v3': id, 'data-section': id }}/>)}
-            {comptes && comptes.onClick ? <Rangee titre={tr('arn.comptes')} valeur={comptes.texte || ''} fin="chevron" onClick={() => { setFeuilleV4(false); comptes.onClick(); }} attrs={{ 'data-v2-argent-comptes': comptes.dedans == null ? '' : String(comptes.dedans), 'data-arg-comptes-ligne': '' }}/> : null}
-            <Rangee titre={tr('v4.menu')} fin="chevron" onClick={() => { setFeuilleV4(false); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-arg-v4-menu': '' }}/>
+            {pages.map(([id, f, ico, titre]) => <Rangee key={id} icone={icoFeuille(ico)} titre={titre} fin="chevron" onClick={() => { setFeuilleV4(false); f(); }} attrs={{ 'data-arg-page-v3': id, 'data-section': id }}/>)}
+            {comptes && comptes.onClick ? <Rangee icone={icoFeuille('users')} titre={tr('arn.comptes')} valeur={comptes.texte || ''} fin="chevron" onClick={() => { setFeuilleV4(false); comptes.onClick(); }} attrs={{ 'data-v2-argent-comptes': comptes.dedans == null ? '' : String(comptes.dedans), 'data-arg-comptes-ligne': '' }}/> : null}
+            {recap ? <Rangee icone={icoFeuille('doc')} titre={tr('rcp.entree')} fin="chevron" onClick={() => { setFeuilleV4(false); setRecapOuvert(true); }} attrs={{ 'data-rcp-entree': '' }}/> : null}
+            <Rangee icone={icoFeuille('grid')} titre={tr('v4.menu')} fin="chevron" onClick={() => { setFeuilleV4(false); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-arg-v4-menu': '' }}/>
           </Groupe>
           <div className="n-arg-col n-arg-panneau" data-arg-panneau-actif={q}>{panneau}</div>
         </Feuille>
+        {recap && recapOuvert ? <React.Suspense fallback={null}><RecapPdfFeuille recap={recap} onFermer={() => setRecapOuvert(false)}/></React.Suspense> : null}
         <span hidden data-v2-argent-passu={faits.filter((f) => f.pasSu).map((f) => f.id).join(' ')}/>
       </section>
     );

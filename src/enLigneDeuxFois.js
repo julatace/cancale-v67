@@ -38,6 +38,7 @@
 //    fait retirer des autres.
 
 import { motsVendeur } from './profilVendeur.js';
+import { localeCourante } from './i18n/index.js';
 const arr = (a) => (Array.isArray(a) ? a : []);
 const cleDefaut = (n) => {
   const s = String(n == null ? '' : n).toUpperCase().replace(/[\s\-_.]/g, '');
@@ -58,7 +59,7 @@ export const texteDepuis = (ms, maintenant = Date.now()) => {
   if (!Number.isFinite(ms)) return 'date de mise en ligne pas lue';
   const d = new Date(ms), m = new Date(maintenant);
   if (d.toDateString() === m.toDateString()) return 'en ligne depuis aujourd’hui';
-  return `en ligne depuis le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(d.getFullYear() !== m.getFullYear() ? { year: 'numeric' } : {}) })}`;
+  return `en ligne depuis le ${d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', ...(d.getFullYear() !== m.getFullYear() ? { year: 'numeric' } : {}) })}`;
 };
 // (9 nov., lot AF) LES GROUPES SUR DEUX COMPTES : la même paire publiée sur deux comptes
 // Vinted différents (le risque que Julien veut voir AVANT la double vente). Même compte :

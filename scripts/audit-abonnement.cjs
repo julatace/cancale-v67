@@ -425,6 +425,20 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
     const r = await estPris('aa.bb.A', '42');
     dit(r.code === 503 && r.corps.pris !== true && r.corps.pris !== false, 'la base ne répond pas ⇒ ni alerte inventée, ni « libre » (503, l’app se tait ; la base bloque la capture de toute façon)', JSON.stringify(r.corps));
   });
+  // (17 déc., securite-serveur, S3-7) la question oui/non ne se pose pas en série : 20 par heure et par vendeur.
+  await essaie('vinted-pris martelé ⇒ 429, la base n’est plus interrogée', async () => {
+    reset(); vintedParId = { '42': [B] };
+    const vus = []; const fetch0 = global.fetch;
+    global.fetch = async (u, o) => { if (/vinted_user_id=eq\./.test(String(u))) vus.push(String(u)); return fetch0(u, o); };
+    const codes = [];
+    try { for (let k = 0; k < 30; k++) codes.push((await estPris('aa.bb.A', String(1000 + k))).code); } finally { global.fetch = fetch0; }
+    const r = await estPris('aa.bb.A', '42');
+    const p1 = codes.indexOf(429);
+    dit(p1 > 0 && p1 <= 20 && codes.slice(p1).every((c) => c === 429) && r.code === 429 && vus.length <= 20,
+      'au-delà de 20 questions par heure ⇒ 429 (Retry-After), et aucune lecture de plus', JSON.stringify({ premier429: p1, lectures: vus.length }));
+    const rb = await estPris('aa.bb.B', '42');
+    dit(rb.code === 200, '… un AUTRE vendeur n’est pas freiné', String(rb.code));
+  });
   await essaie('carte : prix relayé seulement s’il est celui des CGV', async () => {
     reset(); prixStripe = { ...PRIX_STRIPE_CGV, unit_amount: 999 };
     const ra = faireRes(); await compte(req({ mode: 'abonnement', headers: { authorization: 'Bearer aa.bb.A' } }), ra);
@@ -731,8 +745,9 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
     // ici une requête publique : absente ou nulle.
     // (1er déc., lot sonde-captures) `captures` : les lectures Vinted en panne (api/_lib/sonde-captures.js `capturesPubliques`) —
     // des types et des dates, null quand pas encore sondé. Jugé comme `statut` : jamais un secret.
-    const { etat, statut, captures, config, ...oui } = r.corps || {};
-    const statutPropre = [statut, captures].every((x) => x === undefined || x === null || (typeof x === 'object' && !/eyJ|sk_|rk_|whsec_|@|service_role/i.test(JSON.stringify(x))));
+    // (18 déc.) `vitrine` : la concordance page publique / base (api/_lib/vitrine-acces.js) — trois mots, jamais un secret.
+    const { etat, statut, captures, vitrine, config, ...oui } = r.corps || {};
+    const statutPropre = [statut, captures, vitrine].every((x) => x === undefined || x === null || (typeof x === 'object' && !/eyJ|sk_|rk_|whsec_|@|service_role/i.test(JSON.stringify(x))));
     const valeurs = Object.values(oui);
     const etatPropre = etat === undefined || (etat && typeof etat === 'object' && JSON.stringify(Object.keys(etat)) === JSON.stringify(['base', 'emails', 'notifications', 'verifieA'])
       && ['base', 'emails', 'notifications'].every((k) => ['ok', 'panne', 'inconnu'].includes(etat[k])) && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(etat.verifieA));

@@ -23,6 +23,7 @@
 // Mouvement réduit : aucune animation (la feuille est là, la coche est pleine).
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { Interrupteur as InterrupteurVRM } from './natif/Interrupteur.jsx';
 import { tr } from './i18n/index.js';   // (13 déc., constat 32) la feuille du compte relié, traduite
 import {
   LIGNE_COMPTES_RELIES, NOM_PLATEFORME_RELIEE, NOUVEAU_VENDEUR_MS, MAX_FEUILLE,
@@ -37,7 +38,8 @@ import {
   Bouton, SheetShell, PhotoVinted, enTeteSession, load, save,
 } from './App.jsx';
 import './styles-compte-relie.css';
-import { aucunCompteDe, publierAucunCompte } from './aucunCompte.js';   // (10 déc., bugs iPhone) « aucun compte, nulle part » pour Ma journée et Argent
+import { aucunCompteDe, publierAucunCompte } from './aucunCompte.js';
+import { publierSitesRelies } from './accueilSites.js';   // (17 déc.) « Accueil personnalisé »   // (10 déc., bugs iPhone) « aucun compte, nulle part » pour Ma journée et Argent
 
 export const EVT_REVOIR = 'vrm:comptes-relies-revoir';
 export const revoirAccueilComptes = () => { try { window.dispatchEvent(new Event(EVT_REVOIR)); } catch (_) {} };
@@ -127,6 +129,8 @@ export function AccueilComptesRelies({ comptesVinted, pret, silence = false, onN
   const presents = React.useMemo(() => (pret ? presentsDe(comptesVinted, autres) : undefined), [pret, comptesVinted, autres]);
   presentsRef.current = presents;
   React.useEffect(() => { publierAucunCompte(aucunCompteDe(presents)); }, [presents]);
+  // (17 déc., accueil-perso) Les sites où un compte est relié : l'ordre d'Aujourd'hui sans vente (src/accueilSites.js).
+  React.useEffect(() => { publierSitesRelies(presents ? [...new Set(presents.liste.map((c) => c.plateforme))] : undefined); }, [presents]);
   const signature = presents ? presents.lues.join(',') + '|' + presents.liste.map((c) => c.cle).sort().join(',') : '';
   const feuilleRef = React.useRef(feuille); feuilleRef.current = feuille;
   const silenceRef = React.useRef(silence); silenceRef.current = silence;
@@ -278,8 +282,7 @@ function ChoixCompte({ c, nb }) {
           <span className="vrm-cr-aide">{inclus ? tr('l13.cr.compte') : vinted ? tr('l13.cr.ecarteVinted') : tr('l13.cr.ecarte')}</span>
         </span>
         <span className="vrm-cr-switch">
-          <input type="checkbox" role="switch" checked={inclus} onChange={basculer} aria-label={tr('l13.cr.totauxDe', { nom: c.nom || tr('l13.cr.ceCompteM') })} data-cr-inclus={inclus ? '1' : '0'}/>
-          <span aria-hidden="true"/>
+          <InterrupteurVRM actif={!!inclus} onChange={(_, e) => basculer(e)} label={tr('l13.cr.totauxDe', { nom: c.nom || tr('l13.cr.ceCompteM') })} attrs={{ 'data-cr-inclus': inclus ? '1' : '0' }}/>
         </span>
       </label>
       {vinted && (

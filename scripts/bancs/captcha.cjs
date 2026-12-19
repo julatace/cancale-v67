@@ -174,9 +174,10 @@ async function scenarios(nav, taille) {
     await clic(pg, 'form button[type=submit]'); await pg.waitForTimeout(1200);
     const insc = st.appels.find((a) => a.nom.startsWith('signup'));
     dit(!!insc && !insc.a, "l'inscription part comme avant, sans `gotrue_meta_security`", JSON.stringify(insc));
-    dit((await pg.locator('[role=status]').innerText()).includes('Ton compte est créé'), 'la création réussie est annoncée clairement sur le formulaire');
-    dit((await pg.locator('form button[type=submit]').innerText()) === 'Se connecter', 'le formulaire passe directement à la connexion sans quitter la page');
-    dit((await pg.locator('input[type=email]').inputValue()) === 'neuf@exemple.fr', 'l’adresse saisie est conservée après création');
+    // (16 déc., onboarding) Compte créé, adresse à confirmer : l'étape « Vérifie ton e-mail » dit l'adresse et attend le code.
+    await pg.waitForSelector('[data-code-email]', { timeout: 8000 }).catch(() => {});
+    dit(!!(await pg.$('[data-code-email] [data-code-champ]')), 'la création réussie mène à l’étape du code, sans quitter la page');
+    dit((await pg.locator('[data-code-adresse]').innerText().catch(() => '')).trim() === 'neuf@exemple.fr', 'l’adresse saisie est dite sur l’étape du code');
     await pg.goto(`http://localhost:${PORT}/?connexion`, { waitUntil: 'domcontentloaded' });
     await attendre(pg, 'input[type=password]');
     await remplir(pg, USER.email, 'motdepasse42');
@@ -195,6 +196,7 @@ async function scenarios(nav, taille) {
   {
     const st = nouvelEtat({ captchaExige: true }), ctx = await ctxDe(nav, taille); await brancher(ctx, st);
     const pg = await ctx.newPage();
+    await pg.clock.install();   // (16 déc.) l'étape du code attend 60 s entre deux e-mails : le temps s'avance, jamais attendu
     // Inscription
     await pg.goto(`http://localhost:${PORT}/?inscription`, { waitUntil: 'domcontentloaded' });
     await attendre(pg, 'input[type=password]');
@@ -203,6 +205,8 @@ async function scenarios(nav, taille) {
     dit(await pg.evaluate(() => window.__cleVue) === '1x00000000000000000000AA', 'le widget reçoit la clé de site posée');
     await remplir(pg, 'neuf@exemple.fr', 'motdepasse42');
     await clic(pg, 'form button[type=submit]'); await pg.waitForTimeout(1200);
+    // (16 déc., onboarding) Compte créé ⇒ l'étape du code ; retour au formulaire de connexion.
+    await pg.click('[data-code-retour]', { timeout: 6000 }).catch(() => {}); await pg.waitForTimeout(300);
     // Mot de passe oublié
     await attendrePret(pg);
     await clicTexte(pg, 'J\'ai déjà un compte'); await pg.waitForTimeout(300);
@@ -210,16 +214,22 @@ async function scenarios(nav, taille) {
     await attendrePret(pg);
     await pg.fill('input[type=email]', USER.email);
     await clic(pg, 'form button[type=submit]'); await pg.waitForTimeout(1200);
-    const infoReset = /Si un compte existe/.test(await texte(pg));
-    // Connexion d'un compte pas confirmé ⇒ lien de connexion + renvoi de l'email
+    const infoReset = /Si un compte existe|On t’a envoyé un e-mail/.test(await texte(pg));   // (16 déc.) la phrase d'aujourd'hui (auth.info.emailEnvoye)
+    // Connexion d'un compte pas confirmé ⇒ l'étape du code : le widget y est AUSSI, « Renvoyer le code » puis, 60 s plus tard,
+    // le lien de connexion (sous « Pourquoi ? ») portent chacun un jeton neuf.
     await clicTexte(pg, 'Retour'); await pg.waitForTimeout(300);
     await attendrePret(pg);
     await remplir(pg, ATTENTE, 'motdepasse42');
     await clic(pg, 'form button[type=submit]'); await pg.waitForTimeout(1200);
+    dit(await attendre(pg, '[data-code-email] [data-captcha]', 6000), 'le widget anti-robot est aussi sur l’étape du code');
+    await pg.clock.fastForward(61000); await pg.waitForTimeout(600);   // l'e-mail de l'inscription vient de partir : 60 s avant un autre
     await attendrePret(pg);
-    await clicTexte(pg, 'Recevoir un lien de connexion'); await pg.waitForTimeout(1200);
+    await pg.click('[data-code-renvoyer]:not([disabled])', { timeout: 6000 }).catch(() => {}); await pg.waitForTimeout(1200);
+    await pg.clock.fastForward(61000); await pg.waitForTimeout(600);
     await attendrePret(pg);
-    await clicTexte(pg, "Renvoyer l'email"); await pg.waitForTimeout(1200);
+    await pg.click('[data-code-pourquoi] summary').catch(() => {});
+    await pg.click('[data-code-lien-connexion]:not([disabled])', { timeout: 6000 }).catch(() => {}); await pg.waitForTimeout(1200);
+    await pg.click('[data-code-retour]', { timeout: 6000 }).catch(() => {}); await pg.waitForTimeout(300);
     // Connexion réussie
     await attendrePret(pg);
     await remplir(pg, USER.email, 'motdepasse42');

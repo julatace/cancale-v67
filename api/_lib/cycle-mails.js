@@ -53,6 +53,13 @@ import { ordreDuJour } from './cron-lots.js';   // (14 déc., défaut 68) l'ordr
 export const ID_REGISTRE = 'cycle_mails';
 export const JOURS_APERCU = 14;                 // la base ferme l'accès 14 jours après le 1er échec (api/compte.js)
 export const VALIDITE_LIEN_JOURS = 45;
+// (17 déc., securite-serveur, S3-1) Le lien « portail » ouvre, SANS session, le portail Stripe du client (carte,
+// résiliation, factures) : un jeton au porteur — un e-mail transféré ou une boîte partagée suffisait pendant 45 jours.
+// Il vaut désormais 72 h ; périmé ⇒ la page Abonnement de l'app (sa session y fait le reste). Les liens « facture » et
+// « payer » mènent seulement à une page de facture hébergée par Stripe et gardent 45 jours, mais leur repli n'ouvre plus
+// le portail : la page Abonnement. Tenu par scripts/audit-securite-liens-stripe.cjs.
+export const VALIDITE_PORTAIL_HEURES = 72;
+const dureeLien = (action) => (action === 'portail' ? VALIDITE_PORTAIL_HEURES * 3600000 : VALIDITE_LIEN_JOURS * JOUR);
 export const MAX_PAR_PASSAGE = 60;
 // (1er déc., ajout validé par Julien) « Pendant ton absence » : en essai, aucune session VRM (app ou extension) active
 // depuis 7 jours de Paris ⇒ UN e-mail (clé par abonnement), seulement sur des chiffres SÛRS (`chiffresSurs`).
@@ -83,7 +90,7 @@ export function jetonStripe(owner, action, { ref = '', maintenant = Date.now(), 
   if (!k || !UUID.test(String(owner || '')) || !ACTIONS.includes(action)) return null;
   const r = ref ? String(ref) : '-';
   if (!/^(-|in_[A-Za-z0-9]{6,64})$/.test(r)) return null;
-  const exp = Math.floor((maintenant + VALIDITE_LIEN_JOURS * JOUR) / 1000).toString(36);
+  const exp = Math.floor((maintenant + dureeLien(action)) / 1000).toString(36);
   const corps = `${String(owner).toLowerCase()}.${action}.${r}.${exp}`;
   return `${corps}.${signer(k, corps)}`;
 }
@@ -94,7 +101,10 @@ export function lireJetonStripe(j, { maintenant = Date.now(), service = SERVICE(
   const corps = `${m[1]}.${m[2]}.${m[3]}.${m[4]}`;
   const a = Buffer.from(signer(k, corps)), b = Buffer.from(m[5]);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
-  if (parseInt(m[4], 36) * 1000 < maintenant) return { expire: true, owner: m[1], action: m[2] };
+  const expMs = parseInt(m[4], 36) * 1000;
+  if (expMs < maintenant) return { expire: true, owner: m[1], action: m[2] };
+  // Un lien « portail » d'avant le 17 déc. (45 jours) : plus long que la durée permise ⇒ périmé, jamais servi.
+  if (expMs - maintenant > dureeLien(m[2]) + 60000) return { expire: true, owner: m[1], action: m[2] };
   return { owner: m[1], action: m[2], ref: m[3] === '-' ? '' : m[3] };
 }
 export const lienStripe = (owner, action, opts = {}) => { const j = jetonStripe(owner, action, opts); return j ? `${SITE}/api/compte?mode=stripe-lien&j=${j}` : null; };
@@ -118,7 +128,7 @@ export async function routeStripeLien({ jeton, maintenant = Date.now(), service 
   if (lu.action === 'facture' && lu.ref) {
     const r = await stripe('GET', `invoices/${encodeURIComponent(lu.ref)}`);
     const u = r && r.ok ? pageFacture(r.data) : '';
-    return u ? vers(u) : portail();
+    return u ? vers(u) : vers(LIEN_ABONNEMENT);
   }
   if (lu.action === 'payer') {
     const r = await stripe('GET', 'invoices', { customer: client, status: 'open', limit: 1 });
@@ -127,7 +137,7 @@ export async function routeStripeLien({ jeton, maintenant = Date.now(), service 
     if (u) return vers(u);
     // Plus rien d'ouvert : c'est déjà réglé — la page Abonnement le dit.
     if (r && r.ok) return vers(`${LIEN_ABONNEMENT}&abonnement=regle`);
-    return portail();
+    return vers(LIEN_ABONNEMENT);
   }
   return portail();
 }

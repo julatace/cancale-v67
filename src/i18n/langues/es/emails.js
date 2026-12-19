@@ -147,7 +147,7 @@ export default {
   "emails.articleCompteTransaction": "Artículo, cuenta o transacción",
   "emails.aucunRecuRecherche": "Ningún recibo para esta búsqueda.",
   "emails.aucunRecuAchat": "Aún no ha llegado ningún recibo de compra por email.",
-  "emails.achatSansLigne": "Una compra sin «{nom}» en su línea: VRM no le ha vinculado ningún recibo. Si VRM no recibe los emails de Vinted de una de tus cuentas, reenvíalos a tu dirección VRM (Ajustes → Plataformas → Mi dirección VRM).",
+  "emails.achatSansLigne": "Sin «{nom}»: recibo aún no llegado.",
   "emails.1AutreE": "1 email de pedido más (actualización, confirmación, devolución) no es un recibo: no se lista aquí.",
   "emails.autresEMails": "{autres} emails de pedido más (actualizaciones, confirmaciones, devoluciones) no son recibos: no se listan aquí.",
   "emails.recuAchatVinted": "Recibo de compra de Vinted",

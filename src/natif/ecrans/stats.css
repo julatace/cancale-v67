@@ -16,6 +16,15 @@
   .n-ps-fenetre select:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   .n-ps-fenetre-fleche { position: absolute; right: 10px; top: 50%; transform: translateY(-60%); font: var(--n-t-second); color: var(--n-encre-2); pointer-events: none; }
   @media (max-width: 420px) { .n-ps-fenetre select { padding: 0 24px 0 10px; } .n-ps-barre { gap: 8px; } }
+  /* (17 déc., audit tablette T4) Dans la coque d'ORDINATEUR étroite (iPad en portrait : 468 à 594 px à droite de la barre latérale,
+     `data-n-volets` posé par la coque), les cinq rubriques ne tiennent pas avec la période sur une ligne : le menu « 30 j » se posait
+     PAR-DESSUS « Gains » et « Livreurs » sortait de l'écran. La période passe sous les rubriques, à droite. Le téléphone (sans
+     `data-n-volets`) garde sa ligne unique. */
+  @media (max-width: 1023px) {
+    .vrm-app-shell[data-n-volets] .n-ps-barre { flex-wrap: wrap; }
+    .vrm-app-shell[data-n-volets] .n-ps-barre > .n-segmente { flex: 1 1 100%; max-width: none; }
+    .vrm-app-shell[data-n-volets] .n-ps-barre > .n-ps-fenetre { margin-inline-start: auto; }
+  }
   .n-ps-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .n-ps-mois { margin: 0 var(--n-marge) 16px; display: flex; flex-direction: column; gap: 2px; }
   .n-ps-mois-lib { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }
@@ -187,6 +196,11 @@
   .n-pm-tete-ligne { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   .n-pm-tete-chiffre { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .n-pm-tete .n-pm-v { font-size: 34px; line-height: 40px; }
+  /* (18 déc., chasse-defauts) Milliers séparés (« 21 634,60 € ») : le montant et son « € » restent sur UNE ligne (jamais « € » seul
+     dessous) ; la taille suit la largeur de SA rangée (≈ 28 px à 390 et dans la colonne de 1512) pour tenir à côté de l'anneau. */
+  .n-pm-tete .n-pm-v .n-pm-nb { white-space: nowrap; }
+  .n-pm-tete-ligne { container-type: inline-size; }
+  .n-pm-tete .n-pm-v { font-size: clamp(24px, 7.6vw, 34px); font-size: clamp(22px, 10cqi, 34px); }
   .n-pm-tete .n-pm-sur { margin: 0; }
   .n-pm-anneau .n-anneau-centre { font: var(--n-t-second-fort); color: var(--n-encre); font-variant-numeric: tabular-nums; }
   .n-pm-graphe { margin: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -214,6 +228,11 @@
   .n-pm-recherche { margin-bottom: 10px; }
   .n-pm > .n-groupe, .n-pm > .n-pourquoi { margin-left: 0; margin-right: 0; }
   .n-pm > .n-groupe { margin-bottom: 0; }
+  /* (18 déc., chasse-defauts-suite) UN bord à gauche : la carte du chiffre se posait 16 px plus loin que « Top ventes » et « Par modèle »
+     (38 / 16 / titre 22 à 390 ; 470 / 454 à 1512). La carte suit le bord de la page ; au téléphone, la page suit celui du grand titre
+     posé par la coque (22 px). */
+  .n-pm > .n-carte { margin-left: 0 !important; margin-right: 0 !important; }
+  @media (max-width: 1023px) { .n-pm[data-prix-marche] { padding-left: 22px !important; padding-right: 22px !important; } }
   .n-pm-modeles { display: flex; flex-direction: column; border-radius: var(--n-r-carte); background: var(--n-carte); border: 1px solid var(--n-bord); box-shadow: var(--n-ombre-carte); overflow: hidden; }
   .n-pm-modele + .n-pm-modele { border-top: 1px solid var(--n-trait); }
   .n-pm-modele > summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; cursor: pointer; }

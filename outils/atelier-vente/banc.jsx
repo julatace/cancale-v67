@@ -49,6 +49,8 @@ window.__finales = [];
 window.__creations = []; window.__modifs = [];
 const M = {
   load: (k, d) => (store[k] === undefined || store[k] === null ? d : store[k]), save: (k, v) => { store[k] = v; }, emettreClesRelues: () => {},
+  // (17 déc., studio-suite) Comme l'app : la valeur EN ATTENTE de `save` (le banc studio-suite écrit comme `save`, 500 ms : `window.__lirePublie`).
+  chargerPublie: (k, d) => { const v = window.__lirePublie ? window.__lirePublie(k) : store[k]; return v === undefined || v === null ? d : v; },
   cleNum: (v) => String(v == null ? '' : v).trim().toUpperCase().replace(/^0+(?=\d)/, ''),
   lireComptesVintedEA: async () => [{ uid: '9100001', nom: 'atelier.nord' }],
   // (14 déc.) `window.__creerReel` (banc atelier-filigrane-reel) : le VRAI `creerArticleEnAttente` d'App.jsx, sur CE magasin.

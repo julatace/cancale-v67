@@ -18,7 +18,7 @@
 //   regroupement `peutRegrouper(...)` : { ok, raison, nums }
 //   onDiviser(d) / onRepartir(d) / onRegrouper() → promesse { ok, raison } ; Icon
 import React from 'react';
-import { tr, monnaie } from '../../i18n/index.js';
+import { tr, monnaie, localeCourante } from '../../i18n/index.js';
 import { Feuille, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Pastille, Champ } from '../index.js';
 import '../lot-achat.css';
 import { repartirParts, modesPossibles, PARTS_MIN, PARTS_MAX } from '../../achatDivise.js';
@@ -136,7 +136,7 @@ export default function DiviserAchat({ ouverte = false, onFermer, achat = null, 
         </Groupe>
         <Groupe titre={tr('lotachat.historique')}>
           {(division.historique || []).slice().reverse().map((h) => <Rangee key={`${h.at || ''}:${h.geste}:${h.n}:${h.total}`} titre={tr('lotachat.geste.' + h.geste, { n: h.n })}
-            sousTitre={[h.at ? new Date(h.at).toLocaleString() : '', tr('lotachat.mode.' + (h.mode || 'egal'))].filter(Boolean).join(' · ')} valeur={eur(h.total)} attrs={{ 'data-lot-historique': h.geste }}/>)}
+            sousTitre={[h.at ? new Date(h.at).toLocaleString(localeCourante()) : '', tr('lotachat.mode.' + (h.mode || 'egal'))].filter(Boolean).join(' · ')} valeur={eur(h.total)} attrs={{ 'data-lot-historique': h.geste }}/>)}
         </Groupe>
         <div className="n-lot-regrouper">
           {regroupement && regroupement.ok

@@ -18,7 +18,7 @@
 //                          La ligne discrète de Ma journée (chantier `refonte-journee`) le lit.
 // Les mots passent par `tr()` dans les composants : ici, des CLÉS et des nombres.
 // ════════════════════════════════════════════════════════════════════════════
-import { etatVersion, versionCourte, LIENS_PAQUET } from '../../api/_lib/garde-capture.js';
+import { etatVersion, versionCourte, LIENS_PAQUET } from '../../api/_lib/version-extension.js';   // (17 déc., budget-ventes) pas tout garde-capture.js
 import { etatControle } from '../controleNuit.js';
 import { jaugeDuCompte } from '../jaugeActions.js';
 import { verificationEnCours } from '../discretion.js';
@@ -31,11 +31,13 @@ const ts = (v) => { const t = typeof v === 'number' ? v : Date.parse(String(v ||
 // EXT_ATTENDUE ; `nav` : navigateurIci() ; `nomNav` : « Chrome », ou '' (pas sûr) ;
 // `inst` : installerExtensionIci() ({ boutique, lien, nomBoutique }).
 // Rend null (rien à dire) ou { version, attendue, nomNav, lien, nomLien, boutique, nomBoutique }.
-export function retardIci({ on, v = '', attendue, nav = '', nomNav = '', inst = null } = {}) {
+// (17 déc., ext. 5.691) `ordinateur` : vrai sur un ordinateur (pas un iPhone ni un iPad). Orion sur Mac prend le paquet
+// Chrome : le fichier Orion ne se propose QUE sur l'iPhone ou l'iPad (même règle que l'extension, `PAQUET_EXT`).
+export function retardIci({ on, v = '', attendue, nav = '', nomNav = '', inst = null, ordinateur = false } = {}) {
   if (!on || !attendue) return null;
   const vv = String(v || '');
   if (vv) { const e = etatVersion({ ver: vv }, attendue); if (e !== 'ancienne') return null; }   // « pas su » ne vaut pas « en retard »
-  const orion = nav === 'orion';
+  const orion = nav === 'orion' && !ordinateur;
   const boutique = !orion && inst && inst.boutique && inst.lien ? String(inst.lien) : '';
   return {
     version: vv ? versionCourte(vv) : '', attendue: versionCourte(attendue),

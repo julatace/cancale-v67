@@ -467,7 +467,7 @@ const vente = (to) => { n++; return { method: 'POST', query: {}, headers: { 'x-v
     // Gmail refuse deux passages de suite (rien n’est marqué envoyé) : le compteur du jour ne bouge pas.
     const s1 = await script('preuves-a-envoyer', 'GET');
     const env = (s1.corps.envois || [])[0];
-    dit(!!env && env.sujet === 'Bestätige deine VRM-Empfangsadresse', '… et le lien part dans SA langue (sujet allemand)', env && env.sujet);
+    dit(!!env && env.sujet === 'Bestätigen Sie Ihre VRM-Empfangsadresse'   /* (18 déc., kit-mails : « vous » partout) */, '… et le lien part dans SA langue (sujet allemand)', env && env.sujet);
     await script('preuves-a-envoyer', 'GET');
     const cpt = () => { const r = base.find((x) => x.owner === NEUTRE && x.id === 'vrm_liens_adresse_jour'); return r && r.data ? r.data.n || 0 : 0; };
     dit(cpt() === 0, 'MAILS : deux passages sans envoi ne consomment AUCUN des 40 liens du jour (un lien compte quand il part)', `compteur ${cpt()}`);

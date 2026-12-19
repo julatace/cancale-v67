@@ -1,4 +1,6 @@
+import { MQ_CONTENU_LARGE, MQ_TELEPHONE } from '../coque.js';
 import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
+import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
 import { MDP_MIN, raisonMotDePasse, CLE_RAISON } from '../auth/regleMotDePasse.js';
 import { PlateformesSetting } from '../App.jsx';
 import { lazySur, versionChargee } from '../chargementSur.js';
@@ -8,7 +10,9 @@ const regleToutSupprimer = () => import('../compteToutSupprimer.js');
 import { CLE_SUPPRIMES } from '../comptesSupprimes.js';
 import { jourParis } from '../dateParis.js';
 // (5 déc.) La version de CET appareil : date de compilation · code court du fichier principal (`/assets/index-<code>.js`).
-const texteVersionApp = () => { const m = /index-([\w-]+)\.js/.exec(versionChargee() || ''); const code = m ? m[1].slice(0, 8).replace(/[-_]+$/, '') : ''; /* (15 déc.) jamais « Df66Axq- » : le code court ne finit pas par un tiret */ return BUILD_ID === 'inconnue' ? tr('version.inconnue') : code ? tr('version.desc', { date: BUILD_ID, code }) : BUILD_ID; };
+// (17 déc., traductions) la date du build dans la langue de l'app (BUILD_ID d'App.jsx est figé au chargement) ; le français inchangé.
+const buildLisible = () => { if (BUILD_ID === 'inconnue' || langueCourante() === 'fr') return BUILD_ID; try { const d = new Date(typeof __BUILD__ !== 'undefined' ? String(__BUILD__) : ''); return isNaN(d.getTime()) ? BUILD_ID : tr('rg17.ver.le', { d: dateI18n(d, { day: 'numeric', month: 'long' }), h: heureI18n(d) }); } catch (_) { return BUILD_ID; } };
+const texteVersionApp = () => { const m = /index-([\w-]+)\.js/.exec(versionChargee() || ''); const code = m ? m[1].slice(0, 8).replace(/[-_]+$/, '') : ''; /* (15 déc.) jamais « Df66Axq- » : le code court ne finit pas par un tiret */ return BUILD_ID === 'inconnue' ? tr('version.inconnue') : code ? tr('version.desc', { date: buildLisible(), code }) : buildLisible(); };
 const EspaceDemoParesseux = lazySur(() => import('../natif/EspaceDemo.jsx'));   // (5 déc., audit-site-3) l'espace démo du propriétaire
 const OffresAutoUnEcran = lazySur(() => import('../offres/OffresAutoUnEcran.jsx'));   // (4 déc., chantier F1) « Offres acceptées seules »
 const VacancesPartout = lazySur(() => import('../vacances/VacancesPartout.jsx'));   // (9 déc., lot mode-vacances) partout en un geste ; remplace `VacancesAgir` (24 nov.)
@@ -55,6 +59,7 @@ import { APPARENCES, LIBELLES_APPARENCE, PHRASES_APPARENCE } from '../apparence.
 import { TAILLES_TEXTE, lireTailleTexte, ecrireTailleTexte, facteurTaille } from '../tailleTexte.js';   // (15 nov.) Taille du texte
 import { echelleTexte } from '../grandTexte.js';
 import { SignalerProblemeFeuille as SignalerProblemeFeuilleBase, SignalementsRecus, MesSignalements } from '../composants/SignalerProbleme.jsx';
+import { AnnonceProprietaire } from '../composants/AnnonceProprietaire.jsx';   // (18 déc., idée 3) le bandeau d'incident, propriétaire seul
 import NouveauxComptes from '../parcoursNouveau/NouveauxComptes.jsx';
 import { CLE_PARCOURS_NOUVEAU, ouJenSuis } from '../parcoursNouveau/regle.js';
 // (11 déc., accueil-vendeurs — Julien : « l'état où j'en suis visible dans Réglages ») La sous-ligne de « Bien démarrer » dit
@@ -90,7 +95,7 @@ import { CLE_AFFICHAGE, CLE_JE_VENDS, motsVendeur, lireReglageAffichage, lireReg
 import { CLE_REGLAGE_ETIQUETTE, PLACES as PLACES_ETIQUETTE, FORMES as FORMES_ETIQUETTE, QUESTIONS as QUESTIONS_ETIQUETTE, ANNONCE_EXEMPLE, lireReglageEtiquette, etiquetteDe, poserEtiquette, proposition as propositionEtiquette } from '../etiquetteNumero.js';
 import { bilanThermique } from '../App.jsx';   // (11 nov., lot thermique) ce que l'aperçu a fait
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE, mesureCoupee as mesureCoupeeLue } from '../mesureDemarrage.js';   // (16 nov., satisfaction-clients)
-import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, BlocComptesMuets, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, CaseCgv, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation, _poserVisionneuse } from '../App.jsx';
+import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, BlocComptesMuets, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, CaseCgv, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authReauthDemander, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation, _poserVisionneuse } from '../App.jsx';
 
 // (8 nov.) En tête (hors des morceaux recollés) : App.jsx importe déjà ces deux noms ; recollé
 // dans le texte de l'app (`_source-app.cjs`), l'import les déclarait deux fois.
@@ -158,6 +163,8 @@ import { useProfilFiscal } from '../App.jsx';
 import { useExemplesVendeur, vendActuel } from '../App.jsx';   // (11 nov., lot DJ2) exemples selon ce qu'il vend
 import {FAMILLES as FAMILLES_NOTIF,familleActive as familleNotifActive,reglageCalme,heureValide,reglageSoir,HEURES_SOIR,resumeSoirActif,reglageJours,JOURS_SEMAINE,jourCalme,CAPTE_TYPES,capteActif} from '../../api/_lib/notif-textes.js';
 import {reglageSeuilAvis,SEUILS_AVIS,SEUIL_AVIS_DEFAUT,avisTousAllume} from '../avisNegatif.js';   // (11 nov.) le seuil « avis négatif » (push_prefs.avisSeuil)
+import { useOrdreSites, poserOrdreSites, SITES_ACCUEIL } from '../accueilSites.js';   // (17 déc.) « Accueil personnalisé » : l'ordre des sites
+import { MarqueSite as MarqueSiteOrdre } from '../plateformes/MarqueSite.jsx';   // (17 déc.) « Ordre des sites » : la tuile claire, comme Mes sites et Déclarer
 import {apercuFamille as apercuFamilleNotif} from '../../api/_lib/notif-apercus.js';
 import {embellir as embellirNotif,ICONE_FAMILLE as ICONE_FAMILLE_NOTIF} from '../../api/_lib/notif-belle.js';
 import {fenetreGroupe,FENETRES as FENETRES_GROUPE} from '../../api/_lib/notif-groupe.js';
@@ -186,6 +193,9 @@ import { lecteurPdfBordereau, lireSauvegarde, zipSauvegarde } from '../sauvegard
 import { MesuresTerrain } from "../composants/MesuresTerrain.jsx";
 import { PlantagesTerrain } from "../composants/PlantagesTerrain.jsx";
 import { TableauProprietaire } from "../composants/TableauProprietaire.jsx";
+import { usageAutorise } from '../usage/collecte.js';   // (18 déc.) « Aider à améliorer VRM » (src/usage/)
+import { CLE_CHOIX_USAGE, CLE_LOT_USAGE } from '../usage/regle.js';
+const PilotageUsage = lazySur(() => import('../composants/PilotageUsage.jsx'));   // (18 déc.) « Pilotage » : propriétaire seul
 import { SimulationCompte } from "../SimulationCompte.jsx";
 import { OuvrirPaiements } from "../composants/OuvrirPaiements.jsx";   // (12 nov.) propriétaire seul
 import { GroupeIos, RangeeIos } from '../composants/Ios.jsx';
@@ -212,7 +222,19 @@ import { ligneEmailsCompte } from "../emailsCompteLie.js";
 // deux copies finiraient par diverger, et c'est le genre de texte qu'on colle
 // dans une base de production sans le relire.
 // (11 nov., lot traduction) Les textes de Paramètres passent par `tr()` (src/i18n/index.js).
-import { tr, monnaie, LANGUES, NOMS_LANGUES, langueCourante, choisirLangue, date as dateI18n } from '../i18n/index.js';
+import { exemplesVendeur, CATEGORIES_AVEC_EXEMPLES, EXEMPLES_NEUTRES } from '../vocabulaireVendeur.js';
+import { tr, trOu, monnaie, LANGUES, NOMS_LANGUES, langueCourante, choisirLangue, date as dateI18n, heure as heureI18n, localeCourante, choixLangueOuvert } from '../i18n/index.js';
+// (17 déc.) Les textes de src/etiquetteNumero.js (module partagé avec l'extension : il reste en français) traduits AU RENDU.
+const CLE_POURQUOI_NUM = { aucune: 'vrm', 'titre_fin|parentheses': 'listeDiscret', 'titre_fin|numero': 'liste', 'desc_fin|ref': 'annonceDiscret', 'desc_debut|numero': 'annonce' };
+const placeNum = (p, c) => (p ? trOu(`pp17.num.${p.v}.${c}`, p[c]) : '');
+// (17 déc.) L'annonce INVENTÉE de l'aperçu du N° (src/vocabulaireVendeur.js, partagé et audité : il reste en français) traduite
+// au rendu : sa catégorie est retrouvée par IDENTITÉ de l'objet (jamais par son texte).
+const annonceExempleTraduite = (a) => {
+  if (!a) return a;
+  const cle = a === EXEMPLES_NEUTRES.annonce ? 'neutre' : CATEGORIES_AVEC_EXEMPLES.find((k) => exemplesVendeur({ categories: [k] }).annonce === a);
+  return cle ? { ...a, titre: trOu(`fin17.ex.${cle}.titre`, a.titre), description: trOu(`fin17.ex.${cle}.desc`, a.description) } : a;
+};
+const pourquoiNum = (prop) => { const k = CLE_POURQUOI_NUM[prop.place === 'aucune' ? 'aucune' : prop.place + '|' + prop.forme]; return k ? trOu('pp17.num.p.' + k, prop.pourquoi) : prop.pourquoi; };
 import { ModaleAccessible } from '../natif/modaleAccessible.js';   // (28 nov., audit a11y O1) les fenêtres faites main
 import { useLangue, trj } from '../i18n/react.js';
 import { ReglagesAidesAccueil } from '../accueilReste/AccueilReste.jsx';   // (14 nov., idées 136 139 140 147)
@@ -222,6 +244,9 @@ import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov.) les composa
 import { RangeeTouchable } from '../designV2/BoutonV2.jsx';   // (17 nov., phase 2) les rangées de Paramètres
 import { Bouton as BoutonNatif, BoutonIcone as BoutonIconeNatif } from '../natif/Bouton.jsx';
 import TelephoneOuOrdinateur from '../aide/TelephoneOuOrdinateur.jsx';   // (15 déc.) Aide → « Téléphone ou ordinateur ? »
+import { EVENEMENTS_SITES, SITES_NOTIF, siteNotifActif, basculerSite, evtNotifActif, basculerEvt } from '../../api/_lib/notif-sites.js';   // (17 déc.) « Notifications au choix »
+import { LogoSite } from '../natif/LogoSite.jsx';
+import { Feuille } from '../natif/Feuille.jsx';   // (17 déc.) « Notifications au choix » : la feuille d'un événement
 import { Pourquoi as PourquoiNatif } from '../natif/Actions.jsx';   // (1er déc., lot debutant-5) les replis des Numéros de rangement
 import SchemaNumero from '../composants/SchemaNumero.jsx';   // (1er déc., lot debutant-5) carton → annonce → bordereau
 import { Glyphe as GlypheNatif } from '../natif/icones.jsx';
@@ -730,14 +755,14 @@ const ImprimanteSetting = ({ nu = false }) => {
   const vus = ap && ap.etat === 'lu' ? new Set(ap.types.map((e) => e.type)) : new Set();
   return (
     <div data-imprimante-reglage={mode} style={nu ? {} : {padding:'13px 16px',borderRadius:12,border:`1px solid ${C.border}`,background:C.card,marginBottom:8}}>
-      {!nu && <div style={{fontSize:13,fontWeight:600,color:C.text}}>Imprimante et bordereaux</div>}
+      {!nu && <div style={{fontSize:13,fontWeight:600,color:C.text}}>{tr('rg17.imp2.titre')}</div>}
       <Segmente forme="pilules" label={tr('v4v.imprimante')} plein value={mode} onChange={choisir} style={{marginTop:nu?0:10}}
         options={IMPR_MODES.map((v) => ({ v, l: v === 'thermique' ? tr('reglages.imprimante.thermique', { papier: nomPapier(papier) }) : v === 'planche4' ? tr('cp.planche.choix') : tr('reglages.imprimante.normale'), data: { 'data-imprimante-choix': v } }))}/>
-      <div className="vrm-setting-applique" role="status" style={{color:erreurMode?C.warn:C.text}}>{erreurMode||(mode==='planche4'?tr('cp.planche.applique'):`Format appliqué sur cet appareil : ${mode==='thermique'?`étiquettes ${nomPapier(papier)}`:'papier A4'}.`)}</div>
+      <div className="vrm-setting-applique" role="status" style={{color:erreurMode?C.warn:C.text}}>{erreurMode||(mode==='planche4'?tr('cp.planche.applique'):tr('rg17.imp2.applique', { f: mode==='thermique' ? tr('rg17.imp2.etiquettes', { p: nomPapier(papier) }) : tr('rg17.imp2.a4') }))}</div>
       <GuideReglage titre={tr('td.t.avantDImprimer')} etapes={[
-        ['Choisis le papier', 'A4 en classique, celui de ton rouleau en thermique.'],
-        ['Vérifie un aperçu', 'Codes lisibles, N° et titre hors des codes.'],
-        ['À l’impression', 'Vérifie le papier et l’échelle : ton imprimante décide.']
+        [tr('rg17.imp2.g1'), tr('rg17.imp2.g1d')],
+        [tr('rg17.imp2.g2'), tr('rg17.imp2.g2d')],
+        [tr('rg17.imp2.g3'), tr('rg17.imp2.g3d')]
       ]}/>
       <div data-imprimante-phrase style={{fontSize:13,color:C.muted,marginTop:10,lineHeight:1.5}}>
         {mode === 'planche4'
@@ -892,8 +917,7 @@ function CarteCompteLie({ plateforme, id, nom, photo, etat, age, type, inclus, o
         </div>
         {inclus != null && (
           <label className="vrm-cl-inclus" title={tr('v4.comptes.totaux')}>
-            <input type="checkbox" role="switch" checked={!!inclus} onChange={onInclus} aria-label={`${nom} dans les totaux`} data-compte-inclus-bouton=""/>
-            <span aria-hidden="true"/>
+            <InterrupteurVRM actif={!!inclus} onChange={(_, e) => onInclus(e)} label={`${nom} dans les totaux`} attrs={{ 'data-compte-inclus-bouton': '' }}/>
           </label>
         )}
       </div>
@@ -1182,7 +1206,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
     const uid = String(acc.vinted_user_id);
     const ev = etatExt && etatExt[uid];
     const evLu = ev && (ev.etat === 'banni' || ev.etat === 'actif') ? ev : null;
-    const evQuand = evLu && evLu.at ? (() => { try { return new Date(evLu.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); } catch (_) { return ''; } })() : '';
+    const evQuand = evLu && evLu.at ? (() => { try { return new Date(evLu.at).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' }); } catch (_) { return ''; } })() : '';
     // ⚠️⚠️ UN CHOIX N'EST PAS UNE PANNE. Vu en capture le 9 septembre :
     // l'en-tête annonçait « 2 en panne » en ROUGE, et l'un des deux était
     // `liliand653` — le compte que Julien a lui-même EXCLU de l'application
@@ -1530,13 +1554,13 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
                 <input type="checkbox" checked={tout} onChange={e=>{ const v=e.target.checked; setDelScopes({annonces:v,ventes:v,bordereaux:v,releves:v,achats:v,messages:v,compte:v}); }} style={{width:17,height:17,accentColor:C.accent}}/>
                 <span style={{fontSize:13,fontWeight:700,color:C.text}}>Tout supprimer</span>
               </label>
-              <Case k="annonces" titre={tr('fpx.src.cat_annonces')} sous="Le dressing capté, les photos et descriptions, le coffre."/>
-              <Case k="ventes" titre={tr('fpx.src.ventes')} sous="Les ventes, transactions et porte-monnaie. La compta (CA, URSSAF) se recalcule dessus : la retirer la met à jour."/>
-              <Case k="bordereaux" titre={tr('tsc.bordereaux')} sous="Les étiquettes d'envoi (PDF) captées sur ce compte. Les ventes et la compta ne bougent pas."/>
-              <Case k="releves" titre={tr('td.t.releves')} sous="Les relevés du porte-monnaie captés sur ce compte. Les ventes et la compta ne bougent pas."/>
-              <Case k="achats" titre={tr('fpx.src.achats')} sous="Les commandes achetées sur ce compte."/>
-              <Case k="messages" titre={tr('jp.carte.messages')} sous="Les conversations captées de ce compte."/>
-              <Case k="compte" titre={tr('td.t.leCompteEtSes')} sous="Retire le compte de la liste. Tu le récupères en reconnectant l'extension dessus sur Vinted."/>
+              <Case k="annonces" titre={tr('fpx.src.cat_annonces')} sous={tr('ta17.d.sup.annonces')}/>
+              <Case k="ventes" titre={tr('fpx.src.ventes')} sous={tr('ta17.d.sup.ventes')}/>
+              <Case k="bordereaux" titre={tr('tsc.bordereaux')} sous={tr('ta17.d.sup.bordereaux')}/>
+              <Case k="releves" titre={tr('td.t.releves')} sous={tr('ta17.d.sup.releves')}/>
+              <Case k="achats" titre={tr('fpx.src.achats')} sous={tr('ta17.d.sup.achats')}/>
+              <Case k="messages" titre={tr('jp.carte.messages')} sous={tr('ta17.d.sup.messages')}/>
+              <Case k="compte" titre={tr('td.t.leCompteEtSes')} sous={tr('ta17.d.sup.compte')}/>
               <div style={{fontSize:12,color:C.muted,lineHeight:1.5,background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:'10px 12px',marginTop:4}}>
                 ↩︎ <b style={{color:C.text}}>Revient à ta prochaine visite Vinted.</b> Pour <b>jamais</b> : le blocage ci-dessous.
               </div>
@@ -1701,7 +1725,7 @@ function RelancesEssaiSetting({ signaler } = {}) {
   useEffect(() => { if (signaler && r !== undefined) signaler('relances', passu); }, [signaler, r, passu]);
   if (r === undefined) return null;
   if (r === null) return signaler
-    ? <div data-relances-essai="passu"><div className="vrm-np-ligne"><span className="vrm-np-lib">{tr('mcy.conseils.titre')}</span></div></div>
+    ? <div data-relances-essai="passu"><div className="vrm-np-ligne"><span className="vrm-np-lib">{tr('mcy.conseils.titre')}</span><InterrupteurPasSu label={tr('mcy.conseils.titre')}/></div></div>
     : <div data-relances-essai="passu" className="vrm-np-relance" style={{marginTop:12}}>{tr('mcy.conseils.passu')}</div>;
   // (7 déc., fix-mails-cycle) L'interrupteur à TOUT compte : il coupe aussi l'inscription (ins-*), l'essai fini et le retour,
   // pas seulement l'essai. Avant : rendu null hors essai, l'inscrit ou l'ex-essai ne trouvait aucun réglage.
@@ -1726,11 +1750,18 @@ function RelancesEssaiSetting({ signaler } = {}) {
       ) : null}
       <div className="vrm-np-ligne" data-relances-abonne={r.abonne === null ? 'passu' : r.abonne ? 'on' : 'off'}>
         <span className="vrm-np-lib">{tr('mcy.conseils.lib')}<small>{!r.configure ? tr('mcy.conseils.nonConfigure') : tr('mcy.conseils.liste')}</small></span>
-        {r.abonne === null ? (signaler ? null : <span className="vrm-np-relance">—</span>)
+        {r.abonne === null ? (signaler ? <InterrupteurPasSu label={tr('mcy.conseils.lib')}/> : <span className="vrm-np-relance">—</span>)
           : <Interrupteur on={!!r.abonne} onClick={basculer} disabled={busy} label={tr(r.abonne ? 'mcy.conseils.on' : 'mcy.conseils.off')}/>}
       </div>
     </div>
   );
+}
+
+// (17 déc., finitions) « Pas su » dans la carte des e-mails : l'interrupteur partagé reste à SA place, éteint, le pouce au
+// milieu (`aria-checked="mixed"`, rien ne se touche) — une rangée sans interrupteur avait l'air cassée. La raison est dite
+// UNE fois, sous le titre de la carte (`CarteMails`). Jamais allumé ni éteint : il ne ment pas.
+function InterrupteurPasSu({ label }) {
+  return <InterrupteurVRM element="bouton" actif={null} disabled label={label} className="vrm-switch" attrs={{ 'data-np-pas-su': '' }}/>;
 }
 
 // ── LE BILAN DU MOIS PAR E-MAIL (8 nov., api/_lib/bilan-mois.js) ─────────────
@@ -1777,7 +1808,7 @@ function BilanMoisSetting({ signaler } = {}) {
         <span className="vrm-np-lib">{tr('reglages.bilanMois.titre')}{signaler && etat === 'passu' ? null : <small>{!r ? tr('reglages.bilanMois.pasSu')
           : !r.configure ? tr('reglages.bilanMois.nonConfigure')
           : [tr('reglages.bilanMois.sous'), dernier ? tr('reglages.bilanMois.dernier', { mois: dernier }) : ''].filter(Boolean).join(' ')}</small>}</span>
-        {etat === 'passu' ? (signaler ? null : <span className="vrm-np-relance">—</span>)
+        {etat === 'passu' ? (signaler ? <InterrupteurPasSu label={tr('reglages.bilanMois.titre')}/> : <span className="vrm-np-relance">—</span>)
           : <Interrupteur on={!!r.actif} onClick={basculer} disabled={busy} label={tr(r.actif ? 'reglages.bilanMois.on' : 'reglages.bilanMois.off')}/>}
       </div>
     </div>
@@ -1820,7 +1851,7 @@ function SemaineMailSetting({ signaler } = {}) {
         <span className="vrm-np-lib">{tr('reglages.bilanSemaine.titre')}{signaler && etat === 'passu' ? null : <small>{!r ? tr('reglages.bilanSemaine.pasSu')
           : !r.configure ? tr('reglages.bilanSemaine.nonConfigure')
           : [tr('reglages.bilanSemaine.sous'), dernier ? tr('reglages.bilanSemaine.dernier', { semaine: dernier }) : ''].filter(Boolean).join(' ')}</small>}</span>
-        {etat === 'passu' ? (signaler ? null : <span className="vrm-np-relance">—</span>)
+        {etat === 'passu' ? (signaler ? <InterrupteurPasSu label={tr('reglages.bilanSemaine.titre')}/> : <span className="vrm-np-relance">—</span>)
           : <Interrupteur on={!!r.actif} onClick={basculer} disabled={busy} label={tr(r.actif ? 'reglages.bilanSemaine.on' : 'reglages.bilanSemaine.off')}/>}
       </div>
     </div>
@@ -2028,6 +2059,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
         </section>
       </div>
     </details>
+    <NotifParSite prefs={prefs} busy={busy} ecrirePrefs={ecrirePrefs}/>
     {/* (5 nov.) Heures calmes et regroupement : lus par le serveur juste avant
         d'envoyer (api/_lib/notif-textes.js) — pas un filtre d'affichage. */}
     {/* (14 déc., simplifier-reglages — Julien : « pas trop d'écriture ») Heures calmes, jours calmes, congés, résumé du soir, avis,
@@ -2122,6 +2154,104 @@ function PushPrefsSetting({ comptes, onMuets }) {
       </div>
     </details>
     </>
+  );
+}
+// (17 déc., « Notifications au choix », choix de Julien) UN INTERRUPTEUR PAR ÉVÉNEMENT ET PAR SITE, comme Réglages d'iOS.
+// La règle est celle du serveur (api/_lib/notif-sites.js, lue par `sendPushToAll`) : seul un `false` posé coupe, donc
+// rien ne change tant qu'il ne touche rien. Un site sans source pour cet événement n'a pas d'interrupteur : une ligne
+// grise le dit (« Autres sites : pas encore possible »). Inventaire : docs/passation/2026-12-17-notifications-accueil.md.
+const NOM_SITE_NOTIF = { vinted: 'Vinted', ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective' };
+function NotifParSite({ prefs, busy, ecrirePrefs }) {
+  // (17 déc., revue — « comme l'iPhone ») UNE rangée par événement : son interrupteur, et dessous une ligne grise qui dit les
+  // sites (« Tous les sites », « Vinted, eBay »). Toucher la rangée ouvre une feuille : un interrupteur par site, et « Autres
+  // sites : pas encore possible » là seulement. Les listes groupées posées sur la page, sans carte autour.
+  const lu = prefs && typeof prefs === 'object';
+  const [ouvert, setOuvert] = useState(null);   // l'id de l'événement dont la feuille est ouverte
+  const sitesOn = (e) => (lu ? e.sites.filter((s) => siteNotifActif(prefs, e.id, s)) : []);
+  const resume = (e) => {
+    if (!lu) return prefs === undefined ? '…' : REGLAGE_PAS_LU;
+    const on = sitesOn(e);
+    if (!on.length) return tr('notifSites.aucun');
+    if (on.length === SITES_NOTIF.length) return tr('notifSites.tous');
+    return on.map((s) => NOM_SITE_NOTIF[s]).join(', ');
+  };
+  const evtOuvert = EVENEMENTS_SITES.find((e) => e.id === ouvert) || null;
+  return (
+    <section data-notif-sites="" className="vrm-notif-groupe vrm-np-sites" data-notif-sites-resume={lu ? String(EVENEMENTS_SITES.filter((e) => evtNotifActif(prefs, e.id)).length) : 'pas-su'}>
+      <h4 className="vrm-notif-groupe-titre">{tr('notifSites.titre')}</h4>
+      <div className="vrm-notif-groupe-corps vrm-np-sites-corps">
+        {EVENEMENTS_SITES.map((e, i) => { const nomEvt = tr('notifSites.evt.' + e.id); const on = lu ? !!evtNotifActif(prefs, e.id) : false; return (
+          <div key={e.id} className="vrm-np-ligne vrm-np-evt" data-notif-site-evt={e.id} data-np-evt-etat={!lu ? 'pas-su' : on ? 'on' : 'off'} style={i === 0 ? {borderTop:0} : undefined}>
+            <button type="button" className="vrm-np-evt-ouvrir" onClick={() => setOuvert(e.id)} aria-haspopup="dialog" data-np-evt-ouvrir={e.id}>
+              <span className="vrm-np-lib">{nomEvt}<small data-np-evt-resume={e.id}>{resume(e)}</small></span>
+              <span className="vrm-np-evt-chev" aria-hidden="true"><Icon name="chevron" size={14}/></span>
+            </button>
+            <Interrupteur on={on} onClick={() => ecrirePrefs(basculerEvt(prefs, e.id), `« ${nomEvt} »`)} disabled={!lu || busy} label={tr('notifSites.etatEvt', { evt: nomEvt, etat: tr(on ? 'l13.np.active' : 'l13.np.desactive') })}/>
+          </div>); })}
+      </div>
+      <Feuille ouverte={!!evtOuvert} onFermer={() => setOuvert(null)} titre={evtOuvert ? tr('notifSites.evt.' + evtOuvert.id) : ''} terminer={tr('notifSites.ok')} attrs={{ 'data-np-feuille': evtOuvert ? evtOuvert.id : '' }}>
+        {evtOuvert ? (() => { const e = evtOuvert; const nomEvt = tr('notifSites.evt.' + e.id); return (
+          <div className="vrm-np-feuille">
+            <div className="vrm-notif-groupe-corps vrm-np-sites-corps">
+              {e.sites.map((s, i) => { const on = lu ? siteNotifActif(prefs, e.id, s) : false; const nom = NOM_SITE_NOTIF[s]; return (
+                <div key={s} className="vrm-np-ligne vrm-np-site" data-np-site={`${e.id}:${s}`} data-np-site-etat={!lu ? 'pas-su' : on ? 'on' : 'off'} style={i === 0 ? {borderTop:0} : undefined}>
+                  <span className="vrm-np-site-logo" aria-hidden="true"><LogoSite site={s} taille={20}/></span>
+                  <span className="vrm-np-lib">{nom}</span>
+                  <Interrupteur on={on} onClick={() => ecrirePrefs(basculerSite(prefs, e.id, s), `« ${nomEvt} · ${nom} »`)} disabled={!lu || busy} label={tr('notifSites.etat', { evt: nomEvt, site: nom, etat: tr(on ? 'l13.np.active' : 'l13.np.desactive') })}/>
+                </div>); })}
+            </div>
+            {e.sites.length < SITES_NOTIF.length ? <p className="vrm-np-site-absent" data-np-site-absent={e.id}>{tr('notifSites.autres')}</p> : null}
+            <div className="vrm-np-feuille-pourquoi"><PourquoiNatif attrs={{ 'data-notif-pourquoi': 'sites' }}>{tr('notifSites.pourquoi')}</PourquoiNatif></div>
+          </div>); })() : null}
+      </Feuille>
+    </section>
+  );
+}
+
+// (17 déc., « Accueil personnalisé », choix de Julien) L'ORDRE DES SITES D'AUJOURD'HUI. « Automatique » (le défaut) : là où il
+// vend le plus sur 90 jours, sinon ses sites reliés (src/accueilSites.js) ; éteint, il range lui-même : « Monter » sur une rangée.
+// Comme Réglages d'iOS : un interrupteur, une liste, une ligne par rangée. Rien d'autre ne change (aucune donnée touchée).
+const NOM_SITE_ORDRE = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire Collective' };
+function OrdreSitesSetting() {
+  const o = useOrdreSites();
+  const main = o.source === 'choix';
+  const liste = [...o.ordre, ...SITES_ACCUEIL.filter((s) => !o.ordre.includes(s))];
+  // (17 déc., revue) Comme Réglages d'iOS : une poignée « ≡ » qu'on fait glisser. Déplacer une rangée éteint « Automatique ».
+  // Clavier et lecteur d'écran : « Monter » / « Descendre » derrière la poignée (cachés, visibles au focus) ; pas de « Monter »
+  // sur la première rangée, pas de « Descendre » sur la dernière.
+  const deplacer = (de, vers) => { if (vers < 0 || vers >= liste.length || vers === de) return; const l = [...liste]; const [x] = l.splice(de, 1); l.splice(vers, 0, x); poserOrdreSites(l); };
+  const [glisse, setGlisse] = useState(null);   // { de, y0, dy, h }
+  const cible = glisse ? Math.max(0, Math.min(liste.length - 1, glisse.de + Math.round(glisse.dy / glisse.h))) : -1;
+  const decal = (i) => {
+    if (!glisse) return 0;
+    if (i === glisse.de) return glisse.dy;
+    if (glisse.de < cible && i > glisse.de && i <= cible) return -glisse.h;
+    if (glisse.de > cible && i < glisse.de && i >= cible) return glisse.h;
+    return 0;
+  };
+  const debut = (i) => (e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {} const r = e.currentTarget.closest('[data-ordre-site]'); setGlisse({ de: i, y0: e.clientY, dy: 0, h: (r && r.getBoundingClientRect().height) || 52 }); };
+  const bouge = (e) => { if (glisse) setGlisse({ ...glisse, dy: e.clientY - glisse.y0 }); };
+  const fin = () => { if (!glisse) return; const de = glisse.de, vers = cible; setGlisse(null); deplacer(de, vers); };
+  const nom = (s) => NOM_SITE_ORDRE[s];
+  return (
+    <div data-ordre-sites={main ? 'main' : 'auto'} data-ordre-sites-liste={liste.join(',')}>
+      <div className="vrm-np-ligne" style={{borderTop:0}}>
+        <span className="vrm-np-lib">{tr('ordreSites.automatique')}<small>{tr(main ? 'ordreSites.sousMain' : o.source === 'ventes' ? 'ordreSites.sousVentes' : o.source === 'relies' ? 'ordreSites.sousRelies' : 'ordreSites.sousAuto')}</small></span>
+        <Interrupteur on={!main} onClick={() => poserOrdreSites(main ? null : liste)} label={tr('ordreSites.automatiqueEtat', { etat: tr(!main ? 'l13.np.active' : 'l13.np.desactive') })} data-ordre-sites-auto=""/>
+      </div>
+      <div className="vrm-os-liste" data-ordre-glisse={glisse ? '1' : '0'}>
+        {liste.map((s, i) => (
+          <div key={s} className={'vrm-np-ligne vrm-os-site' + (glisse && glisse.de === i ? ' is-glisse' : '')} data-ordre-site={s} data-ordre-rang={i + 1} style={glisse ? { transform: `translateY(${decal(i)}px)` } : undefined}>
+            <span className="vrm-os-logo" aria-hidden="true"><MarqueSiteOrdre site={s} taille={32} forme="tuile" attrs={{ 'data-ordre-tuile': s }}/></span>
+            <span className="vrm-np-lib">{nom(s)}</span>
+            {i > 0 ? <BoutonIconeNatif libelle={tr('ordreSites.monter', { site: nom(s) })} icone={<Icon name="chevronHaut" size={16}/>} taille="compact" className="vrm-os-cle" attrs={{ 'data-ordre-monter': s }} onClick={() => deplacer(i, i - 1)}/> : null}
+            {i < liste.length - 1 ? <BoutonIconeNatif libelle={tr('ordreSites.descendre', { site: nom(s) })} icone={<Icon name="chevronBas" size={16}/>} taille="compact" className="vrm-os-cle" attrs={{ 'data-ordre-descendre': s }} onClick={() => deplacer(i, i + 1)}/> : null}
+            <span className="vrm-os-poignee" aria-hidden="true" data-ordre-poignee={s} onPointerDown={debut(i)} onPointerMove={bouge} onPointerUp={fin} onPointerCancel={() => setGlisse(null)}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" focusable="false"><path d="M5 8h14M5 12h14M5 16h14"/></svg>
+            </span>
+          </div>))}
+      </div>
+    </div>
   );
 }
 // (5 nov., Julien : « une meilleure interface des notifications, plus pro ») Les
@@ -2275,6 +2405,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // (docs/emails/boite-collective.md). Le montrer à un autre, c'était un réglage
   // qui s'enregistre et ne fait rien : il n'est pas proposé.
   const proprioInst = useEstProprietaire();
+  // (18 déc.) « Aider à améliorer VRM » : allumé sans choix posé (mesure d'audience exemptée, src/usage/regle.js), coupé d'un toucher ;
+  // couper efface aussi le lot pas encore envoyé de cet appareil.
+  const [usageOn, setUsageOn] = React.useState(() => usageAutorise());
+  const basculerUsage = () => { const on = !usageOn; const v = { on, at: new Date().toISOString() }; try { ecrireCopieLocale(CLE_CHOIX_USAGE, v); if (!on) localStorage.removeItem(CLE_LOT_USAGE); } catch (_) {} save(CLE_CHOIX_USAGE, v); setUsageOn(on); };
   const designV2 = useDesignV2();   // (17 nov., phase 2) le premier écran en liste groupée d'iOS
   // (6 déc., Paramètres 3/4) Lu UNE fois : quelque chose à regarder ⇒ la rangée d'alerte en tête ; sinon « Tout va bien ? »
   // se pose dans la carte du compte (jamais les deux). « Pas su » n'est ni une alerte ni un feu vert : la rangée reste une question.
@@ -2302,7 +2436,18 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       if (M === 'pw') {
         // (16 déc., securite-connexion) LA règle de l'inscription (src/auth/regleMotDePasse.js), plus « 8 » écrit ici.
         { const raison = raisonMotDePasse(acct.val, (AUTH.user && AUTH.user.email) || ''); if (raison) { setAcct(a=>({...a,busy:false,err:tr(CLE_RAISON[raison], { n: MDP_MIN })})); return; } }
-        const r = await authSetPassword(acct.val);
+        // (17 déc., securite-reauth, O1) D'abord un CODE envoyé à l'adresse du compte (`authReauthDemander`), puis le
+        // mot de passe AVEC ce code : une session volée (ordinateur prêté, onglet resté ouvert) ne change plus le mot
+        // de passe sans la boîte mail. Jamais le mot de passe seul depuis Réglages.
+        if (!acct.codeEnvoye) {
+          const d = await authReauthDemander();
+          if (!d.ok) { setAcct(a=>({...a,busy:false,err:d.error})); return; }
+          setAcct(a=>({...a,busy:false,err:'',codeEnvoye:true,code:''}));
+          return;
+        }
+        const code = String(acct.code || '').replace(/\s+/g, '');
+        if (!/^\d{6,10}$/.test(code)) { setAcct(a=>({...a,busy:false,err:tr('reglages.mdp.codeFormat')})); return; }
+        const r = await authSetPassword(acct.val, code);
         if (!r.ok) { setAcct(a=>({...a,busy:false,err:r.error})); return; }
         close(); toast(tr('td.motPasseChange'));
         return;
@@ -2319,20 +2464,35 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // part dans document.body, au-dessus de tout.
     // (5 nov., chantier H) LA feuille de l'app (`SheetShell` : portail, poignée, la
     // même croix, retour du navigateur) — plus un calque fait main.
+    // (17 déc., feuille du mot de passe) La phrase d'aide est le SOUS-TITRE de la feuille : dans sa tête, qui ne défile
+    // jamais. Dans le corps (qui défile), remontée de 6 px, elle était rognée à moitié sous le titre. Banc feuille-mot-de-passe P1.
+    // Le champ du code n'espace que les chiffres tapés : vide, son invite garde la taille et l'interlettrage d'une invite (P3).
+    // Les champs : un fond calme sans bordure (`.vrm-fs-champ`, styles-composants.css), un fond un peu plus marqué au focus ;
+    // un anneau fin seulement au clavier (accessibilite.css). Banc feuille-mot-de-passe P5.
     return (
-      <SheetShell onClose={close} titre={titre} z={10000} data-feuille-compte={M}>
-          <div data-texte-net="" style={{fontSize:13,color:C.muted,marginTop:-6,lineHeight:1.5,fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>
+      <SheetShell onClose={close} titre={titre} z={10000} data-feuille-compte={M}
+        sousTitre={<span data-texte-net="" style={{color:C.muted,lineHeight:1.5,fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>
             {M==='email' ? <>Un lien de validation t’est envoyé. <b style={{color:C.text}}>Ton adresse actuelle marche tant qu’il n’est pas ouvert.</b></>
              : M==='pw'  ? <span data-mdp-aide={MDP_MIN}>{tr('reglages.mdp.aide', { n: MDP_MIN })}</span>
              : <>Tes données restent dans ton compte. Seul <b style={{color:C.text}}>ce navigateur</b> est vidé.</>}
-          </div>
+        </span>}>
           {M!=='out' && (
             <input autoFocus type={M==='pw'?'password':'email'} inputMode={M==='email'?'email':undefined}
               autoComplete={M==='pw'?'new-password':'email'} autoCapitalize="none" aria-label={M==='pw'?'Nouveau mot de passe':'Nouvelle adresse e-mail'}
               placeholder={M==='email'?'nouvelle@adresse.com':'Nouveau mot de passe'}
               value={acct.val} onChange={e=>setAcct(a=>({...a,val:e.target.value,err:''}))}
-              onKeyDown={e=>{ if(e.key==='Enter') valider(); }}
-              style={{width:'100%',boxSizing:'border-box',marginTop:12,border:`1px solid ${acct.err?C.danger:C.border}`,borderRadius:12,padding:'13px 14px',fontSize:17,minHeight:44,background:C.card,color:C.text,outline:'none',fontFamily:'inherit'}}/>
+              onKeyDown={e=>{ if(e.key==='Enter') valider(); }} className="vrm-fs-champ"
+              style={{width:'100%',boxSizing:'border-box',marginTop:12,padding:'13px 14px',fontSize:17,minHeight:44,color:C.text,fontFamily:'inherit'}}/>
+          )}
+          {M==='pw' && acct.codeEnvoye && (
+            <div data-mdp-code="">
+              <div role="status" data-texte-net="" style={{fontSize:13,color:C.text,marginTop:10,lineHeight:1.4,fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>{tr('reglages.mdp.codeEnvoye')}</div>
+              <input autoFocus type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={10} aria-label={tr('reglages.mdp.codeChamp')}
+                placeholder={tr('reglages.mdp.codeChamp')} value={acct.code || ''}
+                onChange={e=>setAcct(a=>({...a,code:e.target.value.replace(/[^0-9]/g,''),err:''}))}
+                onKeyDown={e=>{ if(e.key==='Enter') valider(); }} className="vrm-fs-champ"
+                style={{width:'100%',boxSizing:'border-box',marginTop:8,padding:'13px 14px',fontSize:acct.code?20:17,lineHeight:'24px',letterSpacing:acct.code?4:'normal',minHeight:44,color:C.text,fontFamily:'inherit'}}/>
+            </div>
           )}
           {/* (16 déc.) Texte, pas une colonne de chiffres : sans le « tnum » de toute l'app, qui élargit le trait d'union (« e - mail »). */}
           {acct.err && <div role="alert" data-texte-net="" style={{fontSize:13,color:C.danger,marginTop:8,lineHeight:1.4,fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>{acct.err}</div>}
@@ -2341,7 +2501,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
             <Bouton variante="discret" onClick={close} style={{flex:1}}>Annuler</Bouton>
             <Bouton variante="primaire" onClick={valider} occupe={!!acct.busy} disabled={(M!=='out' && !acct.val.trim()) || (M==='email' && resteEmail > 0)} title={M!=='out' && !acct.val.trim() ? tr(M==='email' ? 'uxr.acct.raisonEmail' : 'uxr.acct.raisonMdp') : undefined}
               style={{flex:2,opacity:((M!=='out'&&!acct.val.trim())||(M==='email'&&resteEmail>0))?0.5:1}}>
-              {acct.busy ? (M==='out' ? 'Déconnexion…' : 'Enregistrement…') : M==='out' ? 'Se déconnecter' : (M==='email' && resteEmail > 0) ? `Réessaie dans ${resteEmail} s` : 'Enregistrer'}
+              {acct.busy ? (M==='out' ? 'Déconnexion…' : 'Enregistrement…') : M==='out' ? 'Se déconnecter' : (M==='email' && resteEmail > 0) ? `Réessaie dans ${resteEmail} s` : (M==='pw' && !acct.codeEnvoye) ? tr('reglages.mdp.recevoirCode') : 'Enregistrer'}
             </Bouton>
           </div>
       </SheetShell>
@@ -2446,7 +2606,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
 
   // ── Les valeurs dites à droite des lignes : lues dans LEUR réglage, jamais
   //    recalculées (§11). Relues à chaque rendu (fermer un sous-écran en est un).
-  const valNumeros = (() => { const p = prefixeNumeros(); return p ? `Série ${p}` : 'Chiffres'; })();
+  const valNumeros = (() => { const p = prefixeNumeros(); return p ? tr('rg17.num.serie', { p }) : tr('rg17.num.chiffres'); })();
   const lireMethodeBrute = () => ({ numeroEcrit: load(CLE_QUI, null), prefixe: load(CLE_PREFIXE, ''), etiquetage: load(CLE_ETIQUETAGE, null) });
   const valEtiquetage = (() => { const m = methodeDe(lireMethodeBrute()); if (!m.qui) return tr('etq.val.aChoisir'); return tr(m.qui === 'moi' ? 'etq.resume.moi' : m.serie === 'lettre' ? 'etq.resume.lettre' : 'etq.resume.chiffres', { l: m.lettre }); })();
   // Les écritures de la méthode : la lettre passe par la copie locale (lue tout de suite par les champs N°, comme
@@ -2459,7 +2619,17 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const valRegime = (() => { const r = regimeFiscal(); const x = r && regimesFiscaux().find((g) => g[0] === r); return x ? x[1] : tr('rt.reg.aChoisir'); })();
   const valZoom = (() => { const z = readZoom(); const t = etroit && Number(z) < 1 ? '1' : z; return (ZOOMS.find(([v]) => v === t) || [, 'Normal'])[1]; })();
   const derniereSauvegarde = (() => { const t = Number(load('vinted_last_backup', 0)) || 0; const days = t ? Math.floor((Date.now() - t) / 86400000) : null; return { t, days, old: days === null || days >= 30 }; })();
-  const tokWidget = load('vrm_widget_token', '');
+  // (17 déc., securite-serveur, S3-2) La clé du widget peut se RENOUVELER (avant : jamais) : l'ancienne adresse cesse
+  // aussitôt (le serveur re-compare la clé à celle de `main`), il recolle la nouvelle dans Scriptable.
+  const [tokWidget, setTokWidget] = useState(() => load('vrm_widget_token', ''));
+  const [confWidget, setConfWidget] = useState(false);
+  const nouvelleCleWidget = () => {
+    try {
+      const a = new Uint8Array(24); crypto.getRandomValues(a);
+      const t = btoa(String.fromCharCode(...a)).replace(/[+/=]/g, '').slice(0, 28);
+      save('vrm_widget_token', t); setTokWidget(t); setConfWidget(false); toast(tr('reglages.widget.nouvelleFaite'));
+    } catch (_) { toast(tr('td.creationImpossibleAppareil'), 'error'); }
+  };
   // (6 nov.) Le jeton des SMS Mondial Relay : relu dans le stockage (le nuage le remplit au chargement).
   const [jetonSms, setJetonSms] = useState(() => load('vrm_sms_token', ''));
   const [feuilleAdresseVrm, setFeuilleAdresseVrm] = useState(false);
@@ -2559,12 +2729,22 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       <Bouton variante="primaire" icone="copy" onClick={()=>{ try{navigator.clipboard.writeText(urlWidget); toast(tr('reglages.widget.copiee'));}catch(_){ toast(tr('commun.copieImpossible'),'error'); } }}>
         {tr('reglages.widget.copier')}
       </Bouton>
+      {!confWidget ? (
+        <Bouton variante="discret" icone="sync" data-widget-nouvelle="" onClick={()=>setConfWidget(true)}>{tr('reglages.widget.nouvelle')}</Bouton>
+      ) : (
+        <div role="alertdialog" aria-label={tr('reglages.widget.nouvelle')} data-widget-confirme="" style={{marginTop:10}}>
+          <div style={{fontSize:13,color:C.muted,marginBottom:8,lineHeight:1.45}}>{tr('reglages.widget.nouvelleAvert')}</div>
+          <Bouton variante="danger" data-widget-confirmer="" onClick={nouvelleCleWidget}>{tr('reglages.widget.nouvelle')}</Bouton>
+          <Bouton variante="discret" onClick={()=>setConfWidget(false)}>{tr('oa.annuler')}</Bouton>
+        </div>
+      )}
     </div>
   ) : null;
 
   // ── LES GROUPES ────────────────────────────────────────────────────────────
   // Réglages de l'APP.
   const profilV = useProfilVendeur();
+  const ordreSitesR = useOrdreSites();   // (17 déc.) « Ordre des sites » : automatique ou à la main
   // (9 nov.) L'objectif du mois, dit à droite de sa ligne (Réglages → Affichage).
   const [objectifR] = useObjectifMois();
   const valObjectif = objectifR ? (objectifR.type !== 'ventes' ? tr(objectifR.type === 'benefice' ? 'reglages.objectif.benefice' : 'reglages.objectif.vendu', { montant: monnaie(objectifR.valeur, 'EUR', { maximumFractionDigits: 0 }) }) : tr('reglages.objectif.ventes', { n: objectifR.valeur })) : tr('commun.aucun');
@@ -2579,6 +2759,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // dit en UNE phrase ce que fait le réglage. Les `id` et les attributs `data-*` ne bougent
     // pas (bancs, recherche) ; seuls les titres, l'ordre et les phrases changent.
     { id:'comptes', titre:tr('reglages.groupe.comptes'), items:[
+      // (17 déc., brancher-sites) « Mes sites » EN TÊTE : chaque site, son état, SON geste — le même endroit que le Menu, les premiers pas et les écrans vides.
+      { id:'messites', type:'nav', ic:'sites', lib:tr('ms.titre'), desc:tr('ms.pp'), data:{ 'data-reglage-mes-sites':'', 'data-ms-entree':'reglages' }, onClick:()=>setTab('messites') },
       // (8 nov.) « Tout va bien ? » EN HAUT : chaque compte relu ou bloqué, chaque appareil et sa version (src/ToutVaBien.jsx).
       { id:'toutvabien', type:'panneau', ic:'heart', lib:tr('reglages.toutvabien.lib'), desc:tr('reglages.toutvabien.desc'), data:{ 'data-reglage-toutvabien':'' }, el:<><ARegler onglet="sante" Icon={Icon}/><ToutVaBien onComptes={()=>setTab('vintedaccounts')}/><VeilleJournee/></> },
       // (11 nov., lot sante-donnees) Tout ce qui cloche dans tes données, le plus grave d'abord, un bouton par ligne (src/SanteDonnees.jsx).
@@ -2709,13 +2891,16 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (9 déc., onglets-au-choix) Les onglets de la barre du bas (téléphone) et l'ordre de la colonne (ordinateur) : la feuille « Modifier ».
       { id:'onglets-barre', type:'action', ic:'ongletsBas', lib:tr('onglets.reglage.lib'), desc:tr('onglets.reglage.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:onglets-modifier')); } catch (_) {} }, data:{ 'data-onglets-modifier-ouvrir':'reglages' } },
       { id:'ma-journee', type:'panneau', nu:false,   /* (15 déc., zéro défaut) ses listes sont déjà des cartes : sans carte autour, le nom tient sur une ligne */ ic:'soleilLevant', lib:tr('reglages.ma-journee.lib'), desc:tr('reglages.ma-journee.desc'), data:{ 'data-reglage-journee-perso':'' }, el:<JourneePersoSetting/> },
+      // (17 déc., accueil-perso) L'ordre des sites d'Aujourd'hui : automatique (là où il vend le plus, 90 jours) ou à la main (src/accueilSites.js).
+      { id:'ordre-sites', type:'panneau', nu:false, ic:'plateformes', lib:tr('ordreSites.lib'), desc:tr('ordreSites.desc'), val: ordreSitesR.source === 'choix' ? tr('ordreSites.main') : tr('ordreSites.auto'), data:{ 'data-reglage-ordre-sites': ordreSitesR.source === 'choix' ? 'main' : 'auto' }, el:<OrdreSitesSetting/> },
       { id:'objectif-mois', type:'panneau', nu:true, ic:'chart', lib:tr('reglages.objectif-mois.lib'), desc:tr('reglages.objectif-mois.desc'), val: valObjectif, data:{ 'data-reglage-objectif': objectifR ? objectifR.type : 'aucun' }, el:<ObjectifMoisSetting/> },
       // (11 nov., lot traduction) La langue de VRM (src/i18n/) : Français · English · Español · Italiano · Deutsch.
-      { id:'langue', type:'panneau', nu:true, ic:'langue', lib:tr('reglages.langue.lib'), desc:tr('reglages.langue.desc'), val: NOMS_LANGUES[langueCourante()] || '', data:{ 'data-reglage-langue': langueCourante() }, el:<LangueSetting/> },
+      // (18 déc., décision de Julien — B6) Français seul au lancement : Paramètres → Langue caché (`choixLangueOuvert`).
+      ...(choixLangueOuvert() ? [{ id:'langue', type:'panneau', nu:true, ic:'langue', lib:tr('reglages.langue.lib'), desc:tr('reglages.langue.desc'), val: NOMS_LANGUES[langueCourante()] || '', data:{ 'data-reglage-langue': langueCourante() }, el:<LangueSetting/> }] : []),
       { id:'je-vends', type:'panneau', nu:true, ic:'bag', lib:tr('reglages.je-vends.lib'), desc:tr('reglages.je-vends.desc'), val: (() => { const n = nomsCategories(profilV.categories || [], lireReglageJeVends(load(CLE_JE_VENDS, null)).autre); return n.length ? (n.length > 2 ? `${n.slice(0, 2).join(', ')}…` : n.join(', ')) : (profilV.vend === 'sneakers' ? 'Sneakers' : 'Autre'); })(), data:{ 'data-reglage-vends': profilV.vend || 'autre' }, el:<JeVendsSetting/> },
       // (14 déc., Julien : « l'utilisateur choisit de trier les onglets par app ou non ») Ranger par site (la rangée des sites en haut
       // de chaque onglet, choix retenu par écran) · Tout ensemble (aucune rangée, tout montré). Aucune donnée touchée (src/filtrePlateforme.js).
-      { id:'onglets-par-site', type:'switch', ic:'plateformes', lib:tr('fsc.rangement.lib'), desc:tr(rangementOnglets === 'site' ? 'fsc.rangement.site' : 'fsc.rangement.ensemble'), on: rangementOnglets === 'site', onClick:()=>poserRangement(rangementOnglets === 'site' ? 'ensemble' : 'site'), data:{ 'data-reglage-onglets-site': rangementOnglets } },
+      { id:'onglets-par-site', type:'switch', ic:'grille', lib:tr('fsc.rangement.lib'), desc:tr(rangementOnglets === 'site' ? 'fsc.rangement.site' : 'fsc.rangement.ensemble'), on: rangementOnglets === 'site', onClick:()=>poserRangement(rangementOnglets === 'site' ? 'ensemble' : 'site'), data:{ 'data-reglage-onglets-site': rangementOnglets } },
       { id:'sombre', type:'switch', ic:'moon', lib:tr('reglages.sombre.lib'), desc: apparence === 'auto' || apparence === 'soir' ? `${LIBELLES_APPARENCE[apparence]} : ${PHRASES_APPARENCE[apparence].replace(/\.$/, '').toLowerCase()}.` : tr('reglages.sombre.desc'), on:!!dark, onClick:toggleDark, data:{ 'data-reglage-sombre': dark ? 'on' : 'off' } },
       // (8 nov., « beauté ») L'apparence : Clair · Sombre · Automatique (le système) · Le soir (19 h–7 h).
       // L'interrupteur ci-dessus reste le choix explicite (il quitte Automatique / Le soir).
@@ -2783,6 +2968,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         onClick:()=>{ if (conseilsOn === null) { try { window.dispatchEvent(new Event('vrm:accompagnement')); } catch (_) {} return; } if (conseilsOn === undefined) return; basculerConseils().then((r)=>{ if(r.etat==='ko') toast(tr('commun.pasPuEnregistrer')); }); },
         data:{ 'data-reglage-conseils': conseilsOn === true ? 'on' : conseilsOn === false ? 'off' : 'pas-su' } },
       { id:'conseils-revoir', type:'action', ic:'sync', lib:tr('reglages.conseils-revoir.lib'), desc:tr('reglages.conseils-revoir.desc'), onClick:()=>{ revoirLesConseils().then((r)=>toast(r.etat==='ok' ? tr('reglages.conseils.reviendront') : tr('commun.pasPuEnregistrer'))); }, data:{ 'data-reglage-conseils-revoir':'' } },
+      // (18 déc.) La mesure d'usage : les écrans et boutons touchés, jamais un contenu (src/usage/regle.js) ; coupée ⇒ rien ne part.
+      { id:'usage-aide', type:'switch', ic:'donnees', lib:tr('reglages.usageAide.lib'), desc: usageOn ? tr('reglages.usageAide.desc') : tr('reglages.usageAide.off'), on: usageOn, onClick: basculerUsage, data:{ 'data-reglage-usage-aide': usageOn ? 'on' : 'off' } },
       // (6 nov.) Un bouton : le message part avec l'écran, les versions, le navigateur
       // et les plantages de cet appareil — et il voit tout avant d'envoyer.
       // (11 nov.) « Quoi de neuf » : les nouveautés qui le concernent depuis son inscription (src/nouveautes.js).
@@ -2807,8 +2994,12 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (9 nov.) Le tableau de bord du PROPRIÉTAIRE (src/composants/TableauProprietaire.jsx) : lui seul
       // voit l'entrée, et la route refuse tout autre compte (403).
       proprioInst && { id:'pilotage', type:'panneau', nu:true, ic:'euro', lib:tr('reglages.pilotage.lib'), desc:tr('reglages.pilotage.desc'), data:{ 'data-reglage-pilotage':'' }, el:<TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne}/> },
+      // (18 déc.) « Pilotage » : comment VRM est utilisé (src/composants/PilotageUsage.jsx) — la route refuse tout autre compte (403).
+      proprioInst && { id:'pilotage-usage', type:'panneau', nu:true, ic:'usage', lib:tr('reglages.pilotageUsage.lib'), desc:tr('reglages.pilotageUsage.desc'), data:{ 'data-reglage-pilotage-usage':'' }, el:<React.Suspense fallback={null}><PilotageUsage entetes={enTeteSession}/></React.Suspense> },
       // (12 nov.) « Ouvrir les paiements » : chaque prérequis LU (src/ouverturePaiements.js), propriétaire seul.
       proprioInst && { id:'paiements', type:'panneau', nu:true, ic:'cart', lib:tr('reglages.paiements.lib'), desc:tr('reglages.paiements.desc'), data:{ 'data-reglage-paiements':'' }, el:<OuvrirPaiements entetes={enTeteSession}/> },
+      // (18 déc., idée 3) « Bandeau d'incident » : une phrase vue par TOUS, posée par le propriétaire seul (403 sinon).
+      proprioInst && { id:'annonce-incident', type:'panneau', nu:true, ic:'cloudOff', lib:tr('annonce.proprio.lib'), desc:tr('annonce.proprio.desc'), data:{ 'data-reglage-annonce':'' }, el:<AnnonceProprietaire entetes={enTeteSession} Bouton={Bouton}/> },
       proprioInst && { id:'signalements', type:'panneau', nu:true, ic:'menu', lib:tr('reglages.signalements.lib'), data:{ 'data-reglage-signalements':'' }, el:<SignalementsRecus entetes={enTeteSession} Bouton={Bouton} PanneEl={EtatPanne}/> },
       // (13 nov., lot 55) Les demandes « Écrire au support » de tous les vendeurs : au PROPRIÉTAIRE seul (403 sinon).
       // (1er déc., lot avis-clients) Son avis (note, accord, retrait) ; les avis de tous, et le choix de la page d'accueil (propriétaire seul, 403 sinon).
@@ -2849,9 +3040,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // le pseudo de la carte se relie dans Communauté.
       {id:'google',type:'el',el:<ConnexionsCompte nu theme={C} providers={OAUTH_PROVIDERS} enabled={providerEnabled} relier={oauthRelier} lire={lireConnexionsOAuth} delier={oauthDelier} retour={AUTH_REDIRECT?.error||(AUTH_REDIRECT?.liaison==='google'?tr('reglages.associe',{ nom:'Google' }):AUTH_REDIRECT?.liaison==='discord'?tr('reglages.associe',{ nom:'Discord' }):AUTH_REDIRECT?.liaison==='apple'?tr('reglages.associe',{ nom:'Apple' }):'')} icone={id=><BrandMark id={id}/>}/>},
     ]},
-    // (29 oct., revue) PAS de carte Photoroom ici : le 17 oct. Julien a dit du
-    // détourage « ne le mets pas dans les paramètres ». Elle vit sur l'écran
-    // Vestiaire Collective (le banc detourage-reglage refuse la carte ici).
+    // (29 oct., revue) PAS de carte de détourage ici : le 17 oct. Julien a dit du détourage « ne le mets pas dans les
+    // paramètres ». (18 déc.) Son choix (détourer ou non, son fond) vit dans le Studio photo (banc detourage-reglage).
     // (1er nov.) La carte porte déjà son titre (« Ta photo de profil ») : le groupe ne
     // le redit pas et ne l'enferme plus dans une seconde carte. Sa lettre de repli est
     // celle de l'en-tête (l'initiale de l'email), plus un « V » qui ne venait de rien.
@@ -3330,8 +3520,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
 // Téléphone (< 768 px) : les panneaux longs passent dans un sous-écran.
 // `matchMedia` qui lève ⇒ « pas su » ⇒ la disposition d'ordinateur, où tout
 // reste déplié (rien n'est caché sur une mesure ratée).
+// (17 déc., audit tablette T1) Le sommaire ET la page côte à côte demandent le contenu large (src/coque.js MQ_CONTENU_LARGE,
+// ≥ 1024 px) : à 768 px dans la coque d'ordinateur (iPad en portrait, souris en demi-écran) il ne reste que 468 px à droite de la
+// barre latérale — la page ouverte tombait à 94 px. En dessous : le sommaire, puis la page poussée (la disposition du téléphone).
 function useEtroitReglages() {
-  const q = '(max-width: 767px)';
+  const q = `not all and ${MQ_CONTENU_LARGE}`;
   const lire = () => { try { return window.matchMedia(q).matches; } catch (_) { return false; } };
   const [v, setV] = React.useState(lire);
   React.useEffect(() => {
@@ -3369,7 +3562,7 @@ const RETOUR_ABONNEMENT = (() => { try { return new URLSearchParams(RECHERCHE_OU
 // la page de gestion Stripe, lien direct). Capté au chargement pour la même raison.
 const RETOUR_VUE = (() => { try { return new URLSearchParams(RECHERCHE_OUVERTURE).get('vue') || ''; } catch (_) { return ''; } })();
 // ⟦← App.jsx #39⟧
-const dateLisible = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (_) { return ''; } };
+const dateLisible = (iso) => { try { return new Date(iso).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', year: 'numeric' }); } catch (_) { return ''; } };
 
 // MES FACTURES ET MA CARTE — trois états : `undefined` en cours · `null` pas su
 // · `{ factures, carte }` lu. ⚠️ « Pas su » ne s'affiche JAMAIS comme « aucune
@@ -3394,8 +3587,8 @@ async function choisirResiliation(reprendre) {
 }
 const montantLisible = (n, devise) => {
   if (!Number.isFinite(Number(n))) return '—';
-  try { return Number(n).toLocaleString('fr-FR', { style: 'currency', currency: String(devise || 'eur').toUpperCase() }); }
-  catch (_) { return `${Number(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€`; }
+  try { return Number(n).toLocaleString(localeCourante(), { style: 'currency', currency: String(devise || 'eur').toUpperCase() }); }
+  catch (_) { return `${Number(n).toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€`; }
 };
 const STATUT_FACTURE = { paid: 'Payée', open: 'À payer', void: 'Annulée', uncollectible: 'Impayée' };
 // Seuls les liens de Stripe s'ouvrent depuis la liste (le serveur filtre déjà ;
@@ -3617,7 +3810,7 @@ function DoubleVerification({ onEtat } = {}) {
             <div key={x.id} data-mfa-appareil={String(x.id)} style={{display:'flex',alignItems:'center',gap:10,justifyContent:'space-between',flexWrap:'wrap',padding:'8px 12px',borderTop: i ? `1px solid ${C.border}` : 'none'}}>
               <div style={{minWidth:0}}>
                 <div style={{fontSize:13,fontWeight:600,color:C.text,overflowWrap:'anywhere'}}>{nomAppareil(x)}</div>
-                {x.created_at && <div style={{fontSize:12,color:C.muted}}>ajouté le {new Date(x.created_at).toLocaleDateString('fr-FR')}</div>}
+                {x.created_at && <div style={{fontSize:12,color:C.muted}}>ajouté le {new Date(x.created_at).toLocaleDateString(localeCourante())}</div>}
               </div>
               {seul
                 ? <Bouton variante="secondaire" data-mfa-desactiver="" onClick={() => ouvrirRetrait(x)}>Désactiver…</Bouton>
@@ -3837,7 +4030,7 @@ export function JournalVrm({ auto = null } = {}) {
   const nomCompte = (uid) => labels[uid] || (comptesV.find((a) => String(a && a.vinted_user_id) === String(uid)) || {}).login || null;
   const numeroDeItem = (id) => (fiches[id] && fiches[id].numero) || null;
   if (etat === undefined) return <div className="vrm-sec-liste"><div className="vrm-sec-vide">…</div></div>;
-  if (etat.erreur) return <><TravauxPasses/><div className="vrm-sec-liste" data-journal="pas-su"><div className="vrm-sec-ligne"><div className="vrm-sec-corps"><span className="vrm-sec-sous" style={{ whiteSpace: 'normal' }}>Je n'ai pas pu lire le journal — réessaie dans un instant.</span></div><button type="button" className="vrm-sec-bouton" onClick={() => { setEtat(undefined); lire(); }}>Réessayer</button></div></div></>;
+  if (etat.erreur) return <><TravauxPasses/><div className="vrm-sec-liste" data-journal="pas-su"><div className="vrm-sec-ligne"><div className="vrm-sec-corps"><span className="vrm-sec-sous" style={{ whiteSpace: 'normal' }}>{tr('rg17.journal.pasLu')}</span></div><button type="button" className="vrm-sec-bouton" onClick={() => { setEtat(undefined); lire(); }}>{tr('rg17.reessayer')}</button></div></div></>;
   const tousEv = fusionnerJournal(etat.evenements, plus.factures, plus.numeros, plus.emails, plus.colis, plus.retraits);
   const comptesJ = comptesDuJournal(tousEv);
   const vus = filtrerPeriode(filtrerJournal(tousEv, { compte, type, auto }), periodeJ);
@@ -3876,7 +4069,7 @@ export function JournalVrm({ auto = null } = {}) {
               <div key={i} className="vrm-sec-ligne" data-journal-ligne={e.type} data-journal-resultat={e.resultat}>
                 <div className="vrm-sec-corps">
                   <span className="vrm-sec-titre">{titreJ(e, L)}{L.article ? <> · {L.article}</> : null}{L.montant ? <> · {L.montant}</> : null}</span>
-                  <span className="vrm-sec-sous">{e.at ? new Date(e.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''}{L.compte ? ` · ${L.compte}` : ''}{e.via === 'telephone' ? ' · depuis ton téléphone' : ''}</span>
+                  <span className="vrm-sec-sous">{e.at ? new Date(e.at).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) : ''}{L.compte ? ` · ${L.compte}` : ''}{e.via === 'telephone' ? ' · depuis ton téléphone' : ''}</span>
                   {/* (8 nov., confiance) La PREUVE de la ligne : ce qui, dans sa base, note ce geste. */}
                   <span className="vrm-sec-sous vrm-sec-preuve" data-journal-preuve={L.preuve ? 'oui' : 'pas-su'}>{L.preuve || 'D’où vient cette ligne : pas su'}</span>
                 </div>
@@ -3922,7 +4115,7 @@ async function annulerSuppressionCompte() {
     return { ok: false, message: "Pas de réponse claire : rouvre cette page pour voir si la suppression est toujours prévue." };
   } catch (_) { return { ok: false, message: "Pas de réponse (connexion coupée) : la suppression n'est pas annulée. Réessaie quand tu as du réseau." }; }
 }
-const dateLongue = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? new Date(t).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
+const dateLongue = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? new Date(t).toLocaleDateString(localeCourante(), { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
 const joursAvantEffacement = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? Math.max(0, Math.ceil((t - Date.now()) / 864e5)) : null; };
 // Le bandeau de la coque relit l'état quand il change ici.
 const signalerSuppression = () => { try { window.dispatchEvent(new Event('vrm:suppression-prevue')); } catch (_) {} };
@@ -4320,8 +4513,8 @@ function MonAbonnement() {
   const rappel = rp && typeof rp.actif === 'boolean'
     ? <div className="vrm-ios-groupe-pied" data-rappel-prelevement={rp.actif ? (rp.email ? 'notif-email' : 'notif') : 'eteint'} style={{ margin: '8px 16px 0' }}>{tr(rp.actif ? (rp.email ? 'abonnement.rappel.notifEmail' : 'abonnement.rappel.notif') : 'abonnement.rappel.eteint', { n: rp.joursAvant || 3 })}</div>
     : null;
-  if (e === undefined) return <div data-abonnement="chargement" data-abonnement-etat="chargement"><Tete etat="Ton abonnement" phrase="Je regarde…"/></div>;
-  if (e === null) return <div data-abonnement="pas-su" data-abonnement-etat="pas-su"><Tete etat="Ton abonnement" phrase="Abonnement pas lu. Rouvre cet écran dans un instant — rien n'a changé."/></div>;
+  if (e === undefined) return <div data-abonnement="chargement" data-abonnement-etat="chargement"><Tete etat={tr('ta17.d.abo.ton')} phrase="Je regarde…"/></div>;
+  if (e === null) return <div data-abonnement="pas-su" data-abonnement-etat="pas-su"><Tete etat={tr('ta17.d.abo.ton')} phrase={tr('ta17.d.abo.pasSu')}/></div>;
   // ⚠️ LE PRIX CHEZ STRIPE ≠ CELUI DES CGV (11 octobre) : dit au SEUL
   //    propriétaire, avec le texte du SERVEUR (`prixStripe.texte` : montant,
   //    devise, rythme), jamais reformaté ici.
@@ -4343,7 +4536,7 @@ function MonAbonnement() {
     ].filter(Boolean);
     return (<>
       <div data-abonnement="proprietaire" data-abonnement-etat="proprietaire">
-        <Tete etat="Ton abonnement" titre={tr('td.t.compteProprietaire')} phrase="Compte propriétaire de VRM : gratuit, aucun abonnement."/>
+        <Tete etat={tr('ta17.d.abo.ton')} titre={tr('td.t.compteProprietaire')} phrase={tr('ta17.d.abo.proprio')}/>
       </div>
       {etapes.length ? (
         <div className="vrm-pf-proprio" data-proprio-paiement={etapes.length}>
@@ -4386,7 +4579,7 @@ function MonAbonnement() {
     </>);
   }
   // Stripe pas branché (`STRIPE_SECRET_KEY` absente) : dit calmement, aucun bouton.
-  if (!e.configure && !et.lectureSeule) return <div data-abonnement="non-branche" data-abonnement-etat="non-branche"><Tete etat="Ton abonnement" titre={tr('td.t.paiementPasEncoreOuvert')} phrase="Le paiement n'est pas encore ouvert : VRM reste gratuit pour l'instant. Rien ne t'est demandé."/>{rappel}</div>;
+  if (!e.configure && !et.lectureSeule) return <div data-abonnement="non-branche" data-abonnement-etat="non-branche"><Tete etat={tr('ta17.d.abo.ton')} titre={tr('td.t.paiementPasEncoreOuvert')} phrase={tr('ta17.d.abo.fermeRien')}/>{rappel}</div>;
   const test = e.modeTest ? <div data-mode-test="" className="vrm-ios-groupe-pied" style={{ margin: '8px 16px 0' }}>Paiement en <b style={{ color: C.text }}>mode test</b> : aucune vraie carte n'est débitée. <Pourquoi label={tr('td.carteEssai')}>Carte d'essai 4242 4242 4242 4242.</Pourquoi></div> : null;
   const cb = fx && fx.carte;
   const texteCarte = cb ? `${cb.marque ? cb.marque.charAt(0).toUpperCase() + cb.marque.slice(1) : 'Carte'} •••• ${cb.fin}${cb.mois && cb.annee ? ` · expire ${String(cb.mois).padStart(2, '0')}/${String(cb.annee).slice(-2)}` : ''}` : (fx === undefined && e.peutGerer ? 'Je regarde…' : null);
@@ -4427,7 +4620,7 @@ function MonAbonnement() {
     } else if (annule) {
       tete = <Tete etat="Abonnement résilié" titre={fin ? `Fin le ${fin}` : 'Résilié'} phrase={`Résilié : VRM reste ouvert jusqu'au ${fin || 'la fin du mois payé'}, aucun autre prélèvement. ${apresFin}`}/>;
     } else {
-      tete = <Tete etat="Ton abonnement" titre={<span data-prix-abonnement={prix ? '' : undefined}>Abonné{prix ? ` · ${prix}` : ''}</span>}
+      tete = <Tete etat={tr('ta17.d.abo.ton')} titre={<span data-prix-abonnement={prix ? '' : undefined}>Abonné{prix ? ` · ${prix}` : ''}</span>}
         phrase={fin ? `Prochain prélèvement le ${fin}.` : 'Sans engagement, résiliable à tout moment.'}/>;
     }
     return (<>
@@ -4461,7 +4654,7 @@ function MonAbonnement() {
     return (<>
       <div data-abonnement="impaye" data-abonnement-etat="impaye">
         <Tete etat="Paiement en échec" titre={tr('td.t.leDernierPrelevementN')}
-          phrase="Le dernier prélèvement n'est pas passé. Mets à jour ta carte : Stripe réessaie pendant 14 jours, puis l'app passe en lecture seule (tes données restent intactes).">
+          phrase={tr('ta17.d.abo.impaye')}>
           <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe} onClick={() => agir('portail')}>{occupe ? 'Ouverture…' : 'Mettre à jour ma carte'}</Bouton></div>
         </Tete>
         {texteCarte && <GroupeIos titre={tr('ia.recu.paiement')}><RangeeIos titre={tr('td.t.carteEnregistree')} detail={<span data-carte="">{texteCarte}</span>}/></GroupeIos>}
@@ -4499,7 +4692,7 @@ function MonAbonnement() {
   // serveur n'ouvrira pas le paiement — aucun bouton qui mènerait à un refus.
   // Un ANCIEN abonné garde ses factures (sa compta).
   if (e.prixConforme === false || e.mentionsCompletes !== true) return (<>
-    <div data-abonnement="non-branche" data-abonnement-etat="non-branche" data-raison={e.prixConforme === false ? 'prix' : 'mentions'}><Tete etat="Ton abonnement" titre={tr('td.t.paiementPasEncoreOuvert')} phrase="Le paiement n'est pas encore ouvert : VRM reste gratuit pour l'instant."/></div>
+    <div data-abonnement="non-branche" data-abonnement-etat="non-branche" data-raison={e.prixConforme === false ? 'prix' : 'mentions'}><Tete etat={tr('ta17.d.abo.ton')} titre={tr('td.t.paiementPasEncoreOuvert')} phrase={tr('ta17.d.abo.ferme')}/></div>
     {listeFactures}
   </>);
   return (<>
@@ -4681,10 +4874,10 @@ function EquipeSetting() {
     try { window.dispatchEvent(new Event('vrm-equipe')); } catch (_) {}
   };
   const ligne = { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 0', borderTop: `1px solid ${C.border}` };
-  if (lu === undefined) return <div data-equipe-reglage="chargement" style={{ fontSize: 13, color: C.muted }}>Lecture de ton équipe…</div>;
+  if (lu === undefined) return <div data-equipe-reglage="chargement" style={{ fontSize: 13, color: C.muted }}>{tr('rg17.eq.lecture')}</div>;
   if (lu === null) return (
     <div data-equipe-reglage="pas-su" style={{ fontSize: 13, color: C.text, lineHeight: 1.5 }}>
-      Je n'ai pas pu lire ton équipe — la base n'a pas répondu. <Bouton variante="secondaire" onClick={relire}  style={{ marginLeft: 6 }}>Réessayer</Bouton>
+      {tr('rg17.eq.pasLu')} <Bouton variante="secondaire" onClick={relire}  style={{ marginLeft: 6 }}>{tr('rg17.reessayer')}</Bouton>
     </div>
   );
   // (8 nov.) Tant que la 016 n'est pas appliquée : la phrase (la même que l'écran de
@@ -4775,7 +4968,7 @@ function PrenomSetting() {
   return (
     <label className="vrm-set-ligne" data-reglage-prenom="">
       <IconeReglage name="pencil"/>
-      <span className="vrm-set-lib"><b style={{color:C.text}}>Prénom</b></span>
+      <span className="vrm-set-lib"><b style={{color:C.text}}>{tr('rg17.prenom')}</b></span>
       <input className="vrm-set-champ" value={v} onChange={(e)=>ecrire(e.target.value)} placeholder={tr('br.e.facultatif')} autoComplete="given-name" aria-label={tr('grp.tonPrenom')}
         style={{color:C.text}}/>
     </label>
@@ -4800,10 +4993,10 @@ function resumeApercu(a) {
 // jamais pour le propriétaire de l'installation) et le dit en une phrase.
 function phraseAffichageAuto(p) {
   const c = (p && p.contexte) || {};
-  if (c.proprietaire === true) return 'Automatique : Complet (ta boutique).';
-  if (p.mode === 'simple') return `Automatique : Simple — un compte Vinted, ${c.nVentes30j} vente${c.nVentes30j > 1 ? 's' : ''} sur ${JOURS_VENTES_SIMPLE} jours.`;
-  if (c.nComptesVinted == null || c.nVentes30j == null || c.proprietaire == null) return 'Automatique : Complet tant que VRM n’a pas tout lu.';
-  return c.nComptesVinted > 1 ? `Automatique : Complet — ${c.nComptesVinted} comptes Vinted.` : `Automatique : Complet — ${SEUIL_VENTES_SIMPLE} ventes ou plus sur ${JOURS_VENTES_SIMPLE} jours.`;
+  if (c.proprietaire === true) return tr('rg17.aff.autoProprio');
+  if (p.mode === 'simple') return tr('rg17.aff.autoSimple', { n: c.nVentes30j, j: String(JOURS_VENTES_SIMPLE) });
+  if (c.nComptesVinted == null || c.nVentes30j == null || c.proprietaire == null) return tr('rg17.aff.autoPasLu');
+  return c.nComptesVinted > 1 ? tr('rg17.aff.autoComptes', { n: String(c.nComptesVinted) }) : tr('rg17.aff.autoSeuil', { s: String(SEUIL_VENTES_SIMPLE), j: String(JOURS_VENTES_SIMPLE) });
 }
 function AffichageSetting() {
   const p = useProfilVendeur();
@@ -4819,10 +5012,10 @@ function AffichageSetting() {
   return (
     <div data-reglage-affichage-mode={p.mode} data-reglage-affichage-choix={r.choix}>
       <Segmente forme="pilules" label={tr('la.vue')} plein value={r.choix} onChange={choisir}
-        options={[['auto', 'Automatique'], ['simple', 'Simple'], ['complet', 'Complet']].map(([v, l]) => ({ v, l, data: { 'data-affichage-choix': v } }))}/>
-      <div className="vrm-setting-applique" role="status" style={{ color: C.text }}>{r.choix === 'auto' ? phraseAffichageAuto(p) : r.choix === 'simple' ? 'Simple, choisi par toi.' : 'Complet, choisi par toi.'}</div>
+        options={[['auto', tr('rg17.aff.automatique')], ['simple', tr('rg17.aff.simple')], ['complet', tr('rg17.aff.complet')]].map(([v, l]) => ({ v, l, data: { 'data-affichage-choix': v } }))}/>
+      <div className="vrm-setting-applique" role="status" style={{ color: C.text }}>{r.choix === 'auto' ? phraseAffichageAuto(p) : r.choix === 'simple' ? tr('rg17.aff.simpleChoisi') : tr('rg17.aff.completChoisi')}</div>
       <div style={{ fontSize: 13, color: C.muted, marginTop: 10, lineHeight: 1.5 }}>
-        Simple cache ce qui ne sert pas encore ; Ma journée garde tout. <Pourquoi label={tr('td.rienNPerdu')}>Aucun écran supprimé, aucun total changé. L’entrée revient dès que tu t’en sers.</Pourquoi>
+        {tr('rg17.aff.simpleCache')} <Pourquoi label={tr('td.rienNPerdu')}>{tr('rg17.aff.rienPerdu')}</Pourquoi>
       </div>
     </div>
   );
@@ -4837,21 +5030,21 @@ function ObjectifMoisSetting() {
   const eur = type !== 'ventes';
   const [saisie, setSaisie] = React.useState(() => (obj ? String(obj.valeur).replace('.', ',') : ''));
   const lu = lireSaisieObjectif(type, saisie);
-  const actuel = obj ? (type === 'ventes' ? `${obj.valeur} ventes par mois` : `${obj.valeur.toLocaleString('fr-FR')} € ${type === 'benefice' ? 'de bénéfice' : 'de vendu'} par mois`) : 'Aucun objectif';
+  const actuel = obj ? (type === 'ventes' ? tr('rg17.obj.ventesMois', { n: obj.valeur }) : tr(type === 'benefice' ? 'rg17.obj.beneficeMois' : 'rg17.obj.venduMois', { v: obj.valeur.toLocaleString(localeCourante()) })) : tr('rg17.obj.aucun');
   const enregistrer = () => { if (lu == null) return; const n = objectifAEnregistrer(brut, { type, valeur: lu }); if (n) { poser(n); toast(tr('td.objectifMoisEnregistre')); } };
   return (
     <div data-reglage-objectif-mois={obj ? obj.type : ''}>
       <div className="vrm-setting-applique" role="status" style={{ color: C.text }} data-objectif-actuel="">{actuel}</div>
-      <label style={{ display: 'block', fontSize: 13, color: C.muted, margin: '12px 0 6px' }} htmlFor="vrm-objectif-mois-saisie">{type === 'ventes' ? 'Ventes à viser ce mois-ci' : type === 'benefice' ? 'Bénéfice à viser ce mois-ci, en euros' : 'Vendu à viser ce mois-ci, en euros'}</label>
+      <label style={{ display: 'block', fontSize: 13, color: C.muted, margin: '12px 0 6px' }} htmlFor="vrm-objectif-mois-saisie">{type === 'ventes' ? tr('rg17.obj.viserVentes') : type === 'benefice' ? tr('rg17.obj.viserBenef') : tr('rg17.obj.viserVendu')}</label>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <input id="vrm-objectif-mois-saisie" type="text" inputMode={eur ? 'decimal' : 'numeric'} placeholder={eur ? '2 000' : '40'} value={saisie} data-reglage-objectif-saisie=""
           onChange={(e) => setSaisie(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') enregistrer(); }}
           style={{ flex: '1 1 auto', minWidth: 0, minHeight: 44, boxSizing: 'border-box', padding: '0 12px', borderRadius: 12, border: `1px solid ${C.border}`, background: C.card, color: C.text, font: 'inherit', fontSize: 15, fontVariantNumeric: 'tabular-nums' }}/>
-        <span aria-hidden="true" style={{ color: C.muted }}>{eur ? '€' : 'ventes'}</span>
-        <Bouton variante="primaire" disabled={lu == null} onClick={enregistrer} data-reglage-objectif-ok="" style={{ flex: "none", whiteSpace: "nowrap" }}>Enregistrer</Bouton>
+        <span aria-hidden="true" style={{ color: C.muted }}>{eur ? '€' : tr('rg17.obj.unite')}</span>
+        <Bouton variante="primaire" disabled={lu == null} onClick={enregistrer} data-reglage-objectif-ok="" style={{ flex: "none", whiteSpace: "nowrap" }}>{tr('rg17.obj.enregistrer')}</Bouton>
       </div>
-      {obj ? <div style={{ marginTop: 10 }}><Bouton variante="discret" onClick={() => { poser(objectifAEnregistrer(brut, null)); setSaisie(''); toast(tr('td.objectifMoisRetire')); }} data-reglage-objectif-retirer="">Retirer l’objectif</Bouton></div> : null}
-      <div style={{ fontSize: 13, color: C.muted, marginTop: 10, lineHeight: 1.5 }}>Vendu, bénéfice ou ventes : choisis-le dans la carte de Ma journée.</div>
+      {obj ? <div style={{ marginTop: 10 }}><Bouton variante="discret" onClick={() => { poser(objectifAEnregistrer(brut, null)); setSaisie(''); toast(tr('td.objectifMoisRetire')); }} data-reglage-objectif-retirer="">{tr('rg17.obj.retirer')}</Bouton></div> : null}
+      <div style={{ fontSize: 13, color: C.muted, marginTop: 10, lineHeight: 1.5 }}>{tr('rg17.obj.carte')}</div>
     </div>
   );
 }
@@ -4872,11 +5065,11 @@ function JeVendsSetting() {
   return (
     <div data-reglage-je-vends={vend} data-reglage-je-vends-choix={r.choix}>
       <Segmente forme="pilules" label={tr('reglages.je-vends.lib')} plein value={r.choix} onChange={choisir}
-        options={[['auto', 'Automatique'], ['sneakers', 'Sneakers'], ['autre', 'Autre']].map(([v, l]) => ({ v, l, data: { 'data-je-vends-choix': v } }))}/>
-      <div className="vrm-setting-applique" role="status" style={{ color: C.text }}>{vend === 'sneakers' ? 'Sneakers : VRM vérifie taille et marque avant de publier.' : 'Autre : VRM parle d’« articles » ; taille et marque sont facultatives.'}</div>
-      {cats.length ? <div style={{ fontSize: 13, color: C.muted, marginTop: 6, lineHeight: 1.45 }} data-reglage-je-vends-categories={cats.length}>Tu as dit vendre : {cats.join(', ')}.</div> : null}
+        options={[['auto', tr('rg17.aff.automatique')], ['sneakers', 'Sneakers'], ['autre', tr('rg17.jv.autre')]].map(([v, l]) => ({ v, l, data: { 'data-je-vends-choix': v } }))}/>
+      <div className="vrm-setting-applique" role="status" style={{ color: C.text }}>{vend === 'sneakers' ? tr('rg17.jv.sneakersD') : tr('rg17.jv.autreD')}</div>
+      {cats.length ? <div style={{ fontSize: 13, color: C.muted, marginTop: 6, lineHeight: 1.45 }} data-reglage-je-vends-categories={cats.length}>{tr('rg17.jv.tuAsDit', { cats: cats.join(', ') })}</div> : null}
       {/* (11 nov., lot DJ2) Les tuiles « Tu vends quoi ? », seules (la même question que la configuration). */}
-      <Bouton variante="secondaire" data-reglage-je-vends-tuiles="" style={{ marginTop: 10, minHeight: 44 }} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:configuration', { detail: { seule: 'vends' } })); } catch (_) {} }}>Choisir dans la liste</Bouton>
+      <Bouton variante="secondaire" data-reglage-je-vends-tuiles="" style={{ marginTop: 10, minHeight: 44 }} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:configuration', { detail: { seule: 'vends' } })); } catch (_) {} }}>{tr('rg17.jv.choisir')}</Bouton>
     </div>
   );
 }
@@ -5228,7 +5421,7 @@ function PuceChoix({ actif, onClick, children, data }) {
     style={{minHeight:44,padding:'0 14px',borderRadius:999,border:`1px solid ${actif?C.accent:C.border}`,background:actif?`${C.accent}14`:C.card,color:C.text,fontSize:15,fontWeight:actif?700:500,cursor:'pointer',fontFamily:'inherit',fontVariantNumeric:'tabular-nums'}}>{children}</button>;
 }
 function NumeroSurVinted() {
-  const ANNONCE_EXEMPLE = useExemplesVendeur().annonce;   // (11 nov., lot DJ2) l'annonce d'exemple suit ce qu'il vend
+  const ANNONCE_EXEMPLE = annonceExempleTraduite(useExemplesVendeur().annonce);   // (11 nov., lot DJ2) l'annonce d'exemple suit ce qu'il vend ; (17 déc.) dans la langue de l'app
   const lire = () => lireReglageEtiquette(load(CLE_REGLAGE_ETIQUETTE, null));
   const [r, setR] = React.useState(lire);
   const touche = React.useRef(false);
@@ -5246,79 +5439,79 @@ function NumeroSurVinted() {
   const lib = {fontSize:13,fontWeight:600,color:C.text,margin:'14px 0 8px'};
   return (
     <section data-num-vinted={r.place} data-num-vinted-forme={r.forme} aria-label={tr('td.nAnnoncesVinted')} style={{marginTop:16,paddingTop:14,borderTop:`1px solid ${C.border}`}}>
-      <div style={{fontSize:15,fontWeight:700,color:C.text}}>Le N° sur tes annonces Vinted</div>
-      <div style={{fontSize:13,color:C.muted,marginTop:3,lineHeight:1.5}}>Où l'écrire dans le texte de l'annonce, et sous quelle forme. Ton numéro ne change pas.</div>
+      <div style={{fontSize:15,fontWeight:700,color:C.text}}>{tr('rg17.num.titre')}</div>
+      <div style={{fontSize:13,color:C.muted,marginTop:3,lineHeight:1.5}}>{tr('rg17.num.sous')}</div>
 
       {/* L'ACCOMPAGNEMENT : deux questions → une proposition, prise sur SON clic. */}
       <div data-num-vinted-guide="" style={{marginTop:12,padding:'12px 14px',borderRadius:12,background:C.bg,border:`1px solid ${C.border}`}}>
-        <div style={{fontSize:13,fontWeight:700,color:C.text}}>Je t'aide à choisir</div>
+        <div style={{fontSize:13,fontWeight:700,color:C.text}}>{tr('rg17.num.aide')}</div>
         {QUESTIONS_ETIQUETTE.map((q) => (q.id === 'vu' && rep.ou === 'vrm') ? null : (
           <div key={q.id} data-num-vinted-question={q.id}>
-            <div style={{fontSize:13,color:C.text,margin:'10px 0 6px'}}>{q.q}</div>
+            <div style={{fontSize:13,color:C.text,margin:'10px 0 6px'}}>{trOu('pp17.num.q.' + q.id, q.q)}</div>
             <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
-              {q.r.map((o) => <PuceChoix key={o.v} actif={rep[q.id] === o.v} onClick={() => setRep((x) => ({ ...x, [q.id]: o.v }))} data={{'data-num-vinted-reponse': q.id + ':' + o.v}}>{o.l}</PuceChoix>)}
+              {q.r.map((o) => <PuceChoix key={o.v} actif={rep[q.id] === o.v} onClick={() => setRep((x) => ({ ...x, [q.id]: o.v }))} data={{'data-num-vinted-reponse': q.id + ':' + o.v}}>{trOu(`pp17.num.q.${q.id}.${o.v}`, o.l)}</PuceChoix>)}
             </div>
           </div>))}
         {prop && (
           <div data-num-vinted-proposition={prop.place + ':' + prop.forme} style={{marginTop:12,fontSize:13,color:C.text,lineHeight:1.5}}>
-            <b>{(PLACES_ETIQUETTE.find((p) => p.v === prop.place) || {}).l}{prop.place !== 'aucune' ? `, en « ${etiquetteDe(numEx, prop.forme)} »` : ''}.</b> {prop.pourquoi}
+            <b>{placeNum(PLACES_ETIQUETTE.find((p) => p.v === prop.place), 'l')}{prop.place !== 'aucune' ? tr('rg17.num.enForme', { e: etiquetteDe(numEx, prop.forme) }) : ''}.</b> {pourquoiNum(prop)}
             <div style={{marginTop:8}}>
               {dejaPris
-                ? <span data-num-vinted-pris="" style={{fontSize:13,color:C.muted}}>C'est ton réglage.</span>
-                : <Bouton variante="secondaire" data-num-vinted-prendre="" onClick={() => poser({ place: prop.place, forme: prop.forme })}>Prendre ce choix</Bouton>}
+                ? <span data-num-vinted-pris="" style={{fontSize:13,color:C.muted}}>{tr('rg17.num.cestTon')}</span>
+                : <Bouton variante="secondaire" data-num-vinted-prendre="" onClick={() => poser({ place: prop.place, forme: prop.forme })}>{tr('rg17.num.prendre')}</Bouton>}
             </div>
           </div>)}
       </div>
 
-      <div style={lib}>Où l'écrire</div>
+      <div style={lib}>{tr('rg17.num.ou')}</div>
       <div role="radiogroup" aria-label={tr('td.ouEcrireN')} style={{display:'flex',flexDirection:'column',gap:6}}>
         {PLACES_ETIQUETTE.map((p) => { const on = r.place === p.v; return (
           <button key={p.v} type="button" role="radio" aria-checked={on} data-num-vinted-place={p.v} onClick={() => poser({ place: p.v })}
             style={{display:'flex',alignItems:'flex-start',gap:10,textAlign:'left',minHeight:44,padding:'10px 12px',borderRadius:12,border:`1px solid ${on?C.accent:C.border}`,background:on?`${C.accent}0F`:C.card,color:C.text,cursor:'pointer',fontFamily:'inherit'}}>
             <span aria-hidden="true" style={{flexShrink:0,width:18,height:18,marginTop:1,borderRadius:999,border:`2px solid ${on?C.accent:C.border}`,boxSizing:'border-box',display:'flex',alignItems:'center',justifyContent:'center'}}>{on && <span style={{width:8,height:8,borderRadius:999,background:C.accent}}/>}</span>
-            <span style={{minWidth:0}}><b style={{display:'block',fontSize:15}}>{p.l}</b><span style={{display:'block',fontSize:12,color:C.muted,lineHeight:1.45,marginTop:2}}>{p.d}</span></span>
+            <span style={{minWidth:0}}><b style={{display:'block',fontSize:15}}>{placeNum(p, 'l')}</b><span style={{display:'block',fontSize:12,color:C.muted,lineHeight:1.45,marginTop:2}}>{placeNum(p, 'd')}</span></span>
           </button>); })}
       </div>
 
       {r.place !== 'aucune' && <>
-        <div style={lib}>Sous quelle forme</div>
+        <div style={lib}>{tr('rg17.num.forme')}</div>
         <div role="group" aria-label={tr('td.formeEtiquette')} style={{display:'flex',flexWrap:'wrap',gap:6}}>
           {FORMES_ETIQUETTE.map((f) => <PuceChoix key={f.v} actif={r.forme === f.v} onClick={() => poser({ forme: f.v })} data={{'data-num-vinted-forme-choix': f.v}}>{etiquetteDe(numEx, f.v)}</PuceChoix>)}
         </div>
       </>}
 
       {/* L'APERÇU EN DIRECT, sur une annonce INVENTÉE (§2.3 : aucune donnée réelle). */}
-      <div style={lib}>Aperçu <span style={{fontWeight:400,color:C.muted}}>· annonce inventée</span></div>
+      <div style={lib}>{tr('rg17.num.apercu')} <span style={{fontWeight:400,color:C.muted}}>{tr('rg17.num.inventee')}</span></div>
       <div data-num-vinted-apercu={ap.pose ? 'pose' : (ap.refus ? 'refus' : 'rien')} style={{border:`1px solid ${C.border}`,borderRadius:12,background:C.card,overflow:'hidden'}}>
         <div style={{display:'flex',gap:12,padding:12}}>
           <div aria-hidden="true" style={{width:72,height:90,flexShrink:0,borderRadius:8,background:C.bg,display:'flex',alignItems:'center',justifyContent:'center',color:C.muted}}><Icon name="image" size={22}/></div>
           <div style={{minWidth:0,flex:1}}>
             <div style={{fontSize:17,fontWeight:700,color:C.text,fontVariantNumeric:'tabular-nums'}}>{ANNONCE_EXEMPLE.prix}</div>
             <div data-apercu-titre={ap.titre} style={{fontSize:15,color:C.text,lineHeight:1.4,marginTop:2,overflowWrap:'anywhere'}}>{enTitre ? surligneEtiquette(ap.titre, etiq, aLaFin) : ap.titre}</div>
-            <div style={{fontSize:12,color:C.muted,marginTop:2}}>42 · Très bon état</div>
+            <div style={{fontSize:12,color:C.muted,marginTop:2}}>{tr('rg17.num.exEtat')}</div>
           </div>
         </div>
         <div style={{borderTop:`1px solid ${C.border}`,padding:'10px 12px'}}>
-          <div style={{fontSize:11,color:C.muted,fontWeight:600,marginBottom:4}}>Description</div>
+          <div style={{fontSize:11,color:C.muted,fontWeight:600,marginBottom:4}}>{tr('rg17.num.desc')}</div>
           <div data-apercu-desc={ap.description} style={{fontSize:13,color:C.text,whiteSpace:'pre-wrap',lineHeight:1.5}}>{!enTitre ? surligneEtiquette(ap.description, etiq, aLaFin) : ap.description}</div>
         </div>
         {/* Une liste étroite (ventes, messages) coupe le titre : on le montre. */}
         <div style={{borderTop:`1px solid ${C.border}`,padding:'10px 12px'}}>
-          <div style={{fontSize:11,color:C.muted,fontWeight:600,marginBottom:4}}>Dans une liste étroite (ventes, messages)</div>
+          <div style={{fontSize:11,color:C.muted,fontWeight:600,marginBottom:4}}>{tr('rg17.num.liste')}</div>
           <div data-apercu-liste="" style={{maxWidth:240,fontSize:13,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{enTitre ? surligneEtiquette(ap.titre, etiq, aLaFin) : ap.titre}</div>
-          {enTitre && aLaFin && <div style={{fontSize:12,color:C.muted,marginTop:4,lineHeight:1.45}}>En fin de titre, le N° peut être coupé : titres courts.</div>}
+          {enTitre && aLaFin && <div style={{fontSize:12,color:C.muted,marginTop:4,lineHeight:1.45}}>{tr('rg17.num.coupe')}</div>}
         </div>
       </div>
       {ap.refus && <div data-num-vinted-refus="" style={{fontSize:12,color:C.text,marginTop:6}}>{ap.refus}.</div>}
 
       {r.place !== 'aucune' && (
         <div data-num-vinted-portee="" style={{fontSize:12,color:C.muted,marginTop:10,lineHeight:1.5}}>
-          VRM écrit « {etiquetteDe(numEx, r.forme)} » {place.ou} dans « Rédiger une annonce ». Annonces en ligne inchangées.
+          {tr('rg17.num.portee', { e: etiquetteDe(numEx, r.forme), ou: placeNum(place, 'ou') })}
         </div>)}
       <GuideReglage titre={tr('td.t.bienPlacerTonN')} etapes={[
-        ['Pense au moment où tu le cherches', 'Mets le N° là où ton œil va en premier.'],
-        ['Choisis une forme que tu reconnais', 'N°12, #12, Réf 12, (12)… la même partout.'],
-        ['Si tu changes un N°', 'VRM remplace l’ancien ; en ligne, change-le toi-même.'],
+        [tr('rg17.num.g1'), tr('rg17.num.g1d')],
+        [tr('rg17.num.g2'), tr('rg17.num.g2d')],
+        [tr('rg17.num.g3'), tr('rg17.num.g3d')],
       ]}/>
     </section>
   );
@@ -5338,11 +5531,9 @@ function NumeroSurVinted() {
 // L'interrupteur des Paramètres — UNE forme pour tous (16 octobre : les
 // « ON / OFF » en boutons pleins faisaient « page bricolée »). Un vrai
 // `role="switch"` : les bancs le cherchent ainsi, et un lecteur d'écran le dit.
+// (17 déc., finitions) Le dessin : L'interrupteur partagé (src/natif/Interrupteur.jsx), un bouton `role="switch"`.
 function Interrupteur({ on, onClick, label, disabled, ...rest }) {
-  return (
-    <button type="button" role="switch" aria-checked={!!on} aria-label={label} onClick={onClick} disabled={disabled}
-      className="vrm-switch" style={{'--vrm-sw': on ? C.accent : `${C.text}26`}} {...rest}/>
-  );
+  return <InterrupteurVRM element="bouton" on={!!on} onClick={onClick} label={label} disabled={disabled} className="vrm-switch" {...rest}/>;
 }
 // ⟦← App.jsx #42⟧
 // ── LE PROGRAMME DU MODE STREAM (5 nov.) ────────────────────────────────────
@@ -5567,9 +5758,9 @@ function TailleTexteSetting() {
 }
 function ZoomSetting({ nu = false }) {
   const [z, setZ] = React.useState(readZoom);
-  const [telephone, setTelephone] = React.useState(() => window.matchMedia('(max-width: 767px)').matches);
+  const [telephone, setTelephone] = React.useState(() => window.matchMedia(MQ_TELEPHONE).matches);
   React.useEffect(() => {
-    const mq = window.matchMedia('(max-width: 767px)');
+    const mq = window.matchMedia(MQ_TELEPHONE);
     const maj = () => setTelephone(mq.matches);
     mq.addEventListener('change', maj);
     return () => mq.removeEventListener('change', maj);
@@ -5669,29 +5860,29 @@ function EmailStartSetting({ nu = false }) {
 
   return (
     <div style={nu ? {} : {border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'12px 14px'}}>
-      {!nu && <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:4}}>Import des e-mails</div>}
+      {!nu && <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:4}}>{tr('rg17.imp.titre')}</div>}
       <div style={{fontSize:13,color:C.muted,marginBottom:12,lineHeight:1.45}}>
-        Les e-mails Vinted sont pris en compte à partir de cette date (appliqué en 5 min au plus).
+        {tr('rg17.imp.d')}
       </div>
       {/* (1er nov.) Ce qui est VRAI : le script collectif (BOITE_PARTAGEE) ne lit pas
           cette date — il reçoit pour tous les vendeurs ; sa date de départ est la
           propriété VRM_START_DATE du script. Réservé au propriétaire (Paramètres). */}
       <div data-import-collectif="" style={{fontSize:12,color:C.muted,margin:'-6px 0 12px',lineHeight:1.45}}>
-        Boîte collective : cette date ne s’applique pas.{' '}
-        <Pourquoi>Avec la boîte collective, le script utilise sa propriété <code>VRM_START_DATE</code> (Apps Script → Paramètres du projet → Propriétés du script).</Pourquoi>
+        {tr('rg17.imp.collectif')}{' '}
+        <Pourquoi>{tr('rg17.imp.collectifP')}<code>VRM_START_DATE</code>{tr('rg17.imp.collectifP2')}</Pourquoi>
       </div>
       {reprise&&<p role="status" className="vrm-settings-draft" style={{color:C.warn}}>Une modification non enregistrée a été reprise. En ligne : {base?base.split('-').reverse().join('/'):'non définie'} tant que tu ne valides pas.</p>}
       <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}>
-        <span style={{fontSize:12,fontWeight:400,color:C.text}}>À partir du</span>
+        <span style={{fontSize:12,fontWeight:400,color:C.text}}>{tr('rg17.imp.aPartir')}</span>
         <input type="date" value={date} onChange={e=>{setDate(e.target.value);setStatus('modifie');}} disabled={status==='load'||status==='pasLu'||status==='saving'}
           style={{border:`1px solid ${C.border}`,borderRadius:12,padding:'6px 10px',fontSize:13,fontFamily:'inherit',background:C.bg,color:C.text,outline:'none',opacity:status==='pasLu'?0.45:1}}/>
         <span style={{fontSize:11,color:status==='err'?C.danger:C.muted}}>
-          {status==='load'?'chargement…':status==='saving'?'enregistrement…':status==='err'?'⚠ échec — réessaie':status==='pasLu'?'':status==='modifie'?'Modification non enregistrée':status==='saved'?'✓ enregistré':date?'Date actuelle':'Aucune date définie'}
+          {status==='load'?tr('rg17.imp.chargement'):status==='saving'?tr('rg17.imp.enregistrement'):status==='err'?tr('rg17.imp.echec'):status==='pasLu'?'':status==='modifie'?tr('rg17.imp.modifie'):status==='saved'?tr('rg17.imp.enregistre'):date?tr('rg17.imp.actuelle'):tr('rg17.imp.aucune')}
         </span>
       </div>
-      {(status==='modifie'||status==='err'||status==='saving') && <Bouton variante="primaire" disabled={!dateImportValide(date)||status==='saving'} onClick={()=>saveDate(date)} style={{marginTop:10}}>{status==='saving'?'Enregistrement…':status==='err'?'Réessayer l’enregistrement':'Enregistrer la date'}</Bouton>}
-      {['modifie','err'].includes(status)&&<Bouton variante="discret" onClick={annuler} style={{margin:'10px 0 0 12px'}}>Annuler</Bouton>}
-      {date&&!dateImportValide(date)&&<p role="alert" style={{color:C.warn,fontSize:12}}>Choisis une date valide avant d’enregistrer.</p>}
+      {(status==='modifie'||status==='err'||status==='saving') && <Bouton variante="primaire" disabled={!dateImportValide(date)||status==='saving'} onClick={()=>saveDate(date)} style={{marginTop:10}}>{status==='saving'?tr('rg17.imp.btnEnreg'):status==='err'?tr('rg17.imp.btnReessayer'):tr('rg17.imp.btnDate')}</Bouton>}
+      {['modifie','err'].includes(status)&&<Bouton variante="discret" onClick={annuler} style={{margin:'10px 0 0 12px'}}>{tr('rg17.imp.annuler')}</Bouton>}
+      {date&&!dateImportValide(date)&&<p role="alert" style={{color:C.warn,fontSize:12}}>{tr('rg17.imp.invalide')}</p>}
       {status==='pasLu' && <div style={{marginTop:9}}><span style={{display:'inline-block',fontSize:11,fontWeight:600,color:C.muted,background:C.bg,border:`1px solid ${C.border}`,borderRadius:999,padding:'2px 9px'}}>{REGLAGE_PAS_LU}</span></div>}
     </div>
   );
@@ -5980,7 +6171,7 @@ function SecuriteSetting() {
     try { await navigator.clipboard.writeText(txt); setCopie(quoi); setTimeout(()=>setCopie(''), 2200); } catch (_) {}
   };
   // Ce qu'on écrit quand la sonde n'a pas répondu : jamais un diagnostic.
-  const PAS_SU = "Le sondage n'a pas abouti (réseau, ou base injoignable). Rouvre cet écran pour réessayer.";
+  const PAS_SU = tr('rg17.sec.pasSu');
   // Un état « OK » s'écrit à l'encre, sans couleur (§7) : INV_STATUS.online.color est le vert
   // #0F8A6A de l'ancienne palette menthe (banc formes-communes, 22 oct.).
   const Ligne = ({ t, ok, etat, d, action }) => (
@@ -6009,21 +6200,21 @@ function SecuriteSetting() {
       <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:2}}>
         {/* Le titre du sous-écran (téléphone) le dit déjà : caché là par CSS (§7) ;
             le verdict à côté reste. Sur ordinateur, c'est le seul titre du panneau. */}
-        <div className="vrm-titre-panneau" style={{fontSize:13,fontWeight:600,color:C.text}}>Sécurité des données</div>
+        <div className="vrm-titre-panneau" style={{fontSize:13,fontWeight:600,color:C.text}}>{tr('rg17.sec.titre')}</div>
         <span style={{fontSize:11,fontWeight:600,color:sondeInconnue?C.muted:proteges?C.text:C.warn,background:(sondeInconnue?C.muted:proteges?C.text:C.warn)+'18',borderRadius:12,padding:'1px 8px'}}>
-          {st === null ? 'vérification…' : sondeInconnue ? 'pas encore vérifié' : proteges ? 'cloisonnées' : 'partagées'}
+          {st === null ? tr('rg17.sec.verif') : sondeInconnue ? tr('rg17.sec.pasVerifie') : proteges ? tr('rg17.sec.cloisonnees') : tr('rg17.sec.partagees')}
         </span>
       </div>
       <div style={{fontSize:12,color:C.muted,marginBottom:4,lineHeight:1.45}}>
-        Vérifié en direct sur ta base, à chaque ouverture.
+        {tr('rg17.sec.direct')}
       </div>
-      <Ligne t="Propriétaire des lignes" ok={s.colonne}
-        etat={s.colonne == null ? 'pas encore vérifié' : s.colonne ? 'colonne présente' : 'colonne absente'}
-        d={s.colonne == null ? PAS_SU : s.colonne ? "Chaque ligne peut être attribuée à un vendeur."
-          : "Sans elle, un deuxième compte ouvrirait TA boutique. À corriger par la migration SQL (Supabase → SQL Editor)."}
+      <Ligne t={tr('rg17.sec.prop')} ok={s.colonne}
+        etat={s.colonne == null ? tr('rg17.sec.pasVerifie') : s.colonne ? tr('rg17.sec.colPresente') : tr('rg17.sec.colAbsente')}
+        d={s.colonne == null ? PAS_SU : s.colonne ? tr('rg17.sec.colOui')
+          : tr('rg17.sec.colNon')}
         action={s.colonne === false && (
           <Bouton variante="secondaire" icone={copie==='sql' ? undefined : 'doc'} className="vrm-b-petit" onClick={()=>copier(MIGRATION_SQL, 'sql')} style={{marginTop:7}}>
-            {copie==='sql' ? '✓ Copié — colle-le dans Supabase → SQL Editor' : 'Copier la migration SQL'}
+            {copie==='sql' ? tr('rg17.sec.copie') : tr('rg17.sec.copierSql')}
           </Bouton>)}/>
       {/* ⚠️ UNE CAUSE, UNE LIGNE (§7). Lire, écrire et les jetons Vinted, c'est
           le MÊME verrou manquant (RLS) : trois lignes d'alerte pour un seul
@@ -6036,31 +6227,31 @@ function SecuriteSetting() {
         const su = [s.lisibleSansCompte, s.ecritureSansCompte, s.jetonsLisibles];
         const inconnu = su.some((v) => v == null);
         const ouverts = [
-          s.lisibleSansCompte === true ? 'tout lire' : null,
-          s.ecritureSansCompte === true ? 'tout écrire et effacer' : null,
-          s.jetonsLisibles === true ? 'lire les jetons de tes comptes Vinted' : null,
+          s.lisibleSansCompte === true ? tr('rg17.sec.toutLire') : null,
+          s.ecritureSansCompte === true ? tr('rg17.sec.toutEcrire') : null,
+          s.jetonsLisibles === true ? tr('rg17.sec.jetons') : null,
         ].filter(Boolean);
         // Ce qui n'a pas pu être mesuré est nommé, jamais compté comme fermé.
         const pasSus = [
-          s.lisibleSansCompte == null ? 'la lecture' : null,
-          s.ecritureSansCompte == null ? 'l’écriture' : null,
-          s.jetonsLisibles == null ? 'les jetons Vinted' : null,
+          s.lisibleSansCompte == null ? tr('rg17.sec.laLecture') : null,
+          s.ecritureSansCompte == null ? tr('rg17.sec.lEcriture') : null,
+          s.jetonsLisibles == null ? tr('rg17.sec.lesJetons') : null,
         ].filter(Boolean);
         return (
-          <Ligne t="Accès sans compte"
+          <Ligne t={tr('rg17.sec.acces')}
             ok={inconnu ? null : ouverts.length === 0}
-            etat={inconnu ? 'pas encore vérifié' : ouverts.length === 0 ? 'fermé' : ouverts.length === 3 ? 'tout est ouvert' : 'partiellement ouvert'}
+            etat={inconnu ? tr('rg17.sec.pasVerifie') : ouverts.length === 0 ? tr('rg17.sec.ferme') : ouverts.length === 3 ? tr('rg17.sec.toutOuvert') : tr('rg17.sec.partiel')}
             d={inconnu
               ? `${PAS_SU} (${pasSus.join(' · ')})`
               : ouverts.length === 0
-                ? "La clé publique ne ramène plus rien et n'écrit plus rien : seule une session identifiée touche tes données."
-                : <>La clé publique — celle qui est <b>visible dans le code de la page</b> — permet encore de <b>{ouverts.join(', ')}</b>. Le verrou qui manque : RLS.{s.jetonsLisibles === true ? <> Un jeton Vinted vaut le compte lui-même.</> : null}</>}/>
+                ? tr('rg17.sec.fermeD')
+                : <>{tr('rg17.sec.ouvertA')}<b>{tr('rg17.sec.ouvertB')}</b>{tr('rg17.sec.ouvertC')}<b>{ouverts.join(', ')}</b>.{tr('rg17.sec.ouvertD')}{s.jetonsLisibles === true ? <>{tr('rg17.sec.ouvertE')}</> : null}</>}/>
         );
       })()}
-      <Ligne t="Création de compte" ok={s.mailAuto == null ? null : s.mailAuto === true}
-        etat={s.mailAuto == null ? 'pas encore vérifié' : s.mailAuto ? 'immédiate' : 'e-mail de confirmation exigé'}
-        d={s.mailAuto == null ? PAS_SU : s.mailAuto ? "Un nouveau compte est utilisable tout de suite."
-          : "Lien de confirmation exigé. Pas reçu ? Vérifie les indésirables, puis redemande-le depuis la connexion."}/>
+      <Ligne t={tr('rg17.sec.creation')} ok={s.mailAuto == null ? null : s.mailAuto === true}
+        etat={s.mailAuto == null ? tr('rg17.sec.pasVerifie') : s.mailAuto ? tr('rg17.sec.immediate') : tr('rg17.sec.mailExige')}
+        d={s.mailAuto == null ? PAS_SU : s.mailAuto ? tr('rg17.sec.creationOui')
+          : tr('rg17.sec.creationNon')}/>
       {/* ⚠️ LA MOITIÉ SERVEUR DU CLOISONNEMENT. Les emails, les rappels
           d'expédition et les notifications sont écrits par des routes qui
           tournent SANS vendeur connecté : sans clé de service elles ne
@@ -6068,17 +6259,17 @@ function SecuriteSetting() {
           leurs lignes n'appartiendront à personne (email reçu la nuit =
           silencieusement perdu). C'est le vrai blocage à lever AVANT la
           migration, et il ne se voit nulle part ailleurs. */}
-      <Ligne t="Routes serveur (e-mails, rappels)" ok={srv === null ? null : !!(srv.serviceKey && srv.owner)}
-        etat={srv == null ? 'pas encore vérifié' : srv.serviceKey && srv.owner ? 'prêtes' : srv.serviceKey ? 'propriétaire manquant' : 'clé de service manquante'}
+      <Ligne t={tr('rg17.sec.routes')} ok={srv === null ? null : !!(srv.serviceKey && srv.owner)}
+        etat={srv == null ? tr('rg17.sec.pasVerifie') : srv.serviceKey && srv.owner ? tr('rg17.sec.pretes') : srv.serviceKey ? tr('rg17.sec.propManque') : tr('rg17.sec.cleManque')}
         d={srv == null ? PAS_SU : srv.serviceKey && srv.owner
-          ? "Elles écriront sous ton compte une fois la base cloisonnée."
-          : !proprio ? "Pas encore activé sur VRM : c'est réglé de notre côté, tu n'as rien à faire."
-          : "AVANT la migration, dans Vercel → Settings → Environment Variables : SUPABASE_SERVICE_KEY (Supabase → Settings → API → service_role) et VRM_OWNER_UID. Sans ça, e-mails et rappels ne seront plus enregistrés."}/>
-      <Ligne t="Extension identifiée" ok={ext === undefined ? null : !!(ext && ext.connecte)}
-        etat={ext === undefined ? '…' : !ext ? 'extension absente ici' : ext.connecte ? (ext.email || 'connectée') : 'pas connectée'}
-        d={!ext ? "Normal sur téléphone. Sur l'ordinateur, ouvre l'app dans le navigateur de l'extension."
-          : ext.connecte ? "Elle écrira sous ce compte."
-          : `Icône de l'extension ${NAV.dansNu} → Compte VRM → ton e-mail et ton mot de passe.`}/>
+          ? tr('rg17.sec.routesOui')
+          : !proprio ? tr('rg17.sec.routesPasProprio')
+          : tr('rg17.sec.routesNon')}/>
+      <Ligne t={tr('rg17.sec.ext')} ok={ext === undefined ? null : !!(ext && ext.connecte)}
+        etat={ext === undefined ? '…' : !ext ? tr('rg17.sec.extAbsente') : ext.connecte ? (ext.email || tr('rg17.sec.connectee')) : tr('rg17.sec.pasConnectee')}
+        d={!ext ? tr('rg17.sec.extTel')
+          : ext.connecte ? tr('rg17.sec.extOui')
+          : tr('rg17.sec.extNon', { nav: NAV.dansNu })}/>
       {/* (15 nov., lot argent-plus) « Télécharger toutes mes données » : un zip fait ICI, depuis SES lignes (src/SauvegardeDonnees.jsx). */}
       <SauvegardeDonnees Bouton={Bouton} lireTout={lireTout} lirePdf={lecteurPdfBordereau({ fetcher: (u, o) => fetch(u, o), url: SUPABASE_URL, auth: () => sbAuth(), owner: (AUTH.user && AUTH.user.id) || '' })} owner={(AUTH.user && AUTH.user.id) || ''} sources={sourcesExportDonnees}
         telecharger={telechargerFichier} nomCompte={(uid) => { try { return (load('vinted_account_labels', {}) || {})[uid] || uid; } catch (_) { return uid; } }}/>
@@ -6402,7 +6593,7 @@ function EmailsSetting({onComptes}) {
     : !boite.at ? "La boîte d'envoi de VRM n'a pas encore tourné : le lien partira ensuite."
     : boiteAge > 30 * 60000 ? `La boîte d'envoi de VRM n'a pas tourné depuis ${dureeLisible(boiteAge)} : le lien partira dès qu'elle reprend.`
     : `Il part de la boîte VRM (${ADRESSE_COLLECTRICE}) dans les prochaines minutes — regarde aussi les indésirables.`;
-  const quandLisible = (d) => { const t = Date.parse(d || ''); return Number.isFinite(t) ? new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
+  const quandLisible = (d) => { const t = Date.parse(d || ''); return Number.isFinite(t) ? new Date(t).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
   // Les suggestions : SES adresses déjà vues, pas encore déclarées.
   const declarees = new Set(liste.map(normAdresse));
   const sugg = Array.isArray(vues) ? vues.filter((v) => !declarees.has(v.adresse)) : [];
@@ -6518,7 +6709,7 @@ function EmailsSetting({onComptes}) {
               <span style={{flex:'1 1 140px',minWidth:0}}>
                 <span style={{display:'block',fontSize:13,color:C.text,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{v.adresse}</span>
                 <span style={{display:'block',fontSize:11,color:C.muted,marginTop:1}}>
-                  {v.n} email{v.n>1?'s':''}{v.dernier ? ` · dernier le ${new Date(v.dernier).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}` : ''}
+                  {v.n} email{v.n>1?'s':''}{v.dernier ? ` · dernier le ${new Date(v.dernier).toLocaleDateString(localeCourante(),{day:'numeric',month:'short'})}` : ''}
                 </span>
               </span>
               <Bouton variante="secondaire" taille="petit" onClick={()=>ajouterAdresses([v.adresse])} aria-label={`Ajouter ${v.adresse}`}
@@ -6596,7 +6787,7 @@ function EmailsSetting({onComptes}) {
           {motsRattachement&&<p className="vrm-email-resultats">{rattachementsVisibles.length} sur {enAttente.length} · recherche appliquée</p>}
           {/* (30 oct.) Un parcours : où j'en suis, une barre, combien. */}
           {lot ? <Avancement titre={`Email ${Math.min(lot.fait + 1, lot.total)} sur ${lot.total}`} part={lot.total ? lot.fait / lot.total : 0}
-              phrase="Chaque e-mail repasse dans le traitement normal. Rien n'est supprimé avant la fin."
+              phrase={tr('ta17.d.emailsRetraites')}
               compte={compteAvancement({ faites: lot.ok, ratees: lot.fait - lot.ok, restent: lot.total - lot.fait, motFait: 'traité' })}
               data={{ 'data-rejeu-lot': `${lot.fait}/${lot.total}` }}/>
             : <Bouton variante="primaire" plein onClick={toutRejouer}  style={{marginBottom:10}}>
@@ -6707,7 +6898,7 @@ function ConnexionsSetting({comptes=[],onComptes,onPlateforme}) {
   const extension=etatExtensionAffichage({presente:ext.on,version:ext.v,retard:extEnRetard(ext.v)});
   const emails=etatDerniereLecture(mail),capture=etatDerniereLecture(capt);
   const lecture=[mail,capt,derniereExt,plantages].some(v=>v===undefined);
-  const dateLisible=d=>{const t=Date.parse(d||'');return Number.isFinite(t)&&t<=Date.now()+300000?new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'date non vérifiée';};
+  const dateLisible=d=>{const t=Date.parse(d||'');return Number.isFinite(t)&&t<=Date.now()+300000?new Date(t).toLocaleString(localeCourante(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'date non vérifiée';};
   return <div data-connexions-panneau="" style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:14}}>
     <div className="vrm-titre-panneau" style={{fontSize:15,fontWeight:600,color:C.text}}>État des connexions</div>
     <div className="vrm-connexions-entete"><p style={{color:C.muted}}>Une donnée ancienne ne veut pas dire « déconnecté ».</p><Bouton variante="secondaire" icone="sync" onClick={actualiser} disabled={lecture}>{lecture?'Vérification…':'Actualiser les états'}</Bouton></div>
@@ -6731,7 +6922,7 @@ function ConnexionsSetting({comptes=[],onComptes,onPlateforme}) {
       {Array.isArray(drift)&&drift.length>0&&<p>Le format de certaines réponses est à vérifier : {[...new Set(drift.map(x=>nomFamille(x.type)))].join(', ')}.</p>}
       {Array.isArray(plantages)&&plantages.length>0&&<p data-plantages={plantages.length}>{plantages.length} incident(s) observé(s) ces 7 derniers jours. Dernier : {plantages[0].message} · {dateLisible(plantages[0].at)}.</p>}
     </details>}
-    <details className="vrm-connexion-source" style={{borderColor:C.border}}><summary>Version de l’application</summary><p>{BUILD_ID==='inconnue'?'Version non vérifiée.':`Compilation du ${BUILD_ID}.`}</p><Bouton variante="secondaire" onClick={()=>{if(window.__vrmForceUpdate)window.__vrmForceUpdate();else window.location.reload();}}>Recharger la dernière version</Bouton></details>
+    <details className="vrm-connexion-source" style={{borderColor:C.border}}><summary>{tr('rg17.ver.summary')}</summary><p>{BUILD_ID==='inconnue'?tr('rg17.ver.nonVerif'):tr('rg17.ver.compil', { d: buildLisible() })}</p><Bouton variante="secondaire" onClick={()=>{if(window.__vrmForceUpdate)window.__vrmForceUpdate();else window.location.reload();}}>{tr('rg17.ver.recharger')}</Bouton></details>
   </div>;
 }
 // ⟦← App.jsx #47⟧

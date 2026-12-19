@@ -106,9 +106,14 @@ const SCRIPT = `(() => {
     const uid = s && s.user && s.user.id;
     const memeJeton = !!(s && s.access_token && auth === 'Bearer ' + s.access_token);
     let r = null, j = null;
-    try { r = await vrai(entree, init); j = await r.clone().json(); } catch (_) {}
+    // (17 déc., hors-ligne-pareil) Une requête qui n'arrive à AUCUN serveur (réseau coupé, route avortée par le banc)
+    // échoue comme en vrai : le crochet ne répond « ok » qu'à la place d'un serveur qui a RÉPONDU sans trancher.
+    // Avant, il inventait un serveur sain derrière une connexion morte : la sonde de la porte ne pouvait jamais
+    // voir la panne (P3 « connexion morte » rouge à cause du banc, pas de l'app).
+    r = await vrai(entree, init);
+    try { j = await r.clone().json(); } catch (_) {}
     const tranche = j && (j.ok === false || j.raison || (j.ok === true && j.uid));
-    if (tranche || !uid || !memeJeton) return r || vrai(entree, init);
+    if (tranche || !uid || !memeJeton) return r;
     return new Response(JSON.stringify({ ok: true, uid }), { status: 200, headers: { 'content-type': 'application/json' } });
   };
 })();`;
@@ -122,7 +127,10 @@ function poser(pw) {
   // (12 déc., notifs-iphone) Les conseils arrivent en notification d'iPhone (en haut, quelques secondes) : un banc qui ne les
   // juge pas les tait (`window.__vrmBancSansConseils`, src/conseils/LigneConseil.jsx) ; `BANC_CONSEILS=1` les garde (notifs-iphone,
   // ventes-une-voix, espace-ebay). La mémoire « dite une fois » s'écrit pareil.
-  const sansConseils = () => process.env.BANC_CONSEILS === '1' ? '' : ';window.__vrmBancSansConseils = true;';
+  // (18 déc., B6) Le choix de la langue est caché au lancement (src/i18n/index.js `choixLangueOuvert`) : les bancs gardent
+  // les cinq langues ouvertes (`window.__vrmBancLangues`) pour juger les traductions ; `BANC_LANGUE_LANCEMENT=1` juge le verrou.
+  const langues = () => process.env.BANC_LANGUE_LANCEMENT === '1' ? '' : ';window.__vrmBancLangues = true;';
+  const sansConseils = () => (process.env.BANC_CONSEILS === '1' ? '' : ';window.__vrmBancSansConseils = true;') + langues();
   const surContexte = (ctx) => { try { ctx.addInitScript(script() + sansConseils()); tracer(ctx); } catch (_) {} return ctx; };
   // Un banc écrit sur une autre machine vise parfois /usr/bin/chromium : absent,
   // on prend le Chromium installé ici (même moteur, rien d'autre ne change).

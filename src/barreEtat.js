@@ -4,6 +4,7 @@
 // claire au-dessus du titre, à chaque ouverture (public/demarrage-theme.js posait pourtant `#0B0B0D` : la teinte changeait
 // au montage). Ici : le fond PEINT de la coque (`.vrm-app-shell`, sinon `body`), lu au moment de poser ; une page
 // transparente ou illisible ⇒ les valeurs de la v4 (téléphone et ordinateur : #0B0B0D la nuit ; le jour #F2F2F4 / #F2F2F7).
+import { MQ_TELEPHONE } from './coque.js';   // (17 déc., tablette) la même règle « téléphone » que la coque
 export const FOND_V4 = Object.freeze({ telNuit: '#0B0B0D', telJour: '#F2F2F4', ordiNuit: '#0B0B0D', ordiJour: '#F2F2F7' });
 
 const hex2 = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
@@ -16,7 +17,7 @@ export function hexDeCouleur(c) {
 }
 
 export function couleurBarreEtat(sombre, doc = typeof document !== 'undefined' ? document : null, win = typeof window !== 'undefined' ? window : null) {
-  let tel = false; try { tel = !!(win && win.matchMedia && win.matchMedia('(max-width: 759px)').matches); } catch (_) {}
+  let tel = false; try { tel = !!(win && win.matchMedia && win.matchMedia(MQ_TELEPHONE).matches); } catch (_) {}
   const defaut = tel ? (sombre ? FOND_V4.telNuit : FOND_V4.telJour) : (sombre ? FOND_V4.ordiNuit : FOND_V4.ordiJour);
   try {
     for (const el of [doc && doc.querySelector('.vrm-app-shell'), doc && doc.body]) {

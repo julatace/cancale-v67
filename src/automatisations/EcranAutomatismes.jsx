@@ -1,27 +1,38 @@
-// ── src/automatisations/EcranAutomatismes.jsx — LE tableau des automatismes (13 déc., automatismes-clairs) ─────────────
-// Julien (13 déc.) : « tout ce qui est automatisation […] que tout soit clair, précis, simple et traçable ». Un groupe par
-// famille, une rangée par automatisme de la liste fermée (src/automatisations/cles.js) :
-//   · à droite : Allumé · Éteint · Toujours · « — » (lu, jamais deviné) ;
-//   · dessous : sa phrase (≤ 8 mots), puis « Dernier geste · il y a 12 min · N°45 · Offre acceptée 52 € », « Rien fait encore »
-//     (jamais « 0 »), « Dernier geste : — » (pas lu), ou « Arrêté · vérification de Vinted » ;
-//   · toucher la rangée ⇒ le journal « Ce que VRM a fait » (le MÊME, `JournalVrm` de Réglages) filtré sur CET automatisme.
-// Les réglages restent où ils sont : « Régler » ouvre le panneau de l'extension, ou Paramètres → eBay. Aucune animation.
-// Les règles (pures) : src/automatisations/tableau.js.
+// ── src/automatisations/EcranAutomatismes.jsx — « Automatismes », clairs et accompagnés (17 déc., automatismes-clairs-17dec) ──
+// Julien (17 déc.) : « Les automatisations doivent être beaucoup plus claires, mieux, beaucoup plus accompagnées » ; « de beaux
+// interrupteurs, un bel accompagnement, de bonnes explications, pas trop de texte, pouvoir tout contrôler soi-même, intuitif et
+// clair, inspire-toi d'Apple ». Avant (12 déc.) : quatre lignes « Allumé / Éteint / — » et un bouton vers le panneau.
+// Maintenant, comme Réglages d'iOS : des listes groupées — les QUATRE groupes du panneau de l'extension (mêmes noms, même ordre,
+// `data-auto-type` = leur état, la règle `groupesAutomatismes`) plus « Vendu ailleurs » —, une rangée par automatisme : son nom,
+// son effet en UN chiffre, SON interrupteur (le composant partagé : `Rangee interrupteur`, jamais un `role="switch"` écrit ici).
+//   · ÉTEINDRE : tout de suite (aucun risque, aucune question) ;
+//   · ALLUMER : la feuille guidée (./FeuilleGuide.jsx) — ce qu'il fait, ce qu'il ferait MAINTENANT (avec la règle du moteur),
+//     ses gardes, « Allumer » (le `confirme` que la règle exige) ;
+//   · toucher la rangée : la même feuille, pour voir et régler (comptes, % et jours de la baisse) ;
+//   · « Ce qu'ils ont fait » : le journal (l'heure, l'automatisme, l'article), lu dans le journal du robot de l'extension.
+// Rien ne change dans les moteurs : chaque écriture passe par `reglageAutoNormalise` (mêmes bornes, allumer exige `confirme`),
+// rangée par `save` dans `main` et recopiée dans `vrm_reglages_auto` (la ligne que l'extension lit). Tout reste ÉTEINT par défaut.
+// Chargé à la demande (App.jsx `aLaDemande`) : rien de ce fichier dans le premier chargement.
+// (17 déc., fusion avec #2066 « automatismes-clairs-13dec ») Gardé de #2066 : la TRACE serveur (`lireTrace` = la route du journal,
+// règles pures ./tableau.js sur la liste fermée ./cles.js) — « Aujourd'hui : … » en tête (gestes FAITS aujourd'hui, par SA clé),
+// le dernier geste ou l'arrêt de chaque automatisme dans sa feuille, et LE journal filtré (`JournalVrm` de Réglages, prop `auto`).
 import React from 'react';
 import { lazySur } from '../chargementSur.js';
-import { Page, Groupe, Rangee, Bouton, Feuille } from '../natif/index.js';
+import { Page, Groupe, Rangee, Vide, Bouton, Feuille } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
-import { tr } from '../i18n/index.js';
+import { tr, nombre, localeCourante } from '../i18n/index.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
-import { reglagesPaliers } from '../negociationPaliers.js';
+import { groupesAutomatismes, automatismesAllumes } from '../automatisationsEtat.js';
+import { rjTexte, rjPhrase, rjHeure } from '../robotJournal.js';
 import { BoutonExtension } from '../BoutonExtension.jsx';
+import { AUTOMATISMES, GROUPES, PANNEAU, TRACE, automatisme, etatAutomatisme, effetAutomatisme, ecrireBascule, journalAutomatismes } from './regle.js';
 import { tableauAutomatismes, depuis, resumeDuJour } from './tableau.js';
-import { lirePlateformes, CLE_PLATEFORMES } from '../plateformesAffichage.js';
-import './automatismes.css';   // (14 déc., simplifier-reglages) la colonne de 720 px à l'ordinateur
+import FeuilleGuide from './FeuilleGuide.jsx';
+import './automatismes.css';
 
 const JournalVrm = lazySur(() => import('../ecrans/Reglages.jsx').then((m) => ({ default: m.JournalVrm })));
 
-// true/false par section `vinted_bleam` sur TOUS ses comptes Vinted ; `null` si la ligne n'est pas lue.
+// (#2066) true/false par section `vinted_bleam` sur TOUS ses comptes Vinted ; `null` si la ligne n'est pas lue.
 function bleamLu(load) {
   let b = null;
   try { b = load('vinted_bleam', null); } catch (_) { return null; }
@@ -31,14 +42,14 @@ function bleamLu(load) {
   return (s) => (Object.prototype.hasOwnProperty.call(sec, s) ? sec[s] : false);
 }
 
-const eur = (n) => `${Number(n).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} €`;
+const eur = (n) => `${nombre(Number(n), { maximumFractionDigits: 2 })} €`;
 function quand(at) {
   const d = depuis(at);
   if (!d) return '—';
   return d.u === 'now' ? tr('autoT.maintenant') : tr('autoT.' + d.u, { n: d.n });
 }
-// « N°45 · Offre acceptée · 52 € » : l'article par son IDENTITÉ (N° noté, sinon la fiche de son identifiant), jamais un titre.
-function resume(e, numeroDeItem) {
+// (#2066) « N°45 · Offre acceptée · 52 € » : l'article par son IDENTITÉ (N° noté, sinon la fiche de son identifiant), jamais un titre.
+function resumeGeste(e, numeroDeItem) {
   const morceaux = [];
   const num = e.num || (e.cle && e.cle.item && numeroDeItem(e.cle.item)) || null;
   if (num) morceaux.push('N°' + num);
@@ -50,96 +61,167 @@ function resume(e, numeroDeItem) {
   else if (px && Number.isFinite(px.p)) morceaux.push(eur(px.p));
   return morceaux.join(' · ');
 }
-
-function sousTitre(r, numeroDeItem) {
-  const phrase = tr('autoCle.' + r.a.cle + '.p');
-  // (16 déc., fusion — demande du tri) « Dernier geste » n'est écrit que s'il est SU (un geste, ou « Rien fait encore ») ou si
-  // l'automatisme est arrêté ; en lecture ou pas lu, la rangée ne dit que sa phrase (le « pas lu » est dit une fois : le jour en tête).
-  let ligne = null;
-  if (r.arret) ligne = tr('autoT.arret', { raison: tr('autoRaison.' + (r.arret.raison || 'autre')) });
-  else if (r.dernier === false) ligne = tr('autoT.rien');
-  else if (r.dernier && typeof r.dernier === 'object') ligne = tr('autoT.dernier', { quand: quand(r.dernier.at) }) + ' · ' + resume(r.dernier, numeroDeItem);
-  if (ligne == null) return <span data-auto-p="">{phrase}</span>;
-  return <><span data-auto-p="">{phrase}</span><br/><span data-auto-ligne="">{ligne}</span></>;
+// (#2066) La ligne de trace d'UN automatisme : arrêté (plus récent que son dernier geste) · dernier geste · rien fait encore ; `null`
+// en lecture ou pas lu (rien n'est écrit plutôt qu'un faux « rien »).
+function ligneTrace(r, numeroDeItem) {
+  if (!r) return null;
+  if (r.arret) return tr('autoT.arret', { raison: tr('autoRaison.' + (r.arret.raison || 'autre')) });
+  if (r.dernier === false) return tr('autoT.rien');
+  if (r.dernier && typeof r.dernier === 'object') return tr('autoT.dernier', { quand: quand(r.dernier.at) }) + ' · ' + resumeGeste(r.dernier, numeroDeItem);
+  return null;
 }
-
-// « Aujourd'hui : Messages aux favoris · 14 · Accepter les offres · 3 » — chaque morceau ouvre SON journal filtré.
+// (#2066) « Aujourd'hui : Messages aux favoris · 14 · Accepter les offres · 3 » — chaque morceau ouvre SON journal filtré.
+// Journal pas lu : la ligne se tait.
 function ResumeJour({ jour, ouvrir }) {
   const etat = jour === undefined ? 'lecture' : jour === null ? 'passu' : jour.length ? 'lu' : 'rien';
-  // (16 déc., tri des PR) Journal pas lu : la ligne se tait (plus de « — (journal pas lu) »).
-  if (etat === 'passu') return <div hidden data-auto-jour="passu"/>;
+  if (etat !== 'lu') return <div hidden data-auto-jour={etat}/>;
   return (
-    <div style={{ padding: '0 var(--n-marge, 22px) 12px' }} data-auto-jour={etat}>
-      {etat === 'lecture' ? <p style={{ margin: 0 }}>{tr('autoJour.lecture')}</p>
-        : etat === 'passu' ? <p style={{ margin: 0 }}>{tr('autoJour.passu')}</p>
-        : etat === 'rien' ? <p style={{ margin: 0 }}>{tr('autoJour.rien')}</p>
-        : <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
-            <strong style={{ marginRight: 4 }}>{tr('autoJour.titre')}</strong>
-            {jour.map((x) => <Bouton key={x.cle} variante="texte" onClick={() => ouvrir(x.cle)} attrs={{ 'data-auto-jour-cle': x.cle, 'data-auto-jour-n': String(x.n) }}>{tr('autoJour.morceau', { nom: tr('autoCle.' + x.cle), n: x.n })}</Bouton>)}
-          </div>}
+    <div className="n-auto-jour" data-auto-jour={etat}>
+      <strong>{tr('autoJour.titre')}</strong>
+      {jour.map((x) => <Bouton key={x.cle} variante="texte" onClick={() => ouvrir(x.cle)} attrs={{ 'data-auto-jour-cle': x.cle, 'data-auto-jour-n': String(x.n) }}>{tr('autoJour.morceau', { nom: tr('autoCle.' + x.cle), n: x.n })}</Bouton>)}
     </div>
   );
 }
 
-export function EcranAutomatismes({ load, lireJournal = null, ouvrirReglage = null }) {
-  // Relu à CHAQUE rendu : les réglages arrivent du nuage APRÈS le premier rendu.
+const uidsDe = (comptes) => [...new Set((Array.isArray(comptes) ? comptes : []).map((c) => String(c && c.vinted_user_id != null ? c.vinted_user_id : '')).filter((u) => /^\d{1,20}$/.test(u)))];
+
+const ICONES = { offres: 'offreAuto', refus: 'close', paliers: 'chart', relanceOffres: 'clock', baisse: 'chevronBas', masquer: 'eyeOff', retirerLbc: 'sleep',
+  retirerVc: 'bell2', ebay: 'shop', favorisAuto: 'send', lotFavoris: 'heart', bordereau: 'printer', msgVente: 'chat', msgEvaluation: 'star', eval5: 'avisBulle' };
+// Le titre de chaque groupe : les mots du panneau de l'extension pour ses quatre groupes, « Vendu ailleurs » pour le reste.
+const TITRES = { favoris: 'auto.g.favoris', offres: 'auto.g.offres', prix: 'auto.g.baisse', apresvente: 'auto.g.apresvente', ailleurs: 'ac.g.ailleurs' };
+
+export function EcranAutomatismes({ load, save = null, comptes = [], labels = {}, lireJournal = null, lireDressing = null, lireFavorisAuto = null, eteindreFavorisAuto = null, lireTrace = null, Icon = null }) {
   const [, relu] = React.useState(0);
   React.useEffect(() => { const f = () => relu((n) => n + 1); window.addEventListener('vrm:nuage-relu', f); window.addEventListener('vrm:save', f);
     return () => { window.removeEventListener('vrm:nuage-relu', f); window.removeEventListener('vrm:save', f); }; }, []);
-  // Le journal : `undefined` en cours · `null` pas lu · { evenements, pasLu, etatsAuto }.
-  const [journal, setJournal] = React.useState(typeof lireJournal === 'function' ? undefined : null);
+  const [guide, setGuide] = React.useState(null);        // { cle, allumer } : la feuille ouverte
+  const [refus, setRefus] = React.useState('');
+  const [journal, setJournal] = React.useState(undefined);
+  const [serveur, setServeur] = React.useState(null);    // { uid: true|false|null } — le mode automatique des favoris
+  // (#2066) La trace serveur : `undefined` en cours · `null` pas lue · { evenements, pasLu, etatsAuto }.
+  const [trace, setTrace] = React.useState(typeof lireTrace === 'function' ? undefined : null);
+  const [ouvert, setOuvert] = React.useState(null);      // (#2066) la clé (liste fermée) dont LE journal filtré est ouvert
   React.useEffect(() => {
-    if (typeof lireJournal !== 'function') return undefined;
+    if (typeof lireTrace !== 'function') return undefined;
     let mort = false;
-    lireJournal().then((j) => { if (!mort) setJournal(j && Array.isArray(j.evenements) ? j : null); }, () => { if (!mort) setJournal(null); });
+    Promise.resolve(lireTrace()).then((j) => { if (!mort) setTrace(j && Array.isArray(j.evenements) ? j : null); }, () => { if (!mort) setTrace(null); });
     return () => { mort = true; };
+  }, [lireTrace]);
+  const uids = uidsDe(comptes);
+  const cleUids = uids.join(',');
+  React.useEffect(() => {
+    let vif = true;
+    if (typeof lireJournal !== 'function') { setJournal(null); return undefined; }
+    Promise.resolve(lireJournal()).then((p) => { if (vif) setJournal(journalAutomatismes(p, Date.now())); }, () => { if (vif) setJournal(null); });
+    return () => { vif = false; };
   }, [lireJournal]);
-  const [ouvert, setOuvert] = React.useState(null);   // la clé dont le journal est ouvert
+  const lireServeur = React.useCallback(() => {
+    if (typeof lireFavorisAuto !== 'function' || !cleUids) return Promise.resolve();
+    return Promise.all(cleUids.split(',').map((u) => Promise.resolve(lireFavorisAuto(u)).then((v) => [u, v === true ? true : v === false ? false : null], () => [u, null])))
+      .then((l) => setServeur(Object.fromEntries(l)));
+  }, [lireFavorisAuto, cleUids]);
+  React.useEffect(() => { lireServeur(); }, [lireServeur]);
+  const nomDe = (u) => { const c = (comptes || []).find((x) => String(x.vinted_user_id) === String(u)); return (labels && labels[u]) || (c && (c.login || c.username)) || '#' + u; };
+  const etats = Object.fromEntries(AUTOMATISMES.map((a) => [a.cle, etatAutomatisme(a, { load, comptes, serveur })]));
+  // Le compte « allumés » : la règle UNIQUE de Paramètres → Extension (les groupes du panneau ; pas su ⇒ jamais « 0 »).
+  const n = automatismesAllumes(load, bleamDe);
+  let groupesPanneau = null; try { groupesPanneau = groupesAutomatismes(load, bleamDe); } catch (_) { groupesPanneau = null; }
+  const etatPanneau = (g) => { const x = Array.isArray(groupesPanneau) ? groupesPanneau.find((y) => y.cle === PANNEAU[g]) : null; return !x ? null : x.actif === true ? 'on' : x.actif === false ? 'off' : 'passu'; };
+  const ecrire = (a, actif, opts = {}) => {
+    if (typeof save !== 'function') { setRefus('lecture'); return false; }
+    const r = ecrireBascule({ a, actif, uids: opts.uids || uids, regle: opts.regle || null, confirme: opts.confirme === true, load, save });
+    setRefus(r && r !== 'rien' ? r : '');
+    relu((k) => k + 1);
+    return !r;
+  };
+  // Le mode automatique des favoris : l'éteindre arrête la file du serveur, compte par compte (le geste de « Tout arrêter »).
+  const eteindreServeur = async (us) => {
+    if (typeof eteindreFavorisAuto !== 'function') { setRefus('lecture'); return false; }
+    const res = await Promise.all((us || uids).map((u) => Promise.resolve(eteindreFavorisAuto(u)).then((ok) => ok === true, () => false)));
+    setRefus(res.every(Boolean) ? '' : 'autre');
+    await lireServeur();
+    return res.every(Boolean);
+  };
+  const basculer = (a, actif) => {
+    if (actif) { setGuide({ cle: a.cle, allumer: true }); return; }   // allumer : toujours par la feuille (voir, puis confirmer)
+    if (a.sorte === 'serveur') { eteindreServeur(); return; }
+    ecrire(a, false);                                                  // éteindre : tout de suite
+  };
+  const effetTexte = (a, e) => {
+    const ef = effetAutomatisme(a, { load });
+    if (a.sorte === 'fixe') return tr('ac.e.fixe');
+    if (a.sorte === 'lien') return tr('ac.e.lien');
+    if (a.sorte === 'suit') return tr('ac.e.suit');
+    if (a.sorte === 'serveur' && e.actif === null) return tr('ac.a.' + a.cle + '.court');   // l'état pas lu : « — » à droite, la raison dans la feuille
+    if ((a.sorte === 'compte' || a.sorte === 'serveur') && e.sur > 1) return tr('ac.e.comptes', { on: nombre(e.on), sur: nombre(e.sur) });
+    if (ef && ef.k === 'mini') return tr('ac.e.mini', { n: Number(ef.n) || 0, nb: nombre(ef.n) });
+    if (ef && ef.k === 'plancher') return tr('ac.e.plancher', { n: Number(ef.n) || 0, nb: nombre(ef.n) });
+    if (ef && ef.k === 'refus') return tr('ac.e.refus', { n: Number(ef.n) || 0, nb: nombre(ef.n) });
+    return tr('ac.a.' + a.cle + '.court');
+  };
+  const loc = localeCourante(), now = Date.now();
+  const aGuide = guide ? automatisme(guide.cle) : null;
+  // (#2066) Le tableau tracé : par clé de la liste fermée, { etat, dernier, arret } (règles ./tableau.js, jamais par ressemblance).
   let fiches = {};
   try { fiches = load('vinted_annonce_numeros', {}) || {}; } catch (_) { fiches = {}; }
   const numeroDeItem = (id) => (fiches[id] && fiches[id].numero) || null;
-  let groupes = [];
+  const parTrace = {};
   try {
-    // SES plateformes, si elles sont choisies (Paramètres) : un automatisme d'aucune d'elles n'est pas montré ; pas choisies ⇒ tout.
-    const pl = lirePlateformes(load(CLE_PLATEFORMES, null));
-    groupes = tableauAutomatismes({ load, bleam: bleamLu(load), paliersActif: (x) => reglagesPaliers(x).actif, journal, sites: pl && pl.sites.length ? pl.sites : null,
-      etatsAuto: journal === undefined ? undefined : journal ? journal.etatsAuto : null });
-  } catch (_) { groupes = []; }
-  // (16 déc.) Un état pas lu n'a plus de « — » à droite : le groupe le dit UNE fois en pied (« Pas encore lu par l'extension »).
-  const valeur = (etat) => (etat === true ? tr('auto.e.on') : etat === false ? tr('auto.e.off') : etat === 'toujours' ? tr('autoT.toujours') : '');
-  const piedGroupe = (g) => (g.rangees.some((r) => nomEtat(r.etat) === 'passu') ? tr('auto.e.passuTous') : '');
-  const nomEtat = (etat) => (etat === true ? 'on' : etat === false ? 'off' : etat === 'toujours' ? 'toujours' : 'passu');
-  let jour = null; try { jour = resumeDuJour(journal); } catch (_) { jour = null; }
-  const n = groupes.reduce((k, g) => k + g.rangees.filter((r) => r.etat === true).length, 0);
-  const ancien = groupes.some((g) => g.rangees.some((r) => r.dernier === null)) && journal && journal.evenements.some((e) => e && e.source === 'extension' && e.auto === true && !e.cleAuto);
-  const regler = (g) => {
-    const r0 = g.rangees.find((r) => r.a.regler);
-    const rg = r0 && r0.a.regler;
-    if (!rg) return null;
-    if (rg.ou === 'extension') return <BoutonExtension action="automatisations" variante="texte" libelle={tr('autoT.regler')} sansRaison attrs={{ 'data-auto-regler': g.groupe }}/>;
-    const aller = () => { if (rg.ancre === 'ebay-automatismes') { try { window.dispatchEvent(new Event('vrm:ebay-automatismes')); } catch (_) {} } else if (typeof ouvrirReglage === 'function') ouvrirReglage(rg.ancre); };
-    return <Bouton variante="texte" onClick={aller} attrs={{ 'data-auto-regler': g.groupe }}>{tr('autoT.regler')}</Bouton>;
-  };
+    for (const g of tableauAutomatismes({ load, bleam: bleamLu(load), journal: trace, etatsAuto: trace === undefined ? undefined : trace ? trace.etatsAuto : null }))
+      for (const r of g.rangees) parTrace[r.a.cle] = r;
+  } catch (_) { /* pas su : aucune trace écrite */ }
+  let jour = null; try { jour = resumeDuJour(trace); } catch (_) { jour = null; }
+  const traceDe = (a) => { const k = TRACE[a.cle]; const r = k ? parTrace[k] : null; return k && r ? { cle: k, r, ligne: ligneTrace(r, numeroDeItem) } : null; };
   return (
-    <Page titre={tr('auto.titre')} attrs={{ 'data-ecran-automatismes': '', 'data-auto-actives': String(n), 'data-auto-journal': journal === undefined ? 'lecture' : journal ? 'lu' : 'passu' }}>
+    <Page titre={tr('auto.titre')} attrs={{ 'data-ecran-automatismes': '', 'data-auto-actives': n === null ? 'passu' : String(n), 'data-auto-trace-lue': trace === undefined ? 'lecture' : trace ? 'lu' : 'passu' }}>
       <div className="n-auto-colonne">
-      <div style={{ padding: '0 var(--n-marge, 22px) 8px' }}>
-        <p style={{ margin: '0 0 6px' }} data-auto-phrase="">{tr('autoT.phrase')}</p>
-        <Pourquoi>{tr('autoT.pourquoi')}{ancien ? <><br/>{tr('autoT.ancien')}</> : null}</Pourquoi>
-      </div>
-      {/* (13 déc.) Ici, une rangée d'action en tête (« Tout arrêter », posée par l'extension — session N3). */}
-      <ResumeJour jour={jour} ouvrir={setOuvert}/>
-      {groupes.map((g) => (
-        <Groupe key={g.groupe} titre={tr('autoGrp.' + g.groupe)} action={regler(g)} pied={piedGroupe(g)} attrs={{ 'data-auto-groupe': g.groupe }}>
-          {g.rangees.map((r) => (
-            <Rangee key={r.a.cle} titre={tr('autoCle.' + r.a.cle)} sousTitre={sousTitre(r, numeroDeItem)} sousLignes={2} valeur={valeur(r.etat)}
-              fin="chevron" onClick={() => setOuvert(r.a.cle)}
-              attrs={{ 'data-auto-type': r.a.cle, 'data-auto-etat': nomEtat(r.etat),
-                'data-auto-dernier': r.dernier === undefined ? 'lecture' : r.dernier === null ? 'passu' : r.dernier === false ? 'rien' : String(r.dernier.at || ''),
-                'data-auto-arret': r.arret ? (r.arret.raison || 'autre') : undefined }}/>
+        {n === 0 ? <Vide phrase={tr('ac.chapeau.zero')}/> : null}
+        <ResumeJour jour={jour} ouvrir={setOuvert}/>
+        {GROUPES.map((g) => (
+          <Groupe key={g} titre={tr(TITRES[g])} attrs={{ 'data-auto-groupe': g, ...(PANNEAU[g] ? { 'data-auto-type': PANNEAU[g], 'data-auto-etat': etatPanneau(g) || 'passu' } : {}) }}>
+            {AUTOMATISMES.filter((a) => a.groupe === g).map((a) => {
+              const e = etats[a.cle];
+              const t = traceDe(a);
+              const reglable = a.sorte === 'simple' || a.sorte === 'site' || ((a.sorte === 'compte' || a.sorte === 'serveur') && uids.length > 0 && (a.sorte !== 'serveur' || e.actif !== null));
+              const ouvrir = a.sorte === 'lien' ? () => { try { window.dispatchEvent(new Event('vrm:ebay-automatismes')); } catch (_) {} } : () => setGuide({ cle: a.cle, allumer: false });
+              return (
+                <Rangee key={a.cle} titre={tr('ac.a.' + a.cle + '.t')} sousTitre={effetTexte(a, e)}
+                  icone={Icon ? <Icon name={ICONES[a.cle] || 'automatique'} size={20}/> : null}
+                  valeur={a.sorte === 'fixe' ? tr('ac.v.toujours') : a.sorte === 'serveur' && e.actif === null ? '—' : a.sorte === 'suit' ? (e.actif === true ? tr('auto.e.on') : e.actif === false ? tr('auto.e.off') : '—') : null}
+                  fin={reglable ? null : 'chevron'}
+                  interrupteur={reglable ? { actif: e.actif === true, onChange: (v) => basculer(a, v), libelle: tr('ac.a.' + a.cle + '.t'), attrs: { 'data-auto-switch': a.cle } } : null}
+                  onClick={ouvrir}
+                  attrs={{ 'data-auto-cle': a.cle, 'data-auto-etat-a': e.actif === true ? 'on' : e.actif === false ? 'off' : 'passu', 'data-auto-sorte': a.sorte,
+                    'data-auto-trace': t ? t.cle : undefined,
+                    'data-auto-dernier': !t ? undefined : t.r.dernier === undefined ? 'lecture' : t.r.dernier === null ? 'passu' : t.r.dernier === false ? 'rien' : String(t.r.dernier.at || ''),
+                    'data-auto-arret': t && t.r.arret ? (t.r.arret.raison || 'autre') : undefined }}/>
+              );
+            })}
+          </Groupe>
+        ))}
+        {refus ? <p className="n-auto-refus" role="status" data-auto-refus={refus}>{tr('ac.refus.' + (['confirmation', 'forme', 'bornes', 'lecture'].includes(refus) ? refus : 'autre'))}</p> : null}
+        <Groupe titre={tr('ac.journal')} attrs={{ 'data-auto-journal': journal === undefined ? 'lecture' : journal === null ? 'passu' : String(journal.length) }}>
+          {journal === undefined ? <Rangee titre={'\u00a0'} sousTitre={'\u00a0'} attrs={{ 'aria-hidden': 'true' }}/> : null}
+          {journal === null ? <Rangee titre={tr('ac.journal.passu')} sousTitre={tr('ac.journal.passuSous')} lignes={2}/> : null}
+          {journal && !journal.length ? <Rangee titre={tr('ac.journal.vide')}/> : null}
+          {journal && journal.map((l) => (
+            <Rangee key={l.id} titre={rjTexte(rjPhrase(l.fait), tr, loc, now) || tr('ac.a.' + l.auto + '.t')} sousTitre={[rjHeure(l.at, loc, now), tr('ac.a.' + l.auto + '.t')].filter(Boolean).join(' · ')}
+              icone={Icon ? <Icon name={ICONES[l.auto] || 'automatique'} size={18}/> : null} lignes={2}
+              attrs={{ 'data-auto-fait': l.auto, 'data-auto-fait-issue': (l.fait.v && l.fait.v.i) || '' }}/>
           ))}
         </Groupe>
-      ))}
+        <Pourquoi attrs={{ 'data-auto-pourquoi': '' }}>
+          <p>{tr('ac.pq.1')}</p><p>{tr('ac.pq.2')}</p>
+        </Pourquoi>
+        <div className="n-auto-geste">
+          <BoutonExtension action="automatisations" attrs={{ 'data-auto-regler': '' }}/>
+        </div>
+      </div>
+      {aGuide ? <FeuilleGuide a={aGuide} allumer={!!guide.allumer} etat={etats[aGuide.cle]} load={load} uids={uids} nomDe={nomDe} lireDressing={lireDressing} Icon={Icon}
+        trace={traceDe(aGuide)} onJournal={(k) => setOuvert(k)}
+        onFermer={() => setGuide(null)}
+        onConfirmer={(opts) => { const ok = ecrire(aGuide, true, { ...opts, confirme: true }); if (ok && !opts.rester) setGuide(null); return ok; }}
+        onEteindre={(opts) => (aGuide.sorte === 'serveur' ? eteindreServeur(opts && opts.uids) : ecrire(aGuide, false, opts))}/> : null}
       {ouvert ? (
         <Feuille ouverte detente="pleine" titre={tr('autoCle.' + ouvert) + ' · ' + tr('autoT.journal')} onFermer={() => setOuvert(null)} attrs={{ 'data-auto-journal-feuille': ouvert }}>
           <React.Suspense fallback={<p>{tr('autoT.lecture')}</p>}>
@@ -147,7 +229,8 @@ export function EcranAutomatismes({ load, lireJournal = null, ouvrirReglage = nu
           </React.Suspense>
         </Feuille>
       ) : null}
-      </div>
     </Page>
   );
 }
+
+export default EcranAutomatismes;

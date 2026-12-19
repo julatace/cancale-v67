@@ -209,9 +209,16 @@ try { const c = {}; vm.runInNewContext(bloc(BG, LR_A, LR_B) + '\n;globalThis.__f
     const f = fond({ lignes: { ['moderation_vinted_' + UID]: { uid: UID, v: 1, e: [{ k: 'masquee:50001:1', s: 'masquee', t: t - 30 * H, a: '50001', f: t - 2 * H }, { k: 'masquee:50002:1', s: 'masquee', t: t - 5 * H, a: '50002' }] } } });
     const C = f.ctx;
     const r = await C.moderationCarte({ tab: { id: 7, url: 'https://www.vinted.fr/' }, url: 'https://www.vinted.fr/' });
-    dit(r && r.ok && Array.isArray(r.revenues) && r.revenues.length === 1 && r.revenues[0].a === '50001' && r.liste.length === 1 && r.liste[0].a === '50002', 'C5 Accueil : l’annonce que Vinted ne masque plus est DITE (« à nouveau visible »), l’autre reste en alerte', JSON.stringify(r));
+    // 17 déc. (Julien : « Arrête la modération ça me soule ») : l'alerte est retirée — l'Accueil ne montre plus aucune
+    // « masquée par Vinted » et la note ne la compte plus (audit-sans-moderation.cjs).
+    dit(r && r.ok && Array.isArray(r.liste) && r.liste.length === 0 && Array.isArray(r.revenues) && r.revenues.length === 0, 'C5 (17 déc.) Accueil : plus aucune alerte « masquée par Vinted »', JSON.stringify(r));
     const sn = await C.noteCompteDe(UID, { frais: true });
-    dit(sn && sn.points.some((p) => p.k === 'masquee' && p.n24 === 1 && p.n72 === 2), 'C5 la note compte les annonces masquées par Vinted (ligne de modération)', JSON.stringify(sn && sn.points));
+    dit(sn && Array.isArray(sn.points) && !sn.points.some((p) => p.k === 'masquee' && (p.n24 || p.n72)), 'C5 (17 déc.) la note ne compte plus les annonces masquées par Vinted', JSON.stringify(sn && sn.points));
+    // La mécanique dormante (drapeau remis à vrai, scripts/_moderation-dormante.cjs) tient toujours ses règles.
+    const lignesC5 = { ['moderation_vinted_' + UID]: { uid: UID, v: 1, e: [{ k: 'masquee:50001:1', s: 'masquee', t: t - 30 * H, a: '50001', f: t - 2 * H }, { k: 'masquee:50002:1', s: 'masquee', t: t - 5 * H, a: '50002' }] } };
+    const D = faireFond({ src: require('./_moderation-dormante.cjs').avecAlerteModeration(SRC), connecte: UID, lignes: Object.assign({ main: { vinted_discretion: { parJour: 1000 } } }, lignesC5), store: { vrmJourTire: { [UID]: { d: jourParis(t), f: 1, at: t } } } }).ctx;
+    const rd = await D.moderationCarte({ tab: { id: 7, url: 'https://www.vinted.fr/' }, url: 'https://www.vinted.fr/' });
+    dit(rd && rd.ok && Array.isArray(rd.revenues) && rd.revenues.length === 1 && rd.revenues[0].a === '50001' && rd.liste.length === 1 && rd.liste[0].a === '50002', 'C5 (dormante, drapeau remis à vrai) l’annonce que Vinted ne masque plus serait DITE, l’autre en alerte', JSON.stringify(rd));
   });
   await essai('C6', async () => {
     const C = fond().ctx;

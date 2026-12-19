@@ -10,7 +10,7 @@
 //   · Vestiaire : à faire à la main (le lien, SON message à coller), l'état lu par l'extension fait foi.
 // Textes : tr('vacp.*'). Une phrase par bloc, UN bouton plein.
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Groupe, Rangee, Pastille, Bouton, Feuille } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { AUTH, CLOISONNE, SUPABASE_URL, sbAuth, withOwner, load, save, appelEbay, corpsCompteEbay, useComptesAutresSites, lireBaseRelue, Icon } from '../App.jsx';
@@ -24,7 +24,7 @@ import { CLE_SEJOUR, LIGNE_LBC, LIENS_MAIN, MESSAGE_MAX, normaliserSejour, dates
 const ctxLigne = () => ({ url: SUPABASE_URL, entetes: sbAuth, avecOwner: withOwner, owner: AUTH.user && AUTH.user.id, cloisonne: CLOISONNE });
 const moi = () => (CLOISONNE && AUTH.user && AUTH.user.id ? `&owner=eq.${encodeURIComponent(AUTH.user.id)}` : '');
 const ligne = async (id, sel) => { try { const r = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${id}${moi()}&select=${sel}`); return Array.isArray(r) ? (r[0] || {}) : null; } catch (_) { return null; } };
-const dateLongue = (j) => { try { return new Date(j + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long' }); } catch (_) { return j; } };
+const dateLongue = (j) => { try { return new Date(j + 'T12:00:00').toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' }); } catch (_) { return j; } };
 const ETAT_CLE = { fait: 'vacp.etat.fait', afaire: 'vacp.etat.afaire', passu: 'vacp.etat.passu' };
 
 // Les LECTURES : état Vinted (profils + état relu), demandes/états Leboncoin, santé Vestiaire, état eBay par compte.

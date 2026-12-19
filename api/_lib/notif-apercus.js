@@ -29,7 +29,7 @@ import { texteBilan } from './bilan-semaine.js';
 import { motsArticle, MOT_DE_TOUS } from '../../src/profilVendeur.js';
 // (11 déc., article-pas-paire) « article » pour tous, serveur compris (sans source posée, `motsVendeur` dirait « paire »).
 const motsVendeur = () => motsArticle(MOT_DE_TOUS);
-import { notificationDoubleVente } from './double-vente.js';
+import { planVenduRetirer, notifVenduRetirer } from './vendu-retirer.js';   // (18 déc.) la VRAIE fabrique de la notification « Vendu : N° · à retirer sur … »
 import { texteComptesARelire } from './comptes-a-relire.js';
 import { texteCompteRelie } from '../../src/compteRelie.js';
 import { texteNotifModeration } from '../../src/moderationVinted.js';
@@ -131,7 +131,7 @@ export function texteSoir({ langue = 'fr', ...d } = {}) { return redigerResumeSo
 // fabrique (données d'exemple inventées).
 const EX = { compte: 'mon_compte', article: 'Nike Air Max 90 taille 42' };
 const deux = (o) => ({ title: o.title || o.titre, body: o.body || o.corps });
-const DV = notificationDoubleVente([{ numero: '124', plateforme: 'leboncoin', annonces: [{ id: '1' }] }], EX.article, { venduSur: 'vinted' });
+const DV = notifVenduRetirer(planVenduRetirer({ numeros: ['124'], venduSur: 'vinted', prouve: false, ailleurs: { leboncoin: new Map([['124', [{ id: '1000000124', titre: EX.article }]]]) } }), { titre: EX.article, rediger: (r) => rediger(r) });
 const URSSAF = notificationUrssaf({ today: '2026-11-02', main: { vinted_regime: 'micro', vinted_urssaf_freq: 'mensuel', vinted_urssaf_mois: { at: '2026-11-01T12:00:00Z', mois: [{ ym: '2026-10', ca: 1240 }] } } });
 const BILAN = () => texteBilan({ vendu: { etat: 'su', n: 9, eur: 412 }, recu: { etat: 'su', eur: 380 }, colis: { etat: 'su', n: 2 }, dorment: { etat: 'su', n: 4, auMoins: false },
   // (15 déc.) + le bénéfice brut et les gestes du dimanche (données d'exemple inventées).
@@ -150,7 +150,7 @@ export const APERCUS_NOTIF = {
   doublevente: {
     get quoi() { return `${motsVendeur().Un} vendu${motsVendeur().e} sur un site et encore en ligne sur un autre.`; },
     exemples: [
-      ...(DV ? [{ ...deux(DV), mene: 'Annonces · Leboncoin · la ligne « à retirer »' }] : []),
+      ...(DV ? [{ ...deux(DV), mene: 'Ma journée · la feuille « Retirée partout » de ce N°' }] : []),
     ],
   },
   poster: {

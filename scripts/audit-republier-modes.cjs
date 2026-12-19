@@ -40,8 +40,8 @@ const MUTATIONS = {
   'publier-sans-valider': ["if (x && x.a === 'true' && String(x.d || '') === id && x.s !== 'true') {", 'if (false) {', 'bg'],
   'dist-ignore-mode': ["if (a && a.mode === 'valider') return Object.assign({ cmd: 'reprendreRepub'", "if (false) return Object.assign({ cmd: 'reprendreRepub'", 'bg'],
   // app
-  'adist-mode-libre': ["if (mode !== 'brouillon' && mode !== 'valider') return { refus: 'arguments' };", '', 'adist'],
-  'choix-sans-brouillon': ["'data-choix-republier-option': 'auto-brouillon'", "'data-choix-republier-option': 'auto-x'", 'choix'],
+  'adist-mode-libre': ["if (mode !== 'brouillon' && mode !== 'valider' && mode !== 'vite' && mode !== 'horsligne') return { refus: 'arguments' };", '', 'adist'],
+  'choix-sans-brouillon': ["'data-choix-republier-option': 'auto-horsligne'", "'data-choix-republier-option': 'auto-x'", 'choix'],
   'choix-ext-toujours': ['const autoOk = !!(ext && ext.ok && j.ok', 'const autoOk = !!(true', 'choix'],
   'brouillon-confirme': ["const confirmerSi = mode === 'brouillon' ? null : confirmer;", 'const confirmerSi = confirmer;', 'porte'],
 };
@@ -177,13 +177,15 @@ const recreer = (f, extra = {}) => appel(() => f.ctx.recreerVinted({ cmd: 'recre
 
   console.log('M8–M9 · la feuille de l’app');
   { const s = lireSrc(SRC_CHOIX).replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '');
-    dit(['main', 'auto-brouillon', 'auto-enligne'].every((k) => s.includes(`'data-choix-republier-option': '${k}'`)), 'M8 la feuille offre les trois chemins : à la main ; automatique en ligne → brouillon ; automatique en ligne → en ligne');
+    // (18 déc., republier-choix) « Automatique » = tout de suite · brouillon puis en ligne · laisser en brouillon (audit-republier-lancement).
+    dit(['main', 'auto-vite', 'auto-enligne', 'auto-horsligne'].every((k) => s.includes(`'data-choix-republier-option': '${k}'`)), 'M8 la feuille offre les chemins : à la main ; automatique tout de suite · brouillon puis en ligne · laisser en brouillon');
     dit(/const autoOk = !!\(ext && ext\.ok && j\.ok/.test(s) && /indisponible=\{!autoOk\}/.test(s) && /texteRaison\(j\.verdict\)/.test(s), 'M8 « Automatique » éteint quand l’extension ne peut pas agir (la porte), avec la raison ET le geste');
     dit(/indisponible=\{!mainOk\}/.test(s) && !/mainOk = [^;]*j\.ok/.test(s), 'M8 « À la main » ne dépend pas de l’extension');
-    dit(/onExtension\('brouillon'\)/.test(s) && /onExtension\('enligne'\)/.test(s), 'M8 chaque mode automatique appelle SON chemin');
+    // (17 déc., republier-simple) par la feuille : partir('brouillon') ; « en ligne » = l'écran de confirmation puis partir('')
+    dit(/confirmer\('vite'\)/.test(s) && /confirmer\('horsligne'\)/.test(s) && /confirmer\(''\)/.test(s) && /setEcran\('confirmer'\)/.test(s) && /partir\(modeConf\)/.test(s) && /onExtension\(mode\)/.test(s), 'M8 chaque mode automatique appelle SON chemin (après SA confirmation)');
     dit(/vrm_republier_mode/.test(s) && /localStorage/.test(s) && /try\s*\{/.test(s), 'M9 le dernier choix est retenu pour CE lecteur (localStorage, lu sous try), la feuille s’ouvre toujours');
     const p = lireSrc(SRC_PORTE);
-    dit(/const confirmerSi = mode === 'brouillon' \? null : confirmer;/.test(p) && /mode === 'brouillon' \|\| mode === 'valider' \? \{ mode \} : \{\}/.test(p), 'M9 « brouillon » part sans confirmation (rien ne se défait) ; « valider » / en ligne demandent SA confirmation ; le mode voyage dans la commande'); }
+    dit(/const confirmerSi = mode === 'brouillon' \? null : confirmer;/.test(p) && /const avecMode = mode === 'brouillon' \|\| mode === 'valider' \|\| mode === 'vite' \|\| mode === 'horsligne';/.test(p) && /\.\.\.\(avecMode \? \{ mode \} : \{\}\)/.test(p), 'M9 « brouillon » part sans confirmation (rien ne se défait) ; « valider » / en ligne demandent SA confirmation ; le mode voyage dans la commande'); }
 
   console.log(`\n${ok}/${ok + ko} contrôles verts`);
   process.exit(ko ? 1 : 0);

@@ -184,7 +184,7 @@ const dit = (c, nom, det = '') => { if (c) { ok++; console.log('  ✅ ' + nom); 
     const rM = raisonsPasSu ? raisonsPasSu({ parSite: M.parSite }) : [];
     dit(rM.length === 1 && /^Leboncoin : bénéfice — \(aucun prix d’achat connu/.test(rM[0]), 'Pourquoi · Mois : Leboncoin « — » parce qu’aucun prix d’achat n’est connu', rM.join(' | '));
     const rA = raisonsPasSu ? raisonsPasSu({ parSite: A.parSite }) : [];
-    dit(rA.some((x) => /^eBay : bénéfice — \(frais de vente pas encore lus\)/.test(x)), 'Pourquoi · Année : eBay « — » parce que des frais ne sont pas lus', rA.join(' | '));
+    dit(rA.some((x) => /^eBay : bénéfice — \(frais de vente pas encore récupérés\)/.test(x)), 'Pourquoi · Année : eBay « — » parce que des frais ne sont pas lus', rA.join(' | '));
     const rAv = raisonsPasSu ? raisonsPasSu({ parSite: Mav.parSite }) : [];
     dit(rAv.length > 0 && rAv.every((x) => /montants par site pas encore calculés|aucun prix/.test(x)), 'Pourquoi · publication d’avant : « pas encore calculés » (jamais « frais »)', rAv.join(' | '));
     const React = require(path.join(R, 'node_modules', 'react'));

@@ -5,6 +5,7 @@
 // `vrm_argent_question`) pour que la rangée (dans la tête de l'écran) et le panneau (ArgentMois) disent la même.
 // `useArgentLarge()` : vrai dès 760 px — là où la tête d'Argent est montrée (v3.css la tait en dessous, où la capsule de la v3 reste).
 import React from 'react';
+import { MQ_ORDINATEUR } from '../../coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
 
 export const QUESTIONS_ARGENT = ['vendu', 'gagne', 'declare', 'attends'];
 const CLE_QUESTION = 'vrm_argent_question';
@@ -30,7 +31,7 @@ export function useQuestionArgent() {
   return [q, choisir];
 }
 
-const REQ_LARGE = '(min-width: 760px)';
+const REQ_LARGE = MQ_ORDINATEUR;
 const abonner = (fn) => { try { const m = window.matchMedia(REQ_LARGE); m.addEventListener('change', fn); return () => m.removeEventListener('change', fn); } catch (_) { return () => {}; } };
 const lireLarge = () => { try { return window.matchMedia(REQ_LARGE).matches; } catch (_) { return false; } };
 export function useArgentLarge() { return React.useSyncExternalStore(abonner, lireLarge, () => false); }
