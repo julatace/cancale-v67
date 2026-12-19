@@ -56,6 +56,7 @@ function source() {
   s = s.replace(m[0], m[1]);
   const f = path.join(os.tmpdir(), `vrm-mut-lecinc-${nom}-${process.pid}.js`);
   fs.writeFileSync(f, s);
+  process.on('exit', () => { try { fs.unlinkSync(f); } catch (_) {} });   // aucune copie ne traîne (disque)
   return { bg: f, mutation: nom };
 }
 if (process.argv.includes('--prouve')) {
