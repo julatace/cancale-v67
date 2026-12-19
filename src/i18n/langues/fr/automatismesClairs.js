@@ -44,6 +44,7 @@ export default {
   "ac.f.effet.plancher": {"one": "{nb} article avec un plancher", "other": "{nb} articles avec un plancher"},
   "ac.f.effet.refus": {"one": "{nb} article avec un seuil de refus", "other": "{nb} articles avec un seuil de refus"},
   "ac.f.effet.liste": {"one": "{nb} annonce en jeu maintenant", "other": "{nb} annonces en jeu maintenant"},
+  "ac.f.effet.pasSu": "— : ventes eBay en direct pas relues",
   "ac.f.gardes": "Garde-fous",
   "ac.f.pct": "Baisse",
   "ac.f.jours": "Après",
