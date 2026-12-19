@@ -18,7 +18,7 @@
 :root:root body button.n-voyant-relus { height: 24px !important; min-height: 0 !important; flex: none !important; padding: 0 !important; }
 /* Dans la ligne du tri (téléphone) : à gauche, elle prend la place libre et s'efface en fondu au bord, jamais sous le tri. */
 :root:root body .n-af-barre > button.n-voyant-relus { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; max-width: none !important; margin: 0 !important; overflow: hidden !important;
-  -webkit-mask-image: linear-gradient(to right, #000 85%, transparent); mask-image: linear-gradient(to right, #000 85%, transparent); }
+  -webkit-mask-image: linear-gradient(to right, currentColor 85%, transparent); mask-image: linear-gradient(to right, currentColor 85%, transparent); }
 }
 .n-voyant[data-voyant-forme="pied"] { width: 100%; padding: 6px 8px; border-radius: 12px; justify-content: flex-start; text-align: left; }
 .n-voyant:active { transform: scale(.97); transition: transform 90ms; }
