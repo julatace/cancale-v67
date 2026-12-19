@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (19 déc., clic-partout, 2e tour) src/messagesSiteLien.js, src/natif/ecrans/Aujourdhui.jsx (panne), traductions Leboncoin/eBay/aide.
+  { id: 'clic-partout-19dec-2', date: '2026-12-19', titre: 'Messages : un lien ouvre son site', phrase: 'Base injoignable : imprimer s’éteint et dit pourquoi.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., clic-partout) src/statsPanorama.js `eurSiteConnu`, src/abonnement/PlansSoloPro.jsx, src/natif/v3.css : corrections vues en cliquant partout.
   { id: 'clic-partout-19dec', date: '2026-12-19', titre: 'Statistiques : un site pas lu dit « — »', phrase: 'Titres sur deux lignes nets ; Solo à un compte, sans bandeau.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (18 déc., republier-choix, ext. 5.705 `repubchoix`) Julien : « demander si elle veut que VRM publie tout de suite ou […] brouillon ».

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'clic-partout-19dec-2': {
+    en: ['Messages: a link opens its site', 'Database unreachable: printing turns off and says why.'],
+    es: ['Mensajes: un enlace abre su sitio', 'Base inaccesible: imprimir se apaga y dice por qué.'],
+    it: ['Messaggi: un link apre il suo sito', 'Database irraggiungibile: stampa si spegne e dice perché.'],
+    de: ['Nachrichten: ein Link öffnet seine Seite', 'Datenbank nicht erreichbar: Drucken aus, mit Grund.'],
+  },
   'clic-partout-19dec': {
     en: ['Statistics: an unread site shows “—”', 'Two-line titles stay clear; Solo with one account, no banner.'],
     es: ['Estadísticas: un sitio no leído muestra «—»', 'Títulos en dos líneas nítidos; Solo con una cuenta, sin aviso.'],
