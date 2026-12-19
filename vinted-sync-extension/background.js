@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.706.0';
+const CODE_VERSION = '5.707.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -13534,7 +13534,7 @@ const ENLIGNE_MAX_PAR_VISITE = 3;
 const ENLIGNE_DELAI_MS = 30 * 60 * 1000;
 const ENLIGNE_REESSAI_MS = 5 * 60 * 1000;
 const ENLIGNE_PAR_PAGE = 96;                 // Vinted plafonne à 96 (mesuré : 101 articles = 2 pages)
-const ENLIGNE_MAX_PAGES = 10;
+const ENLIGNE_MAX_PAGES = 60;                // 5.707 : jusqu'à la dernière page (60 × 96) — au-delà, pas complète
 const ENLIGNE_ESSAIS = 'vrmEnLigneEssais';   // { [uid]: ms de la dernière tentative } (§4.9)
 const ENLIGNE_FREINS = 'vrmEnLigneFreins';   // { [uid]: ms du dernier 403/429 ; _tous : ms de la coupure } (§4.9)
 const ENLIGNE_ECHECS = 'vrmEnLigneEchecs';   // { [uid]: ms du dernier échec (lecture incomplète) }
@@ -13724,7 +13724,11 @@ async function lireDressingPublic(lire, pid, avantPage) {
   };
   const sig = (pg) => `${pg.total_entries == null ? '' : String(pg.total_entries)}|${pg.total_pages == null ? '' : String(pg.total_pages)}`;
   for (let page = 1; page <= ENLIGNE_MAX_PAGES; page++) {
-    const refus = avantPage ? await avantPage() : null;
+    // 5.707 (<dressing-jusqu-au-bout>, Julien, 19 déc. : « je veux juste que l'extension capte tout, je sais pas pourquoi tu
+    //   as limité ») : un dressing lu en entier compte pour UNE lecture — le budget est demandé avant la 1re page, les pages
+    //   suivantes (et la page 1 relue) ne sont plus comptées une à une : la lecture n'est plus coupée au milieu.
+    //   Une requête à la fois (`lire` → file Vinted), pause au hasard entre deux pages, 403/429 ⇒ arrêt : inchangés.
+    const refus = page === 1 && avantPage ? await avantPage() : null;
     if (refus) return { complet: false, raison: refus.code || 'refus' };
     const r = await lire(url(page));
     if (!r || r.pause || !r.ok || !r.json || !Array.isArray(r.json.items)) return echec(r);
@@ -13746,7 +13750,7 @@ async function lireDressingPublic(lire, pid, avantPage) {
     if (pg.total_entries != null && pg.total_entries !== '' && isFinite(Number(pg.total_entries))) total = Number(pg.total_entries);
     const tp = Number(pg.total_pages);
     if (!lot.length || (isFinite(tp) && tp > 0 && page >= tp)) { complet = true; break; }
-    await wait(1200);
+    await wait(1000 + Math.floor(Math.random() * 1000));
   }
   if (complet && total != null && items.length < total) return { complet: false, raison: 'total', total, n: items.length };
   // Sans total annoncé (forme inattendue, page vide sans pagination), on ne peut
@@ -13757,8 +13761,6 @@ async function lireDressingPublic(lire, pid, avantPage) {
   // Plusieurs pages : la page 1 relue doit être la même (une suppression suivie
   // d'une republication garde le total, mais décale la page 1).
   if (pages > 1) {
-    const refus = avantPage ? await avantPage() : null;
-    if (refus) return { complet: false, raison: refus.code || 'refus' };
     const r = await lire(url(1));
     if (!r || r.pause || !r.ok || !r.json || !Array.isArray(r.json.items)) return echec(r);
     const pg = r.json.pagination || {};
@@ -15996,6 +15998,74 @@ async function bilanAnnoncesNouvelles(cle, ids, apprendre) {
 // Une commande de Vinted dont l'état n'est lu par aucune règle (`cmdLecture` ⇒ « à vérifier »).
 const bilanCmdAVerifier = (o) => cmdLecture({ tus: o && o.transaction_user_status, code: Number(o && o.status), titre: (o && (o.status_title || o.title || (typeof o.status === 'string' ? o.status : ''))) || '' }) === 'a_verifier';
 // </bilan-lecture>
+// ══ 5.707 (19 déc., <dressing-jusqu-au-bout>) — « JE VEUX JUSTE QUE L'EXTENSION CAPTE TOUT » (Julien, sur Orion) ══════════
+// MESURÉ (lecture seule) : sur Orion, la moisson tournait (relais prêt, profil et messages rangés) mais le dressing du compte
+// restait figé au 17 déc. : il n'était rangé qu'à la FIN de la longue série par le relais (ventes, achats, boîte,
+// porte-monnaie), que le fond d'Orion (`persistent:false`) ou l'onglet gelé par iOS ne laisse pas finir. Une annonce mise
+// en ligne depuis n'entrait jamais (la lecture publique n'ajoute rien, <enligne-regle>). ⇒ Par le relais, le dressing est lu
+// SEUL d'abord (profil + toutes les pages jusqu'à la dernière, pause au hasard), et rangé aussitôt — mêmes gardes :
+// une place de la file Vinted, une requête à la fois, 403/429 arrête tout (`frein`), compte de l'onglet relu avant
+// d'écrire, profil rendu = celui connu. Complète SEULEMENT si la dernière page annoncée est atteinte (sinon rien ne fait
+// foi : `listePlusRiche` garde la liste rangée). Rend `null` (rien lu), `'abandon'` (compte changé) ou le bilan.
+async function dressingParLaPage(tabId, domain, csrf, knownPid, activeUid0) {
+  const rep = await requeteVinted('page', async () => {
+    try {
+      const res = await executerMain(tabId, async (csrfTok, knownPidArg, __relais) => {
+        const fetch = __relais ? __relais.fetch : globalThis.fetch;
+        let frein = 0, dernierStatut = 0, jetonPage = '';
+        try {
+          const RE_J = /^[A-Za-z0-9_\-+/=.:]{16,300}$/;
+          const mt = typeof document !== 'undefined' && document.querySelector && document.querySelector('meta[name="csrf-token"]');
+          const v = (mt && mt.getAttribute('content')) || ''; if (RE_J.test(v)) jetonPage = v;
+        } catch (_) {}
+        const get = async (p) => {
+          dernierStatut = 0;
+          if (frein) return null;
+          try {
+            const h = { accept: 'application/json' };
+            if (jetonPage || csrfTok) h['x-csrf-token'] = jetonPage || csrfTok;
+            const r = await fetch(p, { credentials: 'include', headers: h });
+            dernierStatut = (r && Number(r.status)) || 0;
+            if (r && (r.status === 429 || r.status === 403)) { frein = r.status; return null; }
+            if (!r || !r.ok) return null;
+            return await r.json();
+          } catch (_) { return null; }
+        };
+        const who = await get('/api/v2/users/current');
+        const pid = (who && who.user && who.user.id) || knownPidArg;
+        let listings = null, listingsComplet = false, dressingEchec = null;
+        if (pid) {
+          const MAX_PAGES = 60;
+          for (let pg = 1; pg <= MAX_PAGES; pg++) {
+            const r = await get('/api/v2/wardrobe/' + pid + '/items?page=' + pg + '&per_page=100');
+            const lot = r && Array.isArray(r.items) ? r.items : null;
+            if (!lot) { dressingEchec = { page: pg, statut: dernierStatut }; break; }
+            if (!listings) listings = r; else listings.items = listings.items.concat(lot);
+            const tp = r.pagination && r.pagination.total_pages;
+            if (!lot.length || (tp && pg >= tp)) { listingsComplet = true; break; }
+            await new Promise((ok) => setTimeout(ok, 700 + Math.floor(Math.random() * 800)));
+          }
+        }
+        return { who: who || null, listings, listingsComplet, dressingEchec, frein };
+      }, [csrf, knownPid]);
+      const o = res && res[0] && res[0].result;
+      if (o && o.dressingEchec) noterDiag(`lecture_dressing_echec_${Number(o.dressingEchec.statut) || 0}_relais`);
+      return { status: (o && o.frein) || (o ? 200 : 0), ok: !!o, out: o || null };
+    } catch (_) { return { status: 0, ok: false, out: null }; }
+  }, { domain }, { m: 'GET', h: 'www', c: 'dressing-de-visite' });
+  const o = rep && rep.out;
+  if (!o) { noterDiag('lecture_dressing_dabord_rien'); return null; }
+  const uid = await activeUidForDomain(domain);
+  if (!uid || String(uid) !== String(activeUid0)) { noterDiag('moisson_compte_change'); return 'abandon'; }
+  if (knownPid && o.who && o.who.user && o.who.user.id != null && String(o.who.user.id) !== String(knownPid)) { noterDiag('moisson_compte_change'); return 'abandon'; }
+  const complet = !!(o.listingsComplet && o.who && o.who.user && o.who.user.id && o.listings && Array.isArray(o.listings.items));
+  let stored = false, ratees = 0, issue = null;
+  const compte = (r) => { if (r === 'ecrit' || r === 'inchange' || r === 'hors-sujet') stored = true; else if (r !== 'erreur-vinted' && r !== 'plus-pauvre' && r !== 'forme-inconnue') ratees++; return r; };
+  if (o.who) compte(await storeHarvestRow(uid, 'profile', o.who, domain));
+  if (complet) { issue = compte(await storeHarvestRow(uid, 'listings', o.listings, domain, { complet: true })); noterDiag(`lecture_dressing_dabord_${issue || 'rien'}`.replace(/[^a-z_-]/gi, '').slice(0, 60)); }
+  else noterDiag('lecture_dressing_dabord_partiel');
+  return { complet, stored, ratees, issue, listings: o.listings, who: o.who };
+}
 async function pageActiveFetch() {
   let tabs = [];
   try { tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://*.vinted.com/*'] }); } catch (_) { return false; }
@@ -16032,6 +16102,14 @@ async function pageActiveFetch() {
     boite: await adresseBoite(domain, 1, 30) };
   // 5.541 (`recettes`) : la nouvelle adresse de « Mes commandes » servie par une recette SIGNÉE (sinon les modèles appris de SA page, 5.533).
   try { await recetteRangee(); const ad = adresseRecette('commandes'); if (ad) incPage.nouvelle.adresse = ad; } catch (_) {}
+  // 5.707 (<dressing-jusqu-au-bout>) : par le relais (Orion), le dressing est lu et RANGÉ d'abord, seul — la longue série
+  //   (ventes, achats, boîte, porte-monnaie) ne le tient plus en otage jusqu'à sa fin.
+  let dressingTot = null;
+  if (relaisDeLaPage()) {
+    dressingTot = await dressingParLaPage(tab.id, domain, csrf, knownPid, activeUid0);
+    if (dressingTot === 'abandon') return 'abandon';
+    if (dressingTot && dressingTot.complet) incPage.dressingDeja = true;
+  }
   // ⚠️ 5.162 : toute la série faite dans la page occupe UNE place de la file
   // Vinted (aucune autre requête de l'extension ne part pendant ce temps), et
   // un 429/403 reçu dans la page ARRÊTE la série sur place (`frein`) — avant,
@@ -16083,8 +16161,10 @@ async function pageActiveFetch() {
         // dernière page annoncée) — jamais sur un échec ni au plafond.
         let listingsComplet = false;
         let dressingEchec = null;             // 5.648 : la page du dressing qui n'a pas été lue, et ce que Vinted (ou le relais) a rendu
-        if (pid) {
-          const MAX_PAGES = 10;               // garde-fou
+        // 5.707 (<dressing-jusqu-au-bout>) : déjà lu et rangé d'abord par le relais (Orion, `dressingParLaPage`) ⇒ pas relu ici.
+        if (pid && !(incArg && incArg.dressingDeja)) {
+          // 5.707 (Julien, 19 déc. : « je veux juste que l'extension capte tout ») : jusqu'à la DERNIÈRE page (60 × 96).
+          const MAX_PAGES = 60;               // garde-fou (au-delà : pas complète, rien ne fait foi)
           for (let pg = 1; pg <= MAX_PAGES; pg++) {
             const r = await get('/api/v2/wardrobe/' + pid + '/items?page=' + pg + '&per_page=100');
             const lot = r && Array.isArray(r.items) ? r.items : null;
@@ -16092,8 +16172,8 @@ async function pageActiveFetch() {
             if (!listings) listings = r; else listings.items = listings.items.concat(lot);
             const tp = r.pagination && r.pagination.total_pages;
             if (!lot.length || (tp && pg >= tp)) { listingsComplet = true; break; }
-            // Petite pause : on reste sur le rythme d'une navigation humaine.
-            await new Promise(res => setTimeout(res, 700));
+            // Petite pause AU HASARD : on reste sur le rythme d'une navigation humaine.
+            await new Promise(res => setTimeout(res, 700 + Math.floor(Math.random() * 800)));
           }
         }
         // ⚠️ LES COMMANDES AUSSI SE PAGINENT. On ne prenait QUE la page 1 ici,
@@ -16266,7 +16346,7 @@ async function pageActiveFetch() {
    } catch (_) { return { status: 0, ok: false, out: null }; }
   }, { domain }, { m: 'GET', h: 'www', c: 'moisson-de-visite' });   // 5.557 : la série lue dans la page (ventes, achats, boîte…) nommée
   const out = rep && rep.out;
-  if (!out) return false;
+  if (!out) return !!(dressingTot && dressingTot.stored);   // 5.707 : le dressing rangé d'abord compte, même si la suite s'est tue
   // On range sous l'uid du COMPTE ACTIF (decode du cookie de session).
   const uid = await activeUidForDomain(domain);
   if (!uid) return false;
@@ -16293,6 +16373,13 @@ async function pageActiveFetch() {
     issues[type] = r;
     if (r === 'ecrit' || r === 'inchange' || r === 'hors-sujet') stored = true; else if (r !== 'erreur-vinted' && r !== 'plus-pauvre' && r !== 'forme-inconnue') ratees++;   // 5.193 : un refus de VINTED n'est pas un refus de la base
   };
+  // 5.707 : le dressing rangé d'abord (relais) entre dans le bilan de cette moisson, sans être réécrit.
+  if (dressingTot && dressingTot.complet) {
+    issues.listings = dressingTot.issue;
+    if (dressingTot.stored) stored = true;
+    ratees += dressingTot.ratees || 0;
+    out.listings = dressingTot.listings; out.listingsComplet = true;
+  }
   // ⚠️ NE JAMAIS ECRASER UNE MOISSON PAR DU VIDE. Une session expiree, une
   // page pas encore chargee ou un appel refuse renvoient une LISTE VIDE, pas
   // une erreur : en rangeant ce vide, on effacait des donnees valides et
@@ -16312,7 +16399,7 @@ async function pageActiveFetch() {
   const brutCmd = { sold: out.sold && Array.isArray(out.sold.my_orders) ? out.sold.my_orders.length : 0, purchased: out.bought && Array.isArray(out.bought.my_orders) ? out.bought.my_orders.length : 0 };
   const brutNouv = { sold: !!(out.sold && out.sold._nouvelleListe), purchased: !!(out.bought && out.bought._nouvelleListe) };
   if (out.who) await range('profile', out.who);
-  if (plein(out.listings, 'items') || dressingComplet) await range('listings', out.listings, dressingComplet ? { complet: true } : undefined);
+  if (!incPage.dressingDeja && (plein(out.listings, 'items') || dressingComplet)) await range('listings', out.listings, dressingComplet ? { complet: true } : undefined);
   // 5.370 : rangées (écrites ou déjà identiques) ⇒ la mémoire du « déjà connu » apprend ;
   //    la dernière page atteinte d'elle-même rend le type complet.
   const rangeCmd = async (type, o, cle) => {
