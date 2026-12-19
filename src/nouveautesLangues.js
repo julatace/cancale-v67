@@ -66,6 +66,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ogni sito ha il suo volto', 'Vinted, Leboncoin, eBay, Vestiaire: sai dove sei.'],
     de: ['Jede Seite hat ihr Gesicht', 'Vinted, Leboncoin, eBay, Vestiaire: du weißt, wo du bist.'],
   },
+  'connexion-encre': {
+    en: ['A simpler sign-in page', 'One column, a single filled button, Google beside it.'],
+    es: ['Una página de acceso más sencilla', 'Una columna, un solo botón lleno, Google al lado.'],
+    it: ['Una pagina di accesso più semplice', 'Una colonna, un solo pulsante pieno, Google accanto.'],
+    de: ['Eine einfachere Anmeldeseite', 'Eine Spalte, ein einziger voller Knopf, Google daneben.'],
+  },
   'dernieres-ventes-sans-vide': {
     en: ['Latest sales: no more empty squares', 'One thumbnail per sale, nothing else.'],
     es: ['Últimas ventas: ya no hay cuadros vacíos', 'Una miniatura por venta, nada más.'],
