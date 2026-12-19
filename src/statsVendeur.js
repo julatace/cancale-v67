@@ -81,9 +81,14 @@ export function bornesSv(type, maintenant = Date.now(), perso = null) {
     const x = perso ? lit(perso.de) : null, y = perso ? lit(perso.a) : null;
     if (x == null || y == null || y < x) return null;
     de = x; a = minuit(y, 1); const n = Math.round((a - de) / J); prevDe = minuit(de, -n);
-    return { type, de, a, prevDe, prevA: de, jours: n };
+    const finP = minuit(m0, 1), enCoursP = finP < a && finP > de;
+    return { type, de, a, prevDe, prevA: enCoursP ? prevDe + (finP - de) : de, enCours: enCoursP, jours: n };
   } else { de = new Date(d.getFullYear(), d.getMonth(), 1).getTime(); a = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(); prevDe = new Date(d.getFullYear(), d.getMonth() - 1, 1).getTime(); }
-  return { type: PERIODES_SV.includes(type) ? type : 'mois', de, a, prevDe, prevA: de, jours: Math.round((a - de) / J) };
+  // Une période EN COURS se compare « à date égale » : du 1er au 18 décembre contre du 1er au 18 novembre
+  // (fin du jour d'aujourd'hui, même nombre de jours), jamais contre le mois d'avant entier.
+  const fin = minuit(m0, 1), enCours = fin < a;
+  const prevA = enCours ? Math.min(de, prevDe + (fin - de)) : de;
+  return { type: PERIODES_SV.includes(type) ? type : 'mois', de, a, prevDe, prevA, enCours, jours: Math.round((a - de) / J) };
 }
 
 // ── LES FILTRES ─────────────────────────────────────────────────────────────

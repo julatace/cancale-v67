@@ -16,6 +16,8 @@ const lire = (f) => fs.readFileSync(path.join(SRC, f), 'utf8');
 
 // Les mutations : chacune affaiblit UNE règle ; l'audit doit la voir.
 const MUTATIONS = {
+  // Un mois en cours comparé au mois d'avant ENTIER (le « −59 % » qui ne veut rien dire).
+  avant_entier: ['statsVendeur.js', (s) => s.replace('const prevA = enCours ? Math.min(de, prevDe + (fin - de)) : de;', 'const prevA = de;')],
   // §5 « pas su ne vaut pas 0 » : un montant pas lu compté 0 €.
   montant_pas_lu_zero: ['statsVendeur.js', (s) => s.replace("eur: fini(l.eur) ? Number(l.eur) : null,", 'eur: fini(l.eur) ? Number(l.eur) : 0,')],
   // §5 : un total partiel qui se présente comme complet.
@@ -244,6 +246,10 @@ async function controler(M) {
   const bMois = S.bornesSv('mois', new Date(2026, 10, 15).getTime());
   const Rt = S.tauxRetours({ annulees: { '2026-11': [6, 30000, 0] }, arts: AN, b: bMois, filtreArticle: false, site: '' });
   dit(Rt.taux === Math.round((6 / (6 + 56)) * 1000) / 10, 'annulations : 6 ÷ (6 + 56 finalisées Vinted) en novembre', JSON.stringify(Rt));
+  // La période EN COURS se compare à date égale (le 15 nov. : du 1er au 15 oct.), une période finie à l'entière.
+  dit(bMois.enCours === true && bMois.prevDe === new Date(2026, 9, 1).getTime() && bMois.prevA === new Date(2026, 9, 16).getTime(), 'mois en cours : comparé du 1er au 15 du mois d’avant, pas au mois entier', JSON.stringify(bMois));
+  const bFini = S.bornesSv('perso', new Date(2026, 11, 18).getTime(), { de: '2026-11-01', a: '2026-11-30' });
+  dit(bFini && bFini.enCours === false && bFini.prevA === bFini.de, 'période finie : comparée à la période d’avant entière');
   const bSem = S.bornesSv('semaine', new Date(2026, 10, 18).getTime());
   dit(S.tauxRetours({ annulees: {}, arts: AN, b: bSem }).raison === 'mois', 'une semaine : pas de taux (compté au mois)');
   dit(S.tauxRetours({ annulees: null, arts: AN, b: bMois }).raison === 'pasSu', 'annulations pas lues : « — »');

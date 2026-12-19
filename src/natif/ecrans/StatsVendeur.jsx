@@ -252,7 +252,7 @@ function PageMesChiffres({ onFermer, lignes, releve, extras, stock, benef, objec
   const [vChiffre, vUnite] = vCa && vCa.valeur != null ? separer(eur(vCa.valeur)) : [null, ''];
   const e = R && Rp ? S.ecart(vCa, Rp.ca) : null;
   const sousHeros = lecture ? '' : pasSu ? tr('svd.pasLu') : [tr('svd.ventes', { n: R.n }), vCa && vCa.partiel ? tr('svd.auMoinsSur', { k: vCa.k, n: vCa.n }) : ''].filter(Boolean).join(' · ');
-  const ecartH = e == null ? null : { texte: (e > 0 ? '+' : '') + nombre(e) + '\u00a0%', bon: e > 0, suite: tr('svd.vsAvant') };
+  const ecartH = e == null ? null : { texte: (e > 0 ? '+' : '') + nombre(e) + '\u00a0%', bon: e > 0, suite: tr(b && b.enCours ? 'svd.vsAvantEgal' : 'svd.vsAvant') };
 
   const titrePeriode = !b ? '' : periode === 'jour' ? dateLoc(b.de, { weekday: 'long', day: 'numeric', month: 'long' })
     : periode === 'semaine' ? tr('svd.semaineDu', { d: dateLoc(b.de, { day: 'numeric', month: 'short' }) })

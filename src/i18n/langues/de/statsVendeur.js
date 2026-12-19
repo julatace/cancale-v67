@@ -33,6 +33,7 @@ export default {
   "svd.q.vendu": "Verkauft",
   "svd.douzeMois": "Verkauft, letzte 12 Monate",
   "svd.vsAvant": "ggü. Vorperiode",
+  "svd.vsAvantEgal": "ggü. Vorperiode, gleicher Stand",
   "svd.ventes": { "one": "{n} Verkauf", "other": "{n} Verkäufe" },
   "svd.auMoinsSur": "mindestens · {k} von {n} Beträgen gelesen",
   "svd.auMoins": "mindestens",
