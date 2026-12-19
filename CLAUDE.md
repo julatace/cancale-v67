@@ -477,6 +477,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **19 déc. · Messages aux intéressés Leboncoin et Vestiaire (5.711)** : VC = message proposé visible + aperçu, J'aime sans article dits + « Relire mes articles » (toutes les pages) ; LBC = conversations « s'intéresse » lues dans la boîte, message VRM proposé, relu après envoi ; 20–60 s ; matrice de parité · `2026-12-19-parite-sites.md` · geste : installer 5.711, « Mes articles » une fois, une réponse LBC à la main.
 - **19 déc. · Extension en conditions simulées (5.709.0)** : banc `extension-simulee` (vrai Chromium, 3 comptes jusqu'à 1 500 annonces, gardes, 429/403/captcha, fond tué, panneau, iPhone, 2 vendeurs) ; fond tué ⇒ plus de promesse rejetée (`audit-messages-sans-rejet`) ; dressing > 960 rapporté · `2026-12-19-extension-simulee.md` · geste : installer 5.709.0.
 - **18 déc. · Train du 18 déc. (`claude/train-18dec`, ext. 5.703.0)** : 43 lots fusionnés en une fois (#2181 à #2260, dont #2229–#2231 par #2238) ; #2214 (en-tête de Ventes et Annonces, en conflit avec main) et #2253 (chat d'aide : la route d'un vendeur lit la ligne `aide_chat_suivi` du propriétaire, rouge à `audit-cloisonnement`) laissés de côté ; l'onglet d'un site garde les cases carrées de main (#2224 n'y applique que « Plus », ⊞ et Aujourd'hui) ; une ligne par lot : `historique-divers.md`, « Lignes de CLAUDE.md §9 déplacées le 18 déc. (train) » · geste : installer 5.703.0.
 - **19 déc. · Train 2 (`claude/train2-19dec`, ext. 5.706.0)** : 13 lots fusionnés après le train du 18 déc. (#2262 à #2274 et `messages-ordi-suite`) ; une seule version, 5.706.0, pour `repubchoix` (5.705 jamais servie) et `accordjetons` ; détail de chaque lot : sa ligne ci-dessous ou `historique-divers.md` (fin). Geste : installer la 5.706.0.
@@ -484,7 +485,6 @@ sans la fonction.
 - **18 déc. · Statuts d'Annonces, Ventes, Achats : UN composant (`src/natif/StatutsChoix.jsx`), une ligne de puces avec leurs nombres (B) au téléphone** ; A (segmenté + ⋯) et C (titre-menu) essayables par `vrm_statuts_forme`. `2026-12-18-statuts-maquettes.md`. Geste : aucun.
 - **18 déc. · Connexion en direction A « Encre »** : une colonne, UN plein à l'encre, Google en contour (`connexion-encre.css`) · `2026-12-18-inscription-connexion.md` §5
 - **18 déc. · Identité des sites A « Enseigne » : Annonces et Achats en photos** (3 dernières lues, « — » + « Touche pour relire » si pas su) · `2026-12-18-identite-sites.md`
-- **18 déc. · Republier : le choix au lancement (ext. 5.705 `repubchoix`)** : « Automatique » = UN toucher parmi trois — tout de suite (en ligne après 45–75 s au hasard), brouillon puis en ligne (SON délai), laisser en brouillon (ancienne supprimée, rien en ligne) ; chacun par SA confirmation, l'ordre jamais inversé, dernier choix retenu ; l'ancien « en ligne → brouillon, tu valides » n'est plus proposé · `2026-12-18-republier-choix.md` · geste : installer 5.705.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
