@@ -6,10 +6,11 @@
 // point, horaires, date limite, code et QR) à UN toucher sous « Détails ». Inconnu : « Point pas encore connu » et UN geste,
 // seulement si l'extension sait lire le point depuis cette page ; « pas su » (lecture en cours ou ratée) : « — ».
 // Props : d (destination, `undefined` = en cours, `null` = pas su), geste, itineraire (lien), Icon, logo (élément), compact.
-import { nomDuPoint, estUneRue, nomTransporteurPoint } from '../achats/pointVerifie.js';   // (19 déc.) le nom vérifié
+import { nomDuPoint, estUneRue } from '../achats/pointVerifie.js';   // (19 déc.) le nom vérifié
 import React, { useState } from 'react';
 import { tr } from '../i18n/index.js';
 import './arrive-a.css';
+import { cleTransporteur, nomDuTransporteur } from '../transporteursVisuels.js';   // (19 déc.) la même règle que Ventes (#2292)
 
 const ICONE = { relais: 'shop', consigne: 'box', domicile: 'home' };
 // Un nom ou une adresse écrits TOUT EN MAJUSCULES (e-mails des transporteurs) se lisent en casse de titre — l'affichage seulement,
@@ -53,7 +54,7 @@ export function ArriveA({ d, geste = null, Icon = null, logo = null, nomTranspor
   // (19 déc.) Le NOM montré passe la vérification du point (src/achats/pointVerifie.js) : une rue n'est jamais un titre — elle
   // passe en deuxième ligne, le titre devient « Point <transporteur> · <ville> ». À domicile : « À ton adresse », rien d'autre.
   const domicile = d.sorte === 'domicile';
-  const nomTr = nomTransporteur || nomTransporteurPoint(d.transporteur) || d.transporteur || '';
+  const nomTr = nomTransporteur || nomDuTransporteur(cleTransporteur(d.transporteur)) || d.transporteur || '';
   const nv = domicile ? null : nomDuPoint([{ source: d.source || 'vinted', nom: d.nom || '', adresse: d.adresse || '', ville: d.ville || '', cp: d.cp || '' }],
     { transporteur: d.transporteur || '', nomTransporteur: () => nomTr, ville: d.ville || '', motPoint: (tn) => tr(tn ? 'retraits.point.repliT' : 'retraits.point.repli', { t: tn }) });
   const nomVu = domicile ? tr('aa.domicile') : (nv && nv.titre) || casseLisible(d.nom);

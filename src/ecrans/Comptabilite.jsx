@@ -172,7 +172,7 @@ import { stockageCoffre, lireCoffre, ecrireCoffre, CLE_CODES } from '../coffreHo
 import { jetonsStream } from '../modeStream.js';
 import { ID_SECTION_COLIS } from '../colisPlace.js';
 import PastilleTransporteur, { LogoTransporteur, LogoInconnu, BadgeTransporteur } from '../PastilleTransporteur.jsx';
-import { transporteurDuColis, cleStatTransporteur, cleTransporteur } from '../transporteursVisuels.js';
+import { transporteurDuColis, cleStatTransporteur, cleTransporteur, nomDuTransporteur } from '../transporteursVisuels.js';
 import { quandEnvoye, rangerEnvoyes, filtresTransporteurs, filtrerEnvoyes, nomEnvoye, INCONNU as TRANSP_INCONNU, raisonInconnu, compterRaisons, libelleTransp, transporteurDeLigne, transporteurParTx, txDeLigne, tuilesTransporteursConnus, pourquoiSansTransporteur, resumePasLus } from '../colisEnvoyes.js';
 import { ordreRecent, nbSansDate, debutSansDate, quandCommandeVinted, quandLeboncoin, quandEbay, quandVestiaire, quandColisAEnvoyer, ordreRecentPoints } from '../ordreRecent.js';
 import { venteDuColis, aPhotoCarton, photoCartonDe } from '../photoCarton.js';
@@ -10167,7 +10167,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (19 déc.) Les sources INDÉPENDANTES du point d'un colis, par SON n° de suivi seulement (§5) : ce que le transporteur écrit du
   // point (`lieuNom`, rue, code postal, ville, identifiant) — croisé avec l'e-mail par `verifierTitrePoint` (src/relaisColis.js).
   // Le titre d'un point vérifié (jamais une rue), le repli dans la langue choisie (« Point Mondial Relay · Betton »).
-  const verifierTitreEcran = (x) => verifierTitrePoint(x, { motPoint: (tn) => tr(tn ? 'retraits.point.repliT' : 'retraits.point.repli', { t: tn }) });
+  const verifierTitreEcran = (x) => verifierTitrePoint(x, { nomTransporteur: (k) => nomDuTransporteur(cleTransporteur(k)) /* (19 déc.) la règle de transporteursVisuels.js, la même que Ventes (#2292) */, motPoint: (tn) => tr(tn ? 'retraits.point.repliT' : 'retraits.point.repli', { t: tn }) });
   const sourcesPointDe = (x) => {
     const k = x ? normaliserSuivi(x.suivi || x.tracking || '') : '';
     const t = k && transpMap ? transpMap.get(k) : null;
