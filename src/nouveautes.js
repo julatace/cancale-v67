@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (19 déc., relances-offres, ext. 5.713 `relancesregles`) Julien : « la relance pour une personne à qui on a fait une offre […] et qui n'a pas acheté ».
+  { id: 'relances-regles', date: '2026-12-19', titre: 'Règles de relance prêtes', phrase: 'Offre sans achat, merci, évaluation, « dispo ? ».', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (18 déc., republier-choix, ext. 5.705 `repubchoix`) Julien : « demander si elle veut que VRM publie tout de suite ou […] brouillon ».
   { id: 'republier-choix', date: '2026-12-18', titre: 'Republier : tout de suite ou brouillon', phrase: 'Un toucher : en ligne vite, après ton délai, ou brouillon.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (18 déc., ebay-direct-defaut) Julien : « Active les notifications eBay en temps réel » — allumé par défaut, éteignable.

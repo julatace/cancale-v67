@@ -130,6 +130,8 @@ Chaque refus a une raison technique ou une décision de Julien. Détail complet 
 | **Agir depuis l'app** | ⚠️ 24 nov. : « tout faire si l’extension est connectée, sinon on voit sans agir ». Porte `peutAgir` (`src/agir/`) : extension connectée à CE compte VRM, CE compte vendeur dans un onglet (ici ou son ordinateur allumé), à jour, ni dépassée ni arrêtée ; « pas su » ⇒ lecture seule. Bouton éteint visible + raison, rien n'envoyé. 28 nov. : accepter (confirmé), contre-offre (plancher sauf SA case + confirmation), envoyer — `src/agir/Agir.jsx` ; sinon le panneau sur CETTE conversation (`audit-actions-app` §M). |
 | **Organisation** | Retirée du menu le 29 oct. (inutilisée) ; l'écran reste joignable par Réglages → Stock et rangement → Organisation. |
 
+| **Évaluer l'acheteur, relances prédéfinies** | ⚠️ 19 déc. (Julien : « quand il y a une vente finalisée, peut-être faire une évaluation ») : le refus du 11 oct. visait une CARTE DE RAPPEL ; VRM laisse maintenant l'évaluation lui-même — règle « avis », éteinte par défaut, vente PROUVÉE finalisée, une par vente, sur SON toucher ou automatique. Même écran : offre sans achat, merci après l'argent reçu (jamais si SA facture est partie), « toujours disponible ? » (`2026-12-19-relances-offres.md`). |
+
 **Refusé par Julien le 28 nov.** (rien d'implémenté) : Depop, Grailed, Wallapop, Wethenew ; hausse de prix auto sur favoris ; vente sur StockX.
 
 **Refusé par Julien le 11 octobre (son choix) — ne pas reproposer** : « imprimer la
@@ -477,6 +479,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **19 déc. · Règles de relance prédéfinies (ext. 5.713)** : offre sans achat (24 h), merci après l'argent reçu (pas si SA facture est partie), évaluation, « toujours disponible ? », une fois chacune, prouvé sinon rien ; un écran des règles dans le panneau · `2026-12-19-relances-offres.md` · geste : installer 5.713, cocher ses règles.
 - **19 déc. · Train 2 (`claude/train2-19dec`, ext. 5.706.0)** : 13 lots fusionnés après le train du 18 déc. (#2262 à #2274 et `messages-ordi-suite`) ; une seule version, 5.706.0, pour `repubchoix` (5.705 jamais servie) et `accordjetons` ; détail de chaque lot : sa ligne ci-dessous ou `historique-divers.md` (fin). Geste : installer la 5.706.0.
 - **18 déc. · Communauté : palmarès par critère (ventes, vendu, paniers, achats, dépensé) × jour/semaine/mois/année, montants SEULEMENT après « Partager mes montants » (défaut non) ; groupe créé animé ; une notification par demande Discord, sans pseudo** (brouillon 068, PAS appliqué, indépendant de 066/067). `2026-12-18-communaute-suite.md`. Geste : coller 068.
 - **18 déc. · Statuts d'Annonces, Ventes, Achats : UN composant (`src/natif/StatutsChoix.jsx`), une ligne de puces avec leurs nombres (B) au téléphone** ; A (segmenté + ⋯) et C (titre-menu) essayables par `vrm_statuts_forme`. `2026-12-18-statuts-maquettes.md`. Geste : aucun.
