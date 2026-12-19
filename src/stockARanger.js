@@ -14,7 +14,9 @@
 // par la PHOTO EXACTE — `unParArticle`, jamais le titre), un retour ou un article « remis » qui n'est ni en ligne ni préparé
 // (avant le 19 déc. ils étaient comptés : Julien veut « que » ces deux états).
 // « PAS SU » ne vaut pas 0 : sans lecture des annonces actuelles (`su` faux), `n` est null et la liste vide (l'écran dit « — »
-// et sa raison) ; une lecture qui manque (`auMoins`) fait dire « au moins N ».
+// et sa raison) ; une lecture qui manque (`auMoins`) fait dire « au moins N ». Une lecture d'annonces qui MANQUE (`lectureManque` :
+// un compte, un site pas lu) ⇒ une fiche « à poster » ne se juge pas (elle est peut-être déjà postée là) : elle n'est pas comptée.
+// « Au moins 0 » ne se dit jamais : c'est « pas su ».
 // Module PUR : src/ecrans/Stock.jsx (l'écran, le téléphone et l'ordinateur) l'appelle ; scripts/bancs/stock-a-ranger.cjs le juge
 // sur le vrai rendu. Aucun N° n'est écrit, changé ni proposé ici (§5).
 import { unParArticle } from './stockRegles.js';
@@ -32,14 +34,15 @@ export function groupeARanger(f, { filtreActif = false } = {}) {
 // fiches : les fiches du Stock ; su / auMoins : la lecture des annonces actuelles ; posee(f) : l'article a une case ;
 // estVendu(f) : vente prouvée ; correspond(f) : le filtre sites/comptes ; cle : `cleNum` ; clePhoto : la clé de FICHIER exacte.
 // Rend { su, n, auMoins, liste, groupes: { enligne, masquee, aposter } } — chaque élément de `liste` porte `groupeARanger`.
-export function regleARanger({ fiches, su, auMoins = false, posee = () => false, estVendu = () => false, correspond = () => true, filtreActif = false, cle, clePhoto } = {}) {
+export function regleARanger({ fiches, su, auMoins = false, lectureManque = false, posee = () => false, estVendu = () => false, correspond = () => true, filtreActif = false, cle, clePhoto } = {}) {
   const vide = { enligne: [], masquee: [], aposter: [] };
   if (!su) return { su: false, n: null, auMoins: false, liste: [], groupes: vide };
   const candidates = (Array.isArray(fiches) ? fiches : [])
     .map((f) => [f, groupeARanger(f, { filtreActif })])
-    .filter(([f, g]) => g && !estVendu(f) && correspond(f))
+    .filter(([f, g]) => g && !(g === 'aposter' && lectureManque) && !estVendu(f) && correspond(f))
     .map(([f, g]) => ({ ...f, groupeARanger: g }));
   const liste = unParArticle(candidates, { cle, clePhoto, estRangee: posee });
+  if (!liste.length && (auMoins || lectureManque)) return { su: false, n: null, auMoins: false, liste: [], groupes: vide };
   const groupes = { enligne: [], masquee: [], aposter: [] };
   for (const f of liste) groupes[f.groupeARanger].push(f);
   return { su: true, n: liste.length, auMoins: !!auMoins, liste, groupes };

@@ -477,12 +477,12 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **19 déc. · Stock « À ranger » = en ligne, masquées par Vinted, fiches à poster — rien d'autre** (sa demande ; retours et « remises » ni en ligne ni préparés n'y sont plus ; annonces pas lues ⇒ « — ») : règle unique `src/stockARanger.js`, trois groupes téléphone et ordinateur · `docs/passation/2026-12-19-stock-a-ranger.md` · banc `stock-a-ranger` · geste : aucun.
 - **19 déc. · Train 2 (`claude/train2-19dec`, ext. 5.706.0)** : 13 lots fusionnés après le train du 18 déc. (#2262 à #2274 et `messages-ordi-suite`) ; une seule version, 5.706.0, pour `repubchoix` (5.705 jamais servie) et `accordjetons` ; détail de chaque lot : sa ligne ci-dessous ou `historique-divers.md` (fin). Geste : installer la 5.706.0.
 - **18 déc. · Communauté : palmarès par critère (ventes, vendu, paniers, achats, dépensé) × jour/semaine/mois/année, montants SEULEMENT après « Partager mes montants » (défaut non) ; groupe créé animé ; une notification par demande Discord, sans pseudo** (brouillon 068, PAS appliqué, indépendant de 066/067). `2026-12-18-communaute-suite.md`. Geste : coller 068.
 - **18 déc. · Statuts d'Annonces, Ventes, Achats : UN composant (`src/natif/StatutsChoix.jsx`), une ligne de puces avec leurs nombres (B) au téléphone** ; A (segmenté + ⋯) et C (titre-menu) essayables par `vrm_statuts_forme`. `2026-12-18-statuts-maquettes.md`. Geste : aucun.
 - **18 déc. · Connexion en direction A « Encre »** : une colonne, UN plein à l'encre, Google en contour (`connexion-encre.css`) · `2026-12-18-inscription-connexion.md` §5
 - **18 déc. · Identité des sites A « Enseigne » : Annonces et Achats en photos** (3 dernières lues, « — » + « Touche pour relire » si pas su) · `2026-12-18-identite-sites.md`
-- **18 déc. · Republier : le choix au lancement (ext. 5.705 `repubchoix`)** : « Automatique » = UN toucher parmi trois — tout de suite (en ligne après 45–75 s au hasard), brouillon puis en ligne (SON délai), laisser en brouillon (ancienne supprimée, rien en ligne) ; chacun par SA confirmation, l'ordre jamais inversé, dernier choix retenu ; l'ancien « en ligne → brouillon, tu valides » n'est plus proposé · `2026-12-18-republier-choix.md` · geste : installer 5.705.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

@@ -668,7 +668,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // ⚠️ (19 déc., Julien : « que les articles qui sont en ligne, ou qui sont en fiche de préparation avant d'être postés ») LA règle
   // unique `regleARanger` (src/stockARanger.js) : en ligne, masquée par Vinted, fiche préparée « à poster » — rien d'autre (un retour
   // ou un article remis qui n'est ni en ligne ni préparé n'y est plus) ; lecture pas faite ⇒ `n` null (« — »), jamais 0.
-  const regleAR = regleARanger({ fiches: fiches.slice().sort((a, b) => triNum(a.numero, b.numero)), su: !!(aa && aa.su), auMoins: !!(aa && aa.auMoins),
+  const regleAR = regleARanger({ fiches: fiches.slice().sort((a, b) => triNum(a.numero, b.numero)), su: !!(aa && aa.su), auMoins: !!(aa && aa.auMoins), lectureManque: !!(aa && aa.manque.length),
     posee, estVendu, correspond: correspondFiltre, filtreActif, cle: cleNum, clePhoto: photoKeyStock });
   const aRanger = regleAR.liste
     .map((f) => ({ ...f, aussi: [...new Set([...((ficheParCle[cleNum(f.numero)] || {}).aussi || []), ...(f.aussi || [])])] }));

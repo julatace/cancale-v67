@@ -128,7 +128,7 @@ const CLES_NUM = ['vinted_annonce_numeros', 'vinted_used_numeros', 'vrm_num_doub
 const lireGroupes = (pg) => pg.evaluate(() => {
   const g = {}; document.querySelectorAll('[data-ar-groupe]').forEach((e) => { g[e.getAttribute('data-ar-groupe')] = Number(e.getAttribute('data-ar-groupe-n')); });
   const lignes = [...document.querySelectorAll('[data-ar-ligne]')].map((e) => e.getAttribute('data-ar-ligne'));
-  const phrases = [...document.querySelectorAll('.v4st-ar-ligne, [data-ar-groupe] .n-groupe-pied, [data-ar-groupe] [class*="pied"]')].map((e) => e.textContent.trim()).filter(Boolean);
+  const phrases = [...document.querySelectorAll('.v4st-ar-ligne, [data-ar-groupe] .sm-ar-sous')].map((e) => e.textContent.trim()).filter(Boolean);
   const pq = document.querySelector('[data-ar-pourquoi]');
   return { g, lignes, phrases, pourquoi: !!pq, ouvert: pq ? pq.open : null };
 });

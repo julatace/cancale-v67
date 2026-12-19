@@ -1015,7 +1015,7 @@ export default function StockV2({ s }) {
         {nonRangees.length ? (
           <div className="sm-ar" data-sr-groupe="aranger" data-sm-a-ranger={nonRangees.length} data-ar="" data-ar-n={String(nonRangees.length)}>
             {['enligne', 'masquee', 'aposter'].map((g) => { const L = aRangerVus.filter((l) => l.groupe === g); const nT = nonRangees.filter((l) => l.groupe === g).length; if (!nT) return null; return (
-              <Groupe key={g} titre={tr('ar.g.' + g, { n: nombre(nT) })} pied={tr('ar.l.' + g)} action={g === nonRangees[0].groupe ? imprimer : null} attrs={{ 'data-ar-groupe': g, 'data-ar-groupe-n': String(nT) }}>
+              <Groupe key={g} titre={<>{tr('ar.g.' + g, { n: nombre(nT) })}<span className="sm-ar-sous">{tr('ar.l.' + g)}</span></>} action={g === nonRangees[0].groupe ? imprimer : null} attrs={{ 'data-ar-groupe': g, 'data-ar-groupe-n': String(nT) }}>
                 {L.map(ligneARanger)}
                 {L.map(dansFiche)}
               </Groupe>); })}
@@ -1090,7 +1090,7 @@ export default function StockV2({ s }) {
         {/* LE geste de l'écran, compact sur la ligne du titre (comme Annonces) : visible au premier écran, même à 375 px
             en « Très grand », sans repousser la liste ; il reste posé pendant la séance (rien ne bouge sous la feuille). */}
         {nPlein ? <Bouton variante="teinte" icone={<Icon name="box" size={18}/>} attrs={{ 'data-sr-lancer': nPlein, 'aria-label': tr('sr.lancer', { n: nPlein, mot: nPlein > 1 ? mots.noms : mots.nom }) }}
-          onClick={() => lancer(aRangerCles)}>{chercheVide && !litStock && nonRangees.length === nPlein ? tr('sm.ranger') : tr('sr.lancerCourt', { n: nPlein })}</Bouton> : null}
+          onClick={() => lancer(aRangerCles)}>{tr('sr.lancerCourt', { n: nombre(nPlein) })}</Bouton> : null}
         <BoutonIcone libelle={tr('stp.aide.ouvrir')} icone={<Icon name="help" size={22}/>} onClick={() => setAide(true)} attrs={{ 'data-stp-aide-ouvrir': '' }}/>
         <BoutonIcone libelle={tr('sr.menu.ouvrir')} icone={<Icon name="more" size={22}/>} onClick={() => setPlus(true)} attrs={{ 'data-sr-plus-ouvrir': '', 'data-sr-etats': s.etats.length || undefined }}/>
         </span>
