@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'histoire-sans-identifiants': {
+    en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
+    es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],
+    it: ['Storia: la fonte a parole', '«Il tuo annuncio», «il tuo ordine»; i numeri restano nel fumetto.'],
+    de: ['Verlauf: die Quelle in Worten', '„Deine Anzeige“, „deine Bestellung“; die Nummern bleiben im Tooltip.'],
+  },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],
     es: ['Estados en una línea, igual en todas partes', 'Anuncios, Ventas y Compras: cada estado con su número.'],
