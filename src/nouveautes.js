@@ -41,6 +41,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (18 déc., communaute-discord) Julien : « veux-tu m'ajouter sur Discord ? » remplace les messages entre vendeurs.
+  // (18 déc., communaute-suite) Palmarès par critère (ventes, vendu, paniers, achats, dépense), groupe créé animé.
+  { id: 'communaute-palmares', date: '2026-12-18', titre: 'Communauté : six palmarès', phrase: 'Ventes, vendu, achats, paniers moyens. Montants si tu partages.', tab: 'communaute', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-pm-criteres]' },
+  { id: 'communaute-demande-discord', date: '2026-12-18', titre: 'Communauté : m’ajouter sur Discord ?', phrase: 'Une question, Oui ou Non, puis Discord. Plus de messages.', tab: 'communaute', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-dd-carte]' },
   // (17 déc., securite-serveur, S3-2) Réglages → Widget iPhone : renouveler la clé de l'adresse.
   { id: 'widget-nouvelle-cle', date: '2026-12-17', titre: 'Widget iPhone : nouvelle clé', phrase: 'L’ancienne adresse cesse, recolle la nouvelle.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., anneau-delai) Julien : « la date limite de retrait comme ça » (capture) — le délai en anneau, à retirer et à envoyer.
