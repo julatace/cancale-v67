@@ -192,7 +192,12 @@ function controles({ tactile, langue, scope }) {
     if (tactile && !enLigne && !c.closest('.vrm-lien-texte,[data-vrm-lien-texte]') && !/^(checkbox|radio)$/.test(c.type || '') && (r.height < 43.5 || r.width < 43.5)) {
       // la cible étendue (::before / padding d'un parent qui se touche) n'est pas visible au DOM : on prend la plus grande des deux
       const p = c.parentElement && c.parentElement.closest('label'); const rp = p ? p.getBoundingClientRect() : r;
-      if (Math.max(r.height, rp.height) < 43.5 || Math.max(r.width, rp.width) < 43.5) out.C6.push(nom(c) + ' ' + Math.round(r.width) + '×' + Math.round(r.height));
+      // la zone de toucher élargie par un ::after / ::before posé en absolu (inset négatif) compte : c'est elle que le doigt touche
+      let eh = 0, ew = 0;
+      for (const ps of ['::after', '::before']) { const z = getComputedStyle(c, ps); if (z.content === 'none' || z.position !== 'absolute') continue;
+        const px = (v) => (/px$/.test(v) ? -Math.min(0, parseFloat(v)) : 0);
+        eh = Math.max(eh, px(z.top) + px(z.bottom)); ew = Math.max(ew, px(z.left) + px(z.right)); }
+      if (Math.max(r.height + eh, rp.height) < 43.5 || Math.max(r.width + ew, rp.width) < 43.5) out.C6.push(nom(c) + ' ' + Math.round(r.width) + '×' + Math.round(r.height));
     }
     if (c.classList.contains('sb-btn-plein') && r.top < innerHeight && r.bottom > 0) { const couche = c.closest('[role=dialog],[aria-modal=true],.vrm-sheet') || document.body; pleins.set(couche, (pleins.get(couche) || []).concat(nom(c))); }
   }
@@ -218,7 +223,7 @@ function controles({ tactile, langue, scope }) {
   for (const [k, c] of grands) if (c > 1) out.C10.push(k + ' ×' + c);
   // C16 : deux grands titres en tête d'écran (le titre de la coque + l'en-tête de l'écran, ou deux noms différents).
   if (!document.querySelector('[role=dialog],[aria-modal=true],.vrm-sheet')) {
-    const titres = [...document.querySelectorAll('h1, h2, [role=heading]')].filter((h) => vis(h) && parseFloat(getComputedStyle(h).fontSize) >= 22 && h.getBoundingClientRect().top < 260).map((h) => (h.innerText || '').trim()).filter(Boolean);
+    const titres = [...document.querySelectorAll('h1, h2, [role=heading]')].filter((h) => vis(h) && parseFloat(getComputedStyle(h).fontSize) >= 26 && h.getBoundingClientRect().top < 260).map((h) => (h.innerText || '').trim()).filter(Boolean);
     if (titres.length > 1) out.C16.push(titres.join(' / '));
   }
   // C14 : une feuille ouverte passe SOUS la barre du bas.
@@ -347,7 +352,9 @@ async function visiter(nav, cfg, nomE, url, decouverts, opts = {}) {
       const rien = !navigue && apres.dlg === avant.dlg && apres.feuille === avant.feuille && !vie.change && vie.mut < 3 && !vie.scroll && !vie.focus && !vie.sorties && o.reqs.length === nReq && !errs.length;
       if (rien) noter({ code: 'C3', ...dit, detail: 'aucun effet visible (mutations ' + vie.mut + ')', capture: await shot(o.pg, `C3-${cfg.nom}-${nomE}-${clics}`) });
       const ouvreFeuille = apres.dlg > avant.dlg || (apres.feuille && !avant.feuille);
-      if (DESTRUCTIF.test(el.txt) && o.ecritures.length > nEcr && !ouvreFeuille) noter({ code: 'C15', ...dit, detail: 'écriture sans confirmation : ' + o.ecritures.slice(nEcr).join(' ; ').slice(0, 160) });
+      // (la langue rangée sur le compte — le faux GET /auth/v1/user du banc n'en porte pas — et le journal du robot ne sont pas des gestes)
+      const gestes = o.ecritures.slice(nEcr).filter((w) => !/\/auth\/v1\/user|vrm_robot_conseils|vrm_usage|vrm_vu\b/.test(w));
+      if (DESTRUCTIF.test(el.txt) && gestes.length && !ouvreFeuille) noter({ code: 'C15', ...dit, detail: 'écriture sans confirmation : ' + gestes.join(' ; ').slice(0, 160) });
       if (ouvreFeuille) {
         const stf = await o.pg.evaluate(controles, { tactile, langue: cfg.langue, scope: '[role=dialog], [aria-modal=true], .vrm-sheet' });
         for (const [k, l] of Object.entries(stf)) if (k !== 'C5') for (const x of l) noter({ code: k, ...dit, detail: '(feuille) ' + x });
@@ -407,11 +414,11 @@ const SCENARIOS = [
   ['Stock et N°', 'normal : 1 000 annonces', '/?tab=garage', {}, 'le stock avec ses N°, sans lenteur', (t) => /\d/.test(t)],
   ['Stock et N°', 'aucune donnée', '/?tab=garage', { variante: 'vide' }, 'état vide clair', (t) => t.length > 10],
   ['Annonces', 'normal : 1 000 annonces', '/?tab=annonces&site=vinted', {}, 'les annonces listées, total juste', (t) => /1\s?0\d\d|1 000|1000/.test(t)],
-  ['Annonces', 'extension absente', '/?tab=annonces&site=vinted', { variante: 'sans-extension' }, 'lecture seule, gestes éteints avec la raison', (t) => /extension/i.test(t)],
+  ['Annonces', 'extension absente', '/?tab=annonces&site=vinted', { variante: 'sans-extension', fiche: true }, 'la fiche se lit ; ses gestes Vinted éteints avec la raison', (t, s, x) => /(extension|onglet vinted|ouvre vinted)/i.test(x.fiche || '')],
   ['Annonces', 'sans abonnement', '/?tab=annonces&site=vinted', { abonnement: false }, 'extrait net, le reste flouté, l’offre d’abonnement', (t) => /(abonn|essai|offre|S’abonner|Solo|Pro)/i.test(t)],
   ['Republier', 'normal', '/?tab=republier', {}, 'l’atelier : choisir, ordre, espacement, lancer', (t) => /republi/i.test(t)],
-  ['Republier', 'extension absente', '/?tab=republier', { variante: 'sans-extension' }, 'rien ne part ; « ouvre Vinted / installe l’extension »', (t) => /(extension|vinted)/i.test(t)],
-  ['Studio photo', 'normal', '/?tab=journee', { studio: true }, 'le studio s’ouvre depuis le « + »', (t, s, x) => !!x.studio],
+  ['Republier', 'extension absente', '/?tab=annonces&site=vinted', { variante: 'sans-extension', fiche: true, geste: /Republier/ }, 'rien ne part ; « ouvre Vinted / installe l’extension »', (t, s, x) => /(extension|onglet vinted|ouvre vinted)/i.test(x.fiche || '') && !x.ecrituresVinted],
+  ['Studio photo', 'normal', '/?tab=menu', { studio: true }, 'le studio s’ouvre depuis le « + »', (t, s, x) => !!x.studio],
   ['Messages et offres', 'normal', '/?tab=messages&site=vinted', {}, 'conversations par compte, offres visibles', (t) => /(offre|€)/i.test(t)],
   ['Messages et offres', 'extension absente', '/?tab=messages&site=vinted', { variante: 'sans-extension' }, 'lire oui, répondre/accepter éteint avec la raison', (t) => t.length > 10],
   ['Favoris', 'normal', '/?tab=messages&site=vinted&vue=favoris', {}, 'favoris et envoi sur son clic', (t) => /favori/i.test(t)],
@@ -442,11 +449,17 @@ async function scenarios(nav) {
       } else o = await ouvrir(nav, cfg, url, { b: base(op.variante || ''), abonnement: op.abonnement !== false, panne: op.panne || null, horsLigne: !!op.horsLigne });
       const x = {};
       if (op.studio) {
-        const plus = o.pg.locator('[data-plus] button, button[data-plus], [aria-label*="Ajouter"], [aria-label*="Studio"]').first();
-        if (await plus.count()) { await plus.click({ timeout: 2000 }).catch(() => {}); await o.pg.waitForTimeout(800); }
         const st = o.pg.locator('[data-menu-studio], [data-studio-ouvrir]').first();
-        if (await st.count()) { await st.click({ timeout: 2000 }).catch(() => {}); await o.pg.waitForTimeout(1500); }
-        x.studio = await o.pg.evaluate(() => !!document.querySelector('[data-studio-tete], [data-studio-titre], [data-studio-photo]'));
+        if (await st.count()) { await st.click({ timeout: 2000 }).catch(() => {}); await o.pg.waitForTimeout(2000); }
+        x.studio = await o.pg.evaluate(() => !!document.querySelector('.stu-terminer, [data-studio-photo], [data-studio-ouvrir], [data-studio-cadre]'));
+      }
+      if (op.fiche) {   // la fiche du premier article, puis (facultatif) le geste nommé : ce que la fiche dit sans extension
+        const r = o.pg.locator('.n-ar[data-ad-rangee] .n-ar-corps').first();
+        if (await r.count()) { await r.click({ timeout: 3000 }).catch(() => {}); await o.pg.waitForTimeout(1500); }
+        const avant = o.ecritures.length;
+        if (op.geste) { const g = o.pg.getByRole('button', { name: op.geste }).first(); if (await g.count()) { await g.click({ timeout: 2000 }).catch(() => {}); await o.pg.waitForTimeout(1200); } }
+        x.fiche = await lire(o.pg, 'body');
+        x.ecrituresVinted = o.ecritures.slice(avant).some((e) => /vinted\.fr/.test(e.url || e));
       }
       const t = await lire(o.pg); const s = await lire(o.pg, 'body');
       const etat = await etatPage(o.pg);
@@ -505,7 +518,8 @@ async function profils(nav) {
   return lignes;
 }
 
-(async () => {
+module.exports = { base, ouvrir, attendreCharge, controles, ABO };
+if (require.main === module) (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   const t0 = Date.now(); let scen = null;

@@ -959,7 +959,10 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
       max-width: none !important; flex: 0 0 var(--n-v3-photo-liste) !important; border-radius: var(--n-v3-photo-liste-r) !important; }
     html:root:root:root:root body .vrm-main .n-v4a-liste :is(.n-ar-corps, .n-ar-os) { height: 76px !important; padding-top: 10px !important; padding-bottom: 10px !important; }
     html:root:root:root:root body .vrm-main [data-ad-v4]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-corps {
-      grid-template-columns: calc(var(--n-v3-photo-liste) + 12px) minmax(0, 1fr) auto !important; }
+      grid-template-columns: calc(var(--n-v3-photo-liste) + 12px) minmax(0, 1fr) auto !important;
+      /* (19 déc., clic-partout) la grille se centre dans ses 76 px SANS les 10 px dessus/dessous : un titre sur deux lignes
+         (40) + la ligne d'infos (20) + 3 ne tiennent pas dans 56 — les infos montaient sur le titre (« Salomon Samba OG · 36 ») */
+      padding-top: 0 !important; padding-bottom: 0 !important; }
   }
   html:root:root:root:root body .n-v4-gros { font-weight: var(--n-v3-heros-graisse) !important; letter-spacing: var(--n-v3-heros-serre) !important; color: var(--n-v3-encre) !important; }
 }

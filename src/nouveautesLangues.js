@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'clic-partout-19dec': {
+    en: ['Statistics: an unread site shows “—”', 'Two-line titles stay clear; Solo with one account, no banner.'],
+    es: ['Estadísticas: un sitio no leído muestra «—»', 'Títulos en dos líneas nítidos; Solo con una cuenta, sin aviso.'],
+    it: ['Statistiche: un sito non letto mostra «—»', 'Titoli su due righe nitidi; Solo con un account, senza avviso.'],
+    de: ['Statistik: eine ungelesene Seite zeigt „—“', 'Zweizeilige Titel sauber; Solo mit einem Konto, ohne Hinweis.'],
+  },
   'aider-ameliorer': {
     en: ['Help improve VRM', 'The screens and buttons used, never your data. Turn it off in Settings.'],
     es: ['Ayudar a mejorar VRM', 'Las pantallas y botones usados, nunca tus datos. Se desactiva en Ajustes.'],

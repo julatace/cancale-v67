@@ -105,7 +105,7 @@ const barreLa = (x) => x.rendue && !x.hidden && x.display !== 'none' && x.visibi
               const R = (e) => e.getBoundingClientRect();
               const fs = f && f.firstElementChild ? R(f) : null;
               return { vu: vis(r), titre: t.textContent, th: R(t).height, tt: R(t).top, lh: parseFloat(getComputedStyle(t).lineHeight) || 20, rh: R(r).height,
-                pd: R(p).right, pt: R(p).top, fd: fs ? fs.right : null, fc: fs ? fs.top + fs.height / 2 : null, mc: m ? R(m).top + R(m).height / 2 : null };
+                pd: R(p).right, pt: R(p).top, fd: fs ? fs.right : null, fc: fs ? fs.top + fs.height / 2 : null, mc: m ? R(m).top + R(m).height / 2 : null, mt: m ? R(m).top : null, mb: m ? R(m).bottom : null, rb: R(r).bottom };
             });
           });
           if (!rg.some((x) => x.titre.startsWith('Adidas Handball'))) {   // la rangée du titre long : amenée à l'écran
@@ -122,6 +122,9 @@ const barreLa = (x) => x.rendue && !x.hidden && x.display !== 'none' && x.visibi
           dire(rg.length > 3 && etale(pd) <= 1 && etale(fd) <= 1, `L2 ${nom} : prix et cœur au même bord droit (écarts ${etale(pd).toFixed(1)} / ${etale(fd).toFixed(1)} px)`);
           const decal = rg.filter((x) => Math.abs(x.pt - x.tt) > 2 || (x.fc != null && x.mc != null && Math.abs(x.fc - x.mc) > 2));
           dire(rg.length > 3 && !decal.length, `L2 ${nom} : prix sur la ligne du titre, cœur sur la ligne d'infos (${decal.length} rangée(s) décalée(s))`);
+          // L3 (19 déc., clic-partout) — le titre sur deux lignes ne passe pas SOUS la ligne d'infos, et les infos restent dans la rangée
+          const chev = lu.filter((x) => (x.vu || x === long) && x.mt != null && (x.tt + x.th > x.mt + 0.5 || x.mb > x.rb + 0.5));
+          dire(!!long && !chev.length, `L3 ${nom} : titre et ligne d'infos ne se chevauchent pas (${chev.length} rangée(s)${chev[0] ? ' : « ' + chev[0].titre + ' » titre jusqu’à ' + Math.round(chev[0].tt + chev[0].th) + ', infos dès ' + Math.round(chev[0].mt) : ''})`);
         }
 
         // B2 / B3 — le focus dans un champ
