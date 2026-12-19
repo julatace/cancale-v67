@@ -41,7 +41,7 @@ const MUTATIONS = {
   regleEteinte: ['R', "    if (!R.regles[e.motif]) return res(false, 'regle-eteinte');", ''],
   plafondHeure: ['B', "    if (!Number.isFinite(lu.heure) || lu.heure >= max) return", "    if (false) return"],
   noteAvant: ['B', "  if (!(await relanceNoter(uid, ligne.tx, ligne.motif, at, ligne.eligible.rang))) return { pasParti: true, code: 'ecriture'", "  if (false) return { pasParti: true, code: 'ecriture'"],
-  doublonApresVente: ['B', "    if (relEnvoisDe((env[0] && env[0].env) || {}, a.tx, regMotif).length) {", "    if (false) {"],
+  // (le saut « déjà au registre » de l'après-vente est doublé par relanceNoter(…, 1) : E7c le tient, aucune mutation seule ne le fait rougir)
   factureApresVente: ['B', "if (fa.has(a.tx)) { await noterMemo('facture');", "if (false) { await noterMemo('facture');"],
   autoParRegle: ['B', "  const a = lu.lignes.find((x) => rlAutoPermis(x, R));", "  const a = lu.lignes.find((x) => x.eligible.ok);"],
 };
@@ -256,6 +256,12 @@ async function fond() {
   dit(replies(b, 9951).length === 1 && replies(b, 9952).length === 0, 'E7a l’après-vente envoie le merci ; SA facture partie ⇒ pas de merci', JSON.stringify(replies(b).map((x) => x.chemin)));
   await envoyer(b, [{ tx: '951', motif: 'merci' }]);
   dit(replies(b, 9951).length === 1, 'E7b le merci de l’après-vente compte comme LA règle « merci » : jamais deux');
+  // E7c — l'inverse : la règle « merci » est déjà partie (registre) ⇒ l'après-vente ne l'envoie pas une 2ᵉ fois.
+  const b2 = monde({ ventes: [vente(953)], txn: { 953: txnRow(450, 'Commande finalisée', 83) }, convs: { 9953: conv(9953, 953, 83, [fini(T0 - 5 * H)], 450) },
+    lignes: { ['vrm_relances_' + UID]: { envois: { 953: { merci: [T0 - 2 * H] } } } }, main: bleam({ regles: { merci: true } }, { msgFinalise: { actif: true, textes: ['Merci pour ta confiance !'] } }) });
+  await b2.ctx.chrome.storage.local.set({ vrmBleamMemo: { [UID]: { init: T0 - 10 * J, tx: { 953: { vente: T0 - 9 * J } } } } });
+  for (let i = 0; i < 3; i++) { await b2.ctx.apresVenteTick('banc'); await b2.ctx.chrome.storage.local.set({ vrmBleamProchain: {} }); }
+  dit(replies(b2, 9953).length === 0, 'E7c la règle « merci » déjà partie (registre) ⇒ l’après-vente n’en envoie pas un 2ᵉ', JSON.stringify(replies(b2).map((x) => x.chemin)));
 }
 
 function panneau() {
