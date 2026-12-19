@@ -300,7 +300,7 @@ import { listesDesSuivisVinted, liensContredits } from '../memeColis.js';
 import {sourcesDuColis,codeLuDeLigne,verdictCode,codesDesLignes,NOMS_SOURCES,texteVerifie} from '../sourcesRetrait.js';
 import { dateLocale } from '../formatsDate.js';
 import {achatParConversation, regrouperArrivees, temoinsDe, texteDuBrut} from '../../api/_lib/achat-arrive-relais.js';
-import {indexCodesSuivis, finParIdentite, fusionnerParCode, suivisLiesDuColis, reunirParIdentite, grouperParIdentite} from '../retraitPreuves.js';
+import {indexCodesSuivis, finParIdentite, fusionnerParCode, suivisLiesDuColis, reunirParIdentite, grouperParIdentite, memeColisDeuxNumeros, lieuReuni} from '../retraitPreuves.js';
 // ⟦← App.jsx #17⟧
 import { statutAVerifier } from '../statutAVerifier.js';
 import { garderSelonAnnules, nombreAnnules, FILTRE_ANNULES } from '../achatsAnnules.js';
@@ -5868,7 +5868,10 @@ const fusionLignesMemeSuivi = (m, s) => {
   // l'autre porte l'adresse plus complète (code postal, ville) : c'est elle qui gagne.
   const lp = cleanLieu(p.lieu), lq = cleanLieu(q.lieu);
   const lpA = { lieuNom: lp.nom, lieuAdresse: lp.adresse }, lqA = { lieuNom: lq.nom, lieuAdresse: lq.adresse };
-  const lieuF = lp.nom ? ((lq.nom && memePoint(lpA, lqA) && completudeLieu(lqA) > completudeLieu(lpA)) ? q.lieu : p.lieu) : (q.lieu || p.lieu);
+  const lieuF0 = lp.nom ? ((lq.nom && memePoint(lpA, lqA) && completudeLieu(lqA) > completudeLieu(lpA)) ? q.lieu : p.lieu) : (q.lieu || p.lieu);
+  // (19 déc.) Le MÊME colis décrit à moitié par chacun (le nom d'un côté, le code postal de l'autre, la même ligne
+  // d'adresse écrite des deux côtés) : les deux moitiés se complètent (src/retraitPreuves.js `lieuReuni`), une carte.
+  const lieuF = (lp.nom && lq.nom && !memePoint(lpA, lqA) && lieuReuni(p.lieu, q.lieu)) || lieuF0;
   // (10 nov., retraits irréprochables) Ce que CHAQUE ligne disait du code (source, émetteur, date) : la
   // carte dit d'où vient le code, « sûr » quand deux voix concordent, et un désaccord n'est jamais tranché
   // en silence (src/sourcesRetrait.js).
@@ -5880,8 +5883,11 @@ const fusionLignesMemeSuivi = (m, s) => {
   // (`conv`, une identité) que seule la moitié Vinted porte était perdue à la réunion (`...m` garde la ligne du transporteur) :
   // la ligne réunie ne trouvait plus son achat. Elle la garde — une seule conversation, jamais deux (désaccord ⇒ aucune).
   const convs = [...new Set([m.conv, s.conv].map((v) => String(v || '').trim()).filter(Boolean))];
+  // (19 déc.) Le nom de l'article que seule l'autre moitié porte (« <article> a été livré ») : la ligne réunie le garde.
+  const artTitle = m.artTitle || s.artTitle || null;
+  const suivisAutres = [...new Set([...(m.suivisAutres || []), ...(s.suivisAutres || []), s.suivi && s.suivi !== m.suivi ? s.suivi : ''].filter(Boolean))];
   return { ...m, lieu: lieuF || null, codesLus,
-    code: src.code || null, code2: src.code2 || (memeCode ? autre.code2 : null) || null,
+    code: src.code || null, ...(artTitle ? { artTitle } : {}), ...(suivisAutres.length ? { suivisAutres } : {}), code2: src.code2 || (memeCode ? autre.code2 : null) || null,
     qrB64: qrSrc.qrB64 || null, qrType: qrSrc.qrType || null, qrUrl: qrSrc.qrUrl || null, consigne: !!(m.consigne || s.consigne),
     limite: p.limite || q.limite || null, limiteAt: p.limiteAt || q.limiteAt || null, ...(clesMoities.length > 1 ? { clesMoities } : {}),
     conv: convs.length === 1 ? convs[0] : '' };
@@ -9766,7 +9772,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (garde.length !== emailList.length) emailList.splice(0, emailList.length, ...garde);
       // (5 nov.) …et PAR SON CODE DE RETRAIT (une identité, §5) : la moitié Vinted
       // « Utilise le code B12345 » et la consigne au même code sont un colis.
-      const parCode = fusionnerParCode(emailList, { codeDe: codeLigne, suiviDe: suiviDeLigne, score: scoreLigneRetrait, fusion: fusionLignesMemeSuivi });
+      // (19 déc., Julien : le même casier en deux cartes, les mêmes codes) Deux n° au même code sont UN
+      // colis quand le transporteur lit, pour CHACUN des deux n°, le MÊME identifiant de point (src/retraitPreuves.js
+      // `memeColisDeuxNumeros`) : la consigne Vinted Go (VGS…) et l'e-mail de Vinted (le n° Vinted) du même colis.
+      const pointIdDuN = (t) => { const k = suiviDeLigne(t); const tr = tpm && k ? tpm.get(k) : null; return (tr && tr.pointId) || ''; };
+      const parCode = fusionnerParCode(emailList, { codeDe: codeLigne, suiviDe: suiviDeLigne, score: scoreLigneRetrait, fusion: fusionLignesMemeSuivi,
+        numerosDuMemeColis: (a, b) => memeColisDeuxNumeros(a, b, { pointIdDe: pointIdDuN }) });
       if (parCode !== emailList) {
         for (const t of parCode) if (!cmdParColis.has(colisKey(t))) { const c = commandeDuColis(t); if (c) cmdParColis.set(colisKey(t), c); }
         emailList.splice(0, emailList.length, ...parCode);
@@ -21900,6 +21911,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (19 nov., retraits parfaits) CONSIGNE OU COMPTOIR (src/retraitSorte.js) : le lieu de CE colis, le drapeau de SON
     // e-mail, le libellé du transporteur de SON n° — jamais un autre colis. Le point s'en sert (deux endroits) et la ligne le dit.
     const libelleTranspDe = (k) => { try { const tr = k && tpmC && typeof tpmC.get === 'function' ? tpmC.get(normaliserSuivi(k)) : null; return (tr && tr.libelle) || ''; } catch (_) { return ''; } };
+    // (19 déc.) L'identifiant du point chez le transporteur, lu pour CE n° (`pointId`) : deux colis au même identifiant sont au
+    // même point (src/relaisColis.js `regrouperRelais`), quelle que soit l'écriture de leur lieu.
+    const pointIdDe = (k) => { try { const tr = k && tpmC && typeof tpmC.get === 'function' ? tpmC.get(normaliserSuivi(k)) : null; return (tr && tr.pointId) || ''; } catch (_) { return ''; } };
     for (const t of (pickupUnion.emailList || [])) {
       const a = achatDuColis(t, buysBase, indexSuivisAchats); const lu = lieuDeLigne(t, a); const eE = etatColisEmail(t, maintenant); const ej = eE.jours;
       const scE = sourcesCarte({ t, o: a || (pickupUnion.cmdParColis && pickupUnion.cmdParColis.get(colisKey(t))) || null }); const code = codeDesSources(scE, scE && scE.code && scE.code.desaccord ? '' : codeDeLigne(t));
@@ -21909,7 +21923,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const aa = (a || cmdN) ? null : (achatsAutres.get(suiviDeLigne(t)) || null);
       L.push({ cle: 'r:e:' + (suiviDeLigne(t) || t.id || t.cleLigne || colisKey(t) || ''), groupe: 'retirer', site: aa ? aa.site : 'vinted', achatAutre: aa, nom: nomAvecTaille(cmdN && cmdN.title ? cmdN.title : ((aa && aa.titre) || t.artTitle || (nomTr(t.carrier) ? `Colis ${nomTr(t.carrier)}` : 'Colis à retirer')), cmdN), photo: cmdN ? photoAchat(cmdN) : ((aa && aa.photo) || t.photo || null),
         etat: [lu.lieuNom || nomTr(t.carrier), dernierJour(ej) || (code ? code : (qrImage(t) ? 'QR code' : 'code pas encore lu'))].filter(Boolean).join(' · '), ambre: Number.isFinite(ej) && ej <= 1, ouvrir: true,
-        ...lu, limiteAt: t.limiteAt || '', lieuType: typeCasier(t.lieu), sorte: sorteRetrait({ lieu: t.lieu, nom: lu.lieuNom, type: typeCasier(t.lieu), consigne: t.consigne, libelleTransp: libelleTranspDe(suiviDeLigne(t)) }), transporteur: t.carrier || '', transp: transporteurColis(t.carrier, suiviDeLigne(t)), code, code2: codeRetrait(t.code2) || '', qr: !!qrImage(t) && !code && !(scE && scE.code && scE.code.desaccord), jours: Number.isFinite(ej) ? ej : null, tri: urgenceTri(eE), arrivee: arriveeLueRetrait({ t }), ...(lu.lieuNom ? {} : { sansLieu: sansLieuEmail(t) }), ...champsSources(scE), contenu: contenuCarte({ t, o: cmdN, autre: aa, site: aa ? aa.site : 'vinted' }), limite: limiteCarte({ t }), qrDispo: qrCarte({ t }), trajet: trajetCarte({ t }), src: { t } });
+        ...lu, limiteAt: t.limiteAt || '', lieuType: typeCasier(t.lieu), pointId: pointIdDe(suiviDeLigne(t)), sorte: sorteRetrait({ lieu: t.lieu, nom: lu.lieuNom, type: typeCasier(t.lieu), consigne: t.consigne, libelleTransp: libelleTranspDe(suiviDeLigne(t)) }), transporteur: t.carrier || '', transp: transporteurColis(t.carrier, suiviDeLigne(t)), code, code2: codeRetrait(t.code2) || '', qr: !!qrImage(t) && !code && !(scE && scE.code && scE.code.desaccord), jours: Number.isFinite(ej) ? ej : null, tri: urgenceTri(eE), arrivee: arriveeLueRetrait({ t }), ...(lu.lieuNom ? {} : { sansLieu: sansLieuEmail(t) }), ...champsSources(scE), contenu: contenuCarte({ t, o: cmdN, autre: aa, site: aa ? aa.site : 'vinted' }), limite: limiteCarte({ t }), qrDispo: qrCarte({ t }), trajet: trajetCarte({ t }), src: { t } });
     }
     // (14 nov., Vinted Go réacheminé) LE LIEU D'UN ACHAT VINTED SANS E-MAIL : celui de la conversation de SA commande,
     // confronté au suivi du transporteur du MÊME n° (son achat → son n° de suivi, une identité). Le plus RÉCENT prouvé
