@@ -127,7 +127,9 @@
   .n-mail-quoi { flex: 0 0 auto; display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; background: var(--n-carte-2); color: var(--n-encre-2); font: var(--n-t-legende); font-weight: 600; line-height: 20px; white-space: nowrap; }
   .n-mail-compris .n-mail-plaque { flex: 0 0 auto; display: flex; }
   .n-mail-essentiel { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .n-mail-geste { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--n-encre); }
+  /* (19 déc., clic-partout) Le geste (« bordereau prêt ») est un mot court qu'on lit : il ne cède plus, c'est l'essentiel (le texte de l'e-mail)
+     qui se coupe à sa place (« border… » à 1512 px). `max-width: 100%` : jamais plus large que sa ligne au téléphone. */
+  .n-mail-geste { flex: 0 0 auto; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--n-encre); }
   .n-mail-geste[data-ambre="1"] { color: var(--n-ambre); }
   .n-mail-ligne[data-boite-rien="1"] .n-mail-de .n-mail-sujet { color: var(--n-encre-2); }
   .n-mail-vignette { display: block; width: 44px; height: 44px; border-radius: 10px; overflow: hidden; background: var(--n-carte-2); align-self: center; }

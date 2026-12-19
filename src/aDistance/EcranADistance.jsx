@@ -440,7 +440,7 @@ function PageCompte({ compte, ordis, maintenant, envoyer, demanderAccepter, onRe
               <Groupe pied={lu(boite)} attrs={{ 'data-adist-boite': compte.id }}>
                 {boite === undefined ? <Attente forme="rangees" n={4}/> : boite === null ? <Rangee titre="—" sousTitre={tr('adist.messages.passu')}/>
                   : !boite.conversations.length ? <Rangee titre={tr('adist.messages.vide')} lignes={2}/>
-                  : boite.conversations.map((c) => <Rangee key={c.id} titre={c.qui || NOMS_SITES[site]} sousTitre={c.texte} valeur={c.at ? ilYa(c.at, maintenant) : ''} valeurForte={c.nonLu}
+                  : boite.conversations.map((c) => <Rangee key={c.id} titre={c.qui || NOMS_SITES[site]} lignes={2} sousTitre={c.texte} valeur={c.at ? ilYa(c.at, maintenant) : ''} valeurForte={c.nonLu}
                     ton={c.nonLu ? 'ambre' : 'neutre'} fin="chevron" onClick={() => setConv(c.id)} attrs={{ 'data-adist-conv': c.id, 'data-adist-non-lu': c.nonLu ? '1' : '0' }}/>)}
               </Groupe>
             ) : vue === 'annonces' ? (

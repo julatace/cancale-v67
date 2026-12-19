@@ -72,12 +72,16 @@ export function choixDe(x, plateforme) {
   const id = c && idCompteVendeur(plateforme, c.id);
   return id ? { id, prochainChangement: c.prochainChangement || null } : null;
 }
-// Les plateformes où un Solo doit encore choisir : Vinted comme avant (dès le Solo),
-// les autres seulement à partir de DEUX comptes (un seul compte vend forcément).
-export function plateformesAChoisir(x, autres) {
+// Les plateformes où un Solo doit encore choisir : seulement à partir de DEUX comptes sur
+// la plateforme (un seul compte vend forcément ; aucun compte, rien à choisir). (19 déc.,
+// clic-partout) Vinted suit la même règle : un vendeur Leboncoin seul ou à UN compte Vinted
+// ne se voit plus demander « choisis le compte qui vend » sur chaque écran. `nVinted` :
+// le nombre de comptes Vinted liés (non-nombre = pas su ⇒ demandé comme avant).
+export function plateformesAChoisir(x, autres, nVinted) {
   if (!x || x.plan !== 'solo') return [];
   const out = [];
-  if (!choixDe(x, 'vinted')) out.push('vinted');
+  const nV = Number.isFinite(nVinted) ? nVinted : 2;
+  if (nV >= 2 && !choixDe(x, 'vinted')) out.push('vinted');
   for (const p of PLATEFORMES_SOLO) { const l = autres && autres[p] && autres[p].comptes; if (Array.isArray(l) && l.length >= 2 && !choixDe(x, p)) out.push(p); }
   return out;
 }
@@ -247,7 +251,7 @@ export function BandeauCompteVendeur({ comptes, ventes, autres, enTete }) {
   React.useEffect(() => { const f = (e) => setOuvert((e && e.detail && e.detail.plateforme) || 'vinted'); window.addEventListener(EVT_QUEL_COMPTE, f); return () => window.removeEventListener(EVT_QUEL_COMPTE, f); }, []);
   const [sup, setSup] = React.useState(null);
   React.useEffect(() => { const f = (e) => setSup({ uid: (e && e.detail && e.detail.uid) || '' }); window.addEventListener(EVT_COMPTE_SUP, f); return () => window.removeEventListener(EVT_COMPTE_SUP, f); }, []);
-  const manque = plateformesAChoisir(x, autres);
+  const manque = plateformesAChoisir(x, autres, Array.isArray(comptes) ? comptes.length : null);
   const p = manque[0] || '';
   const nomP = NOMS_PLATEFORMES_SOLO[p] || '';
   const a = ouvert && ouvert !== 'vinted' ? (autres && autres[ouvert]) || { comptes: [], comptesDesVentes: null } : null;

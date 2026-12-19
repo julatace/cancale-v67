@@ -257,6 +257,7 @@ function useEbayTous() {
 import { enTeteSession, useProfilVendeur } from '../App.jsx';
 import { ouvrirFicheAcheteur } from '../crm/api.js';
 import ModelesReponse from '../crm/ModelesReponse.jsx';
+import { prendreSiteMessages, leverSiteMessages, sitesMontresMessages, EVT_SITE_MESSAGES } from '../messagesSiteLien.js';   // (19 déc., clic partout)
 // Le fil d'un échange eBay : la question, ses réponses, et « Envoyer » sur SON clic
 // (confirmé) seulement pour une question d'acheteur sur une annonce — la route relit
 // la question chez eBay juste avant (`repondre`, AddMemberMessageRTQ).
@@ -357,10 +358,15 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   // Un fil est d'un site s'il porte une conversation de ce site ; un fil est du compte de son DERNIER message (la règle des groupes).
   // (5 déc., Messages v2 — Julien : « en haut de la page à chaque fois ») La MÊME rangée que Ventes (`BarreSitesComptes`) :
   // « Toutes », le logo de chaque site (plusieurs se cochent), « Comptes » à droite (cases) — tout en haut de l'écran.
-  const [choixSites, poserSites] = useFiltreSites('messages');
+  const [choixSites, poserSitesRetenu] = useFiltreSites('messages');
+  // (19 déc., clic partout) Le site d'un lien (`?tab=messages&site=leboncoin`) : ses conversations seulement, le choix retenu intact ;
+  // un toucher sur la rangée des sites ou « Tout voir » le lève (src/messagesSiteLien.js).
+  const [siteLien, setSiteLien] = React.useState(() => prendreSiteMessages());
+  React.useEffect(() => { const f = () => { const s = prendreSiteMessages(); if (s) setSiteLien(s); }; window.addEventListener(EVT_SITE_MESSAGES, f); return () => window.removeEventListener(EVT_SITE_MESSAGES, f); }, []);
+  const poserSites = React.useCallback((l) => { leverSiteMessages(); setSiteLien(''); poserSitesRetenu(l); }, [poserSitesRetenu]);
   const [choixComptes, poserComptes] = useFiltreComptes('messages', (AUTH.user && AUTH.user.id) || '');
   const optionsSites = React.useMemo(() => { const n = {}; for (const f of fils) for (const p of f.plateformes) n[p] = (n[p] || 0) + 1; return ORDRE_FILTRE.filter((s) => n[s] > 0).map((s) => ({ cle: s, n: n[s] })); }, [fils]);
-  const sitesF = sitesEffectifs(choixSites.join(','), optionsSites);
+  const sitesF = sitesMontresMessages(siteLien, sitesEffectifs(choixSites.join(','), optionsSites));
   const offreDe = (f) => { const o = f.convs.filter((c) => c.offre).map((c) => c.offre); return o.length ? o[o.length - 1] : null; };
   // (28 nov.) Les nombres des vues suivent le filtre Site + Compte (un total partiel ne se présente pas comme complet, §5).
   const nOffresDe = (l) => l.filter((f) => offreDe(f)).length;
@@ -608,6 +614,12 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
             </div> : null}
             {(fils.length || chargement) && (!telV4 || chercheV4 || cherche) ? <BarreOutils className="vrm-ms-msg-outils" valeur={cherche} onChange={setCherche} placeholder={tr('ms.msg.chercher')} label={tr('ms.msg.chercher')}
               data-msg-recherche="" champAttrs={{ 'data-msg-recherche': '', autoComplete: 'off', spellCheck: false, name: 'recherche-messages' }}/> : null}
+            {/* (19 déc., clic partout) Au téléphone la rangée des sites est dans la feuille du « ⋯ » : le filtre posé par un lien se DIT ici,
+                avec le geste qui le lève — jamais une liste réduite sans rien qui le dise. */}
+            {siteLien && telV4 ? <p className="vrm-ms-site-lien" data-msg-site-lien={siteLien} style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 16px 8px', fontSize: 14, color: C.muted }}>
+              <span>{tr('msg.siteLien', { site: NOM_SITE[siteLien] || siteLien })}</span>
+              <BoutonNatif variante="texte" ajuste onClick={() => { leverSiteMessages(); setSiteLien(''); }} attrs={{ 'data-msg-site-lien-tout': '' }}>{tr('msg.siteLienTout')}</BoutonNatif>
+            </p> : null}
             {/* (22 nov., « zéro saut ») Les questions « même fil ? » ne se posent qu'une fois TOUTES les sources lues et les paires des
                 conversations Vinted relues (`pairesLues`) : avant, la liste sans ses N° en proposait 1 050, puis la ligne partait (−52 px). */}
             <LigneAFaire n={propositionsVues.length} titre={tr('ms.msg.aFaire')} className="vrm-ms-msg-afaire" data-msg-afaire={propositionsVues.length}>
@@ -654,7 +666,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                 <Segmente forme="pilules" libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={setVue}
                   options={[['toutes', tr('verre2.msg.toutes'), null], ['offres', tr('verre2.msg.offres'), nOffresDe(filsCompte)], ['nonlues', tr('verre2.msg.nonLues'), nNonLuesDe(filsCompte)]].map(([k, l, n]) => ({ cle: k, libelle: l, n: n || null, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/>
               </div>
-              {!filsMontres.length ? <div data-fils-filtre-vide={vue} className="vrm-ms-rien">{tr(vue === 'offres' ? 'verre2.msg.aucuneOffre' : 'verre2.msg.aucuneNonLue')}</div> : null}
+              {!filsMontres.length ? <div data-fils-filtre-vide={vue} className="vrm-ms-rien">{tr(vue === 'offres' ? 'verre2.msg.aucuneOffre' : vue === 'nonlues' ? 'verre2.msg.aucuneNonLue' : 'msg.aucuneIci')}</div> : null}
               {(() => { let reste = 80; return groupesFils.map((g) => {
                 if (reste <= 0) return null;
                 const vus = g.fils.slice(0, reste); reste -= vus.length;

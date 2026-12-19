@@ -54,6 +54,21 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Ver si la extensión está conectada', 'Cada cuenta, su última lectura y lo que puedes hacer.'],
     it: ['Vedi se l’estensione è connessa', 'Ogni account, l’ultima lettura e cosa puoi fare.'],
     de: ['Sehen, ob die Erweiterung verbunden ist', 'Jedes Konto, sein letztes Lesen und was du tun kannst.'],
+  'imprimer-ligne-19dec': {
+    en: ['Print straight from each sale', 'The label opens on tap, no sheet in the way.'],
+    es: ['Imprime directamente desde cada venta', 'La etiqueta se abre al tocar, sin ficha delante.'],
+    it: ['Stampa direttamente da ogni vendita', 'L’etichetta si apre al tocco, senza scheda davanti.'],
+    de: ['Direkt aus jedem Verkauf drucken', 'Das Etikett öffnet sich beim Tippen, ohne Blatt davor.'],
+  'clic-partout-19dec-2': {
+    en: ['Messages: a link opens its site', 'Database unreachable: printing turns off and says why.'],
+    es: ['Mensajes: un enlace abre su sitio', 'Base inaccesible: imprimir se apaga y dice por qué.'],
+    it: ['Messaggi: un link apre il suo sito', 'Database irraggiungibile: stampa si spegne e dice perché.'],
+    de: ['Nachrichten: ein Link öffnet seine Seite', 'Datenbank nicht erreichbar: Drucken aus, mit Grund.'],
+  'clic-partout-19dec': {
+    en: ['Statistics: an unread site shows “—”', 'Two-line titles stay clear; Solo with one account, no banner.'],
+    es: ['Estadísticas: un sitio no leído muestra «—»', 'Títulos en dos líneas nítidos; Solo con una cuenta, sin aviso.'],
+    it: ['Statistiche: un sito non letto mostra «—»', 'Titoli su due righe nitidi; Solo con un account, senza avviso.'],
+    de: ['Statistik: eine ungelesene Seite zeigt „—“', 'Zweizeilige Titel sauber; Solo mit einem Konto, ohne Hinweis.'],
   },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],

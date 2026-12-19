@@ -964,7 +964,7 @@ function ComptesAutresSites({ lu: luTout, relire, seul = null }) {
   const maintenant = Date.now();
   const basculer = (plateforme, id) => { const n = basculerExclu(exclus, plateforme, id); setExclus(n); save(CLE_COMPTES_EXCLUS, n); };
   const [ebayEnCours, setEbayEnCours] = React.useState({});
-  const ouvrir = (plateforme) => <a className="vrm-b vrm-b-discret vrm-cl-bouton" href={URL_SITE_COMPTE[plateforme]} target="_blank" rel="noreferrer" data-compte-action="ouvrir">Ouvrir</a>;
+  const ouvrir = (plateforme) => <a className="vrm-b vrm-b-discret vrm-cl-bouton" href={URL_SITE_COMPTE[plateforme]} target="_blank" rel="noreferrer" data-compte-action="ouvrir">{tr('cl.ouvrir')}</a>;
   const relireEbay = async (c) => {
     setEbayEnCours((m) => ({ ...m, [c.ref]: 'relire' }));
     const { j } = await appelEbay({ action: 'relire', ...corpsCompteEbay(c.ref) });
@@ -1483,7 +1483,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
         type={pro == null ? '' : pro ? 'pro' : 'particulier'} inclus={!hiddenAccts.has(uid)} onInclus={() => toggleAcctCompta(acc.vinted_user_id)}
         etatVinted={{ etat: h.etat === 'bad' ? 'banni' : h.etat === 'exclu' ? 'masque' : 'actif', source: h.source || '', hint: h.hint }}
         emails={<><PhraseComptePro statut={statutPro}/>{statutPro.etat === 'pro' ? <ArgentComptePro uid={uid} lireTout={lireTout}/> : null}<LigneEmailsCompte ligne={emailsDe(uid)} uid={uid} login={acc.login || nomAff}/></>}
-        action={<a className="vrm-b vrm-b-discret vrm-cl-bouton" href={`https://www.vinted.fr/member/${encodeURIComponent(uid)}`} target="_blank" rel="noreferrer" data-compte-action="ouvrir">Ouvrir</a>}
+        action={<a className="vrm-b vrm-b-discret vrm-cl-bouton" href={`https://www.vinted.fr/member/${encodeURIComponent(uid)}`} target="_blank" rel="noreferrer" data-compte-action="ouvrir">{tr('cl.ouvrir')}</a>}
         enfants={(
           <details data-gerer-compte="" className="vrm-cl-gerer">
             <summary>Gérer</summary>

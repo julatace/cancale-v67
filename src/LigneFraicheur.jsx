@@ -217,7 +217,8 @@ export { phraseRetard };
 // « à l'instant », « il y a 3 min », puis l'heure de Paris (quandRelu).
 function quandReluCourt(t, maintenant) {
   const m = Math.max(0, Math.round((maintenant - t) / 60000));
-  if (m < 1) return 'à l’instant';
-  if (m < 60) return `il y a ${m} min`;
+  // (19 déc., clic-partout) dans SA langue (« checked à l’instant » en anglais) : les textes de autoT.*
+  if (m < 1) return tr('autoT.maintenant');
+  if (m < 60) return tr('autoT.min', { n: m });
   return quandRelu(t, maintenant);
 }

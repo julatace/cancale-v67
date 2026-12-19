@@ -105,14 +105,26 @@ async function ouvrir(nav, { abo, tab = 'ventes', largeur = 1512, sombre = false
     if (/mode=parrainage/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"installe":true,"ouvert":false}' });
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
   });
-  await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
+  // (19 déc., clic-partout) DÉRIVE DU BANC, pas un défaut : depuis les catégories de Paramètres (15 nov., puis l'abonnement rentré
+  // dans « Mon compte » le 6 déc.), `vrm_reglages_vue` n'est plus lu ; l'abonnement s'ouvre par `?vue=abonnement` (Reglages.jsx,
+  // RETOUR_VUE — le chemin de « Gérer » et des liens). Sans ça le banc mesurait Paramètres fermé : « — null ». Rien n'est affaibli.
+  await pg.goto(`http://localhost:${PORT}/?tab=${tab}${tab === 'settings' && vue ? '&vue=' + vue : ''}`, { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(4500);
+  // (19 déc., clic-partout) DÉRIVE : depuis le 5 déc. Ventes s'ouvre sur « À envoyer » ; la liste de TOUTES les ventes et ses aperçus
+  // hors offre vivent sous « Toutes » (VentesToutes). Le banc y va, comme lui. Rien n'est affaibli : il juge l'aperçu MONTRÉ.
+  // Un toucher pris avant que l'écran soit prêt se perd (machine chargée) : on rejoue jusqu'à ce que « Toutes » soit MONTRÉ.
+  if (tab === 'ventes') for (let i = 0; i < 4; i++) {
+    await pg.locator('[data-colis-onglet-choix="toutes"]:visible').first().click({ timeout: 3000 }).catch(() => {});
+    if (await pg.waitForFunction(() => !![...document.querySelectorAll('[data-colis-onglet="toutes"], [data-colis-onglet-choix="toutes"][aria-pressed="true"]')].find((e) => e.offsetParent), null, { timeout: 4000 }).then(() => true, () => false)) break;
+  }
+  await pg.waitForTimeout(1200);
   return { ctx, pg, erreurs, appels, etat };
 }
 const lireVentes = (pg) => pg.evaluate(() => {
   // La liste « Tous » de l'écran Ventes (une rangée par vente, `data-toutes-id` = son n°).
   const rows = [...document.querySelectorAll('[data-toutes-vente="vinted"][data-toutes-id]')].map((e) => e.getAttribute('data-toutes-id'));
-  const h = document.querySelector('[data-ventes-hors-plan]');
+  // (19 déc.) l'aperçu MONTRÉ : l'ancien écran en garde une copie cachée sous l'écran natif (CacheSiV2), qui ne compte pas.
+  const h = [...document.querySelectorAll('[data-ventes-hors-plan]')].find((e) => e.offsetParent) || null;
   const bloc = h ? h.querySelector('[data-hors-plan-compte]') : null;
   const lignes = bloc ? [...bloc.querySelectorAll('.vrm-plan-ligne')] : [];
   const fl = lignes.filter((l) => l.hasAttribute('data-apercu-floute'));
@@ -151,14 +163,14 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         dit(v.nettes === 3 && v.floutees === 2 && v.inertes && /blur/.test(v.flou), '  extrait : 3 nettes, la suite floutée, `inert` + `aria-hidden`', JSON.stringify({ nettes: v.nettes, fl: v.floutees, inertes: v.inertes, flou: v.flou }));
         dit(v.pro && /Passe à Pro/.test(v.phrase) && /Rien n'est supprimé/.test(v.phrase), '  « Passe à Pro pour gérer les ventes de … », rien supprimé', v.phrase.replace(/\n/g, ' · '));
         dit(v.deborde <= 0, '  rien ne déborde', String(v.deborde));
-        await pg.locator('[data-ventes-hors-plan]').scrollIntoViewIfNeeded().catch(() => {});
+        await pg.locator('[data-ventes-hors-plan]:visible').first().scrollIntoViewIfNeeded().catch(() => {});
         await capture(pg, `solo-ventes-${largeur}${sombre ? '-sombre' : ''}`);
         if (largeur === 1512 && !sombre) {
           const url = pg.url();
-          await pg.locator('[data-ventes-hors-plan] .vrm-plan-ligne').first().click({ timeout: 2000 }).catch(() => {});
+          await pg.locator('[data-ventes-hors-plan]:visible .vrm-plan-ligne').first().click({ timeout: 2000 }).catch(() => {});
           await pg.waitForTimeout(400);
           dit(pg.url() === url && !(await pg.evaluate(() => !!document.querySelector('[role="dialog"]'))), '  aucun geste sur une vente hors offre (clic arrêté)');
-          await pg.locator('[data-ventes-hors-plan] [data-passer-pro]').first().click({ timeout: 2000 }).catch(() => {});
+          await pg.locator('[data-ventes-hors-plan]:visible [data-passer-pro]').first().click({ timeout: 2000 }).catch(() => {});
           await pg.waitForTimeout(1800);
           dit(await pg.evaluate(() => !!document.querySelector('[data-offres]')), '  « Passe à Pro » ouvre Paramètres → Abonnement, les deux offres');
         }
@@ -172,7 +184,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       let v = await lireVentes(pg);
       dit(v.bandeau && !v.hors && v.rows.length === toutes.length, 'rien n’est bridé avant SON choix ; la coque demande de choisir', JSON.stringify({ bandeau: v.bandeau, rows: v.rows.length }));
       await pg.locator('[data-bandeau-compte-vendeur] button').first().click(); await pg.waitForTimeout(600);
-      const f = await pg.evaluate(() => { const d = document.querySelector('[data-quel-compte]'); return d ? { propose: d.getAttribute('data-propose'), comptes: [...d.querySelectorAll('[data-compte-uid]')].map((b) => b.getAttribute('data-compte-uid')), coches: [...d.querySelectorAll('[aria-checked="true"]')].length, valide: !d.querySelector('[data-valider-compte]').disabled } : null; });
+      const f = await pg.evaluate(() => { const d = document.querySelector('[data-quel-compte]'); return d ? { propose: d.getAttribute('data-propose'), comptes: [...d.querySelectorAll('[data-compte-uid]')].map((b) => b.getAttribute('data-compte-uid')), coches: [...d.querySelectorAll('[aria-checked="true"]')].length, valide: ((b) => !(b.disabled || b.getAttribute('aria-disabled') === 'true'))(d.querySelector('[data-valider-compte]')) }   /* (19 déc.) dérive : le Bouton natif s'éteint par aria-disabled */ : null; });
       dit(f && f.comptes.join(',') === '111,222' && f.propose === '222' && f.coches === 0 && !f.valide && appels.length === 0, 'feuille : ses comptes par n°, le plus vendeur PROPOSÉ (222), rien coché ni envoyé', JSON.stringify(f));
       await capture(pg, 'quel-compte-390');
       await pg.locator('[data-quel-compte] [data-compte-uid="111"]').click(); await pg.locator('[data-valider-compte]').click(); await pg.waitForTimeout(3500);

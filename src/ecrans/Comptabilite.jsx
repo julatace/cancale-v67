@@ -1993,11 +1993,13 @@ const etatConversation = (st, side) => {
 const libelleJour = (t) => {
   const d = new Date(t), auj = new Date();
   const jour = (x) => `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`;
-  if (jour(d) === jour(auj)) return "Aujourd'hui";
+  // (19 déc., clic-partout) dans SA langue : « Today » en anglais ; le « 1er » n'est que français (« 1 de diciembre » en espagnol).
+  if (jour(d) === jour(auj)) return tr('bm.aujourdhui');
   const hier = new Date(auj); hier.setDate(auj.getDate() - 1);
-  if (jour(d) === jour(hier)) return 'Hier';
+  if (jour(d) === jour(hier)) return tr('bm.hier');
   const opts = { weekday: 'long', day: 'numeric', month: 'long' }; if (d.getFullYear() !== auj.getFullYear()) opts.year = 'numeric';
-  return d.toLocaleDateString(localeCourante(), opts).replace(/(^|\s)1(?= \p{L})/u, '$11er'); // « 1er novembre », jamais « 1 novembre »
+  const txt = d.toLocaleDateString(localeCourante(), opts);
+  return /^fr/i.test(localeCourante()) ? txt.replace(/(^|\s)1(?= \p{L})/u, '$11er') : txt; // « 1er novembre », jamais « 1 novembre »
 };
 const cleJour = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 // ⟦← App.jsx #156⟧
@@ -22729,6 +22731,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   const montrerApres = (res, voie, sig, garder = {}) => {
     if (voie !== 'bouton') marquerImprimes(res);
+    // (19 déc., Julien : « quand j'appuie sur imprimer, ça reste sur l'onglet […] je dois quitter cet onglet ») UN bordereau imprimé
+    // depuis SA rangée (`imprimerLigne`) : le PDF ouvert (partage, onglet, visionneuse), rien d'autre ne reste devant — ni feuille
+    // « Tout est sorti ? », ni fiche. Seule la voie « bouton » (téléphone, PDF pas prêt à temps) montre « Ouvrir le PDF ».
+    // La touche de la rangée (figée au toucher, `data-imprime`) redevient elle-même aussitôt : jamais une roue 30 s sur un PDF ouvert.
+    if (garder.seule) setTimeout(() => { try { libererBoutonsImprime(); } catch (_) {} }, 0);
+    if (garder.seule && voie !== 'bouton') return;
     setImprEtat({ res, sig, voie, etape: 'question', manque: new Set(), corrige: null, tamponCorrige: '', absents: absentsDuLot(res.lignes, res.reussies, res.raisons), ...garder });
   };
   // LE TOUCHER. `cles` : une sélection (feuille « Choisir »), sinon ce qui part d'office.
@@ -22873,6 +22881,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const voie = ouvrirPdfLot(s.res, { titre: tr('impr.titrePdf') });
     if (voie !== 'bouton' && ev && ev.preventDefault) ev.preventDefault();
     marquerImprimes(s.res);
+    if (s.seule) { setImprEtat(null); return; }   // (19 déc.) un bordereau d'une rangée : ouvert, plus rien devant
     setImprEtat((x) => x ? { ...x, voie: voie === 'bouton' ? 'onglet' : voie } : x);
   };
   // « IL EN MANQUE » : il touche ceux qui manquent ; leur PDF (pages déjà tamponnées) se prépare à chaque toucher.
@@ -22907,6 +22916,49 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const format = s.res.mode || formatLot;
     attendrePuisOuvrir(sg, [l], numerosDeLigne(l), () => composerLot([l], format, { [cle]: t }));
   };
+  // (19 déc., Julien : « je voudrais le bouton imprimer à côté de l'article […] quand j'appuie sur imprimer, ça reste sur l'onglet »)
+  // IMPRIMER UNE RANGÉE, DANS LE GESTE. La ligne du lot de CETTE vente (`lignesLotTous`, la même identité que le lot : n° de
+  // transaction), son PDF tamponné comme le lot (`composerLot`, mêmes tampons, même papier, même garde des N° §5). Prêt d'avance
+  // (téléphone : extrait du lot déjà préparé, `prefetch` plus bas) ⇒ ouvert DANS le toucher (feuille de partage d'iPhone, onglet,
+  // visionneuse de l'ordinateur qui lance l'impression seule) ; sinon le chemin d'attente (`attendrePuisOuvrir`, visionneuse
+  // ouverte au toucher sur ordinateur). Marqué « imprimé » quand le PDF s'ouvre. Rien ne reste devant (`seule`).
+  const sigLigne = (l) => sigImpr([l], formatLot, tamponsPerso) + '#ligne';
+  const fabriqueLigne = (l) => () => {
+    const c = String(l.cle), lot = pretPour(lotDefautRef.current.sig);
+    if (lot && lot.unitBytes && lot.plages && (lot.reussies || []).map(String).includes(c)) {
+      return extraireBordereaux(lot, [c]).then((r) => ({ ...r, url: URL.createObjectURL(new Blob([r.bytes], { type: 'application/pdf' })), items: (lot.items || []).filter((it) => String(it.cle) === c), lignes: (lot.lignes || []).filter((x) => String(x.cle) === c), raisons: {}, reussies: [c] }));
+    }
+    return composerLot([l], formatLot, tamponsPerso);
+  };
+  const imprimerLigne = (cle, ev) => {
+    if (imprBusy) { libererOngletPdf(); return 'occupe'; }
+    const l = lignesLotTous().find((x) => String(x.cle) === String(cle));
+    if (!l || l.pdf === false) { libererOngletPdf(); toast(tr('impr.rien')); return 'rien'; }
+    // La question du papier, UNE fois (jamais choisi) : la même que le lot ; ensuite chaque toucher imprime aussitôt.
+    if (isCloudReady() && !imprTouchee.current && formatRetenu(load('vrm_imprimante', null)) == null) { libererOngletPdf(); setChoixPapier({ puis: [String(l.cle)], retours: [] }); return 'papier'; }
+    try { window.dispatchEvent(new CustomEvent('vrm:vn-imprime', { detail: { cle: String(l.cle) } })); } catch (_) {}
+    const sig = sigLigne(l), numeros = numerosDeLigne(l), pret = pretPour(sig);
+    const dejaParti = l.site === 'vinted' && l.e && l.e.txn ? partisVinted.get(String(l.e.txn)) : null;
+    if (pret && !dejaParti && !numerosDemandent(numeros) && (!numeros.some(Boolean) || versionFraiche())) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      const voie = ouvrirPdfLot(pret, { titre: tr('impr.titrePdf') });
+      montrerApres(pret, voie, sig, { seule: true });
+      return voie;
+    }
+    const suite = () => attendrePuisOuvrir(sig, [l], numeros, fabriqueLigne(l), { seule: true });
+    if (dejaParti) { try { libererBoutonsImprime(); } catch (_) {} confirmerSiDejaParti(l.e.txn).then((ok) => { if (ok) suite(); }); return 'question'; }
+    suite();
+    return 'attente';
+  };
+  // LA PRÉPARATION D'AVANCE D'UNE RANGÉE (téléphone seulement : c'est là qu'iOS n'ouvre rien après une attente) : une fois le lot
+  // prêt, les pages de ses premiers bordereaux en sont extraites (aucune lecture de plus, §4.4) ; au plus 6 (le cache en garde 8).
+  React.useEffect(() => {
+    if (!(estIOS() || estAndroid()) || imprBusy) return;
+    const { lignes, sig } = lotDefautRef.current;
+    const lot = sig ? pretPour(sig) : null;
+    if (!lot) return;
+    for (const l of (lignes || []).slice(0, 6)) { const sg = sigLigne(l); if (!prepsRef.current.has(sg)) preparer(sg, fabriqueLigne(l)); }
+  });
   // « Déplacer le tampon » : la feuille « Place du tampon » pour CE bordereau seulement (sur sa demande).
   const deplacerTamponUn = (cle) => {
     const s = imprEtatRef.current; const l = s && ligneDe(s, cle); if (!l) return;
@@ -23528,6 +23580,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (30 nov., apparition fluide — vidéos de Julien : une case en POINTILLÉS « sans bordereau » puis pleine) Tant que les
     // bordereaux se lisent, une vente sans ligne de lot n'est pas « sans bordereau » : pas su ⇒ case en attente, sans pointillés.
     const lotEnLecture = !(labelsPrets && (emailBords !== null || emailBordsKO));
+    const telImpr = estIOS() || estAndroid();   // (19 déc.) seul le téléphone prépare les PDF d'une rangée d'avance
     return colisAEnvoyerRanges().map((e) => {
       if (e.__autre) {
         const site = { vc: 'vestiaire', eb: 'ebay', lbc: 'leboncoin' }[e.__autre] || e.__autre;
@@ -23592,6 +23645,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // « Récupérer le bordereau » passait par l'extension (aucune route d'API eBay ne rend le PDF d'une étiquette gérée par eBay) :
             // retiré de l'écran. Restent l'étiquette arrivée par e-mail (ou déjà rangée) et le lien vers la page d'expédition eBay.
             recupererEbay: null,
+            imprimerLigne: (() => { const ll = lotPar.get(cle); return ll && ll.pdf ? (ev) => imprimerLigne(ll.cle, ev) : null; })(),
+            imprimerPret: (() => { const ll = lotPar.get(cle); return !!(ll && ll.pdf && telImpr && pretPour(sigLigne(ll))); })(),
             commandeEbay: e.__autre === 'eb' ? lienCommandeEbay(x.orderId, x.compte) : null,
           } });
       }
@@ -23612,6 +23667,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const ec = echeanceCourteColis(e.lim);
       const estimee = !!(e.lim && e.lim.limite === 'estimee');
       const cle = 'v:' + (e.txn || e.key);
+      // (19 déc.) La ligne du lot de CETTE vente, imprimable d'un toucher depuis la rangée — pas une vente d'un compte pro (bordereau +
+      // facture, le chemin d'avant).
+      const ligneLotV = lotPar.get(String(e.txn || e.key)) || null;
+      const ligneDirecte = ligneLotV && ligneLotV.pdf !== false && !(b && b.hasPdf && inv) ? ligneLotV : null;
       const pv = o ? preuvesFriseDe(o) : null;
       const prix = o && o.price ? montant(o.price, { etrangere: 'ecarter' }) : '';
       const dv = o && o.date ? new Date(o.date) : null;
@@ -23635,13 +23694,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         gestes: {
           // Imprimer CE bordereau : le PDF capté par l'extension d'abord (l'étiquette prise chez Vinted, rattachée à la vente par
           // son n° de transaction), l'e-mail en secours ; compte pro : bordereau + facture. Le geste de la carte d'avant, tel quel.
-          imprimer: pdf ? (ev) => occuperPendant(ev && ev.currentTarget, async () => {
+          // (19 déc.) Le bordereau de la vente (ligne du lot, sans facture pro) : ouvert DANS le toucher, rien ne reste devant (`imprimerLigne`).
+          imprimer: pdf && ligneDirecte ? (ev) => imprimerLigne(ligneDirecte.cle, ev) : pdf ? (ev) => occuperPendant(ev && ev.currentTarget, async () => {
             if (!(await confirmerSiDejaParti(e && e.txn))) return; if (b && b.hasPdf && inv) { await printBordAndInvoice(b); return; }
             const lu = await octetsBordereau(capte && capte.row, b && b.hasPdf ? b._row : null);
             if (!lu || !lu.octets) { libererOngletPdf(); toast(messagePdfManquant(lu)); return; }
             if (await processBordereau(num, titre, lu.octets) && !String(num || '').trim() && e.txn) noterImprimeSansNum([e.txn]);
           }) : null,
           facture: !!(pdf && inv),
+          imprimerLigne: pdf && ligneDirecte ? (ev) => imprimerLigne(ligneDirecte.cle, ev) : null,
+          imprimerPret: !!(pdf && ligneDirecte && telImpr && pretPour(sigLigne(ligneDirecte))),   // (19 déc.) son PDF prêt d'avance (téléphone)
           depose: null,   // (20 nov., chasse-bugs-2 — décision « 4 oui ») plus de « Marquer déposé » : le suivi du transporteur le constate
           marquerImprime: b ? () => toggleBordPrinted(b) : null, imprimeMarque: !!(b && isBordPrinted(b)),
           jaiLePdf: !pdf ? () => startBordereau(num, titre, acc, o && o.transaction_id) : null,
@@ -27037,6 +27099,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               // (undefined). « Aucun bordereau à imprimer » ne se dit que sur « su » (§5 : « pas su » ne vaut pas « aucun »).
               pretsSu={!lu(xE) ? (xE && xE.pasSu ? false : undefined) : nE === 0 || xE.t.pretsSu !== false || nPrets > 0}
               allerBordereaux={onNav ? () => onNav(xE && xE.tab ? xE.tab : 'cat_ventes') : null}
+              baseKO={!!baseKO}
               onScanner={() => ouvrirRetrouver('journee')}
               // (9 déc., envois sans impression) Les envois au QR publiés par Colis (`vrm_envois_qr`, src/envoiDepot.js), frais seulement.
               envoisQr={baseKO ? null : (() => { const a = load(CLE_ENVOIS_QR, null); return a && Array.isArray(a.envois) && a.envois.length && publicationColisFraiche(a) ? a.envois : null; })()}

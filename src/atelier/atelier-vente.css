@@ -351,6 +351,9 @@
   .stu-declencheur:disabled { opacity: .4; cursor: default; }
   .stu-terminer { justify-self: end; min-height: 44px; padding: 0 18px; border-radius: 22px; border: 0; background: #fff; color: #000; font: 600 16px var(--n-police); cursor: pointer; }
   .stu-terminer:disabled { opacity: .35; cursor: default; }
+  /* (19 déc., clic-partout) Cette couche perd contre la règle de base des boutons HORS couche (`min-height: 34px`, cf.
+     src/natif/ecrans/achats-colis.css) : « Terminer » faisait 34 px au doigt. `!important` dans la couche passe devant. */
+  .stu-terminer { min-height: 44px !important; }
   .stu-viseur :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
   .stu-rond-galerie:has(.atv-fichier:focus-visible), .stu-pilule:has(.atv-fichier:focus-visible) { outline: 2px solid #fff; outline-offset: 3px; }
   .stu-rond-galerie, .stu-pilule { position: relative; }
