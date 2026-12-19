@@ -18,6 +18,7 @@ import { tr, nombre } from '../i18n/index.js';
 import { DuoCases, BoutonBlanc, Lab, VignetteV4, titreTaille, VideV4 } from '../natif/v4.jsx';
 import { Pilule, RangeePilules, ListeGroupee, LigneListe, IconeV3 } from '../natif/v3.jsx';
 import { cx } from '../natif/outils.js';
+import { Pourquoi } from '../natif/Actions.jsx';
 import { vendReel } from '../profilVendeur.js';
 import { numeroVoisin, lettresMeubles, libelleCase, dimsMeuble, estPortant, placesLibres, casesLibres, caseLibreSuivante } from './casesV4.js';
 import { caseUtilisable } from '../stockPlaces.js';
@@ -218,6 +219,40 @@ function CartePaire({ s, a, sous, plaque = '', doublon = false, onClick = null, 
   );
 }
 
+// ── (19 déc., stock-a-ranger) « À RANGER » EN GROUPES, sous les deux nombres ─────────────────────────────────────────────────
+// Julien : « que les articles qui sont en ligne, ou qui sont en fiche de préparation avant d'être postés ». Un groupe par état
+// (En ligne · Masquées par Vinted · Fiches à poster), une ligne courte chacun, 3 articles puis « Voir les N autres » ; toucher un
+// article lance « Ranger » sur LUI (2 touchers : l'article, « Posée en B7 »). Le détail de la règle : « Pourquoi ? ». Pas su ⇒ la
+// raison en une ligne, aucune liste. Rien n'est écrit ici ; aucun N° n'est proposé ni changé (§5).
+const AR_PAR_GROUPE = 3;
+function ARangerGroupes({ s, ar, pasSu, onRanger }) {
+  const [ouverts, setOuverts] = React.useState({});
+  if (!ar) return null;
+  if (pasSu) return <p className="v4st-ar-passu" data-ar-passu="">{tr('ar.passu')}</p>;
+  const lignes = Array.isArray(ar.lignes) ? ar.lignes : [];
+  if (!lignes.length) return null;
+  return (
+    <section className="v4st-ar" data-ar="" data-ar-n={String(lignes.length)} aria-label={tr('ar.titre')}>
+      {['enligne', 'masquee', 'aposter'].map((g) => {
+        const L = lignes.filter((l) => l.groupe === g); if (!L.length) return null;
+        const vus = ouverts[g] ? L : L.slice(0, AR_PAR_GROUPE);
+        return (
+          <div key={g} className="v4st-ar-groupe" data-ar-groupe={g} data-ar-groupe-n={String(L.length)}>
+            <Lab attrs={{ 'data-ar-titre': g }}>{tr('ar.g.' + g, { n: nombre(L.length) })}</Lab>
+            <p className="v4st-ar-ligne">{tr('ar.l.' + g)}</p>
+            <ListeGroupee>
+              {vus.map((l) => <CartePaire key={l.key} s={s} a={{ cle: l.cle, titre: l.titre, photo: l.photo, taille: l.taille }} plaque={String(l.numero)} doublon={!!l.double}
+                onClick={() => onRanger(l.cle)} attrs={{ 'data-ar-ligne': l.cle, 'data-ar-ligne-groupe': g }}/>)}
+              {L.length > vus.length ? <LigneListe titre={tr('ar.plus', { n: nombre(L.length - vus.length) })} fin="chevron" onClick={() => setOuverts((o) => ({ ...o, [g]: true }))} attrs={{ 'data-ar-plus': g }}/> : null}
+            </ListeGroupee>
+          </div>
+        );
+      })}
+      <Pourquoi attrs={{ 'data-ar-pourquoi': '' }}>{tr('ar.pourquoi')}</Pourquoi>
+    </section>
+  );
+}
+
 // ── RANGER (maquette 18) ────────────────────────────────────────────────────────────────────────────────────────────────
 function Ranger({ s, file, lettres, fermer, publierTitre }) {
   const [faits, setFaits] = React.useState([]);
@@ -382,17 +417,25 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
 
   // 17a — la vue d'ensemble.
   const lit = s.nombres.attente && s.nombres.enLigne == null;
-  const memeNombre = !lit && nAffiche != null && nAffiche > 0 && nAffiche === aRangerCles.length;
+  // (19 déc., stock-a-ranger) LE nombre « À ranger » vient de la règle unique (`s.aRangerInfo`, src/stockARanger.js) : « — » quand les
+  // annonces ne sont pas lues (jamais 0), « au moins N » quand une lecture manque.
+  const ar = s.aRangerInfo || null;
+  const arPasSu = !!(ar && !ar.su && !ar.attente);
+  const arValeur = lit ? undefined : arPasSu ? null : (ar && ar.auMoins ? tr('ar.auMoins', { n: nombre(aRangerCles.length) }) : nombre(aRangerCles.length));
+  const arAttr = arPasSu ? 'passu' : String(aRangerCles.length);
+  const memeNombre = !lit && !arPasSu && !(ar && ar.auMoins) && nAffiche != null && nAffiche > 0 && nAffiche === aRangerCles.length;
+  const rangerDepuis = (k) => setVue({ ranger: [k, ...aRangerCles.filter((x) => x !== k)] });
   return (
     <section className="v4st" data-v4st-vue="ensemble" data-v4st-meubles={String(s.meubles.length)}>
       {/* (13 déc., chiffres incohérents n° 22 — §7 : le même nombre ne s'écrit jamais deux fois sur un écran) Tout est à ranger :
           UNE case (« 214 · Articles · Aucun rangé »), le geste « Ranger » dessus ; sinon les deux cases d'avant. */}
       <DuoCases attrs={{ 'data-v4st-duo': '', 'data-v4st-un': memeNombre ? '' : undefined }} cases={memeNombre ? [
-        { cle: 'paires', valeur: nombre(nAffiche), libelle: s.mots.Noms + ' · ' + tr('v4st.aucunRange'), onClick: lancerRanger, attrs: { 'data-v4st-paires': String(nAffiche), 'data-v4st-a-ranger': String(aRangerCles.length) } },
+        { cle: 'paires', valeur: nombre(nAffiche), libelle: s.mots.Noms + ' · ' + tr('v4st.aucunRange'), onClick: lancerRanger, attrs: { 'data-v4st-paires': String(nAffiche), 'data-v4st-a-ranger': arAttr } },
       ] : [
         { cle: 'paires', valeur: lit ? undefined : (nAffiche == null ? null : nombre(nAffiche)), libelle: s.mots.Noms, attrs: { 'data-v4st-paires': nAffiche == null ? '' : String(nAffiche) } },
-        { cle: 'aranger', valeur: lit ? undefined : nombre(aRangerCles.length), libelle: tr('v4st.aRanger'), onClick: aRangerCles.length ? lancerRanger : null, attrs: { 'data-v4st-a-ranger': String(aRangerCles.length) } },
+        { cle: 'aranger', valeur: arValeur, libelle: tr('v4st.aRanger'), onClick: aRangerCles.length ? lancerRanger : null, attrs: { 'data-v4st-a-ranger': lit ? '' : arAttr } },
       ]}/>
+      {!lit ? <ARangerGroupes s={s} ar={ar} pasSu={arPasSu} onRanger={rangerDepuis}/> : null}
       {/* (10 déc., bugs iPhone) Aucun meuble : rien sous les deux cases (ni phrase ni geste). L'état vide v4 et SON geste. */}
       {!s.meubles.length && typeof s.creerMeuble === 'function' ? <VideV4 titre={tr('v4st.vide.titre')} ligne={tr('v4st.vide.ligne')} bouton={tr('v4st.vide.creer')}
         icone={<IconeV3 nom="plus" taille={18}/>} onClick={s.creerMeuble} attrs={{ 'data-v4-vide': 'stock', 'data-creer-meuble': '' }}/> : null}
