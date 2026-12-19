@@ -4688,7 +4688,16 @@ function vrmVerifVisible(sel) {
   //    photos modifiées OUI (un réglage pour toutes), titre et prix NON, sauvegarde dans le cloud OUI, publier automatiquement
   //    OUI après 15 min (tiré au hasard autour, jamais deux fois le même).
   function photoDefaut6() { return { rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1, flipH: false, flipV: false, crop: 'aucun', cadre: false }; }
-  function optDefaut6() { return { photos: true, titreOn: false, titreMode: 'prefixe', titreVal: '', titreChe: '', prixOn: false, prixPct: -10, cloud: true, publier: true, delai: 15 }; }
+  // 5.705 (`repubchoix`, 18 déc. — Julien : « demander si elle veut que VRM publie tout de suite ou alors que passe de brouillon
+  //    à en ligne ou simplement […] brouillon ») : AU LANCEMENT, UN toucher parmi trois — « Tout de suite » (mise en ligne après
+  //    45–75 s au hasard, `delai` 0), « Brouillon, puis en ligne » (SON délai), « Laisser en brouillon » (coffre → brouillon →
+  //    suppression, rien en ligne). Le dernier choix est RETENU (`vrm_repub_choix`, avec SON délai) ; l'ordre ne change jamais.
+  const CHOIX_REPUB6 = ['vite', 'delai', 'brouillon'];
+  let choixRepub6 = { k: 'delai', d: 15 };
+  try { chrome.storage.local.get('vrm_repub_choix', (r) => { void chrome.runtime.lastError; const v = r && r.vrm_repub_choix; if (v && CHOIX_REPUB6.includes(v.k)) choixRepub6 = { k: v.k, d: Number.isFinite(Number(v.d)) && Number(v.d) >= 1 && Number(v.d) <= 240 ? Math.round(Number(v.d)) : 15 }; }); } catch (_) {}
+  const choixDe6 = (o) => (!o.publier ? 'brouillon' : Number(o.delai) === 0 ? 'vite' : 'delai');
+  function retenirChoix6(o) { const k = choixDe6(o); choixRepub6 = { k, d: k === 'delai' ? Math.round(Number(o.delai)) || 15 : choixRepub6.d }; try { chrome.storage.local.set({ vrm_repub_choix: choixRepub6 }); } catch (_) {} }
+  function optDefaut6() { const c = choixRepub6; return { photos: true, titreOn: false, titreMode: 'prefixe', titreVal: '', titreChe: '', prixOn: false, prixPct: -10, cloud: true, publier: c.k !== 'brouillon', delai: c.k === 'vite' ? 0 : c.d }; }
   function optEnvoi6(o0) { const o = Object.assign(optDefaut6(), o0 || {}); return { photos: o.photos, titre: o.titreOn ? { mode: o.titreMode, valeur: o.titreVal, chercher: o.titreChe } : null, prix: o.prixOn ? { pct: Number(o.prixPct) } : null, cloud: o.cloud, publier: o.publier, delai: Number(o.delai) }; }
   function optionsAtelierHtml6(g, op) {
     const sansRapides = !!(op && op.sansRapides);   // 5.621 : retourner / recadrer vivent dans la rangée de pilules
@@ -5321,7 +5330,9 @@ function vrmVerifVisible(sel) {
     // Les réglages rapides : UNE rangée de pilules (espacement ; photo : retourner, recadrer) ; le reste derrière « Réglages ».
     const ph = Object.assign(photoDefaut6(), g.photo || {});
     const pil = (attr, val, on, txt, lab) => `<button type="button" class="rq9-pil" ${attr}="${esc(val)}" aria-pressed="${on}"${lab ? ` aria-label="${esc(lab)}"` : ''}>${txt}</button>`;
-    const rapides = `<div class="rq9-rapides" data-rq9-rapides><div class="rq9-grp" role="group" aria-label="${esc(TU('g6_espacement'))}"><span class="rq9-gl">${esc(TU('g6_espacement'))}</span>${pil('data-atelier-mode', 'fixe', g.mode === 'fixe', esc(TU('rq8_r_fixe', { a: g.min })))}${pil('data-atelier-mode', 'aleatoire', g.mode === 'aleatoire', esc(TU('rq8_r_alea', { a: g.min, b: g.mode === 'aleatoire' ? g.max : g.min + 3 })))}</div>`
+    const choixK = choixDe6(o);
+    const choix = `<div class="rq9-grp rq9-choix" role="group" aria-label="${esc(TU('rq9_apres'))}" data-atelier-choix-actuel="${choixK}"><span class="rq9-gl">${esc(TU('rq9_apres'))}</span>${CHOIX_REPUB6.map((k) => pil('data-atelier-choix', k, choixK === k, esc(TU('rq9_c_' + k)))).join('')}</div>${choixK === 'brouillon' ? `<p class="note5" data-atelier-hors-ligne>${esc(TU('rq9_c_brouillon_note'))}</p>` : ''}`;
+    const rapides = `<div class="rq9-rapides" data-rq9-rapides>${choix}<div class="rq9-grp" role="group" aria-label="${esc(TU('g6_espacement'))}"><span class="rq9-gl">${esc(TU('g6_espacement'))}</span>${pil('data-atelier-mode', 'fixe', g.mode === 'fixe', esc(TU('rq8_r_fixe', { a: g.min })))}${pil('data-atelier-mode', 'aleatoire', g.mode === 'aleatoire', esc(TU('rq8_r_alea', { a: g.min, b: g.mode === 'aleatoire' ? g.max : g.min + 3 })))}</div>`
       + (o.photos ? `<div class="rq9-grp" role="group" aria-label="${esc(TU('rq_retourner'))}"><span class="rq9-gl">${esc(TU('rq9_photo'))}</span>${pil('data-atelier-flip', 'flipH', ph.flipH === true, '⇆', TU('rq_flipH'))}${pil('data-atelier-flip', 'flipV', ph.flipV === true, '⇅', TU('rq_flipV'))}${['aucun', '1:1', '4:5', '3:4', '16:9'].map((k) => pil('data-atelier-crop', k, (ph.crop || 'aucun') === k, esc(k === 'aucun' ? TU('rq9_entiere') : k), k === 'aucun' ? '' : TU('rq_recadrer') + ' ' + k)).join('')}</div>` : '') + '</div>';
     const quand = `<div class="rg6" data-atelier-quand="${esc(g.quand)}"><span><b>${esc(TU('g6_quand'))}</b></span><div class="vu-seg vue5" role="group" aria-label="${esc(TU('g6_quand'))}">${['maintenant', 'programmer'].map((k) => `<button type="button" data-atelier-quand-choix="${k}" aria-pressed="${g.quand === k}">${esc(TU('g6_' + k))}</button>`).join('')}</div></div>
         ${g.quand === 'programmer' ? `<label class="rg6" data-atelier-heure><span><b>${esc(TU('g6_prog_heure'))}</b><small>${esc(TU('g6_prog_ouvert'))}</small></span><input type="datetime-local" class="prix6 heure6" data-atelier-at value="${esc(g.at)}" min="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MIN))}" max="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MAX))}" aria-label="${esc(TU('g6_prog_heure'))}"></label>` : ''}`;
@@ -5418,11 +5429,12 @@ function vrmVerifVisible(sel) {
     const pc = R.querySelector('[data-prix-confirmer]'); if (pc) pc.addEventListener('click', confirmerPrix6);
     // Atelier
     R.querySelectorAll('[data-atelier-haut],[data-atelier-bas]').forEach((b) => b.addEventListener('click', () => { const h = b.hasAttribute('data-atelier-haut'); const i = Number(b.getAttribute(h ? 'data-atelier-haut' : 'data-atelier-bas')); const j = h ? i - 1 : i + 1; const l = geste6.ids; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; rendre(); }));
+    R.querySelectorAll('[data-atelier-choix]').forEach((b) => b.addEventListener('click', () => { if (!geste6) return; const k = b.getAttribute('data-atelier-choix'); if (!CHOIX_REPUB6.includes(k)) return; const o = Object.assign(optDefaut6(), geste6.opt || {}); o.publier = k !== 'brouillon'; o.delai = k === 'vite' ? 0 : k === 'delai' ? (Number(o.delai) > 0 ? Number(o.delai) : choixRepub6.d) : o.delai; geste6.opt = o; retenirChoix6(o); rendre(); }));
     R.querySelectorAll('[data-atelier-mode]').forEach((b) => b.addEventListener('click', () => { geste6.mode = b.getAttribute('data-atelier-mode'); if (geste6.mode === 'aleatoire' && !(geste6.max > geste6.min)) geste6.max = geste6.min + 3; rendre(); }));
     const am = R.querySelector('[data-atelier-min]'); if (am) am.addEventListener('change', () => { geste6.min = Math.max(1, Math.min(120, Math.round(Number(am.value)) || 1)); rendre(); });
     const ax = R.querySelector('[data-atelier-max]'); if (ax) ax.addEventListener('change', () => { geste6.max = Math.max(1, Math.min(120, Math.round(Number(ax.value)) || 1)); rendre(); });
     // 5.571 (`repubrequetes`) : les options de Vintex.
-    R.querySelectorAll('[data-atelier-opt]').forEach((c) => c.addEventListener('change', () => { if (!geste6) return; geste6.opt = Object.assign(optDefaut6(), geste6.opt || {}, { [c.getAttribute('data-atelier-opt')]: c.checked }); rendre(); }));
+    R.querySelectorAll('[data-atelier-opt]').forEach((c) => c.addEventListener('change', () => { if (!geste6) return; geste6.opt = Object.assign(optDefaut6(), geste6.opt || {}, { [c.getAttribute('data-atelier-opt')]: c.checked }); if (c.getAttribute('data-atelier-opt') === 'publier') retenirChoix6(geste6.opt); rendre(); }));
     R.querySelectorAll('[data-atelier-flip]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-atelier-flip'); geste6.photo[k] = geste6.photo[k] !== true; rendre(); }));
     R.querySelectorAll('[data-atelier-crop]').forEach((b) => b.addEventListener('click', () => { geste6.photo.crop = b.getAttribute('data-atelier-crop'); rendre(); }));
     { const c = R.querySelector('[data-atelier-cadre]'); if (c) c.addEventListener('change', () => { geste6.photo.cadre = c.checked; rendre(); }); }
@@ -5430,7 +5442,7 @@ function vrmVerifVisible(sel) {
     { const c = R.querySelector('[data-atelier-titre-val]'); if (c) c.addEventListener('input', () => { geste6.opt.titreVal = c.value; }); }
     { const c = R.querySelector('[data-atelier-titre-che]'); if (c) c.addEventListener('input', () => { geste6.opt.titreChe = c.value; }); }
     { const c = R.querySelector('[data-atelier-prix-pct]'); if (c) c.addEventListener('change', () => { const n = Math.round(Number(c.value)); geste6.opt.prixPct = Number.isFinite(n) ? Math.max(-50, Math.min(50, n)) : -10; rendre(); }); }
-    { const c = R.querySelector('[data-atelier-delai]'); if (c) c.addEventListener('change', () => { const n = Math.round(Number(c.value)); geste6.opt.delai = Number.isFinite(n) ? Math.max(0, Math.min(240, n)) : 15; rendre(); }); }
+    { const c = R.querySelector('[data-atelier-delai]'); if (c) c.addEventListener('change', () => { const n = Math.round(Number(c.value)); geste6.opt.delai = Number.isFinite(n) ? Math.max(0, Math.min(240, n)) : 15; retenirChoix6(Object.assign(optDefaut6(), geste6.opt)); rendre(); }); }
     R.querySelectorAll('[data-atelier-photo]').forEach((c) => c.addEventListener('input', () => { geste6.photo[c.getAttribute('data-atelier-photo')] = Number(c.value); const o = c.parentNode.querySelector('output'); if (o) o.textContent = c.value; }));
     R.querySelectorAll('[data-atelier-photo]').forEach((c) => c.addEventListener('change', () => { if (geste6) rendre(); }));   // 5.621 : l'aperçu suit le curseur relâché
     R.querySelectorAll('[data-atelier-question]').forEach((c) => c.addEventListener('change', () => { if (!c.value) return; const id = c.getAttribute('data-atelier-question'); atelierVerifier6([id], { [id]: { [c.getAttribute('data-champ')]: c.value } }); }));
@@ -8872,8 +8884,53 @@ function vrmVerifVisible(sel) {
       });
     } catch (_) { questionErreur = "Je n'ai pas pu le noter — rien n'a changé."; rendre(); }
   }
+  // ══ PARTAGER LA SESSION VINTED (18 déc., Chrome Web Store) ═══════════════
+  // Une fois, avant qu'aucun jeton ne parte : « Autoriser » ou « Refuser ».
+  // Pas répondu ⇒ aucun jeton ne part (le fond le garde, `accordJetons`).
+  let jetonsFermee = false, jetonsErreur = '', jetonsRefus = false;
+  // 19 déc. (train 2) : seulement sur la réponse du FOND (`null` = pas répondu) ; un état qui ne dit rien de l'accord
+  // (`undefined`) ne pose pas la question à sa place. La porte des jetons reste au fond (`accordJetons`), quoi qu'on affiche.
+  const aDemanderJetons = (e) => !!(e && e.plateforme === 'vinted' && e.capte && e.site && e.site.id
+    && e.site.jetons === null && !jetonsFermee && !(e.vrm && e.vrm.connecte === false));
+  function envoyerAccord(choix) {
+    const s = etat && etat.site;
+    if (!s || !s.id) return;
+    jetonsErreur = '';
+    ombre.querySelectorAll('[data-jetons]').forEach((b) => { b.disabled = true; });
+    try {
+      chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'accordJetons', choix }, (r) => {
+        let err = null; try { err = chrome.runtime.lastError; } catch (_) {}
+        if (!err && r && r.ok) { s.jetons = choix; jetonsRefus = choix === 'non'; }
+        else jetonsErreur = "Pas noté. Réessaie dans un moment.";
+        rendre();
+      });
+    } catch (_) { jetonsErreur = "Pas noté. Réessaie dans un moment."; rendre(); }
+  }
+  function rendreJetons() {
+    poserHtml(question, `<button class="fermer" data-jetons-plus-tard title="Plus tard" aria-label="Plus tard">×</button>
+      <div class="tete"><b>VRM</b></div>
+      <div class="q" data-jetons-question>Partager ta session Vinted avec VRM ?</div>
+      <div class="val gris">Pour lire tes comptes depuis l'app VRM.</div>
+      <button class="b" data-jetons="oui">Autoriser</button>
+      <button class="b sec" data-jetons="non">Refuser</button>
+      ${jetonsErreur ? `<div class="err">${esc(jetonsErreur)}</div>` : ''}`);
+    question.querySelector('[data-jetons="oui"]').addEventListener('click', () => envoyerAccord('oui'));
+    question.querySelector('[data-jetons="non"]').addEventListener('click', () => envoyerAccord('non'));
+    question.querySelector('[data-jetons-plus-tard]').addEventListener('click', () => { jetonsFermee = true; rendre(); });
+    carte.classList.remove('on');
+  }
+  function rendreRefusJetons() {
+    poserHtml(question, `<button class="fermer" data-jetons-vu title="Fermer" aria-label="Fermer">×</button>
+      <div class="tete"><b>VRM</b></div>
+      <div class="q" data-jetons-refus>Refusé : ta session reste ici.</div>
+      <div class="val gris">Fonctions du serveur éteintes. Modifiable dans l'extension.</div>`);
+    question.querySelector('[data-jetons-vu]').addEventListener('click', () => { jetonsRefus = false; rendre(); });
+    carte.classList.remove('on');
+  }
   function rendreQuestion() {
     const e = etat;
+    if (jetonsRefus) { question.classList.add('on'); rendreRefusJetons(); return; }
+    if (aDemanderJetons(e)) { question.classList.add('on'); rendreJetons(); return; }
     const montrer = aDemander(e);
     question.classList.toggle('on', montrer);
     if (!montrer) { if (question.childNodes.length) question.replaceChildren(); return; }

@@ -152,7 +152,9 @@ export function useSuiviCommande(id) {
 // `republierBrouillon` (5.657 : une extension plus ancienne ignorerait le mode et supprimerait l'ancienne — jamais promis).
 export async function republierDansApp(annonces, confirmer, mode = '') {
   const l0 = (Array.isArray(annonces) ? annonces : []).filter((a) => a && a.id != null);
-  const geste = mode === 'brouillon' || mode === 'valider' ? 'republierBrouillon' : 'republier';
+  // 5.705 (`repubchoix`, 18 déc.) : « vite » (en ligne après 45–75 s au hasard) et « horsligne » (rien en ligne) — SA porte.
+  const avecMode = mode === 'brouillon' || mode === 'valider' || mode === 'vite' || mode === 'horsligne';
+  const geste = mode === 'brouillon' || mode === 'valider' ? 'republierBrouillon' : mode === 'vite' || mode === 'horsligne' ? 'republierChoix' : 'republier';
   const ok = l0.filter((a) => agirMaintenant('vinted', a.compte, geste, 'file').ok);
   if (!ok.length) return { ok: false, n: 0, refusees: l0.length, verdict: agirMaintenant('vinted', l0[0] && l0[0].compte, geste, 'file') };
   const confirmerSi = mode === 'brouillon' ? null : confirmer;
@@ -160,7 +162,7 @@ export async function republierDansApp(annonces, confirmer, mode = '') {
   let n = 0;
   const parArticle = [];   // (17 déc., republier-simple) l'issue de CHAQUE annonce et SA commande : la feuille suit chacune
   for (const a of ok) {
-    const r = await envoyerGeste({ site: 'vinted', compte: String(a.compte), geste, distGeste: 'republier', args: { id: String(a.id), ...(mode === 'brouillon' || mode === 'valider' ? { mode } : {}) }, confirme: true, num: a.num || '' });
+    const r = await envoyerGeste({ site: 'vinted', compte: String(a.compte), geste, distGeste: 'republier', args: { id: String(a.id), ...(avecMode ? { mode } : {}) }, confirme: true, num: a.num || '' });
     if (r.ok) n++;
     parArticle.push({ compte: String(a.compte), id: String(a.id), ok: !!r.ok, cmd: r.id || '', raison: r.raison || '' });
   }

@@ -24,6 +24,7 @@
 // Ordinateur : un TABLEAU (Article · N° · Sites · Prix · Prix mini · Acheté · Bénéfice · En ligne depuis) ; une cellule
 // « — » se touche et ouvre SA saisie sur place. AUCUN bouton par rangée ; « à relier » est un état discret.
 import { ChoixCompte } from '../ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes)
+import { StatutsChoix, formeStatuts } from '../StatutsChoix.jsx';   // (18 déc.) maquettes « statuts » à choisir
 import React from 'react';
 import { LigneRelusComptes } from '../../etatExtension/VoyantExtension.jsx';   // (19 déc., extension-etat-visible) « Relu il y a 12 min »
 import { createPortal } from 'react-dom';
@@ -749,7 +750,10 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     ...(PILULES_V4.includes(filtre.etat) ? [] : [{ cle: filtre.etat, libelle: filtre.etat === 'photodouble' ? tr('v4a.photoDouble') : tr('egalite.etat.' + filtre.etat), attrs: { 'data-eg-segment': filtre.etat } }]),
   ];
   const teteV4 = A ? tete : <div ref={refPilules} className="n-eg-tete n-v3-pilules n-v3-defile" data-eg-tete="" data-eg-tete-v3="" data-attente-tot="" data-ad-v4-pilules="" data-ad-pilules-deborde={pilulesDeborde || undefined}>
-    <Segmente forme="pilules" libelle={tr('egalite.etat.libelle')} valeur={filtre.etat} onChange={(e) => onFiltre({ ...filtre, etat: e })} options={optionsV4}/>
+    {/* (19 déc.) B = les pilules d'Annonces telles quelles (déjà UNE ligne, chaque statut avec son nombre, la case du nombre
+        tenue pendant la lecture : bancs annonces-finition P1/P2) ; A et C restent essayables ici. */}
+    {formeStatuts() && formeStatuts() !== 'b' ? <StatutsChoix libelle={tr('egalite.etat.libelle')} valeur={filtre.etat} onChange={(e) => onFiltre({ ...filtre, etat: e })} options={optionsV4}/>
+      : <Segmente forme="pilules" libelle={tr('egalite.etat.libelle')} valeur={filtre.etat} onChange={(e) => onFiltre({ ...filtre, etat: e })} options={optionsV4}/>}
   </div>;
   // Filtres (03).
   const sitesV4 = sc ? (sc.sites || []).map((o) => ({ cle: o.cle, libelle: nomSite(o.cle) })) : [];

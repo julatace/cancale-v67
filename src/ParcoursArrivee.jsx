@@ -13,7 +13,7 @@ import { reussite, ligneEtape } from './parcoursArrivee.js';
 import './guide-demarrage.css';
 import './parcours-arrivee.css';
 import { BoutonBase } from './composants/Bouton.jsx';
-import { tr } from './i18n/index.js';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
+import { tr, trOu } from './i18n/index.js';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 
 const Coche = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>;
 
@@ -109,7 +109,7 @@ export function ParcoursArrivee({ etat, montree, succes = '', gestes = {}, detai
 // La petite carte de Ma journée. `mode` : 'etape' · 'reprendre' (src/parcoursArrivee.js).
 // `geste` : le geste exact de l'étape bloquée ({ libelle, href, telecharger, cible }) —
 // un lien qui fait la chose ET ouvre l'écran plein (`onContinuer`) ; sinon « Continuer ».
-export function CarteParcours({ etat, mode, onContinuer, onPlusTard, onMasquer = null, onExemple = null, onImporter = null, geste = null, ou = 'dans ton navigateur' }) {
+export function CarteParcours({ etat, mode, onContinuer, onPlusTard, onMasquer = null, onExemple = null, onImporter = null, configuration = null, geste = null, ou = 'dans ton navigateur' }) {
   if (!etat || !mode || mode === 'cachee') return null;
   const c = etat.etapes.find((x) => x.cle === etat.courante) || null;
   const i = c ? etat.etapes.indexOf(c) : -1;
@@ -117,7 +117,8 @@ export function CarteParcours({ etat, mode, onContinuer, onPlusTard, onMasquer =
     <section className="vrm-guide vrm-pa-carte" data-guide-demarrage="" data-parcours-carte={mode} data-guide-faites={etat.faites} data-guide-courante={etat.courante || ''} aria-labelledby="vrm-pa-carte-titre">
       <div className="vrm-guide-tete">
         <h2 id="vrm-pa-carte-titre" className="vrm-guide-titre">Démarrer avec VRM</h2>
-        <span className="vrm-guide-compte" data-guide-progres={`${etat.faites}/${etat.total}`}>{etat.faites} sur {etat.total}</span>
+        {/* (18 déc., B3) Le rang de l'étape MONTRÉE (« 1 sur 3 » au-dessus de l'étape 2 se contredisait). */}
+        <span className="vrm-guide-compte" data-guide-progres={`${etat.faites}/${etat.total}`} data-guide-rang={i >= 0 ? i + 1 : ''}>{mode === 'etape' && i >= 0 ? trOu('dm.rang', 'Étape {n} sur {total}', { n: i + 1, total: etat.total }) : `${etat.faites} sur ${etat.total}`}</span>
       </div>
       <div className="vrm-guide-barre" role="progressbar" aria-label={tr('td.etapesFaites')} aria-valuemin={0} aria-valuemax={etat.total} aria-valuenow={etat.faites}>
         {etat.etapes.map((x) => <span key={x.cle} data-fait={x.etat === 'fait' ? '1' : '0'} data-ici={x.cle === etat.courante ? '1' : '0'} />)}
@@ -154,6 +155,12 @@ export function CarteParcours({ etat, mode, onContinuer, onPlusTard, onMasquer =
       {onImporter ? (
         <p className="vrm-pa-carte-note" data-guide-importer="">Tu arrives d’un tableur ou d’un autre logiciel&nbsp;?{' '}
           <BoutonBase variante="discret"  data-guide-importer-geste="" onClick={onImporter}>Importer mon stock</BoutonBase></p>
+      ) : null}
+      {/* (18 déc., B3) « Ma configuration » mise de côté (ou jamais faite) : un lien DANS la carte, plus une seconde carte
+          avec son propre plein au-dessus. `configuration` : { etat: 'plustard' | 'jamais', ouvrir }. */}
+      {configuration ? (
+        <p className="vrm-pa-carte-note" data-reprendre-configuration={configuration.etat}>
+          <BoutonBase variante="discret" data-configuration-ouvrir="" onClick={configuration.ouvrir}>{tr('reglages.configuration.lib')}</BoutonBase></p>
       ) : null}
       {onExemple || onMasquer ? (
         <div className="vrm-pa-carte-pied">

@@ -181,7 +181,10 @@ function adistCommande(d) {
     //    en ligne. Tout autre mode est refusé (jamais deviné). Clé = l'annonce ET le mode (valider ≠ créer le brouillon).
     if (geste === 'republier' && a.mode != null) {
       const mode = String(a.mode);
-      if (mode !== 'brouillon' && mode !== 'valider') return { refus: 'arguments' };
+      // 5.705 (`repubchoix`, 18 déc. — Julien : « publier tout de suite, brouillon puis en ligne, ou laisser en brouillon ») :
+      //    « vite » = la séquence entière, mise en ligne après un court délai AU HASARD (45–75 s, jamais fixe) ; « horsligne » =
+      //    coffre → brouillon → suppression, AUCUNE mise en ligne (il publie lui-même le brouillon). L'ordre ne s'inverse jamais.
+      if (mode !== 'brouillon' && mode !== 'valider' && mode !== 'vite' && mode !== 'horsligne') return { refus: 'arguments' };
       return out({ id, mode }, id + ':' + mode);
     }
     return out({ id }, id);

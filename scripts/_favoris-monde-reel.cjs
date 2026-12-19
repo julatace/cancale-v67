@@ -73,7 +73,9 @@ async function monde(racine, opts = {}) {
       getOwnPropertyDescriptor: (t, k) => (k in t ? Reflect.getOwnPropertyDescriptor(t, k) : [...b.lignes.values()].some((r) => r.id === k) ? { configurable: true, enumerable: true, writable: true, value: ([...b.lignes.values()].find((r) => r.id === k) || {}).data } : undefined),
     }),
     ...(opts.onglets ? { onglets: opts.onglets } : {}),
-    store: { ...(opts.store || {}), __commeBleamDefaut: true, __favorisVintex: true, vrmChoixComptes: { [UID]: { choix: 'oui', login: 'jujuf38', at: 1 } }, vrmSession: { access_token: 'jeton.banc.defaut', refresh_token: 'r', user_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'banc@vrm.test', expires_at: Date.now() + 365 * 864e5 } },
+    // (19 déc., train 2, ext. 5.706 `accordjetons`) le vendeur de ce monde a déjà répondu « Autoriser » : sans réponse, la question de
+    // SON accord remplace le panneau (vrm-badge.js `rendreJetons`) — elle a son propre audit (audit-accord-jetons).
+    store: { ...(opts.store || {}), __commeBleamDefaut: true, __favorisVintex: true, vrmChoixComptes: { [UID]: { choix: 'oui', login: 'jujuf38', at: 1 } }, vrmAccordJetons: { choix: 'oui', at: 1 }, vrmSession: { access_token: 'jeton.banc.defaut', refresh_token: 'r', user_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'banc@vrm.test', expires_at: Date.now() + 365 * 864e5 } },
     vinted: (e) => (opts.vinted && opts.vinted(e)) || vintedDefaut(e) });
   vm.runInContext('Date.now = () => __h();', Object.assign(f.ctx, { __h: () => h.t }));
   const fetchFond = f.ctx.fetch;

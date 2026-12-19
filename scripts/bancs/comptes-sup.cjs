@@ -12,7 +12,8 @@ require('./_porte-banc.cjs');
 //    · Ventes : le compte 222 hors offre ⇒ « Faire vendre ce compte · +3 €/mois »
 //      (ouvert) ou « Bientôt » (fermé) ; une fois payé ⇒ plus d'aperçu « hors offre » ;
 //    · retirer : confirmation, `retirer-sup` ;
-//    · accueil : la même phrase ; 390 px tactile et 1512 px, clair et sombre.
+//    · accueil (18 déc., B4) : AUCUN supplément sur la page publique (Solo = un compte vendeur par plateforme,
+//      CLAUDE.md §3 « Offres ») ; 390 px tactile et 1512 px, clair et sombre.
 //  `BANC_MUTATION=ouvert` : l'écran croit l'offre toujours ouverte (code servi) ⇒ rouge.
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path'), http = require('http'), fs = require('fs'), os = require('os');
@@ -198,8 +199,8 @@ const lireReglage = (pg) => pg.evaluate(() => {
         const pg = await ctx.newPage();
         await pg.goto(`http://localhost:${PORT}/`, { waitUntil: 'domcontentloaded' });
         await pg.waitForSelector('[data-offre="solo"]', { timeout: 15000 }).catch(() => {});
-        const a = await pg.evaluate(() => ({ s: ((document.querySelector('[data-offre="solo"] [data-solo-supplement]') || {}).innerText || '').replace(/\s+/g, ' '), deborde: document.documentElement.scrollWidth - window.innerWidth }));
-        dit(/1 compte Vinted vendeur inclus · \+3 €\/mois par compte de plus/.test(a.s), `accueil ${largeur}${sombre ? ' sombre' : ''} : l’offre Solo dit le supplément`, JSON.stringify(a));
+        const a = await pg.evaluate(() => ({ solo: !!document.querySelector('[data-offre="solo"]'), sup: document.querySelectorAll('[data-solo-supplement]').length, texte: (document.querySelector('[data-accueil]') || document.body).innerText.replace(/\s+/g, ' '), deborde: document.documentElement.scrollWidth - window.innerWidth }));
+        dit(a.solo && a.sup === 0 && !/par compte de plus|\+\s*3\s*€/.test(a.texte), `accueil ${largeur}${sombre ? ' sombre' : ''} : l’offre Solo ne dit aucun supplément par compte`, JSON.stringify({ solo: a.solo, sup: a.sup, deborde: a.deborde }));
         await pg.locator('[data-offre="solo"]').scrollIntoViewIfNeeded().catch(() => {});
         await pg.waitForTimeout(1200);
         await capture(pg, `accueil-${largeur}${sombre ? '-sombre' : ''}`);

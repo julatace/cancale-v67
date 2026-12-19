@@ -39,6 +39,9 @@ const THEMES = liste('THEMES', 'clair,sombre');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 const UID = '7a1e0c55-2b1d-4c3e-9f00-0000000000aa';
 const SESSION = { access_token: 'jeton-nouveau-vendeur', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: UID, email: 'nouvelle.vendeuse@exemple.test' } };
+// (18 déc., B3) Le premier jour se joue INSCRIT AUJOURD'HUI (`nouveau: true`) : sans date, l'app ne le voit pas « nouveau ».
+// Les autres bancs qui empruntent `ouvrir` gardent la session sans date (un compte d'avant).
+const SESSION_NOUVEAU = () => ({ ...SESSION, user: { ...SESSION.user, created_at: new Date(Date.now() - 60000).toISOString() } });
 
 let ko = 0;
 const defauts = [];
@@ -102,7 +105,8 @@ const projette = (row, sel) => {
 };
 
 // Une page du vendeur : `base.lignes` (sa base), `base.comptes` (ses comptes Vinted).
-async function ouvrir(nav, { W, sombre, base, tab = 'journee', bienvenue = true }) {
+async function ouvrir(nav, { W, sombre, base, tab = 'journee', bienvenue = true, nouveau = false }) {
+  const SESS = nouveau ? SESSION_NOUVEAU() : SESSION;
   const tel = W < 600;
   const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1512, height: 950 } }), colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
   const pg = await ctx.newPage();
@@ -122,9 +126,9 @@ async function ouvrir(nav, { W, sombre, base, tab = 'journee', bienvenue = true 
         sessionStorage.setItem('banc_init', '1');
       }
     } catch (_) {}
-  }, [SESSION, bienvenue, sombre]);
+  }, [SESS, bienvenue, sombre]);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
-  await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: SESSION.access_token, refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
+  await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: SESS.access_token, refresh_token: 'r', expires_in: 3600, user: SESS.user }) }));
   await pg.route('**/rest/v1/**', (route) => {
     const req = route.request(), m = req.method();
     const u = decodeURIComponent(metaVersData(req.url()));
@@ -365,7 +369,7 @@ if (require.main === module) (async () => {
         await ctx.close();
         // 2. La première connexion : Bienvenue, puis la visite.
         const base0 = { lignes: [], comptes: [], ecritures: 0 };
-        const p = await ouvrir(nav, { W, sombre, base: base0, bienvenue: false });
+        const p = await ouvrir(nav, { W, sombre, base: base0, bienvenue: false, nouveau: true });
         await p.pg.waitForTimeout(3000);
         await capture(p.pg, `nv-bienvenue-${W}-${theme}`);
         const b = await p.pg.evaluate(() => !!document.querySelector('.vrm-bienvenue'));
@@ -374,13 +378,26 @@ if (require.main === module) (async () => {
         dit(!rb.mauvais.length && !rb.debord, `[premier jour ${W}px ${theme}] la Bienvenue est propre`, JSON.stringify(rb));
         if (b) {
           await p.pg.click('[data-bienvenue-passer]').catch(() => {});
-          const bulle = await p.pg.waitForSelector('.vrm-visite-bulle[data-cote]:not([data-cote="mesure"])', { timeout: 6000 }).then(() => true).catch(() => false);
-          dit(bulle, `[premier jour ${W}px ${theme}] la visite prend la suite`);
-          for (let k = 0; bulle && k < 8; k++) {
-            await capture(p.pg, `nv-visite-${W}-${theme}-${k + 1}`);
-            const sv = p.pg.locator('[data-visite-suivant]'); if (!(await sv.count())) break;
-            const fin = /Terminer/.test(await sv.innerText()); await sv.click(); await p.pg.waitForTimeout(450); if (fin) break;
-          }
+          // (18 déc., B3 — revue des experts : « quatre accueils empilés, une visite par-dessus ») Après Bienvenue, UNE
+          // carte d'accueil, UN plein, son rang juste (« Étape 2 sur 3 » sur l'étape 2) ; aucune visite ne part seule.
+          const bulle = await p.pg.waitForSelector('.vrm-visite-bulle[data-cote]:not([data-cote="mesure"])', { timeout: 5000 }).then(() => true).catch(() => false);
+          dit(!bulle, `[premier jour ${W}px ${theme}] aucune visite en bulles ne part seule par-dessus l'accueil`);
+          await p.pg.waitForSelector('[data-guide-demarrage], [data-reprendre-configuration]', { timeout: 15000 }).catch(() => {});
+          await p.pg.waitForTimeout(1500);
+          await capture(p.pg, `nv-accueil-${W}-${theme}`);
+          const acc = await p.pg.evaluate(() => {
+            const vis = (e) => { if (!e || !e.getClientRects().length) return false; const r = e.getBoundingClientRect(); const st = getComputedStyle(e); return r.width > 1 && r.height > 1 && st.visibility !== 'hidden' && st.display !== 'none'; };
+            const main = document.querySelector('.vrm-main') || document.body;
+            const SEL = '[data-guide-demarrage], [data-reprendre-configuration], [data-pp-carte], [data-ms-carte], [data-ux-bien-demarrer]';
+            const cartes = [...main.querySelectorAll(SEL)].filter((c) => vis(c) && !(c.parentElement && c.parentElement.closest(SEL)));
+            const pleins = [...main.querySelectorAll('.n-v4-plein, [data-n-variante="plein"], .sb-btn-plein, .vrm-b-primaire')].filter((e) => vis(e) && !e.parentElement.closest('.n-v4-plein, [data-n-variante="plein"], .sb-btn-plein, .vrm-b-primaire'));
+            const rang = main.querySelector('[data-guide-rang]');
+            return { cartes: cartes.map((c) => Object.keys(c.dataset).join('+')), pleins: pleins.map((x) => (x.innerText || '').trim().slice(0, 30)),
+              rang: rang ? { n: rang.getAttribute('data-guide-rang'), texte: (rang.innerText || '').trim() } : null };
+          });
+          dit(acc.cartes.length === 1, `[premier jour ${W}px ${theme}] une seule carte d'accueil`, JSON.stringify(acc.cartes));
+          dit(acc.pleins.length === 1, `[premier jour ${W}px ${theme}] un seul bouton plein`, JSON.stringify(acc.pleins));
+          dit(!acc.rang || !acc.rang.n || new RegExp('^Étape ' + acc.rang.n + ' sur \\d').test(acc.rang.texte), `[premier jour ${W}px ${theme}] le rang dit l'étape montrée`, JSON.stringify(acc.rang));
         }
         dit(!p.journal.erreurs.length, `[premier jour ${W}px ${theme}] aucune erreur JS`, p.journal.erreurs.join(' ¦ '));
         await p.ctx.close();
