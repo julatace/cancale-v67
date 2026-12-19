@@ -60,6 +60,7 @@ const ADMIS = [
   { quoi: 'D2', motif: /^chiffre:0,00€$/, raison: 'deux indicateurs à zéro (CA et bénéfice d’un jour sans vente) : ce n’est pas la même information écrite deux fois' },
   { quoi: 'D1', motif: /^nom:creer facture ~ creer facture recue$/, raison: '« Créer une facture » (de vente, à l’acheteur) et « Ajouter une facture reçue » (d’achat, d’un fournisseur) : deux objets différents, pas le même geste' },
   { quoi: 'D5', motif: /^texte:Rouvre cet écran dans un instant\.$/, raison: 'deux lectures DIFFÉRENTES en panne (partenaires, parrainage) : chacune dit SA panne sous SON titre, jamais une phrase recopiée' },
+  { quoi: 'D1', motif: /^nom:notification$/, raison: 'la cloche de la barre (le centre des notifications reçues) et la catégorie « Notifications » des Réglages (ce qu’on reçoit) : deux écrans différents sous le même mot' },
   { quoi: 'D1', motif: /^nom:(modifier|changer)$/, raison: '« Modifier » au bout de chaque réglage modifie CE réglage (rangées d’un formulaire)' },
 ];
 // D3 ne juge que les phrases de L'APP (le dictionnaire français, `src/i18n/langues/fr/*.js`, « {n} » = n'importe quoi) :
@@ -72,7 +73,7 @@ const PHRASES_APP = (() => {
     while ((m = re.exec(t))) {
       let v; try { v = JSON.parse('"' + m[1] + '"'); } catch (_) { continue; }
       v = v.replace(/\s+/g, ' ').trim(); if (v.length < 14) continue;
-      if (/\{[^}]+\}/.test(v)) { try { motifs.push(new RegExp('^' + v.split(/\{[^}]+\}/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.{0,40}') + '$')); } catch (_) {} } else exactes.add(v);
+      if (/\{[^}]+\}/.test(v)) { if ((v.replace(/\{[^}]+\}/g, '').match(/\p{L}/gu) || []).length < 12) continue; try { motifs.push(new RegExp('^' + v.split(/\{[^}]+\}/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.{0,40}') + '$')); } catch (_) {} } else exactes.add(v);
     }
   }
   return { exactes, motifs };
@@ -213,7 +214,7 @@ function mesurer({ couche, marquer, derriere = null, gestesDerriere = null, ouvr
   // D1 — les commandes : même nom, même cible.
   const SEL = 'button, a[href], [role=button], [role=tab], [role=menuitem], [role=switch], [role=link], summary';
   const cmds = [...new Set(racines.flatMap((r) => [...r.querySelectorAll(SEL)]))].filter((e) => dans(e) && vis(e) && !(e.parentElement && e.parentElement.closest(SEL)));
-  const parNom = new Map(), parCible = new Map();
+  const parNom = new Map(), parCible = new Map(), valeursCible = new Map();
   const CIBLES = /^data-(tab|ouvrir|sous-ouvrir|action|cible|aller|geste|vers|feuille|panneau|ecran-cible|onglet-cible)$/;
   for (const c of cmds) {
     // L'en-tête d'une colonne TRIE (« Statut », « Date ») : ce n'est pas le filtre du même nom.
@@ -229,7 +230,7 @@ function mesurer({ couche, marquer, derriere = null, gestesDerriere = null, ouvr
     const porteurs = [c]; const env = c.parentElement; if (env && env.querySelectorAll(SEL).length === 1 && !env.matches('.vrm-main, [role=dialog]')) porteurs.push(env);
     for (const e of porteurs) for (const a of e.attributes) if (CIBLES.test(a.name) && a.value) cibles.push(a.name + '=' + a.value);
     // `data-<chose>-ouvrir="<d'où>"` : le crochet nomme ce qui s'ouvre, la valeur dit seulement D'OÙ — deux origines, un geste.
-    for (const e of porteurs) for (const a of e.attributes) if (/^data-[a-z0-9-]+-ouvrir$/.test(a.name) && a.name !== 'data-sous-ouvrir') cibles.push(a.name);
+    for (const e of porteurs) for (const a of e.attributes) if (/^data-[a-z0-9-]+-ouvrir$/.test(a.name) && a.name !== 'data-sous-ouvrir') { cibles.push(a.name); (valeursCible.get('cible:' + a.name) || valeursCible.set('cible:' + a.name, []).get('cible:' + a.name)).push(a.value); }
     for (const k of new Set(cibles)) parCible.set('cible:' + k, (parCible.get('cible:' + k) || []).concat(c));
   }
   // Le même geste sous deux libellés : « Imprimer » et « Imprimer 6 bordereaux », « Créer un groupe » et « Créer » —
@@ -249,6 +250,9 @@ function mesurer({ couche, marquer, derriere = null, gestesDerriere = null, ouvr
   for (const m of [parNom, parCible]) for (const [k0, els0] of m) {
     const k = k0; const els = / ~ /.test(k) ? els0.filter((e) => !uneParLigne.has(e) && !ligneDe(e)) : els0;
     if (els.length < 2 || parLigne(els) || parLigne(els, itemDe) || els.every((e) => ligneDe(e))) continue;   // tous dans des lignes : un geste par article
+    // Trois entrées ou plus du même crochet, chacune vers SA valeur (« data-categorie-ouvrir » = Plateformes, Extension…) : un
+    // sommaire de destinations, pas un geste redit (deux origines d'UN geste, c'est deux entrées).
+    const vals = valeursCible.get(k); if (vals && els.length >= 3 && new Set(vals).size === vals.length) continue;
     const id = els.map((e) => cmds.indexOf(e)).sort().join(','); if (dejaVus.has(id)) continue; dejaVus.add(id);
     signaler('D1', k, els);
   }
