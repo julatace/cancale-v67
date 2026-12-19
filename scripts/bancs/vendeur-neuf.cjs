@@ -159,14 +159,17 @@ const JULIEN = /Julien|Cancale|hopcancale|vanessa5723|angeled92/i;
       return { vide: true, ...avant, apres, haut: !!hote };
     });
     const relier = async (pg) => pg.evaluate(() => [...document.querySelectorAll('.vrm-main button, main button, button')].filter((b) => /Relier un compte/.test(b.textContent) && b.getBoundingClientRect().height > 0)
-      .map((b) => ({ plein: b.classList.contains('n-v4-plein'), h: Math.round(b.getBoundingClientRect().height), w: Math.round(b.getBoundingClientRect().width) })));
-    const hauteurs = {};
+      .map((b) => ({ plein: b.classList.contains('n-v4-plein'), h: Math.round(b.getBoundingClientRect().height), w: Math.round(b.getBoundingClientRect().width), ic: !!b.querySelector('svg') })));
+    const hauteurs = {}, largeurs = {}, icones = {}, textes = {};
+    let titreJ = '', rienATrier = null;
     for (const t of ['journee', 'annonces', 'ventes', 'achats', 'messages']) {
       let v = null, r = null;
       await rendre(nav, { tab: t, telephone: true, natif: true, apres: async (pg) => {
         await pg.waitForSelector('[data-v4-vide], .n-v4-plein', { timeout: 12000 }).catch(() => {}); await pg.waitForTimeout(800);
         await pg.screenshot({ path: path.join(SORTIE, `natif-390-${t}.png`) });
-        if (t === 'journee') v = await vide(pg);
+        if (t === 'journee') { v = await vide(pg); titreJ = await pg.evaluate(() => { const e = document.querySelector('[data-v4-vide="sans-compte"] .n-v4-vide-titre'); return e ? e.textContent.trim() : ''; }); }
+        if (t === 'annonces') rienATrier = await pg.evaluate(() => ['[data-ad-v4-champ]', '[data-af-filtrer]', '[data-eg-segment]', '.n-eg-recherche input'].filter((q) => [...document.querySelectorAll(q)].some((e) => e.getBoundingClientRect().height > 0)));
+        textes[t] = await pg.evaluate(() => (document.querySelector('.vrm-main') || document.body).innerText);
         r = await relier(pg);
       } });
       if (t === 'journee') {
@@ -175,10 +178,18 @@ const JULIEN = /Julien|Cancale|hopcancale|vanessa5723|angeled92/i;
         dit(v && v.apres && !v.apres.titre && !v.apres.ligne, "Aujourd'hui (390) : une carte au-dessus ⇒ le titre et la ligne se taisent", JSON.stringify(v));
       }
       dit(Array.isArray(r) && r.length === 1 && r[0].plein, `${t} (390) : UN « Relier un compte », le plein blanc de l'état vide`, JSON.stringify(r));
-      if (Array.isArray(r) && r[0]) hauteurs[t] = r[0].h;
+      if (Array.isArray(r) && r[0]) { hauteurs[t] = r[0].h; largeurs[t] = r[0].w; icones[t] = r[0].ic; }
     }
-    const hs = Object.values(hauteurs);
+    const hs = Object.values(hauteurs), ls = Object.values(largeurs), ics = Object.values(icones);
     dit(hs.length === 5 && hs.every((h) => h === hs[0] && h >= 44), "« Relier un compte » : la même hauteur sur les cinq écrans (≥ 44 px)", JSON.stringify(hauteurs));
+    // (17 déc., revue du coordinateur) UN gabarit : même largeur, la même icône (ou aucune) partout.
+    dit(ls.length === 5 && ls.every((w) => w === ls[0]), "« Relier un compte » : la même largeur sur les cinq écrans", JSON.stringify(largeurs));
+    dit(ics.length === 5 && ics.every((x) => x === ics[0]), "« Relier un compte » : la même icône (ou aucune) sur les cinq écrans", JSON.stringify(icones));
+    // Annonces sans compte : rien à chercher ni à trier — ni champ, ni Filtrer, ni pilules « En ligne 0 · Brouillons 0 · Toutes 0 ».
+    dit(Array.isArray(rienATrier) && rienATrier.length === 0, "Annonces (390) : ni recherche, ni filtres, ni pilules sans compte", JSON.stringify(rienATrier));
+    // Le MÊME titre sur les cinq écrans sans compte (celui d'Aujourd'hui), chacun avec SA ligne.
+    const sansTitre = ['annonces', 'ventes', 'achats', 'messages'].filter((t) => !titreJ || !String(textes[t] || '').includes(titreJ));
+    dit(titreJ && !sansTitre.length, "le même titre sans compte sur Aujourd'hui, Annonces, Ventes, Achats, Messages", titreJ ? 'absent de : ' + sansTitre.join(', ') : 'titre d’Aujourd’hui illisible');
     { let v = null;
       await rendre(nav, { tab: 'journee', largeur: 1512, natif: true, apres: async (pg) => {
         await pg.waitForSelector('[data-v4-vide]', { timeout: 12000 }).catch(() => {}); await pg.waitForTimeout(800);
@@ -259,7 +270,9 @@ const JULIEN = /Julien|Cancale|hopcancale|vanessa5723|angeled92/i;
     console.log('— 6. Paramètres');
     const s = ecrans.settings;
     dit(!/Import des e-?mails Vinted/.test(s.texte), 'le réglage « Import des emails Vinted » (inopérant pour elle) n’est pas proposé');
-    const sp = await rendre(nav, { tab: 'settings', proprietaire: true });
+    // (17 déc.) Le réglage arrive avec une section chargée à la demande : sur une machine chargée, après les 5,5 s du rendu (2 rouges
+    // sur 4 passages). Le banc l'ATTEND (15 s au plus) — la même règle, jugée sur l'écran fini.
+    const sp = await rendre(nav, { tab: 'settings', proprietaire: true, apres: (pg) => pg.waitForFunction(() => /Import des e-?mails Vinted/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {}) });
     dit(/Import des e-?mails Vinted/.test(sp.texte), "l'autre sens : le propriétaire le garde");
     console.log('— 6 bis. eBay non configuré');
     const ep = await rendre(nav, { tab: 'plat_ebay', apres: null });
