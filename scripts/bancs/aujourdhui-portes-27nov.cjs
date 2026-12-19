@@ -119,7 +119,9 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
         // (10 déc.) La porte est jugée VUE : l'écran Argent monte d'abord caché (« vrm-attente-cache », visibility: hidden) le temps
         // de sa lecture ; une porte cachée n'a aucun texte lisible (innerText vide). On attend le FAIT (elle visible), 15 s au plus.
         const porteVue = () => [...document.querySelectorAll('[data-v2-prix-manquants]')].find((t) => t.getClientRects().length && getComputedStyle(t).visibility === 'visible' && !t.closest('[hidden],[inert]'));
-        await pg.waitForFunction(`(${porteVue.toString()})()`, null, { timeout: 15000 }).catch(() => {});
+        // (19 déc., train) 30 s : avec le volume du train, Argent se lit plus tard sous une CI chargée (la porte absente du DOM à 15 s,
+        // reproduit une fois sur cinq en local) — on attend toujours le FAIT, la règle jugée est la même.
+        await pg.waitForFunction(`(${porteVue.toString()})()`, null, { timeout: 30000 }).catch(() => {});
         q = await pg.evaluate(`(() => { const t = (${porteVue.toString()})() || document.querySelector('[data-v2-prix-manquants]'); if (!t) return null; const b = t.getBoundingClientRect();
           return { n: t.getAttribute('data-v2-prix-manquants'), texte: t.innerText.replace(/\\s+/g, ' '), bouton: t.tagName === 'BUTTON' && t.getAttribute('data-v2-porte') === 'prix', h: Math.round(b.height), w: Math.round(b.width) }; })()`);
         porteOk = !!(q && q.bouton); hDoigt = q ? Math.min(q.h, q.w) : 0;
