@@ -91,6 +91,9 @@ function RangeeAchat({ t, Photo, onToucher, v4 = false, fini = false, plusieursC
 }
 
 // La raison d'un colis « à vérifier », les MÊMES mots que la liste des points (src/natif/RetraitsPoints.jsx `MENTION`).
+// (19 déc. soir, captures de Julien : « Au point depuis plus … », « Code pas encore lu · à vé… ») Au téléphone, UN état court par
+// rangée, jamais coupé : la même raison (`mentionVerif`), en deux ou trois mots ; la phrase longue reste à l'ordinateur et au comptoir.
+const MENTION_COURT = { depasse: 'retraits.mc.depasse', 'trop-long': 'retraits.mc.tropLong', 'sans-code': 'retraits.mc.sansCode', transporteur: 'retraits.mc.transporteur', doute: 'retraits.mc.doute', 'sms-inconnu': 'retraits.mc.smsInconnu', 'sans-suivi': 'retraits.mc.sansSuivi', autre: 'retraits.m.autre' };
 const MENTION_VERIF = { depasse: 'retraits.m.depasse', 'trop-long': 'retraits.m.tropLong', 'sans-code': 'retraits.m.sansCode', transporteur: 'retraits.m.transporteur', doute: 'retraits.m.doute', 'sms-inconnu': 'retraits.m.smsInconnu', 'sans-suivi': 'retraits.m.sansSuivi', autre: 'retraits.m.autre' };
 
 // Une rangée « à retirer » : la vignette (l'achat relié par identité, sinon le logo du transporteur), le titre, « Jusqu'au … » (la
@@ -99,8 +102,10 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   const [qrKo, setQrKo] = React.useState(false);
   // (9 déc., validé par Julien) « À retirer » au téléphone : glisser à gauche ⇒ « Retiré » (le geste du comptoir, la même règle :
   // seulement un colis compté).
-  const G = useGlisseAction(!ordi && retirer && c.compte ? { icone: <IconeV3 nom="coche"/>, libelle: tr('v4.glisse.retire'), attrs: { 'data-av-glisse': c.cle }, faire: () => retirer(c) } : null);
-  const transp = (c.x && c.x.transporteur && c.x.transporteur !== 'autre' ? c.x.transporteur : '') || (c.p && (c.p.transporteurs || [])[0]) || '';
+  // (19 déc. soir, Julien : « les gestes de glissement, j'en veux pas ») AUCUN glisser : « Retiré » est le bouton du comptoir (la rangée).
+  const G = useGlisseAction(null);
+  // (19 déc. soir, capture de Julien : « Transporteur · … ») un transporteur pas dit (« autre ») ne s'écrit pas : ni nom générique, ni logo.
+  const transp = (c.x && c.x.transporteur && c.x.transporteur !== 'autre' ? c.x.transporteur : '') || ((c.p && c.p.transporteurs) || []).find((t) => t && t !== 'autre') || '';
   const nomT = transp ? nomTransp(transp) : '';
   const photo = (l && l.photo) || c.photo || '';
   const num = (l && l.num) || (c.x && c.x.num) || '';
@@ -144,11 +149,13 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   // de SA limite), la plaque du code à droite (« QR » quand seul le QR est fourni). « Retiré » et le QR en grand : le comptoir (la rangée).
   if (!ordi) {
     const titreT = (l && l.titre) || c.titre ? titreTaille((l && l.titre) || c.titre, l && l.champs ? l.champs.taille : '') : (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre'));
-    const sousT = [nomT, !c.compte ? tr(MENTION_VERIF[raison] || MENTION_VERIF.autre) : anneau ? '' : c.limite ? jourCourt(c.limite) : ''].filter(Boolean).join(' · ');
+    // À vérifier : le logo dit déjà le transporteur ; la ligne ne porte que l'état court (aucune coupe à 390).
+    // Compté avec l'anneau du délai : le logo nomme le transporteur, l'anneau dit le temps ; aucun nom coupé (« Chrono… »).
+    const sousT = !c.compte ? tr(MENTION_COURT[raison] || MENTION_COURT.autre) : anneau ? '' : [nomT, c.limite ? jourCourt(c.limite) : ''].filter(Boolean).join(' · ');
     const plaqueT = plaque || (c.qr ? <span className="av3-plaque" data-av-qr="">{tr('av3.qrCourt')}</span> : null);
     return (
       // (13 déc., Julien : « pour les colis à retirer, mets par exemple le logo ») le logo du transporteur devant son nom, comme En route.
-      <LigneListe image={image} titre={<span data-av-titre="">{titreT}</span>} sous={transp && nomT ? <span className="av3-sous-logo" data-av-logo={transp}><LogoTransporteur cle={transp} taille={16}/><span>{sousT}</span>{anneau ? <span className="av3-sous-anneau">{anneau}</span> : null}</span> : anneau ? <span className="av3-sous-logo"><span>{sousT}</span><span className="av3-sous-anneau">{anneau}</span></span> : sousT} onClick={onOuvrir} valeur={plaqueT} className="av3-ligne-v4"
+      <LigneListe image={image} titre={<span data-av-titre="">{titreT}</span>} sous={transp && nomT ? <span className="av3-sous-logo" data-av-logo={transp}><LogoTransporteur cle={transp} taille={16}/>{sousT ? <span>{sousT}</span> : <span className="vrm-sr">{nomT}</span>}{anneau ? <span className="av3-sous-anneau">{anneau}</span> : null}</span> : anneau ? <span className="av3-sous-logo"><span>{sousT}</span><span className="av3-sous-anneau">{anneau}</span></span> : sousT} onClick={onOuvrir} valeur={plaqueT} className="av3-ligne-v4"
         attrs={{ 'data-av-rangee': c.cle, 'data-av-rangee-code': c.code || '', 'data-av-rangee-tx': c.tx || '', 'data-av-compte': c.compte ? '1' : '0', 'data-av-photo': photo ? String(photo) : '', 'data-av-date': c.compte && c.limite ? String(c.limite) : undefined, 'data-av-pas-lu': l || c.contenuLu ? undefined : '', 'data-av-verif-colis': c.compte ? undefined : c.cle, 'data-av-verif-raison': raison || undefined, 'data-av-num': num || undefined, ...G.attrs }}>{G.panneau}</LigneListe>
     );
   }
@@ -321,11 +328,11 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
 
   // ── Le contenu de chaque case (le même au téléphone et à l'ordinateur ; seules les rangées changent de forme) ──
   const blocPoints = points.map(({ g: gp, l: lc, n, nom }) => (lc.length ? (
-    <div key={gp.cle} className="av3-groupe" data-av-point={gp.cle} data-av-point-nom={nom}>
+    <div key={gp.cle} className={'av3-groupe' + (gp.memeAdresse ? ' av3-groupe-meme' : '')} data-av-point={gp.cle} data-av-point-nom={nom} data-av-meme-adresse={gp.memeAdresse || undefined}>
       {ordi ? <>
-        <div className="av3-point"><IconeV3 nom="epingle" taille={15}/><span className="av3-point-nom">{nom}</span><span className="av3-point-n">{n}</span></div>
+        <div className="av3-point"><IconeV3 nom="epingle" taille={15}/><span className="av3-point-nom">{nom}</span>{gp.memeAdresse ? <span className="av3-point-meme">{tr('av3.memeAdresse')}</span> : null}<span className="av3-point-n">{n}</span></div>
         {sousPoint(gp, nomTransp) ? <p className="av3-point-sous" data-av-point-sous="">{sousPoint(gp, nomTransp)}</p> : null}
-      </> : lab([nom, gp.p && gp.p.ville && !String(nom).includes(gp.p.ville) ? gp.p.ville : ''].filter(Boolean).join(' · '))}
+      </> : lab([nom, gp.memeAdresse ? tr('av3.memeAdresse') : gp.p && gp.p.ville && !String(nom).includes(gp.p.ville) ? gp.p.ville : ''].filter(Boolean).join(' · '))}
       {estAgenceChronopost(nom) ? <p className="av3-point-sous av3-point-agence" data-av-point-agence="">{tr('av3.tete.agence')}</p> : null}
       <ListeGroupee attrs={{ 'data-av3-liste': 'retirer' }}>
         {lc.map((c) => <RangeeCode key={c.cle} c={c} l={ligneDe(c)} Photo={Photo} nomTransp={nomTransp} onOuvrir={() => ouvrirGuichet(c)} ordi={ordi} retirer={retirer}/>)}

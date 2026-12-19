@@ -163,6 +163,7 @@ export default {
   "vpr.email": {"one": "{n} sale received by e-mail since.", "other": "{n} sales received by e-mail since."},
   "vpr.geste": "Open your sales on Vinted, with the VRM extension up to date. VRM fetches them on its own.",
   "av3.filtres": "Filters",
+  "av3.memeAdresse": "same address",
   "av3.tete.lib": "Parcels to pick up",
   "av3.tete.titre": {"one": "{n} parcel to collect", "other": "{n} parcels to collect"},
   "av3.tete.points": {"one": "{n} point", "other": "{n} points"},

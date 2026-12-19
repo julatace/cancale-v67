@@ -163,6 +163,7 @@ export default {
   "vpr.email": {"one": "{n} venta recibida por correo desde entonces.", "other": "{n} ventas recibidas por correo desde entonces."},
   "vpr.geste": "Abre tus ventas en Vinted, con la extensión VRM al día. VRM las recupera solo.",
   "av3.filtres": "Filtros",
+  "av3.memeAdresse": "misma dirección",
   "av3.tete.lib": "Paquetes por recoger",
   "av3.tete.titre": {"one": "{n} paquete por recoger", "other": "{n} paquetes por recoger"},
   "av3.tete.points": {"one": "{n} punto", "other": "{n} puntos"},

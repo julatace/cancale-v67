@@ -14,7 +14,9 @@
 //    H4 chaque cible ≥ 44 px au doigt ; au plus UN bouton plein ; aucune couleur orange, violette ou rouge ;
 //    H5 la feuille « Filtres » porte sites, comptes, tri, recherche, affichage, et la fraîcheur en UNE ligne ;
 //    H6 l'achat « au point » d'un compte pas relu n'est JAMAIS « À retirer » (ni dans la tête, ni sur sa rangée) : « À vérifier » ;
-//    H7 aucune erreur JS, aucune clé de traduction brute.
+//    H7 aucune erreur JS, aucune clé de traduction brute ;
+//    H8 (19 déc. soir, ses captures) au téléphone, aucune ligne d'état de colis coupée (« Au point depuis plus … »), aucun « Transporteur »
+//       générique, la puce de statut choisie entière à l'écran (« 5 » seul : coupée à gauche).
 //  SHOTS=<dossier> : garde les captures (regarde-les).  BANC_DIST=<dist d'avant> : doit être ROUGE.  CAPTURE_SEULE=1 : captures.
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -28,6 +30,14 @@ const iso = (j) => new Date(Date.now() - j * J0).toISOString();
 
 function base() {
   const b = B.fabriquer({ qr: true });
+  // (19 déc. soir) Des noms d'articles et de points RÉALISTES, tous INVENTÉS (villes et codes postaux fictifs) ; un casier et l'accueil
+  // du même magasin à la MÊME adresse (deux lieux de retrait, deux cartes qui se suivent), les autres chacun la sienne.
+  const ARTICLES = ['Asics Gel-Kayano 14 · 42', 'Veste en jean brut', 'New Balance 530 · 41', 'Pull col roulé en laine', 'Salomon XT-6 · 43', 'Sac cabas en cuir', 'Chemise en lin blanche', 'Nike Air Force 1 · 44'];
+  const POINTS = ['Tabac de la Gare\n4 place de la Gare\n99010 Villebanc', 'Casier 24/7 Marchebanc\n2 rue du Commerce\n99020 Pontbanc', 'Marchebanc Accueil\n2 rue du Commerce\n99020 Pontbanc',
+    'Librairie du Port\n8 quai Ouest\n99030 Portbanc', 'Fleuriste des Halles\n15 rue des Halles\n99040 Bourgbanc', 'Pressing Central\n31 avenue Foch\n99010 Villebanc',
+    'Épicerie du Marché\n6 place du Marché\n99050 Saint-Banc', 'Café des Sports\n22 rue de Brest\n99060 Rivebanc'];
+  let iq = 0;
+  for (const r of b.rows) if (/^email_track_chronopost_/.test(r.id) && /^Paire \d+$/.test(String(r.data.artTitle || ''))) { r.data.artTitle = ARTICLES[iq % ARTICLES.length]; r.data.lieu = POINTS[iq % POINTS.length]; iq++; }
   const lignes = b.rows.filter((r) => /_orders_purchased$/.test(r.id));
   // Un compte PAS RELU depuis 27 jours (la lecture de « Mes commandes » la plus vieille), un achat « au point » d'il y a 60 jours,
   // colis international (n° postal d'un autre pays, aucun code) — la forme mesurée chez lui le 19 déc.
@@ -61,6 +71,9 @@ const LIRE = () => {
     statutsVieux: sel('[data-achats-statuts-vieux]').length, prVide: sel('[data-pr]').length,
     tete: tete ? { txt: tete.innerText.replace(/\s+/g, ' ').slice(0, 300), n: tete.getAttribute('data-achats-tete-n') } : null,
     pleins: sel('.sb-btn-plein, [data-v2-principal], .n-bouton-plein').length,
+    sousCoupes: [...main.querySelectorAll('[data-av-rangee] .n-v3-ligne-sous')].filter(vis).filter((e) => [e, ...e.querySelectorAll('*')].some((t) => !t.classList.contains('vrm-sr') && t.clientWidth > 0 && t.scrollWidth > t.clientWidth + 1)).map((e) => e.innerText.slice(0, 40)),
+    transpGenerique: [...main.querySelectorAll('[data-av-rangee] .n-v3-ligne-sous')].filter((e) => /^Transporteur\b/.test(e.innerText.trim())).length,
+    puceChoisie: (() => { const b = main.querySelector('[data-stc] [aria-checked="true"]'); const d = b && b.closest('.stc-defile'); if (!b || !d) return null; const rb = b.getBoundingClientRect(), rd = d.getBoundingClientRect(); return { g: Math.round(rb.left - rd.left), d: Math.round(rd.right - rb.right) }; })(),
     cleBrute: (txt.match(/\b(?:ach|av3?|ac|as|pr|achats|atr)\.[a-zA-Z][a-zA-Z.]+/) || [''])[0],
   };
 };
@@ -77,6 +90,8 @@ const LIRE = () => {
       await B.demarrer(pg, ICI, 'achats');
       await pg.waitForTimeout(6000);
       if (SHOTS) { await pg.screenshot({ path: path.join(SHOTS, `${vue}.png`) }); await pg.screenshot({ path: path.join(SHOTS, `${vue}-plein.png`), fullPage: true }); }
+      // Les colis « à vérifier » ouverts (leur ligne d'état est la plus longue) avant de mesurer H8.
+      if (/^tel/.test(vue)) { await pg.evaluate(() => { const b = document.querySelector('[data-av-verif][aria-expanded="false"]'); if (b) b.click(); }); await pg.waitForTimeout(500); }
       const e = await pg.evaluate(LIRE);
       if (process.env.CAPTURE_SEULE) { console.log(vue, JSON.stringify(e).slice(0, 1500)); continue; }
       if (/^tel/.test(vue)) J.dit(vue, 'H1 une rangée de statuts et UN bouton « Filtres »', e.stc >= 1 && e.filtresBtn === 1, JSON.stringify({ stc: e.stc, f: e.filtresBtn }));
@@ -85,6 +100,17 @@ const LIRE = () => {
       J.dit(vue, 'H2 aucune carte de reproche, aucun panneau vide, aucune note de fraîcheur sur la liste', !e.nagRelier && e.colisVerifier <= 1 && !e.statutsVieux && !e.prVide, JSON.stringify({ n: e.nagRelier, c: e.colisVerifier, s: e.statutsVieux, p: e.prVide }));
       J.dit(vue, 'H4 au plus un bouton plein', e.pleins <= 1, String(e.pleins));
       J.dit(vue, 'H6 l’achat au point d’un compte pas relu n’est jamais « À retirer »', await pg.evaluate((tx) => { const r = document.querySelector(`[data-av-tuile="${tx}"], [data-av-rangee-tx="${tx}"]`); return !r || !/À retirer/.test(r.innerText); }, bb.vieuxTx));
+      if (/^tel/.test(vue)) J.dit(vue, 'H8 aucune ligne d’état coupée, aucun « Transporteur » générique', !e.sousCoupes.length && !e.transpGenerique, JSON.stringify({ c: e.sousCoupes.slice(0, 3), t: e.transpGenerique }));
+      if (/^tel/.test(vue)) {
+        // La rangée défilée à droite (comme son pouce l'avait laissée), puis un autre statut choisi et revenu : la puce choisie revient entière.
+        const p0 = await pg.evaluate(() => { const d = document.querySelector('[data-stc] .stc-defile'); if (d) d.scrollLeft = 120; return true; });
+        await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-stc] [role="radio"]')][1]; if (b) b.click(); });
+        await pg.waitForTimeout(400);
+        await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-stc] [role="radio"]')][0]; if (b) b.click(); });
+        await pg.waitForTimeout(600);
+        const pc = await pg.evaluate(() => { const b = document.querySelector('[data-stc] [aria-checked="true"]'); const d = b && b.closest('.stc-defile'); if (!b || !d) return null; const rb = b.getBoundingClientRect(), rd = d.getBoundingClientRect(); return { g: Math.round(rb.left - rd.left), d: Math.round(rd.right - rb.right) }; });
+        J.dit(vue, 'H8 la puce de statut choisie est entière à l’écran', p0 && pc && pc.g >= 0 && pc.d >= 0, JSON.stringify({ avant: e.puceChoisie, apres: pc }));
+      }
       J.dit(vue, 'H7 aucune erreur JS, aucune clé brute', !Jp.erreurs.filter((x) => !/^warning\b/i.test(String(x))).length && !e.cleBrute, JSON.stringify(Jp.erreurs.filter((x) => !/^warning\b/i.test(String(x))).slice(0, 3)) + ' ' + e.cleBrute);
     } catch (err) { J.dit(vue, 'le banc a tourné', false, String(err && err.message || err).slice(0, 300)); }
     finally { await ctx.close().catch(() => {}); }

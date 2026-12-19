@@ -534,7 +534,14 @@ async function allerRetirer(pg) {
         const vuPil = r.vus.pilules || r0.vus.pilules || onglet === 'retirer';
         if (tel ? !(onglet === 'journee' || onglet === 'achats' || onglet === 'ventes' ? vuV4 : vuPil) : !(vuV4 || vuPil)) { dire(false, `${onglet} · ${vue} · aucune pilule vue (écran pas chargé ?)`); defauts.push({ onglet, vue, quoi: 'rien vu' }); }
         // V15 · GLISSER POUR AGIR (9 déc., validé par Julien) : Ventes « À envoyer » → Imprimer, Achats « À retirer » → Retiré.
-        if (tel && sombre && (onglet === 'ventes' || onglet === 'achats') && process.env.GLISSE !== '0') {
+        // (19 déc. soir, Julien : « les gestes de glissement, j'en veux pas ») Achats n'a PLUS de glisser : « Retiré » est le bouton du
+        // comptoir. Le contrôle s'inverse pour Achats (aucune ligne ne porte le geste) ; Ventes garde le sien (son écran, son lot).
+        if (tel && sombre && onglet === 'achats' && process.env.GLISSE !== '0') {
+          const ng = await o.pg.evaluate(() => document.querySelectorAll('[data-v4-glisse], [data-av-glisse]').length);
+          dire(ng === 0, `${onglet} · ${vue} · V15 aucun glisser (sa décision du 19 déc.)${ng ? ' — ' + ng + ' ligne(s)' : ''}`);
+          if (ng) defauts.push({ onglet, vue, quoi: 'V15', n: ng });
+        }
+        if (tel && sombre && onglet === 'ventes' && process.env.GLISSE !== '0') {
           const g = await jouerGlisse(o.pg, onglet);
           dire(!g.length, `${onglet} · ${vue} · V15 glisser pour agir (seuil, vertical libre, une action, la bonne ligne)${g.length ? ' — ' + g.join(' ; ') : ''}`);
           if (g.length) defauts.push({ onglet, vue, quoi: 'V15', n: g.length });

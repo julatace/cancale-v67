@@ -350,3 +350,16 @@ html:root:root body .av3-tt .av3-tt-rangee { display: grid !important; grid-temp
 :root:root body .av3-sans-photo[data-av-colis-ic] { color: var(--n-v3-gris, #8a8a90) !important; background: var(--n-v3-surface-2, rgb(127 127 127 / .12)) !important; border-radius: 10px !important; }
 @keyframes av3-tete-entre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { :root:root body .av3-tete { animation: av3-tete-fondu 160ms ease both; } @keyframes av3-tete-fondu { from { opacity: 0; } to { opacity: 1; } } }
+
+/* (19 déc. soir — Julien : les plaques « 982 054 » gardées, au dessin de Mes chiffres) La plaque du code : le chiffre gras de ses cases
+   (police du système, 700, chiffres alignés), sur la tuile gris foncé de Mes chiffres ; plus de police de machine à écrire. */
+@layer vrm-v3 {
+  :root:root body .av3-v4 .av3-ligne-v4 .av3-plaque, :root:root body .av3-tel .av3-plaque {
+    font: 700 17px/20px var(--n-police) !important; font-variant-numeric: tabular-nums !important; letter-spacing: .01em !important;
+    padding: 10px 12px !important; border-radius: 12px !important; border: 0 !important; white-space: nowrap !important;
+    background: color-mix(in srgb, var(--n-v3-encre) 7%, var(--n-v3-surface)) !important; color: var(--n-v3-encre) !important; }
+  /* Le nom de l'article sur deux lignes au plus (jamais « Nike Air Force 1… ») ; l'état reste sur une ligne courte. */
+  :root:root body .av3-tel .av3-ligne-v4 .n-v3-ligne-titre { white-space: normal !important; overflow: hidden !important; text-overflow: clip !important;
+    display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; line-height: 1.25 !important; }
+  :root:root body .av3-point-meme { margin-left: 8px !important; font-size: 12px !important; color: var(--n-v3-gris) !important; font-weight: 400 !important; }
+}

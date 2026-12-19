@@ -70,6 +70,19 @@ export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onC
     for (const o of options) if (o.n !== undefined) g[o.cle] = texteN(o.n).length;
     const j = JSON.stringify({ ...tout, [libelle]: g }); try { if (j !== localStorage.getItem(CLE_CH)) localStorage.setItem(CLE_CH, j); } catch (_) {}
   }, [forme, libelle, lus]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (19 déc. soir, capture de Julien : la 1re puce coupée à gauche, seul « 5 » visible) La rangée défilante garde la puce CHOISIE
+  // entière à l'écran : au montage, au changement de choix et quand les nombres changent de largeur, sans animation (rien ne bouge
+  // quand elle est déjà visible).
+  const defile = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const d = defile.current; if (forme !== 'b' || !d) return;
+    const b = d.querySelector('[aria-checked="true"]'); if (!b) return;
+    const marge = parseFloat(getComputedStyle(d).paddingLeft) || 0;
+    const rd = d.getBoundingClientRect(), rb = b.getBoundingClientRect(), x = rb.left - rd.left + d.scrollLeft;
+    const g = x - marge, dr = x + rb.width + marge - d.clientWidth;
+    if (d.scrollLeft > g) d.scrollLeft = Math.max(0, g);
+    else if (d.scrollLeft < dr) d.scrollLeft = dr;
+  }, [forme, valeur, lus]);
   const choisir = (cle) => { setFeuille(false); if (cle !== valeur && onChange) onChange(cle); };
   const choisi = options.find((o) => o.cle === valeur) || options[0] || null;
 
@@ -93,7 +106,7 @@ export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onC
   if (forme === 'b') {
     return (
       <div className={'stc stc-b ' + className} data-stc="b" {...(attrs || {})}>
-        <div className={'stc-defile' + (ligneClasse ? ' ' + ligneClasse : '')} role="radiogroup" aria-label={libelle}>
+        <div ref={defile} className={'stc-defile' + (ligneClasse ? ' ' + ligneClasse : '')} role="radiogroup" aria-label={libelle}>
           {options.map((o) => (
             <button key={o.cle} type="button" role="radio" aria-checked={o.cle === valeur ? 'true' : 'false'} className="stc-puce"
               onClick={() => choisir(o.cle)} {...(o.attrs || {})} aria-pressed={undefined}>

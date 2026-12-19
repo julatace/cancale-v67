@@ -1,4 +1,5 @@
 import { localeCourante } from './i18n/index.js';
+import { normRue } from './relaisColis.js';
 // ════════════════════════════════════════════════════════════════════════════
 //  COLIS À RETIRER, LA VUE (20 nov., Julien : « Colis à retirer beaucoup plus visuel, c'est pas exceptionnel,
 //  tu peux encore faire »). Règles PURES de présentation, aucune lecture, aucune donnée inventée :
@@ -237,7 +238,28 @@ export function grouperParPointTransporteur(points, { nomTransporteur = (k) => k
     || compareTexte(nomTriPoint(a.p), nomTriPoint(b.p))
     || compareTexte(normTri(a.p && a.p.ville), normTri(b.p && b.p.ville))
     || compareTexte(a.cle, b.cle) || a.rang - b.rang)
-    .map(({ rang, ...g }) => g);   // eslint-disable-line no-unused-vars
+    .map(({ rang, ...g }) => g)   // eslint-disable-line no-unused-vars
+    .reduce(serrerMemeAdresse, []);
+}
+// (19 déc. soir, captures de Julien : « Casier 24/7 Intermarché » et « Intermarche » de la même ville, deux cartes éloignées) LA MÊME
+// ADRESSE : un casier et l'accueil du même magasin sont DEUX lieux de retrait (deux points, souvent deux transporteurs) — jamais
+// fusionnés ; mais ils se suivent, et le second dit « même adresse ». Même adresse = même code postal ET même rue (normRue), et
+// jamais deux identifiants de point différents. Rien n'est deviné sur le nom : sans rue ni code postal, aucune adresse.
+export const cleAdressePoint = (p) => {
+  const cp = String((p && p.cp) || '').trim(), rue = normRue((p && p.rue) || '');
+  return /^\d{5}$/.test(cp) && rue ? cp + '|' + rue : '';
+};
+function serrerMemeAdresse(out, g) {
+  const k = g.inconnu ? '' : cleAdressePoint(g.p);
+  const pid = String((g.p && g.p.pointId) || '');
+  const meme = k ? out.map((o) => o.adresseCle === k) : [];
+  // Un identifiant de point différent dans le groupe (lu chez le transporteur) ⇒ un AUTRE lieu : rien n'est dit, la carte reste à sa place.
+  const contredit = pid && out.some((o, j) => meme[j] && o.p && o.p.pointId && String(o.p.pointId) !== pid);
+  const i = k && !contredit ? meme.lastIndexOf(true) : -1;
+  const g2 = { ...g, adresseCle: k };
+  if (i < 0) { out.push(g2); return out; }
+  out.splice(i + 1, 0, { ...g2, memeAdresse: out[i].memeAdresse || out[i].cle });
+  return out;
 }
 // La même règle sur une liste PLATE de codes (mode relais, hors ligne) : { lieu, transporteur } par colis. Le lieu écrit range
 // (sans accents ni casse), le lieu pas lu en dernier ; puis le transporteur (pas dit en dernier) ; puis l'ordre reçu.

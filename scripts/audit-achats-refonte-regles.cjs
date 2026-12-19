@@ -78,6 +78,31 @@ const STATUT_RELAIS = "La livraison n'a pas encore eu lieu - colis déposé en b
   const AR = sansCommentaires(lire('src/designV2/ARegler.jsx')), APP = sansCommentaires(lire('src/App.jsx'));
   dit(/sans\.includes\(/.test(AR) && /SANS_REGLER_VITRINE = \['retrait-a-verifier', 'retrait-en-verification'\]/.test(APP) && /sans=\{t === 'achats' && vitrineAchatsCoque \? SANS_REGLER_VITRINE/.test(APP), 'V3 « À régler » ne redit pas « colis à vérifier » sur la vitrine d’Achats');
 
+  console.log('— A. Même adresse : un casier et l’accueil du même magasin se suivent, jamais fusionnés');
+  {
+    const G = typeof RV.grouperParPointTransporteur === 'function' ? RV.grouperParPointTransporteur : null;
+    // Données INVENTÉES : « Casier 24/7 Marchebanc » et « MARCHEBANC » (même code postal, même rue écrite autrement), un autre point
+    // entre les deux par le nom ; un 4e à la même rue mais d'un AUTRE identifiant de point ; un 5e sans rue.
+    const P = (cle, nom, rue, cp, pointId = '') => ({ cle, nom, rue, cp, ville: 'Villebanc', pointId });
+    const pts = [P('a', 'Casier 24/7 Marchebanc', 'Le Portail', '99001', 'X1'), P('b', 'Boulangerie Banc', 'Rue Autre', '99001'), P('c', 'MARCHEBANC', 'LE PORTAIL', '99001'),
+      P('d', 'Marchebanc Drive', 'le portail', '99001', 'X2'), P('e', 'Marchebanc Accueil', '', '99001')];
+    let g = []; try { g = G ? G(pts, { colisDe: (p) => ({ comptes: [{ cle: p.cle }], verif: [] }) }) : []; } catch (e) { dit(false, 'A0 grouperParPointTransporteur', e.message); }
+    const ordre = g.map((x) => x.p.cle).join(''), meme = Object.fromEntries(g.map((x) => [x.p.cle, x.memeAdresse || '']));
+    dit(g.length === 5, 'A1 aucun point fusionné (5 points ⇒ 5 cartes)', ordre);
+    dit(/ac|ca/.test(ordre) && !!(meme.c || meme.a), 'A2 même code postal + même rue ⇒ les deux cartes se suivent, la seconde dit « même adresse »', ordre + ' ' + JSON.stringify(meme));
+    dit(!meme.d && !meme.e && !meme.b, 'A3 un AUTRE identifiant de point, ou aucune rue, ou une autre rue ⇒ rien n’est dit', JSON.stringify(meme));
+    dit(/av3\.memeAdresse/.test(V3) && /gp\.memeAdresse/.test(V3), 'A4 la vitrine dit « même adresse » sous le nom du point');
+  }
+  console.log('— R. La rangée au téléphone : un état court, jamais « Transporteur »');
+  {
+    dit(/MENTION_COURT\[raison\]/.test(V3) && /'trop-long': 'retraits\.mc\.tropLong'/.test(V3), 'R1 au téléphone l’état « à vérifier » est sa forme courte (aucune phrase coupée)');
+    const frD = lire('src/i18n/langues/fr/designV2.js'); const courts = [...frD.matchAll(/"retraits\.mc\.[a-zA-Z]+": "([^"]*)"/g)].map((m) => m[1]);
+    dit(courts.length === 7 && courts.every((t) => t.length <= 26), 'R2 sept états courts, 26 signes au plus', JSON.stringify(courts));
+    dit(/\.find\(\(t\) => t && t !== 'autre'\)/.test(V3), 'R3 un transporteur « autre » (pas dit) ne s’écrit pas « Transporteur »');
+    const SC = sansCommentaires(lire('src/natif/StatutsChoix.jsx'));
+    dit(/ref=\{defile\}/.test(SC) && /\[aria-checked="true"\]/.test(SC) && /useLayoutEffect/.test(SC), 'R4 la rangée de statuts garde la puce choisie entière à l’écran');
+  }
+
   console.log(ko ? `\n❌ ${ko} contrôle(s) rouge(s).` : `\n✅ Les règles derrière Achats tiennent (${ok}).`);
   process.exit(ko ? 1 : 0);
 })();

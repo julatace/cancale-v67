@@ -11785,7 +11785,9 @@ function etapeAchat(o, tk, { fini = false, retour = false, reparti = '', aVerifi
   // « En route ». Et « à retirer » SEULEMENT si la règle des colis à retirer le compte
   // (`pickupUnion`) : un achat que Vinted dit encore « déposé » mais dont le transporteur
   // dit « livré au destinataire » (même n° de suivi) est ARRIVÉ (`fini`, §11).
-  if (/finalis/i.test(s) || tusDe(o) === 'completed') return { label: 'Arrivé', step: 4, color: C.muted };
+  // (19 déc. soir, Julien : « À confirmer » = retirés mais pas encore validés) `valide` : la commande FINALISÉE (son statut, ou le champ
+  // machine `completed`) — seule preuve de « Terminé ». Un « Commande livrée ! » ou un colis remis sans finalisation reste « À confirmer ».
+  if (/finalis/i.test(s) || tusDe(o) === 'completed') return { label: 'Arrivé', step: 4, color: C.muted, valide: true };
   if (/commande\s+livr/i.test(s)) return { label: 'Arrivé', step: 4, color: C.muted };
   // (15 nov.) Un bordereau de retour reçu pour CET achat (par son n°) : il l'a, il le renvoie — jamais « À retirer ».
   if (retour) return { label: 'À renvoyer', step: 1, color: C.warn, retour: true };
