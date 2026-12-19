@@ -128,7 +128,7 @@ export default {
   "svd.enJours": "vendus en {j} j",
   "svd.avantGeste": "avant : {v} en ligne",
   "svd.apresGeste": "après : vendu en {v}",
-  "svd.voirVendus": { "one": "Voir l’article vendu", "other": "Voir les {n} articles vendus" },
+  "svd.voirVendus": { "one": "Voir {n} article vendu", "other": "Voir les {n} articles vendus" },
   "svd.lireMessages": "Lire mes messages",
   "svd.reponsesN": { "one": "{n} réponse", "other": "{n} réponses" },
   "svd.objectifPoser": "Poser un objectif",
