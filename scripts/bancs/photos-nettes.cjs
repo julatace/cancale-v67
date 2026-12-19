@@ -166,7 +166,7 @@ const imgVisionneuse = (pg) => pg.evaluate(`(() => { const f = ${NETTETE}; const
 
 (async () => {
   await new Promise((ok) => srv.listen(PORT, ok));
-  const nav = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--no-proxy-server', '--disable-gpu', '--disable-dev-shm-usage', '--use-angle=swiftshader'] });
   try {
     await essaie('N1/N2 Achats', async () => {
       const { ctx, pg, erreurs, etat } = await ouvrir(nav, 'cat_achats&vue=achats');
