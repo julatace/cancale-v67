@@ -21,6 +21,9 @@ require('./_porte-banc.cjs');
 //    H. deux onglets vinted.fr ouverts : jamais deux requêtes de l'extension en vol ;
 //    I. le panneau : CHAQUE bouton touché, aucune erreur, aucune écriture chez Vinted sans SA confirmation ;
 //    J. iPhone (Orion) : agent iPhone, écran 390 px — le panneau se pose, aucune erreur ;
+//    K. un AUTRE vendeur VRM (compte neuf, deux comptes Vinted 304/305) sur un autre navigateur : tout sous LUI, les
+//       lignes du premier intactes (« tout ce qui est fait pour moi doit aussi être fait pour les utilisateurs ») ;
+//    `BANC_ACCORD=non` (5.706, `accordjetons`) : il refuse le partage de la session ⇒ aucun jeton Vinted envoyé ;
 //    Z. aucune erreur non rattrapée dans le service worker ni dans les pages.
 //
 //  Usage : npm run build (inutile : le banc n'ouvre pas l'app) ; node scripts/bancs/extension-simulee.cjs [--seul B,E]
@@ -57,7 +60,11 @@ const COMPTES = {
   301: { login: 'banc_un', annonces: annonces(93010000, 3), ventes: ventes(9301000, 1, 93010000) },
   302: { login: 'banc_deux', annonces: annonces(93020000, 250), ventes: ventes(9302000, 130, 93020000), achats: ventes(9302500, 4, 93025000) },
   303: { login: 'banc_trois', annonces: annonces(93030000, 1500), ventes: [] },
+  // K : un AUTRE vendeur VRM (compte neuf, deux comptes Vinted), sur un autre navigateur.
+  304: { login: 'autre_vendeur_a', annonces: annonces(93040000, 40), ventes: ventes(9304000, 2, 93040000) },
+  305: { login: 'autre_vendeur_b', annonces: annonces(93050000, 12), ventes: [] },
 };
+const U2 = { id: 'bbbbbbbb-0000-4000-8000-000000000002', email: 'autre-vendeur@exemple.test', mdp: 'autre-mot-de-passe' };
 
 // ── Chromium + extension ────────────────────────────────────────────────────
 const regles = () => HOTES.map((h) => `MAP ${h} 127.0.0.1:${PORT}`).concat(['MAP * ~NOTFOUND']).join(', ');
@@ -97,6 +104,7 @@ const local = (ctx, id, cles) => dansSW(ctx, id, async (c) => chrome.storage.loc
 // capté en entier) oubliée — une nouvelle visite relit comme après une heure. Les gardes (pause, prudence, plafond)
 // ne sont PAS touchées ici.
 let ID_COURANT = '';
+let ACCORD = 'absente';
 const oublierLectures = (ctx) => dansSW(ctx, ID_COURANT, async () => { const k = Object.keys(await chrome.storage.local.get(null)).filter((x) => /moisson|harvest|budget|Lecture|lastActiveFetch|RetourVinted|CaptureComplete|DerniereVisite|CmdConnus|Ouverture/i.test(x)); await chrome.storage.local.remove(k); return k; });
 
 // Le panneau vit dans une racine d'ombre FERMÉE : le protocole du navigateur la traverse (comme e2e-extension).
@@ -125,6 +133,7 @@ const repondreQuestionCompte = (page, ms = 8000) => attendreQue(() => panneau(pa
   const distOk = fs.existsSync(path.join(DIST0, 'index.html'));
   const M = monde({ tls, port: PORT, dist: distOk ? DIST0 : TMP, comptes: COMPTES, journal: [] });
   M.USERS.set(U.email, { id: U.id, email: U.email, mdp: U.mdp });
+  M.USERS.set(U2.email, { id: U2.id, email: U2.email, mdp: U2.mdp });
   try { await M.ecouter(); } catch (e) { console.log(`❌ le port ${PORT} est pris (${e.code}) — BANC_PORT=…`); process.exit(1); }
   const EXT = path.join(TMP, 'ext'); fs.cpSync(EXT0, EXT, { recursive: true });
   const ID = extId(EXT); ID_COURANT = ID;
@@ -147,7 +156,10 @@ const repondreQuestionCompte = (page, ms = 8000) => attendreQue(() => panneau(pa
       const r = await dansSW(ctx, ID, async (s) => { await saveSession({ access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + 3600e3, user_id: s.user.id, email: s.user.email, user: s.user }); const x = await loadSession(); return x && x.user_id; }, { access_token: s.access_token, refresh_token: s.refresh_token, user: s.user });
       dit(r === U.id, 'A : l’extension est connectée à CE vendeur VRM', JSON.stringify(r));
       // train2 (5.706, `accordjetons`) : si la question de l'accord existe, il répond « Autoriser » une fois, comme lui.
-      const accord = await dansSW(ctx, ID, async () => (typeof noterAccordJetons === 'function' ? (await noterAccordJetons('oui'), 'oui') : 'absente'));
+      // `BANC_ACCORD=non` : il répond « Refuser » ⇒ aucun jeton Vinted ne doit partir (scénario B le vérifie).
+      const choix = process.env.BANC_ACCORD === 'non' ? 'non' : 'oui';
+      const accord = await dansSW(ctx, ID, async (c) => (typeof noterAccordJetons === 'function' ? (await noterAccordJetons(c), c) : 'absente'), choix);
+      ACCORD = accord;
       console.log(`     (accord des jetons Vinted : ${JSON.stringify(accord)})`);
     }
 
@@ -159,7 +171,7 @@ const repondreQuestionCompte = (page, ms = 8000) => attendreQue(() => panneau(pa
       await repondreQuestionCompte(vt, 6000);
     };
     if (veut('B')) {
-      for (const uid of Object.keys(COMPTES).filter((u) => !process.env.BANC_COMPTES || process.env.BANC_COMPTES.split(',').includes(u))) {
+      for (const uid of Object.keys(COMPTES).filter((u) => !['304', '305'].includes(u)).filter((u) => !process.env.BANC_COMPTES || process.env.BANC_COMPTES.split(',').includes(u))) {
         const c = COMPTES[uid];
         console.log(`\n── B. compte ${uid} (${c.annonces.length} annonces, ${c.ventes.length} ventes)`);
         await visiter(uid);
@@ -197,6 +209,9 @@ const repondreQuestionCompte = (page, ms = 8000) => attendreQue(() => panneau(pa
         }
         const acc = M.lignes('vinted_accounts').find((x) => String(x.vinted_user_id) === uid);
         dit(!!acc && acc.owner === U.id, `B ${uid} : le compte Vinted est rangé sous CE vendeur`);
+        // train 2 (5.706, `accordjetons`) : « Refuser » ⇒ aucun jeton Vinted (cookie de session) dans la ligne du compte.
+        if (ACCORD === 'non') { const jet = Object.keys(acc || {}).filter((k) => /token|cookie|jeton/i.test(k) && acc[k]); dit(jet.length === 0, `B ${uid} : il a refusé ⇒ aucun jeton Vinted envoyé`, jet.join(',')); }
+        if (ACCORD === 'oui' && process.env.BANC_DEBUG) console.log('     champs du compte', Object.keys(acc || {}).join(','));
         await releverErreursSW(ctx, ID);
       }
       // Rien n'a été écrit pour un compte que personne n'a ouvert.
@@ -374,6 +389,42 @@ const repondreQuestionCompte = (page, ms = 8000) => attendreQue(() => panneau(pa
     // ══ Z1. ERREURS (profil ordinateur) ═════════════════════════════════════════
     await releverErreursSW(ctx, ID);
     for (const c of ctxs.splice(0)) await c.close().catch(() => {});
+
+    // ══ K. UN AUTRE VENDEUR VRM, UN AUTRE NAVIGATEUR ═════════════════════════════
+    // Julien (19 déc.) : « tout ce qui est fait pour moi doit aussi être fait pour les utilisateurs ». Un vendeur neuf
+    // (aucune ligne), deux comptes Vinted, son propre Chrome : tout est rangé sous LUI, rien du premier vendeur ne bouge.
+    if (veut('K')) {
+      console.log('\n── K. un autre vendeur VRM (compte neuf, 2 comptes Vinted), autre navigateur');
+      const empreinte = (owner) => JSON.stringify(M.lignes().filter((r) => r.owner === owner).map((r) => [r.id, r.data && r.data.capturedAt, r.data && r.data.nItems]).sort());
+      const avantU1 = empreinte(U.id);
+      const nU1 = M.lignes().filter((r) => r.owner === U.id).length;
+      const e0 = M.st.ecritures.length;
+      const ctxK = await lancer(path.join(TMP, 'profil-k'), EXT); ctxs.push(ctxK); suivrePages(ctxK);
+      const wK = await sw(ctxK, ID);
+      dit(!!wK, 'K : son service worker démarre');
+      const sK = M.ouvrir(M.USERS.get(U2.email));
+      const r = await dansSW(ctxK, ID, async (s) => { await saveSession({ access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + 3600e3, user_id: s.user.id, email: s.user.email, user: s.user }); if (typeof noterAccordJetons === 'function') await noterAccordJetons('oui'); return (await loadSession()).user_id; }, { access_token: sK.access_token, refresh_token: sK.refresh_token, user: sK.user });
+      dit(r === U2.id, 'K : son extension est connectée à SON compte VRM', String(r));
+      const t = await ctxK.newPage();
+      for (const uid of ['304', '305']) {
+        await t.goto(`https://www.vinted.fr/banc/connexion?uid=${uid}`);
+        await t.goto(`https://www.vinted.fr/member/${uid}-${COMPTES[uid].login}`);
+        await repondreQuestionCompte(t, 6000);
+        const l = await attendreQue(async () => { const x = M.ligne(`harvest_${uid}_listings`); return x && (x.data.payload.items || []).length >= COMPTES[uid].annonces.length ? x : null; }, 60000, 1000);
+        dit(!!l && l.owner === U2.id, `K ${uid} : son dressing entier (${l ? l.data.payload.items.length : 0}/${COMPTES[uid].annonces.length}) est rangé sous LUI`, l ? l.owner : 'aucune ligne');
+        const acc = M.lignes('vinted_accounts').find((x) => String(x.vinted_user_id) === uid);
+        dit(!!acc && acc.owner === U2.id, `K ${uid} : son compte Vinted est rangé sous LUI`);
+        await oublierLectures(ctxK);
+      }
+      await attendre(4000);
+      const ecritesK = M.st.ecritures.slice(e0);
+      const surU1 = ecritesK.filter((e) => { const row = (M.st.tables[e.t] || []).find((x) => String(x.id) === e.id || String(x.vinted_user_id) === e.id); return row && row.owner === U.id; });
+      dit(surU1.length === 0, 'K : rien n’est écrit dans les lignes du premier vendeur', surU1.map((e) => e.t + ':' + e.id).slice(0, 5).join(','));
+      // Le premier navigateur (fermé) n'a rien écrit pendant ce temps : ses lignes sont exactement celles d'avant.
+      dit(empreinte(U.id) === avantU1 && M.lignes().filter((r) => r.owner === U.id).length === nU1, 'K : les lignes du premier vendeur sont intactes');
+      dit(!M.lignes().some((r) => r.owner === U2.id && /^harvest_30[123]_/.test(r.id)), 'K : aucun compte Vinted du premier vendeur sous le second');
+      await releverErreursSW(ctxK, ID);
+    }
 
     // ══ J. IPHONE (ORION) ═══════════════════════════════════════════════════════
     if (veut('J')) {
