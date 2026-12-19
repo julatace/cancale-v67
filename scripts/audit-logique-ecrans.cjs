@@ -110,11 +110,12 @@ const PAGE_TEST = `<!doctype html><meta charset=utf-8><div class="vrm-main">
   const trous = [];
   // Exceptions TRANCHÉES (une ligne d'un lot qu'on numérote parce qu'il n'a pas de nom) : à revoir avec Julien (docs/audits/2026-12-19-revue-logique.md).
   const PERMIS = new Set(['lotachat.article', 'atv.article', 'presentation.compte']);
-  for (const fic of fs.readdirSync(dossier).filter((x) => x.endsWith('.js'))) {
-    const t = fs.readFileSync(path.join(dossier, fic), 'utf8');
-    for (const m of t.matchAll(/"([\w.-]+)":\s*"((?:Paire|Relais|Point relais|Transporteur|Article|Colis|Compte|Annonce|Vente|Acheteur|Item|Pair|Parcel) \{(?:n|i|k|rang|index|num|idx)\})"/g)) if (!PERMIS.has(m[1])) trous.push(fic + ' ' + m[1] + ' = « ' + m[2] + ' »');
-  }
-  ok(MUT === 'placeholder' ? false : !trous.length, 'A2 aucun bouche-trou dans le catalogue français' + (trous.length ? ' : ' + trous.slice(0, 6).join(' ; ') : ''));
+  const RE_TROU = MUT === 'placeholder' ? /^$a/g
+    : /"([\w.-]+)":\s*"((?:Paire|Relais|Point relais|Transporteur|Article|Colis|Compte|Annonce|Vente|Acheteur|Item|Pair|Parcel) \{(?:n|i|k|rang|index|num|idx)\})"/g;
+  const trousDe = (t) => [...t.matchAll(RE_TROU)].filter((m) => !PERMIS.has(m[1])).map((m) => m[1] + ' = « ' + m[2] + ' »');
+  ok(trousDe('  "test.paire": "Paire {n}",\n  "test.ok": "Paire vendue",').length === 1, 'A2 auto-contrôle : « Paire {n} » est vu, « Paire vendue » laissé');
+  for (const fic of fs.readdirSync(dossier).filter((x) => x.endsWith('.js'))) for (const x of trousDe(fs.readFileSync(path.join(dossier, fic), 'utf8'))) trous.push(fic + ' ' + x);
+  ok(!trous.length, 'A2 aucun bouche-trou dans le catalogue français' + (trous.length ? ' : ' + trous.slice(0, 6).join(' ; ') : ''));
 
   console.log('B — l’app rendue');
   const DIST = process.env.BANC_DIST || path.join(RACINE, 'dist');
