@@ -297,6 +297,16 @@ const MVC_INTROUVABLE = JSON.stringify({ Success: false, ModelState: [], Message
     dit(lire([cpEv('AB', t0, 'x')], { errorCode: '3' }).res === 'introuvable', 'errorCode ≠ 0 ⇒ introuvable');
     const r5 = lire([cpEv('DB', t0, 'Pris en charge'), cpEv('ZZ', t0 + H, 'Un code jamais vu')]);
     dit(r5.etat === 'inconnu' && /jamais vu/.test(r5.libelle), 'un code inconnu en dernier ⇒ « inconnu », le libellé recopié', `${r5.etat} « ${r5.libelle} »`);
+    // (19 déc.) La séquence MESURÉE d'un colis gardé en agence Chronopost (codes
+    // relevés sur la vraie base, lieux inventés) : MD puis I puis SM. Avant, MD et
+    // I étaient inconnus ⇒ « inconnu », aucune arrivée, aucune fin possible.
+    const agence = { office: 'VILLEBANC CHRONOPOST', zip: '99998' };
+    const r7 = lire([cpEv('DC', t0, 'Préparé'), cpEv('DB', t0 + H, 'Pris en charge'), cpEv('EC', t0 + 2 * H, 'En cours'), cpEv('TS', t0 + 3 * H, 'Tri'), cpEv('SD', t0 + 4 * H, 'Sorti'), cpEv('MD', t0 + 5 * H, 'Colis mis à disposition au point de retrait', agence), cpEv('I', t0 + 6 * H, 'Colis en attente', agence), cpEv('SM', t0 + 7 * H, 'Message')]);
+    dit(r7.etat === 'disponible' && r7.detail === 'agence', 'DC › DB › EC › TS › SD › MD › I › SM (agence Chronopost) ⇒ « disponible », en agence — jamais « inconnu »', `${r7.etat}/${r7.detail}`);
+    const r8 = lire([cpEv('AB', t0, 'Disponible', { infos: { 'Point de livraison': 'TABAC TEST - 1 RUE EXEMPLE - 99999 - TESTVILLE' } }), cpEv('FI', t0 + H, 'Information'), cpEv('D', t0 + 2 * H, 'Livraison effectuée', { infos: { 'Type de retrait': 'Destinataire' } })]);
+    dit(r8.etat === 'retire', 'AB › FI › D ⇒ retiré (FI n’est qu’un message)', r8.etat);
+    const r9 = lire([cpEv('DB', t0, 'Pris en charge'), cpEv('EC', t0 + H, 'En cours'), cpEv('I', t0 + 2 * H, 'Colis en attente')]);
+    dit(r9.etat === 'en_route', 'DB › EC › I ⇒ en route (I ne décide pas, EC est un trajet)', r9.etat);
     const r6 = T.lireReponseChronopost(200, 'text/xml', cpXml('XW999999999TS', [cpEv('AB', t0, 'x')]), { suivi: 'XW000000001TS' });
     dit(r6.res === 'forme', 'un skybillNumber DIFFÉRENT est rejeté (l\'écho)', r6.forme);
     dit(T.lireReponseChronopost(403, 'text/html', '<html>Cloudflare</html>', { suivi: 'XW000000001TS' }).res === 'bloque' && T.lireReponseChronopost(200, 'text/html', '<!doctype html><html></html>', { suivi: 'XW000000001TS' }).res === 'bloque', '403 ou HTML ⇒ « bloqué » (une pause, jamais un état)');

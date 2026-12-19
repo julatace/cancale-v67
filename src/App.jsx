@@ -13,6 +13,8 @@ import { poserOutilsAchats } from './achats/outilsJournee.js';   // (15 déc. so
 // ⟦→ ecrans/ReglagesPanneaux.jsx #1⟧
 import './styles-choix-plateformes.css'; // (8 nov.) style de ./ChoixPlateformes.jsx, gardé à sa place (son écran est chargé à la demande)
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : ConfigurationDepart (était importé en statique)
+// (19 déc., refonte d'Achats) La vitrine d'Achats porte SA ligne « N colis à vérifier » : « À régler » ne la redit pas (un doublon vu par Julien).
+const SANS_REGLER_VITRINE = ['retrait-a-verifier', 'retrait-en-verification'];
 const ConfigurationDepart = aLaDemandeFeuille(() => import('./ConfigurationDepart.jsx'));
 import { CLE_CONFIGURATION, lireConfiguration, configurationAOuvrir, questionVendsAOuvrir, ecritureVendsVu } from './configurationDepart.js';
 import { CLE_SOCIETE_TVA, cotisationsUrssaf, profilFiscal, rappelDac7Journee } from './profilFiscal.js';
@@ -1288,6 +1290,7 @@ import {arriveeColisEmail, arriveeColisVinted, jourLocal, texteArrivee} from '..
 import {transactionDeLaLigne, indexRecusParTransaction, recuDeLAchat, bilanRecusAchat} from '../api/_lib/recu-achat.js';
 import {codeRetraitTournure} from '../api/_lib/code-retrait-email.js';
 // ⟦→ ecrans/Comptabilite.jsx #60⟧
+import { etatColisVerifie } from './achats/fraicheurColis.js';   // (19 déc.) un point vérifié avant d'être montré
 import {etatRetrait, estAVerifier, urgenceTri, lieuDepuisExtrait, limiteRetraitDepuisTexte, LIEU_AU_FUTUR, GARDE_MAX_J, gardeDe, limiteEstimee} from '../api/_lib/retrait-colis.js';
 // ⟦→ ecrans/Comptabilite.jsx #61⟧
 // ⟦→ ecrans/Ebay.jsx #5⟧
@@ -11781,7 +11784,7 @@ function phaseAchat(status) {
   if (/finalis|livr[ée]|termin|re[çc]u|complet|arriv/i.test(s)) return 'completed';
   return 'pending';
 }
-function etapeAchat(o, tk, { fini = false, retour = false, reparti = '' } = {}) {
+function etapeAchat(o, tk, { fini = false, retour = false, reparti = '', aVerifier = false, luMs = null, gardeJ = 7, maintenant = null } = {}) {
   const s = o.status || '';
   // (7 déc., Julien : « que achat annuler en cour etc soit capter que tout soit parfait ») Un achat lu sur l'outil de ses
   // comptes d'achat porte SON état lu sur un champ machine (src/kopsEtats.js) ; les autres passent par la phrase Vinted
@@ -11810,11 +11813,23 @@ function etapeAchat(o, tk, { fini = false, retour = false, reparti = '' } = {}) 
   // « En route ». Et « à retirer » SEULEMENT si la règle des colis à retirer le compte
   // (`pickupUnion`) : un achat que Vinted dit encore « déposé » mais dont le transporteur
   // dit « livré au destinataire » (même n° de suivi) est ARRIVÉ (`fini`, §11).
-  if (/finalis/i.test(s) || tusDe(o) === 'completed') return { label: 'Arrivé', step: 4, color: C.muted };
+  // (19 déc. soir, Julien : « À confirmer » = retirés mais pas encore validés) `valide` : la commande FINALISÉE (son statut, ou le champ
+  // machine `completed`) — seule preuve de « Terminé ». Un « Commande livrée ! » ou un colis remis sans finalisation reste « À confirmer ».
+  if (/finalis/i.test(s) || tusDe(o) === 'completed') return { label: 'Arrivé', step: 4, color: C.muted, valide: true };
   if (/commande\s+livr/i.test(s)) return { label: 'Arrivé', step: 4, color: C.muted };
   // (15 nov.) Un bordereau de retour reçu pour CET achat (par son n°) : il l'a, il le renvoie — jamais « À retirer ».
   if (retour) return { label: 'À renvoyer', step: 1, color: C.warn, retour: true };
   if (fini && (isAtRelayStatus(s) || (tk && tk.status === 'available'))) return { label: 'Arrivé', step: 4, color: C.muted, parTransporteur: true };
+  // (19 déc.) La règle des colis à retirer (`pickupUnion`) le met « à vérifier » (au point depuis plus que la garde, compte jamais
+  // relu, point pas prouvé) : l'étiquette le dit aussi — jamais « À retirer » dans la liste et « à vérifier » dans la section.
+  if (aVerifier && (isAtRelayStatus(s) || (tk && tk.status === 'available'))) return { label: 'À vérifier', cleLabel: 'achats.etape.aVerifier', step: 1, color: C.muted, aVerifier: true, inconnu: true };
+  // (19 déc., Julien : « ça fait 3 semaines qu'ils ont été retirés ») « Au point » lu il y a plus que la garde du point, sans
+  // lecture plus fraîche (le compte, ou le transporteur qui le dit encore « disponible ») : « À vérifier » avec son âge, jamais
+  // « À retirer » (src/achats/pointVerifie.js, `etatColisVerifie` ; audit-point-verifie). `luMs` absent = pas su : rien ne change.
+  if (isAtRelayStatus(s) && !(tk && tk.status === 'available') && Number.isFinite(luMs) && luMs > 0) {
+    const v = etatColisVerifie([{ etat: 'au_point', lu: luMs }], { gardeJ, maintenant: Number.isFinite(maintenant) ? maintenant : Date.now() });
+    if (v.statut === 'a_verifier') return { label: 'À vérifier', cleLabel: 'achats.etape.aVerifier', step: 1, color: C.muted, aVerifier: true, inconnu: true, perime: true, ageJ: v.ageJ };
+  }
   if (isAtRelayStatus(s) || (tk && tk.status === 'available')) return { label: 'À retirer', step: 3, color: C.warn };
   if (/\blivr[ée]|remis\b|r[ée]ceptionn/i.test(s) || phaseAchat(s) === 'completed') return { label: 'Arrivé', step: 4, color: C.muted };
   if (/exp[eé]di|transit|achemin|en route|envoy/i.test(s)) return { label: 'En route', step: 2, color: C.blue || C.accent };
@@ -19169,14 +19184,15 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     : /^espace_(vinted|leboncoin|vestiaire)$/.test(tab) && directionIdentite() ? 'site' : tab === 'espace_ebay' && directionIdentite() ? 'ebay' : '') : '';   // (10 déc.) + l'onglet eBay : « + » (Publier sur eBay) · « ⋯ »
   // (9 déc., hors ligne propre) Sur les onglets sans bulle, le « ⋯ » porte le même point gris (aucun bandeau).
   const pointHL = horsLigneTete ? <span className="n-coin-hl" data-coin-hors-ligne="" aria-hidden="true"/> : null;
-  const rondMenu = <Natif.BoutonIcone libelle={tr('menu.ouvrirCompte') + (horsLigneTete ? ' · ' + tr('fluide.horsLigne') : '')} icone={<Natif.IconeV3 nom="points" taille={18}/>} onClick={() => {
+  const ouvrirPlusV4 = () => {
       // (9 déc., v4) le « ⋯ » d'un écran qui a SA feuille (Ventes, Achats, Argent : maquettes 08, 49) l'ouvre ; sinon le Menu. L'écran
       // annule l'événement quand il l'a pris ; sa feuille porte une rangée « Menu » (`vrm:v4-menu`).
       let pris = false; try { const ev = new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: ongletV4 } }); window.dispatchEvent(ev); pris = ev.defaultPrevented; } catch (_) {}
       // (17 déc., achats-comptes) Achats : sa feuille (et le choix « Comptes » qu'elle porte) est rendue par la coque et existe dès
       // l'ouverture ; touché AVANT que la vitrine du téléphone soit montée (lecture en cours), le « ⋯ » menait au Menu.
       if (!pris && ongletV4 === 'achats') { try { const b = document.querySelector('[data-ach-plus]'); if (b) { b.click(); pris = true; } } catch (_) {} }
-      if (pris) return; revenirSurOnglet(); if (setTab) setTab('menu'); }}
+      if (pris) return; revenirSurOnglet(); if (setTab) setTab('menu'); };
+  const rondMenu = <Natif.BoutonIcone libelle={tr('menu.ouvrirCompte') + (horsLigneTete ? ' · ' + tr('fluide.horsLigne') : '')} icone={<Natif.IconeV3 nom="points" taille={18}/>} onClick={ouvrirPlusV4}
     attrs={{ 'data-n-coque-plus': '', 'data-n-coque-compte': '', 'data-v4-rond': 'menu', 'data-hors-ligne-point': horsLigneTete ? '' : undefined }} pastille={etat && etat.ton === 'ambre' ? <><span className="n-coin-point" aria-hidden="true"/>{pointHL}</> : pointHL}/>;
   const rondGrille = <Natif.BoutonIcone libelle={tr('v4.menu')} icone={<Natif.IconeV3 nom="grille" taille={18}/>} onClick={() => { revenirSurOnglet(); if (setTab) setTab('menu'); }}
     attrs={{ 'data-v4-rond': 'grille', 'data-v4-grille-menu': '' }}/>;
@@ -36478,6 +36494,13 @@ function AppCoeur() {
                   <MenuPlateformeV2 id="achats-plus" Icon={Icon} Retour={FermeAuRetour} titre={TITRES_TACHE[t]} libelle=""
                     declencheur={(ouvrir, ouvert) => <Rond icone="more" label={tr('ach.plus.bouton')} titre={tr('ach.plus.bouton')} onClick={() => { chargerCssArgentV4().then(() => ouvrir(), () => ouvrir()); }} attrs={{ 'data-ach-plus': '', 'aria-haspopup': 'dialog', 'aria-expanded': ouvert ? 'true' : 'false' }}/>}>
                     <div data-ach-plus-feuille="">
+                      {/* (19 déc., refonte d'Achats) « Filtres » d'abord : comptes, chercher, trier, liste, sites et fraîcheur ; les outils dessous. */}
+                      {vitrineAchatsCoque && !ordi ? <Natif.Groupe>
+                        <ComptesAchatsRangee icone={<Icon name="users" size={22}/>}/>
+                        {gesteA('chercher', 'search', tr('v4.chercher'), () => { try { window.dispatchEvent(new Event('vrm:av4-chercher')); } catch (_) {} }, { 'data-av4-chercher': '' })}
+                        {gesteA('trier', 'filter', tr('av.trierPar'), () => { try { window.dispatchEvent(new Event('vrm:av4-trier')); } catch (_) {} }, { 'data-av4-trier': '' })}
+                        {gesteA('liste', 'grid', tr('v3.ach.liste'), () => { try { const x = window.__vrmAv4; if (x && x.liste) x.liste(); } catch (_) {} }, { 'data-av-vue-choix': 'liste' })}
+                      </Natif.Groupe> : null}
                       <Natif.Groupe>
                         {gesteA('ajouter', 'plus', tr('ach.plus.ajouter'), () => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }, { 'data-v2-principal': 'ajouter-achat' })}
                         {gesteA('retrouver', 'scan', tr('scan.r.bouton'), () => ouvrirRetrouver(t), { 'data-scan-retrouver-bouton': t })}
@@ -36504,12 +36527,6 @@ function AppCoeur() {
                       {/* (9 déc., v4) ce qui était sur la rangée des outils d'Achats (Chercher, Récents ⌄, Liste) et le Menu (le « ⋯ » du haut ouvre cette feuille) */}
                       {/* (17 déc., achats-comptes) « Comptes » en tête de ce groupe, une rangée comme les autres (plus une pilule seule entre
                           deux groupes). La rangée « Menu » est retirée : le ⊞ de la tête ouvre déjà le Menu (le même libellé, deux fois). */}
-                      {vitrineAchatsCoque && !ordi ? <Natif.Groupe>
-                        <ComptesAchatsRangee icone={<Icon name="users" size={22}/>}/>
-                        {gesteA('chercher', 'search', tr('v4.chercher'), () => { try { window.dispatchEvent(new Event('vrm:av4-chercher')); } catch (_) {} }, { 'data-av4-chercher': '' })}
-                        {gesteA('trier', 'filter', tr('av.trierPar'), () => { try { window.dispatchEvent(new Event('vrm:av4-trier')); } catch (_) {} }, { 'data-av4-trier': '' })}
-                        {gesteA('liste', 'grid', tr('v3.ach.liste'), () => { try { const x = window.__vrmAv4; if (x && x.liste) x.liste(); } catch (_) {} }, { 'data-av-vue-choix': 'liste' })}
-                      </Natif.Groupe> : null}
                       {/* (17 déc., achats-comptes) « À jour » et, s'il y en a plusieurs, les sites : SOUS les groupes. Ils arrivent avec la lecture ;
                           posés entre deux groupes, ils y creusaient un trou vide (et l'agrandissaient en arrivant). Ici, rien ne bouge au-dessus. */}
                       {vitrineAchatsCoque && !ordi ? <div data-av4-filtre-feuille=""><SitesAchatsFeuille/><PucesAchats/></div> : null}
@@ -36576,7 +36593,7 @@ function AppCoeur() {
         </div>}
         {/* (19 nov., décision de Julien) « À régler · N » : ce qui était dans « À faire » d'Aujourd'hui, en tête de SON onglet (replié s'il ne presse pas).
             Ventes natif le pose lui-même sous ses segments (`avant`). */}
-        {designV2App && !baseKO && !natifV && !lbcNatif && (t === 'ventes' || t === 'achats' || t === 'annonces') ? <ARegler onglet={t} Icon={Icon} Photo={PhotoVinted}/> : null}
+        {designV2App && !baseKO && !natifV && !lbcNatif && (t === 'ventes' || t === 'achats' || t === 'annonces') ? <ARegler onglet={t} Icon={Icon} Photo={PhotoVinted} sans={t === 'achats' && vitrineAchatsCoque ? SANS_REGLER_VITRINE : null}/> : null}
         <CacheSiV2 si={natifV || (designV2App && !sous)}>
         <div className="vrm-tache-filtres" style={{padding:'0 16px'}}>
           {/* (20 nov.) Plus de filtre de site local : le sélecteur de plateforme global, en tête de l'écran. */}

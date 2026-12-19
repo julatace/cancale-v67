@@ -357,7 +357,7 @@ async function jouerGlisse(pg, onglet) {
   const pb = [];
   const attr = onglet === 'ventes' ? 'data-vn-glisse' : 'data-av-glisse';
   await pg.evaluate(() => { window.__glisse = []; window.addEventListener('vrm:v4-glisse-fait', (e) => window.__glisse.push(String(e.detail || ''))); });
-  if (onglet === 'achats') { await pg.click('[data-av3-tuile="cours"]').catch(() => {}); await pg.waitForTimeout(600); }   // (10 déc.) les colis à retirer en tête d'« En cours »
+  if (onglet === 'achats') { await pg.click('[data-av3-tuile="retirer"]').catch(() => {}); await pg.waitForTimeout(600); }   // (10 déc.) les colis à retirer en tête d'« En cours »
   const n = await pg.evaluate((a) => document.querySelectorAll('[' + a + ']').length, attr);
   if (!n) return ['aucune ligne avec l’action (' + attr + ')'];
   const tous = await pg.evaluate(() => document.querySelectorAll('[data-v4-glisse]').length);
@@ -534,7 +534,14 @@ async function allerRetirer(pg) {
         const vuPil = r.vus.pilules || r0.vus.pilules || onglet === 'retirer';
         if (tel ? !(onglet === 'journee' || onglet === 'achats' || onglet === 'ventes' ? vuV4 : vuPil) : !(vuV4 || vuPil)) { dire(false, `${onglet} · ${vue} · aucune pilule vue (écran pas chargé ?)`); defauts.push({ onglet, vue, quoi: 'rien vu' }); }
         // V15 · GLISSER POUR AGIR (9 déc., validé par Julien) : Ventes « À envoyer » → Imprimer, Achats « À retirer » → Retiré.
-        if (tel && sombre && (onglet === 'ventes' || onglet === 'achats') && process.env.GLISSE !== '0') {
+        // (19 déc. soir, Julien : « les gestes de glissement, j'en veux pas ») Achats n'a PLUS de glisser : « Retiré » est le bouton du
+        // comptoir. Le contrôle s'inverse pour Achats (aucune ligne ne porte le geste) ; Ventes garde le sien (son écran, son lot).
+        if (tel && sombre && onglet === 'achats' && process.env.GLISSE !== '0') {
+          const ng = await o.pg.evaluate(() => document.querySelectorAll('[data-v4-glisse], [data-av-glisse]').length);
+          dire(ng === 0, `${onglet} · ${vue} · V15 aucun glisser (sa décision du 19 déc.)${ng ? ' — ' + ng + ' ligne(s)' : ''}`);
+          if (ng) defauts.push({ onglet, vue, quoi: 'V15', n: ng });
+        }
+        if (tel && sombre && onglet === 'ventes' && process.env.GLISSE !== '0') {
           const g = await jouerGlisse(o.pg, onglet);
           dire(!g.length, `${onglet} · ${vue} · V15 glisser pour agir (seuil, vertical libre, une action, la bonne ligne)${g.length ? ' — ' + g.join(' ; ') : ''}`);
           if (g.length) defauts.push({ onglet, vue, quoi: 'V15', n: g.length });

@@ -73,6 +73,19 @@ export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onC
     for (const o of options) if (o.n !== undefined) g[o.cle] = texteN(o.n).length;
     const j = JSON.stringify({ ...tout, [libelle]: g }); try { if (j !== localStorage.getItem(CLE_CH)) localStorage.setItem(CLE_CH, j); } catch (_) {}
   }, [forme, libelle, lus]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (19 déc. soir, capture de Julien : la 1re puce coupée à gauche, seul « 5 » visible) La rangée défilante garde la puce CHOISIE
+  // entière à l'écran : au montage, au changement de choix et quand les nombres changent de largeur, sans animation (rien ne bouge
+  // quand elle est déjà visible).
+  const defile = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const d = defile.current; if (forme !== 'b' || !d) return;
+    const b = d.querySelector('[aria-checked="true"]'); if (!b) return;
+    const marge = parseFloat(getComputedStyle(d).paddingLeft) || 0;
+    const rd = d.getBoundingClientRect(), rb = b.getBoundingClientRect(), x = rb.left - rd.left + d.scrollLeft;
+    const g = x - marge, dr = x + rb.width + marge - d.clientWidth;
+    if (d.scrollLeft > g) d.scrollLeft = Math.max(0, g);
+    else if (d.scrollLeft < dr) d.scrollLeft = dr;
+  }, [forme, valeur, lus]);
   const choisir = (cle) => { setFeuille(false); if (cle !== valeur && onChange) onChange(cle); };
   const choisi = options.find((o) => o.cle === valeur) || options[0] || null;
 
@@ -98,7 +111,7 @@ export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onC
       <div className={'stc stc-b ' + className} data-stc="b" {...(attrs || {})}>
         {/* (19 déc., onglets-sites — audit de design §1.6) `avant` : la puce des sites (BarreSitesComptes `fusion`) EN TÊTE de la même
             ligne, hors du groupe radio (elle ouvre une feuille, ce n'est pas un statut). */}
-        <div className={'stc-defile' + (avant ? ' stc-avec-sites' : '') + (ligneClasse ? ' ' + ligneClasse : '')} role={avant ? undefined : 'radiogroup'} aria-label={avant ? undefined : libelle}>
+        <div ref={defile} className={'stc-defile' + (avant ? ' stc-avec-sites' : '') + (ligneClasse ? ' ' + ligneClasse : '')} role={avant ? undefined : 'radiogroup'} aria-label={avant ? undefined : libelle}>
           {avant}
           <Radios avec={!!avant} libelle={libelle}>
           {options.map((o) => (

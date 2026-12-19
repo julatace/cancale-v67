@@ -88,6 +88,26 @@ function pointDeLigne(l, lieu, tr) {
   return { pid, padr, pn: t(P.nom, 60), pa: t(P.rue, 80), pc: /^\d{5}$/.test(String(P.cp || '')) ? String(P.cp) : '', pv: t(P.ville, 60) };
 }
 
+// (19 déc., refonte d'Achats — Points relais disait « 0 point » : les lignes Chronopost ne portent qu'un nom, celles de Mondial
+// Relay rien) LE POINT ÉCRIT DANS L'E-MAIL DE CE COLIS (la ligne `email_track_*` de SON n° de suivi : une identité, jamais un
+// rapprochement) : « Nom, 12 rue X, 35000 Ville ». Rend { nom, rue, cp, ville } ou null ; une rue sans numéro reste vide
+// (`identitePoint` ne fabrique alors aucune identité : mieux vaut un blanc qu'un faux).
+export function lieuDeEmail(texte) {
+  const s = String(texte == null ? '' : texte).replace(/\s+/g, ' ').trim();
+  if (!s || s.length > 240) return null;
+  const parts = s.split(',').map((x) => x.trim()).filter(Boolean);
+  if (parts.length < 2) return null;
+  const iCp = parts.findIndex((x) => /(^|\s)\d{5}(\s|$)/.test(x));
+  if (iCp < 1) return null;
+  const mCp = /(?:^|\s)(\d{5})(?:\s+(.+))?$/.exec(parts[iCp]);
+  const cp = mCp ? mCp[1] : '';
+  const ville = mCp && mCp[2] ? mCp[2].trim() : (parts[iCp + 1] || '').trim();
+  const avantCp = parts[iCp].replace(/\s*\d{5}.*$/, '').trim();
+  const rues = parts.slice(1, iCp).concat(avantCp ? [avantCp] : []);
+  const rue = rues.find((x) => /^\d+\s*(bis|ter)?\b/i.test(x)) || '';
+  return { nom: parts[0].slice(0, 60), rue: rue.slice(0, 80), cp, ville: ville.slice(0, 60) };
+}
+
 export const SITES = ['vinted', 'leboncoin', 'ebay', 'vestiaire'];
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 const txt = (v) => (v == null ? '' : String(v));

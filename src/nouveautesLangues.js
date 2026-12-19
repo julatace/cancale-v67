@@ -11,6 +11,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Mensaje a interesados en Leboncoin y Vestiaire', 'El mensaje se propone, eliges, VRM lo envía.'],
     it: ['Messaggio agli interessati su Leboncoin e Vestiaire', 'Il messaggio è proposto, scegli tu, VRM lo invia.'],
     de: ['Nachricht an Interessenten auf Leboncoin und Vestiaire', 'Die Nachricht wird vorgeschlagen, du wählst, VRM sendet.'],
+  'achats-refonte': {
+    en: ['Clearer Purchases', 'What awaits you on top, one Filters button.'],
+    es: ['Compras más claras', 'Lo que te espera arriba, un solo botón Filtros.'],
+    it: ['Acquisti più chiari', 'Ciò che ti aspetta in alto, un solo pulsante Filtri.'],
+    de: ['Klarere Einkäufe', 'Was auf dich wartet, oben; ein einziger Filter-Knopf.'],
   },
   'achats-destination': {
     en: ['Arrives at: the point of each purchase', 'Read with its tracking number, from payment.'],
