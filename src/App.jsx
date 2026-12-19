@@ -1032,7 +1032,9 @@ const ModifierBarre = aLaDemandeDiscret(() => import('./onglets/ModifierBarre.js
 const EspaceEbayChoix = aLaDemande(() => import('./onglets/EspaceEbayChoix.jsx'));
 const EspaceSite = aLaDemande(() => import('./ecrans/EspaceSite.jsx'));
 // (17 déc., onglet-vinted-carre) Ce que la coque sait déjà pour les cases de l'espace Vinted : en ligne, non lues (undefined · null · n).
-const vivantsEspace = (ls, nonLus, sans, comptes) => (sans ? { online: null, nonLus: null, comptes } : !ls ? { comptes } : { online: ls.online, nonLus: Array.isArray(ls.unreadConvs) ? nonLus : null, ventesJour: ls.ventesJour, aConfirmer: Array.isArray(ls.annAConfirmer) ? ls.annAConfirmer.length : null, comptes });   // (13 déc.) l'onglet Vinted / Leboncoin / Vestiaire : SON espace
+// (19 déc., onglets-sites) « en ligne » et « à confirmer » ne passent plus par ici : l'onglet lit ce que l'écran Annonces publie
+// (src/annoncesEnLignePub.js) — `ls.online` était une seconde addition, la cause du « 2 annonces en ligne ».
+const vivantsEspace = (ls, nonLus, sans, comptes) => (sans ? { nonLus: null, comptes } : !ls ? { comptes } : { nonLus: Array.isArray(ls.unreadConvs) ? nonLus : null, ventesJour: ls.ventesJour, comptes });   // (13 déc.) l'onglet Vinted / Leboncoin / Vestiaire : SON espace
 const EbayAnnonces = aLaDemande(() => import('./ecrans/Ebay.jsx').then((m) => ({ default: m.EbayAnnonces })));
 const EbayConnexion = aLaDemande(() => import('./ecrans/Ebay.jsx').then((m) => ({ default: m.EbayConnexion })));
 const GuidesEbay = aLaDemande(() => import('./ecrans/Ebay.jsx').then((m) => ({ default: m.GuidesEbay })));
@@ -1065,7 +1067,8 @@ const REPERES_OFFRES_EBAY = Object.freeze({ numDe: (id) => numEbayLu(null, id, n
 // (9 déc., lot ebay-dormantes-groupe) eBay › Qui dorment (recréer) et Modifier plusieurs : src/ebay/DormantesGroupeEbay.jsx.
 const DormantesGroupeEbay = aLaDemande(() => import('./ebay/DormantesGroupeEbay.jsx'));
 const EnDirectEbay = aLaDemande(() => import('./ebay/EnDirectEbay.jsx'));
-const MarketingEbay = aLaDemande(() => import('./ebay/MarketingEbay.jsx'));   // (9 déc., lot ebay-marketing) eBay → Promotion : réglage, « rentable ? »
+const MarketingEbay = aLaDemande(() => import('./ebay/MarketingEbay.jsx'));
+import { PasLuUneFois } from './ebay/PasLuUneFois.jsx';   // (19 déc., audit design §7) eBay → Promotion : « pas lu » dit UNE fois en tête   // (9 déc., lot ebay-marketing) eBay → Promotion : réglage, « rentable ? »
 const ReglagesVenteEbay = aLaDemande(() => import('./ebay/ReglagesVenteEbay.jsx'));   // (9 déc., lot ebay-reglages-vente) Réglages → eBay → « Réglages de vente »   // (4 déc., lot ebay-temps-reel) Réglages → eBay → « eBay en direct »
 const PubEbay = aLaDemande(() => import('./ebay/PubEbay.jsx'));   // (9 déc., lot ebay-instantane) eBay → Promotion → « La pub rapporte-t-elle ? »
 // Le prix d'achat d'une annonce eBay sponsorisée : par IDENTITÉ (SKU VRM-{n°}, lien posé, N° donné par VRM — numEbayLu), puis le
@@ -1146,7 +1149,8 @@ import { ID_PAIRES, ECRANS_PAIRES, estPaires, dernierePaire, noterPaire, groupeB
 // (9 déc., onglets-au-choix — Julien : « laisser le choix, comme les apps iPhone, de mettre les onglets qu'on veut ») La barre du bas au choix.
 import { publierVentesAccueil, brancherOutilsAccueil } from "./accueilSites.js";   // (17 déc.) « Accueil personnalisé » : l'ordre des sites
 import { directionIdentite } from './ecrans/identiteDirection.js';
-import { CLE_ONGLETS, ID_PLUS, useOngletsChoix, ongletAllume, ordreLaterale, horsBarre, ongletConnu, cibleOnglet, SITES_ONGLETS, tabsDeBarre, choixCourant, barreDe, poserContexteOnglets, ONGLETS_DEFAUT, annoncerSiteEnCours, poserSiteEnCours, suivreSiteEnCours, siteAllumePour, useSiteEnCours } from "./ongletsChoix.js";
+import { sitesUtilises } from "./sitesUtilises.js";   // (19 déc.) les sites prouvés ⇒ les onglets de site
+import { sitesEspaces, CLE_ONGLETS, ID_PLUS, useOngletsChoix, ongletAllume, ordreLaterale, horsBarre, ongletConnu, cibleOnglet, SITES_ONGLETS, tabsDeBarre, choixCourant, barreDe, poserContexteOnglets, ONGLETS_DEFAUT, annoncerSiteEnCours, poserSiteEnCours, suivreSiteEnCours, siteAllumePour, useSiteEnCours } from "./ongletsChoix.js";
 import { entreeHistorique } from "./navHistorique.js";   // (16 nov., barre-achats) passer d'un onglet de la barre à un autre n'empile rien   // (14 nov., n° 61) l'onglet « Paires »
 // (14 nov., Studio bleu clair) L'espace d'un écran, le disque et son éventail, l'ondulation au changement d'espace.
 import { espaceDe } from "./design/espace.js";
@@ -18938,7 +18942,7 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   const siteEnCoursLat = useSiteEnCours();
   const choixOnglets = useOngletsChoix(OUTILS_ONGLETS);   // (9 déc., onglets-au-choix) SA barre ordonne la tête de la colonne
   const siteLat = siteAllumePour(siteEnCoursLat, groupeBarre(tab, BAR_GROUPE));
-  const actifEcran = siteLat && ordreLaterale(choixOnglets.brut).includes(siteLat) ? cibleOnglet(siteLat) : (BAR_GROUPE[tab] || tab);
+  const actifEcran = siteLat && (ordreLaterale(choixOnglets.brut).includes(siteLat) || sitesEspaces().includes(siteLat)) ? cibleOnglet(siteLat) : (BAR_GROUPE[tab] || tab);
   const actif = actifEcran === 'messages' && zoneMsg === 'favoris' ? 'favoris-ext' : actifEcran;
   const visibles = new Set(groupesVisibles(sites, () => true, true).flatMap((g) => g.items.map((t) => t.id)));
   const groupes = groupesMenu({ tab, setTab, badges, sites, taille: 20, ordi: true, choixOnglets: choixOnglets.brut }).map((g) => ({ titre: g.titre, entrees: g.tuiles.map((t) => ({ ...t, icone: t.icone, pastille: t.pastille || (t.valeur ? undefined : t.point) })) }));
@@ -19279,6 +19283,12 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
     return { cle: e.id, libelle: e.label, icone: <NavigationIcon item={e} size={taille}/>, actif: e.id === tab, onChoisir: () => ouvrirOnglet(id, setTab), attrs: { 'data-nav-entree': id, 'data-n-plus-entree': id, 'data-onglet-site': e.site } };
   };
   const tete = ordi ? [{ titre: '', tuiles: ordreLaterale(choixOnglets).map(tuileOnglet).filter(Boolean) }] : [];
+  // ⚠️ (19 déc., onglets-sites — Julien : « pour les personnes qui ont que Vinted, faire un truc global ; pour les personnes qui ont
+  // plusieurs plateformes, des onglets de plateforme ») LE GROUPE « SITES » : l'espace de chaque site PROUVÉ, seulement quand il y en a
+  // deux ou plus (src/ongletsChoix.js `sitesEspaces`) ; un seul site ⇒ aucun groupe, tout est global. La barre du bas n'en porte jamais
+  // (Argent y reste, audit de design §1.4). Téléphone : en tête du Menu (« Plus ») ; ordinateur : sous la tête de la colonne.
+  // L'icône : la tuile de logo partagée (src/natif/LogoSite.jsx), 18 px.
+  const groupeSites = (() => { const t = sitesEspaces().map((id) => { const x = tuileOnglet(id); return x ? { ...x, icone: <Natif.LogoSite site={id} taille={18}/>, attrs: { ...x.attrs, 'data-groupe-sites': id } } : null; }).filter(Boolean); return t.length ? [{ titre: tr('onglets.sites.groupe'), cle: 'sites', tuiles: t }] : []; })();
   // ⚠️ (1er déc., nav-favoris — Julien : « enlève les notifications, ça sert à rien, ça doit être favoris ») L'entrée
   // « Notifications » est RETIRÉE du menu et de la barre latérale ; « Favoris » prend SA place, dans Gestion (téléphone et
   // ordinateur), et ouvre ce qu'ouvrait « Messages aux favoris » (le panneau de l'extension, page favoris) — une seule entrée,
@@ -19326,7 +19336,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
         vus.has('communaute') || tab === 'communaute' ? { ...tuile('communaute'), icone: <Icon name="users" size={taille}/> } : null].filter(Boolean) },
     ].map((g) => (sansExtension ? { ...g, tuiles: g.tuiles.filter((t) => t && t.cle !== 'favoris-ext' && t.cle !== 'automatisations-ext') } : g));
     const deja = new Set(v4.flatMap((g) => g.tuiles.filter(Boolean).map((t) => t.cle)));
-    return [...groupePlus(deja), ...v4].filter((g) => g.tuiles.length || g.action);
+    return [...groupePlus(deja), ...groupeSites, ...v4].filter((g) => g.tuiles.length || g.action);
   }
   // ⚠️ (14 déc., barre-laterale — Julien : « même la barre en onglet à gauche sur ordinateur, améliore-la », plan validé) LA
   // COLONNE DE L'ORDINATEUR : les onglets, puis « Gestion » (Stock, Messages, Favoris, E-mails) et « Outils » (Automatismes,
@@ -19343,7 +19353,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
   ].map((g) => (sansExtension ? { ...g, tuiles: g.tuiles.filter((t) => t && t.cle !== 'favoris-ext' && t.cle !== 'automatisations-ext') } : g));
   // Rien en double : à l'ordinateur, un écran mis dans la tête de la colonne quitte son groupe.
   const groupes = reste.map((g) => ({ ...g, tuiles: g.tuiles.filter((t) => !(t && tete[0] && tete[0].tuiles.some((x) => x.cle === t.cle))) }));
-  return [...tete, ...groupes].filter((g) => g.tuiles.length);
+  return [...tete, ...groupeSites, ...groupes].filter((g) => g.tuiles.length);
 }
 // ⚠️⚠️ (21 nov., onglets-menu) L'ÉCRAN « MENU » (téléphone : ouvert par la photo du compte en haut à droite — il remplace le menu du profil) : la carte du
 // compte (⇒ Paramètres), puis Gestion · Dans l'extension · Aide en tuiles de deux colonnes, puis les deux interrupteurs
@@ -22989,6 +22999,21 @@ function useEbayRelieBarre(comptesEbay) {
     poserContexteOnglets({ ebay: relie });
     try { const k = cleBarreEbay(); if (k) window.localStorage.setItem(k, relie ? '1' : '0'); } catch (_) { /* stockage refusé : la barre suivra la lecture */ }
   }, [comptesEbay]);
+}
+// ⚠️⚠️ (19 déc., Julien : « pour les personnes qui ont que Vinted, faire un truc global ; pour les personnes qui ont plusieurs
+// plateformes, des onglets de plateforme ») LES SITES PROUVÉS ⇒ LES ONGLETS DE SITE (src/sitesUtilises.js, src/ongletsChoix.js
+// `regleOngletsSites`). Comme eBay ci-dessus : la dernière réponse LUE est gardée sur cet appareil (`vrm_barre_sites:{owner}`, un
+// souvenir d'affichage réécrit à chaque lecture) et posée avant le premier dessin ; « pas su » ne change rien.
+const cleBarreSites = () => { const o = (AUTH.user && AUTH.user.id) || ''; return o ? 'vrm_barre_sites:' + o : ''; };
+function useSitesBarre({ vinted, lus, ebay }) {
+  React.useState(() => { let v = null; try { const k = cleBarreSites(); const j = k ? JSON.parse(window.localStorage.getItem(k) || 'null') : null; v = Array.isArray(j) ? j : null; } catch (_) { v = null; } poserContexteOnglets({ sites: v }); return v; });
+  const sites = sitesUtilises({ vinted, lus, ebay });
+  const cle = Array.isArray(sites) ? sites.join(',') : '';
+  React.useEffect(() => {
+    if (!Array.isArray(sites)) return;   // on lit ou pas su : on garde ce qu'on savait
+    poserContexteOnglets({ sites });
+    try { const k = cleBarreSites(); if (k) window.localStorage.setItem(k, JSON.stringify(sites)); } catch (_) { /* stockage refusé : la barre suivra la lecture */ }
+  }, [cle, Array.isArray(sites)]);   // eslint-disable-line react-hooks/exhaustive-deps
 }
 // ═══════════════════════════════════════════════════════════════════════════
 // (24 nov., lot agir-si-connecte) LA SOURCE DE LA PORTE — Julien : « faire absolument tout si l'extension est connectée ;
@@ -34143,6 +34168,7 @@ function AppCoeur() {
       const ids=new Set(j.map(x=>String(x&&x.id))); if(vivant && numero===sequence) setSitesLus({ leboncoin:['lbc_listings','lbc_ventes','lbc_accounts'].some(k=>ids.has(k)), vestiaire:['vc_session','vc_listings','vc_ventes'].some(k=>ids.has(k)), ebay:['ebay_orders','ebay_listings'].some(k=>ids.has(k)) });
     }catch(_){ if(vivant && numero===sequence) setSitesLus(avant=>avant===undefined?null:avant); }
   }; lire(); const off=onCloudReady(relire); const ext=e=>{ if(e?.detail?.type==='maj') relire(); }; window.addEventListener('vrm:ext',ext); window.addEventListener('focus',relire); return ()=>{ vivant=false; clearTimeout(timer); if(typeof off==='function')off(); window.removeEventListener('vrm:ext',ext); window.removeEventListener('focus',relire); }; },[]);
+  useSitesBarre({ vinted: !accountsLoaded ? undefined : baseKO ? null : vintedAccounts, lus: sitesLus, ebay: comptesEbay });   // (19 déc.) un site ⇒ aucun onglet de site
   const profilSites = useProfilVendeur();
   // (9 déc., vendeur eBay seul) SES plateformes (`plateformesAffichees` : son choix, ou — sans choix — Vinted retiré
   // quand on SAIT qu'il n'y a aucun compte et qu'un autre site est relié) sans Vinted : ni Vinted ni Vestiaire ne
@@ -36773,7 +36799,7 @@ function AppCoeur() {
           {/* (28 nov., lot ebay-crm) Le CRM eBay : acheteurs, automatismes, réponses, exclus, avis et litiges (src/crm/ClientsEbay.jsx). */}
           {sec==='clients'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{ const c=(comptesEbay||[]).find((x)=>x.ref===ref); return <ClientsEbay key={'crm-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} domaine={(c&&c.marche&&c.marche.domaine)||'www.ebay.fr'}/>; }}</EbayActionCompte></div>}
           {sec==='auto'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><AutomatismesEbay key={'ea-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save}/>}</EbayActionCompte></div>}
-          {sec==='promo'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><><MarketingEbay key={'mk-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save} onReconnecter={allerComptesEbay}/><div style={{margin:'0 -16px 8px'}}><PubEbay key={'pub-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} achatDe={achatPubEbay}/></div><EbayPromotion key={'pr-'+ref} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/><EbayRemises key={'rm-'+ref} compte={ref}/><EbayOuf key={'ouf-'+ref} compte={ref}/></>}</EbayActionCompte></div>}
+          {sec==='promo'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><PasLuUneFois key={'plu-'+ref}><MarketingEbay key={'mk-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save} onReconnecter={allerComptesEbay}/><div style={{margin:'0 -16px 8px'}}><PubEbay key={'pub-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} achatDe={achatPubEbay}/></div><EbayPromotion key={'pr-'+ref} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/><EbayRemises key={'rm-'+ref} compte={ref}/><EbayOuf key={'ouf-'+ref} compte={ref}/></PasLuUneFois>}</EbayActionCompte></div>}
           {/* (20 nov., « même squelette ») Achats · eBay : les achats gagnés sous « En route » (la disposition de Vinted) ; les
               recherches et alertes eBay vivent dans « Plus › eBay » (`vrm:ebay-recherches`). */}
           {sec==='achats'&&<Natif.Groupe titre={tr('achats.site.enRoute')} nu attrs={{ 'data-achats-site': 'ebay' }}><div className="vrm-ebay-achats-natif"><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayAchats key={'ac-'+ref} headers={enTeteSession} theme={C} compte={ref} sansTitre/>}</EbayActionCompte></div></Natif.Groupe>}
@@ -37896,7 +37922,7 @@ function AppCoeur() {
         {tab==='stockvinted'&&<GardeEcran nom="stockvinted"><StockVinted stockVinted={stockVinted} setStockVinted={setStockVinted} garageGrid={garageGrid} invoices={invoices}/></GardeEcran>}
         {/* (9 déc., onglets-au-choix) L'onglet « eBay » de la barre au choix : l'espace eBay s'il existe (branche claude/espace-ebay),
             sinon il retombe sur Ventes · eBay (l'ancien chemin plat_ebay) — jamais un écran blanc (src/onglets/EspaceEbayChoix.jsx). */}
-        {/^espace_(vinted|leboncoin|vestiaire)$/.test(tab)&&<GardeEcran nom={tab}><Suspense fallback={<Squelette ecran="ventes"/>}><SiteARelier site={tab.slice(7)} comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts}><EspaceSite site={tab.slice(7)} vivants={vivantsEspace(liveStats, msgNonLus, accountsLoaded && (baseKO || (Array.isArray(vintedAccounts) && !vintedAccounts.length)), accountsLoaded && !baseKO && Array.isArray(vintedAccounts) ? vintedAccounts.filter((a) => a && a.vinted_user_id != null && !compteEcarte(a.vinted_user_id, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})) : undefined)} onAller={(ou)=>{ annoncerSiteEnCours(tab.slice(7)); if(ou.vue) setTab(ou.vue); else allerSection('plat_'+tab.slice(7), ou.section); }}/></SiteARelier></Suspense></GardeEcran>}
+        {/^espace_(vinted|leboncoin|vestiaire)$/.test(tab)&&<GardeEcran nom={tab}><Suspense fallback={<Squelette ecran="ventes"/>}><SiteARelier site={tab.slice(7)} comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts}><EspaceSite site={tab.slice(7)} vivants={vivantsEspace(liveStats, msgNonLus, accountsLoaded && (baseKO || (Array.isArray(vintedAccounts) && !vintedAccounts.length)), accountsLoaded && !baseKO && Array.isArray(vintedAccounts) ? vintedAccounts.filter((a) => a && a.vinted_user_id != null && !compteEcarte(a.vinted_user_id, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})) : undefined)} onAller={(ou)=>{ annoncerSiteEnCours(tab.slice(7)); if(ou.site){ setVueSite(null); setAnnoncesAncien(null); setPlatSub(null); } if(ou.vue) setTab(ou.vue); else allerSection('plat_'+tab.slice(7), ou.section); }}/></SiteARelier></Suspense></GardeEcran>}
         {tab==='espace_ebay'&&<GardeEcran nom="espace_ebay"><Suspense fallback={<Squelette ecran="ventes"/>}><SiteARelier site="ebay" comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts}><EspaceEbayChoix repli={repliEspaceEbay} attente={<Squelette ecran="ventes"/>} setTab={setTab} onNav={setTab} headers={enTeteSession} ordi={ordi}/></SiteARelier></Suspense></GardeEcran>}
         {tab==='communaute'&&<div data-espace="autres" style={{display:'contents'}}><GardeEcran nom="communaute"><Suspense fallback={<Squelette ecran="communaute"/>}><Communaute sombre={C===THEMES.dark} headers={enTeteSession} prenom={String(load('vrm_prenom','')||'').trim()} FermeAuRetour={FermeAuRetour} aide={ordi?null:<PhraseEcran cle="communaute"/>}/></Suspense></GardeEcran></div>}
         {/* (5 nov.) E-mails : les liens « Voir dans VRM » passent par `vrm:aller` (un chemin `?tab=…&cible=…`, src/cibleNotif.js). */}

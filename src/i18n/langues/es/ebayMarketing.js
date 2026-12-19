@@ -31,4 +31,7 @@ export default {
   "emk.remise.aucune": "Todos quedarían por debajo de su precio mínimo: no se ha enviado nada.",
   "emk.remise.ecartes": "Apartados ({n}) — por debajo de su precio mínimo, o mínimo no leído: {liste}",
   "emk.remise.ecartes.court": "Apartados: {n} (precio mínimo)",
+  "plu.titre": "No leído en eBay",
+  "plu.reessayer": "Reintentar",
+  "plu.voir": "Ver arriba",
 };

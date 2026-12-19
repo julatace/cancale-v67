@@ -59,6 +59,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'sans-doublons', date: '2026-12-19', titre: 'Chaque geste à un seul endroit', phrase: 'Les boutons en double ont disparu des écrans.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., app-intelligente) Julien : « une forme un peu d'intelligence… s'adapter parfaitement à la personne » — docs/passation/2026-12-19-app-intelligente.md.
   { id: 'robot-guide', date: '2026-12-19', titre: 'Le robot t’accompagne', phrase: 'Un conseil adapté à toi, au bon moment.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-robot]' },
+  // (19 déc., onglets-sites) Barre fixe pour tous ; plusieurs sites prouvés ⇒ un groupe « Sites » dans Plus, l'essentiel de chacun.
+  { id: 'onglets-sites', date: '2026-12-19', titre: 'Tes sites rangés dans Plus', phrase: 'La barre ne change plus. Plusieurs sites : le groupe Sites.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (18 déc., republier-choix, ext. 5.705 `repubchoix`) Julien : « demander si elle veut que VRM publie tout de suite ou […] brouillon ».
   { id: 'photos-nettes-ventes', date: '2026-12-19', titre: 'Photos des ventes nettes', phrase: 'La plus grande taille connue, jamais une vignette agrandie.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'republier-choix', date: '2026-12-18', titre: 'Republier : tout de suite ou brouillon', phrase: 'Un toucher : en ligne vite, après ton délai, ou brouillon.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
@@ -106,8 +108,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'connexion-encre', date: '2026-12-18', titre: 'Une page de connexion plus simple', phrase: 'Une colonne, un seul bouton plein, Google à côté.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., securite-serveur, S3-2) Réglages → Widget iPhone : renouveler la clé de l'adresse.
   // (18 déc., identite-sites) src/ecrans/IdentiteSite.jsx : chaque espace de site a son bloc d'identité (proposition, Julien choisit).
-  // (18 déc. soir, identite-sites A) Les cases Achats et Annonces d'un espace de site montrent les photos de leurs articles.
-  { id: 'cases-photos', date: '2026-12-18', titre: 'Tes articles en photo', phrase: 'Annonces et Achats montrent leurs dernières photos.', tab: 'espace_vinted', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin'], cible: '[data-esc-photos]' },
+  // (18 déc. soir) « cases-photos » retirée le 19 déc. : l'onglet d'un site refait n'a plus de cases à photos (onglets-sites).
   { id: 'identite-sites', date: '2026-12-18', titre: 'Chaque site a son visage', phrase: 'Vinted, Leboncoin, eBay, Vestiaire : on sait où on est.', tab: 'espace_vinted', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'ebay', 'vestiaire'], cible: '[data-identite]' },
   // (17 déc., favoris-marchent, ext. 5.690) Vestiaire : la conversation s'ouvre comme la page l'ouvre ; Vinted reprend seul après une attente.
   { id: 'favoris-marchent', date: '2026-12-17', titre: 'Favoris : Vestiaire repart, Vinted reprend seul', phrase: 'Ouvre un j’aime dans la cloche Vestiaire, puis envoie.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted', 'vestiaire'] },

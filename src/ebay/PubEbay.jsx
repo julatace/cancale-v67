@@ -12,6 +12,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { tr, monnaie } from '../i18n/index.js';
 import { appelerEbay } from '../ebayRequetes.js';
 import { Groupe, Rangee, Bouton, Pourquoi } from '../natif/index.js';
+import { usePasLu } from './PasLuUneFois.jsx';
 
 const eur = (v) => (v == null || !Number.isFinite(Number(v)) ? '—' : monnaie(Number(v), 'EUR'));
 
@@ -66,6 +67,7 @@ export default function PubEbay({ compte = 'principal', headers, confirm, achatD
     await lire();
   };
 
+  const enTete = usePasLu('pub', lu !== undefined && (!lu || lu.ok !== true), (lu && lu.error) || '');   // (19 déc.) « pas lu » dit une fois en tête
   if (lu === undefined) {
     return <Groupe titre={tr('epub.titre')} attrs={{ 'data-pub-etat': 'lecture' }}><Rangee titre={tr('epub.lecture')} valeur="—"/></Groupe>;
   }
@@ -73,7 +75,7 @@ export default function PubEbay({ compte = 'principal', headers, confirm, achatD
     const scope = lu && (lu.reason === 'scope');
     return (
       <Groupe titre={tr('epub.titre')} attrs={{ 'data-pub-etat': 'panne' }}>
-        <Rangee titre={tr(scope ? 'epub.scope' : 'epub.panne')} sousTitre={(lu && lu.error) || ''} sousLignes={2} valeur="—"/>
+        <Rangee titre={enTete ? tr('plu.voir') : tr(scope ? 'epub.scope' : 'epub.panne')} sousTitre={enTete ? '' : (lu && lu.error) || ''} sousLignes={2} valeur="—"/>
         <div style={{ padding: '8px 16px 12px' }}>
           <Bouton variante="teinte" onClick={() => { setLu(undefined); return lire(); }} attrs={{ 'data-pub-reessayer': '' }}>{tr('epub.reessayer')}</Bouton>
         </div>

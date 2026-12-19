@@ -94,6 +94,7 @@ import SoldesEbay from '../ebay/SoldesEbay.jsx';
 import AuthenticiteEbay, { ParcoursAuthenticite } from '../ebay/AuthenticiteEbay.jsx';
 import { TeteSite, EtatSite } from '../sites/SiteSoigne.jsx';   // (28 nov.) les pages des sites soignées
 import * as Natif from '../natif/index.js';
+import { usePasLu } from '../ebay/PasLuUneFois.jsx';   // (19 déc., audit design §7) Promotion : « pas lu » une fois
 import { Bouton as BoutonNatif } from '../natif/Bouton.jsx';
 // (9 déc., lot ebay-accompagnement) « Aperçu acheteur » : la page d'annonce comme l'acheteur la verra, construite depuis l'item qui part
 import { ApercuAcheteur } from '../ebay/Accompagnement.jsx';
@@ -6102,6 +6103,7 @@ function EbayRemises({ compte = 'principal' }) {
   const [raison, setRaison] = React.useState('');
   const [annonces, setAnnonces] = React.useState(undefined);
   const [type, setType] = React.useState('periode');
+  const remisesTete = usePasLu('remises', liste === null, raison);
   const [remise, setRemise] = React.useState('10');
   const [paliers, setPaliers] = React.useState(['5', '10', '15']);
   const [jours, setJours] = React.useState('7');
@@ -6160,7 +6162,7 @@ function EbayRemises({ compte = 'principal' }) {
     <section data-ebay-remises={liste === undefined ? 'charge' : liste === null ? 'passu' : String(liste.length)} style={{ marginTop: 16, border: `1px solid ${C.border}`, borderRadius: 14, background: C.card, padding: 14 }}>
       <h3 style={{ margin: '0 0 4px', fontSize: 17, color: C.text }}>{tr('ebay.remise.titre')}</h3>
       <p style={{ margin: '0 0 12px', fontSize: 13, color: C.muted }}>{tr('ebay.remise.sous')}</p>
-      {liste === undefined ? <p style={{ fontSize: 13, color: C.muted }}>…</p> : liste === null ? <p data-ebay-remises-passu style={{ fontSize: 13, color: C.muted }}>{tr('ebay.remise.passu')} {raison}</p> : liste.length ? (
+      {liste === undefined ? <p style={{ fontSize: 13, color: C.muted }}>…</p> : liste === null ? <p data-ebay-remises-passu style={{ fontSize: 13, color: C.muted }}>{remisesTete ? '—' : <>{tr('ebay.remise.passu')} {raison}</>}</p> : liste.length ? (
         <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
           {liste.map((p) => (
             <div key={p.id} data-ebay-remise={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', borderTop: `1px solid ${C.border}`, paddingTop: 8 }}>

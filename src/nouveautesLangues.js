@@ -44,6 +44,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Cada acción en un solo lugar', 'Los botones repetidos han desaparecido.'],
     it: ['Ogni azione in un solo posto', 'I pulsanti doppi sono spariti dalle schermate.'],
     de: ['Jede Aktion an einem Ort', 'Doppelte Schaltflächen sind verschwunden.'],
+  'onglets-sites': {
+    en: ['Your sites, grouped in More', 'The bar stays the same. Several sites: the Sites group.'],
+    es: ['Tus sitios, agrupados en Más', 'La barra ya no cambia. Varios sitios: el grupo Sitios.'],
+    it: ['I tuoi siti, raccolti in Altro', 'La barra non cambia più. Più siti: il gruppo Siti.'],
+    de: ['Deine Plattformen unter Mehr', 'Die Leiste bleibt gleich. Mehrere: die Gruppe Plattformen.'],
   },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],
@@ -98,12 +103,6 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['eBay en directo, activado para todos', 'Ventas, ofertas y preguntas de eBay llegan al instante.'],
     it: ['eBay in diretta, acceso per tutti', 'Vendite, offerte e domande eBay arrivano subito.'],
     de: ['eBay live, für alle eingeschaltet', 'eBay-Verkäufe, Angebote und Fragen kommen sofort an.'],
-  },
-  'cases-photos': {
-    en: ['Your items in photos', 'Listings and Purchases show their latest photos.'],
-    es: ['Tus artículos en fotos', 'Anuncios y Compras muestran sus últimas fotos.'],
-    it: ['I tuoi articoli in foto', 'Annunci e Acquisti mostrano le ultime foto.'],
-    de: ['Deine Artikel in Fotos', 'Anzeigen und Käufe zeigen ihre neuesten Fotos.'],
   },
   'identite-sites': {
     en: ['Each site has its own face', 'Vinted, Leboncoin, eBay, Vestiaire: you know where you are.'],
