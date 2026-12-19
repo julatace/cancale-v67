@@ -76,13 +76,20 @@ export function sessionPourAvance(stock, maintenant = Date.now()) {
 export const cleListe = (uid, ecran) => CLE_AVANCE + String(uid).replace(/[^\w-]/g, '').slice(0, 64) + ':' + (String(ecran || '').replace(/[^\w-]/g, '').slice(0, 24) || '-');
 export const ecranDeAdresse = (search) => { try { const m = /[?&]tab=([^&]*)/.exec(String(search || '')); return m ? decodeURIComponent(m[1]) : ''; } catch (_) { return ''; } };
 
+// La liste rangée : `{ a: [lectures de la dernière ouverture], b: [celles de l'ouverture d'avant] }`. Seules les lectures
+// présentes dans LES DEUX repartent d'avance : une lecture qui ne revient pas d'une ouverture à l'autre (la première ouverture
+// sur l'appareil télécharge toutes les commandes, les suivantes seulement leurs versions et les lignes changées — src/copieLignes.js ;
+// une liste d'identifiants qui change) ne part jamais pour rien.
+const cleAdresse = (x) => x.u + '\n' + ENTETES.map((n) => (x.h && x.h[n]) || '').join('\n');
+const valide = (debut) => (x) => x && typeof x.u === 'string' && x.u.indexOf(debut) === 0 && !CHANGEANTE.test(x.u) && x.h && typeof x.h === 'object';
+export function lireRangee(stock, uid, ecran) {
+  try { const o = JSON.parse(stock.getItem(cleListe(uid, ecran)) || 'null'); return o && Array.isArray(o.a) ? { a: o.a, b: Array.isArray(o.b) ? o.b : [] } : null; } catch (_) { return null; }
+}
 export function listeApprise(stock, uid, ecran, base) {
-  try {
-    const l = JSON.parse(stock.getItem(cleListe(uid, ecran)) || 'null');
-    if (!Array.isArray(l)) return [];
-    const debut = String(base || '').replace(/\/+$/, '') + '/rest/v1/';
-    return l.filter((x) => x && typeof x.u === 'string' && x.u.indexOf(debut) === 0 && !CHANGEANTE.test(x.u) && x.h && typeof x.h === 'object').slice(0, MAX_ADRESSES);
-  } catch (_) { return []; }
+  const o = lireRangee(stock, uid, ecran); if (!o) return [];
+  const debut = String(base || '').replace(/\/+$/, '') + '/rest/v1/';
+  const avant = new Set(o.b.filter(valide(debut)).map(cleAdresse));
+  return o.a.filter(valide(debut)).filter((x) => avant.has(cleAdresse(x))).slice(0, MAX_ADRESSES);
 }
 
 // L'enveloppe de `fetch` : `fetchOrig` est le fetch du navigateur. `opts` : { base, stock, ecran, maintenant, planifier }.
@@ -122,7 +129,8 @@ export function creerLecturesAvance(fetchOrig, opts = {}) {
       const vus = new Set(); const l = [];
       for (const a of appris) { if (!a.ok) continue; const k = a.u + '\n' + JSON.stringify(a.h); if (vus.has(k)) continue; vus.add(k); l.push({ u: a.u, h: a.h }); if (l.length >= MAX_ADRESSES) break; }
       etat.apprises = l.length;
-      if (l.length) stock.setItem(cleListe(session.uid, ecran), JSON.stringify(l)); else stock.removeItem(cleListe(session.uid, ecran));
+      const avant = lireRangee(stock, session.uid, ecran);
+      stock.setItem(cleListe(session.uid, ecran), JSON.stringify({ a: l, b: avant ? avant.a.slice(0, MAX_ADRESSES) : [] }));
     } catch (_) {}
   };
 

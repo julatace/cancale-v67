@@ -25,7 +25,7 @@ const T0 = 1_000_000_000_000;
   const L = await import(pathToFileURL(path.join(__dirname, '..', 'src', 'lecturesAvance.js')).href);
   const sess = (o = {}) => JSON.stringify({ access_token: o.tok || jeton(null), expires_at: o.exp != null ? o.exp : T0 + 3600e3, totp: o.totp !== undefined ? o.totp : [], user: { id: o.uid || 'u1' } });
   const traces = { vrm_porte_ok_u1: '1', vrm_abo_dernier_u1: '1' };
-  const liste = (l) => ({ [L.cleListe('u1', 'ventes')]: JSON.stringify(l) });
+  const liste = (l, b = l) => ({ [L.cleListe('u1', 'ventes')]: JSON.stringify({ a: l, b }) });
   const H = { apikey: 'cle', range: '0-999' };
   const faux = (statut = 200) => { const appels = []; const f = (u, init) => { appels.push({ u, init }); if (statut === 'reseau') return Promise.reject(new TypeError('Failed to fetch')); return Promise.resolve({ ok: statut >= 200 && statut < 300, status: statut, n: appels.length, u }); }; f.appels = appels; return f; };
   const auth = 'Bearer ' + jeton(null);
@@ -53,6 +53,10 @@ const T0 = 1_000_000_000_000;
     dit(f.appels.length === 4 && r3.n === 4, 'A4 un autre jeton (renouvelé, autre vendeur) ne reçoit jamais la lecture d\u2019avance');
     const r4 = await la.fetch(U2, { headers: { apikey: 'cle', Authorization: auth, Range: '0-0' } });
     dit(f.appels.length === 5 && r4.n === 5, 'A5 une autre page (`Range`) n\u2019est pas la même demande');
+  }
+  {
+    const f = faux(200); creer(memoire({ ...traces, vrm_session: sess(), ...liste([{ u: U1, h: H }, { u: U2, h: { apikey: 'cle' } }], [{ u: U2, h: { apikey: 'cle' } }]) }), f);
+    dit(f.appels.length === 1 && f.appels[0].u === U2, 'A6 une lecture de la dernière ouverture seulement (pas de celle d\u2019avant) ne part pas d\u2019avance');
   }
   // ── Un raté n'est jamais rendu.
   for (const statut of [500, 401, 'reseau']) {
@@ -99,10 +103,14 @@ const T0 = 1_000_000_000_000;
     la.ecranPret();
     await la.fetch(BASE + '/rest/v1/app_data?id=eq.apres', { headers: { apikey: 'cle', Authorization: auth } });
     for (const p of plan) p.f();
-    const l = JSON.parse(st.getItem(L.cleListe('u1', 'ventes')) || '[]');
+    const l = (JSON.parse(st.getItem(L.cleListe('u1', 'ventes')) || '{}').a) || [];
     dit(l.length === 1 && l[0].u === U1 && l[0].h.range === '0-999' && !('authorization' in l[0].h), 'L2 appris : la lecture de la session (avec sa page), jamais une date, un autre jeton, ni une lecture partie après l\u2019écran prêt ; le jeton n\u2019est jamais rangé');
-    const f2 = faux(200); creer(st, f2);
-    dit(f2.appels.length === 1 && f2.appels[0].u === U1, 'L3 à l\u2019ouverture suivante, la lecture apprise part tout de suite');
+    const f2 = faux(200); const plan2 = []; const la2 = creer(st, f2, { v: T0 }, plan2);
+    dit(f2.appels.length === 0, 'L3 vue à UNE seule ouverture, une lecture ne part pas d\u2019avance (la première ouverture lit plus que les suivantes)');
+    await la2.fetch(U1, { headers: { apikey: 'cle', Authorization: auth, Range: '0-999' } });
+    la2.ecranPret(); for (const p of plan2) p.f();
+    const f3 = faux(200); creer(st, f3);
+    dit(f3.appels.length === 1 && f3.appels[0].u === U1, 'L3b vue aux DEUX dernières ouvertures, elle part tout de suite à la suivante');
     dit(L.listeApprise(st, 'u2', 'ventes', BASE).length === 0, 'L4 un autre vendeur sur cet appareil n\u2019a aucune lecture apprise');
   }
   {
@@ -110,7 +118,7 @@ const T0 = 1_000_000_000_000;
     const la = creer(st, f, { v: T0 }, plan);
     await la.fetch(U1, { headers: { apikey: 'cle', Authorization: auth } });
     la.ecranPret(); for (const p of plan) p.f();
-    dit(!st.getItem(L.cleListe('u1', 'ventes')), 'L5 une lecture ratée n\u2019est jamais apprise');
+    dit(!((JSON.parse(st.getItem(L.cleListe('u1', 'ventes')) || '{}').a || []).length), 'L5 une lecture ratée n\u2019est jamais apprise');
   }
   // ── Le branchement : l'entrée pose l'enveloppe, l'écran prêt ferme l'apprentissage.
   const fs = require('fs');
