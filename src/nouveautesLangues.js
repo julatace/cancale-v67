@@ -49,6 +49,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Tus sitios, agrupados en Más', 'La barra ya no cambia. Varios sitios: el grupo Sitios.'],
     it: ['I tuoi siti, raccolti in Altro', 'La barra non cambia più. Più siti: il gruppo Siti.'],
     de: ['Deine Plattformen unter Mehr', 'Die Leiste bleibt gleich. Mehrere: die Gruppe Plattformen.'],
+  'voyant-extension': {
+    en: ['See if the extension is connected', 'Each account, its last read and what you can do.'],
+    es: ['Ver si la extensión está conectada', 'Cada cuenta, su última lectura y lo que puedes hacer.'],
+    it: ['Vedi se l’estensione è connessa', 'Ogni account, l’ultima lettura e cosa puoi fare.'],
+    de: ['Sehen, ob die Erweiterung verbunden ist', 'Jedes Konto, sein letztes Lesen und was du tun kannst.'],
   },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],

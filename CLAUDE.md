@@ -481,6 +481,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **19 déc. · Voyant de l'extension (tête / colonne : comptes, diode, tuiles = `peutAgir`, « Relu il y a … ») ; « déconnecté » une fois par coupure, sonne seulement si une action attend, jamais la nuit ; e-mail muet si l'extension a sonné (identité) ou est allumée sur CE compte (pas su ⇒ sonne) ; une notification par série ; « vendu » capté ne sonne que si SA date est neuve (rattrapage muet)** · `2026-12-19-extension-etat.md` · geste : aucun.
 - **19 déc. · Communauté en deux portées** : « Revendeurs » (carte, chiffres, classement de tout VRM, jamais un groupe) · « Mes groupes » (seule création, chaque groupe sur SA page « Ce groupe ») ; doublons retirés · `2026-12-19-communaute-separee.md`, banc `communaute-separee` · geste : aucun.
 - **19 déc. · Onglets de site : barre fixe pour tous, groupe « Sites » dans Plus dès 2 sites prouvés ; un site ⇒ tout global ; le « 2 en ligne » venait d'une 2e addition (comptes lus < 24 h)** · `2026-12-19-onglets-sites.md` · geste : aucun.
 - **19 déc. · App intelligente : la fiabilité d'un chiffre n'est JAMAIS montrée au vendeur (« — » / « au moins » seulement ; un chiffre qui se contredit ⇒ « — »), elle part chez Julien dans `vrm_fiabilite` ; le robot qui guide (profil prouvé, un message au calme, « Non merci » = jamais, Réglages → Le robot) ; ce qui ne va pas dit une fois** · `2026-12-19-app-intelligente.md` · geste : aucun.

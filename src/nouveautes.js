@@ -63,6 +63,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'onglets-sites', date: '2026-12-19', titre: 'Tes sites rangés dans Plus', phrase: 'La barre ne change plus. Plusieurs sites : le groupe Sites.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., communaute-separee) « La carte des revendeurs : il y a le groupe et en dessous les statistiques… pas du tout séparé. »
   { id: 'communaute-separee', date: '2026-12-19', titre: 'Communauté : revendeurs et groupes séparés', phrase: 'Un choix en haut. Chaque groupe sur sa page.', tab: 'communaute', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-cm-portee-choix]' },
+  // (19 déc., extension-etat-visible) Julien : « on ne voit pas quand l'extension est connectée ». src/etatExtension/.
+  { id: 'voyant-extension', date: '2026-12-19', titre: 'Voir si l’extension est connectée', phrase: 'Chaque compte, sa dernière lecture et ce que tu peux faire.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-voyant]' },
   // (18 déc., republier-choix, ext. 5.705 `repubchoix`) Julien : « demander si elle veut que VRM publie tout de suite ou […] brouillon ».
   { id: 'photos-nettes-ventes', date: '2026-12-19', titre: 'Photos des ventes nettes', phrase: 'La plus grande taille connue, jamais une vignette agrandie.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'republier-choix', date: '2026-12-18', titre: 'Republier : tout de suite ou brouillon', phrase: 'Un toucher : en ligne vite, après ton délai, ou brouillon.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },

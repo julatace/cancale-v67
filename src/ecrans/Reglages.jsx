@@ -2034,6 +2034,21 @@ function PushPrefsSetting({ comptes, onMuets }) {
             <div style={{fontSize:12,color:C.muted,lineHeight:1.4,padding:'6px 0 2px'}} data-np-capte-note=""><PourquoiNatif>{tr('reglages.push.capte.note')}</PourquoiNatif></div>
           </div>
         </section>
+        {/* (19 déc., extension-etat-visible) « Compte déconnecté » PAR COMPTE : `push_prefs.decoComptes[uid] === false` coupe
+            (défaut : allumé). Une fois par panne, ne sonne que si quelque chose attend, jamais la nuit (api/_lib/deco-notif.js). */}
+        <NotifDecoComptes prefs={prefs} busy={busy} ecrirePrefs={ecrirePrefs}/>
+        {/* (19 déc.) « Quand c'est fini » : la fin d'une série (republier, prix…) et des messages aux favoris SONNENT par défaut ;
+            coupé (`push_prefs.finSeries.{repetitions,favoris} === false`) ⇒ rangée sans sonner, sauf un refus (api/_lib/distance-notif.js, favoris.js). */}
+        <section className="vrm-notif-groupe" data-notif-fin="">
+          <h4 className="vrm-notif-groupe-titre">{tr('reglages.push.fin.titre')}</h4>
+          <div className="vrm-notif-groupe-corps" style={{padding:'0 12px'}}>
+            {['repetitions', 'favoris'].map((k) => { const on = !(prefs && prefs.finSeries && prefs.finSeries[k] === false); const nom = tr('reglages.push.fin.' + k); return (
+              <div key={k} className="vrm-np-ligne" data-np-fin={k} data-np-fin-etat={on ? 'on' : 'off'}>
+                <span className="vrm-np-lib">{nom}<small>{tr('reglages.push.fin.desc')}</small></span>
+                <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), finSeries: { ...((prefs && prefs.finSeries) || {}), [k]: !on } }, `« ${nom} »`)} disabled={!prefs || busy} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
+              </div>); })}
+          </div>
+        </section>
         {/* (28 nov., choix de Julien) « N annonces s'essoufflent » : ÉTEINTE par défaut (seul `push_prefs.essouffle === true`
             l'allume), une par jour au plus — décidé par le serveur (api/_lib/essoufflement-notif.js). Aucune carte récurrente. */}
         <section className="vrm-notif-groupe" data-notif-essouffle="">
@@ -2163,6 +2178,24 @@ function PushPrefsSetting({ comptes, onMuets }) {
 // rien ne change tant qu'il ne touche rien. Un site sans source pour cet événement n'a pas d'interrupteur : une ligne
 // grise le dit (« Autres sites : pas encore possible »). Inventaire : docs/passation/2026-12-17-notifications-accueil.md.
 const NOM_SITE_NOTIF = { vinted: 'Vinted', ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective' };
+function NotifDecoComptes({ prefs, busy, ecrirePrefs }) {
+  const F = useFaitsAgir();
+  const noms = F && F.noms && F.noms.vinted && typeof F.noms.vinted === 'object' ? F.noms.vinted : {};
+  const ids = Object.keys(noms).filter((u) => /^\d{1,20}$/.test(u));
+  if (!ids.length) return null;
+  return (
+    <section className="vrm-notif-groupe" data-notif-deco="">
+      <h4 className="vrm-notif-groupe-titre">{tr('reglages.push.deco.titre')}</h4>
+      <div className="vrm-notif-groupe-corps" style={{padding:'0 12px'}}>
+        {ids.map((u) => { const on = !(prefs && prefs.decoComptes && prefs.decoComptes[u] === false); const nom = String(noms[u] || u); return (
+          <div key={u} className="vrm-np-ligne" data-np-deco={u} data-np-deco-etat={on ? 'on' : 'off'}>
+            <span className="vrm-np-lib"><span className="vrm-sensible">{nom}</span><small>{tr('reglages.push.deco.desc')}</small></span>
+            <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), decoComptes: { ...((prefs && prefs.decoComptes) || {}), [u]: !on } }, `« ${nom} »`)} disabled={!prefs || busy} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
+          </div>); })}
+      </div>
+    </section>
+  );
+}
 function NotifParSite({ prefs, busy, ecrirePrefs }) {
   // (17 déc., revue — « comme l'iPhone ») UNE rangée par événement : son interrupteur, et dessous une ligne grise qui dit les
   // sites (« Tous les sites », « Vinted, eBay »). Toucher la rangée ouvre une feuille : un interrupteur par site, et « Autres

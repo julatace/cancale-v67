@@ -10,7 +10,7 @@
 //   R2  le même rejoué ⇒ rien (clé réservée AVANT l'envoi)
 //   R3  rien sans preuve : un message absent du fil rangé, un message de MOI, un compte Vinted d'un autre vendeur
 //   R4  offre ⇒ « Offre 45 € sur Adidas Samba » · « compte shop_a · @julie_92 · Répondre » ; la clé de la voie « capte »
-//   R5  « compte déconnecté » ⇒ une notification avec le geste ; rejouée ⇒ rien
+//   R5  « compte déconnecté », une action attend ⇒ une notification avec le geste ; rejouée ⇒ rien ; rien n'attend ⇒ cloche seule
 //   R6  l'e-mail « nouveau message » de Vinted qui suit (même conversation) ⇒ PAS de seconde notification ;
 //       l'e-mail d'une AUTRE conversation sonne toujours
 //   R7  lecture ratée ⇒ 503, rien réservé, rien envoyé ; sans session ⇒ 401
@@ -31,11 +31,11 @@ const MUTATIONS = {
   fil: ["if (!en) return { rien: 'pas-dans-le-fil' };", "if (!en) return { d: { ...base, texte: 'inventé' } };"],
   compte: ["if (!compte) return { rien: 'compte' };", "if (!compte) return { d: {} };"],
   email: ['return at > 0 && maintenant - at < SRV_EMAIL_FENETRE_MS && at <= maintenant + 60000;', 'return false;'],
-  emailroute: ['if (!dejaServeur) try { await pushOnce({', 'try { await pushOnce({'],
+  emailroute: ['if (!dejaServeur && (!decisionMsg || decisionMsg.sonner)) try { await pushOnce({', 'if (!decisionMsg || decisionMsg.sonner) try { await pushOnce({'],
   lecture: ["    const r = await relireServeur(e, comptes, memo);\n    if (r === null) return { status: 503, raison: 'pas-su' };", "    const r = await relireServeur(e, comptes, memo);\n    if (r === null) continue;"],
   voieserveur: ["    if (e.s === 'message' && !e.site && dejaSonneAilleurs(await vuDeConversation(e.conv).catch(() => null), 'serveur', r.d && r.d.at)) { rien++; continue; }", ''],
   voiecapte: ["    if (e.p === 'vinted' && e.s === 'message' && dejaSonneAilleurs(await vuDeConversation(e.conv).catch(() => null), 'capte', Date.parse(e.at))) { rien++; continue; }", ''],
-  notecapte: ["  await noterCapteSonne(neufs.filter(", "  if (0) await noterCapteSonne(neufs.filter("],
+  notecapte: ["  await noterCapteSonne([", "  if (0) await noterCapteSonne(["],
   texte: ["return { d: { ...base, texte, at:", "return { d: { ...base, texte: '', at:"],
   plusieurs: ['const plusieurs = comptes.length > 1;', 'const plusieurs = false;'],
   sitepreuve: ["if (!v || typeof v !== 'object' || str(v.site) !== e.site || str(v.compte) !== e.c || str(v.conv) !== e.conv || Number(v.at) !== e.at) return { rien: 'conversation' };", "if (!v || typeof v !== 'object') return { rien: 'conversation' };"],
@@ -164,7 +164,10 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
   dit(((get('push_dedup') || {}).keys || []).includes('offer-capte-vinted-8001'), 'R4c la clé de la voie « capte » : l’une des deux se tait');
 
   console.log('\nR5. Compte déconnecté');
+  // (19 déc., api/_lib/deco-notif.js) La déconnexion ne SONNE que si quelque chose attend sur ce compte (une commande de VRM en
+  // file) — sinon elle est rangée dans la cloche, sans sonner (R5d). Une fois par panne, jamais la nuit : audit-notifs-extension-allumee.
   prepare();
+  set('cmd_dist_r5', { compte: '111', etat: 'attente' });
   const at = NOW - 5000;
   r = await appeler({ action: 'serveur', evenements: [{ s: 'deconnecte', c: '111', at, ordi: 'Chrome · Mac' }] });
   const p5 = pushes[0] || {};
@@ -172,6 +175,9 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
   dit(/tab=serveur/.test(p5.url || ''), 'R5b le toucher ouvre la page « Ordinateur serveur »', p5.url);
   r = await appeler({ action: 'serveur', evenements: [{ s: 'deconnecte', c: '111', at, ordi: 'Chrome · Mac' }] });
   dit(pushes.length === 1, 'R5c la même déconnexion rejouée ⇒ rien');
+  prepare();
+  r = await appeler({ action: 'serveur', evenements: [{ s: 'deconnecte', c: '111', at, ordi: 'Chrome · Mac' }] });
+  dit(pushes.length === 0 && r.code === 200, 'R5d (19 déc.) rien n’attend sur ce compte ⇒ rangée dans la cloche, le téléphone ne sonne pas', JSON.stringify([r.code, r.corps, pushes.length]));
 
   console.log('\nR6. L’e-mail de Vinted qui suit ne sonne pas une seconde fois');
   prepare();
