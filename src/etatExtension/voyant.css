@@ -9,17 +9,17 @@
 @layer vrm-v3 {
 :root:root body .n-v3-tete .n-barre-droite > button.n-voyant[data-voyant-forme="tete"] { display: inline-flex !important; width: 64px !important; min-width: 64px !important; color: var(--n-encre) !important; }
 :root:root body .n-v3-tete .n-barre-droite > button.n-voyant[data-voyant-forme="tete"]::before { content: none !important; }
-:root:root body button.n-voyant, :root:root body button.n-voyant-relus { background: transparent !important; box-shadow: none !important; border: 0 !important; color: var(--n-encre) !important; }
-:root:root body button.n-voyant-relus { margin: 2px var(--n-marge, 16px) 10px !important; color: var(--n-encre-2) !important; gap: 12px !important; justify-content: flex-start !important; font-size: 12px !important; font-weight: 400 !important; }
+:root:root body button.n-voyant, :root:root body .n-voyant-relus { background: transparent !important; box-shadow: none !important; border: 0 !important; color: var(--n-encre) !important; }
+:root:root body .n-voyant-relus { margin: 2px var(--n-marge, 16px) 10px !important; color: var(--n-encre-2) !important; gap: 12px !important; justify-content: flex-start !important; font-size: 12px !important; font-weight: 400 !important; }
 :root:root body button.n-voyant[data-voyant-forme="pied"] { display: flex !important; flex-direction: row !important; justify-content: flex-start !important; align-items: center !important; gap: 10px !important;
   width: 100% !important; height: auto !important; min-height: 44px !important; padding: 6px 8px !important; text-align: left !important; border-radius: 12px !important; }
 :root:root body button.n-voyant[data-voyant-forme="pied"]:hover { background: var(--n-gris-fond) !important; }
 :root:root body button.n-voyant .n-voyant-textes { align-items: flex-start !important; }
 :root:root body a.n-voyant-lien { color: var(--n-encre) !important; text-decoration: none !important; font-weight: 600 !important; }
-:root:root body button.n-voyant-relus .n-voyant-relu + .n-voyant-relu { margin-left: 8px !important; }
-:root:root body button.n-voyant-relus { height: 24px !important; min-height: 0 !important; flex: none !important; padding: 0 !important; }
+:root:root body .n-voyant-relus .n-voyant-relu + .n-voyant-relu { margin-left: 8px !important; }
+:root:root body .n-voyant-relus { height: 24px !important; min-height: 0 !important; flex: none !important; padding: 0 !important; }
 /* Dans la ligne du tri (téléphone) : à gauche, elle prend la place libre et s'efface en fondu au bord, jamais sous le tri. */
-:root:root body .n-af-barre > button.n-voyant-relus { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; max-width: none !important; margin: 0 !important; overflow: hidden !important;
+:root:root body .n-af-barre > .n-voyant-relus { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; max-width: none !important; margin: 0 !important; overflow: hidden !important;
   -webkit-mask-image: linear-gradient(to right, currentColor 85%, transparent); mask-image: linear-gradient(to right, currentColor 85%, transparent); }
 }
 .n-voyant[data-voyant-forme="pied"] { width: 100%; padding: 6px 8px; border-radius: 12px; justify-content: flex-start; text-align: left; }
@@ -65,8 +65,8 @@
 .n-voyant-lien, .n-voyant-geste { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--n-encre); }
 
 /* La ligne calme d'Annonces : hauteur réservée, rien ne bouge. */
-.n-voyant-relus, :root body button.n-voyant-relus { display: flex; flex-wrap: nowrap; gap: 12px; align-items: center; box-sizing: border-box; height: 24px; min-height: 0; max-width: calc(100% - 2 * var(--n-marge, 16px));
-  padding: 0; border: 0; background: transparent; cursor: pointer; font: inherit; margin: 2px var(--n-marge, 16px) 10px; overflow-x: auto; scrollbar-width: none;
+.n-voyant-relus, :root body .n-voyant-relus { display: flex; flex-wrap: nowrap; gap: 12px; align-items: center; box-sizing: border-box; height: 24px; min-height: 0; max-width: calc(100% - 2 * var(--n-marge, 16px));
+  padding: 0; border: 0; background: transparent; font: inherit; margin: 2px var(--n-marge, 16px) 10px; overflow-x: auto; scrollbar-width: none;
   font-size: 12px; color: var(--n-encre-2); white-space: nowrap; }
 .n-voyant-relus::-webkit-scrollbar { display: none; }
 .n-voyant-relu { display: inline-flex; align-items: center; gap: 5px; }

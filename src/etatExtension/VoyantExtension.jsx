@@ -70,7 +70,7 @@ export function BoutonVoyant({ base, entetes, Icon = null, onMaj = null, forme =
   const nom = `${phrase}${e.nAgit ? ' · ' + tr('voy.nAgit', { n: e.nAgit }) : ''}`;
   return (
     <>
-      <button type="button" className="n-voyant" data-voyant={e.niveau} data-voyant-forme={forme} data-voyant-agit={String(e.nAgit)} aria-label={forme === 'tete' ? nom : undefined} aria-haspopup="dialog" title={nom}
+      <button type="button" className="n-voyant" data-voyant={e.niveau} data-voyant-forme={forme} data-voyant-agit={String(e.nAgit)} aria-haspopup="dialog" title={nom}
         onClick={() => setOuvert(true)}>
         <span className="n-voyant-pile" aria-hidden="true">
           {visibles.length ? visibles.map((c) => (
@@ -80,6 +80,7 @@ export function BoutonVoyant({ base, entetes, Icon = null, onMaj = null, forme =
             </span>))
             : <span className="n-voyant-av" data-voyant-diode={DIODE_GLOBALE[e.niveau]}><span className="n-voyant-ext">{Icon ? <Icon name="spark" size={14}/> : null}</span><span className="n-voyant-diode"/></span>}
         </span>
+        {forme === 'tete' ? <span className="vrm-sr">{nom}</span> : null}
         {forme === 'pied' ? <span className="n-voyant-textes"><span className="n-voyant-phrase">{phrase}</span><span className="n-voyant-sous">{e.nAgit ? tr('voy.nAgit', { n: e.nAgit }) : sousGlobale(e, maintenant) || '\u00a0'}</span></span> : null}
       </button>
       {ouvert ? <FeuilleVoyant e={e} caps={caps} maintenant={maintenant} Icon={Icon} onMaj={onMaj} presences={F && F.presences} base={base} entetes={entetes} onFermer={() => setOuvert(false)}/> : null}
@@ -158,7 +159,7 @@ export default BoutonVoyant;
 
 // LA LIGNE CALME d'Annonces : « Relu il y a 12 min », compte par compte (Vinted : ses captures lues). Hauteur réservée
 // (24 px, rien ne bouge) ; elle ne relit rien elle-même (le voyant de la tête ou de la colonne la nourrit) ; « pas su » = rien
-// d'affirmé ; jamais une carte, jamais un reproche. Un toucher ouvre la feuille du voyant.
+// d'affirmé ; jamais une carte, jamais un reproche. Du texte seul (pas un bouton de 24 px) : le voyant, juste au-dessus, s'ouvre.
 export function LigneRelusComptes({ site = 'tous' }) {
   const F = useFaitsAgir();
   const comptes = React.useMemo(() => comptesDesFaits(F).filter((c) => c.site === 'vinted'), [F]);
@@ -168,16 +169,15 @@ export function LigneRelusComptes({ site = 'tous' }) {
   if (!comptes.length || (site !== 'tous' && site !== 'vinted')) return null;
   const e = etatVoyant(F, { comptes, captures: caps === undefined ? undefined : caps ? caps.lus : null, maintenant });
   const lus = e.comptes.filter((c) => Number(c.lu) > 0);
+  if (!lus.length) return null;   // rien de lu : la ligne ne dit rien (le voyant dit pourquoi)
   return (
-    <button type="button" className="n-voyant-relus" data-voyant-relus={String(lus.length)} aria-label={tr('voy.titre')}
-      onClick={() => { try { window.dispatchEvent(new Event('vrm:voyant-ouvrir')); } catch (_) {} }}
-      style={{ textAlign: 'left' }}>
+    <div className="n-voyant-relus" data-voyant-relus={String(lus.length)}>
       {lus.map((c) => (
         <span key={c.id} className="n-voyant-relu" data-voyant-relu={c.id} title={quandRelu(c.lu, maintenant)}>
           <span className="n-voyant-av" data-voyant-diode={DIODE[c.etat]} aria-hidden="true"><AvatarCompte compte={{ uid: c.id, login: c.nom, site: c.site }} taille={16} site={false}/><span className="n-voyant-diode"/></span>
           {e.comptes.length > 1 ? <span className="vrm-sensible">{c.nom}</span> : null}
           <span>{tr('voy.relu', { quand: ageTraduit(c.lu, maintenant) })}</span>
         </span>))}
-    </button>
+    </div>
   );
 }
