@@ -145,7 +145,9 @@ const dit = (ok, l, d) => { n++; if (!ok) ko++; console.log(`${ok ? '✅' : '❌
     dit(R4.comptes[0].indicateurs.annulees.lu === false && R4.comptes[0].indicateurs.annulees.raison === 'ventes', 'ventes d’un compte en échec ⇒ annulations « — », jamais 0 %');
     // Modération (ligne du lot alerte-moderation)
     const R5 = M.santeComptes({ comptes: [{ uid: '1', nom: 'f' }], profils, etats, moderation: { 1: { e: [{ k: 'r1', s: 'restreint', t: maintenant - 2 * J }, { k: 'm1', s: 'masquee', t: maintenant - 40 * J, a: '123' }] } }, envois: { lignes }, ventes, estAnnulee, maintenant });
-    dit(R5.comptes[0].raison && R5.comptes[0].raison.k === 'moderation' && R5.comptes[0].raison.sorte === 'restreint' && R5.comptes[0].indicateurs.moderation.tendance.avant === 1, 'restreint il y a 2 j ⇒ raison « modération » ; 30 j d’avant : 1 événement', JSON.stringify(R5.comptes[0].indicateurs.moderation));
+    // 17 déc. (Julien : « Arrête la modération ça me soule ») : la ligne de modération n'est plus lue — un « limité » ou une
+    // masquée n'y font plus « à surveiller » ; seul le profil (banni, ci-dessus) reste (audit-sans-moderation.cjs).
+    dit(!R5.comptes[0].alertes.includes('moderation') && !R5.comptes[0].indicateurs.moderation.alerte && R5.comptes[0].indicateurs.moderation.ligne === false, 'restreint il y a 2 j dans la ligne de modération ⇒ plus aucune raison « modération » (retirée le 17 déc.)', JSON.stringify(R5.comptes[0].indicateurs.moderation));
     // Seuils écrits, exposés
     dit(M.SEUILS.note === 4.5 && M.SEUILS.avisBas === 2 && M.SEUILS.delaiH === 72 && M.SEUILS.retards === 2 && M.SEUILS.annulees === 3 && M.SEUILS.annuleesTaux === 10, 'les seuils sont écrits (4,5/5 · 2 avis bas · 3 j · 2 retards · 3 annulations ou 10 %)');
     // Publication : la limite estimée n'est jamais publiée

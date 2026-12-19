@@ -8,7 +8,7 @@
 // onNumero(a) ; onPrix(a) ; onRelier(a) ; onFiche(a) ; plein ; haut ; pied ; euros ; depuisTexte ; nomSite ; Icon.
 import { BadgeLectureSeule } from '../../agir/Agir.jsx';   // (24 nov., lot agir-si-connecte) « Lecture seule » par compte
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr, localeCourante } from '../../i18n/index.js';
 import { TableauTravail } from '../TableauTravail.jsx';
 import { Plaque } from '../Plaque.jsx';
 import { LogoSite } from '../LogoSite.jsx';   // (20 nov. soir) le logo du site
@@ -20,12 +20,12 @@ import { CarteAnnonce, seulementBloque, ebayTermineeSeule, traceDe, texteTrace, 
 
 const TON = { corriger: 'ambre', attente: 'neutre', refusee: 'neutre', enligne: 'vert', masquee: 'neutre', pause: 'neutre', aconfirmer: 'ambre', bloque: 'neutre', brouillon: 'neutre', vendue: 'vert', retiree: 'neutre' };
 // (4 déc., « date avec l'année complète ») « 29 nov. », l'année seulement si ce n'est pas celle-ci — la même forme que Ventes.
-const dateCourte = (ms) => { try { const d = new Date(ms); const o = { day: 'numeric', month: 'short' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString(undefined, o); } catch (_) { return ''; } };
+const dateCourte = (ms) => { try { const d = new Date(ms); const o = { day: 'numeric', month: 'short' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString(localeCourante(), o); } catch (_) { return ''; } };
 
 export default function AnnoncesTableau({ articles, filtres = [], compte = '', majLe, onRafraichir = null, rafraichit = false, actions = [], onAction, onOuvrir,
   saisir, onNumero = null, onPrix = null, onRelier = null, onRelierAchat = null, onFiche = null, plein = null, haut = null, pied = '', euros = (n) => String(n) + ' €',
   depuisTexte = () => '', nomSite = (s) => s, Icon = null, sites = [], onAutomatisations = null, onPublier = null, onEcranSite = null, ecransRelies = [], liaison = null, site = 'tous', Logo = null, dortDe = null, plusVueDe = null, Photo = null,
-  recherche = undefined, onRecherche = null, triVue = undefined, onTriVue = null, actionsPlus = null, statutsVue = undefined, onStatutsVue = null }) {
+  recherche = undefined, onRecherche = null, triVue = undefined, onTriVue = null, actionsPlus = null, statutsVue = undefined, onStatutsVue = null, filtrer = null }) {
   // (20 nov.) La colonne et le filtre « Liaison » : l'état du lien de chaque article (Reliée · À relier · Que sur ce site), lu
   // dans src/liaisonEtat.js par l'écran (`liaison.de`). Un article seulement sur Vinted n'a rien à relier : « — ».
   const [filtreLien, setFiltreLien] = React.useState('tous');
@@ -133,14 +133,17 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
   const siteE = ['ebay', 'leboncoin', 'vestiaire'].includes(siteF) || site !== 'tous' && site !== 'vinted' ? siteF
     : (Array.isArray(ecransRelies) && ecransRelies.length === 1 ? ecransRelies[0] : siteF);
   const ecranSite = onEcranSite && ['ebay', 'leboncoin', 'vestiaire'].includes(siteE)
-    ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-eg-ecran-site={siteE} onClick={() => onEcranSite(siteE)}>{Icon ? <Icon name="tag" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('egalite.ecranSite', { site: nomSite(siteE) })}</span></button>
+    ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-eg-ecran-site={siteE} aria-label={tr('egalite.ecranSite', { site: nomSite(siteE) })} title={tr('egalite.ecranSite', { site: nomSite(siteE) })} onClick={() => onEcranSite(siteE)}>{Icon ? <Icon name="tag" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('egalite.ecranSite', { site: nomSite(siteE) })}</span></button>
     : null;
   return (
-    <TableauTravail id="annonces" titre={tr('egalite.titre')} compte={compte} majLe={majLe} onRafraichir={onRafraichir} rafraichit={rafraichit}
+    <TableauTravail id="annonces" apresOutils={filtrer && filtrer.actifs ? filtrer.actifs : null} titre={tr('egalite.titre')} compte={compte} majLe={majLe} onRafraichir={onRafraichir} rafraichit={rafraichit}
       lignes={lignes} statuts={statuts} statutsDefaut={[...STATUTS_EN_LIGNE, 'bloque']} carteGrille={carteGrille} carteCorps={96} filtres={filtresL} colonnes={colonnes}
       actions={acts} actionsPlus={actionsPlus} onAction={(cle, ls) => onAction(cle, unParArticle(ls))} menuLigne={menuLigne} gestesLigne={GESTES_LIGNE} onOuvrir={(l) => onOuvrir(l.a)} groupe={(l) => l.groupe}
       unite={(n) => tr('egalite.groupe.n', { n })} placeholder={tr('tableau.chercherArticle')} plein={plein} haut={haut} pied={pied}
-      outilsPlus={onPublier || onAutomatisations || ecranSite ? <>{ecranSite}{onPublier ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-eg-publier="" onClick={onPublier}>{Icon ? <Icon name="plus" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('egalite.publier')}</span></button> : null}{onAutomatisations ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-tt-automatisations="" onClick={onAutomatisations}>{Icon ? <Icon name="spark" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('auto.titre')}</span></button> : null}</> : null}
+      // (17 déc., annonces-filtres) « Filtrer » (Plateforme · Compte · Marque · Taille · Couleur) et, à côté, les filtres posés en puces.
+      outilsPlus={onPublier || onAutomatisations || ecranSite || filtrer ? <>{filtrer ? <button type="button" data-n-famille="second" className="n-tt-bouton n-af-filtrer-ordi" aria-label={filtrer.n ? tr('v4a.filtrer') + ' · ' + tr('v4a.f.actifs', { n: filtrer.n }) : undefined} onClick={filtrer.onOuvrir} data-af-filtrer={String(filtrer.n || 0)} data-ad-v4-rond-filtres="">
+        <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+        <span className="n-tt-bouton-libelle">{tr('v4a.filtrer')}</span>{filtrer.n ? <span className="n-af-pastille-n" aria-hidden="true">{filtrer.n}</span> : null}</button> : null}{ecranSite}{onPublier ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-eg-publier="" onClick={onPublier}>{Icon ? <Icon name="plus" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('egalite.publier')}</span></button> : null}{onAutomatisations ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-tt-automatisations="" onClick={onAutomatisations}>{Icon ? <Icon name="spark" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('auto.titre')}</span></button> : null}</> : null}
       vide={tr('tableau.videAnnonces')} pasSu={tr('egalite.pasSu')} Icon={Icon} attrs={{ 'data-eg-ecran': '', 'data-eg-vue': 'tableau' }}
       // (4 déc., lot reprise-ecrans-natif) La recherche et le tri sont ceux de l'écran (`annonces-recherche`, `annonces-tri`, retenus pour le compte).
       recherche={recherche} onRecherche={onRecherche} triVue={triVue} onTriVue={onTriVue}

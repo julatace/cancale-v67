@@ -139,3 +139,18 @@
   :root:root body .vrm-lit .vrm-lit-v4-etat { overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
 }
 }
+
+/* (17 déc., retours-litiges) « Retours et litiges », un cas par vente (src/natif/ecrans/CasRetours.jsx) : rangées natives à
+   filet, le logo du site sur la 2e ligne, UN bouton sous la rangée aligné sur le texte. Jetons seulement, aucun orange. */
+@layer vrm-natif {
+  .n-rlc { padding: 0 0 16px; }
+  .n-rlc-ligne { border-bottom: .5px solid var(--n-trait); }
+  .n-rlc-ligne:last-child { border-bottom: 0; }
+  .n-rlc-site { display: inline-flex; align-items: center; color: var(--n-encre-2); margin-inline-end: 6px; }
+  /* (17 déc.) Aucun bouton dans la liste : la fin « … » discrète, les gestes dans la fiche (une feuille). */
+  .n-rlc-plus { color: var(--n-encre-3); }
+  .n-rlc-fiche { padding: 4px 0 16px; }
+  .n-rlc-etat { white-space: nowrap; }
+  .n-rlc-prochain { margin: 4px var(--n-marge) 16px; font: var(--n-t-corps); color: var(--n-encre); }
+  .n-rlc-note { margin: 12px var(--n-marge) 0; font: var(--n-t-legende); color: var(--n-encre-2); }
+}

@@ -27,7 +27,13 @@ export default function PorteConfidentialite({session,onVerifier,onDeconnexion,o
   };
   const verifier=async()=>{
    if(enCours||stop)return;enCours=true;dernier=Date.now();
-   const delai=setTimeout(()=>ac.abort(),15000);
+   // (17 déc., hors-ligne-pareil — Julien a lu « part au retour du réseau » EN LIGNE) LENT n'est pas HORS LIGNE : la vérification
+   // qui n'a pas répondu en 15 s (notre propre délai, pas une erreur du réseau) ne fait plus passer une app déjà vérifiée en
+   // mode hors ligne — elle repart au prochain réveil. Seule une ouverture jamais vérifiée garde la lecture de l'appareil.
+   // Un délai PAR vérification (avant : le contrôleur de l'effet, une fois avorté, faisait avorter toutes les suivantes sur-le-champ
+   // — l'app restait « hors ligne » jusqu'au rechargement après une seule réponse lente).
+   const ac1=new AbortController();const finEffet=()=>ac1.abort();ac.signal.addEventListener('abort',finEffet);
+   let lent=false;const delai=setTimeout(()=>{lent=true;ac1.abort();},15000);
    try{
     if(horsReseau()){passerHorsLigne();return;}
     // Un jeton d'accès arrivé à son heure (1 h) n'est pas un refus : on le
@@ -37,8 +43,8 @@ export default function PorteConfidentialite({session,onVerifier,onDeconnexion,o
     const expire=!(Number(session.expires_at)>Date.now()+30000);
     if(expire&&rafraichir.current){const x=await rafraichir.current();if(stop||x===true||x===false)return;}
     let r;
-    try{r=await fetch('/api/compte?mode=confidentialite',{headers:{Authorization:`Bearer ${session.access_token}`},cache:'no-store',signal:ac.signal});}
-    catch(_){if(!stop)passerHorsLigne();return;}
+    try{r=await fetch('/api/compte?mode=confidentialite',{headers:{Authorization:`Bearer ${session.access_token}`},cache:'no-store',signal:ac1.signal});}
+    catch(_){if(!stop&&!(lent&&etatRef.current==='ok'))passerHorsLigne();return;}
     const j=await r.json().catch(()=>null);if(stop)return;
     if(r.ok&&j&&j.ok===true&&j.uid===session.user?.id){
      const st=stockage();if(st)noterVerification(st,session);
@@ -54,8 +60,8 @@ export default function PorteConfidentialite({session,onVerifier,onDeconnexion,o
     if(refus){const st=stockage();if(st)effacerLaissezPasser(st,signature);}
     poserHorsLigne(null);
     setControle({signature,etat:j&&j.raison==='separation-non-confirmee'?'protection':'indisponible',raison:refus?'refus':'serveur'});
-   }catch(_){if(!stop)passerHorsLigne();}
-   finally{clearTimeout(delai);enCours=false;}
+   }catch(_){if(!stop&&!(lent&&etatRef.current==='ok'))passerHorsLigne();}
+   finally{clearTimeout(delai);ac.signal.removeEventListener('abort',finEffet);enCours=false;}
   };
   verifier();
   const reveil=()=>{if(document.visibilityState!=='hidden'&&Date.now()-dernier>60000)verifier();};
@@ -67,19 +73,30 @@ export default function PorteConfidentialite({session,onVerifier,onDeconnexion,o
   const finReveil=rythme().surReveil(reveil);
   // (9 nov.) Le réseau revient : la vérification est refaite TOUT DE SUITE.
   const enLigne=()=>{dernier=0;verifier();};
+  // (17 déc., hors-ligne-pareil) La base ne répond plus alors que le navigateur se dit en ligne (l'iPhone garde `onLine` vrai sur
+  // une connexion morte) : la coque demande une SONDE. Aucune réponse ⇒ le mode hors ligne (les écrans se lisent depuis
+  // l'appareil) ; une réponse, quelle qu'elle soit, ne change rien ici (le serveur est joignable : la vérification d'usage suit).
+  const sonde=async()=>{
+   if(stop||enCours||etatRef.current!=='ok')return;
+   // LENT n'est pas HORS LIGNE (Julien a lu « part au retour du réseau » en ligne) : seule une ERREUR DU RÉSEAU (la requête
+   // échoue sans réponse) bascule ; notre délai de 8 s écoulé (un serveur lent) ne change rien.
+   let lent=false;const ac2=new AbortController();const t=setTimeout(()=>{lent=true;ac2.abort();},8000);
+   try{await fetch('/api/compte?mode=confidentialite',{headers:{Authorization:`Bearer ${session.access_token}`},cache:'no-store',signal:ac2.signal});}
+   catch(_){if(lent||stop||etatRef.current!=='ok')return;const st=stockage();const d=st?laissezPasserHorsLigne({stock:st,session}):{ok:false};if(d.ok)passerHorsLigne();}   // sans laissez-passer valide : rien (jamais l'écran « indisponible » sur une sonde)
+   finally{clearTimeout(t);}
+  };
+  window.addEventListener('vrm:sonde-reseau',sonde);
   window.addEventListener('focus',reveil);document.addEventListener('visibilitychange',reveil);window.addEventListener('online',enLigne);
-  return()=>{stop=true;ac.abort();clearInterval(minute);finReveil();window.removeEventListener('focus',reveil);document.removeEventListener('visibilitychange',reveil);window.removeEventListener('online',enLigne);};
+  return()=>{stop=true;ac.abort();clearInterval(minute);finReveil();window.removeEventListener('focus',reveil);document.removeEventListener('visibilitychange',reveil);window.removeEventListener('online',enLigne);window.removeEventListener('vrm:sonde-reseau',sonde);};
  },[signature,tour,session.access_token,session.user?.id]);
  // Démonté (déconnexion, autre compte) : plus de mode hors ligne.
  useEffect(()=>()=>poserHorsLigne(null),[]);
  // Même forme pour « ok » et « hors ligne » (le bandeau ou `false` à la même
  // place) : passer de l'un à l'autre ne remonte pas l'app.
  if(etat==='ok'||etat==='hors-ligne')return <React.Fragment key={montage}>
-  {etat==='hors-ligne'&&<div role="status" className="vrm-bandeau-abo" data-hors-ligne-froid="" data-hors-ligne-depuis={controle.at||undefined} style={{position:'fixed',top:'max(8px, env(safe-area-inset-top))',left:0,right:0,maxWidth:560,margin:'0 auto',width:'calc(100% - 32px)',zIndex:70}}>
-   <span className="vrm-bandeau-abo-point" aria-hidden="true"/>
-   <span className="vrm-bandeau-abo-texte"><b>{tr('horsligne.froid.titre')}</b> {tr('horsligne.froid.texte',{heure:heureCourte(controle.at)})}</span>
-   <button type="button" className="vrm-bandeau-abo-geste" onClick={()=>setTour(t=>t+1)}>{tr('commun.reessayer')}</button>
-  </div>}
+ {/* (17 déc., Julien : « exactement pareil, simplement marqué hors ligne, avec un petit logo Wi-Fi barré, et c'est tout ») Plus de
+     bandeau en tête : le badge « Hors ligne » de la coque (App.jsx, `GestesHorsLigneCoque`) est le seul signe ; la vérification
+     repart seule (chaque minute, au retour au premier plan, au retour du réseau). */}
   {children}</React.Fragment>;
  return <main data-confidentialite={etat} data-confidentialite-raison={controle.raison||undefined} style={{minHeight:'100dvh',display:'grid',placeItems:'center',background:theme.bg,color:theme.text,padding:20,boxSizing:'border-box'}}><section style={{maxWidth:430,width:'100%',padding:24,border:`1px solid ${theme.border}`,background:theme.card,borderRadius:14,boxSizing:'border-box'}}><img src="/vrm-icon-v5-192.png" alt="VRM" width="44" height="44" style={{borderRadius:12}}/><h1 style={{fontSize:20}}>{tr(etat==='verification'?'porte.verification.titre':etat==='protection'?'porte.protection.titre':'porte.indisponible.titre')}</h1><p role="status" style={{fontSize:15,lineHeight:1.6,color:theme.muted}}>{tr(etat==='verification'?'porte.verification.texte':etat==='protection'?'porte.protection.texte':'porte.indisponible.texte')}</p>{etat==='indisponible'&&controle.raison==='perime'&&<p style={{fontSize:13,lineHeight:1.5,color:theme.muted}}>{tr('porte.perime')}</p>}{etat!=='verification'&&<div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button type="button" onClick={()=>setTour(t=>t+1)} style={{padding:'10px 14px',border:`1px solid ${theme.border}`,borderRadius:12,background:theme.card,color:theme.text}}>{tr('commun.reessayer')}</button><button type="button" onClick={onDeconnexion} style={{padding:'10px 14px',border:`1px solid ${theme.border}`,borderRadius:12,background:theme.card,color:theme.text}}>{tr('porte.deconnecter')}</button></div>}</section></main>;
 }

@@ -29,7 +29,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(
 function regleSource(compta, app) {
   const s = sansCommentaires(compta);
   const def = [];
-  const morceau = /function MorceauAttente\(\{ feuille = false \}\) \{([\s\S]*?)\n\}/.exec(sansCommentaires(app));
+  const morceau = /function MorceauAttente\(\{ feuille = false(?:, ecran = null)? \}\) \{([\s\S]*?)\n\}/.exec(sansCommentaires(app));
   if (!morceau || !/useLectureEcran\(!feuille\);/.test(morceau[1])) def.push('E un morceau d\'écran encore en route (MorceauAttente) ne dit pas l\'écran en lecture : derrière sa copie, son squelette prendrait sa place');
   const gel = /if \(!ecranMontre && g && ([^\n]*?)\) return g\.el;/.exec(s);
   if (!gel) def.push('D le gel de Ma journée est introuvable');

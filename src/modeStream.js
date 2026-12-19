@@ -512,7 +512,9 @@ export function installerStream(racine, lire) {
       const w = doc.createTreeWalker(racine, 4 /* NodeFilter.SHOW_TEXT */);
       const noeuds = [], textes = [];
       for (let n = w.nextNode(); n; n = w.nextNode()) {
-        if (!n.nodeValue || exclu(n)) continue;
+        // (17 déc., capture de Julien : « 1016 » sans « € » sous l'œil) Un nœud que NOUS avons vidé (le « € » d'un montant coupé
+        //    en deux) reste dans la suite : sauté, le nombre voisin réécrit par React n'avait plus son « € » et s'affichait en clair.
+        if ((!n.nodeValue && !origine.has(n)) || exclu(n)) continue;
         const d = origine.get(n);
         const o = d && n.nodeValue === d.m ? d.o : n.nodeValue;
         noeuds.push(n); textes.push(o);

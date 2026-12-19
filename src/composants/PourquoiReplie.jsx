@@ -3,8 +3,9 @@
 // sans import circulaire). Même classe que le `Pourquoi` d'App.jsx (`vrm-pourquoi`
 // écrit) : une phrase courte reste à l'écran, le détail d'avant est ici, entier.
 import React from 'react';
+import { tr } from '../i18n/index.js';
 
-export default function PourquoiReplie({ children, label = 'Pourquoi ?', ...rest }) {
+export default function PourquoiReplie({ children, label = tr('fin17.pourquoi'), ...rest }) {
   return <details className="vrm-pourquoi vrm-pourquoi-ecrit" data-pourquoi="" {...rest}>
     <summary>ⓘ {label}</summary>
     <div>{children}</div>

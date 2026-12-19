@@ -11,12 +11,12 @@ import React from 'react';
 import { ouvrirVisionneuse } from './visionneuse.js';
 import { compresserPhotoCarton, ecrirePhotoCarton, photoCartonDe, aPhotoCarton, idPhotoCarton, ecouterPhotoCarton } from './photoCarton.js';
 import './styles-photo-carton.css';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 
 const quand = (iso) => {
   const t = Date.parse(iso || ''); if (!Number.isFinite(t)) return '';
   const d = new Date(t);
-  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' });
 };
 
 const IconeAppareil = () => (

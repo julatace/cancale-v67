@@ -1,7 +1,7 @@
 import React from "react";
 import { resumerLecture } from "./bilanSynchronisation.js";
 import "./bilanSynchronisation.css";
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 import { trj } from './i18n/react.js';
 export default function BilanSynchronisation({ owner, sources, onNav }) {
   const memo = React.useRef({
@@ -100,7 +100,7 @@ export default function BilanSynchronisation({ owner, sources, onNav }) {
       </p>
       <time dateTime={new Date(vue.at).toISOString()}>
         {tr('messages.bilanVrm')}{" "}
-        {new Date(vue.at).toLocaleTimeString("fr-FR", {
+        {new Date(vue.at).toLocaleTimeString(localeCourante(), {
           hour: "2-digit",
           minute: "2-digit",
         })}{" "}

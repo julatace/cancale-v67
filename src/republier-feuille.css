@@ -273,7 +273,7 @@ html body .rg2-feuille .vrm-fs-sous-titre { font: 400 13px/18px var(--n-police, 
 html body .rg2-feuille .rg3-compteur { display: block; margin-top: 2px; font: 600 13px/18px var(--n-police, system-ui); color: var(--n-v3-encre, #16181D); }
 
 /* L'article : UNE rangée-carte (vignette 48 rayon 10 · plaque du N° · titre · compte), comme une rangée d'Annonces. */
-html body .rg2-feuille .rg2-paire { padding: 10px 12px; min-height: 68px; box-sizing: border-box; border-radius: 14px; background: var(--n-v3-surface, #FFFFFF); border: 1px solid var(--n-v3-bord, #E4E4E8); }
+html body .rg2-feuille .rg2-paire { padding: 10px 12px; min-height: 68px; box-sizing: border-box; border-radius: 14px; background: var(--n-v3-surface, #FFFFFF); border: 0; }
 html body .rg2-feuille .rg2-paire-photo { width: 48px; height: 48px; border-radius: 10px; background: var(--n-v3-surface-2, #EDEDF0); }
 html body .rg2-feuille .rg2-paire-nom { font: 600 15px/20px var(--n-police, system-ui); color: var(--n-v3-encre, #16181D); }
 html body .rg2-feuille .rg2-paire .rg2-muet { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-v3-gris, #6B6B73); }
@@ -297,9 +297,10 @@ html body .rg2-feuille .rg2-titre { margin: 6px 0 2px; font: 700 22px/28px var(-
 html body .rg2-feuille .rg2-ligne { font: 400 15px/22px var(--n-police, system-ui); color: var(--n-v3-encre, #16181D); }
 html body .rg2-feuille .rg2-muet { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-v3-gris, #6B6B73); }
 
-/* Les cartes du contenu (préparation, champs à copier, replis, compte) : surface, contour fin, rayon 14, pas d'ombre. */
+/* Les cartes du contenu (préparation, champs à copier, replis, compte) : surface, rayon 14, pas d'ombre.
+   (18 déc., republier-main-propre — §7 « aucun contour sur les cartes ») : plus de contour, la surface seule les détache du fond. */
 html body .rg2-feuille .rgm-prep, html body .rg2-feuille .rg2-repli, html body .rg2-feuille .rg2-dest, html body .rg2-feuille .vrm-rg-champ,
-html body .rg2-feuille .vrm-acc-apres, html body .rg2-feuille .vrm-sel-ligne { background: var(--n-v3-surface, #FFFFFF) !important; border: 1px solid var(--n-v3-bord, #E4E4E8) !important; border-radius: 14px !important; box-shadow: none !important; }
+html body .rg2-feuille .vrm-acc-apres, html body .rg2-feuille .vrm-sel-ligne { background: var(--n-v3-surface, #FFFFFF) !important; border: 0 !important; border-radius: 14px !important; box-shadow: none !important; }
 html body .rg2-feuille .rg2-repli > summary { min-height: 52px; font: 600 15px/20px var(--n-police, system-ui); color: var(--n-v3-encre, #16181D); }
 html body .rg2-feuille .rg2-repli-etat { color: var(--n-v3-gris, #6B6B73); font-weight: 400; }
 
@@ -434,14 +435,16 @@ html body .rg2-feuille .rgm-tuile-num { position: absolute; top: 6px; left: 6px;
 /* LE SUIVI DE LA PUBLICATION : une liste verticale, un pas par ligne, reliés par un trait fin. Fait = rond d'encre coché ;
    en cours = point qui RESPIRE (opacity) ; à faire = rond vide. Rien ne se dit « publié » sans la lecture (src/republierGuide.js). */
 html body .rg2-feuille .rgm-suivi { list-style: none; margin: 0 0 12px; padding: 12px 14px; display: grid; gap: 0;
-  border: .5px solid var(--n-v3-trait, #E6E6EA); border-radius: 12px; background: var(--n-v3-surface, #fff); }
+  border: 0; border-radius: 12px; background: var(--n-v3-surface, #fff); }
 html body .rg2-feuille .rgm-suivi-pas { position: relative; display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: start; padding: 8px 0; }
 html body .rg2-feuille .rgm-suivi-pas + .rgm-suivi-pas::before { content: ''; position: absolute; left: 10.5px; top: -10px; height: 18px; width: 1px; background: var(--n-v3-trait, #E6E6EA); }
 html body .rg2-feuille .rgm-suivi-point { width: 22px; height: 22px; border-radius: 999px; display: inline-grid; place-items: center; box-sizing: border-box;
   border: 1.5px solid var(--n-v3-gris-2, #C9C9CF); color: var(--n-v3-sur-actif, #fff); background: transparent; }
-html body .rg2-feuille .rgm-suivi-pas[data-rgm-suivi-etat="fait"] .rgm-suivi-point { border-color: var(--n-v3-actif, #16181D); background: var(--n-v3-actif, #16181D); animation: rgm-pose 260ms cubic-bezier(.2,.8,.2,1) both; }
-html body .rg2-feuille .rgm-suivi-pas:is([data-rgm-suivi-etat="ouvert"], [data-rgm-suivi-etat="attente"], [data-rgm-suivi-etat="lie"], [data-rgm-suivi-etat="lecture"]) .rgm-suivi-point { border-color: var(--n-v3-actif, #16181D); }
-html body .rg2-feuille .rgm-suivi-pas:is([data-rgm-suivi-etat="ouvert"], [data-rgm-suivi-etat="attente"], [data-rgm-suivi-etat="lie"], [data-rgm-suivi-etat="lecture"]) .rgm-suivi-point::after { content: ''; width: 8px; height: 8px; border-radius: 999px; background: var(--n-v3-actif, #16181D); animation: rgm-souffle 1.6s ease-in-out infinite; }
+/* (18 déc., republier-main-propre) Trois icônes, sur la POSITION du pas (`data-rgm-suivi-icone`, Republier.jsx) : fait = rond
+   d'encre coché ; EN COURS = anneau d'accent (2 px), vide ; à venir = anneau pâle (1 px), vide. Plus de point plein, lu « choisi ». */
+html body .rg2-feuille .rgm-suivi-point[data-rgm-suivi-icone="coche"] { border-color: var(--n-v3-actif, #16181D); background: var(--n-v3-actif, #16181D); animation: rgm-pose 260ms cubic-bezier(.2,.8,.2,1) both; }
+html body .rg2-feuille .rgm-suivi-point[data-rgm-suivi-icone="anneau"] { border: 2px solid var(--n-v3-actif, #16181D); background: transparent; }
+html body .rg2-feuille .rgm-suivi-point[data-rgm-suivi-icone="vide"] { border: 1px solid var(--n-v3-gris-2, #C9C9CF); background: transparent; opacity: .7; }
 html body .rg2-feuille .rgm-suivi-texte { display: grid; gap: 1px; min-width: 0; }
 html body .rg2-feuille .rgm-suivi-texte b { font: 600 15px/1.3 var(--n-police, system-ui); color: var(--n-v3-encre, var(--n-encre, #16181D)); }
 html body .rg2-feuille .rgm-suivi-pas[data-rgm-suivi-etat="a-faire"] .rgm-suivi-texte b { color: var(--n-v3-gris, #6B6B73); font-weight: 500; }
@@ -456,4 +459,126 @@ html body .rg2-feuille a.rgm-suivi-lien { grid-column: 1 / -1; display: grid; gr
 html body .rg2-feuille a.rgm-suivi-lien:active { background: var(--n-v3-surface-2, rgb(127 127 127 / .10)); }
 html body .rg2-feuille a.rgm-suivi-lien:focus-visible { outline: 2px solid var(--n-v3-actif, #16181D); outline-offset: 2px; }
 html body .rg2-feuille .rgm-suivi-pas[data-rgm-suivi-ici] .rgm-suivi-texte > b { color: var(--n-v3-encre, var(--n-encre, #16181D)); }
+/* (18 déc., republier-main-propre) Les candidates « C'est celle-ci » : le titre sur DEUX lignes, le bouton compact (44 px). */
+html body .rg2-feuille .rgm-cand { align-items: center; gap: 12px; }
+html body .rg2-feuille .rgm-cand .vrm-sel-centre { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+html body .rg2-feuille .rgm-cand-titre { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal !important;
+  overflow: hidden; text-overflow: clip; overflow-wrap: anywhere; font: 600 15px/20px var(--n-police, system-ui); color: var(--n-v3-encre, #16181D); }
+html body .rg2-feuille .rgm-cand .vrm-sel-sous { gap: 4px 8px; font-variant-numeric: tabular-nums; }
+html body .rg2-feuille .rgm-cand-lier.n-bouton { flex: none; min-height: 44px !important; padding: 0 12px !important; font-size: 14px !important; white-space: nowrap; }
 html body .rg2-feuille .rgm-suivi-geste { margin-top: 4px; font: 600 13px/18px system-ui, -apple-system, sans-serif; color: var(--n-v3-encre, var(--n-encre, #16181D)); }
+
+/* (17 déc., republier-simple) L'ÉDITEUR DE PHOTO, comme Photos sur iPhone (src/republier/EditeurPhoto.jsx) : écran noir plein,
+   la photo dans son cadre 4:5, le filigrane (voir), les réglages, les trois outils. Toujours sombre (comme Photos), dans les deux
+   apparences. Chaque zone a SA hauteur fixe : changer d'outil ne fait rien bouger. */
+.vrm-ed { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto 132px auto; overflow: hidden; background: #000; color: #f4f4f5;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); --n-accent: #f4f4f5; --n-plein: #f4f4f5; --n-sur-plein: #0b0b0d; --n-encre: #f4f4f5; --n-encre-2: #a1a1a8; --n-encre-3: #8e8e95; --n-v3-encre: #f5f5f7; --n-v3-surface-2: #1c1c1f; color-scheme: dark; }
+.vrm-ed-barre { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; min-height: 56px; padding: 6px 12px; }
+.vrm-ed-barre > :first-child { justify-self: start; }
+.vrm-ed-barre > :last-child { justify-self: end; }
+.vrm-ed-titre { font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.vrm-ed .n-bouton[data-n-variante="texte"] { color: #f4f4f5 !important; }
+.vrm-ed .n-bouton[data-n-variante="plein"] { background: #f4f4f5 !important; color: #0b0b0d !important; min-height: 36px; padding: 0 18px; border-radius: 999px; }
+.vrm-ed-scene { display: flex; align-items: center; justify-content: center; min-height: 0; min-width: 0; padding: 8px 16px; container-type: size; }
+/* le plus grand 4:5 qui tient dans la scène (largeur ET hauteur) : jamais rogné, jamais débordant */
+.vrm-ed-cadre { position: relative; width: min(100cqw, 80cqh); aspect-ratio: 4 / 5; flex: none; overflow: hidden; border-radius: 4px; background: #141416; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.vrm-ed-cadre img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: filter .12s linear; }
+.vrm-ed-tiers { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .7);
+  background: linear-gradient(to right, transparent calc(33.33% - .5px), rgb(255 255 255 / .55) calc(33.33% - .5px), rgb(255 255 255 / .55) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgb(255 255 255 / .55) calc(66.66% - .5px), rgb(255 255 255 / .55) calc(66.66% + .5px), transparent calc(66.66% + .5px)),
+              linear-gradient(to bottom, transparent calc(33.33% - .5px), rgb(255 255 255 / .55) calc(33.33% - .5px), rgb(255 255 255 / .55) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgb(255 255 255 / .55) calc(66.66% - .5px), rgb(255 255 255 / .55) calc(66.66% + .5px), transparent calc(66.66% + .5px)); }
+.vrm-ed-marque { position: absolute; inset: -20%; display: grid; grid-template-columns: repeat(4, 1fr); align-content: space-around; justify-items: center; gap: 28px 12px; transform: rotate(-24deg); pointer-events: none; }
+.vrm-ed-marque > span { font-size: 13px; font-weight: 700; letter-spacing: .04em; color: rgb(255 255 255 / .55); text-shadow: 0 0 2px rgb(0 0 0 / .5); white-space: nowrap; }
+.vrm-ed-avant { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); padding: 4px 10px; border-radius: 12px; background: rgb(0 0 0 / .6); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.vrm-ed-filigrane { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 56px; margin: 4px 16px; padding: 6px 12px; border-radius: 14px; background: #1c1c1f; cursor: pointer; }
+.vrm-ed-filigrane-ic { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: #2c2c30; color: #f4f4f5; }
+.vrm-ed-filigrane-t { display: flex; flex-direction: column; font-size: 15px; line-height: 20px; font-weight: 600; min-width: 0; }
+.vrm-ed-filigrane-s { font-size: 12px; line-height: 16px; font-weight: 400; color: #a1a1a8; }
+.vrm-ed-outils { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 0 16px; overflow: hidden; }
+.vrm-ed-reglages { display: flex; justify-content: center; gap: 22px; }
+.vrm-ed-rond, .vrm-ed-filtre, .vrm-ed-mode { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent; }
+.vrm-ed-rond { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 64px; }
+.vrm-ed-rond-cercle { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1.5px #5a5a60; color: #c9c9cf; font-variant-numeric: tabular-nums; }
+.vrm-ed-rond[aria-checked="true"] .vrm-ed-rond-cercle { box-shadow: inset 0 0 0 2px #f4f4f5; color: #f4f4f5; }
+.vrm-ed-rond[data-ed-neutre="0"] .vrm-ed-rond-cercle { box-shadow: inset 0 0 0 2px #f4f4f5; }
+.vrm-ed-rond-v { font-size: 14px; font-weight: 700; }
+.vrm-ed-rond-nom { font-size: 11px; line-height: 14px; font-weight: 600; color: #a1a1a8; }
+.vrm-ed-rond[aria-checked="true"] .vrm-ed-rond-nom { color: #f4f4f5; }
+.vrm-ed-regle { position: relative; height: 44px; margin: 0 4px; }
+.vrm-ed-graduation { position: absolute; left: 0; right: 0; top: 14px; height: 16px; background: repeating-linear-gradient(to right, #6a6a70 0 1px, transparent 1px 8px); -webkit-mask: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent); mask: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent); }
+.vrm-ed-zero { position: absolute; left: var(--ed-zero); top: 10px; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: #f4f4f5; }
+.vrm-ed-aiguille { position: absolute; left: var(--ed-pct); top: 8px; width: 2px; height: 28px; margin-left: -1px; border-radius: 1px; background: #f4f4f5; box-shadow: 0 0 0 1px rgb(0 0 0 / .4); }
+.vrm-ed-natif { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.vrm-ed-natif:focus-visible + * , .vrm-ed-regle:focus-within .vrm-ed-aiguille { box-shadow: 0 0 0 3px rgb(255 255 255 / .35); }
+.vrm-ed-filtres { display: flex; gap: 10px; overflow-x: auto; padding: 6px 5px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.vrm-ed-filtres::-webkit-scrollbar { display: none; }
+.vrm-ed-filtre { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; scroll-snap-align: center; }
+.vrm-ed-filtre-img { position: relative; width: 64px; height: 80px; border-radius: 8px; overflow: hidden; background: #141416; box-shadow: 0 0 0 1px #2c2c30; }
+.vrm-ed-filtre-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vrm-ed-filtre[aria-checked="true"] .vrm-ed-filtre-img { box-shadow: 0 0 0 2px #0b0b0d, 0 0 0 4px #f4f4f5; }
+.vrm-ed-filtre-nom { font-size: 11px; line-height: 14px; font-weight: 600; color: #a1a1a8; }
+.vrm-ed-filtre[aria-checked="true"] .vrm-ed-filtre-nom { color: #f4f4f5; font-weight: 700; }
+.vrm-ed-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; min-height: 64px; padding: 4px 12px 8px; border-top: 1px solid #1c1c1f; }
+.vrm-ed-mode { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; color: #8e8e95; font-size: 11px; line-height: 14px; font-weight: 600; }
+.vrm-ed-mode[aria-selected="true"] { color: #f4f4f5; }
+.vrm-ed-rond:focus-visible .vrm-ed-rond-cercle, .vrm-ed-filtre:focus-visible .vrm-ed-filtre-img, .vrm-ed-mode:focus-visible { outline: 2px solid #f4f4f5; outline-offset: 2px; }
+@media (min-width: 1024px) { .vrm-ed-scene { padding: 16px 0; } .vrm-ed-barre, .vrm-ed-filigrane, .vrm-ed-outils, .vrm-ed-modes { width: 100%; max-width: 560px; justify-self: center; box-sizing: border-box; } }
+@media (prefers-reduced-motion: reduce) { .vrm-ed-cadre img { transition: none; } }
+
+/* La carte des photos de « Republier à la main » : la couverture en grand (la retouche choisie, appliquée), « Modifier »,
+   le filigrane dit en une ligne. Places fixes : la photo a son cadre 4:5 avant d'arriver. */
+.vrm-rsp { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; align-items: center; margin: 8px 0 4px; padding: 12px; border-radius: 16px; background: var(--n-carte-2, #f6f6f8); }
+.vrm-rsp-photo { position: relative; width: 112px; aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; background: var(--n-gris-fond, #ececef); }
+.vrm-rsp-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vrm-rsp-corps { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; }
+.vrm-rsp-etiquette { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--n-encre-2, #6e6e73); }
+.vrm-rsp-valeur { font-size: 17px; line-height: 22px; color: var(--n-encre, #16181d); }
+.vrm-rsp-valeur b { font-weight: 600; }
+.vrm-rsp-corps > .vrm-rsp-ligne { margin-top: 4px; }
+.vrm-rsp-corps > .n-bouton { margin-top: 10px; width: 100%; }
+.vrm-rsp-ligne { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; color: var(--n-encre-2, #6e6e73); }
+.vrm-rsp-ligne b { color: var(--n-encre, #16181d); font-weight: 600; }
+/* les filtres centrés quand ils tiennent, défilants sinon (aucun début rogné) */
+.vrm-ed-filtre:first-child { margin-left: auto; }
+.vrm-ed-filtre:last-child { margin-right: auto; }
+/* « Modifier » : une TOUCHE (.sb-touche) bien lisible comme bouton, dans les deux apparences — un fond distinct de la carte */
+/* « Modifier » : une touche (.sb-touche) qui se voit sur la carte. Le fond des boutons « teinte » vient d'une couche
+   (vrm-v3, !important) qui l'emporte sur toute règle hors couche : on redonne donc son JETON au bouton, un cran plus
+   marqué que la carte (même méthode que --n-v3-encre dans l'éditeur). */
+.vrm-rsp .n-bouton.vrm-rsp-modifier { --n-v3-surface-2: #E4E4E9; --n-carte-2: #E4E4E9; border-radius: 12px; font-weight: 600; }
+:root[data-theme="dark"] .vrm-rsp .n-bouton.vrm-rsp-modifier { --n-v3-surface-2: #2E2E34; --n-carte-2: #2E2E34; }
+:root:root body .vrm-rsp .n-bouton.vrm-rsp-modifier:active { transform: translateY(1px); }
+
+/* (18 déc., republier-main-propre) L'ÉCRAN SIMPLE : trois pas, une question avec la photo, « Retrouvée ». Aucun contour. */
+html body .rg2-feuille .rgs { display: grid; gap: 12px; }
+html body .rg2-feuille .rgs-pas { margin: 0; }
+html body .rg2-feuille .rgs-geste { display: block; margin: 4px 0 -4px -12px; }
+html body .rg2-feuille .rgs-textes { margin: 0; }
+html body .rg2-feuille .rgs-textes > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 14px; cursor: pointer; list-style: none; }
+html body .rg2-feuille .rgs-textes > summary::-webkit-details-marker { display: none; }
+html body .rg2-feuille .rgs-textes[open] > summary svg { transform: rotate(90deg); }
+html body .rg2-feuille .rgs-textes > :not(summary) { margin: 0 12px 12px; }
+html body .rg2-feuille .rgs-question { display: grid; grid-template-columns: 88px 1fr; gap: 14px; align-items: start; padding: 12px; border-radius: 14px; background: var(--n-v3-surface, #FFFFFF); }
+html body .rg2-feuille .rgs-question-photo { width: 88px; height: 88px; border-radius: 12px; overflow: hidden; display: block; background: var(--n-v3-surface-2, #EDEDF0); }
+html body .rg2-feuille .rgs-question-corps { display: grid; gap: 4px; min-width: 0; }
+html body .rg2-feuille .rgs-question-titre { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+  font: 600 15px/20px var(--n-police, system-ui); color: var(--n-v3-encre, #16181D); }
+html body .rg2-feuille .rgs-question-mots { margin-top: 4px; font: 700 17px/22px var(--n-police, system-ui); color: var(--n-v3-encre, #16181D); }
+html body .rg2-feuille .rgs-question-gestes { display: flex; gap: 8px; margin-top: 4px; }
+html body .rg2-feuille .rgs-question-gestes .n-bouton { min-height: 44px; min-width: 76px; }
+html body .rg2-feuille .rgs-attente { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 4px; }
+html body .rg2-feuille .rgs-retrouvee { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px; border-radius: 14px; background: var(--n-v3-surface, #FFFFFF);
+  font: 700 17px/22px var(--n-police, system-ui); color: var(--n-v3-encre, #16181D); animation: rgm-pose 260ms cubic-bezier(.2,.8,.2,1) both; }
+html body .rg2-feuille .rgs-retrouvee-icone { width: 32px; height: 32px; border-radius: 999px; display: inline-grid; place-items: center; background: var(--n-v3-actif, #16181D); color: var(--n-v3-sur-actif, #fff); }
+@media (prefers-reduced-motion: reduce) { html body .rg2-feuille .rgs-retrouvee { animation: none; } }
+/* (18 déc.) la question sur l'ancienne n'a pas de photo : une seule colonne ; « Oui » visible comme une touche ; « Bravo » à côté de la coche. */
+html body .rg2-feuille .rgs-question[data-rgs-ancienne] { grid-template-columns: 1fr; }
+html body .rg2-feuille .rgs-question-gestes [data-rgs-ancienne-oui] { background: var(--n-v3-surface-2, #EDEDF0) !important; }
+html body .rg2-feuille .rgs-retrouvee > b { flex: 1 1 0; min-width: 0; }
+html body .rg2-feuille .rgs-question-gestes [data-rgs-oui] { background: var(--n-v3-surface-2, #EDEDF0) !important; }
+/* La rangée « Photos enregistrées » se touche (rouvre ses photos) : toute la rangée, 44 px, un chevron qui tourne. */
+html body .rg2-feuille .rgs-rangee-bouton { grid-column: 1 / -1; display: grid; grid-template-columns: 22px 1fr 16px; gap: 12px; align-items: center; width: calc(100% + 16px); min-height: 44px;
+  margin: -6px -8px; padding: 4px 8px; box-sizing: border-box; border: 0; border-radius: 10px; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+html body .rg2-feuille .rgs-rangee-bouton:active { background: var(--n-v3-surface-2, rgb(127 127 127 / .10)); }
+html body .rg2-feuille .rgs-rangee-bouton:focus-visible { outline: 2px solid var(--n-v3-actif, #16181D); outline-offset: 2px; }
+html body .rg2-feuille .rgs-rangee-bouton > svg { color: var(--n-v3-gris, #6B6B73); transition: transform .2s ease; }
+html body .rg2-feuille .rgs-rangee-bouton[aria-expanded="true"] > svg { transform: rotate(90deg); }

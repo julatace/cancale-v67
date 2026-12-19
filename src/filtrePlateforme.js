@@ -22,7 +22,13 @@ export const TOUTES = 'toutes';
 export const CLE_FILTRE_PLATEFORMES = 'vrm_filtre_plateformes';
 export const ECRANS_FILTRE = Object.freeze(['annonces', 'ventes', 'achats', 'messages', 'stock']);   // (28 nov.) Messages aussi (messages-parfaits) ; (5 déc.) Stock aussi (ligne-plateforme-partout)
 
-const connu = (s) => IDS_PLATEFORMES.includes(s);
+// (18 déc., Julien : « dans les achats, je veux un endroit avec les comptes Kops, comme pour les comptes Vinted ») Les OUTILS de
+// comptes d'achat (Kops, V-Tools) se choisissent comme un site dans Achats seulement (leurs achats sont des achats Vinted lus
+// sur l'outil). Ils ne sont pas des plateformes : aucun autre écran ne les propose.
+export const OUTILS_ACHAT = Object.freeze(['kops', 'vtools']);
+export const NOM_OUTIL_ACHAT = Object.freeze({ kops: 'Kops', vtools: 'V-Tools' });
+export const nomSiteOuOutil = (s) => NOM_OUTIL_ACHAT[s] || nomPlateforme(s) || s;
+const connu = (s) => IDS_PLATEFORMES.includes(s) || OUTILS_ACHAT.includes(s);
 
 export function sitesDeLigne(x) {
   if (!x || typeof x !== 'object') return [];
@@ -81,8 +87,9 @@ export function filtrerPlateforme(lignes, choix) {
 //   · filtrerSites(lignes, sites) : les lignes d'un des sites cochés ([] ⇒ toutes) ;
 //   · optionsSites(lignes, { pasLus }) : CHAQUE site présent (même seul : le filtre se voit toujours), puis les sites pas lus ;
 //   · comptesEffectifs / filtrerComptes / optionsComptes : la même chose pour les comptes (identité `cleCompteLigne`, §5).
-export const sitesDuChoix = (choix) => (typeof choix === 'string' && choix && choix !== TOUTES ? ORDRE_FILTRE.filter((s) => choix.split(',').includes(s)) : []);
-export const choixDesSites = (sites) => { const l = ORDRE_FILTRE.filter((s) => Array.isArray(sites) && sites.includes(s)); return l.length ? l.join(',') : TOUTES; };
+export const ORDRE_CHOIX = Object.freeze([...ORDRE_FILTRE, ...OUTILS_ACHAT]);
+export const sitesDuChoix = (choix) => (typeof choix === 'string' && choix && choix !== TOUTES ? ORDRE_CHOIX.filter((s) => choix.split(',').includes(s)) : []);
+export const choixDesSites = (sites) => { const l = ORDRE_CHOIX.filter((s) => Array.isArray(sites) && sites.includes(s)); return l.length ? l.join(',') : TOUTES; };
 function choixValide(v) {
   if (v === TOUTES || connu(v)) return true;
   if (typeof v !== 'string' || !v) return false;
@@ -186,7 +193,7 @@ export function comptesDeLignes(lignes) {
   const bas = (t) => t.toLocaleLowerCase('fr');
   const compter = (f) => { const m = new Map(); for (const c of C) m.set(bas(f(c)), (m.get(bas(f(c))) || 0) + 1); return m; };
   const parNom = compter((c) => c.nom);
-  for (const c of C) c.libelle = parNom.get(bas(c.nom)) > 1 ? `${c.nom} · ${nomPlateforme(c.site) || c.site}` : c.nom;
+  for (const c of C) c.libelle = parNom.get(bas(c.nom)) > 1 ? `${c.nom} · ${nomSiteOuOutil(c.site)}` : c.nom;
   const parLib = compter((c) => c.libelle);
   for (const c of C) if (parLib.get(bas(c.libelle)) > 1) { const id = c.cle.replace(/^[^:]*:(nom:)?/, ''); c.libelle = `${c.libelle} · …${id.slice(-4)}`; }
   return C.sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr') || a.cle.localeCompare(b.cle));

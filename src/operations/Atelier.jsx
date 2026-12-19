@@ -5,7 +5,7 @@
 import React,{useMemo,useState} from 'react';
 import { motsVendeur } from '../profilVendeur.js';
 import {atelierDe,attendTrop,joursAttente,resumeAtelier,idNumero,lireAchatsAtelier,ETAPES_MAX,NOM_ETAPE_MAX,ATTENTE_JOURS} from './atelier.js';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 
 const jours=j=>j==null?'':j===0?'aujourd’hui':j===1?'depuis 1 j':`depuis ${j} j`;
 const SORTIR='__sortir';
@@ -55,7 +55,7 @@ export default function Atelier({donnees,envoyer,occupe,maintenant,uid}){
     :!aAjouter.length?<p className="ops-note">Tous tes achats récents sont déjà là.</p>
     :<ul className="atl-achats">{aAjouter.slice(0,60).map(a=><li key={a.id} data-atelier-achat={a.id}>
       {a.photo?<img src={a.photo} alt="" loading="lazy"/>:<span className="atl-photo-vide" aria-hidden="true"/>}
-      <span className="atl-texte"><strong>{a.titre||'Achat sans titre'}</strong><small>{[a.num?'N°'+a.num:'',a.compte,a.date?new Date(a.date).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):''].filter(Boolean).join(' · ')}</small></span>
+      <span className="atl-texte"><strong>{a.titre||'Achat sans titre'}</strong><small>{[a.num?'N°'+a.num:'',a.compte,a.date?new Date(a.date).toLocaleDateString(localeCourante(),{day:'numeric',month:'short'}):''].filter(Boolean).join(' · ')}</small></span>
       <button disabled={occupe} onClick={()=>ajouter(a)}>Ajouter</button>
      </li>)}</ul>}
    <form className="atl-num" onSubmit={ajouterNum}><label><span>Ou un N°</span><input value={num} onChange={e=>setNum(e.target.value)} inputMode="text" autoCapitalize="characters" placeholder="125" maxLength={12}/></label><button disabled={occupe||!num.trim()}>Ajouter</button></form>

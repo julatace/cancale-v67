@@ -24,6 +24,8 @@
 // Module PUR hors publier/lire. Exécuté par scripts/audit-vitesse-avis.cjs.
 
 import { TOLERANCE_AVANT_VENTE_MS } from '../api/_lib/depart-colis.js';
+// francais-differe: repli trOu
+import { trOu } from './i18n/index.js';
 
 const str = (v) => String(v == null ? '' : v);
 export const JOURS_VITESSE = 30;
@@ -125,19 +127,19 @@ export function ralentissements(lignes, { maintenant = Date.now(), jours = JOURS
 // « 18 h », « 1 j 4 h », « 3 j » ; moins d'une heure ⇒ « < 1 h » ; null ⇒ « — ».
 export function texteDuree(ms) {
   if (ms == null || !Number.isFinite(ms)) return '—';
-  if (ms < H) return '< 1 h';
+  // (17 déc., traductions) les unités dans la langue de l'app (le français inchangé : « 1 j 4 h »).
+  if (ms < H) return trOu('ve17.moins1h', '< 1 h');
   const h = Math.round(ms / H);
-  if (h < 24) return `${h} h`;
+  if (h < 24) return trOu('ve17.h', '{h} h', { h: String(h) });
   const j = Math.floor(h / 24), r = h % 24;
-  if (j >= 4 || r === 0) return `${Math.round(ms / J)} j`;
-  return `${j} j ${r} h`;
+  if (j >= 4 || r === 0) return trOu('ve17.j', '{j} j', { j: String(Math.round(ms / J)) });
+  return trOu('ve17.jh', '{j} j {h} h', { j: String(j), h: String(r) });
 }
-const pl = (n, s, p) => `${n} ${n > 1 ? (p || s + 's') : s}`;
 // La phrase de couverture, d'une seule source : « sur 12 colis » (+ « 2 sans date de dépôt prouvée »).
 export function texteCouvertureVitesse(x) {
   if (!x) return '';
-  const sur = `sur ${pl(x.n, 'colis', 'colis')}`;
-  return x.sansDate ? `${sur} · ${x.sansDate} sans date de dépôt prouvée` : sur;
+  const sur = trOu('ve17.sur', 'sur {n} colis', { n: x.n });
+  return x.sansDate ? trOu('ve17.sansDate', '{s} · {n} sans date de dépôt prouvée', { s: sur, n: x.sansDate }) : sur;
 }
 
 // ── LA PUBLICATION ──────────────────────────────────────────────────────────

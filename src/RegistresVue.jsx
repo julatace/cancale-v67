@@ -37,7 +37,7 @@ function Ligne({ l, type }) {
   );
 }
 
-export default function RegistresVue({ type, setType, periode, setPeriode, periodes, registres, onClose, exporter, enCours }) {
+export default function RegistresVue({ type, setType, periode, setPeriode, periodes, registres, onClose, exporter, enCours, z = 2000 }) {
   const R = registres[type];
   const [plateforme, setPlateforme] = React.useState('');
   const [q, setQ] = React.useState('');
@@ -53,7 +53,7 @@ export default function RegistresVue({ type, setType, periode, setPeriode, perio
   const hors = R ? filtrerLignes(R.horsPeriode, filtre) : [];
   const total = totaux.length ? totaux[totaux.length - 1] : null;
   return (
-    <SheetShell onClose={onClose} maxWidth={860} titre={tr('registres.titre')} data-registres-vue={type}>
+    <SheetShell onClose={onClose} maxWidth={860} z={z} titre={tr('registres.titre')} data-registres-vue={type}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '0 16px 16px' }}
         data-registres-vue-etat={R === undefined ? 'encours' : R === null ? 'passu' : 'lu'} data-registres-vue-n={R ? R.n : ''} data-registres-vue-filtrees={filtrees}
         data-registres-vue-total={R ? String(Math.round(R.total * 100)) : ''} data-registres-vue-hors={R ? R.horsPeriode.length : ''} data-registres-vue-mois={mois.map((m) => `${m.ym}:${m.n}:${Math.round(m.total * 100)}`).join(',')}>

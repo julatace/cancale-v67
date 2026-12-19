@@ -1,3 +1,4 @@
+import { localeCourante } from './i18n/index.js';
 // ════════════════════════════════════════════════════════════════════════════
 //  COLIS À RETIRER, LA VUE (20 nov., Julien : « Colis à retirer beaucoup plus visuel, c'est pas exceptionnel,
 //  tu peux encore faire »). Règles PURES de présentation, aucune lecture, aucune donnée inventée :
@@ -28,7 +29,7 @@ export function heureLimite(iso) {
   const ms = Date.parse(String(iso || ''));
   if (!Number.isFinite(ms)) return '';
   try {
-    const p = Object.fromEntries(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+    const p = Object.fromEntries(new Intl.DateTimeFormat(localeCourante(), { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
     const H = Number(p.hour), M = Number(p.minute);
     if (!Number.isFinite(H) || (H === 0 && M === 0)) return '';
     return M ? `${H} h ${String(M).padStart(2, '0')}` : `${H} h`;
@@ -214,11 +215,12 @@ export const transporteurDuColis = (x) => { const t = String((x && x.transporteu
 const pointInconnu = (p) => !!(p && (p.inconnu || (!String(p.nom || '').trim() && !String(p.adresse || '').trim() && !String(p.rue || '').trim())));
 export const nomTriPoint = (p) => normTri((p && (p.nom || p.adresse || p.rue || p.ville)) || '');
 const compareTexte = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-export function grouperParPointTransporteur(points, { nomTransporteur = (k) => k } = {}) {
+// `colisDe` (17 déc., D7) : la règle des colis d'un point — celle des cartes par défaut ; la vitrine d'Achats passe la sienne (sans code compris).
+export function grouperParPointTransporteur(points, { nomTransporteur = (k) => k, colisDe = colisDuPoint } = {}) {
   const nomT = (k) => { if (!k) return ''; let n = ''; try { n = nomTransporteur(k) || ''; } catch (_) { n = ''; } return normTri(n || k); };
   const out = [];
   (points || []).forEach((p, rang) => {
-    const d = colisDuPoint(p);
+    const d = colisDe(p);
     const tous = [...d.comptes, ...d.verif];
     if (!tous.length) return;
     const parT = new Map();

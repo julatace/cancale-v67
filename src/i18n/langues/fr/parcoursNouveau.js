@@ -85,10 +85,10 @@ export default {
   "pn.historique.passu": "Pas su : l’état de l’import n’a pas été lu",
   "pn.historique.souci": "Arrêté : rouvre vinted.fr connecté pour reprendre",
   "pn.historique.inutile": "Leboncoin, Vestiaire, eBay : VRM lit ce que tu ouvres, rien à attendre",
-  "pn.historique.ou": "Tu suis l’avancée sur Ma journée.",
+  "pn.historique.ou": "Tu suis l’avancée sur « Aujourd’hui ».",
 
   "pn.journee.titre": "Ta journée, chaque matin",
-  "pn.journee.phrase": "À envoyer, à retirer, les messages, le chiffre du jour : tout part de Ma journée.",
+  "pn.journee.phrase": "À envoyer, à retirer, les messages, le chiffre du jour : tout part d’« Aujourd’hui ».",
   "pn.journee.l1": "À envoyer : le bordereau s’imprime en un toucher.",
   "pn.journee.l2": "À retirer : le code du point relais, même sans réseau.",
   "pn.journee.l3": "Un souci ? Le « ? » de chaque écran, puis « Signaler un problème ».",

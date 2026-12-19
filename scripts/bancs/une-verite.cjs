@@ -135,24 +135,26 @@ const CAS = {
     await o.ctx.close();
     dit(!(r.tete && r.vide), `[${W}] 4 pas de « vide » sous une alerte réelle de la cloche${r.tete ? '' : ' (pas d’alerte dans cette base : rien à juger)'}`, r);
   },
-  // 5. Automatismes (13 déc., automatismes-clairs) : LE tableau — un groupe par famille, une rangée par automatisme de la liste
-  // fermée (src/automatisations/cles.js), dans SON ordre ; l'état LU (jamais deviné) ; le dernier geste venu du journal (servi par
-  // la VRAIE route `lireJournal`, exécutée ici sur des lignes à la forme de la base) ; un « Régler » par groupe ; toucher une
-  // rangée ⇒ LE journal filtré sur elle. Les messages aux favoris (mode auto, côté serveur) : jamais « éteints » sans lecture.
+  // 5. Automatismes — (17 déc., fusion #2066 + #2157) L'écran gardé est celui de #2157 (un interrupteur par automatisme, les
+  // groupes du panneau + « Vendu ailleurs ») ; chaque contrôle de #2066 est gardé, sur sa forme : chaque automatisme dans SON
+  // ordre (src/automatisations/regle.js), son état LU (jamais deviné), un geste « Régler » ; le dernier geste et l'arrêt venus du
+  // journal (servi par la VRAIE route `lireJournal`, exécutée ici sur des lignes à la forme de la base), par SA clé de la liste
+  // fermée (`data-auto-trace`) ; « Aujourd'hui » (le résumé du jour) ; toucher ⇒ LE journal filtré. Les messages aux favoris
+  // (mode auto, côté serveur) : jamais « éteints » sans lecture.
   async automatismes(nav, W) {
-    const K = await import('file://' + path.join(__dirname, '..', '..', 'src', 'automatisations', 'cles.js'));
+    const RG = await import('file://' + path.join(__dirname, '..', '..', 'src', 'automatisations', 'regle.js'));
     const o = await ouvrir(nav, W, '?tab=automatisations', 3000); await capt(o, `automatismes-${W}`);
-    const lireTypes = (pg) => pg.evaluate(`(()=>{const v=${vis};return {ecran:[...document.querySelectorAll('[data-ecran-automatismes]')].filter(v).length,types:[...document.querySelectorAll('[data-auto-type]')].filter(v).map(e=>e.getAttribute('data-auto-type')+':'+e.getAttribute('data-auto-etat')+':'+e.getAttribute('data-auto-dernier')),groupes:[...document.querySelectorAll('[data-auto-groupe]')].filter(v).map(e=>e.getAttribute('data-auto-groupe')),geste:[...document.querySelectorAll('[data-auto-regler]')].filter(v).length,anim:[...document.querySelectorAll('[data-ecran-automatismes] *')].filter(e=>{const c=getComputedStyle(e);return (c.animationName&&c.animationName!=='none')}).length}})()`);
+    const lireTypes = (pg) => pg.evaluate(`(()=>{const v=${vis};return {ecran:[...document.querySelectorAll('[data-ecran-automatismes]')].filter(v).length,types:[...document.querySelectorAll('[data-auto-cle]')].filter(v).map(e=>e.getAttribute('data-auto-cle')+':'+e.getAttribute('data-auto-etat-a')+':'+(e.getAttribute('data-auto-dernier')||'')+':'+(e.getAttribute('data-auto-trace')||'')),groupes:[...document.querySelectorAll('[data-auto-groupe]')].filter(v).map(e=>e.getAttribute('data-auto-groupe')),geste:[...document.querySelectorAll('[data-auto-regler]')].filter(v).length,anim:[...document.querySelectorAll('[data-ecran-automatismes] *')].filter(e=>{const c=getComputedStyle(e);return (c.animationName&&c.animationName!=='none')}).length}})()`);
     const r = await lireTypes(o.pg);
     await o.ctx.close();
-    const ORDRE = K.CLES_AUTO.map((a) => a.cle);
+    const ORDRE = RG.GROUPES.flatMap((g) => RG.AUTOMATISMES.filter((a) => a.groupe === g).map((a) => a.cle));
     const noms = r.types.map((t) => t.split(':')[0]);
-    const ok = r.ecran === 1 && noms.length === ORDRE.length && noms.every((k, i) => k === ORDRE[i]) && r.types.every((t) => /^(on|off|passu|toujours)$/.test(t.split(':')[1]))
-      && !r.types.includes('favoris_messages:off:passu') && r.groupes.length === K.GROUPES_AUTO.length && r.geste === r.groupes.length && r.anim === 0;
-    dit(ok, `[${W}] 5 Automatismes : chaque automatisme de la liste fermée, dans son ordre, son état lu, un « Régler » par groupe, aucune animation`, r);
+    const ok = r.ecran === 1 && noms.length === ORDRE.length && noms.every((k, i) => k === ORDRE[i]) && r.types.every((t) => /^(on|off|passu)$/.test(t.split(':')[1]))
+      && !/^favorisAuto:off:/.test(r.types.find((t) => t.startsWith('favorisAuto:')) || '') && JSON.stringify(r.groupes) === JSON.stringify(RG.GROUPES) && r.geste >= 1 && r.anim === 0;
+    dit(ok, `[${W}] 5 Automatismes : chaque automatisme dans son ordre, son état lu, un « Régler », aucune animation`, r);
     // Des réglages POSÉS (les clés du panneau) + un JOURNAL servi par la vraie route : état et dernier geste de chacun.
     const S = await import('file://' + path.join(__dirname, '..', '..', 'api', '_lib', 'securite-compte.js'));
-    const t = Date.now(), NAVX = 'abcdef0123456789', UIDV = '11111111';
+    const t = Date.now(), NAVX = 'abcdef0123456789', UIDV = '3150000000';   // le compte de la démo v4 (_base-demo-v4.cjs)
     const jr = await S.lireJournal({ userId: 'u', neutre: 'n',
       lireVendeur: async (c) => (/journal_vrm_/.test(c) ? [{ id: `journal_vrm_${UIDV}_${NAVX}`, e: [
         { t: t - 12 * 60000, s: 'message_acheteur', x: '900001', auto: 'av_msg_vente' },
@@ -170,25 +172,31 @@ const CAS = {
     await P.pret(o2.pg); await o2.pg.waitForTimeout(3000); await capt(o2, `automatismes-regles-${W}`);
     const t2 = await lireTypes(o2.pg);
     const de = (k) => t2.types.find((x) => x.startsWith(k + ':')) || '';
-    const arret = await o2.pg.evaluate(() => (document.querySelector('[data-auto-type="offres_paliers"]') || { getAttribute: () => null }).getAttribute('data-auto-arret'));
-    dit(/^offres_accepter:off:/.test(de('offres_accepter')) && /^prix_baisse:off:/.test(de('prix_baisse')) && /^av_msg_vente:on:\d+$/.test(de('av_msg_vente'))
-      && /^ebay_baisse:on:\d+$/.test(de('ebay_baisse')) && de('ebay_offres') === 'ebay_offres:on:rien' && de('ebay_relance') === 'ebay_relance:off:rien'
-      && /^favoris_messages:(off|passu):/.test(de('favoris_messages')) && arret === 'captcha',
-      `[${W}] 5 réglages + journal : éteints / allumés lus, dernier geste daté (après-vente, baisse eBay), « rien fait encore » (un sauté n’est pas un geste), arrêt « vérification » dit`, { t: t2.types, arret });
-    // (13 déc.) Le résumé du jour : les gestes FAITS aujourd'hui (Paris), par automatisme — calculé ici par la même règle.
+    const arret = await o2.pg.evaluate(() => (document.querySelector('[data-auto-trace="offres_paliers"]') || { getAttribute: () => null }).getAttribute('data-auto-arret'));
+    dit(/^offres:off:/.test(de('offres')) && /^baisse:off:/.test(de('baisse')) && /^msgVente:on:\d+:av_msg_vente$/.test(de('msgVente'))
+      && /^eval5:off:rien:av_eval5$/.test(de('eval5')) && /^favorisAuto:(off|passu):/.test(de('favorisAuto')) && arret === 'captcha',
+      `[${W}] 5 réglages + journal : éteints / allumés lus, dernier geste daté par SA clé (après-vente), « rien fait encore », arrêt « vérification » dit`, { t: t2.types, arret });
+    // Le résumé du jour : les gestes FAITS aujourd'hui (Paris), par automatisme — calculé ici par la même règle (un sauté n'en est pas un).
     const TB = await import('file://' + path.join(__dirname, '..', '..', 'src', 'automatisations', 'tableau.js'));
     const attendu = TB.resumeDuJour(jr).map((x) => x.cle + ':' + x.n);
     const vuJour = await o2.pg.evaluate(() => ({ etat: (document.querySelector('[data-auto-jour]') || { getAttribute: () => null }).getAttribute('data-auto-jour'),
       l: [...document.querySelectorAll('[data-auto-jour-cle]')].map((e) => e.getAttribute('data-auto-jour-cle') + ':' + e.getAttribute('data-auto-jour-n')) }));
-    dit(vuJour.etat === (attendu.length ? 'lu' : 'rien') && JSON.stringify(vuJour.l) === JSON.stringify(attendu), `[${W}] 5 résumé du jour : chaque automatisme et son nombre de gestes faits aujourd’hui`, { vuJour, attendu });
-    // Toucher la rangée de la baisse eBay ⇒ LE journal (JournalVrm) filtré sur elle.
-    await o2.pg.click('[data-auto-type="ebay_baisse"]').catch(() => {});
+    dit(vuJour.etat === (attendu.length ? 'lu' : 'rien') && JSON.stringify(vuJour.l) === JSON.stringify(attendu) && !vuJour.l.some((x) => x.startsWith('ebay_offres:')), `[${W}] 5 résumé du jour : chaque automatisme et son nombre de gestes faits aujourd’hui (un sauté n’en est pas un)`, { vuJour, attendu });
+    // Toucher « Baisse de prix eBay » dans « Aujourd'hui » ⇒ LE journal (JournalVrm) filtré sur elle.
+    await o2.pg.click('[data-auto-jour-cle="ebay_baisse"]').catch(() => {});
     await o2.pg.waitForSelector('[data-journal-auto="ebay_baisse"]', { timeout: 15000 }).catch(() => {});
     await o2.pg.waitForTimeout(1200); await capt(o2, `automatismes-journal-${W}`);
     const jf = await o2.pg.evaluate(() => ({ auto: (document.querySelector('[data-journal-auto]') || { getAttribute: () => null }).getAttribute('data-journal-auto'),
       lignes: [...document.querySelectorAll('[data-journal-auto] [data-journal-ligne]')].map((e) => e.getAttribute('data-journal-ligne') + ':' + e.getAttribute('data-journal-resultat')) }));
-    await o2.ctx.close();
     dit(jf.auto === 'ebay_baisse' && jf.lignes.length === 1 && jf.lignes[0] === 'ebay_auto:ok', `[${W}] 5 toucher « Baisse de prix eBay » ⇒ LE journal filtré : ses seuls gestes`, jf);
+    // La feuille d'un automatisme porte SA trace : « Messages après la vente » ⇒ « Dernier geste · … » ; la toucher ⇒ son journal filtré.
+    await o2.pg.keyboard.press('Escape').catch(() => {}); await o2.pg.waitForTimeout(600);
+    await o2.pg.click('[data-auto-cle="msgVente"] .n-rangee-corps, [data-auto-cle="msgVente"]').catch(() => {});
+    await o2.pg.waitForSelector('[data-auto-trace-ligne="av_msg_vente"]', { timeout: 15000 }).catch(() => {});
+    await o2.pg.waitForTimeout(800); await capt(o2, `automatismes-trace-${W}`);
+    const tl = await o2.pg.evaluate(() => { const e = document.querySelector('[data-auto-trace-ligne="av_msg_vente"]'); return e ? e.innerText : null; });
+    await o2.ctx.close();
+    dit(tl && /12/.test(tl), `[${W}] 5 la feuille d’un automatisme dit SON dernier geste (il y a 12 min), par sa clé`, tl);
   },
   // 6. La loupe sur un article VENDU : ni Baisser, ni Republier, ni Publier partout, ni Au Stock ; Entrée ⇒ la fiche SEULE.
   async loupe(nav, W) {

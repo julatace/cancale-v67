@@ -6,10 +6,10 @@
 //  prochaine échéance à faire dans les 7 jours.
 // ══════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { calendrierFiscal } from '../calendrierFiscal.js';
 
-const jourCourt = (iso) => { const [y, m, d] = String(iso).split('-').map(Number); return new Date(y, m - 1, d, 12).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
+const jourCourt = (iso) => { const [y, m, d] = String(iso).split('-').map(Number); return new Date(y, m - 1, d, 12).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); };
 
 export default function CalendrierFiscalCarte({ regime, freq, declare, ligne, activite, debut = null, now = new Date(), Carte = 'div', style = {}, titreStyle = {} }) {
   const annee = now.getFullYear();

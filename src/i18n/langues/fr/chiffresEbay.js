@@ -66,7 +66,7 @@ export default {
   "ebc.export.csv": "Exporter en CSV",
   "ebc.export.pdf": "Exporter en PDF",
   "ebc.export.fait": "Fichier prêt.",
-  "ebc.releve.pourquoi": "Les ventes eBay du CA déclaré de ce mois : datées au jour de la commande payée (jamais au virement d’eBay vers ta banque), au montant que tu reçois (dû au vendeur moins les frais eBay lus). Le port, payé par l’acheteur, n’y est pas. La sponsorisation est celle qu’eBay rattache à chaque vente. Le total est comparé à Argent.",
+  "ebc.releve.pourquoi": "Les ventes eBay du CA déclaré de ce mois : datées au jour de la commande payée (jamais au virement d’eBay vers ta banque), au prix de vente (dû au vendeur, avant les frais eBay lus, comptés en charges). Le port, payé par l’acheteur, n’y est pas. La sponsorisation est celle qu’eBay rattache à chaque vente. Le total est comparé à Argent.",
   "ebc.csv.titre": "Relevé eBay {mois}",
   "ebc.csv.ventes": "Ventes",
   "ebc.csv.recu": "Reçu (CA déclaré)",

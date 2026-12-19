@@ -139,7 +139,7 @@ export default {
   "clo.rSeuilsAnnee": "Schwellen dieses Jahres nicht geprüft",
   "clo.rInvPublication": "Liste noch nicht gelesen: öffne Anzeigen",
   "clo.rSeuilsPartiel": "auf einem Mindestumsatz",
-  "clo.rPasSu": "unbekannt",
+  "clo.rPasSu": "—",
   "clo.fini": "Fertig",
   "clo.faite": "{annee} abgeschlossen am {date}",
   "clo.rouvrir": "Liste wieder öffnen",

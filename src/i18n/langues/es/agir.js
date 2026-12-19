@@ -5,7 +5,7 @@ export default {
   "agir.raison.compte": "Cuenta desconocida: no se envía nada",
   "agir.raison.tout-arrete": "Todo está detenido: toca Reanudar",
   "agir.raison.ebay-jeton": "eBay no vinculado: vincula {compte} en Ajustes",
-  "agir.raison.ebay-passu": "Token de eBay desconocido: solo lectura",
+  "agir.raison.ebay-passu": "Conexión de eBay por comprobar: acciones desactivadas",
   "agir.raison.version-passu": "Versión desconocida: actualiza la extensión",
   "agir.raison.retard": "Extensión {version} demasiado antigua: instala la {attendue}",
   "agir.raison.depassee": "Extensión desfasada: actualízala",

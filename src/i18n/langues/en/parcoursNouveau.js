@@ -85,10 +85,10 @@ export default {
   "pn.historique.passu": "Unknown: the import status wasn’t read",
   "pn.historique.souci": "Stopped: reopen vinted.fr signed in to resume",
   "pn.historique.inutile": "Leboncoin, Vestiaire, eBay: VRM reads what you open, nothing to wait for",
-  "pn.historique.ou": "Follow the progress on My day.",
+  "pn.historique.ou": "Follow the progress on “Today”.",
 
   "pn.journee.titre": "Your day, every morning",
-  "pn.journee.phrase": "To ship, to collect, messages, today’s figure: everything starts from My day.",
+  "pn.journee.phrase": "To ship, to collect, messages, today’s figure: everything starts from “Today”.",
   "pn.journee.l1": "To ship: the label prints in one tap.",
   "pn.journee.l2": "To collect: the pickup code, even offline.",
   "pn.journee.l3": "A problem? The “?” on every screen, then “Report a problem”.",

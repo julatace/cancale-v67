@@ -154,12 +154,13 @@ const mail = (tx, uid, at, o = {}) => ({ type: 'vente', designation: TITRE, prix
 const JUMELLES = Array.from({ length: 50 }, (_, i) => String(628100 + i));   // 50 ventes e-mail au MÊME titre
 const SEULE = '628123';                                                     // la seule dont le bordereau est là
 const ATTENDU = ['627001', '628001', SEULE].sort();
-function poser({ resume = true } = {}) {
+function poser({ resume = true, tx = false } = {}) {
   base.clear(); pannes = new Set(); comptesBanc = [{ vinted_user_id: '111' }, { vinted_user_id: '222' }];
   base.set(`${A}|main`, { vrm_widget_token: '', vinted_pickup_done: {}, vinted_ship_done: { '628008': NOW - H }, vinted_bords_shipped: {}, vinted_bords_hidden: {}, vrm_colis_collected: [], vinted_accounts_hidden: ['222'], vrm_lbc_colis_done: {}, vrm_vc_colis_done: {}, vrm_vc_numeros: {}, vrm_vc_liens: {} });
   const ventes = [vente('627001'), vente('627002', { status: 'Commande finalisée', transaction_user_status: 'completed' })];
-  base.set(`${A}|harvest_111_orders_sold`, { capturedAt: iso(LU), ...(resume ? { resume: { at: iso(LU), txns: [627001] } } : {}), payload: { my_orders: ventes } });
-  base.set(`${A}|harvest_222_orders_sold`, { capturedAt: iso(LU), ...(resume ? { resume: { at: iso(LU), txns: [] } } : {}), payload: { my_orders: [] } });
+  // (17 déc., S2) `tx` : le résumé de TOUS les n° que pose le serveur (api/_lib/commandes-leger.js), lu par le widget.
+  base.set(`${A}|harvest_111_orders_sold`, { capturedAt: iso(LU), ...(resume ? { resume: { at: iso(LU), txns: [627001], ...(tx ? { tx: ventes.map((v) => String(v.transaction_id)) } : {}) } } : {}), payload: { my_orders: ventes } });
+  base.set(`${A}|harvest_222_orders_sold`, { capturedAt: iso(LU), ...(resume ? { resume: { at: iso(LU), txns: [], ...(tx ? { tx: [] } : {}) } } : {}), payload: { my_orders: [] } });
   base.set(`${A}|harvest_111_orders_purchased`, { capturedAt: iso(LU), resume: { at: iso(LU), txns: [] }, payload: { my_orders: [] } });
   base.set(`${A}|panel_accounts_off`, {});
   base.set(`${A}|email_bord_7001`, bord('627001', n(1001), { receivedAt: iso(NOW - 48 * H), dateLimite: jourFr(NOW + 5 * 24 * H) + ' 10 h 00' }));
@@ -226,6 +227,10 @@ function poser({ resume = true } = {}) {
     poser({ resume: true }); pannes.add('id=in.(harvest_111_orders_sold)');
     const r4 = lireW(await widget());
     dit(r4 && r4.vinted === 1, 'résumé seul et liste entière illisible ⇒ « n° absent de la liste » pas jugeable : aucun colis e-mail', `vinted=${r4 && r4.vinted}`);
+    // (17 déc., securite-serveur, S2) le résumé de tous les n° (`resume.tx`) : même réponse, sans relire my_orders.
+    poser({ resume: true, tx: true }); lectures.length = 0;
+    const r6 = lireW(await widget());
+    dit(r6 && r6.vinted === ATTENDU.length && !lectures.some((q) => /payload->my_orders/.test(q)), `widget avec resume.tx : les ${ATTENDU.length} mêmes, AUCUNE relecture de my_orders`, `vinted=${r6 && r6.vinted} ${lectures.filter((q) => /my_orders/.test(q)).join(' | ').slice(0, 200)}`);
     poser({ resume: true }); comptesBanc = [];
     const r5 = lireW(await widget());
     dit(r5 && r5.vinted === 1, 'comptes liés pas sus ⇒ aucun colis e-mail', `vinted=${r5 && r5.vinted}`);

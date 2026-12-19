@@ -192,7 +192,10 @@ function LigneRetourAchat({ l }) {
 }
 
 // `ra` (23 nov.) : l'assemblage TOUS SITES, ventes ET achats (`litigesEtRetours`) — facultatif : sans lui, l'écran d'avant.
-export default function LitigesEnCours({ r, bi, ra = null, Photo = null, entete = null, onDossier = null, onPasAPas = null, v4 = false }) {
+// (17 déc., retours-litiges) `cas` : la liste UNIQUE « un cas par vente » (src/natif/ecrans/CasRetours.jsx, règle
+// src/retoursLitigesCas.js) — posée sous l'en-tête ; elle REMPLACE les listes de cartes (téléphone et ordinateur, anciennes
+// comprises), jamais deux fois le même litige à l'écran. Le reste (retours d'achat, « VRM a lu », retours par modèle) reste.
+export default function LitigesEnCours({ r, bi, ra = null, Photo = null, entete = null, onDossier = null, onPasAPas = null, v4 = false, cas = null }) {
   const [vueV4, setVueV4] = React.useState('cours');
   if (!r) return null;
   const n = r.cartes.length;
@@ -204,7 +207,8 @@ export default function LitigesEnCours({ r, bi, ra = null, Photo = null, entete 
     <div className="vrm-lit" data-litiges-ecran={r.etat} data-litiges-n={r.etat === 'lu' ? n : ''} data-litiges-partiel={partiel ? '1' : '0'}
       data-litiges-total={ra && ra.etat === 'lu' ? total : undefined} data-litiges-achats={ra ? achats.length : undefined} data-litiges-total-partiel={ra && ra.partiel ? '1' : undefined}>
       {v4 ? null : entete}
-      {v4 ? (() => { const enCours = r.etat === 'lu' ? r.cartes.length + achats.length : null; return <div className="vrm-lit-v4" data-litiges-v4={vueV4}>
+      {cas}
+      {v4 && !cas ? (() => { const enCours = r.etat === 'lu' ? r.cartes.length + achats.length : null; return <div className="vrm-lit-v4" data-litiges-v4={vueV4}>
         <Segmente forme="pilules" libelle={tr('v4.retours.titre')} valeur={vueV4} onChange={setVueV4}
           options={[['cours', tr('v4.ret.enCours'), enCours], ['anciens', tr('v4.ret.anciens'), r.etat === 'lu' ? r.anciennes.length : null]].map(([k, l, nn]) => ({ cle: k, libelle: l, n: nn || null, attrs: { 'data-litiges-v4-vue': k } }))}/>
         {r.etat === 'encours' ? <ListeGroupee attrs={{ 'aria-hidden': 'true', 'data-litiges-v4-squelette': '' }}>{[0, 1].map((i) => <LigneListe key={i} image={<VignetteV4/>} titre={<span className="n-v4-os n-v4-os-sous"/>} sous={<span className="n-v4-os n-v4-os-sous"/>}/>)}</ListeGroupee> : null}
@@ -214,24 +218,24 @@ export default function LitigesEnCours({ r, bi, ra = null, Photo = null, entete 
         </ListeGroupee> : null}
         {vueV4 === 'anciens' && r.anciennes.length ? <ListeGroupee attrs={{ 'data-litiges-v4-liste': 'anciens' }}>{r.anciennes.map((c) => <LigneV4 key={c.cle} c={c} onPasAPas={onPasAPas}/>)}</ListeGroupee> : null}
       </div>; })() : null}
-      {r.etat === 'encours' && !v4 ? <p className="vrm-lit-note" role="status">{tr('stats.lectureVentes')}</p> : null}
-      {r.etat === 'passu' ? <p className="vrm-lit-note" data-litiges-passu="">{tr('ventes.ventesOntPu2')}</p> : null}
+      {r.etat === 'encours' && !v4 && !cas ? <p className="vrm-lit-note" role="status">{tr('stats.lectureVentes')}</p> : null}
+      {r.etat === 'passu' && !cas ? <p className="vrm-lit-note" data-litiges-passu="">{tr('ventes.ventesOntPu2')}</p> : null}
       {/* (23 nov., lot litiges-retours) UN nombre : avec l'assemblage tous sites, le total ventes + retours d'achat (« au moins »
           dès qu'un site ou un sens n'est pas lu) ; jamais deux fois sur l'écran (§7). */}
-      {!v4 && r.etat === 'lu' && (ra ? total > 0 : n > 0) ? (
+      {!v4 && !cas && r.etat === 'lu' && (ra ? total > 0 : n > 0) ? (
         <div className="vrm-lit-resume" data-litiges-resume={n} data-litiges-total-ligne={ra ? total : undefined}>
           {(ra ? ra.partiel : partiel) ? <span>{tr('stats.moins2')}</span> : null}<b className="vrm-lit-total">{ra ? total : n}</b><span>{tr('ventes.cours')}</span>
           {ra && ra.nPresses ? <span className="vrm-lit-presses">· {tr('lit2.dontPresses', { n: ra.nPresses })}</span> : null}
         </div>
       ) : null}
-      {!v4 && r.etat === 'lu' && n > 0 ? <div className="vrm-lit-grille">{r.cartes.map((c) => <Carte key={c.cle} c={c} Photo={Photo} onDossier={onDossier} onPasAPas={onPasAPas}/>)}</div> : null}
-      {r.etat === 'lu' && n === 0 && !achats.length ? (
+      {!v4 && !cas && r.etat === 'lu' && n > 0 ? <div className="vrm-lit-grille">{r.cartes.map((c) => <Carte key={c.cle} c={c} Photo={Photo} onDossier={onDossier} onPasAPas={onPasAPas}/>)}</div> : null}
+      {!cas && r.etat === 'lu' && n === 0 && !achats.length ? (
         <div className="vrm-lit-vide vrm-vide-dessin" data-litiges-vide={partiel ? 'partiel' : 'zero'}>
           <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="34" fill="currentColor" opacity=".10"/><path d="M22 37.5 31.5 47 50 26" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/></svg>
           <p className="vrm-lit-vide-titre">{partiel ? tr('ventes.aucunLitigeDans') : tr('ventes.aucunLitigeCours')}</p>
         </div>
       ) : null}
-      {!v4 && r.anciennes.length ? (
+      {!v4 && !cas && r.anciennes.length ? (
         <details className="vrm-lit-anciennes vrm-repli" data-litiges-anciennes={r.anciennes.length}>
           <summary>{trj('ventes.plusAnciensEcheance', { n: r.anciennes.length })}</summary>
           <div className="vrm-lit-grille">{r.anciennes.map((c) => <Carte key={c.cle} c={c} Photo={Photo} onDossier={onDossier} onPasAPas={onPasAPas}/>)}</div>

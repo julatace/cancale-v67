@@ -3000,3 +3000,22 @@ Repris de #2031 (fermée) ce qui manquait encore à `main` (la bulle lisible et 
 - Le bloc « Cet envoi » de #2031 et l'air sous la ligne du robot ne sont PAS repris : `main` a refait Favoris depuis
   (RobotAgent, simplifier 2) et la ligne du robot n'existe plus (notifs-iphone).
 
+
+
+## 18 déc. — Messages : la rangée d'une conversation « façon Kops » (branche `claude/messages-ordi-18dec`)
+
+Julien a montré kops.gg/inbox (boîte multi-comptes, trois colonnes) et demandé « grosso modo le même visuel » à l'ordinateur ; puis a
+précisé : « fais le même visuel plutôt pour les cases avec les articles, pas le reste ». La mise en page de Messages (volets, rangée
+Plateformes · Comptes, pilules Toutes · Offres · Non lues, conversation ouverte et ses gestes `src/agir`) **ne change pas** ; seule la
+RANGÉE d'une conversation (`src/ecrans/FilsTous.jsx`) est refaite, à l'ordinateur comme au téléphone :
+- à gauche la PERSONNE (photo de profil, sinon ses initiales ; pas nommée — Leboncoin, Vestiaire — le logo du site, plus un « A ») ;
+- ligne 1 : pseudo · étiquette du COMPTE VRM concerné (logo du site + nom du compte) · « il y a 6 min » (`ilYaListe`,
+  `src/ordreConversations.js` : Intl dans la langue, « à l'instant » traduit, au-delà de 24 h la date de `heureListe` ; une horloge
+  partagée redessine les heures chaque minute, `src/messages/QuandRelatif.jsx`) · point « non lu » ;
+- ligne 2 : l'aperçu du dernier message (« Toi : » si c'est lui) ; ligne 3 si besoin : offre, « À répondre », fils reliés, arnaque ;
+- à DROITE l'ARTICLE en vignette (sa photo PAR IDENTITÉ, `convVinted` ⇒ `paire.photo`, sinon le glyphe image) et son N° gravé dessous.
+Les classes `vg-fil-*` ne sont plus posées DANS la rangée (six feuilles les tiraient en `!important` dans plusieurs couches) : `vrm-kr-*`,
+`src/messages/rangee-kops.css` ; le bouton garde `vg-fil` et tous ses data-*. Le volet de liste passe de 300–400 à 340–460 px (≥ 1000 px).
+§3 (12 nov.) tenu : les groupes par compte restent (compte de l'onglet d'abord, du plus récent au plus ancien) ; l'étiquette du compte
+sur chaque rangée est la demande de Julien (Kops), même si le groupe le nomme déjà. La colonne « comptes » à la Kops, « Tous les
+comptes » mélangé et le groupe « Kops » n'ont PAS été faits (sa précision). Banc : `scripts/bancs/messages-rangee-kops.cjs`.

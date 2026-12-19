@@ -1,110 +1,110 @@
 {
   "confirmation": {
     "onglet": "Confirm signup",
-    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Confirm your VRM email address{{ else if eq $l \"es\" }}Confirma tu correo de VRM{{ else if eq $l \"it\" }}Conferma il tuo indirizzo e-mail VRM{{ else if eq $l \"de\" }}Bestätige deine VRM-E-Mail-Adresse{{ else }}Confirme ton adresse e-mail VRM{{ end }}",
-    "sujetFr": "Confirme ton adresse e-mail VRM",
-    "sujetEn": "Confirm your VRM email address",
-    "sujetEs": "Confirma tu correo de VRM",
-    "sujetIt": "Conferma il tuo indirizzo e-mail VRM",
-    "sujetDe": "Bestätige deine VRM-E-Mail-Adresse"
+    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Confirm your email address | VRM.center{{ else if eq $l \"es\" }}Confirme su dirección de correo | VRM.center{{ else if eq $l \"it\" }}Confermi il suo indirizzo e-mail | VRM.center{{ else if eq $l \"de\" }}Bestätigen Sie Ihre E-Mail-Adresse | VRM.center{{ else }}Confirmez votre adresse e-mail | VRM.center{{ end }}",
+    "sujetFr": "Confirmez votre adresse e-mail | VRM.center",
+    "sujetEn": "Confirm your email address | VRM.center",
+    "sujetEs": "Confirme su dirección de correo | VRM.center",
+    "sujetIt": "Confermi il suo indirizzo e-mail | VRM.center",
+    "sujetDe": "Bestätigen Sie Ihre E-Mail-Adresse | VRM.center"
   },
   "invite": {
     "onglet": "Invite user",
-    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}You’re invited to VRM{{ else if eq $l \"es\" }}Te invitan a VRM{{ else if eq $l \"it\" }}Sei invitato su VRM{{ else if eq $l \"de\" }}Du bist zu VRM eingeladen{{ else }}On t’invite sur VRM{{ end }}",
-    "sujetFr": "On t’invite sur VRM",
-    "sujetEn": "You’re invited to VRM",
-    "sujetEs": "Te invitan a VRM",
-    "sujetIt": "Sei invitato su VRM",
-    "sujetDe": "Du bist zu VRM eingeladen"
+    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}You are invited to VRM.center{{ else if eq $l \"es\" }}Le invitan a VRM.center{{ else if eq $l \"it\" }}È invitato su VRM.center{{ else if eq $l \"de\" }}Sie sind zu VRM.center eingeladen{{ else }}Vous êtes invité sur VRM.center{{ end }}",
+    "sujetFr": "Vous êtes invité sur VRM.center",
+    "sujetEn": "You are invited to VRM.center",
+    "sujetEs": "Le invitan a VRM.center",
+    "sujetIt": "È invitato su VRM.center",
+    "sujetDe": "Sie sind zu VRM.center eingeladen"
   },
   "magic_link": {
     "onglet": "Magic Link",
-    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Your VRM code{{ else if eq $l \"es\" }}Tu código de VRM{{ else if eq $l \"it\" }}Il tuo codice VRM{{ else if eq $l \"de\" }}Dein VRM-Code{{ else }}Ton code VRM{{ end }}",
-    "sujetFr": "Ton code VRM",
-    "sujetEn": "Your VRM code",
-    "sujetEs": "Tu código de VRM",
-    "sujetIt": "Il tuo codice VRM",
-    "sujetDe": "Dein VRM-Code"
+    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Your confirmation code | VRM.center{{ else if eq $l \"es\" }}Su código de confirmación | VRM.center{{ else if eq $l \"it\" }}Il suo codice di conferma | VRM.center{{ else if eq $l \"de\" }}Ihr Bestätigungscode | VRM.center{{ else }}Votre code de confirmation | VRM.center{{ end }}",
+    "sujetFr": "Votre code de confirmation | VRM.center",
+    "sujetEn": "Your confirmation code | VRM.center",
+    "sujetEs": "Su código de confirmación | VRM.center",
+    "sujetIt": "Il suo codice di conferma | VRM.center",
+    "sujetDe": "Ihr Bestätigungscode | VRM.center"
   },
   "email_change": {
     "onglet": "Change Email Address",
-    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Confirm your new VRM email address{{ else if eq $l \"es\" }}Confirma tu nueva dirección de VRM{{ else if eq $l \"it\" }}Conferma il tuo nuovo indirizzo VRM{{ else if eq $l \"de\" }}Bestätige deine neue VRM-Adresse{{ else }}Confirme ta nouvelle adresse VRM{{ end }}",
-    "sujetFr": "Confirme ta nouvelle adresse VRM",
-    "sujetEn": "Confirm your new VRM email address",
-    "sujetEs": "Confirma tu nueva dirección de VRM",
-    "sujetIt": "Conferma il tuo nuovo indirizzo VRM",
-    "sujetDe": "Bestätige deine neue VRM-Adresse"
+    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Confirm your new email address{{ else if eq $l \"es\" }}Confirme su nueva dirección de correo{{ else if eq $l \"it\" }}Confermi il suo nuovo indirizzo e-mail{{ else if eq $l \"de\" }}Bestätigen Sie Ihre neue E-Mail-Adresse{{ else }}Confirmez votre nouvelle adresse e-mail{{ end }}",
+    "sujetFr": "Confirmez votre nouvelle adresse e-mail",
+    "sujetEn": "Confirm your new email address",
+    "sujetEs": "Confirme su nueva dirección de correo",
+    "sujetIt": "Confermi il suo nuovo indirizzo e-mail",
+    "sujetDe": "Bestätigen Sie Ihre neue E-Mail-Adresse"
   },
   "recovery": {
     "onglet": "Reset Password",
-    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Choose a new VRM password{{ else if eq $l \"es\" }}Elige una nueva contraseña de VRM{{ else if eq $l \"it\" }}Scegli una nuova password VRM{{ else if eq $l \"de\" }}Wähle ein neues VRM-Passwort{{ else }}Choisis un nouveau mot de passe VRM{{ end }}",
-    "sujetFr": "Choisis un nouveau mot de passe VRM",
-    "sujetEn": "Choose a new VRM password",
-    "sujetEs": "Elige una nueva contraseña de VRM",
-    "sujetIt": "Scegli una nuova password VRM",
-    "sujetDe": "Wähle ein neues VRM-Passwort"
+    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Reset your password | VRM.center{{ else if eq $l \"es\" }}Restablecimiento de su contraseña | VRM.center{{ else if eq $l \"it\" }}Reimpostazione della password | VRM.center{{ else if eq $l \"de\" }}Zurücksetzen Ihres Passworts | VRM.center{{ else }}Réinitialisation de votre mot de passe | VRM.center{{ end }}",
+    "sujetFr": "Réinitialisation de votre mot de passe | VRM.center",
+    "sujetEn": "Reset your password | VRM.center",
+    "sujetEs": "Restablecimiento de su contraseña | VRM.center",
+    "sujetIt": "Reimpostazione della password | VRM.center",
+    "sujetDe": "Zurücksetzen Ihres Passworts | VRM.center"
   },
   "reauthentication": {
     "onglet": "Reauthentication",
-    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Your VRM confirmation code{{ else if eq $l \"es\" }}Tu código de confirmación de VRM{{ else if eq $l \"it\" }}Il tuo codice di conferma VRM{{ else if eq $l \"de\" }}Dein VRM-Bestätigungscode{{ else }}Ton code de confirmation VRM{{ end }}",
-    "sujetFr": "Ton code de confirmation VRM",
-    "sujetEn": "Your VRM confirmation code",
-    "sujetEs": "Tu código de confirmación de VRM",
-    "sujetIt": "Il tuo codice di conferma VRM",
-    "sujetDe": "Dein VRM-Bestätigungscode"
+    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Your confirmation code | VRM.center{{ else if eq $l \"es\" }}Su código de confirmación | VRM.center{{ else if eq $l \"it\" }}Il suo codice di conferma | VRM.center{{ else if eq $l \"de\" }}Ihr Bestätigungscode | VRM.center{{ else }}Votre code de confirmation | VRM.center{{ end }}",
+    "sujetFr": "Votre code de confirmation | VRM.center",
+    "sujetEn": "Your confirmation code | VRM.center",
+    "sujetEs": "Su código de confirmación | VRM.center",
+    "sujetIt": "Il suo codice di conferma | VRM.center",
+    "sujetDe": "Ihr Bestätigungscode | VRM.center"
   },
   "password_changed": {
     "onglet": "Password changed",
-    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Your VRM password was changed{{ else if eq $l \"es\" }}Tu contraseña de VRM ha cambiado{{ else if eq $l \"it\" }}La tua password VRM è cambiata{{ else if eq $l \"de\" }}Dein VRM-Passwort wurde geändert{{ else }}Ton mot de passe VRM a changé{{ end }}",
-    "sujetFr": "Ton mot de passe VRM a changé",
-    "sujetEn": "Your VRM password was changed",
-    "sujetEs": "Tu contraseña de VRM ha cambiado",
-    "sujetIt": "La tua password VRM è cambiata",
-    "sujetDe": "Dein VRM-Passwort wurde geändert"
+    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Your VRM.center password has changed{{ else if eq $l \"es\" }}Su contraseña de VRM.center ha cambiado{{ else if eq $l \"it\" }}La password di VRM.center è cambiata{{ else if eq $l \"de\" }}Ihr VRM.center-Passwort wurde geändert{{ else }}Votre mot de passe VRM.center a changé{{ end }}",
+    "sujetFr": "Votre mot de passe VRM.center a changé",
+    "sujetEn": "Your VRM.center password has changed",
+    "sujetEs": "Su contraseña de VRM.center ha cambiado",
+    "sujetIt": "La password di VRM.center è cambiata",
+    "sujetDe": "Ihr VRM.center-Passwort wurde geändert"
   },
   "email_changed": {
     "onglet": "Email address changed",
-    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Your VRM email address was changed{{ else if eq $l \"es\" }}La dirección de tu cuenta VRM ha cambiado{{ else if eq $l \"it\" }}L’indirizzo del tuo account VRM è cambiato{{ else if eq $l \"de\" }}Die Adresse deines VRM-Kontos wurde geändert{{ else }}L’adresse de ton compte VRM a changé{{ end }}",
-    "sujetFr": "L’adresse de ton compte VRM a changé",
-    "sujetEn": "Your VRM email address was changed",
-    "sujetEs": "La dirección de tu cuenta VRM ha cambiado",
-    "sujetIt": "L’indirizzo del tuo account VRM è cambiato",
-    "sujetDe": "Die Adresse deines VRM-Kontos wurde geändert"
+    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Your account email address has changed{{ else if eq $l \"es\" }}La dirección de su cuenta ha cambiado{{ else if eq $l \"it\" }}L’indirizzo del suo account è cambiato{{ else if eq $l \"de\" }}Die Adresse Ihres Kontos wurde geändert{{ else }}L’adresse de votre compte a changé{{ end }}",
+    "sujetFr": "L’adresse de votre compte a changé",
+    "sujetEn": "Your account email address has changed",
+    "sujetEs": "La dirección de su cuenta ha cambiado",
+    "sujetIt": "L’indirizzo del suo account è cambiato",
+    "sujetDe": "Die Adresse Ihres Kontos wurde geändert"
   },
   "identity_linked": {
     "onglet": "Identity linked",
-    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}A new sign-in was linked to your VRM account{{ else if eq $l \"es\" }}Nuevo acceso vinculado a tu cuenta VRM{{ else if eq $l \"it\" }}Nuovo accesso collegato al tuo account VRM{{ else if eq $l \"de\" }}Neue Anmeldung mit deinem VRM-Konto verknüpft{{ else }}Nouvelle connexion reliée à ton compte VRM{{ end }}",
-    "sujetFr": "Nouvelle connexion reliée à ton compte VRM",
-    "sujetEn": "A new sign-in was linked to your VRM account",
-    "sujetEs": "Nuevo acceso vinculado a tu cuenta VRM",
-    "sujetIt": "Nuovo accesso collegato al tuo account VRM",
-    "sujetDe": "Neue Anmeldung mit deinem VRM-Konto verknüpft"
+    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}A sign-in method was added{{ else if eq $l \"es\" }}Se ha añadido un método de acceso{{ else if eq $l \"it\" }}È stato aggiunto un metodo di accesso{{ else if eq $l \"de\" }}Eine Anmeldemethode wurde hinzugefügt{{ else }}Une méthode de connexion a été ajoutée{{ end }}",
+    "sujetFr": "Une méthode de connexion a été ajoutée",
+    "sujetEn": "A sign-in method was added",
+    "sujetEs": "Se ha añadido un método de acceso",
+    "sujetIt": "È stato aggiunto un metodo di accesso",
+    "sujetDe": "Eine Anmeldemethode wurde hinzugefügt"
   },
   "identity_unlinked": {
     "onglet": "Identity unlinked",
-    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}A sign-in was removed from your VRM account{{ else if eq $l \"es\" }}Se ha quitado un acceso de tu cuenta VRM{{ else if eq $l \"it\" }}Un accesso è stato rimosso dal tuo account VRM{{ else if eq $l \"de\" }}Eine Anmeldung wurde von deinem VRM-Konto entfernt{{ else }}Une connexion a été retirée de ton compte VRM{{ end }}",
-    "sujetFr": "Une connexion a été retirée de ton compte VRM",
-    "sujetEn": "A sign-in was removed from your VRM account",
-    "sujetEs": "Se ha quitado un acceso de tu cuenta VRM",
-    "sujetIt": "Un accesso è stato rimosso dal tuo account VRM",
-    "sujetDe": "Eine Anmeldung wurde von deinem VRM-Konto entfernt"
+    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}A sign-in method was removed{{ else if eq $l \"es\" }}Se ha quitado un método de acceso{{ else if eq $l \"it\" }}È stato rimosso un metodo di accesso{{ else if eq $l \"de\" }}Eine Anmeldemethode wurde entfernt{{ else }}Une méthode de connexion a été retirée{{ end }}",
+    "sujetFr": "Une méthode de connexion a été retirée",
+    "sujetEn": "A sign-in method was removed",
+    "sujetEs": "Se ha quitado un método de acceso",
+    "sujetIt": "È stato rimosso un metodo di accesso",
+    "sujetDe": "Eine Anmeldemethode wurde entfernt"
   },
   "mfa_factor_enrolled": {
     "onglet": "MFA method added",
-    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Two-step verification added to your VRM account{{ else if eq $l \"es\" }}Verificación en dos pasos añadida a tu cuenta VRM{{ else if eq $l \"it\" }}Verifica in due passaggi aggiunta al tuo account VRM{{ else if eq $l \"de\" }}Zwei-Schritt-Bestätigung zu deinem VRM-Konto hinzugefügt{{ else }}Double vérification ajoutée à ton compte VRM{{ end }}",
-    "sujetFr": "Double vérification ajoutée à ton compte VRM",
-    "sujetEn": "Two-step verification added to your VRM account",
-    "sujetEs": "Verificación en dos pasos añadida a tu cuenta VRM",
-    "sujetIt": "Verifica in due passaggi aggiunta al tuo account VRM",
-    "sujetDe": "Zwei-Schritt-Bestätigung zu deinem VRM-Konto hinzugefügt"
+    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Two-factor authentication enabled{{ else if eq $l \"es\" }}Autenticación en dos pasos activada{{ else if eq $l \"it\" }}Autenticazione a due fattori attivata{{ else if eq $l \"de\" }}Zwei-Faktor-Authentifizierung aktiviert{{ else }}Double authentification activée{{ end }}",
+    "sujetFr": "Double authentification activée",
+    "sujetEn": "Two-factor authentication enabled",
+    "sujetEs": "Autenticación en dos pasos activada",
+    "sujetIt": "Autenticazione a due fattori attivata",
+    "sujetDe": "Zwei-Faktor-Authentifizierung aktiviert"
   },
   "mfa_factor_unenrolled": {
     "onglet": "MFA method removed",
-    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Two-step verification removed from your VRM account{{ else if eq $l \"es\" }}Verificación en dos pasos quitada de tu cuenta VRM{{ else if eq $l \"it\" }}Verifica in due passaggi rimossa dal tuo account VRM{{ else if eq $l \"de\" }}Zwei-Schritt-Bestätigung von deinem VRM-Konto entfernt{{ else }}Double vérification retirée de ton compte VRM{{ end }}",
-    "sujetFr": "Double vérification retirée de ton compte VRM",
-    "sujetEn": "Two-step verification removed from your VRM account",
-    "sujetEs": "Verificación en dos pasos quitada de tu cuenta VRM",
-    "sujetIt": "Verifica in due passaggi rimossa dal tuo account VRM",
-    "sujetDe": "Zwei-Schritt-Bestätigung von deinem VRM-Konto entfernt"
+    "sujet": "{{- $l := printf \"%v\" .Data.langue -}}{{ if eq $l \"en\" }}Two-factor authentication disabled{{ else if eq $l \"es\" }}Autenticación en dos pasos desactivada{{ else if eq $l \"it\" }}Autenticazione a due fattori disattivata{{ else if eq $l \"de\" }}Zwei-Faktor-Authentifizierung deaktiviert{{ else }}Double authentification désactivée{{ end }}",
+    "sujetFr": "Double authentification désactivée",
+    "sujetEn": "Two-factor authentication disabled",
+    "sujetEs": "Autenticación en dos pasos desactivada",
+    "sujetIt": "Autenticazione a due fattori disattivata",
+    "sujetDe": "Zwei-Faktor-Authentifizierung deaktiviert"
   }
 }

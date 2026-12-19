@@ -39,4 +39,8 @@ export default {
   "fsc.rangement.lib": "Ranger les onglets par site",
   "fsc.rangement.site": "Tous les sites · Vinted · Leboncoin · eBay · Vestiaire en haut de chaque onglet",
   "fsc.rangement.ensemble": "Tout ensemble : chaque onglet montre tous tes sites, la pastille du site sur chaque carte",
+  // (18 déc.) src/natif/StatutsChoix.jsx — le choix du statut (maquettes à choisir)
+  "stc.autres": "Autres statuts",
+  "stc.titre": "Statut",
+  "a3.statuts": "Statut des achats",
 };

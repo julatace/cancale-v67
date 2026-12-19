@@ -18,6 +18,7 @@ export const TYPES_CENTRE = [
   { id: 'rappels', titre: 'Rappels' },
 ];
 import { embellir, GENRES } from '../api/_lib/notif-belle.js';
+import { localeCourante } from './i18n/index.js';
 // Ce que l'écran dit d'une notification qui n'a PAS sonné (rien pour « envoyée »).
 export const ETAT_CENTRE = {
   calme: 'Heures calmes',
@@ -145,14 +146,14 @@ export function parJour(entrees, maintenant = Date.now()) {
     let g = out[out.length - 1];
     if (!g || g.cle !== cle) {
       const titre = cle === auj ? 'Aujourd’hui' : cle === hier ? 'Hier'
-        : new Date(e.t).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+        : new Date(e.t).toLocaleDateString(localeCourante(), { weekday: 'long', day: 'numeric', month: 'long' });
       g = { cle, titre, items: [] }; out.push(g);
     }
     g.items.push(e);
   }
   return out;
 }
-export const heureCourte = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+export const heureCourte = (t) => new Date(t).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' });
 // L'adresse à suivre au toucher : la partie `?…` d'un chemin de l'app, ou `null`.
 export const rechercheDe = (url) => (typeof url === 'string' && /^\/\?/.test(url) ? url.slice(1) : null);
 

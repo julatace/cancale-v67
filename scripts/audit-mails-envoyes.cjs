@@ -116,14 +116,14 @@ async function banc(R, { silencieux = false } = {}) {
     dit(!/<script/i.test(m.html) && !/<script/i.test(m.tete), `${nom} : aucun <script> dans le HTML`);
     dit(!/encaiss/i.test(m.texte + m.html + m.sujet), `${nom} : jamais « encaissé »`);
     dit(boutons(m.html) === bouton, `${nom} : ${bouton ? 'UN seul bouton' : 'aucun bouton'} (liens avant le pied)`, boutons(m.html));
-    dit(/display:none;max-height:0/.test(m.html) && /max-width:600px/.test(m.html) && /<!--\[if mso\]><table role="presentation" width="600"/.test(m.html) && /<meta name="color-scheme" content="light only">/.test(m.html) && !/prefers-color-scheme|data-ogs[cb]/.test(m.html), `${nom} : préentête caché, largeur 600 (Outlook compris), en clair seulement (11 déc., « Mail que en blanc »)`);
-    // (11 nov., lot emails-envoyes) Plus aucune image : l'en-tête est un MOT — « VRM » en
-    // petit pour ses propres e-mails, le nom de la boutique pour la facture (rien de VRM).
-    // (15 nov.) Le logo HÉBERGÉ sur vrm.center + le mot « VRM » (une image bloquée laisse le mot) ; jamais une image en base64 ;
-    // la facture d'un vendeur : son nom, rien de VRM (ni mot, ni logo).
+    // (18 déc., kit VRM.center de Julien) remplace le « Mail que en blanc » du 11 déc. : fond noir déclaré
+    // sombre (le client ne l'inverse pas), largeur 500, préentête caché.
+    dit(/display:none;max-height:0/.test(m.html) && /max-width:500px/.test(m.html) && /<!--\[if mso\]><table role="presentation" width="500"/.test(m.html) && /<meta name="color-scheme" content="dark">/.test(m.html) && /data-vv="toile"[^>]*bgcolor="#0d0d0f"/.test(m.html) && !/prefers-color-scheme|data-ogs[cb]|light only/.test(m.html), `${nom} : préentête caché, largeur 500 (Outlook compris), fond noir déclaré sombre (kit du 18 déc.)`);
+    // (18 déc., kit) Plus aucune image : en tête le MOT « VRM.center » ; la facture d'un vendeur : son
+    // nom en tête, VRM seulement au pied (« Envoyé via VRM.center »), jamais en tête.
     const imgs = [...m.html.matchAll(/<img\b[^>]*src="([^"]*)"/gi)].map((x) => x[1]);
-    // (1er déc. soir, direction C) le logo BLANC monochrome hébergé, puis les écrans de l'app (vrm.center/mails/), rien d'autre.
-    dit(marque ? (!imgs.length && !/>VRM</.test(m.html)) : (imgs.length === 1 && imgs[0] === 'https://vrm.center/vrm-icon-v5-96.png' && /data-vv="logo"[^>]*>VRM<\/span>/.test(m.html)), `${nom} : ${marque ? 'le nom du vendeur en tête, rien de VRM' : 'en tête le signe de VRM (sa seule image, vrm.center) et le mot « VRM » (11 déc. nuit)'}, aucune image en base64`, JSON.stringify(imgs));
+    const tete = m.html.split('data-vv="titre"')[0];
+    dit(!imgs.length && (marque ? !/VRM/.test(tete.split('data-vv="marque"')[1] || '') : /data-vv="marque"[^>]*>VRM\.center<\/p>/.test(m.html)), `${nom} : ${marque ? 'le nom du vendeur en tête, rien de VRM en tête' : 'en tête le mot « VRM.center » (kit du 18 déc.)'}, aucune image`, JSON.stringify(imgs));
     if (facultatif !== undefined) dit(/Gérer mes e-mails/.test(m.html) === facultatif && /Gérer mes e-mails/.test(m.texte) === facultatif, `${nom} : « Gérer mes e-mails » ${facultatif ? 'au pied (e-mail facultatif)' : 'absent (e-mail non facultatif)'}`);
     dit(m.sujet.length > 0 && m.sujet.length <= 60, `${nom} : sujet court (${m.sujet.length} car.)`, m.sujet);
   };
@@ -184,7 +184,7 @@ async function banc(R, { silencieux = false } = {}) {
       await envoyer({ a: 'vendeur@exemple.test', sujet: e.sujet, texte: e.texte, html: e.html });
       const m = dernier();
       forme('preuve d’adresse', m, { facultatif: false });
-      dit(/confirme ton adresse/i.test(m.sujet), 'preuve d’adresse : le sujet garde « confirme ton adresse » (email-inbound le reconnaît)', m.sujet);
+      dit(/confirme ton adresse|confirmez votre adresse de r[ée]ception VRM/i.test(m.sujet), 'preuve d’adresse : le sujet reste reconnu par email-inbound (« confirmez votre adresse de réception VRM »)', m.sujet);
       dit(/&lt;script&gt;/.test(m.html), 'preuve d’adresse : l’adresse injectée est échappée');
     });
 
@@ -195,7 +195,7 @@ async function banc(R, { silencieux = false } = {}) {
       await envoyer({ a: 'acheteur@exemple.test', sujet: mail.sujet, texte: mail.texte, html: mail.html, nomDe: mail.nomExpediteur, pieces: [{ nom: 'Facture-FA-2026-0007.pdf', octets: Buffer.from('%PDF-1.4 banc') }] });
       const m = dernier();
       forme('facture Pro', m, { facultatif: false, bouton: 0, marque: true });
-      dit(/&lt;script&gt;/.test(m.html) && /FA-2026-0007/.test(m.html) && /pièce jointe/.test(m.html), 'facture Pro : message et nom échappés, pièce jointe dite');
+      dit(/&lt;script&gt;/.test(m.html) && /FA-2026-0007/.test(m.html) && /data-vv="pdf"[^>]*>PDF joint · Facture[^<]*\.pdf</.test(m.html) && /Envoyé via VRM\.center<\/p>/.test(m.html), 'facture Pro : message et nom échappés, pièce jointe dite (bloc PDF du kit), « Envoyé via VRM.center » au pied');
       dit(/^From: =\?UTF-8\?B\?/m.test(m.tete) && !/^From:.*<script/m.test(m.tete), 'facture Pro : un nom de vendeur à caractères spéciaux part encodé (l’adresse ne casse pas)', (/^From:.*$/m.exec(m.tete) || [])[0]);
       dit(/Content-Disposition: attachment; filename="Facture-FA-2026-0007.pdf"/.test(f.recus[f.recus.length - 1]), 'facture Pro : le PDF part en pièce jointe');
       const b = FP.mailBoiteEssai();
@@ -238,11 +238,12 @@ async function banc(R, { silencieux = false } = {}) {
       dit(boutons(g.html) === 0, 'gabarit : un bouton sans URL sûre ne se dessine pas');
       const vide = G.gabaritMail({ titre: 't', paras: ['p'], bouton: { mot: 'Ouvrir', url: 'https://vrm.center' }, pied: { texte: 'x' } , editeur: { nom: null, adresse: null } });
       const plein = G.gabaritMail({ titre: 't', paras: ['p'], bouton: { mot: 'Ouvrir', url: 'https://vrm.center' }, pied: { texte: 'x' }, editeur: { nom: 'Éditeur inventé', forme: 'EI', adresse: '1 rue inventée' } });
-      // (17 nov.) + la signature « Envoyé par VRM… · vrm.center » (qui envoie) : 3 paragraphes, 2 lignes de texte.
-      dit(((vide.html.split(PIED)[1] || '').match(/<p class="vv-pied"/g) || []).length === 1 && vide.texte.split('—\n')[1].split('\n').length === 2 && /Envoyé par VRM/.test(vide.texte) && !/Éditeur inventé/.test(vide.html) && /Éditeur inventé · EI/.test(plein.html) && /1 rue inventée/.test(plein.texte), 'gabarit : l’identité de l’éditeur au pied seulement si elle est remplie (rien d’inventé)');
+      // (18 déc., kit) le pied : UN paragraphe gravé, signé « VRM.center » ; l'éditeur ajouté seulement s'il est rempli.
+      dit(((vide.html.split(PIED)[1] || '').match(/<p\b/g) || []).length === 0 && /^[^<]*>VRM\.center<\/p>/.test(vide.html.split(PIED)[1] || '') && vide.texte.split('—\n')[1] === 'VRM.center' && !/Éditeur inventé/.test(vide.html) && /Éditeur inventé · EI/.test(plein.html) && /1 rue inventée/.test(plein.texte), 'gabarit : l’identité de l’éditeur au pied seulement si elle est remplie (rien d’inventé)');
       // (1er déc., Julien : « pas d'URL brute ») le lien en clair reste dans le TEXTE BRUT, plus dans le HTML.
       dit(!/Le bouton ne marche pas \?/.test(plein.html) && /https:\/\/vrm\.center/.test(plein.texte), 'gabarit : le lien en clair dans le texte brut seulement (aucune URL brute dans le HTML)');
-      dit(/data-vv="plein"[^>]*bgcolor="#16181D"/.test(plein.html) && /line-height:48px/.test(plein.html) && /color:#FFFFFF/.test(plein.html) && !/\.vv-plein-mot\{/.test(plein.html) && !/#(7c3aed|8b5cf6|a855f7|6d28d9)/i.test(plein.html), 'gabarit : UN bouton plein d’encre de 48 px, rectangulaire, mot blanc (en clair seulement, 11 déc.), aucun violet');
+      // (18 déc., kit) le bouton : une pilule blanche (rayon 28), mot noir, Outlook compris (VML arrondi).
+      dit(/data-vv="plein"[^>]*bgcolor="#ffffff"/.test(plein.html) && /border-radius:28px/.test(plein.html) && /color:#0d0d0f/.test(plein.html) && /<v:roundrect[^>]*arcsize="50%"/.test(plein.html) && !/#(7c3aed|8b5cf6|a855f7|6d28d9)/i.test(plein.html), 'gabarit : UN bouton pilule blanc, mot noir, arrondi aussi dans Outlook (kit du 18 déc.), aucun violet');
     });
   } catch (e) {
     dit(false, 'le banc a levé', e && e.stack);
@@ -252,12 +253,12 @@ async function banc(R, { silencieux = false } = {}) {
 
 // ── Les mutations : chaque règle réaffaiblie DOIT faire rougir le banc ──────
 const MUTATIONS = [
-  ['échappement des chiffres retiré', 'api/_lib/mail-gabarit.js', 'font-feature-settings:\'tnum\'">${echapperHtml(v)}', 'font-feature-settings:\'tnum\'">${v}'],
+  ['échappement des chiffres retiré', 'api/_lib/mail-gabarit.js', "lignesR.map(([l, v, n]) => [E(l), E(v), n ? E(n) : ''])", "lignesR.map(([l, v, n]) => [E(l), v, n ? E(n) : ''])"],
   ['URL de bouton non vérifiée', 'api/_lib/mail-gabarit.js', "const urlBouton = bouton ? urlSure(bouton.url) : '';", "const urlBouton = bouton ? String(bouton.url) : '';"],
   ['bilan pas « facultatif »', 'api/_lib/bilan-mois.js', 'chiffres, suite, facultatif: true,', 'chiffres, suite,'],
-  ['« au moins 0 » réautorisé pour le bénéfice', 'api/_lib/bilan-mois.js', "be.etat === 'pas-su' ? '—' : val(be.etat, be.brut, euros)", "be.etat === 'pas-su' ? '—' : `${be.etat === 'partiel' ? 'au moins ' : ''}${euros(be.brut)}`"],
+  ['« au moins 0 » réautorisé pour le bénéfice', 'api/_lib/bilan-mois.js', "be.etat === 'pas-su' || (be.etat === 'partiel' && !(Math.abs(Number(be.brut)) > 0)) ? '—' : eur(be.brut)", "be.etat === 'pas-su' ? '—' : `${be.etat === 'partiel' ? 'au moins ' : ''}${eur(be.brut)}`"],
   ['plafond des e-mails d’essai relâché', 'api/_lib/mail-essai.js', 'export const MAX_PAR_HEURE = 3;', 'export const MAX_PAR_HEURE = 30;'],
-  ['lien en clair dans le corps (2e lien)', 'api/_lib/mail-gabarit.js', '    + btn\n', '    + btn + (urlBouton ? `<a href="${echapperHtml(urlBouton)}">${echapperHtml(urlBouton)}</a>` : \'\')\n'],
+  ['lien en clair dans le corps (2e lien)', 'api/_lib/mail-gabarit.js', "    + (bouton && urlBouton ? boutonVerre({ urlHtml: E(urlBouton), motHtml: E(bouton.mot) }) : '')\n", "    + (bouton && urlBouton ? boutonVerre({ urlHtml: E(urlBouton), motHtml: E(bouton.mot) }) + `<a href=\"${E(urlBouton)}\">${E(urlBouton)}</a>` : '')\n"],
   ['nom d’expéditeur écrit brut', 'api/_lib/smtp.js', '`From: ${nomDe ? `${nomEncode(nomDe)} `', '`From: ${nomDe ? `${String(nomDe)} `'],
   ['mentions inventées', 'api/_lib/mail-gabarit.js', "  if (!nom) return [];", "  if (!nom) return ['VRM SAS · 1 rue de Paris'];"],
 ];

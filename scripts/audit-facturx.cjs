@@ -49,7 +49,7 @@ async function charger(tmp, mutation) {
   for (const f of ['facturationElectronique.js', 'dateParis.js', 'libelles.js']) fs.copyFileSync(path.join(RACINE, 'src', f), path.join(tmp, 'src', f));
   fs.mkdirSync(path.join(tmp, 'api', '_lib'), { recursive: true });
   fs.cpSync(path.join(RACINE, 'api', '_lib'), path.join(tmp, 'api', '_lib'), { recursive: true });
-  fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
+  fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}'); require('./_i18n-copie.cjs').copierI18n(path.join(tmp, 'src'));
   try { fs.symlinkSync(path.join(RACINE, 'node_modules'), path.join(tmp, 'node_modules')); } catch (_) {}
   if (mutation) {
     const [f, a, b] = MUTATIONS[mutation]; const p = path.join(tmp, f); const s = fs.readFileSync(p, 'utf8');

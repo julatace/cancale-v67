@@ -229,24 +229,12 @@ export async function controleVendeur({ lireTout, ecrire, maintenant = Date.now(
 // et seulement s'il est NOUVEAU (signature différente de la dernière dite). Le mémo est écrit
 // AVANT l'envoi et confirmé (pas écrit ⇒ rien envoyé). Texte : api/_lib/notif-redaction.js.
 export const MEMO_CONTROLE = 'vrm_controle_nuit_dit';
-export async function notifierControle({ data, getRow, ecrire, pousser, active = async () => true, maintenant = Date.now() }) {
-  if (!data) return { envoye: false, raison: 'contrôle pas écrit' };
-  if (!(await active())) return { envoye: false, raison: 'désactivé par le vendeur' };
-  const memo = await getRow(MEMO_CONTROLE);
-  if (memo === undefined) return { envoye: false, raison: 'mémo illisible — rien envoyé' };
-  const n = aNotifierControle(data, memo, maintenant);
-  if (!n) {
-    // (7 déc., lot notifs-serveur) Réglé : le mémo s'efface, sinon le MÊME problème qui revient ne serait plus jamais dit.
-    if (controleEnOrdre(data, maintenant) && memo && typeof memo === 'object' && memo.sig) {
-      const ok = await ecrire(MEMO_CONTROLE, { v: 1, sig: '', at: new Date(maintenant).toISOString() });
-      return { envoye: false, raison: ok ? 'en ordre — mémo effacé' : 'en ordre — mémo non effacé' };
-    }
-    return { envoye: false, raison: 'rien de neuf' };
-  }
-  if (!(await ecrire(MEMO_CONTROLE, memoControleApres(n, maintenant)))) return { envoye: false, raison: 'mémo non écrit — rien envoyé' };
-  const lignes = n.lignes.map((l) => ({ cle: l.cle, n: l.n }));
-  const envoi = await pousser({ cat: 'veille', redaction: { sorte: 'controleNuit', lignes }, title: 'Tout va bien ? · à voir', body: 'Le contrôle de cette nuit a trouvé un écart.', tag: 'vrm-controle-nuit', url: DESTINATIONS.toutVaBien() });
-  return { envoye: true, n: lignes.length, envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) };
+// ⚠️⚠️ (18 déc., Julien : « encore un truc de débile ») PLUS AUCUNE NOTIFICATION : le contrôle de nuit est un
+// contrôle INTERNE. Il range sa ligne `vrm_controle_nuit` (lue en silence par Réglages → « Tout va bien ? », et la
+// ligne discrète « Tout va bien ? · N points » de Ma journée) ; il ne sonne plus. Gardée muette pour les anciens
+// appelants ; la porte finale est `CATS_SILENCIEUSES` (api/_lib/push.js). Ne pas rebrancher.
+export async function notifierControle() {
+  return { envoye: false, raison: 'contrôle interne : jamais notifié' };
 }
 
 // Le propriétaire de l'installation. `lire(chemin)` : lecture paginée SANS filtre de

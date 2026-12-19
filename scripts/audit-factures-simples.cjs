@@ -58,7 +58,10 @@ async function principal() {
   const m = R.emailFacture({}, c, { via: 'vrm' });
   dit(/^Bonjour Camille,\nVoici votre facture FA-2026-0042 de 129,50/.test(m.texte) && m.texte.split('\n').filter(Boolean).length <= 4, 'M1 défaut court : bonjour, une phrase (n° + montant), signature', m.texte);
   const txt = (h) => h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ');
-  dit(!/Total payé/.test(txt(m.html)), 'M2 HTML : plus d’encadré « Total payé » coincé dans le texte');
+  // (18 déc., kit « Facture ») le total vient APRÈS tout son message (jamais coincé entre « Bonjour » et sa signature).
+  const tH = txt(m.html).replace(/\s+/g, ' '); const derniere = m.texte.trim().split('\n').pop().trim();
+  const iB = tH.indexOf('Bonjour'); const iS = tH.indexOf(derniere, iB); const iT = tH.indexOf('Total payé');
+  dit(iB >= 0 && iS > iB && iT > iS, 'M2 HTML : le « Total payé » après tout le message, jamais coincé dans le texte', `${iB} ${iS} ${iT}`);
   dit(typeof R.refusModeleMail === 'function', 'M3 la règle de refus existe');
   if (typeof R.refusModeleMail === 'function') {
     const p = R.emailFacture({ sujet: 'Ta facture {numéro} — {montant}', message: 'Salut {prénom} ! Merci 🙏 ({numero})' }, c);

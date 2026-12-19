@@ -39,4 +39,8 @@ export default {
   "fsc.rangement.lib": "Ordenar pestañas por sitio",
   "fsc.rangement.site": "Todos los sitios · Vinted · Leboncoin · eBay · Vestiaire arriba de cada pestaña",
   "fsc.rangement.ensemble": "Todo junto: cada pestaña muestra todos tus sitios, con el logo del sitio en cada tarjeta",
+  // (18 déc.) src/natif/StatutsChoix.jsx — le choix du statut (maquettes à choisir)
+  "stc.autres": "Otros estados",
+  "stc.titre": "Estado",
+  "a3.statuts": "Estado de las compras",
 };

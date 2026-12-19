@@ -34,7 +34,10 @@ const ANCIENS = {
   'resume-soir-heure.yml': { cron: '13 16-21 * * *', job: 'vrm-soir-heure' },
   'reveil-notifs.yml': { cron: '7,37 3-11 * * *', job: 'vrm-reveil' },
 };
-const RESTENT_SUR_GITHUB = new Set(['sauvegarde.yml']);   // `?moment=sauvegarde` : la copie chiffrée a besoin de GitHub
+const RESTENT_SUR_GITHUB = new Set(['sauvegarde.yml']);
+// (18 déc., décision de Julien) Les tâches RETIRÉES : plus aucune cadence, ni pg_cron ni GitHub — jamais replanifiées.
+// `vrm-factures` envoyait seule des factures d'anciennes ventes (supabase/NOTE-2026-12-18-vrm-factures-desactive.md).
+const RETIRES = new Set(['factures-auto.yml']);   // `?moment=sauvegarde` : la copie chiffrée a besoin de GitHub
 
 const MUTATIONS = {
   'cadence des colis changée': [[MIG, "'vrm-colis', '6,21,36,51 5-21 * * *'", "'vrm-colis', '*/30 5-21 * * *'"]],
@@ -51,6 +54,8 @@ const MUTATIONS = {
   'réveil sans fenêtre': [['api/_lib/reveil-calme.js', 'if (depuisFin >= FENETRE_MIN)', 'if (false)']],
   'clé vide de pg_cron acceptée': [['api/ship-reminders.js', 'ok = (jeton.length > 0 && egal) || ok;', 'ok = egal || ok;']],
   'clé de pg_cron comparée à l’empreinte en clair': [['api/ship-reminders.js', 'crypto.timingSafeEqual(h(jeton), Buffer.from(empreintePg, \'hex\'))', 'crypto.timingSafeEqual(h(jeton), h(empreintePg))']],
+  'vrm-factures replanifiée en base': [[MIG, "-- Avant : '13,43 5-21 * * *' → /api/ship-reminders?moment=factures.", "select cron.schedule('vrm-factures', '13,43 5-21 * * *', $$select vrm_cron.appeler('/api/ship-reminders?moment=factures', 150000)$$);"]],
+  'factures-auto.yml replanifié': [['.github/workflows/factures-auto.yml', '  workflow_dispatch:', "  schedule:\n    - cron: '13 14 * * *'\n  workflow_dispatch:"]],
   'CRON_SECRET seul': [['api/ship-reminders.js', '  if (pgPret) {\n    const m', '  if (false) {\n    const m']],
 };
 if (process.argv.includes('--prouve')) {
@@ -99,6 +104,13 @@ const parJour = (c) => { const [mi, h, dom, mo, dow] = c.trim().split(/\s+/); re
     dit(appelants.length >= 12, `A1 les workflows qui appellent la route sont trouvés (${appelants.length})`, appelants.map((a) => a.f));
     for (const { f, y, urls } of appelants) {
       if (RESTENT_SUR_GITHUB.has(f)) continue;
+      if (RETIRES.has(f)) {
+        const crons = [...y.matchAll(/- cron:\s*'([^']+)'/g)].map((m) => m[1]);
+        const job = ANCIENS[f] && ANCIENS[f].job;
+        dit(crons.length === 0 && /workflow_dispatch:/.test(y), `A12 ${f} RETIRÉ : aucun passage planifié sur GitHub (à la main seulement)`, crons);
+        dit(!taches.some((t) => t.nom === job), `A12 ${f} RETIRÉ : « ${job} » n'est replanifiée par AUCUNE migration`, taches.map((t) => t.nom));
+        continue;
+      }
       const ancien = ANCIENS[f];
       dit(!!ancien, `A2 ${f} : sa cadence d'avant est connue de l'audit (un nouveau workflow planifié doit avoir sa jumelle)`);
       if (!ancien) continue;
@@ -113,7 +125,8 @@ const parJour = (c) => { const [mi, h, dom, mo, dow] = c.trim().split(/\s+/); re
     }
     for (const [f, x] of Object.entries(ANCIENS)) dit(appelants.some((a) => a.f === f), `A7 ${f} existe encore et appelle la route (garde)`);
     const noms = taches.map((t) => t.nom);
-    dit(noms.length === Object.keys(ANCIENS).length + 1 && new Set(noms).size === noms.length && noms.every((n) => /^vrm-/.test(n)), `A8 ${Object.keys(ANCIENS).length} jumelles + la purge de l'historique, noms uniques en « vrm- »`, noms);
+    const nJumelles = Object.keys(ANCIENS).filter((f) => !RETIRES.has(f)).length;
+    dit(noms.length === nJumelles + 1 && new Set(noms).size === noms.length && noms.every((n) => /^vrm-/.test(n)), `A8 ${nJumelles} jumelles + la purge de l'historique, noms uniques en « vrm- »`, noms);
     const purge = taches.find((t) => t.nom === 'vrm-purge-historique-cron');
     dit(!!purge && parJour(purge.cron) === 1 && /delete from cron\.job_run_details where end_time < now\(\) - interval '7 days'/.test(purge.cmd), 'A9 l’historique de pg_cron est purgé chaque nuit (7 jours gardés), rien d’autre');
     for (const t of taches) {
@@ -177,7 +190,9 @@ create table vault.decrypted_secrets (name text, decrypted_secret text);
     const a1 = run(SQL), a2 = run(SQL);
     dit(a1.ok && a2.ok, 'C2 la migration passe, et se rejoue sans erreur', (a1.err || a2.err).slice(0, 400));
     const jobs = Q("select count(*) from cron.job where jobname like 'vrm-%'");
-    dit(jobs === String(Object.keys(ANCIENS).length + 1), `C3 après deux collages : ${jobs} tâches « vrm- » (pas de doublon)`);
+    const nActives = Object.keys(ANCIENS).filter((f) => !RETIRES.has(f)).length;
+    dit(jobs === String(nActives + 1), `C3 après deux collages : ${jobs} tâches « vrm- » (pas de doublon)`);
+    dit(Q("select count(*) from cron.job where jobname = 'vrm-factures'") === '0', 'C3 (18 déc.) rejouer la migration ne recrée PAS « vrm-factures » (sa décision)');
     Q("insert into cron.job(jobname, schedule, command) values ('vrm-ancienne', '* * * * *', 'select 1'), ('autre-chose', '* * * * *', 'select 1')");
     run(SQL);
     dit(Q("select string_agg(jobname, ',') from cron.job where jobname in ('vrm-ancienne','autre-chose')") === 'autre-chose', 'C4 une tâche « vrm- » d’un collage précédent est retirée ; une tâche étrangère est laissée');
@@ -191,7 +206,7 @@ create table vault.decrypted_secrets (name text, decrypted_secret text);
     for (const l of cmds) { const [nom, cmd] = l.split('|'); const r = run(cmd); if (!r.ok) dit(false, `C6 ${nom} s’exécute`, r.err.slice(0, 200)); }
     const appels = Q("select coalesce(json_agg(json_build_object('url', url, 'auth', headers->>'Authorization', 't', timeout_ms) order by id), '[]') from net.appels");
     const L = JSON.parse(appels);
-    const attendus = Object.values(ANCIENS).map((x) => { const t = taches.find((y) => y.nom === x.job); const a = t && appelDe(t); return a ? 'https://vrm.center' + a.chemin : null; });
+    const attendus = Object.entries(ANCIENS).filter(([f]) => !RETIRES.has(f)).map(([, x]) => x).map((x) => { const t = taches.find((y) => y.nom === x.job); const a = t && appelDe(t); return a ? 'https://vrm.center' + a.chemin : null; });
     dit(L.length === attendus.length && L.every((x) => x.auth === 'Bearer ' + SECRET) && attendus.every((u) => L.some((x) => x.url === u)), `C6 chaque tâche appelle https://vrm.center + SON chemin, « Authorization: Bearer <secret du Vault> » (${L.length} appels)`, L.map((x) => x.url));
     dit(L.every((x) => x.t >= 5000 && x.t <= 300000), 'C7 le délai d’attente est borné (5 s – 300 s)', L.map((x) => x.t));
     dit(!Q("select string_agg(command, ' ') from cron.job").includes(SECRET), 'C8 le secret n’est écrit dans AUCUNE commande de cron.job (lu à chaque appel)');

@@ -227,6 +227,25 @@ async function audit(mut, bavard) {
           dit(k7.status === 503 && pushes.length === 0 && pagesTxn >= 50, 'K7 cron : transactions pleines jusqu\'au garde-fou (50 000 lignes) ⇒ « pas su » (503), rien demandé — jamais une demi-liste', JSON.stringify([k7, pagesTxn, pushes.length]));
         } finally { global.fetch = servi; }
       }
+      // (17 déc., securite-serveur, S2) le RÉSUMÉ des ventes récentes, fabriqué par la fonction de l'écrivain
+      // (api/_lib/commandes-leger.js `resumeVente`) : le cron ne relit plus `my_orders` ; résumé incomplet ⇒ la liste.
+      {
+        const L = await import('file://' + path.join(R, 'api', '_lib', 'commandes-leger.js'));
+        const cmds = VENDUES.data.payload.my_orders;
+        const recentes = Object.fromEntries(cmds.map((o) => [String(o.transaction_id), L.resumeVente(o)]));
+        const AVEC = ligne('harvest_111_orders_sold', { ...VENDUES.data, payload: { my_orders: cmds.map((o) => ({ ...o, price: { amount: '999.0' } })) }, resume: { n: 3, txns: [], recentes, recentesOk: true } });
+        const servi = global.fetch; let listes = 0;
+        global.fetch = async (url, opts = {}) => { if (/payload->my_orders/.test(decodeURIComponent(String(url)))) listes++; return servi(url, opts); };
+        try {
+          remettre([MAINL, AVEC, txn(111, 7001, 501, 'Bordereau envoyé'), txn(111, 7002, 502, 'Bordereau envoyé'), txn(111, 7003, 503, '')]);
+          const k8 = await cron();
+          dit(pushes.length === 1 && pushes[0].title === 'Vendu 80\u00a0€ · N°124' && listes === 0, 'K8 résumé complet ⇒ la même notification, AUCUNE relecture de my_orders', JSON.stringify([k8, pushes.map((p) => p.title), listes]));
+          const INCOMPLET = ligne('harvest_111_orders_sold', { ...VENDUES.data, resume: { n: 3, txns: [], recentes: {}, recentesOk: false } });
+          remettre([MAINL, INCOMPLET, txn(111, 7001, 501, 'Bordereau envoyé')]); listes = 0;
+          await cron();
+          dit(pushes.length === 1 && pushes[0].title === 'Vendu 80\u00a0€ · N°124' && listes === 1, 'K9 résumé incomplet ⇒ SA liste relue, même notification', JSON.stringify([pushes.map((p) => p.title), listes]));
+        } finally { global.fetch = servi; }
+      }
     } finally { global.fetch = fetchAvant; delete process.env.VRM_NOTIF_HORLOGE; }
   });
 
@@ -290,8 +309,9 @@ async function audit(mut, bavard) {
     dit(b.recu.eur === 115, 'B2 bilan : reçu = 115 € (main propre payée le jour même)', JSON.stringify(b.recu));
     const sans = BS.calculerBilan({ ...base, decisions: null });
     dit(sans.vendu.eur === 70, 'B3 décisions illisibles ⇒ seulement ce qui est lu (jamais deviné)', JSON.stringify(sans.vendu));
+    // (17 déc., train #2226) MAIN_BILAN se termine désormais par CLE_ANNULEES_LUI (annulées par toi) : la clé des décisions y reste.
     const src = lire('api/ship-reminders.js');
-    dit(/'vrm_cycle_decisions'\]/.test(src) && /it:meta->>item_id'\)/.test(src) && /demandesPrixAchat\(\)/.test(src), 'B4 le cron lit les décisions et la table transaction → annonce, et demande les prix (filet)');
+    dit(/'vrm_cycle_decisions'(?:, CLE_ANNULEES_LUI)?\]/.test(src) && /it:meta->>item_id'\)/.test(src) && /demandesPrixAchat\(\)/.test(src), 'B4 le cron lit les décisions et la table transaction → annonce, et demande les prix (filet)');
   });
 
   // ── R · la voix ──────────────────────────────────────────────────────────

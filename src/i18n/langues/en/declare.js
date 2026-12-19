@@ -85,8 +85,6 @@ export default {
   "cd.inconnu.2": "Buying to resell, regularly, is a business activity: it must be declared, for example as a micro-enterprise.",
   "cd.inconnu.3": "VRM cannot choose for you: the official pages below explain it, and an accountant can decide.",
   "cd.cta.titre": "Your sales, read for you",
-  "cd.cta.sous": "{jours}-day free trial.",
-  "cd.cta.sousOffert": "Free for now, no card needed.",
   "cd.essayer": "Fill it in automatically with VRM",
   "cd.mention": "Information, not tax advice.",
   "cd.mention.pq": "Check the official pages or ask an accountant.",

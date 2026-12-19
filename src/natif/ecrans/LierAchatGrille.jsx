@@ -49,7 +49,7 @@ function Pilule({ cle, libelle, valeur, options, onChoix, tous }) {
   );
 }
 
-const jourLong = (ms) => { try { return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+const jourLong = (ms) => { try { return new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 // Les morceaux de `raisonsProposition` (src/relierPropositions.js), traduits ; une couleur se dit par la phrase de l'app (`couleurDe`).
 export function phraseRaisons(morceaux, couleurDe = (c) => c) {
   return (morceaux || []).map((m) => {

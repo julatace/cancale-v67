@@ -154,7 +154,7 @@ export default {
   "ext.sante.r.passu": "Der Aktionszähler konnte nicht gelesen werden.",
   "ext.sante.r.bloque": "Vinted hat dieses Konto gesperrt.",
   "ext.sante.r.captcha": "Vinted hat eine Prüfung verlangt: auf vinted.fr erledigen, dann „Fortsetzen“.",
-  "ext.sante.r.moderation": "Vinted hat dieses Konto moderiert: Mein Tag ansehen, dann „Fortsetzen“.",
+  "ext.sante.r.moderation": "Vinted hat dieses Konto moderiert: „Heute“ ansehen, dann „Fortsetzen“.",
   "ext.sante.r.deconnecte": "Auf vinted.fr nicht mehr angemeldet: erneut anmelden.",
   "ext.sante.r.pause_vinted": "Vinted bat um Verlangsamung: VRM macht um {h} von selbst weiter.",
   "ext.sante.r.plafond_heure": "Stundenlimit erreicht: VRM macht von selbst weiter.",

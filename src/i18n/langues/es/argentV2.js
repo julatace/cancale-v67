@@ -59,7 +59,7 @@ export default {
   "v2.pm.texte.desc": "Amplía solo el texto.",
   "arn.vendu": "Vendido",
   "arn.aVenir": "Dinero por llegar",
-  "arn.aDaterN": "{n} por fechar",
+  "arn.aDaterN": "{n} sin fecha de recepción",
   "arn.aDaterPourquoi": "Finalizadas ese mes sin fecha leída: en ningún mes hasta que la extensión vuelva a leer su detalle en vinted.fr",
   "arn.coutsSaisis": "{v} costes introducidos",
   "arn.voirTous": "Ver los {n}",

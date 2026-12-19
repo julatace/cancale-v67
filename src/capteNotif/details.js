@@ -17,6 +17,7 @@
 import { descriptionBoite } from '../messagesLisibles.js';
 import { photoArticle } from '../photosArticles.js';
 import { cleEntree, identiteDe } from './arrivee.js';
+import { localeCourante } from '../i18n/index.js';
 
 // Une photo : celle de Vinted (https, images*.vinted.net) ; ou une photo d'EXEMPLE de l'app (public/exemple/, mode exemple).
 const RE_PHOTO = /^https:\/\/images\d*\.vinted\.net\/[^\s"'<>]{4,480}$/i;
@@ -117,7 +118,7 @@ export const SITE_NOM = Object.freeze({ vinted: 'Vinted', leboncoin: 'Leboncoin'
 export function eurosTexte(v) {
   const x = Number(v);
   if (!Number.isFinite(x) || x <= 0) return '';
-  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'EUR', maximumFractionDigits: x % 1 ? 2 : 0 }).format(x); } catch (_) { return x + ' €'; }
+  try { return new Intl.NumberFormat(localeCourante(), { style: 'currency', currency: 'EUR', maximumFractionDigits: x % 1 ? 2 : 0 }).format(x); } catch (_) { return x + ' €'; }
 }
 // Un extrait de message coupé sur un mot, « … » au bout (le guillemet fermant reste visible).
 export function tronquer(s, max = 90) {

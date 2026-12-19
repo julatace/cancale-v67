@@ -68,4 +68,49 @@
   html:root:not([data-theme="dark"]) body .gp-bandeau-a:focus-visible { outline-color: var(--n-v3-encre) !important; }
   html:root:not([data-theme="dark"]) body .gp-bandeau-pq .n-pourquoi > summary,
   html:root:not([data-theme="dark"]) body .gp-bandeau-pq .n-pourquoi-texte p { color: var(--n-v3-gris) !important; }
+
+  /* ── B20 · Aucun anneau au doigt ni à la souris (17 déc., lot boutons-propres) ──────────────────────────────────────
+     Julien, sur son iPhone : « surtout les boutons moches de merde qui ont des contours moches quand on clique dessus ».
+     C'étaient des anneaux de focus : une feuille qui se ferme rend le focus au bouton qui l'a ouverte (« Filtrer »), un onglet
+     touché garde le focus (« Terminées »), et le navigateur les dit `:focus-visible`. Le build attache désormais chaque règle
+     `:focus` / `:focus-visible` au drapeau `html[data-vrm-clavier]` (scripts/_anneaux-clavier.cjs, posé par src/natif/saisie.js
+     à la première touche Tab ou flèche, ou quand un champ de texte prend le focus). Ici le filet de sécurité : sans ce drapeau,
+     l'anneau propre du navigateur (`outline: auto`) et toute règle restée hors du build (les feuilles écrites dans le JS,
+     index.html) ne dessinent rien. Au clavier, l'anneau fin d'accessibilite.css revient. */
+  html:not([data-vrm-clavier]) :focus { outline: none !important; }
+  /* La surbrillance grise que WebKit pose sous le doigt (un rectangle gris autour d'un bouton rond) : jamais. La propriété
+     s'hérite de la racine (aucune feuille ne la redéfinit autrement qu'à `transparent`). */
+  html { -webkit-tap-highlight-color: transparent !important; }
+
+  /* ── B21 · L'appui, comme sur iOS (17 déc.) ────────────────────────────────────────────────────────────────────────
+     Un bouton touché s'enfonce un instant (0,97, 100 ms) — aucun contour, aucune lueur. Les quatre formes, les boutons du
+     natif, les onglets et les segments ; les rangées et tuiles entières gardent leur fond d'appui (B4). */
+  html:root:root:root body :is(.sb-btn-plein, .sb-touche, .sb-rond, .n-bouton, .n-bouton-icone-seule, [role="tab"], .n-seg-btn, .vrm-seg-btn):is(button, a, [role="button"], [role="tab"]):not(:disabled):not([aria-disabled="true"]) {
+    transition-property: scale, background-color, opacity, color !important; transition-duration: .1s !important; transition-timing-function: ease-out !important;
+  }
+  html:root:root:root body :is(.sb-btn-plein, .sb-touche, .sb-rond, .n-bouton, .n-bouton-icone-seule, [role="tab"], .n-seg-btn, .vrm-seg-btn):is(button, a, [role="button"], [role="tab"]):not(:disabled):not([aria-disabled="true"]):active {
+    scale: .97 !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html:root:root:root body :is(.sb-btn-plein, .sb-touche, .sb-rond, .n-bouton, .n-bouton-icone-seule, [role="tab"], .n-seg-btn, .vrm-seg-btn):active { scale: none !important; opacity: .7 !important; }
+  }
+
+  /* ── B22 · Le CHOISI est plein, jamais cerné (17 déc., lot boutons-propres) ─────────────────────────────────────────
+     Une seule règle pour chaque onglet, pilule, segment et case de choix : choisi = PLEIN (fond clair, texte sombre la nuit ;
+     l'inverse le jour — `--n-v3-actif` / `--n-v3-sur-actif`), non choisi = simple ; une case large posée à côté du plein de
+     l'écran (Ventes, Achats : « Imprimer N ») prend un fond gris relevé, pour qu'il n'y ait jamais deux pleins (v3.css). Jamais un `outline` pour dire « choisi »
+     (au clavier, l'anneau de focus reste, lui). Les cas mesurés (banc boutons-sans-anneau A2) : les cases « En cours ·
+     Terminées · … » de Ventes et Achats (v3.css), la bascule « En liste / En grille » d'Annonces à l'ordinateur (son fond
+     `--n-v3-plaque` passait devant le fond du choisi : les deux boutons avaient le même fond). */
+  html:root:root:root body :is([role="tab"][aria-selected="true"], [role="radio"][aria-checked="true"], button[aria-pressed="true"], button.is-actif):not(:focus-visible) { outline: none !important; }
+  html:root:root:root:root:root body .vrm-app-shell .n-tt-vues .n-tt-bouton[aria-pressed="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; box-shadow: none !important; }
+
+  /* B23 (17 déc., coordinateur — Julien : « change moi ces boutons de merde ») À l'ordinateur, la nuit, le CHAMP DE RECHERCHE
+     (Annonces, Ventes, Achats…) n'a plus de trait clair de 1 px : un aplat calme, rond, comme les pilules à côté. Le repère du
+     focus reste celui du clavier (`:focus-within` laissé aux règles de focus, gardées par le drapeau `data-vrm-clavier`). */
+  @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {   /* (17 déc., train) la coque ordinateur de src/coque.js */
+    html:root:root:root:root[data-theme="dark"] body .vrm-main :is(form.n-recherche, .vrm-champ-recherche, .vrm-ui-outils-champ, .av3-cherche):not(:focus-within) {
+      border-color: transparent !important; box-shadow: none !important; outline: none !important;
+      background-color: var(--n-v3-surface) !important; background-clip: padding-box !important; border-radius: 999px !important; }
+  }
 }

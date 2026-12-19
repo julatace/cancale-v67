@@ -55,6 +55,17 @@ const EXCEPTIONS = [
   ['src/natif/ecrans/Fiche.jsx', /className="nf-(prix|pastille|val-touche)"/, 'un FAIT de la fiche (prix, pastille, valeur) : il se change en le touchant (NATIF.md §3, `Faits`)'],
   ['src/natif/ecrans/Fiche.jsx', /className="nf-(photo|point|miniature)"/, 'la PHOTO de la fiche, ses points et miniatures : on touche l\'image'],
   ['src/natif/ecrans/Fiche.jsx', /className="nf-choisir"/, '« Choisir une action ▾ » : un MENU (il ouvre la feuille des gestes), dessiné comme le champ d\'un choix'],
+  // (17 déc., train #2226 — annonces-filtres × boutons-natifs) Les filtres d'Annonces : une PUCE posée (la toucher la retire, comme
+  // un segment), la croix « tout effacer » de la rangée de puces, le MENU du tri (il ouvre la feuille, comme « Choisir une action ▾ »),
+  // « Filtrer » outil de la barre du TABLEAU DE TRAVAIL (même dessin que ses voisins .n-tt-bouton), « Nouvel article » posé dans
+  // l'île du titre (portail : même dessin que les autres actions de l'île, .sb-touche).
+  ['src/natif/ecrans/Annonces.jsx', /className="n-af-actif"/, 'une PUCE de filtre posée : la toucher la retire, comme un segment'],
+  ['src/natif/ecrans/Annonces.jsx', /className="n-af-effacer"/, 'la croix « tout effacer » de la rangée de puces : elle appartient à la rangée'],
+  ['src/natif/ecrans/Annonces.jsx', /className="n-af-tri"/, 'le TRI : un MENU (il ouvre la feuille du tri), dessiné comme le champ d\'un choix'],
+  ['src/natif/ecrans/Annonces.jsx', /className="sb-touche n-af-publier-tete"/, '« Nouvel article » dans l\'île du titre (portail) : même dessin que les actions de l\'île'],
+  ['src/natif/ecrans/AnnoncesTableau.jsx', /className="n-tt-bouton n-af-filtrer-ordi"/, '« Filtrer » (et ses voisins de la même ligne) : outils de la barre du TABLEAU DE TRAVAIL, même dessin (.n-tt-bouton)'],
+  // (17 déc., train #2226) La PASTILLE « montants cachés » d'Aujourd'hui : un ÉTAT qu'on touche pour le quitter (comme une puce).
+  ['src/natif/ecrans/Aujourdhui.jsx', /className="n-v4-pastille-montants"/, 'la PASTILLE « montants cachés » : un état posé, la toucher le quitte (comme une puce)'],
   ['src/designV2/BoutonV2.jsx', /className=\{'v2-rangee /, 'RangeeTouchable : une RANGÉE entière qui se touche'],
   ['src/designV2/BoutonV2.jsx', /v2-seg|SegmentV2|role="radio"/, 'SegmentV2 : un SEGMENT'],
   ['src/designV2/BoutonV2.jsx', /'principal', 'secondaire', 'texte', 'destructif'|VERS_NATIF|data-v2b/, 'les noms de rôle et les data-v2b que les bancs lisent (pas une classe de dessin)'],
