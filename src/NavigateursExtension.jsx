@@ -4,11 +4,11 @@
 // `owner=eq.<lui>` par `lireTout` (pagination) ; `undefined` en cours · `null` pas su (« Réessayer ») · liste.
 // Aucun geste ici : « Se déconnecter partout » ferme aussi l'extension (c'est dit). Aucun import d'App.jsx (props).
 import React from 'react';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 import { Bouton, Glyphe, Groupe, Rangee, Pastille } from './natif/index.js';   // le design natif : groupe, rangées, bouton commun
 import { requeteNavigateurs, navigateursExtension } from './appareilsExtension.js';
 
-export default function NavigateursExtension({ owner = '', lireTout, quand = (t) => new Date(t).toLocaleString() }) {
+export default function NavigateursExtension({ owner = '', lireTout, quand = (t) => new Date(t).toLocaleString(localeCourante()) }) {
   const [rows, setRows] = React.useState(undefined);   // undefined en cours · null pas su · lignes
   const lire = React.useCallback(() => {
     const q = requeteNavigateurs(owner);

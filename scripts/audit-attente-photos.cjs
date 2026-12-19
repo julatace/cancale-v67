@@ -30,7 +30,7 @@ const R = path.join(__dirname, '..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutation=')) || '').slice(11);
 
 // Les sources, copiées (mutation appliquée) dans un dossier temporaire : le banc importe la COPIE.
-const FICHIERS = ['src/studioPhoto.js', 'src/ligneCas.js', 'src/fusionNuage.js', 'src/enAttente/dossierPhotos.js', 'src/enAttente/filigraneCle.js', 'src/enAttente/filigrane.js', 'src/enAttente/autoPhoto.js', 'src/ameliorerPhoto.js', 'src/depot/regles.js'];
+const FICHIERS = ['src/studioPhoto.js', 'src/ligneCas.js', 'src/fusionNuage.js', 'src/enAttente/dossierPhotos.js', 'src/enAttente/filigraneCle.js', 'src/enAttente/filigrane.js', 'src/studioDetourage.js', 'src/enAttente/autoPhoto.js', 'src/ameliorerPhoto.js', 'src/depot/regles.js'];
 const MUTATIONS = {
   secours: ['src/studioPhoto.js', 'const secours = bouge.length ? decouperPages(bouge) : [];', 'const secours = [];'],
   lecture: ['src/studioPhoto.js', "  const lu = await lireStudioTout(base, cle);\n  if (!lu) return { ok: false, raison: 'lecture' };\n  let apres", "  const lu = (await lireStudioTout(base, cle)) || { photos: [], parPage: [], kMax: 0 };\n  let apres"],

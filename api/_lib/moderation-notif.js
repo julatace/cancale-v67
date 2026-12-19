@@ -22,7 +22,7 @@ import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { sendPushToAll, pushCategorieActive } from './push.js';
 import { DESTINATIONS } from './lien-notif.js';
-import { CAT_MODERATION, LIGNE_MODERATION_NOTIFIE, SELECT_MODERATION, evenementsDesLignes, aNotifierModeration, texteNotifModeration } from '../../src/moderationVinted.js';
+import { ALERTE_MODERATION, CAT_MODERATION, LIGNE_MODERATION_NOTIFIE, SELECT_MODERATION, evenementsDesLignes, aNotifierModeration, texteNotifModeration } from '../../src/moderationVinted.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const cle = () => process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '';
@@ -82,6 +82,8 @@ async function modifierMemoire(modifier, essais = 5) {
 // Rend { status, envoye, n, raison } — jamais d'exception.
 export async function notifierModeration({ maintenant = Date.now() } = {}) {
   if (!proprietaireCourant()) return { status: 401, envoye: false, n: 0, raison: 'vendeur inconnu' };
+  // 17 déc. (Julien : « Arrête la modération ça me soule ») : l'alerte est retirée — rien n'est lu, rien n'est envoyé.
+  if (!ALERTE_MODERATION) return { status: 200, envoye: false, n: 0, raison: 'alerte de modération retirée (17 déc.)' };
   const [rows, comptes, retires] = await Promise.all([
     lire(`app_data?id=like.moderation_vinted_*&select=${SELECT_MODERATION}`),
     lire('vinted_accounts?select=vinted_user_id,login'),

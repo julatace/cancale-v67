@@ -26,6 +26,10 @@ export async function routeOperations(req,res){
    const lien=liste.r.ok&&liste.j?.membre_de?.find(x=>x.vendeur===owner&&x.acces===true);
    if(!lien)throw new Refus('Tu n’as plus accès aux missions de cette équipe.',403);
    membre=lien.id;
+   // (17 déc., securite-serveur, S3-9) l'en-tête que §5 dit « exigé » l'est AUSSI ici : cette route écrit avec la clé de
+   // service (hors RLS), elle ne compte donc pas sur la base pour le vérifier. Il doit nommer CE vendeur.
+   const hEq=String((req.headers&&(req.headers['x-vrm-equipe']||req.headers['X-Vrm-Equipe']))||'');
+   if(hEq!==owner)throw new Refus('Ouvre les missions depuis l’écran de l’équipe.',403);
    if(!process.env.SUPABASE_SERVICE_KEY)throw new Refus('Le partage des missions n’est pas disponible sur ce serveur.',503);
    headers=sbCle(process.env.SUPABASE_SERVICE_KEY);
   }else{

@@ -19,7 +19,7 @@ import { tr, monnaie, nombre, date, ajouterTextes } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import ChoixLangue from '../i18n/ChoixLangue.jsx';
 import { LogoSite } from '../natif/LogoSite.jsx?copie-page';
-import { ESSAI_JOURS, ACCES_OFFERT } from '../accueil-reglages.js?copie-page';
+import { phraseEssaiPrix } from '../offrePublique.js?copie-page';   // (18 déc., B4) l'essai et le prix : la phrase de l'accueil et de /tarifs
 import { calculDeclare, STATUTS, TAUX_PROPOSES, COMPTES_VINTED, detailTauxStandard, lireTaux, DAC7, SOURCES_FRAIS, SOURCES_OFFICIELLES, SOURCES_SEUILS, SITES } from './regleDeclare.js';
 import fr from '../i18n/langues/fr/declare.js';
 import en from '../i18n/langues/en/declare.js';
@@ -301,9 +301,9 @@ export default function CombienDeclare() {
 
             <section className="cd-cta" aria-labelledby="cd-cta-titre">
               <h2 id="cd-cta-titre" className="cd-cta-titre">{tr('cd.cta.titre')}</h2>
-              {/* (16 déc., testeurs) Tant que l'accès est offert (`abonnement_obligatoire` = '0', ACCES_OFFERT), aucune durée
-                  d'essai ni paiement n'est promis : VRM est gratuit, sans carte. L'essai de 3 jours ne se dit qu'une fois l'abonnement exigé. */}
-              <p className="cd-cta-sous" data-cd-offert={ACCES_OFFERT ? '1' : '0'}>{ACCES_OFFERT ? tr('cd.cta.sousOffert') : tr('cd.cta.sous', { jours: ESSAI_JOURS })}</p>
+              {/* (18 déc., revue des experts, B4 — remplace le « Gratuit pour l'instant » du 16 déc.) Les pages publiques disent UNE
+                  chose : l'essai, « sans carte » tant que l'inscription ne passe par aucun paiement, puis le prix Solo (src/offrePublique.js). */}
+              <p className="cd-cta-sous" data-offre-essai="">{phraseEssaiPrix(tr, (p) => monnaie(Number(String(p).replace(',', '.'))))}</p>
               <a className="cd-plein" href="/?inscription" data-cta="inscription-declare">{tr('cd.essayer')}</a>
             </section>
           </aside>

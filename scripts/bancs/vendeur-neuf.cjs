@@ -142,8 +142,8 @@ const JULIEN = /Julien|Cancale|hopcancale|vanessa5723|angeled92/i;
     }
     // (17 déc.) CE QUE VOIT VRAIMENT UN VENDEUR NEUF : le design de l'app (`natif`), au téléphone. Les sections ci-dessus jugent le
     // DOM d'échafaudage des bancs (_garde-reseau.cjs) — qu'aucun vendeur ne voit. Mesuré : Aujourd'hui n'y montrait qu'un bouton seul
-    // (le titre et la ligne de l'état vide tus dès que `haut` existait, or `haut` est toujours un fragment), et Annonces un « Relier
-    // un compte » plus petit, gris, d'une autre forme que Ventes, Achats et Messages.
+    // (corrigé sur main le 17 déc., banc bugs-iphone-10dec B9 ; jugé ici aussi), et Annonces un « Relier un compte » plus petit, gris,
+    // d'une autre forme que Ventes, Achats et Messages.
     console.log("— 10. Dans le design de l'app (téléphone 390, ordinateur 1512)");
     if (!fs.existsSync(SORTIE)) fs.mkdirSync(SORTIE, { recursive: true });
     const vide = async (pg) => pg.evaluate(() => {
@@ -151,10 +151,11 @@ const JULIEN = /Julien|Cancale|hopcancale|vanessa5723|angeled92/i;
       const vu = (sel) => { const e = v.querySelector(sel); return !!(e && e.getBoundingClientRect().height > 0 && getComputedStyle(e).display !== 'none' && e.textContent.trim()); };
       const avant = { titre: vu('.n-v4-vide-titre'), ligne: vu('.n-v4-vide-ligne') };
       // Une carte posée au-dessus (« Bien démarrer ») : le titre et la ligne se taisent (elle le dit déjà).
-      const carte = document.createElement('div'); carte.textContent = 'carte'; carte.setAttribute('data-banc-carte', '');
-      const hote = v.closest('.n-colonnes') ? v.closest('.n-colonnes').querySelector('.n-v4-haut') : v.parentElement;
+      // La carte rendue est « Bien démarrer » (`[data-ux-bien-demarrer]`, la règle de src/natif/v4.css) ; posée en tête de l'écran.
+      const carte = document.createElement('div'); carte.textContent = 'carte'; carte.setAttribute('data-ux-bien-demarrer', '');
+      const hote = v.closest('.n-v4-journee, .n-colonnes-tb');
       let apres = null;
-      if (hote) { if (hote === v.parentElement) hote.insertBefore(carte, v); else hote.appendChild(carte); apres = { titre: vu('.n-v4-vide-titre'), ligne: vu('.n-v4-vide-ligne') }; carte.remove(); }
+      if (hote) { hote.insertBefore(carte, hote.firstChild); apres = { titre: vu('.n-v4-vide-titre'), ligne: vu('.n-v4-vide-ligne') }; carte.remove(); }
       return { vide: true, ...avant, apres, haut: !!hote };
     });
     const relier = async (pg) => pg.evaluate(() => [...document.querySelectorAll('.vrm-main button, main button, button')].filter((b) => /Relier un compte/.test(b.textContent) && b.getBoundingClientRect().height > 0)
@@ -184,7 +185,7 @@ const JULIEN = /Julien|Cancale|hopcancale|vanessa5723|angeled92/i;
         await pg.screenshot({ path: path.join(SORTIE, 'natif-1512-journee.png') }); v = await vide(pg);
       } });
       dit(v && v.vide && v.titre && v.ligne, "Aujourd'hui (1512) : rien au-dessus ⇒ le titre et la ligne se lisent", JSON.stringify(v));
-      dit(v && v.haut ? (v.apres && !v.apres.titre && !v.apres.ligne) : true, "Aujourd'hui (1512) : une carte dans la colonne du haut ⇒ le titre et la ligne se taisent", JSON.stringify(v));
+      dit(v && v.haut && v.apres && !v.apres.titre && !v.apres.ligne, "Aujourd'hui (1512) : une carte dans la colonne du haut ⇒ le titre et la ligne se taisent", JSON.stringify(v));
     }
     console.log('— 0. Un compte neuf est enregistré');
     for (const t of ['journee', 'annonces', 'messages']) dit(!ecrans[t].envoiAttente && !ecrans[t].pasEnregistre, `${t} : ni « Pas enregistré » ni « N changements en attente » pour un compte neuf`, JSON.stringify({ attente: ecrans[t].envoiAttente, pasEnregistre: ecrans[t].pasEnregistre }));

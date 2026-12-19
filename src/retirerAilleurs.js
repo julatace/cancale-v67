@@ -29,6 +29,7 @@
 
 import { articlesVendusAilleurs } from './bilanSynchronisation.js';
 import { motsVendeur } from './profilVendeur.js';
+import { localeCourante } from './i18n/index.js';
 
 export const FRAIS_MS = 24 * 3600e3;
 const NOM = { Vinted: 'Vinted', eBay: 'eBay', Leboncoin: 'Leboncoin', Vestiaire: 'Vestiaire' };
@@ -38,7 +39,7 @@ export const cleSite = (a) => [a.plateforme, a.compte, a.id].join(':');
 const tsDe = (c) => (typeof c === 'number' ? c : Date.parse(c || ''));
 const dateCourte = (t) => {
   const d = new Date(t);
-  return Number.isFinite(d.getTime()) ? d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '';
+  return Number.isFinite(d.getTime()) ? d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : '';
 };
 // Une liste « à la française » : « Leboncoin et eBay », « Leboncoin, eBay et Vestiaire ».
 export const enListe = (l) => { const x = [...new Set(arr(l))]; return x.length < 2 ? (x[0] || '') : `${x.slice(0, -1).join(', ')} et ${x[x.length - 1]}`; };

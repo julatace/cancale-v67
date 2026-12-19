@@ -9,16 +9,16 @@
 // Ouverture : Paramètres → « Écran d'atelier », ou l'adresse `?atelier`.
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import { vueAtelier, ATELIER_RELECTURE_MS } from './atelierEcran.js';
 import './styles-confort.css';
 // « 2026-11-15 » ⇒ « sam. 15 nov. » (la langue de l'appareil).
-export const jourCourt = (j) => { try { return /^\d{4}-\d{2}-\d{2}$/.test(j) ? new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(j + 'T12:00:00')) : ''; } catch (_) { return j; } };
+export const jourCourt = (j) => { try { return /^\d{4}-\d{2}-\d{2}$/.test(j) ? new Intl.DateTimeFormat(localeCourante(), { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(j + 'T12:00:00')) : ''; } catch (_) { return j; } };
 
 const lireJson = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } };
-const euros = (v) => { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(v); } catch (_) { return `${Math.round(v)} €`; } };
-const heureMaintenant = () => { try { return new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(new Date()); } catch (_) { return ''; } };
+const euros = (v) => { try { return new Intl.NumberFormat(localeCourante(), { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(v); } catch (_) { return `${Math.round(v)} €`; } };
+const heureMaintenant = () => { try { return new Intl.DateTimeFormat(localeCourante(), { hour: '2-digit', minute: '2-digit' }).format(new Date()); } catch (_) { return ''; } };
 
 export function useVueAtelier(uid, { maintenant = null } = {}) {
   const lire = React.useCallback(() => vueAtelier({ photo: lireJson('vrm_hl_photo_' + uid), benefice: lireJson('vrm_benefice_jours'), maintenant: maintenant != null ? maintenant : Date.now() }), [uid, maintenant]);
@@ -95,7 +95,7 @@ export default function EcranAtelier({ uid, onFermer }) {
           </section>
         </div>)}
       <div className="vrm-at-pied">
-        <p className="vrm-cf-doux" data-atelier-maj="">{v.photoAt ? tr(v.vieux ? 'confort.atelier.majVieille' : 'confort.atelier.maj', { heure: new Date(v.photoAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) }) : ''}{allume === 'actif' ? '' : ' ' + tr('confort.atelier.veille')}</p>
+        <p className="vrm-cf-doux" data-atelier-maj="">{v.photoAt ? tr(v.vieux ? 'confort.atelier.majVieille' : 'confort.atelier.maj', { heure: new Date(v.photoAt).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) }) : ''}{allume === 'actif' ? '' : ' ' + tr('confort.atelier.veille')}</p>
       </div>
     </div>
   );

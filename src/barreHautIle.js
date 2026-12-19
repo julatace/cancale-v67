@@ -1,7 +1,7 @@
 // (16 déc., premier-jour — revue de #2117) RIEN NE PASSE SOUS L'ÎLE FLOTTANTE : le code de la barre du haut de l'ordinateur
 // (BarreHaut, src/App.jsx), sorti du morceau App et chargé à la demande au montage de la barre — elle n'existe qu'à l'ordinateur
 // (budget de vitesse : le téléphone ne le charge jamais). Voir le commentaire de BarreHaut.
-const BANDEAUX_SOUS_ILE = ':scope > .vrm-bandeau-abo, :scope > .vrm-fraicheur-hote';
+const BANDEAUX_SOUS_ILE = ['vrm-bandeau-abo', 'vrm-bandeau-annonce', 'vrm-fraicheur-hote'].map((c) => `:scope > .${c}`).join(', ');   // (18 déc.) + le bandeau d'incident
 function degagerIle(el) {
   const main = el && el.parentElement;
   if (!main) return;

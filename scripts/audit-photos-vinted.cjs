@@ -160,7 +160,8 @@ if (MUTATION && !MUTER_MODULE[MUTATION] && !MUTER_APP[MUTATION]) { console.log('
       'PlaceurTamponFeuille :: img.url': 'page PDF rendue dans un canvas local puis toDataURL : aperçu du bordereau, aucune URL Vinted',
       'LogoTransporteur :: url': 'logosDuTransporteur : dictionnaire fermé des logos officiels des transporteurs, sans CDN Vinted, no-referrer et repli en cas d’erreur',
       'StudioPhoto :: ph.img': 'photo prise par le vendeur dans le studio, data:image/jpeg fabriquée par le canvas (jamais une adresse Vinted)',
-      'StudioPhoto :: ph.detoure': 'la même photo détourée dans le navigateur, data:image/webp|png (jamais une adresse Vinted)',
+      'StudioPhoto :: ph.detoure': 'la même photo détourée dans le navigateur, data:image/jpeg (18 déc. : posée sur SON fond ; avant : webp|png) — jamais une adresse Vinted',
+      'Apercu :: src': 'aperçu du tuto du studio (src/StudioTuto.jsx) : un article DESSINÉ par le canvas, rendu sur SON fond (rendreSurFond → data:image/jpeg) — jamais une adresse Vinted (18 déc.)',
       'BrandIcon :: source': 'logos locaux : dictionnaire fermé /brands/{vinted,leboncoin,ebay}.svg',
       'PhotoVente :: secours': 'octets raster du secours serveur, convertis en data:image (type et taille vérifiés)',
       // (10 déc., train-10dec-b, lot nouveau-vendeur-parfait) la vitrine (src/Accueil.jsx) : deux fichiers du site lui-même.

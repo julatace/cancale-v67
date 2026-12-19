@@ -17,7 +17,8 @@
 //    versement, §5) ; l'écran le dit.
 // ⚠️ IDENTITÉ (§5) : la décision porte l'IDENTIFIANT D'ANNONCE ; elle ne compte
 //    plus dès qu'une vente Vinted LUE de cette même annonce (transaction →
-//    annonce, jamais un titre) est comptée — jamais deux fois la même paire.
+//    annonce, jamais un titre) est comptée — jamais deux fois la même paire. (18 déc., B2) Ni dès qu'une vente
+//    Leboncoin, eBay ou Vestiaire de son N° est comptée (SKU, annonce reliée, N° de vente : des identités).
 // ⚠️ N° JAMAIS REDONNÉ : la fiche garde son N° ; seule sa case du Stock est libérée.
 // ⚠️ §2.3/§2.5 : le montant est SAISI par lui (`montantSaisi`), jamais deviné.
 // Module PUR : la coque l'appelle, `scripts/audit-vendu-ailleurs.cjs` l'exécute.
@@ -87,7 +88,10 @@ export function opsVenduAilleurs({ carte, montant, date, paiement = null, decisi
 //               (ces décisions-là ne comptent pas : la même paire, une seule fois)
 // Rend [{ id, eur, ts, num, titre }] — `ts` : la date saisie (midi, heure locale),
 // sinon le jour de la réponse ; un montant illisible n'est jamais une vente à 0 €.
-export function ventesMainPropre(decisions, vendusVinted = null) {
+// (18 déc., B2) `autres` : Map/Set des N° (`cleNum`) dont la paire a une vente COMPTÉE sur un autre site (Leboncoin, eBay,
+// Vestiaire), par identité — posé par l'app (`numerosVendusSites`). Une décision de ce N° ne compte pas : la vente du site
+// la compte déjà (la même paire, une seule fois). Absent ⇒ rien de plus n'est retiré.
+export function ventesMainPropre(decisions, vendusVinted = null, autres = null) {
   const out = [];
   if (!decisions || typeof decisions !== 'object' || Array.isArray(decisions)) return out;
   for (const id of Object.keys(decisions)) {
@@ -97,6 +101,7 @@ export function ventesMainPropre(decisions, vendusVinted = null) {
     // (7 déc.) « Remis » d'une vente LEBONCOIN (src/lbcPlus.js `opsRemis`) : la décision sort la paire
     // du stock, mais la vente est déjà comptée par sa ligne Leboncoin (`lbc:tx`) — la même paire, une fois.
     if (d.via === 'remise-lbc') continue;
+    if (autres && typeof autres.has === 'function' && str(d.numero) && autres.has(cleDefaut(d.numero))) continue;
     const eur = Number(d.montant);
     if (!Number.isFinite(eur) || eur <= 0) continue;
     const t = DATE_OK.test(str(d.date)) ? Date.parse(str(d.date) + 'T12:00:00') : Date.parse(str(d.at));
@@ -108,12 +113,13 @@ export function ventesMainPropre(decisions, vendusVinted = null) {
 // LA règle entière (app ET serveur, §11) : les décisions, MOINS celles dont l'annonce a
 // une vente Vinted comptée dans `vinted` (non annulée — `classer`, la règle de l'app —,
 // transaction → annonce LUE par `itemDeTx`, jamais un titre). Sans table ⇒ rien n'est retiré.
-export function ventesAilleursPour(decisions, vinted, itemDeTx, classer) {
+// (18 déc., B2) `autres` (facultatif) : les N° vendus sur un autre site, par identité (voir `ventesMainPropre`).
+export function ventesAilleursPour(decisions, vinted, itemDeTx, classer, autres = null) {
   const vendus = new Set();
   const table = itemDeTx && typeof itemDeTx === 'object' ? itemDeTx : {};
   for (const o of (Array.isArray(vinted) ? vinted : [])) {
     if (!o || o.transaction_id == null || (typeof classer === 'function' && classer(o.status) === 'cancelled')) continue;
     const it = table[String(o.transaction_id)]; if (it) vendus.add(String(it));
   }
-  return ventesMainPropre(decisions, vendus);
+  return ventesMainPropre(decisions, vendus, autres);
 }

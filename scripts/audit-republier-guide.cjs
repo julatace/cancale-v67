@@ -70,6 +70,11 @@ const MUTATIONS = {
   absence_ko: { f: 'guide', m: (s) => s.replace("if (Array.isArray(ko) && ko.map(String).includes(u)) return undefined;", '') },
   absence_masquee: { f: 'guide', m: (s) => s.replace("|| (Array.isArray(masquees) && masquees.some(meme))", '') },
   glisser_perd: { f: 'guide', m: (s) => s.replace('const [x] = l.splice(a, 1); l.splice(b, 0, x);', 'l.splice(a, 1);') },
+  // (16 déc., republier-galerie) un refus dans son toucher pris pour « geste manquant » (il retouchait sans fin le même paquet) ;
+  // pas de lot plus petit ; « relue » sur une désignation.
+  refus_pris_pour_geste: { f: 'guide', m: (s) => s.replace("if (n === 'NotAllowedError' && !dansGeste) return 'toucher';", "if (n === 'NotAllowedError') return 'toucher';") },
+  lot_jamais_plus_petit: { f: 'guide', m: (s) => s.replace('export const lotApresRefus = (n) => Math.max(1, Math.ceil((Number(n) || 1) / 2));', 'export const lotApresRefus = (n) => Number(n) || 1;') },
+  relue_sur_designation: { f: 'guide', m: (s) => s.replace("nouvelle === 'fait' || nouvelle === 'vue' ? 'fait' : nouvelle === 'lie' ? 'lie'", "nouvelle === 'fait' || nouvelle === 'vue' || nouvelle === 'lie' ? 'fait' : nouvelle === 'lie' ? 'lie'") },
   cle_absente_it: { f: 'rg_it', m: (s) => s.replace(/\s*"rg2\.supprimer\.ouvrir": "[^"]*",/, '') },
 };
 
@@ -120,6 +125,23 @@ async function auditer(src) {
       dit(r.slice(0, 7).every((x) => x === undefined) && r[7] === 'partie', 'A4b « partie » seulement sur une lecture COMPLÈTE de CE compte (pas en échec, l’annonce ni à confirmer ni masquée) ; sinon « pas su »', JSON.stringify(r)); }
     { const d = G.deplacerPhoto(['a', 'b', 'c', 'd'], 3, 0), e = G.photosRangees(['a', 'b', 'c'], ['c', 'x', 'a']);
       dit(d.join('') === 'dabc' && G.deplacerPhoto(['a', 'b'], 0, 5).join('') === 'ab' && e.join('') === 'cab', 'A4c l’ordre choisi au glisser : rien perdu ni doublé, une photo neuve à la fin, une inconnue sortie', JSON.stringify([d, e])); }
+    // (16 déc., republier-galerie — Julien : « ça n'envoie pas les photos dans la galerie », « le suivi n'est pas top »)
+    if (typeof G.issuePartage === 'function' && typeof G.lotApresRefus === 'function' && typeof G.suiviPublication === 'function') {
+      const ex = (name) => ({ name });
+      dit(G.issuePartage(ex('AbortError'), true) === 'ferme' && G.issuePartage(ex('NotAllowedError'), false) === 'toucher' && G.issuePartage(ex('NotAllowedError'), true) === 'refus' && G.issuePartage(ex('DataError'), true) === 'refus' && G.issuePartage(null, true) === 'refus',
+        'A11 un partage raté se lit : fermé par lui · hors geste ⇒ SON toucher · refusé DANS son toucher ⇒ le paquet est trop gros');
+      dit([20, 10, 6, 5, 3, 2, 1].map(G.lotApresRefus).join(',') === '10,5,3,3,2,1,1', 'A11b refusé ⇒ la moitié au toucher suivant, jamais moins d’une photo', [20, 10, 6, 5, 3, 2, 1].map(G.lotApresRefus).join(','));
+      const S = (o) => Object.fromEntries(G.suiviPublication('republier', o).map((x) => [x.k, x.etat]));
+      const s0 = S({ etats: { photos: 'a-faire', supprimer: 'a-faire', creer: 'a-faire' }, nouvelle: 'attente' });
+      const s1b = S({ etats: { photos: 'fait', supprimer: 'a-faire', creer: 'ouvert' }, envoyees: 6, pretes: 6, supp: 'attente', nouvelle: 'attente' });
+      const s2b = S({ etats: { photos: 'fait', supprimer: 'fait', creer: 'fait' }, nouvelle: 'lie' }), s3b = S({ etats: { photos: 'fait', supprimer: 'fait', creer: 'fait' }, nouvelle: 'fait' });
+      dit(Object.keys(s0).join(',') === 'photos,ancienne,creer,nouvelle' && s0.nouvelle === 'a-faire' && s1b.photos === 'fait' && s1b.ancienne === 'ouvert' && s1b.nouvelle === 'attente' && s2b.nouvelle === 'lie' && s3b.nouvelle === 'fait'
+        && G.suiviPublication('publier', {}).map((x) => x.k).join(',') === 'photos,creer,nouvelle',
+        'A12 le suivi : photos → ancienne → nouvelle → relue ; « relue » seulement sur la lecture (désignée ≠ relue), « en attente de lecture » seulement une fois Vinted ouvert', JSON.stringify({ s0, s1b, s2b, s3b }));
+      const sL = S({ etats: { photos: 'fait', supprimer: 'fait', creer: 'fait' }, nouvelle: 'attente', lecture: true }), sLf = S({ etats: { photos: 'fait', supprimer: 'fait', creer: 'fait' }, nouvelle: 'fait', lecture: true });
+      dit(sL.nouvelle === 'lecture' && sLf.nouvelle === 'fait' && S({ etats: { creer: 'fait' }, nouvelle: 'lie', lecture: true }).nouvelle === 'lie',
+        'A12b relue seule par VRM : « lecture en cours » tant que rien n’est lu, jamais à la place de « relue » ni de « désignée »', JSON.stringify({ sL, sLf }));
+    } else dit(false, 'A11 le partage vers Photos et le suivi de la publication sont des règles de src/republierGuide.js');
     const c1 = E({ copies: 5, vintedOuvert: true }), c2 = E({ nouvelle: 'lie' }), c3 = E({ nouvelle: 'fait' });
     dit(c1.creer === 'ouvert' && c1.fini === 'a-faire' && c2.creer === 'fait' && c2.fini === 'ouvert' && c3.fini === 'fait', 'A5 « Créer » cochée quand la nouvelle est désignée par SON clic ; « Fini » quand le N° est relu dessus — des copies ne suffisent pas', JSON.stringify([c1, c2, c3]));
     dit(G.etapeConseillee('republier', b) === 'supprimer' && G.etapeConseillee('republier', { photos: 'fait', supprimer: 'fait', creer: 'fait', fini: 'fait' }) === 'fini', 'A6 l’étape conseillée : la première qui n’est pas faite');
@@ -215,8 +237,12 @@ async function auditer(src) {
   dit(/const lecturePh = photosDeLAnnonce\(\{ coffre: f\.photos, detail, liste: paire\.photos, couverture: paire\.photo/.test(main) && /id=eq\.vinted_item_details&select=ph:data->/.test(main) && !/select=data[&`]/.test(main)
     && /const choisies = photosChoisies\(photos, exclues\)/.test(main) && !/paire\.photo \? \[paire\.photo\]/.test(main) && /photos: \(Array\.isArray\(it\.photosDetail\)/.test(app),
     'D6 la feuille prend TOUTES les photos (coffre, fiche de la page en projection, dressing), plus jamais la vignette seule par défaut ; il peut en retirer');
-  { const iC = ecran.indexOf('function CurseursPresentation'); const cur = iC >= 0 ? ecran.slice(iC, ecran.indexOf('\nfunction ', iC + 10)) : '';
-    dit(/CURSEURS_PHOTO\.map/.test(cur) && /onDoubleClick=\{\(\) => neutreCle\(c\.cle\)\}/.test(cur) && /onPointerUp: \(ev\) => \{[^\n]*relache\(c\.cle\)/.test(cur) && /data-rg-valeur=/.test(cur) && /data-main-neutre/.test(cur) && /<CurseursPresentation regs=\{regs\}/.test(main) && !/regs\.photo\[\s*(?:i|j|u|photo)/.test(cur),
+  // (17 déc., republier-simple) les barres vivent dans l'éditeur plein écran (src/republier/EditeurPhoto.jsx) : une règle par
+  // outil (`CURSEURS_PHOTO`), valeur dite (`aria-valuetext` + le rond), double-toucher = zéro, « Réinitialiser » ; UN réglage
+  // (`brouillon`) rendu à la feuille, écrit pour toutes les photos (`poserRegs(… photo …)`).
+  { const edi = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'republier', 'EditeurPhoto.jsx'), 'utf8');
+    dit(/CURSEURS_PHOTO\.find/.test(edi) && /onVif\(PHOTO_NEUTRE\[c\.cle\]\)/.test(edi) && /aria-valuetext=\{valeurEditeur\(/.test(edi) && /data-ed-zero/.test(edi) && /onValider\(bornerPhoto\(brouillon\)\)/.test(edi)
+      && /<EditeurPhotoParesseux [^>]*reglage=\{regs\.photo\}/.test(main) && /onValider=\{\(r\) => \{ poserRegs\(\(x\) => \(\{ photo: \{ \.\.\.x\.photo, \.\.\.r \} \}\)\)/.test(main) && !/regs\.photo\[\s*(?:i|j|u|photo)/.test(edi),
       'D7 les barres : une pour toutes les photos, valeur dite, double-toucher = zéro, « Réinitialiser » ; jamais un réglage par photo'); }
   dit(main && !/vmrCmd|executerCommande|method:\s*'(POST|PUT|DELETE)'/.test(main), 'D3 rien ne part chez Vinted depuis le parcours guidé (c’est lui qui supprime et publie)');
   const enDur = [];

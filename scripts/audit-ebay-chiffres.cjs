@@ -57,12 +57,12 @@ async function juger(R, mut, journal = true) {
   catch (e) { dit(false, 'src/ebay/chiffres.js se charge', e.message); }
   const APP = lire('src/App.jsx', R);
   const ctx = { Date, Math, Number, String, Object, Array, JSON, Map, Set, isFinite, parseFloat, isNaN, Intl, console,
-    vcVenteAnnulee: () => false, montantRecuVc: () => ({ eur: null }), dateVersementVc: () => null, vcArgentVerse: () => false, dateVenteVc: () => null,
+    vcVenteAnnulee: () => false, montantRecuVc: () => ({ eur: null }), caBrutVc: () => ({ eur: null }), dateVersementVc: () => null, vcArgentVerse: () => false, dateVenteVc: () => null,
     venteFinalisee: (o) => !!o && o.status === 'Commande finalisée', montantCommandeLu: (o) => (o && o.price ? Number(o.price.amount) : null), tsCommande: (o) => Date.parse((o && o.date) || '') || 0,
     lbcAnnulee: () => false, lbcFinalisee: () => true };
   vm.createContext(ctx);
   const absents = [];
-  for (const n of ['ymDeTs', 'indexDeclarations', 'moisDeclare', 'montantRecuEbay', 'commandeEbayEngagee', 'classifyOrderStatus', 'STATUT_FINALISEE_VERSEMENT', 'ETAT_VENTE_DEFINITIF', 'finaliseeAuVersement', 'ventesAuVersement', 'ventesDeclarables', 'caDeclarableParMois']) {
+  for (const n of ['ymDeTs', 'indexDeclarations', 'moisDeclare', 'montantRecuEbay', 'commandeEbayEngagee', 'classifyOrderStatus', 'STATUT_FINALISEE_VERSEMENT', 'ETAT_VENTE_DEFINITIF', 'finaliseeAuVersement', 'ventesAuVersement', 'ventesDeclarables', 'caLigne', 'caDeclarableParMois']) {
     const t = extraire(APP, n); if (!t) { absents.push(n); continue; }
     try { vm.runInContext(t.replace(/^const /, 'var ') + `\n;this.${n} = ${n};`, ctx); } catch (e) { absents.push(n + ' (' + e.message + ')'); }
   }
@@ -106,7 +106,9 @@ async function juger(R, mut, journal = true) {
     const R = C.releveMoisEbay({ decl: declEbay, ym, finances, publie: pub, ymDe: ctx.ymDeTs });
     const attendu = ligne.mois.find((m) => m.ym === ym);
     const pe = attendu && attendu.par.eBay ? attendu.par.eBay : { n: 0, ca: 0 };
-    dit(R && R.cRecu === Math.round(pe.ca * 100) && R.n === pe.n && R.accord === true, `${ym} : reçu ${R ? (R.cRecu / 100).toFixed(2) : '—'} € · ${R ? R.n : '—'} ventes = Argent (${pe.ca.toFixed(2)} € · ${pe.n})`, R && JSON.stringify({ c: R.cRecu, n: R.n, accord: R.accord }));
+    // (18 déc., décision de Julien — B1) Argent publie le CA au PRIX DE VENTE : le relevé lui compare `cCa` (reçu + frais eBay
+    // lus, au centime), le reçu restant le net.
+    dit(R && R.cCa === Math.round(pe.ca * 100) && R.cCa === R.cRecu + R.cFrais && R.n === pe.n && R.accord === true, `${ym} : prix de vente ${R ? (R.cCa / 100).toFixed(2) : '—'} € (reçu ${R ? (R.cRecu / 100).toFixed(2) : '—'} € + frais) · ${R ? R.n : '—'} ventes = Argent (${pe.ca.toFixed(2)} € · ${pe.n})`, R && JSON.stringify({ c: R.cCa, n: R.n, accord: R.accord }));
   }
   const Rn = C.releveMoisEbay({ decl: declEbay, ym: '2026-11', finances, publie: C.partPubliee(ligne, '2026-11'), ymDe: ctx.ymDeTs });
   const ids = Rn.lignes.map((l) => l.orderId);

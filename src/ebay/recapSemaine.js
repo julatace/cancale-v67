@@ -1,3 +1,4 @@
+import { localeCourante } from '../i18n/index.js';
 // ── src/ebay/recapSemaine.js — LA PART eBAY DU RÉCAP DE LA SEMAINE (9 déc. 2026, lot ebay-import-reussite) ──
 // Dans le récap qui EXISTE déjà (l'écran « Ma semaine » et le bilan du dimanche soir en notification,
 // api/_lib/bilan-semaine.js) : les ventes eBay de la semaine et l'argent qu'elles lui laissent.
@@ -30,7 +31,7 @@ export function partEbaySemaine({ lignes, nonComptees = [], ebayLu = true, debut
 
 // La phrase de la notification (le bilan serveur est en français, comme `texteBilan`). Rien à dire ⇒ ''.
 // Jamais « au moins 0 € » : un montant inconnu s'écrit « — ».
-const euros = (x) => `${Number(x).toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(Number(x)) ? 0 : 2, maximumFractionDigits: 2 })} €`;
+const euros = (x) => `${Number(x).toLocaleString(localeCourante(), { minimumFractionDigits: Number.isInteger(Number(x)) ? 0 : 2, maximumFractionDigits: 2 })} €`;
 export function ligneEbaySemaine(p) {
   if (!p || p.etat === 'rien') return '';
   if (p.etat === 'pas-su') return 'eBay : ventes pas lues — ouvre l’app.';

@@ -40,7 +40,9 @@ html[data-theme="dark"] :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran
   --n-appui: #383E45;
   --n-inactif: #383E45;
   --n-curseur: rgb(255 255 255 / .14);
-  --n-ombre-carte: 0 0 0 1px rgb(255 255 255 / .08);
+  /* (17 déc., sans-bordures — revue « tout ») la nuit, AUCUN filet autour d'une carte : l'aplat de la carte suffit (#2E3339 / #17171A
+     sur la page). Le filet de 1 px (rgb 255/.08) dessinait un contour autour de chaque carte, étape, champ et bulle d'état. */
+  --n-ombre-carte: none;
   --n-ombre-xs: none;
   --n-barre: rgb(34 38 43 / .94);
   /* le plein et l'accent : l'encre claire (perle), plus jamais le vert */
@@ -66,8 +68,8 @@ html[data-theme="dark"] :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran
   --d-accent: var(--n-encre); --vrm-accent: var(--n-encre); --d-accent-texte: var(--n-encre);
   --sb-plein-fond: var(--n-encre); --sb-plein-encre: #22262B; --v2-plein-fond: var(--n-encre); --v2-plein-texte: #22262B;
   --pr-surface: #2E3339;
-  --pr-filet: 0 0 0 1px rgb(255 255 255 / .08);
-  --pr-ombre: inset 0 1px 0 rgb(255 255 255 / .03), 0 18px 40px -24px rgb(0 0 0 / .9);
+  --pr-filet: 0 0 0 0 transparent;
+  --pr-ombre: 0 0 0 0 transparent;
   background-color: #22262B;
   color-scheme: dark;
 }

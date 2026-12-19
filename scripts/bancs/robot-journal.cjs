@@ -18,8 +18,10 @@
 //   R5  PAS SU : la santé du compte illisible ⇒ « Ce que je fais : pas su » et « Actions cette heure : pas su » (jamais « tout
 //       va bien », jamais « 0/50 ») ; le journal illisible ⇒ « Journal : pas su » ;
 //   R6  « Seulement les ventes » ⇒ il se tait (la fiche reste) ;
-//   R7  une écriture ACCEPTÉE par VRM ⇒ « Envoyé à VRM · Ventes : 3 » ; une écriture refusée ⇒ rien noté ;
-//   R8  la langue de la page (anglais) ⇒ la fiche en anglais.
+//   R7  une écriture ACCEPTÉE par VRM ⇒ « Envoyé à VRM · Ventes : 3 » ; une écriture refusée ⇒ jamais « Envoyé », le refus noté ;
+//   R8  la langue de la page (anglais) ⇒ la fiche en anglais ;
+//   R10 (5.684) une visite d'Orion entière dite : envois acceptés (nombre), « rien de neuf », envoi raté (raison + geste),
+//       « Relu sur Vinted · Ventes : 3 » ; jamais « Rien envoyé » après des envois.
 //  Images : --sortie=<dossier> (défaut scripts/bancs/captures/robot-journal) — 1512 clair, 390 Orion, 390 sombre.
 //  `BANC_EXT=<arbre>/vinted-sync-extension` : le code d'avant (rouge).
 // ════════════════════════════════════════════════════════════════════════════
@@ -64,7 +66,8 @@ const toucherJs = (pg, sel) => pg.evaluate((s) => { const r = document.querySele
 const toucher = async (pg, sel) => { try { await pg.locator('vrm-robot ' + sel).first().click({ timeout: 3000 }); return true; } catch (_) { return toucherJs(pg, sel); } };
 const anneau = (pg) => pg.evaluate(() => { const r = document.querySelector('vrm-robot').shadowRoot; const a = r.activeElement; return { sur: a ? (a.getAttribute('data-rj-pourquoi') != null ? 'pourquoi' : a.hasAttribute('data-rj') ? 'fiche' : a.tagName) : '', visible: !!(a && a.matches(':focus-visible') && getComputedStyle(a).outlineStyle !== 'none') }; });
 let VERSION = '';
-const hm = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+// L'heure dite : « HH:MM » le même jour, « jeu. 00:10 » un autre jour (jamais rouge à minuit).
+const { heureAttendue: hm, HEURE_DITE } = require('../_heure-attendue.cjs');
 
 async function monde({ store = {}, ecritureKO } = {}) {
   const T0 = Date.now();
@@ -83,6 +86,10 @@ async function monde({ store = {}, ecritureKO } = {}) {
   };
   return m;
 }
+const commande = (i) => ({ transaction_id: 5100 + i, title: 'Article ' + i, status: 'Colis en route', transaction_user_status: 'waiting', date: new Date(Date.now() - i * 3600e3).toISOString(), price: { amount: '45.0', currency_code: 'EUR' }, photo: { url: 'https://images1.vinted.net/t/v/' + i } });
+const VENTES3 = { my_orders: [1, 2, 3].map(commande), pagination: { current_page: 1, per_page: 20, total_pages: 1, total_entries: 3 } };
+const ACHATS_FEN = { my_orders: [7, 8].map(commande), pagination: { current_page: 1, per_page: 20, total_pages: 3, total_entries: 50 } };
+const BOITE3 = { conversations: [1, 2, 3].map((i) => ({ id: 900 + i, unread: false, updated_at: new Date().toISOString(), description: 'x', opposite_user: { id: 70 + i, login: 'acheteur' + i } })), pagination: { current_page: 1, total_pages: 1, total_entries: 3 } };
 const CFG = { largeur: 1512, hauteur: 900, robot: true, corps: PAGE, url: 'https://www.vinted.fr/member/111' };
 const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', largeur: 390, hauteur: 844, mobile: true, orion: true }, { nom: '390-sombre', largeur: 390, hauteur: 844, mobile: true, scheme: 'dark' }];
 
@@ -104,7 +111,7 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
           const e2 = await attendre(t.pg, (x) => x.details.length > 0, 4000);
           const d = e2 ? e2.details : [];
           dit(d.includes('Actions cette heure : 0/50'), `R1 ${V.nom} : « Pourquoi ? » ⇒ « Actions cette heure : 0/50 »`, JSON.stringify(d));
-          dit(d.some((x) => /^Dressing lu en entier : \d\d:\d\d$/.test(x)), `R1 ${V.nom} : « Dressing lu en entier : HH:MM » (l'heure rangée)`, JSON.stringify(d));
+          dit(d.some((x) => new RegExp(`^Dressing lu en entier : ${HEURE_DITE}$`).test(x)), `R1 ${V.nom} : « Dressing lu en entier : HH:MM » (l'heure rangée)`, JSON.stringify(d));
           dit(d.includes('File d’actions : vide') && d.includes(`Version ${VERSION} · à jour`), `R1 ${V.nom} : file vide, version à jour`, JSON.stringify(d));
           dit(e2 && e2.journalEtat === 'vide', `R1 ${V.nom} : journal vide ⇒ « Rien noté depuis 48 h »`, e2 && e2.journalEtat);
           await t.pg.waitForTimeout(250); await photo(t.pg, `r1-${V.nom}-pourquoi`);
@@ -219,21 +226,21 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
     { const m = await monde(); const t = await P.ouvrir(nav, m, Object.assign({}, CFG));
       try {
         await t.pg.waitForTimeout(1500);
-        await m.f.ctx.noterDernierLu('vinted', P.UID, 'ventes', ['1', '2', '3'], 3);
+        // 5.684 : le fait « envoi » est posé par l'écriture elle-même (`noterEnvoiVrm`, depuis `supabaseUpsert`), plus par la trace.
+        await m.f.ctx.storeHarvestRow(P.UID, 'orders_sold', VENTES3, 'www.vinted.fr');
         let j = null; for (let i = 0; i < 40; i++) { j = await (typeof m.f.ctx.lireJournalRobot === "function" ? m.f.ctx.lireJournalRobot() : null); if (Array.isArray(j) && j.length) break; await t.pg.waitForTimeout(50); }
         dit(Array.isArray(j) && j.some((x) => x.k === 'envoi' && x.v.s === 'ventes' && x.v.q === 3), 'R7 écriture acceptée ⇒ le fait « envoi » (ventes, 3)', JSON.stringify(j));
         await toucherRobot(t.pg); await attendre(t.pg, (x) => x.fiche, 8000); await toucher(t.pg, '[data-rj-pourquoi]');
         const e = await attendre(t.pg, (x) => x.journal.some((y) => /Envoyé à VRM · Ventes : 3/.test(y)), 4000);
         dit(!!e, 'R7 « Envoyé à VRM · Ventes : 3 » dans « Ce qu’il a fait »', e && JSON.stringify(e.journal));
-        dit(!!e && e.details.some((x) => /^Dernier envoi à VRM : \d\d:\d\d$/.test(x)), 'R7 « Dernier envoi à VRM : HH:MM »', e && JSON.stringify(e.details));
+        dit(!!e && e.details.some((x) => new RegExp(`^Dernier envoi à VRM : ${HEURE_DITE}$`).test(x)), 'R7 « Dernier envoi à VRM : HH:MM »', e && JSON.stringify(e.details));
       } finally { await t.fermer(); } }
-    { const m = await monde(); await m.f.ctx.chrome.storage.local.set({ vrmDerniersLus: 'abime' });
-      const g0 = m.f.ctx.chrome.storage.local.get;
-      m.f.ctx.chrome.storage.local.get = (k, cb) => { const ks = [].concat(k); if (ks.includes('vrmDerniersLus') && typeof cb !== 'function') return Promise.reject(new Error('stockage')); return g0(k, cb); };
-      await m.f.ctx.noterDernierLu('vinted', P.UID, 'ventes', ['1'], 1);
+    // 5.684 : une écriture REFUSÉE par VRM ⇒ jamais « Envoyé », le refus est noté avec sa raison et son geste.
+    { const m = await monde({ ecritureKO: (b) => /orders_sold/.test(b) });
+      await m.f.ctx.storeHarvestRow(P.UID, 'orders_sold', VENTES3, 'www.vinted.fr');
       await new Promise((r) => setTimeout(r, 600));
       const j = await (typeof m.f.ctx.lireJournalRobot === "function" ? m.f.ctx.lireJournalRobot() : null);
-      dit(Array.isArray(j) && !j.some((x) => x.k === 'envoi'), 'R7 écriture pas faite (stockage illisible) ⇒ rien noté', JSON.stringify(j)); }
+      dit(Array.isArray(j) && !j.some((x) => x.k === 'envoi') && j.some((x) => x.k === 'envoi_ko' && x.v.s === 'ventes'), 'R7 écriture refusée ⇒ jamais « Envoyé », le refus noté (ventes)', JSON.stringify(j)); }
     // ── R8 anglais
     { const m = await monde(); const t = await P.ouvrir(nav, m, Object.assign({}, CFG, { langue: 'en' }));
       try {
@@ -243,6 +250,33 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
         dit(!!e && e.maintenant === 'Nothing running · all good' && e.pourquoi.startsWith('Why?'), 'R8 anglais ⇒ « Nothing running · all good », « Why? »', e && JSON.stringify(e));
         await photo(t.pg, 'r8-1512-anglais');
       } finally { await t.fermer(); } }
+    // ── R10 (5.684, Orion) : une visite entière dite — chaque envoi accepté, l'écriture identique (« rien de neuf »), l'envoi
+    //    refusé avec son geste, la liste des commandes relue ; « Pourquoi ? » ⇒ le dernier envoi raté et son heure.
+    for (const V of VUES.slice(0, 2)) {
+      let ko1 = true;
+      const m = await monde({ ecritureKO: (b) => ko1 && /_billing/.test(b) });
+      const t = await P.ouvrir(nav, m, Object.assign({}, CFG, V));
+      try {
+        await attendre(t.pg, (x) => x.dit === 'Allumé sur Vinted · shop_sophie', 9000); await attendre(t.pg, (x) => !x.parle, 9000);
+        await m.f.ctx.storeHarvestRow(P.UID, 'orders_sold', VENTES3, 'www.vinted.fr');
+        await m.f.ctx.noterRobot('commandes', { i: 'lues', s: 'ventes', q: 3 }, 'vinted', P.UID);
+        await m.f.ctx.storeHarvestRow(P.UID, 'inbox', BOITE3, 'www.vinted.fr');
+        // une fenêtre d'achats (1re page sur 3) relue identique : « rien de neuf » (l'issue `inchange` de l'écriture)
+        await m.f.ctx.storeHarvestRow(P.UID, 'orders_purchased', ACHATS_FEN, 'www.vinted.fr');
+        await m.f.ctx.storeHarvestRow(P.UID, 'orders_purchased', ACHATS_FEN, 'www.vinted.fr');
+        await m.f.ctx.supabaseUpsert('app_data', [{ id: `harvest_${P.UID}_billing`, data: { type: 'billing', capturedAt: new Date().toISOString(), payload: { user_balance: { available_amount: { amount: '12.0' } } } } }], 'id');
+        await toucherRobot(t.pg); await attendre(t.pg, (x) => x.fiche, 8000); await toucher(t.pg, '[data-rj-pourquoi]');
+        const e = await attendre(t.pg, (x) => x.journal.some((y) => /Pas envoyé à VRM/.test(y)), 5000);
+        const j = e ? e.journal : [];
+        dit(j.some((y) => /Relu sur Vinted · Ventes : 3$/.test(y)), `R10 ${V.nom} : « Relu sur Vinted · Ventes : 3 »`, JSON.stringify(j));
+        dit(j.some((y) => /Envoyé à VRM · Ventes : 3/.test(y)) && j.some((y) => /Envoyé à VRM · Messages : \d+/.test(y)), `R10 ${V.nom} : ventes et messages envoyés, avec leur nombre`, JSON.stringify(j));
+        dit(j.some((y) => /Lu · Achats · rien de neuf/.test(y)), `R10 ${V.nom} : la même fenêtre d’achats ⇒ « rien de neuf »`, JSON.stringify(j));
+        dit(j.some((y) => /Pas envoyé à VRM · Argent reçu · VRM ne répond pas · réessai seul/.test(y)), `R10 ${V.nom} : l'envoi raté dit sa raison et son geste`, JSON.stringify(j));
+        dit(!!e && !e.details.some((x) => /Rien envoyé à VRM/.test(x)), `R10 ${V.nom} : jamais « Rien envoyé » après des envois`, e && JSON.stringify(e.details));
+        await t.pg.waitForTimeout(300); await photo(t.pg, `r10-${V.nom}-visite-dite`);
+        dit(t.erreurs.length === 0, `R10 ${V.nom} : aucune erreur de page`, t.erreurs.join(' | '));
+      } finally { await t.fermer(); }
+    }
   } finally { await nav.close(); }
   console.log(`\n${ko ? '❌' : '✅'} robot-journal : ${ok} vert(s), ${ko} rouge(s) — images : ${SORTIE}`);
   process.exit(ko ? 1 : 0);

@@ -15,7 +15,7 @@ const { build } = require("esbuild"),
     stdin: {
       resolveDir: root,
       loader: "jsx",
-      contents: `import React from'react';import{createRoot}from'react-dom/client';import{tr,ajouterSourceApp}from'./src/i18n/index.js';import ChoixLangue from'./src/i18n/ChoixLangue.jsx';import frApp from'./src/i18n/langues/fr.js';import{lireApercuParrain}from'./src/parrainage/parrainage.js';import CodeEmail from'./src/codeEmail/CodeEmail.jsx';/* (16 déc., onboarding) l'étape du code, chargée à la demande dans l'app */ajouterSourceApp(frApp);
+      contents: `import React from'react';import{createRoot}from'react-dom/client';import{tr,ajouterSourceApp}from'./src/i18n/index.js';import ChoixLangue from'./src/i18n/ChoixLangue.jsx';import frApp from'./src/i18n/langues/fr.js';import{lireApercuParrain}from'./src/parrainage/parrainage.js';import{MDP_MIN,raisonMotDePasse,CLE_RAISON,REGLES_AFFICHEES}from'./src/auth/regleMotDePasse.js';import{compteInconnuOtp}from'./src/auth/reponsesNeutres.js';/* (16 déc., securite-connexion) la règle du mot de passe et le lien muet, importés par Connexion.jsx */import CodeEmail from'./src/codeEmail/CodeEmail.jsx';import{Pourquoi}from'./src/natif/Actions.jsx';/* (18 déc., connexion-encre) le « Pourquoi ? » sous le sous-titre et sous l'exemple, importé par Connexion.jsx *//* (16 déc., onboarding) l'étape du code, chargée à la demande dans l'app */ajouterSourceApp(frApp);
  const C={text:'#223d41',muted:'#647676',bg:'#f2f5f0',card:'#fff',border:'#dce4de',accent:'#315e62',warn:'#946d27',danger:'#a33c36',onAccent:'#fff'},AUTH_REDIRECT=null,CLOISONNE=true,__lier=null;
  const sondeLectureSansCompte=async()=>false,useSecondesRestantes=()=>0,useCaptcha=()=>({statut:'pret'}),captchaActif=()=>false,confirmRequired=()=>false,CaptchaConnexion=()=>null,LiensLegaux=()=>null,BrandMark=()=>null,VrmLogo=()=>null;/* (3 déc., icones-minimales) le logo de l'écran est le mot VRM (VrmLogo d'App.jsx) */
  const etatAuthSettings=()=>({statut:'pret'}),onAuthSettingsChange=()=>()=>{},loadAuthSettings=async()=>{};
@@ -144,7 +144,7 @@ const { build } = require("esbuild"),
       await resoudre("lien", { ok: true });
       await p
         .getByRole("status")
-        .filter({ hasText: "Lien de connexion envoyé" })
+        .filter({ hasText: "le lien de connexion vient de partir" })
         .waitFor();
       await p
         .locator("[data-code-lien]")

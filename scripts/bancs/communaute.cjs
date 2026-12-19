@@ -610,7 +610,7 @@ async function partie019(nav) {
     });
     // (17 nov., lot carte-coucou) Plus AUCUN message sur la carte (Julien : « se faire
     // coucou, mais pas échanger des messages dans mon app, mais sur Discord ») : le
-    // coucou de la carte (047) est jugé par communaute-sans-message.cjs ; ici, la base
+    // coucou de la carte (047, remplacé le 18 déc. par les demandes Discord du 066 : communaute-demande-discord.cjs) ; ici, la base
     // de ce banc n'a pas la 047 ⇒ « bientôt », et jamais de champ de message.
     await essaie('coucou', async () => {
       const { pg } = B1;

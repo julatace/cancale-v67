@@ -107,15 +107,17 @@ revoke all on function vrm_cron.appeler(text, integer) from anon, authenticated,
 -- Idempotent : on retire TOUTES les tâches `vrm-…` (celles d'un collage précédent), puis on les replanifie.
 select cron.unschedule(jobname) from cron.job where jobname like 'vrm-%';
 
--- ── Les 11 tâches venues de GitHub (heures en UTC, comme les `cron:` des workflows) ──────────────────────────
+-- ── Les tâches venues de GitHub (10 depuis le 18 déc. : `vrm-factures` retirée) (heures en UTC, comme les `cron:` des workflows) ──────────────────────────
 -- .github/workflows/colis-frais.yml — statut des colis actifs, toutes les 15 min de 5 h à 21 h UTC
 select cron.schedule('vrm-colis', '6,21,36,51 5-21 * * *', $$select vrm_cron.appeler('/api/ship-reminders?moment=colis', 150000)$$);
 -- .github/workflows/notifs-groupees.yml — résumés groupés, remises, republication programmée, « Vendu ! »
 select cron.schedule('vrm-groupe', '4,19,34,49 * * * *', $$select vrm_cron.appeler('/api/ship-reminders?moment=groupe', 280000)$$);
 -- .github/workflows/ebay-veille-rapide.yml — relecture eBay rapprochée (la minute 23 est celle de ebayauto)
 select cron.schedule('vrm-ebayveille', '8,38,53 * * * *', $$select vrm_cron.appeler('/api/ship-reminders?moment=ebayveille', 280000)$$);
--- .github/workflows/factures-auto.yml — factures Pro automatiques, toutes les 30 min de 5 h à 21 h UTC
-select cron.schedule('vrm-factures', '13,43 5-21 * * *', $$select vrm_cron.appeler('/api/ship-reminders?moment=factures', 150000)$$);
+-- .github/workflows/factures-auto.yml — ⚠️ (18 déc., décision de Julien) `vrm-factures` RETIRÉE : ce passage envoyait des
+-- factures d'anciennes ventes (FA-0041, FA-0042 le 18 déc. à 05:13). Désactivée en base le 18 déc.
+-- (cron.alter_job(4, active := false)) ; ne JAMAIS la replanifier (supabase/NOTE-2026-12-18-vrm-factures-desactive.md).
+-- Avant : '13,43 5-21 * * *' → /api/ship-reminders?moment=factures. Rejouer cette migration ne la recrée plus.
 -- .github/workflows/alertes-ebay.yml — alertes d'achat eBay, chaque heure
 select cron.schedule('vrm-alertes', '41 * * * *', $$select vrm_cron.appeler('/api/ship-reminders?moment=alertes', 280000)$$);
 -- .github/workflows/ebay-automatismes.yml — automatismes eBay + veille de l'heure, chaque heure

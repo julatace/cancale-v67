@@ -40,7 +40,7 @@ const egal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 async function charger() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'magasin-'));
-  fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}'); require('./_i18n-copie.cjs').copierI18n(dir);
   fs.mkdirSync(path.join(dir, 'magasin'));
   for (const f of ['magasin.js', 'projection.js', 'familles.js', 'servir.js', 'appareil.js']) fs.copyFileSync(path.join(SRC, 'magasin', f), path.join(dir, 'magasin', f));
   fs.copyFileSync(path.join(SRC, 'copieLignes.js'), path.join(dir, 'copieLignes.js'));

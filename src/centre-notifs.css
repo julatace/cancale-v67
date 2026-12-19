@@ -78,3 +78,26 @@
 /* (14 déc., revue visuelle #6) Les choix en pilules (résumé du soir, avis, regrouper) passent à la ligne au lieu de sortir de la carte. */
 :root:root body .vrm-np-ligne-col .n-segmente[data-v3-forme="pilules"] { flex-wrap: wrap !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; row-gap: 0 !important; max-width: 100% !important; }
 .vrm-np-ligne-col > .vrm-np-choix { min-width: 0; max-width: 100%; }
+/* (17 déc., « Notifications au choix », revue « comme l'iPhone ») Par site : UNE rangée par événement (nom, ligne grise des
+   sites, interrupteur) dans une liste groupée posée sur la page ; la feuille d'un événement : logo, nom, interrupteur par site,
+   et la ligne grise d'un site sans source. Pas d'accent, pas de fond en plus. */
+.vrm-np-sites { margin-top: 16px; }
+.vrm-np-sites-corps { padding: 0 14px; }
+.vrm-np-evt { flex-wrap: nowrap; padding: 4px 0; }
+.vrm-np-evt-ouvrir { flex: 1 1 auto; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.vrm-np-evt-ouvrir > .vrm-np-lib { font-weight: 500; font-size: 15px; }
+.vrm-np-evt-ouvrir:focus-visible { outline: 2px solid var(--fu-encre, currentColor); outline-offset: 2px; border-radius: 8px; }
+.vrm-np-evt-chev { display: inline-flex; color: var(--fu-gris2); flex: 0 0 auto; margin-right: 4px; }
+.vrm-np-site { flex-wrap: nowrap; }
+.vrm-np-site-logo { display: inline-flex; width: 40px; justify-content: center; flex: 0 0 auto; color: var(--fu-encre, currentColor); }
+.vrm-np-site > .vrm-np-lib { font-weight: 500; font-size: 15px; }
+.vrm-np-site-absent { margin: 10px 4px 0; font: 400 13px/1.4 var(--vrm-police); color: var(--fu-gris2); }
+.vrm-np-feuille-pourquoi { margin: 10px 4px 0; font-size: 13px; }
+/* La feuille d'un événement : marges de la feuille, et l'interrupteur allumé à l'encre comme sur la page (pas le bleu des
+   anciennes boîtes de dialogue). */
+.vrm-np-feuille { padding: 0 16px 8px; }
+/* Les valeurs MESURÉES sur la page (banc notif-sites-ecran S5) : clair = l'accent de gestion, sombre = l'encre claire. */
+:root:root body .vrm-np-feuille .vrm-switch[aria-checked="true"]::before { background: #16181D !important; }
+:root:root body .vrm-np-feuille .vrm-switch[aria-checked="true"]::after { background: #FFFFFF !important; }
+:root:root[data-theme="dark"] body .vrm-np-feuille .vrm-switch[aria-checked="true"]::before { background: #F5F5F7 !important; }
+:root:root[data-theme="dark"] body .vrm-np-feuille .vrm-switch[aria-checked="true"]::after { background: #15171A !important; }

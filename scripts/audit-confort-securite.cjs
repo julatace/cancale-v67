@@ -87,7 +87,7 @@ if (arg.includes('--prouve')) {
 
 // Les modules, copiés dans un dossier temporaire (la mutation s'y applique), importés de là.
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-confort-'));
-fs.writeFileSync(path.join(TMP, 'package.json'), '{"type":"module"}');
+fs.writeFileSync(path.join(TMP, 'package.json'), '{"type":"module"}'); require('./_i18n-copie.cjs').copierI18n(path.join(TMP, 'src'));
 for (const f of FICHIERS) {
   const dst = path.join(TMP, f); fs.mkdirSync(path.dirname(dst), { recursive: true });
   let s = fs.readFileSync(path.join(RACINE, f), 'utf8');

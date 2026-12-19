@@ -218,7 +218,7 @@ const decoder = (brut) => {
     monde(); configurer(true);
     await lancerCron();
     const m1 = decoder(recus[0] ? recus[0].brut : '');
-    dit(/Bienvenue/.test(m1.sujet) && /premier geste/i.test(m1.texte), 'S1 jour 1 : « Bienvenue » et le premier geste', m1.sujet);
+    dit(/Bienvenue|est prêt/.test(m1.sujet) && /Bienvenue/.test(m1.texte) && /premier geste/i.test(m1.texte), 'S1 jour 1 : « Bienvenue » et le premier geste', m1.sujet);
     await lancerCron();
     dit(recus.length === 1, 'S2 relancé le même jour : rien de plus (une fois par étape)');
     const env = { ...process.env };
@@ -299,7 +299,8 @@ const decoder = (brut) => {
     const forme = tout.map((t) => {
       // (16 nov.) Le gabarit « Verre » (15 nov.) n'a plus de <hr> : le pied commence à `class="vv-pied"`.
       // (11 déc. nuit, emails-da-vrm) le pied commence DANS la carte (`data-vv="raison"` : pourquoi, liens), puis la signature.
-      const coupe = t.html.includes('data-vv="raison"') ? t.html.indexOf('data-vv="raison"') : t.html.includes('<hr') ? t.html.indexOf('<hr') : t.html.indexOf('class="vv-pied"');
+      // (18 déc., le kit) le pied est UN paragraphe sous un filet (`data-vv="pied"` : VRM.center, gérer, ne plus recevoir).
+      const coupe = t.html.indexOf('data-vv="pied"');
       const corps = coupe >= 0 ? t.html.slice(0, coupe) : t.html, piedH = coupe >= 0 ? t.html.slice(coupe) : '';
       const h1 = (t.html.match(/<h1\b[^>]*>([^<]*)<\/h1>/g) || []);
       const titre = ((/<h1\b[^>]*>([^<]*)<\/h1>/.exec(t.html) || [])[1] || '').trim();

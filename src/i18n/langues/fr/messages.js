@@ -19,7 +19,7 @@ export default {
   "messages.apresCelleCi": "après celle-ci.",
   "messages.lbcNonLus": { "one": "{n} message non lu sur Leboncoin", "other": "{n} messages non lus sur Leboncoin" },
   "messages.ouvrirLbc": "Ouvrir sur Leboncoin",
-  "messages.aucuneConversationLue": "Aucune conversation lue pour l'instant.",
+  "messages.aucuneConversationLue": "Aucun message. Ouvre Vinted pour les récupérer.",
   "messages.conv": "{x} conv.",
   "messages.puLireRien": "{x} : pas pu lire. Rien n’est perdu.",
   "messages.ebayMessagesLisent": "eBay : ses messages se lisent dans le filtre eBay.",

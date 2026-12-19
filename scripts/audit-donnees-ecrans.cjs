@@ -213,7 +213,7 @@ const charger = (noms, ctx) => {
   console.log('\n── G2 / D2 · Les dates écrites');
   await essaie('dateJourFr / dateFr', async () => {
     // (11 nov.) dateJourFr garde ses deux formats créés une fois (`let _fmtJourSemaine…`, 9 nov., vitesse)
-    const c = charger(['dateJourFr', 'dateFr'], { Date, Number, isFinite, Intl, _fmtJourSemaine: null, _fmtMoisLong: null });
+    const c = charger(['dateJourFr', 'dateFr'], { Date, Number, isFinite, Intl, _fmtJourSemaine: null, _fmtMoisLong: null, _fmtJourLoc: null, localeCourante: () => 'fr-FR' });
     dit(typeof c.dateJourFr === 'function' && c.dateJourFr(new Date(2026, 10, 1, 9)) === 'dimanche 1er novembre', '« dimanche 1er novembre »', c.dateJourFr ? c.dateJourFr(new Date(2026, 10, 1, 9)) : 'absente');
     dit(typeof c.dateJourFr === 'function' && c.dateJourFr(new Date(2026, 10, 2, 9)) === 'lundi 2 novembre', '« lundi 2 novembre »');
     // (16 déc., onboarding) En français, Ma journée passe par dateDuJour (src/salutation.js), qui rend dateJourFr tel quel ;

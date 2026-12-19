@@ -5,12 +5,18 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { pourquoiAnnonce, clesPourquoi, lueDe } from './pourquoi.js';
 
-export default function PourquoiNumero({ ids = [], numeros = {}, majDue = false, max = 3 }) {
+// (17 déc., tablette — relecture) `surPlaque` : la FICHE montre déjà le N° sur sa plaque ; le même nombre ne s'écrit pas deux fois
+// (CLAUDE.md §7). La raison seule (« Nouveau numéro », « Relié par la photo identique »…, clés `rel.f.*`) ; un N° d'avant ce lot
+// (raison inconnue, `rel.numero`) : rien.
+// (17 déc., argent-fiche-achats) `plaqueVisible` (la fiche v4 le pose en clonant la ligne) vaut `surPlaque` : le N° n'est écrit qu'une fois. La RÈGLE (pourquoi.js) et le robot de l'extension ne changent pas.
+export default function PourquoiNumero({ ids = [], numeros = {}, majDue = false, max = 3, surPlaque = false, plaqueVisible = false }) {
+  const plaque = surPlaque || plaqueVisible;
   const lignes = [];
   for (const id of ids) {
     const f = numeros && numeros[String(id)];
     if (!f || !String(f.numero || '').trim()) continue;
     const p = pourquoiAnnonce({ item: id, fiche: f, lueMs: lueDe(f.accountId), majDue });
+    if (plaque && clesPourquoi(p).t0 === 'rel.numero' && !clesPourquoi(p).t1) continue;
     lignes.push(p);
     if (lignes.length >= max) break;
   }
@@ -19,9 +25,11 @@ export default function PourquoiNumero({ ids = [], numeros = {}, majDue = false,
     <div className="rec-pourquoi" data-pourquoi-liste={lignes.length} style={{ display: 'grid', gap: 6, margin: '6px 0 0' }}>
       {lignes.map((p) => {
         const k = clesPourquoi(p);
+        const t0 = plaque ? (p.raison ? tr('rel.f.' + p.raison) : '') : tr(k.t0, { n: p.numero });
+        if (!t0 && !k.t1) return null;
         return (
           <div key={p.item} className="rec-pourquoi-ligne" data-pourquoi={p.item} data-pourquoi-raison={p.raison || 'avant'} data-pourquoi-conseil={p.conseil || ''} style={{ display: 'grid', gap: 2 }}>
-            <span className="rec-pourquoi-t0" style={{ fontSize: 13, color: 'var(--n-encre-2, #555)' }}>{tr(k.t0, { n: p.numero })}</span>
+            {t0 ? <span className="rec-pourquoi-t0" style={{ fontSize: 13, color: 'var(--n-encre-2, #555)' }}>{t0}</span> : null}
             {/* Dans l'app, recharger VRM ne confirme rien : c'est la lecture de son dressing par l'extension qui confirme. */}
             {k.t1 ? <span className="rec-pourquoi-t1" style={{ fontSize: 13, fontWeight: 600, color: 'var(--n-encre, #16181D)' }}>{tr(k.t1 === 'rel.recharger' ? 'rel.confirmerApp' : k.t1)}</span> : null}
           </div>

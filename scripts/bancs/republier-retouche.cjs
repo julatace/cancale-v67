@@ -5,7 +5,7 @@ const { decouvrirGestes } = require('./_gestes-rangee.cjs');
 //  « on doit pouvoir faire et voir en temps réel », « le curseur doit bouger centimètre par centimètre, pas d'un coup »,
 //  « le filigrane baisse la qualité ». La vraie app construite (dist/), données et photos INVENTÉES, AUCUNE extension.
 //  Photos servies d'un AUTRE domaine, avec puis SANS en-tête CORS. 390 tactile et 1512, clair et sombre.
-//    W1 le GRAND aperçu « Après » : ≥ 240 px de large, sa photo chargée et visible (avec et sans CORS) ;
+//    W1 le GRAND aperçu « Après » (l'éditeur plein écran depuis le 17 déc.) : ≥ 240 px de large, sa photo chargée et visible (avec et sans CORS) ;
 //    W2 un seul « Pourquoi ? » à l'étape Photos, retouche ouverte ;
 //    W3 temps réel : pendant le glisser, la valeur et l'aperçu suivent pas à pas (≥ 8 valeurs), la préparation ne se
 //       relance PAS ; au relâché, le réglage s'écrit (la préparation repart) ; redresser au dixième de degré ;
@@ -242,27 +242,28 @@ const prepFinie = (pg, F, ms = 120000) => attendre(pg, (f) => { const p = docume
         if (!F) { await pg.screenshot({ path: cap('erreur') }); throw new Error('feuille absente'); }
         await prepFinie(pg, F);
         await pg.waitForTimeout(1800);   // la pose, puis l'envoi seul
-        // La retouche, ouverte.
-        await clic(pg, `${F} [data-main-reglages] > summary`); await pg.waitForTimeout(500);
-        await pg.$eval(`${F} [data-rg-avant-apres]`, (x) => x.scrollIntoView({ block: 'start' })).catch(() => {});
-        await pg.waitForTimeout(600);
-        const ap = await pg.evaluate((f) => {
-          const z = document.querySelector(`${f} [data-rg-avant-apres]`); if (!z) return null;
-          const r = z.getBoundingClientRect();
-          const imgs = [...z.querySelectorAll('img')];
-          const apres = imgs.find((x) => !x.closest('[aria-hidden="true"]')) || imgs[imgs.length - 1];
-          const ra = apres ? apres.getBoundingClientRect() : null;
-          return { larg: Math.round(r.width), haut: Math.round(r.height), img: !!apres, charge: !!(apres && apres.complete && apres.naturalWidth > 0), largImg: ra ? Math.round(ra.width) : 0,
-            visible: !!(apres && getComputedStyle(apres.closest('span') || apres).opacity !== '0') };
-        }, F);
-        dit(ap && ap.larg >= 240 && ap.largImg >= 240 && ap.charge && ap.visible, `W1 ${T} le GRAND aperçu « Après » montre la photo (≥ 240 px, chargée, visible)`, ap);
+        // (18 déc., écran simple) envoyées seules ⇒ pas 2 : la rangée « Photos enregistrées » rouvre ses photos (retouche comprise)
+        if (await pg.$(`${F} [data-rgs-voir-photos="0"]`)) { await clic(pg, `${F} [data-rgs-voir-photos="0"]`); await pg.waitForTimeout(400); }
+        // W2 un seul « Pourquoi ? » à l'étape Photos (la carte photo à sa place).
         const pq = await pg.evaluate((f) => { const sec = document.querySelector(`${f} [data-main-section="photos"]`); if (!sec) return -1; const w = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT); const vus = new Set(); let n;
           while ((n = w.nextNode())) { if (/Pourquoi/.test(n.nodeValue) && n.parentElement && n.parentElement.getBoundingClientRect().height > 0 && !n.parentElement.closest('[hidden], details:not([open]) > :not(summary)')) vus.add(n.parentElement); } return vus.size; }, F);
         dit(pq === 1, `W2 ${T} un seul « Pourquoi ? » à l'étape Photos`, pq);
+        // (17 déc., republier-simple) la retouche vit dans l'éditeur plein écran : « Modifier » sur la carte photo.
+        await pg.$eval(`${F} [data-rsp]`, (x) => x.scrollIntoView({ block: 'center' })).catch(() => {});
+        await clic(pg, `${F} [data-rsp-modifier]`);
+        await attendre(pg, () => (document.querySelector('[data-ed] [data-ed-photo]') ? 1 : null), 15000);
+        await pg.waitForTimeout(600);
+        const ap = await pg.evaluate(() => {
+          const z = document.querySelector('[data-ed-cadre]'); if (!z) return null;
+          const r = z.getBoundingClientRect(); const im = z.querySelector('[data-ed-photo]'); const ra = im ? im.getBoundingClientRect() : null;
+          return { larg: Math.round(r.width), haut: Math.round(r.height), charge: !!(im && im.complete && im.naturalWidth > 0), largImg: ra ? Math.round(ra.width) : 0, visible: !!(im && getComputedStyle(im).opacity !== '0' && getComputedStyle(im).visibility !== 'hidden') };
+        });
+        dit(ap && ap.larg >= 240 && ap.largImg >= 240 && ap.charge && ap.visible, `W1 ${T} le GRAND aperçu « Après » montre la photo (≥ 240 px, chargée, visible)`, ap);
         await pg.screenshot({ path: cap('1-retouche') });
-        // W3 le glisser : redresser, pas à pas, la souris tenue.
-        const pas = await pg.$eval(`${F} [data-main-reglage="rot"]`, (x) => Number(x.step)).catch(() => null);
-        const zone = await pg.$eval(`${F} [data-rg-curseur="rot"] .rg2-zone`, (x) => { x.scrollIntoView({ block: 'center' }); const r = x.getBoundingClientRect(); return { x: r.left, y: r.top + r.height / 2, w: r.width }; }).catch(() => null);
+        // W3 le glisser : redresser (Recadrer), pas à pas, la souris tenue sur la règle.
+        await clic(pg, '[data-ed-mode="recadrer"]'); await pg.waitForTimeout(250);
+        const pas = await pg.$eval('[data-ed-curseur="rot"]', (x) => Number(x.step)).catch(() => null);
+        const zone = await pg.$eval('[data-ed-regle="rot"]', (x) => { const r = x.getBoundingClientRect(); return { x: r.left, y: r.top + r.height / 2, w: r.width }; }).catch(() => null);
         const vals = new Set(); const transf = new Set(); let prepPendant = 'pret';
         if (zone) {
           await pg.waitForTimeout(300);
@@ -271,24 +272,27 @@ const prepFinie = (pg, F, ms = 120000) => attendre(pg, (f) => { const p = docume
           for (let k = 1; k <= 24; k++) {
             await pg.mouse.move(x0 + k * (zone.w / 2 - 18) / 24, zone.y);
             await pg.waitForTimeout(40);
-            const v = await pg.evaluate((f) => ({ v: (document.querySelector(`${f} [data-rg-valeur="rot"]`) || {}).textContent, t: (([...document.querySelectorAll(`${f} [data-rg-avant-apres] img`)].find((x) => !x.closest('[aria-hidden="true"]')) || {}).style || {}).transform,
+            const v = await pg.evaluate((f) => ({ v: (document.querySelector('[data-ed-curseur="rot"]') || { getAttribute: () => '' }).getAttribute('aria-valuetext'), t: ((document.querySelector('[data-ed-photo]') || {}).style || {}).transform,
               p: (document.querySelector(`${f} [data-rgm-prep]`) || { getAttribute: () => 'absent' }).getAttribute('data-rgm-prep') }), F);
             vals.add(v.v); transf.add(v.t); if (v.p !== 'pret') prepPendant = v.p;
           }
           await pg.screenshot({ path: cap('2-glisse') });
           await pg.mouse.up();
         }
-        const apresRelache = await attendre(pg, (f) => { const p = document.querySelector(`${f} [data-rgm-prep]`); return p && p.getAttribute('data-rgm-prep') !== 'pret' ? p.getAttribute('data-rgm-prep') : null; }, 4000, F);
-        const final = await pg.$eval(`${F} [data-rg-valeur="rot"]`, (x) => x.textContent).catch(() => '');
-        dit(pas !== null && pas <= 0.1 && vals.size >= 8 && transf.size >= 8 && prepPendant === 'pret' && !!apresRelache && /^\+\d+(,\d)?°$/.test(final),
-          `W3 ${T} temps réel : ${vals.size} valeurs pendant le glisser, l'aperçu suit, la préparation attend le relâché, au dixième (« ${final} »)`, { pas, valeurs: vals.size, apercus: transf.size, prepPendant, apresRelache });
-        // W4 maintenir l'aperçu ⇒ l'avant.
-        const zAp = await pg.$eval(`${F} [data-rg-avant-apres]`, (x) => { x.scrollIntoView({ block: 'center' }); const r = x.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }).catch(() => null);
+        const final = await pg.$eval('[data-ed-curseur="rot"]', (x) => x.getAttribute('aria-valuetext')).catch(() => '');
+        // W4 maintenir la photo ⇒ l'origine ; relâcher ⇒ la retouche (aucune visionneuse).
+        const zAp = await pg.$eval('[data-ed-cadre]', (x) => { const r = x.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }).catch(() => null);
         let vue = null;
-        if (zAp) { await pg.waitForTimeout(200); await pg.mouse.move(zAp.x, zAp.y); await pg.mouse.down(); await pg.waitForTimeout(250); vue = await pg.$eval(`${F} [data-rg-avant-apres]`, (x) => x.getAttribute('data-rg-vue')).catch(() => null); await pg.screenshot({ path: cap('3-avant') }); await pg.mouse.up(); }
-        const vue2 = await pg.$eval(`${F} [data-rg-avant-apres]`, (x) => x.getAttribute('data-rg-vue')).catch(() => null);
+        if (zAp) { await pg.mouse.move(zAp.x, zAp.y); await pg.mouse.down(); await pg.waitForTimeout(250); vue = await pg.$eval('[data-ed-cadre]', (x) => x.getAttribute('data-ed-vue')).catch(() => null); await pg.screenshot({ path: cap('3-avant') }); await pg.mouse.up(); }
+        await pg.waitForTimeout(150);
+        const vue2 = await pg.$eval('[data-ed-cadre]', (x) => x.getAttribute('data-ed-vue')).catch(() => null);
         const visionneuse = await pg.evaluate(() => /^\s*1\/6\s*$/m.test(document.body.innerText) || !!document.querySelector('[data-visionneuse], .vrm-visionneuse, [data-photo-plein]'));
         dit(vue === 'avant' && vue2 === 'apres' && !visionneuse, `W4 ${T} maintenir l'aperçu montre l'avant, relâcher revient à l'après (sans ouvrir la visionneuse)`, { vue, vue2, visionneuse });
+        // « OK » : le réglage s'écrit, la préparation repart (jamais pendant le glisser).
+        await clic(pg, '[data-ed-ok]');
+        const apresRelache = await attendre(pg, (f) => { const p = document.querySelector(`${f} [data-rgm-prep]`); return p && p.getAttribute('data-rgm-prep') !== 'pret' ? p.getAttribute('data-rgm-prep') : null; }, 4000, F);
+        dit(pas !== null && pas <= 0.1 && vals.size >= 8 && transf.size >= 8 && prepPendant === 'pret' && !!apresRelache && /^\+\d+(,\d)?°$/.test(final),
+          `W3 ${T} temps réel : ${vals.size} valeurs pendant le glisser, l'aperçu suit, la préparation attend « OK », au dixième (« ${final} »)`, { pas, valeurs: vals.size, apercus: transf.size, prepPendant, apresRelache });
         // W5 la qualité : les JPEG produits, à la résolution de l'original.
         await prepFinie(pg, F);
         const dims = await pg.evaluate(async (f) => { const l = [...document.querySelectorAll(`${f} [data-rgm-photo-produite]`)].filter((x) => /^blob:/.test(x.src)); const out = [];
@@ -315,13 +319,17 @@ const prepFinie = (pg, F, ms = 120000) => attendre(pg, (f) => { const p = docume
             dit(parts.length === 1 && parts[0].noms.length === 14 && !/ à 10\b/.test(lib) && !lots, `W6 ${T} 14 photos : UN partage de 14 (« ${lib.trim()} »)`, { parts: parts.map((p) => p.noms.length), lib });
           }
         }
-        // W8 (après W6 : la feuille ouverte, celle des 14 au téléphone) le pied : « Retour », « Passer » et le geste ne se chevauchent jamais (étape Supprimer, les trois présents).
-        await pg.$eval(`${FQ || F} [data-main-aller="supprimer"]`, (x) => x.click()).catch(() => {}); await pg.waitForTimeout(500);
+        // W8 (après W6 : la feuille ouverte, celle des 14 au téléphone) le pied : rien ne se chevauche ni ne sort. (18 déc., écran
+        // simple) Retiré : « Retour » et « Passer » (plus de navigation entre étapes) — le pied du pas 2 porte SON geste
+        // (« Ouvrir sur Vinted ») ; le pied le plus chargé (une série au pas 3 : « Article suivant » + « Ouvrir Vinted ») est jugé
+        // par republier-main-file (F13). Ses photos refermées, au pas où il est.
+        if (await pg.$(`${FQ || F} [data-rgs-voir-photos="1"]`)) { await clic(pg, `${FQ || F} [data-rgs-voir-photos="1"]`); await pg.waitForTimeout(400); }
+        await pg.waitForTimeout(500);
         const pied = await pg.evaluate((f) => { const p = document.querySelector(`${f} [data-rg-pied]`); if (!p) return null;
-          const r = [...p.querySelectorAll('button')].filter((x) => x.getBoundingClientRect().width > 0).map((x) => { const b = x.getBoundingClientRect(); return { g: Math.round(b.left), d: Math.round(b.right), t: (x.textContent || '').trim().slice(0, 24), lib: x.querySelector('.n-bouton-libelle') ? x.querySelector('.n-bouton-libelle').scrollWidth > x.querySelector('.n-bouton-libelle').clientWidth + 1 : false }; });
+          const r = [...p.querySelectorAll('button, a')].filter((x) => x.getBoundingClientRect().width > 0).map((x) => { const b = x.getBoundingClientRect(); return { g: Math.round(b.left), d: Math.round(b.right), t: (x.textContent || '').trim().slice(0, 24), lib: x.querySelector('.n-bouton-libelle') ? x.querySelector('.n-bouton-libelle').scrollWidth > x.querySelector('.n-bouton-libelle').clientWidth + 1 : false }; });
           const chev = r.some((a, i) => r.some((b, j) => j > i && a.d > b.g - 4 && b.d > a.g - 4)); return { r, chev, pr: Math.round(p.getBoundingClientRect().right) }; }, FQ || F);
         await pg.screenshot({ path: cap('5-pied') });
-        dit(pied && pied.r.length >= 2 && !pied.chev && pied.r.every((x) => x.d <= pied.pr), `W8 ${T} le pied : rien ne se chevauche ni ne sort`, pied);
+        dit(pied && pied.r.length >= 1 && !pied.chev && pied.r.every((x) => x.d <= pied.pr && !x.lib), `W8 ${T} le pied : rien ne se chevauche ni ne sort, aucun libellé coupé`, pied);
         dit(!errs.length, `W7 ${T} aucune erreur de page`, errs.slice(0, 3));
       } catch (e) { dit(false, `${T} le parcours se joue`, e.message); await pg.screenshot({ path: cap('erreur') }).catch(() => {}); }
       finally { await ctx.close(); }

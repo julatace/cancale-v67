@@ -43,6 +43,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { cx, mouvementReduit } from './outils.js';
 import { Glyphe } from './icones.jsx';
+import { Interrupteur } from './Interrupteur.jsx';
 
 // `image` (ajout du 19 nov.) : un nœud qui dessine la photo lui-même (l'app passe sa <PhotoVinted> : sans référent,
 // relais de l'extension quand l'adresse Vinted a expiré) ; il remplit le cadre, la photo absente reste l'icône.
@@ -78,20 +79,9 @@ export function Vignette({ src = '', alt = '', taille = 56, icone = null, image:
   );
 }
 
-export function Interrupteur({ actif = false, onChange, libelle = '', indisponible = false, attrs = null }) {
-  return (
-    <input
-      type="checkbox"
-      role="switch"
-      className="n-interrupteur"
-      checked={!!actif}
-      aria-label={libelle || undefined}
-      aria-disabled={indisponible ? 'true' : undefined}
-      onChange={(e) => { if (indisponible) return; if (onChange) onChange(e.target.checked); }}
-      {...(attrs || {})}
-    />
-  );
-}
+// (17 déc., finitions) L'interrupteur est UN composant partagé : src/natif/Interrupteur.jsx (même API : actif, onChange, libelle,
+// indisponible, attrs ; une case `role="switch"` comme avant).
+export { Interrupteur };
 
 // Une seule rangée ouverte à la fois, dans toute la page.
 let _fermerOuverte = null;

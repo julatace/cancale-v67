@@ -69,6 +69,32 @@ export function annonceLue(it) {
   };
 }
 
+// (18 déc., republier-main-propre) LA RÈGLE DE SUGGESTION, une seule pour VRM : « Annonces disparues → Republiée ? » ET
+// « Republier à la main → C'est celle-ci » (src/annoncesActions.js `candidatsNouvelle`) la lisent ici. Rend la raison qui
+// ÉCARTE `x` de l'annonce `anc` ('marque' | 'taille' | 'modele'), ou null : marque DIFFÉRENTE (connues des deux côtés) ⇒
+// jamais ; taille différente ⇒ jamais ; aucun mot de modèle commun ⇒ jamais (§5). `motsAnc` : déjà calculés (facultatif).
+export function ecartParRessemblance(anc, x, motsAnc = null) {
+  const a = anc && typeof anc === 'object' ? anc : {}, y = x && typeof x === 'object' ? x : {};
+  if (differentSiConnus(a.marque, y.marque)) return 'marque';
+  if (differentSiConnus(a.taille, y.taille)) return 'taille';
+  const ma = motsAnc instanceof Set ? motsAnc : motsModele(a.titre, a.marque);
+  const mx = motsModele(y.titre, y.marque || a.marque);
+  if (![...mx].some((w) => ma.has(w))) return 'modele';
+  return null;
+}
+// Ce qui RAPPROCHE deux annonces (pour les RANGER, jamais pour choisir) : titre, marque, taille, prix, catégorie, nb de photos.
+export function pointsProches(anc, x) {
+  const a = anc && typeof anc === 'object' ? anc : {}, y = x && typeof x === 'object' ? x : {};
+  const proche = [];
+  if (memeTexte(a.titre, y.titre)) proche.push('titre');
+  if (normaliser(a.marque) && memeTexte(a.marque, y.marque)) proche.push('marque');
+  if (normaliser(a.taille) && memeTexte(a.taille, y.taille)) proche.push('taille');
+  if (a.prix != null && y.prix != null && Math.abs(Number(a.prix) - Number(y.prix)) < 0.005) proche.push('prix');
+  if (a.categorie && y.categorie && String(a.categorie) === String(y.categorie)) proche.push('categorie');
+  if (Number(a.nPhotos) > 0 && y.nPhotos === Number(a.nPhotos)) proche.push('photos');
+  return proche;
+}
+
 // `disparue`   : l'événement { a: ancienId, compte: uid, t, av }
 // `ancienne`   : ce que VRM sait de l'ancienne (son coffre et sa fiche) { titre, marque, taille, prix, categorie, nPhotos, photos[] }
 // `dressing`   : les annonces lues du MÊME compte (forme rangée) — en ligne, masquées (« en vérification ») comprises
@@ -104,18 +130,9 @@ export function republieeCandidates({ disparue, ancienne, dressing, recrees, ref
       const autre = rec[x.id]; if (autre && String(autre) !== a) continue;                         // la remplaçante PROUVÉE d'une autre
       const f = nums[x.id]; if (f && f.recreeDe && String(f.recreeDe) !== a) continue;
       if (!x.cree || x.cree < av - AVANT_MS || x.cree > t + APRES_MS) continue;                     // hors de la fenêtre (ou date inconnue)
-      if (differentSiConnus(anc.marque, x.marque)) continue;                                          // marque différente ⇒ jamais
-      if (differentSiConnus(anc.taille, x.taille)) continue;                                          // taille différente ⇒ jamais
-      const mx = motsModele(x.titre, x.marque || anc.marque);
-      if (![...mx].some((w) => motsAnc.has(w))) continue;                                             // aucun mot de modèle commun
+      if (ecartParRessemblance(anc, x, motsAnc)) continue;                                          // marque / taille / modèle
     }
-    const proche = [];
-    if (memeTexte(anc.titre, x.titre)) proche.push('titre');
-    if (normaliser(anc.marque) && memeTexte(anc.marque, x.marque)) proche.push('marque');
-    if (normaliser(anc.taille) && memeTexte(anc.taille, x.taille)) proche.push('taille');
-    if (anc.prix != null && x.prix != null && Math.abs(Number(anc.prix) - x.prix) < 0.005) proche.push('prix');
-    if (anc.categorie && x.categorie && String(anc.categorie) === x.categorie) proche.push('categorie');
-    if (Number(anc.nPhotos) > 0 && x.nPhotos === Number(anc.nPhotos)) proche.push('photos');
+    const proche = pointsProches(anc, x);
     out.push({ id: x.id, sure, proche, annonce: x });
   }
   out.sort((p, q) => (q.sure - p.sure) || (q.proche.length - p.proche.length) || ((p.annonce.cree || 0) - (q.annonce.cree || 0)) || (p.id < q.id ? -1 : 1));

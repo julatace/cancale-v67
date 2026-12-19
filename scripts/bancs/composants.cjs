@@ -329,7 +329,7 @@ const feuilleOuverte = (pg) => pg.evaluate(() => !!document.querySelector('[data
     dit(estRouge(m.nu.doublon && m.nu.doublon.fond) && !['normal', 'petit', 'grand', 'verifier'].some((k) => estRouge(m.nu[k] && m.nu[k].fond)), `${T} Numero : le rouge pour le doublon SEUL`);
     dit(!m.nu.vide && m.nu.normal && m.nu.normal.texte.replace(/\s/g, '') === 'N°124' && /tabular-nums/.test(m.nu.normal.num) && m.nu.normal.rayon === '6px', `${T} Numero : « N°124 », chiffres alignés, rayon 6, un N° absent ne s'écrit pas`, JSON.stringify(m.nu.normal));
     // EtatPanne
-    dit(m.ep.bouton && m.ep.bouton.boutons === 1 && /pas su pour l’instant/.test(m.ep.bouton.texte) && /Réessayer/.test(m.ep.bouton.texte) && m.ep.bouton.bouton.h >= (tel ? 44 : 32) - 0.5, `${T} EtatPanne : la phrase, la raison, UN bouton « Réessayer »`, JSON.stringify(m.ep.bouton));
+    dit(m.ep.bouton && m.ep.bouton.boutons === 1 && /chargement impossible/.test(m.ep.bouton.texte) && /Réessayer/.test(m.ep.bouton.texte) && m.ep.bouton.bouton.h >= (tel ? 44 : 32) - 0.5, `${T} EtatPanne : la phrase, la raison, UN bouton « Réessayer »`, JSON.stringify(m.ep.bouton));
     dit(m.ep.sans && m.ep.sans.boutons === 0 && /Comptes liés/.test(m.ep.sans.texte), `${T} EtatPanne sans relecture : aucun bouton, la raison dit le geste`);
     // (6 nov., finition) L'espace avant la devise est INSÉCABLE (U+00A0), les milliers à l'espace fine (U+202F) : jugé au caractère près.
     dit(m.montants === '65\u00a0€ · 249,50\u00a0€ · 1\u202f234,50\u00a0€ · — · 12,50\u00a0GBP', `${T} montant() : « ${m.montants} » (insécable avant la devise)`);
@@ -344,7 +344,7 @@ const feuilleOuverte = (pg) => pg.evaluate(() => !!document.querySelector('[data
     const pendant = await pg.evaluate(() => { const b = document.querySelector('[data-ep="bouton"] button'); return { t: b.innerText, d: b.disabled }; });
     await pg.evaluate(() => window.__relire && window.__relire()); await pg.waitForTimeout(50);
     const apres = await pg.evaluate(() => { const b = document.querySelector('[data-ep="bouton"] button'); return { t: b.innerText, d: b.disabled }; });
-    dit(/Lecture en cours/.test(pendant.t) && pendant.d && apres.t === 'Réessayer' && !apres.d, `${T} EtatPanne : « Lecture en cours… » pendant la relecture, puis « Réessayer »`, JSON.stringify([pendant, apres]));
+    dit(/Chargement…/.test(pendant.t) && pendant.d && apres.t === 'Réessayer' && !apres.d, `${T} EtatPanne : « Lecture en cours… » pendant la relecture, puis « Réessayer »`, JSON.stringify([pendant, apres]));
 
     // ── La feuille ───────────────────────────────────────────────────────────
     await pg.evaluate(() => window.scrollTo(0, 0));

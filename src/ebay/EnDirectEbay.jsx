@@ -45,6 +45,19 @@ export function retraitTexte(r) {
   return p.join(', ');
 }
 
+// (18 déc., lot ebay-direct-defaut) Allumé PAR DÉFAUT par le serveur tant que le vendeur n'a pas choisi : la ligne dit
+// « VRM l'allume dans l'heure » (personne n'a choisi), « nouvel essai » (le dernier a raté), « Allumé par VRM » (PUR, banc).
+export function sousDirect(etat, l) {
+  const auto = l && l.choix !== 'vendeur';
+  if (etat === 'actif') return l && l.choix === 'auto' ? tr('edirect.auto') : tr('edirect.actif');
+  if (etat === 'eteint') {
+    if (l && l.partiel) return tr('edirect.partiel');
+    if (auto && l.pret === true) return l.essai ? tr('edirect.essai') : tr('edirect.bientot');
+    return tr('edirect.eteint');
+  }
+  return '';
+}
+
 export default function EnDirectEbay({ compte = 'principal', pseudo = '', plusieurs = false, headers }) {
   const corpsCompte = compte && compte !== 'principal' ? { compte } : {};
   const [lu, setLu] = useState(undefined);
@@ -77,15 +90,15 @@ export default function EnDirectEbay({ compte = 'principal', pseudo = '', plusie
     panne: tr('edirect.panne'),
     indispo: tr('edirect.indispo'),
     inconnu: tr('edirect.inconnu'),
-    actif: tr('edirect.actif'),
-    eteint: lu && lu.partiel ? tr('edirect.partiel') : tr('edirect.eteint'),
+    actif: sousDirect('actif', lu),
+    eteint: sousDirect('eteint', lu),
   }[etat];
   const reglable = etat === 'actif' || etat === 'eteint';
   // (11 déc., coordinateur — « absolument tout parfait ») pas servi par le serveur (clé de signature absente) : AUCUN groupe,
   // jamais un interrupteur qui ne fait rien. Une marque cachée reste pour les bancs.
   if (etat === 'indispo') return <span hidden data-edirect="indispo" data-edirect-compte={compte}/>;
   return (
-    <div className="edirect" data-edirect={etat} data-edirect-compte={compte}>
+    <div className="edirect" data-edirect={etat} data-edirect-compte={compte} data-edirect-choix={(lu && lu.choix) || ''}>
       <Groupe titre={titre}>
         <Rangee titre={tr('edirect.lib')} sousTitre={sous}
           indisponible={!reglable || envoi} raison={!reglable ? sous : envoi ? tr('edirect.envoi') : ''}

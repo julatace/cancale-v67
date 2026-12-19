@@ -1,3 +1,4 @@
+import { localeCourante } from './i18n/index.js';
 // ════════════════════════════════════════════════════════════════════════════
 //  LA PRÉVISION DU MOIS (11 nov., lot agent2-argent-parrainage — validé par Julien)
 //  « À ce rythme, tu finiras novembre vers 1 900 € de ventes (sur 18 jours lus) ».
@@ -163,7 +164,7 @@ export function beneficePrevu(releve, de, a, v) {
 }
 
 // « 1 900 € » (centimes ronds) ; null ⇒ « — ».
-export const eurosRonds = (c) => (c == null || !Number.isFinite(c) ? '—' : `${Math.round(c / 100).toLocaleString('fr-FR')} €`);
+export const eurosRonds = (c) => (c == null || !Number.isFinite(c) ? '—' : `${Math.round(c / 100).toLocaleString(localeCourante())} €`);
 
 // Ce que les écrans écrivent (une seule source pour Ma journée et Statistiques).
 export function textePrevision(P) {

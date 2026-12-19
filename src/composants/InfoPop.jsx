@@ -23,6 +23,7 @@
 import React from 'react';
 import { SheetShell as SheetShellBase } from './SheetShell.jsx';
 import './info-pop.css';
+import { tr } from '../i18n/index.js';
 
 function IconeInfo() {
   return (
@@ -70,7 +71,7 @@ export function InfoPop({ resume, puces, phrase, titre, sousTitre, ton = 'neutre
         <Feuille onClose={fermer} titre={titre} sousTitre={sousTitre} z={10400} maxWidth={maxWidth} data-popup-corps={nom}>
           <div className="vrm-pop-corps">
             {phrase ? <p className="vrm-pop-phrase" data-popup-phrase="">{phrase}</p> : null}
-            {phrase ? <details className="vrm-pop-pourquoi" data-popup-pourquoi=""><summary>Pourquoi ?</summary><div className="vrm-pop-detail">{children}</div></details> : children}
+            {phrase ? <details className="vrm-pop-pourquoi" data-popup-pourquoi=""><summary>{tr('fin17.pourquoi')}</summary><div className="vrm-pop-detail">{children}</div></details> : children}
           </div>
         </Feuille>
       )}

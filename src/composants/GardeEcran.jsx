@@ -33,7 +33,7 @@ import { noterPlantage } from '../plantages.js';
 // (15 nov., ouverture) Un MORCEAU introuvable (ancienne version, pas de réseau) n'est pas un écran qui a un
 // souci : « Mettre à jour VRM », un bouton (src/composants/MettreAJourVRM.jsx, src/chargementSur.js).
 import { estErreurMorceau } from '../chargementSur.js';
-import MettreAJourVRM from './MettreAJourVRM.jsx';
+import MettreAJourVRM, { useCarteUnique } from './MettreAJourVRM.jsx';
 import { BoutonBase } from './Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 
 const versionBuild = () => (typeof __BUILD__ !== 'undefined' ? String(__BUILD__) : '');
@@ -46,6 +46,17 @@ export function plantageDeBancDemande(nom) {
   } catch (_) { return false; }
 }
 function PlanteurDeBanc({ nom }) { throw new Error(`plantage de banc : ${nom}`); }
+
+// La carte « Cet écran ne s'est pas chargé » d'un garde-fou : dessinée seulement par le PREMIER garde-fou qui la demande
+// (src/composants/MettreAJourVRM.jsx `useCarteUnique`) ; les autres ne rendent rien (ni place, ni voile plein écran).
+function CarteMorceau({ nom, feuille, err }) {
+  const moi = useCarteUnique(false);
+  if (!moi) return <span hidden data-garde-morceau-tu={String(nom || '')}/>;
+  const maj = <MettreAJourVRM err={err}/>;
+  if (!feuille) return <div className="vrm-garde-ecran-hote" data-garde-morceau={String(nom || '')}>{maj}</div>;
+  try { if (typeof document !== 'undefined' && document.body) return createPortal(<div className="vrm-garde-feuille" data-garde-morceau={String(nom || '')}>{maj}</div>, document.querySelector('.vrm-app-shell') || document.body); } catch (_) {}
+  return maj;
+}
 
 export class GardeEcran extends React.Component {
   constructor(props) {
@@ -65,12 +76,8 @@ export class GardeEcran extends React.Component {
     const { nom, feuille, onFermer, children } = this.props;
     if (!this.state.err) return plantageDeBancDemande(nom) ? <PlanteurDeBanc nom={nom}/> : (children === undefined ? null : children);
     const msg = String((this.state.err && this.state.err.message) || this.state.err).slice(0, 400);
-    if (estErreurMorceau(this.state.err)) {
-      const maj = <MettreAJourVRM err={this.state.err}/>;
-      if (!feuille) return <div className="vrm-garde-ecran-hote" data-garde-morceau={String(nom || '')}>{maj}</div>;
-      try { if (typeof document !== 'undefined' && document.body) return createPortal(<div className="vrm-garde-feuille" data-garde-morceau={String(nom || '')}>{maj}</div>, document.querySelector('.vrm-app-shell') || document.body); } catch (_) {}
-      return maj;
-    }
+    // (17 déc., urgence-ecran) UNE carte par page, quel que soit le nombre de morceaux ratés (`CarteMorceau`).
+    if (estErreurMorceau(this.state.err)) return <CarteMorceau nom={nom} feuille={feuille} err={this.state.err}/>;
     const carte = (
       <div role="alert" className="vrm-etat-panne vrm-garde-ecran" data-garde-ecran={String(nom || '')}>
         <div className="vrm-etat-panne-texte">

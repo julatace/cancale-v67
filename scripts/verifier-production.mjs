@@ -137,6 +137,8 @@ controle('/api/sante', () => {
     const pannes = ['base', 'emails', 'notifications'].filter((k) => j.etat[k] === 'panne');
     if (pannes.length) return `la page /etat affiche une panne : ${pannes.join(', ')}`;
   }
+  // (18 déc., revue de lancement n°5) « Sans carte bancaire » sur la page alors que l'accès est coupé (ou l'inverse).
+  if (j.vitrine && j.vitrine.etat === 'diverge') return `page publique et accès en désaccord : la base dit « ${j.vitrine.base} », la page dit « ${j.vitrine.vitrine} » (ACCES_OFFERT, src/accueil-reglages.js, contre vrm_reglages.abonnement_obligatoire)`;
   return true;
 });
 controle('confidentialité fermée sans session', () => {

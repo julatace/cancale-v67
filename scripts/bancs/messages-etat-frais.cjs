@@ -130,8 +130,16 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
 const attendreQue = async (pg, f, arg, ms = 40000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await pg.evaluate(f, arg).catch(() => null); if (v) return v; await attendre(300); } return null; };
 
 async function ouvrirFil(pg, conv) {
-  await pg.evaluate((c) => { window.__t.clic = Math.round(performance.now()); window.__t.apercu = null; window.__t.bulle = null; window.__t.marge = null; const b = [...document.querySelectorAll('[data-fils-tous] button[data-fil]')].find((x) => x.getAttribute('data-fil').endsWith(':' + c)); if (b) b.click(); }, conv);
-  return attendreQue(pg, () => document.querySelector('.vrm-chat-panel .vrm-chat-history .vrm-bulle') ? true : null, null, 20000);
+  // (19 déc., train) Sous une CI chargée, la liste pouvait ne pas être encore là au moment du toucher (rien n'était touché, le fil
+  // restait vide 20 s). On attend LA rangée de CETTE conversation (un état, jamais un délai fixe, §6.5), et un second toucher au
+  // plus si le fil ne s'est pas ouvert. La règle jugée ensuite est la même.
+  await attendreQue(pg, (c) => [...document.querySelectorAll('[data-fils-tous] button[data-fil]')].some((x) => x.getAttribute('data-fil').endsWith(':' + c)) ? true : null, conv);
+  for (let essai = 0; essai < 2; essai++) {
+    await pg.evaluate((c) => { window.__t.clic = Math.round(performance.now()); window.__t.apercu = null; window.__t.bulle = null; window.__t.marge = null; const b = [...document.querySelectorAll('[data-fils-tous] button[data-fil]')].find((x) => x.getAttribute('data-fil').endsWith(':' + c)); if (b) b.click(); }, conv);
+    const ok = await attendreQue(pg, () => document.querySelector('.vrm-chat-panel .vrm-chat-history .vrm-bulle') ? true : null, null, 20000);
+    if (ok) return ok;
+  }
+  return null;
 }
 
 

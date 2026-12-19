@@ -3,10 +3,11 @@
 // le savent déjà), chaque langue écrite dans sa langue. Le choix est rangé sur l'appareil
 // (`vrm_langue`) ; une fois connecté, Paramètres → Langue le synchronise sur le compte.
 import React from 'react';
-import { LANGUES, NOMS_LANGUES, choisirLangue, tr } from './index.js';
+import { LANGUES, NOMS_LANGUES, choisirLangue, tr, choixLangueOuvert } from './index.js';
 import { useLangue } from './react.js';
 export default function ChoixLangue({ className = '', style }) {
   const l = useLangue();
+  if (!choixLangueOuvert()) return null;   // (18 déc., B6) français seul au lancement : le sélecteur est caché
   return (
     <label className={className} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, ...style }} data-choix-langue={l}>
       <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{tr('reglages.langue.lib')}</span>

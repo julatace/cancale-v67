@@ -1,3 +1,4 @@
+import { localeCourante } from './i18n/index.js';
 // ═══════════════════════════════════════════════════════════════════════════
 // LA JAUGE DU PLAFOND ET LE JOURNAL « CE QUE VRM A FAIT » (10 nov., lot G, ext. 5.337)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -92,7 +93,7 @@ export function jaugeDuCompte(rows, uid, maintenant = Date.now()) {
 // L'heure de Paris (« 21 h 40 »), quel que soit le fuseau de l'appareil.
 export function heureFr(ms) {
   try {
-    const p = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms));
+    const p = new Intl.DateTimeFormat(localeCourante(), { timeZone: 'Europe/Paris', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms));
     const h = (p.find((x) => x.type === 'hour') || {}).value, m = (p.find((x) => x.type === 'minute') || {}).value;
     if (h != null && m != null) return `${Number(h)} h ${m}`;
   } catch (_) {}

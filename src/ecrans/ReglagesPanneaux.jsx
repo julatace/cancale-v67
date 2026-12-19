@@ -19,13 +19,13 @@ import { AUTH, Bouton, CLES_ECRITURE_NUMEROS, Icon, NUM_OK, SUPABASE_URL, Segmen
 // ⟦← App.jsx #1⟧
 // ⟦→ ecrans/Comptabilite.jsx #1⟧
 import ChoixPlateformes from '../ChoixPlateformes.jsx';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 
 // ⟦← App.jsx #2⟧   // (16 nov., lot ecrans-restes) le stock importé, montré
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : { ImportStockReglage } (était importé en statique)
 const ImportStockReglage = aLaDemande(() => import('../composants/ImportStock.jsx').then((m) => ({ default: m.ImportStockReglage })));
 // ⟦← App.jsx #3⟧
-const dateCorbeille = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+const dateCorbeille = (iso) => { try { return new Date(iso).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 // Paramètres → Corbeille : la plus récente en haut, la date, « Restaurer ».
 function CorbeilleSetting() {
   const [liste, setListe] = useStateCle(CLE_CORBEILLE, lireListeCorbeille);
@@ -37,18 +37,18 @@ function CorbeilleSetting() {
     purgerCorbeille().then((n) => { if (n) relire(); }).catch(() => {});
     return () => { if (typeof offNuage === 'function') offNuage(); window.removeEventListener('vrm:save', surSave); };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  if (!liste.length) return <div className="vrm-corbeille is-vide" data-corbeille="0"><Icon name="trash" size={22}/><p>La corbeille est vide.</p></div>;
+  if (!liste.length) return <div className="vrm-corbeille is-vide" data-corbeille="0"><Icon name="trash" size={22}/><p>{tr('rg17.corb.vide')}</p></div>;
   return (
     <div className="vrm-corbeille" data-corbeille={liste.length}>
-      <p className="vrm-corbeille-tete">Effacé pour de bon après 30 jours.</p>
+      <p className="vrm-corbeille-tete">{tr('rg17.corb.tete')}</p>
       <ul className="vrm-corbeille-liste">
         {liste.map((e) => { const j = joursRestants(e); return (
           <li key={e.id} className="vrm-corbeille-ligne" data-corbeille-ligne={e.id} data-corbeille-type={e.type} data-corbeille-num={e.numero || ''} data-corbeille-jours={j}>
             <span className="vrm-corbeille-quoi">
               <b>{e.numero ? `N°${e.numero} · ` : ''}{e.libelle || nomType(e.type)}</b>
-              <small>{nomType(e.type)} · supprimé le {dateCorbeille(e.at)} · {j > 1 ? `encore ${j} j` : 'dernier jour'}</small>
+              <small>{tr('rg17.corb.ligne', { type: nomType(e.type), date: dateCorbeille(e.at), reste: j > 1 ? tr('rg17.corb.encore', { j: String(j) }) : tr('rg17.corb.dernier') })}</small>
             </span>
-            <Bouton variante="secondaire" className="vrm-corbeille-restaurer" data-corbeille-restaurer={e.id} onClick={() => { if (restaurerCorbeille(e)) setListe((l) => l.filter((x) => x.id !== e.id)); }}>Restaurer</Bouton>
+            <Bouton variante="secondaire" className="vrm-corbeille-restaurer" data-corbeille-restaurer={e.id} onClick={() => { if (restaurerCorbeille(e)) setListe((l) => l.filter((x) => x.id !== e.id)); }}>{tr('rg17.corb.restaurer')}</Bouton>
           </li>); })}
       </ul>
     </div>);
@@ -96,8 +96,8 @@ const annulerRestauration = async (p) => {
   }
   return r;
 };
-const dateHeurePoint = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
-const euroPoint = (v) => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) ? `${n.toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €` : String(v); };
+const dateHeurePoint = (iso) => { try { return new Date(iso).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
+const euroPoint = (v) => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) ? `${n.toLocaleString(localeCourante(), { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €` : String(v); };
 // Ce qu'une ligne d'aperçu montre (maintenant → au moment choisi).
 const valeurAffichee = (cat, v) => {
   if (v === null || v === undefined || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length)) return '—';
@@ -237,33 +237,33 @@ function RevenirEnArriere() {
                 </li>))}
               {nConflits > 6 && !deplie._conflits && <li className="vrm-retour-plus"><Bouton variante="discret" taille="petit" onClick={() => setDeplie((d) => ({ ...d, _conflits: true }))}>Voir les {nConflits - 6} autres</Bouton></li>}
             </ul>
-            <Segmente label={tr('td.valeursPlusRecentes')} value={conflits || ''} onChange={setConflits} options={[{ v: 'garder', l: 'Les garder', data: { 'data-retour-conflits-choix': 'garder' } }, { v: 'remettre', l: 'Revenir quand même', data: { 'data-retour-conflits-choix': 'remettre' } }]}/>
+            <Segmente label={tr('td.valeursPlusRecentes')} value={conflits || ''} onChange={setConflits} options={[{ v: 'garder', l: tr('rg17.ret.garder'), data: { 'data-retour-conflits-choix': 'garder' } }, { v: 'remettre', l: tr('rg17.ret.remettre'), data: { 'data-retour-conflits-choix': 'remettre' } }]}/>
           </div>)}
         <div className="vrm-retour-actions">
-          <Bouton variante="primaire" icone="undo" data-retour-confirmer="" occupe={etat === 'envoi'} disabled={!ms || !ms.length} onClick={confirmer}>Revenir à ce moment</Bouton>
-          <Bouton variante="discret" onClick={fermer}>Retour</Bouton>
+          <Bouton variante="primaire" icone="undo" data-retour-confirmer="" occupe={etat === 'envoi'} disabled={!ms || !ms.length} onClick={confirmer}>{tr('rg17.ret.revenir')}</Bouton>
+          <Bouton variante="discret" onClick={fermer}>{tr('rg17.ret.retour')}</Bouton>
         </div>
-        {!ms && nConflits > 0 && <p className="vrm-retour-tete" data-retour-attend="">Réponds d’abord pour les valeurs plus récentes.</p>}
+        {!ms && nConflits > 0 && <p className="vrm-retour-tete" data-retour-attend="">{tr('rg17.ret.dAbord')}</p>}
       </div>);
   }
   // ── La liste des moments ──
   return (
     <div className="vrm-retour" data-retour-liste={rows === undefined ? 'en-cours' : rows === null ? 'pas-su' : points.length}>
-      <p className="vrm-retour-tete">Des points posés tout seuls : avant chaque action en série, avant chaque import, et une fois par jour. Gardés 30 jours, {MAX_POINTS_RESTAURATION} au plus. Les numéros de rangement ne reculent jamais.</p>
-      {rows === null && <p className="vrm-retour-tete" data-retour-pas-su="">La liste n’a pas pu être lue (la base n’a pas répondu). <button type="button" className="vrm-lien-action" onClick={relire}>Réessayer</button></p>}
-      {rows === undefined && <p className="vrm-retour-tete">Lecture des points…</p>}
-      {Array.isArray(rows) && !points.length && <p className="vrm-retour-tete" data-retour-vide="">Aucun point pour l’instant : le premier se pose aujourd’hui.</p>}
+      <p className="vrm-retour-tete">{tr('rg17.ret.tete', { max: String(MAX_POINTS_RESTAURATION) })}</p>
+      {rows === null && <p className="vrm-retour-tete" data-retour-pas-su="">{tr('rg17.ret.pasLu')} <button type="button" className="vrm-lien-action" onClick={relire}>{tr('rg17.reessayer')}</button></p>}
+      {rows === undefined && <p className="vrm-retour-tete">{tr('rg17.ret.lecture')}</p>}
+      {Array.isArray(rows) && !points.length && <p className="vrm-retour-tete" data-retour-vide="">{tr('rg17.ret.vide')}</p>}
       {points.length > 0 && <ul className="vrm-corbeille-liste">
         {points.map((p) => (
           <li key={p.slot} className="vrm-corbeille-ligne" data-retour-point={p.slot} data-retour-raison={p.raison}>
-            <div className="vrm-corbeille-quoi"><b>{dateHeurePoint(p.at)}</b><small>{RAISONS_POINT[p.raison] || 'Point'}{p.libelle ? ` · ${p.libelle}` : ''}{p.annulee ? ' · annulée' : ''}</small></div>
-            {p.annulable && !p.annulee && <Bouton variante="discret" className="vrm-corbeille-restaurer" data-retour-annuler={p.slot} disabled={etat !== ''} onClick={() => annuler(p)}>Annuler la restauration</Bouton>}
-            <Bouton variante="secondaire" className="vrm-corbeille-restaurer" data-retour-voir={p.slot} disabled={etat !== ''} onClick={() => ouvrirPoint(p)}>Voir</Bouton>
+            <div className="vrm-corbeille-quoi"><b>{dateHeurePoint(p.at)}</b><small>{RAISONS_POINT[p.raison] || tr('rg17.ret.point')}{p.libelle ? ` · ${p.libelle}` : ''}{p.annulee ? tr('rg17.ret.annulee') : ''}</small></div>
+            {p.annulable && !p.annulee && <Bouton variante="discret" className="vrm-corbeille-restaurer" data-retour-annuler={p.slot} disabled={etat !== ''} onClick={() => annuler(p)}>{tr('rg17.ret.annulerResto')}</Bouton>}
+            <Bouton variante="secondaire" className="vrm-corbeille-restaurer" data-retour-voir={p.slot} disabled={etat !== ''} onClick={() => ouvrirPoint(p)}>{tr('rg17.ret.voir')}</Bouton>
           </li>))}
       </ul>}
       <div className="vrm-retour-actions">
-        <Bouton variante="secondaire" icone="archive" data-retour-fichier="" onClick={ouvrirFichier}>Depuis une sauvegarde complète</Bouton>
-        <Bouton variante="discret" data-retour-poser="" disabled={etat !== ''} onClick={() => { poserPoint('main', '', { force: true }).then((r) => toast(r.ok ? tr('td.pointPose') : tr('td.pointPasPose'))); }}>Poser un point maintenant</Bouton>
+        <Bouton variante="secondaire" icone="archive" data-retour-fichier="" onClick={ouvrirFichier}>{tr('rg17.ret.fichier')}</Bouton>
+        <Bouton variante="discret" data-retour-poser="" disabled={etat !== ''} onClick={() => { poserPoint('main', '', { force: true }).then((r) => toast(r.ok ? tr('td.pointPose') : tr('td.pointPasPose'))); }}>{tr('rg17.ret.poser')}</Bouton>
       </div>
     </div>);
 }

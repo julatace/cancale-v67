@@ -20,7 +20,8 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
 
 async function charger(source) {
   const f = path.join(os.tmpdir(), `audit-relier-simple-${process.pid}-${Math.random().toString(36).slice(2)}.mjs`);
-  fs.writeFileSync(f, source);
+  // (18 déc.) le module importe src/relier/prochesRelier.js : ses imports relatifs pointent vers le vrai dossier.
+  fs.writeFileSync(f, source.replace(/from '\.\/([^']+)'/g, (_, x) => `from '${pathToFileURL(path.join(path.dirname(SRC), x)).href}'`));
   try { return await import(pathToFileURL(f).href); } finally { try { fs.unlinkSync(f); } catch (_) {} }
 }
 
