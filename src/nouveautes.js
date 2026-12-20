@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (20 déc., offres-page) Julien : « c'est beaucoup trop simple… regarde Revolut », puis « c'est pas mal, applique » (direction A).
+  { id: 'offres-page', date: '2026-12-20', titre: 'Abonnement : une page des offres neuve', phrase: 'Pro ou Solo, mensuel ou annuel, en deux touchers.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres]' },
   // (19 déc., offres 20/25) Julien : « on peut faire 20, et 25 ». Solo = une plateforme, tous ses comptes ; Pro = toutes.
   { id: 'offres-20-25', date: '2026-12-19', titre: 'Solo 20 €, Pro 25 €', phrase: 'Solo : une plateforme, tous tes comptes.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres]' },
   // (19 déc., stock-a-ranger) Julien : « que les articles qui sont en ligne, ou qui sont en fiche de préparation ».

@@ -192,6 +192,8 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       await essaie(`offres ${etat} ${largeur}${sombre ? ' sombre' : ''}`, async () => {
         const { ctx, pg, erreurs } = await ouvrir(nav, { abo: ETATS[etat], tab: 'settings', largeur, sombre });
         await pg.waitForSelector('[data-offres]', { timeout: 12000 }).catch(() => {});
+        // (20 déc., offres-page) Sans abonnement, Pro est choisie par défaut : les quatre plateformes s'ouvrent quand on choisit Solo.
+        if (etat === 'sans') { await pg.evaluate(() => { const e = document.querySelector('[data-offre="solo"]'); if (e) e.click(); }); await pg.waitForTimeout(500); }
         const o = await pg.evaluate(() => {
           const g = document.querySelector('[data-offres]'); if (!g) return null;
           const c = (k) => g.querySelector(`[data-offre="${k}"]`);
@@ -202,7 +204,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
             deborde: document.documentElement.scrollWidth - window.innerWidth, achats: !!g.querySelector('[data-achats-illimites]') };
         });
         const nom = `${etat} ${largeur}${sombre ? ' sombre' : ''}`;
-        dit(o && o.solo === '2000' && o.pro === '2500' && /20,00\s€/.test(o.soloTxt) && /25,00\s€/.test(o.proTxt) && erreurs.length === 0, `${nom} : Solo 20,00 € · Pro 25,00 €`, JSON.stringify(o && { s: o.solo, p: o.pro, e: erreurs.join('|') }));
+        dit(o && o.solo === '2000' && o.pro === '2500' && /(^|\D)20(,00)?\s?€/.test(o.soloTxt) && /(^|\D)25(,00)?\s?€/.test(o.proTxt) && erreurs.length === 0, `${nom} : Solo 20,00 € · Pro 25,00 €`, JSON.stringify(o && { s: o.solo, p: o.pro, e: erreurs.join('|') }));
         if (etat === 'soloVinted') dit(o && o.ton && o.ton.offre === 'solo' && o.coche && o.coche.plateforme === 'vinted', '  « ton offre » sur Solo, Vinted coché', JSON.stringify(o && { ton: o.ton, coche: o.coche }));
         else dit(o && o.pfs === 4 && !o.coche, '  sans abonnement : Solo propose les quatre plateformes, rien coché', JSON.stringify(o && { pfs: o.pfs, coche: o.coche }));
         dit(await pg.evaluate(() => !!document.querySelector('[data-achats-illimites]')), '  la ligne « comptes d’achat illimités »');

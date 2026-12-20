@@ -260,26 +260,31 @@ const boutons = (pg) => pg.evaluate(() => { const e = document.querySelector('[d
     });
 
     console.log('\n── « S’abonner » mène à Stripe, avec la session');
+    // (20 déc., offres-page) La page des offres : Pro choisie par défaut, « Choisir Pro · 25 € » [data-continuer] ouvre la
+    // feuille de paiement ; les deux cases et « Payer » [data-sabonner] y vivent (banc offres-page pour le reste).
+    const SANS_OFFRES = { ...ETATS.sans, offres: { solo: { ouvert: true, texte: '20,00 € / mois', annuel: { ouvert: false, texte: null, moisOfferts: 2 } }, pro: { ouvert: true, texte: '25,00 € / mois', annuel: { ouvert: false, texte: null, moisOfferts: 2 } } } };
+    const feuille = async (pg) => { await pg.locator('[data-abonnement] [data-continuer]').first().click(); await pg.locator('[data-of-paiement]').first().waitFor({ state: 'visible', timeout: 6000 }); };
     await essaie('clic', async () => {
-      const { ctx, pg, appels } = await ouvrir(nav, { abo: ETATS.sans });
+      const { ctx, pg, appels } = await ouvrir(nav, { abo: SANS_OFFRES });
+      await feuille(pg);
       // Les CGV s'acceptent DANS VRM (6 octobre) : tant que la case n'est pas
       // cochée, le bouton est grisé et rien ne part.
-      const bouton = pg.locator('[data-abonnement] button', { hasText: /abonner/i }).first();
+      const bouton = pg.locator('[data-of-paiement] [data-sabonner]').first();
       const grise = await bouton.isDisabled().catch(() => false);
       await bouton.click({ force: true, timeout: 2000 }).catch(() => {});
       await pg.waitForTimeout(400);
-      dit(grise && !appels.some((a) => a.mode === 'checkout'), 'case des CGV non cochée : « S’abonner » est grisé et aucune demande de paiement ne part', JSON.stringify(appels));
-      await pg.locator('[data-abonnement] [data-case-cgv] input').first().check();
+      dit(grise && !appels.some((a) => a.mode === 'checkout'), 'case des CGV non cochée : « Payer » est grisé et aucune demande de paiement ne part', JSON.stringify(appels));
+      await pg.locator('[data-of-paiement] [data-case-cgv] input').first().check();
       // 22 octobre : la case des CGV SEULE ne suffit pas — la demande d'accès
       // immédiat (art. L221-25) est cochée à côté, dans le même composant.
       const griseUne = await bouton.isDisabled().catch(() => false);
       await bouton.click({ force: true, timeout: 2000 }).catch(() => {});
       await pg.waitForTimeout(400);
-      dit(griseUne && !appels.some((a) => a.mode === 'checkout'), 'CGV cochées SANS l’accès immédiat : « S’abonner » reste grisé, rien ne part', JSON.stringify(appels));
-      const acces = await pg.evaluate(() => { const e = document.querySelector('[data-abonnement] [data-case-acces-immediat]'); return e ? { t: e.innerText, lien: [...e.querySelectorAll('a')].map((a) => a.getAttribute('href')) } : null; });
+      dit(griseUne && !appels.some((a) => a.mode === 'checkout'), 'CGV cochées SANS l’accès immédiat : « Payer » reste grisé, rien ne part', JSON.stringify(appels));
+      const acces = await pg.evaluate(() => { const e = document.querySelector('[data-of-paiement] [data-case-acces-immediat]'); return e ? { t: e.innerText, lien: [...e.querySelectorAll('a')].map((a) => a.getAttribute('href')) } : null; });
       dit(!!acces && /accès immédiat/.test(acces.t) && /période déjà écoulée/.test(acces.t) && acces.lien.includes('/legal/retractation.html'),
         'la case d’accès immédiat dit ce qu’elle engage et mène au formulaire de rétractation', acces ? acces.t.replace(/\n/g, ' ').slice(0, 160) + ' · ' + acces.lien.join(',') : 'absente');
-      await pg.locator('[data-abonnement] [data-case-acces-immediat] input').first().check();
+      await pg.locator('[data-of-paiement] [data-case-acces-immediat] input').first().check();
       await bouton.click();
       await pg.waitForURL(/checkout\.stripe\.com/, { timeout: 6000 }).catch(() => {});
       dit(appels.some((a) => a.mode === 'checkout' && /"cgv":true/.test(a.corps)), 'case cochée : la demande dit au serveur que les CGV sont acceptées (cgv:true)', JSON.stringify(appels));
@@ -289,10 +294,11 @@ const boutons = (pg) => pg.evaluate(() => { const e = document.querySelector('[d
       await ctx.close();
     });
     await essaie('url hostile', async () => {
-      const { ctx, pg } = await ouvrir(nav, { abo: ETATS.sans, checkoutUrl: 'https://site-pirate.example/payer' });
-      await pg.locator('[data-abonnement] [data-case-cgv] input').first().check();
-      await pg.locator('[data-abonnement] [data-case-acces-immediat] input').first().check();
-      await pg.locator('[data-abonnement] button', { hasText: /abonner/i }).first().click();
+      const { ctx, pg } = await ouvrir(nav, { abo: SANS_OFFRES, checkoutUrl: 'https://site-pirate.example/payer' });
+      await feuille(pg);
+      await pg.locator('[data-of-paiement] [data-case-cgv] input').first().check();
+      await pg.locator('[data-of-paiement] [data-case-acces-immediat] input').first().check();
+      await pg.locator('[data-of-paiement] [data-sabonner]').first().click();
       await pg.waitForTimeout(1200);
       dit(!/site-pirate/.test(pg.url()), 'une adresse de paiement qui n’est pas Stripe n’est jamais suivie', pg.url());
       await ctx.close();

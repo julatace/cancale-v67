@@ -44,8 +44,11 @@ const texteMontant = (centimes) => { const m = morceauxMontant(centimes); return
 export function prixOffre(x, plan, formule) {
   const mois = CENTIMES[plan];
   const an = formule === 'annuel' && annuelDe(x, plan);
+  // Le prix de l'année est celui que le serveur lit chez Stripe (`annuel.texte`, « 200,00 € / an ») ; illisible ⇒ la règle (10 mois).
+  const lu = an && typeof an.texte === 'string' ? an.texte.replace(/\s/g, '').match(/^€?(\d+)(?:[,.](\d{2}))?(?:€|\/)/) : null;
+  const centAn = lu ? Number(lu[1]) * 100 + Number(lu[2] || 0) : mois * MOIS_PAYES_ANNUEL;
   return an
-    ? { centimes: mois * MOIS_PAYES_ANNUEL, par: tr('of.parAn'), barre: mois * 12, annuel: true, moisOfferts: an.moisOfferts }
+    ? { centimes: centAn, par: tr('of.parAn'), barre: mois * 12, annuel: true, moisOfferts: an.moisOfferts }
     : { centimes: mois, par: tr('of.parMois'), barre: null, annuel: false, moisOfferts: 0 };
 }
 

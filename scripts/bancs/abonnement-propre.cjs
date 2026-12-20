@@ -311,10 +311,10 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
           if (!(await pt.count())) break;
           await pt.first().click(); await pg.waitForTimeout(300);
         }
-        const offre = pg.locator('[data-abonnement] [data-sabonner][data-essai]');
+        const offre = pg.locator('[data-abonnement] [data-continuer][data-essai]');   // (20 déc., offres-page) le bouton de la page ; « S'abonner » est dans la feuille
         await offre.first().waitFor({ state: 'visible', timeout: 8000 });
         await offre.first().scrollIntoViewIfNeeded();
-        const r = await pg.evaluate(() => { const b = document.querySelector('[data-abonnement] [data-sabonner][data-essai]'); const x = b.getBoundingClientRect(); const dessus = document.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2); return { texte: (document.querySelector('[data-abonnement]') || {}).innerText || '', libre: !!dessus && (dessus === b || b.contains(dessus)), h: x.height }; });
+        const r = await pg.evaluate(() => { const b = document.querySelector('[data-abonnement] [data-continuer][data-essai]'); const x = b.getBoundingClientRect(); const dessus = document.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2); return { texte: (document.querySelector('[data-abonnement]') || {}).innerText || '', libre: !!dessus && (dessus === b || b.contains(dessus)), h: x.height }; });
         dit(/7 jours|gratuit/i.test(r.texte) && r.libre && r.h >= 44, `${largeur} px : puis l’offre d’essai est visible et touchable (rien ne la recouvre)`, JSON.stringify(r));
         dit(appels.every((a) => a.mode !== 'checkout'), `${largeur} px : rien ne part vers le paiement sans son clic`);
         await capture(pg, `compte-neuf-${largeur}`);

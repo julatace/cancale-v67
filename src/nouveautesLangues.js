@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'offres-page': {
+    en: ['Subscription: a brand-new plans page', 'Pro or Solo, monthly or yearly, in two taps.'],
+    es: ['Suscripción: una página de planes nueva', 'Pro o Solo, mensual o anual, en dos toques.'],
+    it: ['Abbonamento: una nuova pagina delle offerte', 'Pro o Solo, mensile o annuale, in due tocchi.'],
+    de: ['Abo: eine ganz neue Angebotsseite', 'Pro oder Solo, monatlich oder jährlich, mit zwei Tippen.'],
+  },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],
     es: ['Estados en una línea, igual en todas partes', 'Anuncios, Ventas y Compras: cada estado con su número.'],

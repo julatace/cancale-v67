@@ -184,9 +184,11 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
     const p = await lirePage(pg);
     dit(p.fin === 'sans' && /3 jours gratuits/.test(p.texte) && p.boutons.some((b) => /Commencer l'essai gratuit de 3 jours/.test(b)) && !erreurs.length, 'E1 (app, 390) · « 3 jours gratuits », puis 16,99 €, et le bouton d’essai', `${p.fin} · ${p.boutons.join(' · ')} ${erreurs.join('|')}`);
     await capture(pg, 'e1-inscription-390');
-    const bouton = pg.locator('[data-sabonner]');
+    // (20 déc., offres-page) « Commencer l'essai » [data-continuer] ouvre la feuille de paiement ; les cases et le bouton y vivent.
+    await pg.locator('[data-continuer]').first().click().catch(() => {});
+    const bouton = pg.locator('[data-of-paiement] [data-sabonner]');
     dit(await bouton.isDisabled(), '  le bouton reste fermé tant que les deux cases ne sont pas cochées');
-    await pg.locator('[data-case-cgv]').click(); await pg.locator('[data-case-acces-immediat]').click();
+    await pg.locator('[data-of-paiement] [data-case-cgv] input').check(); await pg.locator('[data-of-paiement] [data-case-acces-immediat] input').check();
     await bouton.click(); await pg.waitForTimeout(1800);
     const sid = sessionDe(stripe[0]);
     const s = sid && M.stripe.sessions[sid];

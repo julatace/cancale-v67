@@ -382,8 +382,8 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         const vu = await attendre(pg, '[data-parrainage-remise]', 15000);
         await pg.locator('[data-parrainage-remise]').scrollIntoViewIfNeeded().catch(() => {});
         const t = vu ? (await pg.innerText('[data-parrainage-remise]')).replace(/\s+/g, ' ') : '';
-        const avant = await pg.evaluate(() => { const a = document.querySelector('[data-parrainage-remise]'), b = document.querySelector('[data-sabonner]'); return !!(a && b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)); });
-        dit(vu && /−10 %/.test(t) && avant, `paiement (${s}) : la remise est visible AVANT « S’abonner »`, t);
+        const avant = await pg.evaluate(() => { const a = document.querySelector('[data-parrainage-remise]'), b = document.querySelector('[data-continuer]'); return !!(a && b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)); });
+        dit(vu && /−10 %/.test(t) && avant, `paiement (${s}) : la remise est visible AVANT le bouton qui mène au paiement`, t);   // (20 déc.) « S'abonner » vit dans la feuille ; le bouton de la page est « Choisir … » [data-continuer]
         await capture(pg, `filleul-paiement-390-${s}`, false);
         await ctx.close();
       });

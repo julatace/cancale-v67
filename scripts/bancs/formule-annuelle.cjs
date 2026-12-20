@@ -173,7 +173,7 @@ const choix = (pg) => pg.evaluate(() => { const c = document.querySelector('[dat
     console.log('\n── F1 annuel fermé');
     await essaie('fermé', async () => {
       const { ctx, pg } = await ouvrir(nav, { chemin: CHEMIN, abo: SANS, parrain: { ok: true, installe: true, ouvert: false } });
-      const vu = await attendre(pg, '[data-sabonner]', 20000);
+      const vu = await attendre(pg, '[data-continuer]', 20000);   // (20 déc., offres-page) « S'abonner » est dans la feuille de paiement
       dit(vu && !(await choix(pg)), 'pas de prix annuel chez Stripe : aucun choix Mensuel / Annuel');
       await ctx.close();
     });
@@ -183,19 +183,29 @@ const choix = (pg) => pg.evaluate(() => { const c = document.querySelector('[dat
         const { ctx, pg, appels, erreurs } = await ouvrir(nav, { largeur, sombre, chemin: CHEMIN, abo: OUVERT, parrain: { ok: true, installe: true, ouvert: false } });
         await attendre(pg, '[data-formule-choix]', 20000);
         await pg.locator('[data-formule-choix]').scrollIntoViewIfNeeded().catch(() => {});
+        // (20 déc., offres-page) La bascule « Mensuel | Annuel · 2 mois offerts » ; le prix de l'année (lu du serveur) est
+        // celui de la carte choisie (Pro par défaut : 199,90 €), en grand — data-prix-centimes, jamais un libellé.
+        const prixCarte = (k) => pg.evaluate((k) => { const e = document.querySelector(`[data-offre="${k}"] [data-prix-centimes]`); return e ? +e.getAttribute('data-prix-centimes') : null; }, k);
         let c = await choix(pg);
-        dit(c && c.v === 'mensuel' && /Mensuel/.test(c.texte) && /Annuel/.test(c.texte) && /169,90 € \/ an, soit 2 mois offerts/.test(c.texte) && c.h >= 44, `${largeur} px : « Mensuel | Annuel » et « À l’année : 169,90 € / an, soit 2 mois offerts », Mensuel choisi, cible ≥ 44 px`, JSON.stringify(c));
+        dit(c && c.v === 'mensuel' && /Mensuel/.test(c.texte) && /Annuel/.test(c.texte) && /2 mois offerts/.test(c.texte) && c.h >= 44, `${largeur} px : « Mensuel | Annuel · 2 mois offerts », Mensuel choisi, cible ≥ 44 px`, JSON.stringify(c));
         await pg.click('[data-formule="annuel"]'); await pg.waitForTimeout(250);
         c = await choix(pg);
-        dit(c && c.v === 'annuel' && /169,90 € \/ an/.test(c.texte), '  Annuel : le prix de l’année lu du serveur (169,90 € / an)', c && c.texte);
+        const an = [await prixCarte('pro'), await prixCarte('solo')];
+        dit(c && c.v === 'annuel' && an[0] === 19990 && an[1] === 16990, '  Annuel : le prix de l’année lu du serveur (Pro 199,90 €, Solo 169,90 €)', JSON.stringify({ c, an }));
         await capture(pg, `formule-${largeur}-${sombre ? 'sombre' : 'clair'}`, false);
         if (largeur === 390 && !sombre) {
-          await pg.click('[data-case-cgv]'); await pg.click('[data-case-acces-immediat]'); await pg.waitForTimeout(150);
-          await pg.click('[data-sabonner]'); await pg.waitForTimeout(600);
+          const payer = async () => {
+            await pg.click('[data-continuer]'); await pg.waitForTimeout(500);
+            await pg.locator('[data-of-paiement] [data-case-cgv] input').first().check(); await pg.locator('[data-of-paiement] [data-case-acces-immediat] input').first().check(); await pg.waitForTimeout(150);
+            await pg.click('[data-of-paiement] [data-sabonner]'); await pg.waitForTimeout(600);
+            await pg.evaluate(() => { const x = document.querySelector('[data-of-paiement] .vrm-ofr-fermer'); if (x) x.click(); });
+            await pg.waitForTimeout(400);
+          };
+          await payer();
           const co = appels.filter((a) => /mode=checkout/.test(a.u)).map((a) => JSON.parse(a.corps || '{}'));
           dit(co.length === 1 && co[0].intervalle === 'annuel' && co[0].cgv === true, '  « S’abonner » envoie `intervalle: annuel`', JSON.stringify(co));
           await pg.click('[data-formule="mensuel"]'); await pg.waitForTimeout(150);
-          await pg.click('[data-sabonner]'); await pg.waitForTimeout(600);
+          await payer();
           const co2 = appels.filter((a) => /mode=checkout/.test(a.u)).map((a) => JSON.parse(a.corps || '{}'));
           dit(co2.length === 2 && !('intervalle' in co2[1]), '  Mensuel : le paiement d’avant, sans formule', JSON.stringify(co2[1]));
         }
