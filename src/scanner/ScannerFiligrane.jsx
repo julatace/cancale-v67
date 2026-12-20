@@ -53,7 +53,7 @@ async function lireFichier(fichier, cle) {
   return lireIci(fichier, cle);
 }
 
-const cleDefaut = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+// La clé d'un N° : `cleNum` de l'app (M.cleNum) ; sans elle, celle de src/scanner/regle.js et d'src/atelier/articles.js (leurs défauts).
 
 export function ScannerFiligrane({ ouverte = true, onFermer, M, ouvrirFiche }) {
   const ref = React.useRef(null);
@@ -74,16 +74,16 @@ export function ScannerFiligrane({ ouverte = true, onFermer, M, ouvrirFiche }) {
       lectures.push(await lireFichier(fichiers[i], cle));
     }
     const fiches = (() => { try { return M.load('vrm_fiches_neuves', {}) || {}; } catch (_) { return {}; } })();
-    const verdict = verdictScan({ lectures, cle, fiches, cleNum: M.cleNum || cleDefaut });
+    const verdict = verdictScan({ lectures, cle, fiches, ...(M.cleNum ? { cleNum: M.cleNum } : {}) });
     setEtat({ phase: 'fini', verdict, photo: urlRef.current, cleAbsente: !cle });
   };
   const v = etat.phase === 'fini' ? etat.verdict : null;
   const sites = React.useMemo(() => {
     if (!v || v.etat !== 'trouve' || !v.fiche) return [];
     try {
-      const cle = M.cleNum || cleDefaut;
-      const index = indexVinted({ annonces: M.load('vinted_annonce_numeros', {}) || {}, ventes: M.load('vinted_sale_overrides', {}) || {}, cle });
-      const e = etatArticle(v.fiche, { index, physiques: null, sites: null, cle });
+      const c = M.cleNum ? { cle: M.cleNum } : {};
+      const index = indexVinted({ annonces: M.load('vinted_annonce_numeros', {}) || {}, ventes: M.load('vinted_sale_overrides', {}) || {}, ...c });
+      const e = etatArticle(v.fiche, { index, physiques: null, sites: null, ...c });
       return SITES_ARTICLE.filter((s) => ['vendu', 'vente', 'en-ligne', 'publie', 'poste'].includes(e.sites[s]));
     } catch (_) { return []; }
   }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
