@@ -12,7 +12,8 @@ require('./_porte-banc.cjs');
 //       plus une liste nue sur toute la largeur aux icônes de 16 px ;
 //    V3 chaque tuile qu'une source compte porte son nombre : Messages = la pastille de la tête (12), Ventes et Annonces = un
 //       nombre ou « — » (jamais « 0 » inventé, jamais vide) ;
-//    V4 sous les tuiles, « Mes comptes » : une rangée par compte Vinted (en ligne : nombre ou « — »), l'écran n'est plus vide ;
+//    V4 sous les tuiles, « Mes comptes » : une rangée par compte Vinted, SA photo de profil (l'initiale sinon ; 20 déc., la photo
+//       de profil de chaque compte), l'écran n'est plus vide ;
 //    P1 SA barre porte « Plus » : aucun rond ⊞ (`data-v4-grille-menu`) en tête d'Aujourd'hui, d'Annonces, de Ventes ;
 //    P2 la page de l'onglet « Plus » s'appelle « Plus » (plus « Menu ») et aucune de ses sections ne s'appelle aussi « Plus » ;
 //    P3 la barre d'origine (sans « Plus ») garde le ⊞ : c'est sa seule porte du Menu ; à 1512 la colonne de gauche est là ;
@@ -70,7 +71,7 @@ const posertV = (o) => o.pg.addInitScript(() => { window.__V = (sel) => [...docu
         const couvre = [];
         for (const b of ile) { const q = b.getBoundingClientRect(); for (const t of tuiles) { const z = t.getBoundingClientRect(); if (q.left < z.right && q.right > z.left && q.top < z.bottom && q.bottom > z.top) couvre.push((b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 20) + '→' + t.getAttribute('data-espace-site-rubrique')); } }
         return { titres, couvre, largeurMain: Math.round(lm),
-          tuiles: tuiles.map((t) => { const svg = t.querySelector('svg'); const s = svg ? svg.getBoundingClientRect() : null; return { cle: t.getAttribute('data-espace-site-rubrique'), ...r(t), ic: s ? Math.round(Math.min(s.width, s.height)) : 0, n: t.getAttribute('data-espace-compteur') }; }) };
+          tuiles: tuiles.map((t) => { const svg = t.querySelector('svg'); const s = svg ? svg.getBoundingClientRect() : null; return { cle: t.getAttribute('data-espace-site-rubrique'), ...r(t), ic: s ? Math.round(Math.min(s.width, s.height)) : 0, n: t.getAttribute('data-esc-n') || (t.getAttribute('data-esc-etat') === 'passu' ? '—' : null) }; }) };
       });
       dire(e.titres.includes('Vinted'), `${v} · V1 l'onglet Vinted porte son titre`, e.titres);
       dire(e.couvre.length === 0, `${v} · V1 aucun bouton du haut ne couvre une rubrique`, e.couvre);
@@ -82,15 +83,15 @@ const posertV = (o) => o.pg.addInitScript(() => { window.__V = (sel) => [...docu
       // V4 (revue 2) sous les tuiles, « Mes comptes » : une rangée par compte Vinted (les 3 du préréglage), son « en ligne » en
       //    nombre ou « — » ; au téléphone l'écran n'est plus vide aux deux tiers (le bas du contenu passe la moitié de l'écran).
       const c4 = await o.pg.evaluate(() => {
-        const g = document.querySelector('[data-espace-site-comptes]'); const grille = document.querySelector('[data-espace-site-grille]');
+        const g = document.querySelector('[data-espace-site-comptes]'); const grille = document.querySelector('[data-espace-site-rubriques]');
         const rangs = g ? [...g.querySelectorAll('[data-espace-compte]')] : [];
-        return { n: rangs.length, v: rangs.map((x) => x.getAttribute('data-espace-compte-enligne')), sousGrille: !!(g && grille && g.getBoundingClientRect().top >= grille.getBoundingClientRect().bottom - 1),
+        return { n: rangs.length, v: rangs.map((x) => (x.querySelector('[data-v4-av]') || { getAttribute: () => '' }).getAttribute('data-v4-av')), sousGrille: !!(g && grille && g.getBoundingClientRect().top >= grille.getBoundingClientRect().bottom - 1),
           bas: g ? Math.round(g.getBoundingClientRect().bottom) : (grille ? Math.round(grille.getBoundingClientRect().bottom) : 0), h: innerHeight,
           cibles: rangs.map((x) => Math.round(x.getBoundingClientRect().height)),
           contour: (() => { const k = g && g.querySelector('.n-groupe-carte'); if (!k) return null; const cs = getComputedStyle(k); return ['Top', 'Right', 'Bottom', 'Left'].some((c) => parseFloat(cs['border' + c + 'Width']) > 0 && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs['border' + c + 'Color'])) || (cs.boxShadow && cs.boxShadow !== 'none'); })(),
           bords: (() => { const k = g && g.querySelector('.n-groupe-carte'); if (!k || !grille) return null; const a = k.getBoundingClientRect(), b = grille.getBoundingClientRect(); return [Math.round(a.left - b.left), Math.round(a.right - b.right)]; })() };
       });
-      dire(c4.n === 3 && c4.v.every(nombreOuTiret) && c4.sousGrille && c4.cibles.every((h) => h >= 44) && c4.contour === false && !!c4.bords && c4.bords.every((x) => Math.abs(x) <= 2) && (!tel || c4.bas >= c4.h * 0.5), `${v} · V4 « Mes comptes » sous les tuiles : 3 comptes, « en ligne » en nombre ou « — », carte sans contour aux bords des tuiles, plus de grand vide`, c4);
+      dire(c4.n === 3 && c4.v.every((x) => x === 'photo' || x === 'initiale') && c4.sousGrille && c4.cibles.every((h) => h >= 44) && c4.contour === false && !!c4.bords && c4.bords.every((x) => Math.abs(x) <= 2) && (!tel || c4.bas >= c4.h * 0.5), `${v} · V4 « Mes comptes » sous les tuiles : 3 comptes, chacun sa photo de profil ou son initiale, carte sans contour aux bords des tuiles, plus de grand vide`, c4);
       await o.pg.evaluate(() => window.scrollTo(0, 0)); await cap(o, `${W}-sombre-vinted`);
 
       // ── PLUS ──

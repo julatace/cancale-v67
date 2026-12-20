@@ -13,7 +13,8 @@ require('./_porte-banc.cjs');
 //    F1 « Mes comptes » : le compte dont le profil capté porte une photo montre SA photo (le rond `data-v4-av="photo"` contient
 //       une image CHARGÉE — naturalWidth > 0 —, jamais l'initiale) ;
 //    F2 le compte sans photo captée montre son initiale (jamais un trou, jamais la photo d'un autre) ;
-//    F3 aucune photo de profil Vinted n'a été demandée avec un référent.
+//    F3 aucune photo de profil Vinted n'a été demandée avec un référent ;
+//    F4 l'onglet Vinted : la rangée du compte sous les cases (« Mes comptes ») et l'enseigne montrent SA photo.
 //  `BANC_DIST=<dist d'avant>` ⇒ F1 et F3 rouges sur origin/main. `SHOTS=<dossier>` les captures. `LARGEURS=390,1512`.
 // ═══════════════════════════════════════════════════════════════════════════════
 const path = require('path');
@@ -73,6 +74,20 @@ function base() {
       dire(m.sans.length > 0 && m.sans.every((x) => x.av === 'initiale' && !x.img && x.lettre === SANS.login.charAt(0).toUpperCase()), `${v} · F2 le compte sans photo captée montre son initiale`, m.sans);
       dire(avecReferent.length === 0, `${v} · F3 aucune photo de profil Vinted demandée avec un référent`, avecReferent.slice(0, 3));
       await cap(o, `mes-comptes-${W}-sombre`);
+      // F4 l'onglet Vinted : la rangée du compte (« Mes comptes », sous les cases) et l'enseigne montrent SA photo.
+      await o.pg.goto(`${URL()}/?tab=espace_vinted`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await P.pret(o.pg);
+      await o.pg.waitForSelector('[data-espace-site-rubrique]', { timeout: 15000 }).catch(() => {});
+      await o.pg.waitForTimeout(4000);
+      const t = await o.pg.evaluate((uid) => {
+        const etat = (e) => { if (!e) return null; const im = e.querySelector('img'); return { av: e.getAttribute('data-v4-av'), charge: !!(im && im.complete && im.naturalWidth > 0) }; };
+        const rang = document.querySelector(`[data-espace-site-comptes] [data-espace-compte="${uid}"]`);
+        const ens = [...document.querySelectorAll('[data-ids-avatars] [data-v4-av]')];
+        return { rang: etat(rang && rang.querySelector('[data-v4-av]')), enseigne: ens.map(etat) };
+      }, AVEC.uid);
+      dire(!!t.rang && t.rang.av === 'photo' && t.rang.charge && t.enseigne.some((x) => x.av === 'photo' && x.charge), `${v} · F4 l'onglet Vinted : sa rangée dans « Mes comptes » et l'enseigne montrent SA photo`, t);
+      dire(avecReferent.length === 0, `${v} · F3 (onglet Vinted) aucune photo de profil demandée avec un référent`, avecReferent.slice(0, 3));
+      await cap(o, `onglet-vinted-${W}-sombre`);
       await o.ctx.close().catch(() => {});
     }
   } catch (e) { ko++; console.log('❌ banc : ' + (e && e.stack || e)); }

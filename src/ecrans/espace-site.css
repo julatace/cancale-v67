@@ -175,3 +175,24 @@
   :root:root body .vrm-esc-bande { gap: 8px !important; }
   :root:root body .vrm-esc-bande .vrm-esc-vg { width: 44px !important; height: 44px !important; border-radius: 11px !important; }
 }
+
+/* ── (20 déc., Julien : « l'onglet Vinted, pas dégueu, mais ça peut être mieux fait, peaufine ») ──────────────────────────────────
+   1. l'icône des cases à 20 px dans une tuile de 36 (16 dans 28 flottait au-dessus d'un chiffre de 44) ;
+   2. « — » (pas su) ne se lit plus comme une barre de chargement : un tiret de 30 px, gris, posé sur la ligne du chiffre ;
+   3. la 3e ligne d'une case a UNE voix (13/500, gris) : « Derniers achats » ne crie plus en gras à côté de « Touche pour relire » ;
+   4. sous les cases, « Mes comptes » : la photo de profil de chaque compte, son pseudo, sa dernière lecture — aux bords des cases ;
+   5. l'enseigne porte les photos de SES comptes (superposées, un liseré de la couleur de la carte) devant la phrase du compte. */
+:root:root body .vrm-esc-ic { width: 36px !important; height: 36px !important; border-radius: 10px !important; }
+:root:root body .vrm-esc-ic svg { width: 20px !important; height: 20px !important; }
+:root:root body .vrm-esc-case[data-esc-etat="passu"] .vrm-esc-n:not(.vrm-esc-n-long) { font-size: 30px !important; letter-spacing: 0 !important; line-height: 56px !important; }
+:root:root body .vrm-esc-info { font-weight: 500 !important; color: var(--n-v3-gris-2) !important; }
+:root:root body .vrm-esc-comptes { margin: 8px var(--n-marge, 16px) 24px !important; }
+:root:root body .vrm-esc-comptes .n-groupe { margin: 0 !important; }
+:root:root body .vrm-esc-comptes .n-groupe-carte { border: 0 !important; box-shadow: none !important; background: var(--n-v3-surface) !important; border-radius: 16px !important; }
+:root:root body .vrm-esc-comptes .n-v4-av { box-shadow: 0 0 0 1px color-mix(in srgb, var(--n-v3-encre) 10%, transparent) !important; }
+:root:root body .vrm-ids-avatars { display: inline-flex !important; flex: none !important; align-items: center !important; }
+:root:root body .vrm-ids-avatars .n-v4-av { box-shadow: 0 0 0 2px var(--n-v3-surface) !important; }
+:root:root body .vrm-ids-avatars .n-v4-av + .n-v4-av { margin-left: -8px !important; }
+@media (min-width: 700px) {
+  :root:root body .vrm-esc-comptes { max-width: 960px !important; margin-top: 8px !important; }
+}
