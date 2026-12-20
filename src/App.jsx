@@ -1993,7 +1993,7 @@ import './natif/logo-site.css'; // (8 nov.) style de ./natif/LogoSite.jsx, gard�
 import { EtatSite as EtatSiteSoigne, TeteSite } from "./sites/SiteSoigne.jsx";   // (28 nov.) les pages des sites soignées
 import { PopEvenements } from "./natif/PopEvenements.jsx";
 import { Ile } from "./natif/Ile.jsx";   // (3 déc., popups-beaux) l'île dynamique : le seul pop-up de l'app
-import { montrerIle, dureeIle } from "./natif/ile.js";
+import { montrerIle, dureeIle, poserRessortIle } from "./natif/ile.js";
 import OuEstLaPaireHote from "./OuEstLaPaireHote.jsx";
 import { doublonsAvecCle as doublonsOuEst } from "./ouEstDemande.js";   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » en très grand
 // (27 nov., budget-vitesse) GaleriePops : chargée au premier « vrm:galerie-pops » (GaleriePopsCoque, plus bas).
@@ -19526,7 +19526,7 @@ function BottomBar({tab,setTab,sites,badges}) {
   },[poserPastille]);
   React.useLayoutEffect(()=>{
     const el=navRef.current; if(!el) return undefined;
-    const poser=()=>{ try{ const h=Math.round(el.getBoundingClientRect().height); if(h>0) document.documentElement.style.setProperty('--vrm-barre-bas', h+'px'); }catch(_){} };
+    const poser=()=>{ try{ const h=Math.round(el.getBoundingClientRect().height); if(h>0){ document.documentElement.style.setProperty('--vrm-barre-bas', h+'px'); try{ const v=h+'|'+(window.innerWidth||0); if(localStorage.getItem(CLE_BARRE_BAS)!==v) localStorage.setItem(CLE_BARRE_BAS, v); }catch(_){} } }catch(_){} };
     poser();
     let ro=null; try{ ro=new ResizeObserver(poser); ro.observe(el); }catch(_){}
     window.addEventListener('resize',poser);
@@ -31311,6 +31311,33 @@ const applyZoom = (z) => {
     }
   } catch (_) {}
 };
+// (20 déc., ventes-3s) LA RACINE POSÉE AVANT LE PREMIER GRAND RENDU. Cinq effets du montage écrivaient chacun sur <html> (le
+// thème : 24 variables ; le zoom ; le ressort de l'île ; `--vrm-clavier` ; `--vrm-barre-bas`) APRÈS l'insertion de tout l'écran,
+// et l'effet suivant relisait une mesure : chaque écriture invalidait TOUT le document (une variable posée sur la racine se
+// propage à chaque élément) et chaque lecture recalculait le style de ~2 300 éléments — cinq fois de suite (mesuré, trace du
+// banc ouverture scénario 11 : 4 recalculs de 2 331 éléments, 180 à 340 ms chacun au CPU ×4). Ici, au PREMIER rendu d'AppCoeur
+// (le document ne porte encore que l'écran de démarrage ou la copie), les mêmes valeurs sont posées une fois ; les effets,
+// inchangés, les reposent ensuite à l'identique — une écriture identique ne change rien (aucune invalidation). Rien d'autre :
+// mêmes valeurs, mêmes règles ; une valeur qui change ensuite (zoom, clavier, barre) est écrite par son effet comme avant.
+const CLE_BARRE_BAS = 'vrm_barre_bas_px';
+let racinePreposee = false;
+let cleZoomPreposee = null;
+const cleZoom = () => (window.innerWidth || 0) + '|' + readZoom() + '|' + lireTailleTexte() + '|' + (window.devicePixelRatio || 1);
+function preposerRacine(dark) {
+  if (racinePreposee || typeof document === 'undefined') return;
+  racinePreposee = true;
+  const d = document.documentElement;
+  try {
+    const v = dark ? 'dark' : 'light';
+    if (d.getAttribute('data-theme') !== v) d.setAttribute('data-theme', v);
+    for (const [nom, valeur] of Object.entries(variablesTheme(dark ? THEMES.dark : THEMES.light, dark))) d.style.setProperty(nom, valeur);
+  } catch (_) {}
+  try { cleZoomPreposee = cleZoom(); applyZoom(readZoom()); } catch (_) { cleZoomPreposee = null; }
+  try { poserRessortIle(); } catch (_) {}
+  try { const vv = window.visualViewport; if (vv) { const h = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)); d.style.setProperty('--vrm-clavier', (h > 80 ? h : 0) + 'px'); } } catch (_) {}
+  // La hauteur de la barre du bas mesurée à la dernière ouverture, à la MÊME largeur de fenêtre seulement (`h|largeur`).
+  try { const [h, l] = String(localStorage.getItem(CLE_BARRE_BAS) || '').split('|').map(Number); if (h > 0 && h < 400 && l === (window.innerWidth || 0)) d.style.setProperty('--vrm-barre-bas', Math.round(h) + 'px'); } catch (_) {}
+}
 // ⟦→ ecrans/Reglages.jsx #38⟧
 const enTeteSession = () => (AUTH.session && AUTH.session.access_token ? { Authorization: `Bearer ${AUTH.session.access_token}` } : {});
 // (9 déc., Julien : « la photo de profil du compte et le pseudo ») La photo d'un compte Vinted : la vignette de SON profil, déjà captée
@@ -33224,6 +33251,7 @@ function AppCoeur() {
   const dark = sombreEffectif(apparence, { date: new Date(), systemeSombre });
   // Applique le thème (clair/sombre) en réassignant C avant chaque rendu
   C = dark ? THEMES.dark : THEMES.light;
+  preposerRacine(dark);   // (20 déc., ventes-3s) une fois, avant que le grand écran soit inséré
   const choisirApparence = (mode) => {
     const w = ecrituresApparence(mode); if (!w) return;
     setApparenceLue(mode); save('vrm_apparence', mode);
@@ -33247,7 +33275,7 @@ function AppCoeur() {
   useEffect(() => {
     try {
       const t = dark ? THEMES.dark : THEMES.light;
-      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      if (document.documentElement.getAttribute('data-theme') !== (dark ? 'dark' : 'light')) document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
       for (const [nom,valeur] of Object.entries(variablesTheme(t,dark))) document.documentElement.style.setProperty(nom,valeur);
       const m = document.querySelector('meta[name="theme-color"]');
       // (15 nov., chantier « ouverture ») Tant que l'écran de démarrage couvre l'app (`data-vrm-boot`), la barre
@@ -33684,8 +33712,9 @@ function AppCoeur() {
     // largeur rendue), du réglage de densité et du texte en grand ; le refaire forçait un recalcul de style de tout le
     // document en plein défilement. Même largeur, même réglage ⇒ rien à refaire. Une rotation (`orientationchange`) refait
     // toujours tout, comme avant.
-    let derniere=null;
-    const onResize=(e)=>{ const cle=(window.innerWidth||0)+'|'+readZoom()+'|'+lireTailleTexte()+'|'+(window.devicePixelRatio||1); if(e && e.type==='resize' && cle===derniere) return; derniere=cle; applyZoom(readZoom()); };
+    // (20 déc., ventes-3s) Le zoom déjà posé par `preposerRacine` avec la même clé : le premier appel ne le refait pas.
+    let derniere=cleZoomPreposee;
+    const onResize=(e)=>{ const cle=cleZoom(); if((!e || e.type==='resize') && cle===derniere) return; derniere=cle; applyZoom(readZoom()); };
     onResize();
     window.addEventListener('resize',onResize);
     window.addEventListener('orientationchange',onResize);
