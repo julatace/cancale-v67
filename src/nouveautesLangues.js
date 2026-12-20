@@ -1446,6 +1446,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Scheda: l’acquisto sicuro in un tocco', '«È lo stesso» collega, «In coda» aspetta.'],
     de: ['Artikelseite: der sichere Kauf mit einem Tipp', '„Es ist derselbe“ verknüpft, „Warteschlange“ wartet.'],
   },
+  'demos-animees': {
+    en: ['See how it works, in 20 s', 'An animated demo for each action, with samples.'],
+    es: ['Mira cómo funciona, en 20 s', 'Una demo animada para cada gesto, con ejemplos.'],
+    it: ['Guarda come funziona, in 20 s', 'Una demo animata per ogni gesto, con esempi.'],
+    de: ['So funktioniert’s, in 20 s', 'Eine animierte Demo für jeden Schritt, mit Beispielen.'],
+  },
   'offres-20-25': {
     en: ['Solo €20, Pro €25', 'Solo: one platform, all your accounts.'],
     es: ['Solo 20 €, Pro 25 €', 'Solo: una plataforma, todas tus cuentas.'],

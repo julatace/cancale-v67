@@ -308,6 +308,8 @@ function FicheAchat({ e, lu, Photo, onOuvrir, onRanger, onPasCa, onRelierVente }
 // d'arrivée s'ouvre), plusieurs ⇒ la liste (SON toucher choisit), aucun ⇒ dit. Les étiquettes de VENTES ne sont pas fouillées.
 export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = null, onAttendreSources = null, onRelier = null, codeInitial = '', zIndex = 18000, children = null, arrivee = false, onArrivee = null, indexHorsLigne = null, depuis = '', onAbandon = null }) {
   React.useEffect(() => { noterUsage('scan-ouvert'); }, []);   // (18 déc., pilotage-admin) parcours du scanner : ouvert
+  // (20 déc., demos-anim) la première ouverture propose sa démo une fois (src/demos/offrir.js, à la demande).
+  React.useEffect(() => { const t = setTimeout(() => { import('./demos/offrir.js').then((m) => m.offrirDemo('scanner')).catch(() => {}); }, 1200); return () => clearTimeout(t); }, []);
   useLangue();
   const video = React.useRef(null);
   const saisieRef = React.useRef(null);
