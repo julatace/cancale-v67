@@ -1,0 +1,42 @@
+# Relu sans naviguer — 20 décembre 2026 (ext. 5.732.0, `relecturefond`)
+
+Branche `claude/lecture-seule-20dec` (ligne 9 du tableau des trains de la passation du 20 déc.).
+Julien : « il faut que je navigue sur Vinted pour que ça lise, alors que ce n'est pas normal », puis
+« ça doit marcher sur tous les sites ».
+
+## La cause (mesurée dans le code 5.706 et 5.724)
+La seule relecture de FOND du dressing Vinted était la moisson complète (alarme 20 min : profil, dressing,
+ventes, achats, boîte, porte-monnaie), coupée à 4 min, le dressing rangé seulement à la FIN. Tout arrêt en
+route (série trop longue, sas des favoris, 403 sur une liste de commandes, plafond de 4 moissons/h, premier
+onglet seulement) jetait aussi le dressing, sans un mot. En naviguant, c'était la capture passive qui rangeait.
+
+## Ce qui est fait (le récit complet est dans le bloc `<relecture-fond>` de `background.js`)
+- Une RELECTURE DES ANNONCES à part, réveillée par `vrm-relais` (minuterie sans `alarms`, Orion) :
+  - Vinted : chaque domaine ouvert dans un onglet pas endormi, un compte par réveil, le dressing seul par
+    `dressingParLaPage` (les requêtes de SA page : `/api/v2/users/current` puis `/api/v2/wardrobe/{id}/items`,
+    adresses intégrées, une requête à la fois, 403/429 ⇒ pause), rangé aussitôt ; toutes les 10 à 15 min au hasard ;
+  - Vestiaire : « Mes articles » par `lireAnnoncesVcFav` (l'adresse que SA page a demandée, apprise), 20 à 30 min ;
+  - Leboncoin : « Mes annonces » par `relireLbcEnFond` au plus une fois par heure tant qu'un onglet est ouvert.
+- **Budget de lecture (20/h, §3)** : la classe `enligne` (sous la réserve de l'argent et des colis), aucun
+  plafond ni défaut changé. Une relecture = UNE lecture du budget, la règle déjà décidée pour un dressing
+  (`audit-enligne` B1, 5.709/5.710 : le budget demandé à chaque page coupait les dressings au milieu). À 10–15 min,
+  c'est 4 à 6 lectures par heure et par compte au plus.
+- L'heure suivante est rangée dans `chrome.storage.local` AVANT de lire (un fond tué ne relit pas en rafale).
+- **Une lecture ratée ne range rien** : partielle, muette, refusée ⇒ le code de la raison, jamais une liste
+  vide ; l'état illisible ⇒ `null` (`lireRelectureFond`, `relecturePourPresence`, `annoncesJamaisVues`).
+- La présence porte `relecture` (heures et codes, jamais un titre) ⇒ l'app (`src/etatExtension/relecture.js`,
+  règle pure) : dans la feuille du voyant, « Relu il y a … » (la plus récente des deux sources) et « Relecture
+  auto vers 14:32 », ou la raison (« Pas relu : Vinted demande une pause jusqu'à 14:32 », « aucun onglet
+  ouvert », « extension pas connectée »). Une extension d'avant la 5.732 ⇒ rien n'est dit.
+- Les NOUVELLES annonces (jamais vues par ce navigateur pour ce compte ; la 1re relecture est le point de départ)
+  sont rangées et données aux écouteurs (`ecouterAnnoncesNouvelles`) — la lecture du filigrane s'y branche.
+
+## Preuves
+- `scripts/audit-relecture-fond.cjs` (vrai `background.js`) : 42 verts ; `--prouve` 7/7 mutations rouges ;
+  rouge sur 5.724 et 5.706.
+- `scripts/bancs/voyant-extension.cjs` V5 : la feuille du voyant dit « Relecture auto vers HH:MM » pour le compte
+  relu et « Pas relu : l'onglet est sur un autre compte » pour l'autre (390 tactile et 1512).
+- `audit-enligne`, `audit-coherence`, `audit-extension-zip`, `audit-traduction`, `audit-quoi-de-neuf` verts.
+
+## Geste de Julien
+Installer la 5.732.0 quand elle est servie, garder un onglet vinted.fr (et leboncoin.fr / Vestiaire) ouvert.

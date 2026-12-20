@@ -8,6 +8,7 @@
 //    V2 un toucher ouvre la feuille : A « tu peux agir » avec ses tuiles allumées, B « pas ouvert » avec SES tuiles
 //       éteintes + LE geste ; « Relu il y a … » ; aucun orange ;
 //    V3 Annonces : la ligne calme « Relu il y a … », hauteur 24 px ;
+//    V5 (20 déc., 5.732) la relecture sans naviguer : « Relecture auto vers HH:MM » pour A, la raison pour B ;
 //    N1 (390 sombre) l'URL d'une notification d'offre (DESTINATIONS.offre) ouvre CETTE conversation de CE compte, l'offre
 //       visible, Accepter ALLUMÉ (la porte dit oui) ; la même pour B ⇒ ouverte, gestes éteints + LA ligne courte.
 //    BANC_CAPTURE=/dossier node scripts/bancs/voyant-extension.cjs     (après npm run build)
@@ -36,6 +37,9 @@ const U = { id: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'vendeur@exemple.
 const A = '41000001', B = '41000002', APP = 'aaaaaaaaaaaaaaaa';
 const CONV = { [A]: '7300001', [B]: '7300101' }, TX = { [A]: '8800001', [B]: '8800201' }, OID = { [A]: '9900001', [B]: '9900101' };
 let M;
+// La version SERVIE (public/extension-version.json) : l'ordinateur allumé a l'extension à jour (20 déc. : 5.706 en dur devenait
+//    « à mettre à jour » à chaque train d'extension).
+const VER = JSON.parse(fs.readFileSync(path.join(RACINE, 'public', 'extension-version.json'), 'utf8')).version;
 
 function semer() {
   const t = Date.now();
@@ -60,10 +64,13 @@ function semer() {
       order(String(8800301 + dec), 'Nike Dunk Low', 'Bordereau envoyé au vendeur', 'needs_action', 95), order(String(8800401 + dec), 'Vans Old Skool', 'Commande finalisée', 'completed', 40)] } } });
   }
   // L'ordinateur allumé : A dans son onglet Vinted (la forme de `publierPresence`, background.js). B nulle part.
-  app.push({ id: 'presence_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, at: iso(t), atMs: t, ver: '5.706.0', code: '5.706.0', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
-    comptes: [{ site: 'vinted', id: A, nom: 'boutique_a' }], retenues: [], enCours: '', rt: 'joint', lus: {} } });
-  app.push({ id: 'ext_appareil_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, appareil: { paquet: 'zip', nav: 'chrome', systeme: 'mac' }, ver: '5.706.0', code: '5.706.0', atMs: t, at: iso(t),
-    vus: { vinted: { [A]: t - 60000 } }, flux: { vinted: { okAt: t - 60000, koAt: null, refus: [], koStatut: null } }, servie: '5.706.0', depassee: false } });
+  app.push({ id: 'presence_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, at: iso(t), atMs: t, ver: VER, code: VER, appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
+    comptes: [{ site: 'vinted', id: A, nom: 'boutique_a' }], retenues: [], enCours: '', rt: 'joint', lus: {},
+    // (20 déc., ext. 5.732 `relecturefond`) la relecture sans naviguer : A relu il y a 3 min (la prochaine dans 9 min),
+    //    B pas relu (l'onglet est sur un autre compte) — la forme de `relecturePourPresence`, background.js.
+    relecture: { v: 1, s: { ['vinted:' + A]: { lu: t - 3 * 60000, prochain: t + 9 * 60000, code: '', jusqua: 0, n: 42 }, ['vinted:' + B]: { lu: 0, prochain: 0, code: 'autre-compte', jusqua: 0 } }, g: { vinted: { code: '', at: t } } } } });
+  app.push({ id: 'ext_appareil_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, appareil: { paquet: 'zip', nav: 'chrome', systeme: 'mac' }, ver: VER, code: VER, atMs: t, at: iso(t),
+    vus: { vinted: { [A]: t - 60000 } }, flux: { vinted: { okAt: t - 60000, koAt: null, refus: [], koStatut: null } }, servie: VER, depassee: false } });
 }
 // Tient la présence fraîche (< 3 min) pendant le banc.
 function presenceFraiche() { const r = (M.st.tables.app_data || []).find((x) => x.id === 'presence_' + APP); if (r) { r.data.atMs = Date.now(); r.data.at = new Date().toISOString(); } }
@@ -138,13 +145,17 @@ const FORMES = (process.env.FORMES || '390-sombre,390-clair,1512-sombre').split(
         const la = fe.querySelector(`[data-voyant-ligne="vinted:${A}"]`), lb = fe.querySelector(`[data-voyant-ligne="vinted:${B}"]`); if (!la || !lb) return null;
         const t = (l) => [...l.querySelectorAll('[data-voyant-tuile]')].map((x) => x.getAttribute('data-voyant-tuile') + ':' + x.getAttribute('data-voyant-ok'));
         const orange = [...fe.querySelectorAll('*')].some((x) => { for (const p of ['color', 'background-color', 'border-top-color']) { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(getComputedStyle(x)[p]); if (m && +m[1] > 180 && +m[2] > 90 && +m[2] < 170 && +m[3] < 80) return true; } return false; });
-        return { a: la.getAttribute('data-voyant-etat'), b: lb.getAttribute('data-voyant-etat'), ta: t(la), tb: t(lb), gb: (lb.querySelector('[data-voyant-geste]') || {}).getAttribute ? lb.querySelector('[data-voyant-geste]').getAttribute('data-voyant-geste') : '', lu: (la.querySelector('.n-voyant-lu') || {}).innerText || '', orange };
+        const rf = (l) => { const x = l.querySelector('[data-voyant-relecture]'); return x ? [x.getAttribute('data-voyant-relecture'), x.innerText] : null; };
+        return { rfa: rf(la), rfb: rf(lb), a: la.getAttribute('data-voyant-etat'), b: lb.getAttribute('data-voyant-etat'), ta: t(la), tb: t(lb), gb: (lb.querySelector('[data-voyant-geste]') || {}).getAttribute ? lb.querySelector('[data-voyant-geste]').getAttribute('data-voyant-geste') : '', lu: (la.querySelector('.n-voyant-lu') || {}).innerText || '', orange };
       }, { A, B });
       await attendre(900);
       await photo(pg, `voyant-feuille-${nom}`);
       dit(!!f && f.a === 'agit' && f.ta.includes('republier:oui') && f.ta.includes('lire:oui'), 'V2 la feuille : boutique_a « tu peux agir », Republier et Lire allumés', JSON.stringify(f));
       dit(!!f && f.b === 'ferme' && f.tb.every((x) => /:non$/.test(x)) && f.gb === 'ouvrir', 'V2 atelier_b « pas ouvert » : chaque tuile éteinte, LE geste « Ouvre Vinted »', JSON.stringify(f));
       dit(!!f && /Relu il y a/.test(f.lu) && f.orange === false, 'V2 « Relu il y a … · date » ; aucun orange', JSON.stringify(f && [f.lu, f.orange]));
+      // V5 (20 déc., ext. 5.732 `relecturefond`) : la relecture sans naviguer, dite par compte — la prochaine pour A, LA raison pour B.
+      dit(!!f && f.rfa && f.rfa[0] === 'ok' && /Relecture auto vers \d{2}:\d{2}/.test(f.rfa[1]), 'V5 boutique_a : « Relecture auto vers HH:MM » (relu sans naviguer)', JSON.stringify(f && f.rfa));
+      dit(!!f && f.rfb && f.rfb[0] === 'autre-compte' && /autre compte/.test(f.rfb[1]), 'V5 atelier_b : « Pas relu : l’onglet est sur un autre compte »', JSON.stringify(f && f.rfb));
       if (mobile) {
         // V4 (19 déc.) atteignable de CHAQUE onglet : la rangée en tête du Menu (la tête n'a que 3 ronds ailleurs).
         await pg.goto('https://vrm.center/?tab=ventes', { waitUntil: 'domcontentloaded' });
