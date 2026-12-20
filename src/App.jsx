@@ -3850,7 +3850,9 @@ const authReauthDemander = async () => {
     const res=await fetch(`${SUPABASE_URL}/auth/v1/reauthenticate`,{method:'GET',signal:controle.signal,headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${tok}`}});
     if(res.ok)return{ok:true};
     const j=await res.json().catch(()=>({}));
-    return{ok:false,error:res.status>=500?tr('rt.mdp.pasConfirme'):mapMailError(j?.msg||j?.message||j?.error_description||'')};
+    // (19 déc.) « only request this after N seconds » : le temps qui reste grise « Renvoyer le code » (Réglages).
+    const brut=j?.msg||j?.message||j?.error_description||'';
+    return{ok:false,error:res.status>=500?tr('rt.mdp.pasConfirme'):mapMailError(brut),attente:delaiDemandeEmail(brut)};
   }catch(_){return{ok:false,error:tr('rt.mdp.reseau')};}
   finally{clearTimeout(delai);}
 };
