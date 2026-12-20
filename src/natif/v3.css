@@ -994,7 +994,7 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   display: flex !important; align-items: center !important; gap: 6px !important; border: solid transparent !important; border-width: 5px 0 !important; border-radius: 999px !important; background: var(--n-v3-puits) !important; background-clip: padding-box !important; box-shadow: none !important;
   color: var(--n-v3-gris-2) !important; font: 500 14px/18px var(--n-police) !important; white-space: nowrap !important; cursor: pointer !important; }
 :root body .stc-b .stc-puce-n { font-variant-numeric: tabular-nums !important; font-weight: 400 !important; opacity: .7 !important; }
-:root body .stc-b .stc-puce[aria-checked="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
+:root body .stc-b .stc-puce[aria-checked="true"] { background: var(--n-v3-actif) !important; background-clip: padding-box !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
 :root body .stc-b .stc-puce:focus-visible, :root body .stc-titre:focus-visible, :root body .stc-rangee:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
 /* C : le titre-menu « En cours 48 ⌄ » (une touche SANS fond, un sous-titre qu'on touche, comme « Photos ⌄ » d'iOS), la feuille dit tout. */
 :root body .stc-titre { appearance: none !important; display: flex !important; align-items: baseline !important; gap: 8px !important; height: 44px !important; min-height: 44px !important; padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 8px !important;
@@ -1044,4 +1044,7 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 @layer vrm-v3 {
   :root:root:root:root body .n-vt-rang-il.n-v3-ligne[data-vn-rang] > .n-vn-il-bloc { position: absolute !important; right: 0 !important; bottom: 8px !important; z-index: 1 !important; }
   :root:root:root:root body .n-vt-rang-il.n-v3-ligne[data-vn-rang] :is(.n-v3-ligne-sous, .n-v3-ligne-sous2) { padding-right: 64px !important; box-sizing: border-box !important; }
+  /* (20 déc., train 4 — capture ligne-transport : « demain 1| » tranché net à côté de « Imprimer ») La ligne N° · limite passe à la
+     ligne plutôt que de couper l'échéance : chaque morceau reste entier. */
+  :root:root:root:root body .n-vt-rang-il.n-v3-ligne[data-vn-rang] .n-v3-ligne-sous { flex-wrap: wrap !important; row-gap: 2px !important; overflow: visible !important; }
 }

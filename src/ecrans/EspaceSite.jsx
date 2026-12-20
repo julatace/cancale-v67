@@ -35,6 +35,7 @@ import IdentiteSite, { directionIdentite } from './IdentiteSite.jsx';
 
 // Où mène chaque tuile : l'écran GLOBAL filtré sur le site (`section`), ou un écran à part.
 const OU = Object.freeze({ ventes: { section: 'ventes' }, achats: { section: 'achats' }, messages: { section: 'messages' }, annonces: { section: 'annonces' }, offres: { offres: true } });
+const SOUS_REDITE = new Set(['ventes', 'achats']);   // leur étiquette dit déjà « À expédier », « À retirer »
 export const RUBRIQUES_SITE = CASES_SITE;   // les cases de chaque site, dans l'ordre (src/ecrans/espaceNombres.js)
 export const SITES_ESPACE = Object.freeze(Object.keys(CASES_SITE));
 
@@ -110,6 +111,9 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
     if (c.etat === 'passu') return tr('esc.i.pasLu');
     if (cle === 'ventes' && infos.ventes) return tr(infos.ventes.cle, { n: infos.ventes.n });
     if (cle === 'annonces' && Number.isFinite(n.aconfirmer) && n.aconfirmer > 0) return tr('esc.i.aConfirmer', { n: n.aconfirmer });
+    // (20 déc.) « À expédier / 30 / à envoyer », « À retirer / 0 / à retirer » : la sous-ligne redisait l'étiquette. Elle ne reste
+    // que si elle apporte une info (« sans réponse », « non lus », « 2 aujourd'hui ») ; banc espace-tuiles-uniques.
+    if (SOUS_REDITE.has(cle)) return '';
     return c.unite ? tr(c.unite, { n: Number.isFinite(c.n) ? c.n : 2 }) : '';
   };
   const arelire = site === 'vinted' && lus !== undefined ? comptesARelire(comptes, lus) : null;

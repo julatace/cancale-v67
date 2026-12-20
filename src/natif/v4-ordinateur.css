@@ -483,3 +483,11 @@
   html:root:root:root:root body .n-vt-volet .n-groupe-carte > * { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
 }
 }
+
+/* (20 déc., train 4) Le groupe « Sites » de la colonne : UNE rangée de logos de 44 px (le nom en bulle et pour le lecteur d'écran) —
+   quatre sites ajoutent une ligne, la colonne tient toujours à 900 px de haut (banc navigation-tache J). Réduite, la colonne garde
+   ses entrées l'une sous l'autre (la rangée y redevient une colonne de ronds). */
+html:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-groupe[data-n-rangee] { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 4px !important; }
+html:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-groupe[data-n-rangee] > .n-laterale-titre { flex: 0 0 100% !important; }
+html:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-groupe[data-n-rangee] > .n-laterale-entree { flex: 0 0 44px !important; width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important; justify-content: center !important; gap: 0 !important; }
+html:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-groupe[data-n-rangee] > .n-laterale-entree > .n-laterale-libelle { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; }

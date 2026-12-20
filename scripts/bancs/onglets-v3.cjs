@@ -289,7 +289,14 @@ function juger({ W, sombre, onglet }) {
     }
     const ligne = [...main.querySelectorAll('.n-v3-liste .n-v3-vignette')].find(vis);
     if (ligne) { const r = ligne.getBoundingClientRect(); ecart('vignette : côté', r.width, 56, 0.6);   // (18 déc., train #2226) #2216 plus-vivant : photos des listes 56 (`--n-v3-photo-liste`), la rangée suit (+6) // (13 déc., Julien, capture de Kops) une vente porte sa LIGNE DU TRANSPORT (logo + transporteur · point relais) : 76 + 32.
-      const lg = ligne.closest('.n-v3-ligne'); ecart('ligne : haut', lg.getBoundingClientRect().height, lg.querySelector(':scope .n-v3-ligne-sous2') ? 108 : 82, 1); }   // avec la ligne du transport : 108 inchangé (la photo de 56 y tient)
+      const lg = ligne.closest('.n-v3-ligne');
+      // (20 déc., train 4) Un titre sur DEUX lignes (« Veste en jean / brut » à côté du code de retrait, jamais coupé en « … ») : la
+      // rangée suit ses textes (leurs lignes + le même rembourrage que la v4 autour de la photo de 56), rien d'autre.
+      const base = lg.querySelector(':scope .n-v3-ligne-sous2') ? 108 : 82;
+      const ti = lg.querySelector(':scope .n-v3-ligne-titre'), tx = lg.querySelector(':scope .n-v3-ligne-textes');
+      const lh = ti ? parseFloat(getComputedStyle(ti).lineHeight) : 0;
+      const deux = ti && lh > 0 && ti.getBoundingClientRect().height > lh * 1.5;
+      ecart('ligne : haut', lg.getBoundingClientRect().height, deux && tx ? Math.max(base, Math.round(tx.getBoundingClientRect().height) + (82 - 56)) : base, 1); }
   }
   if (tel) {
     // V9 · une alerte = une ligne de 44 au plus ; pas de paragraphe de plus de deux lignes
