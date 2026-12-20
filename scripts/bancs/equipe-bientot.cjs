@@ -92,6 +92,9 @@ const etatEquipe = (pg) => pg.evaluate(() => ({
       dit(e1.main && !e1.invitations && !e1.sansAcces && !e1.propre, `E1 ${cle} un appareil « membre » + des invitations servies ⇒ SA boutique, aucun écran d'équipe`, JSON.stringify(e1));
       await capture(pg, `porte-${cle}`);
       // E2 — Paramètres → Mon compte → Équipe et aidants
+      // Le chemin du vendeur : « Mon compte » (sur téléphone, la carte du profil), puis « Équipe et aidants ».
+      const visible = (sel) => pg.evaluate((q) => [...document.querySelectorAll(q)].some((x) => x.getClientRects().length > 0), sel);
+      if (!(await visible('[data-sous-ouvrir="equipe-aide"]'))) { await pg.click('[data-categorie-ouvrir="compte"]', { timeout: 8000 }).catch(() => {}); await attendre(1000); }
       await pg.click('[data-sous-ouvrir="equipe-aide"]', { timeout: 8000 }).catch(() => {});
       await attendre(1200);
       const r = await pg.evaluate(() => {
