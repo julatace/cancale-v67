@@ -17197,15 +17197,20 @@ const CMD_CONNUS_MAX = 3000;   // 5.719 : 1 500 < 2 083 achats mesurés sur son 
 function etatCommande(o) { return String((o && o.transaction_user_status) || '') + '|' + String((o && o.status) || ''); }
 function commandeFinie(etat) { return /^(completed|failed)\|/.test(String(etat || '')); }
 // Assez lu ? `inc` = { complet, etats } · `vus` : les n° déjà lus dans CETTE lecture.
+// 5.732 (20 déc., Julien : « les ventes finalisées, si, ça doit être relu, mais simplement les dernières ») : on ne s'arrête
+//  plus à la PREMIÈRE transaction connue, mais après une SUITE de `CMD_RECOUVREMENT` transactions connues dans le même état,
+//  d'affilée dans l'ordre de la liste (pages enchaînées : `vus.suite`). Une vente nouvelle ou changée remet la suite à 0 —
+//  une vente arrivée plus bas que la 1re page mais au-dessus de la marge est donc lue. Aucune date plancher.
+const CMD_RECOUVREMENT = 20;
 function assezLuCommandes(lot, inc, vus) {
   if (!inc || inc.complet !== true || !inc.etats || typeof inc.etats !== 'object') return false;
-  let connuMeme = false;
+  if (!Number.isInteger(vus.suite)) vus.suite = 0;
   for (const o of Array.isArray(lot) ? lot : []) {
     const k = cleTxCommande(o); if (!k) continue;
     vus.add(k);
-    if (inc.etats[k] === etatCommande(o)) connuMeme = true;
+    vus.suite = inc.etats[k] === etatCommande(o) ? vus.suite + 1 : 0;
   }
-  if (!connuMeme) return false;
+  if (vus.suite < CMD_RECOUVREMENT) return false;
   for (const k of Object.keys(inc.etats)) if (!commandeFinie(inc.etats[k]) && !vus.has(k)) return false;
   return true;
 }
@@ -17276,7 +17281,7 @@ async function noterCommandesConnues(uid, type, lot, finNaturelle, opts) {
 // `vrmLectureCommandes` dit, par compte et par type, si la DERNIÈRE lecture était un rattrapage (1re lecture, ou pages
 // anciennes relues) ou seulement le nouveau — pour les autres lecteurs (le robot, les notifications), aucune requête.
 // </lecture-nouveau-regle>
-const CMD_TOUR_MS = 30 * 864e5;
+const CMD_TOUR_MS = 7 * 864e5;   // 5.732 (20 déc.) : une relecture complète par semaine (30 j avant), dans le budget, 10 pages par visite
 const LECTURE_CMD = 'vrmLectureCommandes';
 // Pour la page (`nouvelleListe`) : { etats, complet, nBase, reprise, tourDu }, ou `null` (rien de connu : lecture d'avant).
 async function incCommandesNouvelle(uid, type) {
@@ -17787,11 +17792,11 @@ async function pageActiveFetch() {
           if (incArg && incArg.saute && incArg.saute[type]) { fin[type] = 'saute'; return null; }   // 5.485
           const vus = new Set();
           const etat = (o) => String((o && o.transaction_user_status) || '') + '|' + String((o && o.status) || '');
+          let suite = 0;   // 5.732 : la marge de recouvrement (règle recopiée de `assezLuCommandes`, CMD_RECOUVREMENT = 20)
           const assez = (lot) => {
             if (!inc || inc.complet !== true || !inc.etats) return false;
-            let connu = false;
-            for (const o of lot) { const t = o && o.transaction_id; if (t == null || String(t).trim() === '') continue; const k = String(t); vus.add(k); if (inc.etats[k] === etat(o)) connu = true; }
-            if (!connu) return false;
+            for (const o of lot) { const t = o && o.transaction_id; if (t == null || String(t).trim() === '') continue; const k = String(t); vus.add(k); suite = inc.etats[k] === etat(o) ? suite + 1 : 0; }
+            if (suite < 20) return false;
             for (const k of Object.keys(inc.etats)) if (!/^(completed|failed)\|/.test(String(inc.etats[k] || '')) && !vus.has(k)) return false;
             return true;
           };
@@ -17880,7 +17885,7 @@ async function pageActiveFetch() {
             //   Le rattrapage et la fin ne valent que pour une adresse SANS filtre de statut (toutes les commandes).
             const etatsC = ni && ni.etats && typeof ni.etats === 'object' ? ni.etats : (inc && inc.complet === true && inc.etats ? inc.etats : null);
             const toutes = A.toutes === true;
-            let pg = 1, lues = 0, phase = 1, rattr = 0;
+            let pg = 1, lues = 0, phase = 1, rattr = 0, suite = 0;   // 5.732 : `suite` = la marge de recouvrement (20 connues d'affilée)
             while (lues < NOUV_MAX_PAGES && pg <= 1000) {
               if (frein || nouvReq >= NOUV_MAX_REQ) { if (toutes && out) e.reprise = pg; break; }
               nouvReq++; lues++;
@@ -17909,11 +17914,10 @@ async function pageActiveFetch() {
                 break;
               }
               if (phase === 2 && rattr >= NOUV_RATTRAPAGE) { e.reprise = pg + 1; break; }
-              // même règle que `assez` (une transaction connue dans le même état, et chaque vente en cours connue revue)
+              // même règle que `assez` (20 transactions connues dans le même état d'affilée, et chaque vente en cours connue revue)
               if (phase === 1 && etatsC) {
-                let connu = false;
-                for (const o of lot) { const t = o && o.transaction_id; if (t == null || String(t).trim() === '') continue; const k = String(t); vus.add(k); if (etatsC[k] === etatN(o)) connu = true; }
-                if (connu && !Object.keys(etatsC).some((k) => !/^(completed|failed)\|/.test(String(etatsC[k] || '')) && !vus.has(k))) {
+                for (const o of lot) { const t = o && o.transaction_id; if (t == null || String(t).trim() === '') continue; const k = String(t); vus.add(k); suite = etatsC[k] === etatN(o) ? suite + 1 : 0; }
+                if (suite >= 20 && !Object.keys(etatsC).some((k) => !/^(completed|failed)\|/.test(String(etatsC[k] || '')) && !vus.has(k))) {
                   e.connu = pg;
                   const completBase = !!(ni && Number.isFinite(ni.nBase) && Number.isFinite(e.total) && e.total > 0 && ni.nBase >= e.total);
                   if (completBase) e.completBase = true;
@@ -40939,6 +40943,8 @@ async function robotPourPresence(comptes) {
 // </robot-lu-regle>
 const ROBOT_LUS = 'vrmRobotLus';
 const ROBOT_LUS_MS = 2 * 60000;
+const ROBOT_LUS_DITS = 'vrmRobotLusDits';      // 5.732 : la dernière lecture DITE par site|compte|sorte ({lus, at: dite, vu: lue})
+const ROBOT_LUS_VISITE_MS = 30 * 60000;       // 30 min sans lecture de cette sorte ⇒ nouvelle visite (redite une fois)
 const ROBOT_LUS_SORTES = ['ventes', 'achats', 'bordereaux', 'codes', 'versements', 'messages', 'offres', 'annonces', 'numerotes', 'aimes'];
 let _robotLuFil = Promise.resolve();
 function robotLu(plateforme, compte, sorte, lus, nv) {
@@ -40949,6 +40955,22 @@ function robotLu(plateforme, compte, sorte, lus, nv) {
       if (!/^[\w:.-]{1,80}$/.test(c) || !(Number.isSafeInteger(lus) && lus > 0)) return false;
       if (await capteCoupe()) return false;
       const t = Date.now();
+      // 5.732 (20 déc., Julien sur vinted.fr : « 49 annonces lues » redit toutes les quelques secondes) : la même lecture
+      //  (même site, compte, sorte, même nombre, rien de nouveau) n'est plus redite — mémoire dans chrome.storage.local
+      //  (§4.9 : elle survit au fond tué, vaut pour TOUS les onglets et chaque nouvelle page). Dite une fois par VISITE (une
+      //  visite = des lectures sans trou de 30 min : `vu` avance à chaque lecture, même tue), puis seulement quand quelque
+      //  chose change : un nombre qui bouge (+N, −N) ou des nouveaux (nv > 0). Mémoire illisible ⇒ on parle (jamais muet sur « pas su »).
+      const nvOk = Number.isSafeInteger(nv) && nv >= 0 ? nv : null;
+      const kd = plateforme + '|' + c + '|' + sorte;
+      let dits = null;
+      try { dits = (await chrome.storage.local.get(ROBOT_LUS_DITS))[ROBOT_LUS_DITS]; } catch (_) { dits = null; }
+      if (!dits || typeof dits !== 'object' || Array.isArray(dits)) dits = {};
+      const avant = dits[kd];
+      const taire = !(nvOk > 0) && avant && Number(avant.lus) === lus && t - Number(avant.vu || avant.at || 0) >= 0 && t - Number(avant.vu || avant.at || 0) < ROBOT_LUS_VISITE_MS;
+      dits[kd] = taire ? { lus, at: Number(avant.at || 0), vu: t } : { lus, at: t, vu: t };
+      const kds = Object.keys(dits); if (kds.length > 80) for (const k of kds.sort((x, y) => Number(dits[x].at || 0) - Number(dits[y].at || 0)).slice(0, kds.length - 80)) delete dits[k];
+      try { await chrome.storage.local.set({ [ROBOT_LUS_DITS]: dits }); } catch (_) {}
+      if (taire) return false;
       const l = (await chrome.storage.local.get(ROBOT_LUS))[ROBOT_LUS];
       const liste = (Array.isArray(l) ? l : []).filter((x) => x && t - Number(x.at || 0) < ROBOT_LUS_MS).slice(-19);
       liste.push({ id: 'l' + t.toString(36) + Math.random().toString(36).slice(2, 6), at: t, p: plateforme, c, s: sorte, lus: Math.min(lus, 99999), nv: Number.isSafeInteger(nv) && nv >= 0 ? Math.min(nv, 99999) : null });
