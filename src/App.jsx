@@ -31256,7 +31256,7 @@ const ecrireReglage = async (id, data, avant) => {
 // (16 déc., lot compte-pro-siret) « Bravo, ton compte Vinted est un compte pro » (src/CompteProSiret.jsx) : les outils de l'app,
 // jamais une copie — la règle Pro (`typeCompteVinted`), la recherche au registre (`chercherEntreprise`, route serveur), la fiche
 // « Ma facture » par lire-fusionner-réécrire (`lireReglage` / `ecrireReglage`), les réglages URSSAF par `save`.
-const DEPS_COMPTE_PRO = { lireTout, lireReglage, ecrireReglage, chercherEntreprise, typeCompteVinted, load, save, z: Z_CONFIRMATION };
+const DEPS_COMPTE_PRO = { lireTout, lireReglage, lireReglageMontage, ecrireReglage, chercherEntreprise, typeCompteVinted, load, save, z: Z_CONFIRMATION };
 // (14 nov.) L'ACCUEIL DES NOUVEAUX (src/accueilNouveaux/AccueilNouveaux.jsx) : ce qu'il lit et écrit
 // passe par ici — les règles de l'app (VENDU `bilanLignes`, `aExpedierPourCarte`), jamais une copie.
 const DEPS_ACCUEIL_NOUVEAUX = { load, save, isCloudReady, onCloudReady, exempleActif: () => exempleActif(), enTeteSession, FermeAuRetour,

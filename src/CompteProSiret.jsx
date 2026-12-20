@@ -44,13 +44,18 @@ export default function CompteProSiretHote({ deps, retenu = false }) {
   React.useEffect(() => {
     let mort = false;
     const t = setTimeout(() => {
-      Promise.all([
-        Promise.resolve().then(() => deps.lireTout(SELECT_PROFILS)).catch(() => null),
-        Promise.resolve().then(() => deps.lireReglage(ID_FICHE)).catch(() => null),
-        Promise.resolve().then(() => deps.lireReglage(CLE_BRAVO_LIGNE)).catch(() => null),
-      ]).then(([rows, fiche, etat]) => {
+      // Les profils d'abord : aucun compte PROUVÉ Pro ⇒ rien d'autre n'est lu (ni Ma facture, ni la ligne du « Plus tard »).
+      Promise.resolve().then(() => deps.lireTout(SELECT_PROFILS)).then(async (rows) => {
         if (mort || !Array.isArray(rows)) return;
-        setListe(comptesProAFeliciter(rows, deps.typeCompteVinted, null).filter((c) => bravoAMontrer({ fiche, etat, uid: c.uid })));
+        const pros = comptesProAFeliciter(rows, deps.typeCompteVinted, null);
+        if (!pros.length) { setListe([]); return; }
+        const [fiche, etat] = await Promise.all([
+          // La lecture AU MONTAGE partagée (une requête pour toutes les cartes qui lisent Ma facture : budget-vitesse).
+          Promise.resolve().then(() => (deps.lireReglageMontage || deps.lireReglage)(ID_FICHE)).catch(() => null),
+          Promise.resolve().then(() => deps.lireReglage(CLE_BRAVO_LIGNE)).catch(() => null),
+        ]);
+        if (mort) return;
+        setListe(pros.filter((c) => bravoAMontrer({ fiche, etat, uid: c.uid })));
       }).catch(() => {});
     }, DELAI_LECTURE_MS);
     return () => { mort = true; clearTimeout(t); };
@@ -85,7 +90,7 @@ export function FeuilleComptePro({ compte, deps, ouverte = true, onFermer: onFer
 
   React.useEffect(() => {
     let mort = false;
-    Promise.resolve().then(() => deps.lireReglage(ID_FICHE)).then((d) => {
+    Promise.resolve().then(() => (deps.lireReglageMontage || deps.lireReglage)(ID_FICHE)).then((d) => {
       if (mort) return;
       const f = d === null || d === undefined ? null : { ...(d || {}) };
       setFiche(f);
