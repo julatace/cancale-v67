@@ -89,7 +89,8 @@ function IleNouveau({ ouverte, onFermer, actions, nAttente, onEnAttente, choisir
   const cible = portailNatif(); if (!cible) return null;
   const g = geo || { haut: 0, bas: 0, x: 0 };
   const cases = actions.map((a) => ({ ...a, court: a.court || a.libelle }));
-  if (onEnAttente) cases.push({ cle: 'en-attente', court: tr('nv.court.enAttente'), libelle: tr('nv.enAttente'), sous: nAttente ? tr('nv.enAttenteSous') : tr('nv.enAttenteVide'), icone: <Glyphe nom="box" taille={24}/>, enAttente: true });
+  // (12 déc., parametres-propres) « Mes N° en attente · Aucun » ouvrait une page vide : la case se tait quand il n'y en a AUCUN (0 lu ; pas su ⇒ montrée).
+  if (onEnAttente && nAttente !== 0) cases.push({ cle: 'en-attente', court: tr('nv.court.enAttente'), libelle: tr('nv.enAttente'), sous: nAttente ? tr('nv.enAttenteSous') : tr('nv.enAttenteVide'), icone: <Glyphe nom="box" taille={24}/>, enAttente: true });
   const ouvre = ouverte ? etat : 'sortie';
   return createPortal(
     <div className="nv-ile-couche" data-n-feuille-couche="" data-n-etat={ouvre} data-nv-ile=""
@@ -182,7 +183,7 @@ export default function Nouveau({ ouverte, onFermer, actions = [], load = null, 
         {autres.map((a) => (
           <Rangee key={a.cle} titre={a.libelle} sousTitre={a.sous || ''} icone={a.icone} fin="chevron" onClick={choisir(a)} attrs={{ 'data-nv-action': a.cle, ...(a.attrs || {}) }}/>
         ))}
-        {onEnAttente ? (
+        {onEnAttente && nAttente !== 0 ? (
           <Rangee titre={tr('nv.enAttente')} sousTitre={nAttente ? tr('nv.enAttenteSous') : tr('nv.enAttenteVide')} icone={<Glyphe nom="box" taille={22}/>}
             valeur={nAttente ? String(nAttente) : null} fin="chevron" onClick={() => { onFermer(); setTimeout(onEnAttente, 0); }} attrs={{ 'data-nv-action': 'en-attente' }}/>
         ) : null}

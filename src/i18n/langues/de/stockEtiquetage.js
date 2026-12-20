@@ -49,6 +49,7 @@ export default {
   "etq.support.imprimee": "Gedruckt",
   "etq.enregistre": "Methode gespeichert. Keine Nummer wurde geändert.",
   "etq.qui.titre": "Wer nummeriert?",
+  "etq.qui.aucun": "Noch nicht gewählt",
   "etq.qui.vrm": "VRM nummeriert",
   "etq.qui.vrm.sous": "Jeder neue Artikel bekommt eine Nummer.",
   "etq.qui.moi": "Ich nummeriere selbst",

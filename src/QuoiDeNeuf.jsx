@@ -63,6 +63,7 @@ export function QuoiDeNeufFeuille({ aVoir, onVoir, onToutVu, onFermer, SheetShel
 
 // Paramètres → Aide → « Quoi de neuf » : tout ce qui le concerne depuis son inscription.
 export function QuoiDeNeufReglage({ liste, vues, onVoir }) {
+  if (liste == null) return <p className="vrm-qdn-vide" data-quoi-de-neuf-attente="" aria-busy="true"/>;   // pas encore lu : rien n'est affirmé
   if (!liste.length) return <p className="vrm-qdn-vide" data-quoi-de-neuf-vide="">{tr('popups.qdn.vide')}</p>;
   return <QuoiDeNeufListe liste={liste} vues={vues} onVoir={onVoir}/>;
 }
