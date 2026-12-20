@@ -1349,6 +1349,7 @@ import { lireApercuParrain, lireParrainageOuvert, parrainageOuvertConnu, suivreP
 import { garderCodePartenaire, codePartenaireGarde } from "./partenaires/lien.js";
 import { presenterCodePartenaire } from "./partenaires/presenter.js";
 import { marquerApercu, effacerApercu, bloquerGestes } from "./abonnement/apercu.js";
+import { apercuDeLEcran, netParDate } from "./abonnement/offresApp.js";   // (20 déc.) offres 10/15/20 : Extension hors pilotage, ancien abonné
 // (9 nov.) Solo / Pro : la règle des ventes par offre (api/_lib/plan-regle.js) et son état (src/abonnement/planVentes.js).
 import { CLE_ROLES_COMPTES, comptesPersonnels, comptesHorsTotaux, comptesHorsTotauxLus, CLES_HORS_TOTAUX } from './rolesComptes.js';   // (20 nov., lot bleam-suite) le rôle des comptes
 import { venteHorsPlanUid, demarrerPlan, signaturePlan, suivrePlan, reglePlanCourante } from "./abonnement/planVentes.js";
@@ -19934,11 +19935,18 @@ function ApercuSansAbonnement({ tab, setTab }) {
   const [occupe, setOccupe] = React.useState(false);
   React.useEffect(() => suivreAbonnement(setX), []);
   const e = etatAbonnement(x === null ? undefined : x);
-  const actif = !!e.lectureSeule && tab !== 'settings';
+  // (20 déc., offres 10/15/20) La règle d'écran vit dans src/abonnement/offresApp.js : abonnement fini (8 nov.), ou
+  // offre Extension hors des écrans de pilotage. Un ANCIEN abonné garde NETTES les lignes d'avant sa fin (`finAncien`,
+  // la date du SERVEUR) ; ce qui est arrivé après, ou sans date, est flouté (Julien : « ses nouvelles sont floutées »).
+  const ap = apercuDeLEcran(x, tab);
+  const actif = ap.actif;
+  const finAncien = x && typeof x === 'object' && typeof x.finAncien === 'string' ? x.finAncien : '';
+  const [pourquoi, setPourquoi] = React.useState(false);
   React.useEffect(() => {
     if (!actif) return undefined;
     let racine = null, obs = null, rendu = 0, defaire = null, mort = false;
-    const marquer = () => { rendu = 0; if (racine && racine.isConnected) marquerApercu(racine); };
+    const netLigne = finAncien ? netParDate(finAncien) : null;
+    const marquer = () => { rendu = 0; if (racine && racine.isConnected) marquerApercu(racine, undefined, netLigne); };
     const prevoir = () => { if (!rendu) rendu = requestAnimationFrame(marquer); };
     const brancher = () => {
       if (mort) return;
@@ -19951,8 +19959,14 @@ function ApercuSansAbonnement({ tab, setTab }) {
     };
     brancher();
     return () => { mort = true; if (obs) obs.disconnect(); if (rendu) cancelAnimationFrame(rendu); if (defaire) defaire(); if (racine) effacerApercu(racine); };
-  }, [actif, tab]);
+  }, [actif, tab, finAncien]);
   if (!actif) return null;
+  if (ap.raison === 'extension') return createPortal(
+    <div className="vrm-apercu-carte" role="region" aria-labelledby="vrm-apercu-titre" data-carte-apercu="" data-apercu-raison="extension" data-signe={signe || undefined} key={signe}>
+      <div className="vrm-apercu-titre" id="vrm-apercu-titre">{tr('offres20.apercu.extension.titre')}</div>
+      <div className="vrm-apercu-phrase">{tr('offres20.apercu.extension.phrase')}</div>
+      <Bouton variante="primaire" plein onClick={() => voirAbonnement(setTab)} data-apercu-reprendre="">{tr('offres20.apercu.voir')}</Bouton>
+    </div>, document.body);
   const reprendre = async () => {
     if (e.impaye) { setOccupe(true); const m = await ouvrirStripe('portail'); if (m) { toast(m); setOccupe(false); } return; }
     voirAbonnement(setTab);
@@ -19961,6 +19975,8 @@ function ApercuSansAbonnement({ tab, setTab }) {
     <div className="vrm-apercu-carte" role="region" aria-labelledby="vrm-apercu-titre" data-carte-apercu="" data-signe={signe || undefined} key={signe}>
       <div className="vrm-apercu-titre" id="vrm-apercu-titre" data-apercu-nouveau={e.nouveau ? '' : undefined}>{e.nouveau ? 'Bienvenue sur VRM' : e.impaye ? "Ton prélèvement n'est pas passé" : 'Ton abonnement a pris fin'}</div>
       <div className="vrm-apercu-phrase">{e.nouveau ? 'Abonne-toi pour tout voir et agir.' : <>Tes données sont là, rien n'est supprimé. {e.impaye ? 'Mets ta carte à jour' : "Reprends l'abonnement"} pour tout retrouver.</>}</div>
+      {ap.raison === 'ancien' ? <button type="button" className="sb-lien" data-apercu-garde="" data-apercu-pourquoi="" aria-expanded={pourquoi} onClick={() => setPourquoi((v) => !v)}>{tr('offres20.pourquoi')}</button> : null}
+      {ap.raison === 'ancien' && pourquoi ? <div className="vrm-apercu-phrase" data-apercu-pourquoi-texte="">{tr('offres20.apercu.ancien.pourquoi')}</div> : null}
       <Bouton variante="primaire" plein  disabled={occupe} onClick={reprendre} data-apercu-reprendre="">{occupe ? 'Ouverture…' : e.nouveau ? "Voir l'offre" : e.impaye ? 'Mettre à jour ma carte' : "Reprendre l'abonnement"}</Bouton>
     </div>, document.body);
 }

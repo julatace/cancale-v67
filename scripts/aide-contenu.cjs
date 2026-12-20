@@ -179,15 +179,15 @@ const ARTICLES = [
   },
   {
     slug: 'abonnement', titre: 'L’abonnement',
-    resume: 'Solo 20 €, Pro 25 € par mois, 3 jours d’essai, sans engagement.',
-    mots: 'abonnement prix payer carte stripe essai gratuit résilier facture sans engagement remboursement solo pro flou extrait',
-    chapo: '**Solo : 20,00 € par mois** (une plateforme au choix, tous ses comptes ; comptes d’achat illimités). **Pro : 25,00 € par mois** (toutes les plateformes). **3 jours d’essai gratuit** la première fois. Sans engagement.',
+    resume: 'Gratuit, Extension 10 €, une plateforme 15 €, toutes 20 € par mois ; 3 jours d’essai sans carte.',
+    mots: 'abonnement prix payer carte stripe essai gratuit résilier facture sans engagement remboursement extension plateforme solo pro flou extrait quota',
+    chapo: '**Gratuit** : l’extension sur Vinted (5 republications et 5 achats reliés par mois, 10 messages aux favoris par semaine) et un aperçu de VRM. **Extension : 10,00 € par mois** (l’extension sur Vinted, sans limite). **Une plateforme : 15,00 € par mois** (au choix, tout VRM, compta comprise). **Toutes les plateformes : 20,00 € par mois**. **3 jours d’essai gratuit, sans carte**, sur les deux dernières, une fois par compte. Sans engagement.',
     blocs: [
       'Tant que VRM est offert sur ton installation, l’écran **Paramètres → Mon compte → Mon abonnement** le dit : rien à payer.',
       { liste: [
         'Le paiement passe par Stripe : VRM ne voit jamais ton numéro de carte.',
         'Tes factures sont dans **Paramètres → Mon compte → Mon abonnement**.',
-        'Pendant l’essai, VRM t’écrit au plus trois fois pour te rappeler où tu en es ; tu peux couper ces e-mails dans **Paramètres → Notifications**.',
+        'Pendant l’essai, VRM t’écrit au plus trois fois pour te rappeler où tu en es ; tu peux couper ces e-mails dans **Paramètres → Notifications**. À la fin de l’essai, retour au Gratuit : rien n’est prélevé.',
       ] },
       { titre: 'Résilier', id: 'resilier' },
       { etapes: [
@@ -196,7 +196,8 @@ const ARTICLES = [
       ] },
       'Tu gardes VRM jusqu’à la fin du mois payé, et aucun autre prélèvement ne part. Tes données restent intactes, et tu peux changer d’avis jusqu’à cette date.',
       { titre: 'Sans abonnement', id: 'sans' },
-      'Après l’essai sans paiement, VRM montre **un extrait net** (les titres, les trois premières lignes de chaque liste) et **floute le reste**. Aucun geste, aucun export, rien n’est écrit — et **rien n’est supprimé** : tout revient dès que tu t’abonnes.',
+      'Sans abonnement, VRM montre **un extrait net** (les titres, les trois premières lignes de chaque liste) et **floute le reste**. Aucun geste, aucun export — et **rien n’est supprimé** : tout revient dès que tu t’abonnes.',
+      'Après une résiliation, **tes données d’avant la fin de ta période payée restent lisibles** ; celles arrivées après, ou sans date connue, sont floutées jusqu’à ton retour.',
       { note: 'Les fonctions qui coûtent à l’usage (un détourage de photo, par exemple) passent par **ta** clé, rangée côté serveur — jamais par celle d’un autre. Sans clé, la fonction se tait et dit pourquoi.', titreNote: 'Rien de caché.' },
     ],
     voir: ['compta-urssaf'],

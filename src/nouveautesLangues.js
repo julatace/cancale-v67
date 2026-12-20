@@ -1446,11 +1446,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Scheda: l’acquisto sicuro in un tocco', '«È lo stesso» collega, «In coda» aspetta.'],
     de: ['Artikelseite: der sichere Kauf mit einem Tipp', '„Es ist derselbe“ verknüpft, „Warteschlange“ wartet.'],
   },
-  'offres-20-25': {
-    en: ['Solo €20, Pro €25', 'Solo: one platform, all your accounts.'],
-    es: ['Solo 20 €, Pro 25 €', 'Solo: una plataforma, todas tus cuentas.'],
-    it: ['Solo 20 €, Pro 25 €', 'Solo: una piattaforma, tutti i tuoi account.'],
-    de: ['Solo 20 €, Pro 25 €', 'Solo: eine Plattform, alle deine Konten.'],
+  'offres-10-15-20': {
+    en: ['Free, then €10, €15 or €20', '3-day trial, no card needed.'],
+    es: ['Gratis, luego 10, 15 o 20 €', 'Prueba de 3 días, sin tarjeta.'],
+    it: ['Gratis, poi 10, 15 o 20 €', 'Prova di 3 giorni, senza carta.'],
+    de: ['Kostenlos, dann 10, 15 oder 20 €', '3 Tage testen, ohne Karte.'],
   },
   'stock-a-ranger': {
     en: ['To put away: online and drafts to post', 'All four sites, with their logo, nothing guessed.'],

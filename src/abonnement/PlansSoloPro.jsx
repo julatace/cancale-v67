@@ -16,7 +16,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { comptesHorsPlan, venteHorsPlan, OFFRES, PLATEFORMES, NOMS_PLATEFORMES_SOLO, plateformeValide, PRIX_SOLO_CENTIMES, PRIX_PRO_CENTIMES } from '../../api/_lib/plan-regle.js';
+import { comptesHorsPlan, venteHorsPlan, OFFRES, PLATEFORMES, NOMS_PLATEFORMES_SOLO, plateformeValide, PRIX_EXTENSION_CENTIMES, PRIX_SOLO_CENTIMES, PRIX_PRO_CENTIMES } from '../../api/_lib/plan-regle.js';
 import { abonnementPublie, publierAbonnement, suivreAbonnement } from './etatAbonnement.js';
 import { reglePlanCourante, suivrePlan } from './planVentes.js';
 import { APERCU_LIGNES, bloquerGestes } from './apercu.js';
@@ -217,8 +217,10 @@ export function VentesHorsPlan({ ventes, comptes, aEnvoyer, prix, onPro }) {
 // l'écran (payer) est dessous, chez l'appelant. Abonné : sa carte porte « Ton offre » ; l'autre, un bouton
 // secondaire (`onChoisirPro` / `onChoisirSolo(plateforme)`) ; une autre pastille de Solo = changer de plateforme.
 export function OffresSoloPro({ x, choix, onChoix, plateforme, onPlateforme, prixActuel, onChoisirPro, onChoisirSolo, onChangerPlateforme, occupe }) {
-  const plan = x && (x.plan === 'solo' || x.plan === 'pro') ? x.plan : null;
+  // (20 déc., offres 10/15/20) TROIS offres payantes : Extension 10 €, Une plateforme 15 € (`solo`), Toutes 20 € (`pro`).
+  const plan = x && (x.plan === 'solo' || x.plan === 'pro' || x.plan === 'extension') ? x.plan : null;
   const pro = (x && x.offres && x.offres.pro) || { ouvert: false };
+  const ext = (x && x.offres && x.offres.extension) || { ouvert: false };
   const ch = plateformeChoisie(x);
   const choisir = !plan && typeof onChoix === 'function';
   const pfSolo = plan === 'solo' ? (ch ? ch.id : '') : (plateforme || '');
@@ -251,7 +253,11 @@ export function OffresSoloPro({ x, choix, onChoix, plateforme, onPlateforme, pri
   ) : null;
   return (
     <div className="vrm-plan-zone">
-      <div className="vrm-plan-offres" data-offres="" data-plan={plan || 'pas-su'} data-pro-ouvert={pro.ouvert ? '' : undefined} role={choisir ? 'radiogroup' : undefined}>
+      {!plan ? <div className="vrm-plan-phrase" data-offre-gratuite=""><b>{tr('offres20.gratuit.nom')}</b> · {tr('offres20.gratuit.ligne')}</div> : null}
+      <div className="vrm-plan-offres" data-offres="" data-plan={plan || 'pas-su'} data-pro-ouvert={pro.ouvert ? '' : undefined} data-extension-ouverte={ext.ouvert ? '' : undefined} role={choisir ? 'radiogroup' : undefined}>
+        {carte('extension', PRIX_EXTENSION_CENTIMES, tr('offres20.extension.ligne'), !!ext.ouvert, (<>
+          {!ext.ouvert ? <div className="vrm-plan-phrase" data-extension-fermee="">{tr('plans20.ferme')}</div> : null}
+        </>))}
         {carte('solo', PRIX_SOLO_CENTIMES, tr('plans20.solo.ligne'), true, (<>
           {pastilles}
           {plan === 'solo' && !ch ? <div className="vrm-plan-phrase vrm-plan-geste" data-solo-a-choisir="">{tr('plans20.choisis')}</div> : null}

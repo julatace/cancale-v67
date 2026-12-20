@@ -106,6 +106,7 @@ import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement
 import { installerExtensionIci, boutiqueOrion } from '../navigateurExtension.js';
 // (19 déc., offres 20/25) Solo et Pro : deux cartes ; Solo = une plateforme, choisie en un toucher.
 import { OffresSoloPro, ChoixFormule, annuelDe, choisirPlateforme, plateformeChoisie } from '../abonnement/PlansSoloPro.jsx';
+import { lignesQuotas } from '../abonnement/offresApp.js';   // (20 déc.) « 3/5 ce mois-ci » du Gratuit
 import { NOMS_PLATEFORMES_SOLO } from '../../api/_lib/plan-regle.js';
 import { PRIX_PRO_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
 import { periodeEssai } from '../accueilReste/essaiBilan.js';   // (15 déc.) la durée de CET essai (3 j, ou 7 pour un essai d'avant)
@@ -4418,6 +4419,20 @@ function Tete({ etat, titre, phrase, children, jauge, sur }) {
     </div>
   );
 }
+// (20 déc., offres 10/15/20) L'offre choisie avant de payer, seulement si le serveur l'a OUVERTE (sinon Une plateforme).
+const offreDe = (e, choix) => (choix === 'pro' && e && e.offres && e.offres.pro && e.offres.pro.ouvert) ? 'pro'
+  : (choix === 'extension' && e && e.offres && e.offres.extension && e.offres.extension.ouvert) ? 'extension' : 'solo';
+// Les quotas du Gratuit (« 3/5 ce mois-ci »), tels que le serveur les a comptés ; « — » s'il n'a pas pu.
+function QuotasGratuit({ x }) {
+  const l = lignesQuotas(x);
+  if (!l.length) return null;
+  return (
+    <GroupeIos titre={tr('offres20.quota.titre')} data-quotas-gratuit="">
+      {l.map((q) => <RangeeIos key={q.action} titre={tr('offres20.quota.' + q.action)} data-quota={q.action} data-quota-utilise={q.utilise == null ? 'pas-su' : q.utilise} data-quota-plein={q.plein ? '' : undefined}
+        valeur={q.utilise == null ? '—' : tr(q.periode === 'semaine' ? 'offres20.quota.semaine' : 'offres20.quota.mois', { n: q.utilise, max: q.plafond })}/>)}
+    </GroupeIos>
+  );
+}
 function MonAbonnement() {
   const [cases, setCases] = React.useState({ cgv: false, acces: false });
   // (1er déc., lot formule-annuelle) Mensuel / Annuel avant de payer (l'annuel n'existe que si le serveur l'a ouvert).
@@ -4448,7 +4463,7 @@ function MonAbonnement() {
   }, []);
   const agir = async (mode) => {
     if (mode === 'checkout' && !cgv) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de payer."); return; }
-    const offre = e && e.offres && e.offres.pro && e.offres.pro.ouvert ? offreChoisie : 'solo';
+    const offre = offreDe(e, offreChoisie);
     if (mode === 'checkout' && offre === 'solo' && !plateforme) { setMsg(tr('plans20.avantPayer')); return; }
     setOccupe(mode); setMsg('');
     // (1er déc.) « formule » : la page de gestion de Stripe ouverte sur le changement d'offre (Mensuel ⇄ Annuel).
@@ -4456,6 +4471,21 @@ function MonAbonnement() {
     const m = mode === 'formule' ? await ouvrirStripe('portail', { flux: 'formule' })
       : await ouvrirStripe(mode, mode === 'checkout' ? { cgv: true, accesImmediat: true, plan: offre, ...(offre === 'solo' ? { plateforme } : {}), ...(annuel ? { intervalle: 'annuel' } : {}) } : null);
     if (m) { setMsg(m); setOccupe(''); }
+  };
+  // (20 déc., Julien : « 3 jours gratuits pour les 15 et 20 euros, sans engagement et sans carte bancaire ») L'essai SANS
+  // carte : le serveur vérifie tout (une fois par compte, e-mail vérifié, comptes Vinted) et range début et fin.
+  const essayer = async () => {
+    const offre = offreDe(e, offreChoisie);
+    if (offre === 'extension') return;
+    if (offre === 'solo' && !plateforme) { setMsg(tr('plans20.avantPayer')); return; }
+    setOccupe('essai'); setMsg('');
+    try {
+      const r = await fetch('/api/compte?mode=essai-sans-carte', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ plan: offre, ...(offre === 'solo' ? { plateforme } : {}) }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j && j.ok) { const x = await lireAbonnement({ frais: true }); if (x) { setE(x); publierAbonnement(x); } }
+      else setMsg((j && j.message) || tr('offres20.essai.erreur'));
+    } catch (_) { setMsg(tr('offres20.essai.erreur')); }
+    setOccupe('');
   };
   const enEssai = !!(e && e.statut === 'trialing');
   // (9 nov., Solo par plateforme) Un choix fait dans la feuille « Quel compte vend ? »
@@ -4519,7 +4549,7 @@ function MonAbonnement() {
   const groupeOffres = (
     <div data-groupe-offres="">
       {/* Les offres ne se montrent qu'à un plan SÛR : un ancien prix (9,99 €…) ou un prix pas lu n'affiche jamais le prix du moment à côté du sien. */}
-      {e && (e.plan === 'solo' || e.plan === 'pro') && <OffresSoloPro x={e} prixActuel={et.prixAbonnement} occupe={occupe}
+      {e && (e.plan === 'solo' || e.plan === 'pro' || e.plan === 'extension') && <OffresSoloPro x={e} prixActuel={et.prixAbonnement} occupe={occupe}
         plateforme={plateforme} onPlateforme={setPlateforme} onChangerPlateforme={changerPlateforme}
         onChoisirPro={e && e.plan === 'solo' ? () => changerOffre('pro') : null}
         onChoisirSolo={e && e.plan === 'pro' && !e.proprietaire ? (pf) => changerOffre('solo', pf) : null}/>}
@@ -4697,8 +4727,8 @@ function MonAbonnement() {
             : portePaiementFerme
               ? <div className="vrm-abo-phrase" data-paiement-ferme="">Le paiement n'est pas encore ouvert : rien n'a été prélevé. Réessaie un peu plus tard.</div>
               : <>
-                  <OffresSoloPro x={{ ...e, plan: null }} choix={e.offres && e.offres.pro && e.offres.pro.ouvert ? offreChoisie : 'solo'} onChoix={setOffreChoisie} plateforme={plateforme} onPlateforme={setPlateforme}/>
-                  <FormuleEtRemise x={e} plan={e.offres && e.offres.pro && e.offres.pro.ouvert ? offreChoisie : 'solo'} valeur={formule} onChange={setFormule} sansCarte/>
+                  <OffresSoloPro x={{ ...e, plan: null }} choix={offreDe(e, offreChoisie)} onChoix={setOffreChoisie} plateforme={plateforme} onPlateforme={setPlateforme}/>
+                  <FormuleEtRemise x={e} plan={offreDe(e, offreChoisie)} valeur={formule} onChange={setFormule} sansCarte/>
                   <CaseCgv cases={cases} onChange={setCases}/>
                   <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe || !cgv} data-sabonner="" onClick={() => agir('checkout')}  title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe ? 'Ouverture…' : (et.ancien ? "Reprendre l'abonnement" : "S'abonner")}</Bouton></div>
                 </>}
@@ -4728,15 +4758,19 @@ function MonAbonnement() {
           {!e.obligatoire && <> Pour l'instant VRM reste gratuit pour toi.</>}
         </span>}>
         {RETOUR_ABONNEMENT === 'merci' && <div className="vrm-abo-phrase">Paiement reçu : ton abonnement arrive ici dans quelques secondes.</div>}
-        <OffresSoloPro x={e} choix={e.offres && e.offres.pro && e.offres.pro.ouvert ? offreChoisie : 'solo'} onChoix={setOffreChoisie} plateforme={plateforme} onPlateforme={setPlateforme}/>
+        {e.essaiServeur && Date.parse(e.essaiServeur.fin) > Date.now() ? <div className="vrm-abo-phrase" data-essai-en-cours={e.essaiServeur.plan}>{tr('offres20.essai.enCours', { date: dateLisible(e.essaiServeur.fin) })} · {tr('offres20.essai.fin')}</div> : null}
+        <QuotasGratuit x={e}/>
+        <OffresSoloPro x={e} choix={offreDe(e, offreChoisie)} onChoix={setOffreChoisie} plateforme={plateforme} onPlateforme={setPlateforme}/>
         {/* (25 nov.) Le filleul voit SA remise avant de payer (−10 % sur le 1er mois, posée par le serveur au paiement).
             (1er déc.) Avec le choix Mensuel / Annuel : la remise ne vaut que pour le mensuel (dit sous « Annuel »). */}
-        <FormuleEtRemise x={e} plan={e.offres && e.offres.pro && e.offres.pro.ouvert ? offreChoisie : 'solo'} valeur={formule} onChange={setFormule}/>
+        <FormuleEtRemise x={e} plan={offreDe(e, offreChoisie)} valeur={formule} onChange={setFormule}/>
         <CaseCgv cases={cases} onChange={setCases}/>
         <div className="vrm-abo-actions">
-          <Bouton variante="primaire" plein disabled={!!occupe || !cgv || ((e.offres && e.offres.pro && e.offres.pro.ouvert ? offreChoisie : 'solo') === 'solo' && !plateforme)} data-sabonner="" data-essai={e.essaiDispo ? '' : undefined} onClick={() => agir('checkout')}  title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe ? 'Ouverture…' : e.essaiDispo ? `Commencer l'essai gratuit de ${e.essaiJours || ESSAI_JOURS} jours` : "S'abonner"}</Bouton>
+          <Bouton variante="primaire" plein disabled={!!occupe || !cgv || ((offreDe(e, offreChoisie)) === 'solo' && !plateforme)} data-sabonner="" onClick={() => agir('checkout')}  title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe === 'checkout' ? 'Ouverture…' : tr('offres20.sabonner')}</Bouton>
+          {e.essaiDispo && offreDe(e, offreChoisie) !== 'extension' ? <Bouton variante="secondaire" disabled={!!occupe || (offreDe(e, offreChoisie) === 'solo' && !plateforme)} data-essai-sans-carte="" onClick={essayer}>{occupe === 'essai' ? tr('plans20.unInstant') : tr('offres20.essai.bouton')}</Bouton> : null}
         </div>
-        {e.essaiDispo && <div className="vrm-aide" style={{ fontSize: 12, color: C.muted, marginTop: 8, lineHeight: 1.5 }}>Essai gratuit <b>une seule fois</b> — par adresse e-mail et par compte Vinted. Ta carte n'est débitée qu'après {e.essaiJours || ESSAI_JOURS} jours ; tu peux résilier avant sans rien payer.</div>}
+        {e.essaiDispo && offreDe(e, offreChoisie) !== 'extension' && <div className="vrm-aide" data-essai-phrase="" style={{ fontSize: 12, color: C.muted, marginTop: 8, lineHeight: 1.5 }}>{tr('offres20.essai.phrase')} {tr('offres20.essai.fin')}</div>}
+        {Number.isInteger(e.lancement) && e.lancement > 0 && <div className="vrm-aide" data-places-lancement={e.lancement} style={{ fontSize: 12, color: C.muted, marginTop: 4, lineHeight: 1.5 }}>{tr('offres20.places', { n: e.lancement })}</div>}
       </Tete>
       {erreur}
       {test}
