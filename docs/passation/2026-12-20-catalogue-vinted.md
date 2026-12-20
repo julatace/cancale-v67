@@ -35,4 +35,5 @@ Vinted demande. »
 
 ## Preuves
 - `node scripts/audit-catalogue-vinted.cjs` (vrai `background.js` dans un vm) : 15 verts ; `--src` sur le fond de `main` : 9 rouges.
-- `node scripts/bancs/catalogue-vinted.cjs` (vrai atelier, 390 tactile et 1512, sombre et clair) ; `--prouve` : 4 mutations rougissent.
+- `node scripts/bancs/catalogue-vinted.cjs` (vrai atelier, 390 tactile et 1512, sombre et clair) : 96 verts ; `--prouve` : les 4 mutations
+  (schéma ignoré, ids pas enregistrés, recherche de l'extension coupée, liste dite complète) rougissent.
