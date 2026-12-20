@@ -40,3 +40,21 @@ onglet seulement) jetait aussi le dressing, sans un mot. En naviguant, c'était 
 
 ## Geste de Julien
 Installer la 5.732.0 quand elle est servie, garder un onglet vinted.fr (et leboncoin.fr / Vestiaire) ouvert.
+
+## Preuve de couverture (20 déc., « le plus important »)
+
+`node scripts/audit-couverture-lectures.cjs` exécute, pour chaque site et chaque sorte, l’audit qui prouve la lecture complète, puis les mutations « page manquée » (elles doivent rougir) ; `--vite` saute les mutations. Résultat au 20 déc. :
+
+| site | annonces | ventes | achats |
+|---|---|---|---|
+| Vinted | PROUVÉ (pages jusqu’au bout, mutations `pages` et `passive` rouges) | PROUVÉ (mutations `complete` et `nouvelle` rouges) | PROUVÉ (mutation `complete` rouge) |
+| Leboncoin | PROUVÉ (`--prouve`) | règle vérifiée, page manquée NON prouvée | TROU : relais passif seulement |
+| Vestiaire | PROUVÉ (`--prouve`) | PROUVÉ (`--prouve`) | TROU : liste jamais vue (ouvrir une fois « Mes achats ») |
+| eBay (serveur) | TROU : aucune preuve ici | règle vérifiée (90 j), page manquée NON prouvée | TROU : pas lus |
+
+## Relu sans naviguer, par sorte (5.732)
+
+- Annonces Vinted, Leboncoin, Vestiaire : relecture légère sans naviguer (ce lot).
+- Ventes, achats, messages, porte-monnaie Vinted : moisson complète toutes les 20 min (onglet ouvert), pas encore la relecture légère.
+- Avis, abonnés, notifications, favoris : lus quand la page les charge ou à la moisson ; aucune relecture légère.
+- L’app montre « Annonces / Ventes / Achats / Messages / Avis / Notifications il y a … » par compte (feuille de l’extension, banc `voyant-extension` V6).
