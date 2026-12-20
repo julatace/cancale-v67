@@ -2,6 +2,7 @@
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
 import { lireValeur } from './memoireLocale.js';
+import { EVT_CHOIX_NOTIFS } from './notifications/ouvrir.js';   // (20 déc.) « Tes notifications »
 import { ecouterSauvegarde } from './ecouteCles.js';
 import './stylesApp.js';
 import { FileReseauExt } from './RapportExtension.jsx';   // (12 nov., ext. 5.371)
@@ -679,6 +680,9 @@ function aLaDemandeDiscret(charger) {
 const TirerActualiser = aLaDemandeDiscret(() => import('./TirerActualiser.jsx'));
 // (17 déc., budget-ventes) L'écran « Argent à venir » (src/ArgentAVenirEcran.jsx) : une feuille montée sur `vrm:argent-a-venir`,
 // chargée à son ouverture (pastille « Ouverture… ») — hors du JS de chaque ouverture de Ventes et de Ma journée.
+// (20 déc.) L'écran « Tes notifications » (src/notifications/ChoixNotifs.jsx) : chargé à sa première ouverture (`vrm:choix-notifs`),
+// hors du démarrage ; ouvert juste après qu'il a accepté les notifications, et depuis Réglages → Notifications.
+const ChoixNotifsHoteLazy = aLaDemandeDiscret(() => import('./notifications/ChoixNotifs.jsx').then((m) => ({ default: m.ChoixNotifsHote })));
 const ArgentAVenirEcran = aLaDemandeFeuille(() => import('./ArgentAVenirEcran.jsx').then((m) => ({ default: m.ArgentAVenirEcran })));
 // (10 déc., budget de vitesse : Ventes 1992 Ko pour 1991, CI) « Tirer pour actualiser » arrive au PREMIER toucher de l'écran, plus
 // pendant l'ouverture : son morceau ne pèse plus sur la première image. Le geste se fait toujours en haut d'une liste déjà touchée.
@@ -29512,6 +29516,15 @@ function ArgentAVenirOuvert({ liveStats, onClose }) {
   const numDe = useNumAVenir();
   return <ArgentAVenirEcran A={L.aVenir || null} porteMonnaie={porteMonnaie} recu={recu} Feuille={SheetShell} onClose={onClose} numDe={numDe}/>;
 }
+function ChoixNotifsHoteApp() {
+  const [demande, setDemande] = React.useState(null);   // la dernière demande d'ouverture ({ mode })
+  React.useEffect(() => {
+    const f = (e) => setDemande({ mode: e && e.detail && e.detail.mode === 'accueil' ? 'accueil' : 'reglages', at: Date.now() });
+    window.addEventListener(EVT_CHOIX_NOTIFS, f);
+    return () => window.removeEventListener(EVT_CHOIX_NOTIFS, f);
+  }, []);
+  return demande ? <ChoixNotifsHoteLazy initial={demande} deps={{ lireReglage, base: SUPABASE_URL, sbAuth, withOwner, enTeteSession, toast }}/> : null;
+}
 function ArgentAVenirHote() {
   const liveStats = React.useContext(LiveStatsCarte);
   const [ouvert, setOuvert] = React.useState(false);
@@ -37998,6 +38011,7 @@ function AppCoeur() {
         * { box-sizing: border-box; }
       `}</style>
       <ArgentAVenirHote/>
+      <ChoixNotifsHoteApp/>
     </Natif.CoqueRacine>
     </SansCompteCarte.Provider>
     </LiveStatsCarte.Provider>

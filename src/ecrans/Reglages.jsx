@@ -250,7 +250,8 @@ import { Bouton as BoutonNatif, BoutonIcone as BoutonIconeNatif } from '../natif
 import TelephoneOuOrdinateur from '../aide/TelephoneOuOrdinateur.jsx';   // (15 déc.) Aide → « Téléphone ou ordinateur ? »
 import { EVENEMENTS_SITES, SITES_NOTIF, siteNotifActif, basculerSite, evtNotifActif, basculerEvt } from '../../api/_lib/notif-sites.js';   // (17 déc.) « Notifications au choix »
 import { LogoSite } from '../natif/LogoSite.jsx';
-import { Feuille } from '../natif/Feuille.jsx';   // (17 déc.) « Notifications au choix » : la feuille d'un événement
+import { Feuille } from '../natif/Feuille.jsx';
+import { ouvrirChoixNotifs } from '../notifications/ouvrir.js';   // (20 déc.) « Tes notifications » : chaque type, son aperçu, son interrupteur   // (17 déc.) « Notifications au choix » : la feuille d'un événement
 import { Pourquoi as PourquoiNatif } from '../natif/Actions.jsx';   // (1er déc., lot debutant-5) les replis des Numéros de rangement
 import SchemaNumero from '../composants/SchemaNumero.jsx';   // (1er déc., lot debutant-5) carton → annonce → bordereau
 import { Glyphe as GlypheNatif } from '../natif/icones.jsx';
@@ -2843,6 +2844,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       proprioInst && { id:'import', type:'panneau', nu:true, ic:'calendar', lib:tr('reglages.import.lib'), desc:tr('reglages.import.desc'), el:<EmailStartSetting key={AUTH.user?.id||'sans-session'} nu/> },
     ]},
     { id:'notifications', titre:tr('reglages.groupe.notifications'), items:[
+      // (20 déc., Julien : « qu'on voit les messages qu'on va recevoir ») L'écran « Tes notifications » : chaque type, son aperçu
+      // d'écran verrouillé, son interrupteur, « Tester » (src/notifications/ChoixNotifs.jsx).
+      { id:'choix-notifs', type:'nav', ic:'bell2', lib:tr('notifChoix.reglage.lib'), desc:tr('notifChoix.reglage.desc'), onClick:()=>ouvrirChoixNotifs('reglages'), data:{ 'data-reglage-choix-notifs':'' } },
       { id:'push', type:'panneau', ic:'bell2', lib:tr('reglages.push.lib'), titreInterne:true,
         desc: nMuetsPush > 0 ? <span style={{color:C.warn,fontWeight:600}}>{tr('reglages.push.muets', { n: nMuetsPush })}</span> : tr('reglages.push.desc'),
         el:<><PushSetting/><div style={{height:12}}/><PushPrefsSetting comptes={comptes} onMuets={setNMuetsPush}/>
@@ -5998,6 +6002,8 @@ function PushSetting() {
         throw new Error((j && j.message) || tr('l13.ps.serveurKo'));
       }
       setState('on'); setMsg(tr('l13.ps.active'));
+      // (20 déc., Julien) Notifications acceptées ⇒ l'écran qui montre chacune, pour garder celles qu'il veut.
+      ouvrirChoixNotifs('accueil');
     } catch (e) { setState('off'); setMsg((e && e.message) || String(e)); }
   };
 

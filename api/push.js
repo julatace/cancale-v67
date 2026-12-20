@@ -4,6 +4,7 @@
 //   POST { action:'subscribe',   sub }       → enregistre l'appareil
 //   POST { action:'unsubscribe', endpoint }  → retire l'appareil
 //   POST { action:'test' }                   → envoie une notification d'essai
+//   POST { action:'test', famille }          → (20 déc.) l'aperçu de CE type (« Exemple : … »), fabriqué ici
 //   POST { action:'retrait', tx }            → l'extension a lu un code de retrait neuf (5.204)
 //   POST { action:'suivi', tx, uid }         → l'extension a vu une étape de plus dans le
 //                                              suivi Vinted d'un achat (5.214, _lib/suivi-vinted.js)
@@ -66,6 +67,7 @@ import { notifierRetraitsEnRetard, notifierRetraitsBilan } from './_lib/retraits
 import { notifierDistance } from './_lib/distance-notif.js';
 import { notifierEnLigneDuVendeur } from './_lib/enligne-notif.js';
 import { notifierServeur } from './_lib/push-serveur.js';
+import { essaiFamille } from './_lib/notif-choix.js';   // (20 déc.) « Tester » un type : l'aperçu fabriqué ici
 
 // Ce que l'app montrera tel quel : pas de vocabulaire d'informaticien, et un
 // geste (§2.7). Ce n'est pas le téléphone qui est en cause — il ne faut surtout
@@ -275,8 +277,19 @@ async function traiter(req, res) {
     }
 
     if (body.action === 'test') {
+      // (20 déc., « Tes notifications ») « Tester » sur UN type : `famille` (un id de la liste montrée, sinon 400). Le texte est
+      // l'aperçu de ce type, FABRIQUÉ ICI (api/_lib/notif-choix.js, données d'exemple, titre « Exemple · … ») : rien de ce que le
+      // navigateur envoie n'est affiché. Même porte que l'essai (`cat: 'test'` : sonne même type coupé, jamais rangé ni regroupé).
+      const fam = body.famille == null ? null : String(body.famille);
+      const essai = fam ? essaiFamille(fam) : null;
+      if (fam && !essai) { res.status(400).json({ erreur: 'famille-inconnue' }); return; }
       // (18 déc., anti-abus) l'essai sonne sur TOUS ses appareils : un débit par vendeur (son clic, pas une boucle).
       { const d = prendreDebit('push-test', contexteVendeur.getStore()?.owner); if (!d.ok) return refuserTropVite(res, d); }
+      if (essai) {
+        const r = await sendPushToAll({ cat: 'test', title: essai.title, body: essai.body, tag: `vrm-test-${fam}`, url: '/' });
+        res.status(200).json({ ok: true, famille: fam, ...r });
+        return;
+      }
       const r = await sendPushToAll({
         cat: 'test',
         title: '🔔 VRM — test réussi !',

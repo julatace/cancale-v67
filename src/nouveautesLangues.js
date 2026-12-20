@@ -1446,6 +1446,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Scheda: l’acquisto sicuro in un tocco', '«È lo stesso» collega, «In coda» aspetta.'],
     de: ['Artikelseite: der sichere Kauf mit einem Tipp', '„Es ist derselbe“ verknüpft, „Warteschlange“ wartet.'],
   },
+  'notifications-apercu': {
+    en: ['Your notifications, each with its preview', 'See every notification, keep the ones you want.'],
+    es: ['Tus notificaciones, cada una con su vista previa', 'Mira cada notificación, quédate con las que quieras.'],
+    it: ['Le tue notifiche, ognuna con anteprima', 'Vedi ogni notifica, tieni quelle che vuoi.'],
+    de: ['Deine Mitteilungen, jede mit Vorschau', 'Sieh jede Mitteilung, behalte die gewünschten.'],
+  },
   'offres-20-25': {
     en: ['Solo €20, Pro €25', 'Solo: one platform, all your accounts.'],
     es: ['Solo 20 €, Pro 25 €', 'Solo: una plataforma, todas tus cuentas.'],

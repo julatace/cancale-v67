@@ -4,6 +4,7 @@
 // Rendus par src/main.jsx, hors de l'app (ils ne dépendent d'aucune donnée).
 // Les règles : src/miseAJour.js et src/aideInstallation.js.
 import React from 'react';
+import { ouvrirChoixNotifs } from './notifications/ouvrir.js';   // (20 déc.) « Tes notifications »
 import './design/app-installable.css';
 import { CLE_MAJ_REFUSEE } from './miseAJour.js';
 import { rechargerVersNouvelle } from './chargementSur.js';
@@ -201,7 +202,8 @@ export function PushInstallee({ actif = true }) {
   }, [etat]);
   if (!etat) return null;
   const fermer = () => setEtat(null);
-  const activer = async () => { setEtat('attente'); setEtat(await abonnerIci()); };
+  // (20 déc., Julien) Acceptées ⇒ l'écran « Tes notifications » (chacune, son aperçu, son interrupteur) prend la suite.
+  const activer = async () => { setEtat('attente'); const r = await abonnerIci(); if (r === 'ok') { setEtat(null); ouvrirChoixNotifs('accueil'); return; } setEtat(r); };
   const fini = etat === 'ok' || etat === 'refuse' || etat === 'panne' || etat === 'plusTard';
   return (
     <div className="vrm-inst vrm-push-inst" role="dialog" aria-label={tr('installer.push.titre')} data-push-installee={etat}>
