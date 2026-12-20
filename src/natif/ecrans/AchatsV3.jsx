@@ -31,7 +31,7 @@ import { AnneauDelai } from '../AnneauDelai.jsx';   // (17 déc.) le délai de r
 import { nomPlateforme } from '../../plateformes.js';
 import { mentionRecu } from '../../mentor/mention.js';   // (15 déc., mentor) « Pas de reçu » sur la ligne
 import './achats-v3.css';
-import { Lab, useGlisseAction, VignetteV4, titreTaille, GrandChiffre } from '../v4.jsx';
+import { Lab, useGlisseAction, VignetteV4, titreTaille, titreTailleColle, GrandChiffre } from '../v4.jsx';
 import { Attente } from '../Attente.jsx';
 import { quandRelatif, IconeCompte } from '../RangeeArticle.jsx';   // (18 déc., rangees-articles) le moment et la silhouette du compte, comme Kops
 import { LogoTransporteur } from '../../PastilleTransporteur.jsx';   // (9 déc.) la maquette v4 au téléphone
@@ -159,7 +159,8 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   // (9 déc., maquette v4 09-achats.png) au téléphone : la vignette, « Nike Air Max 90 · 42 », « Mondial Relay · 9 déc. » (la date LUE
   // de SA limite), la plaque du code à droite (« QR » quand seul le QR est fourni). « Retiré » et le QR en grand : le comptoir (la rangée).
   if (!ordi) {
-    const titreT = (l && l.titre) || c.titre ? titreTaille((l && l.titre) || c.titre, l && l.champs ? l.champs.taille : '') : (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre'));
+    // (20 déc.) Le dernier mot et la taille en UN bloc (`titreTailleColle`) : jamais une ligne qui commence par « · 42 ».
+    const titreT = (l && l.titre) || c.titre ? titreTailleColle((l && l.titre) || c.titre, l && l.champs ? l.champs.taille : '') : (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre'));
     // À vérifier : le logo dit déjà le transporteur ; la ligne ne porte que l'état court (aucune coupe à 390).
     // Compté avec l'anneau du délai : le logo nomme le transporteur, l'anneau dit le temps ; aucun nom coupé (« Chrono… »).
     const sousT = !c.compte ? tr(MENTION_COURT[raison] || MENTION_COURT.autre) : anneau ? '' : [nomT, c.limite ? jourCourt(c.limite) : ''].filter(Boolean).join(' · ');
