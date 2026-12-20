@@ -417,4 +417,5 @@ export default {
   "ahp.c.dateLue": "Kauftag · vom Beleg gelesen",
   "ahp.c.ou": "Laden, Website oder Person",
   "ahp.c.ouLu": "Laden, Website oder Person · vom Beleg gelesen",
+  "ahp.ajouterCourt": "Außerhalb hinzufügen",
 };

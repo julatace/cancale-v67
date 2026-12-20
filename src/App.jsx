@@ -36522,7 +36522,7 @@ function AppCoeur() {
                         {gesteA('trier', 'filter', tr('av.trierPar'), () => { try { window.dispatchEvent(new Event('vrm:av4-trier')); } catch (_) {} }, { 'data-av4-trier': '' })}
                       </Natif.Groupe> : null}
                       <Natif.Groupe>
-                        {gesteA('ajouter', 'plus', tr('ahp.feuille.titre'), () => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }, { 'data-v2-principal': 'ajouter-achat' })}
+                        {gesteA('ajouter', 'plus', tr('ahp.ajouterCourt'), () => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }, { 'data-v2-principal': 'ajouter-achat' })}
                         {gesteA('retrouver', 'scan', tr('scan.r.bouton'), () => ouvrirRetrouver(t), { 'data-scan-retrouver-bouton': t })}
                         {gesteA('arrivee', 'box', vitrineAchatsCoque && !ordi ? tr('v4h.arrivee') : tr('ach.plus.arrivee'), () => ouvrirRetrouver('achats', '', 'arrivee'), { 'data-arv-bouton': 'achats' })}
                         {/* (5 déc., A2) Au téléphone, « Calculette » et « Relier achats et ventes » vivent ICI (à l'ordinateur : sur la ligne du

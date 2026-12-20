@@ -417,4 +417,5 @@ export default {
   "ahp.c.dateLue": "Giorno dell'acquisto · letto sullo scontrino",
   "ahp.c.ou": "Negozio, sito o persona",
   "ahp.c.ouLu": "Negozio, sito o persona · letto sullo scontrino",
+  "ahp.ajouterCourt": "Aggiungi fuori piattaforma",
 };

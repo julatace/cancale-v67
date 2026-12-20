@@ -89,7 +89,8 @@ const clair = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return fals
       const ouvrirPlus = async () => { await pg.locator(tel ? '[data-n-coque-plus]:visible' : '[data-ach-plus]:visible').first().click(); await attendre(pg, () => !!document.querySelector('[data-ach-plus-feuille]'), 10000); await pg.waitForTimeout(600); };
       const fermer = async () => { for (let i = 0; i < 3; i++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(350); } };
 
-      // B1 + B2
+      // B1 + B2 (la case « En route » : des achats en liste, quel que soit l'onglet ouvert d'abord)
+      await pg.locator('[data-av3-tuile="route"]:visible').first().click().catch(() => {}); await pg.waitForTimeout(900);
       const vue = await pg.evaluate(() => ({ choix: [...document.querySelectorAll('[data-av-vue], [data-av-vue-choix], .av3-vue, .vrm-achats-vue')].filter((e) => e.getClientRects().length).length,
         table: !!document.querySelector('.av3-tt[role="table"] [data-av-tt-rangee]'),
         rangees: [...document.querySelectorAll('[data-av-tuile]')].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }),
@@ -112,14 +113,13 @@ const clair = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return fals
 
       // B4 — une forme : à l'ordinateur tout est sur l'écran ; au téléphone, les cases sur l'écran, sites et Comptes dans la feuille du ⋯.
       if (tel) await fermer();
-      const casesSel = '.av3-outils .n-v3-compteur';
-      let D = [...await dessin(pg, casesSel)];
-      if (tel) { await ouvrirPlus(); D = D.concat(await dessin(pg, '[data-ach-plus-feuille] [data-achats-barre] .n-fsc .n-ad-puce')); }
-      else D = D.concat(await dessin(pg, '[data-achats-barre] .n-fsc .n-ad-puce'), await dessin(pg, '.av3-outils .av3-tri'), await dessin(pg, '[data-ach-titre] .vrm-achats-scan .n-v3-pilule'));
-      const tous = D.filter((d) => !tel || d.sel !== casesSel);   // au téléphone, les cases (52, deux lignes) ont leur hauteur ; leur style choisi est jugé avec les autres
+      let D = [];
+      if (tel) { D = D.concat(await dessin(pg, '.av3-v4 .stc-b .stc-puce')); await ouvrirPlus(); D = D.concat(await dessin(pg, '[data-ach-plus-feuille] [data-achats-barre] .n-fsc .n-ad-puce')); }
+      else D = D.concat(await dessin(pg, '.av3-outils .n-v3-compteur'), await dessin(pg, '[data-achats-barre] .n-fsc .n-ad-puce'), await dessin(pg, '.av3-outils .av3-tri'), await dessin(pg, '[data-ach-titre] .vrm-achats-scan .n-v3-pilule'));
+      const tous = D;
       const uniq = (k, l = tous) => [...new Set(l.map((d) => d[k]))];
       const nTypes = uniq('sel', D).length;
-      dit(D.length >= (tel ? 6 : 10) && nTypes >= (tel ? 2 : 4), `B4 contrôles mesurés : ${D.length} (${nTypes} sortes)`, D.map((d) => d.sel + ':' + d.txt));
+      dit(D.length >= (tel ? 8 : 10) && nTypes >= (tel ? 2 : 4), `B4 contrôles mesurés : ${D.length} (${nTypes} sortes)`, D.map((d) => d.sel + ':' + d.txt));
       dit(uniq('h').length === 1, `B4 une seule hauteur (${uniq('h').join(', ')} px)`, tous.map((d) => d.txt + '=' + d.h));
       dit(uniq('rayon').length === 1 && tous.every((d) => d.rayon >= 8 && d.rayon <= 12), `B4 un seul rayon, de carte, jamais une capsule (${uniq('rayon').join(', ')} px)`, tous.map((d) => d.txt + '=' + d.rayon));
       dit(uniq('fs').length === 1 && uniq('ff').length === 1, `B4 une police (${uniq('fs').join(', ')} · ${uniq('ff').join(', ')})`, tous.map((d) => d.txt + '=' + d.fs + '/' + d.ff));
@@ -154,8 +154,8 @@ const clair = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return fals
         await pg.screenshot({ path: path.join(SHOTS, `hors-feuille-${W}.png`) });
         await fermer();
       }
-      // La liste : les achats saisis sont dans « Finalisés », avec la marque.
-      await pg.locator('[data-av3-tuile="finalises"]:visible').first().click().catch(() => {});
+      // La liste : les achats saisis sont dans « Terminés », avec la marque.
+      await pg.locator('[data-av3-tuile="termines"]:visible').first().click().catch(() => {});
       await pg.waitForTimeout(900);
       const hors = await pg.evaluate(() => [...document.querySelectorAll('[data-av-tuile-site="hors"]')].filter((e) => e.getClientRects().length).map((e) => ({ cle: e.getAttribute('data-av-tuile'), marque: !!e.querySelector('[data-av-hors]'), txt: e.textContent.replace(/\s+/g, ' ').slice(0, 90) })));
       dit(hors.length === 2 && hors.every((h) => h.marque) && hors.some((h) => /18,00/.test(h.txt)) && hors.some((h) => /Converse/.test(h.txt) && !/€/.test(h.txt)),

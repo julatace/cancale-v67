@@ -418,4 +418,5 @@ export default {
   "ahp.c.dateLue": "Jour de l'achat · lu sur le ticket",
   "ahp.c.ou": "Magasin, site ou personne",
   "ahp.c.ouLu": "Magasin, site ou personne · lu sur le ticket",
+  "ahp.ajouterCourt": "Ajouter hors plateforme",
 };

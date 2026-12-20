@@ -417,4 +417,5 @@ export default {
   "ahp.c.dateLue": "Purchase day · read on the receipt",
   "ahp.c.ou": "Shop, website or person",
   "ahp.c.ouLu": "Shop, website or person · read on the receipt",
+  "ahp.ajouterCourt": "Add off-platform",
 };
