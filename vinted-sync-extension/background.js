@@ -43272,11 +43272,9 @@ async function distanceExecuter(c, d) {
     // 5.657 (15 déc., `repubmodes` — Julien : « soit de en ligne à brouillon, soit de en ligne à en ligne », « on valide à la
     //    main ») : `mode` « brouillon » = coffre puis brouillon, l'ancienne RESTE en ligne (`attendreValidation`) ; « valider »
     //    = SON clic sur ce brouillon : `reprendreRepub` (l'ancienne relue, retirée, PUIS le brouillon en ligne, ses gardes).
-    if (c.geste === 'republier') {
-      // 5.730 (`repubreglages`) : SES réglages (titre, prix, délai) ; une baisse porte SON plancher (relu, sinon rien ne part).
-      if (a && a.options) { const x = await optionsRepubDist(uid, Object.assign({}, a, d && d.num ? { num: d.num } : {})); if (x.refus) return distSens(x.refus); return distSens(await executerCommande(x.cmd)); }
-      return distSens(await executerCommande(commandeRepubMode(uid, a, d)));
-    }
+    // 5.730 (`repubreglages`) : SES réglages (titre, prix, délai) ; une baisse porte SON plancher (relu, sinon rien ne part).
+    if (c.geste === 'republier' && a && a.options) { const x = await optionsRepubDist(uid, Object.assign({}, a, d && d.num ? { num: d.num } : {})); if (x.refus) return distSens(x.refus); return distSens(await executerCommande(x.cmd)); }
+    if (c.geste === 'republier') return distSens(await executerCommande(commandeRepubMode(uid, a, d)));
     // 5.483 (`repubmain`) : la suppression de l'ancienne annonce d'une republication À LA MAIN — SON clic confirmé « sans
     // retour » dans VRM (ADIST_CONFIRMER exige `confirme`), APRÈS ses photos enregistrées. Le compte de la commande doit être
     // celui que ce Chrome a ouvert sur Vinted : sinon rien ne part et la commande attend (`vinted-autre`).

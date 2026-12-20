@@ -32,7 +32,8 @@ const MUTATION = process.env.MUTATION_PORTE === '1';
 const GARDES = [
   ["  if (!v.ok) return { ok: false, raison: v.raison, verdict: v };\n", ''],
   ["  if (!v.ok) { if (typeof panneau === 'function') { panneau(); return { panneau: true }; } return { ok: false, verdict: v }; }\n", ''],
-  ["  const ok = l0.filter((a) => agirMaintenant('vinted', a.compte, geste, 'file').ok);", '  const ok = l0;'],   // (15 déc.) `geste` : republier, ou republierBrouillon (mode brouillon / valider)
+  // (20 déc., repub-photos) chaque porte que CET article demande (la voie, + ses photos, + ses réglages) : toutes ouvertes.
+  ["  const ok = l0.filter((a) => portes(a).every((g) => agirMaintenant('vinted', a.compte, g, 'file').ok));", '  const ok = l0;'],   // (15 déc.) voie : republier, ou republierBrouillon (mode brouillon / valider)
 ];
 async function chargerPorte() {
   if (!MUTATION) return { P: await import(pathToFileURL(path.join(SRC, 'agir', 'peutAgir.js')).href), Porte: await import(pathToFileURL(path.join(SRC, 'agir', 'porte.js')).href) };
