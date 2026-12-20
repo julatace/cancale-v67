@@ -103,7 +103,11 @@
 
 /* (20 déc., repub-photos, `repubreglages`) LES RÉGLAGES — le panneau complet : titre, prix, délai. Les jetons de l'app, clair et sombre. */
 .vrm-rr { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
-.vrm-rr-bloc { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.vrm-rr-bloc { border: 0; margin: 0 var(--n-marge, 16px); padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+/* (20 déc., capture du banc republier-reglages) les pilules du prix et du délai passent à la ligne : jamais « + 10 % » caché hors
+   de l'écran (la précaution de centre-notifs.css pour les pilules d'une colonne étroite). */
+:root:root body .vrm-rr .n-segmente[data-v3-forme="pilules"] { flex-wrap: wrap !important; overflow: visible !important; row-gap: 6px !important; max-width: 100% !important; }
+.vrm-rr > .vrm-rt-ligne { margin-left: var(--n-marge, 16px); margin-right: var(--n-marge, 16px); }
 .vrm-rr-bloc:disabled { opacity: .45; }
 .vrm-rr-libelle { padding: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--n-encre-2, #6e6e76); }
 .vrm-rr-apercu { margin: 0; font-size: 13px; line-height: 18px; color: var(--n-encre-2, #6e6e76); overflow-wrap: anywhere; }

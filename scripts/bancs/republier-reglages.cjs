@@ -243,6 +243,14 @@ const saisir = async (pg, sel, v) => { const l = pg.locator(`input${sel}, ${sel}
           await pg.evaluate(() => { const r = document.querySelector('[data-rr]'); if (r) r.scrollIntoView({ block: 'center' }); }); await pg.waitForTimeout(250);
           await pg.screenshot({ path: cap('3-reglages') });
           dit(!(await deborde(pg)), `G7 ${T} rien ne déborde (confirmation)`);
+          // (capture du 20 déc. : « Titre »/« Prix » collés au bord, « + 5 % » et « + 10 % » hors de l'écran) chaque choix est DANS
+          // la feuille, à ≥ 12 px de ses bords, et visible (pas coupé par une rangée qui défile)
+          const bords = await pg.evaluate(() => { const f = document.querySelector('[data-rs-confirmer]'); const fr = f.getBoundingClientRect();
+            return [...document.querySelectorAll('[data-rr] [role="radio"], [data-rr] input, [data-rr] legend')].filter((x) => x.getBoundingClientRect().height > 0).map((x) => { const r = x.getBoundingClientRect();
+              let coupe = false; for (let y = x.parentElement; y && y !== f; y = y.parentElement) { const q = y.getBoundingClientRect(); if (getComputedStyle(y).overflowX !== 'visible' && (r.left < q.left - 0.5 || r.right > q.right + 0.5)) coupe = true; }
+              return { t: (x.textContent || x.getAttribute('aria-label') || x.tagName).trim().slice(0, 14), g: Math.round(r.left - fr.left), d: Math.round(fr.right - r.right), coupe }; })
+              .filter((o) => o.g < 12 || o.d < 12 || o.coupe); });
+          dit(!bords.length, `G7 ${T} réglages : chaque choix dans la feuille, à 12 px au moins de ses bords, aucun caché`, bords.slice(0, 6));
           const petits = await cibles44(pg, '[data-rr]');
           dit(!petits.length, `G7 ${T} cibles ≥ 44 px (réglages)`, petits);
           const pleins = await pleinsVus(pg, R);
