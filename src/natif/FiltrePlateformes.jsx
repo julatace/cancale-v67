@@ -296,8 +296,9 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
     // (20 déc., onglets-v3 V1 « rien ne bouge ») Les comptes de la liste arrivent avec les VENTES (~10 s sur une machine lente) : la
     // puce, posée alors en tête, poussait toute la ligne des statuts de 86 px. Tant que la liste n'est pas lue (`total` pas su), les
     // comptes liés de la dernière lecture de `vinted_accounts` sur cet appareil (`vrm_comptes_lies`, écrit par la coque dès le
-    // démarrage) disent déjà s'il y en aura plusieurs : la puce prend sa place dès la première image, « Tous » (aucun choix posé).
-    const indice = (() => { if (nT != null) return 0; try { const m = JSON.parse(localStorage.getItem('vrm_comptes_lies') || 'null'); return m && Array.isArray(m.uids) ? m.uids.length : 0; } catch (_) { return 0; } })();
+    // démarrage) disent déjà s'il y en aura plusieurs : la puce prend sa place dès la première image, « Tous » (aucun choix posé),
+    // et la garde (un vendeur à plusieurs comptes a toujours de quoi choisir ; la liste vide d'avant la lecture vaut 0, pas « pas su »).
+    const indice = (() => { try { const m = JSON.parse(localStorage.getItem('vrm_comptes_lies') || 'null'); return m && Array.isArray(m.uids) ? m.uids.length : 0; } catch (_) { return 0; } })();
     const aComptes = !sansComptes && ((comptes || []).length > 1 || indice > 1);
     if (!aComptes && (vusSites.length <= 1)) return null;
     const lib = !choixSites.length ? tr('fsc.toutesCourt') : choixSites.length === 1 ? nomSiteOuOutil(choixSites[0]) : tr('fsc.nSites', { n: choixSites.length });
