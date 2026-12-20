@@ -245,7 +245,7 @@ const boutons = (pg) => pg.evaluate(() => { const e = document.querySelector('[d
           const w = await pg.evaluate(() => { const e = document.querySelector('[data-prix-stripe="different"]'); const x = document.querySelector('[data-prix-stripe-texte]'); return { t: e ? e.innerText : '', x: x ? x.innerText : null }; });
           const attendu = ETATS[nom].prixStripe.texte;
           const nCgv = (w.t.match(new RegExp(String.raw`${PX.SOLO.virgule}\s€ \/ mois`, 'g')) || []).length;
-          dit(w.x === attendu && nCgv <= 1 && !/0,00/.test(w.t), `  propriétaire, prix Stripe « ${attendu} » : l’alerte écrit le texte du serveur — jamais deux prix identiques ni 0,00 €`, `texte=${w.x} · « ${PX.SOLO.virgule} € / mois » ×${nCgv} · ${w.t.replace(/\n/g, ' ').slice(0, 160)}`);
+          dit(w.x === attendu && nCgv <= 1 && !/(^|[^\d])0,00/.test(w.t), `  propriétaire, prix Stripe « ${attendu} » : l’alerte écrit le texte du serveur — jamais deux prix identiques ni 0,00 €`, `texte=${w.x} · « ${PX.SOLO.virgule} € / mois » ×${nCgv} · ${w.t.replace(/\n/g, ' ').slice(0, 160)}`);
         }
         if (nom === 'actif') dit(b.some((x) => /^résilier$/i.test(x)) && b.some((x) => /carte/i.test(x)) && !b.some((x) => /abonner/i.test(x)) && /prochain prélèvement le 4 novembre 2026/i.test(t), '  abonné : la date du prochain prélèvement, « changer de carte » et « résilier », jamais un second « s’abonner »', b.join(' · ') + ' / ' + t.replace(/\n/g, ' ').slice(0, 120));
         if (nom === 'actif') dit(/Visa •••• 4242/.test(t) && /12\/27/.test(t), '  abonné : la carte est dite (marque, 4 derniers chiffres, expiration)', t.replace(/\n/g, ' ').slice(0, 160));

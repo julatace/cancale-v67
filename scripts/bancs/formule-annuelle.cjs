@@ -192,9 +192,11 @@ const choix = (pg) => pg.evaluate(() => { const c = document.querySelector('[dat
         await capture(pg, `formule-${largeur}-${sombre ? 'sombre' : 'clair'}`, false);
         if (largeur === 390 && !sombre) {
           await pg.click('[data-case-cgv]'); await pg.click('[data-case-acces-immediat]'); await pg.waitForTimeout(150);
+          // (20 déc., offres 20/25) Solo : la plateforme se choisit d'un toucher avant de payer.
+          await pg.click('[data-abonnement] [data-plateforme="vinted"]'); await pg.waitForTimeout(150);
           await pg.click('[data-sabonner]'); await pg.waitForTimeout(600);
           const co = appels.filter((a) => /mode=checkout/.test(a.u)).map((a) => JSON.parse(a.corps || '{}'));
-          dit(co.length === 1 && co[0].intervalle === 'annuel' && co[0].cgv === true, '  « S’abonner » envoie `intervalle: annuel`', JSON.stringify(co));
+          dit(co.length === 1 && co[0].intervalle === 'annuel' && co[0].cgv === true && co[0].plateforme === 'vinted', '  « S’abonner » envoie `intervalle: annuel` (et SA plateforme Solo)', JSON.stringify(co));
           await pg.click('[data-formule="mensuel"]'); await pg.waitForTimeout(150);
           await pg.click('[data-sabonner]'); await pg.waitForTimeout(600);
           const co2 = appels.filter((a) => /mode=checkout/.test(a.u)).map((a) => JSON.parse(a.corps || '{}'));

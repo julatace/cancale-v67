@@ -113,7 +113,7 @@ async function ouvrir(nav, { abo, tab = 'settings', largeur = 1512, sombre = fal
   });
   // (4 déc., A4) Depuis le 15 nov., Paramètres est rangé en catégories : `vrm_reglages_vue` n'est plus lu ; la page Abonnement
   // s'ouvre par SON lien (`?tab=settings&reglage=abonnement`, src/parametres/categories.js LIENS_PROFONDS).
-  await pg.goto(`http://localhost:${PORT}/?tab=${tab}${tab === 'settings' && vue === 'abonnement' ? '&reglage=abonnement' : ''}`, { waitUntil: 'domcontentloaded' });
+  await pg.goto(`http://localhost:${PORT}/?tab=${tab}${tab === 'settings' && vue === 'abonnement' ? '&vue=abonnement' : ''}`, { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(3800);
   // (12 nov.) Machine lente : la page Abonnement peut encore dire « Je regarde… » à 3,8 s — on attend
   // qu'elle ait LU son état (10 s au plus), jamais un délai de plus à l'aveugle.
