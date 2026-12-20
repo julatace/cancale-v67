@@ -31252,6 +31252,8 @@ Natif.poserLecteurAvatars(async () => {
   if (!Array.isArray(l)) return null;
   return [...Natif.avatarsDepuisProfils(l), ...(Array.isArray(s) ? Natif.avatarsDepuisSites(s) : [])];
 });
+// (20 déc.) La photo d'un compte Vinted passe par LA règle des photos Vinted (sans référent, secours de l'extension).
+Natif.poserPhotoAvatars((p) => <PhotoVinted {...p}/>);
 // ── LA FACTURE PRO (2 nov.) : les outils de l'app que src/FacturePro.jsx emprunte.
 // ⚠️ (16 nov., lot compta-donnees, reste de 2026-11-12-donnees-suite.md) COMPARER-ET-ÉCHANGER
 //    sur `data.rev` : l'appelant relit la fiche (`frais`), y pose sa saisie, et passe les

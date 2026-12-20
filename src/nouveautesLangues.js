@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'photo-compte-vinted': {
+    en: ['Your Vinted profile photo is back', 'On every Vinted account, everywhere in VRM.'],
+    es: ['Vuelve tu foto de perfil de Vinted', 'En cada cuenta de Vinted, en todo VRM.'],
+    it: ['Torna la tua foto profilo Vinted', 'Su ogni account Vinted, ovunque in VRM.'],
+    de: ['Dein Vinted-Profilfoto ist zurück', 'Auf jedem Vinted-Konto, überall in VRM.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],
