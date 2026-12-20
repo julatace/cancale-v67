@@ -23,7 +23,7 @@ import { EncartPhotosAutresComptes } from '../PhotosEntreComptes.jsx';   // (11 
 import { Numero } from '../composants/Numero.jsx';
 import { CLE_REGLAGE_ETIQUETTE, PLACES as PLACES_ETIQUETTE, lireReglageEtiquette } from '../etiquetteNumero.js';
 // (15 nov.) Le parcours guidé « à la main » (republier, remettre en vente, publier) : sa règle.
-import { etapesGuide, etatsEtapes, nFaites, champsAnnonce, couvertureCopie, resultatFin, travailFait, photosDeLAnnonce, photosChoisies, photosRangees, deplacerPhoto, issuePartage, lotApresRefus, suiviPublication } from '../republierGuide.js';
+import { etapesGuide, etatsEtapes, nFaites, champsAnnonce, descriptionConnue, couvertureCopie, resultatFin, travailFait, photosDeLAnnonce, photosChoisies, photosRangees, deplacerPhoto, issuePartage, lotApresRefus, suiviPublication } from '../republierGuide.js';
 import { CLE_NUMERO_ECRIT } from '../numeroEcrit.js';
 // (17 nov., extension 5.408) Republier étape par étape : la chaîne de chaque paire, le plan, le bilan.
 import { chaineRepub, planRepub, resumeRepub, dureeCourte, gesteProbleme } from '../repubEtapes.js';
@@ -1396,7 +1396,7 @@ function SuiviPublication({ lignes, numero = '', compte = '', liens = {} }) {
 // Si l'ancienne est encore en ligne (lecture complète la plus récente ; « pas su » ⇒ rien n'est dit) : « L'ancienne est encore
 // en ligne. Supprimée ? » Oui (SON « c'est fait ») / Non (ouvrir l'ancienne sur Vinted : supprimer reste SON geste, §3).
 function RepublierSimple({ pas, voirPhotos = false, onVoirPhotos = null, numero, nouvelle, suivi, onFaitMoi, onDelier, onRelire, onFin, textes, lectureAuto, vintedOuvert = false,
-  ancienneEnLigne = false, ancienneUrl = '', onOuvrirAncienne = null }) {
+  ancienneEnLigne = false, ancienneUrl = '', onOuvrirAncienne = null, descEtat = 'encours', onCopierDesc = null, descCopiee = false }) {
   const [nonAncienne, setNonAncienne] = useState(false);
   // Retrouvée PENDANT que l'écran est ouvert, N° passé : l'écran se ferme seul peu après (jamais à la réouverture d'une finie).
   const finVue = React.useRef(nouvelle === 'fait');
@@ -1432,11 +1432,17 @@ function RepublierSimple({ pas, voirPhotos = false, onVoirPhotos = null, numero,
             fois sait quoi faire sur Vinted, et comment revenir (« C'est fait » ou la relecture). */}
         {rangee(2, tr(fait(2) ? 'rgs.p2.fait' : 'rgs.p2'), pas === 2 ? <>
           <span className="rg2-muet" data-rgs-aide="2">{tr(typeof onFaitMoi === 'function' ? 'rgs.p2.aide' : 'rgs.p2.aideSans')}</span>
+          {/* (20 déc., repub-description) Ni la fiche ni le coffre n'ont la description : dit AVANT qu'il supprime l'ancienne (après, plus de texte à recopier). */}
+          {descEtat === 'manque' ? <span className="rg2-fort" data-rgs-desc="manque">{tr('rg2.supprimer.descAvant')}</span> : null}
           {typeof onFaitMoi === 'function' ? <span className="rgs-geste"><Bouton variante="discret" icone="check" data-rgm-moi="" onClick={onFaitMoi}>{tr('rgs.faitMoi')}</Bouton></span> : null}
         </> : null)}
         {rangee(3, tr(pas > 3 ? 'rgs.p3.fait' : 'rgs.p3'), pas === 3 ? <span className="rg2-muet" data-rgs-aide={vintedOuvert ? '3-ouvert' : '3'}>{tr(vintedOuvert ? 'rgs.p3.aideOuvert' : 'rgs.p3.aide')}</span> : null)}
       </ol>
       {pas === 3 ? <>
+        {/* (20 déc., repub-description — « la description, VRM ne me l'a pas donnée ») La description de l'annonce d'origine à portée,
+            HORS du repli : « Ouvrir Vinted » copie le titre, ce bouton copie la description. Pas connue ⇒ dit, jamais un champ vide muet. */}
+        {descEtat === 'ok' && typeof onCopierDesc === 'function' ? <div className="rgs-geste" data-rgs-desc="ok"><Bouton variante={descCopiee ? 'discret' : 'secondaire'} icone={descCopiee ? 'check' : 'copy'} data-rgs-copier-desc="" onClick={onCopierDesc}>{tr(descCopiee ? 'rg.copie.fait' : 'rgs.copierDesc')}</Bouton></div>
+          : descEtat === 'manque' ? <p className="rg2-ligne rg2-fort" data-rgs-desc="manque">{tr('rgs.descManque')}</p> : null}
         {textes}
         {/* Aucune liste, aucune question : la marque invisible la retrouvera ; VRM relit seul (« Relire » reste à portée). */}
         <div className="rgs-attente" data-rgs-pas-vue="" data-main-candidats="0">
@@ -1477,17 +1483,21 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   // (15 nov., « je veux TOUTES les photos ») Les photos de la fiche lue sur la page de l'annonce
   // (`vinted_item_details[id].photos`, projection de CETTE annonce seulement) : undefined · null pas su · tableau.
   const [detail, setDetail] = useState(undefined);
+  // (20 déc., repub-description) La DESCRIPTION de la même fiche (`vinted_item_details[id].description`) : undefined · null pas su ·
+  //    texte ('' rien rangé). Avant, seul le coffre était lu : « VRM ne me l'a pas donnée » alors que la fiche la portait.
+  const [ficheDesc, setFicheDesc] = useState(undefined);
   const [relu, setRelu] = useState(0);
   useEffect(() => {
     let vivant = true;
     (async () => {
       try {
-        if (!/^\d{4,15}$/.test(String(paire.id || ''))) { if (vivant) setDetail([]); return; }
-        const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_item_details&select=ph:data->${encodeURIComponent('"' + paire.id + '"')}->photos`, { headers: sbAuth() });
+        if (!/^\d{4,15}$/.test(String(paire.id || ''))) { if (vivant) { setDetail([]); setFicheDesc(''); } return; }
+        const cle = encodeURIComponent('"' + paire.id + '"');
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_item_details&select=ph:data->${cle}->photos,de:data->${cle}->>description`, { headers: sbAuth() });
         if (!r.ok) throw new Error('lecture');
         const j = await r.json(); if (!Array.isArray(j)) throw new Error('forme');
-        if (vivant) setDetail(j[0] && Array.isArray(j[0].ph) ? j[0].ph : []);
-      } catch (_) { if (vivant) setDetail(null); }
+        if (vivant) { setDetail(j[0] && Array.isArray(j[0].ph) ? j[0].ph : []); setFicheDesc(j[0] && typeof j[0].de === 'string' ? j[0].de : ''); }
+      } catch (_) { if (vivant) { setDetail(null); setFicheDesc(null); } }
     })();
     return () => { vivant = false; };
   }, [paire.id, relu]);
@@ -1530,13 +1540,16 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   // bouton « Relire les photos ». Une lecture, rien ne part.
   const [attendPhotos, setAttendPhotos] = useState(0);
   const manquePh = lecturePh.manque === null || lecturePh.manque > 0;
+  // (20 déc., repub-description) La description manque aussi : relue au retour dans l'app (il a ouvert l'annonce sur Vinted,
+  //    l'extension a rangé sa fiche). `manqueDesc` est posé plus bas (après la lecture) : un état, pas un calcul avant l'heure.
+  const [manqueDesc, setManqueDesc] = useState(false);
   useEffect(() => {
-    if (!manquePh || typeof document === 'undefined') return undefined;
+    if ((!manquePh && !manqueDesc) || typeof document === 'undefined') return undefined;
     const vis = () => { if (document.visibilityState === 'visible') setRelu((x) => x + 1); };
     document.addEventListener('visibilitychange', vis);
     const t = attendPhotos ? setInterval(() => { if (Date.now() - attendPhotos > 600000) return; if (document.visibilityState === 'visible') setRelu((x) => x + 1); }, 20000) : null;
     return () => { document.removeEventListener('visibilitychange', vis); if (t) clearInterval(t); };
-  }, [manquePh, attendPhotos]);
+  }, [manquePh, manqueDesc, attendPhotos]);
   const [exclues, setExclues] = useState(() => new Set(choixPh0.x));   // les adresses qu'il a retirées (ses touchers)
   useEffect(() => { garderChoixPhotos(clePh, ordre, [...exclues]); }, [clePh, ordre, exclues]);
   const basculerPhoto = (u) => setExclues((e) => { const n = new Set(e); if (n.has(u)) n.delete(u); else n.add(u); return n; });
@@ -1544,9 +1557,15 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   const prixLu = f.price != null && f.price !== '' && Number(f.price) > 0 ? Number(f.price) : (paire.prix != null && Number(paire.prix) > 0 ? Number(paire.prix) : null);
   const titreLu = String(f.title || paire.titre || '');
   // L'annonce TELLE QU'ELLE PARTIRA : la règle de l'atelier, puis le N° (src/republierReglages.js).
-  const ann = annonceRepubliee({ titre: titreLu, description: String(f.desc || ''), prix: prixLu, floor: paire.floor, numero: paire.numero }, regs, { etiquette: etq, numeroEcrit: numEcrit });
+  // (20 déc., repub-description) La description de l'ORIGINE : la fiche de sa page, puis le coffre (`descriptionConnue`) ; jamais inventée.
+  //    'encours' · 'ok' · 'manque' (ni l'une ni l'autre, ou les deux lectures ratées) — 'manque' se DIT avant la suppression.
+  const descOrigine = descriptionConnue({ fiche: ficheDesc === undefined ? undefined : (ficheDesc || ''), coffre: fiche === undefined ? undefined : String(f.desc || '') });
+  const descEtat = ficheDesc === undefined || fiche === undefined ? 'encours' : descOrigine ? 'ok' : 'manque';
+  const ann = annonceRepubliee({ titre: titreLu, description: descOrigine || '', prix: prixLu, floor: paire.floor, numero: paire.numero }, regs, { etiquette: etq, numeroEcrit: numEcrit });
+  useEffect(() => { setManqueDesc(descEtat === 'manque'); }, [descEtat]);
   const marque = String(f.brand || paire.marque || ''), taille = String(f.size || paire.taille || ''), etatA = String(f.etat || paire.condition || '');
-  const champs = champsAnnonce({ titre: ann.titre, description: ann.description, prix: ann.prix, categorie: f.catalog || '', marque, taille, etat: etatA, couleur: f.color || '', sans: f.catalog == null && !f.color ? ['categorie', 'couleur'] : [] });
+  // Le N° seul n'est jamais « la description » : origine pas connue ⇒ le champ se DIT vide (« VRM n'a pas la description »), le N° reste dans son bloc.
+  const champs = champsAnnonce({ titre: ann.titre, description: descEtat === 'ok' ? ann.description : '', prix: ann.prix, categorie: f.catalog || '', marque, taille, etat: etatA, couleur: f.color || '', sans: f.catalog == null && !f.color ? ['categorie', 'couleur'] : [] });
   const cvC = couvertureCopie(champs, copies);
   const placeN = (PLACES_ETIQUETTE.find((x) => x.v === etq.place) || PLACES_ETIQUETTE[0]);
   // ── Les photos : le MÊME dessin que l'atelier (`dessinerPhotoReglee`), préparées dès que la fiche est lue.
@@ -1787,6 +1806,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
           {tr('rg2.file.bilan', { n: file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length, total: rang.n })}</p>) : null}
       {simple ? <RepublierSimple pas={pasSimple} voirPhotos={voirPh} onVoirPhotos={() => setVoirPh((v) => !v)} numero={paire.numero || ''} nouvelle={nouvelle} suivi={suivi} ancienneEnLigne={ancienneEnLigne}
           ancienneUrl={ancienneUrl} nouvelleUrl={nouvelleUrl} onOuvrirAncienne={ouvrirAncienne} onOuvrirVinted={ouvrirVinted} lectureAuto={lectureAuto} vintedOuvert={ouvertes.has('vinted')}
+          descEtat={descEtat} descCopiee={copie === 'description'} onCopierDesc={() => { const c = champs.find((x) => x.k === 'description'); if (c && c.v) copier('description', c.v); }}
           onFaitMoi={typeof onSupprimer === 'function' ? () => { debut(); onSupprimer('moi'); } : null} onDelier={onDelier}
           onRelire={() => { setRelectures(0); if (typeof onRelire === 'function') onRelire(); }} onFin={!derniere && onSuivante ? () => onSuivante({ prix: regs.prix, titre: regs.titre }) : onClose}
           textes={<details className="rg2-repli rgs-textes" data-rgs-textes="">
@@ -1824,7 +1844,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
             {(etatSupp === 'refusee' || etatSupp === 'pas-su') && vueSupp && vueSupp.raison ? <p className="rg2-muet" data-rgm-supp-raison="">{String(vueSupp.raison).slice(0, 200)}</p> : null}
           </div> : null}
         {typeof onSupprimer !== 'function' ? <p className="rg2-ligne" data-acc-avant="republier.main">{tr('rg2.supprimer.ligne', { compte: paire.compte || '' })}</p> : null}
-        {fiche === null || (fiche && !String(f.desc || '').trim()) ? <p className="rg2-ligne rg2-fort" data-rg-garde="description">{tr('rg2.supprimer.descAvant')}</p> : null}
+        {descEtat === 'manque' ? <p className="rg2-ligne rg2-fort" data-rg-garde="description">{tr('rg2.supprimer.descAvant')}</p> : null}
         <div className="rg2-etat" data-rg-ancienne={ancienne === undefined ? 'pas-su' : ancienne}>
           {ancienne === 'partie' ? <AccApres geste="republier.main" ensuite={null} texte={tr(ligneAncienne)}/> : <span className="rg2-muet">{tr(ligneAncienne)}</span>}
           {ancienne !== 'partie' ? <Bouton variante="discret" icone="sync" data-main-relire="" onClick={onRelire}>{tr('rg2.relire')}</Bouton> : null}
@@ -2472,7 +2492,12 @@ function PreparerALaMain({ paires, onUneParUne, onOuvrirVinted, onClose, onMarqu
           const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.coffre_${p.uid}_${p.id}&select=title:data->>title,desc:data->>desc,price:data->>price,photos:data->photos`, { headers: sbAuth() });
           if (!r.ok) throw new Error('lecture');
           const j = await r.json(); if (!Array.isArray(j)) throw new Error('forme');
-          if (vivant) setFiches((f) => ({ ...f, [k]: j[0] || {} }));
+          // (20 déc., repub-description) La description de la fiche de SA page (`vinted_item_details[id]`) d'abord, puis le coffre
+          //    (`descriptionConnue`, la règle de la feuille d'un article) ; la fiche pas lue ne fait pas tomber le coffre.
+          let deF = '';
+          try { const cle = encodeURIComponent('"' + p.id + '"'); const rf = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_item_details&select=de:data->${cle}->>description`, { headers: sbAuth() }); const jf = rf.ok ? await rf.json() : null; deF = Array.isArray(jf) && jf[0] && typeof jf[0].de === 'string' ? jf[0].de : ''; } catch (_) { deF = ''; }
+          const f0 = j[0] || {};
+          if (vivant) setFiches((f) => ({ ...f, [k]: { ...f0, desc: descriptionConnue({ fiche: deF, coffre: typeof f0.desc === 'string' ? f0.desc : '' }) } }));
         } catch (_) { if (vivant) setFiches((f) => ({ ...f, [k]: null })); }
       })();
     }

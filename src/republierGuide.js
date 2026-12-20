@@ -48,6 +48,20 @@ export const etapesGuide = (mode) => ETAPES_GUIDE[modeGuide(mode)];
 // Le prix à COLLER dans Vinted (« 44,10 », « 49 ») — jamais « 0 » pour un prix pas lu.
 export const prixACopier = (p) => (p == null || !(Number(p) > 0) ? '' : (Number.isInteger(Number(p)) ? String(Number(p)) : Number(p).toFixed(2).replace('.', ',')));
 
+// LA DESCRIPTION DE L'ANNONCE D'ORIGINE (20 déc., repub-description — Julien : « la description, VRM ne me l'a pas donnée »).
+// Deux magasins la portent, par l'IDENTITÉ de CETTE annonce : la fiche lue sur SA page Vinted (`vinted_item_details[id]
+// .description`, écrite par l'extension à chaque ouverture de l'annonce ou de « Modifier ») et le coffre (`coffre_{uid}_{id}
+// .desc`, recopié de la fiche par lots). Avant, « Republier à la main » ne lisait QUE le coffre — mesuré le 15 août : coffre
+// 0/25 avec description, fiches 23/23 — et l'écran disait « pas lue » d'une description que VRM avait. Même ordre que
+// l'extension (`recreerVinted`) : la fiche (5 caractères au moins, la règle de Vinted), puis le coffre, puis la moins courte.
+// Rien n'est inventé : aucune des deux ⇒ '' (l'écran le DIT). Trois états : undefined en cours · '' pas connue · texte.
+export const DESCRIPTION_MIN_VINTED = 5;
+export function descriptionConnue({ fiche, coffre } = {}) {
+  if (fiche === undefined && coffre === undefined) return undefined;
+  const l = [fiche, coffre].map((t) => (typeof t === 'string' ? t.replace(/\r\n?/g, '\n').trim() : ''));
+  return l.find((t) => t.length >= DESCRIPTION_MIN_VINTED) || l.find((t) => t.length > 0) || '';
+}
+
 // LES CHAMPS DE L'ANNONCE, dans l'ordre du formulaire « Vendre » de Vinted (titre,
 // description, catégorie, marque, taille, état, couleur, prix). Chaque champ porte sa
 // valeur, ou '' (pas lu) : un champ pas lu se DIT, il ne se copie jamais vide.

@@ -108,6 +108,8 @@ export default {
   "rgs.ouvrirAncienne": "Ouvrir sur Vinted",
   "rgs.ouvrirVinted": "Ouvrir Vinted",
   "rgs.textes": "Titre, description, prix",
+  "rgs.copierDesc": "Copier la description",
+  "rgs.descManque": "Description pas lue : copie-la depuis Vinted.",
   "rgs.question": "C’est ta nouvelle annonce ?",
   "rgs.oui": "Oui",
   "rgs.non": "Non",
