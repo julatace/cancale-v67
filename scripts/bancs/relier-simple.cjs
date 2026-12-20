@@ -252,7 +252,9 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
       {
         // Au téléphone, « Relier » (data-glisser-ouvrir) est dans le menu « ⋯ » d'Achats (`data-ach-plus`) : on l'ouvre d'abord.
         if (tel) { await A.pg.locator('[data-ach-plus]').first().click({ timeout: 4000 }).catch(() => {}); await A.pg.waitForTimeout(700); }
-        const okg = await A.pg.evaluate(() => { const x = [...document.querySelectorAll('[data-glisser-ouvrir]')].find((y) => y.getClientRects().length); if (!x) return false; x.scrollIntoView({ block: 'center' }); x.click(); return true; });
+        const okg = await A.pg.evaluate(() => { const x = [...document.querySelectorAll('[data-glisser-ouvrir]')].find((y) => y.getClientRects().length); if (!x) return false; x.scrollIntoView({ block: 'center' }); x.click(); return true; })
+          // au téléphone (Achats v4), sans pilule visible : le geste même des entrées « Relier » de l'app (`vrm:relier-ouvrir`).
+          || (tel && await A.pg.evaluate(() => { try { window.__vrmRelierCible = { at: Date.now(), cible: '', retour: '' }; window.dispatchEvent(new Event('vrm:relier-ouvrir')); return true; } catch (_) { return false; } }));
         if (okg) {
           await attendre(A.pg, () => !!document.querySelector('.vrm-rg'), 10000);
           await A.pg.waitForTimeout(600);
