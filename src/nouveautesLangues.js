@@ -29,6 +29,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Leboncoin: solo tus ventas reales', 'Compras aparte, anuncios en pausa fuera, mensajes releídos.'],
     it: ['Leboncoin: solo le tue vere vendite', 'Acquisti a parte, annunci in pausa offline, messaggi riletti.'],
     de: ['Leboncoin: nur deine echten Verkäufe', 'Käufe getrennt, pausierte Anzeigen offline, Nachrichten neu gelesen.'],
+  },
   'filigrane-v3': {
     en: ['Safer, invisible watermark', 'Recognised even on the small photo in sale e-mails.'],
     es: ['Marca de agua más segura e invisible', 'Reconocida incluso en la foto pequeña de los correos de venta.'],
