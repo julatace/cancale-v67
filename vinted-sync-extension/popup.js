@@ -283,9 +283,21 @@ function rendre(e) {
   if (etat === 'connecte' && PETITE) rendreKops();
   if (etat === 'connecte') rendreBilans();
   if (etat === 'connecte' && !PETITE) lireAccueilFenetre();
+  if (etat === 'connecte' && !PETITE && !CARTE && !REPARER) chargerVisite();
   // Tant qu'un état peut changer tout seul, on relit (la fenêtre reste ouverte).
   clearTimeout(minuterie);
   if (['renouvellement', 'pause', 'attente', 'muet'].includes(etat) || (etat === 'connecte' && !PETITE && !(e.vinted && e.vinted.login))) minuterie = setTimeout(() => charger(), etat === 'renouvellement' ? 2000 : 4000);
+}
+// 5.735 (20 déc., Julien : « faire ça aussi dans l'extension pour mieux expliquer ») : la visite du robot, la première fois
+//    connectée (vrm-visite.js, chargé à la demande par l'adresse de l'extension ; il ne lit que son repère `vrmVisiteExt`).
+function chargerVisite() {
+  if (globalThis.VRM_VISITE) { globalThis.VRM_VISITE.peutEtre(); return; }
+  try {
+    if (!globalThis.chrome || !chrome.runtime || typeof chrome.runtime.getURL !== 'function' || document.getElementById('vv-script')) return;
+    const s = document.createElement('script'); s.id = 'vv-script'; s.src = chrome.runtime.getURL('vrm-visite.js');
+    s.onload = () => { if (globalThis.VRM_VISITE) globalThis.VRM_VISITE.peutEtre(); };
+    document.head.appendChild(s);
+  } catch (_) {}
 }
 function brancher(box) {
   const sur = (sel, fn) => box.querySelectorAll(sel).forEach((b) => b.addEventListener('click', fn));
