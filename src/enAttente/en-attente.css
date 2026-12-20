@@ -342,3 +342,18 @@ label.nv-case { position: relative; }
 .nv-v4-liste { animation: nv-v4-entree .22s cubic-bezier(.23, 1, .32, 1) both; animation-delay: 90ms; }
 @keyframes nv-v4-entree { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .nv-v4-place, .nv-v4-liste { animation: none; } .nv-v4-plein:active, .nv-v4-second:active { transform: none; } }
+
+/* ── (20 déc., scanner-filigrane) « SCANNER UNE PHOTO » (src/scanner/ScannerFiligrane.jsx) : un rond d'icône, une phrase, le
+   verdict ; la lecture dit son avancée (barre fine). Aucune couleur d'accent (l'encre seule), mouvement réduit : rien ne bouge. */
+.fgs-accueil { display: grid; justify-items: center; gap: 10px; padding: 8px 22px 18px; text-align: center; }
+.fgs-rond { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--n-carte-2); color: var(--n-encre); }
+.fgs-rond svg { width: 28px; height: 28px; }
+.fgs-rond-lit { animation: fgs-pulse 1.2s ease-in-out infinite; }
+.fgs-titre { margin: 0; font: 600 17px/22px var(--n-police); color: var(--n-encre); }
+.fgs-phrase { margin: 0; font: 400 15px/20px var(--n-police); color: var(--n-encre-2); }
+.fgs-barre { display: block; width: min(220px, 70%); height: 4px; border-radius: 2px; background: var(--n-carte-2); overflow: hidden; }
+.fgs-barre > span { display: block; height: 100%; background: var(--n-encre); border-radius: 2px; transition: width .3s ease; }
+.fgs-verdict { display: grid; gap: 12px; padding: 0 0 12px; }
+.fgs-verdict .n-pourquoi { margin: 0 22px; }
+@keyframes fgs-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .fgs-rond-lit { animation: none; } .fgs-barre > span { transition: none; } }

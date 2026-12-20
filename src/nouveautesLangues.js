@@ -432,6 +432,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
   },
+  'scanner-filigrane': {
+    en: ['Scan a photo', 'VRM tells you if it carries your watermark, and its number.'],
+    es: ['Escanear una foto', 'VRM te dice si lleva tu marca de agua, y su N.º.'],
+    it: ['Scansiona una foto', 'VRM ti dice se porta la tua filigrana, e il suo N.'],
+    de: ['Foto scannen', 'VRM sagt, ob es dein Wasserzeichen trägt, und seine Nr.'],
+  },
   'offres-20-25': {
     en: ['Solo €20, Pro €25', 'Solo: one platform, all your accounts.'],
     es: ['Solo 20 €, Pro 25 €', 'Solo: una plataforma, todas tus cuentas.'],
