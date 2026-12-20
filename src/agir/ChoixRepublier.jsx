@@ -37,6 +37,11 @@
 //   « horsligne » demandent la 5.705 (geste `republierChoix`) : une extension plus ancienne ignorerait le mode — éteintes avec
 //   « Mets l'extension à jour ». L'ancienne voie « en ligne → brouillon, tu valides » (l'ancienne restait en ligne) n'est plus
 //   proposée ici ; les brouillons qui l'attendent se valident toujours (`BrouillonsAValider`, mode `valider`).
+// (20 déc., repub-photos, ext. 5.730 `repubretouches` — Julien, son choix : « retoucher moi-même », « avec les paramètres
+// qu'on veut ») LA CONFIRMATION MONTRE LES PHOTOS de chaque article (src/republier/PhotosArticles.jsx) : il peut les retoucher une
+// à une (tourner, recadrer, zoomer, déplacer, couleurs), changer l'ordre, en retirer — rien n'est modifié sans qu'il le voie. SON
+// plan voyage avec la commande de CET article (`envoyer(mode, plans)` → `republierDansApp`) ; sans geste de sa part, rien ne voyage
+// et les photos partent telles que lues. `photos` : { lire(article) → [{k,u}] | null, lirePixels(u), retoucheOk }.
 // Le dernier chemin pris est RETENU pour CE lecteur (`vrm_republier_mode`, localStorage, lu sous try) : la rangée porte la coche ;
 // la feuille s'ouvre quand même à chaque fois (jamais un choix fait à sa place).
 // Audits : scripts/audit-republier-choix.cjs, scripts/audit-republier-modes.cjs, scripts/audit-republier-simple.cjs.
@@ -45,6 +50,8 @@ import { tr, heure } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Glyphe, Pourquoi, Bouton, Vignette, Plaque } from '../natif/index.js';
 import { useJugerCibles, useSuiviCommande } from './porte.js';
 import { PasConnectee, texteRaison } from './Agir.jsx';   // (agir.css porte aussi les styles .vrm-crp-* et .vrm-rs-*)
+import { PhotosArticles } from '../republier/PhotosArticles.jsx';
+import { cleArticle, planDe, lireRetouches, garderRetouches } from '../republier/photosRepub.js';
 
 // Le plan d'une feuille de confirmation (App.jsx `Z_CONFIRMATION`) : au-dessus de toute autre feuille.
 export const Z_CHOIX_REPUBLIER = 20000;
@@ -161,7 +168,25 @@ function Suivi({ articles, envoi, mode }) {
 // `articles` : [{ compte, id, photo, titre, numero }] — la tête et le suivi (l'identité : compte + id, jamais un titre).
 // `envoyer(mode)` : dépose les commandes par la porte, rend { ok, n, parArticle, annule?, verdict? } (mode '' | 'vite' | 'horsligne').
 // `onExtension(mode)` : l'ancien chemin, quand `envoyer` n'est pas donné.
-export function ChoixRepublier({ ouverte = true, n = 1, cibles = [], articles = [], ext = null, main = null, envoyer = null, onExtension = null, onMain = null, onRefus = null, onFermer }) {
+export function ChoixRepublier({ ouverte = true, n = 1, cibles = [], articles = [], ext = null, main = null, envoyer = null, onExtension = null, onMain = null, onRefus = null, onFermer, photos = null }) {
+  // (20 déc., repub-photos) Les photos de chaque article (lues une fois), SES retouches en cours (brouillon de ce lecteur).
+  const [listes, setListes] = React.useState({});
+  const [etats, setEtats] = React.useState(() => (photos ? lireRetouches() : {}));
+  const lireP = photos && typeof photos.lire === 'function' ? photos.lire : null;
+  const cleArts = (Array.isArray(articles) ? articles : []).map(cleArticle).join(',');
+  React.useEffect(() => {
+    if (!lireP) return undefined;
+    let vivant = true;
+    for (const a of (Array.isArray(articles) ? articles : [])) {
+      const c = cleArticle(a);
+      Promise.resolve().then(() => lireP(a)).then((l) => { if (vivant) setListes((p) => ({ ...p, [c]: Array.isArray(l) ? l : null })); }, () => { if (vivant) setListes((p) => ({ ...p, [c]: null })); });
+    }
+    return () => { vivant = false; };
+  }, [cleArts, lireP]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const poserEtat = (c, e) => setEtats((p) => { const n2 = { ...p }; if (e) n2[c] = { ...e, at: Date.now() }; else delete n2[c]; garderRetouches(n2); return n2; });
+  const retoucheOk = !!(photos && photos.retoucheOk);
+  // Le plan de chaque article : seulement s'il a été vu ET changé, et si l'extension sait l'envoyer (sinon rien ne voyage).
+  const plans = () => { if (!retoucheOk) return {}; const o = {}; for (const a of (Array.isArray(articles) ? articles : [])) { const c = cleArticle(a); const p = Array.isArray(listes[c]) ? planDe(etats[c], listes[c]) : null; if (p) o[c] = p; } return o; };
   const j = useJugerCibles(cibles, 'republier');
   const jC = useJugerCibles(cibles, 'republierChoix');   // 5.705 : « tout de suite » et « laisser en brouillon »
   const [dernier] = React.useState(lireModeRepublier);
@@ -185,8 +210,11 @@ export function ChoixRepublier({ ouverte = true, n = 1, cibles = [], articles = 
     if (typeof envoyer !== 'function') { onExtension(mode); return; }
     if (enCours) return;
     setEnCours(true);
-    let r = null; try { r = await envoyer(mode); } catch (_) { r = null; }
+    const pl = plans();
+    let r = null; try { r = await envoyer(mode, pl); } catch (_) { r = null; }
     setEnCours(false);
+    // Les retouches déposées avec SA commande : le brouillon de CES articles est effacé (rouvrir repart des photos de l'annonce).
+    if (r && r.ok && Array.isArray(r.parArticle)) { const faits = new Set(r.parArticle.filter((x) => x && x.ok).map(cleArticle)); setEtats((p) => { const n2 = { ...p }; for (const c of faits) delete n2[c]; garderRetouches(n2); return n2; }); }
     if (r && r.ok && Array.isArray(r.parArticle)) { setEnvoi({ mode, r }); setEcran('suivi'); return; }
     if (r && r.annule) return;
     if (typeof onRefus === 'function') onRefus(r); else onFermer();
@@ -249,6 +277,7 @@ export function ChoixRepublier({ ouverte = true, n = 1, cibles = [], articles = 
           <TeteArticles articles={articles} n={n}/>
           <OrdreRepublier horsLigne={modeConf === 'horsligne'}/>
           <p className="vrm-rs-phrase" data-rs-phrase="">{n > 1 ? tr('rs.confirmer.phrase', { n }) : tr('rs.confirmer.une')}</p>
+          {photos ? <PhotosArticles articles={articles} listes={listes} etats={etats} onEtat={poserEtat} lirePixels={photos.lirePixels || null} retoucheOk={retoucheOk}/> : null}
           {modeConf ? <p className="vrm-rs-phrase" data-rs-phrase-mode={modeConf}>{tr(modeConf === 'horsligne' ? 'choixRepub.auto.horsligne.sous' : 'choixRepub.auto.vite.sous')}</p> : null}
           <div className="vrm-crp-pourquoi"><Pourquoi attrs={{ 'data-rs-confirmer-pourquoi': '' }}>{modeConf === 'horsligne' ? <p>{tr('choixRepub.pourquoi.horsligne')}</p> : <><p>{tr(modeConf === 'vite' ? 'choixRepub.pourquoi.vite' : 'choixRepub.pourquoi.enligne')}</p><p>{tr('rs.confirmer.pourquoi')}</p></>}</Pourquoi></div>
         </div>) : null}

@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (20 déc., repub-photos, ext. 5.730 `repubretouches`) Julien : « retoucher moi-même », « avec les paramètres qu'on veut ».
+  { id: 'repub-retoucher-photos', date: '2026-12-20', titre: 'Retouche chaque photo avant de republier', phrase: 'Tourner, recadrer, zoomer, réordonner : rien ne change sans toi.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-rt-articles]' },
   // (19 déc., compte-ajoute, ext. 5.724 `compteajoute`) Julien : « une animation dans VRM quand un compte est ajouté ».
   { id: 'compte-ajoute-anim', date: '2026-12-19', titre: 'Un compte ajouté, sa photo en grand', phrase: 'VRM, l’extension, Kops ou V-Tools : une animation l’annonce.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., apprentie-publier, ext. 5.722 `gesteappris`) Julien : « que VRM apprenne à publier automatiquement une annonce ».

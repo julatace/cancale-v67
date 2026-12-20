@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'repub-retoucher-photos': {
+    en: ['Edit each photo before relisting', 'Rotate, crop, zoom, reorder: nothing changes without you.'],
+    es: ['Retoca cada foto antes de republicar', 'Girar, recortar, ampliar, reordenar: nada cambia sin ti.'],
+    it: ['Ritocca ogni foto prima di ripubblicare', 'Ruotare, ritagliare, zoomare, riordinare: nulla cambia senza di te.'],
+    de: ['Jedes Foto vor dem Neueinstellen bearbeiten', 'Drehen, zuschneiden, zoomen, ordnen: nichts ändert sich ohne dich.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],

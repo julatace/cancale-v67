@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.724.0';
+const CODE_VERSION = '5.730.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -22876,6 +22876,32 @@ async function photoReglee(blob, r) {
   }
   return await cv.convertToBlob({ type: 'image/jpeg', quality: 0.95 });
 }
+// 5.730 (`repubretouches`, 20 déc. — Julien, son choix : « retoucher moi-même », « avec les paramètres qu'on veut ») : SA retouche
+//    d'UNE photo (quart de tour, redresser, recadrer, zoom, place dans le cadre, couleurs), faite dans l'app où il l'a VUE. Le
+//    rendu est la règle de l'app, empaquetée telle quelle (`GARDES_APP.rendreRetouche`, src/republier/retouchePhoto.js) : les
+//    pixels envoyés sont ceux de son aperçu. La photo est lue en entier (fond blanc sous une photo transparente), rendue, puis
+//    encodée en JPEG 0,95. Aucune autre transformation.
+async function photoRetouchee(blob, r) {
+  if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap !== 'function') throw new Error('retouche impossible dans ce navigateur');
+  const bm = await createImageBitmap(blob);
+  const W = bm.width, H = bm.height;
+  const c1 = new OffscreenCanvas(W, H), x1 = c1.getContext('2d');
+  if (!x1) throw new Error('retouche impossible dans ce navigateur');
+  x1.fillStyle = '#ffffff'; x1.fillRect(0, 0, W, H); x1.drawImage(bm, 0, 0);
+  try { bm.close(); } catch (_) {}
+  const src = x1.getImageData(0, 0, W, H);
+  const o = GARDES_APP.rendreRetouche(src.data, W, H, r);
+  const c2 = new OffscreenCanvas(o.w, o.h), x2 = c2.getContext('2d');
+  const id = x2.createImageData(o.w, o.h); id.data.set(o.data); x2.putImageData(id, 0, 0);
+  return await c2.convertToBlob({ type: 'image/jpeg', quality: 0.95 });
+}
+// La photo i telle qu'elle part : SA retouche s'il en a fait une ; avec un plan (il a vu ses photos), une photo qu'il n'a pas
+//    touchée part INTACTE (réglages neutres : les octets lus, seul un format refusé par Vinted est réencodé en JPEG) ; sans plan,
+//    comme avant (le réglage commun de la série).
+async function photoPourEnvoi(blob, reglages, retouches, i) {
+  if (Array.isArray(retouches)) return retouches[i] ? photoRetouchee(blob, retouches[i]) : photoReglee(blob, reglagesPhotoSurs(null));
+  return photoReglee(blob, reglages);
+}
 // ══════════════════════════════════════════════════════════════════════════
 // REPUBLIER DEPUIS LA PAGE VINTED, COMME LE SITE (29 octobre, sa décision :
 // « fait tout comme vintex »). Vinted a restreint angeled92 24 h pour « activité
@@ -24241,8 +24267,12 @@ async function refaireBrouillon(msg) {
   if (couleursR && couleursR[Number(msg.couleur)]) d.color_ids = [Number(msg.couleur)];
   if (!idsCouleurVinted(d).length) return { accepte: false, code: 'couleur-absente', couleurs: couleursR || COULEURS_VINTED_SURES, raison: "le contenu enregistré n'a pas de couleur, et Vinted refuse de mettre en ligne une annonce sans couleur. Si le brouillon est dans tes brouillons Vinted, ouvre-le, choisis la couleur et publie-le ; sinon, rien n'a été touché." };
   const okUrl = (u) => typeof u === 'string' && /^https:\/\/images\d*\.vinted\.net\//i.test(u);
-  const urls = photosUniques([Array.isArray(sauve.photos) ? sauve.photos : []], 20).urls.filter(okUrl);
-  if (!urls.length) return { accepte: false, code: 'coffre-absent', raison: "aucune photo enregistrée pour cette annonce — rien n'a été touché" };
+  const urlsC = photosUniques([Array.isArray(sauve.photos) ? sauve.photos : []], 20).urls.filter(okUrl);
+  if (!urlsC.length) return { accepte: false, code: 'coffre-absent', raison: "aucune photo enregistrée pour cette annonce — rien n'a été touché" };
+  // 5.730 (`repubretouches`) : le brouillon refait porte SES photos telles qu'il les avait réglées (son ordre, ses retouches).
+  const planR = GARDES_APP.appliquerPlanPhotos(urlsC, [], vb.planPhotos || null, false);
+  if (!planR.ok) return { accepte: false, code: planR.code, raison: `${planR.raison} — rien n'a été touché` };
+  const urls = planR.urls, retouchesR = planR.retouches;
   const verrou = await lireVerrouRecreer('r' + id);
   if (verrou) return { accepte: false, code: 'incertaine', raison: `un brouillon de cette annonce est parti il y a ${Math.max(1, Math.round((Date.now() - verrou) / 60000))} min sans réponse claire — regarde tes brouillons Vinted avant de réessayer` };
   // Mettre en ligne seulement si l'ancienne est retirée À COUP SÛR.
@@ -24268,12 +24298,12 @@ async function refaireBrouillon(msg) {
     //    choisi. Mêmes gardes (place réservée, frein, file), aucune suppression ; la mise en ligne par le job planifié.
     if (vb.methode === 'requetes' || (await cheminRepub()) === 'requetes') {
       const photosQ = Array.isArray(sauve.photos) ? sauve.photos : urls;
-      const rq = await recreerParRequetes({ acc, uid, id, msg, urls, second: [], reglages: reglagesPhotoSurs(vb.reglages), titre: titreR, prix: prixD, description: String(d.description || ''), descBase: sauve && sauve.desc, sauve, photosC: photosQ, versB: !enLigneApres, recette: null, tRes: Number(recuR.at) || Date.now(), modeleCorps: JSON.stringify({ item: d }), codes: null, vivant: null, sansSuppression: true, dejaSupprimee: enLigneApres });
+      const rq = await recreerParRequetes({ acc, uid, id, msg, urls, second: [], reglages: reglagesPhotoSurs(vb.reglages), retouches: retouchesR, planPhotos: vb.planPhotos || null, titre: titreR, prix: prixD, description: String(d.description || ''), descBase: sauve && sauve.desc, sauve, photosC: photosQ, versB: !enLigneApres, recette: null, tRes: Number(recuR.at) || Date.now(), modeleCorps: JSON.stringify({ item: d }), codes: null, vivant: null, sansSuppression: true, dejaSupprimee: enLigneApres });
       { const pris = (Number(rq.envoyes) || 0) + (rq.confie ? 1 : 0); const rendre = nGestesR - Math.max(0, Math.min(nGestesR, pris)); if (rendre > 0 && recuR.at) await rendreActions(uid, recuR.at, rendre); }
       const rq0 = rq.r || { accepte: true, etape: 'echec', raison: "Vinted n'a pas répondu — rien n'a été créé" };
       return rq0.etape === 'echec' ? { ...rq0, refaire: true } : rq0;
     }
-    const rf = await recreerParFormulaire({ acc, uid, id, msg, urls, second: [], reglages: reglagesPhotoSurs(vb.reglages), item: d, titre: titreR, prix: prixD, description: String(d.description || ''), descBase: sauve && sauve.desc, sauve, photosC: Array.isArray(sauve.photos) ? sauve.photos : urls, versB: !enLigneApres, sansSuppression: true, dejaSupprimee: enLigneApres });
+    const rf = await recreerParFormulaire({ acc, uid, id, msg, urls, second: [], reglages: reglagesPhotoSurs(vb.reglages), retouches: retouchesR, item: d, titre: titreR, prix: prixD, description: String(d.description || ''), descBase: sauve && sauve.desc, sauve, photosC: Array.isArray(sauve.photos) ? sauve.photos : urls, versB: !enLigneApres, sansSuppression: true, dejaSupprimee: enLigneApres });
     { const rendre = nGestesR - Math.max(0, Math.min(nGestesR, Number(rf.envoyes) || 0)); if (rendre > 0 && recuR.at) await rendreActions(uid, recuR.at, rendre); }
     const rr = rf.r || { accepte: true, etape: 'echec', raison: "le formulaire n'a pas répondu — rien n'a été créé" };
     return rr.etape === 'echec' ? { ...rr, refaire: true } : rr;
@@ -24686,9 +24716,13 @@ async function recreerVinted(msg) {
   const photosD = Array.isArray(details.photos) ? details.photos.filter((u) => typeof u === 'string') : [];
   const okUrl = (u) => /^https:\/\/images\d*\.vinted\.net\//i.test(u);
   const uniques = photosUniques([photosD, photosC], 20);
-  const urls = uniques.urls.filter(okUrl);
-  const second = uniques.autres;
-  if (!urls.length) return { accepte: false, code: 'coffre-absent', raison: "aucune photo de cette annonce n'est sauvegardée — passe sur Vinted une fois pour la capturer, puis réessaie (rien n'a été touché)" };
+  const urls0 = uniques.urls.filter(okUrl);
+  if (!urls0.length) return { accepte: false, code: 'coffre-absent', raison: "aucune photo de cette annonce n'est sauvegardée — passe sur Vinted une fois pour la capturer, puis réessaie (rien n'a été touché)" };
+  // 5.730 (`repubretouches`) : SON plan des photos (vues, gardées, SON ordre, SES retouches), posé sur CETTE liste par la règle
+  //    de l'app. Une photo qu'il n'a pas vue, ou une photo gardée qui n'est plus là ⇒ RIEN ne part, c'est dit.
+  const planP = GARDES_APP.appliquerPlanPhotos(urls0, uniques.autres, msg.photos || null);
+  if (!planP.ok) { noterDiag('repub_plan_' + planP.code); return { accepte: false, code: planP.code, raison: `${planP.raison} : rouvre « Republier » pour les revoir. Rien n'a été touché.` }; }
+  const urls = planP.urls, second = planP.autres, retouches = planP.retouches;
   // La description est reprise TELLE QUELLE (sa demande : « absolument tout »).
   // (1er déc., décision de Julien) « Une lettre au hasard tout en bas » est RETIRÉE : la description part MOT POUR MOT, et
   // une description enregistrée n'est jamais réécrite (une lettre d'avant n'est pas retirée non plus).
@@ -24905,7 +24939,7 @@ async function recreerVinted(msg) {
     // ⚠️ 5.571 (`repubrequetes`, Julien, 7 déc. : « tu fais tout comme Vintex ») : par les REQUÊTES DE LA PAGE, par défaut ;
     //    le formulaire seulement s'il l'a choisi (Paramètres du panneau, `vrmRepubChemin`) ou si l'appel le demande.
     if (msg.methode !== 'formulaire' && (await cheminRepub()) === 'requetes') {
-      const rq = await recreerParRequetes({ acc, uid, id, msg, urls, second, reglages, titre, prix, ...baseLue, description, descBase, sauve, photosC, versB, recette, tRes, modeleCorps: modele && modele.corps, codes: details.codes, vivant, partiel: !!manqueRecette, corrige, ...(msg.dupliquer === true ? { dupliquee: true } : {}), ...(attente ? { sansSuppression: true, attente: true } : {}) });
+      const rq = await recreerParRequetes({ acc, uid, id, msg, urls, second, reglages, retouches, planPhotos: msg.photos || null, titre, prix, ...baseLue, description, descBase, sauve, photosC, versB, recette, tRes, modeleCorps: modele && modele.corps, codes: details.codes, vivant, partiel: !!manqueRecette, corrige, ...(msg.dupliquer === true ? { dupliquee: true } : {}), ...(attente ? { sansSuppression: true, attente: true } : {}) });
       envoyes += Number(rq.envoyes) || 0;
       if (rq.confie) confie = true;
       return rq.r;
@@ -24914,7 +24948,7 @@ async function recreerVinted(msg) {
       const essaiF = itemPourRecreer({ modeleCorps: modele && modele.corps, codes: details.codes, vivant, recette, titre, prix, description, brand: sauve && sauve.brand, photoIds: [1], temp: 'x', partiel: !!manqueRecette });
       if (essaiF.item && corrige) for (const k of Object.keys(corrige)) if (corrige[k] != null) essaiF.item[k] = corrige[k];
       const dupliquer = msg.dupliquer === true;   // 5.410.4 « Stock auto » : l'annonce VENDUE reste, rien n'est supprimé
-      const rf = await recreerParFormulaire({ acc, uid, id, msg, urls, second, reglages, item: essaiF.item, titre, prix, ...baseLue, description, descBase, sauve, photosC, versB, recette, ...(dupliquer ? { sansSuppression: true, dupliquee: true } : {}), ...(attente ? { sansSuppression: true, attente: true } : {}) });
+      const rf = await recreerParFormulaire({ acc, uid, id, msg, urls, second, reglages, retouches, item: essaiF.item, titre, prix, ...baseLue, description, descBase, sauve, photosC, versB, recette, ...(dupliquer ? { sansSuppression: true, dupliquee: true } : {}), ...(attente ? { sansSuppression: true, attente: true } : {}) });
       envoyes += Number(rf.envoyes) || 0;
       return rf.r;
     }
@@ -25808,13 +25842,13 @@ function ecartsBrouillonFormulaire(attendu, corps) {
   if (attendu.titre && v.titre !== attendu.titre) e.push('le titre');
   return e;
 }
-async function photosPourFormulaire(urls, second, reglages, origine) {
+async function photosPourFormulaire(urls, second, reglages, origine, retouches = null) {
   const out = [], empreintes = [];
   for (let i = 0; i < Math.min(urls.length, 20); i++) {
     let blob = null, err = null;
     for (const u of [urls[i], (second || [])[i]].filter((u, k, t) => u && t.indexOf(u) === k)) { try { const r = await fetch(u, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error('http ' + r.status); blob = await r.blob(); break; } catch (e) { err = e; blob = null; } }
     if (!blob) return { erreur: `la photo ${i + 1} n'a pas pu être lue (${String(err && err.message || err || 'photo absente').slice(0, 40)})` };
-    try { blob = await photoReglee(blob, reglages); } catch (e) { return { erreur: String(e && e.message || e).slice(0, 80) }; }
+    try { blob = await photoPourEnvoi(blob, reglages, retouches, i); } catch (e) { return { erreur: String(e && e.message || e).slice(0, 80) }; }
     // 5.392 (`photovrm`) / 5.414 : l'empreinte du fichier PRODUIT, comme le faisait l'envoi par requête.
     if (origine) { try { const h = await empreinteDeBlob(blob); if (h) empreintes.push(h); } catch (_) {} }
     let b64 = '';
@@ -26037,7 +26071,7 @@ async function recreerParRequetes(c) {
   const cloud = msg.sauverCloud !== false;
   const okCoffre = await unCoffreALaFois(() => supabaseUpsert('app_data', [{ id: `coffre_${uid}_${id}`, data: { ...(sauve || {}), id, uid,
     ...(cloud ? { title: c.titreBase || (sauve && sauve.title) || titre, price: c.prixBase || (sauve && sauve.price) || prix, desc: descBase || (sauve && sauve.desc) || description, photos: (photosC.length >= urls.length ? photosC : urls), savedAt: run, firstSavedAt: (sauve && sauve.firstSavedAt) || run } : {}),
-    versBrouillon: { corps: JSON.stringify({ draft: brouillonV0, parcel: null, upload_session_id: temp }), at: run, titre, prix, publier: !versB, reglages, etat: 'enregistre', uid, methode: 'requetes', num: num ? num.slice(0, 12) : undefined, ...(dupliquer ? { dupliquee: true } : {}), ...(c.attente === true ? { attente: true } : { attente: false }), ...(dejaSupp ? { supprime: true, supprimeLe: (sauve && sauve.versBrouillon && sauve.versBrouillon.supprimeLe) || run } : {}), etapes: { coffre: run, ...(dejaSupp && sauve && sauve.versBrouillon && sauve.versBrouillon.etapes && sauve.versBrouillon.etapes.supprimee ? { supprimee: sauve.versBrouillon.etapes.supprimee } : {}) } } } }], 'id'));
+    versBrouillon: { corps: JSON.stringify({ draft: brouillonV0, parcel: null, upload_session_id: temp }), at: run, titre, prix, publier: !versB, reglages, ...(c.planPhotos ? { planPhotos: c.planPhotos } : {}), etat: 'enregistre', uid, methode: 'requetes', num: num ? num.slice(0, 12) : undefined, ...(dupliquer ? { dupliquee: true } : {}), ...(c.attente === true ? { attente: true } : { attente: false }), ...(dejaSupp ? { supprime: true, supprimeLe: (sauve && sauve.versBrouillon && sauve.versBrouillon.supprimeLe) || run } : {}), etapes: { coffre: run, ...(dejaSupp && sauve && sauve.versBrouillon && sauve.versBrouillon.etapes && sauve.versBrouillon.etapes.supprimee ? { supprimee: sauve.versBrouillon.etapes.supprimee } : {}) } } } }], 'id'));
   if (okCoffre !== true) { noterDiag('repub_req_coffre_rate'); return fin({ accepte: true, etape: 'echec', raison: "VRM n'a pas pu enregistrer l'annonce avant de la retirer — rien n'a été supprimé, elle est toujours en ligne (réessaie dans un moment)" }); }
   await preuveModif(id, 'coffre');
   const intacte = (cause) => majVersBrouillon(uid, id, { etat: 'fait', cause, intacte: true, envoi: null });
@@ -26059,7 +26093,7 @@ async function recreerParRequetes(c) {
     let blob = null, err = null;
     for (const u of [urls[i], (second || [])[i]].filter((u, k, t) => u && t.indexOf(u) === k)) { try { const r = await fetch(u, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error('http ' + r.status); blob = await r.blob(); break; } catch (e) { err = e; blob = null; } }
     if (!blob) { await intacte('photo-illisible'); return fin({ accepte: true, etape: 'echec', raison: `la photo ${i + 1} n'a pas pu être lue (${String(err && err.message || err || 'photo absente').slice(0, 40)}) — rien n'a été créé ni supprimé, ton annonce est intacte` }); }
-    try { blob = await photoReglee(blob, reglages); } catch (e) { await intacte('photo-reglage'); return fin({ accepte: true, etape: 'echec', raison: `${String(e && e.message || e).slice(0, 80)} — rien n'a été créé ni supprimé, ton annonce est intacte` }); }
+    try { blob = await photoPourEnvoi(blob, reglages, c.retouches, i); } catch (e) { await intacte('photo-reglage'); return fin({ accepte: true, etape: 'echec', raison: `${String(e && e.message || e).slice(0, 80)} — rien n'a été créé ni supprimé, ton annonce est intacte` }); }
     try { const h = await empreinteDeBlob(blob); if (h) produites.push(h); } catch (_) {}
     const rp = await vintedPageRepub(acc, '/api/v2/photos', await corpsPhotoRepub(blob, `photo-${i + 1}.jpg`, temp), { timeoutMs: 60000 });
     if (pasParti(rp) || (rp && rp.rienParti)) return arretAvant(rp, 'photo-pas-partie');
@@ -26181,7 +26215,7 @@ async function recreerParFormulaire(c) {
   if (horsF.length) { noterDiag('formulaire_champ_hors'); return fin({ accepte: false, code: 'champ-hors-formulaire', champs: horsF, raison: `cette annonce a ${horsF.join(', ')} : VRM ne sait pas encore le remplir dans le formulaire de Vinted, et ne le perdra pas. Republie-la à la main sur Vinted. Rien n'a été touché.` }); }
   const cat = await nomCategorieVinted(attendu.categorie);
   // 1. Les photos du coffre, préparées AVANT tout geste visible.
-  const ph = await photosPourFormulaire(urls, second, reglages, { uid, src: id, n: num });
+  const ph = await photosPourFormulaire(urls, second, reglages, { uid, src: id, n: num }, c.retouches || null);
   if (!ph.photos) return fin({ accepte: true, etape: 'echec', raison: `${ph.erreur} — rien n'a été créé ni supprimé, ton annonce est intacte` });
   // 2. L'onglet qui travaille (le compte de l'onglet, nommé dans le panneau).
   const ot = await ongletTravailVinted(acc, uid);
@@ -42689,6 +42723,30 @@ function adistEmpreinte(d) {
 }
 const adistNum = (x) => /^[1-9]\d{0,19}$/.test(String(x == null ? '' : x));
 function adistCents(v) { const n = Number(v); return Number.isFinite(n) && Math.abs(n * 100 - Math.round(n * 100)) < 1e-6 ? Math.round(n * 100) : NaN; }
+// 5.730 (`repubretouches`) : le plan des photos d'une republication, rangé (null = illisible : la commande est refusée).
+const ADIST_RETOUCHE = { q: [0, 3], rot: [-45, 45], zoom: [1, 4], x: [-1, 1], y: [-1, 1], bright: [0.5, 1.5], contrast: [0.5, 1.5], sat: [0, 2] };
+function adistPlanPhotos(p) {
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return null;
+  const cle = (k) => typeof k === 'string' && k.length >= 3 && k.length <= 300 && !/[\s"'<>]/.test(k);
+  const vues = Array.isArray(p.vues) ? p.vues : null, photos = Array.isArray(p.photos) ? p.photos : null;
+  if (!vues || !photos || !vues.length || vues.length > 20 || !photos.length || photos.length > vues.length || !vues.every(cle) || new Set(vues).size !== vues.length) return null;
+  const vus = new Set(vues), pris = new Set(), out = [];
+  for (const x of photos) {
+    if (!x || typeof x !== 'object' || !vus.has(x.k) || pris.has(x.k)) return null;
+    pris.add(x.k);
+    if (x.r == null) { out.push({ k: x.k }); continue; }
+    if (typeof x.r !== 'object' || Array.isArray(x.r)) return null;
+    const r = {};
+    for (const k of Object.keys(x.r)) {
+      if (k === 'cadre') { if (!['original', '4:5', '1:1', '3:4'].includes(x.r.cadre)) return null; r.cadre = x.r.cadre; continue; }
+      const b = ADIST_RETOUCHE[k], n = Number(x.r[k]);
+      if (!b || !Number.isFinite(n) || n < b[0] || n > b[1] || (k === 'q' && !Number.isInteger(n))) return null;
+      r[k] = n;
+    }
+    out.push(Object.keys(r).length ? { k: x.k, r } : { k: x.k });
+  }
+  return { vues: vues.slice(), photos: out };
+}
 // La commande, vérifiée de la MÊME façon des deux côtés. Rend { geste, site, compte, cle, args } ou { refus }.
 function adistCommande(d) {
   if (!d || typeof d !== 'object' || d.v !== 1) return { refus: 'forme' };
@@ -42771,8 +42829,13 @@ function adistCommande(d) {
       //    « vite » = la séquence entière, mise en ligne après un court délai AU HASARD (45–75 s, jamais fixe) ; « horsligne » =
       //    coffre → brouillon → suppression, AUCUNE mise en ligne (il publie lui-même le brouillon). L'ordre ne s'inverse jamais.
       if (mode !== 'brouillon' && mode !== 'valider' && mode !== 'vite' && mode !== 'horsligne') return { refus: 'arguments' };
+      if (geste === 'republier' && a.photos != null) { const ph = adistPlanPhotos(a.photos); if (!ph || mode === 'valider') return { refus: 'arguments' }; return out({ id, mode, photos: ph }, id + ':' + mode); }
       return out({ id, mode }, id + ':' + mode);
     }
+    // 5.730 (`repubretouches`, 20 déc. — Julien : « retoucher moi-même ») : SON plan des photos de l'annonce (src/republier/
+    //    retouchePhoto.js) — `vues` (les photos qu'il a VUES, 20 au plus), `photos` (celles qu'il garde, SON ordre, SA retouche
+    //    bornée ou rien). Forme rangée ici ; l'extension la repose sur SA liste (une photo pas vue ⇒ rien ne part).
+    if (geste === 'republier' && a.photos != null) { const ph = adistPlanPhotos(a.photos); if (!ph) return { refus: 'arguments' }; return out({ id, photos: ph }, id); }
     return out({ id }, id);
   }
   // 5.569 : la modification d'UNE annonce (« Éditer les annonces » comme Vintex : titre, description, prix, taille ; couleurs)
@@ -43112,7 +43175,9 @@ async function distAttendreJob(jobId, finis, maxMs = 120000) {
 function commandeRepubMode(uid, a, d) {
   const num = d && d.num ? { num: String(d.num) } : {};
   if (a && a.mode === 'valider') return Object.assign({ cmd: 'reprendreRepub', uid, id: a.id, confirme: true, valider: true }, num);
-  return Object.assign({ cmd: 'recreerVinted', uid, id: a.id, confirme: true }, a && a.mode === 'brouillon' ? { attendreValidation: true } : modeRepubLancement(a && a.mode), num);
+  // 5.730 (`repubretouches`) : SON plan des photos (vues, gardées, ordre, retouches) voyage avec la commande, rangé par la règle.
+  const photos = a && a.photos && typeof a.photos === 'object' ? { photos: a.photos } : {};
+  return Object.assign({ cmd: 'recreerVinted', uid, id: a.id, confirme: true }, a && a.mode === 'brouillon' ? { attendreValidation: true } : modeRepubLancement(a && a.mode), num, photos);
 }
 // 5.705 (`repubchoix`, 18 déc. — Julien : « au moment de la publication, on peut demander à la personne si elle veut que VRM
 //    publie tout de suite ou alors que passe de brouillon à en ligne ou simplement qu'elle veut republier directement
@@ -50842,7 +50907,9 @@ var __gardesApp = (() => {
     SITES_AUSSI: () => SITES_AUSSI,
     aDireReconnu: () => aDire,
     apercuRepub: () => apercuRepub,
+    appliquerPlanPhotos: () => appliquerPlanPhotos,
     avisAcceptationManuelle: () => avisAcceptationManuelle,
+    bornerRetouche: () => bornerRetouche,
     clesPourquoi: () => clesPourquoi,
     conditionsDepart: () => conditionsDepart,
     confirmationSupprimerLbc: () => confirmationSupprimerLbc,
@@ -50897,6 +50964,7 @@ var __gardesApp = (() => {
     programmesDe: () => programmesDe,
     reechantillonnerNet: () => reechantillonnerNet,
     relireFormulaire: () => relireFormulaire,
+    rendreRetouche: () => rendreRetouche,
     reponsesAgent: () => reponsesAgent,
     reponsesDe: () => reponsesDe,
     resumeVerif: () => resumeVerif,
@@ -51744,6 +51812,26 @@ ${lettre[1]}`;
     }
     return out;
   }
+  function appliquerCouleursPixels(data, r) {
+    const x = bornerPhoto(r);
+    const br = x.bright, ct = x.contrast, sa = x.sat;
+    if (br === 1 && ct === 1 && sa === 1) return data;
+    const ic = 0.5 - 0.5 * ct;
+    for (let i = 0; i < data.length; i += 4) {
+      let R = data[i] / 255 * br, G = data[i + 1] / 255 * br, B = data[i + 2] / 255 * br;
+      R = R * ct + ic;
+      G = G * ct + ic;
+      B = B * ct + ic;
+      const l = 0.213 * R + 0.715 * G + 0.072 * B;
+      R = l + (R - l) * sa;
+      G = l + (G - l) * sa;
+      B = l + (B - l) * sa;
+      data[i] = R * 255;
+      data[i + 1] = G * 255;
+      data[i + 2] = B * 255;
+    }
+    return data;
+  }
   var RETOUCHES_PHOTO = Object.freeze([
     { cle: "aucune", r: Object.freeze({ rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1 }) },
     { cle: "legere", r: Object.freeze({ rot: 1.5, bright: 1.02, contrast: 1.03, sat: 1, zoom: 1 }) },
@@ -51827,6 +51915,180 @@ ${lettre[1]}`;
     const prix = np && np.prix > 0 && np.prix !== a.prix ? np.prix : null;
     const titre = nt && nt !== a.titre ? nt : null;
     return { titre, prix, plancher: !!(np && np.sousPlancher), tropLong: !!(titre && titre.length > TITRE_VINTED_MAX), invalide: !!(changeT && !nt) };
+  }
+
+  // src/republier/retouchePhoto.js
+  var CADRES_RETOUCHE = Object.freeze(["original", "4:5", "1:1", "3:4"]);
+  var RAPPORTS = { "4:5": 4 / 5, "1:1": 1, "3:4": 3 / 4 };
+  var RETOUCHE_NEUTRE = Object.freeze({ q: 0, rot: 0, zoom: 1, x: 0, y: 0, cadre: "original", bright: 1, contrast: 1, sat: 1 });
+  var BORNES_RETOUCHE = Object.freeze({ rot: [-45, 45, 0.1], zoom: [1, 4, 0.01], x: [-1, 1, 1e-3], y: [-1, 1, 1e-3], bright: [0.5, 1.5, 0.01], contrast: [0.5, 1.5, 0.01], sat: [0, 2, 0.01] });
+  var PHOTOS_REPUB_MAX = 20;
+  var arrondi = (v2, pas) => Math.round(v2 / pas) * pas;
+  var borne2 = (v2, [a, b, pas], d) => {
+    const n = Number(v2);
+    if (!Number.isFinite(n)) return d;
+    const x = Math.min(b, Math.max(a, n));
+    return Number(arrondi(x, pas).toFixed(4));
+  };
+  function bornerRetouche(r) {
+    const x = r && typeof r === "object" ? r : {};
+    const q = Number.isFinite(Number(x.q)) ? (Math.round(Number(x.q)) % 4 + 4) % 4 : 0;
+    const o = { q };
+    for (const k of Object.keys(BORNES_RETOUCHE)) o[k] = borne2(x[k], BORNES_RETOUCHE[k], RETOUCHE_NEUTRE[k]);
+    o.cadre = CADRES_RETOUCHE.includes(String(x.cadre)) ? String(x.cadre) : "original";
+    for (const k of Object.keys(o)) if (o[k] === 0 && Object.is(o[k], -0)) o[k] = 0;
+    return o;
+  }
+  function retoucheNeutre(r) {
+    const x = bornerRetouche(r);
+    return Object.keys(RETOUCHE_NEUTRE).every((k) => x[k] === RETOUCHE_NEUTRE[k]);
+  }
+  var couleursNeutres = (x) => x.bright === 1 && x.contrast === 1 && x.sat === 1;
+  function retoucheCourte(r) {
+    const x = bornerRetouche(r);
+    if (retoucheNeutre(x)) return null;
+    const o = {};
+    for (const k of Object.keys(RETOUCHE_NEUTRE)) if (x[k] !== RETOUCHE_NEUTRE[k]) o[k] = x[k];
+    return o;
+  }
+  function geometrieRetouche(r, W, H) {
+    const x = bornerRetouche(r);
+    const w0 = Math.max(1, Math.round(Number(W) || 1)), h0 = Math.max(1, Math.round(Number(H) || 1));
+    const impair = x.q % 2 === 1;
+    const Wt = impair ? h0 : w0, Ht = impair ? w0 : h0;
+    const A = x.cadre === "original" ? Wt / Ht : RAPPORTS[x.cadre];
+    let ow, oh;
+    if (Wt / Ht > A) {
+      oh = Ht;
+      ow = Math.max(1, Math.min(Wt, Math.round(Ht * A)));
+    } else {
+      ow = Wt;
+      oh = Math.max(1, Math.min(Ht, Math.round(Wt / A)));
+    }
+    const a = x.rot * Math.PI / 180, c = Math.abs(Math.cos(a)), s2 = Math.abs(Math.sin(a));
+    const S0 = Math.max((ow * c + oh * s2) / Wt, (ow * s2 + oh * c) / Ht);
+    const S = S0 * x.zoom;
+    const vw = ow / S, vh = oh / S;
+    const mx = Math.max(0, Wt / 2 - (vw * c + vh * s2) / 2), my = Math.max(0, Ht / 2 - (vw * s2 + vh * c) / 2);
+    let cx = Wt / 2 + x.x * mx, cy = Ht / 2 + x.y * my;
+    const exacte = x.rot === 0 && Math.abs(S - 1) < 1e-9;
+    if (exacte) {
+      cx = Math.min(Wt - ow / 2, Math.max(ow / 2, Math.round(cx - ow / 2) + ow / 2));
+      cy = Math.min(Ht - oh / 2, Math.max(oh / 2, Math.round(cy - oh / 2) + oh / 2));
+    }
+    return { W: w0, H: h0, q: x.q, Wt, Ht, ow, oh, a, S: exacte ? 1 : S, cx, cy, exacte, x };
+  }
+  function versOrigine(g, u, v2) {
+    if (g.q === 1) return [v2, g.H - u];
+    if (g.q === 2) return [g.W - u, g.H - v2];
+    if (g.q === 3) return [g.W - v2, u];
+    return [u, v2];
+  }
+  var _lut = null;
+  var LUT_PAS2 = 1024;
+  function lut() {
+    if (_lut) return _lut;
+    const t = new Float32Array(3 * LUT_PAS2 + 1);
+    for (let i = 0; i <= 3 * LUT_PAS2; i++) {
+      const v2 = i / LUT_PAS2;
+      t[i] = v2 === 0 ? 1 : v2 >= 3 ? 0 : 3 * Math.sin(Math.PI * v2) * Math.sin(Math.PI * v2 / 3) / (Math.PI * Math.PI * v2 * v2);
+    }
+    return _lut = t;
+  }
+  function rendreRetouche(src, W, H, r) {
+    const g = geometrieRetouche(r, W, H);
+    const { ow, oh } = g, w = g.W, h = g.H;
+    const out = new Uint8ClampedArray(ow * oh * 4);
+    if (g.exacte) {
+      const x0 = Math.round(g.cx - ow / 2), y0 = Math.round(g.cy - oh / 2);
+      for (let j = 0; j < oh; j++) for (let i = 0; i < ow; i++) {
+        const [sx, sy] = versOrigine(g, x0 + i + 0.5, y0 + j + 0.5);
+        const p = (Math.floor(sy) * w + Math.floor(sx)) * 4, o = (j * ow + i) * 4;
+        out[o] = src[p];
+        out[o + 1] = src[p + 1];
+        out[o + 2] = src[p + 2];
+        out[o + 3] = src[p + 3];
+      }
+    } else {
+      const L2 = lut();
+      const ca = Math.cos(g.a) / g.S, sa = Math.sin(g.a) / g.S;
+      const wx = new Float32Array(6), wy = new Float32Array(6);
+      for (let j = 0; j < oh; j++) {
+        const py = j + 0.5 - oh / 2;
+        for (let i = 0; i < ow; i++) {
+          const px = i + 0.5 - ow / 2;
+          const [ux, uy] = versOrigine(g, g.cx + ca * px + sa * py, g.cy - sa * px + ca * py);
+          const sx = ux - 0.5, sy = uy - 0.5;
+          const ix = Math.floor(sx), iy = Math.floor(sy), fx = sx - ix, fy = sy - iy;
+          let tx = 0, ty = 0;
+          for (let k = 0; k < 6; k++) {
+            const ex = Math.abs(fx - (k - 2)), ey = Math.abs(fy - (k - 2));
+            wx[k] = ex >= 3 ? 0 : L2[Math.round(ex * LUT_PAS2)];
+            tx += wx[k];
+            wy[k] = ey >= 3 ? 0 : L2[Math.round(ey * LUT_PAS2)];
+            ty += wy[k];
+          }
+          let R = 0, G = 0, B = 0, Aa = 0;
+          for (let jj = 0; jj < 6; jj++) {
+            const kj = wy[jj] / ty;
+            if (!kj) continue;
+            let yy = iy + jj - 2;
+            yy = yy < 0 ? 0 : yy >= h ? h - 1 : yy;
+            const ligne = yy * w;
+            for (let k = 0; k < 6; k++) {
+              const kk = wx[k] / tx * kj;
+              if (!kk) continue;
+              let xx = ix + k - 2;
+              xx = xx < 0 ? 0 : xx >= w ? w - 1 : xx;
+              const p = (ligne + xx) * 4;
+              R += src[p] * kk;
+              G += src[p + 1] * kk;
+              B += src[p + 2] * kk;
+              Aa += src[p + 3] * kk;
+            }
+          }
+          const o = (j * ow + i) * 4;
+          out[o] = R;
+          out[o + 1] = G;
+          out[o + 2] = B;
+          out[o + 3] = Aa;
+        }
+      }
+    }
+    if (!couleursNeutres(g.x)) appliquerCouleursPixels(out, { bright: g.x.bright, contrast: g.x.contrast, sat: g.x.sat });
+    return { data: out, w: ow, h: oh };
+  }
+  function cleDePhoto(u) {
+    const m = /\/(\d\d_[0-9a-f]{3,8}_[A-Za-z0-9]{6,})\//.exec(String(u || ""));
+    return m ? m[1] : String(u || "").split("?")[0];
+  }
+  var cleOk = (k) => typeof k === "string" && k.length >= 3 && k.length <= 300 && !/[\s"'<>]/.test(k);
+  function planPhotos(vues, photos) {
+    const v2 = (Array.isArray(vues) ? vues : []).map(String).filter(cleOk);
+    if (!v2.length || v2.length > PHOTOS_REPUB_MAX || new Set(v2).size !== v2.length) return null;
+    const vus = new Set(v2), pris = /* @__PURE__ */ new Set(), p = [];
+    for (const x of Array.isArray(photos) ? photos : []) {
+      const k = String(x && x.k);
+      if (!vus.has(k) || pris.has(k)) return null;
+      pris.add(k);
+      const r = retoucheCourte(x && x.r);
+      p.push(r ? { k, r } : { k });
+    }
+    if (!p.length) return null;
+    const inchange = p.length === v2.length && p.every((x, i) => x.k === v2[i] && !x.r);
+    return inchange ? null : { vues: v2, photos: p };
+  }
+  function appliquerPlanPhotos(urls, autres, plan, strict = true) {
+    const u0 = Array.isArray(urls) ? urls : [], a0 = Array.isArray(autres) ? autres : [];
+    if (!plan) return { ok: true, urls: u0, autres: a0, retouches: null };
+    const p = planPhotos(plan.vues, plan.photos);
+    if (!p) return { ok: false, code: "plan-photos", raison: "les retouches des photos ne sont pas lisibles" };
+    const cles = u0.map(cleDePhoto);
+    const ici = new Map(cles.map((k, i) => [k, i]));
+    if (strict && (cles.length !== p.vues.length || p.vues.some((k) => !ici.has(k)))) return { ok: false, code: "photos-changees", raison: "les photos de cette annonce ont changé depuis que tu les as vues" };
+    if (p.photos.some((x) => !ici.has(x.k))) return { ok: false, code: "photos-changees", raison: "une photo que tu as gardée n’est plus sur cette annonce" };
+    const idx = p.photos.map((x) => ici.get(x.k));
+    return { ok: true, urls: idx.map((i) => u0[i]), autres: idx.map((i) => a0[i] || null), retouches: p.photos.map((x) => x.r ? bornerRetouche(x.r) : null) };
   }
 
   // src/favorisMessage.js
@@ -52008,24 +52270,24 @@ ${lettre[1]}`;
   var RYTHMES_REGLAGE = Object.freeze(["normal", "prudent", "perso"]);
   var MESSAGE_PAR_DEFAUT = "Bonjour ! Tu as mis cet article en favori : je te propose une offre dessus.";
   var MONTANT = /^\d{1,5}(?:[.,]\d{1,2})?$/;
-  function offreFavori({ pourcentage = null, offreMode = null, offreValeur = null, arrondi = false } = {}) {
+  function offreFavori({ pourcentage = null, offreMode = null, offreValeur = null, arrondi: arrondi2 = false } = {}) {
     const mode = offreMode == null || offreMode === "" || offreMode === "aucune" ? String(pourcentage ?? "").trim() ? "pct" : null : offreMode;
     if (mode == null) return { pourcentage: null, offreMode: null, offreValeur: null, arrondi: false };
     if (!["pct", "euros", "prix"].includes(mode)) throw Error("Type d’offre inconnu.");
-    if (arrondi != null && typeof arrondi !== "boolean") throw Error("Arrondi invalide.");
+    if (arrondi2 != null && typeof arrondi2 !== "boolean") throw Error("Arrondi invalide.");
     if (mode === "pct") {
       const brut2 = String(pourcentage ?? "").trim();
       if (!/^\d{1,6}$/.test(brut2) || Number(brut2) < 1 || Number(brut2) > 99) throw Error("Saisis un pourcentage entier entre 1 et 99.");
-      return { pourcentage: Number(brut2), offreMode: "pct", offreValeur: null, arrondi: arrondi === true };
+      return { pourcentage: Number(brut2), offreMode: "pct", offreValeur: null, arrondi: arrondi2 === true };
     }
     const brut = String(offreValeur ?? "").trim().replace(/\s|€/g, "");
     if (!MONTANT.test(brut)) throw Error(mode === "euros" ? "Saisis le montant à retirer en euros (par exemple 5 ou 4,50)." : "Saisis le prix de l’offre en euros (par exemple 45 ou 44,90).");
     const v2 = Math.round(Number(brut.replace(",", ".")) * 100) / 100;
     if (mode === "euros" && !(v2 >= 0.01 && v2 <= 9999)) throw Error("Le montant à retirer doit être entre 0,01 € et 9 999 €.");
     if (mode === "prix" && !(v2 >= 1 && v2 <= 99999)) throw Error("Le prix de l’offre doit être d’au moins 1 €.");
-    return { pourcentage: null, offreMode: mode, offreValeur: v2, arrondi: arrondi === true };
+    return { pourcentage: null, offreMode: mode, offreValeur: v2, arrondi: arrondi2 === true };
   }
-  function validerReglagesFavoris({ message = "", variantes = [], pourcentage = null, offreMode = null, offreValeur = null, arrondi = false, intervalleMinutes, intervalleMaxMinutes = null, rythme = "normal" }, { graine = null, langue = "fr" } = {}) {
+  function validerReglagesFavoris({ message = "", variantes = [], pourcentage = null, offreMode = null, offreValeur = null, arrondi: arrondi2 = false, intervalleMinutes, intervalleMaxMinutes = null, rythme = "normal" }, { graine = null, langue = "fr" } = {}) {
     if (!RYTHMES_REGLAGE.includes(rythme)) throw Error("Choisis un rythme : au hasard (40 à 90 s), plus prudent (2 à 4 min), ou tes minutes.");
     if (typeof message !== "string") throw Error("Le message doit être du texte.");
     if (variantes != null && (!Array.isArray(variantes) || variantes.some((v2) => typeof v2 !== "string"))) throw Error("Les autres versions doivent être du texte.");
@@ -52044,7 +52306,7 @@ ${lettre[1]}`;
       if (Number(maxTexte) < Number(intervalle)) throw Error("Le maximum doit être au moins égal au minimum.");
       if (Number(maxTexte) > Number(intervalle)) max = Number(maxTexte);
     }
-    const o = offreFavori({ pourcentage, offreMode, offreValeur, arrondi });
+    const o = offreFavori({ pourcentage, offreMode, offreValeur, arrondi: arrondi2 });
     const uniques = !message.trim() && o.offreMode && graine != null && String(graine) ? defautsFavorisUniques(String(graine), langue, 1 + Math.min(2, VARIANTES_MAX - 1)) : null;
     const texte = message.trim() ? message : uniques ? uniques[0] : o.offreMode ? MESSAGE_PAR_DEFAUT : "";
     if (uniques && !autres.length) autres.push(...uniques.slice(1));

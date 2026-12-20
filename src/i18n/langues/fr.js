@@ -17,6 +17,7 @@ import ecran_actions_groupees_17dec from './fr/actionsGroupees.js';   // (17 dé
 import ecran_republier_main_cote from './fr/republierMainCote.js';   // (14 déc.) republier : le choix, le filigrane animé, la galerie
 import ecran_compte_pro_siret from './fr/compteProSiret.js';   // (16 déc., lot compte-pro-siret) Bravo compte pro → SIRET → registre officiel
 import ecran_republier_simple from './fr/republierSimple.js';   // (17 déc.) republier simple : confirmation, suivi, éditeur de photo
+import ecran_retouche_photos from './fr/retouchePhotos.js';   // (20 déc.) retoucher ses photos avant de republier
 import ecran_vitesse_sites from './fr/vitesseSites.js';   // (15 déc., lot vitesse-par-site) le délai de vente d’un modèle, site par site
 import ecran_reprise_rechargement from './fr/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_telephone_ordinateur from './fr/telephoneOrdinateur.js';   // (15 déc.) l’aide « Téléphone ou ordinateur ? »
@@ -2963,6 +2964,7 @@ export default {
   ...ecran_libelles17,
   ...ecran_maSemaine17,
   ...ecran_republier_simple,
+  ...ecran_retouche_photos,
   ...ecran_robot_favoris_15dec,
   ...ecran_robot_journal,
   ...ecran_bilan_dimanche,

@@ -855,6 +855,7 @@ import { trace as traceRC, publierLues as publierLuesRC } from '../reconnu/pourq
 // (2 déc., main-vert) filigraneCle.js (#1619) se charge au moment de tirer un identifiant (budget de vitesse : Ma journée et Ventes
 // le téléchargeaient à l'ouverture) — la même fonction, l'écriture partait déjà au tour suivant (setTimeout).
 import { deposerSuppressionDifferee } from '../agir/porte.js';
+import { lirePhotosArticle } from '../republier/photosRepub.js';   // (20 déc., repub-photos) les photos de chaque article à republier
 import { lienVoulu } from '../App.jsx';   // (1er déc., relier-achats-enregistre) un lien changé EXPRÈS (src/gardeLiens.js)
 import { bleamDe as bleamDeAuto } from '../reglagesAutoLigne.js';
 import { memoParTexte } from '../memoParTexte.js';
@@ -35808,7 +35809,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           onExtension={(mode)=>{ setChoixRepub(null); lancerActionSel('recreer', ch, mode==='vite' || mode==='horsligne' ? mode : ''); }}   /* (18 déc., republier-choix) tout de suite | brouillon puis en ligne | laisser en brouillon */
           /* (17 déc., republier-simple) LA FEUILLE confirme elle-même « en ligne → en ligne » (l'ordre dessiné, SON « Oui, republier »)
              puis SUIT chaque article ; la porte dépose (`republierDansApp`, sans seconde confirmation). Refus de toutes ⇒ la raison. */
-          envoyer={(mode)=>republierDansApp(ch.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id) })), null, mode==='vite' || mode==='horsligne' ? mode : '')}   /* (18 déc., republier-choix) tout de suite · brouillon puis en ligne · laisser en brouillon */
+          /* (20 déc., repub-photos, 5.730 `repubretouches`) LES PHOTOS de chaque article dans la confirmation : il les voit, les retouche
+             lui-même (rien sans lui) ; SON plan voyage avec la commande de cet article. */
+          photos={{ lire:(a)=>lirePhotosArticle(a, { url: SUPABASE_URL, entetes: sbAuth }), lirePixels:(u)=>chargerPhotoBoite(u), retoucheOk: extSait('repubretouches')==='ok' }}
+          envoyer={(mode, plans)=>republierDansApp(ch.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id) })), null, mode==='vite' || mode==='horsligne' ? mode : '', plans || null)}   /* (18 déc., republier-choix) tout de suite · brouillon puis en ligne · laisser en brouillon */
           onRefus={(r)=>{ setChoixRepub(null); toast(texteRaisonAgir(r && r.verdict) || tr('rs.raison.pasParti')); }}
           onMain={()=>{ setChoixRepub(null); lancerActionSel('main', ch); }}/>;
       })()}

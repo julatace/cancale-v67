@@ -150,19 +150,26 @@ export function useSuiviCommande(id) {
 // ne se défait ⇒ pas de confirmation, SON toucher dans la feuille suffit, §2.10) · 'valider' (SON « Valider » : l'ancienne retirée
 // PUIS le brouillon en ligne — une suppression ⇒ SA confirmation). « brouillon » et « valider » passent par la porte du geste
 // `republierBrouillon` (5.657 : une extension plus ancienne ignorerait le mode et supprimerait l'ancienne — jamais promis).
-export async function republierDansApp(annonces, confirmer, mode = '') {
+// (20 déc., repub-photos, 5.730 `repubretouches`) `plans` : { 'compte:id': plan } — SES photos vues, gardées, ordonnées, retouchées
+//    (src/republier/retouchePhoto.js). Un article avec un plan passe la porte `republierPhotos` (l'extension qui l'exécutera sait
+//    l'envoyer ; une plus ancienne enverrait les photos d'origine en silence : jamais promis) ; le plan voyage dans SES arguments.
+export async function republierDansApp(annonces, confirmer, mode = '', plans = null) {
   const l0 = (Array.isArray(annonces) ? annonces : []).filter((a) => a && a.id != null);
   // 5.705 (`repubchoix`, 18 déc.) : « vite » (en ligne après 45–75 s au hasard) et « horsligne » (rien en ligne) — SA porte.
   const avecMode = mode === 'brouillon' || mode === 'valider' || mode === 'vite' || mode === 'horsligne';
-  const geste = mode === 'brouillon' || mode === 'valider' ? 'republierBrouillon' : mode === 'vite' || mode === 'horsligne' ? 'republierChoix' : 'republier';
-  const ok = l0.filter((a) => agirMaintenant('vinted', a.compte, geste, 'file').ok);
+  const geste0 = mode === 'brouillon' || mode === 'valider' ? 'republierBrouillon' : mode === 'vite' || mode === 'horsligne' ? 'republierChoix' : 'republier';
+  const planDe = (a) => (plans && mode !== 'valider' && plans[`${String(a.compte)}:${String(a.id)}`]) || null;
+  const gesteDe = (a) => (planDe(a) ? 'republierPhotos' : geste0);
+  const geste = geste0;
+  const ok = l0.filter((a) => agirMaintenant('vinted', a.compte, gesteDe(a), 'file').ok && (!planDe(a) || agirMaintenant('vinted', a.compte, geste0, 'file').ok));
   if (!ok.length) return { ok: false, n: 0, refusees: l0.length, verdict: agirMaintenant('vinted', l0[0] && l0[0].compte, geste, 'file') };
   const confirmerSi = mode === 'brouillon' ? null : confirmer;
   if (typeof confirmerSi === 'function') { let oui = false; try { oui = await confirmerSi(ok.length); } catch (_) { oui = false; } if (!oui) return { ok: false, n: 0, refusees: 0, annule: true }; }
   let n = 0;
   const parArticle = [];   // (17 déc., republier-simple) l'issue de CHAQUE annonce et SA commande : la feuille suit chacune
   for (const a of ok) {
-    const r = await envoyerGeste({ site: 'vinted', compte: String(a.compte), geste, distGeste: 'republier', args: { id: String(a.id), ...(avecMode ? { mode } : {}) }, confirme: true, num: a.num || '' });
+    const pl = planDe(a);
+    const r = await envoyerGeste({ site: 'vinted', compte: String(a.compte), geste: gesteDe(a), distGeste: 'republier', args: { id: String(a.id), ...(avecMode ? { mode } : {}), ...(pl ? { photos: pl } : {}) }, confirme: true, num: a.num || '' });
     if (r.ok) n++;
     parArticle.push({ compte: String(a.compte), id: String(a.id), ok: !!r.ok, cmd: r.id || '', raison: r.raison || '' });
   }
