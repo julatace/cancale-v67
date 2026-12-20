@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'histoire-sans-identifiants': {
+    en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
+    es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],
+    it: ['Storia: la fonte a parole', '«Il tuo annuncio», «il tuo ordine»; i numeri restano nel fumetto.'],
+    de: ['Verlauf: die Quelle in Worten', '„Deine Anzeige“, „deine Bestellung“; die Nummern bleiben im Tooltip.'],
+  },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],
     es: ['Estados en una línea, igual en todas partes', 'Anuncios, Ventas y Compras: cada estado con su número.'],
@@ -83,6 +89,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Últimas ventas: ya no hay cuadros vacíos', 'Una miniatura por venta, nada más.'],
     it: ['Ultime vendite: niente più quadrati vuoti', 'Una miniatura per vendita, nient’altro.'],
     de: ['Letzte Verkäufe: keine leeren Kästchen mehr', 'Ein Vorschaubild pro Verkauf, sonst nichts.'],
+  },
+  'mdp-renvoyer-code': {
+    en: ['Password: resend the code', 'Didn’t get it? Ask again after 60 s.'],
+    es: ['Contraseña: reenviar el código', '¿No lo recibiste? Pídelo de nuevo tras 60 s.'],
+    it: ['Password: invia di nuovo il codice', 'Non arrivato? Richiedilo dopo 60 s.'],
+    de: ['Passwort: Code erneut senden', 'Nicht erhalten? Nach 60 s erneut anfordern.'],
   },
   'mdp-code-email': {
     en: ['Password: a code by email', 'To change it, VRM first sends you a code.'],
@@ -1037,6 +1049,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Un botón: Añadir la extensión', 'Sin más paso a paso; pantallas vacías más claras.'],
     it: ['Un pulsante: Aggiungi l’estensione', 'Niente più passo passo; schermate vuote più chiare.'],
     de: ['Ein Knopf: Erweiterung hinzufügen', 'Keine Schritt-für-Schritt-Anleitung mehr; klarere leere Seiten.'],
+  },
+  'studio-qualite': {
+    en: ['Studio: a real camera', 'What you see = the photo, in full quality.'],
+    es: ['Estudio: una cámara de verdad', 'Lo que ves = la foto, en calidad completa.'],
+    it: ['Studio: una vera fotocamera', 'Ciò che vedi = la foto, in piena qualità.'],
+    de: ['Studio: eine echte Kamera', 'Was du siehst = das Foto, in voller Qualität.'],
   },
   'studio-menu-photos': {
     en: ['Menu → Photos opens the studio', 'The viewfinder in two taps, on the phone too.'],
