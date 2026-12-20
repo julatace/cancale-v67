@@ -1,0 +1,245 @@
+// ════════════════════════════════════════════════════════════════════════════
+// Banc : ÉTIQUETAGE, LES ÉCRANS (20 déc., lot etiquetage)
+// ════════════════════════════════════════════════════════════════════════════
+// Julien : « demander à l'utilisateur s'il veut imprimer le titre ou pas, ou le dernier numéro dans son annonce […]
+// il y en a qui raisonneront peut-être pas avec VRM ». Le banc `etiquetage-sku` juge le TEXTE posé sur le PDF ; celui-ci
+// juge les ÉCRANS, sur l'app CONSTRUITE (dist/), annonces et bordereaux INVENTÉS (_bordereaux-inventes.cjs) :
+//  G1 Julien (aucun réglage d'étiquetage, des bordereaux déjà imprimés) : AUCUNE question ; l'aperçu porte « N° » + titre
+//     comme avant (data-cartouche-num = son N°, titre SANS référence devant) ;
+//  G2 un vendeur qui n'a jamais imprimé : la question « Étiquetage » vient AVANT l'aperçu ; « Continuer » la range
+//     (`vrm_tampons.etiquetage.vu` = true) et l'aperçu s'ouvre ;
+//  G3 réglage « N° + référence (fin du titre) + titre » : l'aperçu montre « 1047 · … » pour l'annonce qui finit par 1047,
+//     et « Référence pas trouvée » pour les deux autres (« AF1 » n'est pas un nombre seul ; pas de nombre) — rien n'est
+//     écrit à leur place ;
+//  G4 Réglages → Imprimante : la section Étiquetage, ses 3 cases, l'aperçu en direct sur SES 3 dernières annonces
+//     (description lue par identité) ; « Après un préfixe » + « Réf » ⇒ la référence de la description lue.
+// SHOTS=dossier : captures. AB_VUES=390,1512 (390 = iPhone tactile sombre « comme Julien », 1512 = souris clair).
+'use strict';
+const path = require('path'), fs = require('fs'), http = require('http');
+const { lancer } = require('./_navigateur.cjs');
+const PW = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
+const { metaVersData } = require('./_meta.cjs');
+const { fabriquer } = require('./_bordereaux-inventes.cjs');
+const NM = path.join(__dirname, '..', '..', 'node_modules');
+const PDFJS = path.join(NM, 'pdfjs-dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
+const PORT = Number(process.env.BANC_PORT || (20000 + Math.floor(Math.random() * 20000)));
+const SHOTS = process.env.SHOTS || '';
+const VUES = process.env.AB_VUES ? process.env.AB_VUES.split(',') : ['390', '1512'];
+const MAINTENANT = Date.now(), H = 3600000;
+const ilYaH = (h) => new Date(MAINTENANT - h * H).toISOString();
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+const ACCOUNTS = [{ id: 1, vinted_user_id: '111', login: 'compte_a', domain: 'www.vinted.fr', updated_at: ilYaH(0) }];
+// Trois annonces inventées : identifiant d'annonce NUMÉRIQUE (la description se lit par identité, jamais par titre).
+const V = [
+  { tx: 9601, item: '7001', titre: 'Veste en jean bleue 1047', desc: 'Très bon état.', num: '12', forme: 'mondial-relay' },
+  { tx: 9602, item: '7002', titre: 'Pull marin rayé', desc: 'Taille M.\nRéf: PM-208', num: '13', forme: 'colissimo' },
+  { tx: 9603, item: '7003', titre: 'Baskets blanches AF1', desc: '#mode #baskets', num: '14', forme: 'chronopost' },
+];
+let ko = 0, ok = 0;
+const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d ? ' — ' + d : '')); };
+const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2', '.mjs': 'text/javascript' };
+const srv = http.createServer((q, r) => {
+  let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
+  const p = f.startsWith('/__pdfjs/') ? path.join(PDFJS, 'build', path.basename(f)) : path.join(DIST, f);
+  if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r);
+});
+const projette = (row, sel) => {
+  if (!sel || sel === '*') return row;
+  const out = {};
+  for (const part of sel.split(',')) {
+    const m = /^(?:([^:]+):)?(.+)$/.exec(part.trim()); if (!m) continue;
+    const src = m[2], alias = m[1] || src.split(/->>|->/).pop();
+    if (src === 'id') { out[alias] = row.id; continue; }
+    if (src === 'data') { out[alias] = row.data; continue; }
+    let v = row.data; for (const seg of src.replace(/^data(->>|->)/, '').split(/->>|->/)) v = v == null ? null : v[seg.replace(/^"|"$/g, '')];
+    out[alias] = v == null ? null : (/->>/.test(src) && typeof v !== 'string' && typeof v !== 'object' ? String(v) : v);
+  }
+  return out;
+};
+let PDFS = null;
+async function donnees() {
+  if (!PDFS) PDFS = await fabriquer();
+  return [
+    { id: 'main', data: { vinted_used_numeros: V.map((v) => +v.num), vinted_annonce_numeros: Object.fromEntries(V.map((v) => [v.item, { numero: v.num, title: v.titre, auto: false, numberedAt: ilYaH(200) }])) } },
+    { id: 'harvest_111_orders_sold', data: { capturedAt: ilYaH(0.2), payload: { my_orders: V.map((v, i) => ({ transaction_id: v.tx, title: v.titre, price: { amount: '40', currency_code: 'EUR' }, status: 'Le paiement a été validé', transaction_user_status: 'needs_action', date: ilYaH(20 + i) })) } } },
+    ...V.map((v) => ({ id: `harvest_111_txn_${v.tx}`, data: { capturedAt: ilYaH(1), payload: { transaction: { id: v.tx, item_id: +v.item } } } })),
+    ...V.map((v) => ({ id: 'email_bord_' + v.tx, data: { transaction: String(v.tx), uid: '111', filename: `bordereau-${v.tx}.pdf`, modele: v.titre, article: v.titre, receivedAt: ilYaH(2), pdfB64: Buffer.from(PDFS[v.forme]).toString('base64'), suivi: '4' + v.tx } })),
+    { id: 'vinted_item_details', data: Object.fromEntries(V.map((v) => [v.item, { id: +v.item, title: v.titre, description: v.desc }])) },
+  ];
+}
+let srvPret;
+// `tampons` : le réglage posé (null = aucun, comme Julien) ; `imprimes` : bordereaux déjà imprimés (0 = vendeur neuf).
+async function ouvrir(b, { tactile, LIGNES, tampons = null, imprimes = 3, url = '/?tab=cat_bord' }) {
+  const vue = tactile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3, userAgent: IPHONE } : { viewport: { width: 1512, height: 950 } };
+  const ctx = await b.newContext({ ...vue, locale: 'fr-FR' });
+  const pg = await ctx.newPage();
+  const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+  const mainData = LIGNES.find((r) => r.id === 'main').data;
+  await pg.addInitScript(({ m, sombre, tampons, imprimes }) => {
+    try {
+      localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', 'true'); localStorage.setItem('vrm_langue', JSON.stringify('fr'));
+      localStorage.setItem('vrm_apparence', JSON.stringify(sombre ? 'sombre' : 'clair')); localStorage.setItem('vinted_dark', sombre ? 'true' : 'false');
+      if (!sessionStorage.getItem('banc_init')) {
+        sessionStorage.setItem('banc_init', '1');
+        localStorage.setItem('vinted_annonce_numeros', JSON.stringify(m.vinted_annonce_numeros)); localStorage.setItem('vinted_used_numeros', JSON.stringify(m.vinted_used_numeros));
+        localStorage.setItem('vrm_imprimante', JSON.stringify('normale'));
+        if (tampons) localStorage.setItem('vrm_tampons', JSON.stringify(tampons)); else localStorage.removeItem('vrm_tampons');
+        const imp = {}; for (let i = 0; i < imprimes; i++) imp['label_' + (8000 + i)] = Date.now() - 86400000 * (i + 2);
+        localStorage.setItem('vinted_bords_printed', JSON.stringify(imp));
+        localStorage.removeItem('vrm_vc_imprimes'); localStorage.removeItem('vrm_bords_sans_num');
+        localStorage.removeItem('vrm_stream'); localStorage.removeItem('vrm_presentation');
+      }
+    } catch (_) {}
+    window.__ouvertures = [];
+    window.open = (u) => { window.__ouvertures.push({ voie: 'onglet', url: String(u) }); return null; };
+    window.print = () => {};
+  }, { m: mainData, sombre: tactile, tampons, imprimes });
+  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
+  await pg.route('**://cdn.jsdelivr.net/npm/pdfjs-dist@*/**', (r) => {
+    const n = path.basename(new URL(r.request().url()).pathname);
+    const f = path.join(PDFJS, 'build', n.replace(/\.js$/, '.mjs'));
+    if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
+    return r.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(f) });
+  });
+  await pg.addInitScript((port) => { import(`http://localhost:${port}/__pdfjs/pdf.min.mjs`).then((m) => { m.GlobalWorkerOptions.workerSrc = `http://localhost:${port}/__pdfjs/pdf.worker.min.mjs`; window.pdfjsLib = { ...m, GlobalWorkerOptions: { workerSrc: '' }, getDocument: (o) => { const t = m.getDocument(o); return { promise: t.promise.then((d) => { if (typeof d.destroy !== 'function') d.destroy = () => t.destroy(); return d; }), destroy: () => t.destroy() }; } }; }).catch(() => {}); }, PORT);
+  await pg.route('**/rest/v1/**', async (route) => {
+    const req = route.request();
+    const u = decodeURIComponent(metaVersData(req.url()));
+    const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': `0-${Math.max(0, d.length - 1)}/${d.length}` }, body: JSON.stringify(d) });
+    if (req.method() !== 'GET') return route.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' });
+    if (/select=owner/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":1}' });
+    if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCOUNTS);
+    const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
+    const forme = (r) => (sel && sel !== 'data,updated_at,cap:data->>capturedAt' && !/^id,data/.test(sel)) ? projette(r, sel) : ({ ...r, updated_at: r.data.capturedAt || ilYaH(0), cap: r.data.capturedAt });
+    const filtres = [...u.matchAll(/[?&]data->>([a-zA-Z_]+)=(not\.)?is\.null/g)].map((m) => ({ k: m[1], non: !!m[2] }));
+    const passe = (r) => filtres.every((f) => (f.non ? r.data[f.k] != null : r.data[f.k] == null));
+    const inn = /id=in\.\(([^)]*)\)/.exec(u);
+    if (inn) { const ids = inn[1].split(',').map((x) => x.replace(/^"|"$/g, '')); return j(LIGNES.filter((r) => ids.includes(r.id) && passe(r)).map(forme)); }
+    const eq = /id=eq\.([^&]*)/.exec(u);
+    if (eq) return j(LIGNES.filter((r) => r.id === eq[1] && passe(r)).map(forme));
+    const lk = /id=like\.([^&]*)/.exec(u);
+    if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(LIGNES.filter((r) => re.test(r.id) && passe(r)).map(forme)); }
+    return j([]);
+  });
+  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  ctx.on('page', (p) => { if (p !== pg) p.close().catch(() => {}); });
+  await srvPret;
+  await pg.goto(`http://localhost:${PORT}${url}`, { waitUntil: 'domcontentloaded' });
+  return { ctx, pg, errs, tactile };
+}
+let nShot = 0;
+const shot = async (pg, nom, el) => { if (!SHOTS) return; try { fs.mkdirSync(SHOTS, { recursive: true }); const f = path.join(SHOTS, `etiq-${String(++nShot).padStart(2, '0')}-${nom}.png`); if (el) await pg.locator(el).first().screenshot({ path: f, timeout: 60000 }); else await pg.screenshot({ path: f, timeout: 60000 }); } catch (_) {} };
+const attendre = (pg, f, arg, ms = 30000) => pg.waitForFunction(f, arg, { timeout: ms }).then(() => true).catch(() => false);
+const toucher = async (o, sel) => { const l = o.pg.locator(sel).first(); await l.waitFor({ state: 'visible', timeout: 20000 }); if (o.tactile) await l.tap(); else await l.click(); };
+const toutPret = () => { const e = document.querySelector('[data-impr-apercu]'); const n = document.querySelectorAll('[data-impr-apercu-item]').length; return !!e && e.getAttribute('data-impr-apercu') === 'pret' && n > 0 && document.querySelectorAll('[data-impr-apercu-item] [data-tampons-scene][data-pret="1"]').length === n; };
+const lancerLot = async (o) => {
+  await attendre(o.pg, () => { const e = document.querySelector('[data-impr-lot]'); return e && !e.disabled && e.getAttribute('data-impr-lot') === '3'; }, null, 60000);
+  await o.pg.waitForTimeout(400);
+  await toucher(o, '[data-impr-lot]');
+};
+const diapos = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-impr-apercu-item]')].map((e) => ({ num: e.getAttribute('data-cartouche-num'), titre: e.getAttribute('data-cartouche-titre'), sku: e.getAttribute('data-sku') })));
+const parTitre = (L, mot) => L.find((d) => d.titre && d.titre.includes(mot)) || null;
+const etiqLu = (pg) => pg.evaluate(() => { try { const t = JSON.parse(localStorage.getItem('vrm_tampons') || 'null'); return t && t.etiquetage ? t.etiquetage : null; } catch (_) { return 'illisible'; } });
+
+async function scenario(b, vue) {
+  const tactile = vue === '390', nom = tactile ? '390 sombre' : '1512 clair';
+  const LIGNES = await donnees();
+  // G1 — Julien : aucun réglage, des bordereaux déjà imprimés.
+  let o = await ouvrir(b, { tactile, LIGNES, tampons: null, imprimes: 3 });
+  try {
+    await lancerLot(o);
+    const vu = await attendre(o.pg, toutPret, null, 60000);
+    const feuille = await o.pg.evaluate(() => !!document.querySelector('[data-etiq-feuille]'));
+    const L = await diapos(o.pg);
+    const a = parTitre(L, 'Veste');
+    dit(vu && !feuille, `${nom} : G1 Julien (déjà imprimé, aucun réglage) ⇒ AUCUNE question, l'aperçu s'ouvre`, JSON.stringify({ vu, feuille }));
+    dit(L.length === 3 && L.every((d) => d.sku == null) && a && a.num === '12' && a.titre === 'Veste en jean bleue 1047', `${nom} : G1 le cartouche est celui d'avant (« N° 12 » + titre, aucune référence)`, JSON.stringify(L));
+    await shot(o.pg, `${vue}-g1-julien-apercu`);
+    dit(o.errs.length === 0, `${nom} : G1 aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
+  } catch (e) { dit(false, `${nom} : G1 s'exécute`, String(e.message).slice(0, 300)); await shot(o.pg, `${vue}-g1-erreur`); }
+  await o.ctx.close();
+  // G2 — vendeur neuf : jamais imprimé, aucun réglage.
+  o = await ouvrir(b, { tactile, LIGNES, tampons: null, imprimes: 0 });
+  try {
+    await lancerLot(o);
+    const q = await attendre(o.pg, () => !!document.querySelector('[data-etiq-feuille]'), null, 30000);
+    const avant = await o.pg.evaluate(() => !!document.querySelector('[data-impr-apercu]'));
+    dit(q && !avant, `${nom} : G2 jamais imprimé ⇒ la question « Étiquetage » vient AVANT l'aperçu`, JSON.stringify({ q, avant }));
+    await o.pg.waitForTimeout(600);
+    await shot(o.pg, `${vue}-g2-premiere-question`);
+    await toucher(o, '[data-etiq-continuer]');
+    const vu = await attendre(o.pg, toutPret, null, 60000);
+    const e = await etiqLu(o.pg);
+    dit(vu && e && e.vu === true, `${nom} : G2 « Continuer » ⇒ rangé (etiquetage.vu) et l'aperçu s'ouvre`, JSON.stringify({ vu, e }));
+    dit(o.errs.length === 0, `${nom} : G2 aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
+  } catch (e) { dit(false, `${nom} : G2 s'exécute`, String(e.message).slice(0, 300)); await shot(o.pg, `${vue}-g2-erreur`); }
+  await o.ctx.close();
+  // G3 — réglage N° + référence (dernier nombre du titre) + titre.
+  const T3 = { v: 1, a4: { num: true, sku: true, titre: true, taille: false, mention: true }, th: { num: true, sku: true, titre: false, taille: false, mention: true }, etiquetage: { regle: 'titre', prefixe: '', vu: true } };
+  o = await ouvrir(b, { tactile, LIGNES, tampons: T3, imprimes: 3 });
+  try {
+    await lancerLot(o);
+    const vu = await attendre(o.pg, toutPret, null, 60000);
+    const L = await diapos(o.pg);
+    const a = parTitre(L, 'Veste'), bb = parTitre(L, 'Pull'), c = parTitre(L, 'Baskets');
+    dit(vu && a && a.sku === '1047' && a.titre === '1047 · Veste en jean bleue 1047' && a.num === '12', `${nom} : G3 « …1047 » ⇒ « 1047 · Veste en jean bleue 1047 », N° 12 gardé`, JSON.stringify(a));
+    dit(bb && bb.sku === '' && bb.titre === 'Pull marin rayé', `${nom} : G3 pas de nombre ⇒ rien écrit à la place de la référence`, JSON.stringify(bb));
+    dit(c && c.sku === '' && c.titre === 'Baskets blanches AF1', `${nom} : G3 « AF1 » n'est pas un nombre seul ⇒ rien écrit`, JSON.stringify(c));
+    const note = await o.pg.evaluate(() => { const e = document.querySelector('[data-impr-apercu-sku-manque]'); return e ? { n: e.getAttribute('data-impr-apercu-sku-manque'), t: e.textContent.trim() } : null; });
+    dit(note && note.n === '2', `${nom} : G3 l'aperçu DIT « 2 références pas trouvées »`, JSON.stringify(note));
+    await shot(o.pg, `${vue}-g3-apercu-reference`);
+    // La diapo d'une référence pas trouvée : la note « Référence pas trouvée » sous la page courante.
+    const vign = await o.pg.evaluate(() => { const its = [...document.querySelectorAll('[data-impr-apercu-item]')]; return its.findIndex((e) => e.getAttribute('data-sku') === ''); });
+    if (vign >= 0) {
+      await o.pg.evaluate((i) => { const e = document.querySelectorAll('[data-impr-apercu-item]')[i]; e.scrollIntoView({ inline: 'center', block: 'nearest' }); }, vign);
+      await o.pg.waitForTimeout(900);
+      const pt = await o.pg.evaluate(() => { const e = document.querySelector('[data-impr-apercu-sku="pas-trouvee"]'); return e ? { r: e.getAttribute('data-raison'), t: e.textContent.trim() } : null; });
+      dit(pt && pt.r === 'pasTrouve' && /pas trouvée/i.test(pt.t), `${nom} : G3 sur sa page, « Référence pas trouvée — … » est dit`, JSON.stringify(pt));
+      await shot(o.pg, `${vue}-g3-pas-trouvee`);
+    } else dit(false, `${nom} : G3 une diapo sans référence existe`);
+    dit(o.errs.length === 0, `${nom} : G3 aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
+  } catch (e) { dit(false, `${nom} : G3 s'exécute`, String(e.message).slice(0, 300)); await shot(o.pg, `${vue}-g3-erreur`); }
+  await o.ctx.close();
+  // G4 — Réglages → Imprimante : la section, l'aperçu en direct sur SES 3 annonces.
+  o = await ouvrir(b, { tactile, LIGNES, tampons: T3, imprimes: 3, url: '/?tab=settings&reglage=imprimante' });
+  try {
+    const la = await attendre(o.pg, () => !!document.querySelector('[data-etiq-section]'), null, 60000);
+    await o.pg.evaluate(() => document.querySelector('[data-etiq-section]').scrollIntoView({ block: 'start' }));
+    const pret = await attendre(o.pg, () => { const r = document.querySelectorAll('[data-etiq-exemple]'); return r.length === 3 && !document.querySelector('[data-etiq-apercu][data-etat="charge"]'); }, null, 20000);
+    const ex = await o.pg.evaluate(() => [...document.querySelectorAll('[data-etiq-exemple]')].map((e) => ({ etat: e.getAttribute('data-etat'), sku: e.getAttribute('data-sku'), t: e.textContent.trim().slice(0, 80) })));
+    const cases = await o.pg.evaluate(() => [...document.querySelectorAll('[data-etiq-case]')].map((e) => e.getAttribute('data-etiq-case') + '=' + e.getAttribute('data-coche')).join(','));
+    dit(la && pret && cases === 'num=1,sku=1,titre=1', `${nom} : G4 la section Étiquetage, 3 cases posées`, cases);
+    dit(ex.length === 3 && ex.filter((x) => x.etat === 'lu').length === 1 && ex.some((x) => x.sku === '1047'), `${nom} : G4 aperçu sur SES 3 annonces (fin du titre) : 1047 lu, 2 pas trouvées`, JSON.stringify(ex));
+    await o.pg.waitForTimeout(400);
+    await shot(o.pg, `${vue}-g4-reglages-titre`, '[data-etiq-section]');
+    // Règle « après un préfixe » + « Réf » ⇒ la description de l'annonce 7002 donne PM-208.
+    await toucher(o, '[data-etiq-regle-choix="prefixe"]');
+    await o.pg.locator('[data-etiq-prefixe]').first().fill('Réf');
+    await o.pg.locator('[data-etiq-prefixe]').first().press('Tab').catch(() => {});
+    const ok2 = await attendre(o.pg, () => [...document.querySelectorAll('[data-etiq-exemple]')].some((e) => e.getAttribute('data-sku') === 'PM-208'), null, 10000);
+    const ex2 = await o.pg.evaluate(() => [...document.querySelectorAll('[data-etiq-exemple]')].map((e) => ({ etat: e.getAttribute('data-etat'), sku: e.getAttribute('data-sku') })));
+    const e2 = await etiqLu(o.pg);
+    dit(ok2 && ex2.filter((x) => x.etat === 'lu').length === 1 && e2 && e2.regle === 'prefixe' && e2.prefixe === 'Réf', `${nom} : G4 « Réf » ⇒ PM-208 lu dans SA description, rangé`, JSON.stringify({ ex2, e2 }));
+    await o.pg.waitForTimeout(300);
+    await shot(o.pg, `${vue}-g4-reglages-prefixe`, '[data-etiq-section]');
+    const deb = await o.pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    dit(deb <= 0, `${nom} : G4 aucun défilement horizontal`, String(deb));
+    dit(o.errs.length === 0, `${nom} : G4 aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
+  } catch (e) { dit(false, `${nom} : G4 s'exécute`, String(e.message).slice(0, 300)); await shot(o.pg, `${vue}-g4-erreur`); }
+  await o.ctx.close();
+}
+
+(async () => {
+  let b;
+  try {
+    srvPret = new Promise((r) => srv.listen(PORT, r));
+    b = await lancer(PW, { executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+    for (const v of VUES) await scenario(b, v);
+  } catch (e) { dit(false, 'le banc tourne', String(e.stack || e).slice(0, 300)); }
+  try { await b.close(); } catch (_) {}
+  srv.close();
+  console.log(`\n${ko ? 'KO' : 'OK'} etiquetage-ecrans : ${ok} verts, ${ko} rouges`);
+  process.exit(ko ? 1 : 0);
+})();
