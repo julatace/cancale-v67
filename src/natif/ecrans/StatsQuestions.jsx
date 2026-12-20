@@ -222,6 +222,7 @@ export function StatsQuestions({ S }) {
 
       <Lab>{tr('stq.plusLoin')}</Lab>
       <ListeGroupee className="n-v4a-liste n-v4a-seul" attrs={{ 'data-sv-v4-pages': '' }}>
+        {s.mesChiffres ? <LigneListe titre={tr('svd.entree')} sous={tr('svd.entreeSous')} fin="chevron" onClick={s.mesChiffres} attrs={{ 'data-sv-v4-page': 'mes-chiffres', 'data-svd-entree': '' }}/> : null}
         {s.prix ? <LigneListe titre={tr('v4a.st.prix')} fin="chevron" onClick={s.prix} attrs={{ 'data-sv-v4-page': 'prix' }}/> : null}
         <LigneListe titre={tr('stats.boostRentable')} fin="chevron" onClick={s.boost || null} attrs={{ 'data-sv-v4-page': 'boost' }}/>
         {s.semaine ? <LigneListe titre={tr('v4a.st.semaine')} fin="chevron" onClick={s.semaine} attrs={{ 'data-sv-v4-page': 'semaine', 'data-ouvre-ma-semaine': '' }}/> : null}

@@ -1,3 +1,5 @@
+import { clePhoto } from './visionneuse.js';
+import { largeurPhoto } from './photoTaille.js';
 // ═══════════════════════════════════════════════════════════════════════════
 // LE PARCOURS GUIDÉ « À LA MAIN » — republier, remettre en vente, publier (15 nov.)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -153,16 +155,68 @@ export function travailFait(mode, { id, numero = '', titre = '', compte = '', no
 // est celui de Vinted (la 1re = la couverture), doublons retirés. `attendu` (le nombre que Vinted
 // annonce, `nPhotos`) : s'il en manque, `manque` le dit ; la vignette seule ⇒ `manque` null
 // (« pas su » : combien en a-t-elle ?) — l'écran dit le geste pour les avoir toutes.
+// ⚠️ (19 déc., filigrane-net — Julien : « ça enregistre plusieurs fois les photos », « la photo, quand je télécharge depuis VRM,
+// c'est une qualité de merde ») L'IDENTITÉ D'UNE PHOTO EST SON FICHIER, PAS SON ADRESSE. Vinted sert le MÊME fichier sous
+// plusieurs adresses : la pleine taille (`/tc/…`, `full_size_url`) et la réduite (`/t/…/f800/…`, 600 × 800 au plus), chacune
+// avec SA signature `?s=`. Mesuré (vraie base, lecture seule, 19 déc.) : 103 coffres sur 975 portaient le même fichier DEUX
+// fois (478 photos en trop) — l'atelier y ajoutait la f800 de la page à côté de la pleine taille — et la fiche lue sur la page
+// est en f800 à 99,6 %. Le doublon par adresse laissait passer les deux : la même photo partait deux fois dans la galerie, et
+// la copie f800 (600 × 800) était celle qu'il voyait floue. Désormais : une photo = un fichier (`clePhoto`, la règle de la
+// visionneuse : hôte, répertoire de taille et signature retirés) ; pour chaque fichier, la PLUS GRANDE adresse connue, toutes
+// sources confondues (`largeurPhoto` : pleine taille > f800 > vignette) — jamais une adresse fabriquée. L'ordre reste celui de
+// la source qui porte le plus de FICHIERS. `doublons` : les adresses écartées parce que leur fichier était déjà là.
 const urlPhoto = (p) => (typeof p === 'string' ? p : (p && (p.full_size_url || p.url)) || '');
+const fichierPhoto = (u) => clePhoto(u) || String(u);
 export function photosDeLAnnonce({ coffre = null, detail = null, liste = null, couverture = '', attendu = null } = {}) {
-  const net = (l) => { const vus = new Set(); return (Array.isArray(l) ? l : []).map(urlPhoto).filter((u) => u && !vus.has(u) && vus.add(u)).slice(0, 20); };
+  const meilleure = new Map();   // fichier → la plus grande adresse connue
+  const noter = (u) => { const k = fichierPhoto(u), a = meilleure.get(k); if (!a || (largeurPhoto(u) || 0) > (largeurPhoto(a) || 0)) meilleure.set(k, u); };
+  let doublons = 0;
+  const net = (l) => {
+    const vus = new Set(), out = []; let d = 0;
+    for (const u of (Array.isArray(l) ? l : []).map(urlPhoto)) { if (!u) continue; noter(u); const k = fichierPhoto(u); if (vus.has(k)) { d++; continue; } vus.add(k); out.push(k); }
+    return { fichiers: out.slice(0, 20), d };
+  };
   const sources = [['coffre', net(coffre)], ['detail', net(detail)], ['liste', net(liste)]];
-  let [source, photos] = sources.reduce((m, x) => (x[1].length > m[1].length ? x : m), ['', []]);
+  let [source, base] = sources.reduce((m, x) => (x[1].fichiers.length > m[1].fichiers.length ? x : m), ['', { fichiers: [], d: 0 }]);
+  doublons = base.d;
+  let photos = base.fichiers.map((k) => meilleure.get(k));
   if (!photos.length && couverture) { source = 'couverture'; photos = [String(couverture)]; }
   const n = Number(attendu);
   const connu = attendu != null && attendu !== '' && Number.isFinite(n) && n > 0;
   const manque = connu ? Math.max(0, n - photos.length) : (source === 'couverture' ? null : 0);
-  return { photos, source, attendu: connu ? n : null, manque };
+  return { photos, source, attendu: connu ? n : null, manque, doublons };
+}
+// L'empreinte EXACTE d'une photo lue (ses octets, en data:) : deux hachages FNV-1a de 32 bits et la longueur — deux photos
+// n'ont la même que si leurs octets sont identiques (à 2⁻⁶⁴ près). Jamais une ressemblance.
+export function empreinteDonnee(s) {
+  const t = String(s || ''); let a = 0x811c9dc5, b = 0x01000193 ^ t.length;
+  for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193) >>> 0; b = Math.imul((b ^ c) + 0x9e3779b9, 0x85ebca6b) >>> 0; }
+  return `${t.length}:${a.toString(16)}:${b.toString(16)}`;
+}
+// (19 déc., Julien : « ça enregistre plusieurs fois les photos, je t'ai déjà dit ») CE QUI EST DÉJÀ DANS SA GALERIE, par
+// article (compte:id) : la préparation (réglage + marque) et les FICHIERS envoyés, dans l'ordre. Avant, `envoyees` vivait dans
+// la feuille seule : refermée après le 1er lot de 10, rouverte, elle repartait de la photo 1 — les 10 premières entraient deux
+// fois dans Photos (et il en choisissait 20 sur Vinted, doublons compris). Désormais la feuille rouverte reprend où il en était ;
+// toutes déjà envoyées ⇒ rien ne repart seul, et « Enregistrer encore » demande un 2e toucher. Gardé dans CE navigateur
+// (30 articles au plus) ; rien ne part.
+export const CLE_GALERIE_REPUB = 'vrm_rgm_galerie';
+export function lireGalerieDe(stock, cle) {
+  try { const v = JSON.parse(stock.getItem(CLE_GALERIE_REPUB) || '{}')[cle]; return v && typeof v.r === 'string' && Array.isArray(v.k) ? { r: v.r, k: v.k.filter((x) => typeof x === 'string'), v: v.v === 'telecharge' ? 'telecharge' : 'partage' } : null; }
+  catch (_) { return null; }
+}
+export function garderGalerieDans(stock, cle, r, k, voie) {
+  try {
+    const v = JSON.parse(stock.getItem(CLE_GALERIE_REPUB) || '{}') || {};
+    delete v[cle]; v[cle] = { r, k: k.slice(0, 20), v: voie === 'telecharge' ? 'telecharge' : 'partage', at: new Date().toISOString() };
+    const c = Object.keys(v); for (const x of c.slice(0, Math.max(0, c.length - 30))) delete v[x];
+    stock.setItem(CLE_GALERIE_REPUB, JSON.stringify(v));
+  } catch (_) {}
+}
+// Combien des premiers fichiers préparés sont DÉJÀ dans la galerie (même préparation, mêmes fichiers, même ordre).
+export function dejaEnvoyees(memo, r, cles) {
+  if (!memo || memo.r !== r || !Array.isArray(cles)) return 0;
+  let n = 0; while (n < cles.length && n < memo.k.length && memo.k[n] === cles[n]) n++;
+  return n;
 }
 // Les photos CHOISIES (il peut en décocher) : l’ordre de l’annonce, sans celles qu’il a retirées (par adresse ou rang).
 export function photosChoisies(photos, exclues) {

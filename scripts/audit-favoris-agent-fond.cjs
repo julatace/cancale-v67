@@ -197,7 +197,7 @@ const tranches = (f) => f.vrm.filter((c) => c.action === 'trancher');
   { const f = monterSerie({ [VCF_FILE]: fileVc(Date.now() - 10 * MIN, ['701-901', '702-902', '703-903', '704-904', '705-905']) });
     await f.ctx.deroulerVcFav().catch(() => null);
     const v = f.store[VCF_FILE] || {}, a = f.attentes[0];
-    dit(f.attentes.length === 1 && a >= 39000 && a <= 91000 && !/trop longtemps/.test(String(v.suivi && v.suivi.raison)), `B1 Vestiaire « J’aime » : prochain envoi tiré au hasard dans 40–90 s (${Math.round(a / 1000)} s), pas d’arrêt « trop longtemps »`, JSON.stringify({ attentes: f.attentes, suivi: v.suivi })); }
+    dit(f.attentes.length === 1 && a >= 19000 && a <= 61000 && !/trop longtemps/.test(String(v.suivi && v.suivi.raison)), `B1 Vestiaire « J’aime » : prochain envoi tiré au hasard dans 20–60 s (${Math.round(a / 1000)} s), pas d’arrêt « trop longtemps »`, JSON.stringify({ attentes: f.attentes, suivi: v.suivi })); }
   { const f = monterSerie({ [VCF_FILE]: fileVc(Date.now() - 10 * MIN, ['701-901', '702-902'], { enCours: '701-901' }), [VCF_FAITS]: { '701-901': { at: new Date(Date.now() - 11 * MIN).toISOString(), etat: 'envoi' } } });
     await f.ctx.deroulerVcFav().catch(() => null);
     const v = f.store[VCF_FILE] || {}, fa = (f.store[VCF_FAITS] || {})['701-901'] || {}, l = (v.suivi && v.suivi.lignes && v.suivi.lignes['701-901']) || {};
@@ -205,11 +205,11 @@ const tranches = (f) => f.vrm.filter((c) => c.action === 'trancher');
   { const f = monterSerie({ vrmVcAimesFile: { compte: '123456', produit: '5550001', cents: 5000, reste: ['801', '802', '803'], prochain: Date.now() - 10 * MIN, suivi: { produit: '5550001', at: new Date(Date.now() - H).toISOString(), cents: 5000, n: 3, faites: 0, incertaines: 0, fin: '', raison: '' } } });
     await f.ctx.deroulerAimesVc().catch(() => null);
     const a = f.attentes[0];
-    dit(f.attentes.length === 1 && a >= 39000 && a <= 91000, `B3 J’aime d’un article (Vestiaire) : la série reprend, écart neuf ${Math.round(a / 1000)} s dans 40–90 s`, JSON.stringify({ attentes: f.attentes })); }
+    dit(f.attentes.length === 1 && a >= 19000 && a <= 61000, `B3 J’aime d’un article (Vestiaire) : la série reprend, écart neuf ${Math.round(a / 1000)} s dans 20–60 s`, JSON.stringify({ attentes: f.attentes })); }
   { const f = monterSerie({ vrmLbcInteressesFile: { annonce: '2900000001', compte: 'compte_lbc', textes: ['Bonjour !'], reste: ['c-1', 'c-2'], prochain: Date.now() - 10 * MIN, recents: [], suivi: { annonce: '2900000001', at: new Date(Date.now() - H).toISOString(), n: 2, faites: 0, incertaines: 0, fin: '', raison: '' } } });
     await f.ctx.deroulerInteressesLbc().catch(() => null);
     const a = f.attentes[0];
-    dit(f.attentes.length === 1 && a >= 39000 && a <= 91000, `B4 intéressés Leboncoin : la série reprend, écart neuf ${Math.round(a / 1000)} s dans 40–90 s`, JSON.stringify({ attentes: f.attentes })); }
+    dit(f.attentes.length === 1 && a >= 19000 && a <= 61000, `B4 intéressés Leboncoin : la série reprend, écart neuf ${Math.round(a / 1000)} s dans 20–60 s`, JSON.stringify({ attentes: f.attentes })); }
 
   console.log('\nC. Un envoi automatique « à vérifier » est relu');
   { const f = monterVerif(); const v = await f.ctx.verifierFavorisAVerifier().catch((e) => ({ erreur: String(e && e.stack || e) }));
