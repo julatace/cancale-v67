@@ -17,13 +17,17 @@
 // compte eBay relié : le geste pour le relier) · true.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, monnaie, nombre } from '../i18n/index.js';
 import { Glyphe, Attente, Capsule, Feuille, Bouton } from '../natif/index.js';
 import { pointsReussir, progresReussir } from '../ebay/reussir.js';   // (10 déc.) « Pour bien réussir »
 import ConseilEbay from '../ebay/ConseilEbay.jsx';   // (11 déc.) publie les conseils eBay pour le moteur (règles : src/ebay/conseils.js)
 import { PlaceRobot } from '../robot/ici.jsx';   // (11 déc. soir) la ligne du robot sous le titre
 import { IconeV3, ListeGroupee, LigneListe, EnteteListe, BoutonTexteV3, RangeePilules, Pilule } from '../natif/v3.jsx';
-import { Lab } from '../natif/v4.jsx';
+import { Lab, PhotosQuatre, VignetteVenteV4 } from '../natif/v4.jsx';
+import { CaseInventaire } from '../natif/Jeu.jsx';
+import { LogoSite } from '../natif/LogoSite.jsx';
+import { photoCommande } from '../photosArticles.js';
+import './espace-site.css';   // (20 déc.) la grille carrée des autres sites (§2.11 : chaque site, les mêmes gestes, le même dessin)
 import { Pourquoi } from '../natif/Actions.jsx';
 import '../natif/v4.css';
 import { RUBRIQUES, rubriqueDe, subDeSection } from '../ebay/espace.js';
@@ -125,13 +129,55 @@ function Reussir({ points, onGeste }) {
   );
 }
 
+// (20 déc., refonte) UNE CASE DE LA GRILLE — le dessin des cases des autres sites (src/ecrans/EspaceSite.jsx `CaseRubrique`, classes
+// `vrm-esc-*`) : l'icône en haut, le gros chiffre, le libellé et son unité, une petite ligne utile. `n` : undefined on lit · null pas su
+// (« — ») · un nombre · 'voir' (rien à compter : la case mène à sa partie) · 'etat' (un mot : les automatismes).
+function CaseEbay({ c, onClick }) {
+  const etat = c.n === undefined ? 'lecture' : c.n === null ? 'passu' : c.n === 'voir' ? 'sans' : c.n === 'etat' ? 'mot' : 'lu';
+  const texte = c.texte != null ? String(c.texte) : etat === 'lu' ? nombre(Number(c.n)) + (c.plus ? '+' : '') : etat === 'passu' ? '—' : '';
+  const libelle = tr('ebe.g.' + c.cle);
+  const unite = c.unite ? tr(c.unite, { n: Number.isFinite(Number(c.n)) ? Number(c.n) : 2 }) : '';
+  const info = c.info || (etat === 'passu' ? tr('ebe.g.passu') : '');
+  const lu = etat === 'lecture' ? tr('esc.lecture') : etat === 'passu' ? tr('esc.passu') : texte;
+  return (
+    <button type="button" role="listitem" className="vrm-esc-case vrm-ebe-case" onClick={onClick} aria-label={[libelle, lu, unite, info].filter(Boolean).join(', ')}
+      data-ebe-partie-choix={c.partie ? c.partie[0] : undefined} data-ebe-case={c.cle} data-esc-etat={etat} data-esc-n={etat === 'lu' ? String(c.n) : ''}
+      data-esc-action={c.action ? '' : undefined} data-ebe-auto-etat={c.etat || undefined} {...(c.attrs || {})}>
+      <span className="vrm-esc-ic" aria-hidden="true"><IconeV3 nom={c.icone} taille={16}/></span>
+      <span className={'vrm-esc-n' + (texte.length > 5 ? ' vrm-esc-n-long' : '')} data-esc-chiffre="" aria-hidden="true">
+        {etat === 'lecture' ? <span className="vrm-esc-attente"/> : etat === 'sans' ? <span className="vrm-esc-voir">{tr('esc.voir')}</span>
+          : etat === 'mot' ? <span className={'vrm-ebe-mot is-' + c.etat}>{c.etat === 'allumes' ? <i className="vrm-ebe-diode" aria-hidden="true"/> : null}{texte}</span> : texte}
+      </span>
+      <span className="vrm-esc-pied" aria-hidden="true">
+        <span className="vrm-esc-libelle">{libelle}</span>
+        <span className="vrm-esc-unite">{unite || '\u00a0'}</span>
+        <span className="vrm-esc-info">{info || '\u00a0'}</span>
+      </span>
+    </button>
+  );
+}
+
+// LES DERNIÈRES VENTES eBay (la bande des autres sites) : les commandes que l'app a DÉJÀ lues, celles qui sont des ventes (`garder` :
+// payée, pas annulée — la règle de l'app), les plus récentes d'abord ; sous la photo, l'argent REÇU (`recuDe` = `montantRecuEbay` :
+// totalDueSeller − totalMarketplaceFee, le port payé par l'acheteur n'y est pas, §2.8). Montant pas su ⇒ « — », jamais 0.
+// La photo vient de la commande elle-même (`photoCommande`, par identité), sinon la silhouette.
+export function dernieresVentesEbay(commandes, garder, recuDe, max = 4) {
+  if (!Array.isArray(commandes) || typeof garder !== 'function') return [];
+  const t = (o) => Date.parse((o && o.creationDate) || '') || 0;
+  return commandes.filter((o) => o && o.orderId && garder(o)).sort((a, b) => t(b) - t(a)).slice(0, max).map((o) => {
+    const l0 = (Array.isArray(o.lineItems) && o.lineItems[0]) || {};
+    let r = null; try { r = typeof recuDe === 'function' ? recuDe(o) : null; } catch (_) { r = null; }
+    return { cle: String(o.orderId), o, site: 'ebay', titre: l0.title || '', photo: photoCommande(o) || '', prix: r && Number.isFinite(r.eur) ? monnaie(r.eur) : '—' };
+  });
+}
+
 const DEPART_REUSSIR = Object.freeze(['compte', 'politiques', 'annonce', 'conformes']);
 export const PARTIES = Object.freeze(['annonces', 'ventes', 'echanges', 'chiffres']);
 // (11 déc. nuit, Julien : « l'onglet eBay est nul et incompréhensible ») L'ACCUEIL d'abord : en 3 secondes ce qui est en ligne, ce
 // qu'il y a à faire, comment publier — les cases, UN bouton plein « Publier un article », puis des rangées (Annonces · Ventes ·
 // Offres et messages · Chiffres · Réglages). Une partie touchée s'ouvre seule, avec « ‹ eBay » pour revenir.
 const VUES = Object.freeze(['accueil'].concat(PARTIES));
-const ICONE_PARTIE = Object.freeze({ annonces: 'etiquette', ventes: 'colis', echanges: 'message', chiffres: 'euro' });
+const ICONE_PARTIE = Object.freeze({ annonces: 'chaussure', ventes: 'camion', echanges: 'message', chiffres: 'euro' });
 const SOUS = Object.freeze({ annonces: ['enligne', 'brouillons', 'terminees'], echanges: ['offres', 'messages', 'interesses'], chiffres: ['mois', 'commandes'] });
 // Les rubriques que les parties portent déjà : pas redites sous « Plus ».
 // (12 déc.) Ce qu'eBay apporte ici, dit à un vendeur pas encore relié : les quatre parties de l'onglet, dans leur ordre.
@@ -271,16 +317,28 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     const n = Number.isFinite(r.aExpedier) ? r.aExpedier : 0;
     const un = n === 1 && Array.isArray(r.colis) && r.colis.length === 1 ? r.colis[0] : null;
     const neuf = !!(r.enLigne && r.enLigne.n === 0) && n === 0;
-    const of = r.offres && Number.isFinite(r.offres.n) ? r.offres.n : 0, ms = r.messages && Number.isFinite(r.messages.n) ? r.messages.n : 0;
-    const valeurs = {
-      // (18 déc., identité A) le grand chiffre « en ligne » est dans le bloc d'identité : la rangée ne le redit pas (§7).
-      annonces: r.enLigne && r.enLigne.n > 0 && directionIdentite() !== 'a' ? tr('ebe.accueil.enligne', { n: r.enLigne.n }) : null,
-      ventes: n > 0 ? <b data-ebe-valeur-forte="">{tr('ebe.accueil.aenvoyer', { n })}</b> : null,
-      // Ce qui attend le plus (les offres, elles expirent), sinon les messages : une valeur courte, le titre reste lisible à 390.
-      echanges: of > 0 ? tr('ebe.accueil.offres', { n: of }) + (r.offres.auMoins ? '+' : '') : ms > 0 ? tr('ebe.accueil.messages', { n: ms }) + (r.messages.auMoins ? '+' : '') : null,
-      chiffres: null,
-    };
     const dir = directionIdentite();
+    // (20 déc., Julien : « c'est un peu bizarre, c'est mal foutu ») LA GRILLE DES PARTIES, la même que les autres sites (§2.11,
+    // src/ecrans/EspaceSite.jsx) : une case carrée par partie, UN nombre vivant chacune, lu par SON propriétaire (le tableau eBay,
+    // les colis de l'app, la lecture des annonces) — jamais recalculé ici. Trois états : undefined on lit · null pas su (« — ») · le nombre.
+    const lu = (x) => (x === undefined ? undefined : x && Number.isFinite(x.n) ? x : null);
+    const of = lu(r.offres), ms = lu(r.messages);
+    const caseDe = (cle) => (Array.isArray(r.cases) ? r.cases.find((c) => c.cle === cle) : undefined);
+    const av = caseDe('avenir'), mo = caseDe('mois'), ob = caseDe('observateurs');
+    const argent = av || mo;
+    const etatAuto = load ? (() => { try { const v = load('vrm_ebay_auto_actif', null); return v === true ? 'allumes' : v === false ? 'eteints' : 'regler'; } catch (_) { return 'regler'; } })() : 'regler';
+    const cases = [
+      { cle: 'ventes', icone: 'camion', partie: ['ventes'], n: r.aExpedier === undefined ? undefined : Number.isFinite(r.aExpedier) ? r.aExpedier : null, unite: 'ebe.g.u.ventes', info: n > 0 ? r.delai || '' : '', action: n > 0 },
+      { cle: 'offres', icone: 'etiquette', partie: ['echanges', 'offres'], n: of === undefined ? undefined : of ? of.n : null, plus: !!(of && of.auMoins), unite: 'ebe.g.u.offres' },
+      { cle: 'messages', icone: 'message', partie: ['echanges', 'messages'], n: ms === undefined ? undefined : ms ? ms.n : null, plus: !!(ms && ms.auMoins), unite: 'ebe.g.u.messages' },
+      // Annonces : le nombre « en ligne » est dans le bloc d'identité ; la case dit ses OBSERVATEURS (lus), sinon « Voir ».
+      { cle: 'annonces', icone: 'chaussure', partie: ['annonces', 'enligne'], n: ob ? (ob.valeur === undefined ? undefined : ob.attrs['data-n']) : 'voir', texte: ob && ob.valeur ? ob.valeur : null, unite: ob ? 'ebe.g.u.observateurs' : 'ebe.g.u.annonces', attrs: ob ? ob.attrs : null },
+      // Chiffres : ce qu'eBay garde pour lui (« À venir », le solde LU), sinon le viré du mois (LU) ; rien de su ⇒ « Voir ».
+      { cle: 'chiffres', icone: 'euro', partie: ['chiffres', 'mois'], n: argent ? (argent.valeur === undefined ? undefined : argent.attrs['data-n']) : 'voir', texte: argent && argent.valeur ? argent.valeur : null, unite: argent ? (argent.cle === 'avenir' ? 'ebe.g.u.avenir' : 'ebe.g.u.mois') : 'ebe.g.u.chiffres', attrs: argent ? argent.attrs : null },
+      // Automatismes (éteints par défaut, Paramètres → eBay) : leur état publié par leur écran (`vrm_ebay_auto_actif`), jamais deviné.
+      { cle: 'auto', icone: 'action', rubrique: 'auto', n: 'etat', texte: tr('ebe.g.auto.' + etatAuto), unite: 'ebe.g.u.auto', etat: etatAuto },
+    ];
+    const ventes = dernieresVentesEbay(r.commandes, r.garder, r.recuDe);
     return (
       <>
         {dir ? <IdentiteSite site="ebay" direction={dir} ligne={compteNom || ''} qui={compteNom || ''} enLigne={r.enLigne ? r.enLigne.n : r.enLigne}/> : null}
@@ -292,19 +350,31 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
               valeur={un && r.delai ? r.delai : null} fin="chevron" onClick={() => ouvrirVente(un)} attrsCorps={{ 'data-ebe-envoyer': un ? un.orderId : 'toutes' }}/>
           </ListeGroupee>
         ) : null}
-        {neuf ? <div className="vrm-ebe-neuf" data-ebe-neuf=""><p className="vrm-ebe-neuf-titre">{tr('ebe.accueil.neuf.titre')}</p><p className="vrm-ebe-neuf-sous">{tr('ebe.accueil.neuf.sous')}</p></div> : r.cases}
+        {neuf ? <div className="vrm-ebe-neuf" data-ebe-neuf=""><p className="vrm-ebe-neuf-titre">{tr('ebe.accueil.neuf.titre')}</p><p className="vrm-ebe-neuf-sous">{tr('ebe.accueil.neuf.sous')}</p></div> : null}
         {/* Un vendeur neuf : la phrase EST le départ (« Pour bien réussir » redirait « aucune annonce »). */}
         {neuf ? null : r.reussir}
-        {onPublier ? <div className="vrm-ebe-publier" data-ebe-publier-plein=""><Bouton variante="plein" onClick={onPublier} attrs={{ 'data-ebe-publier': '' }}>{tr('eba.entree')}</Bouton></div> : null}
-        <div ref={refParties} className="vrm-ebe-parties" data-ebe-parties="accueil">
-          <ListeGroupee attrs={{ 'data-ebe-accueil': '', 'aria-label': tr('ebe.accueil.libelle') }}>
-            {PARTIES.map((k) => <LigneListe key={k} icone={<IconeV3 nom={ICONE_PARTIE[k]}/>} titre={tr(k === 'echanges' ? 'ebe.tuile.echanges' : 'ebe.s.' + k)} valeur={valeurs[k]} fin="chevron" onClick={() => montrerPartie(k)} attrsCorps={{ 'data-ebe-partie-choix': k }}/>)}
-            <LigneListe icone={<IconeV3 nom="points"/>} titre={tr('ebe.accueil.reglages')} fin="chevron" onClick={() => setFeuille(true)} attrsCorps={{ 'data-ebe-reglages': '' }}/>
-          </ListeGroupee>
+        <div ref={refParties} className="vrm-esc-grille vrm-ebe-grille" data-ebe-parties="accueil" data-ebe-accueil="" role="list" aria-label={tr('ebe.accueil.libelle')}>
+          {cases.map((c) => <CaseEbay key={c.cle} c={c} onClick={() => (c.rubrique ? ouvrir(c.rubrique) : montrerPartie(c.partie[0], c.partie[1]))}/>)}
         </div>
+        {ventes.length ? (
+          <div className="vrm-esc-ventes vrm-ebe-ventes" data-ebe-dernieres={String(ventes.length)}>
+            <Lab>{tr('ebe.g.dernieres')}</Lab>
+            <PhotosQuatre pied={ventes.map((v) => v.prix)} attrs={{ 'data-ebe-ventes-photos': '' }}>
+              {ventes.map((v, k) => (
+                <CaseInventaire key={v.cle} i={k} arrive={false} onClick={() => ouvrirVente(v.o)}
+                  attrs={{ className: 'n-inventaire-case n-v4-ph', 'data-ebe-vente': v.cle, 'aria-label': (v.titre || tr('ebe.s.ventes')) + (v.prix ? ' · ' + v.prix : '') }}>
+                  <VignetteVenteV4 l={v}/>
+                </CaseInventaire>))}
+            </PhotosQuatre>
+          </div>) : null}
+        {/* Publier (le seul plein, à la tête à l'ordinateur ; le « + » de la tête au téléphone) et les outils rares (feuille du « ⋯ »). */}
+        <ListeGroupee attrs={{ 'data-ebe-outils': '' }}>
+          {onPublier ? <LigneListe icone={<Glyphe nom="plus" taille={15}/>} titre={tr('eba.entree')} fin="chevron" onClick={onPublier} className="vrm-ebe-publier-ligne" attrsCorps={{ 'data-ebe-publier-ligne': '' }}/> : null}
+          <LigneListe icone={<IconeV3 nom="points"/>} titre={tr('ebe.g.outils')} fin="chevron" onClick={() => setFeuille(true)} attrsCorps={{ 'data-ebe-reglages': '' }}/>
+        </ListeGroupee>
       </>
     );
-  }, [onPublier, ouvrirVente, montrerPartie, compteNom]);
+  }, [onPublier, ouvrirVente, montrerPartie, compteNom, ouvrir, load]);
   const espace = React.useMemo(() => ({ rubriques: null, mode, onCase: (k) => montrerPartie(k), reussir, conseil, accueil }), [mode, montrerPartie, reussir, conseil, accueil]);
   React.useEffect(() => { if (rub || publier) { try { window.scrollTo({ top: 0 }); } catch (_) {} } }, [rub && rub.cle, publier]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Les bulles de CET écran (la première fois seulement), posées une fois l'écran dessiné (leurs cibles existent alors).
@@ -365,25 +435,34 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
       : partie === 'ventes' ? rendre('ventes', { ...o, parEtat: true, retours: rendre('retours', o), cible: venteCible, onClearCible: () => setVenteCible(null) })
       : partie === 'echanges' ? <>{pil('m', sousEch, setSousEch, SOUS.echanges, 'data-ebe-echanges')}{sousEch === 'interesses' ? rendre('annonces', { ...o, partie: 'interesses' }) : rendre(sousEch, o)}</>
       : <>{pil('c', sousCh, setSousCh, SOUS.chiffres, 'data-ebe-chiffres')}{rendre(sousCh === 'mois' ? 'chiffres' : 'argent', o)}</>;
-    const tete = <header className="vrm-ebe-titre-ordi" data-ebe-titre-ordi=""><h1>{tr('ebe.titre')}</h1>{compteNom ? <span className="vrm-sensible">{compteNom}</span> : null}<button type="button" className="sb-rond vrm-ebe-plus-ordi" aria-label={tr('ebe.reglages')} onClick={() => setFeuille(true)} data-ebe-plus-ordi=""><IconeV3 nom="points" taille={18}/></button></header>;
+    // (20 déc., refonte) LA TÊTE à l'ordinateur : la marque eBay, le grand titre, le compte, le « ⋯ » ; sur l'accueil, à droite, LE plein
+    // de l'écran « Publier un article » (un rectangle d'encre au rayon 12, pas une capsule pleine largeur). Au téléphone la coque
+    // dessine sa propre tête (« + » = Publier, « ⋯ »).
+    const tete = (avecPublier) => <header className="vrm-ebe-titre-ordi" data-ebe-titre-ordi=""><span className="vrm-ebe-marque" aria-hidden="true"><LogoSite site="ebay" taille={22}/></span><h1>{tr('ebe.titre')}</h1>{compteNom ? <span className="vrm-sensible">{compteNom}</span> : null}<button type="button" className="sb-rond vrm-ebe-plus-ordi" aria-label={tr('ebe.reglages')} onClick={() => setFeuille(true)} data-ebe-plus-ordi=""><IconeV3 nom="points" taille={18}/></button>
+      {avecPublier && onPublier ? <span className="vrm-ebe-publier" data-ebe-publier-plein=""><Bouton variante="plein" onClick={onPublier} attrs={{ 'data-ebe-publier': '' }}><span className="vrm-ebe-publier-plus" aria-hidden="true">+</span>{tr('eba.entree')}</Bouton></span> : null}</header>;
     corps = partie === 'accueil' ? (
       <>
-        {tete}
+        {tete(true)}
         {/* (11 déc. soir) La ligne du robot SOUS le titre (src/robot/ici.jsx) : la coque la rend ici, une seule voie. */}
         <PlaceRobot ecran="ebay"/>
         {rendre ? rendre('tableau', { aller, espace }) : null}
       </>
     ) : (
       <>
-        {tete}
+        {tete(false)}
         <PlaceRobot ecran="ebay"/>
-        <div className="vrm-ebe-tete">
-          <BoutonTexteV3 className="n-v3-lien" onClick={() => montrerPartie('accueil')} attrs={{ 'data-ebe-accueil-retour': '', 'aria-label': tr('ebe.retourVers') }}>{'‹ ' + tr('ebe.titre')}</BoutonTexteV3>
-        </div>
-        <div ref={refParties} className="vrm-ebe-parties" data-ebe-parties={partie}>
-          <Capsule libelle={tr('ebe.s.libelle')} valeur={partie} onChange={(k) => montrerPartie(k)}
-            options={PARTIES.map((k) => ({ cle: k, libelle: tr('ebe.s.' + k), attrs: { 'data-ebe-partie-choix': k } }))}/>
-        </div>
+        {/* (20 déc., refonte) UNE rangée de navigation : « ‹ eBay » puis les quatre parties en TUILES (rayon 10, la choisie un peu plus
+            claire avec sa diode — jamais une capsule blanche), comme les onglets des grands sites. */}
+        <nav ref={refParties} className="vrm-ebe-parties vrm-ebe-nav" data-ebe-parties={partie} aria-label={tr('ebe.s.libelle')}>
+          <button type="button" className="sb-lien vrm-ebe-retour" onClick={() => montrerPartie('accueil')} data-ebe-accueil-retour="" aria-label={tr('ebe.retourVers')}>{'‹ ' + tr('ebe.titre')}</button>
+          <span className="vrm-ebe-onglets" role="group">
+            {PARTIES.map((k) => (
+              <button key={k} type="button" className="sb-touche vrm-ebe-onglet" aria-pressed={k === partie ? 'true' : 'false'} aria-current={k === partie ? 'page' : undefined}
+                onClick={() => montrerPartie(k)} data-ebe-partie-choix={k}>
+                <IconeV3 nom={ICONE_PARTIE[k]} taille={15}/><span>{tr(k === 'echanges' ? 'ebe.tuile.echanges' : 'ebe.s.' + k)}</span>
+              </button>))}
+          </span>
+        </nav>
         <div className="vrm-ebe-partie" data-ebe-partie={partie} data-ebe-corps={partie}>{contenu}</div>
       </>
     );

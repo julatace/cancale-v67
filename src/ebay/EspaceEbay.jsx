@@ -166,7 +166,8 @@ export function TableauEbay({ compte, headers, aExpedier = null, colis = null, c
       } else {
         if (tot != null && tot > 0) cases.push({ cle: 'avenir', valeur: monnaie(tot), libelle: tr('ebe.tuile.avenir'), sous: tr('ebe.sous.avenir'), onClick: () => espace.onCase('chiffres'), attrs: { 'data-ebt-chiffre': 'avenir', 'data-n': tot } });
         if (vmSur && vm.eur > 0) cases.push({ cle: 'mois', valeur: monnaie(vm.eur), libelle: tr('ebe.tuile.mois'), sous: vm.n ? tr('ebe.sous.versements', { n: vm.n }) : '', onClick: () => espace.onCase('chiffres'), attrs: { 'data-ebt-chiffre': 'mois', 'data-n': vm.eur } });
-        if (cases.length < 2 && obs && obs.n > 0) cases.push({ cle: 'observateurs', valeur: nombre(obs.n) + (obs.partiel ? '+' : ''), libelle: tr('ebe.tuile.observateurs'), sous: '', onClick: () => espace.onCase('annonces'), attrs: { 'data-ebt-chiffre': 'observateurs', 'data-n': obs.n } });
+        // (20 déc., refonte de l'onglet) les observateurs vont dans la case Annonces de la grille : toujours passés quand ils sont sus et non nuls.
+        if (obs && obs.n > 0) cases.push({ cle: 'observateurs', valeur: nombre(obs.n) + (obs.partiel ? '+' : ''), libelle: tr('ebe.tuile.observateurs'), sous: '', onClick: () => espace.onCase('annonces'), attrs: { 'data-ebt-chiffre': 'observateurs', 'data-n': obs.n } });
       }
       const lu = (x) => (pret && x && !x.ko ? x : t === undefined ? undefined : null);
       return (
@@ -175,7 +176,8 @@ export function TableauEbay({ compte, headers, aExpedier = null, colis = null, c
           {espace.accueil({
             aExpedier, colis: Array.isArray(colis) ? colis : null, delai: premierDelai ? texteDelaiEbay(premierDelai, tr) : '',
             enLigne, offres: lu(t && t.offres), messages: lu(t && t.messages),
-            cases: cases.length ? <DuoCases attrs={{ 'data-ebe-tuiles': '' }} cases={cases}/> : null,
+            // (20 déc., refonte) les chiffres des cases, en DONNÉES : l'accueil les range dans SA grille (une case par partie, chaque nombre une fois).
+            cases, commandes: Array.isArray(commandes) ? commandes : null, recuDe: espace.recuDe || null, garder: espace.garder || null,
             reussir: typeof espace.reussir === 'function' ? espace.reussir({ tableau: t, aExpedier, enLigne }) : null,
           })}
         </div>

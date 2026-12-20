@@ -560,3 +560,83 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
 .ebt-ag-etape-etat { flex-shrink: 0; font-size: 13px; color: var(--n-encre-2); }
 .ebt-ag-parcours li[data-ag-etape-etat="echec"] .ebt-ag-etape-etat, .ebt-ag-resultat { font-weight: 700; color: var(--n-encre); }
 .ebt-ag-resultat { margin: 0; font-size: 13px; line-height: 1.4; }
+
+/* ── (20 déc., Julien sur son ordinateur : « c'est un peu bizarre, c'est mal foutu, fais quelque chose de mieux » ; décision du 20 déc. :
+   « inspire-toi des grands sites ») LA REFONTE DE L'ONGLET eBAY. Le même dessin que les autres sites (§2.11, src/ecrans/espace-site.css) :
+   le bloc d'identité, le geste du moment, la GRILLE carrée des parties (une case = une partie, un nombre), les dernières ventes en
+   photo, les outils. Tout l'accueil sur la colonne de 960 px de l'identité (avant : identité 960, le reste 1 170 — rien n'était aligné).
+   Les choix (parties, pilules, compteurs) : une TUILE au rayon 10, la choisie un peu plus claire avec sa diode — jamais une capsule
+   blanche (Julien : « les boutons arrondis comme ça, j'aime pas trop »). Le plein de l'écran : un rectangle d'encre au rayon 12.
+   Même couche que la v4 (`vrm-v3`), un cran plus précis. */
+.vrm-ebe {
+  /* La « pilule choisie » de la v3/v4 (encre pleine : blanc la nuit) devient la tuile un peu plus claire, à l'encre. */
+  --n-v3-actif: color-mix(in srgb, var(--n-v3-encre) 11%, var(--n-v3-surface));
+  --n-v3-sur-actif: var(--n-v3-encre);
+  --vrm-ebe-r: 10px;
+}
+@layer vrm-v3 {
+  /* L'accueil : la grille des autres sites, dans la colonne v4 (gouttière déjà posée) ; 3 × 2 à l'ordinateur, 2 × 3 au téléphone. */
+  :root:root:root body .vrm-ebe .vrm-ebe-grille { margin: 0 0 24px !important; }
+  :root:root:root body .vrm-ebe .vrm-ebe-ventes { margin: 0 0 24px !important; }
+  :root:root:root body .vrm-ebe [data-ebe-geste].n-v3-liste { margin: 0 0 16px !important; }
+  :root:root:root body .vrm-ebe [data-ebe-outils].n-v3-liste { margin: 0 0 28px !important; }
+  :root:root:root body .vrm-ebe .vrm-ebe-case .vrm-esc-voir { font: 600 15px/48px var(--n-police) !important; letter-spacing: 0 !important; color: var(--n-v3-gris-2) !important; }
+  :root:root:root body .vrm-ebe .vrm-ebe-mot { display: inline-flex !important; align-items: center !important; gap: 10px !important; font: 700 30px/48px var(--n-police) !important; letter-spacing: -.6px !important; }
+  :root:root:root body .vrm-ebe .vrm-ebe-mot.is-eteints, :root:root:root body .vrm-ebe .vrm-ebe-mot.is-regler { color: var(--n-v3-gris-2) !important; font-weight: 600 !important; }
+  :root:root:root body .vrm-ebe .vrm-ebe-diode { display: inline-block !important; width: 10px !important; height: 10px !important; border-radius: 50% !important; background: currentColor !important; box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 18%, transparent) !important; }
+  @media (min-width: 700px) {
+    :root:root:root body .vrm-ebe .vrm-ebe-grille, :root:root:root body .vrm-ebe .vrm-ebe-ventes, :root:root:root body .vrm-ebe [data-ebe-geste].n-v3-liste,
+    :root:root:root body .vrm-ebe [data-ebe-outils].n-v3-liste, :root:root:root body .vrm-ebe .vrm-ebe-neuf, :root:root:root body .vrm-ebe .ebr { max-width: 960px !important; }
+    :root:root:root body .vrm-ebe .vrm-ebe-grille { margin-top: 8px !important; }
+    :root:root:root body .vrm-ebe .vrm-ebe-case { height: 172px !important; }
+  }
+  /* LA TÊTE à l'ordinateur : marque, titre, compte, « ⋯ », et à droite LE plein « Publier un article ». */
+  @media (min-width: 900px) {
+    :root:root:root body .vrm-ebe .vrm-ebe-titre-ordi { align-items: center !important; max-width: 960px !important; margin: 8px 0 20px !important; gap: 12px !important; }
+    :root:root:root body .vrm-ebe .vrm-ebe-marque { display: grid !important; place-items: center !important; width: 40px !important; height: 40px !important; border-radius: 10px !important; background: #FFFFFF !important; flex: none !important; }
+    :root:root:root body .vrm-ebe .vrm-ebe-titre-ordi > .vrm-sensible { align-self: center !important; }
+    :root:root:root body .vrm-ebe .vrm-ebe-titre-ordi .vrm-ebe-plus-ordi { border-radius: var(--vrm-ebe-r) !important; width: 40px !important; height: 40px !important; }
+    :root:root:root body .vrm-ebe .vrm-ebe-titre-ordi .vrm-ebe-publier { margin: 0 0 0 auto !important; }
+    :root:root:root body .vrm-ebe .vrm-ebe-publier-ligne, :root:root:root body .vrm-ebe [data-ebe-publier-ligne] { display: none !important; }
+  }
+  :root:root:root body .vrm-ebe .vrm-ebe-publier .sb-btn-plein, :root:root:root body .vrm-ebe .vrm-ebe-publier [data-n-variante="plein"] {
+    width: auto !important; min-width: 0 !important; height: 40px !important; min-height: 40px !important; padding: 0 18px 0 14px !important; border-radius: 12px !important;
+    font: 600 15px/20px var(--n-police) !important; gap: 8px !important; }
+  :root:root:root body .vrm-ebe .vrm-ebe-publier-plus { font: 400 22px/1 var(--n-police) !important; margin-right: 6px !important; }
+  /* Tout plein dans l'onglet (« Faire une offre à 2 »…) : un rectangle au rayon 12, jamais une capsule. */
+  :root:root:root body .vrm-ebe .sb-btn-plein, :root:root:root body .vrm-ebe [data-n-variante="plein"] { border-radius: 12px !important; }
+  /* LA NAVIGATION DES PARTIES : « ‹ eBay » puis quatre tuiles (icône + mot), la choisie un peu plus claire, sa diode dessous. */
+  :root:root:root body .vrm-ebe .vrm-ebe-nav { display: flex !important; align-items: center !important; gap: 12px !important; margin: 0 0 20px !important; min-width: 0 !important; }
+  :root:root:root body .vrm-ebe .vrm-ebe-retour { flex: none !important; min-height: 44px !important; padding: 0 4px !important; font: 600 15px/20px var(--n-police) !important; color: var(--n-v3-gris-2) !important; background: none !important; border: 0 !important; cursor: pointer !important; }
+  :root:root:root body .vrm-ebe .vrm-ebe-onglets { display: flex !important; gap: 6px !important; min-width: 0 !important; overflow-x: auto !important; scrollbar-width: none !important; padding: 2px !important; }
+  :root:root:root body .vrm-ebe .vrm-ebe-onglets::-webkit-scrollbar { display: none !important; }
+  :root:root:root body .vrm-ebe .vrm-ebe-onglet {
+    position: relative !important; flex: none !important; display: inline-flex !important; align-items: center !important; gap: 8px !important;
+    height: 40px !important; min-height: 40px !important; padding: 0 14px !important; margin: 2px 0 !important; border: 0 !important; border-radius: var(--vrm-ebe-r) !important;
+    background: transparent !important; box-shadow: none !important; color: var(--n-v3-gris-2) !important; font: 600 15px/20px var(--n-police) !important; white-space: nowrap !important; cursor: pointer !important;
+    transition: background-color 120ms ease-out, color 120ms ease-out !important; }
+  @media (hover: hover) { :root:root:root body .vrm-ebe .vrm-ebe-onglet:hover { background: color-mix(in srgb, var(--n-v3-encre) 5%, transparent) !important; color: var(--n-v3-encre) !important; } }
+  :root:root:root body .vrm-ebe .vrm-ebe-onglet[aria-pressed="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-encre) !important; }
+  :root:root:root body .vrm-ebe .vrm-ebe-onglet[aria-pressed="true"]::after { content: "" !important; position: absolute !important; left: 50% !important; bottom: 5px !important; width: 4px !important; height: 4px !important; margin-left: -2px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important; }
+  :root:root:root body .vrm-ebe .vrm-ebe-onglet:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 1px !important; }
+  :root:root:root body .vrm-ebe .vrm-ebe-onglet .n-v3-icone { opacity: .85 !important; }
+  @media (max-width: 520px) {
+    :root:root:root body .vrm-ebe .vrm-ebe-nav { flex-wrap: wrap !important; gap: 4px !important; }
+    :root:root:root body .vrm-ebe .vrm-ebe-onglets { width: 100% !important; }
+    :root:root:root body .vrm-ebe .vrm-ebe-onglet { flex: 1 1 0 !important; justify-content: center !important; padding: 0 6px !important; font-size: 14px !important; min-width: 0 !important; }
+    :root:root:root body .vrm-ebe .vrm-ebe-onglet .n-v3-icone { display: none !important; }
+  }
+  /* LES CHOIX DANS LES PARTIES (En ligne · Brouillons, Offres · Messages, Toutes · À relier…) : des tuiles au rayon 10, pas des capsules. */
+  :root:root:root body .vrm-ebe .n-v3-pilule:not(.n-v3-rond) { border-radius: var(--vrm-ebe-r) !important; box-shadow: none !important; }
+  :root:root:root body .vrm-ebe :is(.n-v3-pilule.is-actif, .n-v3-pilule[aria-pressed="true"]):not(.n-v3-rond) { position: relative !important; background: var(--n-v3-actif) !important; box-shadow: none !important; color: var(--n-v3-encre) !important; padding-left: 26px !important; }
+  :root:root:root body .vrm-ebe :is(.n-v3-pilule.is-actif, .n-v3-pilule[aria-pressed="true"]):not(.n-v3-rond)::before { content: "" !important; position: absolute !important; left: 12px !important; top: 50% !important; width: 6px !important; height: 6px !important; margin-top: -3px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important; }
+  :root:root:root body .vrm-ebe .n-v3-capsule { border-radius: 12px !important; }
+  :root:root:root body .vrm-ebe .n-v3-capsule-choix { border-radius: var(--vrm-ebe-r) !important; }
+  :root:root:root body .vrm-ebe .n-v3-capsule-choix[aria-checked="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-encre) !important; box-shadow: none !important; }
+  :root:root:root body .vrm-ebe .n-v3-compteurs { border-radius: 14px !important; }
+  :root:root:root body .vrm-ebe .n-v3-compteur { border-radius: var(--vrm-ebe-r) !important; position: relative !important; }
+  :root:root:root body .vrm-ebe .n-v3-compteur[aria-checked="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-encre) !important; box-shadow: none !important; }
+  :root:root:root body .vrm-ebe .n-v3-compteur[aria-checked="true"] .n-v3-compteur-n { color: var(--n-v3-encre) !important; }
+  :root:root:root body .vrm-ebe .n-v3-compteur[aria-checked="true"]::after { content: "" !important; position: absolute !important; left: 50% !important; bottom: 5px !important; width: 4px !important; height: 4px !important; margin-left: -2px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important; }
+}
+@media (prefers-reduced-motion: reduce) { .vrm-ebe .vrm-ebe-onglet { transition: none !important; } }
