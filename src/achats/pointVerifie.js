@@ -14,6 +14,7 @@
 // Toutes les sources passées ici sont celles des identités de CE colis (§5) — jamais un point voisin par ressemblance.
 
 import { etatColisVerifie } from './fraicheurColis.js';
+import { nomDuTransporteur } from '../transporteursVisuels.js';
 export { etatColisVerifie };
 export const FIAB = Object.freeze({ SUR: 'sur', PARTIEL: 'partiel', PERIME: 'perime', PAS_SU: 'pas_su' });
 
@@ -80,12 +81,12 @@ export function nomDuPoint(sources = [], { transporteur = '', nomTransporteur = 
 // Rien ⇒ `pas_su`.
 export function confiancePoint(sources = []) {
   const ss = (Array.isArray(sources) ? sources : []).filter((s) => s && (propre(s.pointId) || propre(s.nom) || propre(s.rue) || propre(s.cp)));
-  if (!ss.length) return { etat: FIAB.PAS_SU, raison: 'aucune source ne nomme ce point', sources: 0, desaccord: false };
+  if (!ss.length) return { etat: FIAB.PAS_SU, raison: 'aucune-source', sources: 0, desaccord: false };
   const natures = [...new Set(ss.map((s) => s.source || '?'))];
   const ids = [...new Set(ss.map((s) => propre(s.pointId).toUpperCase()).filter(Boolean))];
   const cps = [...new Set(ss.map((s) => propre(s.cp)).filter(Boolean))];
-  if (ids.length > 1 || cps.length > 1) return { etat: FIAB.PARTIEL, raison: 'les sources ne désignent pas le même point', sources: natures.length, desaccord: true };
-  if (natures.length < 2) return { etat: FIAB.PARTIEL, raison: 'une seule source', sources: 1, desaccord: false };
+  if (ids.length > 1 || cps.length > 1) return { etat: FIAB.PARTIEL, raison: 'sources-differentes', sources: natures.length, desaccord: true };
+  if (natures.length < 2) return { etat: FIAB.PARTIEL, raison: 'une-source', sources: 1, desaccord: false };
   const memeEndroit = (a, b) => {
     if (propre(a.pointId) && propre(b.pointId)) return propre(a.pointId).toUpperCase() === propre(b.pointId).toUpperCase();
     if (!(propre(a.cp) && propre(a.cp) === propre(b.cp))) return false;
@@ -95,7 +96,7 @@ export function confiancePoint(sources = []) {
   for (let i = 0; i < ss.length; i++) for (let j = i + 1; j < ss.length; j++) {
     if ((ss[i].source || '?') !== (ss[j].source || '?') && memeEndroit(ss[i], ss[j])) return { etat: FIAB.SUR, raison: '', sources: natures.length, desaccord: false };
   }
-  return { etat: FIAB.PARTIEL, raison: 'les sources ne se recoupent pas', sources: natures.length, desaccord: false };
+  return { etat: FIAB.PARTIEL, raison: 'sans-recoupement', sources: natures.length, desaccord: false };
 }
 
 // LE COLIS Y EST-IL ENCORE ? `etatColisVerifie` vit dans src/achats/fraicheurColis.js (sans état de module : la règle de
@@ -116,8 +117,9 @@ export function verifierPoint(colis = {}, { gardeJ = 7, maintenant = Date.now(),
 // UNE RUE : `verifierTitrePoint` (src/achats/pointVerifie.js `nomDuPoint`) garde le nom d'enseigne ; une rue lue en guise de nom
 // passe dans l'adresse, et le titre devient « Point <transporteur> · <ville> ». La confiance du point (`confiance` : sur · partiel ·
 // pas_su) croise les sources des colis de CE point (`sourcesPoint`, posées par leurs identités) — jamais un point voisin.
-const NOMS_TRANSPORTEURS = { mondialrelay: 'Mondial Relay', chronopost: 'Chronopost', relaiscolis: 'Relais Colis', vinted: 'Vinted Go', vintedgo: 'Vinted Go', colissimo: 'Colissimo', dhl: 'DHL', ups: 'UPS', gls: 'GLS', dpd: 'DPD', inpost: 'InPost', laposte: 'La Poste', poste: 'La Poste', pickup: 'Pickup', shop2shop: 'Shop2Shop', correos: 'Correos', postnl: 'PostNL', bpost: 'bpost', hermes: 'Hermes', evri: 'Evri', brt: 'BRT', poste_italiane: 'Poste Italiane', seur: 'SEUR', packeta: 'Packeta' };
-export const nomTransporteurPoint = (k) => NOMS_TRANSPORTEURS[String(k || '').toLowerCase().replace(/[\s_-]+/g, '')] || NOMS_TRANSPORTEURS[String(k || '').toLowerCase()] || '';
+const NOMS_TRANSPORTEURS = { mondialrelay: 'Mondial Relay', chronopost: 'Chronopost', vinted: 'Vinted Go', vintedgo: 'Vinted Go', colissimo: 'Colissimo', dhl: 'DHL', ups: 'UPS', gls: 'GLS', dpd: 'DPD', inpost: 'InPost', laposte: 'La Poste', poste: 'La Poste', pickup: 'Pickup', shop2shop: 'Shop2Shop', correos: 'Correos', postnl: 'PostNL', bpost: 'bpost', hermes: 'Hermes', evri: 'Evri', brt: 'BRT', poste_italiane: 'Poste Italiane', seur: 'SEUR', packeta: 'Packeta' };
+// (20 déc.) Un nom absent d'ici (Relais Colis…) vient de LA table des transporteurs (`nomDuTransporteur`, src/transporteursVisuels.js).
+export const nomTransporteurPoint = (k) => NOMS_TRANSPORTEURS[String(k || '').toLowerCase().replace(/[\s_-]+/g, '')] || NOMS_TRANSPORTEURS[String(k || '').toLowerCase()] || nomDuTransporteur(String(k || '').toLowerCase().replace(/[\s_-]+/g, '')) || '';
 export function verifierTitrePoint(x, { nomTransporteur = nomTransporteurPoint, motPoint = null } = {}) {
   if (!x || x.inconnu) return x;
   const transporteur = (x.transporteurs || []).find((k) => k && k !== 'autre') || '';

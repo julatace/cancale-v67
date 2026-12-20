@@ -132,7 +132,7 @@ export function nomCompteLie(c) {
   if (c.nom) return c.nom;
   // (19 déc., audit de design : « n° compteVc » sous Mes comptes) sans pseudo lu, le compte se NOMME (le site), son numéro après
   // quand il en a un (chiffres) ; un identifiant d'une autre forme ne s'écrit pas.
-  if (c.plateforme === 'vestiaire') return c.nonIdentifie ? motCompte('messages.compteNonIdentifie', 'Compte non identifié') : /^\d{1,15}$/.test(String(c.id)) ? `Compte Vestiaire n° ${c.id}` : 'Compte Vestiaire';
+  if (c.plateforme === 'vestiaire') { if (c.nonIdentifie) return motCompte('messages.compteNonIdentifie', 'Compte non identifié'); const vc = motCompte('msgf.compteVestiaire', 'Compte Vestiaire'); return /^\d{1,15}$/.test(String(c.id)) ? `${vc} n° ${c.id}` : vc; }
   if (c.plateforme === 'ebay') return c.principal ? motCompte('msgf.ebayPrincipal', 'Compte principal') : `n° ${String(c.id).slice(0, 8)}`;
   return `n° ${String(c.id).slice(0, 8)}`;
 }
