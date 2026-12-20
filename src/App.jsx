@@ -1248,7 +1248,7 @@ import { lignesFraicheur, quandRelu } from './fraicheurComptes.js';
 import { FRAICHEUR_ACHATS_J, fraicheurPubliee, suivreFraicheur } from './fraicheurPublie.js';   // (9 nov., lot AG) le seuil des achats vit avec la ligne de fraîcheur unique
 import { ventesEmailFraiches, avecVentesEmail, requeteVentesEmail, gesteVenteEmail, STATUT_VENTE_EMAIL, groupesVentesEmailEnTete, statutVentesEmail } from './venteEmailFraiche.js';
 // ⟦→ ecrans/Impression.js #1⟧
-import { CLE_TAMPONS, TAILLES_TAMPON, avecChoix, reglageTampons, aEcrire, resoudreTampon, placesDeForme, avecPlace, familleDe, texteDuCartouche, etiquetteSansNum, contenuDuMode, repousserHorsInterdits, CIBLES as CIBLES_TAMPON } from './impression/tampons.js';
+import { CLE_TAMPONS, TAILLES_TAMPON, avecChoix, reglageTampons, aEcrire, resoudreTampon, placesDeForme, avecPlace, familleDe, texteDuCartouche, etiquetteSansNum, etiquetageDe, contenuDuMode, repousserHorsInterdits, CIBLES as CIBLES_TAMPON } from './impression/tampons.js';
 // ⟦→ ecrans/Comptabilite.jsx #56⟧   // (14 nov.) « Imprimer » en un toucher
 import { lignesRetoursLot, motsTamponRetour, estRetour } from './impression/retoursLot.js';
 // ⟦→ ecrans/Comptabilite.jsx #57⟧
@@ -15356,7 +15356,7 @@ const tamponPourPage = (PL, pdf, { famille = '', thermique = false } = {}) => {
   let f = famille; if (!f) { let ty = 'autre'; try { ty = typeBordereau(PL, pdf).type; } catch (_) {} f = familleDe({ type: ty }); }
   const imp = { tampons: reglageTamponsChoisi() }; imp.ts = resoudreTampon(imp.tampons, { famille: f, thermique });
   const page = pdf.getPages()[0], td = tamponDePage(imp, page, false), geo = geoPageA4(PL, page);
-  return { famille: f, contenu: imp.ts.contenu, choix: td.libreN, tampon: { ...td.tampon, adresses: geo.adresses, cadre: geo.cadre } };
+  return { famille: f, contenu: imp.ts.contenu, etiquetage: imp.tampons.etiquetage, choix: td.libreN, tampon: { ...td.tampon, adresses: geo.adresses, cadre: geo.cadre } };
 };
 // L'étiquette et les adresses d'une page A4, sur la page AFFICHÉE (rotation comprise) : la mention se centre sur
 // l'étiquette, sous l'adresse ; le cartouche et la mention n'y vont jamais.
@@ -15447,7 +15447,7 @@ const choisirTampon = ({ PL, src, numero, titre, apercu = true, deja = {}, therm
     const forme = formeTampon(famille, doc.getPages()[0], !!info.isole);
     if (forme.cle in deja) return deja[forme.cle];
     let choix = positionTampon(forme.cle);
-    const ts = resoudreTampon(reglageTamponsChoisi(), { famille, thermique }), ct = texteDuCartouche(ts.contenu, { numero, titre, sansNum: sansNumTampon(site, titre) });
+    const regT = reglageTamponsChoisi(), ts = resoudreTampon(regT, { famille, thermique }), ct = texteDuCartouche(ts.contenu, { numero, titre, sansNum: sansNumTampon(site, titre), sku: etiquetageDe(regT, ts.contenu, { titre }) });
     const n = String(ct.numero == null ? '' : ct.numero).trim(), t = String(ct.titre == null ? '' : ct.titre).trim();
     if ((n || t) && (apercu === 'force' || (apercu && !choix)) && _placeurTampon) {
       libererOngletPdf();

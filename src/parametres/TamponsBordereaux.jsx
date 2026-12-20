@@ -22,7 +22,8 @@ import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { C, Bouton, Segmente, FermeAuRetour, poserBordereau, dessinerPdf, reglageTamponsChoisi, ecrireReglageTampons, imprimanteChoisie, load, onCloudReady, Z_CONFIRMATION, lireTout, lirePdfLigne, typeBordereau } from '../App.jsx';
-import { FAMILLES, PLACES_N, TAILLES_TAMPON, resoudreTampon, avecChoix, sansException, avecPlace, reglageOrigine, estOrigine, placesDeForme, familleDe } from '../impression/tampons.js';
+import { FAMILLES, PLACES_N, TAILLES_TAMPON, resoudreTampon, avecChoix, sansException, avecPlace, reglageOrigineDe, estOrigine, placesDeForme, familleDe } from '../impression/tampons.js';
+import { SectionEtiquetage } from './Etiquetage.jsx';   // (20 déc., lot etiquetage) N° VRM · sa référence · titre
 import { CLE_IMPRESSION, reglageImpression } from '../impression/thermique.js';
 import { fabriquerBordereau } from '../impression/bordereauExemple.js';
 import { cleTransporteur } from '../transporteursVisuels.js';
@@ -282,13 +283,14 @@ export default function TamponsBordereaux({ mode: modeImpose = null, papier: pap
   const [ouvert, setOuvert] = React.useState(null);
   const nomSupport = support === 'a4' ? tr('tampons.support.a4') : support === 'planche4' ? tr('tampons.support.planche4') : tr('tampons.support.th', { papier: tr(`impression.format.${support}`) });
   const imprimables = FAMILLES.filter((f) => f.imprime !== false);
-  const origineTout = () => { if (typeof window !== 'undefined' && window.confirm && !window.confirm(tr('tampons.origineTout.confirme'))) return; ecrire(reglageOrigine()); };
+  const origineTout = () => { if (typeof window !== 'undefined' && window.confirm && !window.confirm(tr('tampons.origineTout.confirme'))) return; ecrire(reglageOrigineDe(tampons)); };
   return (
     <section className="vrm-tampons" data-tampons-reglage="" data-tampons-support={support} data-tampons-origine-etat={estOrigine(tampons) ? '1' : '0'} style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
       <div style={{ fontSize: 17, fontWeight: 600, color: C.text }}>{tr('tampons.titre')}</div>
       <div style={{ fontSize: 14, color: C.muted, marginTop: 4, lineHeight: 1.5 }}>{tr('tampons.phrase2')}</div>
       <div data-tampons-mention-toujours="" style={{ fontSize: 14, color: C.text, marginTop: 6, lineHeight: 1.5 }}>{tr('tampons.mention.toujours')}</div>
       {support === 'planche4' && <div style={{ fontSize: 12, color: C.muted, marginTop: 6, lineHeight: 1.45 }}>{tr('tampons.planche4.phrase')}</div>}
+      <SectionEtiquetage tampons={tampons} support={supportThermique(support) ? 'th' : 'a4'} ecrire={ecrire}/>
       <div className="vrm-tampons-galerie" data-tampons-galerie="">
         {imprimables.map((f) => <Vignette key={f.id} fam={f} support={support} tampons={tampons} ouvrir={setOuvert} nomSupport={nomSupport}/>)}
         <div className="vrm-tampons-vignette vrm-tampons-vignette-ebay" data-tampons-vignette="ebay" data-etat="sans">

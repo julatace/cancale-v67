@@ -226,7 +226,8 @@ import ecran_colisplus from './en/colisplus.js';   // (14 nov., lot colis-plus)
 import ecran_studioventes from './en/studioventes.js';   // (14 nov., Studio bleu clair) Ventes et Achats
 import ecran_impression from './en/impression.js';
 import ecran_thermique_imprimante from './en/thermiqueImprimante.js';   // (9 déc., lot thermique-imprimante)
-import ecran_tampons from './en/tampons.js';   // (16 nov., lot tampons-parametres)   // (14 nov., impression-simple)
+import ecran_tampons from './en/tampons.js';
+import ecran_etiquetage from './en/etiquetage.js';   // (20 déc., lot etiquetage)   // (16 nov., lot tampons-parametres)   // (14 nov., impression-simple)
 import ecran_accueilReste from './en/accueilReste.js';
 import ecran_fraiscarte from './en/fraiscarte.js';   // (14 nov., frais-carte)
 import ecran_atelier from './en/atelier.js';
@@ -387,6 +388,7 @@ export default {
   ...ecran_impression,
   ...ecran_thermique_imprimante,
   ...ecran_tampons,
+  ...ecran_etiquetage,
   ...ecran_stats,
   ...ecran_emails,
   ...ecran_messages,

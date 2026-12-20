@@ -1446,6 +1446,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Scheda: l’acquisto sicuro in un tocco', '«È lo stesso» collega, «In coda» aspetta.'],
     de: ['Artikelseite: der sichere Kauf mit einem Tipp', '„Es ist derselbe“ verknüpft, „Warteschlange“ wartet.'],
   },
+  'etiquetage-sku': {
+    en: ['Labelling: your reference on the label', 'VRM No., your reference, the title: your choice.'],
+    es: ['Etiquetado: tu referencia en la etiqueta', 'N.º VRM, tu referencia, el título: tú eliges.'],
+    it: ['Etichettatura: il tuo riferimento in etichetta', 'N° VRM, il tuo riferimento, il titolo: scegli tu.'],
+    de: ['Etikettierung: deine Referenz auf dem Etikett', 'VRM-Nr., deine Referenz, der Titel: du entscheidest.'],
+  },
   'offres-20-25': {
     en: ['Solo €20, Pro €25', 'Solo: one platform, all your accounts.'],
     es: ['Solo 20 €, Pro 25 €', 'Solo: una plataforma, todas tus cuentas.'],

@@ -1,0 +1,148 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  « ÉTIQUETAGE » (20 déc., lot etiquetage)
+//  Julien : « il y en a qui raisonneront peut-être pas avec VRM, donc c'est important de s'adapter » — « demander à
+//  l'utilisateur s'il veut imprimer le titre ou pas, ou le dernier numéro dans son annonce, le numéro, étiquetage…
+//  avec un système de SKU ».
+//
+//  UN réglage, dans `vrm_tampons` (synchronisé, un seul propriétaire, src/impression/tampons.js) :
+//    · les cases : N° VRM · Ma référence · Titre (plusieurs à la fois, ou aucune : « Créé par vrm.center » reste) ;
+//    · la règle de SA référence : fin du titre · fin de la description · après un préfixe (« SKU: », « # », « Réf »…) ;
+//    · l'aperçu EN DIRECT sur 3 de ses annonces (`vinted_annonce_numeros`, leurs descriptions lues dans
+//      `vinted_item_details` par identité) — ce que la règle LIT, ou « Référence pas trouvée ». Sans annonce : 3 exemples
+//      inventés, marqués « Exemples ».
+//  Posé une fois à la première impression (`FeuilleEtiquetage`, Colis), puis dans Réglages → Imprimante et bordereaux.
+//  ⚠️ Sa référence n'est JAMAIS un N° de VRM : lue par `lireSku`, écrite telle quelle, hors de `cleNum` et du pool.
+// ════════════════════════════════════════════════════════════════════════════
+import React from 'react';
+import { tr } from '../i18n/index.js';
+import { useLangue } from '../i18n/react.js';
+import { C, Segmente, Bouton, load, lireFichesPage, reglageTamponsChoisi, ecrireReglageTampons, imprimanteChoisie } from '../App.jsx';
+import { REGLES_SKU, MAX_PREFIXE_SKU, lireSku, avecEtiquetage, avecCasesEtiquetage } from '../impression/tampons.js';
+
+const raisonSku = (r) => (r === 'ambigu' ? tr('etiq.raison.ambigu') : r === 'descriptionPasLue' ? tr('etiq.raison.descriptionPasLue') : r === 'prefixeVide' ? tr('etiq.raison.prefixeVide') : tr('etiq.raison.pasTrouve'));
+export { raisonSku };
+const libRegle = (r) => (r === 'description' ? tr('etiq.regle.description') : r === 'prefixe' ? tr('etiq.regle.prefixe') : tr('etiq.regle.titre'));
+const ditRegle = (r) => (r === 'description' ? tr('etiq.regle.description.dit') : r === 'prefixe' ? tr('etiq.regle.prefixe.dit') : tr('etiq.regle.titre.dit'));
+const exemplesInventes = () => [
+  { id: 'ex1', titre: tr('etiq.ex1.titre'), description: tr('etiq.ex1.desc') },
+  { id: 'ex2', titre: tr('etiq.ex2.titre'), description: tr('etiq.ex2.desc') },
+  { id: 'ex3', titre: tr('etiq.ex3.titre'), description: tr('etiq.ex3.desc') },
+];
+
+// 3 de SES annonces (les dernières fiches portant un titre), leur description lue par identité (`vinted_item_details`).
+// Rend { etat: 'charge' | 'pret', liste, exemple } ; aucune annonce ⇒ les exemples inventés (`exemple: true`).
+function useExemples() {
+  const [st, setSt] = React.useState(() => {
+    const fiches = (() => { try { return load('vinted_annonce_numeros', {}) || {}; } catch (_) { return {}; } })();
+    const ids = Object.keys(fiches).filter((id) => /^\d+$/.test(id) && fiches[id] && String(fiches[id].title || '').trim()).slice(-3).reverse();
+    return ids.length ? { etat: 'charge', liste: ids.map((id) => ({ id, titre: String(fiches[id].title).trim() })), exemple: false } : { etat: 'pret', liste: exemplesInventes(), exemple: true };
+  });
+  React.useEffect(() => {
+    if (st.etat !== 'charge') return undefined;
+    let vivant = true;
+    Promise.resolve(lireFichesPage(st.liste.map((x) => x.id))).catch(() => null).then((d) => {
+      if (!vivant) return;
+      setSt((s) => ({ ...s, etat: 'pret', liste: s.liste.map((x) => ({ ...x, ...(d && d[x.id] && typeof d[x.id].description === 'string' ? { description: d[x.id].description } : {}) })) }));
+    });
+    return () => { vivant = false; };
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  return st;
+}
+
+// LE CHOIX (Réglages et la feuille de la première impression). `tampons` : le réglage lu ; `ecrire(n)` l'enregistre.
+// `support` : 'a4' ou 'th' — les cases montrées sont celles du papier en service ; un toucher les pose pour les deux.
+export function ChoixEtiquetage({ tampons, support = 'a4', ecrire }) {
+  useLangue();
+  const ex = useExemples();
+  const c = (support === 'th' ? tampons.th : tampons.a4) || {};
+  const e = tampons.etiquetage || { regle: 'titre', prefixe: '' };
+  const [prefixe, setPrefixe] = React.useState(e.prefixe || '');
+  React.useEffect(() => { setPrefixe(e.prefixe || ''); }, [e.prefixe]);
+  const cocher = (k) => ecrire(avecCasesEtiquetage(tampons, { [k]: !c[k] }));
+  const aucune = !c.num && !c.sku && !c.titre;
+  const lib = { fontSize: 13, fontWeight: 600, color: C.text };
+  const aide = { fontSize: 13, color: C.muted, lineHeight: 1.45, marginTop: 6 };
+  return (
+    <div className="vrm-etiq" data-etiq-reglage="" data-etiq-num={c.num ? '1' : '0'} data-etiq-sku={c.sku ? '1' : '0'} data-etiq-titre={c.titre ? '1' : '0'} data-etiq-regle={e.regle}>
+      <div className="vrm-etiq-cases" role="group" aria-label={tr('etiq.titre')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+        {['num', 'sku', 'titre'].map((k) => (
+          <button key={k} type="button" className="sb-touche vrm-etiq-case" aria-pressed={c[k] ? 'true' : 'false'} data-etiq-case={k} data-coche={c[k] ? '1' : '0'} onClick={() => cocher(k)}
+            style={{ minHeight: 44, padding: '0 14px', borderRadius: 12, border: `1px solid ${c[k] ? C.text : C.border}`, background: c[k] ? C.card2 || C.card : 'transparent', color: C.text, fontWeight: c[k] ? 700 : 500, fontSize: 15, fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+            <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 4, background: c[k] ? C.text : 'transparent', border: `1px solid ${C.muted}` }}/>
+            {k === 'num' ? tr('etiq.case.num') : k === 'sku' ? tr('etiq.case.sku') : tr('etiq.case.titre')}
+          </button>
+        ))}
+      </div>
+      {aucune ? <div style={aide} data-etiq-rien="">{tr('etiq.rien')}</div> : null}
+      {c.sku ? (
+        <div style={{ marginTop: 14 }} data-etiq-regles="">
+          <div style={{ ...lib, marginBottom: 6 }}>{tr('etiq.regle')}</div>
+          <Segmente forme="pilules" label={tr('etiq.regle')} value={e.regle} onChange={(v) => ecrire(avecEtiquetage(tampons, { regle: v }))}
+            options={REGLES_SKU.map((v) => ({ v, l: libRegle(v), data: { 'data-etiq-regle-choix': v } }))}/>
+          <div style={aide}>{ditRegle(e.regle)}</div>
+          {e.regle === 'prefixe' ? (
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10, flexWrap: 'wrap' }}>
+              <span style={lib}>{tr('etiq.prefixe')}</span>
+              <input type="text" data-etiq-prefixe="" value={prefixe} maxLength={MAX_PREFIXE_SKU} placeholder={tr('etiq.prefixe.exemple')} autoComplete="off" spellCheck={false}
+                onChange={(ev) => { setPrefixe(ev.target.value); ecrire(avecEtiquetage(tampons, { prefixe: ev.target.value })); }}
+                style={{ minHeight: 44, width: 160, border: `1px solid ${C.border}`, borderRadius: 12, padding: '0 12px', fontSize: 16, background: C.bg, color: C.text, fontFamily: 'inherit' }}/>
+            </label>
+          ) : null}
+          <div style={{ marginTop: 14 }} data-etiq-apercu={ex.etat} data-etiq-apercu-exemple={ex.exemple ? '1' : '0'}>
+            <div style={{ ...lib, marginBottom: 6 }}>{ex.exemple ? tr('etiq.apercu.exemple') : tr('etiq.apercu')}</div>
+            {ex.etat === 'charge' ? <div style={aide}>{tr('etiq.apercu.charge')}</div> : (
+              <ul style={{ listStyle: 'none', margin: 0, padding: 0, border: `1px solid ${C.border}`, borderRadius: 12, overflow: 'hidden' }}>
+                {ex.liste.map((x, i) => {
+                  const r = lireSku(e, { titre: x.titre, description: x.description });
+                  return (
+                    <li key={x.id} data-etiq-exemple={x.id} data-etat={r.etat} data-sku={r.etat === 'lu' ? r.sku : ''} data-raison={r.raison || ''}
+                      style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderTop: i ? `1px solid ${C.border}` : 'none', minHeight: 44 }}>
+                      <span style={{ flex: '1 1 auto', minWidth: 0, fontSize: 14, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.titre}</span>
+                      {r.etat === 'lu'
+                        ? <b style={{ flex: '0 0 auto', fontSize: 14, color: C.text, fontVariantNumeric: 'tabular-nums' }}>{tr('etiq.lu', { sku: r.sku })}</b>
+                        : <span style={{ flex: '0 0 auto', fontSize: 13, color: C.muted }} title={raisonSku(r.raison)}>{tr('etiq.pasTrouvee')}</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+// LE BLOC de Réglages → Imprimante et bordereaux (au-dessus des tampons).
+export function SectionEtiquetage({ tampons, support, ecrire }) {
+  useLangue();
+  return (
+    <div data-etiq-section="" style={{ marginTop: 14 }}>
+      <div style={{ fontSize: 15, fontWeight: 600, color: C.text }}>{tr('etiq.titre')}</div>
+      <div style={{ fontSize: 14, color: C.muted, marginTop: 4, lineHeight: 1.5 }}>{tr('etiq.phrase')}</div>
+      <details style={{ marginTop: 4 }}><summary style={{ fontSize: 13, color: C.muted, cursor: 'pointer', minHeight: 32 }}>{tr('acc.pourquoi')}</summary><p style={{ fontSize: 13, color: C.muted, lineHeight: 1.5 }}>{tr('etiq.pourquoi')}</p></details>
+      <ChoixEtiquetage tampons={tampons} support={support} ecrire={ecrire}/>
+    </div>
+  );
+}
+
+// LA QUESTION DE LA PREMIÈRE IMPRESSION (Colis) : une seule fois (`etiquetage.vu`), le N° de VRM proposé d'office.
+// « Continuer » enregistre « posée » et lance l'impression ; fermer n'imprime rien (la question reviendra).
+export function FeuilleEtiquetage({ Feuille, onContinuer, onFermer }) {
+  useLangue();
+  const [tampons, setTampons] = React.useState(() => reglageTamponsChoisi());
+  const ecrire = (n) => { ecrireReglageTampons(n); setTampons(reglageTamponsChoisi()); };
+  const support = imprimanteChoisie() === 'normale' ? 'a4' : 'th';   // 4 par page : les étiquettes isolées, comme en thermique
+  const continuer = () => { ecrireReglageTampons(avecEtiquetage(reglageTamponsChoisi(), { vu: true })); onContinuer && onContinuer(); };
+  return (
+    <Feuille onClose={onFermer} maxWidth={520} z={9000} titre={tr('etiq.question.titre')} data-etiq-feuille="premiere" data-noswipe="1">
+      <p className="vrm-impr-phrase">{tr('etiq.question.phrase')}</p>
+      <ChoixEtiquetage tampons={tampons} support={support} ecrire={ecrire}/>
+      <div style={{ marginTop: 18, display: 'flex', justifyContent: 'flex-end' }}>
+        <Bouton variante="primaire" plein data-etiq-continuer="" onClick={continuer}>{tr('etiq.question.continuer')}</Bouton>
+      </div>
+    </Feuille>
+  );
+}
+
+export default FeuilleEtiquetage;
