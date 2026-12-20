@@ -223,3 +223,6 @@
 .vrm-ofr-porte-pied { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
 .vrm-ofr-porte .vrm-ofr-barre-action { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 760px) { .vrm-ofr-porte { display: grid; align-content: center; padding-top: 40px; padding-bottom: 40px; } .vrm-ofr-porte-col { max-width: 880px; } }
+/* (20 déc.) Après la carte « a pris fin » / « Bienvenue » de Paramètres : de l’air avant le grand titre des offres. */
+* + .vrm-ofr { margin-top: 20px; }
+.vrm-ofr.is-abonne { margin-top: 14px; }

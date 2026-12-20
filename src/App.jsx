@@ -31629,12 +31629,14 @@ function AbonnementRequis({ info }) {
   const agir = async () => {
     if (paiementFerme) return;
     if (!impaye && !cgv) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de payer."); return; }
-    const plan = info && info.offres && info.offres.pro && info.offres.pro.ouvert ? offre : 'solo';
-    if (!impaye && plan === 'solo' && !plateforme) { setMsg(tr('plans20.avantPayer')); return; }
-    const an = info && info.offres && info.offres[plan] && info.offres[plan].annuel;
+    // Les offres pas lues (`info.offres` absent) : l'ancienne carte, l'ancienne demande (le serveur choisit l'offre par défaut).
+    const avecOffres = !!(info && info.offres);
+    const plan = avecOffres && info.offres.pro && info.offres.pro.ouvert ? offre : 'solo';
+    if (!impaye && avecOffres && plan === 'solo' && !plateforme) { setMsg(tr('plans20.avantPayer')); return; }
+    const an = avecOffres && info.offres[plan] && info.offres[plan].annuel;
     const annuel = formule === 'annuel' && !!(an && an.ouvert === true);
     setOccupe(true); setMsg('');
-    const m = await ouvrirStripe(impaye ? 'portail' : 'checkout', impaye ? null : { cgv: true, accesImmediat: true, plan, ...(plan === 'solo' ? { plateforme } : {}), ...(annuel ? { intervalle: 'annuel' } : {}) });
+    const m = await ouvrirStripe(impaye ? 'portail' : 'checkout', impaye ? null : { cgv: true, accesImmediat: true, ...(avecOffres ? { plan, ...(plan === 'solo' ? { plateforme } : {}) } : {}), ...(annuel ? { intervalle: 'annuel' } : {}) });
     if (m) { setMsg(m); setOccupe(false); }
   };
   if (!impaye && !paiementFerme && info && info.offres) return (
