@@ -3005,7 +3005,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (8 nov.) Le centre d'aide (vrm.center/aide, public/aide/) : des articles courts, une recherche.
       { id:'telephone-ordinateur', type:'panneau', ic:'telOrdi', lib:tr('reglages.telephone-ordinateur.lib'), desc:tr('reglages.telephone-ordinateur.desc'), data:{ 'data-reglage-telephone-ordinateur':'' }, el:<TelephoneOuOrdinateur/> },
       // (20 déc., Julien) « Un ordinateur toujours allumé » : les cinq étapes pour que l'extension travaille quand il est loin.
-      { id:'ordinateur-allume', type:'panneau', ic:'ordi', lib:tr('reglages.ordinateur-allume.lib'), desc:tr('reglages.ordinateur-allume.desc'), data:{ 'data-reglage-ordinateur-allume':'' }, el:<OrdinateurAllume/> },
+      { id:'ordinateur-allume', type:'panneau', ic:'ordiAllume', lib:tr('reglages.ordinateur-allume.lib'), desc:tr('reglages.ordinateur-allume.desc'), data:{ 'data-reglage-ordinateur-allume':'' }, el:<OrdinateurAllume/> },
       { id:'centre-aide', type:'action', ic:'search', lib:tr('reglages.centre-aide.lib'), desc:tr('reglages.centre-aide.desc'), onClick:()=>{ try { window.open('/aide', '_blank', 'noopener'); } catch (_) {} }, data:{ 'data-reglage-centre-aide':'' } },
       // (8 nov., confiance) La page publique de l'état de VRM (vrm.center/statut), dans un nouvel onglet.
       // (5 déc., audit-site-3 — l'iPhone de Julien tournait sur la version de la veille) LA VERSION DE CET APPAREIL : la date de
