@@ -16,20 +16,33 @@ import { tr } from '../i18n/index.js';
 import { demandeSuppression } from '../republierMain.js';
 
 const str = (v) => String(v == null ? '' : v).trim();
+// (20 déc., Julien : « ça doit marcher sur tous les sites », §2.11) LES QUATRE SITES, le même geste : « Supprimer » par l'extension
+// quand la porte le permet pour CE compte (la commande `supprimer` de la file : Vinted `supprimervinted`, Leboncoin `lbcsupprime`) ;
+// sinon la phrase et le lien de SON annonce. Vestiaire : la suppression n'existe que par le panneau (geste appris, aucune commande de
+// file) ; eBay : aucune suppression par l'extension (la fin d'une annonce eBay reste SON clic chez eBay) — la carte le dit, avec le geste.
+export const SITES_CARTE = Object.freeze({
+  vinted: { file: true, id: /^\d{4,15}$/, lien: (id) => 'https://www.vinted.fr/items/' + id, toi: 'rec.extPasConnectee' },
+  leboncoin: { file: true, id: /^\d{4,15}$/, lien: (id) => 'https://www.leboncoin.fr/ad/x/' + id, toi: 'rec.extPasConnecteeLbc' },
+  vestiaire: { file: false, id: /^[\w-]{1,40}$/, lien: () => 'https://fr.vestiairecollective.com/members/profile/', toi: 'rec.toiVc' },
+  ebay: { file: false, id: /^\d{6,15}$/, lien: (id) => 'https://www.ebay.fr/itm/' + id, toi: 'rec.toiEbay' },
+});
+const siteDe = (s) => (SITES_CARTE[str(s)] ? str(s) : 'vinted');
 // Ce que la carte propose pour CE compte : 'agir' (le bouton Supprimer) · 'toi' (la phrase et le lien vers l'annonce).
-export function voieCarte(verdict) { return verdict && verdict.ok === true ? 'agir' : 'toi'; }
-export const lienAnnonce = (id) => (/^\d{4,15}$/.test(str(id)) ? 'https://www.vinted.fr/items/' + str(id) : '');
+export function voieCarte(verdict, site = 'vinted') { return SITES_CARTE[siteDe(site)].file && verdict && verdict.ok === true ? 'agir' : 'toi'; }
+export const lienAnnonce = (id, site = 'vinted') => { const S = SITES_CARTE[siteDe(site)]; return S.id.test(str(id)) ? S.lien(str(id)) : ''; };
+export const phraseToi = (site = 'vinted') => tr(SITES_CARTE[siteDe(site)].toi);
 
-export async function supprimerAncienne({ ancien, uid, numero = '', titre = '', nomCompte = '' } = {}, { agir, envoyer, confirmer, load, save, dire = () => {} } = {}) {
-  const id = str(ancien), u = str(uid);
-  if (!/^\d{4,15}$/.test(id) || !/^\d{1,15}$/.test(u)) return { fait: false, raison: 'identite' };
-  let v = null; try { v = typeof agir === 'function' ? agir('vinted', u, 'supprimer') : null; } catch (_) { v = null; }
-  if (voieCarte(v) !== 'agir') { dire(tr('rec.extPasConnectee')); return { fait: false, raison: 'extension' }; }
-  const ok = await confirmer({ title: tr('rgm.conf.titre', { num: str(numero) }), desc: [tr('rgm.conf.ext', { compte: str(nomCompte) }), tr('rgm.conf.sansRetour')].join('\n'), ok: tr('rgm.conf.ok'), danger: true, irreversible: true });
+export async function supprimerAncienne({ ancien, uid, numero = '', titre = '', nomCompte = '', site = 'vinted' } = {}, { agir, envoyer, confirmer, load, save, dire = () => {} } = {}) {
+  const st = siteDe(site), id = str(ancien), u = str(uid);
+  if (!SITES_CARTE[st].id.test(id) || !u) return { fait: false, raison: 'identite' };
+  let v = null; try { v = typeof agir === 'function' ? agir(st, u, 'supprimer', 'file') : null; } catch (_) { v = null; }
+  if (voieCarte(v, st) !== 'agir') { dire(phraseToi(st)); return { fait: false, raison: 'extension' }; }
+  const ok = await confirmer(st === 'vinted' ? { title: tr('rgm.conf.titre', { num: str(numero) }), desc: [tr('rgm.conf.ext', { compte: str(nomCompte) }), tr('rgm.conf.sansRetour')].join('\n'), ok: tr('rgm.conf.ok'), danger: true, irreversible: true }
+    : { title: tr('rec.confLbc'), desc: tr('rec.confLbcSous'), ok: tr('rec.supprimer'), danger: true, irreversible: true });
   if (!ok) return { fait: false, raison: 'non' };
-  const r = await envoyer({ site: 'vinted', compte: u, geste: 'supprimer', distGeste: 'supprimer', args: { id, numero: str(numero), titre: str(titre).slice(0, 120) }, confirme: true, num: str(numero) });
+  const r = await envoyer({ site: st, compte: u, geste: 'supprimer', distGeste: 'supprimer', args: { id, numero: str(numero), titre: str(titre).slice(0, 120) }, confirme: true, num: str(numero) });
   if (!r || !r.id) { dire(tr('rgm.toast.rate')); return { fait: false, raison: (r && r.raison) || 'envoi' }; }
-  const S = (typeof load === 'function' && load('vrm_repub_main', {})) || {};
+  const S = (st === 'vinted' && typeof load === 'function' && load('vrm_repub_main', {})) || {};
   const s = S[id] || null;
   const w = s ? demandeSuppression(s, { voie: 'ext', cmd: String(r.id), confirme: true }) : null;
   if (w && typeof save === 'function') save('vrm_repub_main', { ...S, [id]: { ...s, ...w } });

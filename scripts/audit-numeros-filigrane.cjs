@@ -51,7 +51,12 @@ const MUTATIONS = {
   collision: ['src/republierMain.js', "if ((nb.get(m) || 0) > 1) { out[anc] = { doute: 'collision' }; continue; }", ''],
   attente: ['src/republierMain.js', "return ouverts.some(([, s]) => marqueDe(s) === Number(k[1])) ? 'attendre' : null;", 'return null;'],
   pasLue: ['src/republierMain.js', "  return 'attendre';\n}", "  return null;\n}"],
-  question: ['src/republierMain.js', "if (sans) return { action: 'proposer',", "if (sans) return null; if (0) return { action: 'proposer',"],
+  question: ['src/republierMain.js', "  if (sans) return null;\n  return 'attendre';", "  return 'attendre';"],
+  // (20 déc., repub-reconnu-20dec) la marque d'une NOUVELLE annonce lue sans qu'il navigue, la rangée qui dit ce qu'elle attend.
+  nouvelles: ['vinted-sync-extension/background.js', "if (nouvelles) { if (!comptesN.has(String(p.uid)) || !photoNouvelle(p, plan, memo, t)) continue; cible = p; break; }", "if (nouvelles) continue;"],
+  releve: ['vinted-sync-extension/background.js', "if (age < MARQUES_REPLAN_MIN_MS || !(await dressingReleveApres(Number(p.at) || 0))) return p;", "return p;"],
+  rangee: ['src/ecrans/Comptabilite.jsx', "} else filigraneEtats[String(it.id)] = { etat: 'lecture' };", "}"],
+  budget: ['vinted-sync-extension/background.js', "    const refus = await gardeImageCdn(cible.uid);\n", "    const refus = null;\n"],
   renfort: ['src/enAttente/filigraneCle.js', 'const amp = amplitude * renfortV2(rgba, w, h);', 'const amp = amplitude;'],
   source: ['src/republierMain.js', 'return n > 1 ? null : x;', 'return null;'],
   reprise: ['src/repriseNumero.js', 'if (nouveaux.length !== 1) continue;           // ambigu : on ne devine pas', ''],
@@ -304,7 +309,7 @@ const r2 = (x) => Math.round(x * 100) / 100;
   const corps = debut > 0 && fin > debut ? COMPTA.slice(debut, fin) : '';
   const aidesN = ['cleNum', 'NUM_OK', 'entreePool', 'prochainLibre', 'photoKey', 'ficheEcrite'].map((n) => [n, constante(APP, n)]);
   dit(!!corps && aidesN.every(([, t]) => t), 'N · la numérotation (Comptabilite.jsx) et ses fonctions d’App.jsx sont trouvées et exécutées');
-  const N = await imp('src/numerosNouvelles.js'), E = await imp('src/numeroEcrit.js'), C = await imp('src/accueilReste/cartonsNumeros.js'), RT = await imp('src/republieTelephone.js'), RP = await imp('src/enAttente/reprise.js'), RG = await imp('src/reconnu/regle.js'), P = await imp('src/numeroPartout.js');
+  const N = await imp('src/numerosNouvelles.js'), E = await imp('src/numeroEcrit.js'), C = await imp('src/accueilReste/cartonsNumeros.js'), RT = await imp('src/republieTelephone.js'), RP = await imp('src/enAttente/reprise.js'), RG = await imp('src/reconnu/regle.js'), P = await imp('src/numeroPartout.js'), RC = await imp('src/reconnu/ancienne.js');
   const aCtx = vm.createContext({}); vm.runInContext(aidesN.map(([, t]) => t).join('\n') + '\n;globalThis.__a = { cleNum, entreePool, prochainLibre, photoKey, ficheEcrite };', aCtx);
   const A = aCtx.__a;
   const reprenable = (n) => { const s = String(n == null ? '' : n).trim(); return s && !/^B\d/i.test(s) ? s : null; };
@@ -340,10 +345,11 @@ const r2 = (x) => Math.round(x * 100) / 100;
       decisionSansFiligrane: () => ({ action: 'neuf' }),
       ...(P ? { questionEchue: (t) => P.questionEchue(t, maintenant) } : {}),
       ...(RM.attenteRepubMain ? { attenteRepubMain: (o) => RM.attenteRepubMain({ ...o, maintenant }) } : {}),
+      ...(RC ? { aDireRC: RC.aDire, idReconnuRC: RC.idReconnu, CLE_FICHES_EA: 'vrm_fiches_neuves' } : {}),
     };
     vm.createContext(ctx);
-    let r; try { r = vm.runInContext(`(() => { with (this) { ${corps}\n return { nouveauxNum, republiePropositions }; } }).call(this)`, ctx); } catch (e) { return { erreur: String(e && e.message || e), fiches: {}, pool: [], nouveaux: [], propositions: [] }; }
-    return { fiches: nextNum, pool: [...nextUsed], nouveaux: r.nouveauxNum || [], propositions: r.republiePropositions || [] };
+    let r; try { r = vm.runInContext(`(() => { with (this) { ${corps}\n return { nouveauxNum, republiePropositions, etats: typeof filigraneEtats !== 'undefined' ? filigraneEtats : null }; } }).call(this)`, ctx); } catch (e) { return { erreur: String(e && e.message || e), fiches: {}, pool: [], nouveaux: [], propositions: [], etats: null }; }
+    return { fiches: nextNum, pool: [...nextUsed], nouveaux: r.nouveauxNum || [], propositions: r.republiePropositions || [], etats: r.etats };
   };
   const acc = (uid) => ({ vinted_user_id: String(uid) });
   const annonceN = (id, uid = '111', o = {}) => ({ id, title: 'Nike Air Max 90 blanche 42', brand: 'Nike', size: '42', photo: `https://images1.vinted.net/t/01_${id}/f800/${id}.jpeg`, _acc: acc(uid), t: MAINTENANT - 3600e3, ...o });
@@ -414,14 +420,12 @@ const r2 = (x) => Math.round(x * 100) / 100;
     dit(!(r.fiches[9201] && String(r.fiches[9201].numero || '').trim()), 'B4 · photos de la nouvelle PAS ENCORE LUES ⇒ aucun N° neuf (elle attend sa lecture, 24 h au plus)', JSON.stringify(r.fiches[9201]));
     const r2 = passage({ items: [annonceN(9201)], fiches: r.fiches, pool: r.pool, marques: { 9201: 'k500600' }, suivis });
     dit(r2.fiches[9201] && r2.fiches[9201].numero === '213', 'B4 · une fois lue ⇒ 213', JSON.stringify(r2.fiches[9201]));
-    // B5 · lue en entier SANS marque (photo recadrée à l'excès, filtrée, remplacée) : jamais un N° deviné, jamais un N° neuf
-    // d'office — « N° 213 republiée ? » à SON toucher ; son « Non » ⇒ la suite normale.
+    // B5 · (20 déc., règle de Julien : src/atelier/reconnaissance.js, décision du 17 déc. src/sansFiligrane.js) lue en entier SANS
+    // marque ⇒ un NOUVEL article : son N° neuf (jamais un N° deviné, plus de question « N° 213 republiée ? »).
     const r3 = passage({ items: [annonceN(9202)], fiches, pool, marques: {}, sans: new Set(['9202']), suivis });
     const pr = r3.propositions.find((x) => x.id === '9202');
-    dit(!(r3.fiches[9202] && String(r3.fiches[9202].numero || '').trim()) && pr && pr.candidats.length === 1 && pr.candidats[0].numero === '213' && pr.candidats[0].id === '8201',
-      'B5 · filigrane ILLISIBLE (lue en entier, aucune marque) ⇒ aucun N° posé : « N° 213 republiée ? » à SON toucher', JSON.stringify({ f: r3.fiches[9202], pr }));
-    const ctxNon = passage({ items: [annonceN(9202)], fiches, pool, marques: {}, sans: new Set(['9202']), suivis: { ...suivis }, reponses: { 9202: { choix: 'non', anciens: ['8201'], at: '2026-12-15T08:00:00Z' } } });
-    dit(!ctxNon.propositions.some((x) => x.id === '9202'), 'B5 · après SON « Non », la question ne revient pas (la suite normale décide)', JSON.stringify(ctxNon.propositions));
+    dit(r3.fiches[9202] && r3.fiches[9202].numero === '281' && !pr,
+      'B5 · aucune photo filigranée (lue en entier) ⇒ NOUVEL article : N° neuf 281, aucune question, jamais 213', JSON.stringify({ f: r3.fiches[9202], pr }));
     // Après 24 h : la règle des questions (14 déc.) — un N° neuf, que la reprise remplace dès que la marque est lue.
     const tard = passage({ items: [annonceN(9201, '111', { t: MAINTENANT - 30 * 3600e3 })], fiches, pool, marques: {}, suivis, maintenant: MAINTENANT });
     const repris = passage({ items: [annonceN(9201, '111', { t: MAINTENANT - 30 * 3600e3 })], fiches: tard.fiches, pool: tard.pool, marques: { 9201: 'k500600' }, suivis });
@@ -465,6 +469,71 @@ const r2 = (x) => Math.round(x * 100) / 100;
     const r = passage({ items: [annonceN(9801)], fiches: { 8601: { numero: '217', auto: true }, 8602: { numero: '218', auto: true } }, pool, marques: { 9801: 'k900900' }, suivis });
     const n = r.fiches[9801] && r.fiches[9801].numero;
     dit(n !== '217' && n !== '218', 'B8 · un identifiant porté par DEUX suivis ⇒ ni l’un ni l’autre N° (jamais deviné)', JSON.stringify(r.fiches[9801])); }
+
+  // ── S · LA NOUVELLE ANNONCE LUE SANS QU'IL NAVIGUE (20 déc., ext. 5.731 `marquesrelevees`) ─────────────────────
+  // Julien : « ça n'a pas enregistré le filigrane », « il n'y a pas eu le processus d'ajout de numéro », « ça m'a pas dit de la
+  // supprimer » — la lecture n'avait lieu que s'il restait 2 min sans rien faire sur un onglet vinted.fr de CE compte.
+  console.log('— S · bout en bout : préparée à la main → publiée → relevé du dressing SANS navigation → N° repris + ancienne signalée');
+  {
+    const sansOnglet = (f) => { f.ctx.chrome.tabs.query = async () => []; f.store.vrmActiviteVinted = Date.now(); };
+    const tick = async (f, n) => { for (let i = 0; i < n; i++) { for (const k of ['vrmMarquesNouvDerniere', 'vrmMarquesDerniere', 'vrmEmpreintesTour', 'vrmEmpreintesDerniere', 'vrmEmpreintesSitesDerniere']) delete f.store[k]; await f.ctx.tickEmpreintes(); } };
+    const requetesImages = []; const espion = (f) => { const f0 = f.ctx.fetch; f.ctx.fetch = async (u, o) => { if (/images1\.vinted\.net/.test(String(u))) requetesImages.push({ u: String(u), cred: o && o.credentials }); return f0(u, o); }; };
+    // « Préparer à la main » : 3 photos marquées (id 610610) par l'app (JPEG 0,92) ; publiée : Vinted les recompresse (800 px, JPEG 75).
+    const lien = servirAnnonce('s1', [PHOTOS.gris[1], PHOTOS.texture[1], PHOTOS.clair[1]].map((p) => app(marquer(p, 610610))));
+    const suivis = { 8501: suivi('216', 610610) };
+    // S1 · le dressing relevé (aucun onglet vinted.fr, il navigue ailleurs : activité récente) ⇒ la 1re photo lue, la marque rangée.
+    const ancienneItem = item(8501, servirAnnonce('s0', [PHOTOS.gris[1]]));
+    ancienneItem.photo.high_resolution.timestamp = sec(MAINTENANT - 9 * 864e5);
+    const lignes = lignesDe({ items: { 111: [ancienneItem, item(9501, lien)] }, suivis });
+    lignes.harvest_111_listings.capturedAt = new Date(MAINTENANT - 60e3).toISOString();
+    const lignes0 = JSON.parse(JSON.stringify(lignes));
+    const f = fond(lignes); sansOnglet(f); espion(f);
+    await tick(f, 3);
+    const lus = lireMarquesDe(f);
+    dit(lus.marques['9501'] === 'k610610', 'S1 · sans onglet vinted.fr et pendant qu’il navigue ailleurs, le vrai background.js lit la marque de la NOUVELLE annonce (k610610)', JSON.stringify(lus.marques) + ' · images : ' + requetesImages.length);
+    dit(requetesImages.length === 1 && requetesImages.every((x) => x.cred === 'omit' && /^https:\/\/images1\.vinted\.net\//.test(x.u)), 'S1 · UNE image (la 1re photo, elle porte la marque), du serveur public des images, sans cookie', JSON.stringify(requetesImages));
+    // S2 · le plan était déjà fait AVANT la nouvelle annonce : le dressing relevé ensuite la fait lire (pas 3 h plus tard).
+    requetesImages.length = 0;
+    const lignes2 = lignesDe({ items: { 111: [ancienneItem] }, suivis: { 8502: suivi('217', 620620) } });
+    lignes2.harvest_111_listings.capturedAt = new Date(MAINTENANT - 20 * 60e3).toISOString();
+    const f2 = fond(lignes2); sansOnglet(f2); espion(f2);
+    await tick(f2, 1);
+    const plan0 = f2.store.vrmMarquesPlan;
+    const lien2 = servirAnnonce('s2', [PHOTOS.couleur[2]].map((p) => app(marquer(p, 620620))));
+    f2.lignes.harvest_111_listings = { capturedAt: new Date().toISOString(), payload: { items: [ancienneItem, item(9502, lien2)] } };
+    f2.lignes.vinted_item_details = Object.assign({}, f2.lignes.vinted_item_details, { 9502: { photos: [lien2[0]] } });
+    if (plan0) plan0.at = Date.now() - 11 * 60e3;   // le plan d'il y a 11 min (le dressing relevé après lui)
+    await tick(f2, 2);
+    dit(!!plan0 && lireMarquesDe(f2).marques['9502'] === 'k620620', 'S2 · plan fait avant la publication ⇒ le dressing RELEVÉ ensuite la fait lire tout de suite (pas au plan suivant, 3 h plus tard)', JSON.stringify({ plan: !!plan0, m: lireMarquesDe(f2).marques }));
+    // S3 · Vinted en pause (429/403) ⇒ aucune image ; le budget de lecture épuisé ⇒ aucune image.
+    requetesImages.length = 0;
+    const f3 = fond(JSON.parse(JSON.stringify(lignes0))); sansOnglet(f3); espion(f3);
+    f3.ctx.pauseVinted = async () => ({ jusqua: Date.now() + 3600e3 });
+    await tick(f3, 2);
+    const f4 = fond(JSON.parse(JSON.stringify(lignes0))); sansOnglet(f4); espion(f4);
+    f4.ctx.compterLecture = async () => ({ ok: false, code: 'plafond' });
+    await tick(f4, 2);
+    dit(requetesImages.length === 0 && !lireMarquesDe(f3).marques['9501'] && !lireMarquesDe(f4).marques['9501'], 'S3 · Vinted en pause, ou le budget de lecture de son compte épuisé ⇒ aucune image téléchargée', JSON.stringify(requetesImages));
+    // S4 · l'app : la marque lue ⇒ c'est l'article du N° 216 ; l'ancienne ENCORE en ligne ⇒ aucun N° sur deux annonces, la rangée dit
+    //      « N° 216 · ancienne en ligne » et la carte « ancienne encore en ligne » part ; l'ancienne supprimée ⇒ 216 sur la nouvelle.
+    const fiches = { 8501: { numero: '216', auto: true, accountId: '111' } };
+    const avantL = passage({ items: [annonceN(8501), annonceN(9501)], fiches, pool, marques: {}, suivis });
+    dit(avantL.etats && avantL.etats['9501'] && avantL.etats['9501'].etat === 'lecture' && !(avantL.fiches[9501] && avantL.fiches[9501].numero), 'S4 · photos pas encore lues ⇒ la rangée dit « Filigrane pas encore lu » (jamais muette), aucun N° neuf', JSON.stringify({ e: avantL.etats, f: avantL.fiches[9501] }));
+    const r = passage({ items: [annonceN(8501), annonceN(9501)], fiches, pool, marques: lus.marques, suivis });
+    dit(r.etats && r.etats['9501'] && r.etats['9501'].etat === 'ancienne' && r.etats['9501'].numero === '216' && r.etats['9501'].ancien === '8501' && !(r.fiches[9501] && r.fiches[9501].numero),
+      'S4 · marque lue, l’ancienne encore en ligne ⇒ « N° 216 · ancienne en ligne » sur la rangée (le N° passe dessus à sa suppression)', JSON.stringify({ e: r.etats, f: r.fiches[9501], err: r.erreur }));
+    const r2 = passage({ items: [annonceN(9501)], fiches: r.fiches, pool: r.pool, marques: lus.marques, suivis });
+    dit(r2.fiches[9501] && r2.fiches[9501].numero === '216' && r2.nouveaux.length === 0, 'S4 · l’ancienne supprimée ⇒ la nouvelle reprend le N° 216 (aucun N° neuf)', JSON.stringify(r2.fiches[9501]));
+    // S5 · publiée SANS filigrane (ses photos d'origine) ⇒ lue en entier sans marque ⇒ un NOUVEL article, son N° neuf.
+    const lien5 = servirAnnonce('s5', [PHOTOS.noir[2]]);
+    const l5 = lignesDe({ items: { 111: [item(9505, lien5)] }, suivis: { 8505: suivi('218', 630630) } });
+    l5.harvest_111_listings.capturedAt = new Date().toISOString();
+    const f5 = fond(l5); sansOnglet(f5);
+    await tick(f5, 2);
+    const l5m = lireMarquesDe(f5);
+    const r5 = passage({ items: [annonceN(9505)], fiches: { 8505: { numero: '218', auto: true, accountId: '111' } }, pool, marques: l5m.marques, sans: l5m.sans, suivis: { 8505: suivi('218', 630630) } });
+    dit(l5m.sans.has('9505') && r5.fiches[9505] && r5.fiches[9505].numero === '281', 'S5 · aucune photo filigranée (lue sans qu’il navigue) ⇒ nouvel article, N° neuf 281 — jamais 218', JSON.stringify({ sans: [...l5m.sans], f: r5.fiches[9505] }));
+  }
 
   // ── A · REPUBLIER AVEC L'EXTENSION ───────────────────────────────────────────
   console.log('— A · republier avec l’extension (requêtes de la page)');

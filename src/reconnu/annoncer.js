@@ -20,7 +20,7 @@ import { tr } from '../i18n/index.js';
 import { ouvrirAtelierVente } from '../atelier/ouvrir.js';
 import { classerReconnue, ajouterHistorique, idEvenement, CLE_HISTORIQUE, CLE_REFUS, CLE_EXPLIQUE } from './regle.js';
 import { agirMaintenant, envoyerGeste } from '../agir/porte.js';
-import { voieCarte, supprimerAncienne, lienAnnonce } from './supprimerAncienne.js';
+import { voieCarte, supprimerAncienne, lienAnnonce, phraseToi } from './supprimerAncienne.js';
 
 const str = (v) => String(v == null ? '' : v).trim();
 const noter = (mot) => { try { const h = document.documentElement; h.setAttribute('data-reconnu-journal', (h.getAttribute('data-reconnu-journal') || '') + mot + ';'); } catch (_) {} };
@@ -36,7 +36,7 @@ export function evenementsDe({ reconnues = [], conflits = [], repub = [], numero
     if (!r || !str(r.id) || !str(r.item) || !str(r.numero)) continue;
     const ancienne = !!str(r.ancien);
     out.push({ id: str(r.id), ...(ancienne && str(r.idReconnu) ? { vus: [str(r.idReconnu)] } : {}), sorte: ancienne ? 'ancienne' : 'repub', numero: str(r.numero), item: str(r.item),
-      de: '', vers: str(r.uid), deNom: '', versNom: nomCompte(r.uid) || '', ancien: str(r.ancien), compteAncien: str(r.uidAncien) || str(r.uid), fiche: '', photo: r.photo || null, titre: str(r.titre).slice(0, 80), at });
+      de: '', vers: str(r.uid), deNom: '', versNom: nomCompte(r.uid) || '', ancien: str(r.ancien), compteAncien: str(r.uidAncien) || str(r.uid), siteAncien: str(r.siteAncien) || 'vinted', fiche: '', photo: r.photo || null, titre: str(r.titre).slice(0, 80), at });
   }
   for (const r of Array.isArray(reconnues) ? reconnues : []) {
     if (!r || r.par !== 'marque' || r.sorte !== 'annonce' || !str(r.numero)) continue;
@@ -64,7 +64,7 @@ export function textesEvenement(e) {
   if (e.sorte === 'aussi') return { t0: tr('rec.aussi', { compte: vers }), t1: tr('rec.numero', { n }), t2: '' };
   if (e.sorte === 'conflit') return { t0: tr('rec.conflit'), t1: tr('rec.numero', { n }), t2: tr('rec.conflitSous') };
   // (20 déc.) Sans l'extension prête pour CE compte : la phrase de Julien (« supprime-la toi-même »), jamais un bouton qui n'agit pas.
-  if (e.sorte === 'ancienne') return { t0: tr('rec.ancienne'), t1: tr('rec.numero', { n }), t2: e.voie === 'toi' ? tr('rec.extPasConnectee') : tr('rec.ancienneSous') };
+  if (e.sorte === 'ancienne') return { t0: tr('rec.ancienne'), t1: tr('rec.numero', { n }), t2: e.voie === 'toi' ? phraseToi(e.siteAncien) : tr('rec.ancienneSous') };
   if (e.sorte === 'repub') return { t0: tr('rec.republiee', { compte: vers }), t1: tr('rec.numero', { n }), t2: '' };
   return { t0: tr('rec.publiee', { compte: vers }), t1: tr('rec.numero', { n }), t2: '' };
 }
@@ -90,22 +90,22 @@ export function montrerReconnus(evts, M = null) {
   const fin = conflit || ancienne ? 'souci' : l.some((e) => e.sorte === 'republiee' || e.sorte === 'repub') ? 'relie' : 'bien';
   const detail = l.map((e0, i) => {
     // (20 déc., repub-reconnu-20dec) La voie de « Supprimer » : la porte `peutAgir` pour le compte de l'ANCIENNE (src/reconnu/supprimerAncienne.js).
-    const e = e0.sorte === 'ancienne' ? { ...e0, voie: voieCarte((() => { try { return agirMaintenant('vinted', e0.compteAncien || e0.vers, 'supprimer'); } catch (_) { return null; } })()) } : e0;
+    const e = e0.sorte === 'ancienne' ? { ...e0, voie: voieCarte((() => { try { return agirMaintenant(e0.siteAncien || 'vinted', e0.compteAncien || e0.vers, 'supprimer', 'file'); } catch (_) { return null; } })(), e0.siteAncien || 'vinted') } : e0;
     const t = textesEvenement(e);
     return {
       cle: e.id, photo: e.photo || '', icone: 'tag', t0: t.t0, t1: t.t1, t2: t.t2,
-      attrs: { 'data-reconnu-ligne': e.sorte, 'data-reconnu-numero': e.numero, 'data-reconnu-item': e.item },
+      attrs: { 'data-reconnu-ligne': e.sorte, 'data-reconnu-numero': e.numero, 'data-reconnu-item': e.item, ...(e.sorte === 'ancienne' ? { 'data-reconnu-voie': e.voie, 'data-reconnu-site': e.siteAncien || 'vinted' } : {}) },
       ouvrir: e.sorte === 'ancienne' || e.sorte === 'repub' ? undefined : () => ouvrirAtelierVente({ articles: true, ficheId: e.fiche }),
       // (16 déc., repub-reconnu) L'ancienne encore en ligne : « Voir l'ancienne » ouvre SON annonce sur Vinted (supprimer reste
       // SON clic, confirmé, §3 — rien n'est supprimé d'ici), puis « Compris ».
       actions: e.sorte === 'ancienne' || e.sorte === 'repub' ? [
         // (20 déc.) Extension prête pour CE compte ⇒ « Supprimer » (SA confirmation « sans retour », puis l'extension) ; sinon
         // « Voir l'ancienne » seul (il la supprime lui-même sur Vinted) — rien ne part.
-        ...(e.sorte === 'ancienne' && e.voie === 'agir' && lienAnnonce(e.ancien) ? [{ forme: 'touche', libelle: tr('rec.supprimer'), faire: () => { noter('supprimer');
-          appM(M).then((A) => supprimerAncienne({ ancien: e.ancien, uid: e.compteAncien || e.vers, numero: e.numero, titre: e.titre, nomCompte: e.versNom },
+        ...(e.sorte === 'ancienne' && e.voie === 'agir' && lienAnnonce(e.ancien, e.siteAncien) ? [{ forme: 'touche', libelle: tr('rec.supprimer'), faire: () => { noter('supprimer');
+          appM(M).then((A) => supprimerAncienne({ ancien: e.ancien, uid: e.compteAncien || e.vers, numero: e.numero, titre: e.titre, nomCompte: e.versNom, site: e.siteAncien || 'vinted' },
             { agir: agirMaintenant, envoyer: envoyerGeste, confirmer: A.askConfirm, load: A.load, save: A.save, dire: (x) => { try { A.toast(x); } catch (_) {} } })).then((r) => noter(r && r.fait ? 'supprime' : 'pas-supprime'), () => noter('pas-supprime')); },
           attrs: { 'data-reconnu-supprimer': e.ancien } }] : []),
-        ...(e.sorte === 'ancienne' && e.voie !== 'agir' && lienAnnonce(e.ancien) ? [{ forme: 'touche', libelle: tr('rec.voirAncienne'), faire: () => { try { window.open(lienAnnonce(e.ancien), '_blank', 'noopener'); } catch (_) {} noter('ancienne'); }, attrs: { 'data-reconnu-ancienne': e.ancien, 'data-reconnu-toi': '' } }] : []),
+        ...(e.sorte === 'ancienne' && e.voie !== 'agir' && lienAnnonce(e.ancien, e.siteAncien) ? [{ forme: 'touche', libelle: tr('rec.voirAncienne'), faire: () => { try { window.open(lienAnnonce(e.ancien, e.siteAncien), '_blank', 'noopener'); } catch (_) {} noter('ancienne'); }, attrs: { 'data-reconnu-ancienne': e.ancien, 'data-reconnu-toi': '' } }] : []),
         ...(i === l.length - 1 ? [{ forme: 'plein', libelle: tr('rec.compris'), faire: () => noter('compris'), attrs: { 'data-reconnu-compris': '' } }] : []),
       ] : [
         { forme: 'touche', libelle: tr('rec.voir'), faire: () => ouvrirAtelierVente({ articles: true, ficheId: e.fiche }), attrs: { 'data-reconnu-voir': '' } },

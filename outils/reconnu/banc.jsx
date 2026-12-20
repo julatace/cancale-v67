@@ -13,6 +13,9 @@ import { poserIcone } from '../../src/natif/index.js';
 import { Ile } from '../../src/natif/Ile.jsx';
 import { annoncerReconnus } from '../../src/reconnu/annoncer.js';
 import { EVT_ATELIER_VENTE } from '../../src/atelier/ouvrir.js';
+import '../../src/natif/jetons.css';
+import '../../src/natif/ecrans/annonces.css';
+import '../../src/natif/v4-annonces.css';   // (20 déc.) les rangées de ?rangees=1
 
 ajouterSourceApp(frNatif); ajouterSourceApp(frATV); ajouterSourceApp(frAP);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
@@ -29,12 +32,29 @@ window.__ecrits = [];
 const M = {
   load: (k, d) => (k in window.__store ? JSON.parse(JSON.stringify(window.__store[k])) : d),
   save: (k, v) => { window.__store[k] = JSON.parse(JSON.stringify(v)); window.__ecrits.push(k); },
+  // (20 déc.) « Supprimer » l'ancienne : SA confirmation (le banc dit oui et la note), le toast noté.
+  askConfirm: async (o) => { (window.__confirmations = window.__confirmations || []).push(o); return window.__confirmeNon ? false : true; },
+  toast: (t) => { (window.__toasts = window.__toasts || []).push(String(t)); },
 };
 window.__ouvertures = [];
 window.addEventListener(EVT_ATELIER_VENTE, (e) => window.__ouvertures.push(e.detail));
 window.__annoncer = (args) => annoncerReconnus({ ...args, M, cle: (v) => String(v == null ? '' : v).trim().toUpperCase() }).then((l) => l.length);
 
+// (20 déc., repub-reconnu-20dec) ?rangees=1 : les VRAIES rangées de la liste Annonces (RangeeArticle v4) dans les états que la
+// numérotation publie (src/filigraneAttente.js) — la nouvelle annonce n'est jamais muette.
+const RANGEES = P.get('rangees') === '1';
+const AR = (id, o) => ({ cle: 'vinted#' + id, numero: '', titre: 'Nike Shox TL Hyper Royal Blue', taille: '42', photo: window.__photo, sites: ['vinted'], annonces: [{ site: 'vinted', id: String(id) }], etat: 'enligne', prix: 105, favoris: 0, depuis: Date.now() - 3600e3, ...o });
+function Rangees() {
+  const [R, setR] = React.useState(null);
+  React.useEffect(() => { import('../../src/natif/ecrans/AnnoncesCartes.jsx').then((m) => setR(() => m.RangeeArticle)); }, []);
+  if (!R) return null;
+  const etats = { 9501: { etat: 'lecture' }, 9502: { etat: 'ancienne', numero: '216', ancien: '8501' } };
+  const l = [AR(9501, { filigrane: etats[9501] }), AR(9502, { filigrane: etats[9502], titre: 'Nike Air Max 90 blanche' }), AR(9503, { numPasSu: true, titre: 'Adidas Samba OG' }), AR(9504, { numero: '215', titre: 'New Balance 550', depuis: Date.now() - 3 * 864e5 })];
+  const euros = (x) => (x == null ? '' : String(x).replace('.', ',') + ' €');
+  return <div className="n-v4" data-banc-rangees="" style={{ padding: '72px 0 0' }}>{l.map((a) => <R key={a.cle} a={a} v4 onOuvrir={() => {}} euros={euros} depuisTexte={() => '3 j'} nomSite={() => 'Vinted'} attrs={{ 'data-banc-rangee': a.cle }}/>)}</div>;
+}
 function Ecran() {
+  if (RANGEES) return <Rangees/>;
   return (
     <main style={{ padding: '72px 16px 16px', color: 'var(--n-encre)', fontFamily: 'system-ui' }}>
       <h1 data-banc-titre="" style={{ margin: '0 0 12px', fontSize: 34 }}>Annonces</h1>
