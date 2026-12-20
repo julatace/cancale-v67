@@ -254,8 +254,9 @@ const stock = (init = {}) => { const m = new Map(Object.entries(init)); const ec
     const offresSrc = lire('api/_lib/plan-offres.js');
     const cts = (nom) => { const m = new RegExp(`export const ${nom} = \\{ centimes: (\\w+)`).exec(compte); if (!m) return null; if (/^\\d+$/.test(m[1])) return Number(m[1]); const v = new RegExp(`export const ${m[1]} = (\\d+)`).exec(offresSrc); return v ? Number(v[1]) : null; };
     const enCts = (p) => Math.round(Number(String(p).replace(',', '.')) * 100);
-    dit(enCts(reg.PRIX_MOIS) === cts('PRIX_CGV') && cts('PRIX_CGV') === 2000, 'T1 Solo sur /tarifs = le prix du serveur (20,00 €, 19 déc.)', { page: reg.PRIX_MOIS, serveur: cts('PRIX_CGV') });
-    dit(enCts(reg.PRIX_PRO_MOIS) === cts('PRIX_PRO_CGV') && cts('PRIX_PRO_CGV') === 2500, 'T2 Pro sur /tarifs = le prix du serveur (25,00 €, 19 déc.)', { page: reg.PRIX_PRO_MOIS, serveur: cts('PRIX_PRO_CGV') });
+    dit(enCts(reg.PRIX_MOIS) === cts('PRIX_CGV') && cts('PRIX_CGV') === 1500, 'T1 Une plateforme sur /tarifs = le prix du serveur (15,00 €, 20 déc.)', { page: reg.PRIX_MOIS, serveur: cts('PRIX_CGV') });
+    dit(enCts(reg.PRIX_PRO_MOIS) === cts('PRIX_PRO_CGV') && cts('PRIX_PRO_CGV') === 2000, 'T2 Toutes les plateformes sur /tarifs = le prix du serveur (20,00 €, 20 déc.)', { page: reg.PRIX_PRO_MOIS, serveur: cts('PRIX_PRO_CGV') });
+    dit(enCts(reg.PRIX_EXTENSION_MOIS) === cts('PRIX_EXTENSION_CGV') && cts('PRIX_EXTENSION_CGV') === 1000, 'T2e Extension sur /tarifs = le prix du serveur (10,00 €, 20 déc.)', { page: reg.PRIX_EXTENSION_MOIS, serveur: cts('PRIX_EXTENSION_CGV') });
     const cgv = lire('public/legal/cgv.html');
     dit(cgv.includes(`${reg.PRIX_MOIS} € par mois`) && cgv.includes(`${reg.PRIX_PRO_MOIS} € par mois`) && cgv.includes(`essai gratuit de ${reg.ESSAI_JOURS} jours`), 'T3 les CGV disent les mêmes prix et le même essai');
     const tf = sansCommentaires(lire('src/tarifs/Tarifs.jsx'));

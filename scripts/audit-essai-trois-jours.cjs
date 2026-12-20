@@ -103,8 +103,8 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   const durees = [...cgv.matchAll(/essai gratuit de (\d+) jours/gi)].map((m) => m[1]);
   const vers = (/CGV_VERSION\s*=\s*'(\d{4}-\d{2}-\d{2})'/.exec(cpt) || [])[1];
   dit(durees.length >= 3 && durees.every((d) => d === '3') && /À l’issue des 3 jours/.test(cgv), 'C1 les CGV : « essai gratuit de 3 jours » partout', durees.join(','));
-  dit(vers >= '2026-12-15' && /Dernière mise à jour : (15|19) décembre 2026/.test(cgv) && /2026-(\d\d)-(\d\d)/.test(vers) && cgv.includes(`Dernière mise à jour : ${Number(vers.slice(8))} décembre 2026`), 'C2 CGV datées = CGV_VERSION, au plus tôt le 15 décembre (19 déc. : offres 20/25)', vers);
-  dit(/essai déjà commencé garde la durée et la date de fin annoncées/.test(cgv), 'C3 les CGV disent qu’un essai déjà commencé garde sa fin');
+  dit(vers >= '2026-12-15' && /Dernière mise à jour : (15|19|20) décembre 2026/.test(cgv) && /2026-(\d\d)-(\d\d)/.test(vers) && cgv.includes(`Dernière mise à jour : ${Number(vers.slice(8))} décembre 2026`), 'C2 CGV datées = CGV_VERSION, au plus tôt le 15 décembre (20 déc. : offres 10/15/20)', vers);
+  dit(/essai déjà commencé(?: avant le \d+ décembre 2026)? garde la durée et la date de fin annoncées/.test(cgv), 'C3 les CGV disent qu’un essai déjà commencé garde sa fin');
 
   // ── E : un essai en cours n'est jamais raccourci ──────────────────────────
   const ecrit = [];

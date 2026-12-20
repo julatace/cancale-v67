@@ -349,7 +349,7 @@ async function lirePrixPro() {
 async function offrePro() {
   if (!stripePret()) return { ouvert: false, raison: 'stripe', texte: null };
   const p = await lirePrixPro();
-  // Sans `STRIPE_PRIX_PRO` : le prix `vrm_pro_mensuel` pas encore créé ⇒ « sans-prix-stripe » (le geste de Julien) ;
+  // Sans `STRIPE_PRIX_PRO` : le prix `vrm_toutes_mensuel` pas encore créé ⇒ « sans-prix-stripe » (le geste de Julien) ;
   // avec : l'identifiant posé est introuvable ou archivé ⇒ « prix-illisible ».
   if (!p) return { ouvert: false, raison: String(process.env.STRIPE_PRIX_PRO || '').trim() ? 'prix-illisible' : 'sans-prix-stripe', texte: null };
   if (!prixProConforme(p)) return { ouvert: false, raison: 'prix-different', texte: null, texteStripe: prixTexte(p) };
@@ -861,7 +861,7 @@ async function abonnement(req, res) {
   const lu = sub ? planDeLAbonnement(sub, optsPlan()) : null;
   // (20 déc., offres 10/15/20) LE PLAN EFFECTIF : abonnement vivant ⇒ son prix Stripe ; sinon l'essai sans carte en
   // cours ; sinon Gratuit (seulement quand l'abonnement est obligatoire — `vrm_acces`). Tout lu ICI, jamais du navigateur.
-  const ps = await planServeur(u.id, { proprietaire: acc.proprietaire, obligatoire: acc.obligatoire, planStripe: lu ? lu.plan : undefined });
+  const ps = await planServeur(u.id, { proprietaire: acc.proprietaire, obligatoire: acc.obligatoire, planStripe: lu ? lu.plan : undefined, ligne });
   const plan = acc.proprietaire ? PLAN_PRO : ps.plan;
   const quotas = await quotasDe(u.id, plan);
   const lancement = stripePret() ? await placesLancement(stripeApi) : null;

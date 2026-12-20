@@ -20,7 +20,7 @@ export const CGV_ATTENDU = [
   { cle: 'extension', motif: motifPrix(PRIX_EXTENSION_MOIS), dit: `le prix Extension (${PRIX_EXTENSION_MOIS} €)` },
   { cle: 'solo', motif: motifPrix(PRIX_MOIS), dit: `le prix Une plateforme (${PRIX_MOIS} €)` },
   { cle: 'pro', motif: motifPrix(PRIX_PRO_MOIS), dit: `le prix Toutes les plateformes (${PRIX_PRO_MOIS} €)` },
-  { cle: 'gratuit', motif: /gratuit/i, dit: 'l’offre Gratuit et ses quotas' },
+  { cle: 'gratuit', motif: /offre Gratuit/, dit: 'l’offre Gratuit et ses quotas' },
   { cle: 'parrainage', motif: /parrain/i, dit: 'le parrainage' },
   { cle: 'retractation', motif: /r[ée]tractation/i, dit: 'la rétractation' },
   { cle: 'essai', motif: /essai gratuit/i, dit: 'l’essai gratuit' },
