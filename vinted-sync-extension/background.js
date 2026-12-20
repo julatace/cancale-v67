@@ -28740,7 +28740,7 @@ function execPermis(methode, endpoint) {
 }
 async function gardeStricte(uid, acc, opts = {}) {
   // (12 déc., lot abonnement) abonnement fini ⇒ aucune action, même un clic (§3 « Sans abonnement ») ; une LECTURE passe
-  // (ce sont SES données, la base les lui laisse lire, migration 027). « Pas su » ne coupe jamais (abonnementCoupeExt).
+  // (ce sont SES données, la base les lui laisse lire, migration 027).
   // (5.734) Le SERVEUR décide chaque geste (`permisGeste`) : son clic ici, une série (`opts.sorte`) dans `porteDiscretion`.
   if (!opts.lecture && !opts.sorte) { const pm = await permisGeste('clic', 'vinted', {}); if (!pm.ok) return refusPermis(pm); }
   // (5.366) Vinted a demandé une vérification anti-robot sur CE compte : plus rien ne part,
@@ -43677,40 +43677,21 @@ async function retraitsPourPanneau() {
   return { lu: tab.lu, lignes: tab.lignes.slice(0, 60), n: tab.lignes.length, enRetard: tab.enRetard, attente: tab.attente, reglage: Object.assign(rpReglageDe(m[RP_REGLAGE_CLE]), { vinted: true, ebay }) };
 }
 // Renvoie null si l'action peut partir, sinon l'objet d'erreur à renvoyer tel quel.
-// ══ 5.635.0 (12 déc., lot abonnement) : ABONNEMENT FINI ⇒ AUCUNE ACTION (automatique ou clic), LES LECTURES PASSENT ═══════════════════════════════
-// Mesuré au code : la base laisse LIRE un vendeur dont l'abonnement a pris fin (027, l'aperçu) — le moteur des offres,
-// les baisses par règle, les favoris, les bordereaux de la visite lisaient donc toujours SES réglages et agissaient
-// chez Vinted en son nom, sans abonnement (CLAUDE.md §3 « Sans abonnement » : aucune action). La règle n'est PAS
-// recopiée ici : c'est la base qui la dit (`rpc/vrm_acces`, la même que la porte de l'app et RLS). Coupé = la base
-// répond `acces: false` hors propriétaire ; « pas su » (pas de session, base muette, autre forme) NE COUPE PAS
-// (comme `accesVendeur` du serveur : couper un vendeur qui paie parce que la base a hoqueté lui ferait rater une vente).
-// Une lecture par compte VRM toutes les 10 min au plus (coupé : 15 min), gardée dans `chrome.storage.local` (§4.9).
-const ABO_COUPE_CLE = 'vrmAboCoupe';
-const ABO_COUPE_TTL_OUI_MS = 15 * 60000, ABO_COUPE_TTL_NON_MS = 10 * 60000, ABO_COUPE_GARDE_MS = 3600000;
-const PHRASE_ABO_COUPE = 'Ton abonnement VRM a pris fin : VRM n’agit plus sur tes comptes. Rien n’est parti. Reprends l’abonnement dans VRM (Paramètres → Abonnement) pour que tout reparte.';
-async function abonnementCoupeExt() {
+// ══ 5.635.0 (12 déc., lot abonnement) → 5.734.0 (20 déc.) : LA BASE, EN SECOURS DU PERMIS ════════════════════════════
+// Le 12 déc., la base (`rpc/vrm_acces`) coupait seule un abonnement fini. Depuis les offres du 20 déc., un compte sans
+// abonnement est au Gratuit (quotas) : c'est le SERVEUR qui décide chaque geste (`permisGeste` ci-dessous). La base ne
+// sert plus qu'en secours, quand le serveur ne répond pas : abonnement pas encore exigé ou propriétaire ⇒ rien n'est
+// limité ; sinon rien ne part. `null` = pas su. Lue au nom du compte VRM connecté, jamais gardée.
+async function accesBaseExt(s) {
   try {
-    const s = await authToken();
-    if (!s || !s.user_id || !s.access_token) return false;
-    const owner = String(s.user_id);
-    let lu = null;
-    try { lu = (await chrome.storage.local.get(ABO_COUPE_CLE))[ABO_COUPE_CLE] || null; } catch (_) { lu = null; }
-    const connu = lu && lu.owner === owner && typeof lu.v === 'boolean' ? lu : null;
-    if (connu && Date.now() - Number(connu.at || 0) < (connu.v ? ABO_COUPE_TTL_OUI_MS : ABO_COUPE_TTL_NON_MS)) return connu.v;
-    // Pas su ⇒ la dernière réponse de la base si elle a moins d'une heure, sinon « pas coupé ».
-    const repli = () => !!(connu && connu.v === true && Date.now() - Number(connu.at || 0) < ABO_COUPE_GARDE_MS);
-    let j = null;
-    try {
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/vrm_acces`, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' }, body: '{}', signal: signalDelai(SB_DELAI_LECTURE_MS) });
-      if (!r || !r.ok) return repli();
-      j = await r.json();
-    } catch (_) { return repli(); }
-    if (!j || typeof j !== 'object' || typeof j.acces !== 'boolean') return repli();
-    const v = j.acces === false && j.proprietaire !== true;
-    if (String((await loadSession())?.user_id || '') !== owner) return false;   // le compte VRM a changé pendant la lecture
-    try { await chrome.storage.local.set({ [ABO_COUPE_CLE]: { owner, v, at: Date.now() } }); } catch (_) {}
-    return v;
-  } catch (_) { return false; }
+    if (!s || !s.access_token) return null;
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/vrm_acces`, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' }, body: '{}', signal: signalDelai(SB_DELAI_LECTURE_MS) });
+    if (!r || !r.ok) return null;
+    const j = await r.json();
+    if (!j || typeof j !== 'object' || typeof j.obligatoire !== 'boolean') return null;
+    if (String((await loadSession())?.user_id || '') !== String(s.user_id || '')) return null;   // le compte VRM a changé pendant la lecture
+    return { obligatoire: j.obligatoire, proprietaire: j.proprietaire === true };
+  } catch (_) { return null; }
 }
 // ══ 5.734.0 (20 déc., offres 10/15/20) : LE SERVEUR DÉCIDE CHAQUE GESTE (`permisGeste`) ═══════════════════════════════
 // Julien : « le gratuit c'est bien (quotas) ; 10 € juste l'extension ; 15 € une plateforme ; 20 € toutes » et « les portes
@@ -43719,10 +43700,11 @@ async function abonnementCoupeExt() {
 // Gratuit (5 republications / mois, 10 messages aux favoris / semaine, 5 achats reliés / mois) et dit oui ou non, avec
 // la raison. Un abonnement qui prend fin coupe donc le geste suivant, à l'instant. Rien n'est décidé ici.
 // `verifier` (les moteurs qui regardent seulement s'ils pourraient agir) : la même réponse, rien n'est décompté, gardée
-// 60 s. Le serveur muet : la dernière réponse d'une OFFRE PAYANTE de moins d'une heure vaut (on ne coupe pas un abonné
-// sur un hoquet) ; sinon rien ne part (un quota sans compteur ne vaut rien).
+// 60 s. Le serveur muet : la DERNIÈRE réponse du serveur pour CETTE plateforme, si elle disait oui pour une offre payante
+// il y a moins de 15 min, vaut (on ne coupe pas un abonné sur un hoquet) ; sinon rien ne part (un quota sans compteur ne
+// vaut rien, une fin d'abonnement dite par le serveur tient).
 const PERMIS_CLE = 'vrmPermisGeste';
-const PERMIS_VERIF_TTL_MS = 60000, PERMIS_REPLI_MS = 3600000;
+const PERMIS_VERIF_TTL_MS = 60000, PERMIS_REPLI_MS = 15 * 60000;
 const SITES_PERMIS = { vinted: 'vinted', lbc: 'leboncoin', vc: 'vestiaire', leboncoin: 'leboncoin', vestiaire: 'vestiaire', ebay: 'ebay' };
 const PHRASES_PERMIS = {
   plateforme: 'Cette plateforme n’est pas dans ton offre VRM : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).',
@@ -43749,14 +43731,17 @@ async function permisGeste(sorte, site, opts = {}) {
   } catch (_) { r = null; }
   const net = r && typeof r === 'object' && typeof r.ok === 'boolean' && (code === 200 || code === 403 || code === 429);
   if (!net) {
-    // Serveur muet : seule une réponse PAYANTE récente (offre ≠ gratuit) laisse passer.
-    const der = Object.values(memo).filter((x) => x && x.owner === owner && x.r && x.r.ok === true && x.r.plan !== 'gratuit').sort((a, b) => Number(b.at) - Number(a.at))[0];
-    if (der && Date.now() - Number(der.at || 0) < PERMIS_REPLI_MS) return { ok: true, plan: der.r.plan, repli: true };
+    // Serveur muet : la dernière réponse pour CETTE plateforme (oui ou non) ; seul un oui PAYANT récent laisse passer.
+    const der = Object.values(memo).filter((x) => x && x.owner === owner && x.pf === pf && x.r).sort((a, b) => Number(b.at) - Number(a.at))[0];
+    if (der && der.r.ok === true && der.r.plan !== 'gratuit' && Date.now() - Number(der.at || 0) < PERMIS_REPLI_MS) return { ok: true, plan: der.r.plan || null, repli: true };
+    // Sinon la base (autre hôte) : abonnement pas encore exigé, ou propriétaire de l'installation ⇒ rien n'est limité.
+    const base = await accesBaseExt(s);
+    if (base && (base.obligatoire === false || base.proprietaire === true)) return { ok: true, plan: null, repli: 'base' };
     return { ok: false, raison: 'pas-su', error: (r && r.message) || PHRASES_PERMIS['pas-su'] };
   }
   const out = r.ok ? { ok: true, plan: r.plan || null, quota: r.quota || null } : { ok: false, plan: r.plan || null, raison: r.raison || 'plan', quota: r.quota || null, error: r.message || PHRASES_PERMIS[r.raison] || PHRASES_PERMIS.plan };
   if (String((await loadSession())?.user_id || '') !== owner) return { ok: false, raison: 'pas-su', error: PHRASES_PERMIS['pas-su'] };   // le compte VRM a changé pendant la demande
-  memo[k] = { owner, at: Date.now(), r: out };
+  memo[k] = { owner, pf, at: Date.now(), r: out };
   for (const [kk, v] of Object.entries(memo)) if (!v || Date.now() - Number(v.at || 0) > PERMIS_REPLI_MS) delete memo[kk];
   try { await chrome.storage.local.set({ [PERMIS_CLE]: memo }); } catch (_) {}
   return out;

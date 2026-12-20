@@ -1,17 +1,19 @@
 // ═════════════════════════════════════════════════════════════════════════════
-//  ABONNEMENT FINI ⇒ L'EXTENSION N'AGIT PLUS (12 déc. 2026, lot abonnement)
-//  Exécute le VRAI vinted-sync-extension/background.js (scripts/_fond-vm.cjs) ; la base répond à `rpc/vrm_acces`
-//  comme la vraie (migration 027 : `{ obligatoire, proprietaire, acces, lecture }`).
-//  La règle (CLAUDE.md §3 « Sans abonnement » : aucune action, aucune écriture ; src/abonnement/apercu.js : tout clic est
-//  arrêté) — dans l'extension :
-//    A1 abonnement fini : un geste AUTOMATIQUE (offre, favori, baisse, republication programmée) est refusé, raison dite ;
-//    A2 abonnement fini : un geste de SON clic (republier une annonce, une réponse, un favori Vestiaire `manuel`) aussi ;
-//    A3 abonnement fini : une LECTURE passe (ses données ; la base les lui laisse lire) ;
-//    A4 abonnement en cours, ou propriétaire de l'installation : rien n'est refusé pour l'abonnement ;
-//    A5 « pas su » (base muette, autre forme, pas de session VRM) : rien n'est refusé — sauf une réponse « fini » de la
-//       base de moins d'une heure, qui tient ;
-//    A6 une lecture de la base par 10 min au plus (pas une par geste), et jamais la réponse d'un AUTRE compte VRM.
-//  `--src <background.js>` : une autre copie. `--prouve` : origin/main et 4 mutations doivent être ROUGES.
+//  L'OFFRE DÉCIDE CE QUE L'EXTENSION FAIT (12 déc. 2026, lot abonnement ; refait le 20 déc., offres 10/15/20)
+//  Exécute le VRAI vinted-sync-extension/background.js (scripts/_fond-vm.cjs). Depuis le 20 déc. (CLAUDE.md §3
+//  « Offres ») le SERVEUR décide chaque geste (`/api/compte?mode=permis`, `permisGeste`) : offre, plateforme, quotas
+//  du Gratuit ; une fin d'abonnement coupe le geste suivant. La base (`rpc/vrm_acces`) ne sert qu'en secours.
+//    A1 refusé par le serveur : un geste AUTOMATIQUE (offre, favori, baisse, republication programmée) est refusé,
+//       la raison dite, rien ne part chez Vinted ;
+//    A2 refusé par le serveur : un geste de SON clic (republier une annonce, une réponse, un favori Vestiaire) aussi ;
+//    A3 une LECTURE ne demande rien au serveur et passe ;
+//    A4 abonné, ou propriétaire de l'installation : rien n'est refusé ;
+//    A5 serveur muet : la dernière réponse de CETTE plateforme (un oui payant de moins de 15 min) vaut, un non récent
+//       tient ; sinon la base dit « pas exigé » ou « propriétaire » ⇒ passe ; sinon rien ne part (un quota sans
+//       compteur ne vaut rien) ; jamais la réponse d'un AUTRE compte VRM ; sans session VRM, rien ne part ;
+//    A6 une VÉRIFICATION (`sansPrendre`) est gardée 60 s (une demande, pas une par regard) ; un geste qui part demande
+//       à chaque fois, avec sa clé.
+//  `--src <background.js>` : une autre copie. `--prouve` : origin/main et 7 mutations doivent être ROUGES.
 //  Aucune donnée réelle : tout est inventé.
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -27,10 +29,13 @@ if (process.argv.includes('--prouve')) {
   const muter = (nom, de, vers) => { const t = vrai.replace(de, vers); if (t === vrai) { console.log(`❌ la mutation « ${nom} » ne trouve pas son texte`); process.exit(1); } return ecrire(nom, t); };
   const cas = [
     ['origin/main', ecrire('main', cp.execSync(`git -C "${ici}" show origin/main:vinted-sync-extension/background.js`, { encoding: 'utf8', maxBuffer: 64 << 20 }))],
-    ['« pas su » coupe', muter('passu', 'const repli = () => !!(connu && connu.v === true && Date.now() - Number(connu.at || 0) < ABO_COUPE_GARDE_MS);', 'const repli = () => true;')],
-    ['clic épargné (gardeStricte sans porte)', muter('clic', "if (!opts.lecture && await abonnementCoupeExt()) return { ok: false, code: 'abonnement', error: PHRASE_ABO_COUPE };", '')],
-    ['lecture coupée aussi', muter('lecture', "if (!opts.lecture && await abonnementCoupeExt())", 'if (await abonnementCoupeExt())')],
-    ['sans cache (une lecture par geste)', muter('cache', 'if (connu && Date.now() - Number(connu.at || 0) < (connu.v ? ABO_COUPE_TTL_OUI_MS : ABO_COUPE_TTL_NON_MS)) return connu.v;', '')],
+    ['« pas su » passe', muter('passu', "    return { ok: false, raison: 'pas-su', error: (r && r.message) || PHRASES_PERMIS['pas-su'] };\n  }", "    return { ok: true, plan: null };\n  }")],
+    ['clic épargné (gardeStricte sans permis)', muter('clic', "if (!opts.lecture && !opts.sorte) { const pm = await permisGeste('clic', 'vinted', {}); if (!pm.ok) return refusPermis(pm); }", '')],
+    ['lecture demandée aussi', muter('lecture', "if (!opts.lecture && !opts.sorte) { const pm", "if (!opts.sorte) { const pm")],
+    ['sans mémoire des vérifications', muter('cache', 'if (opts.verifier && vu && Date.now() - Number(vu.at || 0) < PERMIS_VERIF_TTL_MS) return vu.r;', '')],
+    ['secours de toute plateforme', muter('pf', 'x.owner === owner && x.pf === pf && x.r', 'x.owner === owner && x.r')],
+    ['secours sur le dernier oui (un non récent oublié)', muter('dernier', 'x.owner === owner && x.pf === pf && x.r)', 'x.owner === owner && x.pf === pf && x.r && x.r.ok)')],
+    ['base muette ⇒ passe', muter('base', "if (base && (base.obligatoire === false || base.proprietaire === true))", "if (!base || base.obligatoire === false || base.proprietaire === true)")],
   ];
   let bon = true;
   for (const [nom, f] of cas) {
@@ -47,11 +52,18 @@ let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log(`${c ? '✅' : '❌'} ${m}${!c && d ? ' — ' + d : ''}`); };
 const ACC = { vinted_user_id: '111', login: 'compte_banc', domain: 'www.vinted.fr', access_token: 'jeton' };
 
-// Un fond neuf ; `base(n)` = la réponse de `rpc/vrm_acces` au n-ième appel ({status, body}).
-function fond(base, store = {}) {
-  const f = faireFond({ src: cheminSource(), store });
+// Un fond neuf. `perm(n, corps)` = la réponse du serveur au n-ième permis ({status, body} | 'jette' | null = muet 502) ;
+// `base(n)` = la réponse de `rpc/vrm_acces` (secours).
+function fond(perm, base = BASE_EXIGEE, store = {}) {
+  const f = faireFond({ src: cheminSource(), store, vrm: async (e) => {
+    if (e.mode !== 'permis') return null;
+    f.permis.push(e.corps || {});
+    const r = perm(f.permis.length, e.corps || {});
+    if (r === 'jette') return { reseau: true };
+    return r || { status: 502, body: '<html>502</html>' };
+  } });
   const fetch0 = f.ctx.fetch;
-  f.rpc = 0;
+  f.permis = []; f.rpc = 0;
   f.ctx.fetch = async (url, opts = {}) => {
     if (/\/rest\/v1\/rpc\/vrm_acces(\?|$)/.test(String(url))) {
       f.rpc++;
@@ -64,14 +76,20 @@ function fond(base, store = {}) {
   };
   return f;
 }
-const FINI = () => ({ status: 200, body: { obligatoire: true, proprietaire: false, acces: false, lecture: true } });
-const ACTIF = () => ({ status: 200, body: { obligatoire: true, proprietaire: false, acces: true, lecture: true } });
-const PROPRIO = () => ({ status: 200, body: { obligatoire: true, proprietaire: true, acces: false, lecture: true } });
-const MUET = () => ({ status: 522, body: '<html>522</html>' });
-const FORME = () => ({ status: 200, body: { autre: 'forme' } });
-const coupe = (r) => !!(r && r.ok === false && (r.code === 'abonnement' || r.quoi === 'abonnement'));
-const raisonDite = (r) => coupe(r) && /abonnement/i.test(String(r.error || '')) && /Rien n’est parti/.test(String(r.error || ''));
+const NON = () => ({ status: 403, body: { ok: false, plan: 'gratuit', raison: 'plan', message: 'Ce geste fait partie des offres payantes : rien n’est parti. L’offre Extension (10 €) l’ouvre sans limite.' } });
+const OUI = () => ({ status: 200, body: { ok: true, plan: 'pro', quota: null } });
+const PROPRIO_OUI = () => ({ status: 200, body: { ok: true, plan: 'pro', quota: null } });
+const MUET = () => null;
+const BASE_EXIGEE = () => ({ status: 200, body: { obligatoire: true, proprietaire: false, acces: false, lecture: true } });
+const BASE_LIBRE = () => ({ status: 200, body: { obligatoire: false, proprietaire: false, acces: false, lecture: true } });
+const BASE_PROPRIO = () => ({ status: 200, body: { obligatoire: true, proprietaire: true, acces: false, lecture: true } });
+const BASE_MUETTE = () => ({ status: 522, body: '<html>522</html>' });
+const REFUS = /^(plan|quota|plateforme|pas-su)$/;
+const coupe = (r) => !!(r && r.ok === false && r.quoi === 'offre' && REFUS.test(String(r.raison || '')));
+const raisonDite = (r) => coupe(r) && /rien n’est parti/.test(String(r.error || ''));
 const appelle = async (f, nom, ...a) => { try { return await f.ctx[nom](...a); } catch (e) { return { exception: String(e && e.message || e) }; } };
+const memo = (entrees) => ({ vrmPermisGeste: Object.fromEntries(entrees.map((e, i) => [`${e.owner || 'owner-banc'}|${e.sorte || 'offre'}|${e.pf}#${i}`, { owner: e.owner || 'owner-banc', pf: e.pf, at: Date.now() - e.il, r: e.r }])) });
+const PAYE = { ok: true, plan: 'solo', quota: null };
 
 // Les gestes jugés : [nom, sorte (auto | clic | lecture), appel]
 const GESTES = [
@@ -87,42 +105,47 @@ const GESTES = [
 ];
 
 (async () => {
-  console.log('── A1-A3 · abonnement fini');
+  console.log('── A1-A3 · refusé par le serveur');
   for (const [nom, sorte, g] of GESTES) {
-    const f = fond(FINI); const r = await g(f);
-    if (sorte === 'lecture') dit(!coupe(r) && f.rpc === 0, `A3 fini · ${nom} : PASSE (une lecture ne demande pas l’abonnement)`, JSON.stringify(r) + ` · rpc=${f.rpc}`);
-    else dit(raisonDite(r), `${sorte === 'auto' ? 'A1' : 'A2'} fini · ${nom} : REFUSÉ, la raison dite`, JSON.stringify(r));
+    const f = fond(NON); const r = await g(f);
+    if (sorte === 'lecture') dit(!coupe(r) && f.permis.length === 0, `A3 · ${nom} : PASSE, sans rien demander au serveur`, JSON.stringify(r) + ` · permis=${f.permis.length}`);
+    else dit(raisonDite(r) && f.permis.length >= 1, `${sorte === 'auto' ? 'A1' : 'A2'} refusé · ${nom} : REFUSÉ, la raison dite`, JSON.stringify(r));
     if (sorte !== 'lecture') dit(!f.j.vinted.some((x) => x.methode !== 'GET'), `   … et rien n’est parti chez Vinted`, JSON.stringify(f.j.vinted));
   }
-  console.log('\n── A4 · abonnement en cours, propriétaire');
-  for (const [etat, base] of [['en cours', ACTIF], ['propriétaire', PROPRIO]]) {
-    for (const [nom, , g] of GESTES) { const f = fond(base); const r = await g(f); dit(!coupe(r), `A4 ${etat} · ${nom} : pas refusé pour l’abonnement`, JSON.stringify(r)); }
-  }
-  console.log('\n── A5 · « pas su » ne coupe jamais');
-  for (const [etat, base] of [['base muette (522)', MUET], ['réseau coupé', () => 'jette'], ['autre forme', FORME]]) {
-    const f = fond(base); const r = await GESTES[0][2](f); dit(!coupe(r) && f.rpc >= 1, `A5 ${etat} : l’offre n’est PAS refusée pour l’abonnement`, JSON.stringify(r) + ` · rpc=${f.rpc}`);
-  }
   {
-    const f = fond(FINI, { __sansSession: true }); const r = await GESTES[0][2](f);
-    dit(!coupe(r) && f.rpc === 0, 'A5 sans session VRM : pas refusé pour l’abonnement, aucune lecture de la base', JSON.stringify(r) + ` · rpc=${f.rpc}`);
+    const f = fond(NON); await GESTES[3][2](f);
+    dit(f.permis[0] && f.permis[0].site === 'leboncoin' && f.permis[0].sorte === 'baisse_prix', 'A1 la demande nomme le site (Leboncoin) et la sorte du geste', JSON.stringify(f.permis[0]));
   }
-  {
-    // « fini » lu il y a 20 min (au-delà des 15 min), base muette ⇒ la réponse de moins d'une heure tient.
-    const f = fond(MUET, { vrmAboCoupe: { owner: 'owner-banc', v: true, at: Date.now() - 20 * 60000 } }); const r = await GESTES[0][2](f);
-    dit(coupe(r) && f.rpc === 1, 'A5 « fini » lu il y a 20 min, base muette : la dernière réponse (moins d’une heure) tient', JSON.stringify(r) + ` · rpc=${f.rpc}`);
-    const g = fond(MUET, { vrmAboCoupe: { owner: 'owner-banc', v: true, at: Date.now() - 2 * 3600e3 } }); const r2 = await GESTES[0][2](g);
-    dit(!coupe(r2), 'A5 « fini » lu il y a 2 h, base muette : pas su ⇒ pas refusé', JSON.stringify(r2));
+  console.log('\n── A4 · abonné, propriétaire');
+  for (const [etat, perm] of [['abonné', OUI], ['propriétaire', PROPRIO_OUI]]) {
+    for (const [nom, , g] of GESTES) { const f = fond(perm); const r = await g(f); dit(!coupe(r), `A4 ${etat} · ${nom} : pas refusé par l’offre`, JSON.stringify(r)); }
   }
-  console.log('\n── A6 · une lecture par 10 min, par compte VRM');
+  console.log('\n── A5 · serveur muet');
+  const G = GESTES[0][2];
+  for (const [etat, perm] of [['serveur muet (502)', MUET], ['réseau coupé', () => 'jette'], ['autre forme', () => ({ status: 200, body: { autre: 'forme' } })]]) {
+    const f = fond(perm); const r = await G(f);
+    dit(raisonDite(r) && r.raison === 'pas-su' && f.rpc >= 1, `A5 ${etat}, abonnement exigé, rien en mémoire : rien ne part`, JSON.stringify(r) + ` · rpc=${f.rpc}`);
+    dit(!f.j.vinted.some((x) => x.methode !== 'GET'), '   … et rien n’est parti chez Vinted', JSON.stringify(f.j.vinted));
+  }
+  { const f = fond(MUET, BASE_LIBRE); const r = await G(f); dit(!coupe(r), 'A5 serveur muet, base « abonnement pas exigé » : passe', JSON.stringify(r)); }
+  { const f = fond(MUET, BASE_PROPRIO); const r = await G(f); dit(!coupe(r), 'A5 serveur muet, base « propriétaire » : passe', JSON.stringify(r)); }
+  { const f = fond(MUET, BASE_MUETTE); const r = await G(f); dit(raisonDite(r) && r.raison === 'pas-su', 'A5 serveur et base muets : rien ne part', JSON.stringify(r)); }
+  { const f = fond(MUET, BASE_EXIGEE, memo([{ pf: 'vinted', il: 5 * 60000, r: PAYE }])); const r = await G(f); dit(!coupe(r), 'A5 oui payant de CETTE plateforme il y a 5 min : passe (un hoquet ne coupe pas un abonné)', JSON.stringify(r)); }
+  { const f = fond(MUET, BASE_EXIGEE, memo([{ pf: 'vinted', il: 20 * 60000, r: PAYE }])); const r = await G(f); dit(coupe(r), 'A5 oui payant il y a 20 min : trop vieux, rien ne part', JSON.stringify(r)); }
+  { const f = fond(MUET, BASE_EXIGEE, memo([{ pf: 'leboncoin', il: 60000, r: PAYE }])); const r = await G(f); dit(coupe(r), 'A5 oui payant d’une AUTRE plateforme (Leboncoin) : rien ne part sur Vinted', JSON.stringify(r)); }
+  { const f = fond(MUET, BASE_EXIGEE, memo([{ pf: 'vinted', il: 10 * 60000, r: PAYE }, { pf: 'vinted', il: 2 * 60000, r: { ok: false, plan: 'gratuit', raison: 'plan' } }])); const r = await G(f); dit(coupe(r), 'A5 oui il y a 10 min puis NON il y a 2 min (abonnement fini) : le non tient', JSON.stringify(r)); }
+  { const f = fond(MUET, BASE_EXIGEE, memo([{ pf: 'vinted', il: 60000, r: { ok: true, plan: 'gratuit', quota: null } }])); const r = await G(f); dit(coupe(r), 'A5 oui du Gratuit il y a 1 min : ne vaut pas sans compteur, rien ne part', JSON.stringify(r)); }
+  { const f = fond(MUET, BASE_EXIGEE, memo([{ owner: 'un-autre-compte', pf: 'vinted', il: 60000, r: PAYE }])); const r = await G(f); dit(coupe(r), 'A5 la réponse d’un AUTRE compte VRM n’est pas reprise', JSON.stringify(r)); }
+  { const f = fond(OUI, BASE_EXIGEE, { __sansSession: true }); const r = await G(f); dit(coupe(r) && f.permis.length === 0, 'A5 sans session VRM : rien ne part, rien demandé', JSON.stringify(r) + ` · permis=${f.permis.length}`); }
+  console.log('\n── A6 · vérifier, prendre');
   {
-    const f = fond(ACTIF); for (let i = 0; i < 6; i++) await GESTES[i % 3][2](f);
-    dit(f.rpc === 1, 'A6 six gestes de suite : UNE lecture de `vrm_acces`', `rpc=${f.rpc}`);
-    const g = fond(FINI); for (let i = 0; i < 4; i++) await GESTES[0][2](g);
-    dit(g.rpc === 1, 'A6 fini, quatre gestes : UNE lecture', `rpc=${g.rpc}`);
-    const h = fond(ACTIF, { vrmAboCoupe: { owner: 'un-autre-compte', v: true, at: Date.now() } }); const r = await GESTES[0][2](h);
-    dit(!coupe(r) && h.rpc === 1, 'A6 la réponse rangée d’un AUTRE compte VRM n’est pas reprise : relue, en cours ⇒ pas refusé', JSON.stringify(r) + ` · rpc=${h.rpc}`);
-    const k = fond(FINI, { vrmAboCoupe: { owner: 'owner-banc', v: false, at: Date.now() - 11 * 60000 } }); const r3 = await GESTES[0][2](k);
-    dit(coupe(r3) && k.rpc === 1, 'A6 « en cours » lu il y a 11 min : relu, fini ⇒ refusé', JSON.stringify(r3) + ` · rpc=${k.rpc}`);
+    const f = fond(OUI); for (let i = 0; i < 4; i++) await appelle(f, 'porteDiscretion', 'lbc:42', 'baisse_prix', { sansPrendre: true });
+    dit(f.permis.length === 1 && f.permis[0].verifier === true, 'A6 quatre vérifications de suite : UNE demande (verifier), gardée 60 s', JSON.stringify(f.permis));
+    const g = fond(OUI); for (let i = 0; i < 3; i++) await appelle(g, 'porteDiscretion', 'lbc:42', 'baisse_prix', { cle: 'b' + i });
+    dit(g.permis.length === 3 && g.permis.every((x, i) => x.cle === 'b' + i && !x.verifier), 'A6 trois gestes qui partent : trois demandes, chacune avec sa clé', JSON.stringify(g.permis));
+    const h = fond(NON, BASE_EXIGEE, { vrmPermisGeste: { 'un-autre-compte|baisse_prix|leboncoin': { owner: 'un-autre-compte', pf: 'leboncoin', at: Date.now(), r: { ok: true, plan: 'pro' } } } });
+    const r = await appelle(h, 'porteDiscretion', 'lbc:42', 'baisse_prix', { sansPrendre: true });
+    dit(coupe(r) && h.permis.length === 1, 'A6 une vérification rangée d’un AUTRE compte VRM n’est pas reprise : redemandée, refusée', JSON.stringify(r));
   }
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

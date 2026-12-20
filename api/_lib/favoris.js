@@ -2,7 +2,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {vendeurExige,lireCommeVendeur} from './session.js';
 import {exclusDuSite} from './ebay-crm-regle.js';   // (28 nov., lot ebay-crm) la liste d'exclusion, toutes plateformes
 import {modifierNeutre} from './neutre-cas.js';
-import {accesVendeur} from './abonnement.js';
+// (20 déc.) La porte d'abonnement (`accesVendeur`) est remplacée par `decisionServeur` (offres 10/15/20) plus bas.
 import {decisionServeur,accesDeRequete} from './offres-serveur.js';   // (20 déc.) la porte des gestes : Gratuit sous quotas, plateformes de l'offre
 import {resoudreCiblesFavoris,raisonSansPreuveFavori} from './favoris-cibles.js';
 import {defautsFavorisUniques} from '../../src/favorisDefauts.js';
@@ -275,7 +275,7 @@ export async function routeFavoris(req,res){
   if(req.method==='POST'&&!permisSansAbonnement(req.body)){
     const consommer=req.body&&req.body.action==='consommer';
     const g=await decisionServeur(u.id,await accesDeRequete(req),'favori','vinted',{verifier:!consommer,cle:consommer&&typeof req.body.jeton==='string'?'fav:'+req.body.jeton:null});
-    if(!g.ok)return res.status(g.status===403?402:g.status).json({ok:false,reason:g.raison==='quota'?'quota':g.raison==='pas-su'?'pas-su':'abonnement',quota:g.quota||null,message:g.message});
+    if(!g.ok)return res.status(g.raison==='pas-su'?503:402).json({ok:false,reason:g.raison==='quota'?'quota':g.raison==='pas-su'?'pas-su':'abonnement',quota:g.quota||null,message:g.message});
   }
   try{
     const uid=String(req.query?.uid||'');
