@@ -29,7 +29,7 @@
 // CLOISONNEMENT : le vendeur ne lit et n'écrit que SA ligne (owner = sa session) ;
 //   l'aidant ne lit que la ligne du vendeur que l'index désigne ET dont la liste porte
 //   ce jeton. Projection minimale (`l:data->liens,v:data->vue`), jamais `select=data`.
-// Tenu par scripts/audit-partage-aidant.cjs (EXÉCUTE la route).
+// Tenu par scripts/audit-partage-aidant.cjs (EXÉCUTE la route) et scripts/audit-acces-payeur.cjs (abonnement coupé : `acces`).
 // ═══════════════════════════════════════════════════════════════════════════
 import crypto from 'node:crypto';
 import { ecrireIndexJeton, retirerIndexJeton, memeJeton, idIndexJeton } from './jeton-index.js';
@@ -128,6 +128,9 @@ export async function traiterAidant(deps) {
       owner = j[0] ? String(j[0].o || '') : '';
     } catch (_) { return { status: 503, body: { erreur: 'base' } }; }
     if (!RE_UUID.test(owner)) return { status: 410, body: { erreur: 'lien', raison: 'revoque' } };
+    // (20 déc., acces-payeur) Abonnement coupé (la règle de la base, `accesVendeur`) ⇒ plus rien de servi, comme le lien
+    // comptable et le lien d'aide. « Pas su » (null) ne coupe pas.
+    if (typeof deps.acces === 'function' && (await deps.acces(owner)) === false) return { status: 404, body: { erreur: 'lien', raison: 'coupe' } };
     const ligne = await lire(owner, 'l:data->liens,v:data->vue');
     if (ligne === undefined) return { status: 503, body: { erreur: 'base' } };
     const present = ligne && Array.isArray(ligne.l) && ligne.l.some((x) => x && memeJeton(x.jeton, deps.jeton));
@@ -163,6 +166,9 @@ export async function traiterAidant(deps) {
   const action = String(c.action || '');
   const erreurBase = { status: 503, body: { erreur: 'base', message: 'Rien n’a changé. Réessaie dans un instant.' } };
   if (action === 'publier' || action === 'creer') {
+    // (20 déc., acces-payeur) Sans abonnement, rien de nouveau n'est partagé (ni lien créé, ni stock publié) ; « couper »
+    // reste permis (retirer un partage n'est jamais refusé). « Pas su » (null) ne coupe pas.
+    if (typeof deps.acces === 'function' && (await deps.acces(user.id)) === false) return { status: 402, body: { erreur: 'abonnement' } };
     const v = vueAidant(c.vue);
     if (!v) return { status: 400, body: { erreur: 'vue' } };
     const vue = { ...v, publieLe: new Date(maintenant).toISOString() };

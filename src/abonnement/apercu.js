@@ -31,6 +31,8 @@ const signature = (el) => el.tagName + '|' + (typeof el.className === 'string'
 
 // Les lignes d'une liste : au moins 4 enfants de même forme (balise + classes).
 export function lignesDeListe(el) {
+  // (20 déc.) Les cellules d'une rangée de tableau sont des COLONNES, pas des lignes.
+  if (el.tagName === 'TR') return null;
   const enfants = Array.from(el.children || []);
   if (enfants.length < 4) return null;
   const n = new Map();
@@ -70,6 +72,20 @@ export function effacerApercu(racine) {
   racine.removeAttribute('data-apercu');
 }
 
+// (20 déc.) Une « liste » dont une ligne porte elle-même un tableau ou une liste de
+// blocs est une MISE EN PAGE (les sections d'un écran), pas une liste de données :
+// sinon la 4e section, celle du tableau des ventes, était floutée tout entière.
+function listesDeDonnees(racine) {
+  const listes = new Map();
+  for (const el of racine.querySelectorAll('*')) { const l = lignesDeListe(el); if (l) listes.set(el, l); }
+  const porte = new Set();
+  const monter = (el) => { for (let p = el.parentElement; p && p !== racine && !porte.has(p); p = p.parentElement) porte.add(p); };
+  racine.querySelectorAll('table').forEach((t) => { porte.add(t); monter(t); });
+  for (const [el, l] of listes) if (l.some((r) => r.children.length > 0 && !EN_LIGNE.has(r.tagName))) monter(el);
+  for (const [el, l] of listes) if (l.some((r) => porte.has(r))) listes.delete(el);
+  return listes;
+}
+
 // Marque l'écran. `style(el)` rend le poids de police (injecté : testable hors
 // navigateur). Rend { nettes, floutees } (nombre de lignes de liste).
 export function marquerApercu(racine, style = (el) => { try { return getComputedStyle(el).fontWeight; } catch (_) { return 400; } }) {
@@ -77,9 +93,10 @@ export function marquerApercu(racine, style = (el) => { try { return getComputed
   effacerApercu(racine);
   racine.setAttribute('data-apercu', '');
   const bilan = { nettes: 0, floutees: 0 };
+  const listes = listesDeDonnees(racine);
   const visiter = (el, net) => {
     if (!el || el.nodeType !== 1 || el.hasAttribute('data-apercu-garde')) return;
-    const lignes = lignesDeListe(el);
+    const lignes = listes.get(el) || null;
     if (lignes) {
       lignes.forEach((r, i) => { if (i < APERCU_LIGNES) { bilan.nettes++; visiter(r, true); } else { bilan.floutees++; flouter(r); } });
       for (const c of el.children) if (!lignes.includes(c)) visiter(c, net);

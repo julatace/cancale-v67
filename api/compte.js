@@ -1616,7 +1616,7 @@ async function aidant(req, res) {
   }
   const ip = String((req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])) || '').split(',')[0].trim().slice(0, 64) || 'inconnue';
   const debit = (cleJeton) => prendreDebit('aidant', 'ip:' + ip).ok && prendreDebit('aidant', 'j:' + cleJeton).ok;
-  const r = await traiterAidant({ base: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '', env: process.env, methode: req.method, jeton, user, corps, debit });
+  const r = await traiterAidant({ base: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '', env: process.env, methode: req.method, jeton, user, corps, debit, acces: accesVendeur });   // (20 déc.) abonnement coupé ⇒ ni servi, ni créé
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
