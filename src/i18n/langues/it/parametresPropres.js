@@ -5,6 +5,8 @@ export default {
   "pp.plateformes.note": "Nascondere non cancella nulla né cambia i totali.",
   "pp.objectif.ou": "Venduto, guadagno o vendite: sceglilo sulla scheda di Oggi.",
   "pp.jevends.preciser": "Precisa le mie categorie",
+  "equipe.bientot.badge": "Presto",
+  "equipe.bientot.aria": "In arrivo",
   "pp.l.equipe-aide": "Squadra e aiutanti",
   "pp.l.obtenir-aide": "Ottieni aiuto",
   "pp.menu.groupe.vendeurs": "Tra venditori",

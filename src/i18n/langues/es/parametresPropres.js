@@ -5,6 +5,8 @@ export default {
   "pp.plateformes.note": "Ocultar no borra nada ni cambia ningún total.",
   "pp.objectif.ou": "Vendido, beneficio o ventas: elígelo en la tarjeta de Hoy.",
   "pp.jevends.preciser": "Precisar mis categorías",
+  "equipe.bientot.badge": "Pronto",
+  "equipe.bientot.aria": "Llega pronto",
   "pp.l.equipe-aide": "Equipo y ayudantes",
   "pp.l.obtenir-aide": "Obtener ayuda",
   "pp.menu.groupe.vendeurs": "Entre vendedores",

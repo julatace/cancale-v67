@@ -5,6 +5,8 @@ export default {
   "pp.plateformes.note": "Masquer ne supprime rien, aucun total ne change.",
   "pp.objectif.ou": "Vendu, bénéfice ou ventes : choisis-le sur la carte d’Aujourd’hui.",
   "pp.jevends.preciser": "Préciser mes catégories",
+  "equipe.bientot.badge": "Bientôt",
+  "equipe.bientot.aria": "Arrive bientôt",
   "pp.l.equipe-aide": "Équipe et aidants",
   "pp.l.obtenir-aide": "Obtenir de l’aide",
   "pp.menu.groupe.vendeurs": "Entre vendeurs",

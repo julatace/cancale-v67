@@ -37,11 +37,14 @@ const COMPTE_SEUL = [NV.JEU_COMPTES[0]];
 
 // Un navigateur qui sert /api/compte?mode=abonnement (propriétaire ou non) et, au
 // besoin, se présente en iPhone dans Orion.
-function navAvec(nav, { proprio, orion = false }) {
+function navAvec(nav, { proprio, orion = false, equipe = false }) {
   return {
     newContext: async (opts) => {
       const ctx = await nav.newContext({ ...opts, ...(orion ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' } : {}) });
       if (orion) await ctx.addInitScript(() => { try { window.KAGI = {}; } catch (_) {} });
+      // (20 déc., equipe-bientot) le mode équipe est fermé (« Bientôt », src/modeEquipe.js) : D le rouvre par le crochet de banc
+      // pour juger le code gardé ; le mode fermé a son banc (equipe-bientot.cjs).
+      if (equipe) await ctx.addInitScript(() => { try { window.__vrmBancEquipe = true; } catch (_) {} });
       const np = ctx.newPage.bind(ctx);
       ctx.newPage = async () => {
         const pg = await np();
@@ -174,7 +177,7 @@ async function capture(pg, nom) {
       // ── D. Mode équipe sans la 016 ─────────────────────────────────────────
       if (theme === 'clair') {
         const base = { lignes: lignesPetit(), comptes: COMPTE_SEUL, ecritures: 0 };
-        const { ctx, pg } = await NV.ouvrir(navAvec(nav, { proprio: false }), { W, sombre, base, tab: 'settings' });
+        const { ctx, pg } = await NV.ouvrir(navAvec(nav, { proprio: false, equipe: true }), { W, sombre, base, tab: 'settings' });
         await attendre(3000);
         await pg.click('[data-onglet-compte], [data-vue="compte"]').catch(() => {});
         await pg.evaluate(() => { const b = [...document.querySelectorAll('button,[role="tab"]')].find((x) => /^Mon compte$/.test(x.textContent.trim())); if (b) b.click(); });

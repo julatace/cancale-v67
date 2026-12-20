@@ -2180,6 +2180,7 @@ import { lireLocal, lireJSON, stockageDispo } from "./stockageSur.js";
 import { versionMemoire, toucherMemoire, suivreStockage, stockageInchange } from "./versionDonnees.js";
 // ⟦→ ecrans/Comptabilite.jsx #118⟧   // (13 nov.) une date de versement connue ne redevient jamais « pas lue »   // (13 nov., source unique) une copie des données lues pour tous les moteurs
 import { trj, useLangue } from './i18n/react.js';
+import { modeEquipeOuvert } from './modeEquipe.js';   // (20 déc.) le mode équipe mis de côté : « Bientôt »
 // ⟦→ ecrans/Comptabilite.jsx #119⟧
 // (15 nov., parcours nouveau) Le parcours d'un nouveau en huit étapes, un écran plein (src/parcoursNouveau/).
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE } from "./mesureDemarrage.js";   // (16 nov., satisfaction-clients) les 10 premières minutes, anonymes et coupables
@@ -31739,7 +31740,19 @@ const lireCacheEquipe = (uid) => { try { const j = JSON.parse(localStorage.getIt
 //   · sinon ⇒ sa propre app, exactement comme avant.
 // La dernière liste connue est gardée sur l'appareil pour décider tout de suite
 // (pas d'éclair de sa boutique vide) ; la base tranche dès qu'elle répond.
-function PorteEquipe({ uid, children }) {
+// (20 déc., equipe-bientot — Julien : « mets-le arrive bientôt ») Mode équipe FERMÉ (src/modeEquipe.js) : la porte ne lit
+// plus l'équipe, n'ouvre ni invitations ni colis d'un vendeur — chacun ouvre SA boutique. Le cache de l'appareil dit
+// « sa boutique » (l'ouverture instantanée en a besoin, src/ouvertureInstantanee.js `boutiquePropre`). Le code de la
+// porte ouverte reste entier (`PorteEquipeOuverte`) : rouvrir = MODE_EQUIPE_OUVERT à true.
+function PorteEquipe(props) {
+  return modeEquipeOuvert() ? <PorteEquipeOuverte {...props}/> : <PorteEquipeFermee {...props}/>;
+}
+function PorteEquipeFermee({ uid, children }) {
+  React.useState(() => { try { localStorage.setItem(cleCacheEquipe(uid), JSON.stringify({ membreDe: [], aBoutique: null, ferme: true })); } catch (_) {} return true; });
+  prechargerDemarrage();
+  return children;
+}
+function PorteEquipeOuverte({ uid, children }) {
   const [lu, setLu] = React.useState(undefined);
   const [cache, setCache] = React.useState(() => lireCacheEquipe(uid));
   const [vue, setVue] = React.useState(() => lireVueEquipe(uid));
