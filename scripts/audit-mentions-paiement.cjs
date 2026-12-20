@@ -203,6 +203,36 @@ global.fetch = async (url, o = {}) => {
       'la demande est DATÉE et rangée dans l’abonnement, à la même date que l’acceptation des CGV', `${date} · CGV ${cgvLe}`);
   });
 
+  console.log('\n── 5. Le vrai fichier (20 déc.) : l’éditeur du registre public, le paiement encore FERMÉ');
+  await essaie('vrai fichier', async () => {
+    for (const k of Object.keys(VRAI)) globalThis.VRM_EDITEUR[k] = VRAI[k];
+    const plein = (v) => typeof v === 'string' && v.trim() !== '';
+    const identite = ['nom', 'forme', 'adresse', 'siret', 'rcs', 'tva', 'email', 'directeur'];
+    const vides = identite.filter((k) => !plein(VRAI[k]));
+    dit(vides.length === 0, 'qui vend, où, l’immatriculation, la TVA et le directeur de la publication sont remplis', vides.length ? 'vides : ' + vides.join(', ') : '');
+    const siret = String(VRAI.siret || '').replace(/\s/g, '');
+    const luhn = /^\d{14}$/.test(siret) && siret.split('').reverse().reduce((t, c, i) => { let n = +c; if (i % 2) { n *= 2; if (n > 9) n -= 9; } return t + n; }, 0) % 10 === 0;
+    dit(luhn, 'le SIRET a 14 chiffres et sa clé est juste', siret);
+    const siren = String(VRAI.rcs || '').replace(/\D/g, '');
+    dit(siren.length >= 9 && siret.startsWith(siren.slice(-9)), 'le SIREN de l’immatriculation est celui du SIRET', `${siren} · ${siret}`);
+    dit(!plein(VRAI.telephone) && !plein(VRAI.mediateur), 'téléphone et médiateur restent à Julien : vides dans le dépôt (jamais inventés)');
+    appelsStripe.length = 0;
+    const r = await appeler('checkout', 'A', { cgv: true, accesImmediat: true });
+    dit(r.code === 503 && r.corps && r.corps.erreur === 'mentions-legales' && stripeChecks() === 0, 'avec le vrai fichier, le paiement reste FERMÉ (téléphone, médiateur) et rien ne part chez Stripe', `HTTP ${r.code}`);
+    const dossier = path.join(RACINE, 'public', 'legal');
+    const pages = fs.readdirSync(dossier).filter((f) => f.endsWith('.html'));
+    const sansFichier = [], enDur = [];
+    const marqueurs = [VRAI.siret, VRAI.directeur, VRAI.adresse].filter(plein);
+    for (const f of pages) {
+      const h = fs.readFileSync(path.join(dossier, f), 'utf8');
+      if (/data-e="/.test(h) && !/<script src="\/legal\/editeur\.js"><\/script>/.test(h)) sansFichier.push(f);
+      if (marqueurs.some((m) => h.includes(m))) enDur.push(f);
+    }
+    dit(pages.includes('cgv.html') && /data-e="nom"/.test(fs.readFileSync(path.join(dossier, 'cgv.html'), 'utf8')) && sansFichier.length === 0,
+      `les ${pages.length} pages légales (CGV comprises) lisent le MÊME fichier editeur.js`, sansFichier.join(', '));
+    dit(enDur.length === 0, '… et aucune n’écrit l’identité en dur (un seul endroit à changer à la création de la société)', enDur.join(', '));
+  });
+
   console.warn = warn0;
   console.log(ko ? `\n❌ audit-mentions-paiement${MUT ? ' (mutation ' + MUT + ')' : ''} : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ audit-mentions-paiement : ${ok} verts, 0 rouge`);
   process.exit(ko ? 1 : 0);
