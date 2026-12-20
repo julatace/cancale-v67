@@ -47,7 +47,7 @@ function Avatar({ e, i, n }) {
   return (
     <span className="n-ca-av" style={{ '--i': i, '--n': n }} data-ca-av={e.cle} data-ca-photo={photo ? 'photo' : 'initiale'}>
       <span className="n-ca-av-rond">{photo ? <img src={e.photoUrl} alt="" decoding="async" onError={() => setRate(true)}/> : <span className="n-ca-ini">{ini}</span>}</span>
-      <span className="n-ca-site" data-ca-site={e.site}><LogoSite site={e.site} taille={i === 0 ? 14 : 12}/></span>
+      <span className="n-ca-site" data-ca-site={e.site}><LogoSite site={e.site} taille={i === 0 ? 16 : 14}/></span>
     </span>
   );
 }

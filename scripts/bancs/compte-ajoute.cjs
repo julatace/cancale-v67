@@ -138,6 +138,8 @@ async function scenarioA(nav, largeur, sombre) {
     dit(p && p.w >= 80 && p.centre, `${nom} : en grand (≥ 80 px) et au centre de la carte`, JSON.stringify(p && { w: p.w, centre: p.centre }));
     dit(p && /sneakers_lea/.test(p.texte) && /Vinted/.test(p.texte) && /extension/i.test(p.texte), `${nom} : pseudo, plateforme et source dits`, p && p.texte);
     dit(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${nom} : pas de débordement horizontal`);
+    if (process.env.BANC_DEBUG) console.log(await pg.evaluate(() => { const b = document.querySelector('.n-ca-site'); const sv = b && b.querySelector('svg'); const r = (e) => e ? JSON.stringify(e.getBoundingClientRect()) : ''; return b ? b.outerHTML.slice(0, 600) + ' badge=' + r(b) + ' svg=' + r(sv) + ' font=' + getComputedStyle(b).fontSize : 'none'; }));
+    await pg.waitForTimeout(700);
     await capture(pg, `${nom}-photo`);
     // Elle ne bloque rien : la zone laisse passer le toucher hors de la carte.
     dit(await pg.evaluate(() => getComputedStyle(document.querySelector('[data-compte-ajoute-zone]')).pointerEvents === 'none'), `${nom} : la zone ne prend aucun toucher (rien n’est bloqué)`);
@@ -166,6 +168,7 @@ async function scenarioB(nav, largeur, sombre) {
     const p = await photoCentre(pg);
     dit(p && p.mode === 'initiale' && !p.src && /A/.test(await pg.locator(`${CARTE} [data-ca-av]`).first().innerText()), `${nom} : pas de photo ⇒ l’initiale « A », aucune image cassée`, JSON.stringify(p));
     dit(p && p.w >= 80 && p.centre, `${nom} : l’initiale en grand, au centre`);
+    await pg.waitForTimeout(900);
     await capture(pg, `${nom}-initiale`);
     dit(!etat.erreurs.length, `${nom} : aucune erreur d’app`, etat.erreurs.join(' | ').slice(0, 300));
   } finally { await ctx.close(); }
@@ -189,6 +192,7 @@ async function scenarioC(nav, largeur, sombre) {
     dit(/3 comptes/.test(t), `${nom} : « 3 comptes ajoutés »`, t);
     const modes = await pg.$$eval(`${CARTE} [data-ca-av]`, (l) => l.map((e) => e.getAttribute('data-ca-photo')));
     dit(modes.length === 3 && modes.filter((x) => x === 'photo').length === 2 && modes.includes('initiale'), `${nom} : deux photos, et la photo qui ne se charge pas ⇒ l’initiale`, modes.join(','));
+    await pg.waitForTimeout(900);
     await capture(pg, `${nom}-groupe`);
     dit(!etat.erreurs.length, `${nom} : aucune erreur d’app`, etat.erreurs.join(' | ').slice(0, 300));
   } finally { await ctx.close(); }
@@ -234,6 +238,7 @@ async function scenarioE(nav, largeur, sombre) {
     dit(a && a.n === '1' && a.cles === 'vinted:id:7001', `${nom} : le compte capté ⇒ la carte dans le panneau`, JSON.stringify(a));
     dit(a && a.mode === 'photo' && a.charge && /lea-full\.svg/.test(a.src), `${nom} : sa photo, la plus grande`, JSON.stringify(a && { mode: a.mode, src: a.src, charge: a.charge }));
     dit(a && /sneakers_lea/.test(a.texte) && /Vinted/.test(a.texte), `${nom} : pseudo et plateforme dits`, a && a.texte);
+    await t.pg.waitForTimeout(1000);
     await t.pg.screenshot({ path: path.join(CAPTURES, `compte-ajoute-${nom}-photo.png`) }).catch(() => {});
     await t.pg.waitForTimeout(6000);
     dit(!(await dans(SEL)), `${nom} : elle se referme seule`);
@@ -242,6 +247,7 @@ async function scenarioE(nav, largeur, sombre) {
     await t.pg.waitForTimeout(1600);
     const b = await dans(SEL);
     dit(b && b.mode === 'initiale' && /Kops/.test(b.texte), `${nom} : Kops, sans photo ⇒ l’initiale et « Kops »`, JSON.stringify(b));
+    await t.pg.waitForTimeout(1000);
     await t.pg.screenshot({ path: path.join(CAPTURES, `compte-ajoute-${nom}-initiale.png`) }).catch(() => {});
     await t.pg.waitForTimeout(6000);
     // Le même compte redit, puis le panneau rouvert : rien.

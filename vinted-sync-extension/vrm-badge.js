@@ -10261,7 +10261,7 @@ function vrmVerifVisible(sel) {
       .ca9[data-ca-phase="la"] { transform: translate(-50%, 0) scale(1); opacity: 1; }
       .ca9[data-ca-phase="part"] { transform: translate(-50%, -16px) scale(.96); opacity: 0; transition: transform .3s cubic-bezier(.22,1,.36,1), opacity .26s ease; }
       .ca9::before { content: ""; position: absolute; left: 50%; top: 66px; width: 200px; height: 200px; margin: -100px 0 0 -100px; border-radius: 50%; pointer-events: none; opacity: 0;
-        background: radial-gradient(closest-side, color-mix(in srgb, var(--accent, #0F6B4C) 22%, transparent), transparent); }
+        background: radial-gradient(closest-side, color-mix(in srgb, var(--ca9-vert, #0F6B4C) 22%, transparent), transparent); }
       .ca9[data-ca-phase="la"]::before { animation: ca9halo 1.6s cubic-bezier(.22,1,.36,1) .5s both; }
       @keyframes ca9halo { 0% { opacity: 0; transform: scale(.4); } 35% { opacity: 1; } 100% { opacity: .4; transform: scale(1.1); } }
       .ca9-sc { position: relative; width: 88px; height: 88px; margin-bottom: 14px; }
@@ -10281,9 +10281,9 @@ function vrmVerifVisible(sel) {
       .ca9[data-ca-phase="la"] .ca9-site { transform: none; opacity: 1; }
       .ca9-an { position: absolute; top: -7px; left: 50%; width: 102px; height: 102px; margin-left: -51px; z-index: 11; overflow: visible; pointer-events: none; }
       .ca9-sc[data-pile="2"] .ca9-an { transform: translateX(-24px); }
-      .ca9-an circle { fill: none; stroke: var(--accent, #0F6B4C); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transform: rotate(-90deg); transform-origin: 50px 50px; transition: stroke-dashoffset .9s cubic-bezier(.22,1,.36,1) .55s; }
+      .ca9-an circle { fill: none; stroke: var(--ca9-vert, #0F6B4C); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transform: rotate(-90deg); transform-origin: 50px 50px; transition: stroke-dashoffset .9s cubic-bezier(.22,1,.36,1) .55s; }
       .ca9[data-ca-phase="la"] .ca9-an circle { stroke-dashoffset: 0; }
-      .ca9-co { position: absolute; left: calc(50% - 46px); bottom: -2px; z-index: 20; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent, #0F6B4C); color: var(--carte, #fff);
+      .ca9-co { position: absolute; left: calc(50% - 46px); bottom: -2px; z-index: 20; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ca9-vert, #0F6B4C); color: var(--carte, #fff);
         box-shadow: 0 0 0 2.5px var(--carte, #fff); transform: scale(0); transition: transform .5s cubic-bezier(.2,1.28,.36,1) 1.2s; }
       .ca9-sc[data-pile="2"] .ca9-co { left: calc(50% - 70px); }
       .ca9-co svg { width: 17px; height: 17px; } .ca9-co path { fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .36s ease 1.4s; }
@@ -10334,6 +10334,9 @@ function vrmVerifVisible(sel) {
       const html = `<span class="ca9-sc" data-pile="${avs.length}">${avs.map((e, i) => `<span class="ca9-av" data-ca-av="${esc(e.cle)}" data-ca-photo="${oks[i] ? 'photo' : 'initiale'}"><span class="ca9-rond">${oks[i] ? `<img src="${esc(e.photo)}" alt="">` : `<span class="ca9-ini">${ini(e)}</span>`}</span><span class="ca9-site" data-ca-site="${esc(e.site)}">${esc(LETTRE_SITE[e.site] || '')}</span></span>`).join('')}<svg class="ca9-an" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" pathLength="100"/></svg><span class="ca9-co" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" pathLength="100"/></svg></span>${l.length > 3 ? `<span class="ca9-plus">+${l.length - 3}</span>` : ''}</span><span class="ca9-t0">${esc(t0)}</span><span class="ca9-t1">${esc(t1)}</span><span class="ca9-t2">${esc(src)}</span>`;
       poserHtml(carte9, html);
       zoneCa.appendChild(carte9);
+      // Le vert du « fait » lisible sur la carte telle qu'elle est peinte (le panneau a son propre thème) : clair sur une carte sombre.
+      try { const m = /(\d+)[^\d]+(\d+)[^\d]+(\d+)/.exec(getComputedStyle(carte9).backgroundColor || ''); const lum = m ? (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255 : 1;
+        carte9.style.setProperty('--ca9-vert', lum < 0.5 ? '#3FD49A' : '#0F6B4C'); carte9.setAttribute('data-ca-nuit', lum < 0.5 ? '1' : '0'); } catch (_) {}
       requestAnimationFrame(() => requestAnimationFrame(() => carte9.setAttribute('data-ca-phase', 'la')));
       let reste = 4600, depart = Date.now(), t = null, fini = false;
       const finir = () => { if (fini) return; fini = true; clearTimeout(t); carte9.setAttribute('data-ca-phase', 'part'); setTimeout(() => { carte9.remove(); montreCa = false; if (encoreCa) { encoreCa = false; montrerCa(); } }, 320); };
