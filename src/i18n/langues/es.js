@@ -19,6 +19,7 @@ import ecran_espace_carre from './es/espaceCarre.js';   // (17 déc., onglet-vin
 import ecran_mes_sites from './es/mesSites.js';   // (17 déc., brancher-sites) « Mes sites »
 import ecran_mentor from './es/mentor.js';   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_pilotage from './es/pilotage.js';   // (18 déc.) « Pilotage » : la mesure d'usage (src/composants/PilotageUsage.jsx)
+import ecran_stock_a_ranger from './es/stockARanger.js';   // (19 déc.) « À ranger » : en ligne, masquées, fiches à poster
 import ecran_ordreSites from './es/ordreSites.js';   // (17 déc.) « Accueil personnalisé »   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_comptes_mails from './es/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
 import ecran_compta_estimation from './es/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
@@ -2955,6 +2956,7 @@ export default {
   ...ecran_favoris_centre,
   ...ecran_ordreSites,
   ...ecran_pilotage,
+  ...ecran_stock_a_ranger,
   ...ecran_mes_sites,
   ...ecran_kops_messages,
   ...ecran_sans_bordures,

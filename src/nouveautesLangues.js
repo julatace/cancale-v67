@@ -186,6 +186,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['I miei siti: collega ognuno', 'Un sito, uno stato, un gesto.'],
     de: ['Meine Seiten: jede verbinden', 'Eine Seite, ein Status, ein Schritt.'],
   },
+  'sans-compte-pareil': {
+    en: ['No account: one simple screen everywhere', 'The same words and the same button to link.'],
+    es: ['Sin cuenta: una pantalla simple en todas partes', 'Las mismas palabras y el mismo botón para vincular.'],
+    it: ['Senza account: una schermata semplice ovunque', 'Le stesse parole e lo stesso pulsante per collegare.'],
+    de: ['Ohne Konto: überall ein einfacher Bildschirm', 'Dieselben Worte, derselbe Knopf zum Verknüpfen.'],
+  },
   'nouveau-compte-propre': {
     en: ['Clearer first steps', 'The email code in six boxes, checked on its own.'],
     es: ['Primeros pasos más claros', 'El código del correo en seis casillas, validado solo.'],
@@ -419,6 +425,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
+  },
+  'stock-a-ranger': {
+    en: ['To put away: online and drafts to post', 'All four sites, with their logo, nothing guessed.'],
+    es: ['Por guardar: en línea y fichas por publicar', 'Los cuatro sitios, con su logo, nada adivinado.'],
+    it: ['Da sistemare: online e schede da pubblicare', 'I quattro siti, con il loro logo, niente indovinato.'],
+    de: ['Einzuräumen: online und Entwürfe zum Posten', 'Alle vier Seiten, mit Logo, nichts geraten.'],
   },
   'republier-choix': {
     en: ['Republish: right away or as draft', 'One tap: live fast, after your delay, or draft.'],

@@ -32023,7 +32023,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const publier = sitesV.includes('ebay') && !sitesV.includes('vinted');
             return (
               <div data-colis-sans-compte="" data-ux-vide-ecran="ventes" {...(sitesV.includes('vinted') ? {} : { 'data-vide-sans-vinted': '' })}>
-                <EmptyState icon="bag" title={tr('uxr.vide.ventes')} desc={tr('vide.ventesSites.court')}
+                {/* (17 déc., vendeur-neuf — revue du coordinateur) AUCUN compte relié (prouvé) : le MÊME texte que les autres écrans
+                    sans compte (« Relie ton premier compte » + SA ligne) ; « Aucune vente lue » ne vaut que pour un compte relié. */}
+                <EmptyState icon={aucunCompteNeuf() === true ? 'link' : 'bag'} title={tr(aucunCompteNeuf() === true ? 'v4.vide.compte.titre' : 'uxr.vide.ventes')} desc={tr(aucunCompteNeuf() === true ? 'pc.vide.ventes' : 'vide.ventesSites.court')}
                   action={<div className="vrm-vide-plein" data-vide-geste={publier ? 'publier' : 'relier'}>
                     <Natif.BoutonBlanc attrs={publier ? { 'data-vide-publier': '' } : { 'data-colis-relier': '' }}
                       onClick={publier ? () => { try { window.dispatchEvent(new Event('vrm:atelier')); } catch (_) {} } : (onNav ? () => onNav('messites') : null)}>
