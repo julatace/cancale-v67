@@ -1,5 +1,8 @@
 require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════
+//  ⚠️ 20 déc. 2026 (offres 20/25, « on peut faire 20, et 25 ») : ce banc juge l’ANCIEN Solo « un compte vendeur par
+//  plateforme », remplacé par « une plateforme, tous ses comptes ». Le nouveau modèle : scripts/bancs/plans-solo-pro.cjs.
+//  Gardé pour mémoire, hors CI (ses rouges sur la feuille « Quel compte vend ? » sont attendus).
 //  BANC « SOLO PAR PLATEFORME » (9 nov., soir) — Julien : « fais absolument tout ».
 //  Solo = UN compte vendeur PAR plateforme (un Vinted, un Leboncoin, un eBay, un
 //  Vestiaire) ; Pro = tous. (Interprétation par défaut, à confirmer par Julien.)
@@ -21,6 +24,7 @@ require('./_porte-banc.cjs');
 //  `BANC_MUTATION=autres` : `venteAutreHorsPlan` neutralisée dans le code servi
 //  ⇒ le banc DOIT être rouge.
 // ════════════════════════════════════════════════════════════════════════════
+const PX = require('./_prix-offres.cjs');   // (20 déc.) les prix des offres, lus de la source unique (api/_lib/plan-offres.js)
 const path = require('path'), http = require('http'), fs = require('fs'), os = require('os');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const DIST = path.join(__dirname, '..', '..', 'dist');
@@ -30,11 +34,11 @@ const MUTATION = process.env.BANC_MUTATION || '';
 fs.mkdirSync(CAPTURES, { recursive: true });
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const J = 864e5;
-const PRIX = { montant: 16.99, devise: 'eur', intervalle: 'month' };
-const ABO = { montant: 16.99, devise: 'eur', intervalle: 'month', texte: '16,99 € / mois' };
+const PRIX = { montant: PX.SOLO.montant, devise: 'eur', intervalle: 'month' };
+const ABO = { montant: PX.SOLO.montant, devise: 'eur', intervalle: 'month', texte: PX.SOLO.texte };
 const cv111 = { uid: '111', le: new Date(Date.now() - 2 * J).toISOString(), prochainChangement: new Date(Date.now() + 28 * J).toISOString() };
 const base = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: false, prix: PRIX, prixConforme: true, prixStripe: null, statut: 'active', finPeriode: new Date(Date.now() + 20 * J).toISOString(), annuleFinPeriode: false, peutGerer: true, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: 7, prixAbonnement: ABO,
-  offres: { solo: { texte: '16,99 € / mois', ouvert: true }, pro: { ouvert: false, texte: null } } };
+  offres: { solo: { texte: PX.SOLO.texte, ouvert: true }, pro: { ouvert: false, texte: null } } };
 const ETATS = {
   pro: { ...base, plan: 'pro', compteVendeur: null, comptesVendeurs: {} },
   solo: { ...base, plan: 'solo', compteVendeur: cv111, comptesVendeurs: { leboncoin: { id: 'lbcA', le: cv111.le, prochainChangement: cv111.prochainChangement }, vestiaire: { id: 'vcA', le: null, prochainChangement: null } } },

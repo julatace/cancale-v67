@@ -3707,6 +3707,14 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/favoris-app-17dec)
 
+- **12 déc. · Ventes sans trou sous « Imprimer » (ventes-ligne-etat-12dec)** : la ligne d'état (`LigneEtatVentes`) se referme à 0 quand elle n'a rien à dire ; banc `ventes-ligne-etat`. `historique-interface-stock.md`. Geste : aucun.
+- **12 déc. · Aperçu des bordereaux flou = mode stream (apercu-net-12dec)** : l'interrupteur Stream de nouveau caché du Menu tant qu'il n'est pas choisi (montré à tous depuis le 9 déc.) ; pastille « Stream » au téléphone (un toucher l'éteint) ; l'aperçu flouté le dit, « Montrer » le rend net ici ; banc `apercu-net`. `2026-12-12-apercu-net.md`. Geste : aucun.
+
+### Ligne(s) de §9 déplacée(s) le 12 déc. (studio-qualite-12dec, CLAUDE.md à 60 Ko), telle(s) quelle(s)
+- **12 déc. · Aperçu des bordereaux flou = mode stream (apercu-net-12dec)** : l'interrupteur Stream de nouveau caché du Menu tant qu'il n'est pas choisi (montré à tous depuis le 9 déc.) ; pastille « Stream » au téléphone (un toucher l'éteint) ; l'aperçu flouté le dit, « Montrer » le rend net ici ; banc `apercu-net`. `2026-12-12-apercu-net.md`. Geste : aucun.
+
+(Déplacées de CLAUDE.md §9 le 16 déc., tri des PR ouvertes : CLAUDE.md sous 60 Ko)
+- **12 déc. · Studio : vraie qualité, sans chaussure (studio-qualite-12dec)** : appareil photo sur SON modèle (Annuler · flash · Terminé, viseur de bord à bord = la photo, bande des prises), sans micro ni enregistreur ; « Pas encore en ligne » sous le studio (retiré le 16 déc. : « Mes articles » reste la seule liste) ; banc `studio-qualite`. `2026-12-12-studio-qualite.md`. Geste : aucun.
 - **12 déc. · Aperçu des bordereaux flou = mode stream (apercu-net-12dec)** : l'interrupteur Stream de nouveau caché du Menu tant qu'il n'est pas choisi (montré à tous depuis le 9 déc.) ; pastille « Stream » au téléphone (un toucher l'éteint) ; l'aperçu flouté le dit, « Montrer » le rend net ici ; banc `apercu-net`. `2026-12-12-apercu-net.md`. Geste : aucun.
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-galerie-16dec, fusion de main)
@@ -3799,6 +3807,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Lignes de CLAUDE.md §9 déplacées le 17 déc. (dorment-retours-partage, CLAUDE.md > 60 Ko)
 
 
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/studio-qualite-12dec)
+
+- **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/iphone-12dec)
 
 - **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
@@ -4100,3 +4111,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 20 déc. 2026 (tel quel, claude/ventes-3s-20dec)
 - **19 déc. · Offres 20 € / 25 €** : Solo = UNE plateforme choisie par lui (tous ses comptes, changement tous les 30 j), Pro = toutes ; annuel 200/250 € ; supplément par compte retiré ; règle `api/_lib/plan-regle.js`, CGV 2026-12-19 · `docs/passation/2026-12-19-offres-20-25.md` · geste : créer les 4 prix Stripe (pas à pas en fin de fichier).
+
+## Déplacé de CLAUDE.md §9 le 20 déc. 2026 (tel quel, claude/train4-19dec, après #2303)
+- **19 déc. · Mot de passe : « Renvoyer le code » (grisé 60 s ou le temps imposé, jamais seul) et banc `reauth-mdp` (feuille rendue, en CI)** · `2026-12-16-securite-connexion.md` § O1 · geste : aucun.

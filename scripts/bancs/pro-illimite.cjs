@@ -14,6 +14,7 @@ require('./_porte-banc.cjs');
 //    · 390 px tactile et 1512 px, clair et sombre : rien ne déborde.
 //  `BANC_MUTATION=limite` : un compte Leboncoin seul vend en Pro (code servi) ⇒ DOIT être rouge.
 // ════════════════════════════════════════════════════════════════════════════
+const PX = require('./_prix-offres.cjs');   // (20 déc.) les prix des offres, lus de la source unique (api/_lib/plan-offres.js)
 const path = require('path'), http = require('http'), fs = require('fs'), os = require('os');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const DIST = path.join(__dirname, '..', '..', 'dist');
@@ -23,14 +24,14 @@ const MUTATION = process.env.BANC_MUTATION || '';
 fs.mkdirSync(CAPTURES, { recursive: true });
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const J = 864e5;
-const PRIX = { montant: 16.99, devise: 'eur', intervalle: 'month' };
-const ABO = { montant: 16.99, devise: 'eur', intervalle: 'month', texte: '16,99 € / mois' };
+const PRIX = { montant: PX.SOLO.montant, devise: 'eur', intervalle: 'month' };
+const ABO = { montant: PX.SOLO.montant, devise: 'eur', intervalle: 'month', texte: PX.SOLO.texte };
 const cv111 = { uid: '111', le: new Date(Date.now() - 2 * J).toISOString(), prochainChangement: new Date(Date.now() + 28 * J).toISOString() };
 const base = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: false, prix: PRIX, prixConforme: true, prixStripe: null, statut: 'active', finPeriode: new Date(Date.now() + 20 * J).toISOString(), annuleFinPeriode: false, peutGerer: true, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: 7, prixAbonnement: ABO,
-  offres: { solo: { texte: '16,99 € / mois', ouvert: true }, pro: { ouvert: false, texte: null } } };
+  offres: { solo: { texte: PX.SOLO.texte, ouvert: true }, pro: { ouvert: false, texte: null } } };
 const DIX = ['vinted:111', 'vinted:222', 'leboncoin:lbcA', 'leboncoin:lbcC', 'leboncoin:lbcD', 'leboncoin:lbcE', 'ebay:principal', 'ebay:0123456789abcdef', 'vestiaire:vcA', 'vestiaire:vcB'];
 const liste = (l) => l.map((k) => ({ plateforme: k.split(':')[0], id: k.split(':').slice(1).join(':') }));
-const proBase = { ...base, plan: 'pro', compteVendeur: null, comptesVendeurs: {}, prixAbonnement: { montant: 19.99, devise: 'eur', intervalle: 'month', texte: '19,99 € / mois' } };
+const proBase = { ...base, plan: 'pro', compteVendeur: null, comptesVendeurs: {}, prixAbonnement: { montant: PX.PRO.montant, devise: 'eur', intervalle: 'month', texte: PX.PRO.texte } };
 const ETATS = {
   proPropre: proBase,
   // Ce qu'un serveur du lot BO (ou un cache) pouvait encore dire : rien ne doit brider.

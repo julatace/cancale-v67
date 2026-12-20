@@ -47,10 +47,25 @@ export function preuve(e) {
 // Rend { lignes: [{ cle, quoi, titre, date, at, montant, reste, sue }], pasSu: texte | '' }.
 const PAS_SU_FRISE = { recue: 'lt.pasSu.recue', studio: 'lt.pasSu.studio', crees: 'lt.pasSu.crees', moderation: 'lt.pasSu.moderation', rangement: 'lt.pasSu.rangement', gestes: 'lt.pasSu.gestes' };
 const SITE_DANS_TITRE = ['publiee', 'vueEnLigne', 'republiee', 'vendue'];
+// (14 déc., finition — audit visuel #14) LA SOURCE D'UNE LIGNE DE LA FRISE, LISIBLE. La preuve garde ses identifiants (« annonce
+// 7000000002 », « fiche 7100000002 », « transaction 23000000002 ») : ils restent dans la bulle (title) et dans `data-fiche-hist-ids`,
+// l'écran dit la source en mots (la vue de la fiche ne porte aucune règle : elle dessine `resteTexte`) (« ton annonce », « ta fiche VRM »). Rien n'est retiré de l'identité (§5) : seulement de la vue.
+const ID_PREUVE = /^(fiche|annonce|transaction|commande)\s+[\w-]*\d{5,}[\w-]*$/i;
+const MOT_SOURCE = { fiche: 'fd.src.fiche', annonce: 'fd.src.annonce', transaction: 'fd.src.transaction', commande: 'fd.src.transaction' };
+export function sourceLisible(reste) {
+  const morceaux = String(reste || '').split(' · ').map((x) => x.trim()).filter(Boolean);
+  const ids = morceaux.filter((x) => ID_PREUVE.test(x));
+  if (!ids.length) return { texte: String(reste || ''), ids: '' };
+  const mots = morceaux.filter((x) => !ID_PREUVE.test(x));
+  const texte = mots.length ? mots.join(' · ') : [...new Set(ids.map((x) => tr(MOT_SOURCE[x.split(/\s+/)[0].toLowerCase()])))].join(' · ');
+  return { texte, ids: ids.join(' · ') };
+}
+
 export function lignesFrise(frise, dateCourte) {
   if (!frise) return { lignes: [], pasSu: '' };
   const lignes = frise.lignes.map((e) => ({ cle: e.quoi + ':' + e.ordre, quoi: e.quoi, titre: libelle(e) + (e.place ? ' · ' + e.place : ''), date: e.sue ? dateCourte(Date.parse(e.at)) : '', at: e.sue ? e.at : '',
-    montant: montant(e), reste: [e.site && !SITE_DANS_TITRE.includes(e.quoi) ? e.site : '', preuve(e)].filter(Boolean).join(' · '), sue: e.sue }));
+    montant: montant(e), reste: [e.site && !SITE_DANS_TITRE.includes(e.quoi) ? e.site : '', preuve(e)].filter(Boolean).join(' · '), sue: e.sue }))
+    .map((l) => { const src = sourceLisible(l.reste); return { ...l, resteTexte: src.texte, resteIds: src.ids, resteBulle: src.ids ? tr('fd.src.ids', { ids: src.ids }) : '' }; });
   const pasSu = frise.pasSu.length ? tr('fd.frise.pasLu', { quoi: frise.pasSu.map((r) => (PAS_SU_FRISE[r] ? tr(PAS_SU_FRISE[r]) : r)).join(', ') }) : '';
   return { lignes, pasSu };
 }

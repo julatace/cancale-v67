@@ -2460,6 +2460,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // 22 oct. : un changement d'adresse redemandé trop tôt (« after N seconds »)
     // grise « Enregistrer » le temps qui reste, et la phrase le dit en français.
     const resteEmail = useSecondesRestantes((acct && acct.finAttente) || 0);
+    // (19 déc., reauth-renvoyer) « Renvoyer le code » reste grisé 60 s après chaque envoi (ou le temps imposé par Supabase).
+    const resteCode = useSecondesRestantes((acct && acct.finCode) || 0);
     if (!acct) return null;
     const M = acct.mode;
     const titre = M==='email' ? 'Changer mon e-mail' : M==='pw' ? 'Changer mon mot de passe' : 'Se déconnecter';
@@ -2477,7 +2479,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         if (!acct.codeEnvoye) {
           const d = await authReauthDemander();
           if (!d.ok) { setAcct(a=>({...a,busy:false,err:d.error})); return; }
-          setAcct(a=>({...a,busy:false,err:'',codeEnvoye:true,code:''}));
+          setAcct(a=>({...a,busy:false,err:'',codeEnvoye:true,code:'',finCode:Date.now()+60000}));
           return;
         }
         const code = String(acct.code || '').replace(/\s+/g, '');
@@ -2527,6 +2529,13 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
                 onChange={e=>setAcct(a=>({...a,code:e.target.value.replace(/[^0-9]/g,''),err:''}))}
                 onKeyDown={e=>{ if(e.key==='Enter') valider(); }} className="vrm-fs-champ"
                 style={{width:'100%',boxSizing:'border-box',marginTop:8,padding:'13px 14px',fontSize:acct.code?20:17,lineHeight:'24px',letterSpacing:acct.code?4:'normal',minHeight:44,color:C.text,fontFamily:'inherit'}}/>
+              {/* (19 déc., reauth-renvoyer) Un NOUVEAU code seulement sur SON toucher : jamais renvoyé tout seul (code faux compris). */}
+              <Bouton variante="discret" data-reauth-renvoyer={resteCode>0?resteCode:''} disabled={!!acct.busy||resteCode>0}
+                onClick={async()=>{ if (resteCode>0) return; setAcct(a=>({...a,busy:true,err:''})); const d=await authReauthDemander();
+                  setAcct(a=>a&&({...a,busy:false,err:d.ok?'':d.error,code:d.ok?'':a.code,finCode:d.ok?Date.now()+60000:(d.attente?Date.now()+d.attente*1000:a.finCode)})); }}
+                style={{marginTop:4,alignSelf:'flex-start',fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>
+                {resteCode>0 ? tr('reglages.mdp.renvoyerDans', { n: resteCode }) : tr('reglages.mdp.renvoyer')}
+              </Bouton>
             </div>
           )}
           {/* (16 déc.) Texte, pas une colonne de chiffres : sans le « tnum » de toute l'app, qui élargit le trait d'union (« e - mail »). */}

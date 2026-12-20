@@ -45,7 +45,9 @@ async function construire() {
   fs.writeFileSync(bouchon, "export const lireTout = async () => null; export const load = (k, d) => d; export const save = () => {};"
     // (7 déc.) ce que la fiche emprunte depuis main (Leboncoin, Vestiaire, « Partout ») : rien n'est lu (`null` = pas lu), aucune base jointe.
     + " export const lbcListingsSession = async () => null; export const lireBaseRelue = async () => null; export const SUPABASE_URL = 'https://banc.invalid';"
-    + " export const askConfirm = async () => false; export const askChoix = async () => null; export const toast = () => {}; export const appelEbay = async () => null; export const corpsCompteEbay = () => ({}); export default {};\n");
+    + " export const askConfirm = async () => false; export const askChoix = async () => null; export const toast = () => {}; export const appelEbay = async () => null; export const corpsCompteEbay = () => ({});"
+    // (19 déc.) la fiche emprunte aussi l'en-tête de session et le registre des ventes à relier : ni session ni vente (rien lu).
+    + " export const sbAuth = () => ({}); export const RELIER_VENTES = { de: null, sig: '' }; export default {};\n");
   const sansApp = { name: 'sans-app', setup(b) { b.onResolve({ filter: /(^|\/)App\.jsx$/ }, (a) => (a.importer && a.importer.includes(path.join(RACINE, 'src')) ? { path: bouchon } : undefined)); } };
   // Les écrans du banc : ceux de CE dépôt, mais les règles et les vues de l'arbre jugé (`BANC_SRC`).
   const versArbre = { name: 'arbre', setup(b) { b.onResolve({ filter: /^\.\.\/\.\.\/src\// }, (a) => ({ path: path.join(RACINE, a.path.replace(/^\.\.\/\.\.\//, '')) })); } };
