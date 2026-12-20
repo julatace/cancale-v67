@@ -38,7 +38,7 @@ function banc(){
   AUTH:{user:{id:'A'}},SUPABASE_URL:'https://base.example.test',imprimante:null,imprMode:(f)=>f||'normale',
   /* (16 nov., train : impression-retours) aucun retour dans ce jeu : la sélection des retours est vide */retoursChoisis:()=>[],lignesRetoursImpr:()=>[],_octetsLot:new Map(),_verNum:{etat:'attente',at:0},_visionneuse:null,_pendingBordPrint:false,emailBords:[],only:'bordereaux',colisDans:'',labelsPrets:true,sales:{items:[]},
   tr:(k)=>k,toast:(m)=>{if(/^Erreur/.test(String(m)))erreurs.push(m);},
-  imprTouchee:{current:false},choisirImprimante:()=>{},ouvrirLot:()=>{},isCloudReady:()=>true,load:()=>'normale',save:()=>{},
+  imprTouchee:{current:false},choisirImprimante:()=>{},ouvrirLot:()=>{},isCloudReady:()=>true,/* (20 déc., etiquetage) la question « Étiquetage » ne vient qu'à un vendeur qui n'a jamais imprimé : pas ici */doitDemanderEtiquetage:()=>false,skuVeutDescription:()=>false,load:()=>'normale',save:()=>{},
   lignesLotTous:()=>rows,lignesLotImpression:()=>rows,/* (16 nov.) = ventes + retours ; aucun retour ici */sigLigneLot:(l)=>l.cle,
   positionsTampon:()=>({}),reglageImpressionChoisi:()=>({}),
   numerosDemandent:()=>false,assurerVersionNumerotation:async()=>true,confirmerNumerosAVerifier:async()=>true,

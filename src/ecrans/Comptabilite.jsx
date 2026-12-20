@@ -22660,12 +22660,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // photo exacte — jamais le titre), lue dans `vinted_item_details` pour les seuls articles imprimés (§4.4). Pas lue ⇒
     // undefined ⇒ « Référence pas trouvée » dite dans l'aperçu, rien d'écrit à sa place.
     const descriptions = {};
-    if (skuVeutDescription(reglageTamponsChoisi())) {
-      const ids = {};
-      for (const l of lignes) { if (l.site !== 'vinted' || !l.e || !l.e.o) continue; let id = null; try { id = identiteAnnonce(l.e.o); } catch (_) { id = null; } if (id && /^\d+$/.test(String(id))) ids[l.cle] = String(id); }
-      const lu = Object.keys(ids).length ? await lireFichesPage(Object.values(ids)).catch(() => null) : null;
-      if (lu) for (const [cle, id] of Object.entries(ids)) { const f = lu[id]; if (f && typeof f.description === 'string') descriptions[cle] = f.description; }
-    }
+    // Une lecture ratée ne bloque jamais l'impression : rien lu ⇒ « pas trouvée », dit.
+    try {
+      if (skuVeutDescription(reglageTamponsChoisi())) {
+        const ids = {};
+        for (const l of lignes) { if (l.site !== 'vinted' || !l.e || !l.e.o) continue; let id = null; try { id = identiteAnnonce(l.e.o); } catch (_) { id = null; } if (id && /^\d+$/.test(String(id))) ids[l.cle] = String(id); }
+        const lu = Object.keys(ids).length ? await lireFichesPage(Object.values(ids)) : null;
+        if (lu) for (const [cle, id] of Object.entries(ids)) { const f = lu[id]; if (f && typeof f.description === 'string') descriptions[cle] = f.description; }
+      }
+    } catch (_) { /* rien lu : aucune description, la référence de la description sera « pas trouvée » */ }
     for (const [i, l] of lignes.entries()) {
       const o = lues[i];
       if (!o.buf) { raisons[l.cle] = o.raison; continue; }
