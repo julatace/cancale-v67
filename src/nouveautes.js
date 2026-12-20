@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (20 déc., logo-extension-sites) Julien, à l'ordinateur : le logo de l'application en tête de la barre, le voyant de l'extension à côté.
+  { id: 'logo-voyant-extension', date: '2026-12-20', titre: 'Le vrai logo, et le voyant de l’extension', phrase: 'À côté du logo : allumée, sur combien de navigateurs.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-ie]' },
   // (19 déc., offres 20/25) Julien : « on peut faire 20, et 25 ». Solo = une plateforme, tous ses comptes ; Pro = toutes.
   { id: 'offres-20-25', date: '2026-12-19', titre: 'Solo 20 €, Pro 25 €', phrase: 'Solo : une plateforme, tous tes comptes.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres]' },
   // (19 déc., reauth-renvoyer) Réglages → Changer mon mot de passe : un nouveau code sur SON toucher, après 60 s.

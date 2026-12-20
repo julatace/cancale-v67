@@ -771,7 +771,8 @@
   .n-laterale-outils > .vrm-hdr-sync { grid-column: 1 / -1; }
   .n-laterale:not([data-n-reduite="1"]) .n-coque-marque { display: contents; }
   .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete { flex-wrap: wrap; row-gap: 12px; }
-  .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-marque-vrm { order: 0; margin-inline-end: auto; }
+  .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-marque-vrm { order: 0; margin-inline-end: 0; }
+  .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-ie-place { order: 0; display: inline-flex; align-items: center; margin-inline: 6px auto; }   /* (20 déc.) le voyant de l'extension pousse « Réduire » */
   .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-reduire { order: 1; opacity: 1 !important; }
   .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus { order: 2; flex: 1 0 100%; justify-content: center; height: 40px; margin: 0; padding: 0 14px; }
   .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus-disque { width: 20px; height: 20px; background: transparent; }

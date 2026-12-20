@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'logo-voyant-extension': {
+    en: ['The real logo, and the extension light', 'Next to the logo: on, and in how many browsers.'],
+    es: ['El logo de verdad y el piloto de la extensión', 'Junto al logo: activa, en cuántos navegadores.'],
+    it: ['Il vero logo e la spia dell’estensione', 'Accanto al logo: attiva, su quanti browser.'],
+    de: ['Das echte Logo und das Licht der Erweiterung', 'Neben dem Logo: aktiv, in wie vielen Browsern.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],

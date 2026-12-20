@@ -1,0 +1,259 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  BANC — LE LOGO, LE VOYANT DE L'EXTENSION, LES MARQUES DES SITES (20 déc., logo-extension-sites)
+//
+//  Julien, à l'ordinateur (sombre) :
+//    « c'est quoi ce logo ? Fais le même logo qu'il y a dans l'application » ;
+//    voir si l'extension est allumée, et sur combien de ses navigateurs ;
+//    les logos des sites dans Stock « sont même pas droits, même pas bien mis ».
+//  L'app RENDUE (`dist/`, ou `BANC_DIST=…`), base « comme Julien » (_comme-julien.cjs, sombre, trois comptes Vinted) + Leboncoin,
+//  eBay et Vestiaire remplis ; garde réseau : rien ne sort. 1512 sombre « comme Julien », 1512 clair, 390 sombre.
+//    L1 LE LOGO est le mot de l'icône de l'application : la marque de la barre latérale, rastérisée, recouvre le mot de
+//       public/vrm-wordmark-v3.png (la source de scripts/export-icones-v5.py) à IoU ≥ 0,92 ; elle se voit (73 × 18 ± 1) et
+//       son centre est sur celui du voyant (± 1 px).
+//    L2 LE VOYANT dit les TROIS états, depuis des présences SERVIES (lignes `presence_*`, `ext_appareil_*`) :
+//       on (2 navigateurs allumés, « 2 »), off (vus il y a 2 h), pas su (la lecture des présences refusée, 503) ;
+//       touché (on) : une rangée par navigateur, sa version « à jour » / « à mettre à jour », quand il a été vu, ses comptes.
+//    L3 LES MARQUES DES SITES (Vinted, Leboncoin, eBay, Vestiaire, Kops) — Stock, Annonces, Achats, et la feuille du voyant :
+//       M1 un seul composant (`.vrm-marque-site`), Kops compris ; M2 une boîte par taille (hauteur = la taille, largeur
+//       1,5 × la taille pour « seule ») à 1 px ; M3 le dessin centré dans sa boîte (± 1 px, les deux axes) ; M4 droites
+//       (aucune rotation ni inclinaison : la boîte affichée = la boîte posée, ± 1 px) ; M5 une rangée de marques partage
+//       sa ligne médiane (± 1 px) ; dans une pastille ou un état, la marque est centrée sur le texte (± 1 px).
+//  `CAS=` (sous-ensemble : logo-on,logo-off,logo-passu,stock,annonces,achats), `LARGEURS=`, `THEMES=`, `SORTIE=`.
+//  Un banc ne meurt pas, il rapporte (`rapport.json`).
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+const path = require('path'), fs = require('fs'), os = require('os');
+require('./_porte-banc.cjs');
+const P = require('./design-passe.cjs');
+const J = require('./_comme-julien.cjs');
+const B = require('./_base-messages-stock.cjs');
+const { baseSite } = require('./minimaliste.cjs');
+
+const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
+const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'banc-logo-extension-sites');
+fs.mkdirSync(SORTIE, { recursive: true });
+const VUES = liste('VUES', '1512-sombre,1512-clair,390-sombre').map((x) => { const [w, t] = x.split('-'); return { W: Number(w), sombre: t === 'sombre', nom: x }; });
+const CAS = liste('CAS', 'logo-on,logo-off,logo-passu,stock,annonces,achats,filtre');
+const MOT = path.join(__dirname, '..', '..', 'public', 'vrm-wordmark-v3.png');
+
+// ── La base : « comme Julien » + les trois autres sites ; l'extension SERVIE selon le cas ───────────────────────────────
+const A1 = '1a2b3c4d5e6f7081', A2 = '9f8e7d6c5b4a3921';
+function base(cas) {
+  const b = J.base();
+  for (const site of ['leboncoin', 'ebay', 'vestiaire']) {
+    const x = baseSite(site);
+    const ids = new Set(x.rows.filter((r) => /^(lbc_|ebay_|vc_)/.test(r.id)).map((r) => r.id));
+    b.rows = b.rows.filter((r) => !ids.has(r.id)); b.rows.push(...x.rows.filter((r) => ids.has(r.id)));
+  }
+  b.main[0].data.vrm_plateformes_affichees = { sites: ['vinted', 'leboncoin', 'ebay', 'vestiaire'], at: new Date(Date.now() - 20 * 86400000).toISOString() };
+  // L'extension : on retire la fiche de la base v4, on sert la nôtre.
+  b.rows = b.rows.filter((r) => !/^(ext_appareil_|presence_)/.test(r.id));
+  const now = Date.now();
+  const age = cas === 'logo-on' ? 30000 : 2 * 3600000;
+  const vus = {}; for (const c of J.COMPTES) vus[c.uid] = now - 5 * 60000;
+  b.rows.push({ id: 'ext_appareil_' + A1, data: { appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' }, ver: '5.676.0', code: '5.676.0', atMs: now - age, flux: {}, vus: { vinted: vus } } });
+  b.rows.push({ id: 'ext_appareil_' + A2, data: { appareil: { paquet: 'chromium', nav: 'edge', systeme: 'windows' }, ver: '5.640.0', code: '5.640.0', atMs: now - age - 60000, flux: {}, vus: { vinted: { [J.COMPTES[2].uid]: now - 5 * 60000 } } } });
+  b.rows.push({ id: 'presence_' + A1, data: { atMs: now - age, ver: '5.676.0', appareil: { nav: 'chrome', systeme: 'mac' }, comptes: [{ site: 'vinted', id: J.COMPTES[0].uid, nom: J.COMPTES[0].login }, { site: 'leboncoin', id: '11223344', nom: 'Boutique' }] } });
+  b.rows.push({ id: 'presence_' + A2, data: { atMs: now - age - 60000, ver: '5.640.0', appareil: { nav: 'edge', systeme: 'windows' }, comptes: [{ site: 'vinted', id: J.COMPTES[2].uid, nom: J.COMPTES[2].login }] } });
+  if (cas === 'logo-passu') b.refuser = /id=like\.presence_/;
+  return b;
+}
+
+// ── Mesures DANS la page ──────────────────────────────────────────────────────
+async function mesurerLogo(pg) {
+  const png = 'data:image/png;base64,' + fs.readFileSync(MOT).toString('base64');
+  return pg.evaluate(async (png) => {
+    const m = document.querySelector('[data-marque-vrm]');
+    if (!m) return { absent: true };
+    const r = m.getBoundingClientRect();
+    const ie = document.querySelector('[data-ie]');
+    const ri = ie ? ie.getBoundingClientRect() : null;
+    const use = m.querySelector('use'); const href = use ? (use.getAttribute('href') || use.getAttribute('xlink:href') || '') : '';
+    // Le symbole tel que servi, dessiné seul (encre noire), comparé au mot de l'icône, à la même boîte.
+    const [fichier, ancre] = href.split('#');
+    let svgTxt = ''; try { svgTxt = await (await fetch(fichier)).text(); } catch (_) { svgTxt = ''; }
+    const doc = new DOMParser().parseFromString(svgTxt, 'image/svg+xml');
+    const sym = doc.getElementById(ancre);
+    const W = 400, H = 100;
+    const masque = (img) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(img, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data; const a = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) a[i] = d[i * 4 + 3] > 127 ? 1 : 0; return a; };
+    const charger = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+    let iou = 0;
+    if (sym) {
+      // Le cadre serré du dessin (comme le PNG, rogné sur ses lettres).
+      const vb = (sym.getAttribute('viewBox') || '0 0 1 1').split(/[ ,]+/).map(Number);
+      const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); tmp.setAttribute('viewBox', vb.join(' ')); tmp.style.cssText = 'position:absolute;left:-9999px;width:400px;height:100px';
+      tmp.innerHTML = sym.innerHTML; document.body.appendChild(tmp); let bb = null; try { bb = tmp.getBBox(); } catch (_) {} tmp.remove();
+      const cadre = bb && bb.width > 0 ? [bb.x, bb.y, bb.width, bb.height].join(' ') : vb.join(' ');
+      const s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${cadre}" preserveAspectRatio="none" width="${W}" height="${H}" style="color:#000">${sym.innerHTML.replace(/currentColor/g, '#000')}</svg>`;
+      const [a, b] = await Promise.all([charger('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s)), charger(png)]);
+      if (a && b) { const A = masque(a), Bm = masque(b); let inter = 0, uni = 0; for (let i = 0; i < A.length; i++) { if (A[i] && Bm[i]) inter++; if (A[i] || Bm[i]) uni++; } iou = uni ? inter / uni : 0; }
+    }
+    return { href, w: r.width, h: r.height, cy: r.top + r.height / 2, cyIe: ri ? ri.top + ri.height / 2 : null, iou };
+  }, png);
+}
+
+function releverMarques() {
+  const vis = (e) => {
+    if (!e.isConnected || e.closest('[hidden], [inert], .vrm-sr-only, .sr-only')) return false;
+    if (e.checkVisibility && !e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+    const r = e.getBoundingClientRect();
+    return r.width >= 3 && r.height >= 3 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+  };
+  const SEL = '[data-marque-site], .n-logo-outil, [data-site="kops"], [data-site="vtools"]';
+  const els = [...new Set(document.querySelectorAll(SEL))].filter(vis);
+  const racines = els.filter((e) => !els.some((x) => x !== e && x.contains(e)));
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const marques = racines.map((e) => {
+    const r = e.getBoundingClientRect();
+    const t = Number(e.getAttribute('data-ms-taille')) || 0;
+    const forme = e.getAttribute('data-ms-forme') || '';
+    const d = e.querySelector('.vrm-ms-dessin, svg') || e.querySelector('*');
+    let dr = d ? d.getBoundingClientRect() : r;
+    // Le dessin RÉEL : la boîte des tracés (getBBox) ramenée à l'écran, pas le cadre du <svg>.
+    if (d && d.tagName && d.tagName.toLowerCase() === 'svg' && d.getBBox) {
+      try { const bb = d.getBBox(); const ctm = d.getScreenCTM(); if (ctm && bb.width > 0) { const p1 = new DOMPoint(bb.x, bb.y).matrixTransform(ctm), p2 = new DOMPoint(bb.x + bb.width, bb.y + bb.height).matrixTransform(ctm); dr = { left: Math.min(p1.x, p2.x), right: Math.max(p1.x, p2.x), top: Math.min(p1.y, p2.y), bottom: Math.max(p1.y, p2.y) }; } } catch (_) {}
+    }
+    // La boîte posée (avant toute transformation des parents) contre la boîte affichée : une rotation ou une inclinaison les sépare.
+    const posee = { w: e.offsetWidth || 0, h: e.offsetHeight || 0 };
+    const par = e.parentElement;
+    const rangee = par ? [...par.children].filter((x) => x !== e && x.matches(SEL) && vis(x)).length : 0;
+    const texte = e.closest('[data-pastille-site], [data-etat-site]');
+    let txt = null;
+    if (texte) { const s = texte.querySelector('[data-pastille-n], [data-etat-site-mot]'); if (s && vis(s)) { const q = s.getBoundingClientRect(); txt = q.top + q.height / 2; } }
+    const rot = (() => { for (let p = e; p && p !== document.body; p = p.parentElement) { const tf = getComputedStyle(p).transform; if (tf && tf !== 'none') { const m = new DOMMatrix(tf); if (Math.abs(m.b) > 0.001 || Math.abs(m.c) > 0.001) return p.className && String(p.className).slice(0, 40) || p.tagName; } } return ''; })();
+    return { site: e.getAttribute('data-marque-site') || e.getAttribute('data-site') || '', composant: e.classList.contains('vrm-marque-site'), forme, t,
+      w: r1(r.width), h: r1(r.height), pw: posee.w, ph: posee.h, x: Math.round(r.left), y: Math.round(r.top),
+      dx: r1((dr.left + dr.right) / 2 - (r.left + r.right) / 2), dy: r1((dr.top + dr.bottom) / 2 - (r.top + r.bottom) / 2),
+      cy: r1(r.top + r.height / 2), rangee, parent: par ? (par.className && String(par.className).split(' ')[0]) || par.tagName : '', idParent: par ? [...document.querySelectorAll('*')].indexOf(par) : -1,
+      txt: txt == null ? null : r1(txt - (r.top + r.height / 2)), rot };
+  });
+  return { marques, debord: document.documentElement.scrollWidth > innerWidth + 1 };
+}
+
+let rouges = 0, verts = 0;
+const rapport = [];
+const dit = (ok, quoi, d) => { if (ok) verts++; else rouges++; console.log((ok ? '  ✅ ' : '  ❌ ') + quoi + (ok || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 700))); return ok; };
+
+function jugerMarques(ou, res) {
+  const M = res.marques;
+  if (!M.length) { dit(false, `${ou} : des marques de site visibles`, 'aucune'); return; }
+  dit(M.every((m) => m.composant), `${ou} M1 : ${M.length} marques, toutes par le composant unique (Kops compris)`, M.filter((m) => !m.composant).slice(0, 4));
+  const malTaille = M.filter((m) => !m.t || Math.abs(m.h - m.t) > 1 || (m.forme !== 'tuile' && Math.abs(m.w - m.t * 1.5) > 1) || (m.forme === 'tuile' && Math.abs(m.w - m.t) > 1));
+  dit(!malTaille.length, `${ou} M2 : une boîte par taille (hauteur = taille, largeur 1,5 × la taille hors tuile) à 1 px`, malTaille.slice(0, 4));
+  const decentre = M.filter((m) => Math.abs(m.dx) > 1 || Math.abs(m.dy) > 1);
+  dit(!decentre.length, `${ou} M3 : chaque dessin centré dans sa boîte (± 1 px)`, decentre.slice(0, 4));
+  const penche = M.filter((m) => m.rot || Math.abs(m.w - m.pw) > 1 || Math.abs(m.h - m.ph) > 1);
+  dit(!penche.length, `${ou} M4 : marques droites (ni rotation ni inclinaison)`, penche.slice(0, 4));
+  const groupes = {}; for (const m of M) if (m.rangee) (groupes[m.idParent] = groupes[m.idParent] || []).push(m);
+  const tordues = Object.values(groupes).filter((g) => g.length > 1 && Math.max(...g.map((m) => m.cy)) - Math.min(...g.map((m) => m.cy)) > 1);
+  dit(!tordues.length, `${ou} M5 : chaque rangée de marques sur une même ligne médiane (± 1 px)`, tordues.slice(0, 2).map((g) => g.map((m) => [m.site, m.cy, m.parent])));
+  const horsTexte = M.filter((m) => m.txt != null && Math.abs(m.txt) > 1);
+  dit(!horsTexte.length, `${ou} M5 : dans une pastille ou un état, la marque centrée sur le texte (± 1 px)`, horsTexte.slice(0, 4));
+}
+
+(async () => {
+  await new Promise((ok) => P.srv.listen(P.PORT, ok));
+  const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  const URL = { filtre: '?tab=annonces', 'logo-on': '?tab=journee', 'logo-off': '?tab=journee', 'logo-passu': '?tab=journee', stock: '?tab=garage', annonces: '?tab=annonces', achats: '?tab=achats' };
+  for (const vue of VUES) {
+    for (const cas of CAS) {
+      if (vue.W < 600 && /^logo-/.test(cas)) continue;   // la barre latérale est celle de l'ordinateur
+      const ou = `${cas} · ${vue.nom}`;
+      console.log(`\n── ${ou}`);
+      let o = null;
+      try {
+        o = await P.ouvrir(nav, { W: vue.W, sombre: vue.sombre, dsf: vue.W < 600 ? 2 : 1, b: base(cas), url: '/' + URL[cas], api: B.apiVolume, ls: J.ls(), vignette: J.vignette, contexte: J.contexte(vue.W) });
+        const { pg } = o;
+        await P.pret(pg);
+        await pg.waitForTimeout(2500);
+        const r = { cas, vue: vue.nom };
+        if (/^logo-/.test(cas)) {
+          await pg.waitForSelector('[data-ie]', { timeout: 6000 }).catch(() => {});
+          const attendu = cas.slice(5);
+          // Le voyant passe de « lecture » à son état quand la porte a lu ses deux sources.
+          await pg.waitForFunction((e) => { const x = document.querySelector('[data-ie]'); return x && x.getAttribute('data-ie-etat') === e; }, attendu, { timeout: 8000 }).catch(() => {});
+          const L = await mesurerLogo(pg); r.logo = L;
+          if (cas === 'logo-on') {
+            dit(!L.absent && /vrm-marque-icone\.svg#vrm$/.test(L.href), `${ou} L1 : la marque est celle de l'icône (vrm-marque-icone.svg)`, L.href);
+            dit(L.iou >= 0.92, `${ou} L1 : la marque recouvre le mot de l'icône (IoU ${(L.iou || 0).toFixed(3)} ≥ 0,92)`, L.iou);
+            dit(Math.abs(L.w - 73) <= 1 && Math.abs(L.h - 18) <= 1, `${ou} L1 : 73 × 18 (± 1)`, [L.w, L.h]);
+            dit(L.cyIe != null && Math.abs(L.cy - L.cyIe) <= 1, `${ou} L1 : le voyant sur la ligne médiane du logo (± 1 px)`, [L.cy, L.cyIe]);
+          }
+          const ie = await pg.evaluate(() => { const x = document.querySelector('[data-ie]'); return x ? { etat: x.getAttribute('data-ie-etat'), n: x.getAttribute('data-ie-n'), txt: x.textContent.trim(), label: x.getAttribute('aria-label') } : null; });
+          r.voyant = ie;
+          dit(!!ie && ie.etat === attendu, `${ou} L2 : le voyant dit « ${attendu} »`, ie);
+          if (cas === 'logo-on') dit(!!ie && ie.n === '2' && ie.txt === '2', `${ou} L2 : « 2 » navigateurs allumés`, ie);
+          if (cas === 'logo-off') dit(!!ie && ie.n === '0', `${ou} L2 : aucun navigateur allumé (0)`, ie);
+          if (cas === 'logo-passu') dit(!!ie && ie.n === '' && ie.txt === '?', `${ou} L2 : pas su ⇒ « ? », aucun nombre affirmé`, ie);
+          await pg.screenshot({ path: path.join(SORTIE, `${cas}-${vue.nom}.png`) });
+          if (ie) {
+            await pg.click('[data-ie]').catch(() => {});
+            await pg.waitForSelector('[data-ie-feuille]', { timeout: 3000 }).catch(() => {});
+            await pg.waitForTimeout(400);
+            const f = await pg.evaluate(() => {
+              const s = document.querySelector('[data-ie-feuille]'); if (!s) return null;
+              return { navs: [...s.querySelectorAll('[data-ie-nav]')].map((n) => ({ allume: n.getAttribute('data-ie-allume'), version: n.getAttribute('data-ie-version'), ver: (n.querySelector('[data-ie-ver]') || {}).textContent, maj: (n.querySelector('[data-ie-maj]') || {}).textContent, vu: (n.querySelector('[data-ie-vu]') || {}).textContent, comptes: n.querySelectorAll('[data-ie-compte]').length })), vide: !!s.querySelector('[data-ie-vide]') };
+            });
+            r.feuille = f;
+            if (cas === 'logo-on') {
+              dit(!!f && f.navs.length === 2 && f.navs.every((n) => n.allume === '1'), `${ou} L2 : la feuille liste les 2 navigateurs allumés`, f);
+              dit(!!f && f.navs.some((n) => n.version === 'a-jour') && f.navs.some((n) => n.version === 'ancienne'), `${ou} L2 : « à jour » et « à mettre à jour » selon la version servie`, f && f.navs);
+              dit(!!f && f.navs.every((n) => n.vu && n.vu.trim().length > 2 && n.comptes > 0), `${ou} L2 : quand il a été vu, et ses comptes`, f && f.navs);
+              const M = await pg.evaluate(releverMarques);
+              jugerMarques(ou + ' (feuille)', { marques: M.marques.filter((m) => m.parent === 'n-ie-compte') });
+            }
+            if (cas === 'logo-off') dit(!!f && f.navs.length === 2 && f.navs.every((n) => n.allume === '0'), `${ou} L2 : la feuille liste les navigateurs, éteints`, f);
+            await pg.screenshot({ path: path.join(SORTIE, `${cas}-${vue.nom}-feuille.png`) });
+          }
+        } else if (cas === 'filtre') {
+          // F : UN filtre — la plateforme d'abord, puis les comptes de la plateforme choisie, sans marque répétée ; choisie = tuile
+          // éclaircie + diode (jamais la capsule blanche).
+          const tel = vue.W < 600;
+          const toucher = async (sel) => { const l = pg.locator(sel).filter({ visible: true }).first(); if (!(await l.count())) return false; await (tel ? l.tap() : l.click()).catch(() => {}); await pg.waitForTimeout(700); return true; };
+          const fond = (sel) => pg.evaluate((sel) => { const e = [...document.querySelectorAll(sel)].find((x) => x.getClientRects().length); if (!e) return null;
+            const c = getComputedStyle(e, '::before').backgroundColor; const d = getComputedStyle(e, '::after'); const m = c.match(/[\d.]+/g) || []; const a = m.length > 3 ? Number(m[3]) : 1;
+            const L = (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; return { c, L, a, diode: d.content !== 'none' && d.content !== 'normal' && parseFloat(d.width) > 0, rayon: parseFloat(getComputedStyle(e, '::before').borderTopLeftRadius) }; }, sel);
+          if (tel) {
+            await toucher('[data-ad-v4-rond-filtres]');
+            await pg.waitForSelector('[data-af-feuille]', { timeout: 8000 }).catch(() => {});
+            await pg.waitForTimeout(600);
+            await pg.screenshot({ path: path.join(SORTIE, `${cas}-${vue.nom}-1.png`) });
+            const avant = await pg.evaluate(() => ({ sectionCompte: !!document.querySelector('[data-af-feuille] [data-af-section="compte"]'), comptes: [...document.querySelectorAll('[data-af-feuille] [data-af-compte]')].filter((x) => x.getClientRects().length).length }));
+            dit(!avant.sectionCompte && avant.comptes === 0, `${ou} F1 : un seul filtre, la plateforme d'abord (aucun compte avant la plateforme)`, avant);
+            await toucher('[data-af-feuille] [data-af-site="vinted"]');
+            await pg.screenshot({ path: path.join(SORTIE, `${cas}-${vue.nom}-2.png`) });
+            const apres = await pg.evaluate(() => { const l = [...document.querySelectorAll('[data-af-feuille] [data-af-compte]')].filter((x) => x.getClientRects().length);
+              return { n: l.length, autres: l.filter((x) => x.getAttribute('data-af-compte-site') !== 'vinted').length, marques: l.filter((x) => x.querySelector('[data-marque-site]')).length }; });
+            dit(apres.n >= 2 && !apres.autres && !apres.marques, `${ou} F2 : Vinted choisi ⇒ ses comptes seulement, sans marque répétée`, apres);
+            const f = await fond('[data-af-feuille] [data-af-site="vinted"]');
+            dit(!!f && f.L < 0.6 && f.diode && f.rayon >= 9 && f.rayon <= 12, `${ou} F3 : choisie = tuile éclaircie + diode, rayon 10–12 (pas de capsule blanche)`, f);
+          } else {
+            await toucher('[data-fsc="annonces"] button[data-fsc-site="vinted"]');
+            await pg.screenshot({ path: path.join(SORTIE, `${cas}-${vue.nom}-1.png`) });
+            const f = await fond('[data-fsc="annonces"] button[data-fsc-site="vinted"]');
+            dit(!!f && f.L < 0.6 && f.diode && f.rayon >= 9 && f.rayon <= 12, `${ou} F3 : choisie = tuile éclaircie + diode, rayon 10–12 (pas de capsule blanche)`, f);
+            await toucher('[data-fsc="annonces"] [data-fsc-ouvrir="comptes"]');
+            await pg.screenshot({ path: path.join(SORTIE, `${cas}-${vue.nom}-2.png`) });
+            const c = await pg.evaluate(() => { const fe = [...document.querySelectorAll('[data-fsc-feuille="comptes"]')].find((x) => x.getClientRects().length); if (!fe) return null;
+              const l = [...fe.querySelectorAll('[data-fsc-compte]')]; return { n: l.length, autres: l.filter((x) => !/^vinted:/.test(x.getAttribute('data-fsc-compte'))).length, marques: l.filter((x) => x.querySelector('[data-marque-site]')).length }; });
+            dit(!!c && c.n >= 2 && !c.autres && !c.marques, `${ou} F2 : Vinted choisi ⇒ « Comptes » ne montre que ses comptes, sans marque répétée`, c);
+          }
+        } else {
+          if (cas === 'stock') { await pg.evaluate(() => window.scrollTo(0, 0)); }
+          const M = await pg.evaluate(releverMarques);
+          r.marques = M.marques;
+          await pg.screenshot({ path: path.join(SORTIE, `${cas}-${vue.nom}.png`) });
+          jugerMarques(ou, M);
+        }
+        r.erreurs = o.erreurs;
+        dit(!o.erreurs.length, `${ou} : aucune erreur de page`, o.erreurs.slice(0, 3));
+        rapport.push(r);
+      } catch (e) { dit(false, `${ou} : rendu`, String(e && e.message || e).slice(0, 300)); }
+      finally { if (o) await o.ctx.close().catch(() => {}); }
+    }
+  }
+  await nav.close(); P.srv.close();
+  fs.writeFileSync(path.join(SORTIE, 'rapport.json'), JSON.stringify(rapport, null, 1));
+  console.log(`\n${verts} vert(s), ${rouges} rouge(s) — captures : ${SORTIE}`);
+  process.exit(rouges ? 1 : 0);
+})();

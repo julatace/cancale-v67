@@ -209,7 +209,10 @@
     display: flex !important; flex-wrap: wrap !important; align-items: center !important; column-gap: 8px !important; row-gap: 12px !important;
     min-height: 0 !important; margin: 0 !important; padding: 0 0 var(--lat-tete) !important; }
   html:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete .n-coque-marque { display: contents !important; }
-  html:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete .n-marque-vrm { order: 0 !important; margin: 0 auto 0 12px !important; }
+  /* (20 déc., logo-extension-sites) La marque de l'icône (73 × 18), puis le voyant de l'extension ; c'est lui qui pousse « Réduire » à droite. */
+  html:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete .n-marque-vrm { order: 0 !important; width: 73px !important; height: 18px !important; margin: 0 0 0 12px !important; }
+  html:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete .n-ie-place { order: 0 !important; display: inline-flex !important; align-items: center !important; margin: 0 auto 0 6px !important; }
+  html:root:root:root:root body nav.n-laterale[data-n-laterale][data-n-reduite="1"] .n-laterale-tete .n-ie-place { order: 0 !important; display: inline-flex !important; }
   html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-reduire { order: 1 !important; width: 44px !important; height: 44px !important; min-width: 44px !important; margin: 0 !important;
     border: 0 !important; border-radius: 12px !important; background: transparent !important; box-shadow: none !important; color: var(--n-v3-gris) !important; opacity: 1 !important; }
   html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-reduire:hover { background: var(--lat-survol) !important; color: var(--n-v3-encre) !important; }

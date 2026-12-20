@@ -18863,6 +18863,8 @@ function LigneMenuLat({ icone, libelle, onClick, coche, attrs = null, ferme = tr
 // LE MENU DE LA CARTE DU COMPTE (14 déc., barre-laterale) : un portail (au-dessus de tout, jamais rogné par la colonne), posé
 // au-dessus de la carte (à sa droite quand la colonne est réduite). Échap le ferme et rend le focus à la carte ; un clic dehors
 // ou Tab le ferment ; ↑ ↓ Début Fin passent d'une ligne à l'autre (src/natif/clavierMenus.js).
+// (20 déc., logo-extension-sites) Le voyant de l'extension, à côté du logo (chargé à la demande).
+const IndicateurExtensionDiffere = React.lazy(() => import('./extension/IndicateurExtension.jsx'));
 function MenuCompteLateral({ ouvert, ancre, reduite, onFermer, libelle, children }) {
   const ref = React.useRef(null);
   const [pos, setPos] = React.useState(null);
@@ -18946,7 +18948,13 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
         « VRM. » (le symbole de public/vrm-marque.svg, tracé en currentColor : l'encre du thème) : plus l'icône carrée (elle reste l'icône d'application).
         Un <svg><use>, pas une <img> (audit-photos-vinted : toute <img> passe par PhotoVinted ou sa liste fermée).
         Un fichier, pas du JS : le démarrage n'a pas grossi (budget-vitesse). Options montrées : docs/design/avant-apres/coque-marque-options.png. */}
-        <svg className="n-marque-vrm" role="img" aria-label="VRM" width="61" height="24" data-marque-vrm=""><use href="/vrm-marque.svg#v"/></svg>
+        {/* (20 déc., logo-extension-sites — Julien, à l'ordinateur : « c'est quoi ce logo ? Fais le même logo qu'il y a dans l'application »)
+            La marque est le MOT de l'icône de l'application (public/vrm-wordmark-v3.png, celui de scripts/export-icones-v5.py), vectorisé
+            tel quel en public/vrm-marque-icone.svg (scripts/marque-icone-svg.py), tracé en currentColor : net, à l'encre du thème, sans carré.
+            À côté, le voyant de l'extension (src/extension/IndicateurExtension.jsx, chargé à la demande : la règle des connexions reste
+            hors du premier JS) ; sa place est tenue pendant le chargement (rien ne bouge). */}
+        <svg className="n-marque-vrm" role="img" aria-label="VRM" width="73" height="18" viewBox="0 0 407.1 100" data-marque-vrm="" data-marque-vrm-icone=""><use href="/vrm-marque-icone.svg#vrm"/></svg>
+        <span className="n-ie-place" data-ie-place=""><React.Suspense fallback={<span className="n-ie-attente" aria-hidden="true" style={{ display: 'inline-block', width: 44, height: 28 }}/>}><IndicateurExtensionDiffere/></React.Suspense></span>
         {/* (1er déc., rafale-plus) « Nouveau » : la même feuille d'actions que le « + » du téléphone (Photos, Préparer, Publier, Scanner, Relier).
             (14 déc., barre-laterale) À la forme de la famille des boutons : pilule 44, disque d'encre « + », libellé 15/600 ; réduite, le disque seul. */}
         <button type="button" className="n-laterale-plus" data-nav-plus="" data-nv-ouvrir="" aria-haspopup="dialog" aria-label={tr('nv.nouveau')} data-bulle={tr('nv.nouveau')} onClick={ouvrirNouveau}><span className="n-laterale-plus-disque" aria-hidden="true"><Icon name="plus" size={18}/></span><span className="n-laterale-plus-libelle">{tr('nv.nouveau')}</span></button></div>}

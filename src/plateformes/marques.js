@@ -31,7 +31,9 @@ export const MARQUES = Object.freeze({
     nom: 'Vinted',
     // Le « V » de Vinted (Simple Icons, CC0). Cadre serré sur le dessin.
     vb: [4.25, 0, 15.51, 24],
-    echelle: 1,
+    // (20 déc., logo-extension-sites — Julien : « même pas droits, même pas bien mis ») Les quatre marques à la MÊME hauteur optique
+    // (0,84 de la boîte) : le V plein-hauteur dépassait les autres et la rangée paraissait de travers.
+    echelle: 0.84,
     elements: Object.freeze([
       { plein: true, d: 'M19.316 0c-.258 0-.571.217-1.415.953-.3.108-.627.027-1.008.613-2.15 3.09-3.825 14.648-5.255 17.984-.286-1.444-.885-10.837-1.116-13.41-.028-.477.027-1.076.027-1.43 0-2.368-.516-3.567-2.886-3.567-1.198 0-2.382.436-3.008 1.226-.299.408-.409.708-.409 1.443 0 4.915 1.171 12.973 2.478 18.228C7.132 23.688 8.603 24 9.99 24c.654 0 1.307-.081 2.233-.544 3.212-1.567 4.07-5.84 4.9-9.993.15-.749.899-4.37 1.253-6.275.476-2.6 1.02-5.54 1.347-6.617C19.833.245 19.63 0 19.317 0z' },
     ]),
@@ -40,7 +42,7 @@ export const MARQUES = Object.freeze({
     nom: 'Leboncoin',
     // Le carré aux coins ronds dont le coin du bas, à droite, est replié vers le centre.
     vb: [2, 2, 20, 20],
-    echelle: 0.9,
+    echelle: 0.84,
     elements: Object.freeze([
       { trait: 2, d: 'M12 21H7.5A4.5 4.5 0 0 1 3 16.5v-9A4.5 4.5 0 0 1 7.5 3h9A4.5 4.5 0 0 1 21 7.5V12' },
       { trait: 2, plein: true, d: 'M12 12h9l-9 9z' },
@@ -59,7 +61,7 @@ export const MARQUES = Object.freeze({
     nom: 'Vestiaire Collective',
     // « VC » : un V et un C au même trait, sur la même hauteur (le C ouvert vers la droite).
     vb: [0.45, 4.45, 22.9, 15.1],
-    echelle: 0.86,
+    echelle: 0.84,
     elements: Object.freeze([
       { trait: 2.3, d: 'M1.6 5.6 5.95 18.4 10.3 5.6' },
       { trait: 2.3, d: 'M22.2 7.75A6.4 6.4 0 1 0 22.2 16.25' },

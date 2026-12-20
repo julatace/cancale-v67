@@ -1,0 +1,48 @@
+/* Le voyant de l'extension à côté du logo VRM, et sa petite feuille (20 déc., logo-extension-sites ; src/extension/IndicateurExtension.jsx).
+   Une diode (vert = allumée · creux gris = éteinte · pointillé = pas su) et un nombre 13/600 ; la feuille reprend la carte du menu du compte. */
+@layer vrm-natif {
+  .n-ie-bouton { appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 0 0 auto;
+    box-sizing: border-box; height: 28px; min-height: 28px; min-width: 44px; margin: 0; padding: 0 10px; border: 0; border-radius: 999px;
+    background: var(--n-v3-surface, var(--n-carte)); box-shadow: inset 0 0 0 1px var(--n-v3-trait, var(--n-bord)); color: var(--n-v3-encre, var(--n-encre));
+    font: 600 13px/16px var(--n-police); font-variant-numeric: tabular-nums; letter-spacing: 0; cursor: pointer; position: relative;
+    transition: background-color 120ms ease-out, transform 90ms ease-out; }
+  /* La cible au doigt reste de 44 : une zone invisible autour de la pastille de 28. */
+  .n-ie-bouton::after { content: ''; position: absolute; inset: -8px -2px; }
+  .n-ie-bouton:hover, .n-ie-bouton[aria-expanded="true"] { background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 6%, var(--n-v3-surface, var(--n-carte))); }
+  .n-ie-bouton:active { transform: scale(.97); }
+  .n-ie-bouton:focus-visible { outline: 2px solid var(--n-v3-encre, var(--n-encre)); outline-offset: 2px; }
+  .n-ie-bouton[data-ie-etat="off"] .n-ie-n, .n-ie-bouton[data-ie-etat="passu"] .n-ie-n { color: var(--n-v3-gris, var(--n-encre-2)); }
+
+  .n-ie-diode { display: block; flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; }
+  .n-ie-diode[data-ie-diode="on"] { background: var(--n-vert); box-shadow: 0 0 0 3px color-mix(in srgb, var(--n-vert) 22%, transparent); }
+  .n-ie-diode[data-ie-diode="off"] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--n-v3-gris, var(--n-encre-2)); }
+  .n-ie-diode[data-ie-diode="passu"] { background: transparent; border: 1.5px dashed var(--n-v3-gris, var(--n-encre-2)); }
+
+  .n-ie-feuille { position: fixed; z-index: 2147482000; box-sizing: border-box; width: 320px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 80px); overflow-y: auto;
+    display: flex; flex-direction: column; gap: 4px; padding: 12px 6px 6px; border-radius: 14px;
+    background: var(--n-v3-surface, var(--n-carte)); color: var(--n-v3-encre, var(--n-encre));
+    box-shadow: 0 0 0 1px var(--n-v3-trait, var(--n-bord)), 0 12px 32px rgb(0 0 0 / .14), 0 2px 6px rgb(0 0 0 / .06);
+    animation: n-ie-entree 140ms ease-out; transform-origin: top left; }
+  :root[data-theme="dark"] .n-ie-feuille { background: var(--n-v3-surface-2, var(--n-carte)); box-shadow: 0 0 0 1px var(--n-v3-trait, var(--n-bord)), 0 12px 32px rgb(0 0 0 / .5); }
+  @keyframes n-ie-entree { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .n-ie-feuille { animation: none; } }
+  .n-ie-tete { display: flex; align-items: center; gap: 10px; padding: 0 10px 8px; }
+  .n-ie-tete-textes { display: flex; flex-direction: column; min-width: 0; }
+  .n-ie-titre { font: 600 15px/20px var(--n-police); }
+  .n-ie-phrase { font: 400 13px/16px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); }
+  .n-ie-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .n-ie-nav { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-top: 1px solid var(--n-v3-trait, var(--n-bord)); }
+  .n-ie-nav > .n-ie-diode { margin-top: 6px; }
+  .n-ie-nav-corps { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+  .n-ie-nav-nom { font: 500 14px/20px var(--n-police); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .n-ie-ici { color: var(--n-v3-gris, var(--n-encre-2)); font-weight: 400; }
+  .n-ie-nav-meta { font: 400 12px/16px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); font-variant-numeric: tabular-nums; }
+  .n-ie-maj[data-ie-maj="ancienne"] { color: var(--n-v3-encre, var(--n-encre)); font-weight: 600; }
+  .n-ie-comptes { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 2px; }
+  .n-ie-compte { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font: 400 12px/16px var(--n-police); color: var(--n-v3-encre, var(--n-encre)); }
+  .n-ie-compte-nom { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-ie-vide { margin: 0; padding: 8px 10px; border-top: 1px solid var(--n-v3-trait, var(--n-bord)); font: 400 13px/18px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); }
+  .n-ie-lien { appearance: none; -webkit-appearance: none; display: flex; align-items: center; width: 100%; min-height: 44px; margin: 2px 0 0; padding: 0 10px; border: 0; border-radius: 8px;
+    background: transparent; color: var(--n-v3-encre, var(--n-encre)); font: 500 14px/20px var(--n-police); text-align: start; cursor: pointer; box-shadow: none; }
+  .n-ie-lien:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 7%, transparent); outline: none; }
+}

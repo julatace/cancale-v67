@@ -203,7 +203,12 @@ const choisirCompte = async (pg, cle) => {
     await geste(pg, true, '[data-ad-v4-r="compte"]');
     await geste(pg, true, `[data-ad-v4-compte-choix="${cle}"]`);
   } else {
-    await pg.locator('[data-af-compte]:visible').first().waitFor({ timeout: 10000 }).catch(() => {});
+    // (20 déc., logo-extension-sites) La feuille montre la plateforme D'ABORD, puis les comptes de la plateforme cochée : le site du
+    // compte voulu (`vinted:…`) est coché avant le compte ; « tous » ('') : rien à cocher, les comptes cochés se décochent.
+    const site = String(cle || '').split(':')[0];
+    if (site) { await pg.locator('[data-af-site]:visible').first().waitFor({ timeout: 10000 }).catch(() => {});
+      const s = pg.locator(`[data-af-site="${site}"]:visible`); if ((await s.count()) && (await s.first().getAttribute('aria-pressed')) !== 'true') await geste(pg, true, `[data-af-site="${site}"]`); }
+    await pg.locator('[data-af-compte]:visible').first().waitFor({ timeout: site ? 10000 : 1500 }).catch(() => {});
     for (let k = 0; k < 6; k++) { const on = pg.locator('[data-af-compte][aria-pressed="true"]:visible'); if (!(await on.count())) break; await geste(pg, true, '[data-af-compte][aria-pressed="true"]'); }
     if (cle) await geste(pg, true, `[data-af-compte="${cle}"]`);
     await geste(pg, true, '[data-ad-v4-voir]');

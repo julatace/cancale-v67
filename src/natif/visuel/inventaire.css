@@ -224,5 +224,13 @@ html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([data-fsc-site="kop
    pilule, la boîte reste sans fond. */
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif) .n-logo-site { background: transparent !important; color: inherit !important; opacity: 1 !important; }
 html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu > .n-ad-puce-pilule { box-shadow: none !important; border-color: transparent !important; outline: 0 !important; }
+/* (20 déc., logo-extension-sites — coordinateur : « tuile un peu plus claire + diode, rayon 10–12, plus de capsule blanche ») La rangée
+   Plateformes · Comptes : tuiles de rayon 10 ; la choisie s'éclaircit d'un cran (jamais pleine de blanc), une diode à gauche, texte à l'encre. */
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour, html:root:root body .n-fsc-sec > .n-fsc-b { border-radius: 10px !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour::before, html:root:root body .n-fsc-sec > .n-fsc-b::before { border-radius: 10px !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif) { background: transparent !important; box-shadow: none !important; color: var(--n-v3-encre) !important; padding-inline-start: 18px !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif)::before { background: color-mix(in srgb, var(--n-v3-encre) 14%, transparent) !important; border-color: color-mix(in srgb, var(--n-v3-encre) 18%, transparent) !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif)::after { content: '' !important; position: absolute !important; left: 8px !important; top: 50% !important; width: 6px !important; height: 6px !important; margin-top: -3px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif) .n-ad-puce-n { opacity: .75 !important; }
 html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu > .n-ad-puce-pilule::before, html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu::before { border-color: transparent !important; box-shadow: none !important; }
 }
