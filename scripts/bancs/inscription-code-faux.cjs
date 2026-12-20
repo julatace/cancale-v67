@@ -28,6 +28,9 @@ const http = require('http'), fs = require('fs'), path = require('path');
 
 const DIST = process.env.BANC_DIST ? path.resolve(process.env.BANC_DIST) : path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 6411;
+// (20 déc., codes-anti-robot) La longueur vient de LA règle (src/codeEmail/regle.js) : aucun « 6 » écrit en dur.
+const N = Number((fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'codeEmail', 'regle.js'), 'utf8').match(/export const LONGUEUR_CODE = (\d+)/) || [])[1]) || 6;
+const DEBUT = '1234567890'.slice(0, N - 1), FAUX = DEBUT + '9';
 const SORTIE = process.env.BANC_SORTIE || path.join(require('os').tmpdir(), 'banc-inscription-code');
 const MUTATION = process.env.BANC_MUTATION || '';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.webp': 'image/webp' };
@@ -152,7 +155,7 @@ async function scenario(nav, { largeur, langue, sombre }) {
       seConnecter: vis(document.querySelector('[data-auth-valider]')), pleins: pleins.map((b) => b.innerText.trim()),
       otp: champ && champ.getAttribute('autocomplete'), mode: champ && champ.getAttribute('inputmode'), adresse: (document.querySelector('[data-code-adresse]') || {}).innerText || '' };
   });
-  dit(forme.etape && forme.cases === 6 && forme.adresse === EMAIL, `${v} A : une étape à part, six cases, l'adresse en gras`, JSON.stringify(forme));
+  dit(forme.etape && forme.cases === N && forme.adresse === EMAIL, `${v} A : une étape à part, ${N} cases, l'adresse en gras`, JSON.stringify(forme));
   dit(!forme.seConnecter && !forme.pleins.length, `${v} A : ni « Se connecter » ni bouton plein`, JSON.stringify(forme.pleins));
   const traits = [...(inscrire.traits || []), ...(await pg.evaluate(TRAITS, '[data-code-email]'))];
   const larges = traits.filter((x) => Math.abs(x.ecart) > 1);
@@ -179,16 +182,16 @@ async function scenario(nav, { largeur, langue, sombre }) {
 
   // C. cinq chiffres n'envoient rien ; le 6e envoie seul, la roue PENDANT.
   await pg.locator('[data-code-champ]').focus();
-  await pg.keyboard.type('12345', { delay: 30 });
+  await pg.keyboard.type(DEBUT, { delay: 30 });
   await pause(500);
-  dit(etat.verify.length === 0, `${v} C : cinq chiffres n'envoient rien`, `${etat.verify.length} envoi(s)`);
+  dit(etat.verify.length === 0, `${v} C : ${N - 1} chiffres n'envoient rien`, `${etat.verify.length} envoi(s)`);
   await cliche('02-cinq-chiffres');
   let lacher; etat.tenir = new Promise((r) => { lacher = r; });
   await pg.keyboard.type('9');
   await pause(500);
   const roue = await pg.locator('[data-code-roue]').count();
   await cliche('03-roue');
-  dit(etat.verify.length === 1 && etat.verify[0] === '123459', `${v} C : le 6e chiffre envoie seul le code`, JSON.stringify(etat.verify));
+  dit(etat.verify.length === 1 && etat.verify[0] === FAUX, `${v} C : le ${N}e chiffre envoie seul le code`, JSON.stringify(etat.verify));
   dit(roue === 1, `${v} C : la roue se voit pendant la vérification`);
   lacher(); etat.tenir = null;
   await pause(900);
@@ -206,7 +209,7 @@ async function scenario(nav, { largeur, langue, sombre }) {
   await pause(500);
   await cliche('04-refuse');
   dit(TEXTES[langue].faux.test(refus.message) && !TEXTES[langue].lien.test(refus.message), `${v} D : « code incorrect ou expiré », jamais « lien expiré »`, refus.message);
-  dit(refus.erreur === '1' && refus.code === '123459', `${v} D : les cases encadrées gardent le code refusé`, JSON.stringify(refus));
+  dit(refus.erreur === '1' && refus.code === FAUX, `${v} D : les cases encadrées gardent le code refusé`, JSON.stringify(refus));
   dit(!refus.rouge, `${v} D : aucune couleur rouge (le rouge est au doublon de N°)`, JSON.stringify(refus));
   await pg.keyboard.type('4');
   await pause(300);
@@ -230,11 +233,36 @@ async function scenario(nav, { largeur, langue, sombre }) {
   await pause(150);
   await cliche('05-colle');
   const colle = await pg.evaluate(() => [...document.querySelectorAll('[data-code-case]')].map((c) => c.innerText).join(''));
-  dit(colle === '482917' && etat.verify[etat.verify.length - 1] === '482917', `${v} E : un collage remplit les six cases et envoie`, JSON.stringify({ colle, verify: etat.verify }));
+  dit(colle === '482917' && etat.verify[etat.verify.length - 1] === '482917', `${v} E : un collage de 6 chiffres (l'ancien réglage de Supabase) remplit les cases et envoie`, JSON.stringify({ colle, verify: etat.verify }));
   lacher2(); etat.tenir = null;
   await pause(2500);
   dit(!(await pg.locator('[data-code-email]').count()), `${v} F : le code juste ouvre l'app`);
   dit(!erreurs.length, `${v} F : aucune erreur JavaScript`, erreurs.slice(0, 2).join(' | '));
+  await ctx.close();
+}
+
+// V (20 déc., codes-anti-robot) : 5 codes faux de suite ⇒ le champ se verrouille, le compte à rebours se lit, et plus
+// AUCUNE vérification ne part tant qu'il est verrouillé (requêtes comptées à la vraie route /verify).
+async function verrou(nav, { largeur, sombre }) {
+  const tel = largeur < 600;
+  const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: largeur, height: 950 } }), colorScheme: sombre ? 'dark' : 'light' });
+  const pg = await ctx.newPage();
+  await pg.addInitScript((s) => { try { localStorage.setItem('vrm_langue', 'fr'); localStorage.setItem('vinted_dark', JSON.stringify(!!s)); localStorage.setItem('vrm_apparence', s ? 'sombre' : 'clair'); } catch (_) {} }, sombre);
+  const etat = { verify: [], resend: 0, verdict: 'faux', tenir: null };
+  await brancher(pg, etat);
+  const v = `${largeur}-${sombre ? 'sombre' : 'clair'}-fr`;
+  fs.mkdirSync(SORTIE, { recursive: true });
+  await inscrire(pg, null);
+  await pg.locator('[data-code-champ]').focus();
+  for (let i = 0; i < 5; i++) { await pg.keyboard.type(String(i + 1).repeat(N), { delay: 15 }); await pause(700); }
+  const lu = await pg.evaluate(() => { const m = document.querySelector('[data-code-verrou]'); const b = document.querySelector('[data-code-cases]');
+    return { verrou: b && b.getAttribute('data-verrou'), reste: m ? Number(m.getAttribute('data-code-verrou')) : null, texte: m ? m.innerText : '', lecture: !!(document.querySelector('[data-code-champ]') || {}).readOnly }; });
+  await pg.screenshot({ path: path.join(SORTIE, `${v}-06-verrou.png`) }).catch(() => {});
+  dit(etat.verify.length === 5, `${v} V : cinq codes faux partent (un par code)`, JSON.stringify(etat.verify));
+  dit(lu.verrou === '1' && lu.lecture && lu.reste > 0 && /Trop d.essais/.test(lu.texte) && /\d:\d\d/.test(lu.texte), `${v} V : au 5e, le champ se verrouille et dit le temps et le geste`, JSON.stringify(lu));
+  await pg.keyboard.type('7'.repeat(N), { delay: 15 }); await pause(700);
+  await pg.keyboard.press('Enter'); await pause(300);
+  dit(etat.verify.length === 5, `${v} V : verrouillé, plus aucune vérification ne part`, `${etat.verify.length} envoi(s)`);
   await ctx.close();
 }
 
@@ -270,6 +298,8 @@ async function decompte(nav, { langue }) {
       const [l, t, lg] = vue.split('-');
       try { await scenario(nav, { largeur: Number(l), sombre: t === 'sombre', langue: lg }); } catch (e) { dit(false, vue, e.message.slice(0, 200)); }
     }
+    const verrous = process.env.VERROU == null ? ['390-sombre', '1512-clair'] : process.env.VERROU.split(',').filter(Boolean);
+    for (const vue of verrous) { const [l, t] = vue.split('-'); try { await verrou(nav, { largeur: Number(l), sombre: t === 'sombre' }); } catch (e) { dit(false, `verrou ${vue}`, e.message.slice(0, 200)); } }
     const dec = process.env.DECOMPTE == null ? ['fr', 'en'] : process.env.DECOMPTE.split(',').filter(Boolean);
     for (const lg of dec) { try { await decompte(nav, { langue: lg }); } catch (e) { dit(false, `décompte ${lg}`, e.message.slice(0, 200)); } }
   } finally { await nav.close(); srv.close(); }

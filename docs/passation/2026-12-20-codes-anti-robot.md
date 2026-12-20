@@ -88,10 +88,12 @@ pas l'écran n'est pas concerné — c'est le §4 qui l'arrête.
   IP par essai ⇒ bloqué à 5 ; le bon code après ⇒ refusé ; 60 codes simultanés, le bon parmi eux ⇒ aucun ne
   passe, ≤ 5 comparés ; base muette ⇒ 503) ; la règle du verrou ; les réglages et le risque calculé (< 5 % pour
   1 000 IP / 24 h) ; l'écran et les 5 langues. `--prouve` : 4 mutations, toutes rouges. Rouge sur `origin/main`.
-- `scripts/bancs/code-verrou.cjs` : l'étape du code à 390 px tactile (sombre) et 1512 px — 8 cases, 5 codes faux
-  ⇒ verrouillé, compte à rebours, aucune requête de plus pendant le verrou, « Renvoyer le code » rouvre ; la
-  double vérification verrouillée. Captures regardées.
-- `scripts/bancs/inscription-code-faux.cjs` suit `LONGUEUR_CODE` (plus de « 6 » en dur).
+- `scripts/bancs/inscription-code-faux.cjs` (refait le 20 déc. au soir : le banc `code-verrou` annoncé ici n'avait
+  jamais été poussé) suit `LONGUEUR_CODE` (plus de « 6 » en dur) et porte la partie **V** : 5 codes faux à 390 px
+  sombre et 1512 px clair ⇒ verrouillé, « Trop d'essais. Réessaie dans 0:30, ou demande un nouveau code. », et plus
+  AUCUNE vérification ne part (comptées à `/verify`). V rouge sur la construction de `main`, vert ici. Captures
+  regardées. Les deux rouges « en » du banc (message et « Renvoyer » en français à l'inscription) existent déjà sur
+  `main` (le banc n'est pas en CI) : à reprendre à part.
 
 ## 4. Ce que Julien fait — dans le tableau de bord Supabase (sans terminal, aucune clé à coller)
 
