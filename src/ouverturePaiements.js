@@ -14,8 +14,8 @@
 
 // Les CGV relues : les deux prix et les articles que les offres exigent.
 export const CGV_ATTENDU = [
-  { cle: 'solo', motif: /16,99\s*€/, dit: 'le prix Solo (16,99 €)' },
-  { cle: 'pro', motif: /19,99\s*€/, dit: 'le prix Pro (19,99 €)' },
+  { cle: 'solo', motif: /20,00\s*€/, dit: 'le prix Solo (20,00 €)' },   // (19 déc., offres 20/25)
+  { cle: 'pro', motif: /25,00\s*€/, dit: 'le prix Pro (25,00 €)' },
   { cle: 'parrainage', motif: /parrain/i, dit: 'le parrainage' },
   { cle: 'retractation', motif: /r[ée]tractation/i, dit: 'la rétractation' },
   { cle: 'essai', motif: /essai gratuit/i, dit: 'l’essai gratuit' },
@@ -50,14 +50,14 @@ export function etapesPaiement({ serveur, cgv = null, proAccueil = false, propri
       geste: 'Colle la clé sk_… dans Vercel, puis redéploie.',
       ou: proprio ? 'Stripe → Développeurs → Clés API ; Vercel → Settings → Environment Variables → STRIPE_SECRET_KEY.' : '',
       detail: s && s.cle && s.cle.mode ? (s.cle.mode === 'test' ? 'Clé de test' : 'Clé réelle') : null },
-    { cle: 'prixSolo', titre: 'Prix Solo 16,99 € / mois', etat: e('prixSolo'),
+    { cle: 'prixSolo', titre: 'Prix Solo 20,00 € / mois', etat: e('prixSolo'),
       geste: s && s.prixSolo && s.prixSolo.texteStripe ? `Stripe dit ${s.prixSolo.texteStripe} : recrée le prix.` : 'Crée le prix mensuel, clé de recherche vrm_mensuel.',
       ou: `Stripe → Catalogue de produits → VRM Solo → clé « ${(s && s.prixSolo && s.prixSolo.cle) || 'vrm_mensuel'} ».` },
-    { cle: 'prixPro', titre: 'Prix Pro 19,99 € / mois', etat: e('prixPro'),
+    { cle: 'prixPro', titre: 'Prix Pro 25,00 € / mois', etat: e('prixPro'),
       geste: s && s.prixPro && s.prixPro.raison === 'prix-different' ? `Stripe dit ${s.prixPro.texteStripe || 'un autre montant'} : recrée le prix.`
         : s && s.prixPro && s.prixPro.raison === 'prix-illisible' ? 'Le price_… posé est introuvable chez Stripe.'
-        : 'Crée le prix, puis colle son price_… dans Vercel.',
-      ou: 'Stripe → VRM Pro (clé vrm_pro_mensuel) ; Vercel → STRIPE_PRIX_PRO.' },
+        : 'Crée le prix mensuel, clé de recherche vrm_pro_mensuel.',
+      ou: 'Stripe → Catalogue de produits → VRM Pro → clé « vrm_pro_mensuel » (STRIPE_PRIX_PRO n’est plus nécessaire).' },
     { cle: 'secret', titre: 'Secret du webhook', etat: e('secret'),
       geste: 'Colle le secret whsec_… dans Vercel, puis redéploie.',
       ou: 'Stripe → Webhooks → ton point → Secret de signature ; Vercel → STRIPE_WEBHOOK_SECRET.' },
