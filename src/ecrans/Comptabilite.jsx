@@ -22024,9 +22024,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (!tr) return lu0;
       if (!brut) {
         const trNom = tr.etat === 'disponible' ? String(tr.lieuNom || '').trim() : '';
-        if (!trNom) return lu0;
+        if (!trNom || !nomRelaisPropre(trNom)) return lu0;   // le TYPE seul (« Point relais ») n'est pas un nom
         const adr = [String(tr.lieuRue || '').trim(), [/^\d{5}$/.test(String(tr.lieuCp || '')) ? String(tr.lieuCp) : '', String(tr.lieuVille || '').trim()].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-        return { lieuNom: trNom, lieuAdresse: adr, lieuComplete: 'transporteur', lieuNommePar: String(tr.carrier || '') };
+        const luT = lieuDe([trNom, adr].filter(Boolean).join(', '));
+        return luT.lieuNom ? { ...luT, lieuComplete: 'transporteur', lieuNommePar: String(tr.carrier || '') } : lu0;
       }
       const ref = Date.parse(String((r && r.arriveLe) || ''));
       return lieuCompleteParTransporteur(lu0, tr, Number.isFinite(ref) ? ref : null);

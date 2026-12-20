@@ -17,7 +17,8 @@
 //    R7 Terminés : jamais « Transporteur inconnu » ; un achat dont Vinted nomme le transporteur sur SON trajet (`transporteursVinted`)
 //       le montre ; un achat dont seul le point est lu montre le point seul ; le prix pas lu s'écrit « — » (une disposition) ;
 //    R8 un achat au point sans conversation ni e-mail : le point LU sur l'expédition de SA commande (`relaisNom`, `relaisSorte`
-//       « consigne » — la forme du détail de commande Vinted relu par l'extension) nomme sa carte, jamais « Point relais inconnu ».
+//       « consigne » — la forme du détail de commande Vinted relu par l'extension) nomme sa carte, jamais « Point relais inconnu » ;
+//    R9 un achat au point dont seul le TRANSPORTEUR de SON n° nomme le point (« Tabac du Banc », disponible) : la carte prend ce nom.
 //  390 tactile sombre + 1512 sombre. SHOTS=<dossier> : captures (regarde-les). BANC_DIST=<dist d'avant> : doit être ROUGE.
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -51,6 +52,7 @@ function base() {
     { transaction_id: 9811004, conversation_id: 'c-banc-mr', title: 'Sweat banc bleu – Taille M', price: { amount: '15.0', currency_code: 'EUR' }, status: FINAL, date: iso(MS - 20 * 24 * H), photo: null },
     { transaction_id: 9811005, conversation_id: 'c-banc-pt', title: 'Bonnet banc gris', price: null, status: FINAL, date: iso(MS - 21 * 24 * H), photo: null },
     // Au point, ni conversation ni e-mail : le point vient de l'expédition de SA commande (détail de commande Vinted).
+    { transaction_id: 9811006, conversation_id: 'c-banc-tb', title: 'Gants banc noirs', price: { amount: '7.0', currency_code: 'EUR' }, status: DEPOSE, transaction_user_status: 'needs_action', date: iso(MS - 4 * 24 * H), photo: null },
     { transaction_id: 9811003, conversation_id: 'c-banc-dt', title: 'Écharpe banc rayée', price: { amount: '9.0', currency_code: 'EUR' }, status: DEPOSE, transaction_user_status: 'needs_action', date: iso(MS - 4 * 24 * H), photo: null },
   ];
   const rows = [
@@ -64,6 +66,8 @@ function base() {
     { id: `harvest_${UID}_suivi_9811003`, data: { v: 1, n: 2, tx: '9811003', uid: UID, suivi: 'XW000000902TS', transporteur: 'Chronopost', capturedAt: cap, source: 'shipment',
       relaisNom: 'Consigne Banc Paysage', relaisRue: 'Lieu-dit du Banc', relaisCp: '35996', relaisVille: 'BANC-SUR-MER', relaisSorte: 'consigne', livraison: 'point',
       dernier: { t: 'Disponible pour retrait', at: iso(MS - 30 * H), code: 'available_for_pickup' } } },
+    { id: `harvest_${UID}_suivi_9811006`, data: { v: 1, n: 1, tx: '9811006', uid: UID, suivi: 'XW000000906TS', transporteur: 'Chronopost', capturedAt: cap, source: 'journey', dernier: { t: 'En cours de livraison', at: iso(MS - 50 * H) } } },
+    { id: 'transp_chronopost_XW000000906TS', data: { v: 1, rev: 1, carrier: 'chronopost', suivi: 'XW000000906TS', etat: 'disponible', fini: false, detail: null, etatAt: iso(MS - 20 * H), libelle: 'Votre colis est disponible dans votre point de retrait', lieuNom: 'TABAC DU BANC', lieuVille: 'BANCVILLE', lieuCp: '35995', lieuRue: '', pointId: '', limite: null, limiteSure: false, lu: iso(MS - H), source: 'serveur', essai: iso(MS - 600e3), essaiRes: 'ok', essais: 0, voie: 'banc', evenements: [] } },
     { id: `email_track_chronopost_${N}`, data: { type: 'suivi', carrier: 'chronopost', suivi: N, status: 'available', statusLabel: 'Arrivé au point de retrait',
       subject: `Votre colis ${N} est disponible à l'agence Chronopost`, receivedAt: iso(mailChrono), emailAt: iso(mailChrono), arriveLe: iso(mailChrono),
       code: null, code2: null, lieu: AGENCE, limite: null, consigne: false, artTitle: null, account: 'compte_a',
@@ -112,6 +116,8 @@ const lire = (pg) => pg.evaluate(([n, tx]) => {
         J.dit(vue, 'R2 son point est l’agence (le lieu le plus frais), pas la consigne', !!r && /Agence Chronopost/i.test(r.point) && !/Épicerie Banc/i.test(r.point), r && r.point);
         J.dit(vue, 'R2b aucune carte de point pour la consigne', !m.points.some((p) => /Épicerie Banc/i.test(p.nom)), JSON.stringify(m.points.map((p) => p.nom)));
         J.dit(vue, 'R3 la carte dit le réacheminement et l’ancien point (son nom)', !!r && r.reach === '1' && /Réachemin\S*.*Épicerie Banc/i.test(r.texte), r && r.texte);
+        const r9 = m.rangees.find((x) => x.tx === '9811006' || /Gants banc/.test(x.texte));
+        J.dit(vue, 'R9 le point nommé par le transporteur de SON n° nomme la carte', !!r9 && /Tabac du Banc/i.test(r9.point), r9 ? JSON.stringify(r9) : JSON.stringify(m.points.map((p) => p.nom)));
         const r8 = m.rangees.find((x) => x.tx === '9811003' || /Écharpe banc/.test(x.texte));
         J.dit(vue, 'R8 le point lu sur l’expédition de SA commande nomme la carte (jamais « Point relais inconnu »)', !!r8 && /Banc Paysage/i.test(r8.point) && !/inconnu/i.test(r8.point), r8 && JSON.stringify(r8));
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `achats-retrait-reachemine-${vue}.png`) });
