@@ -25,7 +25,7 @@
 //      (en ligne), 233 (retiré), 240 (pas du studio) ; chacun sa couverture ; toucher ⇒ ses 3 photos lues ;
 //   +  déclencheur au centre, sous le cadre ; cibles ≥ 44 ; aucun débordement ; aucune erreur de page.
 //  `--prouve` : mutations (micro demandé ; photo = image entière du capteur ; piste jamais arrêtée ; un guide de vue remis ;
-//  « Pas encore en ligne » qui liste un article en ligne ; un enregistreur construit ; deux entrées vers l'appareil) ⇒ le banc DOIT rougir.
+//  une liste « Pas encore en ligne » remise sous le studio ; les couleurs de la photo décalées pendant que l'aperçu dérive ; un enregistreur construit ; deux entrées vers l'appareil) ⇒ le banc DOIT rougir.
 //  SHOTS (captures, dont les photos enregistrées) ; BANC_PORT. Une seule instance de Chromium.
 // ═══════════════════════════════════════════════════════════
 'use strict';
@@ -54,7 +54,12 @@ const MUTATIONS = {
   'deux-entrees': ['src/atelier/Atelier.jsx', "{enregistrer}</> : ordinateur ? appareilBouton(true)", "{enregistrer}</> : ordinateur ? appareilBouton(true) : !ordinateur ? <>{appareilBouton(true)}<BoutonFichier onFichiers={ajouter} attrs={{ 'data-atv-galerie-bouton': '' }}>G</BoutonFichier></>"],
   // (12 déc. soir) l'iPhone reprend la caméra EN DIRECT (la pastille rouge de Julien) ⇒ I DOIT rougir.
   'iphone-flux': ['src/atelier/camera.js', 'export const cameraNative = () => {\n  try {', 'export const cameraNative = () => { return false;\n  try {'],
-  'en-ligne-liste': ['src/atelier/Studio.jsx', "return [...d['a-confirmer'], ...d['a-poster'], ...d['pas-vue']]", "return [...d['a-confirmer'], ...d['a-poster'], ...d['pas-vue'], ...Object.values(e.neuves).filter((f) => f && f.origine === 'en-attente' && f.numero && !f.retireeAt && e.portes.has(e.cle(f.numero)))]"],
+  // (20 déc.) les couleurs de la PHOTO décalées, pendant que l'aperçu dérive comme sur le runner sans GPU (APERCU_DERIVE) :
+  // la référence passe à la mire et la photo décalée DOIT rougir quand même.
+  'photo-decalee': ['src/atelier/camera.js', 'try { g.drawImage(src, z.x, z.y, z.w, z.h, 0, 0, W, H); }', "try { g.filter = 'brightness(1.12) saturate(1.25)'; g.drawImage(src, z.x, z.y, z.w, z.h, 0, 0, W, H); }"],
+  // (20 déc.) « Pas encore en ligne » retiré le 16 déc. (« Mes articles » est la seule liste) : la mutation REMET une liste sous le
+  // studio ⇒ P DOIT rougir. (L'ancienne mutation visait la règle de la liste, qui n'existe plus.)
+  'liste-remise': ['src/atelier/Atelier.jsx', "data-atv-grande=\"\" data-atv-grande-etat={vue ? vue.etat : 'vide'}>", "data-atv-grande=\"\" data-atv-grande-etat={vue ? vue.etat : 'vide'}><div data-stu-pel=\"\">228</div>"],
 };
 
 // ── LA MIRE : 1600 × 1200 (4:3), 8 × 6 cases de 200 px. Les 4 colonnes du centre (x 400–1200, dans la zone 3:4 de 900 px)
@@ -80,7 +85,12 @@ function fabriquerY4m(fichier) {
   fs.writeFileSync(fichier, Buffer.concat([tete, cadre, Y, U, V, cadre, Y, U, V]));
 }
 
+let MUT_COURANTE = '';
+// Aperçu qui dérive comme le <video> composé en logiciel sur le runner (sans GPU) : imposé par la mutation photo-decalee,
+// ou à la main (BANC_APERCU_DERIVE=1) pour voir la branche « mire » passer au vert sur une photo juste.
+const apercuDerive = () => MUT_COURANTE === 'photo-decalee' || process.env.BANC_APERCU_DERIVE === '1';
 function construire(mutation) {
+  MUT_COURANTE = mutation || '';
   const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
   const m = app.match(/const ICON_PATHS = \{[\s\S]*?\n\};/);
   const gen = path.join(DOSSIER, 'icones-app.gen.jsx');
@@ -316,7 +326,9 @@ async function passeDirect(nav, { largeur, hauteur, tactile }) {
   dit(geo.surImage === 0, `${nom} + rien n’est posé sur l’image (ni cadre, ni repère, ni guide)`, geo.surImage);
   await shot('03-direct-apercu');
   // L'APERÇU : ce que l'écran montre dans le cadre (capture de l'écran, sans l'éclair), puis la prise.
+  if (apercuDerive()) await page.addStyleTag({ content: '[data-stu-cadre] video { filter: brightness(1.06) saturate(0.9) !important; }' });
   const apercu = (await page.locator('[data-stu-cadre]').screenshot()).toString('base64');
+  if (apercuDerive()) await page.addStyleTag({ content: '[data-stu-cadre] video { filter: none !important; }' });
   await toucher(page, tactile, '[data-stu-declencheur]');
   await page.waitForFunction(() => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '1', null, { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(600);
@@ -375,7 +387,14 @@ async function passeDirect(nav, { largeur, hauteur, tactile }) {
   Object.assign(mesures['direct' + largeur], { dE_apercu_vers_photo: +dAP.toFixed(2), rgb_apercu_vers_photo: +rgb.toFixed(2), dE_mire_vers_apercu: +dMA.toFixed(2), dE_mire_vers_photo: +dMP.toFixed(2),
     // (17 déc.) case par case (aperçu | photo), pour lire un écart de la CI sans ses captures.
     cases_apercu_photo: lA.couleurs.map((a, i) => a.join(',') + '|' + lP.couleurs[i].join(',')).join(' ') });
-  dit(dAP <= 3, `${nom} C la photo garde les couleurs de l’aperçu : ΔE76 moyen ${dAP.toFixed(2)} (≤ 3), écart RVB ${rgb.toFixed(1)}/255`, mesures['direct' + largeur]);
+  // (20 déc., décision du coordinateur) Le runner GitHub n'a PAS de GPU : il compose le <video> de l'aperçu en logiciel, et sa
+  // conversion YUV→RVB dérive (~3,5/255 par canal ; CI : mire→aperçu 3,42, mire→photo 0,55, pixels de la photo IDENTIQUES à
+  // ceux d'ici où mire→aperçu vaut 0,42). L'aperçu ne sert de référence que s'il est lui-même fidèle à la mire (≤ 2) ;
+  // sinon la photo est jugée contre la MIRE, au même seuil (≤ 3), et le journal dit pourquoi. Le seuil ne bouge pas.
+  const apercuFidele = dMA <= 2;
+  mesures['direct' + largeur].reference = apercuFidele ? 'apercu' : `mire (aperçu infidèle à la mire : ΔE76 ${dMA.toFixed(2)} > 2 — rendu logiciel de la vidéo, pas de GPU)`;
+  if (apercuFidele) dit(dAP <= 3, `${nom} C la photo garde les couleurs de l’aperçu : ΔE76 moyen ${dAP.toFixed(2)} (≤ 3), écart RVB ${rgb.toFixed(1)}/255`, mesures['direct' + largeur]);
+  else dit(dMP <= 3, `${nom} C la photo garde les couleurs de la mire (l’aperçu dérive : mire→aperçu ${dMA.toFixed(2)} > 2, rendu logiciel de la vidéo) : ΔE76 moyen ${dMP.toFixed(2)} (≤ 3)`, mesures['direct' + largeur]);
   dit(!erreurs.length, `${nom} aucune erreur de page`, erreurs);
   await ctx.close();
 }
