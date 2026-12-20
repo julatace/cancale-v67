@@ -3003,6 +3003,12 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'quoi-de-neuf', type:'panneau', nu:true, ic:'vitrine', lib:tr('reglages.quoi-de-neuf.lib'), desc:tr('reglages.quoi-de-neuf.desc'), data:{ 'data-reglage-quoi-de-neuf':'' }, el:<QuoiDeNeufParametres onNav={setTab}/> },
       // (8 nov.) Le centre d'aide (vrm.center/aide, public/aide/) : des articles courts, une recherche.
       { id:'telephone-ordinateur', type:'panneau', ic:'telOrdi', lib:tr('reglages.telephone-ordinateur.lib'), desc:tr('reglages.telephone-ordinateur.desc'), data:{ 'data-reglage-telephone-ordinateur':'' }, el:<TelephoneOuOrdinateur/> },
+      // (20 déc., premiers-pas-sites) Revoir la bienvenue du robot (les 4 sites) et sa visite des onglets.
+      { id:'premiers-pas-anim', type:'panneau', nu:true, ic:'help', lib:tr('pps.revoir.lib'), desc:tr('pps.revoir.desc'), data:{ 'data-reglage-premiers-pas-anim':'' },
+        el:<div style={{display:'flex',flexWrap:'wrap',gap:8,padding:'8px 16px 12px'}}>
+          <Bouton variante="secondaire" onClick={()=>{ try { window.dispatchEvent(new CustomEvent('vrm:parcours-nouveau', { detail: 'accueil' })); } catch (_) {} }} data-pps-revoir="accueil">{tr('pps.revoir.accueil')}</Bouton>
+          <Bouton variante="secondaire" onClick={()=>{ setTab('journee'); setTimeout(()=>{ try { window.dispatchEvent(new Event('vrm:visite-robot')); } catch (_) {} }, 400); }} data-pps-revoir="visite">{tr('pps.revoir.visite')}</Bouton>
+        </div> },
       { id:'centre-aide', type:'action', ic:'search', lib:tr('reglages.centre-aide.lib'), desc:tr('reglages.centre-aide.desc'), onClick:()=>{ try { window.open('/aide', '_blank', 'noopener'); } catch (_) {} }, data:{ 'data-reglage-centre-aide':'' } },
       // (8 nov., confiance) La page publique de l'état de VRM (vrm.center/statut), dans un nouvel onglet.
       // (5 déc., audit-site-3 — l'iPhone de Julien tournait sur la version de la veille) LA VERSION DE CET APPAREIL : la date de

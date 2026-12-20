@@ -17,6 +17,8 @@ import { Groupe, Rangee, Bouton, Pastille, Progression } from '../natif/index.js
 import { MarqueSite } from '../plateformes/MarqueSite.jsx';   // (15 déc.) la marque unique
 import { SITES_PARCOURS, LIENS_EXTENSION, etapesMontrees, etapesPourSites, suivanteMontree } from './regle.js';
 import './demarrage.css';
+// (20 déc., premiers-pas-sites) La bienvenue du robot (les 4 sites) et « comment brancher » sous un site coché.
+import { AccueilSites, RobotDit, phraseBrancher } from '../premiersPas/AccueilSites.jsx';
 
 // Des noms propres, jamais traduits.
 const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire Collective' };
@@ -63,10 +65,13 @@ function PagePlateformes({ choix, setChoix, erreur }) {
   const basculer = (s) => setChoix((c) => (c.includes(s) ? c.filter((x) => x !== s) : SITES_PARCOURS.filter((x) => x === s || c.includes(x))));
   return (
     <>
+      {/* (20 déc., premiers-pas-sites) Le robot dit le geste ; un site coché dit comment le brancher (sous son nom). */}
+      <RobotDit texte={tr('pps.plateformes.robot')} attrs={{ 'data-pps-plateformes-robot': '' }}/>
       <Groupe titre={tr('dm.plateformes.groupe')} attrs={{ role: 'group', 'aria-label': tr('dm.plateformes.titre') }}>
         {SITES_PARCOURS.map((s) => (
           // (10 déc., v4) Un rond à cocher à droite (vide / plein + coche), lisible d'un coup d'œil ; la rangée entière se touche (44 px).
           <Rangee key={s} titre={NOM_SITE[s]} icone={<MarqueSite site={s} taille={24} forme="tuile"/>}
+            sousTitre={choix.includes(s) ? phraseBrancher(s) : ''} sousLignes={2}
             fin={<span className="dm-coche" data-dm-coche={choix.includes(s) ? '1' : '0'} aria-hidden="true">{choix.includes(s) ? <svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/></svg> : null}</span>}
             onClick={() => basculer(s)} attrs={{ 'data-pn-site': s, 'aria-pressed': choix.includes(s) ? 'true' : 'false' }}/>
         ))}
@@ -205,7 +210,7 @@ function PagePret({ etats, aFaire, onAller, onImporter }) {
 // installationIci ; `captes` : comptesCaptes ; `etiquetage` : le réglage (EtiquetageReglage) déjà branché.
 export default function Demarrage({
   etape = null, etats, ext, navExt = null, inst, pageExt = '', captes = {}, sites = ['vinted'], telephone = false,
-  plateformesDepart = [], etiquetage = null, prenom = '',
+  plateformesDepart = [], etiquetage = null, prenom = '', accueil = false, onAccueil = null,
   onAller, onPlusTard, onFin, onChoisirPlateformes, onBrancher, onExemple, onEbay, onDetailsExtension, onImporter = null,
 }) {
   useLangue();
@@ -268,6 +273,9 @@ export default function Demarrage({
     ? <Bouton variante="texte" onClick={() => aller(suivante)} attrs={{ 'data-pn-continuer': '', 'data-dm-passer': '' }}>{etape === 'plateformes' ? tr('dm.passer') : fait(etats[etape]) || (etape === 'extension' && fait(ext)) ? tr('dm.continuer') : etape === 'extension' && sites.some((x) => x === 'leboncoin' || x === 'vestiaire') ? tr('dm.plusTard') : tr('dm.passer')}</Bouton>
     : null;
 
+  // (20 déc., premiers-pas-sites) La bienvenue du robot, une fois, avant le sommaire : « Choisir mes sites » mène à
+  // « Tu vends où ? », « Passer » au sommaire. Les deux la notent vue (la coque range).
+  if (accueil && !etape) return <AccueilSites prenom={prenom} onChoisir={() => { if (onAccueil) onAccueil('choisir'); aller('plateformes'); }} onPasser={() => { if (onAccueil) onAccueil('passer'); }}/>;
   return (
     <div className="dm" role="dialog" aria-modal="true" aria-labelledby="dm-titre" data-parcours-nouveau="" data-demarrage="" data-pn-etape={etape || 'sommaire'}
       data-pn-rang={i >= 0 ? `${i + 1}/${A_FAIRE.length}` : etape === 'pret' ? 'pret' : 'sommaire'}>

@@ -1,0 +1,72 @@
+/* Les premiers pas animés (20 déc., premiers-pas-sites) — src/premiersPas/AccueilSites.jsx et VisiteRobot.jsx.
+   Jetons natifs seulement (src/natif/jetons.css) : aucun orange, aucun violet, les marques à l'encre (la marque unique).
+   Mouvement : transform + opacité ; ease-out fort pour ce qui ENTRE, ease-in-out fort pour ce qui SE DÉPLACE ;
+   moment rare (premier jour) ⇒ un peu plus long qu'une interface. Mouvement réduit ⇒ des fondus, rien ne bouge. */
+@layer vrm-natif {
+  .pps-accueil, .pps-visite, .pps-dit { --pps-sort: cubic-bezier(.23, 1, .32, 1); --pps-glisse: cubic-bezier(.77, 0, .175, 1); }
+
+  /* ── Le robot et sa bulle ─────────────────────────────────────────────── */
+  .pps-dit { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 14px; min-width: 0; }
+  .pps-tete { flex: none; display: inline-block; line-height: 0; }
+  .pps-bulle { flex: 1 1 auto; min-width: 0; margin: 2px 0 0; padding: 9px 12px; border-radius: 6px 16px 16px 16px;
+    background: var(--n-carte-2); color: var(--n-encre); font-size: 14px; line-height: 19px; font-weight: 500;
+    animation: pps-pose 320ms var(--pps-sort) 120ms both; }
+  .pps-dit-grand .pps-bulle { font-size: 16px; line-height: 22px; }
+  @keyframes pps-pose { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  /* ── La bienvenue (plein écran, dans « Bien démarrer ») ─────────────────── */
+  .pps-accueil { position: fixed; inset: 0; z-index: 1; display: grid; grid-template-rows: 1fr auto; background: var(--n-fond);
+    color: var(--n-encre); overflow: auto; }
+  .pps-accueil-corps { width: 100%; max-width: 440px; margin: 0 auto; box-sizing: border-box; padding: max(40px, 8vh) 16px 16px;
+    display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .pps-accueil-tete { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .pps-tete-grande { width: 72px; height: 72px; animation: pps-arrive 480ms var(--pps-sort) both; transform-origin: 50% 90%; }
+  @keyframes pps-arrive { from { opacity: 0; transform: translateY(10px) scale(.92); } to { opacity: 1; transform: none; } }
+  .pps-accueil-titre { margin: 0; font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -.01em; animation: pps-pose 360ms var(--pps-sort) 220ms both; }
+  .pps-accueil-phrase { margin: 6px 0 0; font-size: 15px; line-height: 21px; color: var(--n-encre-2); animation: pps-pose 360ms var(--pps-sort) 360ms both; }
+  /* Les 4 sites sortent du robot, un à un (90 ms d'écart), et se posent en grille. */
+  .pps-sites { list-style: none; margin: 22px 0 0; padding: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pps-site { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 96px; padding: 12px 8px;
+    box-sizing: border-box; border-radius: 16px; background: var(--n-carte); box-shadow: var(--n-ombre-carte, 0 1px 2px rgb(0 0 0 / .05)), inset 0 0 0 .5px var(--n-bord);
+    animation: pps-vole 560ms var(--pps-sort) both; animation-delay: calc(520ms + var(--i, 0) * 90ms); }
+  .pps-site .vrm-marque-site { color: var(--n-encre); }
+  .pps-site-nom { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--n-encre); }
+  @keyframes pps-vole { from { opacity: 0; transform: translate(var(--dx, 0), var(--dy, 0)) scale(.6); } to { opacity: 1; transform: none; } }
+  .pps-accueil-legende { margin: 18px 0 0; font-size: 13px; line-height: 18px; color: var(--n-encre-2); animation: pps-pose 360ms var(--pps-sort) 1050ms both; }
+  .pps-accueil-pied { padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .pps-accueil-gestes { width: 100%; max-width: 440px; margin: 0 auto; display: grid; gap: 4px; }
+  .pps-accueil-gestes .n-bouton { width: 100%; }
+
+  /* « Tu vends où ? » : la phrase « comment le brancher » sous un site coché, posée en fondu. */
+  [data-pn-site][aria-pressed="true"] .n-rangee-sous { animation: pps-pose 240ms var(--pps-sort, cubic-bezier(.23, 1, .32, 1)) both; }
+
+  /* ── La feuille d'un site ─────────────────────────────────────────────── */
+  .pps-feuille-tete { display: flex; justify-content: center; padding: 4px 0 12px; }
+  .pps-num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--n-carte-2);
+    font-size: 13px; font-weight: 700; color: var(--n-encre); font-variant-numeric: tabular-nums; }
+
+  /* ── La visite des onglets ─────────────────────────────────────────────── */
+  .pps-visite { position: fixed; inset: 0; pointer-events: none; }
+  .pps-visite-voile { position: absolute; inset: 0; background: rgb(0 0 0 / .28); pointer-events: auto; animation: pps-fondu 220ms ease both; }
+  .pps-visite-anneau { position: absolute; left: 0; top: 0; border-radius: 14px; box-shadow: 0 0 0 2px var(--n-carte), 0 0 0 4px var(--n-encre);
+    transition: transform 560ms var(--pps-glisse); }
+  .pps-visite-robot { position: absolute; left: 0; top: 0; width: 44px; height: 44px; line-height: 0;
+    transition: transform 560ms var(--pps-glisse); filter: drop-shadow(0 4px 10px rgb(0 0 0 / .22)); }
+  .pps-visite-bulle { position: absolute; left: 0; top: 0; box-sizing: border-box; padding: 12px 12px 8px; border-radius: 16px;
+    background: var(--n-carte); color: var(--n-encre); box-shadow: 0 12px 32px rgb(0 0 0 / .22), inset 0 0 0 .5px var(--n-bord);
+    pointer-events: auto; animation: pps-fondu 240ms ease 180ms both; }
+  .pps-visite-nom { margin: 0; font-size: 15px; line-height: 20px; font-weight: 700; }
+  .pps-visite-phrase { margin: 2px 0 0; font-size: 14px; line-height: 19px; color: var(--n-encre-2); }
+  .pps-visite-gestes { display: flex; align-items: center; gap: 8px; margin-top: 6px; min-height: 44px; }
+  .pps-visite-points { display: inline-flex; gap: 5px; margin-right: auto; }
+  .pps-visite-points i { width: 6px; height: 6px; border-radius: 50%; background: var(--n-encre-3); }
+  .pps-visite-points i.is-actif { background: var(--n-encre); }
+  .pps-visite-passer, .pps-visite-suivant { min-height: 44px; }
+  @keyframes pps-fondu { from { opacity: 0; } to { opacity: 1; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pps-bulle, .pps-tete-grande, .pps-accueil-titre, .pps-accueil-phrase, .pps-site, .pps-accueil-legende,
+    [data-pn-site][aria-pressed="true"] .n-rangee-sous { animation: pps-fondu 200ms ease both !important; animation-delay: 0ms !important; }
+    .pps-visite-robot, .pps-visite-anneau { transition: none !important; }
+  }
+}

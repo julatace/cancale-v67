@@ -353,6 +353,8 @@ function FeuilleGestesHL({ onFermer }) {
 //   · le premier import — `import_vinted_{uid}` (`lireImportDepart`, lu, jamais deviné).
 // Écritures : la position (`vrm_parcours_nouveau`), ses sites, sa méthode d'étiquetage — sur SES gestes, par `save`.
 const Demarrage = aLaDemande(() => import('../parcoursNouveau/Demarrage.jsx'));
+import { exempleActif as exempleActifPPS } from '../modeExemple.js';
+import { CLE_PREMIERS_PAS_ANIM, aMontrer as aMontrerPPS, marquerVu as marquerVuPPS } from '../premiersPas/accueilSites.js';
 const EtiquetageReglageParcours = aLaDemande(() => import('../etiquetage/EtiquetageReglage.jsx'));
 const CLES_ETIQUETAGE_PN = ['vrm_numero_ecrit', 'vrm_num_prefixe', 'vrm_etiquetage'];
 const lireEtiquetagePN = () => ({ numeroEcrit: load('vrm_numero_ecrit', null), prefixe: load('vrm_num_prefixe', ''), etiquetage: load('vrm_etiquetage', null) });
@@ -361,7 +363,10 @@ const ecrireEtiquetagePN = (ecritures) => Promise.all((ecritures || []).filter((
   save(w.cle, w.valeur, (ok) => res(ok !== false));
   try { window.dispatchEvent(new Event(w.cle === 'vrm_num_prefixe' ? 'vrm-prefixe' : w.cle === 'vrm_numero_ecrit' ? 'vrm-numero-ecrit' : 'vrm-etiquetage')); } catch (_) {}
 }))).then((r) => r.every(Boolean));
+// (20 déc., premiers-pas-sites) La bienvenue du robot (src/premiersPas/accueilSites.js) : une fois par vendeur (ligne `main`),
+// avant le sommaire ; rejouée par `etapeForcee === 'accueil'` (Réglages → Aide). Jamais en mode exemple, jamais sur « pas su ».
 function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
+  const [accueilForce, setAccueilForce] = React.useState(etapeForcee === 'accueil');
   const [, maj] = React.useReducer((n) => n + 1, 0);
   React.useEffect(() => {
     const f = (e) => { const k = e && e.detail && e.detail.k; if (!k || [CLE_PARCOURS_NOUVEAU, CLE_PLATEFORMES, ...CLES_ETIQUETAGE_PN].includes(k)) maj(); };
@@ -437,11 +442,13 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
   };
   const ecrire = (cle, v) => new Promise((res) => save(cle, v, (ok) => res(ok !== false)));
   const prenom = String(load('vrm_prenom', '') || '').trim().slice(0, 30);
+  const accueil = accueilForce || (pret && !etapeForcee && aMontrerPPS(load(CLE_PREMIERS_PAS_ANIM, null), 'accueil', { exemple: exempleActifPPS() }));
+  const finAccueil = () => { setAccueilForce(false); save(CLE_PREMIERS_PAS_ANIM, marquerVuPPS(load(CLE_PREMIERS_PAS_ANIM, null), 'accueil')); };
   const fermerPlusTard = () => { ranger('plusTard'); if (onFermer) onFermer('plusTard'); };
   const allerAilleurs = (url) => { ranger('aller', ici || 'plateformes'); if (onFermer) onFermer('plusTard'); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: url })); } catch (_) {} };
   return <><FermeAuRetour fermer={() => { if (ici) setIci(null); else fermerPlusTard(); }}/>
     <Suspense fallback={null}><Demarrage etape={ici} etats={etatsVus} ext={ext} navExt={navExt} inst={installationIci({ liens: LIENS_BOUTIQUES })} pageExt={NAV.pageExt || ''}
-      captes={captes} sites={sites} telephone={!!sansSouris} prenom={prenom}
+      captes={captes} sites={sites} telephone={!!sansSouris} prenom={prenom} accueil={!!accueil} onAccueil={finAccueil}
       plateformesDepart={plateformes && plateformes.sites ? plateformes.sites : []}
       etiquetage={ici === 'etiquetage' ? <Suspense fallback={null}><EtiquetageReglageParcours lire={lireEtiquetagePN} archive={archiveNumeros()} ecrire={ecrireEtiquetagePN}/></Suspense> : null}
       onAller={aller}

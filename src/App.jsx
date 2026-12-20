@@ -1164,6 +1164,9 @@ import { etatStatsNouveau } from "./statsNouveau.js";   // (22 nov.) Statistique
 const Bienvenue = aLaDemandeFeuille(() => import('./Bienvenue.jsx'));
 // (17 déc., demarrage-leger) La visite en bulles (après Bienvenue, une fois) : chargée quand elle s'ouvre.
 const VisiteBulles = aLaDemandeFeuille(() => import("./VisiteBulles.jsx"));
+// (20 déc., premiers-pas-sites) La visite des onglets par le robot (src/premiersPas/VisiteRobot.jsx), à la demande.
+const VisiteRobot = aLaDemandeFeuille(() => import("./premiersPas/VisiteRobot.jsx"));
+const CLE_PPS_ANIM = 'vrm_premiers_pas_anim';   // src/premiersPas/accueilSites.js (CLE_PREMIERS_PAS_ANIM) — la règle reste à la demande
 // (14 nov., accueil des nouveaux, le reste : idées 133 134 136 139 140 145 147) — src/accueilReste/.
 import { poserOutilsAccueil } from "./accueilReste/deps.js";
 // (24 nov., francais-demarrage) La visite des écrans (bulles, 2,2 s après l'arrivée sur un écran) : à la demande, hors
@@ -4735,6 +4738,8 @@ const SYNC_KEYS = [
   // (2 nov.) La visite en bulles a été vue (ou passée) : elle ne revient ni après
   // un rechargement ni sur un autre appareil (src/visiteBulles.js, CLE_VISITE).
   'vrm_visite_vue',
+  // (20 déc., premiers-pas-sites) La bienvenue du robot et sa visite des onglets, vues (src/premiersPas/accueilSites.js).
+  'vrm_premiers_pas_anim',
   // (14 nov., accueil, le reste) Les aides des premiers jours, PAR COMPTE (src/accueilReste/aides.js) :
   // visite des écrans vue, mots expliqués, conseil du jour — coupées ou non, sur tous ses appareils.
   // Et le lien de l'appel de bienvenue que Julien range (src/accueilReste/appelBienvenue.js) : le serveur
@@ -33885,6 +33890,9 @@ function AppCoeur() {
   // Bienvenue. « Vue » = `vrm_visite_vue` (synchronisée). Rejouable depuis
   // Paramètres → « Revoir la visite » (évènement `vrm:visite`).
   const [visite,setVisite]=useState(false);
+  // (20 déc., premiers-pas-sites) La visite des onglets par le robot : après « Bien démarrer » (une fois), ou rejouée (`vrm:visite-robot`).
+  const [visiteRobot,setVisiteRobot]=useState(false);
+  useEffect(()=>{ const o=()=>setVisiteRobot(true); window.addEventListener('vrm:visite-robot',o); return ()=>window.removeEventListener('vrm:visite-robot',o); },[]);
   // (18 déc., B3 — revue des experts : « une visite guidée par-dessus » la carte d'accueil) Un compte NEUF qui finit
   // Bienvenue arrive sur UNE carte d'accueil : la visite en bulles ne part plus seule par-dessus (ni celle de Ma journée),
   // comme à la fin du parcours d'un nouveau. Elle se rejoue par le « ? » d'Aujourd'hui ou Paramètres → Aide.
@@ -33938,7 +33946,9 @@ function AppCoeur() {
     // (16 déc., premier-jour — revue de #2117 : « un nouveau compte ne voit qu'UN accueil ») Sa fin MÈNE à « Premiers pas » (la
     // liste de ce qui reste, prouvé) ; la carte d'Aujourd'hui s'était tue pendant le parcours (src/premiersPas/regle.js). Rien
     // d'autre ne s'ouvre : c'est la page de la fin du parcours, à la place d'Aujourd'hui.
-    if(comment==='fin'&&tab!=='premierspas') setTab('premierspas'); };
+    if(comment==='fin'&&tab!=='premierspas') setTab('premierspas');
+    // (20 déc., premiers-pas-sites) Puis le robot montre les onglets, une fois (pas su ⇒ rien ; jamais en exemple).
+    if(comment==='fin') import('./premiersPas/accueilSites.js').then((m)=>{ if(m.aMontrer(load(CLE_PPS_ANIM,null),'visite',{ exemple:exempleActif() })) setTimeout(()=>setVisiteRobot(true),700); }).catch(()=>{}); };
   const [configSeule,setConfigSeule]=useState(null);   // (11 nov., lot DJ2) 'vends' : la question seule
   useEffect(()=>{
     if(bienvenue||pnOuvert||!accountsLoaded||baseKO||bacASableEtape()) return undefined;
@@ -37929,6 +37939,8 @@ function AppCoeur() {
           luUneFois: premiereLectureFaite({ comptes: vintedAccounts, liveStats: liveStatsVus, sitesLus, comptesEbay }) }}/></GardeEcran>}
       {visite && !bienvenue && !pnOuvert && !configOuverte && !parcoursOuvert && <GardeEcran nom="visite" feuille onFermer={()=>setVisite(false)}><VisiteBulles z={Z_CONFIRMATION}
         onTerminer={(raison)=>{ setVisite(false); if(raison!=='rien') save(CLE_VISITE,{at:new Date().toISOString(),fin:raison}); }}/></GardeEcran>}
+      {visiteRobot && !pnOuvert && <GardeEcran nom="visite-robot" feuille onFermer={()=>setVisiteRobot(false)}><VisiteRobot z={Z_CONFIRMATION}
+        onFin={(raison)=>{ setVisiteRobot(false); if(raison!=='rien') import('./premiersPas/accueilSites.js').then((m)=>save(CLE_PPS_ANIM,m.marquerVu(load(CLE_PPS_ANIM,null),'visite'))).catch(()=>{}); }}/></GardeEcran>}
       {/* (6 nov.) L'ACCOMPAGNEMENT (src/Conseils.jsx) : une bulle au plus, jamais pendant
           Bienvenue ni la visite (ni pour une personne neuve qui ne l'a pas encore vue). */}
       <GardeEcran nom="conseils"><Conseils ecran={tab} lire={lireLigneAccompagnement} ecrire={ecrireLigneAccompagnement} z={8500}
