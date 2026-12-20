@@ -17,13 +17,14 @@
 import { MarqueSite } from '../plateformes/MarqueSite.jsx';
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { Feuille, Plaque, titreTaille, Glyphe } from '../natif/index.js';
+import { Feuille, Plaque, titreTaille } from '../natif/index.js';
 import { guideRetraits, journalEbayParId, cleMarque, aRemettreEbay, NOM_SITE, BOUTON_SITE } from '../../api/_lib/retrait-guide.js';
 import { RETIRER_CLE, RETRAITS_REGISTRE, RETIRER_REGLAGE_CLE } from '../retirerPartout.js';
 import { agirMaintenant, useFaitsAgir, envoyerSerie } from '../agir/porte.js';
 import { pauseLbcAgir } from '../agir/Agir.jsx';
 import { porteDe } from '../gestesSites.js';
 import { NUM_RETRAIT_LIEN } from './lien.js';
+import { ventesAMontrer, impressionProposee } from './aMontrer.js';
 import { AUTH, SUPABASE_URL, sbAuth, load, save, appelEbay, corpsCompteEbay, onCloudReady, poserPendingBordPrint } from '../App.jsx';
 import './retrait.css';
 
@@ -266,10 +267,15 @@ export function FeuilleRetrait({ num, onFermer }) {
   const fait = v.fait;
   const premierAToi = aToi[0] || null;
   const surOrdi = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+  // (20 déc., Julien : « ça me propose même d'imprimer le bordereau […] alors que la vente a été expédiée depuis très longtemps »)
+  // Le bouton n'existe que si CE N° est un colis À EXPÉDIER d'après Ventes (`vrm_colis_aposter`, frais) — sinon rien à imprimer.
+  const imprimer = v.fini && impressionProposee(v.num, load('vrm_colis_aposter', null));
   const pied = v.fini
+    ? (imprimer
     // (11 déc.) « Imprimer le bordereau » IMPRIME celui de CETTE paire (par son N°) : Ventes prend la demande (`num`) et ouvre
     // l'aperçu de son seul bordereau ; avant, il menait à Colis sans rien imprimer.
     ? <button type="button" className="sb-btn-plein rpg-plein" onClick={() => { poserPendingBordPrint({ num: v.num }); onFermer(); aller('?tab=ventes'); }} data-rpg-imprimer="">{tr('rpg.imprimer')}</button>
+    : null)
     : aMoi.length
       ? <button type="button" className="sb-btn-plein rpg-plein" onClick={() => setConfirme(true)} data-rpg-pour-moi={aMoi.length}>{tr('rpg.pourMoi')}</button>
       : lu && premierAToi && premierAToi.lien
@@ -318,71 +324,78 @@ export function FeuilleRetrait({ num, onFermer }) {
   );
 }
 
-// ── LA CARTE EN TÊTE DE MA JOURNÉE (une rangée par vente pas encore retirée partout) ─────────────────────────────────────
-// Les sites où l'article est ENCORE en ligne (lignes pas encore constatées retirées), sans doublon, dans l'ordre du guide.
-const resteSites = (v) => [...new Set((v.lignes || []).filter((l) => l.etat !== 'vu').map((l) => l.site))];
-function texteReste(v) {
-  if (v.fini) return tr('rpg.carte.fait');
-  const s = resteSites(v);
-  const ou = s.length === 1 ? (NOM_SITE[s[0]] || s[0]) : tr('rpg.carte.sites', { n: s.length || Math.max(0, v.total - v.fait) });
-  return <><small className="rpg-carte-encore">{tr('rpg.carte.encoreSur')}</small><b>{ou}</b></>;
+// ── LA RANGÉE EN TÊTE DE MA JOURNÉE ─────────────────────────────────────────────────────────────────────────────────────
+// (20 déc., Julien : « ça fait que me proposer ça tout en haut en défilé, c'est assez chiant, faut que je mette fait […] les
+// annonces ne sont même plus en ligne ») UNE carte par vente qui a ENCORE un geste : une annonce PROUVÉE en ligne ailleurs
+// (src/retrait/aMontrer.js `ventesAMontrer`). Rien à faire ⇒ rien (ni « Fait », ni « Retraits à jour ») ; ce qui est fait (pause,
+// masquée, partie) s'en va seul. Une ligne courte et UN bouton qui fait le geste : l'extension connectée (`peutAgir`) met en
+// pause / masque ; sinon le bouton ouvre CETTE annonce sur son site. eBay (une fin n'est pas toujours réversible) passe par la
+// feuille, qui demande. Toucher le reste de la carte ouvre la feuille de la vente.
+const GESTE_CARTE = { leboncoin: 'rpg.carte.retirer.leboncoin', ebay: 'rpg.carte.retirer.ebay', vinted: 'rpg.carte.retirer.vinted', vestiaire: 'rpg.carte.retirer.vestiaire' };
+const resteSites = (v) => [...new Set((v.aProposer || []).map((l) => l.site))];
+function GesteCarte({ v, lu, onFeuille }) {
+  const l = v.aProposer[0];
+  const [envoi, setEnvoi] = React.useState(null);   // null · 'encours' · 'echec'
+  // Tant que le geste attend son constat : relire toutes les 5 s (2 min au plus) ; la carte s'en va quand c'est relu.
+  React.useEffect(() => {
+    if (envoi !== 'encours') return undefined;
+    let n = 0;
+    const t = setInterval(() => { n++; relireRetraits(); if (n >= 24) { clearInterval(t); setEnvoi('echec'); } }, 5000);
+    return () => clearInterval(t);
+  }, [envoi]);
+  const attrs = { 'data-rpg-carte-geste': '', 'data-rpg-carte-site': l.site, 'data-rpg-carte-progres': `${v.fait}/${v.total}`, 'data-rpg-carte-reste': resteSites(v).join(',') };
+  const nom = tr(GESTE_CARTE[l.site] || GESTE_CARTE.leboncoin);
+  if (envoi === 'encours') return <span className="sb-touche rpg-carte-geste" {...attrs} data-rpg-carte-geste="encours" aria-live="polite">{tr('rpg.etat.encours.' + l.site)}</span>;
+  if (lu && l.site !== 'ebay' && peutRetirer(l)) {
+    return <button type="button" className="sb-touche rpg-carte-geste" {...attrs} data-rpg-carte-geste="agir"
+      onClick={async (e) => { e.stopPropagation(); setEnvoi('encours'); const r = await retirerUne(l, v); if (!r.ok) setEnvoi('echec'); relireRetraits(); }}>{nom}</button>;
+  }
+  if (l.site !== 'ebay' && l.lien) {
+    return <a className="sb-touche rpg-carte-geste" {...attrs} data-rpg-carte-geste="ouvrir" href={l.lien} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{nom}<span aria-hidden="true"> ↗</span></a>;
+  }
+  return <button type="button" className="sb-touche rpg-carte-geste" {...attrs} data-rpg-carte-geste="feuille" onClick={(e) => { e.stopPropagation(); onFeuille(); }}>{nom}</button>;
 }
-const VUS = 'vrm_retrait_fini_vu';   // par appareil : les ventes « Retirée partout » déjà montrées (commodité, §localStorage)
-const vusLus = () => { try { return JSON.parse(localStorage.getItem(VUS) || '{}') || {}; } catch (_) { return {}; } };
 export function CarteRetraits({ marge = false, rangee = false } = {}) {
   const { guide, lu } = useGuide();
   const [num, setNum] = React.useState(NUM_RETRAIT_LIEN);
-  const [vus] = React.useState(vusLus);
-  const l = (guide || []).filter((v) => !v.fini || !vus[v.num]);
+  const l = ventesAMontrer(guide) || [];
   React.useEffect(() => {
     const f = (e) => { const n = e && e.detail && e.detail.num; if (n) setNum(String(n)); };
     window.addEventListener('vrm:retrait', f);
     return () => window.removeEventListener('vrm:retrait', f);
   }, []);
-  const fermer = () => {
-    const v = (guide || []).find((x) => x.num === num);
-    if (v && v.fini) { try { localStorage.setItem(VUS, JSON.stringify({ ...vusLus(), [v.num]: Date.now() })); } catch (_) {} }
-    setNum(null);
-  };
-  // (10 déc., chargement-rapide — vidéo de Julien : deux cartes insérées en tête d'Aujourd'hui, tout descendait de 147 px) En
-  // `rangee` : UNE rangée de hauteur fixe (72 px), réservée dès la 1re image par Ma journée (src/ecrans/Comptabilite.jsx) ; les
-  // ventes défilent de côté. Le compte peut changer (lectures du registre), la place jamais : rien de lu ⇒ la même rangée vide,
-  // plus rien à faire ⇒ « Retraits à jour » à la même place jusqu'à la prochaine ouverture.
-  // (17 déc., revue) « Retraits à jour » n'est plus une carte pleine largeur (rien à faire ne pèse pas comme un geste) : UNE ligne
-  // discrète, coche + texte, sans fond ; la place réservée se rend (un retrait, jamais une poussée). Une vente à retirer garde sa carte.
-  if (rangee && !l.length) return lu
-    ? <p className="rpg-ajour-ligne" data-rpg-carte="0" data-rpg-ajour=""><Glyphe nom="check" taille={16}/><span>{tr('rpg.aJour')}</span></p>
-    : <section className="rpg-carte rpg-carte-rangee" aria-hidden="true" data-rpg-carte=""><div className="rpg-carte-l rpg-carte-attente"/></section>;
+  const feuille = num ? <FeuilleRetrait num={num} onFermer={() => setNum(null)}/> : null;
+  // (10 déc., chargement-rapide) En `rangee` : UNE rangée de hauteur fixe (72 px), réservée dès la 1re image par Ma journée
+  // (src/ecrans/Comptabilite.jsx, seulement pour une annonce prouvée en ligne) ; les ventes défilent de côté. Tant que le registre
+  // n'est pas relu : la même rangée vide. Plus rien à faire : RIEN (la place vide se replie, `.rpg-place:empty`).
+  if (!l.length) {
+    if (rangee && !lu && !num) return <section className="rpg-carte rpg-carte-rangee" aria-hidden="true" data-rpg-carte=""><div className="rpg-carte-l rpg-carte-attente"/></section>;
+    return feuille;
+  }
   return (
     <>
-      {l.length ? (
-        <section className={'rpg-carte' + (rangee ? ' rpg-carte-rangee' : '') + (marge ? ' rpg-carte-marge' : '')} aria-label={tr('rpg.nom')} data-rpg-carte={l.length}>
-          {l.slice(0, 4).map((v) => (
-            <button key={v.num} type="button" className="rpg-carte-l" onClick={() => setNum(v.num)} data-rpg-carte-num={v.num} data-rpg-carte-fini={v.fini ? '1' : '0'}>
+      <section className={'rpg-carte' + (rangee ? ' rpg-carte-rangee' : '') + (marge ? ' rpg-carte-marge' : '')} aria-label={tr('rpg.nom')} data-rpg-carte={l.length}>
+        {l.slice(0, 4).map((v) => (
+          <div key={v.num} className="rpg-carte-l rpg-carte-vente" data-rpg-carte-num={v.num} data-rpg-carte-fini="0">
+            <button type="button" className="rpg-carte-ouvrir" onClick={(e) => { e.stopPropagation(); setNum(v.num); }} aria-label={`${tr('rpg.vendueSur', { site: v.venduSur || '—' })} · ${titreTaille(v.titre, v.taille)}`}>
               <span className="rpg-photo" aria-hidden="true">{v.photo ? <img src={v.photo} alt="" loading="lazy" decoding="async"/> : null}</span>
               <span className="rpg-ligne-milieu">
-                {/* (11 déc.) La carte dit d'abord où c'est VENDU ; une fois fini, ce que VRM a fait ailleurs (jamais « Retirée partout »
-                    seul, qui se lisait comme une vente sur l'autre site). */}
                 <span className="rpg-ligne-titre">{tr('rpg.vendueSur', { site: v.venduSur || '—' })}</span>
-                <small className="rpg-carte-sous">{[v.fini ? ceQuiEstFait(v) : '', titreTaille(v.titre, v.taille)].filter(Boolean).join(' · ')}</small>
+                <small className="rpg-carte-sous">{titreTaille(v.titre, v.taille)}</small>
               </span>
-              {/* (17 déc., capture de Julien : « 0 sur 1 » ne disait pas de quoi) La carte dit OÙ l'article est encore en ligne
-                  (« Encore sur / Leboncoin », ou « 2 sites »), « Fait » quand tout est constaté retiré. La progression chiffrée
-                  reste dans la feuille (« Retrait · 1 sur 2 »). */}
-              <span className="rpg-carte-progres" data-rpg-carte-progres={`${v.fait}/${v.total}`} data-rpg-carte-reste={resteSites(v).join(',')}>{texteReste(v)}</span>
             </button>
-          ))}
-        </section>
-      ) : null}
-      {num ? <FeuilleRetrait num={num} onFermer={fermer}/> : null}
+            <GesteCarte v={v} lu={lu} onFeuille={() => setNum(v.num)}/>
+          </div>
+        ))}
+      </section>
+      {feuille}
     </>
   );
 }
 // Le nombre de cartes à montrer (synchrone : la place de la carte est connue dès la 1re image).
 export function nCarteRetraits() {
   const g = guideRetraits({ liste: load(RETIRER_CLE, null), registre: _lu.registre || {}, masquees: _lu.masquees || {}, ebay: _lu.ebay || {}, marques: marquesLues(), reglage: load(RETIRER_REGLAGE_CLE, null) || {} });
-  const vus = vusLus();
-  return (g || []).filter((v) => !v.fini || !vus[v.num]).length;
+  return (ventesAMontrer(g) || []).length;
 }
 // (9 déc.) Vente annulée ⇒ les annonces eBay mises en PAUSE par VRM reviennent (route `remettreretrait`, qui revérifie le journal
 // et le SKU chez eBay). `data` : la lecture de `chargerRetraitsMulti` ; `liste` : la liste qui vient d'être publiée. Une fois par

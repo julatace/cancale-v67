@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'vendue-retirer-utile': {
+    en: ['Sold elsewhere: only what is left', 'A listing still live elsewhere, one button.'],
+    es: ['Vendido en otro sitio: solo lo pendiente', 'Un anuncio aún en línea en otro sitio, un botón.'],
+    it: ['Venduto altrove: solo ciò che resta', 'Un annuncio ancora online altrove, un pulsante.'],
+    de: ['Woanders verkauft: nur was bleibt', 'Eine Anzeige noch woanders online, ein Knopf.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],

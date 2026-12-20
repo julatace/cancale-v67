@@ -380,6 +380,8 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   border-radius: 22px; background: var(--n-carte); overflow: hidden; box-shadow: 0 0 0 .5px color-mix(in srgb, var(--n-encre) 12%, transparent), 0 12px 34px -8px rgb(0 0 0 / .6);
   animation: rpg-pop-haut .32s cubic-bezier(.22, 1, .36, 1) both; }
 :root body .rpg-place[data-rpg-place="flottante"] .rpg-carte { margin: 0; }
+/* (20 déc.) Rien à proposer : la place réservée se replie (Julien : « c'est chiant » — rien à faire ne prend aucune place). */
+:root body .rpg-place:empty { display: none; }
 @keyframes rpg-pop-haut { from { transform: translateY(-120%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { :root body .rpg-place[data-rpg-place="flottante"] { animation: none; } }
 :root body .sj-alertes:has(> .rpg-place[data-rpg-place="flottante"]:only-child) { margin: 0 !important; height: 0; }

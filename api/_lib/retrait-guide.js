@@ -67,7 +67,10 @@ export function etatLigne({ item, registre, masquees, ebay, marques, reglage, eb
     if (j && j.mode === 'pause' && !j.remisAt) return { etat: 'vu', mot: 'pause' };
     if (j && (j.mode === 'fin' || !j.mode)) return { etat: 'vu', mot: 'terminee' };
   } else if (r && r.etat === 'retiree') return { etat: 'vu', mot: site === 'leboncoin' ? 'pause' : 'retiree' };
+  // (20 déc., Julien : « les annonces ne sont même plus en ligne ») `prouve === false` : la lecture COMPLÈTE la plus récente du site
+  // (< 24 h) ne la porte plus, ou la porte fermée (src/retrait/aMontrer.js `preuve*`) — retrait CONSTATÉ, rien à lui demander.
   if (it.enLigne === false) return { etat: 'vu', mot: site === 'leboncoin' ? 'pause' : site === 'vinted' ? 'masquee' : site === 'ebay' ? 'terminee' : 'retiree' };
+  if (it.prouve === false) return { etat: 'vu', mot: site === 'vinted' ? 'masquee' : 'retiree' };
   // 2. SA MARQUE « C'est fait » : tant qu'aucune lecture postérieure ne la dément.
   if (marqueAt) {
     if (lu != null && lu > marqueAt) return { etat: 'aToi', raison: 'encore' };
@@ -107,7 +110,9 @@ export function guideRetraits({ liste, registre, masquees, ebay, marques, reglag
     if (g.lignes.some((l) => l.site === e.site && l.id === String(e.id))) return;
     const st = etatLigne({ item: e, registre, masquees, ebay, marques, reglage, ebayAuto, pasSur });
     g.lignes.push({ site: e.site, id: String(e.id), compte: String(e.compte || ''), compteNom: String(e.compteNom || ''), titre: String(e.titre || ''), photo: e.photo || null,
-      prixC: Number.isInteger(e.prixC) ? e.prixC : null, lien: lienAnnonce(e.site, e.id, e.lien), pasSur: !!pasSur, ...st });
+      prixC: Number.isInteger(e.prixC) ? e.prixC : null, lien: lienAnnonce(e.site, e.id, e.lien), pasSur: !!pasSur,
+      // (20 déc.) la preuve « en ligne » de CETTE annonce : true · false · null (pas su) — seule `true` peut monter dans la rangée.
+      prouve: e.prouve === true ? true : e.prouve === false ? false : null, ...st });
   };
   for (const e of liste.items) ajouter(e, false);
   for (const e of Array.isArray(liste.pasSurs) ? liste.pasSurs : []) ajouter(e, true);
