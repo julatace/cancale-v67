@@ -166,7 +166,7 @@ function CelluleDestination({ l }) {
     const sorte = d.sorteDite ? (d.sorte === 'consigne' ? (/consigne|locker|casier/i.test(d.nom) ? '' : tr('av.dest.consigne')) : tr('av.dest.relais')) : '';
     return <span className="ak-point" data-achat-dest={d.sorteDite ? d.sorte : 'pas-su'} title={d.adresse || undefined}><span className="ak-epingle" aria-hidden="true"/><span className="ak-point-nom">{d.nom}</span>{sorte ? <span className="ac-point-sorte"> · {sorte}</span> : null}</span>;
   }
-  return <span className="ak-point is-pas-dit" data-achat-dest="pas-lu" title={tr('av.dest.pasLu')}><span className="ak-point-nom">{'— · ' + tr('av.dest.pasLu')}</span></span>;
+  return <span className="ak-point is-pas-dit" data-achat-dest="pas-lu" title={tr('av.dest.pasLu')}><span className="ak-point-nom">{'— · ' + tr('av.dest.pasLuCourt')}</span></span>;
 }
 function CellulePoint({ l }) {
   if (enChemin(l)) return <CelluleDestination l={l}/>;
