@@ -127,7 +127,7 @@ const lire = (pg) => pg.evaluate(([n, tx]) => {
           await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
         }
         // Terminés : la ligne du lot.
-        await pg.locator('[data-av-pastille="termines"]').first().click().catch(() => {}); await pg.waitForTimeout(700);
+        await pg.locator('[data-av-pastille="termines"], [data-av-pastille="finalises"]').first().click().catch(() => {}); await pg.waitForTimeout(700);
         const t = await pg.evaluate(() => [...document.querySelectorAll('[data-av] [data-av-tuile]')].map((x) => (x.innerText || '').replace(/\s+/g, ' ').trim()));
         console.log('TERMINES', JSON.stringify(t));
         const lot = t.find((s) => /Lot de 4/.test(s)) || '';
