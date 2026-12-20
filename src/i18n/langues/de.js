@@ -663,6 +663,8 @@ export default {
   "reglages.mdp.codeFormat": "Gib den 6-stelligen Code aus der E-Mail ein.",
   "reglages.mdp.codeFaux": "Falscher oder abgelaufener Code. Fordere einen neuen an.",
   "reglages.mdp.codeDemande": "Ein per E-Mail erhaltener Code ist nötig. Tippe auf „Code erhalten“.",
+  "reglages.mdp.renvoyer": "Code erneut senden",
+  "reglages.mdp.renvoyerDans": "Erneut senden in {n} s",
   "auth.champ.prenom": "Vorname",
   "auth.champ.prenomPlaceholder": "Wie sollen wir dich nennen?",
   "auth.confirmer.apres": " per Code aus der E-Mail.",

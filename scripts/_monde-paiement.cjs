@@ -123,6 +123,16 @@ function creerMonde({ proprio = uuid(9), parrainageOuvert = true, obligatoire = 
       if (m === 'POST') { if (!service) return rep({ message: 'RLS' }, 403); for (const l of JSON.parse(corps)) B.abonnements[l.owner] = { ...(B.abonnements[l.owner] || {}), ...l }; return rep('', 201); }
       if (!service) return rep(moi && B.abonnements[moi.id] ? [B.abonnements[moi.id]] : []);
       const o = filtre(u, 'owner'), c = filtre(u, 'client_stripe');
+      // (20 déc.) Le webhook écrit par COMPARER-ET-ÉCHANGER (PATCH filtré sur evenement_ts et maj, §5) :
+      // la ligne ne change que si ces deux valeurs sont encore celles lues ; sinon aucune ligne rendue.
+      if (m === 'PATCH' && o) {
+        const l = B.abonnements[o];
+        const garde = [...u.matchAll(/[?&](evenement_ts|maj)=(eq\.[^&]*|is\.null)/g)]
+          .every(([, k, v]) => (v === 'is.null' ? !l || l[k] == null : !!l && String(l[k]) === decodeURIComponent(v.slice(3))));
+        if (!l || !garde) return rep([]);
+        B.abonnements[o] = { ...l, ...JSON.parse(corps || '{}') };
+        return rep([{ owner: o }]);
+      }
       if (o) return rep(B.abonnements[o] ? [B.abonnements[o]] : []);
       if (c) { const l = Object.values(B.abonnements).find((x) => x.client_stripe === c); return rep(l ? [l] : []); }
       return rep([]);
