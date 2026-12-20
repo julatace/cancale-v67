@@ -22,8 +22,10 @@ import ecran_reprise_rechargement from './fr/repriseRechargement.js';   // (14 d
 import ecran_telephone_ordinateur from './fr/telephoneOrdinateur.js';   // (15 déc.) l’aide « Téléphone ou ordinateur ? »
 import ecran_espace_carre from './fr/espaceCarre.js';   // (17 déc., onglet-vinted-carre) l'espace d'un site en cases
 import ecran_mes_sites from './fr/mesSites.js';   // (17 déc., brancher-sites) « Mes sites »
+import ecran_etat_extension from './fr/etatExtension.js';   // (19 déc., extension-etat-visible) le voyant de l'extension
 import ecran_mentor from './fr/mentor.js';   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_pilotage from './fr/pilotage.js';   // (18 déc.) « Pilotage » : la mesure d'usage (src/composants/PilotageUsage.jsx)
+import ecran_adminTechnique from './fr/adminTechnique.js';   // (19 déc.) « Technique et statistiques » (src/composants/AdminTechnique.jsx)
 import ecran_stock_a_ranger from './fr/stockARanger.js';   // (19 déc.) « À ranger » : en ligne, masquées, fiches à poster
 import ecran_ordreSites from './fr/ordreSites.js';   // (17 déc.) « Accueil personnalisé »   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_comptes_mails from './fr/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
@@ -43,6 +45,7 @@ import ecran_supprimer_compte from './fr/supprimerCompte.js';   // (15 déc., re
 import ecran_langues13dec from './fr/langues13dec.js';   // (13 déc., constat 32) Notifications, numéros, compte relié, Sites affichés, Communauté
 import ecran_textesEnDur from './fr/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './fr/robotConseiller.js';   // (11 déc.) le robot qui conseille
+import ecran_robot_guide from './fr/robotGuide.js';   // (19 déc., app-intelligente) le robot qui guide
 import ecran_retrait_guide from './fr/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './fr/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
 import ecran_revue_textes from './fr/revueTextes.js';   // (7 déc., revue textes/boutons) textes restés en dur
@@ -89,6 +92,7 @@ import ecran_design_v2 from './fr/designV2.js';   // (17 nov.) le nouveau design
 import ecran_argent_v2 from './fr/argentV2.js';   // (17 nov., phase 2) Argent et Paramètres, nouveau design
 import ecran_v2_ventes from './fr/v2ventes.js';   // (17 nov.) Ventes, nouveau design (phase 2)
 import ecran_correspondances from './fr/correspondances.js';   // (15 nov.) Publier partout : catégories qui correspondent
+import ecran_compte_ajoute from './fr/compteAjoute.js';   // (19 déc., compte-ajoute) l'animation « Compte ajouté »
 import ecran_capte from './fr/capte.js';   // (14 nov., extension 5.377) « L'extension a capté »
 import ecran_depot from './fr/depot.js';
 import ecran_modelesFiche from './fr/modelesFiche.js';
@@ -332,6 +336,7 @@ export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
   ...ecran_robot_conseiller,
+  ...ecran_robot_guide,
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
   ...ecran_filtre_sites_comptes,
@@ -2730,6 +2735,7 @@ export default {
   ...ecran_argent_v2,
   ...ecran_v2_ventes,
   ...ecran_capte,
+  ...ecran_compte_ajoute,
   ...ecran_depot,
   ...ecran_modelesFiche,
   ...ecran_avant_publier,
@@ -2970,8 +2976,10 @@ export default {
   ...ecran_favoris_centre,
   ...ecran_ordreSites,
   ...ecran_pilotage,
+  ...ecran_adminTechnique,
   ...ecran_stock_a_ranger,
   ...ecran_mes_sites,
+  ...ecran_etat_extension,
   ...ecran_kops_messages,
   ...ecran_sans_bordures,
   ...ecran_parametresPropres,

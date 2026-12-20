@@ -169,4 +169,9 @@ export default {
   "bc.imprime": "gedruckt",
   "bc.sans.attente": "Wartet",
   "bc.sans.ebay": "Bei eBay",
+  "vn.il.imprimer": "Drucken",
+  "vn.il.imprime": "Gedruckt",
+  "vn.il.aria": "Etikett für {titre} drucken",
+  "vn.il.ariaImprime": "Gedruckt — Etikett für {titre} erneut drucken",
+  "vn.il.col": "Etikett",
 };

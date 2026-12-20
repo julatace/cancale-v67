@@ -66,5 +66,7 @@ export default {
   "cnx.pourquoi.lignes": "Ogni estensione VRM pubblica il suo stato pochi minuti dopo ogni visita. Un browser «non visto» è chiuso, spento o collegato a un altro account VRM.",
   "cnx.pourquoi.jauge": "Il limite di 50 azioni all'ora è dell'account, sommando tutti i browser: si vede sull'account, non su un browser.",
   "cnx.pourquoi.anciens": "Ogni nuova installazione ha il suo numero. Quelle non viste da 3 giorni sono messe da parte: nulla viene cancellato.",
-  "cnx.pourquoi.sante": "L'ultimo arresto e lo stato di ogni sito sono indicati solo dall'estensione {v}. Prima, VRM non lo sa: non mostra nulla invece di «ok»."
+  "cnx.pourquoi.sante": "L'ultimo arresto e lo stato di ogni sito sono indicati solo dall'estensione {v}. Prima, VRM non lo sa: non mostra nulla invece di «ok».",
+  "cl.ouvrir": "Apri",
+  "ops.description": "In squadra: attività, articoli messi da parte, acquisti in blocco, imballaggi.",
 };

@@ -288,6 +288,9 @@
 :root body .n-v3-ligne-textes { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; }
 :root body .n-v3-ligne-titre { font: 600 15px/19px var(--n-police) !important; letter-spacing: -.2px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 :root body .n-v3-ligne-icone .n-v3-ligne-titre { font-weight: 400 !important; }
+/* (19 déc., clic partout) Une rangée d'OPTION (un libellé, pas une donnée) passe à la ligne plutôt que d'être coupée : « 69 bordereaux
+   déjà traités · Les voir », « Où sont ces articles dans le stock » (feuille « ⋯ » de Ventes, 390 px). */
+:root body .n-v3-ligne.vv-opt-deux .n-v3-ligne-titre { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
 :root body .n-v3-ligne-sous { margin-top: 3px !important; display: flex !important; gap: 6px !important; align-items: center !important; font: 400 12.5px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; }
 :root body .n-v3-ligne-valeur { font: 600 15px/19px var(--n-police) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
 :root body .n-v3-ligne-icone .n-v3-ligne-valeur { color: var(--n-v3-gris-2) !important; }
@@ -959,7 +962,10 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
       max-width: none !important; flex: 0 0 var(--n-v3-photo-liste) !important; border-radius: var(--n-v3-photo-liste-r) !important; }
     html:root:root:root:root body .vrm-main .n-v4a-liste :is(.n-ar-corps, .n-ar-os) { height: 76px !important; padding-top: 10px !important; padding-bottom: 10px !important; }
     html:root:root:root:root body .vrm-main [data-ad-v4]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-corps {
-      grid-template-columns: calc(var(--n-v3-photo-liste) + 12px) minmax(0, 1fr) auto !important; }
+      grid-template-columns: calc(var(--n-v3-photo-liste) + 12px) minmax(0, 1fr) auto !important;
+      /* (19 déc., clic-partout) la grille se centre dans ses 76 px SANS les 10 px dessus/dessous : un titre sur deux lignes
+         (40) + la ligne d'infos (20) + 3 ne tiennent pas dans 56 — les infos montaient sur le titre (« Salomon Samba OG · 36 ») */
+      padding-top: 0 !important; padding-bottom: 0 !important; }
   }
   html:root:root:root:root body .n-v4-gros { font-weight: var(--n-v3-heros-graisse) !important; letter-spacing: var(--n-v3-heros-serre) !important; color: var(--n-v3-encre) !important; }
 }
@@ -988,7 +994,7 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   display: flex !important; align-items: center !important; gap: 6px !important; border: solid transparent !important; border-width: 5px 0 !important; border-radius: 999px !important; background: var(--n-v3-puits) !important; background-clip: padding-box !important; box-shadow: none !important;
   color: var(--n-v3-gris-2) !important; font: 500 14px/18px var(--n-police) !important; white-space: nowrap !important; cursor: pointer !important; }
 :root body .stc-b .stc-puce-n { font-variant-numeric: tabular-nums !important; font-weight: 400 !important; opacity: .7 !important; }
-:root body .stc-b .stc-puce[aria-checked="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
+:root body .stc-b .stc-puce[aria-checked="true"] { background: var(--n-v3-actif) !important; background-clip: padding-box !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
 :root body .stc-b .stc-puce:focus-visible, :root body .stc-titre:focus-visible, :root body .stc-rangee:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
 /* C : le titre-menu « En cours 48 ⌄ » (une touche SANS fond, un sous-titre qu'on touche, comme « Photos ⌄ » d'iOS), la feuille dit tout. */
 :root body .stc-titre { appearance: none !important; display: flex !important; align-items: baseline !important; gap: 8px !important; height: 44px !important; min-height: 44px !important; padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 8px !important;
@@ -1011,3 +1017,42 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 :root body :is(.vq-cases-tel, .av3-tel) > .stc-b .stc-defile { padding: 0 22px !important; scroll-padding: 0 22px !important; }
 /* (17 déc., capte-tout) une ligne de dessous qui se tait (la note d'un acheteur jamais vu) ne laisse aucun creux */
 :root body .n-v3-ligne-sous:empty, :root body .n-fait-detail:empty { display: none !important; }
+/* (19 déc., onglets-sites — audit de design §1.6) La puce des sites en tête de la ligne des statuts : la même ligne, le même pas. */
+:root body .stc-b .stc-defile.stc-avec-sites > .stc-radios { display: contents !important; }
+:root body .stc-b .stc-defile.stc-avec-sites > .n-fsc-fusion, :root body .n-eg-tete .n-fsc-fusion { flex: none !important; min-height: 44px !important; }
+/* (20 déc., Julien : « le contour quand on sélectionne », toutes les puces pareilles) La puce des sites, dans la rangée B des statuts
+   (Ventes, Achats), a EXACTEMENT la boîte d'une puce de statut : 44 de haut, 34 peints (bords transparents de 5), même police, même
+   marge, même ligne — elle était 4 px plus haute, 36 peints, en 15/400 (banc puces-egales, la puce d'avance comprise). */
+@layer vrm-v3 {   /* dans la couche : un !important hors couche perd contre celui de vrm-v3 (bord de 4 des pilules) */
+html:root:root:root:root:root:root:root:root body .stc-b .stc-defile > .n-fsc-fusion { box-sizing: border-box !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; top: auto !important; transform: none !important;
+  align-self: center !important; border-style: solid !important; border-color: transparent !important; border-width: 5px 0 !important; padding: 0 14px !important; background-clip: padding-box !important; font: 500 14px/18px var(--n-police) !important; }
+html:root:root:root:root:root:root:root:root body .stc-b .stc-defile > .n-fsc-fusion .n-ad-puce-pilule { font: inherit !important; }
+}
+/* (19 déc., onglets-sites — audit de design §1.9 : « Mes sites et Mes comptes : colonne de 720 centrée », jamais collée à gauche). */
+@media (min-width: 900px) {
+  :root body .n-page-contenu.vrm-colonne-lecture { max-width: 720px !important; margin-left: auto !important; margin-right: auto !important; width: 100% !important; box-sizing: border-box !important; }
+}
+
+/* (19 déc., Julien : « je voudrais le bouton imprimer à côté de l'article ») LA TOUCHE « IMPRIMER » DE LA RANGÉE (À envoyer) : une
+   touche « teinte » compacte (`Bouton`, la forme `.sb-touche`) au bout de la rangée (téléphone) ou dans sa colonne (ordinateur), 44 px au doigt partout. Imprimé ⇒ discrète
+   (sans fond, trait fin, gris) : « Imprimé », et elle réimprime toujours. Aucune couleur d'accent (§7). Spécificité au-dessus des règles du `Bouton` de la v3 (`.n-bouton[data-n-variante="teinte"]:not()…`). */
+@layer vrm-v3 {
+  :root:root:root:root:root body .n-bouton.n-vn-il[data-n-variante] { flex: 0 0 auto !important; display: inline-flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important;
+    gap: 2px !important; min-width: 52px !important; min-height: 44px !important; padding: 4px 5px !important; margin: 0 0 0 2px !important; border-radius: 12px !important;
+    font: 600 11px/13px var(--n-police) !important; white-space: nowrap !important; box-sizing: border-box !important; cursor: pointer !important; }
+  :root:root:root body .n-vn-il-bloc { flex: 0 0 auto !important; display: inline-flex !important; width: auto !important; min-width: 0 !important; }
+  :root:root:root:root:root body .n-bouton.n-vn-il[data-n-variante] :is(.n-bouton-icone, .n-v3-icone) { flex: 0 0 auto !important; display: inline-flex !important; margin: 0 !important; }
+  :root:root:root:root:root body .n-bouton.n-vn-il[data-n-variante] .n-bouton-libelle { font: inherit !important; color: inherit !important; white-space: nowrap !important; }
+  :root:root:root:root:root body .n-bouton.n-vn-il[data-n-variante].is-fait { background: transparent !important; box-shadow: none !important; border: 1px solid var(--n-v3-trait) !important; color: var(--n-v3-gris) !important; font-weight: 500 !important; }
+  :root:root:root:root:root body [data-tt-col="imprimer"] .n-bouton.n-vn-il[data-n-variante] { flex-direction: row !important; border-radius: 999px !important; gap: 6px !important; min-width: 0 !important; padding: 0 12px !important; margin: 0 !important; font: 600 13px/16px var(--n-police) !important; }
+}
+/* (19 déc., clic-partout, revue des captures 390) La touche « Imprimer » de la rangée sort de la ligne du titre : posée en bas à droite,
+   à côté de la ligne du transport (place libre), elle rend au titre et au prix toute la largeur (« Foxtrot Cabas… » coupé à 72 px). La
+   ligne N° · limite et celle du transport gardent 64 px à droite : aucun texte ne passe dessous (banc imprimer-ligne T2b, T2c). */
+@layer vrm-v3 {
+  :root:root:root:root body .n-vt-rang-il.n-v3-ligne[data-vn-rang] > .n-vn-il-bloc { position: absolute !important; right: 0 !important; bottom: 8px !important; z-index: 1 !important; }
+  :root:root:root:root body .n-vt-rang-il.n-v3-ligne[data-vn-rang] :is(.n-v3-ligne-sous, .n-v3-ligne-sous2) { padding-right: 64px !important; box-sizing: border-box !important; }
+  /* (20 déc., train 4 — capture ligne-transport : « demain 1| » tranché net à côté de « Imprimer ») La ligne N° · limite passe à la
+     ligne plutôt que de couper l'échéance : chaque morceau reste entier. */
+  :root:root:root:root body .n-vt-rang-il.n-v3-ligne[data-vn-rang] .n-v3-ligne-sous { flex-wrap: wrap !important; row-gap: 2px !important; overflow: visible !important; }
+}

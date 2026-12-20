@@ -94,6 +94,7 @@ import SoldesEbay from '../ebay/SoldesEbay.jsx';
 import AuthenticiteEbay, { ParcoursAuthenticite } from '../ebay/AuthenticiteEbay.jsx';
 import { TeteSite, EtatSite } from '../sites/SiteSoigne.jsx';   // (28 nov.) les pages des sites soignées
 import * as Natif from '../natif/index.js';
+import { usePasLu } from '../ebay/PasLuUneFois.jsx';   // (19 déc., audit design §7) Promotion : « pas lu » une fois
 import { Bouton as BoutonNatif } from '../natif/Bouton.jsx';
 // (9 déc., lot ebay-accompagnement) « Aperçu acheteur » : la page d'annonce comme l'acheteur la verra, construite depuis l'item qui part
 import { ApercuAcheteur } from '../ebay/Accompagnement.jsx';
@@ -2932,7 +2933,7 @@ function EbayAnnonceCard({ v4 = false, it, first, onSaved, numero = '', eligible
           <button type="button" className="ebv-ligne ebe-a-ligne" data-ebay-carte-ouvrir={it.itemId} aria-expanded={open} onClick={() => { if (basculerAvant(avEb['data-sb-avant-cle'])) return; setOpen((o) => !o); }}>
             <span className="ebv-c-article"><Natif.VignetteV4 src={typeof it.photo === 'string' ? it.photo : ''} alt="" taille={64}/>
               <span className="ebv-textes"><b className="ebv-titre">{Natif.titreTaille(it.title || '—', '')}</b>
-                <small className="ebv-sous" data-relie={numero} data-ebay-etat={supprimee ? 'supprimee' : 'enligne'}>{[numero ? 'N° ' + numero : '', supprimee ? 'supprimée d’eBay' : j != null ? tr('ebe.a.jours', { n: j }) : '', obs ? tr('ebe.a.obs', { n: obs }) : '', compteNom].filter(Boolean).join(' · ')}</small></span></span>
+                <small className="ebv-sous" data-relie={numero} data-ebay-etat={supprimee ? 'supprimee' : 'enligne'}>{[numero ? 'N° ' + numero : '', supprimee ? tr('ebx.supprimee') : j != null ? tr('ebe.a.jours', { n: j }) : '', obs ? tr('ebe.a.obs', { n: obs }) : '', compteNom].filter(Boolean).join(' · ')}</small></span></span>
             <span className="ebv-c-montant" data-ebay-prix={prixVuN != null ? prixVuN.toFixed(2) : ''}>{prixVuN != null ? formaterMontantEbay(prixVuN.toFixed(2), it.currency || (it.detail && it.detail.currency) || 'EUR') : '—'}</span>
           </button>
           {!numero && !supprimee ? <Natif.Pilule className="ebe-a-relier" onClick={() => { setRelierOuvert((o) => !o); setOffreOuverte(false); setRegleOuverte(false); dire(''); }} libelle={`${tr('ebe.a.relier')} : ${it.title || it.itemId}`} attrs={{ 'data-relier-ouvrir': it.itemId, 'aria-expanded': relierOuvert }}>{tr('ebe.a.relier')}</Natif.Pilule> : null}
@@ -2945,7 +2946,7 @@ function EbayAnnonceCard({ v4 = false, it, first, onSaved, numero = '', eligible
             <span className="vrm-eb-titre">{motsInsecables(it.title || '(sans titre)')}</span>
             <span className="vrm-eb-meta" data-relie={numero} data-sku-douteux={!numero && skuEbayDouteux(it) ? String(it.sku) : undefined}>
               {numero ? <Numero n={numero} taille="petit" /> : null}
-              <span className="vrm-eb-etat" data-ebay-etat={supprimee ? 'supprimee' : 'enligne'}>{[supprimee ? 'supprimée d’eBay' : (j != null ? `en ligne · ${j} j` : 'en ligne'), nb ? `${nb} photo${nb > 1 ? 's' : ''}` : '', obs ? `${obs} observateur${obs > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ')}{compteNom ? <span data-ebay-carte-compte="">{` · ${compteNom}`}</span> : null}</span>
+              <span className="vrm-eb-etat" data-ebay-etat={supprimee ? 'supprimee' : 'enligne'}>{[supprimee ? tr('ebx.supprimee') : (j != null ? tr('ebe.a.jours', { n: j }) : tr('ebx.enligne')), nb ? tr('ebx.photos', { n: nb }) : '', obs ? tr('ebe.a.obs', { n: obs }) : ''].filter(Boolean).join(' · ')}{compteNom ? <span data-ebay-carte-compte="">{` · ${compteNom}`}</span> : null}</span>
             </span>
           </span>
         </button>
@@ -3265,7 +3266,7 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
   const etatListe = brouillons === undefined ? 'charge' : brouillons === null ? 'pas-su' : 'lu';
   const btn = { border: `1px solid ${E.border}`, background: 'transparent', color: E.text, borderRadius: 12, padding: '8px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' };
   // (6 nov., v36-visuel) Une ligne ; le « comment » derrière le « ⓘ ».
-  if (etatListe === 'lu' && !liste.length) return <div data-ebay-brouillons="lu" data-nb="0" className="vrm-note-ligne" style={{ fontSize: 13, color: E.muted, margin: '16px 2px 0', lineHeight: 1.4 }}>Aucun brouillon eBay{connected === true ? <>{' '}<Pourquoi label={tr('td.preparerBrouillon')} titre={tr('td.t.lesBrouillonsEbay')}>Prépare une annonce avec « Vendre sur eBay » et « Enregistrer en brouillon » : tu pourras la vérifier, puis la programmer.</Pourquoi></> : null}</div>;
+  if (etatListe === 'lu' && !liste.length) return <div data-ebay-brouillons="lu" data-nb="0" className="vrm-note-ligne" style={{ fontSize: 13, color: E.muted, margin: '16px 2px 0', lineHeight: 1.4 }}>{tr('ebx.aucunBrouillon')}{connected === true ? <>{' '}<Pourquoi label={tr('td.preparerBrouillon')} titre={tr('td.t.lesBrouillonsEbay')}>Prépare une annonce avec « Vendre sur eBay » et « Enregistrer en brouillon » : tu pourras la vérifier, puis la programmer.</Pourquoi></> : null}</div>;
   return (
     <div data-ebay-brouillons={etatListe} data-nb={liste.length} style={{ background: E.card, border: `1px solid ${E.border}`, borderRadius: 14, padding: '12px 14px', marginTop: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
@@ -5344,7 +5345,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
                 {d.vendueVinted.length > 0 && <span style={{ color: E.warn, fontWeight: 700 }}> · vendue AUSSI sur Vinted : une des deux ventes ne pourra pas partir — annule-en une</span>}
               </div>
             </div>
-            {d.surVinted[0] && <a href={'https://www.vinted.fr/items/' + d.surVinted[0]} target="_blank" rel="noreferrer" style={lienE}>Ouvrir sur Vinted</a>}
+            {d.surVinted[0] && <a href={'https://www.vinted.fr/items/' + d.surVinted[0]} target="_blank" rel="noreferrer" style={lienE}>{tr('ebx.ouvrirVinted')}</a>}
           </div>
         ))}
       </div>
@@ -5535,7 +5536,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
               {aBouton(v) && (
                 <BoutonBordereau uid={v.uid} tx={String(v.tx)} conv={v.conv} login={nom(v.uid)} aGenerer pdf={false} sansRepli onFait={() => setPreuveRelue((n) => n + 1)} />
               )}
-              <a href={lienVente(v)} target="_blank" rel="noreferrer" style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 2px', fontSize: 13, fontWeight: 600, color: E.accentSoft, textDecoration: 'none', whiteSpace: 'nowrap' }}>Ouvrir sur Vinted ↗</a>
+              <a href={lienVente(v)} target="_blank" rel="noreferrer" style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 2px', fontSize: 13, fontWeight: 600, color: E.accentSoft, textDecoration: 'none', whiteSpace: 'nowrap' }}>{tr('ebx.ouvrirVinted')} ↗</a>
             </div>
           ))}
         </div>
@@ -5771,7 +5772,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   const valRegle = regles === undefined ? '…' : connues.length ? `${connues.length} annonce${connues.length > 1 ? 's' : ''}` : peutEtreRegle.length ? `peut-être ${peutEtreRegle.length}` : pasSuRegle.length ? 'à relire' : 'aucune';
   const detailRegle = (connues.length || peutEtreRegle.length)
     ? (ventesVieilles ? 'tes ventes eBay sont à relire' : 'eBay accepte seul à partir de ton montant')
-    : pasSuRegle.length ? `${pasSuRegle.length} pas encore lue${pasSuRegle.length > 1 ? 's' : ''}` : 'eBay accepte seul à partir de ton montant';
+    : pasSuRegle.length ? tr('ebx.pasLue', { n: pasSuRegle.length }) : 'eBay accepte seul à partir de ton montant';
   const rangeeRegle = (
     <RangeeIos data-ebay-reglage-regle={connues.length} icone={<Icon name="euro" size={17}/>} titre={tr('td.t.regleDOffre')} detail={detailRegle}
       valeur={valRegle} ton={gesteRegle ? 'geste' : undefined}
@@ -6102,6 +6103,7 @@ function EbayRemises({ compte = 'principal' }) {
   const [raison, setRaison] = React.useState('');
   const [annonces, setAnnonces] = React.useState(undefined);
   const [type, setType] = React.useState('periode');
+  const remisesTete = usePasLu('remises', liste === null, raison);
   const [remise, setRemise] = React.useState('10');
   const [paliers, setPaliers] = React.useState(['5', '10', '15']);
   const [jours, setJours] = React.useState('7');
@@ -6160,7 +6162,7 @@ function EbayRemises({ compte = 'principal' }) {
     <section data-ebay-remises={liste === undefined ? 'charge' : liste === null ? 'passu' : String(liste.length)} style={{ marginTop: 16, border: `1px solid ${C.border}`, borderRadius: 14, background: C.card, padding: 14 }}>
       <h3 style={{ margin: '0 0 4px', fontSize: 17, color: C.text }}>{tr('ebay.remise.titre')}</h3>
       <p style={{ margin: '0 0 12px', fontSize: 13, color: C.muted }}>{tr('ebay.remise.sous')}</p>
-      {liste === undefined ? <p style={{ fontSize: 13, color: C.muted }}>…</p> : liste === null ? <p data-ebay-remises-passu style={{ fontSize: 13, color: C.muted }}>{tr('ebay.remise.passu')} {raison}</p> : liste.length ? (
+      {liste === undefined ? <p style={{ fontSize: 13, color: C.muted }}>…</p> : liste === null ? <p data-ebay-remises-passu style={{ fontSize: 13, color: C.muted }}>{remisesTete ? '—' : <>{tr('ebay.remise.passu')} {raison}</>}</p> : liste.length ? (
         <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
           {liste.map((p) => (
             <div key={p.id} data-ebay-remise={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', borderTop: `1px solid ${C.border}`, paddingTop: 8 }}>

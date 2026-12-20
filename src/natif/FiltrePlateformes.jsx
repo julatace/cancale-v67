@@ -202,7 +202,7 @@ const basculer = (liste, cle) => (liste.includes(cle) ? liste.filter((x) => x !=
 // (15 déc., rendu-sites) Les nombres de la rangée s'écrivent comme ceux des segments (« En ligne 1 073 ») : séparateur des
 // milliers français (espace fine insécable). Les `data-*` gardent le nombre brut.
 const nFr = (n) => (Number.isFinite(Number(n)) ? Number(n).toLocaleString(localeCourante()) : String(n));
-export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '', seulSansToutes = false, seulSansNombre = false, sansComptes = false, plusieursFixe = null }) {
+export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '', seulSansToutes = false, seulSansNombre = false, sansComptes = false, plusieursFixe = null, fusion = false }) {
   // (5 déc., Julien : « je veux que ça soit en haut de la page à chaque fois, vu qu'on voit bien le logo de chaque plate-forme »)
   // UNE rangée de puces : « Toutes », puis le LOGO de chaque site (son nombre ; plusieurs se cochent), puis « Comptes » à droite
   // (un menu à cases). Elle défile de côté si elle déborde ; l'écran la pose tout en haut, collée au défilement.
@@ -286,6 +286,52 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
     d.addEventListener('scroll', mesurer, { passive: true });
     return () => { if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); d.removeEventListener('scroll', mesurer); };
   });
+  // ⚠️ (19 déc., onglets-sites — audit de design §1.6, transmis par le coordinateur : « fusionner les puces des sites et celles des
+  // statuts ») AU TÉLÉPHONE, `fusion` : la rangée des sites devient UNE puce (« Tous ⌄ », ou le logo et le nom du site choisi,
+  // ou « 2 sites ⌄ ») posée EN TÊTE de la ligne des statuts (StatutsChoix `avant`, Segmente d'Annonces) ; elle ouvre la feuille des
+  // sites (les mêmes choix, les mêmes repères `data-fsc-site`, plusieurs se cochent) et, s'il y a plusieurs comptes, « Comptes › ».
+  // Rien à choisir (un seul site lu, un seul compte) ⇒ aucune puce : la ligne des statuts reste seule.
+  if (fusion) {
+    const vusSites = ensemble ? [] : sites;
+    // (20 déc., onglets-v3 V1 « rien ne bouge ») Les comptes de la liste arrivent avec les VENTES (~10 s sur une machine lente) : la
+    // puce, posée alors en tête, poussait toute la ligne des statuts de 86 px. Tant que la liste n'est pas lue (`total` pas su), les
+    // comptes liés de la dernière lecture de `vinted_accounts` sur cet appareil (`vrm_comptes_lies`, écrit par la coque dès le
+    // démarrage) disent déjà s'il y en aura plusieurs : la puce prend sa place dès la première image, « Tous » (aucun choix posé),
+    // et la garde (un vendeur à plusieurs comptes a toujours de quoi choisir ; la liste vide d'avant la lecture vaut 0, pas « pas su »).
+    // Rien de mémorisé (`null`, première ouverture sur cet appareil) tant que la liste n'est pas lue : la place est gardée aussi (une
+    // seule fois, au pire, elle repart pour un vendeur d'un seul compte et d'un seul site) ; « 1 compte » mémorisé ⇒ aucune puce d'avance.
+    const indice = (() => { try { const m = JSON.parse(localStorage.getItem('vrm_comptes_lies') || 'null'); return m && Array.isArray(m.uids) ? m.uids.length : null; } catch (_) { return null; } })();
+    const pasLue = nT == null || !sites.length;
+    const aComptes = !sansComptes && ((comptes || []).length > 1 || (indice != null && indice > 1) || (indice == null && pasLue));
+    if (!aComptes && (vusSites.length <= 1)) return null;
+    const lib = !choixSites.length ? tr('fsc.toutesCourt') : choixSites.length === 1 ? nomSiteOuOutil(choixSites[0]) : tr('fsc.nSites', { n: choixSites.length });
+    const filtre = choixSites.length > 0 || choixComptes.length > 0;
+    return (
+      <>
+        <Puce className={'n-ad-puce n-fsc-fusion' + (filtre ? ' is-actif' : '')} onClick={() => setOuverte('sites')}
+          attrs={{ 'data-fsc': ecran, 'data-fp': ecran, 'data-fsc-fusion': '', 'data-fsc-ouvrir': 'sites', 'data-fp-choix': choixDesSites(choixSites), 'data-fsc-sites': choixSites.join(','), 'data-fsc-comptes': choixComptes.join(','),
+            'data-fsc-options': ['toutes:' + (nT == null ? '' : nT), ...vusSites.map((o) => o.cle + ':' + (o.pasLu ? '—' : o.n))].join('|'), 'aria-haspopup': 'dialog', 'aria-label': tr('fsc.libelle') + ' : ' + lib + (choixComptes.length ? ' · ' + valComptes : '') }}>
+          <span className="n-ad-puce-pilule">
+            {choixSites.length === 1 ? <LogoSite site={choixSites[0]} taille={16} serree/> : null}
+            <span className="n-fsc-l">{lib}</span>{choixComptes.length ? <span className="n-fsc-v">{' · ' + valComptes}</span> : null}
+            <svg className="n-fsc-chevron n-contour-menu" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
+          </span>
+        </Puce>
+        <Feuille ouverte={ouverte === 'sites'} onFermer={() => setOuverte(null)} titre={tr('fsc.plateformes')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-fsc-feuille': 'sites' }}>
+          {vusSites.length > 1 ? <Groupe>
+            <Rangee titre={tr('fsc.toutes')} valeur={nT == null ? '' : nFr(nT)} fin={!choixSites.length ? 'coche' : null} onClick={() => { if (choixSites.length) onSites([]); }}
+              attrs={{ 'data-fsc-choix': 'toutes', 'data-fp-site': 'toutes', 'aria-pressed': !choixSites.length ? 'true' : 'false' }}/>
+            {vusSites.map((o) => o.pasLu
+              ? <Rangee key={o.cle} icone={<LogoSite site={o.cle} taille={18}/>} titre={nomSiteOuOutil(o.cle)} valeur="—" sousTitre={tr('fp.pasLu')} attrs={{ 'data-fsc-site': o.cle, 'data-fp-site': o.cle, 'data-fsc-paslu': '1' }}/>
+              : <Rangee key={o.cle} icone={<LogoSite site={o.cle} taille={18}/>} titre={nomSiteOuOutil(o.cle)} valeur={nFr(o.n)} fin={choixSites.includes(o.cle) ? 'coche' : null} onClick={() => onSites(basculer(choixSites, o.cle))}
+                attrs={{ 'data-fsc-site': o.cle, 'data-fp-site': o.cle, 'data-fsc-n': String(o.n), 'data-fp-n': String(o.n), 'aria-pressed': choixSites.includes(o.cle) ? 'true' : 'false' }}/>)}
+          </Groupe> : null}
+          {aComptes ? <Groupe><Rangee titre={tr('fsc.comptes')} valeur={valComptes} fin="chevron" onClick={() => setOuverte('comptes')} attrs={{ 'data-fsc-ouvrir': 'comptes', 'aria-haspopup': 'dialog' }}/></Groupe> : null}
+        </Feuille>
+        {aComptes ? <FeuilleComptes ouverte={ouverte === 'comptes'} onFermer={() => setOuverte(null)} comptes={comptes} choixComptes={choixComptes} onComptes={onComptes} attente={attente}/> : null}
+      </>
+    );
+  }
   return (
     <>
       <div ref={ref} className={'n-fsc n-fsc-sec' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fsc.libelle')} data-fsc={ecran} data-fp={ecran} data-fp-choix={choixDesSites(choixSites)}

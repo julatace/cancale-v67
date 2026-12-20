@@ -16,11 +16,13 @@ import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { sendPushToAll } from './push.js';
 import { lienNotif } from './lien-notif.js';
+import { prefsDuVendeur } from './push.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const cle = () => process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '';
 export const RE_ID_DIST = /^cmd_dist_[a-z0-9]{8,40}$/;
-const SELECT = 'id,etat:meta->>etat,geste:meta->>geste,site:meta->>site,num:meta->>num,avant:meta->>avant,apres:meta->>apres,raison:meta->>raison,code:meta->>code,finiLe:meta->>finiLe';
+const SELECT = 'id,etat:meta->>etat,geste:meta->>geste,site:meta->>site,num:meta->>num,avant:meta->>avant,apres:meta->>apres,raison:meta->>raison,code:meta->>code,finiLe:meta->>finiLe,lot:meta->>lot';
+const RE_LOT = /^[a-z0-9]{6,24}$/;
 const FINIS = ['fait', 'refuse', 'incertain', 'expiree'];
 
 const eur = (v) => { const n = Number(v); return v == null || v === '' || !Number.isFinite(n) ? '' : `${String(Math.round(n * 100) / 100).replace('.', ',')} €`; };
@@ -59,6 +61,46 @@ export async function notifierDistance(idBrut, { fetcher = fetchAvecDelai, envoy
   const l = rows[0];
   const t = texteDistance(l);
   if (!t) return { status: 200, envoye: false, raison: 'pas d’issue écrite' };
+  // (19 déc., Julien : « je lance une republication, je veux savoir quand c'est fini ») UNE SÉRIE = UNE notification, quand
+  // la DERNIÈRE de ses commandes a son issue (relue de chaque ligne, jamais du corps) : « 8 articles republiés, 1 refusé ».
+  if (l && RE_LOT.test(String(l.lot || ''))) return notifierLot(owner, String(l.lot), { fetcher, envoyer });
   const envoi = await envoyer({ cat: 'capture', ...t, tag: `vrm-dist-${id}-${l.etat}`, url: lienNotif('adistance', { cible: 'file' }) });
   return { status: 200, envoye: !!(envoi && envoi.sent), raison: (envoi && (envoi.coupe || envoi.erreur || (envoi.calme ? 'heures calmes' : ''))) || '' };
+}
+
+// ── (19 déc.) LA FIN D'UNE SÉRIE ─────────────────────────────────────────────────────────────────────────────────────
+// Toutes les commandes du lot relues (projection scalaire) : une seule encore en attente / prise ⇒ rien (la dernière dira).
+// « fait » est l'issue ÉCRITE par l'extension après relecture (la republication : la nouvelle annonce relue en ligne) ; le
+// reste (refusé, pas sûr, périmé) est compté « pas fait » et NOMMÉ (N° + raison, 2 au plus). Sonne par défaut ; SON
+// interrupteur (`push_prefs.finSeries.repetitions === false`) la range sans sonner — sauf s'il y a un refus (un geste à faire).
+const MOTS_LOT = {
+  republier: ['article republié', 'articles republiés'], prix: ['prix changé', 'prix changés'], masquer: ['annonce masquée', 'annonces masquées'],
+  afficher: ['annonce visible', 'annonces visibles'], bordereau: ['bordereau prêt', 'bordereaux prêts'], repondre: ['message envoyé', 'messages envoyés'],
+  accepter: ['offre acceptée', 'offres acceptées'], refuser: ['offre refusée', 'offres refusées'], contreOffre: ['contre-offre envoyée', 'contre-offres envoyées'],
+};
+export function texteLot(lignes) {
+  const l = Array.isArray(lignes) ? lignes.filter(Boolean) : [];
+  if (!l.length || l.some((x) => !FINIS.includes(String(x.etat || '')))) return null;
+  const faits = l.filter((x) => x.etat === 'fait');
+  const pas = l.filter((x) => x.etat !== 'fait');
+  const g = String((l[0] && l[0].geste) || '');
+  const [un, plusieurs] = MOTS_LOT[g] || ['geste fait', 'gestes faits'];
+  const tete = `${faits.length} ${faits.length > 1 ? plusieurs : un}`;
+  const queue = pas.length ? `, ${pas.length} ${pas.length > 1 ? 'pas faits' : 'pas fait'}` : '';
+  const noms = pas.slice(0, 2).map((x) => `${x.num ? 'N°' + String(x.num).slice(0, 12) : 'un article'} : ${String(x.raison || (x.etat === 'expiree' ? 'compte pas ouvert pendant 24 h' : x.etat === 'incertain' ? 'à vérifier' : 'refusé')).slice(0, 60)}`);
+  return { title: pas.length ? `${tete}${queue}` : `✅ ${tete}`, body: pas.length ? noms.join(' · ') + (pas.length > 2 ? ` · +${pas.length - 2}` : '') : 'Tout est fait, vérifié par l’extension.', faits: faits.length, pas: pas.length };
+}
+async function notifierLot(owner, lot, { fetcher, envoyer }) {
+  let rows = null;
+  try {
+    const r = await fetcher(`${SUPABASE_URL}/rest/v1/app_data?id=like.cmd_dist_*&meta->>lot=eq.${encodeURIComponent(lot)}&owner=eq.${encodeURIComponent(owner)}&select=${SELECT}&limit=200`, { headers: { ...sbCle(cle()) } });
+    rows = r && r.ok ? await r.json() : null;
+  } catch (_) { rows = null; }
+  if (!Array.isArray(rows) || !rows.length) return { status: 503, envoye: false, raison: 'lot illisible — rien envoyé' };
+  const t = texteLot(rows);
+  if (!t) return { status: 200, envoye: false, raison: 'lot en cours' };
+  const prefs = await prefsDuVendeur().catch(() => null);
+  const coupe = !!(prefs && prefs.finSeries && prefs.finSeries.repetitions === false);
+  const envoi = await envoyer({ cat: 'capture', title: t.title, body: t.body, tag: `vrm-dist-lot-${lot}`, cle: `dist-lot-${lot}`, url: lienNotif('adistance', { cible: 'file' }), ...(coupe && !t.pas ? { discret: true } : {}) });
+  return { status: 200, envoye: !!(envoi && envoi.sent), lot: true, raison: (envoi && (envoi.coupe || envoi.erreur || (envoi.calme ? 'heures calmes' : ''))) || '' };
 }

@@ -8,8 +8,10 @@
    partait à 354 px à l'ordinateur au lieu de 288) ; au téléphone, la gouttière v4 de 22 comme le titre. */
 @media (max-width: 759px) { .vrm-main .vrm-communaute:not(.vrm-cm-portail) { padding-left: 22px; padding-right: 22px; } }
 .vrm-communaute[data-dark="true"] {
-  --cm-fond: #22262B; --cm-carte: #2E3339; --cm-encre: #E5E5EA; --cm-doux: #AEAEB2;
-  --cm-bord: #1D1D1F; --cm-accent: #B5BDCA; --cm-accent-fond: rgba(52,190,137,.16); 
+  /* (19 déc., communaute-separee) Le noir de « Mes chiffres » (v4) : cartes #17171A, bord à peine visible ;
+     plus de vert sous les boutons (le vert est la hausse, seulement). */
+  --cm-fond: #1F1F23; --cm-carte: #17171A; --cm-encre: #F2F2F4; --cm-doux: #A1A1A8;
+  --cm-bord: rgba(255,255,255,.08); --cm-accent: #E5E5EA; --cm-accent-fond: rgba(255,255,255,.08); 
 }
 .vrm-communaute * { box-sizing: border-box; }
 .vrm-communaute.vrm-cm-portail { padding: 0; max-width: none; margin: 0; }
@@ -354,6 +356,7 @@ form.vrm-cm-discord-moi { display: block !important; }
 .vrm-gc-cree-scene { position: relative; width: 84px; height: 84px; display: grid; place-items: center; }
 .vrm-gc-cree-badge { position: relative; z-index: 1; width: 72px; height: 72px; border-radius: 22px; display: grid; place-items: center; font: 700 26px/1 var(--sb-police-affiche, inherit); letter-spacing: -.02em;
   background: var(--cm-encre); color: var(--cm-carte); box-shadow: 0 12px 28px -12px rgb(0 0 0 / .45); animation: vrm-gc-naissance 420ms cubic-bezier(.2, .8, .2, 1) both; }
+.vrm-gc-cree-badge .gp-logo { width: 100%; height: 100%; border-radius: inherit; border: 0; background: transparent; color: inherit; font: inherit; }
 .vrm-gc-cree-badge::after { content: ''; position: absolute; inset: -6px; border-radius: 28px; border: 2px solid var(--cm-encre); opacity: 0; animation: vrm-gc-onde 900ms 180ms ease-out both; }
 .vrm-gc-cree-eclat { position: absolute; inset: 0; }
 .vrm-gc-cree-eclat i { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--cm-encre); opacity: 0;
@@ -376,3 +379,32 @@ form.vrm-cm-discord-moi { display: block !important; }
 /* (18 déc.) Le bouton Discord : une touche comme les autres, le logo seul en couleur (plus d'aplat violet-bleu). */
 .vrm-communaute a.vrm-dd-ouvrir, .vrm-communaute button.vrm-dd-ouvrir { background: var(--cm-carte) !important; color: var(--cm-encre) !important; gap: 8px; box-shadow: inset 0 0 0 1px var(--cm-bord); }
 .vrm-communaute .vrm-dd-ouvrir::before { content: ''; width: 14px; height: 14px; border-radius: 4px; background: #5865F2; flex: none; }
+
+/* (19 déc., communaute-separee) Le choix de portée (« Revendeurs » · « Mes groupes ») : deux segments égaux, en haut ;
+   le choix Carte · Classement, plus petit, sous lui. Aucun contour de sélection : le segment pris est un aplat. */
+.vrm-communaute .vrm-cm-portees { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 12px; }
+.vrm-communaute .vrm-cm-portees .vrm-cm-onglet { min-height: 44px; font-size: 15px; }
+.vrm-communaute .vrm-cm-sous-vues { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(104px, 1fr); margin: 0 0 12px; }
+.vrm-communaute .vrm-cm-onglet:focus { outline: none; }
+.vrm-communaute .vrm-cm-onglet:focus-visible { outline: 2px solid var(--cm-encre); outline-offset: 1px; }
+.vrm-communaute .cs-kpi { grid-template-columns: repeat(2, 1fr); }
+.vrm-communaute .cs-code { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 0; padding: 12px 14px;
+  background: var(--gp-carte, var(--cm-carte)); border: 1px solid var(--gp-bord, var(--cm-bord)); border-radius: 12px; }
+.vrm-communaute .cs-code small { display: block; font-size: 12px; color: var(--cm-doux); }
+.vrm-communaute .cs-code b { font-size: 20px; letter-spacing: .04em; }
+.vrm-communaute .cs-ligne { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; }
+.vrm-communaute .cs-ligne + .cs-ligne { border-top: 1px solid var(--gp-bord, var(--cm-bord)); }
+.vrm-communaute .cs-ligne .gp-rangee-texte { flex: 1; min-width: 0; display: grid; }
+.vrm-communaute .cs-ligne .gp-rangee-texte small { color: var(--cm-doux); }
+.vrm-communaute .cs-classement { margin-top: 16px; }
+
+/* (19 déc., audit design §7) Un seul grand titre (« Communauté », celui de l'app) : la portée se lit sur le choix segmenté ;
+   son titre reste pour les lecteurs d'écran. Le « ? » se pose à droite du choix. */
+.vrm-communaute .cs-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.vrm-communaute .cs-tete { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+.vrm-communaute .cs-tete .vrm-cm-portees { flex: 1 1 auto; margin: 0; }
+/* L'état de la carte (lecture, panne, pas activée, abonnement) dessiné DANS son cadre, centré. */
+.vrm-communaute .vrm-cm-carte-etat { display: grid; place-items: center; text-align: center; padding: 24px; }
+.vrm-communaute .vrm-cm-carte-etat > * { max-width: 420px; }
+.vrm-communaute .vrm-cm-carte-etat .vrm-etat-panne { margin: 0; background: transparent; border: 0; box-shadow: none; }
+.vrm-communaute .vrm-cm-carte-etat .vrm-etat-panne { display: grid; justify-items: center; gap: 8px; text-align: center; }

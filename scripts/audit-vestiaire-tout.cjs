@@ -210,7 +210,9 @@ const PSEUDO = 'banc.vendeur';
     const cpx = L.comptesVcLies({ id: MOI, comptes: {} }, { profils: { [MOI]: { photo: { url: 'https://pub.example.com/profil/x.jpg' } } } }, MOI);
     dit(cp[0] && cp[0].photo === PHOTO_REDIM && cpx[0] && !cpx[0].photo, 'A12b Réglages du compte : la photo de profil Vestiaire (hôte de Vestiaire seulement)', JSON.stringify(cp));
     const cl2 = L.comptesVcLies({ id: MOI, comptes: {} }, {}, MOI);
-    dit(cl2[0] && L.nomCompteLie(cl2[0]) === 'n° ' + MOI, 'A13 sans pseudo lu : « n° … » (inchangé)');
+    // (19 déc., audit de design : « n° compteVc ») sans pseudo, « Compte Vestiaire n° … » (le site nommé, le numéro gardé) ; jamais un identifiant brut.
+    dit(cl2[0] && L.nomCompteLie(cl2[0]) === (/^\d{1,15}$/.test(String(MOI)) ? 'Compte Vestiaire n° ' + MOI : 'Compte Vestiaire'), 'A13 sans pseudo lu : « Compte Vestiaire n° … »', L.nomCompteLie(cl2[0] || null));
+    dit(L.nomCompteLie({ plateforme: 'vestiaire', id: 'compteVc' }) === 'Compte Vestiaire', 'A13b un identifiant qui n’est pas un numéro ne s’écrit pas (« n° compteVc »)');
     const V4 = fs.readFileSync(path.join(RACINE, 'src/natif/CompteV4.jsx'), 'utf8');
     dit(/vestiaire: \/\^https:\\\/\\\/images\\\.vestiairecollective\\\.com\\\/\(\?:\[\\w=,\.%-\]\{1,60\}\\\/\)\{0,6\}profil/.test(V4), 'A14 l\'app accepte la photo redimensionnée (CompteV4)');
   });

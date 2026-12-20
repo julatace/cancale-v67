@@ -3,6 +3,7 @@ export default {
   "ms.s.lecture": "Checking…",
   "ms.s.passu": "Couldn’t read",
   "ms.s.ajour": "up to date",
+  "ms.pastille.ajour": "Up to date · {h}",
   "ms.s.comptes": {"one": "{n} account", "other": "{n} accounts"},
   "ms.s.arefaire": "Reconnect needed",
   "ms.s.pasrelie": "Not linked",

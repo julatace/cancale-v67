@@ -221,7 +221,8 @@ const vintedDe = (escrow) => (req) => {
       const fen = lireSrc('src/natif/ecrans/AchatsSuivi.jsx');
       dit(['ri:meta->>relaisPointId', 'rh:meta->>relaisHoraires', 'rs:meta->>relaisSorte', 'lv:meta->>livraison'].every((k) => compta.includes(k)), "W1 l'app lit l'identifiant, les horaires, la sorte et la livraison en scalaires (meta->>), jamais select=data");
       dit(/destination:\s*\(\(\)\s*=>\s*\{\s*try\s*\{[\s\S]{0,1500}?destinationAchat\(\{\s*prevu:\s*pr,\s*arrive:\s*ar,\s*outil:\s*ou/.test(compta) && /extSait\('achatsdest'\)/.test(compta) && /gesteDest:\s*gesteDestination\(\{\s*site:/.test(compta), "W2 chaque ligne d'achat porte SA destination (règle par identité) et le geste, selon l'extension (achatsdest)");
-      dit(/<ArriveA\s+d=\{[^}]*l\.destination/.test(fen) && /itineraireDestination\(l\.destination/.test(fen), 'W3 la fiche « Suivi du colis » rend la case « Arrive à » et son itinéraire');
+      // (19 déc. soir, mis à jour : Julien a refusé l'itinéraire — « pas un lien vers l'itinéraire » ; la garde vit dans audit-point-verifie I1.)
+      dit(/<ArriveA\s+d=\{[^}]*l\.destination/.test(fen) && !/itineraireDestination\(/.test(fen), 'W3 la fiche « Suivi du colis » rend la case « Arrive à », sans itinéraire');
     });
   } finally {
     try { fs.unlinkSync(BG); } catch (_) { /* rien */ }

@@ -26,6 +26,8 @@ const sansAccents = (s) => String(s == null ? '' : s).normalize('NFD').replace(/
 const NOMS = [
   ['mondialrelay', /\bmondial[\s-]?relay\b/],
   ['chronopost', /\bchronopost\b/],
+  // (19 déc.) « Chrono Relais » (Europe) est le service de Chronopost (étiquette mesurée : n° XU…JF).
+  ['chronopost', /\bchrono\s*relais\b/],
   ['shop2shop', /\bshop\s?2\s?shop\b/],
   ['relaiscolis', /\brelais[\s-]colis\b/],
   ['colissimo', /\bcolissimo\b/],
@@ -37,15 +39,31 @@ const NOMS = [
   ['dpd', /\bdpd\b/],
   ['gls', /\bgls\b/],
   ['colisprive', /\bcolis[\s-]prive\b/],
-  ['dhl', /\bdhl\b/],
+  // (19 déc., transporteur-juste) « MyDHL », « DHL Express », « DHLParcel », « DHL eCommerce » : le sigle n'est pas toujours
+  // un mot seul (« MyDHL API 2.0 », mesuré sur une étiquette DHL Express de sa base) — DHL Express, DHL eCommerce et DHL
+  // Parcel sont la MÊME clé `dhl` (le même logo, les mêmes stats).
+  ['dhl', /(?:\b|my)dhl(?:\b|express|parcel|ecommerce|paket)/],
 ];
+
+// (19 déc., transporteur-juste — Julien : « j'ai fait une vente sur DHL […] tu appelles ça GLS ») DES MOTS QUI NE NOMMENT
+// PERSONNE. MESURÉ : l'étiquette DHL Express de sa vente du 19 déc. imprime « MyDHL API 2.0 / *GLS certified label* » —
+// « GLS » y est le « Global Label Standard » de DHL (le gabarit d'étiquette certifié), pas le transporteur GLS. Ces
+// phrases sont retirées du texte AVANT de compter les noms : sinon « GLS » était le seul nom lu (« MyDHL » n'est pas un
+// mot entier) et la vente partait sous le logo de GLS.
+const PAS_UN_NOM = [/\*?\s*gls\s+certified\s+label\s*\*?/g, /\bglobal\s+label\s+standard\b/g];
+export const sansFauxNoms = (s) => PAS_UN_NOM.reduce((t, re) => t.replace(re, ' '), String(s == null ? '' : s));
 
 // Les clés de transporteurs nommées dans un texte (Set).
 export function transporteursNommes(texte) {
-  const s = sansAccents(texte).replace(/\s+/g, ' ');
+  const s = sansFauxNoms(sansAccents(texte).replace(/\s+/g, ' '));
   const out = new Set();
   if (!s.trim()) return out;
   for (const [cle, re] of NOMS) if (re.test(s)) out.add(cle);
+  // (19 déc., transporteur-juste) MESURÉ : l'étiquette « Chrono Relais Europe » de Chronopost (n° XU…JF) nomme AUSSI
+  // « DPD » — le partenaire du même groupe (Geopost) qui livre le point à l'étranger (« DPD Pakketautomaat », « submitted to
+  // Geopost »). C'est une étiquette Chronopost : Chronopost + DPD avec « Chrono Relais » ou « Geopost » écrit = Chronopost.
+  // Sans ces mots, deux noms restent deux noms (rien n'est choisi).
+  if (out.has('chronopost') && out.has('dpd') && /\bchrono\s*relais\b|\bgeopost\b/.test(s)) out.delete('dpd');
   // Shop2Shop est le réseau de Chronopost : les deux noms ensemble = Chronopost.
   if (out.has('shop2shop') && out.has('chronopost')) out.delete('shop2shop');
   // (11 nov., Julien : « InPost est avec Mondial Relay ») InPost est le réseau de Mondial Relay :
@@ -55,6 +73,11 @@ export function transporteursNommes(texte) {
 }
 
 // Le transporteur de l'e-mail : la clé si UN seul est nommé, sinon ''.
+// La version de la règle des noms (19 déc. : « GLS certified label », « MyDHL », Chrono Relais + DPD, « vintedgo ») :
+// une étiquette décidée sous une règle plus ancienne est relue UNE fois (api/_lib/transporteur-anciens.js), et ce qu'elle
+// relit l'emporte sur la décision d'avant (`transporteurRelu`, src/colisEnvoyes.js). Légère : l'app la lit d'ici.
+export const REGLE_NOMS_PDF = 4;
+
 export function transporteurDeTexteBordereau(texte) {
   const t = transporteursNommes(texte);
   return t.size === 1 ? [...t][0] : '';

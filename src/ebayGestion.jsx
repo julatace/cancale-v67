@@ -1,5 +1,5 @@
 import {formaterMontantEbay as montant} from './montantsEbay.js';
-import { tr as trEbt, monnaie as monnaieTr, localeCourante } from './i18n/index.js';
+import { tr as trEbt, trOu as trOuEbt, monnaie as monnaieTr, localeCourante } from './i18n/index.js';
 import { planchersAPublier } from './ebay/automatismes.js';   // (9 déc., lot espace-ebay) les repères d'une offre
 import { reperesOffre } from './ebay/espace.js';
 import { EtatSite } from './sites/SiteSoigne.jsx';
@@ -8,6 +8,7 @@ import { Rangee } from './natif/Rangee.jsx';
 import { Bouton } from './natif/Bouton.jsx';   // (28 nov.) les pages des sites soignées   // (15 nov., 2e tour) les libellés des gestes nouveaux du journal
 import { motsVendeur } from './profilVendeur.js';
 import {appelerEbay} from './ebayRequetes.js';
+import { usePasLu } from './ebay/PasLuUneFois.jsx';   // (19 déc.) « pas lu » dit une fois en tête de Promotion
 import { AlerteArnaque } from './AlerteArnaque.jsx';
 import {useReponseIncertaine} from './ebayEtatIncertain.js';
 import {lireBrouillon,sauverBrouillon,effacerBrouillonSiIdentique} from './brouillonsMessages.js';
@@ -257,7 +258,7 @@ export function EbayOffres({compte='principal',cible,onClearCible,headers,confir
   if(!await confirm({title:`${action} ${decision==='Counter'?montant(String(prix).replace(',','.'),o.currency):montant(o.price,o.currency)} ?`,desc:`${gardeTxt}${o.titre}\nAcheteur : ${o.buyer || '—'}\nQuantité : ${o.quantity}\n\n${decision==='Accept'?'Cette décision accepte le prix proposé ; elle ne prouve pas le paiement.':'La réponse sera transmise à l’acheteur sur eBay.'}`,ok:action,cancel:'Annuler'}))return;
   setBusy(true);setMessage('');try{await call('repondreoffre',{itemId:o.itemId,offerId:o.id,decision,price:prix,expectedPrice:o.price,currency:o.currency,confirme:true},headers,{write:true});await charger();setMessage('Réponse à l’offre acceptée par eBay.');}catch(e){setMessage(e.message);}finally{setBusy(false);}
  }
- return <section className="vrm-ebay-offers"><div style={{display:'flex',alignItems:'center',gap:8,marginBottom:12}}><h2 className="vrm-ebay-titre-onglet" style={{margin:0,fontSize:20,color:C.text}}>Offres eBay</h2><button type="button" className="sb-rond" onClick={()=>charger()} disabled={busy} aria-busy={busy?'true':undefined} aria-label={trEbt('ss.cx.actualiser')} title={trEbt('ss.cx.actualiser')} data-ebay-offres-relire="" style={{marginLeft:'auto'}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/></svg></button></div>{rows===null && message && !busy ? <EtatSite site="ebay" sorte="panne" titre={trEbt('ss.offres.illisibles.titre')} phrase={trEbt('ss.offres.illisibles.phrase')} action={{libelle:trEbt('ebt.reessayer'),onClick:()=>charger()}} attrs={{'data-ebay-offres':'illisibles'}}/> : <Erreur message={message}/>}
+ return <section className="vrm-ebay-offers"><div style={{display:'flex',alignItems:'center',gap:8,marginBottom:12}}><h2 className="vrm-ebay-titre-onglet" style={{margin:0,fontSize:20,color:C.text}}>Offres eBay</h2>{/* (19 déc., audit design §7) la carte « illisibles » porte déjà « Réessayer » : le ⟳ ne la double plus */}{rows===null && message && !busy ? null : <button type="button" className="sb-rond" onClick={()=>charger()} disabled={busy} aria-busy={busy?'true':undefined} aria-label={trEbt('ss.cx.actualiser')} title={trEbt('ss.cx.actualiser')} data-ebay-offres-relire="" style={{marginLeft:'auto'}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/></svg></button>}</div>{rows===null && message && !busy ? <EtatSite site="ebay" sorte="panne" titre={trEbt('ss.offres.illisibles.titre')} phrase={trEbt('ss.offres.illisibles.phrase')} action={{libelle:trEbt('ebt.reessayer'),onClick:()=>charger()}} attrs={{'data-ebay-offres':'illisibles'}}/> : <Erreur message={message}/>}
   {rows===null && busy && <p style={{fontSize:12,color:C.muted}}>Lecture des offres…</p>}{rows && !rows.length && <p style={{fontSize:12,color:C.muted}}>Aucune offre reçue en attente.</p>}
   {cible && <p style={{fontSize:12}}>Offre {cible.id} <button type="button" onClick={onClearCible}>Voir toutes les offres</button>{rows && !rows.some(o=>String(o.id)===cible.id) && <span role="status"> · Cette offre n’est plus dans la page lue. Actualise ou charge la suite.</span>}</p>}
   {!cible && rows && <div className="vrm-ebay-offer-toolbar"><input type="search" aria-label={tr('td.rechercherOffreEbay')} value={search} onChange={e=>setSearch(e.target.value)} placeholder={tr('td.articleOuAcheteur')} style={S.input}/><label style={S.label}><select aria-label={tr('td.trierOffresEbay')} value={sort} onChange={e=>setSort(e.target.value)} style={S.input}><option value="deadline">Échéance</option><option value="title">Article</option><option value="buyer">Acheteur</option></select></label></div>}
@@ -277,15 +278,15 @@ export function EbayOffres({compte='principal',cible,onClearCible,headers,confir
 // désormais l'action `taches` (lecture seule) et désigne le compte comme tous
 // les autres blocs : absent pour le principal, sa clé sinon.
 export const corpsCompteGestion=compte=>(compte && compte!=='principal'?{compte}:{});
-export function EbayAgent({compte='principal',headers,theme:C,onSection,onReconnecter}){
+export function EbayAgent({compte='principal',headers,theme:C,onSection,onReconnecter,relire=0,actualiserIci=true}){
  const S=styleUI(C),[data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[raison,setRaison]=useState(''),[search,setSearch]=useState(''),[allHistory,setAllHistory]=useState(false),[sectionFilter,setSectionFilter]=useState('all');
  async function charger(){setBusy(true);setError('');setRaison('');try{setData(await appelerEbay('taches',corpsCompteGestion(compte),headers));}catch(e){setError(e.message);setRaison(e.reason || '');}finally{setBusy(false);}}
- useEffect(()=>{charger();},[]);
+ useEffect(()=>{charger();},[relire]);
  const labels={agentpublie:'Publiée par l’agent',expedier:'Expédition',messageacheteur:'Message acheteur',repondre:'Réponse',repondreoffre:'Offre',modifierannonce:'Annonce modifiée',terminerannonce:'Fin d’annonce',get corrigeraspects(){return trEbt('ebt.journal.corrigeraspects');},get lierproduit(){return trEbt('ebt.journal.lierproduit');},get ajouterphotos(){return trEbt('ebt.journal.ajouterphotos');},get photosannonce(){return trEbt('ebt.journal.photosannonce');}};
  const matchingTasks=(data?.tasks || []).filter(t=>`${t.title || ''} ${t.ref} ${t.label}`.toLowerCase().includes(search.toLowerCase()));
  const tasks=matchingTasks.filter(t=>sectionFilter==='all' || t.section===sectionFilter);
  const history=data?.journal || [],incertains=history.filter(j=>['incertain','en_cours'].includes(j.etat)),autres=history.filter(j=>!['incertain','en_cours'].includes(j.etat));
- return <section className="vrm-ebay-tasks"><div className="vrm-ebay-heading" style={{display:'flex',gap:8,alignItems:'center'}}><h3 data-ebay-titre-taches="" style={{fontSize:15,margin:0,color:C.text}}>Tâches à traiter</h3><button type="button" disabled={busy} onClick={charger} style={{...S.button,marginLeft:'auto'}}>{busy?'Lecture…':'Actualiser'}</button></div><div data-ebay-taches-erreur={raison || undefined}><Erreur message={error}/>{onReconnecter && GESTE_RECONNECTER.has(raison) && <button type="button" data-ebay-reconnecter="" onClick={onReconnecter} style={{...S.button,minHeight:44}}>{trEbt('ebt.reconnecter')}</button>}</div>
+ return <section className="vrm-ebay-tasks"><div className="vrm-ebay-heading" style={{display:'flex',gap:8,alignItems:'center'}}><h3 data-ebay-titre-taches="" style={{fontSize:15,margin:0,color:C.text}}>Tâches à traiter</h3>{actualiserIci?<button type="button" disabled={busy} onClick={charger} style={{...S.button,marginLeft:'auto'}}>{busy?'Lecture…':'Actualiser'}</button>:null}</div><div data-ebay-taches-erreur={raison || undefined}><Erreur message={error}/>{onReconnecter && GESTE_RECONNECTER.has(raison) && <button type="button" data-ebay-reconnecter="" onClick={onReconnecter} style={{...S.button,minHeight:44}}>{trEbt('ebt.reconnecter')}</button>}</div>
  {data && <>
  {(data.sources || []).some(s=>!s.ok || s.ancien) && <p role="status" style={{fontSize:12,color:C.muted}}>Données anciennes ou absentes : tâches peut-être incomplètes. Actualise dans Compte.</p>}
  <input type="search" aria-label={tr('td.rechercherTacheEbay')} placeholder={tr('td.rechercherArticleOuCommande')} value={search} onChange={e=>setSearch(e.target.value)} style={{...S.input,marginTop:12}}/>
@@ -310,11 +311,11 @@ function EbayBenefice({order,costs,onCosts,theme:C}){
 // après confirmation ; la route relit la vente chez eBay avant d'écrire. Rien
 // n'est laissé tout seul. Une réponse sans issue claire est « incertaine ».
 const COMMENTAIRE_EVAL='Merci pour cet achat, paiement rapide. Je recommande !';
-export function EbayEvaluations({compte='principal',headers,confirm,theme:C}){
+export function EbayEvaluations({compte='principal',headers,confirm,theme:C,relire=0,actualiserIci=true}){
  const call=(action,payload,headers,options)=>appelerEbay(action,{...payload,...(compte && compte!=='principal'?{compte}:{})},headers,options);
  const S=styleUI(C),[rows,setRows]=useState(undefined),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[textes,setTextes]=useState({}),[faits,setFaits]=useState({});
  async function charger(){setBusy(true);setMessage('');try{const j=await call('evaluations',{},headers);if(!Array.isArray(j.evaluations))throw new Error('Les évaluations ne sont pas lisibles.');setRows(j.evaluations);}catch(e){setRows(null);setMessage(e.message);}finally{setBusy(false);}}
- useEffect(()=>{charger();},[]);
+ useEffect(()=>{charger();},[relire]);
  async function evaluer(e){const k=e.itemId+':'+e.transactionId,t=String(textes[k] ?? COMMENTAIRE_EVAL).trim();
   if(!t || t.length>80){setMessage('Un commentaire de 80 caractères au plus.');return;}
   if(!await confirm({title:`Évaluer ${e.buyer} ?`,desc:`${e.titre || 'Vente '+e.itemId}\nÉvaluation positive : « ${t} »\n\nUne évaluation laissée sur eBay ne se modifie plus.`,ok:'Laisser l’évaluation',cancel:'Annuler'}))return;
@@ -324,7 +325,7 @@ export function EbayEvaluations({compte='principal',headers,confirm,theme:C}){
   finally{setBusy(false);}
  }
  return <section className="vrm-ebay-evaluations" data-ebay-evaluations={rows===undefined?'en-cours':rows===null?'pas-su':rows.length}>
-  <div style={{display:'flex',alignItems:'center',gap:8,margin:'18px 0 10px'}}><h3 style={{margin:0,fontSize:15,color:C.text}}>Évaluations à laisser{Array.isArray(rows)&&rows.length?` · ${rows.length}`:''}</h3><button type="button" onClick={charger} disabled={busy} style={{...S.button,marginLeft:'auto'}}>Actualiser</button></div>
+  <div style={{display:'flex',alignItems:'center',gap:8,margin:'18px 0 10px'}}><h3 style={{margin:0,fontSize:15,color:C.text}}>Évaluations à laisser{Array.isArray(rows)&&rows.length?` · ${rows.length}`:''}</h3>{actualiserIci?<button type="button" onClick={charger} disabled={busy} style={{...S.button,marginLeft:'auto'}}>Actualiser</button>:null}</div>
   <Erreur message={message}/>
   {rows===undefined && <p style={{fontSize:12,color:C.muted}}>Lecture des ventes à évaluer…</p>}
   {Array.isArray(rows) && !rows.length && <p style={{fontSize:12,color:C.muted}}>Aucune évaluation à laisser pour l’instant.</p>}
@@ -346,20 +347,20 @@ const issueTexte=(f,C)=>f==='fait'?<span role="status" className="ss-ret-issue" 
 // Les refus qui se règlent en reconnectant le compte eBay (droit manquant,
 // jeton expiré, compte déconnecté ou mal désigné) : un bouton y mène.
 const GESTE_RECONNECTER=new Set(['scope','compte','compte-deconnecte','compte-inconnu','reconnecter','not-connected']);
-export function EbayRetours({compte='principal',headers,confirm,theme:C,onCommandeAnnulee,onReconnecter,controle=null}){
+export function EbayRetours({compte='principal',headers,confirm,theme:C,onCommandeAnnulee,onReconnecter,controle=null,relire=0,actualiserIci=true}){
  const call=(action,payload,headers,options)=>appelerEbay(action,{...payload,...(compte && compte!=='principal'?{compte}:{})},headers,options);
  const S=styleUI(C),[ret,setRet]=useState(undefined),[ann,setAnn]=useState(undefined),[message,setMessage]=useState(''),[raisons,setRaisons]=useState({}),[busy,setBusy]=useState(false),[faits,setFaits]=useState({}),[motifs,setMotifs]=useState({}),[controleId,setControleId]=useState(null);
  async function charger(){setBusy(true);setMessage('');
   const [r,a]=await Promise.all([call('retours',{},headers).then(j=>({ok:j.retours}),e=>({ko:e})),call('annulations',{},headers).then(j=>({ok:j.annulations}),e=>({ko:e}))]);
   setRet(r.ok || null);setAnn(a.ok || null);setRaisons({r:r.ko?.message || '',a:a.ko?.message || '',rr:r.ko?.reason || '',ar:a.ko?.reason || ''});setBusy(false);}
- useEffect(()=>{charger();},[]);
+ useEffect(()=>{charger();},[relire]);
  async function agir(k,action,payload,dialog){if(!await confirm(dialog))return;setBusy(true);setMessage('');
   try{const j=await call(action,{...payload,confirme:true},headers,{write:true});setFaits(f=>({...f,[k]:'fait'}));if(action==='decannulation' && payload.decision==='accepter'){onCommandeAnnulee&&onCommandeAnnulee(j.orderId,j.commandeRangee);if(j.commandeRangee!==true)setMessage('Annulation acceptée par eBay. La commande sortira des colis à faire à la prochaine synchro eBay.');}}
   catch(x){setFaits(f=>({...f,[k]:x.reason==='incertain'?'incertain':''}));setMessage(x.message);}finally{setBusy(false);}}
  const ouverts=Array.isArray(ret)?ret.filter(r=>!/^(CLOSED|RETURN_CLOSED|REFUND_ISSUED|CLOSED_WITH_REFUND)$/i.test(r.etat)):ret;
  const aDecider=Array.isArray(ann)?ann.filter(c=>/^(CANCEL_REQUESTED|CANCEL_PENDING)$/i.test(c.etat)):ann;
  const desListes=Array.isArray(ouverts) && Array.isArray(aDecider) && (ouverts.length>0 || aDecider.length>0);
- const actualiser=<Bouton variante="texte" onClick={charger} chargement={busy}>{trEbt('ss.cx.actualiser')}</Bouton>;
+ const actualiser=actualiserIci?<Bouton variante="texte" onClick={charger} chargement={busy}>{trEbt('ss.cx.actualiser')}</Bouton>:null;
  return <section data-ebay-retours={ouverts===undefined?'en-cours':ouverts===null?'pas-su':ouverts.length} data-ebay-annulations={aDecider===undefined?'en-cours':aDecider===null?'pas-su':aDecider.length}>
   {/* (28 nov., sites soignés) L'état des demandes en liste groupée native : plus de lignes de texte nu. */}
   {/* (29 nov.) Quand les deux lectures ont rendu des demandes, l'état n'a rien à dire : le groupe garde son titre et
@@ -407,7 +408,7 @@ export function EbayRetours({compte='principal',headers,confirm,theme:C,onComman
      <Bouton variante={retourARecevoir(r)?'texte':'teinte'} icone={null} attrs={{'data-geste':'retour-controler','data-erv-ouvrir':r.returnId}} onClick={()=>setControleId(r.returnId)}>{trEbt('erv.ouvrir')}</Bouton>
     </span>}</>}/>;})}
   </Groupe>}
-  <ReclamationsEbay compte={compte} headers={headers} confirm={confirm}/>
+  <ReclamationsEbay compte={compte} headers={headers} confirm={confirm} relire={relire} actualiserIci={actualiserIci}/>
   {/* (9 déc., lot ebay-retour-video) La feuille de contrôle à l'arrivée (src/ebay/ControleRetourEbay.jsx), chargée à la demande. */}
   {controle && controleId && (ouverts||[]).some(r=>r.returnId===controleId) && <React.Suspense fallback={null}>
    <ControleRetourEbay retour={(ouverts||[]).find(r=>r.returnId===controleId)} appel={(action,payload,options)=>call(action,payload,headers,options)} confirm={confirm} deps={controle.deps || {}} onAssistant={controle.onAssistant || null}
@@ -416,23 +417,35 @@ export function EbayRetours({compte='principal',headers,confirm,theme:C,onComman
  </section>;
 }
 
+// (19 déc., sans-doublons — Julien : « le même geste deux fois, c'est débile ») « À traiter » d'eBay : quatre lectures
+// (retours et annulations, objet non reçu, tâches, évaluations) avaient CHACUNE leur « Actualiser » sur le même écran.
+// UN « Actualiser » en tête relit les quatre (`relire` change, chaque lecture repart) ; ailleurs (Retours) rien ne change.
+export function EbayATraiter({children}){
+ const [relire,setRelire]=useState(0);
+ return <>
+  <div className="vrm-ebay-atraiter-tete" style={{display:'flex',justifyContent:'flex-end'}}><Bouton variante="texte" attrs={{'data-ebay-actualiser-tout':String(relire)}} onClick={()=>setRelire(n=>n+1)}>{trEbt('ss.cx.actualiser')}</Bouton></div>
+  {children(relire)}
+ </>;
+}
+
 export function EbayPromotion({compte='principal',headers,confirm,theme:C}){
  const call=(action,payload,headers,options)=>appelerEbay(action,{...payload,...(compte && compte!=='principal'?{compte}:{})},headers,options);
  const S=styleUI(C),[data,setData]=useState(undefined),[message,setMessage]=useState(''),[raison,setRaison]=useState(''),[busy,setBusy]=useState(false),[taux,setTaux]=useState({});
  async function charger(){setBusy(true);try{const j=await call('promotion',{},headers);setData(j);setRaison('');}catch(e){setData(null);setRaison(e.message);}finally{setBusy(false);}}
  useEffect(()=>{charger();},[]);
+ const enTete=usePasLu('promotion',data===null,raison);
  async function geste(action,payload,dialog){if(!await confirm(dialog))return;setBusy(true);setMessage('');
   try{await call(action,{...payload,confirme:true},headers,{write:true});setMessage('Fait, confirmé par eBay.');await charger();}
   catch(x){setMessage(x.reason==='incertain'?'Je ne sais pas si c’est parti : regarde sur eBay avant de recommencer.':x.message);setBusy(false);}}
  const promues=new Map((data?.promues||[]).map(p=>[p.listingId,p]));
  const promoActive=!!data?.reglages?.promo?.actif,plafondPromo=data?.reglages?.promo?.plafond ?? null;
  const lignes=data?(Array.isArray(data.annonces)?data.annonces:[...promues.keys()].map(id=>({itemId:id,titre:''}))):[];
- const FRAIS=`Des frais prélevés par eBay UNIQUEMENT si ${motsVendeur().le} se vend par la promotion : ce pourcentage du prix de vente, en plus des frais habituels.`;
+ const FRAIS=trOuEbt('ebx.fraisPromo', `Des frais prélevés par eBay UNIQUEMENT si ${motsVendeur().le} se vend par la promotion : ce pourcentage du prix de vente, en plus des frais habituels.`);
  return <section data-ebay-promotion={data===undefined?'en-cours':data===null?'pas-su':promues.size}>
   {/* (28 nov., sites soignés) En-tête, frais et état en liste groupée native (la tête du site dit déjà « Promotion eBay »). */}
   <Groupe titre={trEbt('ss.promo.titre')} pied={FRAIS} action={<Bouton variante="texte" onClick={charger} chargement={busy}>{trEbt('ss.cx.actualiser')}</Bouton>} attrs={{'data-ss-promo':''}}>
    {data===undefined && <Rangee titre={trEbt('ss.promo.lecture')}/>}
-   {data===null && <Rangee titre={trEbt('ss.promo.passu')} sousTitre={raison || ''} sousLignes={2} ton="ambre" attrs={{'data-pas-su':'promotion'}}/>}
+   {data===null && <Rangee titre={enTete?trEbt('plu.voir'):trEbt('ss.promo.passu')} sousTitre={enTete?'':(raison || '')} valeur={enTete?'—':undefined} sousLignes={2} ton="ambre" attrs={{'data-pas-su':'promotion'}}/>}
    {data && !lignes.length && <Rangee titre={trEbt('ss.promo.aucune')}/>}
    {data && lignes.length>0 && <Rangee titre={trEbt('ss.promo.n', {n: String(promues.size), total: String(lignes.length)})}/>}
   </Groupe>

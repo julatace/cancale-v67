@@ -8,4 +8,5 @@ export default {
   "tableau.achat.retourne": "Zurück",
   "colisnr.puce.retourne": "Erstattung ausstehend",
   "retours.finis": { "one": "{n} erstattet oder älter", "other": "{n} erstattet oder älter" },
+  "achats.etape.aVerifier": "Zu prüfen",
 };

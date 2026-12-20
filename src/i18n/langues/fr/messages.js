@@ -165,4 +165,7 @@ export default {
   "messages.annoncesVente": { one: " — {n} annonce en vente", other: " — {n} annonces en vente" },
   "messages.lbcBoite.dernier": "Dernier message",
   "messages.lbcBoite.ouvrir": "Ouvre-la une fois : VRM lit tout.",
+  "msg.siteLien": "Seulement {site}",
+  "msg.siteLienTout": "Tout voir",
+  "msg.aucuneIci": "Aucune conversation ici.",
 };
