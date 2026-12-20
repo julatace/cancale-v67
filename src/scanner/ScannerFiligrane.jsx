@@ -116,12 +116,15 @@ export function ScannerFiligrane({ ouverte = true, onFermer, M, ouvrirFiche }) {
       {v ? (
         <div className="fgs-verdict" role="status" aria-live="polite">
           {v.etat === 'trouve' ? (
-            <Groupe titre={tr('fgs.trouve', { n: v.numero })} niveau={0} attrs={{ 'data-fgs-trouve': v.numero, 'data-fgs-fiche': v.fiche.id }}>
+            <div className="fgs-trouve" data-fgs-trouve={v.numero} data-fgs-fiche={v.fiche.id}>
+            <p className="fgs-titre fgs-titre-grand">{tr('fgs.trouve', { n: v.numero })}</p>
+            <Groupe>
               <Rangee titre={titreArticle} lignes={2}
                 sousTitre={sites.length ? sites.map((s) => tr('fgs.site.' + s)).join(' · ') : tr('fgs.pasPublie')}
                 vignette={etat.photo ? <Vignette taille={56} image={<img src={etat.photo} alt="" draggable="false"/>}/> : <Vignette taille={56}/>}
                 fin="chevron" onClick={() => ouvrirFiche && ouvrirFiche(v.fiche)} attrs={{ 'data-fgs-ouvrir': v.fiche.id, 'data-fgs-sites': sites.join(',') }}/>
-            </Groupe>) : null}
+            </Groupe>
+            </div>) : null}
           {v.etat === 'introuvable' ? (
             <div className="fgs-accueil" data-fgs-introuvable={v.code}>
               <span className="fgs-rond" aria-hidden="true"><Glyphe nom="info" taille={26}/></span>

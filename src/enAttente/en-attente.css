@@ -357,3 +357,5 @@ label.nv-case { position: relative; }
 .fgs-verdict .n-pourquoi { margin: 0 22px; }
 @keyframes fgs-pulse { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .fgs-rond-lit { animation: none; } .fgs-barre > span { transition: none; } }
+.fgs-trouve { display: grid; gap: 12px; padding-top: 4px; }
+.fgs-titre-grand { padding: 0 22px; font-size: 22px; line-height: 28px; text-align: center; }
