@@ -58,7 +58,7 @@ export function entreeAnim(source, x) {
   const o = objet(x); if (!o) return null;
   const site = source === 'tiers' || source === 'main' ? (SITES_ANIM.includes(o.site) ? o.site : 'vinted') : source;
   if (!SITES_ANIM.includes(site)) return null;
-  const id = idPropre(site, o.id != null ? o.id : o.vinted_user_id != null ? o.vinted_user_id : o.ref);
+  const id = idPropre(site, site === 'vinted' && o.vinted_user_id != null ? o.vinted_user_id : o.id != null ? o.id : o.vinted_user_id != null ? o.vinted_user_id : o.ref);
   const nomBrut = String(o.nom || o.login || o.pseudo || o.name || '').trim();
   const nom = RE_PSEUDO.test(nomBrut) ? nomBrut : '';
   const cle = cleAnim(site, id, nom);
