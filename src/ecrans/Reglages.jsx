@@ -102,6 +102,7 @@ import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement
 import { installerExtensionIci, boutiqueOrion } from '../navigateurExtension.js';
 // (19 déc., offres 20/25) Solo et Pro : deux cartes ; Solo = une plateforme, choisie en un toucher.
 import { OffresSoloPro, ChoixFormule, annuelDe, choisirPlateforme, plateformeChoisie } from '../abonnement/PlansSoloPro.jsx';
+import { PageOffres } from '../abonnement/PageOffres.jsx';
 import { NOMS_PLATEFORMES_SOLO } from '../../api/_lib/plan-regle.js';
 import { PRIX_PRO_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
 import { periodeEssai } from '../accueilReste/essaiBilan.js';   // (15 déc.) la durée de CET essai (3 j, ou 7 pour un essai d'avant)
@@ -2667,7 +2668,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       </button>
     );
   };
-  const contenuPanneau = (it, avecTete) => it.nu
+  // (20 déc., page des offres) `sansCarte` : le panneau porte ses propres matières (l'abonnement) — aucune carte autour
+  // (plus de double cadre ; un `overflow: hidden` d'ancêtre arrêtait le bouton collé).
+  const contenuPanneau = (it, avecTete) => it.sansCarte ? <div className="vrm-set-nu" data-set-nu="">{it.el}</div> : it.nu
     ? (<div className="vrm-set-carte" style={{background:C.card,border:`1px solid ${C.border}`}}>
         {avecTete && <div className="vrm-set-carte-tete"><IconeReglage name={it.ic}/><b style={{color:C.text}}>{it.lib}</b></div>}
         {it.el}
@@ -3048,7 +3051,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // (5 nov., chantier H) La photo se change DANS la carte du profil (plus d'avatar dessiné deux fois).
     // (17 oct.) L'abonnement a SON onglet (« Abonnement ») ; ici, un renvoi.
     AUTH.user && { id:'abonnement', titre:tr('reglages.groupe.abonnement-lien'), items:[
-      { id:'abonnement', type:'panneau', nu:true, paresseux:true, ic:'wallet', lib:tr('reglages.abonnement-ouvrir.lib'), desc:tr('reglages.abonnement-ouvrir.desc'), data:{ 'data-reglage-abonnement':'', 'data-vue':'abonnement' },
+      { id:'abonnement', type:'panneau', nu:true, sansCarte:true, paresseux:true, ic:'wallet', lib:tr('reglages.abonnement-ouvrir.lib'), desc:tr('reglages.abonnement-ouvrir.desc'), data:{ 'data-reglage-abonnement':'', 'data-vue':'abonnement' },
         el:<div key="abonnement" data-onglet-abonnement=""><MonAbonnement/>{proprioInst === true ? <><Partenaires enTete={enTeteSession} toast={toast}/><ParrainsAVerser/></> : null}<CarteParrainageApp onNav={setTab}/></div> },
     ]},
     AUTH.user && { id:'boutique', titre:tr('reglages.groupe.boutique'), items:[
@@ -4373,7 +4376,7 @@ function MonAbonnement() {
   // (1er déc., lot formule-annuelle) Mensuel / Annuel avant de payer (l'annuel n'existe que si le serveur l'a ouvert).
   const [formule, setFormule] = React.useState('mensuel');
   // (19 déc., offres 20/25) Avant de payer : l'offre (Solo / Pro) et la plateforme de Solo, choisies par LUI (jamais devinées).
-  const [offreChoisie, setOffreChoisie] = React.useState('solo');
+  const [offreChoisie, setOffreChoisie] = React.useState('pro');
   const [plateforme, setPlateforme] = React.useState('');
   const cgv = casesCgvCochees(cases);
   const [e, setE] = React.useState(undefined);
@@ -4635,6 +4638,16 @@ function MonAbonnement() {
       {listeFactures}
     </>);
   }
+  // (20 déc., « c'est quoi cette merde ») AVANT DE PAYER : la page des offres (src/abonnement/PageOffres.jsx). La porte du
+  // paiement reste ICI (`agir('checkout')`) ; les deux cases légales passent à l'étape de paiement (la feuille du bouton).
+  const pageOffres = ({ ancien, sansCarte }) => {
+    let direction = 'a';
+    try { if (localStorage.getItem('vrm_offres_direction') === 'b') direction = 'b'; } catch (_) {}
+    return <PageOffres direction={direction} x={e} offre={offreChoisie} onOffre={setOffreChoisie} plateforme={plateforme} onPlateforme={setPlateforme}
+      formule={formule} onFormule={setFormule} cases={<CaseCgv cases={cases} onChange={setCases}/>} cgv={cgv} occupe={occupe} msg={erreur} ancien={ancien}
+      onPayer={() => agir('checkout')} notes={<>{test}{e.essaiDispo ? <p className="vrm-ofr-note">Essai gratuit <b>une seule fois</b> — par adresse e-mail et par compte Vinted.</p> : null}</>}
+      remise={<FormuleEtRemise x={e} plan={e.offres && e.offres.pro && e.offres.pro.ouvert ? offreChoisie : 'solo'} valeur={formule} onChange={setFormule} sansCarte={sansCarte} sansChoix/>}/>;
+  };
   if (et.etat === 'expire') {
     // SANS ABONNEMENT (Julien, 8 nov.) : ailleurs, un aperçu net et le reste
     // flouté ; ici, de quoi reprendre. Paiement fermé ⇒ aucune case ni bouton.
@@ -4646,16 +4659,9 @@ function MonAbonnement() {
             ? <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe} onClick={() => agir('portail')}>{occupe ? 'Ouverture…' : 'Mettre à jour ma carte'}</Bouton></div>
             : portePaiementFerme
               ? <div className="vrm-abo-phrase" data-paiement-ferme="">Le paiement n'est pas encore ouvert : rien n'a été prélevé. Réessaie un peu plus tard.</div>
-              : <>
-                  <OffresSoloPro x={{ ...e, plan: null }} choix={e.offres && e.offres.pro && e.offres.pro.ouvert ? offreChoisie : 'solo'} onChoix={setOffreChoisie} plateforme={plateforme} onPlateforme={setPlateforme}/>
-                  <FormuleEtRemise x={e} plan={e.offres && e.offres.pro && e.offres.pro.ouvert ? offreChoisie : 'solo'} valeur={formule} onChange={setFormule} sansCarte/>
-                  <CaseCgv cases={cases} onChange={setCases}/>
-                  <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe || !cgv} data-sabonner="" onClick={() => agir('checkout')}  title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe ? 'Ouverture…' : (et.ancien ? "Reprendre l'abonnement" : "S'abonner")}</Bouton></div>
-                </>}
+              : null}
         </Tete>
-        {erreur}
-        {test}
-        {pied}
+        {!et.impaye && !portePaiementFerme ? pageOffres({ ancien: !!et.ancien, sansCarte: true }) : <>{erreur}{test}{pied}</>}
       </div>
       {listeFactures}
     </>);
@@ -4669,28 +4675,8 @@ function MonAbonnement() {
   </>);
   return (<>
     <div data-abonnement="sans" data-abonnement-etat="sans">
-      <Tete etat="Pas encore d'abonnement" titre={e.essaiDispo ? `${e.essaiJours || ESSAI_JOURS} jours gratuits` : tr('tarifs.titre')}
-        phrase={<span data-essai-dispo={e.essaiDispo ? '' : undefined}>
-          {/* (19 déc., offres 20/25) Le prix est sur CHAQUE carte (Solo 20 €, Pro 25 €) : la phrase n'en répète aucun. */}
-          {e.essaiDispo
-            ? <>Sans engagement, résiliable à tout moment. Rien prélevé pendant l'essai.</>
-            : <>Sans engagement, résiliable à tout moment.</>}
-          {!e.obligatoire && <> Pour l'instant VRM reste gratuit pour toi.</>}
-        </span>}>
-        {RETOUR_ABONNEMENT === 'merci' && <div className="vrm-abo-phrase">Paiement reçu : ton abonnement arrive ici dans quelques secondes.</div>}
-        <OffresSoloPro x={e} choix={e.offres && e.offres.pro && e.offres.pro.ouvert ? offreChoisie : 'solo'} onChoix={setOffreChoisie} plateforme={plateforme} onPlateforme={setPlateforme}/>
-        {/* (25 nov.) Le filleul voit SA remise avant de payer (−10 % sur le 1er mois, posée par le serveur au paiement).
-            (1er déc.) Avec le choix Mensuel / Annuel : la remise ne vaut que pour le mensuel (dit sous « Annuel »). */}
-        <FormuleEtRemise x={e} plan={e.offres && e.offres.pro && e.offres.pro.ouvert ? offreChoisie : 'solo'} valeur={formule} onChange={setFormule}/>
-        <CaseCgv cases={cases} onChange={setCases}/>
-        <div className="vrm-abo-actions">
-          <Bouton variante="primaire" plein disabled={!!occupe || !cgv || ((e.offres && e.offres.pro && e.offres.pro.ouvert ? offreChoisie : 'solo') === 'solo' && !plateforme)} data-sabonner="" data-essai={e.essaiDispo ? '' : undefined} onClick={() => agir('checkout')}  title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe ? 'Ouverture…' : e.essaiDispo ? `Commencer l'essai gratuit de ${e.essaiJours || ESSAI_JOURS} jours` : "S'abonner"}</Bouton>
-        </div>
-        {e.essaiDispo && <div className="vrm-aide" style={{ fontSize: 12, color: C.muted, marginTop: 8, lineHeight: 1.5 }}>Essai gratuit <b>une seule fois</b> — par adresse e-mail et par compte Vinted. Ta carte n'est débitée qu'après {e.essaiJours || ESSAI_JOURS} jours ; tu peux résilier avant sans rien payer.</div>}
-      </Tete>
-      {erreur}
-      {test}
-      {pied}
+      {RETOUR_ABONNEMENT === 'merci' && <div className="vrm-abo-phrase">Paiement reçu : ton abonnement arrive ici dans quelques secondes.</div>}
+      {pageOffres({ ancien: false, sansCarte: false })}
     </div>
     {listeFactures}
   </>);
@@ -4724,10 +4710,11 @@ function FacturesAbonnement({ fx }) {
 // (1er déc., lot parrainage-visible) La rangée « Parrainage » est devenue la carte « Invite un vendeur » (CarteParrainageApp).
 // (1er déc., lot formule-annuelle) Le choix Mensuel / Annuel et la remise du filleul, lus UNE fois (monté seulement là où
 // l'on paie : pas d'abonnement, ou abonnement terminé).
-function FormuleEtRemise({ x, plan = 'solo', valeur, onChange, sansCarte = false }) {
+function FormuleEtRemise({ x, plan = 'solo', valeur, onChange, sansCarte = false, sansChoix = false }) {
   const f = useFilleulParraine();
   return <>
-    <ChoixFormule x={x} plan={plan} valeur={valeur} onChange={onChange} remiseMensuel={!!f}/>
+    {sansChoix ? (valeur === 'annuel' && f && annuelDe(x, plan) ? <div className="vrm-plan-phrase" data-formule-remise="">{tr('formule.remiseMensuel')}</div> : null)
+      : <ChoixFormule x={x} plan={plan} valeur={valeur} onChange={onChange} remiseMensuel={!!f}/>}
     {f && !sansCarte ? <div data-parrainage-remise=""><CarteFilleul filleul={f.filleul} regle={f.regle} compacte/></div> : null}
   </>;
 }
