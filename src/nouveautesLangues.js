@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-onglet-refait': {
+    en: ['The eBay tab, redone', 'Sales, offers, messages, figures: one tile each.'],
+    es: ['La pestaña eBay, rehecha', 'Ventas, ofertas, mensajes, cifras: una casilla cada uno.'],
+    it: ['La scheda eBay, rifatta', 'Vendite, offerte, messaggi, cifre: una casella ciascuno.'],
+    de: ['Der eBay-Tab, neu gemacht', 'Verkäufe, Angebote, Nachrichten, Zahlen: je eine Kachel.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],

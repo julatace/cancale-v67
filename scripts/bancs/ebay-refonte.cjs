@@ -157,7 +157,12 @@ const capt = async (pg, nom, plein = false) => { try {
   fs.mkdirSync(CAPT, { recursive: true });
   await pg.evaluate(() => { window.scrollTo(0, 0); }).catch(() => {});
   await pg.waitForTimeout(600);
-  await pg.screenshot({ path: path.join(CAPT, `ebay-refonte-${nom}.png`), fullPage: plein });
+  // La page défile dans la coque : pour une capture entière, la fenêtre prend la hauteur de l'écran eBay le temps de la photo.
+  const vp = pg.viewportSize();
+  const haut = plein ? await pg.evaluate(() => { const e = document.querySelector('[data-espace-ebay]'); const barre = document.querySelector('.n-onglets'); return e ? Math.ceil(e.getBoundingClientRect().bottom + (barre ? barre.getBoundingClientRect().height : 0) + 24) : 0; }).catch(() => 0) : 0;
+  if (haut > vp.height) { await pg.setViewportSize({ width: vp.width, height: Math.min(haut, 5000) }); await pg.waitForTimeout(500); }
+  await pg.screenshot({ path: path.join(CAPT, `ebay-refonte-${nom}.png`) });
+  if (haut > vp.height) { await pg.setViewportSize(vp); await pg.waitForTimeout(200); }
 } catch (_) {} };
 // R4–R7, mesurés DANS l'écran eBay (la coque a ses propres boutons, jugés ailleurs).
 const formes = (pg) => pg.evaluate(() => {
@@ -167,7 +172,7 @@ const formes = (pg) => pg.evaluate(() => {
   const boutons = [...racine.querySelectorAll('button, a[role="button"], [role="radio"], [role="tab"]')].filter(vis);
   const PERMIS = /\b(sb-btn-plein|sb-touche|sb-rond|sb-lien)\b/;
   // Une rangée, une case ou une tuile entière qui se touche (§7) : les rangées de liste, les cases, les vignettes, les choix (tuiles).
-  const ENTIER = /\b(n-v3-ligne|n-v3-ligne-corps|vrm-esc-case|n-inventaire-case|n-v4-ph|n-v3-pilule|n-v3-capsule-choix|n-v3-compteur|n-v4-case|n-v4a-|ebv-|vrm-eb|ebr-|ebe-|ebt-|eba-|ebc-|n-segmente|n-ligne|n-rangee|n-v4-|vrm-ebay|vrm-plat|vrm-av|vrm-lbc|n-champ|n-interrupteur|n-bouton|vrm-market|vrm-ln|vrm-fu|vrm-a-)/;
+  const ENTIER = /\b(n-v3-ligne|n-v3-ligne-corps|vrm-esc-case|n-inventaire-case|n-v4-ph|n-v3-pilule|n-v3-capsule-choix|n-v3-compteur|n-v4-case|n-v4a-|ebv-|vrm-eb|ebr-|ebe-|ebt-|eba-|ebc-|n-segmente|n-ligne|n-rangee|n-v4-|vrm-ebay|vrm-plat|vrm-av|vrm-lbc|n-champ|n-interrupteur|n-bouton|vrm-market|vrm-ln|vrm-fu|vrm-a-|vrm-ui-afaire|vrm-ios-rangee|n-switch|vrm-ios-switch)/;
   const capsules = [], hors = [], blancs = [];
   for (const b of boutons) {
     const r = b.getBoundingClientRect(), st = getComputedStyle(b);
@@ -185,8 +190,9 @@ const formes = (pg) => pg.evaluate(() => {
     if (!el.childNodes.length || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
     if (!vis(el)) continue;
     const st = getComputedStyle(el);
-    if (st.textOverflow === 'ellipsis' || el.closest('.vrm-sr, .n-lu-seul, [class*="sr-only"], select, option')) continue;
-    if (el.scrollWidth > el.clientWidth + 2 && st.overflowX !== 'visible' && el.clientWidth > 0) coupes.push(el.textContent.trim().slice(0, 40) + ' ' + el.scrollWidth + '>' + el.clientWidth);
+    if (st.textOverflow === 'ellipsis' || el.clientWidth <= 1 || el.closest('.vrm-sr, .n-lu-seul, [class*="sr-only"], select, option')) continue;
+    // un bouton ou une tuile dont le texte dépasse (même « visible ») chevauche son voisin : c'est un débordement.
+    if (el.scrollWidth > el.clientWidth + 2 && (st.overflowX !== 'visible' || el.matches('button, button *')) && el.clientWidth > 0) coupes.push(el.textContent.trim().slice(0, 40) + ' ' + el.scrollWidth + '>' + el.clientWidth);
     const r = el.getBoundingClientRect(); if (r.right > window.innerWidth + 1) coupes.push('hors écran : ' + el.textContent.trim().slice(0, 40));
   }
   return { capsules, hors, blancs, pleins, coupes: coupes.slice(0, 8), horiz: document.documentElement.scrollWidth - window.innerWidth };
@@ -225,6 +231,7 @@ async function parcours(b, vp, sombre, nom) {
     const dbl = await pg.evaluate(() => [...document.querySelectorAll('[data-ebe-accueil] .n-v3-ligne-valeur, [data-espace-ebay] [data-ebe-valeur-forte]')].length);
     dit(dbl === 0, `R3b ${nom} : aucun nombre redit au bout d'une rangée (les cases les portent)`, dbl);
     juge(nom, 'accueil', await formes(pg));
+    await pg.waitForTimeout(4500);   // la bulle de notification de la coque passe
     await capt(pg, nom + '-accueil');
     if (vp.width < 900) await capt(pg, nom + '-accueil-entier', true);
   });
@@ -235,13 +242,14 @@ async function parcours(b, vp, sombre, nom) {
       await pg.waitForTimeout(1200);
       const nav = await pg.evaluate((k) => { const b = document.querySelector(`.vrm-ebe-nav [data-ebe-partie-choix="${k}"]`); return { presse: b && b.getAttribute('aria-pressed'), diode: b ? getComputedStyle(b, '::after').content : '', autres: [...document.querySelectorAll('.vrm-ebe-nav [aria-pressed="true"]')].length, retour: !!document.querySelector('[data-ebe-accueil-retour]') }; }, k);
       dit(nav.presse === 'true' && nav.autres === 1 && /""|''/.test(nav.diode) && nav.retour, `R8 ${nom} ${k} : la tuile choisie (aria-pressed + diode), une seule, « ‹ eBay » présent`, JSON.stringify(nav));
+      if (process.env.SONDE) { if (k === 'annonces') { console.log('SONDE\n' + await require(process.env.SONDE_DOM)(pg, '[data-ebe-partie="annonces"] .vrm-eb-carte')); } }
       juge(nom, k, await formes(pg));
       await capt(pg, nom + '-' + k, true);
     });
   }
   await essaie(nom + ' retour', async () => {
     await pg.click('[data-ebe-accueil-retour]');
-    await attendre(pg, '[data-ebe-parties="accueil"] .vrm-ebe-grille');
+    await attendre(pg, '.vrm-ebe-grille[data-ebe-parties="accueil"]');
     dit(true, `R8b ${nom} : « ‹ eBay » ramène à l'accueil`);
   });
   const interdits = envois.filter((x) => /etiquette|label|shipping/i.test(String(x.action || '')) || x.applyFreeShipping === true || x.freeShipping === true || x.action === 'repondreoffre');
@@ -255,6 +263,7 @@ async function parcours(b, vp, sombre, nom) {
   const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
     await parcours(b, { width: 1512, height: 982 }, true, '1512-sombre');
+    if (process.env.SONDE) return;
     await parcours(b, { width: 1512, height: 982 }, false, '1512-clair');
     await parcours(b, { width: 390, height: 844 }, true, '390-sombre');
   } finally { await b.close(); srv.close(); console.log(`\n${ko ? 'KO' : 'OK'}  ebay-refonte : ${okc} verts, ${ko} rouges`); }

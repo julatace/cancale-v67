@@ -135,8 +135,17 @@ async function juger(racine) {
   const vAcc = accueilSrc.slice(accueilSrc.indexOf("corps = partie === 'accueil' ? ("), accueilSrc.indexOf(') : (', accueilSrc.indexOf("corps = partie === 'accueil' ? (")));
   const vPart = accueilSrc.slice(accueilSrc.indexOf(') : (', accueilSrc.indexOf("corps = partie === 'accueil' ? (")), accueilSrc.indexOf('else corps = ('));
   const fnAcc = (accueilSrc.match(/const accueil = React\.useCallback\(\(r\) => \{([\s\S]*?)\n  \}, \[/) || ['', ''])[1];
-  dit(/useChoixSession\('vrm_ebe_partie', 'accueil', VUES\)/.test(tabSrc) && (fnAcc.match(/variante="plein"/g) || []).length === 1 && (vAcc.match(/variante="plein"/g) || []).length === 0 && /rendre\('tableau'/.test(vAcc) && /data-ebe-partie-choix/.test(fnAcc) && /valeur=\{valeurs\[k\]\}/.test(fnAcc) && /data-ebe-geste/.test(fnAcc) && !/rendre\('tableau'/.test(vPart) && /data-ebe-accueil-retour/.test(vPart),
-    'V3c l’accueil par défaut : le geste du moment, les cases, UN plein « Publier », les rangées avec ce qui attend ; une partie seule avec « ‹ eBay »', { acc: vAcc.length, fn: fnAcc.length, part: vPart.length });
+  // (20 déc., refonte — Julien : « c'est mal foutu ») L'accueil a la GRILLE des autres sites (§2.11) : une case par partie (CaseEbay,
+  // `data-ebe-partie-choix`), le nombre de chaque partie DANS sa case (à envoyer, offres, messages), plus aucun nombre au bout d'une
+  // rangée (le geste du moment seul garde son délai) ; LE plein « Publier » est dans la tête de l'accueil (`tete(true)`), une fois, jamais
+  // dans celle d'une partie (`tete(false)`) ni dans la fonction de l'accueil.
+  const fnTete = (accueilSrc.match(/const tete = \(avecPublier\) => ([\s\S]*?)<\/header>;/) || ['', ''])[1];
+  const fnCase = (accueilSrc.match(/function CaseEbay\([\s\S]*?\n}\n/) || [''])[0];
+  dit(/useChoixSession\('vrm_ebe_partie', 'accueil', VUES\)/.test(tabSrc) && (fnTete.match(/variante="plein"/g) || []).length === 1 && /avecPublier && onPublier/.test(fnTete) && /\{tete\(true\)\}/.test(vAcc) && /\{tete\(false\)\}/.test(vPart) && !/tete\(true\)/.test(vPart)
+    && (fnAcc.match(/variante="plein"/g) || []).length === 0 && (vAcc.match(/variante="plein"/g) || []).length === 0 && (vPart.match(/variante="plein"/g) || []).length === 0
+    && /rendre\('tableau'/.test(vAcc) && /<CaseEbay /.test(fnAcc) && /data-ebe-partie-choix=\{c\.partie/.test(fnCase) && /cle: 'ventes'[^\n]*r\.aExpedier/.test(fnAcc) && /cle: 'offres'[^\n]*of\.n/.test(fnAcc) && /cle: 'messages'[^\n]*ms\.n/.test(fnAcc)
+    && (fnAcc.match(/valeur=\{/g) || []).length === 1 && /data-ebe-geste/.test(fnAcc) && !/rendre\('tableau'/.test(vPart) && /data-ebe-accueil-retour/.test(vPart),
+    'V3c l’accueil par défaut : le geste du moment, la grille des parties (chaque nombre dans SA case), UN plein « Publier » dans la tête ; une partie seule avec « ‹ eBay »', { acc: vAcc.length, fn: fnAcc.length, part: vPart.length });
   dit(/\{!opts\.aller && \['tableau'[^\n]*<TeteSite /.test(app) && /opts\.aller\?null:<GuidesEbay ids=\{\['offre'\]\}\/>/.test(app), 'V4 dans l’onglet : ni logo ni phrase d’en-tête (TeteSite, guides), un seul titre');
 
   // (11 déc., choix de Julien) Le geste du haut de l'accueil eBay est « Imprimer le bordereau » : eBay fournit l'étiquette

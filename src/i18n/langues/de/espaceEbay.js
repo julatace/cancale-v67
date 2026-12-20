@@ -239,7 +239,7 @@ export default {
   "ebe.g.auto": "Automatiken",
   "ebe.g.u.ventes": "zu versenden",
   "ebe.g.u.offres": "offen",
-  "ebe.g.u.messages": "ungelesen",
+  "ebe.g.u.messages": {"one": "ungelesen", "other": "ungelesen"},
   "ebe.g.u.observateurs": {"one": "Beobachter", "other": "Beobachter"},
   "ebe.g.u.annonces": "online auf eBay",
   "ebe.g.u.avenir": "ausstehend, bei eBay",

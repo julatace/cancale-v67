@@ -459,7 +459,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
             {PARTIES.map((k) => (
               <button key={k} type="button" className="sb-touche vrm-ebe-onglet" aria-pressed={k === partie ? 'true' : 'false'} aria-current={k === partie ? 'page' : undefined}
                 onClick={() => montrerPartie(k)} data-ebe-partie-choix={k}>
-                <IconeV3 nom={ICONE_PARTIE[k]} taille={15}/><span>{tr(k === 'echanges' ? 'ebe.tuile.echanges' : 'ebe.s.' + k)}</span>
+                <IconeV3 nom={ICONE_PARTIE[k]} taille={15}/><span>{tr('ebe.s.' + k)}</span>
               </button>))}
           </span>
         </nav>
