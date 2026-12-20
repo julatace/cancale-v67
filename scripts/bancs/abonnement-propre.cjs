@@ -118,6 +118,8 @@ async function ouvrir(nav, { abo, tab = 'settings', largeur = 1512, sombre = fal
   // (12 nov.) Machine lente : la page Abonnement peut encore dire « Je regarde… » à 3,8 s — on attend
   // qu'elle ait LU son état (10 s au plus), jamais un délai de plus à l'aveugle.
   await pg.waitForFunction(() => { const w = document.querySelector('[data-abonnement]'); return !w || w.getAttribute('data-abonnement') !== 'chargement'; }, null, { timeout: 10000 }).catch(() => {});
+  // (20 déc.) …et qu'elle ait ÉCRIT son texte (ses boutons), pas seulement posé son état.
+  if (tab === 'settings' && vue === 'abonnement') await pg.waitForFunction(() => { const w = document.querySelector('[data-abonnement]'); return !w || [...w.querySelectorAll('button')].some((b) => (b.innerText || '').trim().length > 2); }, null, { timeout: 10000 }).catch(() => {});
   return { ctx, pg, erreurs, appels, rest };
 }
 const lirePage = (pg) => pg.evaluate(() => {
