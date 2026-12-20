@@ -21,13 +21,13 @@ const MESURER = () => {
   const main = document.querySelector('#vrm-contenu') || document.querySelector('.vrm-main') || document.body;
   const rangees = [];
   const groupes = new Set();
-  for (const p of main.querySelectorAll('.stc-puce, .n-segmente > .n-segmente-choix')) {
+  for (const p of main.querySelectorAll('.stc-puce, .n-segmente > .n-segmente-choix, .n-v3-capsule > .n-v3-capsule-choix')) {
     if (!vis(p)) continue;
     const g = p.closest('.stc-defile') || p.parentElement; groupes.add(g);
   }
   let i = 0;
   for (const g of groupes) {
-    const puces = [...g.querySelectorAll('.stc-puce, :scope > .n-segmente-choix')].filter(vis);
+    const puces = [...g.querySelectorAll('.stc-puce, :scope > .n-segmente-choix, :scope > .n-v3-capsule-choix')].filter(vis);
     if (puces.length < 2) continue;
     const rg = g.getBoundingClientRect();
     g.setAttribute('data-banc-rangee', String(i));
@@ -38,7 +38,7 @@ const MESURER = () => {
       // un fond qui déborde sur eux (la puce choisie du 19 déc.) paraît plus grosse à hauteur de boîte égale.
       const bt = parseFloat(s.borderTopWidth) || 0, bb = parseFloat(s.borderBottomWidth) || 0, clip = s.backgroundClip.split(',')[0].trim();
       const peinte = r.height - (clip === 'border-box' ? 0 : bt + bb);
-      return { peinte: Math.round(peinte * 10) / 10, clip, lib: (p.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 30), choisie: p.getAttribute('aria-checked') === 'true' || p.getAttribute('aria-selected') === 'true' || p.getAttribute('aria-pressed') === 'true',
+      return { cle: (p.innerText || '').replace(/[\d\s\u202f\u00a0]+/g, ' ').trim(), peinte: Math.round(peinte * 10) / 10, clip, lib: (p.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 30), choisie: p.getAttribute('aria-checked') === 'true' || p.getAttribute('aria-selected') === 'true' || p.getAttribute('aria-pressed') === 'true',
         h: Math.round(r.height * 10) / 10, top: Math.round((r.top - rg.top) * 10) / 10, gauche: Math.round(r.left), droite: Math.round(r.right),
         rayon: s.borderTopLeftRadius, marge: [s.marginTop, s.marginBottom].join(' '), bord: s.borderTopWidth, pad: [s.paddingTop, s.paddingBottom].join(' '), contour: s.outlineStyle !== 'none' ? s.outlineWidth : '0' };
     }) });
@@ -69,13 +69,15 @@ const MESURER = () => {
         // P2 : toucher une autre puce (la deuxième non choisie, sinon la première) puis mesurer la rangée.
         const idx = r.puces.findIndex((p) => !p.choisie);
         if (idx < 0) continue;
-        await pg.evaluate(({ i, k }) => { const g = document.querySelector(`[data-banc-rangee="${i}"]`); if (!g) return; const ps = [...g.querySelectorAll('.stc-puce, :scope > .n-segmente-choix')].filter((e) => e.getClientRects().length); ps[k] && ps[k].click(); }, { i: r.i, k: idx });
+        await pg.evaluate(({ i, k }) => { const g = document.querySelector(`[data-banc-rangee="${i}"]`); if (!g) return; const ps = [...g.querySelectorAll('.stc-puce, :scope > .n-segmente-choix, :scope > .n-v3-capsule-choix')].filter((e) => e.getClientRects().length); ps[k] && ps[k].click(); }, { i: r.i, k: idx });
         await pg.waitForTimeout(900);
         const m2 = await pg.evaluate(MESURER);
-        const r2 = m2.rangees.find((x) => x.cle === r.cle);
-        const apres = r2 ? { h: r2.h, ps: r2.puces } : null;
+        // La même rangée après le toucher : celle qui porte la puce touchée (un statut peut apparaître ou partir, « Annulées »).
+        const touchee = r.puces[idx].cle;
+        const r2 = m2.rangees.find((x) => x.puces.some((p) => p.cle === touchee));
+        const apres = r2 ? { h: r2.h, ps: r.puces.map((p) => r2.puces.find((q) => q.cle === p.cle)).filter(Boolean) } : null;
         if (SHOTS && r.i === 0) await pg.screenshot({ path: path.join(SHOTS, `${nom}-apres.png`) });
-        const stable = !!apres && Math.abs(apres.h - r.h) <= 1 && apres.ps.length === r.puces.length && apres.ps.every((p, k) => Math.abs(p.peinte - r.puces[k].peinte) <= 1 && Math.abs(p.top - r.puces[k].top) <= 1);
+        const stable = !!apres && Math.abs(apres.h - r.h) <= 1 && apres.ps.length >= 2 && apres.ps.every((p) => { const a = r.puces.find((q) => q.cle === p.cle); return a && Math.abs(p.peinte - a.peinte) <= 1 && Math.abs(p.top - a.top) <= 1; });
         J.dit(nom, `P2 rangée ${r.i} : toucher une autre puce ne fait pas bouger la rangée`, stable, JSON.stringify({ avant: { h: r.h, ps: r.puces.map((p) => p.peinte) }, apres: apres && { h: apres.h, ps: apres.ps.map((p) => p.peinte) } }));
         const ch2 = apres && apres.ps.find((p) => p.choisie);
         if (ch2) J.dit(nom, `P3 rangée ${r.i} : après le toucher, la puce choisie est entière`, ch2.gauche >= 0 && ch2.droite <= m.W, JSON.stringify(ch2));
