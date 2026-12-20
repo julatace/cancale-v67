@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'offres-auto-message': {
+    en: ['Offers accepted automatically, then your message', 'Minimum price on the item; message if no conversation yet.'],
+    es: ['Ofertas aceptadas solas, luego tu mensaje', 'Precio mínimo en la ficha; mensaje si no hay conversación.'],
+    it: ['Offerte accettate da sole, poi il tuo messaggio', 'Prezzo minimo sulla scheda; messaggio se nessuna conversazione.'],
+    de: ['Angebote automatisch angenommen, dann deine Nachricht', 'Mindestpreis in der Karte; Nachricht, wenn noch kein Gespräch.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],

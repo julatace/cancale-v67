@@ -4911,6 +4911,40 @@ function vrmVerifVisible(sel) {
   function annonceIci6() {
     try { const m = /^\/items\/(\d{4,15})(?:[-/]|$)/.exec(location.pathname); if (!m) return null; const t = (listes && listes.annonces && listes.annonces.toutes) || []; return t.find((x) => String(x.id) === m[1]) || null; } catch (_) { return null; }
   }
+  // 20 déc. (Julien : « ajouter directement sur Vinted un prix minimum à accepter ») — sur la page d'UNE de SES annonces :
+  //    « Prix mini accepté » (le même rangement que la carte de publication, `prixMiniCarte` · `poser`, par N° et par annonce —
+  //    jamais par titre) et l'état de l'acceptation auto, en une ligne ; « Régler » ouvre Automatisations → Offres (l'interrupteur,
+  //    éteint par défaut, allumer = SA confirmation). Sans N° dans VRM, le moteur ne lit pas de prix mini : c'est dit, rien n'est posé.
+  let oaMini6 = { id: '', brouillon: null, etat: null, enVol: false };
+  function miniIciHtml6() {
+    const x = listes && listes.plateforme === 'vinted' ? annonceIci6() : null;
+    if (!x) return '';
+    if (oaMini6.id !== String(x.id)) oaMini6 = { id: String(x.id), brouillon: null, etat: null, enVol: false };
+    const of = listes.automatisations && listes.automatisations.offres;
+    const moteur = of && typeof of.actif === 'boolean' ? of.actif : null;
+    const ligneMoteur = `<div class="rg6" data-oa-moteur="${moteur == null ? '' : moteur ? 'on' : 'off'}"><span><b>${esc(moteur == null ? '—' : TU(moteur ? 'oa_moteur_on' : 'oa_moteur_off'))}</b></span><button type="button" class="vu-btn" data-oa-regler>${esc(TU('oa_moteur_regler'))}</button></div>`;
+    if (!x.num) return `<section class="sec6" data-oa-mini-ici="${esc(x.id)}" data-oa-mini-num=""><h3>${esc(TU('oa_mini_titre'))}</h3><p class="note5">${esc(TU('oa_sans_numero'))}</p>${ligneMoteur}</section>`;
+    const v = oaMini6.brouillon != null ? oaMini6.brouillon : (Number(x.mini) > 0 ? String(x.mini).replace('.', ',') : '');
+    const etat = oaMini6.etat ? `<p class="note5" role="status" data-oa-mini-etat="${oaMini6.etat.ok ? 'ok' : 'ko'}">${esc(oaMini6.etat.texte)}</p>` : '';
+    return `<section class="sec6" data-oa-mini-ici="${esc(x.id)}" data-oa-mini-num="${esc(x.num)}" data-oa-mini="${Number(x.mini) > 0 ? esc(String(x.mini)) : ''}"><h3>${esc(TU('oa_mini_titre'))}</h3><p class="note5">${esc(TU('oa_mini_explique'))}</p>`
+      + `<div class="rg6"><input type="text" inputmode="decimal" class="prix6" data-oa-mini-champ value="${esc(v)}" placeholder="— €" aria-label="${esc(TU('oa_mini_titre'))}"><button type="button" class="vu-btn" data-oa-mini-poser${oaMini6.enVol ? ' disabled' : ''}>${esc(TU('oa_mini_poser'))}</button></div>${etat}${ligneMoteur}</section>`;
+  }
+  function brancherMiniIci6(R) {
+    const sec = R.querySelector('[data-oa-mini-ici]'); if (!sec) return;
+    const c = sec.querySelector('[data-oa-mini-champ]'); if (c) c.addEventListener('input', () => { oaMini6.brouillon = c.value; });
+    const pz = sec.querySelector('[data-oa-mini-poser]'); if (pz) pz.addEventListener('click', () => {
+      const x = annonceIci6(); if (!x || !x.num || oaMini6.enVol) return;
+      const t = String(oaMini6.brouillon != null ? oaMini6.brouillon : (c ? c.value : '')).trim();
+      oaMini6.enVol = true; oaMini6.etat = null; rendre();
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'prixMiniCarte', quoi: 'poser', articles: [{ num: x.num, item: x.id, min: t ? t : null, prix: Number(x.prix) }], confirme: true }, (r) => {
+        void chrome.runtime.lastError; oaMini6.enVol = false;
+        oaMini6.etat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) };
+        if (r && r.ok) { oaMini6.brouillon = null; chargerListes(true); }
+        rendre();
+      }); } catch (_) { oaMini6.enVol = false; oaMini6.etat = { ok: false, texte: TU('ra_ko') }; rendre(); }
+    });
+    const rg = sec.querySelector('[data-oa-regler]'); if (rg) rg.addEventListener('click', () => { ongletListe = 'automatisations'; autoGroupe = 'offres'; autoChoisie = 'offres'; autoDetail = true; ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre(); });
+  }
   function aussiIciHtml6() {
     const x = listes && listes.plateforme === 'vinted' ? annonceIci6() : null;
     if (!x || (geste6 && geste6.k === 'aussi')) return '';
@@ -5486,6 +5520,7 @@ function vrmVerifVisible(sel) {
     R.querySelectorAll('[data-repub-direct-b]').forEach((b) => b.addEventListener('click', () => republierDirect6([b.getAttribute('data-repub-direct-b')])));   // 5.429
     try { brancherModif6(R); } catch (_) {}
     try { brancherAussi6(R); } catch (_) {}
+    try { brancherMiniIci6(R); } catch (_) {}   // 20 déc.
     const fermer = R.querySelector('[data-geste-fermer]'); if (fermer) fermer.addEventListener('click', () => { geste6 = null; geste6Etat = null; clearInterval(aussiMinuterie); rendre(); });
     // Prix
     R.querySelectorAll('[data-prix-nouveau]').forEach((c) => { c.addEventListener('input', () => { geste6.prix[c.getAttribute('data-prix-nouveau')] = c.value; }); c.addEventListener('change', () => { if (geste6 && geste6.pp && geste6.pp.par) rendre(); }); });   // 5.432 : les autres sites suivent le prix tapé
@@ -5742,7 +5777,7 @@ function vrmVerifVisible(sel) {
     if (depot && site === 'vinted') depot.charger(false);
     const pubV = publierVue();
     if (pubV && ['vinted', 'leboncoin', 'vestiaire'].includes(site)) pubV.charger(false);
-    const haut = (pubV && ['vinted', 'leboncoin', 'vestiaire'].includes(site) ? pubV.html() : '') + (depot && site === 'vinted' ? depot.depotHtml(site) : '') + outils + actions + vcPasAppris + aussiIciHtml6() + conf + res + (site === 'leboncoin' ? lbcRepubHtml6() : '') + suiviModif6Html(!!(listes && listes.atelier && Array.isArray(listes.atelier.ids))) + atelierEtatHtml() + geste6Html() + offresLbcHtml() + offresVcHtml() + interessesLbcHtml() + ligneN;
+    const haut = (pubV && ['vinted', 'leboncoin', 'vestiaire'].includes(site) ? pubV.html() : '') + (depot && site === 'vinted' ? depot.depotHtml(site) : '') + outils + actions + vcPasAppris + aussiIciHtml6() + miniIciHtml6() + conf + res + (site === 'leboncoin' ? lbcRepubHtml6() : '') + suiviModif6Html(!!(listes && listes.atelier && Array.isArray(listes.atelier.ids))) + atelierEtatHtml() + geste6Html() + offresLbcHtml() + offresVcHtml() + interessesLbcHtml() + ligneN;
     if (!vus.length) return haut + `<div class="val gris vide6" data-annonces-filtre="0">${esc(TU('a_aucune'))}</div>`;
     if (annVue === 'grille') {
       return haut + `<label class="tout5"><input type="checkbox" data-ann-tout${tout ? ' checked' : ''}> ${esc(TU('a_tout'))}</label><ul class="grille5" data-annonces="${vus.length}" data-vue="grille">${vus.map((x) => `<li${annSel.has(x.id) ? ' data-coche' : ''}><label class="case5"><input type="checkbox" data-ann-sel="${esc(x.id)}"${annSel.has(x.id) ? ' checked' : ''} aria-label="${esc(x.titre || '')}"></label><button type="button" class="carte5" data-annonce="${esc(x.id)}" data-fiche-b="a:${esc(x.id)}">${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="vig"></span>'}<span class="ti">${esc(x.titre || '')}</span><span class="me">${x.num ? plaque(x.num) : ''} ${esc(eurosL(x.prix))} · ${etiquette5(x.statut || '', TU('s_' + (x.statut || 'a_confirmer')))}</span></button></li>`).join('')}</ul>`
@@ -7293,8 +7328,13 @@ function vrmVerifVisible(sel) {
       let corpsR = '';
       if (autoChoisie === 'offres') {
         const t = b0.refus != null ? b0.refus : (o && o.refusTexte) || '';
+        // 20 déc. : le message APRÈS une acceptation (prérempli de SES mots par le fond) et « seulement si tu n'as pas encore écrit ».
+        const ta = b0.accepte != null ? b0.accepte : (o && typeof o.accepteTexte === 'string' ? o.accepteTexte : '');
+        const ne = b0.nonEngagee != null ? b0.nonEngagee === 'oui' : !(o && o.accepteNonEngagee === false);
         corpsR = section('au6_regle', ligne('au_minis', o ? TU(Number(o.minis) === 1 ? 'au_minis_n_1' : 'au_minis_n', { n: o.minis }) : null, 'au6_minis_note'))
-          + section('au6_messages', `<label class="champ6"><b>${esc(TU('ra_refus_msg'))}</b><small>${esc(TU('ra_refus_note'))}</small><textarea data-ra-champ="refus" maxlength="1000" rows="3">${esc(t)}</textarea></label>`)
+          + section('au6_messages', `<label class="champ6"><b>${esc(TU('oa_acc_msg'))}</b><small>${esc(TU('oa_acc_note'))}</small><textarea data-ra-champ="accepte" maxlength="1000" rows="2">${esc(ta)}</textarea></label>`
+            + `<div class="rg6" data-oa-non-engagee="${ne ? 'oui' : 'non'}"><span><b>${esc(TU('oa_non_engagee'))}</b><small>${esc(TU('oa_non_engagee_note'))}</small></span><div class="vu-seg vue5" role="group">${['oui', 'non'].map((k) => `<button type="button" data-oa-ne="${k}" aria-pressed="${(k === 'oui') === ne}">${esc(TU(k === 'oui' ? 'pp_oui' : 'pp_non'))}</button>`).join('')}</div></div>`
+            + `<label class="champ6"><b>${esc(TU('ra_refus_msg'))}</b><small>${esc(TU('ra_refus_note'))}</small><textarea data-ra-champ="refus" maxlength="1000" rows="3">${esc(t)}</textarea></label>`)
           + section('au6_delais', ligne('au_attente', TU('au6_offres_delai'))) + noteReglageHtml();
       } else if (autoChoisie === 'paliers') {
         const pcts = b0.paliers != null ? b0.paliers : (pa ? pa.paliers.join(', ') : '50, 80, 100');
@@ -7460,7 +7500,7 @@ function vrmVerifVisible(sel) {
   //    « Restaurer » (le fichier lu, ce qui changerait montré avant/après, rien n'est écrit sans SON « Oui »). Un réglage d'un
   //    AUTRE compte ne va au compte de l'onglet que sur sa case cochée.
   let srEtat = null, srEnVol = false, srAp = null, srChoix = {}, srTexte = '';
-  const SR_LIB = { vinted_offres_auto: 'sr_l_offres_auto', vinted_offre_refus_msg: 'sr_l_refus_msg', vinted_offre_refus_variantes: 'sr_l_refus_var', vinted_offres_paliers: 'sr_l_paliers',
+  const SR_LIB = { vinted_offres_auto: 'sr_l_offres_auto', vinted_offre_refus_msg: 'sr_l_refus_msg', vinted_offre_accepte_msg: 'sr_l_accepte_msg', vinted_offre_refus_variantes: 'sr_l_refus_var', vinted_offres_paliers: 'sr_l_paliers',
     vrm_reponses_rapides: 'sr_l_rapides', vrm_seuil_prix: 'sr_l_seuil', vrm_retirer_partout_reglage: 'sr_l_retirer', vrm_agent_publier: 'sr_l_publier', vinted_cadence: 'sr_l_cadence',
     vinted_baisse_regle: 'sr_l_baisse', vrm_favoris_reglages: 'sr_l_favoris' };
   const SR_SECTIONS = { bordereau: 'sr_s_bordereau', msgVente: 'sr_s_msg', msgFinalise: 'sr_s_msg', msgRelais: 'sr_s_msg', msgEvaluation: 'sr_s_msg', eval5: 'sr_s_eval', stockAuto: 'sr_s_stock', cycle: 'sr_s_cycle',
@@ -8142,7 +8182,7 @@ function vrmVerifVisible(sel) {
     void tuile; void ventesJour; void aExpedier; void nonLus; void enVente;
     const prets6 = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter(imprimable) : [];
     const geste6 = prets6.length ? `<section class="sec6 acc6-geste" data-accueil-geste="imprimer"><button type="button" class="vu-btn vu-plein" data-imprimer-n="${esc(prets6.slice(0, 10).map((x) => x.tx).join(','))}"${impEnVol ? ' aria-busy="true"' : ''}>${esc(TU(prets6.length === 1 ? 'imp_un' : 'v9_imp', { n: Math.min(10, prets6.length) }))}</button></section>` : '';
-    return `<div class="acc6" data-accueil-page>${aussiIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}
+    return `<div class="acc6" data-accueil-page>${aussiIciHtml6()}${miniIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}
       ${geste6}
       ${accueilEtatHtml(e)}
       ${e && e.plateforme === 'vinted' ? `<section class="sec6" data-accueil-sante>${noteAccueilHtml()}${j ? `<p class="note5" data-accueil-jauge>${esc(TU(j.complet ? 'c_heure' : 'c_heure_min', { n: nbFr(j.h), max: nbFr(j.maxH) }))} · ${esc(TU('c_jour', { n: nbFr(j.j), max: j.maxJ ? nbFr(j.maxJ) : '—' }))}</p>` : ''}</section>` : ''}
@@ -8365,14 +8405,15 @@ function vrmVerifVisible(sel) {
       const ba = au.baisse || {}; return { cle: 'vinted_baisse_regle', valeur: { uid: au.cle || (listes && listes.compte && listes.compte.id), actif, pct: Number(b0.pct || ba.pct || 5), jours: Number(b0.jours || ba.jours || 14) } };
     };
     const raActif = (auto) => { const au = (listes && listes.automatisations) || {}; const x = auto === 'offres' ? au.offres : auto === 'paliers' ? au.paliers : au.baisse; return !!(x && x.actif === true); };
-    const raEnvoyer = (auto, cle, valeur, confirme) => {
+    const raEnvoyer = (auto, cle, valeur, confirme, ensuite) => {
       if (raEnVol) return; raEnVol = true; raEtat = null; rendre();
       try {
         chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reglageAuto', cle, valeur, confirme: confirme === true }, (r) => {
           void chrome.runtime.lastError; raEnVol = false; raConfirme = null;
           raEtat = { auto, ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) };
-          if (r && r.ok) { delete raBrouillon[auto]; chargerListes(true); }
+          if (r && r.ok) { delete raBrouillon[auto]; if (!ensuite) chargerListes(true); }
           rendre();
+          if (r && r.ok && typeof ensuite === 'function') ensuite();   // 20 déc. : une seconde écriture, après la première réussie
         });
       } catch (_) { raEnVol = false; raEtat = { auto, ok: false, texte: TU('ra_ko') }; rendre(); }
     };
@@ -8418,13 +8459,21 @@ function vrmVerifVisible(sel) {
     brancherRetirer(racine);   // 5.426
     brancher5430(racine);   // 5.430 : traduction sur l'appareil, note des acheteurs
     brancher5438(racine);   // 5.438 : compte précieux
+    racine.querySelectorAll('[data-oa-ne]').forEach((b) => b.addEventListener('click', () => { (raBrouillon.offres = raBrouillon.offres || {}).nonEngagee = b.getAttribute('data-oa-ne'); rendre(); autoSauverBientot6(); }));   // 20 déc.
     racine.querySelectorAll('[data-pp-flexible],[data-pp-pas],[data-pp-intel]').forEach((b) => b.addEventListener('click', () => { const k = b.hasAttribute('data-pp-flexible') ? 'flexible' : b.hasAttribute('data-pp-intel') ? 'intel' : 'pas'; (raBrouillon[autoChoisie] = raBrouillon[autoChoisie] || {})[k] = b.getAttribute('data-pp-' + k); rendre(); }));
     // 12 déc. : offres (message de refus), paliers et baisse s'enregistrent au fil de l'eau — l'état allumé/éteint ne change
     //    JAMAIS ici (il reste celui lu : `raActif`), seul l'interrupteur le change (avec « Oui, allumer »).
     const raSauver6 = () => {
       const auto = autoChoisie, b0 = raBrouillon[auto];
       if (!b0) return;
-      if (auto === 'offres') { if (b0.refus != null) raEnvoyer(auto, 'vinted_offre_refus_msg', String(b0.refus), false); return; }
+      if (auto === 'offres') {
+        // 20 déc. : le message de refus puis le message après acceptation, l'un après l'autre (une écriture à la fois).
+        const o0 = ((listes && listes.automatisations) || {}).offres || {};
+        const acc = b0.accepte != null || b0.nonEngagee != null ? { texte: String(b0.accepte != null ? b0.accepte : (o0.accepteTexte || '')), siNonEngagee: b0.nonEngagee != null ? b0.nonEngagee === 'oui' : o0.accepteNonEngagee !== false } : null;
+        const accSuite = () => { if (acc) raEnvoyer(auto, 'vinted_offre_accepte_msg', acc, false); };
+        if (b0.refus != null) raEnvoyer(auto, 'vinted_offre_refus_msg', String(b0.refus), false, acc ? accSuite : null); else accSuite();
+        return;
+      }
       const v = raValeur(auto, raActif(auto)); raEnvoyer(auto, v.cle, v.valeur, false);
     };
     const autoSauver6 = () => {

@@ -39,7 +39,7 @@ const lireAutreAnnonce = async (site, id) => {
 import GestesPartout from './GestesPartout.jsx';   // (3 déc., lot gestes-partout) « Partout » : un geste, chaque site à sa façon
 import BlocFicheSneakers from './sneakers/BlocFiche.jsx';   // (28 nov., lot sneakers-cote) référence fabricant, pointure, étiquettes du N°
 const lireCourbe = (q) => lireTout(q, { strict: true });   // (19 nov.) la vue « VRM natif » de la fiche
-import { Herite, Bouton, Vignette, Rangee, Glyphe, poserIcone, iconePosee } from './natif/index.js';
+import { Herite, Bouton, Vignette, Rangee, Groupe, Glyphe, poserIcone, iconePosee } from './natif/index.js';   // (20 déc.) Groupe : « Accepter seul les offres »
 // (19 nov.) « Vendu ailleurs » sur la fiche : son bouton d'ouverture est une RANGÉE de la grille des gestes (icône + libellé,
 // 44 px) ; ses boutons « Annuler » / « Valider » sont des boutons natifs teintés (le seul plein reste celui de la fiche).
 const BoutonRangeeGeste = ({ children, onClick, variante, className, type, ...attrs }) => (attrs['data-vendu-ailleurs-ouvrir'] != null
@@ -175,7 +175,7 @@ const dateFd = (t) => { const d = new Date(t); if (!Number.isFinite(d.getTime())
 const ICONE_TUILE = { note: 'pencil', photos: 'camera', certificat: 'doc', prix: 'tag', publier: 'shop', republier: 'sync', dupliquer: 'copy', taille: 'grid', bordereau: 'printer', numero: 'journal' };
 const ATTRS_TUILE = { prix: { 'data-fiche-prix': '' }, publier: { 'data-fiche-publier-ailleurs': '' }, republier: { 'data-fiche-republier': '' }, dupliquer: { 'data-fiche-dupliquer': '' } };
 
-export default function FichePaire({ owner = '', p, etat = null, histoNum = null, lecture = false, num, onFermer, onRetour, onBordereau, onPrix, onPrixAchat = null, onDupliquer, onPublierAilleurs, onRepublier = null, onSource, neuve = null, onCopier, Photo, Icon, note = null, plus = null, sites = null, sitesManques = undefined, sitesAutres = null, sitesPasLus = undefined, sitesMontres = null, onPublierSur = null, taille: tailleLue = '', photos = null, edits = null, calculMini = null, achatParNum = null, siVendue = null, relier = null, achatRelie = null, onRelierAchat = null, ligne = null, ligneRes = null, onChoisirNum = null, extraTemps = null, outilsIdees = null , forfait = null, coutVente = null, retraits = null, facture = null, partout = null }) {
+export default function FichePaire({ owner = '', p, etat = null, histoNum = null, lecture = false, num, onFermer, onRetour, onBordereau, onPrix, onPrixAchat = null, onDupliquer, onPublierAilleurs, onRepublier = null, onSource, neuve = null, onCopier, Photo, Icon, note = null, plus = null, sites = null, sitesManques = undefined, sitesAutres = null, sitesPasLus = undefined, sitesMontres = null, onPublierSur = null, taille: tailleLue = '', photos = null, edits = null, calculMini = null, achatParNum = null, siVendue = null, relier = null, achatRelie = null, onRelierAchat = null, ligne = null, ligneRes = null, onChoisirNum = null, extraTemps = null, outilsIdees = null , forfait = null, coutVente = null, retraits = null, facture = null, partout = null, offresAuto = null }) {
   const [vueFiche, setVueFiche] = useVueFiche();
   const slotCtx = React.useCallback((el) => poserSlot('contexte', el), []);
   const slotAct = React.useCallback((el) => poserSlot('actions', el), []);
@@ -246,6 +246,18 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
       somme: tr(res.fraisConnus && res.fraisCents ? 'i29.mini.somme' : 'i29.mini.sommeSansFrais', { achat: eur(fa.cents), frais: eur(res.fraisCents), marge: libNu(m) }),
       marges: MARGES.map((x) => ({ cle: x.cle, lib: libM(x), choisi: x.cle === m.cle })),
       onMarge: (cle) => { setMargeIci(cle); if (calculMini.setMarge) calculMini.setMarge(cle); }, onPoser: () => portes.mini(fm, texteAPoser(res.cents)) };
+  })();
+  // (20 déc., Julien : « un prix minimum à accepter ; l'extension accepte toute seule ») Sous le prix mini de l'annonce Vinted :
+  // l'interrupteur de l'acceptation automatique (`vinted_offres_auto`, éteint par défaut, allumer = SA confirmation, posé par l'hôte)
+  // et ce qu'il fait ICI en une ligne (le prix mini posé, sinon « pose un prix mini d'abord »). Un état pas lu (`actif` null) ne se
+  // bascule pas.
+  const miniAuto = (() => {
+    const fm = faits.find((f) => f.cle === 'mini');
+    if (!offresAuto || !fm || !portes.mini || typeof offresAuto.actif !== 'boolean') return null;
+    const sous = fm.cents != null ? tr('oaf.sous', { prix: eur(fm.cents) }) : tr('oaf.sousSansMini');
+    return <Groupe attrs={{ 'data-fd-mini-auto': offresAuto.actif ? 'on' : 'off', 'data-fd-mini-auto-mini': fm.cents == null ? '' : String(fm.cents) }}>
+      <Rangee titre={tr('oaf.titre')} sousTitre={sous} interrupteur={{ actif: offresAuto.actif, onChange: (v) => offresAuto.onChange(v), attrs: { 'data-fd-mini-auto-interrupteur': '', 'aria-label': tr('oaf.interrupteur') } }}/>
+    </Groupe>;
   })();
   // (15 nov., rouges-connus) La paire lue sans titre prend celui de la LIGNE touchée (la même annonce, par identité).
   const titre = A ? (A.titre || (A.p.etat === 'rien' ? 'N° jamais servi' : (depuis && depuis.titre) || 'Sans titre')) : ((depuis && depuis.titre) || tr('fiche.sansTitre'));
@@ -415,6 +427,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
         courbeAutre: (() => { const l = lignesSites.filter((x) => x && (x.site === 'leboncoin' || x.site === 'vestiaire') && x.etat === 'en-ligne' && x.id != null && String(x.id).trim() !== '').slice(0, 2);
           return l.length ? <>{l.map((x) => <CourbeAutreSite key={x.site + ':' + x.id} site={x.site} id={String(x.id)} lire={lireAutreAnnonce}/>)}</> : null; })(),
         lecture: p && lecture ? <Herite nu attrs={{ 'data-fiche-lecture': '' }}>{tr('fpx.lectureEnCours')}</Herite> : null,
+        miniAuto,
       }}/>
   );
 }

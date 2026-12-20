@@ -39,5 +39,9 @@ export default {
   "eauto.raison.refus-au-dessus": "un rechazo de eBay está por encima",
   "eauto.raison.eteint": "apagado",
   "eauto.raison.mini-change": "mínimo cambiado",
-  "eauto.raison.nouvelle": "nuevo precio"
+  "eauto.raison.nouvelle": "nuevo precio",
+  "oaf.titre": "Aceptar ofertas solo",
+  "oaf.sous": "Desde {prix}: aceptada, luego tu mensaje",
+  "oaf.sousSansMini": "Pon primero un precio mínimo",
+  "oaf.interrupteur": "Aceptación automática de ofertas de Vinted"
 };

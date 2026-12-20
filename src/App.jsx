@@ -37190,7 +37190,13 @@ function AppCoeur() {
           // (3 déc., lot gestes-partout) « Partout » : les annonces de CE N° (par identité) ; pas encore lu (`ex`) ⇒ les sites sont « pas lus ».
           // `enCours` : les lectures en plus pas encore arrivées (`ex`) ⇒ rien n'est dit « pas lu » (en cours n'est pas raté).
           const partoutFiche = p && rn && !p.double && !p.ancienNumero ? (() => { try { const r = partoutDe(numF, rn, ex); return { ...r, enCours: !ex }; } catch (_) { return null; } })() : null;
-          return <FichePaire partout={partoutFiche} facture={factureF} owner={AUTH.user?.id||''} p={p} etat={etat} histoNum={histoNum} num={numF} lecture={!numData} plus={plusFiche} forfait={forfaitF} sites={sitesFiche} sitesManques={sitesManquesFiche} sitesAutres={sitesAutresFiche} sitesPasLus={sitesPasLusFiche} sitesMontres={sitesMontresFiche}
+          // (20 déc., Julien : « ajouter directement un prix minimum à accepter ; l'extension accepte toute seule ») L'interrupteur de
+          // l'acceptation automatique Vinted sous le prix mini de la fiche : la MÊME clé et la même confirmation que Réglages → « Offres
+          // acceptées seules » (allumer = SON « Oui, allumer » ; éteindre ne demande rien). Rien d'autre n'est écrit.
+          const offresAutoFiche = { actif: load('vinted_offres_auto', false) === true, onChange: async (v) => {
+            if (v === true && !(await askConfirm({ title: tr('oas.confirm.titre', { site: tr('oas.site.vinted') }), desc: tr('oas.confirm.desc'), ok: tr('oas.confirm.ok'), cancel: tr('oas.confirm.non') }))) return;
+            ecrireCopieLocale('vinted_offres_auto', v === true); save('vinted_offres_auto', v === true); setFicheTick((t) => t + 1); } };
+          return <FichePaire offresAuto={offresAutoFiche} partout={partoutFiche} facture={factureF} owner={AUTH.user?.id||''} p={p} etat={etat} histoNum={histoNum} num={numF} lecture={!numData} plus={plusFiche} forfait={forfaitF} sites={sitesFiche} sitesManques={sitesManquesFiche} sitesAutres={sitesAutresFiche} sitesPasLus={sitesPasLusFiche} sitesMontres={sitesMontresFiche}
             onPublierSur={(n, site)=>setPubAil({ num: String(n), site: ['leboncoin','vestiaire','ebay'].includes(site) ? site : null, fermerFiche: fermer })} taille={tailleFiche} photos={photosFiche} edits={editsFiche} calculMini={calculMiniFiche} achatParNum={achatParNumFiche}
             retraits={p && p.num ? <RetraitsFiche num={String(p.num)} lire={lireItemsLigne} charger={chargerCleRetraits}/> : null}
             onRelierAchat={relierAnnonceF}

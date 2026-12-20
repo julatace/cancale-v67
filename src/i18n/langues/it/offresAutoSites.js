@@ -39,5 +39,9 @@ export default {
   "eauto.raison.refus-au-dessus": "un rifiuto eBay è sopra",
   "eauto.raison.eteint": "spento",
   "eauto.raison.mini-change": "minimo cambiato",
-  "eauto.raison.nouvelle": "nuovo prezzo"
+  "eauto.raison.nouvelle": "nuovo prezzo",
+  "oaf.titre": "Accetta le offerte da solo",
+  "oaf.sous": "Da {prix}: accettata, poi il tuo messaggio",
+  "oaf.sousSansMini": "Imposta prima un prezzo minimo",
+  "oaf.interrupteur": "Accettazione automatica delle offerte Vinted"
 };

@@ -233,6 +233,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
                   <span className="n-i29-pilule">{x.lib}</span></Puce>)}
               </div>
             </div> : null}
+            {/* (20 déc.) « Accepter seul les offres » : l'interrupteur et ce qu'il fait pour CE prix mini (rangé par FichePaire.jsx). */}
+            {blocs.miniAuto && edition !== 'mini' ? blocs.miniAuto : null}
           </section> : null}
   </>;
   // (10 déc.) Le détail d'une LIGNE (la place « contexte » et ses gestes, src/DansFiche.jsx) : à l'écran de la fiche v4
