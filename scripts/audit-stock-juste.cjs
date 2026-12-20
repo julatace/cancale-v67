@@ -171,7 +171,8 @@ async function main(dir) {
     dit(!/setLotOpen\(true\)|setInventOpen\(true\)|setAuditOpen\(true\)/.test(app), 'D6 · plus rien ne les ouvre');
     dit(/const \[lotOpen/.test(app) && /const \[inventOpen/.test(app) && /const \[auditOpen/.test(app), 'D7 · leurs modales (et données) restent : rien n’est supprimé');
     const stock = fs.readFileSync(path.join(dir, 'src/ecrans/Stock.jsx'), 'utf8');
-    dit(/partagerParEtat\(/.test(stock) && /f\.etatAnnonce === 'enligne'/.test(stock) && /data-stock-repli=/.test(stock), 'D8 · l’écran Stock : liste et « à ranger » en ligne seulement, le reste en replis');
+    const regleAR = fs.readFileSync(path.join(dir, 'src/stockARanger.js'), 'utf8');   // (19 déc.) « à ranger » : la règle unique
+    dit(/partagerParEtat\(/.test(stock) && /f\.etatAnnonce === 'enligne'/.test(stock + regleAR) && /data-stock-repli=/.test(stock), 'D8 · l’écran Stock : liste et « à ranger » en ligne seulement, le reste en replis');
   }
   return ko;
 }
