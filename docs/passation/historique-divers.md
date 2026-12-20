@@ -3722,6 +3722,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 (Déplacées de CLAUDE.md §9 le 16 déc., tri des PR ouvertes : CLAUDE.md sous 60 Ko)
 - **12 déc. · iPhone sans saut (iphone-12dec)** : squelettes avec la place du robot (`ECRANS_ROBOT` dans `src/robot/ici.jsx`), le titre ne bouge plus à l'entrée, barre d'état = fond peint de la page (`src/barreEtat.js`) ; banc `iphone-natif` en CI (Chromium + WebKit). `2026-12-12-iphone.md`. Geste : aucun.
   - (16 déc., fusion tardive par le tri des PR) **La place du robot dans les squelettes n'est PAS venue** : depuis le 12 déc. (notifs-iphone) le robot ne dessine plus de ligne et `PlaceRobot` ne réserve rien ; `src/Squelette.jsx` et `src/robot/ici.jsx` sont ceux de main (les formes remesurées le 12 déc. visaient des écrans refaits depuis). Venus : barre d'état = fond peint (`src/barreEtat.js`), titre fixe à l'entrée (`src/natif/mouvement.js`), banc `iphone-natif` (part 3).
+- **15 déc. · Ventes sur iPhone (ventes-iphone)** : rangée des sites entière (plus de défilement en hauteur), chaque site coché = « Tous », cases à la ligne (aucune coupée), date d'abord, N° des ventes par identité (« N° ? » sinon), « Suspendue » (430) ⇒ Retours et litiges, loupe qui referme, « Comptes » sans « Tous » · `docs/passation/2026-12-15-ventes-iphone.md` · geste : aucun.
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/traits-union-tnum-16dec)
 
@@ -3821,6 +3822,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de CLAUDE.md §9 du 16 déc. (déplacée telle quelle le 17 déc.)
 ### Ligne de CLAUDE.md §9 du 16 déc. — robot-infos (déplacée telle quelle le 17 déc.)
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/ventes-iphone-15dec)
+
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/mise-en-ligne-17dec)
 
 - **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.

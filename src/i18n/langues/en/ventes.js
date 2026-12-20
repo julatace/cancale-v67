@@ -216,6 +216,7 @@ export default {
   "ventes.plusAnciensEcheance": { one: "{n} older (due date passed)", other: "{n} older (due date passed)" },
   "ventes.vrmLit": "What VRM reads",
   "ventes.litigesRetours": "Disputes and returns",
+  "ventes.litigesDetail": "Deadlines and proof",
   // ── LitigesEnCours.jsx
   "ventes.ventesRembourseesCause": { one: "{n} refunded sale: cause not read (cancellation or return), not counted.", other: "{n} refunded sales: cause not read (cancellation or return), not counted." },
   "ventes.plusAnciensEcheance": { one: "{n} older (due date passed)", other: "{n} older (due date passed)" },

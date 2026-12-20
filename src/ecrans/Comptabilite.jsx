@@ -156,6 +156,7 @@ import { etatRetrait, estAVerifier, urgenceTri, GARDE_MAX_J, limiteEstimee } fro
 import { DELAI_EXPEDITION_J, limiteExpedition, lireDateLimite, echeanceLimite, texteLimiteEnvoi, bordsParTransaction, TEXTE_ESTIMEE_DEPASSEE, heureCourte as heureCourteJ, limiteDepuisInstant } from '../../api/_lib/limite-envoi.js';
 import { photoArticle, photoCommande, demandesPhotosVentes, photosTransactionsLues, photosVenteVintedCandidates, choisirPhotoDisponible } from '../photosArticles.js';
 import { publierPhotosVentes, photoVentePubliee } from '../ventes/photosVentesPub.js';
+import { publierNumerosVentes } from '../ventes/numerosVentesPub.js';   // (15 déc., ventes-iphone) le N° de chaque vente Vinted, pour « Terminées » / « Annulées »
 import { ResponsiveChatPortal, telFil, useDeuxVolets } from '../ChatPortal.jsx';
 import { installerExtensionIci, estAndroid, pageExtensionsIci } from '../navigateurExtension.js';
 import { enregistrerSourceColis, ouvrirRetrouver, EV_RELIER_COLIS } from '../retrouverColis.js';
@@ -21567,6 +21568,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return String((bb ? numForBord(bb) : '') || (o ? ((effEntry(o) || {}).numero || '') : '') || '');
   };
   const tamponVente = (o, b) => { const l = o ? lotDeVente(o) : null; return l && l.lu ? String(l.tampon || '') : numeroVente(o, b); };
+  // (15 déc., ventes-iphone — captures de Julien : les ventes Vinted de « Terminées » et « Annulées » sans aucun N°, les Vestiaire avec)
+  // La liste (src/ecrans/VentesToutes.jsx) n'a pas les sources du N° d'une vente Vinted : elle lit la carte « transaction → N° » que
+  // CET écran publie, par `numeroVente` (la même lecture que chaque écran, identité seulement). Sources pas lues ⇒ `null` (pas su).
+  const pasLuNumV = identitesPasLues();
+  const numVenteParTx = useMemo(() => {
+    const items = Array.isArray(sales.items) ? sales.items : null;
+    if (!items || pasLuNumV) return null;
+    const m = new Map();
+    for (const o of items) { if (!o || o.transaction_id == null) continue; const n = numeroVente(o); if (n) m.set(String(o.transaction_id), n); }
+    return m;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sales.items, pasLuNumV, bordsParTxn, numeros, saleOv, txnItem, txnLink, labelsCaptes, bordLinks, numerosByPhoto, numerosByPhotoDir, buyByNum, onlineAnnonceIds, bordsVenteEmailParTx, soldByTxn, ventesEmailParTx, reglesNumeros()]);
+  useEffect(() => { publierNumerosVentes(numVenteParTx); }, [numVenteParTx]);
+  useEffect(() => () => publierNumerosVentes(undefined), []);
   // Le numéro de l'email contredit-il celui de la transaction ? On le signale au
   // lieu de choisir en silence — c'est le seul cas où la paire peut être fausse.
   const numLitige = (b) => {

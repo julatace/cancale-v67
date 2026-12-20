@@ -212,6 +212,8 @@ const attendre = async (pg, sel, ms = 20000) => { await pg.waitForSelector(sel, 
         });
         await essaie('entrée depuis Ventes', async () => {
           await pg.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' });
+          // (16 déc., #2103) Ventes v4 : l'entrée vit DANS la case « Retours et litiges » (une seule entrée sur l'écran).
+          await pg.locator('[data-colis-onglet-choix="retours"]').first().click({ timeout: 8000 }).catch(() => {});
           await attendre(pg, '[data-entree-litiges]');
           await pg.waitForTimeout(800);
           const e = await pg.evaluate(() => { const x = document.querySelector('[data-entree-litiges]'); if (!x) return null; const r = x.getBoundingClientRect(); return { n: x.getAttribute('data-entree-litiges'), h: r.height }; });

@@ -185,6 +185,19 @@
   @media (prefers-reduced-motion: reduce) { .n-ar-glisse { transition: none; } }
 }
 
+/* (15 déc., ventes-iphone) Une rangée de pilules qui défile : le fondu du côté où il reste à défiler, rien de l'autre (src/natif/defileChoisi.js
+   `suivreBords`). Sous la règle « milieu » d'avant (fondu à droite) : un fondu à gauche quand la rangée a défilé. */
+.n-fsc > .n-fsc-defile[data-defile-bords="g"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px); mask-image: linear-gradient(to right, transparent, #000 28px); }
+.n-fsc > .n-fsc-defile[data-defile-bords="gd"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+.vq-une-ligne[data-defile-bords="g"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 22px); mask-image: linear-gradient(to right, transparent, #000 22px); }
+.vq-une-ligne[data-defile-bords="d"] { -webkit-mask-image: linear-gradient(to left, transparent, #000 22px); mask-image: linear-gradient(to left, transparent, #000 22px); }
+.vq-une-ligne[data-defile-bords="gd"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent); }
+
+/* (15 déc., ventes-iphone) La rangée des sites ne défile que de côté, à toute largeur (à 1512 aussi, ses pilules débordaient de 6 px en
+   hauteur) ; 6 px de marge rendus par la marge négative : rien ne bouge. */
+.n-fsc > .n-fsc-defile { padding-top: 6px; padding-bottom: 6px; margin-top: -6px; margin-bottom: -6px; overflow-y: hidden; overscroll-behavior: contain; }
+/* (15 déc., ventes-iphone) Sous une case de Ventes, une rangée qui dit un état autre que celui de la case passe sur deux lignes (jamais « Suspen… »). */
+@layer vrm-v3 { :root:root:root body .n-v3-sous-texte.n-vt-meta-deux.n-vt-meta-deux { white-space: normal !important; display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; overflow: hidden !important; } }
 /* ── (14 déc., revue des captures : « clair, net, précis ») LA RANGÉE DES SITES, SECONDAIRE (`.n-fsc-sec`, BarreSitesComptes) ──
    Sous elle viennent les pilules d'état (En ligne · Brouillons, En cours · Terminées…) : elle se lit en second. Le LOGO et le
    nombre seulement, sans contour au repos, plus serrée ; la pilule CHOISIE reste pleine d'encre (la règle v3 de l'actif,

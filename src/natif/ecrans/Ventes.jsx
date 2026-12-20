@@ -54,6 +54,7 @@ import { GuichetDepot } from '../GuichetDepot.jsx';   // statique exprès : la f
 import { BoutonBlanc, Lab, useGlisseAction, titreTailleColle, GrandChiffre } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
 import { rondSelection, motChoix } from '../../ventes/choixBordereaux.js';   // (11 déc.) le rond de sélection d'« À envoyer » au téléphone
 import { chargerCssArgentV4 } from '../cssArgentV4.js';   // (9 déc.) la feuille v4 à la demande (budget de vitesse)
+import { montrerChoisi, suivreBords } from '../defileChoisi.js';   // (15 déc., ventes-iphone)
 import RembAchat from '../RembAchat.jsx';   // (16 déc., lot litiges-cout) « 20 € − 5 € remboursés = 15 € »
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo   // (9 déc., v4 07/08) la fiche d'une vente et la feuille « ⋯ » au téléphone
 import { IconeCompte } from '../RangeeArticle.jsx';   // (18 déc., rangees-articles) la silhouette du compte, comme Kops
@@ -641,10 +642,14 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const [seulSans, setSeulSans] = React.useState(false);   // (23 nov.) « N sans bordereau » filtre la liste
   const [feuilleAvant, setFeuilleAvant] = React.useState(false);
   const [cherche, setCherche] = React.useState(false);   // (8 déc., v3) au téléphone, la recherche s'ouvre par « ⋯ › Rechercher »
+  React.useEffect(() => { if (!cherche) setQ(''); }, [cherche]);   // (15 déc., ventes-iphone) recherche refermée ⇒ plus de filtre caché
   const ordinateur = useOrdinateur();
+  const refCases = React.useRef(null);   // (15 déc., ventes-iphone) la rangée des cases au téléphone (la choisie entière à l'écran)
   // (9 déc., v4) le « ⋯ » du haut ouvre la feuille de Ventes au téléphone (la maquette n'a plus de « ⋯ » dans la rangée des pilules)
   React.useEffect(() => { if (ordinateur) return undefined; const f = (e) => { if (e && e.detail && e.detail.tab === 'ventes') { e.preventDefault(); setFeuilleGestes(true); } };
-    const c = () => setCherche(true);
+    // (15 déc., ventes-iphone — revue A #2109 : la loupe touchée une 2e fois, recherche ouverte, ne faisait rien) La loupe ouvre ET
+    // referme la recherche ; refermée, la liste n'est plus filtrée en silence (le mot tapé part avec elle).
+    const c = () => setCherche((v) => !v);
     window.addEventListener('vrm:v4-plus', f); window.addEventListener('vrm:vn-chercher', c);
     return () => { window.removeEventListener('vrm:v4-plus', f); window.removeEventListener('vrm:vn-chercher', c); }; }, [ordinateur]);
   // Combien « À régler » en a pour Ventes : la MÊME publication et la même règle que le bloc (src/designV2/aRegler.js `groupesDe`).
@@ -862,11 +867,24 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // (10 déc. après-midi) Les quatre cases en DEUX rangées de deux (le nom entier de chaque case, dans les cinq langues), comme Achats.
   // (13 déc., Julien : « en route, litige, annulé, essaye de faire ça sur une seule ligne ») UNE ligne de pilules (le nom entier et
   // son nombre dans une pastille, comme les onglets de Kops) qui défile de côté si la langue est longue ; les mêmes boutons, les mêmes repères.
+  // (15 déc., ventes-iphone — captures de Julien : sous « Annulées », la case choisie coupée au bord droit ; sous « Terminées », une
+  // demi-case à gauche) La case CHOISIE est toujours entière à l'écran, la rangée posée sur le début d'une case (src/natif/defileChoisi.js) ;
+  // le fondu se pose seulement du côté où il reste des cases (`data-defile-bords`).
+  React.useLayoutEffect(() => {
+    const d = refCases.current; if (!d || ordinateur) return undefined;
+    const el = d.querySelector('[data-vq-case="' + caseActive + '"]');
+    montrerChoisi(d, el, parseFloat(getComputedStyle(d).scrollPaddingLeft) || 0);
+    return suivreBords(d);
+  }, [caseActive, comptesPrets, ordinateur, CASES_V.map((c) => c[3]).join(',')]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (15 déc., ventes-iphone — capture de Julien : « Terminées 2 173 » à côté de « Tous 2 176 · Vinted 2 172 », la pilule Vestiaire cochée
+  // hors de l'écran) Les nombres des cases sont ceux des sites COCHÉS : quand un filtre est posé, la ligne sous les cases le DIT
+  // (« Vinted, Vestiaire seulement »), jamais un écart muet entre les cases et « Tous ».
+  const texteCasesV = surListe ? ((sitesL.length || comptesL.length) && BL ? texteFiltre(sitesL, comptesL, BL.tousComptes || []) : '') : texteP;
   // « Toutes les ventes » (la somme des quatre cases) : un lien discret sous les cases, la liste entière.
   const toutesLigneV = <div className="vq-toutes-ligne"><Bouton variante="texte" className="vq-toutes" onClick={() => g.onglet && g.onglet('toutes')}
-      attrs={{ 'aria-pressed': m.onglet === 'toutes' ? 'true' : 'false', 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined }}><span>{tr('vq.toutes')}</span>{nToutesV != null && plancherV(nToutesV) != null ? <span className="vq-toutes-n">{' · ' + (auMoinsV ? tr('vq.auMoinsN', { n: nToutesV.toLocaleString(localeCourante()) }) : nToutesV.toLocaleString(localeCourante()))}</span> : null}</Bouton>{nToutesV != null ? pourquoiManque : null}</div>;
+      attrs={{ 'aria-pressed': m.onglet === 'toutes' ? 'true' : 'false', 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined }}><span>{tr('vq.toutes')}</span>{nToutesV != null && plancherV(nToutesV) != null ? <span className="vq-toutes-n">{' · ' + (auMoinsV ? tr('vq.auMoinsN', { n: nToutesV.toLocaleString(localeCourante()) }) : nToutesV.toLocaleString(localeCourante()))}</span> : null}</Bouton>{nToutesV != null ? pourquoiManque : null}{texteCasesV ? <span className="vq-toutes-filtre" data-vq-filtre={texteCasesV}>{tr('fp.seulement', { site: texteCasesV })}</span> : null}</div>;
   const tuilesCases = <>
-    <Tuiles colonnes={4} className="vq-tuiles n-cases4 vq-une-ligne" attrs={{ 'data-attente-tot': '' }}>
+    <Tuiles colonnes={4} className="vq-tuiles n-cases4 vq-une-ligne" attrs={{ ref: refCases, 'data-vq-defile': '', 'data-attente-tot': '' }}>
       {CASES_V.map(([c, o, lib, n]) => <Tuile key={c} libelle={lib} valeur={n != null ? n.toLocaleString(localeCourante()) : null} onClick={() => g.onglet && g.onglet(o)} actif={caseActive === c} attrs={attrsCaseV(c, o, n)}/>)}
     </Tuiles>
     {toutesLigneV}

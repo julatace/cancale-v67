@@ -14,6 +14,7 @@ import { LogoSite } from './LogoSite.jsx';
 import { nomPlateforme } from '../plateformes.js';
 import { TOUTES, lireChoixPlateforme, ecrireChoixPlateforme, lireChoixCompte, ecrireChoixCompte, lireChoixComptes, ecrireChoixComptes, sitesDuChoix, choixDesSites, lireRangement, ecrireRangement, nomSiteOuOutil } from '../filtrePlateforme.js';
 import { Feuille } from './Feuille.jsx';
+import { montrerChoix, suivreBords } from './defileChoisi.js';   // (15 déc., ventes-iphone)
 import { Groupe } from './Groupe.jsx';
 import { Rangee } from './Rangee.jsx';
 import './visuel/inventaire.css';
@@ -218,6 +219,8 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   const rangement = useRangement();
   const ensemble = rangement === 'ensemble';
   if (ensemble) { sites = []; choixSites = []; }
+  // (15 déc. soir, ventes-iphone — revue A #2109 : « Comptes Tous ») Sans choix, la pastille dit « Comptes » seul (« Tous » est le
+  // repos, dit dans `aria-label`) ; un choix posé se lit à côté (« Comptes vendeur_1 », « Comptes 2 comptes »).
   const valComptes = !choixComptes.length ? tr('fsc.tous') : choixComptes.length === 1 ? (((comptes || []).find((x) => x.cle === choixComptes[0]) || {}).libelle || tr('fsc.nComptes', { n: 1 })) : tr('fsc.nComptes', { n: choixComptes.length });
   const nT = Number.isFinite(total) ? total : null;
   const sommeSites = sites.reduce((n, o) => n + (!o.pasLu && Number.isFinite(Number(o.n)) ? Number(o.n) : 0), 0);
@@ -286,6 +289,19 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
     d.addEventListener('scroll', mesurer, { passive: true });
     return () => { if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); d.removeEventListener('scroll', mesurer); };
   });
+  // (15 déc., ventes-iphone — capture iPhone de Julien : sous « Terminées », la pilule Vestiaire COCHÉE était sous le fondu, hors de
+  // l'écran : « Terminées 2 173 » (Vinted + Vestiaire) semblait ne pas valoir « Vinted 2 172 ») Une pilule cochée est à l'écran : la
+  // rangée se pose sur les cochées (toutes si elles tiennent, sinon la première) quand le choix (ou les sites) change — jamais pendant que le doigt la fait défiler.
+  const cleChoix = choixSites.join(',') + '|' + sites.map((o) => o.cle).join(',') + '|' + (serre ? 1 : 0);
+  React.useLayoutEffect(() => {
+    const d = refDefile.current; if (!d || !choixSites.length) return;
+    montrerChoix(d, choixSites.map((c) => d.querySelector('[data-fsc-site="' + c + '"]')).filter(Boolean), 0);
+  }, [cleChoix]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useLayoutEffect(() => suivreBords(refDefile.current), []);
+  // (15 déc., ventes-iphone) « Tous » = la somme des sites : une ligne qu'aucun site ne porte (site pas lu sur la ligne) n'est jamais
+  // un écart muet — elle a sa note « Sans site N » (non choisissable), comme « — pas lu ».
+  // (16 déc., fusion) `sommeSites` est celle de main, plus haut (la même somme des sites lus).
+  const sansSite = ecran === 'ventes' && nT != null && sites.length && !sites.some((o) => o.pasLu) && nT > sommeSites ? nT - sommeSites : 0;
   return (
     <>
       <div ref={ref} className={'n-fsc n-fsc-sec' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fsc.libelle')} data-fsc={ecran} data-fp={ecran} data-fp-choix={choixDesSites(choixSites)}
@@ -319,13 +335,16 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
             </Puce>
           );
         })}
+        {sansSite > 0 ? <span className="n-ad-puce n-fp-paslu n-fsc-sans-site" data-fsc-sans-site={String(sansSite)} role="note" aria-label={tr('fsc.sansSite', { n: sansSite })}>
+          <span className="n-ad-puce-pilule"><span className="n-ad-puce-n">{tr('fsc.sansSite', { n: sansSite })}</span></span>
+        </span> : null}
         </div>
         {/* (17 déc., achats-comptes) `sansComptes` : l'écran pose « Comptes » ailleurs, en rangée (`RangeeComptes`, la feuille du « ⋯ » d'Achats). */}
         {sansComptes ? null : <Puce className={'n-ad-puce n-fsc-b' + (choixComptes.length ? ' is-actif' : '')} onClick={() => setOuverte('comptes')}
           attrs={{ 'data-fsc-ouvrir': 'comptes', 'data-fsc-actif': choixComptes.length ? '1' : '0', 'aria-haspopup': 'dialog', 'aria-label': tr('fsc.comptes') + ' : ' + valComptes }}>
           <span className="n-ad-puce-pilule">
             <svg className="n-fsc-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.8 14.2c2.4-.2 4.2 1.4 4.7 4.3"/></svg>
-            <span className="n-fsc-l">{tr('fsc.comptes')}</span>{' '}<span className="n-fsc-v">{valComptes}</span>
+            <span className="n-fsc-l">{tr('fsc.comptes')}</span>{choixComptes.length ? <>{' '}<span className="n-fsc-v">{valComptes}</span></> : null}
             <svg className="n-fsc-chevron n-contour-menu" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
           </span>
         </Puce>}

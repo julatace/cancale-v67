@@ -726,6 +726,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Annunci per sito: niente tagliato', 'Ogni numero una volta; «Da fare» nella sua scheda.'],
     de: ['Anzeigen je Seite: nichts abgeschnitten', 'Jede Zahl einmal; „Zu tun“ in seiner Karte.'],
   },
+  'ventes-iphone': {
+    en: ['Sales on iPhone: right numbers and counts', 'Each Vinted sale’s No., the date first, nothing cut off.'],
+    es: ['Ventas en iPhone: N.º y cifras correctas', 'El N.º de cada venta de Vinted, la fecha primero, nada cortado.'],
+    it: ['Vendite su iPhone: N. e conteggi giusti', 'Il N. di ogni vendita Vinted, prima la data, niente tagliato.'],
+    de: ['Verkäufe auf dem iPhone: Nr. und Zahlen stimmen', 'Die Nr. jedes Vinted-Verkaufs, zuerst das Datum, nichts abgeschnitten.'],
+  },
   'annonces-vc-parfait': {
     en: ['Listings: every number matches its list', 'Sites count what the table shows; clearer rows.'],
     es: ['Anuncios: cada número coincide con su lista', 'Los sitios cuentan lo que muestra la tabla; filas más claras.'],

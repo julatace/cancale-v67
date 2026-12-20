@@ -104,7 +104,11 @@ export function optionsSites(lignes, o = {}) {
 }
 export function sitesEffectifs(choix, options) {
   const ok = new Set((Array.isArray(options) ? options : []).filter((o) => o && !o.pasLu).map((o) => o.cle));
-  return sitesDuChoix(choix).filter((s) => ok.has(s));
+  const l = sitesDuChoix(choix).filter((s) => ok.has(s));
+  // (15 déc., ventes-iphone — capture iPhone de Julien : sous « Annulées », Vinted ET Vestiaire allumés, « Tous » éteint, pour la même
+  // liste) Cocher CHAQUE site présent, c'est « Tous » : la barre allume « Tous » (une seule pilule allumée), la liste et les nombres
+  // ne changent pas. Le choix retenu n'est pas réécrit : sous une autre case où un site de plus est présent, il filtre comme avant.
+  return l.length && l.length === ok.size ? [] : l;
 }
 export function filtrerSites(lignes, sites) {
   if (!Array.isArray(lignes) || !Array.isArray(sites) || !sites.length) return lignes;

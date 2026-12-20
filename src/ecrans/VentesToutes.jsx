@@ -38,6 +38,7 @@ import { etatVenteVc } from '../etatVenteVc.js';   // (15 nov.) l'état d'une ve
 import { texteEtatVc } from '../etatVenteVcTexte.js';
 // ⟦← App.jsx #3⟧
 import { photoVentePubliee, useVersionPhotosVentes } from "../ventes/photosVentesPub.js";
+import { numeroVentePublie, useVersionNumerosVentes } from "../ventes/numerosVentesPub.js";   // (15 déc., ventes-iphone) le N° de chaque vente Vinted
 // ⟦← App.jsx #4⟧
 import { transporteurDeVente, quandEnvoye, rangerEnvoyes, filtresTransporteurs, filtrerEnvoyes, nomEnvoye, INCONNU as TRANSP_INCONNU, raisonInconnu, compterRaisons, libelleTransp, transporteurDeLigne, transporteurParTx, txDeLigne, tuilesTransporteursConnus, pourquoiSansTransporteur, resumePasLus } from "../colisEnvoyes.js";
 import { ventesAnnulees } from "../ventesAnnulees.js";   // (22 nov.) les ventes annulées, toutes plateformes : UNE règle
@@ -142,6 +143,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   }, [sites && sites.has('vestiaire')]);
   const sigPlanT = signaturePlan();
   const versionPhotos = useVersionPhotosVentes();   // (25 nov., ventes-rangee) une photo publiée par Ventes redessine la liste
+  const versionNums = useVersionNumerosVentes();   // (15 déc., ventes-iphone) un N° publié par Ventes aussi
   const toutesLignes = React.useMemo(() => {
     const out = [];
     const ts = (d) => { const t = Date.parse(d || ''); return Number.isFinite(t) ? t : null; };
@@ -157,7 +159,10 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
         out.push({ cle: 'vinted:' + tx, site: 'vinted', id: tx, titre: o.title || '(sans titre)', t: ts(o.date),
           prix: euro(o.price && typeof o.price === 'object' ? o.price.amount : o.price), devise: (o.price && o.price.currency_code) || 'EUR',
           ...(() => { const e = etapeVente(o, { poste: (x) => !!shipDone[String(x.transaction_id)] }); return { etat: e.label, doute: e.doute || null }; })(),   // (8 déc.) `doute` : la vente « à vérifier » (`douteEnvoi`)
-          compte: labels[uid] || (o._acc && o._acc.login) || '', compteCle: uid ? 'vinted:' + uid : '', num: '', photo: photosVenteVintedCandidates(o)[0] || photoVentePubliee(tx) || null,   // (25 nov.) sinon la photo de SES sources, publiée par Ventes
+          compte: labels[uid] || (o._acc && o._acc.login) || '', compteCle: uid ? 'vinted:' + uid : '',
+          // (15 déc., ventes-iphone — Julien : « numéros partout ») le N° de SA transaction, publié par Ventes (`numeroVente`, identité
+          // seulement) ; `numPasSu` : les sources du N° pas encore lues (aucune plaque), jamais « N° ? » avant de savoir.
+          ...(() => { const nv = numeroVentePublie(tx); return { num: nv || '', numPasSu: nv == null }; })(), photo: photosVenteVintedCandidates(o)[0] || photoVentePubliee(tx) || null,   // (25 nov.) sinon la photo de SES sources, publiée par Ventes
           // (21 nov.) « Marque · T42 » sur la rangée (affichage seulement : jamais une identité).
           marque: (o.brand_title || o.brand || extractBrand(String(o.title || '')) || ''), taille: typeof o.size_title === 'string' ? o.size_title : '',
           tr: bordTParTx[tx] ? transporteurDeVente({ bord: bordTParTx[tx] }) : null,
@@ -229,7 +234,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
     // (jamais datée au hasard). La règle unique (src/ordreRecent.js, lot AJ du 9 nov.).
     return ordreRecent(out, (l) => l.t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sites, ventesVinted, panelOff, lbcVentes, lbcLu, ebayTous, vc, annLbc, vcLocDep.departsCle, bordTParTx, sigPlanT, versionPhotos, EPV, ventesEmail, versionMemoire()]);   // (8 déc.) + les départs et doutes publiés
+  }, [sites, ventesVinted, panelOff, lbcVentes, lbcLu, ebayTous, vc, annLbc, vcLocDep.departsCle, bordTParTx, sigPlanT, versionPhotos, versionNums, EPV, ventesEmail, versionMemoire()]);   // (8 déc.) + les départs et doutes publiés
   // (22 nov., Julien : « les ventes annulées pour chaque plateforme doivent être comptabilisées ») LES ANNULÉES de cette
   // liste, par IDENTITÉ (`site:n°`), d'après la règle commune (src/ventesAnnulees.js — chaque plateforme par SA règle).
   // Chaque ligne annulée porte son motif (`annul`) ; au téléphone elles sont rangées dans UN groupe replié « Annulées ».
@@ -243,7 +248,9 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
     return new Map(A.lignes.map((x) => [SITE[x.plateforme] + ':' + x.id, x]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sites, ventesVinted, lbcVentes, lbcLu, ebayTous, vc]);
-  const lignesTous = React.useMemo(() => toutesLignes.filter((l) => !l.hp).map((l) => { const x = annulParCle.get(l.cle); return x ? { ...l, annul: { motif: x.motif, sorte: x.sorte }, detail: ['passu', 'remboursee'].includes(x.motif) ? '' : tr('annul.motif.' + x.motif) } : l; }), [toutesLignes, annulParCle]);
+  // (15 déc., ventes-iphone) UNE vente = UNE clé (`site:n°`) partout : les pilules des sites comptaient chaque ligne, les cases
+  // (quatreCases) chaque clé une fois — une clé vue deux fois faisait « Tous » ≠ la somme des cases. La première vue reste.
+  const lignesTous = React.useMemo(() => { const vus = new Set(); return toutesLignes.filter((l) => { if (l.hp || l.cle == null) return false; const k = String(l.cle); if (vus.has(k)) return false; vus.add(k); return true; }).map((l) => { const x = annulParCle.get(l.cle); return x ? { ...l, annul: { motif: x.motif, sorte: x.sorte }, detail: ['passu', 'remboursee'].includes(x.motif) ? '' : tr('annul.motif.' + x.motif) } : l; }); }, [toutesLignes, annulParCle]);
   // (25 nov., « un filtre avec toutes les plateformes et par plateforme dans les onglets ») « Terminées » suit LE filtre de
   // l'onglet Ventes (le même choix qu'« À envoyer » et « En route », retenu sur cet appareil) : chaque site PRÉSENT, son logo,
   // son nombre ; la règle : src/filtrePlateforme.js (la ligne porte SON site, posé par SA lecture).
@@ -551,7 +558,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
                 « état · date ». Avant : la rangée de l'ancien design (« taille 43 », le lien bleu, une carte dans la carte). L'achat
                 (Relier, prix d'achat) et la facture restent dans SA fiche (le même toucher, `ficheToutes`). */}
             <ListeGroupee attrs={{ 'data-vt-liste-tel': String(Math.min(n, lignesTel.length)), 'data-vt-v4': '' }}>
-              {lignesTel.slice(0, n).map((l) => <RangeeToutesV4 key={l.cle} l={l} prix={prix} jour={jour} onOuvrir={ouvrirToutes}
+              {lignesTel.slice(0, n).map((l) => <RangeeToutesV4 key={l.cle} l={l} caseL={caseL} prix={prix} jour={jour} onOuvrir={ouvrirToutes}
                 attrs={{ ...ficheToutes(l), 'data-annul-motif': l.annul ? l.annul.motif : undefined }}/>)}
             </ListeGroupee>
             {lignesTel.slice(0, n).map((l) => (ficheToutes(l)['data-fiche-ligne'] ? <DansFiche key={'df:' + l.cle} cle={ficheToutes(l)['data-fiche-ligne']} place="actions" seulementFiche>
@@ -583,18 +590,29 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
 }
 // (10 déc., bugs iPhone) LA RANGÉE v4 D'UNE VENTE DE LA LISTE (téléphone) — la même que `RangeeV3Vente` (src/natif/ecrans/Ventes.jsx).
 const NOMS_SITE_RANGEE = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
-function RangeeToutesV4({ l, prix, jour, onOuvrir, attrs }) {
+// (15 déc., ventes-iphone) Sous une case, l'état que la case dit déjà (« Vendue » sous Terminées, « Annulée » sous Annulées) ne se redit
+// pas sur chaque rangée (§7 : la même phrase sur chaque ligne est UNE phrase — ici, le nom de la case) ; un autre état (« Suspendue »,
+// « Retour en cours » sous Retours et litiges) reste écrit.
+const CAT_DE_CASE = { terminees: 'terminee', annulees: 'annulee' };
+function RangeeToutesV4({ l, caseL = '', prix, jour, onOuvrir, attrs }) {
   const photo = typeof l.photo === 'string' ? l.photo : '';
-  const mot = l.etat ? motEtatVente(l.etat) : '';
+  const motLu = l.etat ? motEtatVente(l.etat) : '';
+  const mot = motLu && CAT_DE_CASE[caseL] && categorieVente(motLu) === CAT_DE_CASE[caseL] ? '' : motLu;
+  // Sous une case, un état qui n'est pas celui de la case (« Suspendue » sous Retours et litiges) se dit EN ENTIER : deux lignes, la
+  // date puis l'état (le compte, le moins utile, se tait) plutôt que « 11 déc. · Suspen… ».
+  const motDeux = !!(caseL && mot);
   const p = prix(l);
   return (
     <LigneListe image={<Natif.Vignette src={photo} alt="" taille={50} image={photo ? <PhotoVinted src={photo} alt="" loading="lazy" decoding="async"/> : null}/>}
       titre={titreTaille(l.titre, l.taille)} valeur={p ? <span className="n-vr-prix" data-vt-prix="">{p}</span> : null} onClick={() => onOuvrir(l)} className="n-vt-rang"
       // (11 déc., banc vestiaire-messages-comptes B) « Toutes » mélange les sites : chaque rangée porte le logo de SON site (§2.11,
       // src/natif/LogoSite.jsx), Vinted compris, comme la rangée d'avant 709d815c9d (`MetaVente`) — nommé pour le lecteur d'écran.
-      sous={<span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{l.site ? <span className="n-vt-site-tel" data-vt-logo-site={l.site}><LogoSiteN site={l.site} taille={16} nom={NOMS_SITE_RANGEE[l.site] || l.site}/></span> : null}{l.num ? <span className="n-v3-n" data-vn-plaque="">{l.num}</span> : null}<span className="n-v3-sous-texte">{mot ? <span className="n-vr-etat" data-vr-etat={categorieVente(mot)}><span className="n-vr-mot">{mot}</span></span> : null}{[mot ? '' : null, l.compte || null, jour(l.t) || null].filter((x) => x != null).join(' · ')}</span></span>}
+      // (15 déc., ventes-iphone — captures iPhone de Julien : « Vendue · arthuror2 · 26 n… », la date coupée) LA DATE D'ABORD, puis l'état,
+      // puis le compte : à 390 px c'est le compte (le moins utile) que la ligne coupe, jamais la date. Et UN N° PARTOUT (« numéros
+      // partout ») : le N° de SA vente (identité), sinon « N° ? » une fois ses sources lues (`numPasSu` : rien, jamais un « ? » d'attente).
+      sous={<span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{l.site ? <span className="n-vt-site-tel" data-vt-logo-site={l.site}><LogoSiteN site={l.site} taille={16} nom={NOMS_SITE_RANGEE[l.site] || l.site}/></span> : null}{l.num ? <span className="n-v3-n" data-vn-plaque="" data-vt-num={l.num}>{l.num}</span> : !l.numPasSu ? <span className="n-v3-n n-vt-num-inconnu" data-vn-plaque="" data-vt-num="?" role="img" aria-label={tr('vq.numInconnuAria')}>{tr('vq.numInconnu')}</span> : null}<span className={'n-v3-sous-texte' + (motDeux ? ' n-vt-meta-deux' : '')} data-vt-meta="" data-vt-meta-deux={motDeux ? '' : undefined}>{jour(l.t) ? <span className="n-vt-jour" data-vt-jour="">{jour(l.t)}</span> : null}{mot ? <>{jour(l.t) ? (motDeux ? <br/> : ' · ') : ''}<span className="n-vr-etat" data-vr-etat={categorieVente(mot)}><span className="n-vr-mot">{mot}</span></span></> : null}{l.compte && !motDeux ? ((jour(l.t) || mot) ? ' · ' : '') + l.compte : ''}</span></span>}
       // L'IDENTITÉ de SA vente sur la rangée, comme la rangée d'avant (VentesTableau `LigneTermineeTel`) : site, id, date, statut.
-      attrs={{ 'data-vt-rang': l.cle, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-toutes-compte': l.compte || '', 'data-ordre-t': l.t != null ? String(l.t) : '', 'data-vt-statut': categorieVente(mot), ...(attrs || {}) }}/>
+      attrs={{ 'data-vt-rang': l.cle, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-toutes-compte': l.compte || '', 'data-ordre-t': l.t != null ? String(l.t) : '', 'data-vt-statut': categorieVente(motLu), 'data-vt-mot': motLu || undefined, ...(attrs || {}) }}/>
   );
 }
 export { VentesToutes };
