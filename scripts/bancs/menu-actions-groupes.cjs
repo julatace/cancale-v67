@@ -63,8 +63,9 @@ async function rendre() {
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   try {
-    for (const W of [390, 1512]) {
-      const o = await J.ouvrir(P, nav, { W });
+    for (const [W, H] of [[390, 844], [1512, 945], [1280, 800]]) {
+      const o = await J.ouvrir(P, nav, { W: W < 600 ? 390 : 1512 });
+      if (W >= 600) await o.pg.setViewportSize({ width: W, height: H });
       o.pg.on('pageerror', (e) => dire(false, `${W} · erreur de page`, String(e.message || e).slice(0, 200)));
       await o.pg.goto(`http://localhost:${P.PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg); await o.pg.waitForTimeout(4000);
       if (W < 600) {
@@ -92,18 +93,23 @@ async function rendre() {
           const gs = [...m.querySelectorAll('[data-tt-action-groupe]')].map((g) => ({ cle: g.getAttribute('data-tt-action-groupe'), titre: (g.querySelector('.n-tt-pop-titre') || {}).textContent || '',
             mini: !!g.querySelector('[data-eg-prixmini-mode]'),
             items: [...g.querySelectorAll('[data-tt-action]')].map((x) => ({ cle: x.getAttribute('data-tt-action'), off: x.disabled || x.getAttribute('aria-disabled') === 'true' })) }));
-          return { gs, n: m.querySelectorAll('[data-tt-action]').length };
+          const pop = m.closest('.n-tt-pop') || m; const pr = pop.getBoundingClientRect();
+          const titres = [...m.querySelectorAll('.n-tt-pop-titre')].map((t) => { const q = t.getBoundingClientRect(); return { t: t.textContent, vu: q.top >= pr.top - 1 && q.bottom <= pr.bottom + 1 && q.bottom <= innerHeight }; });
+          const premier = m.querySelector('[data-tt-action-groupe="creer"] button, [data-tt-action-groupe="creer"] [role=menuitem]');
+          return { gs, n: m.querySelectorAll('[data-tt-action]').length, titres, popBas: Math.round(pr.bottom), haut: innerHeight, nouvel: !!(premier && premier.hasAttribute('data-tt-nouvel')) };
         });
         const gs = r ? r.gs : [];
-        dire(JSON.stringify(gs.map((g) => g.cle)) === JSON.stringify(['creer', 'plusieurs', 'prix', 'plus']) && gs.every((g) => g.titre.trim()), '1512 · O groupes titrés Créer · Plusieurs annonces · Prix · Plus', gs.map((g) => g.cle + '«' + g.titre + '»:' + g.items.length));
-        dire(!!gs[0] && gs[0].items.some((x) => x.cle === 'partout'), '1512 · O « Publier ailleurs… » dans Créer', gs[0] && gs[0].items);
-        dire(gs.some((g) => g.cle === 'prix' && g.mini), '1512 · O le prix mini dans Prix');
+        dire(JSON.stringify(gs.map((g) => g.cle)) === JSON.stringify(['creer', 'plusieurs', 'prix', 'plus']) && gs.every((g) => g.titre.trim()), `${W} · O groupes titrés Créer · Plusieurs annonces · Prix · Plus`, gs.map((g) => g.cle + '«' + g.titre + '»:' + g.items.length));
+        dire(!!gs[0] && gs[0].items.some((x) => x.cle === 'partout'), `${W} · O « Publier ailleurs… » dans Créer`, gs[0] && gs[0].items);
+        dire(!!r && r.nouvel, `${W} · O Créer commence par « Nouvel article »`);
+        dire(!!r && r.titres.length >= 4 && r.titres.every((t) => t.vu) && r.popBas <= r.haut, `${W}×${H} · O les quatre groupes se voient sans défiler, le panneau tient dans l'écran`, r && { titres: r.titres, popBas: r.popBas, haut: r.haut });
+        dire(gs.some((g) => g.cle === 'prix' && g.mini), `${W} · O le prix mini dans Prix`);
         const nG = gs.reduce((s, g) => s + g.items.length, 0);
-        dire(!!r && r.n >= 12 && nG === r.n, '1512 · O aucune action perdue', { n: r && r.n, dansGroupes: nG });
+        dire(!!r && r.n >= 12 && nG === r.n, `${W} · O aucune action perdue`, { n: r && r.n, dansGroupes: nG });
         const malRange = gs.filter((g) => g.items.some((x, i) => x.off && g.items.slice(i + 1).some((y) => !y.off))).map((g) => g.cle);
-        dire(!malRange.length, '1512 · O dans un groupe, ce qui sert avant ce qui ne s\'y prête pas', { malRange });
+        dire(!malRange.length, `${W} · O dans un groupe, ce qui sert avant ce qui ne s'y prête pas`, { malRange });
       }
-      if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `menu-${W}-${process.env.TAG || 'apres'}.png`) });
+      if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `menu-${W === 1280 ? '1280x800' : W}-${process.env.TAG || 'apres'}.png`) });
       await o.ctx.close().catch(() => {});
     }
   } finally { await nav.close().catch(() => {}); P.srv.close(); }

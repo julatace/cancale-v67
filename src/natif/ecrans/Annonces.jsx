@@ -490,7 +490,13 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const actionsTableau = actions;
   // (20 déc., Julien : « beaucoup de choses […] mieux le trier ») « Choisir une action » en groupes titrés (src/natif/groupesActions.js) ;
   // le prix mini (`miniTableau`) se pose dans « Prix ».
-  const grouperTableau = (l) => groupesActionsTableau(l, { prixEnPlus: true }).map((g) => ({ ...g, titre: tr(LIB_GROUPE[g.cle]), plus: g.cle === 'prix' }));
+  // « Nouvel article » ouvre « Créer », comme au téléphone (le bouton du haut reste).
+  const nouvelTableau = onPublier ? ({ fermer, Choix }) => <Choix choisi={false} libelle={tr('egalite.publier')} onClick={() => { fermer(); onPublier(); }} attrs={{ 'data-tt-nouvel': '', role: 'menuitem' }}/> : null;
+  const grouperTableau = (l) => {
+    const gs = groupesActionsTableau(l, { prixEnPlus: true });
+    if (nouvelTableau && !gs.some((g) => g.cle === 'creer')) gs.unshift({ cle: 'creer', items: [] });
+    return gs.map((g) => ({ ...g, titre: tr(LIB_GROUPE[g.cle]), plus: g.cle === 'prix', avant: g.cle === 'creer' ? nouvelTableau : null }));
+  };
   // (8 déc., prix mini à l'ordinateur) Le tableau n'a pas de « ⋯ » : « Prix mini · N à poser » et « N à confirmer » vont dans SON menu
   // « Choisir une action », avec le MÊME nombre (compteurs de l'atelier, `prixMiniManquants`) et les MÊMES feuilles.
   const miniTableau = !onCompleter || nMiniCpl === undefined || (nMiniCpl === 0 && !(nMiniAc > 0)) ? null : ({ fermer, Choix }) => (
