@@ -6,16 +6,77 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
-  'favoris-lbc-vc': {
-    en: ['Message to interested buyers on Leboncoin and Vestiaire', 'The message is suggested, you choose, VRM sends it.'],
-    es: ['Mensaje a interesados en Leboncoin y Vestiaire', 'El mensaje se propone, eliges, VRM lo envía.'],
-    it: ['Messaggio agli interessati su Leboncoin e Vestiaire', 'Il messaggio è proposto, scegli tu, VRM lo invia.'],
-    de: ['Nachricht an Interessenten auf Leboncoin und Vestiaire', 'Die Nachricht wird vorgeschlagen, du wählst, VRM sendet.'],
+  'transporteur-juste': {
+    en: ['The right carrier on every sale', 'Read from your label: DHL, GLS, Vinted Go, Chronopost.'],
+    es: ['El transportista correcto en cada venta', 'Leído en tu etiqueta: DHL, GLS, Vinted Go, Chronopost.'],
+    it: ['Il corriere giusto su ogni vendita', 'Letto sulla tua etichetta: DHL, GLS, Vinted Go, Chronopost.'],
+    de: ['Der richtige Versanddienst bei jedem Verkauf', 'Vom Etikett gelesen: DHL, GLS, Vinted Go, Chronopost.'],
+  },
+  'photos-nettes-ventes': {
+    en: ['Sharp sales photos', 'The largest known size, never a stretched thumbnail.'],
+    es: ['Fotos de ventas nítidas', 'El mayor tamaño conocido, nunca una miniatura ampliada.'],
+    it: ['Foto delle vendite nitide', 'La dimensione più grande nota, mai una miniatura ingrandita.'],
+    de: ['Scharfe Verkaufsfotos', 'Die größte bekannte Größe, nie ein vergrößertes Vorschaubild.'],
+  },
+  'sans-doublons': {
+    en: ['Each action in one place', 'Duplicate buttons are gone from the screens.'],
+    es: ['Cada acción en un solo lugar', 'Los botones repetidos han desaparecido.'],
+    it: ['Ogni azione in un solo posto', 'I pulsanti doppi sono spariti dalle schermate.'],
+    de: ['Jede Aktion an einem Ort', 'Doppelte Schaltflächen sind verschwunden.'],
+  },
+  'robot-guide': {
+    en: ['The robot guides you', 'A tip suited to you, at the right time.'],
+    es: ['El robot te acompaña', 'Un consejo adaptado a ti, en el momento justo.'],
+    it: ['Il robot ti accompagna', 'Un consiglio adatto a te, al momento giusto.'],
+    de: ['Der Roboter begleitet dich', 'Ein Tipp, der zu dir passt, im richtigen Moment.'],
+  },
+  'onglets-sites': {
+    en: ['Your sites, grouped in More', 'The bar stays the same. Several sites: the Sites group.'],
+    es: ['Tus sitios, agrupados en Más', 'La barra ya no cambia. Varios sitios: el grupo Sitios.'],
+    it: ['I tuoi siti, raccolti in Altro', 'La barra non cambia più. Più siti: il gruppo Siti.'],
+    de: ['Deine Plattformen unter Mehr', 'Die Leiste bleibt gleich. Mehrere: die Gruppe Plattformen.'],
+  },
+  'communaute-separee': {
+    en: ['Community: resellers and groups apart', 'One switch at the top. Each group on its page.'],
+    es: ['Comunidad: revendedores y grupos aparte', 'Un selector arriba. Cada grupo en su página.'],
+    it: ['Community: rivenditori e gruppi separati', 'Una scelta in alto. Ogni gruppo nella sua pagina.'],
+    de: ['Community: Verkäufer und Gruppen getrennt', 'Eine Wahl oben. Jede Gruppe auf ihrer Seite.'],
+  },
+  'voyant-extension': {
+    en: ['See if the extension is connected', 'Each account, its last read and what you can do.'],
+    es: ['Ver si la extensión está conectada', 'Cada cuenta, su última lectura y lo que puedes hacer.'],
+    it: ['Vedi se l’estensione è connessa', 'Ogni account, l’ultima lettura e cosa puoi fare.'],
+    de: ['Sehen, ob die Erweiterung verbunden ist', 'Jedes Konto, sein letztes Lesen und was du tun kannst.'],
+  },
+  'imprimer-ligne-19dec': {
+    en: ['Print straight from each sale', 'The label opens on tap, no sheet in the way.'],
+    es: ['Imprime directamente desde cada venta', 'La etiqueta se abre al tocar, sin ficha delante.'],
+    it: ['Stampa direttamente da ogni vendita', 'L’etichetta si apre al tocco, senza scheda davanti.'],
+    de: ['Direkt aus jedem Verkauf drucken', 'Das Etikett öffnet sich beim Tippen, ohne Blatt davor.'],
+  },
+  'clic-partout-19dec-2': {
+    en: ['Messages: a link opens its site', 'Database unreachable: printing turns off and says why.'],
+    es: ['Mensajes: un enlace abre su sitio', 'Base inaccesible: imprimir se apaga y dice por qué.'],
+    it: ['Messaggi: un link apre il suo sito', 'Database irraggiungibile: stampa si spegne e dice perché.'],
+    de: ['Nachrichten: ein Link öffnet seine Seite', 'Datenbank nicht erreichbar: Drucken aus, mit Grund.'],
+  },
+  'clic-partout-19dec': {
+    en: ['Statistics: an unread site shows “—”', 'Two-line titles stay clear; Solo with one account, no banner.'],
+    es: ['Estadísticas: un sitio no leído muestra «—»', 'Títulos en dos líneas nítidos; Solo con una cuenta, sin aviso.'],
+    it: ['Statistiche: un sito non letto mostra «—»', 'Titoli su due righe nitidi; Solo con un account, senza avviso.'],
+    de: ['Statistik: eine ungelesene Seite zeigt „—“', 'Zweizeilige Titel sauber; Solo mit einem Konto, ohne Hinweis.'],
+  },
   'achats-refonte': {
     en: ['Clearer Purchases', 'What awaits you on top, one Filters button.'],
     es: ['Compras más claras', 'Lo que te espera arriba, un solo botón Filtros.'],
     it: ['Acquisti più chiari', 'Ciò che ti aspetta in alto, un solo pulsante Filtri.'],
     de: ['Klarere Einkäufe', 'Was auf dich wartet, oben; ein einziger Filter-Knopf.'],
+  },
+  'favoris-lbc-vc': {
+    en: ['Message to interested buyers on Leboncoin and Vestiaire', 'The message is suggested, you choose, VRM sends it.'],
+    es: ['Mensaje a interesados en Leboncoin y Vestiaire', 'El mensaje se propone, eliges, VRM lo envía.'],
+    it: ['Messaggio agli interessati su Leboncoin e Vestiaire', 'Il messaggio è proposto, scegli tu, VRM lo invia.'],
+    de: ['Nachricht an Interessenten auf Leboncoin und Vestiaire', 'Die Nachricht wird vorgeschlagen, du wählst, VRM sendet.'],
   },
   'achats-destination': {
     en: ['Arrives at: the point of each purchase', 'Read with its tracking number, from payment.'],
@@ -34,46 +95,6 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Republicar: fotos nítidas, una sola vez', 'Cada foto a tamaño completo, nunca dos veces en tu galería.'],
     it: ['Ripubblica: foto nitide, una volta sola', 'Ogni foto a piena risoluzione, mai due volte nella galleria.'],
     de: ['Neu einstellen: scharfe Fotos, nur einmal', 'Jedes Foto in voller Größe, nie doppelt in deiner Galerie.'],
-  'transporteur-juste': {
-    en: ['The right carrier on every sale', 'Read from your label: DHL, GLS, Vinted Go, Chronopost.'],
-    es: ['El transportista correcto en cada venta', 'Leído en tu etiqueta: DHL, GLS, Vinted Go, Chronopost.'],
-    it: ['Il corriere giusto su ogni vendita', 'Letto sulla tua etichetta: DHL, GLS, Vinted Go, Chronopost.'],
-    de: ['Der richtige Versanddienst bei jedem Verkauf', 'Vom Etikett gelesen: DHL, GLS, Vinted Go, Chronopost.'],
-  'photos-nettes-ventes': {
-    en: ['Sharp sales photos', 'The largest known size, never a stretched thumbnail.'],
-    es: ['Fotos de ventas nítidas', 'El mayor tamaño conocido, nunca una miniatura ampliada.'],
-    it: ['Foto delle vendite nitide', 'La dimensione più grande nota, mai una miniatura ingrandita.'],
-    de: ['Scharfe Verkaufsfotos', 'Die größte bekannte Größe, nie ein vergrößertes Vorschaubild.'],
-  'sans-doublons': {
-    en: ['Each action in one place', 'Duplicate buttons are gone from the screens.'],
-    es: ['Cada acción en un solo lugar', 'Los botones repetidos han desaparecido.'],
-    it: ['Ogni azione in un solo posto', 'I pulsanti doppi sono spariti dalle schermate.'],
-    de: ['Jede Aktion an einem Ort', 'Doppelte Schaltflächen sind verschwunden.'],
-  'onglets-sites': {
-    en: ['Your sites, grouped in More', 'The bar stays the same. Several sites: the Sites group.'],
-    es: ['Tus sitios, agrupados en Más', 'La barra ya no cambia. Varios sitios: el grupo Sitios.'],
-    it: ['I tuoi siti, raccolti in Altro', 'La barra non cambia più. Più siti: il gruppo Siti.'],
-    de: ['Deine Plattformen unter Mehr', 'Die Leiste bleibt gleich. Mehrere: die Gruppe Plattformen.'],
-  'voyant-extension': {
-    en: ['See if the extension is connected', 'Each account, its last read and what you can do.'],
-    es: ['Ver si la extensión está conectada', 'Cada cuenta, su última lectura y lo que puedes hacer.'],
-    it: ['Vedi se l’estensione è connessa', 'Ogni account, l’ultima lettura e cosa puoi fare.'],
-    de: ['Sehen, ob die Erweiterung verbunden ist', 'Jedes Konto, sein letztes Lesen und was du tun kannst.'],
-  'imprimer-ligne-19dec': {
-    en: ['Print straight from each sale', 'The label opens on tap, no sheet in the way.'],
-    es: ['Imprime directamente desde cada venta', 'La etiqueta se abre al tocar, sin ficha delante.'],
-    it: ['Stampa direttamente da ogni vendita', 'L’etichetta si apre al tocco, senza scheda davanti.'],
-    de: ['Direkt aus jedem Verkauf drucken', 'Das Etikett öffnet sich beim Tippen, ohne Blatt davor.'],
-  'clic-partout-19dec-2': {
-    en: ['Messages: a link opens its site', 'Database unreachable: printing turns off and says why.'],
-    es: ['Mensajes: un enlace abre su sitio', 'Base inaccesible: imprimir se apaga y dice por qué.'],
-    it: ['Messaggi: un link apre il suo sito', 'Database irraggiungibile: stampa si spegne e dice perché.'],
-    de: ['Nachrichten: ein Link öffnet seine Seite', 'Datenbank nicht erreichbar: Drucken aus, mit Grund.'],
-  'clic-partout-19dec': {
-    en: ['Statistics: an unread site shows “—”', 'Two-line titles stay clear; Solo with one account, no banner.'],
-    es: ['Estadísticas: un sitio no leído muestra «—»', 'Títulos en dos líneas nítidos; Solo con una cuenta, sin aviso.'],
-    it: ['Statistiche: un sito non letto mostra «—»', 'Titoli su due righe nitidi; Solo con un account, senza avviso.'],
-    de: ['Statistik: eine ungelesene Seite zeigt „—“', 'Zweizeilige Titel sauber; Solo mit einem Konto, ohne Hinweis.'],
   },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],
@@ -128,6 +149,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['eBay en directo, activado para todos', 'Ventas, ofertas y preguntas de eBay llegan al instante.'],
     it: ['eBay in diretta, acceso per tutti', 'Vendite, offerte e domande eBay arrivano subito.'],
     de: ['eBay live, für alle eingeschaltet', 'eBay-Verkäufe, Angebote und Fragen kommen sofort an.'],
+  },
+  'cases-photos': {
+    en: ['Your items in photos', 'Listings and Purchases show their latest photos.'],
+    es: ['Tus artículos en fotos', 'Anuncios y Compras muestran sus últimas fotos.'],
+    it: ['I tuoi articoli in foto', 'Annunci e Acquisti mostrano le ultime foto.'],
+    de: ['Deine Artikel in Fotos', 'Anzeigen und Käufe zeigen ihre neuesten Fotos.'],
   },
   'identite-sites': {
     en: ['Each site has its own face', 'Vinted, Leboncoin, eBay, Vestiaire: you know where you are.'],
@@ -339,12 +366,6 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Un avviso di incidente per tutti', 'La tua frase in alto nell’app, per ogni venditore.'],
     de: ['Ein Störungsbanner für alle', 'Dein Satz oben in der App, bei jedem Verkäufer.'],
   },
-  'communaute-separee': {
-    en: ['Community: resellers and groups apart', 'One switch at the top. Each group on its page.'],
-    es: ['Comunidad: revendedores y grupos aparte', 'Un selector arriba. Cada grupo en su página.'],
-    it: ['Community: rivenditori e gruppi separati', 'Una scelta in alto. Ogni gruppo nella sua pagina.'],
-    de: ['Community: Verkäufer und Gruppen getrennt', 'Eine Wahl oben. Jede Gruppe auf ihrer Seite.'],
-  },
   'communaute-palmares': {
     en: ['Community: six rankings', 'Sales, sold, purchases, average order values. Amounts if you share.'],
     es: ['Comunidad: seis clasificaciones', 'Ventas, vendido, compras, cestas medias. Importes si compartes.'],
@@ -374,12 +395,6 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Ingresos declarados al precio de venta', 'eBay y Vestiaire: las comisiones cuentan como gastos.'],
     it: ['Ricavi dichiarati al prezzo di vendita', 'eBay e Vestiaire: le commissioni contano come spese.'],
     de: ['Gemeldeter Umsatz zum Verkaufspreis', 'eBay und Vestiaire: Gebühren zählen als Ausgaben.'],
-  },
-  'robot-guide': {
-    en: ['The robot guides you', 'A tip suited to you, at the right time.'],
-    es: ['El robot te acompaña', 'Un consejo adaptado a ti, en el momento justo.'],
-    it: ['Il robot ti accompagna', 'Un consiglio adatto a te, al momento giusto.'],
-    de: ['Der Roboter begleitet dich', 'Ein Tipp, der zu dir passt, im richtigen Moment.'],
   },
   'accueil-une-carte': {
     en: ['One welcome card to start', 'One card, one action, the step you are on.'],
