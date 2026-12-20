@@ -4127,3 +4127,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 20 déc. 2026 (tel quel, claude/lecture-seule-20dec)
 - **19 déc. · Offres 20 € / 25 €** : Solo = UNE plateforme choisie par lui (tous ses comptes, changement tous les 30 j), Pro = toutes ; annuel 200/250 € ; supplément par compte retiré ; règle `api/_lib/plan-regle.js`, CGV 2026-12-19 · `docs/passation/2026-12-19-offres-20-25.md` · geste : créer les 4 prix Stripe (pas à pas en fin de fichier).
+
+## Déplacé de CLAUDE.md §9 le 20 déc. 2026 (tel quel, claude/orion-connexion-20dec)
+- **19 déc. · « Compte ajouté » : une animation quand un compte arrive (ext. 5.724.0 `compteajoute`, train 4)** : la vraie photo de profil en grand (la plus grande taille, jamais floue), sinon une belle initiale ; dans l'app et dans le panneau, pour toute source qui écrit un compte · `docs/passation/2026-12-19-compte-ajoute.md` · geste : extension 5.724.0.

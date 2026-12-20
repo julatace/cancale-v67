@@ -112,7 +112,7 @@ async function onglet(nav, f, { scheme = 'light', mobile = true, autoriser = nul
     const r = await f.envoyer(msg, { id: 'x', tab: { id: 7, url: ici }, url: ici });
     return r === undefined ? null : JSON.parse(JSON.stringify(r));
   });
-  await ctx.addInitScript(({ badge, ui, retour, version }) => {
+  await ctx.addInitScript(({ badge, ui, retour, version, orion }) => {
     window.__ouverts = [];
     window.open = (...a) => { window.__ouverts.push(a[0]); return null; };
     window.chrome = {
@@ -125,6 +125,9 @@ async function onglet(nav, f, { scheme = 'light', mobile = true, autoriser = nul
       storage: { onChanged: { addListener() {} }, local: { get(k, cb) { if (typeof cb === 'function') cb({}); return Promise.resolve({}); }, set(o, cb) { if (typeof cb === 'function') cb(); return Promise.resolve(); } } },   // 5.460 : comme Chrome (vrm-ui.js le lit)
     };
     if (location.hostname === 'vrm.center') { (0, eval)(retour); return; }   // document_start, comme le manifeste
+    // (20 déc., 5.733 `orioncode`) Le paquet Orion pose TOUJOURS l'adaptateur (`compat-orion.js` devant chaque script) : la
+    //    carte sait qu'elle est sur Orion. Sans lui, le banc jugeait une carte de Chrome dont le cadre est muet.
+    if (orion) window.__vrmOrionCompat = true;
     // La page du site : ses propres écouteurs, qui notent tout ce qu'ils entendent.
     window.__entendu = [];
     document.addEventListener('keydown', (e) => window.__entendu.push('doc-keydown:' + e.key + ':' + (e.target && e.target.id)), false);
@@ -138,7 +141,7 @@ async function onglet(nav, f, { scheme = 'light', mobile = true, autoriser = nul
       const s = document.createElement('script'); s.textContent = badge; document.documentElement.appendChild(s);
       window.addEventListener('keydown', (e) => window.__entendu.push('win-keydown-capture-apres:' + e.key), true);
     });
-  }, { badge: BADGE, ui: UI, retour: RETOUR_JS, version: VERSION });
+  }, { badge: BADGE, ui: UI, retour: RETOUR_JS, version: VERSION, orion: !!(f && f.ctx && f.ctx.__vrmOrionCompat) });
   return { ctx, pg, erreurs, urls, messages };
 }
 async function allerVinted(o, url = URL_VINTED) { await o.pg.goto(url); await o.pg.waitForTimeout(400); }
@@ -380,6 +383,45 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
     dit(nullePart(f, o, CODE_BON) && !f.store.vrmCodeEnvoi, 'le code n’est rangé nulle part ni dans aucune adresse ; l’envoi en cours est effacé', JSON.stringify(Object.keys(f.store)));
     dit(l.carteVisible && /google@exemple\.fr/.test(l.carte) && /C’est fait/.test(l.carte) && !l.form, 'la carte reste ouverte, NOMME le compte VRM et dit « C’est fait »', resume(l));
     dit(aucuneOuverture(f, o, l) && f.ouvertures.maj.length === 0 && pg.url() === URL_VINTED, 'chrome.tabs.create / window.open JAMAIS appelés, aucune fenêtre, on est resté sur la page Vinted', JSON.stringify({ tabs: f.ouvertures.tabs, maj: f.ouvertures.maj, url: pg.url() }));
+    await o.ctx.close();
+  });
+
+  // ══ 5.733 (20 déc., `orioncode`) — LE VERROU DU CHAMP DE CODE, PAR COMPTE (`<code-verrou-ext>`, la règle de l'app
+  //    src/auth/verrouCode.js de codes-anti-robot) : 5 codes faux de suite ⇒ verrouillé 30 s ; pendant le verrou AUCUN code
+  //    ne part chez Supabase ; la page rechargée (iOS) reprend le compte à rebours ; le code n'est jamais rangé.
+  console.log('\n── Orion : 5 codes faux ⇒ le champ se verrouille, rien ne part pendant le verrou (5.733)');
+  await essaie('verrou', async () => {
+    const f = fond();
+    let o = await onglet(nav, f); await allerVinted(o); let pg = o.pg;
+    await pg.tap('#vrm-badge'); await pg.waitForTimeout(600);
+    let l = await lire(pg);
+    dit(l.form && l.mode === 'code' && !l.lierSecours, 'Orion : la carte s’ouvre sur le code par e-mail (pas sur « Se connecter avec VRM »)', JSON.stringify({ form: l.form, mode: l.mode, secours: l.lierSecours }));
+    await taper(pg, '#vrm-cx-mail', 'julien@exemple.fr');
+    await toucher(pg, '[data-code-demander]'); await pg.waitForTimeout(700);
+    const faux = ['111111', '222222', '333333', '444444', '555555'];
+    const erreurs = [];
+    for (const c of faux) {
+      await taper(pg, '#vrm-cx-code', c);
+      await pg.keyboard.press('Enter'); await pg.waitForTimeout(450);
+      erreurs.push((await lire(pg)).erreur);
+    }
+    const verrou = await pg.evaluate(() => { const fm = window.__racine.querySelector('form[data-connexion-carte]'); const b = window.__racine.querySelector('[data-code-valider]'); return { v: fm ? fm.getAttribute('data-code-verrou') : null, off: !!(b && b.disabled) }; });
+    dit(f.gt.j.verify.length === 5, 'les 5 codes faux sont partis chez Supabase, un par un', String(f.gt.j.verify.length));
+    dit(/Encore 2 essai/.test(erreurs[2]) && /Encore 1 essai/.test(erreurs[3]), 'les 2 derniers essais sont dits (« Encore 2 essais avant une pause »)', JSON.stringify(erreurs.slice(2, 4)));
+    dit(/Trop d’essais\. Réessaie dans 0:(30|29|28)/.test(erreurs[4]) && Number(verrou.v) > 0 && verrou.off, 'au 5e : « Trop d’essais. Réessaie dans 0:30… », « Valider » éteint', JSON.stringify({ e: erreurs[4], verrou }));
+    await taper(pg, '#vrm-cx-code', CODE_BON);
+    await pg.keyboard.press('Enter'); await pg.waitForTimeout(500);
+    const r6 = await f.envoyer({ from: 'vrm-badge', action: 'authCodeVerif', email: 'julien@exemple.fr', code: CODE_BON }, { id: 'x', tab: { id: 7, url: URL_VINTED }, url: URL_VINTED });
+    dit(f.gt.j.verify.length === 5 && !f.store.vrmSession && r6 && r6.verrou === true, 'pendant le verrou : AUCUN code ne part (ni de la carte, ni d’un message direct au fond), rien rangé', JSON.stringify({ verify: f.gt.j.verify.length, r6 }));
+    const cv = f.store.vrmCodeVerrou || {};
+    dit(!!cv['julien@exemple.fr'] && Number(cv['julien@exemple.fr'].jusqua) > Date.now() && !JSON.stringify(cv).includes(CODE_BON) && !JSON.stringify(cv).includes('111111'), 'le verrou est rangé par adresse (survit à iOS), sans aucun code', JSON.stringify(cv));
+    await o.ctx.close();
+    o = await onglet(nav, f); await allerVinted(o); pg = o.pg;
+    await pg.tap('#vrm-badge'); await pg.waitForTimeout(900);
+    l = await lire(pg);
+    const v2 = await pg.evaluate(() => { const fm = window.__racine.querySelector('form[data-connexion-carte]'); return fm ? fm.getAttribute('data-code-verrou') : null; });
+    dit(l.mode === 'saisie' && Number(v2) > 0 && /Trop d’essais/.test(l.erreur), 'page rechargée : la carte reprend aux cases ET au compte à rebours', JSON.stringify({ mode: l.mode, v2, e: l.erreur }));
+    await pg.screenshot({ path: path.join(SORTIE, 'carte-orion-verrou.png') });
     await o.ctx.close();
   });
 

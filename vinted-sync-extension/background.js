@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.732.0';
+const CODE_VERSION = '5.733.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -779,6 +779,57 @@ const CODE_RENVOI_MS = 60000;
 const CODE_REPRISE_MS = 15 * 60000;         // la carte reprend la saisie pendant 15 min
 const CODE_VIE_MS = 60 * 60000;             // durée de vie d'un code chez Supabase (par défaut 1 h)
 const MAIL_FORME = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// ══ 5.733 (20 déc., `orioncode`) — LE VERROU DU CODE, PAR COMPTE (adresse e-mail) <code-verrou-ext> ═══════════════════
+// Julien (20 déc., codes-anti-robot) : « empêche le spamming dans l'endroit où on remplit le code ». La MÊME règle que
+// l'app (src/auth/verrouCode.js, branche claude/codes-anti-robot-20dec) : 5 codes faux de suite ⇒ le champ se verrouille
+// 30 s, puis 1 min, 2 min, 5 min, 15 min ; un « trop de demandes » (429) de Supabase verrouille aussi (60 s au moins) ;
+// un code juste efface tout, une heure sans faute aussi ; un NOUVEAU code rouvre le champ (le niveau reste).
+// Pendant le verrou, AUCUN code ne part chez Supabase. Rangé par adresse dans `chrome.storage.local` (`vrmCodeVerrou`) :
+// il survit à iOS qui recharge la page ou gèle le fond. Stockage illisible ⇒ la règle tient en mémoire (comme l'app).
+// ⚠️ Du confort, pas la barrière : la barrière est chez Supabase (longueur, durée de vie, limite par IP, anti-robot à l'envoi).
+// </code-verrou-ext>
+const CODE_VERROU = 'vrmCodeVerrou';
+const CV_ESSAIS = 5, CV_PALIERS_S = [30, 60, 120, 300, 900], CV_TROP_S = 60, CV_OUBLI_MS = 60 * 60000;
+const _cvMemoire = {};
+let _cvChaine = Promise.resolve();
+const cvCle = (m) => String(m == null ? '' : m).trim().toLowerCase().slice(0, 200) || '-';
+function cvLire(tout, cle, t) {
+  const e = tout[cvCle(cle)];
+  const r = e && typeof e === 'object' ? { n: Number(e.n) || 0, niveau: Number(e.niveau) || 0, jusqua: Number(e.jusqua) || 0, at: Number(e.at) || 0 } : { n: 0, niveau: 0, jusqua: 0, at: 0 };
+  if (r.jusqua <= t && t - r.at > CV_OUBLI_MS) return { n: 0, niveau: 0, jusqua: 0, at: 0 };
+  return r;
+}
+function cvEtatDe(e, t) { const reste = e.jusqua > t ? Math.ceil((e.jusqua - t) / 1000) : 0; return { verrouille: reste > 0, reste, restants: Math.max(0, CV_ESSAIS - e.n), niveau: e.niveau }; }
+// Lire-modifier-écrire, un à la fois. `fn(e, t)` rend l'entrée à ranger (null = effacer) ou undefined (rien à écrire).
+function cvMaj(mail, fn) {
+  const run = _cvChaine.then(async () => {
+    const t = Date.now();
+    let tout = null; try { const o = (await chrome.storage.local.get(CODE_VERROU))[CODE_VERROU]; tout = o && typeof o === 'object' ? o : {}; } catch (_) { tout = null; }
+    const src = tout || _cvMemoire;
+    const e = cvLire(src, mail, t);
+    const n = fn ? fn(e, t) : undefined;
+    if (n !== undefined) {
+      const k = cvCle(mail);
+      if (n === null) delete src[k]; else src[k] = n;
+      if (tout) { try { await chrome.storage.local.set({ [CODE_VERROU]: tout }); } catch (_) { if (n === null) delete _cvMemoire[k]; else _cvMemoire[k] = n; } }
+    }
+    return cvEtatDe(n || (n === null ? { n: 0, niveau: 0, jusqua: 0 } : e), t);
+  });
+  _cvChaine = run.then(() => {}, () => {});
+  return run;
+}
+const cvEtat = (mail) => cvMaj(mail, null);
+const cvEchec = (mail) => cvMaj(mail, (e, t) => {
+  if (e.jusqua > t) return undefined;                               // déjà verrouillé : rien ne compte en plus
+  const x = Object.assign({}, e, { n: e.n + 1, at: t });
+  if (x.n >= CV_ESSAIS) { x.jusqua = t + CV_PALIERS_S[Math.min(x.niveau, CV_PALIERS_S.length - 1)] * 1000; x.niveau += 1; x.n = 0; }
+  return x;
+});
+const cvTrop = (mail, secondes) => cvMaj(mail, (e, t) => Object.assign({}, e, { jusqua: Math.max(e.jusqua, t + Math.max(CV_TROP_S, Math.min(3600, Number(secondes) || 0)) * 1000), at: t, n: 0 }));
+const cvReussite = (mail) => cvMaj(mail, () => null);
+const cvNouveauCode = (mail) => cvMaj(mail, (e, t) => (!e.niveau && !e.n && !e.jusqua ? undefined : Object.assign({}, e, { n: 0, jusqua: 0, at: t })));
+const cvDuree = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const cvRefus = (v) => ({ ok: false, verrou: true, reste: v.reste, error: `Trop d’essais. Réessaie dans ${cvDuree(v.reste)}, ou demande un nouveau code.` });
 async function lireEnvoiCode() {
   try { const c = (await chrome.storage.local.get(CODE_STORE))[CODE_STORE]; return c && typeof c.email === 'string' && Number(c.at) > 0 ? c : null; } catch (_) { return null; }
 }
@@ -821,6 +872,7 @@ async function authCodeDemande(email, captcha, creer) {
   }
   const at = Date.now();
   try { await chrome.storage.local.set({ [CODE_STORE]: { email: mail, at } }); } catch (_) {}
+  await cvNouveauCode(mail).catch(() => null);   // 5.733 : un nouveau code rouvre le champ (le niveau du verrou reste)
   Promise.resolve().then(() => noterDiag('code_demande')).catch(() => {});
   return { ok: true, email: mail, at, creer: creer === true, renvoiDans: Math.ceil(CODE_RENVOI_MS / 1000) };
 }
@@ -828,7 +880,9 @@ async function authCodeVerif(email, code) {
   const mail = String(email || '').trim().toLowerCase();
   const c = String(code || '').replace(/\s+/g, '');
   if (!MAIL_FORME.test(mail)) return { ok: false, error: 'Redonne l’e-mail de ton compte VRM, puis demande un code.' };
-  if (!/^\d{6,10}$/.test(c)) return { ok: false, error: 'Tape les 6 chiffres du code reçu par e-mail.' };
+  if (!/^\d{6,10}$/.test(c)) return { ok: false, error: 'Tape le code reçu par e-mail (6 à 10 chiffres).' };
+  // 5.733 (`orioncode`) : champ verrouillé pour CETTE adresse ⇒ rien ne part chez Supabase.
+  { const v0 = await cvEtat(mail); if (v0.verrouille) return cvRefus(v0); }
   const envoi = await lireEnvoiCode();
   let res = null, j = null, brut = '';
   try {
@@ -844,25 +898,30 @@ async function authCodeVerif(email, code) {
   if (!res.ok || !j || typeof j.access_token !== 'string' || typeof j.refresh_token !== 'string') {
     const quoi = String((j && (j.error_code || j.code || '')) || '');
     const texte = String((j && (j.msg || j.error_description || j.message || j.error)) || brut || '');
-    if (res.status === 429 || /rate.?limit|too many/i.test(quoi + ' ' + texte)) return { ok: false, error: 'Trop d’essais : attends quelques minutes, puis demande un nouveau code.' };
+    if (res.status === 429 || /rate.?limit|too many/i.test(quoi + ' ' + texte)) return cvRefus(await cvTrop(mail, secondesDuMessage(texte)));
     if (estRefusCaptcha(j, brut)) return { ok: false, captcha: true, error: MSG_MDP_CAPTCHA };
     // GoTrue ne distingue pas « faux » et « expiré » (`otp_expired` pour les deux) :
     // on ne connaît que l'âge de NOTRE envoi.
     const vieux = envoi && envoi.email === mail && Date.now() - Number(envoi.at) > CODE_VIE_MS;
     if (vieux) return { ok: false, expire: true, error: 'Ce code a expiré : demande un nouveau code.' };
     if (res.ok || /otp_expired|invalid|expired/i.test(quoi + ' ' + texte) || res.status === 403 || res.status === 400) {
-      return { ok: false, faux: true, error: 'Ce code n’est pas le bon (ou il a expiré). Vérifie les chiffres du DERNIER e-mail reçu, ou demande un nouveau code.' };
+      // 5.733 : un code faux compte (5 de suite ⇒ verrou) ; les 2 derniers essais sont dits.
+      const v = await cvEchec(mail);
+      if (v.verrouille) return cvRefus(v);
+      return { ok: false, faux: true, restants: v.restants, error: 'Ce code n’est pas le bon (ou il a expiré). Vérifie les chiffres du DERNIER e-mail reçu, ou demande un nouveau code.' + (v.restants <= 2 ? ` Encore ${v.restants} essai${v.restants > 1 ? 's' : ''} avant une pause.` : '') };
     }
     return { ok: false, error: `VRM n’a pas validé le code (erreur ${res.status}). Réessaie.` };
   }
   try { await chrome.storage.local.remove(CODE_STORE); } catch (_) {}
+  await cvReussite(mail).catch(() => null);   // 5.733 : un code juste efface le verrou
   Promise.resolve().then(() => noterDiag('session_code')).catch(() => {});
   return adopterSessionAuth(j, mail, 'code');
 }
 async function authCodeEtat() {
   const e = await lireEnvoiCode();
   if (!e || Date.now() < Number(e.at) || Date.now() - Number(e.at) > CODE_REPRISE_MS) return { ok: true, enCours: false };
-  return { ok: true, enCours: true, email: e.email, at: Number(e.at), renvoiDans: Math.max(0, Math.ceil((CODE_RENVOI_MS - (Date.now() - Number(e.at))) / 1000)) };
+  const v = await cvEtat(e.email).catch(() => null);   // 5.733 : la carte rechargée reprend le compte à rebours du verrou
+  return { ok: true, enCours: true, email: e.email, at: Number(e.at), renvoiDans: Math.max(0, Math.ceil((CODE_RENVOI_MS - (Date.now() - Number(e.at))) / 1000)), ...(v && v.verrouille ? { verrouReste: v.reste } : {}) };
 }
 
 // État de la session, pour l'afficher SANS mentir : connecté ou non, sous quelle
