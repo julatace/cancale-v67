@@ -155,7 +155,8 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
     if (c && !c.compte && !c.code && !c.qr && aides && typeof aides.details === 'function') { let f = null; try { f = aides.details(c.x); } catch (_) { f = null; } if (f) { f(); return; } }
     setGuichet({ p: c.p, depart: c.cle });
   };
-  const toucher = (t) => (t.colis || (t.ligne && onOuvrir) ? () => { if (t.colis) ouvrirGuichet(t.colis); else onOuvrir(t.ligne); } : null);
+  // (20 déc.) Un achat hors plateforme (tuile publiée par Comptabilité) s'ouvre dans SA feuille de modification (`t.ouvrir`).
+  const toucher = (t) => (typeof t.ouvrir === 'function' && !t.colis && !t.ligne ? t.ouvrir : t.colis || (t.ligne && onOuvrir) ? () => { if (t.colis) ouvrirGuichet(t.colis); else onOuvrir(t.ligne); } : null);
   const nomPoint = (p) => p.nom || tr('av.pointRelais');
 
   const feuilleGuichet = guichet && aides ? (() => { const d = colisDesCartes(guichet.p); const nomT = ((guichet.p.transporteurs || [])[0] && aides.nomTransporteur) ? aides.nomTransporteur(guichet.p.transporteurs[0]) : '';

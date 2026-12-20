@@ -65,6 +65,18 @@ export const MARQUES = Object.freeze({
       { trait: 2.3, d: 'M22.2 7.75A6.4 6.4 0 1 0 22.2 16.25' },
     ]),
   }),
+  // (20 déc., Julien : « essaye de mettre le logo Kops ») Kops : un outil de comptes d'achat, pas un site de vente. Simple Icons n'a
+  // pas de Kops et rien n'est téléchargé : monogramme DESSINÉ pour VRM — un carré plein aux coins ronds, un « K » évidé dedans (le
+  // tracé du K tourne à l'envers du carré : il le perce, sans `fill-rule`). Plein, il ne se confond ni avec le carré au trait de
+  // Leboncoin ni avec le V de Vinted. Ce n'est pas le logo officiel.
+  kops: Object.freeze({
+    nom: 'Kops',
+    vb: [2, 2, 20, 20],
+    echelle: 0.86,
+    elements: Object.freeze([
+      { plein: true, d: 'M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zM7.7 6.5v11h2.4v-4.7l3.4 4.7h2.9l-4.4-5.9 4.2-5.1h-2.9l-3.2 4.1V6.5z' },
+    ]),
+  }),
 });
 
 export const IDS_MARQUES = Object.freeze(Object.keys(MARQUES));

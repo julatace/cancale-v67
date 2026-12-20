@@ -377,7 +377,8 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
   // (17 nov., nouveau design) Le plein d'Achats « Ajouter un achat » (quand rien n'attend au relais) ouvre CETTE saisie :
   // la section se déplie, le formulaire s'ouvre, on y descend. Le même geste que son bouton ; rien n'est écrit sans « Ajouter ».
   useEffect(() => {
-    const f = () => { if (!ouvert && onBasculer) onBasculer(true); ouvrirAjout(); setTimeout(() => { try { ajoutRef.current && ajoutRef.current.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 120); };
+    try { if (window.__vrmAhpOuvrir && Date.now() - window.__vrmAhpOuvrir < 5000) { window.__vrmAhpOuvrir = 0; setTimeout(() => ouvrirAjout(), 0); } } catch (_) {}
+    const f = () => { try { window.__vrmAhpOuvrir = 0; } catch (_) {} if (!ouvert && onBasculer) onBasculer(true); ouvrirAjout(); setTimeout(() => { try { ajoutRef.current && ajoutRef.current.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 120); };
     window.addEventListener('vrm:v2-ajouter-achat', f);
     return () => window.removeEventListener('vrm:v2-ajouter-achat', f);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -420,6 +421,11 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
     setTimeout(() => { try { const f = document.querySelector('[data-achat-hors-form]'); if (f) f.scrollIntoView({ block: 'center' }); } catch (_) {} }, 120);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // (20 déc.) Toucher un achat hors plateforme dans la liste d'Achats : CET achat (par SON id) s'ouvre en modification.
+  useEffect(() => {
+    const f = (e) => { const id = String((e && e.detail) || ''); const b = liste.find((x) => x && String(x.id) === id); if (!b) return; DEMANDE_OUVRIR_ACHAT.id = null; if (!ouvert && onBasculer) onBasculer(true); ouvrirEdition(b); };
+    window.addEventListener('vrm:ahp-ouvrir', f); return () => window.removeEventListener('vrm:ahp-ouvrir', f);
+  });
   const choisirTicket = async (ev) => {
     const f = ev.target.files && ev.target.files[0];
     ev.target.value = '';
@@ -564,14 +570,52 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
         <Bouton variante="secondaire" data-achat-hors-ajouter onClick={ouvrirAjout} aria-label={tr('achats.ajouterAchatHors')} style={{ flexShrink: 0, minHeight: 44 }}>{tr('journee.ajouter')}</Bouton>
       </div>
       {form && (
-        <div style={{ borderTop: `1px solid ${C.border}`, background: C.bg }}><div data-achat-hors-form ref={ajoutRef} style={{ scrollMarginTop: 96, padding: '14px 14px 16px', display: 'flex', flexDirection: 'column', gap: 13, maxWidth: 640 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 32 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{editId ? tr('achats.modifierAchat') : tr('achats.nouvelAchat')}</div>
-            {!editId && importer ? <Bouton variante="discret" data-achat-hors-importer="" onClick={() => setImportOuvert(true)} style={{ flexShrink: 0, padding: '0 4px', minHeight: 44 }}>{tr('achats.importerTableur')}</Bouton> : null}
-          </div>
+        // (20 déc., Julien : « Achat hors plateforme… pas clair, pas exceptionnel, on peut passer à côté ») UNE FEUILLE, des ÉTAPES :
+        // photo · ce que c'est · prix payé (tapé par lui, §2.5) · date · où · reçu (facultatif). Une phrase dit pourquoi (le bénéfice
+        // se calcule sur ce prix). Ouverte par « Ajouter un achat hors plateforme » de la tête d'Achats (`vrm:v2-ajouter-achat`). Un lot
+        // reste UN achat (jamais divisé : src/GrosLot.jsx répartit son coût sur ses fiches, rien de plus).
+        <SheetShell onClose={fermer} titre={editId ? tr('achats.modifierAchat') : tr('ahp.feuille.titre')} maxWidth={560} data-achat-hors-feuille={editId ? 'modifier' : 'ajouter'}>
+        <div data-achat-hors-form ref={ajoutRef} style={{ padding: '4px 16px 16px', display: 'flex', flexDirection: 'column', gap: 13 }}>
+          <p data-achat-hors-pourquoi="" style={{ margin: 0, fontSize: 14, lineHeight: 1.4, color: C.muted }}>{tr('ahp.pourquoi')}</p>
+          {!editId && importer ? <Bouton variante="discret" data-achat-hors-importer="" onClick={() => setImportOuvert(true)} style={{ alignSelf: 'flex-start', padding: '0 4px', minHeight: 44 }}>{tr('achats.importerTableur')}</Bouton> : null}
           {/* (11 nov., lot gros-lot) Un article · Un lot de N articles (même formulaire, une saisie). */}
           {!editId && lot ? <SegmenteBase label={tr('groslot.type')} plein value={form.mode} onChange={(v) => { setErreur(''); setErreursNum(null); setForm(d => ({ ...d, mode: v })); }}
             options={[{ v: 'article', l: tr('groslot.unArticle'), data: { 'data-achat-mode': 'article' } }, { v: 'lot', l: tr('groslot.unLot'), data: { 'data-achat-mode': 'lot' } }]} /> : null}
+          {!enLot && <h3 className="vrm-ahp-etape" data-achat-hors-etape="1" style={{ margin: '6px 0 -4px', fontSize: 13, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 22, height: 22, borderRadius: 11, background: C.card2 || C.border, fontSize: 12 }}>1</span>{tr('ahp.e.photo')}</h3>}
+          {/* 1. La photo d'abord : une grande tuile, un toucher (appareil photo ou galerie). */}
+          {!enLot && <button type="button" className="vrm-ahp-photo" data-achat-hors-photo data-achat-hors-photo-pleine={photoForm ? '1' : '0'} onClick={() => fichierRef.current && fichierRef.current.click()} aria-label={photoForm ? tr('achats.changerPhotoArticle') : tr('achats.photoArticleAjouter')} style={{ borderColor: C.border, background: C.card, color: C.text }}>
+            {photoForm ? <img data-achat-hors-apercu src={photoForm} alt="" /> : <span className="vrm-ahp-photo-vide"><Icon name="camera" size={28} /><span>{tr('achats.photoArticle')}</span></span>}
+            {photoForm ? <span className="vrm-ahp-photo-changer">{tr('achats.changer')}</span> : null}
+          </button>}
+          {!enLot && form.photo && <Bouton variante="discret" onClick={() => setForm(d => ({ ...d, photo: null }))} style={{ alignSelf: 'flex-start', minHeight: 44 }}>{tr('achats.retirerPhoto')}</Bouton>}
+          <input data-achat-hors-fichier ref={fichierRef} type="file" accept="image/*" onChange={choisirPhoto} style={{ display: 'none' }} />
+          <h3 className="vrm-ahp-etape" data-achat-hors-etape="2" style={{ margin: '6px 0 -4px', fontSize: 13, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 22, height: 22, borderRadius: 11, background: C.card2 || C.border, fontSize: 12 }}>{enLot ? 1 : 2}</span>{tr('ahp.e.quoi')}</h3>
+          {/* 2. Ce que c'est. */}
+          {champ(enLot ? tr('groslot.nomLot') : tr('ahp.c.titre'), <input data-champ="titre" value={form.title} onChange={e => { setErreur(""); setForm(d => ({ ...d, title: e.target.value })); }} placeholder={exemplesActuels().achat} enterKeyHint="next" autoComplete="off" style={inp} />)}
+          {!editId && !enLot && <DejaEnStock r={dejaStock} C={C} Photo={PhotoVinted} />}
+          {/* (10 nov., lot AV) Ce que tu as revendu ce modèle : le passé, jamais un conseil (src/reventeModele.js). */}
+          {!enLot && titreForm.trim().length >= 3 && <ReventeModele C={C} cible={{ titre: titreForm }} lireReleve={lireReleveVentes} lireExtras={lireExtrasRepartition} dateEnLigne={dateMiseEnLigneMs} />}
+          <h3 className="vrm-ahp-etape" data-achat-hors-etape="3" style={{ margin: '6px 0 -4px', fontSize: 13, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 22, height: 22, borderRadius: 11, background: C.card2 || C.border, fontSize: 12 }}>{enLot ? 2 : 3}</span>{tr('ahp.e.prix')}</h3>
+          {/* 3. Le prix payé, en grand : c'est LUI qui le tape (§2.5). */}
+          {champ(prixEncoreLu(form) ? <span data-prix-lu-note="" style={{ color: C.warn }}>{tr('achats.luTicketVerifie')}</span> : (enLot ? tr('groslot.prixTotal') : tr('ahp.c.prix')), <div className="vrm-ahp-prix" style={{ position: 'relative' }}><input data-champ="prix" data-prix-lu={prixEncoreLu(form) ? '1' : undefined} aria-label={tr('achats.prixPaye')} readOnly={!!(editId && (liste.find(x => x.id === editId) || {}).lot)} value={form.price} onChange={e => { setErreur(""); setForm(d => ({ ...d, price: e.target.value })); }} inputMode="decimal" enterKeyHint="next" placeholder="0,00" autoComplete="off" style={{ ...inp, height: 58, fontSize: 28, fontWeight: 700, paddingRight: 40, fontVariantNumeric: 'tabular-nums', ...(prixEncoreLu(form) ? { borderColor: C.warn, boxShadow: `0 0 0 3px ${C.warnSoft || 'transparent'}`, background: C.warnSoft || C.card } : null) }} /><span aria-hidden="true" style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', color: C.muted, fontSize: 20, fontWeight: 600, pointerEvents: 'none' }}>€</span></div>)}
+          {enLot ? <BlocGrosLot lot={form.lot} setLot={(f) => { setErreursNum(null); setForm(d => d && ({ ...d, lot: typeof f === 'function' ? f(d.lot) : f })); }} totalTexte={form.price} C={C} Icon={Icon} Bouton={Bouton}
+            moiMeme={!!lot.moiMeme} apercuNumeros={lot.apercu} apercuCases={lot.cases} compresser={compressImage} clavier={clavierNum()} cleNum={lot.cleNum} erreursNum={erreursNum} /> : null}
+          <h3 className="vrm-ahp-etape" data-achat-hors-etape="4" style={{ margin: '6px 0 -4px', fontSize: 13, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 22, height: 22, borderRadius: 11, background: C.card2 || C.border, fontSize: 12 }}>{enLot ? 3 : 4}</span>{tr('ahp.e.date')}</h3>
+          {/* 5. La date (aujourd'hui par défaut). */}
+          {champ(champEncoreLu(form, 'date') ? tr('ahp.c.dateLue') : tr('ahp.c.date'), <input data-champ="date" data-champ-lu={champEncoreLu(form, 'date') ? '1' : undefined} type="date" value={form.date} onChange={e => setForm(d => ({ ...d, date: e.target.value }))} style={inp} />)}
+          <h3 className="vrm-ahp-etape" data-achat-hors-etape="5" style={{ margin: '6px 0 -4px', fontSize: 13, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 22, height: 22, borderRadius: 11, background: C.card2 || C.border, fontSize: 12 }}>{enLot ? 4 : 5}</span>{tr('ahp.e.ou')}</h3>
+          {/* 4. Où : ses derniers lieux d'abord, puis la liste courte ; un champ libre. */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+            {champ(champEncoreLu(form, 'source') ? tr('ahp.c.ouLu') : tr('ahp.c.ou'), <input data-champ="lieu" data-champ-lu={champEncoreLu(form, 'source') ? '1' : undefined} value={form.source} onChange={e => setForm(d => ({ ...d, source: e.target.value }))} placeholder={tr('achats.brocanteVideGrenier')} autoComplete="off" style={inp} />)}
+            <div className="vrm-rangee vrm-ahp-lieux" data-achat-hors-lieux={lieux.filter((x) => x.recent).length} style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
+              {lieux.map(({ l: s, recent }) => {
+                const actif = form.source.trim().toLowerCase() === s.toLowerCase();
+                return <button key={s} type="button" className="vrm-ahp-puce" data-source={s} data-source-recent={recent ? '1' : undefined} onClick={() => setForm(d => ({ ...d, source: s }))} aria-pressed={actif}
+                  style={{ flexShrink: 0, minHeight: 44, padding: '0 15px', borderRadius: 999, border: `1px solid ${actif ? C.text : C.border}`, background: actif ? C.text : C.card, color: actif ? C.card : C.text, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>{recent ? <Icon name="clock" size={14} /> : null}{s}</button>;
+              })}
+            </div>
+          </div>
+          <h3 className="vrm-ahp-etape" data-achat-hors-etape="6" style={{ margin: '6px 0 -4px', fontSize: 13, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 22, height: 22, borderRadius: 11, background: C.card2 || C.border, fontSize: 12 }}>{enLot ? 5 : 6}</span>{tr('ahp.e.recu')}</h3>
           {/* 0. (11 nov., lot achat-photo) Le TICKET en photo : il propose prix, date et lieu. */}
           {!editId && (() => {
             const t = form.ticket;
@@ -610,44 +654,6 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
               </div>
             );
           })()}
-          {/* 1. La photo d'abord : une grande tuile, un toucher (appareil photo ou galerie). */}
-          {!enLot && <button type="button" className="vrm-ahp-photo" data-achat-hors-photo data-achat-hors-photo-pleine={photoForm ? '1' : '0'} onClick={() => fichierRef.current && fichierRef.current.click()} aria-label={photoForm ? tr('achats.changerPhotoArticle') : tr('achats.photoArticleAjouter')} style={{ borderColor: C.border, background: C.card, color: C.text }}>
-            {photoForm ? <img data-achat-hors-apercu src={photoForm} alt="" /> : <span className="vrm-ahp-photo-vide"><Icon name="camera" size={28} /><span>{tr('achats.photoArticle')}</span></span>}
-            {photoForm ? <span className="vrm-ahp-photo-changer">{tr('achats.changer')}</span> : null}
-          </button>}
-          {!enLot && form.photo && <Bouton variante="discret" onClick={() => setForm(d => ({ ...d, photo: null }))} style={{ alignSelf: 'flex-start', minHeight: 44 }}>{tr('achats.retirerPhoto')}</Bouton>}
-          <input data-achat-hors-fichier ref={fichierRef} type="file" accept="image/*" onChange={choisirPhoto} style={{ display: 'none' }} />
-          {/* 2. Ce que c'est. */}
-          {champ(enLot ? tr('groslot.nomLot') : 'Ce que tu as acheté', <input data-champ="titre" value={form.title} onChange={e => { setErreur(""); setForm(d => ({ ...d, title: e.target.value })); }} placeholder={exemplesActuels().achat} enterKeyHint="next" autoComplete="off" style={inp} />)}
-          {!editId && !enLot && <DejaEnStock r={dejaStock} C={C} Photo={PhotoVinted} />}
-          {/* (10 nov., lot AV) Ce que tu as revendu ce modèle : le passé, jamais un conseil (src/reventeModele.js). */}
-          {!enLot && titreForm.trim().length >= 3 && <ReventeModele C={C} cible={{ titre: titreForm }} lireReleve={lireReleveVentes} lireExtras={lireExtrasRepartition} dateEnLigne={dateMiseEnLigneMs} />}
-          {/* 3. Le prix payé, en grand : c'est LUI qui le tape (§2.5). */}
-          {champ(prixEncoreLu(form) ? <span data-prix-lu-note="" style={{ color: C.warn }}>{tr('achats.luTicketVerifie')}</span> : (enLot ? tr('groslot.prixTotal') : 'Prix payé'), <div className="vrm-ahp-prix" style={{ position: 'relative' }}><input data-champ="prix" data-prix-lu={prixEncoreLu(form) ? '1' : undefined} aria-label={tr('achats.prixPaye')} readOnly={!!(editId && (liste.find(x => x.id === editId) || {}).lot)} value={form.price} onChange={e => { setErreur(""); setForm(d => ({ ...d, price: e.target.value })); }} inputMode="decimal" enterKeyHint="next" placeholder="0,00" autoComplete="off" style={{ ...inp, height: 58, fontSize: 28, fontWeight: 700, paddingRight: 40, fontVariantNumeric: 'tabular-nums', ...(prixEncoreLu(form) ? { borderColor: C.warn, boxShadow: `0 0 0 3px ${C.warnSoft || 'transparent'}`, background: C.warnSoft || C.card } : null) }} /><span aria-hidden="true" style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', color: C.muted, fontSize: 20, fontWeight: 600, pointerEvents: 'none' }}>€</span></div>)}
-          {enLot ? <BlocGrosLot lot={form.lot} setLot={(f) => { setErreursNum(null); setForm(d => d && ({ ...d, lot: typeof f === 'function' ? f(d.lot) : f })); }} totalTexte={form.price} C={C} Icon={Icon} Bouton={Bouton}
-            moiMeme={!!lot.moiMeme} apercuNumeros={lot.apercu} apercuCases={lot.cases} compresser={compressImage} clavier={clavierNum()} cleNum={lot.cleNum} erreursNum={erreursNum} /> : null}
-          {/* 4. Où : ses derniers lieux d'abord, puis la liste courte ; un champ libre. */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-            {champ(champEncoreLu(form, 'source') ? 'Où · lu sur le ticket' : 'Où', <input data-champ="lieu" data-champ-lu={champEncoreLu(form, 'source') ? '1' : undefined} value={form.source} onChange={e => setForm(d => ({ ...d, source: e.target.value }))} placeholder={tr('achats.brocanteVideGrenier')} autoComplete="off" style={inp} />)}
-            <div className="vrm-rangee vrm-ahp-lieux" data-achat-hors-lieux={lieux.filter((x) => x.recent).length} style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
-              {lieux.map(({ l: s, recent }) => {
-                const actif = form.source.trim().toLowerCase() === s.toLowerCase();
-                return <button key={s} type="button" className="vrm-ahp-puce" data-source={s} data-source-recent={recent ? '1' : undefined} onClick={() => setForm(d => ({ ...d, source: s }))} aria-pressed={actif}
-                  style={{ flexShrink: 0, minHeight: 44, padding: '0 15px', borderRadius: 999, border: `1px solid ${actif ? C.text : C.border}`, background: actif ? C.text : C.card, color: actif ? C.card : C.text, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>{recent ? <Icon name="clock" size={14} /> : null}{s}</button>;
-              })}
-            </div>
-          </div>
-          {/* 5. La date (aujourd'hui par défaut). */}
-          {champ(champEncoreLu(form, 'date') ? 'Date · lue sur le ticket' : 'Date', <input data-champ="date" data-champ-lu={champEncoreLu(form, 'date') ? '1' : undefined} type="date" value={form.date} onChange={e => setForm(d => ({ ...d, date: e.target.value }))} style={inp} />)}
-          {/* (11 nov., lot livre-registre) « Payé en » : facultatif, jamais deviné ; le registre des achats l'écrit. */}
-          <ChoixPaiement C={C} value={form.paiement} onChange={(m) => setForm(d => ({ ...d, paiement: m }))} />
-          {/* 6. Le N° de rangement : le prochain libre PROPOSÉ, posé par SON toucher seulement. */}
-          {!enLot && <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-            {champ(tr('achats.rangementFacultatif'), <input data-champ="numero" value={form.numero} onChange={e => setForm(d => ({ ...d, numero: e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 9) }))} inputMode={clavierNum()} placeholder="—" style={inp} />)}
-            {numPropose && form.numero !== numPropose ? <Bouton variante="secondaire" data-achat-hors-num-propose={numPropose} onClick={() => setForm(d => ({ ...d, numero: numPropose }))} style={{ alignSelf: 'flex-start', minHeight: 44 }}>{tr('achats.prendre', { numPropose: String(numPropose) })}</Bouton> : null}
-          </div>}
-          {/* (10 nov., lot BH) La référence de l'achat : c'est ELLE (jamais le nom ni le prix) qui dit qu'un achat est saisi deux fois. */}
-          {champ(tr('achats.commandeFactureFacultatif'), <input data-champ="ref" value={form.ref || ''} onChange={e => setForm(d => ({ ...d, ref: e.target.value }))} placeholder={tr('achats.exTransactionVinted')} autoComplete="off" spellCheck={false} maxLength={40} style={inp} />)}
           {facture ? (() => {
             const cf = editId ? cleFacture('hors', editId) : '';
             const deja = cf && facture.factures ? facture.factures[cf] : null;
@@ -664,6 +670,18 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
               </div>
             );
           })() : null}
+          <details data-achat-hors-plus="" style={{ fontSize: 13, color: C.text }}>
+            <summary style={{ cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center', color: C.muted, fontSize: 13 }}>{tr('ahp.plus')}</summary>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 13, marginTop: 4 }}>
+          {/* (11 nov., lot livre-registre) « Payé en » : facultatif, jamais deviné ; le registre des achats l'écrit. */}
+          <ChoixPaiement C={C} value={form.paiement} onChange={(m) => setForm(d => ({ ...d, paiement: m }))} />
+          {/* 6. Le N° de rangement : le prochain libre PROPOSÉ, posé par SON toucher seulement. */}
+          {!enLot && <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+            {champ(tr('achats.rangementFacultatif'), <input data-champ="numero" value={form.numero} onChange={e => setForm(d => ({ ...d, numero: e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 9) }))} inputMode={clavierNum()} placeholder="—" style={inp} />)}
+            {numPropose && form.numero !== numPropose ? <Bouton variante="secondaire" data-achat-hors-num-propose={numPropose} onClick={() => setForm(d => ({ ...d, numero: numPropose }))} style={{ alignSelf: 'flex-start', minHeight: 44 }}>{tr('achats.prendre', { numPropose: String(numPropose) })}</Bouton> : null}
+          </div>}
+          {/* (10 nov., lot BH) La référence de l'achat : c'est ELLE (jamais le nom ni le prix) qui dit qu'un achat est saisi deux fois. */}
+          {champ(tr('achats.commandeFactureFacultatif'), <input data-champ="ref" value={form.ref || ''} onChange={e => setForm(d => ({ ...d, ref: e.target.value }))} placeholder={tr('achats.exTransactionVinted')} autoComplete="off" spellCheck={false} maxLength={40} style={inp} />)}
           {!enLot && <details data-achat-hors-relier style={{ fontSize: 13, color: C.text }} >
             <summary style={{ cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center', color: C.muted, fontSize: 13 }}>{tr('achats.relierAnnonceFacultatif')}</summary>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 9, marginTop: 4 }}>
@@ -675,6 +693,8 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
               <div className="vrm-aide" style={{ fontSize: 12, color: C.muted, lineHeight: 1.45 }}>{tr('achats.avecPrixDevient')}</div>
             </div>
           </details>}
+            </div>
+          </details>
           {erreur && <div role="alert" data-achat-hors-erreur style={{ fontSize: 13, color: C.warn, lineHeight: 1.4 }}>{erreur}</div>}
           <div className="vrm-ahp-gestes" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <Bouton variante="primaire" data-achat-hors-enregistrer data-prix-a-valider={prixEncoreLu(form) ? '1' : '0'} data-lot-pret={enLot ? (repLot && repLot.ok ? '1' : '0') : undefined} disabled={envoi || (enLot && !(repLot && repLot.ok))} onClick={enregistrer}
@@ -682,7 +702,8 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
             <Bouton variante="discret" data-achat-hors-annuler onClick={fermer} style={{ width: '100%', minHeight: 44 }}>{tr('achats.annuler')}</Bouton>
           </div>
           {editId && <Bouton variante="discret" icone="trash" data-achat-hors-supprimer onClick={supprimer} style={{ alignSelf: 'flex-start' }}>{tr('achats.supprimerAchat')}</Bouton>}
-        </div></div>
+        </div>
+        </SheetShell>
       )}
       {importOuvert && importer && <ImportAchatsFeuille Feuille={SheetShell} Bouton={Bouton} existants={importer.existants} numeroDe={importer.numeroDe} etatNumero={importer.etatNumero}
         onClose={() => setImportOuvert(false)} onImporter={(w) => { importer.onImporter(w); setImportOuvert(false); fermer(); if (!ouvert) onBasculer(true); }} />}

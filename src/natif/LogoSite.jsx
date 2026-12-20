@@ -13,10 +13,12 @@ const SITES = new Set(['vinted', 'leboncoin', 'ebay', 'vestiaire']);
 export function LogoSite({ site, taille = 16, nom = '', serree = false }) {
   // (18 déc.) Kops et V-Tools (outils de comptes d'achat, choisis comme un site dans Achats) : leur initiale dans un carré arrondi,
   // monochrome comme les marques des sites (aucune marque de l'outil copiée).
-  if (site === 'kops' || site === 'vtools') {
+  // (20 déc., Julien : « essaye de mettre le logo Kops ») Kops a SA marque dessinée (src/plateformes/marques.js), comme les sites.
+  if (site === 'kops') return <MarqueSite site="kops" taille={taille} nom={nom} forme={serree ? 'serree' : 'seule'} className="n-logo-site" attrs={{ 'data-site': site }}/>;
+  if (site === 'vtools') {
     const t = Number(taille) || 16;
     return <span className="n-logo-outil" data-site={site} role={nom ? 'img' : undefined} aria-label={nom || undefined} aria-hidden={nom ? undefined : 'true'}
-      style={{ display: 'inline-grid', placeItems: 'center', width: t, height: t, borderRadius: Math.round(t * 0.28), border: '1.5px solid currentColor', fontSize: Math.round(t * 0.62), fontWeight: 700, lineHeight: 1, flex: 'none' }}>{site === 'kops' ? 'K' : 'V'}</span>;
+      style={{ display: 'inline-grid', placeItems: 'center', width: t, height: t, borderRadius: Math.round(t * 0.28), border: '1.5px solid currentColor', fontSize: Math.round(t * 0.62), fontWeight: 700, lineHeight: 1, flex: 'none' }}>V</span>;
   }
   if (!SITES.has(site)) return null;
   return <MarqueSite site={site} taille={taille} nom={nom} forme={serree ? 'serree' : 'seule'} className="n-logo-site" attrs={{ 'data-site': site }}/>;

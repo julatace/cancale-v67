@@ -235,7 +235,7 @@ import { enregistrerGaleries } from '../visionneuse.js';
 import { useVivant, estCache, useEcranGardeMontre } from '../ecransGardes.jsx';
 import { tr, tr as trTexte, trOu, localeCourante, langueCourante, monnaie } from '../i18n/index.js';   // trTexte : là où `tr` est le transporteur (suivi ajouté)
 import { verifierTitrePoint } from '../achats/pointVerifie.js';   // (19 déc.) un point vérifié avant d'être montré
-import { poserRetraitsVitrine, vueAchatsVitrine, poserVueAchats, useVitrineMontee, lireRetraitsVitrine, abonnerRetraitsVitrine } from '../achats/vitrineRetraits.js';   // (4 déc., chantier A2) la vitrine d'Achats
+import { poserRetraitsVitrine, vueAchatsVitrine, useVitrineMontee, lireRetraitsVitrine, abonnerRetraitsVitrine } from '../achats/vitrineRetraits.js';   // (4 déc., chantier A2) la vitrine d'Achats
 const ModeRelais = aLaDemandeFeuille(() => import('../ModeRelais.jsx'));   // (11 déc., demarrage-30ko) chargé au toucher « Au comptoir »
 const AchatsVitrine = aLaDemande(() => import('../natif/ecrans/AchatsVitrine.jsx'));   // chargée quand Achats l'affiche
 import { detenteursAchat, quiDetient, patchDelier, ecrituresDeplacer } from '../relierAutreAchat.js';
@@ -593,6 +593,7 @@ import { libererCasesPartis, remettreCase, resteAuStock, etatCase, partieDuStock
 import { annoncesActuelles, annoncesVcStock, classerRangees } from "../stockAnnonces.js";
 import { PasEnLigneDetail, texteCartePasEnLigne, texteNombrePasEnLigne } from "../PasEnLigne.jsx";   // (11 nov., lot pas-en-ligne)
 import { CLE_COMPTES_EXCLUS as CLE_COMPTES_EXCLUS_PEL, exclusNormes as exclusNormesPel, excluAutreDe as excluAutreDeAchats } from "../../api/_lib/comptes-exclus.js";   // (1er déc.) comptes écartés : jamais nommés
+import { publierTuilesSite } from '../achats/tuilesAchatsSites.js';   // (20 déc.) les achats hors plateforme dans la liste d'Achats
 import { DEMANDE_OUVRIR_ACHAT, candidatsPasEnLigne, jugerPasEnLigne, preuveLbcDe, ventesLibresDe, ventesAutresLibres, presentsDe as presentsPasEnLigne, seuilValide as seuilValidePasEnLigne, SEUIL_DEFAUT as SEUIL_PAS_EN_LIGNE_DEFAUT, CLE_SEUIL_PAS_EN_LIGNE } from "../pasEnLigne.js";
 // ⟦← App.jsx #93⟧
 import { ecartNonCompte } from "../vintedPro.js";   // (16 nov. au soir, lot deux-prix-compter) l’écart des ventes Pro à deux prix, dit, jamais compté
@@ -8834,6 +8835,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   //     recherche, chiffres, la liste (prix, reçus, liaison au stock), les
   //     litiges ; jamais le bloc « à retirer ».
   const modeRetraits = vueAchats === 'retraits';
+  // (20 déc., achat hors plateforme guidé) Au téléphone, la saisie vit dans la feuille « Achats hors plateforme » (pas montée tant
+  // qu'elle est fermée) : « Ajouter un achat hors plateforme » l'ouvre, et la saisie s'ouvre à son montage (`__vrmAhpOuvrir`, 5 s).
+  useEffect(() => { const f = () => { if (!(vitrineAchats && !modeRetraits && !ordiAchats)) return; try { window.__vrmAhpOuvrir = Date.now(); } catch (_) {} setAchatsSecV3('hors'); }; window.addEventListener('vrm:v2-ajouter-achat', f); return () => window.removeEventListener('vrm:v2-ajouter-achat', f); }, [vitrineAchats, modeRetraits, ordiAchats]);
   // (25 nov., achats-retours-design) Julien, iPhone : « ✓ » et « ⋯ » d'Achats flottaient SEULS sur une ligne vide sous les étapes
   // (les étapes prennent toute la largeur au téléphone depuis le 24 nov.). La tête de la tâche (App.jsx) pose une PLACE à côté de
   // ses ronds (Retrouver, Arrivée) : ils y sont rendus par portail — mêmes composants, mêmes data-*. Pas de place (design V2,
@@ -17635,6 +17639,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // rien n'est supprimé (la fiche reste dans `vinted_offvinted_buys`, « Réafficher »).
   const [horsMasques, setHorsMasques] = useStateCle(CLE_HORS_MASQUES, () => { const v = load(CLE_HORS_MASQUES, []); return Array.isArray(v) ? v.map(String) : []; });
   const offBuys = useMemo(() => horsVisibles(offBuysTous, horsMasques), [offBuysTous, horsMasques]);
+  // (20 déc., Julien : « Achat hors plateforme… beaucoup mieux accompagné ») CHAQUE achat hors plateforme entre dans la liste d'Achats
+  // comme les autres (src/achats/tuilesAchatsSites.js), avec la marque « Hors plateforme » : une tuile par ACHAT SAISI (clé = SON id),
+  // un lot reste UNE tuile (jamais divisé), le prix est celui qu'il a tapé (§2.5, rien deviné : vide ⇒ pas de prix). Toucher ⇒ SA feuille.
+  const tuilesHors = useMemo(() => (only === 'achats' ? offBuys : []).filter((b) => b && b.id != null).map((b) => {
+    const d = String(b.date || ''); const t = /^\d{4}-\d{2}-\d{2}$/.test(d) ? Date.parse(d + 'T12:00:00') : (Date.parse(d) || 0);
+    const pn = prixAchatHorsNombre(b);
+    return { cle: String(b.id), titre: String(b.title || ''), photo: '', prix: pn == null ? '' : prixCourt(pn), prixN: pn, etat: tr('ahp.marque'), cat: 'autre', etat3: 'finalises', t: t || 0, compte: '', compteCle: '',
+      ouvrir: () => { try { DEMANDE_OUVRIR_ACHAT.id = b.id; DEMANDE_OUVRIR_ACHAT.at = Date.now(); window.dispatchEvent(new CustomEvent('vrm:achats-section', { detail: 'hors' })); window.dispatchEvent(new CustomEvent('vrm:ahp-ouvrir', { detail: String(b.id) })); } catch (_) {} } };
+  }), [offBuys, only]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { publierTuilesSite('hors', 'liste', only === 'achats' ? tuilesHors : null); }, [tuilesHors, only]);
+  useEffect(() => () => publierTuilesSite('hors', 'liste', null), []);
   // (10 nov., lot BH) « ACHAT SAISI DEUX FOIS » — par IDENTITÉ seulement (n° de transaction
   // Vinted, n° de commande ou de facture tapé sur l'achat), jamais par titre, prix ou date
   // (src/achatsDoubles.js). Les achats Vinted masqués ne sont déjà plus dans `buysBase`.
@@ -28541,7 +28556,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           ? createPortal(<span className="vrm-achats-scan" data-achats-scan="tete">{vitrineAchats
             /* (8 déc., Achats v3 — Julien : « vas-y applique ça ») Les mêmes gestes, au dessin v3 : « € Calculette », « Relier ». */
             ? <><PiluleV3 icone={<IconeV3 nom="euro"/>} onClick={() => { try { window.dispatchEvent(new Event('vrm:calculette')); } catch (_) {} }} attrs={{ 'data-achats-calculette': 'tete' }}>{tr('achats.calculette')}</PiluleV3>
-              <PiluleV3 icone={<IconeV3 nom="lien"/>} onClick={() => ouvrirGlisser()} attrs={{ 'data-glisser-ouvrir': 'tete' }}>{tr('v3.ach.relier')}</PiluleV3></>
+              <PiluleV3 icone={<IconeV3 nom="lien"/>} onClick={() => ouvrirGlisser()} attrs={{ 'data-glisser-ouvrir': 'tete' }}>{tr('v3.ach.relier')}</PiluleV3>
+              {/* (20 déc., Julien : « Achat hors plateforme… on pourrait passer à côté ») L'entrée visible, sur la ligne du titre : elle ouvre la feuille guidée. */}
+              <PiluleV3 icone={<IconeV3 nom="plus"/>} libelle={tr('ahp.feuille.titre')} onClick={() => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }} attrs={{ 'data-achat-hors-entree': 'tete' }}>{tr('ahp.entree')}</PiluleV3></>
             : <>{boutonCalculette}{boutonGlisser}</>}</span>, slotTeteOrdi)
           : <div className="vrm-achats-scan" data-achats-scan="" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>{ordiAchats ? <>{boutonCalculette}{boutonGlisser}</> : null}</div>) : null}
         {/* (3 nov.) LA carte d'Achats parle d'ACHATS (jamais « Vendu · mois ») : Dépensé du mois (la règle de la
@@ -30011,7 +30028,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               return <><MentorRecuFiche lignes={lignesP}/><ArriveAFiche lignes={lignesP} Icon={Icon}/><AchatsVitrine mois={{ libelle: libMois, montant: montantV, auMoins: partielV, n: nPaires }} lignes={lignesP} aRelier={aRelierV} aucunAchat={!!(buys && buys.items && !buys.error && buysBase.length === 0 && !buys.items.length)}
                 onOuvrir={ouvrirA} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} Icon={Icon} ordi={!!ordiAchats}
                 onRelier={() => ouvrirGlisser()} onCalculette={() => { try { window.dispatchEvent(new Event('vrm:calculette')); } catch (_) {} }}
-                onAjouter={() => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }} onListe={() => poserVueAchats('tableau')}
+                onAjouter={() => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }}
                 onPoints={baseKO || achatsVidePur ? null : () => { try { window.dispatchEvent(new Event('vrm:points-relais-ouvrir')); } catch (_) {} }}
                 txHors={annulesRetoursD && !baseKO ? new Set(annulesRetoursD.lignes.map((l) => l.tx)) : null}
                 txRetours={baseKO ? null : new Set([...(annulesRetoursD ? annulesRetoursD.lignes.filter((l) => l.sorte === 'retour' && l.etat !== 'rembourse' /* (14 déc., Julien) remboursé ⇒ Annulés */).map((l) => String(l.tx)) : []), ...(txRetourAchat ? [...txRetourAchat].map(String) : [])])}

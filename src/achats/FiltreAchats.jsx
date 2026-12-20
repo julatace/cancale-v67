@@ -11,6 +11,7 @@ import { useFiltreSites, useFiltreComptes, BarreSitesComptes, RangeeComptes } fr
 import { ORDRE_CHOIX, sitesEffectifs, optionsComptes, comptesEffectifs, filtrerSites, cleCompteLigne } from '../filtrePlateforme.js';
 import { useNombresAchats, usePasLusAchats, useLignesComptesAchats } from './nombresAchatsSites.js';
 import { useTuilesSites } from './tuilesAchatsSites.js';
+import './achats-boutons.css';   // (20 déc.) les mêmes boutons sur toute la rangée d'Achats
 // (5 déc.) Le vendeur (sa session VRM) : donné par la coque (`poserVendeurAchats`), jamais un import d'App.jsx — la vitrine et ce
 // fichier s'empaquettent seuls dans les audits (audit-retraits-sans-photo), sans tirer toute l'app.
 let lireVendeur = () => '';
@@ -52,7 +53,8 @@ export function useChoixAchats() {
 // (14 déc., banc onglets-sites S4) Les pilules de site attendent que VINTED ait dit son nombre (lu, 0 compris, ou « pas lu ») :
 // sa liste arrive après Leboncoin et Vestiaire, et sa pilule se glissait EN TÊTE sous le doigt (on touchait Vinted en visant
 // Leboncoin). La place de la rangée reste tenue (« Comptes ») ; au plus 4 s d'attente, puis les sites lus sont montrés.
-export function FiltreAchats({ fin = null } = {}) {
+// (20 déc.) `bord` : à l'ordinateur (vitrine), la rangée part du bord de la colonne (le « Photos · Liste » qui la posait est retiré).
+export function FiltreAchats({ fin = null, bord = false } = {}) {
   const c = useChoixAchats();
   const pasLus = usePasLusAchats();
   const nombres = useNombresAchats();
@@ -60,7 +62,7 @@ export function FiltreAchats({ fin = null } = {}) {
   const [patience, finPatience] = React.useState(false);
   React.useEffect(() => { if (vintedDit) return undefined; const t = setTimeout(() => finPatience(true), 4000); return () => clearTimeout(t); }, [vintedDit]);
   const montrer = vintedDit || patience;
-  return <div className="n-fsc-colle" data-fsc-haut="" data-achats-barre="" data-achats-barre-fin={fin ? '' : undefined} data-achats-sites-attente={montrer ? undefined : ''}>
+  return <div className="n-fsc-colle" data-fsc-haut="" data-achats-barre="" data-achats-barre-fin={fin || bord ? '' : undefined} data-achats-sites-attente={montrer ? undefined : ''}>
     <BarreSitesComptes ecran="achats" total={c.total} sites={montrer ? c.optSites : []} choixSites={c.sites} onSites={c.poserSites}
       comptes={c.optComptes} choixComptes={c.comptes} onComptes={c.poserComptes}/>   {/* (8 déc. soir) « Toutes » d'abord, comme la maquette v3 et Annonces */}
     {fin}

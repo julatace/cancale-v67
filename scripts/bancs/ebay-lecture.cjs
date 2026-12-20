@@ -9,7 +9,8 @@
 //   L2  tout va bien (`lecture` sans raison) : AUCUNE carte ;
 //   L3  eBay muet depuis 2 jours : la carte « eBay ne répond plus », son toucher RELIT eBay (`relire` envoyé) ;
 //   L4  Ventes · eBay : les ventes eBay rangées se voient (la vente du jour, son titre) ;
-//   L5  Achats · eBay : « Mes favoris eBay » (WatchList), prix et devise tels quels ;
+//   L5  « Mes favoris eBay » (WatchList), prix et devise tels quels — (20 déc.) avec eBay (« Recherches et alertes eBay »), plus
+//       en bas d'Achats : Achats · eBay n'en montre AUCUN ;
 //   Q   pas de défilement de côté, la carte ≥ 44 px, aucune erreur de page.
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
@@ -171,11 +172,16 @@ async function rendu(b, { tel, sombre, nom }) {
     await o3.pg.click('[data-ebay-connexion-geste="reessayer"]').catch(() => {});
     await o3.pg.waitForTimeout(2500);
     dit(envois.filter((e) => e.action === 'relire').length > avant, `${t} L3 — son toucher RELIT eBay (\`relire\` envoyé)`, String(envois.filter((e) => e.action === 'relire').length));
-    // L5 — Achats · eBay : ses favoris.
+    // L5 — (20 déc., Julien : « mes favoris eBay tout en bas d'Achats, je sais pas pourquoi c'est là ») Achats · eBay n'en montre aucun ;
+    // ils sont sur la page eBay « Recherches et alertes eBay » (`vrm:ebay-recherches`, Paramètres → eBay).
     await aller(o3.pg, 'tab=achats&site=ebay');
-    await o3.pg.waitForSelector('[data-ebay-favori]', { timeout: 30000 }).catch(() => {});
+    await o3.pg.waitForTimeout(6000);
+    const dansAchats = await o3.pg.evaluate(() => document.querySelectorAll('[data-ebay-favoris], [data-ebay-favori]').length);
+    dit(dansAchats === 0, `${t} L5 — Achats · eBay : aucun « Mes favoris eBay »`, String(dansAchats));
+    await o3.pg.evaluate(() => window.dispatchEvent(new Event('vrm:ebay-recherches')));
+    await o3.pg.waitForSelector('[data-ebay-recherches] [data-ebay-favori]', { timeout: 30000 }).catch(() => {});
     const f = await o3.pg.evaluate(() => ({ ids: [...document.querySelectorAll('[data-ebay-favori]')].map((e) => e.getAttribute('data-ebay-favori')), txt: (document.querySelector('[data-ebay-favoris]') || {}).textContent || '' }));
-    dit(f.ids.join() === '2200000001,2200000002' && /89,90/.test(f.txt) && /GBP/.test(f.txt) && /Mes favoris eBay/.test(f.txt), `${t} L5 — Achats · eBay : « Mes favoris eBay », prix et devise tels quels (GBP jamais converti)`, JSON.stringify({ ids: f.ids, txt: f.txt.slice(0, 200) }));
+    dit(f.ids.join() === '2200000001,2200000002' && /89,90/.test(f.txt) && /GBP/.test(f.txt) && /Mes favoris eBay/.test(f.txt), `${t} L5 — eBay (Recherches et alertes) : « Mes favoris eBay », prix et devise tels quels (GBP jamais converti)`, JSON.stringify({ ids: f.ids, txt: f.txt.slice(0, 200) }));
     await o3.pg.locator('[data-ebay-favoris]').first().scrollIntoViewIfNeeded().catch(() => {});
     await shot(o3.pg, `${nom}-achats-favoris`);
     const sw = await o3.pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);

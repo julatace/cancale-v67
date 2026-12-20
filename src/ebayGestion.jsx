@@ -509,7 +509,8 @@ export function EbayAchats({compte='principal',headers,theme:C,sansTitre=false})
     <div className="vrm-buy-price" style={{color:C.text}}>{a.prix && Number.isFinite(Number(a.prix))?euros({value:Number(a.prix).toFixed(2),currency:a.devise || 'EUR'}):''}</div>
     <div className="vrm-buy-act"><a className="vrm-buy-quick" href={`https://www.ebay.fr/itm/${encodeURIComponent(a.itemId)}`} target="_blank" rel="noreferrer" title={tr('ebt.diag.voir')} aria-label={tr('ebt.diag.voir')} style={{color:C.muted,fontSize:13,fontWeight:600,textDecoration:'none'}}>↗</a></div>
    </div>;})}</div>}
-  <EbayFavoris compte={compte} headers={headers} theme={C}/>
+  {/* (20 déc., Julien : « dans Achats, il y a mes favoris eBay tout en bas, je sais pas pourquoi c'est là ») Les favoris eBay vivent
+      avec eBay : la page « Recherches et alertes eBay » (src/App.jsx, `ebayRecherches`), plus sous les achats. */}
  </section>;
 }
 
