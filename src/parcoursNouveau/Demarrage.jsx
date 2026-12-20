@@ -217,6 +217,8 @@ export default function Demarrage({
   const [choix, setChoix] = React.useState(() => (plateformesDepart && plateformesDepart.length ? plateformesDepart : ['vinted']));
   const [erreur, setErreur] = React.useState('');
   const [occupe, setOccupe] = React.useState(false);
+  // La bienvenue du robot n'est possible que si le parcours s'OUVRE sur le sommaire (repris à une étape ⇒ jamais : il a déjà commencé).
+  const [accueilIci] = React.useState(() => !etape);
   const titreRef = React.useRef(null);
   const corpsRef = React.useRef(null);
   React.useEffect(() => { setErreur(''); try { if (corpsRef.current) corpsRef.current.scrollTop = 0; titreRef.current && titreRef.current.focus({ preventScroll: true }); } catch (_) {} }, [etape]);
@@ -275,7 +277,7 @@ export default function Demarrage({
 
   // (20 déc., premiers-pas-sites) La bienvenue du robot, une fois, avant le sommaire : « Choisir mes sites » mène à
   // « Tu vends où ? », « Passer » au sommaire. Les deux la notent vue (la coque range).
-  if (accueil && !etape) return <AccueilSites prenom={prenom} onChoisir={() => { if (onAccueil) onAccueil('choisir'); aller('plateformes'); }} onPasser={() => { if (onAccueil) onAccueil('passer'); }}/>;
+  if (accueil && accueilIci && !etape) return <AccueilSites prenom={prenom} onChoisir={() => { if (onAccueil) onAccueil('choisir'); aller('plateformes'); }} onPasser={() => { if (onAccueil) onAccueil('passer'); }}/>;
   return (
     <div className="dm" role="dialog" aria-modal="true" aria-labelledby="dm-titre" data-parcours-nouveau="" data-demarrage="" data-pn-etape={etape || 'sommaire'}
       data-pn-rang={i >= 0 ? `${i + 1}/${A_FAIRE.length}` : etape === 'pret' ? 'pret' : 'sommaire'}>

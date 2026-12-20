@@ -46,6 +46,14 @@ const UA_CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/5
 
 let ko = 0, nOk = 0; const defauts = [];
 const dit = (bon, quoi, det) => { if (bon) nOk++; else { ko++; defauts.push(quoi + (det !== undefined ? ' — ' + String(det).slice(0, 200) : '')); } console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det !== undefined ? ' — ' + String(det).slice(0, 300) : ''}`); };
+// (20 déc., premiers-pas-sites) Un compte NEUF voit d'abord, une fois, la bienvenue du robot (les 4 sites) : elle DOIT
+// être là, puis « Passer » mène au sommaire de « Bien démarrer » (banc premiers-pas-sites pour la bienvenue elle-même).
+const passerBienvenueRobot = async (pg, dit, etq) => {
+  const vue = await pg.waitForSelector('[data-pps-accueil]', { timeout: 40000 }).then(() => true).catch(() => false);
+  dit(vue, `${etq} un compte neuf : la bienvenue du robot (les 4 sites) s'ouvre d'abord`);
+  if (vue) await pg.click('[data-pps-passer]');
+  return vue;
+};
 
 const UID = '0e0e0e0e-5555-4000-8000-00000000eeee';
 const EMAIL = 'inconnu.vendeur@exemple.invalid';
@@ -357,6 +365,7 @@ async function partieProfil(nav, profil, W, sombre) {
   const base = nouvelleBase();
   const { ctx, pg, journal } = await ouvrir(nav, { W, sombre, base, ext: profil === 'ebay' ? '' : 'connectee' });
   await pg.goto(ORIGINE + '/?tab=journee', { waitUntil: 'domcontentloaded' });
+  await passerBienvenueRobot(pg, dit, etq);
   const ouvert = await pg.waitForSelector('[data-parcours-nouveau][data-pn-etape="sommaire"]', { timeout: 40000 }).then(() => true).catch(() => false);
   dit(ouvert, `${etq} un compte neuf : « Bien démarrer » s'ouvre seul`);
   if (!ouvert) { await shot(pg, `${nomVue}-${profil}-10-RATE`); await ctx.close(); return; }
@@ -478,6 +487,7 @@ async function partieAccueil(nav, W, sombre) {
   const base = nouvelleBase();
   const { ctx, pg, journal } = await ouvrir(nav, { W, sombre, base, ext: '' });
   await pg.goto(ORIGINE + '/?tab=journee', { waitUntil: 'domcontentloaded' });
+  await passerBienvenueRobot(pg, dit, etq);
   const ouvert = await pg.waitForSelector('[data-parcours-nouveau][data-pn-etape="sommaire"]', { timeout: 40000 }).then(() => true).catch(() => false);
   dit(ouvert, `${etq} un compte neuf : « Bien démarrer » s'ouvre seul`);
   if (!ouvert) { await shot(pg, `${nomVue}-A-RATE`); await ctx.close(); return; }

@@ -50,6 +50,14 @@ const RACINE_API = process.env.BANC_API_RACINE || RAC;   // le code serveur jug�
 
 let ko = 0; const defauts = [];
 const dit = (bon, quoi, det) => { if (!bon) { ko++; defauts.push(quoi + (det ? ' — ' + det : '')); } console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det ? ' — ' + String(det).slice(0, 300) : ''}`); };
+// (20 déc., premiers-pas-sites) Un compte NEUF voit d'abord, une fois, la bienvenue du robot (les 4 sites) : elle DOIT
+// être là, puis « Passer » mène au sommaire de « Bien démarrer » (banc premiers-pas-sites pour la bienvenue elle-même).
+const passerBienvenueRobot = async (pg, dit, etq) => {
+  const vue = await pg.waitForSelector('[data-pps-accueil]', { timeout: 40000 }).then(() => true).catch(() => false);
+  dit(vue, `${etq} un compte neuf : la bienvenue du robot (les 4 sites) s'ouvre d'abord`);
+  if (vue) await pg.click('[data-pps-passer]');
+  return vue;
+};
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ── LES COMPTES INVENTÉS ────────────────────────────────────────────────────
@@ -262,6 +270,7 @@ async function partieParcours(nav, W, theme) {
   const { ctx, pg, journal } = await nouvellePage(nav, { W, sombre, uid: NOUVEAU, email: 'nouvelle@exemple.invalid' });
   await brancherBase(pg, base);
   await pg.goto(ORIGINE + '/?tab=journee', { waitUntil: 'domcontentloaded' });
+  await passerBienvenueRobot(pg, dit, etq);
   const ouvert = await pg.waitForSelector('[data-parcours-nouveau]', { timeout: 25000 }).then(() => true).catch(() => false);
   dit(ouvert, `${etq} un compte neuf : le parcours en huit étapes s'ouvre seul`);
   if (!ouvert) { await pg.screenshot({ path: path.join(SHOTS, `p-${W}-${theme}-02-RATE.png`) }); await ctx.close(); return; }
