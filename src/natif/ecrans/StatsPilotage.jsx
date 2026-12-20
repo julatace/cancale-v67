@@ -10,7 +10,8 @@
 import React from 'react';
 import { tr, nombre } from '../../i18n/index.js';
 import { detailMarge } from './margeCouverture.js';   // (13 déc., n° 20) la couverture lue sur le total des ventes
-import { Segmente, Colonnes, Colonne, Carte, Faits, Fait, Rangee, Courbe } from '../index.js';
+import { Choix } from './StatsBatons.jsx';
+import { Colonnes, Colonne, Carte, Faits, Fait, Rangee, Courbe } from '../index.js';
 import { FENETRES, SEGMENTS_STATS } from '../../aujourdhui/pilotage.js';
 import { ilYaCourt } from './Aujourdhui.jsx';
 import StatsTransporteurs from './StatsTransporteurs.jsx';
@@ -200,7 +201,7 @@ export default function StatsPilotage({ venduLignes = undefined, apercu = undefi
             {chiffreMois.raison ? <p className="n-ps-mois-raison">{chiffreMois.raison}</p> : null}
           </div> : null}
           <div className="n-ps-barre" data-ps-barre="">
-            <Segmente libelle={tr('v2.ps.segments')} valeur={seg} onChange={setSeg} options={SEGMENTS_STATS.map((x) => ({ cle: x, libelle: tr('v2.ps.seg.' + x), attrs: { 'data-ps-seg-choix': x } }))}/>
+            <Choix className="n-ps-rubriques" libelle={tr('v2.ps.segments')} valeur={seg} onChoix={setSeg} attr="data-ps-seg-choix" valeurs={SEGMENTS_STATS.map((x) => [x, tr('v2.ps.seg.' + x)])}/>
             <label className="n-ps-fenetre"><span className="n-ps-sr">{tr('v2.stats.periode')}</span>
               <select value={f} onChange={(e) => { setJour(null); setF(e.target.value); }} data-ps-fenetre-choix={f} aria-label={tr('v2.stats.periode')}>
                 {FENETRES.map((x) => <option key={x} value={x}>{tr('v2.ps.court.' + x)}</option>)}

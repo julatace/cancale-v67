@@ -22,7 +22,7 @@
      `data-n-volets`) garde sa ligne unique. */
   @media (max-width: 1023px) {
     .vrm-app-shell[data-n-volets] .n-ps-barre { flex-wrap: wrap; }
-    .vrm-app-shell[data-n-volets] .n-ps-barre > .n-segmente { flex: 1 1 100%; max-width: none; }
+    .vrm-app-shell[data-n-volets] .n-ps-barre > :is(.n-segmente, .n-ps-rubriques) { flex: 1 1 100%; max-width: none; }
     .vrm-app-shell[data-n-volets] .n-ps-barre > .n-ps-fenetre { margin-inline-start: auto; }
   }
   .n-ps-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

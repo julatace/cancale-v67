@@ -21,7 +21,7 @@ import { tr, nombre, localeCourante } from '../../i18n/index.js';
 import { detailMarge } from './margeCouverture.js';
 import { Colonne, Carte, Vide, Bouton } from '../index.js';
 import { CourbeRythme, useLarge } from './StatsGraphes.jsx';
-import { Batons, nomLong, maxDe, court, cents } from './StatsBatons.jsx';
+import { Batons, Choix, nomLong, maxDe, court, cents } from './StatsBatons.jsx';
 import { fenetresComparees, serieAchats, achatsGroupes, resumeAchats, enPourcents, NB_CASES, PAS_COMPARES } from '../../statsComparees.js';
 import { partsMarques, partsMarquesReleve, MARQUE_INCONNUE, MARQUE_AUTRES } from '../../achats/statsAchats.js';
 import { lieuxVentes } from '../../lieuxVentes.js';
@@ -40,18 +40,6 @@ const nomSite = (s) => (s === 'hors' ? tr('sa.hors') : nomPlateforme(s) || s);
 const nomPays = (cc) => { try { return new Intl.DisplayNames([localeCourante()], { type: 'region' }).of(cc) || cc; } catch (_) { return cc; } };
 
 // Le choix « tuile + diode » (Julien n'aime pas les pilules blanches) : la tuile choisie est un peu plus claire, un point la marque.
-function Choix({ valeurs, valeur, onChoix, libelle, attr, className = '' }) {
-  return (
-    <div className={'n-st2-choix ' + className} role="radiogroup" aria-label={libelle}>
-      {valeurs.map(([k, l]) => (
-        <button key={k} type="button" role="radio" aria-checked={k === valeur ? 'true' : 'false'} className="n-st2-choix-c" {...{ [attr]: k }} onClick={() => onChoix(k)}>
-          <i className="n-st2-diode" aria-hidden="true"/>{l}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 // Une tuile de chiffre : le libellé AU-DESSUS, la valeur, une note courte dessous (couverture, raison). Pas su ⇒ « — ».
 function Tuile({ k, libelle, valeur, note = '', attrs = {} }) {
   const vide = valeur == null || valeur === '';

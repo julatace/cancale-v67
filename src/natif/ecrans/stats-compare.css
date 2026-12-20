@@ -21,11 +21,9 @@
   .n-st2-choix-cote { display: flex; margin: 0 var(--n-marge) 4px; }
   .n-st2-choix-cote .n-st2-choix-c { flex: 1 1 0; min-height: 40px; }
 
-  /* Les rubriques d'Argent · Statistiques (Aperçu, Pilotage, Finances, Gains, Livreurs) : le même langage, sur le segmenté partagé. */
-  .n-ps-barre .n-segmente { border-radius: 12px; background: var(--n-st2-tuile); box-shadow: none; }
-  .n-ps-barre .n-segmente-curseur { border-radius: 10px; background: var(--n-st2-tuile-on); box-shadow: 0 0 0 var(--n-filet, 1px) var(--n-trait); }
-  .n-ps-barre .n-segmente-choix[aria-checked="true"]::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-inline-end: 7px; border-radius: 50%; vertical-align: middle;
-    background: var(--n-st2-diode); box-shadow: 0 0 6px var(--n-st2-diode); }
+  /* Les rubriques d'Argent · Statistiques (Aperçu, Pilotage, Finances, Gains, Livreurs) : le même choix tuile + diode. */
+  .n-ps-rubriques { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .n-ps-rubriques .n-st2-choix-c { min-height: 36px; padding-inline: 14px; }
 
   /* ── les deux côtés ── */
   .n-st2-carte .n-carte-tete { align-items: center; }

@@ -100,4 +100,28 @@ export function Batons({ points, pas = 'mois', max = null, min = null, texteBull
 }
 
 // La plus haute valeur connue de plusieurs séries (l'échelle partagée).
+// Un choix (jour · semaine · mois, Ventes · Achats, les rubriques) : une tuile un peu plus claire marquée d'une diode, rayon 10 —
+// jamais la pilule blanche (Julien, 20 déc. : « les boutons arrondis comme ça, j'aime pas trop »). Flèches du clavier comme un radio.
+export function Choix({ valeurs, valeur, onChoix, libelle, attr, className = '' }) {
+  const clavier = (e) => {
+    const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const i = Math.max(0, valeurs.findIndex(([k]) => k === valeur));
+    const k = valeurs[(i + d + valeurs.length) % valeurs.length][0];
+    onChoix(k);
+    const g = e.currentTarget;
+    requestAnimationFrame(() => { const c = g.querySelector('[role="radio"][aria-checked="true"]'); if (c) c.focus(); });
+  };
+  return (
+    <div className={'n-st2-choix ' + className} role="radiogroup" aria-label={libelle} onKeyDown={clavier}>
+      {valeurs.map(([k, l]) => (
+        <button key={k} type="button" role="radio" aria-checked={k === valeur ? 'true' : 'false'} tabIndex={k === valeur ? 0 : -1} className="n-st2-choix-c" {...{ [attr]: k }} onClick={() => onChoix(k)}>
+          <i className="n-st2-diode" aria-hidden="true"/>{l}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export const maxDe = (...series) => Math.max(0, ...series.flat().filter((p) => p && p.v != null).map((p) => p.v));

@@ -172,9 +172,9 @@ const JOURNEE = () => {
 const STATS = () => {
   const barre = document.querySelector('.vrm-main .n-ps-barre');
   if (!barre) return { trouve: false };
-  const seg = barre.querySelector('.n-segmente'); const per = barre.querySelector('.n-ps-fenetre');
+  const seg = barre.querySelector('.n-segmente, .n-ps-rubriques');   // (20 déc.) les rubriques : le choix tuile + diode, même contrôle const per = barre.querySelector('.n-ps-fenetre');
   const s = seg ? seg.getBoundingClientRect() : null;
-  const choix = seg ? [...seg.querySelectorAll('.n-segmente-choix')] : [];
+  const choix = seg ? [...seg.querySelectorAll('.n-segmente-choix, .n-st2-choix-c')] : [];
   const sorties = choix.filter((c) => { const q = c.getBoundingClientRect(); return q.right > s.right + 1 || q.right > innerWidth + 1; }).map((c) => (c.innerText || '').trim() + ' → ' + Math.round(c.getBoundingClientRect().right));
   const caches = choix.filter((c) => { const q = c.getBoundingClientRect(); const x = q.left + q.width / 2, y = q.top + q.height / 2; if (x < 0 || x > innerWidth) return true; const e = document.elementFromPoint(x, y); return !e || !(c.contains(e) || e.contains(c)) && !(seg.contains(e) && !per.contains(e)); }).map((c) => (c.innerText || '').trim());
   const p = per ? per.getBoundingClientRect() : null;
