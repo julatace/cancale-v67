@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (20 déc., relier-clair) Julien : « relier, beaucoup plus simple, beaucoup plus explicatif » ; « un fond gris qui n'est plus raccord ».
+  { id: 'relier-cote-a-cote', date: '2026-12-20', titre: 'Relier : les deux côte à côte', phrase: 'La proposition dit pourquoi ; un toucher relie.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-glisser-ouvrir]' },
   // (19 déc., offres 20/25) Julien : « on peut faire 20, et 25 ». Solo = une plateforme, tous ses comptes ; Pro = toutes.
   { id: 'offres-20-25', date: '2026-12-19', titre: 'Solo 20 €, Pro 25 €', phrase: 'Solo : une plateforme, tous tes comptes.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres]' },
   // (19 déc., reauth-renvoyer) Réglages → Changer mon mot de passe : un nouveau code sur SON toucher, après 60 s.

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'relier-cote-a-cote': {
+    en: ['Link: both side by side', 'The suggestion says why; one tap links.'],
+    es: ['Vincular: los dos lado a lado', 'La sugerencia dice por qué; un toque vincula.'],
+    it: ['Collega: i due fianco a fianco', 'La proposta dice perché; un tocco collega.'],
+    de: ['Verknüpfen: beide nebeneinander', 'Der Vorschlag sagt warum; ein Tippen verknüpft.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],
