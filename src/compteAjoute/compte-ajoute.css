@@ -7,7 +7,7 @@
 .n-ca-zone { position: fixed; z-index: 30600; top: calc(env(safe-area-inset-top, 0px) + 10px + var(--n-retour-h, 0px)); left: 0; right: 0; height: 0; pointer-events: none;
   --ca-fond: var(--n-carte, #fff); --ca-encre: var(--n-encre, #16181D); --ca-vert: var(--n-vert, #17744A);
   --ca-ressort: cubic-bezier(.2, 1.28, .36, 1); --ca-doux: cubic-bezier(.22, 1, .36, 1); --ca-av: 88px; }
-@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine) {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   .n-ca-zone { left: var(--n-l-laterale, 240px); top: calc(16px + var(--n-retour-h, 0px)); }
 }
 .n-ca { position: absolute; top: 0; left: 50%; width: min(320px, calc(100vw - 32px)); transform: translate(-50%, -24px) scale(.92); opacity: 0;
