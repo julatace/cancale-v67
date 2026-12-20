@@ -418,7 +418,7 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         await ouvrirFiltres();
         let fl = await filtre(pg, 'annonces');
         dit(!!fl && fl.sites.includes('vinted') && fl.sites.includes('vestiaire') && fl.choix === 'toutes', 'B. Annonces : un filtre par site présent (Vinted, Vestiaire), sur « Toutes »', JSON.stringify(fl));
-        if (fusion) await FSC.choisirSite(pg, tel, 'annonces', 'vestiaire');
+        if (fusion) { const okF = await FSC.choisirSite(pg, tel, 'annonces', 'vestiaire'); console.log('   choix Vestiaire (puce des sites) :', okF, JSON.stringify(await filtre(pg, 'annonces'))); await capture(pg, 'annonces-choix-vestiaire'); }
         else if (surPage) await toucher(pg, tel, '[data-fsc-haut] [data-fsc="annonces"]:visible [data-fsc-site="vestiaire"]');
         else if (v4) await toucher(pg, tel, '[data-fsc="annonces"]:visible [data-fsc-site="vestiaire"]');
         else await toucher(pg, tel, '[data-fp="annonces"] [data-fp-site="vestiaire"]');
@@ -430,7 +430,7 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         dit(!!fl && fl.choix === 'vestiaire', 'G. Annonces rouvre sur le dernier filtre choisi (Vestiaire)', JSON.stringify(fl));
         await fermerFiltres();
         // L. Annonces · Vestiaire : l'écran du site (ses outils ; 18 déc. : plus de clé de détourage, nulle part) est à deux touchers.
-        if (v4 || surPage) { await toucher(pg, tel, '[data-v4-rond="menu"]:visible'); await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]:visible'); }
+        if (v4 || surPage || fusion) { await toucher(pg, tel, '[data-v4-rond="menu"]:visible'); await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]:visible'); }
         else { await toucher(pg, tel, '[data-eg-actions]');
           await toucher(pg, tel, '[data-eg-avance]').catch(() => {}); await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]'); }
         await pg.locator('[data-tache-vestiaire="annonces"] [data-vcx-outils]').first().waitFor({ timeout: 10000 }).catch(() => {});

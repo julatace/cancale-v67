@@ -61,7 +61,9 @@ async function choisirSiteFusion(pg, tel, ecran, site) {
   const tout = vu(pg, `${F} [data-fsc-choix="toutes"]`);
   if ((await tout.getAttribute('aria-pressed').catch(() => null)) !== 'true') { await toucher(pg, tel, `${F} [data-fsc-choix="toutes"]`); await attendreChoix(pg, ecran, 'toutes'); }
   let ok = true;
-  if (site && site !== 'toutes') { await vu(pg, `${F} button[data-fsc-site="${site}"]`).waitFor({ timeout: 10000 }).catch(() => {}); ok = await toucher(pg, tel, `${F} button[data-fsc-site="${site}"]`); if (ok) await attendreChoix(pg, ecran, site); }
+  // Dans la feuille, une rangée (`Rangee`) porte ses repères sur son CADRE ; le bouton est dedans.
+  const S = `${F} [data-fsc-site="${site}"] button, ${F} button[data-fsc-site="${site}"]`;
+  if (site && site !== 'toutes') { await vu(pg, S).waitFor({ timeout: 10000 }).catch(() => {}); ok = await toucher(pg, tel, S); if (ok) await attendreChoix(pg, ecran, site); }
   await fermer(pg);
   return ok;
 }

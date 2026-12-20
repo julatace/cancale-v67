@@ -298,8 +298,11 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
     // comptes liés de la dernière lecture de `vinted_accounts` sur cet appareil (`vrm_comptes_lies`, écrit par la coque dès le
     // démarrage) disent déjà s'il y en aura plusieurs : la puce prend sa place dès la première image, « Tous » (aucun choix posé),
     // et la garde (un vendeur à plusieurs comptes a toujours de quoi choisir ; la liste vide d'avant la lecture vaut 0, pas « pas su »).
-    const indice = (() => { try { const m = JSON.parse(localStorage.getItem('vrm_comptes_lies') || 'null'); return m && Array.isArray(m.uids) ? m.uids.length : 0; } catch (_) { return 0; } })();
-    const aComptes = !sansComptes && ((comptes || []).length > 1 || indice > 1);
+    // Rien de mémorisé (`null`, première ouverture sur cet appareil) tant que la liste n'est pas lue : la place est gardée aussi (une
+    // seule fois, au pire, elle repart pour un vendeur d'un seul compte et d'un seul site) ; « 1 compte » mémorisé ⇒ aucune puce d'avance.
+    const indice = (() => { try { const m = JSON.parse(localStorage.getItem('vrm_comptes_lies') || 'null'); return m && Array.isArray(m.uids) ? m.uids.length : null; } catch (_) { return null; } })();
+    const pasLue = nT == null || !sites.length;
+    const aComptes = !sansComptes && ((comptes || []).length > 1 || (indice != null && indice > 1) || (indice == null && pasLue));
     if (!aComptes && (vusSites.length <= 1)) return null;
     const lib = !choixSites.length ? tr('fsc.toutesCourt') : choixSites.length === 1 ? nomSiteOuOutil(choixSites[0]) : tr('fsc.nSites', { n: choixSites.length });
     const filtre = choixSites.length > 0 || choixComptes.length > 0;

@@ -122,7 +122,7 @@ Chaque refus a une raison technique ou une décision de Julien. Détail complet 
 | **Ventes masquées** | ⚠️ 29 oct. : **on ne peut plus masquer une vente** (« on ne doit plus pouvoir les masquer ») ; `vinted_sales_hidden` n'est plus lu nulle part. Les ACHATS masqués restent. |
 | **Saisie « N° + Entrée »** | Retirée de Ventes, Colis, Annonces, Leboncoin, eBay (29 oct.) ; la loupe « Tout sur le N° » et la saisie du Stock restent. |
 | **Bloc « offres à trancher » des emails dans Messages** | Retiré le 24 oct. sur sa demande (moyennes par modèle et liens génériques compris). Ne pas le rétablir. Les offres dans les conversations restent. |
-| **Offres** | ⚠️ 10 nov. (Julien) : **Solo 16,99 € = 1 compte vendeur par plateforme** (+ comptes d'achat illimités) · **Pro 19,99 € = comptes vendeurs ILLIMITÉS** — ne pas remettre la limite des 10 (lot BO annulé, `2026-11-10-pro-illimite.md`). |
+| **Offres** | ⚠️ 19 déc. (Julien : « on peut faire 20, et 25 ») : **Solo 20 € = une plateforme, tous ses comptes** · **Pro 25 € = toutes les plateformes** ; remplace le 10 nov. (supplément par compte retiré ; Kops/V-Tools = Vinted ; achats jamais limités ; un abonnement d'avant les CGV du 19 déc. jamais bridé — `2026-12-19-offres-20-25.md`). |
 | **Messages, comptes** | 12 nov. (Julien) : comptes SÉPARÉS — compte de l'onglet d'abord, puis chaque autre compte ; du plus récent au plus ancien DANS chaque groupe. Ne pas mélanger. |
 | **403 de Vinted** | 12 nov. : l'extension garde la pause sur TOUT 403. |
 | **Alerte « compte modéré »** | ⚠️ 17 déc. (Julien : « Arrête la modération ça me soule ») : alerte "compte modéré" RETIRÉE (ni ligne, ni notification, ni arrêt ; `ALERTE_MODERATION=false`, `audit-sans-moderation`) ; is_hidden reste un état discret ; captcha/403/429/prudence inchangés. |
@@ -482,7 +482,9 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **20 déc. · Train 4 (`claude/train4-19dec`, ext. 5.724.0)** : Achats refait (#2285 : onglets, eBay hors d'Achats, nom du point, transporteur une fois, plus d'« Itinéraire »), Imprimer sur la ligne, chargement noir, onglets de site (barre fixe, « Sites » dans le Menu, colonne en une rangée de logos), voyant de l'extension, clic partout, adresses de Vinted apprises, communauté en deux portées, sans doublons, photos nettes, transporteur juste, revue logique, Ventes rapide, offre VC (#2147) ; puces choisies de même taille (banc `puces-egales`), tuiles Vinted sans redite et « en ligne » = Annonces (`espace-tuiles-uniques`) · `docs/passation/2026-12-19-reprise.md` · geste : installer 5.724.0.
-- **19 déc. · Train 3 (`claude/train3-19dec`, ext. 5.720.0)** : lots fusionnés après le train 2 — annonces toutes captées (#2276, ligne ci-dessous), extension en conditions simulées (#2278), messages aux intéressés LBC/VC (#2280), règles de relance (#2281), « Mes chiffres » (#2282), « Arrive à » des achats (#2283) et un point = une carte (#2277), photos du coffre une fois (#2284), audit complet (#2286), ventes et achats finis lus une fois sur Orion (#2297, ligne ci-dessous), et ceux nommés dans la PR ; une seule version, 5.720.0 (5.707 à 5.719 jamais servies, chaque capacité garde son seuil) ; détail de chaque lot : `historique-divers.md` (fin). Geste : installer la 5.720.0.
+- **19 déc. · Offres 20 € / 25 €** : Solo = UNE plateforme choisie par lui (tous ses comptes, changement tous les 30 j), Pro = toutes ; annuel 200/250 € ; supplément par compte retiré ; règle `api/_lib/plan-regle.js`, CGV 2026-12-19 · `docs/passation/2026-12-19-offres-20-25.md` · geste : créer les 4 prix Stripe (pas à pas en fin de fichier).
+- **19 déc. · Stock « À ranger » = en ligne (Vinted, Leboncoin, eBay, Vestiaire, marque de chaque site) + fiches à poster — rien d'autre** (sa demande ; retours et « remises » ni en ligne ni préparés n'y sont plus, masquées et « à confirmer » restent à part ; annonces pas lues ⇒ « — ») : règle unique `src/stockARanger.js`, deux groupes téléphone et ordinateur · `docs/passation/2026-12-19-stock-a-ranger.md` · banc `stock-a-ranger` · geste : aucun.
+- **19 déc. · VRM Apprentie 1.0.0 : extension À PART qui apprend à publier (Leboncoin, Vestiaire)** en regardant SA publication faite à la main (aucun clic, `isTrusted` seul, champs sensibles et texte de l’annonce jamais gardés, requêtes en forme) ; la page vrm.center écrit le geste dans `vrm_gestes_appris` · `2026-12-19-extension-apprentie.md` · geste : installer `VRM-Apprentie.zip`, publier une annonce sur chaque site avec « Apprendre ».
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
@@ -501,8 +503,8 @@ vérifier par `curl https://vrm.center/api/sante`.
   base avec l'ancienne clé : aucune facture Pro ni lien de preuve d'adresse ne part).
 - Remplir `public/legal/editeur.js` (10 champs) ET `src/contact.js` : **tant qu'ils sont
   vides, personne ne peut payer** ; faire relire CGV et formulaire de rétractation.
-- Stripe : recréer le prix `vrm_mensuel` à **16,99 €** (sinon le paiement reste fermé),
-  poser `STRIPE_SECRET_KEY`, régler l'adresse des CGV ; passer en mode réel.
+- Stripe : créer les 4 prix (`vrm_mensuel` **20,00 €**, `vrm_pro_mensuel` 25,00 €, `vrm_solo_annuel` 200,00 €, `vrm_pro_annuel` 250,00 € ; sinon le paiement reste fermé),
+  poser `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET`, régler l'adresse des CGV ; passer en mode réel (`2026-12-19-offres-20-25.md`, fin).
 - Supabase : Site URL `https://vrm.center` et Redirect URLs, SMTP personnalisé,
   confirmation d'email obligatoire ; (pour Discord) activer le fournisseur Discord et « Allow manual linking » (lot DJ6).
 - Migration **016** (mode équipe) : pas à pas sans terminal dans `2026-11-11-equipe-pret.md` §4.

@@ -151,7 +151,8 @@ import { gainFacturePayee, annulerGains, reglerGains, parrainDe, vueGains, regle
 import { creditSemaine } from './_lib/parrainage-regle.js';
 import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePartenaire, listeAdmin, csvAdmin, actionAdmin, couponDuFilleul, rattacheAUnPartenaire, enregistrerClic } from './_lib/partenaires.js';
 // (9 nov.) Solo et Pro : la règle (api/_lib/plan-regle.js, la même que l'app).
-import { planDeLAbonnement, prochainChangement, uidValide, PLAN_PRO, PLAN_SOLO, CLE_PRIX_SOLO, CLE_PRIX_SOLO_ANNUEL, CLE_PRIX_PRO_ANNUEL, MOIS_PAYES_ANNUEL, PLATEFORMES_SOLO, NOMS_PLATEFORMES_SOLO, META_VENDEUR, idCompteVendeur, PRIX_COMPTE_SUP_CENTIMES, CLE_PRIX_COMPTE_SUP, COMPTES_INCLUS_SOLO, META_COMPTES_SUP, MAX_COMPTES_SUP, estPrixCompteSup } from './_lib/plan-regle.js';
+// (19 déc., offres 20/25) Solo = UNE plateforme (`META_PLATEFORME`), Pro = toutes ; le compte de plus n'existe plus.
+import { planDeLAbonnement, prochainChangement, PLAN_PRO, PLAN_SOLO, CLE_PRIX_SOLO, CLE_PRIX_PRO, CLE_PRIX_SOLO_ANNUEL, CLE_PRIX_PRO_ANNUEL, MOIS_PAYES_ANNUEL, NOMS_PLATEFORMES_SOLO, META_PLATEFORME, plateformeValide, PRIX_SOLO_CENTIMES, PRIX_PRO_CENTIMES } from './_lib/plan-regle.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { lienAppelPour } from './_lib/appel-bienvenue.js';   // (14 nov., idée 147) le lien de l'appel de bienvenue, aux comptes Pro
 import { routeQrConnexion, depotPostgrest, cleSignature } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
@@ -263,9 +264,9 @@ async function abonnementStripeDe(ligne) {
 }
 function prixDeLAbonnement(sub) {
   if (!sub) return null;
-  // (13 nov., lot 56) L'article « comptes Vinted de plus » ne change pas le prix
-  // de l'OFFRE : il est dit à part (`comptesSup` de `mode=abonnement`).
-  const articles = (sub.items && Array.isArray(sub.items.data) ? sub.items.data : []).filter((x) => !(x && estPrixCompteSup(x.price || x.plan)));
+  // (13 nov., lot 56 ; retiré le 19 déc.) Un ancien article « comptes Vinted de plus » (`vrm_compte_sup`) ne change
+  // pas le prix de l'OFFRE : un abonnement souscrit avant garde sa carte « Abonné · … » juste.
+  const articles = (sub.items && Array.isArray(sub.items.data) ? sub.items.data : []).filter((x) => !(x && (x.price || x.plan) && String((x.price || x.plan).lookup_key || '') === 'vrm_compte_sup'));
   if (articles.length !== 1) return null;
   const a = articles[0], p = a && (a.price || a.plan);
   if (!p || (a.quantity != null && a.quantity !== 1)) return null;
@@ -288,7 +289,8 @@ function prixDeLAbonnement(sub) {
 //    plus (`lirePrix` rend null ⇒ refus existant).
 //    audit-lancement.cjs exige que cette valeur soit celle écrite dans les CGV
 //    (et dans le repli de l'app) : une seule valeur (§11).
-export const PRIX_CGV = { centimes: 1699, devise: 'eur', intervalle: 'month' };
+// ⚠️⚠️ 19 déc. 2026 (Julien : « on peut faire 20, et 25 ») : Solo 20,00 € / mois, la valeur d'api/_lib/plan-offres.js.
+export const PRIX_CGV = { centimes: PRIX_SOLO_CENTIMES, devise: 'eur', intervalle: 'month' };
 // ⚠️⚠️ (9 nov.) LE PRIX DE PRO : 19,99 € / mois (décision de Julien du 9 nov. ;
 //    Solo reste 16,99 €). Écrit ICI, dans les CGV et dans l'app
 //    (src/accueil-reglages.js `PRIX_PRO_MOIS`) — audit-plans-solo-pro les compare.
@@ -297,8 +299,11 @@ export const PRIX_CGV = { centimes: 1699, devise: 'eur', intervalle: 'month' };
 //    `STRIPE_PRIX_PRO` sur Vercel, ET que Stripe dit exactement ce montant. Le
 //    montant prélevé est toujours celui de Stripe : s'il diffère, le paiement
 //    reste fermé et le propriétaire voit le montant de Stripe (`texteStripe`).
-export const PRIX_PRO_CGV = { centimes: 1999, devise: 'eur', intervalle: 'month' };
-const prixProCle = () => String(process.env.STRIPE_PRIX_PRO || '').trim();
+// ⚠️⚠️ 19 déc. 2026 : Pro 25,00 € / mois (api/_lib/plan-offres.js). `STRIPE_PRIX_PRO` devient FACULTATIF : vide, VRM
+//    cherche le prix par sa clé de recherche `vrm_pro_mensuel` (comme Solo par `vrm_mensuel`) — Julien n'a qu'à créer le
+//    prix chez Stripe. Le paiement Pro s'ouvre dès que Stripe dit exactement 25,00 € par mois ; sinon il reste fermé.
+export const PRIX_PRO_CGV = { centimes: PRIX_PRO_CENTIMES, devise: 'eur', intervalle: 'month' };
+const prixProCle = () => String(process.env.STRIPE_PRIX_PRO || '').trim() || CLE_PRIX_PRO;
 export const prixProConforme = (p) => !!(PRIX_PRO_CGV && p
   && p.centimes === PRIX_PRO_CGV.centimes
   && String(p.devise || '').toLowerCase() === PRIX_PRO_CGV.devise
@@ -312,23 +317,25 @@ async function lirePrixPro() {
     ? await stripeApi('GET', `prices/${encodeURIComponent(cle)}`)
     : await stripeApi('GET', 'prices', { 'lookup_keys[]': cle, active: 'true', limit: 1 });
   const p = !r.ok || !r.data ? null : (Array.isArray(r.data.data) ? r.data.data[0] : r.data);
-  return p && p.id && p.active !== false ? { id: p.id, lookup_key: p.lookup_key || null, ...lirePrixStripe(p) } : null;
+  // Par clé de recherche : seulement le prix qui porte EXACTEMENT cette clé (jamais un autre prix rendu par Stripe).
+  return p && p.id && p.active !== false && (/^price_/.test(cle) || p.lookup_key === cle) ? { id: p.id, lookup_key: p.lookup_key || null, ...lirePrixStripe(p) } : null;
 }
 // L'offre Pro, telle que l'app la montre : ouverte (avec son prix) ou fermée,
 // avec la RAISON (le geste du propriétaire). Rien n'est appelé chez Stripe si
 // le prix n'est pas posé.
 async function offrePro() {
-  if (!prixProCle()) return { ouvert: false, raison: 'sans-prix-stripe', texte: null };
   if (!stripePret()) return { ouvert: false, raison: 'stripe', texte: null };
   const p = await lirePrixPro();
-  if (!p) return { ouvert: false, raison: 'prix-illisible', texte: null };
+  // Sans `STRIPE_PRIX_PRO` : le prix `vrm_pro_mensuel` pas encore créé ⇒ « sans-prix-stripe » (le geste de Julien) ;
+  // avec : l'identifiant posé est introuvable ou archivé ⇒ « prix-illisible ».
+  if (!p) return { ouvert: false, raison: String(process.env.STRIPE_PRIX_PRO || '').trim() ? 'prix-illisible' : 'sans-prix-stripe', texte: null };
   if (!prixProConforme(p)) return { ouvert: false, raison: 'prix-different', texte: null, texteStripe: prixTexte(p) };
   return { ouvert: true, raison: null, texte: prixTexte(p), id: p.id };
 }
 // ── (1er déc., lot formule-annuelle) LES FORMULES ANNUELLES : « 2 MOIS OFFERTS » ────────────────────────────
 // Julien (validé le 1er déc.) : Solo et Pro annuels = 10 × le mensuel. La SEULE valeur est celle du mois (PRIX_CGV,
-// PRIX_PRO_CGV) multipliée par `MOIS_PAYES_ANNUEL` (api/_lib/plan-regle.js) : 16,99 € ⇒ 169,90 € / an, 19,99 € ⇒
-// 199,90 € / an. Chez Stripe : deux prix récurrents ANNUELS, clés de recherche `vrm_solo_annuel` et `vrm_pro_annuel`
+// PRIX_PRO_CGV) multipliée par `MOIS_PAYES_ANNUEL` (api/_lib/plan-regle.js) : 20,00 € ⇒ 200,00 € / an, 25,00 € ⇒
+// 250,00 € / an (19 déc.). Chez Stripe : deux prix récurrents ANNUELS, clés de recherche `vrm_solo_annuel` et `vrm_pro_annuel`
 // (geste de Julien, aucun secret). L'option annuelle ne s'OUVRE (et ne se MONTRE) que si le prix existe, est actif et
 // dit exactement ce montant, en euros, une fois par an ; sinon elle reste cachée — jamais un bouton mort.
 export const PRIX_SOLO_ANNUEL_CGV = { centimes: PRIX_CGV.centimes * MOIS_PAYES_ANNUEL, devise: 'eur', intervalle: 'year' };
@@ -355,37 +362,6 @@ async function offreAnnuelle(plan) {
   if (!prixAnnuelConforme(p, plan)) return { ouvert: false, raison: 'prix-different', texte: null, texteStripe: prixTexte(p) };
   return { ouvert: true, raison: null, texte: prixTexte(p), id: p.id };
 }
-// ── (13 nov., lot 56) LES COMPTES VINTED DE PLUS EN SOLO ────────────────────
-// Le prix Stripe de clé de recherche `vrm_compte_sup` (ou l'identifiant posé dans
-// `STRIPE_PRIX_COMPTE_SUP`). Le supplément ne s'achète QUE si Stripe dit exactement
-// `PRIX_COMPTE_SUP_CENTIMES` (api/_lib/plan-regle.js, la seule valeur) en euros, par
-// mois. Prix absent ⇒ « bientôt » : rien ne s'achète, rien n'est prélevé.
-export const PRIX_COMPTE_SUP_CGV = { centimes: PRIX_COMPTE_SUP_CENTIMES, devise: 'eur', intervalle: 'month' };
-const prixSupCle = () => String(process.env.STRIPE_PRIX_COMPTE_SUP || '').trim() || CLE_PRIX_COMPTE_SUP;
-export const prixSupConforme = (p) => !!(p
-  && p.centimes === PRIX_COMPTE_SUP_CGV.centimes
-  && String(p.devise || '').toLowerCase() === PRIX_COMPTE_SUP_CGV.devise
-  && p.intervalle === PRIX_COMPTE_SUP_CGV.intervalle
-  && (p.nIntervalles == null || p.nIntervalles === 1));
-async function lirePrixCompteSup() {
-  const cle = prixSupCle();
-  const r = /^price_/.test(cle)
-    ? await stripeApi('GET', `prices/${encodeURIComponent(cle)}`)
-    : await stripeApi('GET', 'prices', { 'lookup_keys[]': cle, active: 'true', limit: 1 });
-  const p = !r.ok || !r.data ? null : (Array.isArray(r.data.data) ? r.data.data[0] : r.data);
-  return p && p.id && p.active !== false && (p.lookup_key === CLE_PRIX_COMPTE_SUP || /^price_/.test(cle)) ? { id: p.id, lookup_key: p.lookup_key || null, ...lirePrixStripe(p) } : null;
-}
-// L'offre « compte de plus » : ouverte (prix lu, conforme) ou fermée, avec la raison
-// (le geste du propriétaire). `prixCentimes` : la valeur de VRM, toujours dite.
-async function offreCompteSup() {
-  const base = { prixCentimes: PRIX_COMPTE_SUP_CENTIMES, cle: CLE_PRIX_COMPTE_SUP };
-  if (!stripePret()) return { ...base, ouvert: false, raison: 'stripe', texte: null };
-  const p = await lirePrixCompteSup();
-  if (!p) return { ...base, ouvert: false, raison: 'sans-prix-stripe', texte: null };
-  if (!prixSupConforme(p)) return { ...base, ouvert: false, raison: 'prix-different', texte: null, texteStripe: prixTexte(p) };
-  return { ...base, ouvert: true, raison: null, texte: prixTexte(p), id: p.id };
-}
-
 // Les options de la règle : quel prix est Pro, quelle clé est Solo.
 const optsPlan = () => ({ prixPro: prixProCle(), cleSolo: PRIX_CLE || CLE_PRIX_SOLO });
 export const prixConforme = (p) => !!(p
@@ -687,35 +663,21 @@ async function vintedPris(req, res) {
   } catch (_) { return pasSu(); }
 }
 
-const comptesVendeursLigne = (autres, sup) => {
-  const o = {};
-  for (const p of PLATEFORMES_SOLO) if (autres && autres[p] && autres[p].id) o[p] = autres[p].id;
-  // (13 nov., lot 56) Les comptes Vinted vendeurs de plus (bornés à la quantité payée) :
-  // les bilans et notifications du serveur les lisent (`regleDuVendeur`).
-  if (sup && Array.isArray(sup.liste) && sup.liste.length) o.vinted_sup = sup.liste.slice();
-  return o;
-};
-// Ce que l'app lit des comptes de plus : payés, liste, places libres.
-const comptesSupApp = (lu) => {
-  const s = (lu && lu.comptesSup) || { payes: 0, liste: [] };
-  return { inclus: COMPTES_INCLUS_SOLO, payes: s.payes, liste: s.liste.slice(), libres: Math.max(0, s.payes - s.liste.length), max: MAX_COMPTES_SUP };
-};
-// Ce que l'app lit : { plateforme: { id, le, prochainChangement } } (choisies seulement).
-const comptesVendeursApp = (autres) => {
-  const o = {};
-  for (const p of PLATEFORMES_SOLO) if (autres && autres[p] && autres[p].id) o[p] = { id: autres[p].id, le: autres[p].le, prochainChangement: prochainChangement(autres[p].le) };
-  return o;
-};
+// (19 déc., offres 20/25) La plateforme Solo, telle que l'app la lit : { id, le, prochainChangement } ou null.
+const plateformeApp = (lu) => (lu && lu.plateforme ? { id: lu.plateforme, le: lu.plateformeLe, prochainChangement: prochainChangement(lu.plateformeLe) } : null);
 const ligneDeLAbonnement = (sub, livemode) => ({
   // (9 nov.) Le plan et le compte vendeur, lus du PRIX et des métadonnées que
   // NOUS avons posées (route `compte-vendeur`) — jamais d'un champ du navigateur.
   // Colonnes de la migration 028 : sans elle, l'écriture se refait sans ces deux.
   plan: planDeLAbonnement(sub, optsPlan()).plan,
-  compte_vendeur: planDeLAbonnement(sub, optsPlan()).vendeur,
+  // (19 déc.) Plus de « compte vendeur » : Solo = une plateforme, tous ses comptes.
+  compte_vendeur: null,
   // (9 nov., Solo par plateforme) Le compte vendeur de Leboncoin, eBay, Vestiaire
   // (migration 030, `jsonb`) : { leboncoin: id, ebay: ref, vestiaire: id }, seulement
   // les plateformes CHOISIES. Sans la 030 : l'écriture se refait sans cette colonne.
-  comptes_vendeurs: comptesVendeursLigne(planDeLAbonnement(sub, optsPlan()).autres, planDeLAbonnement(sub, optsPlan()).comptesSup),
+  // (19 déc., offres 20/25) La PLATEFORME Solo, dans la même colonne jsonb (030) : { plateforme } — lue par
+  // `regleDuVendeur` (api/_lib/plan-vendeur.js) pour les notifications, bilans et widget.
+  comptes_vendeurs: (() => { const pl = planDeLAbonnement(sub, optsPlan()).plateforme; return pl ? { plateforme: pl } : {}; })(),
   statut: String(sub.status || 'incomplete'),
   client_stripe: typeof sub.customer === 'string' ? sub.customer : (sub.customer && sub.customer.id) || null,
   abonnement_stripe: sub.id || null,
@@ -854,7 +816,7 @@ async function abonnement(req, res) {
   if (acc === undefined || ligne === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu lire ton abonnement. Réessaie dans un instant." });
   // Le prix de l'OFFRE (clé `vrm_mensuel`) et celui de SON abonnement, lus
   // ensemble : ce ne sont pas les mêmes quand l'offre a changé depuis.
-  const [prix, sub, pro, sup, anSolo, anPro] = stripePret() ? await Promise.all([lirePrix(), abonnementStripeDe(ligne), offrePro(), offreCompteSup(), offreAnnuelle(PLAN_SOLO), offreAnnuelle(PLAN_PRO)]) : [null, null, await offrePro(), await offreCompteSup(), await offreAnnuelle(PLAN_SOLO), await offreAnnuelle(PLAN_PRO)];
+  const [prix, sub, pro, anSolo, anPro] = stripePret() ? await Promise.all([lirePrix(), abonnementStripeDe(ligne), offrePro(), offreAnnuelle(PLAN_SOLO), offreAnnuelle(PLAN_PRO)]) : [null, null, await offrePro(), await offreAnnuelle(PLAN_SOLO), await offreAnnuelle(PLAN_PRO)];
   const prixAbo = prixDeLAbonnement(sub);
   // (9 nov.) LE PLAN : lu du PRIX Stripe réel de son abonnement (jamais d'un
   // champ du navigateur). Propriétaire : Pro. Pas su ⇒ `null` (rien n'est bridé).
@@ -948,21 +910,12 @@ async function abonnement(req, res) {
     // `planRaison` dit pourquoi `null` (prix inconnu, CGV d'avant Solo…).
     plan,
     planRaison: plan ? null : (lu ? lu.raison : (sub === null && ligne && abonnementActif(ligne.statut) ? 'stripe-muet' : 'sans-abonnement')),
-    compteVendeur: !acc.proprietaire && lu && lu.vendeur
-      ? { uid: lu.vendeur, le: lu.vendeurLe, prochainChangement: prochainChangement(lu.vendeurLe) }
-      : null,
-    // (9 nov., Solo par plateforme) Les comptes vendeurs Leboncoin / eBay / Vestiaire.
-    comptesVendeurs: !acc.proprietaire && lu ? comptesVendeursApp(lu.autres) : {},
-    // (13 nov., lot 56) Les comptes Vinted vendeurs DE PLUS (Solo) : la quantité PAYÉE
-    // chez Stripe et la liste (déjà bornée à cette quantité par la règle). Pro : rien.
-    comptesSup: !acc.proprietaire && lu && lu.plan === PLAN_SOLO ? comptesSupApp(lu) : null,
+    // (19 déc., offres 20/25) La plateforme de SON Solo (choisie par LUI ; `null` = pas choisie ⇒ rien bridé).
+    plateformeSolo: !acc.proprietaire && lu && lu.plan === PLAN_SOLO ? plateformeApp(lu) : null,
     offres: {
       solo: { texte: prix && conforme ? prixTexte(prix) : null, ouvert: !!(prix && conforme), annuel: annuelApp(anSolo, prix && conforme, acc.proprietaire) },
       // Le geste qui manque (`raison`) ne part qu'au propriétaire.
       pro: { ouvert: pro.ouvert, texte: pro.ouvert ? pro.texte : null, raison: acc.proprietaire ? pro.raison : undefined, texteStripe: acc.proprietaire ? (pro.texteStripe || null) : undefined, annuel: annuelApp(anPro, pro.ouvert, acc.proprietaire) },
-      // (13 nov., lot 56) Un compte Vinted vendeur de plus, en Solo. Fermé ⇒ « bientôt ».
-      compteSup: { ouvert: sup.ouvert, texte: sup.ouvert ? sup.texte : null, prixCentimes: sup.prixCentimes, inclus: COMPTES_INCLUS_SOLO, max: MAX_COMPTES_SUP,
-        raison: acc.proprietaire ? sup.raison : undefined, cle: acc.proprietaire ? sup.cle : undefined, texteStripe: acc.proprietaire ? (sup.texteStripe || null) : undefined },
     },
   });
 }
@@ -981,7 +934,9 @@ async function abonnement(req, res) {
 //   (les ventes de tous les comptes, prix à venir) — `CGV_PLANS_DEPUIS`.
 // 10 novembre (20 h, décision de Julien) : Pro = tous les comptes vendeurs, sans limite.
 // 13 novembre (lot 56) : option Solo « compte Vinted vendeur de plus » (3 € / mois, à confirmer).
-const CGV_VERSION = '2026-12-15';   // (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
+// 19 décembre (Julien : « on peut faire 20, et 25 ») : Solo 20,00 € = une plateforme, tous ses comptes ; Pro 25,00 € =
+//   toutes les plateformes ; à l'année 200,00 € / 250,00 € ; plus de compte vendeur de plus — `CGV_PLANS_DEPUIS`.
+const CGV_VERSION = '2026-12-19';   // (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
 // (7 déc., accueil-parfait) La case des CGV chez Stripe, dans la langue de la page de paiement (le lien mène aux CGV de VRM).
 const CASE_CGV_STRIPE = {
   fr: (u) => `J'accepte les [conditions générales de vente de VRM](${u}).`,
@@ -1034,6 +989,11 @@ async function checkout(req, res) {
   // (9 nov.) S'abonner directement à Pro : seulement quand son prix est posé
   // (Stripe + `PRIX_PRO_CGV` + CGV) ; sinon rien ne part.
   const veutPro = corps.plan === PLAN_PRO;
+  // (19 déc., offres 20/25) Solo : la PLATEFORME est choisie par LUI avant de payer (l'écran l'exige ; jamais devinée),
+  // rangée dans les métadonnées de SON abonnement. Ce premier choix est libre : aucune date posée, il peut la corriger
+  // tout de suite. Absente (un ancien écran) ⇒ rien de rangé : « pas su » ne bride jamais, la coque la lui demande ensuite.
+  const plateformeSolo = veutPro || corps.plateforme == null || corps.plateforme === '' ? '' : String(corps.plateforme);
+  if (plateformeSolo && !plateformeValide(plateformeSolo)) return repondre(res, 400, { erreur: 'plateforme', message: "Choisis ta plateforme Solo (Vinted, Leboncoin, eBay ou Vestiaire Collective) avant de payer." });
   if (veutPro && !(await offrePro()).ouvert) return repondre(res, 503, { erreur: 'pro-ferme', message: "L'offre Pro n'est pas encore ouverte : rien n'a été prélevé." });
   // (1er déc., lot formule-annuelle) « À l'année, 2 mois offerts » : le prix annuel du plan, seulement s'il est OUVERT
   // (prix Stripe présent et = 10 × le mois). Sinon rien ne part — jamais un mensuel à la place de l'annuel demandé.
@@ -1077,6 +1037,7 @@ async function checkout(req, res) {
     metadata: { owner: u.id, app: 'vrm', cgv_version: CGV_VERSION, cgv_acceptees_le: accepteLe, acces_immediat_demande_le: accepteLe },
     subscription_data: {
       metadata: { owner: u.id, app: 'vrm', cgv_version: CGV_VERSION, cgv_acceptees_le: accepteLe, acces_immediat_demande_le: accepteLe,
+        ...(plateformeSolo ? { [META_PLATEFORME]: plateformeSolo } : {}),
         ...(avecEssai ? { essai: ESSAI_METADONNEE, essai_email: normEmail(u.email), essai_vinted: idsVinted.join(',') } : {}) },
       ...(avecEssai ? { trial_period_days: ESSAI_JOURS } : {}),
     },
@@ -1160,188 +1121,43 @@ async function portail(req, res) {
   return repondre(res, 200, { url: r.data.url });
 }
 
-// ── SOLO : LE COMPTE QUI VEND (9 nov.) ──────────────────────────────────────
-// POST { uid } : le vendeur CHOISIT son compte vendeur (Paramètres → Abonnement,
-// feuille « Quel compte vend ? »). Jamais deviné : la seule écriture est ce clic.
-// Rangé dans les MÉTADONNÉES de SON abonnement Stripe (aucune table de plus ;
-// le webhook le recopie dans `abonnements.compte_vendeur`, migration 028).
-//   · le compte doit être l'un de SES comptes Vinted (lu avec SON jeton : RLS) ;
-//   · l'abonnement est le sien (client relu chez Stripe) et c'est un Solo ;
+// ── SOLO : LA PLATEFORME QUI VEND (19 déc., offres 20/25 — remplace le compte vendeur du 9 nov.) ─────────
+// POST { plateforme: 'vinted'|'leboncoin'|'ebay'|'vestiaire' } : le vendeur CHOISIT la plateforme de son Solo
+// (Paramètres → Abonnement). Jamais devinée : la seule écriture est ce toucher. Rangée dans les MÉTADONNÉES de SON
+// abonnement Stripe (`vrm_plateforme_solo`, `_le`) ; le webhook la recopie dans `abonnements.comptes_vendeurs`.
+//   · l'abonnement est le sien (client relu chez Stripe) et c'est un Solo sûr ;
 //   · premier choix libre, puis un changement tous les 30 jours (dit avec la date).
-// (9 nov., Solo par plateforme) POST { plateforme: 'leboncoin'|'ebay'|'vestiaire', id } :
-// le compte vendeur de CETTE plateforme, mêmes garanties (SES comptes, lus avec SON jeton ;
-// SON abonnement relu chez Stripe ; Solo ; 30 jours, comptés par plateforme).
-const LIGNE_COMPTES = {
-  leboncoin: { ligne: 'lbc_accounts', select: 'a:data->accounts' },
-  ebay: { ligne: 'ebay_comptes', select: 'comptes:data->comptes' },
-  vestiaire: { ligne: 'vc_session', select: 'id:data->>id,comptes:data->comptes' },
-};
-// Ses comptes d'une plateforme (identités), lus avec SON jeton (RLS : les siens seulement).
-// `null` = pas su (lecture ratée) ⇒ rien n'est écrit.
-async function comptesAutresDe(req, plateforme, owner) {
-  const d = LIGNE_COMPTES[plateforme];
-  try {
-    // RLS ne lui montre que ses lignes ; base cloisonnée : on filtre AUSSI sur lui (ceinture et bretelles).
-    const filtre = (await baseCloisonnee()) ? `&owner=eq.${encodeURIComponent(owner)}` : '';
-    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${d.ligne}${filtre}&select=${d.select}`, { headers: { apikey: ANON, Authorization: `Bearer ${jetonDe(req)}` } });
-    if (!r.ok) return null;
-    const j = await r.json();
-    if (!Array.isArray(j)) return null;
-    const l = j[0] || {};
-    const ids = new Set();
-    if (plateforme === 'leboncoin') for (const [k, a] of Object.entries(l.a && typeof l.a === 'object' ? l.a : {})) { const id = idCompteVendeur('leboncoin', (a && a.id) || k); if (id) ids.add(id); }
-    if (plateforme === 'ebay') for (const c of Array.isArray(l.comptes) ? l.comptes : []) { if (!c || typeof c !== 'object' || Number(c.deconnecteLe)) continue; const id = idCompteVendeur('ebay', c.principal === true ? 'principal' : c.cle); if (id) ids.add(id); }
-    if (plateforme === 'vestiaire') { for (const k of Object.keys(l.comptes && typeof l.comptes === 'object' ? l.comptes : {})) { const id = idCompteVendeur('vestiaire', k); if (id) ids.add(id); } const id = idCompteVendeur('vestiaire', l.id); if (id) ids.add(id); }
-    return ids;
-  } catch (_) { return null; }
-}
-async function compteVendeurAutre(req, res, u, corps) {
-  const plateforme = String(corps.plateforme);
-  const nomP = NOMS_PLATEFORMES_SOLO[plateforme];
-  const id = idCompteVendeur(plateforme, corps.id);
-  if (!id) return repondre(res, 400, { erreur: 'compte', message: `Choisis un de tes comptes ${nomP}.` });
-  if (!stripePret()) return repondre(res, 503, { erreur: 'stripe', message: "Le paiement n'est pas encore branché : rien à choisir." });
-  const [acc, ligne] = await Promise.all([accesDe(req), ligneDe(req)]);
-  if (acc === undefined || ligne === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu lire ton abonnement. Rien n'a changé ; réessaie dans un instant." });
-  if (acc.proprietaire) return repondre(res, 409, { erreur: 'proprietaire', message: 'Ton compte est Pro : tous tes comptes vendent.' });
-  const siens = await comptesAutresDe(req, plateforme, u.id);
-  if (siens === null) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu lire tes comptes. Rien n'a changé ; réessaie dans un instant." });
-  if (!siens.has(id)) return repondre(res, 403, { erreur: 'pas-a-toi', message: `Ce compte ${nomP} n'est pas relié à ton VRM.` });
-  const sub = await abonnementStripeDe(ligne);
-  if (!sub) return repondre(res, 409, { erreur: 'aucun', message: "Je ne trouve pas ton abonnement chez Stripe : rien n'a changé." });
-  const lu = planDeLAbonnement(sub, optsPlan());
-  if (lu.plan === PLAN_PRO) return repondre(res, 409, { erreur: 'pro', message: 'Tu es en Pro : tous tes comptes vendent.' });
-  const avant = lu.autres && lu.autres[plateforme];
-  if (avant && avant.id === id) return repondre(res, 200, { ok: true, inchange: true, comptesVendeurs: comptesVendeursApp(lu.autres) });
-  const attendre = avant ? prochainChangement(avant.le) : null;
-  if (attendre) return repondre(res, 429, { erreur: 'trop-tot', prochainChangement: attendre, message: `Tu as changé de compte vendeur ${nomP} il y a moins de 30 jours : prochain changement possible le ${new Date(attendre).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })}. Pour vendre sur tous tes comptes dès maintenant : Pro.` });
-  const le = new Date().toISOString();
-  const k = META_VENDEUR[plateforme];
-  const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(sub.id)}`, { metadata: { [k]: id, [k + '_le']: le, [k + '_avant']: avant ? avant.id : '' } }, `vrm-cv-${u.id}-${plateforme}-${id}-${Math.floor(Date.now() / 60000)}`);
-  if (!r.ok || !r.data) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas enregistré ton choix : rien n'a changé. Réessaie dans un instant." });
-  const relu = planDeLAbonnement(r.data, optsPlan());
-  if (!(relu.autres && relu.autres[plateforme] && relu.autres[plateforme].id === id)) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas enregistré ton choix : rien n'a changé. Réessaie dans un instant." });
-  return repondre(res, 200, { ok: true, comptesVendeurs: comptesVendeursApp(relu.autres) });
-}
-// ── (13 nov., lot 56) SOLO : UN COMPTE VINTED VENDEUR DE PLUS, PAYÉ ──────────
-// POST { action: 'ajouter-sup', uid, cgv: true } : ce compte Vinted (à LUI) vend
-// aussi. Une place déjà payée et libre ⇒ seulement rangé ; sinon la quantité de
-// l'article `vrm_compte_sup` de SON abonnement monte de 1 (prorata, CGV cochées) —
-// et seulement si le prix existe chez Stripe et vaut `PRIX_COMPTE_SUP_CENTIMES`
-// (sinon « bientôt » : rien ne part, rien n'est prélevé).
-// POST { action: 'retirer-sup', uid } : il ne vend plus ; la quantité redescend au
-// nombre de comptes restants (prorata ; l'article part à 0).
-// ⚠️ LA LIMITE EST ICI ET DANS LA RÈGLE, JAMAIS SEULEMENT À L'ÉCRAN : la liste
-//    rangée ne dépasse jamais la quantité payée (`planDeLAbonnement` la borne aussi
-//    à la lecture) ; Pro : rien à ajouter (illimité) ; propriétaire : rien.
-async function vintedSiens(req) {
-  try {
-    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/vinted_accounts?select=vinted_user_id`, { headers: { apikey: ANON, Authorization: `Bearer ${jetonDe(req)}` } });
-    const j = r.ok ? await r.json() : null;
-    return Array.isArray(j) ? new Set(j.map((x) => String(x && x.vinted_user_id))) : null;
-  } catch (_) { return null; }
-}
+// Rien n'est lu des comptes : TOUS ses comptes de la plateforme vendent (Kops et V-Tools = Vinted).
 const RIEN_CHANGE = "rien n'a changé, rien n'a été prélevé";
-async function compteVendeurSup(req, res, u, corps) {
-  const ajouter = corps.action === 'ajouter-sup';
-  const uid = String(corps.uid || '').trim();
-  if (!uidValide(uid)) return repondre(res, 400, { erreur: 'compte', message: 'Choisis un de tes comptes Vinted.' });
-  if (!stripePret()) return repondre(res, 503, { erreur: 'stripe', message: `Le paiement n'est pas encore branché : ${RIEN_CHANGE}.` });
-  const [acc, ligne] = await Promise.all([accesDe(req), ligneDe(req)]);
-  if (acc === undefined || ligne === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: `Je n'ai pas pu lire ton abonnement : ${RIEN_CHANGE}. Réessaie dans un instant.` });
-  if (acc.proprietaire) return repondre(res, 409, { erreur: 'proprietaire', message: 'Ton compte est Pro : tous tes comptes vendent.' });
-  const siens = await vintedSiens(req);
-  if (siens === null) return repondre(res, 503, { erreur: 'base-injoignable', message: `Je n'ai pas pu lire tes comptes : ${RIEN_CHANGE}. Réessaie dans un instant.` });
-  if (ajouter && !siens.has(uid)) return repondre(res, 403, { erreur: 'pas-a-toi', message: "Ce compte n'est pas relié à ton VRM." });
-  const sub = await abonnementStripeDe(ligne);
-  if (!sub) return repondre(res, 409, { erreur: 'aucun', message: `Je ne trouve pas ton abonnement chez Stripe : ${RIEN_CHANGE}.` });
-  const lu = planDeLAbonnement(sub, optsPlan());
-  if (lu.plan === PLAN_PRO) return repondre(res, 409, { erreur: 'pro', message: 'Tu es en Pro : tous tes comptes vendent, sans supplément.' });
-  if (lu.plan !== PLAN_SOLO) return repondre(res, 409, { erreur: 'plan', message: `Ton abonnement a une forme que je ne sais pas changer : ${RIEN_CHANGE}. Écris-nous.` });
-  if (!lu.vendeur) return repondre(res, 409, { erreur: 'sans-compte-inclus', message: 'Choisis d’abord le compte Vinted inclus dans Solo (« Quel compte vend ? »).' });
-  const s0 = lu.comptesSup;
-  const liste = s0.liste.slice();
-  const le = new Date().toISOString();
-  const cleIdem = (x) => `vrm-sup-${u.id}-${x}-${uid}-${Math.floor(Date.now() / 60000)}`;
-  if (ajouter) {
-    if (uid === lu.vendeur || liste.includes(uid)) return repondre(res, 200, { ok: true, inchange: true, comptesSup: comptesSupApp(lu) });
-    if (liste.length >= MAX_COMPTES_SUP) return repondre(res, 409, { erreur: 'max', message: `${MAX_COMPTES_SUP} comptes de plus au plus en Solo : passe à Pro (illimité).` });
-    const nouvelle = [...liste, uid];
-    const meta = { [META_COMPTES_SUP]: nouvelle.join(','), [META_COMPTES_SUP + '_le']: le };
-    let params;
-    if (liste.length < s0.payes) {
-      // Une place DÉJÀ PAYÉE et libre : rien à facturer, seulement le choix rangé.
-      params = { metadata: meta };
-    } else {
-      // (1er déc., lot formule-annuelle) Le supplément est MENSUEL : Stripe refuse de le mêler à un Solo À L'ANNÉE.
-      const pa = prixDeLAbonnement(sub);
-      if (pa && pa.intervalle === 'year') return repondre(res, 409, { erreur: 'annuel', message: `Ton Solo est à l'année : pour plusieurs comptes qui vendent, passe à Pro (illimité). ${RIEN_CHANGE[0].toUpperCase() + RIEN_CHANGE.slice(1)}.` });
-      const offre = await offreCompteSup();
-      if (!offre.ouvert) return repondre(res, 503, { erreur: 'compte-sup-ferme', message: `Bientôt : un compte vendeur de plus ne s'achète pas encore. ${RIEN_CHANGE[0].toUpperCase() + RIEN_CHANGE.slice(1)}.` });
-      if (corps.cgv !== true) return repondre(res, 400, { erreur: 'cgv', message: "Coche « J'accepte les conditions générales de vente » avant d'ajouter un compte." });
-      const article = s0.articleId ? { id: s0.articleId, quantity: s0.payes + 1 } : { price: offre.id, quantity: 1 };
-      params = { items: [article], proration_behavior: 'create_prorations', metadata: { ...meta, cgv_version: CGV_VERSION, cgv_acceptees_le: le } };
-    }
-    const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(sub.id)}`, params, cleIdem('a'));
-    if (!r.ok || !r.data) return repondre(res, 502, { erreur: 'stripe', message: `Stripe n'a pas enregistré ce compte : ${RIEN_CHANGE}. Réessaie dans un instant.` });
-    const relu = planDeLAbonnement(r.data, optsPlan());
-    if (!relu.comptesSup.liste.includes(uid)) return repondre(res, 502, { erreur: 'stripe', message: `Stripe n'a pas enregistré ce compte : ${RIEN_CHANGE}. Réessaie dans un instant.` });
-    return repondre(res, 200, { ok: true, comptesSup: comptesSupApp(relu) });
-  }
-  // Retirer : la liste sans lui, la quantité ramenée au nombre de comptes restants.
-  if (!liste.includes(uid)) return repondre(res, 200, { ok: true, inchange: true, comptesSup: comptesSupApp(lu) });
-  const reste = liste.filter((x) => x !== uid);
-  const params = { metadata: { [META_COMPTES_SUP]: reste.join(','), [META_COMPTES_SUP + '_le']: le } };
-  if (s0.articleId) {
-    params.items = [reste.length ? { id: s0.articleId, quantity: reste.length } : { id: s0.articleId, deleted: true }];
-    params.proration_behavior = 'create_prorations';
-  }
-  const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(sub.id)}`, params, cleIdem('r'));
-  if (!r.ok || !r.data) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas enregistré le retrait : rien n'a changé. Réessaie dans un instant." });
-  const relu = planDeLAbonnement(r.data, optsPlan());
-  if (relu.comptesSup.liste.includes(uid)) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas enregistré le retrait : rien n'a changé. Réessaie dans un instant." });
-  return repondre(res, 200, { ok: true, comptesSup: comptesSupApp(relu) });
-}
-
 async function compteVendeur(req, res) {
   const u = await utilisateurDe(req);
   if (!u) return repondre(res, 401, { erreur: 'session' });
   const corps = await lireCorpsJson(req);
-  if (corps && (corps.action === 'ajouter-sup' || corps.action === 'retirer-sup')) return compteVendeurSup(req, res, u, corps);
-  // (10 nov., 20 h) Pro = comptes vendeurs illimités : rien à choisir, rien n'est écrit.
-  if (corps && corps.plateforme === 'pro') return repondre(res, 409, { erreur: 'pro-illimite', message: 'En Pro, tous tes comptes vendent : rien à choisir.' });
-  if (corps && corps.plateforme != null && corps.plateforme !== 'vinted') {
-    if (!PLATEFORMES_SOLO.includes(String(corps.plateforme))) return repondre(res, 400, { erreur: 'plateforme', message: 'Plateforme inconnue.' });
-    return compteVendeurAutre(req, res, u, corps);
-  }
-  const uid = String((corps && corps.uid) || '').trim();
-  if (!uidValide(uid)) return repondre(res, 400, { erreur: 'compte', message: 'Choisis un de tes comptes Vinted.' });
+  if (corps && (corps.action === 'ajouter-sup' || corps.action === 'retirer-sup')) return repondre(res, 410, { erreur: 'compte-sup-retire', message: `Solo comprend désormais tous tes comptes de ta plateforme : ${RIEN_CHANGE}.` });
+  if (corps && corps.plateforme === 'pro') return repondre(res, 409, { erreur: 'pro-illimite', message: 'En Pro, toutes tes plateformes vendent : rien à choisir.' });
+  const plateforme = String((corps && corps.plateforme) || '');
+  if (!plateformeValide(plateforme)) return repondre(res, 400, { erreur: 'plateforme', message: 'Choisis Vinted, Leboncoin, eBay ou Vestiaire Collective.' });
+  const nomP = NOMS_PLATEFORMES_SOLO[plateforme];
   if (!stripePret()) return repondre(res, 503, { erreur: 'stripe', message: "Le paiement n'est pas encore branché : rien à choisir." });
   const [acc, ligne] = await Promise.all([accesDe(req), ligneDe(req)]);
   if (acc === undefined || ligne === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu lire ton abonnement. Rien n'a changé ; réessaie dans un instant." });
-  if (acc.proprietaire) return repondre(res, 409, { erreur: 'proprietaire', message: 'Ton compte est Pro : tous tes comptes vendent.' });
-  // Le compte est-il à LUI ? Lu avec SON jeton (la base ne lui montre que les siens).
-  let siens = null;
-  try {
-    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/vinted_accounts?select=vinted_user_id`, { headers: { apikey: ANON, Authorization: `Bearer ${jetonDe(req)}` } });
-    const j = r.ok ? await r.json() : null;
-    siens = Array.isArray(j) ? new Set(j.map((x) => String(x && x.vinted_user_id))) : null;
-  } catch (_) { siens = null; }
-  if (siens === null) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu lire tes comptes. Rien n'a changé ; réessaie dans un instant." });
-  if (!siens.has(uid)) return repondre(res, 403, { erreur: 'pas-a-toi', message: "Ce compte n'est pas relié à ton VRM." });
+  if (acc.proprietaire) return repondre(res, 409, { erreur: 'proprietaire', message: 'Ton compte est Pro : toutes tes plateformes vendent.' });
   const sub = await abonnementStripeDe(ligne);
   if (!sub) return repondre(res, 409, { erreur: 'aucun', message: "Je ne trouve pas ton abonnement chez Stripe : rien n'a changé." });
   const lu = planDeLAbonnement(sub, optsPlan());
-  if (lu.plan === PLAN_PRO) return repondre(res, 409, { erreur: 'pro', message: 'Tu es en Pro : tous tes comptes vendent.' });
-  if (lu.vendeur === uid) return repondre(res, 200, { ok: true, inchange: true, compteVendeur: { uid, le: lu.vendeurLe, prochainChangement: prochainChangement(lu.vendeurLe) } });
-  const attendre = lu.vendeur ? prochainChangement(lu.vendeurLe) : null;
-  if (attendre) return repondre(res, 429, { erreur: 'trop-tot', prochainChangement: attendre, message: `Tu as changé de compte vendeur il y a moins de 30 jours : prochain changement possible le ${new Date(attendre).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })}. Pour vendre sur tous tes comptes dès maintenant : Pro.` });
+  if (lu.plan === PLAN_PRO) return repondre(res, 409, { erreur: 'pro', message: 'Tu es en Pro : toutes tes plateformes vendent.' });
+  if (lu.plan !== PLAN_SOLO) return repondre(res, 409, { erreur: 'plan', message: `Ton abonnement a été souscrit avant cette offre : toutes tes plateformes vendent, ${RIEN_CHANGE}.` });
+  if (lu.plateforme === plateforme) return repondre(res, 200, { ok: true, inchange: true, plateformeSolo: plateformeApp(lu) });
+  const attendre = lu.plateforme ? prochainChangement(lu.plateformeLe) : null;
+  if (attendre) return repondre(res, 429, { erreur: 'trop-tot', prochainChangement: attendre, message: `Tu as changé de plateforme il y a moins de 30 jours : prochain changement possible le ${new Date(attendre).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })}. Pour vendre partout dès maintenant : Pro.` });
   const le = new Date().toISOString();
-  const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(sub.id)}`, { metadata: { vrm_compte_vendeur: uid, vrm_compte_vendeur_le: le, vrm_compte_vendeur_avant: lu.vendeur || '' } }, `vrm-cv-${u.id}-${uid}-${Math.floor(Date.now() / 60000)}`);
-  if (!r.ok || !r.data) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas enregistré ton choix : rien n'a changé. Réessaie dans un instant." });
+  // Le premier choix (aucune plateforme rangée) ne pose pas de date : il reste libre ; chaque CHANGEMENT la pose.
+  const meta = lu.plateforme ? { [META_PLATEFORME]: plateforme, [META_PLATEFORME + '_le']: le, [META_PLATEFORME + '_avant']: lu.plateforme } : { [META_PLATEFORME]: plateforme };
+  const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(sub.id)}`, { metadata: meta }, `vrm-pf-${u.id}-${plateforme}-${Math.floor(Date.now() / 60000)}`);
+  if (!r.ok || !r.data) return repondre(res, 502, { erreur: 'stripe', message: `Stripe n'a pas enregistré ${nomP} : rien n'a changé. Réessaie dans un instant.` });
   const relu = planDeLAbonnement(r.data, optsPlan());
-  if (relu.vendeur !== uid) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas enregistré ton choix : rien n'a changé. Réessaie dans un instant." });
-  return repondre(res, 200, { ok: true, compteVendeur: { uid, le: relu.vendeurLe, prochainChangement: prochainChangement(relu.vendeurLe) } });
+  if (relu.plateforme !== plateforme) return repondre(res, 502, { erreur: 'stripe', message: `Stripe n'a pas enregistré ${nomP} : rien n'a changé. Réessaie dans un instant.` });
+  return repondre(res, 200, { ok: true, plateformeSolo: plateformeApp(relu) });
 }
 
 // ── SOLO ⇄ PRO, AVEC PRORATA (9 nov.) ───────────────────────────────────────
@@ -1384,14 +1200,13 @@ async function changerPlan(req, res) {
   }
   if (lu.prixId === prix.id) return repondre(res, 200, { ok: true, inchange: true, plan: cible });
   const le = new Date().toISOString();
-  // (13 nov., lot 56) Vers Pro (illimité) : l'article des comptes Vinted de plus part
-  // (prorata) — on ne paie jamais un supplément en Pro. Leur liste est gardée dans les
-  // métadonnées (revenir à Solo la retrouve, sans place payée : à racheter).
-  const supId = cible === PLAN_PRO && lu.comptesSup && lu.comptesSup.articleId;
+  // (19 déc., offres 20/25) Vers Solo : la plateforme choisie par LUI dans la même feuille (`corps.plateforme`),
+  // rangée avec le changement ; absente ⇒ celle d'avant (rangée), sinon « pas choisie » (rien bridé, il la choisit ensuite).
+  const pfSolo = cible === PLAN_SOLO && plateformeValide(corps.plateforme) && corps.plateforme !== lu.plateforme ? String(corps.plateforme) : '';
   const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(sub.id)}`, {
-    items: [{ id: lu.articleId, price: prix.id, quantity: 1 }, ...(supId ? [{ id: supId, deleted: true }] : [])],
+    items: [{ id: lu.articleId, price: prix.id, quantity: 1 }],
     proration_behavior: 'create_prorations',
-    metadata: { cgv_version: CGV_VERSION, cgv_acceptees_le: le, vrm_plan: cible, vrm_plan_change_le: le },
+    metadata: { cgv_version: CGV_VERSION, cgv_acceptees_le: le, vrm_plan: cible, vrm_plan_change_le: le, ...(pfSolo ? { [META_PLATEFORME]: pfSolo } : {}) },
   }, `vrm-plan-${u.id}-${cible}-${Math.floor(Date.now() / 60000)}`);
   if (!r.ok || !r.data) {
     // (12 déc., lot abonnement) DOUBLE TOUCHER : la 2e demande porte la même clé d'idempotence (même minute) mais une autre
