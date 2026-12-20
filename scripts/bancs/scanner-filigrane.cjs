@@ -173,6 +173,18 @@ async function scanner(pg, liste) {
       dire(!o.erreurs.length, `${v} · aucune erreur de page`, o.erreurs);
       await o.ctx.close().catch(() => {});
     }
+    // Captures en CLAIR (390) quand SHOTS est posé : la feuille au verdict « trouvé » — rien n'y est jugé.
+    if (SHOTS && LARGEURS.includes(390)) {
+      const B = require('./_base-messages-stock.cjs');
+      const b = J.base(); b.main[0].data.vrm_cle_marque = { v: 1, cle: CLE, at: '2026-12-01T09:00:00.000Z' }; b.main[0].data.vrm_fiches_neuves = FICHES;
+      const o = await P.ouvrir(nav, { W: 390, sombre: false, dsf: 2, b, url: '/manifest.webmanifest', api: B.apiVolume, ls: J.ls(), vignette: J.vignette, contexte: J.contexte(390) });
+      await o.pg.goto(`http://localhost:${P.PORT}/?tab=menu`, { waitUntil: 'domcontentloaded' }).catch(() => {}); await P.pret(o.pg);
+      if (await o.pg.waitForSelector('[data-fgs-menu]', { state: 'visible', timeout: 20000 }).then(() => true, () => false)) {
+        await o.pg.tap('[data-fgs-menu]'); await o.pg.waitForSelector('[data-fgs]', { timeout: 15000 }).catch(() => {});
+        await scanner(o.pg, [fichier('marquee', PH.marquee)]); await cap(o.pg, '390-clair-trouve');
+      }
+      await o.ctx.close().catch(() => {});
+    }
   } finally {
     await nav.close().catch(() => {});
     P.srv.close();
