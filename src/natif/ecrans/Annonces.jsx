@@ -65,6 +65,7 @@ import { useArrive } from '../Jeu.jsx';
 import { FiltrePlateformes } from '../FiltrePlateformes.jsx';   // (25 nov.) le filtre par plateforme de l'onglet (règle : src/filtrePlateforme.js)
 import { Pilule, IconeV3, LienEntete, BoutonTexteV3 } from '../v3.jsx';   // (8 déc., onglets v3) la rangée des pilules, le « ⋯ » rond, l'en-tête d'un compte
 import { Puce } from '../Puce.jsx';
+import { groupesFeuillePlus, groupesActionsTableau, LIB_GROUPE } from '../groupesActions.js';
 import { FeuilleFiltres, FeuilleCompte, FeuillePlus, FeuilleV4, GroupeV4, RangV4, IcoV4 } from './AnnoncesV4.jsx';
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) la maquette v4 au téléphone (02, 03, 04, 24)
 import { Lab, BoutonBlanc } from '../v4.jsx';
@@ -487,6 +488,9 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   // (19 nov. soir, NATIF.md §2 bis) À l'ordinateur : le TABLEAU DE TRAVAIL (barre d'outils, Statut à compteurs, colonnes,
   // sélection). Mêmes articles, mêmes saisies, mêmes actions ; la fiche s'ouvre en panneau à droite, la liste reste visible.
   const actionsTableau = actions;
+  // (20 déc., Julien : « beaucoup de choses […] mieux le trier ») « Choisir une action » en groupes titrés (src/natif/groupesActions.js) ;
+  // le prix mini (`miniTableau`) se pose dans « Prix ».
+  const grouperTableau = (l) => groupesActionsTableau(l, { prixEnPlus: true }).map((g) => ({ ...g, titre: tr(LIB_GROUPE[g.cle]), plus: g.cle === 'prix' }));
   // (8 déc., prix mini à l'ordinateur) Le tableau n'a pas de « ⋯ » : « Prix mini · N à poser » et « N à confirmer » vont dans SON menu
   // « Choisir une action », avec le MÊME nombre (compteurs de l'atelier, `prixMiniManquants`) et les MÊMES feuilles.
   const miniTableau = !onCompleter || nMiniCpl === undefined || (nMiniCpl === 0 && !(nMiniAc > 0)) ? null : ({ fermer, Choix }) => (
@@ -571,7 +575,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
         {slotTete && onPublier ? createPortal(<button type="button" className="sb-touche n-af-publier-tete" data-eg-publier="" data-af-publier-tete="" onClick={onPublier}>
           {Icon ? <Icon name="plus" size={16}/> : null}<span>{tr('egalite.publier')}</span></button>, slotTete) : null}
         <AnnoncesTableau site={travail.site || 'tous'} Logo={Logo} dortDe={dortDe} plusVueDe={plusVueDe} Photo={Photo} liaison={liaison} articles={listeTableau} filtres={travail.filtres || []} compte={travail.compte === null ? null : (travail.compte || '')} majLe={travail.majLe} onRafraichir={travail.onRafraichir} rafraichit={!!travail.rafraichit}
-          actions={actionsTableau} actionsPlus={miniTableau} onAction={onAction} onOuvrir={(a) => { if (onFiche && a.numero) onFiche(a); else setOuvert(a.cle); }} saisir={saisir} onNumero={onNumero} onPrix={onPrix} onRelier={onRelier} onRelierAchat={onRelierAchat} onFiche={onFiche}
+          actions={actionsTableau} actionsPlus={miniTableau} grouperActions={grouperTableau} onAction={onAction} onOuvrir={(a) => { if (onFiche && a.numero) onFiche(a); else setOuvert(a.cle); }} saisir={saisir} onNumero={onNumero} onPrix={onPrix} onRelier={onRelier} onRelierAchat={onRelierAchat} onFiche={onFiche}
           onPublier={slotTete ? null : (onPublier || null)} onEcranSite={onEcranSite} ecransRelies={ecransRelies}
           haut={<>{parMailHaut}{aReglerHaut}{aReglerV2 && !A ? aReglerV2 : null}{enAttente && !A ? enAttente : null}{dorment && dorment.entree && !A ? dorment.entree : null}</>} pied={manque || ''} onAutomatisations={travail.onAutomatisations || null} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} sites={sites}
           recherche={onRecherche ? recherche : undefined} onRecherche={onRecherche || null} triVue={triTableau} onTriVue={onTriTableau}
@@ -807,6 +811,11 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     travail && travail.onRafraichir ? { cle: 'relire', ic: 'sync', t: tr('tableau.rafraichir'), val: depuisMaj(majLe, maintenantMaj), fin: 'none', desactive: !!travail.rafraichit, onClick: () => { if (!travail.rafraichit) travail.onRafraichir(); }, attrs: { 'data-ad-rafraichir': '', 'data-ad-maj': majLe === undefined ? 'lecture' : majLe == null ? 'passu' : 'lu' } } : null,
     { cle: 'menu', ic: 'menu', t: tr('v4.menu'), onClick: () => { try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }, attrs: { 'data-ad-v4-menu': '' } },
   ].filter(Boolean);
+  // (20 déc., Julien : « il y a beaucoup de choses […] mieux le trier ») La feuille « ⋯ » en groupes titrés, le geste le plus courant
+  // d'abord : Créer (nouvel article, une annonce déjà en ligne sur un autre site) · Plusieurs annonces (sélectionner, modifier en masse,
+  // republier) · À régler (ce qui manque, seulement s'il y a quelque chose) · Plus (toutes les actions, affichage, relire, menu).
+  // Aucune entrée retirée : les mêmes objets, les mêmes chemins (src/natif/groupesActions.js `groupesFeuillePlus`).
+  const plusGroupes = groupesFeuillePlus({ haut: plusHaut, bas: plusBas, outils: plusOutils }, tr);
   const listeV4 = vueG
     ? <div className="n-v4a-grille" data-eg-liste="" data-eg-groupes="1" data-ad-liste="grille" data-inv-arrivee={enArrivee ? '1' : undefined}><section className="n-ad-section" data-eg-groupe="tous" data-eg-groupe-n={String(listeVue.length)}>
         <GrilleInventaire items={listeVue} cle={(a) => a.cle} rendu={(a, i, rv) => carte(a, compteParCle.get(a.cle) || 'tous', rv, null)} corps={96} revele={enArrivee} attrs={{ 'data-ad-grille': 'tous' }}/></section></div>
@@ -901,7 +910,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
         sites={facettes.sites} choixSites={sc ? sc.choixSites || [] : []} onSites={sc ? sc.onSites : () => {}} comptes={facettes.comptes} choixComptes={sc ? sc.choixComptes || [] : []} onComptes={sc ? sc.onComptes : () => {}}/></React.Suspense> : null}/>
     <FeuilleCompte ouverte={v4Compte} onFermer={() => setV4Compte(false)} comptes={sc ? (sc.comptes || []).map((c) => ({ cle: c.cle, site: c.site, uid: c.uid, login: c.login, libelle: c.libelle, n: c.n })) : []} valeur={compteV4}
       onChoisir={(c) => { if (sc) sc.onComptes(c ? [c] : []); setV4Compte(false); }}/>
-    <FeuillePlus ouverte={v4Plus} onFermer={() => setV4Plus(false)} haut={plusHaut} bas={plusBas} outils={plusOutils}/>
+    <FeuillePlus ouverte={v4Plus} onFermer={() => setV4Plus(false)} groupes={plusGroupes}/>
     <FeuilleV4 ouverte={v4Baisses} onFermer={() => setV4Baisses(false)} titre={tr('v4a.baisses')} attrs={{ 'data-ad-v4-baisses-feuille': '' }}>{baisses ? baisses.contenu : null}</FeuilleV4>
   </>;
   return (

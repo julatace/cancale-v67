@@ -86,4 +86,8 @@ export default {
   "v4a.f.vide": "Ningún anuncio con estos filtros.",
   "v4a.f.actifs": {"one": "{n} filtro activo", "other": "{n} filtros activos"},
   "v4a.f.aucunChamp": "Ningún anuncio indica este campo.",
+  "v4a.g.creer": "Crear",
+  "v4a.g.plusieurs": "Varios anuncios",
+  "v4a.g.prix": "Precio",
+  "v4a.g.plus": "Más",
 };

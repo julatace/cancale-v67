@@ -179,7 +179,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   vide = '', videRecherche = '', pasSu = '', grille = true, Icon = null, attrs = null, enfants = null, outilsPlus = null, groupe = null, avantOutils = null, ligneChoisie = '', cases = true, coches = null, onCocher = null, iconeVide = 'search', actionPasSu = null, carteGrille = null, carteCorps = 0,
   menusPlus = [], directesMax = 3, directesPossibles = false, videVisibles = false, menuTri = false, apresOutils = null, carteTel = null, menuStatut = true,
   recherche: rechercheVue = undefined, onRecherche = null, triVue = undefined, onTriVue = null, statutsVue = undefined, onStatutsVue = null,
-  actionsSurCoches = false, statutsPilules = false, actionsPlus = null, gestesLigne = null }) {
+  actionsSurCoches = false, statutsPilules = false, actionsPlus = null, gestesLigne = null, grouperActions = null }) {
   // (8 déc., prix mini à l'ordinateur) `actionsPlus({ fermer, Choix })` : un bloc posé EN TÊTE du menu « Choisir une action » (une chose à faire : vue sans défiler)
   // (l'écran en donne le contenu ; `Choix` = la même rangée de menu ; `fermer` referme le menu).
   // (7 déc., tableaux-de-bord, maquettes « style Vintex ») `statutsPilules` : à l'ordinateur, le filtre Statut est une rangée de PILULES
@@ -422,15 +422,26 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   );
 
   // ── le contenu des menus (le même à l'ordinateur et dans la feuille du téléphone) ─────────────────────────────────
+  // (20 déc., Julien : « il y a beaucoup de choses […] mieux le trier ») `grouperActions(actions)` ⇒ [{ cle, titre, items, plus }] :
+  // le menu se range en groupes titrés (Créer · Plusieurs annonces · Prix · Plus) ; dans un groupe, ce qui peut servir d'abord, ce qui
+  // ne s'y prête pas après (grisé, avec sa raison) ; `plus` : le groupe où se pose `actionsPlus` (le prix mini). Sans lui : la liste d'avant.
+  const nPourAction = (x) => (x.pour ? liste.filter((l) => !l.grise && x.pour(l)).length : null);
+  const disponiblesDabord = (l) => (surCoches ? l : [...l.filter((x) => nPourAction(x) !== 0), ...l.filter((x) => nPourAction(x) === 0)]);
+  const choixAction = (x) => { const n = nPourAction(x);
+    if (surCoches) { const j = jugerPour(x); const nC = j.c.length;
+      return <ChoixMenu key={x.cle} choisi={false} libelle={nC ? x.libelle + ' · ' + nC : x.libelle} indisponible={!j.ok} raison={j.ok ? '' : j.raison}
+        onClick={() => { setMenu(''); if (j.ok && onAction) onAction(x.cle, j.c); }} attrs={{ 'data-tt-action': x.cle, 'data-tt-action-n': String(nC), 'data-tt-action-permis': j.ok ? 'oui' : 'non' }}/>; }
+    return <ChoixMenu key={x.cle} choisi={action === x.cle} libelle={x.libelle} indisponible={n === 0} raison={n === 0 ? (x.aucune || tr('tableau.actionAucune')) : ''}
+      onClick={() => choisirAction(x.cle)} attrs={{ 'data-tt-action': x.cle }}/>; };
+  const grouper = typeof grouperActions === 'function' ? (grouperActions(actions) || []).filter((g) => g && ((g.items && g.items.length) || (g.plus && actionsPlus && !surCoches))) : null;
   const corpsActions = (
     <div className="n-tt-pop-liste" role="menu" aria-label={tr('tableau.choisirAction')}>
-      {actionsPlus && !surCoches ? actionsPlus({ fermer: () => setMenu(''), Choix: ChoixMenu }) : null}
-      {actions.map((x) => { const n = x.pour ? liste.filter((l) => !l.grise && x.pour(l)).length : null;
-        if (surCoches) { const j = jugerPour(x); const nC = j.c.length;
-          return <ChoixMenu key={x.cle} choisi={false} libelle={nC ? x.libelle + ' · ' + nC : x.libelle} indisponible={!j.ok} raison={j.ok ? '' : j.raison}
-            onClick={() => { setMenu(''); if (j.ok && onAction) onAction(x.cle, j.c); }} attrs={{ 'data-tt-action': x.cle, 'data-tt-action-n': String(nC), 'data-tt-action-permis': j.ok ? 'oui' : 'non' }}/>; }
-        return <ChoixMenu key={x.cle} choisi={action === x.cle} libelle={x.libelle} indisponible={n === 0} raison={n === 0 ? (x.aucune || tr('tableau.actionAucune')) : ''}
-          onClick={() => choisirAction(x.cle)} attrs={{ 'data-tt-action': x.cle }}/>; })}
+      {grouper ? null : actionsPlus && !surCoches ? actionsPlus({ fermer: () => setMenu(''), Choix: ChoixMenu }) : null}
+      {grouper ? grouper.map((g) => <div key={g.cle} className="n-tt-pop-groupe" role="group" aria-label={g.titre} data-tt-action-groupe={g.cle}>
+          <p className="n-tt-pop-titre" aria-hidden="true">{g.titre}</p>
+          {g.plus && actionsPlus && !surCoches ? actionsPlus({ fermer: () => setMenu(''), Choix: ChoixMenu }) : null}
+          {disponiblesDabord(g.items).map(choixAction)}
+        </div>) : actions.map(choixAction)}
       {action ? <ChoixMenu choisi={false} libelle={tr('tableau.actionAnnuler')} onClick={() => { setAction(null); setMenu(''); }} attrs={{ 'data-tt-action-annuler': '' }}/> : null}
     </div>
   );
