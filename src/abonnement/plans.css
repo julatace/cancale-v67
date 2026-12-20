@@ -50,9 +50,9 @@
 .vrm-plan-achats { margin: 10px 2px 0; }
 /* Les quatre plateformes : deux par rangée, 44 px au doigt, logo + nom. */
 .vrm-plan-pf { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 2px; }
-.vrm-plan-pf-choix { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; border-radius: var(--n-r-bouton, 8px);
+.vrm-plan-pf-choix { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; border-radius: var(--n-r-bouton, 8px);
   border: 1px solid var(--n-bord-controle, rgba(0,0,0,.14)); background: transparent; color: var(--n-encre, #16181D); font: inherit;
-  font-size: var(--n-t-second, 13px); font-weight: 600; text-align: left; cursor: pointer; min-width: 0; }
+  font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; min-width: 0; }
 .vrm-plan-pf-choix span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vrm-plan-pf-choix[data-coche] { background: var(--n-plein, #16181D); color: var(--n-sur-plein, #fff); border-color: var(--n-plein, #16181D); }
 .vrm-plan-pf-choix:disabled { opacity: .45; cursor: default; }
@@ -61,3 +61,5 @@
 /* (1er déc., lot formule-annuelle) Mensuel / Annuel : le contrôle segmenté natif, une ligne de prix dessous. */
 .vrm-plan-formule { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 4px; }
 .vrm-plan-formule .n-segmente { margin: 0; }
+/* (19 déc.) La cible au doigt reste 44 px à l'ordinateur aussi (une règle de bouton plus large l'écrasait). */
+.vrm-plan-offres .vrm-plan-pf .vrm-plan-pf-choix, .vrm-plan-feuille .vrm-plan-pf .vrm-plan-pf-choix { min-height: 44px; height: auto; }

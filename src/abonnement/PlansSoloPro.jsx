@@ -31,7 +31,10 @@ const dateLongue = (iso) => { try { return new Date(iso).toLocaleDateString(loca
 const uidDe = (o) => String((o && o._acc && o._acc.vinted_user_id) || '');
 const nomP = (p) => NOMS_PLATEFORMES_SOLO[p] || p;
 // Le montant d'une carte, dans le format de la langue (« 20 € », « €20 ») : la valeur d'api/_lib/plan-offres.js.
-const montant = (centimes) => { try { return new Intl.NumberFormat(localeCourante(), { style: 'currency', currency: 'EUR', minimumFractionDigits: centimes % 100 ? 2 : 0 }).format(centimes / 100); } catch (_) { return `${centimes / 100} €`; } };
+// Toujours avec les centimes (« 20,00 € », « 25,00 € ») : les deux cartes s'écrivent pareil, comme les CGV.
+const montant = (centimes) => { try { return new Intl.NumberFormat(localeCourante(), { style: 'currency', currency: 'EUR', minimumFractionDigits: 2 }).format(centimes / 100); } catch (_) { return `${(centimes / 100).toFixed(2)} €`; } };
+// Le nom court sur la pastille (« Vestiaire ») ; le nom entier est lu (aria-label).
+const NOM_COURT = { vestiaire: 'Vestiaire' };
 
 export const EVT_QUEL_COMPTE = 'vrm:quel-compte';
 export function ouvrirQuelCompte() { try { window.dispatchEvent(new CustomEvent(EVT_QUEL_COMPTE)); } catch (_) {} }
@@ -74,8 +77,9 @@ function Pastilles({ valeur, onChange, attendre, desactive }) {
         const coche = valeur === p;
         return (
           <button type="button" role="radio" aria-checked={coche} key={p} className="vrm-plan-pf-choix" data-plateforme={p} data-coche={coche ? '' : undefined}
-            disabled={desactive || (!!attendre && !coche)} onClick={(e) => { e.stopPropagation(); if (!coche) onChange(p); }}>
-            <LogoSite site={p} taille={16}/><span>{nomP(p)}</span>
+            disabled={desactive || (!!attendre && !coche)} onClick={(e) => { e.stopPropagation(); if (!coche) onChange(p); }}
+            aria-label={nomP(p)}>
+            <LogoSite site={p} taille={16}/><span aria-hidden="true">{NOM_COURT[p] || nomP(p)}</span>
           </button>
         );
       })}
@@ -231,8 +235,8 @@ export function OffresSoloPro({ x, choix, onChoix, plateforme, onPlateforme, pri
           {actuelle ? <span className="vrm-plan-pastille" data-ton-offre="">{tr('plans20.tonOffre')}</span> : choisir && ouverte ? <span className="vrm-plan-rond" aria-hidden="true" data-coche={choisie ? '' : undefined}/> : null}
         </div>
         <div className="vrm-plan-offre-prix" data-prix={cle} data-prix-centimes={centimes}>
-          <span className="vrm-plan-montant">{actuelle && prixActuel ? prixActuel : montant(centimes)}</span>
-          {actuelle && prixActuel ? null : <span className="vrm-plan-par">{tr('plans20.parMois')}</span>}
+          <span className="vrm-plan-montant">{montant(centimes)}</span>
+          <span className="vrm-plan-par">{tr('plans20.parMois')}</span>
         </div>
         <div className="vrm-plan-offre-ligne">{ligne}</div>
         {corps}
