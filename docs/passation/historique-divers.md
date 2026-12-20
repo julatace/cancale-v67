@@ -4124,3 +4124,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 20 déc. 2026 (tel quel, claude/train4-19dec, après #2303)
 - **19 déc. · Mot de passe : « Renvoyer le code » (grisé 60 s ou le temps imposé, jamais seul) et banc `reauth-mdp` (feuille rendue, en CI)** · `2026-12-16-securite-connexion.md` § O1 · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 20 déc. 2026 (tel quel, claude/achats-boutons-20dec)
+- **19 déc. · Offres 20 € / 25 €** : Solo = UNE plateforme choisie par lui (tous ses comptes, changement tous les 30 j), Pro = toutes ; annuel 200/250 € ; supplément par compte retiré ; règle `api/_lib/plan-regle.js`, CGV 2026-12-19 · `docs/passation/2026-12-19-offres-20-25.md` · geste : créer les 4 prix Stripe (pas à pas en fin de fichier).

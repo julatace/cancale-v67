@@ -30,6 +30,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Filigrana più sicura e invisibile', 'Riconosciuta anche sulla foto piccola delle e-mail di vendita.'],
     de: ['Sichereres, unsichtbares Wasserzeichen', 'Erkannt sogar auf dem kleinen Foto der Verkaufs-E-Mails.'],
   },
+  'achats-liste-hors': {
+    en: ['Purchases: one list, a guided off-platform purchase', 'Kops logo, the same buttons, and a six-step sheet.'],
+    es: ['Compras: una lista, una compra fuera de plataforma guiada', 'Logo de Kops, los mismos botones y una hoja en seis pasos.'],
+    it: ['Acquisti: una lista, un acquisto fuori piattaforma guidato', 'Logo Kops, gli stessi pulsanti e un foglio in sei passi.'],
+    de: ['Einkäufe: eine Liste, ein geführter Einkauf außerhalb', 'Kops-Logo, gleiche Tasten und ein Blatt in sechs Schritten.'],
+  },
   'compte-ajoute-anim': {
     en: ['An account added, its photo shown big', 'VRM, the extension, Kops or V-Tools: an animation announces it.'],
     es: ['Una cuenta añadida, su foto en grande', 'VRM, la extensión, Kops o V-Tools: una animación lo anuncia.'],
