@@ -119,39 +119,18 @@ const root=createRoot(document.getElementById('root'));window.afficher=()=>root.
           .inputValue()) === "outlook",
         "la configuration conserve sa progression entre rubriques",
       );
+      // (20 déc., décision de Julien) « C'est à moi » n'existe plus : même avec 13 e-mails rendus par une route
+      // d'AVANT (window.q), ni raccourci, ni rubrique « À rattacher », ni bouton « C'est à moi ».
       await nav.getByRole("button", { name: /Réception/ }).click();
-      await p
-        .getByRole("button", { name: /Vérifier les e-?mails mis de côté/ })
-        .click();
       check(
-        (await nav
-          .getByRole("button", { name: /À rattacher/ })
-          .getAttribute("aria-pressed")) === "true",
-        "le raccourci ouvre la bonne rubrique",
+        (await p.getByRole("button", { name: /Vérifier les e-?mails mis de côté/ }).count()) === 0 &&
+          (await nav.getByRole("button", { name: /À rattacher/ }).count()) === 0,
+        "plus de raccourci ni de rubrique « À rattacher »",
       );
-      const lignes = p
-        .locator("[data-emails-mis-de-cote]")
-        .getByRole("button", { name: "C'est à moi", exact: true });
-      check((await lignes.count()) === 10, "dix emails lisibles par page");
-      await p
-        .getByRole("button", { name: "Afficher les suivants (3)" })
-        .click();
       check(
-        (await lignes.count()) === 13,
-        "les autres emails restent accessibles",
-      );
-      await p
-        .getByLabel("Rechercher dans les e-mails à rattacher")
-        .fill("exceptionnel");
-      check((await lignes.count()) === 1, "recherche sur le motif");
-      await p
-        .getByLabel("Rechercher dans les e-mails à rattacher")
-        .fill("introuvable");
-      check(
-        await p
-          .getByText("Aucun e-mail ne correspond à cette recherche.")
-          .isVisible(),
-        "recherche vide explicitée",
+        (await p.getByRole("button", { name: /C[’']est à moi/ }).count()) === 0 &&
+          (await p.locator('[data-email-panneau="a-traiter"], [data-emails-mis-de-cote]').count()) === 0,
+        "aucun « C’est à moi », aucun e-mail mis de côté proposé",
       );
       await p.evaluate(() =>
         window.dispatchEvent(new Event("vrm:ouvrir-adresses")),
@@ -168,7 +147,7 @@ const root=createRoot(document.getElementById('root'));window.afficher=()=>root.
       );
       check(
         (await p.evaluate(() => window.ecritures)) === 0,
-        "la navigation ne rejoue aucun email",
+        "la navigation ne rejoue aucun email (aucune réclamation)",
       );
       check(
         (await p.evaluate(() => window.lectures)) === 1,
@@ -189,24 +168,18 @@ const root=createRoot(document.getElementById('root'));window.afficher=()=>root.
         window.vue = "vide";
         window.afficher();
       });
-      await nav.getByRole("button", { name: /À rattacher/ }).click();
       check(
-        await p
-          .getByText("Aucun e-mail à rattacher pour le moment.")
-          .isVisible(),
-        "état vide distinct de la panne",
+        !/à rattacher/i.test(await p.locator("body").innerText()),
+        "lu, vide : rien « à rattacher » non plus",
       );
       await p.evaluate(() => {
         window.q = null;
         window.vue = "panne";
         window.afficher();
       });
-      await nav.getByRole("button", { name: /À rattacher/ }).click();
       check(
-        await p
-          .getByText(/Je n’ai pas pu vérifier|Je n'ai pas pu vérifier/)
-          .isVisible(),
-        "une panne reste explicitement inconnue",
+        !/à rattacher/i.test(await p.locator("body").innerText()) && errs.length === 0,
+        "route muette : rien « à rattacher », aucune erreur (il n'y a rien à réclamer)",
       );
       await p.close();
     }

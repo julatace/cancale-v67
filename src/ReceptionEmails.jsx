@@ -88,7 +88,7 @@ function ApercuEmails({d,erreur,lecture,maintenant,quarantaine,preuves,onActuali
   </section>}
   {erreur&&d&&<EtatPanne compact role="alert" className="vrm-apercu-alerte" quoi="La relecture de la réception" raison="Ce qui suit date de la dernière lecture." onReessayer={onActualiser}/>}
   {d&&(gestes.length>0
-   ?<section className="vrm-apercu-bloc" data-apercu-gestes={gestes.length}><h4>{tr('journee.faire')}</h4><ul className="vrm-apercu-lignes">{gestes.map(g=><li key={g.k} data-apercu-geste={g.k} data-n={g.n}><span>{g.phrase}</span><button type="button" className="vrm-apercu-geste" aria-label={g.vers==='a-traiter'?tr('emails.verifierEMails'):`${g.bouton} : ${g.phrase}`} onClick={()=>aller(g)}>{g.bouton}</button></li>)}</ul></section>
+   ?<section className="vrm-apercu-bloc" data-apercu-gestes={gestes.length}><h4>{tr('journee.faire')}</h4><ul className="vrm-apercu-lignes">{gestes.map(g=><li key={g.k} data-apercu-geste={g.k} data-n={g.n}><span>{g.phrase}</span><button type="button" className="vrm-apercu-geste" aria-label={`${g.bouton} : ${g.phrase}`} onClick={()=>aller(g)}>{g.bouton}</button></li>)}</ul></section>
    :toutLu?<p className="vrm-apercu-rien" data-apercu-gestes="0">{tr('emails.rienFaireCote')}</p>:null)}
   {d&&quarantaine===null&&<p className="vrm-apercu-note" data-apercu-mis-de-cote="pas-su">{tr('emails.eMailsMis')}</p>}
   {fait&&<section className="vrm-apercu-bloc" data-apercu-fait={fait.sur}><h4>{tr('emails.vrmFait')}</h4>

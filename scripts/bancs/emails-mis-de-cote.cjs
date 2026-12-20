@@ -9,14 +9,13 @@ require('./_porte-banc.cjs');
 // adresse ne retrouvait jamais l'email arrivé avant. Elle lit maintenant
 // `/api/email-rattacher?mode=liste`, AVEC sa session.
 //
-// Le banc sert ce que voit vraiment un vendeur : la lecture RLS de la
-// quarantaine rend `[]` (les lignes neutres lui sont invisibles), la route rend
-// les emails qui sont À LUI. Trois états, jamais deux :
-//   · lu        → les emails sont proposés, « C'est à moi » rejoue le BON ;
-//   · pas su    → une phrase le dit (jamais « rien à réclamer ») ;
-//   · lu, vide  → rien, aucune fausse alerte.
-// Et Ma journée rattrape en fond ce que la route rend — rien quand elle ne
-// répond pas.
+// ⚠️⚠️ (20 déc., décision de Julien : « le "c'est à moi", c'est plus possible ») PLUS
+// AUCUNE RÉCLAMATION. La route ne rend plus d'e-mails à réclamer (`emails: []`) et
+// refuse le POST (410). Le banc sert même une route d'AVANT, qui rendrait encore
+// des e-mails « à toi » : l'app n'en propose AUCUN, ne montre ni onglet « À
+// rattacher » ni « C'est à moi », et n'envoie AUCUN POST — ni sur un clic, ni en
+// fond (le rattrapage de Ma journée est retiré). Le NOMBRE d'e-mails sans vendeur
+// reste dit au seul propriétaire (partie 2).
 //
 // ⚠️⚠️ PARTIE 2 (relecture du 6 octobre) — JULIEN À 0 ADRESSE, UN AUTRE DÉCLARE.
 // Le repli « installation » s'éteint, ses emails partent au neutre : sa liste
@@ -27,8 +26,8 @@ require('./_porte-banc.cjs');
 //     Réglages ET une fois sur Ma journée ;
 //   · une phrase qui suit le registre (jamais « tout te revient » quand ce
 //     n'est plus vrai) ;
-//   · ses adresses déjà vues suggérées, ajoutables d'un clic — et l'arriéré
-//     récupéré une fois l'adresse déclarée ;
+//   · ses adresses déjà vues suggérées, ajoutables d'un clic — (20 déc.)
+//     l'arriéré ne se récupère plus : il reste compté, jamais proposé ;
 //   · et l'autre sens : un vendeur à qui la route ne donne pas le nombre n'en
 //     voit aucun, et le propriétaire encore seul n'est pas alarmé.
 // ⚠️ Données INVENTÉES : aucune fixture, le banc vit dans le dépôt.
@@ -140,10 +139,10 @@ const panneau = async (pg) => {
     vide: vide ? { genre: vide.getAttribute('data-adresses-vide'), texte: vide.innerText } : null,
     suggestions: [...t.querySelectorAll('[data-suggestion]')].map((x) => x.getAttribute('data-suggestion')) };
 });
-  await nav.getByRole('button',{name:/À rattacher/}).click();
-  const rattachement=await pg.locator('[data-email-panneau="a-traiter"]').evaluate(t=>({texte:t.innerText,pasSu:!!t.querySelector('[data-mis-de-cote="pas-su"]')}));
-  await nav.getByRole('button',{name:/Comptes et transfert/}).click();
-  return adresses?{...adresses,texte:adresses.texte+'\n'+rattachement.texte,pasSu:rattachement.pasSu}:null;
+  // (20 déc.) Plus d'onglet « À rattacher », plus de « C'est à moi » nulle part : on COMPTE ce qui en resterait.
+  const reste=await pg.evaluate(()=>({onglet:document.querySelectorAll('[data-email-onglet="a-traiter"], [data-email-panneau="a-traiter"], [data-emails-mis-de-cote], [data-v2-mail-quarantaine]').length,
+    amoi:[...document.querySelectorAll('button')].filter((b)=>/C[’']est à moi/.test(b.innerText)).length, texte:document.body.innerText}));
+  return adresses?{...adresses,pasSu:false,reste}:null;
 };
 // ── La partie 2 : Julien (propriétaire) à 0 adresse, un autre compte a déclaré.
 const JULIEN = 'julien.banc@exemple.test';
@@ -151,10 +150,12 @@ const EMAIL_JULIEN = { id: 'email_quarantaine_julien01', sujet: 'Ton article est
 // La route, telle qu'elle répond au SEUL propriétaire : tant que son adresse
 // n'est pas déclarée, l'email est à personne (le nombre) ; déclarée, il lui
 // est proposé (la liste).
+// (20 déc.) La route d'aujourd'hui : jamais d'e-mail à réclamer ; déclarée APRÈS coup, l'adresse ne rend
+// rien — l'e-mail reste compté, cause « reliee » (api/email-rattacher.js, `compterPersonne`).
 const corpsProprio = ({ repli = false, n = 3 } = {}) => (etat) => {
   const declaree = Object.keys(etat.registre).some((a) => a.toLowerCase() === JULIEN);
-  return { ok: true, cloisonnee: true, emails: declaree ? [EMAIL_JULIEN] : [],
-    installation: { repli, personne: { n: declaree ? n - 1 : n, auMoins: false, causes: declaree ? (n - 1 ? { inconnue: n - 1 } : {}) : { inconnue: n } } } };
+  return { ok: true, cloisonnee: true, emails: [], reclamation: false,
+    installation: { repli, personne: { n, auMoins: false, causes: declaree ? { inconnue: n - 1, reliee: 1 } : { inconnue: n } } } };
 };
 // SES emails déjà rangés : deux formes de la même adresse (« Nom <…> » et nue),
 // une seconde adresse, et une déjà déclarée.
@@ -185,18 +186,13 @@ const jobPersonne = (pg) => pg.evaluate(() => [...document.querySelectorAll('[da
         const g = appels.filter((a) => a.liste);
         dit(g.length >= 1 && g.every((a) => a.auth === 'Bearer jeton-de-banc'),
           'la liste est demandée à la ROUTE, avec la session', JSON.stringify(g.map((a) => a.auth)));
-        dit(p && /2 e-?mails conservés/.test(p.texte) && /vendu ! \(banc\)/.test(p.texte) && /Bordereau de banc/.test(p.texte),
-          'les deux emails que la route dit À LUI sont proposés (la lecture RLS, elle, ne voit rien)', p && p.texte.replace(/\n/g, ' ').slice(0, 220));
-        dit(p && !p.pasSu, 'lu : aucune phrase de panne');
-        dit(lecturesRls.length === 0, 'la quarantaine n’est plus lue sous RLS (les lignes neutres y sont invisibles)', lecturesRls.join(' · '));
-        // « C'est à moi » rejoue CE email, avec la session.
-        const avant = appels.length;
-        await pg.getByRole('navigation',{name: /^Rubriques des e-?mails$/}).getByRole('button',{name:/À rattacher/}).click();
-        const b = pg.locator('button', { hasText: "C'est à moi" }).first();
-        if (await b.count()) { await b.click(); await pg.waitForTimeout(1500); }
-        const post = appels.slice(avant).find((a) => a.m === 'POST');
-        dit(!!post && post.corps && post.corps.id === EMAILS[0].id && post.auth === 'Bearer jeton-de-banc',
-          '« C’est à moi » rejoue CET email-là, avec la session', JSON.stringify(post || null));
+        dit(p && !/vendu ! \(banc\)/.test(p.reste.texte) && !/Bordereau de banc/.test(p.reste.texte) && !/conservés?\b/.test(p.texte),
+          '(20 déc.) même une route d’AVANT qui rend deux e-mails « à lui » : AUCUN n’est proposé', p && p.reste.texte.replace(/\n/g, ' ').slice(0, 220));
+        dit(p && p.reste.onglet === 0 && p.reste.amoi === 0, 'ni onglet « À rattacher », ni bouton « C’est à moi », nulle part', p && JSON.stringify({ onglet: p.reste.onglet, amoi: p.reste.amoi }));
+        dit(lecturesRls.length === 0, 'la quarantaine n’est pas lue sous RLS non plus (les lignes neutres y sont invisibles)', lecturesRls.join(' · '));
+        await pg.waitForTimeout(1500);
+        const posts = appels.filter((a) => a.m === 'POST');
+        dit(posts.length === 0, 'et aucun POST de réclamation ne part', JSON.stringify(posts));
         const r = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
         dit(r.sw <= r.cw + 1, 'aucun débordement horizontal', `${r.sw} > ${r.cw}`);
         dit(erreurs.length === 0, 'aucune erreur d’app', erreurs.join(' | ').slice(0, 160));
@@ -205,15 +201,15 @@ const jobPersonne = (pg) => pg.evaluate(() => [...document.querySelectorAll('[da
       await essaie('pas su', async () => {
         const { ctx, pg, erreurs } = await ouvrir(nav, { liste: 'panne', viewport });
         const p = await panneau(pg);
-        dit(p && p.pasSu && !/en attente d'un propriétaire/.test(p.texte),
-          'route muette : la phrase « pas pu vérifier » — jamais un silence qui se lit « rien à réclamer »', p && p.texte.replace(/\n/g, ' ').slice(-200));
+        dit(p && p.reste.onglet === 0 && p.reste.amoi === 0 && !/à rattacher/i.test(p.reste.texte),
+          'route muette : rien « à rattacher » ne s’affiche (la réclamation n’existe plus, il n’y a rien à vérifier pour lui)', p && p.texte.replace(/\n/g, ' ').slice(-200));
         dit(erreurs.length === 0, 'aucune erreur d’app', erreurs.join(' | ').slice(0, 160));
         await ctx.close();
       });
       await essaie('lu, vide', async () => {
         const { ctx, pg } = await ouvrir(nav, { liste: [], viewport });
         const p = await panneau(pg);
-        dit(p && !p.pasSu && !/en attente d'un propriétaire/.test(p.texte), 'l’autre sens : rien à réclamer → ni bloc, ni fausse alerte', p && p.texte.replace(/\n/g, ' ').slice(-160));
+        dit(p && p.reste.onglet === 0 && !/en attente d'un propriétaire/.test(p.texte), 'l’autre sens : rien à réclamer → ni bloc, ni fausse alerte', p && p.texte.replace(/\n/g, ' ').slice(-160));
         await ctx.close();
       });
     }
@@ -241,14 +237,11 @@ const jobPersonne = (pg) => pg.evaluate(() => [...document.querySelectorAll('[da
         dit(!!ecrite && Object.keys(ecrite.data.adresses).includes(JULIEN) && Object.keys(ecrite.data.adresses).length === 1,
           'un clic sur « + Ajouter » déclare CETTE adresse (et rien d’autre)', ecrite ? Object.keys(ecrite.data.adresses).join(', ') : 'aucune écriture');
         const p2 = await panneau(pg);
-        dit(!!p2 && /1 e-?mail conservé/.test(p2.texte) && /Julien, banc/.test(p2.texte) && !p2.suggestions.includes(JULIEN),
-          'l’adresse déclarée, son email mis de côté lui est proposé (la liste relue)', p2 && p2.texte.replace(/\n/g, ' ').slice(-260));
-        const avant = appels.length;
-        await pg.getByRole('navigation',{name: /^Rubriques des e-?mails$/}).getByRole('button',{name:/À rattacher/}).click();
-        const moi = pg.locator('button', { hasText: "C'est à moi" }).first();
-        if (await moi.count()) { await moi.click(); await pg.waitForTimeout(1500); }
-        const post = appels.slice(avant).find((a) => a.m === 'POST');
-        dit(!!post && post.corps && post.corps.id === EMAIL_JULIEN.id, 'et il le récupère : « C’est à moi » rejoue CET email', JSON.stringify(post || null));
+        dit(!!p2 && !/Julien, banc/.test(p2.reste.texte) && p2.reste.amoi === 0 && p2.reste.onglet === 0 && !p2.suggestions.includes(JULIEN),
+          '(20 déc.) l’adresse déclarée après coup, son e-mail mis de côté n’est PAS proposé (plus de « C’est à moi »)', p2 && p2.texte.replace(/\n/g, ' ').slice(-260));
+        dit(!!p2 && !!p2.personne && p2.personne.n === '3' && /avant que son adresse soit reliée à un compte/.test(p2.personne.texte),
+          'il reste COMPTÉ parmi les e-mails que personne ne peut récupérer, avec sa cause', p2 && p2.personne && p2.personne.texte.replace(/\n/g, ' '));
+        dit(!appels.some((a) => a.m === 'POST'), 'et aucun POST de réclamation ne part', JSON.stringify(appels.filter((a) => a.m === 'POST')));
         const r = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
         dit(r.sw <= r.cw + 1, 'aucun débordement horizontal', `${r.sw} > ${r.cw}`);
         dit(erreurs.length === 0, 'aucune erreur d’app', erreurs.join(' | ').slice(0, 160));
@@ -308,15 +301,12 @@ const jobPersonne = (pg) => pg.evaluate(() => [...document.querySelectorAll('[da
       await r1.ctx.close();
     });
 
-    console.log('\n── Ma journée : le rattrapage en fond rejoue ce que la ROUTE rend');
+    console.log('\n── Ma journée : (20 déc.) plus de rattrapage en fond — rien n’est rejoué');
     await essaie('rattrapage', async () => {
-      const { ctx, appels, lecturesRls } = await ouvrir(nav, { liste: EMAILS, tab: 'journee' });
+      const { ctx, pg, appels, lecturesRls } = await ouvrir(nav, { liste: EMAILS, tab: 'journee' });
+      await pg.waitForTimeout(2500);
       const posts = appels.filter((a) => a.m === 'POST');
-      const ids = posts.map((a) => a.corps && a.corps.id).sort();
-      dit(appels.some((a) => a.liste) && ids.join(',') === EMAILS.map((e) => e.id).sort().join(','),
-        'les deux emails à lui sont rejoués, un par un', ids.join(', ') || 'aucun');
-      dit(posts.length > 0 && posts.every((a) => a.corps && a.corps.silencieux === true && a.auth === 'Bearer jeton-de-banc'),
-        'en silence (aucune notification pour un rattrapage), avec la session', JSON.stringify(posts.map((a) => [a.corps && a.corps.silencieux, a.auth])));
+      dit(posts.length === 0, 'même une route d’AVANT qui rend deux e-mails : AUCUN n’est rejoué en fond', JSON.stringify(posts.map((a) => a.corps)));
       dit(lecturesRls.length === 0, 'et pas une lecture de la quarantaine sous RLS', lecturesRls.join(' · '));
       await ctx.close();
     });
@@ -328,6 +318,6 @@ const jobPersonne = (pg) => pg.evaluate(() => [...document.querySelectorAll('[da
     });
   } catch (e) { dit(false, 'le banc a tourné jusqu’au bout', String(e && e.message).slice(0, 160)); }
   finally { await nav.close(); srv.close(); }
-  console.log(ko ? `\n❌ emails mis de côté : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ emails mis de côté : ${ok} contrôles — lus par la route, trois états`);
+  console.log(ko ? `\n❌ emails mis de côté : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ emails mis de côté : ${ok} contrôles — rien ne se réclame (20 déc.), le nombre au seul propriétaire`);
   process.exit(ko ? 1 : 0);
 })();

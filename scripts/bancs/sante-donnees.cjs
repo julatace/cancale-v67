@@ -68,12 +68,13 @@ const SA = { 'colis-a-confirmer': 1, 'annonces-a-confirmer': 2 };
 const VENTES = [['9001', MAINTENANT - 5 * 86400e3, '', '', null, 0], ['9002', MAINTENANT - 4 * 86400e3, 'vinted', 'Vinted', 1200, 0], ['9003', MAINTENANT - 3 * 86400e3, '', '', null, 0], ['9004', MAINTENANT - 2 * 86400e3, 'non-saisie', '', 500, 0]];
 const ADATER = 4, MIS_DE_COTE = 1, A_VERIFIER = 2;
 // Attendu À LA MAIN.
-const ATTENDU_S = { 'numeros-double': 1, 'numeros-a-ecrire': 2, 'colis-a-confirmer': 1, 'colis-postes': 1, 'emails-mis-de-cote': 1, 'emails-a-verifier': 2,
+const ATTENDU_S = { 'numeros-double': 1, 'numeros-a-ecrire': 2, 'colis-a-confirmer': 1, 'colis-postes': 1, 'emails-a-verifier': 2,
   'achats-sans-prix': 3, 'ventes-sans-achat': 2, 'comptes-a-relire': 1, 'annonces-a-confirmer': 2, 'extension-en-retard': 0 };
 // (16 nov., bancs-rouges-a) « Ventes sans date de versement » n'est plus une ligne (15 nov., Julien : « Enlève les 1741
 // ventes à dater […] le but est que l'extension récupère ces infos », 6495a5abe) : 10 choses à corriger, plus 11. Les
 // 4 ventes à dater restent SEMÉES (vinted_urssaf_mois) : la santé ne doit pas en refaire une ligne.
-const N_A_CORRIGER = 10;
+// (20 déc., décision de Julien) « E-mails mis de côté → Rattacher » n'est plus une ligne (la route d'avant en rend 1, semé) : une de moins.
+const N_A_CORRIGER = 9;
 
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (d != null && d !== '' ? ' — ' + d : '')); };
@@ -188,6 +189,7 @@ const actif = (pg) => pg.evaluate(() => { const e = document.querySelector('.vrm
     const r = await lire(pg);
     const parCle = Object.fromEntries(r.lignes.map((l) => [l.cle, l]));
     dit(r.lignes.length === Object.keys(ATTENDU_S).length, `S ${nom} : une ligne par vérification (${Object.keys(ATTENDU_S).length})`, r.lignes.map((l) => l.cle).join(','));
+    dit(!parCle['emails-mis-de-cote'], `S ${nom} : plus de ligne « e-mails mis de côté » (20 déc.)`, parCle['emails-mis-de-cote'] && parCle['emails-mis-de-cote'].n);
     for (const [cle, n] of Object.entries(ATTENDU_S)) dit(parCle[cle] && parCle[cle].n === n, `S ${nom} : ${cle} = ${n} (fait à la main)`, parCle[cle] && `${parCle[cle].n} · ${parCle[cle].etat}`);
     dit(r.lignes[0] && r.lignes[0].cle === 'numeros-double' && r.lignes[0].etat === 'rouge', `S ${nom} : deux articles sous un N° en tête, en rouge`, r.lignes[0] && r.lignes[0].cle);
     dit(r.lignes.filter((l) => l.etat === 'rouge').length === 1, `S ${nom} : c'est la seule ligne rouge`);
@@ -267,7 +269,7 @@ const actif = (pg) => pg.evaluate(() => { const e = document.querySelector('.vrm
     // l'onglet de colis reste jugé.
     'numeros-double': { ecran: 'ventes', onglet: 'envoyer' }, 'colis-postes': { ecran: 'ventes', onglet: 'envoyes' },
     'achats-sans-prix': { ecran: 'annonces', saisie: true }, 'ventes-sans-achat': { ecran: 'annonces', saisie: true },
-    'colis-a-confirmer': { ecran: 'achats' }, 'emails-mis-de-cote': { ecran: 'emails' },
+    'colis-a-confirmer': { ecran: 'achats' },
     'comptes-a-relire': { reglage: 'toutvabien' }, 'annonces-a-confirmer': { ecran: 'annonces' },
   };
   if (!SEUL || SEUL === 'G') for (const cle of Object.keys(ATTENDU_G).filter((k) => !process.env.SD_CLE || k === process.env.SD_CLE)) await essaie('G ' + cle, async () => {
@@ -316,7 +318,7 @@ const actif = (pg) => pg.evaluate(() => { const e = document.querySelector('.vrm
     const pg = await ctx.newPage();
     await ouvrirSante(pg);
     const r = await lire(pg);
-    const sources = ['numeros-double', 'numeros-a-ecrire', 'colis-a-confirmer', 'colis-postes', 'emails-mis-de-cote', 'emails-a-verifier', 'achats-sans-prix', 'ventes-sans-achat', 'annonces-a-confirmer'];
+    const sources = ['numeros-double', 'numeros-a-ecrire', 'colis-a-confirmer', 'colis-postes', 'emails-a-verifier', 'achats-sans-prix', 'ventes-sans-achat', 'annonces-a-confirmer'];
     const l = r.lignes.filter((x) => sources.includes(x.cle));
     dit(l.length === sources.length && l.every((x) => x.etat === 'passu' && x.n === null && x.valeur === '—'), `P ${nom} : chaque source jamais publiée (ou muette) dit « — », jamais 0`, l.map((x) => `${x.cle}=${x.valeur}`).join(' '));
     dit(r.aJour === '0' && r.resume !== 'Tout est à jour ✓', `P ${nom} : jamais « Tout est à jour »`, r.resume);
