@@ -69,5 +69,10 @@ export default {
   "lotsuivi.attente": {
     "one": "{n} venta aún sin cobrar",
     "other": "{n} ventas aún sin cobrar"
-  }
+  },
+  "lotsuivi.ligne.pasSu": "— · ventas aún no leídas",
+  "lotsuivi.ligne.aRelier": {"one": "{n} artículo, aún sin vincular: toca el lote", "other": "{n} artículos, aún sin vincular: toca el lote"},
+  "lotsuivi.ligne.aRelierSansN": "Artículos aún sin vincular: toca el lote",
+  "lotsuivi.ligne.auMoins": "al menos {recu} recuperados",
+  "lotsuivi.ligne.vendus": {"one": "{n} vendido de {total}", "other": "{n} vendidos de {total}"}
 };

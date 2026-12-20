@@ -27,6 +27,7 @@ import { chargerCssArgentV4 } from './cssArgentV4.js';   // (9 déc., maquette v
 import { IconeV3 } from './v3.jsx';
 
 // « 978216 » ⇒ ['978', '216'] (la même découpe que la rangée : src/natif/RetraitsPoints.jsx `grouperCode`).
+const AGENCE = /\bagence\b/i;   // (20 déc.) un point qui se dit « agence » (Chronopost, DPD…) : on s'adresse à l'accueil
 function grouper(code) {
   const c = String(code || '');
   if (!c) return [];
@@ -94,6 +95,16 @@ function Diapo({ x, aides, Photo, etat, onRetire, onAnnuler, loc, actif, nomPoin
   let limTxt = '';
   if (lim) { try { limTxt = tr('retraits.p.echAvant', { date: new Date(lim + 'T12:00:00').toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' }) }); } catch (_) { limTxt = ''; } }
   const retire = etat && etat.fait;
+  // (20 déc., Julien : « Présente ce QR au comptoir » devant une agence, le QR d'une consigne) LE GESTE DIT LE BON ENDROIT, déduit de ce
+  // qui est LU pour CE colis : une consigne (`sorte`, src/retraitSorte.js) ⇒ l'écran du casier, jamais « comptoir » ; une agence (son nom
+  // lu) ⇒ « à l'accueil » ; sinon rien de plus (le code se présente). Une consigne sans code ⇒ « code pas reçu » et le geste.
+  const geste = (() => {
+    if (x.codeAncienPoint && !code && !code2) return { cle: 'retraits.g.geste.ancien', sorte: 'ancien', sans: true };
+    if (x.sorte === 'consigne') return !code && !code2 && !qr ? { cle: 'retraits.g.geste.consigneSans', sorte: 'consigne', sans: true }
+      : { cle: code || code2 ? 'retraits.g.geste.consigne' : 'retraits.g.geste.consigneQr', sorte: 'consigne', sans: false };
+    if (AGENCE.test(String(x.lieuNom || nomPoint || '')) && (code || qr)) return { cle: 'retraits.g.geste.agence', sorte: 'agence', sans: false };
+    return { cle: '', sorte: '', sans: false };
+  })();
   // (9 déc., maquette v4 11) la ligne sous le code : le transporteur LU et la date limite LUE (rien d'inventé : pas de nom de destinataire).
   const tk = x.transporteur || transp;
   let tNom = ''; try { tNom = tk && aides.nomTransporteur ? (aides.nomTransporteur(tk) || '') : ''; } catch (_) { tNom = ''; }
@@ -117,7 +128,9 @@ function Diapo({ x, aides, Photo, etat, onRetire, onAnnuler, loc, actif, nomPoin
         {conflit ? <div className="n-gc-code-bloc" data-gc-desaccord=""><span className="n-gc-code-mot">{tr('v2.passe.codesEnConflit')}</span>
           {x.codesDesaccord.map((d) => <code key={d.source + d.code} className="n-gc-code is-moyen vrm-sensible" data-stream-type="code">{d.code}</code>)}</div> : null}
         <QrGrand src={qr} titre={titre}/>
-        {!code && !code2 && !qr && !conflit ? <p className="n-gc-sans" data-gc-sans-code="">{tr('retraits.g.sansCode')}</p> : null}
+        {!code && !code2 && !qr && !conflit && !geste.sans ? <p className="n-gc-sans" data-gc-sans-code="">{tr('retraits.g.sansCode')}</p> : null}
+        {geste.cle ? <p className={'n-gc-sans' + (geste.sans ? '' : ' is-geste')} data-gc-geste={geste.sorte} data-gc-sans-code={geste.sans ? '' : undefined}>{tr(geste.cle)}</p> : null}
+        {x.reachemine && x.reachemine.de ? <p className="n-gc-v4-sous" data-gc-reachemine="1"><span>{tr('av3.reach', { de: x.reachemine.de })}</span></p> : null}
         {tNom || limTxt || x.num ? <p className="n-gc-v4-sous" data-gc-v4-sous="">{x.num ? <Plaque numero={x.num}/> : null}<span>{[tNom, limTxt].filter(Boolean).join(' · ')}</span></p> : null}
       </div>
       <div className="n-gc-geste">

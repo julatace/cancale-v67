@@ -193,5 +193,19 @@ export default {
   "av3.tete.presse": "Il più urgente: {point}",
   "av3.tete.codes": "Codici",
   "av3.tete.agence": "Trattenuto in un'agenzia Chronopost, non al tuo punto di ritiro",
-  "av3.tete.jours": "tra {n} g"
+  "av3.tete.jours": "tra {n} g",
+  "av3.reach": "Reindirizzato · era a {de}",
+  "av3.codeAncien": "Codice del nuovo punto non ricevuto",
+  "retraits.g.geste.consigne": "Digita il codice sullo schermo dell’armadietto",
+  "retraits.g.geste.consigneQr": "Scansiona questo QR sullo schermo dell’armadietto",
+  "retraits.g.geste.consigneSans": "Codice dell’armadietto non ricevuto: apri l’e-mail del corriere o l’app Vinted",
+  "retraits.g.geste.agence": "All’accoglienza dell’agenzia, con un documento d’identità",
+  "retraits.g.geste.neutre": "Mostra questo codice",
+  "retraits.g.geste.ancien": "Codice del nuovo punto non ricevuto: apri l’e-mail del corriere",
+  "qrv.consigneQr": "Scansiona questo QR sullo schermo dell’armadietto.",
+  "qrv.consigneSans": "Codice dell’armadietto non ricevuto: apri l’e-mail del corriere o l’app Vinted.",
+  "qrv.agenceQr": "Mostra questo QR all’accoglienza dell’agenzia.",
+  "qrv.agenceCode": "Dai questo codice all’accoglienza dell’agenzia, con un documento d’identità.",
+  "qrv.qr": "Mostra questo QR: basta la scansione.",
+  "qrv.code": "Mostra questo codice con un documento d’identità."
 };

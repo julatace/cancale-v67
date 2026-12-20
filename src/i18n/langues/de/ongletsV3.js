@@ -193,5 +193,19 @@ export default {
   "av3.tete.presse": "Am dringendsten: {point}",
   "av3.tete.codes": "Codes",
   "av3.tete.agence": "In einer Chronopost-Filiale, nicht an deinem Abholpunkt",
-  "av3.tete.jours": "in {n} T"
+  "av3.tete.jours": "in {n} T",
+  "av3.reach": "Umgeleitet · war bei {de}",
+  "av3.codeAncien": "Code für den neuen Punkt nicht erhalten",
+  "retraits.g.geste.consigne": "Gib den Code am Bildschirm des Schließfachs ein",
+  "retraits.g.geste.consigneQr": "Scanne diesen QR am Bildschirm des Schließfachs",
+  "retraits.g.geste.consigneSans": "Schließfach-Code nicht erhalten: öffne die E-Mail des Versanddienstes oder die Vinted-App",
+  "retraits.g.geste.agence": "Am Empfang der Filiale, mit deinem Ausweis",
+  "retraits.g.geste.neutre": "Zeige diesen Code",
+  "retraits.g.geste.ancien": "Code für den neuen Punkt nicht erhalten: öffne die E-Mail des Versanddienstes",
+  "qrv.consigneQr": "Scanne diesen QR am Bildschirm des Schließfachs.",
+  "qrv.consigneSans": "Schließfach-Code nicht erhalten: öffne die E-Mail des Versanddienstes oder die Vinted-App.",
+  "qrv.agenceQr": "Zeige diesen QR am Empfang der Filiale.",
+  "qrv.agenceCode": "Gib diesen Code am Empfang der Filiale ab, mit deinem Ausweis.",
+  "qrv.qr": "Zeige diesen QR: Scannen genügt.",
+  "qrv.code": "Zeige diesen Code mit deinem Ausweis."
 };

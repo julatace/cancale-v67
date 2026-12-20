@@ -193,5 +193,19 @@ export default {
   "av3.tete.presse": "Lo más urgente: {point}",
   "av3.tete.codes": "Códigos",
   "av3.tete.agence": "Retenido en una agencia Chronopost, no en tu punto de recogida",
-  "av3.tete.jours": "en {n} d"
+  "av3.tete.jours": "en {n} d",
+  "av3.reach": "Redirigido · estaba en {de}",
+  "av3.codeAncien": "Código del nuevo punto no recibido",
+  "retraits.g.geste.consigne": "Teclea el código en la pantalla de la taquilla",
+  "retraits.g.geste.consigneQr": "Escanea este QR en la pantalla de la taquilla",
+  "retraits.g.geste.consigneSans": "Código de la taquilla no recibido: abre el correo del transportista o la app de Vinted",
+  "retraits.g.geste.agence": "En la recepción de la agencia, con tu documento de identidad",
+  "retraits.g.geste.neutre": "Muestra este código",
+  "retraits.g.geste.ancien": "Código del nuevo punto no recibido: abre el correo del transportista",
+  "qrv.consigneQr": "Escanea este QR en la pantalla de la taquilla.",
+  "qrv.consigneSans": "Código de la taquilla no recibido: abre el correo del transportista o la app de Vinted.",
+  "qrv.agenceQr": "Muestra este QR en la recepción de la agencia.",
+  "qrv.agenceCode": "Da este código en la recepción de la agencia, con tu documento de identidad.",
+  "qrv.qr": "Muestra este QR: basta con escanearlo.",
+  "qrv.code": "Muestra este código con tu documento de identidad."
 };

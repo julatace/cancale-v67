@@ -69,5 +69,10 @@ export default {
   "lotsuivi.attente": {
     "one": "{n} Verkauf noch nicht erhalten",
     "other": "{n} Verkäufe noch nicht erhalten"
-  }
+  },
+  "lotsuivi.ligne.pasSu": "— · Verkäufe noch nicht gelesen",
+  "lotsuivi.ligne.aRelier": {"one": "{n} Artikel, noch nicht verknüpft: tippe auf das Paket", "other": "{n} Artikel, noch nicht verknüpft: tippe auf das Paket"},
+  "lotsuivi.ligne.aRelierSansN": "Artikel noch nicht verknüpft: tippe auf das Paket",
+  "lotsuivi.ligne.auMoins": "mindestens {recu} zurückgewonnen",
+  "lotsuivi.ligne.vendus": {"one": "{n} von {total} verkauft", "other": "{n} von {total} verkauft"}
 };

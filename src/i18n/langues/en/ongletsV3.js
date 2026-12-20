@@ -193,5 +193,19 @@ export default {
   "av3.tete.presse": "Most urgent: {point}",
   "av3.tete.codes": "Codes",
   "av3.tete.agence": "Held at a Chronopost depot, not at your pickup point",
-  "av3.tete.jours": "in {n} d"
+  "av3.tete.jours": "in {n} d",
+  "av3.reach": "Rerouted · was at {de}",
+  "av3.codeAncien": "Code for the new point not received",
+  "retraits.g.geste.consigne": "Type the code on the locker screen",
+  "retraits.g.geste.consigneQr": "Scan this QR at the locker screen",
+  "retraits.g.geste.consigneSans": "Locker code not received: open the carrier’s email or the Vinted app",
+  "retraits.g.geste.agence": "At the depot front desk, with your ID",
+  "retraits.g.geste.neutre": "Show this code",
+  "retraits.g.geste.ancien": "Code for the new point not received: open the carrier’s email",
+  "qrv.consigneQr": "Scan this QR at the locker screen.",
+  "qrv.consigneSans": "Locker code not received: open the carrier’s email or the Vinted app.",
+  "qrv.agenceQr": "Show this QR at the depot front desk.",
+  "qrv.agenceCode": "Give this code at the depot front desk, with your ID.",
+  "qrv.qr": "Show this QR: scanning is enough.",
+  "qrv.code": "Show this code with your ID."
 };

@@ -193,5 +193,19 @@ export default {
   "av3.tete.presse": "Le plus pressé : {point}",
   "av3.tete.codes": "Codes",
   "av3.tete.agence": "Gardé en agence Chronopost, pas à ton point relais",
-  "av3.tete.jours": "dans {n} j"
+  "av3.tete.jours": "dans {n} j",
+  "av3.reach": "Réacheminé · était à {de}",
+  "av3.codeAncien": "Code du nouveau point pas reçu",
+  "retraits.g.geste.consigne": "Tape le code sur l’écran de la consigne",
+  "retraits.g.geste.consigneQr": "Scanne ce QR à l’écran de la consigne",
+  "retraits.g.geste.consigneSans": "Code de la consigne pas reçu : ouvre l’e-mail du transporteur ou l’app Vinted",
+  "retraits.g.geste.agence": "À l’accueil de l’agence, avec ta pièce d’identité",
+  "retraits.g.geste.neutre": "Présente ce code",
+  "retraits.g.geste.ancien": "Code du nouveau point pas reçu : ouvre l’e-mail du transporteur",
+  "qrv.consigneQr": "Scanne ce QR à l’écran de la consigne.",
+  "qrv.consigneSans": "Code de la consigne pas reçu : ouvre l’e-mail du transporteur ou l’app Vinted.",
+  "qrv.agenceQr": "Présente ce QR à l’accueil de l’agence.",
+  "qrv.agenceCode": "Donne ce code à l’accueil de l’agence, avec ta pièce d’identité.",
+  "qrv.qr": "Présente ce QR : le scan suffit.",
+  "qrv.code": "Présente ce code avec ta pièce d’identité."
 };

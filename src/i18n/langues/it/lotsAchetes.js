@@ -69,5 +69,10 @@ export default {
   "lotsuivi.attente": {
     "one": "{n} vendita non ancora ricevuta",
     "other": "{n} vendite non ancora ricevute"
-  }
+  },
+  "lotsuivi.ligne.pasSu": "— · vendite non ancora lette",
+  "lotsuivi.ligne.aRelier": {"one": "{n} articolo, non ancora collegato: tocca il lotto", "other": "{n} articoli, non ancora collegati: tocca il lotto"},
+  "lotsuivi.ligne.aRelierSansN": "Articoli non ancora collegati: tocca il lotto",
+  "lotsuivi.ligne.auMoins": "almeno {recu} recuperati",
+  "lotsuivi.ligne.vendus": {"one": "{n} venduto su {total}", "other": "{n} venduti su {total}"}
 };

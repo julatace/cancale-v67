@@ -102,6 +102,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Arriva a: il punto di ogni acquisto', 'Letto con il suo numero di tracciamento, dal pagamento.'],
     de: ['Kommt an: der Punkt jedes Kaufs', 'Mit der Sendungsnummer gelesen, ab der Zahlung.'],
   },
+  'retrait-reachemine': {
+    en: ['Rerouted parcel: the right point', 'The card names the old point and the right step.'],
+    es: ['Paquete redirigido: el punto correcto', 'La tarjeta dice el punto anterior y el gesto correcto.'],
+    it: ['Pacco reindirizzato: il punto giusto', 'La scheda indica il punto precedente e il gesto giusto.'],
+    de: ['Umgeleitetes Paket: der richtige Punkt', 'Die Karte nennt den alten Punkt und den richtigen Schritt.'],
+  },
   'retrait-meme-point': {
     en: ['One pickup point, one card', 'The same parcel seen twice now counts once.'],
     es: ['Un punto de recogida, una sola tarjeta', 'El mismo paquete visto dos veces cuenta una vez.'],
