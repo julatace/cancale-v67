@@ -30,12 +30,10 @@ export default {
   "of.offresAria": "Plans",
   "of.titre.essai": "{n} days free to try everything",
   "of.titre.a": "All your sales. One tool.",
-  "of.titre.b": "Pick your card.",
   "of.sous": "All of VRM, in both plans.",
   "of.gratuit.titre": "Free for you for now.",
   "of.gratuit.phrase": "Nothing to pay today.",
-  "of.toucheAutre": "Tap the {nom} card to see it",
-  "of.inclus": "What’s included",
   "of.sansEngagement": "No commitment · cancel anytime",
   "of.essai.rien": "Nothing charged during the trial",
+  "of.tonSite": "Your platform",
 };

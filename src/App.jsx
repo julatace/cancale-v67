@@ -31591,6 +31591,8 @@ function PorteAbonnement({ uid, children }) {
 // ⇒ rien n'est proposé. Les autres vendeurs : rien ne change.
 const MFA_PLUS_TARD_MS = 7 * 86400000;
 const cleMfaPlusTard = (uid) => 'vrm_mfa_plus_tard_' + String(uid || '');
+// (20 déc.) La page des offres, chargée à la demande (la porte est rare : rien de plus au démarrage de l'app).
+const PageOffresParesseuse = React.lazy(() => import('./abonnement/PageOffres.jsx').then((m) => ({ default: m.PageOffres })));
 function AbonnementRequis({ info }) {
   const [occupe, setOccupe] = React.useState(false);
   const [msg, setMsg] = React.useState('');
@@ -31618,13 +31620,40 @@ function AbonnementRequis({ info }) {
   const paiementFerme = !impaye && !!info && (info.prixConforme === false || info.configure === false || info.mentionsCompletes !== true);
   const [cases, setCases] = React.useState({ cgv: false, acces: false });
   const cgv = casesCgvCochees(cases);
+  // (20 déc., page des offres) Avant de payer, la porte montre la MÊME page que Paramètres → Abonnement : l'offre (Pro par
+  // défaut), la plateforme de Solo choisie par LUI, Mensuel / Annuel (si le serveur l'a ouvert) ; les deux cases dans la
+  // feuille de paiement. Le paiement part avec l'offre choisie (le serveur vérifie tout, comme depuis Paramètres).
+  const [offre, setOffre] = React.useState('pro');
+  const [plateforme, setPlateforme] = React.useState('');
+  const [formule, setFormule] = React.useState('mensuel');
   const agir = async () => {
     if (paiementFerme) return;
     if (!impaye && !cgv) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de payer."); return; }
+    const plan = info && info.offres && info.offres.pro && info.offres.pro.ouvert ? offre : 'solo';
+    if (!impaye && plan === 'solo' && !plateforme) { setMsg(tr('plans20.avantPayer')); return; }
+    const an = info && info.offres && info.offres[plan] && info.offres[plan].annuel;
+    const annuel = formule === 'annuel' && !!(an && an.ouvert === true);
     setOccupe(true); setMsg('');
-    const m = await ouvrirStripe(impaye ? 'portail' : 'checkout', impaye ? null : { cgv: true, accesImmediat: true });
+    const m = await ouvrirStripe(impaye ? 'portail' : 'checkout', impaye ? null : { cgv: true, accesImmediat: true, plan, ...(plan === 'solo' ? { plateforme } : {}), ...(annuel ? { intervalle: 'annuel' } : {}) });
     if (m) { setMsg(m); setOccupe(false); }
   };
+  if (!impaye && !paiementFerme && info && info.offres) return (
+    <div data-abonnement-requis="" data-abonnement-porte="offres" className="vrm-ofr-porte">
+      <div className="vrm-ofr-porte-col">
+        <VrmLogo size={36} style={{ color: C.text }}/>
+        <React.Suspense fallback={<div style={{ minHeight: 400 }}/>}>
+          <PageOffresParesseuse x={info} offre={offre} onOffre={setOffre} plateforme={plateforme} onPlateforme={setPlateforme} formule={formule} onFormule={setFormule}
+            cases={<CaseCgv cases={cases} onChange={setCases}/>} cgv={cgv} occupe={occupe ? 'checkout' : ''} onPayer={agir} sansGratuit
+            msg={msg ? <div role="alert" style={{ fontSize: 13, color: C.warn }}>{msg}</div> : null}
+            notes={<>{info.modeTest ? <p className="vrm-ofr-note">Mode test : aucune vraie carte n'est débitée.</p> : null}{info.essaiDispo ? <p className="vrm-ofr-note" data-porte-essai="">Essai gratuit <b>une seule fois</b> — par adresse e-mail et par compte Vinted.</p> : null}</>}/>
+        </React.Suspense>
+        <div className="vrm-ofr-porte-pied">
+          <a href="/legal/cgv.html" target="_blank" rel="noopener noreferrer" style={{ color: C.muted }}>Conditions de vente</a>
+          <Bouton variante="discret" onClick={() => { seDeconnecter({ question: false }); }}>Se déconnecter</Bouton>
+        </div>
+      </div>
+    </div>
+  );
   return (
     <div data-abonnement-requis="" style={{ minHeight: '100vh', background: C.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
       <div style={{ width: '100%', maxWidth: 420, background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '26px 22px', boxShadow: C.shadowLg || 'none' }}>

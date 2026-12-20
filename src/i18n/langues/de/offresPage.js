@@ -30,12 +30,10 @@ export default {
   "of.offresAria": "Die Angebote",
   "of.titre.essai": "{n} Tage gratis, um alles zu testen",
   "of.titre.a": "Alle Verkäufe. Ein Werkzeug.",
-  "of.titre.b": "Wähle deine Karte.",
   "of.sous": "Ganz VRM, in beiden Angeboten.",
   "of.gratuit.titre": "Für dich vorerst kostenlos.",
   "of.gratuit.phrase": "Heute nichts zu zahlen.",
-  "of.toucheAutre": "Tippe auf die {nom}-Karte, um sie zu sehen",
-  "of.inclus": "Was enthalten ist",
   "of.sansEngagement": "Ohne Bindung · jederzeit kündbar",
   "of.essai.rien": "Während des Tests wird nichts abgebucht",
+  "of.tonSite": "Deine Plattform",
 };

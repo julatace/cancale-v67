@@ -30,12 +30,10 @@ export default {
   "of.offresAria": "Les offres",
   "of.titre.essai": "{n} jours offerts pour tout essayer",
   "of.titre.a": "Toutes tes ventes. Un seul outil.",
-  "of.titre.b": "Choisis ta carte.",
   "of.sous": "Tout VRM, dans les deux offres.",
   "of.gratuit.titre": "Gratuit pour toi pour l’instant.",
   "of.gratuit.phrase": "Rien à payer aujourd’hui.",
-  "of.toucheAutre": "Touche la carte {nom} pour la voir",
-  "of.inclus": "Ce qui est inclus",
   "of.sansEngagement": "Sans engagement · résiliable à tout moment",
   "of.essai.rien": "Rien prélevé pendant l’essai",
+  "of.tonSite": "Ta plateforme",
 };

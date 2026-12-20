@@ -101,8 +101,8 @@ import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement
 // dans le texte de l'app (`_source-app.cjs`), l'import les déclarait deux fois.
 import { installerExtensionIci, boutiqueOrion } from '../navigateurExtension.js';
 // (19 déc., offres 20/25) Solo et Pro : deux cartes ; Solo = une plateforme, choisie en un toucher.
-import { OffresSoloPro, ChoixFormule, annuelDe, choisirPlateforme, plateformeChoisie } from '../abonnement/PlansSoloPro.jsx';
-import { PageOffres } from '../abonnement/PageOffres.jsx';
+import { ChoixFormule, annuelDe, choisirPlateforme, plateformeChoisie } from '../abonnement/PlansSoloPro.jsx';
+import { PageOffres, OffresAbonne } from '../abonnement/PageOffres.jsx';
 import { NOMS_PLATEFORMES_SOLO } from '../../api/_lib/plan-regle.js';
 import { PRIX_PRO_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
 import { periodeEssai } from '../accueilReste/essaiBilan.js';   // (15 déc.) la durée de CET essai (3 j, ou 7 pour un essai d'avant)
@@ -4435,13 +4435,10 @@ function MonAbonnement() {
   const et = etatAbonnement(e);
   // (9 nov.) SOLO ⇄ PRO : le prix change chez Stripe (prorata), CGV cochées avant.
   // (19 déc., offres 20/25) Vers Solo : la plateforme choisie sur la carte part avec le changement.
+  // (20 déc., page des offres) La confirmation EST la feuille de l'offre (récapitulatif, mêmes phrases, les deux cases) :
+  // plus de seconde question par-dessus. Rend `false` quand rien n'est parti (la feuille reste ouverte).
   const changerOffre = async (plan, pf = '') => {
-    if (!cgv) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de changer d'offre."); return; }
-    const nom = NOMS_PLATEFORMES_SOLO[pf] || '';
-    const oui = await askConfirm(plan === 'pro'
-      ? { title: tr('plans20.confPro.titre'), desc: tr('plans20.confPro.desc'), ok: tr('plans20.passerPro'), cancel: tr('plans20.annuler') }
-      : { title: tr('plans20.confSolo.titre', { nom }), desc: tr('plans20.confSolo.desc', { nom }), ok: tr('plans20.passerSolo'), cancel: tr('plans20.annuler') });
-    if (!oui) return;
+    if (!cgv) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de changer d'offre."); return false; }
     setOccupe(plan); setMsg('');
     try {
       const r = await fetch('/api/compte?mode=changer-plan', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ plan, cgv: true, accesImmediat: true, ...(plan === 'solo' && pf ? { plateforme: pf } : {}) }) });
@@ -4450,6 +4447,7 @@ function MonAbonnement() {
         const x = await lireAbonnement({ frais: true });
         if (x) { setE(x); publierAbonnement(x); }
         toast(plan === 'pro' ? tr('td.abo.pro') : tr('td.abo.solo'));
+        setOccupe(''); return true;
       } else {
         setMsg((j && j.message) || "Ton offre n'a pas changé. Réessaie dans un instant.");
         // (12 déc., lot abonnement) l'écran montre l'offre RELUE (un double toucher a pu la changer quand même).
@@ -4458,6 +4456,7 @@ function MonAbonnement() {
       }
     } catch (_) { setMsg('Pas de connexion : je ne sais pas si ton offre a changé. Regarde-la dans un instant.'); }
     setOccupe('');
+    return false;
   };
   // (19 déc.) Changer la plateforme de SON Solo : un toucher sur une pastille, une confirmation (30 jours).
   const changerPlateforme = async (pf) => {
@@ -4472,11 +4471,12 @@ function MonAbonnement() {
   const groupeOffres = (
     <div data-groupe-offres="">
       {/* Les offres ne se montrent qu'à un plan SÛR : un ancien prix (9,99 €…) ou un prix pas lu n'affiche jamais le prix du moment à côté du sien. */}
-      {e && (e.plan === 'solo' || e.plan === 'pro') && <OffresSoloPro x={e} prixActuel={et.prixAbonnement} occupe={occupe}
-        plateforme={plateforme} onPlateforme={setPlateforme} onChangerPlateforme={changerPlateforme}
-        onChoisirPro={e && e.plan === 'solo' ? () => changerOffre('pro') : null}
-        onChoisirSolo={e && e.plan === 'pro' && !e.proprietaire ? (pf) => changerOffre('solo', pf) : null}/>}
-      {e && (e.plan === 'solo' || (e.plan === 'pro' && !e.proprietaire)) && e.offres && e.offres.pro && e.offres.pro.ouvert && <CaseCgv cases={cases} onChange={setCases}/>}
+      {/* (20 déc.) Le dessin de la page des offres ; les deux cases passent dans la feuille du changement d'offre. */}
+      {e && (e.plan === 'solo' || e.plan === 'pro') && <OffresAbonne x={e} occupe={occupe} plateforme={plateforme} onPlateforme={setPlateforme} onChangerPlateforme={changerPlateforme}
+        plateformeActuelle={plateformeChoisie(e) ? plateformeChoisie(e).id : null} prochainChangement={plateformeChoisie(e) ? plateformeChoisie(e).prochainChangement : null}
+        onChoisirPro={e.plan === 'solo' && e.offres && e.offres.pro && e.offres.pro.ouvert ? () => changerOffre('pro') : null}
+        onChoisirSolo={e.plan === 'pro' && !e.proprietaire ? (pf) => changerOffre('solo', pf) : null}
+        cases={<CaseCgv cases={cases} onChange={setCases}/>} cgv={cgv} msg={msg ? <div role="alert" style={{ fontSize: 13, color: C.warn }}>{msg}</div> : null}/>}
       {e && e.plan == null && e.planRaison === 'cgv-anterieures' && <div className="vrm-ios-groupe-pied" data-plan-raison="cgv-anterieures" style={{ margin: '8px 16px 0' }}>{tr('plans20.ancienne')}</div>}
     </div>
   );
@@ -4641,9 +4641,7 @@ function MonAbonnement() {
   // (20 déc., « c'est quoi cette merde ») AVANT DE PAYER : la page des offres (src/abonnement/PageOffres.jsx). La porte du
   // paiement reste ICI (`agir('checkout')`) ; les deux cases légales passent à l'étape de paiement (la feuille du bouton).
   const pageOffres = ({ ancien, sansCarte }) => {
-    let direction = 'a';
-    try { if (localStorage.getItem('vrm_offres_direction') === 'b') direction = 'b'; } catch (_) {}
-    return <PageOffres direction={direction} x={e} offre={offreChoisie} onOffre={setOffreChoisie} plateforme={plateforme} onPlateforme={setPlateforme}
+    return <PageOffres x={e} offre={offreChoisie} onOffre={setOffreChoisie} plateforme={plateforme} onPlateforme={setPlateforme}
       formule={formule} onFormule={setFormule} cases={<CaseCgv cases={cases} onChange={setCases}/>} cgv={cgv} occupe={occupe} msg={erreur} ancien={ancien}
       onPayer={() => agir('checkout')} notes={<>{test}{e.essaiDispo ? <p className="vrm-ofr-note">Essai gratuit <b>une seule fois</b> — par adresse e-mail et par compte Vinted.</p> : null}</>}
       remise={<FormuleEtRemise x={e} plan={e.offres && e.offres.pro && e.offres.pro.ouvert ? offreChoisie : 'solo'} valeur={formule} onChange={setFormule} sansCarte={sansCarte} sansChoix/>}/>;

@@ -12,8 +12,8 @@
 //   · UN bouton plein, collé en bas, qui dit l'action et le prix ; il ouvre l'ÉTAPE DE PAIEMENT (une feuille) où se
 //     cochent les deux cases légales (CGV, accès immédiat) — toujours obligatoires, jamais cochées d'avance ;
 //   · « gratuit pour l'instant » (l'abonnement n'est pas encore obligatoire) : un bandeau discret, une phrase claire.
-// Deux directions dessinées pour le choix de Julien : `direction="a"` (les deux cartes empilées) et `"b"` (le
-// portefeuille : deux cartes-objets posées l'une sur l'autre).
+// Direction retenue par Julien le 20 déc. (« c'est pas mal, applique ») : « Empilées » — les deux cartes l'une sous l'autre.
+// Le même dessin sert l'abonné qui change d'offre (`OffresAbonne`) et la porte « abonnement obligatoire » (App.jsx).
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { createPortal } from 'react-dom';
@@ -123,14 +123,14 @@ function Bascule({ valeur, onChange, mois }) {
 }
 
 // Les quatre tuiles de site (la plateforme de Solo). UN toucher choisit ; rien n'est choisi d'avance.
-function Tuiles({ valeur, onChange }) {
+function Tuiles({ valeur, onChange, attendre = null, desactive = false }) {
   return (
     <div className="vrm-ofr-tuiles" role="radiogroup" aria-label={tr('plans20.plateformeAria')} data-plateformes="">
       {PLATEFORMES.map((p) => {
         const coche = valeur === p;
         return (
           <button key={p} type="button" role="radio" aria-checked={coche} aria-label={nomP(p)} data-plateforme={p} data-coche={coche ? '' : undefined}
-            className="vrm-ofr-tuile" onClick={(e) => { e.stopPropagation(); onChange(p); }}>
+            className="vrm-ofr-tuile" disabled={desactive || (!!attendre && !coche)} onClick={(e) => { e.stopPropagation(); onChange(p); }}>
             <MarqueSite site={p} taille={32} forme="tuile" ton="encre"/>
             <span className="vrm-ofr-tuile-nom" aria-hidden="true">{NOM_COURT[p] || nomP(p)}</span>
             <span className="vrm-ofr-tuile-coche" aria-hidden="true"><Coche/></span>
@@ -141,13 +141,9 @@ function Tuiles({ valeur, onChange }) {
   );
 }
 
-// Les quatre marques en filigrane sur la carte (Pro : les quatre ; Solo : celle choisie, sinon les quatre très pâles).
-function Marques({ sites, pale }) {
-  return <span className="vrm-ofr-marques" data-of-pale={pale ? '' : undefined} aria-hidden="true">{sites.map((s) => <MarqueSite key={s} site={s} taille={20} forme="seule" ton="encre"/>)}</span>;
-}
-
-// ── L'ÉTAPE DE PAIEMENT : une feuille. Le récapitulatif, les deux cases (CGV, accès immédiat), puis Stripe. ──────────
-function FeuillePaiement({ plan, plateforme, prix, essai, essaiJours, cgv, cases, occupe, msg, onPayer, onFermer, ancien, notes }) {
+// ── L'ÉTAPE DE CONFIRMATION (une feuille) : le récapitulatif, les deux cases (CGV, accès immédiat), puis le geste. ──
+// Sert au paiement (`data-sabonner`) et au changement d'offre d'un abonné (`data-confirmer-offre`).
+function FeuilleEtape({ plan, plateforme, prix, cgv, cases, occupe, msg, action, onValider, onFermer, avant = null, notes = null, attrs = null, titre = null }) {
   const ref = React.useRef(null);
   React.useEffect(() => {
     const f = (e) => { if (e.key === 'Escape') onFermer(); };
@@ -155,13 +151,12 @@ function FeuillePaiement({ plan, plateforme, prix, essai, essaiJours, cgv, cases
     const t = setTimeout(() => { const b = ref.current && ref.current.querySelector('input,button'); if (b) b.focus(); }, 60);
     return () => { window.removeEventListener('keydown', f); clearTimeout(t); };
   }, [onFermer]);
-  const action = occupe ? tr('of.ouverture') : essai ? tr('of.essai.payer', { n: essaiJours }) : ancien ? tr('of.reprendrePrix', { prix: texteMontant(prix.centimes) }) : tr('of.payer', { prix: texteMontant(prix.centimes) });
   return createPortal(
     <div className="vrm-ofr-voile" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onFermer(); }}>
       <div ref={ref} className="vrm-ofr-feuille vrm-ofr-theme" role="dialog" aria-modal="true" aria-labelledby="vrm-ofr-feuille-titre" data-of-paiement={plan}>
         <span className="vrm-ofr-poignee" aria-hidden="true"/>
         <div className="vrm-ofr-feuille-tete">
-          <h2 id="vrm-ofr-feuille-titre" className="vrm-ofr-feuille-titre">{tr('of.etape.titre')}</h2>
+          <h2 id="vrm-ofr-feuille-titre" className="vrm-ofr-feuille-titre">{titre || tr('of.etape.titre')}</h2>
           <button type="button" className="vrm-ofr-fermer" onClick={onFermer} aria-label={tr('of.fermer')}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
         <div className={'vrm-ofr-recap' + (plan === 'pro' ? ' is-metal' : '')} data-of-recap={plan}>
@@ -174,10 +169,10 @@ function FeuillePaiement({ plan, plateforme, prix, essai, essaiJours, cgv, cases
             <span className="vrm-ofr-recap-par">{prix.par}</span>
           </div>
         </div>
-        {essai ? <p className="vrm-ofr-note" data-of-essai="">{tr('of.essai.note', { n: essaiJours, prix: `${texteMontant(prix.centimes)} ${prix.par}` })}</p> : null}
+        {avant}
         <div className="vrm-ofr-cases">{cases}</div>
         {msg}
-        <button type="button" className="vrm-ofr-plein" data-sabonner="" data-essai={essai ? '' : undefined} disabled={!!occupe || !cgv} aria-disabled={!cgv || undefined} onClick={onPayer}>{action}</button>
+        <button type="button" className="vrm-ofr-plein" {...(attrs || {})} disabled={!!occupe || !cgv} aria-disabled={!cgv || undefined} onClick={onValider}>{action}</button>
         <p className="vrm-ofr-sur">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
           {tr('of.stripe')}
@@ -187,11 +182,52 @@ function FeuillePaiement({ plan, plateforme, prix, essai, essaiJours, cgv, cases
     </div>, document.body);
 }
 
-// ── LA PAGE ──────────────────────────────────────────────────────────────────
+// ── UNE CARTE D'OFFRE (Pro en métal, Solo mate) ─────────────────────────────
+function CarteOffre({ k, prix, ouverte = true, choisie = false, actuelle = false, radio = null, chip = null, enfants = null }) {
+  const metal = k === 'pro';
+  return (
+    <div className={'vrm-ofr-carte' + (metal ? ' is-metal' : ' is-mat')} data-offre={k} data-offre-choisie={choisie ? '' : undefined} data-offre-actuelle={actuelle ? '' : undefined}
+      data-offre-fermee={ouverte ? undefined : ''} {...(radio || {})}>
+      <span className="vrm-ofr-grain" aria-hidden="true"/>
+      {metal ? <span className="vrm-ofr-reflet" aria-hidden="true"/> : null}
+      {metal ? <span className="vrm-ofr-filigrane" aria-hidden="true">{OFFRES[k].nom}</span> : null}
+      <div className="vrm-ofr-carte-tete">
+        <span className="vrm-ofr-nom"><span className="vrm-ofr-nom-vrm">VRM</span> {OFFRES[k].nom}</span>
+        {chip}
+        {radio ? <span className="vrm-ofr-rond" aria-hidden="true"><Coche/></span> : null}
+      </div>
+      <Prix centimes={prix.centimes} par={prix.par} barre={prix.barre}/>
+      <p className="vrm-ofr-accroche">{tr(metal ? 'of.pro.accroche' : 'of.solo.accroche')}</p>
+      <Points plan={k}/>
+      {enfants}
+      {!ouverte ? <div className="vrm-ofr-ferme" data-pro-ferme="">{tr('plans20.ferme')}</div> : null}
+    </div>
+  );
+}
+const ORDRE = ['pro', 'solo'];
+
+// La lueur qui suit une carte : mesurée sur la carte, elle glisse d'une carte à l'autre.
+function useLueur(zone, cle, deps) {
+  const [lueur, setLueur] = React.useState(null);
+  React.useLayoutEffect(() => {
+    const mesurer = () => {
+      const z = zone.current; const c = z && cle && z.querySelector(`[data-offre="${cle}"]`);
+      if (!c) { setLueur(null); return; }
+      setLueur({ x: c.offsetLeft, y: c.offsetTop, l: c.offsetWidth, h: c.offsetHeight });
+    };
+    mesurer();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(mesurer) : null;
+    if (ro && zone.current) ro.observe(zone.current);
+    return () => { if (ro) ro.disconnect(); };
+  }, deps); // eslint-disable-line react-hooks/exhaustive-deps
+  return lueur ? <span className="vrm-ofr-lueur" aria-hidden="true" style={{ transform: `translate(${lueur.x}px, ${lueur.y}px)`, width: lueur.l, height: lueur.h }} data-of-lueur={cle}/> : null;
+}
+
+// ── LA PAGE (avant de payer) ─────────────────────────────────────────────────
 // x : la réponse du serveur (offres, essai, obligatoire). offre/onOffre, plateforme/onPlateforme, formule/onFormule :
-// l'état tenu par Reglages.jsx (la porte du paiement y reste). cases : les deux cases (CaseCgv) ; cgv : cochées.
-// onPayer : `agir('checkout')`. remise : la carte du filleul (au-dessus du bouton). msg : l'erreur. notes : mode test…
-export function PageOffres({ direction = 'a', x, offre, onOffre, plateforme, onPlateforme, formule, onFormule, cases, cgv, occupe, msg, onPayer, remise, notes, ancien = false, titreEtat = null }) {
+// l'état tenu par l'appelant (la porte du paiement y reste). cases : les deux cases (CaseCgv) ; cgv : cochées.
+// onPayer : le paiement. remise : la carte du filleul (au-dessus du bouton). msg : l'erreur. notes : mode test…
+export function PageOffres({ x, offre, onOffre, plateforme, onPlateforme, formule, onFormule, cases, cgv, occupe, msg, onPayer, remise, notes, ancien = false, titreEtat = null, sansGratuit = false }) {
   const proOuvert = !!(x && x.offres && x.offres.pro && x.offres.pro.ouvert);
   const plan = proOuvert ? offre : 'solo';
   const annuelOuvert = !!(annuelDe(x, 'solo') || annuelDe(x, 'pro'));
@@ -199,29 +235,15 @@ export function PageOffres({ direction = 'a', x, offre, onOffre, plateforme, onP
   const moisOfferts = (annuelDe(x, plan) || annuelDe(x, 'solo') || annuelDe(x, 'pro') || { moisOfferts: 2 }).moisOfferts;
   const essai = !!(x && x.essaiDispo);
   const essaiJours = (x && x.essaiJours) || 7;
-  const gratuit = !!(x && x.obligatoire === false);
+  const gratuit = !sansGratuit && !!(x && x.obligatoire === false);
   const [etape, setEtape] = React.useState(false);
   const pret = plan === 'pro' || !!plateforme;
   const prixChoisi = prixOffre(x, plan, f);
-
-  // La lueur qui suit la carte choisie (direction A) : mesurée sur la carte, glisse d'une carte à l'autre.
   const zone = React.useRef(null);
-  const [lueur, setLueur] = React.useState(null);
-  React.useLayoutEffect(() => {
-    if (direction !== 'a') return undefined;
-    const mesurer = () => {
-      const z = zone.current; const c = z && z.querySelector(`[data-offre="${plan}"]`);
-      if (!c) return;
-      setLueur({ x: c.offsetLeft, y: c.offsetTop, l: c.offsetWidth, h: c.offsetHeight });
-    };
-    mesurer();
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(mesurer) : null;
-    if (ro && zone.current) ro.observe(zone.current);
-    return () => { if (ro) ro.disconnect(); };
-  }, [direction, plan, plateforme, f]);
+  const lueur = useLueur(zone, plan, [plan, plateforme, f]);
 
   const choisir = (k) => { if (k === 'pro' && !proOuvert) return; onOffre(k); };
-  const propsCarte = (k, ouverte) => (ouverte ? {
+  const radio = (k) => ({
     role: 'radio', 'aria-checked': plan === k, tabIndex: plan === k ? 0 : -1, 'aria-label': `${OFFRES[k].nom}, ${texteMontant(prixOffre(x, k, f).centimes)} ${prixOffre(x, k, f).par}`,
     onClick: () => choisir(k),
     onKeyDown: (e) => {
@@ -229,57 +251,17 @@ export function PageOffres({ direction = 'a', x, offre, onOffre, plateforme, onP
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choisir(k); }
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && proOuvert) { e.preventDefault(); const autre = k === 'pro' ? 'solo' : 'pro'; choisir(autre); requestAnimationFrame(() => { const n = zone.current && zone.current.querySelector(`[data-offre="${autre}"]`); if (n) n.focus(); }); }
     },
-  } : {});
-
+  });
   const libelleBouton = !pret ? tr('of.choisisSite')
     : essai ? tr('of.essai.bouton', { n: essaiJours })
     : tr('of.continuer', { nom: OFFRES[plan].nom, prix: `${texteMontant(prixChoisi.centimes)} ${prixChoisi.par}` });
+  const action = occupe ? tr('of.ouverture') : essai ? tr('of.essai.payer', { n: essaiJours }) : ancien ? tr('of.reprendrePrix', { prix: texteMontant(prixChoisi.centimes) }) : tr('of.payer', { prix: texteMontant(prixChoisi.centimes) });
 
-  const carte = (k) => {
-    const p = prixOffre(x, k, f);
-    const ouverte = k === 'solo' || proOuvert;
-    const choisie = plan === k;
-    const metal = k === 'pro';
-    const sitesCarte = k === 'pro' ? PLATEFORMES : (plateforme ? [plateforme] : PLATEFORMES);
-    return (
-      <div key={k} className={'vrm-ofr-carte' + (metal ? ' is-metal' : ' is-mat')} data-offre={k} data-offre-choisie={choisie ? '' : undefined} data-offre-fermee={ouverte ? undefined : ''} {...propsCarte(k, ouverte)}>
-        <span className="vrm-ofr-grain" aria-hidden="true"/>
-        {metal ? <span className="vrm-ofr-reflet" aria-hidden="true"/> : null}
-        {direction === 'a' && metal ? <span className="vrm-ofr-filigrane" aria-hidden="true">{OFFRES[k].nom}</span> : null}
-        <div className="vrm-ofr-carte-tete">
-          <span className="vrm-ofr-nom"><span className="vrm-ofr-nom-vrm">VRM</span> {OFFRES[k].nom}</span>
-          {metal && ouverte ? <span className="vrm-ofr-chip">{tr('of.complet')}</span> : null}
-          {direction === 'b' && !choisie ? <span className="vrm-ofr-prix-mini" aria-hidden="true">{texteMontant(p.centimes)} {p.par}</span> : null}
-          <span className="vrm-ofr-rond" aria-hidden="true"><Coche/></span>
-        </div>
-        {direction === 'b' ? (<>
-          <p className="vrm-ofr-devise">{tr(k === 'pro' ? 'of.pro.accroche' : 'of.solo.accroche')}</p>
-          <div className="vrm-ofr-objet-bas">
-            <Prix centimes={p.centimes} par={p.par} barre={p.barre}/>
-            <Marques sites={sitesCarte} pale={k === 'solo' && !plateforme}/>
-          </div>
-        </>) : (<>
-          <Prix centimes={p.centimes} par={p.par} barre={p.barre}/>
-          <p className="vrm-ofr-accroche">{tr(k === 'pro' ? 'of.pro.accroche' : 'of.solo.accroche')}</p>
-          <Points plan={k}/>
-          {k === 'solo' && choisie ? (
-            <div className="vrm-ofr-site" data-of-site="">
-              <div className="vrm-ofr-site-titre">{tr('of.quelSite')}</div>
-              <Tuiles valeur={plateforme} onChange={onPlateforme}/>
-            </div>
-          ) : null}
-        </>)}
-        {!ouverte ? <div className="vrm-ofr-ferme" data-pro-ferme="">{tr('plans20.ferme')}</div> : null}
-      </div>
-    );
-  };
-
-  const ordre = ['pro', 'solo'];
   return (
-    <div className="vrm-ofr vrm-ofr-theme" data-offres="" data-of-direction={direction} data-plan="pas-su" data-pro-ouvert={proOuvert ? '' : undefined} data-of-choix={plan}>
+    <div className="vrm-ofr vrm-ofr-theme" data-offres="" data-plan="pas-su" data-pro-ouvert={proOuvert ? '' : undefined} data-of-choix={plan}>
       <header className="vrm-ofr-tete">
         {titreEtat ? <div className="vrm-ofr-sur-titre">{titreEtat}</div> : null}
-        <h2 className="vrm-ofr-titre">{essai ? tr('of.titre.essai', { n: essaiJours }) : tr(direction === 'b' ? 'of.titre.b' : 'of.titre.a')}</h2>
+        <h2 className="vrm-ofr-titre">{essai ? tr('of.titre.essai', { n: essaiJours }) : tr('of.titre.a')}</h2>
         <p className="vrm-ofr-sous">{tr('of.sous')}</p>
       </header>
       {gratuit ? (
@@ -288,48 +270,97 @@ export function PageOffres({ direction = 'a', x, offre, onOffre, plateforme, onP
           <span><b>{tr('of.gratuit.titre')}</b> {tr('of.gratuit.phrase')}</span>
         </div>
       ) : null}
-      {annuelOuvert && direction === 'a' ? <Bascule valeur={f} onChange={onFormule} mois={moisOfferts}/> : null}
-
-      {direction === 'a' ? (
-        <div ref={zone} className="vrm-ofr-cartes" role="radiogroup" aria-label={tr('of.offresAria')}>
-          {lueur ? <span className="vrm-ofr-lueur" aria-hidden="true" style={{ transform: `translate(${lueur.x}px, ${lueur.y}px)`, width: lueur.l, height: lueur.h }} data-of-lueur={plan}/> : null}
-          {ordre.map(carte)}
-        </div>
-      ) : (
-        <div className="vrm-ofr-b">
-          <div className="vrm-ofr-b-g">
-            <div ref={zone} className="vrm-ofr-pile" role="radiogroup" aria-label={tr('of.offresAria')} data-of-devant={plan}>
-              <span className="vrm-ofr-halo" aria-hidden="true"/>
-              {ordre.map(carte)}
-            </div>
-            {proOuvert ? <p className="vrm-ofr-indice" aria-hidden="true">{tr('of.toucheAutre', { nom: OFFRES[plan === 'pro' ? 'solo' : 'pro'].nom })}</p> : null}
-          </div>
-          <div className="vrm-ofr-b-d">
-            {annuelOuvert ? <Bascule valeur={f} onChange={onFormule} mois={moisOfferts}/> : null}
-            <section className="vrm-ofr-inclus" aria-label={tr('of.inclus')}>
-              <div className="vrm-ofr-inclus-tete">
-                <span className="vrm-ofr-inclus-titre">{tr('of.inclus')}</span>
-                <span className="vrm-ofr-inclus-plan">VRM {OFFRES[plan].nom}</span>
-              </div>
-              <Points key={plan} plan={plan}/>
-            </section>
-            {plan === 'solo' ? (
-              <section className="vrm-ofr-site is-b" data-of-site="">
-                <div className="vrm-ofr-site-titre">{tr('of.quelSite')}</div>
-                <Tuiles valeur={plateforme} onChange={onPlateforme}/>
-              </section>
-            ) : null}
-          </div>
-        </div>
-      )}
-
+      {annuelOuvert ? <Bascule valeur={f} onChange={onFormule} mois={moisOfferts}/> : null}
+      <div ref={zone} className="vrm-ofr-cartes" role="radiogroup" aria-label={tr('of.offresAria')}>
+        {lueur}
+        {ORDRE.map((k) => {
+          const ouverte = k === 'solo' || proOuvert;
+          return (
+            <CarteOffre key={k} k={k} prix={prixOffre(x, k, f)} ouverte={ouverte} choisie={plan === k} radio={ouverte ? radio(k) : null}
+              chip={k === 'pro' && ouverte ? <span className="vrm-ofr-chip">{tr('of.complet')}</span> : null}
+              enfants={k === 'solo' && plan === 'solo' ? (
+                <div className="vrm-ofr-site" data-of-site="">
+                  <div className="vrm-ofr-site-titre">{tr('of.quelSite')}</div>
+                  <Tuiles valeur={plateforme} onChange={onPlateforme}/>
+                </div>
+              ) : null}/>
+          );
+        })}
+      </div>
       {remise}
       {msg && !etape ? msg : null}
       <div className="vrm-ofr-barre-action" data-of-action="">
         <button type="button" className="vrm-ofr-plein" data-continuer="" data-essai={essai ? '' : undefined} disabled={!pret || !!occupe} onClick={() => setEtape(true)}>{libelleBouton}</button>
         <p className="vrm-ofr-barre-note">{essai ? tr('of.essai.rien') : tr('of.sansEngagement')}</p>
       </div>
-      {etape ? <FeuillePaiement plan={plan} plateforme={plateforme} prix={prixChoisi} essai={essai} essaiJours={essaiJours} cgv={cgv} cases={cases} occupe={occupe} msg={msg} onPayer={onPayer} onFermer={() => setEtape(false)} ancien={ancien} notes={notes}/> : null}
+      {etape ? (
+        <FeuilleEtape plan={plan} plateforme={plateforme} prix={prixChoisi} cgv={cgv} cases={cases} occupe={occupe} msg={msg} action={action} onValider={onPayer} onFermer={() => setEtape(false)}
+          attrs={{ 'data-sabonner': '', 'data-essai': essai ? '' : undefined }} notes={notes}
+          avant={essai ? <p className="vrm-ofr-note" data-of-essai="">{tr('of.essai.note', { n: essaiJours, prix: `${texteMontant(prixChoisi.centimes)} ${prixChoisi.par}` })}</p> : null}/>
+      ) : null}
+    </div>
+  );
+}
+
+// ── L'ABONNÉ (Paramètres → Abonnement) : les mêmes cartes, « Ton offre » sur la sienne ─────────────────────────
+// Solo : les tuiles changent SA plateforme (une fois tous les 30 jours ; confirmation chez l'appelant). L'autre offre porte
+// un bouton secondaire (« Passer à Pro » / « Passer à Solo ») qui ouvre la feuille : récapitulatif, les deux cases, la
+// confirmation (prorata calculé par Stripe). Aucun bouton plein sur l'écran : le seul plein est dans la feuille.
+export function OffresAbonne({ x, occupe, plateforme, onPlateforme, onChangerPlateforme, onChoisirPro, onChoisirSolo, cases, cgv, msg, plateformeActuelle = null, prochainChangement = null }) {
+  const plan = x && (x.plan === 'solo' || x.plan === 'pro') ? x.plan : null;
+  const proOuvert = !!(x && x.offres && x.offres.pro && x.offres.pro.ouvert);
+  const formule = x && x.prixAbonnement && x.prixAbonnement.intervalle === 'year' ? 'annuel' : 'mensuel';
+  const [etape, setEtape] = React.useState(null);   // 'pro' | 'solo' | null
+  const zone = React.useRef(null);
+  const lueur = useLueur(zone, plan, [plan, plateformeActuelle, plateforme]);
+  const attendre = plan === 'solo' && plateformeActuelle && prochainChangement ? prochainChangement : null;
+  const date = (iso) => { try { return new Date(iso).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
+  const second = (cle, attrs, desactive, texte) => <button type="button" className="vrm-ofr-second" {...attrs} disabled={desactive} onClick={(e) => { e.stopPropagation(); setEtape(cle); }}>{texte}</button>;
+  const pfVers = plan === 'pro' ? plateforme : null;
+  return (
+    <div className="vrm-ofr vrm-ofr-theme is-abonne" data-offres="" data-plan={plan || 'pas-su'} data-pro-ouvert={proOuvert ? '' : undefined}>
+      <div ref={zone} className="vrm-ofr-cartes">
+        {lueur}
+        {ORDRE.map((k) => {
+          const actuelle = plan === k;
+          const ouverte = k === 'solo' || proOuvert;
+          let enfants = null;
+          if (k === 'solo' && plan === 'solo') {
+            enfants = (
+              <div className="vrm-ofr-site" data-of-site="">
+                <div className="vrm-ofr-site-titre">{plateformeActuelle ? tr('of.tonSite') : tr('plans20.choisis')}</div>
+                <Tuiles valeur={plateformeActuelle || ''} onChange={(p) => { if (p !== plateformeActuelle && !attendre && onChangerPlateforme) onChangerPlateforme(p); }} attendre={attendre} desactive={!!occupe}/>
+                {!plateformeActuelle ? <div className="vrm-ofr-note vrm-ofr-geste" data-solo-a-choisir="">{tr('plans20.choisis')}</div> : null}
+                {attendre ? <div className="vrm-ofr-note" data-prochain-changement="">{tr('plans20.prochain', { date: date(attendre) })}</div> : null}
+              </div>
+            );
+          } else if (k === 'solo' && plan === 'pro' && onChoisirSolo) {
+            enfants = (
+              <div className="vrm-ofr-site" data-of-site="">
+                <div className="vrm-ofr-site-titre">{tr('of.quelSite')}</div>
+                <Tuiles valeur={plateforme || ''} onChange={onPlateforme} desactive={!!occupe}/>
+                {second('solo', { 'data-passer-solo': '' }, !!occupe || !plateforme, occupe === 'solo' ? tr('plans20.unInstant') : tr('plans20.passerSolo'))}
+              </div>
+            );
+          } else if (k === 'pro' && plan === 'solo' && proOuvert && onChoisirPro) {
+            enfants = second('pro', { 'data-passer-pro': '' }, !!occupe, occupe === 'pro' ? tr('plans20.unInstant') : tr('plans20.passerPro'));
+          }
+          return (
+            <CarteOffre key={k} k={k} prix={prixOffre(x, k, formule)} ouverte={ouverte} actuelle={actuelle} choisie={actuelle}
+              chip={actuelle ? <span className="vrm-ofr-chip is-ton" data-ton-offre="">{tr('plans20.tonOffre')}</span> : k === 'pro' && ouverte ? <span className="vrm-ofr-chip">{tr('of.complet')}</span> : null}
+              enfants={enfants}/>
+          );
+        })}
+      </div>
+      {etape ? (
+        <FeuilleEtape plan={etape} plateforme={etape === 'solo' ? pfVers : null} prix={prixOffre(x, etape, formule)} cgv={cgv} cases={cases} occupe={occupe} msg={msg}
+          titre={etape === 'pro' ? tr('plans20.confPro.titre') : tr('plans20.confSolo.titre', { nom: nomP(pfVers || '') })}
+          avant={<p className="vrm-ofr-note">{etape === 'pro' ? tr('plans20.confPro.desc') : tr('plans20.confSolo.desc', { nom: nomP(pfVers || '') })}</p>}
+          action={occupe ? tr('plans20.unInstant') : etape === 'pro' ? tr('plans20.passerPro') : tr('plans20.passerSolo')}
+          attrs={{ 'data-confirmer-offre': etape }}
+          onValider={async () => { const ok = etape === 'pro' ? await onChoisirPro() : await onChoisirSolo(pfVers); if (ok !== false) setEtape(null); }}
+          onFermer={() => setEtape(null)}/>
+      ) : null}
     </div>
   );
 }
