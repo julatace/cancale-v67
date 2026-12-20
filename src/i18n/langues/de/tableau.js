@@ -409,6 +409,8 @@ export default {
   "av.dest.domicile": "Hauszustellung",
   "av.dest.pasLu": "Details noch nicht gelesen: öffne die Bestellung einmal auf Vinted",   // un achat en route dont le détail n'a jamais été relu par l'extension
   "av.dest.pasDit": "Vinted nennt den Abholort noch nicht",
+  "av.dest.pasLuCourt": "Details noch nicht gelesen",   // la même raison, courte, sur la rangée (la phrase entière en infobulle)
+  "av.dest.pasDitCourt": "Abholort noch offen",
   // (18 déc., rangees-articles) le moment d'une ligne, comme Kops
   "tableau.quand.instant": "gerade eben",
   "tableau.quand.min": "vor {n} Min.",

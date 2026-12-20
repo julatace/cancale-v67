@@ -409,6 +409,8 @@ export default {
   "av.dest.domicile": "A domicilio",
   "av.dest.pasLu": "Dettaglio non ancora letto: apri l’ordine su Vinted una volta",   // un achat en route dont le détail n'a jamais été relu par l'extension
   "av.dest.pasDit": "Vinted non indica ancora il punto",
+  "av.dest.pasLuCourt": "Dettaglio non ancora letto",   // la même raison, courte, sur la rangée (la phrase entière en infobulle)
+  "av.dest.pasDitCourt": "Punto non ancora indicato",
   // (18 déc., rangees-articles) le moment d'une ligne, comme Kops
   "tableau.quand.instant": "adesso",
   "tableau.quand.min": "{n} min fa",

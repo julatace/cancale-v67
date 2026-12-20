@@ -62,6 +62,9 @@ function etatLigne(l, cat) {
   if (cat === 'route') return tr('av.etat.route');
   if (cat === 'relier') return tr('av.etat.relier');
   const s = l.statut;
+  // (20 déc. soir) un achat que la règle des colis met « à vérifier » (au point d'après une liste Vinted vieille, sans n° ni code) le DIT
+  // — jamais « payé » ni « à retirer ».
+  if (l.etape && l.etape.aVerifier && s === 'paye') return tr('achats.etape.aVerifier');
   if (s === 'arrive') return tr('av.etat.arrive');
   if (s === 'annule') return tr('av.etat.annule');
   if (s === 'renvoyer') return tr('av.etat.renvoyer');

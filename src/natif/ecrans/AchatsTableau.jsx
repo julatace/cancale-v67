@@ -158,7 +158,7 @@ function CelluleTransporteur({ l }) {
 // arriver ») Un achat PAYÉ ou EN ROUTE sans point d'arrivée (`l.point`, posé seulement par l'e-mail ou la conversation d'ARRIVÉE)
 // montre OÙ il va : la destination de SA commande (`l.destination`, src/destinationAchat.js, par identité) — le point et sa sorte
 // lue, ou « À domicile » ; rien de lu ⇒ « — » et la raison. Jamais une case vide muette, jamais un point deviné.
-const enChemin = (l) => !l.point && (l.statut === 'paye' || l.statut === 'route') && ('destination' in l);
+const enChemin = (l) => !l.point && (l.statut === 'paye' || l.statut === 'route') && ('destination' in l) && !(l.etape && l.etape.aVerifier);
 function CelluleDestination({ l }) {
   const d = l.destination;
   if (d && d.connu && d.sorte === 'domicile') return <span className="ak-point" data-achat-dest="domicile"><span className="ak-epingle" aria-hidden="true"/><span className="ak-point-nom">{tr('av.dest.domicile')}</span></span>;

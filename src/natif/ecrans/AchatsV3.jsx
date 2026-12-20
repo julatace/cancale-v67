@@ -64,7 +64,9 @@ function RangeeLot({ t, Photo, onToucher }) {
 // blanc muet. La sorte n'est jamais devinée du nom. Une seule règle pour la rangée Photos et la rangée Liste.
 function ouVaAchat(t) {
   const l = (t && t.ligne) || null;
-  const enChemin = !!(t && (t.cat === 'route' || t.cat === 'paye')) && !!l && !l.lot;
+  // (la vitrine range un payé en `cat` « autre » / « relier » : c'est SON statut qui dit « payé » ou « en route » ; un achat que la règle
+  // des colis met « à vérifier » — un lieu sans colis — n'est pas en chemin)
+  const enChemin = !!l && !l.lot && (t.cat === 'route' || l.statut === 'route' || l.statut === 'paye') && !(l.etape && l.etape.aVerifier);
   const dest = l && l.destination && l.destination.connu ? l.destination : null;
   const point = l ? ((l.point && l.point.nom) || (l.arrivee && l.arrivee.nom) || (dest && dest.sorte !== 'domicile' ? dest.nom || '' : '')) : '';
   const lieu = l ? ((l.point && l.point.nom ? l.point.adresse : '') || (l.arrivee && l.arrivee.nom ? [l.arrivee.cp, l.arrivee.ville].filter(Boolean).join(' ') : '') || (dest && point && dest.nom === point ? [dest.cp, dest.ville].filter(Boolean).join(' ') : '')) : '';
@@ -73,7 +75,8 @@ function ouVaAchat(t) {
   const sorteTexte = sorte === 'consigne' ? (/consigne|locker|casier/i.test(point) ? '' : tr('av.dest.consigne')) : sorte === 'relais' ? tr('av.dest.relais') : sorte === 'domicile' ? tr('av.dest.domicile') : '';
   const trLu = !!(l && l.transporteur && !l.transporteur.raison && l.transporteur.nom);
   const rienLu = enChemin && !point && sorte !== 'domicile';
-  return { enChemin, point, lieu, sorte, sorteTexte, rienLu, raison: rienLu ? tr(trLu || (l && l.detailLu) ? 'av.dest.pasDit' : 'av.dest.pasLu') : '',
+  const dit = trLu || !!(l && l.detailLu);
+  return { enChemin, point, lieu, sorte, sorteTexte, rienLu, raison: rienLu ? tr(dit ? 'av.dest.pasDit' : 'av.dest.pasLu') : '', raisonCourte: rienLu ? tr(dit ? 'av.dest.pasDitCourt' : 'av.dest.pasLuCourt') : '',
     cle: enChemin ? (sorte || (rienLu ? 'pas-lu' : 'pas-su')) : undefined };
 }
 
@@ -103,9 +106,9 @@ function RangeeAchat({ t, Photo, onToucher, v4 = false, fini = false, plusieursC
   const pointV = ou.point || point, lieuV = ou.lieu || pointLieu;
   const transport = !trNom && !pointV && !ou.enChemin ? null : <span className="n-v4-transport" data-av-transport={trCle || ''} data-av-dest-sorte={ou.cle}>
     {trNom ? <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}<span className="n-v4-transport-nom">{trNom}</span></span> : null}
-    {pointV ? <span className="n-v4-relais" data-av-relais="" aria-label={tr('av.arriveA', { point: [pointV, lieuV].filter(Boolean).join(', ') })}><PointRelaisIc/><span className="n-v4-relais-nom">{pointV}</span>{ou.sorteTexte ? <span className="n-v4-relais-sorte"> · {ou.sorteTexte}</span> : null}</span>
+    {pointV ? <span className="n-v4-relais" data-av-relais="" aria-label={tr('av.arriveA', { point: [pointV, lieuV].filter(Boolean).join(', ') })}><PointRelaisIc/><span className="n-v4-relais-nom">{pointV + (ou.sorteTexte ? ' · ' + ou.sorteTexte : '')}</span></span>
       : ou.sorte === 'domicile' ? <span className="n-v4-relais" data-av-domicile=""><PointRelaisIc/><span className="n-v4-relais-nom">{ou.sorteTexte}</span></span> : null}
-    {ou.rienLu ? <span className="n-v4-transport-nom" data-av-pas-lu="">{'— · ' + ou.raison}</span> : null}
+    {ou.rienLu ? <span className="n-v4-transport-nom" data-av-pas-lu="" title={ou.raison}>{'— · ' + ou.raisonCourte}</span> : null}
   </span>;
   if (v4) {
     return <LigneListe image={t.photo && Photo ? Photo(t.photo) : <SansPhoto/>} titre={t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}

@@ -409,6 +409,8 @@ export default {
   "av.dest.domicile": "Home delivery",
   "av.dest.pasLu": "Details not read yet: open the order on Vinted once",   // un achat en route dont le détail n'a jamais été relu par l'extension
   "av.dest.pasDit": "Pickup point not given by Vinted yet",
+  "av.dest.pasLuCourt": "Details not read yet",   // la même raison, courte, sur la rangée (la phrase entière en infobulle)
+  "av.dest.pasDitCourt": "Point not given yet",
   // (18 déc., rangees-articles) le moment d'une ligne, comme Kops
   "tableau.quand.instant": "just now",
   "tableau.quand.min": "{n} min ago",

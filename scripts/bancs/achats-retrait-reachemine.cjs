@@ -283,6 +283,9 @@ const lire = (pg) => pg.evaluate(([n, tx]) => {
             && (c.sansDetail ? /—/.test(x.texte) && /détail pas encore lu/i.test(x.texte) : true);
           J.dit(vue, `E ${c.titre} : transporteur (logo), point d'arrivée et son type « ${c.attendu.sorte} »`, ok, JSON.stringify(x));
         }
+        // G3 l'achat d'un lieu sans colis reste DIT dans sa propre rangée : « À vérifier » — jamais « payé » ni « à retirer ».
+        { const g3 = await pg.evaluate(() => ['9811021', '9811022'].map((tx) => { const r = [...document.querySelectorAll('[data-av] [data-av-tuile]')].find((x) => x.getAttribute('data-av-tuile') === tx); return r ? ((r.innerText || '').replace(/\s+/g, ' ').trim() + ' |etat=' + (r.getAttribute('data-av-etat') || (r.querySelector('[data-av-etat-pastille]') || { innerText: '' }).innerText)) : null; }));
+          J.dit(vue, 'G3 l’achat sans identité de colis dit « À vérifier » dans sa rangée (ni « payé », ni « à retirer »)', g3.every((x) => !!x && /À vérifier/.test(x) && !/\bpayé\b|à retirer/i.test(x)), JSON.stringify(g3)); }
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `achats-retrait-reachemine-${vue}-en-route.png`), fullPage: true });
         // À L'ORDINATEUR, LA « LISTE » (la capture de Julien : colonne « Point relais » vide) : les mêmes achats, la même règle.
         if (/^ordi/.test(vue)) {

@@ -409,6 +409,8 @@ export default {
   "av.dest.domicile": "À domicile",
   "av.dest.pasLu": "Détail pas encore lu : ouvre la commande sur Vinted une fois",   // un achat en route dont le détail n'a jamais été relu par l'extension
   "av.dest.pasDit": "Point pas encore dit par Vinted",
+  "av.dest.pasLuCourt": "Détail pas encore lu",   // la même raison, courte, sur la rangée (la phrase entière en infobulle)
+  "av.dest.pasDitCourt": "Point pas encore dit",
   // (18 déc., rangees-articles) le moment d'une ligne, comme Kops
   "tableau.quand.instant": "à l’instant",
   "tableau.quand.min": "il y a {n} min",
