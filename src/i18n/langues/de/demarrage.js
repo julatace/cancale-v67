@@ -130,6 +130,8 @@ export default {
   "dm.premiere.groupe": "Deine ersten Daten",
   // (12 déc., premier-contact) Écrans vides d’un compte neuf, aucun site relié.
   "pc.vide.achats": "Deine Käufe erscheinen hier.",
+  "pc.vide.ventes": "Deine Verkäufe erscheinen hier.",
+  "pc.vide.annonces": "Deine Anzeigen erscheinen hier.",
   "pc.vide.messages": "Deine Nachrichten erscheinen hier.",
   "pc.vide.tout": "Alles erscheint hier von selbst.",
 };
