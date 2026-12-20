@@ -209,7 +209,9 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
   });
   await essaie('écrans CGV', async () => {
     const n = (app.match(/<CaseCgv /g) || []).length;
-    dit(n >= 2 && /disabled=\{!!occupe \|\| !cgv\}/.test(app) && /\(!impaye && !cgv\)/.test(app),
+    // (20 déc., offres-page) Le bouton qui paie vit dans la feuille de paiement de src/abonnement/PageOffres.jsx (Paramètres ET porte).
+    const offres = lire('src/abonnement/PageOffres.jsx') || '';
+    dit(n >= 2 && /disabled=\{!!occupe \|\| !cgv\}/.test(app + offres) && /\(!impaye && !cgv\)/.test(app),
       'les deux écrans qui vendent l’abonnement montrent la case et gardent « S’abonner » grisé tant qu’elle n’est pas cochée', `${n} case(s)`);
   });
 

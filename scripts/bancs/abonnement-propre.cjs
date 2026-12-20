@@ -261,8 +261,10 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       const { ctx, pg } = await ouvrir(nav, { abo: ETATS.expire, tab: 'settings', donnees: true });
       const q = await lirePage(pg);
       const c = await pg.evaluate(() => ({ carte: !!document.querySelector('[data-carte-apercu]'), apercu: !!document.querySelector('[data-apercu]') }));
-      dit(q.etat === 'expire' && /a pris fin/.test(q.texte) && /rien n’est supprimé/.test(q.texte) && q.boutons.some((x) => /Reprendre l'abonnement/.test(x)) && !c.apercu && !c.carte,
-        'Paramètres → Abonnement reste NET (de quoi reprendre) : « a pris fin », « Reprendre l’abonnement »', `${q.etat} · ${q.boutons.join(' · ')} · ${JSON.stringify(c)}`);
+      // (20 déc., offres-page) « Reprendre » se fait par la page des offres : son bouton [data-continuer] ouvre la feuille de paiement.
+      const reprendre = await pg.evaluate(() => !!document.querySelector('[data-abonnement] [data-offres] [data-continuer]'));
+      dit(q.etat === 'expire' && /a pris fin/.test(q.texte) && /rien n’est supprimé/.test(q.texte) && reprendre && !c.apercu && !c.carte,
+        'Paramètres → Abonnement reste NET (de quoi reprendre) : « a pris fin », les offres pour reprendre', `${q.etat} · ${q.texte.replace(/\n/g, ' ').slice(0, 160)} · ${JSON.stringify({ ...c, reprendre })}`);
       await capture(pg, 'apercu-abonnement-1512');
       await ctx.close();
     });
