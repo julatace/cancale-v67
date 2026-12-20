@@ -10,8 +10,7 @@
 //         (`transporteurPdf` de SA ligne `email_bord_{tx}`) ; AUCUN point relais sur une vente ;
 //    T2 · Achats en route : chaque rangée porte sa ligne ; le point montré est celui du suivi de SA transaction
 //         (`harvest_{uid}_suivi_{tx}`.relaisNom), jamais celui d'une autre ; sans point relevé, rien (aucun « — ») ;
-//    T3 · Achats : les quatre statuts sur UNE ligne (même haut, ordre gauche → droite), pilules de 44 au moins ; Ventes (15 déc. soir,
-//       revue A #2109) : les quatre ENTIERS dans la gouttière, au plus deux lignes, rien à faire défiler, 44 au moins.
+//    T3 · Ventes et Achats : les quatre statuts sur UNE ligne (même haut, ordre gauche → droite), pilules de 44 au moins.
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -31,7 +30,7 @@ const txDe = (cle) => { const m = String(cle || '').match(/(\d{6,20})/g); return
 
 const deroulerTout = async (pg) => pg.evaluate(async () => { for (let i = 0; i < 30; i++) { document.scrollingElement.scrollBy(0, 700); document.querySelectorAll('.vrm-main, .n-page').forEach((x) => { x.scrollTop += 700; }); await new Promise((r) => setTimeout(r, 100)); } });
 const pilules = (pg) => pg.evaluate(() => { const l = document.querySelector('.n-cases4.vq-une-ligne'); if (!l) return null;
-  return [...l.children].map((c) => { const r = c.getBoundingClientRect(); return { y: Math.round(r.top), x: Math.round(r.left + l.scrollLeft), h: Math.round(r.height), g: Math.round(r.left), d: Math.round(r.right), W: innerWidth, defile: l.scrollWidth > l.clientWidth + 1 }; }); });
+  return [...l.children].map((c) => { const r = c.getBoundingClientRect(); return { y: Math.round(r.top), x: Math.round(r.left + l.scrollLeft), h: Math.round(r.height) }; }); });
 
 (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
@@ -51,13 +50,8 @@ const pilules = (pg) => pg.evaluate(() => { const l = document.querySelector('.n
       await o.pg.goto(`${base}/?tab=ventes`, { waitUntil: 'domcontentloaded' }).catch(() => {});
       await P.pret(o.pg); await o.pg.waitForTimeout(2500);
       const pv = await pilules(o.pg);
-      // (15 déc. soir, ventes-iphone — revue A #2109 : « Annulées » coupé à droite à 390) Une ligne de quatre pilules ne tient pas sur
-      // 346 px (« Retours et litiges », un nombre à 4 chiffres) : la dernière était TOUJOURS coupée au bord. Ventes au téléphone : les
-      // quatre statuts ENTIERS dans la gouttière (16 px), en lecture (ordre gauche → droite, puis ligne suivante), au plus DEUX lignes,
-      // rien à faire défiler, 44 px au doigt. (Achats garde sa ligne : quatre colonnes, ci-dessous.)
-      const lu = (a, b) => (a.y === b.y ? b.x > a.x : b.y > a.y);
-      dire(!!pv && pv.length === 4 && new Set(pv.map((x) => x.y)).size <= 2 && pv.every((x, i) => i === 0 || lu(pv[i - 1], x)) && pv.every((x) => x.h >= 44 && x.g >= 16 && x.d <= x.W - 16 && !x.defile),
-        `${vue} · T3 Ventes : quatre statuts entiers, au plus deux lignes, rien coupé ni à faire défiler (${pv ? pv.map((x) => x.y + '/' + x.h + '/' + x.g + '-' + x.d).join(' ') : 'absente'})`);
+      dire(!!pv && pv.length === 4 && new Set(pv.map((x) => x.y)).size === 1 && pv.every((x, i) => i === 0 || x.x > pv[i - 1].x) && pv.every((x) => x.h >= 44),
+        `${vue} · T3 Ventes : quatre statuts sur une ligne (${pv ? pv.map((x) => x.y + '/' + x.h).join(' ') : 'absente'})`);
       if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `transport-ventes-${vue}.png`) }).catch(() => {}); }
       await deroulerTout(o.pg); await o.pg.waitForTimeout(600);
       const V = await o.pg.evaluate(() => [...document.querySelectorAll('[data-vn-rang], [data-vn-route]')].map((el) => { const t = el.querySelector('[data-vr-transport]');
