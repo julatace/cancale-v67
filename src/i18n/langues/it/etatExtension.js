@@ -72,5 +72,12 @@ export default {
   "voy.rf.c.liste-pas-vue": "Apri «I miei articoli» una volta",
   "voy.rf.c.muet": "Non riletto: la scheda non ha risposto",
   "voy.rf.c.partiel": "Rilettura interrotta",
-  "voy.rf.c.stockage": "Non riletto: archivio del browser illeggibile"
+  "voy.rf.c.stockage": "Non riletto: archivio del browser illeggibile",
+  "voy.f.item": "{quoi} {quand}",
+  "voy.f.annonces": "Annunci",
+  "voy.f.ventes": "Vendite",
+  "voy.f.achats": "Acquisti",
+  "voy.f.messages": "Messaggi",
+  "voy.f.avis": "Recensioni",
+  "voy.f.notifications": "Notifiche"
 };

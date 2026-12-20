@@ -63,6 +63,8 @@ function semer() {
     app.push({ id: `harvest_${u}_orders_sold`, owner: U.id, updated_at: iso(t), data: { uid: u, type: 'orders_sold', capturedAt: iso(t - 3 * 60000), payload: { order_details_enabled: true, pagination: {}, my_orders: [
       order(String(8800301 + dec), 'Nike Dunk Low', 'Bordereau envoyé au vendeur', 'needs_action', 95), order(String(8800401 + dec), 'Vans Old Skool', 'Commande finalisée', 'completed', 40)] } } });
   }
+  // (20 déc., relecture-fond) les achats de A lus il y a 25 min : « Lu il y a … » PAR SORTE (V6) ; B n'a aucun achat lu.
+  app.push({ id: `harvest_${A}_orders_purchased`, owner: U.id, updated_at: iso(t), data: { uid: A, type: 'orders', domain: 'www.vinted.fr', nItems: 0, capturedAt: iso(t - 25 * 60000), payload: { orders: [] } } });
   // L'ordinateur allumé : A dans son onglet Vinted (la forme de `publierPresence`, background.js). B nulle part.
   app.push({ id: 'presence_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, at: iso(t), atMs: t, ver: VER, code: VER, appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
     comptes: [{ site: 'vinted', id: A, nom: 'boutique_a' }], retenues: [], enCours: '', rt: 'joint', lus: {},
@@ -145,8 +147,9 @@ const FORMES = (process.env.FORMES || '390-sombre,390-clair,1512-sombre').split(
         const la = fe.querySelector(`[data-voyant-ligne="vinted:${A}"]`), lb = fe.querySelector(`[data-voyant-ligne="vinted:${B}"]`); if (!la || !lb) return null;
         const t = (l) => [...l.querySelectorAll('[data-voyant-tuile]')].map((x) => x.getAttribute('data-voyant-tuile') + ':' + x.getAttribute('data-voyant-ok'));
         const orange = [...fe.querySelectorAll('*')].some((x) => { for (const p of ['color', 'background-color', 'border-top-color']) { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(getComputedStyle(x)[p]); if (m && +m[1] > 180 && +m[2] > 90 && +m[2] < 170 && +m[3] < 80) return true; } return false; });
+        const so = (l) => { const x = l.querySelector('[data-voyant-sortes]'); return x ? [x.getAttribute('data-voyant-sortes'), x.innerText] : null; };
         const rf = (l) => { const x = l.querySelector('[data-voyant-relecture]'); return x ? [x.getAttribute('data-voyant-relecture'), x.innerText] : null; };
-        return { rfa: rf(la), rfb: rf(lb), a: la.getAttribute('data-voyant-etat'), b: lb.getAttribute('data-voyant-etat'), ta: t(la), tb: t(lb), gb: (lb.querySelector('[data-voyant-geste]') || {}).getAttribute ? lb.querySelector('[data-voyant-geste]').getAttribute('data-voyant-geste') : '', lu: (la.querySelector('.n-voyant-lu') || {}).innerText || '', orange };
+        return { soa: so(la), sob: so(lb), rfa: rf(la), rfb: rf(lb), a: la.getAttribute('data-voyant-etat'), b: lb.getAttribute('data-voyant-etat'), ta: t(la), tb: t(lb), gb: (lb.querySelector('[data-voyant-geste]') || {}).getAttribute ? lb.querySelector('[data-voyant-geste]').getAttribute('data-voyant-geste') : '', lu: (la.querySelector('.n-voyant-lu') || {}).innerText || '', orange };
       }, { A, B });
       await attendre(900);
       await photo(pg, `voyant-feuille-${nom}`);
@@ -156,6 +159,9 @@ const FORMES = (process.env.FORMES || '390-sombre,390-clair,1512-sombre').split(
       // V5 (20 déc., ext. 5.732 `relecturefond`) : la relecture sans naviguer, dite par compte — la prochaine pour A, LA raison pour B.
       dit(!!f && f.rfa && f.rfa[0] === 'ok' && /Relecture auto vers \d{2}:\d{2}/.test(f.rfa[1]), 'V5 boutique_a : « Relecture auto vers HH:MM » (relu sans naviguer)', JSON.stringify(f && f.rfa));
       dit(!!f && f.rfb && f.rfb[0] === 'autre-compte' && /autre compte/.test(f.rfb[1]), 'V5 atelier_b : « Pas relu : l’onglet est sur un autre compte »', JSON.stringify(f && f.rfb));
+      // V6 (20 déc.) « Lu il y a … » par sorte : A dit ses annonces, ventes, achats (25 min) et messages ; B n'a pas d'achats lus.
+      dit(!!f && f.soa && f.soa[0] === 'annonces,ventes,achats,messages' && /Achats il y a 25 min/.test(f.soa[1]), 'V6 boutique_a : « Annonces il y a … · Ventes … · Achats il y a 25 min · Messages … »', JSON.stringify(f && f.soa));
+      dit(!!f && f.sob && f.sob[0] === 'annonces,ventes,messages', 'V6 atelier_b : seulement ce qui a été lu (pas d’achats inventés)', JSON.stringify(f && f.sob));
       if (mobile) {
         // V4 (19 déc.) atteignable de CHAQUE onglet : la rangée en tête du Menu (la tête n'a que 3 ronds ailleurs).
         await pg.goto('https://vrm.center/?tab=ventes', { waitUntil: 'domcontentloaded' });
