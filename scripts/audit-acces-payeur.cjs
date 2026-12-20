@@ -100,6 +100,9 @@ const MODES = {
   annonce: ['libre', null, 'annonce publique (propriétaire écrit)'], formateur: ['libre', null, 'page publique'], pilotage: ['libre', null, 'propriétaire seulement'],
   'profil-avatar': ['libre', null, 'sa photo de profil (son compte) ; la carte de la communauté, elle, est gardée par vrm_acces_pour'],
   'avatar-public': ['libre', null, 'public'], 'configuration-auth': ['libre', null, 'public : réglages de connexion'], confidentialite: ['libre', null, 'lecture : vérifier le cloisonnement'],
+  // (20 déc., branche des offres) rangés d'avance : ni l'un ni l'autre ne rend une donnée du vendeur.
+  permis: ['libre', null, 'dit si un geste est permis : la décision du serveur (lit rpc/vrm_acces), aucune donnée'],
+  'essai-sans-carte': ['libre', null, 'commencer l’essai de 3 jours (un par compte) : sans abonnement par définition'],
   mesures: ['libre', null, 'mesures anonymes'], usage: ['libre', null, 'mesures'], visite: ['libre', null, 'mesures'], alertes: ['libre', null, 'propriétaire seulement'],
 };
 
