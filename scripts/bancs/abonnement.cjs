@@ -165,9 +165,12 @@ async function ouvrir(nav, { abo, tab = 'settings', checkoutUrl = 'https://check
     }
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
   });
-  await pg.goto(`http://localhost:${PORT}/?tab=${tab}${extra}`, { waitUntil: 'domcontentloaded' });
+  // (20 déc.) Paramètres n'a plus d'onglets : l'écran Abonnement s'ouvre par son adresse (`vue=abonnement`).
+  const parVue = tab === 'settings' && compte && onglet === 'abonnement' && !/[?&]vue=/.test(extra);
+  await pg.goto(`http://localhost:${PORT}/?tab=${tab}${extra}${parVue ? '&vue=abonnement' : ''}`, { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(3500);
-  if (tab === 'settings' && compte) {
+  if (parVue) await pg.waitForFunction(() => { const w = document.querySelector('[data-abonnement]'); return !!w && (w.innerText || '').trim().length > 20; }, null, { timeout: 15000 }).catch(() => {});
+  else if (tab === 'settings' && compte) {
     // (17 oct.) L'abonnement a son onglet ; « Mon compte » garde l'identité,
     // la connexion et « Fermer mon compte ».
     let o = pg.locator(`[data-onglets-reglages] [data-vue="${onglet}"]`);

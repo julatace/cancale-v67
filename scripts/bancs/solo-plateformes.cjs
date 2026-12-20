@@ -1,5 +1,8 @@
 require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════
+//  ⚠️ 20 déc. 2026 (offres 20/25, « on peut faire 20, et 25 ») : ce banc juge l’ANCIEN Solo « un compte vendeur par
+//  plateforme », remplacé par « une plateforme, tous ses comptes ». Le nouveau modèle : scripts/bancs/plans-solo-pro.cjs.
+//  Gardé pour mémoire, hors CI (ses rouges sur la feuille « Quel compte vend ? » sont attendus).
 //  BANC « SOLO PAR PLATEFORME » (9 nov., soir) — Julien : « fais absolument tout ».
 //  Solo = UN compte vendeur PAR plateforme (un Vinted, un Leboncoin, un eBay, un
 //  Vestiaire) ; Pro = tous. (Interprétation par défaut, à confirmer par Julien.)
