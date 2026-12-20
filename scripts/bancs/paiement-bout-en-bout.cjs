@@ -307,7 +307,9 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
     dit(r[0].code === 200 && a.statut === 'canceled' && a.acces === false && a.lecture === true && a.lectureSeule === true, 'E7 (webhook → route) · fin de période : accès coupé, LECTURE gardée (aperçu)', JSON.stringify({ s: a.statut, acces: a.acces, lecture: a.lecture }));
     dit(M.base.vinted.filter((x) => x.owner === F.id).length === 2, '  rien n’est supprimé (ses comptes sont là)');
     if (!rendu) return;
-    for (const [tab, largeur, sombre] of [['ventes', 1512, false], ['ventes', 390, true]]) {
+    // (20 déc.) Annonces : sa liste a plus de 3 lignes. Ventes s'ouvre sur « À envoyer » (3 ventes dans l'exemple) : une liste de
+    // moins de 4 lignes n'est pas une « liste » pour la règle (src/abonnement/apercu.js lignesDeListe) — tout y est flouté, voulu.
+    for (const [tab, largeur, sombre] of [['annonces', 1512, false], ['annonces', 390, true]]) {
       const { ctx, pg, rest, erreurs } = await ouvrir({ tab, vue: 'reglages', largeur, sombre });
       await pg.waitForTimeout(1500);
       const x = await pg.evaluate((tab) => {
