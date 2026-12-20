@@ -85,8 +85,9 @@ export const SCENARIOS = [
   { id: 'lunettes-pro', nom: 'Lunettes · Pro · 2 comptes Vinted', vends: ['lunettes'], plateformes: ['vinted', 'leboncoin'], statut: 'particulier', offre: 'pro',
     extension: 'connectee', vinted: [8, 3], vente: 1,
     attendu: { compte: 'fait', extension: 'fait', vinted: 'fait' }, mot: 'article' },
-  { id: 'vetements-solo-2', nom: 'Vêtements et livres · Solo · vend sur son 2e compte', vends: ['vetements', 'livres'], plateformes: ['vinted'], statut: 'societe', offre: 'solo',
-    extension: 'connectee', vinted: [5, 4], vente: 1, compteVendeur: 0,
+  // (19 déc., offres 20/25) Solo = UNE plateforme : un Solo « Leboncoin » qui vend sur Vinted sort de l'offre.
+  { id: 'vetements-solo-2', nom: 'Vêtements et livres · Solo Leboncoin · vend sur Vinted', vends: ['vetements', 'livres'], plateformes: ['vinted'], statut: 'societe', offre: 'solo',
+    extension: 'connectee', vinted: [5, 4], vente: 1, plateforme: 'leboncoin',
     attendu: { compte: 'fait', extension: 'fait', vinted: 'fait' }, mot: 'article', horsOffre: true },
   { id: 'sans-extension', nom: 'Sneakers · Solo · sans extension', vends: ['sneakers'], plateformes: ['vinted'], statut: 'inconnu', offre: 'solo',
     extension: 'absente', vinted: [], vente: null,
@@ -190,7 +191,8 @@ export function jouerScenario(sc, { maintenant = Date.now() } = {}) {
   preuves.vinted = preuveVinted(base.comptes, siennes(annonces), siennes(commandes));
   photo('vinted');
   // Solo : la vente d'un autre compte que le compte vendeur choisi sort de l'offre.
-  const regle = regleVentes({ plan: sc.offre === 'pro' ? 'pro' : 'solo', compteVendeur: sc.offre === 'solo' && base.comptes.length ? UID_VINTED(sc.compteVendeur || 0) : null });
+  // (19 déc., offres 20/25) Solo = une plateforme : la simulation choisit `sc.plateforme` (Vinted par défaut).
+  const regle = regleVentes({ plan: sc.offre === 'pro' ? 'pro' : 'solo', plateformeSolo: sc.offre === 'solo' ? (sc.plateforme || 'vinted') : null });
   const horsOffre = sc.vente != null && base.comptes[sc.vente] ? venteHorsPlan(regle, base.comptes[sc.vente].vinted_user_id) : false;
 
   const final = etatParcours(preuves, { maintenant });
