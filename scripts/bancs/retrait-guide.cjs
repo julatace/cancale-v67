@@ -5,7 +5,7 @@
 //  (_base-volume.cjs + une vente N° 17 vendue sur Vinted, encore en ligne sur Leboncoin, eBay et Vestiaire), 390 tactile et 1512,
 //  clair et sombre. La liste `vrm_retirer_partout` est posée par le banc (sa chaîne d'identité est jugée par
 //  scripts/audit-retirer-partout*.cjs) ; TOUT le reste est lu comme en vrai : registre de l'extension, journal eBay, marques.
-//   R1 la carte en tête de Ma journée : « Vendue sur Vinted », « 0 sur 3 », photo ;
+//   R1 la carte en tête de Ma journée : « Vendue sur Vinted », « 0 sur 3 », photo (20 déc. : annonces PROUVÉES en ligne) ;
 //   R2 la feuille : « Vendue sur Vinted · 58 € », N° 17, UNE ligne par annonce (photo, « Modèle · taille », compte, site, prix) ;
 //   R3 SANS extension : Leboncoin dit le pas à pas (Ouvrir l'annonce = SON lien, le bouton à toucher, « C'est fait ») ; « C'est
 //      fait » ⇒ « noté, VRM vérifie », JAMAIS coché ; eBay seul « pour moi » (l'API) ; « Allumer l'extension » à l'ordinateur ;
@@ -27,9 +27,9 @@ const ID = { leboncoin: '2600000017', ebay: '330000000017', vestiaire: '71000017
 // Une photo inventée (aucune image réelle) : une chaussure dessinée.
 const PHOTO = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#e9ebee"/><path d="M14 78c18 0 26-20 40-20 10 0 14 10 30 12 12 2 22 6 22 14v6H14z" fill="#2b2f36"/><path d="M14 84h92v6H14z" fill="#fff"/><path d="M50 62c4 6 12 8 22 8" stroke="#fff" stroke-width="3" fill="none"/></svg>');
 const liste = (o = {}) => ({ v: 1, at: Date.now(), complet: true, banc: true, ambigus: 0, pasSurs: [], items: [
-  { site: 'leboncoin', id: ID.leboncoin, compte: LBC, compteNom: 'Atelier Sophie', num: '17', venduSur: 'Vinted', enLigne: true, titre: 'Nike Dunk Low Panda', taille: '42', photo: PHOTO, prixC: 6000, venteC: 5800, lien: 'https://www.leboncoin.fr/vi/2600000017.htm' },
-  { site: 'ebay', id: ID.ebay, compte: 'principal', compteNom: 'sophie-kicks', num: '17', venduSur: 'Vinted', enLigne: true, titre: 'Nike Dunk Low Panda', taille: '42', photo: PHOTO, prixC: 6200, venteC: 5800, lien: 'https://www.ebay.fr/itm/330000000017' },
-  { site: 'vestiaire', id: ID.vestiaire, compte: '5555', compteNom: 'Sophie VC', num: '17', venduSur: 'Vinted', enLigne: o.vcHors ? false : true, titre: 'Nike Dunk Low Panda', taille: '42', photo: PHOTO, prixC: 6500, venteC: 5800, lien: 'https://fr.vestiairecollective.com/' },
+  { site: 'leboncoin', id: ID.leboncoin, compte: LBC, compteNom: 'Atelier Sophie', num: '17', venduSur: 'Vinted', enLigne: true, prouve: true, titre: 'Nike Dunk Low Panda', taille: '42', photo: PHOTO, prixC: 6000, venteC: 5800, lien: 'https://www.leboncoin.fr/vi/2600000017.htm' },
+  { site: 'ebay', id: ID.ebay, compte: 'principal', compteNom: 'sophie-kicks', num: '17', venduSur: 'Vinted', enLigne: true, prouve: true, titre: 'Nike Dunk Low Panda', taille: '42', photo: PHOTO, prixC: 6200, venteC: 5800, lien: 'https://www.ebay.fr/itm/330000000017' },
+  { site: 'vestiaire', id: ID.vestiaire, compte: '5555', compteNom: 'Sophie VC', num: '17', venduSur: 'Vinted', enLigne: o.vcHors ? false : true, prouve: o.vcHors ? false : true, titre: 'Nike Dunk Low Panda', taille: '42', photo: PHOTO, prixC: 6500, venteC: 5800, lien: 'https://fr.vestiairecollective.com/' },
 ] });
 
 function semer(base, { avecExt }) {
@@ -56,8 +56,10 @@ async function parcours(nav, ICI, vue, { avecExt, video }) {
   await pg.addInitScript((l) => {
     try {
       const S = Storage.prototype, poser = S.setItem;
-      S.setItem = function (k, v) { if (k === 'vrm_retirer_partout' && !String(v).includes('"banc":true')) return; return poser.call(this, k, v); };
+      S.setItem = function (k, v) { if ((k === 'vrm_retirer_partout' || k === 'vrm_colis_aposter') && !String(v).includes('"banc":true')) return; return poser.call(this, k, v); };
       poser.call(localStorage, 'vrm_retirer_partout', JSON.stringify(l));
+      // (20 déc.) N°17 est un colis À EXPÉDIER d'après Ventes : « Imprimer le bordereau » (R5) n'existe que pour lui.
+      poser.call(localStorage, 'vrm_colis_aposter', JSON.stringify({ banc: true, at: Date.now(), total: 1, vinted: 1, liste: [{ nom: 'Nike Dunk Low Panda', num: '17', jour: '', heure: '', estimee: true, retard: false }] }));
       localStorage.removeItem('vrm_retraits_main'); localStorage.removeItem('vrm_retrait_fini_vu');
     } catch (_) {}
   }, liste());
