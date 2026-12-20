@@ -1,0 +1,350 @@
+#!/usr/bin/env node
+// ════════════════════════════════════════════════════════════════════════════
+// AUDIT : LES OFFRES DU 20 DÉC. CÔTÉ SERVEUR, EXÉCUTÉES (offres 10/15/20 + Gratuit)
+//   node scripts/audit-offres-serveur.cjs            (les contrôles)
+//   node scripts/audit-offres-serveur.cjs --prouve   (chaque règle réaffaiblie dans une COPIE ⇒ ROUGE)
+// ════════════════════════════════════════════════════════════════════════════
+// Julien (20 déc.) : « le gratuit c'est bien » (l'extension sur Vinted, 5 republications et 5 achats reliés par mois,
+// 10 messages aux favoris par semaine) ; Extension 10 € (Vinted, tous les gestes) ; 15 € une plateforme au choix ;
+// 20 € toutes ; 3 jours gratuits sur 15 € et 20 €, « sans engagement et sans carte bancaire », « une fois par
+// compte » ; « les 100 premiers utilisateurs auront −10 % à vie, les autres −10 % sur le premier mois ».
+// Exécute le VRAI api/compte.js (`mode=permis`, `mode=essai-sans-carte`) et api/_lib/offres-serveur.js
+// (`remiseLancement`) sur une fausse base à la forme PostgREST (clé de service ≠ jeton du vendeur) et un faux
+// Stripe. Aucune donnée réelle (dépôt PUBLIC).
+//   P1 Gratuit : 5 republications passent, la 6e est REFUSÉE par le serveur (429) avec la raison ; la même annonce
+//      en plusieurs requêtes ne compte qu'une fois ; un compteur muet ⇒ refusé (« réessaie »), jamais un quota offert ;
+//   P2 un champ inventé (« plan: pro ») dans la demande ne change rien : le plan vient de la base ;
+//   P3 l'abonnement expire EN COURS de session : le geste payant suivant est refusé (automatisme 403), la
+//      republication retombe sous quota ; renouvelé ⇒ tout revient ;
+//   P4 Extension : tous les gestes sur Vinted sans quota ; Leboncoin et Vestiaire refusés ;
+//      15 € Leboncoin : Leboncoin oui, Vinted non (sauf un bordereau) ; 20 € et propriétaire : tout ;
+//      abonné d'avant (plan illisible) : jamais bridé ; abonnement pas encore obligatoire : rien ne change ;
+//   E1 essai sans carte : commence (3 jours, plan et plateforme rangés), une seule fois par compte, par e-mail
+//      vérifié et par compte Vinted ; e-mail pas confirmé / registre muet / Extension ⇒ refusé ; pendant l'essai,
+//      la plateforme choisie passe, les autres non ; à sa fin ⇒ Gratuit ;
+//   L1 lancement : 100 places prises au premier paiement réussi, coupon « à vie » posé ; la 101e : rien (le coupon
+//      « premier mois » de la page de paiement suffit) ; rejoué ⇒ la même place ; facture à 0 € ou coupon absent /
+//      différent ⇒ rien.
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+const RACINE_DEPOT = path.resolve(__dirname, '..');
+const RACINE = process.env.AUDIT_RACINE ? path.resolve(process.env.AUDIT_RACINE) : RACINE_DEPOT;
+let ok = 0, ko = 0;
+const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (d && !c ? ' — ' + String(d).slice(0, 300) : '')); };
+const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); } };
+
+// ── --prouve : chaque mutation dans une COPIE de l'arbre doit rougir ─────────
+const MUTATIONS = [
+  ['quota ignoré au plafond', 'api/_lib/offres-serveur.js', '  if (n < 0) return { ok: false, status: 429,', '  if (false) return { ok: false, status: 429,'],
+  ['compteur muet ⇒ permis', 'api/_lib/offres-serveur.js', "  if (n === null) return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };", "  if (n === null) return { ok: true, status: 200, plan: p.plan, quota: null };"],
+  ['clé du geste oubliée', 'api/_lib/offres-serveur.js', "  const n = await prendreQuota(owner, d.quota, maintenant, cle && CLE_GESTE.test(String(cle)) ? String(cle) : null);", '  const n = await prendreQuota(owner, d.quota, maintenant, null);'],
+  ['plan lu de la demande', 'api/_lib/offres-serveur.js', "  const d = await decisionServeur(u.id, acc, sorte, site, {", "  const d = corps && corps.plan === 'pro' ? { ok: true, status: 200 } : await decisionServeur(u.id, acc, sorte, site, {"],
+  // (« deux essais sur le même compte » est tenu deux fois : la lecture ET la clé primaire de `essais_sans_carte` ;
+  //  retirer l'une laisse l'autre refuser — c'est voulu. On réaffaiblit ici le marquage des AUTRES identités.)
+  ['e-mail et Vinted jamais marqués', 'api/_lib/offres-serveur.js', "  await deps.enregistrerEssai(u.id, u.email, Array.isArray(ids) ? ids : [], 'sans-carte').catch(() => false);", ''],
+  ['essai sans e-mail vérifié', 'api/_lib/offres-serveur.js', "  if (!u.emailConfirme) return repondre(res, 403,", '  if (false) return repondre(res, 403,'],
+  ['essai malgré un e-mail déjà utilisé', 'api/_lib/offres-serveur.js', "  if (utilise === true) return repondre(res, 409,", '  if (false) return repondre(res, 409,'],
+  ['lancement sans limite', 'api/_lib/offres-serveur.js', '      body: JSON.stringify({ p_owner: owner, p_places: PLACES_LANCEMENT }),', '      body: JSON.stringify({ p_owner: owner, p_places: 100000 }),'],
+  ['lancement sur une facture à 0 €', 'api/_lib/offres-serveur.js', "!(montant > 0) || !subId) return { ok: true, rang: null };", "!subId) return { ok: true, rang: null };"],
+  ['coupon jamais vérifié', 'api/_lib/offres-serveur.js', '    return !!(c && c.id === id && c.valid !== false && Number(c.percent_off) === REMISE_LANCEMENT_POURCENT && c.duration === duree);', '    return true;'],
+  ['abonnement fini gardé', 'api/_lib/plan-regle.js', "  if (STATUTS_VIVANTS.includes(String(statut || ''))) return", "  if (statut) return"],
+];
+if (process.argv.includes('--prouve')) {
+  let attrapees = 0;
+  const temoin = fs.mkdtempSync(path.join(os.tmpdir(), 'offres-serveur-'));
+  const copier = (dest) => {
+    for (const d of ['api', 'scripts', 'src', path.join('public', 'legal')]) fs.cpSync(path.join(RACINE_DEPOT, d), path.join(dest, d), { recursive: true });
+    fs.copyFileSync(path.join(RACINE_DEPOT, 'package.json'), path.join(dest, 'package.json'));
+    try { fs.symlinkSync(fs.realpathSync(path.join(RACINE_DEPOT, 'node_modules')), path.join(dest, 'node_modules')); } catch (_) { /* pas de node_modules : les imports d'api/ s'en passent */ }
+  };
+  const lancer = (dest) => { try { execFileSync(process.execPath, [path.join(RACINE_DEPOT, 'scripts', 'audit-offres-serveur.cjs')], { env: { ...process.env, AUDIT_RACINE: dest }, stdio: 'pipe', timeout: 120000 }); return 0; } catch (e) { return String(e.stdout || '').split('\n').filter((l) => l.startsWith('❌')); } };
+  copier(temoin);
+  const t = lancer(temoin);
+  console.log((t === 0 ? '✅' : '❌') + ' témoin : la copie non mutée est verte');
+  for (const [nom, fichier, avant, apres] of MUTATIONS) {
+    const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'offres-mut-'));
+    copier(dest);
+    const f = path.join(dest, fichier), src = fs.readFileSync(f, 'utf8');
+    if (!src.includes(avant)) { console.log(`❌ mutation « ${nom} » : texte visé introuvable`); continue; }
+    fs.writeFileSync(f, src.replace(avant, apres));
+    const r = lancer(dest);
+    if (r !== 0) { attrapees++; console.log(`✅ mutation « ${nom} » → ${r.length} rouge(s)\n      ${r[0] || ''}`); }
+    else console.log(`❌ mutation « ${nom} » : l'audit reste VERT`);
+    fs.rmSync(dest, { recursive: true, force: true });   // une copie par mutation, rendue aussitôt (le disque n'est pas infini)
+  }
+  fs.rmSync(temoin, { recursive: true, force: true });
+  console.log(`\n${attrapees}/${MUTATIONS.length} mutations attrapées.`);
+  process.exit(t === 0 && attrapees === MUTATIONS.length ? 0 : 1);
+}
+
+// ── Le monde INVENTÉ ─────────────────────────────────────────────────────────
+const SERVICE = 'sb_secret_banc_offres';
+const PROP = '99999999-9999-4999-8999-999999999999';
+const uid = (n) => `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`;
+const G = uid(1), H = uid(2), X = uid(3), S = uid(4), T = uid(5), O = uid(6), E = uid(7), E2 = uid(8), E3 = uid(9), E4 = uid(10);
+const COMPTES = {
+  'aa.bb.G': { id: G, email: 'g@exemple.test', email_confirmed_at: '2026-12-01T00:00:00Z' },
+  'aa.bb.H': { id: H, email: 'h@exemple.test', email_confirmed_at: '2026-12-01T00:00:00Z' },
+  'aa.bb.X': { id: X, email: 'x@exemple.test', email_confirmed_at: '2026-12-01T00:00:00Z' },
+  'aa.bb.S': { id: S, email: 's@exemple.test', email_confirmed_at: '2026-12-01T00:00:00Z' },
+  'aa.bb.T': { id: T, email: 't@exemple.test', email_confirmed_at: '2026-12-01T00:00:00Z' },
+  'aa.bb.O': { id: O, email: 'o@exemple.test', email_confirmed_at: '2026-12-01T00:00:00Z' },
+  'aa.bb.P': { id: PROP, email: 'p@exemple.test', email_confirmed_at: '2026-12-01T00:00:00Z' },
+  'aa.bb.E': { id: E, email: 'e@exemple.test', email_confirmed_at: '2026-12-01T00:00:00Z' },
+  'aa.bb.E2': { id: E2, email: 'e2@exemple.test', email_confirmed_at: null },
+  'aa.bb.E3': { id: E3, email: 'deja@exemple.test', email_confirmed_at: '2026-12-01T00:00:00Z' },
+  'aa.bb.E4': { id: E4, email: 'e4@exemple.test', email_confirmed_at: '2026-12-01T00:00:00Z' },
+};
+let base;
+const remise = () => {
+  base = {
+    obligatoire: true,
+    abonnements: {},          // owner -> { statut, fin_periode, plan, comptes_vendeurs }
+    essais: {},               // owner -> { plan, plateforme, debut, fin }
+    quotas: {},               // owner|action|periode -> n
+    cles: new Set(),          // owner|action|periode|cle
+    vinted: { [E]: ['7001'], [E3]: ['7002'], [E4]: ['7003'] },
+    consommes: new Set(),     // clés `email:…` / `vinted:…` déjà utilisées
+    marques: [],
+    lancement: [],            // owners, dans l'ordre
+    pannes: {},
+  };
+};
+const rep = (o, s = 200, h = {}) => new Response(typeof o === 'string' ? o : JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', ...h } });
+const lireCorps = (o) => { try { return JSON.parse(String(o.body || '')); } catch (_) { return null; } };
+global.fetch = async (url, o = {}) => {
+  const u = decodeURIComponent(String(url)), m = o.method || 'GET', h = o.headers || {};
+  const bearer = String(h.Authorization || h.authorization || '').replace(/^Bearer /, '');
+  const service = h.apikey === SERVICE && !bearer;
+  const moi = COMPTES[bearer];
+  const owner = (/owner=eq\.([0-9a-f-]{36})/.exec(u) || [])[1];
+  if (u.includes('/auth/v1/user')) return moi ? rep(moi) : rep({ msg: 'invalid' }, 401);
+  if (u.includes('/rest/v1/rpc/vrm_acces')) return moi ? rep({ obligatoire: base.obligatoire, proprietaire: moi.id === PROP, acces: true, lecture: true }) : rep({}, 401);
+  if (u.includes('/rest/v1/rpc/vrm_quota_prendre')) {
+    if (!service) return rep({ message: 'permission denied' }, 403);
+    if (base.pannes.quota) return rep('<html>522</html>', 522);
+    const c = lireCorps(o) || {};
+    const k = `${c.p_owner}|${c.p_action}|${c.p_periode}`;
+    const n = base.quotas[k] || 0;
+    if (c.p_cle && base.cles.has(`${k}|${c.p_cle}`)) return rep(n);
+    if (n >= c.p_plafond) return rep(-1);
+    base.quotas[k] = n + 1;
+    if (c.p_cle) base.cles.add(`${k}|${c.p_cle}`);
+    return rep(n + 1);
+  }
+  if (u.includes('/rest/v1/rpc/vrm_lancement_place')) {
+    if (!service) return rep({ message: 'permission denied' }, 403);
+    const c = lireCorps(o) || {};
+    const i = base.lancement.indexOf(c.p_owner);
+    if (i >= 0) return rep(i + 1);
+    if (base.lancement.length >= c.p_places) return rep(null);
+    base.lancement.push(c.p_owner);
+    return rep(base.lancement.length);
+  }
+  if (u.includes('/rest/v1/offre_lancement')) return service ? rep([], 200, { 'content-range': `0-0/${base.lancement.length}` }) : rep({}, 403);
+  if (u.includes('/rest/v1/abonnements')) {
+    if (service) return rep(owner && base.abonnements[owner] ? [{ ...base.abonnements[owner] }] : []);
+    return rep(moi && base.abonnements[moi.id] ? [{ ...base.abonnements[moi.id] }] : []);
+  }
+  if (u.includes('/rest/v1/essais_sans_carte')) {
+    if (!service) return rep({ message: 'permission denied' }, 403);
+    if (base.pannes.essais) return rep('<html>522</html>', 522);
+    if (m === 'POST') {
+      const l = (lireCorps(o) || [])[0];
+      if (!l || base.essais[l.owner]) return rep({ code: '23505' }, 409);
+      base.essais[l.owner] = { plan: l.plan, plateforme: l.plateforme, debut: l.debut, fin: l.fin };
+      return rep('', 201);
+    }
+    return rep(owner && base.essais[owner] ? [{ ...base.essais[owner] }] : []);
+  }
+  if (u.includes('/rest/v1/quotas_gratuits')) {
+    if (!service) return rep({ message: 'permission denied' }, 403);
+    if (base.pannes.quota) return rep('<html>522</html>', 522);
+    return rep(Object.entries(base.quotas).filter(([k]) => k.startsWith(owner + '|')).map(([k, n]) => { const [, action, periode] = k.split('|'); return { action, periode, n }; }));
+  }
+  if (u.includes('/rest/v1/vinted_accounts')) return rep((base.vinted[owner] || []).map((v) => ({ vinted_user_id: v })));
+  if (u.includes('/rest/v1/essais_gratuits')) {
+    if (m === 'POST') { for (const l of (lireCorps(o) || [])) base.marques.push(l.cle); return rep('', 201); }
+    if (base.pannes.registre) return rep('<html>522</html>', 522);
+    return rep([...base.consommes].some((c) => u.includes('"' + c + '"')) ? [{ cle: 'x' }] : []);
+  }
+  if (u.includes('/rest/v1/')) return rep([]);
+  return rep({ error: { message: 'hors du banc ' + u.slice(0, 60) } }, 404);
+};
+const faireRes = () => { const r = { code: null, corps: null }; r.status = (n) => { r.code = n; return r; }; r.json = (x) => { r.corps = x; return r; }; r.setHeader = () => {}; r.end = () => r; return r; };
+const req = ({ mode, jwt, corps }) => {
+  const buf = Buffer.from(JSON.stringify(corps || {}), 'utf8');
+  return { method: 'POST', query: { mode }, headers: { authorization: 'Bearer ' + jwt, 'content-type': 'application/json' }, body: corps, async *[Symbol.asyncIterator]() { yield buf; } };
+};
+
+(async () => {
+  Object.assign(process.env, { SUPABASE_SERVICE_KEY: SERVICE, VRM_OWNER_UID: PROP, STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' });
+  let compte, OS;
+  try {
+    compte = (await import('file://' + path.join(RACINE, 'api', 'compte.js'))).default;
+    OS = await import('file://' + path.join(RACINE, 'api', '_lib', 'offres-serveur.js'));
+  } catch (e) { dit(false, 'api/compte.js et api/_lib/offres-serveur.js se chargent', e.message); console.log(`\n${ko} rouge(s)`); process.exit(1); }
+  const appel = async (mode, jwt, corps) => { const r = faireRes(); await compte(req({ mode, jwt, corps }), r); return r; };
+  const permis = (jwt, sorte, site, extra = {}) => appel('permis', jwt, { sorte, site, ...extra });
+
+  console.log('── P1 · Gratuit : 5 republications par mois, la 6e refusée par le serveur');
+  await essaie('P1', async () => {
+    remise();
+    const rs = [];
+    for (let i = 1; i <= 5; i++) rs.push(await permis('aa.bb.G', 'republier', 'vinted', { cle: 'repub:' + (1000 + i) }));
+    dit(rs.every((r) => r.code === 200 && r.corps.ok === true && r.corps.plan === 'gratuit') && rs[4].corps.quota.utilise === 5 && rs[4].corps.quota.plafond === 5,
+      '5 republications passent (plan Gratuit, « 5/5 ce mois-ci »)', JSON.stringify(rs.map((r) => [r.code, r.corps.quota && r.corps.quota.utilise])));
+    const r6 = await permis('aa.bb.G', 'republier', 'vinted', { cle: 'repub:1006' });
+    dit(r6.code === 429 && r6.corps.ok === false && r6.corps.raison === 'quota' && r6.corps.action === 'republication' && /5 republications/.test(r6.corps.message) && /rien n’est parti/.test(r6.corps.message),
+      'la 6e est REFUSÉE (429) et dit pourquoi : « Tu as utilisé tes 5 republications gratuits ce mois-ci : rien n’est parti »', JSON.stringify([r6.code, r6.corps]));
+    const rBis = await permis('aa.bb.G', 'republier', 'vinted', { cle: 'repub:1003' });
+    dit(rBis.code === 200 && rBis.corps.quota.utilise === 5, 'la même annonce (brouillon, suppression, mise en ligne) ne se recompte pas : passe, toujours 5/5', JSON.stringify([rBis.code, rBis.corps]));
+    const rv = await permis('aa.bb.G', 'republier', 'vinted', { verifier: true });
+    dit(rv.code === 429 && base.quotas[Object.keys(base.quotas)[0]] === 5, '« vérifier » dit le refus sans rien décompter', JSON.stringify([rv.code, base.quotas]));
+    const fav = [];
+    for (let i = 1; i <= 11; i++) fav.push((await permis('aa.bb.G', 'favori', 'vinted', { cle: 'fav:' + i })).code);
+    dit(fav.slice(0, 10).every((c) => c === 200) && fav[10] === 429, '10 messages aux favoris par semaine, le 11e refusé', fav.join(','));
+    const ach = [];
+    for (let i = 1; i <= 6; i++) ach.push((await permis('aa.bb.G', 'achat', 'vinted', { cle: 'achat:' + i })).code);
+    dit(ach.slice(0, 5).every((c) => c === 200) && ach[5] === 429, '5 achats reliés par mois, le 6e refusé', ach.join(','));
+    const auto = await permis('aa.bb.G', 'auto', 'vinted'), offre = await permis('aa.bb.G', 'offre', 'vinted'), lbc = await permis('aa.bb.G', 'republier', 'leboncoin');
+    dit(auto.code === 403 && auto.corps.raison === 'plan' && offre.code === 403 && lbc.code === 403 && lbc.corps.raison === 'plateforme', 'Gratuit : automatismes et acceptation des offres refusés (403 « plan ») ; Leboncoin refusé (« plateforme »)', JSON.stringify([auto.corps, lbc.corps]));
+    const bord = await permis('aa.bb.G', 'bordereau', 'vinted');
+    dit(bord.code === 200, 'un bordereau n’est jamais refusé (un colis ne reste pas en plan)');
+    remise(); base.pannes.quota = true;
+    const rp = await permis('aa.bb.G', 'republier', 'vinted', { cle: 'repub:1' });
+    dit(rp.code === 503 && rp.corps.ok === false && rp.corps.raison === 'pas-su', 'compteur muet ⇒ refusé, « réessaie dans un moment » (jamais un quota offert)', JSON.stringify([rp.code, rp.corps]));
+  });
+
+  console.log('── P2 · une demande forgée ne change rien');
+  await essaie('P2', async () => {
+    remise();
+    const r = await permis('aa.bb.G', 'auto', 'vinted', { plan: 'pro', abonne: true, proprietaire: true });
+    dit(r.code === 403 && r.corps.plan === 'gratuit', '« plan: pro » écrit dans la demande : refusé, le plan vient de la base', JSON.stringify([r.code, r.corps]));
+    const r2 = await appel('permis', 'aa.bb.inconnu', { sorte: 'auto', site: 'vinted' });
+    dit(r2.code === 401, 'sans session : 401, rien décidé');
+    const r3 = await permis('aa.bb.G', 'voler', 'vinted');
+    dit(r3.code === 400, 'une sorte de geste inconnue : 400');
+  });
+
+  console.log('── P3 · l’abonnement expire pendant la session');
+  await essaie('P3', async () => {
+    remise();
+    base.abonnements[H] = { statut: 'active', fin_periode: '2027-01-20T00:00:00Z', plan: 'pro', comptes_vendeurs: null };
+    const a1 = await permis('aa.bb.H', 'auto', 'ebay');
+    const a2 = await permis('aa.bb.H', 'republier', 'vinted', { cle: 'repub:1' });
+    dit(a1.code === 200 && a2.code === 200 && a2.corps.quota === null, 'abonné 20 € : automatisme eBay et republication sans quota', JSON.stringify([a1.corps, a2.corps]));
+    base.abonnements[H] = { ...base.abonnements[H], statut: 'canceled', fin_periode: '2026-12-19T00:00:00Z' };
+    const b1 = await permis('aa.bb.H', 'auto', 'vinted');
+    const b2 = await permis('aa.bb.H', 'republier', 'vinted', { cle: 'repub:2' });
+    const b3 = await permis('aa.bb.H', 'republier', 'ebay', { cle: 'repub:3' });
+    dit(b1.code === 403 && b1.corps.raison === 'plan' && b1.corps.plan === 'gratuit', 'le paiement s’arrête : le geste payant suivant est REFUSÉ par le serveur (automatisme 403)', JSON.stringify([b1.code, b1.corps]));
+    dit(b2.code === 200 && b2.corps.quota && b2.corps.quota.utilise === 1 && b3.code === 403, '… la republication retombe sous le quota du Gratuit (1/5), eBay n’est plus dans l’offre', JSON.stringify([b2.corps, b3.code]));
+    base.abonnements[H] = { ...base.abonnements[H], statut: 'active', fin_periode: '2027-02-20T00:00:00Z' };
+    const c1 = await permis('aa.bb.H', 'auto', 'ebay');
+    dit(c1.code === 200 && c1.corps.plan === 'pro', 'renouvelé : tout revient à l’instant');
+    base.abonnements[H] = { ...base.abonnements[H], statut: 'past_due' };
+    dit((await permis('aa.bb.H', 'auto', 'ebay')).code === 200, 'paiement en retard (Stripe réessaie) : rien n’est coupé avant la fin');
+  });
+
+  console.log('── P4 · chaque offre, le propriétaire, les abonnés d’avant');
+  await essaie('P4', async () => {
+    remise();
+    base.abonnements[X] = { statut: 'active', fin_periode: null, plan: 'extension', comptes_vendeurs: null };
+    const ex = await Promise.all([permis('aa.bb.X', 'auto', 'vinted'), permis('aa.bb.X', 'offre', 'vinted'), permis('aa.bb.X', 'republier', 'vinted', { cle: 'r' }), permis('aa.bb.X', 'favori', 'vestiaire'), permis('aa.bb.X', 'republier', 'leboncoin')]);
+    dit(ex[0].code === 200 && ex[1].code === 200 && ex[2].code === 200 && ex[2].corps.quota === null && ex[3].code === 403 && ex[4].code === 403,
+      'Extension : automatismes, offres, republications sur Vinted sans quota ; Vestiaire et Leboncoin refusés', ex.map((r) => r.code).join(','));
+    base.abonnements[S] = { statut: 'active', fin_periode: null, plan: 'solo', comptes_vendeurs: { plateforme: 'leboncoin' } };
+    const so = await Promise.all([permis('aa.bb.S', 'auto', 'leboncoin'), permis('aa.bb.S', 'republier', 'vinted', { cle: 'r' }), permis('aa.bb.S', 'bordereau', 'vinted')]);
+    dit(so[0].code === 200 && so[1].code === 403 && so[1].corps.raison === 'plateforme' && so[2].code === 200, '15 € Leboncoin : Leboncoin oui ; Vinted refusé (sauf un bordereau)', so.map((r) => r.code).join(','));
+    const pr = await Promise.all([permis('aa.bb.P', 'auto', 'ebay'), permis('aa.bb.P', 'republier', 'vinted', { cle: 'r' })]);
+    dit(pr.every((r) => r.code === 200 && r.corps.plan === 'pro' && !r.corps.quota), 'le propriétaire de l’installation : tout, toujours, sans abonnement', JSON.stringify(pr.map((r) => r.corps)));
+    base.abonnements[O] = { statut: 'active', fin_periode: null, plan: null, comptes_vendeurs: null };
+    const vi = await Promise.all([permis('aa.bb.O', 'auto', 'ebay'), permis('aa.bb.O', 'republier', 'leboncoin', { cle: 'r' })]);
+    dit(vi.every((r) => r.code === 200 && r.corps.plan === null), 'abonné d’avant les CGV du 19 déc. (plan illisible) : jamais bridé', JSON.stringify(vi.map((r) => r.corps)));
+    base.obligatoire = false;
+    const lib = await Promise.all([permis('aa.bb.G', 'auto', 'ebay'), permis('aa.bb.G', 'republier', 'vinted', { cle: 'r' })]);
+    dit(lib.every((r) => r.code === 200 && r.corps.plan === null && !r.corps.quota), 'abonnement pas encore obligatoire (paiements fermés) : un compte sans abonnement garde tout, comme avant', JSON.stringify(lib.map((r) => r.corps)));
+  });
+
+  console.log('── E1 · l’essai sans carte (15 € et 20 €), une fois');
+  await essaie('E1', async () => {
+    remise();
+    const t0 = Date.now();
+    const r = await appel('essai-sans-carte', 'aa.bb.E', { plan: 'solo', plateforme: 'leboncoin' });
+    const e = base.essais[E];
+    const duree = e ? Date.parse(e.fin) - Date.parse(e.debut) : 0;
+    dit(r.code === 200 && r.corps.ok && e && e.plan === 'solo' && e.plateforme === 'leboncoin' && Math.abs(duree - 3 * 86400000) < 5000 && Date.parse(e.debut) >= t0 - 5000,
+      'essai « Une plateforme » Leboncoin : commence, 3 jours, début et fin rangés par le serveur', JSON.stringify([r.code, r.corps, e]));
+    dit(base.marques.includes('email:e@exemple.test') && base.marques.includes('vinted:7001'), '… son e-mail vérifié et son compte Vinted sont marqués « essai utilisé »', base.marques.join(','));
+    const p1 = await permis('aa.bb.E', 'auto', 'leboncoin'), p2 = await permis('aa.bb.E', 'auto', 'vinted');
+    dit(p1.code === 200 && p1.corps.plan === 'solo' && p2.code === 403, 'pendant l’essai : sa plateforme oui, les autres non', JSON.stringify([p1.corps, p2.corps]));
+    const r2 = await appel('essai-sans-carte', 'aa.bb.E', { plan: 'pro' });
+    dit(r2.code === 409 && r2.corps.raison === 'essai-utilise', 'un 2e essai sur le même compte : refusé', JSON.stringify([r2.code, r2.corps]));
+    base.essais[E] = { ...base.essais[E], debut: '2026-12-01T00:00:00Z', fin: '2026-12-04T00:00:00Z' };
+    const p3 = await permis('aa.bb.E', 'auto', 'leboncoin'), p4 = await permis('aa.bb.E', 'republier', 'vinted', { cle: 'r' });
+    dit(p3.code === 403 && p4.code === 200 && p4.corps.plan === 'gratuit', 'essai fini : retour seul au Gratuit, rien prélevé (aucun appel à Stripe)', JSON.stringify([p3.corps, p4.corps]));
+    const r3 = await appel('essai-sans-carte', 'aa.bb.E2', { plan: 'pro' });
+    dit(r3.code === 403 && r3.corps.raison === 'email' && !base.essais[E2], 'e-mail pas confirmé : refusé', JSON.stringify([r3.code, r3.corps]));
+    base.consommes.add('email:deja@exemple.test');
+    const r4 = await appel('essai-sans-carte', 'aa.bb.E3', { plan: 'pro' });
+    dit(r4.code === 409 && r4.corps.raison === 'essai-utilise' && !base.essais[E3], 'un autre compte VRM avec un e-mail déjà utilisé : refusé', JSON.stringify([r4.code, r4.corps]));
+    base.consommes.add('vinted:7003');
+    const r5 = await appel('essai-sans-carte', 'aa.bb.E4', { plan: 'pro' });
+    dit(r5.code === 409 && !base.essais[E4], 'un compte Vinted déjà utilisé pour un essai (autre e-mail) : refusé', JSON.stringify([r5.code, r5.corps]));
+    base.consommes.clear(); base.pannes.registre = true;
+    const r6 = await appel('essai-sans-carte', 'aa.bb.E4', { plan: 'pro' });
+    dit(r6.code === 503 && !base.essais[E4], 'registre muet : pas d’essai (jamais un faux cadeau)', JSON.stringify([r6.code, r6.corps]));
+    base.pannes.registre = false;
+    const r7 = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'extension' });
+    const r8 = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'solo' });
+    dit(r7.code === 400 && r8.code === 400 && !base.essais[T], 'pas d’essai sur l’Extension ; « Une plateforme » sans plateforme choisie : refusé', `${r7.code} · ${r8.code}`);
+    base.abonnements[T] = { statut: 'active', fin_periode: null, plan: 'pro' };
+    const r9 = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'pro' });
+    dit(r9.code === 409 && !base.essais[T], 'déjà abonné : pas d’essai', `${r9.code}`);
+    const r10 = await appel('essai-sans-carte', 'aa.bb.P', { plan: 'pro' });
+    dit(r10.code === 409 && !base.essais[PROP], 'le propriétaire : rien à essayer', `${r10.code}`);
+  });
+
+  console.log('── L1 · l’offre de lancement : 100 places à −10 % à vie');
+  await essaie('L1', async () => {
+    remise();
+    const coupons = { vrm_lancement_vie: { id: 'vrm_lancement_vie', valid: true, percent_off: 10, duration: 'forever' } };
+    const poses = [];
+    const stripeApi = async (m, chemin, corps) => {
+      if (m === 'GET' && chemin.startsWith('coupons/')) { const c = coupons[decodeURIComponent(chemin.split('/')[1])]; return c ? { ok: true, data: c } : { ok: false, status: 404 }; }
+      if (m === 'POST' && chemin.startsWith('subscriptions/')) { poses.push({ sub: chemin.split('/')[1], corps }); return { ok: true, data: {} }; }
+      return { ok: false, status: 404 };
+    };
+    const facture = (i, montant = 1350) => ({ amount_paid: montant, subscription: 'sub_' + i });
+    const rangs = [];
+    for (let i = 1; i <= 100; i++) rangs.push((await OS.remiseLancement(uid(1000 + i), facture(i), stripeApi)).rang);
+    dit(rangs.every((r, i) => r === i + 1) && poses.length === 100 && poses.every((p) => p.corps && p.corps.discounts && p.corps.discounts[0].coupon === 'vrm_lancement_vie'),
+      'les 100 premiers payants : une place chacun, coupon « à vie » posé sur leur abonnement', `${rangs.slice(0, 3)}… ${poses.length} posés`);
+    const p101 = await OS.remiseLancement(uid(1101), facture(101), stripeApi);
+    dit(p101.ok === true && p101.rang === null && poses.length === 100, 'le 101e : aucune place, aucun coupon à vie (il garde le −10 % du premier mois de la page de paiement)', JSON.stringify(p101));
+    const rejoue = await OS.remiseLancement(uid(1042), facture(42), stripeApi);
+    dit(rejoue.rang === 42 && base.lancement.length === 100, 'webhook rejoué : la même place (42), aucune place de plus', JSON.stringify(rejoue));
+    const places = await OS.placesLancement(stripeApi);
+    dit(places === 0, '« Plus que N places » lu de la base : 0', String(places));
+    remise(); poses.length = 0;
+    dit((await OS.placesLancement(stripeApi)) === 100, '… et 100 quand personne n’a encore payé');
+    const zero = await OS.remiseLancement(uid(2001), facture(1, 0), stripeApi);
+    dit(zero.rang === null && base.lancement.length === 0 && poses.length === 0, 'une facture à 0 € ne prend pas de place');
+    coupons.vrm_lancement_vie = { id: 'vrm_lancement_vie', valid: true, percent_off: 15, duration: 'forever' };
+    const faux = await OS.remiseLancement(uid(2002), facture(2), stripeApi);
+    const plFaux = await OS.placesLancement(stripeApi);
+    dit(faux.rang === null && base.lancement.length === 0 && poses.length === 0 && plFaux === null, 'coupon différent chez Stripe (15 %) : rien n’est posé ni promis (places « pas su »)', JSON.stringify([faux, plFaux]));
+    delete coupons.vrm_lancement_vie;
+    const absent = await OS.remiseLancement(uid(2003), facture(3), stripeApi);
+    dit(absent.rang === null && poses.length === 0, 'coupon absent : rien');
+  });
+
+  console.log(`\n${ko ? '❌' : '✅'} audit-offres-serveur : ${ok} vert(s), ${ko} rouge(s)`);
+  process.exit(ko ? 1 : 0);
+})();
