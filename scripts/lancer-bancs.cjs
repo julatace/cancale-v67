@@ -136,7 +136,7 @@ Object.assign(DUREES_CI, {
   'choix-compte': 161, 'ventes-e2': 391, 'annonces-actions': 150, 'apercu-net': 140, 'prix-mini-en-ligne': 134, 'espace-demo': 131,
   'statut-colis': 130, 'compta-finitions': 128, 'suivi-urssaf': 125, 'retraits-suivi': 124, 'chiffres-coherents': 123, 'achats-export': 121,
   'cloture-portes': 120, 'studio-photo': 118, 'journee-coherence': 105, 'morceau-perime': 100, 'retrait-contenu-code': 94,
-  'colis-retirer-propre': 90, 'argent-mois': 84, 'feuille-intacte': 105, 'ventes-ligne-propre': 60, 'ventes-ligne-etat': 80,
+  'colis-retirer-propre': 90, 'argent-mois': 84, 'feuille-intacte': 105, 'ventes-ligne-propre': 60, 'ventes-ligne-etat': 80, 'ile-mis-a-jour': 200,
 });
 // Les bancs ROUGES CONNUS (scripts/audits-exceptions.json, clé `bancs`) : chacun dit
 // SES lignes rouges connues (`rouges`, une expression régulière sur la ligne). Le banc

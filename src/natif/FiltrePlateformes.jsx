@@ -219,7 +219,9 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   const ensemble = rangement === 'ensemble';
   if (ensemble) { sites = []; choixSites = []; }
   const valComptes = !choixComptes.length ? tr('fsc.tous') : choixComptes.length === 1 ? (((comptes || []).find((x) => x.cle === choixComptes[0]) || {}).libelle || tr('fsc.nComptes', { n: 1 })) : tr('fsc.nComptes', { n: choixComptes.length });
-  const nT = Number.isFinite(total) ? total : null;
+  // (12 déc., onglets-justes P11) Un total de 0 alors qu'AUCUN site n'est lu n'est pas un 0 : « pas su » (le nombre se tait).
+  const toutPasLu = Array.isArray(sites) && sites.length > 0 && sites.every((o) => o && o.pasLu);
+  const nT = Number.isFinite(total) && !(toutPasLu && total === 0) ? total : null;
   const sommeSites = sites.reduce((n, o) => n + (!o.pasLu && Number.isFinite(Number(o.n)) ? Number(o.n) : 0), 0);
   // (17 déc., annonces-filtres) `plusieursFixe` : l'écran décide sur ses nombres SANS filtre, pour que la ligne ne vienne ni ne parte
   // quand une marque est cochée (la liste ne bouge pas).
@@ -240,7 +242,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   // montrait à 4 s (« Toutes 0 », le total vaut 0 avant la lecture) puis « Vinted 240 » prenait sa place et « Comptes » glissait
   // de 20 px. Un vendeur sans achat voit sa rangée au bout des 20 s (aucun site ne se lit chez lui).
   React.useEffect(() => { const t = setTimeout(() => setAttenteFinie(true), ecran === 'achats' ? 20000 : 4000); return () => clearTimeout(t); }, [ecran]);
-  const attente = !attenteFinie && (nT == null || !sites.length) && !sites.some((o) => !o.pasLu);
+  const attente = !attenteFinie && (!Number.isFinite(total) || !sites.length) && !sites.some((o) => !o.pasLu);
   // (11 déc., vestiaire-finitions — coordinateur : « la pilule “Vestiai” coupée ») Quand la rangée des sites déborde, chaque site
   // se dit par son LOGO et son nombre (le nom reste dans `aria-label`), « Tous les sites » se dit court ; si elle déborde encore,
   // un fondu à droite dit qu'elle défile (jamais une pilule tranchée net). Le mode serré garde la largeur qui l'a déclenché : il
@@ -301,7 +303,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
           {/* (8 déc., cases-fixes-2) Le nombre de « Toutes » a sa place dès la première image (3 chiffres, `n-fsc-n-toutes`) : il
               arrivait avec la lecture et élargissait la puce de 24 px sous le doigt (banc cases-fixes, Annonces, Ventes, Achats). */}
           {/* serrée : le nom accessible COMMENCE par le mot affiché (« Tous »), WCAG 2.5.3 — la barre dit déjà « sites » */}
-          <span className="n-ad-puce-pilule"><span className="n-fsc-nom">{tr('fsc.toutes')}</span><span className="n-fsc-court" aria-hidden="true">{tr('fsc.toutesCourt')}</span>{' '}<span className="n-ad-puce-n n-fsc-n-toutes" aria-hidden={nT == null ? 'true' : undefined}>{nT != null ? nFr(nT) : '\u00a0'}</span></span>
+          <span className="n-ad-puce-pilule"><span className="n-fsc-nom">{tr('fsc.toutes')}</span><span className="n-fsc-court" aria-hidden="true">{tr('fsc.toutesCourt')}</span>{' '}<span className="n-ad-puce-n n-fsc-n-toutes" aria-hidden={nT == null && !toutPasLu ? 'true' : undefined}>{nT != null ? nFr(nT) : toutPasLu ? '—' : '\u00a0'}</span></span>
         </Puce>
         </>}
         {sites.map((o) => {

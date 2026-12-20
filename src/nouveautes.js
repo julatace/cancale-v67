@@ -206,6 +206,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'vendre-partout', date: '2026-12-17', titre: 'Vendre partout depuis la fiche', phrase: 'Leboncoin, Vestiaire, eBay : ce qui manque, puis un toucher.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'vestiaire', 'ebay'], cible: '[data-fiche-publier-ailleurs]' },
   // (16 déc., onboarding) Un nouveau compte : code de l'e-mail tapé faux dit comme tel, Annonces et Messages sans compte ne disent plus « rien ne correspond » ni « eBay : pas pu lire ».
   { id: 'sans-compte-pareil', date: '2026-12-17', titre: 'Sans compte : un écran simple partout', phrase: 'Le même mot et le même bouton pour relier.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (16 déc., onglets-justes-suite) repris de #2034 : Favoris s'ouvre toujours (lecture seule sans extension), « Relancer » dit pourquoi une fois.
+  { id: 'favoris-toujours', date: '2026-12-16', titre: 'Favoris s’ouvre toujours, même sans extension', phrase: 'En lecture seule ; « Relancer » dit pourquoi, une fois.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'nouveau-compte-propre', date: '2026-12-16', titre: 'Premiers pas plus clairs', phrase: 'Le code de l’e-mail en six cases, validé tout seul.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'repub-main-galerie', date: '2026-12-16', titre: 'Photos dans ta galerie, en un toucher', phrase: 'Republier à la main : l’iPhone les enregistre, le suivi dit tout.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).

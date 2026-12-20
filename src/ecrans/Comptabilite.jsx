@@ -6032,7 +6032,7 @@ function FriseJournee({ liveStats, photosEntre = null, onVentes = null, onSemain
       <div className="vrm-jv2-periode" key={semaine ? 'sem' : jSel.iso} data-jv2-panneau="" {...(semaine ? { 'data-journal-semaine': S.lundi } : {})}>
         <div className="vrm-jv2-quand">
           <span className="vrm-fu-surtitre vrm-jv2-nom" data-jv2-nom="">{nom}</span>
-          <button type="button" className="vrm-jv2-sem" aria-pressed={semaine} data-jv2-semaine={S.lundi} onClick={() => setChoix(semaine ? null : 'sem')}>{semaine ? tr('journee.revenirJours') : S.titre}</button>
+          <button type="button" className="vrm-jv2-sem" aria-pressed={semaine} data-jv2-semaine={S.lundi} onClick={() => setChoix(semaine ? null : 'sem')} title={semaine ? undefined : S.titre}>{semaine ? tr('journee.revenirJours') : tr('journee.semPassee')}</button>
           {/* (10 nov., lot BC) L'écran « Ma semaine » (le bilan de la semaine en cours). */}
           {onSemaine ? <button type="button" className="vrm-jv2-sem vrm-jv2-ma-semaine" data-ouvre-ma-semaine="" onClick={onSemaine}>{tr('ecran.semaine')} <span aria-hidden="true">›</span></button> : null}
         </div>
@@ -25143,7 +25143,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // « à envoyer » : seule la vraie date limite manque (aucun e-mail de bordereau ne l'a donnée). </colis-a-verifier-inconnu>
             const fraisV = verif && !luSansDepot ? fraicheurVentesColis(o) : null;
             const quandJ = luSansDepot ? tr('journee.pasDepose', { nom: nomTransporteur(luSansDepot.carrier) }) : fraisV ? tr('envois.aConfirmer', { compte: fraisV.compte, depuis: depuisAConfirmer(fraisV.heures) }) : verif ? tr('journee.limiteInconnue') : quand;
-            const titreL = presses.length===1 ? `1 colis${verif?' :':''} ${quandJ}` : `${presses.length} colis pressés — le plus urgent${verif?' :':''} ${quandJ}`;
+            const titreL = presses.length > 1 && presses.every(t => t.limite === 'estimee') ? `${tr('journee.colisVieux', { n: presses.length })} — ${quandJ}`
+              : presses.length===1 ? `1 colis${verif?' :':''} ${quandJ}` : `${presses.length} colis pressés — le plus urgent${verif?' :':''} ${quandJ}`;
             const subL = `${num}${o.title||''}${qui?` · ${qui}`:''}${p.limite==='estimee'?' · date estimée (vente + 7 j)':''}`;
             // (15 nov., finition) La ligne de Ma journée coupait « Le plus urgent : date estimée… » : elle porte SA
             // forme courte (le nombre ; la limite du plus pressé en trois mots, `limiteCourte`), la phrase entière reste dans

@@ -61,6 +61,9 @@ const ecrireMemo = (id, v) => { try { localStorage.setItem(MEMO(id), JSON.string
 const sansAccent = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const saisie = (t) => { const g = t && t.tagName; return g === 'INPUT' || g === 'TEXTAREA' || g === 'SELECT' || !!(t && t.isContentEditable); };
 
+// Les statuts cochés sont-ils exactement ceux du départ (`statutsDefaut`) ?
+const memeStatuts = (sel, defaut) => { const d = new Set(defaut || []); if (!sel || sel.size !== d.size) return false; for (const x of sel) if (!d.has(x)) return false; return true; };
+
 // « Mis à jour il y a 3 min » — la phrase de la fraîcheur, recalculée toutes les 30 s.
 export function depuisMaj(majLe, maintenant = Date.now()) {
   if (majLe === undefined) return tr('tableau.maj.lecture');
@@ -672,8 +675,11 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
     //   Aucun site relié (prouvé, src/aucunCompte.js) : LE geste « Relier un compte », comme au téléphone.
     : !lignes.length ? <div data-tt-vide={aucunSite ? 'relier' : 'aucune'}><Vide icone={ic(aucunSite ? 'link' : iconeVide, 40)} phrase={vide || tr('tableau.vide')}
         action={aucunSite ? <Bouton variante={ordinateur ? "plein" : "teinte"} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=messites' })); } catch (_) {} }} attrs={{ 'data-tt-relier': '' }}>{tr('commun.relierCompte')}</Bouton> : null}/></div>
-    : !affichees.length ? <Vide icone={ic(q || nStatuts ? 'search' : iconeVide, 40)} phrase={q || nStatuts ? (videRecherche || tr('tableau.videRecherche')) : (vide || tr('tableau.vide'))}
-        action={q || nStatuts ? <Bouton variante="texte" onClick={() => { setQ(''); setStatutsSel(new Set()); }} attrs={{ 'data-tt-effacer': '' }}>{tr('tableau.effacerFiltres')}</Bouton> : null}/>
+    // (12 déc., onglets-justes P11 — « Rien ne correspond à ta recherche » alors que personne n'a rien tapé) Les statuts cochés AU
+    // DÉPART ne sont pas un filtre de l'utilisateur, et une liste VIDE n'est jamais la faute d'un filtre : la phrase du vide.
+    : !affichees.length ? (() => { const filtreLui = lignes.length > 0 && (!!q || (nStatuts > 0 && !memeStatuts(statutsSel, statutsDefaut)));
+      return <Vide icone={ic(filtreLui ? 'search' : iconeVide, 40)} phrase={filtreLui ? (videRecherche || tr('tableau.videRecherche')) : (vide || tr('tableau.vide'))}
+        action={filtreLui ? <Bouton variante="texte" onClick={() => { setQ(''); setStatutsSel(new Set()); }} attrs={{ 'data-tt-effacer': '' }}>{tr('tableau.effacerFiltres')}</Bouton> : null}/>; })()
     : !ordinateur ? listeTel : vue === 'grille' ? grilleVue : tableau;
 
   const feuilleTel = (cle, titreF, contenu) => <Feuille ouverte={!ordinateur && menu === cle} onFermer={fermerMenu} titre={titreF} attrs={{ 'data-tt-feuille': cle }}>{contenu}</Feuille>;

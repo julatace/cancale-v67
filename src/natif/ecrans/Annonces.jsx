@@ -570,10 +570,10 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
             2e ligne de la barre d'outils, il avait l'air cassé. Sans île (écran gardé caché, tablette), il reste dans la barre. */}
         {slotTete && onPublier ? createPortal(<button type="button" className="sb-touche n-af-publier-tete" data-eg-publier="" data-af-publier-tete="" onClick={onPublier}>
           {Icon ? <Icon name="plus" size={16}/> : null}<span>{tr('egalite.publier')}</span></button>, slotTete) : null}
-        <AnnoncesTableau site={travail.site || 'tous'} Logo={Logo} dortDe={dortDe} plusVueDe={plusVueDe} Photo={Photo} liaison={liaison} articles={listeTableau} filtres={travail.filtres || []} compte={travail.compte === null ? null : (travail.compte || '')} majLe={travail.majLe} onRafraichir={travail.onRafraichir} rafraichit={!!travail.rafraichit}
+        <AnnoncesTableau site={travail.site || 'tous'} Logo={Logo} dortDe={dortDe} plusVueDe={plusVueDe} Photo={Photo} liaison={liaison} articles={Array.isArray(listeTableau) && !listeTableau.length && manque && !recherche ? null : listeTableau} filtres={travail.filtres || []} compte={travail.compte === null ? null : (travail.compte || '')} majLe={travail.majLe} onRafraichir={travail.onRafraichir} rafraichit={!!travail.rafraichit}
           actions={actionsTableau} actionsPlus={miniTableau} onAction={onAction} onOuvrir={(a) => { if (onFiche && a.numero) onFiche(a); else setOuvert(a.cle); }} saisir={saisir} onNumero={onNumero} onPrix={onPrix} onRelier={onRelier} onRelierAchat={onRelierAchat} onFiche={onFiche}
           onPublier={slotTete ? null : (onPublier || null)} onEcranSite={onEcranSite} ecransRelies={ecransRelies}
-          haut={<>{parMailHaut}{aReglerHaut}{aReglerV2 && !A ? aReglerV2 : null}{enAttente && !A ? enAttente : null}{dorment && dorment.entree && !A ? dorment.entree : null}</>} pied={manque || ''} onAutomatisations={travail.onAutomatisations || null} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} sites={sites}
+          haut={<>{parMailHaut}{aReglerHaut}{aReglerV2 && !A ? aReglerV2 : null}{enAttente && !A ? enAttente : null}{dorment && dorment.entree && !A ? dorment.entree : null}</>} pied={Array.isArray(listeTableau) && !listeTableau.length && manque && !recherche ? '' : (manque || '')} onAutomatisations={travail.onAutomatisations || null} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} sites={sites}
           recherche={onRecherche ? recherche : undefined} onRecherche={onRecherche || null} triVue={triTableau} onTriVue={onTriTableau}
           statutsVue={travail.statuts} onStatutsVue={travail.onStatuts || null}
           filtrer={facettes ? { n: nFiltres, onOuvrir: () => setFiltresOrdi(true), actifs: nFacettes ? <BarreActifs facettes={facettes} attrs={{ 'data-af-barre-ordi': '' }}/> : null } : null}/>
@@ -805,7 +805,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const plusOutils = [
     { cle: 'affichage', ic: vueG ? 'lignes' : 'grille', t: tr('inv.affichage'), val: tr('inv.vue.' + (vueG ? 'grille' : 'liste')), fin: 'none', onClick: basculerVue, attrs: { 'data-ad-affichage': vueG ? 'grille' : 'liste' } },
     travail && travail.onRafraichir ? { cle: 'relire', ic: 'sync', t: tr('tableau.rafraichir'), val: depuisMaj(majLe, maintenantMaj), fin: 'none', desactive: !!travail.rafraichit, onClick: () => { if (!travail.rafraichit) travail.onRafraichir(); }, attrs: { 'data-ad-rafraichir': '', 'data-ad-maj': majLe === undefined ? 'lecture' : majLe == null ? 'passu' : 'lu' } } : null,
-    { cle: 'menu', ic: 'menu', t: tr('v4.menu'), onClick: () => { try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }, attrs: { 'data-ad-v4-menu': '' } },
+    // (12 déc., onglets-justes P20) plus de rangée « Menu » : la grille en haut à droite y mène déjà (le même geste deux fois).
   ].filter(Boolean);
   const listeV4 = vueG
     ? <div className="n-v4a-grille" data-eg-liste="" data-eg-groupes="1" data-ad-liste="grille" data-inv-arrivee={enArrivee ? '1' : undefined}><section className="n-ad-section" data-eg-groupe="tous" data-eg-groupe-n={String(listeVue.length)}>

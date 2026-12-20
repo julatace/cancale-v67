@@ -524,7 +524,6 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
             {pages.map(([id, f, ico, titre]) => <Rangee key={id} icone={icoFeuille(ico)} titre={titre} fin="chevron" onClick={() => { setFeuilleV4(false); f(); }} attrs={{ 'data-arg-page-v3': id, 'data-section': id }}/>)}
             {comptes && comptes.onClick ? <Rangee icone={icoFeuille('users')} titre={tr('arn.comptes')} valeur={comptes.texte || ''} fin="chevron" onClick={() => { setFeuilleV4(false); comptes.onClick(); }} attrs={{ 'data-v2-argent-comptes': comptes.dedans == null ? '' : String(comptes.dedans), 'data-arg-comptes-ligne': '' }}/> : null}
             {recap ? <Rangee icone={icoFeuille('doc')} titre={tr('rcp.entree')} fin="chevron" onClick={() => { setFeuilleV4(false); setRecapOuvert(true); }} attrs={{ 'data-rcp-entree': '' }}/> : null}
-            <Rangee icone={icoFeuille('grid')} titre={tr('v4.menu')} fin="chevron" onClick={() => { setFeuilleV4(false); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-arg-v4-menu': '' }}/>
           </Groupe>
           <div className="n-arg-col n-arg-panneau" data-arg-panneau-actif={q}>{panneau}</div>
         </Feuille>
