@@ -100,7 +100,12 @@ function juger(regleSource) {
   // 7. L'extension principale n'est pas touchée
   let diff = '';
   try { diff = require('child_process').execFileSync('git', ['diff', '--name-only', 'origin/main', '--', 'vinted-sync-extension', 'public/VRM-extension.zip', 'public/VRM-extension-webstore.zip'], { cwd: RACINE, encoding: 'utf8' }).trim(); } catch (_) { diff = ''; }
-  dit(!diff, 'l’extension principale et ses zips sont intacts', diff);
+  // 20 déc. (vestiaire-suivi, #2138) : ce contrôle ne vaut que pour une branche qui touche
+  // l'apprentie ; sur main, toute autre PR d'extension (version montée, zips refaits) le
+  // rendait rouge alors que l'apprentie n'y est pour rien.
+  let toucheApprentie = false;
+  try { toucheApprentie = !!require('child_process').execFileSync('git', ['diff', '--name-only', 'origin/main', '--', 'vrm-apprentie-extension', 'scripts/zip-apprentie.cjs', 'src/gestesAppris'], { cwd: RACINE, encoding: 'utf8' }).trim(); } catch (_) { toucheApprentie = false; }
+  dit(!toucheApprentie || !diff, 'l’extension principale et ses zips sont intacts (quand la branche touche l’apprentie)', diff);
   return { ok, ko };
 }
 
