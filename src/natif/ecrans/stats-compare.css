@@ -1,0 +1,96 @@
+/* ── src/natif/ecrans/stats-compare.css — Statistiques · Aperçu, Ventes | Achats (20 déc. 2026, lot argent-stats) ──
+   Jetons `--n-*` seulement, ni `!important`, ni `:has()`. Les bâtons : une ardoise sourde (jamais un blanc qui éblouit), la période
+   en cours en CONTOUR (elle n'est pas finie), des repères pâles, deux montants écrits au plus, des noms de cases qui respirent.
+   Les choix (côté, pas, mesure, rubriques) : une tuile un peu plus claire + une diode, rayon 10–12, jamais une pilule blanche. */
+@layer vrm-natif {
+  :root { --n-bt-serie: #7A8899; --n-bt-courant: #2E3A47; --n-bt-repere: rgb(29 29 31 / .07); --n-bt-repere-zero: rgb(29 29 31 / .22);
+    --n-st2-tuile: rgb(29 29 31 / .045); --n-st2-tuile-on: #FFFFFF; --n-st2-diode: #2E3A47; }
+  :root[data-theme="dark"] { --n-bt-serie: #5E6F82; --n-bt-courant: #C9D6E3; --n-bt-repere: rgb(255 255 255 / .06); --n-bt-repere-zero: rgb(255 255 255 / .2);
+    --n-st2-tuile: rgb(255 255 255 / .04); --n-st2-tuile-on: rgb(255 255 255 / .11); --n-st2-diode: #C9D6E3; }
+
+  /* ── les choix : tuile + diode ── */
+  .n-st2-choix { display: inline-flex; gap: 4px; padding: 3px; border-radius: 12px; background: var(--n-st2-tuile); max-width: 100%; }
+  .n-st2-choix-c { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 0 12px; border-radius: 10px;
+    font: var(--n-t-second); color: var(--n-encre-2); cursor: pointer; white-space: nowrap; position: relative; transition: background-color 120ms ease, color 120ms ease; }
+  .n-st2-choix-c::after { content: ''; position: absolute; inset: -4px 0; }   /* la cible au doigt : 44 px */
+  .n-st2-choix-c:hover { color: var(--n-encre); }
+  .n-st2-choix-c:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 1px; }
+  .n-st2-choix-c[aria-checked="true"] { background: var(--n-st2-tuile-on); color: var(--n-encre); font-weight: 600; box-shadow: 0 0 0 var(--n-filet, 1px) var(--n-trait); }
+  .n-st2-diode { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0; flex: 0 0 auto; }
+  .n-st2-choix-c[aria-checked="true"] .n-st2-diode { opacity: 1; background: var(--n-st2-diode); box-shadow: 0 0 6px var(--n-st2-diode); }
+  .n-st2-choix-cote { display: flex; margin: 0 var(--n-marge) 4px; }
+  .n-st2-choix-cote .n-st2-choix-c { flex: 1 1 0; min-height: 40px; }
+
+  /* Les rubriques d'Argent · Statistiques (Aperçu, Pilotage, Finances, Gains, Livreurs) : le même langage, sur le segmenté partagé. */
+  .n-ps-barre .n-segmente { border-radius: 12px; background: var(--n-st2-tuile); box-shadow: none; }
+  .n-ps-barre .n-segmente-curseur { border-radius: 10px; background: var(--n-st2-tuile-on); box-shadow: 0 0 0 var(--n-filet, 1px) var(--n-trait); }
+  .n-ps-barre .n-segmente-choix[aria-checked="true"]::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-inline-end: 7px; border-radius: 50%; vertical-align: middle;
+    background: var(--n-st2-diode); box-shadow: 0 0 6px var(--n-st2-diode); }
+
+  /* ── les deux côtés ── */
+  .n-st2-carte .n-carte-tete { align-items: center; }
+  .n-st2-duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .n-st2-cote { min-width: 0; padding: 4px 0 8px; }
+  @media (min-width: 1024px) {
+    .n-st2-duo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .n-st2-duo > .n-st2-cote + .n-st2-cote { border-inline-start: var(--n-filet, 1px) solid var(--n-trait); }
+  }
+  .n-st2-qui { display: flex; align-items: center; gap: 8px; margin: 10px 16px 2px; font: var(--n-t-second-fort); color: var(--n-encre); letter-spacing: 0; }
+  .n-st2-qui-pastille { width: 8px; height: 8px; border-radius: 50%; background: var(--n-bt-serie); }
+  .n-st2-qui-pastille[data-st2-ton="achats"] { background: transparent; box-shadow: inset 0 0 0 2px var(--n-bt-serie); }
+  .n-st2-sous-titre { margin: 14px 16px 4px; font: var(--n-t-legende-fort); color: var(--n-encre-2); }
+  .n-st2-note { margin: 0; padding: 6px 16px 10px; font: var(--n-t-legende); color: var(--n-encre-2); }
+
+  /* ── En bref : une grille propre, libellé au-dessus, valeur, note ── */
+  .n-st2-tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 8px 16px 6px; }
+  .n-st2-tuile { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .n-st2-tuile-lib { font: var(--n-t-legende); color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .n-st2-tuile-v { font: 600 22px/1.15 var(--n-police, system-ui); color: var(--n-encre); font-variant-numeric: tabular-nums; letter-spacing: -.01em; white-space: nowrap; }
+  .n-st2-tuile-v[data-n-vide] { color: var(--n-encre-3); }
+  .n-st2-tuile-note { font: var(--n-t-legende); color: var(--n-encre-2); min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+  /* ── les bâtons ── */
+  .n-bt { --n-bt-h: 150px; --n-bt-axe: 44px; padding: 30px 16px 0; position: relative; }
+  @media (min-width: 1024px) { .n-bt { --n-bt-h: 170px; } }
+  .n-bt-trace { position: relative; height: var(--n-bt-h); margin: 0 0 34px var(--n-bt-axe); }
+  .n-bt-repere { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--n-bt-repere); }
+  .n-bt-repere[data-zero] { border-top-color: var(--n-bt-repere-zero); }
+  .n-bt-repere-v { position: absolute; right: calc(100% + 8px); top: -7px; font: var(--n-t-legende); font-size: 11px; color: var(--n-encre-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .n-bt-cols { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--n-bt-n), minmax(0, 1fr)); }
+  .n-bt-col { position: relative; min-width: 0; height: 100%; }
+  .n-bt-barre { position: absolute; left: 50%; transform: translateX(-50%); width: clamp(6px, 58%, 26px); border-radius: 5px 5px 1px 1px; background: var(--n-bt-serie); transition: opacity 120ms ease; }
+  .n-bt-col[data-neg] .n-bt-barre { border-radius: 1px 1px 5px 5px; }
+  .n-bt-col[data-courant] .n-bt-barre { background: transparent; box-shadow: inset 0 0 0 2px var(--n-bt-courant); }
+  .n-bt-cols:hover .n-bt-col:not(:hover) .n-bt-barre, .n-bt-col[data-bt-choisie] ~ .n-bt-col .n-bt-barre { opacity: .55; }
+  .n-bt-val { position: absolute; left: -12px; right: -12px; text-align: center; font: var(--n-t-legende-fort); font-size: 12px; color: var(--n-encre); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+  .n-bt-cible { all: unset; box-sizing: border-box; position: absolute; inset: -24px 0 -30px 0; z-index: 1; cursor: pointer; border-radius: 8px; }
+  .n-bt-cible:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; }
+  .n-bt-nom { position: absolute; top: calc(100% + 8px); left: 0; right: 0; text-align: center; font: var(--n-t-legende); font-size: 11px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
+  .n-bt-col[data-courant] .n-bt-nom { color: var(--n-encre); font-weight: 600; }
+  .n-bt-point { position: absolute; top: calc(100% + 26px); left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--n-bt-courant); }
+  .n-bt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  .n-bt-bulle { position: absolute; top: -30px; transform: translate(-50%, -100%); z-index: 2; padding: 7px 10px; border-radius: 10px; background: var(--n-encre); color: var(--n-carte);
+    font: var(--n-t-legende-fort); white-space: nowrap; pointer-events: none; box-shadow: 0 4px 14px rgb(0 0 0 / .18); }
+  .n-bt-bulle[data-cote="gauche"] { transform: translate(-14%, -100%); }
+  .n-bt-bulle[data-cote="droite"] { transform: translate(-86%, -100%); }
+
+  /* ── les parts (sites, comptes, pays) ── */
+  .n-st2-parts { list-style: none; margin: 0; padding: 4px 16px 8px; display: flex; flex-direction: column; gap: 12px; }
+  .n-st2-part { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .n-st2-part-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; min-width: 0; }
+  .n-st2-part-nom { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font: var(--n-t-second); color: var(--n-encre); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .n-st2-part-nom > span { overflow: hidden; text-overflow: ellipsis; }
+  .n-st2-part-d { display: inline-flex; gap: 10px; white-space: nowrap; font: var(--n-t-legende); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .n-st2-part-d b { font: var(--n-t-second-fort); color: var(--n-encre); }
+  .n-st2-part-pct { min-width: 34px; text-align: end; }
+  .n-st2-part-piste { display: block; height: 8px; border-radius: 4px; background: var(--n-bt-repere); overflow: hidden; }
+  .n-st2-part-barre { display: block; height: 100%; border-radius: 4px; background: var(--n-bt-serie); min-width: 2px; }
+  .n-st2-part-sous { font: var(--n-t-legende); color: var(--n-encre-2); }
+
+  /* ── les marques ── */
+  .n-st2-marques { min-width: 0; padding-bottom: 6px; }
+  .n-st2-marques .n-donut { padding: 8px 16px 4px; }
+
+  @media (max-width: 380px) { .n-st2-tuile-v { font-size: 19px; } .n-st2-tuiles { gap: 8px; } }
+  @media (prefers-reduced-motion: reduce) { .n-st2-choix-c, .n-bt-barre { transition: none; } }
+}

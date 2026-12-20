@@ -138,7 +138,7 @@ function Choix({ valeurs, valeur, onChoix, libelle, attr }) {
 // (16 déc., « fais plus qualitatif ») LES VENTES DE STATISTIQUES (le relevé de Ventes, `vrm_stats_ventes`) en lignes de Statistiques
 // (`lignesReleve` : la marque LUE de l'annonce reliée par SA transaction, le prix d'achat RELIÉ, la date de mise en ligne lue). Lu une
 // fois pour la section (les trois colonnes de l'ordinateur le partagent). undefined = en lecture ; null = relevé pas publié ici.
-function useLignesVentes() {
+export function useLignesVentes() {
   const outils = outilsAchats();
   const [x, setX] = React.useState(undefined);
   const [tic, setTic] = React.useState(0);

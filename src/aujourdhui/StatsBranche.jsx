@@ -16,6 +16,7 @@ import { gainsReels } from '../gainsReels.js';   // (24 nov.) « Ce que tu gagne
 import { vraiBenefice } from '../vraiBenefice.js';   // (27 nov.) le vrai bénéfice par mois et par compte
 import { moisRecents } from '../dateParis.js';
 import { memeMomentMoisAvant } from '../argentComparaison.js';   // (5 déc., Argent lisible) le même moment du mois d'avant
+import { fenetresComparees, NB_CASES } from '../statsComparees.js';   // (20 déc., lot argent-stats) ventes | achats, mêmes fenêtres
 import { retoursParCompte, CLE_PUB_RETOURS, EVT_PUB_RETOURS } from '../retoursParCompte.js';   // (29 nov., lot parcours-recherche)
 
 const SEL_TOUT = { site: 'toutes', compte: null, periode: null };
@@ -177,10 +178,19 @@ export default function StatsBranche({ valeurSel, live, outils, montant, Icon, o
       const parYm = VB && Array.isArray(VB.mois) ? new Map(VB.mois.map((g) => [g.ym, g])) : null;
       const benef = VB === undefined ? undefined : !parYm ? null : mois12.map((m) => { const g = parYm.get(m.cle);
         return g ? { cle: m.cle, de: m.de, net: g.net == null ? null : g.net / 100, n: g.n, nNet: g.nNet, plafond: !!g.plafond, auPlus: Number(g.auPlus) || 0, courant: m.courant } : { cle: m.cle, de: m.de, net: null, n: null, nNet: null, plafond: false, courant: m.courant }; });
-      return { mois12, mois6: mois12.slice(6), avant, rythme, benef };
+      // (20 déc., lot argent-stats — Julien : « au cours du mois, des jours, de la semaine ») LES JOURS ET LES SEMAINES, par la MÊME
+      // lecture que les mois (`valeurSel('vendu' | 'ventes', plage)`) et la MÊME couverture (un 0 avant la 1re vente lue ne prouve rien
+      // ⇒ « — ») ; les fenêtres sont celles du côté Achats (src/statsComparees.js) : les deux barres d'une case couvrent les mêmes heures.
+      const serieVentes = (pas) => fenetresComparees(pas, NB_CASES[pas].large).map((w) => {
+        const plage = { de: w.de, a: w.a, label: '' };
+        const x = valeurSel('vendu', plage, SEL_TOUT) || {}, xn = valeurSel('ventes', plage, SEL_TOUT) || {};
+        const v = x.valeur == null || (x.valeur === 0 && !(w.courant || couvreAvant(w.de))) ? null : Number(x.valeur);
+        return { cle: w.cle, de: w.de, v, n: v == null || xn.valeur == null ? null : Number(xn.valeur), partiel: !!x.partiel && v != null, courant: w.courant };
+      });
+      return { mois12, mois6: mois12.slice(6), avant, rythme, benef, jours: serieVentes('jour'), semaines: serieVentes('semaine') };
     } catch (_) { return null; }
   }, [valeurSel, etats.ventes, lignes, VB]);
-  return <StatsPilotage onSaisirPrix={onSaisirPrix} apercu={apercu} chiffreMois={chiffreMois} retours={RL} M={M} etats={etats} montant={montant} Icon={Icon} onNav={onNav} onDorment={onDorment} automatisations={automatisations} onAutomatisations={onAutomatisations}
+  return <StatsPilotage venduLignes={lignes} onSaisirPrix={onSaisirPrix} apercu={apercu} chiffreMois={chiffreMois} retours={RL} M={M} etats={etats} montant={montant} Icon={Icon} onNav={onNav} onDorment={onDorment} automatisations={automatisations} onAutomatisations={onAutomatisations}
     sources={sources} gains={gains} vraiBenefice={VB} transporteurs={T} etatsTransp={{ ventes: pubT.ventes ? 'lu' : 'passu', achats: pubT.achats ? 'lu' : 'passu', nonRetires: pubT.nonRetires ? 'lu' : 'passu', pasLus: { ventes: pubR.ventes.pasLus, achats: pubR.achats.pasLus },
       site: siteT, setSite: (x) => { setSiteT(x); garder('vrm_stats_transp_site', x); } }} nonRetires={NR} pointsRelais={pubT.achats}
     seg={seg} setSeg={(x) => { setSeg(x); garder('vrm_stats_seg', x); }} f={f} setF={(x) => { setF(x); garder('vrm_stats_fenetre', x); try { window.dispatchEvent(new CustomEvent('vrm:stats-fenetre', { detail: x })); } catch (_) { /* rien */ } }}

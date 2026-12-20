@@ -1446,6 +1446,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Scheda: l’acquisto sicuro in un tocco', '«È lo stesso» collega, «In coda» aspetta.'],
     de: ['Artikelseite: der sichere Kauf mit einem Tipp', '„Es ist derselbe“ verknüpft, „Warteschlange“ wartet.'],
   },
+  'stats-ventes-achats': {
+    en: ['Stats: sales and purchases side by side', 'Amounts, average price, brands, origin.'],
+    es: ['Estadísticas: ventas y compras lado a lado', 'Importes, precio medio, marcas, origen.'],
+    it: ['Statistiche: vendite e acquisti affiancati', 'Importi, prezzo medio, marche, provenienza.'],
+    de: ['Statistik: Verkäufe und Käufe nebeneinander', 'Beträge, Durchschnittspreis, Marken, Herkunft.'],
+  },
   'offres-20-25': {
     en: ['Solo €20, Pro €25', 'Solo: one platform, all your accounts.'],
     es: ['Solo 20 €, Pro 25 €', 'Solo: una plataforma, todas tus cuentas.'],
