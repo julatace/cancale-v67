@@ -26,9 +26,9 @@
 -- Additif : aucune donnée existante n'est touchée.
 -- Annuler :
 --   (5) recoller les définitions de `vrm_acces_pour` et `vrm_acces_ok` de 057-conseils-supabase.sql ;
---   drop function if exists public.vrm_quota_prendre(uuid, text, text, int);
+--   drop function if exists public.vrm_quota_prendre(uuid, text, text, int, text);
 --   drop function if exists public.vrm_lancement_place(uuid, int);
---   drop table if exists public.quotas_gratuits, public.essais_sans_carte, public.offre_lancement;
+--   drop table if exists public.quotas_gratuits, public.quotas_gratuits_cles, public.essais_sans_carte, public.offre_lancement;
 --   alter table public.abonnements drop constraint if exists abonnements_plan_valide;
 --   alter table public.abonnements add constraint abonnements_plan_valide check (plan is null or plan in ('solo', 'pro'));
 -- ═══════════════════════════════════════════════════════════════════════════
@@ -50,21 +50,46 @@ alter table public.quotas_gratuits enable row level security;
 revoke all on table public.quotas_gratuits from public, anon, authenticated;
 grant select, insert, update on table public.quotas_gratuits to service_role;
 
--- Décompte UNE action si elle passe sous le plafond. Rend le nouveau total, ou -1 (plafond atteint).
-create or replace function public.vrm_quota_prendre(p_owner uuid, p_action text, p_periode text, p_plafond int)
+-- Le même geste (la même annonce republiée, le même message à un favori, le même achat relié) ne se compte
+-- qu'UNE fois par période : sa clé (`p_cle`) est rangée ; un geste en plusieurs requêtes Vinted (brouillon,
+-- suppression, mise en ligne) ne coûte donc qu'une republication.
+create table if not exists public.quotas_gratuits_cles (
+  owner   uuid not null,
+  action  text not null,
+  periode text not null,
+  cle     text not null check (length(cle) between 1 and 120),
+  cree    timestamptz not null default now(),
+  primary key (owner, action, periode, cle)
+);
+alter table public.quotas_gratuits_cles enable row level security;
+revoke all on table public.quotas_gratuits_cles from public, anon, authenticated;
+grant select, insert on table public.quotas_gratuits_cles to service_role;
+
+-- Décompte UNE action si elle passe sous le plafond. Rend le nouveau total (ou le total inchangé si la clé était
+-- déjà comptée), ou -1 (plafond atteint). Sous verrou par (compte, action) : deux appareils ne passent pas à 6/5.
+create or replace function public.vrm_quota_prendre(p_owner uuid, p_action text, p_periode text, p_plafond int, p_cle text default null)
 returns int language plpgsql security definer set search_path = '' as $$
 declare v int;
 begin
   if p_plafond is null or p_plafond < 1 then return -1; end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('vrm_quota:' || p_owner::text), pg_catalog.hashtext(p_action));
+  if p_cle is not null and exists (select 1 from public.quotas_gratuits_cles k where k.owner = p_owner and k.action = p_action and k.periode = p_periode and k.cle = p_cle) then
+    select q.n into v from public.quotas_gratuits q where q.owner = p_owner and q.action = p_action and q.periode = p_periode;
+    return coalesce(v, 0);
+  end if;
+  select q.n into v from public.quotas_gratuits q where q.owner = p_owner and q.action = p_action and q.periode = p_periode;
+  if coalesce(v, 0) >= p_plafond then return -1; end if;
   insert into public.quotas_gratuits as q (owner, action, periode, n, maj)
     values (p_owner, p_action, p_periode, 1, now())
   on conflict (owner, action, periode) do update set n = q.n + 1, maj = now()
-    where q.n < p_plafond
   returning n into v;
-  return coalesce(v, -1);
+  if p_cle is not null then
+    insert into public.quotas_gratuits_cles (owner, action, periode, cle) values (p_owner, p_action, p_periode, p_cle) on conflict do nothing;
+  end if;
+  return v;
 end $$;
-revoke all on function public.vrm_quota_prendre(uuid, text, text, int) from public, anon, authenticated;
-grant execute on function public.vrm_quota_prendre(uuid, text, text, int) to service_role;
+revoke all on function public.vrm_quota_prendre(uuid, text, text, int, text) from public, anon, authenticated;
+grant execute on function public.vrm_quota_prendre(uuid, text, text, int, text) to service_role;
 
 -- ── 3. L'essai sans carte ───────────────────────────────────────────────────
 create table if not exists public.essais_sans_carte (

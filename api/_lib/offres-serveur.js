@@ -13,6 +13,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
+import { entetesVendeur } from './session.js';
 import {
   PLAN_GRATUIT, PLAN_SOLO, PLAN_PRO, PLAN_EXTENSION, PLANS_ESSAI, QUOTAS_GRATUIT, ACTIONS_QUOTA, SORTES_GESTE,
   planEffectif, planValide, regleVentes, decisionGeste, periodeQuota, plateformeValide, plateformeDe, essaiEnCours,
@@ -106,14 +107,14 @@ export async function quotasDe(owner, plan, maintenant = Date.now()) {
 }
 
 // Décompte UNE action, atomiquement (la base refuse au plafond). Rend le total, -1 (plafond) ou `null` (pas su).
-async function prendreQuota(owner, action, maintenant) {
+async function prendreQuota(owner, action, maintenant, cle = null) {
   const S = service();
   const q = QUOTAS_GRATUIT[action];
   if (!S || !q) return null;
   try {
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/rpc/vrm_quota_prendre`, {
       method: 'POST', headers: { ...sbCle(S), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_owner: owner, p_action: action, p_periode: periodeQuota(action, maintenant), p_plafond: q.plafond }),
+      body: JSON.stringify({ p_owner: owner, p_action: action, p_periode: periodeQuota(action, maintenant), p_plafond: q.plafond, p_cle: cle }),
     });
     if (!r.ok) return null;
     const v = await r.json();
@@ -131,11 +132,43 @@ const PHRASES = {
   pasSu: 'Je n’ai pas pu compter ce geste : rien n’est parti. Réessaie dans un moment.',
 };
 
-// ── LA PORTE DES GESTES : POST /api/compte?mode=permis { sorte, site } ─────────────────────────────────────────
+// ── LA PORTE DES GESTES : POST /api/compte?mode=permis { sorte, site, cle?, verifier? } ─────────────────────────
 // L'extension la demande AVANT chaque geste chez un site (republier, message à un favori, relier un achat, offre,
 // baisse, bordereau, clic) — et l'app avant un geste qu'elle commande. Le serveur décide (plan lu ici, quota décompté
 // ici) ; un refus dit pourquoi. Rien d'autre : la route ne touche ni Vinted ni les données du vendeur.
+// `cle` : l'identité du geste (l'annonce republiée, le message, l'achat) — un geste en plusieurs requêtes ne se compte
+// qu'une fois. `verifier: true` : la même décision SANS rien décompter (les moteurs qui regardent s'ils peuvent agir).
 // `deps` : { utilisateurDe, accesDe(req) } d'api/compte.js (le propriétaire de l'installation : tout, toujours).
+const CLE_GESTE = /^[\w:.-]{1,120}$/;
+// LA DÉCISION, utilisable par toute route serveur (permis, file des favoris…). `acc` : { proprietaire, obligatoire } lu
+// de la base (`vrm_acces`, au nom du vendeur). Rend { ok, status, plan, raison, message, action, quota }.
+export async function decisionServeur(owner, acc, sorte, site, { cle = null, verifier = false, maintenant = Date.now() } = {}) {
+  const p = await planServeur(owner, { proprietaire: !!(acc && acc.proprietaire), obligatoire: !!(acc && acc.obligatoire), maintenant });
+  const d = decisionGeste(p.regle, site, sorte);
+  if (!d.ok) return { ok: false, status: 403, plan: p.plan, raison: d.raison, message: PHRASES[d.raison] };
+  if (!d.quota) return { ok: true, status: 200, plan: p.plan, quota: null };
+  const q = QUOTAS_GRATUIT[d.quota];
+  if (verifier) {
+    const qs = await quotasDe(owner, p.plan, maintenant);
+    const lu = qs && qs[d.quota] ? qs[d.quota].utilise : null;
+    if (lu === null) return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
+    if (lu >= q.plafond) return { ok: false, status: 429, plan: p.plan, raison: 'quota', action: d.quota, quota: { utilise: lu, plafond: q.plafond, periode: q.periode }, message: PHRASES.quota(d.quota) };
+    return { ok: true, status: 200, plan: p.plan, action: d.quota, verifie: true, quota: { utilise: lu, plafond: q.plafond, periode: q.periode } };
+  }
+  const n = await prendreQuota(owner, d.quota, maintenant, cle && CLE_GESTE.test(String(cle)) ? String(cle) : null);
+  if (n === null) return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
+  if (n < 0) return { ok: false, status: 429, plan: p.plan, raison: 'quota', action: d.quota, quota: { utilise: q.plafond, plafond: q.plafond, periode: q.periode }, message: PHRASES.quota(d.quota) };
+  return { ok: true, status: 200, plan: p.plan, action: d.quota, quota: { utilise: n, plafond: q.plafond, periode: q.periode } };
+}
+// `vrm_acces` lu AU NOM du vendeur (son jeton) : { proprietaire, obligatoire } ; `undefined` = pas su.
+export async function accesDeRequete(req) {
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/rpc/vrm_acces`, { method: 'POST', headers: { ...entetesVendeur(req), 'Content-Type': 'application/json' }, body: '{}' });
+    if (!r.ok) return undefined;
+    const j = await r.json();
+    return j && typeof j === 'object' ? { proprietaire: j.proprietaire === true, obligatoire: j.obligatoire === true } : undefined;
+  } catch (_) { return undefined; }
+}
 export async function routePermis(req, res, corps, deps) {
   const u = await deps.utilisateurDe(req);
   if (u === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su', message: PHRASES.pasSu });
@@ -144,16 +177,9 @@ export async function routePermis(req, res, corps, deps) {
   const site = String((corps && corps.site) || '');
   if (!SORTES_GESTE.includes(sorte) || !plateformeDe(site)) return repondre(res, 400, { ok: false, raison: 'demande' });
   const acc = await deps.accesDe(req);
-  const t = Date.now();
-  const p = await planServeur(u.id, { proprietaire: !!(acc && acc.proprietaire), obligatoire: !!(acc && acc.obligatoire), maintenant: t });
-  const d = decisionGeste(p.regle, site, sorte);
-  if (!d.ok) return repondre(res, 403, { ok: false, plan: p.plan, raison: d.raison, message: PHRASES[d.raison] });
-  if (!d.quota) return repondre(res, 200, { ok: true, plan: p.plan, quota: null });
-  const n = await prendreQuota(u.id, d.quota, t);
-  const q = QUOTAS_GRATUIT[d.quota];
-  if (n === null) return repondre(res, 503, { ok: false, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu });
-  if (n < 0) return repondre(res, 429, { ok: false, plan: p.plan, raison: 'quota', action: d.quota, quota: { utilise: q.plafond, plafond: q.plafond, periode: q.periode }, message: PHRASES.quota(d.quota) });
-  return repondre(res, 200, { ok: true, plan: p.plan, action: d.quota, quota: { utilise: n, plafond: q.plafond, periode: q.periode } });
+  const d = await decisionServeur(u.id, acc, sorte, site, { cle: corps && corps.cle != null ? String(corps.cle) : null, verifier: !!(corps && corps.verifier === true) });
+  const { status, ...corpsR } = d;
+  return repondre(res, status, corpsR);
 }
 
 // ── L'ESSAI SANS CARTE : POST /api/compte?mode=essai-sans-carte { plan: 'solo' | 'pro', plateforme? } ──────────

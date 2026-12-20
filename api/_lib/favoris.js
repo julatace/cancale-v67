@@ -3,6 +3,7 @@ import {vendeurExige,lireCommeVendeur} from './session.js';
 import {exclusDuSite} from './ebay-crm-regle.js';   // (28 nov., lot ebay-crm) la liste d'exclusion, toutes plateformes
 import {modifierNeutre} from './neutre-cas.js';
 import {accesVendeur} from './abonnement.js';
+import {decisionServeur,accesDeRequete} from './offres-serveur.js';   // (20 déc.) la porte des gestes : Gratuit sous quotas, plateformes de l'offre
 import {resoudreCiblesFavoris,raisonSansPreuveFavori} from './favoris-cibles.js';
 import {defautsFavorisUniques} from '../../src/favorisDefauts.js';
 import {MESSAGE_PAR_DEFAUT} from '../../src/reglagesFavoris.js';
@@ -267,8 +268,15 @@ export async function routeFavoris(req,res){
   // (4 déc., R7 bug 4) Sans abonnement (CLAUDE.md §3 « aucune action ») : rien ne se remplit ni ne part. Seuls les gestes
   // qui ARRÊTENT ou rangent ce qui est déjà parti restent permis ; la lecture (GET) aussi. « Pas su » (null) ne coupe pas
   // (la même porte que le détourage et l'agenda) ; seul `false` bloque.
-  if(req.method==='POST'&&!permisSansAbonnement(req.body)&&(await accesVendeur(u.id))===false)
-    return res.status(402).json({ok:false,reason:'abonnement',message:'Ton abonnement est coupé : les messages aux favoris sont en pause. Rien n’a été envoyé.'});
+  // (20 déc., offres 10/15/20) Sans abonnement, c'est le GRATUIT : 10 messages aux favoris par semaine, Vinted. La porte
+  // est celle de tous les gestes (api/_lib/offres-serveur.js `decisionServeur`) : chaque message CONSOMMÉ (l'autorisation à
+  // usage unique que l'extension demande juste avant d'écrire chez Vinted) décompte une place, sa clé = le jeton (un
+  // message ne se compte qu'une fois) ; les autres actions vérifient sans décompter. Refus ⇒ rien ne part, la raison dite.
+  if(req.method==='POST'&&!permisSansAbonnement(req.body)){
+    const consommer=req.body&&req.body.action==='consommer';
+    const g=await decisionServeur(u.id,await accesDeRequete(req),'favori','vinted',{verifier:!consommer,cle:consommer&&typeof req.body.jeton==='string'?'fav:'+req.body.jeton:null});
+    if(!g.ok)return res.status(g.status===403?402:g.status).json({ok:false,reason:g.raison==='quota'?'quota':g.raison==='pas-su'?'pas-su':'abonnement',quota:g.quota||null,message:g.message});
+  }
   try{
     const uid=String(req.query?.uid||'');
     if(!/^[1-9]\d{0,19}$/.test(uid))throw new RefusFavoris('Choisis le compte Vinted.',400);
