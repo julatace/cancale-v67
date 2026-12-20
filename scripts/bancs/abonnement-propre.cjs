@@ -173,7 +173,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       const b = await pg.evaluate(() => { const x = document.querySelector('[data-bandeau-abonnement]'); return x ? { boutons: [...x.querySelectorAll('button')].map((y) => (y.innerText || '').trim() || y.getAttribute('aria-label')) } : null; });
       dit(p.bandeau && /free trial/i.test(p.bandeau.t) && /in 3 days/.test(p.bandeau.t) && !/essai|Gérer/.test(p.bandeau.t) && b && b.boutons.includes('Manage') && b.boutons.includes('Hide for today'), '  en anglais : le bandeau, « Manage » et « Hide for today » traduits', JSON.stringify({ t: p.bandeau && p.bandeau.t, b }));
       // (7 déc., revue n° 48) la date et le prix aussi : jamais « 10 décembre » ni « 16,99 € / mois » dans la phrase anglaise.
-      dit(p.bandeau && new RegExp(PX.SOLO.anglais.replace(".", "\\.") + " per month").test(p.bandeau.t) && /(January|February|March|April|May|June|July|August|September|October|November|December)/.test(p.bandeau.t) && !new RegExp(String.raw`[àéû]|mois|janv|févr|avr|juil|déc|${PX.SOLO.virgule}`).test(p.bandeau.t), '  en anglais : la date et le prix en anglais (« €PX.SOLO.montant per month »)', p.bandeau && p.bandeau.t);
+      dit(p.bandeau && new RegExp(PX.SOLO.anglais.replace(".", "\\.") + " per month").test(p.bandeau.t) && /(January|February|March|April|May|June|July|August|September|October|November|December)/.test(p.bandeau.t) && !new RegExp(String.raw`[àéû]|mois|janv|févr|avr|juil|déc|${PX.SOLO.virgule}`).test(p.bandeau.t), `  en anglais : la date et le prix en anglais (« ${PX.SOLO.anglais} per month »)`, p.bandeau && p.bandeau.t);
       await capture(pg, 'essai-j3-390-en');
       await ctx.close();
     });
