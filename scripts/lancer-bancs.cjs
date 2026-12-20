@@ -93,6 +93,7 @@ const DUREES_CI = {
   'accessibilite-contrat': 300,   // (12 déc., accessibilite) fenêtres au clavier, annonce dans une feuille, gestes au clavier (G/H/I), mouvement réduit (J)
   'coherence-donnees': 200, 'argent': 480, 'chiffres-croises': 280,   // (12 déc., chiffres-alignes) mesurés ici par le lanceur, un à la fois, machine chargée : 195 / 483 / 276 s
   'studio-photo': 150,   // (12 déc., studio-ouverture) le studio : fiche → Photos, deux touchers, cadre, détourage local — mesuré ici par le lanceur, seul : 87 s
+  'studio-qualite': 90,   // (12 déc., studio-qualite) le viseur sur le modèle de Julien, la mire de couleurs, « Pas en ligne » — mesuré ici, seul : 33 s
   'ventes-une-voix': 60,   // (11 déc., urgence ventes) une seule voix sur la fraîcheur d'un compte — mesuré ici, seul : ~40 s
   'prix-mini-en-ligne': 180,   // (8 déc.) 390 et 1512 px, clair et sombre : ~80 s par largeur
   'ecran-pret-une-fois': 80,   // (26 nov.) mesuré ici, seul : 77 s

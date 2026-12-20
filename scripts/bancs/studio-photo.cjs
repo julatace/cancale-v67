@@ -3,7 +3,8 @@
 //        node scripts/bancs/studio-photo.cjs        (port 4991, aucune fixture)
 // ═══════════════════════════════════════════════════════════════════════════
 // Données INVENTÉES (il vit dans le dépôt), une FAUSSE CAMÉRA (Chromium
-// --use-fake-device-for-media-stream), aux deux tailles (390 tactile, 1512).
+// --use-fake-device-for-media-stream), aux deux tailles (390, 1512). (12 déc. soir) La caméra EN DIRECT ne vit plus qu'à
+// l'ordinateur : ses scènes à 390 se jouent à la souris ; au téléphone (tactile, agent iPhone), l'appareil photo DU TÉLÉPHONE.
 // Il exige :
 //   1. le studio s'ouvre depuis Annonces → la fiche → Photos, et le CADRE est affiché
 //      par-dessus l'image de la caméra ;
@@ -240,7 +241,8 @@ const mots = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
   let ort;
   try { ort = dossierOrt(); } catch (e) { console.log('KO  moteur onnxruntime-web introuvable (BANC_ORT_DIR ?) — ' + e.message); srv.close(); process.exit(1); }
   let b;
-  const ctxDe = (vp, o = {}) => b.newContext({ locale: 'fr-FR', viewport: vp, colorScheme: 'dark', ...(o.sansSw ? { serviceWorkers: 'block' } : {}), ...(o.camera === false ? {} : { permissions: ['camera'] }), ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
+  const ctxDe = (vp, o = {}) => b.newContext({ locale: 'fr-FR', viewport: vp, colorScheme: 'dark', ...(o.sansSw ? { serviceWorkers: 'block' } : {}), ...(o.camera === false ? {} : { permissions: ['camera'] }), ...(vp.width < 600 && !o.souris ? { isMobile: true, hasTouch: true } : {}) });
+  // (12 déc. soir, studio-qualite) la caméra EN DIRECT = ordinateur seulement (src/atelier/camera.js) : à 390, le direct se joue à la souris (`souris`).
   try {
     b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium',
       args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
@@ -351,7 +353,7 @@ const mots = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
     // ── 1-6. Caméra accordée, détourage local sur SON fond ─────────────────────────────────────────────
     for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
       console.log(`── ${vp.width} px — caméra accordée`);
-      const ctx = await ctxDe(vp);
+      const ctx = await ctxDe(vp, { souris: true });
       await cspBanc(ctx, `http://localhost:${PORT}`, 'studio ' + vp.width);
       const rows = departRows(), journal = [], interdits = [];
       try {
@@ -427,7 +429,7 @@ const mots = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
       } finally { await ctx.close(); }
 
       console.log(`── ${vp.width} px — caméra REFUSÉE`);
-      const ctx2 = await ctxDe(vp, { camera: false });
+      const ctx2 = await ctxDe(vp, { camera: false, souris: true });
       await cspBanc(ctx2, `http://localhost:${PORT}`, 'studio refusé ' + vp.width);
       const rows2 = departRows(), journal2 = [];
       try {
@@ -460,7 +462,7 @@ const mots = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
     {
       const vp = { width: 390, height: 844 };
       console.log('── 390 px — changer de paire pendant un détourage');
-      const ctx5 = await ctxDe(vp, { sansSw: true });   // le service worker servirait le modèle sans passer par la route du banc
+      const ctx5 = await ctxDe(vp, { sansSw: true, souris: true });   // le service worker servirait le modèle sans passer par la route du banc
       await cspBanc(ctx5, `http://localhost:${PORT}`, 'studio course');
       const rows5 = departRows(), journal5 = [];
       let lacher; const tenir = { appels: 0, attente: new Promise((ok) => { lacher = ok; }) };
@@ -501,6 +503,7 @@ const mots = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
       await cspBanc(ctx7, `http://localhost:${PORT}`, 'studio deux touchers ' + vp.width);
       try {
         const { pg, errs } = await preparer(ctx7, departRows(), ort, []);
+        await pg.addInitScript(() => { try { const md = navigator.mediaDevices; if (md && md.getUserMedia) { const vrai = md.getUserMedia.bind(md); md.getUserMedia = (c) => { window.__gum = (window.__gum || 0) + 1; return vrai(c); }; } } catch (_) {} });
         await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
         await pg.getByText(/^Salomon XT-6 blanc taille 40( · \S+)?$/).first().waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
         await pg.waitForTimeout(1200);
@@ -511,15 +514,54 @@ const mots = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
         const viseur = await pg.waitForSelector('[data-stu-viseur]', { timeout: 10000 }).then(() => true).catch(() => false);
         await capture(pg, `studio-deux-touchers-${vp.width}`);
         dit(viseur && touchers.length === 2 && !touchers.some((t) => / absent$/.test(t)), `le studio (viseur) s’ouvre en deux touchers (${vp.width < 600 ? 'Menu → Photos' : 'Nouveau → Photos'})`, touchers.join(' → '));
-        const prete = viseur && await pg.waitForFunction(() => { const v = document.querySelector('[data-stu-viseur] video'); return !!v && v.videoWidth > 0; }, null, { timeout: 10000 }).then(() => true).catch(() => false);
-        dit(prete, 'son viseur reçoit l’image de la (fausse) caméra');
+        if (vp.width < 600) {
+          // (12 déc. soir — Julien, iPhone : la pastille rouge) au téléphone, le viseur = l'appareil photo DU TÉLÉPHONE, jamais de flux.
+          await pg.waitForTimeout(1200);
+          const v = viseur ? await pg.evaluate(() => { const x = document.querySelector('[data-stu-viseur]'); const i = x && x.querySelector('[data-stu-declencheur] input[type="file"]');
+            return { mode: x && x.getAttribute('data-stu-mode'), video: !!(x && x.querySelector('video')), capture: i ? i.getAttribute('capture') : null, gum: window.__gum || 0 }; }) : null;
+          dit(!!v && v.mode === 'natif' && !v.video && v.capture === 'environment' && v.gum === 0, 'au téléphone : l’appareil photo du téléphone (input capture), getUserMedia jamais appelé', JSON.stringify(v));
+        } else {
+          const prete = viseur && await pg.waitForFunction(() => { const v = document.querySelector('[data-stu-viseur] video'); return !!v && v.videoWidth > 0; }, null, { timeout: 10000 }).then(() => true).catch(() => false);
+          dit(prete, 'son viseur reçoit l’image de la (fausse) caméra');
+        }
         dit(!errs.length, 'aucune erreur de page', errs[0]);
       } finally { await ctx7.close(); }
+    }
+    // (12 déc. soir — Julien, sur son iPhone : « Toujours le même pb de merde », la pastille ROUGE de la caméra en direct) Un
+    // iPhone (agent Safari, tactile, caméra AUTORISÉE) : « Ouvrir la caméra » ouvre l'appareil photo DU TÉLÉPHONE (le sélecteur
+    // de fichier, `capture="environment"`), getUserMedia n'est JAMAIS appelé, la photo est rangée pour SA paire.
+    {
+      console.log('── 390 px — iPhone : l’appareil photo du téléphone');
+      const ctx8 = await b.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, permissions: ['camera'], isMobile: true, hasTouch: true,
+        userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' });
+      await cspBanc(ctx8, `http://localhost:${PORT}`, 'studio iphone');
+      const rows8 = departRows();
+      try {
+        const { pg, errs } = await preparer(ctx8, rows8, ort, []);
+        await pg.addInitScript(() => { try { const md = navigator.mediaDevices; if (md && md.getUserMedia) { const vrai = md.getUserMedia.bind(md); md.getUserMedia = (c) => { window.__gum = (window.__gum || 0) + 1; return vrai(c); }; } } catch (_) {} });
+        const ouvert = await ouvrirStudio(pg);
+        dit(ouvert, 'le studio s’ouvre (iPhone)');
+        if (ouvert) {
+          await choisirPaire(pg, '42');
+          const choix = pg.waitForEvent('filechooser', { timeout: 6000 }).catch(() => null);
+          await pg.locator('[data-studio-ouvrir]').click();
+          const fc = await choix;
+          const e = await pg.evaluate(() => ({ gum: window.__gum || 0, video: !!document.querySelector('[data-studio-video]') }));
+          dit(!!fc && e.gum === 0 && !e.video, 'iPhone : « Ouvrir la caméra » ouvre l’appareil photo du téléphone, getUserMedia jamais appelé', JSON.stringify({ chooser: !!fc, ...e }));
+          const cap = fc ? await fc.element().getAttribute('capture').catch(() => null) : null;
+          dit(cap === 'environment', 'iPhone : le champ porte capture="environment"', cap);
+          if (fc) await fc.setFiles(path.join(__dirname, '..', '..', 'public', 'icon-512.png'));
+          await pg.waitForSelector('[data-studio-photo]', { timeout: 8000 }).catch(() => {});
+          const l = rows8.get('studio_photos_42');
+          dit(!!l && l.photos && l.photos.length >= 1 && l.photos[l.photos.length - 1].cadre === 'fichier', 'iPhone : la photo est rangée pour SA paire (studio_photos_42)', l ? JSON.stringify(l.photos.map((x) => x.cadre)) : '(aucune)');
+          dit(!errs.length, 'aucune erreur de page (iPhone)', errs[0]);
+        }
+      } finally { await ctx8.close(); }
     }
 
     // Lecture KO, écriture OK (le cas qui détruit, §5) : la ligne de la paire ne se lit pas ⇒ on ne range RIEN.
     console.log('── 390 px — la ligne de la paire ne se lit pas (522)');
-    const ctx3 = await ctxDe({ width: 390, height: 844 });
+    const ctx3 = await ctxDe({ width: 390, height: 844 }, { souris: true });
     await cspBanc(ctx3, `http://localhost:${PORT}`, 'studio 522');
     const rows3 = departRows(); rows3.set('studio_photos_42', { numero: '42', photos: [{ id: 'ancienne', img: 'data:image/jpeg;base64,AAAA' }] });
     try {

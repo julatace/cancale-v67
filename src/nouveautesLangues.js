@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'histoire-sans-identifiants': {
+    en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
+    es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],
+    it: ['Storia: la fonte a parole', '«Il tuo annuncio», «il tuo ordine»; i numeri restano nel fumetto.'],
+    de: ['Verlauf: die Quelle in Worten', '„Deine Anzeige“, „deine Bestellung“; die Nummern bleiben im Tooltip.'],
+  },
+  'mdp-renvoyer-code': {
+    en: ['Password: resend the code', 'Didn’t get it? Ask again after 60 s.'],
+    es: ['Contraseña: reenviar el código', '¿No lo recibiste? Pídelo de nuevo tras 60 s.'],
+    it: ['Password: invia di nuovo il codice', 'Non arrivato? Richiedilo dopo 60 s.'],
+    de: ['Passwort: Code erneut senden', 'Nicht erhalten? Nach 60 s erneut anfordern.'],
+  },
+  'studio-qualite': {
+    en: ['Studio: a real camera', 'What you see = the photo, in full quality.'],
+    es: ['Estudio: una cámara de verdad', 'Lo que ves = la foto, en calidad completa.'],
+    it: ['Studio: una vera fotocamera', 'Ciò che vedi = la foto, in piena qualità.'],
+    de: ['Studio: eine echte Kamera', 'Was du siehst = das Foto, in voller Qualität.'],
+  },
   'filigrane-v3': {
     en: ['Safer, invisible watermark', 'Recognised even on the small photo in sale e-mails.'],
     es: ['Marca de agua más segura e invisible', 'Reconocida incluso en la foto pequeña de los correos de venta.'],

@@ -110,12 +110,17 @@ async function rendre(b, vp, { ventesKO = false } = {}) {
     const forme = (r) => (sel && !/^id,data|^data$|^data,/.test(sel)) ? projette(r, sel) : ({ ...r, updated_at: (r.data && r.data.capturedAt) || iso(0), cap: r.data && r.data.capturedAt });
     const eq = /id=eq\.([^&]*)/.exec(u);
     if (eq) return j(L.filter((r) => r.id === eq[1]).map(forme));
+    // (20 déc.) La VRAIE forme de la lecture Leboncoin de l'app (`lbcListingsLire` : `id=in.(lbc_listings,lbc_publiees)`, projetée).
+    // Le banc ne servait que `eq` et `like` : la liste revenait vide, N°61 « absente » — le banc mesurait une fiction (§6.3).
+    const dans = /id=in\.\(([^)]*)\)/.exec(u);
+    if (dans) { const ids = dans[1].split(',').map((x) => x.replace(/^"|"$/g, '')); return j(L.filter((r) => ids.includes(r.id)).map(forme)); }
     const lk = /id=like\.([^&]*)/.exec(u);
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(L.filter((r) => re.test(r.id)).map(forme)); }
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
-  await pg.goto(`http://localhost:${PORT}/?tab=cat_ventes`, { waitUntil: 'domcontentloaded' });
+  // (20 déc.) `cat_ventes` mène aujourd'hui à Ventes ; la liste des présents est publiée par Annonces : on l'ouvre.
+  await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
   return { ctx, pg, errs, L };
 }
 const attendre = async (fn, ms = 20000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await fn()) return true; } catch (_) {} await new Promise((r) => setTimeout(r, 300)); } return false; };
@@ -131,7 +136,8 @@ const attendre = async (fn, ms = 20000) => { const t0 = Date.now(); while (Date.
       const pub = await lu();
       const nums = (pub && pub.nums || []).slice().sort().join(',');
       dit(/(^|,)60(,|$)/.test(nums) && /(^|,)61(,|$)/.test(nums), 'les paires vues seulement sur eBay (60) et Leboncoin (61) sont présentes' + T, nums);
-      dit(!/(^|,)62(,|$)/.test(nums) && !/(^|,)63(,|$)/.test(nums), 'ni la N°62 (vendue sur Leboncoin) ni la N°63 (vendue sur Vinted, partie)' + T, nums);
+      dit(!!nums && !/(^|,)62(,|$)/.test(nums) && !/(^|,)63(,|$)/.test(nums),   // (20 déc.) une liste vide ne prouve rien (§4.1)
+        'ni la N°62 (vendue sur Leboncoin) ni la N°63 (vendue sur Vinted, partie)' + T, nums);
       if (MUT) await pg.evaluate(() => { const p = JSON.parse(localStorage.getItem('vinted_nums_physiques')); p.autres = []; localStorage.setItem('vinted_nums_physiques', JSON.stringify(p)); });
       await pg.goto(`http://localhost:${PORT}/?tab=garage`, { waitUntil: 'domcontentloaded' });
       await pg.waitForSelector('[data-bande-a-ranger]', { timeout: 30000 }).catch(() => null);
