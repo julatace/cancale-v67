@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'compte-ajoute-anim': {
+    en: ['An account added, its photo shown big', 'VRM, the extension, Kops or V-Tools: an animation announces it.'],
+    es: ['Una cuenta añadida, su foto en grande', 'VRM, la extensión, Kops o V-Tools: una animación lo anuncia.'],
+    it: ['Un account aggiunto, la sua foto in grande', 'VRM, l’estensione, Kops o V-Tools: un’animazione lo annuncia.'],
+    de: ['Ein Konto hinzugefügt, sein Foto groß', 'VRM, die Erweiterung, Kops oder V-Tools: eine Animation zeigt es an.'],
+  },
   'publier-lbc-appris': {
     en: ['Publish on Leboncoin, learned from you', 'One tap, then each step ticked until the listing is seen.'],
     es: ['Publicar en Leboncoin, aprendido de ti', 'Un toque y cada paso marcado hasta ver el anuncio.'],

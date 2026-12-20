@@ -2288,6 +2288,8 @@ async function captureDomain(domain) {
   // 5.331 : jamais écrit depuis CE navigateur ⇒ première écriture de ce compte.
   const premiere = !(await compteDejaConnuIci(uid));
   _refusComptes.delete(uid);
+  // 5.724 (`compteajoute`) : à la première écriture d'ici, ce compte était-il déjà dans VRM ? (« pas su » ⇒ rien ne sera dit)
+  const dejaVrm = premiere ? await compteDejaDansVrm(uid) : true;
   let ok = await supabaseUpsert('vinted_accounts', [row], 'vinted_user_id');
   // 5.332 (migration 029) : un compte NEUF ne se crée plus par l'API de la base.
   // Refus « preuve » (ou « unicité » de la 023) ⇒ la route serveur vérifie le
@@ -2298,6 +2300,7 @@ async function captureDomain(domain) {
   if (ok === false && (refus === 'preuve' || refus === 'unicite')) ok = await lierCompteParServeur(row);
   if (ok !== false) await noterCompteEcrit(uid, sig);
   if (ok === true) signalerCompteRelie('vinted', uid, premiere);
+  if (ok === true && dejaVrm === false) noterComptesAjoutes([{ site: 'vinted', id: uid, nom: await nomCompteCapte('vinted', uid).catch(() => ''), source: 'extension' }]).catch(() => {});
   return uid;
 }
 
@@ -2456,6 +2459,101 @@ async function envoyerComptesSignalesUn() {
     if (change) await chrome.storage.local.set({ vrmComptesSignales: m });
     return fini && status < 300 ? enAttente.length : 0;
   } catch (_) { return 0; }
+}
+
+// ══ 5.724 (19 déc., `compteajoute`) — « COMPTE AJOUTÉ » : CE QUE LE PANNEAU ANIME <compte-ajoute-regle> ═══════════════════
+// Julien (19 déc.) : « une animation dans VRM quand un compte est ajouté […] et quand l'extension capte un nouveau compte ».
+// Un compte est « ajouté à VRM » ICI seulement quand une écriture que la base a ACCEPTÉE l'a fait entrer :
+//   · Vinted : la ligne `vinted_accounts` de CE compte n'existait pas pour ce compte VRM avant l'écriture (relue juste avant,
+//     seulement à la première écriture de ce navigateur ; « pas su » ⇒ rien n'est dit) ;
+//   · Leboncoin, Vestiaire : le compte n'était pas dans `lbc_accounts` / `vc_session` (relus avant l'écriture) ;
+//   · un outil (Kops, V-Tools ; demain un autre) : un compte nouveau dans SA ligne (`trace.comptesNouveaux`), ligne écrite.
+// Rangé dans `vrmComptesAjoutes` ({ evts: [{ cle, site, id, nom, source, via, photo, at }] }, 20 au plus) ; une clé déjà dite
+// ne revient JAMAIS (`vrmComptesAjoutesDits`, 500 clés). Le panneau (vrm-badge.js) le montre une fois, puis le marque vu.
+// La photo : seulement ce que VRM a déjà lu (Vinted : `harvest_{uid}_profile` projetée, la plus grande ; Leboncoin et
+// Vestiaire : la photo lue au passage, `vrmAvatarsSites`) — aucune requête au site. </compte-ajoute-regle>
+const COMPTES_AJOUTES = 'vrmComptesAjoutes';
+const COMPTES_AJOUTES_DITS = 'vrmComptesAjoutesDits';
+const RE_PSEUDO_AJOUT = /^[\p{L}\p{N}._ -]{1,40}$/u;
+const VIA_OUTIL = { t1: 'kops', t2: 'vtools', t3: 'kops' };
+// La ligne `vinted_accounts` de CE compte existe-t-elle déjà pour ce compte VRM ? true · false · null (pas su).
+async function compteDejaDansVrm(uid) {
+  const r = await sbGet(`vinted_accounts?select=vinted_user_id&vinted_user_id=eq.${encodeURIComponent(String(uid))}`).catch(() => null);
+  return Array.isArray(r) ? r.length > 0 : null;
+}
+function meilleurePhotoProfil(p) {
+  const ok = (u) => typeof u === 'string' && /^https:\/\/[^\s"'<>\\]{8,600}$/i.test(u);
+  if (!p || typeof p !== 'object') return '';
+  if (ok(p.f)) return p.f;
+  const cote = (t) => { const ty = String((t && t.type) || ''); if (/original|full/i.test(ty)) return 99999; const m = /(\d{2,4})/.exec(ty); return Number(t && t.width) || (m ? Number(m[1]) : 0); };
+  const th = (Array.isArray(p.th) ? p.th : []).filter((t) => t && ok(t.url)).sort((a, b) => cote(b) - cote(a));
+  return th.length ? th[0].url : ok(p.u) ? p.u : '';
+}
+async function photoCompteAjoute(site, id) {
+  try {
+    if (site === 'vinted' && /^\d{1,20}$/.test(String(id || ''))) {
+      const r = await sbGet(`app_data?id=eq.harvest_${String(id)}_profile&select=f:data->payload->user->photo->>full_size_url,u:data->payload->user->photo->>url,th:data->payload->user->photo->thumbnails`).catch(() => null);
+      return Array.isArray(r) && r[0] ? meilleurePhotoProfil(r[0]) : '';
+    }
+    if (site === 'leboncoin' || site === 'vestiaire') {
+      const m = (await chrome.storage.local.get(AVATAR_SITES_MEMO))[AVATAR_SITES_MEMO] || {};
+      const x = m[site + ':' + String(id)];
+      return x && /^https:\/\//.test(String(x.url || '')) ? String(x.url) : '';
+    }
+  } catch (_) {}
+  return '';
+}
+let _comptesAjoutesFil = Promise.resolve();
+function noterComptesAjoutes(liste) {
+  const p = _comptesAjoutesFil.then(() => noterComptesAjoutesUn(liste));
+  _comptesAjoutesFil = p.catch(() => {});
+  return p;
+}
+async function noterComptesAjoutesUn(liste) {
+  const neufs = [];
+  for (const x of Array.isArray(liste) ? liste.slice(0, 20) : []) {
+    if (!x || !['vinted', 'leboncoin', 'vestiaire'].includes(x.site)) continue;
+    const id = String(x.id == null ? '' : x.id).replace(/^lbc-account:/i, '');
+    const idOk = x.site === 'vinted' ? /^\d{1,20}$/.test(id) : /^[\w-]{1,64}$/.test(id);
+    const nom = RE_PSEUDO_AJOUT.test(String(x.nom || '').trim()) ? String(x.nom).trim() : '';
+    if (!idOk && !nom) continue;
+    const cle = `${x.site}:${idOk ? 'id:' + id : 'p:' + nom.toLowerCase()}`;
+    const source = x.source === 'outil' ? 'outil' : 'extension';
+    const via = source === 'outil' && /^[a-z0-9_-]{2,20}$/.test(String(x.via || '')) ? String(x.via) : '';
+    neufs.push({ cle, site: x.site, id: idOk ? id : '', nom, source, via, photo: '', at: Date.now() });
+  }
+  if (!neufs.length) return 0;
+  let g;
+  try { g = await chrome.storage.local.get([COMPTES_AJOUTES, COMPTES_AJOUTES_DITS]); } catch (_) { return 0; }   // pas su : rien n'est dit
+  const dits = Array.isArray(g[COMPTES_AJOUTES_DITS]) ? g[COMPTES_AJOUTES_DITS].map(String) : [];
+  const deja = new Set(dits);
+  const nouveaux = neufs.filter((e, i) => !deja.has(e.cle) && neufs.findIndex((y) => y.cle === e.cle) === i);
+  if (!nouveaux.length) return 0;
+  for (const e of nouveaux) e.photo = await photoCompteAjoute(e.site, e.id);
+  const ev = g[COMPTES_AJOUTES] && Array.isArray(g[COMPTES_AJOUTES].evts) ? g[COMPTES_AJOUTES].evts : [];
+  try {
+    await chrome.storage.local.set({ [COMPTES_AJOUTES]: { v: 1, evts: ev.concat(nouveaux).slice(-20) }, [COMPTES_AJOUTES_DITS]: dits.concat(nouveaux.map((e) => e.cle)).slice(-500) });
+  } catch (_) { return 0; }
+  noterDiag('compte_ajoute_' + nouveaux.length);
+  try { notifierApp({ type: 'maj', quoi: 'comptes' }); } catch (_) {}
+  return nouveaux.length;
+}
+// Le panneau : ce qui reste à montrer (24 h au plus), puis « vu ».
+async function comptesAjoutesAMontrer() {
+  try {
+    const g = (await chrome.storage.local.get(COMPTES_AJOUTES))[COMPTES_AJOUTES];
+    const l = g && Array.isArray(g.evts) ? g.evts : [];
+    return { ok: true, evts: l.filter((e) => e && !e.vu && Date.now() - Number(e.at || 0) < 24 * 3600000).slice(-6) };
+  } catch (_) { return { ok: false }; }
+}
+async function comptesAjoutesVus(cles) {
+  try {
+    const k = new Set((Array.isArray(cles) ? cles : []).map(String));
+    const g = (await chrome.storage.local.get(COMPTES_AJOUTES))[COMPTES_AJOUTES];
+    const l = g && Array.isArray(g.evts) ? g.evts : [];
+    await chrome.storage.local.set({ [COMPTES_AJOUTES]: { v: 1, evts: l.map((e) => (e && k.has(String(e.cle)) ? Object.assign({}, e, { vu: Date.now() }) : e)) } });
+    return { ok: true };
+  } catch (_) { return { ok: false }; }
 }
 
 async function noterCompteEcrit(uid, sig) {
@@ -5558,6 +5656,11 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     return true;
   }
   // 5.584 (<bilan-lecture>) : les derniers bilans « Ajouté à VRM », par source et compte (lecture seule).
+  // 5.724 (`compteajoute`) : les comptes ajoutés à montrer dans le panneau, puis « vu ».
+  if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'comptesAjoutes') {
+    (msg.vus ? comptesAjoutesVus(msg.vus) : comptesAjoutesAMontrer()).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
   if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'bilanListe') {
     bilanListe().then(sendResponse, () => sendResponse({ ok: false }));
     return true;
@@ -57154,6 +57257,7 @@ async function noterSessionVcMaintenant(id, tabId, forme, source) {
   const ok = await supabaseUpsert('app_data', [{ id: 'vc_session', data }], 'id');
   if (ok === true) notifierApp({ type: 'maj', quoi: 'vestiaire' });
   if (ok === true) signalerCompteRelie('vestiaire', String(id), premiereVc);
+  if (ok === true && premiereVc) noterComptesAjoutes([{ site: 'vestiaire', id: String(id), nom: await nomCompteCapte('vestiaire', String(id)).catch(() => ''), source: 'extension' }]).catch(() => {});   // 5.724
   return ok === true;
 }
 const _vcFilChaines = new Map();
@@ -61872,6 +61976,7 @@ async function storeLbcAccountUneFois(acc,owner) {
     const _okFlux = await supabaseUpsert('app_data', [{ id: 'lbc_accounts', data: { accounts: merged, updatedAt: new Date().toISOString() } }], 'id',owner);
     await noterFlux('leboncoin', _okFlux === true);
     if (_okFlux === true) signalerCompteRelie('leboncoin', _nuLbc, _premiereLbc);
+    if (_okFlux === true && _premiereLbc) noterComptesAjoutes([{ site: 'leboncoin', id: _nuLbc, nom: String(acc.name || ''), source: 'extension' }]).catch(() => {});   // 5.724 `compteajoute`
     if(_okFlux===true&&(await loadSession())?.user_id===owner){
     try {
       if (acc.courant === true && acc.source && !LBC_URL_AUTRUI.test(String(acc.source))) {
@@ -66474,6 +66579,8 @@ async function tiersRangerAchats(code, q) {
   if (!(tourIci && tourIci.lis)) { o.base = false; tout[code] = o; try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {} return { ok: true, ecrit: false, tais: true, code: 'autre-lit' }; }
   const r = await supabaseUpsert('app_data', [{ id, data }], 'id');
   noterDiag(r === false ? 'tiers_achats_rates' : 'tiers_achats_ranges');
+  // 5.724 (`compteajoute`) : un compte nouveau dans la ligne de l'outil, ligne ÉCRITE ⇒ « Ajouté depuis Kops » dans le panneau.
+  if (r !== false && trace.comptesNouveaux.length) noterComptesAjoutes(trace.comptesNouveaux.map((x) => ({ site: 'vinted', id: x.id || '', nom: x.pseudo || ((o.comptes || {})['id:' + x.id] || {}).pseudo || '', source: 'outil', via: VIA_OUTIL[code] || 'outil' }))).catch(() => {});
   if (r !== false) { o.ecrit = Date.now(); tout[code] = o; try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {} }
   return { ok: true, ecrit: r !== false, n: Object.keys(o.achats).length, comptes: Object.keys(o.comptes).length, bilan: tiersBilan(code, o, q, trace, r === false ? 'ecriture-ratee' : '') };
 }
