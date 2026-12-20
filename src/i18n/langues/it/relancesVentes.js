@@ -13,4 +13,8 @@ export default {
   "rlv.rang2": "2° sollecito",
   "rlv.lu": "letto {n} h fa",
   "rlv.note": "Il messaggio parte dal pannello dell’estensione su vinted.fr, al tuo tocco: un sollecito per ordine, mai in caso di controversia.",
+  "rlv.offre": "Offerta senza acquisto · sollecito pronto",
+  "rlv.merci": "Finalizzato · grazie da inviare",
+  "rlv.avis": "Finalizzato · valutazione da lasciare",
+  "rlv.dispo": "«Ancora disponibile?» · risposta pronta",
 };

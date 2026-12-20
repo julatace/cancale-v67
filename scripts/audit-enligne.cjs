@@ -309,7 +309,8 @@ console.log('── A. La règle « en ligne » : la même dans l\'app et dans l
     dit(JSON.stringify(f.lignes.harvest_222_listings) === avant, 'harvest_{uid}_listings n\'est PAS touché (la vue publique est plus pauvre)');
     dit(['222', '333', '444'].every((u) => f.j.evts.some((e) => e && e.type === 'maj' && e.quoi === 'annonces' && e.uid === u)), 'l\'app est prévenue (maj · annonces) pour chaque compte relu', JSON.stringify(f.j.evts));
     const lec = (f.store.vrmLectures || {})['111'] || [];
-    dit(lec.length === lus(f).length, 'chaque page compte sur le budget de LECTURE du compte connecté', `${lec.length} lectures comptées pour ${lus(f).length} pages`);
+    // 5.707 (Julien, 19 déc. : « je veux juste que l'extension capte tout ») : un dressing lu en entier = UNE lecture.
+    dit(lec.length === c.length, 'chaque dressing lu en entier compte UNE lecture sur le budget du compte connecté (les pages suivantes ne sont plus comptées une à une)', `${lec.length} lectures comptées pour ${c.length} dressings (${lus(f).length} pages)`);
     dit(n === 3, 'trois comptes rangés', String(n));
     // Visite suivante, 1 min plus tard : les trois ne sont pas relus, le 4e (555) l'est.
     f.j.vinted.length = 0;

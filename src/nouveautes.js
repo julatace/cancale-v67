@@ -47,6 +47,18 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'offres-20-25', date: '2026-12-19', titre: 'Solo 20 €, Pro 25 €', phrase: 'Solo : une plateforme, tous tes comptes.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres]' },
   // (19 déc., reauth-renvoyer) Réglages → Changer mon mot de passe : un nouveau code sur SON toucher, après 60 s.
   { id: 'mdp-renvoyer-code', date: '2026-12-19', titre: 'Mot de passe : renvoyer le code', phrase: 'Pas reçu ? Redemande un code après 60 s.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (19 déc., parite-sites, ext. 5.711 `vcrelirearticles` `lbcinteret`) Julien : « les messages aux favoris sur Leboncoin, Vestiaire […] ça n'a jamais marché ».
+  { id: 'favoris-lbc-vc', date: '2026-12-19', titre: 'Message aux intéressés Leboncoin et Vestiaire', phrase: 'Le message est proposé, tu choisis, VRM l’envoie.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'vestiaire'] },
+  // (19 déc., relances-offres, ext. 5.713 `relancesregles`) Julien : « la relance pour une personne à qui on a fait une offre […] et qui n'a pas acheté ».
+  { id: 'relances-regles', date: '2026-12-19', titre: 'Règles de relance prêtes', phrase: 'Offre sans achat, merci, évaluation, « dispo ? ».', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (19 déc., stats-vendeur) Julien : « améliore tout ce qui est statistique chez l'utilisateur » — docs/passation/2026-12-19-stats-vendeur.md.
+  { id: 'mes-chiffres', date: '2026-12-19', titre: 'Mes chiffres : tes statistiques, tous sites', phrase: 'Panier, délai, bénéfice, pays, favoris : chaque nombre se touche.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-svd-entree]' },
+  // (19 déc., retrait-meme-point) Julien : le même casier en deux cartes, les mêmes codes — docs/passation/historique-colis-retraits.md (fin).
+  // (19 déc., achats-destination, ext. 5.714 `achatsdest`) Julien : « sur tous les achats, voir où ça va aller, comme dans Kops ».
+  { id: 'achats-destination', date: '2026-12-19', titre: 'Arrive à : le point de chaque achat', phrase: 'Lu avec son n° de suivi, dès le paiement.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'retrait-meme-point', date: '2026-12-19', titre: 'Un point relais, une seule carte', phrase: 'Le même colis vu deux fois ne compte qu’une fois.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (19 déc., filigrane-net) Julien : « ça enregistre plusieurs fois les photos », « la photo de VRM, une qualité de merde ».
+  { id: 'photos-nettes-une-fois', date: '2026-12-19', titre: 'Republier : photos nettes, une seule fois', phrase: 'La pleine taille de chaque photo, jamais deux fois dans ta galerie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (19 déc., stock-a-ranger) Julien : « que les articles qui sont en ligne, ou qui sont en fiche de préparation ».
   { id: 'stock-a-ranger', date: '2026-12-19', titre: 'À ranger : en ligne et fiches à poster', phrase: 'Les quatre sites, avec leur logo, rien de deviné.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., histoire-sans-identifiants, repris de #2080 — audit visuel #14) la frise de la fiche dit sa source en mots.
@@ -373,6 +385,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'republier-brouillon-attente', date: '2026-12-12', titre: 'Republier : l’heure de mise en ligne dite', phrase: 'Brouillon prêt : l’écran reste et dit l’heure.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'favoris-vestiaire-fenetre', date: '2026-12-12', titre: 'J’aime Vestiaire : la fenêtre de Vinted', phrase: 'Chaque message se suit en direct, photo comprise.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   { id: 'dates-versement-en-cours', date: '2026-12-12', titre: 'Ventes à dater : la lecture se voit', phrase: 'Déclarer dit « Lecture en cours » quand l’extension date tes ventes.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-arg-v4-adater-encours]' },
+  // (12 déc., parametres-propres) docs/passation/2026-12-12-parametres-propres.md : un réglage, une place ; l'aide en une entrée.
+  { id: 'parametres-propres', date: '2026-12-12', titre: 'Paramètres : chaque réglage à une place', phrase: 'Un seul format d’impression, un seul « Qui numérote ? », l’aide en une entrée.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., ext. 5.633 `panneausimple`) docs/passation/2026-12-12-panneau-simple.md : 5 onglets, automatisations en 4 groupes, une connexion.
   { id: 'panneau-simple', date: '2026-12-12', titre: 'Extension : un panneau plus simple', phrase: 'Cinq onglets ; les automatisations en quatre groupes dans Paramètres.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (12 déc., republier-clair) docs/passation/2026-12-12-republier-clair.md : le bouton Republier ne reste plus gris, la photo modifiée se voit.

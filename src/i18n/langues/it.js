@@ -131,6 +131,7 @@ import ecran_revueUx from './it/revueUx.js';   // (23 nov.) revue UX   // (22 no
 import ecran_lotachat from './it/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_ext5438 from './it/ext5438.js';   // (22 nov.) ext. 5.438
 import ecran_visuelAnnonces from './it/visuelAnnonces.js';   // (24 nov.) l'inventaire Annonces / Stock
+import ecran_stats_vendeur from './it/statsVendeur.js';   // (19 déc., stats-vendeur) « Mes chiffres »
 import ecran_argentQuestions from './it/argentQuestions.js';   // (4 déc.) Argent : un onglet = une question
 import ecran_argentVisuel from './it/argentVisuel.js';   // (24 nov.) Argent, Messages, Paramètres visuels   // (24 nov.) le langage « jeu vidéo »   // (23 nov.) « Vinted a agi » regroupée
 import ecran_visuelJeu from './it/visuelJeu.js';   // (24 nov.) le langage « jeu vidéo »   // (23 nov.) « Vinted a agi » regroupée
@@ -145,6 +146,7 @@ import ecran_achats_suivi_complet from './it/achatsSuiviComplet.js';   // (1er d
 import ecran_achats_colis from './it/achatsColis.js';
 import ecran_import_achats_csv from './it/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './it/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
+import ecran_arrive_a from './it/arriveA.js';   // (19 déc.) la case « Arrive à » d'un achat
 import ecran_kops_messages from './it/kopsMessages.js';   // (18 déc.) Messages : Kops par compte
 import ecran_kops_capte from './it/kops.js';   // (7 déc.) Kops : comptes et achats lus
 import ecran_venteArrivee from './it/venteArrivee.js';   // (9 déc.) la vente qui arrive
@@ -253,8 +255,9 @@ import ecran_popupsApp from './it/popupsApp.js';   // (7 déc.) lot fix-popups-a
 import ecran_annonceIncident from './it/annonceIncident.js';   // (18 déc., idée 3) bandeau d'incident
 import ecran_relierSimple from './it/relierSimple.js';   // (12 déc.) lot relier-simple
 import ecran_vestiaireAnnonces from './it/vestiaireAnnonces.js';   // (15 déc., annonces-vc-parfait) Annonces Vestiaire, « Mettre en vente »
-import ecran_annulees from './it/annulees.js';
 import ecran_lotAnnule from './it/lotAnnule.js';   // (17 déc., lot-annule)   // (22 nov., annulées + validation Vestiaire)
+import ecran_parametresPropres from './it/parametresPropres.js';   // (12 déc.) lot parametres-propres
+import ecran_annulees from './it/annulees.js';   // (22 nov., annulées + validation Vestiaire)
 import ecran_relancesVentes from './it/relancesVentes.js';   // (21 nov., ext. 5.425, relances)   // (19 nov., lot compte-bloque)
 import ecran_favorisSites from './it/favorisSites.js';   // (15 nov., lot favoris-sites)
 import ecran_vestiaireMessages from './it/vestiaireMessages.js';   // (21 nov., lot vestiaire-messages)
@@ -2797,6 +2800,7 @@ export default {
   ...ecran_visuelAnnonces,
   ...ecran_argentVisuel,
   ...ecran_argentQuestions,
+  ...ecran_stats_vendeur,
   ...ecran_cloture_simple,
   ...ecran_argent_simple,
   ...ecran_observation,
@@ -2874,6 +2878,7 @@ export default {
   ...ecran_achats_suivi_complet,
   ...ecran_achats_colis,
   ...ecran_achats_kops,
+  ...ecran_arrive_a,
   ...ecran_kops_capte,
   ...ecran_venteArrivee,
   ...ecran_vestiaireTout,
@@ -2964,4 +2969,6 @@ export default {
   ...ecran_mes_sites,
   ...ecran_kops_messages,
   ...ecran_sans_bordures,
+  ...ecran_parametresPropres,
+  ...ecran_automatismes_clairs,
 };

@@ -37,7 +37,11 @@
       suivre(); rendre();
     });
   }
-  const copieReglages = (g) => ({ versions: (g && Array.isArray(g.versions) ? g.versions : []).slice(), offrePct: g && g.offrePct != null ? String(g.offrePct) : '', rythme: g && g.rythme === 'prudent' ? 'prudent' : 'normal' });
+  // 5.711 (19 déc., Julien : « ça ne propose même pas de message ») : rien d'écrit par lui ⇒ le message proposé dans SA langue.
+  const copieReglages = (g) => { const def = !!(g && g.defaut === true) && T('vf_defaut') !== 'vf_defaut'; return { versions: def ? [T('vf_defaut')] : (g && Array.isArray(g.versions) ? g.versions : []).slice(), offrePct: g && g.offrePct != null ? String(g.offrePct) : '', rythme: g && g.rythme === 'prudent' ? 'prudent' : 'normal' }; };
+  const memeReglages = (b, g) => { const c = copieReglages(g); return !!b && !!g && JSON.stringify(b.versions) === JSON.stringify((g.versions || []).slice()) && b.offrePct === c.offrePct && b.rythme === c.rythme; };
+  // Le texte qui partira pour CETTE personne (la même règle que le fond, `remplirVcFav`).
+  const remplir = (t, x) => String(t || '').split('{pseudo}').join(x.pseudo || '').split('{article}').join(x.titre || '').split('{prix}').join(x.prix != null ? String(x.prix).replace('.', ',') + ' €' : '').replace(/\s+([,!?.])/g, '$1').replace(/ {2,}/g, ' ').trim();
   // Pendant un envoi : l'état relu toutes les 2 s (rien d'autre) ; à la fin, la liste relue une fois.
   function suivre() {
     const e = liste && liste.data && liste.data.envoi;
@@ -80,6 +84,18 @@
       + `<div class="champ6"><b>${esc(T('vf_rythme'))}</b><div class="vu-seg seg6" role="group" aria-label="${esc(T('vf_rythme'))}"><button type="button" data-vf-rythme="normal" aria-pressed="${b.rythme !== 'prudent'}">${esc(T('vf_rythme_normal'))}</button><button type="button" data-vf-rythme="prudent" aria-pressed="${b.rythme === 'prudent'}">${esc(T('vf_rythme_prudent'))}</button></div></div>`
       + err + `<div class="outils"><button type="button" class="vu-btn vu-sec" data-vf-enregistrer${enVol ? ' disabled' : ''}>${esc(T('vf_enregistrer'))}</button><button type="button" class="vu-btn" data-vf-reg-fermer>${esc(T('ra_annuler'))}</button></div></section>`;
   }
+  // 5.711 : LE MESSAGE PROPOSÉ, toujours à l'écran (comme les favoris Vinted) : le texte (éditable), l'offre facultative, et
+  //    l'aperçu exact pour la personne choisie (ou la première). Modifié ⇒ enregistré au moment de « Confirmer l'envoi ».
+  function messageHtml(d, lignes) {
+    const b = brouillon || copieReglages(d.reglages);
+    const x0 = (lignes.find((l) => sel.has(l.x.cle)) || lignes.find((l) => l.x.cochable) || lignes[0] || {}).x;
+    const autres = b.versions.length > 1 ? `<small data-vf-msg-autres="${b.versions.length - 1}">${esc(T('vf_msg_autres', { n: b.versions.length - 1 }))}</small>` : '';
+    const err = info && info.erreur ? `<p class="note5 err6" role="alert" data-vf-erreur="${esc(info.erreur)}">${esc(T(ERR[info.erreur] || 'vf_err_variable'))}</p>` : '';
+    return `<section class="grp5 vf-msg" data-vf-msg-bloc><h3>${esc(T('vf_msg_titre'))}</h3>`
+      + `<textarea data-vf-texte="0" data-vf-msg maxlength="1000" rows="3" aria-label="${esc(T('vf_msg_titre'))}">${esc(b.versions[0] || '')}</textarea>${autres}`
+      + (x0 ? `<p class="note5" data-vf-apercu><b>${esc(T('vf_apercu', { qui: quiVc(x0) }))}</b> ${esc(remplir(b.versions[0], x0))}</p>` : '')
+      + `<label class="champ6"><b>${esc(T('vf_offre'))}</b><span class="cd6-l"><input type="number" min="1" max="50" step="1" inputmode="numeric" data-vf-pct value="${esc(b.offrePct)}" aria-label="${esc(T('vf_offre'))}"> %</span><small>${esc(T('vf_offre_note'))}</small></label>${err}</section>`;
+  }
   function envoiHtml(e) {
     if (!e) return '';
     const actif = !e.fin && (e.reste > 0 || e.enCours);
@@ -118,7 +134,9 @@
       + `<button type="button" class="vu-btn vu-sec" style="${BTN10}" data-vf-ouvrir-reglages aria-expanded="${ouvert}"${actif ? ' disabled' : ''}>${esc(T('f6_reglages'))}</button></div>`;
     // 10 déc. soir (Julien : « favoris Vestiaire : supprimer les trois paragraphes ») : aucune règle écrite avant la liste ;
     //    restent le manque qui demande un geste (exclus pas lus) et le résultat du dernier geste, une ligne chacun.
-    const notes = [d.exclusPasSu ? `<p class="note5 ambre6" data-vf-exclus-pas-su>${esc(T('vf_exclus_pas_su'))}</p>` : '',
+    // 5.711 : les j'aime sur des articles pas encore relus ne sont plus tus : dits, avec le geste qui les fait apparaître.
+    const sansArt = Number(d.sansArticle) > 0 ? `<div class="note5 ambre6" data-vf-sans-article="${Number(d.sansArticle)}"><p>${esc(T('vf_sans_article', { n: Number(d.sansArticle) }))}</p><div class="outils"><button type="button" class="vu-btn vu-sec" style="${BTN10}" data-vf-annonces${enVol || actif ? ' disabled' : ''}>${esc(T('vf_relire_articles'))}</button></div></div>` : '';
+    const notes = [sansArt, d.exclusPasSu ? `<p class="note5 ambre6" data-vf-exclus-pas-su>${esc(T('vf_exclus_pas_su'))}</p>` : '',
       info && info.texte ? `<p class="note5${info.ko ? ' err6' : ''}" role="status" data-vf-info="${info.ko ? 'ko' : 'ok'}">${esc(info.texte)}</p>` : ''].join('');
     const g = COLS.map((k) => W[k]).join(' ');
     const enTete = `<div class="tr6 th6r" style="--n6:${COLS.length};--g6:${g}">${cochables.length ? `<label class="case5"><input type="checkbox" data-vf-tout="${tout ? 'aucun' : 'tous'}"${tout ? ' checked' : ''} aria-label="${esc(T('f6_tout'))}" title="${esc(T('f6_tout'))}"></label>` : '<span></span>'}<span class="th6">${esc(T('c5_article'))}</span><span class="cels6">${COLS.map((k) => `<span class="th6" data-col="${k}">${esc(T(k === 'date' ? 'vf_c_date' : 'f6_c_' + k))}</span>`).join('')}</span><span></span></div>`;
@@ -131,15 +149,18 @@
         + `<span class="cels6">${COLS.map((k) => `<span class="cel6" data-col="${k}"><i class="lc5">${esc(T(k === 'date' ? 'vf_c_date' : 'f6_c_' + k))}</i>${cel(k)}</span>`).join('')}</span><span></span></div></li>`;
     };
     const table = vus.length ? `<div class="table6 fav6-table" data-vf-table="${vus.length}">${enTete}<ul class="rangs" data-vf-liste="${vus.length}">${vus.slice(0, 400).map(ligne).join('')}</ul></div>`
-      : `<div class="val gris vide6" data-vf-vide>${esc(T(d.total ? 'vf_vide_filtre' : 'vf_vide'))}</div>`;
+      : `<div class="val gris vide6" data-vf-vide>${esc(T(d.total ? 'vf_vide_filtre' : Number(d.sansArticle) > 0 ? 'vf_vide_articles' : 'vf_vide'))}</div>`;
     const k = [...sel].length;
     // 5.598 (10 déc., Julien : « j'appuie sur Envoyer et ça fait rien ») : la question s'écrivait SOUS la liste (des dizaines de
     //    J'aime ⇒ hors de l'écran) pendant que la barre collée disparaissait. Elle prend la place de la barre, collée en bas,
     //    toujours à l'écran (banc favoris-envoyer-visible) ; rien ne part toujours avant « Confirmer l'envoi ».
-    const conf = confirme && k ? `<div class="fav6-bas vf6-conf-bas" data-vf-conf-bas style="flex-direction:column;align-items:stretch;padding:0"><div class="conf5" role="alertdialog" style="margin:0" data-vf-confirmer="${k}"><p><b>${esc(T(k === 1 ? 'vf_conf_q1' : 'vf_conf_q', { n: k }))}</b></p><p class="note5">${esc(T('vf_conf_detail', { v: (reg.versions || []).length, r: T(reg.rythme === 'prudent' ? 'vf_rythme_prudent' : 'vf_rythme_normal') }))}</p>${reg.offrePct != null ? `<p class="note5" data-vf-conf-offre>${esc(T('vf_offre_dite', { pct: reg.offrePct }))}</p>` : ''}<div class="outils"><button type="button" class="vu-btn vu-plein" data-vf-confirmer-oui${enVol ? ' disabled' : ''}>${esc(T('vf_confirmer'))}</button><button type="button" class="vu-btn" data-vf-confirmer-non>${esc(T('ra_annuler'))}</button></div></div></div>` : '';
+    const bb = brouillon || copieReglages(reg);
+    const x1 = (lignes.find((l) => sel.has(l.x.cle)) || {}).x;
+    const apercuConf = x1 ? `<p class="note5" data-vf-conf-message><b>${esc(T('vf_apercu', { qui: quiVc(x1) }))}</b> ${esc(remplir(bb.versions[0], x1))}</p>` : '';
+    const conf = confirme && k ? `<div class="fav6-bas vf6-conf-bas" data-vf-conf-bas style="flex-direction:column;align-items:stretch;padding:0"><div class="conf5" role="alertdialog" style="margin:0" data-vf-confirmer="${k}"><p><b>${esc(T(k === 1 ? 'vf_conf_q1' : 'vf_conf_q', { n: k }))}</b></p>${apercuConf}<p class="note5">${esc(T('vf_conf_detail', { v: (bb.versions || []).length, r: T(bb.rythme === 'prudent' ? 'vf_rythme_prudent' : 'vf_rythme_normal') }))}</p>${bb.offrePct !== '' ? `<p class="note5" data-vf-conf-offre>${esc(T('vf_offre_dite', { pct: bb.offrePct }))}</p>` : ''}<div class="outils"><button type="button" class="vu-btn vu-plein" data-vf-confirmer-oui${enVol ? ' disabled' : ''}>${esc(T('vf_confirmer'))}</button><button type="button" class="vu-btn" data-vf-confirmer-non>${esc(T('ra_annuler'))}</button></div></div></div>` : '';
     const bas = !actif && k > 0 && !confirme ? `<div class="fav6-bas" data-vf-bas><span class="fav6-bas-t"><b data-vf-coches="${k}" aria-live="polite">${esc(T(k === 1 ? 'vf_coche1' : 'vf_coches', { n: k }))}</b><small>${esc(T('vf_bas_note'))}</small></span><button type="button" class="vu-btn vu-sec" data-vf-tout="aucun">${esc(T('fl_rien'))}</button><button type="button" class="vu-btn vu-plein" data-vf-envoyer${enVol ? ' disabled' : ''}>${esc(T(k === 1 ? 'vf_envoyer1' : 'vf_envoyer', { n: k }))}</button></div>` : '';
     if (tel) return `<div class="fav6 vf6" data-vf="liste" data-vf-tel data-vf-compte="${esc(d.compte)}">${envoiHtml(e)}<div class="tel10-ordi" data-tel10-ordi><span>${esc(T('t10_ordi'))}</span></div><div class="barre5 barre6 fav6-barre"><div class="vu-seg seg6" role="group" aria-label="${esc(T('vf_titre'))}">${seg('tous', 'f6_seg_tous')}${seg('nouveaux', 'f6_seg_nouveaux')}${seg('envoyes', 'f6_seg_envoyes')}${seg('ignores', 'vf_seg_ignores')}</div></div>${notes}${table}</div>`;
-    return `<div class="fav6 vf6" data-vf="liste" data-vf-compte="${esc(d.compte)}"${actif ? ' data-vf-actif' : ''}>${envoiHtml(e)}${outils}${ouvert ? reglagesHtml() : ''}${notes}${table}${conf}${bas}</div>`;
+    return `<div class="fav6 vf6" data-vf="liste" data-vf-compte="${esc(d.compte)}"${actif ? ' data-vf-actif' : ''}>${envoiHtml(e)}${outils}${ouvert ? reglagesHtml() : ''}${notes}${!actif && !ouvert && lignes.length ? messageHtml(d, lignes) : ''}${table}${conf}${bas}</div>`;
   }
   async function enregistrer() {
     const b = brouillon || copieReglages(null);
@@ -153,6 +174,13 @@
   async function lancer() {
     const cles = [...sel];
     enVol = true; info = null; rendre();
+    // 5.711 : le message tel qu'il l'a vu (proposé ou modifié) est enregistré AVANT l'envoi — c'est lui qui part.
+    const g = liste && liste.data && liste.data.reglages;
+    if (brouillon && !memeReglages(brouillon, g)) {
+      const rg = await demander('vcFavReglages', { reglages: { versions: brouillon.versions, offrePct: brouillon.offrePct === '' ? null : Number(brouillon.offrePct), rythme: brouillon.rythme } });
+      if (!(rg && rg.ok)) { enVol = false; confirme = false; info = rg && rg.erreur ? { erreur: rg.erreur, ko: true } : { texte: (rg && rg.raison) || T('vf_pas_su'), ko: true }; rendre(); return; }
+      if (liste && liste.data) liste.data.reglages = rg.reglages;
+    }
     const r = await demander('vcFavEnvoyer', { cles, confirme: true });
     enVol = false; confirme = false;
     if (r && r.ok) { sel = new Set(); info = null; dernierFin = ''; liste = { data: liste && liste.data }; charger(); return; }
@@ -161,9 +189,14 @@
   }
   function brancher(racine) {
     racine.addEventListener('click', (ev) => {
-      const t = ev.target && ev.target.closest ? ev.target.closest('[data-vf-filtre],[data-vf-relire],[data-vf-ouvrir-reglages],[data-vf-reg-fermer],[data-vf-enregistrer],[data-vf-ajouter],[data-vf-retirer],[data-vf-rythme],[data-vf-envoyer],[data-vf-confirmer-oui],[data-vf-confirmer-non],[data-vf-arreter],[data-vf-recharger],button[data-vf-tout]') : null;
+      const t = ev.target && ev.target.closest ? ev.target.closest('[data-vf-filtre],[data-vf-annonces],[data-vf-relire],[data-vf-ouvrir-reglages],[data-vf-reg-fermer],[data-vf-enregistrer],[data-vf-ajouter],[data-vf-retirer],[data-vf-rythme],[data-vf-envoyer],[data-vf-confirmer-oui],[data-vf-confirmer-non],[data-vf-arreter],[data-vf-recharger],button[data-vf-tout]') : null;
       if (!t || !racine.contains(t)) return;
       if (t.hasAttribute('data-vf-filtre')) { filtre = t.getAttribute('data-vf-filtre'); rendre(); return; }
+      if (t.hasAttribute('data-vf-annonces')) {
+        enVol = true; info = null; rendre();
+        demander('vcFavAnnonces').then((r) => { enVol = false; info = r && r.ok ? { texte: T('vf_articles_relus', { n: r.lus }) } : { texte: (r && r.raison) || T('vf_pas_su'), ko: true }; liste = { data: liste && liste.data }; charger(); });
+        return;
+      }
       if (t.hasAttribute('data-vf-relire')) {
         enVol = true; info = null; rendre();
         demander('vcFavLire').then((r) => { enVol = false; info = r && r.ok ? { texte: T('vf_relu', { n: r.lus }) } : { texte: (r && r.raison) || T('vf_pas_su'), ko: true }; liste = { data: liste && liste.data }; charger(); });
@@ -185,6 +218,7 @@
     racine.addEventListener('change', (ev) => {
       const t = ev.target;
       if (!t || !t.matches || !racine.contains(t)) return;
+      if (t.matches('textarea[data-vf-msg]') || (t.matches('input[data-vf-pct]') && !ouvert)) { rendre(); return; }
       if (t.matches('input[data-vf-coche]')) { const c = t.getAttribute('data-vf-coche'); if (t.checked) sel.add(c); else sel.delete(c); confirme = false; rendre(); return; }
       if (t.matches('input[data-vf-tout]')) {
         const d = liste && liste.data; if (!d) return;
@@ -196,9 +230,9 @@
     racine.addEventListener('input', (ev) => {
       const t = ev.target;
       if (!t || !t.matches || !racine.contains(t) || !brouillon) return;
-      if (t.matches('textarea[data-vf-texte]')) brouillon.versions[Number(t.getAttribute('data-vf-texte'))] = String(t.value || '').slice(0, 1000);
+      if (t.matches('textarea[data-vf-texte]')) { brouillon.versions[Number(t.getAttribute('data-vf-texte'))] = String(t.value || '').slice(0, 1000); confirme = false; }
       else if (t.matches('input[data-vf-pct]')) brouillon.offrePct = String(t.value || '').replace(/[^\d]/g, '').slice(0, 2);
     });
   }
-  globalThis.VRM_VC_FAV = Object.freeze({ html, version: '5.459.0' });
+  globalThis.VRM_VC_FAV = Object.freeze({ html, version: '5.711.0' });
 })();
