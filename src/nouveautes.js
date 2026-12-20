@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (20 déc. soir, achats-retrait) Julien : « en route, il y a pas le transporteur ni l'endroit », « la vraie date limite … de vert à rouge ».
+  { id: 'achats-ou-va', date: '2026-12-20', titre: 'Où arrive chaque achat en route', phrase: 'Transporteur, point et son type ; la date limite en couleur.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., achats-retrait) Julien : « ça ne met pas le bon endroit ni le bon code de retrait » (colis réacheminé consigne → agence).
   { id: 'retrait-reachemine', date: '2026-12-20', titre: 'Colis réacheminé : le bon point', phrase: 'La carte dit l’ancien point et le bon geste.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., compte-ajoute, ext. 5.724 `compteajoute`) Julien : « une animation dans VRM quand un compte est ajouté ».

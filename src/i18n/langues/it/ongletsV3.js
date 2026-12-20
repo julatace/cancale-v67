@@ -42,6 +42,7 @@ export default {
   "av3.ar.aRevenir": "{m} da recuperare",
   "av3.ar.annule": "Annullato",
   "av3.ar.reparti": "Tornato",
+  "av3.ar.repartiLe": "Tornato il {date}",   // (20 déc. soir) retourné à l'expéditeur, la date DITE par le transporteur
   "av3.ar.enCours": "Rimborso in corso",
   "av3.ar.partiel": "Rimborsato in parte",
   "av3.ar.rembourse": "Rimborsato",

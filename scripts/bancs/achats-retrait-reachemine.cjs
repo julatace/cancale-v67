@@ -66,7 +66,7 @@ const JULIEN = [
 ];
 const EN_ROUTE = [
   { tx: '9811011', titre: 'Derbies banc noires', transporteur: 'Mondial Relay', relaisNom: 'Fleuriste du Banc', relaisSorte: 'relais', cp: '35990', ville: 'BANC-FLEURI', livraison: 'point', attendu: { tr: /mondial/i, point: /Fleuriste du Banc/, sorte: 'relais' } },
-  { tx: '9811012', titre: 'Bottines banc grises', transporteur: 'Shop2Shop by Chronopost', relaisNom: 'Consigne Pickup Station Gare du Banc', relaisSorte: 'consigne', cp: '35989', ville: 'GARE-BANC', livraison: 'point', attendu: { tr: /chronopost/i, point: /Gare du Banc/, sorte: 'consigne' } },
+  { tx: '9811012', titre: 'Bottines banc grises', transporteur: 'Shop2Shop by Chronopost', relaisNom: 'Consigne Pickup Station Gare du Banc', relaisSorte: 'consigne', cp: '35989', ville: 'GARE-BANC', livraison: 'point', attendu: { tr: /chronopost|shop2shop/i, point: /Gare du Banc/, sorte: 'consigne' } },
   { tx: '9811013', titre: 'Sandales banc beiges', transporteur: 'Colissimo', relaisNom: null, relaisSorte: null, cp: null, ville: null, livraison: 'domicile', attendu: { tr: /colissimo/i, point: null, sorte: 'domicile' } },
   { tx: '9811014', titre: 'Chaussons banc rouges', sansDetail: true, attendu: { tr: null, point: null, sorte: 'pas-lu' } },
 ];
@@ -222,8 +222,12 @@ const lire = (pg) => pg.evaluate(([n, tx]) => {
         { const g = m.rangees.filter((x) => x.tx === '9811031' || /Mules banc/.test(x.texte));
           J.dit(vue, 'T1 retourné : aucune carte « à retirer » ni « retiré »', g.length === 0, JSON.stringify(g));
           await pg.locator('[data-av-pastille="retours"]').first().click().catch(() => {}); await pg.waitForTimeout(700);
-          const t = await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-av] [data-av-tuile]')].find((x) => x.getAttribute('data-av-tuile') === '9811031'); return r ? (r.innerText || '').replace(/\s+/g, ' ').trim() : null; });
-          J.dit(vue, 'T2 l’achat dit « Renvoyé à l’expéditeur » avec la date du transporteur', !!t && /Renvoyé à l’expéditeur · \d/.test(t), t);
+          // (le bloc « argent » des retours, `AnnulesRetours`, montre l'achat dans « Retours et litiges » : `data-ar-tx`)
+          const t = await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-av] [data-av-tuile], [data-av] [data-ar-tx]')].find((x) => (x.getAttribute('data-av-tuile') || x.getAttribute('data-ar-tx')) === '9811031'); return r ? (r.innerText || '').replace(/\s+/g, ' ').trim() : null; });
+          let ou = JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll('[data-av-pastille]')].map((x) => [x.getAttribute('data-av-pastille'), x.getAttribute('data-av-n')]))) + ' ' + JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll('[data-tuile-retour],[data-av-retour],[data-achat-tx="9811031"],[data-av-tuile="9811031"]')].map((x) => x.outerHTML.slice(0, 200))));
+          if (!t) for (const pa of ['route', 'confirmer', 'termines', 'annules', 'retirer']) { await pg.locator(`[data-av-pastille="${pa}"]`).first().click().catch(() => {}); await pg.waitForTimeout(500);
+            const x = await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-av] [data-av-tuile]')].find((y) => y.getAttribute('data-av-tuile') === '9811031'); return r ? (r.innerText || '').replace(/\s+/g, ' ').trim() : null; }); if (x) { ou = pa + ' : ' + x; break; } }
+          J.dit(vue, 'T2 l’achat dit « Retourné le … » (la date du transporteur), jamais « retiré »', !!t && /(Renvoyé à l’expéditeur ·|Retourné le) \d/.test(t) && !/retir/i.test(t), t || ('ailleurs — ' + ou));
           await pg.locator('[data-av-pastille="retirer"]').first().click().catch(() => {}); await pg.waitForTimeout(500);
         }
         // ── Le cas de Julien (deux fois) : un n°, un réacheminement, trois e-mails ⇒ UNE carte, à l'agence, son QR, aucun code.

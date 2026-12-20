@@ -69,7 +69,8 @@ function ouVaAchat(t) {
   const point = l ? ((l.point && l.point.nom) || (l.arrivee && l.arrivee.nom) || (dest && dest.sorte !== 'domicile' ? dest.nom || '' : '')) : '';
   const lieu = l ? ((l.point && l.point.nom ? l.point.adresse : '') || (l.arrivee && l.arrivee.nom ? [l.arrivee.cp, l.arrivee.ville].filter(Boolean).join(' ') : '') || (dest && point && dest.nom === point ? [dest.cp, dest.ville].filter(Boolean).join(' ') : '')) : '';
   const sorte = !enChemin || !dest ? '' : dest.sorte === 'domicile' ? 'domicile' : point && dest.nom === point && dest.sorteDite ? dest.sorte : '';
-  const sorteTexte = sorte === 'consigne' ? tr('av.dest.consigne') : sorte === 'relais' ? tr('av.dest.relais') : sorte === 'domicile' ? tr('av.dest.domicile') : '';
+  // (le nom qui dit déjà « Consigne … » / « Locker … » ne se répète pas : « Consigne Gare · consigne »)
+  const sorteTexte = sorte === 'consigne' ? (/consigne|locker|casier/i.test(point) ? '' : tr('av.dest.consigne')) : sorte === 'relais' ? tr('av.dest.relais') : sorte === 'domicile' ? tr('av.dest.domicile') : '';
   const trLu = !!(l && l.transporteur && !l.transporteur.raison && l.transporteur.nom);
   const rienLu = enChemin && !point && sorte !== 'domicile';
   return { enChemin, point, lieu, sorte, sorteTexte, rienLu, raison: rienLu ? tr(trLu || (l && l.detailLu) ? 'av.dest.pasDit' : 'av.dest.pasLu') : '',

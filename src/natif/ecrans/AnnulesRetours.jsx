@@ -9,7 +9,7 @@
 // Ce qui attend son argent d'abord ; « Remboursé » de plus de 30 jours sous « Plus anciens › » (une feuille, les mêmes rangées).
 // Téléphone : sous la liste (là où était la carte d'argent). Ordinateur : la première carte de la colonne de droite.
 import React from 'react';
-import { tr, monnaie } from '../../i18n/index.js';
+import { tr, monnaie, localeCourante } from '../../i18n/index.js';
 import { Feuille } from '../Feuille.jsx';
 import { ListeGroupee, LigneListe, BoutonTexteV3 } from '../v3.jsx';
 import { argentARevenir } from '../../argentARevenir.js';
@@ -18,10 +18,14 @@ import { VignetteV4 } from '../v4.jsx';   // (10 déc.) la MÊME vignette vide q
 const euros = (c) => (c == null ? '—' : monnaie(c / 100));
 const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><VignetteV4 src="" taille={0}/></span>;   // (17 déc.) la vignette de Ventes (case grise, silhouette), plus un trait sur le fond
 
-function Trace({ l }) {
+// (20 déc. soir, Julien : « les colis marqués retirés … s'ils ont été marqués retournés ») `quandRetour(tx)` : la date du retour
+// DITE par le transporteur (ms, `pickupUnion.txRepartisAt`), posée après « Reparti » ; pas lue ⇒ rien (jamais une date inventée).
+const jourRetour = (ms) => { try { return new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+function Trace({ l, quandRetour = null }) {
   const faites = l.etat === 'rembourse' ? 3 : 2;
   const mot = l.etat === 'rembourse' ? tr('av3.ar.rembourse') : l.etat === 'partiel' ? tr('av3.ar.partiel') : tr('av3.ar.enCours');
-  const etapes = [l.sorte === 'annule' ? tr('av3.ar.annule') : tr('av3.ar.reparti'), tr('av3.ar.enCours'), tr('av3.ar.rembourse')];
+  const msR = l.sorte !== 'annule' && typeof quandRetour === 'function' ? quandRetour(String(l.tx)) : null;
+  const etapes = [l.sorte === 'annule' ? tr('av3.ar.annule') : (msR ? tr('av3.ar.repartiLe', { date: jourRetour(msR) }) : tr('av3.ar.reparti')), tr('av3.ar.enCours'), tr('av3.ar.rembourse')];
   return (
     <span className="av3-ar-trace" data-ar-etapes={String(faites)} aria-label={etapes.map((e, i) => (i < faites ? '✓ ' : '') + e).join(' → ')}>
       {/* (10 déc.) Plus de trois points « ●●● » devant le mot (lus comme un compte masqué) : l'étape se dit en mots. */}
@@ -30,12 +34,12 @@ function Trace({ l }) {
   );
 }
 
-function Rangee({ l, titreDe, lienDe, photoDe, Photo }) {
+function Rangee({ l, titreDe, lienDe, photoDe, Photo, quandRetour = null }) {
   let src = ''; try { src = (l.o && photoDe(l.o)) || ''; } catch (_) { src = ''; }
   let href = ''; try { href = (l.o && lienDe(l.o)) || ''; } catch (_) { href = ''; }
   const ouvrir = href ? () => { try { window.open(href, '_blank', 'noopener'); } catch (_) { /* rien */ } } : null;
   return (
-    <LigneListe image={src && Photo ? Photo(src) : <SansPhoto/>} titre={(l.o && titreDe(l.o)) || tr('av.sansTitre')} sous={<Trace l={l}/>}
+    <LigneListe image={src && Photo ? Photo(src) : <SansPhoto/>} titre={(l.o && titreDe(l.o)) || tr('av.sansTitre')} sous={<Trace l={l} quandRetour={quandRetour}/>}
       valeur={euros(l.montantC)} onClick={ouvrir}
       attrs={{ 'data-ar-tx': l.tx, 'data-ar-sorte': l.sorte, 'data-ar-etat': l.etat, 'data-ar-montant': l.montantC == null ? '' : String(l.montantC), 'data-ar-recent': l.recent ? '1' : '0' }}/>
   );
@@ -45,7 +49,7 @@ function Rangee({ l, titreDe, lienDe, photoDe, Photo }) {
 // (10 déc., trois états) `garder` : Set des n° montrés par la case « Annulés » (les comptes et plateformes cochés) — le bloc ne
 // montre QUE ceux-là, et « à revenir » est refait sur ses retours (la même règle, `argentARevenir`) : le nombre de la case et ses
 // rangées sont les mêmes. `sansNombre` : le nombre est déjà sur la case (jamais deux fois le même nombre sur un écran).
-export default function AnnulesRetours({ d: d0, titreDe = (o) => (o && o.title) || '', lienDe = () => '', photoDe = () => '', Photo = null, ordi = false, garder = null, sansNombre = false, caseA = '' }) {
+export default function AnnulesRetours({ d: d0, titreDe = (o) => (o && o.title) || '', lienDe = () => '', photoDe = () => '', Photo = null, ordi = false, garder = null, sansNombre = false, caseA = '', quandRetour = null }) {
   // (10 déc. après-midi, quatre cases) `caseA` : 'annules' (les annulés et remboursés sans retour) ou 'retours' (les colis repartis
   // chez le vendeur) — le titre et le « ? » du bloc disent SA case ; '' : le bloc entier d'avant (« Annulés et retours »).
   const titreBloc = caseA === 'annules' ? tr('av3.ar.tAnnules') : caseA === 'retours' ? tr('av3.ar.tRetours') : tr('av3.ar.titre');
@@ -66,7 +70,7 @@ export default function AnnulesRetours({ d: d0, titreDe = (o) => (o && o.title) 
   // pour « on ne sait pas » : les remboursements pas lus ⇒ « — »).
   const montant = d.retoursPasSus ? '—' : T && T.n ? (T.eurC == null ? '—' : T.pasSu ? tr('rv.auMoins', { m: euros(T.eurC) }) : euros(T.eurC)) : '';
   const manque = d.retoursPasSus ? tr('av3.ar.passu') : T && T.pasSu ? tr('av3.ar.manque', { manque: tr('rv.pasSu', { n: T.pasSu }) }) : '';
-  const props = { titreDe, lienDe, photoDe, Photo };
+  const props = { titreDe, lienDe, photoDe, Photo, quandRetour };
   return (
     <section className={'av3-ar' + (ordi ? ' av3-ar-ordi av3-carte' : '')} aria-label={titreBloc} data-ar-case={caseA || undefined}
       data-ar="" data-ar-n={String(d.lignes.length)} data-ar-eur={!d.retoursPasSus && T && T.n && T.eurC != null ? String(T.eurC) : ''} data-ar-pas-su={d.retoursPasSus ? 'tout' : String((T && T.pasSu) || 0)}

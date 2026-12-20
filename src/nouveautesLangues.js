@@ -120,6 +120,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Arriva a: il punto di ogni acquisto', 'Letto con il suo numero di tracciamento, dal pagamento.'],
     de: ['Kommt an: der Punkt jedes Kaufs', 'Mit der Sendungsnummer gelesen, ab der Zahlung.'],
   },
+  'achats-ou-va': {
+    en: ['Where each purchase in transit arrives', 'Carrier, point and its type; the deadline in colour.'],
+    es: ['Dónde llega cada compra en camino', 'Transportista, punto y su tipo; la fecha límite en color.'],
+    it: ['Dove arriva ogni acquisto in viaggio', 'Corriere, punto e il suo tipo; la scadenza a colori.'],
+    de: ['Wo jeder Kauf unterwegs ankommt', 'Versanddienst, Abholort und Art; die Frist in Farbe.'],
+  },
   'retrait-reachemine': {
     en: ['Rerouted parcel: the right point', 'The card names the old point and the right step.'],
     es: ['Paquete redirigido: el punto correcto', 'La tarjeta dice el punto anterior y el gesto correcto.'],

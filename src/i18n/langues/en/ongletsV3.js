@@ -42,6 +42,7 @@ export default {
   "av3.ar.aRevenir": "{m} to come back",
   "av3.ar.annule": "Cancelled",
   "av3.ar.reparti": "Sent back",
+  "av3.ar.repartiLe": "Returned on {date}",   // (20 déc. soir) retourné à l'expéditeur, la date DITE par le transporteur
   "av3.ar.enCours": "Refund in progress",
   "av3.ar.partiel": "Partly refunded",
   "av3.ar.rembourse": "Refunded",

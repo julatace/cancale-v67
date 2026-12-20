@@ -54,9 +54,44 @@ au comptoir », plusieurs cartes, une « arrivée sans code ».
 10. **Titre** : « Veste – Taille 38 » ⇒ « Veste · 38 » (le tiret long part avec la taille, `titreTaille`), « · 38 » jamais seul en
    début de ligne à 390 (`titreTailleColle`).
 
-Banc : J1–J7 (le cas de Julien : 1 carte, l'agence, « était à » la consigne, geste de l'agence, le QR EXACT du dernier
-e-mail, le code de la consigne nulle part, SA commande) et R10 (logos). Sur le code d'avant (`6a3c1168e5^`) : J3, J4, J5 et
-R10 rouges ; mutation (branche « réacheminé » coupée) ⇒ J4, J5 rouges.
+Banc : J1–J7 et K1–K7 (le cas de Julien deux fois : 1 carte, l'agence, « était à » la consigne, geste de l'agence, le QR
+EXACT du dernier e-mail, le code de la consigne nulle part, SA commande ; K = l'e-mail de la consigne porte un code), R10
+(logos), R11 (titres). Sur le code d'avant (`d9acecb644`) : 15 rouges (J4, J5, K2–K6, R10 au téléphone) ; mutation (branche
+« réacheminé » coupée) ⇒ 14 rouges (J4, J5, K2–K6, aux deux tailles).
+
+## Suite (20 déc., nuit) — en route, fantômes, date limite, retourné
+
+11. **Où va un achat payé ou en route** (Julien, capture de la Liste : « en route, mais il y a pas le transporteur ni l'endroit
+    où il va arriver »). POURQUOI C'ÉTAIT VIDE : la colonne « Point relais » de la Liste (`RangeeTableau`, et le tableau
+    `AchatsTableau`) ne lisait que `l.point`, posé SEULEMENT par l'e-mail ou la conversation d'ARRIVÉE (`_lieu`) ; le point de
+    SA commande (`l.destination`, `src/destinationAchat.js`, 19 déc.) n'y arrivait jamais — et quand rien n'était lu, la case
+    restait muette. Maintenant une règle (`ouVaAchat`, `src/natif/ecrans/AchatsV3.jsx`) pour la rangée Photos et la rangée
+    Liste : le point d'arrivée, sinon la destination de SA commande, avec sa sorte LUE (« consigne », « point relais ») ou
+    « À domicile » ; rien de lu ⇒ « — · Détail pas encore lu : ouvre la commande sur Vinted une fois » (ou « Point pas encore
+    dit par Vinted » quand le transporteur est lu). La sorte n'est jamais devinée du nom (`sorteDite`).
+    ⚠️ Sur sa base, si la case reste « — » : la ligne `harvest_{uid}_suivi_{tx}` n'a pas de `relaisNom` — l'extension lit le
+    point par `lirePointCommande` seulement quand elle connaît l'identifiant de SA commande (`commandeDeTx` ; diag
+    `suivi_relais_commande_inconnue`) et dans son budget « suivi ». À mesurer en lecture seule (pas fait ici).
+12. **Fantômes** (« Locker Intermarché · QR code pas reçu », « parti depuis au moins 3 mois », « je veux jamais que ça
+    existe ») : dans `pickupUnion`, un achat « au point » d'après la liste Vinted SANS n° de suivi, SANS code, SANS QR
+    (`sansIdentiteColis`) ne fait plus AUCUNE carte (ni « à vérifier », ni « en double ») ; les « en cours de vérification »
+    (`aConfirmer`, par construction sans code ni n°) non plus. Ils vont dans `fantomes` : jamais comptés, et leur achat reste
+    « à vérifier » (`txAVerifier`), jamais « À retirer ». Ce que la règle a trouvé pour le cas des 3 mois : sans n° ni code, la
+    seule « preuve » était la phrase de la liste Vinted, jamais relue (« Au point depuis plus que la garde · à vérifier ») —
+    aucune autre identité ne pouvait le dire fini ; ce n'était donc pas un colis, c'était un lieu.
+13. **Date limite** (« la vraie date limite … disponible jusqu'au tel jour … un petit rond de vert à rouge ») : sur chaque
+    rangée à retirer, l'anneau ne se pose QUE pour une date LUE (`echeanceColis` source `lue`), teinté du vert (garde entière)
+    au rouge (dernier jour) — `AnneauDelai` `teinte` —, avec « Disponible jusqu'au 23 déc. » ; date estimée ou absente ⇒ ni
+    anneau ni date, « Date limite pas sue ». ⚠️ Écart assumé au §7 (rouge = doublons de N° seulement, pas d'orange) : c'est
+    SA demande explicite du 20 déc. ; limité à cet anneau.
+14. **Coché « Retiré » mais retourné** (« les colis marqués retirés, regarde leur statut … retournés ou pas ») : la coche
+    sortait la ligne AVANT le contrôle du transporteur (`isColisEnAttente`) ; maintenant un colis coché dont le transporteur
+    (même lecture qu'avant, `transp_*`, aucun hôte neuf — Mondial Relay compris) dit « retour à l'expéditeur » passe dans les
+    repartis, sort des « retirés » gris (`attente`, `attenteMail`) et son achat dit « Renvoyé à l'expéditeur · {date} »
+    (`txRepartisAt`, `retourneAt`).
+
+Banc (mêmes vues) : E×4 (Photos), EL×4 (Liste, 1512), G×2 (fantômes), D1/D2 (date), T1/T2 (retourné). Sur le dist d'avant
+ces lots : 22 rouges (E, EL, G, D1, D2, T2 ; T1 déjà vert).
 
 ## Preuves
 
