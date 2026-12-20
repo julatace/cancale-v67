@@ -83,6 +83,7 @@
 :root:root body .n-v4-plein-txt { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; color: inherit !important; }
 
 :root:root body .n-v4-duo { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 12px !important; margin: 0 0 34px !important; }
+:root:root body .n-v4-duo[data-v4-un] { grid-template-columns: minmax(0, 1fr) !important; }   /* (20 déc.) une seule case : toute la largeur */
 :root:root body .n-v4-case {
   appearance: none !important; box-sizing: border-box !important; display: flex !important; flex-direction: column !important; justify-content: center !important; height: 97px !important; min-width: 0 !important; margin: 0 !important;
   padding: 0 18px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; color: var(--n-v3-encre) !important; text-align: left !important; font: inherit !important; }
