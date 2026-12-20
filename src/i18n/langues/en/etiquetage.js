@@ -1,6 +1,6 @@
 // (20 Dec, etiquetage) Labelling: what VRM stamps on each shipping label.
 export default {
-  "etiq.titre": "Labelling",
+  "etiq.titre": "Label stamping",
   "etiq.phrase": "What is written on each label.",
   "etiq.pourquoi": "Choose what VRM stamps on your shipping labels: the VRM No., your own reference written in your listing, the title, or several at once. “Created by vrm.center” always stays. Your reference is never a VRM No.: it changes no number.",
   "etiq.case.num": "VRM No.",

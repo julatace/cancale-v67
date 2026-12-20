@@ -1,6 +1,6 @@
 // (20. Dez., etiquetage) Etikettierung: was VRM auf jedes Etikett stempelt.
 export default {
-  "etiq.titre": "Etikettierung",
+  "etiq.titre": "Etiketten-Stempel",
   "etiq.phrase": "Was auf jedem Etikett steht.",
   "etiq.pourquoi": "Wähle, was VRM auf deine Versandetiketten stempelt: die VRM-Nr., deine eigene Referenz aus deiner Anzeige, den Titel oder mehreres zugleich. „Erstellt von vrm.center“ bleibt immer. Deine Referenz ist nie eine VRM-Nr.: Sie ändert keine Nummer.",
   "etiq.case.num": "VRM-Nr.",

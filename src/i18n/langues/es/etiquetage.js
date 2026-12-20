@@ -1,6 +1,6 @@
 // (20 dic., etiquetage) Etiquetado: lo que VRM estampa en cada etiqueta.
 export default {
-  "etiq.titre": "Etiquetado",
+  "etiq.titre": "Etiquetado de envíos",
   "etiq.phrase": "Lo que se escribe en cada etiqueta.",
   "etiq.pourquoi": "Elige lo que VRM estampa en tus etiquetas de envío: el N.º de VRM, tu propia referencia escrita en tu anuncio, el título, o varios a la vez. «Creado por vrm.center» siempre se queda. Tu referencia nunca es un N.º de VRM: no cambia ningún número.",
   "etiq.case.num": "N.º VRM",

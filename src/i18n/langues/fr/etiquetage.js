@@ -1,7 +1,7 @@
 // (20 déc., lot etiquetage) « Étiquetage » : ce que VRM tamponne sur chaque bordereau — le N° de VRM, SA référence écrite
 // dans SON annonce (lue par SA règle, jamais devinée), le titre — demandé une fois à la première impression, puis Réglages.
 export default {
-  "etiq.titre": "Étiquetage",
+  "etiq.titre": "Étiquetage des bordereaux",
   "etiq.phrase": "Ce qui s’écrit sur chaque étiquette.",
   "etiq.pourquoi": "Choisis ce que VRM tamponne sur tes bordereaux : le N° de VRM, ta propre référence écrite dans ton annonce, le titre, ou plusieurs à la fois. « Créé par vrm.center » reste toujours. Ta référence n’est jamais un N° de VRM : elle ne change aucun numéro.",
   "etiq.case.num": "N° VRM",

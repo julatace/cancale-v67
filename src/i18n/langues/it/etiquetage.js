@@ -1,6 +1,6 @@
 // (20 dic., etiquetage) Etichettatura: ciò che VRM timbra su ogni etichetta.
 export default {
-  "etiq.titre": "Etichettatura",
+  "etiq.titre": "Etichettatura spedizioni",
   "etiq.phrase": "Ciò che si scrive su ogni etichetta.",
   "etiq.pourquoi": "Scegli cosa VRM timbra sulle tue etichette di spedizione: il N° VRM, il tuo riferimento scritto nell’annuncio, il titolo, o più cose insieme. «Creato da vrm.center» resta sempre. Il tuo riferimento non è mai un N° VRM: non cambia nessun numero.",
   "etiq.case.num": "N° VRM",
