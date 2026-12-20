@@ -93,8 +93,11 @@ const resume = (c) => c ? `« ${c.tete} » · « ${c.titre} » · « ${c.corps.s
       { const { pg, ctx } = await B.ouvrir(nav, vue, base); await memoireServie(pg, mem); await pg.addInitScript(EXT_ICI);
         await B.demarrer(pg, ICI, 'ventes');
         const vue1 = await attendreCarte(pg, 20000);
-        await pg.waitForTimeout(700);
-        const r = await pg.evaluate(LIRE);
+        // (20 déc.) La carte se mesure POSÉE : son arrivée s'anime (taille, rayon), et sous une CI chargée 700 ms fixes la prenaient en
+        // vol (« r 28 · h 76 », centre décalé). On attend un ÉTAT : deux relevés de suite identiques (géométrie et rayon), 10 s au plus.
+        const geo = (x) => (x && x.carte ? [x.carte.g, x.carte.d, x.carte.h, x.carte.haut, x.carte.rayon].map((v) => Math.round(Number(v) * 2)).join(',') : '');
+        let r = await pg.evaluate(LIRE);
+        for (let t = 0; t < 40; t++) { await pg.waitForTimeout(250); const r2 = await pg.evaluate(LIRE); const pose = geo(r2) && geo(r2) === geo(r); r = r2; if (pose) break; }
         await capture(pg, `${vue}-ventes-notification`);
         const c = r.carte;
         J.dit(vue, 'N1 · une notification arrive en haut (le conseil qui presse)', vue1 && !!c && c.haut >= 0 && c.haut < (tel ? 80 : 170), resume(c));
