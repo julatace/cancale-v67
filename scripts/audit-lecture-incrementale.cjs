@@ -25,9 +25,11 @@ const { faireFond, cheminSource } = require('./_fond-vm.cjs');
 const ICI = path.join(__dirname, '..');
 const MUTATIONS = {
   // la tête ne s'arrêterait plus au connu (relire tout à chaque visite : la panne du 19 déc.)
-  tete: ['if (connu && !Object.keys(etatsC).some(', 'if (false && !Object.keys(etatsC).some('],
+  tete: ['if (suite >= 20 && !Object.keys(etatsC).some(', 'if (false && !Object.keys(etatsC).some('],
   // les ventes en cours connues ne seraient plus attendues (une vente qui bouge ne serait plus relue)
-  encours: ["if (connu && !Object.keys(etatsC).some((k) => !/^(completed|failed)\\|/.test(String(etatsC[k] || '')) && !vus.has(k))) {", 'if (connu) {'],
+  encours: ["if (suite >= 20 && !Object.keys(etatsC).some((k) => !/^(completed|failed)\\|/.test(String(etatsC[k] || '')) && !vus.has(k))) {", 'if (suite >= 20) {'],
+  // 5.732 : plus de marge de recouvrement (on s'arrêterait à la 1re connue : une vente insérée plus bas serait perdue)
+  recouvrement: ['if (suite >= 20 && !Object.keys(etatsC).some(', 'if (suite >= 1 && !Object.keys(etatsC).some('],
   // le rattrapage ne serait jamais dû
   du: ['const du = toutes && ni && (ni.tourDu === true || (ni.complet !== true && !completBase));', 'const du = false;'],
   // le rattrapage repartirait toujours (même complet)
@@ -102,7 +104,7 @@ const ORION = ['alarms', 'downloads', 'windows', 'runtime.onMessageExternal', 'a
 
 function monter(o = {}) {
   const domaine = 'www.vinted.fr';
-  const etat = { sold: fabriquer(500000, 700, [3, 9, 24]), purchased: fabriquer(800000, 100, [2, 30]), panne: null };
+  const etat = { sold: fabriquer(500000, o.nSold || 700, o.sansEncours ? [] : [3, 9, 24]), purchased: fabriquer(800000, 100, o.sansEncours ? [] : [2, 30]), panne: null };
   const lignes = { [`harvest_${UID}_profile`]: { type: 'profile', capturedAt: '2026-12-01T10:00:00.000Z', payload: { user: { id: PID, login: 'compte_banc' } } } };
   if (o.basePleine) for (const t of ['sold', 'purchased']) lignes[`harvest_${UID}_orders_${t}`] = { type: 'orders_' + t, uid: UID, capturedAt: '2026-12-01T10:00:00.000Z', nItems: etat[t].length, payload: { my_orders: JSON.parse(JSON.stringify(etat[t])), pagination: { per_page: 20, current_page: 1 } } };
   const reqs = [];
@@ -238,6 +240,33 @@ const lignesDe = (p) => JSON.stringify(p);
     dit(b.rangees('sold').length === 700, `L6 rien perdu : ${b.rangees('sold').length}/700`);
     await b.visite();
     dit(b.pagesDe('sold').join(',') === '1,2', 'L6 3e visite : toujours la tête seule', lignesDe(b.pagesDe('sold')));
+  });
+
+  console.log('\n8. 5.732 (« les ventes finalisées, si, ça doit être relu, mais simplement les dernières ») : 1 200 finies');
+  await essaie('v8', async () => {
+    const b = monter({ basePleine: true, nSold: 1200, sansEncours: true });
+    await b.visite(); await b.visite();
+    const p2 = b.pagesDe('sold');
+    dit(p2.length >= 1 && p2.length <= 2 && p2[0] === 1, `L8 1 200 connues : la tête seule (${p2.length} page(s) au lieu de 60)`, lignesDe(p2));
+    console.log(`     requêtes de ventes par visite : ${p2.length} (la liste entière : 60)`);
+    // 3 neuves en haut ⇒ lues, 1 203 rangées
+    b.etat.sold = [cmd(700003, 'completed', -3), cmd(700002, 'completed', -2), cmd(700001, 'completed', -1)].concat(b.etat.sold);
+    await b.visite();
+    const p3 = b.pagesDe('sold');
+    dit(p3.length <= 2, `L8 3 neuves : ${p3.length} page(s)`, lignesDe(p3));
+    dit(b.rangees('sold').length === 1203 && ['700001', '700002', '700003'].every((t) => b.etatDe('sold', t)), `L8 1 203 rangées, rien perdu : ${b.rangees('sold').length}`);
+    // 18 neuves en haut + 1 neuve INSÉRÉE plus bas (rang 22, page 2), sous des connues : la marge de 20 la rattrape
+    const haut = Array.from({ length: 18 }, (_, i) => cmd(710000 + 18 - i, 'completed', -10 - i));
+    const tard = cmd(720001, 'completed', -40);
+    const l = haut.concat(b.etat.sold); l.splice(22, 0, tard); b.etat.sold = l;
+    await b.visite();
+    const p4 = b.pagesDe('sold');
+    dit(!!b.etatDe('sold', '720001'), 'L8 une vente arrivée plus bas que la 1re page, sous des connues : lue (marge de 20)', lignesDe(p4));
+    dit(b.rangees('sold').length === 1222, `L8 1 222 rangées : ${b.rangees('sold').length}`);
+    // une finie connue qui change d'état (remboursée plus tard) dans la tête : relue
+    const rem = b.etat.sold[5]; rem.transaction_user_status = 'failed'; rem.status = 'Commande annulée';
+    await b.visite();
+    dit(b.etatDe('sold', rem.transaction_id) === 'failed', 'L8 une finie devenue annulée (dans les dernières) : nouvel état rangé');
   });
 
   console.log('\n7. Le drapeau pour les autres lecteurs (robotEtat)');
