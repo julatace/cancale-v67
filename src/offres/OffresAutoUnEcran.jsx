@@ -93,7 +93,9 @@ export default function OffresAutoUnEcran({ load, save, confirm, headers, useCom
     <div className="vrm-oas" data-offres-auto-un-ecran="">
       <p className="vrm-oas-phrase" style={{ margin: '0 0 8px', fontSize: 15, lineHeight: 1.45 }}>{tr('oas.phrase')}</p>
       <Pourquoi attrs={{ 'data-oas-pourquoi': '' }}>{tr('oas.pourquoi')}</Pourquoi>
-      {['vinted', 'leboncoin', 'vestiaire', 'ebay'].map((site) => (
+      {/* (12 déc., parametres-propres) Un site sans AUCUN compte relié ne montre plus d'interrupteur (il ne faisait rien) : son
+          groupe se tait. Pas su / en lecture : le groupe reste (la raison est dite sur sa ligne). */}
+      {['vinted', 'leboncoin', 'vestiaire', 'ebay'].filter((site) => { const ls = lignes.filter((l) => l.site === site); return !(ls.length && ls.every((l) => l.aucun)); }).map((site) => (
         <Groupe key={site} titre={tr(NOM_SITE[site])} attrs={{ 'data-oas-site': site }}>
           {lignes.filter((l) => l.site === site).map((l, i) => {
             const pret = typeof l.actif === 'boolean' && !l.aucun && !l.nonIdentifie && occupe !== l.cle;

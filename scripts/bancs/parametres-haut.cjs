@@ -6,7 +6,9 @@
 //      touchers : Aide, puis sa première rangée, qui ouvre SON panneau ;
 //   H3 (9 déc., maquette v4 25 : plus de rubriques) les huit catégories en UNE liste, dans l'ordre de la maquette — plateformes,
 //      extension, ventes, argent, notifications, apparence, sécurité et données, aide —, chacune UNE fois, aucune rubrique ;
-//   H4 dans « Mon compte › Connexion et sécurité », ce qui n'est pas encore proposé (Google, Discord, Apple) tient en UNE rangée « Bientôt ».
+//   H4 dans « Mon compte › Connexion et sécurité », ce qui n'est pas encore proposé (Google, Discord, Apple) NE SE MONTRE PAS (12 déc.,
+//      parametres-propres : la rangée « Bientôt » ne faisait rien) — la page est bien ouverte (e-mail, mot de passe), aucune rangée
+//      « Bientôt », aucune rangée « Connexions » quand aucun fournisseur n'est ouvert (tous fermés dans ce jeu).
 //  Les règles se jugent sur les data-* (jamais un libellé). VUES=tel-sombre,ordi   BANC_DIST=<dist d'avant> pour le rouge.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -45,17 +47,18 @@ const ATTENDU = ['plateformes', 'extension', 'ventes', 'argent', 'notifications'
       const carte = pg.locator('[data-categories-reglages] [data-categorie-ouvrir="compte"]:visible').first();
       const okCarte = await toucher(carte) && await pg.evaluate((t) => t ? document.querySelector('[data-parametres]').getAttribute('data-categorie-ouverte') === 'compte' : !!document.querySelector('[data-categorie-ecran="compte"]'), tel);
       J.dit(vue, 'H1 un toucher sur la carte ouvre « Mon compte »', okCarte);
-      // H4 : « Bientôt » une fois (les fournisseurs pas encore ouverts dans ce jeu : tous) — dans « Connexion et sécurité ».
+      // H4 : rien pour ce qui n'est pas proposé (les fournisseurs pas encore ouverts dans ce jeu : tous) — dans « Connexion et sécurité ».
       await toucher(pg.locator('[data-sous-ouvrir="connexion-securite"]:visible').first());
       const b = await pg.evaluate(() => {
         const vis = (e) => !!e && e.getClientRects().length > 0;
-        const indispo = [...document.querySelectorAll('[data-connexion-indispo]')].filter(vis);
-        const rangees = new Set(indispo.map((e) => e.closest('[data-connexion-compte]')).filter(Boolean));
-        return { fournisseurs: indispo.map((e) => e.getAttribute('data-connexion-indispo')), rangees: rangees.size };
+        const indispo = [...document.querySelectorAll('[data-connexion-indispo], [data-connexion-compte="bientot"]')].filter(vis);
+        const page = ['email', 'motdepasse'].filter((id) => vis([...document.querySelectorAll(`[data-reglage-id="${id}"]`)].find(vis))).length;
+        const google = [...document.querySelectorAll('[data-reglage-id="google"], [data-connexion-compte]')].filter(vis).length;
+        return { page, indispo: indispo.length, google };
       });
       if (tel) await pg.locator('[data-connexion-indispo]').first().scrollIntoViewIfNeeded().catch(() => {});
       await pg.screenshot({ path: path.join(SORTIE, `${vue}-compte.png`) }).catch(() => {});
-      J.dit(vue, `H4 « Bientôt » en UNE rangée (${b.fournisseurs.join(', ')})`, b.fournisseurs.length >= 2 && b.rangees === 1, JSON.stringify(b));
+      J.dit(vue, 'H4 Connexion et sécurité ouverte, et rien pour ce qui n’est pas proposé (ni « Bientôt », ni rangée Connexions)', b.page === 2 && b.indispo === 0 && b.google === 0, JSON.stringify(b));
       // H2 (geste) : « Tout va bien ? » ouvre son panneau.
       await racine();
       // Deux touchers : « Aide », puis sa PREMIÈRE rangée (« Tout va bien ? ») ⇒ son panneau.

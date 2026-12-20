@@ -258,8 +258,9 @@ import ecran_popupsApp from './fr/popupsApp.js';   // (7 déc.) lot fix-popups-a
 import ecran_annonceIncident from './fr/annonceIncident.js';   // (18 déc., idée 3) bandeau d'incident
 import ecran_relierSimple from './fr/relierSimple.js';   // (12 déc.) lot relier-simple
 import ecran_vestiaireAnnonces from './fr/vestiaireAnnonces.js';   // (15 déc., annonces-vc-parfait) Annonces Vestiaire, « Mettre en vente »
-import ecran_annulees from './fr/annulees.js';
 import ecran_lotAnnule from './fr/lotAnnule.js';   // (17 déc., lot-annule)   // (22 nov., annulées + validation Vestiaire)
+import ecran_parametresPropres from './fr/parametresPropres.js';   // (12 déc.) lot parametres-propres
+import ecran_annulees from './fr/annulees.js';   // (22 nov., annulées + validation Vestiaire)
 import ecran_relancesVentes from './fr/relancesVentes.js';   // (21 nov., ext. 5.425, relances)   // (19 nov., lot compte-bloque)
 import ecran_favorisSites from './fr/favorisSites.js';   // (15 nov., lot favoris-sites)
 import ecran_vestiaireMessages from './fr/vestiaireMessages.js';   // (21 nov., lot vestiaire-messages)
@@ -289,7 +290,8 @@ import ecran_ebay_europe from './fr/ebayEurope.js';   // (9 déc.) eBay : Europe
 import ecran_parrainage20 from './fr/parrainage.js';   // (25 nov.) le parrainage à 20 %
 import ecran_une_question from './fr/uneQuestion.js';   // (1er déc.) « Une question ? »
 import ecran_avis_clients from './fr/avisClients.js';   // (1er déc.) avis de vrais clients
-import ecran_formule_annuelle from './fr/formuleAnnuelle.js';   // (1er déc.) formule annuelle « 2 mois offerts »
+import ecran_formule_annuelle from './fr/formuleAnnuelle.js';
+import ecran_offres_2025 from './fr/offres2025.js';   // (19 déc.) offres 20 / 25   // (1er déc.) formule annuelle « 2 mois offerts »
 import ecran_ameliorations27 from './fr/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_alertesGroupees from './fr/alertesGroupees.js';   // (30 nov.) les alertes d'Aujourd'hui en une ligne
 import ecran_sites_soignes from './fr/sitesSoignes.js';   // (28 nov.) les pages des sites soignées
@@ -665,6 +667,8 @@ export default {
   "reglages.mdp.codeFormat": "Tape le code à 6 chiffres reçu par e-mail.",
   "reglages.mdp.codeFaux": "Code faux ou périmé. Redemande un code.",
   "reglages.mdp.codeDemande": "Un code reçu par e-mail est demandé. Touche « Recevoir le code ».",
+  "reglages.mdp.renvoyer": "Renvoyer le code",
+  "reglages.mdp.renvoyerDans": "Renvoyer dans {n} s",
   "auth.champ.prenom": "Prénom",
   "auth.champ.prenomPlaceholder": "Comment on t’appelle ?",
   "auth.confirmer.apres": " par code e-mail.",
@@ -973,9 +977,9 @@ export default {
   "reglages.regime.desc": "Ton statut fiscal : il fixe le taux de tes cotisations URSSAF.",
   "reglages.restaurer.desc": "Remettre VRM tel qu’il était dans une sauvegarde.",
   "reglages.restaurer.lib": "Restaurer une sauvegarde",
-  "reglages.sansCompte.bouton": "Aller à l'écran de connexion",
+  "reglages.sansCompte.bouton": "Aller à l’écran de connexion",
   "reglages.sansCompte.texte": "Accès temporaire : tes données sont là, mais rattachées à aucun compte.",
-  "reglages.sansCompte.titre": "Tu n'es pas connecté",
+  "reglages.sansCompte.titre": "Tu n’es pas connecté",
   "reglages.sauvegarde.aRefaire": " · à refaire",
   "reglages.sauvegarde.derniere": "Dernière sauvegarde : {quand}",
   "reglages.sauvegarde.jamais": "Jamais sauvegardé — touche « Sauvegarde complète »",
@@ -2857,6 +2861,7 @@ export default {
   ...ecran_une_question,
   ...ecran_avis_clients,
   ...ecran_formule_annuelle,
+  ...ecran_offres_2025,
   ...ecran_ameliorations27,
   ...ecran_alertesGroupees,
   ...ecran_sites_soignes,
@@ -2965,4 +2970,6 @@ export default {
   ...ecran_mes_sites,
   ...ecran_kops_messages,
   ...ecran_sans_bordures,
+  ...ecran_parametresPropres,
+  ...ecran_automatismes_clairs,
 };

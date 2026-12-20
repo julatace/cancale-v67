@@ -253,8 +253,9 @@ import ecran_popupsApp from './es/popupsApp.js';   // (7 déc.) lot fix-popups-a
 import ecran_annonceIncident from './es/annonceIncident.js';   // (18 déc., idée 3) bandeau d'incident
 import ecran_relierSimple from './es/relierSimple.js';   // (12 déc.) lot relier-simple
 import ecran_vestiaireAnnonces from './es/vestiaireAnnonces.js';   // (15 déc., annonces-vc-parfait) Annonces Vestiaire, « Mettre en vente »
-import ecran_annulees from './es/annulees.js';
 import ecran_lotAnnule from './es/lotAnnule.js';   // (17 déc., lot-annule)   // (22 nov., annulées + validation Vestiaire)
+import ecran_parametresPropres from './es/parametresPropres.js';   // (12 déc.) lot parametres-propres
+import ecran_annulees from './es/annulees.js';   // (22 nov., annulées + validation Vestiaire)
 import ecran_relancesVentes from './es/relancesVentes.js';   // (21 nov., ext. 5.425, relances)   // (19 nov., lot compte-bloque)
 import ecran_favorisSites from './es/favorisSites.js';   // (15 nov., lot favoris-sites)
 import ecran_vestiaireMessages from './es/vestiaireMessages.js';   // (21 nov., lot vestiaire-messages)
@@ -284,7 +285,8 @@ import ecran_ebay_europe from './es/ebayEurope.js';   // (9 déc.) eBay : Europe
 import ecran_parrainage20 from './es/parrainage.js';   // (25 nov.) le parrainage à 20 %
 import ecran_une_question from './es/uneQuestion.js';   // (1er déc.) « Une question ? »
 import ecran_avis_clients from './es/avisClients.js';   // (1er déc.) avis de vrais clients
-import ecran_formule_annuelle from './es/formuleAnnuelle.js';   // (1er déc.) formule annuelle « 2 mois offerts »
+import ecran_formule_annuelle from './es/formuleAnnuelle.js';
+import ecran_offres_2025 from './es/offres2025.js';   // (19 déc.) offres 20 / 25   // (1er déc.) formule annuelle « 2 mois offerts »
 import ecran_ameliorations27 from './es/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_alertesGroupees from './es/alertesGroupees.js';   // (30 nov.) les alertes d'Aujourd'hui en une ligne
 import ecran_sites_soignes from './es/sitesSoignes.js';   // (28 nov.) les pages des sites soignées
@@ -660,6 +662,8 @@ export default {
   "reglages.mdp.codeFormat": "Escribe el código de 6 cifras recibido por correo.",
   "reglages.mdp.codeFaux": "Código incorrecto o caducado. Pide otro.",
   "reglages.mdp.codeDemande": "Se necesita un código recibido por correo. Toca «Recibir el código».",
+  "reglages.mdp.renvoyer": "Reenviar el código",
+  "reglages.mdp.renvoyerDans": "Reenviar en {n} s",
   "auth.champ.prenom": "Nombre",
   "auth.champ.prenomPlaceholder": "¿Cómo te llamamos?",
   "auth.confirmer.apres": " con un código por e-mail.",
@@ -2852,6 +2856,7 @@ export default {
   ...ecran_une_question,
   ...ecran_avis_clients,
   ...ecran_formule_annuelle,
+  ...ecran_offres_2025,
   ...ecran_ameliorations27,
   ...ecran_alertesGroupees,
   ...ecran_sites_soignes,
@@ -2960,4 +2965,6 @@ export default {
   ...ecran_mes_sites,
   ...ecran_kops_messages,
   ...ecran_sans_bordures,
+  ...ecran_parametresPropres,
+  ...ecran_automatismes_clairs,
 };

@@ -3,6 +3,7 @@ import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
 import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
 import { MDP_MIN, raisonMotDePasse, CLE_RAISON } from '../auth/regleMotDePasse.js';
 import { PlateformesSetting } from '../App.jsx';
+import { useOrdinateur as useOrdiReglages, useSansSouris as useSansSourisReglages } from '../App.jsx';   // (12 déc., parametres-propres) barre du bas / clavier
 import { lazySur, versionChargee } from '../chargementSur.js';
 // (1er déc.) « Tout supprimer » un compte Vinted : la feuille et la règle chargées à la demande.
 const ToutSupprimerCompte = lazySur(() => import('../ToutSupprimerCompte.jsx'), { raison: 'fond' });
@@ -84,6 +85,9 @@ import { MesModeles } from '../ModelesDescription.jsx';
 import { CLE_PUBLIER_REGLAGES } from '../publier/reglagesPublier.js';   // (15 déc., publier-prepare-robot) Réglages → Mise en ligne
 import { useFaitsAgir } from '../agir/porte.js';
 const ReglagesPublier = lazySur(() => import('../publier/ReglagesPublier.jsx'));
+import { nomFormatImpression } from '../impression/nomFormat.js';   // (12 déc., lot parametres-propres) un seul nom par format
+import { formatRetenu } from '../impression/lotSimple.js';
+import { lireSitesPresents } from '../importSites.js';   // (12 déc., parametres-propres) « Mon historique » : seulement s'il y a un autre site
 import EtiquetageReglage from '../etiquetage/EtiquetageReglage.jsx';   // (19 nov., lot stock-etiquetage) la méthode d'étiquetage
 import { CLE_ETIQUETAGE, CLE_PREFIXE, CLE_QUI, CLES_METHODE, methodeDe } from '../etiquetage/methode.js';
 import { appareilSansExtension } from '../appareilExtension.js';   // (13 déc., constat 29)
@@ -100,9 +104,9 @@ import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement
 // (8 nov.) En tête (hors des morceaux recollés) : App.jsx importe déjà ces deux noms ; recollé
 // dans le texte de l'app (`_source-app.cjs`), l'import les déclarait deux fois.
 import { installerExtensionIci, boutiqueOrion } from '../navigateurExtension.js';
-// (9 nov.) Solo et Pro : les deux offres côte à côte, le compte qui vend.
-import { OffresSoloPro, ChoixFormule, annuelDe, ouvrirQuelCompte, choixDe, ouvrirCompteSup, supDe, texteSup, changerCompteSup } from '../abonnement/PlansSoloPro.jsx';
-import { PLATEFORMES_SOLO, NOMS_PLATEFORMES_SOLO } from '../../api/_lib/plan-regle.js';
+// (19 déc., offres 20/25) Solo et Pro : deux cartes ; Solo = une plateforme, choisie en un toucher.
+import { OffresSoloPro, ChoixFormule, annuelDe, choisirPlateforme, plateformeChoisie } from '../abonnement/PlansSoloPro.jsx';
+import { NOMS_PLATEFORMES_SOLO } from '../../api/_lib/plan-regle.js';
 import { PRIX_PRO_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
 import { periodeEssai } from '../accueilReste/essaiBilan.js';   // (15 déc.) la durée de CET essai (3 j, ou 7 pour un essai d'avant)
 import { publierAbonnement, suivreAbonnement } from '../abonnement/etatAbonnement.js';
@@ -690,13 +694,16 @@ const ImpressionBordereaux = ({ mode, reg, changer }) => {
 const APERCU_MAX = 24;
 const ImprimanteSetting = ({ nu = false }) => {
   const [mode, setMode] = React.useState(imprimanteChoisie);
+  // (12 déc., lot parametres-propres) Jamais choisi ⇒ aucune pastille enfoncée et « À choisir » : la feuille
+  // d'impression de Ventes demande alors (même règle, `formatRetenu`) ; choisi ici ou là-bas ⇒ plus jamais demandé.
+  const [choisi, setChoisi] = React.useState(() => formatRetenu(load('vrm_imprimante', null)) != null);
   const touche = React.useRef(false);
-  React.useEffect(() => onCloudReady(() => { if (!touche.current) setMode(imprimanteChoisie()); }), []);
+  React.useEffect(() => onCloudReady(() => { if (!touche.current) { setMode(imprimanteChoisie()); setChoisi(formatRetenu(load('vrm_imprimante', null)) != null); } }), []);
   const [erreurMode,setErreurMode]=React.useState('');
   const choisir = (v) => {
     const m=imprMode(v);touche.current=true;
     if(!ecrireCopieLocale('vrm_imprimante',m)){setErreurMode('Le format n’a pas pu être appliqué sur cet appareil. Réessaie après avoir libéré du stockage.');return;}
-    setErreurMode('');setMode(m);save('vrm_imprimante',m);
+    setErreurMode('');setMode(m);setChoisi(true);save('vrm_imprimante',m);
   };
   // (11 nov., lot thermique) Le papier thermique, la marge, l'encre, le tampon, la fiche :
   // `vrm_impression`, synchronisé ; lu au moment d'imprimer (`reglageImpressionChoisi`).
@@ -756,9 +763,9 @@ const ImprimanteSetting = ({ nu = false }) => {
   return (
     <div data-imprimante-reglage={mode} style={nu ? {} : {padding:'13px 16px',borderRadius:12,border:`1px solid ${C.border}`,background:C.card,marginBottom:8}}>
       {!nu && <div style={{fontSize:13,fontWeight:600,color:C.text}}>{tr('rg17.imp2.titre')}</div>}
-      <Segmente forme="pilules" label={tr('v4v.imprimante')} plein value={mode} onChange={choisir} style={{marginTop:nu?0:10}}
-        options={IMPR_MODES.map((v) => ({ v, l: v === 'thermique' ? tr('reglages.imprimante.thermique', { papier: nomPapier(papier) }) : v === 'planche4' ? tr('cp.planche.choix') : tr('reglages.imprimante.normale'), data: { 'data-imprimante-choix': v } }))}/>
-      <div className="vrm-setting-applique" role="status" style={{color:erreurMode?C.warn:C.text}}>{erreurMode||(mode==='planche4'?tr('cp.planche.applique'):tr('rg17.imp2.applique', { f: mode==='thermique' ? tr('rg17.imp2.etiquettes', { p: nomPapier(papier) }) : tr('rg17.imp2.a4') }))}</div>
+      <Segmente forme="pilules" label={tr('v4v.imprimante')} plein value={choisi ? mode : null} onChange={choisir} style={{marginTop:nu?0:10}}
+        options={IMPR_MODES.map((v) => ({ v, l: nomFormatImpression(v, reg), data: { 'data-imprimante-choix': v } }))}/>
+      <div className="vrm-setting-applique" role="status" data-imprimante-choisi={choisi ? '1' : '0'} style={{color:erreurMode?C.warn:C.text}}>{erreurMode||(!choisi?tr('pp.impr.aChoisir'):mode==='planche4'?tr('cp.planche.applique'):tr('rg17.imp2.applique', { f: mode==='thermique' ? tr('rg17.imp2.etiquettes', { p: nomPapier(papier) }) : tr('rg17.imp2.a4') }))}</div>
       <GuideReglage titre={tr('td.t.avantDImprimer')} etapes={[
         [tr('rg17.imp2.g1'), tr('rg17.imp2.g1d')],
         [tr('rg17.imp2.g2'), tr('rg17.imp2.g2d')],
@@ -772,7 +779,7 @@ const ImprimanteSetting = ({ nu = false }) => {
           : <>A4, <b style={{color:C.text}}>une feuille par bordereau</b>, ton N° dans un blanc du PDF. <Pourquoi label={tr('td.rectoVerso')}>Le document n’est pas réduit. Si ton imprimante sort du recto-verso, décoche-le dans sa fenêtre d’impression : le PDF le demande, le pilote peut passer outre.</Pourquoi></>}
       </div>
       <ImpressionBordereaux mode={mode} reg={reg} changer={changerReg}/>
-      <TamponsBordereaux/>
+      <TamponsBordereaux mode={mode} papier={papier}/>
       <div style={{marginTop:14,paddingTop:12,borderTop:`1px solid ${C.border}`}}>
         <div style={{fontSize:13,fontWeight:600,color:C.text}}>Tes types de bordereaux</div>
         {ap&&ap.etat!=='charge'&&<button type="button" onClick={charger} style={{marginTop:8,minHeight:44,border:`1px solid ${C.border}`,borderRadius:12,background:'transparent',color:C.text,padding:'8px 12px',font:'inherit',cursor:'pointer'}}>Actualiser les aperçus</button>}
@@ -2425,6 +2432,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // 22 oct. : un changement d'adresse redemandé trop tôt (« after N seconds »)
     // grise « Enregistrer » le temps qui reste, et la phrase le dit en français.
     const resteEmail = useSecondesRestantes((acct && acct.finAttente) || 0);
+    // (19 déc., reauth-renvoyer) « Renvoyer le code » reste grisé 60 s après chaque envoi (ou le temps imposé par Supabase).
+    const resteCode = useSecondesRestantes((acct && acct.finCode) || 0);
     if (!acct) return null;
     const M = acct.mode;
     const titre = M==='email' ? 'Changer mon e-mail' : M==='pw' ? 'Changer mon mot de passe' : 'Se déconnecter';
@@ -2442,7 +2451,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         if (!acct.codeEnvoye) {
           const d = await authReauthDemander();
           if (!d.ok) { setAcct(a=>({...a,busy:false,err:d.error})); return; }
-          setAcct(a=>({...a,busy:false,err:'',codeEnvoye:true,code:''}));
+          setAcct(a=>({...a,busy:false,err:'',codeEnvoye:true,code:'',finCode:Date.now()+60000}));
           return;
         }
         const code = String(acct.code || '').replace(/\s+/g, '');
@@ -2492,6 +2501,13 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
                 onChange={e=>setAcct(a=>({...a,code:e.target.value.replace(/[^0-9]/g,''),err:''}))}
                 onKeyDown={e=>{ if(e.key==='Enter') valider(); }} className="vrm-fs-champ"
                 style={{width:'100%',boxSizing:'border-box',marginTop:8,padding:'13px 14px',fontSize:acct.code?20:17,lineHeight:'24px',letterSpacing:acct.code?4:'normal',minHeight:44,color:C.text,fontFamily:'inherit'}}/>
+              {/* (19 déc., reauth-renvoyer) Un NOUVEAU code seulement sur SON toucher : jamais renvoyé tout seul (code faux compris). */}
+              <Bouton variante="discret" data-reauth-renvoyer={resteCode>0?resteCode:''} disabled={!!acct.busy||resteCode>0}
+                onClick={async()=>{ if (resteCode>0) return; setAcct(a=>({...a,busy:true,err:''})); const d=await authReauthDemander();
+                  setAcct(a=>a&&({...a,busy:false,err:d.ok?'':d.error,code:d.ok?'':a.code,finCode:d.ok?Date.now()+60000:(d.attente?Date.now()+d.attente*1000:a.finCode)})); }}
+                style={{marginTop:4,alignSelf:'flex-start',fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>
+                {resteCode>0 ? tr('reglages.mdp.renvoyerDans', { n: resteCode }) : tr('reglages.mdp.renvoyer')}
+              </Bouton>
             </div>
           )}
           {/* (16 déc.) Texte, pas une colonne de chiffres : sans le « tnum » de toute l'app, qui élargit le trait d'union (« e - mail »). */}
@@ -2540,6 +2556,13 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   //    monté ne lirait rien et ce bloc se tairait. Aucune règle de lecture ni
   //    d'écriture ne change : c'est le même composant, rangé ailleurs.
   const etroit = useEtroitReglages();
+  // (12 déc., parametres-propres) « Mon historique » n'avait qu'une phrase (« Vinted : automatique ») tant qu'aucun
+  // autre site n'est relié. Lecture scalaire (ids seulement) ; pas su (null) ⇒ la rangée reste, jamais cachée sur un doute.
+  const [autresSitesHisto, setAutresSitesHisto] = React.useState(undefined);
+  React.useEffect(() => { let mort = false; lireSitesPresents(lireTout).then((r) => { if (!mort) setAutresSitesHisto(r); }, () => { if (!mort) setAutresSitesHisto(null); }); return () => { mort = true; }; }, []);
+  const historiqueUtile = !(autresSitesHisto && !autresSitesHisto.leboncoin && !autresSitesHisto.vestiaire && !(autresSitesHisto.ebay || []).length);
+  const ordiR = useOrdiReglages();          // (12 déc., parametres-propres) pas de barre du bas à l'ordinateur : pas d'« Onglets de la barre »
+  const sansSourisR = useSansSourisReglages(); // ni de « Raccourcis clavier » sur un écran sans souris (téléphone)
   const streamOn = useStream();
   const presentationOn = usePresentation();
   const rangementOnglets = useRangement();   // (14 déc.) Ranger les onglets par site · Tout ensemble
@@ -2608,7 +2631,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   //    recalculées (§11). Relues à chaque rendu (fermer un sous-écran en est un).
   const valNumeros = (() => { const p = prefixeNumeros(); return p ? tr('rg17.num.serie', { p }) : tr('rg17.num.chiffres'); })();
   const lireMethodeBrute = () => ({ numeroEcrit: load(CLE_QUI, null), prefixe: load(CLE_PREFIXE, ''), etiquetage: load(CLE_ETIQUETAGE, null) });
-  const valEtiquetage = (() => { const m = methodeDe(lireMethodeBrute()); if (!m.qui) return tr('etq.val.aChoisir'); return tr(m.qui === 'moi' ? 'etq.resume.moi' : m.serie === 'lettre' ? 'etq.resume.lettre' : 'etq.resume.chiffres', { l: m.lettre }); })();
+  const valEtiquetage = (() => { const m = methodeDe(lireMethodeBrute()); return tr(m.qui === 'moi' ? 'etq.resume.moi' : m.serie === 'lettre' ? 'etq.resume.lettre' : 'etq.resume.chiffres', { l: m.lettre }); })();
   // Les écritures de la méthode : la lettre passe par la copie locale (lue tout de suite par les champs N°, comme
   // NumerosSetting) ; chaque clé prévient ceux qui l'écoutent. Une clé hors CLES_METHODE n'est JAMAIS écrite.
   const ecrireMethode = (ecritures) => Promise.all((ecritures || []).filter((w) => CLES_METHODE.includes(w.cle)).map((w) => new Promise((res) => {
@@ -2667,7 +2690,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       </button>
     );
   };
-  const contenuPanneau = (it, avecTete) => it.nu
+  // (16 déc., parametres-propres) `groupes` : le panneau EST déjà des groupes (Groupe/Rangee) ⇒ posés sur la page, comme
+  // Aide — jamais une carte autour (carte dans la carte, double marge, rangées rétrécies).
+  const contenuPanneau = (it, avecTete) => it.groupes
+    ? <div className="vrm-set-groupes" data-panneau-groupes="">{it.el}</div>
+    : it.nu
     ? (<div className="vrm-set-carte" style={{background:C.card,border:`1px solid ${C.border}`}}>
         {avecTete && <div className="vrm-set-carte-tete"><IconeReglage name={it.ic}/><b style={{color:C.text}}>{it.lib}</b></div>}
         {it.el}
@@ -2774,7 +2801,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'liens', type:'nav', ic:'link', lib:tr('v4.pm.l.mes-comptes'), desc:tr('reglages.liens.desc'), onClick:()=>setTab('vintedaccounts') },   // (1er déc., brancher-vrm) « Comptes liés » fondu dans « Mes comptes » ; (12 déc., une-verite) `adist.titre` = « À distance » : la rangée prend le nom de « Mes comptes »
       { id:'connexions', type:'panneau', ic:'pulse', lib:tr('reglages.connexions.lib'), desc:tr('reglages.connexions.desc'), titreInterne:true, el:<ConnexionsSetting key={AUTH.user?.id||'sans-session'} comptes={comptes||[]} onComptes={()=>setTab('vintedaccounts')} onPlateforme={versPlateforme}/> },
       // (11 nov., lot import-depart) Tout l'historique Vinted (ventes, achats), lu par l'extension ; « Tout récupérer » pour le compte de l'onglet.
-      { id:'historique', type:'panneau', ic:'box', lib:tr('reglages.historique.lib'), desc:tr('reglages.historique.desc'), data:{ 'data-reglage-historique':'' }, el:<><HistoriqueVinted comptes={comptes||[]} variante="reglages"/><HistoriqueSites/></> },
+      historiqueUtile && { id:'historique', type:'panneau', ic:'box', lib:tr('reglages.historique.lib'), desc:tr('reglages.historique.desc'), data:{ 'data-reglage-historique':'' }, el:<><HistoriqueVinted comptes={comptes||[]} variante="reglages"/><HistoriqueSites/></> },
       // (10 nov., lot O) Tous ses comptes en vacances puis rouverts, compte par compte, sur SON clic (src/ModeVacances.jsx).
       // (11 nov., lot securite-vinted) Julien : « faire comme Vintex, pour ne pas se faire bannir » — une phrase par compte, ses réglages, « Tout arrêter » (src/SecuriteComptes.jsx).
       { id:'securite-comptes', type:'panneau', ic:'sleep', lib:tr('reglages.securite.lib'), desc:tr('reglages.securite.desc'), data:{ 'data-reglage-securite-comptes':'' }, el:<SecuriteComptes comptes={comptes||[]}/> },
@@ -2840,7 +2867,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     MULTI_USER && { id:'stock', titre:tr('reglages.groupe.stock'), items:[
       // (19 nov., lot stock-etiquetage) « Méthode d'étiquetage » : qui numérote, la forme des PROCHAINS N°, l'étiquette.
       // Les seules clés écrites : CLES_METHODE (src/etiquetage/methode.js) — aucun numéro, aucun pool.
-      { id:'etiquetage', type:'panneau', nu:true, ic:'cintre', lib:tr('etq.lib'), desc:tr('etq.desc'), val:valEtiquetage, data:{ 'data-reglage-etiquetage':'' },
+      { id:'etiquetage', type:'panneau', groupes:true, ic:'cintre', lib:tr('etq.lib'), desc:tr('etq.desc'), val:valEtiquetage, data:{ 'data-reglage-etiquetage':'' },
         el:<EtiquetageReglage lire={lireMethodeBrute} archive={archiveNumeros()} ecrire={ecrireMethode} onNumeros={()=>{ DEMANDE_REGLAGE_SOUS.id='numeros'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }}/> },
       { id:'numeros', type:'panneau', nu:true, ic:'tag', lib:tr('reglages.numeros.lib'), desc:tr('reglages.numeros.desc.articles'), val:valNumeros, el:<NumerosSetting nu onStock={()=>setTab('garage')} onAnnonces={()=>setTab('cat_annonces')}/> },
       // (16 nov., lot partage-aidant) Un lien en lecture seule pour un aidant sans compte : où est chaque N°, jamais un prix.
@@ -2862,7 +2889,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'modeles', type:'panneau', nu:true, ic:'gabarit', lib:tr('reglages.modeles.lib'), desc:tr('reglages.modeles.desc'), val:String(lireModelesRanges().length || ''), data:{ 'data-reglage-modeles':'' }, el:<ModelesSetting/> },
     ]},
     { id:'impression', titre:tr('reglages.groupe.impression'), items:[
-      { id:'imprimante', type:'panneau', nu:true, ic:'printer', lib:tr('reglages.imprimante.lib'), desc:tr('reglages.imprimante.desc'), val: imprimanteChoisie() === 'thermique' ? tr('reglages.imprimante.thermique', { papier: nomPapier(papierThermique(reglageImpression(load(CLE_IMPRESSION, null)))) }) : tr('reglages.imprimante.normale'), el:<ImprimanteSetting nu/> },
+      { id:'imprimante', type:'panneau', nu:true, ic:'printer', lib:tr('reglages.imprimante.lib'), desc:tr('reglages.imprimante.desc'), val: formatRetenu(load('vrm_imprimante', null)) == null ? tr('etq.val.aChoisir') : nomFormatImpression(imprimanteChoisie(), reglageImpression(load(CLE_IMPRESSION, null))), el:<ImprimanteSetting nu/> },
     ]},
     { id:'compta', titre:tr('reglages.groupe.compta'), items:[
       // (1er nov.) À droite, le statut CHOISI (lu dans `vinted_regime`, jamais deviné) :
@@ -2889,7 +2916,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // Ma journée (et de chaque carte qui la montre) lit CE réglage (`vrm_objectif_mois`, synchronisé).
       // (11 nov., lot journee-perso) Ma journée : montrer, cacher, ranger ses cartes (src/journeePerso.js) — synchronisé.
       // (9 déc., onglets-au-choix) Les onglets de la barre du bas (téléphone) et l'ordre de la colonne (ordinateur) : la feuille « Modifier ».
-      { id:'onglets-barre', type:'action', ic:'ongletsBas', lib:tr('onglets.reglage.lib'), desc:tr('onglets.reglage.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:onglets-modifier')); } catch (_) {} }, data:{ 'data-onglets-modifier-ouvrir':'reglages' } },
+      !ordiR && { id:'onglets-barre', type:'action', ic:'ongletsBas', lib:tr('onglets.reglage.lib'), desc:tr('onglets.reglage.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:onglets-modifier')); } catch (_) {} }, data:{ 'data-onglets-modifier-ouvrir':'reglages' } },
       { id:'ma-journee', type:'panneau', nu:false,   /* (15 déc., zéro défaut) ses listes sont déjà des cartes : sans carte autour, le nom tient sur une ligne */ ic:'soleilLevant', lib:tr('reglages.ma-journee.lib'), desc:tr('reglages.ma-journee.desc'), data:{ 'data-reglage-journee-perso':'' }, el:<JourneePersoSetting/> },
       // (17 déc., accueil-perso) L'ordre des sites d'Aujourd'hui : automatique (là où il vend le plus, 90 jours) ou à la main (src/accueilSites.js).
       { id:'ordre-sites', type:'panneau', nu:false, ic:'plateformes', lib:tr('ordreSites.lib'), desc:tr('ordreSites.desc'), val: ordreSitesR.source === 'choix' ? tr('ordreSites.main') : tr('ordreSites.auto'), data:{ 'data-reglage-ordre-sites': ordreSitesR.source === 'choix' ? 'main' : 'auto' }, el:<OrdreSitesSetting/> },
@@ -2922,7 +2949,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (10 nov., lot AH) Deux raccourcis iPhone par liens profonds (src/raccourcisSiri.js) : une PWA ne déclare pas d'intention Siri.
       { id:'raccourcis-siri', type:'panneau', nu:true, ic:'mic', lib:tr('reglages.raccourcis-siri.lib'), desc:tr('reglages.raccourcis-siri.desc'), data:{ 'data-reglage-raccourcis':'' }, el:<RaccourcisSiri toast={toast}/> },
       // (10 nov., lot P) Les raccourcis clavier (src/raccourcisClavier.js) : la même feuille que « ? ».
-      { id:'raccourcis-clavier', type:'action', ic:'clavier', lib:tr('reglages.raccourcis-clavier.lib'), desc:tr('reglages.raccourcis-clavier.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:raccourcis-clavier')); } catch (_) {} }, data:{ 'data-reglage-raccourcis-clavier':'' } },
+      !(sansSourisR && etroit) && { id:'raccourcis-clavier', type:'action', ic:'clavier', lib:tr('reglages.raccourcis-clavier.lib'), desc:tr('reglages.raccourcis-clavier.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:raccourcis-clavier')); } catch (_) {} }, data:{ 'data-reglage-raccourcis-clavier':'' } },
     ]},
     { id:'sauvegarde', avance:true, titre:tr('reglages.groupe.sauvegarde'), items:[
       { id:'securite', type:'panneau', ic:'shield', lib:tr('parametres.securiteDonnees.lib'), desc:tr('parametres.securiteDonnees.desc'), data:{ 'data-reglage-securite-donnees':'' }, el:<SecuriteSetting/> },
@@ -2958,14 +2985,14 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'visite', type:'action', ic:'play', lib:tr('reglages.visite.lib'), desc:tr('reglages.visite.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:visite')); } catch (_) {} }, data:{ 'data-reglage-visite':'' } },
       // (14 nov., accueil, le reste) La visite des écrans, les mots expliqués, le conseil du jour (par compte),
       // et — au propriétaire seul — le lien de l'appel de bienvenue des comptes Pro (src/accueilReste/).
-      { id:'aides-accueil', type:'panneau', nu:true, ic:'spark', lib:tr('reglages.aidesAccueil.lib'), desc:tr('reglages.aidesAccueil.desc'), data:{ 'data-reglage-aides-accueil':'' }, el:<ReglagesAidesAccueil proprietaire={proprioInst === true}/> },
+      { id:'aides-accueil', type:'panneau', nu:true, ic:'spark', lib:tr('pp.aidesAccueil.lib'), desc:tr('reglages.aidesAccueil.desc'), data:{ 'data-reglage-aides-accueil':'' }, el:<ReglagesAidesAccueil proprietaire={proprioInst === true}/> },
       // (14 nov., accueil des nouveaux) Rejouer le bilan en une minute et le premier colis accompagné.
       { id:'bilan-minute', type:'action', ic:'revoir', lib:tr('nouveaux.reglage.bilan.lib'), desc:tr('nouveaux.reglage.bilan.desc'), onClick:()=>{ try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=journee' })); setTimeout(() => window.dispatchEvent(new Event('vrm:bilan-minute')), 50); } catch (_) {} }, data:{ 'data-reglage-bilan':'' } },
       { id:'premier-colis', type:'action', ic:'nav', lib:tr('nouveaux.reglage.colis.lib'), desc:tr('nouveaux.reglage.colis.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:premier-colis')); } catch (_) {} }, data:{ 'data-reglage-premier-colis':'' } },
       // (6 nov.) L'accompagnement : une bulle sur le bon bouton, deux par jour au plus (src/accompagnement.js).
       // « Pas su » (ligne pas lue) : l'interrupteur ne ment pas, la phrase le dit.
       { id:'conseils', type:'switch', ic:'ampoule', lib:tr('reglages.conseils.lib'), desc: conseilsOn === null ? tr('reglages.conseils.pasSu') : tr('reglages.conseils.desc'), on:conseilsOn === true,
-        onClick:()=>{ if (conseilsOn === null) { try { window.dispatchEvent(new Event('vrm:accompagnement')); } catch (_) {} return; } if (conseilsOn === undefined) return; basculerConseils().then((r)=>{ if(r.etat==='ko') toast(tr('commun.pasPuEnregistrer')); }); },
+        onClick:()=>{ if (conseilsOn === null) { try { window.dispatchEvent(new Event('vrm:accompagnement')); } catch (_) {} return; } if (conseilsOn === undefined) return; const allumer = conseilsOn === false; basculerConseils().then((r)=>{ if(r.etat==='ko') { toast(tr('commun.pasPuEnregistrer')); return; } /* (12 déc., parametres-propres) rallumer = « Revoir les conseils » (sa rangée à part est retirée) */ if (allumer) revoirLesConseils().catch(()=>{}); }); },
         data:{ 'data-reglage-conseils': conseilsOn === true ? 'on' : conseilsOn === false ? 'off' : 'pas-su' } },
       { id:'conseils-revoir', type:'action', ic:'sync', lib:tr('reglages.conseils-revoir.lib'), desc:tr('reglages.conseils-revoir.desc'), onClick:()=>{ revoirLesConseils().then((r)=>toast(r.etat==='ok' ? tr('reglages.conseils.reviendront') : tr('commun.pasPuEnregistrer'))); }, data:{ 'data-reglage-conseils-revoir':'' } },
       // (18 déc.) La mesure d'usage : les écrans et boutons touchés, jamais un contenu (src/usage/regle.js) ; coupée ⇒ rien ne part.
@@ -3049,7 +3076,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // (17 oct.) L'abonnement a SON onglet (« Abonnement ») ; ici, un renvoi.
     AUTH.user && { id:'abonnement', titre:tr('reglages.groupe.abonnement-lien'), items:[
       { id:'abonnement', type:'panneau', nu:true, paresseux:true, ic:'wallet', lib:tr('reglages.abonnement-ouvrir.lib'), desc:tr('reglages.abonnement-ouvrir.desc'), data:{ 'data-reglage-abonnement':'', 'data-vue':'abonnement' },
-        el:<div key="abonnement" data-onglet-abonnement=""><MonAbonnement/>{proprioInst === true ? <><Partenaires enTete={enTeteSession} toast={toast}/><ParrainsAVerser/></> : null}<CarteParrainageApp onNav={setTab}/></div> },
+        el:<div key="abonnement" data-onglet-abonnement=""><MonAbonnement/>{proprioInst === true ? <><Partenaires enTete={enTeteSession} toast={toast}/><ParrainsAVerser/></> : null}{/* (12 déc., parametres-propres) plus de carte Parrainage DANS l'abonnement : sa rangée de Mon compte suffit */}</div> },
     ]},
     AUTH.user && { id:'boutique', titre:tr('reglages.groupe.boutique'), items:[
       // (30 oct.) « Abonnement et factures » retiré : l'onglet « Abonnement » du haut fait la même chose.
@@ -3071,10 +3098,12 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (14 nov., Julien : « il y a 2 “ce que VRM a fait” ») Le JOURNAL quitte « Connexion » : il vit ici, à côté
       // de la confidentialité, avec un libellé qui ne se confond plus avec elle (« Journal : … » / « Confidentialité : … »).
       AUTH.user && { id:'journal-vrm', type:'panneau', ic:'journal', lib:tr('reglages.journal-vrm.lib'), el:<JournalVrm/> },
-      AUTH.user && { id:'mesure-demarrage', type:'switch', ic:'chrono', lib:tr('satisf.mesure.lib'), desc:tr('satisf.mesure.desc'), on:!mesureCoupee, onClick:basculerMesure, data:{ 'data-reglage-mesure-demarrage': mesureCoupee ? 'off' : 'on' } },
       // (8 nov., confiance) Ce que VRM lit, garde et fait — chaque phrase tenue par le code (src/tesDonnees.js).
       { id:'tes-donnees', type:'panneau', ic:'confidentiel', lib:tr('reglages.tes-donnees.lib'), desc:tr('reglages.tes-donnees.desc'), data:{ 'data-reglage-tes-donnees':'' },
-        el:<TesDonnees cloisonne={!!CLOISONNE} onExporter={exporterMesDonnees} onJournal={AUTH.user ? ()=>ouvrirSous('journal-vrm') : undefined} onFermer={AUTH.user ? ()=>ouvrirSous('fermer') : undefined}/> },
+        el:<><TesDonnees cloisonne={!!CLOISONNE} onExporter={exporterMesDonnees} onJournal={AUTH.user ? ()=>ouvrirSous('journal-vrm') : undefined} onFermer={AUTH.user ? ()=>ouvrirSous('fermer') : undefined}/>
+          {/* (12 déc., parametres-propres) « Mesure du démarrage » n'est plus une rangée seule de la liste (elle n'y disait rien) : c'est le
+              choix de confidentialité qu'il est, DANS « Tes données ». Même clé, même interrupteur, même `data-*`. */}
+          {AUTH.user ? <div className="vrm-set-liste" style={{background:C.card,border:`1px solid ${C.border}`,marginTop:12}}>{ligne({ id:'mesure-demarrage', type:'switch', ic:'chrono', lib:tr('satisf.mesure.lib'), on:!mesureCoupee, onClick:basculerMesure, data:{ 'data-reglage-mesure-demarrage': mesureCoupee ? 'off' : 'on' } })}</div> : null}</> },
       { id:'conditions', type:'panneau', nu:true, ic:'balance', lib:tr('reglages.conditions.lib'), el:donnees },
     ]},
     // (9 nov., RGPD) « Supprimer mon compte » : TOUT EN BAS de Mon compte, seul, discret
@@ -3397,6 +3426,26 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   React.useLayoutEffect(() => { try { window.__vrmPageReglages = pageReglages || ''; window.__vrmTitreReglages = titrePageReglages || ''; window.__vrmNiveauReglages = niveauReglages; window.dispatchEvent(new Event('vrm:page-reglages')); } catch (_) {} }, [pageReglages, titrePageReglages, niveauReglages]);
   React.useEffect(() => () => { try { window.__vrmPageReglages = ''; window.__vrmTitreReglages = ''; window.__vrmNiveauReglages = ''; window.dispatchEvent(new Event('vrm:page-reglages')); } catch (_) {} }, []);
 
+  // (12 déc., parametres-propres) LE SOMMAIRE DE L'ORDINATEUR, une fonction : il reste à gauche quand un réglage est OUVERT (avant,
+  // Imprimante, Tout va bien, Abonnement… quittaient les deux volets pour une page seule). Toucher une catégorie referme le réglage.
+  const sommaireBureau = () => (
+    <nav className="vrm-pm-sommaire" aria-label={tr('ecran.settings')}>
+      {(() => {
+        const liste = designV2 ? catsV2 : categories;
+        const actifId = ouvert && catDuPanneau ? (designV2 ? idV2(catDuPanneau) : catDuPanneau) : null;
+        const opts = (c) => ({ actif: actifId ? actifId === c.id : designV2 ? idV2(catActive || cat || 'compte') === c.id : catActive === c.id, surClic: () => { if (ouvert) setSous(null); setCatActive(c.id); setTimeout(() => { try { const el = document.getElementById(`parametres-${c.id}`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 0); } });
+        return <div className="vrm-pm-sommaire-groupes" data-categories-reglages="" data-onglets-reglages="">
+          {liste.filter((c) => c.id === 'compte').map((c) => <div key="moi" className="vrm-set-liste" data-pm-moi="">{ligneMoi(c, opts(c))}</div>)}
+          <div className="vrm-set-liste" data-pm-liste="v4">{ordreV4(liste).map((c) => ligneCategorie(c, opts(c)))}</div>
+        </div>;
+      })()}
+    </nav>
+  );
+  const bureauPanneau = !!ouvert && !etroit;
+  const panneauxRendus = panneaux.map(it=>(it.paresseux && (!ouvert || ouvert.id!==it.id)) ? null : <div key={it.id} hidden={!(ouvert && ouvert.id===it.id) && !(it.id === 'push' && pushDansPage)} data-sous-ecran={it.id} data-pm4-dans-page={it.id === 'push' && pushDansPage ? '' : undefined} className={it.titreInterne?'vrm-set-sans-titre':undefined}>
+        {contenuPanneau(it,false)}
+        {APRES_PANNEAU_V4[it.id] ? groupesV4([{ id: `v4-apres-${it.id}`, titreCle: null, items: APRES_PANNEAU_V4[it.id].map((id) => itemsV4.get(id)).filter(Boolean) }].filter((g) => g.items.length)) : null}
+      </div>);
   return (
     <div ref={racine} className="vrm-set vrm-pm" data-espace="autres" data-reglages-disposition={etroit ? 'telephone' : 'ordinateur'} data-pm4-push-dans-page={pushDansPage ? '' : undefined} data-sous-ecran-ouvert={ouvert ? ouvert.id : ''}
       data-parametres="" data-categorie-ouverte={catOuverte ? catOuverte.id : ''} data-recherche-active={q ? '1' : ''}
@@ -3422,7 +3471,20 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
           un lien (Menu → « Langue », un conseil, la cloche), elle n'a pas d'entrée — le retour ramène d'où l'on vient (il fallait
           trois retours pour revenir au Menu : panneau, catégorie, Paramètres). Banc reglages-lien-retour. */}
       {etroit && !q && (ouvert || catOuverte) && (pousse.cat || pousse.sous) ? <FermeAuRetour fermer={() => { if (ouvert) fermerSous(); else fermerCategorie(); }}/> : null}
-      {ouvert ? (
+      {bureauPanneau ? (
+        // (12 déc., parametres-propres) ORDINATEUR, un réglage ouvert : les DEUX volets restent (le sommaire à gauche, le réglage à droite).
+        <div className="vrm-pm-bureau" data-pm-bureau-panneau={ouvert.id}>
+          {sommaireBureau()}
+          <div className="vrm-pm-contenu">
+            <div className="vrm-set-nav ux-pm-barre" data-ux-pm-barre="">
+              <BoutonNatif variante="texte" className="vrm-set-retour ux-pm-retour" icone={<GlypheNatif nom="chevron" taille={22} className="n-barre-retour-fleche"/>} onClick={fermerSous} attrs={{ 'data-sous-retour': '', 'aria-label': tr('natif.retourVers', { ecran: titreRetour }) }}>{titreRetour}</BoutonNatif>
+              <StatutSauvegardeReglages/>
+            </div>
+            <h2 className="vrm-set-h1 vrm-set-sous-h ux-pm-titre" data-ux-pm-titre="">{ouvert.lib}</h2>
+            {panneauxRendus}
+          </div>
+        </div>
+      ) : ouvert ? (
         // ── LE PANNEAU D'UN RÉGLAGE : « ‹ sa catégorie » (téléphone) ou « ‹ Paramètres » ──
         // (21 nov., ux-reglages, audit design n° 34) UN retour : « ‹ Paramètres » (ou « ‹ sa catégorie ») en texte accent,
         // comme une page poussée native (`n-barre-retour`), puis le grand titre — plus de rond gris ni de fil d'Ariane.
@@ -3493,26 +3555,14 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         ) : (
           // ── ORDINATEUR : le sommaire collant à gauche, toutes les catégories à droite ──
           <div className="vrm-pm-bureau">
-            <nav className="vrm-pm-sommaire" aria-label={tr('ecran.settings')}>
-              {(() => {
-                const liste = designV2 ? catsV2 : categories;
-                const opts = (c) => ({ actif: designV2 ? idV2(catActive || cat || 'compte') === c.id : catActive === c.id, surClic: () => { setCatActive(c.id); try { const el = document.getElementById(`parametres-${c.id}`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} } });
-                return <div className="vrm-pm-sommaire-groupes" data-categories-reglages="" data-onglets-reglages="">
-                  {liste.filter((c) => c.id === 'compte').map((c) => <div key="moi" className="vrm-set-liste" data-pm-moi="">{ligneMoi(c, opts(c))}</div>)}
-                  <div className="vrm-set-liste" data-pm-liste="v4">{ordreV4(liste).map((c) => ligneCategorie(c, opts(c)))}</div>
-                </div>;
-              })()}
-            </nav>
+            {sommaireBureau()}
             <div className="vrm-pm-contenu">{designV2
               ? (() => { const c = catsV2.find((x) => x.id === idV2(catActive || cat || 'compte')) || catsV2[0]; return c ? <div data-v2-pm-section={c.id}>{ecranCategorie(c, { avecTitre: true })}</div> : null; })()
               : categories.map((c) => ecranCategorie(c, { avecTitre: true }))}</div>
           </div>
         )}
       </>}
-      {panneaux.map(it=>(it.paresseux && (!ouvert || ouvert.id!==it.id)) ? null : <div key={it.id} hidden={!(ouvert && ouvert.id===it.id) && !(it.id === 'push' && pushDansPage)} data-sous-ecran={it.id} data-pm4-dans-page={it.id === 'push' && pushDansPage ? '' : undefined} className={it.titreInterne?'vrm-set-sans-titre':undefined}>
-        {contenuPanneau(it,false)}
-        {APRES_PANNEAU_V4[it.id] ? groupesV4([{ id: `v4-apres-${it.id}`, titreCle: null, items: APRES_PANNEAU_V4[it.id].map((id) => itemsV4.get(id)).filter(Boolean) }].filter((g) => g.items.length)) : null}
-      </div>)}
+      {bureauPanneau ? null : panneauxRendus}
     </div>
   );
 }
@@ -4372,6 +4422,9 @@ function MonAbonnement() {
   const [cases, setCases] = React.useState({ cgv: false, acces: false });
   // (1er déc., lot formule-annuelle) Mensuel / Annuel avant de payer (l'annuel n'existe que si le serveur l'a ouvert).
   const [formule, setFormule] = React.useState('mensuel');
+  // (19 déc., offres 20/25) Avant de payer : l'offre (Solo / Pro) et la plateforme de Solo, choisies par LUI (jamais devinées).
+  const [offreChoisie, setOffreChoisie] = React.useState('solo');
+  const [plateforme, setPlateforme] = React.useState('');
   const cgv = casesCgvCochees(cases);
   const [e, setE] = React.useState(undefined);
   const [fx, setFx] = React.useState(undefined);
@@ -4395,19 +4448,20 @@ function MonAbonnement() {
   }, []);
   const agir = async (mode) => {
     if (mode === 'checkout' && !cgv) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de payer."); return; }
+    const offre = e && e.offres && e.offres.pro && e.offres.pro.ouvert ? offreChoisie : 'solo';
+    if (mode === 'checkout' && offre === 'solo' && !plateforme) { setMsg(tr('plans20.avantPayer')); return; }
     setOccupe(mode); setMsg('');
     // (1er déc.) « formule » : la page de gestion de Stripe ouverte sur le changement d'offre (Mensuel ⇄ Annuel).
-    const annuel = mode === 'checkout' && formule === 'annuel' && !!annuelDe(e, 'solo');
+    const annuel = mode === 'checkout' && formule === 'annuel' && !!annuelDe(e, offre);
     const m = mode === 'formule' ? await ouvrirStripe('portail', { flux: 'formule' })
-      : await ouvrirStripe(mode, mode === 'checkout' ? { cgv: true, accesImmediat: true, ...(annuel ? { intervalle: 'annuel' } : {}) } : null);
+      : await ouvrirStripe(mode, mode === 'checkout' ? { cgv: true, accesImmediat: true, plan: offre, ...(offre === 'solo' ? { plateforme } : {}), ...(annuel ? { intervalle: 'annuel' } : {}) } : null);
     if (m) { setMsg(m); setOccupe(''); }
   };
   const enEssai = !!(e && e.statut === 'trialing');
   // (9 nov., Solo par plateforme) Un choix fait dans la feuille « Quel compte vend ? »
   // (publié par elle) se relit ici tout de suite ; et les comptes des autres plateformes
   // (lus seulement en Solo) disent quelles rangées montrer.
-  React.useEffect(() => suivreAbonnement((x) => { if (x && typeof x === 'object' && x.ok !== false) setE((p) => (p ? { ...p, compteVendeur: x.compteVendeur !== undefined ? x.compteVendeur : p.compteVendeur, comptesVendeurs: x.comptesVendeurs !== undefined ? x.comptesVendeurs : p.comptesVendeurs, comptesSup: x.comptesSup !== undefined ? x.comptesSup : p.comptesSup } : p)); }), []);
-  const [autresSolo] = useComptesAutresSites(!!(e && e.plan === 'solo'));
+  React.useEffect(() => suivreAbonnement((x) => { if (x && typeof x === 'object' && x.ok !== false) setE((p) => (p ? { ...p, plateformeSolo: x.plateformeSolo !== undefined ? x.plateformeSolo : p.plateformeSolo } : p)); }), []);
   const resilierOuReprendre = async (reprendre) => {
     if (!reprendre) {
       const fin = e && e.finPeriode ? dateLisible(e.finPeriode) : 'la fin du mois payé';
@@ -4427,23 +4481,22 @@ function MonAbonnement() {
   };
   const et = etatAbonnement(e);
   // (9 nov.) SOLO ⇄ PRO : le prix change chez Stripe (prorata), CGV cochées avant.
-  const changerOffre = async (plan) => {
+  // (19 déc., offres 20/25) Vers Solo : la plateforme choisie sur la carte part avec le changement.
+  const changerOffre = async (plan, pf = '') => {
     if (!cgv) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de changer d'offre."); return; }
-    const oui = await askConfirm({ title: plan === 'pro' ? 'Passer à Pro ?' : 'Revenir à Solo ?',
-      desc: plan === 'pro'
-        ? 'Tous tes comptes vendent, sans limite : leurs ventes reviennent tout de suite dans tes totaux. Stripe calcule la différence au prorata sur ta prochaine facture.'
-        : 'Un seul compte vendra : tu le choisiras ensuite. Les ventes de tes autres comptes sortent de tes totaux, rien n’est supprimé. Stripe calcule la différence au prorata.',
-      ok: plan === 'pro' ? 'Passer à Pro' : 'Revenir à Solo', cancel: 'Annuler' });
+    const nom = NOMS_PLATEFORMES_SOLO[pf] || '';
+    const oui = await askConfirm(plan === 'pro'
+      ? { title: tr('plans20.confPro.titre'), desc: tr('plans20.confPro.desc'), ok: tr('plans20.passerPro'), cancel: tr('plans20.annuler') }
+      : { title: tr('plans20.confSolo.titre', { nom }), desc: tr('plans20.confSolo.desc', { nom }), ok: tr('plans20.passerSolo'), cancel: tr('plans20.annuler') });
     if (!oui) return;
     setOccupe(plan); setMsg('');
     try {
-      const r = await fetch('/api/compte?mode=changer-plan', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ plan, cgv: true, accesImmediat: true }) });
+      const r = await fetch('/api/compte?mode=changer-plan', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ plan, cgv: true, accesImmediat: true, ...(plan === 'solo' && pf ? { plateforme: pf } : {}) }) });
       const j = await r.json().catch(() => ({}));
       if (r.ok && j && j.ok) {
         const x = await lireAbonnement({ frais: true });
         if (x) { setE(x); publierAbonnement(x); }
         toast(plan === 'pro' ? tr('td.abo.pro') : tr('td.abo.solo'));
-        if (plan === 'solo') ouvrirQuelCompte();
       } else {
         setMsg((j && j.message) || "Ton offre n'a pas changé. Réessaie dans un instant.");
         // (12 déc., lot abonnement) l'écran montre l'offre RELUE (un double toucher a pu la changer quand même).
@@ -4453,57 +4506,25 @@ function MonAbonnement() {
     } catch (_) { setMsg('Pas de connexion : je ne sais pas si ton offre a changé. Regarde-la dans un instant.'); }
     setOccupe('');
   };
-  const PRO_AFFICHE = `${PRIX_PRO_MOIS} € / mois`;
+  // (19 déc.) Changer la plateforme de SON Solo : un toucher sur une pastille, une confirmation (30 jours).
+  const changerPlateforme = async (pf) => {
+    const nom = NOMS_PLATEFORMES_SOLO[pf] || pf;
+    const ch = plateformeChoisie(e);
+    if (ch) { const oui = await askConfirm({ title: tr('plans20.conf.titre', { nom }), desc: tr('plans20.conf.desc', { nom }), ok: tr('plans20.conf.ok', { nom }), cancel: tr('plans20.annuler') }); if (!oui) return; }
+    setOccupe('plateforme'); setMsg('');
+    const r = await choisirPlateforme(pf, enTeteSession);
+    setOccupe('');
+    if (!r.ok) setMsg(r.message);
+  };
   const groupeOffres = (
     <div data-groupe-offres="">
       {/* Les offres ne se montrent qu'à un plan SÛR : un ancien prix (9,99 €…) ou un prix pas lu n'affiche jamais le prix du moment à côté du sien. */}
-      {e && (e.plan === 'solo' || e.plan === 'pro') && <OffresSoloPro x={e} prixSolo={prixLisible(e && e.prix)} prixActuel={et.prixAbonnement} prixProAffiche={PRO_AFFICHE} occupe={occupe}
+      {e && (e.plan === 'solo' || e.plan === 'pro') && <OffresSoloPro x={e} prixActuel={et.prixAbonnement} occupe={occupe}
+        plateforme={plateforme} onPlateforme={setPlateforme} onChangerPlateforme={changerPlateforme}
         onChoisirPro={e && e.plan === 'solo' ? () => changerOffre('pro') : null}
-        onChoisirSolo={e && e.plan === 'pro' && !e.proprietaire ? () => changerOffre('solo') : null}/>}
-      {e && e.plan === 'solo' && (
-        <GroupeIos titre={tr('td.t.leCompteQuiVend')} pied={e.compteVendeur && e.compteVendeur.prochainChangement ? `Prochain changement possible le ${dateLisible(e.compteVendeur.prochainChangement)}.` : 'Les autres : comptes d’achat. Changement tous les 30 jours.'}>
-          <RangeeIos titre={e.compteVendeur && e.compteVendeur.uid ? <span data-compte-vendeur={e.compteVendeur.uid}>Vinted · Compte n° {e.compteVendeur.uid}</span> : <span data-compte-vendeur="">Vinted · Pas encore choisi</span>}
-            detail={e.compteVendeur && e.compteVendeur.uid ? 'Ses ventes, annonces, colis et sa compta comptent' : 'Tant que tu n’as pas choisi, tous tes comptes comptent'}
-            onClick={() => ouvrirQuelCompte()} data-rangee-compte-vendeur=""/>
-          {/* (13 nov., lot 56) PLUSIEURS COMPTES VINTED DÈS SOLO : les comptes de plus (payés,
-              rendus par le serveur), puis « Ajouter » — « Bientôt » tant que le prix Stripe
-              `vrm_compte_sup` n'existe pas (rien d'achetable). La limite est celle du serveur. */}
-          {(() => {
-            const s = supDe(e);
-            if (!s) return null;
-            const retirer = async (uid) => {
-              const oui = await askConfirm({ title: 'Ce compte ne vend plus ?', desc: `Le compte n° ${uid} redevient un compte d'achat : ses ventes sortent de tes totaux, rien n'est supprimé. Stripe déduit le reste du mois de ta prochaine facture.`, ok: 'Il ne vend plus', cancel: 'Annuler' });
-              if (!oui) return;
-              setOccupe('sup'); setMsg('');
-              const r = await changerCompteSup('retirer-sup', uid, enTeteSession);
-              setOccupe('');
-              if (!r.ok) setMsg(r.message); else toast(tr('td.abo.compteNeVendPlus', { uid }));
-            };
-            const peutAjouter = !!(e.compteVendeur && e.compteVendeur.uid) && (s.ouvert || s.libres > 0) && s.liste.length < s.max;
-            return (<>
-              {s.liste.map((uid) => <RangeeIos key={uid} titre={<span data-compte-sup={uid}>Vinted · Compte n° {uid}</span>} detail={`Vend aussi · ${texteSup(s)}`} valeur="Retirer" onClick={() => retirer(uid)} data-rangee-compte-sup={uid}/>)}
-              <RangeeIos titre={<span data-sup-ajouter-rangee="">Un compte Vinted qui vend de plus</span>}
-                detail={peutAjouter ? (s.libres > 0 ? `${s.libres} place${s.libres > 1 ? 's' : ''} déjà payée${s.libres > 1 ? 's' : ''}` : `${texteSup(s)} par compte de plus`) : !(e.compteVendeur && e.compteVendeur.uid) ? 'Choisis d’abord le compte inclus' : `Bientôt · ${texteSup(s)} par compte de plus`}
-                valeur={peutAjouter ? 'Ajouter' : undefined}
-                onClick={peutAjouter ? () => ouvrirCompteSup() : undefined} data-rangee-sup-ajouter={peutAjouter ? 'ouvert' : 'bientot'}/>
-            </>);
-          })()}
-          {/* (9 nov., Solo par plateforme) Un compte vendeur PAR plateforme : une rangée chacune, dès
-              DEUX comptes (ou un choix déjà fait) ; le même geste, la même règle des 30 jours. */}
-          {PLATEFORMES_SOLO.map((p) => {
-            const l = autresSolo && Array.isArray(autresSolo[p]) ? autresSolo[p].filter((c) => c && !c.nonIdentifie) : [];
-            const ch = choixDe(e, p);
-            if (!ch && l.length < 2) return null;
-            const c = ch ? l.find((x) => String(p === 'ebay' ? x.ref : x.id) === ch.id) : null;
-            const nom = c ? nomCompteLie(c) : ch ? (ch.id === 'principal' ? 'Compte principal' : `Compte n° ${ch.id}`) : 'Pas encore choisi';
-            return <RangeeIos key={p} titre={<span data-compte-vendeur-plateforme={p} data-compte-vendeur={ch ? ch.id : ''}>{NOMS_PLATEFORMES_SOLO[p]} · {nom}</span>}
-              detail={ch ? (ch.prochainChangement ? `Prochain changement le ${dateLisible(ch.prochainChangement)}` : 'Ses ventes et sa compta comptent') : `Tant que tu n’as pas choisi, tous tes comptes ${NOMS_PLATEFORMES_SOLO[p]} comptent`}
-              onClick={() => ouvrirQuelCompte(p)} data-rangee-compte-vendeur={p}/>;
-          })}
-        </GroupeIos>
-      )}
-      {e && e.plan === 'solo' && e.offres && e.offres.pro && e.offres.pro.ouvert && <CaseCgv cases={cases} onChange={setCases}/>}
-      {e && e.plan == null && e.planRaison === 'cgv-anterieures' && <div className="vrm-ios-groupe-pied" data-plan-raison="cgv-anterieures" style={{ margin: '8px 16px 0' }}>Abonné avant Solo et Pro : tous tes comptes vendent.</div>}
+        onChoisirSolo={e && e.plan === 'pro' && !e.proprietaire ? (pf) => changerOffre('solo', pf) : null}/>}
+      {e && (e.plan === 'solo' || (e.plan === 'pro' && !e.proprietaire)) && e.offres && e.offres.pro && e.offres.pro.ouvert && <CaseCgv cases={cases} onChange={setCases}/>}
+      {e && e.plan == null && e.planRaison === 'cgv-anterieures' && <div className="vrm-ios-groupe-pied" data-plan-raison="cgv-anterieures" style={{ margin: '8px 16px 0' }}>{tr('plans20.ancienne')}</div>}
     </div>
   );
   const pied = <div className="vrm-ios-groupe-pied" style={{ margin: '12px 16px 0' }}>Paiement sécurisé par Stripe — VRM ne voit jamais ta carte.</div>;
@@ -4569,7 +4590,7 @@ function MonAbonnement() {
               ? <>L'offre Pro reste <b>fermée</b> : le prix réglé chez Stripe (<b data-pro-prix-stripe="">{e.offres.pro.texteStripe || 'un autre montant'}</b>) n'est pas celui des conditions de vente ({PRIX_PRO_MOIS} € / mois). Corrige le prix « VRM Pro » dans Stripe.</>
               : e.offres.pro.raison === 'prix-illisible'
                 ? <>L'offre Pro reste <b>fermée</b> : le prix posé dans <b>STRIPE_PRIX_PRO</b> est introuvable (ou archivé) chez Stripe.</>
-                : <>Pro ({PRIX_PRO_MOIS} € / mois) : « bientôt ». Pour l'ouvrir : prix Stripe « vrm_pro_mensuel », son price_… dans <b>STRIPE_PRIX_PRO</b> (Vercel).</>}
+                : <>Pro ({PRIX_PRO_MOIS} € / mois) : fermé. Pour l'ouvrir : crée chez Stripe le prix mensuel de clé de recherche « vrm_pro_mensuel » (STRIPE_PRIX_PRO n'est plus nécessaire).</>}
           </div>
         )}
             </details>
@@ -4676,7 +4697,8 @@ function MonAbonnement() {
             : portePaiementFerme
               ? <div className="vrm-abo-phrase" data-paiement-ferme="">Le paiement n'est pas encore ouvert : rien n'a été prélevé. Réessaie un peu plus tard.</div>
               : <>
-                  <FormuleEtRemise x={e} valeur={formule} onChange={setFormule} sansCarte/>
+                  <OffresSoloPro x={{ ...e, plan: null }} choix={e.offres && e.offres.pro && e.offres.pro.ouvert ? offreChoisie : 'solo'} onChoix={setOffreChoisie} plateforme={plateforme} onPlateforme={setPlateforme}/>
+                  <FormuleEtRemise x={e} plan={e.offres && e.offres.pro && e.offres.pro.ouvert ? offreChoisie : 'solo'} valeur={formule} onChange={setFormule} sansCarte/>
                   <CaseCgv cases={cases} onChange={setCases}/>
                   <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe || !cgv} data-sabonner="" onClick={() => agir('checkout')}  title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe ? 'Ouverture…' : (et.ancien ? "Reprendre l'abonnement" : "S'abonner")}</Bouton></div>
                 </>}
@@ -4697,21 +4719,22 @@ function MonAbonnement() {
   </>);
   return (<>
     <div data-abonnement="sans" data-abonnement-etat="sans">
-      <Tete etat="Pas encore d'abonnement" titre={e.essaiDispo ? `${e.essaiJours || ESSAI_JOURS} jours gratuits` : prixLisible(e.prix)}
+      <Tete etat="Pas encore d'abonnement" titre={e.essaiDispo ? `${e.essaiJours || ESSAI_JOURS} jours gratuits` : tr('tarifs.titre')}
         phrase={<span data-essai-dispo={e.essaiDispo ? '' : undefined}>
+          {/* (19 déc., offres 20/25) Le prix est sur CHAQUE carte (Solo 20 €, Pro 25 €) : la phrase n'en répète aucun. */}
           {e.essaiDispo
-            ? <>Puis {prixLisible(e.prix)}, sans engagement, résiliable à tout moment. Rien prélevé pendant l'essai.</>
-            : <>{prixLisible(e.prix)}, sans engagement, résiliable à tout moment.</>}
+            ? <>Sans engagement, résiliable à tout moment. Rien prélevé pendant l'essai.</>
+            : <>Sans engagement, résiliable à tout moment.</>}
           {!e.obligatoire && <> Pour l'instant VRM reste gratuit pour toi.</>}
         </span>}>
         {RETOUR_ABONNEMENT === 'merci' && <div className="vrm-abo-phrase">Paiement reçu : ton abonnement arrive ici dans quelques secondes.</div>}
-        <OffresSoloPro x={e} prixSolo={prixLisible(e.prix)} prixProAffiche={`${PRIX_PRO_MOIS} € / mois`}/>
+        <OffresSoloPro x={e} choix={e.offres && e.offres.pro && e.offres.pro.ouvert ? offreChoisie : 'solo'} onChoix={setOffreChoisie} plateforme={plateforme} onPlateforme={setPlateforme}/>
         {/* (25 nov.) Le filleul voit SA remise avant de payer (−10 % sur le 1er mois, posée par le serveur au paiement).
             (1er déc.) Avec le choix Mensuel / Annuel : la remise ne vaut que pour le mensuel (dit sous « Annuel »). */}
-        <FormuleEtRemise x={e} valeur={formule} onChange={setFormule}/>
+        <FormuleEtRemise x={e} plan={e.offres && e.offres.pro && e.offres.pro.ouvert ? offreChoisie : 'solo'} valeur={formule} onChange={setFormule}/>
         <CaseCgv cases={cases} onChange={setCases}/>
         <div className="vrm-abo-actions">
-          <Bouton variante="primaire" plein disabled={!!occupe || !cgv} data-sabonner="" data-essai={e.essaiDispo ? '' : undefined} onClick={() => agir('checkout')}  title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe ? 'Ouverture…' : e.essaiDispo ? `Commencer l'essai gratuit de ${e.essaiJours || ESSAI_JOURS} jours` : "S'abonner"}</Bouton>
+          <Bouton variante="primaire" plein disabled={!!occupe || !cgv || ((e.offres && e.offres.pro && e.offres.pro.ouvert ? offreChoisie : 'solo') === 'solo' && !plateforme)} data-sabonner="" data-essai={e.essaiDispo ? '' : undefined} onClick={() => agir('checkout')}  title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe ? 'Ouverture…' : e.essaiDispo ? `Commencer l'essai gratuit de ${e.essaiJours || ESSAI_JOURS} jours` : "S'abonner"}</Bouton>
         </div>
         {e.essaiDispo && <div className="vrm-aide" style={{ fontSize: 12, color: C.muted, marginTop: 8, lineHeight: 1.5 }}>Essai gratuit <b>une seule fois</b> — par adresse e-mail et par compte Vinted. Ta carte n'est débitée qu'après {e.essaiJours || ESSAI_JOURS} jours ; tu peux résilier avant sans rien payer.</div>}
       </Tete>
@@ -4751,10 +4774,10 @@ function FacturesAbonnement({ fx }) {
 // (1er déc., lot parrainage-visible) La rangée « Parrainage » est devenue la carte « Invite un vendeur » (CarteParrainageApp).
 // (1er déc., lot formule-annuelle) Le choix Mensuel / Annuel et la remise du filleul, lus UNE fois (monté seulement là où
 // l'on paie : pas d'abonnement, ou abonnement terminé).
-function FormuleEtRemise({ x, valeur, onChange, sansCarte = false }) {
+function FormuleEtRemise({ x, plan = 'solo', valeur, onChange, sansCarte = false }) {
   const f = useFilleulParraine();
   return <>
-    <ChoixFormule x={x} plan="solo" valeur={valeur} onChange={onChange} remiseMensuel={!!f}/>
+    <ChoixFormule x={x} plan={plan} valeur={valeur} onChange={onChange} remiseMensuel={!!f}/>
     {f && !sansCarte ? <div data-parrainage-remise=""><CarteFilleul filleul={f.filleul} regle={f.regle} compacte/></div> : null}
   </>;
 }
@@ -5037,14 +5060,14 @@ function ObjectifMoisSetting() {
       <div className="vrm-setting-applique" role="status" style={{ color: C.text }} data-objectif-actuel="">{actuel}</div>
       <label style={{ display: 'block', fontSize: 13, color: C.muted, margin: '12px 0 6px' }} htmlFor="vrm-objectif-mois-saisie">{type === 'ventes' ? tr('rg17.obj.viserVentes') : type === 'benefice' ? tr('rg17.obj.viserBenef') : tr('rg17.obj.viserVendu')}</label>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <input id="vrm-objectif-mois-saisie" type="text" inputMode={eur ? 'decimal' : 'numeric'} placeholder={eur ? '2 000' : '40'} value={saisie} data-reglage-objectif-saisie=""
+        <input id="vrm-objectif-mois-saisie" type="text" inputMode={eur ? 'decimal' : 'numeric'} placeholder="" value={saisie} data-reglage-objectif-saisie=""
           onChange={(e) => setSaisie(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') enregistrer(); }}
           style={{ flex: '1 1 auto', minWidth: 0, minHeight: 44, boxSizing: 'border-box', padding: '0 12px', borderRadius: 12, border: `1px solid ${C.border}`, background: C.card, color: C.text, font: 'inherit', fontSize: 15, fontVariantNumeric: 'tabular-nums' }}/>
         <span aria-hidden="true" style={{ color: C.muted }}>{eur ? '€' : tr('rg17.obj.unite')}</span>
         <Bouton variante="primaire" disabled={lu == null} onClick={enregistrer} data-reglage-objectif-ok="" style={{ flex: "none", whiteSpace: "nowrap" }}>{tr('rg17.obj.enregistrer')}</Bouton>
       </div>
       {obj ? <div style={{ marginTop: 10 }}><Bouton variante="discret" onClick={() => { poser(objectifAEnregistrer(brut, null)); setSaisie(''); toast(tr('td.objectifMoisRetire')); }} data-reglage-objectif-retirer="">{tr('rg17.obj.retirer')}</Bouton></div> : null}
-      <div style={{ fontSize: 13, color: C.muted, marginTop: 10, lineHeight: 1.5 }}>{tr('rg17.obj.carte')}</div>
+      <div style={{ fontSize: 13, color: C.muted, marginTop: 10, lineHeight: 1.5 }}>{tr('pp.objectif.ou')}</div>
     </div>
   );
 }
@@ -5069,7 +5092,9 @@ function JeVendsSetting() {
       <div className="vrm-setting-applique" role="status" style={{ color: C.text }}>{vend === 'sneakers' ? tr('rg17.jv.sneakersD') : tr('rg17.jv.autreD')}</div>
       {cats.length ? <div style={{ fontSize: 13, color: C.muted, marginTop: 6, lineHeight: 1.45 }} data-reglage-je-vends-categories={cats.length}>{tr('rg17.jv.tuAsDit', { cats: cats.join(', ') })}</div> : null}
       {/* (11 nov., lot DJ2) Les tuiles « Tu vends quoi ? », seules (la même question que la configuration). */}
-      <Bouton variante="secondaire" data-reglage-je-vends-tuiles="" style={{ marginTop: 10, minHeight: 44 }} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:configuration', { detail: { seule: 'vends' } })); } catch (_) {} }}>{tr('rg17.jv.choisir')}</Bouton>
+      {/* (12 déc., parametres-propres) « Choisir dans la liste » sous un choix déjà posé ne faisait que redemander la même chose :
+          il ne reste que pour « Autre », où il précise les catégories. */}
+      {r.choix === 'autre' ? <Bouton variante="secondaire" data-reglage-je-vends-tuiles="" style={{ marginTop: 10, minHeight: 44 }} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:configuration', { detail: { seule: 'vends' } })); } catch (_) {} }}>{tr('pp.jevends.preciser')}</Bouton> : null}
     </div>
   );
 }

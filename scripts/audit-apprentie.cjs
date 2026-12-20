@@ -100,13 +100,14 @@ function juger(regleSource) {
   // 7. L'extension principale n'est pas touchée
   let diff = '';
   try { diff = require('child_process').execFileSync('git', ['diff', '--name-only', 'origin/main', '--', 'vinted-sync-extension', 'public/VRM-extension.zip', 'public/VRM-extension-webstore.zip'], { cwd: RACINE, encoding: 'utf8' }).trim(); } catch (_) { diff = ''; }
-  // Ce contrôle garde le chantier de l'Apprentie : une branche qui touche l'Apprentie ne touche pas l'extension principale.
-  //   Une branche de l'extension principale qui ne touche PAS l'Apprentie n'a rien à prouver ici (sans cette borne, toute
-  //   montée de version de l'extension tombait rouge, #2139 le 20 déc.).
-  let apprentie = '';
-  try { apprentie = require('child_process').execFileSync('git', ['diff', '--name-only', 'origin/main', '--', 'vrm-apprentie-extension', 'src/gestesAppris', 'public/VRM-Apprentie.zip'], { cwd: RACINE, encoding: 'utf8' }).trim(); } catch (_) { apprentie = ''; }
-  if (apprentie || process.env.APPRENTIE_TOUJOURS === '1') dit(!diff, 'l’extension principale et ses zips sont intacts', diff);
-  else console.log('  · (l’Apprentie n’est pas touchée par cette branche : l’extension principale peut changer)');
+  // (20 déc., train 3) Ce contrôle garde l'extension principale pendant le chantier Apprentie ; une fois Apprentie dans `main`, une
+  // branche qui change l'extension principale le fait sous une NOUVELLE version (CLAUDE.md §6 : deux contenus, deux numéros) —
+  // jamais en douce. Intacte, ou montée au-dessus de celle de `main`.
+  const vers = (t) => ((String(t).match(/"version"\s*:\s*"([\d.]+)"/) || [])[1] || '').split('.').map(Number);
+  let vMain = [], vIci = vers(fs.readFileSync(path.join(RACINE, 'vinted-sync-extension/manifest.json'), 'utf8'));
+  try { vMain = vers(require('child_process').execFileSync('git', ['show', 'origin/main:vinted-sync-extension/manifest.json'], { cwd: RACINE, encoding: 'utf8' })); } catch (_) { /* pas de main : intacte exigée */ }
+  const plusHaute = vMain.length === 3 && vIci.length === 3 && (vIci[0] - vMain[0] || vIci[1] - vMain[1] || vIci[2] - vMain[2]) > 0;
+  dit(!diff || plusHaute, 'l’extension principale et ses zips sont intacts (ou sous une version plus haute que celle de main)', diff + ' · ' + vIci.join('.') + ' / main ' + vMain.join('.'));
   return { ok, ko };
 }
 
