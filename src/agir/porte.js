@@ -153,23 +153,28 @@ export function useSuiviCommande(id) {
 // (20 déc., repub-photos, 5.730 `repubretouches`) `plans` : { 'compte:id': plan } — SES photos vues, gardées, ordonnées, retouchées
 //    (src/republier/retouchePhoto.js). Un article avec un plan passe la porte `republierPhotos` (l'extension qui l'exécutera sait
 //    l'envoyer ; une plus ancienne enverrait les photos d'origine en silence : jamais promis) ; le plan voyage dans SES arguments.
-export async function republierDansApp(annonces, confirmer, mode = '', plans = null) {
+// (20 déc., repub-photos, 5.730 `repubreglages`) `options` : SES réglages (src/republier/reglagesRepub.js `optionsDe` : titre, prix,
+//    délai), les mêmes pour chaque article ; ils passent la porte `republierReglages` en plus (jamais promis à une extension plus ancienne).
+export async function republierDansApp(annonces, confirmer, mode = '', plans = null, options = null) {
   const l0 = (Array.isArray(annonces) ? annonces : []).filter((a) => a && a.id != null);
   // 5.705 (`repubchoix`, 18 déc.) : « vite » (en ligne après 45–75 s au hasard) et « horsligne » (rien en ligne) — SA porte.
   const avecMode = mode === 'brouillon' || mode === 'valider' || mode === 'vite' || mode === 'horsligne';
   const geste0 = mode === 'brouillon' || mode === 'valider' ? 'republierBrouillon' : mode === 'vite' || mode === 'horsligne' ? 'republierChoix' : 'republier';
   const planDe = (a) => (plans && mode !== 'valider' && plans[`${String(a.compte)}:${String(a.id)}`]) || null;
-  const gesteDe = (a) => (planDe(a) ? 'republierPhotos' : geste0);
+  const opts = options && typeof options === 'object' && mode !== 'valider' && Object.keys(options).length ? options : null;
+  const gesteDe = (a) => (planDe(a) ? 'republierPhotos' : opts ? 'republierReglages' : geste0);
   const geste = geste0;
-  const ok = l0.filter((a) => agirMaintenant('vinted', a.compte, gesteDe(a), 'file').ok && (!planDe(a) || agirMaintenant('vinted', a.compte, geste0, 'file').ok));
-  if (!ok.length) return { ok: false, n: 0, refusees: l0.length, verdict: agirMaintenant('vinted', l0[0] && l0[0].compte, geste, 'file') };
+  // Chaque porte que CET article demande : celle de la voie, celle des photos (son plan), celle des réglages (ses options).
+  const portes = (a) => [geste0, ...(planDe(a) ? ['republierPhotos'] : []), ...(opts ? ['republierReglages'] : [])];
+  const ok = l0.filter((a) => portes(a).every((g) => agirMaintenant('vinted', a.compte, g, 'file').ok));
+  if (!ok.length) { const a0 = l0[0]; const vs = a0 ? portes(a0).map((g) => agirMaintenant('vinted', a0.compte, g, 'file')) : []; return { ok: false, n: 0, refusees: l0.length, verdict: vs.find((v) => v && !v.ok) || agirMaintenant('vinted', a0 && a0.compte, geste, 'file') }; }
   const confirmerSi = mode === 'brouillon' ? null : confirmer;
   if (typeof confirmerSi === 'function') { let oui = false; try { oui = await confirmerSi(ok.length); } catch (_) { oui = false; } if (!oui) return { ok: false, n: 0, refusees: 0, annule: true }; }
   let n = 0;
   const parArticle = [];   // (17 déc., republier-simple) l'issue de CHAQUE annonce et SA commande : la feuille suit chacune
   for (const a of ok) {
     const pl = planDe(a);
-    const r = await envoyerGeste({ site: 'vinted', compte: String(a.compte), geste: gesteDe(a), distGeste: 'republier', args: { id: String(a.id), ...(avecMode ? { mode } : {}), ...(pl ? { photos: pl } : {}) }, confirme: true, num: a.num || '' });
+    const r = await envoyerGeste({ site: 'vinted', compte: String(a.compte), geste: gesteDe(a), distGeste: 'republier', args: { id: String(a.id), ...(avecMode ? { mode } : {}), ...(pl ? { photos: pl } : {}), ...(opts ? { options: opts } : {}) }, confirme: true, num: a.num || '' });
     if (r.ok) n++;
     parArticle.push({ compte: String(a.compte), id: String(a.id), ok: !!r.ok, cmd: r.id || '', raison: r.raison || '' });
   }

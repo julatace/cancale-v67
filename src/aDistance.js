@@ -127,6 +127,34 @@ function adistPlanPhotos(p) {
   }
   return { vues: vues.slice(), photos: out };
 }
+// 5.730 (`repubreglages`, 20 déc. — Julien : « le panneau complet, comme l'extension ») : SES réglages de la republication — le
+//    titre (au début · à la fin · remplacer, 80 caractères), le prix (− / + N %, 50 au plus, jamais 0), le délai avant la mise en
+//    ligne (1 à 240 min, la voie « brouillon puis en ligne » seule). Rangés ici (null = illisible : la commande est refusée) ;
+//    les mêmes bornes que l'atelier de l'extension (`optionsAtelier`).
+function adistOptionsRepub(o, mode) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  const out = {};
+  for (const k of Object.keys(o)) if (k !== 'titre' && k !== 'prix' && k !== 'delai') return null;
+  if (o.titre != null) {
+    const t = o.titre;
+    if (typeof t !== 'object' || Array.isArray(t) || !['prefixe', 'suffixe', 'remplacer'].includes(t.mode)) return null;
+    const v = t.valeur == null ? '' : t.valeur, c = t.chercher == null ? '' : t.chercher;
+    if (typeof v !== 'string' || typeof c !== 'string' || v.length > 80 || c.length > 80) return null;
+    if (t.mode === 'remplacer' ? !c.trim() : !v.trim() || c) return null;
+    out.titre = Object.assign({ mode: t.mode, valeur: v }, t.mode === 'remplacer' ? { chercher: c } : {});
+  }
+  if (o.prix != null) {
+    const pc = o.prix && typeof o.prix === 'object' && !Array.isArray(o.prix) ? Number(o.prix.pct) : NaN;
+    if (!Number.isFinite(pc) || pc === 0 || pc < -50 || pc > 50 || Math.abs(pc * 10 - Math.round(pc * 10)) > 1e-9) return null;
+    out.prix = { pct: pc };
+  }
+  if (o.delai != null) {
+    const d = Number(o.delai);
+    if (mode || !Number.isInteger(d) || d < 1 || d > 240) return null;
+    out.delai = d;
+  }
+  return Object.keys(out).length ? out : null;
+}
 // La commande, vérifiée de la MÊME façon des deux côtés. Rend { geste, site, compte, cle, args } ou { refus }.
 function adistCommande(d) {
   if (!d || typeof d !== 'object' || d.v !== 1) return { refus: 'forme' };
@@ -209,13 +237,22 @@ function adistCommande(d) {
       //    « vite » = la séquence entière, mise en ligne après un court délai AU HASARD (45–75 s, jamais fixe) ; « horsligne » =
       //    coffre → brouillon → suppression, AUCUNE mise en ligne (il publie lui-même le brouillon). L'ordre ne s'inverse jamais.
       if (mode !== 'brouillon' && mode !== 'valider' && mode !== 'vite' && mode !== 'horsligne') return { refus: 'arguments' };
-      if (geste === 'republier' && a.photos != null) { const ph = adistPlanPhotos(a.photos); if (!ph || mode === 'valider') return { refus: 'arguments' }; return out({ id, mode, photos: ph }, id + ':' + mode); }
+      // 5.730 (`repubretouches`, `repubreglages`) : SON plan des photos et SES réglages voyagent avec la commande ; jamais avec « valider ».
+      if (geste === 'republier' && (a.photos != null || a.options != null)) {
+        const ph = a.photos != null ? adistPlanPhotos(a.photos) : null, op = a.options != null ? adistOptionsRepub(a.options, mode) : null;
+        if ((a.photos != null && !ph) || (a.options != null && !op) || mode === 'valider') return { refus: 'arguments' };
+        return out(Object.assign({ id, mode }, ph ? { photos: ph } : {}, op ? { options: op } : {}), id + ':' + mode);
+      }
       return out({ id, mode }, id + ':' + mode);
     }
     // 5.730 (`repubretouches`, 20 déc. — Julien : « retoucher moi-même ») : SON plan des photos de l'annonce (src/republier/
     //    retouchePhoto.js) — `vues` (les photos qu'il a VUES, 20 au plus), `photos` (celles qu'il garde, SON ordre, SA retouche
     //    bornée ou rien). Forme rangée ici ; l'extension la repose sur SA liste (une photo pas vue ⇒ rien ne part).
-    if (geste === 'republier' && a.photos != null) { const ph = adistPlanPhotos(a.photos); if (!ph) return { refus: 'arguments' }; return out({ id, photos: ph }, id); }
+    if (geste === 'republier' && (a.photos != null || a.options != null)) {
+      const ph = a.photos != null ? adistPlanPhotos(a.photos) : null, op = a.options != null ? adistOptionsRepub(a.options, '') : null;
+      if ((a.photos != null && !ph) || (a.options != null && !op)) return { refus: 'arguments' };
+      return out(Object.assign({ id }, ph ? { photos: ph } : {}, op ? { options: op } : {}), id);
+    }
     return out({ id }, id);
   }
   // 5.569 : la modification d'UNE annonce (« Éditer les annonces » comme Vintex : titre, description, prix, taille ; couleurs)

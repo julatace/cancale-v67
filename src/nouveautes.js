@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (20 déc., repub-photos, ext. 5.730 `repubreglages`) Julien : le panneau Republier de l'app complet, comme celui de l'extension.
+  { id: 'repub-reglages-app', date: '2026-12-20', titre: 'Republier : titre, prix et délai', phrase: 'Les réglages de l’extension, ici, avant de lancer.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-rr]' },
   // (20 déc., repub-photos, ext. 5.730 `repubretouches`) Julien : « retoucher moi-même », « avec les paramètres qu'on veut ».
   { id: 'repub-retoucher-photos', date: '2026-12-20', titre: 'Retouche chaque photo avant de republier', phrase: 'Tourner, recadrer, zoomer, réordonner : rien ne change sans toi.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-rt-articles]' },
   // (19 déc., compte-ajoute, ext. 5.724 `compteajoute`) Julien : « une animation dans VRM quand un compte est ajouté ».

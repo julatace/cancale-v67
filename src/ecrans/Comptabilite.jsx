@@ -35812,7 +35812,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           /* (20 déc., repub-photos, 5.730 `repubretouches`) LES PHOTOS de chaque article dans la confirmation : il les voit, les retouche
              lui-même (rien sans lui) ; SON plan voyage avec la commande de cet article. */
           photos={{ lire:(a)=>lirePhotosArticle(a, { url: SUPABASE_URL, entetes: sbAuth }), lirePixels:(u)=>chargerPhotoBoite(u), retoucheOk: extSait('repubretouches')==='ok' }}
-          envoyer={(mode, plans)=>republierDansApp(ch.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id) })), null, mode==='vite' || mode==='horsligne' ? mode : '', plans || null)}   /* (18 déc., republier-choix) tout de suite · brouillon puis en ligne · laisser en brouillon */
+          /* (20 déc., repub-photos, 5.730 `repubreglages`) SES réglages (titre, prix, délai) : le panneau complet, comme l'extension. */
+          reglages={{ ok: extSait('repubreglages')==='ok' }}
+          envoyer={(mode, plans, options)=>republierDansApp(ch.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id) })), null, mode==='vite' || mode==='horsligne' ? mode : '', plans || null, options || null)}   /* (18 déc., republier-choix) tout de suite · brouillon puis en ligne · laisser en brouillon */
           onRefus={(r)=>{ setChoixRepub(null); toast(texteRaisonAgir(r && r.verdict) || tr('rs.raison.pasParti')); }}
           onMain={()=>{ setChoixRepub(null); lancerActionSel('main', ch); }}/>;
       })()}

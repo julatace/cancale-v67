@@ -46,5 +46,25 @@ export default {
     "one": "{n} Foto, unverändert",
     "other": "{n} Fotos, unverändert"
   },
-  "rt.toutRemettre": "Alles zurücksetzen"
+  "rt.toutRemettre": "Alles zurücksetzen",
+  "rr.section": "Einstellungen",
+  "rr.majExt": "Aktualisiere die Erweiterung für Einstellungen.",
+  "rr.titre": "Titel",
+  "rr.titre.inchange": "Unverändert",
+  "rr.titre.prefixe": "Am Anfang",
+  "rr.titre.suffixe": "Am Ende",
+  "rr.titre.remplacer": "Ersetzen",
+  "rr.titre.texte": "Text hinzufügen",
+  "rr.titre.chercher": "Zu ersetzendes Wort",
+  "rr.titre.par": "Durch",
+  "rr.titre.devient": "Wird: {t}",
+  "rr.prix": "Preis",
+  "rr.prix.inchange": "unverändert",
+  "rr.prix.plancher": "Nie unter deinem Mindestpreis.",
+  "rr.delai": "Online nach",
+  "rr.delai.min": "{n} Min.",
+  "rr.resume.titre": "Titel geändert",
+  "rr.resume.prix": "Preis {p}",
+  "rr.resume.delai": "online nach {n} Min.",
+  "rr.resume.rien": "Titel und Preis unverändert."
 };

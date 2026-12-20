@@ -75,6 +75,9 @@ export const GESTES_AGIR = Object.freeze({
     // 5.730 (`repubretouches`, 20 déc. — Julien : « retoucher moi-même ») : la commande `republier` avec SON plan des photos (vues,
     //    gardées, ordre, retouches) ; une extension plus ancienne l'ignorerait et enverrait les photos d'origine : jamais promis.
     republierPhotos: { cap: 'repubretouches', dist: 'republier', distCap: 'repubretouches' },
+    // 5.730 (`repubreglages`, 20 déc. — le panneau complet) : la commande `republier` avec SES réglages (titre, prix − / + %, délai) ;
+    //    une extension plus ancienne les ignorerait (titre et prix d'origine, en silence) : jamais promis.
+    republierReglages: { cap: 'repubreglages', dist: 'republier', distCap: 'repubreglages' },
     supprimer: { cap: 'supprimervinted', dist: 'supprimer', distCap: 'repubmain' },   // 5.483 : l'ancienne d'une republication à la main, SON clic « sans retour »
     baisser: { cap: 'baisseprix', dist: 'prix' },
     prix: { cap: 'baisseprix', dist: null },               // changer / remettre un prix (une hausse ne part jamais par la file)

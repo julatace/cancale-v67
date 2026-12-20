@@ -46,5 +46,25 @@ export default {
     "one": "{n} foto, intacta",
     "other": "{n} fotos, intactas"
   },
-  "rt.toutRemettre": "Restaurar todo"
+  "rt.toutRemettre": "Restaurar todo",
+  "rr.section": "Ajustes",
+  "rr.majExt": "Actualiza la extensión para los ajustes.",
+  "rr.titre": "Título",
+  "rr.titre.inchange": "Sin cambios",
+  "rr.titre.prefixe": "Al inicio",
+  "rr.titre.suffixe": "Al final",
+  "rr.titre.remplacer": "Reemplazar",
+  "rr.titre.texte": "Texto a añadir",
+  "rr.titre.chercher": "Palabra a reemplazar",
+  "rr.titre.par": "Por",
+  "rr.titre.devient": "Queda: {t}",
+  "rr.prix": "Precio",
+  "rr.prix.inchange": "sin cambios",
+  "rr.prix.plancher": "Nunca por debajo de tu precio mínimo.",
+  "rr.delai": "En línea tras",
+  "rr.delai.min": "{n} min",
+  "rr.resume.titre": "título cambiado",
+  "rr.resume.prix": "precio {p}",
+  "rr.resume.delai": "en línea tras {n} min",
+  "rr.resume.rien": "Título y precio sin cambios."
 };

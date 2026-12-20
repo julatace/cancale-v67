@@ -42747,6 +42747,34 @@ function adistPlanPhotos(p) {
   }
   return { vues: vues.slice(), photos: out };
 }
+// 5.730 (`repubreglages`, 20 déc. — Julien : « le panneau complet, comme l'extension ») : SES réglages de la republication — le
+//    titre (au début · à la fin · remplacer, 80 caractères), le prix (− / + N %, 50 au plus, jamais 0), le délai avant la mise en
+//    ligne (1 à 240 min, la voie « brouillon puis en ligne » seule). Rangés ici (null = illisible : la commande est refusée) ;
+//    les mêmes bornes que l'atelier de l'extension (`optionsAtelier`).
+function adistOptionsRepub(o, mode) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  const out = {};
+  for (const k of Object.keys(o)) if (k !== 'titre' && k !== 'prix' && k !== 'delai') return null;
+  if (o.titre != null) {
+    const t = o.titre;
+    if (typeof t !== 'object' || Array.isArray(t) || !['prefixe', 'suffixe', 'remplacer'].includes(t.mode)) return null;
+    const v = t.valeur == null ? '' : t.valeur, c = t.chercher == null ? '' : t.chercher;
+    if (typeof v !== 'string' || typeof c !== 'string' || v.length > 80 || c.length > 80) return null;
+    if (t.mode === 'remplacer' ? !c.trim() : !v.trim() || c) return null;
+    out.titre = Object.assign({ mode: t.mode, valeur: v }, t.mode === 'remplacer' ? { chercher: c } : {});
+  }
+  if (o.prix != null) {
+    const pc = o.prix && typeof o.prix === 'object' && !Array.isArray(o.prix) ? Number(o.prix.pct) : NaN;
+    if (!Number.isFinite(pc) || pc === 0 || pc < -50 || pc > 50 || Math.abs(pc * 10 - Math.round(pc * 10)) > 1e-9) return null;
+    out.prix = { pct: pc };
+  }
+  if (o.delai != null) {
+    const d = Number(o.delai);
+    if (mode || !Number.isInteger(d) || d < 1 || d > 240) return null;
+    out.delai = d;
+  }
+  return Object.keys(out).length ? out : null;
+}
 // La commande, vérifiée de la MÊME façon des deux côtés. Rend { geste, site, compte, cle, args } ou { refus }.
 function adistCommande(d) {
   if (!d || typeof d !== 'object' || d.v !== 1) return { refus: 'forme' };
@@ -42829,13 +42857,22 @@ function adistCommande(d) {
       //    « vite » = la séquence entière, mise en ligne après un court délai AU HASARD (45–75 s, jamais fixe) ; « horsligne » =
       //    coffre → brouillon → suppression, AUCUNE mise en ligne (il publie lui-même le brouillon). L'ordre ne s'inverse jamais.
       if (mode !== 'brouillon' && mode !== 'valider' && mode !== 'vite' && mode !== 'horsligne') return { refus: 'arguments' };
-      if (geste === 'republier' && a.photos != null) { const ph = adistPlanPhotos(a.photos); if (!ph || mode === 'valider') return { refus: 'arguments' }; return out({ id, mode, photos: ph }, id + ':' + mode); }
+      // 5.730 (`repubretouches`, `repubreglages`) : SON plan des photos et SES réglages voyagent avec la commande ; jamais avec « valider ».
+      if (geste === 'republier' && (a.photos != null || a.options != null)) {
+        const ph = a.photos != null ? adistPlanPhotos(a.photos) : null, op = a.options != null ? adistOptionsRepub(a.options, mode) : null;
+        if ((a.photos != null && !ph) || (a.options != null && !op) || mode === 'valider') return { refus: 'arguments' };
+        return out(Object.assign({ id, mode }, ph ? { photos: ph } : {}, op ? { options: op } : {}), id + ':' + mode);
+      }
       return out({ id, mode }, id + ':' + mode);
     }
     // 5.730 (`repubretouches`, 20 déc. — Julien : « retoucher moi-même ») : SON plan des photos de l'annonce (src/republier/
     //    retouchePhoto.js) — `vues` (les photos qu'il a VUES, 20 au plus), `photos` (celles qu'il garde, SON ordre, SA retouche
     //    bornée ou rien). Forme rangée ici ; l'extension la repose sur SA liste (une photo pas vue ⇒ rien ne part).
-    if (geste === 'republier' && a.photos != null) { const ph = adistPlanPhotos(a.photos); if (!ph) return { refus: 'arguments' }; return out({ id, photos: ph }, id); }
+    if (geste === 'republier' && (a.photos != null || a.options != null)) {
+      const ph = a.photos != null ? adistPlanPhotos(a.photos) : null, op = a.options != null ? adistOptionsRepub(a.options, '') : null;
+      if ((a.photos != null && !ph) || (a.options != null && !op)) return { refus: 'arguments' };
+      return out(Object.assign({ id }, ph ? { photos: ph } : {}, op ? { options: op } : {}), id);
+    }
     return out({ id }, id);
   }
   // 5.569 : la modification d'UNE annonce (« Éditer les annonces » comme Vintex : titre, description, prix, taille ; couleurs)
@@ -43177,7 +43214,29 @@ function commandeRepubMode(uid, a, d) {
   if (a && a.mode === 'valider') return Object.assign({ cmd: 'reprendreRepub', uid, id: a.id, confirme: true, valider: true }, num);
   // 5.730 (`repubretouches`) : SON plan des photos (vues, gardées, ordre, retouches) voyage avec la commande, rangé par la règle.
   const photos = a && a.photos && typeof a.photos === 'object' ? { photos: a.photos } : {};
-  return Object.assign({ cmd: 'recreerVinted', uid, id: a.id, confirme: true }, a && a.mode === 'brouillon' ? { attendreValidation: true } : modeRepubLancement(a && a.mode), num, photos);
+  return Object.assign({ cmd: 'recreerVinted', uid, id: a.id, confirme: true }, a && a.mode === 'brouillon' ? { attendreValidation: true } : modeRepubLancement(a && a.mode), num, photos, optionsRepubCommande(a));
+}
+// 5.730 (`repubreglages`, 20 déc. — Julien : « le panneau complet, comme l'extension ») : SES réglages venus de l'app (rangés par
+//    `adistOptionsRepub`) traduits comme l'atelier les traduit (`atelierVersCommande`) : « Modifier le titre » ⇒ `titreOp`,
+//    « Modifier le prix » ⇒ `prixOp`, le délai de « brouillon puis en ligne » ⇒ `delaiPublication`. Rien d'autre ne change
+//    (coffre → brouillon → suppression → mise en ligne, mêmes gardes : la garde du prix, le plancher ci-dessous).
+function optionsRepubCommande(a) {
+  const o = a && a.options && typeof a.options === 'object' ? a.options : null;
+  if (!o) return {};
+  const c = atelierVersCommande({ titre: o.titre || null, prix: o.prix || null, ...(o.delai != null ? { delai: o.delai } : {}) });
+  return Object.assign({}, o.titre && c.titreOp ? { titreOp: c.titreOp } : {}, o.prix && c.prixOp ? { prixOp: c.prixOp } : {},
+    o.delai != null && !(a.mode) ? { delaiPublication: c.delaiPublication } : {});
+}
+// Le PLANCHER d'une baisse venue de l'app : le même que l'atelier (`plancherBaisse` : prix mini, sinon achat + 10 %), lu dans
+//    `main` au moment de partir ; lecture ratée ⇒ aucune baisse ne part (pas su ≠ pas de plancher).
+async function optionsRepubDist(uid, a) {
+  const cmd = commandeRepubMode(uid, a, a && a.num ? { num: a.num } : null);
+  if (!cmd.prixOp || !(Number(cmd.prixOp.pct) < 0)) return { cmd };
+  let m = null; try { m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num']); } catch (_) { m = null; }
+  if (!m) return { refus: { accepte: false, rienParti: true, code: 'plancher-pas-su', raison: "Ton prix mini n'a pas pu être relu : la baisse n'est pas partie, rien n'a été touché." } };
+  const fiche = (m.vinted_annonce_numeros || {})[String(a.id)] || {};
+  const pl = plancherBaisse(fiche, m.vinted_buyprice_by_num);
+  return { cmd: pl ? Object.assign(cmd, { plancher: pl.c / 100 }) : cmd };
 }
 // 5.705 (`repubchoix`, 18 déc. — Julien : « au moment de la publication, on peut demander à la personne si elle veut que VRM
 //    publie tout de suite ou alors que passe de brouillon à en ligne ou simplement qu'elle veut republier directement
@@ -43213,7 +43272,11 @@ async function distanceExecuter(c, d) {
     // 5.657 (15 déc., `repubmodes` — Julien : « soit de en ligne à brouillon, soit de en ligne à en ligne », « on valide à la
     //    main ») : `mode` « brouillon » = coffre puis brouillon, l'ancienne RESTE en ligne (`attendreValidation`) ; « valider »
     //    = SON clic sur ce brouillon : `reprendreRepub` (l'ancienne relue, retirée, PUIS le brouillon en ligne, ses gardes).
-    if (c.geste === 'republier') return distSens(await executerCommande(commandeRepubMode(uid, a, d)));
+    if (c.geste === 'republier') {
+      // 5.730 (`repubreglages`) : SES réglages (titre, prix, délai) ; une baisse porte SON plancher (relu, sinon rien ne part).
+      if (a && a.options) { const x = await optionsRepubDist(uid, Object.assign({}, a, d && d.num ? { num: d.num } : {})); if (x.refus) return distSens(x.refus); return distSens(await executerCommande(x.cmd)); }
+      return distSens(await executerCommande(commandeRepubMode(uid, a, d)));
+    }
     // 5.483 (`repubmain`) : la suppression de l'ancienne annonce d'une republication À LA MAIN — SON clic confirmé « sans
     // retour » dans VRM (ADIST_CONFIRMER exige `confirme`), APRÈS ses photos enregistrées. Le compte de la commande doit être
     // celui que ce Chrome a ouvert sur Vinted : sinon rien ne part et la commande attend (`vinted-autre`).
