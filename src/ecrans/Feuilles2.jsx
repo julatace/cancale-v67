@@ -108,7 +108,9 @@ function HotePublierAilleurs({ comptes, num, site, sitesVus, manquesLecture, lec
     import('./AnnoncesEgalite.jsx').then((m) => m.lireAnnoncesEgalite(comptes)).then((r) => { if (vivant) setLuTous(r && Array.isArray(r.annonces) ? r : null); }, () => { if (vivant) setLuTous(null); });
     return () => { vivant = false; };
   }, [num, comptes]);
-  const groupes = React.useMemo(() => (luTous ? annoncesAProposer(luTous.annonces, { cle: cleNum }) : luTous), [luTous]);
+  // Le N° d'une annonce Vinted : celui de SA fiche (`vinted_annonce_numeros`, par son identifiant) — la lecture ne le porte pas.
+  const groupes = React.useMemo(() => (luTous ? annoncesAProposer(luTous.annonces.map((a) => (a && a.site === 'vinted' && !a.numero && fiches[String(a.id)] && fiches[String(a.id)].numero != null
+    ? { ...a, numero: String(fiches[String(a.id)].numero).trim() } : a)), { cle: cleNum }) : luTous), [luTous]);   // eslint-disable-line react-hooks/exhaustive-deps
   const pasLus = React.useMemo(() => {
     if (!luTous) return [];
     const relies = {}; for (const a of luTous.annonces) if (a && a.site) relies[a.site] = true;
