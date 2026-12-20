@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.720.0';
+const CODE_VERSION = '5.734.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -6692,6 +6692,9 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
   } else if (msg.kind === 'catalogueVinted' && typeof msg.body === 'string') {
     // 5.243 : l'arbre des catégories Vinted (libellés publics), une ligne à part.
     if (/(^|\.)vinted\.[a-z.]+$/i.test(String(domain || ''))) storeVintedCatalogue(msg.body);
+  } else if (msg.kind === 'marquesVinted' && typeof msg.body === 'string') {
+    // (20 déc., catalogue-vinted) les marques que la PAGE a reçues (sa recherche dans « Vendre ») : le cache grandit, l'adresse est apprise.
+    if (/(^|\.)vinted\.[a-z.]+$/i.test(String(domain || ''))) rangerMarquesVinted(String(msg.url || ''), msg.body).catch(() => {});
   } else if (msg.kind === 'couleursVinted') {
     // 5.266 : la liste des couleurs de Vinted (libellés publics, aucune personne).
     rangerCouleursVinted(domain, msg.couleurs);
@@ -19595,6 +19598,7 @@ async function grilleParPage(uid, acc, cat) {
 }
 // La liste des tailles que la PAGE de Vinted a reçue (réponse de SA requête, vue dans l'onglet de travail) : rangée
 // comme avant, 24 h, 30 catégories au plus. Rend la grille, ou { raison }.
+const CHAMPS_VU = 'vrmVintedChampsVu';
 async function rangerGrilleTailles(catalogId, json) {
   const cat = String(Number(catalogId) || '');
   if (!cat || cat === '0' || !json || typeof json !== 'object') return { raison: 'liste illisible' };
@@ -19614,6 +19618,20 @@ async function rangerGrilleTailles(catalogId, json) {
   // 5.656 (publier-prepare-robot, « toutes les catégories ») : une catégorie lue SANS taille (un objet) est publiée aussi
   //    (`sansTaille: true`, aucune option) — VRM sait alors qu'elle ne demande pas de taille, sans le deviner.
   if (garde.length || sansTaille) sansRejet(supabaseUpsert('app_data', [{ id: `vinted_tailles_${cat}`, data: { v: 1, cat: Number(cat), ...(sansTaille ? { sansTaille: true } : {}), options: garde.filter((o) => o && Number.isSafeInteger(Number(o.id)) && typeof o.t === 'string').map((o) => ({ id: Number(o.id), t: String(o.t).slice(0, 40) })).slice(0, 300), at: new Date().toISOString() } }], 'id'), 'tailles_pub');
+  // (20 déc., catalogue-vinted) LE SCHÉMA ENTIER de cette catégorie (chaque attribut : code, nom, obligatoire, une ou plusieurs
+  //    valeurs, SES valeurs) — la fiche de VRM demande exactement ce que Vinted demandera. Une réponse plus pauvre que celle déjà
+  //    publiée depuis ce Chrome ne la remplace pas (`champsAGarder`).
+  try {
+    const champs = GARDES_APP.champsGrilleVinted(r.json);
+    if (champs && champs.length) {
+      let vuC = {}; try { vuC = (await chrome.storage.local.get(CHAMPS_VU))[CHAMPS_VU] || {}; } catch (_) { vuC = {}; }
+      const poids = GARDES_APP.poidsChamps(champs);
+      if (!(vuC[cat] && Number(vuC[cat].p) > poids && Date.now() - Number(vuC[cat].at) < 30 * 86400000)) {
+        const okC = await supabaseUpsert('app_data', [{ id: `vinted_champs_${cat}`, data: { v: 1, cat: Number(cat), at: new Date().toISOString(), champs } }], 'id');
+        if (okC !== false) { vuC[cat] = { p: poids, at: Date.now() }; const ks = Object.keys(vuC); if (ks.length > 400) delete vuC[ks[0]]; try { await chrome.storage.local.set({ [CHAMPS_VU]: vuC }); } catch (_) {} noterDiag('champs_publies'); }
+      } else noterDiag('champs_partiels_gardes');
+    } else if (champs === null) noterDiag('champs_forme_inconnue');
+  } catch (_) {}
   if (!garde.length && !sansTaille) return { raison: "Vinted n'a rendu aucune taille pour cette catégorie" };
   return { options: garde, requis, sansTaille, codes: tout_codes(r.json), etats: optionsCodeDe(r.json, ['condition', 'status']) || [] };
 }
@@ -25784,7 +25802,9 @@ async function creerVintedFiche(msg, suivi) {
     return { accepte: false, code: 'numero-pris', raison: `le N°${numero} est déjà porté par une annonce Vinted — rien n’a été envoyé` };
   }
   // Le catalogue : la fiche au libellé exact, SA réponse validée, sinon la question.
-  const rep = msg.reponses && typeof msg.reponses === 'object' ? msg.reponses : {};
+  // (20 déc., catalogue-vinted) Les identifiants choisis dans la fiche (`f.ids`, src/publier/catalogueVinted.js `idsPourDepot`)
+  //    valent SES réponses ; une réponse donnée ici l'emporte. Chacun est VALIDÉ plus bas contre les listes de Vinted, comme avant.
+  const rep = Object.assign({}, f.ids && typeof f.ids === 'object' ? GARDES_APP.reponsesDepuisIds(f.ids) : {}, msg.reponses && typeof msg.reponses === 'object' ? msg.reponses : {});
   const it = { id: null, isbn: null, title: titre, description, price: String(prix), currency: 'EUR', catalog_id: null, brand_id: null, brand: null, color_ids: [], item_attributes: [], package_size_id: null, manufacturer: null, measurement_width: null, measurement_length: null, manufacturer_labelling: null, ai_photo: false, shipment_prices: { domestic: null, international: null } };
   const aFinir = []; const ctx = {};
   const texte = { catalog_id: f.categorie, size: f.taille, condition: f.etat, color: f.couleur, brand: f.marque };
@@ -25799,7 +25819,9 @@ async function creerVintedFiche(msg, suivi) {
   for (const champ of CHAMPS_FICHE) {
     if (champ === 'size' || champ === 'condition') { if (!it.catalog_id) continue; if (!ctx.grille) ctx.grille = await grilleTailles(uid, acc, it.catalog_id, {}); }
     if (champ === 'color' && !ctx.couleurs) ctx.couleurs = await couleursConnues(uid, acc);
-    if (champ === 'brand' && !ctx.marques) { ctx.marques = await marquesConnuesVinted(uid); if (ctx.marques === null) return { accepte: false, code: 'lecture', raison: 'la base VRM n’a pas répondu — rien n’a été envoyé' }; }
+    if (champ === 'brand' && !ctx.marques) { ctx.marques = await marquesConnuesVinted(uid); if (ctx.marques === null) return { accepte: false, code: 'lecture', raison: 'la base VRM n’a pas répondu — rien n’a été envoyé' };
+      // (20 déc., catalogue-vinted) la marque choisie dans la LISTE de Vinted (captée de sa page) : son identifiant et son nom de Vinted.
+      if (rep.brand && /^\d{1,12}$/.test(String(rep.brand)) && !ctx.marques[String(rep.brand)]) { const nm = await marqueCapteeVinted(rep.brand); if (nm) ctx.marques = { ...ctx.marques, [String(rep.brand)]: nm }; } }
     const options = await valeursFiche(uid, acc, champ, it, ctx);
     const r = rep[champ] != null ? String(rep[champ]) : '';
     if (r === 'vinted') { aFinir.push(NOM_CHAMP_FICHE[champ]); continue; }
@@ -40406,6 +40428,8 @@ async function executerCommande(msg) {
   // connecté, dans le budget de LECTURE (une fois par 24 h au plus) et publiée pour l'app (`vinted_listes`) : l'agent traduit
   // les codes `color_ids` des annonces. Les matières : aucune liste mesurée ⇒ rien (jamais devinées).
   if (msg && msg.cmd === 'listesVinted') return await listesVintedPourApp();
+  // (20 déc., catalogue-vinted) SA frappe dans la fiche : la recherche de marques apprise de sa page, rejouée dans le budget de lecture.
+  if (msg && msg.cmd === 'marquesVintedChercher') return await chercherMarquesVinted(msg);
   // 31 oct. (5.295) : répondre dans UNE conversation Vestiaire, sur son clic (voir `repondreVestiaire`).
   if (msg && msg.cmd === 'vcRepondre') return await repondreVestiaire(msg);
   // 4 nov. (5.319) : répondre à UNE offre Vestiaire, sur son clic (voir `repondreOffreVestiaire`).
@@ -49453,8 +49477,12 @@ var __gardesApp = (() => {
     RJ_VUS: () => RJ_VUS,
     SITES_AUSSI: () => SITES_AUSSI,
     aDireReconnu: () => aDire,
+    adresseMarquesApprise: () => adresseMarquesApprise,
     apercuRepub: () => apercuRepub,
     avisAcceptationManuelle: () => avisAcceptationManuelle,
+    catalogueAGarder: () => catalogueAGarder,
+    champsGrilleVinted: () => champsGrilleVinted,
+    chercherMarques: () => chercherMarques,
     clesPourquoi: () => clesPourquoi,
     conditionsDepart: () => conditionsDepart,
     confirmationSupprimerLbc: () => confirmationSupprimerLbc,
@@ -49466,6 +49494,7 @@ var __gardesApp = (() => {
     feuilleAussi: () => feuilleAussi,
     ficheArticle: () => ficheArticle,
     friseAussi: () => friseAussi,
+    fusionMarques: () => fusionMarques,
     grilleEtat: () => grilleEtat,
     indexAttentes: () => indexAttentes,
     lancerPermis: () => lancerPermis,
@@ -49473,6 +49502,9 @@ var __gardesApp = (() => {
     manquesDepot: () => manquesDepot,
     marquerFinie: () => marquerFinie,
     marquerPasPartie: () => marquerPasPartie,
+    marquesDeReponse: () => marquesDeReponse,
+    nFeuillesCatalogue: () => nFeuillesCatalogue,
+    normVinted: () => normVinted,
     ordrePhotos: () => ordrePhotos,
     ordreRelu: () => ordreRelu,
     paireVerif: () => paireVerif,
@@ -49484,6 +49516,7 @@ var __gardesApp = (() => {
     photosExigeesVc: () => photosExigeesVc,
     phraseBilanFavoris: () => phraseBilanFavoris,
     planSite: () => planSite,
+    poidsChamps: () => poidsChamps,
     pointureExacte: () => pointureExacte,
     poserSourceVend: () => poserSourceVend,
     pourquoiAnnonce: () => pourquoiAnnonce,
@@ -49511,6 +49544,7 @@ var __gardesApp = (() => {
     relireFormulaire: () => relireFormulaire,
     reponsesAgent: () => reponsesAgent,
     reponsesDe: () => reponsesDe,
+    reponsesDepuisIds: () => reponsesDepuisIds,
     resumeVerif: () => resumeVerif,
     retenirReponses: () => retenirReponses,
     rfCodeArret: () => rfCodeArret,
@@ -49529,6 +49563,7 @@ var __gardesApp = (() => {
     rjRaisonRefus: () => rjRaisonRefus,
     rjTexte: () => rjTexte,
     tailleOk: () => tailleOk,
+    urlMarques: () => urlMarques,
     validerAutoFavoris: () => validerAutoFavoris,
     validerReglagesFavoris: () => validerReglagesFavoris
   });
@@ -49565,8 +49600,8 @@ var __gardesApp = (() => {
   var MARQUE = /(?:^|[^0-9A-Za-zÀ-ÿ])(N\s?[°º]|No\.?(?=\s?[:#]?\s?(?:VRM[-\s]?)?[A-Za-z]{0,3}\d)|R[ée]f\.?|#)/gi;
   var CORPS = /^\s{0,2}:?\s{0,2}(VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})(?![0-9A-Za-z])/i;
   var SUITE_INTERDITE = /^\s?(?:[-/]\s?\d|[.,]\d|€|eur\b|euros?\b|%|cm\b|mm\b|kg\b|g\b|ans?\b|paires?\b|pi[eè]ces?\b|x\s?\d)/i;
-  function numerosMarques(texte) {
-    const t = String(texte == null ? "" : texte);
+  function numerosMarques(texte2) {
+    const t = String(texte2 == null ? "" : texte2);
     const out = [];
     MARQUE.lastIndex = 0;
     let m;
@@ -49591,8 +49626,8 @@ var __gardesApp = (() => {
   }
   var distinctes = (occ) => [...new Set(occ.map((o) => o.cle))];
   var LETTRE_FIN = /\n\s*\n\s*[a-z]\s*$/i;
-  function lireNumeroTexte(texte, zone = "description") {
-    const t = String(texte == null ? "" : texte);
+  function lireNumeroTexte(texte2, zone = "description") {
+    const t = String(texte2 == null ? "" : texte2);
     if (!t.trim()) return { etat: "rien", raison: "vide" };
     if (zone === "ref") {
       const v2 = t.trim();
@@ -49835,8 +49870,8 @@ var __gardesApp = (() => {
     contrefacon: "Un mot de contrefaçon"
   };
   var CODES_RISQUE = Object.keys(ETIQUETTES);
-  function chercher(texte, site, famille) {
-    const t = normaliser(texte);
+  function chercher(texte2, site, famille) {
+    const t = normaliser(texte2);
     if (!t.trim()) return [];
     const out = [];
     const pose = (code, mot) => {
@@ -49862,13 +49897,13 @@ var __gardesApp = (() => {
     if (famille === "annonce") pose("contrefacon", trouver(t, RE_CONTREFACON));
     return out;
   }
-  var risquesMessage = (texte, site = "vinted") => chercher(texte, site, "message");
-  var risquesAnnonce = (texte, site = "vinted") => chercher(texte, site, "annonce");
+  var risquesMessage = (texte2, site = "vinted") => chercher(texte2, site, "message");
+  var risquesAnnonce = (texte2, site = "vinted") => chercher(texte2, site, "annonce");
   var phraseRisqueAnnonce = (site) => `${nomSite(site)} supprime l’annonce, voire le compte, pour ça`;
   var GESTE_ANNONCE = "Retire-le du titre ou de la description";
   var TEXTE_AUTO_REFUSE = "Ce message ne partira jamais tout seul : retire ce mot.";
-  function erreurMessageAuto(texte, site = "vinted") {
-    const r = risquesMessage(texte, site);
+  function erreurMessageAuto(texte2, site = "vinted") {
+    const r = risquesMessage(texte2, site);
     return r.length ? `${r[0].texte}. ${TEXTE_AUTO_REFUSE}` : "";
   }
 
@@ -49915,7 +49950,7 @@ var __gardesApp = (() => {
     const x = a || {};
     const g = GESTES[site] || GESTES.vinted;
     const out = [];
-    const pose = (code, texte) => out.push({ code, texte, geste: g[code] });
+    const pose = (code, texte2) => out.push({ code, texte: texte2, geste: g[code] });
     if (x.nPhotos !== void 0) {
       const n = Number(x.nPhotos);
       if (!Number.isFinite(n) || n < PHOTOS_MIN) pose("photos", !Number.isFinite(n) || n <= 0 ? "Aucune photo" : `${n} photo${n > 1 ? "s" : ""} seulement`);
@@ -50444,8 +50479,8 @@ ${lettre[1]}`;
   // src/favorisMessage.js
   var VARIABLES_FAVORI = ["username", "pseudo", "article", "prix"];
   function erreurVariablesFavori(modele) {
-    const texte = String(modele || "");
-    const reste = texte.replace(/\{([^{}]*)\}/g, (tout, dedans) => {
+    const texte2 = String(modele || "");
+    const reste = texte2.replace(/\{([^{}]*)\}/g, (tout, dedans) => {
       if (VARIABLES_FAVORI.includes(dedans)) return "";
       const options = dedans.split("|");
       if (options.length >= 2 && options.every((o) => o.length <= 200)) return "";
@@ -50658,13 +50693,13 @@ ${lettre[1]}`;
     }
     const o = offreFavori({ pourcentage, offreMode, offreValeur, arrondi });
     const uniques = !message.trim() && o.offreMode && graine != null && String(graine) ? defautsFavorisUniques(String(graine), langue, 1 + Math.min(2, VARIANTES_MAX - 1)) : null;
-    const texte = message.trim() ? message : uniques ? uniques[0] : o.offreMode ? MESSAGE_PAR_DEFAUT : "";
+    const texte2 = message.trim() ? message : uniques ? uniques[0] : o.offreMode ? MESSAGE_PAR_DEFAUT : "";
     if (uniques && !autres.length) autres.push(...uniques.slice(1));
-    const m = preparerMessageFavori(texte, o.pourcentage);
+    const m = preparerMessageFavori(texte2, o.pourcentage);
     if (m.erreur) throw Error(m.erreur);
     if (!m.message) throw Error("Écris un message, ou choisis une offre : sans l’un ni l’autre, il n’y a rien à envoyer.");
     if (autres.length && !message.trim() && !uniques) throw Error("Écris d’abord la 1re version du message.");
-    return { version: 1, message: texte.trim(), ...autres.length ? { variantes: autres.map((v2) => v2.trim()) } : {}, ...o, intervalleMinutes: Number(intervalle), intervalleMaxMinutes: max, rythme, envoisActifs: false };
+    return { version: 1, message: texte2.trim(), ...autres.length ? { variantes: autres.map((v2) => v2.trim()) } : {}, ...o, intervalleMinutes: Number(intervalle), intervalleMaxMinutes: max, rythme, envoisActifs: false };
   }
 
   // src/favorisAuto.js
@@ -51190,13 +51225,13 @@ ${lettre[1]}`;
     const n = Number(String(p == null ? "" : typeof p === "object" ? p.amount : p).replace(",", "."));
     return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
   };
-  function payloadFiche(fiche, texte, photos) {
+  function payloadFiche(fiche, texte2, photos) {
     const f = fiche || {};
     const BLANCHE = ["id", "numero", "marque", "taille", "etat", "couleur", "categorie"];
     const out = {};
     for (const k of BLANCHE) out[k] = str3(f[k]);
-    out.titre = str3(texte && texte.titre);
-    out.description = String(texte && texte.description || "");
+    out.titre = str3(texte2 && texte2.titre);
+    out.description = String(texte2 && texte2.description || "");
     out.prix = prixDe(f.prix);
     out.photos = (Array.isArray(photos) ? photos : []).filter((u) => typeof u === "string").slice(0, PHOTOS_MAX);
     return out;
@@ -52263,6 +52298,205 @@ ${lettre[1]}`;
     return p.join(" · ");
   }
 
+  // src/publier/catalogueVinted.js
+  var texte = (v2) => String(v2 == null ? "" : v2).replace(/\s+/g, " ").trim();
+  var normVinted = (s2) => String(s2 == null ? "" : s2).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim();
+  var idNum = (v2) => {
+    const n = Number(v2);
+    return Number.isSafeInteger(n) && n > 0 && n < 1e12 ? n : 0;
+  };
+  var parse = (c) => {
+    if (c && typeof c === "object") return c;
+    try {
+      return JSON.parse(String(c));
+    } catch (_) {
+      return null;
+    }
+  };
+  var oui = (o) => !!(o && (o.required === true || o.is_required === true || o.mandatory === true));
+  var MARQUES_MAX = 6e4;
+  var OPTIONS_MAX = 400;
+  var CODES_FICHE = Object.freeze({ size: "taille", status: "etat", condition: "etat", color: "couleur", brand: "marque", material: "matiere" });
+  function estAttribut(o) {
+    return !!(o && typeof o === "object" && !Array.isArray(o) && typeof o.code === "string" && /^[a-z][a-z0-9_]{1,39}$/.test(o.code) && (o.configuration || o.options || o.values || o.required != null || o.is_required != null || o.mandatory != null));
+  }
+  function valeursSous(o) {
+    const out = [];
+    const vus = /* @__PURE__ */ new Set();
+    const prendre = (x, prof) => {
+      if (!x || typeof x !== "object" || prof > 9 || out.length >= OPTIONS_MAX) return;
+      if (Array.isArray(x)) {
+        for (const y of x) prendre(y, prof + 1);
+        return;
+      }
+      if (prof > 0 && estAttribut(x)) return;
+      const id = idNum(x.id);
+      const t = texte([x.title, x.name, x.label, x.value].find((v2) => typeof v2 === "string" && v2.trim()));
+      if (id && t && t.length <= 60 && !vus.has(id)) {
+        vus.add(id);
+        out.push({ id, t });
+      }
+      for (const k of Object.keys(x)) if (x[k] && typeof x[k] === "object") prendre(x[k], prof + 1);
+    };
+    for (const k of Object.keys(o)) if (k !== "code" && o[k] && typeof o[k] === "object") prendre(o[k], 1);
+    return out;
+  }
+  function champsGrilleVinted(json) {
+    const j = parse(json);
+    if (!j || typeof j !== "object") return null;
+    const out = [];
+    const vus = /* @__PURE__ */ new Set();
+    const chercher2 = (o, prof) => {
+      if (!o || typeof o !== "object" || prof > 8 || out.length >= 40) return;
+      if (Array.isArray(o)) {
+        for (const x of o) chercher2(x, prof + 1);
+        return;
+      }
+      if (estAttribut(o)) {
+        if (o.code !== "category" && !vus.has(o.code)) {
+          vus.add(o.code);
+          const c = o.configuration && typeof o.configuration === "object" ? o.configuration : {};
+          const nom = texte([o.title, o.name, o.label, c.title, c.name, c.label].find((v2) => typeof v2 === "string" && v2.trim())).slice(0, 60);
+          const sel = String(c.selection_type || o.selection_type || "").toLowerCase();
+          const max = Number(c.max_selection != null ? c.max_selection : o.max_selection);
+          const multi = sel === "multi" || sel === "multiple" || c.multiple === true || o.multiple === true || Number.isFinite(max) && max > 1;
+          out.push({ code: o.code, nom, requis: oui(o) || oui(c), multi, ...Number.isFinite(max) && max > 1 ? { max: Math.min(max, 10) } : {}, options: valeursSous(o) });
+        }
+        return;
+      }
+      for (const k of Object.keys(o)) if (o[k] && typeof o[k] === "object") chercher2(o[k], prof + 1);
+    };
+    chercher2(j, 0);
+    return out;
+  }
+  var poidsChamps = (champs) => Array.isArray(champs) ? champs.reduce((n, c) => n + 1 + (Array.isArray(c.options) ? c.options.length : 0), 0) : 0;
+  function marquesDeReponse(json) {
+    const j = parse(json);
+    const l = Array.isArray(j) ? j : j && Array.isArray(j.brands) ? j.brands : j && Array.isArray(j.items) ? j.items : null;
+    if (!l) return null;
+    const out = [];
+    for (const b of l.slice(0, 2e3)) {
+      if (!b || typeof b !== "object") continue;
+      const id = idNum(b.id);
+      const t = texte(b.title != null ? b.title : b.name);
+      if (id && t && t.length <= 80) out.push([id, t]);
+    }
+    return out;
+  }
+  function fusionMarques(ancien, nouvelles) {
+    const m = Object.assign({}, ancien && typeof ancien === "object" && !Array.isArray(ancien) ? ancien : {});
+    let n = Object.keys(m).length, ajout = 0;
+    for (const [id, t] of Array.isArray(nouvelles) ? nouvelles : []) {
+      const k = String(idNum(id) || "");
+      const nom = texte(t);
+      if (!k || !nom) continue;
+      if (!(k in m)) {
+        if (n >= MARQUES_MAX) continue;
+        n++;
+        ajout++;
+      }
+      m[k] = nom.slice(0, 80);
+    }
+    return { marques: m, n, ajout };
+  }
+  function chercherMarques(marques, q, max = 60) {
+    const l = Object.entries(marques && typeof marques === "object" ? marques : {}).map(([id, t]) => ({ id: Number(id), t: String(t) }));
+    const c = normVinted(q);
+    if (!c) return l.sort((a, b) => a.t.localeCompare(b.t, "fr")).slice(0, max);
+    const debut = [], dedans = [];
+    for (const x of l) {
+      const n = normVinted(x.t);
+      if (n.startsWith(c)) debut.push(x);
+      else if (n.includes(c)) dedans.push(x);
+    }
+    const tri = (a, b) => a.t.length - b.t.length || a.t.localeCompare(b.t, "fr");
+    return [...debut.sort(tri), ...dedans.sort(tri)].slice(0, max);
+  }
+  function adresseMarquesApprise(url) {
+    let U;
+    try {
+      U = new URL(String(url || ""), "https://www.vinted.fr");
+    } catch (_) {
+      return null;
+    }
+    if (!/(^|\.)vinted\.[a-z.]+$/i.test(U.hostname) || !/^\/api\/v\d+\/(?:[a-z_]+\/){0,2}brands\/?$/.test(U.pathname)) return null;
+    const texteTape = [...U.searchParams.entries()].filter(([k, v2]) => /^[a-z_]{1,30}$/.test(k) && v2 && !/^\d+$/.test(v2));
+    if (texteTape.length !== 1) return null;
+    const cle = texteTape[0][0];
+    const autres = {};
+    for (const [k, v2] of U.searchParams.entries()) if (k !== cle && k !== "page" && /^[a-z_]{1,30}$/.test(k) && /^\d{1,4}$/.test(v2)) autres[k] = v2;
+    return { chemin: U.pathname, cle, autres };
+  }
+  function urlMarques(adresse, q) {
+    const t = texte(q).slice(0, 40);
+    if (!adresse || !/^\/api\/v\d+\/(?:[a-z_]+\/){0,2}brands\/?$/.test(String(adresse.chemin || "")) || !/^[a-z_]{1,30}$/.test(String(adresse.cle || "")) || t.length < 2) return "";
+    const p = new URLSearchParams();
+    p.set(adresse.cle, t);
+    for (const [k, v2] of Object.entries(adresse.autres || {})) if (/^[a-z_]{1,30}$/.test(k) && /^\d{1,4}$/.test(String(v2))) p.set(k, String(v2));
+    return `${adresse.chemin}?${p.toString()}`;
+  }
+  function nFeuillesCatalogue(corps) {
+    const j = parse(corps);
+    if (!j || !Array.isArray(j.catalogs)) return 0;
+    let n = 0, k = 0;
+    const pile = [...j.catalogs];
+    while (pile.length && k++ < 6e4) {
+      const c = pile.pop();
+      if (!c || typeof c !== "object") continue;
+      if (Array.isArray(c.catalogs) && c.catalogs.length) pile.push(...c.catalogs);
+      else if (idNum(c.id)) n++;
+    }
+    return n;
+  }
+  function catalogueAGarder(ancien, nouveau) {
+    const nn = Number(nouveau && nouveau.n) || 0;
+    if (!nn) return false;
+    const an = Number(ancien && ancien.n) || 0, at = Number(ancien && ancien.taille) || 0;
+    if (an) return nn >= an;
+    if (at) return Number(nouveau.taille) >= at * 0.6;
+    return true;
+  }
+  function reponsesDepuisIds(ids) {
+    const i = ids || {};
+    const r = {};
+    if (idNum(i.catalog_id)) r.catalog_id = String(idNum(i.catalog_id));
+    if (idNum(i.size_id)) r.size = String(idNum(i.size_id));
+    if (idNum(i.status_id)) r.condition = String(idNum(i.status_id));
+    if (Array.isArray(i.color_ids) && idNum(i.color_ids[0])) r.color = String(idNum(i.color_ids[0]));
+    if (idNum(i.brand_id)) {
+      r.brand = String(idNum(i.brand_id));
+      if (texte(i.brand)) r.brandNom = texte(i.brand).slice(0, 80);
+    }
+    return r;
+  }
+  function idsPourDepot(fiche) {
+    const f = fiche || {};
+    const v2 = f.vintedIds && typeof f.vintedIds === "object" ? f.vintedIds : null;
+    if (!v2 || !v2.libelles || !idNum(v2.catalog_id) || String(v2.catalog_id) !== String(f.catalogId || "") || String(v2.libelles.catalogId) !== String(f.catalogId || "")) return null;
+    const L2 = v2.libelles;
+    const n = (a, b) => normVinted(a) === normVinted(b);
+    const coul = (Array.isArray(f.couleurs) ? f.couleurs : []).map(texte).filter(Boolean).slice(0, 2).join("|");
+    const out = { catalog_id: idNum(v2.catalog_id) };
+    if (idNum(v2.brand_id) && n(L2.marque, f.marque)) {
+      out.brand_id = idNum(v2.brand_id);
+      out.brand = texte(v2.brand);
+    }
+    if (idNum(v2.size_id) && n(L2.taille, f.taille)) out.size_id = idNum(v2.size_id);
+    if (idNum(v2.status_id) && n(L2.etat, f.etat)) out.status_id = idNum(v2.status_id);
+    if (Array.isArray(v2.color_ids) && v2.color_ids.length && n(L2.couleurs, coul)) out.color_ids = v2.color_ids.map(idNum).filter(Boolean).slice(0, 2);
+    if (v2.attributs && typeof v2.attributs === "object") {
+      const a = {};
+      for (const [k, ids] of Object.entries(v2.attributs)) {
+        if (!/^[a-z][a-z0-9_]{1,39}$/.test(k) || !Array.isArray(ids)) continue;
+        if (k === "material" && !n(L2.matieres, (Array.isArray(f.matieres) ? f.matieres : []).map(texte).join("|"))) continue;
+        const l = ids.map(idNum).filter(Boolean).slice(0, 10);
+        if (l.length) a[k] = l;
+      }
+      if (Object.keys(a).length) out.attributs = a;
+    }
+    return out;
+  }
+
   // src/depot/regles.js
   var str8 = (v2) => String(v2 == null ? "" : v2).trim();
   var plat = (s2) => str8(s2).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ");
@@ -52281,7 +52515,7 @@ ${lettre[1]}`;
     return [...new Set(l.map(str8).filter(Boolean))].slice(0, 2);
   };
   var RE_VARIABLE = /\{(N°|[a-z_]{2,20})\}/g;
-  var variablesRestantes = (texte) => [...new Set([...String(texte || "").matchAll(RE_VARIABLE)].map((m) => m[1]))];
+  var variablesRestantes = (texte2) => [...new Set([...String(texte2 || "").matchAll(RE_VARIABLE)].map((m) => m[1]))];
   function ordrePhotos(ids, couverture) {
     const l = [...new Set((Array.isArray(ids) ? ids : []).map(str8).filter(Boolean))];
     const c = str8(couverture);
@@ -52346,6 +52580,9 @@ ${desc}`);
       couleur2: c[1] || "",
       categorie: str8(f.categorie),
       colis: Object.prototype.hasOwnProperty.call(COLIS_DEPOT, str8(f.colis)) ? COLIS_DEPOT[str8(f.colis)] : null,
+      // (20 déc., catalogue-vinted) Les identifiants de Vinted choisis dans la fiche (catégorie, marque, taille, état, couleurs, attributs),
+      // seulement ceux dont le libellé est encore celui de la fiche ; le dépôt les valide contre les listes de Vinted.
+      ...idsPourDepot(f) ? { ids: idsPourDepot(f) } : {},
       prix: prixDe2(f.prix),
       photos: (Array.isArray(photos) ? photos : []).map((p) => typeof p === "string" ? p : p && p.img).filter((u) => typeof u === "string").slice(0, PHOTOS_DEPOT_MAX)
     };
@@ -62060,11 +62297,92 @@ async function storeVintedCatalogue(body) {
     const h = await empreinteTexte(corps);
     let vu = ''; try { vu = (await chrome.storage.local.get(VINTED_CAT_VU))[VINTED_CAT_VU] || ''; } catch (_) { return false; }
     if (vu === h) return true;
-    const ok = await supabaseUpsert('app_data', [{ id: 'vinted_catalogue', data: { at: new Date().toISOString(), taille: corps.length, corps } }], 'id');
+    // (20 déc., catalogue-vinted, §4.2) UNE CAPTURE PARTIELLE N'ÉCRASE JAMAIS UNE COMPLÈTE : le nombre de catégories finales de la
+    //    ligne rangée (scalaire, jamais le corps) contre celui-ci ; lecture ratée ⇒ rien n'est écrit.
+    const n = GARDES_APP.nFeuillesCatalogue(corps);
+    if (!n) { noterDiag('catalogue_forme_inconnue'); return false; }
+    const av = await sbGet('app_data?id=eq.vinted_catalogue&select=n:data->>n,t:data->>taille');
+    if (av === null) return false;
+    const a0 = av[0] || {};
+    if (!GARDES_APP.catalogueAGarder({ n: Number(a0.n) || 0, taille: Number(a0.t) || 0 }, { n, taille: corps.length })) { noterDiag('catalogue_partiel_garde'); return true; }
+    const ok = await supabaseUpsert('app_data', [{ id: 'vinted_catalogue', data: { at: new Date().toISOString(), taille: corps.length, n, corps } }], 'id');
     if (ok === false) return false;
     try { await chrome.storage.local.set({ [VINTED_CAT_VU]: h }); } catch (_) {}
     return true;
   } catch (_) { return false; }
+}
+// ── (20 déc., catalogue-vinted) LES MARQUES DE VINTED ────────────────────────────────────────────────────────────────────
+// Vinted ne sert les marques que par recherche : le cache GRANDIT de chaque réponse que SA page reçoit (et de chaque recherche
+// rejouée sur sa frappe dans VRM), jamais dit complet. Ligne dédiée `vinted_catalogue_marques` { v, at, n, complet: false,
+// adresse, marques: { id: nom } } — lire-fusionner-réécrire, une lecture ratée n'écrit rien ; le cache de ce Chrome
+// (`vrmVintedMarques`) entre dans chaque écriture (rien de ce qui a été vu n'est perdu).
+const MARQUES_VU = 'vrmVintedMarques';
+let _marquesChaine = Promise.resolve();
+let _marquesEcritAt = 0;
+function rangerMarquesVinted(url, body) {
+  const run = _marquesChaine.then(async () => {
+    const l = GARDES_APP.marquesDeReponse(body);
+    if (l === null) { noterDiag('marques_forme_inconnue'); return { ajout: 0 }; }
+    const adresse = GARDES_APP.adresseMarquesApprise(url);
+    let st = {}; try { st = (await chrome.storage.local.get(MARQUES_VU))[MARQUES_VU] || {}; } catch (_) { return { ajout: 0 }; }
+    const f = GARDES_APP.fusionMarques(st.marques, l);
+    const adr = adresse || st.adresse || null;
+    const neuveAdr = !!(adresse && JSON.stringify(adresse) !== JSON.stringify(st.adresse || null));
+    try { await chrome.storage.local.set({ [MARQUES_VU]: { marques: f.marques, adresse: adr, at: Date.now(), ecrit: f.ajout || neuveAdr ? false : st.ecrit !== false } }); } catch (_) { return { ajout: 0 }; }
+    if (f.ajout || neuveAdr || st.ecrit === false) await ecrireMarquesVinted();
+    return { ajout: f.ajout, liste: l };
+  });
+  _marquesChaine = run.catch(() => {});
+  return run;
+}
+async function ecrireMarquesVinted() {
+  if (Date.now() - _marquesEcritAt < 20000) return false;   // une écriture toutes les 20 s au plus ; la suivante emporte tout
+  let st = {}; try { st = (await chrome.storage.local.get(MARQUES_VU))[MARQUES_VU] || {}; } catch (_) { return false; }
+  const prev = await sbGet('app_data?id=eq.vinted_catalogue_marques&select=m:data->marques,a:data->adresse');
+  if (prev === null) return false;
+  const p0 = prev[0] || {};
+  const f = GARDES_APP.fusionMarques(p0.m && typeof p0.m === 'object' ? p0.m : {}, Object.entries(st.marques || {}));
+  if (!f.ajout && p0.m && !(st.adresse && JSON.stringify(st.adresse) !== JSON.stringify(p0.a || null))) { try { await chrome.storage.local.set({ [MARQUES_VU]: { ...st, ecrit: true } }); } catch (_) {} return true; }
+  _marquesEcritAt = Date.now();
+  const ok = await supabaseUpsert('app_data', [{ id: 'vinted_catalogue_marques', data: { v: 1, at: new Date().toISOString(), n: f.n, complet: false, adresse: st.adresse || p0.a || null, marques: f.marques } }], 'id');
+  if (ok === false) return false;
+  try { await chrome.storage.local.set({ [MARQUES_VU]: { ...st, marques: f.marques, ecrit: true } }); } catch (_) {}
+  noterDiag('marques_rangees');
+  return true;
+}
+// SA frappe dans la fiche de VRM : la recherche APPRISE de sa page, rejouée telle quelle (lecture seule, depuis son onglet
+// vinted.fr, compte connecté, budget de LECTURE — 20/h, la réserve de l'argent et des colis gardée). Rien d'appris ⇒ rien ne
+// part (`pas-appris`). Une même recherche n'est rejouée qu'une fois par 24 h (le cache répond).
+const MARQUES_Q = 'vrmVintedMarquesQ';
+async function chercherMarquesVinted(msg) {
+  const q = String((msg && msg.q) || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (q.length < 2) return { accepte: false, code: 'court', raison: 'tape au moins deux lettres' };
+  let st = {}; try { st = (await chrome.storage.local.get(MARQUES_VU))[MARQUES_VU] || {}; } catch (_) { st = {}; }
+  const url = GARDES_APP.urlMarques(st.adresse, q);
+  if (!url) return { accepte: false, code: 'pas-appris', raison: 'ouvre « Vendre » sur vinted.fr et tape une marque une fois : VRM apprend la recherche de Vinted' };
+  const cle = GARDES_APP.normVinted(q);
+  let vus = {}; try { vus = (await chrome.storage.local.get(MARQUES_Q))[MARQUES_Q] || {}; } catch (_) { vus = {}; }
+  if (vus[cle] && Date.now() - Number(vus[cle]) < 24 * 3600000) return { accepte: true, etape: 'fait', cache: true, marques: GARDES_APP.chercherMarques(st.marques, q, 60) };
+  const uid = await compteConnecte('www.vinted.fr');
+  if (!uid) return { accepte: false, code: 'vinted-absent', raison: 'aucun compte Vinted connecté dans ce Chrome — ouvre vinted.fr' };
+  const acc = ((await getStoredAccounts()) || []).find((a) => String(a.vinted_user_id) === String(uid));
+  if (!acc) return { accepte: false, code: 'absente', raison: 'compte introuvable' };
+  const g = await gardeLecture(uid, acc, 'catalogue');
+  if (g) return { accepte: false, code: g.code || 'lecture', raison: g.error };
+  const r = await vintedPage(acc, 'GET', url, null, { timeoutMs: 15000 });
+  if (!r || !r.ok) { noterDiag('marques_recherche_ratee_' + ((r && r.status) || 0)); return { accepte: false, code: 'vinted', raison: 'Vinted n’a pas répondu à la recherche — réessaie dans un moment' }; }
+  vus[cle] = Date.now(); const ks = Object.keys(vus); if (ks.length > 500) delete vus[ks[0]];
+  try { await chrome.storage.local.set({ [MARQUES_Q]: vus }); } catch (_) {}
+  await rangerMarquesVinted(url, JSON.stringify(r.json || null));
+  let st2 = {}; try { st2 = (await chrome.storage.local.get(MARQUES_VU))[MARQUES_VU] || {}; } catch (_) { st2 = st; }
+  return { accepte: true, etape: 'fait', marques: GARDES_APP.chercherMarques(st2.marques, q, 60) };
+}
+// La marque choisie dans la fiche (son identifiant) : dans le cache de ce Chrome, sinon dans la ligne (UNE clé projetée).
+async function marqueCapteeVinted(id) {
+  const k = String(Number(id) || ''); if (!k || k === '0') return '';
+  try { const st = (await chrome.storage.local.get(MARQUES_VU))[MARQUES_VU] || {}; if (st.marques && st.marques[k]) return String(st.marques[k]); } catch (_) {}
+  let r; try { r = await sbGet(`app_data?id=eq.vinted_catalogue_marques&select=n:data->marques->>${k}`); } catch (_) { r = null; }
+  return r && r[0] && typeof r[0].n === 'string' ? r[0].n.trim().slice(0, 80) : '';
 }
 const VC_CAT_VU = 'vrmVcCatalogueVu';
 let _vcCatChaine = Promise.resolve();
