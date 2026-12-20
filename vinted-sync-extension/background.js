@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.706.0';
+const CODE_VERSION = '5.729.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -24132,6 +24132,12 @@ function ecartsBrouillonFormulaire(attendu, corps) {
   if (attendu.couleurs.length && JSON.stringify([...v.couleurs].sort()) !== JSON.stringify([...attendu.couleurs].sort())) e.push('la couleur');
   if (attendu.prix != null && v.prix !== attendu.prix) e.push('le prix');
   if (attendu.titre && v.titre !== attendu.titre) e.push('le titre');
+  // 5.729 (20 déc., repub-description — Julien : « la description, VRM ne me l'a pas donnée ») : la DESCRIPTION relue aussi. Le
+  //    brouillon tapé par le formulaire qui n'a pas pris la description (vide, coupée, collage refusé) passait la relecture et
+  //    l'ancienne était supprimée : une annonce sans SA description. Comparée mot pour mot (retours chariot et blancs répétés
+  //    mis à part : la page de Vinted les normalise) ; un écart arrête AVANT la suppression, comme les autres champs.
+  const descN = (t) => String(t == null ? '' : t).replace(/\r/g, '').replace(/[ \t\u00a0]+/g, ' ').replace(/ *\n */g, '\n').trim();
+  if (descN(attendu.description) && descN(v.description) !== descN(attendu.description)) e.push('la description');
   return e;
 }
 async function photosPourFormulaire(urls, second, reglages, origine) {
