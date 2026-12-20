@@ -1,61 +1,81 @@
 // ══════════════════════════════════════════════════════════════════════════════
-// SOLO ET PRO — LA RÈGLE DES VENTES PAR OFFRE
+// LES OFFRES — LA RÈGLE (ventes par plateforme, gestes, quotas du Gratuit, coupure)
 // ══════════════════════════════════════════════════════════════════════════════
-// ⚠️⚠️ 19 déc. 2026 (Julien, mot pour mot : « on peut faire 20, et 25 ») — remplace
-// le 9 nov. (un compte vendeur par plateforme) et le 13 nov. (compte de plus à 3 €) :
+// ⚠️⚠️ 20 déc. 2026 (Julien, mot pour mot : « le gratuit c'est bien ; 15 € une plateforme au choix (Vinted,
+// Leboncoin, Vestiaire ou eBay), tout, illimité, compta comprise ; 20 € toutes les plateformes », puis « un plan à
+// 10 balles où ça fait juste l'extension ») — remplace le 19 déc. (Solo 20 € / Pro 25 €) :
 //
-//   · SOLO (20,00 € / mois, prix `vrm_mensuel` ; 200,00 € / an, `vrm_solo_annuel`) :
-//     UNE plateforme, choisie par LUI (jamais devinée) — Vinted, Leboncoin, eBay ou
-//     Vestiaire Collective — avec TOUS ses comptes vendeurs sur cette plateforme.
-//     Ses comptes des autres plateformes restent des comptes d'ACHAT (achats,
-//     retraits, colis à retirer : tous là).
-//   · PRO (25,00 € / mois, `vrm_pro_mensuel` ; 250,00 € / an, `vrm_pro_annuel`) :
-//     TOUTES les plateformes, tous les comptes.
-//   · LES ACHATS ne sont JAMAIS limités, ni en Solo ni en Pro (`achatHorsPlan`).
+//   · GRATUIT (`gratuit`, aucun abonnement vivant) : Vinted seul ; l'extension sous QUOTAS (`QUOTAS_GRATUIT` :
+//     5 republications et 5 achats reliés par mois, 10 messages aux favoris par semaine, comptés par le SERVEUR) ;
+//     dans l'app un aperçu (Aujourd'hui et les ventes du mois, le reste en extrait flouté — CLAUDE.md §3).
+//   · EXTENSION (`extension`, 10,00 € / mois `vrm_extension_mensuel` ; 100,00 € / an `vrm_extension_annuel`) :
+//     une plateforme parmi `PLATEFORMES_EXTENSION` (Vinted aujourd'hui ; Vestiaire s'y ajoutera en UNE ligne quand
+//     ses messages aux favoris marcheront), tous les gestes de l'extension sans limite (republier, favoris,
+//     automatismes) ; l'app en aperçu + les écrans qui pilotent ces gestes ; ni compta, ni statistiques.
+//   · UNE PLATEFORME (`solo`, 15,00 € / mois `vrm_solo_mensuel` ; 150,00 € / an `vrm_solo_annuel`) : UNE
+//     plateforme choisie par LUI (jamais devinée), tout VRM sans limite, compta comprise.
+//   · TOUTES LES PLATEFORMES (`pro`, 20,00 € / mois `vrm_toutes_mensuel` ; 200,00 € / an `vrm_toutes_annuel`).
+//   · LES ACHATS ne sont JAMAIS limités dans une offre payante (`achatHorsPlan`).
 //   · Kops, V-Tools (lecture de l'extension, `bilanlecture`) ne sont PAS des
 //     plateformes : ce qu'ils lisent, ce sont des comptes VINTED (`plateformeDe`).
+//   · ANCIEN ABONNÉ (abonnement fini, essai fini) : ce qui date d'AVANT la fin reste lisible (lecture seule) ; ce
+//     qui date d'APRÈS, ou dont la date n'est pas sue, est flouté (`apresCoupure`) jusqu'à ce qu'il reprenne.
 //
 // UNE règle, UN propriétaire (§11) : l'app (src/abonnement/planVentes.js,
-// App.jsx) ET le serveur (notifications de vente, bilans, widget) importent
-// CE fichier — jamais une copie. Pur : aucune lecture, aucune écriture.
+// App.jsx), le serveur (api/compte.js, notifications de vente, bilans, widget) ET
+// l'extension (par la réponse de la route `permis`) suivent CE fichier — jamais une copie.
+// Pur : aucune lecture, aucune écriture.
 //
-// ⚠️ « PAS SU » NE BRIDE JAMAIS. Le plan vient du PRIX Stripe réel de SON
+// ⚠️ « PAS SU » NE BRIDE JAMAIS UN ABONNÉ. Le plan vient du PRIX Stripe réel de SON
 //    abonnement (jamais d'un champ du navigateur). Plan illisible, prix inconnu,
 //    abonnement souscrit avant les CGV qui décrivent cette offre
 //    (`CGV_PLANS_DEPUIS`), Solo SANS plateforme choisie ⇒ comportement libre :
-//    tout compte. Le propriétaire de l'installation : Pro, toujours.
+//    tout compte. Le propriétaire de l'installation : tout, toujours.
 // ⚠️ L'IDENTITÉ est celle de la PLATEFORME de la vente (la source qui l'a lue :
 //    vente Vinted, vente Leboncoin…) — jamais un pseudo, jamais un titre. Et une
 //    vente dont le compte n'est pas relevé n'est jamais écartée (« pas su » ne
 //    vaut pas « oui ») : 50 comptes identiques ne changent rien à la règle.
 // ⚠️ RIEN N'EST SUPPRIMÉ : une vente hors offre sort des TOTAUX et se montre en
-//    aperçu (extrait net, reste flouté, `inert`) ; passer à Pro rend tout.
+//    aperçu (extrait net, reste flouté, `inert`) ; changer d'offre rend tout.
 // ══════════════════════════════════════════════════════════════════════════════
 
+export const PLAN_GRATUIT = 'gratuit';
+export const PLAN_EXTENSION = 'extension';
 export const PLAN_SOLO = 'solo';
 export const PLAN_PRO = 'pro';
 // Les CGV qui décrivent Solo = UNE PLATEFORME (public/legal/cgv.html, `CGV_VERSION`
 // d'api/compte.js). Un abonnement Solo accepté AVANT n'est jamais bridé : ses CGV
 // promettaient autre chose (un compte par plateforme ; tous ses comptes avant le 9 nov.).
 export const CGV_PLANS_DEPUIS = '2026-12-19';
+// L'offre Extension est décrite par les CGV du 20 déc. : un abonnement Extension accepté avant (impossible en
+// principe) n'est jamais bridé.
+export const CGV_EXTENSION_DEPUIS = '2026-12-20';
 // Changer de plateforme : une fois tous les 30 jours (le premier choix est libre).
 export const JOURS_CHANGEMENT_VENDEUR = 30;
 const JOUR_MS = 86400000;
 
 export const uidValide = (u) => /^\d{1,20}$/.test(String(u == null ? '' : u).trim());
 
-// Les clés de recherche des quatre prix Stripe (geste de Julien, sans secret).
-export const CLE_PRIX_SOLO = 'vrm_mensuel';
-export const CLE_PRIX_PRO = 'vrm_pro_mensuel';
+// Les clés de recherche des six prix Stripe (geste de Julien, sans secret). (20 déc.) De NOUVELLES clés : un prix
+// Stripe ne se modifie pas, il se recrée ; les nouveaux prix portent des clés neuves, les anciens sont archivés et
+// leurs abonnés gardent leur prix (Stripe ne touche pas à un abonnement existant).
+export const CLE_PRIX_EXTENSION = 'vrm_extension_mensuel';
+export const CLE_PRIX_EXTENSION_ANNUEL = 'vrm_extension_annuel';
+export const CLE_PRIX_SOLO = 'vrm_solo_mensuel';
+export const CLE_PRIX_PRO = 'vrm_toutes_mensuel';
 export const CLE_PRIX_SOLO_ANNUEL = 'vrm_solo_annuel';
-export const CLE_PRIX_PRO_ANNUEL = 'vrm_pro_annuel';
+export const CLE_PRIX_PRO_ANNUEL = 'vrm_toutes_annuel';
+// Les clés d'AVANT (16,99 € / 19,99 € puis 20 € / 25 €) : un abonnement souscrit sous ces prix garde son plan
+// (Solo = une plateforme, ou pas su s'il a accepté des CGV plus anciennes ; Pro = tout).
+export const ANCIENNES_CLES_SOLO = Object.freeze(['vrm_mensuel']);
+export const ANCIENNES_CLES_PRO = Object.freeze(['vrm_pro_mensuel', 'vrm_pro_annuel']);
 // (1er déc., « 2 mois offerts ») L'année = 10 × le mois.
 export const MOIS_PAYES_ANNUEL = 10;
 
 // Les noms, phrases et montants des offres vivent dans plan-offres.js (la page
 // d'accueil les lit sans emporter la règle) ; ré-exportés ici à l'identique.
-import { OFFRES, PRIX_SOLO_CENTIMES, PRIX_PRO_CENTIMES } from './plan-offres.js';
-export { OFFRES, PRIX_SOLO_CENTIMES, PRIX_PRO_CENTIMES };
+import { OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_SOLO_CENTIMES, PRIX_PRO_CENTIMES } from './plan-offres.js';
+export { OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_SOLO_CENTIMES, PRIX_PRO_CENTIMES };
 
 // LES PLATEFORMES. Une seule liste, dans l'ordre de l'écran.
 export const PLATEFORMES = Object.freeze(['vinted', 'leboncoin', 'ebay', 'vestiaire']);
@@ -63,6 +83,10 @@ export const PLATEFORMES = Object.freeze(['vinted', 'leboncoin', 'ebay', 'vestia
 export const PLATEFORMES_SOLO = Object.freeze(['leboncoin', 'ebay', 'vestiaire']);
 export const NOMS_PLATEFORMES_SOLO = Object.freeze({ vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire Collective' });
 export const plateformeValide = (p) => PLATEFORMES.includes(String(p == null ? '' : p));
+// (20 déc.) L'offre Extension et le Gratuit : les plateformes PERMISES. Aujourd'hui Vinted seul ; Julien : « Vinted
+// ou Vestiaire Collective, quand les messages aux favoris Vestiaire marcheront » ⇒ ajouter 'vestiaire' ICI, rien d'autre.
+export const PLATEFORMES_EXTENSION = Object.freeze(['vinted']);
+export const PLATEFORMES_GRATUIT = Object.freeze(['vinted']);
 // (19 déc., coordinateur) LA PLATEFORME D'UNE SOURCE DE LECTURE. Kops, V-Tools, « l'outil » de ses comptes
 // d'achat ne lisent que des comptes VINTED : ils sont rangés sous Vinted, jamais une plateforme à part (un
 // Solo « Vinted » a tous ses comptes Vinted, y compris ceux vus par Kops ou V-Tools). Inconnu ⇒ `null`.
@@ -87,15 +111,16 @@ export function idCompteVendeur(plateforme, x) {
   return null;
 }
 
-// Le PLAN d'un prix Stripe. `pro` : la clé de recherche Pro (mois ou an), ou
-// l'identifiant / la clé posé dans `STRIPE_PRIX_PRO` (facultatif). `solo` : la clé
-// Solo (mois ou an). Autre chose ⇒ `null` (pas su — un ancien prix, par exemple).
+// Le PLAN d'un prix Stripe. `pro` : la clé Toutes les plateformes (mois ou an, nouvelles ou anciennes), ou
+// l'identifiant / la clé posé dans `STRIPE_PRIX_PRO` (facultatif). `solo` : la clé Une plateforme (mois ou an,
+// ou l'ancienne `vrm_mensuel`). `extension` : la clé Extension (mois ou an). Autre chose ⇒ `null` (pas su).
 export function planDuPrix(prix, { prixPro = '', cleSolo = CLE_PRIX_SOLO } = {}) {
   if (!prix || typeof prix !== 'object') return null;
   const id = String(prix.id || ''), cle = String(prix.lookup_key || '');
   const pro = String(prixPro || '').trim();
-  if ((pro && (id === pro || cle === pro)) || cle === CLE_PRIX_PRO || cle === CLE_PRIX_PRO_ANNUEL) return PLAN_PRO;
-  if ((cleSolo && cle === cleSolo) || cle === CLE_PRIX_SOLO_ANNUEL) return PLAN_SOLO;
+  if ((pro && (id === pro || cle === pro)) || cle === CLE_PRIX_PRO || cle === CLE_PRIX_PRO_ANNUEL || ANCIENNES_CLES_PRO.includes(cle)) return PLAN_PRO;
+  if ((cleSolo && cle === cleSolo) || cle === CLE_PRIX_SOLO || cle === CLE_PRIX_SOLO_ANNUEL || ANCIENNES_CLES_SOLO.includes(cle)) return PLAN_SOLO;
+  if (cle === CLE_PRIX_EXTENSION || cle === CLE_PRIX_EXTENSION_ANNUEL) return PLAN_EXTENSION;
   return null;
 }
 
@@ -115,6 +140,7 @@ export function planDeLAbonnement(sub, opts = {}) {
   let raison = plan ? null : 'prix-inconnu';
   // Solo souscrit sous des CGV qui promettaient autre chose : jamais bridé.
   if (plan === PLAN_SOLO && !(String(m.cgv_version || '') >= CGV_PLANS_DEPUIS)) { plan = null; raison = 'cgv-anterieures'; }
+  if (plan === PLAN_EXTENSION && !(String(m.cgv_version || '') >= CGV_EXTENSION_DEPUIS)) { plan = null; raison = 'cgv-anterieures'; }
   const brut = String(m[META_PLATEFORME] || '').trim();
   const plateforme = plateformeValide(brut) ? brut : null;
   const plateformeLe = plateforme && Number.isFinite(Date.parse(m[META_PLATEFORME + '_le'] || '')) ? String(m[META_PLATEFORME + '_le']) : null;
@@ -124,12 +150,17 @@ export function planDeLAbonnement(sub, opts = {}) {
 // LA RÈGLE DES VENTES. Entrée : ce que le serveur dit (`plan`, `plateformeSolo`
 // — `{ id }` ou le nom —, `proprietaire`) ou la ligne `abonnements` (`comptesVendeurs`
 // = `{ plateforme }`). Sortie : `{ plan, plateforme, bride }`. `bride` n'est vrai
-// QUE pour un Solo sûr avec une plateforme CHOISIE, hors propriétaire.
+// QUE pour un plan SÛR qui borne les plateformes, hors propriétaire : Une plateforme avec sa plateforme CHOISIE,
+// Extension et Gratuit (Vinted, `PLATEFORMES_EXTENSION[0]`).
 const LIBRE = Object.freeze({ plan: null, plateforme: null, bride: false });
+const PLANS = Object.freeze([PLAN_GRATUIT, PLAN_EXTENSION, PLAN_SOLO, PLAN_PRO]);
+export const planValide = (p) => PLANS.includes(p);
 export function regleVentes(x) {
   if (!x || typeof x !== 'object') return LIBRE;
   if (x.proprietaire === true) return Object.freeze({ plan: PLAN_PRO, plateforme: null, bride: false });
-  const plan = x.plan === PLAN_PRO || x.plan === PLAN_SOLO ? x.plan : null;
+  const plan = planValide(x.plan) ? x.plan : null;
+  if (plan === PLAN_EXTENSION) return Object.freeze({ plan, plateforme: PLATEFORMES_EXTENSION[0], bride: true });
+  if (plan === PLAN_GRATUIT) return Object.freeze({ plan, plateforme: PLATEFORMES_GRATUIT[0], bride: true });
   const ps = x.plateformeSolo;
   const cvs = x.comptesVendeurs && typeof x.comptesVendeurs === 'object' ? x.comptesVendeurs : null;
   const brut = ps && typeof ps === 'object' ? ps.id : (ps != null ? ps : (cvs ? cvs.plateforme : null));
@@ -161,14 +192,15 @@ export function compteVendeurHorsPlan(regle, source, id) {
   if (!p) return false;
   return p === 'vinted' ? venteHorsPlan(regle, id) : venteAutreHorsPlan(regle, p, id);
 }
-// LES ACHATS : jamais limités, ni en Solo ni en Pro, quelle que soit la source.
+// LES ACHATS : jamais limités dans une offre payante, quelle que soit la source (le Gratuit a son quota d'achats
+// RELIÉS, compté par la route `permis` — `QUOTAS_GRATUIT.achat` —, pas un tri des achats lus).
 export const achatHorsPlan = () => false;
 // Une plateforme au moins est-elle bridée ? (Solo sûr, plateforme choisie.)
 export const brideAutres = (r) => !!r && r.bride === true && !!r.plateforme;
 // La plateforme est-elle DANS l'offre ? (Pas su, Pro, libre ⇒ oui.)
 export const plateformeDansOffre = (r, plateforme) => !(r && r.bride === true && r.plateforme && r.plateforme !== plateformeDe(plateforme));
 // La signature de la règle : change QUAND la plateforme change (l'app se remonte).
-export const signatureRegle = (r) => (r && r.bride === true && r.plateforme ? 'solo:' + r.plateforme : 'libre');
+export const signatureRegle = (r) => (r && r.bride === true && r.plateforme ? (r.plan || 'solo') + ':' + r.plateforme : 'libre');
 
 // Les comptes Vinted dont les VENTES sont hors de l'offre (pour dire leurs noms).
 export function comptesHorsPlan(regle, comptes) {
@@ -183,4 +215,102 @@ export function prochainChangement(le, maintenant = Date.now()) {
   if (!Number.isFinite(t)) return null;
   const fin = t + JOURS_CHANGEMENT_VENDEUR * JOUR_MS;
   return fin > maintenant ? new Date(fin).toISOString() : null;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// (20 déc.) CE QUE CHAQUE OFFRE OUVRE — LES DROITS, LES GESTES, LES QUOTAS, LA COUPURE
+// ══════════════════════════════════════════════════════════════════════════════
+// LES QUOTAS DU GRATUIT (Julien, 20 déc.), comptés par le SERVEUR (route `permis`, table `quotas_gratuits`,
+// migration 063), par compte VRM, au mois civil ou à la semaine (lundi → dimanche), heure de Paris.
+export const QUOTAS_GRATUIT = Object.freeze({
+  republication: Object.freeze({ plafond: 5, periode: 'mois' }),
+  achat: Object.freeze({ plafond: 5, periode: 'mois' }),
+  favori: Object.freeze({ plafond: 10, periode: 'semaine' }),
+});
+export const ACTIONS_QUOTA = Object.freeze(Object.keys(QUOTAS_GRATUIT));
+
+// Ce que l'offre ouvre. `app` : 'complete' (tout VRM) · 'pilotage' (aperçu + écrans qui pilotent les gestes de
+// l'extension) · 'apercu' (Aujourd'hui, ventes du mois, le reste en extrait flouté). `plateformes` : `null` = toutes.
+// Plan `null` (pas su, abonnement d'avant) ⇒ tout : « pas su » ne bride jamais un abonné.
+export function droitsDuPlan(plan) {
+  if (plan === PLAN_GRATUIT) return Object.freeze({ app: 'apercu', compta: false, export: false, statistiques: false, automatismes: false, quotas: QUOTAS_GRATUIT, plateformes: PLATEFORMES_GRATUIT });
+  if (plan === PLAN_EXTENSION) return Object.freeze({ app: 'pilotage', compta: false, export: false, statistiques: false, automatismes: true, quotas: null, plateformes: PLATEFORMES_EXTENSION });
+  return Object.freeze({ app: 'complete', compta: true, export: true, statistiques: true, automatismes: true, quotas: null, plateformes: null });
+}
+
+// LA PÉRIODE d'un quota, en heure de Paris : `M2026-12` (mois civil) ou `S2026-12-14` (le lundi de la semaine).
+function partsParis(t) {
+  const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const o = {}; for (const x of f.formatToParts(new Date(t))) o[x.type] = x.value;
+  return { a: Number(o.year), m: Number(o.month), j: Number(o.day) };
+}
+export function periodeQuota(action, maintenant = Date.now()) {
+  const q = QUOTAS_GRATUIT[action];
+  if (!q) return null;
+  const { a, m, j } = partsParis(maintenant);
+  if (q.periode === 'mois') return `M${a}-${String(m).padStart(2, '0')}`;
+  const d = new Date(Date.UTC(a, m - 1, j));
+  const lundi = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * JOUR_MS);
+  return `S${lundi.toISOString().slice(0, 10)}`;
+}
+
+// LES GESTES DE L'EXTENSION. `sorte` : republier · favori · achat (relier un achat) · offre · baisse_prix ·
+// bordereau · clic (son geste à la main : répondre, accepter, contre-offre) · auto. `site` : vinted · leboncoin ·
+// vestiaire · ebay. Rend `{ ok, quota, raison }` : `quota` = l'action à décompter (Gratuit seulement) ;
+// `raison` = 'plateforme' (hors de l'offre) · 'plan' (geste réservé aux offres payantes).
+// Un BORDEREAU n'est jamais refusé sur une plateforme de l'offre (une obligation d'envoi : un colis ne reste pas
+// en plan faute d'abonnement). Plan `null` (pas su) ⇒ permis.
+const SORTE_QUOTA = Object.freeze({ republier: 'republication', favori: 'favori', achat: 'achat' });
+export const SORTES_GESTE = Object.freeze(['republier', 'favori', 'achat', 'offre', 'baisse_prix', 'bordereau', 'clic', 'auto']);
+export function decisionGeste(regle, site, sorte) {
+  const r = regle && typeof regle === 'object' ? regle : LIBRE;
+  const p = plateformeDe(site);
+  if (r.plan === PLAN_GRATUIT || r.plan === PLAN_EXTENSION) {
+    const permises = r.plan === PLAN_GRATUIT ? PLATEFORMES_GRATUIT : PLATEFORMES_EXTENSION;
+    if (!p || !permises.includes(p)) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });
+    if (r.plan === PLAN_EXTENSION) return Object.freeze({ ok: true, quota: null, raison: null });
+    if (sorte === 'bordereau') return Object.freeze({ ok: true, quota: null, raison: null });
+    const q = SORTE_QUOTA[sorte];
+    return q ? Object.freeze({ ok: true, quota: q, raison: null }) : Object.freeze({ ok: false, quota: null, raison: 'plan' });
+  }
+  if (r.bride === true && r.plateforme && p && p !== r.plateforme && sorte !== 'bordereau') return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });
+  return Object.freeze({ ok: true, quota: null, raison: null });
+}
+
+// LE PLAN EFFECTIF, côté serveur (api/compte.js) : propriétaire ⇒ `pro` ; abonnement vivant ⇒ le plan lu de SON prix
+// Stripe (`null` = pas su ⇒ libre) ; sinon un essai SANS CARTE en cours ⇒ son plan ; sinon `gratuit`.
+// `statut` : celui de la ligne `abonnements` (undefined = pas lu ⇒ `null`, jamais « gratuit » sur un hoquet).
+// ⚠️ `obligatoire` : le réglage de la BASE (`vrm_reglages.abonnement_obligatoire`, lu par `vrm_acces`). Tant que Julien
+//    ne l'a pas passé à '1' (paiements ouverts), un compte sans abonnement garde tout, comme avant (`null`) : le Gratuit
+//    et ses quotas ne s'appliquent qu'une fois l'abonnement obligatoire. Pas su ⇒ `false` (on ne bride pas sur un hoquet).
+const STATUTS_VIVANTS = Object.freeze(['active', 'trialing', 'past_due']);
+export function planEffectif({ proprietaire = false, obligatoire = false, statut, planAbonnement = null, essai = null, maintenant = Date.now() } = {}) {
+  if (proprietaire === true) return PLAN_PRO;
+  if (statut === undefined) return null;
+  if (STATUTS_VIVANTS.includes(String(statut || ''))) return planValide(planAbonnement) && planAbonnement !== PLAN_GRATUIT ? planAbonnement : null;
+  if (essaiEnCours(essai, maintenant)) return essai.plan;
+  return obligatoire === true ? PLAN_GRATUIT : null;
+}
+
+// L'ESSAI SANS CARTE (Julien, 20 déc. : « on garde les 3 jours gratuits pour les 15 et 20 euros, sans engagement et
+// sans carte bancaire ») : sur Une plateforme et Toutes les plateformes seulement ; à la fin, retour seul au Gratuit,
+// rien n'est prélevé. Début et fin rangés par le serveur (table `essais_sans_carte`, migration 063).
+export const PLANS_ESSAI = Object.freeze([PLAN_SOLO, PLAN_PRO]);
+export function essaiEnCours(essai, maintenant = Date.now()) {
+  if (!essai || typeof essai !== 'object' || !PLANS_ESSAI.includes(essai.plan)) return false;
+  const d = Date.parse(essai.debut || ''), f = Date.parse(essai.fin || '');
+  return Number.isFinite(d) && Number.isFinite(f) && d <= maintenant && maintenant < f;
+}
+
+// LA COUPURE D'UN ANCIEN ABONNÉ (Julien, 20 déc. : « quand une personne résilie son abonnement, elle a encore ses
+// anciennes données, mais ses nouvelles sont floutées »). `fin` : la fin de sa dernière période payée ou de son essai,
+// lue par le SERVEUR (jamais un champ du navigateur). Une donnée est « après » si sa date (capture ou vente,
+// `harvestTs` / `data.capturedAt`, jamais `updated_at`) est après la fin — ou si sa date n'est PAS SUE (on ne montre
+// pas net ce qu'on ne sait pas dater). Fin illisible ⇒ `null` : la règle d'aperçu ordinaire s'applique.
+export function apresCoupure(dateMs, finIso) {
+  const f = Date.parse(finIso || '');
+  if (!Number.isFinite(f)) return null;
+  const t = Number(dateMs);
+  if (!Number.isFinite(t) || t <= 0) return true;
+  return t > f;
 }

@@ -151,7 +151,9 @@ import { creditSemaine } from './_lib/parrainage-regle.js';
 import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePartenaire, listeAdmin, csvAdmin, actionAdmin, couponDuFilleul, rattacheAUnPartenaire, enregistrerClic } from './_lib/partenaires.js';
 // (9 nov.) Solo et Pro : la règle (api/_lib/plan-regle.js, la même que l'app).
 // (19 déc., offres 20/25) Solo = UNE plateforme (`META_PLATEFORME`), Pro = toutes ; le compte de plus n'existe plus.
-import { planDeLAbonnement, prochainChangement, PLAN_PRO, PLAN_SOLO, CLE_PRIX_SOLO, CLE_PRIX_PRO, CLE_PRIX_SOLO_ANNUEL, CLE_PRIX_PRO_ANNUEL, MOIS_PAYES_ANNUEL, NOMS_PLATEFORMES_SOLO, META_PLATEFORME, plateformeValide, PRIX_SOLO_CENTIMES, PRIX_PRO_CENTIMES } from './_lib/plan-regle.js';
+import { planDeLAbonnement, prochainChangement, PLAN_PRO, PLAN_SOLO, PLAN_EXTENSION, PLAN_GRATUIT, CLE_PRIX_SOLO, CLE_PRIX_PRO, CLE_PRIX_SOLO_ANNUEL, CLE_PRIX_PRO_ANNUEL, CLE_PRIX_EXTENSION, CLE_PRIX_EXTENSION_ANNUEL, MOIS_PAYES_ANNUEL, NOMS_PLATEFORMES_SOLO, META_PLATEFORME, plateformeValide, PRIX_SOLO_CENTIMES, PRIX_PRO_CENTIMES, PRIX_EXTENSION_CENTIMES, PLATEFORMES_EXTENSION, droitsDuPlan } from './_lib/plan-regle.js';
+// (20 déc., offres 10/15/20) Le plan effectif, les quotas du Gratuit, l'essai sans carte, l'offre de lancement : api/_lib/offres-serveur.js.
+import { planServeur, routePermis, routeEssaiSansCarte, quotasDe, remiseLancement, placesLancement, couponBienvenue, PLACES_LANCEMENT, REMISE_LANCEMENT_POURCENT } from './_lib/offres-serveur.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { lienAppelPour } from './_lib/appel-bienvenue.js';   // (14 nov., idée 147) le lien de l'appel de bienvenue, aux comptes Pro
 import { routeQrConnexion, depotPostgrest, cleSignature } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
@@ -166,7 +168,7 @@ const ANON = process.env.SUPABASE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e
 // L'adresse de retour après paiement est FIXE : jamais l'en-tête Origin de la
 // requête (on ne renvoie personne vers un site choisi par l'appelant).
 const APP_URL = 'https://vrm.center';
-const PRIX_CLE = process.env.STRIPE_PRICE_LOOKUP || 'vrm_mensuel';
+const PRIX_CLE = process.env.STRIPE_PRICE_LOOKUP || CLE_PRIX_SOLO;   // (20 déc.) `vrm_solo_mensuel`, 15,00 €
 // ⚠️ QUI A ACCÈS, SI C'EST OBLIGATOIRE, QUI EST LE PROPRIÉTAIRE : la BASE le
 //    dit (`vrm_acces`, supabase/migrations/006-acces-abonnement.sql) — la même
 //    règle qui ferme ses lignes (RLS) et qui coupe notifications et widget.
@@ -288,7 +290,8 @@ function prixDeLAbonnement(sub) {
 //    plus (`lirePrix` rend null ⇒ refus existant).
 //    audit-lancement.cjs exige que cette valeur soit celle écrite dans les CGV
 //    (et dans le repli de l'app) : une seule valeur (§11).
-// ⚠️⚠️ 19 déc. 2026 (Julien : « on peut faire 20, et 25 ») : Solo 20,00 € / mois, la valeur d'api/_lib/plan-offres.js.
+// ⚠️⚠️ 20 déc. 2026 (Julien : « 15 € une plateforme au choix, tout, illimité, compta comprise ») : 15,00 € / mois, la valeur
+//    d'api/_lib/plan-offres.js (remplace Solo 20,00 € du 19 déc.).
 export const PRIX_CGV = { centimes: PRIX_SOLO_CENTIMES, devise: 'eur', intervalle: 'month' };
 // ⚠️⚠️ (9 nov.) LE PRIX DE PRO : 19,99 € / mois (décision de Julien du 9 nov. ;
 //    Solo reste 16,99 €). Écrit ICI, dans les CGV et dans l'app
@@ -298,11 +301,32 @@ export const PRIX_CGV = { centimes: PRIX_SOLO_CENTIMES, devise: 'eur', intervall
 //    `STRIPE_PRIX_PRO` sur Vercel, ET que Stripe dit exactement ce montant. Le
 //    montant prélevé est toujours celui de Stripe : s'il diffère, le paiement
 //    reste fermé et le propriétaire voit le montant de Stripe (`texteStripe`).
-// ⚠️⚠️ 19 déc. 2026 : Pro 25,00 € / mois (api/_lib/plan-offres.js). `STRIPE_PRIX_PRO` devient FACULTATIF : vide, VRM
+// ⚠️⚠️ 20 déc. 2026 : Toutes les plateformes 20,00 € / mois (api/_lib/plan-offres.js ; 25,00 € le 19 déc.). `STRIPE_PRIX_PRO` devient FACULTATIF : vide, VRM
 //    cherche le prix par sa clé de recherche `vrm_pro_mensuel` (comme Solo par `vrm_mensuel`) — Julien n'a qu'à créer le
 //    prix chez Stripe. Le paiement Pro s'ouvre dès que Stripe dit exactement 25,00 € par mois ; sinon il reste fermé.
 export const PRIX_PRO_CGV = { centimes: PRIX_PRO_CENTIMES, devise: 'eur', intervalle: 'month' };
 const prixProCle = () => String(process.env.STRIPE_PRIX_PRO || '').trim() || CLE_PRIX_PRO;
+// ⚠️⚠️ (20 déc., Julien : « un plan à 10 balles où ça fait juste l'extension ») L'OFFRE EXTENSION : 10,00 € / mois, clé de
+//    recherche `vrm_extension_mensuel`. Même porte que les deux autres : elle ne s'ouvre que si Stripe dit EXACTEMENT ce
+//    montant, en euros, une fois par mois, sous cette clé.
+export const PRIX_EXTENSION_CGV = { centimes: PRIX_EXTENSION_CENTIMES, devise: 'eur', intervalle: 'month' };
+export const prixExtensionConforme = (p) => !!(p
+  && p.centimes === PRIX_EXTENSION_CGV.centimes
+  && String(p.devise || '').toLowerCase() === PRIX_EXTENSION_CGV.devise
+  && p.intervalle === PRIX_EXTENSION_CGV.intervalle
+  && (p.nIntervalles == null || p.nIntervalles === 1));
+async function lirePrixExtension() {
+  const r = await stripeApi('GET', 'prices', { 'lookup_keys[]': CLE_PRIX_EXTENSION, active: 'true', limit: 1 });
+  const p = r.ok && r.data && Array.isArray(r.data.data) ? r.data.data[0] : null;
+  return p && p.id && p.active !== false && p.lookup_key === CLE_PRIX_EXTENSION ? { id: p.id, lookup_key: p.lookup_key, ...lirePrixStripe(p) } : null;
+}
+async function offreExtension() {
+  if (!stripePret()) return { ouvert: false, raison: 'stripe', texte: null };
+  const p = await lirePrixExtension();
+  if (!p) return { ouvert: false, raison: 'sans-prix-stripe', texte: null };
+  if (!prixExtensionConforme(p)) return { ouvert: false, raison: 'prix-different', texte: null, texteStripe: prixTexte(p) };
+  return { ouvert: true, raison: null, texte: prixTexte(p), id: p.id };
+}
 export const prixProConforme = (p) => !!(PRIX_PRO_CGV && p
   && p.centimes === PRIX_PRO_CGV.centimes
   && String(p.devise || '').toLowerCase() === PRIX_PRO_CGV.devise
@@ -339,8 +363,9 @@ async function offrePro() {
 // dit exactement ce montant, en euros, une fois par an ; sinon elle reste cachée — jamais un bouton mort.
 export const PRIX_SOLO_ANNUEL_CGV = { centimes: PRIX_CGV.centimes * MOIS_PAYES_ANNUEL, devise: 'eur', intervalle: 'year' };
 export const PRIX_PRO_ANNUEL_CGV = { centimes: PRIX_PRO_CGV.centimes * MOIS_PAYES_ANNUEL, devise: 'eur', intervalle: 'year' };
-const CGV_ANNUEL = { solo: PRIX_SOLO_ANNUEL_CGV, pro: PRIX_PRO_ANNUEL_CGV };
-const CLE_ANNUEL = { solo: CLE_PRIX_SOLO_ANNUEL, pro: CLE_PRIX_PRO_ANNUEL };
+export const PRIX_EXTENSION_ANNUEL_CGV = { centimes: PRIX_EXTENSION_CGV.centimes * MOIS_PAYES_ANNUEL, devise: 'eur', intervalle: 'year' };
+const CGV_ANNUEL = { solo: PRIX_SOLO_ANNUEL_CGV, pro: PRIX_PRO_ANNUEL_CGV, extension: PRIX_EXTENSION_ANNUEL_CGV };
+const CLE_ANNUEL = { solo: CLE_PRIX_SOLO_ANNUEL, pro: CLE_PRIX_PRO_ANNUEL, extension: CLE_PRIX_EXTENSION_ANNUEL };
 export const prixAnnuelConforme = (p, plan) => { const c = CGV_ANNUEL[plan]; return !!(c && p
   && p.centimes === c.centimes
   && String(p.devise || '').toLowerCase() === c.devise
@@ -509,6 +534,16 @@ export async function ecrireStatut(owner, ligne, evenementTs, { essais = 5, prov
       // (9 nov.) Migration 028 pas passée : les colonnes `plan`/`compte_vendeur`
       // n'existent pas. Le STATUT compte plus que le plan : on le range sans elles
       // (le plan reste lu en direct chez Stripe par l'app ; « pas su » côté serveur).
+      // (20 déc.) Migration 063 pas passée : `plan = 'extension'` refusé par la contrainte (23514). Le STATUT passe, le plan
+      // vide (« pas su » ⇒ rien n'est bridé : il a payé ; l'app lit le plan en direct chez Stripe).
+      if (/23514|abonnements_plan_valide/.test(t) && ligne.plan === PLAN_EXTENSION) {
+        ligne = { ...ligne, plan: null };
+        e = await ecrire(ligne);
+        if (e.rangee) return { ok: true, sans063: true };
+        if (e.devance) continue;
+        if (e.illisible) return { ok: false, code: 'ecriture-illisible' };
+        r = e.w; t = await r.text().catch(() => '');
+      }
       if (/PGRST204|42703|'plan'|compte_vendeur/.test(t) && ('plan' in ligne || 'compte_vendeur' in ligne)) {
         const { plan: _p, compte_vendeur: _c, comptes_vendeurs: _cv2, ...sans } = ligne;
         e = await ecrire(sans);
@@ -733,6 +768,10 @@ async function webhook(req, res) {
     if (!p.ok) return repondre(res, 503, { erreur: 'parrainage non crédité', reessayer: true });
     if (!c.ok) return repondre(res, 503, { erreur: 'commission partenaire non rangée', reessayer: true });
     if (!g.ok) return repondre(res, 503, { erreur: 'gain de parrainage non rangé', reessayer: true });
+    // (20 déc.) L'OFFRE DE LANCEMENT : au premier paiement réussi, une des 100 places (−10 % à vie), prise par la base
+    // sous verrou, une fois par compte. Pas rangée ⇒ 503 (Stripe rejoue ; la place déjà prise est rendue à l'identique).
+    const lc = await remiseLancement(owner, obj, stripeApi);
+    if (!lc.ok) return repondre(res, 503, { erreur: 'offre de lancement non rangée', reessayer: true });
     // Ce qui est dû (à ce vendeur comme parrain, et à son parrain) part sur un solde Stripe : jamais bloquant.
     try { await reglerGains(owner); const pp = await parrainDe(owner); if (pp) await reglerGains(pp); } catch (_) {}
     // (1er déc.) « C'est réglé » (payée après un échec) ou le reçu — UNE clé par facture : jamais les deux.
@@ -815,12 +854,17 @@ async function abonnement(req, res) {
   if (acc === undefined || ligne === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu lire ton abonnement. Réessaie dans un instant." });
   // Le prix de l'OFFRE (clé `vrm_mensuel`) et celui de SON abonnement, lus
   // ensemble : ce ne sont pas les mêmes quand l'offre a changé depuis.
-  const [prix, sub, pro, anSolo, anPro] = stripePret() ? await Promise.all([lirePrix(), abonnementStripeDe(ligne), offrePro(), offreAnnuelle(PLAN_SOLO), offreAnnuelle(PLAN_PRO)]) : [null, null, await offrePro(), await offreAnnuelle(PLAN_SOLO), await offreAnnuelle(PLAN_PRO)];
+  const [prix, sub, pro, anSolo, anPro, ext, anExt] = stripePret() ? await Promise.all([lirePrix(), abonnementStripeDe(ligne), offrePro(), offreAnnuelle(PLAN_SOLO), offreAnnuelle(PLAN_PRO), offreExtension(), offreAnnuelle(PLAN_EXTENSION)]) : [null, null, await offrePro(), await offreAnnuelle(PLAN_SOLO), await offreAnnuelle(PLAN_PRO), await offreExtension(), await offreAnnuelle(PLAN_EXTENSION)];
   const prixAbo = prixDeLAbonnement(sub);
   // (9 nov.) LE PLAN : lu du PRIX Stripe réel de son abonnement (jamais d'un
   // champ du navigateur). Propriétaire : Pro. Pas su ⇒ `null` (rien n'est bridé).
   const lu = sub ? planDeLAbonnement(sub, optsPlan()) : null;
-  const plan = acc.proprietaire ? PLAN_PRO : (lu ? lu.plan : null);
+  // (20 déc., offres 10/15/20) LE PLAN EFFECTIF : abonnement vivant ⇒ son prix Stripe ; sinon l'essai sans carte en
+  // cours ; sinon Gratuit (seulement quand l'abonnement est obligatoire — `vrm_acces`). Tout lu ICI, jamais du navigateur.
+  const ps = await planServeur(u.id, { proprietaire: acc.proprietaire, obligatoire: acc.obligatoire, planStripe: lu ? lu.plan : undefined });
+  const plan = acc.proprietaire ? PLAN_PRO : ps.plan;
+  const quotas = await quotasDe(u.id, plan);
+  const lancement = stripePret() ? await placesLancement(stripeApi) : null;
   // Trois états : `true` le prix de Stripe est celui des CGV · `false` il en
   // diffère (le paiement est fermé) · `null` pas su (Stripe muet ou pas branché).
   const conforme = prix ? prixConforme(prix) : null;
@@ -831,12 +875,16 @@ async function abonnement(req, res) {
   const manque = mentionsManquantes(lues);
   // (14 nov., idée 147) L'appel de bienvenue : le lien que Julien a rangé, rendu à un compte PRO seul
   // (le plan lu chez Stripe, jamais un champ du navigateur) ; '' sinon — rien n'apparaît.
-  const appelBienvenue = plan === PLAN_PRO && !acc.proprietaire ? await lienAppelPour({ plan: 'pro', proprietaire: acc.proprietaire, proprio: await proprioAlertes().catch(() => null) }) : '';
+  const appelBienvenue = plan === PLAN_PRO && lu && lu.plan === PLAN_PRO && !acc.proprietaire ? await lienAppelPour({ plan: 'pro', proprietaire: acc.proprietaire, proprio: await proprioAlertes().catch(() => null) }) : '';
   // Essai gratuit encore disponible ? Jamais si propriétaire ou déjà abonné ;
   // `null` d'éligibilité ⇒ false (on n'annonce pas un essai qu'on ne pourrait
   // pas honorer). Une seule fois par e-mail ET par compte Vinted.
   const dejaAbo = !!(ligne && abonnementActif(ligne.statut));
-  const essaiDispo = (!acc.proprietaire && !dejaAbo && stripePret())
+  // (20 déc., Julien : « 3 jours gratuits pour les 15 et 20 euros, sans engagement et sans carte bancaire ») L'essai est
+  // désormais SANS CARTE (route `essai-sans-carte`, api/_lib/offres-serveur.js) : il ne dépend plus de Stripe. Disponible
+  // seulement si AUCUN essai n'est rangé pour ce compte (table lue : `null`) et que l'e-mail et ses comptes Vinted n'en
+  // ont jamais eu. Table pas lue (063 absente) ⇒ pas d'essai annoncé.
+  const essaiDispo = (!acc.proprietaire && !dejaAbo && ps.essai === null)
     ? (await essaiDejaUtilise(u.email, await lireVintedIds(u.id))) === false
     : false;
   // (12 nov.) « OUVRIR LES PAIEMENTS » : au PROPRIÉTAIRE seul, chaque prérequis
@@ -910,8 +958,18 @@ async function abonnement(req, res) {
     plan,
     planRaison: plan ? null : (lu ? lu.raison : (sub === null && ligne && abonnementActif(ligne.statut) ? 'stripe-muet' : 'sans-abonnement')),
     // (19 déc., offres 20/25) La plateforme de SON Solo (choisie par LUI ; `null` = pas choisie ⇒ rien bridé).
-    plateformeSolo: !acc.proprietaire && lu && lu.plan === PLAN_SOLO ? plateformeApp(lu) : null,
+    plateformeSolo: !acc.proprietaire && lu && lu.plan === PLAN_SOLO ? plateformeApp(lu)
+      : (!acc.proprietaire && plan === PLAN_SOLO && ps.regle && ps.regle.plateforme ? { id: ps.regle.plateforme, le: null, prochainChangement: null } : null),
+    // (20 déc., offres 10/15/20) Ce que l'offre ouvre (`droitsDuPlan`), les quotas du Gratuit (« 3/5 ce mois-ci »),
+    // l'essai sans carte, la coupure d'un ancien abonné (ce qui date d'après est flouté), l'offre de lancement.
+    droits: droitsDuPlan(plan),
+    plateformesExtension: PLATEFORMES_EXTENSION,
+    quotas,
+    essaiServeur: ps.essai ? { plan: ps.essai.plan, plateforme: ps.essai.plateforme || null, debut: ps.essai.debut, fin: ps.essai.fin } : null,
+    finAncien: ps.finAncien,
+    lancement: lancement === null ? null : { places: PLACES_LANCEMENT, restantes: lancement, pourcent: REMISE_LANCEMENT_POURCENT },
     offres: {
+      extension: { ouvert: !!ext.ouvert, texte: ext.ouvert ? ext.texte : null, raison: acc.proprietaire ? ext.raison : undefined, texteStripe: acc.proprietaire ? (ext.texteStripe || null) : undefined, annuel: annuelApp(anExt, ext.ouvert, acc.proprietaire) },
       solo: { texte: prix && conforme ? prixTexte(prix) : null, ouvert: !!(prix && conforme), annuel: annuelApp(anSolo, prix && conforme, acc.proprietaire) },
       // Le geste qui manque (`raison`) ne part qu'au propriétaire.
       pro: { ouvert: pro.ouvert, texte: pro.ouvert ? pro.texte : null, raison: acc.proprietaire ? pro.raison : undefined, texteStripe: acc.proprietaire ? (pro.texteStripe || null) : undefined, annuel: annuelApp(anPro, pro.ouvert, acc.proprietaire) },
@@ -988,10 +1046,14 @@ async function checkout(req, res) {
   // (9 nov.) S'abonner directement à Pro : seulement quand son prix est posé
   // (Stripe + `PRIX_PRO_CGV` + CGV) ; sinon rien ne part.
   const veutPro = corps.plan === PLAN_PRO;
+  // (20 déc.) L'offre Extension (10 €) : Vinted seul, aucune plateforme à choisir.
+  const veutExt = corps.plan === PLAN_EXTENSION;
+  if (corps.plan != null && corps.plan !== '' && ![PLAN_PRO, PLAN_SOLO, PLAN_EXTENSION].includes(corps.plan)) return repondre(res, 400, { erreur: 'plan', message: 'Offre inconnue.' });
+  if (veutExt && !(await offreExtension()).ouvert) return repondre(res, 503, { erreur: 'extension-ferme', message: "L'offre Extension n'est pas encore ouverte : rien n'a été prélevé." });
   // (19 déc., offres 20/25) Solo : la PLATEFORME est choisie par LUI avant de payer (l'écran l'exige ; jamais devinée),
   // rangée dans les métadonnées de SON abonnement. Ce premier choix est libre : aucune date posée, il peut la corriger
   // tout de suite. Absente (un ancien écran) ⇒ rien de rangé : « pas su » ne bride jamais, la coque la lui demande ensuite.
-  const plateformeSolo = veutPro || corps.plateforme == null || corps.plateforme === '' ? '' : String(corps.plateforme);
+  const plateformeSolo = veutPro || veutExt || corps.plateforme == null || corps.plateforme === '' ? '' : String(corps.plateforme);
   if (plateformeSolo && !plateformeValide(plateformeSolo)) return repondre(res, 400, { erreur: 'plateforme', message: "Choisis ta plateforme Solo (Vinted, Leboncoin, eBay ou Vestiaire Collective) avant de payer." });
   if (veutPro && !(await offrePro()).ouvert) return repondre(res, 503, { erreur: 'pro-ferme', message: "L'offre Pro n'est pas encore ouverte : rien n'a été prélevé." });
   // (1er déc., lot formule-annuelle) « À l'année, 2 mois offerts » : le prix annuel du plan, seulement s'il est OUVERT
@@ -1000,15 +1062,15 @@ async function checkout(req, res) {
   if (corps.intervalle != null && corps.intervalle !== 'annuel' && corps.intervalle !== 'mensuel') return repondre(res, 400, { erreur: 'intervalle', message: 'Formule inconnue.' });
   let annuel = null;
   if (veutAnnuel) {
-    annuel = await offreAnnuelle(veutPro ? PLAN_PRO : PLAN_SOLO);
+    annuel = await offreAnnuelle(veutPro ? PLAN_PRO : (veutExt ? PLAN_EXTENSION : PLAN_SOLO));
     if (!annuel.ouvert) return repondre(res, 503, { erreur: 'annuel-ferme', message: "La formule annuelle n'est pas encore ouverte : rien n'a été prélevé." });
   }
-  const prix = veutPro ? await lirePrixPro() : await lirePrix();
+  const prix = veutPro ? await lirePrixPro() : (veutExt ? await lirePrixExtension() : await lirePrix());
   if (!prix) return repondre(res, 503, { erreur: 'prix', message: "Le prix de l'abonnement est introuvable chez Stripe." });
   // Le prix que Stripe facturerait n'est pas celui des CGV qu'il vient
   // d'accepter : on n'ouvre RIEN (voir `PRIX_CGV`). Le propriétaire le lit dans
   // les journaux et sur sa carte « Mon compte », avec le geste.
-  if (veutPro ? !prixProConforme(prix) : !prixConforme(prix)) {
+  if (veutPro ? !prixProConforme(prix) : (veutExt ? !prixExtensionConforme(prix) : !prixConforme(prix))) {
     console.warn('[stripe] prix « ' + (veutPro ? prixProCle() : PRIX_CLE) + ' » =', prixTexte(prix), '≠ CGV', prixTexte(PRIX_CGV), '— paiement refusé. Geste : Stripe → Produits → ajouter un prix de', eurosLisibles(PRIX_CGV.centimes), 'par mois, clé de recherche « ' + PRIX_CLE + ' », « transférer la clé ».');
     // ⚠️ Ce refus ne part JAMAIS au propriétaire (il a répondu 409 plus haut) :
     //    c'est un VENDEUR qui le lit. Il ne nomme donc pas le montant réglé chez
@@ -1024,8 +1086,11 @@ async function checkout(req, res) {
   // Essai gratuit de ESSAI_JOURS jours (3 depuis le 15 déc., api/_lib/essai-regle.js) — UNE seule fois par e-mail ET
   // par compte Vinted. Un essai déjà commencé garde SA fin : elle est posée par Stripe à sa souscription, jamais réécrite.
   // `false` = éligible ; `true` = déjà utilisé ; `null` = pas su ⇒ pas d'essai.
-  const idsVinted = await lireVintedIds(u.id);
-  const avecEssai = (await essaiDejaUtilise(u.email, idsVinted)) === false;
+  // ⚠️⚠️ (20 déc., Julien) L'ESSAI EST SANS CARTE, sur le serveur (route `essai-sans-carte`) : la session de paiement
+  //    n'ouvre plus d'essai chez Stripe (on paie ce qu'on a choisi, dès aujourd'hui). Un essai Stripe déjà en cours garde
+  //    sa fin (posée par Stripe à sa souscription, jamais réécrite).
+  const idsVinted = [];
+  const avecEssai = false;
   const langueStripe = ['fr', 'en', 'es', 'it', 'de'].includes(corps.langue) ? corps.langue : 'fr';
   const params = {
     mode: 'subscription',
@@ -1071,6 +1136,14 @@ async function checkout(req, res) {
       const remise = await remiseFilleul(u.id);
       if (remise === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu vérifier ton parrainage. Réessaie dans un instant." });
       if (remise) { params.discounts = [{ coupon: remise }]; params.metadata.parrainage_remise = remise; params.subscription_data.metadata.parrainage_remise = remise; }
+      // (20 déc., Julien : offre de lancement) Tout nouvel abonné mensuel : −10 % sur le premier mois (coupon
+      // `vrm_bienvenue_mois`, posé seulement s'il existe chez Stripe à 10 %, « once »). Les 100 premiers PAYANTS reçoivent
+      // ensuite −10 % à vie, posé au premier paiement réussi (`remiseLancement`, webhook `invoice.paid`). Jamais cumulé
+      // avec la remise du filleul (la même −10 % du premier mois) ni avec un code partenaire.
+      else {
+        const bienvenue = await couponBienvenue(stripeApi);
+        if (bienvenue) { params.discounts = [{ coupon: bienvenue }]; params.metadata.lancement_remise = bienvenue; params.subscription_data.metadata.lancement_remise = bienvenue; }
+      }
     }
   }
   // Un double clic ne crée pas deux sessions (même clé dans la même minute).
@@ -1145,6 +1218,7 @@ async function compteVendeur(req, res) {
   if (!sub) return repondre(res, 409, { erreur: 'aucun', message: "Je ne trouve pas ton abonnement chez Stripe : rien n'a changé." });
   const lu = planDeLAbonnement(sub, optsPlan());
   if (lu.plan === PLAN_PRO) return repondre(res, 409, { erreur: 'pro', message: 'Tu es en Pro : toutes tes plateformes vendent.' });
+  if (lu.plan === PLAN_EXTENSION) return repondre(res, 409, { erreur: 'extension', message: `L'offre Extension est sur Vinted : ${RIEN_CHANGE}. Pour une autre plateforme : « Une plateforme ».` });
   if (lu.plan !== PLAN_SOLO) return repondre(res, 409, { erreur: 'plan', message: `Ton abonnement a été souscrit avant cette offre : toutes tes plateformes vendent, ${RIEN_CHANGE}.` });
   if (lu.plateforme === plateforme) return repondre(res, 200, { ok: true, inchange: true, plateformeSolo: plateformeApp(lu) });
   const attendre = lu.plateforme ? prochainChangement(lu.plateformeLe) : null;
@@ -1168,7 +1242,7 @@ async function changerPlan(req, res) {
   const u = await utilisateurDe(req);
   if (!u) return repondre(res, 401, { erreur: 'session' });
   const corps = await lireCorpsJson(req);
-  const cible = corps && (corps.plan === PLAN_PRO || corps.plan === PLAN_SOLO) ? corps.plan : '';
+  const cible = corps && (corps.plan === PLAN_PRO || corps.plan === PLAN_SOLO || corps.plan === PLAN_EXTENSION) ? corps.plan : '';
   if (!cible) return repondre(res, 400, { erreur: 'plan', message: 'Offre inconnue.' });
   if (!stripePret()) return repondre(res, 503, { erreur: 'stripe', message: "Le paiement n'est pas encore branché." });
   const [acc, ligne] = await Promise.all([accesDe(req), ligneDe(req)]);
@@ -1181,6 +1255,9 @@ async function changerPlan(req, res) {
     if (!pro.ouvert) return repondre(res, 503, { erreur: 'pro-ferme', message: "L'offre Pro n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
     prix = await lirePrixPro();
     if (!prix || !prixProConforme(prix)) return repondre(res, 503, { erreur: 'pro-ferme', message: "L'offre Pro n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
+  } else if (cible === PLAN_EXTENSION) {
+    prix = await lirePrixExtension();
+    if (!prix || !prixExtensionConforme(prix)) return repondre(res, 503, { erreur: 'extension-ferme', message: "L'offre Extension n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
   } else {
     prix = await lirePrix();
     if (!prix || !prixConforme(prix)) return repondre(res, 503, { erreur: 'prix-cgv', message: "Le paiement n'est pas encore ouvert : rien n'a changé." });
@@ -1593,8 +1670,12 @@ async function comptable(req, res) {
       if (!corps || typeof corps !== 'object' || Array.isArray(corps)) return repondre(res, 400, { erreur: 'corps-invalide' });
     }
   }
+  // (20 déc., offres 10/15/20) La compta n'est pas dans l'offre Extension (ni dans le Gratuit, déjà coupé par
+  // `accesVendeur`) : ni créer le lien du comptable, ni le lire. Le plan vient de la ligne rangée par le webhook.
+  if (user && droitsDuPlan((await planServeur(user.id, { proprietaire: false, obligatoire: false })).plan).compta === false) return repondre(res, 403, { erreur: 'offre', message: "La compta est dans les offres « Une plateforme » et « Toutes les plateformes »." });
+  const accesCompta = async (owner) => { const a = await accesVendeur(owner); if (a === false) return false; const p = await planServeur(owner, { proprietaire: false, obligatoire: false }); return droitsDuPlan(p.plan).compta === false ? false : a; };
   const r = await traiterComptable({ base: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '', env: process.env, methode: req.method, jeton, user, corps,
-    ua: req.headers && req.headers['user-agent'], acces: accesVendeur });
+    ua: req.headers && req.headers['user-agent'], acces: accesCompta });
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-Robots-Tag', 'noindex');
@@ -2576,6 +2657,9 @@ export default async function handler(req, res) {
   if (mode === 'checkout') return m === 'POST' ? checkout(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'portail') return m === 'POST' ? portail(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'compte-vendeur') return m === 'POST' ? compteVendeur(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
+  // (20 déc., offres 10/15/20) La porte des gestes (quotas du Gratuit, plateformes de l'offre) et l'essai sans carte.
+  if (mode === 'permis') return m === 'POST' ? routePermis(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe }) : repondre(res, 405, { erreur: 'POST seulement' });
+  if (mode === 'essai-sans-carte') return m === 'POST' ? routeEssaiSansCarte(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, ligneDe, lireVintedIds, essaiDejaUtilise, enregistrerEssai }) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'changer-plan') return m === 'POST' ? changerPlan(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'parrainage') return (m === 'GET' || m === 'POST') ? parrainage(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'partenaire') return (m === 'GET' || m === 'POST') ? partenaire(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (15 nov.) programme partenaire
