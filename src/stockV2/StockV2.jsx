@@ -30,7 +30,7 @@ import { vendReel } from '../profilVendeur.js';   // (11 déc.) les fonctions et
 import ARegler from '../designV2/ARegler.jsx';   // (19 nov.) « À régler » : l'inventaire en cours, les nouveaux N° à écrire
 import { Pourquoi } from '../natif/Actions.jsx';   // (19 déc., stock-a-ranger) la règle « À ranger » repliée
 import { Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Feuille, Attente, Champ, Vide, Puce, useOrdinateur, ListeGroupee, LigneListe } from '../natif/index.js';
-import StockV4 from './StockV4.jsx';   // (9 déc.) le Stock visuel au téléphone (maquettes v4 17a–18)
+import StockV4, { SitesARanger, ARangerApart } from './StockV4.jsx';   // (9 déc.) le Stock visuel au téléphone (maquettes v4 17a–18)
 import { lettresMeubles, dimsMeuble, estPortant, numeroVoisin } from './casesV4.js';
 import ArrivesARanger from '../ArrivesARanger.jsx';   // (20 nov., lot arrivee-scan) les achats arrivés, à numéroter et ranger
 import { ouvrirRetrouver } from '../retrouverColis.js';
@@ -888,11 +888,11 @@ export default function StockV2({ s }) {
   // « À RANGER » : la rangée entière range CET article (Julien : plus de « toucher l'article, puis à droite »).
   const ligneARanger = (l) => {
     const peut = s.peutRanger(l.cle);
-    return <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || '—'} lignes={2} plaque={<Plaque numero={l.numero} doublon={!!l.double}/>} selection={coche(l)}
+    return <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || '—'} lignes={2} plaque={<Plaque numero={l.numero} doublon={!!l.double}/>} selection={coche(l)} pastilleSous={<SitesARanger sites={l.scSites}/>}
       sousTitre={[l.groupe ? '' : motStatut(l), l.taille ? tr('v2.l.taille', { t: l.taille }) : ''].filter(Boolean).join(' · ')} fin={peut ? <span className="sm-ranger-fin">{tr('sm.ranger')}</span> : 'chevron'}
       onClick={() => (peut ? rangerA(l.cle) : ouvrirFiche(l))}
       actions={[{ cle: 'fiche', libelle: tr('sm.fiche'), ton: 'neutre', onClick: () => ouvrirFiche(l) }]}
-      attrs={{ 'data-sr-ligne': l.cle, 'data-ar-ligne': l.cle, 'data-ar-ligne-groupe': l.groupe || undefined, 'data-sr-sites': l.scSites || undefined, 'data-sr-comptes': l.scComptes || undefined, 'data-sr-ligne-place': 'non-range', 'data-et-ligne-statut': l.statut || 'aucun', 'data-sm-ranger': peut ? l.cle : undefined, 'aria-label': [tr('sm.rangerNum', { num: String(l.numero) }), l.titre].filter(Boolean).join(' · ') }}/>;
+      attrs={{ 'data-sr-ligne': l.cle, 'data-ar-ligne': l.cle, 'data-ar-ligne-groupe': l.groupe || undefined, 'data-ar-sites': l.scSites || undefined, 'data-sr-sites': l.scSites || undefined, 'data-sr-comptes': l.scComptes || undefined, 'data-sr-ligne-place': 'non-range', 'data-et-ligne-statut': l.statut || 'aucun', 'data-sm-ranger': peut ? l.cle : undefined, 'aria-label': [tr('sm.rangerNum', { num: String(l.numero) }), l.titre].filter(Boolean).join(' · ') }}/>;
   };
   const ligneRangee = (l) => {
     const place = l.ou ? s.placeEnMots(l.ou) : '';
@@ -1019,6 +1019,7 @@ export default function StockV2({ s }) {
                 {L.map(ligneARanger)}
                 {L.map(dansFiche)}
               </Groupe>); })}
+            <ARangerApart apart={s.aRangerInfo && s.aRangerInfo.apart} className="sm-ar-apart"/>
             <Pourquoi attrs={{ 'data-ar-pourquoi': '' }}>{tr('ar.pourquoi')}</Pourquoi>
           </div>) : null}
         {nonRangees.length > aRangerVus.length ? <div className="sm-gestes"><Bouton variante="texte" attrs={{ 'data-sm-a-ranger-tous': '' }} onClick={() => { if (tousARanger) setMax((x) => x + PAR_PAGE); else setTousARanger(true); }}>{tr('sm.voirAutres', { n: Math.min(tousARanger ? PAR_PAGE : 9999, nonRangees.length - aRangerVus.length) })}</Bouton></div> : null}

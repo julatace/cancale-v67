@@ -1,4 +1,4 @@
-// Banc : « À RANGER » = EN LIGNE, MASQUÉES PAR VINTED, FICHES À POSTER — RIEN D'AUTRE, ET « PAS SU » N'EST JAMAIS 0
+// Banc : « À RANGER » = EN LIGNE (VINTED, LEBONCOIN, EBAY, VESTIAIRE), FICHES À POSTER — RIEN D'AUTRE, ET « PAS SU » N'EST JAMAIS 0
 // (19 déc. 2026, Julien : « améliore le Stock, avec tous les articles à ranger, pour que tout soit parfait, que ça prenne en compte
 // que les articles qui sont en ligne, ou qui sont en fiche de préparation avant d'être postés »).
 // Données INVENTÉES (dépôt public), vrai `dist/`, 390 tactile (sombre puis clair) et 1512.
@@ -58,6 +58,51 @@ const ROWS = [
   { id: 'harvest_111_listings', data: { capturedAt: iso(AUJ - 3600e3), nItems: ITEMS.length, payload: { items: ITEMS } } },
   { id: 'harvest_111_orders_sold', data: { capturedAt: iso(AUJ - 3600e3), payload: { my_orders: [] } } },
 ];
+// ── LES QUATRE SITES (19 déc., Julien : « est-ce que l'onglet stock où on range les affaires, ça marche aussi pour les annonces
+// Le Bon Coin, eBay, Vestiaire Collective ? ») — une autre base, inventée elle aussi, même titre partout :
+//   Vinted N°1–3 rangés, N°41 en ligne sans case, N°42 en ligne sur Vinted ET sur Leboncoin (référence VRM-42, même N°) ;
+//   Leboncoin seul : N°80 (VRM-80) ; eBay seul : N°81 (SKU VRM-81) ; Vestiaire seul : N°82 (référence 82) ;
+//   eBay N°83 (SKU VRM-83) encore affichée mais VENDUE (preuve de vente publiée, `vrm_stock_vendus`, par l'identité de la commande
+//   eBay → SKU : règle `numerosVendusSites`, exécutée par audit-tout-compter-2) ; une annonce Leboncoin SANS N° au même titre.
+//   R6  390 sombre : « À ranger » = au moins 5 (41, 42, 80, 81, 82), chaque ligne porte la marque de SES sites (42 : Vinted + Leboncoin,
+//       UNE ligne), jamais 83 ; l'annonce Leboncoin sans N° est DITE à part (« 1 sans N° »), jamais rapprochée par le titre ;
+//   R7  1512 : la même liste, les mêmes marques ;
+//   R8  la lecture Leboncoin refusée (500) : « au moins 4 » (41, 42, 81, 82), jamais 0 ni « — », 80 n'est pas inventé.
+// Mutation : retirer `lbc: lecture.lbc` de l'appel à `annoncesActuelles` (src/ecrans/Stock.jsx) ⇒ R6 rouge.
+const NUM_S = {};
+for (const n of ['1', '2', '3', '41', '42']) NUM_S[String(idDe(n))] = { numero: n, title: TITRE, accountId: '111', numberedAt: iso(AUJ - 20 * J) };
+// eBay : le SKU `VRM-{n°}` ne vaut que porté par UNE fiche VRM (`numLigneEbay`) — 81 et 83 ont la leur (leur annonce Vinted est partie).
+for (const n of ['81', '83']) NUM_S[String(idDe(n))] = { numero: n, title: TITRE, accountId: '111', numberedAt: iso(AUJ - 20 * J) };
+const MAIN_S = {
+  vinted_annonce_numeros: NUM_S,
+  vinted_used_numeros: ['1', '2', '3', '41', '42', '80', '81', '82', '83'],
+  vrm_meubles: [{ id: 'mA', name: 'Étagère A', cols: 10, rows: 4, type: 'etagere' }],
+  vrm_slots: { 1: { m: 'mA', i: 0 }, 2: { m: 'mA', i: 1 }, 3: { m: 'mA', i: 2 } },
+  vrm_stock_vendus: { nums: ['83'], at: AUJ },
+  vrm_je_vends: { choix: 'sneakers' },
+};
+const ITEMS_S = ['1', '2', '3', '41', '42'].map((n) => item(n, false));
+const LBC_S = {
+  L42: { id: 'L42', subject: TITRE, customRef: 'VRM-42', status: 'active', seenAt: iso(AUJ - 3600e3), account: 'lbc1' },
+  L80: { id: 'L80', subject: TITRE, customRef: 'VRM-80', status: 'active', seenAt: iso(AUJ - 3600e3), account: 'lbc1' },
+  // Une de SES annonces (référence pro posée) mais sans N° lisible : « carton bleu » n'est pas une référence VRM ⇒ sans N°, dite à part.
+  Lsans: { id: 'Lsans', subject: TITRE, customRef: 'carton bleu', status: 'active', seenAt: iso(AUJ - 3600e3), account: 'lbc1' },
+};
+const vcIt = (extra) => ({ titre: TITRE, statut: 'on_sale', vuAt: iso(AUJ - 3600e3), photo: null, prix: { valeur: 120, devise: 'EUR', cle: 'price' }, compte: 'vc_compte', ...extra });
+const ROWS_S = [
+  { id: 'main', data: MAIN_S },
+  { id: 'harvest_111_listings', data: { capturedAt: iso(AUJ - 3600e3), nItems: ITEMS_S.length, payload: { items: ITEMS_S } } },
+  { id: 'harvest_111_orders_sold', data: { capturedAt: iso(AUJ - 3600e3), payload: { my_orders: [] } } },
+  { id: 'lbc_listings', data: { items: LBC_S, lectures: { lbc1: { at: iso(AUJ - 1800e3), total: 3, n: 3 } } } },
+  { id: 'lbc_ventes', data: { ventes: {} } },
+  { id: 'ebay_listings', data: { items: [{ itemId: '501', sku: 'VRM-81', title: TITRE, photo: null }, { itemId: '502', sku: 'VRM-83', title: TITRE, photo: null }], capturedAt: iso(AUJ - 360e3), complet: true } },
+  { id: 'vc_listings', data: { items: { vc82: vcIt({ ref: '82' }) }, liens: {}, capturedAt: iso(AUJ - 3600e3), complet: true, total: 1 } },
+  { id: 'vc_ventes', data: { ventes: {} } },
+];
+const ATTENDU_S = { 41: 'vinted', 42: 'vinted,leboncoin', 80: 'leboncoin', 81: 'ebay', 82: 'vestiaire' };
+const JEU_BASE = { main: MAIN, rows: ROWS };
+const JEU_SITES = { main: MAIN_S, rows: ROWS_S };
+
 const ATTENDU = { enligne: Array.from({ length: 10 }, (_, k) => String(41 + k)), aposter: ['60', '61'] };
 const TOUS = [...ATTENDU.enligne, ...ATTENDU.aposter];
 
@@ -84,7 +129,8 @@ const projette = (row, sel) => {
   return out;
 };
 
-async function rendre(b, port, { clair, tel = true, passu = false }) {
+async function rendre(b, port, { clair, tel = true, passu = false, jeu = JEU_BASE, panne = null }) {
+  const LIGNES = jeu.rows;
   const ctx = await b.newContext({ viewport: tel ? { width: 390, height: 844 } : { width: 1512, height: 950 }, ...(tel ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}), locale: 'fr-FR', colorScheme: clair ? 'light' : 'dark' });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
@@ -97,15 +143,16 @@ async function rendre(b, port, { clair, tel = true, passu = false }) {
     if (/select=owner/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":1}' });
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j([{ id: 1, vinted_user_id: '111', login: 'compte_banc', domain: 'www.vinted.fr', created_at: iso(AUJ), updated_at: iso(AUJ) }]);
     // PAS SU : toute lecture d'une capture (annonces, ventes) est refusée — la base répond 500.
+    if (panne && panne.test(u)) return route.fulfill({ status: 500, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"message":"panne"}' });
     if (passu && /harvest_/.test(u)) return route.fulfill({ status: 500, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"message":"panne"}' });
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
     const forme = (r) => (sel && !/^id,data$|^data$/.test(sel) ? projette(r, sel) : { ...r, updated_at: iso(AUJ) });
     const inn = /[?&]id=in\.\(([^)]*)\)/.exec(u);
-    if (inn) { const ids = inn[1].split(',').map((x) => x.replace(/^"|"$/g, '')); return j(ROWS.filter((r) => ids.includes(r.id)).map(forme)); }
+    if (inn) { const ids = inn[1].split(',').map((x) => x.replace(/^"|"$/g, '')); return j(LIGNES.filter((r) => ids.includes(r.id)).map(forme)); }
     const eq = /id=eq\.([^&]*)/.exec(u);
-    if (eq) return j(ROWS.filter((r) => r.id === eq[1]).map(forme));
+    if (eq) return j(LIGNES.filter((r) => r.id === eq[1]).map(forme));
     const lk = /id=like\.([^&]*)/.exec(u);
-    if (lk) { const re = new RegExp('^' + lk[1].replace(/\\/g, '').replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(ROWS.filter((r) => re.test(r.id)).map(forme)); }
+    if (lk) { const re = new RegExp('^' + lk[1].replace(/\\/g, '').replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(LIGNES.filter((r) => re.test(r.id)).map(forme)); }
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r.request().url()) ? JSON.stringify({ ok: true, actif: true, acces: true, statut: 'active', configure: false, obligatoire: false }) : '{"pret":true}' }));
@@ -115,7 +162,7 @@ async function rendre(b, port, { clair, tel = true, passu = false }) {
     if (clair) localStorage.setItem('vrm_apparence', JSON.stringify('clair')); else { localStorage.removeItem('vrm_apparence'); localStorage.removeItem('vinted_dark'); }
     localStorage.setItem('vrm_design_v2', '1'); localStorage.setItem('vrm_banc_dom_ancien', '');
     localStorage.setItem('vrm_stock_bulles_vues', '1'); localStorage.setItem('vrm_stock_installation_vue', '1');
-  } catch (_) {} }, { m: MAIN, clair });
+  } catch (_) {} }, { m: jeu.main, clair });
   await pg.goto(`http://localhost:${port}/?tab=garage`, { waitUntil: 'domcontentloaded' });
   const attendre = tel ? '[data-v4st-vue="ensemble"] [data-v4st-a-ranger]:not([data-v4st-a-ranger=""])' : (passu ? '[data-stock-actuelles]:not([aria-busy])' : '[data-sr-lancer]');
   await pg.waitForSelector(attendre, { timeout: 45000 }).catch(() => {});
@@ -189,6 +236,47 @@ const lireGroupes = (pg) => pg.evaluate(() => {
         return { attr: e ? e.getAttribute('data-v4st-a-ranger') : null, valeur: c ? ((c.querySelector('.n-v4-case-v') || {}).textContent || '').trim() : null, raison: !!document.querySelector('[data-ar-passu]') }; });
       dit(v.attr === 'passu' && v.valeur === '—' && v.raison, `390 sombre : R5 — annonces pas lues ⇒ « À ranger » « — » et sa raison, jamais 0 (ni remise ni retour comptés)`, JSON.stringify(v));
       if (SHOT) await pg.screenshot({ path: path.join(SHOT, '390-sombre-passu.png') }).catch(() => {});
+      await r.ctx.close();
+    }
+    // R6–R8 — les quatre sites
+    const lireSites = (pg) => pg.evaluate(() => {
+      const ent = document.querySelector('[data-v4st-vue="ensemble"] [data-v4st-a-ranger]'); const c = ent && (ent.closest('[data-v4-case]') || ent);
+      const lignes = {}; document.querySelectorAll('[data-ar-ligne]').forEach((e) => { const k = e.getAttribute('data-ar-ligne'); const logos = [...e.querySelectorAll('[data-site]')].map((x) => x.getAttribute('data-site')); lignes[k] = { sites: e.getAttribute('data-ar-sites') || '', logos: logos.join(','), n: (lignes[k] ? lignes[k].n : 0) + 1 }; });
+      const ap = document.querySelector('[data-ar-apart]');
+      return { attr: ent ? ent.getAttribute('data-v4st-a-ranger') : null, valeur: c ? ((c.querySelector('.n-v4-case-v') || {}).textContent || '').trim() : null, lignes,
+        apart: ap ? { sansnum: ap.getAttribute('data-ar-apart-sansnum'), texte: ap.textContent.trim() } : null, lancer: (document.querySelector('[data-sr-lancer]') || { getAttribute: () => null }).getAttribute('data-sr-lancer') };
+    });
+    const memeListe = (L, att) => JSON.stringify(Object.keys(L).sort()) === JSON.stringify(Object.keys(att).sort()) && Object.keys(att).every((k) => L[k].sites === att[k] && L[k].logos === att[k] && L[k].n === 1);
+    {
+      const r = await rendre(b, port, { clair: false, jeu: JEU_SITES }); const pg = r.pg;
+      await pg.waitForFunction(() => document.querySelectorAll('[data-ar-ligne]').length >= 5, null, { timeout: 15000 }).catch(() => {});
+      for (const g of ['enligne', 'aposter']) await pg.locator(`[data-ar-plus="${g}"] button`).first().tap({ timeout: 3000 }).catch(() => {});
+      await pg.waitForTimeout(300);
+      const v = await lireSites(pg);
+      dit(v.attr === '5' && v.valeur === '5+' && memeListe(v.lignes, ATTENDU_S) && !v.lignes['83'],
+        '390 sombre : R6 — Leboncoin seul (80), eBay seul (81), Vestiaire seul (82) à ranger avec LEUR marque ; 42 sur Vinted ET Leboncoin = UNE ligne, deux marques ; 83 vendue sur eBay absente ; « 5+ » (au moins 5)', JSON.stringify(v));
+      dit(!!v.apart && v.apart.sansnum === '1' && !v.lignes['Lsans'], '390 sombre : R6 — l\'annonce Leboncoin sans N° est dite à part (« 1 sans N° »), jamais rapprochée par son titre', JSON.stringify(v.apart));
+      if (SHOT) { await pg.evaluate(() => { const e = document.querySelector('[data-ar]'); if (e) { e.scrollIntoView({ block: 'start' }); const sc = document.scrollingElement; if (sc) sc.scrollTop -= 330; e.closest('[class*="scroll"], main') && e.closest('[class*="scroll"], main').scrollBy(0, -330); } }); await pg.waitForTimeout(200); await pg.screenshot({ path: path.join(SHOT, '390-sombre-sites.png') }).catch(() => {}); }
+      const q = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));
+      dit(!r.errs.length && q.sw <= q.iw, '390 sombre sites : Q — aucune erreur, aucun défilement de côté', JSON.stringify({ errs: r.errs.slice(0, 2), ...q }));
+      await r.ctx.close();
+    }
+    {
+      const r = await rendre(b, port, { clair: true, tel: false, jeu: JEU_SITES }); const pg = r.pg;
+      await pg.waitForFunction(() => document.querySelectorAll('[data-ar-ligne]').length >= 5, null, { timeout: 15000 }).catch(() => {});
+      const v = await lireSites(pg);
+      dit(v.lancer === '5' && memeListe(v.lignes, ATTENDU_S) && !!v.apart && v.apart.sansnum === '1', '1512 clair : R7 — « Ranger 5 », la même liste, les mêmes marques, « 1 sans N° » à part', JSON.stringify(v));
+      if (SHOT) await pg.screenshot({ path: path.join(SHOT, '1512-clair-sites.png') }).catch(() => {});
+      await r.ctx.close();
+    }
+    {
+      const r = await rendre(b, port, { clair: false, jeu: JEU_SITES, panne: /lbc_listings/ }); const pg = r.pg;
+      await pg.waitForFunction(() => document.querySelectorAll('[data-ar-ligne]').length >= 4, null, { timeout: 15000 }).catch(() => {});
+      await pg.locator('[data-ar-plus="enligne"] button').first().tap({ timeout: 3000 }).catch(() => {});
+      await pg.waitForTimeout(300);
+      const v = await lireSites(pg);
+      const att = { 41: 'vinted', 42: 'vinted', 81: 'ebay', 82: 'vestiaire' };
+      dit(v.attr === '4' && v.valeur === '4+' && memeListe(v.lignes, att), '390 sombre : R8 — lecture Leboncoin refusée ⇒ « 4+ » (au moins 4), jamais 0 ni « — », 80 pas inventé', JSON.stringify(v));
       await r.ctx.close();
     }
   } finally { await b.close(); srv.close(); }

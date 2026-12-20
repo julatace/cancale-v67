@@ -9,6 +9,10 @@ export default {
   "ar.plus": "See the {n} others",
   "ar.tout": "Everything is put away.",
   "ar.passu": "Listings not read: count unknown.",
-  "ar.auMoins": "at least {n}",
-  "ar.pourquoi": "Counts only items online (Vinted, Leboncoin, eBay, Vestiaire) or in a prepared draft not posted yet. Never: a proven sale, a listing hidden by Vinted (shown apart), a listing read more than 24 h ago (“to confirm”), a listing without a number, a return or a put-back item that is neither online nor prepared. An item is recognised by its listing, its exact photo or its number — never by its title. Listings not read: “—”, never 0."
+  "ar.auMoins": "{n}+",
+  "ar.pourquoi": "Counts only items online (Vinted, Leboncoin, eBay, Vestiaire) or in a prepared draft not posted yet. Never: a proven sale, a listing hidden by Vinted (shown apart), a listing read more than 24 h ago (“to confirm”), a listing without a number, a return or a put-back item that is neither online nor prepared. An item is recognised by its listing, its exact photo or its number — never by its title. Listings not read: “—”, never 0.",
+  "ar.apart": "Apart: {liste}.",
+  "ar.apart.sansNum": "{n} without No.",
+  "ar.apart.aConfirmer": "{n} to confirm",
+  "ar.apart.masquees": "{n} hidden"
 };

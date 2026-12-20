@@ -317,3 +317,5 @@ html[data-design="v2"] body .vrm-app-header.v2-entete-cloche [data-titre-ecran] 
 .sm-ar > .n-groupe + .n-groupe, .sm-ar > section + section { margin-top: 22px; }
 .sm-ar .sm-ar-sous { display: block; margin-top: 2px; font-weight: 400; font-size: 13px; line-height: 18px; color: var(--n-encre-2, var(--n-v3-gris)); text-transform: none; letter-spacing: 0; }
 .sm-ar .n-pourquoi { padding: 8px 2px 0; }
+.sm-ar .sm-ar-apart { margin: 4px 2px 0; font-size: 13px; line-height: 18px; color: var(--n-encre-2, var(--n-v3-gris)); }
+.v4st-ar-sites { display: inline-flex; align-items: center; gap: 8px; color: var(--n-encre-2, var(--n-v3-gris)); vertical-align: middle; }

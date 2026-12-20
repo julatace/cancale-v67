@@ -9,6 +9,10 @@ export default {
   "ar.plus": "Vedi gli altri {n}",
   "ar.tout": "Tutto è sistemato.",
   "ar.passu": "Annunci non letti: numero sconosciuto.",
-  "ar.auMoins": "almeno {n}",
-  "ar.pourquoi": "Conta solo gli articoli online (Vinted, Leboncoin, eBay, Vestiaire) o in una scheda preparata non ancora pubblicata. Mai: una vendita provata, un annuncio nascosto da Vinted (a parte), un annuncio letto più di 24 h fa («da confermare»), un annuncio senza numero, un reso o un articolo rimesso che non è né online né preparato. Un articolo si riconosce dal suo annuncio, dalla sua foto esatta o dal suo numero, mai dal titolo. Annunci non letti: «—», mai 0."
+  "ar.auMoins": "{n}+",
+  "ar.pourquoi": "Conta solo gli articoli online (Vinted, Leboncoin, eBay, Vestiaire) o in una scheda preparata non ancora pubblicata. Mai: una vendita provata, un annuncio nascosto da Vinted (a parte), un annuncio letto più di 24 h fa («da confermare»), un annuncio senza numero, un reso o un articolo rimesso che non è né online né preparato. Un articolo si riconosce dal suo annuncio, dalla sua foto esatta o dal suo numero, mai dal titolo. Annunci non letti: «—», mai 0.",
+  "ar.apart": "A parte: {liste}.",
+  "ar.apart.sansNum": "{n} senza N°",
+  "ar.apart.aConfirmer": "{n} da confermare",
+  "ar.apart.masquees": "{n} nascosti"
 };

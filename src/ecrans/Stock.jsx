@@ -1794,6 +1794,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     // (19 déc., stock-a-ranger) « À ranger » en groupes (en ligne · à poster) : la règle `regleARanger`, ses lignes
     // prêtes à dessiner (N°, photo, doublon — le seul rouge), et « pas su » (`n` null) jamais dit 0.
     aRangerInfo: { su: regleAR.su, n: regleAR.n, auMoins: regleAR.auMoins, attente: lecture === undefined,
+      // (19 déc.) Ce qui n'est PAS dans « À ranger », DIT à part (les mêmes nombres que « ⋯ ») : sans N°, à confirmer, masquées.
+      apart: aa && aa.su ? { sansNum: nSansTout, aConfirmer: nAConf, masquees: nMasq } : null,
       lignes: aRanger.map((f) => { const k = cleDeFiche(f); return { key: 'ar:' + k, cle: k, numero: f.numero, titre: f.title || '', photo: f.photo || null, groupe: f.groupeARanger,
         double: doublonsStock.has(k), statut: f.groupeARanger === 'aposter' ? 'aposter' : 'enligne', taille: vendReel() === 'sneakers' ? extractSize(f.title || '') : null,
         ids: f.id && !String(f.id).includes(':') ? [String(f.id)] : [], ...reperesSC(f) }; }) }, ficheDe: (k) => ficheParCle[k] || null, cleDe: cleDeFiche, ouEst, estVendu,

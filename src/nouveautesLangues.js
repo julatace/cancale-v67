@@ -415,10 +415,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
   },
   'stock-a-ranger': {
-    en: ['To put away: online and drafts to post', 'Three clear groups, nothing sold or guessed.'],
-    es: ['Por guardar: en línea y fichas por publicar', 'Tres grupos claros, nada vendido ni adivinado.'],
-    it: ['Da sistemare: online e schede da pubblicare', 'Tre gruppi chiari, niente venduto né indovinato.'],
-    de: ['Einzuräumen: online und Entwürfe zum Posten', 'Drei klare Gruppen, nichts Verkauftes, nichts geraten.'],
+    en: ['To put away: online and drafts to post', 'All four sites, with their logo, nothing guessed.'],
+    es: ['Por guardar: en línea y fichas por publicar', 'Los cuatro sitios, con su logo, nada adivinado.'],
+    it: ['Da sistemare: online e schede da pubblicare', 'I quattro siti, con il loro logo, niente indovinato.'],
+    de: ['Einzuräumen: online und Entwürfe zum Posten', 'Alle vier Seiten, mit Logo, nichts geraten.'],
   },
   'republier-choix': {
     en: ['Republish: right away or as draft', 'One tap: live fast, after your delay, or draft.'],

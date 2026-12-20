@@ -134,5 +134,7 @@
   :root:root body .v4st-ar .n-v4-lab { margin: 0 0 2px !important; font: 600 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
   :root:root body .v4st-ar-ligne { margin: 0 0 10px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
   :root:root body .v4st-ar .n-pourquoi { padding: 6px 2px 0 !important; }
+  :root:root body .v4st-ar-sites { display: inline-flex !important; align-items: center !important; gap: 8px !important; color: var(--n-v3-gris) !important; vertical-align: middle !important; }
+  :root:root body .v4st-ar-apart { margin: 10px 4px 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
   :root:root body .v4st-ar-passu { margin: -8px 0 24px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
 }

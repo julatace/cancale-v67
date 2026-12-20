@@ -19,6 +19,7 @@ import { DuoCases, BoutonBlanc, Lab, VignetteV4, titreTaille, VideV4 } from '../
 import { Pilule, RangeePilules, ListeGroupee, LigneListe, IconeV3 } from '../natif/v3.jsx';
 import { cx } from '../natif/outils.js';
 import { Pourquoi } from '../natif/Actions.jsx';
+import { LogoSite } from '../natif/LogoSite.jsx';
 import { vendReel } from '../profilVendeur.js';
 import { numeroVoisin, lettresMeubles, libelleCase, dimsMeuble, estPortant, placesLibres, casesLibres, caseLibreSuivante } from './casesV4.js';
 import { caseUtilisable } from '../stockPlaces.js';
@@ -225,12 +226,28 @@ function CartePaire({ s, a, sous, plaque = '', doublon = false, onClick = null, 
 // article lance « Ranger » sur LUI (2 touchers : l'article, « Posée en B7 »). Le détail de la règle : « Pourquoi ? ». Pas su ⇒ la
 // raison en une ligne, aucune liste. Rien n'est écrit ici ; aucun N° n'est proposé ni changé (§5).
 const AR_PAR_GROUPE = 3;
+// Les sites où l'article est EN LIGNE (ses annonces lues, `scSites`), en marques monochromes — rien quand aucune annonce (fiche à poster).
+const NOM_SITE_AR = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire Collective' };
+export function SitesARanger({ sites }) {
+  const L = String(sites || '').split(',').filter((x) => NOM_SITE_AR[x]);
+  if (!L.length) return null;
+  return <span className="v4st-ar-sites" role="img" aria-label={L.map((x) => NOM_SITE_AR[x]).join(', ')} data-ar-sites-logos={L.join(',')}>{L.map((x) => <LogoSite key={x} site={x} taille={14} serree/>)}</span>;
+}
+// Ce qui n'est PAS dans la liste, en UNE ligne : « À part : 1 sans N° · 2 masquées. » (les nombres de « ⋯ », jamais devinés).
+export function ARangerApart({ apart, className = '' }) {
+  if (!apart) return null;
+  const morceaux = [['sansNum', apart.sansNum], ['aConfirmer', apart.aConfirmer], ['masquees', apart.masquees]].filter(([, n]) => Number(n) > 0);
+  if (!morceaux.length) return null;
+  return <p className={className} data-ar-apart="" {...Object.fromEntries(morceaux.map(([k, n]) => ['data-ar-apart-' + k.toLowerCase(), String(n)]))}>
+    {tr('ar.apart', { liste: morceaux.map(([k, n]) => tr('ar.apart.' + k, { n: nombre(n) })).join(' · ') })}</p>;
+}
 function ARangerGroupes({ s, ar, pasSu, onRanger }) {
   const [ouverts, setOuverts] = React.useState({});
   if (!ar) return null;
   if (pasSu) return <p className="v4st-ar-passu" data-ar-passu="">{tr('ar.passu')}</p>;
   const lignes = Array.isArray(ar.lignes) ? ar.lignes : [];
-  if (!lignes.length) return null;
+  const apart = <ARangerApart apart={ar.apart} className="v4st-ar-apart"/>;
+  if (!lignes.length) return apart;
   return (
     <section className="v4st-ar" data-ar="" data-ar-n={String(lignes.length)} aria-label={tr('ar.titre')}>
       {['enligne', 'aposter'].map((g) => {
@@ -242,12 +259,13 @@ function ARangerGroupes({ s, ar, pasSu, onRanger }) {
             <p className="v4st-ar-ligne">{tr('ar.l.' + g)}</p>
             <ListeGroupee>
               {vus.map((l) => <CartePaire key={l.key} s={s} a={{ cle: l.cle, titre: l.titre, photo: l.photo, taille: l.taille }} plaque={String(l.numero)} doublon={!!l.double}
-                onClick={() => onRanger(l.cle)} attrs={{ 'data-ar-ligne': l.cle, 'data-ar-ligne-groupe': g }}/>)}
+                sous={<SitesARanger sites={l.scSites}/>} onClick={() => onRanger(l.cle)} attrs={{ 'data-ar-ligne': l.cle, 'data-ar-ligne-groupe': g, 'data-ar-sites': l.scSites || undefined }}/>)}
               {L.length > vus.length ? <LigneListe titre={tr('ar.plus', { n: nombre(L.length - vus.length) })} fin="chevron" onClick={() => setOuverts((o) => ({ ...o, [g]: true }))} attrs={{ 'data-ar-plus': g }}/> : null}
             </ListeGroupee>
           </div>
         );
       })}
+      {apart}
       <Pourquoi attrs={{ 'data-ar-pourquoi': '' }}>{tr('ar.pourquoi')}</Pourquoi>
     </section>
   );
