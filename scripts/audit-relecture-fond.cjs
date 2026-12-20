@@ -237,6 +237,58 @@ const etatRel = (f) => (f.store.vrmRelectureFond || { s: {}, g: {} });
     dit(!JSON.stringify(r || {}).includes('Article'), 'aucun titre dans la présence');
   });
 
+  console.log('\n8. Vestiaire et Leboncoin : même horloge, mêmes gardes');
+  await essaie('vestiaire', async () => {
+    const f = monter({ etat: { liste: ANCIENS }, onglets: [] });
+    let lus = 0;
+    f.ctx.compteVcOuvert = async () => '4242';
+    f.ctx.lireAnnoncesVcFav = async () => { lus++; return { ok: true, lus: 30, total: 30, complet: true }; };
+    await f.ctx.relectureFondTick('alarme');
+    const e = etatRel(f).s['vestiaire:4242'] || {};
+    const reste = Number(e.prochain) - Date.now();
+    dit(lus === 1 && Number(e.lu) > 0 && e.code === '' && e.n === 30, 'un onglet Vestiaire ouvert : « Mes articles » relu par sa page, lu daté', JSON.stringify(e));
+    dit(reste > 19 * 60000 && reste <= 30 * 60000, 'l’heure suivante rangée dans 20 à 30 min', `${Math.round(reste / 1000)} s`);
+    await f.ctx.relectureFondTick('alarme');
+    dit(lus === 1, 'avant l’heure : rien de plus');
+    f.store.vrmRelectureFond.s['vestiaire:4242'].prochain = Date.now() - 1;
+    f.store.vrmPauseVc = { jusqua: Date.now() + 30 * 60000, statut: 429 };
+    await f.ctx.relectureFondTick('alarme');
+    const e2 = etatRel(f).s['vestiaire:4242'] || {};
+    dit(lus === 1 && e2.code === 'pause' && Number(e2.jusqua) > Date.now(), 'pause de Vestiaire : rien ne part, « pause » jusqu’à une heure', JSON.stringify(e2));
+  });
+  await essaie('leboncoin', async () => {
+    const f = monter({ etat: { liste: ANCIENS }, onglets: [] });
+    let ouverts = 0;
+    f.ctx.compteLbcOuvert = async () => 'aaaa-bbbb-cccc';
+    f.ctx.relireLbcEnFond = async () => { ouverts++; return { fait: true, etat: 'complet', nombre: 12 }; };
+    await f.ctx.relectureFondTick('alarme');
+    const e = etatRel(f).s['leboncoin:aaaa-bbbb-cccc'] || {};
+    dit(ouverts === 1 && Number(e.lu) > 0 && e.n === 12, 'un onglet Leboncoin ouvert : « Mes annonces » relue en arrière-plan', JSON.stringify(e));
+    dit(((f.store.vrmLectures || {})['lbc:aaaa-bbbb-cccc'] || []).length === 1, 'une lecture du budget du compte Leboncoin');
+    await f.ctx.relectureFondTick('alarme');
+    dit(ouverts === 1, 'au plus une fois par heure', String(ouverts));
+  });
+
+  console.log('\n9. L’app : la règle qui dit « relu » et « pourquoi pas » (src/etatExtension/relecture.js)');
+  await essaie('règle app', async () => {
+    const { relectureDuCompte } = await import(path.join(__dirname, '..', 'src', 'etatExtension', 'relecture.js'));
+    const t = Date.now();
+    const pres = (s, g, age = 30000) => ({ id: 'p', atMs: t - age, relecture: { v: 1, s, g: g || {} } });
+    const c = { site: 'vinted', id: '111' };
+    dit(relectureDuCompte([{ id: 'x', atMs: t }], c, t) === null, 'extension d’avant (aucune relecture dans la présence) : rien n’est dit');
+    const r1 = relectureDuCompte([pres({ 'vinted:111': { lu: t - 180000, prochain: t + 600000, code: '' } })], c, t);
+    dit(r1 && r1.lu === t - 180000 && r1.code === '' && r1.prochain === t + 600000, 'tout va bien : « relu il y a 3 min », la prochaine', JSON.stringify(r1));
+    const r2 = relectureDuCompte([pres({ 'vinted:111': { lu: t - 3600000, code: 'pause', jusqua: t + 900000 } })], c, t);
+    dit(r2 && r2.code === 'pause' && r2.jusqua === t + 900000, 'pause : la raison et l’heure de reprise', JSON.stringify(r2));
+    const r3 = relectureDuCompte([pres({ 'vinted:111': { lu: t - 3600000, code: 'pause', jusqua: t - 1000 } })], c, t);
+    dit(r3 && r3.code === '', 'une pause finie n’est plus dite', JSON.stringify(r3));
+    const r4 = relectureDuCompte([pres({}, { vinted: { code: 'onglet', at: t } })], c, t);
+    dit(r4 && r4.code === 'onglet', 'pas d’onglet : dit', JSON.stringify(r4));
+    const r5 = relectureDuCompte([pres({ 'vinted:111': { lu: t - 7200000, code: '' } }, null, 3600000)], c, t);
+    dit(r5 && r5.code === 'extension' && r5.lu === t - 7200000, 'aucun navigateur allumé : « extension pas connectée », la dernière heure gardée', JSON.stringify(r5));
+    dit(relectureDuCompte(undefined, c, t) === null && relectureDuCompte(null, c, t) === null, 'présences pas lues : rien d’affirmé');
+  });
+
   console.log(`\n${ok} ✅ · ${ko} ❌`);
   process.exit(ko ? 1 : 0);
 })();

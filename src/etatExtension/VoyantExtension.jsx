@@ -7,7 +7,7 @@
 // compte par compte, ouvert maintenant, lu quand (relatif + date) et ce qui a été lu, et les TUILES « ce que tu peux faire »
 // — chacune le verdict de la porte (`peutAgir`), jamais une promesse à part (src/etatExtension/regle.js).
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Feuille, Groupe, Bouton } from '../natif/index.js';
 import { AvatarCompte } from '../natif/CompteV4.jsx';
 import { LogoSite } from '../natif/LogoSite.jsx';
@@ -17,6 +17,7 @@ import { ageTraduit } from '../fraicheurTextes.js';
 import { quandRelu } from '../fraicheurComptes.js';
 import { etatVoyant, gesteDeblocage, VOYANT_ALLUME_MS } from './regle.js';
 import { useCapturesVoyant, detailCapturesVoyant, relireCapturesVoyant } from './captures.js';
+import { relectureDuCompte } from './relecture.js';
 import { lazySur } from '../chargementSur.js';
 import './voyant.css';
 
@@ -114,10 +115,22 @@ function LigneCapte({ d }) {
   return <span className="n-voyant-capte" data-voyant-capte="">{tr('voy.capte', { quoi: m.join(' · ') })}</span>;
 }
 
-function CompteVoyant({ c, detail, maintenant, Icon, onMaj }) {
+// (20 déc., ext. 5.732 `relecturefond`) L'heure d'une relecture prévue ou d'une reprise (« 14:32 »), heure de CET appareil.
+const heureCourte = (ms) => { try { return new Date(ms).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+// Ce que dit la relecture sans naviguer : la prochaine (tout va bien) ou la raison pour laquelle elle n'a pas lieu.
+export function phraseRelecture(rf, site) {
+  if (!rf) return '';
+  if (rf.code) return tr('voy.rf.c.' + rf.code, { site: SITES[site] || site, h: rf.jusqua ? heureCourte(rf.jusqua) : '' });
+  return rf.prochain ? tr('voy.rf.prochaine', { h: heureCourte(rf.prochain) }) : '';
+}
+
+function CompteVoyant({ c, detail, maintenant, Icon, onMaj, rf = null }) {
   const g = gesteDeblocage(c);
   const etat = tr('voy.compte.' + c.etat);
-  const lu = c.lu === undefined ? tr('voy.luPasSu') : c.lu ? tr('voy.lu', { quand: ageTraduit(c.lu, maintenant), date: quandRelu(c.lu, maintenant) }) : tr('voy.jamaisLu');
+  // La dernière lecture : la capture rangée, ou la relecture sans naviguer si elle est plus récente (Leboncoin, Vestiaire : seule source).
+  const luMs = rf && rf.lu && !(Number(c.lu) >= rf.lu) ? rf.lu : c.lu;
+  const lu = luMs === undefined ? tr('voy.luPasSu') : luMs ? tr('voy.lu', { quand: ageTraduit(luMs, maintenant), date: quandRelu(luMs, maintenant) }) : tr('voy.jamaisLu');
+  const phraseRf = phraseRelecture(rf, c.site);
   // UNE raison pour le compte (la même sur chaque tuile éteinte est UNE phrase, §7), et UN geste qui la lève.
   const raison = c.raison ? texteCourt(c.raison) : '';
   const gesteEl = g === 'maj' && onMaj ? <Bouton variante="texte" onClick={onMaj} attrs={{ 'data-voyant-geste': 'maj' }}>{tr('voy.g.maj')}</Bouton>
@@ -132,6 +145,7 @@ function CompteVoyant({ c, detail, maintenant, Icon, onMaj }) {
             <span className="n-voyant-nom vrm-sensible"><LogoSite site={c.site} taille={14} nom={SITES[c.site]}/> {c.nom}</span>
             <span className="n-voyant-etat" data-voyant-diode={DIODE[c.etat]}>{etat}</span>
             <span className="n-voyant-lu">{lu}</span>
+            {phraseRf ? <span className="n-voyant-lu" data-voyant-relecture={rf.code || 'ok'}>{phraseRf}</span> : null}
             <LigneCapte d={detail}/>
           </span>
         </div>
@@ -155,7 +169,7 @@ export function FeuilleVoyant({ e, caps, maintenant, Icon, onMaj, presences = nu
       </div>
       {allumes.length ? <div className="n-voyant-robot"><React.Suspense fallback={null}><RobotMaintenant presences={allumes} base={base} entetes={entetes} Icon={Icon}/></React.Suspense></div> : null}
       {!e.comptes.length ? <p className="n-voyant-vide">{tr('voy.aucunCompte')}</p>
-        : e.comptes.map((c) => <CompteVoyant key={c.site + ':' + c.id} c={c} detail={detailCapturesVoyant(caps, c.site, c.id)} maintenant={maintenant} Icon={Icon} onMaj={onMaj}/>)}
+        : e.comptes.map((c) => <CompteVoyant key={c.site + ':' + c.id} c={c} detail={detailCapturesVoyant(caps, c.site, c.id)} maintenant={maintenant} Icon={Icon} onMaj={onMaj} rf={relectureDuCompte(presences, c, maintenant)}/>)}
     </Feuille>
   );
 }

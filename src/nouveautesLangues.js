@@ -30,6 +30,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Filigrana più sicura e invisibile', 'Riconosciuta anche sulla foto piccola delle e-mail di vendita.'],
     de: ['Sichereres, unsichtbares Wasserzeichen', 'Erkannt sogar auf dem kleinen Foto der Verkaufs-E-Mails.'],
   },
+  'relu-sans-naviguer': {
+    en: ['Your listings re-read without browsing', 'One open tab is enough: Vinted, Vestiaire, Leboncoin.'],
+    es: ['Tus anuncios releídos sin navegar', 'Basta una pestaña abierta: Vinted, Vestiaire, Leboncoin.'],
+    it: ['I tuoi annunci riletti senza navigare', 'Basta una scheda aperta: Vinted, Vestiaire, Leboncoin.'],
+    de: ['Deine Anzeigen neu gelesen, ohne zu surfen', 'Ein offener Tab genügt: Vinted, Vestiaire, Leboncoin.'],
+  },
   'compte-ajoute-anim': {
     en: ['An account added, its photo shown big', 'VRM, the extension, Kops or V-Tools: an animation announces it.'],
     es: ['Una cuenta añadida, su foto en grande', 'VRM, la extensión, Kops o V-Tools: una animación lo anuncia.'],
