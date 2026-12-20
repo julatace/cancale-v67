@@ -13,4 +13,8 @@ export default {
   "rlv.rang2": "2nd reminder",
   "rlv.lu": "read {n} h ago",
   "rlv.note": "The message is sent from the extension panel on vinted.fr, when you tap: one reminder per order, never during a dispute.",
+  "rlv.offre": "Offer not bought · follow-up ready",
+  "rlv.merci": "Completed · thank-you to send",
+  "rlv.avis": "Completed · review to leave",
+  "rlv.dispo": "“Still available?” · reply ready",
 };

@@ -117,7 +117,9 @@
       // balise `<script src>` : « douteux » — le fond n'en tire alors aucune
       // preuve ni aucun état (voir `PAGE_SORTES_PREUVE`). Posé ICI, jamais par la page.
       m.canal = canalSur() ? 'sur' : 'douteux';
-      chrome.runtime.sendMessage(m);
+      // 19 déc. (banc extension-simulee, G) : la forme sans rappel rend une PROMESSE — un fond tué (MV3) ou un canal fermé
+      //   la rejetait HORS du try (« Uncaught (in promise) … message channel closed ») sur la page vinted.fr. Le rappel la boit.
+      chrome.runtime.sendMessage(m, () => { void (chrome.runtime && chrome.runtime.lastError); });
     } catch (_) { /* le service worker peut etre endormi, on ignore */ }
   });
 

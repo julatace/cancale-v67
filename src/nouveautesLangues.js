@@ -12,6 +12,42 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Storia: la fonte a parole', '«Il tuo annuncio», «il tuo ordine»; i numeri restano nel fumetto.'],
     de: ['Verlauf: die Quelle in Worten', '„Deine Anzeige“, „deine Bestellung“; die Nummern bleiben im Tooltip.'],
   },
+  'mdp-renvoyer-code': {
+    en: ['Password: resend the code', 'Didn’t get it? Ask again after 60 s.'],
+    es: ['Contraseña: reenviar el código', '¿No lo recibiste? Pídelo de nuevo tras 60 s.'],
+    it: ['Password: invia di nuovo il codice', 'Non arrivato? Richiedilo dopo 60 s.'],
+    de: ['Passwort: Code erneut senden', 'Nicht erhalten? Nach 60 s erneut anfordern.'],
+  },
+  'studio-qualite': {
+    en: ['Studio: a real camera', 'What you see = the photo, in full quality.'],
+    es: ['Estudio: una cámara de verdad', 'Lo que ves = la foto, en calidad completa.'],
+    it: ['Studio: una vera fotocamera', 'Ciò che vedi = la foto, in piena qualità.'],
+    de: ['Studio: eine echte Kamera', 'Was du siehst = das Foto, in voller Qualität.'],
+  },
+  'favoris-lbc-vc': {
+    en: ['Message to interested buyers on Leboncoin and Vestiaire', 'The message is suggested, you choose, VRM sends it.'],
+    es: ['Mensaje a interesados en Leboncoin y Vestiaire', 'El mensaje se propone, eliges, VRM lo envía.'],
+    it: ['Messaggio agli interessati su Leboncoin e Vestiaire', 'Il messaggio è proposto, scegli tu, VRM lo invia.'],
+    de: ['Nachricht an Interessenten auf Leboncoin und Vestiaire', 'Die Nachricht wird vorgeschlagen, du wählst, VRM sendet.'],
+  },
+  'achats-destination': {
+    en: ['Arrives at: the point of each purchase', 'Read with its tracking number, from payment.'],
+    es: ['Llega a: el punto de cada compra', 'Leído con su número de seguimiento, desde el pago.'],
+    it: ['Arriva a: il punto di ogni acquisto', 'Letto con il suo numero di tracciamento, dal pagamento.'],
+    de: ['Kommt an: der Punkt jedes Kaufs', 'Mit der Sendungsnummer gelesen, ab der Zahlung.'],
+  },
+  'retrait-meme-point': {
+    en: ['One pickup point, one card', 'The same parcel seen twice now counts once.'],
+    es: ['Un punto de recogida, una sola tarjeta', 'El mismo paquete visto dos veces cuenta una vez.'],
+    it: ['Un punto di ritiro, una sola scheda', 'Lo stesso pacco visto due volte conta una volta.'],
+    de: ['Ein Abholpunkt, eine Karte', 'Dasselbe Paket, zweimal gesehen, zählt nur einmal.'],
+  },
+  'photos-nettes-une-fois': {
+    en: ['Relist: sharp photos, saved once', 'Each photo at full size, never twice in your gallery.'],
+    es: ['Republicar: fotos nítidas, una sola vez', 'Cada foto a tamaño completo, nunca dos veces en tu galería.'],
+    it: ['Ripubblica: foto nitide, una volta sola', 'Ogni foto a piena risoluzione, mai due volte nella galleria.'],
+    de: ['Neu einstellen: scharfe Fotos, nur einmal', 'Jedes Foto in voller Größe, nie doppelt in deiner Galerie.'],
+  },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],
     es: ['Estados en una línea, igual en todas partes', 'Anuncios, Ventas y Compras: cada estado con su número.'],
@@ -89,12 +125,6 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Últimas ventas: ya no hay cuadros vacíos', 'Una miniatura por venta, nada más.'],
     it: ['Ultime vendite: niente più quadrati vuoti', 'Una miniatura per vendita, nient’altro.'],
     de: ['Letzte Verkäufe: keine leeren Kästchen mehr', 'Ein Vorschaubild pro Verkauf, sonst nichts.'],
-  },
-  'mdp-renvoyer-code': {
-    en: ['Password: resend the code', 'Didn’t get it? Ask again after 60 s.'],
-    es: ['Contraseña: reenviar el código', '¿No lo recibiste? Pídelo de nuevo tras 60 s.'],
-    it: ['Password: invia di nuovo il codice', 'Non arrivato? Richiedilo dopo 60 s.'],
-    de: ['Passwort: Code erneut senden', 'Nicht erhalten? Nach 60 s erneut anfordern.'],
   },
   'mdp-code-email': {
     en: ['Password: a code by email', 'To change it, VRM first sends you a code.'],
@@ -438,17 +468,17 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Scansiona una foto', 'VRM ti dice se porta la tua filigrana, e il suo N.'],
     de: ['Foto scannen', 'VRM sagt, ob es dein Wasserzeichen trägt, und seine Nr.'],
   },
-  'offres-20-25': {
-    en: ['Solo €20, Pro €25', 'Solo: one platform, all your accounts.'],
-    es: ['Solo 20 €, Pro 25 €', 'Solo: una plataforma, todas tus cuentas.'],
-    it: ['Solo 20 €, Pro 25 €', 'Solo: una piattaforma, tutti i tuoi account.'],
-    de: ['Solo 20 €, Pro 25 €', 'Solo: eine Plattform, alle deine Konten.'],
+  'relances-regles': {
+    en: ['Ready-made follow-up rules', 'Offer not bought, thanks, review, “available?”.'],
+    es: ['Reglas de seguimiento listas', 'Oferta sin compra, gracias, valoración, «¿disponible?».'],
+    it: ['Regole di sollecito pronte', 'Offerta senza acquisto, grazie, valutazione, «disponibile?».'],
+    de: ['Fertige Nachfass-Regeln', 'Angebot ohne Kauf, Danke, Bewertung, „verfügbar?“.'],
   },
-  'stock-a-ranger': {
-    en: ['To put away: online and drafts to post', 'All four sites, with their logo, nothing guessed.'],
-    es: ['Por guardar: en línea y fichas por publicar', 'Los cuatro sitios, con su logo, nada adivinado.'],
-    it: ['Da sistemare: online e schede da pubblicare', 'I quattro siti, con il loro logo, niente indovinato.'],
-    de: ['Einzuräumen: online und Entwürfe zum Posten', 'Alle vier Seiten, mit Logo, nichts geraten.'],
+  'mes-chiffres': {
+    en: ['My numbers: your stats, all sites', 'Order value, time to sell, profit, countries, favourites: tap any number.'],
+    es: ['Mis cifras: tus estadísticas, todos los sitios', 'Cesta, plazo, beneficio, países, favoritos: toca cada cifra.'],
+    it: ['I miei numeri: statistiche, tutti i siti', 'Carrello, tempi, profitto, paesi, preferiti: tocca ogni numero.'],
+    de: ['Meine Zahlen: deine Statistik, alle Seiten', 'Warenkorb, Dauer, Gewinn, Länder, Favoriten: tippe jede Zahl an.'],
   },
   'republier-choix': {
     en: ['Republish: right away or as draft', 'One tap: live fast, after your delay, or draft.'],
@@ -1062,12 +1092,6 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Un pulsante: Aggiungi l’estensione', 'Niente più passo passo; schermate vuote più chiare.'],
     de: ['Ein Knopf: Erweiterung hinzufügen', 'Keine Schritt-für-Schritt-Anleitung mehr; klarere leere Seiten.'],
   },
-  'studio-qualite': {
-    en: ['Studio: a real camera', 'What you see = the photo, in full quality.'],
-    es: ['Estudio: una cámara de verdad', 'Lo que ves = la foto, en calidad completa.'],
-    it: ['Studio: una vera fotocamera', 'Ciò che vedi = la foto, in piena qualità.'],
-    de: ['Studio: eine echte Kamera', 'Was du siehst = das Foto, in voller Qualität.'],
-  },
   'studio-menu-photos': {
     en: ['Menu → Photos opens the studio', 'The viewfinder in two taps, on the phone too.'],
     es: ['Menú → Fotos abre el estudio', 'El visor en dos toques, también en el teléfono.'],
@@ -1427,5 +1451,17 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Ficha: la compra segura en un toque', '«Es el mismo» la vincula, «En cola» espera.'],
     it: ['Scheda: l’acquisto sicuro in un tocco', '«È lo stesso» collega, «In coda» aspetta.'],
     de: ['Artikelseite: der sichere Kauf mit einem Tipp', '„Es ist derselbe“ verknüpft, „Warteschlange“ wartet.'],
+  },
+  'offres-20-25': {
+    en: ['Solo €20, Pro €25', 'Solo: one platform, all your accounts.'],
+    es: ['Solo 20 €, Pro 25 €', 'Solo: una plataforma, todas tus cuentas.'],
+    it: ['Solo 20 €, Pro 25 €', 'Solo: una piattaforma, tutti i tuoi account.'],
+    de: ['Solo 20 €, Pro 25 €', 'Solo: eine Plattform, alle deine Konten.'],
+  },
+  'stock-a-ranger': {
+    en: ['To put away: online and drafts to post', 'All four sites, with their logo, nothing guessed.'],
+    es: ['Por guardar: en línea y fichas por publicar', 'Los cuatro sitios, con su logo, nada adivinado.'],
+    it: ['Da sistemare: online e schede da pubblicare', 'I quattro siti, con il loro logo, niente indovinato.'],
+    de: ['Einzuräumen: online und Entwürfe zum Posten', 'Alle vier Seiten, mit Logo, nichts geraten.'],
   },
 });

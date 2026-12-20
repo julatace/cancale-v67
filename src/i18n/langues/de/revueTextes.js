@@ -138,6 +138,7 @@ export default {
   "rt.cap.vcrepondre": "aus VRM auf Vestiaire antworten",
   "rt.cap.relaisdest": "den Abholpunkt deiner Käufe lesen (wenn Vinted ihn angibt)",
   "rt.cap.relaisprevu": "wissen, an welchen Abholpunkt deine Käufe unterwegs gehen",
+  "rt.cap.achatsdest": "den Ankunftspunkt mit der Sendungsnummer lesen",
   "rt.cap.commandesnouvelle": "deine Verkäufe und Käufe über die neue Vinted-Liste neu lesen",
   "rt.cap.commandesboite": "deine Verkäufe und Käufe über dein Vinted-Postfach neu lesen",
   "rt.sync.nom": "Synchronisierung",
