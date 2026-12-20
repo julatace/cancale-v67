@@ -49,7 +49,11 @@ function fairePage(store, onglets, opts) {
   const t0 = Date.now(), ECHELLE = 200;
   const ecoutes = [];
   const win = {};
-  const poster = (d) => { const c = copie(d); setTimeout(() => { for (const f of ecoutes.slice()) { try { f({ source: win, data: c }); } catch (_) {} } }, 0); };
+  // Un message de la page est remis AVANT toute minuterie (microtâche) : la page attend la RÉPONSE de son monde MAIN, pas une
+  //   course entre deux `setTimeout(0)` et son délai de 3 s (15 ms ici) — sur un runner chargé, le délai gagnait 1 fois sur 3
+  //   (« conv-inconnue », V1/V1b rouges au hasard ; CLAUDE.md §6.5). Rien ne change pour une page qui ne répond pas.
+  const remettre = process.env.VC_COURSE_ANCIENNE === '1' ? (fn, ms) => setTimeout(fn, ms) : (fn) => queueMicrotask(fn);   // (--prouve : l'ancienne course)
+  const poster = (d) => { const c = copie(d); remettre(() => { for (const f of ecoutes.slice()) { try { f({ source: win, data: c }); } catch (_) {} } }, 0); };
   Object.assign(win, { postMessage: poster, addEventListener: (t, f) => { if (t === 'message') ecoutes.push(f); } });
   win.top = win;
   const post = (x) => poster(Object.assign({ __tag: 'CANCALE_VC' }, x));
@@ -60,7 +64,9 @@ function fairePage(store, onglets, opts) {
   const valider = (action) => {
     P.dialogue = false;
     if (P.mode === 'pasvu') return;
-    setTimeout(() => {
+    // Vestiaire répond juste APRÈS le toucher (microtâche, avant toute minuterie) : l'horloge de la page va 200 fois plus vite,
+    //   un `setTimeout(5)` laissait son délai de preuve (6 s = 30 ms) expirer d'abord sur un runner chargé (V1 « pas-vu »).
+    remettre(() => {
       post({ kind: 'vcoffregestevu', nego: NEGO, action });
       if (P.mode === 'lu-ecran-pareil') return;     // Vestiaire l'a dit, mais l'écran ne change pas
       P.aToi = false; P.boutonA = false; P.boutonR = false;
@@ -267,23 +273,34 @@ async function prouver() {
     ['ecran-ignore', 'page', 'if (et && et.vue && !et.aToi && !b.el) return { vu: true };', 'if (et && et.vue) return { vu: true };'],
     ['page-compte', 'page', "if (msg.compte && String(msg.compte) !== et.moi) return { ok: true, statut: 0, erreur: 'autre-compte' };", ''],
     ['page-prix', 'page', "if (Number.isInteger(msg.offreCents) && et.offreCents !== msg.offreCents) return", 'if (false) return'],
-    ['sans-garde-prix', 'bg', "      if (!gp.ok) { const g = gp.garde || {}; return { accepte: false, code: gp.code, raison: gp.raison, garde:", "      if (false) { const g = gp.garde || {}; return { accepte: false, code: gp.code, raison: gp.raison, garde:"],
+    // (la garde de l'acceptation : la contre-offre porte la même ligne plus haut — on vise celle qui suit « accepter »)
+    ['sans-garde-prix', 'bg', "prixC: offreC != null ? offreC : Na", null, (src) => { const i = src.indexOf("prixC: offreC != null ? offreC : Na"); const de = '      if (!gp.ok) { const g = gp.garde || {}; return { accepte: false'; const j = src.indexOf(de, i); return j < 0 ? null : src.slice(0, j) + '      if (false) { const g = gp.garde || {}; return { accepte: false' + src.slice(j + de.length); }],
     ['vendue-ignoree', 'bg', "      if (av && av.bloque) return { accepte: false, code: 'vendue-ailleurs', raison: av.texte };", ''],
-    ['une-fois-oubliee', 'bg', "    if (deja && Date.now() - Number(deja.at || 0) < VC_OFFRE_FAIT_MS) return", '    if (false) return'],
+    ['une-fois-oubliee', 'bg', "    if (deja && Date.now() - Number(deja.at || 0) < VC_OFFRE_FAIT_MS && geste !== 'contre') return", "    if (false && geste !== 'contre') return"],
     ['prix-vu-ignore', 'bg', "    if (vuC != null && offreC !== vuC) return { accepte: false, code: 'offre-changee'", "    if (false) return { accepte: false, code: 'offre-changee'"],
-    ['incertain-fait', 'bg', '    return { accepte: true, pasVu: true, raison: "Pas sûr : VRM a touché', '    return { accepte: true, pasVu: false, raison: "Pas sûr : VRM a touché'],
+    ['incertain-fait', 'bg', "    noterDiag('vc_offre_ui_pas_vu');\n    return { accepte: true, pasVu: true, raison:", "    noterDiag('vc_offre_ui_pas_vu');\n    return { accepte: true, pasVu: false, raison:"],
   ];
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vc-accepter-'));
   let bien = true;
-  for (const [nom, quoi, de, vers] of M) {
+  for (const [nom, quoi, de, vers, fn] of M) {
     const src = quoi === 'bg' ? bg : pg;
-    if (!src.includes(de)) { console.log('❌ mutation ' + nom + ' : motif introuvable'); bien = false; continue; }
-    const p = path.join(tmp, nom + '.js'); fs.writeFileSync(p, src.replace(de, vers));
+    const mute = !src.includes(de) ? null : fn ? fn(src) : src.replace(de, vers);
+    if (mute == null) { console.log('❌ mutation ' + nom + ' : motif introuvable'); bien = false; continue; }
+    const p = path.join(tmp, nom + '.js'); fs.writeFileSync(p, mute);
     const env = Object.assign({}, process.env, { SILENCE: '1' }, quoi === 'bg' ? { BG_SRC: p } : { PAGE_SRC: p });
     const r = cp.spawnSync(process.execPath, [__filename], { env, encoding: 'utf8', timeout: 600000 });
     console.log(`${r.status !== 0 ? '✅' : '❌'} mutation ${nom} ⇒ ${r.status !== 0 ? 'rouge' : 'VERT'}`);
     if (r.status === 0) bien = false;
   }
   fs.rmSync(tmp, { recursive: true, force: true });
+  // La course aux minuteries (V1/V1b rouges 1 fois sur 3 en CI) : sous une boucle chargée, l'audit d'aujourd'hui reste vert ;
+  //   l'ancienne remise des messages (`setTimeout`) y devient rouge.
+  const charge = ['-r', path.join(__dirname, '_charge-boucle.cjs'), __filename];
+  for (const [nom, env, attendu] of [['sous-charge', {}, 0], ['course-minuterie', { VC_COURSE_ANCIENNE: '1' }, 1]]) {
+    const r = cp.spawnSync(process.execPath, charge, { env: Object.assign({}, process.env, { SILENCE: '1' }, env), encoding: 'utf8', timeout: 600000 });
+    const bon = attendu === 0 ? r.status === 0 : r.status !== 0;
+    console.log(`${bon ? '✅' : '❌'} ${nom === 'sous-charge' ? 'boucle chargée ⇒ ' + (r.status === 0 ? 'vert' : 'ROUGE') : 'mutation ' + nom + ' ⇒ ' + (r.status !== 0 ? 'rouge' : 'VERT')}`);
+    if (!bon) bien = false;
+  }
   if (!bien) process.exit(1);
 }
