@@ -540,6 +540,11 @@
   /* (17 déc.) « Bien démarrer » rendu au-dessus de l'état vide sans compte : il dit déjà « relie ton premier compte », il ne reste que le plein. */
   :root:root body :is(.n-v4-journee, .n-colonnes-tb):has([data-ux-bien-demarrer]) [data-v4-vide="sans-compte"] :is(.n-v4-vide-titre, .n-v4-vide-ligne) { display: none !important; }
 }
+/* (17 déc., vendeur-neuf — revue du coordinateur) UN gabarit pour « Relier un compte » sur les cinq écrans sans compte : le plein blanc
+   de `.vrm-vide-plein` (Ventes, Achats, Messages, Annonces), 320 px au plus, sans icône (Aujourd'hui portait un maillon et toute la largeur). */
+@layer vrm-v3 {
+  :root:root:root body [data-v4-vide="sans-compte"] .n-v4-plein { width: 320px !important; max-width: 100% !important; }
+}
 /* (10 déc., bugs iPhone, point 4) « Toutes · N » de Ventes au téléphone : la liste en rangées v4 (src/ecrans/VentesToutes.jsx
    `RangeeToutesV4`) ; ce qui l'entoure (le filtre de statut, l'état des sites, les replis, « Afficher les N suivantes ») sur la
    gouttière de 22, gris, sans carte. */

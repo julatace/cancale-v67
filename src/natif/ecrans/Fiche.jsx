@@ -179,7 +179,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               {etapes.map((l, i) => <li key={l.cle} className="nf-etape" data-fiche-hist-etape={l.quoi || l.cle} data-fiche-hist-date={l.at || ''} data-fiche-hist-sue={l.sue === false ? '0' : '1'} data-fiche-hist-ordre={String(i)}>
                 <span className="nf-etape-date" data-nf-sans-date={l.sue === false ? '1' : undefined}>{l.sue === false ? T.datePasSue : (l.date || '')}</span>
                 <span className="nf-etape-point" aria-hidden="true"/>
-                <span className="nf-etape-texte"><span className="nf-etape-titre">{l.titre}{l.montant ? <b className="nf-etape-montant">{' · ' + l.montant}</b> : null}</span>{l.reste ? <span className="nf-etape-detail" data-fiche-hist-source="">{l.reste}</span> : null}</span>
+                <span className="nf-etape-texte"><span className="nf-etape-titre">{l.titre}{l.montant ? <b className="nf-etape-montant">{' · ' + l.montant}</b> : null}</span>{l.reste ? <span className="nf-etape-detail" data-fiche-hist-source="" data-fiche-hist-ids={l.resteIds || undefined} title={l.resteBulle || undefined}>{l.resteTexte != null ? l.resteTexte : l.reste}</span> : null}</span>
               </li>)}
             </ol> : <p className="nf-vide" data-fd-frise-vide="">{histoire.lecture ? T.lecture : T.friseVide}</p>}
             {histoire.pasSu ? <p className="nf-frise-passu" data-fd-frise-passu="">{histoire.pasSu}</p> : null}
