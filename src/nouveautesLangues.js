@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'autre-site-liste': {
+    en: ['A listing already online, every site', 'Pick it, search “Nike”, the form follows.'],
+    es: ['Un anuncio ya en línea, todos los sitios', 'Elígelo, busca «Nike», la ficha sigue.'],
+    it: ['Un annuncio già online, tutti i siti', 'Sceglilo, cerca «Nike», la scheda segue.'],
+    de: ['Eine Anzeige schon online, alle Seiten', 'Wähle sie, suche „Nike“, das Formular folgt.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],

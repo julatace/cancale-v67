@@ -117,7 +117,7 @@ function HotePublierAilleurs({ comptes, num, site, sitesVus, manquesLecture, lec
     let choisis = null; try { choisis = plateformesAffichees(load(CLE_PLATEFORMES, null), relies); } catch (_) { choisis = null; }
     return sitesPasLus(luTous.manque, choisis);
   }, [luTous]);
-  const M_VP = React.useMemo(() => ({ load, save: saveApp, emettreClesRelues: emettreAvant, cleNum, SUPABASE_URL, sbAuth, AUTH: AUTH_APP, withOwner: withOwnerApp, appelEbay: appelEbayApp, STUDIO_BASE: STUDIO_BASE_APP }), []);
+  const M_VP = React.useMemo(() => magasinVendrePartout(), []);   // la fiche des autres sites publie par SES moteurs (audit-vendre-partout)
   if (!num && choixA) {
     const pv = choixA.vinted && Array.isArray(liste) ? liste.find((p) => String(p.id) === String(choixA.vinted.id)) || null : null;
     const sd = sourceDuChoix(choixA, { paire: pv, pasLus });
@@ -270,5 +270,10 @@ function BackupModal({catalog,sales,garageGrid,blockedCells,onClose,onImport}) {
       </div>
     </ModaleAccessible>
   );
+}
+// (20 déc., autre-site) Le magasin de « Vendre partout » (ses moteurs : la file par site, le brouillon eBay), pour « Une annonce déjà en
+// ligne » : la feuille « Publier ailleurs » elle-même n'envoie rien (audit-plateformes-logo B18).
+function magasinVendrePartout() {
+  return { load, save: saveApp, emettreClesRelues: emettreAvant, cleNum, SUPABASE_URL, sbAuth, AUTH: AUTH_APP, withOwner: withOwnerApp, appelEbay: appelEbayApp, STUDIO_BASE: STUDIO_BASE_APP };
 }
 export { BackupModal, HotePublierAilleurs, HoteVendrePartout };
