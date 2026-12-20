@@ -173,20 +173,19 @@ async function jusquaRevue(o) {
         dit(!o.journal.erreurs.length, `${T('remplir')} aucune erreur JS`, o.journal.erreurs.join(' | '));
         await o.ctx.close().catch(() => {});
       } catch (e) { dit(false, `[${W} ${theme}] le scénario va au bout (un banc ne meurt pas)`, e.message); }
+      // K5 (20 déc., « son entreprise demandée UNE fois ») : une « Ma facture » ENTAMÉE ⇒ la feuille ne s'ouvre
+      // plus du tout. Sa saisie ne peut donc pas être écrasée par l'écran : la fiche reste identique, aucun appel
+      // au registre. La fusion « on garde le tien » reste prouvée sur la règle pure (audit-compte-pro-siret S1–S3).
       if (SCENARIOS.includes('saisie')) try {
-        const b = base({ fiche: { nom: 'Mon nom à moi', ville: 'Saint-Malo', tva_regime: 'marge' } }); const o = await ouvrir(nav, W, sombre, b, false);
-        await o.pg.waitForSelector('[data-cps-feuille]', { timeout: 20000 }).catch(() => {});
-        await jusquaRevue(o);
-        const cas = await o.pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-cps-champ]')].map((e) => [e.getAttribute('data-cps-champ'), e.getAttribute('data-cps-cas')])));
-        dit(cas.nom === 'garde' && cas.ville === 'garde' && cas.adresse === 'vide', `${T('saisie')} K5 la revue dit « on garde le tien » (nom, ville)`, cas);
-        dit(!(await vis(o.pg, '[data-cps-question="tva"]')), `${T('saisie')} K5 régime de TVA déjà choisi : la question n'est pas reposée`);
-        await capture(o.pg, `${W}-${theme}-6-saisie`);
-        await o.pg.click('[data-cps-cestmoi]', { timeout: 8000 }).catch(() => {});
-        await o.pg.waitForSelector('[data-cps-etape="fait"]', { timeout: 12000 }).catch(() => {});
-        await o.pg.waitForTimeout(1200).catch(() => {});
+        const fiche0 = { nom: 'Mon nom à moi', ville: 'Saint-Malo', tva_regime: 'marge' };
+        const b = base({ fiche: { ...fiche0 } }); const o = await ouvrir(nav, W, sombre, b, false);
+        await o.pg.waitForTimeout(7000).catch(() => {});
+        dit(!(await vis(o.pg, '[data-cps-feuille]')), `${T('saisie')} K5 « Ma facture » entamée : aucune feuille « Bravo »`);
+        dit(o.appels.length === 0, `${T('saisie')} K5 aucun appel au registre`, o.appels);
         const f = ligne(b, 'vrm_pro_facture') || {};
-        dit(f.nom === 'Mon nom à moi' && f.ville === 'Saint-Malo' && f.adresse === '8 RUE DE L’EXEMPLE' && f.tva_regime === 'marge' && /^FR\d{2}912345/.test(f.tva || ''),
-          `${T('saisie')} K5 sa saisie reste, les champs vides sont remplis (marge ⇒ n° de TVA écrit)`, f);
+        dit(f.nom === fiche0.nom && f.ville === fiche0.ville && f.tva_regime === fiche0.tva_regime && !f.adresse && !f.tva && !f.siret,
+          `${T('saisie')} K5 sa saisie reste telle quelle (rien ajouté, rien écrasé)`, f);
+        await capture(o.pg, `${W}-${theme}-6-saisie`);
         dit(!o.journal.erreurs.length, `${T('saisie')} aucune erreur JS`, o.journal.erreurs.join(' | '));
         await o.ctx.close().catch(() => {});
       } catch (e) { dit(false, `[${W} ${theme}] le scénario va au bout (un banc ne meurt pas)`, e.message); }
