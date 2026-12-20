@@ -39,12 +39,31 @@ export function formeRappel(sujet) {
 // Les champs qu'un e-mail suivant ne doit jamais effacer quand il ne les porte pas.
 const GARDES = ['code', 'code2', 'lieu', 'limite', 'artTitle', 'horaires'];
 const vide = (v) => v == null || v === '' || (Array.isArray(v) && !v.length);
+// Deux points DIFFÉRENTS, prouvé par leurs codes postaux lus (un seul chacun, et pas le même). Sans code postal d'un côté : on
+// ne sait pas ⇒ faux (le même point écrit autrement ne perd jamais son code).
+const cpsDe = (s) => [...new Set(String(s || '').match(/\b\d{5}\b/g) || [])];
+export function pointDifferent(a, b) {
+  const ca = cpsDe(a), cb = cpsDe(b);
+  return ca.length === 1 && cb.length === 1 && ca[0] !== cb[0];
+}
 
 // track : ce que CET e-mail dit (parseCarrierEmail) · qr : son QR · prev : la ligne déjà rangée (ou null).
 // plusAncien : CET e-mail est daté avant celui qui a rangé la ligne. Rend { track, qr } (nouveaux objets).
 export function completerParLignePrecedente(track0, qr0, prev, { plusAncien = false } = {}) {
   const track = { ...(track0 || {}) }, qr = { ...(qr0 || {}) };
   if (!prev || typeof prev !== 'object') return { track, qr };
+  // (20 déc., Julien : « ça ne met pas le bon endroit ni le bon code de retrait ») UN E-MAIL PLUS RÉCENT QUI NOMME UN AUTRE POINT
+  // (réacheminement : la consigne pleine, le colis gardé en agence Chronopost) : le code, le QR, la consigne, les horaires et la
+  // date limite de l'ANCIEN point ne passent jamais sur le nouveau — le QR de la consigne montré avec l'adresse de l'agence ne
+  // marche pas. « Un autre point » se PROUVE : deux codes postaux lus et différents, ou le changement de point dit par l'e-mail.
+  // Le même point écrit autrement (un rappel) garde tout, comme avant. L'ancien point est gardé (`ancienLieu`) pour le dire.
+  const autrePoint = !plusAncien && !!track.lieu && !!prev.lieu && pointDifferent(prev.lieu, track.lieu);
+  if (autrePoint) {
+    track.ancienLieu = String(prev.lieu).slice(0, 200);
+    if (prev.emailAt) track.ancienLieuAt = prev.emailAt;
+    if (vide(track.artTitle) && !vide(prev.artTitle)) track.artTitle = prev.artTitle;   // le même colis : son article reste
+    return { track, qr };
+  }
   const redirige = !!track.relaisChange;                 // un colis redirigé ne garde pas l'ancien point
   // Un e-mail PLUS ANCIEN (rejeu, boîte lue à l'envers) ne remplace pas ce que la ligne plus récente sait.
   if (plusAncien && prev.status === 'available' && track.status === 'available') {
@@ -62,5 +81,7 @@ export function completerParLignePrecedente(track0, qr0, prev, { plusAncien = fa
     if (vide(track[k]) && !vide(prev[k])) track[k] = prev[k];
   }
   if (!track.consigne && prev.consigne) track.consigne = true;
+  // (20 déc.) Le colis déjà réacheminé : un rappel du NOUVEAU point garde la trace de l'ancien.
+  if (!redirige && prev.ancienLieu && !track.ancienLieu) { track.ancienLieu = prev.ancienLieu; if (prev.ancienLieuAt) track.ancienLieuAt = prev.ancienLieuAt; }
   return { track, qr };
 }

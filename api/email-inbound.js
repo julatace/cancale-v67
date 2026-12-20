@@ -3503,6 +3503,8 @@ export async function traiterEmail(req, res) {
         // (10 nov.) Point relais changé : le nouveau point (lu) et l'ancien (la ligne d'avant), rangés
         // tels quels. Un e-mail suivant du même n° (arrivé, retiré) réécrit la ligne sans eux.
         ...(track.relaisChange && track.status === 'transit' ? { relaisChange: true, ...(prevLigne && prevLigne.lieu && prevLigne.lieu !== track.lieu ? { ancienLieu: String(prevLigne.lieu).slice(0, 200) } : {}) } : {}),
+        // (20 déc.) Réacheminé vers un AUTRE point (codes postaux différents, api/_lib/rappel-colis.js) : l'ancien point, pour le dire.
+        ...(!(track.relaisChange && track.status === 'transit') && track.ancienLieu ? { ancienLieu: String(track.ancienLieu).slice(0, 200), ...(track.ancienLieuAt ? { ancienLieuAt: track.ancienLieuAt } : {}) } : {}),
         ...(track.extraitLieu && !track.lieu ? { extraitLieu: track.extraitLieu } : {}),
         ...(track.extraitCode && !track.code ? { extraitCode: track.extraitCode } : {}),
         ...(track.horaires ? { horaires: track.horaires } : {}),

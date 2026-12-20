@@ -22,6 +22,8 @@ const MUTATIONS = {
   // un rappel qui réveille un retiré
   'rappel-reveille-retire': ['api/_lib/etat-colis-email.js', " if(retraitTenu(precedent))return {...nouveau,status:'delivered',label:precedent.statusLabel||'Livré / retiré'};", ''],
   'rappel-efface-horaires': ['api/_lib/rappel-colis.js', "const GARDES = ['code', 'code2', 'lieu', 'limite', 'artTitle', 'horaires'];", "const GARDES = ['code', 'code2', 'lieu', 'limite', 'artTitle'];"],
+  // (20 déc.) un e-mail qui nomme un AUTRE point garde le QR et le code de l'ancien
+  'reachemine-garde-ancien-qr': ['api/_lib/rappel-colis.js', "  return ca.length === 1 && cb.length === 1 && ca[0] !== cb[0];", "  return false;"],
   'relecture-limite-muette': ['src/lieuxRetrait.js', "      if (ls.length === 1) limitesLues.set(s, ls[0]);", ''],
   'date-en-gras-ignoree': ['api/_lib/retrait-colis.js', "const DECO = String.raw`[\\s*_]`;", "const DECO = String.raw`\\s`;"],
 };
@@ -167,6 +169,20 @@ const Jw = '11111111-1111-1111-1111-111111111111';
     const out = await lieuxRelusDansTextes(L, lire);
     dit(out && out[0].limite === '2026-11-20', 'ligne d’avant : la date limite Vinted Go relue dans le texte gardé de son e-mail', out && out[0].limite);
     dit(out && !out[1].limite, 'deux dates différentes dans le même texte : rien (on ne choisit pas)', out && out[1].limite);
+  }
+
+  // (20 déc.) RÉACHEMINÉ vers un AUTRE point (consigne pleine ⇒ agence Chronopost) : le QR, le code, la consigne et la date
+  // limite de l'ANCIEN point ne passent jamais sur le nouveau ; l'ancien point est gardé pour le dire. Le même point (rappel) garde tout.
+  {
+    const { completerParLignePrecedente } = await import('file://' + path.join(R, 'api/_lib/rappel-colis.js'));
+    const prev = { lieu: 'Consigne Pickup Épicerie Banc, 35999 VILLEBANC', code: '998877', consigne: true, limite: '2026-12-24', horaires: '24h/24', qrB64: 'QRANCIEN', qrType: 'image/png', emailAt: '2026-12-18T10:00:00Z' };
+    const { track, qr } = completerParLignePrecedente({ status: 'available', lieu: 'Agence Chronopost de Testville, 35998 BOURG-ESSAI', code: null }, { qrB64: 'QRNEUF' }, prev);
+    dit(!track.code && !track.consigne && !track.limite && !track.horaires && qr.qrB64 === 'QRNEUF', 'réacheminé : ni le code, ni la consigne, ni la date limite de l’ancien point sur le nouveau', J({ track, qr }));
+    dit(track.ancienLieu === prev.lieu, 'réacheminé : l’ancien point est gardé pour le dire', track.ancienLieu);
+    const r2 = completerParLignePrecedente({ status: 'available', lieu: 'Agence Chronopost de Testville, 35998 BOURG-ESSAI' }, {}, { ...track, qrB64: 'QRNEUF', emailAt: '2026-12-19T10:00:00Z' });
+    dit(r2.qr.qrB64 === 'QRNEUF' && r2.track.ancienLieu === prev.lieu, 'rappel du NOUVEAU point : son QR et la trace de l’ancien restent', J(r2));
+    const r3 = completerParLignePrecedente({ status: 'available', lieu: 'CONSIGNE PICKUP EPICERIE BANC 35999 Villebanc' }, {}, prev);
+    dit(r3.track.code === '998877' && r3.qr.qrB64 === 'QRANCIEN' && !r3.track.ancienLieu, 'le même point écrit autrement (rappel) : tout est gardé', J(r3.track));
   }
 
   console.log(ko ? `\n${ko} CONTRÔLE(S) EN ÉCHEC sur ${ok + ko}` : `\nTOUS VERTS (${ok}) — un rappel est le même colis : une ligne, rien d'effacé, un retiré reste retiré.`);
