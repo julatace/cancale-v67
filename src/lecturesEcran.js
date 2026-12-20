@@ -72,6 +72,8 @@ export function noterEcranPret(ecran) {
   if (etat.pret) return;
   etat.pret = true;
   noter('pret', e || etat.courant);
+  // (19 déc., ventes-rapide) Les lectures apprises pour la prochaine ouverture s'arrêtent ici (src/lecturesAvance.js).
+  try { if (typeof window !== 'undefined' && window.__vrmLecturesAvance) window.__vrmLecturesAvance.ecranPret(); } catch (_) {}
   const go = () => liberer(() => true);
   try { if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') { window.requestIdleCallback(go, { timeout: REPOS_MS }); return; } } catch (_) {}
   setTimeout(go, 0);

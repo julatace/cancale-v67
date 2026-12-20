@@ -17,12 +17,19 @@ const MUTATIONS = {
   'retirer-sans-age': ['maintenant - (Number(retirer.at) || 0) < RETIRER_MAX_MS', 'true'],
   'site-absent-zero': ['out.ventes = nb(aposter[site] === undefined ? null : aposter[site]);', 'out.ventes = nb(aposter[site] == null ? 0 : aposter[site]);'],
   'favoris-sans-age': ["Number.isFinite(p.n) && maintenant - (Number(p.at) || 0) < RETIRER_MAX_MS ? nb(p.n) : null", 'Number.isFinite(p.n) ? nb(p.n) : null'],
-  'messages-autre-attente': ['    out.messages = null;\n    const a = annonces', '    const a = annonces'],
+  'messages-autre-attente': ['    out.messages = null;\n  }', '  }'],
   'info-zero': ["if (Number.isFinite(ventesJour) && ventesJour > 0)", "if (Number.isFinite(ventesJour) && ventesJour >= 0)"],
   'action-passu': ["if (cles.includes(c) && Number.isFinite(n[c]) && n[c] > 0) return c;", "if (cles.includes(c) && n[c] !== 0) return c;"],
   'heure-inventee': ["if (lu == null || lu > maintenant + 60e3) return { cle: base, vars: qui };", ''],
   'dernieres-sans-age': ["!(maintenant - (Number(pub.at) || 0) < RETIRER_MAX_MS)", 'false'],
-  'annonces-autre-zero': ['out.annonces = a === undefined ? null : nb(a);', 'out.annonces = a === undefined ? 0 : nb(a);'],
+  // (19 déc., onglets-sites) « en ligne » lu dans la publication de l'écran Annonces (src/annoncesEnLignePub.js) : remplace
+  // `annonces-autre-zero` (l'ancienne lecture du nombre de la liste Leboncoin / Vestiaire, retirée : une règle, un propriétaire).
+  'enligne-rien-zero': ['out.annonces = el === undefined ? absente : el === null ? null : el.enligne;', 'out.annonces = el == null ? 0 : el.enligne;'],
+  'aconfirmer-tu': ['out.aconfirmer = el === undefined ? absente : el === null ? null : el.aconfirmer;', 'out.aconfirmer = 0;'],
+  'offres-autre-compte': ["if (typeof p !== 'object' || (owner && String(p.owner || '') !== String(owner)) ||", "if (typeof p !== 'object' ||"],
+  'offres-site-zero': ['return v === undefined ? null : nb(v);', 'return v === undefined ? 0 : nb(v);'],
+  'arelire-frais': ['if (lu == null || maintenant - lu > COMPTE_A_RELIRE_MS)', 'if (lu == null)'],
+  'arelire-passu': ["if (!Array.isArray(comptes) || !lus || typeof lus !== 'object') return null;", "if (!Array.isArray(comptes)) return null; lus = lus || {};"],
   'apercu-rien-lu-vide': ['  if (!lues.length) return null;\n  let tous', '  if (!lues.length) return [];\n  let tous'],
   'apercu-http': ["/^https:\\/\\/[^\\s\"'<>]+$/i", "/^https?:\\/\\/[^\\s\"'<>]+$/i"],
   'apercu-sans-limite': ['    if (out.length >= PHOTOS_CASE_MAX) break;\n', ''],
@@ -69,6 +76,8 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
   fs.mkdirSync(path.join(dir, 'ecrans'));
   fs.writeFileSync(path.join(dir, 'design', 'carteChiffres.js'), lignes.join('\n') + '\n');
   fs.writeFileSync(path.join(dir, 'ecrans', 'n.mjs'), src);
+  // (19 déc.) la lecture de la publication d'Annonces : le VRAI module, recopié tel quel.
+  fs.writeFileSync(path.join(dir, 'annoncesEnLignePub.js'), lire('src/annoncesEnLignePub.js') || '');
   let R;
   try { R = await import(pathToFileURL(path.join(dir, 'ecrans', 'n.mjs')).href); } finally { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} }
 
@@ -78,17 +87,35 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
   const ret = { total: 3, at: T - 600e3 };
   const N = (site, o) => R.nombresEspace(site, o, T);
 
-  { const n = N('vinted', { aposter: frais, retirer: ret, online: 42, nonLus: 7, pret: true });
-    dit(n.ventes === 18 && n.achats === 3 && n.online === undefined && n.annonces === 42 && n.messages === 7, 'E1 Vinted : 18 à envoyer (sa part), 3 à retirer, 42 en ligne, 7 non lus — lus chez leurs propriétaires', JSON.stringify(n)); }
+  // (19 déc., onglets-sites) « en ligne » : la publication de l'écran Annonces (`vrm_annonces_enligne`), plus `online` de la coque
+  // (une seconde addition : la cause du « 2 annonces en ligne ») — E1, E7, E8, E9 réécrits pour cette règle, rien d'affaibli.
+  const PUB = (parSite, o = {}) => ({ owner: 'moi', at: T - 600e3, parSite, ...o });
+  { const n = N('vinted', { aposter: frais, retirer: ret, online: 2, enligne: PUB({ vinted: { enligne: 42, aconfirmer: 59 } }), owner: 'moi', nonLus: 7, pret: true });
+    dit(n.ventes === 18 && n.achats === 3 && n.annonces === 42 && n.aconfirmer === 59 && n.messages === 7, 'E1 Vinted : 18 à envoyer (sa part), 3 à retirer, 42 en ligne + 59 à confirmer (publiés par Annonces, jamais `online` de la coque), 7 non lus', JSON.stringify(n)); }
   dit(N('leboncoin', { aposter: frais, pret: true }).ventes === 2, 'E2 Leboncoin : sa part de la publication (2), pas le total');
   dit(N('vestiaire', { aposter: frais, pret: true }).ventes === null, 'E3 un site illisible dans la publication (null) ⇒ « — », jamais 0');
   dit(N('vinted', { aposter: vieux, pret: true }).ventes === null, 'E4 une publication de plus de 12 h ⇒ « — » (la règle du badge)');
   dit(N('vinted', { aposter: null, pret: false }).ventes === undefined && N('vinted', { aposter: null, pret: true }).ventes === null, 'E5 publication absente : « on lit » avant la base, « — » après (jamais une attente sans fin)');
   dit(N('vinted', { retirer: { total: 3, at: T - 13 * 3600e3 }, pret: true }).achats === null, 'E6 retraits de plus de 12 h ⇒ « — »');
-  { const n = N('vinted', { pret: true });
-    dit(n.messages === undefined && n.annonces === undefined, 'E7 la coque n’a pas encore lu ⇒ « on lit » (barre grise), pas « — » ni 0', JSON.stringify(n)); }
-  dit(N('vinted', { online: null, nonLus: null, pret: true }).annonces === null, 'E8 la coque dit « pas su » ⇒ « — »');
-  dit(N('leboncoin', { annonces: { leboncoin: 12 }, pret: true }).annonces === 12 && N('leboncoin', { annonces: {}, pret: true }).annonces === null, 'E9 Leboncoin : le nombre publié par SA liste ; rien publié ⇒ « — »');
+  { const n = N('vinted', { pret: false });
+    dit(n.messages === undefined && n.annonces === undefined && n.aconfirmer === undefined, 'E7 rien encore lu ni publié ⇒ « on lit » (barre grise), pas « — » ni 0', JSON.stringify(n)); }
+  { const vieille = N('vinted', { enligne: PUB({ vinted: { enligne: 42, aconfirmer: 1 } }, { at: T - 13 * 3600e3 }), owner: 'moi', pret: true });
+    const autre = N('vinted', { enligne: PUB({ vinted: { enligne: 42, aconfirmer: 1 } }, { owner: 'autre' }), owner: 'moi', pret: true });
+    const pasLu = N('vinted', { enligne: PUB({ leboncoin: { enligne: 3, aconfirmer: 0 } }), owner: 'moi', pret: true });
+    const absente = N('vinted', { nonLus: null, owner: 'moi', pret: true });
+    dit(vieille.annonces === null && autre.annonces === null && pasLu.annonces === null && absente.annonces === null && absente.messages === null && vieille.aconfirmer === null,
+      'E8 publication de plus de 12 h, d’un autre compte VRM, site pas lu, ou absente une fois la base lue ⇒ « — », jamais 0', JSON.stringify({ vieille, autre, pasLu, absente })); }
+  dit(N('leboncoin', { enligne: PUB({ leboncoin: { enligne: 12, aconfirmer: 0 } }), owner: 'moi', pret: true }).annonces === 12 && N('leboncoin', { enligne: PUB({}), owner: 'moi', pret: true }).annonces === null, 'E9 Leboncoin : le nombre publié par Annonces pour CE site ; pas publié ⇒ « — »');
+  { const O = (parSite, o = {}) => ({ owner: 'moi', at: T - 600e3, parSite, ...o });
+    const a = N('vinted', { offres: O({ vinted: 4, vestiaire: 1 }), owner: 'moi', pret: true }), b = N('vestiaire', { offres: O({ vinted: 4, vestiaire: null }), owner: 'moi', pret: true });
+    const c = N('vinted', { offres: O({ vinted: 4 }, { owner: 'autre' }), owner: 'moi', pret: true }), d = N('vinted', { offres: O({}), owner: 'moi', pret: true }), e = N('leboncoin', { offres: O({ vinted: 4 }), owner: 'moi', pret: true });
+    dit(a.offres === 4 && b.offres === null && c.offres === null && d.offres === null && e.offres === undefined, 'E29 offres sans réponse : la part de CE site publiée par Aujourd’hui ; pas su, autre compte ⇒ « — » ; Leboncoin n’a pas de tuile offres', JSON.stringify({ a, b, c, d, e })); }
+  { const T3 = T, cs = [{ vinted_user_id: 1, login: 'gros' }, { vinted_user_id: 2, login: 'petit' }, { vinted_user_id: 3, login: 'neuf' }, { vinted_user_id: 4, login: 'frais' }];
+    const r = R.comptesARelire(cs, { 1: T3 - 27 * 3600e3, 2: T3 - 3 * 86400e3, 4: T3 - 3600e3 }, T3), p = R.comptesARelire(cs, null, T3), m = R.comptesARelire(cs, { 1: T3 - 27 * 3600e3, 2: T3 - 3 * 86400e3 }, T3, 1);
+    dit(r && r.n === 3 && r.liste.map((x) => x.login).join(',') === 'neuf,petit,gros' && p === null && m.n === 4 && m.liste.length === 1,
+      'E30 comptes à relire : jamais lus d’abord, puis du plus ancien ; plus de 24 h seulement ; lectures pas sues ⇒ rien dit', JSON.stringify({ r, p, m })); }
+  dit(JSON.stringify(R.CASES_SITE.leboncoin) === '["ventes","annonces"]' && !R.CASES_SITE.vinted.includes('favoris') && !R.CASES_SITE.vinted.includes('republier') && R.CASES_SITE.vinted.includes('offres'),
+    'E31 une tuile seulement pour ce qui a un propriétaire sur CE site ; Favoris et Republier sont des gestes, plus des nombres', JSON.stringify(R.CASES_SITE));
   dit(N('leboncoin', { aposter: frais, retirer: ret, pret: true }).achats === undefined, 'E10 Leboncoin n’a pas de case Achats (aucun nombre inventé)');
   { const c0 = R.chiffreCase('ventes', 0), cn = R.chiffreCase('ventes', null), cu = R.chiffreCase('ventes', undefined), cg = R.chiffreCase('annonces', 123456), cf = R.chiffreCase('favoris', 4);
     dit(c0.etat === 'lu' && c0.texte === '0', 'E11 0 SU s’écrit 0 (rien à envoyer)', JSON.stringify(c0));
@@ -142,6 +169,12 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
   // L'écran ne recompte rien : aucun calcul de liste dans EspaceSite.jsx.
   const ecran = (lire('src/ecrans/EspaceSite.jsx') || '').replace(/\/\/[^\n]*/g, '');
   dit(/nombresEspace\(/.test(ecran) && !/\.filter\(|\.reduce\(/.test(ecran), 'E16 l’écran lit `nombresEspace`, il ne compte rien lui-même');
-  dit(/vrm-esc-case/.test(ecran) && /data-esc-etat/.test(ecran), 'E17 les cases portent leur état (data-esc-etat) et leur nombre (data-esc-n)');
+  // (19 déc.) les cases sont des tuiles de Mes chiffres (`svd-case`), toujours porteuses de leur état et de leur nombre.
+  dit(/svd-case/.test(ecran) && /data-esc-etat/.test(ecran) && /data-esc-n/.test(ecran), 'E17 les cases portent leur état (data-esc-etat) et leur nombre (data-esc-n)');
+  // (19 déc., « 2 annonces en ligne ») l'onglet CONSOMME le nombre d'Annonces : ni l'écran ni la coque ne lui passent `online`.
+  const app = (lire('src/App.jsx') || '').replace(/\/\/[^\n]*/g, '');
+  const viv = (/const vivantsEspace = [^\n]*/.exec(app) || [''])[0];
+  dit(!!viv && !/\bonline\b|annAConfirmer/.test(viv) && !/\bonline\b/.test(ecran) && /lirePubEnLigne/.test(lire('src/ecrans/espaceNombres.js') || ''),
+    'E32 « en ligne » de l’onglet = la publication d’Annonces ; ni `liveStats.online` ni `annAConfirmer` ne lui sont passés', viv.slice(0, 200));
   fin();
 })();

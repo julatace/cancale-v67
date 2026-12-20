@@ -32,6 +32,8 @@ export default {
   "v2.pt.passu.achats": "open Purchases on this device to count them",
   "v2.pt.total": "out of {n} parcels in the period",
   "v2.pt.inconnu": "Unknown carrier",
+  "v2.pt.sansBordereau": "Label not generated yet",
+  "v2.pt.aIdentifier": "Carrier to identify",
   "v2.pt.autre": "Other carrier",
   "v2.pt.aucun": "No parcel in the period",
   "v2.pt.transporteur": "Carrier",

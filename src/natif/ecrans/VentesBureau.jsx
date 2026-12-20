@@ -16,7 +16,7 @@ import { nombreAChercher, allerChercher } from '../../allerChercher.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
 import { NoteAnnuleesParToi } from '../../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule) « 1 vente annulée par toi »
 import NoteVentesPasRelues from '../../ventes/NoteVentesPasRelues.jsx';   // (11 déc., urgence ventes)
-import { joint, marqueTaille, attenteNum, texteEcheance, logoTr, MOT_STATUT, motStatut, NoteAConfirmer, DetailVente } from './Ventes.jsx';
+import { joint, marqueTaille, attenteNum, texteEcheance, logoTr, MOT_STATUT, motStatut, NoteAConfirmer, DetailVente, BoutonImprimerLigne } from './Ventes.jsx';
 
 const STATUTS_ENVOYER = ['pret', 'attente', 'imprime', 'site'];
 const statutEnvoyer = (r) => (r.bordereau === 'pret' || r.bordereau === 'attente' || r.bordereau === 'imprime' ? r.bordereau : 'site');
@@ -24,6 +24,8 @@ const rangLimite = (e) => (!e ? null : e.ambre ? 0 : e.sorte === 'lue' ? 1 : 2);
 
 export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantRoute, apresListe, filtre, onOutils, fp, emailSites = null }) {
   const [choisie, setChoisie] = React.useState(null);
+  // (19 déc.) Un bordereau qui s'imprime (ligne ou volet, `imprimerLigne`) referme le volet : rien ne reste à côté du PDF.
+  React.useEffect(() => { const f = () => setChoisie(null); window.addEventListener('vrm:vn-imprime', f); return () => window.removeEventListener('vrm:vn-imprime', f); }, []);
   const [majLe, setMajLe] = React.useState(undefined);
   // (25 nov., « un filtre avec toutes les plateformes ») Le filtre « Site » du menu de filtres du tableau est LE filtre de
   // l'onglet (`fp` : le choix retenu sur cet appareil, src/filtrePlateforme.js), le même qu'au téléphone et sous « Terminées ».
@@ -70,7 +72,9 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
   // écrit sur la rangée que s'il ne vaut PAS pour toutes les rangées montrées ; sinon il est dit une fois, à côté du nombre.
   // (14 déc., Julien : « simplifie absolument tout ») Sous « À envoyer », « Bordereau prêt » ne s'écrit plus : la case COCHABLE le dit déjà
   // (jamais cochable sans bordereau, §5). Seules les exceptions restent écrites (« Sans bordereau », « Imprimé ») ; le filtre Statut les garde toutes.
-  const sousDe = (r) => { const st = surEnvoyer ? statutEnvoyer(r) : statutRangee(r); return surEnvoyer ? (st === 'site' || st === 'pret' ? '' : tr('vt.st.' + st)) : (r.etat && r.etat.texte) || ''; };
+  // (19 déc.) « Imprimé » est dit par la touche « Imprimer / Imprimé » de la rangée quand elle est là : pas deux fois (§7).
+  const toucheImpr = (r) => !!(r.gestes && typeof r.gestes.imprimerLigne === 'function');
+  const sousDe = (r) => { const st = surEnvoyer ? statutEnvoyer(r) : statutRangee(r); return surEnvoyer ? (st === 'site' || st === 'pret' || (st === 'imprime' && toucheImpr(r)) ? '' : tr('vt.st.' + st)) : (r.etat && r.etat.texte) || ''; };
   // L'état le PLUS FRÉQUENT (au moins deux rangées) se tait sur les rangées et se dit une fois en tête (« 24 · bordereau prêt ») ;
   // seules les rangées qui en diffèrent gardent le leur — on lit l'exception, pas la règle répétée.
   const compteSous = new Map(); for (const r of rangsVus) { const x = sousDe(r); if (x) compteSous.set(x, (compteSous.get(x) || 0) + 1); }
@@ -128,6 +132,10 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
           // le même signe qu'au téléphone (src/natif/AnneauDelai.jsx) ; la date reste écrite une fois, sur la 1re ligne.
           : e && e.jours != null && !masque ? <><span className="n-vt-limite-l">{deux ? tr('vv.ech.avantLe', { date: e.texte }) : t}</span><span className="n-vt-limite-l n-vt-limite-dans"><AnneauDelai sorte="envoi" jours={e.jours} fenetre={DELAI_EXPEDITION_J} estimee={e.sorte === 'estimee'} date={e.texte} attrs={{ 'data-vt-anneau': '' }}/></span></>
           : deux ? <><span className="n-vt-limite-l">{tr('vv.ech.avantLe', { date: e.texte })}</span><span className="n-vt-limite-l n-vt-limite-dans">{tr('vv.ech.dans', { n: e.dans })}</span></> : t}</span>; } }] : []),
+    // (19 déc., Julien : « je voudrais le bouton imprimer à côté de l'article ») « Imprimer » sur la ligne : le PDF de CE bordereau
+    // s'ouvre au clic (visionneuse, impression lancée seule), la ligne ne s'ouvre pas. Sans bordereau prêt : la case reste vide.
+    ...(surEnvoyer && rangsVus.some(toucheImpr) ? [{ cle: 'imprimer', apresStatut: true, libelle: tr('vn.il.col'), tri: (l) => (toucheImpr(l.r) ? (l.r.bordereau === 'imprime' ? 1 : 0) : null),
+      rendu: (l) => (toucheImpr(l.r) ? <span onClick={(ev) => ev.stopPropagation()}><BoutonImprimerLigne r={l.r}/></span> : null) }] : []),
   ];
   const statuts = surEnvoyer
     ? STATUTS_ENVOYER.map((c) => ({ cle: c, libelle: tr('vt.st.' + c), ton: 'ambre' }))

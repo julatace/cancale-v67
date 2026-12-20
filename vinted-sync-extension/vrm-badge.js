@@ -1141,6 +1141,13 @@ function vrmVerifVisible(sel) {
   .vf6 .vf-pq > summary::-webkit-details-marker { display: none; }
   .vf6 .vf-pq > p { margin: 0 0 6px; white-space: normal; max-width: 46ch; }
   .vf6 .fav6-envoi [data-vf-recharger] { min-height: 44px; }
+  .vf6 .vf-msg { margin: 8px 16px 12px; padding: 12px 14px; border: 1px solid var(--n-trait); border-radius: 12px; background: var(--n-carte); display: flex; flex-direction: column; gap: 8px; max-width: 720px; box-sizing: border-box; }
+  .vf6 .vf-msg > h3 { margin: 0; font: 600 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .vf6 .vf-msg > textarea { width: 100%; box-sizing: border-box; min-height: 76px; font: 400 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); background: var(--n-carte-2, transparent); border: 1px solid var(--n-trait); border-radius: 10px; padding: 10px 12px; resize: vertical; }
+  .vf6 .vf-msg > small[data-vf-msg-autres] { font: 400 12px/16px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .vf6 .vf-msg > [data-vf-apercu] { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--n-carte-2, rgba(127,127,127,.08)); white-space: normal; }
+  .vf6 .vf-msg > .champ6 { padding: 0; border: 0; }
+  .vf6 .vf-msg > .champ6 input { max-width: 120px; }
   /* ══ 5.554 (Julien, 5 déc. : « fais quelque chose d'un peu mieux en termes de design ») — LA RANGÉE D'UN FAVORI CONTACTÉ ══
      Le prix porte l'offre faite (« 49 € → 26,60 € », la réduction en petite plaque), l'état une pastille à icône (✓ envoyé ·
      bulle « déjà contacté », contour seul : un fait calme), puis UNE ligne (« 09:57 · version 2 », l'heure à l'encre). Gris de
@@ -1210,7 +1217,83 @@ function vrmVerifVisible(sel) {
   .tc6-r { display: block; color: var(--n-encre-2); font-size: 12px; line-height: 16px; }
   .tc6-r[data-urgent] { color: var(--n-ambre, #8A4B00); }
   .tc6-pt { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: middle; }
-  @media (max-width: 760px) { .rl6-m, .rl6-ko { margin-left: 0; } .rl6-t { flex-direction: column; align-items: stretch; gap: 8px; } .rl6-t .vu-btn { width: 100%; } .rl6-r { padding: 10px 8px; } .rl6-l { gap: 8px; } .rl6-l .v6 { align-self: flex-start; } }
+  /* (19 déc.) L'écran des règles : une carte par règle (case + automatique en tête, délai, message), puis « Ailleurs ». */
+  /* 19 déc. soir — l'écran des règles comme « Mes chiffres » : fond noir, cases gris foncé, nom en gras, état en gris, pilules. */
+  .rl6-t { justify-content: space-between; margin: 4px 0 6px; }
+  .rl6-t .rr3-pil { flex: none; width: auto !important; }
+  .rl6-n { font: 600 15px/20px var(--n-police); color: var(--n-encre); }
+  .rr3 { display: flex; flex-direction: column; gap: 0; max-width: 720px; padding: 0 16px; }
+  .rr3-haut { display: flex; align-items: center; gap: 4px; margin: 0 0 10px -6px; }
+  .rr3-haut h3 { margin: 0; font: 700 22px/28px var(--n-police); letter-spacing: -.02em; color: var(--n-encre); }
+  :where(.rr3) button { -webkit-appearance: none; appearance: none; font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+  .rr3-retour, .rr3-x { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; margin: 0; border: 0; border-radius: 22px; background: transparent; color: var(--n-encre); font: 400 28px/1 var(--n-police); cursor: pointer; }
+  .rr3-retour:active, .rr3-x:active { background: var(--n-neutre); }
+  .rr3-l { list-style: none; margin: 0 0 12px; padding: 0 0 0 14px; border-radius: 18px; background: var(--n-carte); overflow: hidden; }
+  .rr3-li { display: flex; align-items: center; gap: 10px; min-height: 60px; padding-right: 12px; border-top: .5px solid var(--n-trait); }
+  .rr3-li:first-child { border-top: 0; }
+  .rr3-r { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; margin: 0; border: 0; background: transparent; text-align: start; cursor: pointer; }
+  .rr3-r.rr3-fixe { cursor: default; }
+  label.rr3-r.rr3-fixe { cursor: pointer; }
+  .rr3-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--n-carte-2); color: var(--n-encre); }
+  .rr3-li[data-on="0"] .rr3-ic { color: var(--n-encre-2); }
+  .rr3-t { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .rr3-t b { font: 600 15px/20px var(--n-police); color: var(--n-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rr3-t small { font: 400 13px/18px var(--n-police); color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rr3-li[data-mode="auto"] .rr3-t small { color: var(--n-encre); }
+  .rr3-chev { flex: none; margin-left: auto; padding-left: 8px; font: 400 22px/1 var(--n-police); color: var(--n-encre-2); }
+  .rr3-sw { -webkit-appearance: none; appearance: none; flex: none; position: relative; box-sizing: content-box; width: 51px !important; height: 31px !important; min-height: 0 !important; margin: 0; padding: 0;
+    border: 6.5px solid transparent !important; background-clip: padding-box !important; border-radius: 22px; background-color: var(--n-neutre); cursor: pointer; transition: background-color 160ms ease-out; }
+  .rr3-sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform 180ms cubic-bezier(.23, 1, .32, 1); }
+  .rr3-sw:checked { background-color: var(--vu-plein, var(--n-encre)); }
+  .rr3-sw:checked::after { transform: translateX(20px); background: var(--vu-plein-encre, var(--n-carte)); }
+  .rr3-sw:focus-visible, .rr3 button:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .rr3-sec { margin: 14px 2px 8px; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
+  .rr3-etat { margin: 0 2px 8px; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
+  .rr3-pq { margin: 0 2px; }
+  .rr3-pq > summary { display: inline-flex; align-items: center; min-height: 44px; list-style: none; cursor: pointer; font: 600 13px/18px var(--n-police); color: var(--n-encre-2); }
+  .rr3-pq > summary::-webkit-details-marker { display: none; }
+  .rr3-pq > summary::after { content: '›'; margin-left: 6px; transition: transform 160ms ease-out; }
+  .rr3-pq[open] > summary::after { transform: rotate(90deg); }
+  .rr3-pq > div { padding: 0 0 8px; font: 400 13px/19px var(--n-police); color: var(--n-encre-2); }
+  .rr3-pq p { margin: 0 0 6px; }
+  .rr3-pil, .rl6-t .rr3-pil { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; height: 44px; padding: 0 16px; margin: 0; border: 0; border-radius: 22px; background: var(--n-carte-2); color: var(--n-encre); font: 600 14px/20px var(--n-police); cursor: pointer; white-space: nowrap; }
+  .rr3-pil:active { transform: scale(.97); }
+  .rr3-plein { background: var(--vu-plein, var(--n-encre)); color: var(--vu-plein-encre, var(--n-carte)); }
+  /* La feuille : en bas au téléphone, au centre à l'ordinateur. */
+  .rr3-voile { position: fixed; inset: 0; z-index: 2147483000; background: rgb(0 0 0 / .55); animation: rr3-v 160ms ease-out; }
+  .rr3-f { position: fixed; z-index: 2147483001; left: 0; right: 0; bottom: 0; box-sizing: border-box; max-height: 92vh; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 14px;
+    padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: var(--n-fond, #000); color: var(--n-encre); font-family: var(--n-police); animation: rr3-m 220ms cubic-bezier(.23, 1, .32, 1); }
+  @media (min-width: 761px) { .rr3-f { left: 50%; right: auto; bottom: auto; top: 50%; width: 460px; max-height: 86vh; transform: translate(-50%, -50%); border-radius: 22px; animation: rr3-v 160ms ease-out; padding: 12px 20px 20px; } }
+  @keyframes rr3-m { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+  @keyframes rr3-v { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .rr3-f, .rr3-voile { animation: none; } }
+  .rr3-f-h { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+  .rr3-f-h b { flex: 1; min-width: 0; font: 700 18px/24px var(--n-police); }
+  .rr3-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 12px; background: var(--n-carte-2); }
+  .rr3-seg button { min-height: 44px; padding: 0 6px; border: 0; border-radius: 10px; background: transparent; color: var(--n-encre-2); font: 600 13px/18px var(--n-police); cursor: pointer; }
+  .rr3-seg button[aria-pressed="true"] { background: var(--n-carte); color: var(--n-encre); box-shadow: 0 1px 2px rgb(0 0 0 / .25); }
+  .rr3-champ { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 18px; background: var(--n-carte); }
+  .rr3-lab { font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
+  .rr3-pas { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .rr3-pas output { font: 700 24px/34px var(--n-police); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .rr3-rond { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 22px; background: var(--n-carte-2); color: var(--n-encre); font: 500 22px/1 var(--n-police); cursor: pointer; }
+  .rr3-rond:disabled { opacity: .35; cursor: default; }
+  .rr3-bulle { align-self: flex-start; max-width: 92%; padding: 10px 14px; border-radius: 18px 18px 18px 6px; background: var(--n-carte-2); font: 400 15px/21px var(--n-police); color: var(--n-encre); overflow-wrap: anywhere; }
+  .rr3-var { display: inline-block; padding: 0 7px; margin: 0 1px; border-radius: 8px; background: color-mix(in srgb, var(--n-encre) 16%, transparent); font: 600 13px/20px var(--n-police); }
+  .rr3-gris { color: var(--n-encre-2); }
+  .rr3-lien { align-self: flex-start; min-height: 44px; padding: 0 2px; margin: 0; border: 0; background: transparent; font: 600 14px/20px var(--n-police); color: var(--n-encre); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+  .rr3-ed { display: flex; flex-direction: column; gap: 8px; }
+  .rr3 .rr3-ed textarea, .carte[data-grand] .vx6 .rr3-f .rr3-ed textarea, .carte[data-grand] .rr3-f .rr3-ed textarea { box-shadow: none !important; box-sizing: border-box; width: 100%; min-height: 104px; padding: 10px 12px; border: 0 !important; border-radius: 12px; background: var(--n-carte-2) !important; color: var(--n-encre) !important; font: 400 15px/21px var(--n-police); resize: vertical; }
+  .rr3 .rr3-ed textarea:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 1px; }
+  .rr3-lg, .carte[data-grand] .vx6 .rr3-f select.rr3-lg, .carte[data-grand] .rr3-f select.rr3-lg { align-self: flex-start; min-height: 44px; padding: 0 12px; border: 0 !important; border-radius: 22px; background-color: var(--n-carte-2) !important; box-shadow: none !important; color: var(--n-encre); font: 600 14px/20px var(--n-police); }
+  .rr3-vars { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rr3-vars .rr3-pil { padding: 0 12px; font-size: 13px; }
+  .rr3-ok { min-height: 50px; margin: 0; border: 0; border-radius: 25px; background: var(--vu-plein, var(--n-encre)); color: var(--vu-plein-encre, var(--n-carte)); font: 600 16px/22px var(--n-police); cursor: pointer; }
+  .rr3-conf { display: flex; flex-direction: column; gap: 10px; padding: 14px; margin: 0 0 12px; border-radius: 18px; background: var(--n-carte); }
+  .rr3-conf p { margin: 0; font: 600 15px/21px var(--n-police); }
+  .rr3-conf small { margin-top: -6px; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
+  .rr3-conf-b { display: flex; gap: 8px; justify-content: flex-end; }
+  @media (max-width: 760px) { .rl6-m, .rl6-ko { margin-left: 0; } .rl6-t .vu-btn { width: 100%; } .rl6-r { padding: 10px 8px; } .rl6-l { gap: 8px; } .rl6-l .v6 { align-self: flex-start; } }
   .ven6-seg button { flex: 1 1 auto; min-height: 44px; }
   .ven6-bas { flex-wrap: wrap; }
   @media (max-width: 760px) {
@@ -4881,14 +4964,27 @@ function vrmVerifVisible(sel) {
   function barreQuatreHtml(k, noms) {
     return `<ol class="et10" data-etapes4="${k}" aria-label="${esc(TU('e10_etapes'))}">${noms.map((c, i) => `<li data-etape4-pas="${i + 1}"${i + 1 === k ? ' aria-current="step"' : ''}${i + 1 < k ? ' data-fait' : ''}><i aria-hidden="true">${i + 1 < k ? '✓' : i + 1}</i><span>${esc(TU(c))}</span></li>`).join('')}</ol>`;
   }
+  // 5.711 (19 déc., Julien : « ça ne propose même pas de message ») : la réponse du fond rangée — le MESSAGE PROPOSÉ d'office
+  //    (éditable, 5 langues), l'annonce la plus récente ouverte d'office avec ses intéressés cochés, rien ne part sans SON
+  //    « Leur écrire » puis SA confirmation. `relire` : la liste de SES conversations relue par SA page (budget de lecture).
+  function lbcIntRecu(r, garder) {
+    const d = r && r.ok ? r : null;
+    const avant = garder && lbcInt && lbcInt.textes ? lbcInt.textes : null;
+    lbcInt = { data: d, raison: r && !r.ok ? r.raison : '', coches: new Set(), textes: avant || [TU('li_defaut')], annonce: '', etat: lbcIntEtat };
+    lbcIntEtat = null;
+    if (d && d.relu) lbcInt.etat = d.relu.ok ? { ok: true, texte: TU('li_relu', { n: (d.liste || []).length }) } : { ok: false, texte: d.relu.raison || TU('ra_ko') };
+    const a0 = d && !d.serie && (d.annonces || []).find((a) => a.aEcrire > 0);
+    if (a0) { lbcInt.annonce = a0.annonce; lbcInt.coches = new Set((d.liste || []).filter((x) => x.annonce === a0.annonce && !x.dejaEcrit && !x.exclu).map((x) => x.conv)); }
+    rendre();
+  }
   function interessesLbcHtml() {
     if (!listes || listes.plateforme !== 'leboncoin') return '';
-    if (!lbcInt) { lbcInt = { charge: true }; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'interessesLbc' }, (r) => { void chrome.runtime.lastError; lbcInt = { data: r && r.ok ? r : null, raison: r && !r.ok ? r.raison : '', coches: new Set(), textes: [''], annonce: '', etat: lbcIntEtat }; lbcIntEtat = null; rendre(); }); } catch (_) {} return ''; }
+    if (!lbcInt) { lbcInt = { charge: true }; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'interessesLbc' }, (r) => { void chrome.runtime.lastError; lbcIntRecu(r); }); } catch (_) {} return ''; }
     if (lbcInt.charge) return `<section class="geste6" data-lbc-interesses="charge"><p class="note5">${esc(TU('m_charge'))}</p></section>`;
     const d = lbcInt.data;
     if (!d) return lbcInt.raison ? `<section class="geste6" data-lbc-interesses="ko"><p class="note5">${esc(lbcInt.raison)}</p></section>` : '';
     const toutes = (listes.annonces && listes.annonces.toutes) || [];
-    const titre = (id) => { const x = toutes.find((y) => String(y.id) === String(id)); return x ? x.titre : '#' + id; };
+    const titre = (id) => { const x = toutes.find((y) => String(y.id) === String(id)); if (x) return x.titre; const b = (d.annonces || []).find((y) => String(y.annonce) === String(id)); return b && b.titre ? b.titre : '#' + id; };
     // 10 déc. soir — l'iPhone : les annonces et leurs intéressés, LUS ; l'écriture (une série) se fait depuis l'ordinateur.
     if (tel10()) return `<section class="geste6" data-lbc-interesses="${(d.annonces || []).length}" data-tel10><h3>${esc(TU('li_titre', { n: (d.liste || []).length }))}</h3>${ordiHtml10('')}${(d.annonces || []).map((a) => `<div class="rg6" data-lbc-int-annonce="${esc(a.annonce)}"><span><b>${esc(titre(a.annonce))}</b><small>${esc(TU('li_n', { n: a.n, a: a.attendent }))}</small></span></div>`).join('') || `<p class="note5">${esc(TU('li_aucun'))}</p>`}</section>`;
     const etat = lbcInt.etat ? `<p class="note5" role="status" data-lbc-int-etat="${lbcInt.etat.ok ? 'ok' : 'ko'}">${esc(lbcInt.etat.texte)}</p>` : '';
@@ -4898,15 +4994,15 @@ function vrmVerifVisible(sel) {
     if (lbcInt.annonce) {
       const gens = (d.liste || []).filter((x) => x.annonce === lbcInt.annonce);
       const n = [...lbcInt.coches].filter((c) => gens.some((g) => g.conv === c && !g.dejaEcrit && !g.exclu)).length;
-      detail = `<div data-lbc-int-gens="${gens.length}">${gens.map((g) => `<label class="rg6"><span><b>${esc(TU('li_personne', { n: g.messagesDeLui }))}</b><small>${esc(depuis(Date.parse(g.dernierAt)) || '')}${g.attendTaReponse ? ' · ' + esc(TU('li_attend')) : ''}${g.dejaEcrit ? ' · ' + esc(TU('li_deja')) : ''}${g.exclu ? ' · ' + esc(TU(g.exclu === 'exclu' ? 'li_exclu' : 'li_exclu_pas_su')) : ''}</small></span><input type="checkbox" data-lbc-int-conv="${esc(g.conv)}"${g.exclu ? ` data-lbc-int-exclu="${esc(g.exclu)}"` : ''}${lbcInt.coches.has(g.conv) && !g.exclu ? ' checked' : ''}${g.dejaEcrit || g.exclu ? ' disabled' : ''}></label>`).join('')}</div>`
+      detail = `<div data-lbc-int-gens="${gens.length}">${gens.map((g) => `<label class="rg6"><span><b>${esc(g.canal === 'interet' ? TU('li_interet') : TU('li_personne', { n: g.messagesDeLui }))}</b><small>${esc(depuis(Date.parse(g.dernierAt)) || '')}${g.attendTaReponse ? ' · ' + esc(TU('li_attend')) : ''}${g.dejaEcrit ? ' · ' + esc(TU(g.etatVrm === 'pasvue' ? 'li_pas_vue' : g.etatVrm === 'partie' ? 'li_partie' : 'li_deja')) : ''}${g.exclu ? ' · ' + esc(TU(g.exclu === 'exclu' ? 'li_exclu' : 'li_exclu_pas_su')) : ''}</small></span><input type="checkbox" data-lbc-int-conv="${esc(g.conv)}"${g.exclu ? ` data-lbc-int-exclu="${esc(g.exclu)}"` : ''}${lbcInt.coches.has(g.conv) && !g.exclu ? ' checked' : ''}${g.dejaEcrit || g.exclu ? ' disabled' : ''}></label>`).join('')}</div>`
         + lbcInt.textes.map((t, i) => `<label class="champ6"><b>${esc(TU('rf_version', { n: i + 1 }))}</b><textarea data-lbc-int-texte="${i}" maxlength="2000" rows="2">${esc(t)}</textarea></label>`).join('')
         + (d.appris ? '' : `<p class="note5" data-lbc-int-pas-appris>${esc(TU('li_pas_appris'))}</p>`)
-        + (lbcInt.conf ? `<div class="conf5" role="alertdialog" data-lbc-int-confirme="${n}"><p>${esc(TU('li_conf', { n, a: d.ecartS ? d.ecartS[0] : 40, b: d.ecartS ? d.ecartS[1] : 90, m: d.parToucher || 10 }))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-lbc-int-oui>${esc(TU('li_oui'))}</button><button type="button" class="vu-btn" data-lbc-int-non>${esc(TU('ra_annuler'))}</button></div></div>`
+        + (lbcInt.conf ? `<div class="conf5" role="alertdialog" data-lbc-int-confirme="${n}"><p>${esc(TU('li_conf', { n, a: d.ecartS ? d.ecartS[0] : 20, b: d.ecartS ? d.ecartS[1] : 60, m: d.parToucher || 10 }))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-lbc-int-oui>${esc(TU('li_oui'))}</button><button type="button" class="vu-btn" data-lbc-int-non>${esc(TU('ra_annuler'))}</button></div></div>`
           : `<div class="pied6"><span></span><button type="button" class="vu-btn vu-plein" data-lbc-int-ecrire${!n || !d.appris || d.serie || !lbcInt.textes.some((t) => t.trim()) ? ' disabled' : ''}>${esc(TU('li_ecrire', { n }))}</button></div>`);
     }
     const k4 = d.serie ? 4 : lbcInt.conf ? 3 : lbcInt.annonce && [...lbcInt.coches].length ? 2 : 1;
     const barre = barreQuatreHtml(k4, ['e10_choisir', 'e10_message', 'e10_verifier', 'e10_envoyer']) + `<p class="note5" data-lbc-int-qui>${esc(TU('li_qui'))}</p>`;
-    return `<section class="geste6" data-lbc-interesses="${(d.annonces || []).length}"><h3>${esc(TU('li_titre', { n: (d.liste || []).length }))}</h3>${barre}${etat}${serie}${annonces || `<p class="note5">${esc(TU('li_aucun'))}</p>`}${detail}</section>`;
+    return `<section class="geste6" data-lbc-interesses="${(d.annonces || []).length}"><h3>${esc(TU('li_titre', { n: (d.liste || []).length }))}</h3>${barre}${etat}${serie}<div class="outils"><button type="button" class="vu-btn vu-sec" data-lbc-int-relire${lbcInt.relit || d.serie ? ' disabled' : ''}>${esc(TU('li_relire'))}</button></div>${annonces || `<p class="note5">${esc(TU('li_aucun'))}</p>`}${detail}</section>`;
   }
   // 5.466 (`lbcaccepteroffre`, 30 nov., Julien : « fait pareil pour leboncoin ») — LEBONCOIN : les OFFRES qui attendent la
   //    réponse du compte de l'onglet (lecture : `offresLbc`) — le montant, −N % sous le prix de l'annonce, son prix mini ;
@@ -5052,6 +5148,7 @@ function vrmVerifVisible(sel) {
     R.querySelectorAll('[data-offre-ach-oui]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-offre-ach-oui'); const a = offreAch[k]; if (!a || !a.garde) return; partir(k, a.garde.prixC); }));
   }
   function brancherLbcInt(R) {
+    { const b = R.querySelector('[data-lbc-int-relire]'); if (b) b.addEventListener('click', () => { if (!lbcInt || lbcInt.relit) return; lbcInt.relit = true; rendre(); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'interessesLbc', relire: true }, (r) => { void chrome.runtime.lastError; lbcIntRecu(r || { ok: false, raison: TU('ra_ko') }, true); }); } catch (_) { lbcInt.relit = false; rendre(); } }); }
     R.querySelectorAll('[data-lbc-int-voir]').forEach((b) => b.addEventListener('click', () => { lbcInt.annonce = b.getAttribute('data-lbc-int-voir'); lbcInt.coches = new Set((lbcInt.data.liste || []).filter((x) => x.annonce === lbcInt.annonce && !x.dejaEcrit && !x.exclu).map((x) => x.conv)); lbcInt.conf = false; rendre(); }));
     R.querySelectorAll('[data-lbc-int-conv]').forEach((c) => c.addEventListener('change', () => { const k = c.getAttribute('data-lbc-int-conv'); if (c.checked) lbcInt.coches.add(k); else lbcInt.coches.delete(k); rendre(); }));
     R.querySelectorAll('[data-lbc-int-texte]').forEach((c) => c.addEventListener('input', () => { lbcInt.textes[Number(c.getAttribute('data-lbc-int-texte'))] = c.value; }));
@@ -5856,7 +5953,7 @@ function vrmVerifVisible(sel) {
     const segV = `<div class="vu-seg seg6 ven6-seg" role="group" aria-label="${esc(TU('v9_filtres'))}">${FILTRES_V9.map((k) => `<button type="button" data-ven-filtre="${k}" aria-pressed="${venFiltre === k}"><span>${esc(TU('v9_f_' + k))}</span> <b data-n="${nF[k]}">${nF[k]}</b></button>`).join('')}${listes.plateforme === 'vinted' ? `<button type="button" data-ven-filtre="relancer" aria-pressed="${venFiltre === 'relancer'}"><span>${esc(TU('rl_filtre'))}</span> <b data-n="${nRl == null ? '' : nRl}"${nRl ? ' data-ton="ambre"' : ''}>${nRl == null ? '—' : nRl}</b></button>` : ''}</div>`;
     // 5.583 : la liste lue est plus courte que le total ⇒ « n sur N montrées », jamais un total qui se dit complet.
     const surV = v.partiel ? `<p class="note5" data-ven-partiel="${v.liste.length}:${Number(v.total) || 0}">${esc(TU('ann_sur', { n: v.liste.length, m: Number(v.total) || 0 }))}</p>` : '';
-    if (venFiltre === 'relancer') return segV + relancesAcheteursHtml();
+    if (venFiltre === 'relancer') return (rlReg ? '' : segV) + relancesAcheteursHtml();
     const vus = v.liste.filter((x) => filtreV9(x, venFiltre) && fsGarde(choisis, x.etat || 'pas_su') && (!q || String(x.titre).toLowerCase().includes(q) || String(x.num || '').toLowerCase() === q)).slice().sort((a2, b2) => { const va = valeur(a2, venTri.col), vb = valeur(b2, venTri.col); return (va > vb ? 1 : va < vb ? -1 : 0) * venTri.sens; });
     const menu = fsMenu('ventes', etats, (k) => TU(ETAT_V6[k][0]), (k) => compte[k], venStatutOuvert, 'data-ven-statut-menu', 'data-ven-statut');   // 5.691 (<filtre-statut-regle>)
     const prets = v.liste.filter(imprimable);
@@ -5880,7 +5977,7 @@ function vrmVerifVisible(sel) {
   //    relais pas retirées (ce qui reste de la garde). Un message poli prêt (SES versions, la langue de la conversation),
   //    « Modifier », « Envoyer la relance » ; en lot : cases + « Envoyer N relances » + SA confirmation. Le fond revérifie
   //    tout juste avant, note au registre AVANT, envoie par la page (une relance par commande et par motif).
-  let rlPour = 0, rlEtat = null, rlEnVol = false, rlConfirme = null, rlInfo = null, rlEdit = '', rlReg = null, rlRegLangue = '', rlRegEtat = null, rlAutoQ = false;
+  let rlPour = 0, rlEtat = null, rlEnVol = false, rlConfirme = null, rlInfo = null, rlEdit = '', rlReg = null, rlRegLangue = '', rlRegEtat = null, rlAutoQ = false, rlFeuille = '', rlFeuilleAvant = null, rlEditeur = false;
   const rlSel = new Set(), rlTextes = {};
   const rlCle = (x) => x.tx + ':' + x.motif;
   const RL_LG = { fr: 'rl_lg_fr', en: 'rl_lg_en', es: 'rl_lg_es', it: 'rl_lg_it', de: 'rl_lg_de' };   // clés écrites en entier (audit-extension-feuille L3)
@@ -5900,7 +5997,12 @@ function vrmVerifVisible(sel) {
   const rlNbOk = () => (rlEtat && Array.isArray(rlEtat.lignes) ? rlEtat.lignes.filter((x) => x.eligible && x.eligible.ok).length : null);
   const rlJour = (t) => { try { return new Date(Number(t)).toLocaleDateString(U.langue ? U.langue() : 'fr', { day: '2-digit', month: '2-digit' }); } catch (_) { return ''; } };
   const rlHeure = (t) => { try { return new Date(Number(t)).toLocaleTimeString(U.langue ? U.langue() : 'fr', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+  // (19 déc.) l'âge d'un événement en heures (offre, question) ou en jours.
+  const rlAge = (t) => { const h = Math.max(0, Math.floor((Date.now() - Number(t)) / 36e5)); return h < 48 ? TU('rr2_il_y_a_h', { n: h }) : TU('rr2_il_y_a_j', { n: Math.floor(h / 24) }); };
   function rlPhrase(x) {
+    if (x.motif === 'offre') return TU(x.sorteOffre === 'acceptee' ? 'rr2_p_offre_acceptee' : 'rr2_p_offre_vendeur', { p: x.offrePrix != null ? eurosL(x.offrePrix) : '—', a: x.depuis ? rlAge(x.depuis) : '—' }) + ' · ' + TU('rr2_p_pas_achete');
+    if (x.motif === 'merci' || x.motif === 'avis') return TU('rr2_p_finalisee', { a: x.depuis ? rlAge(x.depuis) : '—' }) + (x.motif === 'merci' && x.eligible && x.eligible.raison === 'facture' ? ' · ' + TU('rr2_p_facture') : '');
+    if (x.motif === 'dispo') return TU('rr2_p_dispo', { a: x.depuis ? rlAge(x.depuis) : '—' });
     const j = x.depuis ? Math.max(0, Math.floor((Date.now() - Number(x.depuis)) / 864e5)) : null;
     if (x.motif === 'livre') return j == null ? TU('rl_titre_livre') : TU(x.preuve === 'vu' ? 'rl_livre_depuis_vu' : 'rl_livre_depuis', { n: j });
     const a = j == null ? TU('rl_m_relais') : TU(x.preuve === 'vu' ? 'rl_relais_depuis_vu' : 'rl_relais_depuis', { n: j });
@@ -5911,8 +6013,11 @@ function vrmVerifVisible(sel) {
   function rlEtiquette(x) {
     const e = x.eligible || {}, res = rlEtat && rlEtat.lot && rlEtat.lot.res ? rlEtat.lot.res[rlCle(x)] : null;
     if (res && res.ok) return etiquette5('fait', TU('rl_envoyee'), '');
-    if (e.ok) return etiquette5('a_relancer', TU(e.rang === 2 ? 'rl_rang2' : 'rl_rang1'), 'ambre');
+    if (e.ok) return etiquette5('a_relancer', TU(e.rang === 2 ? 'rl_rang2' : x.motif === 'avis' ? 'rr2_e_avis' : x.motif === 'merci' ? 'rr2_e_merci' : x.motif === 'dispo' ? 'rr2_e_dispo' : 'rl_rang1'), 'ambre');
     const der = (x.envois || [])[x.envois.length - 1];
+    if (e.raison === 'facture') return etiquette5('facture', TU('rr2_e_facture'), '');
+    if (e.raison === 'trop-tot' && e.quand) return etiquette5('attente', TU('rr2_e_a', { h: rlHeure(e.quand) }), '');
+    if (e.raison === 'relire') return etiquette5('attente', TU('rr2_e_relire'), '');
     if (e.raison === 'deja-deux') return etiquette5('relancee', TU('rl_deja_deux'), '');
     if (e.raison === 'trop-tot-2') return etiquette5('relancee', TU('rl_trop_tot_2', { d: rlJour(der), n: Math.max(1, Math.ceil((Number(der) + (e.seuil || 1) * 864e5 - Date.now()) / 864e5)) }), '');
     return etiquette5('relancee', TU('rl_deja', { d: rlJour(der) }), '');
@@ -5932,21 +6037,86 @@ function vrmVerifVisible(sel) {
         <div class="ge5"><button type="button" class="vu-btn vu-sec" data-rl-modifier="${esc(k)}"${enCours ? ' disabled' : ''}>${esc(rlEdit === k ? TU('rl_fermer') : TU('rl_modifier'))}</button><button type="button" class="vu-btn vu-sec" data-rl-un="${esc(k)}"${enCours || !txt.trim() ? ' disabled' : ''}>${esc(TU('rl_envoyer_un'))}</button></div></div>` : ''}
     </li>`;
   }
+  // ══ 19 déc. — L'ÉCRAN DES RÈGLES : CHAQUE règle prédéfinie au même endroit — sa case (proposée ou non), son délai, son
+  //    « Automatique » (éteint par défaut, allumer = SA confirmation), son message (5 langues, une version par ligne). Puis les
+  //    règles qui se règlent ailleurs (contre-offre, lot, réponses rapides, rappel d'envoi), avec leur état et leur chemin.
+  const RL_REGLES_ECRAN = ['offre', 'livre', 'relais', 'merci', 'avis', 'dispo'];
+  // Les clés écrites en entier (audit-extension-feuille L3).
+  const RR2_T = { offre: 'rr2_t_offre', livre: 'rr2_t_livre', relais: 'rr2_t_relais', merci: 'rr2_t_merci', avis: 'rr2_t_avis', dispo: 'rr2_t_dispo' };
+  const RR2_D = { offre: 'rr2_d_offre', livre: 'rr2_d_livre', relais: 'rr2_d_relais', merci: 'rr2_d_merci', avis: 'rr2_d_avis', dispo: 'rr2_d_dispo' };
+  const RR2_G = { offre: 'rr2_g_offre', merci: 'rr2_g_merci', avis: 'rr2_g_avis', dispo: 'rr2_g_dispo' };
+  const RL_DELAI_ECRAN = { livre: ['livreJours', 1, 14, 'rr2_u_j'], relais: ['relaisJours', 1, 14, 'rr2_u_j'], offre: ['offre', 1, 168, 'rr2_u_h'], merci: ['merci', 0, 72, 'rr2_u_h'], avis: ['avis', 0, 72, 'rr2_u_h'], dispo: ['dispo', 1, 240, 'rr2_u_min'] };
+  const RL_DEF_REGLES = { livre: true, relais: true, offre: true, merci: false, avis: false, dispo: false };
+  const rlRegleOn = (R, m) => (R.regles && typeof R.regles[m] === 'boolean' ? R.regles[m] : RL_DEF_REGLES[m]);
+  const rlAutoOn = (R, m) => (R.auto && typeof R.auto[m] === 'boolean' ? R.auto[m] : (m === 'livre' || m === 'relais') ? R.actif === true : false);
+  const rlDelaiVal = (R, m) => { const d = RL_DELAI_ECRAN[m]; return m === 'livre' || m === 'relais' ? R[d[0]] : ((R.delais || {})[m] != null ? R.delais[m] : { offre: 24, merci: 1, avis: 2, dispo: 10 }[m]); };
+  // 19 déc. soir (revue : « trop de texte ») — une LISTE courte (icône, nom, état d'une ligne, interrupteur), une FEUILLE par règle
+  //    (mode en segments, délai en pas, le message en bulle + « Modifier »), toute explication sous « Pourquoi ? ».
+  const RR3_IC = {
+    offre: '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.2 6.2a1.4 1.4 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.4"/>',
+    livre: '<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="m3.5 7.5 8.5 4.5 8.5-4.5M12 12v9"/>',
+    relais: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+    merci: '<path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
+    avis: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+    dispo: '<path d="M4 5.5h16v10H9l-5 4z"/><path d="M10.2 9a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1M12 13.6v.1"/>',
+  };
+  const rr3Ic = (k) => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${RR3_IC[k] || ''}</svg>`;
+  const RR3_PAS = { offre: [1, 2, 3, 6, 12, 24, 48, 72, 96, 120, 168], merci: [0, 1, 2, 3, 6, 12, 24, 48, 72], avis: [0, 1, 2, 3, 6, 12, 24, 48, 72], dispo: [1, 2, 5, 10, 15, 30, 60, 120, 240], livre: [1, 2, 3, 4, 5, 6, 7, 10, 14], relais: [1, 2, 3, 4, 5, 6, 7, 10, 14] };
+  const RR3_U = { rr2_u_j: 'rr3_u_j', rr2_u_h: 'rr3_u_h', rr2_u_min: 'rr3_u_min' };
+  const rr3Delai = (R, mo) => TU(RR3_U[RL_DELAI_ECRAN[mo][3]], { n: rlDelaiVal(R, mo) });
+  const rr3Mode = (R, mo) => (!rlRegleOn(R, mo) ? 'off' : rlAutoOn(R, mo) ? 'auto' : 'clic');
+  const RR3_VARS = { offre: ['{pseudo}', '{article}'], livre: ['{pseudo}', '{article}'], relais: ['{pseudo}', '{article}', '{point}', '{date_limite}'], merci: ['{pseudo}', '{article}'], avis: ['{pseudo}', '{article}'], dispo: ['{pseudo}', '{article}'] };
+  const RR3_V = { pseudo: 'rr3_v_pseudo', article: 'rr3_v_article', point: 'rr3_v_point', date_limite: 'rr3_v_date_limite' };
+  const rr3Bulle = (t) => esc(t).replace(/\{(pseudo|article|point|date_limite)\}/g, (x, v) => `<span class="rr3-var">${esc(TU(RR3_V[v]))}</span>`);
+  function rr3Feuille(R, lg) {
+    const mo = rlFeuille; if (!mo || !RL_REGLES_ECRAN.includes(mo)) return '';
+    const defauts = (rlEtat && rlEtat.modelesDefaut) || {};
+    const siens = ((R.modeles || {})[mo] || {})[lg] || [];
+    const exemple = siens[0] || ((defauts[mo] || {})[lg] || [])[0] || '';
+    const mode = rr3Mode(R, mo), pro = rlEtat ? rlEtat.pro : null, pas = RR3_PAS[mo], v = Number(rlDelaiVal(R, mo));
+    const seg = (k, cle, attr) => `<button type="button" ${attr} aria-pressed="${mode === k}">${esc(TU(cle))}</button>`;
+    const notes = [TU(RR2_D[mo])].concat(mo === 'merci' ? [] : mo === 'avis' ? [TU('rr2_avis_note')] : mo === 'dispo' ? [TU('rr2_dispo_note')] : mo === 'offre' ? [TU('rr2_offre_note')] : [], [TU('rl_modeles_note'), TU('rl_auto_note')]);
+    const merciNotes = mo === 'merci' ? `<p data-rl-merci-facture>${esc(TU('rr2_merci_facture'))}</p><p data-rl-pro="${pro === true ? 'pro' : pro === false ? 'particulier' : 'pas-su'}">${esc(TU(pro === true ? 'rr2_pro_oui' : pro === false ? 'rr2_pro_non' : 'rr2_pro_passu'))}</p>` : '';
+    const conf = rlAutoQ ? rr3Conf() : '';
+    const editeur = rlEditeur ? `<div class="rr3-ed" data-rl-editeur>
+        <div class="rr3-ed-h"><select class="rr3-lg" data-rl-langue aria-label="${esc(TU('rr3_langue'))}">${['fr', 'en', 'es', 'it', 'de'].map((l) => `<option value="${l}"${l === lg ? ' selected' : ''}>${esc(TU(RL_LG[l]))}</option>`).join('')}</select></div>
+        <textarea data-rl-modele="${mo}" rows="4" maxlength="10000" placeholder="${esc(((defauts[mo] || {})[lg] || [])[0] || '')}" aria-label="${esc(TU('rr3_message'))}">${esc(siens.join('\n'))}</textarea>
+        <div class="rr3-vars" role="group" aria-label="${esc(TU('rr3_inserer'))}">${RR3_VARS[mo].map((x) => `<button type="button" class="rr3-pil" data-rl-var="${esc(x)}">+ ${esc(TU(RR3_V[x.slice(1, -1)]))}</button>`).join('')}</div>
+      </div>` : `<div class="rr3-bulle" data-rl-bulle-regle="${mo}">${exemple ? rr3Bulle(exemple) : `<span class="rr3-gris">—</span>`}</div>
+      <button type="button" class="rr3-lien" data-rl-modele-modifier="${mo}">${esc(TU('rr3_modifier'))}</button>`;
+    return `<div class="rr3-voile" data-rl-feuille-voile></div><div class="rr3-f" role="dialog" aria-modal="true" aria-label="${esc(TU(RR2_T[mo]))}" data-rl-feuille="${mo}">
+      <div class="rr3-f-h"><span class="rr3-ic">${rr3Ic(mo)}</span><b>${esc(TU(RR2_T[mo]))}</b><button type="button" class="rr3-x" data-rl-feuille-fermer aria-label="${esc(TU('rl_fermer'))}">×</button></div>
+      ${conf}
+      <div class="rr3-seg" role="group" aria-label="${esc(TU('rr3_mode'))}" data-rl-mode-actuel="${mode}">${seg('off', 'rr3_m_off', `data-rl-mode="off"`)}${seg('clic', 'rr3_m_clic', `data-rl-mode="clic"`)}${seg('auto', 'rr3_m_auto', `data-rl-mode="auto" data-rl-regle-auto="${mo}"`)}</div>
+      <div class="rr3-champ"><span class="rr3-lab">${esc(TU('rr3_delai'))}</span><div class="rr3-pas"><button type="button" class="rr3-rond" data-rl-delai-moins="${mo}" aria-label="${esc(TU('rr3_moins'))}"${v <= pas[0] ? ' disabled' : ''}>−</button><output data-rl-regle-delai="${mo}" data-v="${esc(v)}">${esc(rr3Delai(R, mo))}</output><button type="button" class="rr3-rond" data-rl-delai-plus="${mo}" aria-label="${esc(TU('rr3_plus'))}"${v >= pas[pas.length - 1] ? ' disabled' : ''}>+</button></div></div>
+      <div class="rr3-champ rr3-msg"><span class="rr3-lab">${esc(TU('rr3_message'))}</span>${editeur}</div>
+      <details class="rr3-pq"><summary>${esc(TU('f6_pourquoi'))}</summary><div>${notes.map((x) => `<p>${esc(x)}</p>`).join('')}${merciNotes}</div></details>
+      <button type="button" class="rr3-ok" data-rl-reg-ok>${esc(TU('rl_enregistrer'))}</button>
+    </div>`;
+  }
+  const rr3Conf = () => `<div class="rr3-conf" role="alertdialog" data-rl-auto-q="${esc(rlAutoQ)}"><p>${esc(TU('rr2_auto_q', { r: TU(RR2_T[rlAutoQ] || 'rr2_t_offre') }))}</p><small>${esc(TU('rr3_auto_sous'))}</small><div class="rr3-conf-b"><button type="button" class="rr3-pil" data-rl-auto-non>${esc(TU('rl_annuler'))}</button><button type="button" class="rr3-pil rr3-plein" data-rl-auto-oui>${esc(TU('rl_allumer'))}</button></div></div>`;
   function rlReglagesHtml() {
     if (!rlReg) return '';
     const R = rlReg, lg = rlRegLangue || (U.langue ? U.langue() : 'fr');
-    const m = (motif) => ((R.modeles || {})[motif] || {})[lg] || [];
-    const auto = rlAutoQ ? `<div class="conf5" role="alertdialog" data-rl-auto-q><p>${esc(TU('rl_auto_q'))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-rl-auto-oui>${esc(TU('rl_allumer'))}</button><button type="button" class="vu-btn" data-rl-auto-non>${esc(TU('rl_annuler'))}</button></div></div>` : '';
-    return `<section class="sec6 rl6-reg" data-rl-reglages role="region" aria-label="${esc(TU('rl_reglages'))}"><h3>${esc(TU('rl_reglages'))}</h3>
-      <label class="champ6"><b>${esc(TU('rl_seuil_livre'))}</b><input type="number" min="1" max="14" step="1" data-rl-champ="livreJours" value="${esc(R.livreJours)}"></label>
-      <label class="champ6"><b>${esc(TU('rl_seuil_relais'))}</b><input type="number" min="1" max="14" step="1" data-rl-champ="relaisJours" value="${esc(R.relaisJours)}"></label>
-      <label class="champ6 rl6-case"><span><input type="checkbox" data-rl-champ="deuxieme"${R.deuxieme ? ' checked' : ''}> <b>${esc(TU('rl_deuxieme'))}</b></span></label>
-      <div class="rg6"><span><b>${esc(TU('rl_auto'))}</b><small>${esc(TU('rl_auto_note'))}</small></span><button type="button" class="vu-btn ra6" data-rl-auto aria-pressed="${R.actif === true}">${esc(TU(R.actif ? 'ra_eteindre' : 'ra_allumer'))}</button></div>${auto}
-      <div class="rg6"><span><b>${esc(TU('rl_modeles'))}</b><small>${esc(TU('rl_modeles_note'))}</small></span><select data-rl-langue aria-label="${esc(TU('rl_modeles'))}">${['fr', 'en', 'es', 'it', 'de'].map((l) => `<option value="${l}"${l === lg ? ' selected' : ''}>${esc(TU(RL_LG[l]))}</option>`).join('')}</select></div>
-      <label class="champ6"><b>${esc(TU('rl_m_livre'))}</b><textarea data-rl-modele="livre" rows="3" maxlength="10000">${esc(m('livre').join('\n'))}</textarea></label>
-      <label class="champ6"><b>${esc(TU('rl_m_relais'))}</b><textarea data-rl-modele="relais" rows="3" maxlength="10000">${esc(m('relais').join('\n'))}</textarea></label>
-      ${rlRegEtat ? `<p class="note5" role="status" data-rl-reg-etat>${esc(rlRegEtat)}</p>` : ''}
-      <div class="ge5"><button type="button" class="vu-btn vu-sec" data-rl-reg-fermer>${esc(TU('rl_fermer'))}</button><button type="button" class="vu-btn vu-sec" data-rl-reg-ok>${esc(TU('rl_enregistrer'))}</button></div></section>`;
+    const rang = (mo) => {
+      const mode = rr3Mode(R, mo), on = mode !== 'off';
+      const etat = !on ? TU('rr3_e_off') : TU(mode === 'auto' ? 'rr3_e_auto' : 'rr3_e_clic', { d: rr3Delai(R, mo) });
+      return `<li class="rr3-li" data-rl-regle="${mo}" data-on="${on ? '1' : '0'}" data-mode="${mode}"><button type="button" class="rr3-r" data-rl-ouvrir-regle="${mo}"><span class="rr3-ic">${rr3Ic(mo)}</span><span class="rr3-t"><b>${esc(TU(RR2_T[mo]))}</b><small data-rl-etat>${esc(etat)}</small></span></button><input type="checkbox" role="switch" class="rr3-sw" data-rl-regle-case="${mo}" aria-label="${esc(TU(RR2_T[mo]))}"${on ? ' checked' : ''}></li>`;
+    };
+    const ailleurs = rlEtat && rlEtat.ailleurs ? rlEtat.ailleurs : {};
+    const etatOn = (v) => (v === true ? TU('rr2_a_auto') : v === false ? TU('rr2_a_clic') : TU('v_pas_su'));
+    const rangAilleurs = (k, titre, etat, va) => `<li class="rr3-li" data-rl-ailleurs="${k}">${va ? `<button type="button" class="rr3-r" data-rl-aller="${k}">` : '<div class="rr3-r rr3-fixe">'}<span class="rr3-t"><b>${esc(TU(titre))}</b><small>${esc(etat)}</small></span>${va ? '<span class="rr3-chev" aria-hidden="true">›</span></button>' : '</div>'}</li>`;
+    return `<section class="rr3" data-rl-reglages role="region" aria-label="${esc(TU('rr2_titre'))}">
+      <div class="rr3-haut"><button type="button" class="rr3-retour" data-rl-reg-fermer aria-label="${esc(TU('rl_fermer'))}">‹</button><h3>${esc(TU('rr2_ouvrir'))}</h3></div>
+      ${rlAutoQ && !rlFeuille ? rr3Conf() : ''}
+      <ul class="rr3-l">${RL_REGLES_ECRAN.map(rang).join('')}</ul>
+      <ul class="rr3-l"><li class="rr3-li"><label class="rr3-r rr3-fixe" for="rr3-deux"><span class="rr3-t"><b>${esc(TU('rr3_deuxieme'))}</b></span></label><input id="rr3-deux" type="checkbox" role="switch" class="rr3-sw" data-rl-champ="deuxieme"${R.deuxieme ? ' checked' : ''}></li></ul>
+      <h4 class="rr3-sec">${esc(TU('rr2_ailleurs'))}</h4>
+      <ul class="rr3-l">${rangAilleurs('relanceOffres', 'rr2_t_contre', etatOn(ailleurs.relanceOffres), true)}${rangAilleurs('lotFavoris', 'rr2_t_lot', etatOn(ailleurs.lotFavoris), true)}${rangAilleurs('reponsesRapides', 'rr2_t_reponses', TU('rr2_a_clic'), true)}${rangAilleurs('rappelEnvoi', 'rr2_t_rappel', TU('rr2_a_rappel'), false)}</ul>
+      ${rlRegEtat ? `<p class="rr3-etat" role="status" data-rl-reg-etat>${esc(rlRegEtat)}</p>` : ''}
+      <details class="rr3-pq"><summary>${esc(TU('f6_pourquoi'))}</summary><div><p>${esc(TU('rr2_note'))}</p><p>${esc(TU('rl_note'))}</p></div></details>
+      ${rr3Feuille(R, lg)}
+    </section>`;
   }
   function relancesAcheteursHtml() {   // (22 nov., intégration) renommée : la 5.421 a déjà `relancesHtml` (relance des offres) — la seconde déclaration écrasait celle-ci
     if (!listes || listes.plateforme !== 'vinted') return `<div class="val gris">${esc(TU('m_site', { site: NOM_SITE[listes && listes.plateforme] || '' }))}</div>`;
@@ -5960,14 +6130,17 @@ function vrmVerifVisible(sel) {
     const etatLot = !lot ? '' : enCours ? TU('rl_en_cours', { i: Math.min(lot.n, lot.i + 1), n: lot.n }) + (lot.prochainAt > Date.now() ? ' · ' + TU('rl_prochain', { h: rlHeure(lot.prochainAt) }) : '')
       : lot.fin && lot.fin.raison !== 'fait' ? TU('rl_arrete', { r: lot.fin.raison }) : TU('rl_fini', { ok: Object.values(lot.res || {}).filter((y) => y.ok).length, ko: Object.values(lot.res || {}).filter((y) => !y.ok).length });
     const groupe = (motif, titre) => { const l = montrees.filter((x) => x.motif === motif); return `<section class="sec6 rl6-g" data-rl-groupe="${motif}"><h3>${esc(TU(titre))} · <b data-n="${l.length}">${l.length}</b></h3>${l.length ? `<ul class="rangs rl6-l0">${l.map(rlRangee).join('')}</ul>` : ''}</section>`; };
-    const tete = `<div class="rl6-t"><p class="note5" data-rl-note>${esc(TU('rl_note'))}</p><button type="button" class="vu-btn vu-sec" data-rl-reg-ouvrir aria-expanded="${rlReg ? 'true' : 'false'}">${esc(TU('rl_reglages'))}</button></div>`
+    const tete = `<div class="rl6-t"><span class="rl6-n" data-rl-note>${esc(TU('rr3_a_relancer', { n: montrees.filter((x) => x.eligible && x.eligible.ok).length }))}</span><button type="button" class="rr3-pil" data-rl-reg-ouvrir aria-expanded="${rlReg ? 'true' : 'false'}">${esc(TU('rr2_ouvrir'))} ›</button></div>`
       + (etatLot ? `<p class="note5 imp-etat6" role="status" data-rl-lot="${enCours ? 'en-cours' : 'fini'}">${esc(etatLot)}</p>` : '') + (rlInfo ? `<p class="note5 imp-etat6" role="status" data-ton="ambre" data-rl-info>${esc(rlInfo)}</p>` : '');
     const pied = (rlEtat.litiges ? `<p class="note5" data-rl-litiges="${rlEtat.litiges}">${esc(TU('rl_litiges', { n: rlEtat.litiges }))}</p>` : '') + (autres ? `<p class="note5" data-rl-autres="${autres}">${esc(TU('rl_autres', { n: autres }))}</p>` : '');
-    const corps = montrees.length ? groupe('livre', 'rl_titre_livre') + groupe('relais', 'rl_titre_relais') : `<div class="val gris vide6" data-relances="0">${esc(TU('rl_vide'))}</div>`;
+    // (19 déc.) une liste par règle ; une règle sans ligne ne prend pas de place (sauf livrée / au point relais, comme avant).
+    const gUn = (motif) => (montrees.some((x) => x.motif === motif) ? groupe(motif, RR2_G[motif]) : '');
+    const corps = montrees.length ? gUn('offre') + groupe('livre', 'rl_titre_livre') + groupe('relais', 'rl_titre_relais') + gUn('merci') + gUn('avis') + gUn('dispo') : `<div class="val gris vide6" data-relances="0">${esc(TU('rl_vide'))}</div>`;
     const sel = [...rlSel];
     const cad = (listes && listes.automatisations && listes.automatisations.cadence) || {};
     const conf = rlConfirme ? `<div class="ven6-conf" role="alertdialog" data-rl-confirme="${rlConfirme.length}"><span>${esc(TU('rl_conf', { n: rlConfirme.length, compte: (listes.compte && listes.compte.nom) || '', a: Number(cad.pauseMin) || 20, b: Number(cad.pauseMax) || 60 }))}</span><button type="button" class="vu-btn vu-sec" data-rl-non>${esc(TU('rl_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-rl-oui>${esc(TU('rl_oui'))}</button></div>` : '';
     const bas = sel.length && !enCours ? `<div class="fav6-bas ven6-bas" data-rl-bas="${sel.length}"><span class="fav6-bas-t"><b aria-live="polite">${esc(TU('rl_sel', { n: sel.length }))}</b></span><button type="button" class="vu-btn vu-sec" data-rl-rien>${esc(TU('fl_rien'))}</button><button type="button" class="vu-btn vu-plein" data-rl-lot="${sel.length}">${esc(TU('rl_envoyer_n', { n: Math.min(10, sel.length) }))}</button></div>${conf}` : (rlConfirme ? conf : '');
+    if (rlReg) return `<div class="rl6" data-relances="${montrees.length}">${rlReglagesHtml()}</div>`;   // les règles : un écran à elles (retour ‹)
     return `<div class="rl6" data-relances="${montrees.length}">${tete}${rlReglagesHtml()}${corps}${pied}${bas}</div>`;
   }
   function rlEnvoyer(items) {
@@ -5985,13 +6158,15 @@ function vrmVerifVisible(sel) {
   function rlEnregistrer(actif, confirme) {
     const uid = listes && listes.compte && listes.compte.id;
     if (!rlReg || !uid) return;
-    const valeur = { actif: actif === true, livreJours: Number(rlReg.livreJours), relaisJours: Number(rlReg.relaisJours), deuxieme: rlReg.deuxieme === true, modeles: rlReg.modeles || {} };
+    const regles = {}, auto = {};
+    for (const mo of RL_REGLES_ECRAN) { regles[mo] = rlRegleOn(rlReg, mo); auto[mo] = rlAutoOn(rlReg, mo); }
+    const valeur = { actif: actif === true, livreJours: Number(rlReg.livreJours), relaisJours: Number(rlReg.relaisJours), deuxieme: rlReg.deuxieme === true, regles, auto, delais: Object.assign({}, rlReg.delais || {}), allumeLe: Object.assign({}, rlReg.allumeLe || {}), modeles: rlReg.modeles || {} };
     try {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reglageAuto', cle: 'vinted_bleam', valeur: { uid, section: 'relances', valeur }, confirme: confirme === true }, (r) => {
         void chrome.runtime.lastError;
-        if (r && r.code === 'confirmation') { rlAutoQ = true; rendre(); return; }
+        if (r && r.code === 'confirmation') { rlAutoQ = rlAutoQ || 'offre'; rendre(); return; }
         rlRegEtat = r && r.ok ? TU('rl_enregistre') : ((r && r.raison) || TU('ra_ko'));
-        if (r && r.ok) { rlReg.actif = actif === true; rlEtat = null; chargerRelances(); }
+        if (r && r.ok) { rlEtat = null; chargerRelances(); }
         rendre();
       });
     } catch (_) { rlRegEtat = TU('ra_ko'); rendre(); }
@@ -6005,15 +6180,36 @@ function vrmVerifVisible(sel) {
     const rn = racine.querySelector('[data-rl-rien]'); if (rn) rn.addEventListener('click', () => { rlSel.clear(); rlConfirme = null; rendre(); });
     const no = racine.querySelector('[data-rl-non]'); if (no) no.addEventListener('click', () => { rlConfirme = null; rendre(); });
     const oui = racine.querySelector('[data-rl-oui]'); if (oui) oui.addEventListener('click', () => { if (rlConfirme) rlEnvoyer(rlConfirme); });
-    const ro = racine.querySelector('[data-rl-reg-ouvrir]'); if (ro) ro.addEventListener('click', () => { rlReg = rlReg ? null : Object.assign({ livreJours: 2, relaisJours: 3, deuxieme: false, actif: false, modeles: {} }, JSON.parse(JSON.stringify((rlEtat && rlEtat.reglage) || {}))); rlRegEtat = null; rlAutoQ = false; rendre(); });
-    const rf = racine.querySelector('[data-rl-reg-fermer]'); if (rf) rf.addEventListener('click', () => { rlReg = null; rendre(); });
-    racine.querySelectorAll('[data-rl-champ]').forEach((c) => c.addEventListener(c.type === 'checkbox' ? 'change' : 'input', () => { if (!rlReg) return; const k = c.getAttribute('data-rl-champ'); rlReg[k] = c.type === 'checkbox' ? c.checked : c.value; }));
+    const ro = racine.querySelector('[data-rl-reg-ouvrir]'); if (ro) ro.addEventListener('click', () => { rlReg = rlReg ? null : Object.assign({ livreJours: 2, relaisJours: 3, deuxieme: false, actif: false, modeles: {} }, JSON.parse(JSON.stringify((rlEtat && rlEtat.reglage) || {}))); rlRegEtat = null; rlAutoQ = false; rlFeuille = ''; rlEditeur = false; rendre(); });
+    const rf = racine.querySelector('[data-rl-reg-fermer]'); if (rf) rf.addEventListener('click', () => { rlReg = null; rlFeuille = ''; rlAutoQ = false; rendre(); });
+    const fixer = (cle, mo, v) => { if (!rlReg) return; rlReg[cle] = Object.assign({}, rlReg[cle] || {}); rlReg[cle][mo] = v; };
+    const sauver = () => rlEnregistrer(rlReg && rlReg.actif === true, false);
+    // La liste : l'interrupteur allume (sur SON toucher) ou éteint, et enregistre ; la rangée ouvre SA feuille.
+    racine.querySelectorAll('[data-rl-champ]').forEach((c) => c.addEventListener('change', () => { if (!rlReg) return; const k = c.getAttribute('data-rl-champ'); rlReg[k] = c.type === 'checkbox' ? c.checked : c.value; sauver(); }));
+    racine.querySelectorAll('[data-rl-regle-case]').forEach((c) => c.addEventListener('change', () => { const mo = c.getAttribute('data-rl-regle-case'); fixer('regles', mo, c.checked); if (!c.checked) fixer('auto', mo, false);
+      // Le merci : quand il l'allume, « Automatique » lui est proposé d'office pour un compte PARTICULIER (ou pas su) — jamais pour un compte pro.
+      if (mo === 'merci' && c.checked && rlEtat && rlEtat.pro !== true && !rlAutoOn(rlReg, 'merci')) { rlAutoQ = 'merci'; rendre(); return; }
+      sauver(); }));
+    racine.querySelectorAll('[data-rl-ouvrir-regle]').forEach((b) => b.addEventListener('click', () => { if (!rlReg) return; rlFeuille = b.getAttribute('data-rl-ouvrir-regle'); rlFeuilleAvant = JSON.parse(JSON.stringify(rlReg)); rlEditeur = false; rlAutoQ = false; rendre(); }));
+    const fermerF = () => { if (rlFeuilleAvant) rlReg = rlFeuilleAvant; rlFeuille = ''; rlFeuilleAvant = null; rlEditeur = false; rlAutoQ = false; rendre(); };
+    racine.querySelectorAll('[data-rl-feuille-fermer], [data-rl-feuille-voile]').forEach((b) => b.addEventListener('click', fermerF));
+    // La feuille : le mode (Éteinte · Sur mon toucher · Automatique = SA confirmation), le délai par pas, le message.
+    racine.querySelectorAll('[data-rl-mode]').forEach((b) => b.addEventListener('click', () => { const mo = rlFeuille, k = b.getAttribute('data-rl-mode'); if (!rlReg || !mo) return;
+      if (k === 'auto') { if (!rlAutoOn(rlReg, mo) || !rlRegleOn(rlReg, mo)) { rlAutoQ = mo; rendre(); } return; }
+      fixer('regles', mo, k === 'clic'); fixer('auto', mo, false); rendre(); }));
+    const pasDe = (mo, sens) => { const p = RR3_PAS[mo], v = Number(rlDelaiVal(rlReg, mo)); const n = sens > 0 ? p.find((x) => x > v) : [...p].reverse().find((x) => x < v); if (n == null) return; if (mo === 'livre' || mo === 'relais') rlReg[RL_DELAI_ECRAN[mo][0]] = n; else fixer('delais', mo, n); rendre(); };
+    racine.querySelectorAll('[data-rl-delai-moins]').forEach((b) => b.addEventListener('click', () => pasDe(b.getAttribute('data-rl-delai-moins'), -1)));
+    racine.querySelectorAll('[data-rl-delai-plus]').forEach((b) => b.addEventListener('click', () => pasDe(b.getAttribute('data-rl-delai-plus'), 1)));
+    racine.querySelectorAll('[data-rl-modele-modifier]').forEach((b) => b.addEventListener('click', () => { rlEditeur = true; rendre(); }));
     const lg = racine.querySelector('[data-rl-langue]'); if (lg) lg.addEventListener('change', () => { rlRegLangue = lg.value; rendre(); });
-    racine.querySelectorAll('[data-rl-modele]').forEach((t) => t.addEventListener('input', () => { if (!rlReg) return; const motif = t.getAttribute('data-rl-modele'), l = rlRegLangue || (U.langue ? U.langue() : 'fr'); const m = (rlReg.modeles = rlReg.modeles || {}); m[motif] = Object.assign({}, m[motif] || {}, { [l]: t.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 5) }); }));
-    const ok = racine.querySelector('[data-rl-reg-ok]'); if (ok) ok.addEventListener('click', () => rlEnregistrer(rlReg && rlReg.actif === true, false));
-    const au = racine.querySelector('[data-rl-auto]'); if (au) au.addEventListener('click', () => { if (!rlReg) return; if (rlReg.actif) rlEnregistrer(false, false); else { rlAutoQ = true; rendre(); } });
-    const ao = racine.querySelector('[data-rl-auto-oui]'); if (ao) ao.addEventListener('click', () => { rlAutoQ = false; rlEnregistrer(true, true); });
-    const an = racine.querySelector('[data-rl-auto-non]'); if (an) an.addEventListener('click', () => { rlAutoQ = false; rendre(); });
+    const majModele = (t) => { if (!rlReg) return; const motif = t.getAttribute('data-rl-modele'), l = rlRegLangue || (U.langue ? U.langue() : 'fr'); const m = (rlReg.modeles = rlReg.modeles || {}); m[motif] = Object.assign({}, m[motif] || {}, { [l]: t.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 5) }); };
+    racine.querySelectorAll('[data-rl-modele]').forEach((t) => t.addEventListener('input', () => majModele(t)));
+    racine.querySelectorAll('[data-rl-var]').forEach((b) => b.addEventListener('click', () => { const t = racine.querySelector('[data-rl-modele]'); if (!t) return; const x = b.getAttribute('data-rl-var'), i = t.selectionStart != null ? t.selectionStart : t.value.length, j = t.selectionEnd != null ? t.selectionEnd : i; t.value = t.value.slice(0, i) + x + t.value.slice(j); majModele(t); t.focus(); try { t.setSelectionRange(i + x.length, i + x.length); } catch (_) {} }));
+    const ok = racine.querySelector('[data-rl-reg-ok]'); if (ok) ok.addEventListener('click', () => { rlFeuille = ''; rlFeuilleAvant = null; rlEditeur = false; sauver(); });
+    const ao = racine.querySelector('[data-rl-auto-oui]'); if (ao) ao.addEventListener('click', () => { const mo = rlAutoQ; rlAutoQ = false; if (mo && rlReg) { fixer('regles', mo, true); fixer('auto', mo, true); } rlFeuilleAvant = rlReg ? JSON.parse(JSON.stringify(rlReg)) : null; rlEnregistrer(true, true); });
+    const an = racine.querySelector('[data-rl-auto-non]'); if (an) an.addEventListener('click', () => { const mo = rlAutoQ; rlAutoQ = false; if (mo === 'merci' && !rlFeuille) { sauver(); return; } rendre(); });
+    racine.querySelectorAll('[data-rl-aller]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-rl-aller');
+      ongletListe = 'automatisations'; autoGroupe = k === 'lotFavoris' ? 'favoris' : 'offres'; autoChoisie = k === 'lotFavoris' ? 'lot' : k === 'reponsesRapides' ? 'reponses' : 'relance'; autoDetail = true; ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre(); }));
   }
   // ══ 5.425 — LE TRI DES CONVERSATIONS (Messagerie, lecture seule) : À répondre · Offre en attente · Litige / retour ·
   //    En attente de l'acheteur · Traité (· Pas encore lu) ; les urgentes d'abord, la raison en petit ; compte de l'onglet.
@@ -10227,6 +10423,131 @@ function vrmVerifVisible(sel) {
     setTimeout(regarderV, 300);
     globalThis.__vrmBadgeVerif = () => ({ etat: etatV, replie: hote.hasAttribute('data-verif-replie') });   // pour les bancs (lecture seule)
   }
+
+  // ══ 5.724 (19 déc., `compteajoute`) — « COMPTE AJOUTÉ » DANS LE PANNEAU <compte-ajoute-panneau> ═══════════════════════════
+  // Julien : « une animation […] quand l'extension capte un nouveau compte » ; « la VRAIE photo de profil, en grand, au centre ;
+  // l'initiale seulement sans photo, et ce repli doit être beau ». Le fond (background.js `noterComptesAjoutes`) range un compte
+  // seulement quand une écriture ACCEPTÉE l'a fait entrer dans VRM ; ici, la même carte que l'app : elle descend du haut, la
+  // photo (chargée avant de paraître, la plus grande connue) se pose sur un ressort, le logo du site glisse dessus, l'anneau
+  // vert se dessine, la coche ; « Compte ajouté · Vinted », le pseudo, la source. Plusieurs d'un coup : UNE carte. Elle part
+  // seule (~4,6 s, arrêtée sous la souris), un toucher la renvoie ; marquée VUE dès qu'elle paraît (jamais deux fois, même
+  // dans un autre onglet). Mouvement réduit : des fondus. Pas d'orange, pas de rouge.
+  if (!CADRE) {
+    const MOTS_CA = {
+      un: { fr: 'Compte ajouté · {s}', en: 'Account added · {s}', es: 'Cuenta añadida · {s}', it: 'Account aggiunto · {s}', de: 'Konto hinzugefügt · {s}' },
+      plus: { fr: '{n} comptes ajoutés', en: '{n} accounts added', es: '{n} cuentas añadidas', it: '{n} account aggiunti', de: '{n} Konten hinzugefügt' },
+      ext: { fr: 'Capté par l’extension', en: 'Picked up by the extension', es: 'Detectada por la extensión', it: 'Rilevato dall’estensione', de: 'Von der Erweiterung erkannt' },
+      outil: { fr: 'Ajouté depuis {o}', en: 'Added from {o}', es: 'Añadida desde {o}', it: 'Aggiunto da {o}', de: 'Hinzugefügt über {o}' },
+      outil0: { fr: 'Ajouté depuis ton outil d’achat', en: 'Added from your buying tool', es: 'Añadida desde tu herramienta de compra', it: 'Aggiunto dal tuo strumento di acquisto', de: 'Hinzugefügt über dein Einkaufstool' },
+      divers: { fr: 'Depuis plusieurs sources', en: 'From several sources', es: 'Desde varias fuentes', it: 'Da più fonti', de: 'Aus mehreren Quellen' },
+      sans: { fr: 'Nouveau compte', en: 'New account', es: 'Cuenta nueva', it: 'Nuovo account', de: 'Neues Konto' },
+      fermer: { fr: 'Fermer', en: 'Close', es: 'Cerrar', it: 'Chiudi', de: 'Schließen' },
+    };
+    const TCA = (k, v) => { const l = LANGUE_P(); const m = MOTS_CA[k] || {}; let t = m[l] || m.fr || k; for (const [a, b] of Object.entries(v || {})) t = t.split('{' + a + '}').join(String(b)); return t; };
+    const NOMS_OUTILS_CA = { kops: 'Kops', vtools: 'V-Tools', souk: 'Souk' };
+    const LETTRE_SITE = { vinted: 'V', leboncoin: 'L', vestiaire: 'VC', ebay: 'e' };
+    const reduitCa = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+    const st = document.createElement('style');
+    st.textContent = `
+      .ca9z { position: fixed; z-index: 2147483647; top: 14px; left: 0; right: 0; height: 0; pointer-events: none; font-family: -apple-system, BlinkMacSystemFont, "Inter VRM", Inter, system-ui, sans-serif; }
+      .ca9 { position: absolute; top: 0; left: 50%; width: min(320px, calc(100vw - 32px)); box-sizing: border-box; transform: translate(-50%, -24px) scale(.92); opacity: 0;
+        background: var(--carte, #fff); color: var(--texte, #111114); border-radius: 28px; pointer-events: auto; overflow: hidden; cursor: pointer;
+        box-shadow: 0 24px 48px -18px rgb(0 0 0 / .4), 0 0 0 .5px var(--bord, rgba(60,60,67,.12)); transition: transform .6s cubic-bezier(.2,1.28,.36,1), opacity .22s ease;
+        display: flex; flex-direction: column; align-items: center; text-align: center; padding: 22px 20px 18px; }
+      .ca9[data-ca-phase="la"] { transform: translate(-50%, 0) scale(1); opacity: 1; }
+      .ca9[data-ca-phase="part"] { transform: translate(-50%, -16px) scale(.96); opacity: 0; transition: transform .3s cubic-bezier(.22,1,.36,1), opacity .26s ease; }
+      .ca9::before { content: ""; position: absolute; left: 50%; top: 66px; width: 200px; height: 200px; margin: -100px 0 0 -100px; border-radius: 50%; pointer-events: none; opacity: 0;
+        background: radial-gradient(closest-side, color-mix(in srgb, var(--ca9-vert, #0F6B4C) 22%, transparent), transparent); }
+      .ca9[data-ca-phase="la"]::before { animation: ca9halo 1.6s cubic-bezier(.22,1,.36,1) .5s both; }
+      @keyframes ca9halo { 0% { opacity: 0; transform: scale(.4); } 35% { opacity: 1; } 100% { opacity: .4; transform: scale(1.1); } }
+      .ca9-sc { position: relative; width: 88px; height: 88px; margin-bottom: 14px; }
+      .ca9-sc[data-pile="2"] { width: 140px; } .ca9-sc[data-pile="3"] { width: 184px; }
+      .ca9-av { position: absolute; top: 0; left: 50%; width: 88px; height: 88px; margin-left: -44px; z-index: 10; transform: scale(.3); opacity: 0;
+        transition: transform .7s cubic-bezier(.2,1.28,.36,1) .16s, opacity .22s ease .16s; }
+      .ca9-sc[data-pile="2"] .ca9-av:nth-of-type(1) { --x: -24px; } .ca9-sc[data-pile="2"] .ca9-av:nth-of-type(2) { --x: 34px; --p: .74; z-index: 5; }
+      .ca9-sc[data-pile="3"] .ca9-av:nth-of-type(2) { --x: -50px; --p: .74; z-index: 5; } .ca9-sc[data-pile="3"] .ca9-av:nth-of-type(3) { --x: 50px; --p: .74; z-index: 4; }
+      .ca9[data-ca-phase="la"] .ca9-av { transform: translateX(var(--x, 0px)) scale(var(--p, 1)); opacity: 1; }
+      .ca9-rond { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 3px var(--carte, #fff), 0 8px 18px -8px rgb(0 0 0 / .35); }
+      .ca9-rond img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .ca9-av[data-ca-photo="initiale"] .ca9-rond { background: radial-gradient(120% 90% at 30% 12%, rgb(255 255 255 / .3), transparent 55%), linear-gradient(150deg, #5B6B7D 0%, #3D4B5B 55%, #2A3440 100%); color: #fff; }
+      .ca9-ini { font-size: 38px; font-weight: 700; line-height: 1; letter-spacing: -.02em; text-shadow: 0 1px 2px rgb(0 0 0 / .18); }
+      .ca9-site { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--carte, #fff); color: var(--texte, #111);
+        font-size: 11px; font-weight: 800; letter-spacing: -.02em; box-shadow: 0 0 0 2px var(--carte, #fff), 0 2px 6px rgb(0 0 0 / .2);
+        transform: translate(-10px, -10px) scale(.3); opacity: 0; transition: transform .55s cubic-bezier(.2,1.28,.36,1) .5s, opacity .2s ease .5s; }
+      .ca9[data-ca-phase="la"] .ca9-site { transform: none; opacity: 1; }
+      .ca9-an { position: absolute; top: -7px; left: 50%; width: 102px; height: 102px; margin-left: -51px; z-index: 11; overflow: visible; pointer-events: none; }
+      .ca9-sc[data-pile="2"] .ca9-an { transform: translateX(-24px); }
+      .ca9-an circle { fill: none; stroke: var(--ca9-vert, #0F6B4C); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transform: rotate(-90deg); transform-origin: 50px 50px; transition: stroke-dashoffset .9s cubic-bezier(.22,1,.36,1) .55s; }
+      .ca9[data-ca-phase="la"] .ca9-an circle { stroke-dashoffset: 0; }
+      .ca9-co { position: absolute; left: calc(50% - 46px); bottom: -2px; z-index: 20; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ca9-vert, #0F6B4C); color: var(--carte, #fff);
+        box-shadow: 0 0 0 2.5px var(--carte, #fff); transform: scale(0); transition: transform .5s cubic-bezier(.2,1.28,.36,1) 1.2s; }
+      .ca9-sc[data-pile="2"] .ca9-co { left: calc(50% - 70px); }
+      .ca9-co svg { width: 17px; height: 17px; } .ca9-co path { fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .36s ease 1.4s; }
+      .ca9[data-ca-phase="la"] .ca9-co { transform: scale(1); } .ca9[data-ca-phase="la"] .ca9-co path { stroke-dashoffset: 0; }
+      .ca9-plus { position: absolute; right: -6px; top: -4px; z-index: 21; min-width: 30px; height: 26px; padding: 0 8px; border-radius: 13px; display: grid; place-items: center; box-sizing: border-box; background: var(--texte, #111); color: var(--carte, #fff); font-size: 12.5px; font-weight: 700; }
+      .ca9-t0, .ca9-t1, .ca9-t2 { max-width: 100%; opacity: 0; transform: translateY(6px); transition: opacity .3s ease, transform .5s cubic-bezier(.22,1,.36,1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ca9-t0 { font-size: 12.5px; line-height: 16px; font-weight: 600; color: var(--doux, #3C3C43); transition-delay: .3s; }
+      .ca9-t1 { margin-top: 2px; font-size: 19px; line-height: 24px; font-weight: 700; letter-spacing: -.015em; transition-delay: .38s; }
+      .ca9-t2 { margin-top: 2px; font-size: 13px; line-height: 17px; color: var(--doux, #3C3C43); transition-delay: .46s; }
+      .ca9[data-ca-phase="la"] .ca9-t0, .ca9[data-ca-phase="la"] .ca9-t1, .ca9[data-ca-phase="la"] .ca9-t2 { opacity: 1; transform: none; }
+      .ca9:focus-visible { outline: 2px solid var(--texte, #111); outline-offset: -5px; }
+      @media (prefers-reduced-motion: reduce) {
+        .ca9, .ca9[data-ca-phase="la"], .ca9[data-ca-phase="part"] { transform: translate(-50%, 0); transition: opacity .25s linear; }
+        .ca9::before { display: none; }
+        .ca9-av, .ca9[data-ca-phase="la"] .ca9-av { transform: translateX(var(--x, 0px)) scale(var(--p, 1)); transition: opacity .25s linear; }
+        .ca9-site, .ca9-t0, .ca9-t1, .ca9-t2, .ca9-co { transform: none !important; transition: opacity .25s linear; }
+        .ca9-co { opacity: 0; } .ca9[data-ca-phase="la"] .ca9-co { opacity: 1; }
+        .ca9-an circle, .ca9-co path { transition: none; stroke-dashoffset: 0; }
+      }`;
+    ombre.appendChild(st);
+    const zoneCa = document.createElement('div'); zoneCa.className = 'ca9z'; zoneCa.setAttribute('role', 'status'); zoneCa.setAttribute('aria-live', 'polite');
+    ombre.appendChild(zoneCa);
+    const prechargerCa = (u) => new Promise((ok) => { if (!u) { ok(false); return; } const im = new Image(); let f = false; const fin = (v) => { if (!f) { f = true; ok(v); } }; im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).then(() => fin(true), () => fin(true)); }; im.onerror = () => fin(false); setTimeout(() => fin(false), 1500); im.src = u; });
+    let montreCa = false, encoreCa = false;
+    const montrerCa = async () => {
+      if (montreCa) { encoreCa = true; return; }
+      let r = null;
+      try { r = await chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'comptesAjoutes' }); } catch (_) { r = null; }
+      const l = r && r.ok && Array.isArray(r.evts) ? r.evts.filter((e) => e && e.cle) : [];
+      if (!l.length) return;
+      montreCa = true;
+      try { await chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'comptesAjoutes', vus: l.map((e) => e.cle) }); } catch (_) {}   // VU dès qu'elle part : jamais deux fois
+      const avs = l.slice(0, 3);
+      const oks = await Promise.all(avs.map((e) => prechargerCa(/^https:\/\//.test(String(e.photo || '')) ? e.photo : '')));
+      const un = l.length === 1 ? l[0] : null;
+      const srcs = [...new Set(l.map((e) => e.source + ':' + (e.via || '')))];
+      const e0 = l[0];
+      const src = srcs.length > 1 ? TCA('divers') : e0.source === 'outil' ? (NOMS_OUTILS_CA[e0.via] ? TCA('outil', { o: NOMS_OUTILS_CA[e0.via] }) : TCA('outil0')) : TCA('ext');
+      const t0 = un ? TCA('un', { s: NOM_SITE[un.site] || '' }) : TCA('plus', { n: l.length });
+      const noms = l.map((e) => e.nom || (e.id ? 'n° ' + e.id : '')).filter(Boolean);
+      const t1 = un ? (noms[0] || TCA('sans')) : noms.slice(0, 2).join(', ') + (l.length > 2 ? ' +' + (l.length - 2) : '');
+      const ini = (e) => esc((String(e.nom || '').replace(/^[^\p{L}\p{N}]+/u, '').charAt(0) || '?').toLocaleUpperCase());
+      const carte9 = document.createElement('div');
+      carte9.className = 'ca9'; carte9.tabIndex = 0; carte9.setAttribute('role', 'button');
+      carte9.setAttribute('data-ca-phase', 'entre'); carte9.setAttribute('data-compte-ajoute', l.map((e) => e.cle).join(' ')); carte9.setAttribute('data-ca-n', String(l.length));
+      carte9.setAttribute('data-ca-source', srcs.length > 1 ? 'plusieurs' : e0.source); carte9.setAttribute('data-ca-reduit', reduitCa() ? '1' : '0');
+      carte9.setAttribute('aria-label', TCA('fermer') + ' — ' + t0 + ' : ' + t1);
+      const html = `<span class="ca9-sc" data-pile="${avs.length}">${avs.map((e, i) => `<span class="ca9-av" data-ca-av="${esc(e.cle)}" data-ca-photo="${oks[i] ? 'photo' : 'initiale'}"><span class="ca9-rond">${oks[i] ? `<img src="${esc(e.photo)}" alt="">` : `<span class="ca9-ini">${ini(e)}</span>`}</span><span class="ca9-site" data-ca-site="${esc(e.site)}">${esc(LETTRE_SITE[e.site] || '')}</span></span>`).join('')}<svg class="ca9-an" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" pathLength="100"/></svg><span class="ca9-co" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" pathLength="100"/></svg></span>${l.length > 3 ? `<span class="ca9-plus">+${l.length - 3}</span>` : ''}</span><span class="ca9-t0">${esc(t0)}</span><span class="ca9-t1">${esc(t1)}</span><span class="ca9-t2">${esc(src)}</span>`;
+      poserHtml(carte9, html);
+      zoneCa.appendChild(carte9);
+      // Le vert du « fait » lisible sur la carte telle qu'elle est peinte (le panneau a son propre thème) : clair sur une carte sombre.
+      try { const m = /(\d+)[^\d]+(\d+)[^\d]+(\d+)/.exec(getComputedStyle(carte9).backgroundColor || ''); const lum = m ? (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255 : 1;
+        carte9.style.setProperty('--ca9-vert', lum < 0.5 ? '#3FD49A' : '#0F6B4C'); carte9.setAttribute('data-ca-nuit', lum < 0.5 ? '1' : '0'); } catch (_) {}
+      requestAnimationFrame(() => requestAnimationFrame(() => carte9.setAttribute('data-ca-phase', 'la')));
+      let reste = 4600, depart = Date.now(), t = null, fini = false;
+      const finir = () => { if (fini) return; fini = true; clearTimeout(t); carte9.setAttribute('data-ca-phase', 'part'); setTimeout(() => { carte9.remove(); montreCa = false; if (encoreCa) { encoreCa = false; montrerCa(); } }, 320); };
+      const lancer = () => { depart = Date.now(); t = setTimeout(finir, reste); };
+      carte9.addEventListener('pointerenter', () => { clearTimeout(t); reste = Math.max(1200, reste - (Date.now() - depart)); });
+      carte9.addEventListener('pointerleave', () => { if (!fini) lancer(); });
+      carte9.addEventListener('click', finir);
+      carte9.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Escape') { ev.preventDefault(); finir(); } });
+      lancer();
+    };
+    try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmComptesAjoutes) setTimeout(montrerCa, 300); }); } catch (_) {}
+    setTimeout(montrerCa, 900);
+    globalThis.__vrmCompteAjoute = () => montrerCa();   // pour les bancs : relire tout de suite (lecture du fond, rien d'autre)
+  }
+  // </compte-ajoute-panneau>
 
   (CADRE || LISTES ? (document.body || document.documentElement) : (document.documentElement || document.body)).appendChild(hote);
   // 5.460 : dans le cadre de l'extension, le formulaire n'attend pas l'état du service worker (un réveil lent dépassait le

@@ -28,6 +28,7 @@ import { DESTINATIONS, lienNotif } from './lien-notif.js';
 import { decisionNotif } from './notif-textes.js';
 import { CORPS_MAX } from './notif-redaction.js';
 import { srvTexte, srvMs, SRV_EMAIL_FENETRE_MS } from '../../src/ordinateurServeur.js';
+import { preparerDeco } from './deco-notif.js';   // (19 déc.) « déconnecté » : une fois par panne, seulement si quelque chose attend
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const SUPABASE_KEY = () => process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '';
@@ -187,7 +188,9 @@ export async function noterCapteSonne(liste) {
   if (!l.length) return true;
   const r = await modifierCas('push_serveur_vu', (d) => {
     const c = Object.assign({}, d && d.c && typeof d.c === 'object' ? d.c : {});
-    for (const x of l) { const k = 'k' + str(x.conv); const v = Object.assign({}, c[k] || {}); v.capteMsgAt = Math.max(Number(v.capteMsgAt) || 0, Number(x.at)); if (!v.capteAt) v.capteAt = Date.now(); c[k] = v; }
+    // (19 déc.) une OFFRE sonnée par « capte » est notée à part (`capteOffreAt`, l'instant de la sonnerie) : l'e-mail de la même
+    // conversation se tait ensuite (api/_lib/extension-allumee.js) ; `capteMsgAt` garde son sens (l'instant du message).
+    for (const x of l) { const k = 'k' + str(x.conv); const v = Object.assign({}, c[k] || {}); if (x.sorte === 'offre') v.capteOffreAt = Math.max(Number(v.capteOffreAt) || 0, Number(x.at)); else v.capteMsgAt = Math.max(Number(v.capteMsgAt) || 0, Number(x.at)); if (!v.capteAt) v.capteAt = Date.now(); c[k] = v; }
     const ks = Object.keys(c).sort((a, b) => (Number(c[b].at || c[b].capteAt) || 0) - (Number(c[a].at || c[a].capteAt) || 0));
     for (const k of ks.slice(300)) delete c[k];
     return { ...(d || {}), c };
@@ -228,6 +231,9 @@ export async function notifierServeur(body, maintenant = Date.now()) {
     if (r.rien) { rien++; continue; }
     // (30 nov.) Déjà sonné par la voie « capte » (un autre Chrome du même compte) : un message, une notification.
     if (e.s === 'message' && !e.site && dejaSonneAilleurs(await vuDeConversation(e.conv).catch(() => null), 'serveur', r.d && r.d.at)) { rien++; continue; }
+    // (19 déc.) La déconnexion : la règle d'api/_lib/deco-notif.js (une fois par panne, sonne seulement si quelque chose attend,
+    // jamais la nuit, SON interrupteur par compte) — sinon rien, ni sonnerie ni cloche.
+    if (e.s === 'deconnecte') { const dc = await preparerDeco(e.c, maintenant); if (!dc.dire) { rien++; continue; } prouves.push({ e, d: { ...(r.d || {}), deco: dc } }); continue; }
     prouves.push({ e, d: r.d || {} });
   }
   if (!prouves.length) return { status: 200, envoye: false, coupe, rien, n: 0 };
@@ -247,6 +253,14 @@ export async function notifierServeur(body, maintenant = Date.now()) {
   let envoyes = 0;
   // UNE notification par conversation (et par compte déconnecté) : chacune dit SA question, SON compte.
   for (const { e, d } of neufs) {
+    if (e.s === 'deconnecte' && d.deco) {
+      const dc = d.deco;
+      // Le texte de l'ordinateur allumé (SA langue, le nom de l'ordinateur, le geste), le lien de sa page ; « discret » si rien n'attend.
+      const td = texteServeur(e, d, langue, plusieurs);
+      const envoiD = await sendPushToAll({ cat: 'capture', ...(dc.sonner ? {} : { discret: true }), title: td.title, body: td.body, tag: 'vrm-srv-' + cleServeur(e), cle: cleServeur(e), url: urlServeur(e) });
+      if (envoiD && (envoiD.sent > 0 || envoiD.calme || envoiD.attente)) envoyes++;
+      continue;
+    }
     const t = texteServeur(e, d, langue, plusieurs);
     // Le `tag` n'est d'aucun genre regroupé (`msg-`, `offer-`, api/_lib/notif-belle.js) : deux messages proches ne deviennent
     // jamais « 2 nouveaux messages » sans texte — chacun dit SA question.

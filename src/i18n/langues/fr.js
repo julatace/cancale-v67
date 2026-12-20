@@ -22,8 +22,10 @@ import ecran_reprise_rechargement from './fr/repriseRechargement.js';   // (14 d
 import ecran_telephone_ordinateur from './fr/telephoneOrdinateur.js';   // (15 déc.) l’aide « Téléphone ou ordinateur ? »
 import ecran_espace_carre from './fr/espaceCarre.js';   // (17 déc., onglet-vinted-carre) l'espace d'un site en cases
 import ecran_mes_sites from './fr/mesSites.js';   // (17 déc., brancher-sites) « Mes sites »
+import ecran_etat_extension from './fr/etatExtension.js';   // (19 déc., extension-etat-visible) le voyant de l'extension
 import ecran_mentor from './fr/mentor.js';   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_pilotage from './fr/pilotage.js';   // (18 déc.) « Pilotage » : la mesure d'usage (src/composants/PilotageUsage.jsx)
+import ecran_adminTechnique from './fr/adminTechnique.js';   // (19 déc.) « Technique et statistiques » (src/composants/AdminTechnique.jsx)
 import ecran_stock_a_ranger from './fr/stockARanger.js';   // (19 déc.) « À ranger » : en ligne, masquées, fiches à poster
 import ecran_ordreSites from './fr/ordreSites.js';   // (17 déc.) « Accueil personnalisé »   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_comptes_mails from './fr/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
@@ -43,6 +45,7 @@ import ecran_supprimer_compte from './fr/supprimerCompte.js';   // (15 déc., re
 import ecran_langues13dec from './fr/langues13dec.js';   // (13 déc., constat 32) Notifications, numéros, compte relié, Sites affichés, Communauté
 import ecran_textesEnDur from './fr/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './fr/robotConseiller.js';   // (11 déc.) le robot qui conseille
+import ecran_robot_guide from './fr/robotGuide.js';   // (19 déc., app-intelligente) le robot qui guide
 import ecran_retrait_guide from './fr/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './fr/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
 import ecran_revue_textes from './fr/revueTextes.js';   // (7 déc., revue textes/boutons) textes restés en dur
@@ -89,6 +92,7 @@ import ecran_design_v2 from './fr/designV2.js';   // (17 nov.) le nouveau design
 import ecran_argent_v2 from './fr/argentV2.js';   // (17 nov., phase 2) Argent et Paramètres, nouveau design
 import ecran_v2_ventes from './fr/v2ventes.js';   // (17 nov.) Ventes, nouveau design (phase 2)
 import ecran_correspondances from './fr/correspondances.js';   // (15 nov.) Publier partout : catégories qui correspondent
+import ecran_compte_ajoute from './fr/compteAjoute.js';   // (19 déc., compte-ajoute) l'animation « Compte ajouté »
 import ecran_capte from './fr/capte.js';   // (14 nov., extension 5.377) « L'extension a capté »
 import ecran_depot from './fr/depot.js';
 import ecran_modelesFiche from './fr/modelesFiche.js';
@@ -136,6 +140,7 @@ import ecran_revueUx from './fr/revueUx.js';   // (23 nov.) revue UX   // (22 no
 import ecran_lotachat from './fr/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_ext5438 from './fr/ext5438.js';   // (22 nov.) ext. 5.438
 import ecran_visuelAnnonces from './fr/visuelAnnonces.js';   // (24 nov.) l'inventaire Annonces / Stock
+import ecran_stats_vendeur from './fr/statsVendeur.js';   // (19 déc., stats-vendeur) « Mes chiffres »
 import ecran_argentQuestions from './fr/argentQuestions.js';   // (4 déc.) Argent : un onglet = une question
 import ecran_argentVisuel from './fr/argentVisuel.js';   // (24 nov.) Argent, Messages, Paramètres visuels   // (24 nov.) le langage « jeu vidéo »   // (23 nov.) « Vinted a agi » regroupée
 import ecran_visuelJeu from './fr/visuelJeu.js';   // (24 nov.) le langage « jeu vidéo »   // (23 nov.) « Vinted a agi » regroupée
@@ -150,6 +155,7 @@ import ecran_achats_suivi_complet from './fr/achatsSuiviComplet.js';   // (1er d
 import ecran_achats_colis from './fr/achatsColis.js';
 import ecran_import_achats_csv from './fr/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './fr/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
+import ecran_arrive_a from './fr/arriveA.js';   // (19 déc.) la case « Arrive à » d'un achat
 import ecran_kops_messages from './fr/kopsMessages.js';   // (18 déc.) Messages : Kops par compte
 import ecran_kops_capte from './fr/kops.js';   // (7 déc.) Kops : comptes et achats lus
 import ecran_venteArrivee from './fr/venteArrivee.js';   // (9 déc.) la vente qui arrive
@@ -329,6 +335,7 @@ export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
   ...ecran_robot_conseiller,
+  ...ecran_robot_guide,
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
   ...ecran_filtre_sites_comptes,
@@ -2727,6 +2734,7 @@ export default {
   ...ecran_argent_v2,
   ...ecran_v2_ventes,
   ...ecran_capte,
+  ...ecran_compte_ajoute,
   ...ecran_depot,
   ...ecran_modelesFiche,
   ...ecran_avant_publier,
@@ -2802,6 +2810,7 @@ export default {
   ...ecran_visuelAnnonces,
   ...ecran_argentVisuel,
   ...ecran_argentQuestions,
+  ...ecran_stats_vendeur,
   ...ecran_cloture_simple,
   ...ecran_argent_simple,
   ...ecran_observation,
@@ -2879,6 +2888,7 @@ export default {
   ...ecran_achats_suivi_complet,
   ...ecran_achats_colis,
   ...ecran_achats_kops,
+  ...ecran_arrive_a,
   ...ecran_kops_capte,
   ...ecran_venteArrivee,
   ...ecran_vestiaireTout,
@@ -2965,8 +2975,10 @@ export default {
   ...ecran_favoris_centre,
   ...ecran_ordreSites,
   ...ecran_pilotage,
+  ...ecran_adminTechnique,
   ...ecran_stock_a_ranger,
   ...ecran_mes_sites,
+  ...ecran_etat_extension,
   ...ecran_kops_messages,
   ...ecran_sans_bordures,
 };

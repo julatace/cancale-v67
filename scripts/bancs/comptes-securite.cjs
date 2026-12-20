@@ -253,7 +253,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
             dit(clic.length === 1 && JSON.parse(clic[0] || '{}').session === 'b2c3d4e5-0000-4000-8000-000000000002' && Object.keys(JSON.parse(clic[0] || '{}')).length === 1, `C ${tag} : « Déconnecter » n'envoie QUE l'identifiant de cet appareil`, JSON.stringify(clic));
           }
           if (PARTIES.includes('D')) {
-            await pg.click('[data-deconnexion-partout]', { timeout: 8000 }).catch((e) => dit(false, `D ${tag} : « Se déconnecter partout » se touche`, String(e.message).split('\n')[0]));
+            await pg.click('[data-deconnexion-partout]', { timeout: 20000 }).catch((e) => dit(false, `D ${tag} : « Se déconnecter partout » se touche`, String(e.message).split('\n')[0]));
             // (26 nov.) Sous charge (CI : trois bancs à la fois), la feuille de confirmation met plus de 5 s à venir : on attend
             // le FAIT (la feuille, puis l'appel), 20 s au plus — jamais un délai qui décide du résultat.
             await FEUILLE(pg).getByRole('button', { name: 'Se déconnecter partout' }).waitFor({ timeout: 20000 }).catch(() => {});

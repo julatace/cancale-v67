@@ -365,6 +365,10 @@
   // incohérent, rien ne décide. En mémoire de la page seulement.
   const PARAMS_PAGE = /^(offset|limit|page|per_?page|pagesize|page_?size|_|t|ts)$/i;
   const lots = new Map();
+  // 5.711 (19 déc., Julien : « les messages aux j'aime Vestiaire n'ont jamais marché ») : l'adresse de « Mes articles » que
+  // SA page a demandée dans CE document (le chemin et sa query, telle quelle). Le fond peut demander à la page de la relire
+  // en entier (`vclecture` « annonces » : la MÊME adresse, seul `offset` change) ; jamais vue ⇒ rien n'est relu (« ouvre Mes articles »).
+  let derniereListeVc = '';
   function lotComplet(famille, u, total, ids) {
     if (typeof total !== 'number' || !(total > 0) || total > 2000) return null;
     const req = [...u.searchParams.entries()].filter(([k]) => !PARAMS_PAGE.test(k)).map(([k, v]) => k + '=' + v).sort().join('&');
@@ -389,6 +393,7 @@
       const items = arr.slice(0, 200).map((e) => { const b = boostDe(e); const f = favorisDe(e); const fi = ficheAnnonce(e); return { id: idDe(e), boost: b.boost, cles: b.cles, ref: refDe(e), favoris: f.n, cleFavoris: f.cle, titre: fi.titre, photo: fi.photo, prix: fi.prix, statut: fi.statut, misEnLigne: dateMiseVc(e), negos: negosVc(e) }; }).filter((x) => /^[\w-]{1,40}$/.test(x.id));
       const forme = arr.length ? cheminsDeCles(arr[0]).map(sansId).filter((c) => !PAS_ACHETEUR.test(c.split(':')[0])).slice(0, 120) : [];
       if (!listeConnue(obj, arr)) { post({ kind: 'vcannonces', items: [], offset, total: null, lus: 0, forme: [], inconnu: formeInconnue(obj), moi: moiId }); return; }
+      if (/^https:$/.test(u.protocol) && u.searchParams.has('offset')) derniereListeVc = u.href;
       post({ kind: 'vcannonces', items, offset, total, lus: arr.length, forme, complet: lotComplet('annonces', u, total, items.map((x) => x.id)), moi: moiId });
       retenirPrixVus(url, items);
     } catch (_) {}
@@ -2725,8 +2730,27 @@
     const fin = (o) => post(Object.assign({ kind: 'vclectureresultat', jeton }, o));
     if (window.top !== window || !/(^|\.)vestiairecollective\.com$/i.test(location.hostname)) return fin({ statut: 0, erreur: 'pas-vestiaire' });
     if (!moiId || String(d.compte || '') !== moiId) return fin({ statut: 0, erreur: moiId ? 'autre-compte' : 'compte-pas-su' });
-    if (!(d.quoi === 'messages' || d.quoi === 'moi')) return fin({ statut: 0, erreur: 'invalide' });
+    if (!(d.quoi === 'messages' || d.quoi === 'moi' || d.quoi === 'annonces')) return fin({ statut: 0, erreur: 'invalide' });
     const h = entetesFav(); if (!h) return fin({ statut: 0, erreur: 'entetes' });
+    // 5.711 : UNE page de « Mes articles », à l'adresse que SA page a demandée (seul `offset` change) ; la réponse suit le
+    //    chemin de la capture ordinaire (`noteAnnonces` : mêmes champs, même compte) — rien d'autre ne quitte la page.
+    if (d.quoi === 'annonces') {
+      if (!derniereListeVc) return fin({ statut: 0, quoi: 'annonces', erreur: 'liste-pas-vue', moi: moiId });
+      const off = Math.max(0, Math.min(5000, Math.floor(Number(d.offset) || 0)));
+      let u2; try { u2 = new URL(derniereListeVc); u2.searchParams.set('offset', String(off)); } catch (_) { return fin({ statut: 0, quoi: 'annonces', erreur: 'liste-pas-vue', moi: moiId }); }
+      if (lectureVcEnCours) return fin({ statut: 0, erreur: 'en-cours' });
+      lectureVcEnCours = true;
+      try {
+        const r = await requeteFav(u2.href, 'GET', null, h);
+        if (!reussie(r)) return fin({ statut: r.statut, erreur: r.erreur || 'refus', defi: r.defi === true });
+        const arr = r.json && typeof r.json === 'object' ? (tableauAnnonces(r.json) || []) : null;
+        if (!arr || !listeConnue(r.json, arr)) return fin({ statut: r.statut, quoi: 'annonces', erreur: 'forme', moi: moiId });
+        noteAnnonces(u2.href, JSON.stringify(r.json));
+        const lim = Math.floor(Number(u2.searchParams.get('limit')) || 0);
+        const total = r.json.meta && typeof r.json.meta.count === 'number' ? r.json.meta.count : null;
+        return fin({ statut: r.statut, quoi: 'annonces', lus: arr.length, total, limite: lim > 0 ? lim : arr.length, moi: moiId });
+      } finally { lectureVcEnCours = false; }
+    }
     if (lectureVcEnCours) return fin({ statut: 0, erreur: 'en-cours' });
     lectureVcEnCours = true;
     try {

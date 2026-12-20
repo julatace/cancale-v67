@@ -2,7 +2,7 @@
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { ModaleAccessible } from '../natif/modaleAccessible.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
 import { messageErreurPdf } from '../erreurLisible.js';   // (7 déc., revue n° 61) jamais l'anglais de pdf-lib dans un toast
-import { pauseLbcAgir, supprimerLbcAgir, compteLbcDe, publierLbcDepuisVrm, BoutonPublierLbc } from '../agir/Agir.jsx';   // (24 nov., lot agir-tout)
+import { pauseLbcAgir, supprimerLbcAgir, compteLbcDe, publierLbcDepuisVrm, BoutonPublierLbc, RaisonPublierLbc } from '../agir/Agir.jsx';   // (24 nov., lot agir-tout)
 import { problemesAnnonce } from '../verifAnnonce.js';
 import { bilanEnLigneLbc, quandLectureLbc, LIEN_MES_ANNONCES_LBC } from '../enLigneLbc.js';
 import { poserNombreAnnonces } from '../plateformes/nombresAnnonces.js';
@@ -36,7 +36,7 @@ import { IconePlus } from '../plateformes/IconePlus.jsx';
 import { BoutonIcone } from '../ui/index.js';
 import { limiteRepub, noterRepub, joursRepub, JOURS_REPUB_DEFAUT, CHOIX_JOURS_REPUB, espacementPropre, ESP_DEFAUT, delaiEspacement, attenteTotale, deplacer } from '../lbcPlus.js';
 import { useLangue } from '../i18n/react.js';   // (11 nov., lot lbc-plus) baisser le prix en série, sur son clic
-import { tr, localeCourante } from '../i18n/index.js';
+import { tr, trOu, localeCourante } from '../i18n/index.js';
 import { Groupe as GroupeN, Rangee as RangeeN, Vignette as VignetteN, Plaque as PlaqueN, Pastille as PastilleN, Segmente as SegmenteN, Bouton as BoutonN, ChampRecherche as ChampRechercheN } from '../natif/index.js';   // (20 nov.) Ventes · Leboncoin comme Ventes · Vinted
 import { ouvrirLiaison } from '../liaisonEtat.js';   // (19 nov.) « Relier » ouvre LE parcours « Relier mes annonces »
 
@@ -80,7 +80,7 @@ import { BoutonBase } from '../composants/Bouton.jsx';   // (20 nov.) le bouton 
 //    su », pas « échec » : on le dit, on nomme « Déjà publiée », et relancer
 //    demande une confirmation (l'extension l'exige aussi, `confirme`).
 const RAISON_ABANDON = { 'onglet-ferme': "l'onglet Leboncoin a été fermé avant que VRM voie la fin", 'onglet-quitte': "l'onglet du dépôt est parti sur une autre page avant que VRM voie la fin", arret: "le remplissage s'est arrêté avant la fin (Leboncoin a peut-être demandé autre chose)", 'bandeau-ferme': 'tu as fermé le bandeau VRM sur Leboncoin avant la fin' };
-function BoutonPublier({ place, id, croitVendue, photos = null, total = null, onFiche = null }) {
+function BoutonPublier({ place, id, croitVendue, photos = null, total = null, onFiche = null, sansRaison = false }) {
   const { jobs } = useExtVivante();
   const sansSouris = useSansSouris();
   const [refus, setRefus] = React.useState(null);
@@ -143,7 +143,7 @@ function BoutonPublier({ place, id, croitVendue, photos = null, total = null, on
   // (20 nov., décision de Julien) Leboncoin : la publication se fait dans le panneau de l'extension, sur leboncoin.fr,
   // depuis CETTE annonce Vinted (son identifiant). L'app ne remplit plus le dépôt. eBay reste ici.
   if (lbc) return <span data-bouton-publier={fait ? 'fait' : 'panneau'} data-id={id}>{fait ? <span style={{ fontSize: 13, color: C.muted }}>{tr('actionsExt.dejaPubliee')}</span>
-    : <BoutonPublierLbc className="vrm-ao-second" attrs={{ 'data-agir-publier-lbc': id }} onClick={() => publierLbcDepuisVrm(String(id), { panneau: () => ouvrirPanneau({ site: 'leboncoin', page: 'publier', ids: [String(id)], action: 'publier' }) })}>{tr('agir.lbc.publier')}</BoutonPublierLbc>}</span>;   // (24 nov., lot agir-tout) depuis VRM, sinon le panneau gardé
+    : <BoutonPublierLbc className="vrm-ao-second" sansRaison={sansRaison} attrs={{ 'data-agir-publier-lbc': id }} onClick={() => publierLbcDepuisVrm(String(id), { panneau: () => ouvrirPanneau({ site: 'leboncoin', page: 'publier', ids: [String(id)], action: 'publier' }) })}>{tr('agir.lbc.publier')}</BoutonPublierLbc>}</span>;   // (24 nov., lot agir-tout) depuis VRM, sinon le panneau gardé
   return (
     <span data-bouton-publier={etat} data-id={id} data-photos={nPh == null ? undefined : nPh} data-photos-total={nTot == null ? undefined : nTot}
       style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3, maxWidth: '100%' }}>
@@ -218,7 +218,7 @@ function RaisonPublication({ n, place }) {
   return (
     <div ref={voixRef} data-raison-publier={r.code} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, color: C.text, background: C.card,
       border: `1px solid ${C.border}`, borderLeft: `3px solid ${C.warn}`, borderRadius: 12, padding: '9px 12px', marginBottom: 10, lineHeight: 1.45 }}>
-      <span><b>Publier sur {place === 'lbc' ? 'Leboncoin' : 'eBay'}</b> — {r.texte}</span>
+      <span><b>{tr(place === 'lbc' ? 'agir.lbc.publier' : 'eba.publier')}</b> — {r.texte}</span>
     </div>
   );
 }
@@ -1485,7 +1485,7 @@ function LeboncoinScreen() {
     nRetirerLbcEbay && { k: 'retirer-ebay', urg: true, sel: '[data-lbc-retirer-ebay]', txt: `${motArticle(nRetirerLbcEbay)} vendu${motsVendeur().e}${plurLbc(nRetirerLbcEbay)} sur eBay, encore en ligne ici — à retirer de Leboncoin` },
     data.doublons && data.doublons.length && { k: 'doublons', urg: true, sel: '[data-lbc-doublons]', txt: `${data.doublons.length} vendu${motsVendeur().e}${plurLbc(data.doublons.length)} sur Leboncoin, encore sur Vinted — à retirer là-bas` },
     data.aRelierVentes && data.aRelierVentes.length && { k: 'relier-ventes', sel: '[data-lbc-ventes-a-relier]', txt: `${data.aRelierVentes.length} vente${plurLbc(data.aRelierVentes.length)} Leboncoin à relier à un article` },
-    data.queue && data.queue.length && { k: 'publier', sel: '.vrm-lbc-a-publier', txt: `${motArticle(data.queue.length)} prêt${motsVendeur().e}${plurLbc(data.queue.length)} à publier sur Leboncoin` },
+    data.queue && data.queue.length && { k: 'publier', sel: '.vrm-lbc-a-publier', txt: trOu(data.queue.length > 1 ? 'lbcap.prets' : 'lbcap.pret1', `${motArticle(data.queue.length)} prêt${motsVendeur().e}${plurLbc(data.queue.length)} à publier sur Leboncoin`, { n: data.queue.length }) },
   ].filter(Boolean) : [];
   const allerLbc = (c) => () => { try { const el = document.querySelector(c.sel); if (el) el.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth', block: 'center' }); } catch (_) {} };
   // La cible posée par Ma journée : consommée une fois, dans la minute ; la mémoire
@@ -1882,7 +1882,7 @@ function LeboncoinScreen() {
         })()}
         {/* À publier */}
         <Card className="vrm-lbc-a-publier">
-          <div style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 6 }}>{(data.echecLecture || data.postedKO) ? '—' : data.queue.length} à publier sur Leboncoin{data.autoMatched > 0 ? <span style={{ fontSize: 11, color: C.muted, fontWeight: 700 }}> · {data.autoMatched} déjà reconnue{data.autoMatched > 1 ? 's' : ''} en ligne</span> : null}</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 6 }}>{tr('lbcap.aPublier', { n: (data.echecLecture || data.postedKO) ? '—' : data.queue.length })}{data.autoMatched > 0 ? <span style={{ fontSize: 11, color: C.muted, fontWeight: 700 }}> · {tr(data.autoMatched > 1 ? 'lbcap.reconnues' : 'lbcap.reconnue', { n: data.autoMatched })}</span> : null}</div>
           {/* ⚠️ UNE ANNONCE QUE TU AS RETIRÉE NE DISPARAÎT PAS EN SILENCE.
               Sans cette ligne, désélectionner faisait fondre la file sans que
               rien ne dise pourquoi — et « 0 à publier » se serait lu « tout est
@@ -2009,8 +2009,8 @@ function LeboncoinScreen() {
                   <div className="vrm-apub-gestes">
                     {/* Le bouton dit les photos captées sur le total (11 octobre) —
                         une fois, là où on décide de publier (§7). */}
-                    {!jm && q.photos > 0 && <BoutonPublier place="lbc" id={q.id} croitVendue={!!q.croitVendue} photos={q.photos} total={q.nReelles} onFiche={() => setFiche(q)}/>}
-                    <a href={q.url} target="_blank" rel="noreferrer" className="vrm-apub-lien">Annonce Vinted ↗</a>
+                    {!jm && q.photos > 0 && <BoutonPublier place="lbc" id={q.id} croitVendue={!!q.croitVendue} photos={q.photos} total={q.nReelles} onFiche={() => setFiche(q)} sansRaison/>}
+                    <a href={q.url} target="_blank" rel="noreferrer" className="vrm-apub-lien">{tr('lbcap.lienVinted')}</a>
                     <button type="button" onClick={() => marquer(q.id)} title={tr('td.tuAsDejaPubliee')} className="vrm-apub-lien">Déjà publiée</button>
                   </div>
                 </div>
@@ -2026,6 +2026,8 @@ function LeboncoinScreen() {
                 {liste.length > 40 && <div style={{ fontSize: 11, color: C.muted, marginTop: 6 }}>+ {liste.length - 40} autres…</div>}
               </>);
               return (<>
+                {/* (19 déc., sans-doublons) « Extension pas connectée » UNE fois en tête de la grille, plus sous chaque carte. */}
+                <RaisonPublierLbc attrs={{ 'data-lbc-publier-raison': '' }}/>
                 {nues.length > 0 && Groupe({ titre: "Aucune photo", ton: true, liste: nues, note: <>{tr('photosFond.noteAucune')}</> })}
                 {pretes.length > 0 && Groupe({ titre: "Prêtes", liste: pretes })}
                 {maigres.length > 0 && Groupe({ titre: "Une seule photo", liste: maigres, note: <>{tr('photosFond.noteUne')} <Pourquoi label={tr('v3.pourquoi')}>Une annonce Leboncoin avec une seule photo se vend mal. Vinted ne donne les autres photos que sur la page de l'annonce.</Pourquoi></> })}

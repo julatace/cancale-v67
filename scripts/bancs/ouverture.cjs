@@ -39,6 +39,8 @@
 //   5  sombre : l'écran de chargement en bleu-nuit, la barre d'état assortie.
 //   6  réseau lent (> 8 s) : une phrase utile et UN geste « Recharger ».
 //   7  `prefers-reduced-motion` : rien ne bouge, la sortie est immédiate.
+//  13  (20 déc.) LES VAGUES DE LECTURES de Ventes : processeur libre, la base répond en 1 s ; au plus `VAGUES_13` (6) vagues
+//      de lectures jusqu'à l'écran prêt — des lectures remises en série ajoutent des vagues. BANC_MUTANT=serie ⇒ rouge.
 //  12  (5 déc.) LES N° SOUS RÉSEAU LENT : ventes récentes et annonces neuves sans N° numérotées dans la même fenêtre — aucun
 //      N° porté deux fois, aucune renumérotation, tout N° donné au pool, aucun N° posé changé (forme réelle des données).
 //  11  (5 déc.) LA VITESSE de Ventes (`BANC_ECRAN` pour un autre écran), 390 tactile, CPU ×4, 4G lente (150 ms, 1,6 Mbit/s) :
@@ -62,7 +64,8 @@ const SEUL = process.env.SEUL ? String(process.env.SEUL).split(',') : null;
 const DEBUG = !!process.env.DEBUG;
 try { fs.mkdirSync(SHOTS, { recursive: true }); } catch (_) {}
 
-let base = fabriquer({ comptes: 4, volumeReel: true, annonces: 1000, ...(process.env.BASE_FORME_REELLE ? { formeReelle: true, annoncesNeuves: Number(process.env.BASE_FORME_REELLE) || 6 } : {}) });   // BASE_FORME_REELLE=<n> : N° sous les noms que l'app lit, n annonces neuves par compte
+// (19 déc., ventes-rapide) BASE_COMPTES / BASE_VENTES : une autre échelle (ex. 5 comptes, 4 000 ventes) — diagnostic ; la CI garde 4 et la base d'avant.
+let base = fabriquer({ comptes: Number(process.env.BASE_COMPTES) || 4, volumeReel: true, annonces: 1000, ...(Number(process.env.BASE_VENTES) > 0 ? { ventes: Number(process.env.BASE_VENTES) } : {}), ...(process.env.BASE_FORME_REELLE ? { formeReelle: true, annoncesNeuves: Number(process.env.BASE_FORME_REELLE) || 6 } : {}) });   // BASE_FORME_REELLE=<n> : N° sous les noms que l'app lit, n annonces neuves par compte
 
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d != null && d !== '' ? ' — ' + d : '')); };
@@ -71,7 +74,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const veut = (n) => !SEUL || SEUL.includes(String(n));
 
 // ── Le serveur « Vercel » : le dossier de la mise en ligne COURANTE ─────────────
-const site = { dist: DIST_A, lent: 0, coupe: false, refuse: null, journal: [] };
+const site = { dist: DIST_A, lent: 0, coupe: false, refuse: null, journal: [], latenceBase: Number(process.env.BANC_LATENCE_BASE) || 0 };
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
 const servi = (r, statut, entetes, corps) => { try { r.writeHead(statut, entetes); r.end(corps); } catch (e) { if (process.env.LOG_BASE) console.log('SERVI KO', statut, e.message, JSON.stringify(entetes).slice(0, 300)); } };
 const srv = http.createServer((q, r) => {
@@ -133,6 +136,9 @@ const srvBase = (process.env.BANC_H1 ? require('https').createServer : (o, f) =>
       const f = /_orders_sold/.test(q.url) ? 'ventes' : 'dressings';
       await new Promise((ok) => { site.tenir.attente.push(ok); site.tenir.vues.add(f); if (site.tenir.vues.size === 2) setTimeout(() => { site.tenir.lache = true; for (const x of site.tenir.attente.splice(0)) x(); }, 200); });
     }
+    // (20 déc., ventes-3s) BANC_LATENCE_BASE=<ms> : chaque lecture de la base répond après ce délai (le serveur, pas le réseau
+    // émulé) — les vagues de lectures en série se comptent alors en multiples de ce délai (scénario 11, `vagues`).
+    if (site.latenceBase > 0 && q.method === 'GET') await new Promise((ok) => setTimeout(ok, site.latenceBase));
     const rep = repondre('https://' + HOTE_BASE + q.url, q.headers.range, base);
     if (process.env.LOG_LIGNES) { const off = /[?&]offset=(\d+)/.exec(q.url); const de = off ? off[1] : (/^(\d+)-/.exec(q.headers.range || '') || [0, '0'])[1]; console.log('LIGNES', rep.status, Array.isArray(rep.body) ? rep.body.length : 'x', 'de=' + de, require('crypto').createHash('md5').update(JSON.stringify(rep.body)).digest('hex').slice(0, 10), q.url.replace(/&limit=\d+&offset=\d+/, '').slice(0, 230)); }
     // (5 déc.) Chrome demande `Accept-Encoding: identity` pour une requête qui porte `Range` (lireTout) : la vraie base
@@ -279,6 +285,15 @@ const bleu = (c) => c[2] - c[0] >= 40;   // le dégradé : nettement plus de ble
 const rgb = (c) => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(String(c || '')); return m ? [+m[1], +m[2], +m[3]] : null; };
 const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 && x[2] > 235; };
 
+// (20 déc., ventes-3s) LES VAGUES DE LECTURES. Triées par départ, une lecture ouvre une nouvelle vague si elle part APRÈS le
+// retour possible de la première de la vague en cours (départ + `L`, le délai de réponse du serveur) : elle a pu attendre une
+// réponse. Avec un serveur lent (`BANC_LATENCE_BASE`) et le processeur libre, le nombre de vagues est la longueur de la chaîne
+// de lectures en série jusqu'à l'écran prêt (plus les reprises dues au calcul, comptées pareil — c'est ce que voit le vendeur).
+function vagues(lect, L) {
+  const l = [...lect].sort((a, b) => a.d - b.d); const v = [];
+  for (const r of l) { const c = v[v.length - 1]; if (c && r.d < c.d + L) c.n++; else v.push({ d: r.d, n: 1, u: r.u }); }
+  return { n: v.length, liste: v };
+}
 (async () => {
   for (const d of [DIST_A, DIST_B]) if (!d || !fs.existsSync(path.join(d, 'index.html'))) { console.log('KO  il faut deux builds : node scripts/bancs/ouverture.cjs <dist-A> <dist-B> (' + d + ')'); process.exit(1); }
   const vA = (fs.readFileSync(path.join(DIST_A, 'index.html'), 'utf8').match(/\/assets\/index-[\w-]+\.js/) || [])[0];
@@ -544,13 +559,27 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
     await cdp.send('Network.enable');
     if (process.env.LOG_BASE) { const urls = {}; cdp.on('Network.requestWillBeSent', (e) => { urls[e.requestId] = e.request.url; }); cdp.on('Network.loadingFailed', (e) => { if (/label/.test(urls[e.requestId] || '')) console.log('ECHEC', e.errorText, e.blockedReason || '', e.corsErrorStatus ? JSON.stringify(e.corsErrorStatus) : '', (urls[e.requestId] || '').slice(60, 160)); }); cdp.on('Network.responseReceived', (e) => { if (/label/.test(e.response.url)) console.log('REP', e.response.status, e.response.url.slice(60, 140)); }); }
     if (!process.env.SANS_FREIN_11) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 });
+    // (20 déc., ventes-3s) LE JOURNAL RÉSEAU de la base, vu par CDP (la file `resource` de la page est pleine des morceaux JS :
+    // ses 250 places ne voient plus les lectures). Chaque GET /rest/v1/ : départ et fin (s, horloge CDP), adresse.
+    const jr = { req: new Map(), nav: null };
+    cdp.on('Network.requestWillBeSent', (e) => { if (e.type === 'Document' || (e.request && /\/\?tab=/.test(e.request.url) && e.request.method === 'GET' && !/rest\/v1/.test(e.request.url))) { if (e.type === 'Document') jr.nav = e.timestamp; } if (e.request && /\/rest\/v1\//.test(e.request.url) && e.request.method === 'GET') jr.req.set(e.requestId, { d: e.timestamp, f: null, u: decodeURIComponent(e.request.url.split('/rest/v1/')[1] || '') }); });
+    cdp.on('Network.loadingFinished', (e) => { const r = jr.req.get(e.requestId); if (r) r.f = e.timestamp; });
+    cdp.on('Network.loadingFailed', (e) => { const r = jr.req.get(e.requestId); if (r) { r.f = e.timestamp; r.ko = 1; } });
     await pg.addInitScript(() => { window.__lec = []; const t0 = performance.now(); window.__vrmSuiviLectures = (n, v) => { window.__lec.push(Math.round(performance.now() - t0) + ' ' + (v ? '+' : '-') + n); }; });
     // DEBUG seulement : l'observateur du document entier (une mesure de mise en page à chaque mutation) fausse la vitesse.
     if (DEBUG) await pg.addInitScript((e) => { window.__jm = []; const t0 = performance.now(); let prec = ''; const voir = () => { const a = document.querySelector(`[data-attente-ecran="${e}"]`); let briques = ''; try { const H = innerHeight; const v = a ? [...a.querySelectorAll('.n-os, .vrm-sq-barre')].filter((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.top < H && r.bottom > 0; }) : []; briques = v.slice(0, 4).map((b) => { let p = b; for (let i = 0; i < 4 && p && !(p.getAttribute && [...p.attributes].some((x) => x.name.startsWith('data-'))); i++) p = p.parentElement; return (p ? [...p.attributes].filter((x) => x.name.startsWith('data-')).map((x) => x.name).slice(0, 2).join(',') : '?'); }).join(' ; '); } catch (_) {} const x = (a ? a.getAttribute('data-attente') + ' ' + (a.getAttribute('data-attente-manque') || '') : '-') + ' | ' + (document.documentElement.getAttribute('data-vrm-preparations') || '') + (briques ? ' | briques: ' + briques : ''); if (x !== prec) { prec = x; window.__jm.push(Math.round(performance.now() - t0) + ' ' + x); } }; new MutationObserver(voir).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-attente', 'data-attente-manque', 'data-vrm-preparations'] }); setInterval(voir, 500); }, process.env.BANC_ECRAN || 'ventes');
+    // BRIQUES_11=1 (20 déc., diagnostic) : toutes les 100 ms, les os d'attente visibles dans le premier écran de l'écran vrai
+    // (caché ou montré), nommés par leurs ancêtres à classe — ce qui retient « prêt » derrière la copie.
+    if (process.env.BRIQUES_11) await pg.addInitScript((e) => { window.__br = []; let prec = ''; setInterval(() => { try { const a = document.querySelector(`[data-attente-ecran="${e}"]`); if (!a) return; const H = innerHeight; const nom = (b) => { const t = []; let p = b; for (let i = 0; i < 6 && p && p !== a; i++, p = p.parentElement) { const c = (p.getAttribute('class') || '').split(' ')[0]; const d = [...p.attributes].filter((x) => x.name.startsWith('data-') && !/^data-(vu|n-taille)/.test(x.name)).map((x) => x.name.slice(5)).slice(0, 2).join('+'); if (c || d) t.push(c + (d ? '[' + d + ']' : '')); } return t.slice(0, 4).join('<'); }; const v = [...a.querySelectorAll('.n-os, .vrm-sq-barre')].filter((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.top < H && r.bottom > 0; }).map(nom); const x = a.getAttribute('data-attente') + ' ' + [...new Set(v)].join(' | '); if (x !== prec) { prec = x; window.__br.push(Math.round(performance.now()) + ' ' + x); } } catch (_) {} }, 100); }, process.env.BANC_ECRAN || 'ventes');
     await pg.addInitScript(() => { window.__lt = 0; window.__ltN = 0; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { window.__lt += e.duration; window.__ltN++; } }).observe({ type: 'longtask', buffered: true }); } catch (_) {} });
     const mesurer = async (quoi) => {
       site.octetsBase = 0; site.lecturesBase = 0; site.parLecture = [];
-      const t0 = Date.now();
+      const t0 = Date.now(); jr.req.clear(); jr.nav = null;
+      // (20 déc., ventes-3s) Le travail du processeur jusqu'à « prêt » (CDP Performance : style, mise en page, scripts), en
+      // différence d'avant la navigation — moins sensible à la charge de la machine qu'une durée murale.
+      const metr = async () => { try { const { metrics } = await cdp.send('Performance.getMetrics'); return Object.fromEntries(metrics.map((x) => [x.name, x.value])); } catch (_) { return {}; } };
+      try { await cdp.send('Performance.enable'); } catch (_) {}
+      const m0 = await metr();
       // PROFIL=<fichier> : profil processeur (CDP) de la 2e ouverture à chaud, jusqu'à l'écran prêt — diagnostic seulement.
       const profil = process.env.PROFIL && quoi === (process.env.PROFIL_QUOI || 'cache chaud (2e)');   // PROFIL_QUOI='à froid' : l'ouverture à froid
       // TRACE=<fichier> : la trace de Chrome (style, mise en page, scripts) de la 2e ouverture à chaud — diagnostic seulement.
@@ -568,6 +597,7 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
       if (process.env.RENDUS_11) console.log('   rendus : ' + JSON.stringify(await pg.evaluate(() => window.__vrmRendus || null).catch(() => null)));
       // JS_11=1 : chaque fichier JS reçu avant l'écran prêt (Ko compressés, fin en ms) — diagnostic seulement.
       if (process.env.JS_11) console.log('   JS : ' + (await pg.evaluate((tp) => performance.getEntriesByType('resource').filter((r) => /\.js(\?|$)/.test(r.name) && (tp == null || r.responseEnd <= tp)).sort((a, b) => b.transferSize - a.transferSize).map((r) => r.name.split('/').pop() + ' ' + Math.round(r.transferSize / 1024) + ' Ko @' + Math.round(r.responseEnd)).join(' · '), pret).catch(() => '')));
+      if (process.env.BRIQUES_11) console.log('   os visibles : ' + (await pg.evaluate(() => window.__br || []).catch(() => [])).join('\n     '));
       if (DEBUG) console.log('   attente : ' + (await pg.evaluate(() => window.__jm || []).catch(() => [])).join('\n     '));
       if (DEBUG) console.log('   essai étiquettes : ' + JSON.stringify(await pg.evaluate(async () => { try { const r = await fetch('https://lgonxzrzjcqthjtbdpzo.supabase.co/rest/v1/app_data?id=like.harvest_3150000000_label_%25&select=id,tx:meta-%3E%3Etx&order=id.asc', { headers: { Range: '0-999', 'Range-Unit': 'items', apikey: 'x' } }); const t = await r.text(); return { s: r.status, cr: r.headers.get('content-range'), n: t.length, debut: t.slice(0, 120) }; } catch (e) { return { err: String(e) }; } }).catch((e) => String(e))));
       // TEXTE_11=<fichier> : le texte de l'écran PRÊT (2e ouverture à chaud), pour comparer deux builds (« les chiffres ne
@@ -577,7 +607,19 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
       if (process.env.TEXTE_11 && quoi === 'cache chaud (2e)') fs.writeFileSync(process.env.TEXTE_11, await pg.evaluate((e) => { const a = document.querySelector(`[data-attente-ecran="${e}"]`); return a ? a.innerText : ''; }, ecran).catch(() => ''));
       if (DEBUG) console.log('   DOM : ' + JSON.stringify(await pg.evaluate(() => { const n = document.querySelectorAll('*').length; const main = document.querySelector('.vrm-main'); const ventes = document.querySelectorAll('[data-attente-ecran] .n-rangee, [data-attente-ecran] [data-vente], [data-attente-ecran] li').length; const copies = document.querySelectorAll('[data-copie-ecran] *').length; const caches = [...document.querySelectorAll('.vrm-attente-cache *')].length; return { n, main: main ? main.querySelectorAll('*').length : null, lignes: ventes, copie: copies, cache: caches }; }).catch((e) => String(e))));
       if (DEBUG) console.log('   lectures : ' + (await pg.evaluate(() => window.__lec || []).catch(() => [])).join(' · '));
+      // (19 déc., ventes-rapide) RESEAU_11=1 : chaque lecture de la base reçue avant l'écran prêt (départ → fin, ms depuis la
+      // navigation) — pour voir les cascades (une lecture qui attend la réponse d'une autre). Diagnostic seulement.
+      if (process.env.RESEAU_11) console.log('   réseau : ' + (await pg.evaluate((tp) => performance.getEntriesByType('resource').filter((r) => /\/rest\/v1\//.test(r.name) && (tp == null || r.responseEnd <= tp)).sort((a, b) => a.startTime - b.startTime).map((r) => Math.round(r.startTime) + '→' + Math.round(r.responseEnd) + ' ' + decodeURIComponent(r.name.split('/rest/v1/')[1] || '').slice(0, 110)).join('\n     '), pret).catch(() => '')));
       if (DEBUG) console.log('   plus lourdes : ' + (site.parLecture || []).sort((a, b) => b[0] - a[0]).slice(0, 12).map(([n, u]) => Math.round(n / 1024) + ' Ko ' + u).join('\n     '));
+      // (20 déc., ventes-3s) Les lectures de la base parties avant l'écran prêt (CDP) : nombre, et RESEAU_CDP=1 les imprime.
+      const m1 = await metr(); const dm = (k) => (m1[k] != null && m0[k] != null ? m1[k] - m0[k] : null);
+      const ms = (k) => (dm(k) == null ? '—' : Math.round(dm(k) * 1000) + ' ms');
+      console.log(`   11 ${quoi} : processeur — style ${ms('RecalcStyleDuration')} en ${dm('RecalcStyleCount')} passes · mise en page ${ms('LayoutDuration')} en ${dm('LayoutCount')} · scripts ${ms('ScriptDuration')} · tâches ${ms('TaskDuration')}`);
+      const lectCdp = [...jr.req.values()].filter((r) => jr.nav != null && r.f != null).map((r) => ({ d: Math.round((r.d - jr.nav) * 1000), f: Math.round((r.f - jr.nav) * 1000), u: r.u, ko: r.ko })).filter((r) => pret == null || r.f <= pret).sort((a, b) => a.d - b.d);
+      console.log(`   11 ${quoi} : ${lectCdp.length} lectures de la base finies avant « prêt » (CDP), la dernière à ${lectCdp.length ? Math.max(...lectCdp.map((r) => r.f)) : '—'} ms`);
+      const vg = vagues(lectCdp, site.latenceBase || 150);
+      console.log(`   11 ${quoi} : ${vg.n} vagues de lectures (une vague = des lectures parties avant le retour de la première)`);
+      if (process.env.RESEAU_CDP) console.log('   base (CDP) :\n     ' + lectCdp.map((r) => r.d + '→' + r.f + (r.ko ? ' KO ' : ' ') + r.u.slice(0, 150)).join('\n     '));
       dit(pret != null, `11 ${quoi} : ${ecran} prêt en ${pret} ms (premier rendu ${m.fcp} ms, JS ${m.jsKo} Ko)`);
       // (5 déc.) SEUILS_11="copie=1000,chaud=3000,froid=3000" : les cibles de vitesse (CI « Vitesse d'ouverture »). Sans la
       // variable, le scénario mesure et dit (aucun seuil). `copie` = la copie datée à l'écran (chaud), `chaud`/`froid` = l'écran
@@ -593,6 +635,64 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
     await mesurer('cache chaud');
     await mesurer('cache chaud (2e)');
     await ctx.close();
+  });
+
+  // ── 13. (20 déc., ventes-3s) LES VAGUES DE LECTURES DE VENTES. Processeur libre, réseau local, la base répond en
+  //    `L` ms (1 000 par défaut, `BANC_LATENCE_BASE` ; assez long pour que le calcul entre deux lectures ne compte guère comme
+  //    une attente, assez court pour qu'aucun plafond d'attente de l'app ne tombe — à 2 s, Ventes s'ouvrait au plafond) : une lecture qui attend la réponse d'une autre part au moins `L` plus tard. Ventes ouverte à chaud (service
+  //    worker rangé), les lectures de la base parties jusqu'à l'écran prêt sont groupées en vagues (`vagues`) : V1 au plus
+  //    `VAGUES_13` vagues (6 par défaut ; mesuré le 20 déc. : 4, et 6 sur une machine chargée) — des lectures remises en
+  //    SÉRIE (une qui attend la précédente) ajoutent une vague chacune. V2 l'écran prêt en moins de `VAGUES_13` × L + 2 s.
+  //    `BANC_MUTANT=serie` : la page n'envoie plus qu'une lecture de la base à la fois (la série, exagérée) ⇒ V1 rouge.
+  if (veut(13)) await essaie('13 vagues de lectures', async () => {
+    site.dist = DIST_A;
+    const L = Number(process.env.BANC_LATENCE_BASE) || 1000, seuil = Number(process.env.VAGUES_13) || 6;
+    const garde = site.latenceBase; site.latenceBase = L;
+    try {
+      const ctx = await contexte({ sombre: true });
+      const { pg } = await nouvellePage(ctx, { cpu: 0, mesure: true });
+      if (process.env.BANC_MUTANT === 'serie') await pg.addInitScript(() => { const f0 = window.fetch.bind(window); let file = Promise.resolve();
+        window.fetch = (input, init) => { const u = typeof input === 'string' ? input : (input && input.url) || ''; if (!/\/rest\/v1\//.test(u) || (init && init.method && init.method !== 'GET')) return f0(input, init);
+          const p = file.then(() => f0(input, init)); file = p.then((r) => r.clone().arrayBuffer().catch(() => null), () => null); return p; }; });
+      const cdp = await ctx.newCDPSession(pg);
+      await cdp.send('Network.enable');
+      // Seules les lectures du NOUVEAU document comptent (même `loaderId` que sa navigation) : celles de la page quittée, encore en
+      // vol, n'en font pas partie.
+      const req = new Map(); let navT = null, doc = null;
+      cdp.on('Network.requestWillBeSent', (e) => { if (e.type === 'Document') { navT = e.timestamp; doc = e.loaderId; for (const [k, r] of req) if (r.l !== doc) req.delete(k); } if (e.request && /\/rest\/v1\//.test(e.request.url) && e.request.method === 'GET') req.set(e.requestId, { d: e.timestamp, f: null, l: e.loaderId, u: decodeURIComponent(e.request.url.split('/rest/v1/')[1] || '') }); });
+      cdp.on('Network.loadingFinished', (e) => { const r = req.get(e.requestId); if (r) r.f = e.timestamp; });
+      cdp.on('Network.loadingFailed', (e) => { const r = req.get(e.requestId); if (r) r.f = e.timestamp; });
+      const url = `http://localhost:${PORT}/?tab=ventes`;
+      const ouvrir = async () => {
+        req.clear(); navT = null;
+        await pg.goto(url, { waitUntil: 'commit' }).catch(() => {});
+        let pret = null, etat = null;
+        for (let i = 0; i < 300 && pret == null; i++) { await attendre(100); const x = await pg.evaluate(() => { const a = document.querySelector('[data-attente-ecran="ventes"][data-attente="pret"], [data-attente-ecran="ventes"][data-attente="plafond"]'); const d = document.getElementById('vrm-demarrage'); return a && (!d || d.hasAttribute('data-sortie')) ? [Math.round(performance.now()), a.getAttribute('data-attente')] : null; }).catch(() => null); if (x) [pret, etat] = x; }
+        const l = [...req.values()].filter((r) => navT != null && r.f != null && r.l === doc).map((r) => ({ d: Math.round((r.d - navT) * 1000), f: Math.round((r.f - navT) * 1000), u: r.u })).filter((r) => pret == null || r.f <= pret);
+        return { pret, etat, l, v: vagues(l, L) };
+      };
+      await ouvrir();                       // à froid : le service worker se pose
+      await coquilleRangee(pg); await attendre(8000);
+      await ouvrir();                       // à chaud, une première fois (la copie d'écran se range)
+      const o = await ouvrir();             // la mesure
+      if (DEBUG) console.log('   schema_cloisonne=' + await pg.evaluate(() => localStorage.getItem('schema_cloisonne')).catch((e) => String(e)));
+      console.log(`   13 à chaud : ${o.l.length} lectures en ${o.v.n} vagues (L = ${L} ms), ${o.etat} en ${o.pret} ms`);
+      if (DEBUG || process.env.RESEAU_CDP) console.log('   vagues : ' + o.v.liste.map((x) => x.d + ' ms ×' + x.n + ' (' + x.u.slice(0, 60) + ')').join('\n     '));
+      if (process.env.RESEAU_CDP) console.log('   lectures : ' + [...o.l].sort((a, b) => a.d - b.d).map((r) => r.d + '→' + r.f + ' ' + r.u.slice(0, 140)).join('\n     '));
+      dit(o.etat === 'pret' && o.v.n <= seuil, `13 V1 les lectures de Ventes partent en au plus ${seuil} vagues jusqu'à l'écran prêt (${o.v.n} vagues, ${o.l.length} lectures, ${o.etat})`);
+      await shot(pg, '13-ventes-390-sombre');
+      dit(o.etat === 'pret' && o.pret <= seuil * L + 2000, `13 V2 Ventes prête (pas au plafond) en moins de ${seuil} allers-retours + 2 s (${o.etat} en ${o.pret} ms)`);
+      await ctx.close();
+      // La même ouverture à l'ordinateur (1512) : une capture à regarder (rien n'y est jugé), la base à sa vitesse ordinaire.
+      site.latenceBase = garde;
+      const ctxO = await nav.newContext({ viewport: { width: 1512, height: 945 }, colorScheme: 'light' });
+      await ctxO.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1'); } catch (_) {} });
+      const pO = await ctxO.newPage();
+      await pO.goto(url, { waitUntil: 'commit' }).catch(() => {});
+      await pO.waitForSelector('[data-attente-ecran="ventes"][data-attente="pret"]', { timeout: 60000 }).catch(() => {});
+      await attendre(2500); await shot(pO, '13-ventes-1512');
+      await ctxO.close();
+    } finally { site.latenceBase = garde; }
   });
 
   // ── 12. (5 déc., numeros-ordre-lectures) LES N° SOUS RÉSEAU LENT : la base dans la forme que l'app lit (fiches à `numero`,

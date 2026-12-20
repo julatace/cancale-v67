@@ -58,4 +58,16 @@ export default {
   "gc.retirer": "Quitar",
   "gc.retirerQ": "¿Quitar a {nom} de «{groupe}»?",
   "gc.retireFait": "{nom} ya no está en el grupo.",
+  // (19 déc., communaute-separee) Deux portées : « Revendeurs » (toute l’app) et « Mes groupes » ; un groupe dit « Ce groupe ».
+  "cs.titre.revendeurs": "Revendedores VRM",
+  "cs.titre.groupes": "Mis grupos",
+  "cs.o.revendeurs": "Revendedores",
+  "cs.o.groupes": "Mis grupos",
+  "cs.ceGroupe": "Este grupo",
+  "cs.groupesCode": "Grupos con código",
+  "cs.kpi.membres": "Miembros",
+  "cs.kpi.villes": "Ciudades",
+  "cs.code": "Código",
+  "cs.membres": "Miembros",
+  "cs.aTraiter": "Por aceptar",
 };

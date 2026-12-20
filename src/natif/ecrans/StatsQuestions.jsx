@@ -22,6 +22,7 @@ import { Pourquoi, Feuille } from '../index.js';
 import { GrandChiffre, Lab, useToucheGraphe } from '../v4.jsx';
 import { ListeGroupee, LigneListe } from '../v3.jsx';
 import { LogoSite } from '../LogoSite.jsx';
+import { eurSiteConnu } from '../../statsPanorama.js';   // (19 déc., clic-partout) un site sans argent lu : « — », jamais 0,00 €
 import '../v4-argent.css';   // (18 déc.) les cartes-questions : un bloc en fin de v4-argent.css
 
 export const PERIODES_STQ = ['semaine', 'mois', 'annee'];
@@ -168,7 +169,7 @@ export function StatsQuestions({ S }) {
 
   const lignesFeuille = feuille === 'comptes' ? coListe.map((c) => ({ cle: c.k, titre: c.nom, sous: [c.site, eur(c.eur)].filter(Boolean).join(' · '), valeur: tr('stq.ventes', { n: c.n }), n: c.n }))
     : feuille === 'rapides' ? (s.rapidesTout || rListe).map((g) => ({ cle: g.k, titre: majuscules(g.titre || g.k), sous: tr('stq.datees', { k: g.nDelai, n: g.nDelai }), valeur: joursTxt(g.mediane), n: g.nDelai }))
-      : feuille === 'sites' ? siListe.map((x) => ({ cle: x.k, titre: x.k, sous: x.part != null ? nombre(x.part, { maximumFractionDigits: 1 }) + ' %' : '', valeur: x.eur == null ? '—' : eur(x.eur), n: x.n || 0 }))
+      : feuille === 'sites' ? siListe.map((x) => ({ cle: x.k, titre: x.k, sous: x.part != null ? nombre(x.part, { maximumFractionDigits: 1 }) + ' %' : '', valeur: eurSiteConnu(x) == null ? '—' : eur(x.eur), n: x.n || 0 }))
         : [];
 
   return (
@@ -206,8 +207,8 @@ export function StatsQuestions({ S }) {
         <Question k="sites" question={tr('stq.q.sites')} reponse={siListe.length ? siListe[0].k : null}
           sous={siListe.length && siListe[0].part != null ? tr('stq.part', { p: nombre(siListe[0].part, { maximumFractionDigits: 0 }) }) : ''}
           etat={Si === undefined ? 'lecture' : Si === null ? 'passu' : Si.partiel ? 'partiel' : 'lu'} onClick={siListe.length ? () => setFeuille('sites') : null}>
-          {siListe.slice(0, 5).map((x, i) => <Rang key={x.k} k={x.k} nom={x.k} logo={LOGO[x.k] || null} valeur={x.eur == null ? '—' : eur(x.eur)} part={((x.eur || 0) / siMax) * 100} on={i === 0}
-            attrs={{ 'data-stq-rang-v': x.eur == null ? '' : cents(x.eur), 'data-stq-rang-n': x.n == null ? '' : String(x.n) }}/>)}
+          {siListe.slice(0, 5).map((x, i) => <Rang key={x.k} k={x.k} nom={x.k} logo={LOGO[x.k] || null} valeur={eurSiteConnu(x) == null ? '—' : eur(x.eur)} part={((eurSiteConnu(x) || 0) / siMax) * 100} on={i === 0}
+            attrs={{ 'data-stq-rang-v': eurSiteConnu(x) == null ? '' : cents(x.eur), 'data-stq-rang-n': x.n == null ? '' : String(x.n) }}/>)}
         </Question>
       ) : null}
 
@@ -222,6 +223,7 @@ export function StatsQuestions({ S }) {
 
       <Lab>{tr('stq.plusLoin')}</Lab>
       <ListeGroupee className="n-v4a-liste n-v4a-seul" attrs={{ 'data-sv-v4-pages': '' }}>
+        {s.mesChiffres ? <LigneListe titre={tr('svd.entree')} sous={tr('svd.entreeSous')} fin="chevron" onClick={s.mesChiffres} attrs={{ 'data-sv-v4-page': 'mes-chiffres', 'data-svd-entree': '' }}/> : null}
         {s.prix ? <LigneListe titre={tr('v4a.st.prix')} fin="chevron" onClick={s.prix} attrs={{ 'data-sv-v4-page': 'prix' }}/> : null}
         <LigneListe titre={tr('stats.boostRentable')} fin="chevron" onClick={s.boost || null} attrs={{ 'data-sv-v4-page': 'boost' }}/>
         {s.semaine ? <LigneListe titre={tr('v4a.st.semaine')} fin="chevron" onClick={s.semaine} attrs={{ 'data-sv-v4-page': 'semaine', 'data-ouvre-ma-semaine': '' }}/> : null}

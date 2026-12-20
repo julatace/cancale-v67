@@ -138,6 +138,7 @@ export default {
   "rt.cap.vcrepondre": "rispondere su Vestiaire da VRM",
   "rt.cap.relaisdest": "leggere il punto di ritiro dove arrivano i tuoi acquisti (quando Vinted lo indica)",
   "rt.cap.relaisprevu": "sapere a quale punto di ritiro arrivano i tuoi acquisti in viaggio",
+  "rt.cap.achatsdest": "leggere il punto di arrivo con il numero di tracciamento",
   "rt.cap.commandesnouvelle": "rileggere vendite e acquisti dalla nuova lista di Vinted",
   "rt.cap.commandesboite": "rileggere vendite e acquisti dalla tua casella Vinted",
   "rt.sync.nom": "Sincronizzazione",

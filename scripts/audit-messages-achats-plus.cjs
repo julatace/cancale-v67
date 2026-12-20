@@ -167,7 +167,11 @@ const MESSAGES = [
     //    `ECRITURES_MODIF`) passent par LA file des gestes (`auPassageFile`) — retirées du compte SEULEMENT si leur
     //    `requeteVinted` est bien dans la file (sinon elles comptent : rouge).
     const dansFile = (s, nom) => { const i = s.indexOf('async function ' + nom + '('); if (i < 0) return false; const k = s.indexOf('\nasync function ', i + 10); return /return auPassageFile\(\{[^]*?\}, \(\) => requeteVinted\(/.test(s.slice(i, k < 0 ? s.length : k)); };
-    const sansGestes = (s) => { const t = ote(ote(s, 'interfaceVinted'), 'vintedPageFavori'); return dansFile(t, 'vintedPageModif') ? ote(t, 'vintedPageModif') : t; };
+    // 5.707 (`dressingbout`) : la série faite dans la page (`serieDansLaPage`) REMPLACE l'appel de la moisson — retirée du compte
+    //    SEULEMENT si la moisson passe par elle (sinon elle compte : rouge) ; aucune requête de plus, la parité Orion = Chrome
+    //    (mêmes requêtes) est jugée par audit-extension-navigateurs.
+    const parSerie = (s) => /async function pageActiveFetch\(\)[^]*?const rep = await serieDansLaPage\(tab\.id, domain,/.test(s);
+    const sansGestes = (s) => { let t = ote(ote(s, 'interfaceVinted'), 'vintedPageFavori'); t = dansFile(t, 'vintedPageModif') ? ote(t, 'vintedPageModif') : t; return parSerie(t) ? ote(t, 'serieDansLaPage') : t; };
     if (base != null) dit(compter(sansGestes(bg)) <= compter(sansGestes(base)), `111 · appels de requeteVinted dans background.js : ${compter(sansGestes(bg))} hors file des gestes (origin/main : ${compter(sansGestes(base))}) — aucun ajouté`);
     // Le chemin de l'encart, EXÉCUTÉ dans le vrai fond (`_fond-vm.cjs`) : la page d'une
     // annonce d'un AUTRE vendeur, sa liste de recherche et ses achats dans la base VRM.

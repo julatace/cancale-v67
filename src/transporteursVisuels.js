@@ -155,7 +155,9 @@ export function cleTransporteur(raw) {
   // Relay). Le logo montré est celui du bordereau : Mondial Relay. Une clé `inpost` rangée avant est relue ici.
   if (/mondial|inpost/.test(s)) return 'mondialrelay';
   if (/shop ?2 ?shop/.test(s)) return 'shop2shop';
-  if (/chrono|pickup/.test(s)) return 'chronopost';
+  // (19 déc., transporteur-juste) « Pickup » seul ne nomme Chronopost qu'en DERNIER (plus bas) : « DPD Pickup » est DPD,
+  // « UPS Access Point / Pickup » est UPS — avant, `chrono|pickup` les rangeait sous Chronopost.
+  if (/chrono/.test(s)) return 'chronopost';
   if (/relais ?colis/.test(s)) return 'relaiscolis';
   if (/colis ?prive/.test(s)) return 'colisprive';
   if (/coliss|la ?poste|laposte/.test(s)) return 'colissimo';
@@ -164,10 +166,14 @@ export function cleTransporteur(raw) {
   if (/inpost/.test(s)) return 'mondialrelay';
   if (/\bdpd\b/.test(s)) return 'dpd';
   if (/\bups\b/.test(s)) return 'ups';
+  // (19 déc.) DHL Express, DHL eCommerce, DHL Parcel : la clé `dhl` (« MyDHL », « DHLExpress », « dhl_express » compris) —
+  // testé AVANT GLS : l'étiquette DHL imprime « GLS certified label » (le gabarit de DHL), jamais le transporteur GLS.
+  if (/(?:\b|my)dhl/.test(s)) return 'dhl';
   if (/\bgls\b/.test(s)) return 'gls';
-  if (/\bdhl\b/.test(s)) return 'dhl';
   if (/fedex/.test(s)) return 'fedex';
   if (/amazon/.test(s)) return 'amazon';
+  // « Pickup » (le réseau de points de Chronopost) quand rien d'autre n'est nommé.
+  if (/pickup/.test(s)) return 'chronopost';
   // (1er déc., achats-suivi-complet) Les codes de trajet Vinted d'un achat venu d'ailleurs (mesurés : « BRT-SHOP-IT », « SEUR-SHOP-ES »).
   if (/^brt\b/.test(s)) return 'brt';
   if (/^seur\b/.test(s)) return 'seur';
