@@ -28,14 +28,16 @@ export const DETOURAGE_POUR_TOUS = false;
 // En cours » de la FAQ était devenue fausse : `true`.
 export const VESTIAIRE_BRANCHE = true;
 
-// ⚠️⚠️ 19 déc. 2026 (Julien : « on peut faire 20, et 25 ») LES DEUX OFFRES : Solo 20,00 € / mois = UNE plateforme au
-// choix, tous ses comptes (+ comptes d'achat illimités) ; Pro 25,00 € / mois = toutes les plateformes. Les mêmes montants
-// que les CGV (public/legal/cgv.html) et que le serveur (api/_lib/plan-offres.js `PRIX_SOLO_CENTIMES`/`PRIX_PRO_CENTIMES`,
-// api/compte.js `PRIX_CGV`/`PRIX_PRO_CGV`) — scripts/audit-offres-20-25.cjs les compare. (Avant : 16,99 € et 19,99 €.)
-export const PRIX_MOIS = '20,00';
-export const PRIX_PRO_MOIS = '25,00';
-// `true` : Pro se paie comme Solo — son prix se cherche par la clé `vrm_pro_mensuel` (STRIPE_PRIX_PRO facultatif depuis
-// le 19 déc.) ; tant que Stripe ne dit pas 25,00 € par mois, le paiement reste fermé pour LES DEUX de la même façon
+// ⚠️⚠️ 20 déc. 2026 (Julien : « 10 € juste l'extension ; 15 € une plateforme au choix, tout, illimité, compta comprise ;
+// 20 € toutes les plateformes ») LES TROIS OFFRES : Extension 10,00 € / mois ; Une plateforme (`solo`) 15,00 € / mois ;
+// Toutes les plateformes (`pro`) 20,00 € / mois. Les mêmes montants que les CGV (public/legal/cgv.html) et que le serveur
+// (api/_lib/plan-offres.js `PRIX_*_CENTIMES`, api/compte.js `PRIX_CGV`/`PRIX_PRO_CGV`/`PRIX_EXTENSION_CGV`) —
+// scripts/audit-plans-solo-pro.cjs les compare. (Avant : 20 € / 25 € le 19 déc., 16,99 € / 19,99 € le 10 nov.)
+export const PRIX_EXTENSION_MOIS = '10,00';
+export const PRIX_MOIS = '15,00';
+export const PRIX_PRO_MOIS = '20,00';
+// `true` : Pro se paie comme Solo — son prix se cherche par la clé `vrm_toutes_mensuel` (STRIPE_PRIX_PRO facultatif) ;
+// tant que Stripe ne dit pas 20,00 € par mois, le paiement reste fermé pour LES DEUX de la même façon
 // (aucune offre n'est « bientôt » sur la page).
 export const PRO_OUVERT = true;
 
