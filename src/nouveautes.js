@@ -207,7 +207,7 @@ export const NOUVEAUTES = Object.freeze([
   // (16 déc., messages-restes) repris de #2031 : la raison sur la carte d'offre, « Toutes · Non lues » partout.
   { id: 'messages-offre-raison', date: '2026-12-16', titre: 'L’offre dit pourquoi elle est grisée', phrase: 'Une ligne sur la carte ; filtres « Toutes · Non lues ».', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
-  // (16 déc., sante-accueil) docs/passation/2026-12-16-sante-accueil.md : compte restreint ou suspendu dit sur l'Accueil du panneau et par le robot (ext. 5.707.0).
+  // (16 déc., sante-accueil) docs/passation/2026-12-16-sante-accueil.md : compte restreint ou suspendu dit sur l'Accueil du panneau et par le robot (ext. 5.726.0).
   { id: 'sante-accueil', date: '2026-12-16', titre: 'Compte restreint : dit sur l’Accueil', phrase: 'Jusqu’à quand, et ce que VRM fait pendant.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'robot-infos', date: '2026-12-16', titre: 'Le robot dit ce qu’il fait maintenant', phrase: 'Touche-le : pause et heure, file, ce qu’il a fait.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (16 déc., fiche-sites) docs/passation/2026-12-16-fiche-sites.md : catégories et champs de chaque site se choisissent dans la fiche.

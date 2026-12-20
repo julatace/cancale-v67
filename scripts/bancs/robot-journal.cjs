@@ -22,7 +22,7 @@
 //   R8  la langue de la page (anglais) ⇒ la fiche en anglais ;
 //   R10 (5.684) une visite d'Orion entière dite : envois acceptés (nombre), « rien de neuf », envoi raté (raison + geste),
 //       « Relu sur Vinted · Ventes : 3 » ; jamais « Rien envoyé » après des envois.
-//   R11 (5.707) compte restreint par Vinted ⇒ « Compte restreint par Vinted jusqu'au jj/mm/aaaa · rien d'automatique, répondre
+//   R11 (5.726) compte restreint par Vinted ⇒ « Compte restreint par Vinted jusqu'au jj/mm/aaaa · rien d'automatique, répondre
 //       reste possible » (la date de fin, jamais une heure).
 //  Images : --sortie=<dossier> (défaut scripts/bancs/captures/robot-journal) — 1512 clair, 390 Orion, 390 sombre.
 //  `BANC_EXT=<arbre>/vinted-sync-extension` : le code d'avant (rouge).
@@ -187,7 +187,7 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
         const e = await attendre(t.pg, (x) => x.journalEtat === 'passu', 4000);
         dit(!!e && e.journalEtat === 'passu', 'R5 journal illisible ⇒ « Journal : pas su » (jamais « Rien noté »)', e && e.journalEtat);
       } finally { await t.fermer(); } }
-    // ── R11 (5.707) compte RESTREINT par Vinted (la règle `santeCompte` du fond) ⇒ « Maintenant » dit la date de fin et ce que ça fait
+    // ── R11 (5.726) compte RESTREINT par Vinted (la règle `santeCompte` du fond) ⇒ « Maintenant » dit la date de fin et ce que ça fait
     { const m = await monde(); const fin = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
       m.f.ctx.santeComptes = async () => ({ ok: true, comptes: [{ uid: P.UID, nom: 'shop_sophie', h: 0, maxH: 50, j: 0, maxJ: 200, complet: true,
         sante: { etat: 'pause', raison: 'restreint', geste: 'restreint', date: fin } }] });

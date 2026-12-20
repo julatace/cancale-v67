@@ -1,4 +1,4 @@
-# 16 déc. 2026 · Compte restreint ou suspendu redit en clair (ext. 5.707.0)
+# 16 déc. 2026 · Compte restreint ou suspendu redit en clair (ext. 5.726.0)
 
 ## Le défaut (régression du 12 déc.)
 Le 12 déc., « l'Accueil simple » a retiré la page « Santé » du panneau (`MIGRE_ONGLET6 = { sante: 'accueil' }`) : la santé
@@ -22,4 +22,4 @@ répondre reste possible » n'étaient donc plus visibles nulle part. Le banc `c
   coherence, extension-zip, traduction, français différé, robot-journal, compte-restreint.
 
 ## Geste de Julien
-Installer l'extension 5.707.0 (remplacer le dossier, ⟳ dans chaque Chrome).
+Installer l'extension 5.726.0 (remplacer le dossier, ⟳ dans chaque Chrome).
