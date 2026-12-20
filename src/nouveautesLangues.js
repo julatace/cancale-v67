@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'arrivees-extension': {
+    en: ['What the extension filed, live', 'New items fly to their tab, highlighted inside.'],
+    es: ['Lo que la extensión guardó, en directo', 'Las novedades vuelan a su pestaña, resaltadas dentro.'],
+    it: ['Ciò che l’estensione ha archiviato, in diretta', 'Le novità volano alla loro scheda, evidenziate dentro.'],
+    de: ['Was die Erweiterung eingeordnet hat, live', 'Neuheiten fliegen zu ihrem Tab, dort hervorgehoben.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],

@@ -17,6 +17,7 @@ import ecran_reprise_rechargement from './es/repriseRechargement.js';   // (14 d
 import ecran_telephone_ordinateur from './es/telephoneOrdinateur.js';   // (15 déc.) l’aide « Téléphone ou ordinateur ? »
 import ecran_espace_carre from './es/espaceCarre.js';   // (17 déc., onglet-vinted-carre) l'espace d'un site en cases
 import ecran_mes_sites from './es/mesSites.js';   // (17 déc., brancher-sites) « Mes sites »
+import ecran_arrivees_20dec from './es/arrivees.js';   // (20 déc.) arrivées : le vol, le robot, « Nouveau » dans les onglets
 import ecran_mentor from './es/mentor.js';   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_pilotage from './es/pilotage.js';   // (18 déc.) « Pilotage » : la mesure d'usage (src/composants/PilotageUsage.jsx)
 import ecran_stock_a_ranger from './es/stockARanger.js';   // (19 déc.) « À ranger » : en ligne, masquées, fiches à poster
@@ -2961,6 +2962,7 @@ export default {
   ...ecran_vitesse_sites,
   ...ecran_compte_pro_siret,
   ...ecran_mentor,
+  ...ecran_arrivees_20dec,
   ...ecran_espace_carre,
   ...ecran_favoris_centre,
   ...ecran_ordreSites,

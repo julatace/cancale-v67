@@ -713,6 +713,9 @@ function EtatLecture(props) {
   return <EtatLectureMorceau {...props} tard={tard}/>;
 }
 const FeuilleArrivee = aLaDemandeDiscret(() => import('./capteNotif/FeuilleArrivee.jsx'));
+// (20 déc., arrivées — Julien : « je veux une animation des achats qui sont arrivés […] avec le petit commentaire du robot ») Le vol
+// d'arrivée, les nombres sur les onglets, « Nouveau » dans l'écran (src/arrivees/) : hors du démarrage.
+const ArriveesLazy = aLaDemandeDiscret(() => import('./arrivees/Arrivees.jsx'));
 // (9 déc., lot vestiaire-vente-parfaite) La feuille « Nouvelle vente » à l'ouverture (src/ecrans/VenteArrivee.jsx) : hors du démarrage.
 const VenteArriveeCoque = aLaDemandeDiscret(() => import('./ecrans/VenteArrivee.jsx'));
 // (8 déc., nouveautes-surbrillance ; 11 déc., reprise dans interface-oublies) La nouveauté touchée dans « Nouveau » : son
@@ -746,6 +749,19 @@ async function lireCopieArrivee(compte, ou) {
   if (MULTI_USER && (!AUTH.user || _confidentialiteUid !== AUTH.user.id)) return null;
   if (ou === 'inbox') { const h = await fetchHarvest(compte, 'inbox'); return h && Array.isArray(h.conversations) ? h.conversations : null; }
   if (ou === 'sold' || ou === 'purchased') { const p = await fetchHarvestOrders(compte, ou); return p && Array.isArray(p.my_orders) ? p.my_orders : null; }
+  return null;
+}
+// (20 déc., arrivées) La même chose SANS AUCUNE LECTURE : seulement ce que les écrans ont DÉJÀ lu (le cache des lignes, `_rowCache`),
+// commandes d'un compte ou son dressing ; rien en mémoire ⇒ `null` (la carte du vol garde son icône). Aucune requête ne part d'ici.
+async function lireCopieSansLecture(compte, ou) {
+  if (MULTI_USER && (!AUTH.user || _confidentialiteUid !== AUTH.user.id)) return null;
+  const c = String(compte || '');
+  if (!/^\d{1,20}$/.test(c)) return null;
+  try {
+    if (ou === 'sold' || ou === 'purchased') { if (!_rowCache.has(`o:${c}`)) return null; const p = await fetchHarvestOrders(c, ou, { ttl: 864e5 }); return p && Array.isArray(p.my_orders) ? p.my_orders : null; }
+    if (ou === 'listings') { const e = _rowCache.get(`h:${c}:listings`); if (!e) return null; const p = await e.promesse; return p && Array.isArray(p.items) ? p.items : null; }
+    if (ou === 'inbox') { const e = _rowCache.get(`h:${c}:inbox`); if (!e) return null; const p = await e.promesse; return p && Array.isArray(p.conversations) ? p.conversations : null; }
+  } catch (_) { return null; }
   return null;
 }
 const VentesTableau = aLaDemande(() => import('./natif/ecrans/VentesTableau.jsx'));
@@ -37432,6 +37448,7 @@ function AppCoeur() {
         {/* (21 nov., ux-reglages ; 8 déc. : des îles en haut, plus de feuille) « Nouveau » : une fois après une mise en ligne, jamais devant un parcours ni le premier jour. */}
         <IlesNouveauApp onNav={setTab} retenu={premierJour || pnOuvert || bienvenue || visite || configOuverte || parcoursOuvert || !!ficheNum}/>
         <SurbrillanceNouveaute tab={tab}/>
+        <ArriveesLazy tab={tab} lireCopie={lireCopieSansLecture} Icon={Icon} feuilleOuverte={uneFeuilleOuverte}/>
         <HoteFicheLigne rendre={rendreFichePaire} deps={{ fiches: load('vinted_annonce_numeros', {}) || {}, txnItem: numData ? (numData.txnItem === undefined ? null : numData.txnItem) : undefined }} onActive={setFicheLigneActive}/>
         {achatFiche && <GardeEcran nom="prixachat-fiche" feuille onFermer={()=>setAchatFiche(null)}><FeuillePrixAchat ventes={[achatFiche]} onEnregistrer={poserPrixAchatVente} onFermer={()=>setAchatFiche(null)} Feuille={SheetShellSurFiche} Bouton={Bouton}/></GardeEcran>}
         {prixFeuille && <GardeEcran nom="prixachat" feuille onFermer={()=>setPrixFeuille(null)}><PrixAchatCoque txs={prixFeuille} onPoser={poserPrixAchatVente} onFermer={()=>setPrixFeuille(null)}/></GardeEcran>}

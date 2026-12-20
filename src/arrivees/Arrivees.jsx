@@ -1,0 +1,283 @@
+// ── LES ARRIVÉES : LE VOL, LE MOT DU ROBOT, LES NOMBRES SUR LES ONGLETS, « NOUVEAU » DANS L'ÉCRAN (20 déc.) ─────────────────
+// Les règles : ./arrivees.js (pures). Monté une fois par la coque (App.jsx, à côté de `FeuilleArrivee`, qui lit le journal).
+//   1. AU RETOUR (ouverture de VRM, onglet revenu) : ce que l'extension a rangé depuis la dernière visite de CET appareil arrive
+//      en haut de l'écran — le robot dit « Pendant ton absence, j'ai rangé 6 nouveautés. », les cartes (photo, nature, titre ;
+//      6 au plus, « +N » ensuite) entrent l'une après l'autre, puis chacune VOLE vers son onglet (Achats, Annonces, Ventes…),
+//      où son nombre se pose. Environ 2,5 s ; rien ne se touche (`pointer-events: none`) : aucun geste n'est jamais bloqué.
+//      Ce n'est ni une feuille ni un dialogue : une couche `role="status"` qui s'efface seule (banc sans-feuille-seule).
+//   2. EN DIRECT (VRM ouvert pendant que l'extension capte) : le même vol, plus court, par lots — un au plus toutes les 4 s.
+//   3. DANS L'ONGLET : ses nouveautés (pas encore vues dans CET onglet) sont surlignées (anneau à l'accent, « Nouveau ») ; vues
+//      après 6 s sur l'onglet, ou quand on les a défilées : le surlignage s'efface, le nombre de l'onglet aussi.
+// Mouvement réduit (`prefers-reduced-motion`) ⇒ aucun vol : les nombres et le surlignage seuls. Réglage « Dire ce que l'extension
+// capte » coupé, saisie en cours, feuille ouverte, VRM caché ⇒ pas de vol (les nombres et le surlignage restent).
+// Photos et titres : ce que les écrans ont DÉJÀ lu (`lireCopie`, sans aucune lecture de plus), par identité (./details.js) ;
+// rien de su ⇒ la carte garde l'icône de sa nature (jamais un titre deviné).
+import React from 'react';
+import { tr } from '../i18n/index.js';
+import Robot from '../robot/Robot.jsx';
+import { detailsDepuis, detailDeCommande } from '../capteNotif/details.js';
+import { cleEntree } from '../capteNotif/arrivee.js';
+import { ICONE_SORTE } from '../capteNotif/CarteCapte.jsx';
+import { capteCoupe } from '../capteNotif/regle.js';
+import { EVT_ARRIVEES, prendreDernierLot, ongletDe, abonnerArrivees, comptesOnglets, enAttenteDe, marquerOngletVu, selecteursDe } from './arrivees.js';
+import './arrivees.css';
+
+export const CARTES_MAX = 6;
+const ECART_DIRECT_MS = 4000;    // en direct : un vol au plus toutes les 4 s
+const DETAILS_MAX_MS = 1500;     // ce qui n'est pas su à temps garde son icône
+const VU_MS = 6000;              // l'onglet ouvert 6 s : ses nouveautés sont vues
+const CHERCHE_MS = 12000;        // les écrans arrivent à la demande : on cherche leurs rangées 12 s
+const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
+const reduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const visible = (e) => { if (!e || !e.isConnected) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+function saisieActive() {
+  const a = document.activeElement; if (!a || a === document.body) return false;
+  if (a.isContentEditable) return true;
+  const t = String(a.tagName || '').toLowerCase();
+  return t === 'textarea' || t === 'select' || (t === 'input' && !/^(button|submit|reset|checkbox|radio|range|color|file|image|hidden)$/i.test(String(a.type || 'text')));
+}
+// L'onglet visible d'une nouveauté (la barre du bas, ou la colonne de l'ordinateur) ; aucun ⇒ la carte s'efface sur place.
+const cibleOnglet = (tab) => [...document.querySelectorAll(`[data-nav-entree="${tab}"]`)].find(visible) || null;
+
+// Photo, titre, prix de chaque nouveauté, par identité, dans ce que l'app a DÉJÀ lu (commandes, boîtes, dressings).
+export async function detailsCartes(entrees, lireCopie) {
+  if (typeof lireCopie !== 'function') return {};
+  const out = await detailsDepuis(entrees.filter((e) => e.s !== 'annonces'), lireCopie).catch(() => ({}));
+  const lus = new Map();
+  await Promise.all(entrees.filter((e) => e.s === 'annonces' && e.p === 'vinted' && /^\d{1,20}$/.test(String(e.c)) && /^\d{1,20}$/.test(String(e.id))).map(async (e) => {
+    if (!lus.has(e.c)) lus.set(e.c, Promise.resolve().then(() => lireCopie(e.c, 'listings')).catch(() => null));
+    const l = await lus.get(e.c);
+    if (!Array.isArray(l)) return;
+    const memes = l.filter((x) => x && String(x.id) === String(e.id));
+    if (memes.length !== 1) return;                     // aucune, ou deux sous la même identité : rien n'est affirmé
+    const d = detailDeCommande(memes[0]); if (d) out[cleEntree(e)] = d;
+  }));
+  return out;
+}
+
+// ── les nombres posés sur les onglets ────────────────────────────────────────
+// Un petit nombre (`.vrm-arr-n`) dans chaque entrée `[data-nav-entree]` de l'onglet ; `attente` : un onglet dont la carte est
+// encore en vol (son nombre se pose à l'atterrissage).
+function poserComptes(comptes, attente) {
+  for (const el of document.querySelectorAll('[data-nav-entree]')) {
+    const tab = el.getAttribute('data-nav-entree');
+    const n = comptes[tab] || 0;
+    let sp = el.querySelector('.vrm-arr-n');
+    if (!n) { if (sp) { sp.remove(); el.removeAttribute('aria-description'); } continue; }
+    if (!sp) {
+      sp = document.createElement('span'); sp.className = 'vrm-arr-n'; sp.setAttribute('aria-hidden', 'true');
+      const hote = el.querySelector('.n-onglet-icone') || el;
+      if (getComputedStyle(hote).position === 'static') hote.style.position = 'relative';
+      hote.appendChild(sp);
+    }
+    const txt = n > 99 ? '99+' : String(n);
+    if (sp.textContent !== txt) sp.textContent = txt;
+    sp.setAttribute('data-arrivees-n', String(n));
+    if (attente.has(tab)) sp.setAttribute('data-arr-attente', ''); else sp.removeAttribute('data-arr-attente');
+    el.setAttribute('aria-description', tr('arr.onglet', { n }));
+  }
+}
+const pouls = (tab) => {
+  for (const sp of document.querySelectorAll(`[data-nav-entree="${tab}"] .vrm-arr-n`)) {
+    sp.removeAttribute('data-arr-attente');
+    try { if (!reduit()) sp.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 320, easing: EASE_OUT }); } catch (_) { /* rien */ }
+  }
+};
+
+// ── le surlignage dans l'écran ───────────────────────────────────────────────
+const ATTR = 'data-vrm-nouveau';
+function marquer(el, lib) {
+  if (el.hasAttribute(ATTR)) return;
+  el.setAttribute(ATTR, '');
+  if (getComputedStyle(el).position === 'static') { el.style.position = 'relative'; el.__vrmArrPos = true; }
+  const tag = document.createElement('span'); tag.className = 'vrm-nouveau-tag'; tag.setAttribute('data-vrm-nouveau-tag', ''); tag.textContent = lib;
+  el.appendChild(tag);
+}
+function demarquer(el) {
+  el.removeAttribute(ATTR); el.removeAttribute('data-vrm-nouveau-fin');
+  for (const t of el.querySelectorAll(':scope > [data-vrm-nouveau-tag]')) t.remove();
+  if (el.__vrmArrPos) { el.style.position = ''; delete el.__vrmArrPos; }
+}
+const toutDemarquer = () => { for (const el of document.querySelectorAll(`[${ATTR}]`)) demarquer(el); };
+
+function useSurlignage(tab) {
+  const [rev, setRev] = React.useState(0);
+  React.useEffect(() => abonnerArrivees(() => setRev((r) => r + 1)), []);
+  React.useEffect(() => {
+    const liste = enAttenteDe(tab);
+    if (!tab || !liste.length) return undefined;
+    const sel = [...new Set(liste.flatMap(selecteursDe))].join(',');
+    const lib = tr('arr.nouveau');
+    let mort = false, fini = false;
+    const debut = Date.now();
+    const passe = () => {
+      if (mort || fini || !sel) return;
+      try { for (const el of document.querySelectorAll(sel)) if (!el.closest('[inert],[hidden]')) marquer(el, lib); } catch (_) { /* rien */ }
+    };
+    const vu = () => {
+      if (fini) return; fini = true;
+      clearInterval(t);
+      marquerOngletVu(tab);
+      const els = [...document.querySelectorAll(`[${ATTR}]`)];
+      for (const el of els) el.setAttribute('data-vrm-nouveau-fin', '');
+      setTimeout(() => { for (const el of els) demarquer(el); }, reduit() ? 0 : 700);
+    };
+    passe();
+    const t = setInterval(() => { passe(); if (Date.now() - debut > CHERCHE_MS) clearInterval(t); }, 500);
+    const tVu = setTimeout(vu, VU_MS);
+    // Défilées : toutes ses rangées surlignées sont passées au-dessus de l'écran.
+    const surDefile = () => { const els = [...document.querySelectorAll(`[${ATTR}]`)]; if (els.length && els.every((e) => e.getBoundingClientRect().bottom < 60)) vu(); };
+    document.addEventListener('scroll', surDefile, { capture: true, passive: true });
+    return () => { mort = true; clearInterval(t); clearTimeout(tVu); document.removeEventListener('scroll', surDefile, { capture: true }); if (!fini) toutDemarquer(); };
+  }, [tab, rev]);
+}
+
+// ── la couche d'arrivée ──────────────────────────────────────────────────────
+function CarteVol({ c, Icon }) {
+  const [ko, setKo] = React.useState(false);
+  const d = c.d || {};
+  return (
+    <div className="vrm-arr-carte" data-arr-carte={c.s} data-arr-onglet={c.tab || ''} data-arr-photo={d.photo && !ko ? '1' : '0'}>
+      <span className="vrm-arr-vignette">
+        {Icon ? <Icon name={ICONE_SORTE[c.s] || 'bell2'} size={22}/> : null}
+        {d.photo && !ko ? <img src={d.photo} alt="" decoding="async" onError={() => setKo(true)}/> : null}
+      </span>
+      <span className="vrm-arr-nature">{tr(`capte.arrivee.un.${c.s}`)}</span>
+      {d.titre || d.nom ? <span className="vrm-arr-titre">{d.titre || d.nom}</span> : null}
+    </div>
+  );
+}
+
+export default function Arrivees({ tab = '', lireCopie = null, Icon = null, feuilleOuverte = () => false }) {
+  useSurlignage(tab);
+  const [vol, setVol] = React.useState(null);   // { id, direct, n, cartes: [{ k, s, tab, d }] }
+  const file = React.useRef({ neuves: [], direct: true, t: 0 });
+  const enCours = React.useRef(false);
+  const finPrec = React.useRef(0);
+  const attente = React.useRef(new Set());
+  const couche = React.useRef(null);
+  const ref = React.useRef({}); ref.current = { lireCopie, feuilleOuverte };
+
+  // Les nombres des onglets : à chaque changement, et repassés (un onglet redessiné les perdrait) tant qu'il y en a.
+  React.useEffect(() => {
+    const f = () => poserComptes(comptesOnglets(), attente.current);
+    f();
+    const off = abonnerArrivees(f);
+    const t = setInterval(() => { if (Object.keys(comptesOnglets()).length || document.querySelector('.vrm-arr-n')) f(); }, 1500);
+    return () => { off(); clearInterval(t); };
+  }, []);
+  React.useEffect(() => { poserComptes(comptesOnglets(), attente.current); }, [tab]);
+
+  const jouer = React.useCallback(async () => {
+    if (enCours.current) return;
+    const lot = file.current; if (!lot.neuves.length) return;
+    file.current = { neuves: [], direct: true, t: 0 };
+    const sansVol = reduit() || capteCoupe() || document.visibilityState === 'hidden' || saisieActive();
+    if (sansVol) return;                                    // les nombres et le surlignage disent tout
+    enCours.current = true;
+    let monte = false;
+    try {
+      // Le démarrage d'abord (l'écran d'ouverture), puis aucune feuille par-dessus.
+      for (let i = 0; i < 40 && (() => { const d = document.getElementById('vrm-demarrage'); return d && !d.hasAttribute('data-sortie') && getComputedStyle(d).opacity !== '0'; })(); i++) await attendre(200);
+      for (let i = 0; i < 40 && ref.current.feuilleOuverte(); i++) await attendre(250);
+      if (ref.current.feuilleOuverte()) return;
+      const entrees = lot.neuves.slice().sort((a, b) => b.t - a.t);
+      const montrees = entrees.slice(0, CARTES_MAX);
+      const det = await Promise.race([detailsCartes(montrees, ref.current.lireCopie), attendre(DETAILS_MAX_MS).then(() => ({}))]).catch(() => ({}));
+      const cartes = montrees.map((e) => ({ k: cleEntree(e), s: e.s, tab: ongletDe(e), d: det[cleEntree(e)] || null }));
+      attente.current = new Set(cartes.map((c) => c.tab).filter(Boolean));
+      poserComptes(comptesOnglets(), attente.current);
+      setVol({ id: Date.now(), direct: lot.direct, n: entrees.length, cartes });
+      monte = true;
+    } catch (_) { /* rien : les nombres et le surlignage restent */ } finally { if (!monte) enCours.current = false; }
+  }, []);
+
+  // Une couche montée : elle joue (WAAPI : transform et opacité seulement), puis se retire.
+  React.useLayoutEffect(() => {
+    if (!vol || !couche.current) return undefined;
+    let mort = false;
+    const racine = couche.current;
+    const bulle = racine.querySelector('.vrm-arr-bulle');
+    const cartes = [...racine.querySelectorAll('.vrm-arr-carte')];
+    const plus = racine.querySelector('.vrm-arr-plus');
+    const fond = racine.querySelector('.vrm-arr-fond');
+    const tenir = vol.direct ? 700 : 1300;
+    const anims = [];
+    const anim = (el, k, o) => { try { const a = el.animate(k, { fill: 'both', ...o }); anims.push(a); return a; } catch (_) { return null; } };
+    anim(racine, [{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: EASE_OUT });
+    if (bulle) anim(bulle, [{ transform: 'translateY(-8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: EASE_OUT });
+    cartes.forEach((el, i) => anim(el, [{ transform: 'translateY(14px) scale(.94)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 280, delay: 120 + i * 55, easing: EASE_OUT }));
+    if (plus) anim(plus, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 120 + cartes.length * 55, easing: EASE_OUT });
+    const departVol = 120 + cartes.length * 55 + 280 + tenir;
+    const minuteries = [];
+    minuteries.push(setTimeout(() => {
+      if (mort) return;
+      cartes.forEach((el, i) => {
+        const tab = el.getAttribute('data-arr-onglet');
+        const cible = tab ? cibleOnglet(tab) : null;
+        const r = el.getBoundingClientRect();
+        let k;
+        if (cible) {
+          const ic = cible.querySelector('.n-onglet-icone') || cible;
+          const q = ic.getBoundingClientRect();
+          const dx = q.left + q.width / 2 - (r.left + r.width / 2), dy = q.top + q.height / 2 - (r.top + r.height / 2);
+          k = [{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * 0.55}px, ${dy * 0.55}px) scale(.55)`, opacity: 1, offset: 0.6 }, { transform: `translate(${dx}px, ${dy}px) scale(.16)`, opacity: 0 }];
+        } else k = [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-16px) scale(.9)', opacity: 0 }];
+        const a = anim(el, k, { duration: cible ? 560 : 260, delay: i * 70, easing: cible ? EASE_IN_OUT : EASE_OUT });
+        const atterrit = () => { if (!mort && tab) { attente.current.delete(tab); pouls(tab); } };
+        if (a) a.finished.then(atterrit, atterrit); else atterrit();
+      });
+      if (plus) anim(plus, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: EASE_OUT });
+      if (fond) anim(fond, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 320, easing: EASE_OUT });
+      if (bulle) anim(bulle, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: 200 + cartes.length * 70, easing: EASE_OUT });
+      minuteries.push(setTimeout(() => { if (mort) return; attente.current.clear(); poserComptes(comptesOnglets(), attente.current); setVol(null); }, 560 + cartes.length * 70 + 320));
+    }, departVol));
+    return () => { mort = true; for (const t of minuteries) clearTimeout(t); for (const a of anims) { try { a.cancel(); } catch (_) { /* rien */ } } };
+  }, [vol]);
+
+  React.useEffect(() => {
+    if (vol) return undefined;
+    finPrec.current = Date.now();
+    enCours.current = false;
+    if (file.current.neuves.length) { const t = setTimeout(() => jouer(), ECART_DIRECT_MS); return () => clearTimeout(t); }
+    return undefined;
+  }, [vol, jouer]);
+
+  // Les lots annoncés par ./arrivees.js : au retour, tout de suite ; en direct, groupés, un vol au plus toutes les 4 s.
+  React.useEffect(() => {
+    let t = 0;
+    const f = (ev) => {
+      const d = ev && ev.detail; if (!d || !Array.isArray(d.neuves) || !d.neuves.length) return;
+      if (ev.type) prendreDernierLot();   // reçu en direct : il ne sera pas rejoué
+      const vus = new Set(file.current.neuves.map(cleEntree));
+      file.current = { neuves: [...file.current.neuves, ...d.neuves.filter((e) => !vus.has(cleEntree(e)))], direct: file.current.neuves.length ? file.current.direct && !!d.direct : !!d.direct, t: Date.now() };
+      if (enCours.current) return;
+      clearTimeout(t);
+      const attente0 = d.direct ? Math.max(600, finPrec.current + ECART_DIRECT_MS - Date.now()) : 400;
+      t = setTimeout(() => jouer(), attente0);
+    };
+    window.addEventListener(EVT_ARRIVEES, f);
+    { const d = prendreDernierLot(); if (d) f({ detail: d }); }   // annoncé avant que la couche soit chargée
+    return () => { window.removeEventListener(EVT_ARRIVEES, f); clearTimeout(t); };
+  }, [jouer]);
+
+  if (!vol) return null;
+  const reste = vol.n - vol.cartes.length;
+  return (
+    <div ref={couche} className="vrm-arr-couche" role="status" aria-live="polite" data-arrivees={vol.direct ? 'direct' : 'retour'} data-arrivees-n={String(vol.n)}>
+      <div className="vrm-arr-panneau">
+        <span className="vrm-arr-fond" aria-hidden="true"/>
+        <div className="vrm-arr-bulle" data-arr-robot="">
+          <Robot attitude="bien" taille={30}/>
+          <span className="vrm-arr-mot">{tr(vol.direct ? 'arr.robot.direct' : 'arr.robot.retour', { n: vol.n })}</span>
+        </div>
+        <div className="vrm-arr-cartes" data-arr-cartes={String(vol.cartes.length)}>
+          {vol.cartes.map((c) => <CarteVol key={c.k} c={c} Icon={Icon}/>)}
+        </div>
+        {reste > 0 ? <span className="vrm-arr-plus" data-arr-plus={String(reste)}>{tr('arr.plus', { n: reste })}</span> : null}
+      </div>
+    </div>
+  );
+}
