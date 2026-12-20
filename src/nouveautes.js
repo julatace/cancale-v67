@@ -47,6 +47,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'mdp-renvoyer-code', date: '2026-12-19', titre: 'Mot de passe : renvoyer le code', phrase: 'Pas reçu ? Redemande un code après 60 s.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., stock-a-ranger) Julien : « que les articles qui sont en ligne, ou qui sont en fiche de préparation ».
   { id: 'stock-a-ranger', date: '2026-12-19', titre: 'À ranger : en ligne et fiches à poster', phrase: 'Les quatre sites, avec leur logo, rien de deviné.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (19 déc., histoire-sans-identifiants, repris de #2080 — audit visuel #14) la frise de la fiche dit sa source en mots.
+  { id: 'histoire-sans-identifiants', date: '2026-12-19', titre: 'Histoire : la source en mots', phrase: '« Ton annonce », « ta commande » ; les numéros restent en bulle.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (18 déc., republier-choix, ext. 5.705 `repubchoix`) Julien : « demander si elle veut que VRM publie tout de suite ou […] brouillon ».
   { id: 'republier-choix', date: '2026-12-18', titre: 'Republier : tout de suite ou brouillon', phrase: 'Un toucher : en ligne vite, après ton délai, ou brouillon.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (18 déc., ebay-direct-defaut) Julien : « Active les notifications eBay en temps réel » — allumé par défaut, éteignable.
