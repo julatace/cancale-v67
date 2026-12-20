@@ -106,7 +106,8 @@ global.fetch = async (url, o = {}) => {
   });
   const VRAI = { ...(globalThis.VRM_EDITEUR || {}) };
   const remplir = () => { for (const k of Object.keys(VRAI)) globalThis.VRM_EDITEUR[k] = 'valeur d’essai ' + k; };
-  const vider = () => { for (const k of Object.keys(VRAI)) globalThis.VRM_EDITEUR[k] = VRAI[k]; };
+  // (20 déc.) Le vrai fichier est désormais rempli en partie : « vide » se pose ici, champ par champ — le banc ne dépend plus des valeurs du dépôt.
+  const vider = () => { for (const k of Object.keys(VRAI)) globalThis.VRM_EDITEUR[k] = null; };
 
   console.log('\n── 1. Mentions vides : le paiement ne s’ouvre pas');
   await essaie('vides', async () => {
@@ -147,8 +148,8 @@ global.fetch = async (url, o = {}) => {
     fs.symlinkSync(path.join(RACINE_DEPOT, 'node_modules'), path.join(tmp2, 'node_modules'));
     const pe = path.join(tmp2, 'public', 'legal', 'editeur.js');
     const src = fs.readFileSync(pe, 'utf8');
-    const casse = src.replace(/(\bnom:\s*)null/, "$1'Julien d'Exemple (entrepreneur individuel)'");
-    if (casse === src) { dit(false, 'apostrophe : le champ « nom: null » est introuvable dans editeur.js'); return; }
+    const casse = src.replace(/(\bnom:\s*)(?:null|'[^'\n]*')/, "$1'Julien d'Exemple (entrepreneur individuel)'");
+    if (casse === src) { dit(false, 'apostrophe : le champ « nom: » est introuvable dans editeur.js'); return; }
     fs.writeFileSync(pe, casse);
     const compte2 = (await import('file://' + path.join(tmp2, 'api', 'compte.js'))).default;
     const appeler2 = async (mode, jeton, body) => {
