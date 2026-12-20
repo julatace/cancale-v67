@@ -130,7 +130,7 @@ const lire = (pg) => pg.evaluate(([n, tx]) => {
         await pg.locator('[data-av-pastille="termines"], [data-av-pastille="finalises"]').first().click().catch(() => {}); await pg.waitForTimeout(700);
         const t = await pg.evaluate(() => [...document.querySelectorAll('[data-av] [data-av-tuile]')].map((x) => (x.innerText || '').replace(/\s+/g, ' ').trim()));
         console.log('TERMINES', JSON.stringify(t));
-        const lot = t.find((s) => /Lot de 4/.test(s)) || '';
+        const lot = t.find((s) => /^Lot\b/.test(s)) || '';
         J.dit(vue, 'R6 le lot dit vrai : « 4 articles à relier », jamais « 0 € récupérés » ni « 0/4 »', /4 articles à relier/.test(lot) && !t.some((s) => /\b0\s*€\s*récupérés|\b0\/\d+\b/.test(s)), JSON.stringify(t));
         const page = await pg.evaluate(() => (document.querySelector('[data-av]') || document.body).innerText.replace(/\s+/g, ' '));
         const mr = t.find((s) => /Sweat banc/.test(s)) || '', pt = t.find((s) => /Bonnet banc/.test(s)) || '';

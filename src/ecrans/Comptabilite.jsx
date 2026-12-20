@@ -20138,8 +20138,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (!sv || sv.etat !== 'lu') return { texte: tr('lotsuivi.lecture'), pct: null, etat: 'lecture' };
     if (!sv.n) return { texte: sv.nCases > 0 ? tr('lotsuivi.ligne.aRelier', { n: sv.nCases }) : tr('lotsuivi.ligne.aRelierSansN'), pct: null, etat: 'a-relier' };
     const pct = sv.vendus > 0 && Number.isSafeInteger(sv.prixC) && sv.prixC > 0 ? Math.max(0, Math.min(100, Math.floor(sv.recupereC * 100 / sv.prixC))) : null;
-    const argent = sv.rembourse ? tr('lotsuivi.rembourse') : sv.nRecus > 0 ? tr(sv.sansMontant || sv.attente ? 'lotsuivi.ligne.auMoins' : 'lotsuivi.recupereCourt', { recu: eurosRonds(sv.recupereC, 'bas') }) : '';
-    return { texte: [argent, tr('lotsuivi.ligne.vendus', { n: sv.vendus, total: Math.max(sv.nCases, sv.n) })].filter(Boolean).join(' · '), pct, rembourse: sv.rembourse === true, etat: 'lu' }; };
+    // « 2/4 vendus · 160 € » : court (une ligne à 390 à côté du prix du lot) ; la feuille du lot dit le détail.
+    const argent = sv.rembourse ? tr('lotsuivi.rembourse') : sv.nRecus > 0 ? (sv.sansMontant || sv.attente ? tr('lotsuivi.ligne.auMoins', { recu: eurosRonds(sv.recupereC, 'bas') }) : eurosRonds(sv.recupereC, 'bas')) : '';
+    return { texte: [tr('lotsuivi.ligne.vendus', { n: sv.vendus, total: Math.max(sv.nCases, sv.n) }), argent].filter(Boolean).join(' · '), pct, rembourse: sv.rembourse === true, etat: 'lu' }; };
   const texteSuiviLot = (r) => (r ? ligneLot(r).texte : '');
   const ouvrirAchatRef = useRef(null);   // « Détails » de la feuille du lot : la fiche de l'achat (la rangée d'avant)
   // (17 déc.) « Voir le lot » depuis la fiche d'un article (src/App.jsx) : la demande attend que la liste des achats soit lue.
@@ -29937,7 +29938,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               // (17 déc., maquette) La rangée d'un lot : vignettes empilées (ses articles reliés, sinon la photo de l'achat), « Lot de 4 · Nike »,
               // la barre fine, « 160 € récupérés · 3 cases sur 4 ».
               const ll = ligneLot(r); const photos = (r.suivi.lignes || []).map((x) => x.photo).filter(Boolean).slice(0, 3);
-              return { ...l, lotSuivi: ll.texte, lotSuiviEtat: r.suivi.etat, lot: { nom: (l.titre && String(l.titre).trim()) || nomLot(r), texte: ll.texte, etatLigne: ll.etat, pct: ll.pct, rembourse: ll.rembourse, photos: photos.length ? photos : [r.photoAchat].filter(Boolean) } }; }) : lignesBrutes;
+              return { ...l, lotSuivi: ll.texte, lotSuiviEtat: r.suivi.etat, lot: { nom: nomLot(r), texte: ll.texte, etatLigne: ll.etat, pct: ll.pct, rembourse: ll.rembourse, photos: photos.length ? photos : [r.photoAchat].filter(Boolean) } }; }) : lignesBrutes;
             const choixF = filtresAchatsArt.choix || {};
             const lignesF = Array.isArray(lignesP) ? filtrerArticles(lignesP, choixF) : lignesP;
             const lignesA = Array.isArray(lignesF) ? rangerAchats(lignesF) : lignesF;

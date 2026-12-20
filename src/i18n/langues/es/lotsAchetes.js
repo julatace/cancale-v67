@@ -73,6 +73,6 @@ export default {
   "lotsuivi.ligne.pasSu": "— · ventas aún no leídas",
   "lotsuivi.ligne.aRelier": {"one": "{n} artículo por vincular", "other": "{n} artículos por vincular"},
   "lotsuivi.ligne.aRelierSansN": "Artículos por vincular",
-  "lotsuivi.ligne.auMoins": "al menos {recu} recuperados",
-  "lotsuivi.ligne.vendus": {"one": "{n} vendido de {total}", "other": "{n} vendidos de {total}"}
+  "lotsuivi.ligne.auMoins": "al menos {recu}",
+  "lotsuivi.ligne.vendus": "{n}/{total} vendidos"
 };
