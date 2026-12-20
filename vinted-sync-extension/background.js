@@ -6242,7 +6242,11 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
         try {
           let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
           if (!/(^|\.)vestiairecollective\.com$/i.test(hote)) { sendResponse({ ok: false }); return; }
-          const ok = await rangerVcAimes(msg, await compteVcCapture(sender && sender.tab && sender.tab.id, msg.moi));
+          const compteAimes = await compteVcCapture(sender && sender.tab && sender.tab.id, msg.moi);
+          // 20 déc. : des cartes lues à une adresse que VRM ne connaît pas (`connue: false`) — apprises seulement si elles portent
+          //   sur des articles de CE compte (`apprendreClocheVc`) ; un sosie (articles d'autres vendeurs) n'est ni rangé ni appris.
+          const m2 = msg.connue === false ? await apprendreClocheVc(msg, compteAimes) : msg;
+          const ok = m2 ? await rangerVcAimes(m2, compteAimes) : false;
           sendResponse({ ok: ok === true });
         } catch (e) { sendResponse({ ok: false, error: String(e) }); }
       })();
@@ -39271,6 +39275,27 @@ function robotLu(plateforme, compte, sorte, lus, nv) {
   _robotLuFil = run.then(() => {}, () => {});
   return run;
 }
+// 20 déc. : UN AVIS du robot (une ligne, dite une fois, même site, même compte) — l'adresse d'une lecture réapprise ou devenue
+//   illisible. Un code seulement (aucune adresse, aucune valeur) ; « Dire ce que l'extension capte » coupé ⇒ rien.
+const ROBOT_AVIS = ['cloche_reapprise', 'cloche_illisible'];
+function robotAvis(plateforme, compte, code) {
+  const run = _robotLuFil.then(async () => {
+    try {
+      if (!CAPTE_PLATEFORMES.includes(plateforme) || !ROBOT_AVIS.includes(code)) return false;
+      const c = cleCompteCapte(compte);
+      if (!/^[\w:.-]{1,80}$/.test(c)) return false;
+      if (await capteCoupe()) return false;
+      const t = Date.now();
+      const l = (await chrome.storage.local.get(ROBOT_LUS))[ROBOT_LUS];
+      const liste = (Array.isArray(l) ? l : []).filter((x) => x && t - Number(x.at || 0) < ROBOT_LUS_MS).slice(-19);
+      liste.push({ id: 'a' + t.toString(36) + Math.random().toString(36).slice(2, 6), at: t, p: plateforme, c, s: 'avis', a: code, lus: 1, nv: null });
+      await chrome.storage.local.set({ [ROBOT_LUS]: liste });
+      return true;
+    } catch (_) { return false; }
+  });
+  _robotLuFil = run.then(() => {}, () => {});
+  return run;
+}
 // ══ 5.655 (15 déc., `minitel`) — LES DERNIÈRES ÉCRITURES ACCEPTÉES, PAR COMPTE <derniers-lus-regle> ═══════════════════════
 // Julien (15 déc.) : « enlève le panneau sur l'extension pour les iPhone […] je veux juste qu'un tout petit panneau s'affiche
 // avec la dernière mise à jour et les dernières infos captées, prends en compte les bordereaux » ; « et le robot doit aussi
@@ -57830,6 +57855,40 @@ async function noterFaitVcFav(cle, e) {
   try { const o = (await chrome.storage.local.get(VCF_FAITS))[VCF_FAITS] || {}; if (e) o[cle] = Object.assign({ at: new Date().toISOString() }, e); else delete o[cle]; await chrome.storage.local.set({ [VCF_FAITS]: o }); return true; } catch (_) { return false; }
 }
 // Lire la cloche par la page (SON toucher « Relire ») : budget de lecture du compte, une page de 60 à la fois.
+// ══ 20 déc. (Julien : « l'extension doit être intelligente et pouvoir s'adapter à tout type de situation ») ═════════════════
+//  <cloche-vc-apprise> LA CLOCHE DE VESTIAIRE (les personnes intéressées), RÉAPPRISE QUAND VESTIAIRE CHANGE SON ADRESSE.
+//  La page (vc-inject.js `noteAimes`) reconnaît les cartes « intéressé » par leur FORME, quelle que soit l'adresse ; une adresse
+//  inconnue arrive avec son modèle (`connue: false`). Ici :
+//   · gardées seulement les cartes dont l'article est un article LU de CE compte (`vc_listings`, `compte` = celui de l'onglet) ;
+//     aucune ⇒ c'est un sosie (une liste des articles d'autres vendeurs) : rien n'est rangé, rien n'est appris (`vc_cloche_sosie`) ;
+//     base illisible ou compte pas su ⇒ rien (pas su ≠ oui) ;
+//   · l'adresse est rangée (`vrmVcClocheRecette`, CE navigateur) et « Relire la cloche » la relit (seul `{offset}` change),
+//     budget de LECTURE inchangé ; le robot dit une fois « adresse réapprise » ; une adresse qui ne répond plus est oubliée et dite.
+//  Aucune requête nouvelle : l'adresse est celle que la page a demandée elle-même.
+//  </cloche-vc-apprise>
+const VC_CLOCHE_RECETTE = 'vrmVcClocheRecette';
+const ADRESSE_CLOCHE_OK = /^https:\/\/([a-z0-9-]+\.)*vestiairecollective\.com\/[\w/.-]{0,160}(\?[^\s{}<>"']*(\{offset\}[^\s{}<>"']*)?)?$/i;
+async function recetteClocheVc(compte) {
+  try { const r = (await chrome.storage.local.get(VC_CLOCHE_RECETTE))[VC_CLOCHE_RECETTE]; return r && String(r.compte) === String(compte) && typeof r.adresse === 'string' && r.adresse.length <= 400 && ADRESSE_CLOCHE_OK.test(r.adresse) ? r : null; } catch (_) { return null; }
+}
+async function oublierClocheVc() { try { await chrome.storage.local.remove(VC_CLOCHE_RECETTE); } catch (_) {} }
+async function apprendreClocheVc(msg, compte) {
+  if (!/^\d{3,15}$/.test(String(compte || ''))) return null;
+  const items = await annoncesVcFav();
+  if (!items) return null;                                                     // base illisible : pas su, rien
+  const aimes = (Array.isArray(msg && msg.aimes) ? msg.aimes : []).filter((x) => { const it = x && items[String(x.produit)]; return it && typeof it === 'object' && String(it.compte || '') === String(compte); });
+  if (!aimes.length) { noterDiag('vc_cloche_sosie'); return null; }
+  const adresse = typeof msg.adresse === 'string' && msg.adresse.length <= 400 && ADRESSE_CLOCHE_OK.test(msg.adresse) ? msg.adresse : '';
+  if (adresse) {
+    const avant = await recetteClocheVc(compte);
+    if (!avant || avant.adresse !== adresse) {
+      try { await chrome.storage.local.set({ [VC_CLOCHE_RECETTE]: { adresse, compte: String(compte), at: Date.now() } }); } catch (_) {}
+      noterDiag('vc_cloche_reapprise');
+      sansRejet(robotAvis('vestiaire', compte, 'cloche_reapprise'), 'robot_avis');
+    }
+  }
+  return Object.assign({}, msg, { aimes });
+}
 async function lireClocheVcFav(compte) {
   const ot = await ongletVestiaire(compte);
   if (!ot.ok) return { ok: false, code: ot.code, raison: ot.raison };
@@ -57838,9 +57897,18 @@ async function lireClocheVcFav(compte) {
   const lu = await compterLecture('vc:' + compte);
   if (!lu || !lu.ok) return { ok: false, code: 'lectures', raison: `${LECTURES_MAX_HEURE} lectures sur ce compte Vestiaire cette heure-ci : réessaie plus tard.` };
   let rep = null;
-  try { rep = await avecDelai(chrome.tabs.sendMessage(ot.tabId, { from: 'vrm-fond', action: 'vcFav', quoi: 'lire', compte: String(compte), pages: 5 }, { frameId: 0 }), 90000, null); } catch (_) { rep = null; }
+  const recette = await recetteClocheVc(compte);   // 20 déc. : l'adresse APPRISE de la page quand Vestiaire en a changé, sinon celle du 28 nov.
+  try { rep = await avecDelai(chrome.tabs.sendMessage(ot.tabId, { from: 'vrm-fond', action: 'vcFav', quoi: 'lire', compte: String(compte), pages: 5, adresse: recette ? recette.adresse : '' }, { frameId: 0 }), 90000, null); } catch (_) { rep = null; }
   if (!rep || rep.ok !== true) return { ok: false, code: 'muet', raison: 'L’onglet Vestiaire n’a pas répondu : recharge la page, puis réessaie.' };
   const st = Number(rep.statut) || 0;
+  // L'adresse ne répond plus ou sa forme a changé : le robot le dit une fois, l'adresse apprise est oubliée (la suivante sera
+  //   réapprise quand la page rouvrira SA cloche) ; un 403/429/défi reste une pause (plus bas), jamais « adresse changée ».
+  if (rep.etape === 'cloche' && !rep.defi && st !== 403 && st !== 429 && (rep.erreur === 'forme' || st === 404 || st === 410 || st === 400)) {
+    if (recette) await oublierClocheVc();
+    sansRejet(robotAvis('vestiaire', compte, 'cloche_illisible'), 'robot_avis');
+    noterDiag('vc_cloche_illisible');
+    return { ok: false, code: 'cloche-illisible', raison: 'Vestiaire a changé sa cloche : ouvre la cloche (les notifications) une fois sur Vestiaire, VRM réapprend son adresse.' };
+  }
   if (rep.defi || rep.erreur === 'verification') { await secuObserver('vestiaire', compte, { status: st || 403, defi: true, retryAfter: rep.ra || null }); await poserPauseVc(st || 403, rep.ra); return { ok: false, code: 'verification', raison: 'Vestiaire demande une vérification : fais-la sur la page, rien ne repart avant.' }; }
   if (st === 429 || st === 403) { await poserPauseVc(st, rep.ra); return { ok: false, code: 'vc-pause', raison: `Vestiaire a refusé (${st}) — pause de 30 min.` }; }
   const aimes = Array.isArray(rep.aimes) ? rep.aimes : [];

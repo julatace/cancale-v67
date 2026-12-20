@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'vc-interesses-cloche': {
+    en: ['Vestiaire: interested people', 'Read from the bell, even if Vestiaire changes.'],
+    es: ['Vestiaire: personas interesadas', 'Leídas en la campana, aunque Vestiaire cambie.'],
+    it: ['Vestiaire: persone interessate', 'Lette dalla campanella, anche se Vestiaire cambia.'],
+    de: ['Vestiaire: interessierte Personen', 'Aus der Glocke gelesen, auch wenn Vestiaire sich ändert.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],
