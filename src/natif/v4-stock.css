@@ -128,4 +128,13 @@
   :root:root body .v4st-case.is-doublon, :root:root body .v4st-crochet.is-doublon { outline: 2px solid var(--n-doublon) !important; outline-offset: -1px !important; border-radius: 7px !important; }
   /* (12 déc., lot stock) La plaque d'un N° porté par DEUX articles présents, dans une liste (recherche, « à ranger ») : cerclée de rouge (§5). */
   :root:root body .v4st-plaque.is-doublon { outline: 2px solid var(--n-doublon) !important; outline-offset: 2px !important; }
+  /* (19 déc., stock-a-ranger) « À ranger » en groupes sous les deux nombres : titre de groupe (Lab), UNE ligne courte grise, la liste. */
+  :root:root body .v4st-ar { margin: -4px 0 30px !important; }
+  :root:root body .v4st-ar-groupe + .v4st-ar-groupe { margin-top: 22px !important; }
+  :root:root body .v4st-ar .n-v4-lab { margin: 0 0 2px !important; font: 600 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .v4st-ar-ligne { margin: 0 0 10px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root:root body .v4st-ar .n-pourquoi { padding: 6px 2px 0 !important; }
+  :root:root body .v4st-ar-sites { display: inline-flex !important; align-items: center !important; gap: 8px !important; color: var(--n-v3-gris) !important; vertical-align: middle !important; }
+  :root:root body .v4st-ar-apart { margin: 10px 4px 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root:root body .v4st-ar-passu { margin: -8px 0 24px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
 }
