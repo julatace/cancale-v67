@@ -12,7 +12,7 @@
 //                                                   présentes ne portent jamais le même N°)
 //   · { etat: 'reconnu', numero }                 ⇒ « N° 12 reconnu »
 // Rien n'est deviné ici : l'état vient de la numérotation, par identité (la marque lue), jamais par le titre.
-// Module PUR (aucun import) : la numérotation, la liste et scripts/audit-repub-sans-naviguer.cjs l'exécutent.
+// Module PUR (aucun import) : la numérotation, la liste, scripts/audit-repub-carte-ancienne.cjs et scripts/audit-numeros-filigrane.cjs (S) l’exécutent.
 
 const str = (v) => String(v == null ? '' : v).trim();
 const ETATS = new Set(['lecture', 'ancienne', 'reconnu']);

@@ -2498,3 +2498,7 @@ Le banc `emails-envoyes` rend des cartes vides dans ce conteneur (`carte -1` pou
   de rendre le compte. Qui répond, et en combien de temps, est à lui.
 - Les e-mails qui promettent l'essai (ins-j3, j7, j30) restent muets tant que le paiement n'est pas ouvert (Stripe, prix 16,99 €,
   mentions légales) : c'est voulu.
+
+## Ligne de CLAUDE.md §9 déplacée telle quelle (20 déc., repub-reconnu-20dec)
+
+- **19 déc. · Offres 20 € / 25 €** : Solo = UNE plateforme choisie par lui (tous ses comptes, changement tous les 30 j), Pro = toutes ; annuel 200/250 € ; supplément par compte retiré ; règle `api/_lib/plan-regle.js`, CGV 2026-12-19 · `docs/passation/2026-12-19-offres-20-25.md` · geste : créer les 4 prix Stripe (pas à pas en fin de fichier).

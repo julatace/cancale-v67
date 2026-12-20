@@ -10,7 +10,7 @@
 //     un onglet, à jour) : alors SA confirmation « sans retour », puis la commande à l'extension (le même geste que « Republier à
 //     la main », `supprimervinted`), et son suivi note la suppression demandée (`demandeSuppression`).
 //   · Sinon RIEN ne part : la carte dit « Extension pas connectée : supprime-la toi-même sur Vinted » et ouvre l'annonce.
-// Les dépendances sont passées (la porte, l'envoi, la confirmation, la base locale) : scripts/audit-repub-sans-naviguer.cjs
+// Les dépendances sont passées (la porte, l'envoi, la confirmation, la base locale) : scripts/audit-repub-carte-ancienne.cjs
 // exécute ce module tel quel, les deux cas.
 import { tr } from '../i18n/index.js';
 import { demandeSuppression } from '../republierMain.js';
