@@ -426,6 +426,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Solo 20 €, Pro 25 €', 'Solo: una piattaforma, tutti i tuoi account.'],
     de: ['Solo 20 €, Pro 25 €', 'Solo: eine Plattform, alle deine Konten.'],
   },
+  'stock-a-ranger': {
+    en: ['To put away: online and drafts to post', 'All four sites, with their logo, nothing guessed.'],
+    es: ['Por guardar: en línea y fichas por publicar', 'Los cuatro sitios, con su logo, nada adivinado.'],
+    it: ['Da sistemare: online e schede da pubblicare', 'I quattro siti, con il loro logo, niente indovinato.'],
+    de: ['Einzuräumen: online und Entwürfe zum Posten', 'Alle vier Seiten, mit Logo, nichts geraten.'],
+  },
   'republier-choix': {
     en: ['Republish: right away or as draft', 'One tap: live fast, after your delay, or draft.'],
     es: ['Republicar: ahora mismo o en borrador', 'Un toque: en línea ya, tras tu plazo, o borrador.'],
