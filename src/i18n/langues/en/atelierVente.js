@@ -386,6 +386,8 @@ export default {
   "rec.ancienne": "The old listing is still online",
   "rec.ancienneSous": "Delete it",
   "rec.voirAncienne": "See the old one",
+  "rec.supprimer": "Delete",
+  "rec.extPasConnectee": "Extension not connected: delete it yourself on Vinted",
   "rec.compris": "Got it",
   "rec.pasMeme": "Not the same item",
   "rec.voir": "See the folder",

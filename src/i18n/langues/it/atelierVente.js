@@ -386,6 +386,8 @@ export default {
   "rec.ancienne": "Il vecchio annuncio è ancora online",
   "rec.ancienneSous": "Eliminalo",
   "rec.voirAncienne": "Vedi il vecchio",
+  "rec.supprimer": "Elimina",
+  "rec.extPasConnectee": "Estensione non collegata: eliminalo tu su Vinted",
   "rec.compris": "Capito",
   "rec.pasMeme": "Non è lo stesso articolo",
   "rec.voir": "Vedi la cartella",

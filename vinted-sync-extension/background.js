@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.724.0';
+const CODE_VERSION = '5.731.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -12070,6 +12070,9 @@ function tickEmpreintes() {
     // attendre que toutes les empreintes soient faites), sinon en dernier — toujours une seule image par tour.
     try {
       let n = 0;
+      // 5.731 (`marquesrelevees`) : la marque d'une NOUVELLE annonce d'abord — son N° et l'ancienne en dépendent.
+      try { n = await marquesUnTour({ nouvelles: true }); } catch (_) { n = 0; }
+      if (n) return n;
       try { n = await verifFineUnTour(); } catch (_) { n = 0; }
       if (n) return n;
       let marquesDabord = false;
@@ -13822,17 +13825,29 @@ async function horizonMarques() {
   }
   return min == null ? null : min - MARQUES_MARGE_MS;
 }
+const MARQUES_REPLAN_MIN_MS = 10 * 60 * 1000;
+// 5.731 (`marquesrelevees`) : un dressing de ses comptes relevé APRÈS `ms` ? true · false (aussi « pas su » : le plan d'avant reste).
+async function dressingReleveApres(ms) {
+  const r = await sbGet('app_data?id=like.harvest_*_listings&select=id,c:data->>capturedAt');
+  if (!Array.isArray(r)) return false;
+  return r.some((x) => { const t = Date.parse(String((x && x.c) || '')); return Number.isFinite(t) && t > ms; });
+}
 // Le plan : les photos à lire, couvertures d'abord (les plus récentes d'abord), puis 2e et 3e. `null` = pas su.
 async function planMarques() {
   let st = {};
   try { st = await chrome.storage.local.get(MARQUES_PLAN); } catch (_) { return null; }
   const p = st[MARQUES_PLAN];
   const age = Date.now() - Number(p && p.at || 0);
-  // 5.603 : un plan d'avant (sans le rang `i` de chaque photo) est refait.
-  if (p && Array.isArray(p.photos) && p.photos.every((x) => x && Number.isInteger(x.i)) && age >= 0 && age < (p.photos.length ? EMPREINTES_PLAN_MS : EMPREINTES_PLAN_VIDE_MS)) return p;
+  // 5.603 : un plan d'avant (sans le rang `i` de chaque photo) est refait. 5.731 : un plan d'avant la v2 (sans `tm`) aussi.
+  if (p && p.v === 2 && Array.isArray(p.photos) && p.photos.every((x) => x && Number.isInteger(x.i)) && age >= 0 && age < (p.photos.length ? EMPREINTES_PLAN_MS : EMPREINTES_PLAN_VIDE_MS)) {
+    // 5.731 (`marquesrelevees`, 20 déc.) : un dressing RELEVÉ après ce plan (une nouvelle annonce peut y être) ⇒ le plan est refait —
+    // la date seule est lue (un scalaire, §4.4), jamais les annonces ; lecture ratée ⇒ le plan d'avant reste (pas su ≠ rien) ;
+    // 10 min au moins entre deux plans (l'égress de la base).
+    if (age < MARQUES_REPLAN_MIN_MS || !(await dressingReleveApres(Number(p.at) || 0))) return p;
+  }
   const horizon = await horizonMarques();
   if (horizon === undefined) return null;
-  const vide = { at: Date.now(), photos: [] };
+  const vide = { v: 2, at: Date.now(), photos: [] };
   if (horizon === null) { try { await chrome.storage.local.set({ [MARQUES_PLAN]: vide }); } catch (_) {} return vide; }
   const comptes = (await getStoredAccounts()).map((a) => String(a && a.vinted_user_id || '')).filter((u) => /^\d{1,15}$/.test(u));
   const dressings = comptes.length ? await sbGet('app_data?id=like.harvest_*_listings&select=id,items:data->payload->items') : [];
@@ -13897,7 +13912,8 @@ async function planMarques() {
   }
   for (const x of photosEbayMarques(eb && eb[0] && eb[0].i, horizon)) ajoute(x.base, x.urls);
   for (const r of rangs) r.sort((a, b) => (b.t || 0) - (a.t || 0) || String(b.id).localeCompare(String(a.id)));
-  const plan = { at: Date.now(), photos: [].concat(...rangs).map(({ t, ...x }) => x) };
+  // 5.731 : `tm` garde la mise en ligne d'une annonce Vinted (la priorité des NOUVELLES, `photoNouvelle`).
+  const plan = { v: 2, at: Date.now(), photos: [].concat(...rangs).map(({ t, ...x }) => (x.src === 'vinted' && t ? Object.assign(x, { tm: t }) : x)) };
   try { await chrome.storage.local.set({ [MARQUES_PLAN]: plan }); } catch (_) {}
   return plan;
 }
@@ -13976,12 +13992,41 @@ async function imageMarque(url) {
     return { ok: true, status: 0, http: res.status, blob };
   } catch (_) { return { ok: false, status: 0, http: 0 }; }
 }
-// UN tour : une image au plus. Rend 1 (une image lue), 0 (rien à faire / refus).
-async function marquesUnTour() {
-  const st = await chrome.storage.local.get([MARQUES_DERNIERE, MARQUES_FREIN, MARQUES_MEMO, ACTIVITE_VINTED]);
+// ══ 5.731.0 (20 déc., `marquesrelevees`) — LA MARQUE DES NOUVELLES ANNONCES LUE SANS QU'IL NAVIGUE ═══════════════════════════
+// Julien (20 déc.) : « ça n'a pas enregistré le filigrane », « il n'y a pas eu le processus d'ajout de numéro à la nouvelle
+// annonce », « ça m'a pas dit de la supprimer » — la marque n'était lue que s'il restait sur un onglet vinted.fr de CE compte,
+// 2 min sans rien y faire, une image toutes les 45 s : sa nouvelle annonce restait muette, sans N°.
+// Désormais une annonce NOUVELLE (mise en ligne il y a moins de 72 h, vue au relevé de son dressing, après l'horizon d'un dossier
+// marqué) est lue EN PRIORITÉ : sa 1re photo d'abord, puis les suivantes seulement si celles d'avant ne portent rien — sans onglet,
+// sans attendre qu'il soit calme. Ce qui ne change pas : l'image vient du serveur PUBLIC des images de Vinted (`urlImageVinted`,
+// sans cookie : `credentials: 'omit'`), une requête à la fois (`requeteVinted`), le BUDGET DE LECTURE de son compte (la réserve des
+// photos, `compterLecture`), la pause 429/403, la vérification anti-robot, la prudence, le frein du site des images.
+const MARQUES_NOUVELLES_MS = 72 * 3600 * 1000;
+const MARQUES_NOUVELLES_ECART_MS = 20 * 1000;
+const MARQUES_NOUV_DERNIERE = 'vrmMarquesNouvDerniere';
+// La garde d'une image du serveur public (aucun compte n'est en jeu) : rien si Vinted est en pause, sous vérification, en prudence ;
+// sinon le budget de LECTURE du compte de l'annonce (la réserve des photos). Rend null (permis) ou { code }.
+async function gardeImageCdn(uid) {
+  { const rb = await secuRobotDit('vinted', uid); if (rb) return { code: 'robot' }; }
+  if (await pauseVinted()) return { code: 'vinted-pause' };
+  if (await prudenceDe(uid)) return { code: 'prudence' };
+  const c = await compterLecture(String(uid), LECTURES_MAX_HEURE - (await reserveLectures(uid, 'photos')));
+  return c && c.ok ? null : { code: (c && c.code) === 'stockage' ? 'stockage' : 'budget' };
+}
+// Une photo du plan qui appartient à une annonce NOUVELLE à lire en priorité (sa 1re, ou la suivante si celles d'avant ne portent rien).
+function photoNouvelle(p, plan, memo, t) {
+  if (!p || p.src !== 'vinted' || !Number.isFinite(Number(p.tm)) || !(t - Number(p.tm) < MARQUES_NOUVELLES_MS) || t < Number(p.tm) - 3600e3) return false;
+  const i = Number(p.i) || 0;
+  if (i === 0) return true;
+  const avant = plan.photos.filter((x) => x && x.src === 'vinted' && String(x.uid) === String(p.uid) && String(x.id) === String(p.id) && Number(x.i) < i);
+  return avant.length === i && avant.every((x) => { const m = memo[x.k]; return Array.isArray(m) && Number(m[1]) === 0; });
+}
+// UN tour : une image au plus. Rend 1 (une image lue), 0 (rien à faire / refus). `nouvelles` : les nouvelles annonces seules (5.731).
+async function marquesUnTour({ nouvelles = false } = {}) {
+  const st = await chrome.storage.local.get([MARQUES_DERNIERE, MARQUES_NOUV_DERNIERE, MARQUES_FREIN, MARQUES_MEMO, ACTIVITE_VINTED]);
   const t = Date.now();
-  const depuis = t - Number(st[MARQUES_DERNIERE] || 0);
-  if (depuis >= 0 && depuis < EMPREINTES_ECART_MS) return 0;
+  const depuis = t - Number(st[nouvelles ? MARQUES_NOUV_DERNIERE : MARQUES_DERNIERE] || 0);
+  if (depuis >= 0 && depuis < (nouvelles ? MARQUES_NOUVELLES_ECART_MS : EMPREINTES_ECART_MS)) return 0;
   await rangerMarques();
   const plan = await planMarques();
   if (!plan || !plan.photos.length) return 0;
@@ -13989,12 +14034,14 @@ async function marquesUnTour() {
   const memo = st[MARQUES_MEMO] || {};
   const freine = (s) => { const f = Number(frein[s] || 0); return f && t - f >= 0 && t - f < EMPREINTES_RETRY_MS; };
   // Vinted : le compte CONNECTÉ dans un onglet vinted.fr ; Leboncoin / Vestiaire : le compte ouvert dans un onglet de son site.
+  // 5.731 : les nouvelles annonces, elles, n'attendent ni l'onglet ni le calme (ci-dessus).
   let uidVinted = null;
-  const ongletsV = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://*.vinted.com/*', 'https://*.vinted.it/*', 'https://*.vinted.de/*'] });
+  const ongletsV = nouvelles ? [] : await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://*.vinted.com/*', 'https://*.vinted.it/*', 'https://*.vinted.de/*'] });
   if (ongletsV && ongletsV.length && !freine('vinted') && !(await pauseVinted())) {
     const calme = t - Number(st[ACTIVITE_VINTED] || 0);
     if (!(calme >= 0 && calme < PHOTOS_CALME_MS)) uidVinted = await activeUidForDomain('www.vinted.fr');
   }
+  const comptesN = nouvelles && !freine('vinted') ? new Set((await getStoredAccounts()).map((a) => String(a && a.vinted_user_id || '')).filter((u) => /^\d{1,15}$/.test(u))) : new Set();
   const ouverts = new Map();
   const ouvert = async (site, compte) => { const c = `${site}:${compte}`; if (!ouverts.has(c)) ouverts.set(c, (await ongletImpSite(SITE_IMPORT[site], compte)) != null); return ouverts.get(c); };
   const trouvees = new Set(Object.values(memo).filter((v) => Array.isArray(v) && v[2]).map((v) => v[2]));
@@ -14003,6 +14050,7 @@ async function marquesUnTour() {
     const m = memo[p.k];
     if (Array.isArray(m) && (Number(m[1]) >= 0 || t - Number(m[0]) < EMPREINTES_RETRY_MS)) continue;   // déjà lue : jamais relue
     if (trouvees.has(`${ligneMarques(p)}|${p.id}`)) continue;                                           // sa marque est lue
+    if (nouvelles) { if (!comptesN.has(String(p.uid)) || !photoNouvelle(p, plan, memo, t)) continue; cible = p; break; }
     if (p.src === 'vinted') { if (!uidVinted || String(p.uid) !== String(uidVinted)) continue; }
     else if (p.src === 'ebay') { if (freine('ebay')) continue; }                                           // serveur public des images : aucun compte
     else if (freine(p.src) || !(await ouvert(p.src, p.compte))) continue;
@@ -14013,7 +14061,16 @@ async function marquesUnTour() {
   const cleVendeur = await cleMarqueVendeurLue();
   if (cleVendeur === null) { noterDiag('marques_cle_pas_lue'); return 0; }
   let rep;
-  if (cible.src === 'vinted') {
+  if (cible.src === 'vinted' && nouvelles) {
+    // 5.731 : l'image publique d'une NOUVELLE annonce — le budget de lecture de SON compte, une requête à la fois.
+    if (!urlImageVinted(cible.url)) return 0;
+    const refus = await gardeImageCdn(cible.uid);
+    if (refus) { noterDiag('marques_nouvelle_' + refus.code); return 0; }
+    memo[cible.k] = [Date.now(), -1];
+    try { await chrome.storage.local.set({ [MARQUES_MEMO]: memo, [MARQUES_NOUV_DERNIERE]: Date.now() }); } catch (_) {}
+    noterDiag('marques_nouvelle_lue');
+    rep = await requeteVinted('image', () => imageMarque(cible.url));
+  } else if (cible.src === 'vinted') {
     const acc = (await getStoredAccounts()).find((a) => String(a.vinted_user_id) === String(cible.uid));
     if (!acc) return 0;
     const refus = await gardeLecture(cible.uid, acc, 'photos');
@@ -14041,7 +14098,7 @@ async function marquesUnTour() {
     try { await chrome.storage.local.set({ [MARQUES_MEMO]: memo, [MARQUES_DERNIERE]: Date.now() }); } catch (_) {}
     rep = await imageMarque(cible.url);
   }
-  try { await chrome.storage.local.set({ [MARQUES_DERNIERE]: Date.now() }); } catch (_) {}
+  try { await chrome.storage.local.set({ [nouvelles ? MARQUES_NOUV_DERNIERE : MARQUES_DERNIERE]: Date.now() }); } catch (_) {}
   if (!rep || !rep.ok || !rep.blob) {
     noterDiag(`marques_image_refusee_${cible.src}_${rep ? (rep.http || 0) : 0}`);
     if (rep && [403, 429].includes(Number(rep.http))) { try { await chrome.storage.local.set({ [MARQUES_FREIN]: Object.assign({}, frein, { [cible.src]: Date.now() }) }); } catch (_) {} }

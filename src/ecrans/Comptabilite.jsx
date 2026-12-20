@@ -848,6 +848,7 @@ import { ImportAchatsCsvFeuille } from '../composants/ImportAchatsCsv.jsx';
 // (1er déc., republier-main) Republier à la main sans extension : ordre, suppression différée, identité par la marque à clé.
 import { republiables as republiablesRC, reprenableParMarque as reprenableParMarqueRC, refuseePour as refuseePourRC, CLE_REFUS as CLE_REFUS_RC } from '../reconnu/regle.js';   // (14 déc., filigrane-dossiers) la marque suit la paire d'un compte à l'autre
 import { noterDebut as noterDebutRC, noterFin as noterFinRC, tempsDeLaFile as tempsDeLaFileRC, compteurSerie as compteurSerieRC } from '../republierCompteur.js';   // (15 déc., repub-main-photos) le compteur de la série
+import { poserEtatsFiligrane, abonnerEtatsFiligrane, nbEnLecture } from '../filigraneAttente.js';
 import { idsMarquePris, peutSupprimer, demandeSuppression, liensParMarque, suivisAvecMarques, compteDestination, attenteRepubMain, marqueDeLaSource, cloreSuiviPrecedent } from '../republierMain.js';
 // (16 déc., repub-reconnu) « N° 12 reconnu » et « l'ancienne annonce est encore en ligne » — une règle pure, la même que l'extension.
 import { aDire as aDireRC, idReconnu as idReconnuRC } from '../reconnu/ancienne.js';
@@ -7580,7 +7581,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     import('../enAttente/marquesLues.js').then((m) => m.lireMarquesLues()).then((x) => {
       setEaMarques((v) => (x ? (v && JSON.stringify(v) === JSON.stringify(x) ? v : x) : (v || null)));
     }).catch(() => setEaMarques((v) => v || null));
+    // (20 déc.) Les annonces lues EN ENTIER sans filigrane aussi (un nouvel article : son N° neuf) ; ratée ⇒ celles d'avant restent.
+    import('../enAttente/marquesLues.js').then((m) => m.lireAnnoncesSansMarque()).then((x) => { if (x) setEaMarquesSans((v) => (v && [...v].sort().join() === [...x].sort().join() ? v : x)); }).catch(() => {});
   }, []);
+  // (20 déc., repub-reconnu-20dec — src/filigraneAttente.js) Une nouvelle annonce attend la lecture de ses photos : l'extension la lit
+  // SANS qu'il navigue (5.731, `marquesrelevees`) — l'écran relit les marques toutes les 45 s tant qu'une annonce attend (rien sinon).
+  useEffect(() => {
+    let minuterie = null;
+    const regler = (E) => { const n = nbEnLecture(E); if (n && !minuterie) minuterie = setInterval(() => { if (document.visibilityState === 'visible') relireEaMarques(); }, 45000); else if (!n && minuterie) { clearInterval(minuterie); minuterie = null; } };
+    const fin = abonnerEtatsFiligrane(regler);
+    return () => { fin(); if (minuterie) clearInterval(minuterie); };
+  }, [relireEaMarques]);
   useEffect(() => {
     const f = () => setEaTick((t) => t + 1);
     const offs = [CLE_REPONSES_EA, CLE_FICHES_EA].map((k) => onCleRelue(k, f));
@@ -16585,6 +16596,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // ligne » : true seulement si la lecture COMPLÈTE de son compte (<enligne-regle>, < 24 h) la montre ; false si cette lecture
     // prouve qu'elle n'y est plus ; null « pas su ».
     const repubReconnus = [];
+    // (20 déc., repub-reconnu-20dec — src/filigraneAttente.js) CE QUE LA NUMÉROTATION TIENT, dit sur la rangée de la nouvelle annonce :
+    // « Filigrane pas encore lu », « N° 12 · ancienne en ligne », « N° 12 reconnu » — jamais une rangée muette.
+    const filigraneEtats = {};
     // (16 déc., src/reconnu/pourquoi.js <pourquoi-regle>) CE QUI A RELIÉ L'ANNONCE À SON N° : écrit sur sa fiche (`relie`), ICI, par
     // l'identité qui pose le N° — jamais re-devinée ensuite (le robot de la page et la fiche du N° la disent telle quelle).
     const tRC = (par) => (typeof traceRC === 'function' && par ? traceRC(par) : {});
@@ -16757,7 +16771,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       }
       if (!num) { num = numeroReprenable(pk && byPhoto[pk]); if (num) numPar = 'photo'; } // réutilisation par PHOTO (jamais un numéro d'archive)
       if (!num && pk && byPhotoDup.has(pk) && !(eaDec && eaDec.action === 'attendre') && !echuQ(it)) continue;   // (4 déc.) photo ambiguë : aucun des deux N° ; (14 déc.) un N° neuf après 24 h
-      if (!num && eaDec && eaDec.action === 'lire' && !echuQ(it)) continue;   // (11 déc.) filigrane pas encore lu : ni N° neuf, ni question (24 h au plus)
+      if (!num && eaDec && eaDec.action === 'lire' && !echuQ(it)) { filigraneEtats[String(it.id)] = { etat: 'lecture' }; continue; }   // (11 déc.) filigrane pas encore lu : ni N° neuf, ni question (24 h au plus)
       // (14 déc.) Marque d'un dossier déjà sur une AUTRE annonce présente : ni son N°, ni un neuf — un conflit DIT (src/reconnu/).
       if (!num && eaDec && eaDec.conflit && eaDec.porte) { if (typeof eaConflits !== 'undefined') eaConflits.push(conflitRC(it, eaDec)); continue; }
       // (15 déc., numeros-filigrane — src/republierMain.js `attenteRepubMain`) <repub-main-attente> LA NOUVELLE D'UNE REPUBLICATION À
@@ -16773,8 +16787,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const codeRC = (eaMarques && eaMarques[String(it.id)]) || '';
           if (codeRC && typeof aDireRC === 'function') {
             const dRC = aDireRC({ itemId: it.id, uid: String(it._acc?.vinted_user_id ?? ''), code: codeRC, suivis: repubMainEff, fiches: load(CLE_FICHES_EA, {}) || {}, numeros: nextNum, enLigne: enLigneRC, cle: cleNum });
-            if (dRC && dRC.par === 'repub') repubReconnus.push({ ...dRC, titre: it.title || '', photo: it.photo || null });
-          }
+            if (dRC && dRC.par === 'repub') repubReconnus.push({ ...dRC, uidAncien: dRC.ancien ? String(((repubMainEff || {})[dRC.ancien] || {}).uid || '') : '', titre: it.title || '', photo: it.photo || null });
+            filigraneEtats[String(it.id)] = dRC && dRC.numero ? (dRC.ancien ? { etat: 'ancienne', numero: dRC.numero, ancien: dRC.ancien } : { etat: 'reconnu', numero: dRC.numero }) : { etat: 'lecture' };
+          } else filigraneEtats[String(it.id)] = { etat: 'lecture' };
           continue;
         }
         if (rmA && rmA.action === 'proposer') { republieAttente.push(String(it.id)); republiePropositions.push({ id: String(it.id), titre: it.title || '', photo: it.photo || null, uid: String(it._acc?.vinted_user_id ?? ''), candidats: rmA.candidats, raison: 'repub-main-sans-marque' }); continue; }
@@ -16834,6 +16849,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     }
     // </numerotation-passage>
     poserAConfirmerEA('annonces', eaAttente); poserReconnuesEA(eaReconnues);
+    if (typeof poserEtatsFiligrane === 'function') poserEtatsFiligrane(filigraneEtats);
     // (9 déc., atelier-vente) « Annonce reconnue · N° 12 sur Vinted » : une annonce reliée PAR LA MARQUE à sa fiche de l'atelier, dite une fois.
     // (14 déc., filigrane-dossiers) « J'ai reconnu ta paire N° X » : l'île (src/reconnu/annoncer.js), UNE fois par événement, rangée
     // dans l'historique « Reconnu par VRM » (synchronisé) ; republiée (une ancienne annonce du dossier n'est plus là) ou publiée ;

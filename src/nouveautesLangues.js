@@ -30,6 +30,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Filigrana più sicura e invisibile', 'Riconosciuta anche sulla foto piccola delle e-mail di vendita.'],
     de: ['Sichereres, unsichtbares Wasserzeichen', 'Erkannt sogar auf dem kleinen Foto der Verkaufs-E-Mails.'],
   },
+  'repub-reconnu-seul': {
+    en: ['Republished: recognised without browsing', 'Watermark read, its number kept, the old one flagged.'],
+    es: ['Republicado: reconocido sin navegar', 'Marca leída, su número recuperado, el antiguo señalado.'],
+    it: ['Ripubblicato: riconosciuto senza navigare', 'Filigrana letta, il suo numero ripreso, il vecchio segnalato.'],
+    de: ['Neu eingestellt: erkannt ohne Surfen', 'Wasserzeichen gelesen, Nummer übernommen, alte gemeldet.'],
+  },
   'compte-ajoute-anim': {
     en: ['An account added, its photo shown big', 'VRM, the extension, Kops or V-Tools: an animation announces it.'],
     es: ['Una cuenta añadida, su foto en grande', 'VRM, la extensión, Kops o V-Tools: una animación lo anuncia.'],
