@@ -21,7 +21,7 @@ export const DELAI_SEQUENCE = 1500; // « g » puis la lettre, en moins d'1,5 s
 
 // Les écrans : « g » + lettre ⇒ `?tab=` (la liste blanche de App.jsx, ONGLETS_LIENS).
 export const ALLER = Object.freeze([
-  { touche: 'j', tab: 'journee', nom: 'Ma journée' },
+  { touche: 'j', tab: 'journee', nom: 'Aujourd’hui' },   // (12 déc., parametres-propres) le nom de l'onglet
   { touche: 'a', tab: 'annonces', nom: 'Annonces' },
   { touche: 'v', tab: 'ventes', nom: 'Ventes' },
   // (11 nov., lot DJ3 — Julien : Colis doit DISPARAÎTRE de la navigation) plus de « g c » : « g v » ouvre Ventes, « À expédier »
