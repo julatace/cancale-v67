@@ -31327,16 +31327,19 @@ function preposerRacine(dark) {
   if (racinePreposee || typeof document === 'undefined') return;
   racinePreposee = true;
   const d = document.documentElement;
+  // Les LECTURES d'abord (largeur, clavier, densité), puis les écritures : une lecture après une écriture recalculerait le style.
+  let clavierPx = null;
+  try { const vv = window.visualViewport; if (vv) { const h = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)); clavierPx = (h > 80 ? h : 0) + 'px'; } } catch (_) {}
+  try { cleZoomPreposee = cleZoom(); applyZoom(readZoom()); } catch (_) { cleZoomPreposee = null; }
+  try { if (clavierPx) d.style.setProperty('--vrm-clavier', clavierPx); } catch (_) {}
+  try { poserRessortIle(); } catch (_) {}
+  // La hauteur de la barre du bas mesurée à la dernière ouverture, à la MÊME largeur de fenêtre seulement (`h|largeur`).
+  try { const [h, l] = String(localStorage.getItem(CLE_BARRE_BAS) || '').split('|').map(Number); if (h > 0 && h < 400 && l === (window.innerWidth || 0)) d.style.setProperty('--vrm-barre-bas', Math.round(h) + 'px'); } catch (_) {}
   try {
     const v = dark ? 'dark' : 'light';
     if (d.getAttribute('data-theme') !== v) d.setAttribute('data-theme', v);
     for (const [nom, valeur] of Object.entries(variablesTheme(dark ? THEMES.dark : THEMES.light, dark))) d.style.setProperty(nom, valeur);
   } catch (_) {}
-  try { cleZoomPreposee = cleZoom(); applyZoom(readZoom()); } catch (_) { cleZoomPreposee = null; }
-  try { poserRessortIle(); } catch (_) {}
-  try { const vv = window.visualViewport; if (vv) { const h = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)); d.style.setProperty('--vrm-clavier', (h > 80 ? h : 0) + 'px'); } } catch (_) {}
-  // La hauteur de la barre du bas mesurée à la dernière ouverture, à la MÊME largeur de fenêtre seulement (`h|largeur`).
-  try { const [h, l] = String(localStorage.getItem(CLE_BARRE_BAS) || '').split('|').map(Number); if (h > 0 && h < 400 && l === (window.innerWidth || 0)) d.style.setProperty('--vrm-barre-bas', Math.round(h) + 'px'); } catch (_) {}
 }
 // ⟦→ ecrans/Reglages.jsx #38⟧
 const enTeteSession = () => (AUTH.session && AUTH.session.access_token ? { Authorization: `Bearer ${AUTH.session.access_token}` } : {});

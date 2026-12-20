@@ -297,7 +297,9 @@ jobs:
         env:
           # 12 (5 déc.) : les N° sous réseau lent (forme réelle des données) — la logique est gardée, bloquante, par
           # audit-numeros-deja-pris ; ce scénario dit si la course revient dans des conditions réelles.
-          SEUL: '11,12'
+          # 13 (20 déc., ventes-3s) : les vagues de lectures de Ventes (processeur libre, base à 1 s) — des lectures remises en
+          # série ajoutent des vagues (BANC_MUTANT=serie ⇒ rouge).
+          SEUL: '11,12,13'
           SEUILS_11: 'copie=1000,chaud=3000,froid=3000'
         run: node scripts/bancs/ouverture.cjs dist-a dist-b
 

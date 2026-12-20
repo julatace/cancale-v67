@@ -39,6 +39,8 @@
 //   5  sombre : l'écran de chargement en bleu-nuit, la barre d'état assortie.
 //   6  réseau lent (> 8 s) : une phrase utile et UN geste « Recharger ».
 //   7  `prefers-reduced-motion` : rien ne bouge, la sortie est immédiate.
+//  13  (20 déc.) LES VAGUES DE LECTURES de Ventes : processeur libre, la base répond en 1 s ; au plus `VAGUES_13` (5) vagues
+//      de lectures jusqu'à l'écran prêt — des lectures remises en série ajoutent des vagues. BANC_MUTANT=serie ⇒ rouge.
 //  12  (5 déc.) LES N° SOUS RÉSEAU LENT : ventes récentes et annonces neuves sans N° numérotées dans la même fenêtre — aucun
 //      N° porté deux fois, aucune renumérotation, tout N° donné au pool, aucun N° posé changé (forme réelle des données).
 //  11  (5 déc.) LA VITESSE de Ventes (`BANC_ECRAN` pour un autre écran), 390 tactile, CPU ×4, 4G lente (150 ms, 1,6 Mbit/s) :
@@ -72,7 +74,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const veut = (n) => !SEUL || SEUL.includes(String(n));
 
 // ── Le serveur « Vercel » : le dossier de la mise en ligne COURANTE ─────────────
-const site = { dist: DIST_A, lent: 0, coupe: false, refuse: null, journal: [] };
+const site = { dist: DIST_A, lent: 0, coupe: false, refuse: null, journal: [], latenceBase: Number(process.env.BANC_LATENCE_BASE) || 0 };
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
 const servi = (r, statut, entetes, corps) => { try { r.writeHead(statut, entetes); r.end(corps); } catch (e) { if (process.env.LOG_BASE) console.log('SERVI KO', statut, e.message, JSON.stringify(entetes).slice(0, 300)); } };
 const srv = http.createServer((q, r) => {
@@ -134,6 +136,9 @@ const srvBase = (process.env.BANC_H1 ? require('https').createServer : (o, f) =>
       const f = /_orders_sold/.test(q.url) ? 'ventes' : 'dressings';
       await new Promise((ok) => { site.tenir.attente.push(ok); site.tenir.vues.add(f); if (site.tenir.vues.size === 2) setTimeout(() => { site.tenir.lache = true; for (const x of site.tenir.attente.splice(0)) x(); }, 200); });
     }
+    // (20 déc., ventes-3s) BANC_LATENCE_BASE=<ms> : chaque lecture de la base répond après ce délai (le serveur, pas le réseau
+    // émulé) — les vagues de lectures en série se comptent alors en multiples de ce délai (scénario 11, `vagues`).
+    if (site.latenceBase > 0 && q.method === 'GET') await new Promise((ok) => setTimeout(ok, site.latenceBase));
     const rep = repondre('https://' + HOTE_BASE + q.url, q.headers.range, base);
     if (process.env.LOG_LIGNES) { const off = /[?&]offset=(\d+)/.exec(q.url); const de = off ? off[1] : (/^(\d+)-/.exec(q.headers.range || '') || [0, '0'])[1]; console.log('LIGNES', rep.status, Array.isArray(rep.body) ? rep.body.length : 'x', 'de=' + de, require('crypto').createHash('md5').update(JSON.stringify(rep.body)).digest('hex').slice(0, 10), q.url.replace(/&limit=\d+&offset=\d+/, '').slice(0, 230)); }
     // (5 déc.) Chrome demande `Accept-Encoding: identity` pour une requête qui porte `Range` (lireTout) : la vraie base
@@ -280,6 +285,15 @@ const bleu = (c) => c[2] - c[0] >= 40;   // le dégradé : nettement plus de ble
 const rgb = (c) => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(String(c || '')); return m ? [+m[1], +m[2], +m[3]] : null; };
 const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 && x[2] > 235; };
 
+// (20 déc., ventes-3s) LES VAGUES DE LECTURES. Triées par départ, une lecture ouvre une nouvelle vague si elle part APRÈS le
+// retour possible de la première de la vague en cours (départ + `L`, le délai de réponse du serveur) : elle a pu attendre une
+// réponse. Avec un serveur lent (`BANC_LATENCE_BASE`) et le processeur libre, le nombre de vagues est la longueur de la chaîne
+// de lectures en série jusqu'à l'écran prêt (plus les reprises dues au calcul, comptées pareil — c'est ce que voit le vendeur).
+function vagues(lect, L) {
+  const l = [...lect].sort((a, b) => a.d - b.d); const v = [];
+  for (const r of l) { const c = v[v.length - 1]; if (c && r.d < c.d + L) c.n++; else v.push({ d: r.d, n: 1, u: r.u }); }
+  return { n: v.length, liste: v };
+}
 (async () => {
   for (const d of [DIST_A, DIST_B]) if (!d || !fs.existsSync(path.join(d, 'index.html'))) { console.log('KO  il faut deux builds : node scripts/bancs/ouverture.cjs <dist-A> <dist-B> (' + d + ')'); process.exit(1); }
   const vA = (fs.readFileSync(path.join(DIST_A, 'index.html'), 'utf8').match(/\/assets\/index-[\w-]+\.js/) || [])[0];
@@ -561,6 +575,11 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
     const mesurer = async (quoi) => {
       site.octetsBase = 0; site.lecturesBase = 0; site.parLecture = [];
       const t0 = Date.now(); jr.req.clear(); jr.nav = null;
+      // (20 déc., ventes-3s) Le travail du processeur jusqu'à « prêt » (CDP Performance : style, mise en page, scripts), en
+      // différence d'avant la navigation — moins sensible à la charge de la machine qu'une durée murale.
+      const metr = async () => { try { const { metrics } = await cdp.send('Performance.getMetrics'); return Object.fromEntries(metrics.map((x) => [x.name, x.value])); } catch (_) { return {}; } };
+      try { await cdp.send('Performance.enable'); } catch (_) {}
+      const m0 = await metr();
       // PROFIL=<fichier> : profil processeur (CDP) de la 2e ouverture à chaud, jusqu'à l'écran prêt — diagnostic seulement.
       const profil = process.env.PROFIL && quoi === (process.env.PROFIL_QUOI || 'cache chaud (2e)');   // PROFIL_QUOI='à froid' : l'ouverture à froid
       // TRACE=<fichier> : la trace de Chrome (style, mise en page, scripts) de la 2e ouverture à chaud — diagnostic seulement.
@@ -593,8 +612,13 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
       if (process.env.RESEAU_11) console.log('   réseau : ' + (await pg.evaluate((tp) => performance.getEntriesByType('resource').filter((r) => /\/rest\/v1\//.test(r.name) && (tp == null || r.responseEnd <= tp)).sort((a, b) => a.startTime - b.startTime).map((r) => Math.round(r.startTime) + '→' + Math.round(r.responseEnd) + ' ' + decodeURIComponent(r.name.split('/rest/v1/')[1] || '').slice(0, 110)).join('\n     '), pret).catch(() => '')));
       if (DEBUG) console.log('   plus lourdes : ' + (site.parLecture || []).sort((a, b) => b[0] - a[0]).slice(0, 12).map(([n, u]) => Math.round(n / 1024) + ' Ko ' + u).join('\n     '));
       // (20 déc., ventes-3s) Les lectures de la base parties avant l'écran prêt (CDP) : nombre, et RESEAU_CDP=1 les imprime.
+      const m1 = await metr(); const dm = (k) => (m1[k] != null && m0[k] != null ? m1[k] - m0[k] : null);
+      const ms = (k) => (dm(k) == null ? '—' : Math.round(dm(k) * 1000) + ' ms');
+      console.log(`   11 ${quoi} : processeur — style ${ms('RecalcStyleDuration')} en ${dm('RecalcStyleCount')} passes · mise en page ${ms('LayoutDuration')} en ${dm('LayoutCount')} · scripts ${ms('ScriptDuration')} · tâches ${ms('TaskDuration')}`);
       const lectCdp = [...jr.req.values()].filter((r) => jr.nav != null && r.f != null).map((r) => ({ d: Math.round((r.d - jr.nav) * 1000), f: Math.round((r.f - jr.nav) * 1000), u: r.u, ko: r.ko })).filter((r) => pret == null || r.f <= pret).sort((a, b) => a.d - b.d);
       console.log(`   11 ${quoi} : ${lectCdp.length} lectures de la base finies avant « prêt » (CDP), la dernière à ${lectCdp.length ? Math.max(...lectCdp.map((r) => r.f)) : '—'} ms`);
+      const vg = vagues(lectCdp, site.latenceBase || 150);
+      console.log(`   11 ${quoi} : ${vg.n} vagues de lectures (une vague = des lectures parties avant le retour de la première)`);
       if (process.env.RESEAU_CDP) console.log('   base (CDP) :\n     ' + lectCdp.map((r) => r.d + '→' + r.f + (r.ko ? ' KO ' : ' ') + r.u.slice(0, 150)).join('\n     '));
       dit(pret != null, `11 ${quoi} : ${ecran} prêt en ${pret} ms (premier rendu ${m.fcp} ms, JS ${m.jsKo} Ko)`);
       // (5 déc.) SEUILS_11="copie=1000,chaud=3000,froid=3000" : les cibles de vitesse (CI « Vitesse d'ouverture »). Sans la
@@ -611,6 +635,54 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
     await mesurer('cache chaud');
     await mesurer('cache chaud (2e)');
     await ctx.close();
+  });
+
+  // ── 13. (20 déc., ventes-3s) LES VAGUES DE LECTURES DE VENTES. Processeur libre, réseau local, la base répond en
+  //    `L` ms (1 000 par défaut, `BANC_LATENCE_BASE` ; assez long pour que le calcul entre deux lectures ne compte pas comme une
+  //    attente) : une lecture qui attend la réponse d'une autre part au moins `L` plus tard. Ventes ouverte à chaud (service
+  //    worker rangé), les lectures de la base parties jusqu'à l'écran prêt sont groupées en vagues (`vagues`) : V1 au plus
+  //    `VAGUES_13` vagues (5 par défaut ; mesuré le 20 déc. : 3 à 4) — des lectures remises en
+  //    SÉRIE (une qui attend la précédente) ajoutent une vague chacune. V2 l'écran prêt en moins de `VAGUES_13` × L + 2 s.
+  //    `BANC_MUTANT=serie` : la page n'envoie plus qu'une lecture de la base à la fois (la série, exagérée) ⇒ V1 rouge.
+  if (veut(13)) await essaie('13 vagues de lectures', async () => {
+    site.dist = DIST_A;
+    const L = Number(process.env.BANC_LATENCE_BASE) || 1000, seuil = Number(process.env.VAGUES_13) || 5;
+    const garde = site.latenceBase; site.latenceBase = L;
+    try {
+      const ctx = await contexte({ sombre: true });
+      const { pg } = await nouvellePage(ctx, { cpu: 0, mesure: true });
+      if (process.env.BANC_MUTANT === 'serie') await pg.addInitScript(() => { const f0 = window.fetch.bind(window); let file = Promise.resolve();
+        window.fetch = (input, init) => { const u = typeof input === 'string' ? input : (input && input.url) || ''; if (!/\/rest\/v1\//.test(u) || (init && init.method && init.method !== 'GET')) return f0(input, init);
+          const p = file.then(() => f0(input, init)); file = p.then((r) => r.clone().arrayBuffer().catch(() => null), () => null); return p; }; });
+      const cdp = await ctx.newCDPSession(pg);
+      await cdp.send('Network.enable');
+      // Seules les lectures du NOUVEAU document comptent (même `loaderId` que sa navigation) : celles de la page quittée, encore en
+      // vol, n'en font pas partie.
+      const req = new Map(); let nav = null, doc = null;
+      cdp.on('Network.requestWillBeSent', (e) => { if (e.type === 'Document') { nav = e.timestamp; doc = e.loaderId; for (const [k, r] of req) if (r.l !== doc) req.delete(k); } if (e.request && /\/rest\/v1\//.test(e.request.url) && e.request.method === 'GET') req.set(e.requestId, { d: e.timestamp, f: null, l: e.loaderId, u: decodeURIComponent(e.request.url.split('/rest/v1/')[1] || '') }); });
+      cdp.on('Network.loadingFinished', (e) => { const r = req.get(e.requestId); if (r) r.f = e.timestamp; });
+      cdp.on('Network.loadingFailed', (e) => { const r = req.get(e.requestId); if (r) r.f = e.timestamp; });
+      const url = `http://localhost:${PORT}/?tab=ventes`;
+      const ouvrir = async () => {
+        req.clear(); nav = null;
+        await pg.goto(url, { waitUntil: 'commit' }).catch(() => {});
+        let pret = null, etat = null;
+        for (let i = 0; i < 300 && pret == null; i++) { await attendre(100); const x = await pg.evaluate(() => { const a = document.querySelector('[data-attente-ecran="ventes"][data-attente="pret"], [data-attente-ecran="ventes"][data-attente="plafond"]'); const d = document.getElementById('vrm-demarrage'); return a && (!d || d.hasAttribute('data-sortie')) ? [Math.round(performance.now()), a.getAttribute('data-attente')] : null; }).catch(() => null); if (x) [pret, etat] = x; }
+        const l = [...req.values()].filter((r) => nav != null && r.f != null && r.l === doc).map((r) => ({ d: Math.round((r.d - nav) * 1000), f: Math.round((r.f - nav) * 1000), u: r.u })).filter((r) => pret == null || r.f <= pret);
+        return { pret, etat, l, v: vagues(l, L) };
+      };
+      await ouvrir();                       // à froid : le service worker se pose
+      await coquilleRangee(pg); await attendre(8000);
+      await ouvrir();                       // à chaud, une première fois (la copie d'écran se range)
+      const o = await ouvrir();             // la mesure
+      if (DEBUG) console.log('   schema_cloisonne=' + await pg.evaluate(() => localStorage.getItem('schema_cloisonne')).catch((e) => String(e)));
+      console.log(`   13 à chaud : ${o.l.length} lectures en ${o.v.n} vagues (L = ${L} ms), ${o.etat} en ${o.pret} ms`);
+      if (DEBUG || process.env.RESEAU_CDP) console.log('   vagues : ' + o.v.liste.map((x) => x.d + ' ms ×' + x.n + ' (' + x.u.slice(0, 60) + ')').join('\n     '));
+      if (process.env.RESEAU_CDP) console.log('   lectures : ' + [...o.l].sort((a, b) => a.d - b.d).map((r) => r.d + '→' + r.f + ' ' + r.u.slice(0, 140)).join('\n     '));
+      dit(o.etat === 'pret' && o.v.n <= seuil, `13 V1 les lectures de Ventes partent en au plus ${seuil} vagues jusqu'à l'écran prêt (${o.v.n} vagues, ${o.l.length} lectures, ${o.etat})`);
+      dit(o.etat === 'pret' && o.pret <= seuil * L + 2000, `13 V2 Ventes prête (pas au plafond) en moins de ${seuil} allers-retours + 2 s (${o.etat} en ${o.pret} ms)`);
+      await ctx.close();
+    } finally { site.latenceBase = garde; }
   });
 
   // ── 12. (5 déc., numeros-ordre-lectures) LES N° SOUS RÉSEAU LENT : la base dans la forme que l'app lit (fiches à `numero`,
