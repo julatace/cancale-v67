@@ -255,8 +255,10 @@ function extraire(texte, nom) {
     // (17 déc., onboarding) L'étape du code vit dans src/codeEmail/ (CodeEmail.jsx, monté par Connexion.jsx) : la longueur
     // attendue y est `LONGUEUR_CODE` de ./regle.js. L'ancien test `^\d{6}$` dans Connexion.jsx reste accepté.
     const codeRegle = lire('src/codeEmail/regle.js') || '', codeEcran = lire('src/codeEmail/CodeEmail.jsx') || '';
-    const sixDansRegle = /export const LONGUEUR_CODE = 6;/.test(codeRegle) && /LONGUEUR_CODE[^\n]*from '\.\/regle\.js'/.test(codeEcran) && /import\('\.\.\/codeEmail\/CodeEmail\.jsx'\)/.test(cxBrut);
-    dit(S.mailer_otp_length === 6 && (/\^\\d\{6\}\$/.test(cxBrut) || sixDansRegle), 'code à 6 chiffres : celui que l\'écran attend');
+    // (20 déc., codes-anti-robot) La longueur est celle de `LONGUEUR_CODE` (8 depuis le 20 déc.) : la même des deux côtés.
+    const longueurEcran = Number((codeRegle.match(/export const LONGUEUR_CODE = (\d+);/) || [])[1]);
+    const ecranLaLit = /LONGUEUR_CODE[^\n]*from '\.\/regle\.js'/.test(codeEcran) && /import\('\.\.\/codeEmail\/CodeEmail\.jsx'\)/.test(cxBrut);
+    dit(S.mailer_otp_length === longueurEcran && ecranLaLit && S.mailer_otp_length >= 6 && S.mailer_otp_length <= 10, `code à ${S.mailer_otp_length} chiffres : celui que l'écran attend (${longueurEcran})`);
     dit(S.mailer_autoconfirm === false, 'confirmation de l\'e-mail obligatoire');
     dit(S.refresh_token_rotation_enabled === true && S.security_refresh_token_reuse_interval > 0 && S.security_refresh_token_reuse_interval <= 10, 'rotation des jetons + détection de réutilisation');
     dit(S.rate_limit_verify > 0 && S.rate_limit_verify <= 30, `vérifications de code limitées (${S.rate_limit_verify} / 5 min / IP)`);

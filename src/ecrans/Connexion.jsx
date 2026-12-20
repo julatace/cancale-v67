@@ -24,6 +24,8 @@ import { Pourquoi } from '../natif/Actions.jsx';
 import './connexion-encre.css';   // (18 déc. soir) la direction « Encre » de la page de connexion
 // (16 déc., onboarding) « Vérifie ton e-mail » : l'étape du code, à part (chargée quand elle sert, ses textes avec elle).
 const CodeEmail = lazySur(() => import('../codeEmail/CodeEmail.jsx'));
+import { useVerrouCode } from '../auth/useVerrouCode.js';   // (20 déc., codes-anti-robot) 5 codes faux ⇒ le champ se verrouille (confort)
+import { minutesSecondes } from '../codeEmail/regle.js';
 
 // ⟦← App.jsx #2⟧   // (15 nov.) programme partenaire
 const codeParrainGarde = () => { try { const c = String(localStorage.getItem(CLE_PARRAIN) || ''); return CODE_PARRAIN_RE.test(c) ? c : ''; } catch (_) { return ''; } };
@@ -88,6 +90,10 @@ const authConfirmFromLink = async (raw, email) => {
     ? { type, token, email: String(email || '').trim().toLowerCase() }
     : { type, token_hash: hash || token };
   const r = await authCall('verify', body);
+  // (20 déc., codes-anti-robot) « Trop de demandes » (429, la limite de vérifications par adresse IP de Supabase) :
+  // l'écran du code se verrouille et décompte (src/auth/verrouCode.js), au lieu d'inviter à réessayer tout de suite.
+  if (!r.ok && r.status === 429) return { ok: false, trop: true, attente: delaiDemandeEmail(r.error) || 0, error: tr('code.trop') };
+  if (!r.ok && r.reseau) return { ok: false, reseau: true, error: r.error };
   if (!r.ok) {
     // (16 déc., onboarding) Un CODE tapé faux n'est pas « un lien expiré » : on dit le code, et le geste (relire, ou renvoyer).
     if (/expired|invalid/i.test(r.error)) return { ok: false, error: tr(estCode ? 'cx.lien.codeFaux' : 'cx.lien.expire') };
@@ -261,6 +267,8 @@ function PorteMfa({ session }) {
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState('');
   const [essai, setEssai] = React.useState(0);
+  // (20 déc., codes-anti-robot) Le verrou du champ : 5 codes faux de suite ⇒ compte à rebours (30 s, 1 min, 2 min…).
+  const verrou = useVerrouCode('mfa:' + String((session.user && session.user.id) || ''));
   // 'verifier' : relire les facteurs, puis ranger la réponse dans la session.
   React.useEffect(() => {
     if (etat !== 'verifier') return;
@@ -285,7 +293,7 @@ function PorteMfa({ session }) {
   }, [etat, passu, essai]);
   const envoyer = async (e) => {
     e && e.preventDefault();
-    if (busy) return;
+    if (busy || verrou.verrouille) return;
     setErr(''); setPassu(false);
     const ids = Array.isArray(session.totp) ? session.totp : [];
     if (!ids.length) { setEssai((n) => n + 1); return; }
@@ -306,8 +314,9 @@ function PorteMfa({ session }) {
       r = await mfaVerifierCodeParmi(frais, code);
     }
     setBusy(false);
-    if (r.ok) return;            // la session passe en aal2 : `App` monte le cœur
+    if (r.ok) { verrou.reussite(); return; }            // la session passe en aal2 : `App` monte le cœur
     if (r.passu) { setPassu(true); return; }
+    if (r.trop) verrou.trop(); else if (r.faux) verrou.echec();
     setErr(r.message || tr('cx.mfa.refuse')); setCode('');
   };
   // Les appareils enregistrés, nommés (la session les porte — `totpNoms`).
@@ -339,10 +348,12 @@ function PorteMfa({ session }) {
             </div>
             <input data-mfa-code="" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={7} autoFocus placeholder="000000"
               value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} style={field}
-              aria-label={tr('bd.mfa.code')} aria-invalid={err ? 'true' : undefined} aria-describedby={err ? 'vrm-mfa-erreur' : undefined}/>
-            {err && <div data-mfa-erreur="" id="vrm-mfa-erreur" role="alert" style={{fontSize:13,color:C.danger,marginTop:10,lineHeight:1.45}}>{err}</div>}
+              readOnly={verrou.verrouille} aria-label={tr('bd.mfa.code')} aria-invalid={err ? 'true' : undefined} aria-describedby={err ? 'vrm-mfa-erreur' : undefined}/>
+            {verrou.verrouille
+              ? <div data-mfa-erreur="" data-mfa-verrou={verrou.reste} id="vrm-mfa-erreur" role="alert" style={{fontSize:13,color:C.text,fontWeight:600,marginTop:10,lineHeight:1.45}}>{tr('code.verrouMfa', { t: minutesSecondes(verrou.reste) })}</div>
+              : err && <div data-mfa-erreur="" id="vrm-mfa-erreur" role="alert" style={{fontSize:13,color:C.danger,marginTop:10,lineHeight:1.45}}>{err}{verrou.restants <= 2 ? <span data-mfa-restants={verrou.restants}> {tr('code.restants', { n: verrou.restants })}</span> : null}</div>}
             {passu && <div data-mfa-injoignable="" style={{fontSize:13,color:C.text,background:`${C.warn}12`,border:`1px solid ${C.warn}44`,borderRadius:12,padding:'9px 11px',marginTop:10,lineHeight:1.45}}>{tr('cx.mfa.pasVerifie')}</div>}
-            <button type="submit" data-mfa-valider="" disabled={busy || code.length !== 6}
+            <button type="submit" data-mfa-valider="" disabled={busy || code.length !== 6 || verrou.verrouille}
               style={{marginTop:12,width:'100%',minHeight:46,border:'none',borderRadius:12,background:C.accent,color:C.onAccent||'#fff',fontSize:15,fontWeight:600,cursor:busy||code.length!==6?'default':'pointer',opacity:busy||code.length!==6?0.55:1,fontFamily:'inherit'}}>
               {busy ? tr('cx.mfa.verification') : passu ? tr('commun.reessayer') : tr('cx.mfa.valider')}
             </button>
