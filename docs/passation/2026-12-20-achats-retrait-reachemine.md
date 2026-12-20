@@ -36,6 +36,28 @@ au comptoir », plusieurs cartes, une « arrivée sans code ».
    « 4 articles à relier » quand aucun article n'est relié, « Articles à relier » sans nombre, « — · ventes pas encore
    lues » ; jamais « 0 € récupérés », jamais « 0/0 ».
 
+## Suite (20 déc. soir) — le cas de Julien rejoué : un n°, un réacheminement, trois e-mails
+
+7. **La ligne la plus récente fait foi quand deux lignes du même n° nomment deux points** (`fusionLignesMemeSuivi`,
+   `src/ecrans/Comptabilite.jsx`) : deux codes postaux lus, différents ⇒ le lieu, le code, le second code, le QR, le drapeau
+   « consigne », la limite et les horaires viennent de l'e-mail le PLUS RÉCENT ; l'ancien ne comble rien et devient
+   `ancienLieu` (« Réacheminé · était à … »). Avant : l'e-mail de Vinted (consigne, `consigne: true`) et celui de Chronopost
+   (agence, QR) du même n° se fondaient en « agence + drapeau consigne » ⇒ « Scanne ce QR à l'écran de la consigne » à
+   l'agence, ou, si l'e-mail de la consigne portait un code, la carte entière restait à la consigne avec son code (le score
+   « code » battait le QR). Sans date des deux côtés : la règle d'avant.
+8. **La transaction de l'e-mail de Vinted est gardée à la fusion** (`transaction`, rangée par `api/email-inbound.js`
+   `txDuTexteEmail`, lue par `achatDuColis`) : c'est elle qui relie l'e-mail Chronopost du même n° à SA commande quand
+   l'extension n'a pas encore relevé le n° sur la commande (une identité, §5). Une seule, jamais deux. Sans elle (aucune
+   identité), deux cartes restent la règle (« Doublon possible ») — observé avec `CAS=sanstx`.
+9. **Le transporteur lu sur le détail de SA commande** (`entreeSuiviAchat`) entre dans `transporteur` des cartes vues par Vinted
+   (et « à vérifier ») par la règle commune `transporteurColis` : les rangées Chronopost voisines ont toutes le logo.
+10. **Titre** : « Veste – Taille 38 » ⇒ « Veste · 38 » (le tiret long part avec la taille, `titreTaille`), « · 38 » jamais seul en
+   début de ligne à 390 (`titreTailleColle`).
+
+Banc : J1–J7 (le cas de Julien : 1 carte, l'agence, « était à » la consigne, geste de l'agence, le QR EXACT du dernier
+e-mail, le code de la consigne nulle part, SA commande) et R10 (logos). Sur le code d'avant (`6a3c1168e5^`) : J3, J4, J5 et
+R10 rouges ; mutation (branche « réacheminé » coupée) ⇒ J4, J5 rouges.
+
 ## Preuves
 
 - Banc `scripts/bancs/achats-retrait-reachemine.cjs` (R1–R9, 390 tactile sombre et 1512 sombre) : 24/24 vert ; sur le
@@ -45,7 +67,7 @@ au comptoir », plusieurs cartes, une « arrivée sans code ».
 
 ## Ce qui reste — à lire avant de toucher
 
-- **« 3 cartes » du cas réel** : avec n° de suivi capté sur SA commande, le banc donne UNE carte (déjà vrai avant). Si
+- **« 3 cartes » du cas réel** (voir « Suite » : la transaction de l'e-mail de Vinted relie maintenant le n° à SA commande) : avec n° de suivi capté sur SA commande, le banc donne UNE carte (déjà vrai avant). Si
   l'extension n'a pas relevé le n° de cette commande (`harvest_{uid}_suivi_{tx}.suivi` vide, ni `suivisVinted`), aucune
   identité ne relie la commande à l'e-mail Chronopost : deux cartes (« Colis Chronopost » à l'agence, la commande « code pas
   lu » à vérifier) — c'est la règle (§5, jamais par ressemblance). À vérifier en lecture seule sur sa base : la ligne
