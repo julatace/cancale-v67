@@ -91,6 +91,7 @@ export function LecturesVinted({ captures }) {
   if (!captures || typeof captures !== 'object' || !Array.isArray(captures.types)) return null;
   if (captures.perime) return <GroupeIos titre={tr('lecture.pro.titre')}><RangeeIos titre={tr('lecture.pro.perime')} data-lectures-vinted="perime"/></GroupeIos>;
   return (
+    <>
     <GroupeIos titre={tr('lecture.pro.titre')} pied={tr('lecture.pro.pied')}>
       {captures.types.map((t) => (
         <RangeeIos key={t.type} titre={tr('lecture.pro.type.' + t.type)} data-lecture-type={t.type} data-lecture-etat={t.etat}
@@ -99,6 +100,24 @@ export function LecturesVinted({ captures }) {
       ))}
       {(captures.adresses || []).map((a) => (
         <RangeeIos key={a.cle} titre={a.cle} data-lecture-adresse={a.cle} valeur={tr('lecture.pro.adresse', { st: a.st || '—', n: a.comptes || a.navigateurs || 0 })} ton="geste"/>
+      ))}
+    </GroupeIos>
+    <ChangementsVinted changements={captures.changements}/>
+    </>
+  );
+}
+// (19 déc., ext. 5.718 `routesadaptatives`) « CHANGEMENTS DE VINTED » : ce que Vinted a changé (notion, ancienne adresse →
+// nouvelle) et si VRM a repris seul — au propriétaire seul, sans rien d'un vendeur. Rien vu ⇒ rien (pas de groupe vide).
+export function ChangementsVinted({ changements }) {
+  const l = Array.isArray(changements) ? changements.filter((c) => c && c.notion && c.de) : [];
+  if (!l.length) return null;
+  return (
+    <GroupeIos titre={tr('lecture.pro.changements')} pied={tr('lecture.pro.changementsPied')}>
+      {l.map((c) => (
+        <RangeeIos key={`${c.notion}|${c.de}|${c.vers || ''}`} titre={`${tr('lecture.pro.type.' + c.notion)} · ${c.de}${c.vers ? ' → ' + c.vers : ''}`}
+          data-changement-vinted={c.notion} data-changement-repris={c.repris ? '1' : '0'}
+          detail={[c.st ? `${c.st}` : '', jourCourt(c.dernier)].filter(Boolean).join(' · ')}
+          valeur={c.repris ? tr('lecture.pro.repris') : tr('lecture.pro.pasRepris')} ton={c.repris ? undefined : 'geste'}/>
       ))}
     </GroupeIos>
   );

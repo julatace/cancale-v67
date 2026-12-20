@@ -33,7 +33,8 @@ import { proprietaireInstallation } from './_lib/signalement.js';
 import { texteArrivee, lieuCourtNotif, codeAffichable } from './_lib/notif-textes.js';
 import { colisPerdu, normaliserSuivi, sujetHorsColis } from './_lib/etat-colis-email.js';
 import { DESTINATIONS, conversationDeLEmail } from './_lib/lien-notif.js';
-import { serveurDejaSonne } from './_lib/push-serveur.js';   // (28 nov., ext. 5.469) l'ordinateur allumé a déjà sonné CETTE conversation
+import { serveurDejaSonne } from './_lib/push-serveur.js';
+import { pushEmailDecide } from './_lib/extension-allumee.js';   // (19 déc.) l'extension allumée sur ce compte sonne déjà : l'e-mail se tait (rangé quand même)   // (28 nov., ext. 5.469) l'ordinateur allumé a déjà sonné CETTE conversation
 import { estSuppressionLbc, lireSuppressionLbc, texteSuppressionLbc, jourParis, CAT_LBC_SUPPRESSION, FAMILLE_LBC_SUPPRESSION } from './_lib/lbc-suppression.js';
 // (5 nov.) Les textes des notifications : fabriqués là où l'aperçu de Paramètres → Notifications les lit.
 import { texteVendu, texteArgentRecu, texteVenduVestiaire, texteBordereau, texteOffre, texteMessage, texteAnnulation, texteLitige, texteRetourAchat, texteRetourDepose, texteRetourLivre, texteRembourse, texteVenduSite } from './_lib/notif-apercus.js';
@@ -2280,8 +2281,10 @@ export function detecterTransporteur(mail) {
     : /inpost/.test(carrierSrc) ? 'mondialrelay'
     : /\bups\b/.test(carrierSrc) ? 'ups'
     : /\bdpd\b/.test(carrierSrc) ? 'dpd'
-    : /\bgls\b/.test(carrierSrc) ? 'gls'
-    : /\bdhl\b/.test(carrierSrc) ? 'dhl'
+    // (19 déc., transporteur-juste) DHL AVANT GLS, et « MyDHL » / « DHLExpress » compris : un e-mail ou un texte DHL peut
+    // écrire « GLS certified label » (le gabarit d'étiquette de DHL), qui ne nomme pas GLS.
+    : /(?:\b|my)dhl/.test(carrierSrc) ? 'dhl'
+    : /\bgls\b/.test(carrierSrc.replace(/\*?\s*gls\s+certified\s+label\s*\*?/g, ' ')) ? 'gls'
     : /\bfedex\b/.test(carrierSrc) ? 'fedex'
     : null;
   if (!carrier && isVintedShipping) carrier = 'vinted'; // suivi Vinted (Vinted Go...)
@@ -3985,7 +3988,9 @@ export async function traiterEmail(req, res) {
       // (28 nov., ext. 5.469, « Mode ordinateur allumé ») l'ordinateur allumé a déjà sonné CETTE conversation (son lien
       //    /inbox/{id}) dans les 45 min : l'e-mail ne sonne pas une seconde fois (rangé quand même, plus bas).
       const dejaServeurOffre = await serveurDejaSonne(conversationDeLEmail(mail), Date.now()).catch(() => false);
-      if (!dejaServeurOffre) try { await pushOnce({
+      // (19 déc.) l'extension allumée sur CE compte (ou qui a déjà sonné CETTE conversation) : l'e-mail ne sonne pas en double.
+      const decisionOffre = dejaServeurOffre ? null : await pushEmailDecide({ sorte: 'offre', uid: acc.uid, conv: conversationDeLEmail(mail) });
+      if (!dejaServeurOffre && (!decisionOffre || decisionOffre.sonner)) try { await pushOnce({
         // (15 nov.) Sans le pseudo de l'acheteur ; le conseil du copilote, court (« à vérifier »).
         ...texteOffre({ montant, article, juge }),
         tag: `offer-${key}`, url: DESTINATIONS.offre({ conv: conversationDeLEmail(mail), compte: acc.uid }), evt: 'offre', site: 'vinted',
@@ -4044,7 +4049,8 @@ export async function traiterEmail(req, res) {
       const aliasAncien = corpsTexte.length <= 200 ? [`msg-${shortHash(subject + corpsTexte.slice(0, 200))}`] : [];
       // (28 nov., ext. 5.469) déjà sonné par l'ordinateur allumé (même conversation, 45 min) ⇒ l'e-mail se tait.
       const dejaServeur = await serveurDejaSonne(conversationDeLEmail(mail), Date.now()).catch(() => false);
-      if (!dejaServeur) try { await pushOnce({
+      const decisionMsg = dejaServeur ? null : await pushEmailDecide({ sorte: 'message', uid: acc.uid, conv: conversationDeLEmail(mail) });
+      if (!dejaServeur && (!decisionMsg || decisionMsg.sonner)) try { await pushOnce({
         ...texteMessage({ paire, qui, compte: acc.login, extrait }),
         tag: cleEmail || `msg-${cleEntiere}`, url: DESTINATIONS.message({ conv: conversationDeLEmail(mail), compte: acc.uid }),
         _cat: 'message',

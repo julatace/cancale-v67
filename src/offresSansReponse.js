@@ -131,7 +131,11 @@ export const CLE_PUB_OSR = 'vrm_offres_sans_reponse';
 export const EVT_OSR = 'vrm:offres-sans-reponse';
 export function publierOffresSansReponse(res, { owner = '', maintenant = Date.now() } = {}) {
   if (!res || res.etat !== 'lu') return false;
-  const p = { owner: String(owner || ''), n: res.n, plusAncienne: res.lignes[0] ? res.lignes[0].ts : null, partiel: !!res.partiel, at: maintenant };
+  // (19 déc., onglets-sites) + `parSite` : le nombre de CHAQUE site lu (Vinted, Vestiaire) pour l'onglet d'un site ; un site nommé dans
+  // `nonLus` vaut null (pas su), jamais 0.
+  const parSite = {};
+  for (const site of ['vinted', 'vestiaire']) parSite[site] = (res.nonLus || []).includes(site) ? null : res.lignes.filter((l) => l && l.site === site).length;
+  const p = { owner: String(owner || ''), n: res.n, plusAncienne: res.lignes[0] ? res.lignes[0].ts : null, partiel: !!res.partiel, parSite, at: maintenant };
   try {
     const avant = JSON.parse(localStorage.getItem(CLE_PUB_OSR) || 'null');
     if (avant && JSON.stringify({ ...avant, at: 0 }) === JSON.stringify({ ...p, at: 0 })) return false;

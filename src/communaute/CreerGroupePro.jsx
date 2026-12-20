@@ -24,6 +24,8 @@ const ETAPES = ['identite', 'acces', 'regles', 'verifier'];
 const copier = async (t) => { try { await navigator.clipboard.writeText(t); return true; } catch (_) { return false; } };
 const partagePossible = () => typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
+// Les dix éclats de la célébration, nommés par leur direction (la clé est le nom, jamais la position).
+const ECLATS = ['n', 'nne', 'ne', 'e', 'se', 's', 'so', 'o', 'no', 'nno'];
 export function Logo({ photo, nom, taille = 'm' }) {
   const mots = String(nom || '').trim().split(/[\s\-—–_.]+/).map((m) => Array.from(m).filter((c) => /[\p{L}\p{N}]/u.test(c))).filter((m) => m.length);
   const init = (mots.length >= 2 ? mots[0][0] + mots[1][0] : mots.length ? mots[0].slice(0, 2).join('') : '').toLocaleUpperCase();
@@ -241,7 +243,11 @@ export default function CreerGroupePro({ api, prenom = '', photoPossible = false
 
         {cree && <div data-gp-cree={cree.id}>
           <div className="gp-succes">
-            <Logo photo={cree.photo} nom={cree.nom} taille="l" />
+            {/* (19 déc.) La célébration du 18 déc. (badge qui naît, éclat une fois) vit ici : c'est la SEULE création de groupe. */}
+            <span className="vrm-gc-cree-scene" data-gc-cree-scene="" aria-hidden="true">
+              <span className="vrm-gc-cree-eclat">{ECLATS.map((n, rang) => <i key={n} style={{ '--i': rang }} />)}</span>
+              <span className="vrm-gc-cree-badge"><Logo photo={cree.photo} nom={cree.nom} taille="l" /></span>
+            </span>
             <div><b>{cree.nom}</b><p>{tr('gp.acces.' + cree.visibilite + '.t')}</p></div>
           </div>
           <Invitation g={cree} onToast={onToast} />

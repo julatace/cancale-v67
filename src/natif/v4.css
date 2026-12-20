@@ -83,6 +83,7 @@
 :root:root body .n-v4-plein-txt { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; color: inherit !important; }
 
 :root:root body .n-v4-duo { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 12px !important; margin: 0 0 34px !important; }
+:root:root body .n-v4-duo[data-v4-un] { grid-template-columns: minmax(0, 1fr) !important; }   /* (20 déc.) une seule case : toute la largeur */
 :root:root body .n-v4-case {
   appearance: none !important; box-sizing: border-box !important; display: flex !important; flex-direction: column !important; justify-content: center !important; height: 97px !important; min-width: 0 !important; margin: 0 !important;
   padding: 0 18px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; color: var(--n-v3-encre) !important; text-align: left !important; font: inherit !important; }
@@ -680,7 +681,8 @@
   :root:root body .n-vt-rang .n-v3-ligne-sous2 { grid-column: 1 / -1 !important; grid-row: 3 !important; min-width: 0 !important; margin-top: 10px !important; }
   :root:root body .n-v4-transport { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; min-height: 22px !important; min-width: 0 !important; font: 500 13px/18px var(--n-police) !important; color: var(--n-v3-encre) !important; }
   :root:root body .n-v4-transport-tr { display: flex !important; align-items: center !important; gap: 8px !important; flex: 0 1 auto !important; min-width: 0 !important; }
-  :root:root body .n-v4-transport-tr > :first-child { flex: none !important; }
+  /* (20 déc.) le LOGO ne rétrécit pas ; le nom, lui, s'abrège — sans logo (« Transporteur à identifier »), il passait SOUS le compte. */
+  :root:root body .n-v4-transport-tr > :first-child:not(.n-v4-transport-nom) { flex: none !important; }
   :root:root body .n-v4-transport-inconnu { color: var(--n-v3-gris) !important; font-weight: 400 !important; }
   :root:root body .n-v4-relais { display: flex !important; align-items: center !important; gap: 6px !important; flex: 0 1 auto !important; min-width: 0 !important; font-weight: 600 !important; }
   :root:root body .n-v4-relais-ic { flex: none !important; color: var(--n-v3-gris) !important; }
@@ -810,4 +812,29 @@
 :root:root body .n-v4a-feuille .n-feuille-corps .n-groupe-carte :is(.n-rangee-sous, .n-rangee-sous-texte) { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; -webkit-line-clamp: unset !important; display: block !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; }
 :root:root body .n-v4a-feuille .n-feuille-corps .n-groupe-carte .n-rangee + .n-rangee { border-top: 1px solid var(--n-v3-trait) !important; }
 :root:root body .n-v4a-feuille .n-feuille-corps .n-groupe-carte .n-rangee + .n-rangee::before, :root:root body .n-v4a-feuille .n-feuille-corps .n-groupe-carte > .n-rangee::before { display: none !important; }
+}
+/* (12 déc., parametres-propres) LE GRAND TITRE D'UNE PAGE DE PARAMÈTRES QUI NE TIENT PAS. Le v4 posait 34 px sur le titre sous la barre
+   PAR-DESSUS les paliers resserrés de v3.css (`data-v3-serre`, posés par TetePage quand le titre déborde) : au 4e palier (passage à la
+   ligne), le titre restait à 34 px ⇒ « Import des e- / mails Vinted », « Journal : ce / que VRM a fait ». Les paliers v4 : 30 · 26 · 22,
+   puis à la ligne en 22, équilibré, jamais au milieu d'un mot. (Une copie dans la couche vrm-v3 : un `!important` en couche gagne.) */
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
+  :root:root:root body .n-v3-titre-ligne > h1.n-v3-titre-dessous[data-v3-serre="1"] { font-size: 30px !important; line-height: 36px !important; letter-spacing: -.7px !important; }
+  :root:root:root body .n-v3-titre-ligne > h1.n-v3-titre-dessous[data-v3-serre="2"] { font-size: 26px !important; line-height: 32px !important; letter-spacing: -.5px !important; }
+  :root:root:root body .n-v3-titre-ligne > h1.n-v3-titre-dessous:is([data-v3-serre="3"], [data-v3-serre="4"]) { font-size: 22px !important; line-height: 28px !important; letter-spacing: -.4px !important; }
+  :root:root:root body .n-v3-titre-ligne > h1.n-v3-titre-dessous[data-v3-serre="4"] { white-space: normal !important; overflow-wrap: normal !important; word-break: normal !important; hyphens: manual !important; text-wrap: balance; }
+}
+@layer vrm-v3 {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
+  :root:root:root body .n-v3-titre-ligne > h1.n-v3-titre-dessous[data-v3-serre="1"] { font-size: 30px !important; line-height: 36px !important; letter-spacing: -.7px !important; }
+  :root:root:root body .n-v3-titre-ligne > h1.n-v3-titre-dessous[data-v3-serre="2"] { font-size: 26px !important; line-height: 32px !important; letter-spacing: -.5px !important; }
+  :root:root:root body .n-v3-titre-ligne > h1.n-v3-titre-dessous:is([data-v3-serre="3"], [data-v3-serre="4"]) { font-size: 22px !important; line-height: 28px !important; letter-spacing: -.4px !important; }
+  :root:root:root body .n-v3-titre-ligne > h1.n-v3-titre-dessous[data-v3-serre="4"] { white-space: normal !important; overflow-wrap: normal !important; word-break: normal !important; hyphens: manual !important; text-wrap: balance; }
+}
+}
+/* (12 déc., parametres-propres) Segmenté sans choix posé (`valeur === null`, ex. le format d'impression) : aucun curseur. */
+html body .n-segmente[data-n-seg-aucun] .n-segmente-curseur { display: none !important; }
+/* (12 déc., parametres-propres) Le format d'impression : ses pilules PASSENT À LA LIGNE au lieu de défiler — « 4 par page A4 »
+   se voit sans glisser de côté (banc parametres-propres, P). */
+@layer vrm-v3 {
+  :root:root body [data-imprimante-reglage] .n-segmente[data-v3-forme="pilules"] { flex-wrap: wrap !important; overflow: visible !important; row-gap: 2px !important; }
 }

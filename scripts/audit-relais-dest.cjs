@@ -33,13 +33,13 @@ const MUTATIONS = {
   // deux transactions pour la même commande : la première est prise
   identite: ["    return txs.length === 1 && achats && achats.has(txs[0]) ? txs[0] : '';", "    return txs.length >= 1 && achats && achats.has(txs[0]) ? txs[0] : '';"],
   // un point lu sans étape n'ouvre plus la ligne (le code d'avant)
-  sansEtape: ["    const relaisNeuf = !!rel && (!r0 || lieuChange);", "    const relaisNeuf = false;"],
+  sansEtape: ["    const relaisNeuf = (!!rel || contrat.domicile === true) && (!r0 || lieuChange);", "    const relaisNeuf = false;"],
   // la voie active ne lit plus l'expédition
-  actif: ["        const oid = await commandeDeTx(uid, tx);", "        const oid = '';"],
+  actif: ["    const oid = await commandeDeTx(uid, tx);\n    if (!oid) { noterDiag('suivi_relais_commande_inconnue'); return out; }", "    const oid = '';\n    if (!oid) { return out; }"],
   // 5.645 : l'adresse apprise n'est plus retenue (le code d'avant : l'ancienne adresse, point toujours null)
-  appris: ["    if (quoi === 'escrow' && relaisPage) await apprendreModeleExpedition(msg.modele);", "    if (false) {}"],
+  appris: ["    if (quoi === 'escrow' && (relaisPage || nettoyerRelaisSuivi(msg.relais))) await apprendreModeleExpedition(msg.modele);", "    if (false) {}"],
   // 5.645 : la lecture active n'utilise plus l'adresse apprise
-  apprise: ["            const apprise = await adresseExpeditionApprise(acc, oid);", "            const apprise = '';"],
+  apprise: ["    const apprise = await adresseExpeditionApprise(acc, oid);", "    const apprise = '';"],
   // 5.645 : n'importe quelle adresse serait apprise (même hors de l'expédition)
   nimporte: ["!/\\/escrow[_-]orders\\/\\{id\\}\\/shipment\\/?$/.test(chemin)) return null;", "false) return null;"],
 };

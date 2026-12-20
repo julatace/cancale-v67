@@ -29,8 +29,11 @@ const cleTr = (n) => { const s = String(n || '').toLowerCase(); return /mondial/
 const txDe = (cle) => { const m = String(cle || '').match(/(\d{6,20})/g); return m ? m[m.length - 1] : ''; };
 
 const deroulerTout = async (pg) => pg.evaluate(async () => { for (let i = 0; i < 30; i++) { document.scrollingElement.scrollBy(0, 700); document.querySelectorAll('.vrm-main, .n-page').forEach((x) => { x.scrollTop += 700; }); await new Promise((r) => setTimeout(r, 100)); } });
-const pilules = (pg) => pg.evaluate(() => { const l = document.querySelector('.n-cases4.vq-une-ligne'); if (!l) return null;
-  return [...l.children].map((c) => { const r = c.getBoundingClientRect(); return { y: Math.round(r.top), x: Math.round(r.left + l.scrollLeft), h: Math.round(r.height) }; }); });
+// (20 déc., train 4) La ligne des statuts peut porter en tête la puce des sites (onglets-sites, `avant`) : les statuts sont alors dans
+// un groupe `display: contents` (`.stc-radios`) — on juge les STATUTS (role="radio"), pas les enfants directs. Achats (refonte du
+// 19 déc.) : sa ligne est `.av3-onglets` (À retirer · En route · À confirmer · Terminés · Annulés).
+const pilules = (pg, sel = '.n-cases4.vq-une-ligne') => pg.evaluate((s) => { const l = document.querySelector(s); if (!l) return null;
+  return [...l.querySelectorAll('[role="radio"]')].map((c) => { const r = c.getBoundingClientRect(); return { y: Math.round(r.top), x: Math.round(r.left + l.scrollLeft), h: Math.round(r.height) }; }); }, sel);
 
 (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
@@ -63,8 +66,11 @@ const pilules = (pg) => pg.evaluate(() => { const l = document.querySelector('.n
       // ── Achats
       await o.pg.goto(`${base}/?tab=achats`, { waitUntil: 'domcontentloaded' }).catch(() => {});
       await P.pret(o.pg); await o.pg.waitForTimeout(2500);
-      const pa = await pilules(o.pg);
-      dire(!!pa && pa.length === 4 && new Set(pa.map((x) => x.y)).size === 1 && pa.every((x) => x.h >= 44), `${vue} · T3 Achats : quatre statuts sur une ligne (${pa ? pa.map((x) => x.y + '/' + x.h).join(' ') : 'absente'})`);
+      const pa = await pilules(o.pg, '.av3-onglets');
+      dire(!!pa && pa.length >= 4 && new Set(pa.map((x) => x.y)).size === 1 && pa.every((x) => x.h >= 44), `${vue} · T3 Achats : les statuts sur une ligne (${pa ? pa.map((x) => x.y + '/' + x.h).join(' ') : 'absente'})`);
+      // Les achats EN ROUTE sont sous leur statut (la refonte ouvre sur « À retirer »).
+      await o.pg.evaluate(() => { const b = [...document.querySelectorAll('.av3-onglets [role="radio"]')].find((x) => /^En route/.test((x.innerText || '').trim())); if (b && b.getAttribute('aria-checked') !== 'true') b.click(); });
+      await o.pg.waitForTimeout(1500);
       await deroulerTout(o.pg); await o.pg.waitForTimeout(600);
       const A = await o.pg.evaluate(() => [...document.querySelectorAll('[data-av-tuile][data-av-cat="route"]')].map((el) => { const t = el.querySelector('[data-av-transport]'); const p = el.querySelector('[data-av-relais] .n-v4-relais-nom');
         return { cle: el.getAttribute('data-av-tuile'), ligne: !!t, point: p ? p.textContent.trim() : null }; }));

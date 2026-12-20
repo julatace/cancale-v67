@@ -52,6 +52,7 @@ import { anneeSureDeVente } from './aDaterAnnee.js';
 import { eurosTexte, jourFr } from './registres.js';
 import { compteDeVente, SANS_COMPTE_VC } from '../api/_lib/comptes-exclus.js';
 import { anneeParis } from './dateParis.js';
+import { trOu } from './i18n/index.js';   // (19 déc., clic partout) les noms par défaut dans la langue de l'app
 
 export { DAC7, PLATEFORMES };
 // Le versement suit la vente de près (au plus 25 jours mesurés le 6 oct.) : la
@@ -99,8 +100,8 @@ export function indexComptesVentes({ vinted = [], lbc = [], ebay = [], vestiaire
 // Le nom d'une carte sans nom lu : jamais un nom deviné.
 export function nomParDefaut(plateforme, cle) {
   if (!cle) return 'Compte non relevé';
-  if (plateforme === 'Vestiaire' && cle === SANS_COMPTE_VC) return 'Compte non identifié';
-  if (plateforme === 'eBay' && cle === 'principal') return 'Compte principal';
+  if (plateforme === 'Vestiaire' && cle === SANS_COMPTE_VC) return trOu('messages.compteNonIdentifie', 'Compte non identifié');
+  if (plateforme === 'eBay' && cle === 'principal') return trOu('msgf.ebayPrincipal', 'Compte principal');
   return `n° ${String(cle).slice(0, 8)}`;
 }
 

@@ -230,4 +230,11 @@ export default {
   "ebe.pasrelie.echanges": "Angebote und Nachrichten an einem Ort",
   "ebe.pasrelie.chiffres": "Erhaltenes Geld, Gebühren abgezogen",
   "ebe.pasrelie.pourquoi": "Du meldest dich auf der Website von eBay an: VRM sieht nie dein Passwort. eBay stellt das vorbezahlte Etikett, das der Käufer bezahlt. Du kannst dein Konto jederzeit unter Einstellungen → Plattformen → eBay-Konten trennen.",
+  "ebx.supprimee": "von eBay entfernt",
+  "ebx.enligne": "online",
+  "ebx.photos": {"one": "{n} Foto", "other": "{n} Fotos"},
+  "ebx.aucunBrouillon": "Keine eBay-Entwürfe",
+  "ebx.pasLue": {"one": "{n} noch nicht gelesen", "other": "{n} noch nicht gelesen"},
+  "ebx.ouvrirVinted": "Auf Vinted öffnen",
+  "ebx.fraisPromo": "Eine Gebühr, die eBay NUR erhebt, wenn der Artikel über die Aktion verkauft wird: dieser Prozentsatz des Verkaufspreises, zusätzlich zu den üblichen Gebühren.",
 };

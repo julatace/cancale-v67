@@ -49,14 +49,23 @@ export function etatCompteLie({ banni = false, delie = false, ouvert = false, lu
   return 'lu';
 }
 
+// (19 déc., clic partout) Les mots d'un compte sans nom dans la langue de l'app : le fichier est aussi lu par le serveur (api/),
+// qui n'a pas la traduction — l'app pose `tr` au démarrage (`poserTraductionComptes`), le serveur garde le français.
+let traduireComptes = null;
+export function poserTraductionComptes(f) { traduireComptes = typeof f === 'function' ? f : null; }
+const motCompte = (cle, fr) => { if (!traduireComptes) return fr; try { const t = traduireComptes(cle); return t && t !== cle ? t : fr; } catch (_) { return fr; } };
+
 // « il y a 3 h », « il y a 2 j » — l'âge d'une lecture, jamais une date inventée.
 export function ageLecture(lu, maintenant = Date.now()) {
   const t = ts(lu); if (t == null) return '';
   const min = Math.max(0, Math.round((maintenant - t) / 60000));
-  if (min < 60) return min <= 1 ? 'à l’instant' : `il y a ${min} min`;
+  // (19 déc., clic partout) Dans la langue de l'app quand elle a posé sa traduction (`poserTraductionComptes`) ; le serveur : français.
+  const age = (cle, fr, n) => { if (!traduireComptes) return fr; try { const t = traduireComptes(cle, { n }); return t && t !== cle ? t : fr; } catch (_) { return fr; } };
+  if (min < 60) return min <= 1 ? age('autoT.maintenant', 'à l’instant') : age('autoT.min', `il y a ${min} min`, min);
   const h = Math.round(min / 60);
-  if (h < 48) return `il y a ${h} h`;
-  return `il y a ${Math.round(h / 24)} j`;
+  if (h < 48) return age('autoT.h', `il y a ${h} h`, h);
+  const j = Math.round(h / 24);
+  return age('autoT.j', `il y a ${j} j`, j);
 }
 
 // ── LEBONCOIN ── un compte par identité ; le nom tel que Leboncoin l'a donné.
@@ -121,8 +130,10 @@ export const refDeLigneEbay = (id) => { const m = String(id || '').match(/^ebay_
 export function nomCompteLie(c) {
   if (!c) return '';
   if (c.nom) return c.nom;
-  if (c.plateforme === 'vestiaire') return c.nonIdentifie ? 'Compte non identifié' : `n° ${c.id}`;
-  if (c.plateforme === 'ebay') return c.principal ? 'Compte principal' : `n° ${String(c.id).slice(0, 8)}`;
+  // (19 déc., audit de design : « n° compteVc » sous Mes comptes) sans pseudo lu, le compte se NOMME (le site), son numéro après
+  // quand il en a un (chiffres) ; un identifiant d'une autre forme ne s'écrit pas.
+  if (c.plateforme === 'vestiaire') { if (c.nonIdentifie) return motCompte('messages.compteNonIdentifie', 'Compte non identifié'); const vc = motCompte('msgf.compteVestiaire', 'Compte Vestiaire'); return /^\d{1,15}$/.test(String(c.id)) ? `${vc} n° ${c.id}` : vc; }
+  if (c.plateforme === 'ebay') return c.principal ? motCompte('msgf.ebayPrincipal', 'Compte principal') : `n° ${String(c.id).slice(0, 8)}`;
   return `n° ${String(c.id).slice(0, 8)}`;
 }
 

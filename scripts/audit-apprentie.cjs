@@ -100,12 +100,20 @@ function juger(regleSource) {
   // 7. L'extension principale n'est pas touchée
   let diff = '';
   try { diff = require('child_process').execFileSync('git', ['diff', '--name-only', 'origin/main', '--', 'vinted-sync-extension', 'public/VRM-extension.zip', 'public/VRM-extension-webstore.zip'], { cwd: RACINE, encoding: 'utf8' }).trim(); } catch (_) { diff = ''; }
-  // 20 déc. (vestiaire-suivi, #2138) : ce contrôle ne vaut que pour une branche qui touche
-  // l'apprentie ; sur main, toute autre PR d'extension (version montée, zips refaits) le
-  // rendait rouge alors que l'apprentie n'y est pour rien.
-  let toucheApprentie = false;
-  try { toucheApprentie = !!require('child_process').execFileSync('git', ['diff', '--name-only', 'origin/main', '--', 'vrm-apprentie-extension', 'scripts/zip-apprentie.cjs', 'src/gestesAppris'], { cwd: RACINE, encoding: 'utf8' }).trim(); } catch (_) { toucheApprentie = false; }
-  dit(!toucheApprentie || !diff, 'l’extension principale et ses zips sont intacts (quand la branche touche l’apprentie)', diff);
+  // (20 déc., train 3) Ce contrôle garde l'extension principale pendant le chantier Apprentie ; une fois Apprentie dans `main`, une
+  // branche qui change l'extension principale le fait sous une NOUVELLE version (CLAUDE.md §6 : deux contenus, deux numéros) —
+  // jamais en douce. Intacte, ou montée au-dessus de celle de `main`.
+  const vers = (t) => ((String(t).match(/"version"\s*:\s*"([\d.]+)"/) || [])[1] || '').split('.').map(Number);
+  let vMain = [], vIci = vers(fs.readFileSync(path.join(RACINE, 'vinted-sync-extension/manifest.json'), 'utf8'));
+  try { vMain = vers(require('child_process').execFileSync('git', ['show', 'origin/main:vinted-sync-extension/manifest.json'], { cwd: RACINE, encoding: 'utf8' })); } catch (_) { /* pas de main : intacte exigée */ }
+  const plusHaute = vMain.length === 3 && vIci.length === 3 && (vIci[0] - vMain[0] || vIci[1] - vMain[1] || vIci[2] - vMain[2]) > 0;
+  dit(!diff || plusHaute, 'l’extension principale et ses zips sont intacts (ou sous une version plus haute que celle de main)', diff + ' · ' + vIci.join('.') + ' / main ' + vMain.join('.'));
+  // 7b. Les deux extensions restent SÉPARÉES (19 déc., phase 2 : la principale lit le geste rangé dans la base, jamais un
+  //    fichier de l'apprentie ; l'apprentie n'embarque rien de la principale et ne peut rien publier).
+  const principale = fs.readdirSync(path.join(RACINE, 'vinted-sync-extension'));
+  const mPrinc = JSON.parse(fs.readFileSync(path.join(RACINE, 'vinted-sync-extension/manifest.json'), 'utf8'));
+  dit(!principale.some((f) => /apprentie/i.test(f)) && !JSON.stringify(mPrinc).includes('apprentie'), 'l’extension principale n’embarque aucun fichier de l’apprentie', principale.filter((f) => /apprentie/i.test(f)).join(', '));
+  dit(!fs.readdirSync(D).some((f) => /^(vrm-depot-aussi|lbc-|vc-|content|inject|bridge)/.test(f)) && !/vrm-depot-aussi|aussiUI|publierAussi/.test(lire('background.js')), 'l’apprentie n’embarque rien de la principale et ne publie rien');
   return { ok, ko };
 }
 

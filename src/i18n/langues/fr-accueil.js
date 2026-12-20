@@ -178,7 +178,7 @@ export default {
   "natif.copie.misAJour": "Mis à jour {age}",
   "natif.copie.vuA": "Vu à {heure}",
   "fraicheur.verification": "Vérification de tes données",
-  "fraicheur.panneLecture": "Vinted a changé une adresse que l’extension lit (code {code}). VRM l’a noté pour la corriger.",
+  "fraicheur.boiteGeste": "Ouvre tes messages sur vinted.fr une fois : VRM reprendra seul.",
   "natif.copie.relecture": "Relecture en cours, un instant",
   "natif.copie.instant": "à l’instant",
   "natif.copie.minutes": {"one": "il y a {n} min", "other": "il y a {n} min"},

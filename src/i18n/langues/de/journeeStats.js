@@ -32,6 +32,8 @@ export default {
   "v2.pt.passu.achats": "öffne Käufe auf diesem Gerät, um sie zu zählen",
   "v2.pt.total": "von {n} Paketen im Zeitraum",
   "v2.pt.inconnu": "Unbekannter Versanddienst",
+  "v2.pt.sansBordereau": "Versandetikett noch nicht erstellt",
+  "v2.pt.aIdentifier": "Versanddienst noch zu bestimmen",
   "v2.pt.autre": "Anderer Versanddienst",
   "v2.pt.aucun": "Kein Paket im Zeitraum",
   "v2.pt.transporteur": "Versanddienst",
