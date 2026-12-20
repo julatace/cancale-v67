@@ -228,6 +228,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['I tuoi articoli in righe pulite', 'Prezzo e account sotto il titolo, «4 h fa».'],
     de: ['Deine Artikel in klaren Zeilen', 'Preis und Konto unter dem Titel, „vor 4 Std.“.'],
   },
+  'repub-description': {
+    en: ['Repost by hand: your description', 'One button copies it; unknown, VRM says so.'],
+    es: ['Republicar a mano: tu descripción', 'Un botón la copia; si falta, VRM lo dice.'],
+    it: ['Ripubblicare a mano: la tua descrizione', 'Un pulsante la copia; se manca, VRM lo dice.'],
+    de: ['Von Hand neu einstellen: deine Beschreibung', 'Ein Knopf kopiert sie; fehlt sie, sagt VRM es.'],
+  },
   'republier-main-propre': {
     en: ['Repost by hand, in three steps', 'VRM finds the new listing by itself.'],
     es: ['Republicar a mano, en tres pasos', 'VRM encuentra solo el anuncio nuevo.'],
