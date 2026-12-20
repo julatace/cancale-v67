@@ -55,6 +55,24 @@ function Rangee({ el, Photo, Plaque, raison = '', meilleure = false, sugg = fals
   );
 }
 
+// (20 déc., Julien : « on peut faire beaucoup plus simple, beaucoup plus explicatif ») LA proposition en tête : les deux
+// côte à côte (photo, titre, prix), POURQUOI elle est proposée, « Relier » et « Ce n'est pas ça ». La ressemblance PROPOSE,
+// seul son toucher sur « Relier » de CETTE carte relie (§5) ; « Ce n'est pas ça » l'écarte et montre la suivante.
+function CarteDuel({ libelle, photo, titre, prix, num, meta, Photo, Plaque, cote, attrTitre = {} }) {
+  return (
+    <div className="n-fr-duel-carte" data-fr-duel-cote={cote}>
+      <span className="n-fr-duel-libelle">{libelle}</span>
+      <span className="n-fr-duel-photo" aria-hidden="true">
+        {photo ? (Photo ? <Photo src={photo} alt="" loading="lazy" decoding="async"/> : <img src={photo} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"/>)
+          : <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5c3.5 0 5-2.5 7-2.5 1.6 0 2.4 1.6 4.6 2.2l5.4 1.3c.6.2 1 .7 1 1.3v.7H3z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/></svg>}
+      </span>
+      <span className="n-fr-duel-titre" {...attrTitre}>{num && Plaque ? <Plaque numero={num}/> : null}{titre || '—'}</span>
+      {meta ? <span className="n-fr-duel-meta">{meta}</span> : null}
+      <span className="n-fr-duel-prix" data-fr-duel-prix="">{prix != null ? prixCourt(prix) : '—'}</span>
+    </div>
+  );
+}
+
 // cible : { titre, photo, sous, prix, num } · elements / certains : voir feuilleRelier.js · propositions : { meilleure, autres, egalite }
 // (entrées { cle, raison }) · onRelier(el) → Promise<bool> · onDelier(el) · onEcarter(el) · serie : { i, n, onPasser } | null.
 // cibleLue : { titre, marque, taille, couleur, photo, avantMs, apresMs } · lecture : { marqueDe, couleursDe, modeleDe } — les articles
@@ -78,6 +96,10 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
   // (18 déc., publier-relier-gestes n°8) La proposition « Très probable » (`propositions.meilleure.sur`, posé par l'app) se relie
   // par « C'est le même » — le même toucher unique, le mot dit que c'est une confirmation.
   const surCle = propositions && propositions.meilleure && propositions.meilleure.sur ? String(propositions.meilleure.cle) : '';
+  // La proposition en tête (la première suggestion), quand la cible est connue et que rien n'est encore relié par identité.
+  const duel = cible && !s.certains.length && !s.egalite && s.suggestions.length ? s.suggestions[0] : null;
+  const autresSugg = duel ? s.suggestions.slice(1) : s.suggestions;
+  const raisonDuel = duel ? (duel.raison || phraseRaisons(duel.morceaux, couleurDe)) : '';
   const Relier = ({ el }) => (
     <button type="button" className="n-fr-relier" data-fr-relier={el.cle} data-fr-sur={surCle && el.cle === surCle ? '1' : undefined} disabled={!!envoi} aria-label={tr('rsf.relierAria', { titre: el.titre || '—' })} onClick={() => relier(el)}>{surCle && el.cle === surCle ? tr('fd.carteAchat.oui') : tr('rsf.relier')}</button>
   );
@@ -89,7 +111,8 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2 12 12M12 2 2 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
         </button>
       </div>
-      {cible ? (
+      <p className="n-fr-phrase" data-fr-phrase="">{tr('rsf.phrase')}</p>
+      {cible && !duel ? (
         <div className="n-fr-cible" data-relier-cible="">
           <Vignette src={cible.photo} Photo={Photo}/>
           <span className="n-fr-txt">
@@ -106,6 +129,25 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
         </div>
       ) : null}
       <div className="n-fr-corps vrm-relier-feuille-corps">
+        {duel ? (
+          <section className="n-fr-duel" data-fr-duel={duel.el.cle} data-fr-meilleure={duel.meilleure ? '1' : undefined} data-relier-cible="" aria-label={tr('rsf.duelAria')}>
+            <div className="n-fr-duel-paire">
+              <CarteDuel cote="cible" libelle={tr(sens === 'article' ? 'rsf.lab.tonAchat' : 'rsf.lab.tonArticle')} photo={cible.photo} titre={cible.titre} prix={cible.prix} num={cible.num} meta={cible.sous} Photo={Photo} Plaque={Plaque} attrTitre={{ 'data-relier-cible-titre': '' }}/>
+              <span className="n-fr-duel-lien" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg>
+              </span>
+              <CarteDuel cote="propose" libelle={tr(sens === 'article' ? 'rsf.lab.articlePropose' : 'rsf.lab.achatPropose')} photo={duel.el.photo} titre={duel.el.titre} prix={duel.el.prix} num={duel.el.num}
+                meta={[duel.el.site || '', dateDite(duel.el)].filter(Boolean).join(' · ')} Photo={Photo} Plaque={Plaque}/>
+            </div>
+            {duel.el.lot ? <span className="n-rf-lot" data-la-lot="">{duel.el.lot}</span> : null}
+            {raisonDuel ? <p className="n-fr-duel-pourquoi" data-fr-raison="" data-fr-duel-pourquoi=""><b>{tr('rsf.pourquoi')}</b> {raisonDuel}</p> : null}
+            <div className="n-fr-duel-gestes">
+              <button type="button" className="n-fr-pas-ca" data-fr-ecarter={duel.el.cle} data-fr-pas-ca="" onClick={() => ecarter(duel.el)}>{tr('rsf.pasCa')}</button>
+              <button type="button" className="n-fr-relier n-fr-relier-duel" data-fr-relier={duel.el.cle} data-fr-sur={surCle && duel.el.cle === surCle ? '1' : undefined} disabled={!!envoi}
+                aria-label={tr('rsf.relierAria', { titre: duel.el.titre || '—' })} onClick={() => relier(duel.el)}>{tr('rsf.relier')}</button>
+            </div>
+          </section>
+        ) : null}
         {s.certains.length ? (
           <section className="n-fr-groupe" data-fr-certains={String(s.certains.length)}>
             <h3 className="n-fr-groupe-tete">{tr('rsf.relie')}</h3>
@@ -120,12 +162,12 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
           </section>
         ) : null}
         {!charge ? <div className="n-fr-attente" data-fr-attente="">{tr('rsf.charge')}</div> : null}
-        {s.suggestions.length ? (
+        {autresSugg.length ? (
           <section className="n-fr-groupe" data-fr-suggestions={String(s.suggestions.length)} data-fr-proches={String(s.suggestions.filter((x) => x.proche).length)}>
-            <h3 className="n-fr-groupe-tete">{tr('rsf.suggestions')}</h3>
+            <h3 className="n-fr-groupe-tete">{tr(duel ? 'rsf.autresSugg' : 'rsf.suggestions')}</h3>
             {s.egalite ? <div className="n-fr-note" data-la-egalite="">{tr('rsf.egalite')}</div> : null}
             <div className="n-fr-liste">
-              {s.suggestions.map(({ el, meilleure, raison, morceaux }) => (
+              {autresSugg.map(({ el, meilleure, raison, morceaux }) => (
                 <Rangee key={el.cle} el={el} Photo={Photo} Plaque={Plaque} raison={raison || phraseRaisons(morceaux, couleurDe)} meilleure={meilleure} sugg>
                   <button type="button" className="n-fr-ecarter" data-fr-ecarter={el.cle} aria-label={tr('rsf.pasCelui')} onClick={() => ecarter(el)}>
                     <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2 12 12M12 2 2 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>

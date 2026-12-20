@@ -124,6 +124,7 @@ import { exempleActif } from '../modeExemple.js';
 import { AIDE_ECRANS } from '../aideEcrans.js';
 import * as photosVinted from '../photosVinted.js';
 import { MINERAL } from '../themeMineral.js';
+import { paletteV4 } from '../natif/paletteV4.js';   // (20 déc.) « Relier un achat » : la feuille sur les jetons v4
 import { motsInsecables } from '../motsInsecables.jsx';
 import { colisEbay, delaiEnvoiEbay, texteDelaiEbay } from '../../api/_lib/ebay-a-expedier.js';
 import { etatAnnonceVcBrut, stockVestiaire, retraitsVestiaire, etapeMotVc, vcVenteAnnulee, vcArgentVerse, numVcVente, montantRecuVc, dateVenteVc, dateVersementVc, colisVcAPoster, colisVcPartisLus, aExpedierVc, expeditionVc } from '../../api/_lib/vestiaire-regle.js';
@@ -34185,10 +34186,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           </div>
         </ModaleAccessible>, document.body)}
       {/* Modale : relier un achat — la feuille complète (« Filtres et lots ») */}
-      {pickerFor && pickerFor._plus && createPortal(
+      {/* (20 déc.) La palette d'avant (ardoise #22262B la nuit) cède aux jetons v4 : plus de fond gris au-dessus de l'app noire. */}
+      {pickerFor && pickerFor._plus && (() => { const CV = paletteV4(C); return createPortal(
         <ModaleAccessible onFermer={()=>setPickerFor(null)} data-relier-feuille data-relier-autre={pickerFor._autre ? String(pickerFor._autre) : undefined} onClick={()=>setPickerFor(null)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:18500,display:'flex',alignItems:'flex-end',justifyContent:'center'}}>
           <FermeAuRetour fermer={()=>setPickerFor(null)}/>
-          <div className="vrm-relier-feuille-boite" role="dialog" aria-modal="true" aria-label={tr('relierTout.titreFeuille')} onClick={e=>e.stopPropagation()} style={{background:C.bg,width:'100%',maxWidth:520,borderRadius:'14px 14px 0 0',display:'flex',flexDirection:'column',overflow:'hidden'}}>
+          <div className="vrm-relier-feuille-boite" role="dialog" aria-modal="true" aria-label={tr('relierTout.titreFeuille')} onClick={e=>e.stopPropagation()} style={{background:CV.bg,width:'100%',maxWidth:520,borderRadius:'14px 14px 0 0',display:'flex',flexDirection:'column',overflow:'hidden'}}>
             {/* ⚠️ ON MONTRE LA PAIRE QU'ON RELIE. La modale couvrait l'écran et
                 demandait « quel achat correspond à CETTE paire ? » sans jamais
                 dire laquelle : il fallait se souvenir de la carte sur laquelle
@@ -34198,31 +34200,31 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 « Glisser » et ×. Dessous, LA VENTE qu'on relie, en grand : sa photo (64), son titre ENTIER, « Marque · taille », son prix en
                 gras — on voit d'un coup d'œil laquelle (avec 35 Spezial, c'est là qu'on relie le mauvais achat). */}
             <div style={{padding:'6px 8px 0 16px',display:'flex',alignItems:'center',gap:8}}>
-              <span style={{flex:1,minWidth:0,fontSize:17,fontWeight:600,color:C.text}}>{tr('relierTout.titreFeuille')}</span>
-              <button type="button" data-glisser-ouvrir="feuille" onClick={()=>ouvrirGlisser()} style={{flexShrink:0,border:'none',background:'transparent',color:C.accent,fontSize:15,fontWeight:600,cursor:'pointer',minHeight:44,padding:'0 8px',fontFamily:'inherit'}}>{tr('glisser.entree')}</button>
-              <button type="button" data-relier-fermer onClick={()=>setPickerFor(null)} aria-label={tr('relierTout.fermer')} style={{flexShrink:0,border:'none',background:'transparent',fontSize:22,color:C.muted,cursor:'pointer',minWidth:44,minHeight:44,display:'flex',alignItems:'center',justifyContent:'center'}}>×</button>
+              <span style={{flex:1,minWidth:0,fontSize:17,fontWeight:600,color:CV.text}}>{tr('relierTout.titreFeuille')}</span>
+              <button type="button" data-glisser-ouvrir="feuille" onClick={()=>ouvrirGlisser()} style={{flexShrink:0,border:'none',background:'transparent',color:CV.accent,fontSize:15,fontWeight:600,cursor:'pointer',minHeight:44,padding:'0 8px',fontFamily:'inherit'}}>{tr('glisser.entree')}</button>
+              <button type="button" data-relier-fermer onClick={()=>setPickerFor(null)} aria-label={tr('relierTout.fermer')} style={{flexShrink:0,border:'none',background:'transparent',fontSize:22,color:CV.muted,cursor:'pointer',minWidth:44,minHeight:44,display:'flex',alignItems:'center',justifyContent:'center'}}>×</button>
             </div>
-            <div data-relier-cible="" style={{margin:'4px 16px 8px',padding:12,borderRadius:14,background:C.card,border:`1px solid ${C.border}`,display:'flex',alignItems:'center',gap:12}}>
-              <div data-relier-cible-photo="" style={{width:64,height:64,borderRadius:12,background:C.border,flexShrink:0,overflow:'hidden',display:'flex',alignItems:'center',justifyContent:'center'}}>
+            <div data-relier-cible="" style={{margin:'4px 16px 8px',padding:12,borderRadius:14,background:CV.card,border:`1px solid ${CV.border}`,display:'flex',alignItems:'center',gap:12}}>
+              <div data-relier-cible-photo="" style={{width:64,height:64,borderRadius:12,background:CV.border,flexShrink:0,overflow:'hidden',display:'flex',alignItems:'center',justifyContent:'center'}}>
                 {pickerFor.photo && !imgMortes.has(pickerFor.photo)
                   ? <PhotoVinted src={pickerFor.photo} alt="" onError={()=>noterImgMorte(pickerFor.photo)} style={{width:'100%',height:'100%',objectFit:'cover'}}/>
-                  : <span style={{fontSize:20}}><Icon name="image" size={22} style={{color:C.muted,opacity:.55}}/></span>}
+                  : <span style={{fontSize:20}}><Icon name="image" size={22} style={{color:CV.muted,opacity:.55}}/></span>}
               </div>
               <div style={{flex:1,minWidth:0}}>
-                <div data-relier-cible-titre style={{fontSize:17,fontWeight:600,color:C.text,overflowWrap:'anywhere',lineHeight:1.3,minWidth:0}}>{pickerFor.title}</div>
-                <div data-relier-cible-sous="" style={{fontSize:15,color:C.muted,marginTop:2,display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
+                <div data-relier-cible-titre style={{fontSize:17,fontWeight:600,color:CV.text,overflowWrap:'anywhere',lineHeight:1.3,minWidth:0}}>{pickerFor.title}</div>
+                <div data-relier-cible-sous="" style={{fontSize:15,color:CV.muted,marginTop:2,display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
                   {numeros[pickerFor.id]?.numero ? <Natif.Plaque numero={numeros[pickerFor.id].numero}/> : null}
                   <span>{[pickerFor.brand || extractBrand(String(pickerFor.title || '')) || '', pickerFor.size ? tr('vv.taille', { t: pickerFor.size }) : ''].filter(Boolean).join(' · ')}</span>
                 </div>
               </div>
-              {pickerFor.price!=null && Number.isFinite(Number(pickerFor.price)) ? <div data-relier-cible-prix="" style={{flexShrink:0,fontSize:17,fontWeight:700,color:C.text,whiteSpace:'nowrap'}}>{eur(pickerFor.price).toFixed(2).replace('.',',')}{'\u00a0€'}</div> : null}
+              {pickerFor.price!=null && Number.isFinite(Number(pickerFor.price)) ? <div data-relier-cible-prix="" style={{flexShrink:0,fontSize:17,fontWeight:700,color:CV.text,whiteSpace:'nowrap'}}>{eur(pickerFor.price).toFixed(2).replace('.',',')}{'\u00a0€'}</div> : null}
             </div>
             <div data-relier-achat-corps className="vrm-relier-feuille-corps" style={{flex:1,minHeight:0,overflow:'auto',padding:'4px 14px 14px'}}>
               <AccAvant geste="achat.relier"/>
               {/* (21 nov., ventes-lisibles) Depuis une vente (cellule « Achat » de Ventes) : la grille façon Bleam, tant que la vente n'a
                   pas d'achat relié ; « Plus de choix » rend la feuille d'avant (suggestions, déjà reliés, lots, tous les filtres). */}
               {/* (12 déc., relier-simple) la grille « façon Bleam » est remplacée par la feuille unique (au-dessus) ; ici, la feuille complète. */}
-              <RelierAchatCorps C={C} cible={cibleRelier} achats={purchasesPick.loading ? null : purchasesPick.items} liens={liensAchats}
+              <RelierAchatCorps C={CV} cible={cibleRelier} achats={purchasesPick.loading ? null : purchasesPick.items} liens={liensAchats}
                 curTx={(entreePicker(pickerFor) || {}).buyFromId || ''} compteDe={(a)=>{ const st = siteDeAchat(a); return st === 'vinted' ? (accNameOf(a._acc)||'') : [NOM_SITE_ACHAT[st] || 'Vestiaire', a.compteSite || ''].filter(Boolean).join(' · '); }} prixDe={prixPayeAchat} onRelier={relierAchat}
                 autre={!!pickerFor._autre} actuel={achatRelie(entreePicker(pickerFor))} onDelier={delierAchatPicker}
                 dejaRelie={(a)=>detenteursAchat(a && a.transaction_id, { numeros, saleOv })}
@@ -34230,7 +34232,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 details={detailsAchats} marqueDe={extractBrand} couleursDe={extractColors} declares={lotsDeclares} nArticlesTx={nArticlesTx} chezMoiDe={chezMoiDe} chezMoiCle={chezMoiParTx} onRetire={markPickupDone}/>
             </div>
           </div>
-        </ModaleAccessible>, document.body)}
+        </ModaleAccessible>, document.body); })()}
 
       {/* (21 nov., lot relier-code) LE GESTE INVERSE : depuis un achat, « Relier à une vente / une annonce » — la même feuille. */}
       {relierDepuis && feuilleDepuis && createPortal(

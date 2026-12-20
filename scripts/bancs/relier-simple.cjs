@@ -12,6 +12,11 @@ require('./_porte-banc.cjs');
 //    E  une vente à égalité (trois achats identiques) : AUCUNE suggestion marquée meilleure, « à égalité » dit ;
 //    R  la recherche filtre « Tous » ;
 //    I  Achats ▸ « Relier à une vente / annonce » ouvre la MÊME feuille, l'achat en haut.
+//    D  (20 déc., relier-clair — Julien : « beaucoup plus simple, beaucoup plus explicatif ») UNE phrase dit ce que relier fait ;
+//       LA proposition en tête : les deux côte à côte (photo, titre, prix), POURQUOI, « Relier » et « Ce n'est pas ça » (≥ 44 px) ;
+//       « Ce n'est pas ça » écarte sans rien relier ;
+//    G  (20 déc. — « ça me passe à un fond gris ») chaque surface de Relier (la feuille, « Relier en glissant » d'Achats, « Filtres
+//       et lots ») a le fond de la page v4 (--n-fond), jamais l'ardoise d'avant (#22262B la nuit).
 //  `BANC_DIST=…` juge un autre build (le code d'avant : rouge attendu). `SHOTS=dossier` garde les captures.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -77,8 +82,27 @@ const mesure = () => {
     tous: f && f.querySelector('[data-fr-tous]') ? Number(f.querySelector('[data-fr-tous]').getAttribute('data-fr-tous')) : (f && f.querySelector('[data-fr-voir-tout]') ? Number(f.querySelector('[data-fr-voir-tout]').getAttribute('data-fr-voir-tout')) : -1),
     recherche: !!(f && (f.querySelector('[data-fr-recherche]') || f.querySelector('[data-fr-voir-tout]'))),
     relierH: rel.length ? Math.min(...rel.map((b) => Math.round(R(b).height))) : 0, petits, oui: !!document.querySelector('[data-la-oui]'),
-    deborde: boite ? [...boite.querySelectorAll('.n-fr-rangee, .n-fr-cible')].filter(vis).some((e) => R(e).right > R(boite).right + 1) : true, debordePage: document.documentElement.scrollWidth - innerWidth };
+    phrase: ((f && f.querySelector('[data-fr-phrase]')) || { textContent: '' }).textContent.trim(),
+    duel: (() => { const d = f && f.querySelector('[data-fr-duel]'); if (!d || !vis(d)) return null;
+      const cartes = [...d.querySelectorAll('[data-fr-duel-cote]')].filter(vis);
+      const rc = cartes.map(R);
+      const btn = (q) => { const x = d.querySelector(q); return x && vis(x) ? Math.round(Math.min(R(x).height, R(x).width)) : 0; };
+      return { cle: d.getAttribute('data-fr-duel'), n: cartes.length,
+        coteACote: rc.length === 2 && Math.abs(rc[0].top - rc[1].top) < 4 && rc[0].right <= rc[1].left + 1,
+        photos: cartes.filter((c) => c.querySelector('.n-fr-duel-photo img')).length,
+        titres: cartes.filter((c) => (c.querySelector('.n-fr-duel-titre') || { textContent: '' }).textContent.trim().length > 2).length,
+        prix: cartes.filter((c) => /\d.*€/.test((c.querySelector('[data-fr-duel-prix]') || { textContent: '' }).textContent)).length,
+        pourquoi: ((d.querySelector('[data-fr-duel-pourquoi]')) || { textContent: '' }).textContent.trim(),
+        relier: btn('[data-fr-relier]'), pasCa: btn('[data-fr-pas-ca]') }; })(),
+    deborde: boite ? [...boite.querySelectorAll('.n-fr-rangee, .n-fr-cible, .n-fr-duel-carte')].filter(vis).some((e) => R(e).right > R(boite).right + 1) : true, debordePage: document.documentElement.scrollWidth - innerWidth };
 };
+// G — le fond calculé d'une surface comparé au jeton de page v4 (une sonde `background: var(--n-fond)` posée au même endroit).
+const fondDe = (pg, sel) => pg.evaluate((sel) => {
+  const e = [...document.querySelectorAll(sel)].find((x) => x.getClientRects().length); if (!e) return null;
+  const sonde = document.createElement('div'); sonde.style.cssText = 'position:fixed;width:1px;height:1px;background:var(--n-fond)'; (e.parentElement || document.body).appendChild(sonde);
+  const attendu = getComputedStyle(sonde).backgroundColor; sonde.remove();
+  return { fond: getComputedStyle(e).backgroundColor, attendu };
+}, sel);
 const liensLocaux = (pg) => pg.evaluate(() => { const out = {}; for (const k of ['vinted_annonce_numeros', 'vinted_sale_overrides']) { let m = null; try { m = JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { m = null; } for (const [c, e] of Object.entries(m || {})) if (e && e.buyFromId != null && String(e.buyFromId) !== '') out[k + ':' + c] = String(e.buyFromId); } return JSON.stringify(Object.entries(out).sort()); });
 // L'état « sans achat » de la cible : à l'ordinateur, le nombre de cellules « Relier » libres ; au téléphone, la rangée « Achat » de la vente ouverte.
 const libres = (pg) => pg.evaluate(() => { const v = document.querySelector('[data-vn-v4-achat]'); if (v && v.getClientRects().length) return v.getAttribute('data-vn-v4-achat') === 'arelier' ? 1 : 0;
@@ -118,9 +142,9 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
       await attendre(pg, () => !!document.querySelector(innerWidth < 600 ? '.vrm-main .n-v3-ligne-corps' : '[data-vt-relier="libre"]'), 60000);
       await pg.waitForTimeout(1500); await sansToasts(pg);
       const n = tel ? 40 : await libres(pg);
-      let vuM = false, vuE = false, vuR = false;
+      let vuM = false, vuE = false, vuR = false, vuP = false;
       let vuF = false;
-      for (let i = 0; i < Math.min(n, tel ? 40 : 12) && (!vuM || !vuE); i++) {
+      for (let i = 0; i < Math.min(n, tel ? 40 : 12) && (!vuM || !vuE || !vuP); i++) {
         const L0 = await liensLocaux(pg);
         let N0 = 0;
         if (tel) {   // la vente d'abord (ouverte, sa rangée « Achat » lue), puis « Relier un achat »
@@ -145,6 +169,14 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
           dit(m.relierH >= 44 && !m.petits.length, `F « Relier » ≥ 44 px (${m.relierH}), aucune cible < 44`, m.petits);
           dit(!m.deborde && m.debordePage <= 1, 'F rien ne déborde', m);
           dit(!m.oui, 'F aucune étape « Oui »');
+          dit(m.phrase.length > 10 && m.phrase.split(/\s+/).length <= 10, `D une phrase dit ce que relier fait (« ${m.phrase} »)`);
+          const d = m.duel || {};
+          dit(!!m.duel && d.n === 2 && d.coteACote, 'D la proposition en tête : les deux côte à côte', m.duel);
+          dit(!!m.duel && d.photos === 2 && d.titres === 2 && d.prix === 2, 'D … chacun avec sa photo, son titre et son prix', m.duel);
+          dit(!!m.duel && /pourquoi/i.test(d.pourquoi) && d.pourquoi.length > 12, `D … POURQUOI elle est proposée (« ${d.pourquoi || ''} »)`);
+          dit(!!m.duel && d.relier >= 44 && d.pasCa >= 44, `D « Relier » et « Ce n’est pas ça », ≥ 44 px (${d.relier}/${d.pasCa})`);
+          const g = await fondDe(pg, '[data-fr-feuille]');
+          dit(!!g && g.fond === g.attendu, `G la feuille a le fond de la page v4 (${g && g.fond} = ${g && g.attendu})`, g);
           dit((await liensLocaux(pg)) === L0, 'N ouvrir la feuille ne relie rien');
           // T — le 2e toucher relie.
           await pg.locator('[data-fr-meilleure] [data-fr-relier]').first().click();
@@ -173,6 +205,16 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
           await retourListe(pg);
           continue;
         }
+        if (vuM && !vuP && m.duel) {
+          vuP = true;
+          const avant = m.duel.cle;
+          await pg.locator('[data-fr-duel] [data-fr-pas-ca]').first().click();
+          await pg.waitForTimeout(400);
+          const m2 = await pg.evaluate(mesure);
+          await pg.screenshot({ path: path.join(SHOTS, `pas-ca-${W}-${th}.png`) });
+          dit(!m2.duel || m2.duel.cle !== avant, `D « Ce n’est pas ça » écarte la proposition (${avant} → ${m2.duel ? m2.duel.cle : 'aucune'})`);
+          dit((await liensLocaux(pg)) === L0, 'D … et ne relie rien');
+        }
         if (g === 'egalite' && !vuE) {
           vuE = true;
           await pg.screenshot({ path: path.join(SHOTS, `egalite-${W}-${th}.png`) });
@@ -196,6 +238,7 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
       }
       dit(vuM, 'F une vente avec une meilleure proposition a été vue');
       dit(vuE, 'E une vente à égalité a été vue');
+      dit(vuP, 'D « Ce n’est pas ça » a été essayé');
       dit(!erreurs.length, 'aucune erreur de page (Ventes)', erreurs.slice(0, 3));
       await ctx.close();
 
@@ -204,6 +247,20 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
       await A.pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
       await attendre(A.pg, () => !!document.querySelector('.vrm-buy-more, [data-achats-tableau] [data-tt-ligne]'), 40000);
       await A.pg.waitForTimeout(1500); await sansToasts(A.pg);
+      // G — « Relier » d'Achats (« Relier en glissant ») : le fond de la page v4, pas l'ardoise d'avant.
+      {
+        const okg = await A.pg.evaluate(() => { const x = [...document.querySelectorAll('[data-glisser-ouvrir]')].find((y) => y.getClientRects().length); if (!x) return false; x.scrollIntoView({ block: 'center' }); x.click(); return true; });
+        if (okg) {
+          await attendre(A.pg, () => !!document.querySelector('.vrm-rg'), 10000);
+          await A.pg.waitForTimeout(600);
+          await A.pg.screenshot({ path: path.join(SHOTS, `glisser-${W}-${th}.png`) });
+          const g = await fondDe(A.pg, '.vrm-rg');
+          dit(!!g && g.fond === g.attendu, `G « Relier » d’Achats a le fond de la page v4 (${g && g.fond} = ${g && g.attendu})`, g);
+          await A.pg.locator('.vrm-rg-fermer').first().click({ timeout: 3000 }).catch(() => {});
+          await attendre(A.pg, () => !document.querySelector('.vrm-rg'), 5000);
+          await A.pg.waitForTimeout(400);
+        } else dit(false, 'G « Relier » d’Achats (data-glisser-ouvrir) trouvé');
+      }
       let ouvert = false;
       if (tel && await A.pg.evaluate(() => !!document.querySelector('[data-achats-serie]'))) {
         // Au téléphone, Achats (tableau v4) : « N achats arrivés sans vente » ouvre la feuille sur le 1er achat libre (série).
@@ -249,6 +306,7 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
         dit(m.ouverte && m.sens === 'article', 'I la MÊME feuille, l’achat en haut', m);
         dit(m.tous >= 1 && m.recherche, `I « Tous mes articles » + recherche (${m.tous})`);
         dit(!m.deborde && m.debordePage <= 1 && !m.petits.length && !m.oui, 'I rien ne déborde, cibles ≥ 44, aucune étape « Oui »', m.petits);
+        { const g = await fondDe(A.pg, '[data-fr-feuille]'); dit(!!g && g.fond === g.attendu, `G la feuille depuis un achat a le fond de la page v4 (${g && g.fond})`, g); }
       }
       dit(!A.erreurs.length, 'aucune erreur de page (Achats)', A.erreurs.slice(0, 3));
       await A.ctx.close();

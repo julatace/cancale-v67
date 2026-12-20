@@ -13,6 +13,7 @@
 //     chaque cible offre alors « Relier ici » (la même confirmation). La liste reste aussi.
 //   · la vibration seulement si `navigator.vibrate` existe (pas sur iPhone : le soulèvement la remplace).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { paletteV4 } from './natif/paletteV4.js';
 import { createPortal } from 'react-dom';
 import { tr, monnaie, localeCourante } from './i18n/index.js';
 import { appuiSuivant, vitesseBord, listesGlisser, marquerPour, achatsRelies, chercherAchats, chercherCibles, phraseConfirmation, vibrerSiPossible, DELAI_APPUI_MS, ATTENTE_BORD_MS,
@@ -161,6 +162,8 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   onRelier, onListe = null, onFermer, Photo, Icon, Retour = null, zIndex = 1400, C = {}, achatInitial = '', cibleInitiale = '', filtreInitial = '',
   details = undefined, marqueDe = null, couleursDe = null, recuDe = null, siteDe = () => 'vinted', ciblesPretes = true,
   compteCleDe = null, statutAchatDe = null, gestes = null }) {
+  // (20 déc.) La palette d'avant (`C`, ardoise #22262B la nuit) cède aux jetons v4 de la coque : plus de fond gris sur l'app noire.
+  C = paletteV4(C);
   // (20 nov., Julien) Seuls les achats REÇUS ou RETIRÉS (`recuDe`, l'étape « Arrivé » de l'app) ; les deux listes du plus
   // récent au plus ancien (achat : sa commande ; vente : sa date ; annonce : sa mise en ligne).
   const L = useMemo(() => { const l = listesGlisser({ achats, liens, tresProbables, cibles });

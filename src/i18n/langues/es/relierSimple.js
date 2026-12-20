@@ -38,4 +38,14 @@ export default {
   "rsf.q.retireAuj": "recogido hoy",
   "rsf.q.commande": "pedido el {date}",
   "rsf.q.commandeAuj": "pedido hoy",
+  "rsf.phrase": "Vincular cuenta este precio de compra en tu beneficio.",
+  "rsf.duelAria": "Sugerencia",
+  "rsf.lab.tonArticle": "Tu artículo",
+  "rsf.lab.tonAchat": "Tu compra",
+  "rsf.lab.achatPropose": "Compra sugerida",
+  "rsf.lab.articlePropose": "Artículo sugerido",
+  "rsf.pourquoi": "Por qué:",
+  "rsf.pasCa": "No es este",
+  "rsf.autresSugg": "Otras sugerencias",
+  // (20 déc., relier-clair) la proposition en tête, côte à côte
 };

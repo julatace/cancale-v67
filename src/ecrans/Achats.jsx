@@ -29,7 +29,8 @@ import { ImportAchatsFeuille } from '../composants/ImportAchats.jsx';
 import { prendrePhotoPartagee } from '../partagePhoto.js';
 import ChoixPaiement from '../composants/ChoixPaiement.jsx';   // (11 nov., lot livre-registre) « Payé en », facultatif
 import { modePaiementLu } from '../modePaiement.js';
-import { exemplesActuels, Bouton, C, FermeAuRetour, SheetShell, Icon, NOM_RECU_ACHAT, PhotoVinted, SB_CONFLICT, SUPABASE_URL, askConfirm, b64ToBytes, centimesRecu, clavierNum, compressImage, dateLocaleISO, dateMiseEnLigneMs, ecouterFenetreCsp, estIOS, estOctetsPdf, extractBrand, extractColors, extractModel, libelleSourceAchat, lignesRecu, lireExtrasRepartition, lirePdfLigne, lireReleveVentes, orderPhoto, ouvrirPdfOnglet, prixAchatHorsNombre, prixCourt, sbAuth, texteCentimesRecu, toast, txRecuAchat, ventilationRecuAchat, withOwner } from '../App.jsx';
+import { paletteV4 } from '../natif/paletteV4.js';   // (20 déc.) feuilles d'Achats sur les jetons v4
+import { exemplesActuels, Bouton, C, C as CApp, FermeAuRetour, SheetShell, Icon, NOM_RECU_ACHAT, PhotoVinted, SB_CONFLICT, SUPABASE_URL, askConfirm, b64ToBytes, centimesRecu, clavierNum, compressImage, dateLocaleISO, dateMiseEnLigneMs, ecouterFenetreCsp, estIOS, estOctetsPdf, extractBrand, extractColors, extractModel, libelleSourceAchat, lignesRecu, lireExtrasRepartition, lirePdfLigne, lireReleveVentes, orderPhoto, ouvrirPdfOnglet, prixAchatHorsNombre, prixCourt, sbAuth, texteCentimesRecu, toast, txRecuAchat, ventilationRecuAchat, withOwner } from '../App.jsx';
 import { trj } from '../i18n/react.js';
 
 
@@ -175,6 +176,8 @@ const openReceipt = (a) => {
 // revient à la fermeture sur ce qui l'avait ouverte (« Voir › »). Même motif que
 // le panneau des écrans (`MenuEcrans`).
 function FeuilleRecuAchat({ recu, fermer, z = 1400 }) {   // (16 nov.) `z` : ouverte au-dessus de la fiche d'une paire
+  // (20 déc.) La palette d'avant (ardoise #22262B la nuit) cède aux jetons v4 : le reçu ne fait plus une tache grise sur l'app noire.
+  const C = paletteV4(CApp);
   const r = champsRecuAchat(recu);
   const boite = useRef(null);
   // (29 oct.) LE PDF JOINT À L'EMAIL (s'il y en a un) se lit AU CLIC seulement
