@@ -122,6 +122,10 @@ const defilerFeuille = (pg, y) => pg.evaluate((y) => { const f = [...document.qu
       await pg.waitForTimeout(700);
       J.dit(vue, 'N1 « Terminé » ferme l’écran', !(await lireEcran(pg)), '');
       // N6 — depuis Réglages
+      await pg.evaluate(() => { const vis = (e) => e && e.getClientRects().length; if ([...document.querySelectorAll('[data-reglage-choix-notifs]')].some(vis)) return; const r = [...document.querySelectorAll('.vrm-set-retour, [data-sous-retour]')].find(vis); if (r) r.click(); }).catch(() => {});
+      await pg.waitForTimeout(600);
+      await pg.evaluate(() => { const vis = (e) => e && e.getClientRects().length; if ([...document.querySelectorAll('[data-reglage-choix-notifs]')].some(vis)) return; const l = [...document.querySelectorAll('[data-categorie-contient*=" notifs "], [data-categorie-contient*=" notifications "], [data-categorie-contient*=" push "]')].find(vis); if (l) l.click(); }).catch(() => {});
+      await pg.waitForTimeout(800);
       await pg.evaluate(() => { const l = [...document.querySelectorAll('[data-reglage-choix-notifs]')].find((e) => e.getClientRects().length); if (l) { l.scrollIntoView({ block: 'center' }); } }).catch(() => {});
       await capture(pg, `reglages-notifications-${vue}`);
       await pg.locator('[data-reglage-choix-notifs]:visible').first().click({ timeout: 6000 }).catch(() => {});
