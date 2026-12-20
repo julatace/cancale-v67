@@ -31488,7 +31488,7 @@ async function ouvrirStripe(mode, extra) {
 // des CGV (le serveur ne le relaie alors pas, api/compte.js `prixConforme`).
 // audit-lancement.cjs exige que ce soit la même valeur que les CGV et que le
 // serveur (`PRIX_CGV`) : 12,99 € depuis le 11 octobre (décision de Julien).
-const PRIX_CGV_LISIBLE = '16,99 € / mois'; // espace ORDINAIRE : le serveur (api/compte.js) écrit le même texte, comparé à l'octet près (audit-abonnement)
+const PRIX_CGV_LISIBLE = '20,00 € / mois'; // (19 déc., offres 20/25 : Solo 20,00 €) // espace ORDINAIRE : le serveur (api/compte.js) écrit le même texte, comparé à l'octet près (audit-abonnement)
 const prixLisible = (p) => p ? `${Number(p.montant).toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€ / ${p.intervalle === 'year' ? 'an' : 'mois'}` : PRIX_CGV_LISIBLE;
 // ⟦→ ecrans/Reglages.jsx #39⟧
 
@@ -35145,27 +35145,7 @@ function AppCoeur() {
   const etatStats = etatStatsNouveau({ comptesLus: !!accountsLoaded, baseKO, nComptes: vintedAccounts.length,
     ventes: [sales, lbcVentes && lbcVentes.ventes, ebayCommandes, ventesVcCoque] });
   const excluAutreCoque = useExcluAutre();
-  // (9 nov., Solo par plateforme) Les comptes Leboncoin, eBay et Vestiaire et le compte de
-  // chaque vente lue — pour « Quel compte vend sur … ? » (rien n'est lu hors d'un Solo).
-  const [aboCoque, setAboCoque] = useState(() => abonnementPublie());
-  useEffect(() => suivreAbonnement(setAboCoque), []);
-  const [autresSitesSolo] = useComptesAutresSites(!!(aboCoque && aboCoque.plan === 'solo'));
-  const autresSolo = useMemo(() => {
-    const out = {};
-    const sources = {
-      leboncoin: lbcCoqueLu === true ? ((lbcVentes && lbcVentes.ventes) || []).filter((v) => v && v.isSeller === true) : null,
-      ebay: Array.isArray(ebayCommandes) ? ebayCommandes : null,
-      vestiaire: Array.isArray(ventesVcCoque) ? ventesVcCoque : null,
-    };
-    for (const p of ['leboncoin', 'ebay', 'vestiaire']) {
-      const l = autresSitesSolo && Array.isArray(autresSitesSolo[p]) ? autresSitesSolo[p] : [];
-      out[p] = {
-        comptes: l.filter((c) => c && !c.nonIdentifie).map((c) => ({ uid: p === 'ebay' ? c.ref : c.id, nom: nomCompteLie(c) })),
-        comptesDesVentes: sources[p] ? sources[p].map((v) => compteDeVente(p, v)).filter((c) => c && c !== SANS_COMPTE_VC) : null,
-      };
-    }
-    return out;
-  }, [autresSitesSolo, lbcVentes, lbcCoqueLu, ebayCommandes, ventesVcCoque]);
+  // (19 déc., offres 20/25) Solo = UNE plateforme : plus rien à lire ici pour choisir un compte vendeur.
   // (4 nov.) L'ARGENT À VENIR, toutes plateformes (`argentAVenir`, src/argentAVenir.js) :
   // UNE règle, calculée ici une fois et publiée dans `liveStats.aVenir` pour la carte
   // des chiffres, Ma journée, Ventes et le widget. Les dates de versement Vinted
@@ -37517,8 +37497,7 @@ function AppCoeur() {
         {!baseKO && !horsLigne && <Suspense fallback={<div className="vrm-fraicheur-hote" aria-hidden="true"><div className="vrm-bandeau-abo vrm-fraicheur" data-fraicheur-unique="charge" style={{background:'transparent',boxShadow:'none'}}/></div>}><LigneFraicheurParesseuse baseKO={baseKO} comptes={vintedAccounts} onNav={setTab} horsTab/></Suspense>}
         <BandeauAbonnement setTab={setTab}/>
         {MULTI_USER && authState.user && <BandeauSuppressionPrevue tab={tab}/>}
-        <BandeauCompteVendeur enTete={enTeteSession} ventes={ventesCoque} autres={autresSolo}
-          comptes={(vintedAccounts || []).filter((a) => a && a.vinted_user_id != null).map((a) => ({ uid: String(a.vinted_user_id), nom: (load('vinted_account_labels', {}) || {})[String(a.vinted_user_id)] || a.login || ('#' + a.vinted_user_id) }))}/>
+        <BandeauCompteVendeur enTete={enTeteSession}/>
         <ApercuSansAbonnement tab={tab} setTab={setTab}/>
         <BandeauLiaison/>
         {/* (30 nov., « ok fais tout ») La feuille « À régler » d'Aujourd'hui, montée HORS des écrans gardés (gelés quand on change
