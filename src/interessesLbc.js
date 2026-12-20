@@ -13,7 +13,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 // <interesses-lbc-regle>
 const INTERESSES_PAR_TOUCHER = 10;
-const INTERESSES_ECART_S = [40, 90];       // l'écart entre deux messages : le rythme des favoris (19 nov., « on garde toujours le temps aléatoire »)
+const INTERESSES_ECART_S = [20, 60];       // l'écart entre deux messages : le rythme des favoris Vinted (20 à 60 s depuis le 21 nov., « on garde toujours le temps aléatoire »)
 const INTERESSES_TEXTES_MAX = 5;
 // Les intéressés d'une annonce (ou de toutes) d'UN compte : une ligne par conversation où la personne a écrit, la
 // plus récente d'abord. `fils` : [{ conv, compte, annonce, deLuiN, premierDeLuiAt, dernierAt, dernierDeMoi }].
@@ -41,7 +41,28 @@ function textesInteresses(textes) {
 }
 // </interesses-lbc-regle>
 
-export { INTERESSES_PAR_TOUCHER, INTERESSES_ECART_S, INTERESSES_TEXTES_MAX, interessesLbcDe, textesInteresses };
+// 5.711 (19 déc.) : le signal « s'intéresse à votre annonce » — le MÊME bloc que background.js (audit-lbc-interet).
+// <interet-lbc-signal>
+const SIGNAUX_INTERET_LBC = [/s['’]\s?int[ée]resse\s+[àa]\s+(?:votre|ton|ta)\s+annonce/i, /(?:votre|ton|ta)\s+annonce\s+m['’]\s?int[ée]resse/i];
+function signalInteretLbc(t) { const s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); return !!s && s.length <= 600 && SIGNAUX_INTERET_LBC.some((r) => r.test(s)); }
+// Les intéressés de la BOÎTE (`lbc_boite.conversations` : { [conv]: { compte, date, apercu, annonce } }) d'UN compte : une
+// conversation de CE compte, sur une annonce lue, dont le dernier message est un signal d'intérêt.
+function interessesBoiteLbc(boite, { compte = '', annonce = '' } = {}) {
+  const out = [];
+  for (const [conv, e] of Object.entries(boite && typeof boite === 'object' && !Array.isArray(boite) ? boite : {})) {
+    if (!e || typeof e !== 'object' || !/^[\w-]{3,64}$/.test(conv)) continue;
+    const a = String(e.annonce == null ? '' : e.annonce);
+    if (!/^\d{6,12}$/.test(a)) continue;
+    if (compte && String(e.compte || '') !== String(compte)) continue;          // jamais un autre compte
+    if (annonce && a !== String(annonce)) continue;
+    if (!signalInteretLbc(e.apercu)) continue;                                 // le vendeur a déjà écrit après, ou pas un signal
+    out.push({ conv, annonce: a, compte: String(e.compte || ''), messagesDeLui: 1, depuis: String(e.date || ''), dernierAt: String(e.date || ''), attendTaReponse: true, canal: 'interet' });
+  }
+  return out.sort((x, y) => (y.dernierAt || '').localeCompare(x.dernierAt || ''));
+}
+// </interet-lbc-signal>
+
+export { INTERESSES_PAR_TOUCHER, INTERESSES_ECART_S, INTERESSES_TEXTES_MAX, interessesLbcDe, textesInteresses, SIGNAUX_INTERET_LBC, signalInteretLbc, interessesBoiteLbc };
 
 // Les intéressés regroupés par annonce : { [annonce]: { n, attendent, dernierAt } }.
 export function interessesParAnnonce(fils, compte = '') {
