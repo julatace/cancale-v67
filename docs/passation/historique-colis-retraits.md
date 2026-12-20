@@ -3234,3 +3234,122 @@ retiré ; domicile ; deux codes ; sans lien ; pub « SAVE20 » ; ancienne forme 
 lieu, date limite). Rien à rejouer. Si Julien veut le voir rangé lui aussi, le geste existant est de le refaire
 passer par le script Gmail (le transfert rejoue la route) — aucune écriture SQL.
 **Geste de Julien** : aucun.
+
+---
+
+## 19 déc. 2026 — Un point = une carte, même quand ses e-mails l'écrivent autrement (`claude/retrait-meme-point-19dec`)
+
+**Julien** : le même casier Vinted Go en DEUX cartes, sous deux noms (l'enseigne et le lieu-dit), avec les mêmes codes de
+retrait ; l'une porte le nom de l'article, l'autre « colis Vinted Go » ; et, à un autre casier, un pull et un colis en deux
+cartes alors qu'ils sont au même endroit.
+
+**Mesuré (lecture seule, projections scalaires, aucun code ni n° recopié ici)** :
+- **A — un colis Vinted Go, deux e-mails, deux n°.** Vinted Go écrit la consigne (`email_track_vinted_VGS…`, lieu « Consigne Vinted Go, <Enseigne>, <lieu-dit> », code, QR, sans titre) ET Vinted
+  (« <article> a été livré », `email_track_vinted_{16 chiffres}`, lieu « <lieu-dit>, <Ville>, <CP> », le MÊME code, le
+  titre). Aucune autre ligne (commande, conversation) ne porte l'un des deux n° ni le code. Le suivi Vinted Go de CHACUN des
+  deux n° (`transp_vinted_…`) donne le MÊME `pointId`. `fusionnerParCode` refusait (« deux n° : on ne choisit pas ») ⇒ deux
+  colis ; `cleanLieu` lisait « <Enseigne> » (sans code postal) et « <lieu-dit> » (avec) ⇒ deux cartes, le même code deux fois.
+- **B — deux colis Chronopost du même casier.** L'un : e-mail Vinted « <article> a été livré », lieu « RUE DE …, <VILLE>,
+  <CP> » (la rue sans numéro, aucun nom) ; l'autre : « Consigne Pickup <Enseigne>, RUE DE …, <CP> <VILLE> ». Les deux
+  `consigne: true`. Le suivi Chronopost de CHACUN dit `lieuNom` « CONSIGNE PICKUP <ENSEIGNE> », même code postal, même
+  ville, sans `pointId`. Le premier point se nommait de sa rue ⇒ deux cartes.
+
+**Correctifs (identités seulement)** :
+- `src/retraitPreuves.js` `memeColisDeuxNumeros` : même code (vérifié par `fusionnerParCode`) + même transporteur + même
+  `pointId` lu chez lui pour CHACUN des deux n° (+ deux comptes connus et différents ⇒ non) ⇒ un colis. `fusionnerParCode`
+  prend l'option `numerosDuMemeColis` ; sans elle, rien ne change. Branché dans `pickupUnion` (Comptabilite.jsx, `tpm`).
+- `lieuReuni` : les deux moitiés du colis réuni se complètent quand la ligne d'adresse (le lieu-dit) est écrite pareil des
+  deux côtés et que le nom suit un type écrit (« Consigne … ») : « Consigne Vinted Go, <Enseigne>, <lieu-dit>, <CP>
+  <Ville> ». `fusionLignesMemeSuivi` l'utilise quand `memePoint` échoue, garde `artTitle` de l'autre moitié (le nom de
+  l'article sur la ligne) et `suivisAutres`.
+- `src/relaisColis.js` `nommeParLeTransporteur` (appelé en tête de `lieuCompleteParTransporteur`) : un e-mail qui n'a pour
+  nom QUE sa rue reçoit le nom que le transporteur de CE n° donne, si le code postal est le même des deux côtés, la ville ne
+  se contredit pas et le transporteur ne donne pas une autre rue. Le point rejoint alors l'autre colis par la clé
+  existante (nom + code postal + rue). Un e-mail qui a déjà un nom n'est jamais renommé.
+- `regrouperRelais` : le même point écrit « MARCHE » et « Marché » montre l'écriture accentuée.
+
+**Ce qui reste à part, exprès** : deux n° sans identifiant de point commun (ou un seul côté lu), deux transporteurs, deux
+comptes ; deux enseignes de la même rue ; une consigne et le comptoir du même magasin ; un lieu-dit sans code postal
+(« <Enseigne>, <lieu-dit> » seul) ne rejoint pas un point du même nom ailleurs (nom seul = ressemblance). Le filet « deux
+points qui partagent un code ⇒ une carte » n'est pas posé : une fois le colis réuni, le code n'est qu'à un endroit ; deux
+lignes au même code qu'aucune identité ne réunit restent deux colis (on ne choisit pas).
+
+**Suite du même jour — pour TOUS les vendeurs, aucun nom écrit dans la règle** (rien de propre à un magasin, une adresse ou
+un transporteur) :
+- `regrouperRelais` : deux colis DIFFÉRENTS dont le suivi donne le même `pointId` chez le même transporteur (posé sur la
+  carte par l'écran, `pointIdDe`) sont au même point ⇒ une carte. Jamais entre deux transporteurs, jamais entre une
+  consigne et un comptoir, jamais un point qui porte deux identifiants du même transporteur. La carte garde le vrai nom ;
+  un nom qui n'est que le lieu (rue, ville, lieu-dit) de l'autre cède (`lieuxLus`, interne).
+- `TYPE_LIEU` (App.jsx) : « Consigne Mondial Relay, <Enseigne>, … », « Locker InPost … », « Relais Colis, <Enseigne> … »,
+  « UPS Access Point … », « Point relais DPD Pickup … » : la MARQUE du transporteur après le type (ou seule en tête) est le
+  type, jamais le nom du point (la carte s'appelait « Mondial Relay »). Seulement des marques de transporteur.
+- `memeColisDeuxNumeros` : deux vendeurs connus et différents (`owner`) ⇒ jamais le même colis (en plus de la base, qui
+  ne donne à chacun que SES lignes).
+
+**La matrice** (section C de l'audit, 99 cas) : 8 transporteurs (Vinted Go, Mondial Relay, Relais Colis, Chronopost/Pickup,
+InPost, Colissimo, DPD, UPS) × [deux n° du même colis réunis, titre gardé ; deux `pointId`, deux comptes, deux vendeurs ⇒
+deux ; e-mail nommé par sa rue ⇒ le nom du transporteur, autre CP ⇒ deux ; deux colis au même `pointId` écrits
+autrement ⇒ une carte au nom de l'enseigne ; consigne/comptoir ⇒ deux ; le libellé du transporteur en tête n'est pas le
+nom] ; le même identifiant chez deux transporteurs ⇒ deux ; point ambigu ⇒ rien ; colis SANS code ⇒ jamais réunis par le
+code (une carte s'ils sont à la même adresse) ; adresse : casse, accents/apostrophe, « bis » des deux côtés (= un), « 12
+bis »/« 12 » (= deux), ponctuation, code postal manquant d'un côté, lieu du suivi « <n° rue>, <ville> » ⇒ un ; même rue
+autre numéro, deux enseignes à une adresse, même nom autre ville ⇒ deux ; trois sources (e-mail du transporteur, Vinted,
+suivi) au même `pointId` ⇒ une carte.
+
+**Preuves** : `scripts/audit-retrait-meme-point.cjs` (sections A, B, C ; 41 rouges sur l'arbre d'`origin/main`, dont 32 de
+la matrice ; `--prouve` : 12/12 mutations rouges) ; avant la suite : 27 contrôles, 9 rouges sur `origin/main`, qui
+reproduit « Épicerie Test | Le Hameau » et « Marché Test | Rue des Essais », 6/6 mutations ;
+`scripts/bancs/retrait-meme-point.cjs` (Achats → À retirer rendu, 390 sombre/clair + 1512 : une ligne, trois cartes, le
+titre, `vrm_colis_retirer.total` = 4). Données inventées.
+
+**Geste de Julien** : aucun (relire l'onglet À retirer après le déploiement).
+
+## 19 déc. — Achats : « Arrive à », le point de chaque achat lu AVEC son n° de suivi (extension 5.714.0, `achatsdest`)
+
+**Demande de Julien** : « sur tous les achats, je veux qu'on puisse voir où ça va aller, la case comme dans Kops » ; « ça capte
+le point relais et le numéro de suivi, avec toutes les informations nécessaires » ; « ça me propose des points relais que j'ai
+même pas choisi ».
+
+**Mesure de la vraie base (lecture seule, scalaires seulement, 19 déc.)** — pourcentages anonymes :
+- 66 lignes de suivi d'achats `harvest_{uid}_suivi_{tx}`, toutes avec leur n° : **0 % portaient le point prévu par Vinted** ;
+- sur ces 66 : e-mail d'arrivée avec un lieu, relié par le n° de suivi, 67 % (code 67 %, date limite 59 %) ; ligne de code de la
+  conversation (`panel_colis_relais`, par n° de transaction) 52 % ; l'un ou l'autre 77 % — mais seulement APRÈS l'arrivée.
+  En route : 0 % ;
+- Kops (`achats_tiers_t3`) : 95 achats, 0 % avec un point, 71 % avec un transporteur, 38 % avec un n° de suivi ;
+- compteurs de l'extension : `suivi_relais_lu_commande` 0, `suivi_relais_commande_inconnue` 11, `suivi_escrow_pas_le_destinataire` 325.
+
+**Cause** : la lecture du point ne partait qu'APRÈS une relecture du trajet d'un achat déjà expédié ; jamais pour un achat payé
+pas encore expédié, jamais pour un achat arrivé sans point, et le modèle d'adresse de l'expédition n'était jamais appris
+(la page ne le servait qu'aux VENTES, écartées avant l'apprentissage).
+
+**Ce qui est fait** :
+- **Extension 5.714.0** (`lirePointCommande`, background.js) : le point de SA commande (`escrow_orders/{id}/shipment`, l'adresse
+  apprise de la page sinon l'ancienne, par la page vinted.fr, dans le budget de LECTURE, `gardeLecture`) est lu dès le paiement,
+  pendant le trajet, et une fois pour un achat arrivé sans point ; gardes : la réponse doit nommer CETTE transaction
+  (`autreTx`) et CE compte comme destinataire (`pourMoi`), commande inconnue ⇒ aucune requête et rien d'écrit. Rangé sur la
+  MÊME ligne que le n° de suivi (`rangerSuiviUn`) : `relaisNom/Rue/Cp/Ville` + `relaisPointId` (jamais `code`, qui peut être le
+  code de retrait), `relaisHoraires`, `relaisSorte` (consigne/relais lus d'un texte, jamais d'un nombre), `livraison`
+  ('point' | 'domicile' : `to_address_id` sans aucun point), `pointVuAt` (« Vinted ne dit pas » : pas relu avant 3 h). Le
+  modèle d'adresse est appris aussi d'une vente (seul le gabarit est gardé). inject.js : `msg.domicile`.
+- **Règle** `src/destinationAchat.js` : arrivé (e-mail par SON n°, conversation par SA transaction) > prévu (Vinted, SA commande)
+  > outil (Kops, CETTE ligne) ; le MÊME point (nom + CP) complète, un autre est dit « changé » ; domicile ; sinon
+  `{ connu:false }`. `gesteDestination` : achat Vinted + extension à jour ⇒ ouvrir SA commande ; extension absente/en retard ⇒
+  la mettre à jour (lien du navigateur) ; autre site ou outil ⇒ aucun geste. `itineraireDestination` : Plans/Google Maps,
+  jamais vers un domicile.
+- **Case** `src/natif/ArriveA.jsx` (+ `arrive-a.css`, `aa.*` en 5 langues) : nom (ou « À ton adresse »), adresse,
+  transporteur, sorte, « Itinéraire » ; « Détails » : n° du point, horaires, date limite, code, QR. Trois états
+  (en cours, pas su « — », lu). Rendue dans la **fiche d'un achat** (`src/natif/ArriveAFiche.jsx`, par SA clé de ligne, comme
+  `MentorRecuFiche`) et dans la feuille **« Suivi du colis »** (`AchatsSuivi.jsx` ; à retirer, le code reste dans sa carte,
+  jamais écrit deux fois). Chaque ligne d'achat porte `destination` et `gesteDest` (Comptabilite.jsx `lignesAchats`) : la
+  refonte d'Achats (`claude/achats-refonte-19dec`) les reprend telles quelles.
+- **Aujourd'hui « à retirer »** : NON doublé — ses cartes « un point = une carte » portent déjà nom, adresse et itinéraire ;
+  une case par colis y écrirait deux fois le même point.
+
+**Preuves** : `scripts/audit-achats-destination.cjs` (34 verts ; 11 rouges sur l'arbre d'`origin/main` ; mutations transaction,
+arrive, domicile, horaires, code, identite, priorite, geste toutes rouges) ; `audit-suivi-vinted` 135/0 (nouveaux cas 5.714) ;
+`scripts/bancs/achats-destination.cjs` (fiche et feuille, 390 sombre/clair + 1512 sombre ; Mondial Relay payé, Chronopost,
+Relais Colis, consigne Vinted Go, domicile Colissimo, arrivé par e-mail, aucun point ⇒ « pas encore connu » + geste).
+Données inventées.
+
+**Geste de Julien** : installer l'extension 5.714.0 et garder un onglet vinted.fr ouvert (les points se remplissent seuls à la
+visite suivante).
