@@ -32525,6 +32525,11 @@ function AppCoeur() {
   React.useEffect(()=>{ let fin=null, mort=false;
     import("./communaute/groupesPro.js").then(m=>{ if(!mort) fin=m.ecouterPartagePro(enTeteSession); }).catch(()=>{});
     return ()=>{ mort=true; if(typeof fin==="function") fin(); }; },[]);
+  // (19 déc.) « VRM Apprentie » : les gestes appris sur Leboncoin / Vestiaire, confiés par son pont à CETTE page, écrits
+  // avec SA session dans la ligne dédiée `vrm_gestes_appris` (src/gestesAppris/ecoute.js ; chargé à part : budget-vitesse).
+  React.useEffect(()=>{ let fin=null, mort=false;
+    import("./gestesAppris/ecoute.js").then(m=>{ if(!mort) fin=m.ecouterGestesAppris(()=>({ url: SUPABASE_URL, entetes: sbAuth, avecOwner: withOwner, owner: AUTH.user && AUTH.user.id, cloisonne: CLOISONNE })); }).catch(()=>{});
+    return ()=>{ mort=true; if(typeof fin==="function") fin(); }; },[]);
   // ── LE JOURNAL DES PLANTAGES PART DANS SA BASE (src/plantages.js) ──────────
   // AppCoeur ne monte qu'avec une session : c'est ici seulement qu'on peut
   // écrire AU NOM du vendeur (RLS). Une écriture non confirmée reste en file et
