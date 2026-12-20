@@ -45,8 +45,12 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'offres-page', date: '2026-12-20', titre: 'Abonnement : une page des offres neuve', phrase: 'Pro ou Solo, mensuel ou annuel, en deux touchers.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres]' },
   // (19 déc., offres 20/25) Julien : « on peut faire 20, et 25 ». Solo = une plateforme, tous ses comptes ; Pro = toutes.
   { id: 'offres-20-25', date: '2026-12-19', titre: 'Solo 20 €, Pro 25 €', phrase: 'Solo : une plateforme, tous tes comptes.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres]' },
+  // (19 déc., reauth-renvoyer) Réglages → Changer mon mot de passe : un nouveau code sur SON toucher, après 60 s.
+  { id: 'mdp-renvoyer-code', date: '2026-12-19', titre: 'Mot de passe : renvoyer le code', phrase: 'Pas reçu ? Redemande un code après 60 s.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., stock-a-ranger) Julien : « que les articles qui sont en ligne, ou qui sont en fiche de préparation ».
   { id: 'stock-a-ranger', date: '2026-12-19', titre: 'À ranger : en ligne et fiches à poster', phrase: 'Les quatre sites, avec leur logo, rien de deviné.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (19 déc., histoire-sans-identifiants, repris de #2080 — audit visuel #14) la frise de la fiche dit sa source en mots.
+  { id: 'histoire-sans-identifiants', date: '2026-12-19', titre: 'Histoire : la source en mots', phrase: '« Ton annonce », « ta commande » ; les numéros restent en bulle.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (18 déc., republier-choix, ext. 5.705 `repubchoix`) Julien : « demander si elle veut que VRM publie tout de suite ou […] brouillon ».
   { id: 'republier-choix', date: '2026-12-18', titre: 'Republier : tout de suite ou brouillon', phrase: 'Un toucher : en ligne vite, après ton délai, ou brouillon.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (18 déc., ebay-direct-defaut) Julien : « Active les notifications eBay en temps réel » — allumé par défaut, éteignable.
@@ -360,6 +364,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'vestiaire-fiche-compte', date: '2026-12-12', titre: 'Vestiaire : ton pseudo, des fiches complètes', phrase: 'Les messages Vestiaire comptent dans Aujourd’hui.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   // (12 déc., colis) docs/passation/2026-12-12-colis.md : « Choisir ce qui part » dit la date limite juste (estimée = « vers le … »).
   { id: 'lot-date-limite-juste', date: '2026-12-12', titre: 'Bordereaux : la date limite dite juste', phrase: 'Une date estimée se dit « vers le … ».', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., studio-qualite) docs/passation/2026-12-12-studio-qualite.md : un appareil photo d'app (modèle de Julien), la photo = le viseur (« Pas encore en ligne » retiré le 16 déc. : « Mes articles » reste la seule liste).
+  { id: 'studio-qualite', date: '2026-12-12', titre: 'Studio : un vrai appareil photo', phrase: 'Ce que tu vois = la photo, en pleine qualité.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stu-viseur]' },
   // (12 déc., iphone) docs/passation/2026-12-12-iphone.md : à l'ouverture, rien ne saute ; la barre d'état a la couleur de la page.
   { id: 'iphone-ouverture-calme', date: '2026-12-12', titre: 'iPhone : rien ne saute à l’ouverture', phrase: 'La barre d’état prend la couleur de la page.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., dates-versement) docs/passation/2026-12-12-dates-versement.md : « Ventes à dater » dit quand l'extension lit.
@@ -367,6 +373,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'republier-brouillon-attente', date: '2026-12-12', titre: 'Republier : l’heure de mise en ligne dite', phrase: 'Brouillon prêt : l’écran reste et dit l’heure.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'favoris-vestiaire-fenetre', date: '2026-12-12', titre: 'J’aime Vestiaire : la fenêtre de Vinted', phrase: 'Chaque message se suit en direct, photo comprise.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   { id: 'dates-versement-en-cours', date: '2026-12-12', titre: 'Ventes à dater : la lecture se voit', phrase: 'Déclarer dit « Lecture en cours » quand l’extension date tes ventes.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-arg-v4-adater-encours]' },
+  // (12 déc., parametres-propres) docs/passation/2026-12-12-parametres-propres.md : un réglage, une place ; l'aide en une entrée.
+  { id: 'parametres-propres', date: '2026-12-12', titre: 'Paramètres : chaque réglage à une place', phrase: 'Un seul format d’impression, un seul « Qui numérote ? », l’aide en une entrée.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., ext. 5.633 `panneausimple`) docs/passation/2026-12-12-panneau-simple.md : 5 onglets, automatisations en 4 groupes, une connexion.
   { id: 'panneau-simple', date: '2026-12-12', titre: 'Extension : un panneau plus simple', phrase: 'Cinq onglets ; les automatisations en quatre groupes dans Paramètres.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (12 déc., republier-clair) docs/passation/2026-12-12-republier-clair.md : le bouton Republier ne reste plus gris, la photo modifiée se voit.

@@ -64,7 +64,8 @@ async function verifier(S) {
   dit(/onClick=\{partager\}/.test(J) && /data-pc-partager/.test(J), 'P4b « Partager mon lien » : un toucher');
   const App = S.app, A = sansCommentaires(S.auj), C = sansCommentaires(S.compta), Rg = sansCommentaires(S.reglages);
   dit(/bas=\{!baseKO \? (?:<>)?(?:<QuestionAvisApp\/>)?<CarteParrainageApp onNav=\{onNav\} masquable\/>(?:<\/>)? : null\}/.test(C) && /\{pret && bas \? <Colonne pleine/.test(A), 'P5 Aujourd’hui : la carte sous les cartes, posée avec elles (rien ne saute)');
-  dit(/<CarteParrainageApp onNav=\{setTab\}\/>/.test(Rg) && !/<EntreeParrainage/.test(Rg), 'P5b Paramètres → Abonnement : la carte à la place de la rangée');
+  // (12 déc., parametres-propres) Le parrainage était deux fois dans Mon compte (sa rangée + la carte DANS Abonnement) : une entrée.
+  dit(!/<CarteParrainageApp onNav=\{setTab\}\/>/.test(Rg) && !/<EntreeParrainage/.test(Rg) && /m\.set\('parrainage-v4'/.test(Rg), 'P5b Paramètres : le parrainage UNE fois (la rangée de Mon compte), plus dans Abonnement');
   dit(/'vrm_parrainage_carte',/.test(App) && /if \(masquable && reglage && reglage\.masque\) return null;/.test(App), 'P5c son « × » : rangé, synchronisé, respecté');
   dit(/proprio=\{masquable \? null : proprio\}/.test(App), 'P5d programme fermé : la rangée du propriétaire seulement dans Paramètres');
   return ko;

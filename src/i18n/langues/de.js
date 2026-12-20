@@ -253,8 +253,9 @@ import ecran_popupsApp from './de/popupsApp.js';   // (7 déc.) lot fix-popups-a
 import ecran_annonceIncident from './de/annonceIncident.js';   // (18 déc., idée 3) bandeau d'incident
 import ecran_relierSimple from './de/relierSimple.js';   // (12 déc.) lot relier-simple
 import ecran_vestiaireAnnonces from './de/vestiaireAnnonces.js';   // (15 déc., annonces-vc-parfait) Annonces Vestiaire, « Mettre en vente »
-import ecran_annulees from './de/annulees.js';
 import ecran_lotAnnule from './de/lotAnnule.js';   // (17 déc., lot-annule)   // (22 nov., annulées + validation Vestiaire)
+import ecran_parametresPropres from './de/parametresPropres.js';   // (12 déc.) lot parametres-propres
+import ecran_annulees from './de/annulees.js';   // (22 nov., annulées + validation Vestiaire)
 import ecran_relancesVentes from './de/relancesVentes.js';   // (21 nov., ext. 5.425, relances)   // (19 nov., lot compte-bloque)
 import ecran_favorisSites from './de/favorisSites.js';   // (15 nov., lot favoris-sites)
 import ecran_vestiaireMessages from './de/vestiaireMessages.js';   // (21 nov., lot vestiaire-messages)
@@ -662,6 +663,8 @@ export default {
   "reglages.mdp.codeFormat": "Gib den 6-stelligen Code aus der E-Mail ein.",
   "reglages.mdp.codeFaux": "Falscher oder abgelaufener Code. Fordere einen neuen an.",
   "reglages.mdp.codeDemande": "Ein per E-Mail erhaltener Code ist nötig. Tippe auf „Code erhalten“.",
+  "reglages.mdp.renvoyer": "Code erneut senden",
+  "reglages.mdp.renvoyerDans": "Erneut senden in {n} s",
   "auth.champ.prenom": "Vorname",
   "auth.champ.prenomPlaceholder": "Wie sollen wir dich nennen?",
   "auth.confirmer.apres": " per Code aus der E-Mail.",
@@ -2964,4 +2967,6 @@ export default {
   ...ecran_mes_sites,
   ...ecran_kops_messages,
   ...ecran_sans_bordures,
+  ...ecran_parametresPropres,
+  ...ecran_automatismes_clairs,
 };
