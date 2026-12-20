@@ -205,7 +205,7 @@ export const NOUVEAUTES = Object.freeze([
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
   // (16 déc., messages-restes) repris de #2031 : la raison sur la carte d'offre, « Toutes · Non lues » partout.
   { id: 'messages-offre-raison', date: '2026-12-16', titre: 'L’offre dit pourquoi elle est grisée', phrase: 'Une ligne sur la carte ; filtres « Toutes · Non lues ».', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
-  // (16 déc., vestiaire-suivi) historique-vestiaire.md : la vente Vestiaire expédiée sort de « À envoyer » (transporteur, bordereau, e-mail ; ext. 5.708).
+  // (16 déc., vestiaire-suivi) historique-vestiaire.md : la vente Vestiaire expédiée sort de « À envoyer » (transporteur, bordereau, e-mail ; ext. 5.725).
   { id: 'vestiaire-expediee', date: '2026-12-16', titre: 'Vestiaire : vente expédiée, enfin envoyée', phrase: 'Suivi Chronopost, bordereau ou e-mail de Vestiaire : la vente passe envoyée.', tab: 'cat_ventes', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
   { id: 'robot-infos', date: '2026-12-16', titre: 'Le robot dit ce qu’il fait maintenant', phrase: 'Touche-le : pause et heure, file, ce qu’il a fait.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
