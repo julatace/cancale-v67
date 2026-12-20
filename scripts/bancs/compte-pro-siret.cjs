@@ -4,7 +4,7 @@
 //  `select=`), valeurs INVENTÉES (dépôt public). La route `/api/compte?mode=entreprise` est servie par la VRAIE
 //  règle du serveur (`routeEntreprise`, api/_lib/entreprise.js) nourrie d'une réponse du registre à la forme
 //  RÉELLE de recherche-entreprises.api.gouv.fr (mesurée le 16 déc.). Il MESURE (data-*, valeurs écrites, §6.4) :
-//   K1  un compte PROUVÉ Pro ⇒ la feuille « Bravo » (une fois) ; « Plus tard » ⇒ noté vu, rien d'autre écrit ;
+//   K1  un compte PROUVÉ Pro ⇒ la feuille « Bravo » (une fois) ; « Non merci » ⇒ fermée pour de bon, rien d'autre écrit ;
 //   K2  SIRET faux (clé) ⇒ « Chercher » éteint, aucune requête ;
 //   K3  la revue : ce que le registre dit (NAF, création, état, EI, TVA calculée), « Source … lu le » ;
 //       RIEN écrit avant « C'est bien moi » ;
@@ -15,7 +15,7 @@
 //   (19 déc., bug de Julien : la feuille revenait à chaque ouverture, « ça n'enregistre pas »)
 //   R1–R3 « C'est bien moi » puis rechargement, puis un AUTRE navigateur : la feuille ne revient pas ;
 //   R4  Ma facture déjà remplie (SIRET valide) ⇒ aucune feuille ; R5 écriture ratée ⇒ dite, jamais « C'est fait » ;
-//   K10 « Plus tard » tenu 7 jours dans SON compte (un autre navigateur ne la remontre pas).
+//   K10 « Non merci » tenu dans SON compte (un autre navigateur ne la remontre pas) — 20 déc. : pour de bon (banc entreprise-une-fois).
 //  `SHOTS=dossier` : captures (à REGARDER, §6.2). `THEMES` (clair,sombre), `LARGEURS` (390,1512). Un banc ne meurt pas.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -215,9 +215,8 @@ async function jusquaRevue(o) {
         await o.pg.waitForSelector('[data-cps-feuille]', { timeout: 20000 }).catch(() => {});
         await o.pg.click('[data-cps-plus-tard]', { timeout: 8000 }).catch(() => {});
         await o.pg.waitForTimeout(1500).catch(() => {});
-        const rep = (ligne(b, 'vrm_pro_bravo') || {}).reporte || {};
-        const jours = (Date.parse(rep['111'] || '') - Date.now()) / 86400000;
-        dit(jours >= 6.9 && !(await vis(o.pg, '[data-cps-etape]')) && ligne(b, 'vrm_pro_facture') === null, `${T('plustard')} K1 « Plus tard » : fermée, tue ≥ 7 jours DANS SON COMPTE, rien d'autre écrit`, rep);
+        const rep = ligne(b, 'vrm_pro_bravo') || {};
+        dit(!!rep.fermee && !rep.reporte && !(await vis(o.pg, '[data-cps-etape]')) && ligne(b, 'vrm_pro_facture') === null, `${T('plustard')} K1 « Non merci » : fermée POUR DE BON dans SON compte (20 déc.), rien d'autre écrit`, rep);
         await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(7000).catch(() => {});
         dit(!(await vis(o.pg, '[data-cps-feuille]')), `${T('plustard')} K1 une fois : rechargée, la feuille ne revient pas`);
         await o.ctx.close().catch(() => {});

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'entreprise-une-fois': {
+    en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
+    es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],
+    it: ['La tua impresa: chiesta una volta sola', '«No, grazie» basta; tutto resta in Fatture.'],
+    de: ['Dein Unternehmen: nur einmal gefragt', '„Nein danke“ genügt; alles bleibt unter Rechnungen.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],

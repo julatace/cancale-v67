@@ -285,29 +285,36 @@ export function marquerVu(vus, uid) {
 // ── 9. LA FEUILLE NE REVIENT PAS (19 déc., bug de Julien : « ça n'enregistre pas, elle revient à chaque fois ») ──
 // Avant : un drapeau « vu » dans le localStorage de CE navigateur seulement — un autre profil Chrome (un par compte
 // Vinted), un autre ordinateur ou une reconnexion la remontrait, même avec « Ma facture » déjà remplie.
-// Désormais tout se lit dans SON compte :
-//   · « Ma facture » (`vrm_pro_facture`) porte un SIRET valide ⇒ plus jamais ;
-//   · la ligne `vrm_pro_bravo` : `fait[uid]` (« C'est bien moi » réussi) ⇒ plus jamais pour ce compte Vinted ;
-//     `reporte[uid]` = la date jusqu'à laquelle « Plus tard » (ou la croix) la fait taire (7 jours au moins) ;
+// ⚠️⚠️ (20 déc., Julien : « ça m'a encore proposé de renseigner mon entreprise, c'est pas possible ») UNE FOIS, POUR DE BON
+// (§2.10 « pas chiant ») — remplace le « Plus tard = 7 jours » du 19 déc. Tout se lit dans SON compte :
+//   · « Ma facture » (`vrm_pro_facture`) ENTAMÉE — un seul champ de son entreprise écrit (nom, SIRET, adresse, forme, TVA,
+//     e-mail…), même incomplète — ⇒ plus jamais (la suite se fait dans Argent → Factures → Ma facture, quand il facture) ;
+//   · la ligne `vrm_pro_bravo` : `fermee` (« Plus tard », la croix) ou un `fait[uid]` / `reporte[uid]` quelconque ⇒ plus
+//     jamais, pour AUCUN de ses comptes Vinted (une seule invitation par vendeur, pas une par compte) ;
+//   · l'ancien drapeau du navigateur (`vrm_pro_bravo_vu`, avant le 19 déc.) dit qu'il l'a déjà vue ⇒ plus jamais ;
 //   · une lecture ratée (fiche ou ligne `null`) ⇒ on se tait (« pas su » ne vaut pas « montre-la »).
 export const CLE_BRAVO_LIGNE = 'vrm_pro_bravo';
-export const REPORT_JOURS = 7;
 const objet = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+// Les champs qu'IL écrit (pas les défauts de la fiche : préfixe « FA », couleur, envoi par VRM…).
+export const CHAMPS_ENTREPRISE = ['nom', 'siret', 'adresse', 'codePostal', 'ville', 'forme', 'tva_regime', 'tva', 'rcs', 'capital', 'email', 'telephone'];
 export function ficheASiret(fiche) { return objet(fiche) && verifierSiret(String(fiche.siret || '').replace(/[\s.-]/g, '')).etat === 'ok'; }
-export function bravoAMontrer({ fiche, etat, uid, maintenant = Date.now() }) {
-  if (!objet(fiche) || !objet(etat)) return false;            // pas su ⇒ rien
-  if (ficheASiret(fiche)) return false;
-  const u = String(uid || '');
-  if (objet(etat.fait) && etat.fait[u]) return false;
-  const r = objet(etat.reporte) ? Date.parse(etat.reporte[u] || '') : NaN;
-  if (Number.isFinite(r) && r > maintenant) return false;
-  return true;
+export function ficheEntamee(fiche) { return objet(fiche) && CHAMPS_ENTREPRISE.some((c) => propre(fiche[c]) !== ''); }
+const nonVide = (o) => objet(o) && Object.keys(o).length > 0;
+export function bravoDejaTranche(etat, vuLocal) {
+  if (objet(etat) && (etat.fermee || nonVide(etat.fait) || nonVide(etat.reporte))) return true;
+  return !!(vuLocal && Array.isArray(vuLocal.uids) && vuLocal.uids.length);
 }
-export function etatReporte(etat, uid, maintenant = Date.now(), jours = REPORT_JOURS) {
+export function bravoAMontrer({ fiche, etat, vuLocal = null }) {
+  if (!objet(fiche) || !objet(etat)) return false;            // pas su ⇒ rien
+  if (ficheEntamee(fiche)) return false;
+  return !bravoDejaTranche(etat, vuLocal);
+}
+// « Plus tard », la croix : fermée POUR DE BON (la date dit seulement quand).
+export function etatFerme(etat, maintenant = Date.now()) {
   const e = objet(etat) ? etat : {};
-  return { ...e, reporte: { ...(objet(e.reporte) ? e.reporte : {}), [String(uid)]: new Date(maintenant + jours * 86400000).toISOString() } };
+  return { ...e, fermee: e.fermee || new Date(maintenant).toISOString() };
 }
 export function etatFait(etat, uid, maintenant = Date.now()) {
   const e = objet(etat) ? etat : {};
-  return { ...e, fait: { ...(objet(e.fait) ? e.fait : {}), [String(uid)]: new Date(maintenant).toISOString() } };
+  return { ...e, fermee: e.fermee || new Date(maintenant).toISOString(), fait: { ...(objet(e.fait) ? e.fait : {}), [String(uid)]: new Date(maintenant).toISOString() } };
 }

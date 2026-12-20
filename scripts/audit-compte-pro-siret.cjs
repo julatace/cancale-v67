@@ -141,20 +141,30 @@ async function verifier(racine, { muet = false } = {}) {
     dit(P.bravoAMontrer({ fiche: { siret: SIRET }, etat: {}, uid: '111', maintenant: now }) === false
       && P.bravoAMontrer({ fiche: { siret: SIRET.replace(/(\d{3})(\d{3})(\d{3})(\d{5})/, '$1 $2 $3 $4') }, etat: {}, uid: '111', maintenant: now }) === false,
       'F2 Ma facture porte un SIRET valide ⇒ plus jamais (même écrit avec des espaces)');
-    dit(P.bravoAMontrer({ fiche: { siret: FAUX }, etat: {}, uid: '111', maintenant: now }) === true, 'F3 un SIRET à la clé fausse ne compte pas pour rempli');
+    dit(P.bravoAMontrer({ fiche: { siret: FAUX }, etat: {}, uid: '111', maintenant: now }) === false, 'F3 (20 déc.) même un SIRET à la clé fausse = fiche entamée : il la finit dans Ma facture, jamais redemandé ici');
     dit(P.bravoAMontrer({ fiche: null, etat: {}, uid: '111', maintenant: now }) === false && P.bravoAMontrer({ fiche: {}, etat: null, uid: '111', maintenant: now }) === false,
       'F4 une lecture ratée (fiche ou ligne `null`) ⇒ la feuille se tait (« pas su »)');
-    const rep = P.etatReporte({}, '111', now);
-    const j = (Date.parse(rep.reporte['111']) - now) / 86400000;
-    dit(j >= 7 && P.bravoAMontrer({ fiche: {}, etat: rep, uid: '111', maintenant: now + 6.9 * 86400000 }) === false
-      && P.bravoAMontrer({ fiche: {}, etat: rep, uid: '111', maintenant: now + 7.1 * 86400000 }) === true
-      && P.bravoAMontrer({ fiche: {}, etat: rep, uid: '222', maintenant: now }) === true,
-      'F5 « Plus tard » ⇒ tue 7 jours pour CE compte Vinted, puis revient ; un autre compte n’est pas touché', { j });
-    dit(P.bravoAMontrer({ fiche: {}, etat: P.etatFait(rep, '111', now), uid: '111', maintenant: now + 400 * 86400000 }) === false,
-      'F6 « C’est bien moi » réussi ⇒ plus jamais pour ce compte');
+    // (20 déc., Julien : « ça m'a encore proposé de renseigner mon entreprise ») UNE fois, pour de bon (remplace le « 7 jours »).
+    const fe = P.etatFerme({}, now);
+    dit(!!fe.fermee && P.bravoAMontrer({ fiche: {}, etat: fe, maintenant: now + 400 * 86400000 }) === false,
+      'F5 « Non merci » / la croix ⇒ plus JAMAIS (ni dans 7 jours, ni dans un an), pour aucun compte', fe);
+    dit(P.bravoAMontrer({ fiche: {}, etat: P.etatFait({}, '111', now), maintenant: now + 400 * 86400000 }) === false
+      && P.bravoAMontrer({ fiche: {}, etat: { reporte: { 111: '2026-12-20T00:00:00Z' } }, maintenant: now + 400 * 86400000 }) === false,
+      'F6 « C’est bien moi » réussi, ou un ancien « Plus tard » (19 déc.) ⇒ plus jamais');
+    dit(P.bravoAMontrer({ fiche: { nom: 'Atelier', prefixe: 'FA' }, etat: {} }) === false && P.bravoAMontrer({ fiche: { email: 'a@b.fr' }, etat: {} }) === false
+      && P.bravoAMontrer({ fiche: { tva_regime: 'franchise' }, etat: {} }) === false,
+      'F8 Ma facture ENTAMÉE (nom, e-mail ou régime de TVA, sans SIRET) ⇒ plus jamais');
+    dit(P.bravoAMontrer({ fiche: { prefixe: 'FA', couleur: '#000', envoiPar: 'vrm', copie: true, rev: 2 }, etat: {} }) === true,
+      'F9 les défauts de la fiche (préfixe, couleur, envoi) ne comptent pas pour « entamée »');
+    dit(P.bravoAMontrer({ fiche: {}, etat: {}, vuLocal: { uids: ['111'] } }) === false, 'F10 l’ancien drapeau du navigateur (avant le 19 déc.) dit « déjà vue » ⇒ plus jamais');
     const src = fs.readFileSync(path.join(racine, 'src/CompteProSiret.jsx'), 'utf8').replace(/\/\/.*$/gm, '');
-    dit(!/vrm_pro_bravo_vu|CLE_BRAVO_VU|localStorage/.test(src) && /CLE_BRAVO_LIGNE/.test(src) && /ecrireReglage\(CLE_BRAVO_LIGNE/.test(src),
-      'F7 le choix est rangé dans SON compte (ligne vrm_pro_bravo par ecrireReglage), jamais dans le navigateur');
+    dit(!/save\(\s*(ANCIEN_DRAPEAU|CLE_BRAVO_VU|'vrm_pro_bravo_vu')|localStorage/.test(src) && /CLE_BRAVO_LIGNE/.test(src) && /ecrireReglage\(CLE_BRAVO_LIGNE/.test(src),
+      'F7 le choix est rangé dans SON compte (ligne vrm_pro_bravo par ecrireReglage), jamais écrit dans le navigateur');
+    dit(/pros\.slice\(0, 1\)/.test(src) && !/etatReporte/.test(src), 'F11 une seule invitation par vendeur (jamais un deuxième compte Pro après la première), plus de « 7 jours »');
+    const app = fs.readFileSync(path.join(racine, 'src/App.jsx'), 'utf8');
+    const er = (app.match(/const ecrireReglage = async \(id, data, avant\) => \{[\s\S]*?\n\};/) || [''])[0];
+    dit(/ok && id === 'vrm_pro_facture'[\s\S]{0,80}vrm:profil-fiscal/.test(er),
+      'F12 « vrm:profil-fiscal » (lu comme la fiche Ma facture) n’est annoncé que pour `vrm_pro_facture` : « Non merci » ne vide plus « Ton entreprise »');
   }
 
   // ── A : l'app monte la feuille ──

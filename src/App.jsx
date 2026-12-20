@@ -31263,7 +31263,10 @@ const ecrireReglage = async (id, data, avant) => {
       fetch: (u, o) => fetchBorne(fetch, u, o, DELAI_ECRITURE_MS),
       avant: avant && typeof avant === 'object' && !Array.isArray(avant) ? avant : {}, apres: data && typeof data === 'object' ? data : {} });
     const ok = !!(res && res.ok);
-    if (ok) { try { window.dispatchEvent(new CustomEvent('vrm:profil-fiscal', { detail: (res && res.data) || data })); } catch (_) {} }
+    // (20 déc., entreprise-une-fois) « vrm:profil-fiscal » porte la fiche « Ma facture » : ses lecteurs (l'en-tête `useEntreprise`,
+    // « Ton entreprise » de la Comptabilité) la REMPLACENT par ce détail. Annoncé pour une autre ligne (« Non merci » de la feuille
+    // Pro, mémo des acheteurs…), il vidait « Ton entreprise » à l'écran : il semblait vide et redemandé. Seule `vrm_pro_facture` l'annonce.
+    if (ok && id === 'vrm_pro_facture') { try { window.dispatchEvent(new CustomEvent('vrm:profil-fiscal', { detail: (res && res.data) || data })); } catch (_) {} }
     return ok;
   } catch (_) { return false; }
 };
