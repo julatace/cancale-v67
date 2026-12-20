@@ -33624,7 +33624,7 @@ function reperesAppris(fiche, site) {
 // La ligne relue (une lecture ratée ou absente ⇒ null : le dépôt garde ses seuls repères, comme avant).
 async function lireGesteAppris(site) {
   if (site !== 'leboncoin' && site !== 'vestiaire') return null;
-  try { const rows = await sbGet(`app_data?id=eq.vrm_gestes_appris&select=g:data->sites->${site}`); return rows && rows[0] ? reperesAppris(rows[0].g, site) : null; } catch (_) { return null; }
+  try { const rows = await sbGet(`app_data?id=eq.vrm_gestes_appris&select=g:data->sites->"${site}"`); return rows && rows[0] ? reperesAppris(rows[0].g, site) : null; } catch (_) { return null; }
 }
 const AUSSI_TEXTE_ARRET = {
   verification: 'une vérification est affichée sur la page : fais-la, puis relance — arrêté avant « Publier »',
