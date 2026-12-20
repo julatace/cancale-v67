@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'groupes-un-seul-endroit': {
+    en: ['Groups: all in the Groups tab', 'The map keeps the choice of group shown.'],
+    es: ['Grupos: todo en la pestaña Grupos', 'El mapa conserva la elección del grupo mostrado.'],
+    it: ['Gruppi: tutto nella scheda Gruppi', 'La mappa mantiene la scelta del gruppo mostrato.'],
+    de: ['Gruppen: alles im Tab Gruppen', 'Die Karte behält die Wahl der gezeigten Gruppe.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],
