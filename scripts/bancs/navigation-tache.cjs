@@ -418,7 +418,7 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         await ouvrirFiltres();
         let fl = await filtre(pg, 'annonces');
         dit(!!fl && fl.sites.includes('vinted') && fl.sites.includes('vestiaire') && fl.choix === 'toutes', 'B. Annonces : un filtre par site présent (Vinted, Vestiaire), sur « Toutes »', JSON.stringify(fl));
-        if (fusion) await FSC.choisirSite(pg, tel, 'annonces', 'vestiaire');
+        if (fusion) { const okF = await FSC.choisirSite(pg, tel, 'annonces', 'vestiaire'); console.log('   choix Vestiaire (puce des sites) :', okF, JSON.stringify(await filtre(pg, 'annonces'))); await capture(pg, 'annonces-choix-vestiaire'); }
         else if (surPage) await toucher(pg, tel, '[data-fsc-haut] [data-fsc="annonces"]:visible [data-fsc-site="vestiaire"]');
         else if (v4) await toucher(pg, tel, '[data-fsc="annonces"]:visible [data-fsc-site="vestiaire"]');
         else await toucher(pg, tel, '[data-fp="annonces"] [data-fp-site="vestiaire"]');

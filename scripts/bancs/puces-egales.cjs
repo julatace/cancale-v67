@@ -69,6 +69,7 @@ const MESURER = () => {
         // P2 : toucher une autre puce (la deuxième non choisie, sinon la première) puis mesurer la rangée.
         const idx = r.puces.findIndex((p) => !p.choisie);
         if (idx < 0) continue;
+        await pg.evaluate(MESURER);   // les repères `data-banc-rangee` reposés sur l'écran d'origine
         await pg.evaluate(({ i, k }) => { const g = document.querySelector(`[data-banc-rangee="${i}"]`); if (!g) return; const ps = [...g.querySelectorAll('.stc-puce, :scope > .n-segmente-choix, :scope > .n-v3-capsule-choix')].filter((e) => e.getClientRects().length); ps[k] && ps[k].click(); }, { i: r.i, k: idx });
         await pg.waitForTimeout(900);
         const m2 = await pg.evaluate(MESURER);
@@ -79,6 +80,9 @@ const MESURER = () => {
         if (SHOTS && r.i === 0) await pg.screenshot({ path: path.join(SHOTS, `${nom}-apres.png`) });
         const stable = !!apres && Math.abs(apres.h - r.h) <= 1 && apres.ps.length >= 2 && apres.ps.every((p) => { const a = r.puces.find((q) => q.cle === p.cle); return a && Math.abs(p.peinte - a.peinte) <= 1 && Math.abs(p.top - a.top) <= 1; });
         J.dit(nom, `P2 rangée ${r.i} : toucher une autre puce ne fait pas bouger la rangée`, stable, JSON.stringify({ avant: { h: r.h, ps: r.puces.map((p) => p.peinte) }, apres: apres && { h: apres.h, ps: apres.ps.map((p) => p.peinte) } }));
+        // Remettre le statut d'avant (la rangée suivante est jugée sur l'écran d'origine : sous « En cours » seulement, « À envoyer · En route »).
+        const avantCle = (r.puces.find((p) => p.choisie) || {}).cle;
+        if (avantCle) { await pg.evaluate((c) => { const b = [...document.querySelectorAll('.stc-puce, .n-segmente > .n-segmente-choix, .n-v3-capsule > .n-v3-capsule-choix')].find((e) => e.getClientRects().length && (e.innerText || '').replace(/[\d\s\u202f\u00a0]+/g, ' ').trim() === c); if (b) b.click(); }, avantCle); await pg.waitForTimeout(900); }
         const ch2 = apres && apres.ps.find((p) => p.choisie);
         if (ch2) J.dit(nom, `P3 rangée ${r.i} : après le toucher, la puce choisie est entière`, ch2.gauche >= 0 && ch2.droite <= m.W, JSON.stringify(ch2));
       }
