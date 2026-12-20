@@ -4770,7 +4770,7 @@ function MonAbonnement() {
           {e.essaiDispo && offreDe(e, offreChoisie) !== 'extension' ? <Bouton variante="secondaire" disabled={!!occupe || (offreDe(e, offreChoisie) === 'solo' && !plateforme)} data-essai-sans-carte="" onClick={essayer}>{occupe === 'essai' ? tr('plans20.unInstant') : tr('offres20.essai.bouton')}</Bouton> : null}
         </div>
         {e.essaiDispo && offreDe(e, offreChoisie) !== 'extension' && <div className="vrm-aide" data-essai-phrase="" style={{ fontSize: 12, color: C.muted, marginTop: 8, lineHeight: 1.5 }}>{tr('offres20.essai.phrase')} {tr('offres20.essai.fin')}</div>}
-        {Number.isInteger(e.lancement) && e.lancement > 0 && <div className="vrm-aide" data-places-lancement={e.lancement} style={{ fontSize: 12, color: C.muted, marginTop: 4, lineHeight: 1.5 }}>{tr('offres20.places', { n: e.lancement })}</div>}
+        {e.lancement && Number.isInteger(e.lancement.restantes) && e.lancement.restantes > 0 && <div className="vrm-aide" data-places-lancement={e.lancement.restantes} style={{ fontSize: 12, color: C.muted, marginTop: 4, lineHeight: 1.5 }}>{tr('offres20.places', { n: e.lancement.restantes })}</div>}
       </Tete>
       {erreur}
       {test}

@@ -1,16 +1,20 @@
 require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════
-//  BANC « SOLO ET PRO » — ⚠️ 19 déc. 2026 (Julien : « on peut faire 20, et 25 ») :
-//  Solo 20,00 € = UNE plateforme choisie par lui, tous ses comptes ; Pro 25,00 € =
-//  toutes les plateformes. Rendu réel (dist/), données du mode exemple (comptes
-//  Vinted 111 et 222, inventés) + quatre ventes inventées sur 222 ; faux serveur :
-//    · Pro et Solo Vinted : toutes les ventes Vinted dans la liste, aucun aperçu ;
-//    · Solo Leboncoin : AUCUNE vente Vinted dans la liste ; ses ventes Vinted en
-//      aperçu — 3 nettes par compte, la suite floutée, `inert`, « Passer à Pro » ;
-//    · Solo sans plateforme : rien bridé, la coque demande ; la feuille « Quelle
+//  BANC « LES OFFRES » — ⚠️ 20 déc. 2026 (Julien : « le gratuit c'est bien ; 15 € une
+//  plateforme au choix ; 20 € toutes les plateformes » ; l'Extension 10 € sur Vinted) —
+//  remplace Solo 20 € / Pro 25 € du 19 déc. Rendu réel (dist/), données du mode exemple
+//  (comptes Vinted 111 et 222, inventés) + quatre ventes inventées sur 222 ; faux serveur :
+//    · Toutes (`pro`) et Une plateforme Vinted : toutes les ventes Vinted, aucun aperçu ;
+//    · Une plateforme Leboncoin : AUCUNE vente Vinted dans la liste ; ses ventes Vinted en
+//      aperçu — 3 nettes par compte, la suite floutée, `inert`, « Passer à… » ;
+//    · Une plateforme sans choix : rien bridé, la coque demande ; la feuille « Quelle
 //      plateforme ? » (rien coché ni envoyé avant SON clic), puis la liste suit ;
-//    · Paramètres → Abonnement : deux cartes, 20,00 € et 25,00 €, une ligne, un
-//      bouton ; sans abonnement, Solo demande la plateforme en un toucher ;
+//    · Paramètres → Abonnement : trois cartes, 10,00 €, 15,00 €, 20,00 € ; sans abonnement,
+//      la ligne du Gratuit, l'essai de 3 jours sans carte, les places de lancement ;
+//      au Gratuit, les quotas « 3/5 ce mois-ci » tels que le serveur les a comptés ;
+//    · l'aperçu : le Gratuit voit Aujourd'hui en entier et le reste en aperçu ; l'Extension
+//      voit le pilotage (Annonces) et pas les ventes ; un ANCIEN abonné garde nettes les
+//      ventes d'avant la fin de sa période payée, celles d'après sont floutées ;
 //    · 390 px tactile et 1512 px, clair et sombre : rien ne déborde.
 //  Captures : BANC_CAPTURES (défaut : dossier temporaire).
 //  `BANC_MUTATION=horsplan` : la règle `venteHorsPlan` neutralisée dans le code
@@ -25,9 +29,9 @@ const MUTATION = process.env.BANC_MUTATION || '';
 fs.mkdirSync(CAPTURES, { recursive: true });
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const J = 864e5;
-const PRIX = { montant: 20, devise: 'eur', intervalle: 'month' };
-const ABO = { montant: 20, devise: 'eur', intervalle: 'month', texte: '20,00 € / mois' };
-const OFFRES = { solo: { texte: '20,00 € / mois', ouvert: true }, pro: { ouvert: true, texte: '25,00 € / mois' } };
+const PRIX = { montant: 15, devise: 'eur', intervalle: 'month' };
+const ABO = { montant: 15, devise: 'eur', intervalle: 'month', texte: '15,00 € / mois' };
+const OFFRES = { extension: { texte: '10,00 € / mois', ouvert: true }, solo: { texte: '15,00 € / mois', ouvert: true }, pro: { ouvert: true, texte: '20,00 € / mois' } };
 const base = { ok: true, mentionsCompletes: true, proprietaire: false, configure: true, modeTest: true, obligatoire: false, prix: PRIX, prixConforme: true, prixStripe: null, statut: 'active', finPeriode: new Date(Date.now() + 20 * J).toISOString(), annuleFinPeriode: false, prixAbonnement: ABO, offres: OFFRES };
 const PF = (id, le = null) => ({ id, le, prochainChangement: le ? new Date(Date.parse(le) + 30 * J).toISOString() : null });
 const ETATS = {
@@ -35,8 +39,16 @@ const ETATS = {
   soloVinted: { ...base, plan: 'solo', plateformeSolo: PF('vinted') },
   soloLbc: { ...base, plan: 'solo', plateformeSolo: PF('leboncoin', new Date(Date.now() - 2 * J).toISOString()) },
   soloSansChoix: { ...base, plan: 'solo', plateformeSolo: null },
-  sans: { ...base, statut: null, plan: null, plateformeSolo: null, finPeriode: null, prixAbonnement: null, essai: null },
+  sans: { ...base, statut: null, plan: null, plateformeSolo: null, finPeriode: null, prixAbonnement: null, essai: null, essaiDispo: true, lancement: { places: 100, restantes: 37, pourcent: 10 } },
+  // Le Gratuit (abonnement exigé, jamais payé) : quotas comptés par le serveur.
+  gratuit: { ...base, obligatoire: true, acces: false, lecture: true, statut: null, plan: 'gratuit', plateformeSolo: null, finPeriode: null, prixAbonnement: null, essai: null, essaiDispo: true,
+    lancement: { places: 100, restantes: 37, pourcent: 10 }, finAncien: null,
+    quotas: { republication: { utilise: 3, plafond: 5, periode: 'mois' }, achat: { utilise: 5, plafond: 5, periode: 'mois' }, favori: { utilise: null, plafond: 10, periode: 'semaine' } } },
+  extension: { ...base, acces: true, lecture: true, obligatoire: true, plan: 'extension', plateformeSolo: null, prixAbonnement: { montant: 10, devise: 'eur', intervalle: 'month', texte: '10,00 € / mois' } },
 };
+// Un ANCIEN abonné (revenu au Gratuit) : la fin de sa période payée, il y a 2 jours et demi.
+const FIN_ANCIEN = new Date(Date.now() - 2.5 * J).toISOString();
+ETATS.ancien = { ...ETATS.gratuit, finAncien: FIN_ANCIEN, essaiDispo: false };
 
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
@@ -185,9 +197,9 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       await ctx.close();
     });
 
-    console.log('\n── Paramètres → Abonnement : deux cartes, 20 € et 25 €');
+    console.log('\n── Paramètres → Abonnement : trois cartes, 10 €, 15 €, 20 €');
     const cas = [];
-    for (const etat of ['soloVinted', 'sans']) for (const largeur of [390, 1512]) for (const sombre of [false, true]) cas.push([etat, largeur, sombre]);
+    for (const etat of ['soloVinted', 'sans', 'gratuit', 'extension']) for (const largeur of [390, 1512]) for (const sombre of [false, true]) cas.push([etat, largeur, sombre]);
     for (const [etat, largeur, sombre] of cas) {
       await essaie(`offres ${etat} ${largeur}${sombre ? ' sombre' : ''}`, async () => {
         const { ctx, pg, erreurs } = await ouvrir(nav, { abo: ETATS[etat], tab: 'settings', largeur, sombre });
@@ -195,21 +207,88 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         const o = await pg.evaluate(() => {
           const g = document.querySelector('[data-offres]'); if (!g) return null;
           const c = (k) => g.querySelector(`[data-offre="${k}"]`);
-          const rs = [c('solo'), c('pro')].map((e) => e && e.getBoundingClientRect());
-          return { plan: g.getAttribute('data-plan'), solo: c('solo') && c('solo').querySelector('[data-prix-centimes]').getAttribute('data-prix-centimes'), pro: c('pro') && c('pro').querySelector('[data-prix-centimes]').getAttribute('data-prix-centimes'),
-            soloTxt: c('solo') && c('solo').innerText, proTxt: c('pro') && c('pro').innerText, pfs: g.querySelectorAll('[data-plateforme]').length, coche: (g.querySelector('[data-plateforme][aria-checked="true"]') || {}).dataset,
-            ton: (g.querySelector('[data-offre-actuelle]') || {}).dataset, cote: rs[0] && rs[1] && Math.abs(rs[0].top - rs[1].top) < 4,
-            deborde: document.documentElement.scrollWidth - window.innerWidth, achats: !!g.querySelector('[data-achats-illimites]') };
+          const px = (k) => c(k) && c(k).querySelector('[data-prix-centimes]').getAttribute('data-prix-centimes');
+          const rs = [c('extension'), c('solo'), c('pro')].map((e) => e && e.getBoundingClientRect());
+          const q = [...document.querySelectorAll('[data-quotas-gratuit] [data-quota]')].map((e) => ({ a: e.getAttribute('data-quota'), u: e.getAttribute('data-quota-utilise'), plein: e.hasAttribute('data-quota-plein'), t: e.innerText.replace(/\s+/g, ' ') }));
+          return { plan: g.getAttribute('data-plan'), ext: px('extension'), solo: px('solo'), pro: px('pro'),
+            textes: ['extension', 'solo', 'pro'].map((k) => c(k) && c(k).innerText).join(' | '), pfs: g.querySelectorAll('[data-plateforme]').length, coche: (g.querySelector('[data-plateforme][aria-checked="true"]') || {}).dataset,
+            ton: (g.querySelector('[data-offre-actuelle]') || {}).dataset, cote: rs.every(Boolean) && Math.abs(rs[0].top - rs[2].top) < 4,
+            deborde: document.documentElement.scrollWidth - window.innerWidth, achats: !!g.querySelector('[data-achats-illimites]'),
+            gratuite: !!document.querySelector('[data-offre-gratuite]'), essai: !!document.querySelector('[data-essai-sans-carte]'), essaiPhrase: (document.querySelector('[data-essai-phrase]') || {}).innerText || '',
+            places: (document.querySelector('[data-places-lancement]') || { getAttribute: () => null }).getAttribute('data-places-lancement'), q };
         });
         const nom = `${etat} ${largeur}${sombre ? ' sombre' : ''}`;
-        dit(o && o.solo === '2000' && o.pro === '2500' && /20,00\s€/.test(o.soloTxt) && /25,00\s€/.test(o.proTxt) && erreurs.length === 0, `${nom} : Solo 20,00 € · Pro 25,00 €`, JSON.stringify(o && { s: o.solo, p: o.pro, e: erreurs.join('|') }));
-        if (etat === 'soloVinted') dit(o && o.ton && o.ton.offre === 'solo' && o.coche && o.coche.plateforme === 'vinted', '  « ton offre » sur Solo, Vinted coché', JSON.stringify(o && { ton: o.ton, coche: o.coche }));
-        else dit(o && o.pfs === 4 && !o.coche, '  sans abonnement : Solo propose les quatre plateformes, rien coché', JSON.stringify(o && { pfs: o.pfs, coche: o.coche }));
-        dit(await pg.evaluate(() => !!document.querySelector('[data-achats-illimites]')), '  la ligne « comptes d’achat illimités »');
+        dit(o && o.ext === '1000' && o.solo === '1500' && o.pro === '2000' && /10,00\s€/.test(o.textes) && /15,00\s€/.test(o.textes) && /20,00\s€/.test(o.textes) && erreurs.length === 0,
+          `${nom} : Extension 10,00 € · Une plateforme 15,00 € · Toutes 20,00 €`, JSON.stringify(o && { e: o.ext, s: o.solo, p: o.pro, err: erreurs.join('|') }));
+        if (etat === 'soloVinted') dit(o && o.ton && o.ton.offre === 'solo' && o.coche && o.coche.plateforme === 'vinted', '  « ton offre » sur Une plateforme, Vinted coché', JSON.stringify(o && { ton: o.ton, coche: o.coche }));
+        else if (etat === 'extension') dit(o && o.ton && o.ton.offre === 'extension' && !o.gratuite && !o.essai, '  « ton offre » sur Extension ; ni ligne du Gratuit ni essai', JSON.stringify(o && { ton: o.ton, g: o.gratuite, e: o.essai }));
+        else {
+          dit(o && o.pfs === 4 && !o.coche && o.gratuite, '  sans abonnement : la ligne du Gratuit ; Une plateforme propose les quatre plateformes, rien coché', JSON.stringify(o && { pfs: o.pfs, coche: o.coche, g: o.gratuite }));
+          dit(o && o.essai && /sans carte/i.test(o.essaiPhrase) && o.places === '37', '  l’essai de 3 jours sans carte, et « Plus que 37 places »', JSON.stringify(o && { e: o.essai, ph: o.essaiPhrase.slice(0, 120), places: o.places }));
+        }
+        if (etat === 'gratuit') {
+          const q = Object.fromEntries((o ? o.q : []).map((l) => [l.a, l]));
+          dit(q.republication && q.republication.u === '3' && /3\s*\/\s*5/.test(q.republication.t) && !q.republication.plein && q.achat && q.achat.plein && q.favori && q.favori.u === 'pas-su' && /—/.test(q.favori.t),
+            '  quotas du Gratuit : « 3/5 ce mois-ci », plein marqué, « — » quand le serveur n’a pas compté', JSON.stringify(o && o.q));
+        } else dit(o && o.q.length === 0, '  aucune ligne de quota hors Gratuit', JSON.stringify(o && o.q));
         if (largeur === 1512) dit(o && o.cote, '  1512 : côte à côte'); else dit(o && o.deborde <= 0, '  390 : rien ne déborde', String(o && o.deborde));
         await pg.locator('[data-offres]').scrollIntoViewIfNeeded().catch(() => {});
         await pg.waitForTimeout(300);
         await capture(pg, `offres-${etat}-${largeur}${sombre ? '-sombre' : '-clair'}`);
+        if (etat === 'gratuit') { await pg.locator('[data-quotas-gratuit]').scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForTimeout(300); await capture(pg, `quotas-gratuit-${largeur}${sombre ? '-sombre' : '-clair'}`); }
+        await ctx.close();
+      });
+    }
+
+    console.log('\n── L’aperçu : Gratuit, Extension, ancien abonné');
+    const apercu = (pg) => pg.evaluate(() => {
+      const carte = document.querySelector('[data-carte-apercu]');
+      const lignes = [...document.querySelectorAll('[data-vrm-ts]')].map((e) => { const l = e.closest('[data-apercu-floute]') || (e.hasAttribute('data-apercu-floute') ? e : null); return { ts: Number(e.getAttribute('data-vrm-ts')), floute: !!l }; });
+      return { carte: !!carte, raison: carte && carte.getAttribute('data-apercu-raison'), floutees: document.querySelectorAll('[data-apercu-floute]').length, lignes,
+        pourquoi: !!document.querySelector('[data-apercu-pourquoi]'), deborde: document.documentElement.scrollWidth - window.innerWidth };
+    });
+    for (const [largeur, sombre] of [[1512, false], [390, true]]) {
+      const suf = `${largeur}${sombre ? '-sombre' : ''}`;
+      await essaie(`gratuit journee ${suf}`, async () => {
+        const { ctx, pg, erreurs } = await ouvrir(nav, { abo: ETATS.gratuit, tab: 'journee', largeur, sombre });
+        await pg.waitForTimeout(1500);
+        const a = await apercu(pg);
+        dit(!a.carte && a.floutees === 0 && erreurs.length === 0, `Gratuit ${suf} : Aujourd’hui en entier (aucun flou, aucune carte)`, JSON.stringify({ c: a.carte, f: a.floutees, e: erreurs.join('|') }));
+        await capture(pg, `gratuit-aujourdhui-${suf}`);
+        await ctx.close();
+      });
+      await essaie(`gratuit ventes ${suf}`, async () => {
+        const { ctx, pg } = await ouvrir(nav, { abo: ETATS.gratuit, tab: 'ventes', largeur, sombre });
+        await pg.waitForSelector('[data-carte-apercu]', { timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(800);
+        const a = await apercu(pg);
+        dit(a.carte && a.raison !== 'extension' && a.floutees > 0 && a.deborde <= 0, `Gratuit ${suf} : Ventes en aperçu (extrait net, suite floutée)`, JSON.stringify({ c: a.carte, r: a.raison, f: a.floutees }));
+        await capture(pg, `gratuit-ventes-${suf}`);
+        await ctx.close();
+      });
+      await essaie(`extension ${suf}`, async () => {
+        const v = await ouvrir(nav, { abo: ETATS.extension, tab: 'ventes', largeur, sombre });
+        await v.pg.waitForSelector('[data-carte-apercu]', { timeout: 10000 }).catch(() => {}); await v.pg.waitForTimeout(800);
+        const a = await apercu(v.pg);
+        dit(a.carte && a.raison === 'extension' && a.floutees > 0, `Extension ${suf} : Ventes en aperçu, la carte dit ce que l’Extension ouvre`, JSON.stringify({ c: a.carte, r: a.raison, f: a.floutees }));
+        await capture(v.pg, `extension-ventes-${suf}`);
+        await v.ctx.close();
+        const n = await ouvrir(nav, { abo: ETATS.extension, tab: 'annonces', largeur, sombre });
+        await n.pg.waitForTimeout(1500);
+        const b = await apercu(n.pg);
+        dit(!b.carte && b.floutees === 0, `Extension ${suf} : Annonces (le pilotage) en entier`, JSON.stringify({ c: b.carte, f: b.floutees }));
+        await n.ctx.close();
+      });
+      await essaie(`ancien ${suf}`, async () => {
+        const { ctx, pg } = await ouvrir(nav, { abo: ETATS.ancien, tab: 'ventes', largeur, sombre });
+        await pg.locator('button, [role="tab"], [role="button"]').filter({ hasText: /^\s*Toutes(\s*\d+)?\s*$/ }).first().click({ timeout: 4000 }).catch(() => {});
+        await pg.waitForSelector('[data-carte-apercu]', { timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(1200);
+        const a = await apercu(pg);
+        const fin = Date.parse(FIN_ANCIEN);
+        const avant = a.lignes.filter((l) => l.ts <= fin), apres = a.lignes.filter((l) => l.ts > fin);
+        dit(a.carte && a.pourquoi && a.lignes.length >= 4, `ancien ${suf} : la carte et son « Pourquoi ? », des ventes datées`, JSON.stringify({ c: a.carte, p: a.pourquoi, n: a.lignes.length }));
+        dit(avant.length > 0 && avant.every((l) => !l.floute), `ancien ${suf} : chaque vente d’AVANT la fin reste nette (${avant.length})`, JSON.stringify(avant));
+        dit(apres.length === 0 || apres.slice(3).every((l) => l.floute), `ancien ${suf} : les ventes d’APRÈS, au-delà de l’extrait, sont floutées (${apres.length})`, JSON.stringify(apres));
+        await capture(pg, `ancien-ventes-${suf}`);
         await ctx.close();
       });
     }

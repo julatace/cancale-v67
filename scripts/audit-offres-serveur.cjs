@@ -56,7 +56,7 @@ const MUTATIONS = [
   ['app : Extension voit tout', 'src/abonnement/offresApp.js', "x.plan === 'extension' && !ECRANS_PILOTAGE.includes(String(tab || ''))", 'false'],
   ['app : Gratuit sans Aujourd’hui', 'src/abonnement/offresApp.js', "&& tab === ECRAN_GRATUIT) return", "&& false) return"],
   ['app : Gratuit voit tout', 'src/abonnement/offresApp.js', "  if (e.lectureSeule && x && x.plan === 'gratuit' && tab === ECRAN_GRATUIT)", "  if (e.lectureSeule && x && x.plan === 'gratuit')"],
-  ['app : ligne sans date nette', 'src/abonnement/offresApp.js', '    const t = porteur ? Number(porteur.getAttribute(ATTR_DATE_LIGNE)) : NaN;', '    const t = porteur ? Number(porteur.getAttribute(ATTR_DATE_LIGNE)) : 0;'],
+  ['ligne sans date nette (règle de la coupure)', 'api/_lib/plan-regle.js', '  if (!Number.isFinite(t) || t <= 0) return true;', '  if (!Number.isFinite(t) || t <= 0) return false;'],
   ['app : quota pas su = 0', 'src/abonnement/offresApp.js', '    const utilise = Number.isInteger(l.utilise) ? Math.min(l.utilise, plafond) : null;', '    const utilise = Number.isInteger(l.utilise) ? Math.min(l.utilise, plafond) : 0;'],
 ];
 if (process.argv.includes('--prouve')) {
