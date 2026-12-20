@@ -96,6 +96,9 @@ const resume = (c) => c ? `« ${c.tete} » · « ${c.titre} » · « ${c.corps.s
         // (20 déc.) La carte se mesure POSÉE : son arrivée s'anime (taille, rayon), et sous une CI chargée 700 ms fixes la prenaient en
         // vol (« r 28 · h 76 », centre décalé). On attend un ÉTAT : deux relevés de suite identiques (géométrie et rayon), 10 s au plus.
         const geo = (x) => (x && x.carte ? [x.carte.g, x.carte.d, x.carte.h, x.carte.haut, x.carte.rayon].map((v) => Math.round(Number(v) * 2)).join(',') : '');
+        // Et d'abord plus aucune animation en cours sur l'île (son entrée finie : sous la CI, deux relevés identiques arrivaient
+        // encore pendant une entrée ralentie — « 826 → 926 », 100 px de large).
+        await pg.waitForFunction(() => { const n = document.querySelector('.n-ile'); return !!n && [n, ...n.querySelectorAll('*')].every((e) => e.getAnimations().every((a) => a.playState !== 'running' || (a.effect && a.effect.getComputedTiming().iterations === Infinity))); }, null, { timeout: 10000, polling: 100 }).catch(() => {});
         let r = await pg.evaluate(LIRE);
         for (let t = 0; t < 40; t++) { await pg.waitForTimeout(250); const r2 = await pg.evaluate(LIRE); const pose = geo(r2) && geo(r2) === geo(r); r = r2; if (pose) break; }
         await capture(pg, `${vue}-ventes-notification`);
