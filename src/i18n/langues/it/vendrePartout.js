@@ -28,5 +28,18 @@ export default {
   "vp.refus.sans-photo": "Nessuna foto letta",
   "vp.refus.sans-prix": "Prezzo non letto",
   "vp.refus.lecture": "Non si sa, riprova",
-  "vp.refus.id": "Non si sa, riprova"
+  "vp.refus.id": "Non si sa, riprova",
+  "pac.titre": "Metti in vendita altrove",
+  "pac.intro": "Scegli un annuncio da mettere su un altro sito",
+  "pac.chercher": "Titolo, marca, taglia o N.",
+  "pac.panne": "Impossibile leggere i tuoi annunci, riprova",
+  "pac.aucune": "Nessun annuncio online",
+  "pac.aucuneLue": "Ancora niente di letto",
+  "pac.aucuneRecherche": "Niente per «{q}»",
+  "pac.pasLu": "{site} non letto",
+  "pac.pasLuGeste": "Apri {site} in una scheda",
+  "pac.pasLuEbay": "Apri eBay in VRM",
+  "pac.ouvrir": "Apri",
+  "pac.nombre": {"one": "{n} annuncio online", "other": "{n} annunci online"},
+  "pac.enLigneSur": "Online su {sites}"
 };

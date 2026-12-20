@@ -28,5 +28,18 @@ export default {
   "vp.refus.sans-photo": "No photo read",
   "vp.refus.sans-prix": "Price not read",
   "vp.refus.lecture": "Unknown, try again",
-  "vp.refus.id": "Unknown, try again"
+  "vp.refus.id": "Unknown, try again",
+  "pac.titre": "List elsewhere",
+  "pac.intro": "Pick a listing to put on another site",
+  "pac.chercher": "Title, brand, size or No.",
+  "pac.panne": "Couldn’t read your listings, try again",
+  "pac.aucune": "No listing online",
+  "pac.aucuneLue": "Nothing read yet",
+  "pac.aucuneRecherche": "Nothing for “{q}”",
+  "pac.pasLu": "{site} not read",
+  "pac.pasLuGeste": "Open {site} in a tab",
+  "pac.pasLuEbay": "Open eBay in VRM",
+  "pac.ouvrir": "Open",
+  "pac.nombre": {"one": "{n} listing online", "other": "{n} listings online"},
+  "pac.enLigneSur": "Online on {sites}"
 };

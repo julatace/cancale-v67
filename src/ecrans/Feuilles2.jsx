@@ -17,6 +17,8 @@ import { Btn, C, DEMANDE_EBAY_PAIRE, signalerDemandeSite, FermeAuRetour, Icon, P
 // ⟦→ ecrans/Comptabilite.jsx #102⟧   // (6 nov., v36-visuel-2) les dessins des états vides
 import { SITES_PUBLIER, apercuEnvoi, manquesEnvoi, etatsPaire, partoutLeMeme, lienVu, chercherPaires, enLigneSur } from "../publierAilleurs.js";
 import { tr } from '../i18n/index.js';
+import { annoncesAProposer, sitesPasLus, sourceDuChoix } from '../publier/annoncesChoix.js';   // (20 déc., autre-site)
+import { plateformesAffichees, CLE_PLATEFORMES } from '../plateformesAffichage.js';
 
 // ⟦← App.jsx #1⟧   // (22 nov., ext. 5.436 `adistance`) « Mes comptes » : tes comptes à distance, ton ordinateur exécute   // (19 nov., demande H) LE seul endroit « Extension »   // (11 nov., ext. 5.350) « Vinted a masqué / fait disparaître / limite »
 const PublierAilleurs = aLaDemande(() => import('../PublierAilleurs.jsx'), true);
@@ -94,7 +96,33 @@ function HotePublierAilleurs({ comptes, num, site, sitesVus, manquesLecture, lec
     setTimeout(() => onFermer(), 400);
   };
   const avis = num && Array.isArray(liste) && !paire ? `N°${num} n’est pas proposable ici (vendu, plus en ligne, ou à trancher).` : '';
-  return <PublierAilleurs paire={paire} paires={liste} lecture={lecture} cartes={cartes} partout={lecture ? [] : partoutLeMeme(sitesVus)} siteDemande={site}
+  // (20 déc., autre-site — Julien : Nouveau → Publier → « Une annonce déjà en ligne » ne proposait RIEN, « Nike » non plus) Sans N°
+  // demandé, la liste est celle de SES annonces EN LIGNE sur chaque site — la lecture de l'écran Annonces (`lireAnnoncesEgalite`,
+  // tous sites), plus seulement les fiches N° en ligne sur Vinted. Un site pas lu ⇒ dit, avec son geste. Toucher ⇒ la fiche pour
+  // les autres sites (`VendrePartout`), bâtie de CETTE annonce (son identifiant ; l'article numéroté par SON id Vinted s'il existe).
+  const [luTous, setLuTous] = React.useState(undefined);
+  const [choixA, setChoixA] = React.useState(null);
+  React.useEffect(() => {
+    if (num || !Array.isArray(comptes)) return undefined;
+    let vivant = true;
+    import('./AnnoncesEgalite.jsx').then((m) => m.lireAnnoncesEgalite(comptes)).then((r) => { if (vivant) setLuTous(r && Array.isArray(r.annonces) ? r : null); }, () => { if (vivant) setLuTous(null); });
+    return () => { vivant = false; };
+  }, [num, comptes]);
+  const groupes = React.useMemo(() => (luTous ? annoncesAProposer(luTous.annonces, { cle: cleNum }) : luTous), [luTous]);
+  const pasLus = React.useMemo(() => {
+    if (!luTous) return [];
+    const relies = {}; for (const a of luTous.annonces) if (a && a.site) relies[a.site] = true;
+    let choisis = null; try { choisis = plateformesAffichees(load(CLE_PLATEFORMES, null), relies); } catch (_) { choisis = null; }
+    return sitesPasLus(luTous.manque, choisis);
+  }, [luTous]);
+  const M_VP = React.useMemo(() => ({ load, save: saveApp, emettreClesRelues: emettreAvant, cleNum, SUPABASE_URL, sbAuth, AUTH: AUTH_APP, withOwner: withOwnerApp, appelEbay: appelEbayApp, STUDIO_BASE: STUDIO_BASE_APP }), []);
+  if (!num && choixA) {
+    const pv = choixA.vinted && Array.isArray(liste) ? liste.find((p) => String(p.id) === String(choixA.vinted.id)) || null : null;
+    const sd = sourceDuChoix(choixA, { paire: pv, pasLus });
+    return <VendrePartout key={choixA.cle} M={M_VP} source={sd.source} sur={sd.sur} onFermer={() => setChoixA(null)}
+      onUneAUne={pv ? () => { setChoixA(null); onChoisir(String(pv.num)); } : null}/>;
+  }
+  return <PublierAilleurs choix={num ? null : { annonces: groupes, pasLus, cle: cleNum, onChoisir: (g) => setChoixA(g) }} paire={paire} paires={liste} lecture={lecture} cartes={cartes} partout={lecture ? [] : partoutLeMeme(sitesVus)} siteDemande={site}
     avis={avis} chercher={(l, q) => chercherPaires(l, q, cleNum)} onChoisir={(p) => onChoisir(String(p.num))} onChanger={() => onChoisir(null)}
     onPublier={publier} onFermer={onFermer} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy"/>} Retour={FermeAuRetour}
     avant={paire ? <AvantPublierAnnonce itemId={String(paire.id)} prixC={(() => { const n = Number(paire.prix); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; })()}

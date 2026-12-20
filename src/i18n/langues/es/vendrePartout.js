@@ -28,5 +28,18 @@ export default {
   "vp.refus.sans-photo": "Ninguna foto leída",
   "vp.refus.sans-prix": "Precio no leído",
   "vp.refus.lecture": "No se sabe, reinténtalo",
-  "vp.refus.id": "No se sabe, reinténtalo"
+  "vp.refus.id": "No se sabe, reinténtalo",
+  "pac.titre": "Vender en otro sitio",
+  "pac.intro": "Elige un anuncio para ponerlo en otro sitio",
+  "pac.chercher": "Título, marca, talla o N.º",
+  "pac.panne": "No se pudieron leer tus anuncios, reinténtalo",
+  "pac.aucune": "Ningún anuncio en línea",
+  "pac.aucuneLue": "Nada leído por ahora",
+  "pac.aucuneRecherche": "Nada para «{q}»",
+  "pac.pasLu": "{site} sin leer",
+  "pac.pasLuGeste": "Abre {site} en una pestaña",
+  "pac.pasLuEbay": "Abre eBay en VRM",
+  "pac.ouvrir": "Abrir",
+  "pac.nombre": {"one": "{n} anuncio en línea", "other": "{n} anuncios en línea"},
+  "pac.enLigneSur": "En línea en {sites}"
 };

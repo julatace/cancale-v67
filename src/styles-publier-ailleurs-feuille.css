@@ -83,3 +83,49 @@
 /* (15 déc., rendu-sites) « Avant de publier » (un Groupe natif, marge de 16 px de chaque côté) s'aligne sur les autres cartes
    de la feuille (déjà dans sa marge de 16) : sans cela il rentrait de 32 px. */
 .vrm-pa-avant > .n-groupe { margin-inline: 0; }
+
+/* ── (20 déc., autre-site) « UNE ANNONCE DÉJÀ EN LIGNE » — src/publier/ChoixAnnonce.jsx ─────────────────────────────────────
+   Une phrase, la recherche, puis SES annonces de chaque site dans UN groupe (rangées 64, vignette 48, filet décalé), le prix et
+   les logos des sites à droite. Un site pas lu : une rangée calme + « Ouvrir » (contour fin) — jamais de l'ambre plein. */
+.vrm-pac { display: flex; flex-direction: column; gap: 12px; }
+.vrm-pac-intro { margin: 0; font-size: 15px; line-height: 1.35; color: var(--fu-gris, #6e6e73); }
+.vrm-pac-paslus { list-style: none; margin: 0; padding: 0; border-radius: 12px; overflow: hidden; background: var(--fu-carte, #fff); }
+.vrm-pac-paslus li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; box-sizing: border-box; }
+.vrm-pac-paslus li + li { box-shadow: inset 44px .5px 0 -44px var(--fu-filet, rgba(60,60,67,.18)); }
+.vrm-pac-paslus-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.vrm-pac-paslus-txt b { font-size: 15px; font-weight: 600; }
+.vrm-pac-paslus-txt small { font-size: 13px; color: var(--fu-gris, #6e6e73); }
+.vrm-pac-ouvrir {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; min-width: 44px; padding: 0 14px; margin: 4px 0;
+  border-radius: 8px; border: 1px solid var(--n-bord-controle, var(--fu-filet, rgba(60,60,67,.29))); color: inherit; text-decoration: none; font-size: 14px; font-weight: 600;
+}
+.vrm-pac-ouvrir:focus-visible, .vrm-pac-rangee:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.vrm-pac-cherche {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px;
+  background: rgb(118 118 128 / .12); color: var(--fu-gris, #6e6e73);
+}
+.vrm-pac-cherche input { flex: 1; min-width: 0; height: 44px; border: 0; background: transparent; color: var(--fu-encre, inherit); font: inherit; font-size: 16px; outline: none; }
+.vrm-pac-cherche:focus-within { box-shadow: 0 0 0 2px var(--fu-encre, currentColor); }
+.vrm-pac-compte { margin: 4px 4px -4px; font-size: 13px; color: var(--fu-gris, #6e6e73); font-variant-numeric: tabular-nums; }
+.vrm-pac-liste { list-style: none; margin: 0; padding: 0; border-radius: 12px; overflow: hidden; background: var(--fu-carte, #fff); }
+.vrm-pac-liste > li + li > .vrm-pac-rangee { box-shadow: inset 72px .5px 0 -72px var(--fu-filet, rgba(60,60,67,.18)); }
+.vrm-pac-rangee {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 68px; padding: 10px 12px; box-sizing: border-box; border: 0; border-radius: 0;
+  background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 68px;
+  transition: background-color var(--n-duree-appui, 90ms) ease;
+}
+@media (hover: hover) { .vrm-pac-rangee:hover { background: rgb(118 118 128 / .08); } }
+.vrm-pac-rangee:active { background: rgb(118 118 128 / .14); }
+.vrm-pac-photo { flex: none; width: 48px; height: 48px; border-radius: 10px; overflow: hidden; background: var(--fu-case, #f2f2f7); }
+.vrm-pac-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vrm-pac-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vrm-pac-txt b { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vrm-pac-txt small { font-size: 13px; color: var(--fu-gris, #6e6e73); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 1em; }
+.vrm-pac-fin { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.vrm-pac-prix { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vrm-pac-sites { display: flex; gap: 4px; }
+.vrm-pac-vide { margin: 0; padding: 20px 12px; text-align: center; font-size: 15px; color: var(--fu-gris, #6e6e73); background: var(--fu-carte, #fff); border-radius: 12px; }
+.vrm-pac-squelette { cursor: default; }
+.vrm-pac-squelette .vrm-pac-photo { background: var(--n-squelette, rgb(118 118 128 / .16)); }
+.vrm-pac-squelette .vrm-pac-txt i { display: block; height: 10px; width: 70%; border-radius: 5px; background: var(--n-squelette, rgb(118 118 128 / .16)); }
+.vrm-pac-squelette .vrm-pac-txt i + i { width: 40%; }

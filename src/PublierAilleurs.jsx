@@ -23,6 +23,7 @@ import { VitesseModele } from './VitesseSites.jsx';   // (15 déc., lot vitesse-
 import { BoutonIcone as BoutonIconeNatif } from './natif/Bouton.jsx';
 import { Glyphe as GlypheNatif } from './natif/icones.jsx';
 import { useFaitsAgir, agirMaintenant } from './agir/porte.js';
+import ChoixAnnonce from './publier/ChoixAnnonce.jsx';   // (20 déc., autre-site) « Une annonce déjà en ligne » : tous sites, la recherche
 import { PasConnectee, attrsPorte, compteLbcOuvertAgir } from './agir/Agir.jsx';
 // (1er déc., agir-connecte-partout) Publier sur Leboncoin / Vestiaire passe par l'extension : la PORTE d'avance (Leboncoin : un
 // compte ouvert par une extension connectée, ou le panneau d'ici ; Vestiaire : le panneau d'ici). eBay : l'écran eBay, pas ici.
@@ -107,7 +108,7 @@ function CarteSite({ c, ouvertDefaut, onPublier, Photo }) {
   );
 }
 
-export default function PublierAilleurs({ paire = null, paires, lecture = false, cartes = [], partout = [], siteDemande = null, avis = '', onChoisir, onChanger, onPublier, onFermer, Photo, Retour, chercher, avant = null }) {
+export default function PublierAilleurs({ paire = null, paires, lecture = false, cartes = [], partout = [], siteDemande = null, avis = '', onChoisir, onChanger, onPublier, onFermer, Photo, Retour, chercher, avant = null, choix = null }) {
   const [q, setQ] = React.useState('');
   React.useEffect(() => {
     const k = (e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); onFermer(); } };
@@ -125,11 +126,12 @@ export default function PublierAilleurs({ paire = null, paires, lecture = false,
       {Retour ? <Retour fermer={onFermer}/> : null}
       <div className="vrm-ao-feuille vrm-pa-feuille" role="dialog" aria-modal="true" aria-label={tr('rhs.stock.ailleurs')}>
         <header className="vrm-ao-tete">
-          <h2>Publier ailleurs</h2>
+          <h2>{!paire && choix ? tr('pac.titre') : 'Publier ailleurs'}</h2>
           {paire ? <span className="vrm-ao-num">N°{paire.num}</span> : null}
           <BoutonIconeNatif libelle="Fermer" icone={<GlypheNatif nom="close"/>} className="vrm-ao-x" onClick={onFermer} attrs={{ 'data-pa-fermer': "" }}/>
         </header>
-        {!paire ? (
+        {!paire && choix ? <ChoixAnnonce annonces={choix.annonces} pasLus={choix.pasLus} cle={choix.cle} onChoisir={choix.onChoisir} Photo={Photo}/>
+        : !paire ? (
           <div className="vrm-pa-choix" data-pa-choix-liste={Array.isArray(paires) ? liste.length : ''}>
             {avis ? <p className="vrm-ao-vide" data-pa-avis="">{avis}</p> : null}
             <input className="vrm-pa-cherche" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('aox.numOuTitre')} aria-label={tr('td.chercherArticleNOu')} data-pa-cherche="" autoComplete="off"/>
