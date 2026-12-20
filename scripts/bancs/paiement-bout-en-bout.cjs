@@ -9,12 +9,12 @@ require('./_porte-banc.cjs');
 //    E2 l'app coche les CGV et paie : la route ouvre la session Stripe (CGV et
 //       accès immédiat datés, essai 3 j) ; le client paie avec « 4242 » ;
 //       les webhooks rangent l'essai ; l'app dit « Essai gratuit » ;
-//    E3 fin de l'essai : premier prélèvement 16,99 € ; l'app dit « Abonné » ;
-//    E4 Solo : 1 compte vendeur par plateforme — la vente d'un autre compte
-//       Vinted est hors offre ; Pro (19,99 €) : tous les comptes vendent ;
+//    E3 fin de l'essai : premier prélèvement au prix Solo (api/_lib/plan-offres.js) ; l'app dit « Abonné » ;
+//    E4 Solo : UNE plateforme (tous ses comptes) — la vente d'une autre plateforme
+//       Vinted est hors offre ; Pro : tous les comptes vendent ;
 //    E5 parrainage : lien du parrain, rattaché à l'inscription du filleul ;
 //       au PREMIER paiement réel (jamais l'essai à 0 €), un mois offert à chacun
-//       (crédit −16,99 € sur les deux soldes Stripe), webhook rejoué sans doublon ;
+//       (crédit − le prix payé sur les deux soldes Stripe), webhook rejoué sans doublon ;
 //       la MÊME carte que le parrain ⇒ rien pour le parrain (si la règle est là) ;
 //    E6 résiliation depuis l'app (2 clics) : accès jusqu'à la fin de période ;
 //    E7 fin de période : accès réduit à l'APERÇU (décision du 8 nov.) — extrait
@@ -24,6 +24,7 @@ require('./_porte-banc.cjs');
 //  crédite, lecture seule qui laisse écrire…) ⇒ rouge exigé.
 //  Aucune donnée réelle : tout est inventé ici (le dépôt est public).
 // ════════════════════════════════════════════════════════════════════════════
+const PX = require('./_prix-offres.cjs');   // (20 déc.) les prix des offres, lus de la source unique (api/_lib/plan-offres.js)
 const path = require('path'), http = require('http'), fs = require('fs'), os = require('os');
 const RACINE = process.env.AUDIT_RACINE || path.join(__dirname, '..', '..');
 if (process.argv.includes('--prouve')) {
@@ -92,13 +93,13 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   let pP, pF, pG;
   await essaie('parrain', async () => {
     pP = await abonner(P, {}, 'fp_carte_du_parrain');
-    await livrer(compte, M, M.finEssai(pP.sub));
-    dit(M.base.abonnements[P.id] && M.base.abonnements[P.id].statut === 'active', 'le parrain est abonné (essai puis 16,99 €)', M.base.abonnements[P.id] && M.base.abonnements[P.id].statut);
+    const lv = await livrer(compte, M, M.finEssai(pP.sub)); if (process.env.DEBUG) console.log("LV", JSON.stringify(lv.map((x) => [x.code, x.corps])), JSON.stringify(M.base.abonnements[P.id]));
+    dit(M.base.abonnements[P.id] && M.base.abonnements[P.id].statut === 'active', `le parrain est abonné (essai puis ${PX.SOLO.virgule} €)`, M.base.abonnements[P.id] && M.base.abonnements[P.id].statut);
   });
   let code = null;
   await essaie('E1', async () => {
     const a = await abonnement(F);
-    dit(a.ok && a.essaiDispo === true && a.actif === false && a.prixConforme === true && a.offres.solo.texte === '16,99 € / mois', 'E1 · inscription : compte neuf, essai disponible, Solo 16,99 € / mois', JSON.stringify({ essai: a.essaiDispo, actif: a.actif, solo: a.offres && a.offres.solo }));
+    dit(a.ok && a.essaiDispo === true && a.actif === false && a.prixConforme === true && a.offres.solo.texte === PX.SOLO.texte, `E1 · inscription : compte neuf, essai disponible, Solo ${PX.SOLO.virgule} € / mois`, JSON.stringify({ essai: a.essaiDispo, actif: a.actif, solo: a.offres && a.offres.solo }));
     code = (await route(P, 'parrainage')).corps.code;
     const r = await route(F, 'parrainage', { action: 'rattacher', code });
     dit(/^[A-Z0-9]{8}$/.test(code || '') && r.code === 200 && M.base.parrainages[F.id] && M.base.parrainages[F.id].parrain === P.id, 'E5a · le lien du parrain rattache la cliente (inscrite il y a moins de 30 jours)', `${code} · HTTP ${r.code}`);
@@ -127,7 +128,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
     const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
     const session = { access_token: qui.jeton, refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: qui.id, email: qui.email } };
     await pg.addInitScript(({ s, vue, sombre }) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_mfa_plus_tard_' + s.user.id, String(Date.now())); if (vue) localStorage.setItem('vrm_reglages_vue', vue); localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_bienvenue_vue', JSON.stringify({ at: new Date().toISOString() })); localStorage.setItem('vrm_parcours_plus_tard', JSON.stringify({ at: Date.now() })); } catch (_) {} }, { s: session, vue, sombre });
-    await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => ['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue());
+    await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());   // (20 déc.) aucun hôte réel : ni police, ni géocodage (garde réseau)
     await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: qui.jeton, refresh_token: 'r', expires_in: 3600, user: session.user }) }));
     const rest = { lectures: 0, ecritures: 0, origine: '' };
     await pg.route('**/rest/v1/**', async (r) => {
@@ -155,8 +156,10 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
     });
     const stripe = [];
     await pg.route('https://checkout.stripe.com/**', (r) => { stripe.push(r.request().url()); return r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Stripe simulé</title><p>Paiement simulé</p>' }); });
-    await pg.goto(url || `http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
+    await pg.goto(url || `http://localhost:${PORT}/?tab=${tab}${tab === 'settings' && vue === 'abonnement' ? '&vue=abonnement' : ''}`, { waitUntil: 'domcontentloaded' });
     await pg.waitForTimeout(3800);
+    // (20 déc.) L'écran Abonnement FINI (son texte), jamais son squelette de chargement.
+    if (!url && tab === 'settings' && vue === 'abonnement') await pg.waitForFunction(() => { const w = document.querySelector('[data-abonnement]'); return !!w && (w.innerText || '').trim().length > 40; }, null, { timeout: 15000 }).catch(() => {});
     return { ctx, pg, erreurs, appels, rest, stripe };
   }
   const lirePage = (pg) => pg.evaluate(() => {
@@ -181,12 +184,16 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
       return;
     }
     const { ctx, pg, erreurs, appels, stripe } = await ouvrir({ largeur: 390 });
+    await pg.waitForSelector('[data-abonnement] [data-sabonner]', { timeout: 15000 }).catch(() => {});   // l'écran fini, pas son squelette
     const p = await lirePage(pg);
-    dit(p.fin === 'sans' && /3 jours gratuits/.test(p.texte) && p.boutons.some((b) => /Commencer l'essai gratuit de 3 jours/.test(b)) && !erreurs.length, 'E1 (app, 390) · « 3 jours gratuits », puis 16,99 €, et le bouton d’essai', `${p.fin} · ${p.boutons.join(' · ')} ${erreurs.join('|')}`);
+    dit(p.fin === 'sans' && /3 jours gratuits/.test(p.texte) && p.boutons.some((b) => /Commencer l'essai gratuit de 3 jours/.test(b)) && !erreurs.length, 'E1 (app, 390) · « 3 jours gratuits », puis le prix Solo, et le bouton d’essai', `${p.fin} · ${p.boutons.join(' · ')} ${erreurs.join('|')}`);
     await capture(pg, 'e1-inscription-390');
     const bouton = pg.locator('[data-sabonner]');
     dit(await bouton.isDisabled(), '  le bouton reste fermé tant que les deux cases ne sont pas cochées');
     await pg.locator('[data-case-cgv]').click(); await pg.locator('[data-case-acces-immediat]').click();
+    // (20 déc., offres 20/25) Solo : la plateforme se choisit d'un toucher avant de payer.
+    dit(await bouton.isDisabled(), '  Solo sans plateforme choisie : le bouton reste fermé');
+    await pg.locator('[data-abonnement] [data-plateforme="vinted"]').click();
     await bouton.click(); await pg.waitForTimeout(1800);
     const sid = sessionDe(stripe[0]);
     const s = sid && M.stripe.sessions[sid];
@@ -209,7 +216,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
     if (!rendu) return;
     const { ctx, pg } = await ouvrir({ largeur: 1512, sombre: true, url: `http://localhost:${PORT}/?tab=settings&vue=abonnement&abonnement=merci` });
     const p = await lirePage(pg);
-    dit(p.fin === 'essai' && /Encore 3 jours d'essai|Encore 2 jours d'essai/.test(p.texte) && p.jauge === '3' && /16,99\s€/.test(p.texte) && p.boutons.includes('Résilier'), 'E2 (app, 1512 sombre) · retour de Stripe : « Encore 3 jours d’essai » (jauge sur 3 jours), 16,99 € ensuite, « Résilier »', p.texte.replace(/\n/g, ' ').slice(0, 140));
+    dit(p.fin === 'essai' && /Encore 3 jours d'essai|Encore 2 jours d'essai/.test(p.texte) && p.jauge === '3' && new RegExp(String.raw`${PX.SOLO.virgule}\s€`).test(p.texte) && p.boutons.includes('Résilier'), `E2 (app, 1512 sombre) · retour de Stripe : « Encore 3 jours d’essai » (jauge sur 3 jours), ${PX.SOLO.virgule} € ensuite, « Résilier »`, p.texte.replace(/\n/g, ' ').slice(0, 140));
     await capture(pg, 'e2-essai-1512-sombre');
     await ctx.close();
   });
@@ -217,17 +224,19 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   await essaie('E3', async () => {
     const n0 = M.appels.length; const r = await livrer(compte, M, M.finEssai(pF.sub)); if (process.env.DEBUG) console.log(M.appels.slice(n0));
     const a = await abonnement(F);
-    dit(r.every((x) => x.code === 200) && a.statut === 'active' && a.prixAbonnement && a.prixAbonnement.texte === '16,99 € / mois', 'E3 (webhook → route) · fin d’essai : premier prélèvement, « Abonné · 16,99 € / mois »', JSON.stringify({ s: a.statut, p: a.prixAbonnement && a.prixAbonnement.texte, codes: r.map((x) => x.code + ':' + JSON.stringify(x.corps)) }));
+    dit(r.every((x) => x.code === 200) && a.statut === 'active' && a.prixAbonnement && a.prixAbonnement.texte === PX.SOLO.texte, `E3 (webhook → route) · fin d’essai : premier prélèvement, « Abonné · ${PX.SOLO.virgule} € / mois »`, JSON.stringify({ s: a.statut, p: a.prixAbonnement && a.prixAbonnement.texte, codes: r.map((x) => x.code + ':' + JSON.stringify(x.corps)) }));
     const sf = M.stripe.soldes[pF.client] || [], sp = M.stripe.soldes[pP.client] || [];
-    dit(sf.length === 1 && sf[0].amount === -1699 && sp.length === 1 && sp[0].amount === -1699, 'E5c · premier paiement réel : un mois offert (−16,99 €) à la cliente ET au parrain', `cliente ${JSON.stringify(sf.map((x) => x.amount))} · parrain ${JSON.stringify(sp.map((x) => x.amount))}`);
+    // (20 déc.) Le crédit est celui de la RÈGLE (api/_lib/parrainage-regle.js creditSemaine) sur le prix payé.
+    const semaine = (await import('file://' + path.join(RACINE, 'api', '_lib', 'parrainage-regle.js'))).creditSemaine(PX.SOLO.centimes);
+    dit(sf.length === 1 && sf[0].amount === -semaine && sp.length === 1 && sp[0].amount === -semaine, `E5c · premier paiement réel : une semaine offerte (−${PX.virgule(semaine)} €, la règle creditSemaine sur le prix Solo) à la cliente ET au parrain`, `cliente ${JSON.stringify(sf.map((x) => x.amount))} · parrain ${JSON.stringify(sp.map((x) => x.amount))}`);
     const s = (await route(P, 'parrainage')).corps.suivi;
     dit(s && s.inscrits === 1 && s.payes === 1 && s.moisOfferts === 1, '  le parrain voit « 1 inscrit, 1 a payé, 1 mois offert » (des nombres)', JSON.stringify(s));
-    const deja = M.stripe.subs[pF.sub]; const rejeu = M.evenement('invoice.paid', { id: 'in_rejoue', customer: pF.client, amount_paid: 1699, subscription: deja.id });
+    const deja = M.stripe.subs[pF.sub]; const rejeu = M.evenement('invoice.paid', { id: 'in_rejoue', customer: pF.client, amount_paid: PX.SOLO.centimes, subscription: deja.id });
     await appeler(compte, { method: 'POST', mode: 'webhook', headers: { 'stripe-signature': M.signer(rejeu) }, corps: rejeu });
     dit((M.stripe.soldes[pF.client] || []).length === 1 && (M.stripe.soldes[pP.client] || []).length === 1, '  webhook rejoué : rien en double', JSON.stringify({ c: (M.stripe.soldes[pF.client] || []).length, p: (M.stripe.soldes[pP.client] || []).length }));
     // Stripe a crédité mais la base n'a pas noté (écriture perdue) : le rejeu ne crédite pas deux fois.
     M.base.parrainages[F.id].credit_filleul_le = null; M.base.parrainages[F.id].credit_parrain_le = null;
-    const rejeu2 = M.evenement('invoice.paid', { id: 'in_rejoue2', customer: pF.client, amount_paid: 1699, subscription: deja.id });
+    const rejeu2 = M.evenement('invoice.paid', { id: 'in_rejoue2', customer: pF.client, amount_paid: PX.SOLO.centimes, subscription: deja.id });
     await appeler(compte, { method: 'POST', mode: 'webhook', headers: { 'stripe-signature': M.signer(rejeu2) }, corps: rejeu2 });
     dit((M.stripe.soldes[pF.client] || []).length === 1 && (M.stripe.soldes[pP.client] || []).length === 1, '  crédit déjà posé chez Stripe mais pas noté en base : toujours UN mois (relu chez Stripe)', JSON.stringify({ c: (M.stripe.soldes[pF.client] || []).length, p: (M.stripe.soldes[pP.client] || []).length }));
     const pirate = M.evenement('customer.subscription.updated', { ...deja, status: 'canceled' });
@@ -236,7 +245,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
     if (!rendu) return;
     const { ctx, pg } = await ouvrir({ largeur: 390, sombre: true });
     const p = await lirePage(pg);
-    dit(p.fin === 'actif' && /Abonné · 16,99/.test(p.texte) && /Prochain prélèvement le/.test(p.texte) && p.deborde <= 0, 'E3 (app, 390 sombre) · « Abonné · 16,99 € / mois », prochain prélèvement, rien ne déborde', p.texte.replace(/\n/g, ' ').slice(0, 120));
+    dit(p.fin === 'actif' && new RegExp(String.raw`Abonné · ${PX.SOLO.virgule}`).test(p.texte) && /Prochain prélèvement le/.test(p.texte) && p.deborde <= 0, `E3 (app, 390 sombre) · « Abonné · ${PX.SOLO.virgule} € / mois », prochain prélèvement, rien ne déborde`, p.texte.replace(/\n/g, ' ').slice(0, 120));
     await capture(pg, 'e3-abonne-390-sombre');
     await ctx.close();
   });
@@ -253,21 +262,23 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   });
 
   await essaie('E4', async () => {
-    const choix = await route(F, 'compte-vendeur', { uid: '111' });
+    // (20 déc., offres 20/25) Solo = UNE plateforme choisie par elle, tous ses comptes dessus.
+    const choix = await route(F, 'compte-vendeur', { plateforme: 'leboncoin' });
     const a = await abonnement(F);
     const regle = plan.regleVentes(a);
-    dit(choix.code === 200 && a.plan === 'solo' && a.compteVendeur && a.compteVendeur.uid === '111' && regle.bride === true, 'E4 · Solo : la cliente choisit SON compte vendeur Vinted (111)', JSON.stringify({ http: choix.code, plan: a.plan, cv: a.compteVendeur }));
-    dit(plan.venteHorsPlan(regle, '222') === true && plan.venteHorsPlan(regle, '111') === false, '  Solo : la vente du compte 222 est hors offre (compte d’achat), celle de 111 compte');
+    dit(choix.code === 200 && a.plan === 'solo' && (a.plateformeSolo || {}).id === 'leboncoin' && regle.bride === true && regle.plateforme === 'leboncoin', 'E4 · Solo : la cliente choisit SA plateforme (Leboncoin)', JSON.stringify({ http: choix.code, plan: a.plan, pf: a.plateformeSolo, bride: regle.bride }));
+    dit(plan.venteHorsPlan(regle, '111') === true && plan.venteHorsPlan(regle, '222') === true && plan.venteAutreHorsPlan(regle, 'leboncoin', 'lbc1') === false && plan.venteAutreHorsPlan(regle, 'ebay', 'principal') === true && plan.achatHorsPlan() === false,
+      '  Solo Leboncoin : ses ventes Vinted (111, 222) et eBay sont hors offre, Leboncoin compte, les achats jamais limités');
     const pH = await abonner(H, { plan: 'pro' }, 'fp_carte_pro');
     const b = await abonnement(H);
     const rb = plan.regleVentes(b);
-    dit(b.plan === 'pro' && M.stripe.subs[pH.sub].items.data[0].price.unit_amount === 1999 && rb.bride === false && plan.venteHorsPlan(rb, '555') === false && plan.venteHorsPlan(rb, '666') === false, 'E4 · Pro 19,99 € : comptes vendeurs illimités (555 et 666 vendent)', JSON.stringify({ plan: b.plan, bride: rb.bride }));
-    const choixPro = await route(H, 'compte-vendeur', { uid: '555', plateforme: 'pro' });
+    dit(b.plan === 'pro' && M.stripe.subs[pH.sub].items.data[0].price.unit_amount === PX.PRO.centimes && rb.bride === false && plan.venteHorsPlan(rb, '555') === false && plan.venteHorsPlan(rb, '666') === false, `E4 · Pro ${PX.PRO.virgule} € : comptes vendeurs illimités (555 et 666 vendent)`, JSON.stringify({ plan: b.plan, bride: rb.bride }));
+    const choixPro = await route(H, 'compte-vendeur', { plateforme: 'vinted' });
     dit(choixPro.code === 409, '  en Pro, rien à choisir', `HTTP ${choixPro.code}`);
     if (!rendu) return;
     const { ctx, pg } = await ouvrir({ largeur: 1512 });
-    const t = await pg.evaluate(() => { const g = document.querySelector('[data-rangee-compte-vendeur]'); return { g: !!g, t: (document.querySelector('[data-abonnement]') || {}).innerText || '' }; });
-    dit(t.g && /Solo/.test(t.t), 'E4 (app, 1512) · la page dit Solo et le compte vendeur choisi', t.t.replace(/\n/g, ' ').slice(0, 160));
+    const t = await pg.evaluate(() => { const g = document.querySelector('[data-abonnement] [data-plateforme="leboncoin"][data-coche]'); return { g: !!g, t: (document.querySelector('[data-abonnement]') || {}).innerText || '' }; });
+    dit(t.g && /Solo/.test(t.t), 'E4 (app, 1512) · la page dit Solo et la plateforme choisie (Leboncoin cochée)', t.t.replace(/\n/g, ' ').slice(0, 160));
     await capture(pg, 'e4-solo-1512');
     await ctx.close();
   });
