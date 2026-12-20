@@ -1,0 +1,116 @@
+/* VRM Apprentie — le panneau, au style VRM natif (comme Vintex, 2e jet) : fond gris, cartes à contour fin,
+   un seul plein à l'encre, vert sapin pour « fait », gris neutre pour « en attente » ; aucun orange (règle de Julien),
+   aucun bleu vif, aucun titre en capitales. */
+@font-face { font-family: Inter; src: url(inter-vrm.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+:root, :root[data-theme="clair"] {
+  color-scheme: light;
+  --n-fond: #F1F3F6; --n-carte: #FFFFFF; --n-trait: #E4E4E7; --n-encre: #16181D; --n-encre-2: #5F646C;
+  --n-plein: #16181D; --n-sur-plein: #FFFFFF; --n-ok: #0F6B4C; --n-ok-fond: rgb(15 107 76 / .10);
+  --n-appui: rgb(22 24 29 / .05);
+  --n-ombre: 0 1px 2px rgb(0 0 0 / .04), 0 4px 14px rgb(0 0 0 / .04);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) {
+    color-scheme: dark;
+    --n-fond: #0E0F11; --n-carte: #17181B; --n-trait: #2C2F35; --n-encre: #F2F3F5; --n-encre-2: #B0B4BB;
+    --n-plein: #F2F3F5; --n-sur-plein: #16181D; --n-ok: #3FD49A; --n-ok-fond: rgb(63 212 154 / .14);
+    --n-appui: rgb(242 243 245 / .06); --n-ombre: none;
+  }
+}
+:root[data-theme="sombre"] {
+  color-scheme: dark;
+  --n-fond: #0E0F11; --n-carte: #17181B; --n-trait: #2C2F35; --n-encre: #F2F3F5; --n-encre-2: #B0B4BB;
+  --n-plein: #F2F3F5; --n-sur-plein: #16181D; --n-ok: #3FD49A; --n-ok-fond: rgb(63 212 154 / .14);
+  --n-appui: rgb(242 243 245 / .06); --n-ombre: none;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { width: 360px; min-height: 420px; padding: 16px; background: var(--n-fond); color: var(--n-encre);
+  font: 400 14px/20px Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif; font-feature-settings: "cv11"; -webkit-font-smoothing: antialiased; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; }
+svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.tete { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.logo { border-radius: 8px; display: block; }
+.tete-nom { font-weight: 700; font-size: 15px; line-height: 20px; }
+.tete-sous { font-size: 12px; line-height: 16px; color: var(--n-encre-2); }
+
+h1 { font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 4px; }
+h2 { font-size: 15px; line-height: 20px; font-weight: 700; margin: 22px 0 8px; }
+.intro { margin: 0 0 14px; color: var(--n-encre-2); }
+.centre { text-align: center; }
+
+.carte { background: var(--n-carte); border: 1px solid var(--n-trait); border-radius: 12px; box-shadow: var(--n-ombre); overflow: hidden; }
+.rangee { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 12px; background: none; border: 0; text-align: left; cursor: pointer; }
+.rangee + .rangee, .geste + .geste { border-top: 1px solid var(--n-trait); }
+.rangee:hover { background: var(--n-appui); }
+.rangee:active { transform: scale(.99); }
+.rangee:focus-visible, .touche:focus-visible, .plein:focus-visible, .icone:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+.rangee.grosse { min-height: 68px; }
+.rangee-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rangee-titre { font-weight: 600; font-size: 15px; line-height: 20px; }
+.rangee-sous { font-size: 12px; line-height: 16px; color: var(--n-encre-2); }
+.chevron { width: 18px; height: 18px; color: var(--n-encre-2); flex: none; }
+
+/* Les logos des sites, en couleur (comme dans VRM). */
+.site { width: 40px; height: 40px; border-radius: 10px; flex: none; display: grid; place-items: center; font-weight: 800; font-size: 13px; letter-spacing: -0.02em; color: #fff; }
+.site.lbc { background: #EC5A13; }
+.site.vc { background: #1A1A1A; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); font-family: Georgia, "Times New Roman", serif; font-weight: 700; }
+.site.petit { width: 32px; height: 32px; border-radius: 8px; font-size: 11px; }
+.site.grand { width: 56px; height: 56px; border-radius: 14px; font-size: 17px; }
+
+.geste { display: flex; align-items: center; gap: 10px; padding: 10px 8px 10px 12px; min-height: 56px; }
+.geste-texte { flex: 1; min-width: 0; }
+.geste-titre { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; line-height: 20px; }
+.geste-titre > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.geste-sous { font-size: 12px; line-height: 16px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.etiquette { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; line-height: 16px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.etiquette.ok { color: var(--n-ok); background: var(--n-ok-fond); }
+.etiquette.attente { color: var(--n-encre-2); background: var(--n-appui); box-shadow: inset 0 0 0 1px var(--n-trait); }
+.icone { width: 40px; height: 44px; display: grid; place-items: center; background: none; border: 0; border-radius: 10px; cursor: pointer; color: var(--n-encre-2); flex: none; }
+.icone:hover { background: var(--n-appui); color: var(--n-encre); }
+.icone svg { width: 20px; height: 20px; }
+.vide { color: var(--n-encre-2); margin: 0; padding: 14px 12px; background: var(--n-carte); border: 1px dashed var(--n-trait); border-radius: 12px; text-align: center; }
+
+.touche { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px; margin-top: 12px; width: 100%;
+  border: 1px solid var(--n-trait); border-radius: 10px; background: var(--n-carte); font-weight: 600; cursor: pointer; }
+.touche:hover { background: var(--n-appui); }
+.touche svg { width: 18px; height: 18px; }
+.plein { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; margin-top: 16px; border: 0; border-radius: 12px;
+  background: var(--n-plein); color: var(--n-sur-plein); font-weight: 700; font-size: 15px; cursor: pointer; transition: transform 90ms ease-out; }
+.plein:active { transform: scale(.98); }
+.plein svg { width: 18px; height: 18px; fill: currentColor; stroke: none; }
+
+.pourquoi { margin-top: 18px; color: var(--n-encre-2); font-size: 12px; line-height: 16px; }
+.pourquoi summary { cursor: pointer; font-weight: 600; min-height: 24px; }
+.pourquoi p { margin: 6px 0 0; }
+
+/* Pendant l'enregistrement */
+.direct { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--n-ok-fond); color: var(--n-ok); font-weight: 600; font-size: 13px; }
+.point { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: battre 1.4s ease-in-out infinite; }
+@keyframes battre { 50% { opacity: .3; transform: scale(.8); } }
+.compte { display: flex; align-items: center; gap: 16px; margin: 22px 0 18px; }
+.chiffre { font-size: 56px; line-height: 56px; font-weight: 300; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.chiffre span { display: inline-block; }
+.chiffre span.bouge { animation: monter 260ms cubic-bezier(.2, .8, .2, 1); }
+@keyframes monter { from { transform: translateY(8px); opacity: .2; } }
+.chiffre-libelle { color: var(--n-encre-2); font-size: 13px; margin-top: 4px; }
+.info { padding: 12px 14px; }
+.info-titre { font-weight: 600; }
+.info-sous { color: var(--n-encre-2); font-size: 13px; line-height: 18px; margin-top: 2px; }
+.note { text-align: center; color: var(--n-encre-2); font-size: 12px; margin: 10px 0 0; }
+
+/* Après */
+.coche { width: 72px; height: 72px; border-radius: 50%; margin: 8px auto 14px; display: grid; place-items: center; background: var(--n-ok-fond); color: var(--n-ok); }
+.coche svg { width: 36px; height: 36px; stroke-width: 2.4; }
+.coche svg path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: tracer 420ms 120ms cubic-bezier(.2, .8, .2, 1) forwards; }
+@keyframes tracer { to { stroke-dashoffset: 0; } }
+#fin .carte { margin-top: 12px; }
+.etat-vrm { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 14px; font-weight: 600; font-size: 13px; }
+.etat-vrm.ok { color: var(--n-ok); }
+
+@media (prefers-reduced-motion: reduce) {
+  .point, .chiffre span.bouge, .coche svg path { animation: none; stroke-dashoffset: 0; }
+  .plein, .rangee { transition: none; }
+}

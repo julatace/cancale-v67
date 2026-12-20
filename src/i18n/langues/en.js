@@ -19,6 +19,7 @@ import ecran_espace_carre from './en/espaceCarre.js';   // (17 déc., onglet-vin
 import ecran_mes_sites from './en/mesSites.js';   // (17 déc., brancher-sites) « Mes sites »
 import ecran_mentor from './en/mentor.js';   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_pilotage from './en/pilotage.js';   // (18 déc.) « Pilotage » : la mesure d'usage (src/composants/PilotageUsage.jsx)
+import ecran_stock_a_ranger from './en/stockARanger.js';   // (19 déc.) « À ranger » : en ligne, masquées, fiches à poster
 import ecran_ordreSites from './en/ordreSites.js';   // (17 déc.) « Accueil personnalisé »   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_comptes_mails from './en/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
 import ecran_compta_estimation from './en/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
@@ -284,7 +285,8 @@ import ecran_ebay_europe from './en/ebayEurope.js';   // (9 déc.) eBay : Europe
 import ecran_parrainage20 from './en/parrainage.js';   // (25 nov.) le parrainage à 20 %
 import ecran_une_question from './en/uneQuestion.js';   // (1er déc.) « Une question ? »
 import ecran_avis_clients from './en/avisClients.js';   // (1er déc.) avis de vrais clients
-import ecran_formule_annuelle from './en/formuleAnnuelle.js';   // (1er déc.) formule annuelle « 2 mois offerts »
+import ecran_formule_annuelle from './en/formuleAnnuelle.js';
+import ecran_offres_2025 from './en/offres2025.js';   // (19 déc.) offres 20 / 25   // (1er déc.) formule annuelle « 2 mois offerts »
 import ecran_ameliorations27 from './en/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_alertesGroupees from './en/alertesGroupees.js';   // (30 nov.) les alertes d'Aujourd'hui en une ligne
 import ecran_sites_soignes from './en/sitesSoignes.js';   // (28 nov.) les pages des sites soignées
@@ -660,6 +662,8 @@ export default {
   "reglages.mdp.codeFormat": "Type the 6-digit code received by email.",
   "reglages.mdp.codeFaux": "Wrong or expired code. Request a new one.",
   "reglages.mdp.codeDemande": "A code received by email is required. Tap “Get the code”.",
+  "reglages.mdp.renvoyer": "Resend code",
+  "reglages.mdp.renvoyerDans": "Resend in {n} s",
   "auth.champ.prenom": "First name",
   "auth.champ.prenomPlaceholder": "What should we call you?",
   "auth.confirmer.apres": " with an emailed code.",
@@ -2852,6 +2856,7 @@ export default {
   ...ecran_une_question,
   ...ecran_avis_clients,
   ...ecran_formule_annuelle,
+  ...ecran_offres_2025,
   ...ecran_ameliorations27,
   ...ecran_alertesGroupees,
   ...ecran_sites_soignes,
@@ -2956,6 +2961,7 @@ export default {
   ...ecran_favoris_centre,
   ...ecran_ordreSites,
   ...ecran_pilotage,
+  ...ecran_stock_a_ranger,
   ...ecran_mes_sites,
   ...ecran_kops_messages,
   ...ecran_sans_bordures,

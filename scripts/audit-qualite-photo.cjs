@@ -89,7 +89,8 @@ const MUTATIONS = {
 
   // F. worker, aucun réseau, jamais bloquant
   const lire = (f) => { try { return fs.readFileSync(path.join(RACINE, f), 'utf8'); } catch (_) { return ''; } };
-  const sansCom = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
+  // (17 déc., studio-qualite) Un « /* » collé à un mot (accept="image/*") n'ouvre pas un commentaire : il mangeait le studio jusqu'au prochain « */ ».
+  const sansCom = (s) => s.replace(/(^|[^\w"'\/])\/\*[\s\S]*?\*\//g, '$1').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
   const wk = lire('src/qualitePhoto.worker.js'), cl = lire('src/qualitePhotoClient.js');
   dit(/from '\.\/qualitePhoto\.js'/.test(wk) && /qualiteDePixels/.test(wk), 'F. le worker exécute la MÊME règle (src/qualitePhoto.worker.js)');
   dit(/new Worker\(new URL\('\.\/qualitePhoto\.worker\.js', import\.meta\.url\)/.test(cl), 'F. le client calcule dans un worker (repli sur la page s’il n’y en a pas)');
