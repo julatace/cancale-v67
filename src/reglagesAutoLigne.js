@@ -29,7 +29,11 @@ const REGLAGES_AUTO_ID = 'vrm_reglages_auto';
 // (21 nov., ext. 5.432) `vrm_seuil_prix` : SON seuil de la garde du prix ({ seuil }, 10 à 90 %, 40 par défaut — src/gardePrix.js).
 // (21 nov., ext. 5.421) `vrm_reponses_rapides` : SES modèles de réponses rapides par catégorie (src/reponsesRapides.js,
 // `rrReglage`), lus par le panneau ET par l'écran Messages de l'app — ce n'est pas une automatisation (rien ne part seul).
-const REGLAGES_AUTO_CLES = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_cadence', 'vrm_agent_publier', 'vinted_bleam', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage'];
+// (20 déc.) `vinted_offre_accepte_msg` : SON message APRÈS une acceptation automatique ({ v, texte, siNonEngagee }) — texte vide ⇒
+// rien n'est écrit ; `siNonEngagee` (oui par défaut) ⇒ seulement si le vendeur n'a pas encore écrit dans la conversation. Absent ⇒
+// le texte prérempli de ses mots (« Bonjour, je viens d'accepter votre offre », background.js `accepteMsgReglage`). Pas un interrupteur :
+// l'acceptation elle-même reste derrière `vinted_offres_auto` (éteint par défaut, allumer = SA confirmation).
+const REGLAGES_AUTO_CLES = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_cadence', 'vrm_agent_publier', 'vinted_bleam', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage'];
 const RA_MEMOIRE_MAX = 200000;
 // (20 nov., Julien « vas-y fais ») LA CADENCE, SON réglage PAR COMPTE (`vinted_cadence.comptes[uid]`). Défauts INCHANGÉS ;
 // un champ absent = le défaut (le plafond du jour absent = celui de « Discrétion », 200 par défaut). Restent NON réglables :
@@ -278,6 +282,14 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
   if (cle === 'vinted_offre_refus_msg') {
     const t = raTexte(demande);
     return t == null ? { ok: false, code: 'forme', raison: `Un texte de ${RA_TEXTE_MAX} caractères au plus.` } : { ok: true, valeur: t };
+  }
+  if (cle === 'vinted_offre_accepte_msg') {
+    const d = demande && typeof demande === 'object' && !Array.isArray(demande) ? demande : null;
+    if (!d) return { ok: false, code: 'forme', raison: 'Réglage illisible.' };
+    const t = d.texte == null ? '' : raTexte(d.texte);
+    if (t == null) return { ok: false, code: 'forme', raison: `Un texte de ${RA_TEXTE_MAX} caractères au plus.` };
+    if (d.siNonEngagee != null && typeof d.siNonEngagee !== 'boolean') return { ok: false, code: 'forme', raison: 'Oui ou non.' };
+    return { ok: true, valeur: { v: 1, texte: t, siNonEngagee: d.siNonEngagee !== false } };
   }
   if (cle === 'vinted_offre_refus_variantes') {
     if (!Array.isArray(demande)) return { ok: false, code: 'forme', raison: 'Une liste de textes.' };

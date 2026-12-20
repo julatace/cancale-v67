@@ -18148,7 +18148,7 @@ function seuilOffreLu(v) {
   return isFinite(n) && n > 0 ? n : null;
 }
 async function offreAutoReglages() {
-  const m = await lireMain(['vinted_offres_auto', 'vinted_annonce_numeros', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offres_garde', 'vinted_offres_paliers', 'vinted_buyprice_by_num']);
+  const m = await lireMain(['vinted_offres_auto', 'vinted_annonce_numeros', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offres_garde', 'vinted_offres_paliers', 'vinted_buyprice_by_num', 'vinted_offre_accepte_msg']);
   if (m === null) return null;                         // « pas su » ⇒ on n'allume rien
   const actif = m.vinted_offres_auto === true;
   const nums = m.vinted_annonce_numeros || {};
@@ -18171,7 +18171,10 @@ async function offreAutoReglages() {
   const paliers = reglagesPaliersExt(m.vinted_offres_paliers);
   paliers.messages = paliers.messages.filter((t) => !erreurMessageAutoExt(t));
   for (const k of ['msgAccepte', 'msgContre', 'msgFinale']) paliers[k] = paliers[k].filter((t) => !erreurMessageAutoExt(t));
-  return { actif, mins, refuses, achats, msgRefus, refusVersions, garde, paliers };
+  // 20 déc. : le message après une acceptation (prérempli de SES mots ; la même garde de mots que les autres messages automatiques).
+  const accepte = accepteMsgReglage(m.vinted_offre_accepte_msg);
+  if (accepte.texte && erreurMessageAutoExt(accepte.texte)) accepte.texte = '';
+  return { actif, mins, refuses, achats, msgRefus, refusVersions, garde, paliers, accepte };
 }
 // ══ 5.409 (19 nov.) — LA NÉGOCIATION PAR PALIERS, sans IA (copie de src/negociationPaliers.js ; l'audit
 //    scripts/audit-negociation-paliers.cjs exige les mêmes réponses sur la même table de cas) ═══════════════════
@@ -18420,6 +18423,44 @@ function offreToujoursEnAttente(conversation, o) {
   if (!d || d.oid !== String(o.oid) || d.tx !== String(o.tx)) return 'plus';
   if (Math.abs(d.prix - Number(o.prix)) >= 0.005) return 'plus';
   return 'attend';
+}
+// <conversation-engagee-regle> (20 déc., Julien : « en envoyant un message “Bonjour, je viens d'accepter votre offre” si la
+//    conversation n'a pas été engagée ») — LE FIL RELU juste avant le geste (`relireOffre`, la forme captée) dit-il que LE VENDEUR
+//    a déjà écrit ? Engagée = un message écrit (`message`) ou une offre (`offer_message`) dont l'AUTEUR est le vendeur (id du
+//    compte, jamais le pseudo) ; les messages du système (statut, action, paiement…) ne comptent pas ; l'acheteur qui a écrit
+//    ou fait SON offre n'engage pas la conversation. Rend 'oui' (pas engagée : le message peut partir) · 'non' (engagée) ·
+//    'pas-su' (fil illisible, auteur manquant, type inconnu, fil coupé en pages) — « pas su » ne vaut pas « oui » : rien ne part.
+const CONV_TYPES_PERSONNE = ['message', 'offer_message', 'offer_request_message'];
+const CONV_TYPES_SYSTEME = /(status|system|transaction|action|event|notification|info|payout|invitation)/;
+function conversationNonEngagee(conversation, uidVendeur) {
+  const c = conversation && typeof conversation === 'object' ? conversation : null;
+  const moi = String(uidVendeur == null ? '' : uidVendeur);
+  if (!c || !Array.isArray(c.messages) || !/^\d{1,20}$/.test(moi)) return 'pas-su';
+  if (c.pagination && typeof c.pagination === 'object' && c.pagination.has_next === true) return 'pas-su';
+  const opp = c.opposite_user && c.opposite_user.id != null ? String(c.opposite_user.id) : '';
+  if (!/^\d{1,20}$/.test(opp) || opp === moi) return 'pas-su';
+  let pasSu = false;
+  for (const m of c.messages) {
+    if (!m || typeof m !== 'object') { pasSu = true; continue; }
+    const t = String(m.entity_type || '');
+    if (!CONV_TYPES_PERSONNE.includes(t)) { if (!CONV_TYPES_SYSTEME.test(t)) pasSu = true; continue; }
+    const e = m.entity && typeof m.entity === 'object' ? m.entity : {};
+    const auteur = e.user_id != null ? String(e.user_id) : '';
+    if (!/^\d{1,20}$/.test(auteur)) { pasSu = true; continue; }
+    if (auteur === moi) return 'non';
+  }
+  return pasSu ? 'pas-su' : 'oui';
+}
+// </conversation-engagee-regle>
+// Le message APRÈS une acceptation automatique (20 déc.) : SON texte (`vinted_offre_accepte_msg.texte`, {price} = le prix
+//    accepté), prérempli de SES mots tant qu'il n'a rien posé ; vidé par lui ⇒ rien n'est écrit. `siNonEngagee` (oui par
+//    défaut) : seulement quand la conversation n'a pas été engagée (<conversation-engagee-regle>).
+const OFFRE_ACCEPTE_MSG_DEFAUT = 'Bonjour, je viens d’accepter votre offre';
+function accepteMsgReglage(v) {
+  const o = v && typeof v === 'object' && !Array.isArray(v) ? v : null;
+  if (!o) return { texte: OFFRE_ACCEPTE_MSG_DEFAUT, siNonEngagee: true, pose: false };
+  const t = typeof o.texte === 'string' ? o.texte.trim().slice(0, 1000) : '';
+  return { texte: t, siNonEngagee: o.siNonEngagee !== false, pose: true };
 }
 async function relireOffre(acc, o) {
   if (!o || !/^[\w-]{1,40}$/.test(String(o.conv || ''))) return { etat: 'pas-su' };
@@ -18903,7 +18944,20 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
         const st2 = (await chrome.storage.local.get('vrmOffresFaites')).vrmOffresFaites || {}; delete st2[o.oid]; delete st[o.oid]; await chrome.storage.local.set({ vrmOffresFaites: st2 });
         break;
       }
-      const r = await repondreOffre({ uid, tx: o.tx, oid: o.oid, item: o.item, quoi, conv: o.conv, prix: o.prix, relue: true, pseudo: o.pseudo, article: o.article, msg: quoi === 'reject' ? (reg.refusVersions && reg.refusVersions.length ? reg.refusVersions : reg.msgRefus) : (reg.paliers && reg.paliers.actif && reg.paliers.msgAccepte.length ? reg.paliers.msgAccepte.map((t, i) => ({ n: i + 1, texte: t.replace(/\{price\}/g, '{prix}') })) : null) });
+      // 20 déc. (Julien : « l'acceptation de l'offre et l'envoi du message après, prédéfini ») : après une acceptation au prix mini,
+      //    SON message (prérempli « Bonjour, je viens d'accepter votre offre ») — seulement si le fil RELU ci-dessus dit que la
+      //    conversation n'a pas été engagée (son réglage, oui par défaut) ; engagée ou « pas su » ⇒ l'offre est acceptée, rien n'est écrit.
+      //    Les messages de la négociation par paliers (5.410.4) gardent leur chemin, inchangé.
+      let msgAccepte = null;
+      if (quoi === 'accept') {
+        if (reg.paliers && reg.paliers.actif && reg.paliers.msgAccepte.length) msgAccepte = reg.paliers.msgAccepte.map((t, i) => ({ n: i + 1, texte: t.replace(/\{price\}/g, '{prix}') }));
+        else if (reg.accepte && reg.accepte.texte) {
+          const eng = reg.accepte.siNonEngagee ? conversationNonEngagee(fil.r && fil.r.json && fil.r.json.conversation, uid) : 'oui';
+          if (eng === 'oui') msgAccepte = [{ n: 1, texte: reg.accepte.texte.replace(/\{price\}/g, '{prix}') }];
+          else noterDiag('offre_auto_message_conv_' + (eng === 'non' ? 'engagee' : 'pas_su'));
+        }
+      }
+      const r = await repondreOffre({ uid, tx: o.tx, oid: o.oid, item: o.item, quoi, conv: o.conv, prix: o.prix, relue: true, pseudo: o.pseudo, article: o.article, msg: quoi === 'reject' ? (reg.refusVersions && reg.refusVersions.length ? reg.refusVersions : reg.msgRefus) : msgAccepte });
       // (5.342) Rien n'est parti (pas d'onglet vinted.fr) : l'offre reste prévue, pas « faite ».
       if (r && r.sansPage) {
         const dits = (await chrome.storage.local.get('vrmOffresOngletDit')).vrmOffresOngletDit || {};
@@ -18929,7 +18983,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       if (r && r.ok) {
         faites += 1;
         await noterJournal(uid, quoi === 'accept' ? 'offre_acceptee' : 'offre_refusee', { a: o.item, x: o.tx, p: o.prix, auto: true, v: r.variante });
-        if (quoi === 'accept') logActivity(`✅ Offre de ${o.prix.toFixed(2)} € acceptée automatiquement (${palier && palier.accepter ? `plancher ${palier.plancher} €, marge flexible ${reglagesPaliersExt(Object.assign({}, reg.paliers, { actif: true })).flexible} €` : `ton mini : ${min} €`})`);   // (14 déc.) « rester flexible » : son plancher et sa marge, jamais « undefined »
+        if (quoi === 'accept') logActivity(`✅ Offre de ${o.prix.toFixed(2)} € acceptée automatiquement (${palier && palier.accepter ? `plancher ${palier.plancher} €, marge flexible ${reglagesPaliersExt(Object.assign({}, reg.paliers, { actif: true })).flexible} €` : `ton mini : ${min} €`})` + (r.variante ? ' + ton message' : msgAccepte && r.messagePasParti ? " — ton message n'est pas parti" : ''));   // (14 déc.) « rester flexible » : son plancher et sa marge, jamais « undefined »
         else logActivity(`↩️ Offre de ${o.prix.toFixed(2)} € refusée automatiquement (ton seuil : ${refuse} €)${r.variante ? ` + ton message (version ${r.variante})` : (reg.msgRefus && r.messagePasParti ? " — ton message n'est pas parti" : '')}`);
         notifierApp({ type: 'maj', quoi: 'ventes', uid: String(uid) });
       } else { break; }                                 // garde-fou atteint ou refus de Vinted : on arrête le lot (pas de refus en série)
@@ -38119,7 +38173,7 @@ async function automatisationsCarte(u, owner) {
   } catch (_) { auto = null; }
   const r0 = Array.isArray(rg) ? (rg[0] || null) : undefined;
   return {
-    offres: of ? { actif: of.actif === true, minis: Object.keys(of.mins || {}).length, refus: !!of.msgRefus, refusTexte: String(of.msgRefus || '').slice(0, 1000), refusVariantes: Array.isArray(of.refusVersions) ? of.refusVersions.slice(1).map((t) => String(t && t.texte != null ? t.texte : t).slice(0, 1000)).slice(0, 4) : [] } : null,
+    offres: of ? { actif: of.actif === true, minis: Object.keys(of.mins || {}).length, refus: !!of.msgRefus, refusTexte: String(of.msgRefus || '').slice(0, 1000), refusVariantes: Array.isArray(of.refusVersions) ? of.refusVersions.slice(1).map((t) => String(t && t.texte != null ? t.texte : t).slice(0, 1000)).slice(0, 4) : [], accepteTexte: of.accepte ? of.accepte.texte : '', accepteNonEngagee: !(of.accepte && of.accepte.siNonEngagee === false) } : null,
     paliers: of && of.paliers ? { actif: of.paliers.actif === true, paliers: of.paliers.paliers, remiseMax: of.paliers.remiseMax, messages: of.paliers.messages.length, textes: of.paliers.messages.slice(0, 5), arrondi: of.paliers.arrondi !== false,
       tranches: of.paliers.tranches, bonusLot: of.paliers.bonusLot, pas: of.paliers.pas, flexible: of.paliers.flexible, msgAccepte: of.paliers.msgAccepte, msgContre: of.paliers.msgContre, msgFinale: of.paliers.msgFinale, delais: of.paliers.delais } : null,   // 5.410.4
     favoris: r0 === undefined ? null : { textes: r0 && r0.m ? [String(r0.m).slice(0, 2000), ...(Array.isArray(r0.v) ? r0.v.map((t) => String(t).slice(0, 2000)) : [])].slice(0, 5) : [], regle: !!(r0 && r0.m), versions: r0 ? 1 + (Array.isArray(r0.v) ? r0.v.length : 0) : 0, rythme: r0 && ['normal', 'prudent', 'perso'].includes(r0.r) ? r0.r : 'normal', auto,
@@ -48947,7 +49001,11 @@ const REGLAGES_AUTO_ID = 'vrm_reglages_auto';
 // (21 nov., ext. 5.432) `vrm_seuil_prix` : SON seuil de la garde du prix ({ seuil }, 10 à 90 %, 40 par défaut — src/gardePrix.js).
 // (21 nov., ext. 5.421) `vrm_reponses_rapides` : SES modèles de réponses rapides par catégorie (src/reponsesRapides.js,
 // `rrReglage`), lus par le panneau ET par l'écran Messages de l'app — ce n'est pas une automatisation (rien ne part seul).
-const REGLAGES_AUTO_CLES = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_cadence', 'vrm_agent_publier', 'vinted_bleam', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage'];
+// (20 déc.) `vinted_offre_accepte_msg` : SON message APRÈS une acceptation automatique ({ v, texte, siNonEngagee }) — texte vide ⇒
+// rien n'est écrit ; `siNonEngagee` (oui par défaut) ⇒ seulement si le vendeur n'a pas encore écrit dans la conversation. Absent ⇒
+// le texte prérempli de ses mots (« Bonjour, je viens d'accepter votre offre », background.js `accepteMsgReglage`). Pas un interrupteur :
+// l'acceptation elle-même reste derrière `vinted_offres_auto` (éteint par défaut, allumer = SA confirmation).
+const REGLAGES_AUTO_CLES = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_cadence', 'vrm_agent_publier', 'vinted_bleam', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage'];
 const RA_MEMOIRE_MAX = 200000;
 // (20 nov., Julien « vas-y fais ») LA CADENCE, SON réglage PAR COMPTE (`vinted_cadence.comptes[uid]`). Défauts INCHANGÉS ;
 // un champ absent = le défaut (le plafond du jour absent = celui de « Discrétion », 200 par défaut). Restent NON réglables :
@@ -49196,6 +49254,14 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
   if (cle === 'vinted_offre_refus_msg') {
     const t = raTexte(demande);
     return t == null ? { ok: false, code: 'forme', raison: `Un texte de ${RA_TEXTE_MAX} caractères au plus.` } : { ok: true, valeur: t };
+  }
+  if (cle === 'vinted_offre_accepte_msg') {
+    const d = demande && typeof demande === 'object' && !Array.isArray(demande) ? demande : null;
+    if (!d) return { ok: false, code: 'forme', raison: 'Réglage illisible.' };
+    const t = d.texte == null ? '' : raTexte(d.texte);
+    if (t == null) return { ok: false, code: 'forme', raison: `Un texte de ${RA_TEXTE_MAX} caractères au plus.` };
+    if (d.siNonEngagee != null && typeof d.siNonEngagee !== 'boolean') return { ok: false, code: 'forme', raison: 'Oui ou non.' };
+    return { ok: true, valeur: { v: 1, texte: t, siNonEngagee: d.siNonEngagee !== false } };
   }
   if (cle === 'vinted_offre_refus_variantes') {
     if (!Array.isArray(demande)) return { ok: false, code: 'forme', raison: 'Une liste de textes.' };
@@ -54273,7 +54339,7 @@ const SR_VERSION_MIN = '5.410.0';
 const SR_ATTENTE = 'vrmRestauration';
 const SR_ATTENTE_MS = 15 * 60000;
 const SR_TAILLE_MAX = 1000000;
-const SR_GENERAUX = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offres_paliers', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_agent_publier'];
+const SR_GENERAUX = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg', 'vinted_offres_paliers', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_agent_publier'];
 const SR_FAVORIS_CHAMPS = ['message', 'variantes', 'rythme', 'pourcentage', 'offreMode', 'offreValeur', 'arrondi', 'intervalleMinutes'];
 const SR_CLE_SECRETE = /(token|jeton|cookie|session|password|passwd|mot.?de.?passe|secret|csrf|bearer|authori[sz]ation|api.?key|cle.?api|refresh|credential|identifiant.?connexion)/i;
 const SR_CLE_PERSONNE = /^(pseudo|pseudos|login|acheteur|acheteurs|buyer|buyers|conv|convs|conversation|conversations|email|emails|mail|adresse|telephone|phone|nom|prenom)$/i;
