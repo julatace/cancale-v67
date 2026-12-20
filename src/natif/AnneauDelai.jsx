@@ -10,18 +10,23 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 
-export function AnneauDelai({ jours, fenetre = 7, estimee = false, date = '', sorte = 'retrait', attrs = null }) {
+// (20 déc. soir, Julien : « comme avec Kops, avec un petit rond … de vert à rouge, en fonction de la date où on est ») `teinte` :
+// l'anneau d'une date LUE passe du vert (garde entière) au rouge (dernier jour) — une teinte par jour restant, calculée ici sur
+// `jours / fenetre` ; une date estimée ne prend jamais de teinte (pointillés gris). Le texte reste à l'encre.
+export function AnneauDelai({ jours, fenetre = 7, estimee = false, date = '', sorte = 'retrait', teinte = false, attrs = null }) {
   const idBrut = React.useId();
   if (jours == null || !Number.isFinite(jours) || jours < 0) return null;
   const f = Math.max(1, Number(fenetre) || 7);
   const part = Math.max(0, Math.min(1, jours / f));
   const presse = jours <= 1;
+  const hue = teinte && !estimee ? Math.round(120 * part) : null;   // 120 = vert, 0 = rouge
   const R = 6, C = 2 * Math.PI * R;
   const idMasque = 'n-delai-' + idBrut.replace(/[^a-zA-Z0-9_-]/g, '');
   const texte = (estimee ? '≈ ' : '') + (jours === 0 ? tr('delai.aujourdhui') : tr('delai.jours', { n: jours }));
   const nom = tr(sorte === 'envoi' ? (estimee ? 'delai.aria.envoiEstime' : 'delai.aria.envoi') : (estimee ? 'delai.aria.retraitEstime' : 'delai.aria.retrait'), { n: jours, date: date || '—' });
   return (
-    <span className={'n-delai' + (presse ? ' is-presse' : '') + (estimee ? ' is-estime' : '')} role="img" aria-label={nom} title={nom}
+    <span className={'n-delai' + (presse ? ' is-presse' : '') + (estimee ? ' is-estime' : '') + (hue != null ? ' is-teinte' : '')} role="img" aria-label={nom} title={nom}
+      style={hue != null ? { '--n-delai-teinte': `hsl(${hue} 70% 45%)` } : undefined} data-anneau-teinte={hue != null ? String(hue) : undefined}
       data-anneau-jours={String(jours)} data-anneau-source={estimee ? 'estimee' : 'lue'} data-anneau-sorte={sorte} {...(attrs || {})}>
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
         {estimee ? <defs><mask id={idMasque}><circle cx="8" cy="8" r={R} fill="none" stroke="#fff" strokeWidth="3" strokeDasharray={`${C * part} ${C}`} transform="rotate(-90 8 8)"/></mask></defs> : null}

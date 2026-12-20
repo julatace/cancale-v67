@@ -9744,6 +9744,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         if (nJuges.has(kc) || codesDispo.has(codeLigne(t)) || ageJ > 30 || (collected && collected.has(colisKey(t)))) continue;
         nJuges.add(kc); aVerifier.push({ kind: 'email', t, e: { etat: 'sans_suivi' }, o: commandeDuColis(t) }); continue;
       }
+      // (20 déc. soir, Julien : « les colis qui sont marqués retirés, tu dois regarder leur statut … s'ils ont été marqués retournés ou
+      // pas ») COCHÉ « RETIRÉ » MAIS LE TRANSPORTEUR DIT « RETOURNÉ À L'EXPÉDITEUR » (par SON n°, `tpm`, la lecture déjà faite — aucun
+      // nouvel hôte) : le transporteur a raison. Avant, la coche sortait la ligne avant ce contrôle et elle restait « retirée ».
+      if (t && t.status === 'available' && collected && collected.has(colisKey(t))) {
+        const k = suiviDeLigne(t); const trR = tpm && k ? tpm.get(k) : null;
+        if (trR && trR.etat === 'retour_expediteur' && repartiAffichable(Date.parse(trR.etatAt || ''), maintenant)) {
+          noterFini(t); repartis.push({ kind: 'email', t, o: commandeDuColis(t), statut: 'transporteur', coche: true, at: Date.parse(trR.etatAt || '') || null }); continue; }
+      }
       if (!isColisEnAttente(t, collected, suivisEnvoyes)) continue;
       { const so = sortiParSuivi(t, fins);
         // (24 oct.) Le transporteur signale un incident (« a quitté le point relais
@@ -9754,7 +9762,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // rendu dans « repartis » — un colis qui sort sans un mot est un colis perdu.
         if (so === 'reparti') { const k = suiviDeLigne(t); const tr = tpm && k ? tpm.get(k) : null;
           // (29 oct.) La même coupure de 30 jours qu'un retour par e-mail (§11).
-          if (tr && tr.etat === 'retour_expediteur' && !nRetourEmail.has(k) && repartiAffichable(Date.parse(tr.etatAt || ''), maintenant)) repartis.push({ kind: 'email', t, o: commandeDuColis(t), statut: 'transporteur' }); }
+          if (tr && tr.etat === 'retour_expediteur' && !nRetourEmail.has(k) && repartiAffichable(Date.parse(tr.etatAt || ''), maintenant)) repartis.push({ kind: 'email', t, o: commandeDuColis(t), statut: 'transporteur', at: Date.parse(tr.etatAt || '') || null }); }
         if (so) { noterFini(t); noterSortie({ kind: 'email', t, o: commandeDuColis(t) }, [suiviDeLigne(t)], { arriveeMs: arriveeDeLigne(t) }); continue; } }
       const cmd = commandeDuColis(t);
       { const fi = finParIdentite(t, preuvesIdentite(t, cmd));
@@ -9974,7 +9982,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         if (so === 'retire' || so === 'reparti') noterSortie({ kind: 'vinted', o }, ks, { arriveeMs: ev.arriveeMs });
         if (so === 'reparti') {
           const tr = tpm ? ks.map(k => tpm.get(k)).find(x => x && x.etat === 'retour_expediteur') : null;
-          if (tr && !ks.some(k => nRetourEmail.has(k)) && repartiAffichable(Date.parse(tr.etatAt || ''), maintenant)) repartis.push({ kind: 'vinted', o, statut: 'transporteur' }); }
+          if (tr && !ks.some(k => nRetourEmail.has(k)) && repartiAffichable(Date.parse(tr.etatAt || ''), maintenant)) repartis.push({ kind: 'vinted', o, statut: 'transporteur', at: Date.parse(tr.etatAt || '') || null }); }
         if (so) continue; }
       if (txLiesEmail.has(String(o.transaction_id))) continue;     // le même colis, déjà montré par son e-mail
       if (txCoches.has(String(o.transaction_id))) continue;        // (27 nov.) son colis est coché « Retiré » (une de ses lignes, par identité)
@@ -10008,6 +10016,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const quand = pickupDone[k]; if (!quand) return false;          // pas coché
       if (!isAtRelayStatus(o.status)) return false;                   // Vinted a confirmé → plus rien à montrer
       if (achatEnRetour(o, txRetourAchat)) return false;              // (15 nov.) en retour : sa carte est « À renvoyer »
+      // (20 déc. soir) le transporteur dit « retourné à l'expéditeur » sur un de SES n° : plus « retiré » (il est dans les repartis).
+      if (tpm && suivisAchat(o, indexColis).some((k) => { const x = tpm.get(normaliserSuivi(k)); return !!(x && x.etat === 'retour_expediteur'); })) return false;
       const j = (Date.now() - new Date(quand).getTime()) / 86400000;
       return isFinite(j) && j <= PICKUP_CONFIRM_DAYS;                 // au-delà, on n'attend plus
     });
@@ -10024,6 +10034,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (!collected || !collected.has(k)) return false;             // pas coché
       const quand = collectedAt[k]; if (!quand) return false;        // coché avant ce changement
       if (colisRetireAilleurs(t, retires)) return false;             // le transporteur a confirmé
+      { const k2 = suiviDeLigne(t); const x = tpm && k2 ? tpm.get(k2) : null; if (x && x.etat === 'retour_expediteur') return false; }   // (20 déc. soir) retourné, pas retiré
       const j = (Date.now() - new Date(quand).getTime()) / 86400000;
       return isFinite(j) && j <= PICKUP_CONFIRM_DAYS;
     });
@@ -10102,6 +10113,23 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // Ils restent MONTRÉS (Colis → À retirer, « Peut-être en double »), jamais comptés.
     const enDouble = aVerifier.filter((x) => x.e && x.e.etat === 'doute_meme_relais');
     if (enDouble.length) aVerifier.splice(0, aVerifier.length, ...aVerifier.filter((x) => !(x.e && x.e.etat === 'doute_meme_relais')));
+    // (20 déc. soir, Julien : « en cours · à retirer · Locker Intermarché · QR code pas reçu », « parti depuis au moins 3 mois », « je
+    // veux jamais que ça existe ») UNE CARTE DE RETRAIT N'EXISTE QU'AVEC L'IDENTITÉ DE SON COLIS : un n° de suivi, ou le code / le QR
+    // de CE colis. Un achat que la liste Vinted dit « au point » sans n° ni code ni QR est un LIEU sans colis : ni carte (à retirer,
+    // à vérifier, en double), ni compté nulle part. Il reste « à vérifier » dans SA fiche (`txAVerifier`, `fantomes`, la raison dite),
+    // jamais caché : sa ligne d'achat ne dit plus « À retirer ».
+    const sansIdentiteColis = (x) => {
+      if (!x || x.kind !== 'vinted' || !x.o) return false;
+      if (suivisAchat(x.o, indexSuivisAchats).some((k) => !!normaliserSuivi(k))) return false;
+      const r = relaisDe(x.o); if (r && (codeRetrait(r.code) || r.qr)) return false;
+      return true;
+    };
+    const fantomes = [...aVerifier, ...enDouble].filter(sansIdentiteColis);
+    if (fantomes.length) { const sf = new Set(fantomes);
+      aVerifier.splice(0, aVerifier.length, ...aVerifier.filter((x) => !sf.has(x)));
+      enDouble.splice(0, enDouble.length, ...enDouble.filter((x) => !sf.has(x))); }
+    // « En cours de vérification » (`aConfirmer`) : par construction ni code ni n° (voir plus haut) — la même règle, plus de carte.
+    if (aConfirmer.length) { for (const o of aConfirmer) fantomes.push({ kind: 'vinted', o, e: { etat: 'sans_identite' } }); aConfirmer.splice(0, aConfirmer.length); }
     // (8 nov., retraits) …et les colis dont l'E-MAIL a déjà dit la fin (la ligne du n°, réécrite
     // « retiré » / « reparti » par la route, garde sa date d'arrivée) : ils ne passaient par aucune
     // boucle — sortis sans un mot. Arrivée prouvée seulement (`arriveLe`), entrants, pas cochés.
@@ -10113,22 +10141,22 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     }
     // Jamais « sorti » un colis encore montré ailleurs (à retirer, à vérifier, en double) par une autre ligne.
     { const montres = new Set(); for (const t of [...emailList, ...aVerifier.map((x) => x.t), ...enDouble.map((x) => x.t)]) { const k = t ? suiviDeLigne(t) : ''; if (k) montres.add(k); }
-      for (const o of [...extra, ...aVerifier.map((x) => x.o), ...(aConfirmer || [])]) if (o) { montres.add('v:' + o.transaction_id); for (const k of suivisAchat(o, indexColis)) montres.add(normaliserSuivi(k)); }
+      for (const o of [...extra, ...aVerifier.map((x) => x.o), ...(aConfirmer || []), ...fantomes.map((x) => x.o)]) if (o) { montres.add('v:' + o.transaction_id); for (const k of suivisAchat(o, indexColis)) montres.add(normaliserSuivi(k)); }
       const garde = sortis.filter((x) => !montres.has(x.cle) && !(x.kind === 'vinted' && x.o && montres.has('v:' + x.o.transaction_id)));
       garde.sort((a, b) => ((b.fin && b.fin.at) || 0) - ((a.fin && a.fin.at) || 0));
       sortis.splice(0, sortis.length, ...garde); }
     // (30 nov., lot colis-non-retire) Les ACHATS dont le colis est reparti chez l'expéditeur, par SA preuve (identité) :
     // l'étiquette d'Achats (`etapeAchat`, `reparti`) ne les dit plus « À retirer » quand la liste Vinted, plus ancienne,
     // dit encore « déposé en point relais ». Un retiré prouvé (`txFinis`) gagne toujours.
-    const txRepartis = new Map();
+    const txRepartis = new Map(), txRepartisAt = new Map();   // (20 déc. soir) + la DATE du retour dite par le transporteur (« Retourné · 12 déc. »)
     for (const r of repartis) { const tx = r && r.o && r.o.transaction_id != null ? String(r.o.transaction_id) : ''; if (!tx || txFinis.has(tx) || txRepartis.has(tx)) continue;
-      txRepartis.set(tx, r.statut === 'transporteur' ? 'transporteur' : r.statut === 'retour' ? 'email' : 'vinted'); }
+      txRepartis.set(tx, r.statut === 'transporteur' ? 'transporteur' : r.statut === 'retour' ? 'email' : 'vinted'); if (r.at) txRepartisAt.set(tx, r.at); }
     // (19 déc., refonte d'Achats — Julien : « des colis à retirer du 20 octobre ») LES ACHATS QUE CETTE RÈGLE MET « À VÉRIFIER »
     // (trop vieux pour la garde, compte jamais relu…) : l'étiquette de la liste (`etapeAchat`) ne les dit plus « À retirer »
     // quand la section les dit « à vérifier ». Par SA commande seulement (`x.o`, reliée par identité) ; un retiré prouvé gagne.
     const txAVerifier = new Set();
-    for (const x of aVerifier) { const tx = x && x.o && x.o.transaction_id != null ? String(x.o.transaction_id) : ''; if (tx && !txFinis.has(tx)) txAVerifier.add(tx); }
-    return { emailList, extra, aConfirmer, attente, attenteMail, aVerifier, txAVerifier, enDouble, repartis, txRepartis, sortis, horsDelai, urgents, sansCode, sansCodeEmail, comptesSansCode, lieux, cmdParColis, txFinis, finis: [...finis].sort().slice(0, 300),
+    for (const x of [...aVerifier, ...fantomes]) { const tx = x && x.o && x.o.transaction_id != null ? String(x.o.transaction_id) : ''; if (tx && !txFinis.has(tx)) txAVerifier.add(tx); }
+    return { emailList, extra, aConfirmer, attente, attenteMail, aVerifier, txAVerifier, fantomes, enDouble, repartis, txRepartis, txRepartisAt, sortis, horsDelai, urgents, sansCode, sansCodeEmail, comptesSansCode, lieux, cmdParColis, txFinis, finis: [...finis].sort().slice(0, 300),
              prets: (emailList.length - sansCodeEmail) + (extra.length - sansCode),
              total: emailList.length + extra.length };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -24149,9 +24177,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               return { cle: tx, o, tk, recuEtat, titre, photo: orderPhoto(o) || (photosTxAchats[tx] && photosTxAchats[tx].photo) || '',
                 prix: m != null ? montant(m, { devise: o.price?.currency_code || 'EUR', centimes: 'toujours' }) : '', prixNombre: m,
                 t: quandCommandeVinted(o), num: buyNumByTxn[tx] || '', compte: o._acc ? nomCpt(o._acc) : '', compteCle: cleCompteAchatV(o), site: siteAchatDe(o), etape: st, statut: categorieAchat(st),
+                retourneAt: st && st.nonRetire === 'retourne' && pickupUnion && pickupUnion.txRepartisAt ? (pickupUnion.txRepartisAt.get(tx) || null) : null,
                 // (13 déc., Julien : « le point de relais dans lequel le colis va arriver … pour les achats ») LE POINT D'ARRIVÉE relevé par
                 // l'extension sur l'expédition de SA commande (`harvest_{uid}_suivi_{tx}`, relaisNom…) — par identité, jamais deviné.
-                arrivee: e && e.relais && e.relais.nom ? { nom: String(e.relais.nom), ville: String(e.relais.ville || ''), cp: String(e.relais.cp || '') } : null,
+                // (20 déc. soir, Julien : « c'est marqué en route, mais il y a pas le transporteur, ni l'endroit où il va arriver ») + la RUE et
+                // la SORTE du point (consigne / relais) et `livraison` ('point' | 'domicile'), lues sur le même détail ; `detailLu` : le détail
+                // de CETTE commande a-t-il été relu par l'extension ? (non ⇒ la rangée dit « — » et le geste, jamais un blanc).
+                arrivee: e && e.relais && e.relais.nom ? { nom: String(e.relais.nom), rue: String(e.relais.rue || ''), ville: String(e.relais.ville || ''), cp: String(e.relais.cp || ''), sorte: e.relais.sorte === 'consigne' || e.relais.sorte === 'relais' ? e.relais.sorte : '' } : null,
+                livraison: e && (e.livraison === 'domicile' || e.livraison === 'point') ? e.livraison : '',
+                detailLu: !!(e && (e.relais || e.livraison || e.transporteur || e.suivi)),
                 estimee: (e && e.estimee) || null,   // (9 déc., v4 10) l'arrivée LUE (AAAA-MM-JJ, src/relaisPrevision.js) : « Arrivent demain », jamais devinée
                 transporteur: ls && ls.nom ? { cle: car, nom: ls.nom, logo: ls.logo, cleStat: trA.cleStat } : trA.dit ? { cle: trA.cle || car, nom: trA.nom, logo: trA.cle ? <LogoTransporteur cle={trA.cle} taille={18}/> : <LogoInconnu taille={18}/>, cleStat: trA.cleStat }
                   : trC && trC.cle && trC.nom ? { cle: trC.cle, nom: trC.nom, logo: <LogoTransporteur cle={trC.cle} taille={18}/> }

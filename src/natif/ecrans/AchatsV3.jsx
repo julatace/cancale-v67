@@ -57,6 +57,25 @@ function RangeeLot({ t, Photo, onToucher }) {
     attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '', 'data-achat-lot-suivi': t.ligne.lotSuiviEtat || 'lu', 'data-achat-lot-pct': lot.pct == null ? '' : String(lot.pct) }}/>;
 }
 
+// (20 déc. soir, Julien : « c'est marqué en route, mais il y a pas le transporteur, ni l'endroit où il va arriver … tu dois l'avoir
+// sur tous les achats ») OÙ VA UN ACHAT PAYÉ OU EN ROUTE : le point d'arrivée (`l.point`, e-mail ou conversation d'arrivée), sinon la
+// DESTINATION de SA commande (`l.destination`, src/destinationAchat.js — le détail relu par l'extension, par identité) : le point,
+// sa sorte LUE (consigne / point relais), ou « À domicile ». Rien de lu ⇒ `rienLu` : la rangée dit « — » et la raison, jamais un
+// blanc muet. La sorte n'est jamais devinée du nom. Une seule règle pour la rangée Photos et la rangée Liste.
+function ouVaAchat(t) {
+  const l = (t && t.ligne) || null;
+  const enChemin = !!(t && (t.cat === 'route' || t.cat === 'paye')) && !!l && !l.lot;
+  const dest = l && l.destination && l.destination.connu ? l.destination : null;
+  const point = l ? ((l.point && l.point.nom) || (l.arrivee && l.arrivee.nom) || (dest && dest.sorte !== 'domicile' ? dest.nom || '' : '')) : '';
+  const lieu = l ? ((l.point && l.point.nom ? l.point.adresse : '') || (l.arrivee && l.arrivee.nom ? [l.arrivee.cp, l.arrivee.ville].filter(Boolean).join(' ') : '') || (dest && point && dest.nom === point ? [dest.cp, dest.ville].filter(Boolean).join(' ') : '')) : '';
+  const sorte = !enChemin || !dest ? '' : dest.sorte === 'domicile' ? 'domicile' : point && dest.nom === point && dest.sorteDite ? dest.sorte : '';
+  const sorteTexte = sorte === 'consigne' ? tr('av.dest.consigne') : sorte === 'relais' ? tr('av.dest.relais') : sorte === 'domicile' ? tr('av.dest.domicile') : '';
+  const trLu = !!(l && l.transporteur && !l.transporteur.raison && l.transporteur.nom);
+  const rienLu = enChemin && !point && sorte !== 'domicile';
+  return { enChemin, point, lieu, sorte, sorteTexte, rienLu, raison: rienLu ? tr(trLu || (l && l.detailLu) ? 'av.dest.pasDit' : 'av.dest.pasLu') : '',
+    cle: enChemin ? (sorte || (rienLu ? 'pas-lu' : 'pas-su')) : undefined };
+}
+
 function RangeeAchat({ t, Photo, onToucher, v4 = false, fini = false, plusieursComptes = false }) {
   const l = t.ligne;
   if (l && l.lot) return <RangeeLot t={t} Photo={Photo} onToucher={onToucher}/>;
@@ -75,9 +94,17 @@ function RangeeAchat({ t, Photo, onToucher, v4 = false, fini = false, plusieursC
   // (20 déc., Julien : « on ne doit pas avoir transporteur inconnu ») UNE disposition pour toutes les rangées : le transporteur LU
   // (logo + nom) puis le point, dans cet ordre ; un transporteur pas lu ne s'écrit pas (ni « Transporteur inconnu » en gris) : le
   // point seul. Rien de lu ⇒ pas de ligne du transport.
-  const transport = !trNom && !point ? null : <span className="n-v4-transport" data-av-transport={trCle || ''}>
+  // (20 déc. soir, Julien : « c'est marqué en route, mais il y a pas le transporteur, ni l'endroit où il va arriver … tu dois l'avoir
+  // sur tous les achats ») UN ACHAT EN ROUTE pose TOUJOURS sa ligne du transport : le transporteur lu (logo), OÙ il arrive (le point
+  // et sa sorte — consigne / point relais —, ou « À domicile »), lus sur le détail de SA commande (`harvest_{uid}_suivi_{tx}`) ; rien
+  // de lu ⇒ « — » et la raison (« détail pas encore lu ») — jamais un blanc muet. La sorte n'est jamais devinée du nom.
+  const ou = ouVaAchat(t);
+  const pointV = ou.point || point, lieuV = ou.lieu || pointLieu;
+  const transport = !trNom && !pointV && !ou.enChemin ? null : <span className="n-v4-transport" data-av-transport={trCle || ''} data-av-dest-sorte={ou.cle}>
     {trNom ? <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}<span className="n-v4-transport-nom">{trNom}</span></span> : null}
-    {point ? <span className="n-v4-relais" data-av-relais="" aria-label={tr('av.arriveA', { point: [point, pointLieu].filter(Boolean).join(', ') })}><PointRelaisIc/><span className="n-v4-relais-nom">{point}</span></span> : null}
+    {pointV ? <span className="n-v4-relais" data-av-relais="" aria-label={tr('av.arriveA', { point: [pointV, lieuV].filter(Boolean).join(', ') })}><PointRelaisIc/><span className="n-v4-relais-nom">{pointV}</span>{ou.sorteTexte ? <span className="n-v4-relais-sorte"> · {ou.sorteTexte}</span> : null}</span>
+      : ou.sorte === 'domicile' ? <span className="n-v4-relais" data-av-domicile=""><PointRelaisIc/><span className="n-v4-relais-nom">{ou.sorteTexte}</span></span> : null}
+    {ou.rienLu ? <span className="n-v4-transport-nom" data-av-pas-lu="">{'— · ' + ou.raison}</span> : null}
   </span>;
   if (v4) {
     return <LigneListe image={t.photo && Photo ? Photo(t.photo) : <SansPhoto/>} titre={t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}
@@ -125,10 +152,16 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   // transporteur (`gardeDe`). Seulement un colis COMPTÉ, échéance sue et pas dépassée ; sinon la phrase d'avant.
   const ech = c.compte ? echeanceColis(c.x) : { jours: null, source: 'inconnue' };
   const jourLim = (c.x && c.x.limite && c.x.limite.jour) || c.limite || '';
-  const anneau = ech.jours != null && ech.jours >= 0
-    ? <AnneauDelai jours={ech.jours} fenetre={gardeDe(transp)} estimee={ech.source === 'estimee'} date={jourLim ? jourCourt(jourLim) : ''} attrs={{ 'data-av-anneau': c.cle }}/> : null;
-  const sousTxt = [!c.compte ? tr(MENTION_VERIF[raison] || MENTION_VERIF.autre) : anneau ? '' : c.limite ? tr('av3.jusquau', { date: jourCourt(c.limite) }) : tr('av.etat.auPoint'), ordi ? prix : ''].filter(Boolean).join(' · ');
-  const sous = anneau ? <>{anneau}{sousTxt ? <span>{' · ' + sousTxt}</span> : null}</> : sousTxt;
+  // (20 déc. soir, Julien : « mettre la date limite de retrait, avec la vraie date limite … disponible jusqu'au tel jour … un petit
+  // rond, de vert à rouge ») L'ANNEAU ne se pose QUE pour une date LUE (e-mail du transporteur, `echeanceColis` source 'lue'),
+  // teinté du vert au rouge ; à côté, « Disponible jusqu'au 23 déc. ». Une date seulement estimée ou absente : ni anneau ni date —
+  // « Date limite pas sue » (jamais une limite inventée).
+  const dateLue = ech.source === 'lue' && ech.jours != null && ech.jours >= 0 && !!jourLim;
+  const anneau = dateLue
+    ? <AnneauDelai jours={ech.jours} fenetre={gardeDe(transp)} teinte date={jourCourt(jourLim)} attrs={{ 'data-av-anneau': c.cle }}/> : null;
+  const texteLimite = !c.compte ? '' : dateLue ? tr('av3.dispoJusquau', { date: jourCourt(jourLim) }) : tr('av3.limitePasSue');
+  const sousTxt = [!c.compte ? tr(MENTION_VERIF[raison] || MENTION_VERIF.autre) : texteLimite, ordi ? prix : ''].filter(Boolean).join(' · ');
+  const sous = !anneau && !sousTxt ? '' : <>{anneau}{sousTxt ? <span data-av-limite-texte={c.compte ? (anneau ? 'lue' : 'pas-sue') : undefined}>{(anneau ? ' ' : '') + sousTxt}</span> : null}</>;
   const code = codeLisible(c.code);
   // Le QR FOURNI (rien plutôt qu'une image cassée) : un petit carré ; le toucher ouvre le comptoir, où il est en grand avec « Retiré ».
   const qr = c.qr && !qrKo ? <span className="av3-qr" data-av-qr=""><img src={c.qr} alt={tr('av3.qr')} decoding="async" onError={() => setQrKo(true)}/></span> : null;
@@ -164,11 +197,11 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
     const titreT = (l && l.titre) || c.titre ? titreTailleColle((l && l.titre) || c.titre, l && l.champs ? l.champs.taille : '') : (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre'));
     // À vérifier : le logo dit déjà le transporteur ; la ligne ne porte que l'état court (aucune coupe à 390).
     // Compté avec l'anneau du délai : le logo nomme le transporteur, l'anneau dit le temps ; aucun nom coupé (« Chrono… »).
-    const sousT = !c.compte ? tr(MENTION_COURT[raison] || MENTION_COURT.autre) : anneau ? '' : [nomT, c.limite ? jourCourt(c.limite) : ''].filter(Boolean).join(' · ');
+    const sousT = !c.compte ? tr(MENTION_COURT[raison] || MENTION_COURT.autre) : texteLimite;
     const plaqueT = plaque || (c.qr ? <span className="av3-plaque" data-av-qr="">{tr('av3.qrCourt')}</span> : null);
     return (
       // (13 déc., Julien : « pour les colis à retirer, mets par exemple le logo ») le logo du transporteur devant son nom, comme En route.
-      <LigneListe image={image} titre={<span data-av-titre="">{titreT}</span>} sous={transp && nomT ? <span className="av3-sous-logo" data-av-logo={transp}><LogoTransporteur cle={transp} taille={16}/>{sousT ? <span>{sousT}</span> : <span className="vrm-sr">{nomT}</span>}{anneau ? <span className="av3-sous-anneau">{anneau}</span> : null}</span> : anneau ? <span className="av3-sous-logo"><span>{sousT}</span><span className="av3-sous-anneau">{anneau}</span></span> : sousT} sous2={ligneReach} onClick={onOuvrir} valeur={plaqueT} className="av3-ligne-v4"
+      <LigneListe image={image} titre={<span data-av-titre="">{titreT}</span>} sous={transp && nomT ? <span className="av3-sous-logo" data-av-logo={transp}><LogoTransporteur cle={transp} taille={16}/>{anneau ? <span className="av3-sous-anneau">{anneau}</span> : null}{sousT ? <span data-av-limite-texte={c.compte ? (anneau ? 'lue' : 'pas-sue') : undefined}>{sousT}</span> : <span className="vrm-sr">{nomT}</span>}</span> : anneau ? <span className="av3-sous-logo"><span className="av3-sous-anneau">{anneau}</span><span data-av-limite-texte="lue">{sousT}</span></span> : <span data-av-limite-texte={c.compte ? 'pas-sue' : undefined}>{sousT}</span>} sous2={ligneReach} onClick={onOuvrir} valeur={plaqueT} className="av3-ligne-v4"
         attrs={{ 'data-av-rangee': c.cle, 'data-av-rangee-code': c.code || '', 'data-av-rangee-tx': c.tx || '', 'data-av-compte': c.compte ? '1' : '0', 'data-av-photo': photo ? String(photo) : '', 'data-av-date': c.compte && c.limite ? String(c.limite) : undefined, 'data-av-pas-lu': l || c.contenuLu ? undefined : '', 'data-av-verif-colis': c.compte ? undefined : c.cle, 'data-av-verif-raison': raison || undefined, 'data-av-num': num || undefined, ...G.attrs }}>{G.panneau}</LigneListe>
     );
   }
@@ -203,8 +236,9 @@ function RangeeTableau({ t, Photo, onToucher, plusieursComptes = false }) {
   const l = t.ligne || null;
   const mention = l ? mentionRecu(l.recuEtat) : null;
   const trOk = l && l.transporteur && !l.transporteur.raison && l.transporteur.nom ? l.transporteur : null;
-  const point = l ? ((l.point && l.point.nom) || (l.arrivee && l.arrivee.nom) || '') : '';
-  const pointLieu = l ? ((l.point && l.point.nom ? l.point.adresse : '') || (l.arrivee ? [l.arrivee.cp, l.arrivee.ville].filter(Boolean).join(' ') : '')) : '';
+  const ou = ouVaAchat(t);   // (20 déc. soir) le point d'arrivée, sinon la destination de SA commande ; rien de lu ⇒ « — » et la raison
+  const point = ou.point;
+  const pointLieu = ou.lieu;
   const suivi = l && l.suivi && l.suivi.n ? String(l.suivi.n) : '';
   const qui = plusieursComptes ? (t.compte || '') : '';
   const autreSite = t.site && t.site !== 'vinted' ? nomPlateforme(t.site) : '';
@@ -217,7 +251,9 @@ function RangeeTableau({ t, Photo, onToucher, plusieursComptes = false }) {
           : <span className="av3-tt-sous av3-tt-meta" data-tt-meta="">{t.prix ? <b className="n-tt-article-prix" data-tt-prix-article="">{t.prix}</b> : null}{qui ? <span className="n-tt-article-qui" data-tt-compte-article={qui} title={qui}><IconeCompte/><span className="n-tt-article-qui-nom">{qui}</span></span> : null}{autreSite ? <span>{autreSite}</span> : null}{mention ? <span data-mentor-mention={l.recuEtat}>{mention}</span> : null}</span>}</span>
     </span>
     <span role="cell" className="av3-tt-c av3-tt-transp" data-av-transport={trOk ? (trOk.cle || '') : ''}>{trOk ? <>{trOk.cle ? <LogoTransporteur cle={trOk.cle} taille={20}/> : null}<span className="av3-tt-texte"><span className="av3-tt-fort">{trOk.nom}</span>{suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span></> : suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span>
-    <span role="cell" className="av3-tt-c av3-tt-point" data-av-relais={point ? '' : undefined}>{point ? <><PointRelaisIc/><span className="av3-tt-texte"><span className="n-v4-relais-nom av3-tt-fort">{point}</span>{pointLieu ? <span className="av3-tt-sous">{pointLieu}</span> : null}</span></> : null}</span>
+    <span role="cell" className="av3-tt-c av3-tt-point" data-av-relais={point ? '' : undefined} data-av-dest-sorte={ou.cle}>{point ? <><PointRelaisIc/><span className="av3-tt-texte"><span className="n-v4-relais-nom av3-tt-fort">{point}</span>{pointLieu || ou.sorteTexte ? <span className="av3-tt-sous">{[ou.sorteTexte, pointLieu].filter(Boolean).join(' · ')}</span> : null}</span></>
+      : ou.sorte === 'domicile' ? <><PointRelaisIc/><span className="av3-tt-texte"><span className="n-v4-relais-nom av3-tt-fort" data-av-domicile="">{ou.sorteTexte}</span></span></>
+      : ou.rienLu ? <span className="av3-tt-texte"><span className="av3-tt-fort">—</span><span className="av3-tt-sous" data-av-pas-lu="">{ou.raison}</span></span> : null}</span>
     <span role="cell" className="av3-tt-c av3-tt-etat">{t.etat ? <span className="n-tt-etiquette av3-tt-etiquette" data-tt-ton="neutre" data-av-etat-pastille={t.cat || ''}>{t.etat}</span> : null}</span>
     <span role="cell" className="av3-tt-c av3-tt-date">{quand ? <time className="n-tt-quand" dateTime={new Date(Number(t.t)).toISOString()} title={jourMs(t.t)} data-tt-quand={String(Math.round(Number(t.t)))}>{quand}</time> : null}</span>
   </>;

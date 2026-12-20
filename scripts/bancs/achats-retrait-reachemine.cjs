@@ -64,6 +64,12 @@ const JULIEN = [
     codeConv: '663322', codeMail: '663322', qrNeuf: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPQWBAFAAIWASMtLj6oAAAAAElFTkSuQmCC',
     qrVieux: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOI0lgAAAICASMaWeXVAAAAAElFTkSuQmCC' },
 ];
+const EN_ROUTE = [
+  { tx: '9811011', titre: 'Derbies banc noires', transporteur: 'Mondial Relay', relaisNom: 'Fleuriste du Banc', relaisSorte: 'relais', cp: '35990', ville: 'BANC-FLEURI', livraison: 'point', attendu: { tr: /mondial/i, point: /Fleuriste du Banc/, sorte: 'relais' } },
+  { tx: '9811012', titre: 'Bottines banc grises', transporteur: 'Shop2Shop by Chronopost', relaisNom: 'Consigne Pickup Station Gare du Banc', relaisSorte: 'consigne', cp: '35989', ville: 'GARE-BANC', livraison: 'point', attendu: { tr: /chronopost/i, point: /Gare du Banc/, sorte: 'consigne' } },
+  { tx: '9811013', titre: 'Sandales banc beiges', transporteur: 'Colissimo', relaisNom: null, relaisSorte: null, cp: null, ville: null, livraison: 'domicile', attendu: { tr: /colissimo/i, point: null, sorte: 'domicile' } },
+  { tx: '9811014', titre: 'Chaussons banc rouges', sansDetail: true, attendu: { tr: null, point: null, sorte: 'pas-lu' } },
+];
 const codeRe = (c) => new RegExp(String(c).slice(0, 3) + '\\s?' + String(c).slice(3));
 const dispoVinted = MS - 24 * H;     // « Disponible pour retrait » chez Vinted (à la consigne)
 const mailChrono = MS - 6 * H;       // l'e-mail Chronopost (réacheminé à l'agence), plus récent
@@ -80,13 +86,31 @@ function base() {
     { transaction_id: 9811005, conversation_id: 'c-banc-pt', title: 'Bonnet banc gris', price: null, status: FINAL, date: iso(MS - 21 * 24 * H), photo: null },
     // Au point, ni conversation ni e-mail : le point vient de l'expédition de SA commande (détail de commande Vinted).
     { transaction_id: 9811006, conversation_id: 'c-banc-tb', title: 'Gants banc noirs', price: { amount: '7.0', currency_code: 'EUR' }, status: DEPOSE, transaction_user_status: 'needs_action', date: iso(MS - 4 * 24 * H), photo: null },
+    // EN ROUTE (20 déc. soir, Julien : « c'est marqué en route, mais il y a pas le transporteur, ni l'endroit où il va arriver ») :
+    // le DÉTAIL de SA commande Vinted (relu par l'extension, `harvest_{uid}_suivi_{tx}`) nomme le transporteur et le point (son type) ;
+    // le 4e n'a pas encore de détail lu.
+    ...EN_ROUTE.map((c) => ({ transaction_id: Number(c.tx), conversation_id: 'c-' + c.tx, title: c.titre, price: { amount: '30.0', currency_code: 'EUR' }, status: 'Commande expédiée et en cours d’acheminement !', transaction_user_status: 'waiting', date: iso(MS - 2 * 24 * H), photo: null })),
+    // FANTÔMES (20 déc. soir, Julien : « Locker Intermarché · QR code pas reçu », « parti depuis au moins 3 mois », « je veux jamais
+    // que ça existe ») : la liste Vinted (vieille) les dit encore « déposés en point relais » ; sa conversation nomme un point, mais
+    // AUCUN n° de suivi, AUCUN code, AUCUN QR — un lieu sans colis.
+    { transaction_id: 9811021, conversation_id: 'c-banc-fantome-1', title: 'Spezial banc vertes', price: { amount: '40.0', currency_code: 'EUR' }, status: DEPOSE, transaction_user_status: 'needs_action', date: iso(MS - 100 * 24 * H), photo: null },
+    { transaction_id: 9811022, conversation_id: 'c-banc-fantome-2', title: 'Sabots banc marron', price: { amount: '22.0', currency_code: 'EUR' }, status: DEPOSE, transaction_user_status: 'needs_action', date: iso(MS - 6 * 24 * H), photo: null },
+    // COCHÉ « RETIRÉ » MAIS RETOURNÉ (20 déc. soir, Julien : « les colis qui sont marqués retirés, tu dois regarder leur statut … s'ils
+    // ont été marqués retournés ») : son e-mail « disponible » (code), sa coche « Retiré », et le transporteur qui dit « retour à
+    // l'expéditeur » deux jours plus tard. La liste Vinted, vieille, dit encore « déposé ».
+    { transaction_id: 9811031, conversation_id: 'c-banc-retour', title: 'Mules banc jaunes', price: { amount: '18.0', currency_code: 'EUR' }, status: DEPOSE, transaction_user_status: 'needs_action', date: iso(MS - 15 * 24 * H), photo: null },
     ...JULIEN.map((c) => ({ transaction_id: Number(c.tx), conversation_id: c.conv, title: c.titre, price: { amount: '45.0', currency_code: 'EUR' }, status: DEPOSE, transaction_user_status: 'needs_action', date: iso(MS - 5 * 24 * H), photo: null })),
     { transaction_id: 9811003, conversation_id: 'c-banc-dt', title: 'Écharpe banc rayée', price: { amount: '9.0', currency_code: 'EUR' }, status: DEPOSE, transaction_user_status: 'needs_action', date: iso(MS - 4 * 24 * H), photo: null },
   ];
   const rows = [
     { id: `harvest_${UID}_orders_purchased`, data: { capturedAt: cap, payload: { my_orders: achats } } },
     { id: `harvest_${UID}_orders_sold`, data: { capturedAt: cap, payload: { my_orders: [] } } },
-    { id: 'panel_colis_relais', data: { [TX]: { tx: TX, conv: CONV, code: '', lieu: CONSIGNE, at: iso(dispoVinted + 10 * 60e3), arriveLe: iso(dispoVinted), titre: TITRE, qr: '' } } },
+    { id: 'panel_colis_relais', data: { [TX]: { tx: TX, conv: CONV, code: '', lieu: CONSIGNE, at: iso(dispoVinted + 10 * 60e3), arriveLe: iso(dispoVinted), titre: TITRE, qr: '' },
+      '9811021': { tx: '9811021', conv: 'c-banc-fantome-1', code: '', lieu: 'Locker Intermarché du Banc, Parking, 35988 BANC-MARCHE', at: iso(MS - 95 * 24 * H), arriveLe: iso(MS - 95 * 24 * H), titre: 'Spezial banc vertes', qr: '' },
+      '9811022': { tx: '9811022', conv: 'c-banc-fantome-2', code: '', lieu: 'Super U du Banc, accueil, 35987 BANC-LE-PORT', at: iso(MS - 3 * 24 * H), arriveLe: iso(MS - 3 * 24 * H), titre: 'Sabots banc marron', qr: '' } } },
+    { id: 'email_track_mondialrelay_XW000000931TS', data: { type: 'suivi', carrier: 'mondialrelay', suivi: 'XW000000931TS', status: 'available', statusLabel: 'Disponible en Point Relais', subject: 'Votre colis XW000000931TS est disponible',
+      receivedAt: iso(MS - 9 * 24 * H), emailAt: iso(MS - 9 * 24 * H), arriveLe: iso(MS - 9 * 24 * H), code: '445566', code2: null, lieu: 'Tabac Retour du Banc, 2 place du Banc, 35986 BANC-RETOUR', limite: null, consigne: false, transaction: '9811031', account: 'compte_a' } },
+    { id: 'transp_mondialrelay_XW000000931TS', data: { v: 1, rev: 1, carrier: 'mondialrelay', suivi: 'XW000000931TS', etat: 'retour_expediteur', fini: true, detail: null, etatAt: iso(MS - 2 * 24 * H), libelle: 'Colis retourné à l’expéditeur', capturedAt: iso(MS - H) } },
     { id: `harvest_${UID}_suivi_${TX}`, data: { v: 1, n: 2, tx: TX, uid: UID, suivi: N, transporteur: 'Shop2Shop by Chronopost', capturedAt: cap, source: 'journey',
       dernier: { t: 'Disponible pour retrait', at: iso(dispoVinted), code: 'available_for_pickup' }, etapes: [{ t: 'En cours de livraison', at: iso(dispoVinted - 20 * H) }, { t: 'Disponible pour retrait', at: iso(dispoVinted), code: 'available_for_pickup' }] } },
     { id: `harvest_${UID}_suivi_9811004`, data: { v: 1, n: 1, tx: '9811004', uid: UID, suivi: '', transporteur: '', transporteursVinted: 'MONDIAL_RELAY', capturedAt: cap, source: 'journey', dernier: { t: 'Livré', at: iso(MS - 18 * 24 * H) } } },
@@ -101,6 +125,9 @@ function base() {
       code: null, code2: null, lieu: AGENCE, limite: null, consigne: false, artTitle: null, account: 'compte_a',
       qrB64: PNG, qrType: 'image/png', qrUrl: null, ancienLieu: CONSIGNE } },
   ];
+  for (const c of EN_ROUTE) if (!c.sansDetail) rows.push({ id: `harvest_${UID}_suivi_${c.tx}`, data: { v: 1, n: 1, tx: c.tx, uid: UID, suivi: null, transporteur: c.transporteur, capturedAt: cap, source: 'shipment',
+    ...(c.relaisNom ? { relaisNom: c.relaisNom, relaisRue: '1 rue du Banc', relaisCp: c.cp, relaisVille: c.ville, relaisSorte: c.relaisSorte } : {}), livraison: c.livraison,
+    dernier: { t: 'Colis expédié', at: iso(MS - 40 * H) } } });
   // ── LE CAS DE JULIEN : la conversation (consigne, son code), le suivi de SA commande SANS n° (le point lu = la consigne), trois e-mails.
   const dispo2 = MS - 30 * H, mail2 = MS - 10 * H;
   for (const c of JULIEN) {
@@ -117,7 +144,7 @@ function base() {
         artTitle: c.titre, account: 'compte_a', qrB64: c.qrVieux, qrType: 'image/png', qrUrl: null } },
       { id: `email_track_chronopost_${c.n}`, data: { type: 'suivi', carrier: 'chronopost', suivi: c.n, status: 'available', statusLabel: 'Arrivé au point de retrait',
         subject: `Votre colis ${c.n} est disponible à l'agence Chronopost`, receivedAt: iso(mail2), emailAt: iso(mail2), arriveLe: iso(mail2),
-        code: null, code2: null, lieu: c.agence, limite: null, consigne: false, artTitle: null, account: 'compte_a', qrB64: c.qrNeuf, qrType: 'image/png', qrUrl: null } },
+        code: null, code2: null, lieu: c.agence, limite: c.k === 'J' ? iso(MS + 5 * 24 * H).slice(0, 10) : null, consigne: false, artTitle: null, account: 'compte_a', qrB64: c.qrNeuf, qrType: 'image/png', qrUrl: null } },
     );
   }
   const CAS = (process.env.CAS || '').split(',');
@@ -128,7 +155,7 @@ function base() {
   if (CAS.includes('sansnum')) { const r = rows.find((x) => x.id === `harvest_${UID}_suivi_${TX}`); r.data.suivi = null; }
   if (CAS.includes('sanstx')) for (const c of JULIEN) delete rows.find((r) => r.id === `email_track_vinted_${c.n}`).data.transaction;   // (observation : sans le lien de SA commande ⇒ aucune identité, deux cartes : la règle)
   if (CAS.includes('code')) Object.assign(rows.find((r) => r.id === `email_track_chronopost_${N}`).data, { code: '771234', consigne: true });
-  const main = [{ id: 'main', data: { vinted_dark: true, vinted_accounts_hidden: [], vinted_pickup_done: {}, vinted_ship_done: {}, vrm_colis_collected: [], vrm_colis_collected_at: {} } }];
+  const main = [{ id: 'main', data: { vinted_dark: true, vinted_accounts_hidden: [], vinted_pickup_done: {}, vinted_ship_done: {}, vrm_colis_collected: ['XW000000931TS'], vrm_colis_collected_at: { XW000000931TS: iso(MS - 3 * 24 * H) } } }];
   return { accounts, rows, main };
 }
 
@@ -137,6 +164,9 @@ const lire = (pg) => pg.evaluate(([n, tx]) => {
   const txt = (e) => (e ? (e.innerText || e.textContent || '').replace(/\s+/g, ' ').trim() : '');
   const rangees = [...document.querySelectorAll('[data-av] [data-av-rangee]')].map((r) => ({ cle: r.getAttribute('data-av-rangee'), tx: r.getAttribute('data-av-rangee-tx') || '', compte: r.getAttribute('data-av-compte'),
     point: (r.closest('[data-av-point]') || { getAttribute: () => '' }).getAttribute('data-av-point-nom') || '', texte: txt(r).slice(0, 220), reach: (r.querySelector('[data-av-reachemine]') || { getAttribute: () => '' }).getAttribute('data-av-reachemine') || '', logo: (r.querySelector('[data-av-logo]') || { getAttribute: () => '' }).getAttribute('data-av-logo') || '', titre: txt(r.querySelector('[data-av-titre]')) }));
+  for (const r of rangees) { const el = [...document.querySelectorAll('[data-av] [data-av-rangee]')].find((x) => x.getAttribute('data-av-rangee') === r.cle);
+    const an = el && el.querySelector('[data-av-anneau]'); const lt = el && el.querySelector('[data-av-limite-texte]');
+    r.anneau = an ? { teinte: an.getAttribute('data-anneau-teinte'), source: an.getAttribute('data-anneau-source') } : null; r.limite = lt ? { cle: lt.getAttribute('data-av-limite-texte'), texte: txt(lt) } : null; }
   const tuiles = [...document.querySelectorAll('[data-av] [data-av-tuile]')].map((r) => ({ cle: r.getAttribute('data-av-tuile'), cat: r.getAttribute('data-av-cat'), texte: txt(r).slice(0, 200) }));
   const points = [...document.querySelectorAll('[data-av] [data-av-point]')].map((p) => ({ nom: p.getAttribute('data-av-point-nom'), texte: txt(p).slice(0, 300) }));
   return { retirer: av && av.getAttribute('data-av-retirer'), aVerifier: av && av.getAttribute('data-av-a-verifier'), rangees, tuiles, points, page: txt(document.querySelector('[data-av]')).slice(0, 1500) };
@@ -177,6 +207,25 @@ const lire = (pg) => pg.evaluate(([n, tx]) => {
         // R11 UNE rangée, UN titre, au téléphone comme à l'ordinateur : « Modèle · taille » (jamais « – · 42 », jamais la taille deux fois).
         const titres = JULIEN.map((c) => (m.rangees.find((x) => x.tx === c.tx) || {}).titre || '');
         J.dit(vue, 'R11 le titre d’une rangée est le même partout : « Baskets banc blanches · 42 », « Mocassins banc bruns · 41 »', titres[0] === 'Baskets banc blanches · 42' && titres[1] === 'Mocassins banc bruns · 41', JSON.stringify(titres));
+        // G FANTÔMES : un lieu sans n°, sans code, sans QR n'est JAMAIS une carte de retrait (ni à retirer, ni à vérifier, ni en double).
+        for (const [tx, mot] of [['9811021', /Spezial banc/], ['9811022', /Sabots banc/]]) {
+          const du = m.rangees.filter((x) => x.tx === tx || mot.test(x.texte));
+          J.dit(vue, `G ${tx} : un lieu sans colis (ni n°, ni code, ni QR) n'est pas une carte de retrait`, du.length === 0, JSON.stringify(du));
+        }
+        // D LA DATE LIMITE : J (date LUE dans l'e-mail) ⇒ l'anneau teinté + « Disponible jusqu'au … » ; K (aucune date lue) ⇒ ni anneau
+        // ni date, « Date limite pas sue ».
+        { const j = m.rangees.find((x) => x.tx === '9811007'); const k = m.rangees.find((x) => x.tx === '9811008');
+          J.dit(vue, 'D1 date lue : anneau teinté (vert→rouge) et « Disponible jusqu’au … »', !!j && !!j.anneau && j.anneau.source === 'lue' && j.anneau.teinte != null && Number(j.anneau.teinte) > 0 && !!j.limite && j.limite.cle === 'lue' && /Disponible jusqu/i.test(j.limite.texte), JSON.stringify(j && { a: j.anneau, l: j.limite }));
+          J.dit(vue, 'D2 aucune date lue : ni anneau ni date inventée, « Date limite pas sue »', !!k && !k.anneau && !!k.limite && k.limite.cle === 'pas-sue' && /Date limite pas sue/i.test(k.limite.texte), JSON.stringify(k && { a: k.anneau, l: k.limite, t: k.texte }));
+        }
+        // T COCHÉ « RETIRÉ », RETOURNÉ PAR LE TRANSPORTEUR : plus « retiré » — l'achat est « Renvoyé à l'expéditeur · {date} ».
+        { const g = m.rangees.filter((x) => x.tx === '9811031' || /Mules banc/.test(x.texte));
+          J.dit(vue, 'T1 retourné : aucune carte « à retirer » ni « retiré »', g.length === 0, JSON.stringify(g));
+          await pg.locator('[data-av-pastille="retours"]').first().click().catch(() => {}); await pg.waitForTimeout(700);
+          const t = await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-av] [data-av-tuile]')].find((x) => x.getAttribute('data-av-tuile') === '9811031'); return r ? (r.innerText || '').replace(/\s+/g, ' ').trim() : null; });
+          J.dit(vue, 'T2 l’achat dit « Renvoyé à l’expéditeur » avec la date du transporteur', !!t && /Renvoyé à l’expéditeur · \d/.test(t), t);
+          await pg.locator('[data-av-pastille="retirer"]').first().click().catch(() => {}); await pg.waitForTimeout(500);
+        }
         // ── Le cas de Julien (deux fois) : un n°, un réacheminement, trois e-mails ⇒ UNE carte, à l'agence, son QR, aucun code.
         const casJ = [];
         for (const c of JULIEN) {
@@ -214,6 +263,36 @@ const lire = (pg) => pg.evaluate(([n, tx]) => {
           J.dit(vue, 'R5 le QR de l’e-mail Chronopost est montré (le sien, exactement)', f.qr && String(f.src || '').includes(PNG), f.t.slice(0, 120));
           if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `achats-retrait-reachemine-${vue}-comptoir.png`) });
           await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
+        }
+        // EN ROUTE : chaque achat en route dit SON transporteur (logo) et OÙ il arrive (point + type, ou domicile) ; sans détail lu, « — »
+        // et la raison (jamais un blanc).
+        await pg.locator('[data-av-pastille="route"]').first().click().catch(() => {}); await pg.waitForTimeout(700);
+        const er = await pg.evaluate((txs) => txs.map((tx) => { const r = [...document.querySelectorAll('[data-av] [data-av-tuile]')].find((x) => x.getAttribute('data-av-tuile') === tx);
+          if (!r) return { tx, vu: false };
+          const t = r.querySelector('[data-av-transport]'); const p = r.querySelector('[data-av-relais]');
+          return { tx, vu: true, tr: t ? t.getAttribute('data-av-transport') || '' : '', logo: !!(t && t.querySelector('[data-transporteur-logo]')), point: p ? (p.innerText || '').replace(/\s+/g, ' ').trim() : '',
+            sorte: (r.querySelector('[data-av-dest-sorte]') || { getAttribute: () => '' }).getAttribute('data-av-dest-sorte') || '', texte: (r.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 200) }; }), EN_ROUTE.map((c) => c.tx));
+        console.log('EN ROUTE', JSON.stringify(er));
+        for (const c of EN_ROUTE) {
+          const x = er.find((y) => y.tx === c.tx) || {};
+          const ok = x.vu && (c.attendu.tr ? c.attendu.tr.test(x.tr) && x.logo : true) && (c.attendu.point ? c.attendu.point.test(x.point) : true) && x.sorte === c.attendu.sorte
+            && (c.sansDetail ? /—/.test(x.texte) && /détail pas encore lu/i.test(x.texte) : true);
+          J.dit(vue, `E ${c.titre} : transporteur (logo), point d'arrivée et son type « ${c.attendu.sorte} »`, ok, JSON.stringify(x));
+        }
+        if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `achats-retrait-reachemine-${vue}-en-route.png`), fullPage: true });
+        // À L'ORDINATEUR, LA « LISTE » (la capture de Julien : colonne « Point relais » vide) : les mêmes achats, la même règle.
+        if (/^ordi/.test(vue)) {
+          await pg.evaluate(() => { try { localStorage.setItem('vrm_achats_rangees', 'liste'); window.dispatchEvent(new Event('vrm:achats-rangees')); } catch (_) {} }); await pg.waitForTimeout(800);
+          const et = await pg.evaluate((txs) => txs.map((tx) => { const r = [...document.querySelectorAll('[data-av] [data-av-tt-rangee]')].find((x) => x.getAttribute('data-av-tuile') === tx);
+            if (!r) return { tx, vu: false }; const c = r.querySelector('.av3-tt-point'); const t = r.querySelector('.av3-tt-transp');
+            return { tx, vu: true, tr: t ? t.getAttribute('data-av-transport') || '' : '', point: c ? (c.innerText || '').replace(/\s+/g, ' ').trim() : '', sorte: c ? c.getAttribute('data-av-dest-sorte') || '' : '' }; }), EN_ROUTE.map((c) => c.tx));
+          console.log('LISTE', JSON.stringify(et));
+          for (const c of EN_ROUTE) { const x = et.find((y) => y.tx === c.tx) || {};
+            const ok = x.vu && (c.attendu.tr ? c.attendu.tr.test(x.tr) : true) && (c.attendu.point ? c.attendu.point.test(x.point) : true) && x.sorte === c.attendu.sorte && (c.sansDetail ? /—/.test(x.point) && /détail pas encore lu/i.test(x.point) : true)
+              && (c.attendu.sorte === 'domicile' ? /domicile/i.test(x.point) : true);
+            J.dit(vue, `EL ${c.titre} (Liste) : colonne « Point relais » remplie (point + type, domicile, ou « — » et la raison)`, ok, JSON.stringify(x)); }
+          if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `achats-retrait-reachemine-${vue}-liste.png`), fullPage: false });
+          await pg.evaluate(() => { try { localStorage.removeItem('vrm_achats_rangees'); window.dispatchEvent(new Event('vrm:achats-rangees')); } catch (_) {} }); await pg.waitForTimeout(500);
         }
         // Terminés : la ligne du lot.
         await pg.locator('[data-av-pastille="termines"], [data-av-pastille="finalises"]').first().click().catch(() => {}); await pg.waitForTimeout(700);

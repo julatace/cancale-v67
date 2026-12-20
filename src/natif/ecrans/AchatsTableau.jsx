@@ -154,7 +154,22 @@ function CelluleTransporteur({ l }) {
   );
 }
 // Le point (picto de lieu + nom ; l'adresse entière en infobulle). Sous l'intertitre de SON point, la ligne ne le redit pas.
+// (20 déc. soir, Julien, capture de la Liste : « c'est marqué en route … mais il y a pas le transporteur ni l'endroit où il va
+// arriver ») Un achat PAYÉ ou EN ROUTE sans point d'arrivée (`l.point`, posé seulement par l'e-mail ou la conversation d'ARRIVÉE)
+// montre OÙ il va : la destination de SA commande (`l.destination`, src/destinationAchat.js, par identité) — le point et sa sorte
+// lue, ou « À domicile » ; rien de lu ⇒ « — » et la raison. Jamais une case vide muette, jamais un point deviné.
+const enChemin = (l) => !l.point && (l.statut === 'paye' || l.statut === 'route') && ('destination' in l);
+function CelluleDestination({ l }) {
+  const d = l.destination;
+  if (d && d.connu && d.sorte === 'domicile') return <span className="ak-point" data-achat-dest="domicile"><span className="ak-epingle" aria-hidden="true"/><span className="ak-point-nom">{tr('av.dest.domicile')}</span></span>;
+  if (d && d.connu && d.nom) {
+    const sorte = d.sorteDite ? (d.sorte === 'consigne' ? tr('av.dest.consigne') : tr('av.dest.relais')) : '';
+    return <span className="ak-point" data-achat-dest={d.sorteDite ? d.sorte : 'pas-su'} title={d.adresse || undefined}><span className="ak-epingle" aria-hidden="true"/><span className="ak-point-nom">{d.nom}</span>{sorte ? <span className="ac-point-sorte"> · {sorte}</span> : null}</span>;
+  }
+  return <span className="ak-point is-pas-dit" data-achat-dest="pas-lu" title={tr('av.dest.pasLu')}><span className="ak-point-nom">{'— · ' + tr('av.dest.pasLu')}</span></span>;
+}
 function CellulePoint({ l }) {
+  if (enChemin(l)) return <CelluleDestination l={l}/>;
   if (!l.point) return null;
   if (l.groupe && l.groupe.sorte === 'point' && l.groupe.point) return null;
   const adr = [l.point.adresse, l.point.pointId ? tr('ac.pointId', { id: l.point.pointId }) : '', l.point.horaires || ''].filter(Boolean).join(' · ');
@@ -211,7 +226,7 @@ function CarteTel({ l, x, onCode, onSuivi, Icon }) {
           data-achat-transporteur-raison={l.transporteur.raison || undefined} title={l.transporteur.raison ? tr('asc.raison.' + l.transporteur.raison) : undefined}>{l.transporteur.logo}<span>{l.transporteur.nom}</span></span> : null}
         {l.t != null ? <span className="ak-ct-date">{quandRelatif(l.t) || jourCourtMs(l.t)}</span> : null}
       </span>
-      {l.statut === 'retirer' || l.suivi || (l.point && !(l.groupe && l.groupe.sorte === 'point' && l.groupe.point)) ? (
+      {l.statut === 'retirer' || l.suivi || enChemin(l) || (l.point && !(l.groupe && l.groupe.sorte === 'point' && l.groupe.point)) ? (
         <span className="ak-ct-bas">
           {l.statut === 'retirer' ? <CelluleCode l={l} onCode={onCode} Icon={Icon} enClair/> : null}
           {l.suivi ? <NumeroSuivi suivi={l.suivi}/> : null}
@@ -241,7 +256,7 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
       prixArticle: l.prix || '', compteArticle: l.compte || '',
       sous: [mentionRecu(l.recuEtat) || '', l.vendeur ? '@' + l.vendeur : '', lotDe ? lotDe(l) : '', suiviLotDe ? suiviLotDe(l) : '', l.importe ? tr('aic.pastille') : '', l.via === 'kops' ? tr('kops.pastille') : l.via === 'vtools' ? tr('vtools.pastille') : ''].filter(Boolean).join(' · '),   // (15 déc., mentor) « Pas de reçu » juste après le prix : un long nom de compte ne la coupe jamais
       delai: statut === 'retirer' ? delaiRetrait({ limite: l.limite || '', arriveeMs: l.arriveeMs || null, transporteur: (l.transporteur && l.transporteur.cle) || '' }, maintenant) : null,
-      texte: [l.titre, l.num ? 'n' + l.num + ' n°' + l.num : '', l.compte, l.transporteur && l.transporteur.nom, l.suivi && l.suivi.n, l.code, l.point && l.point.nom, l.point && l.point.adresse, l.champs && l.champs.vendeur, l.cle].filter(Boolean).join(' '),
+      texte: [l.titre, l.num ? 'n' + l.num + ' n°' + l.num : '', l.compte, l.transporteur && l.transporteur.nom, l.suivi && l.suivi.n, l.code, l.point && l.point.nom, l.point && l.point.adresse, l.destination && l.destination.connu ? [l.destination.nom, l.destination.adresse].join(' ') : '', l.champs && l.champs.vendeur, l.cle].filter(Boolean).join(' '),
       prixGrille: l.prix, attrs: { 'data-achat-tx': l.cle, 'data-achat-statut': statut, 'data-achat-onglet': l.onglet || 'averifier', 'data-achat-importe': l.importe ? '1' : undefined, 'data-achat-via': l.via || undefined, 'data-mentor-mention': mentionRecu(l.recuEtat) ? l.recuEtat : undefined } };
   }) : lignes), [lignes, lotDe, suiviLotDe, maintenant]);
   const comptes = React.useMemo(() => compterOnglets(Array.isArray(rangees) ? rangees : []), [rangees]);
@@ -255,7 +270,7 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
     { cle: 'taille', libelle: tr('ac.filtre.taille'), defaut: false, trierMenu: true, tri: (l) => valeurTriArticle(l, 'taille'), rendu: (l) => (l.champs && l.champs.taille) || null },
     { cle: 'transporteur', libelle: tr('tableau.col.transporteur'), replieVide: true, trierMenu: true, vide: (l) => !(l.transporteur && l.transporteur.nom) && !l.suivi, tri: (l) => (l.transporteur && !l.transporteur.raison && l.transporteur.nom) || null,
       rendu: (l) => <CelluleTransporteur l={l}/> },
-    { cle: 'retrait', libelle: tr('ac.col.point'), replieVide: true, trierMenu: true, vide: (l) => !l.point || !!(l.groupe && l.groupe.sorte === 'point' && l.groupe.point), tri: (l) => (l.point ? [l.point.nom, l.point.adresse].join(' ') : '') || null,
+    { cle: 'retrait', libelle: tr('ac.col.point'), replieVide: true, trierMenu: true, vide: (l) => !enChemin(l) && (!l.point || !!(l.groupe && l.groupe.sorte === 'point' && l.groupe.point)), tri: (l) => (l.point ? [l.point.nom, l.point.adresse].join(' ') : (l.destination && l.destination.connu ? [l.destination.nom || l.destination.sorte, l.destination.adresse].join(' ') : '')) || null,
       rendu: (l) => <CellulePoint l={l}/> },
     { cle: 'limite', libelle: tr('ac.col.limite'), defaut: false, trierMenu: true, num: true, tri: (l) => valeurTriArticle(l, 'limite'), rendu: (l) => (l.limite ? jourCourt(l.limite) : null) },
     { cle: 'statut', libelle: tr('tableau.col.statut'), tri: (l) => CATEGORIES_ACHAT.indexOf(l.statut) },

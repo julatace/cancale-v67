@@ -404,6 +404,11 @@ export default {
   "la.inv.lotSans": "Lote · {k} vinculado(s): elige el siguiente artículo",
   "tableau.pilule.tous": "Todos",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
   "av.arriveA": "Llega a {point}",   // (13 déc.) le point relais d'arrivée d'un achat (lecteur d'écran)
+  "av.dest.consigne": "taquilla",   // (20 déc. soir) la sorte du point d'arrivée d'un achat en route, lue sur le détail de SA commande
+  "av.dest.relais": "punto de recogida",
+  "av.dest.domicile": "A domicilio",
+  "av.dest.pasLu": "Detalle aún no leído: abre el pedido en Vinted una vez",   // un achat en route dont le détail n'a jamais été relu par l'extension
+  "av.dest.pasDit": "Vinted aún no indica el punto",
   // (18 déc., rangees-articles) le moment d'une ligne, comme Kops
   "tableau.quand.instant": "ahora mismo",
   "tableau.quand.min": "hace {n} min",

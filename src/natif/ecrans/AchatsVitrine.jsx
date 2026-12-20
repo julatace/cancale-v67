@@ -66,7 +66,8 @@ function etatLigne(l, cat) {
   if (s === 'annule') return tr('av.etat.annule');
   if (s === 'renvoyer') return tr('av.etat.renvoyer');
   // (4 déc., #1734) Un colis pas retiré, reparti chez l'expéditeur : SON état, jamais « à renvoyer ».
-  if (s === 'retourne') return tr('ac.section.retourne');
+  // (20 déc. soir, Julien) + la date du retour dite par le transporteur (« Retourné · 12 déc. »), seulement quand elle est lue.
+  if (s === 'retourne') return l.retourneAt ? tr('av.etat.retourneLe', { date: jourCourt(new Date(l.retourneAt).toISOString().slice(0, 10)) }) : tr('ac.section.retourne');
   return tr('av.etat.paye');
 }
 

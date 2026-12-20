@@ -404,6 +404,11 @@ export default {
   "la.inv.lotSans": "Paket · {k} verknüpft: wähle den nächsten Artikel",
   "tableau.pilule.tous": "Alle",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
   "av.arriveA": "Kommt an: {point}",   // (13 déc.) le point relais d'arrivée d'un achat (lecteur d'écran)
+  "av.dest.consigne": "Packstation",   // (20 déc. soir) la sorte du point d'arrivée d'un achat en route, lue sur le détail de SA commande
+  "av.dest.relais": "Paketshop",
+  "av.dest.domicile": "Hauszustellung",
+  "av.dest.pasLu": "Details noch nicht gelesen: öffne die Bestellung einmal auf Vinted",   // un achat en route dont le détail n'a jamais été relu par l'extension
+  "av.dest.pasDit": "Vinted nennt den Abholort noch nicht",
   // (18 déc., rangees-articles) le moment d'une ligne, comme Kops
   "tableau.quand.instant": "gerade eben",
   "tableau.quand.min": "vor {n} Min.",

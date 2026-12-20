@@ -24,6 +24,8 @@ export default {
   "av3.toutVaBien": "„Alles in Ordnung?“ öffnen",
   "av3.chercher": "Kauf, Nr., Code",
   "av3.jusquau": "Bis {date}",
+  "av3.dispoJusquau": "Abholbar bis {date}",   // (20 déc. soir) un colis à retirer : SA date limite LUE (e-mail / transporteur), jamais estimée
+  "av3.limitePasSue": "Frist nicht bekannt",   // aucune date limite lue : ni anneau ni date inventée
   "av3.vueListe": "Als Liste anzeigen",
   "av3.etapes": "Käufe nach Schritt",
   "av3.rienRetirer": "Nichts abzuholen.",

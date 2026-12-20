@@ -24,6 +24,8 @@ export default {
   "av3.toutVaBien": "Apri «Tutto bene?»",
   "av3.chercher": "Acquisto, N°, codice",
   "av3.jusquau": "Fino al {date}",
+  "av3.dispoJusquau": "Disponibile fino al {date}",   // (20 déc. soir) un colis à retirer : SA date limite LUE (e-mail / transporteur), jamais estimée
+  "av3.limitePasSue": "Scadenza non nota",   // aucune date limite lue : ni anneau ni date inventée
   "av3.vueListe": "Mostra come elenco",
   "av3.etapes": "Acquisti per fase",
   "av3.rienRetirer": "Niente da ritirare.",
