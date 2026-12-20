@@ -141,7 +141,7 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   // (20 déc., Julien : « ça ne met pas le bon endroit ») RÉACHEMINÉ : la carte est au point le plus frais et DIT l'ancien, en peu de
   // mots (le NOM du point, jamais la rue) ; un code de l'ancien point n'est pas montré — « code du nouveau point pas reçu ».
   const reach = c.x && c.x.reachemine && c.x.reachemine.de ? c.x.reachemine : null;
-  const ligneReach = reach || (c.x && c.x.codeAncienPoint) ? <span data-av-reachemine={reach ? '1' : undefined} data-av-code-ancien={c.x && c.x.codeAncienPoint ? '1' : undefined}>
+  const ligneReach = reach || (c.x && c.x.codeAncienPoint) ? <span className="av3-reach" data-av-reachemine={reach ? '1' : undefined} data-av-code-ancien={c.x && c.x.codeAncienPoint ? '1' : undefined}>
     {[reach ? tr('av3.reach', { de: reach.de }) : '', c.x && c.x.codeAncienPoint ? tr('av3.codeAncien') : ''].filter(Boolean).join(' · ')}</span> : null;
   const sousN = pasLu ? <>{sous}{sous ? ' · ' : ''}<span data-av-pas-lu-texte="">{tr('retraits.c.pasLuCourt')}</span></> : sous;
   // « Retiré » : à l'ordinateur au bout de la rangée (le geste du comptoir, annulable) ; au téléphone, le ROND coché de la maquette

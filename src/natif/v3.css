@@ -298,6 +298,8 @@
 /* La plaque du N° dans une ligne (v3 `.n`) */
 :root body .n-v3-n { font: 700 11.5px/14px ui-monospace, "SF Mono", Menlo, monospace !important; color: var(--n-v3-sur-plaque) !important; background: var(--n-v3-plaque) !important; border-radius: 5px !important; padding: 2px 5px !important; letter-spacing: .3px !important; }
 :root body .n-v3-ligne-sous > .n-v3-n { flex: none !important; }
+/* (20 déc.) « Réacheminé · était à … » sous la rangée d’un colis : la ligne grise des rangées ; le nom de l’ancien point se lit en entier (il passe à la ligne). */
+:root:root body .n-v3-ligne .av3-reach { display: block !important; margin-top: 2px !important; font: 400 12.5px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: normal !important; }
 /* (8 déc.) Une plaque de 3 chiffres au moins : les textes qui la suivent s’alignent d’une rangée à l’autre, et un N° relu au chargement (« 3 » puis « 10 ») ne pousse plus rien. */
 :root body .n-v3-n { display: inline-block !important; box-sizing: border-box !important; min-width: calc(3ch + 10px) !important; text-align: left !important; }
 :root body .n-v3-a-poser { flex: none !important; font-weight: 600 !important; color: var(--n-v3-encre) !important; }
@@ -320,11 +322,11 @@
 :root body button.n-v3-tuile { cursor: pointer !important; }
 :root body .n-v3-tuile.is-actif { box-shadow: none !important; }
 :root body .n-v3-tuile-corps { display: block !important; min-width: 0 !important; }
-:root body .n-v3-tuile-libelle { display: flex !important; align-items: center !important; gap: 4px !important; font: 500 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root body .n-v3-tuile-libelle { display: flex !important; align-items: center !important; gap: 4px !important; font: 500 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: normal !important; }
 :root body .n-v3-tuile-ic { display: inline-flex !important; }
 :root body .n-v3-tuile-ic svg { width: 15px !important; height: 15px !important; }
 :root body .n-v3-tuile-valeur { display: block !important; margin: 6px 0 2px !important; font: 700 24px/29px var(--n-police) !important; letter-spacing: -.5px !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-:root body .n-v3-tuile-sous { display: block !important; font: 500 12px/15px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root body .n-v3-tuile-sous { display: block !important; font: 500 12px/15px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: normal !important; }
 /* La tuile au rond (Argent · À venir) : le rond de 44 à gauche, le chiffre en 20. */
 :root body .n-v3-tuile-rond { display: flex !important; gap: 12px !important; align-items: center !important; }
 :root body .n-v3-tuile-rond .n-v3-tuile-corps { flex: 1 !important; }
