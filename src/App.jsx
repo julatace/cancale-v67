@@ -4379,7 +4379,7 @@ async function lireComptesTiers() {
   const vus = new Set(), out = [];
   for (const e of [...(c || []), ...(dImport || [])]) { const k = e.id ? 'id:' + e.id : 'p:' + String(e.pseudo).toLowerCase(); if (!vus.has(k)) { vus.add(k); out.push(e); } }
   // (11 déc.) « Kops · achats » : seulement des lignes LUES (une lecture ratée de l'outil ne pose rien).
-  if (c != null) annoncerComptes('tiers', out);   // (19 déc., compte-ajoute) Kops, V-Tools (demain Souk) : l'animation « Compte ajouté »
+  if (c != null) { try { annoncerComptes('tiers', out); } catch (_) {} }   // (19 déc., compte-ajoute) Kops, V-Tools (demain Souk) : l'animation « Compte ajouté »
   if (c != null) poserComptesTiers(out, [...(lt || []), ...(a ? [{ id: '_achats_tiers_t3', achats: Object.fromEntries(Object.entries(a).filter(([, r]) => r && r.via === 'kops')) }] : [])]);
   return out;
 }
@@ -7594,7 +7594,7 @@ const fetchVintedAccounts = async () => {
     // (11 déc., ext. 5.619 `kopsbilan`) Les comptes reliés DIRECTEMENT (liste LUE) et ceux de l'outil : un compte vu par Kops
     // seulement porte « Kops · achats » dans les sélecteurs (src/comptesKopsSeul.js ; pas su ⇒ aucune étiquette).
     poserComptesDirects(list);
-    annoncerComptes('vinted', list);   // (19 déc., compte-ajoute) l'animation « Compte ajouté » (src/compteAjoute/)
+    try { annoncerComptes('vinted', list); } catch (_) {}   // (19 déc., compte-ajoute) l'animation « Compte ajouté » (src/compteAjoute/)
     lireComptesTiers().catch(() => null);
     garderComptesCopie(owner, list);
     return list;
@@ -27423,7 +27423,7 @@ function useComptesAutresSites(actif = true) {
       }
       setLu({ leboncoin, vestiaire, ebay });
       // (19 déc., compte-ajoute) l'animation « Compte ajouté » : chaque liste LUE (identifiée seulement ; « pas su » n'est pas annoncé).
-      for (const [site, l] of [['leboncoin', leboncoin], ['vestiaire', vestiaire], ['ebay', ebay]]) if (Array.isArray(l)) annoncerComptes(site, l.filter((x) => x && !x.nonIdentifie && !x.ecarte));
+      for (const [site, l] of [['leboncoin', leboncoin], ['vestiaire', vestiaire], ['ebay', ebay]]) if (Array.isArray(l)) { try { annoncerComptes(site, l.filter((x) => x && !x.nonIdentifie && !x.ecarte)); } catch (_) {} }
     })();
     return () => { mort = true; };
   }, [tour, actif]);
