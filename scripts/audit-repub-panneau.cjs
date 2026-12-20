@@ -52,6 +52,12 @@ const imp = async (f) => { try { return await import('file://' + path.join(RACIN
   if (titreAtelier) {
     const cas = [['Nike Shox TL Hyper Royal Blue 42', { mode: 'prefixe', valeur: 'NEUF ' }], ['Nike Shox TL', { mode: 'suffixe', valeur: ' · état neuf' }], ['Nike Shox TL TL', { mode: 'remplacer', chercher: 'TL', valeur: 'Tl' }], ['Air  Max', { mode: 'remplacer', chercher: 'Max', valeur: '' }]];
     dit(cas.every(([b, op]) => R.titreApres(b, op) === titreAtelier(b, op)), 'R7 · le titre montré dans l’app = celui que l’extension écrira (`titreAtelier`)', cas.map(([b, op]) => [R.titreApres(b, op), titreAtelier(b, op)]));
+    // R8 (20 déc., vu au banc republier-reglages : « Comme neuvesNike ») ce qu'il TAPE dans l'app, sans espace, arrive SÉPARÉ :
+    // les options bâties par l'app (optionsDe), passées à la VRAIE règle de l'extension.
+    const ecrit = (base, mode, valeur) => { const o = R.optionsDe({ titre: { mode, valeur } }, 'vite'); return o && o.titre ? titreAtelier(base, o.titre) : null; };
+    const r8 = [ecrit('Nike Air Max 90', 'prefixe', 'Comme neuves'), ecrit('Nike Air Max 90', 'suffixe', 'TBE'), ecrit('Nike Air Max 90', 'prefixe', 'NEUF '), ecrit('Nike', 'prefixe', 'x'.repeat(80))];
+    dit(r8[0] === 'Comme neuves Nike Air Max 90' && r8[1] === 'Nike Air Max 90 TBE' && r8[2] === 'NEUF Nike Air Max 90' && R.optionsDe({ titre: { mode: 'prefixe', valeur: 'x'.repeat(80) } }).titre.valeur.length <= 80 && r8[3] === 'x'.repeat(79) + ' Nike',
+      'R8 · « au début » / « à la fin » : le texte tapé arrive séparé du titre par une espace (jamais « Comme neuvesNike »), 80 au plus', r8);
   }
 
   // ── C · LA COMMANDE ──────────────────────────────────────────────────────

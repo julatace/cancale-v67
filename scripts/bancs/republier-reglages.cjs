@@ -226,6 +226,9 @@ const saisir = async (pg, sel, v) => { const l = pg.locator(`input${sel}, ${sel}
           await pg.screenshot({ path: cap('1-confirmer') });
           // une photo retirée (la 3e) dans l'éditeur, validée
           await clic(pg, '[data-rt-tuile]:nth-child(3) .vrm-rt-tuile-b');
+          // l'éditeur ouvert, l'outil « Ordre » (réordonner, retirer)
+          await attendre(pg, () => (document.querySelector('[data-rt] [data-rt-mode="ordre"]') ? 1 : null), 8000);
+          await clic(pg, '[data-rt] [data-rt-mode="ordre"]');
           const ed = await attendre(pg, () => (document.querySelector('[data-rt] [data-rt-retirer="retirer"]') ? 1 : null), 8000);
           if (ed) { await clic(pg, '[data-rt] [data-rt-retirer="retirer"]'); await pg.waitForTimeout(300); await pg.screenshot({ path: cap('2-retirer') }); await clic(pg, '[data-rt-ok]'); }
           const ret = await attendre(pg, () => (!document.querySelector('[data-rt]') && document.querySelector('[data-rt-tuile-retiree="1"]') ? document.querySelectorAll('[data-rt-tuile-retiree="1"]').length : null), 6000);
@@ -249,7 +252,9 @@ const saisir = async (pg, sel, v) => { const l = pg.locator(`input${sel}, ${sel}
           const a = p[0] && p[0].args || {};
           const o = a.options || {};
           const pl = a.photos || null;
-          const plOk = !!pl && JSON.stringify(pl).length > 2 && /retir|garde|ordre/i.test(JSON.stringify(pl));
+          // SON plan (src/republier/photosRepub.js `planDe`) : les 6 vues, 5 gardées — la 3e absente, l'ordre des autres intact
+          const plOk = !!pl && Array.isArray(pl.vues) && pl.vues.length === 6 && Array.isArray(pl.photos) && pl.photos.length === 5
+            && !pl.photos.some((x) => x && x.k === pl.vues[2]) && pl.photos.map((x) => x && x.k).join() === [0, 1, 3, 4, 5].map((i) => pl.vues[i]).join();
           dit(p.length === 1 && etat.posts.length === 1 && String(a.id) === '9210' && String(p[0].compte) === '111' && !a.mode && p[0].confirme === true
             && o.titre && o.titre.mode === 'prefixe' && o.titre.valeur === 'Comme neuves' && !o.titre.chercher && o.prix && o.prix.pct === -10 && o.delai === 30 && Object.keys(o).sort().join() === 'delai,prix,titre' && plOk,
             `G3 ${T} SON « oui » : UNE commande pour CET article, sans mode, SON plan (photo retirée) ET ses options exactes`, { n: p.length, args: a });

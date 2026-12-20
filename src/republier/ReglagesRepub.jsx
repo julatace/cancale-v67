@@ -9,7 +9,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Segmente, Champ } from '../natif/index.js';
-import { reglagesPropres, titreApres, changes, DELAIS_MIN, PCTS, MODES_TITRE } from './reglagesRepub.js';
+import { reglagesPropres, titreApres, texteTitre, changes, DELAIS_MIN, PCTS, MODES_TITRE } from './reglagesRepub.js';
 import './retouche.css';
 
 const pctTexte = (p) => (p === 0 ? tr('rr.prix.inchange') : `${p > 0 ? '+' : '−'}${Math.abs(p)} %`);
@@ -21,7 +21,7 @@ export function ReglagesRepub({ valeur, onChange, mode = '', ok = true, titreExe
   const poser = (x) => { if (ok && onChange) onChange(reglagesPropres({ ...r, ...x })); };
   const t = r.titre;
   const ch = changes(r, mode);
-  const apercu = titreExemple && ch.titre ? titreApres(titreExemple, t.mode === 'remplacer' ? t : { mode: t.mode, valeur: t.valeur }) : '';
+  const apercu = titreExemple && ch.titre ? titreApres(titreExemple, t.mode === 'remplacer' ? t : { mode: t.mode, valeur: texteTitre(t) }) : '';
   const resume = [ch.titre ? tr('rr.resume.titre') : '', ch.pct ? tr('rr.resume.prix', { p: pctTexte(ch.pct) }) : '', ch.delai ? tr('rr.resume.delai', { n: ch.delai }) : ''].filter(Boolean);
   return (
     <section className="vrm-rr" data-rr="" data-rr-ok={ok ? '1' : '0'} data-rr-change={resume.length ? '1' : '0'} aria-label={tr('rr.section')}>

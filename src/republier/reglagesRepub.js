@@ -31,10 +31,18 @@ export function reglagesPropres(r) {
 
 // Ce qui VOYAGE avec la commande de chaque article (null = rien n'a changé : tout part tel quel).
 // `mode` : '' (brouillon puis en ligne, SON délai) · 'vite' · 'horsligne' · 'brouillon' — le délai ne vaut que pour ''.
+// (20 déc., banc republier-reglages) « au début » / « à la fin » : le texte est SÉPARÉ du titre par une espace — la règle de
+// l'extension (`titreAtelier`) colle tel quel (au panneau, il tapait l'espace lui-même) et resserre les doubles espaces.
+// « Comme neuves » + « Nike Air Max » = « Comme neuves Nike Air Max », jamais « Comme neuvesNike ». 80 caractères au plus.
+export function texteTitre(t) {
+  const v = str(t && t.valeur);
+  if (!v.trim() || (t.mode !== 'prefixe' && t.mode !== 'suffixe')) return v;
+  return t.mode === 'prefixe' ? (/\s$/.test(v) ? v : v.slice(0, 79) + ' ') : (/^\s/.test(v) ? v : ' ' + v.slice(0, 79));
+}
 export function optionsDe(r, mode = '') {
   const p = reglagesPropres(r), o = {};
   const t = p.titre;
-  if (t.mode === 'remplacer' ? t.chercher.trim() : t.mode && t.valeur.trim()) o.titre = { mode: t.mode, valeur: t.valeur, ...(t.mode === 'remplacer' ? { chercher: t.chercher } : {}) };
+  if (t.mode === 'remplacer' ? t.chercher.trim() : t.mode && t.valeur.trim()) o.titre = { mode: t.mode, valeur: texteTitre(t), ...(t.mode === 'remplacer' ? { chercher: t.chercher } : {}) };
   if (p.pct !== 0) o.prix = { pct: p.pct };
   if (mode === '' && p.delai !== DELAI_DEFAUT_MIN) o.delai = p.delai;
   return Object.keys(o).length ? o : null;
