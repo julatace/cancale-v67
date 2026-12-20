@@ -30,7 +30,7 @@ import { MarqueSite } from './plateformes/MarqueSite.jsx';   // (15 déc., rendu
 import React, { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RUBRIQUES_BOITE, rubriqueEmail } from '../api/_lib/boite-email.js';
-import { expediteurLisible, dateEmail, poidsLisible, ceQueVrmAFait, titreSimple, titreEnClair, groupesParJour, siteExpediteur, ligneEmail, gesteAmbre, monogramme, empiler, carteHeros, gestesEmail, lireCorps, lieuLisible, codeSurLigne, adresseLisible, enClair, titreEnClairLangue } from './boiteEmails.js';
+import { expediteurLisible, dateEmail, poidsLisible, ceQueVrmAFait, titreSimple, titreEnClair, groupesParJour, siteExpediteur, ligneEmail, gesteAmbre, monogramme, empiler, groupesParFamille, FAMILLES_EMAIL, carteHeros, gestesEmail, lireCorps, lieuLisible, codeSurLigne, adresseLisible, enClair, titreEnClairLangue } from './boiteEmails.js';
 import { requeteJsonBornee } from './requeteJsonBornee.js';
 import { LogoTransporteur } from './PastilleTransporteur.jsx';
 import { cleTransporteur, nomDuTransporteur } from './transporteursVisuels.js';
@@ -91,6 +91,8 @@ const Ic = {
 // (3 déc., lot emails-premium) La SORTE de l'e-mail (sa rubrique, celle du classement : rien n'est redéduit) en petit
 // badge d'icône au coin de la marque, comme une pastille d'app : une vente, un achat, un colis, un retrait, une offre.
 const ICONE_TYPE = { ventes: 'tag', achats: 'bag', colis: 'box', codes: 'pin', offres: 'euro' };
+// (20 déc., emails-utiles) L'icône de chaque famille (« Tout » rangé par ce que VRM a compris).
+const ICONE_FAMILLE = { averifier: 'alert', codes: 'pin', arrives: 'check', bordereaux: 'printer', ventes: 'tag', achats: 'bag', colis: 'truck', offres: 'euro', gardes: 'archive' };
 function Avatar({ from, grande = false, type = '' }) {
   const marque = <AvatarMarque from={from} grande={grande}/>;
   if (!ICONE_TYPE[type]) return marque;
@@ -316,7 +318,10 @@ function Lecture({ id, entetes, delies, onFermer, onAller, onNum, plein, FermeAu
 // faits courts, le geste en ambre s'il est proche). À droite, le code de retrait copiable ou la photo.
 // Au doigt : glisser à droite = lu / non lu, à gauche = Ranger (rien n'est jamais caché sans un mot).
 const SEUIL_GLISSE = 76;
-const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu, maintenant, attrsSerie = null, caseSerie = null, range = false, onRanger = null }) {
+const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu, maintenant, attrsSerie = null, caseSerie = null, range = false, onRanger = null, onAction = null }) {
+  // (20 déc., emails-utiles) Ce que l'e-mail CONCERNE, à droite de sa ligne : le geste qu'il permet vers l'article, la vente, l'achat
+  // ou le colis relié PAR IDENTITÉ (`gestesEmail`, §5 : rien de retrouvé par titre). Le toucher sur la ligne ouvre l'e-mail brut.
+  const action = onAction ? (gestesEmail(e, delies).find((x) => x.principal) || null) : null;
   const r = rubriqueEmail(e);
   const t = titreSimple(e, delies);
   const l = ligneEmail(e, delies, maintenant);
@@ -397,6 +402,11 @@ const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu
       {!code && photo ? <PhotoPaire className="n-mail-vignette" src={photo} data={{ 'data-boite-vignette': '' }}/> : null}
     </button>
     {code ? <PuceCode code={code}/> : null}
+    {!code && action ? <button type="button" className="n-mail-action" data-mail-ligne-action={action.k} data-mail-ident={action.ident || ''}
+      title={action.ident ? tr('mail.relie', { ident: enClair(action.ident) }) : undefined}
+      onClick={(ev) => { ev.stopPropagation(); onAction(action); }}>
+      <span className="n-mail-action-mot">{enClair(action.mot)}</span><span className="n-mail-action-chevron" aria-hidden="true">›</span>
+    </button> : null}
   </li>;
 });
 
@@ -595,8 +605,11 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
   const groupes = useMemo(() => {
     if (!(pages && Array.isArray(pages.emails))) return [];
     const l = motLocal ? pages.emails.filter((e) => [e.subject, e.from, e.compte && e.compte.nom, JSON.stringify(e.resume || {})].join(' ').toLowerCase().includes(motLocal)) : pages.emails;
+    // (20 déc., emails-utiles) La vue « Tout » (aucun filtre, aucune recherche) se range par ce que VRM a compris ; un filtre
+    // ou une recherche garde l'ordre par jour (une seule nature : le jour est ce qui sert).
+    if (!rubrique && !aVerif && !nonLus && !cherche && !motLocal) return groupesParFamille(l, delies).map((g) => ({ ...g, mot: tr('mail.famille.' + g.famille), items: empiler(g.emails, delies, maintenant) }));
     return groupesParJour(l).map((g) => ({ ...g, items: empiler(g.emails, delies, maintenant) }));
-  }, [pages, delies, maintenant, motLocal]);
+  }, [pages, delies, maintenant, motLocal, rubrique, aVerif, nonLus, cherche]);
   // Rangés à part (mêmes e-mails, même ordre), repliés en bas de LEUR vue.
   const { groupesV, rangesV } = useMemo(() => {
     const tous = [];
@@ -672,9 +685,11 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
     if (ok.length) poserLu(ok, valeur, ok.map((e) => ({ k: valeur ? 'lu' : 'nonlu', id: e.id, at: e.at })));
     return resumeSerie({ faits: ok, pasFaits }, valeur ? { un: 'marqué lu', plusieurs: 'marqués lus' } : { un: 'marqué non lu', plusieurs: 'marqués non lus' });
   } }));
+  // Le geste d'une ligne : le N° ouvre sa fiche, le reste son écran (la même règle que la lecture, `aller`).
+  const actionLigne = useCallback((g) => (g.k === 'num' ? onNum && onNum(g.num) : onAller && onAller(g.url)), [onNum, onAller]);
   const rendreEmail = (e) => <Ligne key={e.id} e={e} delies={delies} ouvert={ouvert === e.id} lu={luDe(e)} photo={photoLigne(e)} onOuvrir={ouvrir} onLu={onLu} maintenant={maintenant}
     attrsSerie={serie.ligne(String(e.id))} caseSerie={serie.actif ? <CaseSerie serie={serie} cle={String(e.id)} etiquette={e.subject || tr('emails.eMailSans')}/> : null}
-    range={estRange(ranges, e.id)} onRanger={onRanger}/>;
+    range={estRange(ranges, e.id)} onRanger={onRanger} onAction={actionLigne}/>;
   const N = nombres.current || {};
   const segActif = nonLus ? '' : segmentDesFiltres({ rubrique, aVerif });
   const MOT_SEG = { atraiter: tr('v2.mail.atraiter'), colis: tr('v2.mail.colis'), ventes: tr('v2.mail.ventes'), achats: tr('v2.mail.achats'), tout: tr('v2.mail.tout') };
@@ -786,8 +801,13 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
               : <Vide icone={<Glyphe nom="mail" taille={40}/>} phrase={tr('emails.boiteVrmVide')} detail={tr('mail.vide.relierDetail')} action={<Bouton variante="plein" onClick={onRelier} attrs={{ 'data-boite-etat-geste': 'relier' }}>{tr('v2.mail.relier')}</Bouton>}/>}
           </div> : null}
           {groupes.length > 0 ? <div key={segActif || rubrique || (nonLus ? 'nonlus' : 'tout')} className="n-mail-liste" data-boite-liste="" data-n-fondu="">
-            {groupesV.map((g) => (g.items.length ? <section key={g.cle} className="n-mail-jour" data-boite-jour={g.mot} aria-label={enClair(g.mot)}>
-              <h2 className="n-mail-jour-titre">{enClair(g.mot)}</h2>
+            {groupesV.map((g) => (g.items.length ? <section key={g.cle} className={'n-mail-jour' + (g.famille ? ' n-mail-famille' : '')} data-boite-jour={g.famille ? undefined : g.mot} data-mail-famille={g.famille || undefined}
+              data-mail-famille-n={g.famille ? String(g.emails.length) : undefined} aria-label={enClair(g.mot)}>
+              {g.famille ? <h2 className="n-mail-jour-titre n-mail-famille-titre" data-ambre={g.famille === 'averifier' ? '1' : undefined}>
+                <span className="n-mail-famille-ic" aria-hidden="true"><Glyphe nom={ICONE_FAMILLE[g.famille] || 'mail'} taille={15}/></span>
+                <span>{g.mot}</span><span className="n-mail-famille-n">{nombre(g.emails.length)}</span>
+                {g.famille === 'gardes' ? <span className="n-mail-famille-sous">{tr('mail.famille.gardesSous')}</span> : null}
+              </h2> : <h2 className="n-mail-jour-titre">{enClair(g.mot)}</h2>}
               <ul>
                 {g.items.map((it) => (it.k === 'pile'
                   ? <Pile key={it.cle} p={it} rendre={rendreEmail} lus={luDe} delies={delies} maintenant={maintenant} deplie={deplies.has(it.cle)} onDeplier={() => setDeplies((s) => { const n = new Set(s); if (n.has(it.cle)) n.delete(it.cle); else n.add(it.cle); return n; })}/>
