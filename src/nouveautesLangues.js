@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'robot-pourquoi': {
+    en: ['The robot says why it acts', 'Offer, price cut, hidden: what it did, and why.'],
+    es: ['El robot dice por qué actúa', 'Oferta, bajada, oculto: lo que hizo y por qué.'],
+    it: ['Il robot dice perché agisce', 'Offerta, ribasso, nascosto: cosa ha fatto e perché.'],
+    de: ['Der Roboter sagt, warum er handelt', 'Angebot, Preissenkung, verborgen: was er tat und warum.'],
+  },
   'offres-auto-message': {
     en: ['Offers accepted automatically, then your message', 'Minimum price on the item; message if no conversation yet.'],
     es: ['Ofertas aceptadas solas, luego tu mensaje', 'Precio mínimo en la ficha; mensaje si no hay conversación.'],

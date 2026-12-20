@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (20 déc., robot-pourquoi) Julien : « le petit robot dise : je viens d'accepter une offre … parce que tu avais mis un prix plancher ».
+  { id: 'robot-pourquoi', date: '2026-12-20', titre: 'Le robot dit pourquoi il agit', phrase: 'Offre, baisse, masquée : ce qu’il a fait, et pourquoi.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (20 déc., offres-auto-message) Julien : « un prix minimum à accepter ; l'extension accepte toute seule, puis “Bonjour, je viens d'accepter votre offre” ».
   { id: 'offres-auto-message', date: '2026-12-20', titre: 'Offres acceptées seules, puis ton message', phrase: 'Prix mini sur la fiche ; message si conversation pas engagée.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (19 déc., offres 20/25) Julien : « on peut faire 20, et 25 ». Solo = une plateforme, tous ses comptes ; Pro = toutes.
