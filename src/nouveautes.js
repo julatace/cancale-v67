@@ -49,6 +49,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'publier-lbc-appris', date: '2026-12-19', titre: 'Publier sur Leboncoin, appris de ta main', phrase: 'Un toucher, puis chaque étape cochée jusqu’à l’annonce vue.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['leboncoin'], cible: '[data-ea-publier-lbc]' },
   // (19 déc., offres 20/25) Julien : « on peut faire 20, et 25 ». Solo = une plateforme, tous ses comptes ; Pro = toutes.
   { id: 'offres-20-25', date: '2026-12-19', titre: 'Solo 20 €, Pro 25 €', phrase: 'Solo : une plateforme, tous tes comptes.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres]' },
+  // (19 déc., reauth-renvoyer) Réglages → Changer mon mot de passe : un nouveau code sur SON toucher, après 60 s.
+  { id: 'mdp-renvoyer-code', date: '2026-12-19', titre: 'Mot de passe : renvoyer le code', phrase: 'Pas reçu ? Redemande un code après 60 s.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., parite-sites, ext. 5.711 `vcrelirearticles` `lbcinteret`) Julien : « les messages aux favoris sur Leboncoin, Vestiaire […] ça n'a jamais marché ».
   { id: 'favoris-lbc-vc', date: '2026-12-19', titre: 'Message aux intéressés Leboncoin et Vestiaire', phrase: 'Le message est proposé, tu choisis, VRM l’envoie.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'vestiaire'] },
   // (19 déc., relances-offres, ext. 5.713 `relancesregles`) Julien : « la relance pour une personne à qui on a fait une offre […] et qui n'a pas acheté ».
@@ -65,6 +67,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'photos-nettes-une-fois', date: '2026-12-19', titre: 'Republier : photos nettes, une seule fois', phrase: 'La pleine taille de chaque photo, jamais deux fois dans ta galerie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (19 déc., stock-a-ranger) Julien : « que les articles qui sont en ligne, ou qui sont en fiche de préparation ».
   { id: 'stock-a-ranger', date: '2026-12-19', titre: 'À ranger : en ligne et fiches à poster', phrase: 'Les quatre sites, avec leur logo, rien de deviné.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (19 déc., histoire-sans-identifiants, repris de #2080 — audit visuel #14) la frise de la fiche dit sa source en mots.
+  { id: 'histoire-sans-identifiants', date: '2026-12-19', titre: 'Histoire : la source en mots', phrase: '« Ton annonce », « ta commande » ; les numéros restent en bulle.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., transporteur-juste) Julien : « j'ai fait une vente sur DHL […] tu appelles ça GLS » ; « on ne peut pas avoir transporteur inconnu ».
   { id: 'transporteur-juste', date: '2026-12-19', titre: 'Le bon transporteur sur chaque vente', phrase: 'Lu sur ton bordereau : DHL, GLS, Vinted Go, Chronopost.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vr-transport]' },
   // (19 déc., sans-doublons) Julien : « c'est ce genre de choses qui sont débiles » (« Créer un groupe » offert deux fois).
@@ -399,6 +403,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'vestiaire-fiche-compte', date: '2026-12-12', titre: 'Vestiaire : ton pseudo, des fiches complètes', phrase: 'Les messages Vestiaire comptent dans Aujourd’hui.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   // (12 déc., colis) docs/passation/2026-12-12-colis.md : « Choisir ce qui part » dit la date limite juste (estimée = « vers le … »).
   { id: 'lot-date-limite-juste', date: '2026-12-12', titre: 'Bordereaux : la date limite dite juste', phrase: 'Une date estimée se dit « vers le … ».', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., studio-qualite) docs/passation/2026-12-12-studio-qualite.md : un appareil photo d'app (modèle de Julien), la photo = le viseur (« Pas encore en ligne » retiré le 16 déc. : « Mes articles » reste la seule liste).
+  { id: 'studio-qualite', date: '2026-12-12', titre: 'Studio : un vrai appareil photo', phrase: 'Ce que tu vois = la photo, en pleine qualité.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stu-viseur]' },
   // (12 déc., iphone) docs/passation/2026-12-12-iphone.md : à l'ouverture, rien ne saute ; la barre d'état a la couleur de la page.
   { id: 'iphone-ouverture-calme', date: '2026-12-12', titre: 'iPhone : rien ne saute à l’ouverture', phrase: 'La barre d’état prend la couleur de la page.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., dates-versement) docs/passation/2026-12-12-dates-versement.md : « Ventes à dater » dit quand l'extension lit.

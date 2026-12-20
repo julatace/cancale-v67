@@ -668,6 +668,8 @@ export default {
   "reglages.mdp.codeFormat": "Type the 6-digit code received by email.",
   "reglages.mdp.codeFaux": "Wrong or expired code. Request a new one.",
   "reglages.mdp.codeDemande": "A code received by email is required. Tap “Get the code”.",
+  "reglages.mdp.renvoyer": "Resend code",
+  "reglages.mdp.renvoyerDans": "Resend in {n} s",
   "auth.champ.prenom": "First name",
   "auth.champ.prenomPlaceholder": "What should we call you?",
   "auth.confirmer.apres": " with an emailed code.",

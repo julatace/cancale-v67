@@ -70,21 +70,24 @@ const rep = (status, corps) => ({ ok: status >= 200 && status < 300, status, jso
     SUPABASE_URL: 'https://base.invalid', SUPABASE_KEY: 'publique', fetch, AbortController, setTimeout, clearTimeout,
     tr: (k) => 'T:' + k, mapMailError: (m) => 'MAIL:' + m, erreurAuthLisible: (m) => 'LISIBLE:' + m, String, JSON, Promise,
   });
+  // (19 déc.) La vraie règle du « after N seconds » (App.jsx), posée dans chaque vm.
+  const delai = extraire(app, 'delaiDemandeEmail') || '';
   if (dem) {
     const vus = [];
     const c1 = ctxBase(async (u, o) => { vus.push({ u, o }); return rep(200, {}); }); vm.createContext(c1);
-    const r1 = await vm.runInContext(dem + '\nauthReauthDemander();', c1);
+    const r1 = await vm.runInContext(delai + '\n' + dem + '\nauthReauthDemander();', c1);
     const a = vus[0] || { u: '', o: {} };
     dit(r1 && r1.ok === true && /\/auth\/v1\/reauthenticate$/.test(a.u) && String(a.o.method || 'GET') === 'GET' && a.o.headers && a.o.headers.Authorization === 'Bearer jeton-A',
       'GET /auth/v1/reauthenticate avec le jeton de la session', a.u);
     const c2 = ctxBase(async () => rep(429, { msg: 'For security purposes, you can only request this after 42 seconds.' })); vm.createContext(c2);
-    const r2 = await vm.runInContext(dem + '\nauthReauthDemander();', c2);
+    const r2 = await vm.runInContext(delai + '\n' + dem + '\nauthReauthDemander();', c2);
     dit(r2 && r2.ok === false && /^MAIL:/.test(r2.error), 'trop tôt (429) ⇒ refus dit, jamais « envoyé »', JSON.stringify(r2));
+    dit(r2 && r2.attente === 42, '… et le temps imposé (42 s) est rendu : « Renvoyer le code » reste grisé jusque-là', JSON.stringify(r2));
     const c3 = ctxBase(async () => { throw new Error('réseau'); }); vm.createContext(c3);
-    const r3 = await vm.runInContext(dem + '\nauthReauthDemander();', c3);
+    const r3 = await vm.runInContext(delai + '\n' + dem + '\nauthReauthDemander();', c3);
     dit(r3 && r3.ok === false && r3.error === 'T:rt.mdp.reseau', 'réseau coupé ⇒ refus dit');
     const c4 = ctxBase(async () => rep(200, {})); c4.AUTH = { session: null }; vm.createContext(c4);
-    const r4 = await vm.runInContext(dem + '\nauthReauthDemander();', c4);
+    const r4 = await vm.runInContext(delai + '\n' + dem + '\nauthReauthDemander();', c4);
     dit(r4 && r4.ok === false, 'sans session ⇒ rien ne part');
   }
 

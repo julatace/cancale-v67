@@ -668,6 +668,8 @@ export default {
   "reglages.mdp.codeFormat": "Escribe el código de 6 cifras recibido por correo.",
   "reglages.mdp.codeFaux": "Código incorrecto o caducado. Pide otro.",
   "reglages.mdp.codeDemande": "Se necesita un código recibido por correo. Toca «Recibir el código».",
+  "reglages.mdp.renvoyer": "Reenviar el código",
+  "reglages.mdp.renvoyerDans": "Reenviar en {n} s",
   "auth.champ.prenom": "Nombre",
   "auth.champ.prenomPlaceholder": "¿Cómo te llamamos?",
   "auth.confirmer.apres": " con un código por e-mail.",

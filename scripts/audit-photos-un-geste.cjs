@@ -43,7 +43,8 @@ if (MUT) {
   fs.writeFileSync(f, s.replace(m[1], m[2]));
   console.log('… mutation « ' + MUT + ' » posée');
 }
-const sansCommentaires = (f) => fs.readFileSync(path.join(T, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+// (16 déc., studio-qualite) Un « /* » collé à un mot (accept="image/*") n'ouvre pas un commentaire : il mangeait le code jusqu'au prochain « */ ».
+const sansCommentaires = (f) => fs.readFileSync(path.join(T, f), 'utf8').replace(/(^|[^\w"'\/])\/\*[\s\S]*?\*\//g, '$1').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 
 // Une image inventée : w × h, `px(x, y)` ⇒ [r, g, b].
 const image = (w, h, px) => { const d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const [r, g, b] = px(x, y); const i = (y * w + x) * 4; d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255; } return { data: d, width: w, height: h }; };
