@@ -23,6 +23,7 @@ require('./_porte-banc.cjs');
 //  `LARGEURS=390,1512` / `THEMES=clair,sombre` / `SCENARIOS=V,N,L,G,T` restreignent.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+const PX = require('./_prix-offres.cjs');   // (20 déc.) les prix des offres, lus de la source unique (api/_lib/plan-offres.js)
 const path = require('path'), http = require('http'), fs = require('fs');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
@@ -323,10 +324,10 @@ async function scenarioT(nav, W, theme) {
       cote: offres.length === 2 && Math.abs(offres[0].top - offres[1].top) < 2, empile: offres.length === 2 && offres[1].top > offres[0].bottom - 1, bientot: !!document.querySelector('[data-offre="pro"] [data-offre-bientot]'),
       titre: document.title, rangees: document.querySelectorAll('[data-cmp]').length };
   });
-  dit(/16,99/.test(v.solo) && /19,99/.test(v.pro), `${T} T2 Solo ${v.solo} · Pro ${v.pro} (les prix du serveur et des CGV)`, JSON.stringify(v));
+  dit(new RegExp(String.raw`${PX.SOLO.virgule}`).test(v.solo) && new RegExp(String.raw`${PX.PRO.virgule}`).test(v.pro), `${T} T2 Solo ${v.solo} · Pro ${v.pro} (les prix du serveur et des CGV)`, JSON.stringify(v));
   dit(o.tel ? v.empile : v.cote, `${T} T2 ${o.tel ? 'l’une sous l’autre au téléphone' : 'côte à côte'}`, JSON.stringify(v));
   // (18 déc., revue des experts, B4) UNE phrase pour l'offre (src/offrePublique.js) ; ni « Gratuit pour l'instant », ni « bientôt », ni supplément.
-  dit(!v.offert && !v.bientot && !v.contredit && /^3 jours gratuits, (sans carte, )?puis 16,99\s*€\/mois$/.test(v.offre), `${T} T3 une seule phrase : « ${v.offre} », sans « bientôt » ni « pour l'instant »`, JSON.stringify(v));
+  dit(!v.offert && !v.bientot && !v.contredit && new RegExp(String.raw`^3 jours gratuits, (sans carte, )?puis ${PX.SOLO.virgule}\s*€\/mois$`).test(v.offre), `${T} T3 une seule phrase : « ${v.offre} », sans « bientôt » ni « pour l'instant »`, JSON.stringify(v));
   dit(v.cgv && v.conf && v.essai === '3' && v.rangees === 4, `${T} T4 CGV, confidentialité, l'essai de 3 jours, la comparaison`, JSON.stringify(v));
   dit(o.journal.base === 0, `${T} T5 aucune lecture de la base (page publique)`, String(o.journal.base));
   dit(!(await deborde(o.pg)), `${T} T5 rien ne déborde`);

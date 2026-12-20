@@ -8,6 +8,7 @@ require('./_porte-banc.cjs');
 //    F4 abonné à l'année : « Formule annuelle · Changer de formule ».
 //  390 px tactile (clair ET sombre) et 1512 px ; rien ne déborde ; aucune erreur de page. Tout est inventé ici.
 // ════════════════════════════════════════════════════════════════════════════
+const PX = require('./_prix-offres.cjs');   // (20 déc.) les prix des offres, lus de la source unique (api/_lib/plan-offres.js)
 const path = require('path'), http = require('http'), fs = require('fs'), os = require('os');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
@@ -18,7 +19,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const UID = '11111111-2222-3333-4444-555555555555';
 const SESSION_BANC = { access_token: 'jeton-de-banc', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: UID, email: 'vendeuse@exemple.test' } };
 const CODE = 'K7MQ4RZP', LIEN = 'https://vrm.center/r/' + CODE;
-const ABO = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: true, prix: { montant: 16.99, devise: 'eur', intervalle: 'month' }, prixConforme: true, statut: 'active', finPeriode: new Date(Date.now() + 20 * 864e5).toISOString(), annuleFinPeriode: false, peutGerer: true, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: 7, prixAbonnement: { montant: 16.99, devise: 'eur', intervalle: 'month', texte: '16,99 € / mois' } };
+const ABO = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: true, prix: { montant: PX.SOLO.montant, devise: 'eur', intervalle: 'month' }, prixConforme: true, statut: 'active', finPeriode: new Date(Date.now() + 20 * 864e5).toISOString(), annuleFinPeriode: false, peutGerer: true, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: 7, prixAbonnement: { montant: PX.SOLO.montant, devise: 'eur', intervalle: 'month', texte: PX.SOLO.texte } };
 const REGLE = { pourcent: 20, remise: 10, joursOfferts: 7, seuilCentimes: 5000, delaiJours: 14 };
 const mois = (k) => { const d = new Date(); const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - k, 15)); return t.toISOString().slice(0, 7); };
 const PAR_MOIS = Array.from({ length: 12 }, (_, i) => { const k = 11 - i; const c = [0, 0, 0, 0, 0, 0, 339, 339, 678, 1017, 1356, 877][i]; return { mois: mois(k), centimes: c, n: Math.round(c / 339) }; });
@@ -33,17 +34,17 @@ const CHIFFRES = { filleulsPayants: 3, filleulsAyantPaye: 4, moisCentimes: 877, 
 const pay = (le, paye, part, etat) => ({ payeLe: le, dueLe: le, payeCentimes: paye, partCentimes: part, etat, raison: null });
 const FILLEULS = [
   { rang: 1, nom: null, etat: 'paie', plan: 'solo', inscritLe: '2026-09-02', depuis: mois(2), jusquau: null, le: null, moisPayes: 3, gagneCentimes: 1017, prochainCentimes: 339, pourraitCentimes: null,
-    paiements: [pay(mois(2) + '-05', 1699, 339, 'credite'), pay(mois(1) + '-05', 1699, 339, 'credite'), pay(mois(0) + '-05', 1699, 339, 'attente')] },
+    paiements: [pay(mois(2) + '-05', PX.SOLO.centimes, 339, 'credite'), pay(mois(1) + '-05', PX.SOLO.centimes, 339, 'credite'), pay(mois(0) + '-05', PX.SOLO.centimes, 339, 'attente')] },
   { rang: 2, nom: 'Léa', etat: 'paie', plan: 'pro', inscritLe: '2026-10-09', depuis: mois(1), jusquau: null, le: null, moisPayes: 2, gagneCentimes: 798, prochainCentimes: 399, pourraitCentimes: null,
-    paiements: [pay(mois(1) + '-12', 1999, 399, 'credite'), pay(mois(0) + '-12', 1999, 399, 'attente')] },
+    paiements: [pay(mois(1) + '-12', PX.PRO.centimes, 399, 'credite'), pay(mois(0) + '-12', PX.PRO.centimes, 399, 'attente')] },
   { rang: 3, nom: null, etat: 'essai', plan: 'pro', inscritLe: '2026-11-19', depuis: null, jusquau: new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10), le: null, moisPayes: 0, gagneCentimes: 0, prochainCentimes: null, pourraitCentimes: 399, paiements: [] },
   { rang: 4, nom: null, etat: 'inscrit', plan: null, inscritLe: '2026-11-20', depuis: null, jusquau: null, le: null, moisPayes: 0, gagneCentimes: 0, prochainCentimes: null, pourraitCentimes: 339, paiements: [] },
-  { rang: 5, nom: null, etat: 'arrete', plan: 'solo', inscritLe: '2026-08-20', depuis: null, jusquau: null, le: '2026-10-28', moisPayes: 1, gagneCentimes: 339, prochainCentimes: null, pourraitCentimes: null, paiements: [pay('2026-09-28', 1699, 339, 'credite')] },
+  { rang: 5, nom: null, etat: 'arrete', plan: 'solo', inscritLe: '2026-08-20', depuis: null, jusquau: null, le: '2026-10-28', moisPayes: 1, gagneCentimes: 339, prochainCentimes: null, pourraitCentimes: null, paiements: [pay('2026-09-28', PX.SOLO.centimes, 339, 'credite')] },
   { rang: 6, nom: null, etat: 'rembourse', plan: 'solo', inscritLe: '2026-10-01', depuis: null, jusquau: null, le: null, moisPayes: 0, gagneCentimes: 0, prochainCentimes: null, pourraitCentimes: null, paiements: [pay('2026-10-05', 0, 0, 'annule')] },
 ];
 const POTENTIEL = { estimation: true, moisCentimes: 738, siTousCentimes: 738 + 399 + 339, nPayants: 2, nPossibles: 2 };
 const PARRAIN = {
-  ok: true, installe: true, ouvert: true, code: CODE, modeTest: false, moisCentimes: 1699, semaineCentimes: 396, regle: REGLE, nom: 'Julie',
+  ok: true, installe: true, ouvert: true, code: CODE, modeTest: false, moisCentimes: PX.SOLO.centimes, semaineCentimes: 396, regle: REGLE, nom: 'Julie',
   suivi: { inscrits: 4, payes: 3, moisOfferts: 1, enAttente: 0 },
   filleuls: [{ rang: 1, inscritLe: '2026-10-02', etat: 'offert' }, { rang: 2, inscritLe: '2026-10-09', etat: 'paye' }, { rang: 3, inscritLe: '2026-11-02', etat: 'paye' }, { rang: 4, inscritLe: '2026-11-20', etat: 'inscrit' }],
   filleul: null, gains: { installe: true, mode: 'credit', iban: null, chiffres: CHIFFRES, filleuls: FILLEULS, potentiel: POTENTIEL },
@@ -158,10 +159,10 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
 
 
 const SANS = { ...ABO, statut: null, actif: false, essaiDispo: false, finPeriode: null, prixAbonnement: null, peutGerer: false, plan: null,
-  offres: { solo: { ouvert: true, texte: '16,99 € / mois', annuel: { ouvert: false, texte: null, moisOfferts: 2 } }, pro: { ouvert: true, texte: '19,99 € / mois', annuel: { ouvert: false, texte: null, moisOfferts: 2 } }, compteSup: { ouvert: false } } };
-const OUVERT = { ...SANS, offres: { ...SANS.offres, solo: { ...SANS.offres.solo, annuel: { ouvert: true, texte: '169,90 € / an', moisOfferts: 2 } }, pro: { ...SANS.offres.pro, annuel: { ouvert: true, texte: '199,90 € / an', moisOfferts: 2 } } } };
+  offres: { solo: { ouvert: true, texte: PX.SOLO.texte, annuel: { ouvert: false, texte: null, moisOfferts: 2 } }, pro: { ouvert: true, texte: PX.PRO.texte, annuel: { ouvert: false, texte: null, moisOfferts: 2 } }, compteSup: { ouvert: false } } };
+const OUVERT = { ...SANS, offres: { ...SANS.offres, solo: { ...SANS.offres.solo, annuel: { ouvert: true, texte: PX.SOLO_AN.texte, moisOfferts: 2 } }, pro: { ...SANS.offres.pro, annuel: { ouvert: true, texte: PX.PRO_AN.texte, moisOfferts: 2 } } } };
 const ABONNE = (iv) => ({ ...OUVERT, statut: 'active', actif: true, peutGerer: true, plan: 'solo', compteVendeur: null, comptesVendeurs: {}, comptesSup: null,
-  prixAbonnement: iv === 'year' ? { montant: 169.9, devise: 'eur', intervalle: 'year', texte: '169,90 € / an' } : { montant: 16.99, devise: 'eur', intervalle: 'month', texte: '16,99 € / mois' } });
+  prixAbonnement: iv === 'year' ? { montant: PX.SOLO_AN.montant, devise: 'eur', intervalle: 'year', texte: PX.SOLO_AN.texte } : { montant: PX.SOLO.montant, devise: 'eur', intervalle: 'month', texte: PX.SOLO.texte } });
 const CHEMIN = '/?tab=settings&vue=abonnement';
 const choix = (pg) => pg.evaluate(() => { const c = document.querySelector('[data-formule-choix]'); return c ? { v: c.getAttribute('data-formule-choix'), texte: c.innerText.replace(/\s+/g, ' '), h: Math.round((c.querySelector('[data-formule="annuel"]') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height) } : null; });
 
@@ -184,16 +185,18 @@ const choix = (pg) => pg.evaluate(() => { const c = document.querySelector('[dat
         await attendre(pg, '[data-formule-choix]', 20000);
         await pg.locator('[data-formule-choix]').scrollIntoViewIfNeeded().catch(() => {});
         let c = await choix(pg);
-        dit(c && c.v === 'mensuel' && /Mensuel/.test(c.texte) && /Annuel/.test(c.texte) && /169,90 € \/ an, soit 2 mois offerts/.test(c.texte) && c.h >= 44, `${largeur} px : « Mensuel | Annuel » et « À l’année : 169,90 € / an, soit 2 mois offerts », Mensuel choisi, cible ≥ 44 px`, JSON.stringify(c));
+        dit(c && c.v === 'mensuel' && /Mensuel/.test(c.texte) && /Annuel/.test(c.texte) && new RegExp(String.raw`${PX.SOLO_AN.virgule} € \/ an, soit 2 mois offerts`).test(c.texte) && c.h >= 44, `${largeur} px : « Mensuel | Annuel » et « À l’année : ${PX.SOLO_AN.virgule} € / an, soit 2 mois offerts », Mensuel choisi, cible ≥ 44 px`, JSON.stringify(c));
         await pg.click('[data-formule="annuel"]'); await pg.waitForTimeout(250);
         c = await choix(pg);
-        dit(c && c.v === 'annuel' && /169,90 € \/ an/.test(c.texte), '  Annuel : le prix de l’année lu du serveur (169,90 € / an)', c && c.texte);
+        dit(c && c.v === 'annuel' && new RegExp(String.raw`${PX.SOLO_AN.virgule} € \/ an`).test(c.texte), `  Annuel : le prix de l’année lu du serveur (${PX.SOLO_AN.virgule} € / an)`, c && c.texte);
         await capture(pg, `formule-${largeur}-${sombre ? 'sombre' : 'clair'}`, false);
         if (largeur === 390 && !sombre) {
           await pg.click('[data-case-cgv]'); await pg.click('[data-case-acces-immediat]'); await pg.waitForTimeout(150);
+          // (20 déc., offres 20/25) Solo : la plateforme se choisit d'un toucher avant de payer.
+          await pg.click('[data-abonnement] [data-plateforme="vinted"]'); await pg.waitForTimeout(150);
           await pg.click('[data-sabonner]'); await pg.waitForTimeout(600);
           const co = appels.filter((a) => /mode=checkout/.test(a.u)).map((a) => JSON.parse(a.corps || '{}'));
-          dit(co.length === 1 && co[0].intervalle === 'annuel' && co[0].cgv === true, '  « S’abonner » envoie `intervalle: annuel`', JSON.stringify(co));
+          dit(co.length === 1 && co[0].intervalle === 'annuel' && co[0].cgv === true && co[0].plateforme === 'vinted', '  « S’abonner » envoie `intervalle: annuel` (et SA plateforme Solo)', JSON.stringify(co));
           await pg.click('[data-formule="mensuel"]'); await pg.waitForTimeout(150);
           await pg.click('[data-sabonner]'); await pg.waitForTimeout(600);
           const co2 = appels.filter((a) => /mode=checkout/.test(a.u)).map((a) => JSON.parse(a.corps || '{}'));
@@ -210,7 +213,7 @@ const choix = (pg) => pg.evaluate(() => { const c = document.querySelector('[dat
         const vu = await attendre(pg, '[data-rangee-formule]', 20000);
         await pg.locator('[data-rangee-formule]').scrollIntoViewIfNeeded().catch(() => {});
         const r = await pg.evaluate(() => { const e = document.querySelector('[data-rangee-formule]'); return e ? { k: e.getAttribute('data-rangee-formule'), t: e.innerText.replace(/\s+/g, ' ') } : null; });
-        if (iv === 'month') dit(vu && r && r.k === 'mensuel' && /Passer à l’année/.test(r.t) && /169,90 € \/ an · 2 mois offerts/.test(r.t), `${largeur} px : abonné au mois ⇒ « Passer à l’année · 169,90 € / an · 2 mois offerts »`, r && r.t);
+        if (iv === 'month') dit(vu && r && r.k === 'mensuel' && /Passer à l’année/.test(r.t) && new RegExp(String.raw`${PX.SOLO_AN.virgule} € \/ an · 2 mois offerts`).test(r.t), `${largeur} px : abonné au mois ⇒ « Passer à l’année · ${PX.SOLO_AN.virgule} € / an · 2 mois offerts »`, r && r.t);
         else dit(vu && r && r.k === 'annuel' && /Formule annuelle/.test(r.t), 'abonné à l’année ⇒ « Formule annuelle · Changer de formule »', r && r.t);
         await capture(pg, `formule-abonne-${iv}-${largeur}`, false);
         await pg.click('[data-rangee-formule]'); await pg.waitForTimeout(600);
