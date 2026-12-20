@@ -2495,12 +2495,12 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
                 onKeyDown={e=>{ if(e.key==='Enter') valider(); }} className="vrm-fs-champ"
                 style={{width:'100%',boxSizing:'border-box',marginTop:8,padding:'13px 14px',fontSize:acct.code?20:17,lineHeight:'24px',letterSpacing:acct.code?4:'normal',minHeight:44,color:C.text,fontFamily:'inherit'}}/>
               {/* (19 déc., reauth-renvoyer) Un NOUVEAU code seulement sur SON toucher : jamais renvoyé tout seul (code faux compris). */}
-              <button type="button" data-reauth-renvoyer={resteCode>0?resteCode:''} disabled={!!acct.busy||resteCode>0}
-                onClick={async()=>{ setAcct(a=>({...a,busy:true,err:''})); const d=await authReauthDemander();
+              <Bouton variante="discret" data-reauth-renvoyer={resteCode>0?resteCode:''} disabled={!!acct.busy||resteCode>0}
+                onClick={async()=>{ if (resteCode>0) return; setAcct(a=>({...a,busy:true,err:''})); const d=await authReauthDemander();
                   setAcct(a=>a&&({...a,busy:false,err:d.ok?'':d.error,code:d.ok?'':a.code,finCode:d.ok?Date.now()+60000:(d.attente?Date.now()+d.attente*1000:a.finCode)})); }}
-                style={{minHeight:44,border:0,background:'transparent',font:'inherit',fontSize:15,padding:'0 2px',marginTop:4,color:resteCode>0?C.muted:C.text,cursor:resteCode>0?'default':'pointer',fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>
+                style={{marginTop:4,alignSelf:'flex-start',fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>
                 {resteCode>0 ? tr('reglages.mdp.renvoyerDans', { n: resteCode }) : tr('reglages.mdp.renvoyer')}
-              </button>
+              </Bouton>
             </div>
           )}
           {/* (16 déc.) Texte, pas une colonne de chiffres : sans le « tnum » de toute l'app, qui élargit le trait d'union (« e - mail »). */}

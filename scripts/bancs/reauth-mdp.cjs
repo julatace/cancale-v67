@@ -63,7 +63,7 @@ const CODE = '482913';
       // Le bouton principal de la feuille (« Recevoir le code », puis « Enregistrer ») : le dernier de sa rangée.
       const principal = () => pg.locator(`${feuille} button`).filter({ hasText: /Recevoir|Enregistrer/ }).last().click({ timeout: 8000 });
       const nAlertes = () => pg.locator(`${feuille} [role=alert]`).count();
-      const renvoyer = async () => pg.locator('[data-reauth-renvoyer]').evaluate((b) => ({ off: b.disabled, n: b.getAttribute('data-reauth-renvoyer'), h: Math.round(b.getBoundingClientRect().height) })).catch(() => null);
+      const renvoyer = async () => pg.locator('[data-reauth-renvoyer]').evaluate((b) => ({ off: b.disabled || b.getAttribute('aria-disabled') === 'true', n: b.getAttribute('data-reauth-renvoyer'), h: Math.round(b.getBoundingClientRect().height) })).catch(() => null);
       const champCode = `${feuille} [data-mdp-code] input`;
 
       // R1
