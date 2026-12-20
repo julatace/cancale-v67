@@ -139,7 +139,7 @@ const lancerLot = async (o) => {
   await o.pg.waitForTimeout(400);
   await toucher(o, '[data-impr-lot]');
 };
-const diapos = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-impr-apercu-item]')].map((e) => ({ num: e.getAttribute('data-cartouche-num'), titre: e.getAttribute('data-cartouche-titre'), sku: e.getAttribute('data-sku') })));
+const diapos = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-impr-apercu-item]')].map((e) => ({ num: e.getAttribute('data-cartouche-num'), titre: e.getAttribute('data-cartouche-titre'), sku: e.getAttribute('data-sku') })));   // data-sku = l'état (lu / rien), absent si la case est éteinte
 const parTitre = (L, mot) => L.find((d) => d.titre && d.titre.includes(mot)) || null;
 const etiqLu = (pg) => pg.evaluate(() => { try { const t = JSON.parse(localStorage.getItem('vrm_tampons') || 'null'); return t && t.etiquetage ? t.etiquetage : null; } catch (_) { return 'illisible'; } });
 
@@ -184,14 +184,14 @@ async function scenario(b, vue) {
     const vu = await attendre(o.pg, toutPret, null, 60000);
     const L = await diapos(o.pg);
     const a = parTitre(L, 'Veste'), bb = parTitre(L, 'Pull'), c = parTitre(L, 'Baskets');
-    dit(vu && a && a.sku === '1047' && a.titre === '1047 · Veste en jean bleue 1047' && a.num === '12', `${nom} : G3 « …1047 » ⇒ « 1047 · Veste en jean bleue 1047 », N° 12 gardé`, JSON.stringify(a));
-    dit(bb && bb.sku === '' && bb.titre === 'Pull marin rayé', `${nom} : G3 pas de nombre ⇒ rien écrit à la place de la référence`, JSON.stringify(bb));
-    dit(c && c.sku === '' && c.titre === 'Baskets blanches AF1', `${nom} : G3 « AF1 » n'est pas un nombre seul ⇒ rien écrit`, JSON.stringify(c));
+    dit(vu && a && a.sku === 'lu' && a.titre === '1047 · Veste en jean bleue 1047' && a.num === '12', `${nom} : G3 « …1047 » ⇒ « 1047 · Veste en jean bleue 1047 », N° 12 gardé`, JSON.stringify(a));
+    dit(bb && bb.sku === 'rien' && bb.titre === 'Pull marin rayé', `${nom} : G3 pas de nombre ⇒ rien écrit à la place de la référence`, JSON.stringify(bb));
+    dit(c && c.sku === 'rien' && c.titre === 'Baskets blanches AF1', `${nom} : G3 « AF1 » n'est pas un nombre seul ⇒ rien écrit`, JSON.stringify(c));
     const note = await o.pg.evaluate(() => { const e = document.querySelector('[data-impr-apercu-sku-manque]'); return e ? { n: e.getAttribute('data-impr-apercu-sku-manque'), t: e.textContent.trim() } : null; });
     dit(note && note.n === '2', `${nom} : G3 l'aperçu DIT « 2 références pas trouvées »`, JSON.stringify(note));
     await shot(o.pg, `${vue}-g3-apercu-reference`);
     // La diapo d'une référence pas trouvée : la note « Référence pas trouvée » sous la page courante.
-    const vign = await o.pg.evaluate(() => { const its = [...document.querySelectorAll('[data-impr-apercu-item]')]; return its.findIndex((e) => e.getAttribute('data-sku') === ''); });
+    const vign = await o.pg.evaluate(() => { const its = [...document.querySelectorAll('[data-impr-apercu-item]')]; return its.findIndex((e) => e.getAttribute('data-sku') === 'rien'); });
     if (vign >= 0) {
       await o.pg.evaluate((i) => { const e = document.querySelectorAll('[data-impr-apercu-item]')[i]; e.scrollIntoView({ inline: 'center', block: 'nearest' }); }, vign);
       await o.pg.waitForTimeout(900);
