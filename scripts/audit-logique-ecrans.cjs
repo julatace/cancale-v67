@@ -168,9 +168,17 @@ const PAGE_TEST = `<!doctype html><meta charset=utf-8><div class="vrm-main">
         await o.pg.waitForFunction(() => ![...document.querySelectorAll('[class*=squelette],[class*=skeleton],[data-squelette]')].some((e) => e.getClientRects().length), null, { timeout: 20000 }).catch(() => {});
         await o.pg.waitForTimeout(1500);
         if (puce) {
-          const t = await o.pg.waitForSelector(`button[data-fp-site="${puce}"]`, { timeout: 15000 }).catch(() => null);
-          ok(!!t, `${nom} : la puce « ${puce} » du filtre de sites est là`);
+          // (19 déc., onglets-sites §1.6) Au téléphone les puces des sites sont FUSIONNÉES en une puce (« Tous ⌄ ») en tête des
+          // statuts : le site se choisit dans SA feuille (mêmes repères `data-fp-site`), comme LUI le fait ; la feuille refermée.
+          let t = await o.pg.waitForSelector(`button[data-fp-site="${puce}"], [data-fsc-fusion]`, { timeout: 15000 }).catch(() => null);
+          let feuille = false;
+          if (t && await t.evaluate((e) => e.hasAttribute('data-fsc-fusion'))) {
+            await t.click().catch(() => {}); feuille = true;
+            t = await o.pg.waitForSelector(`[data-fsc-feuille="sites"] [data-fp-site="${puce}"]`, { timeout: 8000 }).catch(() => null);
+          }
+          ok(!!t, `${nom} : la puce « ${puce} » du filtre de sites est là${feuille ? ' (feuille de la puce fusionnée)' : ''}`);
           if (t) { await t.click().catch(() => {}); await o.pg.waitForTimeout(1800); }
+          if (feuille) { await o.pg.keyboard.press('Escape').catch(() => {}); await o.pg.waitForFunction(() => !document.querySelector('[data-fsc-feuille="sites"]') || !document.querySelector('[data-fsc-feuille="sites"]').getClientRects().length, null, { timeout: 5000 }).catch(() => {}); await o.pg.waitForTimeout(600); }
         }
         const r = await o.pg.evaluate(regles, { placeholder: PLACEHOLDER_SRC, mutation: MUT, siteVoulu: site });
         ok(!r.B1.length, `B1 ${nom} : aucun bouche-trou visible${r.B1.length ? ' — ' + JSON.stringify(r.B1.slice(0, 5)) : ''}`);
