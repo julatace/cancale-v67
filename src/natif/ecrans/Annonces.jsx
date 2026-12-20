@@ -221,7 +221,7 @@ export function gestesParRaison(gestes) {
 export default function VueAnnonces({ articles, comptes = null, filtre = { site: 'tous', etat: 'enligne' }, onFiltre, sites = [], recherche = '', onRecherche,
   aRegler = [], actions: actionsEcran = [], onAction: onActionEcran, onFait, onNumero = null, onPlace = null, onPrix = null, onRelier = null, onRelierAchat = null, onFiche = null, limites = [], manque = '', liaison = null,
   euros = (n) => String(n) + ' €', depuisTexte = () => '', nomSite = (s) => s, Icon = null, onPublier = null, slotTete = null, onEcranSite = null, ecransRelies = [], travail = null,
-  filtreSite = true, Logo = null, onCompleter = null, dortDe = null, plusVueDe = null, Photo = null, formeRangee = 'a', videAction = null, priorite = null, photoDouble = null, parMail = null, ventesMailSeules = null, fp = null, barreSites = null, dorment = null, enAttente = null, aReglerV2 = null,
+  filtreSite = true, Logo = null, onCompleter = null, dortDe = null, plusVueDe = null, Photo = null, formeRangee = 'a', videAction = null, sansCompte = null, priorite = null, photoDouble = null, parMail = null, ventesMailSeules = null, fp = null, barreSites = null, dorment = null, enAttente = null, aReglerV2 = null,
   triTel = undefined, onTriTel = null, triTableau = undefined, onTriTableau = null, sc = null, baisses = null, seuilDort = 30, facettes = null }) {   // (4 déc., lot reprise-ecrans-natif) le tri retenu de l'écran (`annonces-tri`)   // (29 nov., lot en-attente) enAttente : le dossier « En attente de publication » (src/enAttente/EnAttente.jsx)
    // (27 nov.) dorment : { entree } — « Paires qui dorment », l'entrée du plan (src/natif/ecrans/PairesDorment.jsx), posée sur le segment « Dorment »   // (22 nov., choix 27) plusVueDe(a) → jours ou null   // (22 nov., choix n° 35) photoDouble : { n, contenu } — le segment « Photo en double »   // (21 nov., prio-recherche) priorite : { n, contenu, plein } — le segment « À republier »   // (21 nov., ux-reglages) videAction : LE geste de l'état vide (« Relier un compte »)   // (21 nov., 2e passe) formeRangee : 'a' | 'b'   // (21 nov.) dortDe(a) → jours (règle « Dorment ») ou null   // Logo(site) : le logo d'un site ; onCompleter(sujet) : ouvre « Compléter »   // (20 nov.) faux ⇒ le site vient du sélecteur global de l'app : pas de menu des sites ici
   const ordinateur = useOrdinateur();
@@ -553,6 +553,17 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     const h = document.documentElement; h.setAttribute('data-vrm-v4sel', '');
     return () => h.removeAttribute('data-vrm-v4sel');
   }, [enSelV4]);
+  // (17 déc., vendeur-neuf — revue du coordinateur) AUCUN compte relié sur aucun site (prouvé) : ni recherche, ni filtres, ni
+  // « En ligne 0 · Brouillons 0 · Toutes 0 » — rien à chercher ni à trier. L'état vide simple des autres écrans : « Relie ton
+  // premier compte », SA ligne, LE plein blanc (`sansCompte`). Après tous les crochets (l'ordre des crochets ne change pas).
+  // Au téléphone : à l'ordinateur, le tableau (TableauTravail) a déjà SON état sans compte, avec « Relier » (`data-tt-relier`).
+  if (sansCompte && !ordinateur) {
+    return (
+      <Page titre={tr('egalite.titre')} plein={plein} attrs={{ 'data-eg-ecran': '', 'data-ux-vide-ecran': 'annonces', 'data-vide-premier-site': '' }}>
+        <Vide icone={Icon ? <Icon name="link" size={40}/> : null} phrase={tr('v4.vide.compte.titre')} detail={tr('pc.vide.annonces')} action={sansCompte}/>
+      </Page>
+    );
+  }
   if (ordinateur && travail && !enPrio) {
     return (
       <>

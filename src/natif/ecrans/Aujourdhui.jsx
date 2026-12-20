@@ -906,7 +906,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
               (17 déc., banc bugs-iphone-10dec B9) `haut` est un fragment toujours posé (retraits, reprise, Bien démarrer), même
               quand rien n'y est rendu : le tester cachait le titre et la ligne sans liste au-dessus (un bouton seul, muet). C'est
               la liste RENDUE qui les cache (src/natif/v4.css, `[data-ux-bien-demarrer]`). */}
-          <VideV4 titre={tr('v4.vide.compte.titre')} ligne={tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>}
+          <VideV4 titre={tr('v4.vide.compte.titre')} ligne={tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')}
             onClick={onNav ? () => onNav('messites') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/>
         </div>
       </Page>
@@ -1051,7 +1051,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
         <Colonnes className="n-colonnes-tb">
           {haut ? <Colonne pleine>{haut}</Colonne> : null}
           <Colonne pleine>
-            <VideV4 titre={tr('v4.vide.compte.titre')} ligne={tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>}
+            <VideV4 titre={tr('v4.vide.compte.titre')} ligne={tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')}
               onClick={onNav ? () => onNav('messites') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/>
           </Colonne>
         </Colonnes>
