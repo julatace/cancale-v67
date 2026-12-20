@@ -20,7 +20,7 @@ import { lireSources, EVT_SOURCES } from './sourceAchats.js';
 import { lireAVerifierEmails } from './JournalEmails.jsx';
 import { etatVersion } from '../api/_lib/garde-capture.js';
 import { useEtatCapture } from './etatCapture.js';
-import { AUTH, EXT_ATTENDUE, DEMANDE_REGLAGE_SOUS, load, sbAuth, useLigneSynchro, useMisDeCote, lireMisDeCote } from './App.jsx';
+import { AUTH, EXT_ATTENDUE, DEMANDE_REGLAGE_SOUS, load, sbAuth, useLigneSynchro } from './App.jsx';
 import './styles-sante-donnees.css';
 import { tr } from './i18n/index.js';
 
@@ -48,9 +48,7 @@ export function useSanteDonnees({ capture } = {}) {
     return () => { clearInterval(t); window.removeEventListener('vrm:save', f); window.removeEventListener('storage', g); window.removeEventListener(EVT_SOURCES, relire); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // Les e-mails mis de côté : UNE lecture partagée (`useMisDeCote`) ; demandée si personne ne l'a faite.
-  const misDeCote = useMisDeCote();
-  React.useEffect(() => { if (misDeCote === undefined) { try { lireMisDeCote(); } catch (_) {} } /* eslint-disable-next-line */ }, []);
+  // (20 déc.) Plus de ligne « e-mails mis de côté » : la réclamation n'existe plus.
   const [aVerifier, setAVerifier] = React.useState(undefined);
   React.useEffect(() => { let vivant = true; lireAVerifierEmails(sbAuth).then((v) => { if (vivant) setAVerifier(v); }); return () => { vivant = false; }; }, [tick]);
   return React.useMemo(() => {
@@ -59,8 +57,8 @@ export function useSanteDonnees({ capture } = {}) {
     // (la Santé prend celle de « Tout va bien ? », `aVoirCapture`).
     const trancher = lignesATrancher({ pubs: local.tr, colisRetirer, urssafMois, comptes: undefined, maintenant });
     return lignesSante({ trancher, pubsSante: local.sa, sources: local.so, capture: aVoirCapture(capture, { etatVersion, attendue: EXT_ATTENDUE }),
-      misDeCote, aVerifier, maintenant });
-  }, [local, colisRetirer, urssafMois, capture, misDeCote, aVerifier, tick]);
+      aVerifier, maintenant });
+  }, [local, colisRetirer, urssafMois, capture, aVerifier, tick]);
 }
 
 const aller = (geste) => { try { window.dispatchEvent(new CustomEvent('vrm:sante-aller', { detail: geste })); } catch (_) {} };

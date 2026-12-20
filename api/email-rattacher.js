@@ -2,39 +2,22 @@ import './_lib/sans-bruit.js';
 import crypto from 'node:crypto';
 import {lireReceptionEmail,lireJournalEmail,lireTexteEmail,lireEmailBoite} from './_lib/reception-email.js';
 // ── /api/email-rattacher ──────────────────────────────────────────────────────
-// Rejoue un email mis en QUARANTAINE (adresse de réception inconnue, ou
-// plusieurs vendeurs destinataires) au profit du vendeur qui le réclame.
-//   POST { id, silencieux? }     → rejoue CET email chez le vendeur connecté
-//   GET  ?mode=liste             → les emails que CE vendeur peut réclamer
-//                                  (scalaires seulement : id, sujet, raison, date)
-//                                  + au SEUL propriétaire de l'installation :
-//                                  le NOMBRE de ceux que personne ne peut
-//                                  réclamer, et si le repli joue encore
-//
-// Pourquoi ça existe : la règle d'attribution refuse de deviner (voir
-// api/_lib/proprietaire-email.js). Sans ce bouton, un email non reconnu serait
-// conservé mais inexploitable — donc perdu en pratique.
-//
-// ⚠️ QUI PEUT RÉCLAMER : seulement quelqu'un qui prouve son identité, en
-// présentant le jeton de sa session (celui de l'app). On le vérifie auprès de
-// Supabase avant toute chose — sinon n'importe qui pourrait s'attribuer les
-// emails d'un autre vendeur, ce qui serait pire que le problème d'origine.
-//
-// ⚠️⚠️ ET QUOI : base cloisonnée, un email mis de côté vit sous le propriétaire
-// NEUTRE (personne ne le voit sous RLS — api/_lib/proprietaire-email.js). Un
-// vendeur ne le récupère que si l'adresse où il est ARRIVÉ est une adresse que
-// LUI a déclarée et que personne d'autre n'a déclarée (`peutReclamer`, la règle
-// d'arrivée rejouée avec le registre d'aujourd'hui — §11). Une identité, jamais
-// le contenu de l'email. Les lignes d'avant (rangées sous son propre compte)
-// restent à lui.
-// ⚠️ « Pas su » n'est jamais « rien » ni « déjà rattaché » : toute lecture
-// ratée (ligne, registre, liste) répond 503.
+// (20 déc., décision de Julien : « le "c'est à moi", c'est plus possible ») PLUS AUCUNE
+// RÉCLAMATION. Un e-mail appartient au vendeur de l'ADRESSE DE TRANSFERT qui lui est
+// attribuée (`mode=adresse-unique`, api/_lib/adresse-reception.js) — jamais à celui qui dit
+// « c'est à moi ». Ce qu'aucune adresse n'attribue reste conservé entier sous le propriétaire
+// NEUTRE (on ne jette aucun e-mail), et ne se rend plus à personne :
+//   POST { id, … }   → 410, refusé AVANT toute lecture (aucune ligne lue, rien rejoué,
+//                      rien vidé), quelle que soit la session ou le corps envoyé
+//   GET  ?mode=liste → `emails: []` toujours (rien à réclamer) + au SEUL propriétaire de
+//                      l'installation : le NOMBRE d'e-mails sans vendeur et si le repli joue
+// ⚠️ « Pas su » n'est jamais « rien » : toute lecture ratée répond 503.
 import { traiterEmail, lireRegistreEmails, prevoirRetour, familleConnue } from './email-inbound.js';
 import { reclasserJournal } from './_lib/reclasser-journal.js';   // (12 déc., données propres) geste décidé, jamais automatique
 import { conversationVinted } from './_lib/achat-arrive-relais.js';
 import { reclasserRetours, transporteursRetours } from './_lib/reclasser-retours.js';   // (15 nov., lots retours, retour-parfait)
-import { contexteVendeur, withOwnerAll, conflictTarget } from './_lib/owner.js';
-import { PROPRIETAIRE_NEUTRE, peutReclamer, pourquoiPersonne, repliInstallation, normAdresse, estAdresseCollectrice } from './_lib/proprietaire-email.js';
+import { contexteVendeur } from './_lib/owner.js';
+import { PROPRIETAIRE_NEUTRE, pourquoiPersonne, repliInstallation, normAdresse, estAdresseCollectrice } from './_lib/proprietaire-email.js';
 import { PREFIXE_PREUVE, idPreuve, cleLiens, lireLien, verifierJeton, etatAdresse, adresseRetenue, prouveeParCompte, relaisApple, adresseVerifiable, DUREE_LIEN_MS, DELAI_RENVOI_MS, MAX_ENVOIS_ADRESSE_JOUR, MAX_ADRESSES_JOUR, MAX_DEMANDES_VENDEUR_JOUR, idCompteurVendeur, reserverDemande, ID_LIENS_JOUR, liensRestants } from './_lib/preuve-adresse.js';
 import { modifierNeutre } from './_lib/neutre-cas.js';
 import { sbCle } from './_lib/cle.js';
@@ -125,78 +108,10 @@ async function sondeCloisonnee() {
   } catch (_) { return null; }
 }
 
-// ── LES CANDIDATS, JAMAIS LE TAS ENTIER ──────────────────────────────────────
-// ⚠️⚠️ La liste relisait TOUT le tas neutre à chaque appel, pour chaque vendeur :
-//    au-delà de 25 000 lignes (un spammeur suffit) elle répondait 503 à TOUT LE
-//    MONDE — y compris pour leurs propres lignes. On ne lit plus que les lignes
-//    neutres dont la liste des destinataires CONTIENT une adresse déclarée par
-//    CE vendeur (le filtre tourne dans la base, sur `meta`, sans décompresser
-//    l'email — §4.4). Le motif est un TAMIS, jamais une décision : chaque
-//    candidat est jugé ensuite par `peutReclamer`, exactement comme la
-//    réclamation (§11). Un tamis trop large coûte une ligne lue de plus ; un
-//    tamis trop étroit cacherait un email à son vendeur — d'où l'étiquette « + »
-//    et les adresses trop longues pour `meta` (cherchées dans `data->adresses`).
-const morceauSur = (x) => String(x).split(/["\\]/).sort((p, q) => q.length - p.length)[0] || '';
-function motifsDe(a) {
-  const sur = !/["\\]/.test(a);
-  const out = [sur ? `*"${a}"*` : `*${morceauSur(a)}*`];
-  const i = a.indexOf('@');
-  // Une adresse arrivée avec une étiquette (« recu+vinted@ ») retombe sur
-  // « recu@ » quand celle-ci est déclarée (la même règle qu'à l'arrivée).
-  if (i > 0 && !a.slice(0, i).includes('+')) {
-    out.push(sur ? `*"${a.slice(0, i)}+*${a.slice(i)}"*` : `*${morceauSur(a.slice(i))}*`);
-  }
-  return out;
-}
-// Une valeur dans un `or=(…)` de PostgREST : entre guillemets, `\` et `"` échappés.
-const valeurOu = (v) => '"' + String(v).replace(/[\\"]/g, '\\$&') + '"';
-const CHAMPS = 'id,sujet:meta->>subject,raison:meta->>raison,quand:meta->>at,nonAuthentifie:meta->>nonAuthentifie';
+// Les lignes de quarantaine encore conservées (une ligne vidée porte `supprime`).
 const VIVANTES = 'id=like.email_quarantaine_*&meta->>supprime=is.null';
-async function candidatsDe(owner, registre, compte) {
-  const mes = Object.keys(registre || {}).filter((a) => registre[a] === owner);
-  if (!mes.length) return [];
-  const motifs = [...new Set(mes.flatMap(motifsDe))];
-  const vus = new Map();
-  for (let i = 0; i < motifs.length; i += 8) {
-    const lot = motifs.slice(i, i + 8);
-    const ou = (col) => enc('(' + lot.map((m) => `${col}.ilike.${valeurOu(m)}`).join(',') + ')');
-    const courts = await lirePages(`${VIVANTES}&owner=eq.${NEUTRE}&or=${ou('meta->>destinataires')}&select=${CHAMPS},adresses:data->adresses`, compte);
-    if (!courts) return null;
-    // Les adresses trop longues pour `meta` : la ligne n'a pas de
-    // `destinataires`, on cherche dans `data->adresses` — sur ces lignes-là seules.
-    const longs = await lirePages(`${VIVANTES}&owner=eq.${NEUTRE}&meta->>destinataires=is.null&or=${ou('data->>adresses')}&select=${CHAMPS},adresses:data->adresses`, compte);
-    if (!longs) return null;
-    for (const x of [...courts.rows, ...longs.rows]) vus.set(x.id, x);
-  }
-  return [...vus.values()];
-}
 
-// La quarantaine lisible par CE vendeur : la sienne (lignes d'avant) et celles
-// du propriétaire neutre dont l'adresse d'arrivée est À LUI. Rend
-// `{ emails, cloisonnee, lu }` ou `null` (pas su).
-async function emailsReclamables(owner, compte) {
-  const cl = await sondeCloisonnee();
-  if (cl === null) return null;
-  if (!cl) {
-    // Base sans colonne `owner` : une seule boutique, la liste d'avant.
-    const toutes = await lirePages(`${VIVANTES}&select=${CHAMPS}`, compte);
-    return toutes ? { emails: toutes.rows, cloisonnee: false } : null;
-  }
-  const siennes = await lirePages(`${VIVANTES}&owner=eq.${enc(owner)}&select=${CHAMPS}`, compte);
-  if (!siennes) return null;
-  const lu = await lireRegistreEmails(true);
-  if (!lu) return null;
-  const candidats = await candidatsDe(owner, lu.registre, compte);
-  if (!candidats) return null;
-  // ⚠️ JUGÉ EXACTEMENT COMME LA RÉCLAMATION : `peutReclamer` sur `data.adresses`
-  //    (la même valeur que le POST relit). Avant, la liste découpait
-  //    `destinataires` sur les espaces et proposait des emails que le POST
-  //    refusait (404) — le rattrapage les retentait à chaque ouverture.
-  const aLui = candidats.filter((x) => peutReclamer(Array.isArray(x.adresses) ? x.adresses : [], lu.registre, lu.conflits, owner));
-  return { emails: [...siennes.rows, ...aLui.map(({ adresses, ...reste }) => reste)], cloisonnee: true, lu };
-}
-
-// ── CE QUE PERSONNE NE PEUT RÉCLAMER — LE NOMBRE, AU SEUL PROPRIÉTAIRE ────────
+// ── LES E-MAILS SANS VENDEUR — LE NOMBRE, AU SEUL PROPRIÉTAIRE ───────────────
 // ⚠️⚠️ Julien n'a déclaré AUCUNE adresse (mesuré le 6 octobre). Dès qu'un AUTRE
 //    compte en déclare une (un second vendeur, ou son propre compte d'essai), le
 //    repli « installation » s'éteint, et tout ce qui arrive sur ses adresses non
@@ -213,8 +128,10 @@ async function compterPersonne(lu, compte) {
   const causes = {};
   let n = 0, auMoins = false;
   const note = (adresses) => {
-    const c = pourquoiPersonne(adresses, lu.registre, lu.conflits);
-    if (c) { n++; causes[c] = (causes[c] || 0) + 1; }
+    // (20 déc.) Plus rien ne se réclame : un e-mail dont l'adresse est AUJOURD'HUI reliée à un compte
+    // (arrivé avant) n'est récupérable par personne non plus — compté, cause « reliee », jamais oublié.
+    const c = pourquoiPersonne(adresses, lu.registre, lu.conflits) || 'reliee';
+    n++; causes[c] = (causes[c] || 0) + 1;
   };
   const aRelire = [];
   for (let p = 0; p < PAGES_COMPTE; p++) {
@@ -253,58 +170,20 @@ async function lister(req, res) {
   const owner = await vendeurDuJeton(jetonDe(req));
   if (owner === undefined) { connexionInjoignable(res); return; }
   if (!owner) { res.status(401).json({ ok: false, error: 'connexion requise' }); return; }
-  const compte = { n: 0 };
-  const lu = await emailsReclamables(owner, compte);
-  if (!lu) { indispo(res); return; }
-  const emails = lu.emails.slice().sort((a, b) => String(b.quand || '').localeCompare(String(a.quand || '')));
-  const corps = { ok: true, emails, cloisonnee: lu.cloisonnee };
+  const cl = await sondeCloisonnee();
+  if (cl === null) { indispo(res); return; }
+  // (20 déc.) Rien à réclamer, pour personne : la liste est vide par décision, pas par lecture.
+  const corps = { ok: true, emails: [], reclamation: false, cloisonnee: cl };
   // ⚠️ Au SEUL propriétaire de l'installation (VRM_OWNER_UID), et seulement sur
   //    une base cloisonnée (sinon rien n'est jamais mis de côté). Un autre
   //    vendeur ne reçoit ni ce nombre, ni ce booléen.
   const proprio = String(process.env.VRM_OWNER_UID || '').trim();
-  if (lu.cloisonnee && proprio && owner === proprio) {
-    corps.installation = {
-      // Le repli joue-t-il encore ? Réglages en tire sa phrase, au lieu
-      // d'affirmer que tout revient au propriétaire de l'installation.
-      repli: repliInstallation(lu.lu.registre, proprio),
-      personne: await compterPersonne(lu.lu, compte),
-    };
+  if (cl && proprio && owner === proprio) {
+    const lu = await lireRegistreEmails(true);
+    if (!lu) { indispo(res); return; }
+    corps.installation = { repli: repliInstallation(lu.registre, proprio), personne: await compterPersonne(lu, { n: 0 }) };
   }
   res.status(200).json(corps);
-}
-
-// La ligne demandée, si CE vendeur a le droit de la rejouer.
-// Rend `{ ligne, proprio, cloisonnee }`, `{ absente: true }` ou `null` (pas su).
-async function ligneReclamable(id, owner) {
-  const lire = async (filtre) => {
-    try {
-      const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${enc(id)}${filtre}&select=data`, { headers: HEADERS });
-      if (r.status === 400) return { status: 400 };
-      if (!r.ok) return null;
-      const j = await r.json();
-      return Array.isArray(j) ? { data: (j[0] && j[0].data) || null } : null;
-    } catch (_) { return null; }
-  };
-  // 1. La sienne (une ligne d'avant le propriétaire neutre).
-  const sienne = await lire(`&owner=eq.${enc(owner)}`);
-  if (!sienne) return null;
-  if (sienne.status === 400) {
-    // Base sans colonne `owner` (une seule boutique) : comme avant.
-    const une = await lire('');
-    if (!une || une.status) return null;
-    return une.data ? { ligne: une.data, proprio: '', cloisonnee: false } : { absente: true };
-  }
-  if (sienne.data) return { ligne: sienne.data, proprio: owner, cloisonnee: true };
-  // 2. Celle du propriétaire neutre, si son adresse d'arrivée est à LUI.
-  const neutre = await lire(`&owner=eq.${NEUTRE}`);
-  if (!neutre || neutre.status) return null;
-  if (!neutre.data) return { absente: true };
-  const lu = await lireRegistreEmails(true);
-  if (!lu) return null;
-  // ⚠️ Pas à lui ⇒ « introuvable », comme un identifiant qui n'existe pas : on
-  //    ne dit même pas qu'un email de quelqu'un d'autre se trouve là.
-  if (!peutReclamer(neutre.data.adresses, lu.registre, lu.conflits, owner)) return { absente: true };
-  return { ligne: neutre.data, proprio: NEUTRE, cloisonnee: true };
 }
 
 // ══ UNE ADRESSE DE RÉCEPTION PROUVÉE (22 octobre) ═════════════════════════════
@@ -659,132 +538,10 @@ export default async function handler(req, res) {
   if (req.method === 'POST' && mode === 'reclasser') return reclasser(req, res);
   if (req.method === 'POST' && mode === 'reclasser-journal') return reclasserLeJournal(req, res);
   if (req.method !== 'POST') { res.status(405).json({ error: 'POST only' }); return; }
-
-  const owner = await vendeurDuJeton(jetonDe(req));
-  // ⚠️ Rattacher, c'est dire « cet email est À MOI » : sans session prouvée, il
-  // n'y a personne à qui le donner. (Avant le cloisonnement on acceptait le
-  // rattachement sans jeton ; la base est cloisonnée et l'app n'appelle plus
-  // cette route que connectée. Sans jeton, l'appel repartait dans la
-  // résolution — et chaque appel créait une copie de plus en quarantaine.)
-  if (owner === undefined) { connexionInjoignable(res); return; }
-  if (!owner) { res.status(401).json({ ok: false, error: 'connexion requise' }); return; }
-  let corps = {};
-  try { corps = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}); }
-  catch (_) { res.status(400).json({ ok: false, error: 'corps illisible' }); return; }
-  const id = String(corps.id || '');
-  if (!/^email_quarantaine_[A-Za-z0-9_-]+$/.test(id)) { res.status(400).json({ error: 'identifiant invalide' }); return; }
-
-  // On relit l'email conservé.
-  // ⚠️⚠️ AVEC LA CLÉ DE SERVICE, QUI VOIT TOUS LES VENDEURS. Sans filtre,
-  // n'importe quel vendeur connecté pouvait faire rejouer CHEZ LUI l'email mis
-  // de côté d'un autre (bordereau, adresse, acheteur) en donnant son
-  // identifiant. On ne lit que SA ligne, ou une ligne neutre dont l'adresse
-  // d'arrivée est à lui (`ligneReclamable`).
-  // ⚠️ Et une lecture ratée n'est pas « déjà rattaché » : c'est un 503.
-  const trouve = await ligneReclamable(id, owner);
-  if (!trouve) { indispo(res); return; }
-  const ligne = trouve.ligne;
-  // Une ligne déjà rejouée est VIDÉE (`supprime`) : la rejouer créerait un
-  // « email inconnu » vide de plus.
-  if (!ligne || ligne.supprime) { res.status(404).json({ error: 'email introuvable (déjà rattaché ?)' }); return; }
-  // (5 déc., incident des e-mails iCloud) Un e-mail de la boîte collective que Gmail n'a pas authentifié n'est
-  // rejoué QUE sur le clic confirmé de son vendeur (il a vu l'avertissement « pas signé par l'expéditeur ») :
-  // jamais par le rattrapage automatique, jamais sans `confirmeNonAuthentifie`.
-  if (ligne.nonAuthentifie === true && corps.confirmeNonAuthentifie !== true) {
-    res.status(409).json({ ok: false, error: 'confirmation-requise', nonAuthentifie: true }); return;
-  }
-
-  // (11 nov., robustesse) LES PIÈCES JOINTES GARDÉES (lignes sœurs
-  // `email_qpj_*`, api/email-inbound.js) sont rendues au rejeu : sans elles, le
-  // bordereau revenait sans PDF, puis la quarantaine était vidée — PDF perdu.
-  // Une pièce annoncée mais illisible ⇒ 503 : on ne rejoue pas un e-mail amputé.
-  const attachments = await piecesGardees(ligne, trouve);
-  if (attachments === null) { indispo(res); return; }
-
-  // Rejeu : exactement le même traitement que si l'email venait d'arriver, mais
-  // avec le propriétaire imposé. `__ownerForce` est posé ici, côté serveur.
-  const faux = {
-    method: 'POST', query: { key: process.env.EMAIL_INBOUND_SECRET || '' }, headers: {},
-    body: { from: ligne.from, to: ligne.to, subject: ligne.subject, text: ligne.text, html: ligne.html, attachments, ...(ligne.messageId ? { messageId: ligne.messageId } : {}) },
-    __ownerForce: owner,
-    // ⚠️ LA DATE D'ORIGINE, PAS CELLE DU REJEU. Sans ça, un email d'il y a six
-    //    jours ressort daté d'aujourd'hui : le colis afficherait « arrivé le 22 »
-    //    alors qu'il attend depuis le 17, et la fenêtre d'ancienneté serait fausse.
-    __recuLe: ligne.at || null,
-  };
-  let resultat = null, codeRejeu = 200;
-  const capture = { setHeader() {}, status(c) { codeRejeu = Number(c) || 200; return this; }, json(o) { resultat = o; return this; } };
-  // `silencieux` : rejeu en lot → on ne renotifie pas. Isolé par requête.
-  await contexteVendeur.run({ owner: owner || '', silence: !!corps.silencieux }, () => traiterEmail(faux, capture));
-
-  // Rattaché avec succès → la ligne de quarantaine n'a plus lieu d'être.
-  // ⚠️ On ne supprime QUE si le traitement a réellement abouti : sinon on
-  // détruirait le seul exemplaire de l'email.
-  if (resultat && resultat.ok && !resultat.quarantaine) {
-    // ⚠️⚠️ LE `DELETE` SUR `app_data` EST SANS EFFET AVEC LA CLÉ PUBLIQUE
-    // (200 / 0 ligne supprimée — §5.22). Mesuré le 22 août : **593 lignes de
-    // quarantaine toujours là** après le rejeu, que le rattrapage automatique
-    // reprenait à chaque ouverture d'Achats. On VIDE donc aussi la ligne (un
-    // upsert, lui, passe), et les listes ignorent ce qui porte `supprime`.
-    // ⚠️ Chez SON propriétaire (le vendeur, ou le neutre) : jamais une copie
-    // vide de plus chez celui de l'installation.
-    const leSien = trouve.cloisonnee ? `&owner=eq.${enc(trouve.proprio)}` : '';
-    const vide = { id, data: { supprime: true, rejoueLe: new Date().toISOString(), type: resultat.type || 'traité' } };
-    // (11 nov., M67) ni l'effacement ni la ligne vidée n'ont abouti : la quarantaine
-    // resterait rejouable (un 2e rejeu doublerait) ⇒ on le DIT (503), jamais « fait ».
-    let efface = false, videe = false;
-    try {
-      const d = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${enc(id)}${leSien}`, { method: 'DELETE', headers: { ...HEADERS, Prefer: 'return=representation' } });
-      if (d && d.ok) { const j = await d.json().catch(() => null); efface = Array.isArray(j) && j.length > 0; }
-    } catch (_) {}
-    try {
-      const v = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?on_conflict=${trouve.cloisonnee ? 'owner,id' : conflictTarget('id')}`, {
-        method: 'POST',
-        headers: { ...HEADERS, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: JSON.stringify(trouve.cloisonnee ? [{ owner: trouve.proprio, ...vide }] : withOwnerAll([vide])),
-      });
-      videe = !!(v && v.ok);
-    } catch (_) {}
-    if (!efface && !videe) { res.status(503).json({ ok: false, error: 'quarantaine-pas-videe', message: "L'e-mail est rangé, mais sa copie mise de côté n'a pas pu être retirée. Ne le rattache pas une 2e fois : réessaie dans un instant.", owner: owner || null, resultat }); return; }
-    // Les pièces gardées sont vidées aussi (le PDF est maintenant chez lui).
-    const soeurs = (Array.isArray(ligne.pieces) ? ligne.pieces : []).map((p) => p && p.ligne).filter((x) => typeof x === 'string' && x.startsWith('email_qpj_'));
-    if (soeurs.length) {
-      try {
-        await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?on_conflict=${trouve.cloisonnee ? 'owner,id' : conflictTarget('id')}`, {
-          method: 'POST',
-          headers: { ...HEADERS, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
-          body: JSON.stringify(soeurs.map((x) => (trouve.cloisonnee ? { owner: NEUTRE, id: x, data: { supprime: true, quarantaine: id } } : { id: x, data: { supprime: true, quarantaine: id } }))),
-        });
-      } catch (_) {}
-    }
-  }
-  // (11 nov., B110) le CODE du traitement est recopié : « base en panne » (503) n'est pas « refusé ».
-  if (codeRejeu === 503) { res.status(503).json({ ok: false, error: 'base-injoignable', owner: owner || null, resultat }); return; }
-  res.status(200).json({ ok: !!(resultat && resultat.ok), owner: owner || null, resultat });
-}
-
-// Les pièces jointes d'un e-mail mis de côté, relues de leurs lignes sœurs.
-// Rend la liste `[{ filename, contentType, contentB64 }]` (vide si aucune pièce
-// n'a été gardée) ou `null` (pas su : une pièce annoncée ne se lit pas).
-async function piecesGardees(ligne, trouve) {
-  const pieces = Array.isArray(ligne && ligne.pieces) ? ligne.pieces : [];
-  const ids = pieces.map((p) => p && p.ligne).filter((x) => typeof x === 'string' && /^email_qpj_[A-Za-z0-9_-]+$/.test(x));
-  if (!ids.length) return [];
-  const filtre = trouve && trouve.cloisonnee ? `&owner=eq.${NEUTRE}` : '';
-  try {
-    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?id=in.(${ids.map(enc).join(',')})${filtre}&select=id,data`, { headers: HEADERS });
-    if (!r.ok) return null;
-    const j = await r.json();
-    if (!Array.isArray(j)) return null;
-    const parId = new Map(j.map((x) => [x && x.id, x && x.data]));
-    const out = [];
-    for (const idPj of ids) {
-      const d = parId.get(idPj);
-      if (!d || typeof d.contentB64 !== 'string' || !d.contentB64) return null;
-      out.push({ filename: d.filename || '', contentType: d.contentType || '', contentB64: d.contentB64 });
-    }
-    return out;
-  } catch (_) { return null; }
+  // (20 déc., décision de Julien) LA RÉCLAMATION N'EXISTE PLUS : refusée avant toute lecture,
+  // quel que soit le corps (identifiant, confirmation, `silencieux`) ou la session présentée.
+  // La ligne mise de côté reste entière sous le propriétaire neutre — jamais jetée, jamais rendue.
+  res.status(410).json({ ok: false, error: 'reclamation-fermee', message: "Un e-mail appartient à l'adresse de transfert qui l'a reçu : il ne se réclame plus." });
 }
 
 // ── (15 nov., lot retours) RECLASSER SES E-MAILS DE RETOUR GARDÉS « INCONNU » ──

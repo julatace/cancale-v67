@@ -1538,19 +1538,8 @@ const fetchEmailSales = async () => {
 // et le code postal pour Mondial Relay quand il est LU — jamais deviné.
 const trackUrl = (carrier, suivi, codePostal = '') => { const l = lienSuivi(carrier, suivi, codePostal); return l ? l.url : ''; };
 // ⟦← App.jsx #148⟧
-// ── RATTRAPAGE AUTOMATIQUE DES EMAILS MIS DE CÔTÉ ───────────────────────────
-// Julien : « je ne veux pas qu'il y ait un bouton pour traiter les mails, dès
-// que ça arrive ça doit apparaître ». Les emails qui arrivent MAINTENANT sont
-// déjà traités tout seuls (§5.43) ; ce qui restait manuel, c'était le retard.
-// Il ne l'est plus : l'écran Achats le résorbe de lui-même, en silence.
-//
-// ⚠️ LES COLIS D'ABORD. 593 emails à la file, c'est plusieurs minutes ; ce qu'il
-//    attend (le QR, le code de retrait) doit apparaître en quelques secondes.
-//    On trie donc sur le SUJET — lu en scalaire, jamais le corps (§34).
-const SUJET_COLIS = /colis|pickup|relais|retir|disponible|chronopost|mondial|consigne|livrais|d[ée]p[ôo]t|suivi/i;
-// Une seule passe par chargement de page : sans ce garde-fou, revenir sur
-// l'onglet Achats relancerait la boucle.
-let _rattrapageLance = false;
+// (20 déc., décision de Julien) Plus de RATTRAPAGE AUTOMATIQUE des e-mails mis de côté : la réclamation n'existe
+// plus (api/email-rattacher.js la refuse, 410). Un e-mail appartient à l'adresse de transfert qui l'a reçu.
 
 const retraitMode = (t) => {
   const c = CARRIERS[carrierKey(t && t.carrier)] || {};
@@ -15712,57 +15701,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // La réponse de la route des emails mis de côté (la MÊME que Réglages lit,
   // §11) : Ma journée en tire la ligne « que personne ne peut récupérer ».
   const misDeCote = useMisDeCote();
-  // RATTRAPAGE AUTOMATIQUE (voir le commentaire au-dessus de `SUJET_COLIS`).
-  // Aucun bouton : on répare, on montre l'avancement, et les colis apparaissent
-  // au fur et à mesure. `silencieux` coupe les notifications — on rattrape de
-  // l'historique, pas des nouveautés.
-  // ⚠️ AUCUN INDICATEUR : Julien ne veut rien voir du rattrapage (« je ne veux
-  //    pas qu'il y ait marqué traité »). Il tourne en fond ; ce qui apparaît,
-  //    ce sont les colis eux-mêmes, au fur et à mesure.
-  useEffect(() => {
-    // Achats ET Ma journée : c'est là qu'il regarde en premier. Attendre qu'il
-    // ouvre précisément Achats retardait l'apparition d'un colis pour rien.
-    if (!(curSub === 'achats' || curSub === 'journee' || curSub === 'bordereaux') || _rattrapageLance) return;
-    _rattrapageLance = true;
-    let mort = false;
-    (async () => {
-      // ⚠️ Par la ROUTE, plus sous RLS : base cloisonnée, un email non attribué
-      //    vit sous le propriétaire NEUTRE, invisible à tout vendeur ; seul le
-      //    serveur sait lesquels sont à lui (`lireEmailsMisDeCote`). Les lignes
-      //    déjà rejouées (VIDÉES, `supprime`) n'y sont pas — sans ce filtre on
-      //    reprenait les 593 mêmes emails à chaque ouverture.
-      // ⚠️ Pas su ⇒ on réessaiera à la prochaine ouverture (« rien lu » ne vaut
-      //    pas « rien à rattraper »).
-      const lu = await lireEmailsMisDeCote();
-      if (lu === null) { _rattrapageLance = false; return; }
-      // (5 déc.) Un e-mail « pas signé par l'expéditeur » ne se rejoue JAMAIS seul : SON clic confirmé (Boîte).
-      const lignes = lu.filter(x => x && x.id && String(x.nonAuthentifie) !== 'true');
-      if (!lignes.length || mort) return;
-      // Les colis passent devant : c'est ce qu'on attend à l'écran.
-      lignes.sort((a, b) => (SUJET_COLIS.test(b.sujet || '') ? 1 : 0) - (SUJET_COLIS.test(a.sujet || '') ? 1 : 0));
-      const nColis = lignes.filter(x => SUJET_COLIS.test(x.sujet || '')).length;
-      let ratesDeSuite = 0;
-      for (let i = 0; i < lignes.length && !mort; i++) {
-        try {
-          const r = await fetch('/api/email-rattacher', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', ...(AUTH.session && AUTH.session.access_token ? { Authorization: `Bearer ${AUTH.session.access_token}` } : {}) },
-            body: JSON.stringify({ id: lignes[i].id, silencieux: true }),
-          });
-          const j = await r.json().catch(() => ({}));
-          ratesDeSuite = (j && j.ok) ? 0 : ratesDeSuite + 1;
-        } catch (_) { ratesDeSuite++; }
-        // Réseau coupé / serveur en panne : on s'arrête au lieu d'insister 600 fois.
-        if (ratesDeSuite >= 8) break;
-        // Dès que les colis sont passés, on rafraîchit : le QR et le code
-        // apparaissent sans attendre la fin du reste.
-        if (i + 1 === nColis || (i + 1) % 40 === 0) { try { const t = await fetchEmailTracking({ force: true }); if (!mort && t) setTracking(t); } catch (_) {} }
-      }
-      if (!mort) { try { const t = await fetchEmailTracking({ force: true }); if (!mort && t) setTracking(t); } catch (_) {} }
-    })();
-    return () => { mort = true; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [curSub]);
+  // Lue une fois à l'ouverture de Ma journée (le rattrapage qui la lisait en passant est retiré le 20 déc.).
+  useEffect(() => { if (curSub === 'journee' && misDeCote === undefined) lireMisDeCote(); /* eslint-disable-next-line */ }, [curSub]);
   useEffect(() => { if (curSub==='achats' && achEmails===undefined) fetchEmailAchats().then(setAchEmails); /* eslint-disable-next-line */ }, [sub]);
   useEffect(() => { if (curSub==='ventes' && boostsDetected===null) fetchHarvestBoosts().then(setBoostsDetected); /* eslint-disable-next-line */ }, [sub]);
   useEffect(() => { if (curSub==='achats' && vintedPoints===null) fetchHarvestPickupPoints().then(setVintedPoints); /* eslint-disable-next-line */ }, [sub]);
@@ -36152,7 +36092,6 @@ function LigneVerifCarton({ it, fiche, preuve, reserve = '', onConfirmer, onCorr
   );
 }
 // ⟦← App.jsx #262⟧
-async function lireEmailsMisDeCote() { const v = await lireMisDeCote(); return v ? v.emails : null; }
 // ⟦← App.jsx #263⟧
 function QuoiDeNeufJournee({ onNav }) {
   const q = useQuoiDeNeuf();

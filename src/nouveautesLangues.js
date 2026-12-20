@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'emails-sans-reclamer': {
+    en: ['Emails: your forwarding address decides', 'No more “It’s mine”: every address has its seller.'],
+    es: ['Correos: tu dirección de reenvío decide', 'Se acabó «Es mío»: cada dirección tiene su vendedor.'],
+    it: ['Email: decide il tuo indirizzo di inoltro', 'Niente più «È mia»: ogni indirizzo ha il suo venditore.'],
+    de: ['E-Mails: deine Weiterleitungsadresse entscheidet', 'Kein „Gehört mir“ mehr: jede Adresse hat ihren Verkäufer.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],

@@ -73,7 +73,7 @@ function ApercuEmails({d,erreur,lecture,maintenant,quarantaine,preuves,onActuali
  const rep=reponseReception(d,maintenant);
  const gestes=d?gestesEmails({d,quarantaine,preuves}):[];
  const fait=ceQueVrmAFait(d),adresses=arriveesParAdresse(d,maintenant);
- const aller=(g)=>{if(g.vers==='a-traiter')return onVerifier?.();if(g.vers==='journal')return onJournal?.(g.etat||'','');onOnglet?.(g.vers);};
+ const aller=(g)=>{if(g.vers==='journal')return onJournal?.(g.etat||'','');onOnglet?.(g.vers);};
  // « Rien à faire » ne se dit que si tout ce qui pourrait demander un geste a été LU.
  const toutLu=d&&Array.isArray(quarantaine)&&(preuves!==undefined);
  // (5 nov., chantier G, revues 1.10 et 3.8) Une panne se dit par `EtatPanne` (la raison, UN

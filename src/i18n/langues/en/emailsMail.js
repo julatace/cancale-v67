@@ -3,7 +3,6 @@ export default {
   "mail.passu.email": "This e-mail: not loaded yet",
   "mail.passu.boite": "Your VRM inbox: not loaded yet",
   "mail.passu.suite": "The rest of your inbox: not loaded yet",
-  "mail.passu.rattacher": "Emails to claim: not loaded yet",
   "mail.compris": "What VRM understood",
   "mail.colisRetirer": "Parcel to collect",
   "mail.codeRetrait": "Collection code",

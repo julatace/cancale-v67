@@ -6400,7 +6400,8 @@ function EmailsSetting({onComptes}) {
   //    une mesure qui n'a pas eu lieu.
   const [reg, setReg] = useState(undefined);     // { adresse: {owner,label} }
   // Même trois états : `undefined` en cours · `null` pas su · objet lu (la
-  // réponse de la route : `emails`, et `installation` pour le seul propriétaire).
+  // réponse de la route : `installation` pour le seul propriétaire ; `emails` est
+  // toujours vide depuis le 20 déc. — « C'est à moi » n'existe plus).
   const misDeCote = useMisDeCote();
   const quarantaine = misDeCote ? misDeCote.emails : misDeCote;
   // Les adresses où arrivent déjà SES emails (suggestions) : `null` = pas lu.
@@ -6420,7 +6421,6 @@ function EmailsSetting({onComptes}) {
   const espaceId=React.useId();
   const [adresseGuide,setAdresseGuide]=useState(''),[guideOuvert,setGuideOuvert]=useState(false);
   const configurerAdresse=adr=>{setAdresseGuide(adr);setGuideOuvert(true);requestAnimationFrame(()=>racine.current?.querySelector('.vrm-reception-parcours')?.scrollIntoView({block:'start',behavior:'smooth'}));};
-  const [rechercheRattachement,setRechercheRattachement]=useState(''),[limiteRattachement,setLimiteRattachement]=useState(10);
   useEffect(()=>{const ouvrir=()=>{const v=DEMANDE_ADRESSES.vers;setRubriqueEmail(v||'adresses');if(v==='journal')setJournalFiltre(DEMANDE_ADRESSES.filtre||'');};window.addEventListener('vrm:ouvrir-adresses',ouvrir);return()=>window.removeEventListener('vrm:ouvrir-adresses',ouvrir);},[]);
   const [suiviAdresses,setSuiviAdresses]=useState(null);
   const [preuves, setPreuves] = useState(undefined);
@@ -6530,59 +6530,12 @@ function EmailsSetting({onComptes}) {
     await ajouterAdresses(adresses);
   };
   const retirer = async (adr) => {
-    const ok = await askConfirm({ title: `Retirer ${adr} ?`, desc: "Les e-mails qui arriveront ensuite sur cette adresse ne te seront plus attribués : ils seront mis de côté en attendant que tu les réclames. Rien de déjà reçu n'est supprimé.", ok: 'Retirer', danger: true });
+    const ok = await askConfirm({ title: `Retirer ${adr} ?`, desc: "Les e-mails qui arriveront ensuite sur cette adresse ne te seront plus attribués : ils seront conservés, sans vendeur. Rien de déjà reçu n'est supprimé.", ok: 'Retirer', danger: true });
     if (!ok) return;
     const u = { ...(reg || {}) }; delete u[adr]; await ecrire(u);
   };
-  const rejouerUn = async (id, silencieux) => {
-    const r = await fetch('/api/email-rattacher', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(AUTH.session && AUTH.session.access_token ? { Authorization: `Bearer ${AUTH.session.access_token}` } : {}) },
-      body: JSON.stringify({ id, silencieux: !!silencieux }),
-    });
-    const j = await r.json().catch(() => ({}));
-    return !!(j && j.ok);
-  };
-  const rattacher = async (id) => {
-    setBusy(id);
-    try {
-      const ok = await rejouerUn(id, false);
-      toast(ok ? tr('td.mail.rattache') : tr('td.mail.pasRattache'));
-    } catch (_) { toast(tr('td.reseauIndisponibleReessaie')); }
-    setBusy(''); charger();
-  };
-  // ── TOUT REJOUER ────────────────────────────────────────────────────────────
-  // Après l'incident du 16→22 août (§5.43), 593 emails s'étaient accumulés ici
-  // alors qu'ils auraient dû être traités : les colis à retirer, leurs QR et
-  // leurs codes n'apparaissaient nulle part. Ce bouton les repasse dans le même
-  // traitement que s'ils venaient d'arriver.
-  // ⚠️ UN PAR UN, en attendant la réponse : on ne lâche pas 600 requêtes d'un
-  //    coup sur la fonction serveur. Et `silencieux` coupe les notifications —
-  //    sinon c'est 600 alertes pour des choses déjà faites.
-  const [lot, setLot] = useState(null);   // { fait, total, ok } pendant le rejeu
-  const toutRejouer = async () => {
-    const ids = (quarantaine || []).map(q => q.id);
-    if (!ids.length) return;
-    const go = await askConfirm({
-      title: `Rejouer ${ids.length} e-mail${ids.length > 1 ? 's' : ''} ?`,
-      desc: "Ils repassent dans le traitement normal : colis à retirer avec leur QR et leur code, bordereaux, ventes, offres.\n\nAucune notification ne sera envoyée, et rien n'est supprimé tant que le traitement n'a pas abouti.",
-      ok: 'Tout rejouer',
-    });
-    if (!go) return;
-    let ok = 0;
-    setLot({ fait: 0, total: ids.length, ok: 0 });
-    for (let i = 0; i < ids.length; i++) {
-      try { if (await rejouerUn(ids[i], true)) ok++; } catch (_) {}
-      setLot({ fait: i + 1, total: ids.length, ok });
-    }
-    setLot(null);
-    toast(tr('td.mail.traites', { n: ok, total: ids.length }));
-    charger();
-  };
+  // (20 déc., décision de Julien) « C'est à moi », « Réessayer les N e-mails » : RETIRÉS — la réclamation n'existe plus.
   const liste = Object.keys(reg || {});
-  const enAttente = Array.isArray(quarantaine) ? quarantaine : [];
-  const motsRattachement=rechercheRattachement.trim().toLocaleLowerCase('fr-FR');
-  const rattachementsVisibles=enAttente.filter(q=>!motsRattachement||[q.sujet,q.raison].join(' ').toLocaleLowerCase('fr-FR').includes(motsRattachement));
   // ── CE QUE LA ROUTE DIT AU SEUL PROPRIÉTAIRE DE L'INSTALLATION ─────────────
   const inst = (misDeCote && misDeCote.installation) || null;
   const pers = inst ? phrasePersonne(inst.personne) : null;
@@ -6631,7 +6584,7 @@ function EmailsSetting({onComptes}) {
   const toutesSugg = async () => {
     const ok = await askConfirm({
       title: `Ajouter ${sugg.length} adresses ?`,
-      desc: `${promesse === 'confirmation' ? "Un lien de confirmation part à chacune : une fois confirmée, les e-mails qui arrivent dessus te sont attribués, et ceux déjà mis de côté te sont proposés." : promesse === 'directe' ? 'Les e-mails qui arrivent dessus te seront attribués, et ceux déjà mis de côté te seront proposés.' : "Les e-mails qui arrivent dessus sont gardés entiers — rien n'est perdu."}\n\n${sugg.map((v) => v.adresse).join('\n')}`,
+      desc: `${promesse === 'confirmation' ? "Un lien de confirmation part à chacune : une fois confirmée, les e-mails qui arrivent dessus te sont attribués." : promesse === 'directe' ? 'Les e-mails qui arrivent dessus te seront attribués.' : "Les e-mails qui arrivent dessus sont gardés entiers — rien n'est perdu."}\n\n${sugg.map((v) => v.adresse).join('\n')}`,
       ok: 'Les ajouter',
     });
     if (ok) await ajouterAdresses(sugg.map((v) => v.adresse));
@@ -6761,10 +6714,8 @@ function EmailsSetting({onComptes}) {
           <span><span style={{color:C.muted}}>{tr('mcy.adr.exemple1')}</span>{tr('mcy.adr.exemple2')}<b style={{whiteSpace:'nowrap'}}>tonnom@exemple.fr</b>{tr('mcy.adr.exemple3')}</span>
           <span aria-hidden="true" style={{color:C.muted,marginTop:2}}><Icon name="clock" size={14}/></span>
           <span data-adresses-promesse={promesse}>{promesse === 'confirmation'
-            ? "Adresse absente ou pas confirmée ? E-mails gardés, proposés une fois confirmée."
-            : promesse === 'directe'
-              ? "Adresse absente ? E-mails gardés, proposés dès que tu l'ajoutes."
-              : "Adresse absente ? E-mails gardés, rien n'est perdu."}</span>
+            ? tr('mail.adr.promesseConfirmation')
+            : "Adresse absente ? E-mails gardés, rien n'est perdu."}</span>
         </div>
         <div data-adresse-transfert-vrm="" style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:8,marginTop:10,fontSize:12}}><span>Adresse de transfert : <b style={{overflowWrap:'anywhere'}}>{ADRESSE_COLLECTRICE}</b></span><Bouton variante="secondaire" taille="petit" onClick={async()=>{try{await navigator.clipboard.writeText(ADRESSE_COLLECTRICE);toast(tr('td.adresseTransfertCopiee'));}catch(_){toast(tr('td.selectionneAdresseAfficheeCopier'));}}}>Copier l’adresse</Bouton></div>
         <details style={{marginTop:8}}>
@@ -6793,46 +6744,8 @@ function EmailsSetting({onComptes}) {
         onNav={(t)=>{try{window.dispatchEvent(new CustomEvent('vrm:aller',{detail:t}));}catch(_){}}}
         onNum={(n)=>{try{window.dispatchEvent(new CustomEvent('vrm:fiche-article',{detail:String(n)}));}catch(_){}}}/>}
     </div>
-    <div id={espaceId+'-reception'} data-email-panneau="reception" hidden={rubriqueEmail==='a-traiter'||rubriqueEmail==='journal'}>
-      <SuiviReceptionEmails onAdresseGuide={setAdresseGuide} adresseGuide={adresseGuide} guideOuvert={guideOuvert} onFermerGuide={()=>setGuideOuvert(false)} onVoirReception={()=>setRubriqueEmail('reception')} onJournal={ouvrirJournal} onOnglet={setRubriqueEmail} section={rubriqueEmail==='adresses'?'configuration':'reception'} key={uid} owner={uid} headers={sbAuth} theme={C} version={versionReception} onAdresses={setSuiviAdresses} onComptes={onComptes} onDeclarer={ajouterAdresses} preuves={preuves} onConfirmer={adr=>confirmerAdresse(adr,false)} quarantaine={quarantaine} onVerifier={()=>{setRubriqueEmail('a-traiter');requestAnimationFrame(()=>racine.current?.querySelector('[data-emails-mis-de-cote]')?.scrollIntoView({block:'center',behavior:'smooth'}));}}/>
-    </div>
-    <div id={espaceId+'-a-traiter'} data-email-panneau="a-traiter" hidden={rubriqueEmail!=='a-traiter'} className="vrm-email-rattachement">
-      <h3>E-mails à rattacher</h3><p>Adresse pas reliée : touche « C’est à moi » sur les tiens.</p>
-      {quarantaine===undefined&&<p role="status">Lecture des e-mails mis de côté…</p>}
-      {Array.isArray(quarantaine)&&quarantaine.length===0&&<div className="vrm-email-vide">Aucun e-mail à rattacher pour le moment.</div>}
-      {/* Pas su ≠ aucun. Une seule phrase, et seulement si le registre, lui, a
-          été lu (sinon la pastille du dessus et le bloc de Réglages le disent). */}
-      {quarantaine === null && (
-        <EtatPanne data-mis-de-cote="pas-su" quoi="Les e-mails mis de côté" raison="Je n’ai pas pu vérifier s’il y en a pour toi. Rien n’est perdu." onReessayer={charger}/>
-      )}
-      {enAttente.length > 0 && (
-        <div data-emails-mis-de-cote="" style={{marginTop:12,borderTop:`1px solid ${C.border}`,paddingTop:10}}>
-          <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:6}}>{enAttente.length} email{enAttente.length>1?'s':''} conservé{enAttente.length>1?'s':''}</div>
-          <ChampRecherche className="vrm-email-recherche-champ" valeur={rechercheRattachement} onChange={v=>{setRechercheRattachement(v);setLimiteRattachement(10);}} label={tr('td.rechercherEMailsRattacher')} placeholder={tr('td.sujetOuMotif')} micro voix="brut"/>
-          {motsRattachement&&<p className="vrm-email-resultats">{rattachementsVisibles.length} sur {enAttente.length} · recherche appliquée</p>}
-          {/* (30 oct.) Un parcours : où j'en suis, une barre, combien. */}
-          {lot ? <Avancement titre={`Email ${Math.min(lot.fait + 1, lot.total)} sur ${lot.total}`} part={lot.total ? lot.fait / lot.total : 0}
-              phrase={tr('ta17.d.emailsRetraites')}
-              compte={compteAvancement({ faites: lot.ok, ratees: lot.fait - lot.ok, restent: lot.total - lot.fait, motFait: 'traité' })}
-              data={{ 'data-rejeu-lot': `${lot.fait}/${lot.total}` }}/>
-            : <Bouton variante="primaire" plein onClick={toutRejouer}  style={{marginBottom:10}}>
-              {enAttente.length>1?`Réessayer les ${enAttente.length} e-mails`:'Réessayer cet e-mail'}
-            </Bouton>}
-          {rattachementsVisibles.slice(0,limiteRattachement).map(q => (
-            <div key={q.id} style={{display:'flex',alignItems:'center',gap:8,padding:'7px 0',borderTop:`1px solid ${C.border}`}}>
-              <span style={{flex:'1 1 130px',minWidth:0,fontSize:12,color:C.text,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>
-                {q.sujet || '(sans sujet)'} <span style={{color:C.muted}}>· {q.raison || ''}</span>
-              </span>
-              <Bouton variante="secondaire" taille="petit" disabled={busy===q.id || !!lot} onClick={()=>rattacher(q.id)}
-                 style={{flexShrink:0}}>
-                {busy===q.id ? '…' : "C'est à moi"}
-              </Bouton>
-            </div>
-          ))}
-          {rattachementsVisibles.length===0&&<div className="vrm-email-vide">Aucun e-mail ne correspond à cette recherche.</div>}
-          {rattachementsVisibles.length>limiteRattachement&&<button type="button" className="vrm-email-suivants" onClick={()=>setLimiteRattachement(n=>n+10)}>Afficher les suivants ({rattachementsVisibles.length-limiteRattachement})</button>}
-        </div>
-      )}
+    <div id={espaceId+'-reception'} data-email-panneau="reception" hidden={rubriqueEmail==='journal'}>
+      <SuiviReceptionEmails onAdresseGuide={setAdresseGuide} adresseGuide={adresseGuide} guideOuvert={guideOuvert} onFermerGuide={()=>setGuideOuvert(false)} onVoirReception={()=>setRubriqueEmail('reception')} onJournal={ouvrirJournal} onOnglet={setRubriqueEmail} section={rubriqueEmail==='adresses'?'configuration':'reception'} key={uid} owner={uid} headers={sbAuth} theme={C} version={versionReception} onAdresses={setSuiviAdresses} onComptes={onComptes} onDeclarer={ajouterAdresses} preuves={preuves} onConfirmer={adr=>confirmerAdresse(adr,false)} quarantaine={quarantaine}/>
     </div>
     </EspaceEmails>
     </div>

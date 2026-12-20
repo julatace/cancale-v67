@@ -42,7 +42,6 @@ export default {
   "ta17.d.abo.fermeRien": "Die Zahlung ist noch nicht offen: VRM bleibt vorerst kostenlos. Von dir wird nichts verlangt.",
   "ta17.d.abo.impaye": "Die letzte Abbuchung ist fehlgeschlagen. Aktualisiere deine Karte: 14 Tage neue Versuche, dann ist die App schreibgeschützt (deine Daten bleiben erhalten).",
   "ta17.d.abo.ferme": "Die Zahlung ist noch nicht offen: VRM bleibt vorerst kostenlos.",
-  "ta17.d.emailsRetraites": "Jede E-Mail läuft erneut durch die normale Verarbeitung. Vor dem Ende wird nichts gelöscht.",
   "ta17.d.vcCompteOuvert": "Auf Vestiaire geöffnetes Konto",
   "ta17.d.prixMarche": "Der Preis laut deinen Verkäufen, nach Modell und Größe.",
   "ta17.d.ajDepense": "Ausgabe hinzufügen",

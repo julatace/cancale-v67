@@ -31942,12 +31942,11 @@ window.addEventListener('beforeunload',e=>{if(brouillonsParametres.existe(AUTH.u
 // Le registre vit dans une ligne dédiée (`vrm_email_owners`) que l'app écrit et
 // que le serveur se contente de lire.
 //
-// ── LES EMAILS MIS DE CÔTÉ QUE TU PEUX RÉCLAMER ──────────────────────────────
+// ── LES EMAILS MIS DE CÔTÉ ───────────────────────────────────────────────────
 // ⚠️ Lus par la ROUTE, plus sous RLS : base cloisonnée, un email non attribué
-// vit sous un propriétaire NEUTRE que personne n'a (sinon celui d'un autre
-// vendeur atterrissait chez le propriétaire de l'installation). Seul le serveur
-// sait lesquels sont à toi : ceux arrivés sur une adresse que TU as déclarée
-// ci-dessous. Scalaires seulement (id, sujet, raison, date — §4.4).
+// vit sous un propriétaire NEUTRE que personne n'a. (20 déc., décision de Julien)
+// Plus rien ne se réclame : `emails` est toujours vide ; la route ne rend plus
+// que, au seul propriétaire de l'installation, le NOMBRE d'e-mails sans vendeur.
 // Deux réponses : un objet = lu (`emails`, et pour le seul propriétaire de
 // l'installation `installation`) · `null` = pas su (jamais « aucun »).
 // ⚠️ UNE lecture pour deux écrans (§11) : Réglages et Ma journée lisent la même
@@ -31984,13 +31983,16 @@ const CAUSES_PERSONNE = [
   ['disputee', 'est arrivé', 'sont arrivés', 'sur une adresse déclarée par deux comptes — un seul doit la garder'],
   ['plusieurs', 'est adressé', 'sont adressés', 'à deux comptes à la fois — personne ne tranche à leur place'],
   ['aucune', "n'a", "n'ont", 'aucune adresse de réception lisible'],
+  // (20 déc.) Plus de réclamation : arrivé avant que son adresse soit reliée à un compte, il reste sans vendeur.
+  ['reliee', 'est arrivé', 'sont arrivés', () => tr('mail.personne.reliee')],
 ];
 function phrasePersonne(p) {
   if (!p || !(p.n > 0)) return null;
   const c = p.causes || {};
   const titre = `${p.auMoins ? 'Au moins ' : ''}${p.n} email${p.n > 1 ? 's' : ''} mis de côté que personne ne peut récupérer`;
   const presentes = CAUSES_PERSONNE.filter(([k]) => c[k] > 0);
-  const lignes = presentes.map(([k, sg, pl, reste]) => {
+  const lignes = presentes.map(([k, sg, pl, r]) => {
+    const reste = typeof r === 'function' ? r() : r;
     const plur = c[k] > 1 || (presentes.length === 1 && (p.n > 1 || p.auMoins));
     return presentes.length === 1 ? `${plur ? 'Ils' : 'Il'} ${plur ? pl : sg} ${reste}.` : `${c[k]} ${c[k] > 1 ? pl : sg} ${reste}.`;
   });
@@ -32056,24 +32058,14 @@ function EcranEmails({ comptes, ...props }) {
   const [compteInitial] = useState(() => DEMANDE_ADRESSES.compte || '');
   useEffect(() => { DEMANDE_ADRESSES.compte = ''; const f = () => { DEMANDE_ADRESSES.compte = ''; }; window.addEventListener('vrm:relier-compte', f); return () => window.removeEventListener('vrm:relier-compte', f); }, []);
   // (17 nov., nouveau design) « Ranger » (glisser à gauche) : une marque synchronisée (`vrm_emails_ranges`, { id: date }),
-  // jamais une suppression ; au retour du nuage, seule une valeur vide est remplacée. Et les e-mails à rattacher : la
-  // MÊME lecture que Paramètres (`useMisDeCote`), le MÊME rejeu « C'est à moi » (POST /api/email-rattacher, SA session).
+  // jamais une suppression ; au retour du nuage, seule une valeur vide est remplacée. (20 déc., décision de Julien) Plus
+  // d'« e-mails à rattacher » : la réclamation « C'est à moi » n'existe plus (la route la refuse, 410).
   const designV2 = useDesignV2();
   const [ranges, setRanges] = useStateCle('vrm_emails_ranges', () => load('vrm_emails_ranges', {}) || {});
   useEffect(() => onCloudReady(() => setRanges((v) => (v && Object.keys(v).length ? v : (load('vrm_emails_ranges', {}) || {})))), []);
   const ranger = React.useCallback((e, oui) => { setRanges((v) => { const n = rangerEmailsV2(v, e && e.id, oui); save('vrm_emails_ranges', n); return n; }); }, []);
-  const misDeCote = useMisDeCote();
-  useEffect(() => { if (designV2 && _misDeCote === undefined) lireMisDeCote(); }, [designV2]);
-  const quarantaine = designV2 ? { emails: misDeCote === undefined ? undefined : misDeCote ? misDeCote.emails : null, relire: () => lireMisDeCote(),
-    rattacher: async (id, opts) => {
-      let ok = false;
-      try { const r = await fetch('/api/email-rattacher', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ id, silencieux: false, ...(opts && opts.confirme ? { confirmeNonAuthentifie: true } : {}) }) }); const j = await r.json().catch(() => ({})); ok = !!(j && j.ok); }
-      catch (_) { toast(tr('v2.mail.q.reseau')); return; }
-      toast(ok ? tr('v2.mail.q.ok') : tr('v2.mail.q.ko'));
-      lireMisDeCote();
-    } } : null;
   return <BoiteEmails {...props} Photo={PhotoVinted} aRelier={liste} boites={boites} compteInitial={compteInitial} lireDernier={lireDernierEmailCompte}
-    ranges={designV2 ? ranges : null} onRanger={designV2 ? ranger : null} quarantaine={quarantaine}/>;
+    ranges={designV2 ? ranges : null} onRanger={designV2 ? ranger : null}/>;
 }
 // ⟦→ ecrans/Adresses.jsx #4⟧
 // ⟦→ ecrans/Masques.jsx #1⟧

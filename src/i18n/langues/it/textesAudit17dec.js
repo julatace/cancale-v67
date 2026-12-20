@@ -42,7 +42,6 @@ export default {
   "ta17.d.abo.fermeRien": "Il pagamento non è ancora aperto: VRM resta gratuito per ora. Non ti viene chiesto nulla.",
   "ta17.d.abo.impaye": "L’ultimo addebito non è andato a buon fine. Aggiorna la carta: nuovo tentativo per 14 giorni, poi l’app passa in sola lettura (i tuoi dati restano intatti).",
   "ta17.d.abo.ferme": "Il pagamento non è ancora aperto: VRM resta gratuito per ora.",
-  "ta17.d.emailsRetraites": "Ogni e-mail torna nel trattamento normale. Nulla viene eliminato prima della fine.",
   "ta17.d.vcCompteOuvert": "Account aperto su Vestiaire",
   "ta17.d.prixMarche": "Il prezzo secondo le tue vendite, per modello e taglia.",
   "ta17.d.ajDepense": "Aggiungi una spesa",

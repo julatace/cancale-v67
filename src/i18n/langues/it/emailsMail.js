@@ -3,7 +3,6 @@ export default {
   "mail.passu.email": "Questa e-mail: non ancora caricata",
   "mail.passu.boite": "La tua casella VRM: non ancora caricata",
   "mail.passu.suite": "Il resto della tua casella: non ancora caricato",
-  "mail.passu.rattacher": "Email da collegare: non ancora caricate",
   "mail.compris": "Cosa ha capito VRM",
   "mail.colisRetirer": "Pacco da ritirare",
   "mail.codeRetrait": "Codice di ritiro",

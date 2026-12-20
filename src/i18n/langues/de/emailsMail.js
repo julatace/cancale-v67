@@ -3,7 +3,6 @@ export default {
   "mail.passu.email": "Diese E-Mail: noch nicht geladen",
   "mail.passu.boite": "Dein VRM-Postfach: noch nicht geladen",
   "mail.passu.suite": "Der Rest deines Postfachs: noch nicht geladen",
-  "mail.passu.rattacher": "Zuzuordnende E-Mails: noch nicht geladen",
   "mail.compris": "Was VRM verstanden hat",
   "mail.colisRetirer": "Paket abholen",
   "mail.codeRetrait": "Abholcode",
