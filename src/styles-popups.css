@@ -17,6 +17,11 @@
 }
 :root:root body .vrm-etat-pastille .vrm-etat-avatar svg { display: block; color: var(--vrm-muted, #6E6E73); }
 :root:root body .vrm-etat-pastille .vrm-etat-initiale { display: block; }
+:root:root body .vrm-etat-pastille .vrm-etat-photo { position: absolute; inset: 0; display: block; border-radius: 50%; overflow: hidden; }
+:root:root body .vrm-etat-pastille .vrm-etat-photo > .n-v4-av { width: 100% !important; height: 100% !important; min-width: 0 !important; display: grid; place-items: center; border-radius: 50%;
+  background: var(--vrm-ink, #1D1D1F); color: var(--vrm-surface, #fff); font: inherit; }
+:root:root body .vrm-etat-pastille .vrm-etat-photo > .n-v4-av > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+:root:root body .vrm-etat-pastille .vrm-etat-photo > .n-v4-av > b { font: inherit; }
 /* Le badge d'état : 9 px, cerclé de la couleur du fond pour se détacher, en bas à droite. */
 :root:root body .vrm-etat-pastille .vrm-etat-avatar > .vrm-etat-point {
   position: absolute !important; right: -2px; bottom: -2px; display: block !important;

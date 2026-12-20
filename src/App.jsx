@@ -21179,7 +21179,11 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
             Sans compte Vinted lu : un « V » (Vinted) à la place de l'initiale ; pendant la vérification, l'icône qui tourne. Même information, même menu. */}
         <span aria-hidden="true" className="vrm-etat-avatar" data-etat-avatar={st.niveau === 'ok' && loginVinted ? 'compte' : st.niveau}>
           {st.niveau === 'ok' && loginVinted
-            ? <span className="vrm-etat-initiale vrm-sensible" data-initiale={String(loginVinted).trim().charAt(0).toUpperCase()}/>
+            ? (st.vinted && st.vinted.uid
+              /* (20 déc., Julien : « le logo de mon compte ») la PHOTO du compte Vinted (Natif.AvatarCompte, lecture partagée des
+                 avatars), son initiale si aucune photo n'est lue ou si elle ne charge pas. */
+              ? <span className="vrm-etat-photo" data-etat-photo=""><Natif.AvatarCompte compte={{ uid: String(st.vinted.uid), login: loginVinted, site: 'vinted' }} taille={30} site={false}/></span>
+              : <span className="vrm-etat-initiale vrm-sensible" data-initiale={String(loginVinted).trim().charAt(0).toUpperCase()}/>)
             : st.niveau === 'verif' ? <Icon name="sync" size={13}/> : <span className="vrm-etat-initiale" data-etat-v="" data-initiale="V"/>}
           <span aria-hidden="true" className="vrm-etat-point" style={{ width: 8, height: 8, borderRadius: 6, background: point, flexShrink: 0 }}/>
         </span>

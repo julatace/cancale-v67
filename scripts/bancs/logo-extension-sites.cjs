@@ -18,7 +18,7 @@
 //       1,5 × la taille pour « seule ») à 1 px ; M3 le dessin centré dans sa boîte (± 1 px, les deux axes) ; M4 droites
 //       (aucune rotation ni inclinaison : la boîte affichée = la boîte posée, ± 1 px) ; M5 une rangée de marques partage
 //       sa ligne médiane (± 1 px) ; dans une pastille ou un état, la marque est centrée sur le texte (± 1 px).
-//  `CAS=` (sous-ensemble : logo-on,logo-off,logo-passu,stock,annonces,achats), `LARGEURS=`, `THEMES=`, `SORTIE=`.
+//  `CAS=` (sous-ensemble : logo-on,logo-off,logo-passu,stock,annonces,achats,filtre,avatar), `LARGEURS=`, `THEMES=`, `SORTIE=`.
 //  Un banc ne meurt pas, il rapporte (`rapport.json`).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -33,8 +33,9 @@ const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim
 const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'banc-logo-extension-sites');
 fs.mkdirSync(SORTIE, { recursive: true });
 const VUES = liste('VUES', '1512-sombre,1512-clair,390-sombre').map((x) => { const [w, t] = x.split('-'); return { W: Number(w), sombre: t === 'sombre', nom: x }; });
-const CAS = liste('CAS', 'logo-on,logo-off,logo-passu,stock,annonces,achats,filtre');
+const CAS = liste('CAS', 'logo-on,logo-off,logo-passu,stock,annonces,achats,filtre,avatar');
 const MOT = path.join(__dirname, '..', '..', 'public', 'vrm-wordmark-v3.png');
+const EXT_ATTENDUE = (/const EXT_ATTENDUE = '([^']+)'/.exec(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'App.jsx'), 'utf8')) || [])[1] || '5.300.0';
 
 // ── La base : « comme Julien » + les trois autres sites ; l'extension SERVIE selon le cas ───────────────────────────────
 const A1 = '1a2b3c4d5e6f7081', A2 = '9f8e7d6c5b4a3921';
@@ -58,6 +59,19 @@ function base(cas) {
   if (cas === 'logo-passu') b.refuser = /id=like\.presence_/;
   return b;
 }
+
+// Un pont d'extension SIMULÉ (forme de indicateur-pro.cjs) : à jour, connectée à VRM, le compte `uid` ouvert dans ce navigateur.
+const PONT_MINI = ({ version, uid, login }) => {
+  const post = (m) => window.postMessage(m, '*'); const extId = 'abcdefghijklmnopabcdefghijklmnop';
+  window.chrome = { runtime: { lastError: null, sendMessage(id, msg, cb) { setTimeout(() => cb && cb(msg && msg.type === 'liaison' ? { ok: true, besoin: false } : { ok: true }), 5); } } };
+  window.addEventListener('message', (e) => {
+    const d = e.data; if (e.source !== window || !d || typeof d !== 'object') return;
+    if (d.__vmr === 'ping') post({ __vmr: 'ready', version, id: extId });
+    if (d.__vmr === 'etat' && d.reqId) post({ __vmr: 'etat:result', reqId: d.reqId, resp: { ok: true, version, code: version, ext: extId, vrm: { ok: true, connecte: true, email: '' }, vinted: { uid, login }, cmds: {} } });
+    if (d.__vmr === 'cmd' && d.reqId) post({ __vmr: 'cmd:result', reqId: d.reqId, resp: { accepte: false } });
+  });
+  post({ __vmr: 'ready', version, id: extId });
+};
 
 // ── Mesures DANS la page ──────────────────────────────────────────────────────
 async function mesurerLogo(pg) {
@@ -154,7 +168,7 @@ function jugerMarques(ou, res) {
 (async () => {
   await new Promise((ok) => P.srv.listen(P.PORT, ok));
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
-  const URL = { filtre: '?tab=annonces', 'logo-on': '?tab=journee', 'logo-off': '?tab=journee', 'logo-passu': '?tab=journee', stock: '?tab=garage', annonces: '?tab=annonces', achats: '?tab=achats' };
+  const URL = { filtre: '?tab=annonces', 'logo-on': '?tab=journee', 'logo-off': '?tab=journee', 'logo-passu': '?tab=journee', stock: '?tab=garage', annonces: '?tab=annonces', achats: '?tab=achats', avatar: '?tab=journee' };
   for (const vue of VUES) {
     for (const cas of CAS) {
       if (vue.W < 600 && /^logo-/.test(cas)) continue;   // la barre latérale est celle de l'ordinateur
@@ -205,6 +219,22 @@ function jugerMarques(ou, res) {
             if (cas === 'logo-off') dit(!!f && f.navs.length === 2 && f.navs.every((n) => n.allume === '0'), `${ou} L2 : la feuille liste les navigateurs, éteints`, f);
             await pg.screenshot({ path: path.join(SORTIE, `${cas}-${vue.nom}-feuille.png`) });
           }
+        } else if (cas === 'avatar') {
+          // A : la pastille d'état du haut montre la PHOTO du compte Vinted ouvert (pas seulement son initiale) ; sans photo, l'initiale.
+          const uid = J.COMPTES[0].uid, login = J.COMPTES[0].login;
+          await pg.route(/harvest_\*_profile|harvest_%2A_profile/, (rt) => rt.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': '0-0/1' },
+            body: JSON.stringify([{ id: 'harvest_' + uid + '_profile', th: [{ type: 'thumb100', url: 'https://images1.vinted.net/t/banc-avatar/100x100/avatar.jpeg' }] }]) }));
+          await pg.addInitScript(PONT_MINI, { version: EXT_ATTENDUE, uid, login });
+          await pg.reload(); await P.pret(pg); await pg.waitForTimeout(3000);
+          const a = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-etat-actions]')].find((e) => e.getClientRects().length); if (!b) return null;
+            const av = b.querySelector('.vrm-etat-avatar'); const img = av && av.querySelector('img'); const r = av && av.getBoundingClientRect(); const ri = img && img.getBoundingClientRect();
+            return { niveau: b.getAttribute('data-etat-actions'), photo: !!img && img.complete && img.naturalWidth > 0, src: img ? img.getAttribute('src') : '', w: r ? r.width : 0, wi: ri ? ri.width : 0, hi: ri ? ri.height : 0, initiale: !!(av && av.querySelector('.vrm-etat-initiale')) }; });
+          r.avatar = a;
+          await pg.screenshot({ path: path.join(SORTIE, `${cas}-${vue.nom}.png`) });
+          if (a) await pg.screenshot({ path: path.join(SORTIE, `${cas}-${vue.nom}-zoom.png`), clip: await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-etat-actions]')].find((e) => e.getClientRects().length).getBoundingClientRect(); return { x: Math.max(0, b.x - 12), y: Math.max(0, b.y - 12), width: b.width + 24, height: b.height + 24 }; }) }).catch(() => {});
+          dit(!!a && a.niveau === 'ok', `${ou} A1 : la pastille d'état voit le compte Vinted ouvert`, a);
+          dit(!!a && a.photo && /banc-avatar/.test(a.src) && !a.initiale, `${ou} A2 : la pastille montre la PHOTO du compte, pas l'initiale`, a);
+          dit(!!a && a.photo && Math.abs(a.wi - a.w) <= 1 && Math.abs(a.hi - a.w) <= 1, `${ou} A3 : la photo remplit le rond (± 1 px)`, a);
         } else if (cas === 'filtre') {
           // F : UN filtre — la plateforme d'abord, puis les comptes de la plateforme choisie, sans marque répétée ; choisie = tuile
           // éclaircie + diode (jamais la capsule blanche).
