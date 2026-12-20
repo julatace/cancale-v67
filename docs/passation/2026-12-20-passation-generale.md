@@ -56,3 +56,25 @@ CI : les runs des branches non prioritaires ont été annulés avec l'accord de 
 - Le bug Achats (3 cartes pour un colis) et Republier (pas de description, pas de N°) ont été vus par Julien sur un VRAI cas : chaque correction doit rejouer SON cas exact avant la mise en ligne.
 - Ne jamais laisser Julien tester une fonction dont la version n'est pas encore servie (filigrane 5.724 vs 5.706 servie) sans le lui dire.
 - Accès DB : le MCP Supabase ne voit que « mes-sejours », pas la base VRM ; mesurer par le code et les fixtures.
+
+## 7. Le médiateur de la consommation, expliqué simplement (pour Julien)
+**C'est quoi ?** Un organisme indépendant. Si un abonné particulier conteste quelque chose (un prélèvement, une résiliation)
+et que vous ne trouvez pas d'accord, il peut le saisir gratuitement au lieu d'aller au tribunal. Le médiateur propose
+une solution ; personne n'est obligé de l'accepter.
+**Obligatoire ?** Oui, dès qu'on vend à des particuliers (Code de la consommation, art. L612-1), même en micro-entreprise,
+sans minimum de chiffre d'affaires. Sans médiateur : amende jusqu'à 3 000 € pour un entrepreneur individuel.
+Les abonnés professionnels seuls n'en ont pas besoin, mais VRM vend aussi à des particuliers.
+**Combien ?** Une adhésion, puis un prix SEULEMENT si un client lance une médiation (rare). Chiffres trouvés sur des
+blogs, à vérifier sur le site du médiateur avant de payer : CM2C ≈ 48 € pour 3 ans (médiation ≈ 30 € à distance) ;
+CNPM 36 à 150 € pour 3 ans (≈ 60 € HT la médiation) ; Médicys : tarif non trouvé. Conseil : CM2C.
+**Et quand la société sera créée (janv./févr.) ?** L'adhésion appartient à l'entreprise qui vend. Nouvelle société ⇒
+nouvelle adhésion (et nouveau compte Stripe, nouvelles mentions légales). Ce sont ≈ 48 € « perdus », le prix d'être en règle
+pendant ces deux mois. Autre choix possible : ne pas ouvrir le paiement avant la société — mais alors pas de clients payants avant.
+**Pas à pas (geste de Julien, ~10 min) :**
+1. Sur le site de CM2C, rubrique « adhésion professionnel ».
+2. Identité : David Fournier, entrepreneur individuel, nom commercial Shop Cancale, SIRET 94135104100020,
+   adresse 114 rue Marceau 93100 Montreuil, activité : abonnement logiciel en ligne (VRM, vrm.center).
+3. Payer l'adhésion ; garder l'attestation (elle donne le nom exact et l'adresse du site du médiateur).
+4. Dire à une session : « c'est fait, CM2C » ⇒ elle remplit `mediateur` dans `public/legal/editeur.js`
+   (« CM2C — <adresse du site> ») ; les CGV le citent déjà via ce fichier.
+5. Il restera le téléphone (`telephone`) ; puis Stripe (§5.2) ; alors le paiement s'ouvre tout seul.
