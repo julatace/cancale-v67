@@ -83,3 +83,30 @@ ne joint pas le projet VRM.)
 build muté (garde « SIRET valide » et « fait » retirés) ⇒ R2, R3, R4 rouges. CI : `compte-pro-siret@SCENARIOS=recharge,dejaremplie,ratee`.
 **Geste de Julien** : s'il voit encore la feuille une fois, aller jusqu'à « C'est bien moi » (ou « Plus tard ») ; si
 « Pas enregistré : réessaie. » s'affiche, réessayer. Si « Ma facture » porte déjà son SIRET, rien à faire.
+
+## 20 déc. — « Ça m'a encore proposé de renseigner mon entreprise. C'est pas possible. » (branche `claude/entreprise-une-fois-20dec`, partie de #2310)
+
+**Où on le lui proposait** (grep entreprise / SIRET / facture / « renseigne » / cartes d'Aujourd'hui / ouverture) : UN seul endroit
+récurrent, la feuille « Bravo, ton compte Vinted est un compte pro » (`src/CompteProSiret.jsx`, bouton « Renseigner mon
+entreprise »), montée à chaque ouverture de l'app. Les autres endroits ne relancent pas : la configuration de départ
+(`ConfigurationDepart`, SIRET facultatif, une fois), « Ma facture » (Argent → Factures) qui dit ce qui manque seulement quand il
+émet une facture.
+
+**Causes** :
+1. sur `main` : le seul garde était `vrm_pro_bravo_vu` dans le localStorage de CE navigateur (un profil Chrome par compte Vinted ⇒
+   elle revenait) — corrigé par #2310 ;
+2. #2310 la faisait encore revenir : « Plus tard » = 7 jours seulement, une fiche « Ma facture » remplie SANS SIRET valide ne
+   comptait pas, et chaque compte Vinted Pro avait SA feuille (fermer l'une ⇒ l'autre arrivait) ;
+3. `ecrireReglage` annonçait `vrm:profil-fiscal` pour TOUTE ligne écrite ; ses lecteurs (`useEntreprise`, « Ton entreprise » de la
+   Comptabilité) prennent le détail pour la fiche Ma facture : écrire la ligne `vrm_pro_bravo` (« Plus tard ») vidait « Ton
+   entreprise » à l'écran — elle semblait vide, donc à refaire.
+
+**Règle (src/compteProSiret.js §9)** : une invitation par vendeur, une fois. Ma facture ENTAMÉE (un champ qu'il écrit : nom, SIRET,
+adresse, forme, TVA, e-mail… ; pas les défauts préfixe/couleur) ⇒ jamais. « Non merci » ou la croix ⇒ `fermee` dans SON compte
+(`vrm_pro_bravo`), jamais plus, pour aucun compte ; un `fait`/`reporte` déjà écrit vaut fermé ; l'ancien drapeau du navigateur est
+LU (jamais écrit). Le bouton dit « Non merci » et la feuille « Je ne te le redemande plus. Tout reste dans Argent → Factures. »
+`vrm:profil-fiscal` n'est annoncé que pour `vrm_pro_facture`.
+
+**Preuves** : audit `audit-compte-pro-siret` F3, F5, F6, F8–F12 (mutations : `ficheASiret` à la place de `ficheEntamee` ⇒ F3/F8
+rouges ; « fait » seul ⇒ F5/F6 rouges). Banc `entreprise-une-fois` (390 sombre) E1 entamée sans SIRET ⇒ rien ; E2 « Non merci »
+⇒ ni rechargement, ni autre navigateur, ni 30 jours plus tard ; E3 deux comptes Pro ⇒ une seule invitation ; E4 témoin.
