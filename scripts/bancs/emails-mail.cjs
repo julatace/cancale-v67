@@ -172,6 +172,21 @@ const MESURE_QUALITE = (racineSel) => {
         dit(C.length >= 20 && C.every((x) => x.ok && x.compris1), `${nom} : C — chaque rangée dit l'expéditeur, le VRAI sujet, ce que VRM a compris sur UNE ligne, la date`, JSON.stringify(C.filter((x) => !x.ok || !x.compris1).slice(0, 3)));
         const qListe = await pg.evaluate(MESURE_QUALITE, '[data-boite-emails]');
         dit(!qListe.bas.length && !qListe.petits.length && !qListe.cibles.length && qListe.pleins <= 1 && !qListe.cote && !qListe.coupes.length, `${nom} : E — liste : contrastes ≥ 4,5, ≥ 13 px, cibles ≥ 44, ${qListe.pleins} plein, rien de coupé, pas de défilement de côté`, JSON.stringify({ bas: qListe.bas.slice(0, 4), petits: qListe.petits.slice(0, 3), cibles: qListe.cibles.slice(0, 4), coupes: qListe.coupes.slice(0, 3), pleins: qListe.pleins, cote: qListe.cote }));
+        // G — (20 déc., Julien : « ça fait brouillon, autant aller voir sa boîte ») « Tout » se RANGE par ce que VRM a compris :
+        //     des sections par nature (`data-mail-famille`), « À vérifier » d'abord ; chaque rangée est dans UNE section (aucun e-mail
+        //     caché ni hors rangement) ; les comptes des sections couvrent toutes les rangées ; une rangée qui concerne une vente,
+        //     un achat ou un N° porte SON bouton (`data-mail-ligne-action`), qui ne s'efface pas derrière la rangée.
+        const G = await pg.evaluate((ids) => {
+          const secs = [...document.querySelectorAll('[data-boite-liste] [data-mail-famille]')];
+          const rangs = [...document.querySelectorAll('[data-boite-liste] [data-boite-email]')];
+          const hors = rangs.filter((b) => !b.closest('[data-mail-famille]')).map((b) => b.dataset.boiteEmail.slice(0, 22));
+          const somme = secs.reduce((t, x) => t + Number(x.getAttribute('data-mail-famille-n') || 0), 0);
+          const act = (i) => { const b = document.querySelector(`[data-boite-email="${i}"]`); const li = b && b.closest('li'); const a = li && li.querySelector('[data-mail-ligne-action]'); if (!a) return null; const r = a.getBoundingClientRect(); return { k: a.getAttribute('data-mail-ligne-action'), h: Math.round(r.height), vu: r.width > 0 }; };
+          return { familles: secs.map((x) => x.getAttribute('data-mail-famille')), hors, somme, n: rangs.length, bordereau: act(ids.b), vente: act(ids.v), code: act(ids.c) };
+        }, { b: id(2), v: id(4), c: id(1) });
+        dit(!!G && G.familles.length >= 4 && G.familles[0] === 'averifier' && new Set(G.familles).size === G.familles.length, `${nom} : G — « Tout » rangé par ce que VRM a compris, « À vérifier » d'abord`, JSON.stringify(G && G.familles));
+        dit(!!G && G.n > 0 && !G.hors.length && G.somme >= G.n, `${nom} : G — chaque e-mail dans une section, aucun hors rangement (${G && G.n} rangées, ${G && G.somme} comptés)`, JSON.stringify(G && G.hors));
+        dit(!!G && G.bordereau && G.bordereau.vu && G.bordereau.h >= 44 && G.vente && G.vente.vu && !G.code, `${nom} : G — la rangée d'une vente ou d'un bordereau porte SON bouton (≥ 44 px) ; un code de retrait garde sa puce`, JSON.stringify(G && { b: G.bordereau, v: G.vente, c: G.code }));
         await pg.screenshot({ path: path.join(CAPT, `liste-${nom}.png`) });
         // D — ouvrir le colis à retirer.
         await ecran.locator(`[data-boite-email="${id(1)}"]`).click();
