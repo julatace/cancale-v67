@@ -150,6 +150,8 @@ const COUPLES = {
   'src/fondCarte.js|tiles.openfreemap.org': ['politique', 'fond'],
   'src/communaute/avatarDiscord.js|cdn.discordapp.com': ['politique', 'avatar'],
   'src/App.jsx|lgonxzrzjcqthjtbdpzo.supabase.co': ['politique', 'base'],
+  // (19 déc., ventes-rapide) les lectures de l'ouverture (src/lecturesAvance.js) partent de main.jsx vers LA même base.
+  'src/main.jsx|lgonxzrzjcqthjtbdpzo.supabase.co': ['politique', 'base'],
   'src/App.jsx|vrm.center': ['vrm', 'VRM lui-même'],
   'src/captcha.js|challenges.cloudflare.com': ['eteint', 'Turnstile : chargé seulement quand la clé de site est posée — la politique devra alors citer Cloudflare (Turnstile)'],
   'src/fondCarte.js|openfreemap.org': ['lien', 'lien de l’attribution de la carte'],

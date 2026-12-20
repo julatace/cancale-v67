@@ -17253,7 +17253,7 @@ const GROUPES_PLUS=[
   // du profil (pied de la colonne, en-tête du téléphone) ouvre le menu du profil
   // (src/profil/MenuProfil.jsx). « g p », ⌘K et `?tab=settings` y mènent toujours.
   groupeNav({ cle:'moi', nom:'Moi', items:[
-    entreeNav({id:'communaute', icon:'pin',  label:'Communauté'}),
+    entreeNav({id:'communaute', icon:'users',  label:'Communauté'}),   // (12 déc., parametres-propres) la même icône dans la colonne et le Menu
     // (19 nov., demande H) LE seul endroit qui parle de l'extension et des comptes ; la pastille de la coque y mène.
     entreeNav({id:'extension', icon:'link', label:'Extension'}),
     // (22 nov., ext. 5.436) « Mes comptes » : chaque compte, ton ordinateur, les gestes à distance (src/aDistance/).
@@ -19370,13 +19370,13 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
     const v4 = [
       { titre: tr('v4.menu.outils'), cle: 'gestion', tuiles: [photosMenuV4, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, favoris, tuile('emails'),
         { cle: 'automatisations-ext', libelle: tr('v4.menu.automatismes'), icone: <Icon name="eclair" size={taille}/>, onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } },
-        ext ? { ...ext, libelle: tr('v4.menu.extension') } : null,
+        ext,   // (12 déc., parametres-propres) UN nom : celui de la colonne (« Brancher VRM »), plus « Extension » ici
         // (17 déc., brancher-sites) « Mes sites » : où relier Leboncoin, Vestiaire, eBay (Julien : « comment vont-ils savoir ? »).
         { cle: 'messites', libelle: tr('ms.titre'), icone: <Icon name="sites" size={taille}/>, onChoisir: () => { revenirSurOnglet(); setTab('messites'); }, attrs: { 'data-n-plus-entree': 'messites', 'data-ms-menu': '' } }].filter(Boolean) },
       { titre: tr('menu.groupe.aide'), cle: 'aide', tuiles: [
         { cle: 'question', libelle: tr('question.tuile'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },   // (15 déc., revue-parfaite-c) un mot : « Une question ? » passait à la ligne dans la tuile à 390
         dist ? { ...dist, libelle: tr('v4.menu.adistance'), icone: <Icon name="ordi" size={taille}/> } : null,
-        vus.has('communaute') || tab === 'communaute' ? { ...tuile('communaute'), icone: <Icon name="users" size={taille}/> } : null].filter(Boolean) },
+        vus.has('communaute') || tab === 'communaute' ? tuile('communaute') : null].filter(Boolean) },
     ].map((g) => (sansExtension ? { ...g, tuiles: g.tuiles.filter((t) => t && t.cle !== 'favoris-ext' && t.cle !== 'automatisations-ext') } : g));
     const deja = new Set(v4.flatMap((g) => g.tuiles.filter(Boolean).map((t) => t.cle)));
     return [...groupePlus(deja), ...groupeSites, ...v4].filter((g) => g.tuiles.length || g.action);
@@ -19444,9 +19444,11 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
       {/* (9 déc., maquette v4 23) Les trois interrupteurs, dans l'ordre de la maquette ; le thème, la langue et la déconnexion sont dans
           Paramètres (Apparence, Mon compte) ; l'état de la synchronisation, dans « Tout va bien ? ». */}
       <Natif.Groupe attrs={{ 'data-n-menu-reglages': '' }}>
-        <Natif.Rangee titre={tr('coque.cacherMontants')} icone={<Icon name="eyeOff" size={22}/>} interrupteur={{ actif: montants, onChange: (v) => poserMontants(v), attrs: { 'data-bouton-montants': '', 'data-montants-caches': montants ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'montants' }}/>
+        {/* (12 déc., parametres-propres) « Cacher les montants » et « Mode présentation » doublaient Paramètres → Apparence → Quand tu
+            filmes : comme le Stream (#2005), ils ne sont ici que ALLUMÉS (pour les éteindre d'un toucher). */}
+        {montants ? <Natif.Rangee titre={tr('coque.cacherMontants')} icone={<Icon name="eyeOff" size={22}/>} interrupteur={{ actif: montants, onChange: (v) => poserMontants(v), attrs: { 'data-bouton-montants': '', 'data-montants-caches': montants ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'montants' }}/> : null}
         {streamVisible || stream ? <Natif.Rangee titre={tr('natif.plus.stream')} icone={<Icon name="stream" size={22}/>} interrupteur={{ actif: stream, onChange: (v) => poserStream(v), attrs: { 'data-bouton-stream': '', 'data-stream-on': stream ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'stream' }}/> : null}
-        <Natif.Rangee titre={tr('presentation.lib')} icone={<Icon name="presentation" size={22}/>} interrupteur={{ actif: presentation, onChange: (v) => poserPresentation(v), attrs: { 'data-bouton-presentation': '', 'data-presentation-on': presentation ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'presentation' }}/>
+        {presentation ? <Natif.Rangee titre={tr('presentation.lib')} icone={<Icon name="presentation" size={22}/>} interrupteur={{ actif: presentation, onChange: (v) => poserPresentation(v), attrs: { 'data-bouton-presentation': '', 'data-presentation-on': presentation ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'presentation' }}/> : null}
         {/* (9 déc., onglets-au-choix) Choisir les onglets de la barre du bas (comme « Modifier » de l'onglet Plus d'iPhone).
             (19 déc., sans-doublons) Quand « Autres écrans » porte déjà « Modifier » en tête (le même geste), la rangée se tait. */}
         {groupePlus ? null : <Natif.Rangee titre={tr('onglets.reglage.lib')} icone={<Icon name="ongletsBas" size={22}/>} fin="chevron" onClick={ouvrirModifierOnglets} attrs={{ 'data-n-plus-entree': 'onglets', 'data-onglets-modifier-ouvrir': 'menu' }}/>}
@@ -32426,10 +32428,12 @@ function useQuoiDeNeuf() {
   // autre appareil, son statut) ⇒ rien : jamais un compte faux qui change sous ses yeux ni une carte qui clignote.
   const pret = p.uid === (AUTH.user?.id || '') && !!p.uid && isCloudReady();
   // (7 déc., revue n° 46) La carte et la feuille : 7 jours, 10 au plus (`nouveautesCarte`) ; Paramètres garde tout.
-  // (13 déc., fix-liens-13dec) « Voir » d'une nouveauté mène à l'écran d'AUJOURD'HUI : une nouveauté écrite vers un écran d'avant
-  // (`sales`, `catalog`) ouvrait l'ancien tableau saisi à la main (src/liensEcrans.js, scripts/audit-liens-ecrans.cjs).
+  // (12 déc., lot parametres-propres) Paramètres : pas encore prêt ⇒ `null` (rien n'est dit, jamais « Rien de neuf ») ;
+  // date d'inscription pas sue ⇒ toutes les nouveautés qui le concernent (« pas su » ne vaut pas « rien »).
+  // (13 déc., fix-liens-13dec) « Voir » d'une nouveauté mène à l'écran d'AUJOURD'HUI (src/liensEcrans.js).
   const actuel = (l) => l.map((n) => (n && ecranActuel(n.tab) !== n.tab ? { ...n, tab: ecranActuel(n.tab) } : n));
-  return { aVoir: pret ? actuel(nouveautesCarte(nouveautesAVoir(ctx, vues))) : [], tout: pret ? actuel(nouveautesDuCompte(ctx)) : [], vues: lireVuesNouveautes(vues), marquer };
+  const toutCompte = !pret ? null : ctx.inscritLe ? nouveautesDuCompte(ctx) : nouveautesDuCompte({ ...ctx, inscritLe: '2000-01-01' });
+  return { aVoir: pret ? actuel(nouveautesCarte(nouveautesAVoir(ctx, vues))) : [], tout: toutCompte ? actuel(toutCompte) : null, vues: lireVuesNouveautes(vues), marquer };
 }
 // ⟦→ ecrans/Comptabilite.jsx #263⟧
 export function QuoiDeNeufParametres({ onNav }) {
