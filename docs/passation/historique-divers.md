@@ -4046,3 +4046,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de CLAUDE.md §9 déplacée telle quelle le 19 déc. (VRM Apprentie, taille < 60 Ko)
 - **18 déc. · Republier : le choix au lancement (ext. 5.705 `repubchoix`)** : « Automatique » = UN toucher parmi trois — tout de suite (en ligne après 45–75 s au hasard), brouillon puis en ligne (SON délai), laisser en brouillon (ancienne supprimée, rien en ligne) ; chacun par SA confirmation, l'ordre jamais inversé, dernier choix retenu ; l'ancien « en ligne → brouillon, tu valides » n'est plus proposé · `2026-12-18-republier-choix.md` · geste : installer 5.705.
+
+### Ligne(s) de CLAUDE.md §9 déplacée(s) telles quelles le 20 déc. (offres 20/25, taille < 60 Ko)
+- **18 déc. · Communauté : palmarès par critère (ventes, vendu, paniers, achats, dépensé) × jour/semaine/mois/année, montants SEULEMENT après « Partager mes montants » (défaut non) ; groupe créé animé ; une notification par demande Discord, sans pseudo** (brouillon 068, PAS appliqué, indépendant de 066/067). `2026-12-18-communaute-suite.md`. Geste : coller 068.
+- **18 déc. · Statuts d'Annonces, Ventes, Achats : UN composant (`src/natif/StatutsChoix.jsx`), une ligne de puces avec leurs nombres (B) au téléphone** ; A (segmenté + ⋯) et C (titre-menu) essayables par `vrm_statuts_forme`. `2026-12-18-statuts-maquettes.md`. Geste : aucun.
+- **18 déc. · Connexion en direction A « Encre »** : une colonne, UN plein à l'encre, Google en contour (`connexion-encre.css`) · `2026-12-18-inscription-connexion.md` §5
+- **18 déc. · Identité des sites A « Enseigne » : Annonces et Achats en photos** (3 dernières lues, « — » + « Touche pour relire » si pas su) · `2026-12-18-identite-sites.md`

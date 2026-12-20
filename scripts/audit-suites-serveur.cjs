@@ -3,8 +3,9 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 // AUDIT : L'OFFRE SOLO APPLIQUÉE AUSSI PAR CE QUE CALCULE LE SERVEUR (9 nov.)
 //         node scripts/audit-suites-serveur.cjs [--mutation=<nom>] [--prouve]
 // ═══════════════════════════════════════════════════════════════════════════
-// Julien (9 nov.) : Solo = UN compte vendeur Vinted ; les ventes des autres comptes
-// (comptes d'achat) en aperçu, HORS des totaux. L'app l'appliquait ; le serveur
+// ⚠️ (19 déc., offres 20/25 — Julien : « on peut faire 20, et 25 ») : Solo = UNE PLATEFORME
+// choisie par lui, avec TOUS ses comptes ; les ventes des autres plateformes en aperçu, HORS
+// des totaux. (9 nov. : Solo = un compte vendeur par plateforme — remplacé.) L'app l'appliquait ; le serveur
 // (bilan de la semaine, bilan du mois, widget, rappel des offres au prix mini)
 // comptait encore tous les comptes.
 //
@@ -12,7 +13,8 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 // une fausse base À LA VRAIE FORME — `abonnements` (colonnes `statut`, `plan`,
 // `compte_vendeur` de la migration 028, rangées par le webhook), `select=` projetés,
 // `owner=eq.`, `vrm_acces_pour` — à cinq vendeurs (UUID) :
-//   S  Solo, compte vendeur 11 (achat : 12)      ⇒ seules les ventes du 11 comptent
+//   S  Solo Leboncoin (ne vend que sur Vinted)   ⇒ aucune vente Vinted ne compte
+//   V  Solo Vinted (comptes 11 et 12)             ⇒ tout compte (tous ses comptes Vinted)
 //   P  Pro                                        ⇒ tout compte
 //   X  `abonnements` illisible (028 pas passée)   ⇒ « pas su » : rien n'est bridé
 //   C  Solo RÉSILIÉ (statut `canceled`)           ⇒ rien n'est bridé
@@ -26,11 +28,12 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 // (9 nov., soir) SOLO PAR PLATEFORME — cinq vendeurs de plus, chacun avec DEUX comptes
 // Leboncoin (L1 vendeur 60 € · L2 achat 600 €), DEUX comptes eBay (principal 70 € · clé
 // 700 €), DEUX comptes Vestiaire (v1 80 € · v2 800 €), et les deux comptes Vinted :
-//   S2 Solo, un compte vendeur par plateforme (11, L1, principal, v1) ⇒ 4 ventes · 250 €
+//   S2 Solo Leboncoin (L1 et L2, tous ses comptes)                   ⇒ 2 ventes · 660 €
+//   E2 Solo eBay (principal et clé, tous ses comptes)                ⇒ 2 ventes · 770 €
 //   P2 Pro                                                           ⇒ 8 ventes · 2 850 €
-//   A2 Solo d'avant le 9 nov. (le webhook range `plan` null)         ⇒ 8 ventes · 2 850 €
+//   A2 Solo d'avant les CGV du 19 déc. (le webhook range `plan` null) ⇒ 8 ventes · 2 850 €
 //   X2 `abonnements` illisible (pas su)                              ⇒ 8 ventes · 2 850 €
-//   N2 Solo, base SANS la 030 (`comptes_vendeurs` inconnue)          ⇒ Vinted bridé seul : 7 · 2 350 €
+//   N2 Solo, base SANS la 030 (`comptes_vendeurs` inconnue) ⇒ pas su : 8 ventes · 2 850 €
 //
 // --mutation=… réaffaiblit une copie temporaire d'`api/` (et `src/`) : le contrôle
 // DOIT sortir rouge. --prouve les joue toutes et exige que chacune soit rouge.
@@ -52,7 +55,10 @@ const MUTS = {
   autres: ['api/_lib/bilan-semaine.js', 'excluAutreDe(e.exclusAutres, e.regle)', 'excluAutreDe(e.exclusAutres)'],
   predicat: ['api/_lib/comptes-exclus.js', 'return bride && c !== SANS_COMPTE_VC && venteAutreHorsPlan(regle, plateforme, c);', 'return false;'],
   colonne030: ['api/_lib/plan-vendeur.js', "comptesVendeurs: l.comptes_vendeurs }", '}'],
-  repli030: ['api/_lib/plan-vendeur.js', "if (!r.ok && r.status === 400) r = await lire('statut,plan,compte_vendeur');", ''],
+  // (19 déc.) Solo = TOUS les comptes de la plateforme choisie : la brider elle aussi ⇒ rouge.
+  memePlateforme: ['api/_lib/plan-regle.js', "  if (regle.plateforme === plateforme) return false;\n", ''],
+  // 030 absente ⇒ « pas su » : brider sur une lecture ratée ⇒ rouge.
+  pasSu: ['api/_lib/plan-vendeur.js', "    if (!r.ok) return null;\n    const j = await r.json();", "    if (!r.ok) return regleVentes({ plan: 'solo', comptesVendeurs: { plateforme: 'leboncoin' } });\n    const j = await r.json();"],
 };
 const ARG = (process.argv.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
 if (process.argv.includes('--prouve')) {
@@ -89,6 +95,7 @@ const S = '5a000000-0000-4000-8000-000000000001', P = '5a000000-0000-4000-8000-0
 const C = '5a000000-0000-4000-8000-000000000004', O = '5a000000-0000-4000-8000-000000000005';
 const S2 = '5a000000-0000-4000-8000-000000000006', P2 = '5a000000-0000-4000-8000-000000000007', A2 = '5a000000-0000-4000-8000-000000000008';
 const X2 = '5a000000-0000-4000-8000-000000000009', N2 = '5a000000-0000-4000-8000-00000000000a';
+const V = '5a000000-0000-4000-8000-00000000000b', E2 = '5a000000-0000-4000-8000-00000000000c';
 process.env.VRM_OWNER_UID = O;
 process.env.VAPID_PRIVATE_KEY = 'YmFuYy1jbGUtcHJpdmVlLWZhY3RpY2UtMzItb2N0ZXQ';
 process.env.SUPABASE_SERVICE_KEY = 'banc-cle-service';
@@ -106,18 +113,21 @@ const CAPTE = new Date(LUNDI - 3600000).toISOString();
 const vraiNow = Date.now;
 
 // ── La fausse base (cloisonnée par owner), à la forme de PostgREST ───────────
-const VENDEURS = { S: S, P: P, X: X, C: C, O: O };
-const VENDEURS2 = { S2, P2, A2, X2, N2 };
-const AUTRES_CHOIX = { leboncoin: 'L1', ebay: 'principal', vestiaire: 'v1' };
+const VENDEURS = { S: S, V: V, P: P, X: X, C: C, O: O };
+const VENDEURS2 = { S2, E2, P2, A2, X2, N2 };
+// (19 déc., offres 20/25) La forme rangée par le webhook : `comptes_vendeurs = { plateforme }`.
+const PF = (p) => ({ plateforme: p });
 const ABOS = {
-  [S]: { statut: 'active', plan: 'solo', compte_vendeur: '11' },
-  [P]: { statut: 'active', plan: 'pro', compte_vendeur: null },
-  [C]: { statut: 'canceled', plan: 'solo', compte_vendeur: '11' },
-  [O]: { statut: 'active', plan: 'solo', compte_vendeur: '11' },
-  [S2]: { statut: 'active', plan: 'solo', compte_vendeur: '11', comptes_vendeurs: AUTRES_CHOIX },
+  [S]: { statut: 'active', plan: 'solo', compte_vendeur: null, comptes_vendeurs: PF('leboncoin') },
+  [V]: { statut: 'active', plan: 'solo', compte_vendeur: null, comptes_vendeurs: PF('vinted') },
+  [P]: { statut: 'active', plan: 'pro', compte_vendeur: null, comptes_vendeurs: {} },
+  [C]: { statut: 'canceled', plan: 'solo', compte_vendeur: null, comptes_vendeurs: PF('leboncoin') },
+  [O]: { statut: 'active', plan: 'solo', compte_vendeur: null, comptes_vendeurs: PF('leboncoin') },
+  [S2]: { statut: 'active', plan: 'solo', compte_vendeur: null, comptes_vendeurs: PF('leboncoin') },
+  [E2]: { statut: 'active', plan: 'solo', compte_vendeur: null, comptes_vendeurs: PF('ebay') },
   [P2]: { statut: 'active', plan: 'pro', compte_vendeur: null, comptes_vendeurs: {} },
-  [A2]: { statut: 'active', plan: null, compte_vendeur: '11', comptes_vendeurs: AUTRES_CHOIX },
-  [N2]: { statut: 'active', plan: 'solo', compte_vendeur: '11', comptes_vendeurs: AUTRES_CHOIX },   // la 030 n'est pas passée : colonne inconnue
+  [A2]: { statut: 'active', plan: null, compte_vendeur: null, comptes_vendeurs: PF('leboncoin') },
+  [N2]: { statut: 'active', plan: 'solo', compte_vendeur: null, comptes_vendeurs: PF('leboncoin') },   // la 030 n'est pas passée : colonne inconnue
 };   // X : la lecture d'`abonnements` répond 400 (colonne `plan` inconnue : 028 pas passée)
 const TOUS = { ...VENDEURS, ...VENDEURS2 };
 const lettre = (own) => Object.keys(TOUS).find((k) => TOUS[k] === own) || '?';
@@ -251,7 +261,7 @@ async function regleApp() {
     if (o === O) return app.plR.regleVentes({ proprietaire: true });
     if (o === X) return null;
     const l = ABOS[o];
-    return l && ['active', 'trialing', 'past_due'].includes(l.statut) ? app.plR.regleVentes({ plan: l.plan, compteVendeur: l.compte_vendeur }) : app.plR.regleVentes(null);
+    return l && ['active', 'trialing', 'past_due'].includes(l.statut) ? app.plR.regleVentes({ plan: l.plan, comptesVendeurs: l.comptes_vendeurs }) : app.plR.regleVentes(null);
   };
   const attendu = (o) => {
     const r = regleAttendue(o);
@@ -264,8 +274,8 @@ async function regleApp() {
   };
   dit(!!app && typeof app.ctx.compteEcarteRegle === 'function', 'App.jsx porte la règle PURE `compteEcarteRegle(uid, masques, panneau, regle)` (celle que le serveur recopie)');
   if (app) {
-    const eS = attendu(S), eP = attendu(P);
-    dit(eS.n === 1 && eS.eur === 40 && eP.n === 2, 'la règle de l’APP (compteEcarteRegle + plan-regle) : Solo au 11 ⇒ 1 vente · 40 € ; Pro ⇒ 2 ventes · 540 €', JSON.stringify({ S: eS, P: eP }));
+    const eS = attendu(S), eV = attendu(V), eP = attendu(P);
+    dit(eS.n === 0 && eV.n === 2 && eV.eur === 540 && eP.n === 2, 'la règle de l’APP (compteEcarteRegle + plan-regle) : Solo Leboncoin ⇒ aucune vente Vinted ; Solo Vinted ⇒ ses 2 comptes · 540 € ; Pro ⇒ 2 ventes · 540 €', JSON.stringify({ S: eS, V: eV, P: eP }));
   }
 
   console.log('\n── 1. Le bilan de la semaine (cron du lundi, la vraie route)');
@@ -279,18 +289,18 @@ async function regleApp() {
       const e = attendu(o);
       // (8 nov., api/_lib/notif-belle.js) les lignes du corps sont jointes par des espaces.
       const corps = String((b[0] && b[0].body) || '').replace(/\s+/g, ' ');
-      const nom = { S: 'Solo (compte vendeur 11)', P: 'Pro', X: 'offre illisible (pas su)', C: 'Solo résilié', O: 'propriétaire (ligne Solo)' }[L];
+      const nom = { S: 'Solo Leboncoin (vend sur Vinted)', V: 'Solo Vinted (tous ses comptes)', P: 'Pro', X: 'offre illisible (pas su)', C: 'Solo résilié', O: 'propriétaire (ligne Solo)' }[L];
       // (14 déc., fix-mails-bilan-masse) la notification du dimanche est rédigée par `redigerBilanSemaine` (colis en tête,
       // puis « vendu X € (N ventes) · reçu Y € ») : la RÈGLE jugée ne change pas (montant et nombre sans « au moins »).
-      const vendu = `vendu ${euros(e.eur)} (${e.n} vente${e.n > 1 ? 's' : ''})`;
+      const vendu = e.n === 0 ? 'aucune vente' : `vendu ${euros(e.eur)} (${e.n} vente${e.n > 1 ? 's' : ''})`;
       dit(b.length === 1 && corps.split(' · ').map(minusculeTete).includes(vendu), `${L} — ${nom} : « ${vendu} », sans réserve`, corps || `${b.length} bilan(s)`);
       dit(corps.split(' · ').map(minusculeTete).includes(`reçu ${euros(e.eur)}`), `${L} — « Reçu : ${euros(e.eur)}. » (même règle, au jour du versement)`);
     }
-    const lAbo = lus.filter((u) => /\/rest\/v1\/abonnements\?.*compte_vendeur/.test(u));
-    dit(lAbo.length > 0 && lAbo.every((u) => /owner=eq\.[0-9a-f-]{36}/.test(u) && /select=statut,plan,compte_vendeur/.test(u) && !/select=\*|select=data/.test(u)), 'l’offre est lue par vendeur (owner=eq.), projetée (statut, plan, compte_vendeur) — jamais select=data', `${lAbo.length} lecture(s)`);
+    const lAbo = lus.filter((u) => /\/rest\/v1\/abonnements\?.*select=[^&]*plan[^&]*comptes_vendeurs/.test(u));
+    dit(lAbo.length > 0 && lAbo.every((u) => /owner=eq\.[0-9a-f-]{36}/.test(u) && /select=statut,plan,comptes_vendeurs/.test(u) && !/select=\*|select=data/.test(u)), 'l’offre est lue par vendeur (owner=eq.), projetée (statut, plan, comptes_vendeurs) — jamais select=data', `${lAbo.length} lecture(s)`);
   });
 
-  console.log('\n── 2. Un compte d’achat pas relu n’est pas réclamé (Solo)');
+  console.log('\n── 2. Un compte pas relu : réclamé seulement s’il est dans l’offre');
   await essaie('pas réclamé', async () => {
     memos = {}; pushes.length = 0;
     const vieux = new Date(Date.parse('2026-10-01T09:00:00Z')).toISOString();
@@ -309,8 +319,9 @@ async function regleApp() {
     try { const r = res(); await cron({ method: 'GET', headers: { authorization: 'Bearer cle-banc-cron' }, query: {} }, r); }
     finally { Date.now = vraiNow; global.fetch = orig; }
     const corpsDe = (L) => String((pushes.find((p) => /^bilan-(?!mois-)/.test(p.tag || '') && p.endpoint.endsWith('/' + L + '1')) || {}).body || '').replace(/\s+/g, ' ');
-    const s = corpsDe('S'), pp = corpsDe('P');
-    dit(s.split(' · ').map(minusculeTete).includes('vendu 40 € (1 vente)') && !/au moins|achats/.test(s), 'S (Solo) : le compte d’achat lu jeudi n’est pas réclamé — aucun « au moins », aucun nom', s);
+    const s = corpsDe('S'), v = corpsDe('V'), pp = corpsDe('P');
+    dit(!/au moins|achats/.test(s), 'S (Solo Leboncoin) : le compte Vinted lu jeudi est hors offre, il n’est pas réclamé — aucun « au moins », aucun nom', s || '(pas de bilan)');
+    dit(/au moins/.test(v), 'V (Solo Vinted) : le compte 12 est un compte Vinted, DANS l’offre ⇒ « au moins » comme en Pro', v);
     // (14 déc., fix-mails-bilan-masse, défaut 4) le NOM du compte pas relu n'est plus dans le corps de la notification (il
     // mangeait la ligne des colis) : l'écran « Ma semaine » le nomme. La règle jugée : Pro ⇒ « au moins ».
     dit(/au moins/.test(pp), 'P (Pro) : le même compte lu jeudi ⇒ « au moins » (témoin : la donnée déclenche)', pp);
@@ -354,8 +365,8 @@ async function regleApp() {
       const attenduN = ['11', '12'].filter((u) => !(app && app.plR.venteHorsPlan(r, u))).length;
       const m = memos[o] && memos[o].offres_mini_dedup;
       const oids = (m && m.oids) || [];
-      dit(n.length === 1 && oids.length === attenduN && (attenduN === 2 || (oids.includes(`${L}1`) && !oids.includes(`${L}2`))),
-        `${L} — ${attenduN === 1 ? 'seule l’offre du compte vendeur (11) sonne ; celle du compte d’achat (12) se tait' : 'les deux offres sonnent'}`, `${n.length} notif · offres ${JSON.stringify(oids)}`);
+      dit(n.length === (attenduN ? 1 : 0) && oids.length === attenduN,
+        `${L} — ${attenduN === 0 ? 'Vinted hors offre : aucune offre ne sonne' : 'les deux offres Vinted sonnent'}`, `${n.length} notif · offres ${JSON.stringify(oids)}`);
     }
   });
 
@@ -366,8 +377,8 @@ async function regleApp() {
     try { const r = res(); await cron({ method: 'GET', headers: { authorization: 'Bearer cle-banc-cron' }, query: {} }, r); }
     finally { Date.now = vraiNow; }
     // Reçu (au versement) : Vinted et Leboncoin (date de vente) et eBay ; Vestiaire sans date de versement n'y est pas.
-    const ATT = { S2: [4, 250, 'Solo, un compte vendeur par plateforme', 170], P2: [8, 2850, 'Pro', 1970], A2: [8, 2850, 'Solo d’avant le 9 nov. (plan « pas su »)', 1970],
-      X2: [8, 2850, 'offre illisible (pas su)', 1970], N2: [7, 2350, 'Solo, base sans la 030 : Vinted bridé seul', 1470] };
+    const ATT = { S2: [2, 660, 'Solo Leboncoin : ses deux comptes', 660], E2: [2, 770, 'Solo eBay : ses deux comptes', 770], P2: [8, 2850, 'Pro', 1970],
+      A2: [8, 2850, 'Solo d’avant les CGV du 19 déc. (plan « pas su »)', 1970], X2: [8, 2850, 'offre illisible (pas su)', 1970], N2: [8, 2850, 'Solo, base sans la 030 : pas su, rien bridé', 1970] };
     for (const [L, [n, eur, nom, recu]] of Object.entries(ATT)) {
       const b = pushes.filter((p) => /^bilan-(?!mois-)/.test(p.tag || '') && p.endpoint.endsWith('/' + L + '1'));
       const corps = String((b[0] && b[0].body) || '').replace(/\s+/g, ' ');
@@ -385,7 +396,7 @@ async function regleApp() {
       dit(v.n === n && Math.round(v.eur) === eur, `${L} — bilan du mois : ${n} vente(s) · ${euros(eur)}`, JSON.stringify({ n: v.n, eur: v.eur }));
     }
     const lAbo = lus.filter((u) => /\/rest\/v1\/abonnements\?.*comptes_vendeurs/.test(u));
-    dit(lAbo.length > 0 && lAbo.every((u) => /owner=eq\.[0-9a-f-]{36}/.test(u) && !/select=\*|select=data/.test(u)), 'le compte vendeur des autres plateformes est lu par vendeur, projeté (`comptes_vendeurs`) — jamais select=data', `${lAbo.length} lecture(s)`);
+    dit(lAbo.length > 0 && lAbo.every((u) => /owner=eq\.[0-9a-f-]{36}/.test(u) && !/select=\*|select=data/.test(u)), 'la plateforme Solo est lue par vendeur, projetée (`comptes_vendeurs`) — jamais select=data', `${lAbo.length} lecture(s)`);
   });
 
   console.log(`\n${ok} contrôle(s) OK, ${ko} en échec`);

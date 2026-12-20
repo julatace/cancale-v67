@@ -41,6 +41,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (19 déc., offres 20/25) Julien : « on peut faire 20, et 25 ». Solo = une plateforme, tous ses comptes ; Pro = toutes.
+  { id: 'offres-20-25', date: '2026-12-19', titre: 'Solo 20 €, Pro 25 €', phrase: 'Solo : une plateforme, tous tes comptes.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres]' },
+  // (19 déc., stock-a-ranger) Julien : « que les articles qui sont en ligne, ou qui sont en fiche de préparation ».
+  { id: 'stock-a-ranger', date: '2026-12-19', titre: 'À ranger : en ligne et fiches à poster', phrase: 'Les quatre sites, avec leur logo, rien de deviné.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (18 déc., republier-choix, ext. 5.705 `repubchoix`) Julien : « demander si elle veut que VRM publie tout de suite ou […] brouillon ».
   { id: 'republier-choix', date: '2026-12-18', titre: 'Republier : tout de suite ou brouillon', phrase: 'Un toucher : en ligne vite, après ton délai, ou brouillon.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (18 déc., ebay-direct-defaut) Julien : « Active les notifications eBay en temps réel » — allumé par défaut, éteignable.
@@ -465,7 +469,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-relie-v4', date: '2026-12-11', titre: 'eBay relié : lectures et argent en rangées', phrase: 'Une vente eBay sue à l’instant se retire ailleurs.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'chargement-ecran-dabord', date: '2026-12-10', titre: 'L’écran ouvert se charge en premier', phrase: 'Le reste se lit ensuite, sans ralentir ce que tu regardes.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (10 déc., v4-suite) Stock à l'ordinateur : la case choisie pleine, « Aucun meuble » centré.
-  { id: 'stock-ordi-v4', date: '2026-12-10', titre: 'Stock à l’ordinateur plus net', phrase: 'La case choisie se voit, l’écran vide est centré.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'stock-ordi-v4', date: '2026-12-10', titre: 'Stock à l’ordinateur plus net', phrase: 'La case choisie se voit, l’écran vide est centré.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (10 déc., chargement-rapide — Julien : « tu cherches seulement les informations qu'on voit ») src/lecturesEcran.js.
   // (10 déc., bugs iPhone — Julien : « fais tout ») chaque vente dans une case, prix à deux décimales, états vides v4.
   { id: 'iphone-finitions-10dec', date: '2026-12-10', titre: 'Ventes : chaque vente comptée, prix au centime', phrase: 'Toutes les ventes en rangées claires ; les prix toujours écrits « 28,00 € ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
@@ -554,7 +558,7 @@ export const NOUVEAUTES = Object.freeze([
   // (9 déc., maquettes v4 02, 03, 04, 24) Annonces au téléphone : une liste, Filtres et « ⋯ » en feuilles.
   { id: 'v4-annonces', date: '2026-12-09', titre: 'Annonces : une liste, filtres en feuille', phrase: 'En ligne, Brouillons, Toutes ; le reste dans Filtres et « ⋯ ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., v4) Stock visuel au téléphone : étagères en cases, portants à crochets, Ranger « Posée en A4 ».
-  { id: 'stock-v4-cases', date: '2026-12-09', titre: 'Stock : tes étagères en cases', phrase: 'Chaque paire dans sa case, « Posée en A4 » pour ranger.', titreArt: 'Stock : tes étagères en cases', phraseArt: 'Chaque article dans sa case, « Posé en A4 » pour ranger.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'stock-v4-cases', date: '2026-12-09', titre: 'Stock : tes étagères en cases', phrase: 'Chaque paire dans sa case, « Posée en A4 » pour ranger.', titreArt: 'Stock : tes étagères en cases', phraseArt: 'Chaque article dans sa case, « Posé en A4 » pour ranger.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (9 déc., maquettes v4 13-16, 07, 08, 10, 11, 49) Argent Année, Déclarer, Factures, Statistiques ; vente ouverte, comptoir.
   { id: 'v4-argent-ventes-achats', date: '2026-12-09', titre: 'Argent, vente ouverte et comptoir redessinés', phrase: 'Année, Déclarer, Factures, Statistiques ; code de retrait en grand.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (9 déc., Julien : « que tout soit fluide ») docs/passation/2026-12-09-fluide.md : onglets revenus tels quels, tirer pour actualiser, hors ligne propre.
@@ -638,7 +642,7 @@ export const NOUVEAUTES = Object.freeze([
   // (7 déc., reprise de #1685, lot photos-parcours) docs/passation/2026-12-03-photos-parcours.md : cinq étapes par article, aperçu.
   { id: 'photos-parcours', date: '2026-12-07', titre: 'Articles en attente : étapes et aperçu', phrase: 'Photos, N°, infos, achat, publier : on voit où on en est.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (7 déc., Julien : « les portants sont mal représentés ») Une tringle, des cintres, chaque article pendu avec SON N°.
-  { id: 'stock-portants', date: '2026-12-07', titre: 'Stock : les portants ont leurs cintres', phrase: 'Chaque article pendu avec son N°, les places libres visibles.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'stock-portants', date: '2026-12-07', titre: 'Stock : les portants ont leurs cintres', phrase: 'Chaque article pendu avec son N°, les places libres visibles.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (7 déc., Julien : « Pour les codes de retrait, tri quand même, par point de relais s'il te plaît et par transporteur »).
   { id: 'retraits-tri-point-transporteur', date: '2026-12-07', titre: 'Codes de retrait rangés par point relais', phrase: 'Puis par transporteur ; le point inconnu à la fin.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (7 déc., tableaux-de-bord) docs/passation/2026-12-07-tableaux-de-bord.md : les favoris en tableau à l'ordinateur, « Choisir une action ».
@@ -739,7 +743,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'import-achats-csv', date: '2026-12-06', titre: 'Importer les achats d’un autre outil', phrase: 'Achats → menu → Importer : ton fichier CSV, sans doublon.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (5 déc., ligne-plateforme-partout) Le Stock prend la rangée Plateformes · Comptes de Ventes, Annonces et Messages (logos des
   // sites, « Comptes » à droite, plusieurs cochés) ; Colis et Commandes (Ventes) l'avaient déjà (#1755). Banc ligne-plateforme-partout.
-  { id: 'stock-sites-comptes', date: '2026-12-05', titre: 'Stock : sites et comptes en haut', phrase: 'Les logos des sites et « Comptes », comme dans Ventes.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'stock-sites-comptes', date: '2026-12-05', titre: 'Stock : sites et comptes en haut', phrase: 'Les logos des sites et « Comptes », comme dans Ventes.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (5 déc., ext. 5.553, Julien : « l'extension doit être capable de détecter quand un compte est restreint ou totalement
   // banni ») le bandeau « Compte restreint jusqu'au … » de la page Vinted lu ; plus rien d'automatique jusqu'à la levée.
   { id: 'compte-restreint-5553', date: '2026-12-05', titre: 'Compte restreint par Vinted : détecté', phrase: 'Extension 5.553.0 : plus rien d’automatique jusqu’à la levée, date affichée.', tab: 'extension', pour: 'tous', mode: 'tous' },
@@ -844,7 +848,7 @@ export const NOUVEAUTES = Object.freeze([
   // jamais un versement ; « Ajoute-le à tes favoris » ne sonne plus « Nouveau favori » (api/_lib/versement-email.js).
   { id: 'emails-sujet-dabord', date: '2026-12-05', titre: 'Ventes et versements lus sans se tromper', phrase: 'Un argent annoncé pour plus tard n’est plus compté reçu.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (5 déc., lot vc-numeros, docs/passation/2026-12-05-vc-numeros.md) la numérotation Vestiaire lancée quel que soit l'écran.
-  { id: 'vc-numeros-partout', date: '2026-12-05', titre: 'Vestiaire : chaque annonce a son N°', phrase: 'Même en ouvrant l’app sur le Stock.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'vc-numeros-partout', date: '2026-12-05', titre: 'Vestiaire : chaque annonce a son N°', phrase: 'Même en ouvrant l’app sur le Stock.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (5 déc., lot reprise-ecrans-natif) Ventes et Annonces redessinés retiennent de nouveau, pour le compte : tri et recherche
   // d'Annonces (tableau et téléphone), filtre Statut de Ventes · Toutes (un choix au téléphone), site choisi. Banc reprise-ecrans.
   { id: 'reprise-ecrans-natif', date: '2026-12-05', titre: 'Tes tris et filtres te suivent partout', phrase: 'Annonces et Ventes se rouvrent comme tu les as laissées.', tab: 'ventes', pour: 'tous', mode: 'tous' },
@@ -879,11 +883,11 @@ export const NOUVEAUTES = Object.freeze([
   // dernière visite » ne s'ouvre plus seule ; aucune feuille ne s'ouvre à l'arrivée sur un écran (banc sans-feuille-seule).
   { id: 'sans-feuille-seule', date: '2026-12-04', titre: 'Plus aucune fenêtre qui s’ouvre seule', phrase: 'Les nouveautés restent à leur place, dans chaque écran.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (4 déc., lot sortis-remettre, docs/passation/2026-12-04-sortis-remettre.md) « Sortis car partis » dans toutes les vues.
-  { id: 'sortis-remettre', date: '2026-12-04', titre: 'Stock : sortis car partis, partout', phrase: 'Remettre en case, jamais un article vendu.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'sortis-remettre', date: '2026-12-04', titre: 'Stock : sortis car partis, partout', phrase: 'Remettre en case, jamais un article vendu.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (4 déc., lot stock-simple, docs/passation/2026-12-04-stock-simple.md) le Stock tout personnalisable et accompagné.
-  { id: 'stock-simple', date: '2026-12-04', titre: 'Stock : pièces, portants, tout réglable', phrase: 'Plusieurs articles par case, vendues à sortir, aide pas à pas.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'stock-simple', date: '2026-12-04', titre: 'Stock : pièces, portants, tout réglable', phrase: 'Plusieurs articles par case, vendues à sortir, aide pas à pas.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (4 déc., lot vendue-jamais-a-ranger) Julien : « ne me propose plus comme articles à ranger des articles que j'ai vendus ».
-  { id: 'vendue-jamais-a-ranger', date: '2026-12-04', titre: 'Plus de vendues à ranger', phrase: 'Une paire vendue n’est plus proposée à ranger.', phraseArt: 'Un article vendu n’est plus proposé à ranger.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'vendue-jamais-a-ranger', date: '2026-12-04', titre: 'Plus de vendues à ranger', phrase: 'Une paire vendue n’est plus proposée à ranger.', phraseArt: 'Un article vendu n’est plus proposé à ranger.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (4 déc., lot audit-vitesse, docs/passation/2026-12-04-audit-vitesse.md) moins de lectures en double à chaque ouverture
   // (relais du téléphone, compteurs du parcours, lectures « neuves » simultanées) et −10 Ko au démarrage.
   { id: 'audit-vitesse', date: '2026-12-04', titre: 'Ouverture un peu plus légère', phrase: 'Moins de lectures en double, démarrage allégé.', tab: 'journee', pour: 'tous', mode: 'tous' },
@@ -1049,7 +1053,7 @@ export const NOUVEAUTES = Object.freeze([
   // (1er déc., lot etagere-plusieurs) docs/passation/2026-12-01-etagere-plusieurs.md : plusieurs articles côte à côte dans une case, chacun SON N°.
   { id: 'etagere-plusieurs', date: '2026-12-01', titre: 'Plusieurs articles dans une même case', phrase: 'Trois pulls et une paire côte à côte, chacun son numéro.', tab: 'garage', pour: 'tous', mode: 'tous', titreArt: 'Plusieurs articles dans une même case', phraseArt: 'Trois pulls et un autre article côte à côte, chacun son numéro.' },
   // (1er déc., lot etagere-a-poster) docs/passation/2026-12-01-etagere-a-poster.md : l'étagère en photos, « À poster » rangé avant publication.
-  { id: 'etagere-a-poster', date: '2026-12-01', titre: 'L’étagère en photos, avec « À poster »', phrase: 'Range tes dossiers avant de les publier : ils passent en ligne seuls.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'etagere-a-poster', date: '2026-12-01', titre: 'L’étagère en photos, avec « À poster »', phrase: 'Range tes dossiers avant de les publier : ils passent en ligne seuls.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (1er déc., tout-compter-2) docs/passation/2026-12-01-tout-compter-2.md : achats eBay rangés, halo « vendue » sur chaque site.
   { id: 'tout-compter-2', date: '2026-12-01', titre: 'Achats eBay comptés, ventes partout au Stock', phrase: 'Tes achats eBay entrent aux registres ; une vente prouvée s’allume au Stock.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (1er déc., tout-compter) docs/passation/2026-12-01-tout-compter.md : Leboncoin, eBay, Vestiaire comptés partout.
@@ -1073,7 +1077,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'import-autre-outil-2', date: '2026-12-01', titre: 'Importer ses annonces d’un autre outil', phrase: 'Marque, taille, lien : jamais deux fois la même annonce.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (1er déc., lot installer-iphone) docs/passation/2026-12-01-installer-iphone.md : le geste dessiné, puis les notifications en un toucher.
   // (1er déc., lot debutant-2) docs/passation/2026-12-01-debutant-2.md : une ligne d'état, « À faire » replié, trois chiffres.
-  { id: 'debutant-messages-stock', date: '2026-12-01', titre: 'Messages et Stock, plus simples', phrase: 'Une ligne d’état discrète ; les N° à écrire rangés dans « À faire ».', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'debutant-messages-stock', date: '2026-12-01', titre: 'Messages et Stock, plus simples', phrase: 'Une ligne d’état discrète ; les N° à écrire rangés dans « À faire ».', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'installer-iphone', date: '2026-12-01', titre: 'VRM sur l’écran d’accueil, puis les notifications', phrase: 'Le geste montré en dessin ; ensuite, un toucher active les notifications.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., lot partenaires-2) docs/passation/2026-12-01-partenaires.md : récompense réglable (vide = fermé), clics suivis.
   { id: 'partenaires-recompense-clics', date: '2026-12-01', titre: 'Partenaires : ta récompense, leurs clics', phrase: 'Pose le montant (vide = fermé) ; chaque lien compte ses clics.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
@@ -1168,8 +1172,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'favoris-sans-reprendre', date: '2026-11-29', titre: 'Favoris : « Envoyer » part, sans « Reprendre »', phrase: 'Ton envoi n’attend plus un ancien « Tout arrêter ».', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (29 nov., idees-29) docs/passation/2026-11-29-idees.md — calculette du prix mini, Stock par taille, « sans photo » dans Compléter.
   { id: 'prix-mini-calculette', date: '2026-11-29', titre: 'Prix mini : ton coût plus ta marge', phrase: 'Sur la fiche : payé, frais, ta marge ; un toucher le pose.', tab: 'annonces', pour: 'tous', mode: 'tous' },
-  { id: 'stock-par-taille', date: '2026-11-29', titre: 'Stock par taille', phrase: 'Articles : une puce par taille, son nombre ; un toucher filtre.', tab: 'garage', pour: 'tous', mode: 'tous' },
-  { id: 'completer-photo', date: '2026-11-29', titre: 'À compléter : aussi les photos', phrase: 'N°, prix d’achat, photo manquants, remplis à la suite.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'stock-par-taille', date: '2026-11-29', titre: 'Stock par taille', phrase: 'Articles : une puce par taille, son nombre ; un toucher filtre.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'completer-photo', date: '2026-11-29', titre: 'À compléter : aussi les photos', phrase: 'N°, prix d’achat, photo manquants, remplis à la suite.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (29 nov., achats-plus C) Livré : 48 h pour signaler un problème, la date en tête d'Achats.
   { id: 'achats-a-verifier', date: '2026-11-29', titre: 'Achats à vérifier avant la date limite', phrase: 'Livré : la date limite pour signaler un problème, et le lien.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (29 nov., achats-plus D) Un PDF par mois : un reçu par achat, le manque nommé.
@@ -1217,7 +1221,7 @@ export const NOUVEAUTES = Object.freeze([
   // (28 nov., banque-factures) src/banque/ (relevé CSV/OFX/QIF/CAMT.053, rapprochement au clic), src/facturx/ (Factur-X PDF/A-3, factures reçues).
   { id: 'banque-factures', date: '2026-11-28', titre: 'Relevé bancaire et factures électroniques', phrase: 'Dépose ton relevé : chaque virement proposé, relié par ton clic.', tab: 'invoices', pour: 'tous', mode: 'tous' },
   // (28 nov., ia-sans-cle) src/iaNavigateur.js : l'IA intégrée au navigateur (rangement, « ✦ Proposer »), sinon l'assistant guidé.
-  { id: 'ia-sans-cle', date: '2026-11-28', titre: 'L’IA sans aucune clé', phrase: 'Celle de ton navigateur, sur l’appareil ; sinon l’assistant guidé.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'ia-sans-cle', date: '2026-11-28', titre: 'L’IA sans aucune clé', phrase: 'Celle de ton navigateur, sur l’appareil ; sinon l’assistant guidé.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (28 nov., vitesse-fluide) src/composants/saisieDifferee.jsx, molette sous <main>, Annonces : nombres et liste gardés.
   // (28 nov., ext. 5.459.0) docs/passation/2026-11-28-vestiaire-favoris.md
   { id: 'vestiaire-jaime-messages', date: '2026-11-28', titre: 'Vestiaire : écrire à ceux qui aiment', phrase: 'Extension 5.459 : message et offre, comme les favoris Vinted.', tab: 'extension', pour: 'tous', mode: 'tous' },
@@ -1231,7 +1235,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-crm', date: '2026-11-28', titre: 'eBay : fiche acheteur et messages automatiques', phrase: 'Ses achats, ses messages, ses litiges ; merci et évaluation, éteints par défaut.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
   { id: 'ebay-automatismes', date: '2026-11-28', titre: 'eBay : baisse, offres et remise en vente automatiques', phrase: 'Chacun éteint par défaut, jamais sous ton prix mini, tout au journal.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (28 nov., agent-rangement) src/rangement/ : l'entretien (IA du navigateur ou assistant guidé, aucune clé), le plan, rien avant ton toucher.
-  { id: 'assistant-rangement', date: '2026-11-28', titre: 'Un assistant qui organise ton rangement', phrase: 'Il pose des questions, propose pièces, meubles et étages, puis tu valides.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'assistant-rangement', date: '2026-11-28', titre: 'Un assistant qui organise ton rangement', phrase: 'Il pose des questions, propose pièces, meubles et étages, puis tu valides.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (28 nov., compta-finitions — « fais tout le reste parfaitement ») src/natif/ecrans/DepensesMois.jsx, ArgentMois.jsx, src/ecrans/Compta.jsx
   { id: 'compta-finitions', date: '2026-11-28', titre: 'Argent : avant tes dépenses, rapport comptable', phrase: 'Un seul « J’ai déclaré », chaque montant une fois, plus d’orange.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (28 nov., expedie-sans-extension) api/_lib/depart-vente.js : n° de transaction des e-mails, vente finalisée ; Colis.
@@ -1395,7 +1399,7 @@ export const NOUVEAUTES = Object.freeze([
   // (23 nov., plateformes-repub-favoris) docs/passation/2026-11-23-plateformes-repub-favoris.md
   { id: 'ebay-en-serie', date: '2026-11-23', titre: 'eBay : offres et remises en vente en série', phrase: 'Coche les annonces, une confirmation, VRM les envoie une à une.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (23 nov., lot historique-paire) docs/passation/2026-11-23-historique-paire.md
-  { id: 'historique-rangee', date: '2026-11-23', titre: 'Quand ta paire a été rangée', phrase: 'La case du Stock entre dans l’histoire de la paire.', titreArt: 'Quand ton article a été rangé', phraseArt: 'La case du Stock entre dans l’histoire de l’article.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'historique-rangee', date: '2026-11-23', titre: 'Quand ta paire a été rangée', phrase: 'La case du Stock entre dans l’histoire de la paire.', titreArt: 'Quand ton article a été rangé', phraseArt: 'La case du Stock entre dans l’histoire de l’article.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 nov., lot photos-un-geste) docs/passation/2026-11-23-photos-un-geste.md
   { id: 'photos-un-geste', date: '2026-11-23', titre: 'Tes photos améliorées en un geste', phrase: 'Lumière, cadrage et fond uni sur toutes les photos, original gardé.', tab: 'cat_annonces', pour: 'tous', mode: 'tous' },
   // (23 nov., lot rentabilite-source) docs/passation/2026-11-23-rentabilite-source.md
@@ -1709,7 +1713,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'partenaires-prorata', date: '2026-11-16', titre: 'Partenaires : remboursement partiel, commission au prorata', phrase: '1 € rendu sur 16,99 € : il reste 2,82 € dus.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
   { id: 'serie-facture-vrm', date: '2026-11-16', titre: 'Factures en série : envoyer avec VRM', phrase: 'Ta boîte pas connectée ? VRM les envoie, toi en copie.', tab: 'compta', pour: 'pro', mode: 'tous' },
   // (16 nov., lot stock-mieux) docs/passation/2026-11-16-stock-mieux.md
-  { id: 'stock-plan-lisible', date: '2026-11-16', titre: 'Stock : le N° en grand sur chaque case', phrase: 'Les cases vides se taisent ; cherche un N°, sa case s’allume.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'stock-plan-lisible', date: '2026-11-16', titre: 'Stock : le N° en grand sur chaque case', phrase: 'Les cases vides se taisent ; cherche un N°, sa case s’allume.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (16 nov., lot transporteurs-suivi) docs/passation/2026-11-16-transporteurs-suivi.md
   { id: 'mondial-relay-ventes', date: '2026-11-16', titre: 'Tes colis Mondial Relay vendus sont suivis', phrase: 'Le code postal du point est lu sur ton étiquette.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (16 nov., lot impression-retours) docs/passation/2026-11-16-impression-retours.md
@@ -1719,7 +1723,7 @@ export const NOUVEAUTES = Object.freeze([
   // (16 nov., Julien : « Reprendre là où j'étais ») docs/passation/2026-11-16-reprendre-ou-jetais.md
   { id: 'reprendre-12h', date: '2026-11-16', titre: 'VRM rouvre là où tu étais', phrase: 'Même écran, même filtre, même position, jusqu’à 12 h après.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (16 nov., lot ecrans-restes) docs/passation/2026-11-16-ecrans-restes.md
-  { id: 'stock-importe-visible', date: '2026-11-16', titre: 'Ton stock importé se voit au Stock', phrase: 'Sous son N°, avec l’emplacement de ton fichier ; la loupe le trouve.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'stock-importe-visible', date: '2026-11-16', titre: 'Ton stock importé se voit au Stock', phrase: 'Sous son N°, avec l’emplacement de ton fichier ; la loupe le trouve.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'fiche-date-limite', date: '2026-11-16', titre: 'La fiche dit avant quand poster', phrase: 'La date limite du bordereau, sinon l’estimation, comme Colis.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (16 nov., lot abonnement-clair) docs/passation/2026-11-16-abonnement-clair.md
   { id: 'abonnement-rappel', date: '2026-11-16', titre: 'Un rappel 3 jours avant chaque prélèvement', phrase: 'Date et montant lus chez Stripe ; Gérer ou Résilier en un toucher.', tab: 'settings', pour: 'tous', mode: 'tous' },
@@ -1736,7 +1740,7 @@ export const NOUVEAUTES = Object.freeze([
   // (16 nov., Julien : « La personnalisation doit être plus simple. ») docs/passation/2026-11-16-personnalisation-simple.md
   { id: 'personnalisation-simple', date: '2026-11-16', titre: '« Modifier ma journée » plus simple', phrase: 'Un interrupteur pour cacher, ↑ ↓ ou glisser pour ranger.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (16 nov., lot retirer-case-compact) docs/passation/2026-11-16-retirer-case-compact.md
-  { id: 'stock-case-allumee', date: '2026-11-16', titre: 'Stock : la case vendue reste allumée', phrase: 'Touche-la quand l’article est sorti ; « Annuler » la remet.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'stock-case-allumee', date: '2026-11-16', titre: 'Stock : la case vendue reste allumée', phrase: 'Touche-la quand l’article est sorti ; « Annuler » la remet.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (16 nov., bancs-rouges-a) docs/passation/2026-11-16-bancs-rouges-a.md
   // (16 nov., Julien : « la liaison pour relier l'achat beaucoup plus fiable ») docs/passation/2026-11-16-relier-fiable.md
   { id: 'fiche-delier-recu', date: '2026-11-16', titre: 'Fiche : délier un achat, ouvrir son reçu', phrase: 'À côté de « Achetée » : « Reçu » et « Délier », confirmé.', tab: 'ventes', pour: 'tous', mode: 'tous' },
@@ -1778,7 +1782,7 @@ export const NOUVEAUTES = Object.freeze([
   // (15 nov., Julien : « Le transporteur inconnu n'est pas possible ») docs/passation/2026-11-15-transporteur-connu.md
   { id: 'transporteur-connu', date: '2026-11-15', titre: 'À envoyer : chaque colis a son transporteur', phrase: 'Lu sur l’étiquette ; sinon VRM dit quel compte ouvrir.', tab: 'cat_bord', pour: 'tous', mode: 'tous' },
   // (15 nov., Julien : « Enlève ça, on range une ANNONCE, pas un achat ») docs/passation/2026-11-15-pas-ranger-achat.md
-  { id: 'pas-ranger-achat', date: '2026-11-15', titre: 'Plus de rangement proposé sur un achat', phrase: 'Tu ranges l’article au Stock : une case à lui, jamais la même.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'pas-ranger-achat', date: '2026-11-15', titre: 'Plus de rangement proposé sur un achat', phrase: 'Tu ranges l’article au Stock : une case à lui, jamais la même.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 nov., Julien : « vas-y fais tout ») docs/passation/2026-11-15-atelier-arrivee.md — quatre lots.
   { id: 'atelier-arrivee', date: '2026-11-15', titre: 'Achat retiré : de la boîte à en ligne', phrase: 'N°, case, photos, prix payé, fiche, publication : une étape après l’autre.', tab: 'achats', pour: 'tous', mode: 'tous' },
   { id: 'historique-complet', date: '2026-11-15', titre: 'Toute l’histoire d’un article, datée', phrase: 'Achat, baisses, offres, masquages, vente, retour : sur sa fiche.', tab: 'annonces', pour: 'tous', mode: 'tous' },
@@ -1844,7 +1848,7 @@ export const NOUVEAUTES = Object.freeze([
   // (15 nov.) docs/passation/2026-11-15-argent-attente.md — l'écran « Argent à venir ».
   { id: 'argent-a-venir-etapes', date: '2026-11-15', titre: 'L’argent à venir, étape par étape', phrase: 'Touche « À venir » : par étape, par site, par compte.', tab: 'cat_ventes', pour: 'tous', mode: 'tous' },
   // (15 nov., Julien : « le nombre de cases que l'on veut, des couleurs, la règle des piles ») docs/passation/2026-11-15-stock-etageres.md
-  { id: 'stock-etageres', date: '2026-11-15', titre: 'Ton stock en étagères colorées et piles', phrase: 'Autant de cases que tu veux ; une pile se tasse toute seule.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'stock-etageres', date: '2026-11-15', titre: 'Ton stock en étagères colorées et piles', phrase: 'Autant de cases que tu veux ; une pile se tasse toute seule.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 nov., extension 5.383) Ventes Vestiaire : l'état le plus frais gagne, l'état en mots, le prix de vente.
   { id: 'vestiaire-ventes-justes', date: '2026-11-15', titre: 'Ventes Vestiaire : le vrai état, le vrai prix', phrase: 'Expédiée, en livraison, payée : plus de code ni de faux retard.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (15 nov., extension 5.384, Julien : « vraiment exactement la même photo ») docs/passation/2026-11-15-meme-photo.md
@@ -1887,7 +1891,7 @@ export const NOUVEAUTES = Object.freeze([
   // (14 nov., lot colis-plus : propositions 96 à 101, puis l'impression guidée)
   { id: 'impression-guidee', date: '2026-11-14', titre: 'Tout imprimer, guidé pas à pas', phrase: 'Ton imprimante, le tampon de chaque bordereau, puis « Tout est sorti ? ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'colis-format-modele', date: '2026-11-14', titre: 'Le bon carton proposé pour chaque modèle', phrase: 'Ton dernier choix pour ce modèle revient ; tu le prends d’un toucher.', tab: 'ventes', pour: 'tous', mode: 'tous' },
-  { id: 'colis-fournitures', date: '2026-11-14', titre: 'Scotch et cartons décomptés à chaque colis', phrase: 'Alerte au seuil que tu choisis, avant d’en manquer.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'colis-fournitures', date: '2026-11-14', titre: 'Scotch et cartons décomptés à chaque colis', phrase: 'Alerte au seuil que tu choisis, avant d’en manquer.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'bordereaux-4-par-page', date: '2026-11-14', titre: '4 bordereaux par feuille A4', phrase: 'Sans imprimante thermique : dans l’ordre, avec un trait de coupe.', tab: 'settings', pour: 'tous', mode: 'tous' },
   { id: 'douchette-ordinateur', date: '2026-11-14', titre: 'Bipe un bordereau, la vente s’ouvre', phrase: 'Une douchette USB ou Bluetooth sur ordinateur suffit.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'mains-libres-emballage', date: '2026-11-14', titre: 'Emballe sans toucher l’écran', phrase: '« Suivant », « imprimer », « fait » à la voix dans Préparer mes colis.', tab: 'ventes', pour: 'tous', mode: 'tous' },
@@ -1912,7 +1916,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'refonte-coque', date: '2026-11-14', titre: 'Quatre onglets et un menu en haut', phrase: 'Paires réunit Annonces, Stock, Achats ; le reste sous ☰.', phraseArt: 'Articles réunit Annonces, Stock, Achats ; le reste sous ☰.', tab: 'journee', pour: 'tous', mode: 'tous' },
   { id: 'ergonomie-gestes', date: '2026-11-14', titre: 'Republier ou publier partout depuis la loupe', phrase: 'Tape le N° : « Republier à la main » ou « Publier partout ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
   { id: 'refonte-achats', date: '2026-11-14', titre: 'Achats plus dense, plus net', phrase: 'Huit achats par écran, tes sources en chiffres, recherche par N°.', tab: 'achats', pour: 'tous', mode: 'tous' },
-  { id: 'refonte-messages-stock', date: '2026-11-14', titre: 'Messages, E-mails et Stock : la liste d’abord', phrase: 'Rangées denses, recherche en haut, fil comme sur iPhone.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'refonte-messages-stock', date: '2026-11-14', titre: 'Messages, E-mails et Stock : la liste d’abord', phrase: 'Rangées denses, recherche en haut, fil comme sur iPhone.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'photo-floue', date: '2026-11-14', titre: 'Photo floue ou sombre signalée', phrase: 'Mesuré sur ton téléphone, avant la mise en ligne. Jamais bloquant.', tab: 'cat_annonces', pour: 'tous', mode: 'tous' },
   { id: 'seance-photo', date: '2026-11-14', titre: 'Séance photo, dans l’ordre des N°', phrase: 'Les paires sans photo ou à reprendre, cochées une à une.', phraseArt: 'Les articles sans photo ou à reprendre, cochés un à un.', tab: 'cat_annonces', pour: 'tous', mode: 'tous' },
   { id: 'recherche-couleur', date: '2026-11-14', titre: 'Chercher tes paires par couleur', phrase: 'Tape « bleu » dans la loupe : la couleur vient de tes photos.', titreArt: 'Chercher tes articles par couleur', tab: 'cat_annonces', pour: 'tous', mode: 'tous' },
@@ -1926,7 +1930,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'dossier-litige-echanges', date: '2026-11-14', titre: 'Dossier de litige avec les échanges', phrase: 'Photos, suivi, messages et dates de la vente dans un PDF.', tab: 'litiges', pour: 'tous', mode: 'tous' },
   { id: 'code-ouverture', date: '2026-11-14', titre: 'Code à 4 chiffres à l’ouverture', phrase: 'Gardé sur ton téléphone uniquement, redemandé après quelques minutes.', tab: 'settings', pour: 'tous', mode: 'tous' },
   { id: 'apercu-annonce', date: '2026-11-14', titre: 'Aperçu de l’annonce avant Créer sur Vinted', phrase: 'Telle que l’acheteur la verra, dessinée ici, rien envoyé.', tab: 'annonces', pour: 'tous', mode: 'tous' },
-  { id: 'inventaire-tournant', date: '2026-11-14', titre: 'Chaque jour, 10 N° à vérifier', phrase: 'Vu ou pas trouvé : aucun numéro changé, rien supprimé.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'inventaire-tournant', date: '2026-11-14', titre: 'Chaque jour, 10 N° à vérifier', phrase: 'Vu ou pas trouvé : aucun numéro changé, rien supprimé.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'carte-merci', date: '2026-11-14', titre: 'Carte de remerciement à glisser dans le colis', phrase: 'À ton nom, quatre par page, sans rien de l’acheteur.', tab: 'settings', pour: 'tous', mode: 'tous' },
   { id: 'fiche-partout', date: '2026-11-14', titre: 'Une seule fiche pour chaque paire', phrase: 'Touche une vente, un colis, une annonce : sa fiche s’ouvre.', titreArt: 'Une seule fiche pour chaque article', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'frais-carte-ventes', date: '2026-11-14', titre: 'Frais de l’année et carte de tes ventes', phrase: 'Ce que chaque site t’a coûté, et où partent tes paires.', phraseArt: 'Ce que chaque site t’a coûté, et où partent tes articles.', tab: 'stats', pour: 'tous', mode: 'tous' },
