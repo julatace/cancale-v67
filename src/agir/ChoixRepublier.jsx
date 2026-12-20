@@ -190,9 +190,12 @@ export function ChoixRepublier({ ouverte = true, n = 1, cibles = [], articles = 
     return () => { vivant = false; };
   }, [cleArts, lireP]);   // eslint-disable-line react-hooks/exhaustive-deps
   const poserEtat = (c, e) => setEtats((p) => { const n2 = { ...p }; if (e) n2[c] = { ...e, at: Date.now() }; else delete n2[c]; garderRetouches(n2); return n2; });
-  const retoucheOk = !!(photos && photos.retoucheOk);
+  // (20 déc.) « sait-elle ? » se juge par LA PORTE de ses comptes (ce Chrome OU son ordinateur allumé, à la bonne version),
+  // comme les voies automatiques — jamais par la seule extension de CE navigateur (sur l'iPhone il n'y en a pas).
+  const jP = useJugerCibles(cibles, 'republierPhotos', ['file']), jR = useJugerCibles(cibles, 'republierReglages', ['file']);   // la voie de `republierDansApp`
+  const retoucheOk = !!photos && photos.retoucheOk !== false && !!(jP && jP.ok);
   const [regl, setRegl] = React.useState(REGLAGES_DEF);
-  const reglOk = !!(reglages && reglages.ok);
+  const reglOk = !!reglages && reglages.ok !== false && !!(jR && jR.ok);
   // Le plan de chaque article : seulement s'il a été vu ET changé, et si l'extension sait l'envoyer (sinon rien ne voyage).
   const plans = () => { if (!retoucheOk) return {}; const o = {}; for (const a of (Array.isArray(articles) ? articles : [])) { const c = cleArticle(a); const p = Array.isArray(listes[c]) ? planDe(etats[c], listes[c]) : null; if (p) o[c] = p; } return o; };
   const j = useJugerCibles(cibles, 'republier');
