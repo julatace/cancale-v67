@@ -97,7 +97,7 @@ async function ouvrirNouveau(o, tel) {
 const lireRangees = (o) => o.pg.evaluate(() => [...document.querySelectorAll('[data-publier-ailleurs] [data-pa-annonce], [data-publier-ailleurs] [data-pa-choix]')].map((r) => {
   const img = r.querySelector('img');
   return { site: r.getAttribute('data-pa-annonce-site') || 'vinted', sites: r.getAttribute('data-pa-annonce-sites') || '', depuis: r.getAttribute('data-pa-annonce-depuis'),
-    titre: ((r.querySelector('[data-pa-annonce-titre]') || r.querySelector('b + span') || {}).textContent || '').trim(), prix: r.getAttribute('data-pa-annonce-prix') || (r.querySelector('.vrm-pa-paire-prix') || {}).textContent || '',
+    titre: ((r.querySelector('[data-pa-annonce-titre]') || r.querySelector('b + span') || {}).textContent || '').trim(), prix: r.getAttribute('data-pa-annonce-prix') || (r.querySelector('[data-pa-annonce-prix]') || {}).textContent || (r.querySelector('.vrm-pa-paire-prix') || {}).textContent || '',
     photo: !!(img && img.complete && img.naturalWidth > 0), marque: !!r.querySelector('[data-pa-marques] svg, [data-pa-marques] img, [data-pa-marques] span'), num: r.getAttribute('data-pa-annonce-num') || r.getAttribute('data-pa-choix-num') || '' };
 }));
 async function attendreListe(o) {
@@ -116,7 +116,11 @@ async function passe(nav, { W, fiches, panneVc = false, nom }) {
   const { b, attendu } = base({ fiches });
   const o = await J.ouvrir(P, nav, { W, b });
   await o.pg.addInitScript(VIS);
-  if (panneVc) await o.pg.route(/id=eq\.vc_listings/, (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"indisponible"}' }));
+  // Les photos des autres sites (adresses inventées) : dessinées comme celles de Vinted — sur le contexte aussi, le service worker de
+  // l'app va les chercher lui-même (sinon la route générale de design-passe les coupe).
+  const photoSite = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: J.vignette(r.request().url()) });
+  for (const cible of [o.ctx, o.pg]) await cible.route(/img\.leboncoin\.fr|images\.vestiairecollective\.com|i\.ebayimg\.com/, photoSite);
+  if (panneVc) for (const cible of [o.ctx, o.pg]) await cible.route(/id=eq\.vc_listings/, (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"indisponible"}' }));
   const v = `${nom}`;
   try {
     await aller(o, 'journee');

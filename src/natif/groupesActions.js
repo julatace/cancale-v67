@@ -34,11 +34,11 @@ export function groupesFeuillePlus({ haut = [], bas = [], outils = [] } = {}, tr
 
 // Menu « Choisir une action » de l'ordinateur (TableauTravail) : les clés des actions d'Annonces (AnnoncesEgalite.jsx).
 const PLACE_TABLEAU = Object.freeze({
-  partout: 'creer', publierSur: 'creer', partoutFiche: 'creer',
+  partout: 'creer', agent: 'creer',
   recreer: 'plusieurs', modifier: 'plusieurs', masse: 'plusieurs', versBrouillon: 'plusieurs', enLigne: 'plusieurs', masquer: 'plusieurs',
   baisser: 'prix', prixSites: 'prix',
 });
-const ORDRE_TABLEAU = Object.freeze(['partout', 'publierSur', 'partoutFiche', 'masse', 'modifier', 'recreer', 'versBrouillon', 'enLigne', 'masquer', 'baisser', 'prixSites']);
+const ORDRE_TABLEAU = Object.freeze(['partout', 'agent', 'masse', 'modifier', 'recreer', 'versBrouillon', 'enLigne', 'masquer', 'baisser', 'prixSites']);
 
 export function groupeActionTableau(cle) { return PLACE_TABLEAU[cle] || 'plus'; }
 
