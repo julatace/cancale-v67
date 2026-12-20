@@ -786,6 +786,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['I tuoi account visti nelle email', 'Collegali con l’estensione, Kops o VTools, con un tocco.'],
     de: ['Deine Konten aus deinen E-Mails', 'Verbinde sie mit der Erweiterung, Kops oder VTools, mit einem Tipp.'],
   },
+  'stock-sans-vendus': {
+    en: ['Stock no longer suggests sold items', 'To ship with its slot; once shipped, it leaves alone.'],
+    es: ['El stock ya no propone los vendidos', 'Por enviar con su casilla; enviado, sale solo.'],
+    it: ['Lo stock non propone più i venduti', 'Da spedire con la sua casella; spedito, esce da solo.'],
+    de: ['Der Bestand schlägt Verkauftes nicht mehr vor', 'Zu versenden mit Fach; versendet, geht es allein.'],
+  },
   'stock-sortie-auto': {
     en: ['Stock empties itself when the parcel leaves', 'Shipped and proven: the slot frees itself. You can undo.'],
     es: ['El stock se vacía cuando sale el paquete', 'Enviado y probado: el hueco se libera solo. Puedes deshacer.'],

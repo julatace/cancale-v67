@@ -314,6 +314,7 @@ import ecran_ebay_lot_details from './fr/ebayLotDetails.js';   // (9 déc.) eBay
 import ecran_ongletsV3 from './fr/ongletsV3.js';
 import ecran_annoncesV4 from './fr/annoncesV4.js';   // (9 déc.) Annonces v4 au téléphone
 import ecran_stockV4 from './fr/stockV4.js';
+import ecran_stockSansVendus from './fr/stockSansVendus.js';
 import ecran_parametresV4 from './fr/parametresV4.js';   // (9 déc.) Paramètres et Menu au dessin v4
 import ecran_v4Argent from './fr/v4Argent.js';
 import ecran_statsQuestions from './fr/statsQuestions.js';
@@ -2914,6 +2915,7 @@ export default {
   ...ecran_ongletsV3,
   ...ecran_annoncesV4,
   ...ecran_stockV4,
+  ...ecran_stockSansVendus,
   ...ecran_parametresV4,
   ...ecran_v4Argent,
   ...ecran_statsQuestions,

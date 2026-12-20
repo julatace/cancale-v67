@@ -4723,3 +4723,45 @@ colonnes d'argent alignées avant et après (Argent 2 couples, Statistiques 10) 
 trait d'union élargi sur 125, aucun texte sans chiffre resté sous « tnum ». Reste : ~400 déclarations locales sur des
 éléments de NOMBRE (laissées) et des `fontVariantNumeric` en ligne dans le JSX (sur des montants).
 
+
+## 19 déc. 2026 — Le Stock ne propose plus les vendus (lot `stock-sans-vendus`, branche `claude/stock-sans-vendus-19dec`)
+
+**Julien** : « Le stock me propose de ranger des articles qui sont vendus, c'est débile. Ça devrait proposer que des annonces en
+ligne ou des articles pris en photo pas encore postés. Les articles vendus et expédiés doivent être enlevés automatiquement de
+l'onglet stock. » Puis : « tout doit être notifié, montré visuellement, avec des animations ».
+
+**La cause (mesurée le 19 déc., lecture seule, comptes anonymisés).** Le Stock ne savait « vendu » que par `vrm_stock_vendus`,
+une clé de l'APPAREIL publiée par l'écran Annonces (`src/ecrans/Comptabilite.jsx`) : 0 ligne `main` sur 10 ne la porte (ni
+`vinted_nums_physiques`). Sur un appareil où Annonces n'a pas tourné depuis la vente, l'ensemble était vide ou vieux ; or le
+dressing lu avant la vente dit encore l'annonce « en ligne » (lecture complète la plus récente, §5) : la paire vendue repartait
+dans « À ranger ». Et la sortie automatique des cases (`sortirPartisDuStock`) ne tournait que sur l'écran Ventes. Chez le
+vendeur mesuré : 691 fiches numérotées, 447 annonces au dressing dont 260 fermées « vendue », 66 en ligne, 18 cases (2 vendues
+et absentes, 3 présentes), 4 N° portés à la fois par une annonce en ligne et une vendue.
+
+**La règle (`src/stockVenteEtat.js`, module pur, exécuté par l'écran et l'audit).** Le Stock lit la PREUVE lui-même
+(`lirePreuvesVenteVinted`, <preuve-vente-regle> : transaction → annonce, bordereau → annonce) et l'état d'envoi dans les ventes de
+la coque (`aExpedier`, `statutDitParti`, les règles uniques). Par clé de N°, jamais par titre :
+- vendue, colis à poster ⇒ jamais « à ranger » ; « À expédier » avec SON N° et SA case (plaque « B2 », 17/700) ;
+- vendue, envoi pas lu (autre site, ventes pas lues) ⇒ « À expédier · envoi pas lu », jamais retirée seule ;
+- vendue ET partie (statut de la plateforme) ⇒ hors du Stock ; sa CASE se libère seule ici aussi (`libererCasesPartis`, journal
+  `vrm_stock_sortis`, « Sortis car partis » existant), jamais une paire « Remettre », jamais si une annonce présente porte ce N° ;
+- annulée, retour, paiement échoué ⇒ rien : l'article reste / revient ;
+- vente sous ce N° par UNE AUTRE annonce, l'annonce présente publiée après ⇒ « À vérifier » (il reste) ; Vinted dit « vendue »
+  sans transaction qui le prouve ⇒ « À vérifier » ;
+- une absence ne prouve rien ; preuve pas sue ⇒ l'ancienne publication seule, rien de plus.
+« Vendu, à envoyer » de l'étagère compte les mêmes (`aExpCles` ∪ `ev.aExpedier`) : le même nombre que « À expédier ».
+
+**Ce qui se voit.** « À expédier » et « À vérifier » en tête du Stock (téléphone : sous les deux cases ; ordinateur : la forme de
+« À ranger », Groupe + Rangee). Pendant l'écran, une ligne qui part glisse de 12 px en s'effaçant puis se replie (420 ms,
+cubic-bezier(.32,.72,0,1), en gardant SA place et SA case) ; une qui revient apparaît en fondu (280 ms) ; mouvement réduit =
+fondus seuls (`src/stockV2/aexpedier.css`). UN toast (l'île n'en montre qu'un) : « Vendu et expédié · N° 5 retiré du stock »,
+ou « Stock à jour · 1 retiré, 1 revenu ». Une vente DÉFAITE avant la relecture de l'annonce est dite « revenue » (jamais
+disparue sans un mot). Ce qui a bougé pendant que l'app était fermée : UNE ligne « Depuis ta dernière visite : 3 retirés,
+1 revenu » (×), comparée à l'image gardée sur l'appareil (`vrm_stock_vu:<uid>`), jamais une carte. Aucun N° n'est changé.
+
+**Preuves.** `scripts/audit-stock-sans-vendus.cjs` (S1–S14 : en ligne, masquée, en pause Leboncoin, préparée, à poster,
+expédiée, annulée, retour, remise en ligne, Vinted sans preuve, preuve pas lue, 50 titres identiques, publication de Ventes,
+« depuis ta dernière visite », vente défaite) ; rouge sur origin/main (`AUDIT_RACINE`), 7 mutations rouges. Banc
+`scripts/bancs/stock-sans-vendus.cjs` (1512 sombre, 390 sombre, 390 clair ; images de l'animation arrêtées à 0/120/240/330/420 ms
+par Web Animations) : rouge sur le build d'origin/main (`BANC_DIST`). Reste : un RETOUR sans case dont l'annonce est fermée
+n'apparaît que par `vinted_nums_physiques` (publication d'Annonces, clé de l'appareil) — même famille de cause, pas traitée ici.
