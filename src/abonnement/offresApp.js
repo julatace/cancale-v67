@@ -7,7 +7,8 @@
 // Le SERVEUR décide (api/compte.js `mode=abonnement` : `plan`, `droits`, `quotas`, `finAncien`) et refuse chaque
 // geste payant (`mode=permis`, audit-offres-serveur) ; ici, seulement l'AFFICHAGE de sa réponse :
 //   · `apercuDeLEcran(x, tab)` : l'écran est-il en aperçu (extrait net, reste flouté, aucun geste) ?
-//       - abonnement fini / jamais pris quand il est obligatoire (`lectureSeule`, la règle du 8 nov.) ;
+//       - abonnement fini / jamais pris quand il est obligatoire (`lectureSeule`, la règle du 8 nov.) — sauf
+//         Aujourd'hui pour le Gratuit (`ECRAN_GRATUIT`) ;
 //       - offre Extension : tout écran qui n'est pas un écran de pilotage ;
 //     jamais Paramètres (où l'on change d'offre), jamais pour le propriétaire de l'installation.
 //   · `netParDate(fin)` : pour un ANCIEN abonné, une ligne datée d'avant la fin de sa période payée reste nette
@@ -24,10 +25,15 @@ import { etatAbonnement } from './etatAbonnement.js';
 export const ECRANS_PILOTAGE = Object.freeze(['annonces', 'vinted_annonces', 'messages', 'automatisations', 'extension', 'adistance',
   'vintedaccounts', 'connexions', 'settings', 'menu', 'premierspas', 'parrainage', 'communaute']);
 
+// L'écran que le Gratuit voit en entier.
+export const ECRAN_GRATUIT = 'journee';
+
 export function apercuDeLEcran(x, tab) {
   if (tab === 'settings') return { actif: false, raison: null };
   const e = etatAbonnement(x === null ? undefined : x);
   if (e.etat === 'proprietaire') return { actif: false, raison: null };
+  // Le Gratuit (un ancien abonné y revient) garde Aujourd'hui en entier : « un aperçu de VRM » (Julien, 20 déc.).
+  if (e.lectureSeule && x && x.plan === 'gratuit' && tab === ECRAN_GRATUIT) return { actif: false, raison: null };
   if (e.lectureSeule) return { actif: true, raison: x && x.finAncien ? 'ancien' : 'fin' };
   if (x && typeof x === 'object' && x.plan === 'extension' && !ECRANS_PILOTAGE.includes(String(tab || ''))) return { actif: true, raison: 'extension' };
   return { actif: false, raison: null };

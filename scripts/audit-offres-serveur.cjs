@@ -53,6 +53,11 @@ const MUTATIONS = [
   ['lancement sur une facture à 0 €', 'api/_lib/offres-serveur.js', "!(montant > 0) || !subId) return { ok: true, rang: null };", "!subId) return { ok: true, rang: null };"],
   ['coupon jamais vérifié', 'api/_lib/offres-serveur.js', '    return !!(c && c.id === id && c.valid !== false && Number(c.percent_off) === REMISE_LANCEMENT_POURCENT && c.duration === duree);', '    return true;'],
   ['abonnement fini gardé', 'api/_lib/plan-regle.js', "  if (STATUTS_VIVANTS.includes(String(statut || ''))) return", "  if (statut) return"],
+  ['app : Extension voit tout', 'src/abonnement/offresApp.js', "x.plan === 'extension' && !ECRANS_PILOTAGE.includes(String(tab || ''))", 'false'],
+  ['app : Gratuit sans Aujourd’hui', 'src/abonnement/offresApp.js', "&& tab === ECRAN_GRATUIT) return", "&& false) return"],
+  ['app : Gratuit voit tout', 'src/abonnement/offresApp.js', "  if (e.lectureSeule && x && x.plan === 'gratuit' && tab === ECRAN_GRATUIT)", "  if (e.lectureSeule && x && x.plan === 'gratuit')"],
+  ['app : ligne sans date nette', 'src/abonnement/offresApp.js', '    const t = porteur ? Number(porteur.getAttribute(ATTR_DATE_LIGNE)) : NaN;', '    const t = porteur ? Number(porteur.getAttribute(ATTR_DATE_LIGNE)) : 0;'],
+  ['app : quota pas su = 0', 'src/abonnement/offresApp.js', '    const utilise = Number.isInteger(l.utilise) ? Math.min(l.utilise, plafond) : null;', '    const utilise = Number.isInteger(l.utilise) ? Math.min(l.utilise, plafond) : 0;'],
 ];
 if (process.argv.includes('--prouve')) {
   let attrapees = 0;
@@ -343,6 +348,34 @@ const req = ({ mode, jwt, corps }) => {
     delete coupons.vrm_lancement_vie;
     const absent = await OS.remiseLancement(uid(2003), facture(3), stripeApi);
     dit(absent.rang === null && poses.length === 0, 'coupon absent : rien');
+  });
+
+  console.log('\n── L\'écran : ce que la réponse du serveur ouvre (src/abonnement/offresApp.js)');
+  await essaie('offresApp', async () => {
+    const A = await import('file://' + path.join(RACINE, 'src', 'abonnement', 'offresApp.js'));
+    const gratuit = { ok: true, obligatoire: true, proprietaire: false, acces: false, lecture: true, plan: 'gratuit' };
+    const ext = { ok: true, obligatoire: true, proprietaire: false, acces: true, lecture: true, plan: 'extension', statut: 'active' };
+    const toutes = { ok: true, obligatoire: true, proprietaire: false, acces: true, lecture: true, plan: 'pro', statut: 'active' };
+    const proprio = { ...gratuit, proprietaire: true };
+    const ap = (x, t) => A.apercuDeLEcran(x, t);
+    dit(!ap(gratuit, 'journee').actif && ap(gratuit, 'ventes').actif && ap(gratuit, 'compta').actif && ap(gratuit, 'annonces').actif && !ap(gratuit, 'settings').actif,
+      'Gratuit : Aujourd’hui en entier, le reste en aperçu (Ventes, Compta, Annonces), Paramètres ouvert');
+    dit(ap(ext, 'compta').raison === 'extension' && ap(ext, 'ventes').actif && ap(ext, 'stats').actif && !ap(ext, 'annonces').actif && !ap(ext, 'messages').actif && !ap(ext, 'automatisations').actif,
+      'Extension : Compta, Ventes, Statistiques en aperçu ; Annonces, Messages, Automatismes (le pilotage) ouverts');
+    dit(['journee', 'ventes', 'compta', 'stats', 'annonces'].every((t) => !ap(toutes, t).actif && !ap(proprio, t).actif), 'Toutes les plateformes et le propriétaire : aucun aperçu');
+    dit(!ap(null, 'compta').actif && !ap(undefined, 'compta').actif && !ap({ autre: 1 }, 'compta').actif, '« pas su » (réponse absente ou illisible) : aucun aperçu de plus');
+    dit(ap({ ...gratuit, finAncien: '2026-12-01T00:00:00.000Z' }, 'ventes').raison === 'ancien', 'ancien abonné : raison « ancien » (le « Pourquoi ? » s’affiche)');
+    const el = (ts) => ({ getAttribute: (k) => (k === A.ATTR_DATE_LIGNE && ts !== undefined ? String(ts) : null), hasAttribute: (k) => k === A.ATTR_DATE_LIGNE && ts !== undefined, querySelector: () => null });
+    const net = A.netParDate('2026-12-01T00:00:00.000Z');
+    dit(net(el(Date.parse('2026-11-30T10:00:00Z'))) === true && net(el(Date.parse('2026-12-02T10:00:00Z'))) === false && net(el(undefined)) === false && net(el('abc')) === false,
+      'résiliation : une ligne d’AVANT la fin reste nette ; d’après, sans date ou date illisible : floutée');
+    dit(A.netParDate('') === null && A.netParDate('pas une date') === null, 'fin illisible : aucune ligne rendue nette par la date');
+    dit(A.tsLigne('2026-11-30T10:00:00Z') === String(Date.parse('2026-11-30T10:00:00Z')) && A.tsLigne('') === undefined && A.tsLigne(null) === undefined, 'la date posée sur une ligne : lue, ou rien (jamais 0)');
+    const q = A.lignesQuotas({ quotas: { republication: { utilise: 3, plafond: 5, periode: 'mois' }, achat: { utilise: 7, plafond: 5, periode: 'mois' }, favori: { utilise: null, plafond: 10, periode: 'semaine' } } });
+    const qd = Object.fromEntries(q.map((l) => [l.action, l]));
+    dit(qd.republication.utilise === 3 && !qd.republication.plein && qd.achat.utilise === 5 && qd.achat.plein && qd.favori.utilise === null && !qd.favori.plein && qd.favori.periode === 'semaine',
+      'quotas à l’écran : « 3/5 », plein au plafond, « — » quand le serveur n’a pas pu compter (jamais 0)', JSON.stringify(q));
+    dit(A.lignesQuotas(toutes).length === 0 && A.lignesQuotas(null).length === 0, 'hors Gratuit : aucune ligne de quota');
   });
 
   console.log(`\n${ko ? '❌' : '✅'} audit-offres-serveur : ${ok} vert(s), ${ko} rouge(s)`);
