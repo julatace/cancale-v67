@@ -72,5 +72,12 @@ export default {
   "voy.rf.c.liste-pas-vue": "Abre «Mis artículos» una vez",
   "voy.rf.c.muet": "Sin relectura: la pestaña no respondió",
   "voy.rf.c.partiel": "Relectura cortada",
-  "voy.rf.c.stockage": "Sin relectura: almacenamiento del navegador ilegible"
+  "voy.rf.c.stockage": "Sin relectura: almacenamiento del navegador ilegible",
+  "voy.f.item": "{quoi} {quand}",
+  "voy.f.annonces": "Anuncios",
+  "voy.f.ventes": "Ventas",
+  "voy.f.achats": "Compras",
+  "voy.f.messages": "Mensajes",
+  "voy.f.avis": "Valoraciones",
+  "voy.f.notifications": "Notificaciones"
 };

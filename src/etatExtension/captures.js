@@ -8,8 +8,11 @@ import React from 'react';
 import { relireSiVisible } from '../rythmeLectures.js';
 
 export const SORTES_VOYANT = Object.freeze({ listings: 'annonces', orders_sold: 'ventes', inbox: 'messages' });
-export const REQUETE_CAPTURES_VOYANT = 'app_data?or=(id.like.harvest_*_listings,id.like.harvest_*_orders_sold,id.like.harvest_*_inbox)&select=id,cap:meta-%3E%3EcapturedAt,n:data-%3E%3EnItems&limit=300';
-const RE = /^harvest_(\d{1,20})_(listings|orders_sold|inbox)$/;
+// (20 déc., relecture-fond) « Lu il y a … » PAR SORTE de données : les trois du voyant, plus les achats, les avis reçus et les
+//   notifications (favoris, abonnés). Seules les trois premières font la date « Relu » du compte (inchangée).
+export const SORTES_FRAICHEUR = Object.freeze({ listings: 'annonces', orders_sold: 'ventes', orders_purchased: 'achats', inbox: 'messages', feedbacks: 'avis', notifications: 'notifications' });
+export const REQUETE_CAPTURES_VOYANT = 'app_data?or=(id.like.harvest_*_listings,id.like.harvest_*_orders_sold,id.like.harvest_*_inbox,id.like.harvest_*_orders_purchased,id.like.harvest_*_feedbacks,id.like.harvest_*_notifications)&select=id,cap:meta-%3E%3EcapturedAt,n:data-%3E%3EnItems&limit=600';
+const RE = /^harvest_(\d{1,20})_(listings|orders_sold|inbox|orders_purchased|feedbacks|notifications)$/;
 
 // PUR : les lignes projetées ⇒ { lus: { 'vinted:uid': ms }, detail: { 'vinted:uid': { annonces, ventes, messages, at } }, __sites }.
 export function capturesDepuisLignes(rows) {
@@ -21,8 +24,13 @@ export function capturesDepuisLignes(rows) {
     const k = 'vinted:' + m[1];
     const d = detail[k] || (detail[k] = {});
     const n = Number(r && r.n);
-    if (Number.isInteger(n) && n >= 0) d[SORTES_VOYANT[m[2]]] = n;
-    if (Number.isFinite(t) && t > 0) { if (!(lus[k] >= t)) lus[k] = t; if (!(d.at >= t)) d.at = t; }
+    const voyant = !!SORTES_VOYANT[m[2]];
+    if (voyant && Number.isInteger(n) && n >= 0) d[SORTES_VOYANT[m[2]]] = n;
+    if (Number.isFinite(t) && t > 0) {
+      const q = d.quand || (d.quand = {}); const so = SORTES_FRAICHEUR[m[2]];
+      if (!(q[so] >= t)) q[so] = t;
+      if (voyant) { if (!(lus[k] >= t)) lus[k] = t; if (!(d.at >= t)) d.at = t; }
+    }
   }
   return { lus, detail };
 }

@@ -72,5 +72,12 @@ export default {
   "voy.rf.c.liste-pas-vue": "Öffne einmal „Meine Artikel“",
   "voy.rf.c.muet": "Nicht neu gelesen: der Tab hat nicht geantwortet",
   "voy.rf.c.partiel": "Neu lesen unterbrochen",
-  "voy.rf.c.stockage": "Nicht neu gelesen: Browserspeicher unlesbar"
+  "voy.rf.c.stockage": "Nicht neu gelesen: Browserspeicher unlesbar",
+  "voy.f.item": "{quoi} {quand}",
+  "voy.f.annonces": "Anzeigen",
+  "voy.f.ventes": "Verkäufe",
+  "voy.f.achats": "Käufe",
+  "voy.f.messages": "Nachrichten",
+  "voy.f.avis": "Bewertungen",
+  "voy.f.notifications": "Benachrichtigungen"
 };

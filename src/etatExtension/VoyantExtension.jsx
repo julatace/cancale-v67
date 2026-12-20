@@ -124,6 +124,15 @@ export function phraseRelecture(rf, site) {
   return rf.prochain ? tr('voy.rf.prochaine', { h: heureCourte(rf.prochain) }) : '';
 }
 
+// (20 déc., relecture-fond) « Lu il y a … » par sorte de données (annonces, ventes, achats, messages, avis, notifications) :
+//   seulement ce qui a été lu (une sorte jamais lue n'est pas dite ici, la phrase « Lu : … » reste).
+const ORDRE_FRAICHEUR = ['annonces', 'ventes', 'achats', 'messages', 'avis', 'notifications'];
+function LigneFraicheurSortes({ d, maintenant }) {
+  const q = d && d.quand; if (!q) return null;
+  const l = ORDRE_FRAICHEUR.filter((s) => Number(q[s]) > 0);
+  if (!l.length) return null;
+  return <span className="n-voyant-lu" data-voyant-sortes={l.join(',')}>{l.map((s) => tr('voy.f.item', { quoi: tr('voy.f.' + s), quand: ageTraduit(q[s], maintenant) })).join(' · ')}</span>;
+}
 function CompteVoyant({ c, detail, maintenant, Icon, onMaj, rf = null }) {
   const g = gesteDeblocage(c);
   const etat = tr('voy.compte.' + c.etat);
@@ -147,6 +156,7 @@ function CompteVoyant({ c, detail, maintenant, Icon, onMaj, rf = null }) {
             <span className="n-voyant-lu">{lu}</span>
             {phraseRf ? <span className="n-voyant-lu" data-voyant-relecture={rf.code || 'ok'}>{phraseRf}</span> : null}
             <LigneCapte d={detail}/>
+            <LigneFraicheurSortes d={detail} maintenant={maintenant}/>
           </span>
         </div>
         <div className="n-voyant-tuiles" role="list" aria-label={tr('voy.peut')}>

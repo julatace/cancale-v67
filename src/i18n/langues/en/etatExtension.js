@@ -72,5 +72,12 @@ export default {
   "voy.rf.c.liste-pas-vue": "Open “My items” once",
   "voy.rf.c.muet": "Not re-read: the tab didn't answer",
   "voy.rf.c.partiel": "Re-read cut short",
-  "voy.rf.c.stockage": "Not re-read: browser storage unreadable"
+  "voy.rf.c.stockage": "Not re-read: browser storage unreadable",
+  "voy.f.item": "{quoi} {quand}",
+  "voy.f.annonces": "Listings",
+  "voy.f.ventes": "Sales",
+  "voy.f.achats": "Purchases",
+  "voy.f.messages": "Messages",
+  "voy.f.avis": "Reviews",
+  "voy.f.notifications": "Notifications"
 };

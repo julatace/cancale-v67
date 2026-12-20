@@ -72,5 +72,12 @@ export default {
   "voy.rf.c.liste-pas-vue": "Ouvre « Mes articles » une fois",
   "voy.rf.c.muet": "Pas relu : l’onglet n’a pas répondu",
   "voy.rf.c.partiel": "Relecture coupée en route",
-  "voy.rf.c.stockage": "Pas relu : stockage du navigateur illisible"
+  "voy.rf.c.stockage": "Pas relu : stockage du navigateur illisible",
+  "voy.f.item": "{quoi} {quand}",
+  "voy.f.annonces": "Annonces",
+  "voy.f.ventes": "Ventes",
+  "voy.f.achats": "Achats",
+  "voy.f.messages": "Messages",
+  "voy.f.avis": "Avis",
+  "voy.f.notifications": "Notifications"
 };
