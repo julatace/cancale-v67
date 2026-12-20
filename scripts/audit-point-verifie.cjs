@@ -121,6 +121,12 @@ const JOUR = 86400000, MAINTENANT = Date.parse('2026-12-19T12:00:00Z');
     const t = lireSrc(f); if (t == null) { dit(false, 'I1 ' + f + ' existe'); continue; }
     dit(!/itineraireDestination\(|lienItineraire\(|data-aa-action="itineraire"|data-va-itineraire|maps\.apple\.com|google\.com\/maps/.test(t), 'I1 aucun itinéraire rendu dans ' + f);
   }
+  // (20 déc., reprise) Le même refus hors des écrans d'Achats : les cartes « À retirer » (CarteRelais), l'alerte « point changé »
+  // (AlerteRelaisChange) et la liste des points de Comptabilité n'ont plus aucun lien de trajet.
+  for (const f of ['src/CarteRelais.jsx', 'src/AlerteRelaisChange.jsx', 'src/ecrans/Comptabilite.jsx']) {
+    const t = lireSrc(f); if (t == null) { dit(false, 'I1b ' + f + ' existe'); continue; }
+    dit(!/lienItineraire\(|itineraireDestination\(|data-relais-itineraire|data-relais-change-itineraire|maps\.apple\.com|google\.com\/maps|retraits\.v\.itineraire/.test(t), 'I1b aucun itinéraire rendu dans ' + f);
+  }
   const rp = lireSrc('src/natif/RetraitsPoints.jsx') || '';
   dit((rp.match(/const lien = '';/g) || []).length >= 2, 'I1 les cartes de points n’ont aucun lien de trajet');
   const su = lireSrc('src/natif/ecrans/AchatsSuivi.jsx') || '';
