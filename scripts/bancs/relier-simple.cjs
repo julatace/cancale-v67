@@ -75,7 +75,8 @@ const mesure = () => {
   const petits = f ? [...f.querySelectorAll('button')].filter(vis).filter((b) => R(b).height < 43.5 || R(b).width < 43.5).map((b) => (b.getAttribute('aria-label') || b.textContent).trim().slice(0, 30)) : [];
   return { ouverte: !!f, sens: f ? f.getAttribute('data-fr-feuille') : '', titre: ((f && f.querySelector('[data-relier-cible-titre]')) || { textContent: '' }).textContent.trim(),
     certains: f && f.querySelector('[data-fr-certains]') ? Number(f.querySelector('[data-fr-certains]').getAttribute('data-fr-certains')) : 0,
-    suggestions: f && f.querySelector('[data-fr-suggestions]') ? Number(f.querySelector('[data-fr-suggestions]').getAttribute('data-fr-suggestions')) : 0,
+    // (20 déc.) la proposition en tête (`data-fr-duel`) est une suggestion : seule, la liste « Autres suggestions » ne s'affiche pas.
+    suggestions: f && f.querySelector('[data-fr-suggestions]') ? Number(f.querySelector('[data-fr-suggestions]').getAttribute('data-fr-suggestions')) : (f && f.querySelector('[data-fr-duel]') ? 1 : 0),
     meilleure: !!(f && f.querySelector('[data-fr-meilleure] [data-fr-relier]')), egalite: !!(f && f.querySelector('[data-la-egalite]')),
     raison: ((f && f.querySelector('[data-fr-meilleure] [data-fr-raison]')) || { textContent: '' }).textContent.trim(),
     // (18 déc., relier-achat-suggestions) avec des suggestions, la liste attend « Voir tout » (son nombre, sa recherche derrière).
@@ -213,13 +214,13 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
           const m2 = await pg.evaluate(mesure);
           await pg.screenshot({ path: path.join(SHOTS, `pas-ca-${W}-${th}.png`) });
           dit(!m2.duel || m2.duel.cle !== avant, `D « Ce n’est pas ça » écarte la proposition (${avant} → ${m2.duel ? m2.duel.cle : 'aucune'})`);
-          dit((await liensLocaux(pg)) === L0, 'D … et ne relie rien');
+          { const Lp = await liensLocaux(pg); dit(Lp === L0, 'D … et ne relie rien', Lp === L0 ? undefined : { avant: L0, apres: Lp }); }
         }
         if (g === 'egalite' && !vuE) {
           vuE = true;
           await pg.screenshot({ path: path.join(SHOTS, `egalite-${W}-${th}.png`) });
           dit(!m.meilleure && m.egalite && m.suggestions >= 2, `E égalité : aucune meilleure, « à égalité » dit, ${m.suggestions} suggestions`, m);
-          dit((await liensLocaux(pg)) === L0, 'E … rien n’est relié');
+          { const Le = await liensLocaux(pg); dit(Le === L0, 'E … rien n’est relié', Le === L0 ? undefined : { avant: L0, apres: Le }); }
         }
         if (!vuR && m.tous > 1) {
           vuR = true;
@@ -249,6 +250,8 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
       await A.pg.waitForTimeout(1500); await sansToasts(A.pg);
       // G — « Relier » d'Achats (« Relier en glissant ») : le fond de la page v4, pas l'ardoise d'avant.
       {
+        // Au téléphone, « Relier » (data-glisser-ouvrir) est dans le menu « ⋯ » d'Achats (`data-ach-plus`) : on l'ouvre d'abord.
+        if (tel) { await A.pg.locator('[data-ach-plus]').first().click({ timeout: 4000 }).catch(() => {}); await A.pg.waitForTimeout(700); }
         const okg = await A.pg.evaluate(() => { const x = [...document.querySelectorAll('[data-glisser-ouvrir]')].find((y) => y.getClientRects().length); if (!x) return false; x.scrollIntoView({ block: 'center' }); x.click(); return true; });
         if (okg) {
           await attendre(A.pg, () => !!document.querySelector('.vrm-rg'), 10000);
