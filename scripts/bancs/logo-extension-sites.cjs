@@ -33,7 +33,7 @@ const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim
 const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'banc-logo-extension-sites');
 fs.mkdirSync(SORTIE, { recursive: true });
 const VUES = liste('VUES', '1512-sombre,1512-clair,390-sombre').map((x) => { const [w, t] = x.split('-'); return { W: Number(w), sombre: t === 'sombre', nom: x }; });
-const CAS = liste('CAS', 'logo-on,logo-off,logo-passu,stock,annonces,achats,filtre,avatar');
+const CAS = liste('CAS', 'logo-on,logo-off,logo-passu,stock,annonces,achats,ventes,filtre,avatar');
 const MOT = path.join(__dirname, '..', '..', 'public', 'vrm-wordmark-v3.png');
 const EXT_ATTENDUE = (/const EXT_ATTENDUE = '([^']+)'/.exec(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'App.jsx'), 'utf8')) || [])[1] || '5.300.0';
 
@@ -72,6 +72,26 @@ const PONT_MINI = ({ version, uid, login }) => {
   });
   post({ __vmr: 'ready', version, id: extId });
 };
+
+
+// ── L'état choisi (F3/F4) ──
+// Ce qu'on VOIT : le fond du bouton, et celui de son ::before seulement s'il est dessiné (content ≠ none) ; le rayon de la forme peinte.
+const fondDe = (pg, sel) => pg.evaluate((sel) => { const e = [...document.querySelectorAll(sel)].find((x) => x.getClientRects().length); if (!e) return null;
+  const rgba = (c) => { const m = (c.match(/[\d.]+/g) || []).map(Number); if (/^color\(srgb/.test(c)) return { r: m[0] * 255, g: m[1] * 255, b: m[2] * 255, a: m.length > 3 ? m[3] : 1 }; return { r: m[0], g: m[1], b: m[2], a: m.length > 3 ? m[3] : 1 }; };
+  const cs = getComputedStyle(e), cb = getComputedStyle(e, '::before'), d = getComputedStyle(e, '::after');
+  const bord = cs.backgroundClip === 'padding-box' ? parseFloat(cs.borderTopWidth) || 0 : 0; const couches = [{ c: cs.backgroundColor, r: Math.max(0, parseFloat(cs.borderTopLeftRadius) - bord) }]; if (cb.content !== 'none' && cb.content !== 'normal') couches.push({ c: cb.backgroundColor, r: parseFloat(cb.borderTopLeftRadius) });
+  const vues = couches.map((k) => ({ ...k, ...rgba(k.c) })).filter((k) => k.a > 0.02);
+  const pire = vues.reduce((m, k) => { const L = (0.2126 * k.r + 0.7152 * k.g + 0.0722 * k.b) / 255 * k.a; return !m || L > m.L ? { L, c: k.c, a: k.a, rayon: k.r } : m; }, null);
+  return { L: pire ? pire.L : 0, c: pire ? pire.c : 'transparent', rayon: pire ? pire.rayon : null, couches: vues.length, diode: (d.content !== 'none' && d.content !== 'normal' && parseFloat(d.width) > 0 && parseFloat(d.width) <= 8) || /radial-gradient/.test(cs.backgroundImage) }; }, sel);
+async function f4(pg, ou) {
+  // F4 : TOUT état choisi de l'en-tête (pilules, segmentés, bascule liste/grille) a la même forme : tuile éclaircie + diode, jamais la capsule blanche.
+  const choisis = await pg.evaluate(() => [...document.querySelectorAll('.vrm-main [aria-pressed="true"], .vrm-main [aria-checked="true"], .vrm-main .is-actif')]
+    .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top < 320 && /^(BUTTON|A)$/.test(e.tagName); })
+    .map((e, i) => { e.setAttribute('data-banc-choisi', String(i)); return i; }));
+  const mauvais = [];
+  for (const i of choisis) { const f = await fondDe(pg, `[data-banc-choisi="${i}"]`); if (!f || !(f.couches > 0 && f.L < 0.35 && f.diode && f.rayon <= 12)) mauvais.push({ i, f, quoi: await pg.evaluate((i) => { const e = document.querySelector(`[data-banc-choisi="${i}"]`); return String(e.className).slice(0, 60) + ' · ' + (e.getAttribute('aria-label') || e.textContent).trim().slice(0, 24); }, i) }); }
+  dit(choisis.length >= 1 && !mauvais.length, `${ou} F4 : les ${choisis.length} états choisis de l'en-tête = tuile éclaircie + diode, rayon ≤ 12 (aucune capsule blanche)`, mauvais.slice(0, 4));
+}
 
 // ── Mesures DANS la page ──────────────────────────────────────────────────────
 async function mesurerLogo(pg) {
@@ -168,7 +188,7 @@ function jugerMarques(ou, res) {
 (async () => {
   await new Promise((ok) => P.srv.listen(P.PORT, ok));
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
-  const URL = { filtre: '?tab=annonces', 'logo-on': '?tab=journee', 'logo-off': '?tab=journee', 'logo-passu': '?tab=journee', stock: '?tab=garage', annonces: '?tab=annonces', achats: '?tab=achats', avatar: '?tab=journee' };
+  const URL = { filtre: '?tab=annonces', 'logo-on': '?tab=journee', 'logo-off': '?tab=journee', 'logo-passu': '?tab=journee', stock: '?tab=garage', annonces: '?tab=annonces', achats: '?tab=achats', avatar: '?tab=journee', ventes: '?tab=ventes' };
   for (const vue of VUES) {
     for (const cas of CAS) {
       if (vue.W < 600 && /^logo-/.test(cas)) continue;   // la barre latérale est celle de l'ordinateur
@@ -243,14 +263,6 @@ function jugerMarques(ou, res) {
           // éclaircie + diode (jamais la capsule blanche).
           const tel = vue.W < 600;
           const toucher = async (sel) => { const l = pg.locator(sel).filter({ visible: true }).first(); if (!(await l.count())) return false; await (tel ? l.tap() : l.click()).catch(() => {}); await pg.waitForTimeout(700); return true; };
-          // Ce qu'on VOIT : le fond du bouton, et celui de son ::before seulement s'il est dessiné (content ≠ none) ; le rayon de la forme peinte.
-          const fond = (sel) => pg.evaluate((sel) => { const e = [...document.querySelectorAll(sel)].find((x) => x.getClientRects().length); if (!e) return null;
-            const rgba = (c) => { const m = (c.match(/[\d.]+/g) || []).map(Number); if (/^color\(srgb/.test(c)) return { r: m[0] * 255, g: m[1] * 255, b: m[2] * 255, a: m.length > 3 ? m[3] : 1 }; return { r: m[0], g: m[1], b: m[2], a: m.length > 3 ? m[3] : 1 }; };
-            const cs = getComputedStyle(e), cb = getComputedStyle(e, '::before'), d = getComputedStyle(e, '::after');
-            const couches = [{ c: cs.backgroundColor, r: parseFloat(cs.borderTopLeftRadius) }]; if (cb.content !== 'none' && cb.content !== 'normal') couches.push({ c: cb.backgroundColor, r: parseFloat(cb.borderTopLeftRadius) });
-            const vues = couches.map((k) => ({ ...k, ...rgba(k.c) })).filter((k) => k.a > 0.02);
-            const pire = vues.reduce((m, k) => { const L = (0.2126 * k.r + 0.7152 * k.g + 0.0722 * k.b) / 255 * k.a; return !m || L > m.L ? { L, c: k.c, a: k.a, rayon: k.r } : m; }, null);
-            return { L: pire ? pire.L : 0, c: pire ? pire.c : 'transparent', rayon: pire ? pire.rayon : null, couches: vues.length, diode: d.content !== 'none' && d.content !== 'normal' && parseFloat(d.width) > 0 && parseFloat(d.width) <= 8 }; }, sel);
           if (tel) {
             await toucher('[data-ad-v4-rond-filtres]');
             await pg.waitForSelector('[data-af-feuille]', { timeout: 8000 }).catch(() => {});
@@ -263,14 +275,15 @@ function jugerMarques(ou, res) {
             const apres = await pg.evaluate(() => { const l = [...document.querySelectorAll('[data-af-feuille] [data-af-compte]')].filter((x) => x.getClientRects().length);
               return { n: l.length, autres: l.filter((x) => x.getAttribute('data-af-compte-site') !== 'vinted').length, marques: l.filter((x) => x.querySelector('[data-marque-site]')).length }; });
             dit(apres.n >= 2 && !apres.autres && !apres.marques, `${ou} F2 : Vinted choisi ⇒ ses comptes seulement, sans marque répétée`, apres);
-            const f = await fond('[data-af-feuille] [data-af-site="vinted"]');
+            const f = await fondDe(pg, '[data-af-feuille] [data-af-site="vinted"]');
             dit(!!f && f.couches > 0 && f.L < 0.35 && f.diode && f.rayon >= 9 && f.rayon <= 12, `${ou} F3 : choisie = tuile éclaircie + diode, rayon 10–12 (pas de capsule blanche)`, f);
           } else {
             await pg.waitForSelector('[data-fsc="annonces"] button[data-fsc-site="vinted"]', { state: 'visible', timeout: 15000 }).catch(() => {});
             await toucher('[data-fsc="annonces"] button[data-fsc-site="vinted"]');
             await pg.screenshot({ path: path.join(SORTIE, `${cas}-${vue.nom}-1.png`) });
-            const f = await fond('[data-fsc="annonces"] button[data-fsc-site="vinted"]');
+            const f = await fondDe(pg, '[data-fsc="annonces"] button[data-fsc-site="vinted"]');
             dit(!!f && f.couches > 0 && f.L < 0.35 && f.diode && f.rayon >= 9 && f.rayon <= 12, `${ou} F3 : choisie = tuile éclaircie + diode, rayon 10–12 (pas de capsule blanche)`, f);
+            await f4(pg, ou);
             await toucher('[data-fsc="annonces"] [data-fsc-ouvrir="comptes"]');
             await pg.screenshot({ path: path.join(SORTIE, `${cas}-${vue.nom}-2.png`) });
             const c = await pg.evaluate(() => { const fe = [...document.querySelectorAll('[data-fsc-feuille="comptes"]')].find((x) => x.getClientRects().length); if (!fe) return null;
@@ -283,6 +296,7 @@ function jugerMarques(ou, res) {
           r.marques = M.marques;
           await pg.screenshot({ path: path.join(SORTIE, `${cas}-${vue.nom}.png`) });
           jugerMarques(ou, M);
+          if (vue.W >= 600) await f4(pg, ou);
         }
         r.erreurs = o.erreurs;
         dit(!o.erreurs.length, `${ou} : aucune erreur de page`, o.erreurs.slice(0, 3));
