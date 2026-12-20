@@ -71,8 +71,8 @@ export default {
     "other": "{n} Verkäufe noch nicht erhalten"
   },
   "lotsuivi.ligne.pasSu": "— · Verkäufe noch nicht gelesen",
-  "lotsuivi.ligne.aRelier": {"one": "{n} Artikel, noch nicht verknüpft: tippe auf das Paket", "other": "{n} Artikel, noch nicht verknüpft: tippe auf das Paket"},
-  "lotsuivi.ligne.aRelierSansN": "Artikel noch nicht verknüpft: tippe auf das Paket",
+  "lotsuivi.ligne.aRelier": {"one": "{n} Artikel zu verknüpfen", "other": "{n} Artikel zu verknüpfen"},
+  "lotsuivi.ligne.aRelierSansN": "Artikel zu verknüpfen",
   "lotsuivi.ligne.auMoins": "mindestens {recu} zurückgewonnen",
   "lotsuivi.ligne.vendus": {"one": "{n} von {total} verkauft", "other": "{n} von {total} verkauft"}
 };

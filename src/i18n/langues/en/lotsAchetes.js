@@ -71,8 +71,8 @@ export default {
     "other": "{n} sales not received yet"
   },
   "lotsuivi.ligne.pasSu": "— · sales not read yet",
-  "lotsuivi.ligne.aRelier": {"one": "{n} item, not linked yet: tap the lot", "other": "{n} items, not linked yet: tap the lot"},
-  "lotsuivi.ligne.aRelierSansN": "Items not linked yet: tap the lot",
+  "lotsuivi.ligne.aRelier": {"one": "{n} item to link", "other": "{n} items to link"},
+  "lotsuivi.ligne.aRelierSansN": "Items to link",
   "lotsuivi.ligne.auMoins": "at least {recu} recovered",
   "lotsuivi.ligne.vendus": {"one": "{n} sold of {total}", "other": "{n} sold of {total}"}
 };

@@ -71,8 +71,8 @@ export default {
     "other": "{n} ventes pas encore reçues"
   },
   "lotsuivi.ligne.pasSu": "— · ventes pas encore lues",
-  "lotsuivi.ligne.aRelier": {"one": "{n} article, pas encore relié : touche le lot", "other": "{n} articles, pas encore reliés : touche le lot"},
-  "lotsuivi.ligne.aRelierSansN": "Articles pas encore reliés : touche le lot",
+  "lotsuivi.ligne.aRelier": {"one": "{n} article à relier", "other": "{n} articles à relier"},
+  "lotsuivi.ligne.aRelierSansN": "Articles à relier",
   "lotsuivi.ligne.auMoins": "au moins {recu} récupérés",
   "lotsuivi.ligne.vendus": {"one": "{n} vendu sur {total}", "other": "{n} vendus sur {total}"}
 };
