@@ -24,6 +24,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Studio: una vera fotocamera', 'Ciò che vedi = la foto, in piena qualità.'],
     de: ['Studio: eine echte Kamera', 'Was du siehst = das Foto, in voller Qualität.'],
   },
+  'lbc-ventes-justes': {
+    en: ['Leboncoin: only your real sales', 'Purchases apart, paused ads offline, messages reread.'],
+    es: ['Leboncoin: solo tus ventas reales', 'Compras aparte, anuncios en pausa fuera, mensajes releídos.'],
+    it: ['Leboncoin: solo le tue vere vendite', 'Acquisti a parte, annunci in pausa offline, messaggi riletti.'],
+    de: ['Leboncoin: nur deine echten Verkäufe', 'Käufe getrennt, pausierte Anzeigen offline, Nachrichten neu gelesen.'],
+  },
   'favoris-lbc-vc': {
     en: ['Message to interested buyers on Leboncoin and Vestiaire', 'The message is suggested, you choose, VRM sends it.'],
     es: ['Mensaje a interesados en Leboncoin y Vestiaire', 'El mensaje se propone, eliges, VRM lo envía.'],

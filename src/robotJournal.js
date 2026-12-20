@@ -27,7 +27,7 @@ export const RJ_CAPTURES = ['envoi', 'envoi_ko', 'saute', 'rien'];
 export const RJ_VIE_MS = 48 * 3600000;
 export const RJ_CODES = ['pause', 'prudence', 'verification', 'moderation', 'deconnecte', 'verif_passee', 'arret', 'reprise', 'restreint',
   'plafond', 'plafond_jour', 'action', 'envoi', 'dressing', 'marque',
-  'envoi_ko', 'saute', 'rien', 'commandes'];
+  'envoi_ko', 'saute', 'rien', 'commandes', 'forme'];
 export const RJ_SITES = ['vinted', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'vtools'];
 export const RJ_SORTES = ['republier', 'baisse', 'masquer', 'supprimer', 'publier', 'favori', 'lot', 'message', 'offre', 'reponse', 'agent', 'relance',
   'bordereau', 'vacances', 'evaluation', 'apresvente', 'pause', 'retrait', 'prix', 'autre'];
@@ -61,7 +61,7 @@ function rjVars(k, v) {
     if (x.r != null && x.r !== '') o.r = RJ_RAISONS.includes(x.r) ? x.r : '?';
   }
   // 17 déc. : un envoi porte sa sorte ; le nombre peut être 0 (une boîte vide) ou pas su (absent ⇒ « — »), jamais inventé.
-  if (k === 'envoi' || k === 'envoi_ko' || k === 'saute' || k === 'rien') { if (RJ_LUS.includes(x.s)) o.s = x.s; else return null; }
+  if (k === 'envoi' || k === 'envoi_ko' || k === 'saute' || k === 'rien' || k === 'forme') { if (RJ_LUS.includes(x.s)) o.s = x.s; else return null; }
   if (k === 'envoi_ko') { if (RJ_ECHECS.includes(x.e)) o.e = x.e; else o.e = 'autre'; }
   if (k === 'saute') { if (RJ_SAUTS.includes(x.r)) o.r = x.r; else return null; }
   if (k === 'commandes') {
@@ -140,6 +140,8 @@ export function rjPhrase(e) {
     case 'envoi_ko': return { cle: 'e_envoi_ko_' + v.e, v: { l: v.s } };
     case 'saute': return { cle: 'e_saute_' + v.r, v: { l: v.s } };
     case 'rien': return { cle: 'e_rien', v: { l: v.s } };
+    // 20 déc. : une réponse d'une forme inconnue (le site a changé) — rien n'est écrit, la forme part à l'apprenti.
+    case 'forme': return { cle: 'e_forme', v: { l: v.s } };
     case 'commandes': return v.i === 'lues' ? { cle: 'e_cmd_lues', v: { l: v.s, q: v.q } } : { cle: 'e_cmd_' + v.i, v: {} };
     case 'dressing': return { cle: v.q != null ? 'e_dressing' : 'e_dressing_0', v: v.q != null ? { q: v.q } : {} };
     case 'marque': return { cle: v.n ? 'e_marque' : 'e_marque_0', v: v.n ? { n: v.n } : {} };

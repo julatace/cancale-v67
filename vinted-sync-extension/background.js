@@ -6519,6 +6519,8 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
               let vide=false;try{const j=JSON.parse(corps);vide=Array.isArray(j)&&j.length===0;}catch(_){}
               const r=vide?{ok:true,etat:'liste-vide',nombre:0}:{ok:false,etat:'format-non-reconnu',nombre:0};
               if(lectureTx)await noterReceptionLbc('transactions',r,sender);
+              // (20 déc.) Une lecture de transactions d'une forme inconnue : RIEN n'est rangé (jamais deviné) et le robot le dit.
+              if(lectureTx&&!vide){const co=await compteOngletLbc(sender&&sender.tab?sender.tab.id:null).catch(()=>'');if(co)sansRejet(noterRobot('forme',{s:'transactions'},'leboncoin',co),'robot_journal');}
               if(!vide)storeLbcVente(msg.url,corps,false,ownerReception).catch(()=>{});
               sendResponse(r);return;}
             const ok=await rangerLbcVentes(ventes,ownerReception),r={ok:ok===true,etat:ok===true?'enregistre':ok==='compte-different'?'compte-different':'ecriture-refusee',nombre:ventes.length};await noterReceptionLbc('transactions',r,sender);sendResponse(r);storeLbcVente(msg.url,corps,false,ownerReception).catch(()=>{});return;
@@ -17070,7 +17072,7 @@ function surAlarme(a) {
   else if (a.name === TIERS_ALARME_VT) lance('tiersrelecturevt', () => tiersRelectureVtTick());   // 7 déc. : le tour entre la grande et la petite   // 5.577 : la relecture de fond de l'outil de ses comptes d'achat
   else if (a.name === OBS_ALARME) lance('observation', () => arreterObservation('delai'));   // 5.440.3 : « Observer Vinted », 10 min passées
   else if (String(a.name || '').startsWith(ATELIER_PROG_ALARME)) lance('atelierprog', () => atelierProgDepart(String(a.name).slice(ATELIER_PROG_ALARME.length)));   // 5.422 : la republication qu'IL a programmée
-  else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('commandesboite', () => commandesBoiteTick('alarme')); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
+  else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('commandesboite', () => commandesBoiteTick('alarme')); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('boitelbc', () => boiteLbcTick('alarme')); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
   else if (a.name === 'vrm-lbc') lance('lbc', () => relireLbcEnFond());
   else if (a.name === 'vrm-offres') { lance('battement', () => noterBattement()); lance('offres', () => offresTick()); lance('baisses', () => baissesTick()); lance('favoriattente', () => reprendreMessagesFavoris()); lance('vcaimes', () => reprendreOffresAimesVc()); lance('lbcinteresses', () => reprendreInteressesLbc()); lance('photosvrm', () => rangerPhotosVrm()); }   // 5.372 : un message au favori qui attendait après l'offre   // 5.370 : les baisses programmées
   // 5.290 : le statut des colis chez le transporteur (voir `transpTick`).
@@ -37881,6 +37883,25 @@ const statutVenteLbc = (o, opts = {}, maintenant = Date.now()) => statutCommande
 return { statutVenteVc, statutVenteLbc, normSuiviSc, STATUTS_COMMANDE };
 })();
 // </statut-commande-regle>
+// (20 déc.) Le prix d'une vente Leboncoin est en CENTIMES (`prices.final`, mesuré : 2500 = 25,00 €) ; illisible ⇒ null (« — »).
+function prixVenteLbcEuros(c) {
+  const n = Number(c);
+  return c != null && c !== '' && typeof c !== 'boolean' && Number.isFinite(n) && n > 0 ? Math.round(n) / 100 : null;
+}
+// (20 déc.) Le statut d'une annonce Leboncoin DANS LE PANNEAU : LA règle `<lbc-en-vente-regle>` d'abord — une vente
+// prouvée l'emporte (vendu), une pause acceptée la masque, une annonce sortie de sa liste COMPLÈTE est « fermée »
+// (gardée, jamais comptée en ligne) ; ventes illisibles (`vendues` null) ⇒ jamais « en vente » sur la foi du statut seul.
+function statutPanneauLbc(x, vendues) {
+  const brut = STATUT_LBC[String((x && x.status) || '')] || (LBC_ANNONCE_MORTE.test(String((x && x.status) || '')) ? 'masque' : 'a_confirmer');
+  if (brut === 'supprime' || brut === 'vendu') return brut;
+  if (x && x.id != null && vendues && vendues.has(String(x.id))) return 'vendu';
+  const sortie = lbcSortieDe(x);
+  if (sortie === 'plusvue') return 'ferme';
+  if (sortie === 'pause') return 'masque';
+  if (brut !== 'en_vente') return brut;
+  if (!vendues) return 'a_confirmer';
+  return annonceLbcEnVente(x, vendues) ? 'en_vente' : 'a_confirmer';
+}
 async function carteListesSite(plateforme, o, sender) {
   const s = await loadSession().catch(() => null);
   if (!(s && s.user_id && !s.mort)) return { ok: true, plateforme, connecte: false };
@@ -37909,6 +37930,17 @@ async function carteListesSite(plateforme, o, sender) {
   const statuts = { en_vente: 0, brouillon: 0, masque: 0, reserve: 0, vendu: 0, a_confirmer: 0 };
   let annonces = null, ventes = null, sansCompte = 0;
   if (plateforme === 'leboncoin') {
+    // ⚠️⚠️ (20 déc., Julien : « des ventes bizarres… une veste Nike à 2 500 €… 19 annonces au lieu de 6 ») MESURÉ sur sa base
+    //    (lecture seule) : ces « ventes » étaient SES ACHATS (`isSeller: false`) et des transactions au rôle inconnu
+    //    (`isSeller` absent : la liste v3 ne dit pas vendeur ou acheteur), dont deux annulées — ce panneau les montrait toutes,
+    //    et le prix Leboncoin (CENTIMES, `prices.final` : 2500 = 25,00 €) comme des euros. Et ses annonces : 8 vues actives
+    //    ce soir + 11 sorties de sa liste complète (`plusVueAt`) depuis novembre, toutes encore « active » en base — le
+    //    panneau lisait le statut brut, sans LA règle (`<lbc-en-vente-regle>`). ⇒ Une vente n'est montrée que PROUVÉE
+    //    (`isSeller === true`), au prix ÷ 100 ; une annonce n'est « en vente » que par `annonceLbcEnVente` (vendue prouvée ⇒
+    //    vendue, pause ⇒ masquée, sortie de sa liste complète ⇒ fermée : gardée, jamais comptée en ligne).
+    const lv = await sbGet('app_data?id=eq.lbc_ventes&select=v:data->ventes');
+    const ventesObj = Array.isArray(lv) ? ((lv[0] && lv[0].v) || {}) : null;
+    const vendues = ventesObj ? annoncesLbcVendues(ventesObj) : null;
     const la = await sbGet('app_data?id=eq.lbc_listings&select=it:data->items,at:data->>updatedAt');
     if (Array.isArray(la)) {
       const items = Object.values((la[0] && la[0].it) || {});
@@ -37918,22 +37950,21 @@ async function carteListesSite(plateforme, o, sender) {
         const c = cleCompteCapte(x.account || x.lbcUser || '');
         if (!c) { sansCompte++; continue; }
         if (c !== moi) continue;
-        const st = STATUT_LBC[String(x.status || '')] || 'a_confirmer';
+        const st = statutPanneauLbc(x, vendues);
         if (st === 'supprime') continue;
-        statuts[st]++;
+        statuts[st] = (statuts[st] || 0) + 1;
         const pub = Date.parse(x.publieeLe || '') || null;
         a.push({ id: String(x.id || x.ref || ''), titre: String(x.subject || '').slice(0, 120), prix: euro(x.price), photo: photoSure(Array.isArray(x.images) ? x.images[0] : ''), photos: (Array.isArray(x.images) ? x.images : []).map(photoSure).filter(Boolean).slice(0, 8), num: x.numEcrit && x.numEcrit.cle ? String(x.numEcrit.cle) : '', jours: pub ? Math.max(0, Math.floor((Date.now() - pub) / 864e5)) : null, description: String(x.body || '').slice(0, 600), statut: st, url: /^https:\/\/www\.leboncoin\.fr\//.test(String(x.url || '')) ? String(x.url) : '' });
       }
       annonces = { lu: Date.parse((la[0] && la[0].at) || '') || null, aConfirmer: false, total: a.length, liste: a.filter((x) => x.statut === 'en_vente').slice(0, CARTE_LISTE_MAX), toutes: a.slice(0, CARTE_TOUTES_MAX), nTous: a.length, statuts, sansCompte };
     }
-    const lv = await sbGet('app_data?id=eq.lbc_ventes&select=v:data->ventes');
-    if (Array.isArray(lv)) {
-      const vs = Object.values((lv[0] && lv[0].v) || {}).filter((x) => x && cleCompteCapte(x.account || '') === moi);
+    if (ventesObj) {
+      const vs = Object.values(ventesObj).filter((x) => x && x.isSeller === true && cleCompteCapte(x.account || '') === moi);
       // 5.545 : LA règle partagée (<statut-commande-regle>, la même que l'app) — annulée, terminée, partie (règles du site)
       //    ou prouvée par le transporteur passent AVANT l'étape « validation » ; avant, `validation` seul disait « à expédier ».
       const dLbc = await departsDe(vs);
       const etat = (x) => STATUT_COMMANDE.statutVenteLbc(x, { departs: dLbc.lignes, ambigus: dLbc.ambigus });
-      ventes = { lu: null, total: vs.length, liste: vs.map((x) => ({ tx: String(x.txId || ''), titre: String(x.title || '').slice(0, 120), prix: euro(x.price), date: Date.parse(x.dateVente || x.at || '') || null, etat: etat(x), vendue: etat(x) !== 'annulee', num: '' })).sort((a, b) => (b.date || 0) - (a.date || 0)).slice(0, CARTE_LISTE_MAX) };
+      ventes = { lu: null, total: vs.length, liste: vs.map((x) => ({ tx: String(x.txId || ''), titre: String(x.title || '').slice(0, 120), prix: prixVenteLbcEuros(x.price), date: Date.parse(x.dateVente || x.at || '') || null, etat: etat(x), vendue: etat(x) !== 'annulee', num: '' })).sort((a, b) => (b.date || 0) - (a.date || 0)).slice(0, CARTE_LISTE_MAX) };
     }
   } else {
     const la = await sbGet('app_data?id=eq.vc_listings&select=it:data->items,at:data->>capturedAt');
@@ -52529,7 +52560,8 @@ ${desc}`);
     "envoi_ko",
     "saute",
     "rien",
-    "commandes"
+    "commandes",
+    "forme"
   ];
   var RJ_SITES = ["vinted", "leboncoin", "vestiaire", "ebay", "kops", "vtools"];
   var RJ_SORTES = [
@@ -52624,7 +52656,7 @@ ${desc}`);
       else return null;
       if (x.r != null && x.r !== "") o.r = RJ_RAISONS.includes(x.r) ? x.r : "?";
     }
-    if (k === "envoi" || k === "envoi_ko" || k === "saute" || k === "rien") {
+    if (k === "envoi" || k === "envoi_ko" || k === "saute" || k === "rien" || k === "forme") {
       if (RJ_LUS.includes(x.s)) o.s = x.s;
       else return null;
     }
@@ -52720,6 +52752,9 @@ ${desc}`);
         return { cle: "e_saute_" + v2.r, v: { l: v2.s } };
       case "rien":
         return { cle: "e_rien", v: { l: v2.s } };
+      // 20 déc. : une réponse d'une forme inconnue (le site a changé) — rien n'est écrit, la forme part à l'apprenti.
+      case "forme":
+        return { cle: "e_forme", v: { l: v2.s } };
       case "commandes":
         return v2.i === "lues" ? { cle: "e_cmd_lues", v: { l: v2.s, q: v2.q } } : { cle: "e_cmd_" + v2.i, v: {} };
       case "dressing":
@@ -53011,6 +53046,7 @@ ${desc}`);
     "e_saute_prudence": "Lecture sautée · {l} · prudence 24 h · reprend seul",
     "e_saute_stockage": "Lecture sautée · {l} · stockage illisible · relance le navigateur",
     "e_rien": "Lu · {l} · rien de neuf",
+    "e_forme": "Pas lu · {l} · le site a changé · rien d’écrit",
     "e_cmd_apprise": "Commandes : adresse apprise",
     "e_cmd_manque": "Commandes : ouvre Mes commandes une fois",
     "d_envoi_ko_reseau": "Envoi à VRM pas passé à {h} · réseau coupé · réessai seul",
@@ -53192,6 +53228,7 @@ ${desc}`);
     "e_saute_prudence": "Read skipped · {l} · 24 h caution · resumes on its own",
     "e_saute_stockage": "Read skipped · {l} · storage unreadable · restart the browser",
     "e_rien": "Read · {l} · nothing new",
+    "e_forme": "Not read · {l} · the site changed · nothing written",
     "e_cmd_apprise": "Orders: address learned",
     "e_cmd_manque": "Orders: open My orders once",
     "d_envoi_ko_reseau": "Send to VRM failed at {h} · offline · retries on its own",
@@ -53373,6 +53410,7 @@ ${desc}`);
     "e_saute_prudence": "Lectura omitida · {l} · prudencia 24 h · sigue solo",
     "e_saute_stockage": "Lectura omitida · {l} · almacenamiento ilegible · reinicia el navegador",
     "e_rien": "Leído · {l} · nada nuevo",
+    "e_forme": "No leído · {l} · el sitio cambió · nada escrito",
     "e_cmd_apprise": "Pedidos: dirección aprendida",
     "e_cmd_manque": "Pedidos: abre Mis pedidos una vez",
     "d_envoi_ko_reseau": "Envío a VRM fallido a las {h} · sin red · reintenta solo",
@@ -53554,6 +53592,7 @@ ${desc}`);
     "e_saute_prudence": "Lettura saltata · {l} · prudenza 24 h · riprende da sola",
     "e_saute_stockage": "Lettura saltata · {l} · archivio illeggibile · riavvia il browser",
     "e_rien": "Letto · {l} · niente di nuovo",
+    "e_forme": "Non letto · {l} · il sito è cambiato · niente scritto",
     "e_cmd_apprise": "Ordini: indirizzo appreso",
     "e_cmd_manque": "Ordini: apri I miei ordini una volta",
     "d_envoi_ko_reseau": "Invio a VRM non riuscito alle {h} · rete assente · riprova da solo",
@@ -53735,6 +53774,7 @@ ${desc}`);
     "e_saute_prudence": "Lesen übersprungen · {l} · 24 h Vorsicht · geht von selbst weiter",
     "e_saute_stockage": "Lesen übersprungen · {l} · Speicher unlesbar · Browser neu starten",
     "e_rien": "Gelesen · {l} · nichts Neues",
+    "e_forme": "Nicht gelesen · {l} · Seite geändert · nichts geschrieben",
     "e_cmd_apprise": "Bestellungen: Adresse gelernt",
     "e_cmd_manque": "Bestellungen: einmal „Meine Bestellungen“ öffnen",
     "d_envoi_ko_reseau": "Senden an VRM um {h} fehlgeschlagen · offline · neuer Versuch von selbst",
@@ -61829,6 +61869,17 @@ function retourLbcDe(d) {
     return { retour: { cle: k.slice(0, 40), suivi, transporteur, statut, at: new Date().toISOString() }, retourForme: forme.slice(0, 40) };
   } catch (_) { return {}; }
 }
+// (20 déc.) Ce que le robot et les notifications disent d'un lot rangé, sur l'état FUSIONNÉ de la ligne (le détail a dit le
+// rôle, la liste v3 ne le dit pas) : « ventes » = vendeur prouvé, pas annulée ; « achats » = acheteur prouvé ; « bordereaux » =
+// le bordereau du vendeur d'une vente encore à envoyer. Un rôle pas su ne se dit nulle part.
+function transactionsLbcDites(list, ventes, sorte) {
+  const annulee = (v) => v.stepStatus === 'cancelled' || /annul|cancel|refund|rembours/i.test(String(v.parcelStatus || '') + ' ' + String(v.stepLabel || ''));
+  const fus = (Array.isArray(list) ? list : []).map((v) => v && ventes && ventes[String(v.txId || '')]).filter(Boolean);
+  if (sorte === 'ventes') return fus.filter((v) => v.isSeller === true && !annulee(v));
+  if (sorte === 'achats') return fus.filter((v) => v.isSeller === false);
+  if (sorte === 'bordereaux') return fus.filter((v) => v.isSeller === true && !annulee(v) && v.stepStatus === 'validation' && v.label && v.label.voucherUrl);
+  return [];
+}
 async function rangerLbcVentes(list,ownerAttendu=null) {
   const owner=ownerAttendu||(await loadSession())?.user_id;if(!owner)return false;
   const p = _lbcVentesChaine.then(() => rangerLbcVentesUneFois(list,owner));
@@ -61876,7 +61927,12 @@ async function rangerLbcVentesUneFois(list,owner) {
   const _okFlux = await supabaseUpsert('app_data', [{ id: 'lbc_ventes', data: { ventes, updatedAt: new Date().toISOString() } }], 'id',owner);
   await noterFlux('leboncoin', _okFlux === true);
   if(_okFlux===true)notifierApp({type:'maj',quoi:'lbc'});
-  if(_okFlux===true)await capteLbc('ventes',list,(v)=>v.account,(v)=>String(v.txId||''),(v)=>v.dateVente||null);   // 5.377
+  // ⚠️ (20 déc.) Le robot et les notifications ne disent « vente » que pour une vente PROUVÉE (l'état FUSIONNÉ de la ligne :
+  //    `isSeller === true`, pas annulée) ; un achat est un achat ; un rôle pas su ne se dit pas (avant : la liste entière
+  //    partait en « ventes », achats compris). Le bordereau du vendeur (`voucherUrl`) se dit à part.
+  if(_okFlux===true)await capteLbc('ventes',transactionsLbcDites(list,ventes,'ventes'),(v)=>v.account,(v)=>String(v.txId||''),(v)=>v.dateVente||null);   // 5.377
+  if(_okFlux===true)await capteLbc('achats',transactionsLbcDites(list,ventes,'achats'),(v)=>v.account,(v)=>String(v.txId||''),(v)=>v.dateVente||null);
+  if(_okFlux===true)await capteLbc('bordereaux',transactionsLbcDites(list,ventes,'bordereaux'),(v)=>v.account,(v)=>String(v.txId||''),null);
   return _okFlux===true;
 }
 // ══════════════════════════════════════════════════════════════════════════════
@@ -64672,6 +64728,42 @@ async function surAvisLbcVus(msg, compteOnglet) {
 
 // ── 4. LA VEILLE « ORDINATEUR ALLUMÉ » DE LEBONCOIN ET VESTIAIRE ──
 let _veilleSitesEnVol = null;
+// ⚠️ (20 déc., Julien : « mes messages Leboncoin ne sont pas lus ») MESURÉ sur sa base : aucune ligne `lbc_boite` —
+//    la liste de ses conversations n'était rangée que si SA page ouvrait « Messages » (ou « Relire » des intéressés), ou
+//    par la veille du mode ordinateur allumé (éteinte par défaut). ⇒ Onglet Leboncoin de SON compte ouvert, la liste est
+//    relue par SA page (`lbcLecture` : compte de l'onglet, réponse au nom de CE compte — `moi` vérifié —, budget de
+//    lecture, pause 403/429, « Tout arrêter ») toutes les 20 à 35 min au hasard, et rangée. Une forme inconnue ⇒ rien
+//    n'est écrit, la forme part à l'apprenti (`apprentiForme`) et le robot le dit. La veille allumée fait déjà ce travail.
+const LBC_BOITE_TICK = 'vrmLbcBoiteTick';
+let _boiteLbcEnVol = null;
+function boiteLbcTick(source) {
+  if (_boiteLbcEnVol) return _boiteLbcEnVol;
+  _boiteLbcEnVol = boiteLbcTickUn(source).catch(() => ({ erreur: true })).finally(() => { _boiteLbcEnVol = null; });
+  return _boiteLbcEnVol;
+}
+async function boiteLbcTickUn(source, maintenant = Date.now()) {
+  const reglage = await serveurReglage().catch(() => null);
+  if (reglage && reglage.on === true) return { saute: 'veille' };
+  if (!(await relaisSessionOwner())) return { saute: 'session' };
+  const compte = await compteLbcOuvert(); if (!compte) return { saute: 'onglet' };
+  let memo = {}; try { memo = (await chrome.storage.local.get(LBC_BOITE_TICK))[LBC_BOITE_TICK] || {}; } catch (_) { return { saute: 'stockage' }; }
+  const e = memo[compte] || {};
+  if (Number(e.prochain) > maintenant && source !== 'forcer') return { saute: 'pas-encore' };
+  // L'écart suivant est posé AVANT la lecture : une lecture ratée ne fait jamais relire en rafale.
+  memo[compte] = { prochain: maintenant + (20 + Math.floor(Math.random() * 16)) * 60e3, at: maintenant };
+  try { await chrome.storage.local.set({ [LBC_BOITE_TICK]: memo }); } catch (_) { return { saute: 'stockage' }; }
+  const r = await lbcLecture(compte, 'conversations', '', LECTURES_MAX_HEURE);
+  if (!r || !r.ok) {
+    if (r && r.code === 'forme') { await apprentiForme('leboncoin', 'conversations', r.forme || []).catch(() => null); sansRejet(noterRobot('forme', { s: 'messages' }, 'leboncoin', String(compte)), 'robot_journal'); }
+    return { lu: false, code: (r && r.code) || 'muet' };
+  }
+  const convs = Array.isArray(r.convs) ? r.convs : [];
+  const w = convs.length ? await storeLbcBoite(String(compte), convs).catch(() => null) : { ok: true, neuf: false, n: 0 };
+  // Le robot ne parle que de ce qui est NOUVEAU (une conversation neuve ou un message plus récent), sur une écriture ACCEPTÉE :
+  // la même boîte relue à l'identique se tait (Julien, 20 déc. : « pas à chaque fois la même chose »).
+  if (w && w.ok && w.n > 0) { sansRejet(robotLu('leboncoin', String(compte), 'messages', convs.length, w.n), 'robot_lu'); sansRejet(noterDernierLu('leboncoin', String(compte), 'messages', [], convs.length), 'derniers_lus'); }
+  return { lu: true, n: convs.length, range: !!(w && w.ok), neuves: (w && w.n) || 0 };
+}
 function veilleSitesTick(source) {
   if (_veilleSitesEnVol) return _veilleSitesEnVol;
   _veilleSitesEnVol = veilleSitesTickUn(source).catch(() => ({ erreur: true })).finally(() => { _veilleSitesEnVol = null; });
@@ -64794,7 +64886,7 @@ async function vacancesLbcTickUn() {
 // favori : VRM n'écrit à personne). Une liste plus courte n'efface RIEN ; une conversation plus ancienne que celle rangée ne
 // l'écrase pas ; rien de neuf ⇒ aucune écriture. 300 au plus (les plus anciennes partent).
 const LBC_BOITE_MAX = 300;
-function fusionBoiteLbc(avant, compte, convs) {
+function fusionBoiteLbc(avant, compte, convs, stat) {
   const c = Object.assign({}, avant && typeof avant === 'object' && !Array.isArray(avant) ? avant : {});
   let change = false;
   for (const x of (Array.isArray(convs) ? convs : []).slice(0, 60)) {
@@ -64809,6 +64901,8 @@ function fusionBoiteLbc(avant, compte, convs) {
       if ((Date.parse(v.date || '') || 0) > at) continue;                    // plus ancienne que ce qui est rangé
       if (JSON.stringify(v) === JSON.stringify(e)) continue;
     }
+    // (20 déc.) « nouveau » = une conversation jamais rangée, ou un dernier message plus récent (pas un aperçu réécrit).
+    if (stat && (!v || typeof v !== 'object' || (Date.parse(v.date || '') || 0) < at)) stat.n = (stat.n || 0) + 1;
     c[x.conv] = e; change = true;
   }
   if (!change) return null;
@@ -64818,14 +64912,15 @@ function fusionBoiteLbc(avant, compte, convs) {
 async function storeLbcBoite(compte, convs) {
   if (!compte || !Array.isArray(convs) || !convs.length) return { ok: false };
   if (await lbcSansSessionVrm()) return { ok: false, sansSession: true };
-  let neuf = false;
+  let neuf = false, stat = { n: 0 };
   const w = await modifierLigneCas('lbc_boite', (d0) => {
-    const c = fusionBoiteLbc(d0 && d0.conversations, compte, convs);
+    stat = { n: 0 };
+    const c = fusionBoiteLbc(d0 && d0.conversations, compte, convs, stat);
     if (!c) return undefined;
     neuf = true; return { v: CODE_VERSION, conversations: c };
   });
   if (w === true && neuf) notifierApp({ type: 'maj', quoi: 'lbc' }).catch(() => {});
-  return { ok: w === true || w === false, neuf };
+  return { ok: w === true || w === false, neuf, n: w === true && neuf ? stat.n : 0 };
 }
 async function surConvTxLbc(msg, compteOnglet) {
   const conv = String(msg.conv || '');
