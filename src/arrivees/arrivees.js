@@ -74,14 +74,15 @@ export function ajouterAuxOnglets(onglets, neuves, maintenant = Date.now()) {
 export const compteParOnglet = (onglets) => Object.fromEntries(Object.entries(onglets || {}).map(([k, l]) => [k, Array.isArray(l) ? l.length : 0]).filter(([, n]) => n > 0));
 
 // Les attributs d'identité qui désignent l'élément d'une nouveauté dans SON écran (par identité seulement) :
-//   · un achat : sa tuile ou sa rangée d'Achats, par SON n° de transaction (`data-av-tuile`, src/natif/ecrans/AchatsV3.jsx) ;
+//   · un achat : sa tuile ou sa rangée d'Achats, ou la rangée de SON colis au point relais, par SON n° de transaction
+//     (`data-av-tuile`, `data-av-rangee-tx`, src/natif/ecrans/AchatsV3.jsx) ;
 //   · une annonce : l'article d'Annonces par SON site et SON identifiant (`data-eg-article="vinted#123"`, src/articles/modele.js) ;
 //   · une vente, un bordereau : la rangée de Ventes de CETTE transaction (`data-vn-rang`, src/natif/ecrans/Ventes.jsx).
 // Les identités sont filtrées par RE_ID (lettres, chiffres, « :.@+- ») : jamais un guillemet dans un sélecteur.
 export function selecteursDe(e) {
   const id = String(e && e.id || '');
   if (!RE_ID.test(id)) return [];
-  if (e.s === 'achats') return [`[data-av-tuile="${id}"]`];
+  if (e.s === 'achats') return [`[data-av-tuile="${id}"]`, `[data-av-rangee-tx="${id}"]`];
   if (e.s === 'annonces') return [`[data-eg-article="${e.p}#${id}"]`];
   if (e.s === 'ventes' || e.s === 'bordereaux') { const tx = id.split(':')[0]; return [`[data-vn-rang="${tx}"]`, `[data-vn-rang="${e.p}:${tx}"]`, `[data-vn-rang="${e.p}#${tx}"]`]; }
   return [];

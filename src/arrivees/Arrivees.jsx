@@ -39,7 +39,10 @@ function saisieActive() {
   return t === 'textarea' || t === 'select' || (t === 'input' && !/^(button|submit|reset|checkbox|radio|range|color|file|image|hidden)$/i.test(String(a.type || 'text')));
 }
 // L'onglet visible d'une nouveauté (la barre du bas, ou la colonne de l'ordinateur) ; aucun ⇒ la carte s'efface sur place.
-const cibleOnglet = (tab) => [...document.querySelectorAll(`[data-nav-entree="${tab}"]`)].find(visible) || null;
+// (`data-nav-cible` : l'onglet « Annonces » de la barre du bas s'appelle `paires` et ouvre `annonces`.)
+const entreesDe = (tab) => [...document.querySelectorAll(`[data-nav-entree="${tab}"],[data-nav-cible="${tab}"]`)];
+const ongletDeEntree = (el) => el.getAttribute('data-nav-cible') || el.getAttribute('data-nav-entree');
+const cibleOnglet = (tab) => entreesDe(tab).find(visible) || null;
 
 // Photo, titre, prix de chaque nouveauté, par identité, dans ce que l'app a DÉJÀ lu (commandes, boîtes, dressings).
 export async function detailsCartes(entrees, lireCopie) {
@@ -62,7 +65,7 @@ export async function detailsCartes(entrees, lireCopie) {
 // encore en vol (son nombre se pose à l'atterrissage).
 function poserComptes(comptes, attente) {
   for (const el of document.querySelectorAll('[data-nav-entree]')) {
-    const tab = el.getAttribute('data-nav-entree');
+    const tab = ongletDeEntree(el);
     const n = comptes[tab] || 0;
     let sp = el.querySelector('.vrm-arr-n');
     if (!n) { if (sp) { sp.remove(); el.removeAttribute('aria-description'); } continue; }
@@ -80,7 +83,7 @@ function poserComptes(comptes, attente) {
   }
 }
 const pouls = (tab) => {
-  for (const sp of document.querySelectorAll(`[data-nav-entree="${tab}"] .vrm-arr-n`)) {
+  for (const sp of entreesDe(tab).flatMap((e) => [...e.querySelectorAll('.vrm-arr-n')])) {
     sp.removeAttribute('data-arr-attente');
     try { if (!reduit()) sp.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 320, easing: EASE_OUT }); } catch (_) { /* rien */ }
   }

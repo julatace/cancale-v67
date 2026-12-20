@@ -62,7 +62,8 @@ function apres(b) {
   ventes.unshift({ transaction_id: txV, title: 'Nike Air Max 90 taille 42', price: { amount: '70.0', currency_code: 'EUR' }, status: 'Le paiement a été validé', date: new Date(T - 30 * 60000).toISOString(),
     item_id: 99500000000, transaction_user_status: 'needs_action', photo: { url: 'https://images1.vinted.net/t/v0/f800/v.jpeg?s=abc' } });
   b.rows.push({ id: `harvest_${c}_label_${txV}`, data: { tx: String(txV), item: '99500000000', capturedAt: new Date(T - 5 * 60000).toISOString(), pdfB64: 'JVBERi0' + 'x'.repeat(2000) } });
-  for (const id of [`harvest_${c}_orders_purchased`, `harvest_${c}_orders_sold`, `harvest_${c}_listings`]) ligne(id).data.capturedAt = new Date(T - 60000).toISOString();
+  // Écrites par l'extension (withOwner estampille `updated_at`, CLAUDE.md §4.3) : la date de capture ET la colonne.
+  for (const id of [`harvest_${c}_orders_purchased`, `harvest_${c}_orders_sold`, `harvest_${c}_listings`, `harvest_${c}_label_${txV}`, 'capte_journal_aaaaaaaaaaaaaaaa']) { const r = ligne(id); if (r.data.capturedAt) r.data.capturedAt = new Date(T - 60000).toISOString(); r.updated_at = new Date(T - 60000).toISOString(); }
   const j = ligne('capte_journal_aaaaaaaaaaaaaaaa').data.e;
   nA.forEach((id, i) => j.push({ p: 'vinted', c, s: 'achats', id, t: T - (8 + i) * 60000 }));
   nI.forEach((id, i) => j.push({ p: 'vinted', c, s: 'annonces', id, t: T - (5 + i) * 60000 }));
@@ -73,8 +74,8 @@ function apres(b) {
 const couche = (pg) => pg.evaluate(() => { const c = document.querySelector('[data-arrivees]'); if (!c) return null;
   return { mode: c.getAttribute('data-arrivees'), n: c.getAttribute('data-arrivees-n'), role: c.getAttribute('role'), cartes: [...c.querySelectorAll('[data-arr-carte]')].map((x) => ({ s: x.getAttribute('data-arr-carte'), tab: x.getAttribute('data-arr-onglet'), photo: x.getAttribute('data-arr-photo') })),
     robot: (c.querySelector('[data-arr-robot]') || {}).textContent || '', touche: getComputedStyle(c).pointerEvents, dialogue: !!c.closest('[role="dialog"],[aria-modal="true"],.n-feuille') }; }).catch(() => null);
-const nombres = (pg) => pg.evaluate(() => { const o = {}; for (const sp of document.querySelectorAll('[data-nav-entree] .vrm-arr-n')) { const e = sp.closest('[data-nav-entree]'); const r = e.getBoundingClientRect(); if (r.width > 0) o[e.getAttribute('data-nav-entree')] = Number(sp.getAttribute('data-arrivees-n')); } return o; }).catch(() => ({}));
-const surlignes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-vrm-nouveau]')].filter((e) => !e.hasAttribute('data-vrm-nouveau-fin')).map((e) => e.getAttribute('data-av-tuile') || e.getAttribute('data-eg-article') || e.getAttribute('data-vn-rang') || '?')).catch(() => []);
+const nombres = (pg) => pg.evaluate(() => { const o = {}; for (const sp of document.querySelectorAll('[data-nav-entree] .vrm-arr-n')) { const e = sp.closest('[data-nav-entree]'); const r = e.getBoundingClientRect(); if (r.width > 0) o[e.getAttribute('data-nav-cible') || e.getAttribute('data-nav-entree')] = Number(sp.getAttribute('data-arrivees-n')); } return o; }).catch(() => ({}));
+const surlignes = (pg) => pg.evaluate(() => [...new Set([...document.querySelectorAll('[data-vrm-nouveau]')].filter((e) => !e.hasAttribute('data-vrm-nouveau-fin')).map((e) => e.getAttribute('data-av-tuile') || e.getAttribute('data-av-rangee-tx') || e.getAttribute('data-eg-article') || e.getAttribute('data-vn-rang') || '?'))]).catch(() => []);
 
 async function attendreCouche(pg, ms) { const t0 = Date.now(); while (Date.now() - t0 < ms) { const c = await couche(pg); if (c) return c; await pg.waitForTimeout(100); } return null; }
 
@@ -94,6 +95,12 @@ async function parcours(nav, vue, ICI, { reduit = false } = {}) {
     dit(nomV, 'AVANT : aucune couche d’arrivée, aucun nombre', !(await couche(pg)) && !Object.keys(await nombres(pg)).length);
     // APRÈS
     const { nA } = apres(b);
+    // Une RÉOUVERTURE (après l'absence) : un onglet neuf n'a pas le cache de session de 3 min des listes
+    // (`vrm_acct_cache`, sessionStorage) — le rechargement immédiat du banc l'aurait servi, comme une
+    // réouverture dans les 3 min. Le localStorage (la mémoire « vu ») reste, comme dans la vraie vie.
+    await pg.evaluate(() => { try { sessionStorage.setItem('banc_reouverture', '1'); } catch (_) {} });
+    await pg.addInitScript(() => { try { if (sessionStorage.getItem('banc_reouverture') === '1') { sessionStorage.clear(); } } catch (_) {} });
+    const tRecharge = Date.now();
     await pg.goto(`${ICI}/?tab=journee`, { waitUntil: 'domcontentloaded' });
     const film = [];
     const c = await attendreCouche(pg, 15000);
@@ -124,7 +131,9 @@ async function parcours(nav, vue, ICI, { reduit = false } = {}) {
     let s = [];
     for (let i = 0; i < 25 && s.length < 2; i++) { await pg.waitForTimeout(200); s = await surlignes(pg); }
     await pg.waitForTimeout(300); s = await surlignes(pg);
-    dit(nomV, 'S : Achats surligne exactement les 2 achats nouveaux (par n° de transaction)', s.length === 2 && nA.every((x) => s.includes(x)), JSON.stringify(s));
+    const diag = await pg.evaluate((nA) => ({ dom: nA.map((x) => document.querySelectorAll(`[data-av-tuile="${x}"],[data-av-rangee-tx="${x}"]`).length), tuiles: document.querySelectorAll('[data-av-tuile]').length, attente: (() => { try { return localStorage.getItem('vrm_arrivees_onglets'); } catch (_) { return '?'; } })(), texte: document.body.innerText.includes('Nike Dunk Low Panda') }), nA).catch(() => null);
+    if (diag) { diag.lect = J.lectures.filter((l) => l.t >= tRecharge && /orders/.test(l.u)).map((l) => l.u.slice(0, 90)); if (process.env.DIAG) console.log('DIAG', JSON.stringify({ texte: diag.texte, lect: diag.lect })); }
+    dit(nomV, 'S : Achats surligne exactement les 2 achats nouveaux (par n° de transaction)', s.length === 2 && nA.every((x) => s.includes(x)), JSON.stringify(s) + ' ' + JSON.stringify(diag));
     const tete = await pg.evaluate(() => [...document.querySelectorAll('[data-av3-liste] [data-av-tuile]')].filter((e) => e.getBoundingClientRect().height > 0).slice(0, 2).map((e) => e.getAttribute('data-av-tuile'))).catch(() => []);
     dit(nomV, 'S : les 2 nouveaux sont en tête de leur liste', nA.every((x) => tete.includes(x)), JSON.stringify(tete));
     const tag = await pg.evaluate(() => [...document.querySelectorAll('[data-vrm-nouveau-tag]')].map((e) => e.textContent)).catch(() => []);
