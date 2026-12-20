@@ -125,15 +125,19 @@ async function feuille(nav, ICI, vue, num, colis) {
   const { srv, ICI } = await B.serveur(); const nav = await B.navigateur();
   try {
     for (const vue of (process.env.VUES || 'ordi-sombre,tel,tel-sombre').split(',')) {
-      for (const avecExt of [false, true]) await sesCas(nav, ICI, vue, { avecExt });
+      // Un scénario qui casse (page tuée par une machine chargée…) RAPPORTE et laisse passer les suivants.
+      const essai = async (nom, f) => { try { await f(); } catch (e) { J.dit(vue, `${nom} : le scénario va au bout`, false, String(e && e.message || e).slice(0, 200)); } };
+      for (const avecExt of [false, true]) await essai(`ses cas ${avecExt ? 'avec' : 'sans'} extension`, () => sesCas(nav, ICI, vue, { avecExt }));
       // B4 — la feuille de l'Adidas (colis parti : pas dans les colis à expédier) et celle d'une vente à expédier (N°52 retirée).
       const colis = { banc: true, at: Date.now(), total: 1, vinted: 1, liste: [{ nom: 'New Balance 550', num: '52', jour: '', heure: '', estimee: true, retard: false }] };
+      await essai('feuilles', async () => {
       const a = await feuille(nav, ICI, vue, '31', colis);
       J.dit(vue, 'B4 feuille de l’Adidas (notification) : retirée partout, AUCUN « Imprimer le bordereau » (colis parti)', a.f && a.f.fini === '1' && !a.f.imprimer && /Vendue sur Vinted/.test(a.f.titre || ''), JSON.stringify(a));
       const b = await feuille(nav, ICI, vue, '52', colis);
       J.dit(vue, 'B4 feuille d’une vente À EXPÉDIER, retirée partout : « Imprimer le bordereau »', b.f && b.f.fini === '1' && b.f.imprimer, JSON.stringify(b));
+      });
       // B5 — rien à proposer.
-      {
+      await essai('rien à proposer', async () => {
         const base = B.fabriquer(); semer(base, { avecExt: false });
         const { pg, ctx, J: JJ } = await B.ouvrir(nav, vue, base);
         await poser(pg, liste(SES_CAS.filter((x) => x.num !== '52')));
@@ -145,7 +149,7 @@ async function feuille(nav, ICI, vue, num, colis) {
         const err = erreurs(JJ);
         J.dit(vue, 'B6 aucune erreur de page (rien à proposer)', !err.length, err.slice(0, 3).join(' | '));
         await ctx.close().catch(() => {});
-      }
+      });
     }
   } finally { await nav.close().catch(() => {}); srv.close(); }
   const ko = J.fin(SORTIE);

@@ -139,3 +139,6 @@
   background: var(--n-encre); color: var(--n-carte); border: 0;
 }
 .rpg-feuille .sb-btn-plein.rpg-plein:disabled { opacity: .45; }
+/* (20 déc.) Hors couche aussi : la zone qui ouvre la feuille n'est pas un bouton dessiné (une règle de base des boutons, hors
+   couche, lui donnait un fond gris) — la carte reste UNE surface, le seul bouton visible est le geste. */
+.rpg-carte .rpg-carte-ouvrir { background: transparent; border: 0; box-shadow: none; padding: 0; margin: 0; color: inherit; font: inherit; text-align: left; }
