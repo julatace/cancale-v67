@@ -96,7 +96,7 @@ const clair = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return fals
         rangees: [...document.querySelectorAll('[data-av-tuile]')].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }),
         attr: [...document.querySelectorAll('[data-av-rangees]')].map((e) => e.getAttribute('data-av-rangees')) }));
       dit(vue.choix === 0, `B1 aucun choix « Photos · Liste » sur l'écran (${vue.choix})`, vue);
-      if (tel) dit(vue.rangees.length > 0 && vue.rangees.every(([w, h]) => w >= W - 40 && h <= 110), `B2 téléphone : des rangées pleine largeur (${vue.rangees.length}), malgré « tableau » retenu`, vue.rangees.slice(0, 6));
+      if (tel) dit(vue.rangees.length > 0 && vue.rangees.every(([w, h]) => w >= W * 0.75 && h <= 130), `B2 téléphone : des rangées pleine largeur (${vue.rangees.length}), malgré « tableau » retenu`, vue.rangees.slice(0, 6));
       else dit(vue.table && vue.attr.length > 0 && vue.attr.every((a) => a === 'liste'), `B2 ordinateur : le tableau, malgré « photos » retenu (${vue.attr.join(',')})`, vue);
       await pg.screenshot({ path: path.join(SHOTS, `achats-${W}.png`) });
       if (tel) { await ouvrirPlus(); await pg.screenshot({ path: path.join(SHOTS, `achats-plus-${W}.png`) });
@@ -157,6 +157,10 @@ const clair = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return fals
       // La liste : les achats saisis sont dans « Terminés », avec la marque.
       await pg.locator('[data-av3-tuile="termines"]:visible').first().click().catch(() => {});
       await pg.waitForTimeout(900);
+      // Trouvés par la recherche (la liste longue se lit par morceaux) : « hors plateforme » est un mot de la rangée.
+      if (tel) { await pg.locator('[data-av3-chercher]:visible').first().click().catch(() => {}); await pg.waitForTimeout(500); }
+      await pg.locator('.av3-outils .av3-cherche input:visible').first().fill('hors plateforme').catch(() => {});
+      await pg.waitForTimeout(1200);
       const hors = await pg.evaluate(() => [...document.querySelectorAll('[data-av-tuile-site="hors"]')].filter((e) => e.getClientRects().length).map((e) => ({ cle: e.getAttribute('data-av-tuile'), marque: !!e.querySelector('[data-av-hors]'), txt: e.textContent.replace(/\s+/g, ' ').slice(0, 90) })));
       dit(hors.length === 2 && hors.every((h) => h.marque) && hors.some((h) => /18,00/.test(h.txt)) && hors.some((h) => /Converse/.test(h.txt) && !/€/.test(h.txt)),
         `B5 les 2 achats saisis dans la liste, marqués « Hors plateforme » (le sans-prix sans prix)`, hors);

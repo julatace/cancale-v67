@@ -17645,7 +17645,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const tuilesHors = useMemo(() => (only === 'achats' ? offBuys : []).filter((b) => b && b.id != null).map((b) => {
     const d = String(b.date || ''); const t = /^\d{4}-\d{2}-\d{2}$/.test(d) ? Date.parse(d + 'T12:00:00') : (Date.parse(d) || 0);
     const pn = prixAchatHorsNombre(b);
-    return { cle: String(b.id), titre: String(b.title || ''), photo: '', prix: pn == null ? '' : prixCourt(pn), prixN: pn, etat: tr('ahp.marque'), cat: 'autre', etat3: 'finalises', t: t || 0, compte: '', compteCle: '',
+    return { cle: String(b.id), titre: String(b.title || ''), photo: '', prix: pn == null ? '' : prixCourt(pn), prixN: pn, etat: String(libelleSourceAchat(b.source) || ''), cat: 'autre', etat3: 'finalises', t: t || 0, compte: '', compteCle: '',
       ouvrir: () => { try { DEMANDE_OUVRIR_ACHAT.id = b.id; DEMANDE_OUVRIR_ACHAT.at = Date.now(); window.dispatchEvent(new CustomEvent('vrm:achats-section', { detail: 'hors' })); window.dispatchEvent(new CustomEvent('vrm:ahp-ouvrir', { detail: String(b.id) })); } catch (_) {} } };
   }), [offBuys, only]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { publierTuilesSite('hors', 'liste', only === 'achats' ? tuilesHors : null); }, [tuilesHors, only]);
