@@ -43125,7 +43125,25 @@ function adistPresence(row, maintenant) {
     favoris: adistFavorisLu(row.favoris),
     // 15 déc. (`robotfavoris`) : la série de l'agent des favoris par compte, telle que l'extension l'a posée (l'app la relit par
     //   la règle src/robotFavoris.js — `rfLue` — avant de la dire ; une forme inconnue n'est jamais dite).
-    agentFavoris: adistAgentLu(row.agentFavoris) };
+    agentFavoris: adistAgentLu(row.agentFavoris),
+    // (20 déc., ext. 5.732 `relecturefond`) la relecture sans naviguer de chaque compte : des heures et des codes (la règle
+    //   src/etatExtension/relecture.js les dit) ; absente ou de forme inconnue ⇒ null (rien n'est dit, jamais une raison inventée).
+    relecture: adistRelectureLue(row.relecture) };
+}
+const ADIST_RE_CLE_RELECTURE = /^(vinted|vestiaire|leboncoin):[A-Za-z0-9_-]{1,64}$/;
+const ADIST_CODE_RELECTURE = /^[a-z-]{0,20}$/;
+function adistRelectureLue(r) {
+  if (!r || typeof r !== 'object' || r.v !== 1 || !r.s || typeof r.s !== 'object' || Array.isArray(r.s)) return null;
+  const num = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0);
+  const s = {}, g = {};
+  for (const [k, v] of Object.entries(r.s).slice(0, 24)) {
+    if (!ADIST_RE_CLE_RELECTURE.test(k) || !v || typeof v !== 'object') continue;
+    s[k] = { lu: num(v.lu), prochain: num(v.prochain), code: ADIST_CODE_RELECTURE.test(String(v.code || '')) ? String(v.code || '') : 'muet', jusqua: num(v.jusqua), ...(Number.isInteger(v.n) && v.n >= 0 ? { n: v.n } : {}) };
+  }
+  for (const [site, v] of Object.entries(r.g && typeof r.g === 'object' ? r.g : {}).slice(0, 3)) {
+    if (['vinted', 'vestiaire', 'leboncoin'].includes(site) && v && ADIST_CODE_RELECTURE.test(String(v.code || ''))) g[site] = { code: String(v.code || ''), at: num(v.at) };
+  }
+  return { v: 1, s, g };
 }
 function adistAgentLu(l) {
   if (!Array.isArray(l)) return [];
