@@ -62,7 +62,7 @@ const barre = (pg) => pg.evaluate(() => { const bar = document.querySelector('[d
   return [...bar.querySelectorAll('.n-onglet')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-n-onglet')); });
 const colonne = (pg) => pg.evaluate(() => { const g = document.querySelector('[data-n-laterale] .n-laterale-groupe');
   return g ? [...g.querySelectorAll('[data-n-entree]')].map((x) => x.getAttribute('data-n-entree')) : null; });
-const aller = async (pg, tab) => { await pg.evaluate((t) => { try { history.pushState(null, '', '/?tab=' + t); window.dispatchEvent(new PopStateEvent('popstate')); } catch (_) {} }, tab); await pg.waitForTimeout(2500); };
+const aller = async (pg, tab) => { await pg.evaluate((t) => { try { history.pushState({ vrmTab: t }, '', '/?tab=' + t); window.dispatchEvent(new PopStateEvent('popstate', { state: { vrmTab: t } })); } catch (_) {} }, tab); await pg.waitForTimeout(2500); };
 
 async function un(nav, b0, p, W, erreursTout) {
   const t = `[${p.nom} · ${W} sombre]`;
