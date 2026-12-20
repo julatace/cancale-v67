@@ -1023,9 +1023,11 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 /* (20 déc., Julien : « le contour quand on sélectionne », toutes les puces pareilles) La puce des sites, dans la rangée B des statuts
    (Ventes, Achats), a EXACTEMENT la boîte d'une puce de statut : 44 de haut, 34 peints (bords transparents de 5), même police, même
    marge, même ligne — elle était 4 px plus haute, 36 peints, en 15/400 (banc puces-egales, la puce d'avance comprise). */
-:root:root body .stc-b .stc-defile > .n-fsc-fusion { box-sizing: border-box !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; top: auto !important; transform: none !important;
+@layer vrm-v3 {   /* dans la couche : un !important hors couche perd contre celui de vrm-v3 (bord de 4 des pilules) */
+html:root:root:root:root:root:root:root:root body .stc-b .stc-defile > .n-fsc-fusion { box-sizing: border-box !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; top: auto !important; transform: none !important;
   align-self: center !important; border-style: solid !important; border-color: transparent !important; border-width: 5px 0 !important; padding: 0 14px !important; background-clip: padding-box !important; font: 500 14px/18px var(--n-police) !important; }
-:root:root body .stc-b .stc-defile > .n-fsc-fusion .n-ad-puce-pilule { font: inherit !important; }
+html:root:root:root:root:root:root:root:root body .stc-b .stc-defile > .n-fsc-fusion .n-ad-puce-pilule { font: inherit !important; }
+}
 /* (19 déc., onglets-sites — audit de design §1.9 : « Mes sites et Mes comptes : colonne de 720 centrée », jamais collée à gauche). */
 @media (min-width: 900px) {
   :root body .n-page-contenu.vrm-colonne-lecture { max-width: 720px !important; margin-left: auto !important; margin-right: auto !important; width: 100% !important; box-sizing: border-box !important; }

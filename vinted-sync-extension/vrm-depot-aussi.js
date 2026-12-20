@@ -211,7 +211,11 @@
       .some((el) => { const lab = el.tagName === 'INPUT' ? (el.labels && el.labels[0]) || el.closest('label') : el; return lab && norm(lab.getAttribute && lab.getAttribute('aria-label') || texteDe(lab)) === v; });
   }
   // ── Les photos : une à une (l'uploader du site peut vider son champ après chaque fichier), preuve = vignettes / fichiers gardés ──
-  function champPhoto() { return Array.from(document.querySelectorAll('input[type="file"]')).filter((el) => !el.disabled && !NOTRE_UI(el) && !DANS_ENTETE(el)); }
+  function champPhoto() {
+    const l = Array.from(document.querySelectorAll('input[type="file"]')).filter((el) => !el.disabled && !NOTRE_UI(el) && !DANS_ENTETE(el));
+    if (l.length > 1 && appris && appris.champs && appris.champs.photos) { const a = trouverAppris(appris.champs.photos, (el) => el.tagName === 'INPUT' && el.type === 'file'); if (a && l.includes(a)) return [a]; }
+    return l;
+  }
   function vignettes() { return Array.from(document.querySelectorAll('img')).filter((im) => !NOTRE_UI(im) && /^(blob:|data:image)/.test(String(im.currentSrc || im.src || '')) && visible(im)).length; }
   const FORMAT = (b) => (b.length > 3 && b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) ? 'jpg' : (b.length > 4 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) ? 'png' : (b.length > 11 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) ? 'webp' : '';
   async function enJpeg(buf) {
@@ -253,6 +257,64 @@
     }
     return { relu: String(Math.max(gardes && vignettes() - base, ((champPhoto()[0] || {}).files || []).length)) };
   }
+  // ── 5.722.0 (`gesteappris`, 19 déc.) : LE GESTE APPRIS DE SA MAIN (VRM Apprentie, ligne `vrm_gestes_appris`) ──
+  // Julien a publié UNE annonce à la main avec VRM Apprentie : ses repères (testid, id, name, libellé, chemin) disent OÙ
+  // est chaque champ et chaque bouton qu'il a touché. Ils servent SEULEMENT quand le repère de VRM ne trouve rien : un
+  // repère appris doit désigner UN élément visible (zéro ou deux ⇒ repère suivant ; aucun ⇒ rien, l'arrêt habituel,
+  // nommé). Les valeurs restent celles de l'article (le geste appris n'en porte aucune). Rien n'est deviné.
+  let appris = null;
+  const PAR_APPRIS = ['testid', 'id', 'name', 'label', 'css'];
+  function parRepere(r) {
+    if (!r || !PAR_APPRIS.includes(r.par) || typeof r.v !== 'string' || !r.v || r.v.length > 160) return [];
+    try {
+      if (r.par === 'testid') return Array.from(document.querySelectorAll('[data-testid="' + CSS.escape(r.v) + '"], [data-qa-id="' + CSS.escape(r.v) + '"]'));
+      if (r.par === 'id') { const el = document.getElementById(r.v); return el ? [el] : []; }
+      if (r.par === 'name') return Array.from(document.querySelectorAll('[name="' + CSS.escape(r.v) + '"]'));
+      if (r.par === 'css') return Array.from(document.querySelectorAll(r.v));
+      const v = norm(r.v);
+      return Array.from(document.querySelectorAll('input, textarea, select, [contenteditable="true"], [role="combobox"]')).filter((el) => {
+        const l = el.labels && el.labels[0] ? texteDe(el.labels[0]) : (el.getAttribute('aria-label') || '');
+        return l && norm(l) === v;
+      });
+    } catch (_) { return []; }
+  }
+  // Des boutons radio du même nom = UN groupe : son conteneur (fieldset, radiogroup) s'il les tient tous.
+  function groupeRadios(l) {
+    if (l.length < 2 || !l.every((el) => el.tagName === 'INPUT' && el.type === 'radio' && el.name === l[0].name)) return null;
+    const g = l[0].closest('fieldset, [role="radiogroup"]');
+    return g && l.every((el) => g.contains(el)) ? g : null;
+  }
+  function trouverAppris(reperes, accepte) {
+    for (const r of Array.isArray(reperes) ? reperes.slice(0, 8) : []) {
+      let l = parRepere(r).filter((el) => !NOTRE_UI(el) && !DANS_ENTETE(el));
+      const g = groupeRadios(l); if (g) l = [g];
+      l = l.filter((el) => (el.tagName === 'INPUT' && el.type === 'file') || utile(el) || (el.tagName === 'FIELDSET' && visible(el)));
+      if (l.length !== 1) continue;
+      if (accepte && !accepte(l[0])) continue;
+      return l[0];
+    }
+    return null;
+  }
+  const SENSIBLE = (el) => /^(password|email|tel)$/i.test(el.type || '') || /^cc-|^tel|postal|address|street|iban/i.test(el.getAttribute('autocomplete') || '');
+  const estTexte = (el) => !el.disabled && !el.readOnly && !SENSIBLE(el) && el.getAttribute('role') !== 'combobox'
+    && (el.isContentEditable || el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|number|)$/i.test(el.getAttribute('type') || '')));
+  const estChoix = (el) => !el.disabled && (el.tagName === 'SELECT' || el.getAttribute('role') === 'combobox' || el.getAttribute('role') === 'radiogroup' || el.tagName === 'FIELDSET'
+    || (el.tagName === 'BUTTON' && el.getAttribute('aria-haspopup') === 'listbox'));
+  const apprisTexte = (k) => (appris && appris.champs && appris.champs[k] ? trouverAppris(appris.champs[k], estTexte) : null);
+  const apprisChoix = (k) => (appris && appris.champs && appris.champs[k] ? trouverAppris(appris.champs[k], estChoix) : null);
+  // Un bouton appris (« continuer » : celui qui a fait passer SA page à l'étape suivante ; « publier » : son envoi final),
+  // jamais payant, jamais grisé ; deux boutons appris différents trouvés ⇒ aucun (VRM ne choisit pas).
+  const PAYANT = /€|\beuros?\b|booster|boost|payer|premium|\bpack\b|a la une|mise en avant|mettre en avant/i;
+  function boutonsAppris(quoi) {
+    const listes = appris && Array.isArray(appris[quoi]) ? appris[quoi] : [];
+    const vus = new Set();
+    for (const reperes of listes) {
+      const b = trouverAppris(reperes, (el) => /^(BUTTON|A|INPUT)$/.test(el.tagName) || el.getAttribute('role') === 'button');
+      if (b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && !PAYANT.test(norm(libBtn(b)))) vus.add(b);
+    }
+    return Array.from(vus);
+  }
+  const boutonsOuAppris = (re, quoi) => { const l = boutons(re); return l.length ? l : boutonsAppris(quoi); };
   // ── Les options payantes : jamais ──
   const NOM_BOOST = /(gallery|galerie|bump|remont|toplist|top.?liste|urgent|boost|mise en avant|mettre en avant|premium|\bpack\b|photos?\s*suppl|[àa] la une|logo|sponsor)/i;
   function optionPayanteCochee() {
@@ -347,7 +409,8 @@
       const def = CHAMPS[k];
       const valeur = k === 'prix' ? String(attendu.prix) : String(attendu[k]);
       if (def.sorte === 'texte') {
-        const l = champsTexte(def);
+        let l = champsTexte(def);
+        if (!l.length) { const a = apprisTexte(k); if (a) l = [a]; }   // 5.722 : le repère de SA main, s'il désigne UN champ
         if (!l.length) continue;                        // pas sur cette page (le dépôt est en étapes)
         if (l.length > 1) return { ok: false, erreur: 'champ-ambigu', element: NOM[k], remplis };
         friseEtat[k] = 'cours'; dessinerFrise(o.titre);
@@ -359,7 +422,8 @@
         continue;
       }
       // Un choix.
-      const ctrls = controlesChoix(def);
+      let ctrls = controlesChoix(def);
+      if (!ctrls.length) { const a = apprisChoix(k); if (a) ctrls = [a]; }
       if (ctrls.length > 1) return { ok: false, erreur: 'champ-ambigu', element: NOM[k], remplis };
       if (ctrls.length === 1) {
         friseEtat[k] = 'cours'; dessinerFrise(o.titre);
@@ -393,8 +457,8 @@
         if (!vu) return { ok: false, erreur: 'pas-avance', element: NOM[k] + ' « ' + valeur + ' »', remplis };
       }
     }
-    const publication = boutons(RE_PUBLIER).length > 0;
-    const cont = boutons(RE_CONTINUER);
+    const publication = boutonsOuAppris(RE_PUBLIER, 'publier').length > 0;
+    const cont = boutonsOuAppris(RE_CONTINUER, 'continuer');
     const manque = obligatoireInconnu(connus);
     return { ok: true, remplis, publication, continuer: !manque && cont.length === 1, ...(manque ? { manque } : {}), ...(cont.length > 1 ? { manque: 'deux boutons « Continuer »' } : {}) };
   }
@@ -402,7 +466,7 @@
   async function continuer() {
     if (verificationVisible()) return { ok: false, erreur: 'verification' };
     if (optionPayanteCochee()) return { ok: false, erreur: 'option-payante' };
-    const l = boutons(RE_CONTINUER);
+    const l = boutonsOuAppris(RE_CONTINUER, 'continuer');
     if (l.length !== 1) return { ok: false, erreur: l.length ? 'champ-ambigu' : 'bouton-absent', element: 'Continuer' };
     const avant = signaturePage();
     await cliquer(l[0]);
@@ -418,8 +482,8 @@
     const lus = {};
     for (const k of Array.isArray(champs) ? champs : []) {
       const def = CHAMPS[k]; if (!def) continue;
-      if (def.sorte === 'texte') { const l = champsTexte(def); if (l.length === 1) lus[k] = propre(contenu(l[0])); continue; }
-      const c = controlesChoix(def); if (c.length === 1) { const v = relireChoix(c[0]); if (v) lus[k] = v; }
+      if (def.sorte === 'texte') { let l = champsTexte(def); if (!l.length) { const a = apprisTexte(k); if (a) l = [a]; } if (l.length === 1) lus[k] = propre(contenu(l[0])); continue; }
+      let c = controlesChoix(def); if (!c.length) { const a = apprisChoix(k); if (a) c = [a]; } if (c.length === 1) { const v = relireChoix(c[0]); if (v) lus[k] = v; }
     }
     return lus;
   }
@@ -430,7 +494,7 @@
     if (verificationVisible()) return { ok: false, clique: false, erreur: 'verification' };
     if (optionPayanteCochee()) return { ok: false, clique: false, erreur: 'option-payante' };
     if (stop) return { ok: false, clique: false, erreur: 'stop' };
-    const l = boutons(RE_PUBLIER);
+    const l = boutonsOuAppris(RE_PUBLIER, 'publier');
     if (l.length !== 1) return { ok: false, clique: false, erreur: l.length ? 'champ-ambigu' : 'bouton-absent', element: 'Publier' };
     try { sessionStorage.setItem(cle, String(Date.now())); } catch (_) { return { ok: false, clique: false, erreur: 'stockage' }; }
     friseEtat.publier = 'cours'; dessinerFrise('');
@@ -446,11 +510,12 @@
       if (q === 'pret') { sendResponse({ ok: true, site: SITE, href: String(location.href).slice(0, 300) }); return; }
       if (q === 'stop') { stop = true; sendResponse({ ok: true }); return; }
       if (q === 'fin') { finFrise(msg); sendResponse({ ok: true }); return; }
+      if (msg.appris && typeof msg.appris === 'object') appris = msg.appris;   // 5.722 : le geste appris (repères seulement), rangé par le fond
       const f = q === 'page' ? page(msg) : q === 'continuer' ? continuer() : q === 'relire' ? Promise.resolve({ ok: true, lus: relire(msg.champs) }) : q === 'publier' ? publier(msg) : null;
       if (!f) { sendResponse({ ok: false, erreur: 'ordre' }); return; }
       f.then(sendResponse, () => sendResponse({ ok: false, erreur: 'interrompu' }));
       return true;
     });
   } catch (_) {}
-  try { window.__vrmDepotAussiTest = { champsTexte, controlesChoix, relire, verificationVisible, optionPayanteCochee, CHAMPS }; } catch (_) {}
+  try { window.__vrmDepotAussiTest = { champsTexte, controlesChoix, relire, verificationVisible, optionPayanteCochee, CHAMPS, trouverAppris, boutonsAppris }; } catch (_) {}
 })();
