@@ -32,13 +32,13 @@ const UID = '111';
 const nowISO = () => new Date().toISOString();
 
 // Une conversation captée qui porte UNE offre en attente de CE compte.
-function conv({ item, tx, oid, price, user = 500, avant = [] }) {
+function conv({ item, tx, oid, price, user = 500, avant = [], titre = '' }) {
   return {
     capturedAt: nowISO(),
     payload: { conversation: {
       id: '8' + oid, description: 'Nike Air',
       opposite_user: { id: user, login: 'acheteur', feedback_reputation: 0.96, review_count: 40 },   // 5.430 : la vraie forme (★ 4,8 · 40)
-      transaction: { item_id: String(item) },
+      transaction: { item_id: String(item), ...(titre ? { item_title: titre } : {}) },
       messages: [...avant, {
         entity_type: 'offer_request_message',
         entity: { user_id: user, current: true, status: 10, status_title: '',
@@ -122,6 +122,30 @@ async function scenariosMessage(src) {
     dit2(accepts(f.j) === 0 && corpsMessages(f.j).length === 0, "M9 moteur éteint (défaut) : ni acceptation ni message", JSON.stringify(corpsMessages(f.j))); }
   return out;
 }
+// 20 déc. (Julien : « le petit robot dise : je viens d'accepter une offre … parce que tu avais mis un prix plancher ») : la ligne
+//   du robot dit CE qui a été fait et POURQUOI, avec les valeurs de CETTE offre ; le message : envoyé / déjà discuté / pas su.
+async function robotAuto(f) {
+  const RJ = await import(require('url').pathToFileURL(require('path').join(__dirname, '..', 'src', 'robotJournal.js')).href);
+  let j = null; for (let i = 0; i < 30; i++) { j = await f.ctx.lireJournalRobot(); if (Array.isArray(j) && j.some((e) => e && e.k === 'auto')) break; await new Promise((r) => setTimeout(r, 20)); }
+  const e = (j || []).find((x) => x && x.k === 'auto');
+  return { e, texte: e ? f.ctx.rjEnTexte(RJ.rjPhrase(e), 'fr', Date.now()) : '', parle: !!e && RJ.rjParle(e) };
+}
+async function scenariosRobot(src) {
+  const out = []; const dit2 = (ok, nom, det) => out.push({ ok, nom, det });
+  const numero = { vinted_annonce_numeros: { 444: { numero: '12', min: 40 } } };
+  { const { f } = await run({ offres: [{ ...OFFRE, titre: 'Nike Air Max 90' }], extraMain: numero, src }); const r = await robotAuto(f);
+    dit2(/^J’ai accepté une offre de 45\s€ pour Nike Air Max 90 \(N° 12\), parce que ton prix plancher est 40\s€\. Message envoyé : conversation pas commencée\.$/.test(r.texte) && r.parle,
+      'R1 acceptée : « J’ai accepté une offre de 45 € pour … (N° 12), parce que ton prix plancher est 40 €. Message envoyé : conversation pas commencée. » (dit à voix haute)', r.texte || JSON.stringify(r.e)); }
+  { const { f } = await run({ offres: [{ ...OFFRE, avant: [MSG_VENDEUR] }], src }); const r = await robotAuto(f);
+    dit2(/parce que ton prix plancher est 40\s€\. Message pas envoyé : vous aviez déjà discuté\.$/.test(r.texte), 'R2 conversation engagée : « … Message pas envoyé : vous aviez déjà discuté. »', r.texte); }
+  { const { f } = await run({ offres: [{ ...OFFRE, avant: [{ entity_type: 'forme_jamais_vue', entity: { user_id: 500 } }] }], src }); const r = await robotAuto(f);
+    dit2(/Message pas envoyé : je ne sais pas si vous aviez discuté\.$/.test(r.texte), 'R3 « pas su » : il le dit, jamais « envoyé »', r.texte); }
+  { const { f } = await run({ offres: [{ item: 444, tx: 9001, oid: 7001, price: 20, refuse: 30 }], src }); const r = await robotAuto(f);
+    dit2(/^J’ai refusé une offre de 20\s€ pour .+ : sous ton seuil de 30\s€\.$/.test(r.texte), 'R4 refusée : « J’ai refusé une offre de 20 € pour … : sous ton seuil de 30 €. »', r.texte); }
+  { const { f } = await run({ offres: [OFFRE], src }); const r = await robotAuto(f);
+    dit2(!!r.e && r.e.v.n === undefined && !/N° \d/.test(r.texte), 'R5 sans N° sur la fiche : aucun N° inventé', r.texte); }
+  return out;
+}
 
 
 (async () => {
@@ -132,12 +156,15 @@ async function scenariosMessage(src) {
       ['un message du vendeur ne compte plus', "    if (auteur === moi) return 'non';\n", '\n'],
       ['« pas su » vaut « pas engagée »', "  return pasSu ? 'pas-su' : 'oui';", "  return 'oui';"],
       ['le réglage n’est plus lu (toujours engagée)', "reg.accepte.siNonEngagee ? conversationNonEngagee(", "reg.accepte.siNonEngagee ? 'oui' || conversationNonEngagee("],
+      // 20 déc. : le robot ment sur le message (« envoyé » alors que vous aviez déjà discuté) ; il oublie le N° de la fiche.
+      ['le robot dit « envoyé » sur une conversation engagée', ": eng === 'non' ? 'engagee' :", ": eng === 'non' ? 'envoye' :", 'robot'],
+      ['le robot perd le N° de la fiche', "n: (o.item && reg.numeros && reg.numeros[o.item]) || ''", "n: ''", 'robot'],
     ];
     let rouges = 0;
-    for (const [nom, a, b] of MUTANTS) {
+    for (const [nom, a, b, quoi] of MUTANTS) {
       if (!vrai.includes(a)) { console.log('❌ mutant introuvable : ' + nom); process.exit(1); }
       const f = path.join(os.tmpdir(), 'bg-mutant-offres-' + process.pid + '.js'); fs.writeFileSync(f, vrai.replace(a, b));
-      const r = await scenariosMessage(f); const kos = r.filter((x) => !x.ok).map((x) => x.nom.slice(0, 3));
+      const r = quoi === 'robot' ? await scenariosRobot(f) : await scenariosMessage(f); const kos = r.filter((x) => !x.ok).map((x) => x.nom.slice(0, 3));
       console.log((kos.length ? '✅ rouge' : '❌ VERT') + ' — mutant « ' + nom + ' » : ' + (kos.join(', ') || 'aucun contrôle ne le voit'));
       if (kos.length) rouges++;
     }
@@ -244,6 +271,8 @@ async function scenariosMessage(src) {
 
   // M — (20 déc.) LE MESSAGE APRÈS L'ACCEPTATION : prérempli de SES mots, seulement si la conversation n'a pas été engagée.
   for (const x of await scenariosMessage()) dit(x.ok, x.nom, x.det);
+  console.log('\nLe robot dit ce qu’il a fait et pourquoi (20 déc.)');
+  for (const x of await scenariosRobot()) dit(x.ok, x.nom, x.det);
 
   console.log(ko
     ? `\n❌ audit-moteur-offres : ${ko} contrôle(s) rouge(s), ${ok} vert(s)`

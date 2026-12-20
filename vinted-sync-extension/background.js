@@ -18152,8 +18152,10 @@ async function offreAutoReglages() {
   if (m === null) return null;                         // « pas su » ⇒ on n'allume rien
   const actif = m.vinted_offres_auto === true;
   const nums = m.vinted_annonce_numeros || {};
-  const mins = {}, refuses = {}, achats = {};
+  const mins = {}, refuses = {}, achats = {}, numeros = {};
   for (const k in nums) {
+    // 20 déc. : le N° de la fiche de CETTE annonce (par son identifiant), pour que le robot dise « N° 12 » — jamais deviné.
+    if (nums[k] && nums[k].numero != null && String(nums[k].numero).trim()) numeros[String(k)] = String(nums[k].numero).trim().slice(0, 12);
     // (5.342, P4) « 45,5 » (clavier français) se lit 45,5 comme à l'écran — avant : NaN, mini ignoré sans un mot.
     const n = seuilOffreLu(nums[k] && nums[k].min); if (n != null) mins[String(k)] = n;
     const rf = seuilOffreLu(nums[k] && nums[k].refuse); if (rf != null) refuses[String(k)] = rf;   // seuil de refus posé par LUI
@@ -18174,7 +18176,7 @@ async function offreAutoReglages() {
   // 20 déc. : le message après une acceptation (prérempli de SES mots ; la même garde de mots que les autres messages automatiques).
   const accepte = accepteMsgReglage(m.vinted_offre_accepte_msg);
   if (accepte.texte && erreurMessageAutoExt(accepte.texte)) accepte.texte = '';
-  return { actif, mins, refuses, achats, msgRefus, refusVersions, garde, paliers, accepte };
+  return { actif, mins, refuses, achats, numeros, msgRefus, refusVersions, garde, paliers, accepte };
 }
 // ══ 5.409 (19 nov.) — LA NÉGOCIATION PAR PALIERS, sans IA (copie de src/negociationPaliers.js ; l'audit
 //    scripts/audit-negociation-paliers.cjs exige les mêmes réponses sur la même table de cas) ═══════════════════
@@ -18948,12 +18950,12 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       //    SON message (prérempli « Bonjour, je viens d'accepter votre offre ») — seulement si le fil RELU ci-dessus dit que la
       //    conversation n'a pas été engagée (son réglage, oui par défaut) ; engagée ou « pas su » ⇒ l'offre est acceptée, rien n'est écrit.
       //    Les messages de la négociation par paliers (5.410.4) gardent leur chemin, inchangé.
-      let msgAccepte = null;
+      let msgAccepte = null, eng = '';
       if (quoi === 'accept') {
         if (reg.paliers && reg.paliers.actif && reg.paliers.msgAccepte.length) msgAccepte = reg.paliers.msgAccepte.map((t, i) => ({ n: i + 1, texte: t.replace(/\{price\}/g, '{prix}') }));
         else if (reg.accepte && reg.accepte.texte) {
-          const eng = reg.accepte.siNonEngagee ? conversationNonEngagee(fil.r && fil.r.json && fil.r.json.conversation, uid) : 'oui';
-          if (eng === 'oui') msgAccepte = [{ n: 1, texte: reg.accepte.texte.replace(/\{price\}/g, '{prix}') }];
+          eng = reg.accepte.siNonEngagee ? conversationNonEngagee(fil.r && fil.r.json && fil.r.json.conversation, uid) : 'sans-regle';
+          if (eng === 'oui' || eng === 'sans-regle') msgAccepte = [{ n: 1, texte: reg.accepte.texte.replace(/\{price\}/g, '{prix}') }];
           else noterDiag('offre_auto_message_conv_' + (eng === 'non' ? 'engagee' : 'pas_su'));
         }
       }
@@ -18983,6 +18985,19 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       if (r && r.ok) {
         faites += 1;
         await noterJournal(uid, quoi === 'accept' ? 'offre_acceptee' : 'offre_refusee', { a: o.item, x: o.tx, p: o.prix, auto: true, v: r.variante });
+        // 20 déc. (Julien : « le petit robot dise : je viens d'accepter une offre pour l'article là, parce que tu avais mis un prix
+        //    plancher ») : CE qu'il a fait et POURQUOI, avec les valeurs de CETTE offre (son prix, SON plancher ou SON seuil, le titre
+        //    de l'annonce, le N° de SA fiche) et ce qu'il est advenu du message ; une valeur pas sue reste absente (« — »).
+        try {
+          const cents = (e) => (Number.isFinite(Number(e)) && Number(e) > 0 ? Math.round(Number(e) * 100) : null);
+          const parPaliers = quoi === 'accept' && !!(palier && palier.accepter);
+          const ecrit = r.variante ? 'tonmsg' : r.messagePasParti ? 'pas_parti' : '';
+          const mg = quoi === 'reject' ? (reg.msgRefus ? ecrit : '')
+            : parPaliers || !(reg.accepte && reg.accepte.texte) ? (msgAccepte ? ecrit : '')
+            : eng === 'non' ? 'engagee' : eng === 'pas-su' ? 'passu' : r.messagePasParti ? 'pas_parti' : r.variante ? (eng === 'oui' ? 'envoye' : 'tonmsg') : '';
+          sansRejet(noterRobot('auto', { s: 'offre', i: quoi === 'accept' ? 'acceptee' : 'refusee', pq: quoi === 'reject' ? 'seuil' : parPaliers ? 'paliers' : 'plancher',
+            o: cents(o.prix), m: cents(quoi === 'reject' ? refuse : parPaliers ? palier.plancher : min), n: (o.item && reg.numeros && reg.numeros[o.item]) || '', t: String(o.article || ''), ...(mg ? { mg } : {}) }, 'vinted', String(uid)), 'robot_journal');
+        } catch (_) {}
         if (quoi === 'accept') logActivity(`✅ Offre de ${o.prix.toFixed(2)} € acceptée automatiquement (${palier && palier.accepter ? `plancher ${palier.plancher} €, marge flexible ${reglagesPaliersExt(Object.assign({}, reg.paliers, { actif: true })).flexible} €` : `ton mini : ${min} €`})` + (r.variante ? ' + ton message' : msgAccepte && r.messagePasParti ? " — ton message n'est pas parti" : ''));   // (14 déc.) « rester flexible » : son plancher et sa marge, jamais « undefined »
         else logActivity(`↩️ Offre de ${o.prix.toFixed(2)} € refusée automatiquement (ton seuil : ${refuse} €)${r.variante ? ` + ton message (version ${r.variante})` : (reg.msgRefus && r.messagePasParti ? " — ton message n'est pas parti" : '')}`);
         notifierApp({ type: 'maj', quoi: 'ventes', uid: String(uid) });
@@ -31614,9 +31629,27 @@ function entreeDe(meta, id, etat) {
   return { id, inst: FILE_INSTANCE, etat, sorte: FILE_SORTES.includes(m.sorte) ? m.sorte : 'autre', site: FILE_SITES.includes(m.site) ? m.site : 'vinted',
     uid: /^[\w:-]{1,40}$/.test(String(m.uid || '')) ? String(m.uid) : '', num: /^[\w-]{1,12}$/.test(String(m.num || '')) ? String(m.num) : '',
     itemId: /^[\w-]{1,40}$/.test(String(m.itemId || '')) ? String(m.itemId) : '', titre: String(m.titre || '').replace(/\s+/g, ' ').trim().slice(0, 90),
-    prevu: Number(m.prevu) > 0 ? Number(m.prevu) : Date.now(), depot: Date.now(), manuel: m.manuel === true, ...(etat === 'cours' ? { debut: Date.now() } : {}) };
+    prevu: Number(m.prevu) > 0 ? Number(m.prevu) : Date.now(), depot: Date.now(), manuel: m.manuel === true, ...(etat === 'cours' ? { debut: Date.now() } : {}),
+    ...(pqEntree(m.pq) ? { pq: pqEntree(m.pq) } : {}) };
+}
+// 20 déc. (Julien : « le petit robot dise ce qu'il a fait, parce que… ») : POURQUOI une action de la file part seule — un code
+//   de la règle (`RJ_POURQUOI`) et les valeurs de l'événement (montants en centimes, %, jours, site) ; rien d'autre n'est gardé.
+function pqEntree(x) {
+  if (!x || typeof x !== 'object' || !GARDES_APP.RJ_POURQUOI.includes(x.pq)) return null;
+  const o = { pq: x.pq };
+  for (const c of ['b', 'a', 'pc', 'j']) { const n = Number(x[c]); if (Number.isSafeInteger(n) && n > 0 && n <= 1e8) o[c] = n; }
+  if (GARDES_APP.RJ_SITES.includes(x.w)) o.w = x.w;
+  return o;
 }
 const issueFile = (r, err) => (err ? 'erreur' : !r ? 'incertaine' : (r.ok === true || r.accepte === true) && !(r.etape && ['echec', 'incertain'].includes(r.etape)) ? 'faite' : r.rienParti || r.rien || r.sansPage ? 'pas-partie' : r.incertain ? 'incertaine' : 'refusee');
+// La raison d'une action faite : celle posée au dépôt ; un message aux favoris (ou un lot) dit s'il l'a lancé ou si c'est son envoi
+//   automatique (la file le sait : `manuel`). Rien d'autre n'est deviné.
+function pqFait(e) {
+  if (!e || !GARDES_APP.RJ_AUTO_SORTES.includes(e.sorte)) return null;
+  if (e.pq && typeof e.pq === 'object' && GARDES_APP.RJ_POURQUOI.includes(e.pq.pq)) return e.pq;
+  if (e.sorte === 'favori' || e.sorte === 'lot') return { pq: e.manuel ? 'favori_lance' : 'favori_auto' };
+  return null;
+}
 async function finirEntreeFile(id, e0, r, err) {
   // 16 déc. (revue #2128) : une pause posée par Vinted EN COURS au moment du refus ⇒ la raison dite est la pause (même source
   //    que la ligne « En pause jusqu'à … »), jamais « limite de l'heure ». Pas su (lecture ratée) ⇒ le code de la porte.
@@ -31629,7 +31662,11 @@ async function finirEntreeFile(id, e0, r, err) {
     // 5.670 (`robotjournal`) : l'issue de CETTE action, telle que la file l'a jugée, et le CODE de sa raison (jamais son texte).
     const iss = issueFile(r, err), code = r && typeof r.rjCode === 'string' ? r.rjCode : r && typeof r.code === 'string' ? r.code : r && typeof r.file === 'string' ? r.file : '';
     const rj = iss !== 'faite' ? (GARDES_APP.rjRaisonRefus(code, e.site === 'vinted' && pauseIci === true) || '?') : '';
-    sansRejet(noterRobot('action', { s: e.sorte, i: iss, n: e.num || '', ...(iss !== 'faite' ? { r: rj } : {}) }, e.site, e.uid || ''), 'robot_journal');
+    // 20 déc. : une action FAITE seule (ou d'une série qu'il a lancée) dit POURQUOI — sa règle, sa série, son envoi aux favoris —
+    //    avec les valeurs posées au dépôt ; sans raison connue, la ligne de toujours (« Fait : … »).
+    const pq = iss === 'faite' ? pqFait(e) : null;
+    if (pq) sansRejet(noterRobot('auto', Object.assign({ s: e.sorte, i: 'faite', n: e.num || '', t: e.titre || '' }, pq), e.site, e.uid || ''), 'robot_journal');
+    else sansRejet(noterRobot('action', { s: e.sorte, i: iss, n: e.num || '', ...(iss !== 'faite' ? { r: rj } : {}) }, e.site, e.uid || ''), 'robot_journal');
     // « Pause après celle-ci » : l'action vient de finir jusqu'à sa dernière preuve ⇒ la file passe en pause.
     if (f.pause === 'apres') { f.pause = 'oui'; f.pauseAt = Date.now(); }
   });
@@ -31788,7 +31825,7 @@ async function atelierGesteFile(quoi, pid) {
 const SORTE_FILE_PLEIN = { republier: 'republier', baisse: 'baisse', masquer: 'masquer', supprimer: 'supprimer', apresvente: 'apresvente' };
 function avecActionPlein(sorte, msg, fn) {
   const m = msg && typeof msg === 'object' ? msg : {};
-  return dansFile({ sorte: SORTE_FILE_PLEIN[sorte] || 'autre', site: 'vinted', uid: m.uid, num: m.num, itemId: m.id || m.itemId, titre: m.titre, manuel: !(m.auto === true || m.modifAuto === true) }, () => avecActionPleinBrut(sorte, msg, fn));
+  return dansFile({ sorte: SORTE_FILE_PLEIN[sorte] || 'autre', site: 'vinted', uid: m.uid, num: m.num, itemId: m.id || m.itemId, titre: m.titre, manuel: !(m.auto === true || m.modifAuto === true), ...(m.pq ? { pq: m.pq } : {}) }, () => avecActionPleinBrut(sorte, msg, fn));
 }
 // Une commande de l'app qui écrit chez Vinted (republier, baisser un prix) : l'écran pendant la
 // commande ; une série se COMPTE (une commande de la même sorte dans les 3 min ⇒ la même série).
@@ -32388,7 +32425,7 @@ async function atelierRepubTick(maintenant = Date.now()) {
     a.paires[id] = { etape: 'cours', at: maintenant };
     await chrome.storage.local.set({ [ATELIER_CLE]: a });
     let r = null;
-    try { r = await executerCommande({ cmd: 'recreerVinted', uid: a.uid, id, confirme: true, total: a.ids.length, serie: 'atelier:' + (Number(a.lanceLe) || 0), ...(fiche.numero ? { num: String(fiche.numero) } : {}), ...(pl ? { plancher: pl.c / 100 } : {}), reglages: a.photo, ...atelierVersCommande(a.options), ...(a.reponses && a.reponses[id] ? { reponses: a.reponses[id] } : {}) }); } catch (_) { r = null; }
+    try { r = await executerCommande({ cmd: 'recreerVinted', uid: a.uid, id, confirme: true, total: a.ids.length, serie: 'atelier:' + (Number(a.lanceLe) || 0), pq: { pq: 'atelier' }, ...(fiche.numero ? { num: String(fiche.numero) } : {}), ...(pl ? { plancher: pl.c / 100 } : {}), reglages: a.photo, ...atelierVersCommande(a.options), ...(a.reponses && a.reponses[id] ? { reponses: a.reponses[id] } : {}) }); } catch (_) { r = null; }
     const a2 = (await atelierEtat()) || a;
     const fait = !!(r && r.accepte && ['fait', 'double', 'attente'].includes(r.etape));
     // 5.464 : l'étape PROUVÉE où elle s'est arrêtée (le coffre relu), et le code de l'arrêt (« Reprendre » relance ce qui n'a rien touché).
@@ -32426,7 +32463,7 @@ async function atelierReprendre(msg, sender) {
   let m = null; try { m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num']); } catch (_) { m = null; }
   const fiche = (m && m.vinted_annonce_numeros || {})[id] || {};
   const pl = m ? plancherBaisse(fiche, m.vinted_buyprice_by_num) : null;
-  let r = null; try { r = await executerCommande({ cmd: 'reprendreRepub', uid: a.uid, id, confirme: true, relancer: true, total: a.ids.length, serie: 'atelier:' + (Number(a.lanceLe) || 0), ...(fiche.numero ? { num: String(fiche.numero) } : {}), ...(pl ? { plancher: pl.c / 100 } : {}), reglages: a.photo, ...atelierVersCommande(a.options), ...(a.reponses && a.reponses[id] ? { reponses: a.reponses[id] } : {}) }); } catch (_) { r = null; }
+  let r = null; try { r = await executerCommande({ cmd: 'reprendreRepub', uid: a.uid, id, confirme: true, relancer: true, total: a.ids.length, serie: 'atelier:' + (Number(a.lanceLe) || 0), pq: { pq: 'atelier' }, ...(fiche.numero ? { num: String(fiche.numero) } : {}), ...(pl ? { plancher: pl.c / 100 } : {}), reglages: a.photo, ...atelierVersCommande(a.options), ...(a.reponses && a.reponses[id] ? { reponses: a.reponses[id] } : {}) }); } catch (_) { r = null; }
   if (r && r.code === 'en-cours') return { ok: false, code: 'en-cours', atelier: a, raison: String(r.raison || '') };
   const a2 = (await atelierEtat()) || a;
   const fait = !!(r && r.accepte && r.etape === 'fait');
@@ -41158,7 +41195,10 @@ async function prixAttExecuter(c, num, auto = false, d = null) {
   if (c.site === 'vinted') {
     // 5.423 : le lot du panneau (`lotN` annonces, série `lotSerie`) — l'écran dit « 2 sur 6 » et garde le bilan du lot.
     const lot = d && Number.isInteger(d.lotN) && d.lotN > 0 && d.lotN <= PRIX_CARTE_MAX && /^prix:\d{1,15}$/.test(String(d.lotSerie || '')) ? { total: d.lotN, serie: String(d.lotSerie) } : {};
-    const msg = Object.assign({}, c.msg, num ? { num: String(num).slice(0, 12) } : {}, auto ? { auto: true } : {}, lot);
+    // 20 déc. : une baisse de SA règle porte sa raison (le %, les jours, le prix d'avant et d'après) — le robot la dit.
+    const cents = (e) => (Number.isFinite(Number(e)) && Number(e) > 0 ? Math.round(Number(e) * 100) : null);
+    const pq = d && d.source === 'regle' && d.regle ? { pq: 'regle', pc: Number(d.regle.pct), j: Number(d.regle.jours), b: cents(d.prixAvant), a: cents(d.prix) } : null;
+    const msg = Object.assign({}, c.msg, num ? { num: String(num).slice(0, 12) } : {}, auto ? { auto: true } : {}, lot, pq ? { pq } : {});
     const r = await avecActionPlein('baisse', msg, () => baisserPrixVinted(Object.assign({}, msg, { programme: true })));
     await journalCommande(msg, r);
     return r;
@@ -43287,6 +43327,15 @@ function masquerAilleursTick(source) {
   _masqEnVol = masquerAilleursTickUn(source).catch(() => ({ erreur: true })).finally(() => { _masqEnVol = null; });
   return _masqEnVol;
 }
+// 20 déc. : le robot dit qu'il a masqué (ou remis en vue) l'annonce et POURQUOI — vendue (ou vente annulée) sur l'autre site lu
+//   dans la liste de l'app ; le titre est celui du dressing relu, le N° celui de la liste. Un site illisible ⇒ « — ».
+function robotMasqueAilleurs(uid, voulu, num, site, it) {
+  try {
+    const w0 = String(site || '').toLowerCase();
+    const w = /leboncoin|lbc/.test(w0) ? 'leboncoin' : /vestiaire|^vc$/.test(w0) ? 'vestiaire' : /ebay/.test(w0) ? 'ebay' : '';
+    sansRejet(noterRobot('auto', { s: 'masquer', i: 'faite', pq: voulu ? 'ailleurs' : 'ailleurs_annulee', n: String(num || ''), t: String((it && it.title) || ''), ...(w ? { w } : {}) }, 'vinted', String(uid)), 'robot_journal');
+  } catch (_) {}
+}
 async function masquerAilleursTickUn() {
   const moi = await relaisSessionOwner();
   if (!moi) return { saute: 'session' };
@@ -43318,6 +43367,7 @@ async function masquerAilleursTickUn() {
       if (voulu) await noterMasquee(id, { etat: 'masquee', relu: true, reluLe: t });
       else await noterMasquee(id, null);
       await noterJournal(uid, voulu ? 'masquee' : 'demasquee', { a: id });
+      robotMasqueAilleurs(uid, voulu, r.num, r.site, it);
     } else await noterMasquee(id, { etat: 'ecart', reluLe: t });
   }
   const plan = masquerAFaire({ liste, dressing: dr, registre, uid, maintenant: t });
@@ -43355,6 +43405,7 @@ async function masquerAilleursTickUn() {
     if (voulu) await noterMasquee(id, Object.assign(base, { etat: 'masquee', relu: true, reluLe: Date.now() }));
     else await noterMasquee(id, null);
     await noterJournal(uid, voulu ? 'masquee' : 'demasquee', { a: id });
+    robotMasqueAilleurs(uid, voulu, base.num, base.site, (dr.items || []).find((x) => x && String(x.id) === id));
     logActivity(voulu ? `🙈 Annonce masquée sur Vinted : vendue ailleurs (N°${base.num || '?'}), relu` : `👁 Annonce remise en vue sur Vinted : la vente ailleurs est annulée (N°${base.num || '?'})`);
     return { lu: true, fait: id, voulu };
   }
@@ -49510,12 +49561,15 @@ var __gardesApp = (() => {
     RF_ECART_MIN: () => RF_ECART_MIN,
     RF_MAINTENANT_MS: () => RF_MAINTENANT_MS,
     RF_PREMIER_S: () => RF_PREMIER_S,
+    RJ_AUTO_SORTES: () => RJ_AUTO_SORTES,
     RJ_DE: () => robotJournal_default5,
     RJ_EN: () => robotJournal_default2,
     RJ_ES: () => robotJournal_default3,
     RJ_FR: () => robotJournal_default,
     RJ_IT: () => robotJournal_default4,
     RJ_MAX: () => RJ_MAX,
+    RJ_POURQUOI: () => RJ_POURQUOI,
+    RJ_SITES: () => RJ_SITES,
     RJ_VUS: () => RJ_VUS,
     SITES_AUSSI: () => SITES_AUSSI,
     aDireReconnu: () => aDire,
@@ -52595,7 +52649,8 @@ ${desc}`);
     "envoi_ko",
     "saute",
     "rien",
-    "commandes"
+    "commandes",
+    "auto"
   ];
   var RJ_SITES = ["vinted", "leboncoin", "vestiaire", "ebay", "kops", "vtools"];
   var RJ_SORTES = [
@@ -52661,7 +52716,11 @@ ${desc}`);
     "restreint",
     "refus-vinted"
   ];
-  var RJ_PARLE = ["pause", "prudence", "verification", "moderation", "deconnecte", "verif_passee", "arret", "reprise", "restreint", "plafond", "plafond_jour"];
+  var RJ_AUTO_SORTES = ["offre", "baisse", "masquer", "favori", "republier", "lot"];
+  var RJ_AUTO_ISSUES = ["acceptee", "refusee", "faite"];
+  var RJ_POURQUOI = ["plancher", "paliers", "seuil", "regle", "ailleurs", "ailleurs_annulee", "atelier", "stock", "cycle", "favori_lance", "favori_auto"];
+  var RJ_AUTO_MSG = ["envoye", "engagee", "passu", "pas_parti", "tonmsg"];
+  var RJ_PARLE = ["pause", "prudence", "verification", "moderation", "deconnecte", "verif_passee", "arret", "reprise", "restreint", "plafond", "plafond_jour", "auto"];
   var rjEnt = (x) => {
     const n = Number(x);
     return Number.isSafeInteger(n) && n >= 0 ? n : null;
@@ -52671,6 +52730,11 @@ ${desc}`);
     return Number.isFinite(n) && n > 1e12 && n < 1e13 ? Math.round(n) : null;
   };
   var rjNum = (x) => /^[A-Za-z]{0,3}\d{1,7}$/.test(String(x == null ? "" : x)) ? String(x) : "";
+  var rjTitre = (x) => String(x == null ? "" : x).replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+  var rjCent = (x) => {
+    const n = rjEnt(x);
+    return n != null && n <= 1e8 ? n : null;
+  };
   var rjCompte = (x) => String(x == null ? "" : x).replace(/^lbc-account:/i, "").replace(/[^\w:.-]/g, "").slice(0, 60);
   function rjVars(k, v2) {
     const x = v2 && typeof v2 === "object" ? v2 : {};
@@ -52701,6 +52765,28 @@ ${desc}`);
     if (k === "saute") {
       if (RJ_SAUTS.includes(x.r)) o.r = x.r;
       else return null;
+    }
+    if (k === "auto") {
+      if (!RJ_AUTO_SORTES.includes(x.s) || !RJ_AUTO_ISSUES.includes(x.i) || !RJ_POURQUOI.includes(x.pq)) return null;
+      o.s = x.s;
+      o.i = x.i;
+      o.pq = x.pq;
+      const t = rjTitre(x.t);
+      if (t) o.t = t;
+      for (const c of ["o", "m", "b", "a"]) {
+        const n = x[c] == null || x[c] === "" ? null : rjCent(x[c]);
+        if (n != null) o[c] = n;
+      }
+      if (x.pc != null) {
+        const n = rjEnt(x.pc);
+        if (n != null && n >= 1 && n <= 90) o.pc = n;
+      }
+      if (x.j != null) {
+        const n = rjEnt(x.j);
+        if (n != null && n >= 1 && n <= 3650) o.j = n;
+      }
+      if (RJ_SITES.includes(x.w)) o.w = x.w;
+      if (RJ_AUTO_MSG.includes(x.mg)) o.mg = x.mg;
     }
     if (k === "commandes") {
       if (["apprise", "manque", "forme", "lues"].includes(x.i)) o.i = x.i;
@@ -52792,6 +52878,10 @@ ${desc}`);
         return { cle: v2.q != null ? "e_dressing" : "e_dressing_0", v: v2.q != null ? { q: v2.q } : {} };
       case "marque":
         return { cle: v2.n ? "e_marque" : "e_marque_0", v: v2.n ? { n: v2.n } : {} };
+      // 20 déc. : chaque valeur de la phrase est posée, `null` quand elle n'est pas sue (rjTexte dit « — ») ; l'article : son titre
+      //   et son N°, ce qui est connu (`art`), « cet article » si rien.
+      case "auto":
+        return { cle: "a_" + v2.s + "_" + v2.i + "_" + v2.pq, v: { art: { t: v2.t || "", n: v2.n || "" }, o: v2.o != null ? v2.o : null, m: v2.m != null ? v2.m : null, b: v2.b != null ? v2.b : null, a: v2.a != null ? v2.a : null, pc: v2.pc != null ? v2.pc : null, j: v2.j != null ? v2.j : null, w: v2.w || null, mg: v2.mg || "" } };
       default:
         return { cle: "e_" + f.k, v: {} };
     }
@@ -52905,8 +52995,34 @@ ${desc}`);
     }
     const r = v2.r;
     delete v2.r;
+    const mg = v2.mg;
+    delete v2.mg;
+    if (v2.art && typeof v2.art === "object") {
+      const at = String(v2.art.t || ""), an = String(v2.art.n || "");
+      v2.art = tx(at && an ? "art.tn" : at ? "art.t" : an ? "art.n" : "art.0", { t: at, n: an });
+      if (!v2.art) return "";
+    }
+    for (const c of ["o", "m", "b", "a"]) {
+      if (!(c in v2)) continue;
+      const n = v2[c] == null || v2[c] === "" ? null : rjEnt(v2[c]);
+      if (n == null) {
+        v2[c] = "—";
+        continue;
+      }
+      try {
+        v2[c] = new Intl.NumberFormat(locale || "fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: n % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(n / 100);
+      } catch (_) {
+        v2[c] = (n / 100).toFixed(n % 100 ? 2 : 0).replace(".", ",") + " €";
+      }
+    }
+    for (const c of ["pc", "j"]) if (c in v2 && (v2[c] == null || v2[c] === "" || rjEnt(v2[c]) == null)) v2[c] = "—";
+    if ("w" in v2) v2.w = v2.w ? tx("w." + v2.w) || "—" : "—";
     let t = tx(p.cle, v2);
     if (!t) return "";
+    if (mg) {
+      const mm = tx("mg." + mg);
+      if (mm) t += " " + mm;
+    }
     if (r) {
       const rr = tx("r." + (r === "?" ? "passu" : String(r).replace(/-/g, "_")));
       t += " · " + (rr || tx("r.passu"));
@@ -53092,7 +53208,35 @@ ${desc}`);
     "l.favoris": "Favoris",
     "l.lectures": "Lectures",
     "e_cmd_forme": "Commandes : Vinted a changé ses commandes",
-    "e_cmd_lues": "Relu sur Vinted · {l} : {q}"
+    "e_cmd_lues": "Relu sur Vinted · {l} : {q}",
+    "a_offre_acceptee_plancher": "J’ai accepté une offre de {o} pour {art}, parce que ton prix plancher est {m}.",
+    "a_offre_acceptee_paliers": "J’ai accepté une offre de {o} pour {art}, parce qu’elle atteint ton plancher de négociation ({m}).",
+    "a_offre_refusee_seuil": "J’ai refusé une offre de {o} pour {art} : sous ton seuil de {m}.",
+    "a_baisse_faite_regle": "J’ai baissé {art} de {b} à {a}, parce que ta règle baisse de {pc} % après {j} jours sans vente.",
+    "a_masquer_faite_ailleurs": "J’ai masqué {art} sur Vinted, parce qu’il s’est vendu sur {w}.",
+    "a_masquer_faite_ailleurs_annulee": "J’ai remis {art} en vue sur Vinted, parce que la vente sur {w} est annulée.",
+    "a_republier_faite_atelier": "J’ai republié {art}, parce que tu l’as mis dans Republier.",
+    "a_republier_faite_stock": "J’ai remis {art} en ligne, parce qu’il t’en reste en stock.",
+    "a_republier_faite_cycle": "J’ai republié {art}, parce que ton cycle de vie le prévoit.",
+    "a_favori_faite_favori_lance": "J’ai écrit à une personne qui a mis {art} en favori, parce que tu as lancé les messages aux favoris.",
+    "a_favori_faite_favori_auto": "J’ai écrit à une personne qui a mis {art} en favori, parce que ton envoi automatique aux favoris est allumé.",
+    "a_lot_faite_favori_lance": "J’ai proposé un lot à une personne qui a mis des articles en favori, parce que tu l’as lancé.",
+    "a_lot_faite_favori_auto": "J’ai proposé un lot à une personne qui a mis des articles en favori, parce que ton envoi automatique est allumé.",
+    "art.tn": "{t} (N° {n})",
+    "art.t": "{t}",
+    "art.n": "N° {n}",
+    "art.0": "cet article",
+    "w.vinted": "Vinted",
+    "w.leboncoin": "Leboncoin",
+    "w.vestiaire": "Vestiaire Collective",
+    "w.ebay": "eBay",
+    "w.kops": "Kops",
+    "w.vtools": "V-Tools",
+    "mg.envoye": "Message envoyé : conversation pas commencée.",
+    "mg.engagee": "Message pas envoyé : vous aviez déjà discuté.",
+    "mg.passu": "Message pas envoyé : je ne sais pas si vous aviez discuté.",
+    "mg.pas_parti": "Ton message n’est pas parti.",
+    "mg.tonmsg": "Ton message est parti."
   };
 
   // src/i18n/langues/en/robotJournal.js
@@ -53273,7 +53417,35 @@ ${desc}`);
     "l.favoris": "Favourites",
     "l.lectures": "Reads",
     "e_cmd_forme": "Orders: Vinted changed its orders",
-    "e_cmd_lues": "Read again on Vinted · {l}: {q}"
+    "e_cmd_lues": "Read again on Vinted · {l}: {q}",
+    "a_offre_acceptee_plancher": "I accepted a {o} offer for {art}, because your floor price is {m}.",
+    "a_offre_acceptee_paliers": "I accepted a {o} offer for {art}, because it reaches your negotiation floor ({m}).",
+    "a_offre_refusee_seuil": "I declined a {o} offer for {art}: below your threshold of {m}.",
+    "a_baisse_faite_regle": "I lowered {art} from {b} to {a}, because your rule cuts {pc}% after {j} days without a sale.",
+    "a_masquer_faite_ailleurs": "I hid {art} on Vinted, because it sold on {w}.",
+    "a_masquer_faite_ailleurs_annulee": "I made {art} visible again on Vinted, because the sale on {w} was cancelled.",
+    "a_republier_faite_atelier": "I relisted {art}, because you put it in Relist.",
+    "a_republier_faite_stock": "I put {art} back online, because you still have some in stock.",
+    "a_republier_faite_cycle": "I relisted {art}, because your life cycle plans it.",
+    "a_favori_faite_favori_lance": "I wrote to someone who favourited {art}, because you started the favourites messages.",
+    "a_favori_faite_favori_auto": "I wrote to someone who favourited {art}, because your automatic favourites messages are on.",
+    "a_lot_faite_favori_lance": "I offered a bundle to someone who favourited several items, because you started it.",
+    "a_lot_faite_favori_auto": "I offered a bundle to someone who favourited several items, because your automatic messages are on.",
+    "art.tn": "{t} (No. {n})",
+    "art.t": "{t}",
+    "art.n": "No. {n}",
+    "art.0": "this item",
+    "w.vinted": "Vinted",
+    "w.leboncoin": "Leboncoin",
+    "w.vestiaire": "Vestiaire Collective",
+    "w.ebay": "eBay",
+    "w.kops": "Kops",
+    "w.vtools": "V-Tools",
+    "mg.envoye": "Message sent: the conversation had not started.",
+    "mg.engagee": "Message not sent: you had already talked.",
+    "mg.passu": "Message not sent: I can’t tell whether you had talked.",
+    "mg.pas_parti": "Your message did not go out.",
+    "mg.tonmsg": "Your message went out."
   };
 
   // src/i18n/langues/es/robotJournal.js
@@ -53454,7 +53626,35 @@ ${desc}`);
     "l.favoris": "Favoritos",
     "l.lectures": "Lecturas",
     "e_cmd_forme": "Pedidos: Vinted cambió sus pedidos",
-    "e_cmd_lues": "Releído en Vinted · {l}: {q}"
+    "e_cmd_lues": "Releído en Vinted · {l}: {q}",
+    "a_offre_acceptee_plancher": "He aceptado una oferta de {o} por {art}, porque tu precio mínimo es {m}.",
+    "a_offre_acceptee_paliers": "He aceptado una oferta de {o} por {art}, porque alcanza tu mínimo de negociación ({m}).",
+    "a_offre_refusee_seuil": "He rechazado una oferta de {o} por {art}: por debajo de tu umbral de {m}.",
+    "a_baisse_faite_regle": "He bajado {art} de {b} a {a}, porque tu regla baja un {pc} % tras {j} días sin venta.",
+    "a_masquer_faite_ailleurs": "He ocultado {art} en Vinted, porque se ha vendido en {w}.",
+    "a_masquer_faite_ailleurs_annulee": "He vuelto a mostrar {art} en Vinted, porque la venta en {w} se ha cancelado.",
+    "a_republier_faite_atelier": "He republicado {art}, porque lo pusiste en Republicar.",
+    "a_republier_faite_stock": "He vuelto a publicar {art}, porque aún te quedan en stock.",
+    "a_republier_faite_cycle": "He republicado {art}, porque tu ciclo de vida lo prevé.",
+    "a_favori_faite_favori_lance": "He escrito a una persona que marcó {art} como favorito, porque lanzaste los mensajes a favoritos.",
+    "a_favori_faite_favori_auto": "He escrito a una persona que marcó {art} como favorito, porque tu envío automático a favoritos está activado.",
+    "a_lot_faite_favori_lance": "He propuesto un lote a una persona que marcó varios artículos como favoritos, porque lo lanzaste.",
+    "a_lot_faite_favori_auto": "He propuesto un lote a una persona que marcó varios artículos como favoritos, porque tu envío automático está activado.",
+    "art.tn": "{t} (n.º {n})",
+    "art.t": "{t}",
+    "art.n": "n.º {n}",
+    "art.0": "este artículo",
+    "w.vinted": "Vinted",
+    "w.leboncoin": "Leboncoin",
+    "w.vestiaire": "Vestiaire Collective",
+    "w.ebay": "eBay",
+    "w.kops": "Kops",
+    "w.vtools": "V-Tools",
+    "mg.envoye": "Mensaje enviado: la conversación no había empezado.",
+    "mg.engagee": "Mensaje no enviado: ya habíais hablado.",
+    "mg.passu": "Mensaje no enviado: no sé si ya habíais hablado.",
+    "mg.pas_parti": "Tu mensaje no ha salido.",
+    "mg.tonmsg": "Tu mensaje ha salido."
   };
 
   // src/i18n/langues/it/robotJournal.js
@@ -53635,7 +53835,35 @@ ${desc}`);
     "l.favoris": "Preferiti",
     "l.lectures": "Letture",
     "e_cmd_forme": "Ordini: Vinted ha cambiato i suoi ordini",
-    "e_cmd_lues": "Riletto su Vinted · {l}: {q}"
+    "e_cmd_lues": "Riletto su Vinted · {l}: {q}",
+    "a_offre_acceptee_plancher": "Ho accettato un’offerta di {o} per {art}, perché il tuo prezzo minimo è {m}.",
+    "a_offre_acceptee_paliers": "Ho accettato un’offerta di {o} per {art}, perché raggiunge il tuo minimo di trattativa ({m}).",
+    "a_offre_refusee_seuil": "Ho rifiutato un’offerta di {o} per {art}: sotto la tua soglia di {m}.",
+    "a_baisse_faite_regle": "Ho abbassato {art} da {b} a {a}, perché la tua regola abbassa del {pc}% dopo {j} giorni senza vendita.",
+    "a_masquer_faite_ailleurs": "Ho nascosto {art} su Vinted, perché è stato venduto su {w}.",
+    "a_masquer_faite_ailleurs_annulee": "Ho reso di nuovo visibile {art} su Vinted, perché la vendita su {w} è stata annullata.",
+    "a_republier_faite_atelier": "Ho ripubblicato {art}, perché l’hai messo in Ripubblica.",
+    "a_republier_faite_stock": "Ho rimesso online {art}, perché te ne restano in magazzino.",
+    "a_republier_faite_cycle": "Ho ripubblicato {art}, perché il tuo ciclo di vita lo prevede.",
+    "a_favori_faite_favori_lance": "Ho scritto a una persona che ha messo {art} tra i preferiti, perché hai avviato i messaggi ai preferiti.",
+    "a_favori_faite_favori_auto": "Ho scritto a una persona che ha messo {art} tra i preferiti, perché il tuo invio automatico ai preferiti è attivo.",
+    "a_lot_faite_favori_lance": "Ho proposto un lotto a una persona che ha messo più articoli tra i preferiti, perché l’hai avviato.",
+    "a_lot_faite_favori_auto": "Ho proposto un lotto a una persona che ha messo più articoli tra i preferiti, perché il tuo invio automatico è attivo.",
+    "art.tn": "{t} (n. {n})",
+    "art.t": "{t}",
+    "art.n": "n. {n}",
+    "art.0": "questo articolo",
+    "w.vinted": "Vinted",
+    "w.leboncoin": "Leboncoin",
+    "w.vestiaire": "Vestiaire Collective",
+    "w.ebay": "eBay",
+    "w.kops": "Kops",
+    "w.vtools": "V-Tools",
+    "mg.envoye": "Messaggio inviato: la conversazione non era iniziata.",
+    "mg.engagee": "Messaggio non inviato: avevate già parlato.",
+    "mg.passu": "Messaggio non inviato: non so se avevate già parlato.",
+    "mg.pas_parti": "Il tuo messaggio non è partito.",
+    "mg.tonmsg": "Il tuo messaggio è partito."
   };
 
   // src/i18n/langues/de/robotJournal.js
@@ -53816,7 +54044,35 @@ ${desc}`);
     "l.favoris": "Favoriten",
     "l.lectures": "Lesevorgänge",
     "e_cmd_forme": "Bestellungen: Vinted hat sie geändert",
-    "e_cmd_lues": "Erneut auf Vinted gelesen · {l}: {q}"
+    "e_cmd_lues": "Erneut auf Vinted gelesen · {l}: {q}",
+    "a_offre_acceptee_plancher": "Ich habe ein Angebot von {o} für {art} angenommen, weil dein Mindestpreis {m} ist.",
+    "a_offre_acceptee_paliers": "Ich habe ein Angebot von {o} für {art} angenommen, weil es deine Verhandlungsgrenze ({m}) erreicht.",
+    "a_offre_refusee_seuil": "Ich habe ein Angebot von {o} für {art} abgelehnt: unter deiner Schwelle von {m}.",
+    "a_baisse_faite_regle": "Ich habe {art} von {b} auf {a} gesenkt, weil deine Regel nach {j} Tagen ohne Verkauf um {pc} % senkt.",
+    "a_masquer_faite_ailleurs": "Ich habe {art} auf Vinted verborgen, weil es auf {w} verkauft wurde.",
+    "a_masquer_faite_ailleurs_annulee": "Ich habe {art} auf Vinted wieder sichtbar gemacht, weil der Verkauf auf {w} storniert wurde.",
+    "a_republier_faite_atelier": "Ich habe {art} neu eingestellt, weil du es in „Neu einstellen“ gelegt hast.",
+    "a_republier_faite_stock": "Ich habe {art} wieder online gestellt, weil du noch welche auf Lager hast.",
+    "a_republier_faite_cycle": "Ich habe {art} neu eingestellt, weil dein Lebenszyklus es vorsieht.",
+    "a_favori_faite_favori_lance": "Ich habe einer Person geschrieben, die {art} favorisiert hat, weil du die Nachrichten an Favoriten gestartet hast.",
+    "a_favori_faite_favori_auto": "Ich habe einer Person geschrieben, die {art} favorisiert hat, weil dein automatischer Versand an Favoriten an ist.",
+    "a_lot_faite_favori_lance": "Ich habe einer Person, die mehrere Artikel favorisiert hat, ein Paket angeboten, weil du es gestartet hast.",
+    "a_lot_faite_favori_auto": "Ich habe einer Person, die mehrere Artikel favorisiert hat, ein Paket angeboten, weil dein automatischer Versand an ist.",
+    "art.tn": "{t} (Nr. {n})",
+    "art.t": "{t}",
+    "art.n": "Nr. {n}",
+    "art.0": "diesen Artikel",
+    "w.vinted": "Vinted",
+    "w.leboncoin": "Leboncoin",
+    "w.vestiaire": "Vestiaire Collective",
+    "w.ebay": "eBay",
+    "w.kops": "Kops",
+    "w.vtools": "V-Tools",
+    "mg.envoye": "Nachricht gesendet: Das Gespräch hatte noch nicht begonnen.",
+    "mg.engagee": "Nachricht nicht gesendet: Ihr hattet schon geschrieben.",
+    "mg.passu": "Nachricht nicht gesendet: Ich weiß nicht, ob ihr schon geschrieben hattet.",
+    "mg.pas_parti": "Deine Nachricht ist nicht rausgegangen.",
+    "mg.tonmsg": "Deine Nachricht ist rausgegangen."
   };
 
   // src/reconnu/ancienne.js
@@ -63049,7 +63305,7 @@ async function stockAutoGeste(uid, a, R) {
   const n = Number(R.stockAuto.stock[num]);
   if (!(n >= 2)) return { ok: false, code: 'pas-de-stock' };
   const pl = plancherBaisse(fiche, m.vinted_buyprice_by_num);
-  const r = await executerCommande({ cmd: 'recreerVinted', uid: String(uid), id: a.item, confirme: true, dupliquer: true, methode: 'directe', total: 1, modifAuto: true, num: String(fiche.numero), ...(pl ? { plancher: pl.c / 100 } : {}) }).catch(() => null);
+  const r = await executerCommande({ cmd: 'recreerVinted', uid: String(uid), id: a.item, confirme: true, dupliquer: true, methode: 'directe', total: 1, modifAuto: true, pq: { pq: 'stock' }, num: String(fiche.numero), ...(pl ? { plancher: pl.c / 100 } : {}) }).catch(() => null);
   if (!r || !r.accepte || !['fait', 'double', 'attente'].includes(r.etape)) return r && (r.code === 'vinted-pause' || r.code === 'onglet-vinted' || r.code === 'plafond') ? { pasParti: true, code: r.code } : { ok: false, code: (r && (r.code || r.etape)) || 'sans-reponse' };
   // La quantité − 1, dans SA ligne de réglages (comparer-et-échanger) ; 1 restant = la paire remise en ligne.
   await modifierLigneCas(REGLAGES_AUTO_ID, (d) => {
@@ -63226,7 +63482,7 @@ async function cycleVieTickUn() {
     await noterFait('cmd_prix_' + t.toString(36) + alea);
     return { lu: true, action: 'baisse', id: String(x.it.id), prix: x.r.vouluC / 100 };
   }
-  const r = await executerCommande({ cmd: 'recreerVinted', uid, id: String(x.it.id), confirme: true, total: 1, modifAuto: true, ...(x.fiche && x.fiche.numero ? { num: String(x.fiche.numero) } : {}), ...(x.pl ? { plancher: x.pl.c / 100 } : {}) }).catch(() => null);
+  const r = await executerCommande({ cmd: 'recreerVinted', uid, id: String(x.it.id), confirme: true, total: 1, modifAuto: true, pq: { pq: 'cycle' }, ...(x.fiche && x.fiche.numero ? { num: String(x.fiche.numero) } : {}), ...(x.pl ? { plancher: x.pl.c / 100 } : {}) }).catch(() => null);
   if (r && r.accepte && ['fait', 'double', 'attente'].includes(r.etape)) { await noterFait(); return { lu: true, action: 'republier', id: String(x.it.id) }; }
   return { lu: true, action: 'republier', pasParti: true, code: (r && (r.code || r.etape)) || 'sans-reponse' };
 }
