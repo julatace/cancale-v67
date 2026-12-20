@@ -52,9 +52,9 @@ function base(cas) {
   const now = Date.now();
   const age = cas === 'logo-on' ? 30000 : 2 * 3600000;
   const vus = {}; for (const c of J.COMPTES) vus[c.uid] = now - 5 * 60000;
-  b.rows.push({ id: 'ext_appareil_' + A1, data: { appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' }, ver: '5.676.0', code: '5.676.0', atMs: now - age, flux: {}, vus: { vinted: vus } } });
+  b.rows.push({ id: 'ext_appareil_' + A1, data: { appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' }, ver: EXT_ATTENDUE, code: EXT_ATTENDUE, atMs: now - age, flux: {}, vus: { vinted: vus } } });
   b.rows.push({ id: 'ext_appareil_' + A2, data: { appareil: { paquet: 'chromium', nav: 'edge', systeme: 'windows' }, ver: '5.640.0', code: '5.640.0', atMs: now - age - 60000, flux: {}, vus: { vinted: { [J.COMPTES[2].uid]: now - 5 * 60000 } } } });
-  b.rows.push({ id: 'presence_' + A1, data: { atMs: now - age, ver: '5.676.0', appareil: { nav: 'chrome', systeme: 'mac' }, comptes: [{ site: 'vinted', id: J.COMPTES[0].uid, nom: J.COMPTES[0].login }, { site: 'leboncoin', id: '11223344', nom: 'Boutique' }] } });
+  b.rows.push({ id: 'presence_' + A1, data: { atMs: now - age, ver: EXT_ATTENDUE, appareil: { nav: 'chrome', systeme: 'mac' }, comptes: [{ site: 'vinted', id: J.COMPTES[0].uid, nom: J.COMPTES[0].login }, { site: 'leboncoin', id: '11223344', nom: 'Boutique' }] } });
   b.rows.push({ id: 'presence_' + A2, data: { atMs: now - age - 60000, ver: '5.640.0', appareil: { nav: 'edge', systeme: 'windows' }, comptes: [{ site: 'vinted', id: J.COMPTES[2].uid, nom: J.COMPTES[2].login }] } });
   if (cas === 'logo-passu') b.refuser = /id=like\.presence_/;
   return b;
@@ -172,6 +172,7 @@ function jugerMarques(ou, res) {
   for (const vue of VUES) {
     for (const cas of CAS) {
       if (vue.W < 600 && /^logo-/.test(cas)) continue;   // la barre latérale est celle de l'ordinateur
+      if (vue.W >= 600 && cas === 'avatar') continue;   // la pastille d'état du haut est celle du téléphone (l'ordinateur a « État des actions » dans la barre latérale)
       const ou = `${cas} · ${vue.nom}`;
       console.log(`\n── ${ou}`);
       let o = null;
@@ -225,7 +226,9 @@ function jugerMarques(ou, res) {
           await pg.route(/harvest_\*_profile|harvest_%2A_profile/, (rt) => rt.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': '0-0/1' },
             body: JSON.stringify([{ id: 'harvest_' + uid + '_profile', th: [{ type: 'thumb100', url: 'https://images1.vinted.net/t/banc-avatar/100x100/avatar.jpeg' }] }]) }));
           await pg.addInitScript(PONT_MINI, { version: EXT_ATTENDUE, uid, login });
-          await pg.reload(); await P.pret(pg); await pg.waitForTimeout(3000);
+          await pg.reload(); await P.pret(pg);
+          await pg.waitForFunction(() => [...document.querySelectorAll('[data-etat-actions]')].some((e) => e.getClientRects().length && e.getAttribute('data-etat-actions') === 'ok'), null, { timeout: 15000 }).catch(() => {});
+          await pg.waitForTimeout(2500);
           const a = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-etat-actions]')].find((e) => e.getClientRects().length); if (!b) return null;
             const av = b.querySelector('.vrm-etat-avatar'); const img = av && av.querySelector('img'); const r = av && av.getBoundingClientRect(); const ri = img && img.getBoundingClientRect();
             return { niveau: b.getAttribute('data-etat-actions'), photo: !!img && img.complete && img.naturalWidth > 0, src: img ? img.getAttribute('src') : '', w: r ? r.width : 0, wi: ri ? ri.width : 0, hi: ri ? ri.height : 0, initiale: !!(av && av.querySelector('.vrm-etat-initiale')) }; });
@@ -240,9 +243,14 @@ function jugerMarques(ou, res) {
           // éclaircie + diode (jamais la capsule blanche).
           const tel = vue.W < 600;
           const toucher = async (sel) => { const l = pg.locator(sel).filter({ visible: true }).first(); if (!(await l.count())) return false; await (tel ? l.tap() : l.click()).catch(() => {}); await pg.waitForTimeout(700); return true; };
+          // Ce qu'on VOIT : le fond du bouton, et celui de son ::before seulement s'il est dessiné (content ≠ none) ; le rayon de la forme peinte.
           const fond = (sel) => pg.evaluate((sel) => { const e = [...document.querySelectorAll(sel)].find((x) => x.getClientRects().length); if (!e) return null;
-            const c = getComputedStyle(e, '::before').backgroundColor; const d = getComputedStyle(e, '::after'); const m = c.match(/[\d.]+/g) || []; const a = m.length > 3 ? Number(m[3]) : 1;
-            const L = (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; return { c, L, a, diode: d.content !== 'none' && d.content !== 'normal' && parseFloat(d.width) > 0, rayon: parseFloat(getComputedStyle(e, '::before').borderTopLeftRadius) }; }, sel);
+            const rgba = (c) => { const m = (c.match(/[\d.]+/g) || []).map(Number); if (/^color\(srgb/.test(c)) return { r: m[0] * 255, g: m[1] * 255, b: m[2] * 255, a: m.length > 3 ? m[3] : 1 }; return { r: m[0], g: m[1], b: m[2], a: m.length > 3 ? m[3] : 1 }; };
+            const cs = getComputedStyle(e), cb = getComputedStyle(e, '::before'), d = getComputedStyle(e, '::after');
+            const couches = [{ c: cs.backgroundColor, r: parseFloat(cs.borderTopLeftRadius) }]; if (cb.content !== 'none' && cb.content !== 'normal') couches.push({ c: cb.backgroundColor, r: parseFloat(cb.borderTopLeftRadius) });
+            const vues = couches.map((k) => ({ ...k, ...rgba(k.c) })).filter((k) => k.a > 0.02);
+            const pire = vues.reduce((m, k) => { const L = (0.2126 * k.r + 0.7152 * k.g + 0.0722 * k.b) / 255 * k.a; return !m || L > m.L ? { L, c: k.c, a: k.a, rayon: k.r } : m; }, null);
+            return { L: pire ? pire.L : 0, c: pire ? pire.c : 'transparent', rayon: pire ? pire.rayon : null, couches: vues.length, diode: d.content !== 'none' && d.content !== 'normal' && parseFloat(d.width) > 0 && parseFloat(d.width) <= 8 }; }, sel);
           if (tel) {
             await toucher('[data-ad-v4-rond-filtres]');
             await pg.waitForSelector('[data-af-feuille]', { timeout: 8000 }).catch(() => {});
@@ -256,12 +264,13 @@ function jugerMarques(ou, res) {
               return { n: l.length, autres: l.filter((x) => x.getAttribute('data-af-compte-site') !== 'vinted').length, marques: l.filter((x) => x.querySelector('[data-marque-site]')).length }; });
             dit(apres.n >= 2 && !apres.autres && !apres.marques, `${ou} F2 : Vinted choisi ⇒ ses comptes seulement, sans marque répétée`, apres);
             const f = await fond('[data-af-feuille] [data-af-site="vinted"]');
-            dit(!!f && f.L < 0.6 && f.diode && f.rayon >= 9 && f.rayon <= 12, `${ou} F3 : choisie = tuile éclaircie + diode, rayon 10–12 (pas de capsule blanche)`, f);
+            dit(!!f && f.couches > 0 && f.L < 0.35 && f.diode && f.rayon >= 9 && f.rayon <= 12, `${ou} F3 : choisie = tuile éclaircie + diode, rayon 10–12 (pas de capsule blanche)`, f);
           } else {
+            await pg.waitForSelector('[data-fsc="annonces"] button[data-fsc-site="vinted"]', { state: 'visible', timeout: 15000 }).catch(() => {});
             await toucher('[data-fsc="annonces"] button[data-fsc-site="vinted"]');
             await pg.screenshot({ path: path.join(SORTIE, `${cas}-${vue.nom}-1.png`) });
             const f = await fond('[data-fsc="annonces"] button[data-fsc-site="vinted"]');
-            dit(!!f && f.L < 0.6 && f.diode && f.rayon >= 9 && f.rayon <= 12, `${ou} F3 : choisie = tuile éclaircie + diode, rayon 10–12 (pas de capsule blanche)`, f);
+            dit(!!f && f.couches > 0 && f.L < 0.35 && f.diode && f.rayon >= 9 && f.rayon <= 12, `${ou} F3 : choisie = tuile éclaircie + diode, rayon 10–12 (pas de capsule blanche)`, f);
             await toucher('[data-fsc="annonces"] [data-fsc-ouvrir="comptes"]');
             await pg.screenshot({ path: path.join(SORTIE, `${cas}-${vue.nom}-2.png`) });
             const c = await pg.evaluate(() => { const fe = [...document.querySelectorAll('[data-fsc-feuille="comptes"]')].find((x) => x.getClientRects().length); if (!fe) return null;

@@ -152,7 +152,7 @@
   .n-fsc[data-fsc-deborde="milieu"] > .n-fsc-defile { -webkit-mask-image: linear-gradient(to right, #000 var(--n-fsc-fondu, calc(100% - 28px)), transparent); mask-image: linear-gradient(to right, #000 var(--n-fsc-fondu, calc(100% - 28px)), transparent); }   /* (14 déc.) le fondu commence après la pilule choisie */
   .n-fsc-b .n-fsc-ic { flex: none; }
   /* eBay : un logo-mot ; à la hauteur des autres, il lui faut sa largeur (sinon « ebay » de 4 px). */
-  .n-fsc .n-logo-site[data-site="ebay"] { width: 40px; height: 18px; -webkit-mask-size: 40px 40px; mask-size: 40px 40px; }   /* le logo-mot occupe le milieu d'un carré 24 × 24 : agrandi à la largeur */
+  /* (20 déc., logo-extension-sites) la largeur forcée d'eBay (40 px) est retirée : MarqueSite donne la même boîte 1,5 × à chaque site. */
   /* Ventes au téléphone : la rangée est collée en haut, le segmenté se colle SOUS elle. */
   [data-vn-fsc] .n-vn-colle { top: calc(var(--n-h-barre) + var(--n-haut-sur) + var(--n-fsc-h, 50px)); }
   /* (5 déc.) La rangée tout en haut de l'écran, collée au défilement (sous la barre de titre). */
@@ -201,7 +201,6 @@ html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour { min-width: 44px !imp
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not([aria-pressed="true"]):not(.is-actif) .n-ad-puce-n { opacity: 1 !important; }
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not([aria-pressed="true"]):not(.is-actif) { background: transparent !important; box-shadow: none !important; color: var(--n-encre-2, var(--n-v3-pilule-texte)) !important; }
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour .n-ad-puce-n { font-size: 13px !important; min-width: 0 !important; }
-html:root:root body .n-fsc-sec .n-logo-site[data-site="ebay"] { width: 34px !important; -webkit-mask-size: 34px 34px !important; mask-size: 34px 34px !important; }
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not([aria-pressed="true"]):not(.is-actif)::before { border-color: transparent !important; }
 html:root:root body .n-fsc-sec .n-ad-puce-n.n-fsc-n-site, html:root:root body .n-fsc-sec .n-ad-puce-n.n-fsc-n-toutes { min-width: 0 !important; }
 html:root:root body .n-fsc-sec .n-fsc-defile .n-logo-site { opacity: .9; }
@@ -226,11 +225,12 @@ html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true
 html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu > .n-ad-puce-pilule { box-shadow: none !important; border-color: transparent !important; outline: 0 !important; }
 /* (20 déc., logo-extension-sites — coordinateur : « tuile un peu plus claire + diode, rayon 10–12, plus de capsule blanche ») La rangée
    Plateformes · Comptes : tuiles de rayon 10 ; la choisie s'éclaircit d'un cran (jamais pleine de blanc), une diode à gauche, texte à l'encre. */
-html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour, html:root:root body .n-fsc-sec > .n-fsc-b { border-radius: 10px !important; }
-html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour::before, html:root:root body .n-fsc-sec > .n-fsc-b::before { border-radius: 10px !important; }
-html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif) { background: transparent !important; box-shadow: none !important; color: var(--n-v3-encre) !important; padding-inline-start: 18px !important; }
-html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif)::before { background: color-mix(in srgb, var(--n-v3-encre) 14%, transparent) !important; border-color: color-mix(in srgb, var(--n-v3-encre) 18%, transparent) !important; }
-html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif)::after { content: '' !important; position: absolute !important; left: 8px !important; top: 50% !important; width: 6px !important; height: 6px !important; margin-top: -3px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important; }
-html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif) .n-ad-puce-n { opacity: .75 !important; }
+   Sélecteurs à 7 :root : ordi-sobre.css (6 :root) peignait la choisie en blanc, en capsule de 999 px ; la tuile est le bouton lui-même.
+html:root:root:root:root:root:root:root body .n-fsc-sec .n-fsc-defile > .n-contour, html:root:root:root:root:root:root:root body .n-fsc-sec > .n-fsc-b { border-radius: 10px !important; }
+html:root:root:root:root:root:root:root body .n-fsc-sec .n-fsc-defile > .n-contour::before, html:root:root:root:root:root:root:root body .n-fsc-sec > .n-fsc-b::before { border-radius: 10px !important; }
+html:root:root:root:root:root:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif) { background: color-mix(in srgb, var(--n-v3-encre) 14%, transparent) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-v3-encre) 18%, transparent) !important; color: var(--n-v3-encre) !important; padding-inline-start: 20px !important; }
+html:root:root:root:root:root:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif)::before { background: transparent !important; border-color: transparent !important; }
+html:root:root:root:root:root:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif)::after { content: '' !important; position: absolute !important; left: 9px !important; top: 50% !important; right: auto !important; bottom: auto !important; width: 6px !important; height: 6px !important; margin-top: -3px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important; }
+html:root:root:root:root:root:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif) .n-ad-puce-n { opacity: .75 !important; color: inherit !important; }
 html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu > .n-ad-puce-pilule::before, html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu::before { border-color: transparent !important; box-shadow: none !important; }
 }
