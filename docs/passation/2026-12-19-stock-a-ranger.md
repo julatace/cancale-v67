@@ -44,5 +44,20 @@ l'ordinateur (`StockV2`) lisent `s.aRanger` / `s.aRangerInfo`, rien d'autre.
 - Audits mis à jour à la nouvelle décision : `audit-stock-etiquetage` (A1 : la règle `regleARanger`, mutation « remise » refusée),
   `audit-stock-juste` (D8 lit aussi src/stockARanger.js).
 
+## Les quatre sites (19 déc., sa question : « ça marche aussi pour Leboncoin, eBay, Vestiaire ? »)
+Oui : la règle lit `annoncesActuelles` (Vinted, Leboncoin, eBay, Vestiaire, même `<enligne-regle>`). Ajouté :
+- chaque ligne « À ranger » porte la marque de SES sites (`SitesARanger`, `LogoSite` monochrome, `data-ar-sites`) ; une fiche
+  à poster n'en a aucune ;
+- ce qui n'est pas dans la liste est dit en UNE ligne : « À part : 1 sans N° · 2 masquées » (`ARangerApart`, les mêmes nombres
+  que « ⋯ ») ;
+- un nombre partiel s'écrit « 5+ » (comme « Articles 8+ » ; « au moins 5 » était coupé à 390 px).
+Banc `stock-a-ranger` R6–R8 (base inventée à part) : Leboncoin seul (N°80, référence VRM-80), eBay seul (N°81, SKU VRM-81 porté
+par sa fiche), Vestiaire seul (N°82, référence) ⇒ chacun à ranger avec sa marque ; N°42 sur Vinted ET Leboncoin ⇒ UNE ligne,
+deux marques ; N°83 vendue sur eBay (preuve publiée `vrm_stock_vendus`) ⇒ absente ; une annonce Leboncoin à référence « carton
+bleu » ⇒ « 1 sans N° », jamais rapprochée par le titre ; lecture Leboncoin refusée (500) ⇒ « 4+ », jamais 0 ni « — ».
+Mutation (retirer `lbc: lecture.lbc` de l'appel à `annoncesActuelles`) ⇒ 13 rouges. ⚠️ Une annonce Leboncoin SANS aucune
+référence ni lien n'est pas « à lui » (`lireLbcEnVente`) : elle n'est ni comptée ni dite — règle d'avant, inchangée.
+⚠️ `stock-plateformes` a 4 rouges IDENTIQUES sur `origin/main` et sur la branche (N°61 Leboncoin) : antérieur, pas touché.
+
 ## Geste de Julien
 Aucun.
