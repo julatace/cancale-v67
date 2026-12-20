@@ -3718,6 +3718,14 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/favoris-app-17dec)
 
+- **12 déc. · Ventes sans trou sous « Imprimer » (ventes-ligne-etat-12dec)** : la ligne d'état (`LigneEtatVentes`) se referme à 0 quand elle n'a rien à dire ; banc `ventes-ligne-etat`. `historique-interface-stock.md`. Geste : aucun.
+- **12 déc. · Aperçu des bordereaux flou = mode stream (apercu-net-12dec)** : l'interrupteur Stream de nouveau caché du Menu tant qu'il n'est pas choisi (montré à tous depuis le 9 déc.) ; pastille « Stream » au téléphone (un toucher l'éteint) ; l'aperçu flouté le dit, « Montrer » le rend net ici ; banc `apercu-net`. `2026-12-12-apercu-net.md`. Geste : aucun.
+
+### Ligne(s) de §9 déplacée(s) le 12 déc. (studio-qualite-12dec, CLAUDE.md à 60 Ko), telle(s) quelle(s)
+- **12 déc. · Aperçu des bordereaux flou = mode stream (apercu-net-12dec)** : l'interrupteur Stream de nouveau caché du Menu tant qu'il n'est pas choisi (montré à tous depuis le 9 déc.) ; pastille « Stream » au téléphone (un toucher l'éteint) ; l'aperçu flouté le dit, « Montrer » le rend net ici ; banc `apercu-net`. `2026-12-12-apercu-net.md`. Geste : aucun.
+
+(Déplacées de CLAUDE.md §9 le 16 déc., tri des PR ouvertes : CLAUDE.md sous 60 Ko)
+- **12 déc. · Studio : vraie qualité, sans chaussure (studio-qualite-12dec)** : appareil photo sur SON modèle (Annuler · flash · Terminé, viseur de bord à bord = la photo, bande des prises), sans micro ni enregistreur ; « Pas encore en ligne » sous le studio (retiré le 16 déc. : « Mes articles » reste la seule liste) ; banc `studio-qualite`. `2026-12-12-studio-qualite.md`. Geste : aucun.
 - **12 déc. · Aperçu des bordereaux flou = mode stream (apercu-net-12dec)** : l'interrupteur Stream de nouveau caché du Menu tant qu'il n'est pas choisi (montré à tous depuis le 9 déc.) ; pastille « Stream » au téléphone (un toucher l'éteint) ; l'aperçu flouté le dit, « Montrer » le rend net ici ; banc `apercu-net`. `2026-12-12-apercu-net.md`. Geste : aucun.
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-galerie-16dec, fusion de main)
@@ -3811,6 +3819,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Lignes de CLAUDE.md §9 déplacées le 17 déc. (dorment-retours-partage, CLAUDE.md > 60 Ko)
 
 
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/studio-qualite-12dec)
+
+- **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/iphone-12dec)
 
 - **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
@@ -4045,3 +4056,12 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **18 déc. · Train du 18 déc. (`claude/train-18dec`, ext. 5.703.0)** : 43 lots fusionnés en une fois (#2181 à #2260, dont #2229–#2231 par #2238) ; #2214 (en-tête de Ventes et Annonces, en conflit avec main) et #2253 (chat d'aide : la route d'un vendeur lit la ligne `aide_chat_suivi` du propriétaire, rouge à `audit-cloisonnement`) laissés de côté ; l'onglet d'un site garde les cases carrées de main (#2224 n'y applique que « Plus », ⊞ et Aujourd'hui) ; une ligne par lot : `historique-divers.md`, « Lignes de CLAUDE.md §9 déplacées le 18 déc. (train) » · geste : installer 5.703.0.
 - **18 déc. · Décisions de lancement (« applique tout »)** : CA déclaré/URSSAF au PRIX DE VENTE sur eBay et Vestiaire, frais en charges (`caLigne`, `caBrutVc` ; remplace « versé » du 3 oct. pour eux) ; langue FIGÉE en français (`CHOIX_LANGUE_OUVERT`) ; vendu ailleurs ⇒ jamais compté deux fois ; un compte neuf voit UNE carte d'accueil. `2026-12-18-lancement-decisions.md`. Geste : aucun.
 - **18 déc. · eBay en direct allumé par défaut, sa demande** : à la connexion et par la veille de l'heure (une fois par compte, SON jeton) ; SON « éteint » jamais rallumé ; raté ⇒ réessayé l'heure d'après ; filet 15 min/heure gardé. `historique-ebay.md` (fin), `audit-ebay-direct-defaut`. Geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 19 déc. (VRM Apprentie, taille < 60 Ko)
+- **18 déc. · Republier : le choix au lancement (ext. 5.705 `repubchoix`)** : « Automatique » = UN toucher parmi trois — tout de suite (en ligne après 45–75 s au hasard), brouillon puis en ligne (SON délai), laisser en brouillon (ancienne supprimée, rien en ligne) ; chacun par SA confirmation, l'ordre jamais inversé, dernier choix retenu ; l'ancien « en ligne → brouillon, tu valides » n'est plus proposé · `2026-12-18-republier-choix.md` · geste : installer 5.705.
+
+### Ligne(s) de CLAUDE.md §9 déplacée(s) telles quelles le 20 déc. (offres 20/25, taille < 60 Ko)
+- **18 déc. · Communauté : palmarès par critère (ventes, vendu, paniers, achats, dépensé) × jour/semaine/mois/année, montants SEULEMENT après « Partager mes montants » (défaut non) ; groupe créé animé ; une notification par demande Discord, sans pseudo** (brouillon 068, PAS appliqué, indépendant de 066/067). `2026-12-18-communaute-suite.md`. Geste : coller 068.
+- **18 déc. · Statuts d'Annonces, Ventes, Achats : UN composant (`src/natif/StatutsChoix.jsx`), une ligne de puces avec leurs nombres (B) au téléphone** ; A (segmenté + ⋯) et C (titre-menu) essayables par `vrm_statuts_forme`. `2026-12-18-statuts-maquettes.md`. Geste : aucun.
+- **18 déc. · Connexion en direction A « Encre »** : une colonne, UN plein à l'encre, Google en contour (`connexion-encre.css`) · `2026-12-18-inscription-connexion.md` §5
+- **18 déc. · Identité des sites A « Enseigne » : Annonces et Achats en photos** (3 dernières lues, « — » + « Touche pour relire » si pas su) · `2026-12-18-identite-sites.md`

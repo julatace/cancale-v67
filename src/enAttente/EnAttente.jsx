@@ -37,11 +37,8 @@ import { parcoursArticle } from './parcours.js';
 import { Frise, Pastilles, Apercu } from './Parcours.jsx';
 // (1er déc., rafale-plus) l'appareil photo de VRM en rafale et la grille des photos (ordre, couverture, état de chaque photo).
 import { Appareil, GrillePhotos, Preparation, cameraPossible } from './Rafale.jsx';
-// (9 déc., photos-guidees) L'appareil d'un NOUVEL article est guidé : les vues de ce qu'il vend (src/photosGuidees.js), une à la
-// fois ; les photos reviennent dans l'ordre des vues (la 1re = la couverture), puis le même chemin qu'avant (`ajouter`).
-import { vuesPour } from '../photosGuidees.js';
-import { CLE_JE_VENDS, lireReglageJeVends, vendReel } from '../profilVendeur.js';
-const vuesDuVendeur = () => { let r = null; try { r = JSON.parse(localStorage.getItem(CLE_JE_VENDS) || 'null'); } catch (_) { r = null; } return vuesPour({ vend: vendReel(), categories: lireReglageJeVends(r).categories }); };
+// (9 déc., photos-guidees ; RETIRÉ le 12 déc., studio-qualite) l'appareil n'impose plus de vues (face, semelle, étiquette…) :
+// VRM vend N'IMPORTE QUEL article (racine §2.11) ; les photos reviennent dans l'ordre de prise, la 1re = la couverture.
 import { mouvementReduit } from '../natif/outils.js';
 import { lireVignettesStudio } from './vignettes.js';
 import { lazySur } from '../chargementSur.js';   // (30 nov.) un morceau qui rate : relancé, jamais l'app entière (audit-ouverture)
@@ -62,24 +59,8 @@ export function annonceLbcDuLien(texte) {
   return ids.size === 1 ? [...ids][0] : null;
 }
 
-// Ce que l'app connaît : les fiches, les N° portés par une annonce / une vente / un lien Leboncoin, et comment.
-function lireEtat(load) {
-  const neuves = load(CLE_FICHES, {}) || {};
-  const portes = new Set(), reconnues = {}, portesVinted = new Set();
-  // (29 nov., en-attente-3) L'annonce d'ORIGINE d'une reprise (restée sur le compte bloqué) ne « reconnaît » pas sa fiche.
-  const origines = originesReprise(fichesOuvertes(neuves), (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; });
-  const cle = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
-  for (const [id, e] of Object.entries(load('vinted_annonce_numeros', {}) || {})) if (e && e.numero && origines[id] !== cle(e.numero)) { portes.add(cle(e.numero)); portesVinted.add(cle(e.numero)); if (e.enAttente) reconnues[cle(e.numero)] = { ...e.enAttente, ou: 'annonce' }; }
-  for (const e of Object.values(load('vinted_sale_overrides', {}) || {})) if (e && e.numero) { portes.add(cle(e.numero)); portesVinted.add(cle(e.numero)); if (e.enAttente && !reconnues[cle(e.numero)]) reconnues[cle(e.numero)] = { ...e.enAttente, ou: 'vente' }; }
-  for (const n of Object.values(load('vrm_lbc_liens', {}) || {})) if (n) portes.add(cle(n));
-  for (const f of Object.values(neuves)) if (f && f.lienLbc && f.lienLbc.at && !reconnues[cle(f.numero)]) reconnues[cle(f.numero)] = { par: f.lienLbc.par === 'marque' ? 'marque' : 'lien', at: f.lienLbc.at, ou: 'leboncoin' };
-  // (29 nov., en-attente-2) Vestiaire : le lien du produit collé (`vrm_vc_liens`, la carte de src/lienVestiaire.js).
-  for (const e of Object.values(load('vrm_vc_liens', {}) || {})) if (e && e.numero) portes.add(cle(e.numero));
-  for (const f of Object.values(neuves)) if (f && f.lienVc && f.lienVc.at && !reconnues[cle(f.numero)]) reconnues[cle(f.numero)] = { par: f.lienVc.par === 'marque' ? 'marque' : 'lien', at: f.lienVc.at, ou: 'vestiaire' };
-  // (9 déc., filigrane-v2) eBay : l'annonce reconnue par SA marque (lue par l'extension 5.584) porte le N° de la fiche.
-  for (const f of Object.values(neuves)) if (f && f.ebayMarque && f.ebayMarque.itemId && f.ebayMarque.at && !f.retireeAt) { portes.add(cle(f.numero)); if (!reconnues[cle(f.numero)]) reconnues[cle(f.numero)] = { par: 'marque', at: f.ebayMarque.at, ou: 'ebay' }; }
-  return { neuves, portes, portesVinted, reconnues, cle };
-}
+// (12 déc., studio-qualite) `lireEtat` vit dans src/enAttente/etat.js : le studio (src/atelier/Studio.jsx `PasEnLigne`) lit la MÊME règle.
+import { lireEtatEnAttente as lireEtat } from './etat.js';
 
 // Relier une fiche à SON annonce Leboncoin / Vestiaire (le lien collé, la proposition touchée, ou la MARQUE lue par
 // l'extension — `par`). Les mêmes cartes et les mêmes refus pour les trois chemins. Rend { ok, msg } (msg : clé tr déjà rendue).
@@ -436,7 +417,6 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const [raison, setRaison] = React.useState('');
   const [sortie, setSortie] = React.useState('');
   const [cam, setCam] = React.useState(false);       // (1er déc., rafale-plus) l'appareil photo de VRM, ouvert
-  const guideVues = React.useMemo(() => (cam ? vuesDuVendeur() : null), [cam]);   // (9 déc., photos-guidees) relues à chaque ouverture
   // (1er déc., rafale-plus — Julien : « une animation où ça analyse et ça modifie les photos jusqu'à la fin du processus ») La
   // préparation montrée pas à pas, sur les VRAIS évènements : `phase` photos → traitement → fin ; `etapes` = le dossier (N°
   // réservé), la marque (photo par photo), l'enregistrement (la ligne studio écrite). Aucun minuteur : une étape cochée est FAITE.
@@ -619,8 +599,9 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     let imgs = null; try { const { lireStudioTout } = await import('../studioPhoto.js'); const st = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); imgs = st && Array.isArray(st.photos) ? st.photos.map((p) => p.img).filter(Boolean) : null; } catch (_) { imgs = null; }
     if (imgs == null) { setSortie(tr('ea.photosPasLues')); return ''; }
     if (!imgs.length) { setSortie(tr('ea.aucunePhoto')); return ''; }
-    const { sortirPhotos } = await import('./photos.js'); const x = await sortirPhotos(imgs, 'N' + f.numero);
-    setSortie(x === 'partage' || x === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) : x === 'annule' ? '' : tr('ea.photosPasSorties')); return '';
+    // (12 déc., studio-qualite) marquées pour SA fiche et relues (src/sortieMarquee.js) ; ratée ⇒ rien ne sort, dit.
+    const { sortirPhotosMarquees } = await import('./photos.js'); const r = await sortirPhotosMarquees(M, imgs, f.numero, 'N' + f.numero); const x = r.sortie;
+    setSortie(x === 'sansMarque' ? tr('ea.sortie.sansMarque') : x === 'partage' || x === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) + (r.marquee ? '' : ' · ' + tr('ea.sortie.reglage')) : x === 'annule' ? '' : tr('ea.photosPasSorties')); return '';
   };
   const basculerMarque = (actif) => { setMarquerIci(!!actif); M.save(CLE_MARQUER, { actif: !!actif, at: new Date().toISOString() }); M.emettreClesRelues([CLE_MARQUER]); };
   if (fait) {
@@ -643,7 +624,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   }
   const total = photos.length;
   const nPrets = photos.filter((p) => p.etat === 'pret').length;
-  const appareilPhoto = <Appareil ouvert={cam && ouverte} reste={Infinity} guide={guideVues} onFermer={() => setCam(false)} onTerminer={(l) => { setCam(false); ajouter(l); }}/>;
+  // (12 déc., studio-qualite — Julien : « arrête de supposer des chaussures ») AUCUNE vue imposée : l'appareil prend, c'est tout.
+  const appareilPhoto = <Appareil ouvert={cam && ouverte} reste={Infinity} guide={null} onFermer={() => setCam(false)} onTerminer={(l) => { setCam(false); ajouter(l); }}/>;
   if (phase !== 'photos') {
     const e = etapes || {};
     const mq = e.marque;
@@ -771,7 +753,8 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   const photosStudio = async () => { if (Array.isArray(f.photosOrigine) && f.photosOrigine.length) return f.photosOrigine.slice();   // une reprise : les photos d'origine, telles quelles
     const { lireStudioTout } = await import('../studioPhoto.js'); const s = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); return s && Array.isArray(s.photos) ? s.photos.map((p) => p.img).filter(Boolean) : null; };
   const enregistrer = async () => { const imgs = await photosStudio(); if (imgs == null) return tr('ea.photosPasLues'); if (!imgs.length) return tr('ea.aucunePhoto');
-    const { sortirPhotos } = await import('./photos.js'); const s = await sortirPhotos(imgs, 'N' + f.numero); return s === 'partage' || s === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) : s === 'annule' ? '' : tr('ea.photosPasSorties'); };
+    const { sortirPhotosMarquees } = await import('./photos.js'); const r = await sortirPhotosMarquees(M, imgs, f.numero, 'N' + f.numero); const s = r.sortie;   // (12 déc.) marquées, relues
+    return s === 'sansMarque' ? tr('ea.sortie.sansMarque') : s === 'partage' || s === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) + (r.marquee ? '' : ' · ' + tr('ea.sortie.reglage')) : s === 'annule' ? '' : tr('ea.photosPasSorties'); };
   const poste = () => { modifier({ posteAt: new Date().toISOString() }); setLienOuvert(true); };
   // Le lien Leboncoin : l'identité de l'annonce (`vrm_lbc_liens`, la carte de la liaison).
   // Le lien Leboncoin / Vestiaire : l'identité de l'annonce (`vrm_lbc_liens`, `vrm_vc_liens` — src/lienVestiaire.js).

@@ -176,15 +176,20 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
 
   // ── E. Hors offre (la règle existante) ──
   if (R && PR) {
-    const solo = PR.regleVentes({ plan: 'solo', compteVendeur: '41000001', comptesVendeurs: { leboncoin: 'L1' } });
+    // (19 déc., offres 20/25) Solo = UNE plateforme : `solo` vend sur Leboncoin (tous ses comptes), `soloV` sur Vinted.
+    const solo = PR.regleVentes({ plan: 'solo', plateformeSolo: 'leboncoin' });
+    const soloV = PR.regleVentes({ plan: 'solo', plateformeSolo: 'vinted' });
     const pro = PR.regleVentes({ plan: 'pro' });
     const opts = (regle, role = () => 'vente') => ({ venteHorsPlan: PR.venteHorsPlan, venteAutreHorsPlan: PR.venteAutreHorsPlan, regle, role });
     const B = { site: 'vinted', id: '55' }, A = { site: 'vinted', id: '41000001' };
-    dit(R.horsOffre(B, opts(solo)) === true && R.horsOffre(A, opts(solo)) === false, 'E Solo, vendeur choisi : un autre compte de vente ⇒ « Hors offre » ; le vendeur ⇒ non');
+    dit(R.horsOffre(B, opts(solo)) === true && R.horsOffre(A, opts(solo)) === true && R.horsOffre(A, opts(soloV)) === false && R.horsOffre(B, opts(soloV)) === false, 'E Solo Leboncoin : un compte Vinted qui vend ⇒ « Hors offre » ; Solo Vinted : tous ses comptes Vinted vendent');
     dit(R.horsOffre(B, opts(solo, () => 'achats')) === false, 'E un compte d’achats n’est jamais hors offre (comptes d’achat illimités)');
     dit(R.horsOffre({ site: 'vinted', id: null }, opts(solo)) === false, 'E sans identifiant (« à confirmer ») ⇒ jamais hors offre');
     dit(R.horsOffre(B, opts(pro)) === false && R.horsOffre(B, opts(PR.regleVentes(null))) === false, 'E Pro ou « pas su » ⇒ rien n’est bridé');
-    dit(R.horsOffre({ site: 'leboncoin', id: 'L2' }, opts(solo)) === true && R.horsOffre({ site: 'leboncoin', id: 'L1' }, opts(solo)) === false, 'E Leboncoin : même règle par plateforme');
+    dit(R.horsOffre({ site: 'leboncoin', id: 'L2' }, opts(solo)) === false && R.horsOffre({ site: 'leboncoin', id: 'L1' }, opts(solo)) === false && R.horsOffre({ site: 'leboncoin', id: 'L2' }, opts(soloV)) === true, 'E Leboncoin : la règle est la PLATEFORME (tous les comptes de la plateforme choisie vendent)');
+    // (19 déc., coordinateur) Un compte vu par Kops / V-Tools est un compte VINTED : Solo Vinted ⇒ autorisé ; Solo Leboncoin ⇒ achats gardés.
+    const K = { site: 'vinted', id: '77', via: 'kops', statut: 'attente', achat: true };
+    dit(R.horsOffre(K, opts(soloV)) === false && R.horsOffre(K, opts(solo)) === false, 'E un compte vu par Kops reste un compte d’ACHAT, jamais hors offre');
   }
 
   // ── F. L'écriture : lecture KO ⇒ rien écrit ; à SON nom ; comparer-et-échanger ──

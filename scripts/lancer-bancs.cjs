@@ -66,6 +66,7 @@ const LOT = ['nouveau-vendeur', 'navigation-tache', 'ventes-e2', 'colis-retirer-
   'onglets-choix',   // (13 déc., revue navigation) SA barre : Plus = Menu avec la barre, places sans retour, espaces de site allumés sur leurs rubriques (390 et 1512)
   'stats-achats',   // (13 déc.) Statistiques d'achats : dépensé, par marque/site/compte, « au moins » si prix manquants, annulés et autre devise écartés
   'barre-onglets',   // (17 nov.) les cinq styles de la barre d'onglets : onglet allumé, cibles, coupes, place gardée, contraste, réglage   // (17 nov.) nouveau design : chargement immobile (CLS ≤ 0,02) et l'AIR (marges, rangées, sections)
+  'vendeur-neuf',   // (17 déc.) un compte NEUF, sans aucun compte relié : aucune consigne d'administrateur, chaque écran dit quoi faire, « Relier un compte » le même partout (390 et 1512, le design de l'app)
   'chiffres-une-source'];   // (13 déc., chiffres incohérents n° 15–22) un nom = un montant, une tuile ouvre l'écran de son chiffre, Stock = aExpedier, aucun nombre redit
 const noms = process.argv.slice(2).length ? process.argv.slice(2) : LOT;
 const BASE = Number(process.env.BANCS_PORT_BASE) || 10000;
@@ -92,6 +93,7 @@ const DUREES_CI = {
   'accessibilite-contrat': 300,   // (12 déc., accessibilite) fenêtres au clavier, annonce dans une feuille, gestes au clavier (G/H/I), mouvement réduit (J)
   'coherence-donnees': 200, 'argent': 480, 'chiffres-croises': 280,   // (12 déc., chiffres-alignes) mesurés ici par le lanceur, un à la fois, machine chargée : 195 / 483 / 276 s
   'studio-photo': 150,   // (12 déc., studio-ouverture) le studio : fiche → Photos, deux touchers, cadre, détourage local — mesuré ici par le lanceur, seul : 87 s
+  'studio-qualite': 90,   // (12 déc., studio-qualite) le viseur sur le modèle de Julien, la mire de couleurs, « Pas en ligne » — mesuré ici, seul : 33 s
   'ventes-une-voix': 60,   // (11 déc., urgence ventes) une seule voix sur la fraîcheur d'un compte — mesuré ici, seul : ~40 s
   'prix-mini-en-ligne': 180,   // (8 déc.) 390 et 1512 px, clair et sombre : ~80 s par largeur
   'ecran-pret-une-fois': 80,   // (26 nov.) mesuré ici, seul : 77 s
@@ -107,7 +109,8 @@ const DUREES_CI = {
   'vestiaire-messages-comptes': 90,   // (11 déc., vc-messages-banc) mesuré ici, seul
   'compte-pro-siret': 330,   // (16 déc., lot compte-pro-siret) mesuré ici, seul : ~5 min par largeur (2 thèmes × 5 scénarios)
   'chasse-defauts': 240,   // (18 déc.) estimé : 2 largeurs × 6 ouvertures
-  'traits-union': 150,   // (16 déc.) mesuré ici : ~2 min (2 thèmes × 7 ouvertures)
+  'traits-union': 150,
+  'vendeur-neuf': 240,   // (17 déc.) mesuré ici, seul : ~3 min 30 (13 écrans, base en panne, propriétaire, design de l'app à 390 et 1512)   // (16 déc.) mesuré ici : ~2 min (2 thèmes × 7 ouvertures)
   'vestiaire-fiche-compte': 200,   // (12 déc., lot vestiaire) mesuré ici, seul : ~3 min (2 thèmes × 5 ouvertures)
   'chiffres-une-source': 240,   // (13 déc.) estimé ici, seul : 4 vues × 3 visites
   'sans-feuille-seule': 420, 'cloture-portes': 150, 'messages-etat-frais': 200, 'facture-numero': 60, 'attente-levee': 90, 'espace-demo': 150,   // (4 déc., audit-site-3) mesurés ici, seuls   // (28 nov.) mesuré ici, seul : ~4 min (4 modes × Ventes, Aujourd'hui, Argent, rapport, rechargement)
