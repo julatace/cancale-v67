@@ -351,7 +351,7 @@ function GesteCarte({ v, lu, onFeuille }) {
       onClick={async (e) => { e.stopPropagation(); setEnvoi('encours'); const r = await retirerUne(l, v); if (!r.ok) setEnvoi('echec'); relireRetraits(); }}>{nom}</button>;
   }
   if (l.site !== 'ebay' && l.lien) {
-    return <a className="sb-touche rpg-carte-geste" {...attrs} data-rpg-carte-geste="ouvrir" href={l.lien} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{nom}<span aria-hidden="true"> ↗</span></a>;
+    return <a className="sb-touche rpg-carte-geste" {...attrs} data-rpg-carte-geste="ouvrir" href={l.lien} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{nom}<span className="rpg-carte-geste-fleche" aria-hidden="true"> ↗</span></a>;
   }
   return <button type="button" className="sb-touche rpg-carte-geste" {...attrs} data-rpg-carte-geste="feuille" onClick={(e) => { e.stopPropagation(); onFeuille(); }}>{nom}</button>;
 }
