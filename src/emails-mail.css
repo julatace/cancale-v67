@@ -143,6 +143,10 @@
   .n-mail-action:active { box-shadow: inset 0 0 0 999px var(--n-appui); }
   .n-mail-action:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   .n-mail-boite:is([data-boite-large="0"], [data-deux-volets="1"]) .n-mail-action { max-width: 132px; margin-right: 8px; padding: 0 6px 0 10px; }
+  /* (20 déc.) Au téléphone, le bouton de la rangée se réduit à son chevron (44 × 44, nommé par aria-label) : en toutes lettres, il
+     coupait le titre de l'article à 8 caractères (« Nike Air Max… » à côté de « Voir le colis à… »). Le geste en entier reste dans la feuille. */
+  .n-mail-boite[data-boite-large="0"] .n-mail-action { width: 44px; max-width: 44px; justify-content: center; margin-right: 4px; padding: 0; border-color: transparent; }
+  .n-mail-boite[data-boite-large="0"] .n-mail-action-mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   /* Les familles (« Tout » rangé par ce que VRM a compris) : une icône dans sa tuile, le nom, le nombre ; « À vérifier » en ambre. */
   .n-mail-famille + .n-mail-famille { margin-top: 18px; }
   .n-mail-famille-titre { display: flex; align-items: center; gap: 8px; margin: 0 4px 8px; font: var(--n-t-second-fort); color: var(--n-encre); }

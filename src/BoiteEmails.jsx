@@ -402,7 +402,7 @@ const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu
       {!code && photo ? <PhotoPaire className="n-mail-vignette" src={photo} data={{ 'data-boite-vignette': '' }}/> : null}
     </button>
     {code ? <PuceCode code={code}/> : null}
-    {!code && action ? <button type="button" className="n-mail-action" data-mail-ligne-action={action.k} data-mail-ident={action.ident || ''}
+    {!code && action ? <button type="button" className="n-mail-action" data-mail-ligne-action={action.k} data-mail-ident={action.ident || ''} aria-label={enClair(action.mot)}
       title={action.ident ? tr('mail.relie', { ident: enClair(action.ident) }) : undefined}
       onClick={(ev) => { ev.stopPropagation(); onAction(action); }}>
       <span className="n-mail-action-mot">{enClair(action.mot)}</span><span className="n-mail-action-chevron" aria-hidden="true">›</span>
