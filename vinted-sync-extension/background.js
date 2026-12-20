@@ -62377,12 +62377,14 @@ async function chercherMarquesVinted(msg) {
   let st2 = {}; try { st2 = (await chrome.storage.local.get(MARQUES_VU))[MARQUES_VU] || {}; } catch (_) { st2 = st; }
   return { accepte: true, etape: 'fait', marques: GARDES_APP.chercherMarques(st2.marques, q, 60) };
 }
-// La marque choisie dans la fiche (son identifiant) : dans le cache de ce Chrome, sinon dans la ligne (UNE clé projetée).
+// La marque choisie dans la fiche (son identifiant) : dans le cache de ce Chrome, sinon dans la ligne des marques captées.
 async function marqueCapteeVinted(id) {
   const k = String(Number(id) || ''); if (!k || k === '0') return '';
   try { const st = (await chrome.storage.local.get(MARQUES_VU))[MARQUES_VU] || {}; if (st.marques && st.marques[k]) return String(st.marques[k]); } catch (_) {}
-  let r; try { r = await sbGet(`app_data?id=eq.vinted_catalogue_marques&select=n:data->marques->>${k}`); } catch (_) { r = null; }
-  return r && r[0] && typeof r[0].n === 'string' ? r[0].n.trim().slice(0, 80) : '';
+  // (un segment numérique serait un INDEX de tableau pour PostgREST : la carte est lue entière, ici seulement — un dépôt, sur SON geste)
+  let r; try { r = await sbGet('app_data?id=eq.vinted_catalogue_marques&select=m:data->marques'); } catch (_) { r = null; }
+  const m = r && r[0] && r[0].m && typeof r[0].m === 'object' ? r[0].m : null;
+  return m && typeof m[k] === 'string' ? m[k].trim().slice(0, 80) : '';
 }
 const VC_CAT_VU = 'vrmVcCatalogueVu';
 let _vcCatChaine = Promise.resolve();
