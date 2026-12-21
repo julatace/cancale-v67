@@ -5,11 +5,11 @@
 //  EXÉCUTE le vrai background.js (scripts/_fond-vm.cjs), le vrai tiers-forme.js dans une fausse page de l'outil
 //  (fetch et XMLHttpRequest de la page servis par le banc) et le vrai tiers-relais.js, puis juge :
 //   A  rien sans SON droit (7 déc. : le mode est « Automatique » par défaut, mais sans le droit accordé par son clic, rien
-//      ne tourne — audit-kops-capte §I) : aucun script ni droit d'hôte fixe sur ces domaines ; droit FACULTATIF = les 6 motifs exacts ;
+//      ne tourne — audit-kops-capte §I) : aucun script ni droit d'hôte fixe sur ces domaines ; droit FACULTATIF = les 8 motifs exacts ;
 //      un relevé reçu éteint n'écrit rien ;
 //   B  allumer = SON toucher → la page de l'extension (tiers.html) ; le fond n'enregistre rien sans le droit accordé ;
 //      « activer » venu d'ailleurs que tiers.html est refusé ;
-//   C  droit accordé : deux scripts enregistrés, sur les 6 motifs exacts, la forme dans le monde de la page ;
+//   C  droit accordé : deux scripts enregistrés, sur les 8 motifs exacts, la forme dans le monde de la page ;
 //   D  la page lit un achat INVENTÉ : la ligne rangée (`harvest_{compte VRM}_forme_tiers_t1`) porte des chemins et des
 //      SORTES — AUCUNE valeur du corps (pseudo, n° de suivi, id, prix, titre, paramètre, segment d'adresse) ; la page
 //      reçoit sa réponse ORIGINALE ;
@@ -26,7 +26,8 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), os = requi
 const { faireFond } = require('./_fond-vm.cjs');
 
 const RACINE = path.join(__dirname, '..');
-const MOTIFS = ['https://getkops.com/*', 'https://*.getkops.com/*', 'https://v-tools.com/*', 'https://*.v-tools.com/*', 'https://kops.gg/*', 'https://*.kops.gg/*'];
+// (21 déc., ext. 5.753 `soukcapte`) + Souk (souk.to) : 8 motifs ; chaque outil a SON droit (background.js `tiersPermisOutil`).
+const MOTIFS = ['https://getkops.com/*', 'https://*.getkops.com/*', 'https://v-tools.com/*', 'https://*.v-tools.com/*', 'https://kops.gg/*', 'https://*.kops.gg/*', 'https://souk.to/*', 'https://*.souk.to/*'];
 const OWNER = '0a1b2c3d-1111-4222-8333-944455556666';
 // Un achat INVENTÉ, tel qu'un outil pourrait le rendre (aucune forme réelle : on juge qu'AUCUNE valeur ne passe).
 const CORPS = {
@@ -85,7 +86,7 @@ async function juger(dir) {
   const tousCs = (man.content_scripts || []).flatMap((c) => c.matches || []);
   ok(!tousCs.some((m) => /getkops|v-tools|kops\.gg/i.test(m)), 'A · un script fixe du manifeste vise un outil tiers (il tournerait éteint)');
   ok(!(man.host_permissions || []).some((m) => /getkops|v-tools|kops\.gg/i.test(m)), 'A · droit d’hôte FIXE sur un outil tiers (accordé sans SON toucher)');
-  ok(JSON.stringify((man.optional_host_permissions || []).slice().sort()) === JSON.stringify(MOTIFS.slice().sort()), 'A · droit facultatif ≠ les 6 motifs exacts : ' + JSON.stringify(man.optional_host_permissions));
+  ok(JSON.stringify((man.optional_host_permissions || []).slice().sort()) === JSON.stringify(MOTIFS.slice().sort()), 'A · droit facultatif ≠ les 8 motifs exacts : ' + JSON.stringify(man.optional_host_permissions));
   ok(!(man.web_accessible_resources || []).some((w) => (w.resources || []).some((r) => /^tiers-/.test(r))), 'A · un script tiers exposé aux pages');
 
   let accorde = false;
@@ -135,7 +136,7 @@ async function juger(dir) {
   ok(sRb && sRb.world !== 'MAIN' && JSON.stringify(sRb.js) === JSON.stringify(['vrm-ui.js', 'vrm-accueil.js', 'vrm-capte.js']), 'C · le robot (5.594), monde isolé : ' + JSON.stringify(sRb || null));
   // 5.700 (18 déc., `kopsrequetes`) : le parcours qui cliquait (tiers-parcours.js) n'est PLUS enregistré — lecture par requêtes.
   ok(scripts.length === 4 && sB && sB.world !== 'MAIN' && JSON.stringify(sB.js) === JSON.stringify(['vrm-bilan.js']) && !sP, 'C · le bilan (5.584) isolé, et AUCUN parcours qui clique (5.700) : ' + JSON.stringify(scripts.map((s) => [s.id, s.js, s.world])));
-  ok(scripts.every((s) => JSON.stringify((s.matches || []).slice().sort()) === JSON.stringify(MOTIFS.slice().sort()) && s.allFrames === false), 'C · scripts sur d’autres adresses que les 6 motifs : ' + JSON.stringify(scripts.map((s) => s.matches)));
+  ok(scripts.every((s) => JSON.stringify((s.matches || []).slice().sort()) === JSON.stringify(MOTIFS.slice().sort()) && s.allFrames === false), 'C · scripts sur d’autres adresses que les 8 motifs : ' + JSON.stringify(scripts.map((s) => s.matches)));
 
   // ── D / E / G : la fausse page de l'outil ─────────────────────────────────
   const P = pageOutil(dir, { reponses: (u) => (/stats\.exemple\.net/.test(u) ? { body: { visiteur: 'acheteur_invente_x', n: 3 } } : /\/html/.test(u) ? { body: '<p>acheteur_invente_x</p>', ct: 'text/html' } : { body: CORPS }) });
@@ -224,7 +225,7 @@ async function juger(dir) {
 // ── Mutations : chaque garde réaffaiblie ⇒ rouge ─────────────────────────────
 const MUTATIONS = [
   // (5.578) ancres suivies après #1845 (`tiersEnService`, la petite garde son droit) : elles n'existaient plus, la mutation ne jouait pas.
-  ['éteint ignoré', 'background.js', "  if (!outil) return { ok: false, code: 'hote' };\n  if (!(await tiersEnService())) return { ok: false, code: 'eteint' };\n", "  if (!outil) return { ok: false, code: 'hote' };\n"],
+  ['éteint ignoré', 'background.js', "  if (!outil) return { ok: false, code: 'hote' };\n  if (!(await tiersEnService(outil.code))) return { ok: false, code: 'eteint' };\n", "  if (!outil) return { ok: false, code: 'hote' };\n"],
   ['hôte de l’onglet ignoré', 'background.js', "  const outil = tiersOutilDe(hote);\n", "  const outil = tiersOutilDe(hote) || TIERS_OUTILS[0];\n"],
   ['valeur des feuilles gardée', 'tiers-forme.js', "      if (x === '') return 'texte-vide';", "      if (x !== '') return 'texte=' + x; if (x === '') return 'texte-vide';"],
   ['autres sites relevés', 'tiers-forme.js', '      if (!memeOutil(u.hostname)) return null;\n', ''],
@@ -248,7 +249,7 @@ const MUTATIONS = [
   if (!fs.existsSync(path.join(ext, 'tiers-forme.js'))) { console.log('✗ audit-achats-outil-tiers : tiers-forme.js absent (la lecture d’un autre outil n’existe pas)'); process.exit(1); }
   const ko = await juger(ext);
   if (ko.length) { console.log('✗ audit-achats-outil-tiers'); for (const k of ko) console.log('  · ' + k); process.exit(1); }
-  console.log('✓ audit-achats-outil-tiers : rien sans son droit, droit facultatif sur 6 motifs exacts, forme seule (aucune valeur), autres sites ignorés, rien envoyé à l’outil, éteindre rend le droit, phase 2 par identité seulement, textes sans nom d’outil');
+  console.log('✓ audit-achats-outil-tiers : rien sans son droit, droit facultatif sur 8 motifs exacts, forme seule (aucune valeur), autres sites ignorés, rien envoyé à l’outil, éteindre rend le droit, phase 2 par identité seulement, textes sans nom d’outil');
   if (!process.argv.includes('--mutations')) return;
   let rouges = 0;
   for (const [nom, f, a, b] of MUTATIONS) {

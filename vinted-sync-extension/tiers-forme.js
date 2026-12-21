@@ -244,6 +244,11 @@
   // Autobuy / Autocop échoués, annulés, en attente de la banque, sans résultat), son FLUX d'annonces à acheter, ses alertes.
   // Rien de tout cela n'est un achat — même avec un n° de transaction (Vinted en ouvre un dès le paiement commencé). Le
   // contexte (chemin de l'API + noms des branches) ou un champ propre à une tentative ⇒ écarté « pas un achat ».
+  // 5.753 (`vtoolssouk`) : Souk n'est QU'UN outil d'achat (Autobuy / Autocop ; aucune vente) et appelle ses achats « Orders »
+  // sous « Transactions ». Sur souk.to seulement, une commande qui porte un n° de transaction Vinted est un achat ; ses
+  // tentatives restent écartées (ci-dessous, avant), un rôle vendeur aussi.
+  const SOUK = DOMAINE === 'souk.to';
+  const RE_CTX_ACHAT_SOUK = /(?:^|[^a-z])(?:orders?|transactions?)(?:[^a-z]|$)/i;
   const RE_CTX_PAS_ACHAT = /attempt|tentative|checkout|auto_?buy|auto_?cop|feed|alert|catalog|wishlist|favou?rite/i;
   const K_TENTATIVE = /^(?:attemptid|attemptstatus|attemptstate|attemptresult|attemptoutcome|attemptnumber|attemptedat)$/;
   const estTentative = (o) => Object.keys(o).some((k) => K_TENTATIVE.test(NK(k))) || ['type', 'kind', 'recordtype', 'entrytype'].some((n) => { const k = Object.keys(o).find((y) => NK(y) === n); return k && typeof o[k] === 'string' && /^(?:attempt|purchase_?attempt|checkout_?attempt|tentative)$/i.test(o[k].trim()); });
@@ -569,7 +574,7 @@
     if (RE_VEND.test(role)) return { ecarte: 'vente', tx, items };
     // Un article SEUL (sans n° de transaction) n'est un achat que si l'API ou les clés le disent (jamais la page seule :
     // une page « Achats » charge aussi des listes d'articles à vendre).
-    const achatDit = RE_ACH.test(role) || RE_CTX_ACHAT.test(ctxApi) || (tx && RE_CTX_ACHAT.test(ctxPage));
+    const achatDit = RE_ACH.test(role) || RE_CTX_ACHAT.test(ctxApi) || (tx && RE_CTX_ACHAT.test(ctxPage)) || (SOUK && !!tx && RE_CTX_ACHAT_SOUK.test(ctxApi + ' ' + ctxPage));
     if (!achatDit) return { ecarte: 'pas-un-achat', tx, items };
     const prix = montant(o, K_PRIX, K_PRIX_C) || montantMotif(o, RE_PRIX_M, RE_PRIX_MC), total = montant(o, K_TOTAL, K_TOTAL_C) || montantMotif(o, RE_TOTAL_M, RE_TOTAL_MC);
     const dv = prendre(o, K_DEVISE, 0);
