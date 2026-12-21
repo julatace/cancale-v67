@@ -85,6 +85,8 @@ async function verifier(src) {
     const saves = sans.match(/\bsave\(([^,]+),/g) || [];
     t(saves.every((x) => /CLE_DEMOS/.test(x)), `P ${f} : seule vrm_demos_vues est rangée`);
   }
+  // Le repère suit le vendeur d'un appareil à l'autre : il est dans SYNC_KEYS (ligne main), sinon la démo serait reproposée.
+  { const app = (src.fichiers && src.fichiers['src/App.jsx']) || lire('src/App.jsx'); const m = /const SYNC_KEYS = \[([\s\S]*?)\n\];/.exec(app); t(!!m && /'vrm_demos_vues'/.test(m[1]), 'S vrm_demos_vues est synchronisée (SYNC_KEYS)'); }
   const donnees = lire(D + 'donnees.js');
   const mem = /MEMBRES = Object\.freeze\(\[([^\]]*)\]/.exec(donnees);
   t(mem && mem[1].split(',').every((x) => /_demo'$/.test(x.trim())), 'P pseudos inventés (« _demo »)');

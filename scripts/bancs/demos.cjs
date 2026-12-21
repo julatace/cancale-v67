@@ -35,7 +35,11 @@ let DEJA = { ids: [] };
 const FINI = { vrm_parcours_nouveau: { etape: 'pret', vues: ['plateformes', 'extension', 'comptes', 'etiquetage', 'historique', 'pret'], fini: true, finiLe: iso(0), plusTard: null, at: iso(0) } };
 const MAIN = (extra) => H.MAIN({ vrm_aides_accueil: AIDES_OFF, vrm_nouveau_feuille: DEJA, vrm_nouveautes_vues: { vues: Object.fromEntries(DEJA.ids.map((id) => [id, iso(1)])) }, ...FINI, ...extra });
 const API = (u) => (/mode=abonnement/.test(u) ? { body: { ok: true, proprietaire: false, acces: true, lecture: true, etat: 'essai', jours: 7 } } : /mode=proprietaire/.test(u) ? { body: { ok: true, proprietaire: false } } : null);
-const demos = (base) => { const m = base.lignes.find((l) => l.id === 'main'); return (m && m.data && m.data.vrm_demos_vues) || null; };
+// Le repère des démos : clé synchronisée (SYNC_KEYS, ligne main) ; on le lit là où `save` l'écrit d'abord, l'appareil
+// (la ligne main suit au prochain envoi groupé). L'audit vérifie qu'il est bien dans SYNC_KEYS.
+let pageDemos = null;
+const demos = (base) => pageDemos;
+const lireDemosPage = async (pg) => { pageDemos = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_demos_vues')); } catch (_) { return null; } }).catch(() => null); return pageDemos; };
 
 // ── F. LE FILM SEUL ─────────────────────────────────────────────────────────
 async function partieF(nav, { W, sombre }, id, reduit = false) {
@@ -47,6 +51,8 @@ async function partieF(nav, { W, sombre }, id, reduit = false) {
   const pg = await ctx.newPage(); const erreurs = [];
   pg.on('pageerror', (e) => erreurs.push(String(e.message || e).slice(0, 200)));
   pg.on('request', (r) => { if (/\/rest\/v1\/|\/api\//.test(r.url())) dehors.push(r.url()); });
+  // Chaque appui (onde posée) est compté par un observateur dans la page : jamais un échantillon qui tombe à côté.
+  await pg.addInitScript(() => { window.__ondes = 0; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && (n.classList.contains('demo-onde') || n.querySelector('.demo-onde'))) window.__ondes++; }).observe(document, { childList: true, subtree: true }); });
   await pg.goto(`http://localhost:${PORT}/?demo-video=${id}${sombre ? '&sombre=1' : ''}`, { waitUntil: 'domcontentloaded' });
   const la = await pg.waitForSelector('[data-demo-lecteur]', { timeout: 20000 }).then(() => true).catch(() => false);
   dit(la, `${T} le film s'ouvre seul, sans session`);
@@ -70,7 +76,8 @@ async function partieF(nav, { W, sombre }, id, reduit = false) {
   dit(new Set(vus.map((v) => v.legende)).size >= 3, `${T} le robot dit plusieurs phrases`, vus.map((v) => v.legende));
   dit(new Set(vus.map((v) => v.robot)).size === 2, `${T} le robot SE DÉPLACE (haut ⇄ bas)`, vus.map((v) => v.robot));
   dit(new Set(vus.map((v) => v.curseur)).size >= (reduit ? 2 : 3), `${T} le curseur va de cible en cible`, vus.map((v) => v.curseur));
-  if (!reduit) dit(vus.some((v) => v.onde), `${T} le curseur APPUIE (l'onde vue)`);
+  const ondes = await pg.evaluate(() => window.__ondes || 0);
+  if (!reduit) dit(ondes >= 2, `${T} le curseur APPUIE (ondes posées : ${ondes})`, ondes);
   if (id === 'vente' && !reduit) dit(vus.some((v) => v.ile), `${T} l'île du film passe (« Vente arrivée »)`);
   if (reduit) dit(vus.every((v) => /^0s/.test(v.transition)), `${T} mouvement réduit : le curseur saute, ne glisse pas`, vus.map((v) => v.transition));
   if (!reduit) {
@@ -88,24 +95,34 @@ async function partieO(nav, { W, sombre }) {
   const base = { lignes: [MAIN({})], comptes: H.COMPTE, panne: null };
   const o = await H.ouvrir(nav, { PORT, W, sombre, base, tab: 'ventes', creeLe: iso(3), ua: tel ? UA_IPHONE : undefined, api: API });
   const { pg } = o;
+  // La vraie base applique un PATCH de `main` (envoi conditionnel sur data.rev) ; le harnais commun ne range que les corps
+  // portant un `id`. Sans ceci la relecture du nuage (sans le repère) l'effaçait de l'appareil : une fiction du banc.
+  await pg.route('**/rest/v1/app_data*', (route) => {
+    const req = route.request();
+    if (req.method() === 'PATCH' && /id=eq\.main(&|$)/.test(decodeURIComponent(req.url()))) {
+      try { const b = JSON.parse(req.postData() || 'null'); const l = base.lignes.find((x) => x.id === 'main'); if (l && b && b.data) l.data = b.data; } catch (_) {}
+    }
+    return route.fallback();
+  });
   const ile = await pg.waitForSelector('[data-demo-offre="vente"]', { timeout: 15000 }).then(() => true).catch(() => false);
   dit(ile, `${T} 1re ouverture de Ventes : l'île propose la démo`);
   await pg.waitForTimeout(500); await capture(pg, `o-${vue}-ile`);
-  await H.attendre(pg, async () => { const d = demos(base); return d && d.offert && d.offert.vente; }, 6000);
-  dit(!!(demos(base) && demos(base).offert && demos(base).offert.vente), `${T} la démo est notée proposée (ligne main)`, demos(base));
+  await H.attendre(pg, async () => { const d = await lireDemosPage(pg); return d && d.offert && d.offert.vente; }, 6000);
+  dit(!!(demos(base) && demos(base).offert && demos(base).offert.vente), `${T} la démo est notée proposée (repère vrm_demos_vues)`, demos(base));
   if (ile) {
     await pg.click('[data-demo-offre-voir="vente"]');
     const f = await pg.waitForSelector('[data-demo-feuille="vente"]', { timeout: 8000 }).then(() => true).catch(() => false);
     dit(f, `${T} « Voir » ouvre la démo`);
     await pg.waitForTimeout(2500); await capture(pg, `o-${vue}-feuille`);
-    await H.attendre(pg, async () => { const d = demos(base); return d && d.vu && d.vu.vente; }, 6000);
-    dit(!!(demos(base) && demos(base).vu && demos(base).vu.vente), `${T} la démo est notée vue`);
+    await H.attendre(pg, async () => { const d = await lireDemosPage(pg); return d && d.vu && d.vu.vente; }, 6000);
+    dit(!!(demos(base) && demos(base).vu && demos(base).vu.vente), `${T} la démo est notée vue`, { page: demos(base), main: (base.lignes.find((l) => l.id === 'main') || {}).data && base.lignes.find((l) => l.id === 'main').data.vrm_demos_vues, ecr: o.journal.ecritures.slice(-6) });
     const me = await pg.evaluate(() => { const R = document.querySelector('[data-demo-feuille]'); const vis = (e) => e.getClientRects().length; return { pleins: [...R.querySelectorAll('[data-n-variante="plein"]')].filter(vis).length, petits: [...R.querySelectorAll('button')].filter(vis).map((b) => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height); }).filter((x) => x < 43.5).length }; });
     dit(me.pleins <= 1, `${T} la feuille : un plein au plus`, me);
     if (tel) dit(me.petits === 0, `${T} la feuille : chaque cible fait 44 px`, me);
     await pg.keyboard.press('Escape');
   }
-  await pg.reload({ waitUntil: 'domcontentloaded' });
+  await pg.waitForTimeout(800);
+  await pg.reload({ waitUntil: 'domcontentloaded' }).catch(() => pg.goto(pg.url(), { waitUntil: 'domcontentloaded' }));
   await pg.waitForTimeout(5000);
   dit(await pg.locator('[data-demo-offre]').count() === 0, `${T} rechargée : l'île ne revient pas`);
   dit(o.journal.erreurs.length === 0, `${T} aucune erreur dans la page`, o.journal.erreurs);
@@ -114,7 +131,8 @@ async function partieO(nav, { W, sombre }) {
   const base2 = { lignes: [MAIN({})], comptes: H.COMPTE, panne: null };
   const o2 = await H.ouvrir(nav, { PORT, W, sombre, base: base2, tab: 'ventes', creeLe: iso(90), ua: tel ? UA_IPHONE : undefined, api: API });
   await o2.pg.waitForTimeout(5000);
-  dit(await o2.pg.locator('[data-demo-offre]').count() === 0 && !demos(base2), `${T} un compte de 90 jours : aucune île, rien d'écrit`);
+  pageDemos = null; await lireDemosPage(o2.pg);
+  dit(await o2.pg.locator('[data-demo-offre]').count() === 0 && !(pageDemos && pageDemos.offert && Object.keys(pageDemos.offert).length), `${T} un compte de 90 jours : aucune île, rien d'écrit`);
   await o2.ctx.close();
 }
 
