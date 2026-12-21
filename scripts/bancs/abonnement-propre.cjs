@@ -58,28 +58,32 @@ const srv = http.createServer((q, r) => {
 // Les données inventées du mode exemple (src/exempleDonnees.js), servies par
 // la MÊME règle de table que lui (src/exempleBase.js) : des listes à plus de
 // 3 lignes, à la vraie forme, pour juger l'aperçu.
-let EX = null;
-async function exemple() {
-  if (EX) return EX;
+const EX = {};
+// `plus` : une vente À ENVOYER de plus (voir plus bas) ; sans lui, l'exemple tel quel (Ventes au téléphone : « À envoyer · 3 »
+// et « En route · 1 », deux groupes de moins de 4 lignes — le cas où l'aperçu n'avait AUCUNE ligne nette, 21 déc.).
+async function exemple(plus = false) {
+  if (EX[plus]) return EX[plus];
   const d = await import('file://' + path.join(__dirname, '..', '..', 'src', 'exempleDonnees.js'));
   const b = await import('file://' + path.join(__dirname, '..', '..', 'src', 'exempleBase.js'));
   const jeu = d.jeuExemple(Date.now());
   // (21 déc.) À l'ordinateur, Ventes montre « À envoyer » seul (le tableau de travail) : l'exemple n'y a que 3 ventes,
   // aucune 4e ligne à flouter — l'extrait ne pouvait pas s'y juger. Une vente Vinted À ENVOYER de plus, inventée ici, à la
   // forme exacte de celles de l'exemple (copie de la première, autre identité) ; le mode exemple de l'app n'est pas touché.
-  const v2 = jeu.lignes.find((l) => l.id === 'harvest_222_orders_sold');
-  const v1 = jeu.lignes.find((l) => l.id === 'harvest_111_orders_sold');
-  const modele = v1.data.payload.my_orders.find((o) => o.transaction_user_status === 'needs_action');
-  v2.data.payload.my_orders.unshift({ ...modele, transaction_id: 62009, title: 'Asics Gel-Lyte III taille 43', price: { amount: '70', currency_code: 'EUR' }, date: new Date(Date.now() - 5 * 3600e3).toISOString() });
-  EX = { uid: d.UID_EXEMPLE, servir: b.servirTable, base: { lignes: jeu.lignes }, comptes: { lignes: jeu.comptes } };
-  return EX;
+  if (plus) {
+    const v2 = jeu.lignes.find((l) => l.id === 'harvest_222_orders_sold');
+    const v1 = jeu.lignes.find((l) => l.id === 'harvest_111_orders_sold');
+    const modele = v1.data.payload.my_orders.find((o) => o.transaction_user_status === 'needs_action');
+    v2.data.payload.my_orders.unshift({ ...modele, transaction_id: 62009, title: 'Asics Gel-Lyte III taille 43', price: { amount: '70', currency_code: 'EUR' }, date: new Date(Date.now() - 5 * 3600e3).toISOString() });
+  }
+  EX[plus] = { uid: d.UID_EXEMPLE, servir: b.servirTable, base: { lignes: jeu.lignes }, comptes: { lignes: jeu.comptes } };
+  return EX[plus];
 }
 // (12 nov.) `nouveau` : un compte NEUF (« Tu vends quoi ? » pas encore fait). Depuis le 9-11 nov., ce compte
 // voit d'abord Ma configuration puis le parcours d'arrivée en plein écran : les essais d'un vendeur EN COURS
 // d'abonnement (J-5, J-3, J-1, résilier…) sont joués par un vendeur qui a déjà fait sa configuration (la forme
 // réelle d'un abonné depuis plusieurs jours) ; le compte neuf a son propre essai (« le compte neuf voit l'offre »).
 async function ouvrir(nav, { abo, tab = 'settings', largeur = 1512, sombre = false, vue = 'abonnement', parrain = PARRAIN, donnees = false, nouveau = false }) {
-  const ex = donnees ? await exemple() : null;
+  const ex = donnees ? await exemple(donnees === 'plus') : null;
   const SESSION = ex ? { ...SESSION_BANC, user: { ...SESSION_BANC.user, id: ex.uid } } : SESSION_BANC;
   const mobile = largeur < 600;
   const ctx = await nav.newContext({ viewport: { width: largeur, height: mobile ? 844 : 950 }, isMobile: mobile, hasTouch: mobile, colorScheme: sombre ? 'dark' : 'light' });
@@ -246,7 +250,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
     for (const [tab, largeur, sombre] of [['ventes', 1512, false], ['achats', 1512, false], ['annonces', 390, true], ['ventes', 390, false], ['dashboard', 1512, true]]) {
       if (SEUL && !SEUL.split(',').includes(tab)) continue;
       await essaie(`aperçu ${tab} ${largeur}`, async () => {
-        const { ctx, pg, rest, erreurs } = await ouvrir(nav, { abo: ETATS.expire, tab, vue: 'reglages', largeur, sombre, donnees: true });
+        const { ctx, pg, rest, erreurs } = await ouvrir(nav, { abo: ETATS.expire, tab, vue: 'reglages', largeur, sombre, donnees: tab === 'ventes' && largeur > 600 ? 'plus' : true });
         await pg.waitForTimeout(1500);
         // (21 déc.) Machine lente : à 1512 px, Ventes peut encore montrer son squelette (`aria-busy`) à 5 s — on attend que
         // l'écran ait FINI de lire (15 s au plus), jamais un délai de plus à l'aveugle ; un squelette jugé n'a aucun texte.
