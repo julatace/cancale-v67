@@ -69,8 +69,8 @@ const LIRE = () => ({
         await pg.waitForTimeout(400);
         let e = await pg.evaluate(LIRE);
         const titres = e.changes.map((x) => net(x.t));
-        dit(titres.length === 3 && titres[0] === '1 nouvelle vente : Nike Air Max 90, 45 €' && titres[1] === 'Achat arrivé au point relais : Veste Nike' && titres[2] === '1 annonce réservée : —',
-          `M1 ${nom} : sous « Maintenant », les phrases du robot (la plus récente d'abord, « — » pour un titre inconnu, rien de plus de 30 min)`, e.changes);
+        dit(titres.length === 3 && titres[0] === '1 nouvelle vente : Nike Air Max 90, 45 €' && titres[1] === 'Achat arrivé au point relais : Veste Nike' && titres[2] === '1 annonce réservée',
+          `M1 ${nom} : sous « Maintenant », les phrases du robot (la plus récente d'abord, titre inconnu ⇒ « 1 annonce réservée », ni « : » ni « — », rien de plus de 30 min)`, e.changes);
         dit(e.changes.length > 0 && net(e.changes[0].tout).includes(`Changé à ${hParis(b.t - 60000)} · Vinted`), `M1 ${nom} : « Changé à HH:MM · Vinted »`, e.changes[0]);
         await pg.locator('[data-rj-app-change]').first().scrollIntoViewIfNeeded().catch(() => {});
         await pg.screenshot({ path: path.join(SHOTS, `m1-${nom}-maintenant.png`) });

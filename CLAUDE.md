@@ -483,7 +483,7 @@ sans la fonction.
 ## 9. État actuel et décisions récentes
 - **20 déc. · « Où dans le stock » revient sur « À envoyer » (rangée, colonne), « Copier » au comptoir, aide « Un ordinateur toujours allumé »** · `2026-12-20-remettre-stock-copier.md` · geste : aucun.
 - **20 déc. · « Scanner une photo » (Plus › Outils, colonne › Outils)** : filigrane lu dans le navigateur (marque à clé puis ancienne, Worker, sans clé ni serveur) ⇒ trouvé · N° + article / introuvable + code / aucun lu / pas su · `2026-12-20-scanner-filigrane.md` · banc `scanner-filigrane` · geste : aucun.
-- **20 déc. · Le robot NOMME chaque changement** (« 1 nouvelle vente : Nike Air Max 90, 45 € », pause, point relais, offre ; « — » si inconnu ; « Tout est à jour » une fois par visite) ; une ligne de capture identique n’est plus réécrite (1 h) ; île et « Maintenant » : mêmes phrases · `2026-12-20-robot-differences.md` · geste : installer sa version.
+- **20 déc. · Le robot NOMME chaque changement** (« 1 nouvelle vente : Nike Air Max 90, 45 € », pause, point relais, offre ; titre inconnu ⇒ pas nommé, ni « : » ni « — » ; « Tout est à jour » une fois par visite) ; une ligne de capture identique n’est plus réécrite (1 h) ; île et « Maintenant » : mêmes phrases · `2026-12-20-robot-differences.md` · geste : installer sa version.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

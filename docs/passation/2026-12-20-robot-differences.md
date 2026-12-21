@@ -20,7 +20,11 @@ fois » dans le fond). Version d'extension : **attribuée par l'intendant du tra
   - changement d'état = l'état RANGÉ de cette identité (`vrmRobotEtats`, chrome.storage.local) comparé à celui qu'on lit :
     annonces (pause, remise en ligne, réservée, prix changé), ventes (statut), achats (point relais par `AT_RELAY` =
     `isAtRelayStatus`, autre statut) ; une identité ABSENTE n'est jamais « partie » ; 1re lecture = point de départ ;
-  - 3 noms au plus puis « et N autres » ; un prix hors euro n'est pas dit.
+  - 3 noms au plus puis « et N autres » (« et 1 autre » au singulier, `rj.rc_reste_1`) ; un prix hors euro n'est pas dit ;
+  - (revue du 20 déc.) titre inconnu ⇒ ni « : » ni « — » : « 1 annonce réservée » ; ce qui est su sans le titre est dit seul
+    (« Offre reçue : 38 € », « 1 nouvelle vente : 45 € », « Prix changé : 40 € → 35 € ») ; un inconnu parmi des connus
+    compte dans « et N autres ». `rcSansNoms` retire la liste et ses deux-points de CHAQUE modèle, dans les 5 langues ;
+    l'audit le vérifie sur les 195 phrases rendues par le vrai fond (mutation « tiret »).
 - **Le fond** (`background.js`) : `itemsCapteVinted` / `itemsOffreVinted` donnent `i` (titre, prix, état, taille) lus dans la
   réponse ; `annoncerCapteUn` calcule les phrases, les donne à `robotLu` (`ch`) et au journal (fait `change`, la seule entrée
   du journal qui porte un titre — jamais un pseudo), et au lot (`ph`, `tx` dans les cinq langues) ; `robotLu` : changements ⇒

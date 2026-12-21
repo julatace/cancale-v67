@@ -6,7 +6,7 @@
 // l'app (« Maintenant », le journal du robot). Rien ici ne lit ni n'écrit.
 // <robot-changements-regle>
 //   · PAR IDENTITÉ seulement (id d'annonce, n° de transaction, conversation@offre) : jamais par titre ni ressemblance (§5).
-//   · Les valeurs viennent de la LIGNE LUE (titre, prix, état, taille) ; inconnue ⇒ « — », jamais inventée.
+//   · Les valeurs viennent de la LIGNE LUE (titre, prix, état, taille) ; titre inconnu ⇒ pas nommé (ni « — » ni « : »), jamais inventé.
 //   · Un « nouveau » est celui que l'appelant a prouvé neuf (sa mémoire d'identités, née après le point de départ) ; un
 //     changement d'état compare l'état RANGÉ de CETTE identité à celui qu'on vient de lire. Une identité absente d'une lecture
 //     n'est JAMAIS « partie » (une absence ne prouve rien : page partielle, filtre, pause).
@@ -149,20 +149,33 @@ export function rcTexte(phrase, traduire, locale) {
   if (!ph || typeof traduire !== 'function') return '';
   const tx = (k, v) => { const t = traduire('rj.' + k, v); return typeof t === 'string' && t && t !== 'rj.' + k ? t : ''; };
   const eur = (v) => rcEuros(v, locale);
-  const nom = (o) => o.m || '—';
+  // (20 déc., revue du coordinateur) Titre inconnu ⇒ AUCUN tiret ni deux-points : ce qui est su sans le titre (le montant d'une
+  // offre ou d'une vente, l'ancien et le nouveau prix, le nouvel état) est dit seul ; sinon l'article n'est pas nommé et compte
+  // dans « et N autres » ; aucun nommé du tout ⇒ la phrase seule (« 1 annonce réservée »). Jamais un titre deviné.
   const libelle = (o) => {
-    if (ph.s === 'offres') return o.p != null ? tx('rc_offre_item', { p: eur(o.p), m: nom(o) }) : nom(o);
-    if (ph.g === 'prix') return o.a != null && o.p != null ? tx('rc_prix_item', { m: nom(o), a: eur(o.a), p: eur(o.p) }) : nom(o);
-    if (ph.g === 'etat') return o.e ? nom(o) + ' (' + o.e + ')' : nom(o);
-    if (ph.s === 'achats') return o.z ? nom(o) + ' · ' + o.z : nom(o);
-    if (ph.g === 'nouv' && ph.s === 'ventes') return o.p != null ? nom(o) + ', ' + eur(o.p) : nom(o);
-    return nom(o);
+    const m = o.m || '';
+    if (ph.s === 'offres') return o.p != null ? (m ? tx('rc_offre_item', { p: eur(o.p), m }) : eur(o.p)) : m;
+    if (ph.g === 'prix') return o.a != null && o.p != null ? (m ? tx('rc_prix_item', { m, a: eur(o.a), p: eur(o.p) }) : eur(o.a) + ' → ' + eur(o.p)) : m;
+    if (ph.g === 'etat') return m ? (o.e ? m + ' (' + o.e + ')' : m) : (o.e || '');
+    if (!m) return ph.g === 'nouv' && ph.s === 'ventes' && o.p != null ? eur(o.p) : '';
+    if (ph.s === 'achats') return o.z ? m + ' · ' + o.z : m;
+    if (ph.g === 'nouv' && ph.s === 'ventes') return o.p != null ? m + ', ' + eur(o.p) : m;
+    return m;
   };
-  let noms = ph.it.map(libelle).filter(Boolean);
-  if (!noms.length) return '';
-  if (noms.every((x) => x === '—')) noms = ['—'];
+  const cle = 'rc_' + ph.s + '_' + ph.g + (ph.n === 1 ? '_1' : '_n');
+  const noms = ph.it.map(libelle).filter(Boolean);
+  const reste = ph.r + (ph.it.length - noms.length);
+  if (!noms.length) return rcSansNoms(tx(cle, { n: ph.n, x: RC_TROU }));
   // Les noms séparés par « , » ; un libellé qui porte déjà une virgule (« Nike, 45 € ») ⇒ séparés par « · ».
   let x = noms.join(noms.some((y) => y.includes(', ')) ? ' · ' : ', ');
-  if (ph.r > 0) { const y = tx('rc_reste', { x, n: ph.r }); if (!y) return ''; x = y; }
-  return tx('rc_' + ph.s + '_' + ph.g + (ph.n === 1 ? '_1' : '_n'), { n: ph.n, x });
+  if (reste > 0) { const y = tx(reste === 1 ? 'rc_reste_1' : 'rc_reste', { x, n: reste }); if (!y) return ''; x = y; }
+  return tx(cle, { n: ph.n, x });
+}
+// La phrase sans aucun nom : le modèle rendu avec un repère à la place de la liste, puis le repère ET les deux-points (ou
+// l'espace) qui le précèdent retirés. Un modèle où le repère n'est pas à la fin ⇒ '' (jamais une phrase cassée).
+const RC_TROU = '\u0000RC\u0000';
+export function rcSansNoms(t) {
+  if (typeof t !== 'string' || !t.endsWith(RC_TROU)) return '';
+  const y = t.slice(0, -RC_TROU.length).replace(/[\s\u00a0\u202f]*[:：][\s\u00a0\u202f]*$/, '').replace(/[\s\u00a0\u202f]+$/, '');
+  return y && !y.includes(RC_TROU) ? y : '';
 }

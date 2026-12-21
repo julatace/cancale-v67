@@ -31,7 +31,9 @@ const MUTATIONS = {
   // les lignes Vinted ne disent plus qui elles sont : retour aux nombres
   noms: [[`    i: { m: it.title == null ? null : it.title, p: it.price == null ? null : it.price, e: etatAnnonceVinted(it), z: typeof it.size_title === 'string' ? it.size_title : null } }));`, `  }));`]],
   // un titre inconnu remplacé par un mot inventé
-  invente: [[`  const nom = (o) => o.m || '—';`, `  const nom = (o) => o.m || 'Article';`]],
+  invente: [[`      const m = o.m || "";`, `      const m = o.m || "Article";`]],
+  // titre inconnu redit « : — » (20 déc., revue : « 1 annonce réservée », sans deux-points ni tiret)
+  tiret: [[`    if (!noms.length) return rcSansNoms(tx(cle, { n: ph.n, x: RC_TROU }));`, `    if (!noms.length) return tx(cle, { n: ph.n, x: "\u2014" });`]],
   // le passage en pause n'est plus vu
   pause: [[`        if (e1 === 'pause' && e0 && e0 !== 'pause') g = 'pause';`, `        if (false) g = 'pause';`]],
   // « Tout est à jour » redit à chaque lecture
@@ -145,7 +147,24 @@ const ROW_L = `harvest_${UID}_listings`, ROW_V = `harvest_${UID}_orders_sold`, R
     const avant3 = phrases(f).length;
     await f.ctx.storeHarvest(DOM, 'listings', PID, corpsDressing(d2)); await calme(f);
     const p3 = phrases(f).slice(avant3);
-    dit(p3.length === 1 && p3[0] === '1 annonce réservée : —', 'titre inconnu ⇒ « — », jamais inventé', JSON.stringify(p3));
+    dit(p3.length === 1 && p3[0] === '1 annonce réservée', 'titre inconnu ⇒ « 1 annonce réservée » (ni « : » ni « — »), jamais inventé', JSON.stringify(p3));
+    // Chaque sorte de phrase, dans les 5 langues, rendue par le VRAI fond (rcTextes) : titre inconnu ⇒ ni tiret, ni deux-points en
+    // fin, ni repère ; ce qui est su sans le titre (montant, prix, état) dit seul ; un inconnu parmi des connus ⇒ « et 1 autre ».
+    const GESTES_DE = { annonces: ['nouv', 'pause', 'ligne', 'reservee', 'prix'], ventes: ['nouv', 'etat'], achats: ['nouv', 'relais', 'etat'], offres: ['nouv'], messages: ['nouv'], aimes: ['nouv'] };
+    const fautes = []; let rendus = 0;
+    for (const [s3, gs] of Object.entries(GESTES_DE)) for (const g3 of gs) for (const n3 of [1, 2, 5]) {
+      const tx3 = f.ctx.rcTextes([{ s: s3, g: g3, n: n3, it: [{}], r: n3 - 1 }]) || {};
+      for (const l of ['fr', 'en', 'es', 'it', 'de']) {
+        const t = (tx3[l] || [])[0] || ''; rendus++;
+        if (!t || /—|\u0000|[:：]\s*$/.test(t) || /\bet 1 autres\b|\{/.test(t)) fautes.push(`${s3}.${g3}.${n3}.${l}=${JSON.stringify(t)}`);
+      }
+    }
+    const sur = (ph, l = 'fr') => net(((f.ctx.rcTextes([ph]) || {})[l] || [])[0] || '');
+    const seuls = [sur({ s: 'offres', g: 'nouv', n: 1, it: [{ p: 38 }], r: 0 }), sur({ s: 'ventes', g: 'nouv', n: 1, it: [{ p: 45 }], r: 0 }),
+      sur({ s: 'annonces', g: 'prix', n: 1, it: [{ a: 40, p: 35 }], r: 0 }), sur({ s: 'annonces', g: 'pause', n: 2, it: [{ m: 'Vans Old Skool' }, {}], r: 0 })];
+    const attendus = ['Offre reçue : 38 €', '1 nouvelle vente : 45 €', 'Prix changé : 40 € → 35 €', '2 annonces passées en pause : Vans Old Skool et 1 autre'];
+    dit(!fautes.length && rendus === 13 * 3 * 5 && JSON.stringify(seuls) === JSON.stringify(attendus),
+      `titre inconnu, toutes les phrases × 5 langues (${rendus}) : ni « : — » ni « : » final ; montant ou prix dits seuls ; « et 1 autre »`, JSON.stringify({ fautes: fautes.slice(0, 6), seuls }));
 
     // ── 4. Plusieurs ⇒ groupés
     console.log('\n── 4. Cinq nouvelles annonces');

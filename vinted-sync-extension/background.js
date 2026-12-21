@@ -54485,25 +54485,33 @@ ${desc}`);
       return typeof t === "string" && t && t !== "rj." + k ? t : "";
     };
     const eur2 = (v2) => rcEuros(v2, locale);
-    const nom = (o) => o.m || "—";
     const libelle = (o) => {
-      if (ph.s === "offres") return o.p != null ? tx("rc_offre_item", { p: eur2(o.p), m: nom(o) }) : nom(o);
-      if (ph.g === "prix") return o.a != null && o.p != null ? tx("rc_prix_item", { m: nom(o), a: eur2(o.a), p: eur2(o.p) }) : nom(o);
-      if (ph.g === "etat") return o.e ? nom(o) + " (" + o.e + ")" : nom(o);
-      if (ph.s === "achats") return o.z ? nom(o) + " · " + o.z : nom(o);
-      if (ph.g === "nouv" && ph.s === "ventes") return o.p != null ? nom(o) + ", " + eur2(o.p) : nom(o);
-      return nom(o);
+      const m = o.m || "";
+      if (ph.s === "offres") return o.p != null ? m ? tx("rc_offre_item", { p: eur2(o.p), m }) : eur2(o.p) : m;
+      if (ph.g === "prix") return o.a != null && o.p != null ? m ? tx("rc_prix_item", { m, a: eur2(o.a), p: eur2(o.p) }) : eur2(o.a) + " → " + eur2(o.p) : m;
+      if (ph.g === "etat") return m ? o.e ? m + " (" + o.e + ")" : m : o.e || "";
+      if (!m) return ph.g === "nouv" && ph.s === "ventes" && o.p != null ? eur2(o.p) : "";
+      if (ph.s === "achats") return o.z ? m + " · " + o.z : m;
+      if (ph.g === "nouv" && ph.s === "ventes") return o.p != null ? m + ", " + eur2(o.p) : m;
+      return m;
     };
-    let noms = ph.it.map(libelle).filter(Boolean);
-    if (!noms.length) return "";
-    if (noms.every((x2) => x2 === "—")) noms = ["—"];
+    const cle = "rc_" + ph.s + "_" + ph.g + (ph.n === 1 ? "_1" : "_n");
+    const noms = ph.it.map(libelle).filter(Boolean);
+    const reste = ph.r + (ph.it.length - noms.length);
+    if (!noms.length) return rcSansNoms(tx(cle, { n: ph.n, x: RC_TROU }));
     let x = noms.join(noms.some((y) => y.includes(", ")) ? " · " : ", ");
-    if (ph.r > 0) {
-      const y = tx("rc_reste", { x, n: ph.r });
+    if (reste > 0) {
+      const y = tx(reste === 1 ? "rc_reste_1" : "rc_reste", { x, n: reste });
       if (!y) return "";
       x = y;
     }
-    return tx("rc_" + ph.s + "_" + ph.g + (ph.n === 1 ? "_1" : "_n"), { n: ph.n, x });
+    return tx(cle, { n: ph.n, x });
+  }
+  var RC_TROU = "\0RC\0";
+  function rcSansNoms(t) {
+    if (typeof t !== "string" || !t.endsWith(RC_TROU)) return "";
+    const y = t.slice(0, -RC_TROU.length).replace(/[\s\u00a0\u202f]*[:：][\s\u00a0\u202f]*$/, "").replace(/[\s\u00a0\u202f]+$/, "");
+    return y && !y.includes(RC_TROU) ? y : "";
   }
 
   // src/robotJournal.js
@@ -55067,6 +55075,7 @@ ${desc}`);
     "rc_aimes_nouv_n": "{n} nouveaux j’aime : {x}",
     "rc_offre_item": "{p} sur {m}",
     "rc_prix_item": "{m} {a} → {p}",
+    "rc_reste_1": "{x} et 1 autre",
     "rc_reste": "{x} et {n} autres",
     "rc_calme": "Tout est à jour",
     "ui.change": "Changé à {h}"
@@ -55279,6 +55288,7 @@ ${desc}`);
     "rc_aimes_nouv_n": "{n} new likes: {x}",
     "rc_offre_item": "{p} on {m}",
     "rc_prix_item": "{m} {a} → {p}",
+    "rc_reste_1": "{x} and 1 more",
     "rc_reste": "{x} and {n} more",
     "rc_calme": "Everything is up to date",
     "ui.change": "Changed at {h}"
@@ -55491,6 +55501,7 @@ ${desc}`);
     "rc_aimes_nouv_n": "{n} nuevos me gusta: {x}",
     "rc_offre_item": "{p} por {m}",
     "rc_prix_item": "{m} {a} → {p}",
+    "rc_reste_1": "{x} y 1 más",
     "rc_reste": "{x} y {n} más",
     "rc_calme": "Todo está al día",
     "ui.change": "Cambiado a las {h}"
@@ -55703,6 +55714,7 @@ ${desc}`);
     "rc_aimes_nouv_n": "{n} nuovi mi piace: {x}",
     "rc_offre_item": "{p} per {m}",
     "rc_prix_item": "{m} {a} → {p}",
+    "rc_reste_1": "{x} e un altro",
     "rc_reste": "{x} e altri {n}",
     "rc_calme": "Tutto è aggiornato",
     "ui.change": "Cambiato alle {h}"
@@ -55915,6 +55927,7 @@ ${desc}`);
     "rc_aimes_nouv_n": "{n} neue Gefällt mir: {x}",
     "rc_offre_item": "{p} für {m}",
     "rc_prix_item": "{m} {a} → {p}",
+    "rc_reste_1": "{x} und 1 weiterer",
     "rc_reste": "{x} und {n} weitere",
     "rc_calme": "Alles ist aktuell",
     "ui.change": "Geändert um {h}"

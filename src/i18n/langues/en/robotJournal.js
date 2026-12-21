@@ -206,6 +206,7 @@ export default {
   "rj.rc_aimes_nouv_n": "{n} new likes: {x}",
   "rj.rc_offre_item": "{p} on {m}",
   "rj.rc_prix_item": "{m} {a} → {p}",
+  "rj.rc_reste_1": "{x} and 1 more",
   "rj.rc_reste": "{x} and {n} more",
   "rj.rc_calme": "Everything is up to date",
   "rj.ui.change": "Changed at {h}"
