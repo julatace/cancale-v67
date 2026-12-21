@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'groupes-un-seul-endroit': {
+    en: ['Groups: all in the Groups tab', 'The map keeps the choice of group shown.'],
+    es: ['Grupos: todo en la pestaña Grupos', 'El mapa conserva la elección del grupo mostrado.'],
+    it: ['Gruppi: tutto nella scheda Gruppi', 'La mappa mantiene la scelta del gruppo mostrato.'],
+    de: ['Gruppen: alles im Tab Gruppen', 'Die Karte behält die Wahl der gezeigten Gruppe.'],
+  },
+  'stock-copier-ordi': {
+    en: ['Where in stock, Copy the code', 'The spot on “To send”, Copy at the counter.'],
+    es: ['Dónde en el stock, Copiar el código', 'El sitio en «Por enviar», Copiar en el mostrador.'],
+    it: ['Dove in magazzino, Copia il codice', 'Il posto su «Da spedire», Copia al banco.'],
+    de: ['Wo im Lager, Code kopieren', 'Der Platz bei „Zu versenden“, Kopieren am Schalter.'],
+  },
+  'aide-ordinateur-allume': {
+    en: ['Help: a computer that’s always on', 'Five steps, then your iPhone runs the rest.'],
+    es: ['Ayuda: un ordenador siempre encendido', 'Cinco pasos, y tu iPhone controla el resto.'],
+    it: ['Aiuto: un computer sempre acceso', 'Cinque passi, poi il tuo iPhone gestisce il resto.'],
+    de: ['Hilfe: ein Computer, der immer läuft', 'Fünf Schritte, dann steuert dein iPhone den Rest.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],

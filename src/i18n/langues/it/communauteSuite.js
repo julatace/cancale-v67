@@ -45,5 +45,7 @@ export default {
   "gc.fini": "Fatto",
   "gc.copie": "Codice copiato",
   "gc.partageTexte": "Entra nel mio gruppo «{nom}» su VRM con il codice {code}.",
-  "gc.creePourquoi": "Chi digita il codice ti invia una richiesta: la accetti o la rifiuti."
+  "gc.creePourquoi": "Chi digita il codice ti invia una richiesta: la accetti o la rifiuti.",
+  "cm.gererGroupes": "Gestisci i miei gruppi",
+  "cm.creerComparaison": "Nuovo gruppo di confronto"
 };

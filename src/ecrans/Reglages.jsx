@@ -248,6 +248,7 @@ import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov.) les composa
 import { RangeeTouchable } from '../designV2/BoutonV2.jsx';   // (17 nov., phase 2) les rangées de Paramètres
 import { Bouton as BoutonNatif, BoutonIcone as BoutonIconeNatif } from '../natif/Bouton.jsx';
 import TelephoneOuOrdinateur from '../aide/TelephoneOuOrdinateur.jsx';   // (15 déc.) Aide → « Téléphone ou ordinateur ? »
+import OrdinateurAllume from '../aide/OrdinateurAllume.jsx';   // (20 déc.) Aide → « Un ordinateur toujours allumé »
 import { EVENEMENTS_SITES, SITES_NOTIF, siteNotifActif, basculerSite, evtNotifActif, basculerEvt } from '../../api/_lib/notif-sites.js';   // (17 déc.) « Notifications au choix »
 import { LogoSite } from '../natif/LogoSite.jsx';
 import { Feuille } from '../natif/Feuille.jsx';   // (17 déc.) « Notifications au choix » : la feuille d'un événement
@@ -3009,6 +3010,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
           <Bouton variante="secondaire" onClick={()=>{ try { window.dispatchEvent(new CustomEvent('vrm:parcours-nouveau', { detail: 'accueil' })); } catch (_) {} }} data-pps-revoir="accueil">{tr('pps.revoir.accueil')}</Bouton>
           <Bouton variante="secondaire" onClick={()=>{ setTab('journee'); setTimeout(()=>{ try { window.dispatchEvent(new Event('vrm:visite-robot')); } catch (_) {} }, 400); }} data-pps-revoir="visite">{tr('pps.revoir.visite')}</Bouton>
         </div> },
+      // (20 déc., Julien) « Un ordinateur toujours allumé » : les cinq étapes pour que l'extension travaille quand il est loin.
+      { id:'ordinateur-allume', type:'panneau', ic:'ordiAllume', lib:tr('reglages.ordinateur-allume.lib'), desc:tr('reglages.ordinateur-allume.desc'), data:{ 'data-reglage-ordinateur-allume':'' }, el:<OrdinateurAllume/> },
       { id:'centre-aide', type:'action', ic:'search', lib:tr('reglages.centre-aide.lib'), desc:tr('reglages.centre-aide.desc'), onClick:()=>{ try { window.open('/aide', '_blank', 'noopener'); } catch (_) {} }, data:{ 'data-reglage-centre-aide':'' } },
       // (8 nov., confiance) La page publique de l'état de VRM (vrm.center/statut), dans un nouvel onglet.
       // (5 déc., audit-site-3 — l'iPhone de Julien tournait sur la version de la veille) LA VERSION DE CET APPAREIL : la date de
