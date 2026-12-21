@@ -193,11 +193,33 @@ const cibles = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-sc
 const deborde = (pg) => pg.evaluate(() => { const s = document.querySelector('[data-scan-r]'); const w = window.innerWidth;
   const hors = s ? [...s.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > w + 1 || r.left < -1) && !e.closest('.vrm-rtv-vue') && !e.closest('.vrm-rtv-viseur'); }).map((e) => String(e.className).slice(0, 30)) : [];
   return { page: document.documentElement.scrollWidth - document.documentElement.clientWidth, hors: hors.slice(0, 4) }; });
-const communs = async (pg, nom) => {
+// (21 déc., revue du design) Des tuiles, pas des capsules : aucun élément de la feuille (ni le bandeau du code lu, ni l'indice)
+// au rayon > 12 px — sauf le rond de fermeture et les diodes (≤ 12 px de côté). Aucun numéro coupé (« … » ou texte qui
+// dépasse sa boîte). LE numéro rapproché écrit UNE fois à l'écran (le code brut, s'il diffère, est sous « Pourquoi ? »).
+const formes = (pg, numero) => pg.evaluate((num) => {
+  const s = document.querySelector('[data-scan-r]'); if (!s) return null;
+  const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+  const zone = [...s.querySelectorAll('.vrm-rtv-feuille, .vrm-rtv-feuille *, .vrm-rtv-lu-bandeau, .vrm-rtv-lu-bandeau *, .vrm-rtv-aide-txt.is-indice')].filter(vis);
+  const ronds = zone.filter((e) => { const r = e.getBoundingClientRect(); if (Math.min(r.width, r.height) <= 12 || e.matches('.vrm-rtv-feuille')) return false;
+    const cs = getComputedStyle(e); return Math.max(...[cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomLeftRadius, cs.borderBottomRightRadius].map((v) => parseFloat(v) || 0)) > 12; })
+    .map((e) => String(e.className || e.tagName).slice(0, 40) + ':' + getComputedStyle(e).borderTopLeftRadius);
+  const coupes = [...s.querySelectorAll('*')].filter(vis).filter((e) => !e.closest('.vrm-rtv-vue, .vrm-rtv-viseur')).filter((e) => {
+    const t = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('');
+    if (/\d\s*…|…\s*\d/.test(t)) return true;
+    const cs = getComputedStyle(e); return /\d{5}/.test(e.textContent || '') && e.children.length === 0 && (cs.textOverflow === 'ellipsis' || cs.overflow === 'hidden' || cs.overflowX === 'hidden') && e.scrollWidth > e.clientWidth + 1;
+  }).map((e) => String(e.className || e.tagName).slice(0, 30) + ':' + (e.textContent || '').slice(0, 30));
+  const fois = num ? (s.innerText.match(new RegExp('(^|\\D)' + num + '(?!\\d)', 'g')) || []).length : null;
+  return { ronds: ronds.slice(0, 5), coupes: coupes.slice(0, 5), fois };
+}, numero);
+const communs = async (pg, nom, numero = null) => {
   const c = await cibles(pg);
   dit(c.length > 0 && c.every((x) => x.h >= 44), `${nom} : cibles ≥ 44 px`, JSON.stringify(c.filter((x) => x.h < 44)));
   const d = await deborde(pg);
   dit(d.page <= 1 && !d.hors.length, `${nom} : rien ne déborde`, JSON.stringify(d));
+  const f = await formes(pg, numero);
+  dit(f && !f.ronds.length, `${nom} : des tuiles, aucune capsule (rayon ≤ 12 px dans la feuille, hors fermeture et diodes)`, JSON.stringify(f && f.ronds));
+  dit(f && !f.coupes.length, `${nom} : aucun numéro coupé`, JSON.stringify(f && f.coupes));
+  if (numero) dit(f && f.fois === 1, `${nom} : le numéro rapproché ${numero} écrit une seule fois`, JSON.stringify({ fois: f && f.fois }));
 };
 // L'entrée « Scanner » : présente, 44 px au doigt, et elle ouvre LE scanner.
 const toucherEntree = async (pg, q, nom) => {
@@ -250,7 +272,7 @@ const tape = async (pg, n) => { await pg.fill('[data-scan-r-saisie]', n); await 
       const r = await etat(pg);
       dit(r.ouvert && r.fiche === bonne && !r.auto, 'A : ouverte depuis « À envoyer », la fiche RESTE à l’écran (rien ne part seul)', JSON.stringify({ ouvert: r.ouvert, fiche: r.fiche, auto: r.auto }));
       await shot(pg, '1-trouve');
-      await communs(pg, 'A');
+      await communs(pg, 'A', MR(K));
     });
 
     // B — Menu → « Scanner colis » ⇒ un n° à UN chiffre de la vente 23 ⇒ « aucun », le n° lu, « Copier ».
@@ -270,7 +292,7 @@ const tape = async (pg, n) => { await pg.fill('[data-scan-r-saisie]', n); await 
       const presse = await pg.evaluate(() => navigator.clipboard.readText().catch(() => null));
       dit(copie && presse === VOISIN, 'B : « Copier » met CE n° dans le presse-papiers', JSON.stringify({ copie, presse }));
       await shot(pg, '1-aucun');
-      await communs(pg, 'B');
+      await communs(pg, 'B', VOISIN);
     });
 
     // C — 1512 : Achats → le scanner de l'écran ⇒ un n° inconnu ⇒ « aucun ».
@@ -281,7 +303,7 @@ const tape = async (pg, n) => { await pg.fill('[data-scan-r-saisie]', n); await 
       const e = await etat(pg);
       dit(!e.fiche && !e.choix.length && e.aucun === INCONNU && e.copier === INCONNU, `C : ${INCONNU} ⇒ « aucun colis connu », le n° lu, « Copier »`, JSON.stringify(e));
       await shot(pg, '1-aucun');
-      await communs(pg, 'C');
+      await communs(pg, 'C', INCONNU);
     });
 
     // D — caméra refusée ⇒ la ligne qui dit quoi faire, la saisie ; le bon n° tapé ⇒ SA fiche ; le voisin ⇒ « aucun ».
@@ -299,6 +321,7 @@ const tape = async (pg, n) => { await pg.fill('[data-scan-r-saisie]', n); await 
       let e = await etat(pg);
       dit(e.resultat === 'un' && e.fiche === bonne, `D : le n° de la vente ${K} tapé (avec une espace) ⇒ SA fiche`, JSON.stringify(e));
       await shot(pg, '2-tape');
+      await communs(pg, 'D (tapé)', MR(K));
       await pg.click('[data-scan-r-autre]');
       await attendre(pg, () => !document.querySelector('[data-scan-r-resultat]'), 5000);
       await tape(pg, VOISIN);
@@ -344,7 +367,7 @@ const tape = async (pg, n) => { await pg.fill('[data-scan-r-saisie]', n); await 
         const atApres = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_scan_index')).at; } catch (_) { return null; } });
         dit(!!e.perime && (Number(e.perime) === Number(at) || Number(e.perime) === Number(atApres)), 'E2 : la date des données est dite (celle de l’index gardé)', JSON.stringify({ perime: e.perime, at, atApres }));
         await shot(pg, '1-hors-ligne');
-        await communs(pg, 'E2');
+        await communs(pg, 'E2', MR(K));
       }, base);
     }
     dit(window_selectData.length === 0, 'aucune ligne de bordereau lue en select=data (§4)', window_selectData.slice(0, 2).join(' | '));

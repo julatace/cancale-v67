@@ -104,7 +104,8 @@ const codeConnu = (x) => {
   const n = normaliserN(x); if (n.length < 4) return false;
   try { return (lireSourcesColis().enregistrements || []).some((e) => e && ((e.code && normaliserN(e.code) === n) || (Array.isArray(e.suivis) && e.suivis.some((s) => normaliserN(s) === n)))); } catch (_) { return false; }
 };
-const court = (s) => { const n = normaliserN(s); return n.length > 18 ? `${n.slice(0, 8)}…${n.slice(-6)}` : n; };
+// (21 déc., scanner-colis — revue) Un numéro ne se coupe JAMAIS (« 55460002…000012 » trompait) : en entier, il renvoie à la ligne.
+const court = (s) => normaliserN(s);
 
 function Icone({ d, taille = 22 }) {
   return <svg width={taille} height={taille} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{d}</svg>;
@@ -163,8 +164,20 @@ function Vignette({ e, Photo, grande = false, tres = false }) {
 // (ou un colis à retirer) ouvert par le scan : il a le colis en main — ni code de retrait, ni point relais, ni « à retirer,
 // jusqu'au… ». La fiche montre l'article et le geste suivant. (Le code reste dans Achats → À retirer.)
 const enMain = (e) => !!e && (e.sorte === 'achat' || e.sorte === 'colis') && (e.aFaire || !!e.code || !!e.lieu);
+// (21 déc., scanner-colis — revue) Le code brut de l'étiquette, quand il n'est pas LE numéro rapproché (Code 128 Mondial Relay
+// « 55… », ID13 sans clé…) : sous « Pourquoi ? », jamais à côté du numéro (un seul numéro à l'écran).
+function CodeBrut({ lu, brut, genre = '' }) {
+  const b = normaliserCode(brut || '');
+  if (!b || !lu || b === normaliserN(lu.suivi)) return null;
+  return (
+    <details className="vrm-rtv-pourquoi" data-scc-pourquoi="">
+      <summary>{tr('scc.pourquoi')}</summary>
+      <p data-scc-code-brut={b}>{tr('scan.b.codeLu')}{genre ? ` (${genre})` : ''} : <span className="vrm-rtv-mono">{b}</span></p>
+    </details>
+  );
+}
 // LA FICHE d'un enregistrement trouvé : photo, N°, titre, état, code de retrait et point (achat), étape (retour).
-function Fiche({ e, lu, Photo, onOuvrir }) {
+function Fiche({ e, lu, Photo, onOuvrir, brut = '', genre = '' }) {
   return (
     <div className="vrm-rtv-fiche" data-scan-r-fiche={`${e.sorte}:${e.cle}`} data-scan-r-sorte={e.sorte} data-scan-r-num={e.num || ''}>
       <div className="vrm-rtv-fiche-tete">
@@ -183,7 +196,8 @@ function Fiche({ e, lu, Photo, onOuvrir }) {
           <span className="vrm-rtv-etat-txt"><b>{e.etat}</b>{e.detail ? <small>{e.detail}</small> : null}</span>
         </div>
       ) : null}
-      <p className="vrm-rtv-lu" data-scan-r-lu={lu ? lu.suivi : ''}>{lu && lu.nom ? `${lu.nom} · ` : ''}{lu ? court(lu.suivi) : ''}</p>
+      <p className="vrm-rtv-lu" data-scan-r-lu={lu ? lu.suivi : ''}>{lu && lu.nom ? `${lu.nom} · ` : ''}{lu ? normaliserN(lu.suivi) : ''}</p>
+      <CodeBrut lu={lu} brut={brut} genre={genre}/>
       <button type="button" className="vrm-rtv-plein" data-scan-r-ouvrir={`${e.sorte}:${e.cle}`} data-acc-apres="colis.retrouver" onClick={() => onOuvrir(e)}>{ouvrirLib(e)}</button>
     </div>
   );
@@ -253,7 +267,7 @@ function libellePlein(s) {
   const p = Array.isArray(s.places) && s.numeros.length === 1 ? s.places[0] : null;
   return p ? tr('scan.a.rangerEn', { lieu: caseCourte(p) }) : s.numeros.length > 1 ? tr('scan.a.rangerN', { n: s.numeros.length }) : tr('scan.a.rangerNum', { num: s.numeros[0] });
 }
-function FicheAchat({ e, lu, Photo, onOuvrir, onRanger, onPasCa, onRelierVente }) {
+function FicheAchat({ e, lu, Photo, onOuvrir, onRanger, onPasCa, onRelierVente, brut = '', genre = '' }) {
   const suite = React.useMemo(() => lireSuite(e), [e]);
   const [det, setDet] = React.useState(() => (typeof e.details === 'function' ? undefined : null));
   React.useEffect(() => {
@@ -300,7 +314,8 @@ function FicheAchat({ e, lu, Photo, onOuvrir, onRanger, onPasCa, onRelierVente }
         </div>
       ) : null}
       {/* (18 déc.) Le code lu n'est pas redit quand c'est le code de retrait déjà affiché en grand. */}
-      <p className="vrm-rtv-lu" data-scan-r-lu={lu ? lu.suivi : ''} hidden={!!(lu && e.code && normaliserN(lu.suivi) === normaliserN(e.code))}>{lu && lu.nom ? `${lu.nom} · ` : ''}{lu ? court(lu.suivi) : ''}</p>
+      <p className="vrm-rtv-lu" data-scan-r-lu={lu ? lu.suivi : ''} hidden={!!(lu && e.code && normaliserN(lu.suivi) === normaliserN(e.code))}>{lu && lu.nom ? `${lu.nom} · ` : ''}{lu ? normaliserN(lu.suivi) : ''}</p>
+      <CodeBrut lu={lu} brut={brut} genre={genre}/>
       <BlocNumero s={suite}/>
       {suite.su && suite.etat === 'vendue' ? (
         <button type="button" className="vrm-rtv-plein" data-scan-a-plein="vente" data-scan-a-ouvrir-vente={suite.vente.tx}
@@ -348,6 +363,8 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
   const [bandeau, setBandeau] = React.useState(null);   // { code, at } : le code lu, montré 1 s
   const [reste, setReste] = React.useState(false);      // il a touché la fiche : elle ne s'ouvre plus seule
   const auto = !arrivee && ENTREES_UNIVERSELLES.has(String(depuis || ''));
+  // (21 déc., scanner-colis — revue) Ouvert depuis les VENTES : le « que faire » d'un achat (ouvrir l'achat sur vinted.fr) ne s'y dit pas.
+  const scanVente = depuis === 'envoyer' || depuis === 'ventes';
   // Le résultat posé : à la feuille, ou — en rafale — à la liste (la caméra reprend aussitôt).
   const poser = React.useCallback((r) => {
     // Le code lu reste montré 1 s À PARTIR du résultat (une lecture qui a attendu ses sources le remontre).
@@ -726,9 +743,11 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
         </div>
       ) : null}
       {/* (18 déc.) Le code de retrait déjà montré en grand sur la fiche n'est pas redit dans la pastille du haut. */}
-      {bandeau && !(res && res.etat === 'un' && res.trouve && res.trouve.code && normaliserN(res.trouve.code) === normaliserN(bandeau.code)) ? (
+      {/* (21 déc., scanner-colis — revue) Le bandeau ne vit que pendant la visée : dès qu'une feuille de résultat est là, c'est
+          ELLE qui dit LE numéro rapproché (une fois, en entier) ; le code brut, s'il diffère, est sous « Pourquoi ? ». */}
+      {bandeau && (!res || res.etat === 'attente') ? (
         <p className="vrm-rtv-lu-bandeau" data-scan-u-lu={normaliserN(bandeau.code)} aria-hidden="true">
-          {genreBandeau ? <small data-scan-u-genre="">{genreBandeau}</small> : null}<span className="vrm-rtv-mono">{court(bandeau.code)}</span>
+          {genreBandeau ? <small data-scan-u-genre="">{genreBandeau}</small> : null}<span className="vrm-rtv-mono">{normaliserN(bandeau.code)}</span>
         </p>
       ) : null}
       <div className="vrm-rtv-aide" role="status" aria-live="polite" style={sansCam ? undefined : { top: (fen.t + fen.h + 16) + 'px' }}>
@@ -739,7 +758,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
             {cleCamera() !== 'sans' ? <button type="button" className="vrm-rtv-touche" data-scan-r-reessayer="" onClick={() => setEssai((x) => x + 1)}>{tr('scan.r.reessayer')}</button> : null}
           </div>
           : inconnu && !res ? <>
-            <p className="vrm-rtv-aide-txt is-indice" data-acc-echec="colis.retrouver" data-acc-raison="pasReconnu" data-scan-u-inconnu={normaliserN(inconnu)} data-scan-c-aucun={normaliserN(inconnu)}>{tr('scc.aucun')} · <span className="vrm-rtv-mono">{court(inconnu)}</span></p>
+            <p className="vrm-rtv-aide-txt is-indice" data-acc-echec="colis.retrouver" data-acc-raison="pasReconnu" data-scan-u-inconnu={normaliserN(inconnu)} data-scan-c-aucun={normaliserN(inconnu)}>{tr('scc.aucun')} · <span className="vrm-rtv-mono">{normaliserN(inconnu)}</span></p>
             <BoutonCopierNumero n={normaliserN(inconnu)}/>
             {onChercher ? <button type="button" className="vrm-rtv-indice-chercher" data-scan-u-chercher={normaliserN(inconnu)} onClick={() => chercherTexte(inconnu)}><Icone d={I_LOUPE} taille={18}/>{tr('scan.u.chercher')}</button> : null}
           </>
@@ -766,7 +785,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
               </div>
             ) : montrer ? <>
               {res.etat === 'plusieurs' ? <button type="button" className="vrm-rtv-lien vrm-rtv-retour" data-scan-r-liste-retour="" onClick={() => setChoisi(null)}>{tr('scan.r.plusieursRetour', { n: res.trouves.length })}</button> : null}
-              {montrer.sorte === 'achat' ? <FicheAchat e={montrer} lu={res.lu} Photo={Photo} onOuvrir={ouvrir} onRanger={ranger} onPasCa={pasCa} onRelierVente={relierVente}/> : <Fiche e={montrer} lu={res.lu} Photo={Photo} onOuvrir={ouvrir}/>}
+              {montrer.sorte === 'achat' ? <FicheAchat e={montrer} lu={res.lu} Photo={Photo} onOuvrir={ouvrir} onRanger={ranger} onPasCa={pasCa} onRelierVente={relierVente} brut={res.brut} genre={genreLu(res)}/> : <Fiche e={montrer} lu={res.lu} Photo={Photo} onOuvrir={ouvrir} brut={res.brut} genre={genreLu(res)}/>}
               {montrer.sorte === 'colis' && onRelier && res.lu ? <button type="button" className="vrm-rtv-touche" data-scan-a-relier={res.lu.suivi} onClick={() => relier(res.lu)}>{tr('scan.a.relier')}</button> : null}
               {aOuvrir ? (
                 <div className={'vrm-rtv-auto' + (parti ? ' is-parti' : '')} data-scan-u-ouverture="">
@@ -790,12 +809,12 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
                     </li>
                   ))}
                 </ul>
-                <p className="vrm-rtv-lu">{res.lu && res.lu.nom ? `${res.lu.nom} · ` : ''}{res.lu ? court(res.lu.suivi) : ''}</p>
+                <p className="vrm-rtv-lu">{res.lu && res.lu.nom ? `${res.lu.nom} · ` : ''}{res.lu ? normaliserN(res.lu.suivi) : ''}</p>
               </div>
             ) : res.etat === 'ean' ? (
               <div className="vrm-rtv-msg" data-scan-u-ean={res.lu ? res.lu.suivi : ''}>
                 <p className="vrm-rtv-msg-titre" data-scan-r-message="">{tr('scan.u.ean')}</p>
-                <dl className="vrm-rtv-lu-detail"><div><dt>{tr('scan.b.codeLu')}</dt><dd className="vrm-rtv-mono">{court(res.brut)}</dd></div></dl>
+                <dl className="vrm-rtv-lu-detail"><div><dt>{tr('scan.b.codeLu')}</dt><dd className="vrm-rtv-mono">{normaliserCode(res.brut)}</dd></div></dl>
                 <p className="vrm-rtv-msg-sous">{tr('scan.u.eanSous')}</p>
                 {onChercher ? <button type="button" className="vrm-rtv-plein" data-scan-u-chercher={res.lu ? res.lu.suivi : ''} onClick={() => chercherTexte(res.brut)}>{tr('scan.u.chercher')}</button> : null}
               </div>
@@ -807,7 +826,11 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
                   <div><dt>{tr('scan.r.numero')}</dt><dd className="vrm-rtv-mono" data-scan-r-suivi={res.lu.suivi}>{res.lu.suivi}</dd></div>
                 </dl>
                 {res.manques && res.manques.length ? <p className="vrm-rtv-msg-sous" data-scan-r-manques="">{tr('scan.r.manques', { quoi: res.manques.join(', ') })}</p> : <>
-                  <p className="vrm-rtv-msg-sous" data-scan-a-quoi-faire="">{tr('scan.a.quoiFaire')}</p>
+                  {!res.incomplet && (!scanVente || normaliserCode(res.brut) !== res.lu.suivi) ? <details className="vrm-rtv-pourquoi" data-scc-pourquoi="">
+                    <summary>{tr('scc.pourquoi')}</summary>
+                    {scanVente ? null : <p data-scan-a-quoi-faire="">{tr('scan.a.quoiFaire')}</p>}
+                    {normaliserCode(res.brut) !== res.lu.suivi ? <p data-scc-code-brut={normaliserCode(res.brut)}>{tr('scan.b.codeLu')} : <span className="vrm-rtv-mono">{normaliserCode(res.brut)}</span></p> : null}
+                  </details> : null}
                 </>}
                 {!res.incomplet && onRelier ? <button type="button" className="vrm-rtv-plein" data-scan-a-relier={res.lu.suivi} onClick={() => relier(res.lu)}>{tr('scan.a.relier')}</button> : null}
                 {!res.incomplet ? <BoutonCopierNumero n={res.lu.suivi}/> : null}
@@ -816,7 +839,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
             ) : (
               <div className="vrm-rtv-msg" data-acc-echec="colis.retrouver" data-acc-raison="pasReconnu">
                 <p className="vrm-rtv-msg-titre" data-scan-r-message="" data-scan-u-num-inconnu={res.numero && res.numero.length ? res.numero[0] : undefined} data-scan-c-aucun={res.numero && res.numero.length ? undefined : normaliserCode(res.brut)}>{res.numero && res.numero.length ? tr('scan.u.numInconnu', { n: res.numero[0] }) : tr('scc.aucun')}</p>
-                <dl className="vrm-rtv-lu-detail"><div><dt>{tr('scan.b.codeLu')}</dt><dd className="vrm-rtv-mono" data-scan-b-code-lu={normaliserCode(res.brut)}>{court(res.brut)}</dd></div></dl>
+                <dl className="vrm-rtv-lu-detail"><div><dt>{tr('scan.b.codeLu')}</dt><dd className="vrm-rtv-mono" data-scan-b-code-lu={normaliserCode(res.brut)}>{normaliserCode(res.brut)}</dd></div></dl>
                 <p className="vrm-rtv-msg-sous" data-scan-b-quoi-faire={res.cherche ? (res.pasSu ? 'pas-su' : 'cherche') : 'court'}>{res.cherche ? (res.pasSu ? tr('scan.b.pasSu') : tr('scan.b.pasSurEtiquette')) : tr('acc.colis.retrouver.pasReconnu')}</p>
                 {!(res.numero && res.numero.length) ? <BoutonCopierNumero n={normaliserCode(res.brut)} large/> : null}
                 {onChercher ? <button type="button" className="vrm-rtv-touche vrm-rtv-large" data-scan-u-chercher={normaliserN(res.brut)} onClick={() => chercherTexte(res.brut)}><Icone d={I_LOUPE} taille={18}/>{tr('scan.u.chercher')}</button> : null}

@@ -302,3 +302,25 @@ html[data-scan-retrouver] body .vrm-app-shell { visibility: hidden !important; }
 
 /* (21 déc., scanner-colis) La date de l'index hors ligne, sous le résultat : une ligne discrète. */
 .vrm-rtv-perime { margin: 4px 0 0; text-align: center; }
+
+/* (21 déc., scanner-colis — revue du design) Dans la feuille du résultat : des TUILES (rayon ≤ 12, aucun anneau), jamais de
+   capsule ; l'état = une tuile de rayon 10 + UNE diode de 6 px ; les touches = des tuiles .sb-touche (rayon 12, sans contour) ;
+   le seul plein au rayon 12. Le bandeau du code lu (en haut) : une tuile de rayon 10 qui RENVOIE À LA LIGNE, jamais coupée.
+   Banc : scanner-colis-identite (rayon, coupure, numéro une fois). */
+.vrm-rtv-feuille .vrm-rtv-touche:not(.is-verre) { border-radius: 12px; border: 0; }
+.vrm-rtv-feuille .vrm-rtv-plein { border-radius: 12px; }
+.vrm-rtv-feuille .vrm-rtv-etat { border-radius: 10px; box-shadow: none; }
+.vrm-rtv-feuille .vrm-rtv-etat.is-afaire { box-shadow: none; }
+.vrm-rtv-feuille .vrm-rtv-etat-point { width: 6px; height: 6px; margin-top: 8px; }
+.vrm-rtv-feuille .vrm-rtv-retrait, .vrm-rtv-feuille .vrm-rtv-liste, .vrm-rtv-feuille .vrm-rtv-lu-detail, .vrm-rtv-feuille .vrm-rtv-articles,
+.vrm-rtv-feuille .vrm-rtv-achat-infos { border-radius: 12px; }
+.vrm-rtv-feuille .vrm-rtv-photo.is-grande, .vrm-rtv-feuille .vrm-rtv-photo.is-tres-grande { border-radius: 12px; }
+.vrm-rtv-feuille .vrm-rtv-lu-detail dd { overflow-wrap: anywhere; min-width: 0; }
+.vrm-rtv-lu-bandeau { border-radius: 10px; flex-wrap: wrap; overflow-wrap: anywhere; }
+.vrm-rtv-lu-bandeau .vrm-rtv-mono { min-width: 0; overflow-wrap: anywhere; word-break: break-all; }
+.vrm-rtv-pourquoi { margin: 10px 0 0; font-size: 14px; color: var(--rtv-gris); }
+.vrm-rtv-pourquoi > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; list-style: none; }
+.vrm-rtv-pourquoi > summary::-webkit-details-marker { display: none; }
+.vrm-rtv-pourquoi > p { margin: 0 0 6px; overflow-wrap: anywhere; }
+.vrm-rtv-aide-txt.is-indice { border-radius: 10px; overflow-wrap: anywhere; }
+.vrm-rtv-aide-txt.is-indice .vrm-rtv-mono, .vrm-rtv-feuille .vrm-rtv-mono, .vrm-rtv-lu { overflow-wrap: anywhere; word-break: break-all; }

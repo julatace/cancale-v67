@@ -8,4 +8,5 @@ export default {
   "scc.copie": "Copié",
   "scc.copieKo": "Copie refusée",
   "scc.perime": "Hors ligne · données du {quand}",
+  "scc.pourquoi": "Pourquoi ?",
 };

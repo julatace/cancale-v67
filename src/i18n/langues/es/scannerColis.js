@@ -8,4 +8,5 @@ export default {
   "scc.copie": "Copiado",
   "scc.copieKo": "Copia bloqueada",
   "scc.perime": "Sin conexión · datos del {quand}",
+  "scc.pourquoi": "¿Por qué?",
 };
