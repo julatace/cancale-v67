@@ -5,6 +5,8 @@
 //  VISIBLE (`.n-v4-plein`, `.n-bouton[data-n-variante="plein"]`) de Aujourd'hui, Ventes, Stock, Connexions, Extension, eBay :
 //    B1 · UN rayon : 12 px calculés (21 déc., Julien : « les boutons arrondis comme ça, j'aime pas trop » ; 999 px avant) ;
 //    B2 · une hauteur par contexte : 54 pour l'action de la page (écrans v4), 44 en ligne (écrans « autres ») ;
+//    B4 · un chiffre de case (`[data-fu-case-chiffre]`, « Bénéfice · mois ») n'est jamais rogné : scrollWidth ≤ clientWidth ;
+//    B5 · Brancher VRM : étiquettes d'état et compte branché = tuiles neutres (rayon ≤ 12, sans anneau, sans vert) ;
 //    B3 · une encre : son fond = le jeton `--n-v3-actif` calculé (jamais le noir pur #000, ni un autre blanc la nuit).
 //  Avant (origin/main) : Connexions au téléphone à 8 px, Connexions, Extension et eBay en noir pur le jour.
 //  `BANC_DIST=…` pour juger un autre build ; `SHOTS=…` les captures.
@@ -42,7 +44,16 @@ const dit = (c, l, d) => { vu++; console.log(`  ${c ? '✅' : '❌'} ${l}${!c &&
         const pleins = [...document.querySelectorAll('.vrm-main :is(.n-v4-plein, .n-bouton[data-n-variante="plein"])')].filter(vis)
           .filter((x) => !x.disabled && x.getAttribute('aria-disabled') !== 'true' && !x.classList.contains('is-eteint'))
           .map((x) => { const s = getComputedStyle(x); return { c: x.className.toString().slice(0, 40), t: (x.textContent || '').trim().slice(0, 30), r: s.borderTopLeftRadius, h: Math.round(x.getBoundingClientRect().height), bg: s.backgroundColor, v4: x.classList.contains('n-v4-plein') }; });
-        return { encre, autres, pleins };
+        // B4 (21 déc., « 578,00 € » coupé au bord, Aujourd'hui 390 clair) : un chiffre de case n'est jamais rogné.
+        const coupes = [...document.querySelectorAll('.vrm-main [data-fu-case-chiffre]')].filter(vis).filter((b) => b.scrollWidth > b.clientWidth + 0.5)
+          .map((b) => ({ t: b.textContent.trim(), sw: b.scrollWidth, cw: b.clientWidth }));
+        // B5 (21 déc., Brancher VRM : « À faire », « Pas su » en capsules à anneau, « atelier_sneakers ✓ » en vert) : une étiquette
+        // d'état ou un compte branché = tuile de rayon ≤ 12, sans anneau, sans vert (le vert est réservé à une hausse).
+        const vert = (c) => { const m = (c.match(/[\d.]+/g) || []).map(Number); return m.length >= 3 && m[1] > m[0] + 40 && m[1] > m[2] + 20 && (m[3] == null || m[3] > 0.05); };
+        const etiqs = [...document.querySelectorAll('.vrm-main :is([data-br-etiq], [data-tc-etiq], .n-br-logo, .n-br-logo-coche[data-br-ok="1"])')].filter(vis).map((x) => { const s = getComputedStyle(x);
+          return { t: (x.textContent || '').trim().slice(0, 20), coche: x.classList.contains('n-br-logo-coche'), r: parseFloat(s.borderTopLeftRadius), anneau: s.boxShadow !== 'none' && /inset/.test(s.boxShadow) || (parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== 'none' && !x.classList.contains('n-br-logo-coche')), vert: vert(s.backgroundColor) || vert(s.color) || vert(s.borderTopColor) }; })
+          .filter((e) => (!e.coche && e.r > 12) || e.anneau || e.vert);
+        return { encre, autres, pleins, coupes, etiqs };
       });
       for (const b of r.pleins) {
         mesures++;
@@ -51,6 +62,8 @@ const dit = (c, l, d) => { vu++; console.log(`  ${c ? '✅' : '❌'} ${l}${!c &&
         dit(b.h === voulu, `B2 ${nom} « ${b.t} » : hauteur ${b.h} (voulu ${voulu}, ${r.autres ? 'en ligne' : 'action de la page'})`, b);
         dit(b.bg === r.encre, `B3 ${nom} « ${b.t} » : encre ${b.bg} = le jeton ${r.encre}`, b);
       }
+      dit(!r.etiqs.length, `B5 ${nom} : étiquettes d'état et comptes branchés en tuiles neutres (rayon ≤ 12, sans anneau, sans vert)`, r.etiqs);
+      dit(!r.coupes.length, `B4 ${nom} : aucun chiffre de case rogné (scrollWidth ≤ clientWidth)`, r.coupes);
       if (!r.pleins.length) console.log(`  · ${nom} : aucun bouton plein visible`);
       await o.pg.screenshot({ path: path.join(OUT, `${e}-${W}-${sombre ? 'sombre' : 'clair'}.png`) });
     } catch (x) { dit(false, `${nom} : le banc a tourné`, String(x.message).slice(0, 160)); }
