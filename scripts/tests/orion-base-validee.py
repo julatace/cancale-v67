@@ -81,6 +81,9 @@ nommément (un autre ajout reste refusé) :
   · 5.666.0 (15 déc., publier-prepare-robot) : `vrm-publier.js` (la carte « À publier » du grand panneau, ombre du panneau)
     dans le bloc du panneau, APRÈS vrm-depot.js et AVANT vrm-accueil.js. Sur Orion il est livré mais muet : le petit
     panneau (5.655) ne l'ouvre pas et le fond refuse toute publication (`<robot-ordinateur-regle>`) — rien d'autre.
+  · 5.743.0 (20–21 déc., train 7, visite de l'extension) : `vrm-visite.js` (la visite du robot dans la fenêtre de
+    l'extension, dessin seul, ne lit que son repère `vrmVisiteExt`) — fichier SEULEMENT, chargé À LA DEMANDE par popup.js
+    (`chrome.runtime.getURL`) ; aucun bloc de content_scripts, aucun droit — rien d'autre.
 """
 from pathlib import Path
 import zipfile
@@ -94,7 +97,7 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
         ['vrm-regles-achat.js', 'vinted-infos.js'],
         ['lbc-ecrire.js', 'vrm-depot-aussi.js'],  # 5.418 / 5.424 (24 nov., main-rouges-24nov)
     ]
-    membres_attendus = set(ancien.namelist()) | {'oauth-retour.js'} | {n for b in AJOUTS_COMMUNS for n in b} | {'vrm-mots.js'} | {'vrm-ui.js', 'vrm-action.js'} | {'vrm-dressing.js', 'vrm-formulaire.js'} | {'pdf-lib.min.js', 'pdf-lib.LICENSE.txt', 'vrm-pdf.js'} | {'vc-ecrire.js', 'vrm-depot.js', 'vrm-appris.js', 'vrm-trouver.js'} | {'inter-vrm.woff2', 'LICENCE-Inter-OFL.txt'} | {'vc-favoris-panneau.js'} | {'vc-offre-ui.js'} | {'ebay-etiquette.js'} | {'vc-suppr-ui.js'} | {'vrm-restriction.js'} | {'tiers.html', 'tiers.js', 'tiers-forme.js', 'tiers-relais.js'} | {'tiers-parcours.js'} | {'vrm-bilan.js'} | {'vrm-accueil.js', 'vrm-capte.js'} | {'vc-infos.js'} | {'vrm-publier.js'}
+    membres_attendus = set(ancien.namelist()) | {'oauth-retour.js'} | {n for b in AJOUTS_COMMUNS for n in b} | {'vrm-mots.js'} | {'vrm-ui.js', 'vrm-action.js'} | {'vrm-dressing.js', 'vrm-formulaire.js'} | {'pdf-lib.min.js', 'pdf-lib.LICENSE.txt', 'vrm-pdf.js'} | {'vc-ecrire.js', 'vrm-depot.js', 'vrm-appris.js', 'vrm-trouver.js'} | {'inter-vrm.woff2', 'LICENCE-Inter-OFL.txt'} | {'vc-favoris-panneau.js'} | {'vc-offre-ui.js'} | {'ebay-etiquette.js'} | {'vc-suppr-ui.js'} | {'vrm-restriction.js'} | {'tiers.html', 'tiers.js', 'tiers-forme.js', 'tiers-relais.js'} | {'tiers-parcours.js'} | {'vrm-bilan.js'} | {'vrm-accueil.js', 'vrm-capte.js'} | {'vc-infos.js'} | {'vrm-publier.js'} | {'vrm-visite.js'}
     assert membres_attendus == noms, f'Membres ajoutés ou retirés : {sorted(membres_attendus ^ noms)}'
     version = json.loads(nouveau.read('manifest.json'))['version']
     attendue = json.loads((ext/'manifest.json').read_text('utf8'))['version']

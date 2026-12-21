@@ -9,6 +9,10 @@
 // Les écrans d'avant ⇒ l'écran d'aujourd'hui qui montre la même chose. Ils restent ouvrables par leur adresse tapée
 // (rien n'est retiré), mais AUCUN lien de l'app ne doit y mener.
 export const ECRANS_ANCIENS = Object.freeze({ sales: 'ventes', catalog: 'garage' });
+// (19 déc., clic partout) `sales` (le tableau d'avant, saisi à la main : « Aucune vente · CA 0,00 € » chez un vendeur qui en a)
+// ne s'ouvre plus, même par son adresse tapée ou une reprise : il mène à Ventes. `catalog` reste ouvrable (l'inventaire d'avant).
+export const ECRANS_REDIRIGES = Object.freeze({ sales: 'ventes' });
+export const ecranRedirige = (tab) => (typeof tab === 'string' && Object.prototype.hasOwnProperty.call(ECRANS_REDIRIGES, tab) ? ECRANS_REDIRIGES[tab] : null);
 export const ecranActuel = (tab) => (typeof tab === 'string' && Object.prototype.hasOwnProperty.call(ECRANS_ANCIENS, tab) ? ECRANS_ANCIENS[tab] : tab);
 
 // « Relier eBay » : UN seul endroit, Paramètres → Plateformes → Comptes eBay (c'est là qu'est « Reconnecter »).

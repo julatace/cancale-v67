@@ -24,6 +24,7 @@ import { useTuilesSites } from '../../achats/tuilesAchatsSites.js';
 import { useChoixAchats, voitSite, voitCompte } from '../../achats/FiltreAchats.jsx';
 import { useEssentiel, useLectureEcran } from '../../AttenteEcran.jsx';
 import './achats-vitrine.css';
+import { jourParis } from '../../dateParis.js';   // (train 7) le jour du retour, heure de Paris
 import AchatsV3 from './AchatsV3.jsx';
 import { troisCases } from '../../achats/troisEtats.js';
 
@@ -50,7 +51,8 @@ function colisVitrine(p, aides) {
     let prix = ''; try { prix = aides && aides.prixDe ? aides.prixDe(x) || '' : ''; } catch (_) { prix = ''; }
     // Titre, photo, code : ceux de `rangeeRetrait` SEULEMENT (la photo n'existe que pour un achat relié par identité ; deux codes en
     // désaccord ⇒ aucun code) — jamais un champ brut du colis.
-    return { cle: String(x.cle || x.id || ''), x, p, compte, tx, titre: rg.titre || '', contenuLu: rg.titreDe === 'achat', photo: rg.photo || '', code: rg.code || '', qr, prix, limite };
+    const txLie = x.txLie ? String(x.txLie) : '';   // (21 déc.) relié sans le même n° : jamais nommé, seulement pas montré deux fois
+    return { cle: String(x.cle || x.id || ''), x, p, compte, tx, txLie, titre: rg.titre || '', contenuLu: rg.titreDe === 'achat', photo: rg.photo || '', code: rg.code || '', qr, prix, limite };
   };
   return [...d.comptes.map((x) => vers(x, true)), ...d.verif.map((x) => vers(x, false))];
 }
@@ -62,11 +64,15 @@ function etatLigne(l, cat) {
   if (cat === 'route') return tr('av.etat.route');
   if (cat === 'relier') return tr('av.etat.relier');
   const s = l.statut;
+  // (20 déc. soir) un achat que la règle des colis met « à vérifier » (au point d'après une liste Vinted vieille, sans n° ni code) le DIT
+  // — jamais « payé » ni « à retirer ».
+  if (l.etape && l.etape.aVerifier && s === 'paye') return tr('achats.etape.aVerifier');
   if (s === 'arrive') return tr('av.etat.arrive');
   if (s === 'annule') return tr('av.etat.annule');
   if (s === 'renvoyer') return tr('av.etat.renvoyer');
   // (4 déc., #1734) Un colis pas retiré, reparti chez l'expéditeur : SON état, jamais « à renvoyer ».
-  if (s === 'retourne') return tr('ac.section.retourne');
+  // (20 déc. soir, Julien) + la date du retour dite par le transporteur (« Retourné · 12 déc. »), seulement quand elle est lue.
+  if (s === 'retourne') return l.retourneAt ? tr('av.etat.retourneLe', { date: jourCourt(jourParis(l.retourneAt)) }) : tr('ac.section.retourne');
   return tr('av.etat.paye');
 }
 
@@ -155,7 +161,8 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
     if (c && !c.compte && !c.code && !c.qr && aides && typeof aides.details === 'function') { let f = null; try { f = aides.details(c.x); } catch (_) { f = null; } if (f) { f(); return; } }
     setGuichet({ p: c.p, depart: c.cle });
   };
-  const toucher = (t) => (t.colis || (t.ligne && onOuvrir) ? () => { if (t.colis) ouvrirGuichet(t.colis); else onOuvrir(t.ligne); } : null);
+  // (20 déc.) Un achat hors plateforme (tuile publiée par Comptabilité) s'ouvre dans SA feuille de modification (`t.ouvrir`).
+  const toucher = (t) => (typeof t.ouvrir === 'function' && !t.colis && !t.ligne ? t.ouvrir : t.colis || (t.ligne && onOuvrir) ? () => { if (t.colis) ouvrirGuichet(t.colis); else onOuvrir(t.ligne); } : null);
   const nomPoint = (p) => p.nom || tr('av.pointRelais');
 
   const feuilleGuichet = guichet && aides ? (() => { const d = colisDesCartes(guichet.p); const nomT = ((guichet.p.transporteurs || [])[0] && aides.nomTransporteur) ? aides.nomTransporteur(guichet.p.transporteurs[0]) : '';

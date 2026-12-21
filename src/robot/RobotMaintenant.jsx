@@ -62,11 +62,16 @@ export default function RobotMaintenant({ presences, base, entetes, Icon = null,
   const ton = phrase && a.choix ? a.choix.m.ton : 'passu';
   const nom = a && a.choix && a.choix.nom && phrase ? a.choix.nom : '';
   const titre = texte;
+  // 20 déc. (`robotdiff`) : CE QUI VIENT DE CHANGER, nommé (« 1 nouvelle vente : Nike Air Max 90, 45 € ») — les faits `change`
+  //   du journal de moins de 30 min, les 3 plus récents, la MÊME phrase que le robot de la page (règle src/robotChangements.js).
+  const changes = a ? a.j.filter((e) => e.k === 'change' && now - e.at < 30 * 60000).slice(0, 3).map((e) => ({ id: e.id, heure: rjHeure(e.at, loc, now), site: SITES[e.p] || '', texte: rjTexte(rjPhrase(e), tr, loc, now) })).filter((e) => e.texte) : [];
   const faits = a ? a.j.map((e) => ({ id: e.id, heure: rjHeure(e.at, loc, now), x: e.x || 1, texte: rjTexte(rjPhrase(e), tr, loc, now) })).filter((e) => e.texte) : [];
   return (
     <>
       <Rangee icone={Icon ? <Icon name="pulse" size={22}/> : null} titre={titre} lignes={2} sousTitre={nom ? `${tr('rj.ui.maintenant')} · ${nom}` : tr('rj.ui.maintenant')} sousLignes={1} ton={ton === 'geste' ? 'ambre' : 'neutre'}
         attrs={{ 'data-rj-app': '', 'data-rj-app-ton': ton, 'data-rj-app-cle': a && a.choix ? a.choix.m.cle : 'm_passu', 'data-rj-app-compte': nom, 'aria-label': [tr('rj.ui.maintenant'), nom, titre].filter(Boolean).join(' · ') }}/>
+      {changes.map((c) => <Rangee key={c.id} icone={Icon ? <Icon name="bell2" size={22}/> : null} titre={c.texte} lignes={2} sousTitre={[tr('rj.ui.change', { h: c.heure }), c.site].filter(Boolean).join(' · ')} sousLignes={1}
+        attrs={{ 'data-rj-app-change': '', 'aria-label': [c.texte, c.site].filter(Boolean).join(' · ') }}/>)}
       {a ? <Pourquoi attrs={{ 'data-rj-app-pourquoi': '' }}>
         <p data-rj-app-vu="">{tr('rj.ui.vu', { h: rjHeure(a.at, loc, now) })}</p>
         {a.lignes.map((l) => {

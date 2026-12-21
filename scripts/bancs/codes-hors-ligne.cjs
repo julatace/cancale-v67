@@ -8,6 +8,10 @@ const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_m
 const { metaVersData } = require('./_meta.cjs');
 const { attendreCoffrePage } = require('./_coffre.cjs');
 const fs = require('fs'), http = require('http'), path = require('path');
+// (21 déc.) LE DESIGN DE JULIEN, pas le DOM d'échafaudage d'avant le 17 nov. (`vrm_banc_dom_ancien`, posé par _garde-reseau.cjs
+// sans ce choix) : c'est dans l'app qu'il ouvre au comptoir que le code doit se lire. (Le « Achats / Achats » vu hors ligne venait
+// de ce DOM d'avant, que personne n'ouvre plus.) `BANC_DESIGN_V2=ancien` pour le rejouer.
+if (!process.env.BANC_DESIGN_V2) process.env.BANC_DESIGN_V2 = 'defaut';
 const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const SHOTS_HL = process.env.SHOTS || path.join(require('os').tmpdir(), 'banc-codes-hors-ligne');   // captures du démarrage à froid (hors du dépôt)
 fs.mkdirSync(SHOTS_HL, { recursive: true });
@@ -76,7 +80,7 @@ async function main() {
   let b;
   try {
     b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
-    for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
+    for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }].filter((v) => !process.env.VUES || String(process.env.VUES).split(',').includes(String(v.width)))) {
       const T = vp.width < 600 ? '📱' : '🖥️';
       await essaie(`${T} hors ligne`, async () => {
         const ctx = await b.newContext({ viewport: vp, ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
@@ -191,9 +195,13 @@ async function main() {
           let ouvert = true;
           await pf.goto(`http://localhost:${PORT}${url}`, { waitUntil: 'domcontentloaded', timeout: 20000 }).catch(() => { ouvert = false; });
           await pf.waitForFunction(() => /1234/.test(document.body.innerText), null, { timeout: 20000 }).catch(() => {});
-          const f = await pf.evaluate(() => ({ code: /1234/.test(document.body.innerText), badge: !!document.querySelector('[data-hors-ligne-badge]'), t: document.body.innerText.replace(/\s+/g, ' ').slice(0, 140) })).catch(() => ({ code: false, t: 'page morte' }));
+          const f = await pf.evaluate(() => ({ code: /1234/.test(document.body.innerText), badge: !!document.querySelector('[data-hors-ligne-badge]'), t: document.body.innerText.replace(/\s+/g, ' ').slice(0, 140),
+            h1: [...document.querySelectorAll('h1')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().height > 0).map((e) => e.textContent.trim()),
+            h1ou: [...document.querySelectorAll('h1')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().height > 0).map((e) => { const l = []; for (let x = e; x && x !== document.body && l.length < 7; x = x.parentElement) l.push(x.tagName.toLowerCase() + (x.className && typeof x.className === 'string' ? '.' + x.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + [...x.attributes].filter((a) => a.name.startsWith('data-')).slice(0, 2).map((a) => '[' + a.name + ']').join('')); return l.join(' < '); }) })).catch(() => ({ code: false, t: 'page morte', h1: [], h1ou: [] }));
           await pf.screenshot({ path: path.join(SHOTS_HL, `froid-${url === '/' ? 'journee' : 'achats'}-${vp.width}.png`) }).catch(() => {});
           dit(ouvert && f.code, `${T} phase 3 bis : démarrage à froid HORS LIGNE sur ${nom} — le code 1234 est lisible`, f.t);
+          // (21 déc., revue) UN titre d'écran : jamais « Achats / Achats » (la coque et l'en-tête de l'écran chacun le sien).
+          dit(f.h1.length === 1, `${T} phase 3 bis : ${nom} hors ligne — un seul h1 (${f.h1.join(' / ') || 'aucun'})`, JSON.stringify(f.h1ou));
           await pf.close();
         }
         await ctx.setOffline(false);

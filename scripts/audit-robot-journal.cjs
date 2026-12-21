@@ -27,6 +27,8 @@ const MUTATIONS = {
   'tout-va-bien': ['if (!fi || x.relie == null || x.ta == null || x.site === "vinted" && (', 'if (!fi || false && ('],
   // Le refus pendant la pause redevient « limite de l'heure » (revue #2128).
   'refus-pause-oublie': ["e.site === 'vinted' && pauseIci === true", 'false'],
+  // 20 déc. : la raison posée au dépôt n'est plus gardée par la file ⇒ le robot ne dit plus pourquoi (J8 rouge).
+  'raison-perdue': ["...(pqEntree(m.pq) ? { pq: pqEntree(m.pq) } : {})", '...{}'],
   'parle-tout': ['var rjParle = (e) => !!e && RJ_PARLE.includes(e.k);', 'var rjParle = (e) => !!e;'],
   // La règle de l'APP (src/robotJournal.js, celle qui relit la présence) : une clé à chiffres (« m_pause_429 ») refusée.
   'cle-sans-chiffre': ["/^[a-z][a-z0-9_]{1,40}$/.test(String(p.cle || ''))", "/^[a-z_]{2,40}$/.test(String(p.cle || ''))", 'src'],
@@ -114,6 +116,27 @@ const journal = async (f) => { for (let i = 0; i < 30; i++) { const j = await f.
     await journal(f);
     const r = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr');
     dit(r && r.maintenant.texte === 'Tout est arrêté : touche Reprendre' && r.aDire.some((x) => x.k === 'arret' && x.texte === 'Tout arrêté (ton choix)'), 'J7 « Tout arrêté (ton choix) » dit ; « Tout est arrêté : touche Reprendre »', r && { m: r.maintenant, aDire: r.aDire }); }
+  // J8 (20 déc., Julien : « le petit robot dise ce qu'il a fait … parce que … ») : une action de la file faite SEULE dit POURQUOI,
+  //   avec les valeurs posées au dépôt (baisse de SA règle, vendue ailleurs, série Republier, envoi aux favoris) ; une action
+  //   sans raison connue garde la ligne de toujours ; un montant pas su se dit « — ».
+  console.log('J8 · ce qu’il a fait seul, et pourquoi');
+  { const f = monter();
+    const tx = async () => { const r = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr'); return r ? r.journal.map((x) => x.texte) : []; };
+    await f.ctx.dansFile({ sorte: 'baisse', site: 'vinted', uid: UID, num: '12', titre: 'Nike Air Max 90', manuel: false, pq: { pq: 'regle', pc: 10, j: 14, b: 5000, a: 4500 } }, async () => ({ ok: true }));
+    await f.ctx.dansFile({ sorte: 'republier', site: 'vinted', uid: UID, num: '7', pq: { pq: 'atelier' } }, async () => ({ ok: true }));
+    await f.ctx.dansFile({ sorte: 'favori', site: 'vinted', uid: UID, titre: 'Air Force 1', manuel: false }, async () => ({ ok: true }));
+    await f.ctx.dansFile({ sorte: 'baisse', site: 'vinted', uid: UID, num: '13', manuel: false, pq: { pq: 'regle', pc: 10, j: 14 } }, async () => ({ ok: true }));
+    await f.ctx.dansFile({ sorte: 'masquer', site: 'vinted', uid: UID, num: '9' }, async () => ({ ok: true }));
+    f.ctx.robotMasqueAilleurs(UID, true, '21', 'Leboncoin', { title: 'Dunk Low' });
+    await attendre(80);
+    const t = await tx();
+    const a = (re) => t.some((x) => re.test(x));
+    dit(a(/^J’ai baissé Nike Air Max 90 \(N° 12\) de 50\s€ à 45\s€, parce que ta règle baisse de 10 % après 14 jours sans vente\.$/), 'J8 baisse de SA règle : « J’ai baissé … (N° 12) de 50 € à 45 €, parce que ta règle baisse de 10 % après 14 jours sans vente. »', t);
+    dit(a(/^J’ai baissé N° 13 de — à —, parce que ta règle/), 'J8 prix pas sus ⇒ « — », jamais inventés', t);
+    dit(a(/^J’ai republié N° 7, parce que tu l’as mis dans Republier\.$/), 'J8 série Republier : « … parce que tu l’as mis dans Republier. »', t);
+    dit(a(/^J’ai écrit à une personne qui a mis Air Force 1 en favori, parce que ton envoi automatique aux favoris est allumé\.$/), 'J8 favori automatique : « … parce que ton envoi automatique aux favoris est allumé. »', t);
+    dit(a(/^J’ai masqué Dunk Low \(N° 21\) sur Vinted, parce qu’il s’est vendu sur Leboncoin\.$/), 'J8 vendue ailleurs : « J’ai masqué … sur Vinted, parce qu’il s’est vendu sur Leboncoin. »', t);
+    dit(a(/^Fait : Masquer · N° 9$/), 'J8 sans raison connue : la ligne de toujours (« Fait : Masquer · N° 9 »)', t); }
   console.log(ko ? `\n❌ robot-journal : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ robot-journal : ${ok} contrôles`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ J? ' + (e && e.stack || e)); process.exit(1); });

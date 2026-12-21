@@ -20,17 +20,19 @@
 import React from 'react';
 import { arriveePrevue } from '../../relaisPrevision.js';   // (9 déc., v4 10) « Arrivent demain » : l'arrivée LUE seulement
 import { tr, date as dateLangue, localeCourante } from '../../i18n/index.js';
-import { StatutsChoix, formeStatuts } from '../StatutsChoix.jsx';   // (18 déc.) maquettes « statuts » à choisir
-import { Pilule, PiluleMenu, IconeV3, ListeGroupee, LigneListe, LigneAlerte, Compteurs, Tuiles, Tuile } from '../v3.jsx';
-import { CASES_ACHATS, CASE_DEFAUT, lireCaseAchats, ecrireCaseAchats, sorteRetour } from '../../achats/troisEtats.js';
-import { rangeesAchats } from '../../achats/vitrineRetraits.js';   // (13 déc.) « Photos · Liste » à l'ordinateur   // (10 déc.) les cases
-import { mentionVerif, echeanceColis } from '../../retraitsVue.js';
+import { StatutsChoix } from '../StatutsChoix.jsx';   // (18 déc.) maquettes « statuts » à choisir
+import { Pilule, PiluleMenu, IconeV3, ListeGroupee, LigneListe, LigneAlerte, Compteurs } from '../v3.jsx';
+import { sorteRetour } from '../../achats/troisEtats.js';
+import { partagerOnglets, ongletsMontres, ongletOuvert } from '../../achats/ongletsAchats.js';   // (19 déc. soir) les six onglets
+// (20 déc.) Plus de « Photos · Liste » : à l'ordinateur, les cases sont TOUJOURS en rangées de tableau (`enTableau`).   // (10 déc.) les cases
+import { mentionVerif, echeanceColis, dateRangeColis } from '../../retraitsVue.js';
+import { finDuJourParis } from '../../../api/_lib/limite-envoi.js';   // (21 déc.) la fin du jour LU, heure de Paris : l'anneau se remplit jusque-là
 import { gardeDe } from '../../../api/_lib/retrait-colis.js';
 import { AnneauDelai } from '../AnneauDelai.jsx';   // (17 déc.) le délai de retrait en anneau
 import { nomPlateforme } from '../../plateformes.js';
 import { mentionRecu } from '../../mentor/mention.js';   // (15 déc., mentor) « Pas de reçu » sur la ligne
 import './achats-v3.css';
-import { Lab, useGlisseAction, VignetteV4, titreTaille } from '../v4.jsx';
+import { Lab, useGlisseAction, VignetteV4, titreTaille, titreTailleColle, GrandChiffre } from '../v4.jsx';
 import { Attente } from '../Attente.jsx';
 import { quandRelatif, IconeCompte } from '../RangeeArticle.jsx';   // (18 déc., rangees-articles) le moment et la silhouette du compte, comme Kops
 import { LogoTransporteur } from '../../PastilleTransporteur.jsx';   // (9 déc.) la maquette v4 au téléphone
@@ -56,42 +58,84 @@ function RangeeLot({ t, Photo, onToucher }) {
     attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '', 'data-achat-lot-suivi': t.ligne.lotSuiviEtat || 'lu', 'data-achat-lot-pct': lot.pct == null ? '' : String(lot.pct) }}/>;
 }
 
+// (20 déc. soir, Julien : « c'est marqué en route, mais il y a pas le transporteur, ni l'endroit où il va arriver … tu dois l'avoir
+// sur tous les achats ») OÙ VA UN ACHAT PAYÉ OU EN ROUTE : le point d'arrivée (`l.point`, e-mail ou conversation d'arrivée), sinon la
+// DESTINATION de SA commande (`l.destination`, src/destinationAchat.js — le détail relu par l'extension, par identité) : le point,
+// sa sorte LUE (consigne / point relais), ou « À domicile ». Rien de lu ⇒ `rienLu` : la rangée dit « — » et la raison, jamais un
+// blanc muet. La sorte n'est jamais devinée du nom. Une seule règle pour la rangée Photos et la rangée Liste.
+function ouVaAchat(t) {
+  const l = (t && t.ligne) || null;
+  // (la vitrine range un payé en `cat` « autre » / « relier » : c'est SON statut qui dit « payé » ou « en route » ; un achat que la règle
+  // des colis met « à vérifier » — un lieu sans colis — n'est pas en chemin)
+  const enChemin = !!l && !l.lot && (t.cat === 'route' || l.statut === 'route' || l.statut === 'paye') && !(l.etape && l.etape.aVerifier);
+  const dest = l && l.destination && l.destination.connu ? l.destination : null;
+  const point = l ? ((l.point && l.point.nom) || (l.arrivee && l.arrivee.nom) || (dest && dest.sorte !== 'domicile' ? dest.nom || '' : '')) : '';
+  const lieu = l ? ((l.point && l.point.nom ? l.point.adresse : '') || (l.arrivee && l.arrivee.nom ? [l.arrivee.cp, l.arrivee.ville].filter(Boolean).join(' ') : '') || (dest && point && dest.nom === point ? [dest.cp, dest.ville].filter(Boolean).join(' ') : '')) : '';
+  const sorte = !enChemin || !dest ? '' : dest.sorte === 'domicile' ? 'domicile' : point && dest.nom === point && dest.sorteDite ? dest.sorte : '';
+  // (le nom qui dit déjà « Consigne … » / « Locker … » ne se répète pas : « Consigne Gare · consigne »)
+  const sorteTexte = sorte === 'consigne' ? (/consigne|locker|casier/i.test(point) ? '' : tr('av.dest.consigne')) : sorte === 'relais' ? tr('av.dest.relais') : sorte === 'domicile' ? tr('av.dest.domicile') : '';
+  const trLu = !!(l && l.transporteur && !l.transporteur.raison && l.transporteur.nom);
+  const rienLu = enChemin && !point && sorte !== 'domicile';
+  const dit = trLu || !!(l && l.detailLu);
+  return { enChemin, point, lieu, sorte, sorteTexte, rienLu, raison: rienLu ? tr(dit ? 'av.dest.pasDit' : 'av.dest.pasLu') : '', raisonCourte: rienLu ? tr(dit ? 'av.dest.pasDitCourt' : 'av.dest.pasLuCourt') : '',
+    cle: enChemin ? (sorte || (rienLu ? 'pas-lu' : 'pas-su')) : undefined };
+}
+
 function RangeeAchat({ t, Photo, onToucher, v4 = false, fini = false, plusieursComptes = false }) {
   const l = t.ligne;
   if (l && l.lot) return <RangeeLot t={t} Photo={Photo} onToucher={onToucher}/>;
   const mention = l ? mentionRecu(l.recuEtat) : null;   // (15 déc., mentor) « Pas de reçu » : dans une ligne qui existe déjà
   const lieu = l ? ((l.point && l.point.nom) || (l.transporteur && !l.transporteur.raison && l.transporteur.nom) || '') : '';
   // (9 déc., maquette v4 10-achats-en-route.png) au téléphone : « Salomon XT-6 · 44 » puis « Colissimo · 32 € » — ni icône ni prix à droite.
+  // (13 déc., Julien, capture de Kops : « le point de relais dans lequel le colis va arriver … pour les achats ») LA LIGNE DU
+  // TRANSPORT sous chaque achat : logo + transporteur à gauche, le point relais d'ARRIVÉE à droite (celui de SON colis, par identité,
+  // src/contenuColis.js) ; toujours posée (« Transporteur inconnu » en gris) : les rangées gardent la même hauteur.
+  const trCle = l && l.transporteur && !l.transporteur.raison ? (l.transporteur.cle || '') : '';
+  const trNom = l && l.transporteur && !l.transporteur.raison ? (l.transporteur.nom || '') : '';
+  const point = l ? ((l.point && l.point.nom) || (l.arrivee && l.arrivee.nom) || '') : '';
+  const pointLieu = l ? ((l.point && l.point.nom ? l.point.adresse : '') || (l.arrivee ? [l.arrivee.cp, l.arrivee.ville].filter(Boolean).join(' ') : '')) : '';
+  // (13 déc., Julien : captures des Finalisés) un achat FINI sans transporteur ni point lus ne répète plus « Transporteur inconnu »
+  // sur chaque ligne : la ligne du transport ne se pose que pour un achat en cours, ou quand on sait quelque chose.
+  // (20 déc., Julien : « on ne doit pas avoir transporteur inconnu ») UNE disposition pour toutes les rangées : le transporteur LU
+  // (logo + nom) puis le point, dans cet ordre ; un transporteur pas lu ne s'écrit pas (ni « Transporteur inconnu » en gris) : le
+  // point seul. Rien de lu ⇒ pas de ligne du transport.
+  // (20 déc. soir, Julien : « c'est marqué en route, mais il y a pas le transporteur, ni l'endroit où il va arriver … tu dois l'avoir
+  // sur tous les achats ») UN ACHAT EN ROUTE pose TOUJOURS sa ligne du transport : le transporteur lu (logo), OÙ il arrive (le point
+  // et sa sorte — consigne / point relais —, ou « À domicile »), lus sur le détail de SA commande (`harvest_{uid}_suivi_{tx}`) ; rien
+  // de lu ⇒ « — » et la raison (« détail pas encore lu ») — jamais un blanc muet. La sorte n'est jamais devinée du nom.
+  const ou = ouVaAchat(t);
+  const pointV = ou.point || point, lieuV = ou.lieu || pointLieu;
+  const transport = !trNom && !pointV && !ou.enChemin ? null : <span className="n-v4-transport" data-av-transport={trCle || ''} data-av-dest-sorte={ou.cle}>
+    {trNom ? <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}<span className="n-v4-transport-nom">{trNom}</span></span> : null}
+    {pointV ? <span className="n-v4-relais" data-av-relais="" aria-label={tr('av.arriveA', { point: [pointV, lieuV].filter(Boolean).join(', ') })}><PointRelaisIc/><span className="n-v4-relais-nom">{pointV + (ou.sorteTexte ? ' · ' + ou.sorteTexte : '')}</span></span>
+      : ou.sorte === 'domicile' ? <span className="n-v4-relais" data-av-domicile=""><PointRelaisIc/><span className="n-v4-relais-nom">{ou.sorteTexte}</span></span> : null}
+    {/* (21 déc., train 7) « — · raison » EST l'état « point pas encore connu » de la ligne du transport (16 déc., relais-photo-achat :
+        `data-av-relais="inconnu"`, jamais un point) : le marqueur est posé sur lui, le texte du 20 déc. soir ne change pas. */}
+    {ou.rienLu ? <span className="n-v4-transport-nom" data-av-pas-lu="" data-av-relais="inconnu" title={ou.raison}>{'— · ' + ou.raisonCourte}</span> : null}
+  </span>;
   if (v4) {
-    // (13 déc., Julien, capture de Kops : « le point de relais dans lequel le colis va arriver … pour les achats ») LA LIGNE DU
-    // TRANSPORT sous chaque achat : logo + transporteur à gauche, le point relais d'ARRIVÉE à droite (celui de SON colis, par identité,
-    // src/contenuColis.js) ; toujours posée (« Transporteur inconnu » en gris) : les rangées gardent la même hauteur.
-    const trCle = l && l.transporteur && !l.transporteur.raison ? (l.transporteur.cle || '') : '';
-    const trNom = l && l.transporteur && !l.transporteur.raison ? (l.transporteur.nom || '') : '';
-    const point = l ? ((l.point && l.point.nom) || (l.arrivee && l.arrivee.nom) || '') : '';
-    const pointLieu = l ? ((l.point && l.point.nom ? l.point.adresse : '') || (l.arrivee ? [l.arrivee.cp, l.arrivee.ville].filter(Boolean).join(' ') : '')) : '';
-    // (13 déc., Julien : captures des Finalisés) un achat FINI sans transporteur ni point lus ne répète plus « Transporteur inconnu »
-    // sur chaque ligne : la ligne du transport ne se pose que pour un achat en cours, ou quand on sait quelque chose.
-    const transport = fini && !trNom && !point ? null : <span className="n-v4-transport" data-av-transport={trCle || ''}>
-      <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}{trNom ? <span className="n-v4-transport-nom">{trNom}</span> : <span className="n-v4-transport-nom n-v4-transport-inconnu">{tr('v2.pt.inconnu')}</span>}</span>
-      {point ? <span className="n-v4-relais" data-av-relais="" aria-label={tr('av.arriveA', { point: [point, pointLieu].filter(Boolean).join(', ') })}><PointRelaisIc/><span className="n-v4-relais-nom">{point}</span></span> : null}
-    </span>;
     return <LigneListe image={t.photo && Photo ? Photo(t.photo) : <SansPhoto/>} titre={t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}
       // (18 déc., rangees-articles) « 32 € · 👤 compte » comme Kops (le compte : plusieurs comptes seulement, §7).
-      sous={t.prix || mention || (plusieursComptes && t.compte) ? <span className="av3-meta" data-tt-meta="">{t.prix ? <b className="n-tt-article-prix" data-tt-prix-article="">{t.prix}</b> : null}{plusieursComptes && t.compte ? <span className="n-tt-article-qui" data-tt-compte-article={t.compte}><IconeCompte/><span className="n-tt-article-qui-nom">{t.compte}</span></span> : null}{mention ? <span>{mention}</span> : null}</span> : null} sous2={transport} onClick={onToucher || null} className="av3-ligne-transport"
+      // (20 déc., revue : « Pas … » coupé au bout de la ligne) le statut du reçu a SA ligne, jamais coupé.
+      // (20 déc.) le même ordre sur chaque rangée : prix (« — » quand il n'est pas lu, jamais un trou), compte, mention.
+      sous={<span className="av3-sous-lignes" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}><span className="av3-meta" data-tt-meta=""><b className="n-tt-article-prix" data-tt-prix-article={t.prix ? '' : 'pas-su'}>{t.prix || '—'}</b>{t.site === 'hors' ? <span className="av3-hors" data-av-hors="">{tr('ahp.marque')}</span> : null}{plusieursComptes && t.compte ? <span className="n-tt-article-qui" data-tt-compte-article={t.compte}><IconeCompte/><span className="n-tt-article-qui-nom">{t.compte}</span></span> : null}</span>{mention ? <span className="av3-mention" data-av-mention-ligne="" style={{ whiteSpace: 'nowrap' }}>{mention}</span> : null}</span>} sous2={transport} onClick={onToucher || null} className="av3-ligne-transport"
       attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '', 'data-av-etat': t.etat || undefined, 'data-mentor-mention': mention ? l.recuEtat : undefined }}/>;
   }
   const ic = t.cat === 'route' || t.cat === 'confirmer' ? 'camion' : t.cat === 'relier' ? 'lien' : 'colis';
   const sous = [t.cat === 'route' && lieu ? lieu : t.etat, jourMs(t.t), mention].filter(Boolean).join(' · ');
   return (
     <LigneListe image={t.photo && Photo ? Photo(t.photo) : <SansPhoto/>} titre={t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}
-      sous={<><IconeV3 nom={ic}/><span>{sous}</span></>} valeur={t.prix || null} onClick={onToucher || null}
+      // (20 déc.) la même disposition qu'au téléphone : le prix (« — » quand il n'est pas lu), puis le transport (transporteur lu, point).
+      sous={<><IconeV3 nom={ic}/><span>{sous}</span></>} sous2={transport} valeur={t.prix || <span data-tt-prix-article="pas-su">—</span>} onClick={onToucher || null}
       attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '', 'data-mentor-mention': mention ? l.recuEtat : undefined }}/>
   );
 }
 
 // La raison d'un colis « à vérifier », les MÊMES mots que la liste des points (src/natif/RetraitsPoints.jsx `MENTION`).
-const MENTION_VERIF = { depasse: 'retraits.m.depasse', 'trop-long': 'retraits.m.tropLong', 'sans-code': 'retraits.m.sansCode', transporteur: 'retraits.m.transporteur', doute: 'retraits.m.doute', autre: 'retraits.m.autre' };
+// (19 déc. soir, captures de Julien : « Au point depuis plus … », « Code pas encore lu · à vé… ») Au téléphone, UN état court par
+// rangée, jamais coupé : la même raison (`mentionVerif`), en deux ou trois mots ; la phrase longue reste à l'ordinateur et au comptoir.
+const MENTION_COURT = { depasse: 'retraits.mc.depasse', 'trop-long': 'retraits.mc.tropLong', 'sans-code': 'retraits.mc.sansCode', transporteur: 'retraits.mc.transporteur', doute: 'retraits.mc.doute', 'sms-inconnu': 'retraits.mc.smsInconnu', 'sans-suivi': 'retraits.mc.sansSuivi', autre: 'retraits.m.autre' };
+const MENTION_VERIF = { depasse: 'retraits.m.depasse', 'trop-long': 'retraits.m.tropLong', 'sans-code': 'retraits.m.sansCode', transporteur: 'retraits.m.transporteur', doute: 'retraits.m.doute', 'sms-inconnu': 'retraits.m.smsInconnu', 'sans-suivi': 'retraits.m.sansSuivi', autre: 'retraits.m.autre' };
 
 // Une rangée « à retirer » : la vignette (l'achat relié par identité, sinon le logo du transporteur), le titre, « Jusqu'au … » (la
 // date LUE sur SA ligne), le code en plaque. Toute la rangée ouvre le comptoir des codes (le QR en grand, « Retiré »).
@@ -99,13 +143,16 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   const [qrKo, setQrKo] = React.useState(false);
   // (9 déc., validé par Julien) « À retirer » au téléphone : glisser à gauche ⇒ « Retiré » (le geste du comptoir, la même règle :
   // seulement un colis compté).
-  const G = useGlisseAction(!ordi && retirer && c.compte ? { icone: <IconeV3 nom="coche"/>, libelle: tr('v4.glisse.retire'), attrs: { 'data-av-glisse': c.cle }, faire: () => retirer(c) } : null);
-  const transp = (c.x && c.x.transporteur && c.x.transporteur !== 'autre' ? c.x.transporteur : '') || (c.p && (c.p.transporteurs || [])[0]) || '';
+  // (19 déc. soir, Julien : « les gestes de glissement, j'en veux pas ») AUCUN glisser : « Retiré » est le bouton du comptoir (la rangée).
+  const G = useGlisseAction(null);
+  // (19 déc. soir, capture de Julien : « Transporteur · … ») un transporteur pas dit (« autre ») ne s'écrit pas : ni nom générique, ni logo.
+  const transp = (c.x && c.x.transporteur && c.x.transporteur !== 'autre' ? c.x.transporteur : '') || ((c.p && c.p.transporteurs) || []).find((t) => t && t !== 'autre') || '';
   const nomT = transp ? nomTransp(transp) : '';
   const photo = (l && l.photo) || c.photo || '';
   const num = (l && l.num) || (c.x && c.x.num) || '';
   const prix = (l && l.prix) || c.prix || '';
-  const titre = [num ? 'N°' + num : '', (l && l.titre) || c.titre || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre')), l && l.champs ? l.champs.taille : ''].filter(Boolean).join(' · ');
+  // (20 déc.) Le même titre qu'au téléphone (`titreTaille` : « Veste camel · 38 ») — avant, à l'ordinateur, « Veste camel – Taille 38 · 38 ».
+  const titre = [num ? 'N°' + num : '', (l && l.titre) || c.titre ? titreTaille((l && l.titre) || c.titre, l && l.champs ? l.champs.taille : '') : (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre'))].filter(Boolean).join(' · ');
   // « À vérifier » : SA raison en mots (la même règle et les mêmes mots que la liste des points, `mentionVerif`), jamais proposé au retrait.
   const raison = c.compte ? '' : (mentionVerif(c.x) || 'autre');
   // (17 déc., Julien : « la date limite de retrait comme ça », capture à l'appui) LE DÉLAI EN ANNEAU : les jours restants de la règle
@@ -113,10 +160,21 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   // transporteur (`gardeDe`). Seulement un colis COMPTÉ, échéance sue et pas dépassée ; sinon la phrase d'avant.
   const ech = c.compte ? echeanceColis(c.x) : { jours: null, source: 'inconnue' };
   const jourLim = (c.x && c.x.limite && c.x.limite.jour) || c.limite || '';
-  const anneau = ech.jours != null && ech.jours >= 0
-    ? <AnneauDelai jours={ech.jours} fenetre={gardeDe(transp)} estimee={ech.source === 'estimee'} date={jourLim ? jourCourt(jourLim) : ''} attrs={{ 'data-av-anneau': c.cle }}/> : null;
-  const sousTxt = [!c.compte ? tr(MENTION_VERIF[raison] || MENTION_VERIF.autre) : anneau ? '' : c.limite ? tr('av3.jusquau', { date: jourCourt(c.limite) }) : tr('av.etat.auPoint'), ordi ? prix : ''].filter(Boolean).join(' · ');
-  const sous = anneau ? <>{anneau}{sousTxt ? <span>{' · ' + sousTxt}</span> : null}</> : sousTxt;
+  // (20 déc. soir, Julien : « mettre la date limite de retrait, avec la vraie date limite … disponible jusqu'au tel jour … un petit
+  // rond, de vert à rouge ») L'ANNEAU ne se pose QUE pour une date LUE (e-mail du transporteur, `echeanceColis` source 'lue'),
+  // teinté du vert au rouge ; à côté, « Disponible jusqu'au 23 déc. ». Une date seulement estimée ou absente : ni anneau ni date —
+  // « Date limite pas sue » (jamais une limite inventée).
+  const dateLue = ech.source === 'lue' && ech.jours != null && ech.jours >= 0 && !!jourLim;
+  // (21 déc., Julien : « comme dans Kops, un rond qui se remplit ») de l'ARRIVÉE LUE au point (sinon le début de la garde de SON
+  // transporteur) jusqu'à la limite LUE (son heure si le transporteur la donne, sinon la fin du jour à Paris).
+  const finLue = dateLue ? (Date.parse(String((c.x && c.x.limite && typeof c.x.limite === 'object' && c.x.limite.at) || (c.x && c.x.limiteAt) || '')) || finDuJourParis(jourLim)) : null;
+  const arr = dateLue ? dateRangeColis(c.x) : null;
+  const anneau = dateLue
+    ? <AnneauDelai jours={ech.jours} fenetre={gardeDe(transp)} date={jourCourt(jourLim)} finMs={Number.isFinite(finLue) ? finLue : null} debutMs={arr && arr.source === 'arrivee' ? arr.ms : null}
+        attrs={{ 'data-av-anneau': c.cle, 'data-anneau-debut': arr && arr.source === 'arrivee' ? 'arrivee' : 'garde' }}/> : null;
+  const texteLimite = !c.compte ? '' : dateLue ? tr('av3.dispoJusquau', { date: jourCourt(jourLim) }) : tr('av3.limitePasSue');
+  const sousTxt = [!c.compte ? tr(MENTION_VERIF[raison] || MENTION_VERIF.autre) : texteLimite, ordi ? prix : ''].filter(Boolean).join(' · ');
+  const sous = !anneau && !sousTxt ? '' : <>{anneau}{sousTxt ? <span data-av-limite-texte={c.compte ? (anneau ? 'lue' : 'pas-sue') : undefined}>{(anneau ? ' ' : '') + sousTxt}</span> : null}</>;
   const code = codeLisible(c.code);
   // Le QR FOURNI (rien plutôt qu'une image cassée) : un petit carré ; le toucher ouvre le comptoir, où il est en grand avec « Retiré ».
   const qr = c.qr && !qrKo ? <span className="av3-qr" data-av-qr=""><img src={c.qr} alt={tr('av3.qr')} decoding="async" onError={() => setQrKo(true)}/></span> : null;
@@ -124,9 +182,14 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   // Au téléphone : la plaque du code (le QR est dans le comptoir, d'un toucher) ; sans code, le QR en petit. À l'ordinateur : les deux.
   const valeur = ordi ? (plaque || qr ? <span className="av3-code-bloc">{plaque}{qr}</span> : null) : (plaque || qr);
   // Pas de photo prouvée (aucun achat relié par identité) : la case neutre à la chaussure (comme le Stock), jamais un logo vif.
-  const image = photo && Photo ? Photo(photo) : <SansPhoto/>;
+  const image = photo && Photo ? Photo(photo) : <span className="av3-sans-photo" aria-hidden="true" data-av-colis-ic=""><IconeV3 nom="colis" taille={22}/></span>;   // (19 déc.) un colis, pas une silhouette de chaussure
   // (8 déc., CI) Ce qu'on ne sait pas se DIT : un colis sans achat relié par identité ⇒ « Contenu pas encore lu » sous le point.
   const pasLu = !(l || c.contenuLu);
+  // (20 déc., Julien : « ça ne met pas le bon endroit ») RÉACHEMINÉ : la carte est au point le plus frais et DIT l'ancien, en peu de
+  // mots (le NOM du point, jamais la rue) ; un code de l'ancien point n'est pas montré — « code du nouveau point pas reçu ».
+  const reach = c.x && c.x.reachemine && c.x.reachemine.de ? c.x.reachemine : null;
+  const ligneReach = reach || (c.x && c.x.codeAncienPoint) ? <span className="av3-reach" data-av-reachemine={reach ? '1' : undefined} data-av-code-ancien={c.x && c.x.codeAncienPoint ? '1' : undefined}>
+    {[reach ? tr('av3.reach', { de: reach.de }) : '', c.x && c.x.codeAncienPoint ? tr('av3.codeAncien') : ''].filter(Boolean).join(' · ')}</span> : null;
   const sousN = pasLu ? <>{sous}{sous ? ' · ' : ''}<span data-av-pas-lu-texte="">{tr('retraits.c.pasLuCourt')}</span></> : sous;
   // « Retiré » : à l'ordinateur au bout de la rangée (le geste du comptoir, annulable) ; au téléphone, le ROND coché de la maquette
   // v3 (« À retirer ») — le même geste, le même nom accessible.
@@ -143,12 +206,15 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   // (9 déc., maquette v4 09-achats.png) au téléphone : la vignette, « Nike Air Max 90 · 42 », « Mondial Relay · 9 déc. » (la date LUE
   // de SA limite), la plaque du code à droite (« QR » quand seul le QR est fourni). « Retiré » et le QR en grand : le comptoir (la rangée).
   if (!ordi) {
-    const titreT = (l && l.titre) || c.titre ? titreTaille((l && l.titre) || c.titre, l && l.champs ? l.champs.taille : '') : (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre'));
-    const sousT = [nomT, !c.compte ? tr(MENTION_VERIF[raison] || MENTION_VERIF.autre) : anneau ? '' : c.limite ? jourCourt(c.limite) : ''].filter(Boolean).join(' · ');
+    // (20 déc.) Le dernier mot et la taille en UN bloc (`titreTailleColle`) : jamais une ligne qui commence par « · 42 ».
+    const titreT = (l && l.titre) || c.titre ? titreTailleColle((l && l.titre) || c.titre, l && l.champs ? l.champs.taille : '') : (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre'));
+    // À vérifier : le logo dit déjà le transporteur ; la ligne ne porte que l'état court (aucune coupe à 390).
+    // Compté avec l'anneau du délai : le logo nomme le transporteur, l'anneau dit le temps ; aucun nom coupé (« Chrono… »).
+    const sousT = !c.compte ? tr(MENTION_COURT[raison] || MENTION_COURT.autre) : texteLimite;
     const plaqueT = plaque || (c.qr ? <span className="av3-plaque" data-av-qr="">{tr('av3.qrCourt')}</span> : null);
     return (
       // (13 déc., Julien : « pour les colis à retirer, mets par exemple le logo ») le logo du transporteur devant son nom, comme En route.
-      <LigneListe image={image} titre={<span data-av-titre="">{titreT}</span>} sous={transp && nomT ? <span className="av3-sous-logo" data-av-logo={transp}><LogoTransporteur cle={transp} taille={16}/><span>{sousT}</span>{anneau ? <span className="av3-sous-anneau">{anneau}</span> : null}</span> : anneau ? <span className="av3-sous-logo"><span>{sousT}</span><span className="av3-sous-anneau">{anneau}</span></span> : sousT} onClick={onOuvrir} valeur={plaqueT} className="av3-ligne-v4"
+      <LigneListe image={image} titre={<span data-av-titre="">{titreT}</span>} sous={transp && nomT ? <span className="av3-sous-logo" data-av-logo={transp}><LogoTransporteur cle={transp} taille={16}/>{anneau ? <span className="av3-sous-anneau">{anneau}</span> : null}{sousT ? <span data-av-limite-texte={c.compte ? (anneau ? 'lue' : 'pas-sue') : undefined}>{sousT}</span> : <span className="vrm-sr">{nomT}</span>}</span> : anneau ? <span className="av3-sous-logo"><span className="av3-sous-anneau">{anneau}</span><span data-av-limite-texte="lue">{sousT}</span></span> : <span data-av-limite-texte={c.compte ? 'pas-sue' : undefined}>{sousT}</span>} sous2={ligneReach} onClick={onOuvrir} valeur={plaqueT} className="av3-ligne-v4"
         attrs={{ 'data-av-rangee': c.cle, 'data-av-rangee-code': c.code || '', 'data-av-rangee-tx': c.tx || '', 'data-av-compte': c.compte ? '1' : '0', 'data-av-photo': photo ? String(photo) : '', 'data-av-date': c.compte && c.limite ? String(c.limite) : undefined, 'data-av-pas-lu': l || c.contenuLu ? undefined : '', 'data-av-verif-colis': c.compte ? undefined : c.cle, 'data-av-verif-raison': raison || undefined, 'data-av-num': num || undefined, ...G.attrs }}>{G.panneau}</LigneListe>
     );
   }
@@ -161,7 +227,7 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   }
   return (
     // (17 déc., revue) À l'ordinateur, « Contenu pas encore lu » sur SA ligne : collé à la date, il était coupé (« Contenu pas encor… »).
-    <LigneListe image={image} titre={<span data-av-titre="">{titre}</span>} sous={sous} sous2={pasLu ? <span data-av-pas-lu-texte="">{tr('retraits.c.pasLuCourt')}</span> : null} onClick={onOuvrir} valeur={valeur} fin={fin}
+    <LigneListe image={image} titre={<span data-av-titre="">{titre}</span>} sous={sous} sous2={pasLu || ligneReach ? <>{ligneReach}{ligneReach && pasLu ? ' · ' : ''}{pasLu ? <span data-av-pas-lu-texte="">{tr('retraits.c.pasLuCourt')}</span> : null}</> : null} onClick={onOuvrir} valeur={valeur} fin={fin}
       attrs={{ 'data-av-rangee': c.cle, 'data-av-rangee-code': c.code || '', 'data-av-rangee-tx': c.tx || '', 'data-av-compte': c.compte ? '1' : '0', 'data-av-photo': photo ? String(photo) : '', 'data-av-date': c.compte && c.limite ? String(c.limite) : undefined, 'data-av-pas-lu': l || c.contenuLu ? undefined : '', 'data-av-verif-colis': c.compte ? undefined : c.cle, 'data-av-verif-raison': raison || undefined }}/>
   );
 }
@@ -183,21 +249,37 @@ function RangeeTableau({ t, Photo, onToucher, plusieursComptes = false }) {
   const l = t.ligne || null;
   const mention = l ? mentionRecu(l.recuEtat) : null;
   const trOk = l && l.transporteur && !l.transporteur.raison && l.transporteur.nom ? l.transporteur : null;
-  const point = l ? ((l.point && l.point.nom) || (l.arrivee && l.arrivee.nom) || '') : '';
-  const pointLieu = l ? ((l.point && l.point.nom ? l.point.adresse : '') || (l.arrivee ? [l.arrivee.cp, l.arrivee.ville].filter(Boolean).join(' ') : '')) : '';
+  const ou = ouVaAchat(t);   // (20 déc. soir) le point d'arrivée, sinon la destination de SA commande ; rien de lu ⇒ « — » et la raison
+  // (16 déc., Julien : « on doit avoir toutes les bonnes informations ») Le transporteur « pas encore dit » et le point « pas encore
+  // connu » s'ÉCRIVENT (gris, la raison au survol) au lieu d'une case vide qui ne disait rien ; un achat fini ou annulé n'en parle pas.
+  const trPasDit = l && l.transporteur && l.transporteur.raison && l.transporteur.nom ? String(l.transporteur.raison) : '';
+  const point = ou.point;
+  const pointSource = l && l.point && l.point.nom ? 'colis' : 'vinted';
+  // L'adresse du point (LUE : le colis arrivé, sinon l'expédition de SA commande) et ses horaires s'ils sont lus — jamais devinés.
+  const pointLieu = ou.lieu;
+  const pointHoraires = l && l.point && l.point.nom && l.point.horaires ? String(l.point.horaires) : '';
+  // (train 5) « — · détail pas encore lu » (ouVaAchat) et « À domicile » passent avant « point pas encore connu ».
+  const pointInconnu = !point && !!l && (t.cat === 'route' || t.cat === 'confirmer') && !ou.rienLu && ou.sorte !== 'domicile';
   const suivi = l && l.suivi && l.suivi.n ? String(l.suivi.n) : '';
   const qui = plusieursComptes ? (t.compte || '') : '';
-  const autreSite = t.site && t.site !== 'vinted' ? nomPlateforme(t.site) : '';
+  const autreSite = t.site === 'hors' ? '' : t.site && t.site !== 'vinted' ? nomPlateforme(t.site) : '';
   const quand = quandRelatif(t.t);
   const contenu = <>
     <span role="cell" className="av3-tt-c av3-tt-article">
       <span className="av3-tt-photo">{t.photo && Photo ? Photo(t.photo) : <SansPhoto/>}</span>
       <span className="av3-tt-texte"><span className="av3-tt-titre" title={t.titre || undefined}>{l && l.lot ? l.lot.nom : t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}</span>
         {l && l.lot ? <span className="av3-tt-sous" data-achat-lot-suivi={l.lotSuiviEtat || 'lu'}>{t.prix ? <b className="n-tt-article-prix" data-tt-prix-article="">{t.prix}</b> : null}{t.prix ? ' · ' : ''}{l.lot.texte}</span>
-          : <span className="av3-tt-sous av3-tt-meta" data-tt-meta="">{t.prix ? <b className="n-tt-article-prix" data-tt-prix-article="">{t.prix}</b> : null}{qui ? <span className="n-tt-article-qui" data-tt-compte-article={qui} title={qui}><IconeCompte/><span className="n-tt-article-qui-nom">{qui}</span></span> : null}{autreSite ? <span>{autreSite}</span> : null}{mention ? <span data-mentor-mention={l.recuEtat}>{mention}</span> : null}</span>}</span>
+          : <span className="av3-tt-sous av3-tt-meta" data-tt-meta="">{t.prix ? <b className="n-tt-article-prix" data-tt-prix-article="">{t.prix}</b> : null}{qui ? <span className="n-tt-article-qui" data-tt-compte-article={qui} title={qui}><IconeCompte/><span className="n-tt-article-qui-nom">{qui}</span></span> : null}{autreSite ? <span>{autreSite}</span> : null}{t.site === 'hors' ? <span className="av3-hors" data-av-hors="">{tr('ahp.marque')}</span> : null}</span>}
+        {mention && !(l && l.lot) ? <span className="av3-tt-sous av3-mention" data-mentor-mention={l.recuEtat} data-av-mention-ligne="" style={{ whiteSpace: 'nowrap' }}>{mention}</span> : null}</span>
     </span>
-    <span role="cell" className="av3-tt-c av3-tt-transp" data-av-transport={trOk ? (trOk.cle || '') : ''}>{trOk ? <>{trOk.cle ? <LogoTransporteur cle={trOk.cle} taille={20}/> : null}<span className="av3-tt-texte"><span className="av3-tt-fort">{trOk.nom}</span>{suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span></> : suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span>
-    <span role="cell" className="av3-tt-c av3-tt-point" data-av-relais={point ? '' : undefined}>{point ? <><PointRelaisIc/><span className="av3-tt-texte"><span className="n-v4-relais-nom av3-tt-fort">{point}</span>{pointLieu ? <span className="av3-tt-sous">{pointLieu}</span> : null}</span></> : null}</span>
+    <span role="cell" className="av3-tt-c av3-tt-transp" data-av-transport={trOk ? (trOk.cle || trOk.ambigu || '') : trPasDit ? 'pas-dit' : ''} data-av-transport-raison={trPasDit || undefined}
+      title={trPasDit ? tr('asc.raison.' + trPasDit) : trOk && trOk.ambigu ? tr('transp.pickupPourquoi') : undefined}>{trOk ? <>{trOk.cle ? <LogoTransporteur cle={trOk.cle} taille={20}/> : null}<span className="av3-tt-texte"><span className="av3-tt-fort">{trOk.nom}</span>{suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span></>
+        : <span className="av3-tt-texte">{trPasDit ? <span className="av3-tt-pas-dit">{tr('asc.pasDitCourt')}</span> : null}{suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span>}</span>
+    <span role="cell" className="av3-tt-c av3-tt-point" data-av-relais={point ? pointSource : pointInconnu ? 'inconnu' : undefined} data-av-dest-sorte={ou.cle} title={point ? [point, pointLieu, pointHoraires].filter(Boolean).join(' · ') : pointInconnu ? tr('av.pointPasConnu') : undefined}>
+      {point ? <><PointRelaisIc/><span className="av3-tt-texte"><span className="n-v4-relais-nom av3-tt-fort">{point}</span>{pointLieu || ou.sorteTexte ? <span className="av3-tt-sous" data-av-relais-adresse="">{[ou.sorteTexte, pointLieu].filter(Boolean).join(' · ')}</span> : null}</span></>
+        : ou.sorte === 'domicile' ? <><PointRelaisIc/><span className="av3-tt-texte"><span className="n-v4-relais-nom av3-tt-fort" data-av-domicile="">{ou.sorteTexte}</span></span></>
+        : ou.rienLu ? <span className="av3-tt-texte"><span className="av3-tt-fort">—</span><span className="av3-tt-sous" data-av-pas-lu="" title={ou.raison}>{ou.raisonCourte}</span></span>
+        : pointInconnu ? <span className="av3-tt-pas-dit" data-av-relais-inconnu="">{tr('av.pointPasConnuCourt')}</span> : null}</span>
     <span role="cell" className="av3-tt-c av3-tt-etat">{t.etat ? <span className="n-tt-etiquette av3-tt-etiquette" data-tt-ton="neutre" data-av-etat-pastille={t.cat || ''}>{t.etat}</span> : null}</span>
     <span role="cell" className="av3-tt-c av3-tt-date">{quand ? <time className="n-tt-quand" dateTime={new Date(Number(t.t)).toISOString()} title={jourMs(t.t)} data-tt-quand={String(Math.round(Number(t.t)))}>{quand}</time> : null}</span>
   </>;
@@ -207,8 +289,6 @@ function RangeeTableau({ t, Photo, onToucher, plusieursComptes = false }) {
     : <div role="row" className="av3-tt-rangee" {...attrs}>{contenu}</div>;
 }
 
-// « Photos · Liste » à l'ordinateur : la capsule au bout de la rangée des plateformes (posée par la coque).
-export { VueAchatsCapsule } from './VueAchatsCapsule.jsx';
 
 // ── (10 déc. — Julien : « je veux un achat finalisé, achat en cours et achat annulé ») LES TROIS CASES ──────────────────────────
 // En cours · Finalisés · Annulés, au téléphone (trois tuiles) comme à l'ordinateur (trois compteurs sur une ligne). AUCUN nombre
@@ -221,28 +301,67 @@ export { VueAchatsCapsule } from './VueAchatsCapsule.jsx';
 // (10 déc. après-midi — « des onglets pour chaque cas […] retour va avec litige ») UNE QUATRIÈME CASE, « Retours et litiges » : les colis
 // repartis chez le vendeur (« X € à revenir »), les achats à renvoyer, les litiges — un retour remboursé y reste. « Annulés » ne garde
 // que les annulés et remboursés sans retour ni litige.
+// (19 déc., refonte d'Achats — Julien : « pas compréhensible, trop brouillon ») LA TÊTE : ce qui l'attend, d'un coup d'œil. Le nombre
+// de colis à retirer (comptés par la règle des retraits, jamais « à vérifier »), ses points, le plus pressé (échéance lue ou
+// estimée), et UN geste plein : « Codes » ouvre le comptoir du plus pressé (codes, QR, « Retiré »). Rien à retirer ⇒ aucune tête.
+// Un point « Agence Chronopost » (nommé par l'e-mail de CE colis, son n°) se dit : il n'est pas au point relais choisi.
+export const estAgenceChronopost = (nom) => /\bagence\s+chronopost\b/i.test(String(nom || ''));
+function TeteRetraits({ retirer, points, ouvrirGuichet, nb }) {
+  const comptes = (retirer || []).filter((c) => c && c.compte);
+  if (!comptes.length) return null;
+  // (21 déc., revue de #2333) SEULE une date limite LUE (e-mail, transporteur) fait « le plus pressé » : une estimée (garde du
+  // transporteur) disait « dans 4 j » au-dessus d'une carte « Date limite pas sue ». Aucune lue ⇒ « Date limite pas sue ».
+  const jours = (c) => { const e = echeanceColis(c.x); return e && e.source === 'lue' && e.jours != null && e.jours >= 0 ? e.jours : null; };
+  const urgent = [...comptes].sort((a, b) => ((jours(a) ?? 1e9) - (jours(b) ?? 1e9)))[0];
+  const pointDe = (c) => (points || []).find((p) => p.g && Array.isArray(p.g.colis) && p.g.colis.includes(c.x)) || null;
+  const pu = pointDe(urgent);
+  const nPoints = new Set(comptes.map((c) => { const p = pointDe(c); return p ? p.g.cle : '?'; })).size;
+  const j = jours(urgent);
+  const quand = j == null ? tr('av3.limitePasSue') : j === 0 ? tr('retraits.v.aujourdhui') : tr('av3.tete.jours', { n: j });
+  const agence = pu && estAgenceChronopost(pu.nom);
+  return (
+    // (19 déc. soir — Julien : « c'est ça que je veux pour le site », la page Mes chiffres) Le héros de Mes chiffres : le GRAND
+    // chiffre (GrandChiffre de v4.jsx, le même composant), son libellé gris, UNE ligne grise ; puis le seul geste plein.
+    <div className="av3-tete" data-achats-tete="" data-achats-tete-n={String(comptes.length)} data-achats-tete-limite={j == null ? 'pas-sue' : 'lue'} data-achats-tete-jours={j == null ? undefined : String(j)}>
+      <GrandChiffre libelle={tr('av3.tete.lib')} valeur={nb(comptes.length)} sous={[tr('av3.tete.points', { n: nb(nPoints) }), pu && j != null ? tr('av3.tete.presse', { point: pu.nom }) : '', quand].filter(Boolean).join(' · ')}
+        attrs={{ 'data-achats-tete-heros': '', 'aria-label': tr('av3.tete.titre', { n: nb(comptes.length) }) }}/>
+      {agence ? <p className="av3-tete-note" data-achats-tete-agence="">{tr('av3.tete.agence')}</p> : null}
+      <button type="button" className="sb-btn-plein av3-tete-codes" data-achats-tete-codes="" onClick={() => ouvrirGuichet(urgent)}>
+        <IconeV3 nom="scan" taille={18}/><span>{tr('av3.tete.codes')}</span>
+      </button>
+    </div>
+  );
+}
+
 export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, vintedVu, groupesPoints, lignes, aucunAchat = false, nomTransp, nomPoint, Logo,
   Photo, toucher, ouvrirGuichet, q, setQ, tri, setTri, ordi = false, argent = null, rembourses = null, txBloc = null, retirer = null, attente = false }) {
-  const [vue, setVue] = React.useState(lireCaseAchats);
+  // (19 déc. soir, Julien : « un onglet à retirer, à confirmer… terminés, annulés ») LES ONGLETS (src/achats/ongletsAchats.js) :
+  // À retirer · En route · À confirmer · Terminés · Annulés (· Retours s'il y en a). Chaque achat dans UN onglet, par son état prouvé ;
+  // « À retirer » s'ouvre d'abord dès que quelque chose attend. Le choix vaut pour la visite (jamais gardé : il rouvrirait un onglet
+  // vide pendant qu'un colis attend).
+  const O = React.useMemo(() => partagerOnglets(P), [P]);
+  const [choixVisite, setChoixVisite] = React.useState(null);
+  // Tant que les colis ne sont pas lus (`nCours` null), « À retirer » montre SON attente ; lus, la règle choisit (au plus un passage,
+  // jamais un aller-retour : banc achats-trois-etats T2).
+  const vue = choixVisite || (nCours == null ? 'retirer' : ongletOuvert(null, O.n));
   const [voir, setVoir] = React.useState(PAR_PAGE);
   // (17 déc., ci-vrai-design D1) « À vérifier » replié par défaut — sauf quand il n'y a RIEN de compté à retirer : un achat au point
   // relais dont le code n'est pas lu n'était plus montré nulle part (le lien « À retirer » des notifications arrivait sur un écran
   // vide). SON toucher décide ensuite (null = le défaut).
   const [verifChoix, setVerifChoix] = React.useState(null);
   const verifOuvert = verifChoix == null ? !(P.retirer || []).length : verifChoix;
-  const [rangees, setRangees] = React.useState(rangeesAchats);
-  React.useEffect(() => { const f = () => setRangees(rangeesAchats()); window.addEventListener('vrm:achats-rangees', f); return () => window.removeEventListener('vrm:achats-rangees', f); }, []);
-  const enTableau = ordi && rangees === 'liste';
-  const choisir = (v) => { setVue(v); setVoir(PAR_PAGE); ecrireCaseAchats(v); };
-  // Retoucher l'onglet Achats (SON geste) ramène à « En cours », comme les autres onglets reviennent en haut.
+  // ⚠️ (20 déc., Julien : « laisse en liste tout le temps, mais pas de photo ») À l'ordinateur, TOUJOURS le tableau (aucun choix).
+  const enTableau = ordi;
+  const choisir = (v) => { setChoixVisite(v); setVoir(PAR_PAGE); };
+  // Retoucher l'onglet Achats (SON geste) ramène à l'onglet d'ouverture, comme les autres onglets reviennent en haut.
   React.useEffect(() => {
-    const f = (e) => { if (e && e.detail === 'achats') choisir(CASE_DEFAUT); };
+    const f = (e) => { if (e && e.detail === 'achats') choisir(null); };
     window.addEventListener('vrm:onglet-retouche', f); return () => window.removeEventListener('vrm:onglet-retouche', f);
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const g = gestes || {};
 
   const mots = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const trouve = (t) => !mots.length || mots.every((m) => [t.titre, t.taille, t.num ? 'n°' + t.num : '', t.code, t.ligne && t.ligne.point && t.ligne.point.nom, t.site ? nomPlateforme(t.site) : ''].join(' ').toLowerCase().includes(m));
+  const trouve = (t) => !mots.length || mots.every((m) => [t.titre, t.taille, t.num ? 'n°' + t.num : '', t.code, t.ligne && t.ligne.point && t.ligne.point.nom, t.site === 'hors' ? tr('ahp.marque') : t.site ? nomPlateforme(t.site) : ''].join(' ').toLowerCase().includes(m));
   const trier = (l) => [...l].sort((a, b) => (tri === 'prix-haut' ? (b.prixN ?? -1) - (a.prixN ?? -1) : tri === 'prix-bas' ? (a.prixN ?? Infinity) - (b.prixN ?? Infinity) : (b.t || 0) - (a.t || 0)));
   const ligneDe = (c) => (c.tx ? (lignes || []).find((x) => String(x.cle) === c.tx) || null : null);
   const voitCode = (c) => !mots.length || mots.every((m) => [c.titre, c.code, c.p && c.p.nom, (ligneDe(c) || {}).titre].join(' ').toLowerCase().includes(m));
@@ -251,12 +370,14 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const parX = new Map([...(P.retirer || []), ...(P.verif || [])].map((c) => [c.x, c]));
   const points = vintedVu ? (groupesPoints || []).map((gp) => {
     const tous = gp.colis.map((x) => parX.get(x)).filter(Boolean);
-    return { g: gp, l: tous.filter((c) => gardes.has(c) && voitCode(c)), n: tous.filter((c) => c.compte).length, nom: gp.inconnu ? tr('retraits.tri.pointInconnu') : nomPoint(gp.p) };
+    return { g: gp, l: tous.filter((c) => gardes.has(c) && voitCode(c)), n: tous.filter((c) => c.compte).length, nom: gp.inconnu ? nomPointInconnu(gp, nomTransp) : nomPoint(gp.p) };
   }) : [];
   const verif = vintedVu ? (P.verif || []) : [];
-  const enRoute = trier((P.cours || []).filter((t) => (t.cat === 'route' || t.cat === 'confirmer') && trouve(t)));
-  const payes = trier((P.cours || []).filter((t) => !(t.cat === 'route' || t.cat === 'confirmer') && trouve(t)));
-  const finalises = trier((P.finalises || []).filter(trouve));
+  const auPoint = trier((O.auPoint || []).filter(trouve));
+  const enRoute = trier((O.route || []).filter((t) => t.cat === 'route' && trouve(t)));
+  const payes = trier((O.route || []).filter((t) => t.cat !== 'route' && trouve(t)));
+  const aConfirmer = trier((O.confirmer || []).filter(trouve));
+  const finalises = trier((O.termines || []).filter(trouve));
   const horsBloc = trier((P.annules || []).filter((t) => !(t.ligne && txBloc && txBloc.has(String(t.cle)))).filter(trouve));
   const garderBloc = new Set((P.annules || []).filter((t) => t.ligne).map((t) => String(t.cle)));
   const garderRetours = new Set((P.retours || []).filter((t) => t.ligne).map((t) => String(t.cle)));
@@ -273,7 +394,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     </div>
   ) : (
     <ListeGroupee attrs={{ 'data-av3-liste': cle, 'data-av-grille': String(l.length) }}>
-      {l.slice(0, voir).map((t) => <RangeeAchat key={t.cle} t={t} Photo={Photo} onToucher={toucher(t)} v4={v4} fini={vue === 'finalises' || vue === 'annules'} plusieursComptes={plusieursComptes}/>)}
+      {l.slice(0, voir).map((t) => <RangeeAchat key={t.cle} t={t} Photo={Photo} onToucher={toucher(t)} v4={v4} fini={vue === 'termines' || vue === 'annules'} plusieursComptes={plusieursComptes}/>)}
     </ListeGroupee>
   )) : null);
   const plus = (n) => (n > voir ? <div className="av3-plus"><Pilule onClick={() => setVoir((v) => v + PAR_PAGE)} attrs={{ 'data-av-plus': '' }}>{tr('av.voirPlus', { n: Math.min(PAR_PAGE, n - voir) })}</Pilule></div> : null);
@@ -285,17 +406,20 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
 
   const libTri = { recent: tr('av.tri.recent'), 'prix-haut': tr('av.tri.prixHaut'), 'prix-bas': tr('av.tri.prixBas') };
   const optionsTri = [{ cle: 'recent', libelle: libTri.recent }, { cle: 'prix-haut', libelle: libTri['prix-haut'] }, { cle: 'prix-bas', libelle: libTri['prix-bas'] }];
-  const casesN = { cours: nCours, finalises: P.n.finalises, annules: P.n.annules, retours: P.n.retours };
-  const LIB = { cours: tr('a3.cours'), finalises: tr('a3.finalises'), annules: tr('a3.annules'), retours: tr('a3.retours') };
+  // Les nombres des onglets : ceux du partage (la somme = le total) ; « À retirer » et « En route » attendent la lecture des colis.
+  const casesN = { retirer: nCours == null ? null : O.n.retirer, route: nCours == null ? null : O.n.route, confirmer: O.n.confirmer, termines: O.n.termines, annules: O.n.annules, retours: O.n.retours };
+  const LIB = { retirer: tr('a3.o.retirer'), route: tr('a3.o.route'), confirmer: tr('a3.o.confirmer'), termines: tr('a3.o.termines'), annules: tr('a3.annules'), retours: tr('a3.retoursCourt') };
+  const ONGLETS = ongletsMontres(O.n, vue);
   const attrsCase = (cle) => ({ 'data-av-pastille': cle, 'data-v3-achats': cle, 'data-av-n': casesN[cle] == null ? '' : String(casesN[cle]) });
 
   // ── Le contenu de chaque case (le même au téléphone et à l'ordinateur ; seules les rangées changent de forme) ──
   const blocPoints = points.map(({ g: gp, l: lc, n, nom }) => (lc.length ? (
-    <div key={gp.cle} className="av3-groupe" data-av-point={gp.cle} data-av-point-nom={nom}>
+    <div key={gp.cle} className={'av3-groupe' + (gp.memeAdresse ? ' av3-groupe-meme' : '')} data-av-point={gp.cle} data-av-point-nom={nom} data-av-meme-adresse={gp.memeAdresse || undefined}>
       {ordi ? <>
-        <div className="av3-point"><IconeV3 nom="epingle" taille={15}/><span className="av3-point-nom">{nom}</span><span className="av3-point-n">{n}</span></div>
+        <div className="av3-point"><IconeV3 nom="epingle" taille={15}/><span className="av3-point-nom">{nom}</span>{gp.memeAdresse ? <span className="av3-point-meme">{tr('av3.memeAdresse')}</span> : null}<span className="av3-point-n">{n}</span></div>
         {sousPoint(gp, nomTransp) ? <p className="av3-point-sous" data-av-point-sous="">{sousPoint(gp, nomTransp)}</p> : null}
-      </> : lab([nom, gp.p && gp.p.ville && !String(nom).includes(gp.p.ville) ? gp.p.ville : ''].filter(Boolean).join(' · '))}
+      </> : lab([nom, gp.memeAdresse ? tr('av3.memeAdresse') : gp.p && gp.p.ville && !String(nom).includes(gp.p.ville) ? gp.p.ville : ''].filter(Boolean).join(' · '))}
+      {estAgenceChronopost(nom) ? <p className="av3-point-sous av3-point-agence" data-av-point-agence="">{tr('av3.tete.agence')}</p> : null}
       <ListeGroupee attrs={{ 'data-av3-liste': 'retirer' }}>
         {lc.map((c) => <RangeeCode key={c.cle} c={c} l={ligneDe(c)} Photo={Photo} nomTransp={nomTransp} onOuvrir={() => ouvrirGuichet(c)} ordi={ordi} retirer={retirer}/>)}
       </ListeGroupee>
@@ -311,21 +435,39 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // montre SON attente en rangées : les colis arrivaient au-dessus de « En route » et le poussaient de 369 px (layout-shift 0,19).
   // (10 déc., bugs iPhone) l'attente SANS `n-v4-col` : son groupe porte déjà la gouttière de 22 — avec la colonne, le squelette
   // était peint à 44 px du bord puis la liste arrivait à 22 (le bloc bougeait au chargement).
-  const contenuCours = attente ? <div data-av-attente="" aria-busy="true"><Attente forme="rangees" n={6} vignette={50} titre/></div> : (<>
-    {nRetirerVu ? lab(tr('a3.aRetirer', { n: nb(nRetirerVu) }), { 'data-av4-groupe': 'retirer' }) : null}
+  const attenteBloc = <div data-av-attente="" aria-busy="true"><Attente forme="rangees" n={6} vignette={50} titre/></div>;
+  const contenuRetirer = attente ? attenteBloc : (<>
+    {nRetirerVu ? <TeteRetraits retirer={P.retirer} points={points} ouvrirGuichet={ouvrirGuichet} nb={nb}/> : null}
+    {nRetirerVu && !(P.retirer || []).some((c) => c && c.compte) ? lab(tr('a3.aRetirer', { n: nb(nRetirerVu) }), { 'data-av4-groupe': 'retirer' }) : null}
     {blocPoints}
+    {/* (19 déc. nuit) les « à vérifier » : LEUR groupe, LEUR nombre (la puce et le héros ne comptent que les vrais colis) */}
+    {O.n.aVerifier ? lab(tr('a3.o.aVerifierN', { n: nb(O.n.aVerifier) }), { 'data-av4-groupe': 'a-verifier', 'data-av-a-verifier-n': String(O.n.aVerifier) }) : null}
     {ligneVerif}
+    {auPoint.length ? <>{lab(tr('a3.o.auPoint', { n: nb(auPoint.length) }), { 'data-av4-groupe': 'au-point' })}{liste(auPoint, 'au-point', !ordi)}</> : null}
+    {!points.some((p) => p.l.length) && !verif.length && !auPoint.length ? vide('a3.o.rienRetirer') : null}
+  </>);
+  // (20 déc., revue : « En route 16 » sur l'onglet, « En route · 12 » sur la liste) UNE règle, UN nombre : l'onglet compte O.route ;
+  // la liste le partage en groupes nommés autrement (« En chemin », « Payés », « Arrivent demain », « Plus tard ») dont la SOMME est
+  // le nombre de l'onglet. Une recherche qui en cache le dit : « 3 sur 16 · recherche ».
+  const surTotal = (montres, total, cle) => (mots.length && total != null && montres < total ? lab(tr('a3.trouves', { n: nb(montres), t: nb(total) }), { 'data-av-trouves': cle, 'data-av-trouves-n': String(montres), 'data-av-trouves-t': String(total) }) : null);
+  const contenuCours = attente ? attenteBloc : (<>
+    {surTotal(enRoute.length + payes.length, O.n.route, 'route')}
     {enRoute.length ? (bientot.length ? <>
-      {lab(tr('v4h.demain', { n: nb(bientot.length) }), { 'data-av4-groupe': 'demain' })}{liste(bientot, 'route', !ordi)}
-      {tard.length ? <>{lab(tr('v4h.plusTard', { n: nb(tard.length) }), { 'data-av4-groupe': 'tard' })}{liste(tard, 'route', !ordi)}</> : null}
-    </> : <>{lab(tr('av.p.route') + ' · ' + nb(enRoute.length), { 'data-av4-groupe': 'route' })}{liste(enRoute, 'route', !ordi)}</>) : null}
-    {payes.length ? <>{lab(tr('a3.payes', { n: nb(payes.length) }), { 'data-av4-groupe': 'payes' })}{liste(payes, 'payes', !ordi)}</> : null}
+      {lab(tr('v4h.demain', { n: nb(bientot.length) }), { 'data-av4-groupe': 'demain', 'data-av-groupe-n': String(bientot.length) })}{liste(bientot, 'route', !ordi)}
+      {tard.length ? <>{lab(tr('v4h.plusTard', { n: nb(tard.length) }), { 'data-av4-groupe': 'tard', 'data-av-groupe-n': String(tard.length) })}{liste(tard, 'route', !ordi)}</> : null}
+    </> : <>{lab(payes.length ? tr('a3.enChemin', { n: nb(enRoute.length) }) : tr('av.p.route') + ' · ' + nb(enRoute.length), { 'data-av4-groupe': 'route', 'data-av-groupe-n': String(enRoute.length) })}{liste(enRoute, 'route', !ordi)}</>) : null}
+    {payes.length ? <>{lab(tr('a3.payes', { n: nb(payes.length) }), { 'data-av4-groupe': 'payes', 'data-av-groupe-n': String(payes.length) })}{liste(payes, 'payes', !ordi)}</> : null}
     {plus(Math.max(enRoute.length, payes.length))}
-    {!points.some((p) => p.l.length) && !verif.length && !enRoute.length && !payes.length ? vide('a3.rienCours') : null}
+    {!enRoute.length && !payes.length ? vide('a3.o.rienRoute') : null}
     {ligneRelier}
   </>);
+  const contenuConfirmer = (<>
+    {surTotal(aConfirmer.length, O.n.confirmer, 'confirmer')}
+    {aConfirmer.length ? <>{lab(tr('a3.o.confirmerN', { n: nb(aConfirmer.length) }), { 'data-av4-groupe': 'confirmer' })}{liste(aConfirmer, 'confirmer', !ordi)}{plus(aConfirmer.length)}</> : vide('a3.o.rienConfirmer')}
+  </>);
   const contenuFinalises = (<>
-    {finalises.length ? <>{lab(tr('a3.finalises') + ' · ' + nb(finalises.length), { 'data-av4-groupe': 'finalises' })}{liste(finalises, 'finalises', !ordi)}{plus(finalises.length)}</> : vide('a3.rienFinalise')}
+    {surTotal(finalises.length, O.n.termines, 'termines')}
+    {finalises.length ? <>{lab(tr('a3.o.termines') + ' · ' + nb(finalises.length), { 'data-av4-groupe': 'finalises', 'data-av-groupe-n': String(finalises.length) })}{liste(finalises, 'finalises', !ordi)}{plus(finalises.length)}</> : vide('a3.rienFinalise')}
     {ligneRelier}
   </>);
   const bloc = argent && vue === 'annules' ? argent({ ordi, garder: garderBloc, sansNombre: true, caseA: 'annules' }) : null;
@@ -344,9 +486,9 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     {plus(Math.max(retRenvoyer.length, retLitiges.length, retAutres.length))}
     {!P.n.retours ? vide('a3.rienRetour') : null}
   </>);
-  const contenu = vue === 'finalises' ? contenuFinalises : vue === 'annules' ? contenuAnnules : vue === 'retours' ? contenuRetours : contenuCours;
-  const attrsSection = { 'data-av3': vue, 'data-av': '', 'data-av3-page': vue, 'data-av-cours': nCours == null ? '' : String(nCours), 'data-av-finalises': String(P.n.finalises), 'data-av-annules': String(P.n.annules), 'data-av-retours': String(P.n.retours),
-    'data-av-total': nCours == null ? '' : String(P.total), 'data-av-retirer': nCours == null ? '' : String(nRetirerVu), 'data-av-relier': String(nRelier) };
+  const contenu = vue === 'retirer' ? contenuRetirer : vue === 'confirmer' ? contenuConfirmer : vue === 'termines' ? contenuFinalises : vue === 'annules' ? contenuAnnules : vue === 'retours' ? contenuRetours : contenuCours;
+  const attrsSection = { 'data-av3': vue, 'data-av': '', 'data-av3-page': vue, 'data-av-cours': nCours == null ? '' : String(nCours), 'data-av-finalises': String(O.n.termines), 'data-av-confirmer': String(O.n.confirmer), 'data-av-route': nCours == null ? '' : String(O.n.route), 'data-av-annules': String(P.n.annules), 'data-av-retours': String(P.n.retours),
+    'data-av-total': nCours == null ? '' : String(P.total), 'data-av-retirer': nCours == null ? '' : String(nRetirerVu), 'data-av-relier': String(nRelier), 'data-av-a-verifier': nCours == null ? '' : String(O.n.aVerifier) };
 
   const recherche = (
     <label className="av3-cherche">
@@ -356,7 +498,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   );
 
   if (ordi) {
-    const enVue = (cle) => { choisir('cours'); setTimeout(() => { try { const el = document.querySelector(`[data-av-point="${String(cle).replace(/["\\]/g, '')}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) { /* rien */ } }, 30); };
+    const enVue = (cle) => { choisir('retirer'); setTimeout(() => { try { const el = document.querySelector(`[data-av-point="${String(cle).replace(/["\\]/g, '')}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) { /* rien */ } }, 30); };
     const avecColis = points.filter((p) => p.n > 0);
     const pointsCarte = avecColis.length ? (
       <div className="av3-carte av3-points-carte" data-av3-points="">
@@ -369,14 +511,14 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
       </div>
     ) : null;
     return (
-      <section className="av3 av3-ordi" {...attrsSection} data-av-rangees={rangees}>
+      <section className="av3 av3-ordi" {...attrsSection} data-av-rangees="liste">
         <div className="av3-outils av3-outils-ordi" data-av3-outils="">
           <Compteurs libelle={tr('av3.etapes')} valeur={vue} onChange={choisir} ligne className="av3-compteurs"
-            options={CASES_ACHATS.map((cle) => ({ cle, libelle: LIB[cle], n: casesN[cle], attrs: attrsCase(cle) }))}/>
+            options={ONGLETS.map((cle) => ({ cle, libelle: LIB[cle], n: casesN[cle], attrs: { 'data-av3-tuile': cle, ...attrsCase(cle) } }))}/>
           {recherche}
           <PiluleMenu libelle={libTri[tri] || libTri.recent} valeur={tri} options={optionsTri} onChoisir={setTri} className="av3-tri" attrs={{ 'data-av-tri': tri }}/>
         </div>
-        {enTableau ? <div className="av3-colonnes av3-colonnes-liste"><div className="av3-gauche">{contenu}</div></div> : <div className={'av3-colonnes' + (pointsCarte || rembourses ? '' : ' av3-sans-droite')}>
+        {enTableau ? <div className="av3-colonnes av3-colonnes-liste"><div className="av3-gauche">{contenu}{rembourses}</div></div> : <div className={'av3-colonnes' + (pointsCarte || rembourses ? '' : ' av3-sans-droite')}>
           {/* (14 déc., ordi-sobre) rien à droite (ni points relais ni remboursés) : la liste prend toute la colonne de lecture */}
           <div className="av3-gauche">{contenu}</div>
           <aside className="av3-droite">
@@ -387,9 +529,16 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
       </section>
     );
   }
-  return <AchatsV3Tel {...{ vue, choisir, casesN, LIB, attrsCase, attrsSection, contenu, recherche, q, setQ, tri, setTri, optionsTri, rembourses, g }}/>;
+  return <AchatsV3Tel {...{ vue, choisir, casesN, LIB, ONGLETS, attrsCase, attrsSection, contenu, recherche, q, setQ, tri, setTri, optionsTri, rembourses, g }}/>;
 }
 
+// (19 déc., audit design §7) Plus de groupe « Point relais inconnu » : un point pas encore nommé dit SON transporteur
+// (« Point Mondial Relay »), le repli de src/achats/pointVerifie.js ; plusieurs transporteurs ou aucun ⇒ « Point relais ».
+function nomPointInconnu(g, nomTransp) {
+  const ks = [...new Set((g.colis || []).map((x) => x && x.transporteur).filter((k) => k && k !== 'autre'))];
+  const tn = ks.length === 1 ? (nomTransp(ks[0]) || '') : '';
+  return tn ? tr('retraits.point.repliT', { t: tn }) : tr('retraits.point.repli');
+}
 // Sous le nom du point, en gris : la ville (quand le nom ne la dit pas) · le(s) transporteur(s) de SES colis.
 function sousPoint(g, nomTransp) {
   if (g.inconnu || !g.p) return '';
@@ -401,7 +550,7 @@ function sousPoint(g, nomTransp) {
 // ── LE TÉLÉPHONE (maquette v4 : trois cases qui tiennent dans la largeur, la choisie en blanc ; dessous, la liste de la case) ──
 // Ce qui était posé sur l'écran (Relier, Calculette, Ajouter, Liste ; le tri ; le filtre ; Points relais ; Scanner) est dans le
 // « ⋯ » du haut (la feuille d'Achats).
-function AchatsV3Tel({ vue, choisir, casesN, LIB, attrsCase, attrsSection, contenu, recherche, q, setQ, tri, setTri, optionsTri, rembourses, g }) {
+function AchatsV3Tel({ vue, choisir, casesN, LIB, ONGLETS, attrsCase, attrsSection, contenu, recherche, q, setQ, tri, setTri, optionsTri, rembourses, g }) {
   const [filtre, setFiltre] = React.useState(false);
   const plusDActions = () => { try { const b = document.querySelector('[data-ach-plus]'); if (b) b.click(); } catch (_) {} };
   // Le « ⋯ » du haut ouvre la feuille d'Achats ; elle porte Chercher, Trier et la vue Liste (événements ci-dessous).
@@ -415,14 +564,21 @@ function AchatsV3Tel({ vue, choisir, casesN, LIB, attrsCase, attrsSection, conte
   React.useEffect(() => { try { window.__vrmAv4 = { tri, libTri: (optionsTri.find((o) => o.cle === tri) || {}).libelle || '', liste: g.onListe || null }; } catch (_) {} });
   return (
     <section className="av3 av3-tel av3-v4" {...attrsSection}>
-      {formeStatuts() ? <StatutsChoix ligneClasse="n-cases4 vq-une-ligne" attrs={{ 'data-attente-tot': '' }} libelle={tr('a3.statuts')} valeur={vue} onChange={choisir}
-        options={CASES_ACHATS.map((cle) => ({ cle, libelle: cle === 'retours' ? tr('a3.retoursCourt') : LIB[cle], n: casesN[cle] == null ? undefined : casesN[cle], attrs: { 'data-av3-tuile': cle, ...attrsCase(cle) } }))}/>
-      : <Tuiles colonnes={4} className="av3-tuiles n-cases4 vq-une-ligne" attrs={{ 'data-attente-tot': '' }}>
-        {CASES_ACHATS.map((cle) => (
-          <Tuile key={cle} libelle={cle === 'retours' ? tr('a3.retoursCourt') : LIB[cle]} valeur={casesN[cle] == null ? null : String(casesN[cle])} onClick={() => choisir(cle)} actif={vue === cle}
-            attrs={{ 'data-av3-tuile': cle, ...attrsCase(cle) }}/>
-        ))}
-      </Tuiles>}
+      {/* (19 déc. soir) UNE rangée de puces identiques (StatutsChoix, celles de Mes chiffres), plus jamais les tuiles. */}
+      <StatutsChoix forme="b" ligneClasse="av3-onglets" attrs={{ 'data-attente-tot': '', 'data-av3-onglets': '' }} libelle={tr('a3.statuts')} valeur={vue} onChange={choisir}
+        options={ONGLETS.map((cle) => ({ cle, libelle: LIB[cle], n: casesN[cle] == null ? undefined : casesN[cle], attrs: { 'data-av3-tuile': cle, ...attrsCase(cle) } }))}/>
+      {/* (19 déc., refonte — « c'est ça que je veux », la page Mes chiffres) Sous les statuts, la rangée de puces de Mes chiffres
+          (`stc-b`, même dessin que ses « Site ▾ · Compte ▾ ») : « Filtres ▾ » ouvre LA feuille d'Achats (comptes, sites, trier,
+          affichage) — le seul système de filtres ; « Chercher » ouvre le champ. */}
+      <div className="stc stc-b av3-frang" data-av3-frang=""><div className="stc-defile" role="group" aria-label={tr('av3.filtres')}>
+        <button type="button" className="stc-puce av3-fpuce" aria-haspopup="dialog" onClick={plusDActions} data-achats-filtres-ouvrir="">
+          <IconeV3 nom="filtre" taille={16}/><span className="stc-puce-lib">{tr('av3.filtres')}</span>
+          <svg className="av3-fpuce-chevron" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+        </button>
+        <button type="button" className="stc-puce av3-fpuce" aria-pressed={filtre || q ? 'true' : 'false'} onClick={() => setFiltre((f) => !f)} data-av3-chercher="">
+          <IconeV3 nom="loupe" taille={16}/><span className="stc-puce-lib">{tr('v4.chercher')}</span>
+        </button>
+      </div></div>
       {filtre || q ? <div className="av3-outils">{recherche}<Pilule rond icone={<IconeV3 nom="retour" taille={16}/>} libelle={tr('commun.fermer')} onClick={() => { setQ(''); setFiltre(false); }} attrs={{ 'data-av3-filtre': '1' }}/></div> : null}
       {contenu}
       {rembourses}

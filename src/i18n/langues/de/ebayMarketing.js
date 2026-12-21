@@ -31,4 +31,7 @@ export default {
   "emk.remise.aucune": "Alle würden unter ihren Mindestpreis fallen: nichts wurde gesendet.",
   "emk.remise.ecartes": "Ausgelassen ({n}) — unter ihrem Mindestpreis oder Mindestpreis nicht gelesen: {liste}",
   "emk.remise.ecartes.court": "Ausgelassen: {n} (Mindestpreis)",
+  "plu.titre": "Von eBay nicht gelesen",
+  "plu.reessayer": "Erneut versuchen",
+  "plu.voir": "Siehe oben",
 };

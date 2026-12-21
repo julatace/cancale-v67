@@ -22,4 +22,12 @@ export default {
   "aa.d.limite": "Recoger antes del",
   "aa.d.code": "Código de recogida",
   "aa.d.qr": "QR de recogida",
+  "aa.d.source": "Leído en",
+  "aa.source.outil": "Tu herramienta de compra",
+  "aa.d.vendeur": "Vendedor",
+  "aa.d.etapeSuivi": "Seguimiento",
+  "aa.d.prevue": "Llegada prevista",
+  "aa.d.autres": "Todo lo que muestra {outil}",
+  "aa.oui": "sí",
+  "aa.non": "no",
 };

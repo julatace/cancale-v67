@@ -254,4 +254,11 @@ export default {
   "ebe.g.passu": "Not read yet",
   "ebe.g.dernieres": "Latest sales · what you receive",
   "ebe.g.outils": "All eBay tools",
+  "ebx.supprimee": "removed from eBay",
+  "ebx.enligne": "online",
+  "ebx.photos": {"one": "{n} photo", "other": "{n} photos"},
+  "ebx.aucunBrouillon": "No eBay drafts",
+  "ebx.pasLue": {"one": "{n} not read yet", "other": "{n} not read yet"},
+  "ebx.ouvrirVinted": "Open on Vinted",
+  "ebx.fraisPromo": "A fee charged by eBay ONLY if the item sells through the promotion: this percentage of the sale price, on top of the usual fees.",
 };

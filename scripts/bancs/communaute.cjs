@@ -483,8 +483,6 @@ async function partie019(nav) {
   if (MUTATION) console.log(`(mutation « ${MUTATION} »)`);
   if (!FIX.pret) console.log('⚠️  styles OpenFreeMap / paquets du fond introuvables (réseau ?) : le fond du banc est un style minimal — le rendu réel n’est PAS jugé.');
   try {
-    // (20 déc.) `BANC_SEUL=020` : seulement les groupes à code (le geste « Créer un groupe », un seul endroit).
-    if (process.env.BANC_SEUL === '020') await partie020(nav); else {
     reset();
     console.log('\n── 1512 px · Alice, zéro inscrit');
     let A1;
@@ -787,7 +785,6 @@ async function partie019(nav) {
     dit(hotesCarte().every((h) => h === 'tiles.openfreemap.org'), 'sur tout le banc : un seul domaine extérieur pour la carte (tiles.openfreemap.org)', [...OFM.hotes].join(' '));
     await partie019(nav);
     await partie020(nav);
-    }
   } finally {
     await nav.close(); srv.close();
   }
@@ -809,14 +806,8 @@ async function partie020(nav) {
       const G = { id: uuid(), nom: 'Coaching Julien', code: 'ABCD2345', cree_par: B.profils[Bu].pid, membres: [{ pid: B.profils[Bu].pid }, { pid: B.profils[C3].pid }] };
       B.groupes.push(G);
       const { ctx, pg } = await ouvrir(nav, { qui: A, largeur, sombre });
-      // (20 déc., Julien : « créer un groupe dans Carte alors qu'on a un onglet Groupe exprès ») : la carte ne propose plus
-      // ni « Créer » ni « Entrer » ; l'onglet Groupes est le seul endroit.
-      dit(!(await pg.$('[data-cm-groupe-creer]')) && !(await pg.$('[data-cm-groupe-entrer]')) && !(await pg.$('[data-cm-groupes]')), 'la carte ne propose plus « Créer un groupe » ni « Entrer » (un seul endroit : l’onglet Groupes)');
+      dit(!!(await pg.$('[data-cm-groupes]')), 'la carte propose « Groupe d’accompagnement »');
       dit(await attr(pg, '[data-communaute-etat]', 'data-cm-total') === '4', 'sans groupe : les 4 membres de la carte', await attr(pg, '[data-communaute-etat]', 'data-cm-total'));
-      await vers(pg, 'groupes');
-      await pg.waitForSelector('[data-cm-groupe-entrer]', { timeout: 8000 });
-      dit((await pg.$$('[data-cm-groupe-creer]')).length === 1, 'l’onglet Groupes porte le geste « Créer », une fois');
-      if (process.env.BANC_DEBUG) await pg.screenshot({ path: `${process.env.BANC_DEBUG}/020-groupes-${largeur}${sombre ? '-sombre' : ''}.png` });
       await pg.click('[data-cm-groupe-entrer]');
       await pg.fill('[data-cm-groupe-champ]', 'ZZZZ');
       await pg.click('[data-cm-groupe-valider]');
@@ -832,14 +823,10 @@ async function partie020(nav) {
       await pg.click('[data-cm-groupe-valider]');
       await pg.waitForSelector(`[data-cm-groupe-actif="${G.id}"]`, { timeout: 8000 });
       dit(G.membres.some((m) => m.pid === B.profils[A].pid), 'le code tapé en minuscules avec tiret fait entrer Alice');
-      { const t = await texte(pg); dit(/ABCD-2345/.test(t), 'l’onglet Groupes montre le code lisible du groupe'); }
-      dit(!(await pg.$('[data-cm-groupe-nouveau-code]')), 'Alice n’a pas créé le groupe : pas de « Nouveau code »');
-      await vers(pg, 'carte');
-      dit(!!(await pg.$(`[data-cm-groupes-filtre] [data-cm-groupe-choix="${G.id}"]`)) && !!(await pg.$('[data-cm-groupes-gerer]')) && !(await pg.$('[data-cm-groupe-creer]')), 'la carte garde le choix du groupe et « Gérer mes groupes › », sans « Créer »');
-      if (process.env.BANC_DEBUG) await pg.screenshot({ path: `${process.env.BANC_DEBUG}/020-carte-${largeur}${sombre ? '-sombre' : ''}.png` });
       await pg.waitForFunction(() => document.querySelector('[data-communaute-etat]').getAttribute('data-cm-total') === '3', null, { timeout: 8000 }).catch(() => {});
       dit(await attr(pg, '[data-communaute-etat]', 'data-cm-total') === '3', 'le groupe choisi : la carte ne montre que ses 3 membres (pas Émile)', await attr(pg, '[data-communaute-etat]', 'data-cm-total'));
-      { const t = await texte(pg); dit(/3\s*membres dans « Coaching Julien »/.test(t), 'les chiffres suivent le groupe', (t.match(/.{0,40}membres dans.{0,30}/) || [''])[0]); }
+      { const t = await texte(pg); dit(/3\s*membres dans « Coaching Julien »/.test(t) && /ABCD-2345/.test(t), 'les chiffres et le code lisible suivent le groupe', (t.match(/.{0,40}membres dans.{0,30}/) || [''])[0] + ' / ' + (t.match(/code.{0,15}/) || [''])[0]); }
+      dit(!(await pg.$('[data-cm-groupe-nouveau-code]')), 'Alice n’a pas créé le groupe : pas de « Nouveau code »');
       await vers(pg, 'classement'); await classementLu(pg);
       const l = await pg.$$eval('[data-cm-ligne]', (e) => e.map((x) => x.getAttribute('data-cm-ligne-ventes')));
       dit(l.join(',') === '7,4,3' && !!(await pg.$('[data-cm-classement-de-groupe]')) && !(await pg.$('[data-cm-classement-entrer]')), 'le classement du groupe : ses 3 membres (7, 4, 3), même Alice qui n’est pas au classement public', l.join(','));
@@ -848,9 +835,7 @@ async function partie020(nav) {
       await pg.click('[data-cm-groupe-choix="tous"]'); await classementLu(pg);
       dit(!!(await pg.$('[data-cm-classement-entrer]')) && (await pg.$$('[data-cm-ligne]')).length === 1, '« Tous les membres » : le classement public (opt-in), comme avant');
       await vers(pg, 'carte');
-      await pg.click('[data-cm-groupes-gerer]');
-      await pg.waitForSelector('[data-cm-vue-active="groupes"]', { timeout: 8000 });
-      await pg.click(`[data-cm-groupes] [data-cm-groupe-choix="${G.id}"]`);
+      await pg.click(`[data-cm-groupe-choix="${G.id}"]`);
       pg.once('dialog', (d) => d.accept());
       await pg.click('[data-cm-groupe-quitter]');
       await pg.waitForFunction(() => !document.querySelector('[data-cm-groupe-actif]'), null, { timeout: 8000 }).catch(() => {});
@@ -866,7 +851,7 @@ async function partie020(nav) {
       await pg.click('[data-cm-groupe-nouveau-code]');
       await pg.waitForFunction((c) => document.querySelector('[data-cm-groupe-code]') && document.querySelector('[data-cm-groupe-code]').getAttribute('data-cm-groupe-code') !== c, avant, { timeout: 8000 }).catch(() => {});
       dit(cree.code !== avant && await attr(pg, '[data-cm-groupe-code]', 'data-cm-groupe-code') === cree.code, 'le créateur change le code, l’écran montre le nouveau');
-      { const s = sansSecret(await texte(pg)); dit(s.length === 0, 'aucun identifiant de compte ni email à l’écran', s.join(' , ')); }
+      dit(sansSecret(await texte(pg)).length === 0, 'aucun identifiant de compte ni email à l’écran');
       const largeurPage = await pg.evaluate(() => document.documentElement.scrollWidth);
       dit(largeurPage <= largeur, 'aucun débordement horizontal', String(largeurPage));
       if (largeur < 600) {

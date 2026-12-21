@@ -103,6 +103,58 @@ function adistEmpreinte(d) {
 }
 const adistNum = (x) => /^[1-9]\d{0,19}$/.test(String(x == null ? '' : x));
 function adistCents(v) { const n = Number(v); return Number.isFinite(n) && Math.abs(n * 100 - Math.round(n * 100)) < 1e-6 ? Math.round(n * 100) : NaN; }
+// 5.740 (`repubretouches`) : le plan des photos d'une republication, rangé (null = illisible : la commande est refusée).
+const ADIST_RETOUCHE = { q: [0, 3], rot: [-45, 45], zoom: [1, 4], x: [-1, 1], y: [-1, 1], bright: [0.5, 1.5], contrast: [0.5, 1.5], sat: [0, 2] };
+function adistPlanPhotos(p) {
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return null;
+  const cle = (k) => typeof k === 'string' && k.length >= 3 && k.length <= 300 && !/[\s"'<>]/.test(k);
+  const vues = Array.isArray(p.vues) ? p.vues : null, photos = Array.isArray(p.photos) ? p.photos : null;
+  if (!vues || !photos || !vues.length || vues.length > 20 || !photos.length || photos.length > vues.length || !vues.every(cle) || new Set(vues).size !== vues.length) return null;
+  const vus = new Set(vues), pris = new Set(), out = [];
+  for (const x of photos) {
+    if (!x || typeof x !== 'object' || !vus.has(x.k) || pris.has(x.k)) return null;
+    pris.add(x.k);
+    if (x.r == null) { out.push({ k: x.k }); continue; }
+    if (typeof x.r !== 'object' || Array.isArray(x.r)) return null;
+    const r = {};
+    for (const k of Object.keys(x.r)) {
+      if (k === 'cadre') { if (!['original', '4:5', '1:1', '3:4'].includes(x.r.cadre)) return null; r.cadre = x.r.cadre; continue; }
+      const b = ADIST_RETOUCHE[k], n = Number(x.r[k]);
+      if (!b || !Number.isFinite(n) || n < b[0] || n > b[1] || (k === 'q' && !Number.isInteger(n))) return null;
+      r[k] = n;
+    }
+    out.push(Object.keys(r).length ? { k: x.k, r } : { k: x.k });
+  }
+  return { vues: vues.slice(), photos: out };
+}
+// 5.740 (`repubreglages`, 20 déc. — Julien : « le panneau complet, comme l'extension ») : SES réglages de la republication — le
+//    titre (au début · à la fin · remplacer, 80 caractères), le prix (− / + N %, 50 au plus, jamais 0), le délai avant la mise en
+//    ligne (1 à 240 min, la voie « brouillon puis en ligne » seule). Rangés ici (null = illisible : la commande est refusée) ;
+//    les mêmes bornes que l'atelier de l'extension (`optionsAtelier`).
+function adistOptionsRepub(o, mode) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  const out = {};
+  for (const k of Object.keys(o)) if (k !== 'titre' && k !== 'prix' && k !== 'delai') return null;
+  if (o.titre != null) {
+    const t = o.titre;
+    if (typeof t !== 'object' || Array.isArray(t) || !['prefixe', 'suffixe', 'remplacer'].includes(t.mode)) return null;
+    const v = t.valeur == null ? '' : t.valeur, c = t.chercher == null ? '' : t.chercher;
+    if (typeof v !== 'string' || typeof c !== 'string' || v.length > 80 || c.length > 80) return null;
+    if (t.mode === 'remplacer' ? !c.trim() : !v.trim() || c) return null;
+    out.titre = Object.assign({ mode: t.mode, valeur: v }, t.mode === 'remplacer' ? { chercher: c } : {});
+  }
+  if (o.prix != null) {
+    const pc = o.prix && typeof o.prix === 'object' && !Array.isArray(o.prix) ? Number(o.prix.pct) : NaN;
+    if (!Number.isFinite(pc) || pc === 0 || pc < -50 || pc > 50 || Math.abs(pc * 10 - Math.round(pc * 10)) > 1e-9) return null;
+    out.prix = { pct: pc };
+  }
+  if (o.delai != null) {
+    const d = Number(o.delai);
+    if (mode || !Number.isInteger(d) || d < 1 || d > 240) return null;
+    out.delai = d;
+  }
+  return Object.keys(out).length ? out : null;
+}
 // La commande, vérifiée de la MÊME façon des deux côtés. Rend { geste, site, compte, cle, args } ou { refus }.
 function adistCommande(d) {
   if (!d || typeof d !== 'object' || d.v !== 1) return { refus: 'forme' };
@@ -185,7 +237,21 @@ function adistCommande(d) {
       //    « vite » = la séquence entière, mise en ligne après un court délai AU HASARD (45–75 s, jamais fixe) ; « horsligne » =
       //    coffre → brouillon → suppression, AUCUNE mise en ligne (il publie lui-même le brouillon). L'ordre ne s'inverse jamais.
       if (mode !== 'brouillon' && mode !== 'valider' && mode !== 'vite' && mode !== 'horsligne') return { refus: 'arguments' };
+      // 5.740 (`repubretouches`, `repubreglages`) : SON plan des photos et SES réglages voyagent avec la commande ; jamais avec « valider ».
+      if (geste === 'republier' && (a.photos != null || a.options != null)) {
+        const ph = a.photos != null ? adistPlanPhotos(a.photos) : null, op = a.options != null ? adistOptionsRepub(a.options, mode) : null;
+        if ((a.photos != null && !ph) || (a.options != null && !op) || mode === 'valider') return { refus: 'arguments' };
+        return out(Object.assign({ id, mode }, ph ? { photos: ph } : {}, op ? { options: op } : {}), id + ':' + mode);
+      }
       return out({ id, mode }, id + ':' + mode);
+    }
+    // 5.740 (`repubretouches`, 20 déc. — Julien : « retoucher moi-même ») : SON plan des photos de l'annonce (src/republier/
+    //    retouchePhoto.js) — `vues` (les photos qu'il a VUES, 20 au plus), `photos` (celles qu'il garde, SON ordre, SA retouche
+    //    bornée ou rien). Forme rangée ici ; l'extension la repose sur SA liste (une photo pas vue ⇒ rien ne part).
+    if (geste === 'republier' && (a.photos != null || a.options != null)) {
+      const ph = a.photos != null ? adistPlanPhotos(a.photos) : null, op = a.options != null ? adistOptionsRepub(a.options, '') : null;
+      if ((a.photos != null && !ph) || (a.options != null && !op)) return { refus: 'arguments' };
+      return out(Object.assign({ id }, ph ? { photos: ph } : {}, op ? { options: op } : {}), id);
     }
     return out({ id }, id);
   }
@@ -296,7 +362,25 @@ function adistPresence(row, maintenant) {
     favoris: adistFavorisLu(row.favoris),
     // 15 déc. (`robotfavoris`) : la série de l'agent des favoris par compte, telle que l'extension l'a posée (l'app la relit par
     //   la règle src/robotFavoris.js — `rfLue` — avant de la dire ; une forme inconnue n'est jamais dite).
-    agentFavoris: adistAgentLu(row.agentFavoris) };
+    agentFavoris: adistAgentLu(row.agentFavoris),
+    // (20 déc., ext. 5.728 `relecturefond`) la relecture sans naviguer de chaque compte : des heures et des codes (la règle
+    //   src/etatExtension/relecture.js les dit) ; absente ou de forme inconnue ⇒ null (rien n'est dit, jamais une raison inventée).
+    relecture: adistRelectureLue(row.relecture) };
+}
+const ADIST_RE_CLE_RELECTURE = /^(vinted|vestiaire|leboncoin):[A-Za-z0-9_-]{1,64}$/;
+const ADIST_CODE_RELECTURE = /^[a-z-]{0,20}$/;
+function adistRelectureLue(r) {
+  if (!r || typeof r !== 'object' || r.v !== 1 || !r.s || typeof r.s !== 'object' || Array.isArray(r.s)) return null;
+  const num = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0);
+  const s = {}, g = {};
+  for (const [k, v] of Object.entries(r.s).slice(0, 24)) {
+    if (!ADIST_RE_CLE_RELECTURE.test(k) || !v || typeof v !== 'object') continue;
+    s[k] = { lu: num(v.lu), prochain: num(v.prochain), code: ADIST_CODE_RELECTURE.test(String(v.code || '')) ? String(v.code || '') : 'muet', jusqua: num(v.jusqua), ...(Number.isInteger(v.n) && v.n >= 0 ? { n: v.n } : {}) };
+  }
+  for (const [site, v] of Object.entries(r.g && typeof r.g === 'object' ? r.g : {}).slice(0, 3)) {
+    if (['vinted', 'vestiaire', 'leboncoin'].includes(site) && v && ADIST_CODE_RELECTURE.test(String(v.code || ''))) g[site] = { code: String(v.code || ''), at: num(v.at) };
+  }
+  return { v: 1, s, g };
 }
 function adistAgentLu(l) {
   if (!Array.isArray(l)) return [];
@@ -321,7 +405,7 @@ export { ADIST_MS, ADIST_PRIS_MS, ADIST_ALLUME_MS, ADIST_REPORTS, ADIST_RE_ID, A
 
 // ── CÔTÉ APP : la ligne d'une commande neuve ─────────────────────────────────
 // `null` ⇒ ce n'est pas une commande permise (rien n'est écrit). `alea` : 8 caractères [a-z0-9].
-export function nouvelleCommandeDistance({ geste, site, compte, args = {}, owner, confirme = false, num = '', avant = null, maintenant = Date.now(), alea = '' } = {}) {
+export function nouvelleCommandeDistance({ geste, site, compte, args = {}, owner, confirme = false, num = '', avant = null, lot = '', maintenant = Date.now(), alea = '' } = {}) {
   if (!owner) return null;
   const data = { v: 1, geste: String(geste || ''), site: String(site || ''), compte: String(compte == null ? '' : compte), args: { ...args }, pour: String(owner), demandeLe: maintenant,
     expire: maintenant + ADIST_MS, etat: 'attente', reports: 0, par: 'app', ...(confirme === true ? { confirme: true } : {}) };
@@ -331,6 +415,9 @@ export function nouvelleCommandeDistance({ geste, site, compte, args = {}, owner
   data.empreinte = adistEmpreinte(data);
   // À plat pour `meta` (une lecture ne décompresse jamais `data`, §4.4).
   Object.assign(data, { cle: c0.cle, num: String(num || '').slice(0, 12), ...(avant != null && Number.isFinite(Number(avant)) ? { avant: Number(avant) } : {}) });
+  // (19 déc.) Le LOT d'une série (« Republier 8 ») : le serveur en fait UNE notification quand la dernière est finie
+  // (api/_lib/distance-notif.js) ; hors de l'empreinte (l'extension ne le lit pas, elle le garde en réécrivant la ligne).
+  if (/^[a-z0-9]{6,24}$/.test(String(lot || ''))) data.lot = String(lot);
   const suffixe = String(alea || '').toLowerCase().replace(/[^a-z0-9]/g, '').padEnd(8, '0').slice(0, 8);
   return { id: 'cmd_dist_' + maintenant.toString(36) + suffixe, data };
 }
@@ -362,7 +449,7 @@ export const SELECT_DISTANCE = 'id,etat:meta->>etat,geste:meta->>geste,site:meta
   + 'demandeLe:meta->>demandeLe,expire:meta->>expire,prisLe:meta->>prisLe,finiLe:meta->>finiLe,code:meta->>code,raison:meta->>raison,appareil:meta->>appareil,attend:meta->>attend,pdf:meta->>pdf,cle:meta->>cle'
   // (11 déc., ext. 5.599 `retourrassurant`) le retour de l'action, écrit À PLAT par l'extension (son état RELU après l'échec).
   + ',retourIssue:meta->>retourIssue,retourAction:meta->>retourAction,retourCause:meta->>retourCause,retourEtat:meta->>retourEtat,retourPhrase:meta->>retourPhrase,retourGeste:meta->>retourGeste,retourVars:meta->>retourVars';
-export const SELECT_PRESENCE = 'id,atMs:meta->>atMs,ver:meta->>ver,enCours:meta->>enCours,rt:meta->>rt,appareil:data->appareil,comptes:data->comptes,retenues:data->retenues,serveur:data->serveur,favoris:data->favoris,agentFavoris:data->agentFavoris';
+export const SELECT_PRESENCE = 'id,atMs:meta->>atMs,ver:meta->>ver,enCours:meta->>enCours,rt:meta->>rt,appareil:data->appareil,comptes:data->comptes,retenues:data->retenues,serveur:data->serveur,favoris:data->favoris,agentFavoris:data->agentFavoris,relecture:data->relecture';   // (20 déc., ext. 5.728) la relecture sans naviguer, par compte
 
 // Les quatre groupes de la file (« En attente / En cours / Fait / Refusé »), du plus récent au plus ancien.
 export function groupesFile(vues, maintenant = Date.now()) {

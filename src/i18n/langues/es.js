@@ -15,6 +15,7 @@ import ecran_actions_groupees_17dec from './es/actionsGroupees.js';   // (17 dé
 import ecran_republier_main_cote from './es/republierMainCote.js';   // (14 déc.) republier : le choix, le filigrane animé, la galerie
 import ecran_compte_pro_siret from './es/compteProSiret.js';   // (16 déc., lot compte-pro-siret) Bravo compte pro → SIRET → registre officiel
 import ecran_republier_simple from './es/republierSimple.js';   // (17 déc.) republier simple : confirmation, suivi, éditeur de photo
+import ecran_retouche_photos from './es/retouchePhotos.js';   // (20 déc.) retoucher ses photos avant de republier
 import ecran_vitesse_sites from './es/vitesseSites.js';   // (15 déc., lot vitesse-par-site) le délai de vente d’un modèle, site par site
 import ecran_reprise_rechargement from './es/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_telephone_ordinateur from './es/telephoneOrdinateur.js';   // (15 déc.) l’aide « Téléphone ou ordinateur ? »
@@ -22,8 +23,10 @@ import ecran_ordinateur_allume from './es/ordinateurAllume.js';   // (20 déc.) 
 import ecran_espace_carre from './es/espaceCarre.js';   // (17 déc., onglet-vinted-carre) l'espace d'un site en cases
 import ecran_colis_couverture from './es/colisCouverture.js';   // (21 déc., aposter-pas-su) « au moins » : un compte Vinted pas lu
 import ecran_mes_sites from './es/mesSites.js';   // (17 déc., brancher-sites) « Mes sites »
+import ecran_etat_extension from './es/etatExtension.js';   // (19 déc., extension-etat-visible) le voyant de l'extension
 import ecran_mentor from './es/mentor.js';   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_pilotage from './es/pilotage.js';   // (18 déc.) « Pilotage » : la mesure d'usage (src/composants/PilotageUsage.jsx)
+import ecran_adminTechnique from './es/adminTechnique.js';   // (19 déc.) « Technique et statistiques » (src/composants/AdminTechnique.jsx)
 import ecran_stock_a_ranger from './es/stockARanger.js';   // (19 déc.) « À ranger » : en ligne, masquées, fiches à poster
 import ecran_scanner_filigrane from './es/scannerFiligrane.js';   // (20 déc.) « Scanner une photo » : le filigrane lu dans le navigateur
 import ecran_scanner_colis from './es/scannerColis.js';   // (21 déc.) « Scanner un colis » : le n° exact, hors ligne, Copier
@@ -46,6 +49,7 @@ import ecran_supprimer_compte from './es/supprimerCompte.js';   // (15 déc., re
 import ecran_langues13dec from './es/langues13dec.js';   // (13 déc., constat 32) Notifications, numéros, compte relié, Sites affichés, Communauté
 import ecran_textesEnDur from './es/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './es/robotConseiller.js';   // (11 déc.) le robot qui conseille
+import ecran_robot_guide from './es/robotGuide.js';   // (19 déc., app-intelligente) le robot qui guide
 import ecran_retrait_guide from './es/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './es/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
 import ecran_revue_textes from './es/revueTextes.js';   // (7 déc., revue textes/boutons) textes restés en dur
@@ -92,6 +96,7 @@ import ecran_design_v2 from './es/designV2.js';   // (17 nov.) le nouveau design
 import ecran_argent_v2 from './es/argentV2.js';   // (17 nov., phase 2) Argent et Paramètres, nouveau design
 import ecran_v2_ventes from './es/v2ventes.js';   // (17 nov.) Ventes, nouveau design (phase 2)
 import ecran_correspondances from './es/correspondances.js';   // (15 nov.) Publier partout : catégories qui correspondent
+import ecran_compte_ajoute from './es/compteAjoute.js';   // (19 déc., compte-ajoute) l'animation « Compte ajouté »
 import ecran_capte from './es/capte.js';   // (14 nov., extension 5.377) « L'extension a capté »
 import ecran_depot from './es/depot.js';
 import ecran_modelesFiche from './es/modelesFiche.js';
@@ -338,6 +343,7 @@ export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
   ...ecran_robot_conseiller,
+  ...ecran_robot_guide,
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
   ...ecran_filtre_sites_comptes,
@@ -2151,6 +2157,8 @@ export default {
   "horsligne.coque.attente": { one: "Sin conexión · {n} acción pendiente", other: "Sin conexión · {n} acciones pendientes" },
   "horsligne.coque.vu": "Sin conexión · visto a las {heure}",
   "delai.jours": "{n} d",
+  "delai.heures": "{n} h",
+  "delai.aria.heures": {"one": "Queda {n} hora, hasta el {date}", "other": "Quedan {n} horas, hasta el {date}"},
   "delai.aujourdhui": "Hoy",
   "delai.aria.retrait": {"one": "Queda {n} día para recogerlo, hasta el {date}", "other": "Quedan {n} días para recogerlo, hasta el {date}"},
   "delai.aria.retraitEstime": {"one": "Queda unos {n} día para recogerlo (estimado), hacia el {date}", "other": "Quedan unos {n} días para recogerlo (estimado), hacia el {date}"},
@@ -2742,6 +2750,7 @@ export default {
   ...ecran_argent_v2,
   ...ecran_v2_ventes,
   ...ecran_capte,
+  ...ecran_compte_ajoute,
   ...ecran_depot,
   ...ecran_modelesFiche,
   ...ecran_avant_publier,
@@ -2971,6 +2980,7 @@ export default {
   ...ecran_libelles17,
   ...ecran_maSemaine17,
   ...ecran_republier_simple,
+  ...ecran_retouche_photos,
   ...ecran_robot_favoris_15dec,
   ...ecran_robot_journal,
   ...ecran_bilan_dimanche,
@@ -2985,10 +2995,12 @@ export default {
   ...ecran_favoris_centre,
   ...ecran_ordreSites,
   ...ecran_pilotage,
+  ...ecran_adminTechnique,
   ...ecran_stock_a_ranger,
   ...ecran_scanner_filigrane,
   ...ecran_scanner_colis,
   ...ecran_mes_sites,
+  ...ecran_etat_extension,
   ...ecran_kops_messages,
   ...ecran_sans_bordures,
   ...ecran_parametresPropres,

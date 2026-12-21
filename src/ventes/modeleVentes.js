@@ -126,12 +126,21 @@ export function rangeeEnvoyer(f = {}) {
     numPasSu: !str(f.num) && f.numPasSu === true,
     titre: str(f.titre), taille: str(f.taille), marque: str(f.marque), photo: typeof f.photo === 'string' && f.photo ? f.photo : null,
     prix: str(f.prix), transporteur: str(f.transporteur), transporteurCle: str(f.transporteurCle), t: tempsVente(f.t),
+    // (19 déc., transporteur-juste — Julien : « on ne peut pas avoir transporteur inconnu […] on a les bordereaux ») un bordereau
+    // EXISTE pour cette vente (e-mail reçu, étiquette captée, PDF purgé compris) : sans transporteur lu, la ligne dit « à identifier »,
+    // jamais « pas encore généré ».
+    bordExiste: !!f.bordExiste || !!f.pdf || !!f.imprime,
     vendueLe: tempsVente(f.vendueLe),   // (9 déc., v4 07) « Vendue le … » : la date de la VENTE seule, jamais celle du bordereau
     annonce: annonceDe(f.annonce),   // (2 déc.) 'reliee' (identité automatique) · 'attente' (Vinted pas encore lu) · '' (pas dit)
     achat: f.achat || null,   // (20 nov.) { relie, prix, ouvrir } : la colonne « Achat » (Relier), lue par l'écran ; null hors Vinted
     bordereau: etatBordereau({ pdf: !!f.pdf, imprime: !!f.imprime, autreSite }),
     coche: caseDeRangee(f.ligneLot || null, f.coches || null, !!f.lotEnLecture),
-    echeance: echeanceRangee(f.echeance || null, { estimee: !!f.limiteEstimee, presse: !!f.presse }),
+    echeance: (() => { const e = echeanceRangee(f.echeance || null, { estimee: !!f.limiteEstimee, presse: !!f.presse });
+      // (21 déc., Julien : « pour les ventes, pour les délais d'expédition ») l'anneau se remplit de la VENTE à la limite : l'instant
+      // de la limite (`limiteAt`, la règle api/_lib/limite-envoi.js, heure de Paris) et la date de vente LUE ; rien de lu ⇒ null.
+      if (!e) return e;
+      const fin = Number(f.limiteAt); const debut = tempsVente(f.vendueLe) ?? tempsVente(f.t);
+      return { ...e, finMs: Number.isFinite(fin) && fin > 0 ? fin : null, debutMs: debut != null ? debut : null }; })(),
     // (9 déc., lot ebay-heure-delai) eBay : le compte à rebours jusqu'à la date LUE chez eBay (`delaiEnvoiEbay`, posé par
     // l'écran) — `{ texte, ms, passe, lu }` ; une date pas lue garde `lu:false` et le texte « — ». Les autres sites : null.
     delai: f.delai && typeof f.delai.texte === 'string' ? { texte: f.delai.texte, ms: Number.isFinite(f.delai.ms) ? f.delai.ms : null, passe: !!f.delai.passe, lu: !!f.delai.lu } : null,
@@ -165,6 +174,7 @@ export function rangeeRoute(f = {}) {
     etat: { texte: str(f.etat), ambre: !!f.etatAmbre },
     annonce: annonceDe(f.annonce),   // (2 déc.)
     transporteur: str(f.transporteur), transporteurCle: str(f.transporteurCle), t: tempsVente(f.t), achat: f.achat || null, suivi: str(f.suivi), lienSuivi: str(f.lienSuivi),
+    bordExiste: true,   // (19 déc.) une vente en route a eu son bordereau
     fiche: f.fiche || null, detail: f.detail || null, gestes: f.gestes || {},
     preuve: preuveDe(f.preuve, str(f.site) || 'vinted'),   // (9 déc.) la « Photo du colis » se revoit une fois parti
     // (24 nov., lot suivi-ventes) la piste de l'envoi (api/_lib/suivi-envoi.js), dessinée par le détail ; null sinon.

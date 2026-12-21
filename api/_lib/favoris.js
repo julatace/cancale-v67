@@ -2,7 +2,8 @@ import {createHash,randomUUID} from 'node:crypto';
 import {vendeurExige,lireCommeVendeur} from './session.js';
 import {exclusDuSite} from './ebay-crm-regle.js';   // (28 nov., lot ebay-crm) la liste d'exclusion, toutes plateformes
 import {modifierNeutre} from './neutre-cas.js';
-import {accesVendeur} from './abonnement.js';
+// (20 déc.) La porte d'abonnement (`accesVendeur`) est remplacée par `decisionServeur` (offres 10/15/20) plus bas.
+import {decisionServeur,accesDeRequete} from './offres-serveur.js';   // (20 déc.) la porte des gestes : Gratuit sous quotas, plateformes de l'offre
 import {resoudreCiblesFavoris,raisonSansPreuveFavori} from './favoris-cibles.js';
 import {defautsFavorisUniques} from '../../src/favorisDefauts.js';
 import {MESSAGE_PAR_DEFAUT} from '../../src/reglagesFavoris.js';
@@ -12,7 +13,7 @@ function defautUniqueSiPartage(p,owner){if(!p||String(p.message||'').trim()!==ME
 import {lirePreuvesConversationsFavoris} from './favoris-preuves.js';
 import {ordreRecents,initialiserFile,vueFile,lancerFile,reserverFile,terminerFile,arreterFile,consommerFile,verifierReservation,cloreIncertains,trancherIncertain,reprendreFile,RefusFavoris,prolongerFile,expirerBail,versionAuMoins,refuserExtensionPerimee,MESSAGE_EXTENSION_PERIMEE} from './favoris-file.js';
 import {validerReglagesFavoris} from '../../src/reglagesFavoris.js';
-import {sendPushToAll,pushCategorieActive} from './push.js';
+import {sendPushToAll,pushCategorieActive,prefsDuVendeur} from './push.js';
 import {contexteVendeur} from './owner.js';
 import {DESTINATIONS} from './lien-notif.js';
 import {preparerMessageFavori} from '../../src/favorisVinted.js';
@@ -81,7 +82,9 @@ async function parametresDesAutresComptes(req,{owner,uid}){
 export function texteFinFavoris(fin){
   const {total=0,envoyes=0,incertains=0,interrompus=0,interrompue=false}=fin||{};
   const t=interrompue?'⏸️ Messages aux favoris : file interrompue':'✅ Messages aux favoris : file terminée';
-  const b=[`${envoyes} message${envoyes>1?'s':''} envoyé${envoyes>1?'s':''} sur ${total}`];
+  // (19 déc., Julien : « savoir quand tout est fini ») « 23 messages envoyés aux favoris, 2 non envoyés ».
+  const non=Math.max(0,total-envoyes-incertains-interrompus);
+  const b=[`${envoyes} message${envoyes>1?'s':''} envoyé${envoyes>1?'s':''} aux favoris${non?`, ${non} non envoyé${non>1?'s':''}`:''}`];
   if(incertains)b.push(`${incertains} à vérifier sur Vinted`);
   if(interrompus)b.push(`${interrompus} interrompu${interrompus>1?'s':''}`);
   return {title:t,body:b.join(' · ')+(interrompue?' — ouvre VRM pour voir pourquoi.':'.')};
@@ -94,7 +97,10 @@ async function notifierFinFavoris(owner,fin){
     // geste : rangée dans la cloche, elle ne sonne plus. Interrompue, ou des messages
     // à vérifier sur Vinted : elle sonne (il y a quelque chose à faire).
     const {interrompue=false,incertains=0,interrompus=0}=fin||{};
-    const discret=!interrompue&&!incertains&&!interrompus;
+    // (19 déc.) Elle SONNE par défaut (il veut savoir quand c'est fini) ; SON interrupteur (`finSeries.favoris === false`) la range
+    // sans sonner quand tout est parti — jamais quand il y a quelque chose à faire.
+    const prefs=await prefsDuVendeur().catch(()=>null);
+    const discret=!interrompue&&!incertains&&!interrompus&&!!(prefs&&prefs.finSeries&&prefs.finSeries.favoris===false);
     return sendPushToAll({cat:'favoris',title,body,url:DESTINATIONS.favorisFile(),tag:'favoris-file-'+String(fin.lot||''),...(discret?{discret:true}:{})});
   });
 }
@@ -267,8 +273,15 @@ export async function routeFavoris(req,res){
   // (4 déc., R7 bug 4) Sans abonnement (CLAUDE.md §3 « aucune action ») : rien ne se remplit ni ne part. Seuls les gestes
   // qui ARRÊTENT ou rangent ce qui est déjà parti restent permis ; la lecture (GET) aussi. « Pas su » (null) ne coupe pas
   // (la même porte que le détourage et l'agenda) ; seul `false` bloque.
-  if(req.method==='POST'&&!permisSansAbonnement(req.body)&&(await accesVendeur(u.id))===false)
-    return res.status(402).json({ok:false,reason:'abonnement',message:'Ton abonnement est coupé : les messages aux favoris sont en pause. Rien n’a été envoyé.'});
+  // (20 déc., offres 10/15/20) Sans abonnement, c'est le GRATUIT : 10 messages aux favoris par semaine, Vinted. La porte
+  // est celle de tous les gestes (api/_lib/offres-serveur.js `decisionServeur`) : chaque message CONSOMMÉ (l'autorisation à
+  // usage unique que l'extension demande juste avant d'écrire chez Vinted) décompte une place, sa clé = le jeton (un
+  // message ne se compte qu'une fois) ; les autres actions vérifient sans décompter. Refus ⇒ rien ne part, la raison dite.
+  if(req.method==='POST'&&!permisSansAbonnement(req.body)){
+    const consommer=req.body&&req.body.action==='consommer';
+    const g=await decisionServeur(u.id,await accesDeRequete(req),'favori','vinted',{verifier:!consommer,cle:consommer&&typeof req.body.jeton==='string'?'fav:'+req.body.jeton:null});
+    if(!g.ok)return res.status(g.raison==='pas-su'?503:402).json({ok:false,reason:g.raison==='quota'?'quota':g.raison==='pas-su'?'pas-su':'abonnement',quota:g.quota||null,message:g.message});
+  }
   try{
     const uid=String(req.query?.uid||'');
     if(!/^[1-9]\d{0,19}$/.test(uid))throw new RefusFavoris('Choisis le compte Vinted.',400);

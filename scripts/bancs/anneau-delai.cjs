@@ -1,19 +1,25 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // BANC : LE DÉLAI EN ANNEAU (17 déc. 2026, lot anneau-delai) — node scripts/bancs/anneau-delai.cjs, après `npm run build`
 // ═══════════════════════════════════════════════════════════════════════════
-// Julien (capture d'une autre app) : « la date limite de retrait comme ça ». Ses choix : un petit anneau gris qui se vide et
-// « 4 j » à côté ; l'accent ardoise et le gras à 1 jour ou moins (jamais d'orange) ; une date seulement ESTIMÉE : pointillés + « ≈ ».
-// Données INVENTÉES (le jeu de `nouveau-vendeur`, plus trois colis à retirer et une vente à envoyer sans date lue). Le VRAI
-// design (`BANC_DESIGN_V2=defaut`). 390 tactile sombre et 1512 sombre (+ 390 clair). Exige, en lisant les data-* rendus :
-//   A1 Achats « À retirer » : un anneau par colis COMPTÉ dont l'échéance est sue — 3 j lue, 1 j lue PRESSÉE, ≈ estimée ;
-//   A2 jours = ceux de la règle (`echeanceColis`) : 3, 1 ; l'estimée porte `data-anneau-source="estimee"` et des pointillés ;
-//   A3 à 1 jour ou moins : `is-presse`, couleur = l'accent (jamais orange : teinte rouge-jaune refusée), gras ≥ 700 ;
-//   A4 la date n'est pas écrite deux fois sur la rangée (l'anneau remplace « jusqu'au … ») ; le nom accessible porte la date ;
-//   A5 un colis « à vérifier » (date dépassée) n'a PAS d'anneau (pas de faux délai) ;
-//   V1 Ventes « À envoyer » : la vente au bordereau daté porte un anneau `data-anneau-sorte="envoi"`, source lue ;
-//   V1 aussi à 1512 : la colonne « Date limite » du tableau porte l'anneau sur sa 2e ligne (à la place de « dans N j ») ;
-//   G  rien ne déborde, l'anneau n'est pas coupé en largeur (sa boîte entière dans l'écran et dans sa rangée), aucune erreur.
-// `BANC_DIST=<dist d'avant>` : rouge (aucun anneau).
+// Julien (17 déc.) : « la date limite de retrait comme ça ». (21 déc.) « comme dans Kops, un rond qui se remplit de plus en plus en
+// fonction de la date d'expiration », « pour les achats et pour les ventes, pour les délais d'expédition » : l'anneau SE REMPLIT
+// de l'arrivée LUE au point (ou de la vente) jusqu'à la limite LUE ; vide = arrivé, plein = la limite ; « 3 j », puis « 5 h » ;
+// neutre, l'accent seulement vers la fin ; ni vert ni rouge. Une limite de retrait estimée ou absente : aucun anneau, « Date limite
+// pas sue ». Une limite d'envoi estimée (vente + 7 j) : pointillés, « ≈ », jamais pleine, jamais l'accent.
+// Données INVENTÉES (le jeu de `nouveau-vendeur`, plus des colis et une vente sans bordereau). Le VRAI design. 390 tactile sombre,
+// 1512 sombre, 390 clair. Exige, en lisant les data-* et le DESSIN (stroke-dashoffset rendu) :
+//   A1 Achats « À retirer » : un anneau par colis COMPTÉ à la limite LUE (3), aucun pour l'estimée (« Date limite pas sue ») ni la
+//      dépassée ;
+//   A2 la part remplie = le temps écoulé de l'arrivée lue à la limite lue (fin du jour à Paris, ou SON heure), à 0,02 près, à trois
+//      dates différentes (arrivé hier · il y a 4 j · limite dans 5 h) ; le DESSIN (dashoffset) suit la part ;
+//   A3 « 3 j » au-delà d'un jour, « 5 h » le dernier jour ; près de la fin : l'accent et le gras ; avant : neutre ; aucune teinte ;
+//   A4 la date n'est pas écrite deux fois ; le nom accessible la porte ; A5 aucun anneau sur la dépassée ;
+//   V1 Ventes « À envoyer » : la vente au bordereau daté — anneau d'envoi, part = (maintenant − vente) / (limite lue − vente) ;
+//   V2 la vente sans bordereau (limite ESTIMÉE vente + 7 j) : pointillés, « ≈ », part ≤ 0,85, jamais l'accent ;
+//   G  rien ne déborde, l'anneau n'est pas coupé, aucune erreur.
+// Aujourd'hui (design actuel, `n-v4-journee`) ne montre que le NOMBRE à envoyer, aucune date limite : rien à y contrôler (un contrôle
+// qui ne peut pas échouer ne s'écrit pas). Ses rangées d'envoi d'avant (`data-v2-colis`) portent le même anneau si elles reviennent.
+// `BANC_DIST=<dist d'avant>` : rouge (l'anneau d'avant se vidait).
 'use strict';
 process.env.BANC_PORT = process.env.BANC_PORT || '10811';
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
@@ -31,17 +37,22 @@ const now = Date.now(), iso = (j) => new Date(now - j * 864e5).toISOString();
 const jour = (d) => { const x = new Date(now + d * 864e5); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
 const track = (carrier, suivi, code, lieu, extra) => ({ id: `email_track_${carrier}_${suivi}`, data: Object.assign({ type: 'suivi', carrier, suivi, status: 'available', statusLabel: 'Arrivé au point de retrait',
   subject: `Votre colis ${suivi} est disponible`, receivedAt: iso(1), emailAt: iso(1), arriveLe: iso(1), code, lieu, account: 'vendeuse_a' }, extra) });
+const H = 3600e3;
 const base = () => {
   const lignes = JSON.parse(JSON.stringify(NV.JEU_LIGNES)).filter((l) => !/^email_track_/.test(l.id));
   lignes.push(
+    // A2, trois dates : arrivé hier (limite J+3) · arrivé il y a 4 j (limite J+1) · arrivé avant-hier, limite à SON heure, dans 5 h.
     track('chronopost', 'XA100000001FR', '310001', 'Tabac du Port, 1 Quai Gambetta, 35260 Cancale', { limite: jour(3) }),
-    track('chronopost', 'XA100000002FR', '310002', 'Presse du Marché, 2 Place de la Victoire, 35260 Cancale', { limite: jour(1) }),
+    track('chronopost', 'XA100000002FR', '310002', 'Presse du Marché, 2 Place de la Victoire, 35260 Cancale', { limite: jour(1), arriveLe: iso(4), receivedAt: iso(4), emailAt: iso(4) }),
+    track('vinted', 'VG100000005FR', '310005', 'Consigne de la Gare, 5 Rue de la Gare, 35400 Saint-Malo', { limite: jour(0), limiteAt: new Date(now + 5 * H - 20 * 60e3).toISOString(), arriveLe: iso(2), receivedAt: iso(2), emailAt: iso(2) }),
     track('mondialrelay', '50000003', '310003', 'Laverie du Moulin, 3 Rue du Moulin, 35400 Saint-Malo', { limite: null, arriveLe: iso(1), receivedAt: iso(1), emailAt: iso(1) }),
     track('chronopost', 'XA100000004FR', '310004', 'Épicerie Hier, 4 Rue Haute, 35260 Cancale', { limite: jour(-2), arriveLe: iso(5), receivedAt: iso(5), emailAt: iso(5) }),
   );
+  // V2 : une vente à envoyer SANS bordereau (sa limite n'est qu'ESTIMÉE : vente + 7 j), vendue il y a 2 jours.
+  const vs = lignes.find((l) => l.id === 'harvest_111_orders_sold');
+  vs.data.payload.my_orders.push({ ...vs.data.payload.my_orders[0], transaction_id: 62077, title: 'Asics Gel-Kayano bleue taille 43', status: 'Bordereau envoyé au vendeur', transaction_user_status: 'needs_action', date: iso(2) });
   return { lignes, comptes: JSON.parse(JSON.stringify(NV.JEU_COMPTES)), ecritures: 0 };
 };
-
 const mesureAnneaux = (pg, sel) => pg.evaluate((sel) => {
   const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none'; };
   const teinte = (c) => { const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/.exec(c || ''); if (!m) return null; const [r, g, b] = m.slice(1, 4).map(Number); return { r, g, b, orange: r > 180 && g > 90 && g < 200 && b < 90 }; };
@@ -62,7 +73,8 @@ const mesureAnneaux = (pg, sel) => pg.evaluate((sel) => {
     // La date ÉCRITE au plus une fois dans la rangée (l'anneau la porte dans son nom accessible, pas à l'écran).
     const txtRangee = (rangee.innerText || '').replace(texte, '');
     const reste = a.querySelector('.n-delai-reste'), piste = a.querySelector('.n-delai-piste');
-    return { jours: a.getAttribute('data-anneau-jours'), source: a.getAttribute('data-anneau-source'), sorte: a.getAttribute('data-anneau-sorte'), presse: a.classList.contains('is-presse'),
+    const rr2 = a.querySelector('.n-delai-remplit'); const R = rr2 ? Number(rr2.getAttribute('r')) : NaN; const off = rr2 ? parseFloat(getComputedStyle(rr2).strokeDashoffset) : NaN;
+    return { part: Number(a.getAttribute('data-anneau-part')), dessin: Number.isFinite(off) && R > 0 ? 1 - off / (2 * Math.PI * R) : null, heures: a.getAttribute('data-anneau-heures'), fin: a.getAttribute('data-anneau-fin') === '1', teinteAttr: a.getAttribute('data-anneau-teinte'), debut: a.getAttribute('data-anneau-debut'), jours: a.getAttribute('data-anneau-jours'), source: a.getAttribute('data-anneau-source'), sorte: a.getAttribute('data-anneau-sorte'), presse: a.classList.contains('is-presse'),
       texte, nom, couleur: getComputedStyle(a).color, gras: Number(getComputedStyle(a.querySelector('.n-delai-texte') || a).fontWeight), teinte: teinte(getComputedStyle(a).color),
       pointilles: !!(piste && piste.getAttribute('stroke-dasharray') && reste && reste.getAttribute('stroke-dasharray') === piste.getAttribute('stroke-dasharray')),
       coupe: clip.slice(0, 3), dansEcran: r.left >= -0.5 && r.right <= innerWidth + 0.5, dansRangee: r.left >= rr.left - 0.5 && r.right <= rr.right + 0.5,
@@ -71,7 +83,9 @@ const mesureAnneaux = (pg, sel) => pg.evaluate((sel) => {
   return { anneaux: out, accent, couleurAccent, deborde: document.documentElement.scrollWidth > innerWidth + 1 };
 }, sel);
 
+let LE;
 (async () => {
+  LE = await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'api', '_lib', 'limite-envoi.js')).href);
   await new Promise((r) => NV.srv.listen(NV.PORT, r));
   const nav = await lancer(PW, { executablePath: process.env.BANC_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   try {
@@ -84,22 +98,28 @@ const mesureAnneaux = (pg, sel) => pg.evaluate((sel) => {
         await pg.waitForFunction(() => document.querySelectorAll('[data-av-rangee]').length >= 3, null, { timeout: 25000 }).catch(() => {});
         await pg.waitForTimeout(2500);
         const m = await mesureAnneaux(pg, '[data-av-anneau]');
-        const rangees = await pg.evaluate(() => [...document.querySelectorAll('[data-av-rangee]')].filter((e) => e.getClientRects().length).map((e) => ({ cle: e.getAttribute('data-av-rangee'), compte: e.getAttribute('data-av-compte'), code: e.getAttribute('data-av-rangee-code'), anneau: !!e.querySelector('[data-av-anneau]') })));
+        const rangees = await pg.evaluate(() => [...document.querySelectorAll('[data-av-rangee]')].filter((e) => e.getClientRects().length).map((e) => ({ cle: e.getAttribute('data-av-rangee'), compte: e.getAttribute('data-av-compte'), code: e.getAttribute('data-av-rangee-code'), anneau: !!e.querySelector('[data-av-anneau]'), texte: (e.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 200) })));
         if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); const a = await pg.$('[data-av-anneau]'); if (a) await a.scrollIntoViewIfNeeded().catch(() => {}); await pg.screenshot({ path: path.join(SHOTS, `anneau-achats-${W}-${sombre ? 'sombre' : 'clair'}.png`) }); }
         const A = m.anneaux;
-        const j = A.map((x) => x.jours + ':' + x.source).sort();
-        dit(A.length >= 3, `${T} A1 un anneau par colis compté à l'échéance sue (≥ 3)`, JSON.stringify({ j, rangees }));
-        dit(j.includes('3:lue') && j.includes('1:lue') && A.some((x) => x.source === 'estimee'), `${T} A2 les jours de la règle : 3 j et 1 j lus, une estimée`, JSON.stringify(j));
-        const est = A.filter((x) => x.source === 'estimee');
-        dit(est.length > 0 && est.every((x) => x.pointilles && /^≈/.test(x.texte.trim())), `${T} A2 l'estimée : pointillés et « ≈ »`, JSON.stringify(est));
-        const p = A.filter((x) => Number(x.jours) <= 1), np = A.filter((x) => Number(x.jours) > 1);
-        dit(p.length > 0 && p.every((x) => x.presse && x.gras >= 700 && x.couleur === x.accentIci && !(x.teinte && x.teinte.orange)) && np.every((x) => !x.presse && x.couleur !== x.accentIci),
-          `${T} A3 à 1 jour ou moins : l'accent (${(A.find((x) => x.accentIci) || {}).accentIci || m.couleurAccent}) et le gras ; au-delà, gris ; jamais d'orange`, JSON.stringify({ p, np: np.map((x) => [x.jours, x.couleur, x.presse]) }));
+        const par = (code) => A.find((x) => (rangees.find((r) => r.code === code) || {}).cle && x.cle === (rangees.find((r) => r.code === code) || {}).cle) || null;
+        const a1 = par('310001'), a2 = par('310002'), a5 = par('310005');
+        dit(A.length === 3 && a1 && a2 && a5, `${T} A1 un anneau par colis compté à la limite LUE (3) — ni l'estimée ni la dépassée`, JSON.stringify({ A: A.map((x) => [x.cle, x.part, x.texte]), rangees }));
+        const est = rangees.find((r) => r.code === '310003');
+        dit(!!est && !est.anneau && /Date limite pas sue/.test(est.texte || ''), `${T} A1 l'estimée : aucun anneau, « Date limite pas sue »`, JSON.stringify(est));
+        // La part attendue : (maintenant − arrivée lue) / (limite lue − arrivée lue) ; la limite d'un jour seul = la fin du jour à Paris.
+        const t0 = Date.now();
+        const attendu = (arrJ, finMs) => (t0 - (now - arrJ * 864e5)) / (finMs - (now - arrJ * 864e5));
+        const cas = [[a1, attendu(1, LE.finDuJourParis(jour(3))), 'arrivé hier, limite J+3'], [a2, attendu(4, LE.finDuJourParis(jour(1))), 'arrivé il y a 4 j, limite J+1'], [a5, attendu(2, now + 5 * H - 20 * 60e3), 'limite dans 5 h']];
+        dit(cas.every(([x, e]) => x && Math.abs(x.part - e) <= 0.02 && x.debut === 'arrivee'), `${T} A2 la part remplie = le temps écoulé depuis l'arrivée lue (3 dates, à 0,02 près)`, JSON.stringify(cas.map(([x, e, q]) => [q, x && x.part, +e.toFixed(3), x && x.debut])));
+        dit(cas.every(([x]) => x && x.dessin != null && Math.abs(x.dessin - x.part) <= 0.03), `${T} A2 le DESSIN suit la part (stroke-dashoffset rendu, après le remplissage)`, JSON.stringify(cas.map(([x, , q]) => [q, x && x.part, x && x.dessin])));
+        dit(!!a1 && /^3\s?j$/.test(a1.texte.trim()) && !!a5 && /^5\s?h$/.test(a5.texte.trim()) && a5.heures === '5', `${T} A3 « 3 j » au-delà d'un jour, « 5 h » le dernier jour`, JSON.stringify([a1 && a1.texte, a5 && a5.texte]));
+        const fins = A.filter((x) => x.fin), pasFin = A.filter((x) => !x.fin);
+        dit(fins.length >= 2 && fins.every((x) => x.presse && x.gras >= 700 && x.couleur === x.accentIci) && pasFin.length >= 1 && pasFin.every((x) => !x.presse && x.couleur !== x.accentIci) && A.every((x) => x.teinteAttr == null && !(x.teinte && x.teinte.orange)),
+          `${T} A3 près de la fin : l'accent et le gras ; avant : neutre ; aucune teinte (ni vert, ni rouge, ni orange)`, JSON.stringify(A.map((x) => [x.texte, x.fin, x.couleur, x.accentIci, x.teinteAttr])));
         dit(A.length > 0 && A.every((x) => x.nom && !/—/.test(x.nom) && !x.dateDeux), `${T} A4 la date n'est pas écrite deux fois ; le nom accessible la porte`, JSON.stringify(A.map((x) => [x.nom, x.dateDeux])));
-        // Le colis à la date DÉPASSÉE est « à vérifier » (replié sous « 1 colis à vérifier ») : ni sa rangée ni aucun anneau ne le porte.
         const verif = rangees.filter((r) => r.code === '310004');
-        dit(A.length === 3 && !A.some((x) => /XA100000004FR/.test(x.cle)) && verif.every((r) => !r.anneau) && A.every((x) => Number(x.jours) >= 0), `${T} A5 le colis à la date dépassée : aucun anneau (3 anneaux, pas 4)`, JSON.stringify({ verif, cles: A.map((x) => x.cle) }));
-        dit(!m.deborde && A.every((x) => x.dansEcran && x.dansRangee && !x.coupe.length && x.w >= 15), `${T} G Achats : rien ne déborde, l'anneau n'est pas coupé`, JSON.stringify(A.map((x) => [x.jours, x.w, x.dansEcran, x.dansRangee, x.coupe])));
+        dit(verif.every((r) => !r.anneau) && !A.some((x) => /XA100000004FR/.test(x.cle)), `${T} A5 le colis à la date dépassée : aucun anneau`, JSON.stringify(verif));
+        dit(!m.deborde && A.every((x) => x.dansEcran && x.dansRangee && !x.coupe.length && x.w >= 15), `${T} G Achats : rien ne déborde, l'anneau n'est pas coupé`, JSON.stringify(A.map((x) => [x.texte, x.w, x.dansEcran, x.dansRangee, x.coupe])));
       });
       await essaie(`${T} Ventes`, async () => {
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=cat_ventes' })));
@@ -108,7 +128,14 @@ const mesureAnneaux = (pg, sel) => pg.evaluate((sel) => {
         const m = await mesureAnneaux(pg, '[data-vt-anneau]');
         if (SHOTS) { const a = await pg.$('[data-vt-anneau]'); if (a) await a.scrollIntoViewIfNeeded().catch(() => {}); await pg.screenshot({ path: path.join(SHOTS, `anneau-ventes-${W}-${sombre ? 'sombre' : 'clair'}.png`) }); }
         const A = m.anneaux;
-        dit(A.length >= 1 && A.every((x) => x.sorte === 'envoi') && A.some((x) => x.source === 'lue' && Number(x.jours) >= 2 && Number(x.jours) <= 3), `${T} V1 À envoyer : l'anneau du bordereau daté (lue, 2 à 3 j)`, JSON.stringify(A));
+        const lue = A.find((x) => x.source === 'lue'), est = A.find((x) => x.source === 'estimee');
+        // La vente 62000 : vendue il y a 0,3 j ; la limite LUE du bordereau = J+3 à 10 h (Paris). Part attendue = écoulé / total.
+        const fin = LE.lireDateLimite(new Date(now + 3 * 86400000).toLocaleDateString('fr-FR') + ' 10 h 00').at;
+        const vente = now - 0.3 * 864e5; const e = (Date.now() - vente) / (fin - vente);
+        dit(A.every((x) => x.sorte === 'envoi') && !!lue && Math.abs(lue.part - e) <= 0.02 && lue.dessin != null && Math.abs(lue.dessin - lue.part) <= 0.03 && /^\d+\s?j$/.test(lue.texte.trim()),
+          `${T} V1 À envoyer : l'anneau se remplit de la vente à la limite LUE (part ${lue ? lue.part : '—'} ≈ ${e.toFixed(3)})`, JSON.stringify(A));
+        // V2 : vendue il y a 2 j, limite ESTIMÉE (fin du jour vente + 7, Paris) : pointillés, « ≈ », jamais pleine, jamais l'accent.
+        dit(!!est && est.pointilles && /^≈/.test(est.texte.trim()) && est.part > 0.15 && est.part <= 0.85 && !est.fin && !est.presse, `${T} V2 la limite estimée : pointillés, « ≈ », jamais pleine ni l'accent`, JSON.stringify(est));
         dit(!m.deborde && A.every((x) => x.dansEcran && !x.coupe.length && !x.dateDeux), `${T} G Ventes : rien ne déborde, l'anneau n'est pas coupé, la date pas deux fois`, JSON.stringify(A.map((x) => [x.jours, x.coupe, x.dateDeux])));
       });
       dit(!journal.erreurs.length, `${T} aucune erreur de page`, journal.erreurs.join(' | '));

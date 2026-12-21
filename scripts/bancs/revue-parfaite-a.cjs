@@ -8,7 +8,7 @@ require('./_porte-banc.cjs');
 //    A1 `?tab=inventory` (l'ancien Inventaire, retiré du menu le 11 nov.) ouvre le Stock, jamais Aujourd'hui ;
 //    A2 Ventes · Leboncoin : une vente Leboncoin LUE (finalisée, sans date de capture `at`) ⇒ « Aucun colis Leboncoin à
 //       envoyer », jamais « Colis Leboncoin : pas encore lus » (`data-lbc-colis-vide="lu"`) ;
-//    A4 Achats (1512) : « Photos · Liste » — chaque choix (44 px au doigt) DANS sa capsule (la pilule noire débordait de 8 px) ;
+//    A4 Achats (1512) : (20 déc.) plus de « Photos · Liste » (Julien : « laisse en liste tout le temps ») — aucune capsule, le tableau rendu ;
 //    A3 aucun écran tombé sur le garde-fou, aucune erreur de page.
 // ════════════════════════════════════════════════════════════════════════
 const path = require('path');
@@ -29,10 +29,10 @@ const LARGEURS = String(process.env.LARGEURS || '390,1512').split(',').map(Numbe
         await o.ctx.close(); }
       // A4
       if (W >= 760) { const b = P.base(); const o = await P.ouvrir(nav, { W, sombre: false, b, url: '/?tab=achats' }); await P.pret(o.pg); await o.pg.waitForTimeout(3000);
-        const r = await o.pg.evaluate(() => [...document.querySelectorAll('.av3-vue .n-v3-capsule-choix')].map((e) => { const c = e.getBoundingClientRect(), p = e.parentElement.getBoundingClientRect();
-          return { t: e.textContent.trim(), h: Math.round(c.height), dedans: c.top >= p.top - 0.5 && c.bottom <= p.bottom + 0.5 && c.left >= p.left - 0.5 && c.right <= p.right + 0.5, c: [c.top, c.bottom].map(Math.round), p: [p.top, p.bottom].map(Math.round) }; }));
+        const r = await o.pg.evaluate(() => ({ capsule: [...document.querySelectorAll('.av3-vue, [data-av-vue], [data-av-vue-choix]')].filter((e) => e.getClientRects().length).length,
+          table: !!document.querySelector('.av3-tt[role="table"]') }));
         await o.pg.screenshot({ path: path.join(P.SHOTS, `revue-a-achats-${W}.png`), clip: { x: 900, y: 0, width: W - 900, height: 200 } });
-        dit(r.length === 2 && r.every((x) => x.dedans && x.h >= 44), `A4 ${W} : Achats, « Photos · Liste » dans sa capsule, 44 px au doigt`, JSON.stringify(r));
+        dit(r.capsule === 0 && r.table, `A4 ${W} : Achats, aucun « Photos · Liste », le tableau rendu`, JSON.stringify(r));
         dit(!o.erreurs.length, `A3 ${W} : Achats sans erreur de page`, o.erreurs.join(' | '));
         await o.ctx.close(); }
       // A2

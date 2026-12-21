@@ -23,8 +23,8 @@ function creerMonde({ proprio = uuid(9), parrainageOuvert = true, obligatoire = 
     // ── Stripe ──
     stripe: {
       prix: [
-        { id: 'price_solo_monde', object: 'price', active: true, lookup_key: 'vrm_mensuel', unit_amount: 2000, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } },
-        { id: 'price_pro_monde', object: 'price', active: true, lookup_key: 'vrm_pro_mensuel', unit_amount: 2500, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } },
+        { id: 'price_solo_monde', object: 'price', active: true, lookup_key: 'vrm_solo_mensuel', unit_amount: 1500, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } },
+        { id: 'price_pro_monde', object: 'price', active: true, lookup_key: 'vrm_toutes_mensuel', unit_amount: 2000, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } },
       ],
       webhooks: [{ id: 'we_monde', url: 'https://vrm.center/api/stripe-webhook', status: 'enabled', enabled_events: ['checkout.session.completed', 'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted', 'invoice.paid', 'invoice.payment_failed', 'invoice.created', 'charge.refunded', 'refund.created', 'charge.refund.updated', 'charge.dispute.created', 'credit_note.created'] }],
       clients: {}, subs: {}, sessions: {}, soldes: {}, cartes: {}, panneWebhooks: false,
@@ -240,7 +240,7 @@ async function livrer(route, M, evenements) {
   return out;
 }
 function brancherEnv(M, extra = {}) {
-  Object.assign(process.env, { STRIPE_SECRET_KEY: 'sk_test_monde', STRIPE_WEBHOOK_SECRET: SECRET_WEBHOOK, SUPABASE_SERVICE_KEY: SERVICE, VRM_OWNER_UID: M.proprio, STRIPE_PRIX_PRO: 'vrm_pro_mensuel', ...extra });
+  Object.assign(process.env, { STRIPE_SECRET_KEY: 'sk_test_monde', STRIPE_WEBHOOK_SECRET: SECRET_WEBHOOK, SUPABASE_SERVICE_KEY: SERVICE, VRM_OWNER_UID: M.proprio, STRIPE_PRIX_PRO: 'vrm_toutes_mensuel', ...extra });
 }
 // Les mentions de l'éditeur, remplies de valeurs INVENTÉES (jamais celles de Julien).
 async function remplirMentions(racine) {

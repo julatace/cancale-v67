@@ -66,7 +66,8 @@ export function delaiRetrait({ limite = '', arriveeMs = null, transporteur = '' 
   if (/^\d{4}-\d{2}-\d{2}$/.test(String(limite || ''))) {
     const j = joursAvantLimite(limite, auj);
     if (j == null) return null;
-    return { jours: j, sure: true, depasse: j < 0, jour: limite };
+    // (21 déc.) l'arrivée LUE suit la date sûre : l'anneau se remplit de l'arrivée à la limite (src/natif/AnneauDelai.jsx).
+    return { jours: j, sure: true, depasse: j < 0, jour: limite, arriveeMs: Number(arriveeMs) > 0 ? Number(arriveeMs) : null };
   }
   const e = limiteEstimee({ arriveeMs: Number(arriveeMs) || null, transporteur });
   if (!e) return null;

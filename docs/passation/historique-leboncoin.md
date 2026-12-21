@@ -1328,3 +1328,52 @@ Chantier choisi par Julien. Jusqu'ici l'extension ne relevait que le NOMBRE de n
 
 ### 15 nov. — « À retirer ailleurs » : un endroit en tête de Ma journée, un geste par site
 Récit complet : `docs/passation/2026-11-15-retrait-ailleurs.md`. « Retirer de Leboncoin » (extension, confirmation existante une fois), « Ouvre leboncoin.fr » puis reprise SEULE, sans extension : l’annonce + « C’est retiré » ; eBay (route ou retrait automatique), Vestiaire / Vinted à la main ; « Tout retirer (N) » ; commande Vinted sans état ⇒ « peut-être vendue · à vérifier » ; la notification « N°x vendue sur Vinted · à retirer de Leboncoin » ouvre le bloc.
+
+### 20 déc. — « Des ventes bizarres, 19 annonces au lieu de 6, mes messages pas lus » (`claude/lbc-ventes-fausses-20dec`, PR #2329)
+Julien, le soir où il relie Leboncoin (ext. 5.720) : une veste Nike à 2 500 €, une bague à 1 500 €, des chaussures à 927 €,
+des Vapor Pro à 1 977 € — « ce ne sont pas mes ventes » ; 19 annonces en ligne au lieu de 6 ; messages pas lus.
+**Mesuré (lecture seule, sa base)** :
+- Les quatre « ventes » sont des lignes de `lbc_ventes` rangées le 23 nov. : un ACHAT (`isSeller: false`, 2500 = 25,00 €)
+  et trois transactions au rôle pas su (`isSeller` absent : la liste v3 ne dit pas vendeur ou acheteur), dont deux annulées.
+  Ses ventes prouvées : 3. Le PANNEAU Leboncoin de l'extension (`carteListesSite`, 5.409) montrait toute la ligne sans
+  filtre de rôle, et le prix Leboncoin (CENTIMES) comme des euros. Les écrans de l'app filtraient déjà `isSeller === true`
+  et divisaient par 100 ; mais trois d'entre eux (écran Leboncoin, carte de Plateformes, Stats transporteurs) prenaient un
+  `label.reference` pour une preuve de vendeur — or ses 7 achats en portent un (le colis qu'il reçoit), aucun `voucherUrl`.
+- Annonces : la page « Mes annonces » (`dashboard/v1/search`) dit elle-même `active_ads: 8, inactive_ads: 0` ; 8 rangées
+  vues ce soir + 11 sorties de sa liste complète (`plusVueAt`) depuis novembre, toutes encore `status: 'active'`. Le panneau
+  lisait le statut brut, sans `<lbc-en-vente-regle>` ⇒ 19. ⚠️ Leboncoin dit 8, Julien dit 6 : pas tranché d'ici.
+- Messages : aucune ligne `lbc_boite` ; seul le compteur de non-lus (0) est arrivé ce soir. La liste des conversations
+  n'était lue que si SA page ouvrait « Messages » (ou « Relire » des intéressés), ou par la veille du mode ordinateur allumé.
+**Corrigé** — app (PR #2329, mergeable seule) : un n° de suivi n'est plus une preuve de vendeur (`colisLbcVendeur`, LA
+règle partout ; `audit-lbc-vendeur-prouve`). Extension (à numéroter par le train) : panneau = ventes PROUVÉES seules, prix
+÷ 100, annonces par la règle (vendue prouvée ⇒ vendue, pause ⇒ masquée, sortie de sa liste complète ⇒ « fermée », jamais
+en ligne) ; la boîte relue seule toutes les 20 à 35 min (onglet de SON compte, `moi` vérifié, budget de lecture) — le robot
+ne parle que du NOUVEAU ; une forme inconnue n'écrit rien et le robot dit « le site a changé » (code `forme`,
+src/robotJournal.js, 5 langues) ; le robot et les notifications ne disent « vente » que d'une vente prouvée, « achat »
+d'un achat, « bordereau » du bordereau d'une vente à envoyer (`transactionsLbcDites`). `audit-lbc-ventes-fausses` : 50
+sosies, 13 rouges sur origin/main, 9 mutations rouges.
+**Données rangées** : rien à effacer — les lignes sont vraies (ses achats et transactions), seul leur AFFICHAGE était faux.
+
+### 21 déc. — « Tout doit être capté, sans avoir à naviguer » : les transactions Leboncoin relues seules (`claude/lbc-transactions-fond-20dec`)
+Avant : ventes, achats et bordereaux Leboncoin n'étaient lus que si SA page « Mes transactions » s'ouvrait (5 détails au plus
+par visite, `lireDetails` de lbc-inject.js). **Fait** (extension 5.741.0) — `transactionsLbcTick`, lancé
+par l'alarme `vrm-relais` comme `boiteLbcTick`, règle `<lbc-tx-fond-regle>` dans background.js :
+- toutes les 20 à 35 min (au hasard, posées avant la lecture), seulement si un onglet leboncoin.fr de CE compte est ouvert ;
+- la 1re page de la liste à l'adresse EXACTE que sa page a demandée (`vrmImportModeles`, 2 listes au plus) ; sans modèle,
+  aucune requête (il ouvre « Mes transactions » une fois) ; relue par SA page (ordre `importpage`, canal privé) ; la réponse doit
+  dire SON identifiant ET l'identité privée prouvée (`sessionDeListe`) ; budget `lbc:{compte}` (celui de la boîte), une requête à
+  la fois, 403/429 ⇒ pause Leboncoin ;
+- détail seulement pour une transaction neuve ou dont la ligne a changé, et pour une vente prouvée encore à envoyer sans
+  bordereau (toutes les 2 h au plus) ; une finie n'est jamais relue tant que sa ligne ne change pas ; 3 détails par tour ;
+- forme inconnue (liste ou détail sans `is_seller`) ⇒ rien n'est écrit, robot « le site a changé » ;
+- le robot nomme ce qui change, jamais au 1er tour d'un compte : journal `nouveau` (src/robotJournal.js, des nombres :
+  « 1 nouvelle vente Leboncoin · 45 € », « Bordereau prêt · Leboncoin », achats à part) ; le TITRE seulement dans la bulle de
+  la page (`vrmRobotDits` quoi `txlbc`, ce navigateur, 30 min ; vrm-capte.js « 1 nouvelle vente Leboncoin : <titre>, 45 € »).
+**Portefeuille** : mesuré (lecture seule, noms de clés seulement) — `lbc_recon.schemas` porte la forme de
+`api.leboncoin.fr/api/ewallet-account-public-api/v1/ewallet` = `{ available:number, incoming:number }` (23 nov.). Lue au même
+tour (ordre `lecture` quoi `portefeuille`, adresse écrite dans lbc-inject.js), rangée telle quelle dans
+`lbc_portefeuille.comptes[compte]` avec `unite: null` : centimes ou euros PAS SU ⇒ l'app ne l'affiche pas encore (crochet : prouver
+l'unité sur un versement connu, puis l'afficher dans Argent). Aucun versement PAR VENTE n'est lu (aucune forme relevée).
+**Preuves** : `scripts/audit-lbc-transactions-fond.cjs` (vrai background.js, page simulée au bout de `chrome.tabs.sendMessage`) :
+28 contrôles verts, rouge sur le code d'avant, 11 mutations rouges (`--prouve`). Geste de Julien : installer la version du train,
+ouvrir « Mes transactions » une fois par compte Leboncoin (le modèle), garder un onglet leboncoin.fr ouvert.

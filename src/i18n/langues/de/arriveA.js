@@ -22,4 +22,12 @@ export default {
   "aa.d.limite": "Abholen bis",
   "aa.d.code": "Abholcode",
   "aa.d.qr": "Abhol-QR",
+  "aa.d.source": "Gelesen in",
+  "aa.source.outil": "Dein Einkaufstool",
+  "aa.d.vendeur": "Verkäufer",
+  "aa.d.etapeSuivi": "Sendungsverfolgung",
+  "aa.d.prevue": "Erwartete Ankunft",
+  "aa.d.autres": "Alles, was {outil} zeigt",
+  "aa.oui": "ja",
+  "aa.non": "nein",
 };

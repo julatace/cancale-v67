@@ -254,4 +254,11 @@ export default {
   "ebe.g.passu": "Noch nicht gelesen",
   "ebe.g.dernieres": "Letzte Verkäufe · was du erhältst",
   "ebe.g.outils": "Alle eBay-Werkzeuge",
+  "ebx.supprimee": "von eBay entfernt",
+  "ebx.enligne": "online",
+  "ebx.photos": {"one": "{n} Foto", "other": "{n} Fotos"},
+  "ebx.aucunBrouillon": "Keine eBay-Entwürfe",
+  "ebx.pasLue": {"one": "{n} noch nicht gelesen", "other": "{n} noch nicht gelesen"},
+  "ebx.ouvrirVinted": "Auf Vinted öffnen",
+  "ebx.fraisPromo": "Eine Gebühr, die eBay NUR erhebt, wenn der Artikel über die Aktion verkauft wird: dieser Prozentsatz des Verkaufspreises, zusätzlich zu den üblichen Gebühren.",
 };

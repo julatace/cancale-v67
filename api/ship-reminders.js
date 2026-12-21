@@ -115,11 +115,17 @@ import { compteEcarte } from './_lib/ventes-regle.js';
 // (9 nov., suites serveur) L'offre Solo / Pro du vendeur (la ligne `abonnements` rangée par le
 // webhook, la règle d'api/_lib/plan-regle.js) : bilans et rappel des offres au prix mini.
 import { regleDuVendeur } from './_lib/plan-vendeur.js';
-import { venteHorsPlan, venteAutreHorsPlan } from './_lib/plan-regle.js';
+import { venteHorsPlan, venteAutreHorsPlan, droitsDuPlan } from './_lib/plan-regle.js';
+// (20 déc., offres 10/15/20) L'offre Extension n'ouvre ni compta ni statistiques : ses bilans (semaine, mois) ne partent
+// pas. Le plan est celui de la ligne `abonnements` rangée par le webhook (`regleDuVendeur`) ; pas su ⇒ rien n'est coupé.
+async function comptaFermee() {
+  const r = await regleDuVendeur(proprietaireCourant()).catch(() => null);
+  return !!(r && droitsDuPlan(r.plan).compta === false);
+}
 import { resumeDuSoir, offresVcDemain } from './_lib/resume-soir.js';
 import { colisVintedDuSoir, colisEbayDuSoir, colisVcDuSoir, aDireCeSoir, memoColisApres, numerosDesColis } from './_lib/soir-colis.js';   // (16 nov., alerte-soir-colis)
 import { redigerColisMatin } from './_lib/colis-rappel-textes.js';   // (7 déc., lot notifs-serveur) cinq langues
-import { comptesARelire, dernieresCaptures, dateCapture, texteComptesARelire, decisionRelecture, CAT_RELECTURE, ID_MEMO_RELECTURE, SELECT_CAPTURES } from './_lib/comptes-a-relire.js';
+import { comptesARelire, dernieresCaptures, dateCapture, texteComptesARelire, decisionRelecture, cleComptesRelecture, CAT_RELECTURE, ID_MEMO_RELECTURE, SELECT_CAPTURES } from './_lib/comptes-a-relire.js';
 // (6 nov., filet 4) La veille des plantages : le propriétaire prévenu d'un type JAMAIS VU (api/_lib/veille-plantages.js).
 import { passageVeillePlantages, ID_MEMO_VEILLE, passageVeilleLenteurs, ID_MEMO_LENTEURS } from './_lib/veille-plantages.js';
 // (8 nov.) Les alertes de plantage restées en attente pendant l'heure de repos : dites ici.
@@ -541,6 +547,7 @@ async function bilanDeLaSemaine(maintenant = Date.now(), soir = false) {
   if (deja === undefined) return 'mémo illisible — rien envoyé';   // pas su ⇒ on ne risque pas un doublon
   if (deja && deja.semaine === sem.lundi) return 'déjà envoyé';
   if (!(await pushCategorieActive('bilan'))) return 'désactivé par le vendeur';
+  if (await comptaFermee()) return 'offre sans compta — rien envoyé';
   const d = await lireDonneesBilan();
   // (7 déc., fix-mails-bilan-masse) La règle des e-mails : s'arrêter seulement si AUCUNE source ne porte une vente. Avant :
   // « aucun compte Vinted lié » ⇒ un vendeur Leboncoin, eBay ou Vestiaire seul ne recevait jamais son bilan (§2.11).
@@ -852,7 +859,7 @@ async function rappelComptesARelire(maintenant = Date.now(), dejaEnPanne = new S
   const memo = liste && liste.length ? await getRow(ID_MEMO_RELECTURE) : null;
   const d = decisionRelecture({ liste, memo, jour: today });
   if (!d.envoyer) return { relecture: d.raison, n: Array.isArray(liste) ? liste.length : null };
-  if (!(await ecrireDedup(ID_MEMO_RELECTURE, { jour: today, n: liste.length, at: new Date(maintenant).toISOString() }))) return 'mémo non écrit — rien envoyé';
+  if (!(await ecrireDedup(ID_MEMO_RELECTURE, { jour: today, n: liste.length, uids: cleComptesRelecture(liste), at: new Date(maintenant).toISOString() }))) return 'mémo non écrit — rien envoyé';
   const t = texteComptesARelire(liste);
   const envoi = await sendPushToAll({ cat: CAT_RELECTURE, ...t, tag: 'relecture-' + today, url: DESTINATIONS.comptes() });
   // Aucun pseudo dans la réponse d'un cron : un nombre.
@@ -1176,18 +1183,22 @@ async function traiterVendeur() {
   const crmEbay = relu && relu.fait ? await passerCrmVendeur(proprietaireCourant() || '').catch(() => ({ fait: false, raison: 'erreur' })) : { fait: false, raison: 'pas-relu' };
   // Un échec du bilan du mois n'empêche aucun rappel (et inversement).
   let bilanMois = null;
+  const sansCompta = await comptaFermee();
   // (15 nov., lot argent-plus) Les lectures du bilan, UNE fois pour l'e-mail ET la notification.
   let memoBilan = null;
   const lireDonneesUneFois = () => (memoBilan || (memoBilan = lireDonneesBilan()));
-  try { bilanMois = await bilanDuMoisVendeur(Date.now(), lireDonneesUneFois); } catch (e) { bilanMois = 'échec : ' + String((e && e.message) || e).slice(0, 120); }
+  if (sansCompta) bilanMois = 'offre sans compta — rien envoyé';
+  else try { bilanMois = await bilanDuMoisVendeur(Date.now(), lireDonneesUneFois); } catch (e) { bilanMois = 'échec : ' + String((e && e.message) || e).slice(0, 120); }
   // (1er déc., lot mails-cycle) « Ta semaine » par e-mail (lundi, rattrapage mardi) : les mêmes lectures, une fois.
   let semaineMail = null;
-  try { semaineMail = await semaineMailVendeur(Date.now(), lireDonneesUneFois); } catch (e) { semaineMail = 'échec : ' + String((e && e.message) || e).slice(0, 120); }
+  if (sansCompta) semaineMail = 'offre sans compta — rien envoyé';
+  else try { semaineMail = await semaineMailVendeur(Date.now(), lireDonneesUneFois); } catch (e) { semaineMail = 'échec : ' + String((e && e.message) || e).slice(0, 120); }
   // (15 nov., lot argent-plus) Le bilan de fin de mois en notification (le 1er, rattrapage au 7)
   // et les seuils de l'année (chaque matin) — api/_lib/argent-passes.js. Un échec n'empêche rien.
   let bilanMoisPush = null, seuils = null;
   const lireMainArgent = () => getRowProjete('main', MAIN_ARGENT);
-  try {
+  if (sansCompta) { bilanMoisPush = 'offre sans compta — rien envoyé'; seuils = 'offre sans compta — rien envoyé'; }
+  else try {
     bilanMoisPush = await passeBilanMoisPush({
       actif: () => pushCategorieActive('bilan'), lireDedup: () => getRow(ID_BILAN_PUSH),
       reserver: (deja, nouveau) => reserverDedup(ID_BILAN_PUSH, deja, nouveau),
@@ -1196,7 +1207,7 @@ async function traiterVendeur() {
       lireMain: lireMainArgent, pousser: sendPushToAll,
     });
   } catch (e) { bilanMoisPush = 'échec : ' + String((e && e.message) || e).slice(0, 120); }
-  try {
+  if (!sansCompta) try {
     seuils = await passeSeuilsPush({
       actif: () => pushCategorieActive('seuil'), lireDedup: () => getRow(ID_SEUILS),
       reserver: (deja, nouveau) => reserverDedup(ID_SEUILS, deja, nouveau),

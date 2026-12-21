@@ -15,7 +15,7 @@
 //  (eBay, Leboncoin ou Vestiaire à `null`) ⇒ `auMoins` (un minimum, jamais un
 //  total partiel présenté complet).
 // ════════════════════════════════════════════════════════════════════════════
-import { publicationColisFraiche } from './design/carteChiffres.js';
+import { publicationColisFraiche, invariantsColisEnvoyer } from './design/carteChiffres.js';   // (19 déc., app-intelligente) une publication qui se contredit ⇒ « — »
 import { aposterPartiel } from './colisCouverture.js';
 
 export function aExpedierPourCarte(pub, maintenant = Date.now()) {
@@ -24,6 +24,7 @@ export function aExpedierPourCarte(pub, maintenant = Date.now()) {
   if (!Number.isFinite(at) || at <= 0 || !Number.isFinite(Number(pub.total)) || !publicationColisFraiche(pub, maintenant)) {
     return { n: null, auMoins: false, at: Number.isFinite(at) && at > 0 ? at : null };
   }
+  if (invariantsColisEnvoyer(pub).length) return { n: null, auMoins: false, at };
   // (21 déc., aposter-pas-su) + un compte Vinted dont les ventes n'ont pas été lues (`vintedManque`).
   const auMoins = aposterPartiel(pub, 'toutes');
   return { n: Math.max(0, Math.round(Number(pub.total))), auMoins, at };

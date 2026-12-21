@@ -738,7 +738,11 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
    Un extrait net ; le reste flouté fort sous un voile (jamais lisible, ni
    sélectionnable) ; une carte nette en verre, au centre en bas. */
 [data-apercu] { padding-bottom: 200px; }
-[data-apercu] [data-apercu-floute] { filter: blur(7px) saturate(.7); opacity: .45; -webkit-user-select: none; user-select: none; pointer-events: none; }
+/* (21 déc.) `!important` : le pont des contrôles natifs (src/coque-native.css, `filter: revert-layer` sous `#vrm-contenu`) passait
+   devant et laissait NETS les onglets comptés du tableau de travail (« Toutes 6 », « À envoyer 3 ») — marqués floutés, lisibles ;
+   `:not(#_):not(#_)` : la règle des boutons grisés (`html .vrm-app-shell .vrm-main button…:not(#_):disabled`, `filter: none !important`)
+   passait encore devant (« Tout générer (2) » lisible) — deux identifiants de spécificité la dépassent. */
+[data-apercu] [data-apercu-floute]:not(#_):not(#_) { filter: blur(7px) saturate(.7) !important; opacity: .45 !important; -webkit-user-select: none !important; user-select: none !important; pointer-events: none !important; }
 .vrm-apercu-carte { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 900; box-sizing: border-box; width: min(440px, calc(100vw - 32px)); padding: var(--d-e-5) var(--d-e-5) var(--d-e-4); border-radius: var(--d-r-carte); background: color-mix(in srgb, var(--d-carte) 84%, transparent); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--d-ombre-flottant); text-align: center; color: var(--d-encre); }
 .vrm-apercu-titre { font-size: var(--d-t-17); font-weight: 700; letter-spacing: -0.012em; line-height: 1.3; }
 .vrm-apercu-phrase { margin: 6px 0 var(--d-e-4); font-size: var(--d-t-15); line-height: 1.45; color: var(--d-gris); }

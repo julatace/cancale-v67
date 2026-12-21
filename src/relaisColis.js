@@ -537,13 +537,15 @@ export const surLaCarte = (p) => !!p && !p.inconnu && Number(p.nComptes) > 0;
 // jamais écarté. Les points reçoivent un rang (`numero`, l'ordre de la liste),
 // le nombre de leur épingle (`nombreEpingle`) et, s'ils ne peuvent pas être sur
 // la carte, la raison en clair.
-export function pointsARetirer({ colis = [], attendus = [], pointsVinted = [], ordonner = null } = {}) {
+// (19 déc.) `verifierTitre` (facultatif) : la vérification du titre d'un point (src/achats/pointVerifie.js `verifierTitrePoint`,
+// passée par l'écran) — ce module reste sans import.
+export function pointsARetirer({ colis = [], attendus = [], pointsVinted = [], ordonner = null, verifierTitre = null } = {}) {
   const groupes0 = regrouperRelais({ arrives: colis, attendus });
   const groupes = typeof ordonner === 'function' ? ordonner(groupes0) : groupes0;
   let numero = 0;
   const points = groupes.map((g) => {
     if (g.inconnu) return { ...g, numero: null, repere: null, sansCarte: null, epingle: nombreEpingle(g) };
-    let x = { ...g };
+    let x = typeof verifierTitre === 'function' ? (verifierTitre({ ...g }) || { ...g }) : { ...g };
     // (1er nov.) Deux adresses pour un colis de ce point (l'e-mail et le suivi du
     // transporteur, même n°) : AUCUNE n'est mise sur la carte, et c'est dit.
     const conflit = (g.arrives || []).map((c) => c.lieuConflit).find(Boolean) || null;

@@ -74,7 +74,8 @@ const TRACES_V3 = {
   grille: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   loupe: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   euro: '<path d="M17 6a7 7 0 100 12M4 10h9M4 14h9"/>',
-  retour: '<path d="M15 5l-7 7 7 7"/>',   // (8 déc.) le retour de la tête v3 (Paramètres → Menu)
+  retour: '<path d="M15 5l-7 7 7 7"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',   // (20 déc.) « Hors plateforme » de la tête d'Achats   // (8 déc.) le retour de la tête v3 (Paramètres → Menu)
 };
 export function IconeV3({ nom, taille = 15 }) {
   const t = TRACES_V3[nom]; if (!t) return null;

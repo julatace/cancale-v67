@@ -6,6 +6,7 @@
 // Props : lignes (la forme de VentesToutes) · undefined · null ; etats (phrases de lecture, dites une fois) ; majLe ;
 // onRafraichir ; compte ; filtres ; prix(l) ; jour(l.t) ; motEtat(etat) ; nomSite(site) ; logoSite(site) ; logoTransporteur(tr) ;
 // onOuvrir(l) ; onImprimer([l]) (le chemin EXISTANT de l'impression) ; imprimable(l) ; Icon.
+import { tsLigne } from '../../abonnement/offresApp.js';   // (20 déc.) la date d'une vente, pour l'aperçu d'un ancien abonné (nette avant sa fin)
 import React from 'react';
 import { tr, localeCourante } from '../../i18n/index.js';
 import { TableauTravail, quandOuRien } from '../TableauTravail.jsx';
@@ -40,7 +41,7 @@ export default function VentesTableau({ lignes, haut = null, pied = '', majLe, o
     return { ...l, v: l, titre: l.titre, photo: typeof l.photo === 'string' ? l.photo : '', statut: categorieVente(mot), statutLibelle: mot,
       sous: joint(marqueTaille(l), nomSite(l.site)), compteArticle: l.compte || '',   // (18 déc., rangees-articles) le compte : silhouette + pseudo (plusieurs comptes)
       texte: [l.titre, l.num ? 'n' + l.num + ' n°' + l.num + ' ' + l.num : '', l.compte, nomSite(l.site), l.tr && l.tr.nom, l.id].filter(Boolean).join(' '),
-      prixGrille: prix(l), attrs: { 'data-vt-site': l.site, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-toutes-compte': l.compte || '', 'data-annul-motif': l.annul ? l.annul.motif : undefined, 'data-ordre-t': l.t != null ? String(l.t) : '' } };
+      prixGrille: prix(l), attrs: { 'data-vt-site': l.site, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-vrm-ts': tsLigne(l.t), 'data-toutes-compte': l.compte || '', 'data-annul-motif': l.annul ? l.annul.motif : undefined, 'data-ordre-t': l.t != null ? String(l.t) : '' } };
   }) : lignes), [lignes, motEtat, nomSite, prix]);
   const colonnes = [
     // (20 nov.) « Achat » : relier CETTE vente à son achat (son toucher), ou voir l'achat relié — src/natif/ecrans/celluleAchat.jsx.
@@ -127,6 +128,6 @@ function LigneTermineeTel({ l, prix, motEtat, jour, nomSite, logoTransporteur, P
       pied={piedTerminee(a, l, achat, factureDe, Icon)} actions={achat.actions.length ? achat.actions : null}
       onClick={onOuvrir ? () => onOuvrir(l) : null} fin={null} className={'n-vr' + (relierDans(a, achat) && !(factureDe && factureDe(l)) ? ' n-vr-relier-dans' : '')}
       // L'IDENTITÉ de SA vente (`attrsDe` = `ficheToutes` : attrsFicheLigne, n° de transaction) posée sur la rangée (§5).
-      attrs={{ 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-toutes-compte': l.compte || '', 'data-ordre-t': l.t != null ? String(l.t) : '', 'data-vt-statut': cat, 'data-vr-achat': a ? (achat.libre ? 'libre' : 'connu') : '', ...attrsDe(l) }}/>
+      attrs={{ 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-vrm-ts': tsLigne(l.t), 'data-toutes-compte': l.compte || '', 'data-ordre-t': l.t != null ? String(l.t) : '', 'data-vt-statut': cat, 'data-vr-achat': a ? (achat.libre ? 'libre' : 'connu') : '', ...attrsDe(l) }}/>
   );
 }

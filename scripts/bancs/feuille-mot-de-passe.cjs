@@ -123,7 +123,12 @@ const FEUILLES_P4 = [
     await pg.waitForSelector('[data-ad-feuille-gestes]', { timeout: 6000 }).catch(() => {}); return !!(await pg.$('[data-ad-feuille-gestes]')); } },
   { id: 'comptes', nom: 'Comptes', tab: 'annonces', sel: '[data-fsc-feuille="comptes"]', ouvrir: async (pg) => {
     await pg.waitForTimeout(1500);
-    if (!(await visibleClic(pg, ['[data-fsc-ouvrir="comptes"]', '[data-ad-v4-r="compte"]']))) return false;
+    // (20 déc., train 4) Au téléphone, sites et comptes sont UNE puce en tête des statuts (`data-fsc-fusion`) : « Comptes › » est dans SA feuille.
+    if (!(await visibleClic(pg, ['[data-fsc-ouvrir="comptes"]', '[data-ad-v4-r="compte"]']))) {
+      if (!(await visibleClic(pg, ['[data-fsc-fusion]']))) return false;
+      await pg.waitForTimeout(900);
+      if (!(await visibleClic(pg, ['[data-fsc-feuille="sites"] [data-fsc-ouvrir="comptes"]']))) return false;
+    }
     await pg.waitForSelector('[data-fsc-feuille="comptes"]', { timeout: 6000 }).catch(() => {}); return !!(await pg.$('[data-fsc-feuille="comptes"]')); } },
   { id: 'filtres', nom: 'Filtres', tab: 'annonces', sel: '[data-ad-menu-filtre], [data-n-feuille-couche] .n-feuille', ouvrir: async (pg) => {
     await pg.waitForTimeout(1500);

@@ -147,7 +147,9 @@
   html:root:root:root:root:root:root:root:root body .stc-b .stc-puce:not([aria-checked="true"]) {
     background-color: transparent !important; background-image: none !important;
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-v3-encre) 12%, transparent) !important; }
-  html:root:root:root:root:root:root:root:root body .stc-b .stc-puce { border-radius: 10px / 15px !important; }
+  /* (21 déc., train 7) La puce des sites en tête de la rangée (« Tous ⌄ », `.n-fsc-fusion`) a le MÊME rayon que les puces de statut
+     (elle gardait le 14 des pilules) : une seule règle pour les deux, seule la couleur change (banc puces-egales P1). */
+  html:root:root:root:root:root:root:root:root body :is(.stc-b .stc-puce, .stc-b .stc-defile > .n-fsc-fusion) { border-radius: 10px / 15px !important; }
   html:root:root:root:root:root:root:root:root body .stc-b .stc-puce[aria-checked="true"] {
     background-color: color-mix(in srgb, var(--n-v3-encre) 12%, transparent) !important;
     background-image: radial-gradient(circle at 11px 50%, var(--n-v3-encre) 0 3px, transparent 3.6px) !important; background-repeat: no-repeat !important;

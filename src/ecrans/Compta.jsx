@@ -1152,7 +1152,10 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
       </div>
       {menuFac && <SheetShell onClose={()=>setMenuFac(false)} maxWidth={420} titre={tr('compta.factures')} data-fac-menu="">
         <div className="vrm-fiche-menu" onClickCapture={(ev)=>{ const b = ev.target && ev.target.closest && ev.target.closest('button'); if (b) setTimeout(()=>setMenuFac(false), 0); }}>
-          <button type="button" data-fac-menu-geste="nouvelle" onClick={()=>setShowForm(true)}><Icon name="plus" size={16}/>{tr('compta.nouvelleFacture')}</button>
+          {/* (19 déc., sans-doublons) « Nouvelle facture » ici SEULEMENT quand l'écran n'en porte aucune : le plein du titre
+              (une vente Pro) ou « Créer une facture » de l'état vide la disent déjà — pas deux fois. */}
+          <SiVentePro deps={DEPS_FACTURE} oui={null} non={list.length === 0 && !search.trim() && zone === 'attente' ? null
+            : <button type="button" data-fac-menu-geste="nouvelle" onClick={()=>setShowForm(true)}><Icon name="plus" size={16}/>{tr('compta.nouvelleFacture')}</button>}/>
           <button type="button" data-fac-menu-geste="relire" disabled={fetching} onClick={relireFacturesClic}><Icon name="sync" size={16}/>{fetching?tr('reglages.langue.chargement'):tr('compta.relireFactures')}</button>
           <button type="button" data-fac-menu-geste="excel" onClick={exportExcel}><Icon name="save" size={16}/>{tr('compta.exporterExcel')}</button>
           <button type="button" data-fac-menu-geste="fiche" onClick={()=>setShowPro(v=>!v)}><Icon name="receipt" size={16}/>{tr('compta.maFacture')}</button>

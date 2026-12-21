@@ -28,8 +28,11 @@ const nbLu = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Mat
 const OUVRIR_POUR_LIRE = new Set(['vinted', 'leboncoin', 'vestiaire']);
 // (20 déc.) Les photos de profil de SES comptes Vinted (3 au plus, superposées) devant la phrase du compte : l'enseigne est la SIENNE.
 const AVATARS_MAX = 3;
-function Enseigne({ site, ligne, enLigne, comptes }) {
+function Enseigne({ site, ligne, enLigne, aConfirmer, comptes }) {
   const n = nbLu(enLigne);
+  // (19 déc., « je ne vois que 2 annonces en ligne ») Les articles « à confirmer » (comptes pas relus depuis 24 h) se DISENT sous le
+  // grand chiffre : un « 2 » seul faisait croire que le reste avait disparu. Le nombre publié par l'écran Annonces, rien de recompté.
+  const ac = nbLu(aConfirmer);
   return (
     <section className="vrm-ids vrm-ids-a" data-identite="a" data-ids-site={site} aria-label={nomMarqueSite(site)}>
       <span className="vrm-ids-halo" aria-hidden="true"/>
@@ -45,6 +48,7 @@ function Enseigne({ site, ligne, enLigne, comptes }) {
         <div className="vrm-ids-corps">
           <span className="vrm-ids-chiffre" data-ids-chiffre="" data-ids-texte="">{texteNombre(n)}</span>
           <span className="vrm-ids-libelle" data-ids-texte="">{tr('ids.enligne', { n })}</span>
+          {ac ? <span className="vrm-ids-aconfirmer" data-ids-aconfirmer={String(ac)} data-ids-texte="">{tr('ids.aconfirmer', { n: ac })}</span> : null}
         </div>
       ) : enLigne === null ? (
         // (18 déc. soir, revue des planches) Pas su : « — » ET sa raison, comme une case — jamais une enseigne muette, jamais 0.
@@ -69,8 +73,8 @@ function useFonduTete(actif) {
   }, [actif]);
 }
 
-export default function IdentiteSite({ site, direction, ligne = '', qui = '', enLigne, comptes = null }) {
+export default function IdentiteSite({ site, direction, ligne = '', qui = '', enLigne, aConfirmer = null, comptes = null }) {
   useFonduTete(direction === 'a');
-  if (direction === 'a') return <Enseigne site={site} ligne={ligne || qui} enLigne={enLigne} comptes={comptes}/>;
+  if (direction === 'a') return <Enseigne site={site} ligne={ligne || qui} enLigne={enLigne} aConfirmer={aConfirmer} comptes={comptes}/>;
   return null;
 }

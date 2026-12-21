@@ -22,4 +22,12 @@ export default {
   "aa.d.limite": "À retirer avant",
   "aa.d.code": "Code de retrait",
   "aa.d.qr": "QR de retrait",
+  "aa.d.source": "Lu dans",
+  "aa.source.outil": "Ton outil d'achat",
+  "aa.d.vendeur": "Vendeur",
+  "aa.d.etapeSuivi": "Suivi",
+  "aa.d.prevue": "Arrivée prévue",
+  "aa.d.autres": "Tout ce que {outil} montre",
+  "aa.oui": "oui",
+  "aa.non": "non",
 };

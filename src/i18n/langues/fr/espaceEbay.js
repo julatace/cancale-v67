@@ -254,4 +254,11 @@ export default {
   "ebe.g.passu": "Pas encore lu",
   "ebe.g.dernieres": "Dernières ventes · ce que tu reçois",
   "ebe.g.outils": "Tous les outils eBay",
+  "ebx.supprimee": "supprimée d’eBay",
+  "ebx.enligne": "en ligne",
+  "ebx.photos": {"one": "{n} photo", "other": "{n} photos"},
+  "ebx.aucunBrouillon": "Aucun brouillon eBay",
+  "ebx.pasLue": {"one": "{n} pas encore lue", "other": "{n} pas encore lues"},
+  "ebx.ouvrirVinted": "Ouvrir sur Vinted",
+  "ebx.fraisPromo": "Des frais prélevés par eBay UNIQUEMENT si l’article se vend par la promotion : ce pourcentage du prix de vente, en plus des frais habituels.",
 };

@@ -80,7 +80,9 @@ export function troisCases({ tuiles = [], colis = [], annulesTx = null, retoursT
   const horsFerme = (c) => !(c && c.tx && fermes.has(String(c.tx)));
   const retirer = (colis || []).filter((c) => c && c.compte && horsFerme(c));
   const verif = (colis || []).filter((c) => c && !c.compte && horsFerme(c));
-  const txColis = new Set([...retirer, ...verif].map((c) => (c.tx ? String(c.tx) : '')).filter(Boolean));
+  // (21 déc.) + `txLie` : l'achat que SA carte relie par une autre identité (conversation, transaction, code) sans le même n° de suivi —
+  // la carte ne le NOMME pas (Julien : « pas de n°, pas d'article »), mais sa tuile ne fait pas un second colis à côté.
+  const txColis = new Set([...retirer, ...verif].flatMap((c) => [c.tx ? String(c.tx) : '', c.txLie ? String(c.txLie) : '']).filter(Boolean));
   const out = { cours: [], finalises: [], annules: [], retours: [] };
   for (const [t, c] of cases) { if (t.ligne && txColis.has(String(t.cle))) continue; out[c].push(t); }
   const n = { cours: retirer.length + verif.length + out.cours.length, finalises: out.finalises.length, annules: out.annules.length, retours: out.retours.length };

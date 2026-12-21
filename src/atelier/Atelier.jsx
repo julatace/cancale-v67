@@ -25,7 +25,9 @@ import { portailNatif, mouvementReduit, focusables } from '../natif/outils.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
 import { ETATS_DEPOT, COLIS_DEPOT, couleursDe, manquesDepot } from '../depot/regles.js';
 // (16 déc., fiche-sites) La catégorie se CHOISIT dans l'arbre réel de chaque site (plus rien à écrire), et « Sur chaque site ».
-import { FeuilleArbre } from '../publier/ChoixArbre.jsx';
+import { FeuilleArbre, FeuilleValeurs } from '../publier/ChoixArbre.jsx';
+import { FeuilleMarques, useChampsVinted, useMarquesVinted, useCouleursVinted, marqueDansListe } from '../publier/ChoixVinted.jsx';   // (20 déc.) les vrais choix de Vinted
+import { champsFiche, idsVintedFiche, idsAvecLibelles } from '../publier/catalogueVinted.js';
 import { SectionSites, useArbreSite } from '../publier/FicheSites.jsx';
 import { choixFeuille, vintedDepuisChoix } from '../publier/arbres.js';
 import { useCategoriesVinted, chercherCategories, normCategorie } from '../publier/categoriesVinted.js';   // (15 déc.) TOUTES les catégories de Vinted, et la grille de tailles de chacune
@@ -241,7 +243,13 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
   const [v, setV] = React.useState(() => ({ titre: f0.titre || '', marque: f0.marque || '', modele: f0.modele || '', taille: f0.taille || '', etat: f0.etat || '', couleur: couleursDe(f0)[0] || '', couleur2: couleursDe(f0)[1] || '',
     categorie: f0.categorie || '', matiere: (Array.isArray(f0.matieres) && f0.matieres[0]) || '', colis: f0.colis || '', description: f0.description || '',
     // (16 déc., fiche-sites) L'identifiant Vinted de la catégorie choisie, et SES choix pour les autres sites (catégorie + champs).
-    catalogId: f0.catalogId ? String(f0.catalogId) : '', sites: f0.sites && typeof f0.sites === 'object' && !Array.isArray(f0.sites) ? f0.sites : {} }));
+    catalogId: f0.catalogId ? String(f0.catalogId) : '', sites: f0.sites && typeof f0.sites === 'object' && !Array.isArray(f0.sites) ? f0.sites : {},
+    // (20 déc., catalogue-vinted) SES choix dans les listes de Vinted : la marque (id + nom) et les attributs propres à la catégorie.
+    choixVinted: f0.choixVinted && typeof f0.choixVinted === 'object' && !Array.isArray(f0.choixVinted) ? f0.choixVinted : {} }));
+  const [feuilleMarques, setFeuilleMarques] = React.useState(false);
+  const [attrOuvert, setAttrOuvert] = React.useState('');
+  const [marquesV, ajouterMarques] = useMarquesVinted(M);
+  const couleursV = useCouleursVinted(M);
   const [arbreOuvert, setArbreOuvert] = React.useState(false);
   const [arbreV, relireArbreV] = useArbreSite('vinted', M, arbreOuvert);
   const [incertains, setIncertains] = React.useState(() => new Set());
@@ -288,7 +296,10 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
     const champs = { titre, modele: v.modele.trim(), marque: v.marque.trim(), taille: gT && gT.sansTaille ? '' : v.taille.trim(), etat: v.etat, couleurs, description: desc,
       categorie: String(v.categorie || '').trim(), matieres: v.matiere.trim() ? [v.matiere.trim()] : [], ...(Object.prototype.hasOwnProperty.call(COLIS_DEPOT, v.colis) ? { colis: v.colis } : {}),
       // (16 déc., fiche-sites) L'identifiant de la feuille de Vinted : celui du chemin EXACT (le même que le dépôt relira), jamais un autre.
-      catalogId: catExacte ? String(catExacte.id) : (CV.feuilles === null && v.categorie === f0.categorie ? String(f0.catalogId || '') : ''), sites: v.sites || {} };
+      catalogId: catExacte ? String(catExacte.id) : (CV.feuilles === null && v.categorie === f0.categorie ? String(f0.catalogId || '') : ''), sites: v.sites || {}, choixVinted: v.choixVinted || {} };
+    // (20 déc., catalogue-vinted) Les identifiants que Vinted attend, seulement ceux qui sont SÛRS (choisis, ou libellé exact et unique
+    // dans SA liste), avec les libellés d'où ils viennent : le dépôt de l'extension les envoie tels quels (`idsPourDepot`).
+    champs.vintedIds = idsAvecLibelles(idsVintedFiche(champs, { champs: champsCat && champsCat.champs ? champsCat.champs : null, marques: marquesV && marquesV.marques ? marquesV.marques : null, couleurs: couleursV || null }), champs);
     const ok = f0.id && typeof M.modifierArticleEnAttente === 'function' ? M.modifierArticleEnAttente(f0.id, champs) : false;
     if (!ok) { setDit(tr('atv.fiche.pasEnregistree')); return; }
     onFini({ ...f0, ...champs });
@@ -296,6 +307,61 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
   // La catégorie : ce qu'il tape cherche dans TOUT le catalogue de Vinted (chaque mot dans le chemin) ; vide ⇒ ses habitudes.
   const catExacte = CV.feuilles ? CV.feuilleDe(v.categorie) : null;
   const catEtat = !String(v.categorie || '').trim() ? 'vide' : CV.feuilles === undefined ? 'lecture' : CV.feuilles === null ? 'pas-su' : catExacte ? 'exacte' : 'hors';
+  // (20 déc., catalogue-vinted) LE SCHÉMA DE LA CATÉGORIE : exactement les champs que Vinted demandera (taille, état, matière, et chacun
+  // des autres), avec SES valeurs. Pas encore capté ⇒ le geste ; les listes de repli restent, et le dépôt reconnaîtra ou demandera.
+  const champsCat = useChampsVinted(M, catExacte ? String(catExacte.id) : '');
+  const FV = champsCat && Array.isArray(champsCat.champs) ? champsFiche(champsCat.champs) : null;
+  const choixV = v.choixVinted || {};
+  const poserAttr = (code, ids) => setV((o) => { const c = { ...(o.choixVinted || {}) }; const a = { ...(c.attributs || {}) }; if (ids && ids.length) a[code] = ids; else delete a[code]; c.attributs = a; return { ...o, choixVinted: c }; });
+  const optionsCouleur = FV && FV.couleur && FV.couleur.options.length ? FV.couleur.options.map((o) => o.t)
+    : couleursV && Object.keys(couleursV).length >= 3 ? Object.entries(couleursV).sort((a, b) => Number(a[0]) - Number(b[0])).map((x) => String(x[1])) : COULEURS;
+  const marqueV = marqueDansListe(marquesV, choixV, v.marque);
+  const ligneMarqueVinted = () => (
+    <div className="atv-champ" data-atv-champ="marqueVinted" data-cv-marque-id={marqueV ? String(marqueV.id) : ''}>
+      <span className="atv-champ-lib" id="atv-marquev-lib">{tr('cv.marqueVinted')}</span>
+      <div className="atv-champ-val">
+        <button type="button" className={'atv-choix' + (marqueV ? '' : ' is-vide')} onClick={() => setFeuilleMarques(true)} aria-labelledby="atv-marquev-lib atv-marquev-val" data-cv-choisir-marque="">
+          <span id="atv-marquev-val" className="atv-choix-val">{marqueV ? marqueV.t : tr('cv.choisirListe')}</span><Glyphe nom="chevron" taille={14}/>
+        </button>
+      </div>
+    </div>);
+  // Un attribut propre à la catégorie (« Classification », « Mesures »…) : SES valeurs ; aucune valeur servie ⇒ dit (à remplir sur Vinted).
+  const ligneAttribut = (c) => {
+    const choisis = Array.isArray((choixV.attributs || {})[c.code]) ? choixV.attributs[c.code] : [];
+    const lib = c.nom || c.code.replace(/_/g, ' ');
+    const id = 'atv-attr-' + c.code;
+    const sous = c.requis ? tr('fs.obligatoire') : tr('fs.facultatif');
+    if (!c.options.length) return (
+      <div key={c.code} className="atv-champ" data-atv-champ={'attr:' + c.code} data-cv-attr={c.code} data-cv-requis={c.requis ? '1' : '0'}>
+        <span className="atv-champ-lib">{lib}</span>
+        <div className="atv-champ-val"><p className="atv-note atv-note-gauche" data-cv-sur-vinted="">{tr('cv.surVinted')}</p></div>
+      </div>);
+    if (c.options.length > 12) {
+      const nom = choisis.map((x) => (c.options.find((o) => o.id === x) || {}).t).filter(Boolean).join(', ');
+      return (
+        <div key={c.code} className="atv-champ" data-atv-champ={'attr:' + c.code} data-cv-attr={c.code} data-cv-requis={c.requis ? '1' : '0'} data-cv-val={choisis.join(',')}>
+          <span className="atv-champ-lib" id={id}>{lib}</span>
+          <div className="atv-champ-val"><button type="button" className={'atv-choix' + (nom ? '' : ' is-vide')} onClick={() => setAttrOuvert(c.code)} aria-labelledby={id} data-cv-ouvrir={c.code}>
+            <span className="atv-choix-val">{nom || sous}</span><Glyphe nom="chevron" taille={14}/></button></div>
+        </div>);
+    }
+    return (
+      <div key={c.code} className="atv-champ" data-atv-champ={'attr:' + c.code} data-cv-attr={c.code} data-cv-requis={c.requis ? '1' : '0'} data-cv-val={choisis.join(',')}>
+        <span className="atv-champ-lib" id={id}>{lib}</span>
+        <div className="atv-champ-val"><div className="atv-puces is-ligne" role={c.multi ? 'group' : 'radiogroup'} aria-labelledby={id}>
+          {c.options.map((o) => { const oui = choisis.includes(o.id); return (
+            <button key={o.id} type="button" role={c.multi ? undefined : 'radio'} aria-checked={c.multi ? undefined : oui} aria-pressed={c.multi ? oui : undefined} className={'atv-puce' + (oui ? ' is-choisie' : '')}
+              onClick={() => poserAttr(c.code, c.multi ? (oui ? choisis.filter((x) => x !== o.id) : [...choisis, o.id].slice(0, c.max || 10)) : (oui && !c.requis ? [] : [o.id]))} data-cv-option={String(o.id)}>{o.t}</button>); })}
+        </div>{!c.requis && !choisis.length ? <p className="atv-note atv-note-gauche">{tr('atv.facultatif')}</p> : null}</div>
+      </div>);
+  };
+  const noteChamps = () => {
+    if (!catExacte) return null;
+    if (champsCat === undefined) return null;
+    if (champsCat === null) return <p className="atv-note atv-note-gauche" data-cv-champs="pas-su">{tr('cv.champs.pasSu')}</p>;
+    if (champsCat.jamais) return <p className="atv-note atv-note-gauche atv-geste-note" data-cv-champs="jamais">{tr('cv.champs.jamais')}</p>;
+    return null;
+  };
   const suggCategorie = () => {
     if (CV.feuilles && String(v.categorie || '').trim() && !catExacte) return chercherCategories(CV.feuilles, v.categorie, 8).map((f) => f.chemin);
     return catExacte ? [] : puces(M, 'categorie', v.categorie);
@@ -381,18 +447,21 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
   const ficheVue = { ...f0, titre: String(v.titre || '').trim() || titreRegle(v), description: String(v.description || '').trim() || descriptionRegle(v), categorie: v.categorie, marque: v.marque, taille: v.taille, etat: v.etat,
     couleurs: [v.couleur, v.couleur2].filter(Boolean), colis: v.colis };
   const mV = manquesDepot(ficheVue, nPh, 'publier', (catExacte && CV.grilleDe(v.categorie)) || null).manque;
-  const vintedEtat = { pret: !mV.length, manque: mV, nom: mV.length ? tr('atvp.champ.' + mV[0]) : '', chemin: v.categorie ? String(v.categorie).replace(/\s*>\s*/g, ' › ') : '' };
+  // (20 déc., catalogue-vinted) + ce que SA catégorie exige en plus (matière, classification…), nommé par Vinted.
+  const mX = FV ? [...(FV.matiere && FV.matiere.requis && !String(v.matiere || '').trim() ? [FV.matiere] : []), ...FV.autres.filter((c) => c.requis && c.options.length && !((choixV.attributs || {})[c.code] || []).length)] : [];
+  const mTous = [...mV, ...mX.map((c) => 'vinted:' + c.code)];
+  const vintedEtat = { pret: !mTous.length, manque: mTous, nom: mV.length ? tr('atvp.champ.' + mV[0]) : mX.length ? (mX[0].nom || mX[0].code) : '', chemin: v.categorie ? String(v.categorie).replace(/\s*>\s*/g, ' › ') : '' };
   const versVinted = () => {
     const k = mV[0];
     if (!k || k === 'categorie') { setArbreOuvert(true); return; }
-    const champ = k === 'couleurs' ? 'couleur' : k;
+    const champ = k === 'couleurs' ? 'couleur' : k === 'vinted:material' ? 'matiere' : k.startsWith('vinted:') ? 'attr:' + k.slice(7) : k;
     try { const e = document.querySelector(`[data-atv-champ="${champ}"]`); if (e) { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); const i = e.querySelector('input, textarea, button'); if (i) i.focus({ preventScroll: true }); } } catch (_) {}
   };
   const choisirVinted = (id) => {
     const c = arbreV && arbreV.arbre ? choixFeuille(arbreV.arbre, id, arbreV.at) : null;
     const vd = vintedDepuisChoix(c);
     if (!vd) return;
-    poser('categorie', vd.categorie); setV((o) => ({ ...o, catalogId: vd.catalogId }));
+    poser('categorie', vd.categorie); setV((o) => ({ ...o, catalogId: vd.catalogId, choixVinted: o.catalogId === vd.catalogId ? (o.choixVinted || {}) : { ...(o.choixVinted || {}), attributs: {} } }));
     setArbreOuvert(false);
   };
   const titreSous = v.modele ? [v.modele, v.taille].filter(Boolean).join(' · ') : tr('atv.fiche.touche');
@@ -418,14 +487,19 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
               <div className="atv-mini-bande" aria-hidden="true">{(f0.vignettes || []).slice(0, 6).map((s) => <Vignette key={String(s).slice(-48)} src={s}/>)}</div>) : null}
             <div className="atv-carte atv-champs">
               {ligne('marque', tr('atv.champ.marque'))}
+              {ligneMarqueVinted()}
               {ligne('modele', tr('atv.champ.modele'))}
               {ligne('titre', tr('atv.champ.titre'), { puces: false })}
               {ligneCategorie()}
-              {ligneTaille()}
-              {lignePuces('etat', tr('atv.champ.etat'), ETATS_DEPOT.slice())}
-              {lignePuces('couleur', tr('atv.champ.couleur'), COULEURS)}
-              {lignePuces('couleur2', tr('atv.champ.couleur2'), COULEURS.filter((c) => c !== v.couleur), { facultatif: true })}
-              {lignePuces('matiere', tr('atv.champ.matiere'), MATIERES_BASE, { facultatif: true })}
+              <div data-cv-schema={FV ? 'lu' : champsCat && champsCat.jamais ? 'jamais' : champsCat === null ? 'pas-su' : ''} data-cv-codes={FV && champsCat ? champsCat.champs.map((c) => c.code).join(',') : ''} style={{ display: 'contents' }}>
+              {noteChamps()}
+              {!FV || FV.taille ? ligneTaille() : null}
+              {!FV ? lignePuces('etat', tr('atv.champ.etat'), ETATS_DEPOT.slice()) : FV.etat ? lignePuces('etat', tr('atv.champ.etat'), FV.etat.options.map((o) => o.t)) : null}
+              {lignePuces('couleur', tr('atv.champ.couleur'), optionsCouleur)}
+              {lignePuces('couleur2', tr('atv.champ.couleur2'), optionsCouleur.filter((c) => c !== v.couleur), { facultatif: true })}
+              {!FV ? lignePuces('matiere', tr('atv.champ.matiere'), MATIERES_BASE, { facultatif: true }) : FV.matiere ? lignePuces('matiere', FV.matiere.nom || tr('atv.champ.matiere'), FV.matiere.options.map((o) => o.t), { facultatif: !FV.matiere.requis }) : null}
+              {FV ? FV.autres.map(ligneAttribut) : null}
+              </div>
               <div className="atv-champ" data-atv-champ="colis">
                 <span className="atv-champ-lib" id="atv-colis-lib">{tr('atv.champ.colis')}</span>
                 <div className="atv-champ-val"><div className="atv-puces is-ligne" role="radiogroup" aria-labelledby="atv-colis-lib">
@@ -440,6 +514,11 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
         </div>
       </div>
       <div className="atv-pied"><Pilule plein onClick={enregistrer} attrs={{ 'data-atv-continuer': 'fiche' }}>{tr('atv.continuer')}</Pilule></div>
+      {feuilleMarques ? <FeuilleMarques M={M} etat={marquesV} ajouter={ajouterMarques} choisie={marqueV ? marqueV.id : 0} depart={v.marque || ''} onFermer={() => setFeuilleMarques(false)}
+        onChoisir={(x) => { setV((o) => ({ ...o, marque: x.t, choixVinted: { ...(o.choixVinted || {}), brand_id: Number(x.id), brand: x.t } })); setFeuilleMarques(false); }}/> : null}
+      {attrOuvert && FV ? (() => { const c = FV.autres.find((x) => x.code === attrOuvert); if (!c) return null; const ch = ((choixV.attributs || {})[c.code] || []).map(String); return (
+        <FeuilleValeurs quoi={'vinted:' + c.code} titre={c.nom || c.code} sous={'Vinted' + (c.requis ? ' · ' + tr('fs.obligatoire') : '')} valeurs={c.options.map((o) => ({ v: String(o.id), t: o.t }))} choisie={ch[0] || ''} facultatif={!c.requis}
+          onChoisir={(x) => { poserAttr(c.code, x ? [Number(x)] : []); setAttrOuvert(''); }} onFermer={() => setAttrOuvert('')}/>); })() : null}
       {arbreOuvert ? <FeuilleArbre site="vinted" etat={arbreV} choisi={catExacte && arbreV && arbreV.arbre ? choixFeuille(arbreV.arbre, String(catExacte.id), arbreV.at) : null} onChoisir={choisirVinted} onFermer={() => setArbreOuvert(false)} onReessayer={relireArbreV}/> : null}
       {ia.guide ? (
         <div className="atv-feuille-couche atv-centre" data-atv-ia-guide="">
