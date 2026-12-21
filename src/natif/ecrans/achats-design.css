@@ -97,6 +97,17 @@
     content: '' !important; display: block !important; flex: none !important; width: 6px !important; height: 6px !important; border-radius: 50% !important;
     background: var(--n-accent, var(--n-v3-encre)) !important; margin: 0 !important; position: static !important;
   }
+  /* (21 déc., coordinateur : la règle vaut à toutes les largeurs) À l'ordinateur, les statuts (Compteurs « ligne ») : plus de creux
+     commun ni de case blanche — des tuiles séparées au rayon 10, surface unie ; la choisie un cran plus claire + UNE diode de 6 px,
+     texte à l'encre ordinaire. Banc achats-design R1/R2 à 1512. */
+  html:root:root:root:root:root:root body .av3-ordi .n-v3-compteurs.av3-compteurs { background: transparent !important; padding: 0 !important; gap: 6px !important; border-radius: 0 !important; }
+  html:root:root:root:root:root:root body .av3-ordi .av3-compteurs .n-v3-compteur { border-radius: 10px !important; background: var(--n-v3-puits) !important; box-shadow: none !important; color: var(--n-v3-gris-2) !important; }
+  html:root:root:root:root:root:root body .av3-ordi .av3-compteurs .n-v3-compteur[aria-checked="true"] { background: color-mix(in oklab, var(--n-v3-puits), var(--n-v3-encre) 10%) !important; color: var(--n-v3-encre) !important; }
+  html:root:root:root:root:root:root body .av3-ordi .av3-compteurs .n-v3-compteur[aria-checked="true"] .n-v3-compteur-n { color: var(--n-v3-encre) !important; }
+  html:root:root:root:root:root:root body .av3-ordi .av3-compteurs .n-v3-compteur[aria-checked="true"]::before {
+    content: '' !important; display: block !important; flex: none !important; width: 6px !important; height: 6px !important; border-radius: 50% !important;
+    background: var(--n-accent, var(--n-v3-encre)) !important; margin: 0 !important; position: static !important;
+  }
   /* « Retiré » : le dessin reste compact (36), la zone touchée fait 44 (4 px de plus en haut et en bas). */
   html:root:root:root:root:root:root body .av3-retire:not(.av3-ordi .av3-avec-talon > .av3-retire) { position: relative !important; }
   html:root:root:root:root:root:root body .av3-retire::after { content: '' !important; position: absolute !important; inset: -4px 0 !important; border-radius: inherit !important; background: none !important; }

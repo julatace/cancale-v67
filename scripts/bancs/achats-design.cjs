@@ -126,23 +126,24 @@ const lire = (pg) => pg.evaluate(() => {
           JSON.stringify(m.cartes.map((x) => [x.code, x.coupes])));
         Jn.dit(vue, 'T1 la tête ne redit pas le nombre en grand', !!m.tete && Array.isArray(m.tete.gros) && m.tete.gros.length === 0, JSON.stringify(m.tete));
         Jn.dit(vue, 'T2 au plus un bouton plein', m.pleins <= 1, String(m.pleins));
-        // R (21 déc., coordinateur — Julien ce jour : « pas de capsule blanche ni ronde ») R1 au téléphone, les puces de statut et
+        // R (21 déc., coordinateur — Julien ce jour : « pas de capsule blanche ni ronde ») R1 (téléphone ET ordinateur) les puces de statut et
         // « Filtres »/« Chercher » : rayon ≤ 12 ; R2 la choisie : pas blanche la nuit, texte à l'encre ordinaire (pas noir sur clair),
         // UNE diode de 6 px ; R3 « Retiré » (à l'ordinateur, sur la carte) : la zone touchée fait 44 px de haut (dessin compact permis).
         const puces = await pg.evaluate(() => {
           const lum = (c) => { const t = String(c), m = t.match(/-?[\d.]+/g); if (!m) return null; const v = m.slice(0, 3).map(Number); if (/^okl(ab|ch)/.test(t)) return Math.pow(v[0] > 1 ? v[0] / 100 : v[0], 3); const k = /^color\(srgb/.test(t) ? 1 : 255; return (0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]) / k; };
-          const ps = [...document.querySelectorAll('[data-av3-onglets] .stc-puce, [data-av3-frang] .stc-puce')].filter((e) => e.getClientRects().length);
-          const ch = document.querySelector('[data-av3-onglets] .stc-puce[aria-checked="true"]');
+          const ps = [...document.querySelectorAll('[data-av3-onglets] .stc-puce, [data-av3-frang] .stc-puce, .av3-compteurs .n-v3-compteur')].filter((e) => e.getClientRects().length);
+          const ch = [...document.querySelectorAll('[data-av3-onglets] .stc-puce[aria-checked="true"], .av3-compteurs .n-v3-compteur[aria-checked="true"]')].find((e) => e.getClientRects().length) || null;
           const d = ch ? getComputedStyle(ch, '::before') : null; const st = ch ? getComputedStyle(ch) : null;
           const diodes = ch ? [...ch.querySelectorAll('*')].filter((x) => { const r = x.getBoundingClientRect(); return Math.round(r.width) === 6 && Math.round(r.height) === 6; }).length + (d && d.content !== 'none' && d.content !== 'normal' && parseFloat(d.width) === 6 && parseFloat(d.height) === 6 ? 1 : 0) : 0;
           return { n: ps.length, rayons: ps.map((e) => parseFloat(getComputedStyle(e).borderTopLeftRadius)), fond: st && st.backgroundColor, lumFond: st && lum(st.backgroundColor), lumTexte: st && lum(st.color), diodes };
         });
-        if (/^tel/.test(vue)) {
+        {
           Jn.dit(vue, 'R1 puces de statut, « Filtres », « Chercher » : rayon ≤ 12 (aucune capsule ronde)', puces.n >= 3 && puces.rayons.every((r) => r <= 12), JSON.stringify(puces));
           const nuit = /sombre/.test(vue);
           Jn.dit(vue, 'R2 la puce choisie : pas blanche la nuit, texte à l’encre ordinaire, UNE diode de 6 px',
             puces.lumFond != null && (!nuit || puces.lumFond < 0.5) && (!nuit || puces.lumTexte > 0.6) && puces.diodes === 1, JSON.stringify(puces));
-        } else {
+        }
+        if (!/^tel/.test(vue)) {
           const zone = await pg.evaluate(() => [...document.querySelectorAll('[data-av] [data-av-retire]')].filter((b) => b.getClientRects().length).map((b) => {
             b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(), x = r.left + r.width / 2; let h = 0;
             for (let y = Math.floor(r.top) - 10; y <= Math.ceil(r.bottom) + 10; y++) { const e = document.elementFromPoint(x, y); if (e && (e === b || b.contains(e))) h++; }
