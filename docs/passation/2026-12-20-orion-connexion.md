@@ -54,3 +54,9 @@ anti-robot ne se coche pas.
   par mutation (retirer la règle de « Refuser » ⇒ 3 rouges). 83 verts, 0 rouge. Il tourne maintenant en CI (part 3).
 - Reste à décider (pas fait) : sur iPhone, après la connexion, rien ne dit plus « Connecté à VRM : x — C'est fait » (le tout
   petit panneau et la question d'accord le remplacent depuis la 5.655).
+
+## Suite du 21 déc. (ext. 5.739.0, branche `claude/orion-connecte-21dec`) : « Connecté à VRM ✓ » dans le tout petit panneau
+Après une connexion depuis l'iPhone (code e-mail ou retour de Google), le tout petit panneau d'Orion dit UNE fois « Connecté à VRM ✓ »
+et l'adresse du compte, se déplie 6 s, puis reprend comme avant (ni carte en plus, ni toucher). Pas redit à la réouverture ;
+remis à zéro à la déconnexion. Texte `mi_connecte` dans vrm-ui.js (5 langues). Banc `carte-orion-sans-onglet` : 87 verts,
+2 rouges sur le code d'avant ; capture regardée (`carte-orion-mini-connecte.png`, hors dépôt).

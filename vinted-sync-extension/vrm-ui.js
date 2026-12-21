@@ -930,6 +930,7 @@
     mi_bordereaux1: { fr: "1 bordereau", en: "1 label", es: "1 etiqueta", it: "1 etichetta", de: "1 Etikett" },
     mi_aimes: { fr: "{n} personnes intéressées", en: "{n} interested people", es: "{n} personas interesadas", it: "{n} persone interessate", de: "{n} interessierte Personen" },
     mi_aimes1: { fr: "1 personne intéressée", en: "1 interested person", es: "1 persona interesada", it: "1 persona interessata", de: "1 interessierte Person" },
+    mi_connecte: { fr: "Connecté à VRM ✓", en: "Connected to VRM ✓", es: "Conectado a VRM ✓", it: "Connesso a VRM ✓", de: "Mit VRM verbunden ✓" },
     mi_replier: { fr: "VRM — replier le résumé", en: "VRM — fold the summary", es: "VRM — plegar el resumen", it: "VRM — chiudi il riepilogo", de: "VRM — Übersicht einklappen" },
     mi_deplier: { fr: "VRM — afficher le résumé", en: "VRM — show the summary", es: "VRM — mostrar el resumen", it: "VRM — mostra il riepilogo", de: "VRM — Übersicht zeigen" },
     t10_vide: { fr: "Aucun favori pour l’instant", en: "No favourites yet", es: "Ningún favorito por ahora", it: "Nessun preferito per ora", de: "Noch keine Favoriten" },

@@ -8708,6 +8708,14 @@ function vrmVerifVisible(sel) {
   // </mini-iphone-regle>
   const mini10El = ombre.querySelector('[data-mini10]');
   let mini10Etat, mini10Lu = 0, mini10Replie = false, mini10EnVol = false;
+  // 5.739 (21 déc., `miniconnecte`) Connecté depuis l'iPhone : le tout petit panneau le dit UNE fois — « Connecté à VRM ✓ » et l'adresse
+  //    du compte — puis reprend comme avant (6 s). Ni carte en plus, ni toucher (décision du 21 déc.).
+  let mini10Connecte = null, mini10ConnecteMinut = null, mini10ConnecteDit = false;
+  function direConnecteMini10(email) {
+    mini10Connecte = { email: String(email || '') }; mini10Replie = false;
+    clearTimeout(mini10ConnecteMinut);
+    mini10ConnecteMinut = setTimeout(() => { mini10Connecte = null; if (hote.hasAttribute('data-mini10')) poserMini10(true); }, 6000);
+  }
   try { chrome.storage.local.get('vrmMini10Replie', (g) => { void chrome.runtime.lastError; mini10Replie = !!(g && g.vrmMini10Replie === true); poserMini10(hote.hasAttribute('data-mini10')); }); } catch (_) {}
   const SORTES_MINI10 = { vinted: ['annonces', 'ventes', 'bordereaux'], leboncoin: ['annonces', 'ventes'], vestiaire: ['annonces', 'ventes', 'bordereaux', 'aimes'] };
   function miniVoulu(e) {
@@ -8743,6 +8751,14 @@ function vrmVerifVisible(sel) {
     const connus = sortes.some((k) => n && Number.isSafeInteger(n[k]));   // rien de lu : la seule ligne « Mis à jour : — » (texte minimal)
     mini10El.setAttribute('data-mini10-lecture', r && r.ok && r.site === e.plateforme && typeof r.lecture === 'string' ? r.lecture : r && r.ok && r.sansCompte ? 'impossible' : '');
     mini10El.setAttribute('data-mini10-ko', r && r.ok && r.ko && r.ko.e ? String(r.ko.e) : '');
+    if (mini10Connecte) {
+      mini10El.setAttribute('data-mini10-connecte', '');
+      poserHtml(mini10El, `<b>${esc(TU('mi_connecte'))}</b>${mini10Connecte.email ? `<span>${esc(mini10Connecte.email)}</span>` : ''}`);
+      mini10El.hidden = false;
+      btn.setAttribute('aria-label', TU('mi_replier')); btn.setAttribute('aria-expanded', 'true');
+      return;
+    }
+    mini10El.removeAttribute('data-mini10-connecte');
     poserHtml(mini10El, `<b>${esc(r === undefined ? '' : heureMini10(at, r && r.ok && r.site === e.plateforme ? r.ko : null, r && r.ok && r.site === e.plateforme ? r.lecture : null))}</b>${connus ? `<span>${esc(sortes.map(nb).join(' · '))}</span>` : ''}`);
     mini10El.hidden = mini10Replie;
     btn.setAttribute('aria-label', mini10Replie ? TU('mi_deplier') : TU('mi_replier'));
@@ -9234,6 +9250,9 @@ function vrmVerifVisible(sel) {
       if (rev.etat === 'ok' && etat && etat.vrm && etat.vrm.connecte) { justeConnecte = true; formulaireDemande = false; }
       else if (rev.etat === 'erreur') { formulaireDemande = true; erreurAuRetour = rev.message || 'La connexion n’a pas abouti.'; }
     }
+    // (21 déc., `miniconnecte`) Le tout petit panneau dit la connexion une fois ; une déconnexion réarme.
+    if (etat && etat.vrm && etat.vrm.connecte === false) mini10ConnecteDit = false;
+    if (justeConnecte && !mini10ConnecteDit && etat && etat.vrm && etat.vrm.connecte === true && miniVoulu(etat)) { mini10ConnecteDit = true; direConnecteMini10(etat.vrm.email); }
     rendre();
   }
 

@@ -201,7 +201,7 @@ const lireVisible = (pg) => pg.evaluate(() => {
   const r = window.__racine, h = document.getElementById('vrm-badge');
   const vis = (el) => !!(el && !el.closest('[hidden]') && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' && el.getBoundingClientRect().height > 0);
   const m = r && r.querySelector('[data-mini10]'), q = r && r.querySelector('.question'), fm = r && r.querySelector('form[data-connexion-carte]');
-  return { mini: !!(h && h.hasAttribute('data-mini10')) && vis(m), miniTexte: m ? m.innerText : '', question: vis(q), questionTexte: vis(q) ? q.innerText : '',
+  return { mini: !!(h && h.hasAttribute('data-mini10')) && vis(m), miniTexte: m ? m.innerText : '', miniConnecte: !!(m && m.hasAttribute('data-mini10-connecte')), question: vis(q), questionTexte: vis(q) ? q.innerText : '',
     accord: vis(r && r.querySelector('[data-jetons-question]')), formVisible: vis(fm), carteVisible: vis(r && r.querySelector('.carte')),
     pasConnecte: /Pas connecté|Connecte VRM/.test((vis(r && r.querySelector('.carte')) ? r.querySelector('.carte').innerText : '') + (vis(q) ? q.innerText : '')) };
 });
@@ -423,6 +423,12 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
     //    qu'il VOIT ; la carte (cachée) n'est plus lue.
     const vz = await lireVisible(pg);
     dit(!vz.formVisible && vz.mini && vz.accord && !vz.pasConnecte, 'connecté : plus aucun formulaire visible ; le tout petit panneau et « Partager ta session Vinted avec VRM ? »', JSON.stringify(vz));
+    // (21 déc., `miniconnecte`) Le tout petit panneau le dit UNE fois : « Connecté à VRM ✓ » + l'adresse, puis reprend (6 s).
+    dit(vz.miniConnecte && /Connecté à VRM ✓/.test(vz.miniTexte) && /google@exemple\.fr/.test(vz.miniTexte), 'le tout petit panneau dit « Connecté à VRM ✓ » et l’adresse du compte', JSON.stringify({ t: vz.miniTexte }));
+    await pg.screenshot({ path: path.join(SORTIE, 'carte-orion-mini-connecte.png') });
+    await pg.waitForTimeout(6500);
+    const vz2 = await lireVisible(pg);
+    dit(vz2.mini && !vz2.miniConnecte && !/Connecté à VRM/.test(vz2.miniTexte), 'puis il reprend comme avant (dit une fois, sans toucher)', JSON.stringify({ t: vz2.miniTexte }));
     dit(aucuneOuverture(f, o, l) && f.ouvertures.maj.length === 0 && pg.url() === URL_VINTED, 'chrome.tabs.create / window.open JAMAIS appelés, aucune fenêtre, on est resté sur la page Vinted', JSON.stringify({ tabs: f.ouvertures.tabs, maj: f.ouvertures.maj, url: pg.url() }));
     await o.ctx.close();
   });
@@ -502,6 +508,7 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
     // (21 déc.) Sans toucher le logo : connecté, un toucher replie le tout petit panneau (5.655).
     await o2.pg.waitForTimeout(800);
     const l2 = await lireVisible(o2.pg);
+    dit(!l2.miniConnecte && !/Connecté à VRM/.test(l2.miniTexte), 'onglet rouvert : « Connecté à VRM ✓ » n’est pas redit', JSON.stringify({ t: l2.miniTexte }));
     dit(!l2.formVisible && l2.mini && !l2.pasConnecte && l2.accord, 'onglet rouvert : toujours connecté (tout petit panneau), aucun formulaire ; la question d’accord revient tant qu’il n’a pas répondu', JSON.stringify(l2));
     const ca2 = await contrastesAccord(o2.pg);
     dit(!!ca2 && ca2.every((x) => !x.absent && x.ratio >= x.min), 'dark : la feuille d’accord se lit (titre, question, phrase, « Autoriser », « Refuser » ≥ 4,5:1 ; × ≥ 3:1)', JSON.stringify(ca2));
@@ -534,6 +541,7 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
     const l = await lire(pg);
     const vg = await lireVisible(pg);
     dit(!vg.formVisible && vg.mini && vg.accord && !vg.pasConnecte, 'de retour de Google : connecté — le tout petit panneau et la question d’accord, aucun formulaire', JSON.stringify(vg));
+    dit(vg.miniConnecte && /Connecté à VRM ✓/.test(vg.miniTexte) && (vg.miniTexte.match(/google@exemple\.fr/g) || []).length === 1, 'de retour de Google : « Connecté à VRM ✓ » et l’adresse, dite une fois', JSON.stringify({ t: vg.miniTexte }));
     dit(aucuneOuverture(f, o, l) && f.ouvertures.maj.length === 0 && f.ouvertures.fermes.length === 0, 'chrome.tabs.create / tabs.update / tabs.remove / window.open JAMAIS appelés : c’est le même onglet', JSON.stringify({ o: f.ouvertures, e: o.erreurs }));
     dit(!!verif && nullePart(f, o, verif) && !f.store.vrmOAuthDepart, 'le vérificateur PKCE n’est dans aucune adresse et ne sert qu’une fois', JSON.stringify({ verif: !!verif, reste: !!f.store.vrmOAuthDepart }));
     dit(!o.erreurs.length, 'aucune erreur dans les pages', o.erreurs[0]);

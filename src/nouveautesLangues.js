@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Modalità squadra: presto', 'Invitare un aiutante arriverà più tardi.'],
     de: ['Team-Modus: bald', 'Einen Helfer einladen kommt später.'],
   },
+  'orion-connecte': {
+    en: ['iPhone: “Connected to VRM ✓”', 'Said once, with your e-mail address.'],
+    es: ['iPhone: «Conectado a VRM ✓»', 'Dicho una vez, con tu correo.'],
+    it: ['iPhone: «Connesso a VRM ✓»', 'Detto una volta, con la tua e-mail.'],
+    de: ['iPhone: „Mit VRM verbunden ✓“', 'Einmal gesagt, mit deiner E-Mail-Adresse.'],
+  },
   'robot-pourquoi': {
     en: ['The robot says why it acts', 'Offer, price cut, hidden: what it did, and why.'],
     es: ['El robot dice por qué actúa', 'Oferta, bajada, oculto: lo que hizo y por qué.'],
