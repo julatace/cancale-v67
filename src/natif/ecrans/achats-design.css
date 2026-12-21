@@ -100,8 +100,8 @@
   /* (21 déc., coordinateur : la règle vaut à toutes les largeurs) À l'ordinateur, les statuts (Compteurs « ligne ») : plus de creux
      commun ni de case blanche — des tuiles séparées au rayon 10, surface unie ; la choisie un cran plus claire + UNE diode de 6 px,
      texte à l'encre ordinaire. Banc achats-design R1/R2 à 1512. */
-  html:root:root:root:root:root:root body .av3-ordi .n-v3-compteurs.av3-compteurs { background: transparent !important; padding: 0 !important; gap: 6px !important; border-radius: 0 !important; }
-  html:root:root:root:root:root:root body .av3-ordi .av3-compteurs .n-v3-compteur { border-radius: 10px !important; background: var(--n-v3-puits) !important; box-shadow: none !important; color: var(--n-v3-gris-2) !important; }
+  html:root:root:root:root:root:root body .av3-ordi .n-v3-compteurs.av3-compteurs { background: transparent !important; padding: 0 !important; gap: 4px !important; border-radius: 0 !important; }
+  html:root:root:root:root:root:root body .av3-ordi .av3-compteurs .n-v3-compteur { border-radius: 10px !important; padding: 0 12px !important; gap: 6px !important; background: var(--n-v3-puits) !important; box-shadow: none !important; color: var(--n-v3-gris-2) !important; }
   html:root:root:root:root:root:root body .av3-ordi .av3-compteurs .n-v3-compteur[aria-checked="true"] { background: color-mix(in oklab, var(--n-v3-puits), var(--n-v3-encre) 10%) !important; color: var(--n-v3-encre) !important; }
   html:root:root:root:root:root:root body .av3-ordi .av3-compteurs .n-v3-compteur[aria-checked="true"] .n-v3-compteur-n { color: var(--n-v3-encre) !important; }
   html:root:root:root:root:root:root body .av3-ordi .av3-compteurs .n-v3-compteur[aria-checked="true"]::before {
