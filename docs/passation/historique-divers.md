@@ -4182,6 +4182,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, orion-connecte 5.739, taille < 60 Ko)
 - **20 déc. · Republiée reconnue (ext. 5.735 `marquesrelevees`)** : filigrane lu sans naviguer, N° repris, « Supprimer » l'ancienne si connectée · `2026-12-20-repub-reconnu.md`
+
+## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, #2343 5.740, taille < 60 Ko)
+- **20 déc. · Le robot NOMME chaque changement (ext. 5.738 `robotdiff`)** (« 1 nouvelle vente : Nike Air Max 90, 45 € », pause, point relais, offre ; titre inconnu ⇒ pas nommé, ni « : » ni « — » ; « Tout est à jour » une fois par visite) ; une ligne de capture identique n’est plus réécrite (1 h) ; île et « Maintenant » : mêmes phrases · `2026-12-20-robot-differences.md` · geste : installer la 5.738.0.
 - **20 déc. · Orion : connexion par le code e-mail (ext. 5.729 `orioncode`)** : la carte s'ouvre sur le code (pas d'autre onglet), aucun mot de passe ; verrou par adresse comme codes-anti-robot (5 faux ⇒ 30 s… 15 min, rien n'est envoyé pendant) · `2026-12-20-orion-connexion.md` · geste : installer `VRM-Orion-dossier.zip` 5.729.
 - **16 déc. · Compte restreint ou suspendu redit (sante-accueil, 5.731.0)** : « restreint jusqu'au … » en tête de l'Accueil du panneau et dans « Maintenant », avec quoi faire · `2026-12-16-sante-accueil.md` · geste : installer 5.726.0.
 - **16 déc. · Achats : point de chaque achat ; « Pickup » seul = « Pickup (Chronopost ou DPD) »** sans preuve (forme, e-mail, page) ; Points relais en donut + tendance · `historique-colis-retraits.md` · geste : aucun.

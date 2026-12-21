@@ -22,6 +22,7 @@
 //   · ce qui a changé, nommé (src/robotChangements.js, 20 déc. : rcComparer, rcPhrases, rcTexte — « 1 nouvelle vente : Nike Air Max 90, 45 € ») ;
 //   · « N° 12 reconnu » et l'ancienne encore en ligne (src/reconnu/ancienne.js, 16 déc. : dossierReconnu, aDire — 5.667) ;
 //   · les vrais choix de Vinted dans la fiche (src/publier/catalogueVinted.js, 20 déc. : schéma par catégorie, marques, ids du dépôt) ;
+//   · la retouche PAR PHOTO de Republier (src/republier/retouchePhoto.js, 20 déc., 5.740 : rendreRetouche, appliquerPlanPhotos) ;
 //   · la fiche préparée et le robot qui demande (src/publier/pretRobot.js, 15 déc., 5.656 : prFicheEffective, prPretsPour, prConfirmer, prSerie…) ;
 // et les pose dans background.js entre `// <gardes-app>` et `// </gardes-app>` (`const GARDES_APP`).
 // `--verifie` : rouge si la copie n'est plus celle de l'app.
@@ -34,6 +35,7 @@ export { problemesAnnonce } from './src/verifAnnonce.js';
 export { photosExigeesVc } from './src/photosVestiaire.js';
 export { confirmationSupprimerLbc } from './src/actionsExtensionGardes.js';
 export { programmesDe, decision, conditionsDepart, prendreDepart, marquerPasPartie, marquerFinie, pairesAuDepart, indexAttentes, LIGNE_PROGRAMME, GESTES_PAR_REPUB, ACTIONS_QUOTA } from './src/repubProgramme.js';
+export { rendreRetouche, appliquerPlanPhotos, bornerRetouche } from './src/republier/retouchePhoto.js';   // (20 déc., 5.740 repubretouches) SA retouche par photo : la règle de rendu de l'aperçu
 export { apercuRepub, photoNeutre, reechantillonnerNet } from './src/republierReglages.js';   // (16 déc.) + la rotation et le zoom nets (Lanczos)   // (1er déc.) la « lettre au hasard » est RETIRÉE
 export { validerReglagesFavoris } from './src/reglagesFavoris.js';
 export { validerAutoFavoris } from './src/favorisAuto.js';

@@ -12,6 +12,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Modalità squadra: presto', 'Invitare un aiutante arriverà più tardi.'],
     de: ['Team-Modus: bald', 'Einen Helfer einladen kommt später.'],
   },
+  'repub-reglages-app': {
+    en: ['Relist: title, price and delay', 'The extension’s settings, here, before you start.'],
+    es: ['Republicar: título, precio y espera', 'Los ajustes de la extensión, aquí, antes de lanzar.'],
+    it: ['Ripubblica: titolo, prezzo e attesa', 'Le impostazioni dell’estensione, qui, prima di partire.'],
+    de: ['Neu einstellen: Titel, Preis, Wartezeit', 'Die Einstellungen der Erweiterung, hier, vor dem Start.'],
+  },
+  'repub-retoucher-photos': {
+    en: ['Edit each photo before relisting', 'Rotate, crop, zoom, reorder: nothing changes without you.'],
+    es: ['Retoca cada foto antes de republicar', 'Girar, recortar, ampliar, reordenar: nada cambia sin ti.'],
+    it: ['Ritocca ogni foto prima di ripubblicare', 'Ruotare, ritagliare, zoomare, riordinare: nulla cambia senza di te.'],
+    de: ['Jedes Foto vor dem Neueinstellen bearbeiten', 'Drehen, zuschneiden, zoomen, ordnen: nichts ändert sich ohne dich.'],
+  },
   'orion-connecte': {
     en: ['iPhone: “Connected to VRM ✓”', 'Said once, with your e-mail address.'],
     es: ['iPhone: «Conectado a VRM ✓»', 'Dicho una vez, con tu correo.'],
