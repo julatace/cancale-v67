@@ -36,8 +36,12 @@
   display: inline-flex; align-items: center; justify-content: center;
   font-size: 11px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums;
   background: var(--n-plein, #000); color: var(--n-sur-plein, #fff); pointer-events: none;
-  transition: opacity 160ms ease;
+  transition: opacity 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
+/* Le compteur (./mouvement.js `poserNombre`) : le chiffre qui part sort par le haut, le nouveau arrive d'en dessous. */
+.vrm-arr-n { overflow: hidden; }
+.vrm-arr-n-v { display: inline-block; }
+.vrm-arr-n-v.vrm-arr-n-sort { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 .n-onglet-icone > .vrm-arr-n { top: -5px; inset-inline-start: -9px; inset-inline-end: auto; transform: none; }
 .vrm-arr-n[data-arr-attente] { opacity: 0; }
 
@@ -46,14 +50,14 @@
   /* Un voile de l'accent DANS les bords de la rangée (ni débord sur les séparateurs ni sur la colonne de la carte),
      opaque, aucune couleur nouvelle (l'accent mêlé à la surface de la carte). */
   background-color: color-mix(in srgb, var(--n-accent, #000) 10%, var(--n-surface, var(--n-carte, #fff))) !important;
-  border-radius: 8px; transition: background-color 600ms ease;
+  border-radius: 8px; transition: background-color 600ms cubic-bezier(0.23, 1, 0.32, 1);
   /* 8 px d'air autour du contenu : posés par ./Arrivees.jsx (`marquer`), d'après la marge et le remplissage de la rangée. */
 }
 /* L'étiquette : discrète — une diode et « Nouveau » à l'accent, sans capsule ni aplat blanc. */
 :root body [data-vrm-nouveau] > .vrm-nouveau-tag {
   position: absolute; bottom: 8px; inset-inline-end: 10px; z-index: 3; pointer-events: none;
   display: inline-flex; align-items: center; gap: 5px; padding: 0; border-radius: 6px; background: none;
-  font-size: 11px; line-height: 14px; font-weight: 600; color: var(--n-accent, #000); transition: opacity 600ms ease;
+  font-size: 11px; line-height: 14px; font-weight: 600; color: var(--n-accent, #000); transition: opacity 600ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 :root body [data-vrm-nouveau] > .vrm-nouveau-tag::before {
   content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none;

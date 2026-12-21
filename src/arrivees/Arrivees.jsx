@@ -20,6 +20,7 @@ import { cleEntree } from '../capteNotif/arrivee.js';
 import { ICONE_SORTE } from '../capteNotif/CarteCapte.jsx';
 import { capteCoupe } from '../capteNotif/regle.js';
 import { EVT_ARRIVEES, prendreDernierLot, ongletDe, abonnerArrivees, comptesOnglets, enAttenteDe, marquerOngletVu, selecteursDe } from './arrivees.js';
+import { courbe, bouger, bosse, poserNombre, entreeNouveau } from './mouvement.js';
 import './arrivees.css';
 
 export const CARTES_MAX = 6;
@@ -28,7 +29,7 @@ const DETAILS_MAX_MS = 1500;     // ce qui n'est pas su à temps garde son icôn
 const VU_MS = 3000;              // une rangée « Nouveau » À L'ÉCRAN 3 s (cumulées) : vue — pas l'onglet seulement ouvert
 const CHERCHE_MS = 12000;        // les écrans arrivent à la demande : on cherche leurs rangées 12 s
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
-const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
+const DECALE_MS = 40;            // les cartes et les rangées arrivent l'une après l'autre (30–50 ms)
 const reduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const visible = (e) => { if (!e || !e.isConnected) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
@@ -76,24 +77,31 @@ function poserComptes(comptes, attente) {
       hote.appendChild(sp);
     }
     const txt = n > 99 ? '99+' : String(n);
-    if (sp.textContent !== txt) sp.textContent = txt;
+    // En vol, le nombre attend l'atterrissage (caché) : il défilera à ce moment-là, pas avant.
+    if (!attente.has(tab)) poserNombre(sp, txt, n);
     sp.setAttribute('data-arrivees-n', String(n));
     if (attente.has(tab)) sp.setAttribute('data-arr-attente', ''); else sp.removeAttribute('data-arr-attente');
     el.setAttribute('aria-description', tr('arr.onglet', { n }));
   }
 }
+// L'atterrissage sur un onglet : la petite bosse de son icône, et son nombre qui défile jusqu'à sa valeur.
 const pouls = (tab) => {
-  for (const sp of entreesDe(tab).flatMap((e) => [...e.querySelectorAll('.vrm-arr-n')])) {
-    sp.removeAttribute('data-arr-attente');
-    try { if (!reduit()) sp.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 320, easing: EASE_OUT }); } catch (_) { /* rien */ }
+  const comptes = comptesOnglets();
+  for (const e of entreesDe(tab)) {
+    if (visible(e)) bosse(e.querySelector('.n-onglet-icone') || e.querySelector('svg') || null);
+    for (const sp of e.querySelectorAll('.vrm-arr-n')) {
+      sp.removeAttribute('data-arr-attente');
+      const n = comptes[tab] || Number(sp.getAttribute('data-arrivees-n')) || 0;
+      if (n) poserNombre(sp, n > 99 ? '99+' : String(n), n);
+    }
   }
 };
 
 // ── le surlignage dans l'écran ───────────────────────────────────────────────
 const ATTR = 'data-vrm-nouveau';
 const AIR = 8;   // px d'air entre le voile et le contenu de la rangée
-function marquer(el, lib) {
-  if (el.hasAttribute(ATTR)) return;
+function marquer(el, lib, rang = -1) {
+  if (el.hasAttribute(ATTR)) return false;
   el.setAttribute(ATTR, '');
   const cs = getComputedStyle(el);
   if (cs.position === 'static') { el.style.position = 'relative'; el.__vrmArrPos = true; }
@@ -105,6 +113,8 @@ function marquer(el, lib) {
   el.style.paddingLeft = (px(cs.paddingLeft) + AIR) + 'px'; el.style.paddingRight = (px(cs.paddingRight) + AIR) + 'px';
   const tag = document.createElement('span'); tag.className = 'vrm-nouveau-tag'; tag.setAttribute('data-vrm-nouveau-tag', ''); tag.textContent = lib;
   el.appendChild(tag);
+  if (rang >= 0) entreeNouveau(el, tag, rang);   // seulement au premier passage (jamais rejoué sur une rangée redessinée)
+  return true;
 }
 function demarquer(el) {
   el.removeAttribute(ATTR); el.removeAttribute('data-vrm-nouveau-fin');
@@ -127,9 +137,13 @@ function useSurlignage(tab) {
     let aLEcran = 0, avant = Date.now(), marque = false;
     // À l'écran : sous la barre du haut, au-dessus de la barre d'onglets du bas (≈ 90 px).
     const visible = (e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.bottom > 60 && r.top < (window.innerHeight || 0) - 90; };
+    let rang = 0;
     const passe = () => {
       if (mort || fini || !sel) return;
-      try { for (const el of document.querySelectorAll(sel)) if (!el.closest('[inert],[hidden]')) { marquer(el, lib); marque = true; } } catch (_) { /* rien */ }
+      // Les rangées trouvées dans les 2 premières secondes arrivent en décalé ; celles qui naissent plus tard (défilement,
+      // liste redessinée) se posent sans mouvement — rien ne rebondit sous le doigt.
+      const anime = Date.now() - debut < 2000;
+      try { for (const el of document.querySelectorAll(sel)) if (!el.closest('[inert],[hidden]')) { if (marquer(el, lib, anime ? rang : -1)) rang++; marque = true; } } catch (_) { /* rien */ }
     };
     const vu = () => {
       if (fini) return; fini = true;
@@ -238,11 +252,13 @@ export default function Arrivees({ tab = '', lireCopie = null, Icon = null, feui
     const tenir = vol.direct ? 700 : 1300;
     const anims = [];
     const anim = (el, k, o) => { try { const a = el.animate(k, { fill: 'both', ...o }); anims.push(a); return a; } catch (_) { return null; } };
+    const E = courbe('entree'), V = courbe('vol');
     anim(racine, [{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: EASE_OUT });
-    if (bulle) anim(bulle, [{ transform: 'translateY(-8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: EASE_OUT });
-    cartes.forEach((el, i) => anim(el, [{ transform: 'translateY(14px) scale(.94)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 280, delay: 120 + i * 55, easing: EASE_OUT }));
-    if (plus) anim(plus, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 120 + cartes.length * 55, easing: EASE_OUT });
-    const departVol = 120 + cartes.length * 55 + 280 + tenir;
+    if (fond) anim(fond, [{ transform: 'scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: E.duration, easing: E.easing });
+    if (bulle) anim(bulle, [{ transform: 'translateY(-8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: E.duration, delay: 40, easing: E.easing });
+    cartes.forEach((el, i) => anim(el, [{ transform: 'translateY(16px) scale(.92)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: E.duration, delay: 120 + i * DECALE_MS, easing: E.easing }));
+    if (plus) anim(plus, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 120 + cartes.length * DECALE_MS, easing: EASE_OUT });
+    const departVol = 120 + cartes.length * DECALE_MS + E.duration + tenir;
     const minuteries = [];
     minuteries.push(setTimeout(() => {
       if (mort) return;
@@ -255,9 +271,11 @@ export default function Arrivees({ tab = '', lireCopie = null, Icon = null, feui
           const ic = cible.querySelector('.n-onglet-icone') || cible;
           const q = ic.getBoundingClientRect();
           const dx = q.left + q.width / 2 - (r.left + r.width / 2), dy = q.top + q.height / 2 - (r.top + r.height / 2);
-          k = [{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * 0.55}px, ${dy * 0.55}px) scale(.55)`, opacity: 1, offset: 0.6 }, { transform: `translate(${dx}px, ${dy}px) scale(.16)`, opacity: 0 }];
+          // Le transform sur un ressort (il arrive sans rebond sur l'icône) ; l'opacité à part, qui ne s'efface qu'à la fin.
+          k = [{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(.16)` }];
+          anim(el, [{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: V.duration, delay: i * DECALE_MS, easing: EASE_OUT });
         } else k = [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-16px) scale(.9)', opacity: 0 }];
-        const a = anim(el, k, { duration: cible ? 560 : 260, delay: i * 70, easing: cible ? EASE_IN_OUT : EASE_OUT });
+        const a = anim(el, k, { duration: cible ? V.duration : 260, delay: i * DECALE_MS, easing: cible ? V.easing : EASE_OUT });
         const atterrit = () => { if (!mort && tab) { attente.current.delete(tab); pouls(tab); } };
         if (a) a.finished.then(atterrit, atterrit); else atterrit();
       });
@@ -265,7 +283,7 @@ export default function Arrivees({ tab = '', lireCopie = null, Icon = null, feui
       if (fond) anim(fond, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 320, easing: EASE_OUT });
       // La phrase part AVEC son fond : sans lui, elle flotterait sur l'écran d'en dessous (vu au film du banc).
       if (bulle) anim(bulle, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-6px)' }], { duration: 220, easing: EASE_OUT });
-      minuteries.push(setTimeout(() => { if (mort) return; attente.current.clear(); poserComptes(comptesOnglets(), attente.current); setVol(null); }, 560 + cartes.length * 70 + 320));
+      minuteries.push(setTimeout(() => { if (mort) return; attente.current.clear(); poserComptes(comptesOnglets(), attente.current); setVol(null); }, V.duration + cartes.length * DECALE_MS + 320));
     }, departVol));
     return () => { mort = true; for (const t of minuteries) clearTimeout(t); for (const a of anims) { try { a.cancel(); } catch (_) { /* rien */ } } };
   }, [vol]);
