@@ -275,9 +275,11 @@ const lire = (pg) => pg.evaluate(([n, tx]) => {
           J.dit(vue, 'U2 n° différent d’un caractère : la carte du code ne porte pas l’article (ni titre, ni commande)', u2.length === 1 && !/Gilet banc/.test(u2[0].texte) && u2[0].tx !== '9811042', JSON.stringify(u2));
           const u3 = avec(/171\s?819/);
           J.dit(vue, 'U3 e-mail de retrait sans n° de suivi : une carte, sans titre d’article', u3.length === 1 && !/Short banc/.test(u3[0].texte) && u3[0].tx !== '9811043', JSON.stringify(u3));
+          const u3t = m.tuiles.filter((t) => String(t.cle) === '9811043');
+          J.dit(vue, 'U3b …et l’achat de SA conversation ne fait pas un second colis à côté (aucune tuile « au point d’après Vinted »)', u3t.length === 0, JSON.stringify(u3t));
           const u4 = [...m.rangees.filter((x) => x.tx === '9811044' || /Cardigan banc/.test(x.texte) || /919\s?293/.test(x.texte)), ...tuilesDe('9811044')];
           J.dit(vue, 'U4 achat sans n° + « Commande mise à jour » sans n° à côté d’un e-mail au code : UNE carte (le code), aucune « juste le titre »', u4.length === 1 && /919\s?293/.test(u4[0].texte), JSON.stringify(u4));
-          if (SHOTS) { const el = await pg.$('[data-av]'); if (el) await pg.screenshot({ path: path.join(SHOTS, `un-numero-une-carte-${vue}.png`), fullPage: true }).catch(() => {}); } }
+          if (SHOTS) { const el = await pg.$('[data-av-rangee-code="481516"]'); if (el) { await el.evaluate((e) => e.scrollIntoView({ block: 'start' })); await pg.waitForTimeout(400); await pg.evaluate(() => window.scrollBy(0, -120)); await pg.waitForTimeout(300); } await pg.screenshot({ path: path.join(SHOTS, `un-numero-une-carte-${vue}.png`) }).catch(() => {}); } }
         // T COCHÉ « RETIRÉ », RETOURNÉ PAR LE TRANSPORTEUR : plus « retiré » — l'achat est « Renvoyé à l'expéditeur · {date} ».
         { const g = m.rangees.filter((x) => x.tx === '9811031' || /Mules banc/.test(x.texte));
           J.dit(vue, 'T1 retourné : aucune carte « à retirer » ni « retiré »', g.length === 0, JSON.stringify(g));

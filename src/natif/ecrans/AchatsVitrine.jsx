@@ -50,7 +50,8 @@ function colisVitrine(p, aides) {
     let prix = ''; try { prix = aides && aides.prixDe ? aides.prixDe(x) || '' : ''; } catch (_) { prix = ''; }
     // Titre, photo, code : ceux de `rangeeRetrait` SEULEMENT (la photo n'existe que pour un achat relié par identité ; deux codes en
     // désaccord ⇒ aucun code) — jamais un champ brut du colis.
-    return { cle: String(x.cle || x.id || ''), x, p, compte, tx, titre: rg.titre || '', contenuLu: rg.titreDe === 'achat', photo: rg.photo || '', code: rg.code || '', qr, prix, limite };
+    const txLie = x.txLie ? String(x.txLie) : '';   // (21 déc.) relié sans le même n° : jamais nommé, seulement pas montré deux fois
+    return { cle: String(x.cle || x.id || ''), x, p, compte, tx, txLie, titre: rg.titre || '', contenuLu: rg.titreDe === 'achat', photo: rg.photo || '', code: rg.code || '', qr, prix, limite };
   };
   return [...d.comptes.map((x) => vers(x, true)), ...d.verif.map((x) => vers(x, false))];
 }
