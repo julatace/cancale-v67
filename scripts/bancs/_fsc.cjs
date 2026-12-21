@@ -46,9 +46,31 @@ const attendreChoix = (pg, ecran, v) => pg.waitForFunction(([e, v]) => {
   const r = [...document.querySelectorAll(`[data-fsc="${e}"]`)].find((x) => x.getClientRects().length && !x.closest('[hidden],[inert]'));
   return !!r && r.getAttribute('data-fp-choix') === v;
 }, [ecran, v], { timeout: 10000 }).then(() => true).catch(() => false);
+// (19 déc., onglets-sites — audit de design §1.6) Au téléphone, la rangée des sites peut être UNE puce en tête des statuts
+// (`[data-fsc-fusion]`, « Tous ⌄ ») : ses choix sont dans la feuille `[data-fsc-feuille="sites"]` (mêmes repères). Les gestes
+// ci-dessous l'ouvrent d'abord ; le jugement ne change pas (la racine `[data-fsc]` porte toujours `data-fp-choix`).
+const estFusion = (pg, ecran) => pg.evaluate((e) => { const r = [...document.querySelectorAll(`[data-fsc="${e}"]`)].find((x) => x.getClientRects().length); return !!r && r.hasAttribute('data-fsc-fusion'); }, ecran);
+async function ouvrirFusion(pg, tel, ecran) {
+  if (!(await toucher(pg, tel, `[data-fsc="${ecran}"][data-fsc-fusion]`))) return false;
+  await vu(pg, '[data-fsc-feuille="sites"]').waitFor({ timeout: 4000 }).catch(() => {});
+  return true;
+}
+async function choisirSiteFusion(pg, tel, ecran, site) {
+  if (!(await ouvrirFusion(pg, tel, ecran))) return false;
+  const F = '[data-fsc-feuille="sites"]';
+  const tout = vu(pg, `${F} [data-fsc-choix="toutes"]`);
+  if ((await tout.getAttribute('aria-pressed').catch(() => null)) !== 'true') { await toucher(pg, tel, `${F} [data-fsc-choix="toutes"]`); await attendreChoix(pg, ecran, 'toutes'); }
+  let ok = true;
+  // Dans la feuille, une rangée (`Rangee`) porte ses repères sur son CADRE ; le bouton est dedans.
+  const S = `${F} [data-fsc-site="${site}"] button, ${F} button[data-fsc-site="${site}"]`;
+  if (site && site !== 'toutes') { await vu(pg, S).waitFor({ timeout: 10000 }).catch(() => {}); ok = await toucher(pg, tel, S); if (ok) await attendreChoix(pg, ecran, site); }
+  await fermer(pg);
+  return ok;
+}
 async function choisirSite(pg, tel, ecran, site) {
   const R = `[data-fsc="${ecran}"]`;
   if (!(await vu(pg, R).count())) return false;
+  if (await estFusion(pg, ecran)) return choisirSiteFusion(pg, tel, ecran, site);
   const tout = vu(pg, `${R} [data-fsc-choix="toutes"]`);
   if ((await tout.getAttribute('aria-pressed').catch(() => null)) !== 'true') { await toucher(pg, tel, `${R} [data-fsc-choix="toutes"]`); await attendreChoix(pg, ecran, 'toutes'); }
   let ok = true;
@@ -61,7 +83,10 @@ async function choisirSite(pg, tel, ecran, site) {
   await pg.waitForTimeout(500);
   return ok;
 }
-async function cocherSite(pg, tel, ecran, site) { return toucher(pg, tel, `[data-fsc="${ecran}"] button[data-fsc-site="${site}"]`); }
+async function cocherSite(pg, tel, ecran, site) {
+  if (await estFusion(pg, ecran)) { if (!(await ouvrirFusion(pg, tel, ecran))) return false; const ok = await toucher(pg, tel, `[data-fsc-feuille="sites"] button[data-fsc-site="${site}"]`); await fermer(pg); return ok; }
+  return toucher(pg, tel, `[data-fsc="${ecran}"] button[data-fsc-site="${site}"]`);
+}
 // Les puces de la rangée : [{ cle, n, pasLu, presse, logo, h }] (la première : « toutes »).
 const puces = (pg, ecran) => pg.evaluate((ecran) => {
   const r = [...document.querySelectorAll(`[data-fsc="${ecran}"]`)].find((x) => x.getClientRects().length && !x.closest('[hidden],[inert]'));
@@ -70,5 +95,15 @@ const puces = (pg, ecran) => pg.evaluate((ecran) => {
     return { cle, n: n == null ? null : Number(n), pasLu: e.getAttribute('data-fsc-paslu') === '1', presse: e.getAttribute('aria-pressed') === 'true', bouton: e.tagName === 'BUTTON',
       logo: cle === 'toutes' || !!e.querySelector('.n-logo-site[data-site="' + cle + '"]'), h: Math.round(e.getBoundingClientRect().height), haut: Math.round(r.getBoundingClientRect().top) }; });
 }, ecran);
-const choisirCompte = (pg, tel, ecran, cle) => choisir(pg, tel, ecran, 'comptes', 'data-fsc-compte', 'tous', cle);
+async function choisirCompte(pg, tel, ecran, cle) {
+  if (await estFusion(pg, ecran)) {
+    if (!(await ouvrirFusion(pg, tel, ecran))) return false;
+    if (!(await toucher(pg, tel, '[data-fsc-feuille="sites"] [data-fsc-ouvrir="comptes"]'))) { await fermer(pg); return false; }
+    await vu(pg, '[data-fsc-feuille="comptes"]').waitFor({ timeout: 4000 }).catch(() => {});
+    await toucher(pg, tel, '[data-fsc-feuille="comptes"] [data-fsc-choix="tous"]');
+    let ok = true; if (cle && cle !== 'tous') ok = await toucher(pg, tel, `[data-fsc-feuille="comptes"] [data-fsc-compte="${cle}"]`);
+    await fermer(pg); await pg.waitForTimeout(500); return ok;
+  }
+  return choisir(pg, tel, ecran, 'comptes', 'data-fsc-compte', 'tous', cle);
+}
 module.exports = { lire, choisirSite, cocherSite, puces, choisirCompte };

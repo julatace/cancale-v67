@@ -11,6 +11,7 @@ import { ordreRecent, quandLeboncoin } from '../ordreRecent.js';
 import Frise from '../design/Frise.jsx';
 import { friseVenteLue } from '../design/friseFusion.js';
 import { nomCompteVente } from '../plateformes.js';
+import { colisLbcVendeur } from '../../api/_lib/colis-sites.js';
 import { AUTH, BulleConv, C, CadreFil, ComposeConv, DEPS_FACTURE, EbayAchats, EbayActionCompte, EbayMessages, FicheConvVolet, FiltresVentes, LigneConv, LigneVente, Operations, PiedSansEnvoi, REPERE_MIN, RapidesConv, SEL_EBAY_ANNONCES, ScreenHead, THEMES, TeteFil, URL_ITEM_EBAY, aLaDemande, authRefresh, authValid, compteEcarte, compteVenteLbc, exemplesActuels, extractModel, ficheUniqueDuNumero, fmt, idCompteLbcApp, lbcAnnoncesSession, lbcAnnulee, lbcExpediee, lbcFinalisee, lireDatesLbc, lireEbayTous, load, moyennesParModele, nomCompteEbay, numEbayLu, numeroLbcIdentite, prixAchatDe, rangementDuNum, reponsesRapidesPartagees, useAnnuaireLbc, useCompteLbcOuvert, useVentesCoque, useVueSession, vendActuel } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
@@ -95,8 +96,8 @@ function CarteLbc({ o, num = '', benef = null, floute = false, compte = undefine
   const sous = [isNaN(dv) ? '' : new Date(dv).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', ...(new Date(dv).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }), o.deliveryLabel || ''].filter(Boolean).join(' · ');
   // « À envoyer » = la règle de l'onglet Colis (vente prouvée, ni annulée, ni
   // finalisée, pas encore partie) — jamais une lecture du libellé (§11).
-  const aLabel = !!(o.label && (o.label.voucherUrl || o.label.qrUrl || o.label.reference));
-  const ton = lbcAnnulee(o) ? 'annule' : ((o.isSeller === true || (o.isSeller !== false && aLabel)) && !lbcFinalisee(o) && !lbcExpediee(o) && !((load('vrm_lbc_colis_done', {}) || {})[o.txId]) ? 'action' : '');
+  // (20 déc.) LA règle du vendeur (`colisLbcVendeur`) : un n° de suivi seul n'est pas une preuve (ses achats en portent un).
+  const ton = lbcAnnulee(o) ? 'annule' : (colisLbcVendeur(o) && !lbcFinalisee(o) && !lbcExpediee(o) && !((load('vrm_lbc_colis_done', {}) || {})[o.txId]) ? 'action' : '');
   // (28 oct.) L'état de la LIGNE dit la règle qui compte la vente (§11) :
   // « Paiement effectué » (l'étape brute de Leboncoin) s'affichait — coupé à
   // 390 px — sur une vente que les totaux comptent finalisée. L'étape brute

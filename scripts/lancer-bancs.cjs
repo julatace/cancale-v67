@@ -119,6 +119,8 @@ const DUREES_CI = {
 // ses morceaux). Sans elles, sans-feuille-seule (486 s), onglets-v3, navigation-tache… comptaient 120 s, partaient en dernier et
 // allongeaient leur part. Toujours l'ORDRE de départ seulement. ventes-ligne-propre et ventes-ligne-etat : après ci-sante (36 et 49 s ici).
 Object.assign(DUREES_CI, {
+  'photos-nettes': 180,   // (19 déc., photos-nettes-ventes) Achats (2), Annonces, Ventes 390 (rangées, Terminées, fiche) + 1512
+  'apprentie-enregistre': 150, 'publier-geste-appris': 240, 'publier-lbc-progression': 90,   // (19 déc., apprentie) l'enregistreur, le geste rejoué, la progression
   'scanner-lecture': 200,   // (18 déc., scanner-colis) 6 scènes, caméra simulée
   'annulation-email': 120,   // (13 déc., annulation-email) 390 sombre × 3 variantes
   'vente-mail-annonce-direct': 200,   // (16 déc.) tel + ordi × (photo, sans photo), l'e-mail rangé app ouverte
@@ -129,7 +131,8 @@ Object.assign(DUREES_CI, {
   'liens-ecrans': 240,   // (13 déc., fix-liens-13dec) 4 combinaisons × 13 liens + Quoi de neuf (~3 min ici)
   'ligne-transport': 240,   // (13 déc., ligne-transport) Ventes + Achats, 390 clair et sombre
   'rangees-articles': 200,   // (18 déc., rangees-articles) Achats, Ventes, Annonces à 1512 (sombre, clair) + 390 sombre
-  'parcours-iphone': 420,   // (18 déc., B5) la journée au doigt, 390, un thème (~7 min ici, machine chargée)
+  'parcours-iphone': 420,
+  'barre-sites-prouves': 240,   // (19 déc., onglets-sites) 7 profils × 390 et 1512 sombre (estimé, pas encore mesuré en CI)   // (18 déc., B5) la journée au doigt, 390, un thème (~7 min ici, machine chargée)
   'sans-feuille-seule': 486, 'accessibilite': 909, 'accessibilite-clavier': 437, 'imprimer-compte-exact': 433, 'navigation-tache': 429,
   'aujourdhui-portes-27nov': 348, 'onglets-v3': 303, 'vrai-benefice': 287, 'iphone-reprise': 268, 'charge-navigateur': 431,
   'statut-fiscal': 221, 'barre-achats': 218, 'declare-urssaf': 217, 'budget-vitesse': 414, 'nouveau-vendeur': 200, 'defilement-navigation': 162,
@@ -137,6 +140,7 @@ Object.assign(DUREES_CI, {
   'statut-colis': 130, 'compta-finitions': 128, 'suivi-urssaf': 125, 'retraits-suivi': 124, 'chiffres-coherents': 123, 'achats-export': 121,
   'cloture-portes': 120, 'studio-photo': 118, 'journee-coherence': 105, 'morceau-perime': 100, 'retrait-contenu-code': 94,
   'colis-retirer-propre': 90, 'argent-mois': 84, 'feuille-intacte': 105, 'ventes-ligne-propre': 60, 'ventes-ligne-etat': 80,
+  'imprimer-ligne': 150,   // (19 déc., clic-partout) 390 et 1512, clair et sombre : le bouton de la ligne ouvre le PDF
 });
 // Les bancs ROUGES CONNUS (scripts/audits-exceptions.json, clé `bancs`) : chacun dit
 // SES lignes rouges connues (`rouges`, une expression régulière sur la ligne). Le banc

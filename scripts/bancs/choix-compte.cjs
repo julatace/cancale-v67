@@ -205,7 +205,11 @@ async function partieB(nav, viewport, tactile, sombre) {
           // (9 déc., v4 — maquettes 02/03/24) Annonces au téléphone : « Compte » est une rangée de la feuille Filtres (rond de la tête) ;
           // on ouvre d'abord la feuille. Le chemin change, rien de ce qui est jugé ensuite ne change.
           if (ecran === 'annonces') { await pg.waitForTimeout(1500); const vu = await pg.evaluate((s) => [...document.querySelectorAll(s)].some((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL);
-            if (!vu) { const r = await pg.$('[data-ad-v4-rond-filtres]'); if (r && await r.isVisible()) { await r.click().catch(() => {}); await pg.waitForTimeout(700); } } }
+            if (!vu) { const r = await pg.$('[data-ad-v4-rond-filtres]'); if (r && await r.isVisible()) { await r.click().catch(() => {}); await pg.waitForTimeout(700); } }
+            // (20 déc., train 4 — onglets-sites, audit de design §1.6) Au téléphone, les sites et les comptes sont UNE puce en tête des
+            // statuts (`data-fsc-fusion`) : « Comptes › » est une rangée de SA feuille. On l'ouvre ; ce qui est jugé ensuite ne change pas.
+            const vu2 = await pg.evaluate((s) => [...document.querySelectorAll(s)].some((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL);
+            if (!vu2) { const f = pg.locator('[data-fsc-fusion]:visible').first(); if (await f.waitFor({ state: 'visible', timeout: 20000 }).then(() => true).catch(() => false)) { await f.click().catch(() => {}); await pg.waitForTimeout(800); } } }
           // (9 déc., v4 maquette 19) Messages au téléphone : la rangée « Plateformes · Comptes » est dans la feuille du rond « ⋯ » de la barre.
           if (ecran === 'messages' && w < 600) { const plus = pg.locator('[data-v4-plus="messages"]'); if (await plus.first().waitFor({ state: 'visible', timeout: 15000 }).then(() => true).catch(() => false)) { const deja = await pg.evaluate((s) => [...document.querySelectorAll(s)].some((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL); if (!deja) { await pg.waitForFunction(() => document.querySelectorAll('[data-fils-tous] button[data-fil]').length > 0, null, { timeout: 30000 }).catch(() => {}); await plus.first().click(); await pg.waitForTimeout(500); } } }
           // (17 déc., banc durci — CI de #2133, #2142, #2080 : « achats 1512 — elementHandle.click: Timeout 8000ms exceeded ») LA

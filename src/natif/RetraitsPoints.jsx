@@ -30,7 +30,7 @@
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { CLE_RETRAITS_VUS, estNouveau, marquerVu } from '../retraitsNouveaux.js';
-import { trierPoints, resumeRetraits, limiteDuPoint, compteARebours, lienItineraire, appareilApple, colisDuPoint, mentionVerif, barrePoint, barreRetrait, echeanceColis, grouperBandes, dateRangeColis, grouperParPointTransporteur } from '../retraitsVue.js';
+import { trierPoints, resumeRetraits, limiteDuPoint, compteARebours, appareilApple, colisDuPoint, mentionVerif, barrePoint, barreRetrait, echeanceColis, grouperBandes, dateRangeColis, grouperParPointTransporteur } from '../retraitsVue.js';
 import { Feuille } from './Feuille.jsx';
 import { jourCourt } from '../retraitTrajet.js';
 import { CartePoints } from './CartePoints.jsx';
@@ -335,7 +335,7 @@ function CartePoint({ p, aides, Photo, Icon, Logo, nouveaux, apple, loc, variant
   // 8 h », puis les plages d'aujourd'hui. `ouvertureDe` absent (un banc ancien) ⇒ la phrase d'avant (`horairesDe`).
   const ouv = aides.ouvertureDe ? aides.ouvertureDe(p) : null;
   const horaires = ouv ? [ouv.phrase, ouv.jour ? tr('retraits.p.aujourdhui', { h: ouv.jour }) : ''].filter(Boolean).join(' · ') : (aides.horairesDe ? aides.horairesDe(p) : '');
-  const lien = lienItineraire(p, { apple });
+  const lien = '';   // (19 déc., Julien : « pas un lien vers l'itinéraire ») aucun itinéraire (audit-point-verifie I1)
   // (23 nov. au soir, capture iPhone de Julien : « le transporteur inconnu, le logo mal mis ça va pas ») Un point dont le NOM n'est
   // pas lu porte le nom de son TRANSPORTEUR (« Vinted Go ») — jamais « Point pas encore connu » à côté de ses horaires lus (c'était
   // une contradiction : on savait quand il ouvre). Sans transporteur non plus : « Point relais ». `data-rp-nom-de` le dit.
@@ -611,7 +611,7 @@ function TetePointBande({ p, aides, Icon, apple, ouvert, onBascule }) {
   const ouv = aides.ouvertureDe ? aides.ouvertureDe(p) : null;
   const horaires = ouv ? [ouv.phrase, ouv.jour ? tr('retraits.p.aujourdhui', { h: ouv.jour }) : ''].filter(Boolean).join(' · ') : (aides.horairesDe ? aides.horairesDe(p) : '');
   const adresse = p.adresse && p.nom && normTexte(p.adresse).startsWith(normTexte(p.nom)) ? (p.ville || '') : (p.adresse || '');
-  const lien = lienItineraire(p, { apple });
+  const lien = '';   // (19 déc., Julien : « pas un lien vers l'itinéraire ») aucun itinéraire (audit-point-verifie I1)
   const id = 'n-rp-bd-plus-' + String(p.cle || p.numero || lieu).replace(/[^a-z0-9_-]/gi, '');
   if (!adresse && !horaires && !lien) return <h4 className="n-rp-bd-point is-seul" data-bd-point={lieu}><span className="n-rp-bd-point-nom">{lieu}</span></h4>;
   return (

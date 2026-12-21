@@ -977,6 +977,40 @@ function clocheFavorisNative(activer=false,origine){
       }).catch(() => {});
     } catch (_) {}
   };
+  // 5.718 (`routesadaptatives`) — LA FORME D'UNE LECTURE QUE LA PAGE A REÇUE, pour que le fond APPRENNE une adresse que Vinted
+  //    a changée (sans rien demander de plus) : GET 2xx sur un hôte Vinted, JSON ; une fois par chemin et par page, 60 au plus.
+  //    Part : l'hôte, le chemin BRUT (le fond le compare au n° du compte de l'onglet, rien n'est gardé), les NOMS des paramètres
+  //    (la valeur seulement si c'est un mot), la forme clés:types du premier élément de chaque liste — JAMAIS une valeur lue.
+  const formesVues = new Set();
+  const noteFormeLecture = (method, url, status, lireTexte) => {
+    try {
+      if (String(method || 'GET').toUpperCase() !== 'GET' || !(status >= 200 && status < 300) || typeof lireTexte !== 'function' || !url) return;
+      let u; try { u = new URL(String(url), location.href); } catch (_) { return; }
+      if (u.protocol !== 'https:' || !hoteVinted(u.hostname) || u.username || u.password) return;
+      const cle = u.hostname + cheminNormalise(u.pathname);
+      if (formesVues.has(cle) || formesVues.size >= 60) return;
+      formesVues.add(cle);
+      Promise.resolve(lireTexte()).then((t) => {
+        try {
+          if (typeof t !== 'string' || !t || t.length >= 800000 || !/^\s*[[{]/.test(t)) return;
+          let j; try { j = JSON.parse(t); } catch (_) { return; }
+          const f = [];
+          const nom = (k) => (/^[A-Za-z_][A-Za-z0-9_]{0,39}$/.test(k) ? k : '#');
+          const type = (v) => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
+          const marche = (v, pre, prof) => {
+            if (f.length >= 60) return;
+            if (v && typeof v === 'object' && !Array.isArray(v) && prof < 4) { for (const k of Object.keys(v).slice(0, 30)) marche(v[k], pre ? pre + '.' + nom(k) : nom(k), prof + 1); }
+            else if (Array.isArray(v) && v.length && prof < 4) marche(v[0], (pre || '') + '[]', prof + 1);
+            else f.push((pre || '(racine)').slice(0, 120) + ':' + type(v));
+          };
+          marche(j, '', 0);
+          const q = {};
+          for (const [k, v] of u.searchParams) if (/^[a-z][a-zA-Z0-9_]{0,29}$/.test(k) && Object.keys(q).length < 8) q[k] = /^[a-z][a-z0-9_-]{0,19}$/i.test(v) ? v : '';
+          post({ kind: 'formeLecture', h: u.hostname.toLowerCase(), brut: u.pathname.slice(0, 300), q, f, st: status });
+        } catch (_) {}
+      }).catch(() => {});
+    } catch (_) {}
+  };
   const sendHarvest = (url, text, method = 'GET', status = null) => {
     noteSeen(url);
     const h = matchHarvest(url);
@@ -1923,6 +1957,7 @@ function livraisonDomicile(ex) {
             noteConvPage(method, url, res.status, ct, () => res.clone().text());   // 29 oct. : la route des messages
             noteConvCore(method, url, res.status, () => res.clone().text());   // 5.440 : uuid → ancien n°
             noteBoitePage(method, url, res.status, () => res.clone().text());   // 5.676 : la boîte que la page charge, apprise
+            noteFormeLecture(method, url, res.status, () => res.clone().text());   // 5.718 : la forme d'une lecture, une adresse apprise
             noteLuePage(method, url, res.status, () => res.clone().text());   // 5.476 : ce que la page a reçu, gardé dans la page
             noteUuidConvVu(method, url, res.status);   // 5.501 : l'uuid d'une conversation vu dans les adresses de la page
             if (/application\/pdf/i.test(ct)) {
@@ -1980,6 +2015,7 @@ function livraisonDomicile(ex) {
             noteLuePage(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.476
             noteUuidConvVu(this.__cancaleMethod, url, this.status);   // 5.501
             noteBoitePage(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.676
+            noteFormeLecture(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.718
             noteConvPage(this.__cancaleMethod, url, this.status, ct, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 29 oct.
             // Bordereau PDF via XHR (si Vinted le charge en binaire).
             if (/application\/pdf/i.test(ct) && this.response && this.response.byteLength) {

@@ -127,7 +127,12 @@ async function juger(src) {
   // ── S4 le branchement ──
   {
     const fMc = (() => { const i = photosJs.indexOf('export async function marquerPhotosCle('); return i < 0 ? '' : photosJs.slice(i, photosJs.indexOf('\n}', i)); })();
-    dit(/const url = cv\.toDataURL\('image\/jpeg', QUALITE\);[\s\S]{0,400}lireMarqueCleImage\(url, cle\)[\s\S]{0,120}Number\(lu\.id\) !== Number\(id\)\) return null;[\s\S]{0,40}out\.push\(url\)/.test(fMc) && /fillStyle = '#fff'/.test(fMc),
+    // (20 déc., suite-trains) Filigrane v3 (Workers en parallèle) : la photo marquée s'appelle `u` et se RENDS ; une relecture
+    // ratée lève `rate` et rend null (toute la série ⇒ null). Même règle, jugée sur sa forme d'avant OU d'après.
+    dit((/const url = cv\.toDataURL\('image\/jpeg', QUALITE\);[\s\S]{0,400}lireMarqueCleImage\(url, cle\)[\s\S]{0,120}Number\(lu\.id\) !== Number\(id\)\) return null;[\s\S]{0,40}out\.push\(url\)/.test(fMc)
+      || (/const (\w+) = cv\.toDataURL\('image\/jpeg', QUALITE\);[\s\S]{0,400}const lu = await lireMarqueCleImage\(\1, cle\);\s*if \(!lu \|\| lu\.etat !== 'lu' \|\| Number\(lu\.id\) !== Number\(id\)\) \{ rate = true; return null; \}[\s\S]{0,160}return \1;/.test(fMc)
+        && /return rate \|\| out\.some\(\(u\) => typeof u !== 'string'\) \? null : out;/.test(photosJs)))
+      && /fillStyle = '#fff'/.test(fMc),
       'S4a `marquerPhotosCle` relit le JPEG qu’il produit ; ratée ⇒ rien');
     const fSm = (() => { const i = photosJs.indexOf('export async function sortirPhotosMarquees('); return i < 0 ? '' : photosJs.slice(i, photosJs.indexOf('\n}', i)); })();
     dit(/if \(!f\) return \{ sortie: 'sansMarque'/.test(fSm) && /if \(!g \|\| !g\.ok[^\n]*return \{ sortie: 'sansMarque'/.test(fSm) && /sortirPhotos\(g\.imgs, nom\)/.test(fSm),

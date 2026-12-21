@@ -55,7 +55,28 @@ function noterUne(url, largeur) {
   if (!m) { if (_tailles.size >= MAX_FICHIERS) _tailles.delete(_tailles.keys().next().value); m = new Map(); _tailles.set(c, m); }
   if (m.get(u) === w) return false;
   m.set(u, w);
+  annoncer();
   return true;
+}
+
+// (19 déc., lot photos-nettes-ventes) Julien : « sur Ventes, TOUTES les photos sont floues ». MESURÉ (vraie base, lecture
+// seule) : les 906 ventes qui ont une photo dans « Mes ventes » n'ont QUE la vignette 150x210 ; 382 d'entre elles ont, dans
+// leur transaction rangée, le MÊME fichier en f800 et en pleine taille. Mais la photo affichée était déjà montée (et mesurée)
+// quand la transaction arrivait : elle ne relisait jamais le registre. ⇒ le registre PRÉVIENT qui l'écoute qu'il a appris
+// une adresse (une fois par tour, jamais pendant un rendu), et la photo montée reprend sa mesure.
+const _ecoutes = new Set();
+let _annonce = null;
+function annoncer() {
+  if (!_ecoutes.size || _annonce) return;
+  _annonce = setTimeout(() => { _annonce = null; for (const f of [..._ecoutes]) { try { f(); } catch (_) {} } }, 0);
+}
+export function ecouterTailles(f) { if (typeof f !== 'function') return () => {}; _ecoutes.add(f); return () => { _ecoutes.delete(f); }; }
+
+// Les pixels réels par point de CET écran : 2 au moins (la règle), 3 sur un iPhone récent (mesuré : une vignette de 56 pt
+// y veut 168 px, la 150x210 de « Mes ventes » n'y suffit pas). Plafonné à 3 (au-delà, aucun écran ne le montre).
+export function facteurEcran() {
+  let d = 0; try { d = Number(globalThis.devicePixelRatio) || 0; } catch (_) {}
+  return Math.max(FACTEUR_RETINA, Math.min(3, d));
 }
 
 // Range les tailles d'une photo : une adresse, un objet photo Vinted ({ url, full_size_url,
@@ -91,10 +112,10 @@ export const pleineTaille = (url) => photoPour(url, Infinity);
 
 // Le besoin en px réels (largeur de l'image) d'une image affichée `cssL` × `cssH` points, dont
 // l'image chargée fait `nl` × `nh` px, en `cover` (rognée) ou `contain`.
-export function besoinAffiche(cssL, cssH, nl, nh, ajustement = 'cover') {
+export function besoinAffiche(cssL, cssH, nl, nh, ajustement = 'cover', facteur = FACTEUR_RETINA) {
   if (!(cssL > 0) || !(cssH > 0) || !(nl > 0) || !(nh > 0)) return 0;
   const k = ajustement === 'contain' ? Math.min(cssL / nl, cssH / nh) : Math.max(cssL / nl, cssH / nh);
-  return Math.ceil(FACTEUR_RETINA * k * nl);
+  return Math.ceil((facteur > 0 ? facteur : FACTEUR_RETINA) * k * nl);
 }
 
 // Les photos des articles que la visionneuse range (dressing, galeries) nourrissent aussi ce registre.

@@ -16,6 +16,7 @@
 //   libelle   le nom du groupe (lecteur d'écran, titre de la feuille)
 //   ligneClasse (b) classes de la ligne des puces (Ventes, Achats : `n-cases4 vq-une-ligne`, le repère de « la ligne des statuts »)
 //   principaux (a) les clés du segmenté, 3 au plus ; défaut : les 3 premières. Le statut choisi hors d'eux prend la 3e place.
+//   avant     (b) un élément posé en tête de la ligne (19 déc. : la puce des sites, `BarreSitesComptes fusion`)
 import React from 'react';
 import { tr, nombre } from '../i18n/index.js';
 import { Segmente } from './Segmente.jsx';
@@ -60,7 +61,9 @@ function FeuilleStatuts({ ouverte, onFermer, titre, options, valeur, choisir }) 
 const CLE_CH = 'vrm_stc_chiffres';
 const lireCh = () => { try { const o = JSON.parse(localStorage.getItem(CLE_CH) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (_) { return {}; } };
 
-export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onChange, libelle = '', principaux = null, className = '', attrs = null, ligneClasse = '' }) {
+// Sans `avant`, la ligne EST le groupe radio (le dessin d'avant, inchangé) ; avec, les statuts ont leur groupe, `display: contents`.
+const Radios = ({ avec, libelle, children }) => (avec ? <div className="stc-radios" role="radiogroup" aria-label={libelle}>{children}</div> : children);
+export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onChange, libelle = '', principaux = null, className = '', attrs = null, ligneClasse = '', avant = null }) {
   const [feuille, setFeuille] = React.useState(false);
   const [chVus] = React.useState(() => (lireCh()[libelle] || {}));
   const lus = options.filter((o) => o.n !== undefined).map((o) => o.cle + ':' + texteN(o.n).length).join(',');
@@ -70,6 +73,19 @@ export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onC
     for (const o of options) if (o.n !== undefined) g[o.cle] = texteN(o.n).length;
     const j = JSON.stringify({ ...tout, [libelle]: g }); try { if (j !== localStorage.getItem(CLE_CH)) localStorage.setItem(CLE_CH, j); } catch (_) {}
   }, [forme, libelle, lus]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (19 déc. soir, capture de Julien : la 1re puce coupée à gauche, seul « 5 » visible) La rangée défilante garde la puce CHOISIE
+  // entière à l'écran : au montage, au changement de choix et quand les nombres changent de largeur, sans animation (rien ne bouge
+  // quand elle est déjà visible).
+  const defile = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const d = defile.current; if (forme !== 'b' || !d) return;
+    const b = d.querySelector('[aria-checked="true"]'); if (!b) return;
+    const marge = parseFloat(getComputedStyle(d).paddingLeft) || 0;
+    const rd = d.getBoundingClientRect(), rb = b.getBoundingClientRect(), x = rb.left - rd.left + d.scrollLeft;
+    const g = x - marge, dr = x + rb.width + marge - d.clientWidth;
+    if (d.scrollLeft > g) d.scrollLeft = Math.max(0, g);
+    else if (d.scrollLeft < dr) d.scrollLeft = dr;
+  }, [forme, valeur, lus]);
   const choisir = (cle) => { setFeuille(false); if (cle !== valeur && onChange) onChange(cle); };
   const choisi = options.find((o) => o.cle === valeur) || options[0] || null;
 
@@ -93,7 +109,11 @@ export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onC
   if (forme === 'b') {
     return (
       <div className={'stc stc-b ' + className} data-stc="b" {...(attrs || {})}>
-        <div className={'stc-defile' + (ligneClasse ? ' ' + ligneClasse : '')} role="radiogroup" aria-label={libelle}>
+        {/* (19 déc., onglets-sites — audit de design §1.6) `avant` : la puce des sites (BarreSitesComptes `fusion`) EN TÊTE de la même
+            ligne, hors du groupe radio (elle ouvre une feuille, ce n'est pas un statut). */}
+        <div ref={defile} className={'stc-defile' + (avant ? ' stc-avec-sites' : '') + (ligneClasse ? ' ' + ligneClasse : '')} role={avant ? undefined : 'radiogroup'} aria-label={avant ? undefined : libelle}>
+          {avant}
+          <Radios avec={!!avant} libelle={libelle}>
           {options.map((o) => (
             <button key={o.cle} type="button" role="radio" aria-checked={o.cle === valeur ? 'true' : 'false'} className="stc-puce"
               onClick={() => choisir(o.cle)} {...(o.attrs || {})} aria-pressed={undefined}>
@@ -105,6 +125,7 @@ export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onC
               })()}
             </button>
           ))}
+          </Radios>
         </div>
       </div>
     );

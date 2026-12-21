@@ -1,0 +1,81 @@
+/* ── src/etatExtension/voyant.css — le voyant de l'extension (19 déc. 2026) ──────────────────────────────────────────
+   Taille FIXE réservée (rien ne bouge quand l'état arrive) ; aucune couleur hors des jetons ; vert = tu peux agir,
+   ardoise = ouvert en lecture / à mettre à jour, gris = fermé ou pas su. Jamais rouge, jamais orange, jamais violet. */
+.n-voyant { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; min-width: 44px; padding: 0 4px; border: 0; background: transparent;
+  color: var(--n-encre); font: inherit; cursor: pointer; border-radius: 22px; -webkit-tap-highlight-color: transparent; flex-shrink: 0; }
+/* La tête du téléphone (v3.css) : chaque bouton 44 × 44, son rond dessiné à 38 — le voyant est l'un d'eux, avec UNE diode en haut à droite. */
+/* Dans le calque vrm-v3 (le PREMIER déclaré : ses !important passent avant tous les autres), sélecteur plus précis. */
+@layer vrm-v3 {
+:root:root body .n-v3-tete .n-barre-droite > button.n-voyant[data-voyant-forme="tete"] { color: var(--n-v3-icone, var(--n-encre)) !important; }
+:root:root body .n-v3-tete .n-barre-droite > button.n-voyant[data-voyant-forme="tete"] > .n-voyant-point { position: absolute !important; top: 8px !important; right: 8px !important; width: 10px !important; height: 10px !important; pointer-events: none !important; }
+:root:root body .n-v3-tete .n-barre-droite > button.n-voyant[data-voyant-forme="tete"] > .n-voyant-point > .n-voyant-diode { position: absolute !important; inset: 0 !important; width: 10px !important; height: 10px !important;
+  box-shadow: 0 0 0 2px var(--n-v3-fond, var(--n-fond)) !important; }
+:root:root body button.n-voyant[data-voyant-forme="pied"], :root:root body .n-voyant-relus { background: transparent !important; box-shadow: none !important; border: 0 !important; color: var(--n-encre) !important; }
+:root:root body .n-v3-tete .n-barre-droite > button.n-voyant[data-voyant-forme="tete"] > .n-voyant-point[data-voyant-diode="gris"] > .n-voyant-diode { background: var(--n-encre-3) !important; }
+:root:root body .n-voyant-relus { margin: 2px var(--n-marge, 16px) 10px !important; color: var(--n-encre-2) !important; gap: 12px !important; justify-content: flex-start !important; font-size: 12px !important; font-weight: 400 !important; }
+:root:root body button.n-voyant[data-voyant-forme="pied"] { display: flex !important; flex-direction: row !important; justify-content: flex-start !important; align-items: center !important; gap: 10px !important;
+  width: 100% !important; height: 52px !important; min-height: 52px !important; padding: 4px 8px !important; text-align: left !important; border-radius: 12px !important; }
+:root:root body button.n-voyant[data-voyant-forme="pied"]:hover { background: var(--n-gris-fond) !important; }
+:root:root body button.n-voyant .n-voyant-textes { align-items: flex-start !important; }
+:root:root body a.n-voyant-lien { color: var(--n-encre) !important; text-decoration: none !important; font-weight: 600 !important; }
+:root:root body .n-voyant-relus .n-voyant-relu + .n-voyant-relu { margin-left: 8px !important; }
+:root:root body .n-voyant-relus { height: 24px !important; min-height: 0 !important; flex: none !important; padding: 0 !important; }
+/* Dans la ligne du tri (téléphone) : à gauche, elle prend la place libre et s'efface en fondu au bord, jamais sous le tri. */
+:root:root body .n-af-barre > .n-voyant-relus { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; max-width: none !important; margin: 0 !important; overflow: hidden !important;
+  -webkit-mask-image: linear-gradient(to right, currentColor 85%, transparent); mask-image: linear-gradient(to right, currentColor 85%, transparent); }
+}
+.n-voyant[data-voyant-forme="pied"] { width: 100%; padding: 6px 8px; border-radius: 12px; justify-content: flex-start; text-align: left; }
+.n-voyant:active { transform: scale(.97); transition: transform 90ms; }
+.n-voyant:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+.n-voyant-pile { display: inline-flex; align-items: center; height: 28px; }
+/* La pile a la place de 3 comptes dès le premier rendu : le texte à côté ne glisse pas quand les comptes arrivent. */
+.n-voyant[data-voyant-forme="pied"] .n-voyant-pile { width: 54px; flex: none; }
+.n-voyant-pile .n-voyant-av + .n-voyant-av { margin-left: -9px; }
+.n-voyant-av { position: relative; display: inline-flex; width: 24px; height: 24px; border-radius: 50%; box-shadow: 0 0 0 2px var(--n-fond); flex-shrink: 0; }
+.n-voyant-av.is-grand { width: 40px; height: 40px; box-shadow: none; }
+.n-voyant-ext { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--n-gris-fond); color: var(--n-encre-2); }
+.n-voyant-diode { position: absolute; right: -2px; bottom: -2px; width: 10px; height: 10px; border-radius: 50%; background: var(--n-encre-3); box-shadow: 0 0 0 2px var(--n-fond); }
+.n-voyant-av.is-grand .n-voyant-diode { width: 13px; height: 13px; right: -1px; bottom: -1px; box-shadow: 0 0 0 2.5px var(--n-carte); }
+[data-voyant-diode="vert"] > .n-voyant-diode, .n-voyant-entete[data-voyant-diode="vert"] .n-voyant-diode { background: var(--n-vert); }
+[data-voyant-diode="ardoise"] > .n-voyant-diode, .n-voyant-entete[data-voyant-diode="ardoise"] .n-voyant-diode { background: var(--n-encre-2); }
+[data-voyant-diode="gris"] > .n-voyant-diode { background: transparent; box-shadow: inset 0 0 0 2px var(--n-encre-3), 0 0 0 2px var(--n-fond); }
+.n-voyant-textes { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.n-voyant-phrase { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.n-voyant-sous { font-size: 12px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* La feuille */
+.n-voyant-entete { display: flex; align-items: center; gap: 12px; margin: 4px var(--n-marge, 16px) 14px; }
+.n-voyant-entete .n-voyant-diode.is-grande { position: static; width: 14px; height: 14px; box-shadow: none; flex-shrink: 0; }
+.n-voyant-entete[data-voyant-diode="gris"] .n-voyant-diode { background: transparent; box-shadow: inset 0 0 0 2px var(--n-encre-3); }
+.n-voyant-entete-t { display: flex; flex-direction: column; gap: 2px; }
+.n-voyant-entete-t b { font-size: 17px; font-weight: 700; }
+.n-voyant-entete-t span { font-size: 13px; color: var(--n-encre-2); }
+.n-voyant-robot { margin: 0 0 8px; }
+.n-voyant-vide { margin: 8px var(--n-marge, 16px); color: var(--n-encre-2); }
+.n-voyant-carte { margin: 0 var(--n-marge, 16px) 12px; padding: 14px; border-radius: 14px; background: var(--n-carte); border: 1px solid var(--n-gris-bord); }
+.n-voyant-tete { display: flex; gap: 12px; align-items: flex-start; }
+.n-voyant-tete-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.n-voyant-nom { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; }
+.n-voyant-etat { font-size: 13px; font-weight: 600; color: var(--n-encre-2); }
+.n-voyant-etat[data-voyant-diode="vert"] { color: var(--n-vert); }
+.n-voyant-lu, .n-voyant-capte { font-size: 12px; color: var(--n-encre-2); }
+.n-voyant-tuiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.n-voyant-tuile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 60px; padding: 8px 4px;
+  border-radius: 10px; border: 1px solid var(--n-gris-bord); background: var(--n-fond); font-size: 13px; font-weight: 600; text-align: center; }
+.n-voyant-tuile[data-voyant-ok="oui"] .n-voyant-tuile-ic { color: var(--n-vert); }
+.n-voyant-tuile[data-voyant-ok="non"] { color: var(--n-encre-2); border-style: dashed; background: transparent; }
+.n-voyant-tuile[data-voyant-ok="non"] .n-voyant-tuile-ic { color: var(--n-encre-3); }
+.n-voyant-pourquoi { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 10px; font-size: 13px; color: var(--n-encre-2); }
+.n-voyant-lien, .n-voyant-geste { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--n-encre); }
+
+/* La ligne calme d'Annonces : hauteur réservée, rien ne bouge. */
+.n-voyant-relus, :root body .n-voyant-relus { display: flex; flex-wrap: nowrap; gap: 12px; align-items: center; box-sizing: border-box; height: 24px; min-height: 0; max-width: calc(100% - 2 * var(--n-marge, 16px));
+  padding: 0; border: 0; background: transparent; font: inherit; margin: 2px var(--n-marge, 16px) 10px; overflow-x: auto; scrollbar-width: none;
+  font-size: 12px; color: var(--n-encre-2); white-space: nowrap; }
+.n-voyant-relus::-webkit-scrollbar { display: none; }
+.n-voyant-relu { display: inline-flex; align-items: center; gap: 5px; }
+.n-voyant-relu .n-voyant-av { width: 16px; height: 16px; box-shadow: none; }
+.n-voyant-relu .n-voyant-diode { width: 7px; height: 7px; right: -2px; bottom: -2px; box-shadow: 0 0 0 1.5px var(--n-fond); }
+@media (prefers-reduced-motion: reduce) { .n-voyant:active { transform: none; } }
+/* En tête du Menu (téléphone) : une rangée dans sa carte, comme les autres groupes. */
+.n-voyant-menu { margin: 0 22px 14px; padding: 4px; border-radius: 14px; background: var(--n-carte); border: 1px solid var(--n-gris-bord); }

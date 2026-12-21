@@ -243,7 +243,7 @@ async function traiter(req, res) {
     // le corps ne porte que des identités ; tout est relu ici, au nom de CE vendeur (api/_lib/push-capte.js).
     if (body.action === 'capte') {
       const r = await notifierCapte(body);
-      res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, n: r.n || 0, ...(r.deja ? { deja: r.deja } : {}), ...(r.coupe ? { coupe: r.coupe } : {}), ...(r.rien ? { rien: r.rien } : {}), ...(r.calme ? { calme: true } : {}) } : { erreur: r.raison });
+      res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, n: r.n || 0, ...(r.deja ? { deja: r.deja } : {}), ...(r.anciennes ? { anciennes: r.anciennes } : {}), ...(r.coupe ? { coupe: r.coupe } : {}), ...(r.rien ? { rien: r.rien } : {}), ...(r.calme ? { calme: true } : {}) } : { erreur: r.raison });
       return;
     }
     // (28 nov., ext. 5.469, `serveur`) « Mode ordinateur allumé » : le message (son texte), l'offre, le compte déconnecté.

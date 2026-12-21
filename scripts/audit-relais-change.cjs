@@ -182,7 +182,7 @@ const CORPS = [
     const comp = fs.readFileSync(path.join(R, 'src/AlerteRelaisChange.jsx'), 'utf8');
     // (12 nov.) Une carte par nouveau point, NEUTRE (§7), titre ambre seulement quand le point est lu (le geste).
     dit(!/pas écrit dans l.e-mail/.test(comp.replace(/\/\/.*$/gm, '')) && /nouveau point pas encore lu/.test(comp) && /<VoirEmailColis /.test(comp), 'point pas lu ⇒ « nouveau point pas encore lu » + « Voir l’e-mail », jamais « pas écrit dans l’e-mail » sans preuve');
-    dit(/color: g\.lieu \? C\.warn : C\.text/.test(comp) && !/background: `\$\{C\.warn\}/.test(comp) && /de point relais/.test(comp) && /data-relais-change-itineraire/.test(comp), 'carte neutre, titre ambre seulement avec un point lu, « … de point relais », bouton Itinéraire');
+    dit(/color: g\.lieu \? C\.warn : C\.text/.test(comp) && !/background: `\$\{C\.warn\}/.test(comp) && /de point relais/.test(comp) && !/itineraire|Itinéraire/.test(comp), 'carte neutre, titre ambre seulement avec un point lu, « … de point relais », aucun itinéraire (19 déc.)');
   });
 
   console.log(`\n${ok} vérifications, ${ko} en échec`);

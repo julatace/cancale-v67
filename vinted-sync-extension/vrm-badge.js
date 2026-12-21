@@ -10424,6 +10424,131 @@ function vrmVerifVisible(sel) {
     globalThis.__vrmBadgeVerif = () => ({ etat: etatV, replie: hote.hasAttribute('data-verif-replie') });   // pour les bancs (lecture seule)
   }
 
+  // ══ 5.724 (19 déc., `compteajoute`) — « COMPTE AJOUTÉ » DANS LE PANNEAU <compte-ajoute-panneau> ═══════════════════════════
+  // Julien : « une animation […] quand l'extension capte un nouveau compte » ; « la VRAIE photo de profil, en grand, au centre ;
+  // l'initiale seulement sans photo, et ce repli doit être beau ». Le fond (background.js `noterComptesAjoutes`) range un compte
+  // seulement quand une écriture ACCEPTÉE l'a fait entrer dans VRM ; ici, la même carte que l'app : elle descend du haut, la
+  // photo (chargée avant de paraître, la plus grande connue) se pose sur un ressort, le logo du site glisse dessus, l'anneau
+  // vert se dessine, la coche ; « Compte ajouté · Vinted », le pseudo, la source. Plusieurs d'un coup : UNE carte. Elle part
+  // seule (~4,6 s, arrêtée sous la souris), un toucher la renvoie ; marquée VUE dès qu'elle paraît (jamais deux fois, même
+  // dans un autre onglet). Mouvement réduit : des fondus. Pas d'orange, pas de rouge.
+  if (!CADRE) {
+    const MOTS_CA = {
+      un: { fr: 'Compte ajouté · {s}', en: 'Account added · {s}', es: 'Cuenta añadida · {s}', it: 'Account aggiunto · {s}', de: 'Konto hinzugefügt · {s}' },
+      plus: { fr: '{n} comptes ajoutés', en: '{n} accounts added', es: '{n} cuentas añadidas', it: '{n} account aggiunti', de: '{n} Konten hinzugefügt' },
+      ext: { fr: 'Capté par l’extension', en: 'Picked up by the extension', es: 'Detectada por la extensión', it: 'Rilevato dall’estensione', de: 'Von der Erweiterung erkannt' },
+      outil: { fr: 'Ajouté depuis {o}', en: 'Added from {o}', es: 'Añadida desde {o}', it: 'Aggiunto da {o}', de: 'Hinzugefügt über {o}' },
+      outil0: { fr: 'Ajouté depuis ton outil d’achat', en: 'Added from your buying tool', es: 'Añadida desde tu herramienta de compra', it: 'Aggiunto dal tuo strumento di acquisto', de: 'Hinzugefügt über dein Einkaufstool' },
+      divers: { fr: 'Depuis plusieurs sources', en: 'From several sources', es: 'Desde varias fuentes', it: 'Da più fonti', de: 'Aus mehreren Quellen' },
+      sans: { fr: 'Nouveau compte', en: 'New account', es: 'Cuenta nueva', it: 'Nuovo account', de: 'Neues Konto' },
+      fermer: { fr: 'Fermer', en: 'Close', es: 'Cerrar', it: 'Chiudi', de: 'Schließen' },
+    };
+    const TCA = (k, v) => { const l = LANGUE_P(); const m = MOTS_CA[k] || {}; let t = m[l] || m.fr || k; for (const [a, b] of Object.entries(v || {})) t = t.split('{' + a + '}').join(String(b)); return t; };
+    const NOMS_OUTILS_CA = { kops: 'Kops', vtools: 'V-Tools', souk: 'Souk' };
+    const LETTRE_SITE = { vinted: 'V', leboncoin: 'L', vestiaire: 'VC', ebay: 'e' };
+    const reduitCa = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+    const st = document.createElement('style');
+    st.textContent = `
+      .ca9z { position: fixed; z-index: 2147483647; top: 14px; left: 0; right: 0; height: 0; pointer-events: none; font-family: -apple-system, BlinkMacSystemFont, "Inter VRM", Inter, system-ui, sans-serif; }
+      .ca9 { position: absolute; top: 0; left: 50%; width: min(320px, calc(100vw - 32px)); box-sizing: border-box; transform: translate(-50%, -24px) scale(.92); opacity: 0;
+        background: var(--carte, #fff); color: var(--texte, #111114); border-radius: 28px; pointer-events: auto; overflow: hidden; cursor: pointer;
+        box-shadow: 0 24px 48px -18px rgb(0 0 0 / .4), 0 0 0 .5px var(--bord, rgba(60,60,67,.12)); transition: transform .6s cubic-bezier(.2,1.28,.36,1), opacity .22s ease;
+        display: flex; flex-direction: column; align-items: center; text-align: center; padding: 22px 20px 18px; }
+      .ca9[data-ca-phase="la"] { transform: translate(-50%, 0) scale(1); opacity: 1; }
+      .ca9[data-ca-phase="part"] { transform: translate(-50%, -16px) scale(.96); opacity: 0; transition: transform .3s cubic-bezier(.22,1,.36,1), opacity .26s ease; }
+      .ca9::before { content: ""; position: absolute; left: 50%; top: 66px; width: 200px; height: 200px; margin: -100px 0 0 -100px; border-radius: 50%; pointer-events: none; opacity: 0;
+        background: radial-gradient(closest-side, color-mix(in srgb, var(--ca9-vert, #0F6B4C) 22%, transparent), transparent); }
+      .ca9[data-ca-phase="la"]::before { animation: ca9halo 1.6s cubic-bezier(.22,1,.36,1) .5s both; }
+      @keyframes ca9halo { 0% { opacity: 0; transform: scale(.4); } 35% { opacity: 1; } 100% { opacity: .4; transform: scale(1.1); } }
+      .ca9-sc { position: relative; width: 88px; height: 88px; margin-bottom: 14px; }
+      .ca9-sc[data-pile="2"] { width: 140px; } .ca9-sc[data-pile="3"] { width: 184px; }
+      .ca9-av { position: absolute; top: 0; left: 50%; width: 88px; height: 88px; margin-left: -44px; z-index: 10; transform: scale(.3); opacity: 0;
+        transition: transform .7s cubic-bezier(.2,1.28,.36,1) .16s, opacity .22s ease .16s; }
+      .ca9-sc[data-pile="2"] .ca9-av:nth-of-type(1) { --x: -24px; } .ca9-sc[data-pile="2"] .ca9-av:nth-of-type(2) { --x: 34px; --p: .74; z-index: 5; }
+      .ca9-sc[data-pile="3"] .ca9-av:nth-of-type(2) { --x: -50px; --p: .74; z-index: 5; } .ca9-sc[data-pile="3"] .ca9-av:nth-of-type(3) { --x: 50px; --p: .74; z-index: 4; }
+      .ca9[data-ca-phase="la"] .ca9-av { transform: translateX(var(--x, 0px)) scale(var(--p, 1)); opacity: 1; }
+      .ca9-rond { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 3px var(--carte, #fff), 0 8px 18px -8px rgb(0 0 0 / .35); }
+      .ca9-rond img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .ca9-av[data-ca-photo="initiale"] .ca9-rond { background: radial-gradient(120% 90% at 30% 12%, rgb(255 255 255 / .3), transparent 55%), linear-gradient(150deg, #5B6B7D 0%, #3D4B5B 55%, #2A3440 100%); color: #fff; }
+      .ca9-ini { font-size: 38px; font-weight: 700; line-height: 1; letter-spacing: -.02em; text-shadow: 0 1px 2px rgb(0 0 0 / .18); }
+      .ca9-site { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--carte, #fff); color: var(--texte, #111);
+        font-size: 11px; font-weight: 800; letter-spacing: -.02em; box-shadow: 0 0 0 2px var(--carte, #fff), 0 2px 6px rgb(0 0 0 / .2);
+        transform: translate(-10px, -10px) scale(.3); opacity: 0; transition: transform .55s cubic-bezier(.2,1.28,.36,1) .5s, opacity .2s ease .5s; }
+      .ca9[data-ca-phase="la"] .ca9-site { transform: none; opacity: 1; }
+      .ca9-an { position: absolute; top: -7px; left: 50%; width: 102px; height: 102px; margin-left: -51px; z-index: 11; overflow: visible; pointer-events: none; }
+      .ca9-sc[data-pile="2"] .ca9-an { transform: translateX(-24px); }
+      .ca9-an circle { fill: none; stroke: var(--ca9-vert, #0F6B4C); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transform: rotate(-90deg); transform-origin: 50px 50px; transition: stroke-dashoffset .9s cubic-bezier(.22,1,.36,1) .55s; }
+      .ca9[data-ca-phase="la"] .ca9-an circle { stroke-dashoffset: 0; }
+      .ca9-co { position: absolute; left: calc(50% - 46px); bottom: -2px; z-index: 20; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ca9-vert, #0F6B4C); color: var(--carte, #fff);
+        box-shadow: 0 0 0 2.5px var(--carte, #fff); transform: scale(0); transition: transform .5s cubic-bezier(.2,1.28,.36,1) 1.2s; }
+      .ca9-sc[data-pile="2"] .ca9-co { left: calc(50% - 70px); }
+      .ca9-co svg { width: 17px; height: 17px; } .ca9-co path { fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .36s ease 1.4s; }
+      .ca9[data-ca-phase="la"] .ca9-co { transform: scale(1); } .ca9[data-ca-phase="la"] .ca9-co path { stroke-dashoffset: 0; }
+      .ca9-plus { position: absolute; right: -6px; top: -4px; z-index: 21; min-width: 30px; height: 26px; padding: 0 8px; border-radius: 13px; display: grid; place-items: center; box-sizing: border-box; background: var(--texte, #111); color: var(--carte, #fff); font-size: 12.5px; font-weight: 700; }
+      .ca9-t0, .ca9-t1, .ca9-t2 { max-width: 100%; opacity: 0; transform: translateY(6px); transition: opacity .3s ease, transform .5s cubic-bezier(.22,1,.36,1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ca9-t0 { font-size: 12.5px; line-height: 16px; font-weight: 600; color: var(--doux, #3C3C43); transition-delay: .3s; }
+      .ca9-t1 { margin-top: 2px; font-size: 19px; line-height: 24px; font-weight: 700; letter-spacing: -.015em; transition-delay: .38s; }
+      .ca9-t2 { margin-top: 2px; font-size: 13px; line-height: 17px; color: var(--doux, #3C3C43); transition-delay: .46s; }
+      .ca9[data-ca-phase="la"] .ca9-t0, .ca9[data-ca-phase="la"] .ca9-t1, .ca9[data-ca-phase="la"] .ca9-t2 { opacity: 1; transform: none; }
+      .ca9:focus-visible { outline: 2px solid var(--texte, #111); outline-offset: -5px; }
+      @media (prefers-reduced-motion: reduce) {
+        .ca9, .ca9[data-ca-phase="la"], .ca9[data-ca-phase="part"] { transform: translate(-50%, 0); transition: opacity .25s linear; }
+        .ca9::before { display: none; }
+        .ca9-av, .ca9[data-ca-phase="la"] .ca9-av { transform: translateX(var(--x, 0px)) scale(var(--p, 1)); transition: opacity .25s linear; }
+        .ca9-site, .ca9-t0, .ca9-t1, .ca9-t2, .ca9-co { transform: none !important; transition: opacity .25s linear; }
+        .ca9-co { opacity: 0; } .ca9[data-ca-phase="la"] .ca9-co { opacity: 1; }
+        .ca9-an circle, .ca9-co path { transition: none; stroke-dashoffset: 0; }
+      }`;
+    ombre.appendChild(st);
+    const zoneCa = document.createElement('div'); zoneCa.className = 'ca9z'; zoneCa.setAttribute('role', 'status'); zoneCa.setAttribute('aria-live', 'polite');
+    ombre.appendChild(zoneCa);
+    const prechargerCa = (u) => new Promise((ok) => { if (!u) { ok(false); return; } const im = new Image(); let f = false; const fin = (v) => { if (!f) { f = true; ok(v); } }; im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).then(() => fin(true), () => fin(true)); }; im.onerror = () => fin(false); setTimeout(() => fin(false), 1500); im.src = u; });
+    let montreCa = false, encoreCa = false;
+    const montrerCa = async () => {
+      if (montreCa) { encoreCa = true; return; }
+      let r = null;
+      try { r = await chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'comptesAjoutes' }); } catch (_) { r = null; }
+      const l = r && r.ok && Array.isArray(r.evts) ? r.evts.filter((e) => e && e.cle) : [];
+      if (!l.length) return;
+      montreCa = true;
+      try { await chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'comptesAjoutes', vus: l.map((e) => e.cle) }); } catch (_) {}   // VU dès qu'elle part : jamais deux fois
+      const avs = l.slice(0, 3);
+      const oks = await Promise.all(avs.map((e) => prechargerCa(/^https:\/\//.test(String(e.photo || '')) ? e.photo : '')));
+      const un = l.length === 1 ? l[0] : null;
+      const srcs = [...new Set(l.map((e) => e.source + ':' + (e.via || '')))];
+      const e0 = l[0];
+      const src = srcs.length > 1 ? TCA('divers') : e0.source === 'outil' ? (NOMS_OUTILS_CA[e0.via] ? TCA('outil', { o: NOMS_OUTILS_CA[e0.via] }) : TCA('outil0')) : TCA('ext');
+      const t0 = un ? TCA('un', { s: NOM_SITE[un.site] || '' }) : TCA('plus', { n: l.length });
+      const noms = l.map((e) => e.nom || (e.id ? 'n° ' + e.id : '')).filter(Boolean);
+      const t1 = un ? (noms[0] || TCA('sans')) : noms.slice(0, 2).join(', ') + (l.length > 2 ? ' +' + (l.length - 2) : '');
+      const ini = (e) => esc((String(e.nom || '').replace(/^[^\p{L}\p{N}]+/u, '').charAt(0) || '?').toLocaleUpperCase());
+      const carte9 = document.createElement('div');
+      carte9.className = 'ca9'; carte9.tabIndex = 0; carte9.setAttribute('role', 'button');
+      carte9.setAttribute('data-ca-phase', 'entre'); carte9.setAttribute('data-compte-ajoute', l.map((e) => e.cle).join(' ')); carte9.setAttribute('data-ca-n', String(l.length));
+      carte9.setAttribute('data-ca-source', srcs.length > 1 ? 'plusieurs' : e0.source); carte9.setAttribute('data-ca-reduit', reduitCa() ? '1' : '0');
+      carte9.setAttribute('aria-label', TCA('fermer') + ' — ' + t0 + ' : ' + t1);
+      const html = `<span class="ca9-sc" data-pile="${avs.length}">${avs.map((e, i) => `<span class="ca9-av" data-ca-av="${esc(e.cle)}" data-ca-photo="${oks[i] ? 'photo' : 'initiale'}"><span class="ca9-rond">${oks[i] ? `<img src="${esc(e.photo)}" alt="">` : `<span class="ca9-ini">${ini(e)}</span>`}</span><span class="ca9-site" data-ca-site="${esc(e.site)}">${esc(LETTRE_SITE[e.site] || '')}</span></span>`).join('')}<svg class="ca9-an" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" pathLength="100"/></svg><span class="ca9-co" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" pathLength="100"/></svg></span>${l.length > 3 ? `<span class="ca9-plus">+${l.length - 3}</span>` : ''}</span><span class="ca9-t0">${esc(t0)}</span><span class="ca9-t1">${esc(t1)}</span><span class="ca9-t2">${esc(src)}</span>`;
+      poserHtml(carte9, html);
+      zoneCa.appendChild(carte9);
+      // Le vert du « fait » lisible sur la carte telle qu'elle est peinte (le panneau a son propre thème) : clair sur une carte sombre.
+      try { const m = /(\d+)[^\d]+(\d+)[^\d]+(\d+)/.exec(getComputedStyle(carte9).backgroundColor || ''); const lum = m ? (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255 : 1;
+        carte9.style.setProperty('--ca9-vert', lum < 0.5 ? '#3FD49A' : '#0F6B4C'); carte9.setAttribute('data-ca-nuit', lum < 0.5 ? '1' : '0'); } catch (_) {}
+      requestAnimationFrame(() => requestAnimationFrame(() => carte9.setAttribute('data-ca-phase', 'la')));
+      let reste = 4600, depart = Date.now(), t = null, fini = false;
+      const finir = () => { if (fini) return; fini = true; clearTimeout(t); carte9.setAttribute('data-ca-phase', 'part'); setTimeout(() => { carte9.remove(); montreCa = false; if (encoreCa) { encoreCa = false; montrerCa(); } }, 320); };
+      const lancer = () => { depart = Date.now(); t = setTimeout(finir, reste); };
+      carte9.addEventListener('pointerenter', () => { clearTimeout(t); reste = Math.max(1200, reste - (Date.now() - depart)); });
+      carte9.addEventListener('pointerleave', () => { if (!fini) lancer(); });
+      carte9.addEventListener('click', finir);
+      carte9.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Escape') { ev.preventDefault(); finir(); } });
+      lancer();
+    };
+    try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmComptesAjoutes) setTimeout(montrerCa, 300); }); } catch (_) {}
+    setTimeout(montrerCa, 900);
+    globalThis.__vrmCompteAjoute = () => montrerCa();   // pour les bancs : relire tout de suite (lecture du fond, rien d'autre)
+  }
+  // </compte-ajoute-panneau>
+
   (CADRE || LISTES ? (document.body || document.documentElement) : (document.documentElement || document.body)).appendChild(hote);
   // 5.460 : dans le cadre de l'extension, le formulaire n'attend pas l'état du service worker (un réveil lent dépassait le
   //    délai de la carte, qui retombait sur sa carte dessinée — SANS mot de passe) : il est posé et dit « prête » tout de
