@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['E-mail ordinate da ciò che VRM capisce', 'Ogni e-mail porta alla sua vendita, acquisto o pacco.'],
     de: ['E-Mails nach dem, was VRM versteht', 'Jede E-Mail führt zu Verkauf, Kauf oder Paket.'],
   },
+  'equipe-bientot': {
+    en: ['Team mode: coming soon', 'Inviting a helper comes later.'],
+    es: ['Modo equipo: pronto', 'Invitar a un ayudante llegará más tarde.'],
+    it: ['Modalità squadra: presto', 'Invitare un aiutante arriverà più tardi.'],
+    de: ['Team-Modus: bald', 'Einen Helfer einladen kommt später.'],
+  },
   'groupes-un-seul-endroit': {
     en: ['Groups: all in the Groups tab', 'The map keeps the choice of group shown.'],
     es: ['Grupos: todo en la pestaña Grupos', 'El mapa conserva la elección del grupo mostrado.'],
