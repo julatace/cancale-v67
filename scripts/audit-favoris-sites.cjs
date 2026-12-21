@@ -46,7 +46,8 @@ const F = {
 if (process.argv.includes('--prouve')) {
   const MUT = [
     ['pseudoSort', 'inject', "        aimes.push({ produit: m[2], acheteur: m[1], at: dateMsg({ date: e.date }) || '' });", "        aimes.push({ produit: m[2], acheteur: m[1], at: dateMsg({ date: e.date }) || '', texte: String(e.textBody || '') });"],
-    ['touteCarte', 'inject', "        if (!CARTE_AIME.test(dl) && !TEXTE_AIME.test(String(e.textBody || ''))) continue;   // une autre carte « communauté » : rien\n", ''],
+    // 20 déc. : la règle vit dans `estCarteInteret` (cartes reconnues par leur forme) — même mutation : plus de signal d'intérêt exigé.
+    ['touteCarte', 'inject', "    return CARTE_AIME.test(dl) || TEXTE_AIME.test(texte) || TEXTE_INTERET.test(texte);   // une autre carte « communauté » : rien", '    return true;'],
     ['favoriSurReponse', 'inject', "      : (f.dernier.action === 'offer' && !avantAcheteur && f.evenements.every((e) => e.par === 'vendeur')) ? 'favori' : '';", "      : (f.dernier.action === 'offer') ? 'favori' : '';"],
     ['favoriSansPersonne', 'inject', "      if (!f._acheteur || (!modele.includes('{acheteur}') && !fixes.some((x) => x[1] === '{acheteur}'))) return non('personne-introuvable');\n", ''],
     ['pageConfirmeTout', 'inject', "          confirme = !!(f && f.produit === produit && f._acheteur === acheteur && f.dernier && f.dernier.par === 'vendeur' && f.dernier.action === 'offer' && f.dernier.cents === prix);", '          confirme = true;'],

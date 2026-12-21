@@ -39,5 +39,9 @@ export default {
   "eauto.raison.refus-au-dessus": "an eBay decline price is above",
   "eauto.raison.eteint": "off",
   "eauto.raison.mini-change": "minimum price changed",
-  "eauto.raison.nouvelle": "new price"
+  "eauto.raison.nouvelle": "new price",
+  "oaf.titre": "Accept offers automatically",
+  "oaf.sous": "From {prix}: accepted, then your message",
+  "oaf.sousSansMini": "Set a minimum price first",
+  "oaf.interrupteur": "Automatic acceptance of Vinted offers"
 };

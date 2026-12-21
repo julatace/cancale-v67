@@ -33,9 +33,9 @@ import { tr, listeDansLaLangue, monnaie } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import ChoixLangue from './i18n/ChoixLangue.jsx';
 import { contactEmail, CONTACT_A_VENIR } from './contact.js';
-import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL } from './accueil-reglages.js';
+import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_MOIS, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL } from './accueil-reglages.js';
 // (9 nov.) Deux offres : Solo (un compte vendeur par plateforme + comptes d'achat) et Pro (les ventes de tous les comptes).
-import { OFFRES } from '../api/_lib/plan-offres.js';   // (16 nov.) le petit module des offres (plan-regle.js les ré-exporte)
+import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe } from './abonnement/offresInclus.js';   // (21 déc.) les trois offres et ce qu'elles comprennent (api/_lib/plan-offres.js)   // (16 nov.) le petit module des offres (plan-regle.js les ré-exporte)
 import { phraseEssaiPrix } from './offrePublique.js';   // (18 déc., B4) l'essai et le prix : UNE phrase pour toutes les pages publiques
 import { useMoinsDeMouvement, useSansSouris } from './accueil-media.js';
 // (15 nov.) Les liens d'entrée portent la suite de l'adresse (code d'un partenaire, utm…) jusqu'au formulaire.
@@ -303,10 +303,12 @@ export default function Accueil({ onEntrer }) {
                   <li data-essai={ESSAI_JOURS}><Coche />{tr('accueil.risque.essai', { n: ESSAI_JOURS })}</li>
                   <li><Coche />{tr('accueil.risque.resiliable')}</li>
                 </ul>
-                {/* (revue du coordinateur) DEUX lignes courtes : « Solo 16,99 €/mois · un compte vendeur par site », « Pro … ». */}
+                {/* (21 déc., décision finale de Julien) TROIS lignes courtes : Gratuit, Extension 10 €, Tout VRM 20 € — les montants
+                    viennent d'api/_lib/plan-offres.js (par src/accueil-reglages.js). */}
                 <p className="av-prix-puis" data-prix-offres="">
-                  <span data-prix-ligne-offre="solo"><b>{tr('accueil.prix.soloNom', { prix: prixTexte(PRIX_MOIS) })}</b>{tr('accueil.prix.soloLigne')}</span>
-                  <span data-prix-ligne-offre="pro"><b>{tr('accueil.prix.proNom', { prix: prixTexte(PRIX_PRO_MOIS) })}</b>{tr('accueil.prix.proLigne')}</span>
+                  {OFFRES_VENDUES.map((cle) => (
+                    <span key={cle} data-prix-ligne-offre={cle}><b>{tr('offres.nom.' + cle)} {cle === 'gratuit' ? tr('offres.prixGratuit') : tr('offres.prixMois', { prix: prixTexte(cle === 'pro' ? PRIX_PRO_MOIS : PRIX_EXTENSION_MOIS) })}</b>{tr('offres.court.' + cle, { n: LIMITES_OFFRES[cle].comptesVinted })}</span>
+                  ))}
                 </p>
               </div>
               {/* (1er déc., Julien : « mets les logos des plateformes ») « Marche avec » — usage nominatif : les marques telles
@@ -417,18 +419,21 @@ export default function Accueil({ onEntrer }) {
               <h2 className="av-h2">{tr('accueil.offres.titre')}</h2>
             </div>
             <div className="av-offres" data-reveil="">
-              {/* Les noms : OFFRES (api/_lib/plan-regle.js). Les montants : PRIX_MOIS / PRIX_PRO_MOIS (src/accueil-reglages.js),
-                  comparés aux CGV et au serveur par scripts/audit-plans-solo-pro.cjs et le banc accueil. */}
-              {/* (18 déc., revue des experts, B4) Les offres fixées par Julien (CLAUDE.md §3 « Offres ») : ni « bientôt », ni supplément
-                  par compte (Solo = un compte vendeur par plateforme, Pro = illimité) ; les comptes d'achat, illimités dans les deux. */}
-              {[['solo', PRIX_MOIS], ['pro', PRIX_PRO_MOIS]].map(([cle, prix]) => (
-                <article key={cle} className={`av-offre av-offre-${cle}`} data-offre={cle} data-prix-offre={prix}>
-                  <h3>{OFFRES[cle].nom}</h3>
-                  <div className="av-montant"><b>{prixLu(prix)}</b><span>{tr('accueil.prix.parMois')}</span></div>
-                  <p data-offre-phrase={cle}>{tr(`accueil.offre.${cle}.court`)}</p>
-                  <p className="av-supplement" data-offre-achats={cle}>{tr('accueil.offre.achatsIllimites')}</p>
-                </article>
-              ))}
+              {/* (21 déc., décision finale de Julien) LES TROIS OFFRES, aucune autre : Gratuit, Extension, Tout VRM. Les noms et ce
+                  qu'elles comprennent : tr('offres.*') ; les nombres et les montants : api/_lib/plan-offres.js (src/abonnement/offresInclus.js) ;
+                  audit-offres-finales et le banc accueil les comparent aux CGV et au serveur. Rayon 12, aucune pastille. */}
+              {OFFRES_VENDUES.map((cle) => {
+                const prix = cle === 'pro' ? PRIX_PRO_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : null;
+                return (
+                  <article key={cle} className={`av-offre av-offre-${cle}`} data-offre={cle} data-prix-offre={prix || '0'}>
+                    <h3>{tr('offres.nom.' + cle)}</h3>
+                    <div className="av-montant"><b>{prix ? prixLu(prix) : prixLu('0')}</b>{prix ? <span>{tr('accueil.prix.parMois')}</span> : null}</div>
+                    <ul className="av-inclus" data-inclus={cle}>
+                      {inclusDe(cle).map(([k, p]) => <li key={k} data-inclus-ligne={k}><Coche />{tr(k, p)}</li>)}
+                    </ul>
+                  </article>
+                );
+              })}
             </div>
             <div className="av-prix-pied" data-reveil="">
               <p><span data-essai={ESSAI_JOURS} data-offre-essai="">{phraseEssaiPrix(tr, prixTexte)}</span></p>

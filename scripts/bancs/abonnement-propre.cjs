@@ -29,9 +29,9 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const SESSION_BANC = { access_token: 'jeton-de-banc', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: '11111111-2222-3333-4444-555555555555', email: 'vendeuse@exemple.test' } };
 const J = 864e5;
 const finDans = (j) => new Date(Date.now() + j * J - 3600e3).toISOString();
-const PRIX = { montant: PX.SOLO.montant, devise: 'eur', intervalle: 'month' };
+const PRIX = { montant: PX.PRO.montant, devise: 'eur', intervalle: 'month' };
 const base = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: true, prix: PRIX, prixConforme: true, prixStripe: null, statut: null, finPeriode: null, annuleFinPeriode: false, peutGerer: false, actif: false, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: 7, prixAbonnement: null };
-const ABO = { montant: PX.SOLO.montant, devise: 'eur', intervalle: 'month', texte: PX.SOLO.texte };
+const ABO = { montant: PX.PRO.montant, devise: 'eur', intervalle: 'month', texte: PX.PRO.texte };
 const essai = (j, extra = {}) => ({ ...base, statut: 'trialing', finPeriode: finDans(j), finEssai: finDans(j), peutGerer: true, actif: true, prixAbonnement: ABO, ...extra });
 const ETATS = {
   essai5: essai(5), essai3: essai(3), essai1: essai(1), essai1Resilie: essai(1, { annuleFinPeriode: true }),
@@ -42,7 +42,7 @@ const ETATS = {
   expireSans027: { ...base, statut: 'canceled', peutGerer: true, acces: false, lecture: false },
   stripeAbsent: { ...base, configure: false, modeTest: null, prix: null, prixConforme: null, obligatoire: false },
 };
-const FACTURES = { ok: true, carte: { marque: 'visa', fin: '4242', mois: 12, annee: 2027 }, factures: [{ id: 'in_1', numero: 'VRM-0001', date: '2026-10-04T10:00:00.000Z', montant: PX.SOLO.montant, devise: 'eur', statut: 'paid', pdf: 'https://pay.stripe.com/invoice/x/in_1/pdf', page: null }] };
+const FACTURES = { ok: true, carte: { marque: 'visa', fin: '4242', mois: 12, annee: 2027 }, factures: [{ id: 'in_1', numero: 'VRM-0001', date: '2026-10-04T10:00:00.000Z', montant: PX.PRO.montant, devise: 'eur', statut: 'paid', pdf: 'https://pay.stripe.com/invoice/x/in_1/pdf', page: null }] };
 const PARRAIN = { ok: true, installe: true, ouvert: true, code: 'K7MQ4RZP', suivi: { inscrits: 2, payes: 1, moisOfferts: 1, enAttente: 0 }, filleul: { parraine: false, moisOffert: false } };
 
 let ko = 0, ok = 0;
@@ -58,21 +58,32 @@ const srv = http.createServer((q, r) => {
 // Les données inventées du mode exemple (src/exempleDonnees.js), servies par
 // la MÊME règle de table que lui (src/exempleBase.js) : des listes à plus de
 // 3 lignes, à la vraie forme, pour juger l'aperçu.
-let EX = null;
-async function exemple() {
-  if (EX) return EX;
+const EX = {};
+// `plus` : une vente À ENVOYER de plus (voir plus bas) ; sans lui, l'exemple tel quel (Ventes au téléphone : « À envoyer · 3 »
+// et « En route · 1 », deux groupes de moins de 4 lignes — le cas où l'aperçu n'avait AUCUNE ligne nette, 21 déc.).
+async function exemple(plus = false) {
+  if (EX[plus]) return EX[plus];
   const d = await import('file://' + path.join(__dirname, '..', '..', 'src', 'exempleDonnees.js'));
   const b = await import('file://' + path.join(__dirname, '..', '..', 'src', 'exempleBase.js'));
   const jeu = d.jeuExemple(Date.now());
-  EX = { uid: d.UID_EXEMPLE, servir: b.servirTable, base: { lignes: jeu.lignes }, comptes: { lignes: jeu.comptes } };
-  return EX;
+  // (21 déc.) À l'ordinateur, Ventes montre « À envoyer » seul (le tableau de travail) : l'exemple n'y a que 3 ventes,
+  // aucune 4e ligne à flouter — l'extrait ne pouvait pas s'y juger. Une vente Vinted À ENVOYER de plus, inventée ici, à la
+  // forme exacte de celles de l'exemple (copie de la première, autre identité) ; le mode exemple de l'app n'est pas touché.
+  if (plus) {
+    const v2 = jeu.lignes.find((l) => l.id === 'harvest_222_orders_sold');
+    const v1 = jeu.lignes.find((l) => l.id === 'harvest_111_orders_sold');
+    const modele = v1.data.payload.my_orders.find((o) => o.transaction_user_status === 'needs_action');
+    v2.data.payload.my_orders.unshift({ ...modele, transaction_id: 62009, title: 'Asics Gel-Lyte III taille 43', price: { amount: '70', currency_code: 'EUR' }, date: new Date(Date.now() - 5 * 3600e3).toISOString() });
+  }
+  EX[plus] = { uid: d.UID_EXEMPLE, servir: b.servirTable, base: { lignes: jeu.lignes }, comptes: { lignes: jeu.comptes } };
+  return EX[plus];
 }
 // (12 nov.) `nouveau` : un compte NEUF (« Tu vends quoi ? » pas encore fait). Depuis le 9-11 nov., ce compte
 // voit d'abord Ma configuration puis le parcours d'arrivée en plein écran : les essais d'un vendeur EN COURS
 // d'abonnement (J-5, J-3, J-1, résilier…) sont joués par un vendeur qui a déjà fait sa configuration (la forme
 // réelle d'un abonné depuis plusieurs jours) ; le compte neuf a son propre essai (« le compte neuf voit l'offre »).
 async function ouvrir(nav, { abo, tab = 'settings', largeur = 1512, sombre = false, vue = 'abonnement', parrain = PARRAIN, donnees = false, nouveau = false }) {
-  const ex = donnees ? await exemple() : null;
+  const ex = donnees ? await exemple(donnees === 'plus') : null;
   const SESSION = ex ? { ...SESSION_BANC, user: { ...SESSION_BANC.user, id: ex.uid } } : SESSION_BANC;
   const mobile = largeur < 600;
   const ctx = await nav.newContext({ viewport: { width: largeur, height: mobile ? 844 : 950 }, isMobile: mobile, hasTouch: mobile, colorScheme: sombre ? 'dark' : 'light' });
@@ -108,6 +119,7 @@ async function ouvrir(nav, { abo, tab = 'settings', largeur = 1512, sombre = fal
     if (/mode=abonnement/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(abo) });
     if (/mode=factures/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FACTURES) });
     if (/mode=parrainage/.test(u)) { appels.push({ mode: 'parrainage', m: r.request().method(), corps: r.request().postData() || '' }); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(parrain) }); }
+    if (/mode=essai/.test(u)) { appels.push({ mode: 'essai' }); return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); }
     if (/mode=(checkout|portail)/.test(u)) { appels.push({ mode: /checkout/.test(u) ? 'checkout' : 'portail' }); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ url: 'https://billing.stripe.com/p/session/banc' }) }); }
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
   });
@@ -145,7 +157,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
     await essaie('J-5', async () => {
       const { ctx, pg, erreurs } = await ouvrir(nav, { abo: ETATS.essai5 });
       const p = await lirePage(pg);
-      dit(p.fin === 'essai' && p.jours === '5' && /Encore 5 jours d'essai/.test(p.texte) && new RegExp(String.raw`${PX.SOLO.virgule}\s€ \/ mois`).test(p.texte) && /sauf si tu résilies avant/.test(p.texte) && erreurs.length === 0, 'J-5 : la page dit les jours restants, le prix qui suivra et qu’on peut résilier avant', `${p.fin} · ${p.jours} · ${p.texte.replace(/\n/g, ' ').slice(0, 160)} ${erreurs.join('|')}`);
+      dit(p.fin === 'essai' && p.jours === '5' && /Encore 5 jours d'essai/.test(p.texte) && new RegExp(String.raw`${PX.PRO.virgule}\s€ \/ mois`).test(p.texte) && /sauf si tu résilies avant/.test(p.texte) && erreurs.length === 0, 'J-5 : la page dit les jours restants, le prix qui suivra et qu’on peut résilier avant', `${p.fin} · ${p.jours} · ${p.texte.replace(/\n/g, ' ').slice(0, 160)} ${erreurs.join('|')}`);
       dit(!p.bandeau, '  J-5 : la coque se tait', JSON.stringify(p.bandeau));
       dit(p.boutons.includes('Résilier') && p.boutons.some((x) => /Gérer chez Stripe/.test(x)), '  « Résilier » (2 clics : la rangée, puis la confirmation) et « Gérer chez Stripe »', p.boutons.join(' · '));
       await capture(pg, 'essai-j5-1512'); await ctx.close();
@@ -154,10 +166,12 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       await essaie(nom, async () => {
         const { ctx, pg } = await ouvrir(nav, { abo: ETATS[nom], tab: 'dashboard', vue: 'reglages', largeur: 390 });
         const p = await lirePage(pg);
-        dit(p.bandeau && p.bandeau.type === 'essai' && p.bandeau.seuil === seuil && re.test(p.bandeau.t) && new RegExp(String.raw`${PX.SOLO.virgule}`).test(p.bandeau.t), `J-${j} : une ligne discrète dans la coque (« ${re.source} »)`, JSON.stringify(p.bandeau));
+        dit(p.bandeau && p.bandeau.type === 'essai' && p.bandeau.seuil === seuil && re.test(p.bandeau.t) && new RegExp(String.raw`${PX.PRO.virgule}`).test(p.bandeau.t), `J-${j} : une ligne discrète dans la coque (« ${re.source} »)`, JSON.stringify(p.bandeau));
         dit(p.deborde <= 0, `  390 px : rien ne déborde`, String(p.deborde));
         await capture(pg, `essai-j${j}-390`);
         await pg.locator('[data-bandeau-abonnement] button', { hasText: 'Gérer' }).first().click(); await pg.waitForTimeout(1500);
+        // (21 déc.) La page Abonnement peut encore dire « chargement » à 1,5 s : on attend qu'elle ait LU son état (10 s au plus).
+        await pg.waitForFunction(() => { const w = document.querySelector('[data-abonnement]'); return w && w.getAttribute('data-abonnement') !== 'chargement'; }, null, { timeout: 10000 }).catch(() => {});
         const q = await lirePage(pg);
         dit(q.etat === 'actif' && q.fin === 'essai', '  « Gérer » ouvre la page Abonnement', `${q.etat} · ${q.fin}`);
         await pg.locator('[data-bandeau-abonnement] [aria-label^="Masquer"]').first().click().catch(() => {}); await pg.waitForTimeout(400);
@@ -173,7 +187,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       const b = await pg.evaluate(() => { const x = document.querySelector('[data-bandeau-abonnement]'); return x ? { boutons: [...x.querySelectorAll('button')].map((y) => (y.innerText || '').trim() || y.getAttribute('aria-label')) } : null; });
       dit(p.bandeau && /free trial/i.test(p.bandeau.t) && /in 3 days/.test(p.bandeau.t) && !/essai|Gérer/.test(p.bandeau.t) && b && b.boutons.includes('Manage') && b.boutons.includes('Hide for today'), '  en anglais : le bandeau, « Manage » et « Hide for today » traduits', JSON.stringify({ t: p.bandeau && p.bandeau.t, b }));
       // (7 déc., revue n° 48) la date et le prix aussi : jamais « 10 décembre » ni « 16,99 € / mois » dans la phrase anglaise.
-      dit(p.bandeau && new RegExp(PX.SOLO.anglais.replace(".", "\\.") + " per month").test(p.bandeau.t) && /(January|February|March|April|May|June|July|August|September|October|November|December)/.test(p.bandeau.t) && !new RegExp(String.raw`[àéû]|mois|janv|févr|avr|juil|déc|${PX.SOLO.virgule}`).test(p.bandeau.t), `  en anglais : la date et le prix en anglais (« ${PX.SOLO.anglais} per month »)`, p.bandeau && p.bandeau.t);
+      dit(p.bandeau && new RegExp(PX.PRO.anglais.replace(".", "\\.") + " per month").test(p.bandeau.t) && /(January|February|March|April|May|June|July|August|September|October|November|December)/.test(p.bandeau.t) && !new RegExp(String.raw`[àéû]|mois|janv|févr|avr|juil|déc|${PX.PRO.virgule}`).test(p.bandeau.t), `  en anglais : la date et le prix en anglais (« ${PX.PRO.anglais} per month »)`, p.bandeau && p.bandeau.t);
       await capture(pg, 'essai-j3-390-en');
       await ctx.close();
     });
@@ -181,7 +195,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       const { ctx, pg } = await ouvrir(nav, { abo: ETATS.essai3, tab: 'dashboard', vue: 'reglages', largeur: 390, sombre: true });
       await pg.evaluate(() => { try { localStorage.setItem('vrm_langue', 'en'); } catch (_) {} }); await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(4500);
       const p = await lirePage(pg);
-      dit(p.bandeau && new RegExp(PX.SOLO.anglais.replace(".", "\\.") + " per month").test(p.bandeau.t) && p.deborde <= 0, '  en anglais, sombre : la même phrase, rien ne déborde', p.bandeau && p.bandeau.t);
+      dit(p.bandeau && new RegExp(PX.PRO.anglais.replace(".", "\\.") + " per month").test(p.bandeau.t) && p.deborde <= 0, '  en anglais, sombre : la même phrase, rien ne déborde', p.bandeau && p.bandeau.t);
       await capture(pg, 'essai-j3-390-en-sombre');
       await ctx.close();
     });
@@ -200,16 +214,30 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       if (!r) return null;
       const fl = [...r.querySelectorAll('[data-apercu-floute]')];
       // Une liste « extrait » : ses 3 premières lignes nettes, la 4e floutée.
-      const listes = [...r.querySelectorAll('*')].filter((e) => e.children.length >= 4 && e.children[3].hasAttribute('data-apercu-floute'));
-      const extrait = listes.filter((e) => [0, 1, 2].every((i) => !e.children[i].hasAttribute('data-apercu-floute') && !e.children[i].closest('[data-apercu-floute]')));
-      extrait.sort((x, y) => (y.innerText || '').length - (x.innerText || '').length);
+      // (21 déc.) Les lignes d'une liste sont celles que la règle a RANGÉES (`data-apercu-liste` + `data-apercu-rang`,
+      // src/abonnement/apercu.js) : une liste rangée par groupes (« À envoyer · 3 », « En route · 1 ») n'a pas 4 enfants
+      // sous un même parent, et l'ancienne mesure (le 4e enfant d'un parent) prenait les cellules d'une ligne de tableau pour
+      // une liste. Une ligne « nette » : ni elle ni un parent flouté, et du texte lisible (un squelette de chargement n'en a pas).
+      const net = (e) => !e.closest('[data-apercu-floute]');
+      const parListe = new Map();
+      for (const e of r.querySelectorAll('[data-apercu-liste][data-apercu-rang]')) {
+        const k = e.getAttribute('data-apercu-liste'); if (!parListe.has(k)) parListe.set(k, []);
+        parListe.get(k)[Number(e.getAttribute('data-apercu-rang'))] = e;
+      }
+      const listes = [...parListe.values()].filter((l) => l[3] && l[3].hasAttribute('data-apercu-floute'));
+      const extrait = listes.filter((l) => [0, 1, 2].every((i) => l[i] && net(l[i]) && (l[i].innerText || '').trim().length > 0));
+      extrait.sort((x, y) => y.slice(0, 3).reduce((n, e) => n + (e.innerText || '').length, 0) - x.slice(0, 3).reduce((n, e) => n + (e.innerText || '').length, 0));
       const echantillon = fl.map((e) => (e.innerText || '').trim()).find((t) => t.length > 6) || '';
-      const nettes = extrait[0] ? [0, 1, 2].map((i) => (extrait[0].children[i].innerText || '').trim().slice(0, 40)) : [];
+      const nettes = extrait[0] ? [0, 1, 2].map((i) => (extrait[0][i].innerText || '').trim().slice(0, 40)) : [];
       const s = fl[0] ? getComputedStyle(fl[0]) : null;
       document.getSelection().removeAllRanges();
       const plage = document.createRange(); plage.selectNodeContents(r); document.getSelection().addRange(plage);
       const choisi = document.getSelection().toString(); document.getSelection().removeAllRanges();
+      // (21 déc.) CHAQUE partie floutée l'est vraiment à l'écran (pas seulement la première) : une règle qui passe devant le flou
+      // (le pont des contrôles natifs) laissait lisibles des onglets marqués floutés.
+      const pasFlous = fl.filter((e) => !/blur/.test(getComputedStyle(e).filter)).map((e) => (e.className && typeof e.className === 'string' ? e.className.split(/\s+/)[0] : e.tagName) + ':' + (e.innerText || '').trim().slice(0, 16));
       return {
+        pasFlous: pasFlous.slice(0, 6), nPasFlous: pasFlous.length,
         apercu: r.hasAttribute('data-apercu'), floutes: fl.length, listes: listes.length, extraits: extrait.length, nettes,
         inertes: fl.every((e) => e.hasAttribute('inert') && e.getAttribute('aria-hidden') === 'true'),
         flou: s ? s.filter : '', selection: s ? (s.userSelect || s.webkitUserSelect) : '',
@@ -222,14 +250,18 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
     for (const [tab, largeur, sombre] of [['ventes', 1512, false], ['achats', 1512, false], ['annonces', 390, true], ['ventes', 390, false], ['dashboard', 1512, true]]) {
       if (SEUL && !SEUL.split(',').includes(tab)) continue;
       await essaie(`aperçu ${tab} ${largeur}`, async () => {
-        const { ctx, pg, rest, erreurs } = await ouvrir(nav, { abo: ETATS.expire, tab, vue: 'reglages', largeur, sombre, donnees: true });
+        const { ctx, pg, rest, erreurs } = await ouvrir(nav, { abo: ETATS.expire, tab, vue: 'reglages', largeur, sombre, donnees: tab === 'ventes' && largeur > 600 ? 'plus' : true });
         await pg.waitForTimeout(1500);
+        // (21 déc.) Machine lente : à 1512 px, Ventes peut encore montrer son squelette (`aria-busy`) à 5 s — on attend que
+        // l'écran ait FINI de lire (15 s au plus), jamais un délai de plus à l'aveugle ; un squelette jugé n'a aucun texte.
+        await pg.waitForFunction((tab) => { const r = document.querySelector('[data-attente-ecran="' + tab + '"]'); return !!r && r.getAttribute('data-attente') === 'pret' && !r.querySelector('[aria-busy="true"]'); }, tab, { timeout: 15000 }).catch(() => {});
+        await pg.waitForTimeout(300);
         const a = await lireApercu(pg, tab);
         const nom = `${tab} ${largeur}${sombre ? ' sombre' : ''}`;
         dit(a && !a.porte && a.coque && a.apercu && erreurs.length === 0, `${nom} : l’app s’ouvre en APERÇU (pas la porte), sur des données lues`, JSON.stringify(a && { porte: a.porte, coque: a.coque, apercu: a.apercu, lectures: rest.lectures }) + ' ' + erreurs.join('|'));
         // Une liste de 4 lignes ou plus (Ventes, Annonces, Ma journée dans l'exemple) : l'extrait.
         if (tab !== 'achats') dit(a && a.extraits >= 1 && a.nettes.every((t) => t.length > 0), '  un EXTRAIT net : les 3 premières lignes d’une liste, la 4e floutée', JSON.stringify(a && { listes: a.listes, extraits: a.extraits, nettes: a.nettes }));
-        dit(a && a.floutes > 0 && a.inertes && /blur/.test(a.flou) && a.selection === 'none', '  le reste flouté fort, `inert` + `aria-hidden`, non sélectionnable', JSON.stringify(a && { n: a.floutes, inertes: a.inertes, flou: a.flou, sel: a.selection }));
+        dit(a && a.floutes > 0 && a.inertes && /blur/.test(a.flou) && a.nPasFlous === 0 && a.selection === 'none', '  le reste flouté fort (chaque partie), `inert` + `aria-hidden`, non sélectionnable', JSON.stringify(a && { n: a.floutes, inertes: a.inertes, flou: a.flou, pasFlous: a.nPasFlous, ex: a.pasFlous, sel: a.selection }));
         const copie = await pg.evaluate((tab) => { const f = document.querySelector('[data-attente-ecran="' + tab + '"] [data-apercu-floute]'); if (!f) return null; const ev = new Event('copy', { bubbles: true, cancelable: true }); f.dispatchEvent(ev); return ev.defaultPrevented; }, tab);
         dit(copie === true, '  copier dans l’écran est refusé', String(copie));
         dit(a && /Ton abonnement a pris fin/.test(a.carte) && /rien n'est supprimé/.test(a.carte) && /Reprendre l'abonnement/.test(a.carte), '  la carte nette : « a pris fin · rien n’est supprimé · Reprendre l’abonnement »', a && a.carte.replace(/\n/g, ' · '));
@@ -237,7 +269,8 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         await capture(pg, `apercu-${tab}-${largeur}${sombre ? '-sombre' : ''}`);
         // Aucune action : un clic sur un bouton NET de l'écran est arrêté.
         const avant = { ecr: rest.ecritures, url: pg.url() };
-        const b = pg.locator(`[data-attente-ecran="${tab}"] button:not([data-apercu-floute] button)`).first();
+        // (21 déc.) Un bouton NET : ni flouté lui-même (`inert`, aucun clic ne l'atteint), ni dans un bloc flouté.
+        const b = pg.locator(`[data-attente-ecran="${tab}"] button:not([data-apercu-floute]):not([data-apercu-floute] button)`).first();
         const nb = await b.count();
         if (nb) await b.click({ timeout: 3000 }).catch(() => {});
         await pg.waitForTimeout(700);
@@ -280,9 +313,9 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
     if (!SEUL) {
     console.log('\n── Les autres états');
     for (const [nom, fin, verifie] of [
-      ['actif', 'actif', (p) => new RegExp(String.raw`Abonné · ${PX.SOLO.virgule}`).test(p.texte) && /Prochain prélèvement le/.test(p.texte) && p.boutons.includes('Résilier') && p.boutons.some((x) => /carte/i.test(x))],
+      ['actif', 'actif', (p) => new RegExp(String.raw`Abonné · ${PX.PRO.virgule}`).test(p.texte) && /Prochain prélèvement le/.test(p.texte) && p.boutons.includes('Résilier') && p.boutons.some((x) => /carte/i.test(x))],
       ['resilie', 'resilie', (p) => /Fin le/.test(p.texte) && /aucun autre prélèvement/.test(p.texte) && p.boutons.some((x) => /Reprendre/.test(x)) && !p.boutons.includes('Résilier')],
-      ['impaye', 'impaye', (p) => /n'est pas passé/.test(p.texte) && p.boutons.some((x) => /Mettre à jour ma carte/.test(x))],
+      ['impaye', 'impaye', (p) => /n['’]est pas passé/.test(p.texte) && p.boutons.some((x) => /Mettre à jour ma carte/.test(x))],
       ['stripeAbsent', 'non-branche', (p) => /pas encore ouvert/.test(p.texte) && p.boutons.length === 0],
     ]) {
       await essaie(nom, async () => {
@@ -314,13 +347,16 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
           if (!(await pt.count())) break;
           await pt.first().click(); await pg.waitForTimeout(300);
         }
-        const offre = pg.locator('[data-abonnement] [data-sabonner][data-essai]');
+        // (20 déc., offres 10/15/20) L'essai est SANS CARTE : son propre bouton (`data-essai-sans-carte`), à côté de « S'abonner ».
+        const offre = pg.locator('[data-abonnement] [data-essai-sans-carte]');
         await offre.first().waitFor({ state: 'visible', timeout: 8000 });
         await offre.first().scrollIntoViewIfNeeded();
-        const r = await pg.evaluate(() => { const b = document.querySelector('[data-abonnement] [data-sabonner][data-essai]'); const x = b.getBoundingClientRect(); const dessus = document.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2); return { texte: (document.querySelector('[data-abonnement]') || {}).innerText || '', libre: !!dessus && (dessus === b || b.contains(dessus)), h: x.height }; });
-        dit(/7 jours|gratuit/i.test(r.texte) && r.libre && r.h >= 44, `${largeur} px : puis l’offre d’essai est visible et touchable (rien ne la recouvre)`, JSON.stringify(r));
-        dit(appels.every((a) => a.mode !== 'checkout'), `${largeur} px : rien ne part vers le paiement sans son clic`);
+        const r = await pg.evaluate(() => { const b = document.querySelector('[data-abonnement] [data-essai-sans-carte]'); const x = b.getBoundingClientRect(); const dessus = document.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2); return { texte: (document.querySelector('[data-abonnement]') || {}).innerText || '', libre: !!dessus && (dessus === b || b.contains(dessus)), h: x.height }; });
+        dit(/3 jours|gratuit/i.test(r.texte) && r.libre && r.h >= 44, `${largeur} px : puis l’offre d’essai est visible et touchable (rien ne la recouvre)`, JSON.stringify(r));
+        dit(appels.every((a) => a.mode !== 'checkout' && a.mode !== 'essai'), `${largeur} px : rien ne part (ni paiement ni essai) sans son clic`);
         await capture(pg, `compte-neuf-${largeur}`);
+        // (21 déc.) les trois offres, en entier (à REGARDER, §6.2)
+        await pg.locator('[data-abonnement]').first().screenshot({ path: path.join(CAPTURES, `offres-${largeur}.png`) }).catch(() => {});
         await ctx.close();
       });
     }

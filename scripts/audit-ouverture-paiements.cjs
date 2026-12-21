@@ -58,7 +58,7 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
   console.log('── O1 · tout posé, mode test');
   await essaie('O1', async () => {
     const r = await lire(); const e = etapes(r);
-    const serveur = ['mentions', 'contact', 'cle', 'prixSolo', 'prixPro', 'secret', 'webhook'];
+    const serveur = ['mentions', 'contact', 'cle', 'prixPro', 'prixExtension', 'secret', 'webhook'];   // (21 déc.) plus de prix Solo
     dit(r.code === 200 && e && serveur.every((k) => e[k].etat === 'ok'), 'chaque prérequis serveur est ✓ quand tout est posé', e ? serveur.map((k) => `${k}:${e[k].etat}`).join(' ') : `HTTP ${r.code}`);
     dit(e && e.modeReel.etat === 'manque' && e.cle.mode === 'test', '  clé de test ⇒ « mode réel » reste à faire', e && `${e.modeReel.etat} · ${e.cle.mode}`);
     dit(r.corps.ouverture.ouvertTest === true && r.corps.ouverture.ouvertClients === false, '  « prêt en mode test », pas « ouvert aux clients »', JSON.stringify({ t: r.corps.ouverture.ouvertTest, c: r.corps.ouverture.ouvertClients }));
@@ -67,7 +67,7 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
   console.log('\n── O2 · un prérequis retiré à la fois');
   await essaie('sans clé', async () => {
     const e = etapes(await lire(P, { STRIPE_SECRET_KEY: null }));
-    dit(e && e.cle.etat === 'manque' && e.prixSolo.etat === 'manque' && e.webhook.etat === 'manque' && e.modeReel.etat === 'manque', 'sans STRIPE_SECRET_KEY : clé, prix, webhook et mode réel « à faire » (rien n’est lu chez Stripe)', e && JSON.stringify({ c: e.cle.etat, s: e.prixSolo.etat, w: e.webhook.etat }));
+    dit(e && e.cle.etat === 'manque' && e.prixExtension.etat === 'manque' && e.prixPro.etat === 'manque' && e.webhook.etat === 'manque' && e.modeReel.etat === 'manque', 'sans STRIPE_SECRET_KEY : clé, prix, webhook et mode réel « à faire » (rien n’est lu chez Stripe)', e && JSON.stringify({ c: e.cle.etat, s: e.prixExtension.etat, w: e.webhook.etat }));
   });
   await essaie('clé mal formée', async () => {
     const e = etapes(await lire(P, { STRIPE_SECRET_KEY: 'pk_test_publique' }));
@@ -107,24 +107,25 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
     M.stripe.panneWebhooks = false;
   });
   const prixAvant = JSON.parse(JSON.stringify(M.stripe.prix));
-  await essaie('prix Solo différent', async () => {
+  await essaie('prix Extension différent', async () => {
     M.stripe.prix[0] = { ...prixAvant[0], unit_amount: 1299 };
-    const e = etapes(await lire());
-    dit(e && e.prixSolo.etat === 'manque' && e.prixSolo.texteStripe === '12,99 € / mois', 'prix Solo à 12,99 € chez Stripe : « à faire », avec le prix LU chez Stripe', e && JSON.stringify(e.prixSolo));
+    const r = await lire(); const e = etapes(r);
+    dit(e && e.prixExtension.etat === 'manque' && !r.corps.ouverture.ouvertTest, 'prix Extension à 12,99 € chez Stripe : « à faire », pas « prêt »', e && JSON.stringify(e.prixExtension));
+    M.stripe.prix = JSON.parse(JSON.stringify(prixAvant));
   });
-  await essaie('prix Solo absent', async () => {
+  await essaie('prix Extension absent', async () => {
     M.stripe.prix = [prixAvant[1]];
     const e = etapes(await lire());
-    dit(e && e.prixSolo.etat !== 'ok', 'aucun prix vrm_mensuel : pas ✓', e && e.prixSolo.etat);
+    dit(e && e.prixExtension.etat !== 'ok', 'aucun prix vrm_extension_mensuel : pas ✓', e && e.prixExtension.etat);
     M.stripe.prix = JSON.parse(JSON.stringify(prixAvant));
   });
   await essaie('prix Pro', async () => {
-    // 19 déc. (offres 20/25) : STRIPE_PRIX_PRO n'est plus nécessaire — Pro se lit par SA clé vrm_pro_mensuel.
+    // 19 déc. (offres 20/25) : STRIPE_PRIX_PRO n'est plus nécessaire — Pro se lit par SA clé vrm_toutes_mensuel.
     const e = etapes(await lire(P, { STRIPE_PRIX_PRO: null }));
-    dit(e && e.prixPro.etat === 'ok', 'STRIPE_PRIX_PRO vide : Pro lu par sa clé vrm_pro_mensuel à 25,00 € ⇒ ✓', e && JSON.stringify(e.prixPro));
+    dit(e && e.prixPro.etat === 'ok', 'STRIPE_PRIX_PRO vide : Pro lu par sa clé vrm_toutes_mensuel à 20,00 € ⇒ ✓', e && JSON.stringify(e.prixPro));
     M.stripe.prix = [prixAvant[0]];
     const e0 = etapes(await lire(P, { STRIPE_PRIX_PRO: null }));
-    dit(e0 && e0.prixPro.etat === 'manque' && e0.prixPro.raison === 'sans-prix-stripe', '  aucun prix vrm_pro_mensuel chez Stripe : Pro « à faire »', e0 && JSON.stringify(e0.prixPro));
+    dit(e0 && e0.prixPro.etat === 'manque' && e0.prixPro.raison === 'sans-prix-stripe', '  aucun prix vrm_toutes_mensuel chez Stripe : Pro « à faire »', e0 && JSON.stringify(e0.prixPro));
     M.stripe.prix = JSON.parse(JSON.stringify(prixAvant));
     M.stripe.prix[1] = { ...prixAvant[1], unit_amount: 2499 };
     const e2 = etapes(await lire());
@@ -163,15 +164,19 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
     const serveur = (await lire()).corps.ouverture;
     const cgv = fs.readFileSync(path.join(R, 'public', 'legal', 'cgv.html'), 'utf8');
     const a = regle.etapesPaiement({ serveur, cgv, proAccueil: false });
-    dit(a.liste.find((x) => x.cle === 'cgv').etat === 'ok' && a.ouvertTest === true, 'CGV du dépôt relues : Solo, Pro, parrainage, rétractation, essai — ✓', a.liste.find((x) => x.cle === 'cgv').geste);
-    const b = regle.etapesPaiement({ serveur, cgv: cgv.replace(/25,00/g, '17,99'), proAccueil: false });
-    dit(b.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /Pro/.test(b.liste.find((x) => x.cle === 'cgv').geste) && b.ouvertTest === false, '  CGV sans le prix Pro : « à faire » et pas « prêt »', b.liste.find((x) => x.cle === 'cgv').geste);
+    dit(a.liste.find((x) => x.cle === 'cgv').etat === 'ok' && a.ouvertTest === true, 'CGV du dépôt relues : Extension, Tout VRM, parrainage, rétractation, essai — ✓', a.liste.find((x) => x.cle === 'cgv').geste);
+    const b = regle.etapesPaiement({ serveur, cgv: cgv.replace(/20,00/g, '17,99'), proAccueil: false });
+    dit(b.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /Tout VRM/.test(b.liste.find((x) => x.cle === 'cgv').geste) && b.ouvertTest === false, '  CGV sans le prix Tout VRM : « à faire » et pas « prêt »', b.liste.find((x) => x.cle === 'cgv').geste);
+    const bE = regle.etapesPaiement({ serveur, cgv: cgv.replace(/10,00/g, '11,99'), proAccueil: false });
+    dit(bE.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /Extension/.test(bE.liste.find((x) => x.cle === 'cgv').geste) && bE.ouvertTest === false, '  CGV sans le prix Extension : « à faire » et pas « prêt »', bE.liste.find((x) => x.cle === 'cgv').geste);
+    const bG = regle.etapesPaiement({ serveur, cgv: cgv.replace(/offre Gratuit/g, 'offre libre'), proAccueil: false });
+    dit(bG.liste.find((x) => x.cle === 'cgv').etat === 'manque' && /Gratuit/.test(bG.liste.find((x) => x.cle === 'cgv').geste), '  CGV sans l’offre Gratuit : « à faire »', bG.liste.find((x) => x.cle === 'cgv').geste);
     const c = regle.etapesPaiement({ serveur: null, cgv: null });
     dit(c.pasSu && c.liste.filter((x) => x.cle !== 'proAccueil').every((x) => x.etat === 'pas-su') && c.ok === 0, '  le serveur n’a pas répondu : « — » partout, aucun ✓', c.liste.map((x) => x.etat).join(','));
     dit(regle.etapesPaiement({ serveur: undefined }) === undefined, '  en cours : rien d’affiché comme su');
-    const sMuet = { ...serveur, ouvertTest: false, etapes: { ...serveur.etapes, webhook: { ...serveur.etapes.webhook, etat: 'pas-su' }, prixSolo: { ...serveur.etapes.prixSolo, etat: 'inconnu' } } };
+    const sMuet = { ...serveur, ouvertTest: false, etapes: { ...serveur.etapes, webhook: { ...serveur.etapes.webhook, etat: 'pas-su' }, prixExtension: { ...serveur.etapes.prixExtension, etat: 'inconnu' } } };
     const m = regle.etapesPaiement({ serveur: sMuet, cgv, proAccueil: false });
-    dit(m.liste.find((x) => x.cle === 'webhook').etat === 'pas-su' && m.liste.find((x) => x.cle === 'prixSolo').etat === 'pas-su' && !m.ouvertTest, '  une ligne « pas su » (ou un état inconnu) du serveur reste « — », jamais ✓', m.liste.map((x) => x.cle + ':' + x.etat).join(' '));
+    dit(m.liste.find((x) => x.cle === 'webhook').etat === 'pas-su' && m.liste.find((x) => x.cle === 'prixExtension').etat === 'pas-su' && !m.ouvertTest, '  une ligne « pas su » (ou un état inconnu) du serveur reste « — », jamais ✓', m.liste.map((x) => x.cle + ':' + x.etat).join(' '));
     const d = regle.etapesPaiement({ serveur, cgv, proAccueil: true });
     dit(d.liste.find((x) => x.cle === 'proAccueil').etat === 'ok', '  l’accueil dit Pro ouvert : ✓');
     const mots = a.liste.map((x) => x.geste.split(/\s+/).length);

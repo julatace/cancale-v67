@@ -13,6 +13,12 @@ import { Plaque } from '../Plaque.jsx';
 import { LogoSite } from '../LogoSite.jsx';
 import { Glyphe } from '../icones.jsx';
 import { cx } from '../outils.js';
+// (20 déc., repub-reconnu-20dec — src/filigraneAttente.js) Ce que la numérotation tient, dit sur la rangée (jamais muette).
+const texteFiligrane = (f) => (!f ? '' : f.etat === 'ancienne' ? tr('egalite.filigraneAncienne', { n: f.numero }) : f.etat === 'reconnu' ? tr('egalite.filigraneReconnu', { n: f.numero }) : tr('egalite.filigranePasLu'));
+const MotFiligrane = ({ f }) => (f ? <span className="n-ar-v4-lieu" data-ar-filigrane={f.etat} data-ar-filigrane-n={f.numero || undefined}>{texteFiligrane(f)}</span> : null);
+// (20 déc.) Le N° pas encore posé (`numPasSu`, 20 s au plus) : la ligne d'infos reste invisible en tenant sa place (cases-fixes :
+// une place « 00 » visible à côté du logo poussait le logo et l'âge quand « 127 » arrivait). Une annonce que la numérotation
+// TIENT (filigrane) n'a jamais `numPasSu` : elle dit son état, elle n'est pas muette.
 import { TuilePaire, EtiquetteN } from '../Jeu.jsx';   // (24 nov., lot visuel-annonces) la tuile d'inventaire
 import { AvatarsComptes, PontPhoto, PhotoPont, TaillePhoto } from '../visuel/Inventaire.jsx';
 
@@ -229,7 +235,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
                     d'écran), puis l'âge : « 295 [logo] 13 j » — moins de mots, la même information. */}
                 {grise && selection.raison ? <span className="n-ar-v4-lieu" data-ad-raison="">{selection.raison}</span> : trace ? <span className="n-ar-v4-lieu">{texteTrace(trace)}</span>
                   : <>{a.sites.map((x) => <LogoSite key={x} site={x} taille={16} nom={nomSite(x)}/>)}
-                    {a.depuis != null ? <span className="n-ar-v4-lieu" data-ad-stat="jours">{Date.now() - a.depuis < 864e5 ? tr('inv.age.jour') : depuisTexte(a.depuis)}</span> : null}</>}
+                    {a.filigrane ? <MotFiligrane f={a.filigrane}/> : a.depuis != null ? <span className="n-ar-v4-lieu" data-ad-stat="jours">{Date.now() - a.depuis < 864e5 ? tr('inv.age.jour') : depuisTexte(a.depuis)}</span> : null}</>}
               </span>
             </span>
             <span className="n-ar-v4-droite">{prix}<span className="n-ar-v4-fav" data-ad-stat="favoris" aria-label={a.favoris > 0 ? tr('egalite.favoris', { n: a.favoris }) : undefined}>
@@ -245,6 +251,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
               {(!groupe || a.sites.length > 1) ? a.sites.map((x) => <LogoSite key={x} site={x} taille={16} nom={nomSite(x)}/>) : null}
               {/* (8 déc., onglets v3) La plaque N° de la v3 (le chiffre seul, sans l'étiquette à encoche — « le crochet bizarre »). */}
               {a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>) : null}
+              <MotFiligrane f={a.filigrane}/>
               {b && b !== 'bloque' ? <span className="n-ad-etiquette" data-ad-bandeau={b}>{tr('tableau.etat.' + b)}</span> : null}
               {grise && selection.raison ? <span className="n-ad-etiquette" data-ad-raison="">{selection.raison}</span> : null}
               {signe ? <span className="n-ad-point" data-ad-signe={b0} role="img" aria-label={tr('tableau.etat.' + b0)}/> : null}

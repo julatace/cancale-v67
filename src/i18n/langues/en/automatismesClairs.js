@@ -277,6 +277,7 @@ export default {
   "autoT.min": "{n} min ago",
   "autoT.h": "{n} h ago",
   "autoT.j": "{n} d ago",
+  "autoT.moinsHeure": "less than an hour ago",
   "autoT.regler": "Adjust",
   "autoT.journal": "What VRM did",
   "autoT.toujours": "Always",

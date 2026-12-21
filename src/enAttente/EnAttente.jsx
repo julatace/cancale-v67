@@ -7,6 +7,7 @@
 // « À confirmer » : les annonces / ventes que la numérotation retient faute d'identité (src/enAttente/store.js) — chaque
 // candidate avec sa photo, AUCUNE pré-choisie ; SON toucher relie (« C'est N°217 »), ou « Aucune » (règle normale).
 // Les règles : src/enAttente.js (§5 : jamais le titre, jamais une ressemblance sans SON toucher). Tout texte par tr().
+import { filigranePermis } from '../abonnement/filigraneOffre.js';   // (21 déc.) le filigrane de VRM : Tout VRM seul
 import { estIOS } from '../navigateurExtension.js';
 import React from 'react';
 import PlaceDossier from './PlaceDossier.jsx';   // (8 déc., cases-fixes) la place de la rangée pendant l'arrivée du module
@@ -406,7 +407,7 @@ export function ChoixOu({ M, ou, onChange, actif = true, sauf = '', titre = '', 
 // (1er déc., rafale-plus — Julien : « une rafale de 15 photos d'affilée, et après "Utiliser". Pouvoir les mettre dans l'ordre ») :
 // « Prendre » ouvre l'appareil de VRM (src/enAttente/Rafale.jsx, repli : l'entrée fichier de l'appareil du téléphone) ; la grille
 // range, retire, met en couverture ; chaque photo montre SON état réel (analyse, marque, enregistrement) jusqu'à la fiche.
-export const marquerActif = (M) => { const r = M.load(CLE_MARQUER, null); return r && typeof r === 'object' && 'actif' in r ? !!r.actif : true; };
+export const marquerActif = (M) => { if (!filigranePermis()) return false; const r = M.load(CLE_MARQUER, null); return r && typeof r === 'object' && 'actif' in r ? !!r.actif : true; };
 export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil = false, fichiers = null }) {
   // [{ cle, source (Blob/File), apercu (URL), etat, img, empreinte, essai }] — l'état de CHAQUE photo (src/enAttente/Rafale.jsx `GrillePhotos`)
   const [photos, setPhotos] = React.useState([]);
@@ -1002,6 +1003,9 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
           { cle: 'copier', icone: <Glyphe nom="copy" taille={18}/>, libelle: tr('ea.act.copier'), onClick: copier, attrs: { 'data-ea-copier': '' } },
           ebayPret ? null : { cle: 'ebay', icone: <Glyphe nom="tag" taille={18}/>, libelle: tr('ea.act.ebay'),
             onClick: async () => { if (!f.prix) return tr('ea.ebay.refus.prix'); setEbayConf(true); return ''; }, attrs: { 'data-ea-ebay': '' } },
+          // (19 déc., ext. 5.722.0 `gesteappris`) « Publier sur Leboncoin » d'un toucher : la même feuille, Leboncoin seul choisi ;
+          // l'extension publie par la file (gardes inchangées) et la feuille montre la progression pas à pas.
+          { cle: 'lbc', icone: <LogoSite site="leboncoin" taille={18} nom="Leboncoin"/>, libelle: tr('fa.publierSur', { site: 'Leboncoin' }), onClick: async () => { setAussi('leboncoin'); return ''; }, attrs: { 'data-ea-publier-lbc': f.numero } },
           { cle: 'aussi', icone: <Glyphe nom="send" taille={18}/>, libelle: tr('fa.act'), onClick: async () => { setAussi(true); return ''; }, attrs: { 'data-ea-aussi': f.numero } },
           // (9 déc., atelier-publier) SA publication sur N sites lancée depuis l'atelier : le suivi se reprend ici (l'app fermée entre-temps).
           f.atelierPub && f.atelierPub.lance ? { cle: 'suivi', icone: <Glyphe nom="check" taille={18}/>, libelle: tr('atvp.suivre'),
@@ -1009,7 +1013,7 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
         ]}/>
         {ordinateur ? <Rangee titre="Vinted" icone={<LogoSite site="vinted" taille={22} nom="Vinted"/>} fin={<BoutonExtension action="creerVinted" ids={[String(f.numero)]} attrs={{ 'data-ea-extension': f.numero }}/>} className="ea-ext"/> : null}
       <Pourquoi>{[f.marquees ? tr('ea.pq.photosMarquees') : tr('ea.pq.photos'), tr('ea.pq.copier', { ref: texteReference(f.numero) }), f.prix ? tr('ea.pq.ebay', { prix: eur(f.prix), n: f.numero }) : tr('ea.pq.ebaySansPrix'), tr('fa.pq.file')].join(' ')}</Pourquoi></Groupe>
-      {aussi ? <React.Suspense fallback={null}><PublierAussi brouillon={f} cleNum={M.cleNum} taches={FA.taches || {}}
+      {aussi ? <React.Suspense fallback={null}><PublierAussi seul={typeof aussi === 'string' ? aussi : null} brouillon={f} cleNum={M.cleNum} taches={FA.taches || {}}
         photosN={Array.isArray(f.photosOrigine) && f.photosOrigine.length ? f.photosOrigine.length : (f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0)}
         onMettre={async (d) => {
           const sitesV = d.map((x) => x.site).filter((s) => !voys.current[s]);

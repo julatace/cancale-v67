@@ -11,11 +11,16 @@
 // `etat` : 'ok' · 'manque' · 'pas-su' — « pas su » n'est JAMAIS un ✓.
 // Le guide pas à pas : docs/passation/2026-11-12-guide-paiement-julien.md.
 // ═══════════════════════════════════════════════════════════════════════════
+import { PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS } from './accueil-reglages.js';
+import { trOu } from './i18n/index.js';
 
-// Les CGV relues : les deux prix et les articles que les offres exigent.
+// Les CGV relues : les deux prix et les articles que les offres exigent. (21 déc., décision finale : Extension 10 € et
+// Tout VRM 20 € ; plus d'offre à 15 €. Les montants viennent d'api/_lib/plan-offres.js par src/accueil-reglages.js.)
+const motifPrix = (p) => new RegExp(p + '\\s*€');
 export const CGV_ATTENDU = [
-  { cle: 'solo', motif: /20,00\s*€/, dit: 'le prix Solo (20,00 €)' },   // (19 déc., offres 20/25)
-  { cle: 'pro', motif: /25,00\s*€/, dit: 'le prix Pro (25,00 €)' },
+  { cle: 'extension', motif: motifPrix(PRIX_EXTENSION_MOIS), get dit() { return trOu('op.cgv.extension', 'le prix Extension ({p} €)', { p: PRIX_EXTENSION_MOIS }); } },
+  { cle: 'pro', motif: motifPrix(PRIX_PRO_MOIS), get dit() { return trOu('op.cgv.pro', 'le prix Tout VRM ({p} €)', { p: PRIX_PRO_MOIS }); } },
+  { cle: 'gratuit', motif: /offre Gratuit/, get dit() { return trOu('op.cgv.gratuit', 'l’offre Gratuit et ses quotas'); } },
   { cle: 'parrainage', motif: /parrain/i, dit: 'le parrainage' },
   { cle: 'retractation', motif: /r[ée]tractation/i, dit: 'la rétractation' },
   { cle: 'essai', motif: /essai gratuit/i, dit: 'l’essai gratuit' },
@@ -50,14 +55,15 @@ export function etapesPaiement({ serveur, cgv = null, proAccueil = false, propri
       geste: 'Colle la clé sk_… dans Vercel, puis redéploie.',
       ou: proprio ? 'Stripe → Développeurs → Clés API ; Vercel → Settings → Environment Variables → STRIPE_SECRET_KEY.' : '',
       detail: s && s.cle && s.cle.mode ? (s.cle.mode === 'test' ? 'Clé de test' : 'Clé réelle') : null },
-    { cle: 'prixSolo', titre: 'Prix Solo 20,00 € / mois', etat: e('prixSolo'),
-      geste: s && s.prixSolo && s.prixSolo.texteStripe ? `Stripe dit ${s.prixSolo.texteStripe} : recrée le prix.` : 'Crée le prix mensuel, clé de recherche vrm_mensuel.',
-      ou: `Stripe → Catalogue de produits → VRM Solo → clé « ${(s && s.prixSolo && s.prixSolo.cle) || 'vrm_mensuel'} ».` },
-    { cle: 'prixPro', titre: 'Prix Pro 25,00 € / mois', etat: e('prixPro'),
+    { cle: 'prixPro', titre: `Prix Tout VRM ${PRIX_PRO_MOIS} € / mois`, etat: e('prixPro'),
       geste: s && s.prixPro && s.prixPro.raison === 'prix-different' ? `Stripe dit ${s.prixPro.texteStripe || 'un autre montant'} : recrée le prix.`
         : s && s.prixPro && s.prixPro.raison === 'prix-illisible' ? 'Le price_… posé est introuvable chez Stripe.'
-        : 'Crée le prix mensuel, clé de recherche vrm_pro_mensuel.',
-      ou: 'Stripe → Catalogue de produits → VRM Pro → clé « vrm_pro_mensuel » (STRIPE_PRIX_PRO n’est plus nécessaire).' },
+        : 'Crée le prix mensuel, clé de recherche vrm_toutes_mensuel.',
+      ou: 'Stripe → Catalogue de produits → VRM Tout VRM → clé « vrm_toutes_mensuel » (STRIPE_PRIX_PRO n’est plus nécessaire).' },
+    { cle: 'prixExtension', titre: trOu('op.prix.extension', 'Prix Extension {p} € / mois', { p: PRIX_EXTENSION_MOIS }), etat: e('prixExtension'),
+      geste: s && s.prixExtension && s.prixExtension.raison === 'prix-different' ? `Stripe dit ${s.prixExtension.texteStripe || 'un autre montant'} : recrée le prix.`
+        : 'Crée le prix mensuel, clé de recherche vrm_extension_mensuel.',
+      ou: 'Stripe → Catalogue de produits → VRM Extension → clé « vrm_extension_mensuel ».' },
     { cle: 'secret', titre: 'Secret du webhook', etat: e('secret'),
       geste: 'Colle le secret whsec_… dans Vercel, puis redéploie.',
       ou: 'Stripe → Webhooks → ton point → Secret de signature ; Vercel → STRIPE_WEBHOOK_SECRET.' },

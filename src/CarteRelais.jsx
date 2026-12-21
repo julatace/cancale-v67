@@ -42,7 +42,6 @@ import { cleStatTransporteur, cleTransporteur, svgMarque } from './transporteurs
 import { attrCible } from './cibleNotif.js';
 import { NOMS_SOURCES, texteVerifie, verifieAncien, texteNonConfirme } from './sourcesRetrait.js';
 import Pourquoi from './composants/PourquoiReplie.jsx';
-import { lienItineraire, appareilApple } from './relaisChange.js';
 import { horairesDuPoint, texteHoraires, etatOuverture, phraseOuverture } from '../api/_lib/horaires-relais.js';   // (13 nov.) les horaires du point, lus dans l'e-mail
 import { CodeComptoir } from './ventes/AchatsVerre.jsx';   // (15 nov., Achats « Verre dépoli ») le code au comptoir, en très grand
 import { tr as trVA, localeCourante } from './i18n/index.js';
@@ -571,7 +570,7 @@ function LigneRetraitF({ x, Photo, gestes, detail, echeance, statut, retirer, C 
       {contenuTxt ? <div className="vrm-rpf-relier vrm-rpf-contenu" data-rp-contenu={contenu.etat} data-rp-contenu-tx={contenu.tx || undefined} data-rp-contenu-raison={contenu.etat === 'pas-lu' ? contenu.raison : undefined} data-rp-contenu-compte={contenu.compte || undefined}>
         <span className="vrm-rpf-relier-t">{contenuTxt}</span>
       </div> : null}
-      {comptoir && x.code ? <CodeComptoir code={x.code} lieu={x.lieuNom || ''} adresse={x.lieuAdresse || ''} plan={lienItineraire([x.lieuNom, x.lieuAdresse].filter(Boolean).join(', '), appareilApple()) || null}
+      {comptoir && x.code ? <CodeComptoir code={x.code} lieu={x.lieuNom || ''} adresse={x.lieuAdresse || ''} plan={null}
         transporteur={nomAffiche || ''} echeance={dl4 && dl4.texte ? dl4.texte : ''} echeanceAmbre={!!(dl4 && dl4.ambre)} titre={titreSansArticle ? '' : titreAffiche} photo={ph} sous={x.num ? `N°${x.num}` : ''}
         onRetire={retirer ? () => retirer(x) : null} onFermer={() => setComptoir(false)}/> : null}
       {/* La barre hors du bouton de la ligne (un bouton rend ses enfants muets pour un lecteur d'écran). */}
@@ -758,8 +757,8 @@ function ColonneRetirerF({ vue: vueTout, C, Photo, gestes, detail, avecCarte: av
           <span className="vrm-rpf-ident">
             <b className="vrm-rpf-nom" data-relais-nom="">{nomEnseigne(p.nom) || p.adresseCourte || 'Point relais'}</b>
             {/* (11 nov.) Plus de carte (Julien : « ça sert à rien ») : l'itinéraire vers l'adresse LUE, d'un geste, au bout de l'adresse. */}
-            {(() => { const adr = p.nom ? (p.adresse || p.adresseCourte || '') : ''; const lieu = [p.nom, p.adresse || p.adresseCourte].filter(Boolean).join(', '); const href = lieu && (p.adresse || p.adresseCourte) && !p.adressePasLue ? lienItineraire(lieu, appareilApple()) : '';   // (intégration) jamais un itinéraire vers un nom seul : l'adresse LUE ou rien
-              return (adr || href) ? <span className="vrm-rpf-adr" data-relais-adresse="">{adr}{href ? <>{adr ? ' · ' : ''}<a className="vrm-rpf-itineraire" href={href} target="_blank" rel="noreferrer" data-relais-itineraire="" aria-label={`Itinéraire vers ${p.nom || 'ce point'}`}>Itinéraire</a></> : null}</span> : null; })()}
+            {/* (20 déc., décision de Julien du 19 déc. : « pas un lien vers l'itinéraire ») l'adresse LUE seule, aucun trajet. */}
+            {p.nom && (p.adresse || p.adresseCourte) ? <span className="vrm-rpf-adr" data-relais-adresse="">{p.adresse || p.adresseCourte}</span> : null}
             {p.adressePasLue ? <span className="vrm-rpf-adr" data-relais-adresse-pas-lue="">Adresse pas lue</span> : null}
             {/* (13 nov.) Les HORAIRES du point, lus dans l'e-mail de retrait (api/_lib/horaires-relais.js), et s'il est
                 ouvert à l'heure de Paris. Neutres, jamais ambre. Pas sus ⇒ rien. (13 nov., lot 11) Mondial Relay : lus chez
@@ -847,7 +846,7 @@ function ColonneRetirerF({ vue: vueTout, C, Photo, gestes, detail, avecCarte: av
                 <header className="vrm-rpf-tete">
                   <span className="vrm-rpf-ident">
                     <b className="vrm-rpf-nom" data-relais-nom="">{p.inconnu ? 'Nouveau point pas encore lu' : (nomEnseigne(p.nom) || p.adresseCourte || 'Point relais')}</b>
-                    {!p.inconnu && (p.adresse || p.adresseCourte) ? <span className="vrm-rpf-adr" data-relais-adresse="">{p.adresse || p.adresseCourte}{p.nom && !p.adressePasLue ? <> · <a className="vrm-rpf-itineraire" href={lienItineraire([p.nom, p.adresse || p.adresseCourte].join(', '), appareilApple())} target="_blank" rel="noreferrer" data-relais-itineraire="" aria-label={`Itinéraire vers ${p.nom}`}>Itinéraire</a></> : null}</span> : null}
+                    {!p.inconnu && (p.adresse || p.adresseCourte) ? <span className="vrm-rpf-adr" data-relais-adresse="">{p.adresse || p.adresseCourte}</span> : null}
                   </span>
                   <span className="vrm-rpf-meta"><span className="vrm-rpf-n" data-relais-compte={p.arrives.length}>{plur(p.arrives.length, 'colis', 'colis')}</span></span>
                 </header>

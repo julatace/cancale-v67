@@ -135,6 +135,9 @@ function PastilleNeuf() {
       // (12 déc., revue d'Argent) Sur Argent (Mois, Statistiques, Déclarer, Factures), l'île tombait SUR le titre et le rond « retour »
       // (captures 390) et ne disait rien d'utile : chaque chiffre de ces écrans porte déjà son état. Elle se tait là.
       try { const c = document.getElementById('vrm-contenu'); if (c && c.getAttribute('data-espace') === 'argent') return; } catch (_) {}
+      // (19 déc., audit design §7) Sur la Communauté, l'heure des données Vinted ne dit rien (et tombait au-dessus d'une panne
+      // de la carte, « Mis à jour à 20:00 » contre « la carte n'a pas chargé ») : l'île se tait là.
+      try { if ([...document.querySelectorAll('section.vrm-communaute')].some((e) => e.getClientRects().length)) return; } catch (_) {}
       // (12 déc., une-verite) Au téléphone, l'île du haut couvrait le TITRE de l'écran (Ventes, Annonces) pour dire une heure : elle s'y
       // tait (les données se rafraîchissent quand même, sans bruit). À l'ordinateur elle reste, dans la zone de contenu.
       try { if (window.matchMedia && window.matchMedia('(max-width: 743px)').matches) return; } catch (_) {}

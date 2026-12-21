@@ -57,7 +57,8 @@ const LOT = ['nouveau-vendeur', 'navigation-tache', 'ventes-e2', 'colis-retirer-
   'ventes-annulees-filtres',
   'annonces-filtres',   // (5 déc.) Annonces : la rangée Plateformes · Comptes en haut (choix multiples, un seul contrôle des comptes)   // (5 déc.) Ventes : « Annulées », la barre Plateformes · Comptes (choix multiples, garde-fou « N cachés »)
   'achats-filtres',   // (5 déc., A2) Achats : la rangée Plateformes · Comptes en haut (choix multiples ; vitrine, listes et morceaux suivent sites et comptes)
-  'achats-vue',   // (6 déc.) Achats : « Photos · Liste » en haut — on passe d'un affichage à l'autre et on revient, au téléphone comme à l'ordinateur
+  'achats-vue',   // (20 déc., remplace le 6 déc.) Achats : la liste TOUJOURS, aucun choix « Photos · Liste », une vieille préférence ne change rien
+  'achats-boutons',   // (20 déc.) Achats : marque Kops, boutons d'une forme (hauteur, rayon, choisi), achat hors plateforme guidé, favoris eBay hors d'Achats
   'telephone-moins-texte',   // (7 déc.) au téléphone : aucun bloc > 8 mots, aucun libellé sur 3 lignes, aucune phrase d'interface répétée, plafond de mots par écran
   'reglages-13dec',   // (13 déc.) Réglages · extension · comptes · langues : « Qui numérote ? » sans choix, le même nombre de comptes, Kops pas au téléphone, Classement titré, anglais sans français, adresse pas lue, ordinateur allumé → le compte
   'chasse-defauts',   // (18 déc.) chasse aux défauts : favoris pas lus sans « 0 », même mot Aujourd'hui/Ventes, milliers, « ’ », pilule Vinted allumée
@@ -121,6 +122,10 @@ const DUREES_CI = {
 // ses morceaux). Sans elles, sans-feuille-seule (486 s), onglets-v3, navigation-tache… comptaient 120 s, partaient en dernier et
 // allongeaient leur part. Toujours l'ORDRE de départ seulement. ventes-ligne-propre et ventes-ligne-etat : après ci-sante (36 et 49 s ici).
 Object.assign(DUREES_CI, {
+  'fiche-mini-auto': 30,   // (21 déc., offres-auto-message) la fiche au téléphone, ~11 s ici
+  'carte-orion-sans-onglet': 120,   // (21 déc., orion-connexion) Orion + Chrome, ~80 s ici
+  'photos-nettes': 180,   // (19 déc., photos-nettes-ventes) Achats (2), Annonces, Ventes 390 (rangées, Terminées, fiche) + 1512
+  'apprentie-enregistre': 150, 'publier-geste-appris': 240, 'publier-lbc-progression': 90,   // (19 déc., apprentie) l'enregistreur, le geste rejoué, la progression
   'scanner-lecture': 200,   // (18 déc., scanner-colis) 6 scènes, caméra simulée
   'annulation-email': 120,   // (13 déc., annulation-email) 390 sombre × 3 variantes
   'vente-mail-annonce-direct': 200,   // (16 déc.) tel + ordi × (photo, sans photo), l'e-mail rangé app ouverte
@@ -135,7 +140,8 @@ Object.assign(DUREES_CI, {
   'rangees-articles': 200,   // (18 déc., rangees-articles) Achats, Ventes, Annonces à 1512 (sombre, clair) + 390 sombre
   'publier-article': 330,   // (21 déc., bancs-publier) 4 scènes × 390 sombre/clair + 1512, le vrai fond dans une VM (~5 min ici, machine chargée)
   'atelier-vente': 420,   // (21 déc., bancs-publier) 6 passes (article, vrac, IA) à 390 et 1512 (~7 min ici, machine chargée)
-  'parcours-iphone': 420,   // (18 déc., B5) la journée au doigt, 390, un thème (~7 min ici, machine chargée)
+  'parcours-iphone': 420,
+  'barre-sites-prouves': 240,   // (19 déc., onglets-sites) 7 profils × 390 et 1512 sombre (estimé, pas encore mesuré en CI)   // (18 déc., B5) la journée au doigt, 390, un thème (~7 min ici, machine chargée)
   'sans-feuille-seule': 486, 'accessibilite': 909, 'accessibilite-clavier': 437, 'imprimer-compte-exact': 433, 'navigation-tache': 429,
   'aujourdhui-portes-27nov': 348, 'onglets-v3': 303, 'vrai-benefice': 287, 'iphone-reprise': 268, 'charge-navigateur': 431,
   'statut-fiscal': 221, 'barre-achats': 218, 'declare-urssaf': 217, 'budget-vitesse': 414, 'nouveau-vendeur': 200, 'defilement-navigation': 162,
@@ -143,6 +149,7 @@ Object.assign(DUREES_CI, {
   'statut-colis': 130, 'compta-finitions': 128, 'suivi-urssaf': 125, 'retraits-suivi': 124, 'chiffres-coherents': 123, 'achats-export': 121,
   'cloture-portes': 120, 'studio-photo': 118, 'journee-coherence': 105, 'morceau-perime': 100, 'retrait-contenu-code': 94,
   'colis-retirer-propre': 90, 'argent-mois': 84, 'feuille-intacte': 105, 'ventes-ligne-propre': 60, 'ventes-ligne-etat': 80,
+  'imprimer-ligne': 150,   // (19 déc., clic-partout) 390 et 1512, clair et sombre : le bouton de la ligne ouvre le PDF
 });
 // Les bancs ROUGES CONNUS (scripts/audits-exceptions.json, clé `bancs`) : chacun dit
 // SES lignes rouges connues (`rouges`, une expression régulière sur la ligne). Le banc

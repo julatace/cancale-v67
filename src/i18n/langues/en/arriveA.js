@@ -22,4 +22,12 @@ export default {
   "aa.d.limite": "Collect before",
   "aa.d.code": "Pickup code",
   "aa.d.qr": "Pickup QR",
+  "aa.d.source": "Read in",
+  "aa.source.outil": "Your buying tool",
+  "aa.d.vendeur": "Seller",
+  "aa.d.etapeSuivi": "Tracking",
+  "aa.d.prevue": "Expected arrival",
+  "aa.d.autres": "Everything {outil} shows",
+  "aa.oui": "yes",
+  "aa.non": "no",
 };

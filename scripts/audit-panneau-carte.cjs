@@ -109,7 +109,8 @@ function monde() {
     // F. Leboncoin et Vestiaire : le compte de L'ONGLET de ce site, jamais un autre, rien attribué au hasard.
     const lignesSites = {
       lbc_listings: { updatedAt: iso(T0 - H), items: { a1: { id: 'a1', subject: 'Paire A', price: 80, status: 'active', account: 'lbc-account:moi' }, a2: { id: 'a2', subject: 'Paire B', price: 60, status: 'inactive', account: 'lbc-account:moi' }, a3: { id: 'a3', subject: 'Autre compte', price: 50, status: 'active', account: 'lbc-account:autre' }, a4: { id: 'a4', subject: 'Sans compte', price: 40, status: 'active' } } },
-      lbc_ventes: { ventes: { v1: { txId: 'T1', title: 'Paire A', price: 80, account: 'lbc-account:moi', stepStatus: 'validation', dateVente: iso(T0 - H) }, v2: { txId: 'T2', title: 'Autre', price: 50, account: 'lbc-account:autre', stepStatus: 'done' } } },
+      // (21 déc.) la forme d'aujourd'hui : `isSeller` (20 déc., Julien : des « ventes » étaient SES achats) ; v3 = SON achat, jamais une vente.
+      lbc_ventes: { ventes: { v1: { txId: 'T1', title: 'Paire A', price: 80, account: 'lbc-account:moi', isSeller: true, stepStatus: 'validation', dateVente: iso(T0 - H) }, v2: { txId: 'T2', title: 'Autre', price: 50, account: 'lbc-account:autre', isSeller: true, stepStatus: 'done' }, v3: { txId: 'T3', title: 'Mon achat', price: 40, account: 'lbc-account:moi', isSeller: false, stepStatus: 'validation', dateVente: iso(T0 - H) } } },
       vc_listings: { capturedAt: iso(T0 - H), items: { p1: { ref: 'p1', titre: 'Sac', prix: 300, statut: 'published', compte: '42', favoris: 7 } } },
       vc_ventes: { ventes: { s1: { productId: 'p9', titre: 'Sac vendu', prixVente: 250, compte: '42', etat: 'ACTION_NEEDED', aExpedier: true, transporteur: 'Chronopost', date: iso(T0 - H) }, s2: { productId: 'p8', titre: 'Pas à moi', compte: '43', etat: 'IN_PROGRESS' } } },
     };

@@ -24,7 +24,16 @@ const TITRES = /^(H1|H2|H3|H4|H5|H6)$/;
 const EN_LIGNE = new Set(['SPAN', 'B', 'STRONG', 'I', 'EM', 'SMALL', 'SUP', 'SUB', 'BR', 'CODE', 'ABBR', 'TIME', 'MARK', 'U', 'S', 'WBR']);
 const MEDIAS = new Set(['CANVAS', 'IMG', 'PICTURE', 'VIDEO', 'svg', 'SVG']);
 const CONTROLES = new Set(['BUTTON', 'A', 'LABEL', 'INPUT', 'OPTION', 'SELECT']);
+// Un bloc monté mais jamais montré (l'ancien rendu gardé caché : `.v2-cache`, `.v2-cache-ancienne`, ou `hidden`) n'a
+// aucun extrait net : il est flouté en entier, comme tout ce qui n'est pas dans les 3 premières lignes visibles.
+const CACHE_JAMAIS_MONTRE = '.v2-cache, .v2-cache-ancienne, [hidden]';
 const ETATS_CLASSE = /(^|-)(actif|active|sel|selected|ouvert|open|on|hover|focus|survol)$/;
+// (21 déc.) Les lignes DÉCLARÉES par les listes elles-mêmes : la rangée natif (`role="listitem"`, src/natif/v3.jsx), la
+// ligne du tableau de travail (`data-tt-ligne`, src/natif/TableauTravail.jsx), ou `data-apercu-ligne`. Une liste rangée
+// par groupes (« À envoyer · 3 », « En route · 1 ») a moins de 4 lignes par groupe : sans ça, aucune n'était reconnue et
+// l'écran n'avait AUCUNE ligne nette ; et une ligne de tableau était prise pour une liste de cellules (3 colonnes nettes,
+// le nom de l'article flouté). Les groupes frères de même forme sont UNE liste : ses 3 premières lignes nettes, la suite floutée.
+const LIGNES_DECLAREES = '[role="listitem"], tr[data-tt-ligne], [data-apercu-ligne]';
 
 const signature = (el) => el.tagName + '|' + (typeof el.className === 'string'
   ? el.className.split(/\s+/).filter((c) => c && !ETATS_CLASSE.test(c)).sort().join('.') : '');
@@ -67,21 +76,50 @@ export function effacerApercu(racine) {
     e.removeAttribute('data-apercu-floute'); e.removeAttribute('aria-hidden'); e.removeAttribute('inert');
     try { e.inert = false; } catch (_) {}
   });
+  racine.querySelectorAll('[data-apercu-rang]').forEach((e) => { e.removeAttribute('data-apercu-rang'); e.removeAttribute('data-apercu-liste'); });
   racine.removeAttribute('data-apercu');
 }
 
 // Marque l'écran. `style(el)` rend le poids de police (injecté : testable hors
 // navigateur). Rend { nettes, floutees } (nombre de lignes de liste).
-export function marquerApercu(racine, style = (el) => { try { return getComputedStyle(el).fontWeight; } catch (_) { return 400; } }) {
+// (20 déc.) `netLigne(el)` (facultatif) : une ligne au-delà des 3 premières reste NETTE si elle le rend vrai — pour un
+// ANCIEN abonné, les lignes datées d'avant la fin de sa période payée (src/abonnement/offresApp.js `netParDate`).
+export function marquerApercu(racine, style = (el) => { try { return getComputedStyle(el).fontWeight; } catch (_) { return 400; } }, netLigne = null) {
   if (!racine) return { nettes: 0, floutees: 0 };
   effacerApercu(racine);
   racine.setAttribute('data-apercu', '');
   const bilan = { nettes: 0, floutees: 0 };
-  const visiter = (el, net) => {
+  // Le rang de chaque ligne déclarée dans SA liste (groupes frères de même forme réunis), dans l'ordre du document.
+  const rang = new Map();
+  const listes = new Map();
+  let nListe = 0;
+  const declarees = Array.from(racine.querySelectorAll(LIGNES_DECLAREES))
+    .filter((e) => !(e.closest && e.closest(CACHE_JAMAIS_MONTRE)) && !(e.parentElement && e.parentElement.closest(LIGNES_DECLAREES)));
+  for (const e of declarees) {
+    const g = e.parentElement, gp = g && g.parentElement;
+    const fusion = !!gp && g !== racine && racine.contains(gp);
+    const cle = fusion ? gp : g;
+    let m = listes.get(cle);
+    if (!m) { m = new Map(); listes.set(cle, m); }
+    const sg = fusion ? signature(g) : '';
+    let l = m.get(sg);
+    if (!l) { l = { id: String(++nListe), n: 0 }; m.set(sg, l); }
+    rang.set(e, { id: l.id, i: l.n++ });
+  }
+  const ligne = (r, i, id) => {
+    r.setAttribute('data-apercu-liste', id); r.setAttribute('data-apercu-rang', String(i));
+    if (i < APERCU_LIGNES || (netLigne && netLigne(r) === true)) { bilan.nettes++; visiter(r, true, true); } else { bilan.floutees++; flouter(r); }
+  };
+  let nAuto = 0;
+  const visiter = (el, net, dejaRangee = false) => {
     if (!el || el.nodeType !== 1 || el.hasAttribute('data-apercu-garde')) return;
-    const lignes = lignesDeListe(el);
+    if (el.matches && el.matches(CACHE_JAMAIS_MONTRE)) { flouter(el); return; }
+    if (!dejaRangee && rang.has(el)) { const x = rang.get(el); ligne(el, x.i, x.id); return; }
+    // Une ligne de tableau n'est jamais une liste de cellules.
+    const lignes = el.tagName === 'TR' ? null : lignesDeListe(el);
     if (lignes) {
-      lignes.forEach((r, i) => { if (i < APERCU_LIGNES) { bilan.nettes++; visiter(r, true); } else { bilan.floutees++; flouter(r); } });
+      const id = 'a' + (++nAuto);
+      lignes.forEach((r, i) => { if (rang.has(r)) visiter(r, net); else ligne(r, i, id); });
       for (const c of el.children) if (!lignes.includes(c)) visiter(c, net);
       return;
     }
@@ -94,6 +132,26 @@ export function marquerApercu(racine, style = (el) => { try { return getComputed
     for (const c of el.children) visiter(c, false);
   };
   for (const c of racine.children) visiter(c, false);
+  // (20 déc.) Une ligne DATÉE que `netLigne` garde nette, ou un élément GARDÉ (`data-apercu-garde` : « Passer à… »,
+  // « Pourquoi ? », les onglets de vue d'un ancien abonné), peut se trouver dans un bloc déjà flouté en entier (un groupe
+  // par mois, une ligne au texte mêlé) : on défloute ce bloc et on floute à sa place ses AUTRES enfants — rien de plus ne
+  // devient lisible que ce qui est gardé net.
+  const gardes = [
+    ...(netLigne ? Array.from(racine.querySelectorAll('[data-vrm-ts]')).filter((e) => netLigne(e) === true) : []),
+    ...Array.from(racine.querySelectorAll('[data-apercu-garde]')),
+  ].filter((e) => !(e.closest && e.closest(CACHE_JAMAIS_MONTRE)));
+  if (gardes.length) {
+    const deflouter = (e) => { e.removeAttribute('data-apercu-floute'); e.removeAttribute('aria-hidden'); e.removeAttribute('inert'); try { e.inert = false; } catch (_) {} };
+    for (const e of gardes) {
+      let a = e.closest('[data-apercu-floute]');
+      while (a && a !== racine && racine.contains(a)) {
+        deflouter(a);
+        for (const c of Array.from(a.children)) if (!gardes.some((n) => c === n || c.contains(n))) flouter(c);
+        a = e.closest('[data-apercu-floute]');
+      }
+      if (e.hasAttribute('data-vrm-ts')) e.querySelectorAll('[data-apercu-floute]').forEach(deflouter);
+    }
+  }
   return bilan;
 }
 

@@ -16,7 +16,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { comptesHorsPlan, venteHorsPlan, OFFRES, PLATEFORMES, NOMS_PLATEFORMES_SOLO, plateformeValide, PRIX_SOLO_CENTIMES, PRIX_PRO_CENTIMES } from '../../api/_lib/plan-regle.js';
+import { comptesHorsPlan, venteHorsPlan, OFFRES, PLATEFORMES, NOMS_PLATEFORMES_SOLO, plateformeValide, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, MOIS_PAYES_ANNUEL } from '../../api/_lib/plan-regle.js';
 import { abonnementPublie, publierAbonnement, suivreAbonnement } from './etatAbonnement.js';
 import { reglePlanCourante, suivrePlan } from './planVentes.js';
 import { APERCU_LIGNES, bloquerGestes } from './apercu.js';
@@ -27,14 +27,16 @@ import { LogoSite } from '../natif/LogoSite.jsx';
 import { tr, localeCourante } from '../i18n/index.js';
 import { BoutonBase } from '../composants/Bouton.jsx';
 
-const dateLongue = (iso) => { try { return new Date(iso).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
+export const dateLongue = (iso) => { try { return new Date(iso).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 const uidDe = (o) => String((o && o._acc && o._acc.vinted_user_id) || '');
 const nomP = (p) => NOMS_PLATEFORMES_SOLO[p] || p;
 // Le montant d'une carte, dans le format de la langue (« 20 € », « €20 ») : la valeur d'api/_lib/plan-offres.js.
 // Toujours avec les centimes (« 20,00 € », « 25,00 € ») : les deux cartes s'écrivent pareil, comme les CGV.
-const montant = (centimes) => { try { return new Intl.NumberFormat(localeCourante(), { style: 'currency', currency: 'EUR', minimumFractionDigits: 2 }).format(centimes / 100); } catch (_) { return `${(centimes / 100).toFixed(2)} €`; } };
+export const montant = (centimes) => { try { return new Intl.NumberFormat(localeCourante(), { style: 'currency', currency: 'EUR', minimumFractionDigits: 2 }).format(centimes / 100); } catch (_) { return `${(centimes / 100).toFixed(2)} €`; } };
 // Le nom court sur la pastille (« Vestiaire ») ; le nom entier est lu (aria-label).
 const NOM_COURT = { vestiaire: 'Vestiaire' };
+// (20 déc., vitrine) Le prix calme d'une rangée : « 15 € » (les centimes seulement s'il y en a).
+export const montantCourt = (centimes) => { const entier = centimes % 100 === 0; try { return new Intl.NumberFormat(localeCourante(), { style: 'currency', currency: 'EUR', minimumFractionDigits: entier ? 0 : 2, maximumFractionDigits: entier ? 0 : 2 }).format(centimes / 100); } catch (_) { return `${entier ? centimes / 100 : (centimes / 100).toFixed(2)} €`; } };
 
 export const EVT_QUEL_COMPTE = 'vrm:quel-compte';
 export function ouvrirQuelCompte() { try { window.dispatchEvent(new CustomEvent(EVT_QUEL_COMPTE)); } catch (_) {} }
@@ -70,16 +72,16 @@ export async function choisirPlateforme(plateforme, enTete) {
 }
 
 // Les quatre pastilles de plateforme : UN toucher choisit. `attendre` : un changement trop tôt ⇒ les autres éteintes.
-function Pastilles({ valeur, onChange, attendre, desactive }) {
+export function Pastilles({ valeur, onChange, attendre, desactive, logos = false }) {
   return (
-    <div className="vrm-plan-pf" role="radiogroup" aria-label={tr('plans20.plateformeAria')} data-plateformes="">
+    <div className={logos ? 'vrm-plan-pf vrm-plan-pf-logos' : 'vrm-plan-pf'} role="radiogroup" aria-label={tr('plans20.plateformeAria')} data-plateformes="">
       {PLATEFORMES.map((p) => {
         const coche = valeur === p;
         return (
           <button type="button" role="radio" aria-checked={coche} key={p} className="vrm-plan-pf-choix" data-plateforme={p} data-coche={coche ? '' : undefined}
             disabled={desactive || (!!attendre && !coche)} onClick={(e) => { e.stopPropagation(); if (!coche) onChange(p); }}
-            aria-label={nomP(p)}>
-            <LogoSite site={p} taille={16}/><span aria-hidden="true">{NOM_COURT[p] || nomP(p)}</span>
+            aria-label={nomP(p)} title={logos ? nomP(p) : undefined}>
+            <LogoSite site={p} taille={logos ? 20 : 16}/>{logos ? null : <span aria-hidden="true">{NOM_COURT[p] || nomP(p)}</span>}
           </button>
         );
       })}
@@ -152,7 +154,7 @@ function BlocHors({ cle, site, nom, lignes, aEnvoyer, plateforme, onPro, attrs }
           </li>
         ))}
       </ul>
-      <BoutonBase variante="secondaire" data-apercu-garde="" data-passer-pro="" onClick={onPro}>{tr('plans20.hors.pro')}</BoutonBase>
+      <BoutonBase variante="secondaire" data-apercu-garde="" data-passer-pro="" onClick={onPro}>{tr('plans20.hors.pro', { prix: montant(PRIX_PRO_CENTIMES) })}</BoutonBase>
     </section>
   );
 }
@@ -211,75 +213,34 @@ export function VentesHorsPlan({ ventes, comptes, aEnvoyer, prix, onPro }) {
   );
 }
 
-// ── LES DEUX CARTES (Paramètres → Abonnement) ──────────────────────────────
-// `x` : la réponse du serveur. Avant de payer (`x.plan` absent) : les cartes se TOUCHENT pour choisir l'offre
-// (`choix`, `onChoix`) et Solo demande la plateforme (`plateforme`, `onPlateforme`) ; le seul bouton plein de
-// l'écran (payer) est dessous, chez l'appelant. Abonné : sa carte porte « Ton offre » ; l'autre, un bouton
-// secondaire (`onChoisirPro` / `onChoisirSolo(plateforme)`) ; une autre pastille de Solo = changer de plateforme.
-export function OffresSoloPro({ x, choix, onChoix, plateforme, onPlateforme, prixActuel, onChoisirPro, onChoisirSolo, onChangerPlateforme, occupe }) {
-  const plan = x && (x.plan === 'solo' || x.plan === 'pro') ? x.plan : null;
-  const pro = (x && x.offres && x.offres.pro) || { ouvert: false };
-  const ch = plateformeChoisie(x);
-  const choisir = !plan && typeof onChoix === 'function';
-  const pfSolo = plan === 'solo' ? (ch ? ch.id : '') : (plateforme || '');
-  const carte = (cle, centimes, ligne, ouverte, corps) => {
-    const actuelle = plan === cle;
-    const choisie = choisir && choix === cle;
-    const props = choisir && ouverte
-      ? { role: 'radio', 'aria-checked': choisie, tabIndex: 0, onClick: () => onChoix(cle), onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onChoix(cle); } }, 'aria-label': tr('plans20.choisirOffre', { nom: OFFRES[cle].nom }) }
-      : {};
-    return (
-      <div className="vrm-plan-offre" data-offre={cle} data-offre-actuelle={actuelle ? '' : undefined} data-offre-choisie={choisie ? '' : undefined} data-offre-fermee={ouverte ? undefined : ''} {...props}>
-        <div className="vrm-plan-offre-tete">
-          <span className="vrm-plan-offre-nom">{OFFRES[cle].nom}</span>
-          {actuelle ? <span className="vrm-plan-pastille" data-ton-offre="">{tr('plans20.tonOffre')}</span> : choisir && ouverte ? <span className="vrm-plan-rond" aria-hidden="true" data-coche={choisie ? '' : undefined}/> : null}
-        </div>
-        <div className="vrm-plan-offre-prix" data-prix={cle} data-prix-centimes={centimes}>
-          <span className="vrm-plan-montant">{montant(centimes)}</span>
-          <span className="vrm-plan-par">{tr('plans20.parMois')}</span>
-        </div>
-        <div className="vrm-plan-offre-ligne">{ligne}</div>
-        {corps}
-      </div>
-    );
-  };
-  const attendre = plan === 'solo' && ch && ch.prochainChangement ? ch.prochainChangement : null;
-  // Les pastilles : en Solo, changer de plateforme ; avant de payer ou en Pro (pour « Passer à Solo »), la choisir.
-  const pastilles = (plan === 'solo' || choisir || (plan === 'pro' && onChoisirSolo)) ? (
-    <Pastilles valeur={pfSolo} attendre={attendre} desactive={!!occupe}
-      onChange={(p) => { if (plan === 'solo') { if (onChangerPlateforme) onChangerPlateforme(p); } else { if (onPlateforme) onPlateforme(p); if (choisir) onChoix('solo'); } }}/>
-  ) : null;
-  return (
-    <div className="vrm-plan-zone">
-      <div className="vrm-plan-offres" data-offres="" data-plan={plan || 'pas-su'} data-pro-ouvert={pro.ouvert ? '' : undefined} role={choisir ? 'radiogroup' : undefined}>
-        {carte('solo', PRIX_SOLO_CENTIMES, tr('plans20.solo.ligne'), true, (<>
-          {pastilles}
-          {plan === 'solo' && !ch ? <div className="vrm-plan-phrase vrm-plan-geste" data-solo-a-choisir="">{tr('plans20.choisis')}</div> : null}
-          {attendre ? <div className="vrm-plan-phrase" data-prochain-changement="">{tr('plans20.prochain', { date: dateLongue(attendre) })}</div> : null}
-          {plan === 'pro' && onChoisirSolo ? <BoutonBase variante="secondaire" disabled={!!occupe || !plateforme} onClick={() => onChoisirSolo(plateforme)} data-passer-solo="">{occupe === 'solo' ? tr('plans20.unInstant') : tr('plans20.passerSolo')}</BoutonBase> : null}
-        </>))}
-        {carte('pro', PRIX_PRO_CENTIMES, tr('plans20.pro.ligne'), !!pro.ouvert, (<>
-          {!pro.ouvert ? <div className="vrm-plan-phrase" data-pro-ferme="">{tr('plans20.ferme')}</div> : null}
-          {pro.ouvert && plan === 'solo' && onChoisirPro ? <BoutonBase variante="secondaire" disabled={!!occupe} onClick={onChoisirPro} data-passer-pro="">{occupe === 'pro' ? tr('plans20.unInstant') : tr('plans20.passerPro')}</BoutonBase> : null}
-        </>))}
-      </div>
-      <div className="vrm-plan-phrase vrm-plan-achats" data-achats-illimites="">{tr('plans20.achats')}</div>
-    </div>
-  );
-}
+// (21 déc.) Les cartes des offres (`OffresSoloPro`), la vitrine (`HerosOffres`) et `phraseEssai` vivent dans ./OffresVitrine.jsx :
+// Paramètres → Abonnement les charge avec son écran ; App (les ventes hors offre, au démarrage) ne charge plus leurs textes.
 
 // ── (1er déc., lot formule-annuelle — Julien : « 2 mois offerts ») MENSUEL / ANNUEL ─────────────────────────────────
 // L'option annuelle d'un plan, telle que le serveur l'a rendue (`offres.<plan>.annuel`) : ouverte ⇒ { texte, moisOfferts },
 // sinon null. Le serveur ne l'ouvre que si le prix Stripe existe et vaut 10 × le mois : sans lui, RIEN ne se montre.
-export function annuelDe(x, plan = 'solo') {
+export function annuelDe(x, plan = 'pro') {
   const a = x && x.offres && x.offres[plan] && x.offres[plan].annuel;
   return a && a.ouvert === true && typeof a.texte === 'string' && a.texte ? { texte: a.texte, moisOfferts: Number.isFinite(a.moisOfferts) ? a.moisOfferts : 2 } : null;
 }
 // Le choix Mensuel / Annuel avant de payer. Rien quand l'annuel n'est pas ouvert (jamais un bouton mort).
 // `remiseMensuel` : il a une remise de filleul (−10 % le 1er mois), qui ne vaut que pour le mensuel — dit, en une ligne.
-export function ChoixFormule({ x, plan = 'solo', valeur, onChange, remiseMensuel = false }) {
+export function ChoixFormule({ x, plan = 'pro', valeur, onChange, remiseMensuel = false, compact = false }) {
   const a = annuelDe(x, plan);
   if (!a) return null;
+  // (20 déc., vitrine) En tête de la liste : Mensuel | Annuel, « 2 mois offerts » sur l'annuel ; les prix des rangées suivent.
+  if (compact) return (
+    <div className="vrm-plan-formule vrm-plan-formule-compacte" data-formule-choix={valeur}>
+      <div className="vrm-plan-bascule" role="radiogroup" aria-label={tr('formule.libelle')}>
+        {[['mensuel', tr('formule.mensuel'), null], ['annuel', tr('formule.annuel'), tr('vitrine.moisOfferts', { n: a.moisOfferts })]].map(([cle, lib, tag]) => (
+          <button type="button" key={cle} role="radio" aria-checked={valeur === cle} data-formule={cle} className="vrm-plan-bascule-choix" onClick={() => onChange(cle)}>
+            <span>{lib}</span>{tag ? <span className="vrm-plan-bascule-tag" data-formule-prix="">{tag}</span> : null}
+          </button>
+        ))}
+      </div>
+      {valeur === 'annuel' && remiseMensuel ? <div className="vrm-plan-phrase" data-formule-remise="">{tr('formule.remiseMensuel')}</div> : null}
+    </div>
+  );
   return (
     <div className="vrm-plan-formule" data-formule-choix={valeur}>
       <Segmente libelle={tr('formule.libelle')} valeur={valeur} onChange={onChange}

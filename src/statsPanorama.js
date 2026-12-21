@@ -65,6 +65,11 @@ export const repartitionSites = (lignesPeriode, manque = [], nonComptees = []) =
   return { total, n: P.groupes.reduce((t, g) => t + g.n, 0), sites, partiel: sites.some((s) => !s.lu || s.auMoins) };
 };
 
+// (19 déc., clic-partout) LE MONTANT CONNU d'une ligne de site : `null` quand il ne se dit pas — site pas lu, ou site dont
+// AUCUNE vente de la période n'a d'argent lu (`auMoins` à 0 : « au moins 0 € » ne se dit jamais, §5) ; sinon le montant.
+// Statistiques au téléphone (StatsQuestions) écrivait « 0,00 € » pour eBay et Vestiaire alors qu'Argent disait « sans eBay ».
+export const eurSiteConnu = (s) => (!s || s.lu === false || s.eur == null || !Number.isFinite(Number(s.eur)) || (s.auMoins && !(s.eur > 0)) ? null : s.eur);
+
 // L'écart de deux valeurs de la MÊME règle ; rien si l'une manque ou est un minimum.
 export const ecartSur = (cur, prec, { partiel = false } = {}) => {
   if (partiel || cur == null || prec == null) return null;

@@ -318,8 +318,12 @@ const colis = (suivi, plus = {}) => ({ suivi, carrier: 'mondialrelay', status: '
     const des = rangeeRetrait({ cle: 'x', contenu: null, code: '111111', codesDesaccord: [{ source: 'email', code: '111111' }, { source: 'message', code: '222222' }], qrDispo: true, src: { t: colis(N) } });
     dit(des.code === '' && des.codeEtat === 'desaccord' && des.qr === true, 'R8 deux sources, deux codes : aucun n’est choisi (« desaccord »)', des);
     dit(rangeeRetrait({ cle: 'x', code: '', qrDispo: true }).codeEtat === 'qr-seul' && rangeeRetrait({ cle: 'x', code: '', qrDispo: false }).codeEtat === 'pas-lu', 'R9 un QR sans code ⇒ « qr-seul » ; ni l’un ni l’autre ⇒ « pas-lu »');
-    const moitie = rangeeRetrait({ cle: 'y', contenu: null, aVerifier: true, horsCompte: true, src: { t: { artTitle: 'Sandales bleues', source: 'vinted-commande' } } });
-    dit(moitie.titre === 'Sandales bleues' && moitie.titreDe === 'email' && moitie.photo === null && moitie.aVerifier === true && moitie.limite.source === 'inconnue', 'R10 le titre que l’e-mail de CE colis donne est dit « email », jamais « achat » ; un « à vérifier » le reste', moitie);
+    // (21 déc., Julien : « si t'as pas le numéro de suivi, tu mets pas à quel article ça correspond ») le titre écrit dans l'e-mail ne
+    // se dit que sur une ligne qui porte un n° de suivi (« email », jamais « achat ») ; une moitié SANS n° ne nomme aucun article.
+    const moitie = rangeeRetrait({ cle: 'y', contenu: null, aVerifier: true, horsCompte: true, src: { t: { artTitle: 'Sandales bleues', suivi: 'XW000000777TS' } } });
+    dit(moitie.titre === 'Sandales bleues' && moitie.titreDe === 'email' && moitie.photo === null && moitie.aVerifier === true && moitie.limite.source === 'inconnue', 'R10 le titre que l’e-mail de CE colis (avec SON n°) donne est dit « email », jamais « achat » ; un « à vérifier » le reste', moitie);
+    const sansNo = rangeeRetrait({ cle: 'z', contenu: null, aVerifier: true, horsCompte: true, src: { t: { artTitle: 'Sandales bleues', suivi: '', source: 'vinted-commande' } } });
+    dit(sansNo.titre === '' && sansNo.titreDe === '' && sansNo.photo === null, 'R10b une ligne SANS n° de suivi ne nomme aucun article (ni titre, ni photo)', sansNo);
     dit(rangeeRetrait(null) === null, 'R11 pas de carte ⇒ null');
     let APP = ''; try { APP = sansCommentaires(require(path.join(__dirname, '_source-app.cjs')).sourceApp(RC)); } catch (_) { APP = sansCommentaires(lire('src/App.jsx')); }
     const PASSE = sansCommentaires(lire('src/designV2/PassesRetrait.jsx'));

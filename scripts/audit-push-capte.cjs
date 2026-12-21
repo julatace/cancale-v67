@@ -31,16 +31,23 @@ const iR = args.indexOf('--racine');
 const R = iR >= 0 ? path.resolve(args[iR + 1]) : path.join(__dirname, '..');
 
 const MUTATIONS = {
-  dedup: ['neufs = prouves.filter((x) => !ks.includes(cleCapte(x.e)));', 'neufs = prouves.slice();'],
-  compte: ["if (!comptes.some((x) => str(x && x.vinted_user_id) === e.c)) return { rien: 'compte' };", ''],
-  preuve: ["if (!o) return { rien: 'pas-dans-ses-ventes' };", "if (!o) return { d: { titre: '' } };"],
+  dedup: ['if (ks.includes(cleCapte(x.e))) return false;', ''],
+  compte: ["if (!moi) return { rien: 'compte' };", "if (!moi) return { d: {}, quand: { at: Date.now(), jour: false, fini: false } };"],
+  preuve: ["if (!o) return { rien: 'pas-dans-ses-ventes' };", "if (!o) return { d: { titre: '' }, quand: { at: Date.now(), jour: false, fini: false } };"],
   defaut: ["{ id: 'messages', cat: 'message', def: false }", "{ id: 'messages', cat: 'message', def: true }"],
-  type: ['const permis = evs.filter((e) => capteActif(prefs, TYPE_DE[e.s]) && decisionNotif(prefs, CAT_DE[e.s]));', 'const permis = evs.slice();'],
+  type: ['const permis = evs.filter((e) => capteActif(prefs, TYPE_DE[e.s]) && decisionNotif(prefs, CAT_DE[e.s]) && (!EVT_DE[e.s] || decisionSite(prefs, EVT_DE[e.s], e.p)));', 'const permis = evs.slice();'],
   lecture: ["if (r === null) return { status: 503, raison: 'pas-su' };\n    if (r.rien)", "if (r === null) continue;\n    if (r.rien)"],
-  groupe: ['if (neufs.length === 1) {', 'if (true) {'],
   // (5.435) l'offre Leboncoin crue sans « de l'autre personne »
   lbcoffre: ["if (!o || o.deMoi !== false) return { rien: 'offre-pas-recue' };", "if (!o) return { rien: 'offre-pas-recue' };"],
   lbccompte: ["if (!r || str(r.conv) !== e.conv || cleLbc(r.compte) !== cleLbc(e.c)) return { rien: 'conversation' };", "if (!r) return { rien: 'conversation' };"],
+  // (19 déc.) une vente vieille vue pour la première fois ne sonne pas
+  neuve: ['if (venteNeuveCapte(x.quand, Number(lus[cleLecture(x.e)]), maintenant)) return true;', 'return true;'],
+  passu: ['if (!q || !Number.isFinite(q.at)) return false;', 'if (!q || !Number.isFinite(q.at)) return true;'],
+  finie: ['if (q.fini && prec == null) return false;', ''],
+  apres: ['return prec != null && q.at > prec;', 'return false;'],
+  fenetre: ['export const FENETRE_VENTE_NEUVE_MS = 2 * 3600e3;', 'export const FENETRE_VENTE_NEUVE_MS = 3650 * 864e5;'],
+  memo: ['for (const k of comptesVente) lectures[k] = Math.max(Number(lus[k]) || 0, maintenant);', ''],
+  quandvinted: ['quand: quandVente(o.date, o.status) };', 'quand: { at: Date.now(), jour: false, fini: false } };'],
 };
 if (args.includes('--prouve')) {
   let rates = 0;
@@ -68,6 +75,9 @@ if (args.includes('--prouve')) {
   process.exit(rates ? 1 : 0);
 }
 
+// (19 déc.) une vente ne sonne que si SA date est récente (api/_lib/push-capte.js, `venteNeuveCapte`) : les ventes du banc sont datées de maintenant.
+const MAINTENANT_ISO = () => new Date(Date.now() - 60000).toISOString();
+const MAINTENANT_PARIS = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(Date.now() - 60000));
 let ok = 0, ko = 0;
 const dit = (c, l, d = '') => { if (c) { ok++; console.log('✅ ' + l); } else { ko++; console.log('❌ ' + l + (d ? ' — ' + String(d).slice(0, 500) : '')); } };
 const J = '11111111-1111-4111-8111-111111111111', K = '22222222-2222-4222-8222-222222222222';
@@ -150,8 +160,8 @@ function prepare({ prefs = null } = {}) {
   base.set(kk(K, 'push_subs'), { subs: [{ endpoint: TEL_K, keys: { p256dh: 'x', auth: 'y' } }] });
   if (prefs) base.set(kk(J, 'push_prefs'), prefs);
   base.set(kk(J, 'harvest_111_orders_sold'), { type: 'orders_sold', payload: { my_orders: [
-    { transaction_id: Number(TX), title: 'Adidas Samba', size_title: '40', price: { amount: '45.0', currency_code: 'EUR' }, status: 'Envoie le colis avant le 25 nov.' },
-    { transaction_id: Number(TX2), title: 'Nike Air Max 90', price: { amount: '60.0' }, status: 'Envoie le colis avant le 25 nov.' },
+    { transaction_id: Number(TX), title: 'Adidas Samba', size_title: '40', price: { amount: '45.0', currency_code: 'EUR' }, status: 'Envoie le colis avant le 25 nov.', date: MAINTENANT_ISO() },
+    { transaction_id: Number(TX2), title: 'Nike Air Max 90', price: { amount: '60.0' }, status: 'Envoie le colis avant le 25 nov.', date: MAINTENANT_ISO() },
     { transaction_id: Number(TX_ANN), title: 'Asics Gel', price: { amount: '30.0' }, status: 'Commande annulée' },
   ] } });
   base.set(kk(J, 'harvest_222_orders_sold'), { type: 'orders_sold', payload: { my_orders: [{ transaction_id: 91000000099, title: 'Vente d’un autre', price: { amount: '10' } }] } });
@@ -163,8 +173,8 @@ function prepare({ prefs = null } = {}) {
     { id: 7003, description: 'Mon numéro : 06 00 00 00 00', unread: true, updated_at: '2026-11-21T10:05:00+01:00', opposite_user: { id: 4444, login: 'leo_x' } },
     { id: 7004, unread: false, updated_at: '2026-11-21T09:00:00+01:00', opposite_user: { id: 4545, login: 'lu_deja' } },
   ] } });
-  base.set(kk(J, 'lbc_ventes'), { ventes: { 'lbc-tx-1': { txId: 'lbc-tx-1', isSeller: true, account: 'lbc-account:77', title: 'Veste Carhartt', price: 5500, stepStatus: 'paid' } } });
-  base.set(kk(J, 'vc_ventes'), { ventes: { 'p123456': { productId: 'p123456', compte: 'vc1', titre: 'Sac Longchamp', prixVente: { valeur: 84, devise: 'EUR' } } } });
+  base.set(kk(J, 'lbc_ventes'), { ventes: { 'lbc-tx-1': { txId: 'lbc-tx-1', isSeller: true, account: 'lbc-account:77', title: 'Veste Carhartt', price: 5500, stepStatus: 'paid', dateVente: MAINTENANT_ISO() } } });
+  base.set(kk(J, 'vc_ventes'), { ventes: { 'p123456': { productId: 'p123456', compte: 'vc1', titre: 'Sac Longchamp', prixVente: { valeur: 84, devise: 'EUR' }, date: MAINTENANT_PARIS() } } });
   // (22 nov., ext. 5.435) un fil Leboncoin rangé avec ses OFFRES (identité : le n° du message).
   base.set(kk(J, 'lbc_fil_conv-lbc-1'), { v: 1, conv: 'conv-lbc-1', compte: '77', messages: [{ id: 'm1', t: 'Bonjour, 40 € ?', deMoi: false, at: '2026-11-21T09:00:00.000Z' }],
     offres: [{ id: 'm2', at: '2026-11-21T09:01:00.000Z', deMoi: false, c: 4000, s: '' }, { id: 'm3', at: '2026-11-21T09:02:00.000Z', deMoi: true, c: 4500, s: '' }, { id: 'm4', at: '2026-11-21T09:03:00.000Z', deMoi: false, c: null, s: '' }] });
@@ -307,6 +317,44 @@ const vente = (id = TX, c = '111') => ({ s: 'vente', p: 'vinted', c, id });
   r = await appeler({ action: 'capte', evenements: [{ s: 'offre', p: 'leboncoin', c: '77', id: 'conv-lbc-1:m4' }] });
   dit(pushes.length === 1 && pushes[0].title === 'Nouvelle offre' && !/€/.test(pushes[0].title), 'S12d montant pas lu ⇒ « Nouvelle offre » sans montant (jamais un montant supposé)', JSON.stringify(pushes.map((x) => x.title)));
   dit(/conv=conv-lbc-1/.test(JSON.stringify(premiere)), 'S12e le toucher ouvre SA conversation Leboncoin', JSON.stringify(premiere));
+
+  // (19 déc., Julien : « on a déjà fait la vente il y a longtemps… c'est plutôt "le robot VRM est en train de capter toutes les
+  // annonces" ») Une vente VUE pour la première fois n'est pas une nouvelle : seule SA date décide (`venteNeuveCapte`).
+  console.log('\nS13. Rattrapage : une vente vieille vue pour la première fois ne sonne pas');
+  const JOUR = 864e5, iso = (ms) => new Date(ms).toISOString();
+  const vieilles = Array.from({ length: 300 }, (_, i) => ({ transaction_id: 92000000000 + i, title: 'Vieille ' + i, price: { amount: '30.0' }, status: 'Commande finalisée', date: iso(Date.now() - (30 + i) * JOUR) }));
+  const poserVentes = (l) => base.set(kk(J, 'harvest_111_orders_sold'), { type: 'orders_sold', payload: { my_orders: l } });
+  const evVente = (tx) => ({ s: 'vente', p: 'vinted', c: '111', id: String(tx) });
+  prepare(); poserVentes(vieilles);
+  let sonnes = 0, refus = 0;
+  for (let i = 0; i < 300; i += 20) { r = await appeler({ action: 'capte', evenements: vieilles.slice(i, i + 20).map((o) => evVente(o.transaction_id)) }); if (r.code !== 200) refus++; }
+  sonnes = pushes.length;
+  dit(refus === 0 && sonnes === 0, 'S13a premier passage complet : 300 ventes finies et vieilles ⇒ 0 notification', JSON.stringify({ sonnes, refus }));
+  const lu = ((base.get(kk(J, 'push_dedup')) || {}).lectures || {})['vinted:111'];
+  dit(Number.isFinite(lu) && Math.abs(Date.now() - lu) < 120000, 'S13b la lecture de CE compte est retenue (la suivante juge « après »)', JSON.stringify(lu));
+  const neuve = { transaction_id: 93000000001, title: 'Nike Cortez', size_title: '42', price: { amount: '70.0' }, status: 'Envoie le colis avant le 26 déc.', date: iso(Date.now() - 5 * 60000) };
+  poserVentes([neuve, ...vieilles]);
+  r = await appeler({ action: 'capte', evenements: [evVente(neuve.transaction_id), ...vieilles.slice(0, 5).map((o) => evVente(o.transaction_id))] });
+  dit(pushes.length === 1 && /Nike Cortez/.test(pushes[0].title || ''), 'S13c une vente datée de maintenant ⇒ exactement 1 notification', JSON.stringify([r.corps, pushes.map((x) => x.title)]));
+  // Une vente faite pendant que l'ordinateur dormait : 3 j, mais APRÈS la lecture précédente de ce compte ⇒ elle sonne.
+  prepare();
+  const dormie = { transaction_id: 93000000002, title: 'Asics Kayano', price: { amount: '55.0' }, status: 'Envoie le colis avant le 22 déc.', date: iso(Date.now() - 3 * JOUR) };
+  poserVentes([dormie]);
+  base.set(kk(J, 'push_dedup'), { keys: [], lectures: { 'vinted:111': Date.now() - 5 * JOUR }, rev: 1 });
+  r = await appeler({ action: 'capte', evenements: [evVente(dormie.transaction_id)] });
+  dit(pushes.length === 1, 'S13d vendue après la lecture précédente de CE compte (3 j, ordinateur éteint) ⇒ elle sonne', JSON.stringify([r.corps, pushes.length]));
+  // La même, sans lecture précédente connue (premier passage) ⇒ vieille de 3 j, elle ne sonne pas.
+  prepare(); poserVentes([dormie]);
+  r = await appeler({ action: 'capte', evenements: [evVente(dormie.transaction_id)] });
+  dit(pushes.length === 0 && r.corps.anciennes === 1, 'S13e premier passage : une vente en cours vieille de 3 j ⇒ rien (dite « ancienne »)', JSON.stringify([r.corps, pushes.length]));
+  // Date pas sue ⇒ rien ; finie vue au premier passage, même récente ⇒ rien.
+  prepare(); poserVentes([{ transaction_id: 93000000003, title: 'Sans date', price: { amount: '20.0' }, status: 'Envoie le colis' }, { transaction_id: 93000000004, title: 'Finie', price: { amount: '20.0' }, status: 'Commande finalisée', date: iso(Date.now() - 30 * 60000) }]);
+  r = await appeler({ action: 'capte', evenements: [evVente(93000000003), evVente(93000000004)] });
+  dit(pushes.length === 0, 'S13f date pas sue ⇒ rien ; vente déjà finie au premier passage ⇒ rien', JSON.stringify([r.corps, pushes.length]));
+  // Leboncoin (date au jour près) : vieille ⇒ rien.
+  prepare(); base.set(kk(J, 'lbc_ventes'), { ventes: { 'lbc-tx-1': { txId: 'lbc-tx-1', isSeller: true, account: 'lbc-account:77', title: 'Veste Carhartt', price: 5500, stepStatus: 'paid', dateVente: iso(Date.now() - 40 * JOUR).slice(0, 10) } } });
+  r = await appeler({ action: 'capte', evenements: [{ s: 'vente', p: 'leboncoin', c: '77', id: 'lbc-tx-1' }] });
+  dit(pushes.length === 0, 'S13g Leboncoin : une vente de 40 j vue pour la première fois ⇒ rien', JSON.stringify([r.corps, pushes.length]));
 
   console.log(`\n${ko ? '❌' : '✅'} audit-push-capte : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

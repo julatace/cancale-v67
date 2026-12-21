@@ -20,6 +20,7 @@ import { tr, localeCourante, monnaie, date as dateLoc } from '../i18n/index.js';
 import { cx } from './outils.js';
 import { vendReel } from '../profilVendeur.js';   // (12 déc., lot stock) la silhouette d'un article sans photo : selon ce qu'il vend
 import { LogoSite } from './LogoSite.jsx';
+import { usePhotoNette } from '../photoNette.js';   // (19 déc., photos-nettes-ventes) la bonne taille connue du même fichier
 import './v4.css';
 
 // LE GRAND CHIFFRE. `valeur` undefined = en lecture (squelette), null = pas su (« — »), sinon le texte du montant (sans l'unité).
@@ -122,19 +123,20 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null }) {
 // (« taille 40 », « T. 40 », « T40 », « pointure 40 », « EU 40 ») et posée après « · » ; sans taille à part, « taille 40 » / « T. 40 » /
 // « pointure 40 » écrit à la FIN du titre devient « · 40 » ; rien d'autre (une taille pas sûre : le titre tel quel). Un titre tout en
 // minuscules prend une majuscule au début (« nike samba » → « Nike samba ») ; les autres mots ne changent pas.
+// (20 déc., Achats) Le tiret long de Vinted (« Veste camel – Taille 38 ») part avec la taille : avant, « Veste camel – · 38 ».
 const TAILLE_ECRITE = /(?:taille|pointure|size|t\.|t(?=\s*\d)|eu)/.source;
 const majuscule = (x) => (x && x === x.toLowerCase() ? x.charAt(0).toLocaleUpperCase() + x.slice(1) : x);
 export function titreTaille(titre, taille) {
   const ti = String(titre || '').trim(); const t = taille != null ? String(taille).trim() : '';
   if (!t) {
-    const m = new RegExp('^(.*?)\\s*[-,·]?\\s*(' + TAILLE_ECRITE + ')\\s*:?\\s*(\\d{2}(?:[.,]5)?(?:\\s*[23]\\/3|\\s*1\\/2)?)(?![0-9])\\s*$', 'i').exec(ti);
+    const m = new RegExp('^(.*?)\\s*[-–—,·]?\\s*(' + TAILLE_ECRITE + ')\\s*:?\\s*(\\d{2}(?:[.,]5)?(?:\\s*[23]\\/3|\\s*1\\/2)?)(?![0-9])\\s*$', 'i').exec(ti);
     // (12 déc., lot stock-suite) « T37 » / « T. 37 » (la taille d'un vêtement) reste « T37 » : avant, la lettre tombait (« · 37 »,
     // une pointure ?). « taille 40 », « pointure 40 », « EU 40 » ⇒ « · 40 », comme avant.
     const val = m ? m[3].replace(/\s+/g, ' ') : '';
     return majuscule(m && m[1].trim() ? m[1].trim() + ' · ' + (/^t\.?$/i.test(m[2]) ? 'T' + val : val) : ti);
   }
   const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const base = ti.replace(new RegExp('\\s*[-,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z])', 'ig'), '').trim();
+  const base = ti.replace(new RegExp('\\s*[-–—,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z])', 'ig'), '').trim();
   return majuscule(base ? base + ' · ' + t : (ti ? ti + ' · ' + t : t));
 }
 // (14 déc., finition Ventes) Le titre AFFICHÉ sur deux lignes : le dernier mot du modèle et la taille forment UN bloc insécable
@@ -358,10 +360,11 @@ export function SilhouetteV4() {
 export function VignetteV4({ src = '', alt = '', taille = 50, rayon = null, attrs = null }) {
   const [ko, setKo] = React.useState(false);
   React.useEffect(() => { setKo(false); }, [src]);
+  const [nette, surCharge] = usePhotoNette(src, taille);
   const style = taille ? { width: taille, height: taille, ...(rayon != null ? { borderRadius: rayon } : {}) } : (rayon != null ? { borderRadius: rayon } : undefined);
   return (
     <span className={cx('n-v4-vig', !taille && 'n-v4-vig-plein')} style={style} data-v4-vig={src && !ko ? 'photo' : 'vide'} {...(attrs || {})}>
-      {src && !ko ? <img src={src} alt={alt} loading="lazy" decoding="async" onError={() => setKo(true)}/> : <SilhouetteV4/>}
+      {src && !ko ? <img src={nette || src} alt={alt} loading="lazy" decoding="async" onLoad={surCharge} onError={() => setKo(true)} data-photo-origine={nette && nette !== src ? src : undefined}/> : <SilhouetteV4/>}
     </span>
   );
 }

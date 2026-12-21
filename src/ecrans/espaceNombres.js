@@ -6,10 +6,15 @@
 //   achats    `vrm_colis_retirer.total` (Vinted) — la règle du badge d'Achats (`lireRetraitsBadge`, App.jsx : moins de 12 h).
 //             Achats · Vinted est l'écran qui montre TOUS les retraits (src/retirerSite.js, « sans filtre ») : même nombre.
 //   messages  Vinted : les non lues de la coque (`vivants.nonLus`).
-//   annonces  Vinted : `vivants.online` ; Leboncoin, Vestiaire : le nombre publié par SA liste (src/plateformes/nombresAnnonces.js).
+//   annonces  ⚠️ (19 déc., « je ne vois que 2 annonces en ligne ») TOUS les sites : le nombre que l'écran Annonces PUBLIE
+//             (`vrm_annonces_enligne`, src/annoncesEnLignePub.js — son segment « En ligne » par site) et, à côté, ses articles
+//             « à confirmer » (`aconfirmer`). Avant : Vinted lisait `liveStats.online`, une autre addition (annonces, pas articles ;
+//             sans masquées ni en pause) qui écrivait « 2 » en grand sans dire les 59 en attente de relecture.
+//   offres    (19 déc.) Vinted, Vestiaire : `vrm_offres_sans_reponse.parSite[site]` (Aujourd'hui, la liste « sans réponse »), < 12 h.
 //   favoris   Vinted : `vrm_favoris_nouveaux.n` (Ma journée, `useNouveauxFavoris` : annonces aimées depuis hier), < 12 h.
 //   republier Vinted : `vrm_republier_proposees.n` (Ma journée, LA règle `quoiRepublier`), < 12 h.
 import { publicationColisFraiche } from '../design/carteChiffres.js';
+import { lirePubEnLigne } from '../annoncesEnLignePub.js';
 
 const RETIRER_MAX_MS = 12 * 3600000;
 const nb = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : v === undefined ? undefined : null);
@@ -18,7 +23,14 @@ const nb = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.
 // Une publication datée `{ n, at }` d'un propriétaire : absente ⇒ on lit encore (ou pas su une fois la base lue), trop vieille ou
 // illisible ⇒ pas su.
 const publie = (p, absente, maintenant) => (p == null ? absente : Number.isFinite(p.n) && maintenant - (Number(p.at) || 0) < RETIRER_MAX_MS ? nb(p.n) : null);
-export function nombresEspace(site, { aposter, retirer, annonces = {}, online, nonLus, favoris, republier, pret = false } = {}, maintenant = Date.now()) {
+// La publication des offres (`vrm_offres_sans_reponse`) pour UN site : absente ⇒ `absente` ; vieille, d'un autre compte, site pas su ⇒ null.
+const offresDuSite = (p, site, owner, absente, maintenant) => {
+  if (p == null) return absente;
+  if (typeof p !== 'object' || (owner && String(p.owner || '') !== String(owner)) || !(maintenant - (Number(p.at) || 0) < RETIRER_MAX_MS)) return null;
+  const v = p.parSite && typeof p.parSite === 'object' ? p.parSite[site] : undefined;
+  return v === undefined ? null : nb(v);
+};
+export function nombresEspace(site, { aposter, retirer, enligne, offres, owner = '', nonLus, favoris, republier, pret = false } = {}, maintenant = Date.now()) {
   const out = {};
   const absente = pret ? null : undefined;
   // À envoyer : la part de CE site dans la publication de Colis.
@@ -28,21 +40,23 @@ export function nombresEspace(site, { aposter, retirer, annonces = {}, online, n
   if (site === 'vinted') {
     out.achats = retirer == null ? absente : (Number.isFinite(retirer.total) && maintenant - (Number(retirer.at) || 0) < RETIRER_MAX_MS ? retirer.total : null);
     out.messages = nb(nonLus);
-    out.annonces = nb(online);
     out.favoris = publie(favoris, absente, maintenant);
     out.republier = publie(republier, absente, maintenant);
   } else {
     // Leboncoin, Vestiaire : aucun propriétaire ne publie encore leurs non lus pour cet écran ⇒ pas su (« — », dit sous
     // « Pourquoi ? »), jamais une attente sans fin ni un 0.
     out.messages = null;
-    const a = annonces && Object.prototype.hasOwnProperty.call(annonces, site) ? annonces[site] : undefined;
-    out.annonces = a === undefined ? null : nb(a);
   }
+  // En ligne et à confirmer : la publication de l'écran Annonces (une règle, un propriétaire), pour CE site et CE compte VRM.
+  const el = lirePubEnLigne(enligne, site, { owner, maintenant });
+  out.annonces = el === undefined ? absente : el === null ? null : el.enligne;
+  out.aconfirmer = el === undefined ? absente : el === null ? null : el.aconfirmer;
+  if (site === 'vinted' || site === 'vestiaire') out.offres = offresDuSite(offres, site, owner, absente, maintenant);
   return out;
 }
 
 // Ce qu'une case écrit : son état, le texte du chiffre (« 1 234 », espace fine insécable), la clé de son unité.
-const UNITES = { ventes: 'esc.u.ventes', achats: 'esc.u.achats', messages: 'esc.u.messages', annonces: 'esc.u.annonces', favoris: 'esc.u.favoris', republier: 'esc.u.republier' };
+const UNITES = { ventes: 'esc.u.ventes', achats: 'esc.u.achats', messages: 'esc.u.messages', annonces: 'esc.u.annonces', favoris: 'esc.u.favoris', republier: 'esc.u.republier', offres: 'esc.u.offres' };
 const FINE = '\u202f';
 export const texteNombre = (n) => String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, FINE);
 export function chiffreCase(cle, n) {
@@ -70,7 +84,7 @@ export function infosEspace(site, { ventesJour, aConfirmer } = {}) {
 
 // LA case qui demande un geste (une au plus) : envoyer d'abord, puis retirer, puis répondre — un nombre LU et > 0. Elle se
 // distingue à l'encre seule (aucune couleur, src/ecrans/espace-site.css).
-export const ORDRE_ACTION = Object.freeze(['ventes', 'achats', 'messages']);
+export const ORDRE_ACTION = Object.freeze(['ventes', 'achats', 'offres', 'messages']);
 export function caseAction(cles, n) {
   for (const c of ORDRE_ACTION) if (cles.includes(c) && Number.isFinite(n[c]) && n[c] > 0) return c;
   return null;
@@ -163,3 +177,30 @@ export function caseAchats(n, ap) {
 
 // Le bloc d'identité : les comptes Leboncoin / Vestiaire dont l'extension a LU le pseudo (jamais un compte « non identifié » nommé).
 export const comptesIdentifies = (liste) => (Array.isArray(liste) ? liste.filter((c) => c && !c.nonIdentifie) : null);
+
+// ── (19 déc., onglets-sites) LES COMPTES D'UN SITE À RELIRE : ceux dont la dernière lecture (`lireCapturesDetail().by`) a plus de
+// 24 h (la règle « à relire » de src/comptesLies.js et de <enligne-regle>) ou n'a jamais eu lieu — c'est ce qui met leurs annonces
+// « à confirmer ». Du plus ancien au plus récent, `max` au plus. `lus` pas su ⇒ null (on ne dit pas « à relire » sans le savoir).
+//   rend null · { n, liste: [{ uid, login, lu }] } (lu : ms ou null = jamais lu)
+export const COMPTE_A_RELIRE_MS = 24 * 3600e3;
+export function comptesARelire(comptes, lus, maintenant = Date.now(), max = 3) {
+  if (!Array.isArray(comptes) || !lus || typeof lus !== 'object') return null;
+  const L = [];
+  for (const c of comptes) {
+    if (!c || c.vinted_user_id == null) continue;
+    const t = Number(lus[String(c.vinted_user_id)]);
+    const lu = Number.isFinite(t) && t > 0 ? t : null;
+    if (lu == null || maintenant - lu > COMPTE_A_RELIRE_MS) L.push({ uid: String(c.vinted_user_id), login: String(c.login || ''), lu });
+  }
+  L.sort((a, b) => (a.lu == null ? -Infinity : a.lu) - (b.lu == null ? -Infinity : b.lu));
+  return { n: L.length, liste: L.slice(0, Math.max(0, max)) };
+}
+
+// LES CASES « EN ATTENTE SUR CE SITE » (19 déc.) : seulement ce qui a un propriétaire pour CE site (une case toujours « — » parce
+// qu'aucun écran ne compte ce site ne s'écrit pas : ce n'est pas « pas su », c'est « pas compté »). Ordre : envoyer, retirer,
+// répondre aux offres, aux messages, puis les articles en ligne.
+export const CASES_SITE = Object.freeze({
+  vinted: Object.freeze(['ventes', 'achats', 'offres', 'messages', 'annonces']),
+  leboncoin: Object.freeze(['ventes', 'annonces']),
+  vestiaire: Object.freeze(['ventes', 'offres', 'annonces']),
+});

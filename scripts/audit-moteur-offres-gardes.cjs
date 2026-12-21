@@ -222,7 +222,10 @@ const ecritures = (f) => f.j.vinted.filter((x) => methode(x) !== 'GET');
       dit(f.j.vinted.length === 0 && !(f.store.vrmOffresFaites || {})['901'], `D · porte « ${quoi} » encore fermée à l’échéance : ni relecture ni geste, l’offre reste prévue`, JSON.stringify(f.j.vinted));
       fermee = false;
       await f.ctx.autoAccepterOffresUnPassage('111', 'v');
-      dit(ecritures(f).length === 1 && !!(f.store.vrmOffresFaites || {})['901'], `D · porte « ${quoi} » rouverte : le geste part, une fois`, JSON.stringify(ecritures(f)));
+      // (train 7, #2356) l'acceptation peut être suivie de SON message (une réponse dans la conversation) : le GESTE (accept) part une
+      // fois, et rien d'autre qu'au plus ce message.
+      const ecr = ecritures(f), acc = ecr.filter((x) => /\/offer_requests\/\d+\/accept$/.test(x.chemin || '')), autres = ecr.filter((x) => !acc.includes(x));
+      dit(acc.length === 1 && autres.length <= 1 && autres.every((x) => x.methode === 'POST' && /\/conversations\/\d+\/replies$/.test(x.chemin || '')) && !!(f.store.vrmOffresFaites || {})['901'], `D · porte « ${quoi} » rouverte : le geste part, une fois`, JSON.stringify(ecritures(f)));
     }
     // Les arrêts durs arrêtent toujours tout (aucune programmation) : Tout arrêter.
     { const f = monde({ actif: true, paliers: false, nums });

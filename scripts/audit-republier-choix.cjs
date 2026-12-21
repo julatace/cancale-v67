@@ -50,8 +50,8 @@ function juger() {
   // ── R. aucun « Republier » sans le choix ─────────────────────────────────────────────────────────────────────────
   const lancer = tranche(CPT, "const lancerActionSel=(k, choisies, modeRepub='')=>{", '\n  };');
   dit(/if \(k==='republier'\) \{[^}]*setChoixRepub\(choisies\)/.test(lancer), "R1 `lancerActionSel('republier')` ouvre le choix");
-  dit(/<ChoixRepublier [\s\S]{0,600}onExtension=\{\(mode\)=>\{ setChoixRepub\(null\); lancerActionSel\('recreer', ch, mode==='vite' \|\| mode==='horsligne' \? mode : ''\); \}\}[\s\S]{0,600}envoyer=\{\(mode\)=>republierDansApp\([\s\S]{0,600}onMain=\{\(\)=>\{ setChoixRepub\(null\); lancerActionSel\('main', ch\); \}\}/.test(CPT),
-    'R2 le choix est rendu ; ses voies rappellent les chemins existants (recreer, main)');
+  dit(/<ChoixRepublier [\s\S]{0,600}onExtension=\{\(mode\)=>\{ setChoixRepub\(null\); lancerActionSel\('recreer', ch, mode==='vite' \|\| mode==='horsligne' \? mode : ''\); \}\}[\s\S]{0,600}envoyer=\{\(mode(?:, plans, options)?\)=>republierDansApp\([\s\S]{0,600}onMain=\{\(\)=>\{ setChoixRepub\(null\); lancerActionSel\('main', ch\); \}\}/.test(CPT),
+    'R2 le choix est rendu ; ses voies rappellent les chemins existants (recreer, main)');   // (20 déc.) + SES photos et SES réglages (repub-photos)
   dit((CPT.match(/republierAgir\(/g) || []).length === 2, "R3 `republierAgir` (l'automatique) n'est lancé QUE par la voie « extension » du choix", String((CPT.match(/republierAgir\(/g) || []).length));
   const vue = tranche(CPT, 'function ChoixAnnoncesVinted(', '\nfunction ActionsSelectionFeuille(');
   dit(!/data-republier-lancer|data-republier-main-lancer/.test(vue) && /data-republier-choix=\{aRepublier\.length\}/.test(vue) && /onChoisirRepublier\(aRepublier\)/.test(vue),
@@ -68,7 +68,7 @@ function juger() {
     && /demanderActionAnnonces\('republier', \[\{ uid: String\(l\.compte/.test(EG) && !/republierDansApp\(/.test(EG), 'R11 liste du jour, plus vues, plan des dormantes : le choix, jamais l\'automatique direct');
   dit(/if \(A\.choix\) return \{ ok: true \};/.test(EG) && /geste === 'republier' \? \{ ok: true \}/.test(EG), 'R12 « Republier » n\'est plus éteint d\'avance par la porte (« à la main » reste possible) : le choix le dit');
   // ── A. la pose du filigrane ─────────────────────────────────────────────────────────────────────────────────────
-  const prep = tranche(RP, 'function PreparationPhotos(', '\nfunction travailRepub(');
+  const prep = tranche(RP, 'function PreparationPhotos(', '\n// (1er déc., republier-main — Julien : « belle et pratique ») LE TRAVAIL LOURD');
   dit(/const revele = etat === 'pret' && verif > 0;/.test(prep) && /data-rgm-revele=\{revele \? '1' : undefined\}/.test(prep), 'A1 la pose se joue quand la préparation est FINIE et vérifiée, à chaque préparation');
   dit(/revele && ap && e0? === 'verifie' \? <><span className="rgm-scan"/.test(prep) && /className="rgm-tuile-apres" src=\{ap\}/.test(prep), 'A2 sur les VRAIES photos produites (`apercus` : le JPEG filigrané relu), photo par photo');
   dit(/\[data-rgm-revele\][^{]*\.rgm-tuile-apres \{\s*animation: rgm-decouvre/.test(CSS) && /@keyframes rgm-decouvre \{ from \{ clip-path: inset\(0 0 100% 0\)/.test(CSS) && /\.rgm-sceau \{[^}]*animation: rgm-sceau/.test(CSS),

@@ -139,7 +139,7 @@ export async function offreOuverteReelle() {
     const manque = mentionsManquantes(await lireMentions());
     if (manque === null) return null;
     if (manque.length) return false;
-    const r = await stripeApi('GET', 'prices', { 'lookup_keys[]': process.env.STRIPE_PRICE_LOOKUP || 'vrm_mensuel', active: 'true', limit: 1 });
+    const r = await stripeApi('GET', 'prices', { 'lookup_keys[]': process.env.STRIPE_PRICE_LOOKUP || 'vrm_solo_mensuel', active: 'true', limit: 1 });
     if (!r || !r.ok) return null;
     const p = r.data && Array.isArray(r.data.data) ? r.data.data[0] : null;
     if (!p || !p.id) return false;

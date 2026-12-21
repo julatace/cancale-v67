@@ -4,26 +4,21 @@
 //   · `CopierCode` — le code de retrait en chiffres tabulaires, un toucher le copie (« Copié »).
 import React from 'react';
 import { tr } from '../../i18n/index.js';
+import { AnneauDelai as AnneauPartage } from '../AnneauDelai.jsx';
+import { finDuJourParis } from '../../../api/_lib/limite-envoi.js';
 
-// L'anneau : la part restante d'une garde de 7 jours (la plus longue mesurée), jamais plus d'un tour.
+// (21 déc., Julien : « comme dans Kops, un rond qui se remplit … en fonction de la date d'expiration ») LE MÊME anneau que la vitrine
+// (src/natif/AnneauDelai.jsx) : il se remplit de l'arrivée LUE à la limite LUE (fin du jour, Paris). Une limite seulement estimée
+// (garde du transporteur) n'a PAS d'anneau : « Date limite pas sue » (jamais une limite inventée) ; « Dépassé » seulement sur une
+// date LUE passée.
 export function AnneauDelai({ d }) {
   if (!d) return null;
   if (d.sure && d.depasse) return <span className="ak-delai ak-delai-depasse" data-ak-delai="depasse" title={tr('ak.delai.depasseTitre')}>{tr('ak.delai.depasse')}</span>;
-  if (d.estimee && d.passee) return <span className="ak-delai" data-ak-delai="estimee-passee" title={tr('ak.delai.estimeePasseeTitre')}>{tr('ak.delai.aVerifier')}</span>;
-  const j = Math.max(0, Number(d.jours) || 0);
-  const part = Math.max(0.06, Math.min(1, j / 7));
-  const r = 9, c = 2 * Math.PI * r;
-  const titre = d.estimee ? tr('ak.delai.estimeeTitre', { n: j }) : tr('ak.delai.jours', { n: j });
-  return (
-    <span className="ak-delai" data-ak-delai={d.estimee ? 'estimee' : 'lue'} data-ak-jours={String(j)} data-presse={!d.estimee && j <= 2 ? '1' : undefined} title={titre} aria-label={titre}>
-      <svg className="ak-anneau" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r={r} className="ak-anneau-fond"/>
-        <circle cx="12" cy="12" r={r} className="ak-anneau-part" strokeDasharray={`${(part * c).toFixed(2)} ${c.toFixed(2)}`} transform="rotate(-90 12 12)"/>
-      </svg>
-      <span className="ak-delai-n">{tr('ak.delai.court', { n: j })}</span>
-      {d.estimee ? <span className="ak-delai-est">{tr('ak.delai.est')}</span> : null}
-    </span>
-  );
+  if (!d.sure) return <span className="ak-delai" data-ak-delai="pas-sue">{tr('av3.limitePasSue')}</span>;
+  const fin = finDuJourParis(d.jour);
+  return <span className="ak-delai" data-ak-delai="lue" data-ak-jours={String(Math.max(0, Number(d.jours) || 0))}>
+    <AnneauPartage jours={Math.max(0, Number(d.jours) || 0)} fenetre={7} date={d.jour} finMs={Number.isFinite(fin) ? fin : null} debutMs={d.arriveeMs || null}/>
+  </span>;
 }
 
 export function CopierCode({ code, grand = false, attrs = null }) {

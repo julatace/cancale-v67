@@ -19,7 +19,8 @@ require(require('path').join(__dirname, '..', '_horloge-notif.cjs'));   // heure
 //   C10 le même nom dans une autre ville (Rennes) ⇒ une autre carte
 //   C11 retour à l'expéditeur lu chez le transporteur ⇒ « Argent à vérifier », jamais à retirer
 //   C12 achat annulé, son e-mail Vinted « t'attend » relié par la conversation ⇒ pas à retirer
-//   C13 moitié Vinted sans identité au point d'un colis Mondial Relay ⇒ « peut-être en double », expliqué
+//   C13 moitié Vinted sans identité au point d'un colis Mondial Relay ⇒ AUCUNE carte à elle (21 déc., Julien : « on a l'impression
+//       qu'il y a 2 colis à retirer ») : le colis Mondial Relay (C1) reste UNE carte, avec son code
 //   C14 e-mail Vinted GARDÉ (avant le 3 nov.) dont le lien de suivi (base64) mène à un achat finalisé ⇒ fini
 //   C15 e-mail Vinted gardé relié à un achat « déposé », SANS code ⇒ UNE ligne « à vérifier », au titre de l'achat (14 nov.)
 //   C16 SMS seul, sans date limite ⇒ « vers le … (estimé) », garde de Mondial Relay
@@ -278,10 +279,14 @@ const detail = async (pg, sousCle) => {
         // C12
         dit(L(String(12).padStart(12, '0')).every((l) => l.hors || l.section === 'verifier') && !m.lignes.some((l) => /C12/.test(l.titre) && !l.hors), 'C12 achat annulé ⇒ pas à retirer', J(L(String(12).padStart(12, '0'))));
         // C13
-        { const x = L(String(13).padStart(12, '0')); dit(x.length === 1 && x[0].section === 'double' && x[0].hors, 'C13 moitié Vinted sans identité au point d’un colis Mondial Relay ⇒ comptée AVEC lui (une fois), hors compte', J(x));
-          // (9 nov., 17 h 24, Julien : « TU NE PEUX PAS AVOIR D'HÉSITATION ») plus de paragraphe « peut-être » : l'état sur la ligne.
-          const st = await pg.evaluate((k) => { const l = [...document.querySelectorAll('[data-rp-section="double"] [data-cc-carte]')].find((e) => (e.getAttribute('data-cc-carte') || '').includes(k)); const p = l && l.querySelector('[data-rp-statut]'); return p ? p.textContent.trim() : ''; }, String(13).padStart(12, '0'));
-          dit(!m.doubleExpl && /^Compté avec le n°…\d{4}$/.test(st), 'C13 la ligne dit UN état (« Compté avec le n°…XXXX »), aucun paragraphe de doute', JSON.stringify({ st, expl: m.doubleExpl.slice(0, 60) })); }
+        // ⚠️ (21 déc., Julien : « je ne mets pas juste l'article séparément du code, parce qu'on a l'impression qu'il y a 2 colis à
+        // retirer ») la moitié Vinted SANS identité (ni n°, ni code, ni QR, aucune commande relue) à côté du colis Mondial Relay n'a PLUS
+        // de carte — ni « en double », ni « compté avec » (Comptabilite.jsx `sansIdentiteColis`, 00541c2ebf ; banc achats-retrait-reachemine U4).
+        // Le colis lui-même reste montré une fois, avec son code (C1) ; la règle « tu ne peux pas avoir d'hésitation » (9 nov.) tient toujours.
+        { const x = L(String(13).padStart(12, '0')); const c1 = L('81000001');
+          dit(x.length === 0 && c1.length === 1 && c1[0].code === '700001' && !c1[0].hors, 'C13 moitié Vinted sans identité au point d’un colis Mondial Relay ⇒ aucune carte à elle ; le colis (C1) UNE carte, son code, compté', J({ moitie: x, c1 }));
+          const st = await pg.evaluate((k) => [...document.querySelectorAll('[data-cc-carte]')].filter((e) => (e.getAttribute('data-cc-carte') || '').includes(k)).length, String(13).padStart(12, '0'));
+          dit(st === 0 && !m.doubleExpl, 'C13 aucune carte « en double » ni paragraphe de doute pour cette moitié', JSON.stringify({ cartes: st, expl: m.doubleExpl.slice(0, 60) })); }
         // C14
         dit(!m.lignes.some((l) => /C14/.test(l.titre) || /c14|Phone Test/i.test(l.point)) && !m.lignes.some((l) => l.raison === 'trop_long' && /phonetest/.test(l.point)), 'C14 e-mail Vinted gardé (lien base64) d’un achat FINALISÉ ⇒ fini, ni « à vérifier » ni « en double »', J(m.lignes.filter((l) => /C14/.test(l.titre) || /phonetest/.test(l.point))));
         // C15

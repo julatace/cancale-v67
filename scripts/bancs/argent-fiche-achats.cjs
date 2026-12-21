@@ -131,7 +131,7 @@ const lum = (rgb) => { const m = String(rgb).match(/[\d.]+/g); if (!m) return nu
 
         // ── Achats ──
         await aller(pg, 'achats', 9000);
-        await cliquer(pg, '[data-av3-tuile="cours"], [data-av-pastille="cours"]', 1500);
+        await cliquer(pg, '[data-av3-tuile="retirer"], [data-av-pastille="retirer"]', 1500);
         await pg.screenshot({ path: path.join(SHOTS, `${W}-achats.png`) });
         const a = await pg.evaluate(() => {
           const vis = (e) => !!(e && e.getClientRects().length);

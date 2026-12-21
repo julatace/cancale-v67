@@ -3,6 +3,7 @@ export default {
   "ms.s.lecture": "Verifica…",
   "ms.s.passu": "Lettura non riuscita",
   "ms.s.ajour": "aggiornato",
+  "ms.pastille.ajour": "Aggiornato · {h}",
   "ms.s.comptes": {"one": "{n} account", "other": "{n} account"},
   "ms.s.arefaire": "Da ricollegare",
   "ms.s.pasrelie": "Non collegato",

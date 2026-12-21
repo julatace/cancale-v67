@@ -2,16 +2,16 @@
 // AUDIT : LA FORMULE ANNUELLE « 2 MOIS OFFERTS » (1er déc. 2026, lot formule-annuelle)
 //         node scripts/audit-formule-annuelle.cjs [--prouve]
 // ════════════════════════════════════════════════════════════════════════════
-// Julien (validé le 1er déc.) : Solo et Pro annuels = 10 × le mensuel ; choix Mensuel/Annuel à l'abonnement et dans
+// Julien (validé le 1er déc.) : les offres payantes annuelles = 10 × le mensuel (21 déc. : Extension et Tout VRM, plus de Solo) ; choix Mensuel/Annuel à l'abonnement et dans
 // Paramètres ; passage de l'un à l'autre par le portail Stripe ; sans prix Stripe annuel, l'option reste CACHÉE.
 // EXÉCUTE le vrai api/compte.js (faux Stripe, fausse base — tout inventé ici) :
 //   A1 sans prix annuel chez Stripe : offre annuelle fermée, la raison au propriétaire seul ;
-//   A2 prix = 10 × le mois (200,00 € / 250,00 € par an) : ouverte, montant lu chez Stripe ;
+//   A2 prix = 10 × le mois (100,00 € / 200,00 € par an) : ouverte, montant lu chez Stripe ;
 //   A3 prix ≠ 10 × le mois (ou par mois) : fermée, le propriétaire voit le prix de Stripe ;
 //   A4 paiement « annuel » : le prix ANNUEL part chez Stripe, sans aucun coupon (ni partenaire ni filleul) ;
 //   A5 annuel fermé ⇒ 503, aucune session ; jamais un mensuel à la place ; formule inconnue ⇒ 400 ;
-//   A6 la règle des plans : `vrm_solo_annuel` ⇒ Solo, `vrm_pro_annuel` ⇒ Pro ;
-//   A7 changer d'offre en annuel reste en annuel ; le supplément mensuel refusé sur un Solo annuel ;
+//   A6 la règle des plans : `vrm_extension_annuel` ⇒ Extension, `vrm_toutes_annuel` ⇒ Tout VRM (`vrm_solo_annuel` ⇒ l'ancien Solo) ;
+//   A7 changer d'offre en annuel reste en annuel ; le supplément mensuel refusé sur une offre annuelle ;
 //   A8 la page de gestion s'ouvre sur le changement d'offre (`flow_data`), repli sur la page ordinaire ;
 //   A9 l'app : le choix n'existe que si le serveur l'a ouvert ; le paiement envoie `intervalle: 'annuel'` ;
 //      textes en 5 langues ; CGV : les deux prix annuels écrits = 10 × les prix du mois.
@@ -32,11 +32,11 @@ const JETONS = { 'aa.bb.A': { id: A, email: 'a@exemple.test' }, 'aa.bb.P': { id:
 const prixS = (id, cle, cent, iv) => ({ id, lookup_key: cle, unit_amount: cent, currency: 'eur', active: true, recurring: { interval: iv, interval_count: 1 } });
 
 async function serveur() {
-  let abo, stripe, sub, annuels, portailFlux, mensuelCent, partenaire;
+  let abo, stripe, sub, annuels, portailFlux, mensuelCent, partenaire, extMensuel;
   const reset = () => {
     abo = null; stripe = []; portailFlux = true; mensuelCent = 2000; partenaire = false;
-    annuels = { vrm_solo_annuel: null, vrm_pro_annuel: null };
-    sub = { id: 'sub_A', status: 'active', customer: 'cus_A', metadata: { owner: A, cgv_version: '2026-12-19' }, items: { data: [{ id: 'si_A', quantity: 1, price: prixS('price_solo', 'vrm_mensuel', 1699, 'month') }] } };
+    annuels = { vrm_solo_annuel: null, vrm_toutes_annuel: null, vrm_extension_annuel: null }; extMensuel = null;
+    sub = { id: 'sub_A', status: 'active', customer: 'cus_A', metadata: { owner: A, cgv_version: '2026-12-21' }, items: { data: [{ id: 'si_A', quantity: 1, price: prixS('price_ext', 'vrm_extension_mensuel', 1000, 'month') }] } };
   };
   const rep = (o, s = 200) => new Response(typeof o === 'string' ? o : JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json' } });
   global.fetch = async (url, o = {}) => {
@@ -57,11 +57,11 @@ async function serveur() {
       stripe.push({ m, chemin, corps, q });
       if (chemin === 'prices') {
         const cle = q.get('lookup_keys[]');
-        if (cle === 'vrm_mensuel') return rep({ data: [prixS('price_solo', 'vrm_mensuel', mensuelCent, 'month')] });
+        if (cle === 'vrm_extension_mensuel') return rep({ data: extMensuel ? [extMensuel] : [] });
         if (cle in annuels) return rep({ data: annuels[cle] ? [annuels[cle]] : [] });
         return rep({ data: [] });
       }
-      if (chemin === 'prices/price_pro') return rep(prixS('price_pro', null, 2500, 'month'));
+      if (chemin === 'prices/price_pro') return rep(prixS('price_pro', null, mensuelCent, 'month'));
       if (chemin === 'subscriptions/sub_A') {
         if (m === 'POST') { const p = corps.get('items[0][price]'); const an = Object.values(annuels).find((x) => x && x.id === p); if (an) sub.items.data[0].price = an; }
         return rep(sub);
@@ -91,25 +91,39 @@ async function serveur() {
     reset();
     let r = await appel({ mode: 'abonnement' });
     const an = (x, p) => x && x.offres && x.offres[p] && x.offres[p].annuel;
-    dit(r.code === 200 && an(r.corps, 'solo') && an(r.corps, 'solo').ouvert === false && an(r.corps, 'pro').ouvert === false && an(r.corps, 'solo').raison === undefined,
+    dit(r.code === 200 && an(r.corps, 'pro') && an(r.corps, 'pro').ouvert === false && an(r.corps, 'extension').ouvert === false && an(r.corps, 'pro').raison === undefined && !r.corps.offres.solo,
       'A1 sans prix annuel chez Stripe : formule annuelle fermée (cachée), aucune raison au vendeur', JSON.stringify(r.corps && r.corps.offres));
     r = await appel({ mode: 'abonnement', jeton: 'aa.bb.P' });
-    dit(an(r.corps, 'solo') && an(r.corps, 'solo').raison === 'sans-prix-stripe', 'A1b le propriétaire lit le geste (« sans-prix-stripe »)', JSON.stringify(an(r.corps, 'solo')));
-    annuels.vrm_solo_annuel = prixS('price_sa', 'vrm_solo_annuel', 20000, 'year');
-    annuels.vrm_pro_annuel = prixS('price_pa', 'vrm_pro_annuel', 25000, 'year');
+    dit(an(r.corps, 'pro') && an(r.corps, 'pro').raison === 'sans-prix-stripe', 'A1b le propriétaire lit le geste (« sans-prix-stripe »)', JSON.stringify(an(r.corps, 'pro')));
+    annuels.vrm_toutes_annuel = prixS('price_pa', 'vrm_toutes_annuel', 20000, 'year');
     r = await appel({ mode: 'abonnement' });
-    dit(an(r.corps, 'solo').ouvert === true && an(r.corps, 'solo').texte === '200,00 € / an' && an(r.corps, 'pro').ouvert === true && an(r.corps, 'pro').texte === '250,00 € / an' && an(r.corps, 'solo').moisOfferts === 2,
-      'A2 prix = 10 × le mois : Solo 200,00 € / an, Pro 250,00 € / an, « 2 mois offerts »', JSON.stringify(r.corps.offres));
-    annuels.vrm_solo_annuel = prixS('price_sa', 'vrm_solo_annuel', 20388, 'year');
-    annuels.vrm_pro_annuel = prixS('price_pa', 'vrm_pro_annuel', 25000, 'month');
+    dit(an(r.corps, 'pro').ouvert === true && an(r.corps, 'pro').texte === '200,00 € / an' && an(r.corps, 'pro').moisOfferts === 2,
+      'A2 prix = 10 × le mois : Tout VRM 200,00 € / an, « 2 mois offerts »', JSON.stringify(r.corps.offres));
+    // (20 déc.) L'offre Extension : 10,00 € / mois et 100,00 € / an (= 10 mois), lus chez Stripe par leurs clés neuves.
+    extMensuel = prixS('price_em', 'vrm_extension_mensuel', 1000, 'month');
+    annuels.vrm_extension_annuel = prixS('price_ea', 'vrm_extension_annuel', 10000, 'year');
+    r = await appel({ mode: 'abonnement' });
+    dit(r.corps.offres && r.corps.offres.extension && r.corps.offres.extension.ouvert === true && r.corps.offres.extension.texte === '10,00 € / mois' && an(r.corps, 'extension') && an(r.corps, 'extension').ouvert === true && an(r.corps, 'extension').texte === '100,00 € / an',
+      'A2e Extension : 10,00 € / mois et 100,00 € / an (= 10 mois), ouvertes', JSON.stringify(r.corps.offres && r.corps.offres.extension));
+    annuels.vrm_extension_annuel = prixS('price_ea', 'vrm_extension_annuel', 12000, 'year');
+    r = await appel({ mode: 'abonnement' });
+    dit(an(r.corps, 'extension') && an(r.corps, 'extension').ouvert === false, 'A2f Extension annuelle à 120,00 € (≠ 10 mois) : fermée', JSON.stringify(an(r.corps, 'extension')));
+    extMensuel = prixS('price_em', 'vrm_extension_mensuel', 999, 'month');
+    r = await appel({ mode: 'abonnement' });
+    dit(r.corps.offres.extension.ouvert === false, 'A2g Extension mensuelle à 9,99 € (≠ CGV 10,00 €) : fermée', JSON.stringify(r.corps.offres.extension));
+    extMensuel = null; annuels.vrm_extension_annuel = null;
+    annuels.vrm_toutes_annuel = prixS('price_pa', 'vrm_toutes_annuel', 24000, 'year');
     r = await appel({ mode: 'abonnement', jeton: 'aa.bb.P' });
-    dit(an(r.corps, 'solo').ouvert === false && an(r.corps, 'solo').raison === 'prix-different' && /203,88/.test(an(r.corps, 'solo').texteStripe || '') && an(r.corps, 'pro').ouvert === false,
-      'A3 prix ≠ 10 × le mois (12 × ici), ou par mois : fermée, le propriétaire voit le prix de Stripe', JSON.stringify(r.corps.offres));
+    dit(an(r.corps, 'pro').ouvert === false && an(r.corps, 'pro').raison === 'prix-different' && /240,00/.test(an(r.corps, 'pro').texteStripe || ''),
+      'A3 prix ≠ 10 × le mois (12 × ici) : fermée, le propriétaire voit le prix de Stripe', JSON.stringify(r.corps.offres));
     const rv = await appel({ mode: 'abonnement' });
-    dit(an(rv.corps, 'solo').texteStripe === undefined && an(rv.corps, 'solo').texte === null, 'A3b … et le vendeur n’en lit rien');
-    annuels.vrm_solo_annuel = prixS('price_sa', 'vrm_solo_annuel', 20000, 'year'); mensuelCent = 1499;
+    dit(an(rv.corps, 'pro').texteStripe === undefined && an(rv.corps, 'pro').texte === null, 'A3b … et le vendeur n’en lit rien');
+    annuels.vrm_toutes_annuel = prixS('price_pa', 'vrm_toutes_annuel', 20000, 'month');
     r = await appel({ mode: 'abonnement' });
-    dit(an(r.corps, 'solo').ouvert === false && r.corps.offres.solo.ouvert === false, 'A3c le mensuel fermé (prix ≠ CGV) ⇒ l’année n’est pas vendue non plus', JSON.stringify(r.corps.offres.solo));
+    dit(an(r.corps, 'pro').ouvert === false, 'A3d un prix « annuel » facturé par mois : fermée', JSON.stringify(an(r.corps, 'pro')));
+    annuels.vrm_toutes_annuel = prixS('price_pa', 'vrm_toutes_annuel', 20000, 'year'); mensuelCent = 1999;
+    r = await appel({ mode: 'abonnement' });
+    dit(an(r.corps, 'pro').ouvert === false && r.corps.offres.pro.ouvert === false, 'A3c le mensuel fermé (prix ≠ CGV) ⇒ l’année n’est pas vendue non plus', JSON.stringify(r.corps.offres.pro));
     mensuelCent = 2000;
   });
 
@@ -119,38 +133,39 @@ async function serveur() {
     dit(r.code === 503 && r.corps.erreur === 'annuel-ferme' && sessions().length === 0, 'A5 annuel demandé mais fermé : 503, AUCUNE session (jamais un mensuel à la place)', `HTTP ${r.code} · ${r.corps && r.corps.erreur}`);
     r = await appel({ method: 'POST', mode: 'checkout', corps: { cgv: true, accesImmediat: true, intervalle: 'trimestre' } });
     dit(r.code === 400 && sessions().length === 0, 'A5b formule inconnue : 400, rien chez Stripe', `HTTP ${r.code}`);
-    annuels.vrm_solo_annuel = prixS('price_sa', 'vrm_solo_annuel', 20000, 'year');
-    annuels.vrm_pro_annuel = prixS('price_pa', 'vrm_pro_annuel', 25000, 'year');
+    annuels.vrm_toutes_annuel = prixS('price_pa', 'vrm_toutes_annuel', 20000, 'year');
+    extMensuel = prixS('price_em', 'vrm_extension_mensuel', 1000, 'month');
+    annuels.vrm_extension_annuel = prixS('price_ea', 'vrm_extension_annuel', 10000, 'year');
     r = await appel({ method: 'POST', mode: 'checkout', corps: { cgv: true, accesImmediat: true, intervalle: 'annuel' } });
     let s = sessions().pop();
-    dit(r.code === 200 && s && s.corps.get('line_items[0][price]') === 'price_sa' && !s.corps.get('discounts[0][coupon]') && s.corps.get('subscription_data[metadata][vrm_formule]') === 'annuel',
-      'A4 paiement annuel Solo : le prix ANNUEL part chez Stripe, sans coupon, marqué « annuel »', s ? s.corps.toString().slice(0, 200) : `HTTP ${r.code}`);
-    r = await appel({ method: 'POST', mode: 'checkout', corps: { cgv: true, accesImmediat: true, intervalle: 'annuel', plan: 'pro' } });
+    dit(r.code === 200 && s && s.corps.get('line_items[0][price]') === 'price_pa' && !s.corps.get('discounts[0][coupon]') && s.corps.get('subscription_data[metadata][vrm_formule]') === 'annuel',
+      'A4 paiement annuel sans offre nommée ⇒ Tout VRM : le prix ANNUEL part chez Stripe, sans coupon, marqué « annuel »', s ? s.corps.toString().slice(0, 200) : `HTTP ${r.code}`);
+    r = await appel({ method: 'POST', mode: 'checkout', corps: { cgv: true, accesImmediat: true, intervalle: 'annuel', plan: 'extension' } });
     s = sessions().pop();
-    dit(r.code === 200 && s && s.corps.get('line_items[0][price]') === 'price_pa', 'A4b paiement annuel Pro : le prix annuel Pro', s ? s.corps.get('line_items[0][price]') : `HTTP ${r.code}`);
+    dit(r.code === 200 && s && s.corps.get('line_items[0][price]') === 'price_ea', 'A4b paiement annuel Extension : le prix annuel Extension', s ? s.corps.get('line_items[0][price]') : `HTTP ${r.code}`);
     r = await appel({ method: 'POST', mode: 'checkout', corps: { cgv: true, accesImmediat: true } });
     s = sessions().pop();
-    dit(r.code === 200 && s && s.corps.get('line_items[0][price]') === 'price_solo' && s.corps.get('discounts[0][coupon]') === 'PART10', 'A4c sans formule : le mensuel, comme avant (avec le coupon du partenaire)', s ? s.corps.toString().slice(0, 200) : `HTTP ${r.code}`);
+    dit(r.code === 200 && s && s.corps.get('line_items[0][price]') === 'price_pro' && s.corps.get('discounts[0][coupon]') === 'PART10', 'A4c sans formule : le mensuel, comme avant (avec le coupon du partenaire)', s ? s.corps.toString().slice(0, 200) : `HTTP ${r.code}`);
   });
 
   await essaie('A7 changer', async () => {
     reset();
     abo = { statut: 'active', client_stripe: 'cus_A', abonnement_stripe: 'sub_A', fin_periode: null, annule_fin_periode: false };
-    sub.items.data[0].price = prixS('price_sa', 'vrm_solo_annuel', 20000, 'year');
+    sub.items.data[0].price = prixS('price_ea', 'vrm_extension_annuel', 10000, 'year');
     let r = await appel({ method: 'POST', mode: 'changer-plan', corps: { plan: 'pro', cgv: true } });
     const posts = () => stripe.filter((x) => x.m === 'POST' && x.chemin === 'subscriptions/sub_A');
-    dit(r.code === 503 && r.corps.erreur === 'annuel-ferme' && posts().length === 0, 'A7 Solo annuel → Pro sans Pro annuel : refusé, rien changé (jamais basculé en mensuel)', `HTTP ${r.code} · ${r.corps && r.corps.erreur}`);
-    annuels.vrm_pro_annuel = prixS('price_pa', 'vrm_pro_annuel', 25000, 'year');
+    dit(r.code === 503 && r.corps.erreur === 'annuel-ferme' && posts().length === 0, 'A7 Extension annuelle → Tout VRM sans Tout VRM annuel : refusé, rien changé (jamais basculé en mensuel)', `HTTP ${r.code} · ${r.corps && r.corps.erreur}`);
+    annuels.vrm_toutes_annuel = prixS('price_pa', 'vrm_toutes_annuel', 20000, 'year');
     r = await appel({ method: 'POST', mode: 'changer-plan', corps: { plan: 'pro', cgv: true } });
     const p = posts().pop();
-    dit(r.code === 200 && p && p.corps.get('items[0][price]') === 'price_pa' && r.corps.plan === 'pro', 'A7b Solo annuel → Pro : le prix annuel Pro, au prorata', p ? p.corps.toString().slice(0, 160) : `HTTP ${r.code}`);
-    sub.items.data[0].price = prixS('price_sa', 'vrm_solo_annuel', 20000, 'year');
+    dit(r.code === 200 && p && p.corps.get('items[0][price]') === 'price_pa' && r.corps.plan === 'pro', 'A7b Extension annuelle → Tout VRM : le prix annuel Tout VRM, au prorata', p ? p.corps.toString().slice(0, 160) : `HTTP ${r.code}`);
+    sub.items.data[0].price = prixS('price_ea', 'vrm_extension_annuel', 10000, 'year');
     // (19 déc., offres 20/25) le supplément par compte est RETIRÉ : rien à mêler à un Solo annuel, rien prélevé.
     const nPosts = posts().length;
     r = await appel({ method: 'POST', mode: 'compte-vendeur', corps: { action: 'ajouter-sup', uid: '1008', cgv: true } });
-    dit(r.code === 410 && posts().length === nPosts, 'A7c aucun supplément mensuel mêlé à un Solo annuel (le supplément n’existe plus : 410, rien chez Stripe)', `HTTP ${r.code} · ${r.corps && r.corps.erreur}`);
+    dit(r.code === 410 && posts().length === nPosts, 'A7c aucun supplément mensuel mêlé à une offre annuelle (le supplément n’existe plus : 410, rien chez Stripe)', `HTTP ${r.code} · ${r.corps && r.corps.erreur}`);
     r = await appel({ mode: 'abonnement' });
-    dit(r.corps.plan === 'solo' && r.corps.prixAbonnement && r.corps.prixAbonnement.intervalle === 'year', 'A6 un abonnement au prix `vrm_solo_annuel` est lu Solo (à l’année)', JSON.stringify({ plan: r.corps.plan, p: r.corps.prixAbonnement }));
+    dit(r.corps.plan === 'extension' && r.corps.prixAbonnement && r.corps.prixAbonnement.intervalle === 'year', 'A6 un abonnement au prix `vrm_extension_annuel` est lu Extension (à l’année)', JSON.stringify({ plan: r.corps.plan, p: r.corps.prixAbonnement }));
   });
 
   await essaie('A8 portail', async () => {
@@ -173,8 +188,8 @@ async function serveur() {
 
 async function regleEtApp() {
   const P = await import('file://' + path.join(R, 'api', '_lib', 'plan-regle.js') + '?t=' + Date.now());
-  dit(P.planDuPrix({ lookup_key: 'vrm_solo_annuel' }) === 'solo' && P.planDuPrix({ lookup_key: 'vrm_pro_annuel' }) === 'pro' && P.planDuPrix({ lookup_key: 'vrm_autre_annuel' }) === null,
-    'A6b la règle des plans : `vrm_solo_annuel` ⇒ Solo, `vrm_pro_annuel` ⇒ Pro, autre ⇒ pas su');
+  dit(P.planDuPrix({ lookup_key: 'vrm_extension_annuel' }) === 'extension' && P.planDuPrix({ lookup_key: 'vrm_toutes_annuel' }) === 'pro' && P.planDuPrix({ lookup_key: 'vrm_solo_annuel' }) === 'solo' && P.planDuPrix({ lookup_key: 'vrm_autre_annuel' }) === null,
+    'A6b la règle des plans : `vrm_extension_annuel` ⇒ Extension, `vrm_toutes_annuel` ⇒ Tout VRM, l’ancien `vrm_solo_annuel` ⇒ Solo, autre ⇒ pas su');
   dit(P.MOIS_PAYES_ANNUEL === 10, 'A6c l’année = 10 mois payés (2 offerts)', String(P.MOIS_PAYES_ANNUEL));
   const PS = lire('src/abonnement/PlansSoloPro.jsx'), RG = lire('src/ecrans/Reglages.jsx');
   dit(/a && a\.ouvert === true && typeof a\.texte === 'string' && a\.texte/.test(PS) && /const a = annuelDe\(x, plan\);\s*if \(!a\) return null;/.test(PS), 'A9 le choix Mensuel / Annuel n’existe que si le serveur a OUVERT l’annuel (jamais un bouton mort)');
@@ -186,10 +201,10 @@ async function regleEtApp() {
     dit(!manque.length && /ecran_formule_annuelle/.test(lire(`src/i18n/langues/${l}.js`)), `A9d textes ${l}`, manque.join(', '));
   }
   const cgv = lire('public/legal/cgv.html');
-  dit(/Solo 200,00 € par an, Pro 250,00 € par an/.test(cgv) && /au prix de 10 mois/.test(cgv), 'A9e CGV : Solo 200,00 € et Pro 250,00 € par an, « au prix de 10 mois »');
+  dit(/Extension 100,00 € par an, Tout VRM 200,00 € par an/.test(cgv) && /au prix de 10 mois/.test(cgv) && !/150,00 €/.test(cgv), 'A9e CGV (21 déc.) : Extension 100,00 € et Tout VRM 200,00 € par an, « au prix de 10 mois », plus de 150,00 €');
   const cpt = lire('api/compte.js');
-  dit(/PRIX_SOLO_ANNUEL_CGV = \{ centimes: PRIX_CGV\.centimes \* MOIS_PAYES_ANNUEL/.test(cpt) && /PRIX_PRO_ANNUEL_CGV = \{ centimes: PRIX_PRO_CGV\.centimes \* MOIS_PAYES_ANNUEL/.test(cpt) && /centimes: PRIX_SOLO_CENTIMES,/.test(cpt) && /centimes: PRIX_PRO_CENTIMES,/.test(cpt) && /PRIX_SOLO_CENTIMES = 2000;/.test(lire('api/_lib/plan-offres.js')) && /PRIX_PRO_CENTIMES = 2500;/.test(lire('api/_lib/plan-offres.js')),
-    'A9f une seule valeur : l’année = le prix du mois × 10 (20,00 € ⇒ 200,00 € ; 25,00 € ⇒ 250,00 €), comme dans les CGV');
+  dit(/PRIX_PRO_ANNUEL_CGV = \{ centimes: PRIX_PRO_CGV\.centimes \* MOIS_PAYES_ANNUEL/.test(cpt) && /PRIX_EXTENSION_ANNUEL_CGV = \{ centimes: PRIX_EXTENSION_CGV\.centimes \* MOIS_PAYES_ANNUEL/.test(cpt) && /centimes: PRIX_PRO_CENTIMES,/.test(cpt) && /centimes: PRIX_EXTENSION_CENTIMES,/.test(cpt) && /PRIX_PRO_CENTIMES = 2000;/.test(lire('api/_lib/plan-offres.js')) && /PRIX_EXTENSION_CENTIMES = 1000;/.test(lire('api/_lib/plan-offres.js')) && !/PRIX_SOLO_CENTIMES|PRIX_SOLO_ANNUEL_CGV/.test(cpt),
+    'A9f une seule valeur : l’année = le prix du mois × 10 (10,00 € ⇒ 100,00 € ; 20,00 € ⇒ 200,00 €), comme dans les CGV');
 }
 
 const MUT = [

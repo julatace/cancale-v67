@@ -15,6 +15,9 @@ const jour = (k) => new Date(MAINTENANT - k * 864e5).toISOString();
 
 process.env.SUPABASE_SERVICE_KEY = 'cle-service-fictive';
 const { default: handler } = await import('../../api/compte.js');
+// (21 déc., train 7) Les prix des offres LUS de la source unique (api/_lib/plan-offres.js), jamais recopiés : le test
+// exigeait encore 20 € / 25 € (19 déc.) alors que Julien a fixé le 20 déc. Une plateforme 15 € / Toutes 20 €.
+const { PRIX_SOLO_CENTIMES: SOLO, PRIX_PRO_CENTIMES: PRO } = await import('../../api/_lib/plan-offres.js');
 
 // Les e-mails des comptes : ils ne doivent JAMAIS ressortir.
 const COMPTES = [
@@ -130,7 +133,7 @@ test('propriétaire sans Stripe : totaux justes, « — Stripe pas branché », 
   // (api/compte.js PRIX_CGV) ; le propriétaire écarté ; « au moins » ; aucun passage daté inventé.
   assert.equal(b.revenus.etat, 'base');
   assert.equal(b.revenus.pourquoi, 'stripe-absent');
-  assert.equal(b.revenus.mensuelCentimes, 2000, 'A (Solo, payé) au prix réel ; B en essai, C parti, le propriétaire : rien');
+  assert.equal(b.revenus.mensuelCentimes, SOLO, 'A (Solo, payé) au prix réel ; B en essai, C parti, le propriétaire : rien');
   assert.equal(b.revenus.abonnements, 1);
   assert.equal(b.revenus.auMoins, true);
   assert.equal(b.mouvements, null);
@@ -185,7 +188,7 @@ test('Stripe branché mais muet : revenus de la base (« au moins »), passages 
   const r = await appeler(fauxMonde({ stripe: [], pannes: { stripe: true } }), { STRIPE_SECRET_KEY: 'sk_test_banc' });
   assert.equal(r.body.revenus.etat, 'base');
   assert.equal(r.body.revenus.pourquoi, 'stripe-muet');
-  assert.equal(r.body.revenus.mensuelCentimes, 2000);
+  assert.equal(r.body.revenus.mensuelCentimes, SOLO);
   assert.equal(r.body.mouvements, null);
   assert.equal(r.body.raisons.mouvements, 'stripe-muet');
 });
@@ -266,7 +269,7 @@ test('(1er déc.) revenu sans Stripe : prix RÉEL de chaque plan, plan pas su co
   const r = await appeler(m);
   sansIdentite(r.body);
   const v = r.body.revenus;
-  assert.equal(v.mensuelCentimes, 2500 + 2000, 'Pro au prix Pro, Solo au prix Solo ; ni le plan pas su, ni le test, ni le propriétaire');
+  assert.equal(v.mensuelCentimes, PRO + SOLO, 'Pro au prix Pro, Solo au prix Solo ; ni le plan pas su, ni le test, ni le propriétaire');
   assert.deepEqual({ ab: v.abonnements, sansPlan: v.sansPlan, test: v.modeTest }, { ab: 2, sansPlan: 1, test: 1 });
   assert.equal(r.body.inscrits.aujourdhui, 1, 'inscrit il y a une heure ⇒ aujourd’hui');
   assert.equal(r.body.inscrits.j7, 2);

@@ -1,5 +1,5 @@
 // (20 déc., bancs-prix-20-25) LES PRIX DES OFFRES, LUS DE LA SOURCE UNIQUE — jamais recopiés dans un banc.
-// La source : api/_lib/plan-offres.js (`PRIX_SOLO_CENTIMES`, `PRIX_PRO_CENTIMES`) et api/_lib/plan-regle.js
+// La source : api/_lib/plan-offres.js (`PRIX_EXTENSION_CENTIMES`, `PRIX_PRO_CENTIMES` ; 21 déc. : plus de Solo) et les LIMITES (`LIMITES_OFFRES`) et api/_lib/plan-regle.js
 // (`MOIS_PAYES_ANNUEL`). Ces fichiers sont des modules ES : on lit leur TEXTE (un banc .cjs ne peut pas les
 // importer de façon synchrone) et on refuse de deviner — une constante introuvable arrête le banc.
 // Les textes suivent la forme écrite par le serveur (api/compte.js) : « 20,00 € / mois », « 200,00 € / an ».
@@ -17,7 +17,7 @@ const constante = (texte, nom, f) => {
 
 const offres = lire('api/_lib/plan-offres.js');
 const regle = lire('api/_lib/plan-regle.js');
-const SOLO_CENTIMES = constante(offres, 'PRIX_SOLO_CENTIMES', 'api/_lib/plan-offres.js');
+const EXTENSION_CENTIMES = constante(offres, 'PRIX_EXTENSION_CENTIMES', 'api/_lib/plan-offres.js');   // (21 déc.) l'offre Extension
 const PRO_CENTIMES = constante(offres, 'PRIX_PRO_CENTIMES', 'api/_lib/plan-offres.js');
 const MOIS_PAYES_ANNUEL = constante(regle, 'MOIS_PAYES_ANNUEL', 'api/_lib/plan-regle.js');
 
@@ -38,10 +38,23 @@ const fabrique = (centimes, intervalle) => ({
   prix: { montant: centimes / 100, devise: 'eur', intervalle },
 });
 
-const SOLO = fabrique(SOLO_CENTIMES, 'month');
+const EXTENSION = fabrique(EXTENSION_CENTIMES, 'month');
 const PRO = fabrique(PRO_CENTIMES, 'month');
-const SOLO_AN = fabrique(SOLO_CENTIMES * MOIS_PAYES_ANNUEL, 'year');
+const EXTENSION_AN = fabrique(EXTENSION_CENTIMES * MOIS_PAYES_ANNUEL, 'year');
 const PRO_AN = fabrique(PRO_CENTIMES * MOIS_PAYES_ANNUEL, 'year');
 const MOIS_OFFERTS = 12 - MOIS_PAYES_ANNUEL;
 
-module.exports = { SOLO, PRO, SOLO_AN, PRO_AN, MOIS_OFFERTS, MOIS_PAYES_ANNUEL, virgule, motif, anglais };
+// (21 déc.) Les limites de chaque offre, lues dans le TEXTE de la source (un objet littéral simple, JSON-compatible
+// une fois les clés citées) : comptesVinted, republications, favoris (par mois), offresJour, kops, crm, app.
+const LIMITES = (() => {
+  const m = /export const LIMITES_OFFRES\s*=\s*Object\.freeze\(\{([\s\S]*?)\n\}\);/.exec(offres);
+  if (!m) throw new Error('_prix-offres : LIMITES_OFFRES introuvable dans api/_lib/plan-offres.js');
+  const r = {};
+  for (const l of m[1].matchAll(/(\w+)\s*:\s*Object\.freeze\(\{([^}]*)\}\)/g)) {
+    r[l[1]] = JSON.parse('{' + l[2].replace(/\/\/[^\n]*/g, '').replace(/(\w+)\s*:/g, '"$1":').replace(/'/g, '"').replace(/,\s*$/, '') + '}');
+  }
+  if (!r.gratuit || !r.extension || !r.pro) throw new Error('_prix-offres : LIMITES_OFFRES illisible');
+  return r;
+})();
+
+module.exports = { EXTENSION, PRO, EXTENSION_AN, PRO_AN, LIMITES, MOIS_OFFERTS, MOIS_PAYES_ANNUEL, virgule, motif, anglais };

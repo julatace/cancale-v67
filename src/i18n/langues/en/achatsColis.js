@@ -37,6 +37,7 @@ export default {
   "ac.deuxAdresses": "Two addresses read: check the e-mail",
   "ac.section.renvoyer": "To send back",
   "ac.section.retourne": "Returned to sender",
+  "av.etat.retourneLe": "Returned to sender · {date}",   // (20 déc. soir) le transporteur dit « retourné à l'expéditeur », avec SA date
   "ac.section.route": "On the way",
   "ac.section.histo": "History",
   "ac.pointInconnu": "Point not read yet",
