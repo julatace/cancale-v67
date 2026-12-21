@@ -97,6 +97,9 @@ const COUPLES = {
   'src/enAttente/PublierAussi.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Ouvrir Leboncoin » : la tâche en file part quand le site est ouvert (28 nov. ; 30 nov., 5.469.0)'],
   'src/vestiaire/CompteVestiaire.jsx|fr.vestiairecollective.com': ['lien', LIEN + ' — « Ouvrir sur Vestiaire » des réglages du compte Vestiaire, sur SON toucher (11 déc., vestiaire-tout)'],
   'src/enAttente/PublierAussi.jsx|fr.vestiairecollective.com': ['lien', LIEN + ' — « Ouvrir Vestiaire » : la tâche en file part quand le site est ouvert (28 nov. ; 30 nov., 5.469.0)'],
+  'src/etatExtension/VoyantExtension.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvre Vinted (compte) » : le geste qui débloque un compte du voyant de l’extension, sur SON toucher (19 déc., extension-etat-visible)'],
+  'src/etatExtension/VoyantExtension.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Ouvre Leboncoin (compte) » : le geste qui débloque un compte du voyant de l’extension, sur SON toucher (19 déc., extension-etat-visible)'],
+  'src/etatExtension/VoyantExtension.jsx|fr.vestiairecollective.com': ['lien', LIEN + ' — « Ouvre Vestiaire (compte) » : le geste qui débloque un compte du voyant de l’extension, sur SON toucher (19 déc., extension-etat-visible)'],
   'src/aDistance/AjoutCompte.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ajouter un compte » : ouvrir le site du compte ajouté pour que l’extension le voie (le nom de l’hôte est aussi écrit en clair sur la maquette), sur SON toucher (2 déc., #1668 ajout-compte)'],
   'src/aDistance/AjoutCompte.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Ajouter un compte » : ouvrir le site du compte ajouté pour que l’extension le voie (le nom de l’hôte est aussi écrit en clair sur la maquette), sur SON toucher (2 déc., #1668 ajout-compte)'],
   'src/aDistance/AjoutCompte.jsx|www.vestiairecollective.com': ['lien', LIEN + ' — « Ajouter un compte » : ouvrir le site du compte ajouté pour que l’extension le voie (le nom de l’hôte est aussi écrit en clair sur la maquette), sur SON toucher (2 déc., #1668 ajout-compte)'],
@@ -147,6 +150,8 @@ const COUPLES = {
   'src/fondCarte.js|tiles.openfreemap.org': ['politique', 'fond'],
   'src/communaute/avatarDiscord.js|cdn.discordapp.com': ['politique', 'avatar'],
   'src/App.jsx|lgonxzrzjcqthjtbdpzo.supabase.co': ['politique', 'base'],
+  // (19 déc., ventes-rapide) les lectures de l'ouverture (src/lecturesAvance.js) partent de main.jsx vers LA même base.
+  'src/main.jsx|lgonxzrzjcqthjtbdpzo.supabase.co': ['politique', 'base'],
   'src/App.jsx|vrm.center': ['vrm', 'VRM lui-même'],
   'src/captcha.js|challenges.cloudflare.com': ['eteint', 'Turnstile : chargé seulement quand la clé de site est posée — la politique devra alors citer Cloudflare (Turnstile)'],
   'src/fondCarte.js|openfreemap.org': ['lien', 'lien de l’attribution de la carte'],

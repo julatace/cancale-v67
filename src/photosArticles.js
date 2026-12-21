@@ -1,4 +1,4 @@
-import { noterPhotos } from './photoTaille.js';
+import { noterPhotos, largeurPhoto } from './photoTaille.js';
 // Les photos sont reliées par l'identité d'annonce, jamais par son titre.
 const adresse = (value, profondeur = 0) => {
   if (profondeur > 5) return null;
@@ -52,7 +52,11 @@ export function demandesPhotosVentes(commandes,annonces,identites,archives,trans
  for(const o of commandes || []){
   const uid=o?._acc?.vinted_user_id,tid=o?.transaction_id,id=identites?.[String(tid)] ?? o?.item_id ?? o?.item?.id;
   if(uid==null || !/^\d+$/.test(String(uid)))continue;
-  if(photoVenteVinted(o,annonces,id,archives,transactions) && !forces.has(JSON.stringify([String(uid),String(tid)])))continue;
+  // (19 déc., lot photos-nettes-ventes) MESURÉ : la photo de « Mes ventes » n'est QUE la vignette 150x210 (906 ventes sur 906).
+  // Une vente qui l'avait ne lisait ni sa transaction ni son coffre : le registre n'apprenait jamais la f800 / pleine taille
+  // du MÊME fichier, la vignette restait agrandie. Une petite photo Vinted (< 400 px) ne suffit donc plus à sauter la lecture.
+  const vue=photoVenteVinted(o,annonces,id,archives,transactions),petite=vue && (largeurPhoto(vue)||Infinity)<400;
+  if(vue && !petite && !forces.has(JSON.stringify([String(uid),String(tid)])))continue;
   if(tid!=null && /^\d+$/.test(String(tid)))out.transactions.set(`harvest_${uid}_txn_${tid}`,JSON.stringify([String(uid),String(tid)]));
   if(id!=null && /^\d+$/.test(String(id)))out.archives.set(`coffre_${uid}_${id}`,JSON.stringify([String(uid),String(id)]));
  }

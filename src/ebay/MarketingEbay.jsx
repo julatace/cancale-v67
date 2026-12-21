@@ -16,6 +16,7 @@ import { tr, monnaie } from '../i18n/index.js';
 import { appelerEbay } from '../ebayRequetes.js';
 import { Groupe, Rangee, Bouton, Pourquoi } from '../natif/index.js';
 import { tauxLu } from './marketing.js';
+import { usePasLu } from './PasLuUneFois.jsx';
 
 const euros = (c) => (Number.isInteger(c) ? monnaie(c / 100, 'EUR') : '—');
 const pctTexte = (n) => String(n).replace('.', ',') + ' %';
@@ -64,12 +65,16 @@ export default function MarketingEbay({ compte = 'principal', headers, confirm, 
 
   const r = rent && !rent.err ? rent : null;
   const etatRent = rent === undefined ? 'lecture' : rent.err !== undefined ? 'pas-su' : 'lu';
+  // (19 déc., audit design §7) deux lectures ratées sur l'écran Promotion ⇒ « Pas lu » dit UNE fois en tête (PasLuUneFois).
+  const regTete = usePasLu('reglage', reg === null, '');
+  const rentTete = usePasLu('frais', etatRent === 'pas-su', rent && rent.err);
+  const passuReg = regTete ? tr('plu.voir') : tr('emk.passu');
   const coutTexte = r && r.cout ? (r.cout.auMoins ? tr('emk.auMoins', { m: euros(r.cout.c) }) : euros(r.cout.c)) : r && r.n === 0 ? euros(0) : '—';
   return (
     <div className="emk" data-emk-compte={compte} data-emk-actif={reg === undefined ? 'lecture' : reg === null ? 'pas-su' : actif ? '1' : '0'}>
       <Groupe titre={tr('emk.titre')}>
-        <Rangee titre={tr('emk.promo')} sousTitre={reg === null ? tr('emk.passu') : actif ? tr('emk.promo.on', { taux: pctTexte(reg.promo.plafond) }) : tr('emk.promo.off')}
-          indisponible={!reg || envoi} raison={!reg ? tr('emk.passu') : envoi ? tr('emk.envoi') : ''}
+        <Rangee titre={tr('emk.promo')} sousTitre={reg === null ? passuReg : actif ? tr('emk.promo.on', { taux: pctTexte(reg.promo.plafond) }) : tr('emk.promo.off')}
+          indisponible={!reg || envoi} raison={!reg ? passuReg : envoi ? tr('emk.envoi') : ''}
           interrupteur={{ actif, onChange: (v) => basculer(!!v), attrs: { 'data-emk-interrupteur': actif ? '1' : '0' } }} attrs={{ 'data-emk-promo': '' }}/>
         <Rangee titre={tr('emk.plafond')} attrs={{ 'data-emk-plafond': reg && reg.promo.plafond != null ? String(reg.promo.plafond) : '' }}
           fin={<span className="emk-plafond">
@@ -85,7 +90,7 @@ export default function MarketingEbay({ compte = 'principal', headers, confirm, 
       <Groupe titre={tr('emk.rent.titre')} attrs={{ 'data-emk-rentable': etatRent }}
         action={<Bouton variante="texte" chargement={rent === undefined} onClick={lireRentable} attrs={{ 'data-emk-relire': '' }}>{tr('emk.relire')}</Bouton>}>
         {etatRent === 'pas-su'
-          ? <Rangee titre={tr('emk.rent.passu')} sousTitre={rent.err} sousLignes={2} attrs={{ 'data-pas-su': rent.reason }}
+          ? <Rangee titre={rentTete ? tr('plu.voir') : tr('emk.rent.passu')} sousTitre={rentTete ? '' : rent.err} valeur={rentTete ? '—' : undefined} sousLignes={2} attrs={{ 'data-pas-su': rent.reason }}
               fin={RECONNECTER.has(rent.reason) && onReconnecter ? <Bouton variante="teinte" onClick={onReconnecter} attrs={{ 'data-emk-reconnecter': '' }}>{tr('emk.reconnecter')}</Bouton> : null}/>
           : <>
             <Rangee titre={tr('emk.rent.ventes')} valeur={r ? String(r.n) : '—'} attrs={{ 'data-emk-ventes': r ? String(r.n) : '' }}/>

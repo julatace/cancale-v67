@@ -77,7 +77,7 @@ const enVol = new Set();
 // un geste décidé sur un état de plusieurs minutes. Sans fonction posée (bancs purs) : rien ne change.
 let reverif = null;
 export function poserReverifAgir(fn) { reverif = typeof fn === 'function' ? fn : null; }
-export async function envoyerGeste({ site, compte, geste, distGeste, args, confirme = false, num = '', avant = null }) {
+export async function envoyerGeste({ site, compte, geste, distGeste, args, confirme = false, num = '', avant = null, lot = '' }) {
   if (reverif && site !== 'ebay') { try { await Promise.race([reverif(), new Promise((r) => setTimeout(r, 3000))]); } catch (_) {} }
   const v = agirMaintenant(site, compte, geste, 'file');
   if (!v.ok) return { ok: false, raison: v.raison, verdict: v };
@@ -86,7 +86,7 @@ export async function envoyerGeste({ site, compte, geste, distGeste, args, confi
   if (enVol.has(cle)) return { ok: false, raison: 'deja' };
   enVol.add(cle);
   try {
-    const r = await depsEnvoi.deposer({ geste: distGeste, site, compte: String(compte), args, confirme, num, avant });
+    const r = await depsEnvoi.deposer({ geste: distGeste, site, compte: String(compte), args, confirme, num, avant, ...(lot ? { lot } : {}) });
     if (r && r.deja) return { ok: false, raison: 'deja', id: r.deja };
     return r && r.id ? { ok: true, id: r.id, voie: v.voie } : { ok: false, raison: 'base' };
   } catch (_) { return { ok: false, raison: 'base' }; }
@@ -182,8 +182,10 @@ export async function envoyerSerie(geste, distGeste, liste) {
   // §3 : une suppression ne part JAMAIS en série (son clic, une annonce à la fois) — rien n'est déposé (la même liste que
   // `GESTES_JAMAIS_EN_SERIE`, src/agir/issueSerie.js, gardée ici en clair : porte.js est au démarrage).
   if (geste === 'supprimer' || distGeste === 'supprimer') return { n: 0, refusees: (Array.isArray(liste) ? liste : []).length, deja: 0, verdict: null, parArticle: (Array.isArray(liste) ? liste : []).map((a) => ({ cle: cleArticleSerie(a), ok: false, raison: 'jamais-en-serie' })) };
+  // (19 déc.) Une série de plusieurs : UN lot, UNE notification à la fin (« 8 articles republiés, 1 refusé ») — api/_lib/distance-notif.js.
+  const lot = (Array.isArray(liste) ? liste : []).length > 1 ? (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).replace(/[^a-z0-9]/g, '').slice(0, 20) : '';
   for (const a of Array.isArray(liste) ? liste : []) {
-    const r = await envoyerGeste({ site: a.site || 'vinted', compte: String(a.compte || ''), geste, distGeste, args: a.args, num: a.num || '', avant: a.avant == null ? null : a.avant });
+    const r = await envoyerGeste({ site: a.site || 'vinted', compte: String(a.compte || ''), geste, distGeste, args: a.args, num: a.num || '', avant: a.avant == null ? null : a.avant, lot });
     parArticle.push({ cle: cleArticleSerie(a), ...r });
     if (r.ok) n++; else if (r.raison === 'deja') deja++; else { refusees++; if (!verdict && r.verdict) verdict = r.verdict; }
   }

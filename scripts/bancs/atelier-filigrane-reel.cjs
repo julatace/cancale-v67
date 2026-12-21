@@ -42,9 +42,14 @@ const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
   dit(/const chargerPublie = \(k, def\) => \(Object\.prototype\.hasOwnProperty\.call\(_saveEnAttente, k\) \? _saveEnAttente\[k\] : load\(k, def\)\)/.test(a), 'M `chargerPublie` rend la valeur en attente, sinon `load`');
   dit(/const load = \(k,d\) => \{[\s\S]{0,400}localStorage\.getItem\(k\)/.test(a), 'M `load` lit le stockage (pas la valeur en attente)');
 }
-const debut = app.indexOf('async function creerArticleEnAttente(');
-const SRC = (() => { if (debut < 0) return ''; const a = app.indexOf('{', debut); let n = 0; for (let k = a; k < app.length; k++) { if (app[k] === '{') n++; else if (app[k] === '}') { n--; if (!n) return app.slice(debut, k + 1); } } return ''; })();
-if (!SRC) { dit(false, 'creerArticleEnAttente trouvée dans App.jsx'); process.exit(1); }
+// (20 déc., train 4) `creerArticleEnAttente` a quitté App.jsx pour src/ecrans/GestesDifferes.js (chargé à la demande ; App.jsx n'en
+// garde qu'un relais `import()`). Le VRAI code est lu là où il vit : App.jsx d'abord (un arbre d'avant), sinon GestesDifferes.js.
+const GD = path.join(RACINE, 'src', 'ecrans', 'GestesDifferes.js');
+const ICI = app.includes('async function creerArticleEnAttente(') ? { src: app, ou: 'App.jsx' } : fs.existsSync(GD) ? { src: fs.readFileSync(GD, 'utf8'), ou: 'src/ecrans/GestesDifferes.js' } : { src: '', ou: '—' };
+const debut = ICI.src.indexOf('async function creerArticleEnAttente(');
+const SRC = (() => { const t = ICI.src; if (debut < 0) return ''; const a = t.indexOf('{', debut); let n = 0; for (let k = a; k < t.length; k++) { if (t[k] === '{') n++; else if (t[k] === '}') { n--; if (!n) return t.slice(debut, k + 1); } } return ''; })();
+dit(!!SRC, `creerArticleEnAttente trouvée (${ICI.ou})`);
+if (!SRC) process.exit(1);
 
 function construire() {
   const m = app.match(/const ICON_PATHS = \{[\s\S]*?\n\};/);
@@ -55,6 +60,8 @@ function construire() {
   fs.writeFileSync(path.join(DOSSIER, 'creer-reel.gen.js'), `
 import * as FC from ${R('src/enAttente/filigraneCle.js')};
 import * as PH from ${R('src/enAttente/photos.js')};
+import { CLE_PUBLIER_REGLAGES, descriptionTypePour } from ${R('src/publier/reglagesPublier.js')};
+import { prPoserDescriptionType } from ${R('src/publier/pretRobot.js')};
 let ST = null; const attente = {}, minuteurs = {};
 const cleNum = (v) => String(v == null ? '' : v).trim().toUpperCase().replace(/^0+(?=\\d)/, '');
 const lu = (k, d) => (ST[k] === undefined || ST[k] === null ? d : ST[k]);
@@ -68,6 +75,8 @@ const deps = {
   chargerPublie: (k, d) => (Object.prototype.hasOwnProperty.call(attente, k) ? attente[k] : lu(k, d)),
   emettreClesRelues: () => {}, cleMarqueVendeur: () => (ST.vrm_cle_marque && ST.vrm_cle_marque.cle) || null, STUDIO_BASE: {},
   window, CustomEvent,
+  // (20 déc.) les voisins que GestesDifferes.js importe (les VRAIS modules : la description type posée à la création)
+  CLE_PUBLIER_REGLAGES, descriptionTypePour, prPoserDescriptionType,
   __imp: async (m) => (/filigraneCle/.test(m) ? FC : /enAttente\\/photos/.test(m) ? PH : /studioPhoto/.test(m) ? { ajouterPhotosDossier: async () => ({ ok: true }) } : {}),
 };
 const creer = new Function(...Object.keys(deps), ${JSON.stringify(SRC.replace(/\bimport\(/g, '__imp(') + '\nreturn creerArticleEnAttente;')})(...Object.values(deps));
@@ -105,8 +114,11 @@ const servir = () => new Promise((ok) => { const s = http.createServer((req, res
 // Quatre photos JPEG (aucune vraie photo : des aplats et des formes), fabriquées par le navigateur lui-même.
 const PHOTOS = () => Promise.all([0, 1, 2, 3].map((n) => new Promise((ok) => {
   const cv = document.createElement('canvas'); cv.width = 1200; cv.height = 900; const g = cv.getContext('2d');
-  g.fillStyle = '#e8e4dc'; g.fillRect(0, 0, 1200, 900);
-  for (let i = 0; i < 160; i++) { g.fillStyle = `hsl(${(i * 37 + n * 50) % 360},35%,${30 + (i * 7) % 45}%)`; g.beginPath(); g.ellipse((i * 97 + n * 31) % 1200, (i * 53 + n * 17) % 900, 30 + (i % 50), 20 + (i % 30), i, 0, 6.3); g.fill(); }
+  // (20 déc., marque v3) Un fond chaud et des aplats rectangulaires : la v3 se lit sur des photos (audit-filigrane-v3, 36/36 sur
+  // les vignettes réelles) ; sur l'ancien semis d'ellipses pastel elle ne se relisait pas, MÊME marquée à la main hors du studio
+  // (mesuré : « rien », score 0,35) — le banc aurait jugé l'image inventée, pas le studio.
+  g.fillStyle = `hsl(${25 + n * 40},45%,45%)`; g.fillRect(0, 0, 1200, 900);
+  for (let i = 0; i < 99; i++) { g.fillStyle = `hsl(${(i * 37 + n * 50) % 360},40%,50%)`; g.fillRect((i * 97 + n * 31) % 1200, (i * 53 + n * 17) % 900, 80, 60); }
   cv.toBlob((b) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.readAsDataURL(b); }, 'image/jpeg', 0.9);
 })));
 
@@ -132,7 +144,10 @@ async function passe(nav, moteur, { theme = 'dark', eteint = false }) {
   await page.tap('[data-stu-enregistrer-bouton]', { force: true });
   await page.waitForSelector('[data-stu-go]');
   await page.tap('[data-stu-go]', { force: true });
-  await page.waitForSelector('[data-stu-dossier-enregistre]:not([data-stu-dossier-enregistre=""])', { timeout: 60000 });
+  // (20 déc.) Pas de dossier : on dit POURQUOI (erreurs de page, créations tentées, état de la frise) au lieu d'un simple délai dépassé.
+  try { await page.waitForSelector('[data-stu-dossier-enregistre]:not([data-stu-dossier-enregistre=""])', { timeout: 60000 }); }
+  catch (err) { const d = await page.evaluate(() => ({ creations: window.__creations, frise: [...document.querySelectorAll('[data-stu-etape]')].map((e) => e.getAttribute('data-stu-etape') + ':' + e.textContent.slice(0, 40)) })).catch(() => null);
+    throw new Error('aucun dossier enregistré — ' + JSON.stringify({ erreurs: erreurs.slice(0, 3), ...(d || {}) }).slice(0, 600)); }
   await page.waitForTimeout(900);   // au-delà des 500 ms de `save` : la fiche est écrite
   const e = await page.evaluate(async () => {
     const et = document.querySelector('[data-stu-etape="filigrane"]');

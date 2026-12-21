@@ -230,4 +230,11 @@ export default {
   "ebe.pasrelie.echanges": "Offres et messages au même endroit",
   "ebe.pasrelie.chiffres": "L'argent reçu, frais déduits",
   "ebe.pasrelie.pourquoi": "Tu te connectes sur le site d'eBay : VRM ne voit jamais ton mot de passe. eBay fournit l'étiquette prépayée, payée par l'acheteur. Tu peux délier ton compte à tout moment dans Paramètres → Plateformes → Comptes eBay.",
+  "ebx.supprimee": "supprimée d’eBay",
+  "ebx.enligne": "en ligne",
+  "ebx.photos": {"one": "{n} photo", "other": "{n} photos"},
+  "ebx.aucunBrouillon": "Aucun brouillon eBay",
+  "ebx.pasLue": {"one": "{n} pas encore lue", "other": "{n} pas encore lues"},
+  "ebx.ouvrirVinted": "Ouvrir sur Vinted",
+  "ebx.fraisPromo": "Des frais prélevés par eBay UNIQUEMENT si l’article se vend par la promotion : ce pourcentage du prix de vente, en plus des frais habituels.",
 };

@@ -199,3 +199,7 @@
 @media (prefers-reduced-motion: reduce) {
   .n-ile[data-n-ile-groupe][data-n-ile-phase="ouvert"], .n-ile[data-n-ile-deplie][data-n-ile-phase="ouvert"] { transition: opacity .2s linear; }
 }
+/* (19 déc., app-intelligente) « Pourquoi je te dis ça » du robot qui guide (src/robot/ileMessage.js) : la raison se lit EN ENTIER
+   (quatre lignes au plus), jamais coupée par « … » comme une ligne d'article. */
+.n-ile .n-ile-ligne[data-robot-pourquoi] .n-ile-corps { white-space: normal; overflow: hidden; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+  font-weight: 400; color: color-mix(in srgb, var(--ile-encre) 82%, transparent); }

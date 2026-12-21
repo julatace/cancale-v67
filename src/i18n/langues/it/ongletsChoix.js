@@ -2,6 +2,7 @@
 export default {
   "onglets.plus": "Altro",
   "onglets.plus.groupe": "Altre schermate",
+  "onglets.sites.groupe": "Siti",
   "onglets.modifier": "Modifica",
   "onglets.modifier.titre": "Schede della barra",
   "onglets.termine": "Fine",

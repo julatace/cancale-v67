@@ -196,7 +196,10 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
   const qObjectif = !objectif || objectif.etat === 'aucun' ? null : objectif.type === 'benefice' ? 'gagne' : objectif.type === 'recu' ? 'declare' : 'vendu';
   // Jamais un anneau à côté d'un chiffre pas su (la règle d'hier : pas de reçu lu, pas d'anneau) : `su` = le grand chiffre est lu.
   const anneau = (pour, su) => (qObjectif === pour && su ? <AnneauObjectif o={objectif} montant={montant} nombre={nombre}/> : null);
-  const comptesRangee = comptes ? <Ligne libelle={tr('arn.comptes')} valeur={comptes.texte} onClick={comptes.onClick} attrs={{ 'data-v2-argent-comptes': comptes.dedans == null ? '' : String(comptes.dedans), 'data-arg-comptes-ligne': '' }}/> : null;
+  // (19 déc., sans-doublons) Dans la feuille « ⋯ » de la vue v4 (même règle que `v4` plus bas, recalculée ici : lue avant sa
+  // déclaration), la rangée « Comptes » est déjà dans le groupe des pages : le panneau ne la redit pas.
+  const comptesDansFeuille = (!!vues || (!ordi && !large)) && comptes && comptes.onClick;
+  const comptesRangee = comptes && !comptesDansFeuille ? <Ligne libelle={tr('arn.comptes')} valeur={comptes.texte} onClick={comptes.onClick} attrs={{ 'data-v2-argent-comptes': comptes.dedans == null ? '' : String(comptes.dedans), 'data-arg-comptes-ligne': '' }}/> : null;
   const tete = (id) => (
     <div className="n-arg-recu-haut">
       <h2 className="n-arg-recu-lib n-arg-question" data-arg-question-titre={id}>{tr('arq.t.' + id)}</h2>

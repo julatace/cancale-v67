@@ -162,6 +162,7 @@ export default {
   "rj.e_saute_prudence": "Read skipped · {l} · 24 h caution · resumes on its own",
   "rj.e_saute_stockage": "Read skipped · {l} · storage unreadable · restart the browser",
   "rj.e_rien": "Read · {l} · nothing new",
+  "rj.e_forme": "Not read · {l} · the site changed · nothing written",
   "rj.e_cmd_apprise": "Orders: address learned",
   "rj.e_cmd_manque": "Orders: open My orders once",
   "rj.d_envoi_ko_reseau": "Send to VRM failed at {h} · offline · retries on its own",

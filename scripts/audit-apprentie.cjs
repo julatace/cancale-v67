@@ -108,6 +108,12 @@ function juger(regleSource) {
   try { vMain = vers(require('child_process').execFileSync('git', ['show', 'origin/main:vinted-sync-extension/manifest.json'], { cwd: RACINE, encoding: 'utf8' })); } catch (_) { /* pas de main : intacte exigée */ }
   const plusHaute = vMain.length === 3 && vIci.length === 3 && (vIci[0] - vMain[0] || vIci[1] - vMain[1] || vIci[2] - vMain[2]) > 0;
   dit(!diff || plusHaute, 'l’extension principale et ses zips sont intacts (ou sous une version plus haute que celle de main)', diff + ' · ' + vIci.join('.') + ' / main ' + vMain.join('.'));
+  // 7b. Les deux extensions restent SÉPARÉES (19 déc., phase 2 : la principale lit le geste rangé dans la base, jamais un
+  //    fichier de l'apprentie ; l'apprentie n'embarque rien de la principale et ne peut rien publier).
+  const principale = fs.readdirSync(path.join(RACINE, 'vinted-sync-extension'));
+  const mPrinc = JSON.parse(fs.readFileSync(path.join(RACINE, 'vinted-sync-extension/manifest.json'), 'utf8'));
+  dit(!principale.some((f) => /apprentie/i.test(f)) && !JSON.stringify(mPrinc).includes('apprentie'), 'l’extension principale n’embarque aucun fichier de l’apprentie', principale.filter((f) => /apprentie/i.test(f)).join(', '));
+  dit(!fs.readdirSync(D).some((f) => /^(vrm-depot-aussi|lbc-|vc-|content|inject|bridge)/.test(f)) && !/vrm-depot-aussi|aussiUI|publierAussi/.test(lire('background.js')), 'l’apprentie n’embarque rien de la principale et ne publie rien');
   return { ok, ko };
 }
 

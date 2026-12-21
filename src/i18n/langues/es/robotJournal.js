@@ -162,6 +162,7 @@ export default {
   "rj.e_saute_prudence": "Lectura omitida · {l} · prudencia 24 h · sigue solo",
   "rj.e_saute_stockage": "Lectura omitida · {l} · almacenamiento ilegible · reinicia el navegador",
   "rj.e_rien": "Leído · {l} · nada nuevo",
+  "rj.e_forme": "No leído · {l} · el sitio cambió · nada escrito",
   "rj.e_cmd_apprise": "Pedidos: dirección aprendida",
   "rj.e_cmd_manque": "Pedidos: abre Mis pedidos una vez",
   "rj.d_envoi_ko_reseau": "Envío a VRM fallido a las {h} · sin red · reintenta solo",

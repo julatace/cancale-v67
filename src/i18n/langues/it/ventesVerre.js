@@ -169,4 +169,9 @@ export default {
   "bc.imprime": "stampata",
   "bc.sans.attente": "In attesa",
   "bc.sans.ebay": "Su eBay",
+  "vn.il.imprimer": "Stampa",
+  "vn.il.imprime": "Stampato",
+  "vn.il.aria": "Stampa l’etichetta di {titre}",
+  "vn.il.ariaImprime": "Stampato — ristampa l’etichetta di {titre}",
+  "vn.il.col": "Etichetta",
 };
