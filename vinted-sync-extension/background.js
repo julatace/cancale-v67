@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.745.0';
+const CODE_VERSION = '5.746.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -5815,6 +5815,16 @@ function canalPageDouteux(msg) {
 // 5.599 (`retourrassurant`) : l'écouteur est enveloppé par `avecRetours` (un retour clair après chaque action du panneau).
 const ecouteurMessages = (msg, sender, sendResponse) => {
   if(msg?.from==='vrm-parcours'){commandeParcours(msg,sender).then(sendResponse,()=>sendResponse({ok:false,message:'Le rapport local n’a pas pu être confirmé.'}));return true;}
+  // 5.746 (`offresplan`) : Leboncoin, Vestiaire et eBay sont dans l'offre Tout VRM SEULE (Julien, 21 déc.). Leurs scripts ne sont
+  //    écoutés que si SON offre les ouvre (`porteSiteOffre`) : rien n'est capté ni envoyé sinon, et « pas su » vaut non.
+  if (msg && typeof msg === 'object' && SOURCES_SITES_OFFRE[msg.from] && !_msgSiteOffreVus.has(msg)) {
+    porteSiteOffre(SOURCES_SITES_OFFRE[msg.from]).then((refus) => {
+      if (refus) { sendResponse(refus); return; }
+      const m2 = Object.assign({}, msg); _msgSiteOffreVus.add(m2);
+      if (ecouteurMessages(m2, sender, sendResponse) !== true) { try { sendResponse(undefined); } catch (_) {} }
+    }, () => sendResponse({ ok: false, code: 'offre-plateforme', raison: 'pas-su' }));
+    return true;
+  }
   // Navigateur sans `alarms` (Orion iPhone) : chaque réveil rattrape les
   // tâches périodiques en retard (iOS a pu suspendre le fond entre-temps).
   if (!CAP.alarms) rattraperMinuteries();
@@ -6092,7 +6102,8 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     // LA PETITE CARTE (vrm-badge.js) : son état, et « ouvrir VRM ». Le site est
     // celui de l'ONGLET qui demande (sender.tab), jamais ce que dit le message.
     if (msg && msg.from === 'vrm-badge' && msg.action === 'etat') {
-      etatSite(sender && sender.tab && sender.tab.url,sender?.tab?.id).then(sendResponse, () => sendResponse({ ok: false }));
+      // 5.746 (`offresplan`) : SON offre et ce qui lui reste, lus du serveur (`offrePanneau`), avec l'état du site.
+      Promise.all([etatSite(sender && sender.tab && sender.tab.url,sender?.tab?.id), offrePanneau().catch(() => ({ etat: 'pas-su', plan: null }))]).then(([e, o]) => sendResponse(e && typeof e === 'object' ? Object.assign({}, e, { offre: o }) : e), () => sendResponse({ ok: false }));
       return true;
     }
     // 5.191 : « Oui, capter ce compte » / « Non, ignorer ce compte ». Seulement
@@ -33036,6 +33047,9 @@ async function favorisCarte(msg, sender) {
   if (quoi === 'lancer') {
     if (msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien ne part sans ton clic sur « Lancer ».' };
     const sel = Array.isArray(msg.selection) ? [...new Set(msg.selection.filter((x) => typeof x === 'string' && x && x.length <= 160))] : [];
+    // 5.746 (`offresplan`) : un lot plus grand que ce qui reste à l'offre Gratuit n'est pas lancé à moitié — refusé entier,
+    //    AVANT l'onglet de travail et tout envoi (ce qui reste, le jour où ça repart, l'offre qui l'ouvre).
+    { const rq = sel.length ? await refusSerieOffre('favori', sel.length) : null; if (rq) return Object.assign(rq, { ids: sel.slice(0, FAVORIS_CARTE_TOUS) }); }
     // 5.410.7 (Julien, 21 nov. : « fais en sorte que ça ouvre un autre onglet pour travailler ») : l'onglet de travail
     //    s'ouvre AVANT tout le reste (son toucher « Confirmer l'envoi ») ; un refus qui suit y est DIT (bandeau) et
     //    rendu avec les favoris concernés (`ids`) pour que la carte le dise sur leurs rangées. Il n'envoie rien.
@@ -34188,6 +34202,8 @@ async function atelierLancer(msg, sender) {
 async function atelierPreparer(msg, uid) {
   let ids = [...new Set((Array.isArray(msg.ids) ? msg.ids : []).map(String).filter((x) => /^\d{4,15}$/.test(x)))].slice(0, REPUB_PAR_JOUR);
   if (!ids.length) return { ok: false, code: 'vide', raison: 'Aucune annonce choisie.' };
+  // 5.746 (`offresplan`) : plus de republications choisies qu'il n'en reste à l'offre Gratuit ⇒ rien ne part (pas une moitié).
+  { const rq = await refusSerieOffre('republication', ids.length); if (rq) return rq; }
   // 5.438 (`precieux`) : « compte précieux » ⇒ jamais une série — UNE paire à la fois, sur SON toucher.
   if (ids.length > 1) { const pb = await precieuxBloque(uid, 'repub-serie'); if (pb) return pb; }
   // Le contrôle avant de lancer (la règle de l'app) : rien ne part tant qu'il reste une annonce à corriger.
@@ -46353,12 +46369,134 @@ async function permisGeste(sorte, site, opts = {}) {
   const out = r.ok ? { ok: true, plan: r.plan || null, quota: r.quota || null } : { ok: false, plan: r.plan || null, raison: r.raison || 'plan', quota: r.quota || null, error: r.message || PHRASES_PERMIS[r.raison] || PHRASES_PERMIS.plan };
   if (String((await loadSession())?.user_id || '') !== owner) return { ok: false, raison: 'pas-su', error: PHRASES_PERMIS['compte-change'] };   // le compte VRM a changé pendant la demande
   memo[k] = { owner, pf, compte, at: Date.now(), r: out };
+  if (!opts.verifier && out.quota) await oublierOffrePanneau();   // 5.746 (`offresplan`) : un geste compté ⇒ le panneau relit ce qui reste
   for (const [kk, v] of Object.entries(memo)) if (!v || Date.now() - Number(v.at || 0) > PERMIS_REPLI_MS) delete memo[kk];
   try { await chrome.storage.local.set({ [PERMIS_CLE]: memo }); } catch (_) {}
   return out;
 }
 // Le refus d'un permis, rendu comme les autres refus de la porte (`code`, `error`) : `plan` (offre) ou `quota`.
 const refusPermis = (pm) => ({ ok: false, code: pm.raison === 'quota' ? 'quota' : pm.raison === 'pas-su' ? 'permis-pas-su' : 'offre', quoi: 'offre', raison: pm.raison, quota: pm.quota || null, attendreMs: 0, error: pm.error });
+// ══ 5.746.0 (21 déc., `offresplan`) L'OFFRE DANS LE PANNEAU <offre-panneau-regle> ════════════════════════════════════
+// Julien (21 déc.) : « améliore l'extension pour toutes les offres ». Le panneau dit SON offre et ce qui lui reste, là où ça
+// compte (« 3 republications restantes ce mois », « 7 messages aux favoris restants », « 1 offre auto restante aujourd'hui »,
+// « 4 comptes sur 5 »). TOUT vient du serveur (`/api/compte?mode=abonnement` : plan, quotas lus en base, places de comptes,
+// droits de l'offre) ; rien n'est compté ici. Trois états, jamais un nombre deviné :
+//   · `lu`     : la réponse du serveur, il y a moins de OFFRE_TTL_MS ;
+//   · `libre`  : le serveur dit qu'aucune offre n'est encore exigée (`obligatoire: false`, plan `null`) : rien n'est limité ;
+//   · `pas-su` : rien lu (réseau, session, réponse d'une autre forme). Le panneau dit « — », une fois.
+// Un compteur que le serveur n'a pas lu (`utilise: null`) reste `reste: null` (« — »), jamais le plafond. La réponse LUE garde
+// son plan et ses droits OFFRE_GARDE_MS (24 h) pour la porte des sites (« pas su » au-delà) ; ses COMPTEURS ne valent que
+// OFFRE_TTL_MS : plus vieux ⇒ « — ». Le jour où un compteur repart est celui de SA période (la clé du serveur `M2026-12`,
+// `D2026-12-21`), pas une estimation. Le serveur décide toujours chaque geste (`permisGeste`) : ceci n'est qu'un DESSIN et
+// une porte en amont des séries (rien n'en part quand la série dépasse ce qui reste).
+// </offre-panneau-regle>
+const OFFRE_CLE = 'vrmOffrePanneau';
+const OFFRE_TTL_MS = 2 * 60000, OFFRE_GARDE_MS = 24 * 3600000;
+const OFFRE_PLANS = ['gratuit', 'extension', 'pro', 'solo'];
+const OFFRE_ACTIONS = ['republication', 'favori', 'offre'];
+const OFFRE_TARIFS = 'https://vrm.center/tarifs';
+// Le premier jour de la période SUIVANTE (heure de Paris), lu de la clé de période du serveur. Illisible ⇒ null.
+function offreRepart(cle) {
+  const s = String(cle || '');
+  let m = /^D(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (m) { const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + 1)); return d.toISOString().slice(0, 10); }
+  m = /^M(\d{4})-(\d{2})$/.exec(s);
+  if (m) { const d = new Date(Date.UTC(+m[1], +m[2], 1)); return d.toISOString().slice(0, 10); }
+  m = /^S(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (m) { const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + 7)); return d.toISOString().slice(0, 10); }
+  return null;
+}
+const entierOuNull = (x) => (Number.isInteger(x) && x >= 0 ? x : null);
+// La réponse du serveur, mise à la forme du panneau. Une forme inattendue ⇒ null (pas su), jamais un défaut inventé.
+function offreDeReponse(j, at) {
+  if (!j || typeof j !== 'object' || j.ok !== true) return null;
+  const plan = OFFRE_PLANS.includes(j.plan) ? j.plan : null;
+  if (!plan) return j.obligatoire === false ? { etat: 'libre', plan: null, quotas: null, comptes: null, droits: null, at } : null;
+  const dr = j.droits && typeof j.droits === 'object' ? j.droits : null;
+  if (!dr) return null;
+  const droits = { plateformes: Array.isArray(dr.plateformes) ? dr.plateformes.map(String) : null, kops: dr.kops === true, filigrane: plan === 'pro' ? dr.filigrane !== false : dr.filigrane === true, numerosVrm: plan === 'pro' ? dr.numerosVrm !== false : dr.numerosVrm === true, achatsRelies: plan === 'pro' ? dr.achatsRelies !== false : dr.achatsRelies === true };
+  let quotas = null;
+  if (plan === 'gratuit') {
+    quotas = {};
+    for (const a of OFFRE_ACTIONS) {
+      const q = j.quotas && j.quotas[a];
+      const plafond = q ? entierOuNull(q.plafond) : null;
+      const utilise = q ? entierOuNull(q.utilise) : null;
+      quotas[a] = { plafond, utilise, reste: plafond != null && utilise != null ? Math.max(0, plafond - utilise) : null, periode: q && ['jour', 'mois', 'semaine'].includes(q.periode) ? q.periode : null, repart: q ? offreRepart(q.cle) : null };
+    }
+  }
+  const cv = j.comptesVinted && typeof j.comptesVinted === 'object' ? j.comptesVinted : null;
+  const comptes = cv && entierOuNull(cv.plafond) ? { plafond: cv.plafond, utilises: entierOuNull(cv.utilises) } : null;
+  return { etat: 'lu', plan, quotas, comptes, droits, at };
+}
+let _offreEnVol = null;
+async function offrePanneau(opts = {}) {
+  const s = await loadSession().catch(() => null);
+  const owner = String((s && s.user_id) || '');
+  if (!owner || !s.access_token) return { etat: 'pas-su', raison: 'pas-connecte', plan: null };
+  let memo = null;
+  try { memo = (await chrome.storage.local.get(OFFRE_CLE))[OFFRE_CLE] || null; } catch (_) { memo = null; }
+  if (memo && memo.owner !== owner) memo = null;
+  const age = memo ? Date.now() - Number(memo.at || 0) : Infinity;
+  if (!opts.frais && memo && memo.o && age >= 0 && age < OFFRE_TTL_MS) return memo.o;
+  if (!_offreEnVol) _offreEnVol = (async () => {
+    try {
+      const r = await fetch(ABONNEMENT_API, { headers: { Authorization: `Bearer ${s.access_token}` }, cache: 'no-store', signal: signalDelai(SB_DELAI_LECTURE_MS) });
+      const j = r && r.ok ? await r.json().catch(() => null) : null;
+      return offreDeReponse(j, Date.now());
+    } catch (_) { return null; }
+  })().finally(() => { _offreEnVol = null; });
+  const o = await _offreEnVol;
+  if (String((await loadSession().catch(() => null))?.user_id || '') !== owner) return { etat: 'pas-su', raison: 'compte-change', plan: null };
+  if (o) { try { await chrome.storage.local.set({ [OFFRE_CLE]: { owner, at: o.at, o } }); } catch (_) {} return o; }
+  // Rien lu : la dernière réponse lue garde son plan et ses droits 24 h (la porte des sites), ses compteurs deviennent « — ».
+  if (memo && memo.o && memo.o.etat !== 'pas-su' && age >= 0 && age < OFFRE_GARDE_MS) {
+    const v = JSON.parse(JSON.stringify(memo.o));
+    if (v.quotas) for (const a of Object.keys(v.quotas)) { v.quotas[a].reste = null; v.quotas[a].utilise = null; }
+    if (v.comptes) v.comptes.utilises = null;
+    v.ancien = true;
+    return v;
+  }
+  return { etat: 'pas-su', raison: 'serveur', plan: null };
+}
+// Un geste décompté par le serveur : la copie du panneau est oubliée (le prochain affichage relit le compteur).
+async function oublierOffrePanneau() { try { await chrome.storage.local.remove(OFFRE_CLE); } catch (_) {} }
+// LE SITE est-il dans SON offre ? Leboncoin, Vestiaire, eBay : Tout VRM seul (Julien, 21 déc. : « l'extension marche pour
+// Leboncoin, Vestiaire sur l'offre à 20 euros »). `libre` ⇒ oui ; « pas su » ⇒ NON (rien n'est capté ni envoyé).
+function siteDansOffre(o, site) {
+  const pf = SITES_PERMIS[String(site || '')] || String(site || '');
+  if (pf === 'vinted') return true;
+  if (!o || o.etat === 'pas-su') return false;
+  if (o.etat === 'libre') return true;
+  return !(o.droits && Array.isArray(o.droits.plateformes)) || o.droits.plateformes.includes(pf);
+}
+// Les scripts des autres sites (Leboncoin, Vestiaire, eBay) : leur source dans `ecouteurMessages`.
+const _msgSiteOffreVus = new WeakSet();
+const SOURCES_SITES_OFFRE = { 'cancale-lbc': 'leboncoin', 'cancale-vc': 'vestiaire', 'cancale-vcdepot': 'vestiaire', 'cancale-ebay': 'ebay' };
+let _siteHorsOffreDit = {};
+async function porteSiteOffre(site) {
+  const o = await offrePanneau();
+  if (siteDansOffre(o, site)) return null;
+  const k = `${site}|${o && o.etat}`;
+  if (!_siteHorsOffreDit[k]) { _siteHorsOffreDit[k] = true; logActivity(o && o.etat === 'pas-su' ? `ℹ️ ${site} : offre VRM pas lue — rien n’est capté ni envoyé sur ce site.` : `ℹ️ ${site} : avec Tout VRM seulement — rien n’est capté ni envoyé sur ce site.`); }
+  return { ok: false, code: 'offre-plateforme', raison: o && o.etat === 'pas-su' ? 'pas-su' : 'plateforme', error: o && o.etat === 'pas-su' ? PHRASES_PERMIS['pas-su'] : PHRASES_PERMIS.plateforme };
+}
+// UNE SÉRIE (atelier « Republier », lot de messages aux favoris) qui dépasse ce qui reste n'est PAS lancée à moitié : refusée
+// entière, avec ce qui reste et le jour où ça repart. Gratuit seul (les autres offres n'ont pas de compteur). Offre pas lue ⇒ la
+// série part et le serveur décide chaque geste (`permisGeste`, ses propres replis) : jamais un refus sur une supposition.
+async function refusSerieOffre(action, n) {
+  const o = await offrePanneau({ frais: true });
+  if (!o || o.etat !== 'lu' || o.plan !== 'gratuit' || !o.quotas || !o.quotas[action]) return null;
+  const q = o.quotas[action];
+  const noms = { republication: ['republication', 'republications'], favori: ['message aux favoris', 'messages aux favoris'], offre: ['offre acceptée', 'offres acceptées'] };
+  const nom = (k) => noms[action][k === 1 ? 0 : 1];
+  const quand = q.repart ? ` Ça repart le ${new Date(q.repart + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' })}.` : '';
+  if (q.reste === null) return { ok: false, code: 'quota-pas-su', quota: q, raison: `Je n’ai pas pu lire ce qui te reste ce mois-ci : rien n’est parti. Réessaie dans un moment.` };
+  if (q.reste >= n) return null;
+  return { ok: false, code: 'quota', quota: q, tarifs: OFFRE_TARIFS,
+    raison: q.reste === 0 ? `Plus de ${nom(2)} dans l’offre Gratuit : rien n’est parti.${quand} L’offre Extension (10 €) les ouvre sans limite.`
+      : `Il te reste ${q.reste} ${nom(q.reste)} : tu en as choisi ${n}, rien n’est parti. Choisis-en ${q.reste} au plus.${quand}` };
+}
 async function garde(uid, acc, opts = {}) {
   // (5.742) Un geste SANS sorte (son clic) : le serveur le permet-il ? Avec une sorte : `porteDiscretion` plus bas le demande.
   if (!opts.sorte) { const pm = await permisGeste('clic', 'vinted', { compte: uid }); if (!pm.ok) return refusPermis(pm); }
