@@ -98,6 +98,10 @@ const LIGNES_BASE = [
     vente(8001, 'Nike Dunk Low gris taille 41', 45, 'Commande finalisée', il(6), { transaction_user_status: 'completed' }),
     vente(8002, 'Asics Gel-Kayano 14 argent taille 42', 60, 'Le colis a été déposé au point relais', il(2), { transaction_user_status: 'needs_action' }),
   ] } } },
+  // (21 déc., train 7) l'achat 8002 « au point relais » porte l'IDENTITÉ de SON colis (son n° lu sur sa commande, forme du banc
+  // achats-retrait-reachemine U1) : depuis le 20 déc. soir (Julien : « je veux jamais que ça existe »), un achat « au point » sans n°,
+  // ni code, ni QR n'a plus de carte (Comptabilite.jsx `sansIdentiteColis`). K juge la navigation vers SA carte, pas cette règle.
+  { id: `harvest_${UID}_suivi_8002`, data: { v: 1, n: 1, tx: '8002', uid: UID, suivi: 'XW000000802TS', transporteur: 'Chronopost', capturedAt: cap, source: 'journey', dernier: { t: 'Disponible pour retrait', at: il(1).toISOString(), code: 'available_for_pickup' } } },
   { id: `harvest_${UID}_listings`, data: { capturedAt: cap, payload: { items: ANNONCES, pagination: { total_entries: ANNONCES.length } } } },
   { id: 'lbc_ventes', data: { ventes: LBC_VENTES } },
   { id: 'lbc_listings', data: { items: {}, lectures: {} } },

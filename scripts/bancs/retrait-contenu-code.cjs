@@ -9,6 +9,12 @@ require('./_porte-banc.cjs');
 //  Jugé sur les data-* RENDUS : 713080 ⇒ l'achat A (transaction, photo, titre) ; 703693 ⇒ l'achat B ; un colis sans aucune
 //  identité ⇒ « pas encore lu » et sa raison (« Pourquoi ? ») ; le TÉMOIN (§5, audit-identite) : un achat C au MÊME titre que A,
 //  même point, mêmes jours, sans code ni conversation ⇒ jamais nommé ; deux conversations au même code ⇒ personne.
+//  ⚠️ (21 déc., Julien : « tu fais le lien entre les 2 numéros de suivi. Si t'as pas le numéro de suivi, tu mets pas à quel article ça
+//  correspond. Il faut absolument que tu sois sûr que le numéro de suivi soit exactement le même ») LE CODE NE NOMME PLUS L'ARTICLE :
+//  la carte ne porte l'achat que par le MÊME n° de suivi (`memeSuivi`, Comptabilite.jsx, 00541c2ebf ; banc achats-retrait-reachemine U1–U4).
+//  Le cas du 27 nov. est gardé et rejugé à cette règle : A a SON n° (lu sur sa commande, `harvest_{uid}_suivi_{tx}`), le MÊME que l'e-mail
+//  Vinted Go ⇒ 713 080 nomme A (la réunion par code garde toujours la conversation) ; B n'a que le code et la conversation ⇒ 703 693 est
+//  une carte SANS article (ni transaction, ni photo, ni titre de B) — jamais un faux.
 //  390 tactile et 1512, clair et sombre (`SHOTS=dossier`).
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -45,6 +51,9 @@ function baseContenu() {
   const moitie = (tx, code) => b.rows.push({ id: `email_track_autre_conv-${conv(tx)}`, data: { type: 'suivi', carrier: 'autre', suivi: '', status: 'available', statusLabel: 'Arrivé au point relais (Vinted)', subject: 'Commande mise à jour',
     receivedAt: iso(-5 * H), emailAt: iso(-5 * H), arriveLe: iso(-5 * H), code, lieu: LIEU_NOMME, limite: null, consigne: false, conv: conv(tx), source: 'vinted-commande', cleLigne: `email_track_autre_conv-${conv(tx)}`, account: b.accounts[0].login } });
   moitie(TX_A, '713 080'); moitie(TX_B, '703693'); moitie(TX_D, '246810'); moitie(TX_E, '246810');
+  // (21 déc.) le n° de A lu sur SA commande (la forme du banc achats-retrait-reachemine U1) : le MÊME que l'e-mail Vinted Go du 713 080.
+  b.rows.push({ id: `harvest_${uid}_suivi_${TX_A}`, data: { v: 1, n: 1, tx: String(TX_A), uid, suivi: '1792000000000301', transporteur: 'Vinted Go', capturedAt: iso(-6 * H), source: 'journey',
+    dernier: { t: 'Disponible pour retrait', at: iso(-6 * H), code: 'available_for_pickup' } } });
   return b;
 }
 const releve = () => {
@@ -86,10 +95,10 @@ const releve = () => {
       const a = de('713080'), bb = de('703693'), z = de('555777');
       dit(a.length === 1 && bb.length === 1 && z.length === 1, `${nom} : une rangée par code`, r.map((x) => x.code + ':' + x.contenu));
       const A = a[0] || {}, B = bb[0] || {}, Z = z[0] || {};
-      dit(A.contenu === 'relie' && A.tx === String(TX_A), `${nom} : 713 080 ⇒ l'achat de SA conversation (transaction ${TX_A})`, A);
+      dit(A.contenu === 'relie' && A.tx === String(TX_A), `${nom} : 713 080 ⇒ l'achat au MÊME n° de suivi (transaction ${TX_A})`, A);
       dit(A.photo === '1' && A.src.includes(`r${TX_A}`), `${nom} : 713 080 montre la PHOTO de cet achat`, A);
       dit(A.titre === TITRE_A && !A.pasLu, `${nom} : 713 080 montre le TITRE de cet achat, plus « pas encore lu »`, A);
-      dit(B.contenu === 'relie' && B.tx === String(TX_B) && B.src.includes(`r${TX_B}`) && B.titre === TITRE_B, `${nom} : 703 693 ⇒ l'achat B, sa photo et son titre`, B);
+      dit(B.code === '703693' && B.contenu !== 'relie' && !B.tx && !B.src.includes(`r${TX_B}`) && B.titre !== TITRE_B, `${nom} : 703 693 (code et conversation, aucun n° commun) ⇒ une carte SANS article : ni transaction, ni photo, ni titre de B`, B);
       dit(Z.contenu === 'pas-lu' && Z.pasLu && Z.raison !== null && Z.pourquoi && !Z.tx, `${nom} : un colis sans identité reste « pas encore lu », la raison sous « Pourquoi ? »`, Z);
       dit(!r.some((x) => x.tx === String(TX_C) || x.src.includes(`r${TX_C}`)), `${nom} : le témoin (même titre que A, sans code ni conversation) n'est jamais nommé`, r.map((x) => x.tx));
       const dd = de('246810');
@@ -112,7 +121,7 @@ const releve = () => {
         const vde = (code) => v.filter((x) => x.code === code);
         const VA = vde('713080')[0] || {}, VB = vde('703693')[0] || {}, VZ = vde('555777')[0] || {};
         dit(VA.tx === String(TX_A) && VA.titre.startsWith(TITRE_A) && VA.photo.includes(`r${TX_A}`) && !VA.pasLu, `${nom} · vitrine : 713 080 ⇒ l'achat A (titre, photo), rien « pas encore lu »`, VA);
-        dit(VB.tx === String(TX_B) && VB.titre.startsWith(TITRE_B) && VB.photo.includes(`r${TX_B}`), `${nom} · vitrine : 703 693 ⇒ l'achat B`, VB);
+        dit(VB.code === '703693' && !VB.tx && !VB.titre.startsWith(TITRE_B) && !VB.photo.includes(`r${TX_B}`), `${nom} · vitrine : 703 693 sans n° commun ⇒ la carte du code, sans l'achat B`, VB);
         dit(VZ.code === '555777' && !VZ.tx && VZ.pasLu && !VZ.photo, `${nom} · vitrine : un colis sans identité ⇒ « Contenu pas encore lu », aucune photo`, VZ);
         dit(!v.some((x) => x.tx === String(TX_C) || x.photo.includes(`r${TX_C}`)), `${nom} · vitrine : le témoin (même titre que A) n'est jamais nommé`, v.map((x) => x.tx));
         dit(vde('246810').every((x) => !x.tx && !x.photo), `${nom} · vitrine : deux conversations au MÊME code ⇒ personne`, vde('246810'));
