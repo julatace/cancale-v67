@@ -122,7 +122,7 @@ Chaque refus a une raison technique ou une décision de Julien. Détail complet 
 | **Ventes masquées** | ⚠️ 29 oct. : **on ne peut plus masquer une vente** (« on ne doit plus pouvoir les masquer ») ; `vinted_sales_hidden` n'est plus lu nulle part. Les ACHATS masqués restent. |
 | **Saisie « N° + Entrée »** | Retirée de Ventes, Colis, Annonces, Leboncoin, eBay (29 oct.) ; la loupe « Tout sur le N° » et la saisie du Stock restent. |
 | **Bloc « offres à trancher » des emails dans Messages** | Retiré le 24 oct. sur sa demande (moyennes par modèle et liens génériques compris). Ne pas le rétablir. Les offres dans les conversations restent. |
-| **Offres** | ⚠️⚠️ 20 déc. (Julien : « le gratuit c'est bien ; 15 € une plateforme au choix (Vinted, Leboncoin, Vestiaire ou eBay), tout, illimité, compta comprise ; 20 € toutes les plateformes ») : **Gratuit** (Vinted, quotas serveur 5 republications + 5 achats reliés/mois, 10 favoris/semaine) · **Extension 10 €** (Vinted seul, gestes illimités) · **15 €** une plateforme · **20 €** toutes ; essai 3 j sans carte sur 15/20, un par compte ; chaque geste payant décidé par le SERVEUR (`mode=permis`) ; abonnés d'avant jamais bridés ; remplace le 19 déc. (Solo 20/Pro 25) — `2026-12-20-offres-10-15-20.md`. |
+| **Offres** | ⚠️⚠️ **21 déc., DÉCISION FINALE** (Julien : « l'offre gratuite… 5 republications, 10 messages aux favoris par mois ; 10 € l'extension avec absolument tout, une petite partie de l'application, aucune fonctionnalité CRM ; 20 € absolument tout ; on n'a pas d'option à 15 € ») : **Gratuit** 1 compte Vinted, 5 republications + 10 favoris/MOIS, app en aperçu · **Extension 10 €** 5 comptes Vinted, extension sans quota, Ventes/Achats/Colis/Annonces en lecture, ni CRM ni Kops ni compta · **Tout VRM 20 €** (`pro`) tout, comptes illimités, Kops (lui seul) ; essai 3 j sur Tout VRM seul ; source unique `api/_lib/plan-offres.js`, le SERVEUR décide (`mode=permis`, comptes par migration 064) ; ne pas remettre 15 € ni `solo` — `2026-12-21-offres-finales.md`. |
 | **Messages, comptes** | 12 nov. (Julien) : comptes SÉPARÉS — compte de l'onglet d'abord, puis chaque autre compte ; du plus récent au plus ancien DANS chaque groupe. Ne pas mélanger. |
 | **403 de Vinted** | 12 nov. : l'extension garde la pause sur TOUT 403. |
 | **Alerte « compte modéré »** | ⚠️ 17 déc. (Julien : « Arrête la modération ça me soule ») : alerte "compte modéré" RETIRÉE (ni ligne, ni notification, ni arrêt ; `ALERTE_MODERATION=false`, `audit-sans-moderation`) ; is_hidden reste un état discret ; captcha/403/429/prudence inchangés. |
@@ -469,10 +469,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **21 déc. · Offres finales : Gratuit / Extension 10 € / Tout VRM 20 €** (plus de 15 €) : source `api/_lib/plan-offres.js`, comptes Vinted 1/5/illimité et Kops tenus par le serveur (migration 064), CRM eBay fermé hors Tout VRM, CGV 2026-12-21 · `2026-12-21-offres-finales.md`, `audit-offres-finales` · geste : 063 puis 064, 4 prix Stripe.
 - **21 déc. · « 1 oui » : un compte Gratuit (et Extension) GARDE l'enregistrement de ses nouvelles ventes Vinted** — refusées par la base (abonnement exigé), la liste des ventes et le détail VENDEUR passent par la route `lignes-geste` ; achats, `main` toujours refusés · `api/_lib/lignes-geste.js`, `audit-lignes-geste` G6/G7 · geste : aucun.
-- **20 déc. · Offres Gratuit / 10 / 15 / 20 €** (remplace 20/25 du 19 déc.) : règle `api/_lib/plan-regle.js`, permis serveur (route ; extension : PR #2365, 5.742.0 par l’intendant), migration 063, CGV 2026-12-20, lancement −10 %, seuil parrainage 50 € (sa décision) · `2026-12-20-offres-10-15-20.md` · geste : 063, 6 prix + 2 coupons Stripe.
-- **21 déc. · Train 7 (ext. 5.743.0)** : #2369 accès, règle serveur unique (063 corrigée avant application), aperçu du rendu caché · `2026-12-20-offres-10-15-20.md` · geste : appliquer la 063 puis la requête de vérification ; #2371 Kops capté en entier (`kopstout`) ; #2375 Republier Leboncoin avec SES photos ; #2333 (suite) un n° de suivi = une carte, anneau du délai comme Kops ; #2370 codes hors ligne « dans tous les cas » ; lignes : `historique-divers.md` (« train 7 »).
-- **21 déc. · Trains 5 et 6 (ext. 5.733.0 puis 5.742.0)** : 21 lots (#2331 à #2365), une version par train, 5.725 à 5.741 jamais servies ; lignes de chaque lot : `historique-divers.md` (« train 5 », « train 6 ») · `2026-12-20-suite-trains.md` · geste : installer la 5.743.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
@@ -491,7 +489,7 @@ vérifier par `curl https://vrm.center/api/sante`.
   base avec l'ancienne clé : aucune facture Pro ni lien de preuve d'adresse ne part).
 - Remplir `public/legal/editeur.js` (10 champs) ET `src/contact.js` : **tant qu'ils sont
   vides, personne ne peut payer** ; faire relire CGV et formulaire de rétractation.
-- Stripe : appliquer la 063, créer les 6 prix et 2 coupons, archiver les anciens (`2026-12-20-offres-10-15-20.md`, pas à pas),
+- Stripe : appliquer la 063 puis la 064, créer les 4 prix (10/100 €, 20/200 €) et 2 coupons, archiver les anciens et les `vrm_solo_*` (`2026-12-21-offres-finales.md` ; avant : `2026-12-20-offres-10-15-20.md`, pas à pas),
   poser `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET`, régler l'adresse des CGV ; passer en mode réel.
 - Supabase : Site URL `https://vrm.center` et Redirect URLs, SMTP personnalisé,
   confirmation d'email obligatoire ; (pour Discord) activer le fournisseur Discord et « Allow manual linking » (lot DJ6).
