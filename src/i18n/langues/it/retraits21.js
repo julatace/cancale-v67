@@ -6,6 +6,15 @@ export default {
   "r21.relierAide": "Più acquisti hanno questo numero.",
   "r21.email.titre": "Collega la tua e-mail: codici e date arrivano da soli.",
   "r21.email.bouton": "Collega la mia e-mail",
-  "nv.nouveau": "Nuovo",
-  "nv.nouveauBord": "Nuova etichetta, non ancora vista"
+  "ab.bordereau": "Etichetta",
+  "ab.pdf": "Etichetta · PDF",
+  "ab.article": "Articolo",
+  "ab.numero": "N. {n}",
+  "ab.capteN": "Etichetta acquisita · N. {n}",
+  "ab.capte": "Etichetta acquisita",
+  "ab.captesN": "{n} etichette acquisite",
+  "ab.mailDe": "Vinted",
+  "ab.mail": "La tua etichetta di spedizione è pronta",
+  "ab.mailN": "{n} etichette di spedizione pronte",
+  "ab.maintenant": "adesso"
 };

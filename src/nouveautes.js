@@ -44,10 +44,10 @@ export const NOUVEAUTES = Object.freeze([
   // (21 déc., retraits) Julien : « tu me mets que les trucs où il y a des numéros », « si tu les as plus, tu les dégages »
   { id: 'retraits-numeros', date: '2026-12-21', titre: 'À retirer : seulement les colis à numéro', phrase: 'Retirés ou délai passé : ils sortent seuls.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-rp]' },
   // (21 déc.) Julien : « chaque nouvelle chose captée … en surbrillance, tant qu'on voit pas »
-  { id: 'bordereaux-nouveaux', date: '2026-12-21', titre: 'Nouveau bordereau en surbrillance', phrase: 'Allumé jusqu’à ce que tu l’aies vu.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-colis-nouveau="1"]' },
+  { id: 'bordereaux-nouveaux', date: '2026-12-21', titre: 'Bordereau capté : il arrive sous tes yeux', phrase: 'De l’e-mail à « À envoyer », en surbrillance.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-arrivee-id]' },
   // (21 déc., kops-tout) Julien : « on capte également les points relais, enfin, on capte absolument tout de Kops ».
   // (21 déc., nouveautes-21dec) Julien : « chaque nouvelle chose captée […] mise en surbrillance, tant qu'on ne l'a pas vue » (src/vu/).
-  { id: 'captes-en-surbrillance', date: '2026-12-21', titre: 'Le nouveau en surbrillance', phrase: 'Ce qui arrive reste allumé jusqu’à ce que tu le voies.', tab: 'emails', pour: 'tous', mode: 'tous' },
+  { id: 'captes-en-surbrillance', date: '2026-12-21', titre: 'Le nouveau en surbrillance', phrase: 'Ce qui arrive reste allumé jusqu’à ce que tu le voies.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'kops-points-relais', date: '2026-12-21', titre: 'Kops : le point relais de chaque achat', phrase: 'Arrive à montre le point, le code et tout Kops.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-aa-source="outil"]' },
   // (21 déc., lbc-transactions-fond) Julien : « tout doit être capté, sans avoir à naviguer » — ventes, achats et bordereaux
   // Leboncoin relus seuls toutes les 20 à 35 min par SA page ouverte (<lbc-tx-fond-regle> du fond).

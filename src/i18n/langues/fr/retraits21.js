@@ -6,6 +6,15 @@ export default {
   "r21.relierAide": "Plusieurs achats portent ce numéro.",
   "r21.email.titre": "Connecte ton e-mail : codes et dates arrivent seuls.",
   "r21.email.bouton": "Connecter mon e-mail",
-  "nv.nouveau": "Nouveau",
-  "nv.nouveauBord": "Nouveau bordereau, pas encore vu"
+  "ab.bordereau": "Bordereau",
+  "ab.pdf": "Bordereau · PDF",
+  "ab.article": "Article",
+  "ab.numero": "N° {n}",
+  "ab.capteN": "Bordereau capté · N° {n}",
+  "ab.capte": "Bordereau capté",
+  "ab.captesN": "{n} bordereaux captés",
+  "ab.mailDe": "Vinted",
+  "ab.mail": "Ton bordereau d’envoi est prêt",
+  "ab.mailN": "{n} bordereaux d’envoi prêts",
+  "ab.maintenant": "maintenant"
 };

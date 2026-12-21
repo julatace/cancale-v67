@@ -6,6 +6,15 @@ export default {
   "r21.relierAide": "Several purchases carry this number.",
   "r21.email.titre": "Connect your email: codes and dates arrive on their own.",
   "r21.email.bouton": "Connect my email",
-  "nv.nouveau": "New",
-  "nv.nouveauBord": "New label, not seen yet"
+  "ab.bordereau": "Shipping label",
+  "ab.pdf": "Label · PDF",
+  "ab.article": "Item",
+  "ab.numero": "No. {n}",
+  "ab.capteN": "Label captured · No. {n}",
+  "ab.capte": "Label captured",
+  "ab.captesN": "{n} labels captured",
+  "ab.mailDe": "Vinted",
+  "ab.mail": "Your shipping label is ready",
+  "ab.mailN": "{n} shipping labels ready",
+  "ab.maintenant": "now"
 };

@@ -13,10 +13,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Abzuholen: nur Pakete mit Nummer', 'Abgeholt oder abgelaufen: sie verschwinden selbst.'],
   },
   'bordereaux-nouveaux': {
-    en: ['New shipping label highlighted', 'Lit until you have seen it.'],
-    es: ['Nueva etiqueta resaltada', 'Iluminada hasta que la hayas visto.'],
-    it: ['Nuova etichetta evidenziata', 'Evidenziata finché non l’hai vista.'],
-    de: ['Neues Versandetikett hervorgehoben', 'Hervorgehoben, bis du es gesehen hast.'],
+    en: ['Label captured: it lands before your eyes', 'From the e-mail to “To ship”, highlighted.'],
+    es: ['Etiqueta captada: llega ante tus ojos', 'Del e-mail a «Por enviar», resaltada.'],
+    it: ['Etichetta acquisita: arriva sotto i tuoi occhi', 'Dall’e-mail a «Da spedire», evidenziata.'],
+    de: ['Etikett erfasst: es landet vor deinen Augen', 'Von der E-Mail zu „Zu versenden“, hervorgehoben.'],
   },
   'captes-en-surbrillance': {
     en: ['New items highlighted', 'What arrives stays highlighted until you see it.'],

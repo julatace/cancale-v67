@@ -6,6 +6,15 @@ export default {
   "r21.relierAide": "Mehrere Käufe tragen diese Nummer.",
   "r21.email.titre": "Verbinde deine E-Mail: Codes und Daten kommen von selbst.",
   "r21.email.bouton": "Meine E-Mail verbinden",
-  "nv.nouveau": "Neu",
-  "nv.nouveauBord": "Neues Etikett, noch nicht gesehen"
+  "ab.bordereau": "Versandetikett",
+  "ab.pdf": "Etikett · PDF",
+  "ab.article": "Artikel",
+  "ab.numero": "Nr. {n}",
+  "ab.capteN": "Etikett erfasst · Nr. {n}",
+  "ab.capte": "Etikett erfasst",
+  "ab.captesN": "{n} Etiketten erfasst",
+  "ab.mailDe": "Vinted",
+  "ab.mail": "Dein Versandetikett ist bereit",
+  "ab.mailN": "{n} Versandetiketten bereit",
+  "ab.maintenant": "jetzt"
 };

@@ -559,7 +559,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
                   <span className="n-tt-article">
                     {l.icone ? <span className="n-tt-avatar" aria-hidden="true">{l.icone}</span> : <Vignette src={l.photo || ''} alt="" taille={48} image={l.image || null}/>}
                     <span className="n-tt-article-texte">
-                      <span className="n-tt-article-titre" title={l.titre || ''}>{l.titre || tr('tableau.sansTitre')}</span>
+                      <span className="n-tt-article-titre" title={l.titre || ''}>{l.avantTitre || null}{l.titre || tr('tableau.sansTitre')}</span>
                       {metaArticle(l)}
                     </span>
                   </span>
