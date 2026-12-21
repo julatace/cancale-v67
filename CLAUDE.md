@@ -481,6 +481,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **20 déc. · Créer une annonce : les vrais choix de Vinted** (marques captées + recherche apprise, champs de CHAQUE catégorie, ids au dépôt ; `cataloguechamps`) · `2026-12-20-catalogue-vinted.md` · geste : ouvrir « Vendre » sur vinted.fr.
 - **20 déc. · Vestiaire : les « personnes intéressées » (cloche) reconnues par leur forme, adresse réapprise si Vestiaire la change (sosie écarté), robot « N personnes intéressées », page « Intéressés »** · `2026-12-20-vc-capture.md` · geste : ouvrir la cloche, Mes articles, Mes ventes une fois (version du train).
 - **20 déc. · Achats : la liste toujours (plus de « Photos · Liste »), logo Kops, boutons d'une forme (rayon de carte, choisi = surface + diode), achat hors plateforme guidé (feuille en 6 étapes, marque dans la liste), favoris eBay dans « Recherches et alertes eBay »** · banc `achats-boutons` · aucun geste.
 - **20 déc. · Achats : réacheminé dit, consigne/agence, lots** · `2026-12-20-achats-retrait-reachemine.md` · geste : aucun.

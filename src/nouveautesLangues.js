@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Modalità squadra: presto', 'Invitare un aiutante arriverà più tardi.'],
     de: ['Team-Modus: bald', 'Einen Helfer einladen kommt später.'],
   },
+  'catalogue-vinted': {
+    en: ['Vinted’s real lists', 'Brand, size, condition: Vinted’s choices.'],
+    es: ['Las listas reales de Vinted', 'Marca, talla, estado: las opciones de Vinted.'],
+    it: ['Le vere liste di Vinted', 'Marca, taglia, condizioni: le scelte di Vinted.'],
+    de: ['Die echten Listen von Vinted', 'Marke, Größe, Zustand: die Auswahl von Vinted.'],
+  },
   'vc-interesses-cloche': {
     en: ['Vestiaire: interested people', 'Read from the bell, even if Vestiaire changes.'],
     es: ['Vestiaire: personas interesadas', 'Leídas en la campana, aunque Vestiaire cambie.'],

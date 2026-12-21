@@ -157,6 +157,9 @@ const COUPLES = {
   'src/fondCarte.js|openfreemap.org': ['lien', 'lien de l’attribution de la carte'],
   'src/fondCarte.js|www.openmaptiles.org': ['lien', 'lien de l’attribution de la carte'],
   'src/fondCarte.js|www.openstreetmap.org': ['lien', 'lien de l’attribution de la carte'],
+  // (20 déc., catalogue-vinted-fiche) base de `new URL` pour lire l’adresse de recherche des marques APPRISE de la page ; l’app ne l’appelle
+  // jamais (c’est l’extension, depuis l’onglet vinted.fr, qui rejoue la requête apprise).
+  'src/publier/catalogueVinted.js|www.vinted.fr': ['lien', 'base pour lire une adresse apprise de la page (new URL), jamais appelée par l’app'],
   'src/copieAnnonces.js|www.vinted.fr': ['lien', 'lien de l’annonce écrit dans la copie (annonces.csv), jamais appelé'],
   'src/App.jsx|discord.com': ['lien','connexion Discord : le navigateur y va sur le clic de la personne'],
   'src/communaute/Communaute.jsx|discord.com': ['lien', 'connexion Discord : le navigateur y va sur le clic de la personne'],
