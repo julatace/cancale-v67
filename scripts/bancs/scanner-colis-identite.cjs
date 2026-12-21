@@ -239,6 +239,7 @@ const tape = async (pg, n) => { await pg.fill('[data-scan-r-saisie]', n); await 
 
     // A — Ventes → « Scanner » de « À envoyer » ⇒ LA vente 23 parmi 50 identiques ; la fiche reste.
     await scene(b, 'A', '390-sombre', TEL, true, await images(ETIQUETTES.mondialrelay(MR(K))), 'ventes', async ({ pg }, shot) => {
+      await pg.waitForSelector('[data-scc-groupe="envoyer"]', { timeout: 30000 }).catch(() => {}); await shot(pg, '0-entree');
       await toucherEntree(pg, '[data-scc-groupe="envoyer"]', 'A');
       await attendreImage(pg); await montrerCode(pg);
       dit(await attendreResultat(pg), 'A : un résultat');
@@ -257,6 +258,7 @@ const tape = async (pg, n) => { await pg.fill('[data-scan-r-saisie]', n); await 
       const voisins = await attendre(pg, () => !!document.querySelector('[data-scc-menu]') && !!document.querySelector('[data-fgs-menu]'), 30000);
       const ordre = voisins ? await pg.evaluate(() => { const a = document.querySelector('[data-scc-menu]'), f = document.querySelector('[data-fgs-menu]'); return a.parentElement === f.parentElement || a.closest('ul, [role="list"], section') === f.closest('ul, [role="list"], section'); }) : false;
       dit(voisins && ordre, 'B : « Scanner colis » est à côté de « Scanner photo » dans le Menu', JSON.stringify({ voisins, ordre }));
+      await shot(pg, '0-menu');
       await toucherEntree(pg, '[data-scc-menu]', 'B');
       await attendreImage(pg); await montrerCode(pg);
       dit(await attendreResultat(pg), 'B : un résultat');
