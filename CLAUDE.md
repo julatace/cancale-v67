@@ -479,14 +479,13 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **21 déc. · Scanner une photo : « k604622 introuvable » = marque posée par « Republier à la main » (`vrm_repub_main`, aucune fiche) ⇒ cherchée partout (fiches sans N°/retirées, suivis, annonces lues), nuage relu avant, lecture visible** · `2026-12-21-scanner-introuvable.md` · geste : aucun.
 - **21 déc. · Codes de retrait hors ligne « dans tous les cas »** : dès la panne courte (avant : rien 1 h), à froid ; liste hors ligne 805 → 777, sous la borne 800 gardée ; banc `codes-hors-ligne` en CI · geste : aucun.
 - **20 déc. · « Tes notifications »** : chaque type envoyé, son aperçu, son interrupteur, « Tester » ; s'ouvre dès les notifications acceptées · `2026-12-20-notifications-reglages.md` · geste : aucun.
 - **20 déc. · Mode équipe « Bientôt »** (« on le fera plus tard ») : rangée Équipe + badge, inerte ; porte de l'aide fermée ; code gardé, rouvrir = `MODE_EQUIPE_OUVERT` (`src/modeEquipe.js`) ; 016 retirée des gestes · `audit-equipe-bientot`, banc `equipe-bientot` · geste : aucun.
 - **20 déc. · Communauté : « Créer un groupe » / « Entrer » seulement dans l'onglet Groupes** (la carte garde les puces du groupe affiché + « Gérer mes groupes › » et ses demandes à confirmer) · `src/communaute/Communaute.jsx`, banc `communaute` partie 020 · geste : aucun.
 - **20 déc. · « Où dans le stock » revient sur « À envoyer » (rangée, colonne), « Copier » au comptoir, aide « Un ordinateur toujours allumé »** · `2026-12-20-remettre-stock-copier.md` · geste : aucun.
 - **20 déc. · « Scanner une photo » (Plus › Outils, colonne › Outils)** : filigrane lu dans le navigateur (marque à clé puis ancienne, Worker, sans clé ni serveur) ⇒ trouvé · N° + article / introuvable + code / aucun lu / pas su · `2026-12-20-scanner-filigrane.md` · banc `scanner-filigrane` · geste : aucun.
-- **20 déc. · Logo SVG, voyant de l'extension (allumée/éteinte/pas su), marques en boîte 1,5×, filtre plateforme puis comptes** · banc `logo-extension-sites` · geste : aucun.
-- **19 déc. · Offres 20 € / 25 €** : Solo = UNE plateforme choisie par lui (tous ses comptes, changement tous les 30 j), Pro = toutes ; annuel 200/250 € ; supplément par compte retiré ; règle `api/_lib/plan-regle.js`, CGV 2026-12-19 · `docs/passation/2026-12-19-offres-20-25.md` · geste : créer les 4 prix Stripe (pas à pas en fin de fichier).
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

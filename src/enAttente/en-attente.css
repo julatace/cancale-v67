@@ -364,7 +364,8 @@ label.nv-case { position: relative; }
 .fgs-cadre { position: relative; display: grid; place-items: center; width: 168px; height: 168px; border-radius: 18px; overflow: hidden; background: var(--n-carte-2); color: var(--n-encre); }
 .fgs-cadre img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .fgs-balai { position: absolute; left: 0; right: 0; top: 0; height: 34%; pointer-events: none;
-  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--n-encre) 22%, transparent) 85%, var(--n-encre) 98%, transparent);
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--n-encre) 28%, transparent) 88%, var(--n-encre) 88%, var(--n-encre) 100%);
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--n-encre) 60%, transparent);
   animation: fgs-balai 1.6s cubic-bezier(.45,0,.55,1) infinite; }
 @keyframes fgs-balai { 0% { transform: translateY(-100%); } 100% { transform: translateY(300%); } }
 .fgs-arrive { animation: fgs-arrive .32s cubic-bezier(.2,.8,.2,1) both; }

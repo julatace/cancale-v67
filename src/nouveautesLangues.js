@@ -492,6 +492,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
   },
+  'scanner-trouve-tout': {
+    en: ['Scanner: every watermarked item found', 'Even relisted by hand, without a number or removed.'],
+    es: ['Escáner: cada artículo con marca encontrado', 'Incluso republicado a mano, sin N.º o retirado.'],
+    it: ['Scanner: ogni articolo con filigrana trovato', 'Anche ripubblicato a mano, senza N. o ritirato.'],
+    de: ['Scanner: jeder markierte Artikel gefunden', 'Auch von Hand neu eingestellt, ohne Nr. oder entfernt.'],
+  },
   'scanner-filigrane': {
     en: ['Scan a photo', 'VRM tells you if it carries your watermark, and its number.'],
     es: ['Escanear una foto', 'VRM te dice si lleva tu marca de agua, y su N.º.'],

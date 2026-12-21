@@ -19,6 +19,12 @@ require('./_porte-banc.cjs');
 //    C  deux photos aux identifiants différents ⇒ « Pas su » (contradiction), aucun article ;
 //    I  identifiant lu, juste, qu'aucun dossier ne porte ⇒ « Filigrane lu, article introuvable » + le code ;
 //    F  la lecture tient l'écran vivant (un état « lecture » montré, la page répond pendant) ; aucune erreur de page.
+//  (21 déc., scanner-introuvable — Julien, iPhone : « Filigrane lu, article introuvable · Code k604622 ») :
+//    K  identifiant porté SEULEMENT par « Republier à la main » (`vrm_repub_main`, aucune fiche) ⇒ trouvé, N° 87, son compte ;
+//    S  fiche marquée SANS N° ⇒ trouvé, « Pas encore de N° » ;
+//    X  fiche RETIRÉE ⇒ trouvé, « Dossier retiré le … » + « Remettre » (un toucher remet le dossier) ;
+//    I  (réécrit) personne ⇒ « Aucun de tes articles ne porte ce filigrane » + « Articles lus … », le code sous « Pourquoi ? » ;
+//    L  la lecture SE VOIT : la photo balayée, « Lecture du filigrane… », « Photo 2 sur 3 » (captures `*-lecture`).
 //  `BANC_DIST=…` (avant/après), `LARGEURS=390,1512`, `SHOTS=<dossier>` (captures).
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path');
@@ -39,11 +45,16 @@ const cap = async (pg, nom) => { if (SHOTS) await pg.screenshot({ path: path.joi
 
 // Données INVENTÉES : une clé de marque (64 hex), deux dossiers du studio dont le 152 marqué.
 const CLE = '5c'.repeat(16) + 'a3'.repeat(16);
-const ID_152 = 601572, ID_AUTRE = 333444, ID_INCONNU = 777001;
+const ID_152 = 601572, ID_AUTRE = 333444, ID_INCONNU = 777001, ID_REPUB = 604622, ID_SANSN = 444555, ID_RET = 555666;
 const FICHES = {
   'fiche-152': { id: 'fiche-152', numero: '152', titre: 'Basket montante grise (exemple)', origine: 'en-attente', marquees: true, marqueId: ID_152, creeAt: '2026-12-18T10:00:00.000Z' },
   'fiche-160': { id: 'fiche-160', numero: '160', titre: 'Basket basse blanche (exemple)', origine: 'en-attente', marquees: true, marqueId: ID_AUTRE, creeAt: '2026-12-19T10:00:00.000Z' },
+  // (21 déc.) Un article préparé SANS N°, un dossier RETIRÉ (marque posée, `marquees` jamais écrit).
+  'fiche-sansn': { id: 'fiche-sansn', numero: '', titre: 'Mocassin cuir marron (exemple)', origine: 'atelier', marquees: true, marqueId: ID_SANSN, creeAt: '2026-12-20T10:00:00.000Z' },
+  'fiche-ret': { id: 'fiche-ret', numero: '140', titre: 'Botte noire (exemple)', origine: 'en-attente', marqueId: ID_RET, retireeAt: '2026-12-18T09:00:00.000Z', creeAt: '2026-12-10T10:00:00.000Z' },
 };
+// (21 déc.) « Republier à la main » : la marque vit dans le suivi, aucune fiche (le cas réel de Julien).
+const REPUB = { '7000000001': { uid: '3150000000', dest: '3150000011', num: '87', titre: 'Derby cuir noir (exemple)', domain: 'www.vinted.fr', marqueId: ID_REPUB, marquees: true, marqueesAt: '2026-12-20T17:40:00.000Z', at: '2026-12-20T17:38:00.000Z' } };
 
 // Le module de pose, bâti depuis les sources de CET arbre (les VRAIES fonctions), exposé dans une page vierge.
 async function modulePose() {
@@ -74,6 +85,9 @@ async function photos(nav) {
     marquee2: await f({ graine: 2, cle: CLE, id: ID_152 }),
     autre: await f({ graine: 3, cle: CLE, id: ID_AUTRE }),
     inconnue: await f({ graine: 4, cle: CLE, id: ID_INCONNU }),
+    repub: await f({ graine: 7, cle: CLE, id: ID_REPUB }),
+    sansn: await f({ graine: 8, cle: CLE, id: ID_SANSN }),
+    ret: await f({ graine: 9, cle: CLE, id: ID_RET }),
     ancienne: await f({ graine: 5, numero: '152' }),
     vierge: await f({ graine: 6 }),
   };
@@ -82,10 +96,19 @@ async function photos(nav) {
 }
 
 const fichier = (nom, buffer) => ({ name: nom + '.jpg', mimeType: 'image/jpeg', buffer });
-async function scanner(pg, liste) {
+async function scanner(pg, liste, { capLecture = '' } = {}) {
   await pg.setInputFiles('[data-fgs-fichier]', liste);
   // F — un état « lecture » montré (la page répond pendant : on le lit pendant la lecture).
   const vuLecture = await pg.waitForSelector('[data-fgs][data-fgs-phase="lecture"]', { timeout: 4000 }).then(() => true, () => false);
+  let lecture = null;
+  if (capLecture) {
+    // L — la photo balayée, l'étape, « Photo 2 sur 3 » (photo 2 attendue quand il y en a plusieurs).
+    if (liste.length > 1) await pg.waitForSelector('[data-fgs-lecture^="2/"]', { timeout: 20000 }).catch(() => {});
+    await pg.waitForTimeout(150);
+    lecture = await pg.evaluate(() => { const l = document.querySelector('[data-fgs-lecture]'); if (!l) return null; const img = l.querySelector('.fgs-cadre img'); const b = l.querySelector('.fgs-balai');
+      return { etape: l.getAttribute('data-fgs-etape'), texte: l.innerText.replace(/\s+/g, ' '), photo: !!(img && img.naturalWidth > 0), balai: !!b && getComputedStyle(b).animationName === 'fgs-balai', compte: (l.querySelector('[data-fgs-compte]') || {}).textContent || '' }; });
+    await cap(pg, capLecture);
+  }
   const vivant = await pg.evaluate(() => new Promise((r) => { const t0 = performance.now(); requestAnimationFrame(() => r(Math.round(performance.now() - t0))); }));
   await pg.waitForSelector('[data-fgs][data-fgs-phase="fini"]', { timeout: 90000 });
   await pg.waitForTimeout(350);
@@ -100,9 +123,11 @@ async function scanner(pg, liste) {
       introuvable: (f && f.querySelector('[data-fgs-introuvable]') || { getAttribute: () => null }).getAttribute('data-fgs-introuvable'),
       passu: (f && f.querySelector('[data-fgs-passu]') || { getAttribute: () => null }).getAttribute('data-fgs-passu'),
       rien: !!(f && f.querySelector('[data-fgs-rien]')), par: (f && f.querySelector('[data-fgs-pourquoi]') || { getAttribute: () => null }).getAttribute('data-fgs-pourquoi'),
-      pourquoi: pq ? pq.textContent : '' };
+      pourquoi: pq ? pq.textContent : '', source: t ? t.getAttribute('data-fgs-source') : null, sansN: !!(t && t.getAttribute('data-fgs-sans-numero')),
+      retiree: !!(t && t.getAttribute('data-fgs-retiree')), remettre: !!(f && f.querySelector('[data-fgs-remettre]')),
+      compte: ligne ? ligne.getAttribute('data-fgs-compte') : null, vu: (f && f.querySelector('[data-fgs-vu]') || { getAttribute: () => null }).getAttribute('data-fgs-vu') };
   });
-  return { ...e, vuLecture, vivant };
+  return { ...e, vuLecture, vivant, lecture };
 }
 
 (async () => {
@@ -115,6 +140,7 @@ async function scanner(pg, liste) {
       const b = J.base();
       b.main[0].data.vrm_cle_marque = { v: 1, cle: CLE, at: '2026-12-01T09:00:00.000Z' };
       b.main[0].data.vrm_fiches_neuves = FICHES;
+      b.main[0].data.vrm_repub_main = REPUB;
       const o = await J.ouvrir(P, nav, { W, b });
       const pg = o.pg;
       await pg.goto(`http://localhost:${P.PORT}/?tab=${tel ? 'menu' : 'journee'}`, { waitUntil: 'domcontentloaded' }).catch(() => {});
@@ -131,6 +157,14 @@ async function scanner(pg, liste) {
       if (!ouverte) { await o.ctx.close().catch(() => {}); continue; }
       await pg.waitForTimeout(500); await cap(pg, `${W}-sombre-feuille`);
 
+      // L — la lecture se voit (trois photos : « Photo 2 sur 3 »), capturée pendant.
+      // (une photo sans marque se lit en 1 à 2 s : la lecture dure assez pour être vue et capturée)
+      const l3 = await scanner(pg, [fichier('vierge', PH.vierge), fichier('vierge', PH.vierge), fichier('marquee', PH.marquee)], { capLecture: `${W}-sombre-lecture` });
+      dire(l3.lecture && l3.lecture.photo && l3.lecture.balai && /Lecture du filigrane|Recherche de l’article/.test(l3.lecture.texte) && /Photo 2 sur 3/.test(l3.lecture.compte),
+        `${v} · L la lecture se voit : la photo balayée, l'étape, « Photo 2 sur 3 »`, l3.lecture);
+      dire(l3.etat === 'trouve' && l3.trouve === '152', `${v} · L trois photos du même article ⇒ N° 152`, { etat: l3.etat, n: l3.trouve });
+      await cap(pg, `${W}-sombre-resultat`);
+
       // T — marque à clé, JPEG q 0,8.
       const t = await scanner(pg, [fichier('marquee', PH.marquee)]);
       dire(t.etat === 'trouve' && t.trouve === '152' && t.fiche === 'fiche-152' && /N° 152/.test(t.texte) && /Basket montante grise/.test(t.ligne) && t.vignette,
@@ -144,7 +178,7 @@ async function scanner(pg, liste) {
       dire(a.etat === 'trouve' && a.trouve === '152' && a.par === 'ancien', `${v} · A ancienne marque (le N°) ⇒ le même article, N° 152, « Pourquoi ? » dit « ancienne »`, a);
 
       // R — sans marque.
-      const r = await scanner(pg, [fichier('vierge', PH.vierge)]);
+      const r = await scanner(pg, [fichier('vierge', PH.vierge)], { capLecture: `${W}-sombre-lecture-1` });
       dire(r.etat === 'rien' && r.rien && !r.trouve && !r.introuvable && !/N° \d/.test(r.texte), `${v} · R photo sans marque ⇒ « Aucun filigrane lu », aucun N°`, r);
       dire(/preuve/i.test(r.texte), `${v} · R « pas une preuve d'absence » est dit`, r.texte);
       await cap(pg, `${W}-sombre-rien`);
@@ -154,9 +188,32 @@ async function scanner(pg, liste) {
       dire(c.etat === 'passu' && c.passu === 'contradiction' && !c.trouve, `${v} · C deux photos, deux identifiants ⇒ « Pas su » (contradiction), aucun article`, c);
       await cap(pg, `${W}-sombre-passu`);
 
+      // K — le cas réel : identifiant porté SEULEMENT par « Republier à la main ».
+      const k = await scanner(pg, [fichier('repub', PH.repub)]);
+      dire(k.etat === 'trouve' && k.trouve === '87' && k.source === 'repub' && /N° 87/.test(k.texte) && /Derby cuir noir/.test(k.ligne) && /Republié à la main/.test(k.ligne),
+        `${v} · K identifiant de « Republier à la main » (aucune fiche) ⇒ « Filigrane trouvé · N° 87 », l'article`, k);
+      dire(k.compte === 'boutique_runner' && /boutique_runner/.test(k.ligne), `${v} · K le compte de la republication est dit`, { compte: k.compte, ligne: k.ligne });
+      await cap(pg, `${W}-sombre-repub`);
+      // S — fiche sans N°.
+      const sn = await scanner(pg, [fichier('sansn', PH.sansn)]);
+      dire(sn.etat === 'trouve' && sn.sansN && sn.trouve === '' && /Pas encore de N°/.test(sn.texte) && /Mocassin cuir marron/.test(sn.ligne) && !/N° \d/.test(sn.texte),
+        `${v} · S fiche sans N° ⇒ trouvé, « Pas encore de N° », aucun N° inventé`, sn);
+      await cap(pg, `${W}-sombre-sans-numero`);
+      // X — fiche retirée, « Remettre ».
+      const x = await scanner(pg, [fichier('ret', PH.ret)]);
+      dire(x.etat === 'trouve' && x.trouve === '140' && x.retiree && /Dossier retiré le 18\/12/.test(x.texte) && x.remettre, `${v} · X fiche retirée ⇒ trouvé, N° 140, « Dossier retiré le 18/12 » + « Remettre »`, x);
+      await cap(pg, `${W}-sombre-retiree`);
+      if (x.remettre) {
+        if (tel) await pg.tap('[data-fgs-remettre]'); else await pg.click('[data-fgs-remettre]');
+        const remis = await pg.waitForFunction(() => { try { const t = JSON.parse(localStorage.getItem('vrm_fiches_neuves') || '{}'); return t['fiche-ret'] && !t['fiche-ret'].retireeAt && /Dossier remis/.test(document.querySelector('[data-fgs]').innerText); } catch (_) { return false; } }, null, { timeout: 5000 }).then(() => true, () => false);
+        dire(remis, `${v} · X « Remettre » remet le dossier (retireeAt effacé) et le dit`);
+      }
+
       // I — identifiant juste, aucun dossier.
       const i = await scanner(pg, [fichier('inconnue', PH.inconnue)]);
-      dire(i.etat === 'introuvable' && i.introuvable === 'k' + ID_INCONNU && new RegExp('k' + ID_INCONNU).test(i.texte) && !i.trouve, `${v} · I identifiant lu, aucun dossier ⇒ « article introuvable » + le code`, i);
+      dire(i.etat === 'introuvable' && i.introuvable === 'k' + ID_INCONNU && /Aucun de tes articles ne porte ce filigrane/.test(i.texte) && /Articles lus/.test(i.texte) && Number(i.vu) > 0 && !i.trouve,
+        `${v} · I identifiant lu, aucun article ⇒ « Aucun de tes articles ne porte ce filigrane » + « Articles lus … »`, i);
+      dire(new RegExp('k' + ID_INCONNU).test(i.pourquoi) && /autre compte VRM/.test(i.pourquoi) && !/introuvable/.test(i.texte), `${v} · I le code et les causes sont sous « Pourquoi ? », jamais un code seul`, { pq: i.pourquoi });
       await cap(pg, `${W}-sombre-introuvable`);
 
       // T (suite) — le toucher de l'article ouvre SA fiche (l'atelier sur ce dossier).
@@ -176,7 +233,7 @@ async function scanner(pg, liste) {
     // Captures en CLAIR (390) quand SHOTS est posé : la feuille au verdict « trouvé » — rien n'y est jugé.
     if (SHOTS && LARGEURS.includes(390)) {
       const B = require('./_base-messages-stock.cjs');
-      const b = J.base(); b.main[0].data.vrm_cle_marque = { v: 1, cle: CLE, at: '2026-12-01T09:00:00.000Z' }; b.main[0].data.vrm_fiches_neuves = FICHES;
+      const b = J.base(); b.main[0].data.vrm_cle_marque = { v: 1, cle: CLE, at: '2026-12-01T09:00:00.000Z' }; b.main[0].data.vrm_fiches_neuves = FICHES; b.main[0].data.vrm_repub_main = REPUB;
       const o = await P.ouvrir(nav, { W: 390, sombre: false, dsf: 2, b, url: '/manifest.webmanifest', api: B.apiVolume, ls: J.ls(), vignette: J.vignette, contexte: J.contexte(390) });
       await o.pg.goto(`http://localhost:${P.PORT}/?tab=menu`, { waitUntil: 'domcontentloaded' }).catch(() => {}); await P.pret(o.pg);
       if (await o.pg.waitForSelector('[data-fgs-menu]', { state: 'visible', timeout: 20000 }).then(() => true, () => false)) {
