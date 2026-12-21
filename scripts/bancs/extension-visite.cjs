@@ -186,11 +186,11 @@ const image = (pg) => pg.evaluate(() => {
 
     // ── M : mouvement réduit ────────────────────────────────────────────────────────────────────────────────────────────
     console.log('\nM · mouvement réduit');
-    // S · le pas 5 lit l'état RÉEL des sites : Vinted relié (coche), Leboncoin pas ouvert, Vestiaire pas su, eBay dans VRM.
+    // S · le pas 5 lit l'état RÉEL des sites : Vinted relié (coche), Leboncoin pas ouvert, Vestiaire sans compte vu, eBay dans VRM.
     { const { ctx, pg } = await ouvrir(nav, { stock: { vrmVisiteExt: { pas: 4, ouvertures: 1 } }, sites: [{ site: 'vinted', compte: { id: '111', nom: 'vendeur_a' }, onglets: 1 }, { site: 'leboncoin', compte: null, onglets: 0 }, { site: 'vestiaire', compte: null, onglets: null }] });
       await attendreVisite(pg); await pg.waitForTimeout(700);
       const rel = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-vv-site]')].map((e) => [e.getAttribute('data-vv-site'), e.getAttribute('data-vv-relie') + (e.querySelector('.vv-ok') ? '+coche' : '') + (e.querySelector('.vv-a-faire') ? '+geste' : '')])));
-      dit(rel.vinted === 'oui+coche' && rel.leboncoin === 'non+geste' && rel.vestiaire === 'pas-su+geste' && rel.ebay === 'pas-su+geste', 'pas 5 : une coche seulement pour le site vraiment relié (Vinted), le geste pour les autres', rel);
+      dit(rel.vinted === 'oui+coche' && rel.leboncoin === 'non+geste' && rel.vestiaire === 'non+geste' && rel.ebay === 'pas-su+geste', 'pas 5 : une coche seulement pour le site vraiment relié (Vinted), le geste pour les autres', rel);
       await capt(pg, 'visite-360-clair-pas5-etat-reel');
       await ctx.close(); }
     // F · les boutons ne sont pas des capsules (rayon 10–12 px, comme le reste de l'extension) ; une 1re visite ne dit pas « Pas su ».
