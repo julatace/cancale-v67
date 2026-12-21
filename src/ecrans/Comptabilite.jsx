@@ -19215,7 +19215,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const mk = kSeul ? montantKops(a) : null;
     const siteK = kSeul ? ['Kops', (a && a._acc && a._acc.login) || ''].filter(Boolean).join(' · ') : kAussi ? site + ' · Kops' : site;
     return { cle: String(a.transaction_id), titre: (a && a.title) || '', photo: orderPhoto(a) || '', site: siteK, prix: kSeul ? (mk.centimes ? mk.centimes / 100 : null) : prixPayeAchat(a), t: Number.isFinite(t) ? t : null,
-      kops: kSeul ? 'seul' : kAussi ? (a._kopsPar || 'identite') : '', deja: kSeul && !mk.centimes ? tr('vak.prix.' + mk.pasSu) : '',
+      kops: kSeul ? 'seul' : kAussi ? (a._kopsPar || 'identite') : '', prixRaison: kSeul && !mk.centimes ? tr('vak.prix.' + mk.pasSu) : '',
       quand: recMs != null ? (rec.source === 'clic' ? 'retire' : 'arrive') : 'commande', tQuand: recMs != null ? recMs : (Number.isFinite(t) ? t : null), tFrais: recMs != null ? recMs : (Number.isFinite(t) ? t : null),
       lot: e ? (e.n ? tr('la.lot.n', { k: String(e.relies), n: String(e.n) }) : tr('la.lot.sans', { k: String(e.relies) })) : '', a };
   };
