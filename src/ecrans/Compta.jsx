@@ -4281,7 +4281,11 @@ const SITES_MANQUE = ['Leboncoin', 'eBay', 'Vestiaire'];
 const manquants = (m) => (Array.isArray(m) ? m : []).filter((x) => x && x !== 'lecture en cours');
 // (17 déc., revue du coordinateur) Les comptes pas lus : leurs NOMS (sous « Pourquoi ? » du héros). `manque` vient de `venduManque`
 // (App.jsx), qui écarte déjà les comptes exclus ou retirés (`compteEcarte`) : un compte hors sélection n'est jamais compté ni nommé.
-const nomsPasLus = (x) => (x && x.partiel ? manquants(x.manque).filter((k) => !SITES_MANQUE.includes(k)) : []);
+// (21 déc.) Les comptes pas lus viennent de l'ÉTAT DE LECTURE (`pasLus` de `valeurChiffre` : les comptes dont la lecture des ventes
+// a échoué, `venduManque`), jamais de `manque` entier : `manque` nomme aussi la PLATEFORME d'une vente au prix illisible (« Vinted »),
+// et Argent disait « 1 compte pas lu : ouvre-le sur vinted.fr » d'un compte LU (publication du bénéfice pas encore posée, une vente
+// au prix illisible dans le mois). Banc argent-pas-calcule.
+const nomsPasLus = (x) => (x && x.partiel ? manquants(Array.isArray(x.pasLus) ? x.pasLus : x.manque).filter((k) => !SITES_MANQUE.includes(k)) : []);
 // La phrase « N comptes pas lus : ouvre-les sur vinted.fr » s'écrit UNE fois (le héros) ; ailleurs, la marque courte du partiel.
 const manqueCourt = (m) => {
   const l = manquants(m), sites = l.filter((k) => SITES_MANQUE.includes(k)).length;
@@ -4575,7 +4579,9 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     };
     // (17 déc., vestiaire-passu) Rien de finalisé lu (`n` 0) ET le reçu de la période pas su (`null`) ⇒ le total des finalisées est pas su.
     const passuFinal = (B, recu) => !!B && Number(B.n) === 0 && recu === null;
-    const herosDe = (B, etat) => (etat === 'encours' ? undefined : { ...herosBenefice(B), onPrix: versSaisiePrix, pasLus: nPasLus, pasLusNoms });
+    // (21 déc.) Publication du bénéfice pas encore posée (aucun compte en cause) : « Pas encore calculé » est la porte de Ma journée,
+    // l'écran qui la publie (§11) — jamais un montage caché de Ventes (il écrit les clés des numéros).
+    const herosDe = (B, etat) => (etat === 'encours' ? undefined : { ...herosBenefice(B), onPrix: versSaisiePrix, pasLus: nPasLus, pasLusNoms, onCalculer: onNav ? () => onNav('journee') : null });
     // À venir (pas lié à la période) : l'argent en attente des ventes en cours, et ce qui doit revenir des achats.
     const fA = faits.find((f) => f.id === 'attente');
     const aVenirL = [];
