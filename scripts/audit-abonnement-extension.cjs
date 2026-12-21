@@ -129,7 +129,9 @@ const GESTES = [
   }
   { const f = fond(MUET, BASE_LIBRE); const r = await G(f); dit(!coupe(r), 'A5 serveur muet, base « abonnement pas exigé » : passe', JSON.stringify(r)); }
   { const f = fond(MUET, BASE_PROPRIO); const r = await G(f); dit(!coupe(r), 'A5 serveur muet, base « propriétaire » : passe', JSON.stringify(r)); }
-  { const f = fond(MUET, BASE_MUETTE); const r = await G(f); dit(raisonDite(r) && r.raison === 'pas-su', 'A5 serveur et base muets : rien ne part', JSON.stringify(r)); }
+  { const f = fond(MUET, BASE_MUETTE); const r = await G(f); dit(raisonDite(r) && r.raison === 'pas-su', 'A5 serveur et base muets : rien ne part', JSON.stringify(r));
+    // Décision 3 (20 déc.) : le refus dit POURQUOI et QUOI FAIRE, en une ligne.
+    const e = String(r.error || ''); dit(/ne répond pas/.test(e) && /(Vérifie|réessaie)/.test(e) && !/\n/.test(e), 'A5 … le refus dit pourquoi (VRM ne répond pas) et quoi faire, en une ligne', e); }
   { const f = fond(MUET, BASE_EXIGEE, memo([{ pf: 'vinted', il: 5 * 60000, r: PAYE }])); const r = await G(f); dit(!coupe(r), 'A5 oui payant de CETTE plateforme il y a 5 min : passe (un hoquet ne coupe pas un abonné)', JSON.stringify(r)); }
   { const f = fond(MUET, BASE_EXIGEE, memo([{ pf: 'vinted', il: 20 * 60000, r: PAYE }])); const r = await G(f); dit(coupe(r), 'A5 oui payant il y a 20 min : trop vieux, rien ne part', JSON.stringify(r)); }
   { const f = fond(MUET, BASE_EXIGEE, memo([{ pf: 'leboncoin', il: 60000, r: PAYE }])); const r = await G(f); dit(coupe(r), 'A5 oui payant d’une AUTRE plateforme (Leboncoin) : rien ne part sur Vinted', JSON.stringify(r)); }
