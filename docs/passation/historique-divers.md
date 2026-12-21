@@ -4244,3 +4244,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Déplacé de CLAUDE.md §9 le 21 déc. (premier lancement, taille), tel quel
 - **21 déc. · Offres finales : Gratuit / Extension 10 € / Tout VRM 20 €** (plus de 15 €) : source `api/_lib/plan-offres.js`, comptes Vinted 1/5/illimité et Kops tenus par le serveur (migration 064), CRM eBay fermé hors Tout VRM, CGV 2026-12-21 · `2026-12-21-offres-finales.md`, `audit-offres-finales` · geste : 063 puis 064, 4 prix Stripe.
+
+### Déplacé de CLAUDE.md §9 le 21 déc. nuit (premier lancement, taille), tel quel
+- **21 déc. soir · Offres : Leboncoin/Vestiaire/eBay et filigrane = Tout VRM seul, tampon à son N° ou au titre à 10 €, « Choisis ton offre » à la VTools** · `2026-12-21-offres-finales.md` · geste : décider 063/064 (rien d'appliqué).

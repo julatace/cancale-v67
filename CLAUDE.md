@@ -470,7 +470,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **21 déc. · Premier lancement : « Bien démarrer » en 4 étapes (compte · offre par ChoixForfait, Gratuit sans carte, lue sur le serveur · extension · Vinted en direct) ; « Libérer » la place d'un compte Vinted, gelée 7 j** · `2026-12-21-premier-lancement.md` · geste : 065 après la 064.
-- **21 déc. soir · Offres : Leboncoin/Vestiaire/eBay et filigrane = Tout VRM seul, tampon à son N° ou au titre à 10 €, « Choisis ton offre » à la VTools** · `2026-12-21-offres-finales.md` · geste : décider 063/064 (rien d'appliqué).
+- **21 déc. nuit · `ProposerOffre` = LA proposition d'offre (une par écran, sinon rangée au cadenas) ; écran des offres « encore mieux » (CSS + WAAPI, pas GSAP : CSP)** · `2026-12-21-offres-finales.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

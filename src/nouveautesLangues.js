@@ -11,6 +11,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Libera la plaza de una cuenta de Vinted', 'Cambia de cuenta: la plaza vuelve a servir 7 días después.'],
     it: ['Libera il posto di un account Vinted', 'Cambia account: il posto torna utile 7 giorni dopo.'],
     de: ['Gib den Platz eines Vinted-Kontos frei', 'Konto wechseln: der Platz dient 7 Tage später wieder.'],
+  'offres-mieux': {
+    en: ['Plans, clearer and livelier', 'Compare, questions, and one offer per screen.'],
+    es: ['Los planes, más claros y vivos', 'Comparar, preguntas y una sola oferta por pantalla.'],
+    it: ['Le offerte, più chiare e vive', 'Confronta, domande e una sola proposta per schermata.'],
+    de: ['Die Tarife, klarer und lebendiger', 'Vergleichen, Fragen und ein Angebot pro Bildschirm.'],
   },
   'offres-finales': {
     en: ['Three plans: Free, Extension, All of VRM', 'Free, €10 the extension, €20 all of VRM with Kops.'],

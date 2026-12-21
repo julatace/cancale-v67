@@ -70,6 +70,14 @@ const MUTATIONS = [
   ['dégradé des offres sur un autre écran', 'src/tarifs/tarifs.css', '.vt *, .vt *::before, .vt *::after { box-sizing: border-box; }', '.vt *, .vt *::before, .vt *::after { box-sizing: border-box; }\n.vt-h1 { color: #22D3EE; }'],
   ['dégradé hors portée dans son fichier', 'src/abonnement/choixForfait.css', '[data-offres-vtools] .vf-mot {', '.vf-mot {'],
   ['tarifs : plus de ligne Leboncoin, Vestiaire, eBay', 'src/tarifs/Tarifs.jsx', "    ['plateformes', ...OFFRES_VENDUES.map(", "    ['plateformesX', ...OFFRES_VENDUES.map("],
+  ['filigrane : revient au lien nu', 'src/abonnement/LigneFiligraneOffre.jsx', "<ProposerOffre raison=\"filigrane\"", "<a className=\"sb-lien\" href=\"?tab=settings\">{tr('offres.passer')}</a><X raison=\"filigrane\""],
+  ['deux cartes par écran', 'src/abonnement/ProposerOffre.jsx', "return !inscrite || montees.length === 0 || montees[0] === id.current;", "return true;"],
+  ['aperçu flouté : l’ancienne carte', 'src/App.jsx', "<ProposerOffre key={signe} raison=\"apercu\" cible=\"pro\" className=\"po-flottante\" devant titre={tr('offres20.apercu.extension.titre')}", "<ProposerOffreX key={signe} raison=\"apercu\" cible=\"pro\" className=\"po-flottante\" devant titre={tr('offres20.apercu.extension.titre')}"],
+  ['publier : Leboncoin ouvert à toutes les offres', 'src/abonnement/plateformeOffre.js', "return plateformeDansOffre(plan, site) === false;", "return false;"],
+  ['pas su ferme les sites', 'src/abonnement/plateformeOffre.js', "if (plan == null) return false;\n  return plateformeDansOffre", "if (plan == null) return true;\n  return plateformeDansOffre"],
+  ['bascule 3D malgré le mouvement réduit', 'src/abonnement/ChoixForfait.jsx', "    if (mouvementReduit()) return;\n    const c = piste.current", "    const c = piste.current"],
+  ['carte de proposition avec une couleur en dur', 'src/abonnement/ProposerOffre.jsx', '<section className={', '<section style={{ color: \'#22D3EE\' }} className={'],
+  ['keyframe teal hors portée déguisé', 'src/abonnement/choixForfait.css', '[data-offres-vtools] .vf-rassure svg { color: #5EEAD4; }', '.vf-rassure svg { color: #5EEAD4; }'],
 ];
 if (process.argv.includes('--prouve')) {
   let attrapees = 0;
@@ -308,11 +316,37 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   marcher('src');
   const ailleurs = tous.filter((f) => f !== path.join('src', 'abonnement', 'choixForfait.css') && VT.test(lire(f).replace(/\/\*[\s\S]*?\*\//g, '')));
   const cf = lire('src/abonnement/choixForfait.css').replace(/\/\*[\s\S]*?\*\//g, '');
-  const horsPortee = [...cf.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => VT.test(m[2]) || /var\(--vf-|--vf-[a-z-]+\s*:/.test(m[2])).map((m) => m[1].trim()).filter((sel) => { const parts = []; let p = 0, cur = ''; for (const ch of sel) { if (ch === '(') p++; if (ch === ')') p--; if (ch === ',' && p === 0) { parts.push(cur); cur = ''; } else cur += ch; } parts.push(cur); return parts.some((x) => !x.includes('[data-offres-vtools]')); });
+  const horsPortee = [...cf.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => VT.test(m[2]) || /var\(--vf-|--vf-[a-z-]+\s*:/.test(m[2])).map((m) => m[1].trim()).filter((sel) => !/^(from|to|[\d.]+%)(\s*,\s*(from|to|[\d.]+%))*$/.test(sel)).filter((sel) => { const parts = []; let p = 0, cur = ''; for (const ch of sel) { if (ch === '(') p++; if (ch === ')') p--; if (ch === ',' && p === 0) { parts.push(cur); cur = ''; } else cur += ch; } parts.push(cur); return parts.some((x) => !x.includes('[data-offres-vtools]')); });
   dit(ailleurs.length === 0 && horsPortee.length === 0, 'V2 le dégradé cyan→vert vit dans src/abonnement/choixForfait.css SEUL, chaque règle sous [data-offres-vtools]', JSON.stringify({ ailleurs, horsPortee }).slice(0, 300));
   dit(/data-offres-vtools=""/.test(sansCommentaires(lire('src/abonnement/ChoixForfait.jsx'))) && /className="vt-offres" data-offres-vtools=""/.test(tf2) && /className="av-offres"[^>]*data-offres-vtools=""/.test(sansCommentaires(lire('src/Accueil.jsx'))),
     'V3 la portée : l’écran des offres (Paramètres → Abonnement), les cartes de /tarifs et de la page d’accueil — rien d’autre');
 
+  // ── P : LA proposition d'offre de l'app (21 déc. nuit, Julien : « c'est moche ») — un composant, une par écran ──────
+  const po = sansCommentaires(lire('src/abonnement/ProposerOffre.jsx'));
+  dit(/data-offres-vtools=""/.test(po) && /data-proposer-offre=\{raison\}/.test(po) && /ouvrirOffres\(cible\)/.test(po) && !/#[0-9a-f]{6}/i.test(po),
+    'P1 ProposerOffre : la carte sous [data-offres-vtools], son bouton ouvre l’écran des offres sur SON offre, aucune couleur en dur');
+  dit(/return !inscrite \|\| montees\.length === 0 \|\| montees\[0\] === id\.current;/.test(po) && /if \(!seule && !principale\)[\s\S]{0,80}<RangeeVerrou/.test(po),
+    'P2 jamais deux cartes par écran : la première montée est la carte, les suivantes une rangée au cadenas (feuille)');
+  const lfo = sansCommentaires(lire('src/abonnement/LigneFiligraneOffre.jsx'));
+  const appP = lire('src/App.jsx');   // (le retrait des commentaires avale des pans d'App.jsx : texte brut, motifs exacts)
+  dit(/<ProposerOffre raison="filigrane"/.test(lfo) && !/offres\.passer/.test(lfo)
+    && /<ProposerOffre raison=\{plein\}/.test(rg) && !/className="vrm-plan-limite"/.test(rg) && /fonctionFermeeIci\('numerosVrm'\) \? <ProposerOffre raison="numeros"/.test(rg)
+    && (appP.match(/<ProposerOffre key=\{signe\} raison="apercu"/g) || []).length === 2 && !/className="vrm-apercu-carte"/.test(appP)
+    && /siteFermeIci\(s\)/.test(sansCommentaires(lire('src/enAttente/PublierAussi.jsx'))) && /<RangeeVerrou key=\{s\} raison="sites"/.test(sansCommentaires(lire('src/enAttente/PublierAussi.jsx')))
+    && /fonctionFermeeIci\('kops'\)\) \? <RangeeVerrou/.test(sansCommentaires(lire('src/comptesMails/ComptesMails.jsx'))),
+    'P3 chaque proposition passe par ProposerOffre : filigrane, limites, numéros, aperçu flouté, sites fermés à la publication, Kops');
+  let PO = {};
+  try { PO = await imp('src/abonnement/plateformeOffre.js'); } catch (e) { dit(false, 'P4 plateformeOffre se charge', e.message); }
+  if (PO.siteFermeIci) dit(PO.siteFermeIci('leboncoin', { ok: true, plan: 'extension' }) === true && PO.siteFermeIci('vinted', { ok: true, plan: 'gratuit' }) === false && PO.siteFermeIci('ebay', { ok: true, plan: 'pro' }) === false
+    && PO.siteFermeIci('vestiaire', null) === false && PO.siteFermeIci('vestiaire', { ok: true, plan: 'gratuit', proprietaire: true }) === false && PO.fonctionFermeeIci('kops', { ok: true, plan: 'extension' }) === true && PO.fonctionFermeeIci('kops', { ok: true, plan: 'pro' }) === false,
+    'P4 à l’écran : un site ou Kops fermé seulement quand l’offre LUE l’exclut (« pas su » ne ferme rien, le propriétaire jamais)');
+  // ── M : l'écran des offres « encore mieux » (21 déc. nuit) ──────────────────────────────────────────────────────────
+  const cfx = sansCommentaires(lire('src/abonnement/ChoixForfait.jsx'));
+  dit(/<Hero cle=\{cle\}\/>/.test(cfx) && /<PrixRoule texte=\{px\.texte\}/.test(cfx) && /<Mini k=\{k\}\/>/.test(cfx) && /<Dessous\/>/.test(cfx) && /forfait\.gain\./.test(cfx)
+    && /Math\.round\(c \* MOIS_PAYES_ANNUEL \/ 12\)/.test(cfx),
+    'M1 les cartes : illustration, prix qui roule, mini-icônes, « ce que tu gagnes », l’annuel en prix par mois, comparer, rassurer, FAQ');
+  dit(/if \(mouvementReduit\(\)\) return;\s*const c = piste\.current/.test(cfx) && /prefers-reduced-motion: reduce\) \{ \[data-offres-vtools\] \* \{ transition: none !important; animation: none !important/.test(cf),
+    'M2 mouvement réduit : ni bascule 3D, ni animation dans la zone des offres');
   console.log(`${ko === 0 ? '✅' : '❌'} audit-offres-finales : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko === 0 ? 0 : 1);
 })();
