@@ -69,7 +69,7 @@ function FeteRobot({ n, cles, reduit, onFin }) {
       // tirés par la gravité, en rotation ; ils couvrent la moitié haute de l'écran.
       const eclater = (x, y) => {
         bris = [];
-        const nb = tel ? 130 : 160, S = tel ? 640 : 980;
+        const nb = tel ? 130 : 160, S = tel ? 900 : 1300;
         for (let i = 0; i < nb; i++) {
           const ang = -0.2 * Math.PI + Math.random() * 1.4 * Math.PI;
           const v = S * (0.3 + Math.random() * 0.9);
@@ -113,10 +113,10 @@ function FeteRobot({ n, cles, reduit, onFin }) {
             ctx.clearRect(0, 0, W, H);
             const k = Math.min(1 / 30, Math.max(1 / 240, (now - dernierT) / 1000)); dernierT = now;
             const vie = FIN_MS - TOUR_MS - SAUT_MS, fond = Math.max(0, 1 - Math.max(0, u - vie * 0.5) / (vie * 0.5));
-            const air = Math.exp(-2.2 * k);
+            const air = Math.exp(-1.8 * k);
             ctx.globalAlpha = fond;
             for (const b of bris) {
-              b.vx *= air; b.vy = b.vy * air + 760 * k; b.x += b.vx * k; b.y += b.vy * k; b.r += b.vr * k; b.phase += b.vp * k;
+              b.vx *= air; b.vy = b.vy * air + 1100 * k; b.x += b.vx * k; b.y += b.vy * k; b.r += b.vr * k; b.phase += b.vp * k;
               ctx.fillStyle = b.c;
               if (b.f === 'point') { ctx.beginPath(); ctx.arc(b.x, b.y, b.w, 0, Math.PI * 2); ctx.fill(); continue; }
               // Bandes et carrés tournent sur eux-mêmes ET basculent (une face, puis la tranche) : le papier qui vole.

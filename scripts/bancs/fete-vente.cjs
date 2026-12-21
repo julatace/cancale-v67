@@ -146,9 +146,9 @@ async function cas1(NV, nav, W, cas) {
   if (cas === 'M') await pg.emulateMedia({ reducedMotion: 'reduce' });
   // Le relevé du tour, DANS la page, à chaque image (indépendant de la lenteur des captures).
   await pg.evaluate(() => { window.__fetePos = []; let vu = 0; const f = (now) => { const r = document.querySelector('.vrm-fete__robot'); if (r && getComputedStyle(r).opacity > 0.5) { const b = r.getBoundingClientRect(); window.__fetePos.push({ x: b.x + b.width / 2, y: b.y + b.height / 2, w: innerWidth, h: innerHeight }); }
-    // Les confettis, lus SUR le canvas 200 ms après l'éclat : combien de pièces peintes, combien de vertes, jusqu'où elles descendent.
+    // Les confettis, lus SUR le canvas 450 ms après l'éclat : combien de pièces peintes, combien de vertes, jusqu'où elles descendent.
     const e = document.querySelector('[data-fete-etiquette="vue"]'), cv = document.querySelector('.vrm-fete__toile');
-    if (e && cv && !window.__feteToile) { if (!vu) vu = now; else if (now - vu > 200) { try { const c = cv.getContext('2d'), d = c.getImageData(0, 0, cv.width, cv.height).data; let peints = 0, verts = 0, bas = 0; for (let i = 0; i < d.length; i += 16) { if (d[i + 3] < 40) continue; peints++; const R = d[i], G = d[i + 1], B = d[i + 2]; if (G > R + 35 && G > B + 25) verts++; const y = Math.floor(i / 4 / cv.width); if (y > bas) bas = y; } window.__feteToile = { peints, verts, bas: bas / cv.height }; } catch (x) { window.__feteToile = { erreur: String(x) }; } } }
+    if (e && cv && !window.__feteToile) { if (!vu) vu = now; else if (now - vu > 450) { try { const c = cv.getContext('2d'), d = c.getImageData(0, 0, cv.width, cv.height).data; let peints = 0, verts = 0, bas = 0; for (let i = 0; i < d.length; i += 16) { if (d[i + 3] < 40) continue; peints++; const R = d[i], G = d[i + 1], B = d[i + 2]; if (G > R + 35 && G > B + 25) verts++; const y = Math.floor(i / 4 / cv.width); if (y > bas) bas = y; } window.__feteToile = { peints, verts, bas: bas / cv.height }; } catch (x) { window.__feteToile = { erreur: String(x) }; } } }
     requestAnimationFrame(f); }; requestAnimationFrame(f); }).catch(() => {});
   if (cas === 'N' || cas === 'M') {
     const vu = await pg.waitForFunction(() => Number(window.__vrmFetes) >= 1, null, { timeout: 30000 }).then(() => true).catch(() => false);
@@ -170,8 +170,8 @@ async function cas1(NV, nav, W, cas) {
           dit(b.haut && b.droite && b.bas && b.gauche, `${T} · le robot fait le tour de l’écran (les quatre bords)`, JSON.stringify({ b, n: pos.length })); }
         await planche(nav, imgs, `fete-${W}-sombre`, W);
         const toile = await pg.evaluate(() => window.__feteToile || null).catch(() => null);
-        dit(toile && toile.peints > 400 && toile.verts === 0, `${T} · l’éclat est peint, sans aucun vert (encre, ardoise, gris)`, JSON.stringify(toile));
-        dit(toile && toile.bas > 0.3, `${T} · l’éclat s’étale sur la moitié haute de l’écran`, JSON.stringify(toile));
+        dit(toile && toile.peints > 300 && toile.verts === 0, `${T} · l’éclat est peint, sans aucun vert (encre, ardoise, gris)`, JSON.stringify(toile));
+        dit(toile && toile.bas > 0.38, `${T} · l’éclat s’étale sur la moitié haute de l’écran`, JSON.stringify(toile));
       } else {
         dit(d && d.mode === 'reduit' && !d.toile && d.attitude === 'bien' && !d.anims.length, `${T} · mouvement réduit : ni tour ni confettis, le robot « bien »`, JSON.stringify(d));
         if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.waitForTimeout(250); await pg.screenshot({ path: path.join(SHOTS, `fete-${W}-sombre-reduit.png`) }); }
