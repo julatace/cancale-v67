@@ -4265,3 +4265,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Installer l’extension — 5.743 (déplacé tel quel le 21 déc. 2026, publier-refonte)
 - Installer l’extension **5.743.0** (21 déc. : tout ce que Kops montre capté ; 5.742 et avant : `historique-divers.md`, « Installer l’extension — 5.742 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`) et garder un onglet vinted.fr ouvert (plus besoin d'ouvrir « Mes commandes ») ; migration 052 facultative, pas appliquée ; 3 e-mails iCloud en quarantaine à réclamer (« Vérifié, c’est à moi »).
+
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 21 déc. (publier-serie)
+- **21 déc. · L’extension pour toutes les offres (ext. 5.746.0, `offresplan`, train 8)** : le panneau dit SON offre (ce qui reste du mois/jour, lu du serveur, pas su ⇒ « — »), une série au-delà du quota refusée entière, Kops/N° en rangée verrouillée, Leboncoin/Vestiaire/eBay : une ligne calme hors Tout VRM · `2026-12-21-ext-offres.md` · geste : extension 5.746.

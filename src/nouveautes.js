@@ -43,6 +43,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 export const NOUVEAUTES = Object.freeze([
   // (21 déc., publier-refonte) Julien : « créer une publication c'est de la merde », « pas guidé », « pas les catégories comme sur
   // Vinted », « pas fait par l'IA ». Publier en 4 étapes, la vraie catégorie Vinted, chaque site suivi en direct jusqu'à « en ligne » relue.
+  // (21 déc., publier-serie) Julien, après la vidéo d'Optisell : « je vais pouvoir faire ça sur VRM ». Beaucoup de photos, un article
+  // chacune, fond propre au choix, analyse, grille « prêt / à vérifier », « Tout publier » — tout sur son appareil, gratuit.
+  { id: 'publier-en-serie', date: '2026-12-21', titre: 'Publier en série, fond propre', phrase: 'Tes photos deviennent des articles prêts, gratuitement.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-n-plus]' },
   { id: 'publier-guide-direct', date: '2026-12-21', titre: 'Publier : guidé, suivi en direct', phrase: 'Vraies catégories Vinted, chaque étape vue, en ligne relue.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-pg-continuer]' },
   // (21 déc., nouvel-article) Julien : « on n'est pas du tout accompagné », « prix d'achat, c'est débile ». Cinq étapes,
   // l'analyse des photos remplit la fiche (champs « à vérifier » soulignés), le prix d'achat vient de l'achat relié.

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'publier-en-serie': {
+    en: ['Bulk listing, clean background', 'Your photos become ready items, for free.'],
+    es: ['Publicar en serie, fondo limpio', 'Tus fotos se vuelven artículos listos, gratis.'],
+    it: ['Pubblica in serie, sfondo pulito', 'Le tue foto diventano articoli pronti, gratis.'],
+    de: ['Serien-Upload, sauberer Hintergrund', 'Deine Fotos werden fertige Artikel, kostenlos.'],
+  },
   'publier-guide-direct': {
     en: ['Publish: guided, followed live', 'Real Vinted categories, every step shown, live once read back.'],
     es: ['Publicar: guiado y en directo', 'Categorías reales de Vinted, cada paso visible, en línea comprobado.'],
