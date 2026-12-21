@@ -180,6 +180,7 @@ jobs:
           sudo apt-get install -y postgresql
           node scripts/audit-confidentialite-sql.cjs
           node scripts/audit-acces-serveur-sql.cjs
+          node scripts/audit-automatismes-serveur.cjs
         env:
           NODE_OPTIONS: --require=${{ github.workspace }}/scripts/bancs/_garde-reseau.cjs
       # (27 nov., tests-unitaires-verts) TOUS les tests scripts/tests/*.cjs (sauf les modules « _… »), pas une liste choisie :
