@@ -18,7 +18,9 @@ de Ventes et d'Achats, l'arrivée d'Achats, « À ranger » du Stock, la douchet
 | quoi | où |
 |---|---|
 | « Scanner colis » À CÔTÉ de « Scanner photo » (Menu → Outils, téléphone et ordinateur) | `src/App.jsx` `scannerColis`, `data-scc-menu` |
-| « Scanner » dans l'en-tête de « À envoyer » (Ventes) et de « À retirer » (Achats) | `src/scanner/BoutonScannerColis.jsx`, `src/natif/ecrans/Ventes.jsx`, `AchatsV3.jsx` (`data-scc-groupe`) |
+| « Scanner » dans l'en-tête de « À envoyer » (Ventes, la liste v4 rendue au téléphone) | `src/scanner/BoutonScannerColis.jsx`, `src/natif/ecrans/Ventes.jsx` (`data-scc-groupe="envoyer"`) |
+| « À retirer » (Achats) : **rien d'ajouté**. La section rendue (`RepliRetirerAchats` → Colis `ongletColis="retirer"`) porte DÉJÀ son bouton « Scanner un colis à retirer » (`data-colis-scanner`, le scanner de retrait qui propose « J'ai retiré »), et l'en-tête d'Achats porte le scanner de colis (`data-scan-retrouver-bouton="achats"`). Un second bouton aurait été un doublon. Le bouton de retrait n'a pas été rebranché sur `ScannerRetrouver` : Julien s'en sert pour « J'ai retiré ». | — |
+| Titre « aucun » : « Aucun colis connu avec ce numéro » ; la phrase « Aucune vente, aucun achat ni retour ne porte ce n° » (qui redisait le titre) est retirée ; `scan-achat` et `scan-achat-suite` attendent le nouveau titre (même force : `data-scan-a-inconnu` et « que faire » toujours exigés). | `src/ScannerRetrouver.jsx` |
 | Aucun résultat ⇒ « Aucun colis connu avec ce numéro », le n° lu, « Copier » (aussi pour un code tapé de forme inconnue et le petit « inconnu » de la caméra) | `src/ScannerRetrouver.jsx` (`data-scan-c-aucun`, `data-scan-c-copier`), `src/copier.js` (sorti de `Guichet.jsx`) |
 | Hors ligne : l'index gardé à la dernière lecture COMPLÈTE reconnaît le colis, « Hors ligne · données du … » | `src/retrouverColis.js` (`vrm_scan_index`, `garderIndexScan`, `lireIndexScan`), `data-scan-c-perime` |
 | Le code cherché dans le TEXTE d'une étiquette doit y être ENTIER (plus de `includes`) | `src/etiquettesScan.js` `etiquettePorte`, `scripts/audit-etiquette-entiere.cjs` |

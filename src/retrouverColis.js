@@ -66,9 +66,34 @@ export function indexScanDe(enregistrements) {
   }
   return L;
 }
+// Les écrans montés ne sont pas tous là en même temps (Ventes lit ses ventes, Achats ses achats) : l'index FUSIONNE par
+// sorte + clé — ce qui vient d'être lu remplace, ce qui a été vu ailleurs reste au plus 14 jours (`vu` par article). `at` = la
+// donnée la PLUS ANCIENNE gardée : « données du … » ne rajeunit jamais ce qu'il montre. Réécrit au plus toutes les 30 s, sauf
+// si un article neuf arrive.
+export const INDEX_SCAN_GARDE_MS = 14 * 24 * 3600 * 1000;
+let _indexScanCles = new Set();
+const cleIndex = (e) => `${e.sorte}:${e.cle}`;
 export function garderIndexScan(enregistrements, maintenant = Date.now()) {
-  if (maintenant - _indexScanAt < 30000) return; _indexScanAt = maintenant;
-  try { localStorage.setItem(CLE_INDEX_SCAN, JSON.stringify({ at: maintenant, l: indexScanDe(enregistrements) })); } catch (_) { /* stockage plein ou refusé */ }
+  const neufs = indexScanDe(enregistrements);
+  if (!neufs.length) return;
+  const nouveau = neufs.some((e) => !_indexScanCles.has(cleIndex(e)));
+  if (!nouveau && maintenant - _indexScanAt < 30000) return;
+  _indexScanAt = maintenant;
+  try {
+    const avant = lireIndexScan();
+    const parCle = new Map();
+    for (const e of neufs) parCle.set(cleIndex(e), { ...e, vu: maintenant });
+    if (avant) for (const e of avant.l) {
+      const vu = Number(e && e.vu) || avant.at;
+      if (!e || e.cle == null || parCle.has(cleIndex(e)) || !(maintenant - vu < INDEX_SCAN_GARDE_MS)) continue;
+      if (parCle.size >= INDEX_SCAN_MAX) break;
+      parCle.set(cleIndex(e), { ...e, vu });
+    }
+    const l = [...parCle.values()].slice(0, INDEX_SCAN_MAX);
+    _indexScanCles = new Set(l.map(cleIndex));
+    const at = l.reduce((m, e) => Math.min(m, e.vu), maintenant);
+    localStorage.setItem(CLE_INDEX_SCAN, JSON.stringify({ at, l }));
+  } catch (_) { /* stockage plein ou refusé */ }
 }
 // { at, l } ou null (rien de gardé ici : « pas su », jamais « aucun colis »).
 export function lireIndexScan() {

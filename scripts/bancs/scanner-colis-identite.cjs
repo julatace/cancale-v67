@@ -310,15 +310,21 @@ const tape = async (pg, n) => { await pg.fill('[data-scan-r-saisie]', n); await 
     {
       const base = { horsLigne: false };
       await scene(b, 'E', '390-sombre', TEL, true, await images(ETIQUETTES.mondialrelay(MR(K))), 'ventes', async ({ pg }, shot) => {
-        // E1 en ligne : Ventes et Achats lus ⇒ l'index est gardé (et jamais un code de retrait).
+        // E1 en ligne : Ventes, puis Achats (sans recharger : chaque écran a SES sources) ⇒ l'index les FUSIONNE (et jamais un code
+        // de retrait). Le scanner ouvert une fois sur chaque écran : les sources se lisent, l'index s'écrit.
+        const aDans = (mr) => { try { const v = JSON.parse(localStorage.getItem('vrm_scan_index') || 'null'); return !!(v && v.l && v.l.some((e) => (e.suivis || []).includes(mr))); } catch (_) { return false; } };
         await pg.waitForSelector('[data-scc-groupe="envoyer"]', { timeout: 30000 });
-        await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
+        await pg.waitForTimeout(800);
+        await pg.click('[data-scc-groupe="envoyer"]'); await pg.waitForSelector('[data-scan-r]', { timeout: 10000 });
+        const gardeV = await attendre(pg, aDans, 30000, MR(K));
+        await pg.keyboard.press('Escape'); await attendre(pg, () => !document.querySelector('[data-scan-r]'), 5000);
+        await pg.evaluate(() => { const t = [...document.querySelectorAll('a, button, [role="tab"]')].filter((e) => (e.textContent || '').trim() === 'Achats' && e.getBoundingClientRect().top > window.innerHeight - 140).pop(); if (t) t.click(); });   // l'onglet du bas
         await pg.waitForSelector('[data-scan-retrouver-bouton="achats"]', { timeout: 30000 });
-        // Le scanner ouvert une fois en ligne : les sources se lisent, l'index s'écrit (et le morceau du scanner est en cache).
+        await pg.waitForTimeout(800);
         await pg.click('[data-scan-retrouver-bouton="achats"]'); await pg.waitForSelector('[data-scan-r]', { timeout: 10000 });
-        const garde = await attendre(pg, (mr) => { try { const v = JSON.parse(localStorage.getItem('vrm_scan_index') || 'null'); return !!(v && v.l && v.l.some((e) => (e.suivis || []).includes(mr))); } catch (_) { return false; } }, 30000, MR(K));
+        const gardeA = await attendre(pg, aDans, 30000, MR_A);
         const idx = await pg.evaluate(() => localStorage.getItem('vrm_scan_index') || '');
-        dit(garde, 'E1 : en ligne, l’index du scanner est gardé sur l’appareil (les n° des ventes lues)', idx.slice(0, 120));
+        dit(gardeV && gardeA && await pg.evaluate(aDans, MR(K)), 'E1 : en ligne, l’index du scanner est gardé sur l’appareil (ventes ET achats lus, fusionnés)', JSON.stringify({ gardeV, gardeA, debut: idx.slice(0, 100) }));
         dit(idx && !idx.includes(CODE_A) && !/"code"\s*:/.test(idx) && !/"lieu"\s*:/.test(idx), 'E1 : l’index ne garde ni code de retrait ni lieu (le coffre chiffré les garde)', idx.slice(0, 120));
         const at = (() => { try { return JSON.parse(idx).at; } catch (_) { return null; } })();
         // E2 hors ligne : la page rechargée, la base injoignable, navigator.onLine faux.
@@ -326,6 +332,7 @@ const tape = async (pg, n) => { await pg.fill('[data-scan-r-saisie]', n); await 
         await pg.evaluate(() => sessionStorage.setItem('banc_hors_ligne', '1'));
         await pg.goto(`http://localhost:${PORT}/?tab=menu`, { waitUntil: 'domcontentloaded' });
         dit(await pg.evaluate(() => navigator.onLine === false), 'E2 : la page est hors ligne');
+        await shot(pg, '0-hors-ligne-ouvert');
         await toucherEntree(pg, '[data-scc-menu]', 'E2');
         await attendreImage(pg); await montrerCode(pg);
         dit(await attendreResultat(pg, 20000), 'E2 : un résultat hors ligne');
