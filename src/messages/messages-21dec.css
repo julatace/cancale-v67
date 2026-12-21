@@ -1,0 +1,51 @@
+/* ── src/messages/messages-21dec.css — Messages refait (21 déc., lot messages-favoris-21dec) ─────────────────────────────────
+   Le segment « Conversations · Favoris » en tuiles + diode, et l'offre du fil comme Vinted. Jetons `--n-*` seulement. */
+
+/* Le segment : deux tuiles, la choisie enfoncée + diode de 6 px. Jamais une pilule. */
+.vms-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px 16px 12px; }
+.vms-tuile { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 12px;
+  background: var(--n-carte); border: 1px solid var(--n-bord); color: var(--n-encre-2); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: transform 90ms ease-out, background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
+.vms-tuile:active { transform: scale(.97); }
+.vms-tuile:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+.vms-diode { width: 6px; height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--n-encre-3); transition: background-color 160ms ease-out, box-shadow 160ms ease-out; }
+.vms-tuile.is-actif { background: var(--n-fond); color: var(--n-encre); font-weight: 600; border-color: var(--n-bord-choix, var(--n-bord));
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / .06); }
+.vms-tuile.is-actif .vms-diode { background: var(--n-accent); box-shadow: none; }
+.vms-n { font-size: 12px; font-weight: 600; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+@media (min-width: 1000px) { .vms-seg { max-width: 420px; padding-left: 0; } }
+
+/* L'offre dans le fil, comme Vinted : du côté de celui qui l'a faite. */
+.vmo { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; max-width: min(78%, 340px); animation: vmo-entre 220ms cubic-bezier(.23, 1, .32, 1) both; }
+.vmo-eux { align-self: flex-start; align-items: flex-start; margin-right: auto; }
+.vmo-moi { align-self: flex-end; align-items: flex-end; margin-left: auto; }
+.vmo-milieu { align-self: center; align-items: center; margin-inline: auto; }
+@keyframes vmo-entre { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+.vmo-carte { width: 100%; min-width: 220px; box-sizing: border-box; padding: 12px 14px; border-radius: 18px; background: var(--n-carte); border: 1px solid var(--n-bord); color: var(--n-encre); }
+.vmo-eux .vmo-carte { border-bottom-left-radius: 6px; }
+.vmo-moi .vmo-carte { border-bottom-right-radius: 6px; background: var(--n-carte-2); }
+.vmo-haut { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.vmo-qui { font-size: 12px; font-weight: 600; color: var(--n-encre-2); }
+.vmo-tag { flex: none; font-size: 12px; font-weight: 600; line-height: 1; padding: 5px 8px; border-radius: 8px; white-space: nowrap; }
+.vmo-ton-vert { background: var(--n-vert-fond); color: var(--n-vert); }
+.vmo-ton-teal { background: var(--n-teal-fond); color: var(--n-teal); }
+.vmo-ton-ambre { background: var(--n-ambre-fond); color: var(--n-ambre); }
+.vmo-ton-gris { background: var(--n-gris-fond); color: var(--n-gris); }
+.vmo-prix { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.vmo-prix b { font-size: 24px; font-weight: 700; letter-spacing: -.01em; line-height: 1.1; }
+.vmo-avant { font-size: 14px; color: var(--n-encre-2); }
+.vmo-ecart { font-size: 13px; font-weight: 600; color: var(--n-encre-2); }
+.vmo[data-vmo-etat="refusee"] .vmo-prix b, .vmo[data-vmo-etat="expiree"] .vmo-prix b, .vmo[data-vmo-etat="remplacee"] .vmo-prix b { color: var(--n-encre-2); }
+.vmo-gestes { margin-top: 10px; }
+.vmo-heure { font-size: 11px; color: var(--n-encre-2); padding: 0 6px; font-variant-numeric: tabular-nums; }
+
+/* La carte d'offre à trancher (src/agir/CarteOffre.jsx) prend la même forme : l'état « Proposée » à droite de qui l'a faite. */
+.vmo-actionnable .vrm-mp-offre-qui { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.vmo-actionnable .vrm-mp-offre-qui-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vmo-actionnable { border-radius: 18px; border-bottom-left-radius: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vmo { animation: vmo-fondu 160ms ease-out both; }
+  @keyframes vmo-fondu { from { opacity: 0; } }
+  .vms-tuile:active { transform: none; }
+}

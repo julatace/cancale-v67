@@ -123,6 +123,7 @@ import ecran_etat_comptes from './es/etatComptes.js';   // (5 déc., sante-compt
 import ecran_premiersPas from './es/premiersPas.js';   // (15 déc.) « Premiers pas » : le premier jour guidé
 import ecran_brancher from './es/brancher.js';   // (1er déc.) « Brancher VRM » : un parcours, un état   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './es/agir.js';
+import ecran_messages_favoris from './es/messagesFavoris.js';   // (21 déc.) Messages et favoris dans Messages
 import ecran_favoris_pilote from './es/favorisPilote.js';   // (5 déc., ext. 5.560) les favoris pilotés depuis VRM
 import ecran_contre_offre from './es/contreOffre.js';   // (30 nov., ext. 5.472) contre-offres par la page, trois sites
 import ecran_offres_partout from './es/offresPartout.js';   // (1er déc., ext. 5.474) « Faire une offre » à l’acheteur, contre-offre eBay gardée
@@ -2827,6 +2828,7 @@ export default {
   ...tout_supprimer,
   ...ecran_agir,
   ...ecran_favoris_pilote,
+  ...ecran_messages_favoris,
   ...ecran_messagesPro,
   ...ecran_apresFinale,
   ...ecran_styleClarte,

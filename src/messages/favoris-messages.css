@@ -1,0 +1,126 @@
+/* ── src/messages/favoris-messages.css — Les favoris dans Messages (21 déc., lot messages-favoris-21dec) ─────────────────────
+   Jetons `--n-*` seulement (src/natif/jetons.css). UN plein (encre) ; choix = tuile choisie + diode 6 px (jamais une pilule) ;
+   étiquettes pastel (vert fait · teal en route/programmé · ambre geste · gris) ; 44 px de cible ; mouvement « Emil » :
+   entrée ease-out 200 ms, liste décalée de 30 ms (12 premières), appui scale(.97), sorties plus courtes ; réduit ⇒ fondus. */
+.vmf { position: relative; padding: 0 16px 112px; font-variant-numeric: normal; }
+.vmf-comptes { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; scrollbar-width: none; }
+.vmf-comptes::-webkit-scrollbar { display: none; }
+.vmf-compte { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 12px;
+  background: var(--n-carte); border: 1px solid var(--n-bord); color: var(--n-encre-2); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
+  transition: transform 90ms ease-out, background-color 160ms ease-out, border-color 160ms ease-out; }
+.vmf-compte:active { transform: scale(.97); }
+.vmf-compte .vmf-diode { width: 6px; height: 6px; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 1px var(--n-encre-3); transition: background-color 160ms ease-out, box-shadow 160ms ease-out; }
+.vmf-compte.is-actif { color: var(--n-encre); border-color: var(--n-bord-choix); background: var(--n-fond); font-weight: 600; box-shadow: var(--n-ombre-xs, 0 1px 2px rgb(0 0 0 / .06)); }
+.vmf-compte.is-actif .vmf-diode { background: var(--n-accent); box-shadow: none; }
+.vmf-compte-nom { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.vmf-porte, .vmf-issue { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.35;
+  background: var(--n-gris-fond); color: var(--n-encre); }
+.vmf-issue { background: var(--n-teal-fond); }
+.vmf-programme { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 14px; border-radius: 16px; background: var(--n-teal-fond); border: 1px solid var(--n-teal-bord); color: var(--n-encre); }
+.vmf-programme-ic { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--n-fond); color: var(--n-teal); }
+.vmf-programme .vmf-texte b { font-size: 15px; font-weight: 600; }
+.vmf-programme-sous { display: block; font-size: 13px; color: var(--n-encre-2); margin-top: 2px; }
+
+.vmf-section-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 20px 4px 8px; }
+.vmf-h { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.15; color: var(--n-encre); display: inline-flex; align-items: baseline; gap: 8px; }
+.vmf-h-n { font-size: 13px; font-weight: 600; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+.vmf-tout { min-height: 44px; font-size: 14px; }
+.vmf-groupe { background: var(--n-carte); border: 1px solid var(--n-bord); border-radius: 16px; overflow: hidden; }
+.vmf-entree { animation: vmf-entre 200ms cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+@keyframes vmf-entre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.vmf-rangee { position: relative; display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 14px; color: var(--n-encre); }
+.vmf-groupe > * + * .vmf-rangee, .vmf-groupe > .vmf-rangee + .vmf-rangee { border-top: 1px solid var(--n-bord); }
+.vmf-groupe > .vmf-entree + .vmf-entree > .vmf-rangee { border-top: 1px solid var(--n-bord); }
+.vmf-cochable { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color 140ms ease-out; }
+.vmf-cochable:active { background: var(--n-appui, var(--n-carte-2)); }
+.vmf-cochable.is-coche { background: color-mix(in srgb, var(--n-accent) 6%, var(--n-carte)); }
+.vmf-case-in { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+/* La case : dessinée 22, la rangée entière se touche (≥ 68 px). */
+.vmf-case { flex: none; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; border: 1.5px solid var(--n-bord-case, var(--n-bord-controle));
+  color: transparent; background: var(--n-fond); transition: background-color 140ms ease-out, border-color 140ms ease-out, transform 90ms ease-out; }
+.vmf-cochable:active .vmf-case { transform: scale(.92); }
+.is-coche .vmf-case { background: var(--n-plein); border-color: var(--n-plein); color: var(--n-sur-plein, #fff); }
+.vmf-case-in:focus-visible + .vmf-case { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+.vmf-rangee .n-vignette { flex: none; border-radius: 10px; }
+.vmf-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.vmf-l1, .vmf-l2 { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.vmf-pseudo { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vmf-quand { flex: none; font-size: 12px; color: var(--n-encre-2); }
+.vmf-titre { font-size: 13px; color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.vmf-prix, .vmf-num { flex: none; font-size: 13px; color: var(--n-encre); font-variant-numeric: tabular-nums; }
+.vmf-num { color: var(--n-encre-2); }
+.vmf-tag { flex: none; font-size: 12px; font-weight: 600; line-height: 1; padding: 6px 8px; border-radius: 8px; white-space: nowrap; }
+.vmf-ton-vert { background: var(--n-vert-fond); color: var(--n-vert); }
+.vmf-ton-teal { background: var(--n-teal-fond); color: var(--n-teal); }
+.vmf-ton-ambre { background: var(--n-ambre-fond); color: var(--n-ambre); }
+.vmf-ton-gris { background: var(--n-gris-fond); color: var(--n-gris); }
+.vmf-vide, .vmf-note { margin: 0; padding: 16px; font-size: 14px; color: var(--n-encre-2); }
+.vmf-note { padding: 8px 4px 0; font-size: 13px; }
+.vmf-tout-voir { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; font-size: 14px; }
+
+.vmf-squelette .vmf-sq-v { flex: none; width: 48px; height: 48px; border-radius: 10px; background: var(--n-squelette, var(--n-carte-2)); }
+.vmf-sq-l { display: block; height: 12px; width: 60%; border-radius: 6px; background: var(--n-squelette, var(--n-carte-2)); }
+.vmf-sq-court { width: 38%; }
+
+/* Le compteur qui roule */
+.vmf-roule { position: relative; display: inline-grid; overflow: hidden; height: 1.15em; vertical-align: bottom; }
+.vmf-roule > span { grid-area: 1 / 1; }
+.vmf-roule-sort { animation: vmf-sort 380ms cubic-bezier(.23, 1, .32, 1) both; }
+.vmf-roule-entre { animation: vmf-arrive 460ms cubic-bezier(.23, 1, .32, 1) both; }
+@keyframes vmf-sort { to { transform: translateY(-110%); opacity: 0; } }
+@keyframes vmf-arrive { from { transform: translateY(110%); opacity: 0; } }
+
+/* La barre du bas, au pouce */
+.vmf-barre { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 8px; margin: 16px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--n-fond) 88%, transparent); -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px); border-top: 1px solid var(--n-bord); }
+.vmf-barre-sel { flex: 1; min-width: 0; font-size: 13px; color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vmf-barre .n-bouton, .vmf-barre button { min-height: 44px; }
+.vmf-barre .n-bouton:active:not([aria-disabled="true"]) { transform: scale(.97); }
+.vmf-envoyer { display: inline-flex; }
+.vmf-env-lab { display: inline-flex; align-items: center; gap: 6px; animation: vmf-lab 220ms cubic-bezier(.23, 1, .32, 1) both; }
+@keyframes vmf-lab { from { opacity: 0; filter: blur(3px); transform: translateY(4px); } }
+.vmf-roue { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: vmf-tourne 700ms linear infinite; }
+@keyframes vmf-tourne { to { transform: rotate(360deg); } }
+.vmf-coche path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: vmf-trace 420ms 80ms cubic-bezier(.34, 1.56, .64, 1) forwards; }
+@keyframes vmf-trace { to { stroke-dashoffset: 0; } }
+.vmf-envoyer.is-envoye .n-bouton { animation: vmf-pouls 520ms cubic-bezier(.23, 1, .32, 1); }
+@keyframes vmf-pouls { 40% { transform: scale(1.04); } }
+
+/* L'avion en papier : couche fixe, rien ne bouge dans la page. */
+.vmf-avion-couche { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2147483000; pointer-events: none; overflow: visible; }
+.vmf-avion-trainee { fill: none; stroke: var(--n-accent); stroke-width: 2; stroke-linecap: round; opacity: .45;
+  stroke-dasharray: 100; stroke-dashoffset: 100; animation: vmf-trainee-tire 1100ms 420ms cubic-bezier(.55, 0, 1, .45) forwards, vmf-trainee-efface 900ms 800ms cubic-bezier(.55, 0, 1, .45) forwards; }
+@keyframes vmf-trainee-tire { to { stroke-dashoffset: 0; } }
+@keyframes vmf-trainee-efface { to { opacity: 0; } }
+.vmf-avion { offset-rotate: auto; offset-distance: 0%; animation: vmf-vole 1100ms 420ms cubic-bezier(.55, 0, 1, .45) forwards; }
+.vmf-avion-pli { transform-box: fill-box; transform-origin: 50% 50%; animation: vmf-plie 420ms cubic-bezier(.23, 1, .32, 1) both, vmf-file 1100ms 420ms ease-in forwards; }
+.vmf-avion-aile { fill: var(--n-plein); }
+.vmf-avion-quille { fill: var(--n-encre-2); }
+@keyframes vmf-vole { to { offset-distance: 100%; } }
+@keyframes vmf-plie { 0% { transform: scale(.2, .5); opacity: 0; } 55% { transform: scale(1.5); opacity: 1; } 80% { transform: scale(1.4) translate(-6px, 3px) rotate(14deg); } 100% { transform: scale(1.4) translate(-6px, 3px) rotate(14deg); } }
+@keyframes vmf-file { from { transform: scale(1.4); opacity: 1; } 85% { opacity: 1; } to { transform: scale(.8); opacity: 0; } }
+
+/* La feuille « Programmer » */
+.vmf-prog { display: flex; flex-direction: column; gap: 10px; padding: 4px 16px 16px; }
+.vmf-prog-regle { margin: 0; font-size: 14px; line-height: 1.4; color: var(--n-encre-2); }
+.vmf-prog-label { font-size: 13px; font-weight: 600; color: var(--n-encre); margin-top: 6px; }
+.vmf-prog-zone { width: 100%; box-sizing: border-box; min-height: 104px; padding: 12px; border-radius: 12px; border: 1px solid var(--n-bord-controle); background: var(--n-fond);
+  color: var(--n-encre); font: inherit; font-size: 15px; line-height: 1.4; resize: vertical; }
+.vmf-prog-zone:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 1px; }
+.vmf-prog-qui { display: flex; flex-wrap: wrap; gap: 6px; }
+.vmf-prog-p { font-size: 12px; font-weight: 600; padding: 6px 8px; border-radius: 8px; background: var(--n-carte-2); color: var(--n-encre); }
+
+@media (min-width: 1000px) {
+  .vmf { padding-bottom: 24px; max-width: 760px; }
+  .vmf-barre { margin: 16px 0 0; border: 1px solid var(--n-bord); border-radius: 16px; bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vmf-entree, .vmf-roule-sort, .vmf-roule-entre, .vmf-env-lab, .vmf-envoyer.is-envoye .n-bouton { animation: vmf-fondu 160ms ease-out both !important; }
+  .vmf-roule-sort { display: none; }
+  .vmf-coche path { animation: none; stroke-dashoffset: 0; }
+  .vmf-avion-couche { display: none; }
+  .vmf-roue { animation-duration: 1400ms; }
+  @keyframes vmf-fondu { from { opacity: 0; } }
+}
