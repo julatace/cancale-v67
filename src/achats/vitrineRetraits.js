@@ -72,7 +72,19 @@ export function poserRangeesAchats(v) {
   try { if (v === 'liste') localStorage.setItem(CLE_RANGEES_ACHATS, 'liste'); else localStorage.removeItem(CLE_RANGEES_ACHATS); } catch (_) {}
   try { window.dispatchEvent(new Event('vrm:achats-rangees')); } catch (_) {}
 }
-export const vueAchatsVitrine = () => { if (!designV2Actif()) return false; convertirChoixOrdi(); try { return localStorage.getItem(cleVue()) !== 'tableau'; } catch (_) { return true; } };
+// ⚠️ (19 déc., refonte d'Achats — Julien, sur son iPhone : « trop brouillon… catastrophique ») AU TÉLÉPHONE, le choix « tableau »
+// gardé d'avant (rangée de sites, comptes, fraîcheur, recherche, « Choisir une action », Compte, Trier, Filtres, onglets soulignés :
+// sept bandes avant le premier achat) est remis UNE fois à la vitrine (une rangée de statuts, UN bouton « Filtres »). Une
+// préférence d'affichage, aucune donnée ; le tableau reste joignable s'il le choisit de nouveau (« Liste » du ⋯).
+const MARQUE_TEL_V3 = 'vrm_achats_vue_tel_v3';
+function convertirChoixTel() {
+  try {
+    if (!auTelephone() || localStorage.getItem(MARQUE_TEL_V3)) return;
+    localStorage.setItem(MARQUE_TEL_V3, '1');
+    if (localStorage.getItem(CLE_VUE_ACHATS_TEL) === 'tableau') localStorage.removeItem(CLE_VUE_ACHATS_TEL);
+  } catch (_) { /* rien */ }
+}
+export const vueAchatsVitrine = () => { if (!designV2Actif()) return false; convertirChoixOrdi(); convertirChoixTel(); try { return localStorage.getItem(cleVue()) !== 'tableau'; } catch (_) { return true; } };
 export function poserVueAchats(v) {
   try { if (v === 'tableau') localStorage.setItem(cleVue(), 'tableau'); else localStorage.removeItem(cleVue()); } catch (_) {}
   try { window.dispatchEvent(new Event('vrm:achats-vue')); } catch (_) {}

@@ -29,6 +29,7 @@
 import { transporteurDuColis, cleTransporteur, nomDuTransporteur, PAS_LU } from './transporteursVisuels.js';
 import { normaliserSuivi } from '../api/_lib/etat-colis-email.js';
 import { ordreRecent } from './ordreRecent.js';
+import { REGLE_NOMS_PDF } from '../api/_lib/transporteur-bordereau.js';
 
 export const INCONNU = PAS_LU;   // « Transporteur inconnu »
 
@@ -54,7 +55,10 @@ const ligneDepart = (departs, n) => {
 // ({ t, s }), pour une vente dont le bordereau n'est pas venu par e-mail (PDF capté par
 // l'extension, relu au cron) ; le bordereau e-mail porte le sien (`transporteurPdf`, `suiviPdf`).
 export function transporteurDeVente({ bord = null, pdf = null, departs = null, transp = null, suivisEmail = null } = {}) {
-  const tPdf = (bord && bord.transporteurPdf) || (pdf && pdf.t) || '';
+  // (19 déc., transporteur-juste) Une lecture de l'étiquette faite sous une règle des noms plus récente que celle de la
+  // réception (`g`, `pdfRegle`) l'emporte — y compris quand elle ne nomme personne (`t: ''` efface un ancien « gls » faux).
+  const pdfPlusRecent = !!(pdf && Number(pdf.g) >= REGLE_NOMS_PDF && !(bord && Number(bord.pdfRegle) >= REGLE_NOMS_PDF));
+  const tPdf = pdfPlusRecent ? String(pdf.t || '') : ((bord && bord.transporteurPdf) || (pdf && pdf.t) || '');
   const sPdf = (bord && bord.suiviPdf) || (pdf && pdf.s) || '';
   const n = normaliserSuivi((bord && bord.suivi) || sPdf);
   const d = ligneDepart(departs, n);

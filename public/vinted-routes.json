@@ -1,0 +1,148 @@
+{
+ "v": 1,
+ "version": 1,
+ "notions": {
+  "boite": {
+   "routes": [
+    {
+     "id": "inbox-v2",
+     "hote": "www",
+     "chemin": "/api/v2/inbox",
+     "page": "page",
+     "parPage": "per_page"
+    }
+   ],
+   "liste": [
+    "conversations"
+   ],
+   "requis": {
+    "id": [
+     "id",
+     "core_id_deprecated"
+    ]
+   },
+   "mots": [
+    "inbox",
+    "conversation",
+    "messag",
+    "thread"
+   ],
+   "interdits": [
+    "notification"
+   ]
+  },
+  "annonces": {
+   "routes": [
+    {
+     "id": "wardrobe-v2",
+     "hote": "www",
+     "chemin": "/api/v2/wardrobe/{uid}/items",
+     "page": "page",
+     "parPage": "per_page"
+    }
+   ],
+   "liste": [
+    "items"
+   ],
+   "requis": {
+    "id": [
+     "id",
+     "item_id",
+     "itemId"
+    ],
+    "title": [
+     "title",
+     "name"
+    ]
+   },
+   "champs": {
+    "price": [
+     "price",
+     "price_numeric",
+     "prix"
+    ]
+   },
+   "mots": [
+    "wardrobe",
+    "closet",
+    "listings",
+    "items"
+   ]
+  },
+  "profil": {
+   "routes": [
+    {
+     "id": "users-current-v2",
+     "hote": "www",
+     "chemin": "/api/v2/users/current"
+    }
+   ],
+   "liste": [
+    "user"
+   ],
+   "objet": true,
+   "requis": {
+    "id": [
+     "id",
+     "user_id"
+    ]
+   },
+   "mots": [
+    "current",
+    "me",
+    "users"
+   ]
+  },
+  "commandes": {
+   "routes": [
+    {
+     "id": "escrow-orders-v2",
+     "hote": "api",
+     "chemin": "/escrow-orders/api/v2/current-user/escrow-orders",
+     "page": "page",
+     "parPage": "per_page"
+    }
+   ],
+   "liste": [
+    "orders",
+    "escrow_orders",
+    "my_orders"
+   ],
+   "requis": {
+    "id": [
+     "transaction_id",
+     "transactionId",
+     "id"
+    ]
+   },
+   "mots": [
+    "orders",
+    "escrow-orders",
+    "my_orders"
+   ]
+  },
+  "favoris": {
+   "routes": [
+    {
+     "id": "notifications-v1",
+     "hote": "www",
+     "chemin": "/inbox-notifications/v1/notifications",
+     "page": "page",
+     "parPage": "per_page"
+    }
+   ],
+   "liste": [
+    "notifications"
+   ],
+   "requis": {
+    "id": [
+     "id"
+    ]
+   },
+   "mots": [
+    "notifications"
+   ]
+  }
+ },
+ "emise": "2026-12-19"
+}

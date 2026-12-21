@@ -230,4 +230,11 @@ export default {
   "ebe.pasrelie.echanges": "Offers and messages in one place",
   "ebe.pasrelie.chiffres": "Money received, fees deducted",
   "ebe.pasrelie.pourquoi": "You sign in on eBay's own site: VRM never sees your password. eBay provides the prepaid label, paid by the buyer. You can unlink your account at any time in Settings → Platforms → eBay accounts.",
+  "ebx.supprimee": "removed from eBay",
+  "ebx.enligne": "online",
+  "ebx.photos": {"one": "{n} photo", "other": "{n} photos"},
+  "ebx.aucunBrouillon": "No eBay drafts",
+  "ebx.pasLue": {"one": "{n} not read yet", "other": "{n} not read yet"},
+  "ebx.ouvrirVinted": "Open on Vinted",
+  "ebx.fraisPromo": "A fee charged by eBay ONLY if the item sells through the promotion: this percentage of the sale price, on top of the usual fees.",
 };

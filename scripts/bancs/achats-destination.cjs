@@ -88,7 +88,8 @@ const releveCase = (sel) => {
   const codes = ((f.innerText || '').replace(/(\d{3})\s(\d{3})/g, '$1$2').match(/\b\d{6}\b/g) || []);
   const rf = f.getBoundingClientRect(), rc = c.getBoundingClientRect();
   return { etat: c.getAttribute('data-arrive-a'), sorte: c.getAttribute('data-aa-sorte') || '', source: c.getAttribute('data-aa-source') || '', transporteur: c.getAttribute('data-aa-transporteur') || '',
-    geste: c.getAttribute('data-aa-geste') || '', nom: tx('[data-aa-nom]') || tx('.n-aa-nom'), adresse: tx('[data-aa-adresse]'), trTexte: tx('[data-aa-tr]'), boutons, vive, codes, debord: rc.right > rf.right + 1 || rc.left < rf.left - 1 };
+    geste: c.getAttribute('data-aa-geste') || '', nom: tx('[data-aa-nom]') || tx('.n-aa-nom'), adresse: tx('[data-aa-adresse]'), trTexte: tx('[data-aa-tr]'), boutons, vive, codes, debord: rc.right > rf.right + 1 || rc.left < rf.left - 1,
+    prixVide: (() => { const p = f.querySelector('[data-v4-case="prix"] .n-v4-case-v'); return !!p && p.textContent.trim() === '—'; })() };
 };
 
 async function monter(nav, W, th, b, mode) {
@@ -184,6 +185,8 @@ async function fermer(pg) {
       dit(petits.length === 0, `D7 chaque bouton de la case ≥ 44 px (${petits.length} trop petit)`, petits);
       dit(!tous.some((x) => x.vive), 'D7 aucun rouge, orange ni violet dans la case', tous.filter((x) => x.vive).map((x) => x.nom));
       dit(!tous.some((x) => x.debord), 'D8 la case tient dans sa fiche');
+      // (20 déc., revue logique n° 59) la fiche d'un achat ne dit jamais « Prix — » à côté de son prix d'achat.
+      if (mode === 'fiche') dit(!tous.some((x) => x.prixVide), 'D9 aucune case « Prix — » sur la fiche d’un achat', JSON.stringify(tous.map((x) => x.prixVide)));
       const itin = c('mr').boutons ? c('mr').boutons.find((x) => x.a === 'itineraire') : null;
       dit(!!itin && /^https:\/\/(www\.google\.com\/maps\/dir\/|maps\.apple\.com\/)/.test(itin.href), `D1 « Itinéraire » vers l'adresse du point (${itin && itin.href.slice(0, 50)})`, itin);
       const deb = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);

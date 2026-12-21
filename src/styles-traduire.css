@@ -17,3 +17,8 @@
 .vrm-note-avis { margin: 4px 0 0; font: 600 13px/1.35 var(--vrm-police, -apple-system, system-ui, sans-serif); color: var(--n-ambre, var(--n-ambre)); }
 .vrm-fil-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 16px 0; }
 .vrm-fil-note .vrm-note-avis { margin: 0; flex: 1 1 220px; }
+/* (19 déc., clic partout) « Translate » mesuré 62×40 dans la conversation : une règle de la couche vrm-v3 (boutons de la feuille)
+   rabattait la hauteur ; la cible du doigt reste 44 px (§7), dans la même couche et plus précise. */
+@layer vrm-v3 {
+  :root:root body .vrm-trad-btn { min-height: 44px !important; min-width: 44px !important; }
+}

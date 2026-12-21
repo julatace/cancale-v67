@@ -94,7 +94,7 @@ const srv = http.createServer((q, r) => {
 async function preparer(ctx, rows, ort, journal, opts = {}) {
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
-  pg.on('request', (q) => journal.push({ url: q.url(), m: q.method(), t: Date.now() }));
+  pg.on('request', (q) => { let corps = ''; try { corps = q.postData() || ''; } catch (_) {} journal.push({ url: q.url(), m: q.method(), t: Date.now(), corps }); });
   if (opts.session) {
     await pg.addInitScript((sess) => { try { localStorage.setItem('vrm_session', JSON.stringify(sess)); localStorage.setItem('vrm_local_owner', sess.user.id); } catch (_) {} }, SESSION);
     await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/\/user/.test(r.request().url()) ? SESSION.user : { access_token: JWT, refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
@@ -304,7 +304,11 @@ const mots = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
         const img = await pg.waitForSelector('[data-tuto-fond="image"]', { timeout: 6000 }).then(() => true).catch(() => false);
         dit(img && (await apercu()) === 'image', 'SON image importée devient le fond, aperçu compris', await apercu());
         // Rien n'est ÉCRIT nulle part et aucun hôte hors de VRM n'est contacté (les lectures de fond de l'app vers sa base restent permises).
-        const sortis = journal.slice(avantImport).filter((r) => r.m !== 'GET' || !/^https?:\/\/(localhost|127\.|[a-z0-9]+\.supabase\.co\/)/.test(r.url));
+        // (19 déc.) La veille eBay en direct (allumée par défaut le 18 déc.) interroge SA route `/api/ebay` à son heure : un appel de
+        // fond qui ne porte aucune image. Il est mis à part seulement s'il ne contient RIEN de l'image (ni `data:image`, ni base64, ni
+        // un corps de plus de 4 Ko) ; toute autre requête, et toute requête qui porterait l'image, reste rouge.
+        const fondEbay = (r) => r.m === 'POST' && /^https?:\/\/(localhost|127\.)[^/]*\/api\/ebay(\?|$)/.test(r.url) && !/data:image|base64|iVBORw0KGgo/i.test(r.corps || '') && String(r.corps || '').length < 4096;
+        const sortis = journal.slice(avantImport).filter((r) => (r.m !== 'GET' || !/^https?:\/\/(localhost|127\.|[a-z0-9]+\.supabase\.co\/)/.test(r.url)) && !fondEbay(r));
         dit(sortis.length === 0, 'l’image importée ne part NULLE PART pendant l’aperçu', sortis.map((r) => r.m + ' ' + r.url).slice(0, 3).join(' '));
         const ombre0 = await pg.locator('[data-tuto-ombre]').getAttribute('data-tuto-ombre');
         await pg.locator('[data-tuto-ombre]').click();

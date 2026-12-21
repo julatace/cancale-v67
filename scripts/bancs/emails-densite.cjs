@@ -240,7 +240,7 @@ const mesurerLecture = (pg) => pg.evaluate(() => {
         const fonctions = await pg.evaluate(() => ({
           recherche: !!document.querySelector('[data-boite-cherche-champ]'), tout: !!document.querySelector('[data-boite-rubrique-v2="tout"]'), atraiter: !!document.querySelector('[data-boite-rubrique-v2="atraiter"]'),
           codes: !!document.querySelector('[data-v2-mail-choix="codes"]'), nonlus: !!document.querySelector('[data-v2-mail-choix="nonlus"]'), offres: !!document.querySelector('[data-v2-mail-choix="offres"]'),
-          compte: !!document.querySelector('[data-boite-adresse], [data-v2-mail-compte-feuille] select'), relier: !!document.querySelector('[data-v2-mail-choix="relier"]'),
+          compte: !!document.querySelector('[data-boite-adresse], [data-v2-mail-compte-feuille] select'), relier: !!document.querySelector('[data-v2-mail-choix="relier"], [data-boite-relier]'),   // (19 déc., sans-doublons) à l'ordinateur, sur la rangée seulement
         }));
         dit(Object.values(fonctions).every(Boolean), `${nom} : aucune fonction perdue (recherche, segments, non lus, codes, offres, compte, relier)`, JSON.stringify(fonctions));
         await pg.keyboard.press('Escape');

@@ -4,6 +4,7 @@
 // chaque morceau publie ICI le nombre de SA liste (un nombre lu, jamais deviné ; `null` = pas su ⇒ aucune entrée), et le filtre
 // de l'onglet (src/filtrePlateforme.js `optionsPlateformes`) les lit. Mémoire de la page seulement : rien n'est écrit.
 import React from 'react';
+import { siteDansAchats } from './sitesAchats.js';   // (19 déc. soir) eBay n'entre pas dans Achats
 
 const parts = new Map();   // `${site}|${source}` → n (nombre fini ≥ 0)
 const abonnes = new Set();
@@ -26,13 +27,13 @@ export function publierAchatsSite(site, source, n, o = {}) {
 // { toutes, vinted?, leboncoin?, ebay?, vestiaire? } — la forme de `nombresPlateformes` ; un site sans publication n'a pas d'entrée.
 export function nombresAchats() {
   const out = { toutes: 0 };
-  for (const [k, n] of parts) { const s = k.split('|')[0]; out[s] = (out[s] || 0) + n; out.toutes += n; }
+  for (const [k, n] of parts) { const s = k.split('|')[0]; if (!siteDansAchats(s)) continue; out[s] = (out[s] || 0) + n; out.toutes += n; }
   return out;
 }
 // Les sites dont un morceau n'a pas pu lire, et qu'aucun autre morceau n'a comptés.
 export function pasLusAchats() {
   const n = nombresAchats();
-  return [...new Set([...pasLus].map((k) => k.split('|')[0]))].filter((s) => !Number.isFinite(n[s]));
+  return [...new Set([...pasLus].map((k) => k.split('|')[0]))].filter((s) => siteDansAchats(s) && !Number.isFinite(n[s]));
 }
 
 export function useNombresAchats() {

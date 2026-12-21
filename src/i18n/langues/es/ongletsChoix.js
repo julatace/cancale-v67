@@ -2,6 +2,7 @@
 export default {
   "onglets.plus": "Más",
   "onglets.plus.groupe": "Otras pantallas",
+  "onglets.sites.groupe": "Sitios",
   "onglets.modifier": "Editar",
   "onglets.modifier.titre": "Pestañas de la barra",
   "onglets.termine": "OK",

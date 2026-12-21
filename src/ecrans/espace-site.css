@@ -175,3 +175,14 @@
   :root:root body .vrm-esc-bande { gap: 8px !important; }
   :root:root body .vrm-esc-bande .vrm-esc-vg { width: 44px !important; height: 44px !important; border-radius: 11px !important; }
 }
+
+/* ── (19 déc., onglets-sites) L'ONGLET D'UN SITE REFAIT : les tuiles de Mes chiffres (src/natif/chiffres.css `.svd-case`), les comptes
+   en rangées, les gestes du site. Le héros dit aussi « N à confirmer » (une ligne grise sous « articles en ligne »). Aucun accent. */
+:root:root body .vrm-ids-a .vrm-ids-aconfirmer { margin-top: 2px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris-2) !important; font-variant-numeric: tabular-nums !important; }
+:root:root body [data-esc-v="3"] .vrm-esc-tuiles { margin: 0 !important; }
+:root:root body [data-esc-v="3"] .vrm-esc-tuile { min-height: 96px !important; }
+:root:root body [data-esc-v="3"] .vrm-esc-tuile:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+:root:root body [data-esc-v="3"] .vrm-esc-gestes { margin: 4px var(--n-marge, 16px) 16px !important; }
+@media (min-width: 700px) {
+  :root:root body [data-esc-v="3"] .vrm-esc-gestes { max-width: 960px !important; }
+}

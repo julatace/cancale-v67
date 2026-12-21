@@ -16,6 +16,7 @@ export default {
   "vv.col.paire": "Artikel",
   "vv.col.limite": "Frist",
   "vv.col.ou": "Wo im Lager",
+  "vv.col.ouCourt": "Lager",
   "vv.col.transport": "Versand",
   "vv.col.montant": "Betrag",
   "va.retour.accepte": "Rücksendung angenommen",
@@ -169,4 +170,9 @@ export default {
   "bc.imprime": "gedruckt",
   "bc.sans.attente": "Wartet",
   "bc.sans.ebay": "Bei eBay",
+  "vn.il.imprimer": "Drucken",
+  "vn.il.imprime": "Gedruckt",
+  "vn.il.aria": "Etikett für {titre} drucken",
+  "vn.il.ariaImprime": "Gedruckt — Etikett für {titre} erneut drucken",
+  "vn.il.col": "Etikett",
 };

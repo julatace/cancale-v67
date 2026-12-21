@@ -11,15 +11,15 @@
 //  d'import, pas d'export) : il marche dans les pages ET dans le serveur.
 // ════════════════════════════════════════════════════════════════════════
 (typeof window !== 'undefined' ? window : globalThis).VRM_EDITEUR = {
-  nom: null,            // raison sociale ou « Prénom Nom (entrepreneur individuel) »
-  forme: null,          // ex. « Entrepreneur individuel (micro-entreprise) », « SAS au capital de 1 000 € »
-  adresse: null,        // adresse du siège / domiciliation
-  siret: null,          // 14 chiffres
-  rcs: null,            // ex. « RCS Saint-Malo 123 456 789 » ou « non inscrit au RCS »
-  tva: null,            // n° de TVA intracommunautaire, ou « TVA non applicable, art. 293 B du CGI »
+  nom: 'David Fournier, nom commercial Shop Cancale',            // raison sociale ou « Prénom Nom (entrepreneur individuel) »
+  forme: 'Entrepreneur individuel (micro-entreprise)',          // ex. « Entrepreneur individuel (micro-entreprise) », « SAS au capital de 1 000 € »
+  adresse: '114 rue Marceau, 93100 Montreuil',        // adresse du siège / domiciliation
+  siret: '94135104100020',          // 14 chiffres
+  rcs: 'Immatriculé au Registre national des entreprises, SIREN 941 351 041',            // ex. « RCS Saint-Malo 123 456 789 » ou « non inscrit au RCS »
+  tva: 'TVA non applicable, art. 293 B du CGI',            // n° de TVA intracommunautaire, ou « TVA non applicable, art. 293 B du CGI »
   email: 'vrm.vinted35+contact@gmail.com',          // adresse de contact (aussi point de contact DSA et demandes RGPD)
   telephone: null,      // obligatoire pour une activité commerciale (LCEN art. 6-III)
-  directeur: null,      // directeur de la publication (souvent le représentant légal)
+  directeur: 'David Fournier',      // directeur de la publication (souvent le représentant légal)
   mediateur: null,      // médiateur de la consommation : nom + site web (art. L612-1 C. conso)
 };
 // Les libellés, et les champs sans lesquels le paiement reste FERMÉ (tous :

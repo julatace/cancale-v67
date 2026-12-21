@@ -28,6 +28,7 @@ import { useComptesBloques } from '../compteBloqueEtat.js';
 import { etatLienLu, propositionLu, relierDepuisListe, queSurCeSite, ouvrirLiaison, abonnerLiaison, demanderLiaison } from '../liaisonEtat.js';   // (20 nov.) relier depuis la liste
 import React from 'react';
 import { useEcranGardeMontre } from '../ecransGardes.jsx';
+import { etatsFiligrane, abonnerEtatsFiligrane, etatFiligraneArticle } from '../filigraneAttente.js';   // (20 déc.) la nouvelle annonce n'est jamais muette
 import { ouvrirLigne, cleLigne } from '../ficheLigne.js';   // (12 déc., onglets-justes) la fiche d'un article s'ouvre par SON identité
 import { lazySur } from '../chargementSur.js';
 import { tr } from '../i18n/index.js';
@@ -59,6 +60,7 @@ import { ventesEmailAnnonces } from '../ventesEmailAnnonces.js';   // (18 déc.)
 import { photoArticle } from '../photosArticles.js';
 import { groupesParCompte } from '../natif/ecrans/annoncesComptes.js';   // (22 nov.) le nombre de rangées d'un site (filtre Site)   // (22 nov.) la photo d'une vente Vinted (« Vendue »)
 import { CLE_VUES_LUES, noterVuesLues, vuesFavorisEnLigne, publierVuesFavoris, lectureUtile } from '../vuesFavoris.js';
+import { pubEnLigne, publierEnLigne } from '../annoncesEnLignePub.js';   // (19 déc., onglets-sites) « en ligne » par site, pour l'onglet d'un site
 import { valeurStockAffiche, publierStockValeur } from '../stockValeurAffiche.js';
 import { etatEnLigneLbc, vueDansLectureLbc } from '../enLigneLbc.js';
 import { annuaireLbc } from '../plateformes.js';
@@ -429,6 +431,10 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const [nuageIci, setNuageIci] = React.useState(() => nuageEstPret());
   const [numRegle, setNumRegle] = React.useState(() => numerotationReglee());
   const [borneN, setBorneN] = React.useState(0);   // 0 · 1 = la liste se montre (8 s) · 2 = plus rien n'attend (20 s)
+  // (20 déc., repub-reconnu-20dec — src/filigraneAttente.js) Ce que la numérotation TIENT (photos pas encore lues, ancienne encore en
+  // ligne) : dit sur la rangée, jamais une ligne vide ni cachée.
+  const [filigraneE, setFiligraneE] = React.useState(() => etatsFiligrane());
+  React.useEffect(() => abonnerEtatsFiligrane((E) => setFiligraneE(E)), []);
   React.useEffect(() => {
     const finN = nuageIci ? null : quandNuagePret(() => { setNuageIci(true); setTic((t) => t + 1); });
     const finR = numRegle ? () => {} : abonnerNumerotation((v) => { if (v) { setNumRegle(true); setTic((t) => t + 1); } });
@@ -446,9 +452,11 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const mod = construireArticles({ annonces: lu.annonces, fiches: load('vinted_annonce_numeros', {}) || {}, faits: load(CLE_ARTICLES, {}) || {},
       achatsParNum: load('vinted_buyprice_by_num', {}) || {}, slots: load('vrm_slots', {}) || {}, cle: cleNum, aVinted,
       meubleDe: (s) => { const m = (load('vrm_meubles', []) || []).find((x) => x && String(x.id) === String(s.m)); return m ? `${m.name || ''} · ${Number(s.i) + 1}` : ''; } });
-    return pasSu ? { ...mod, articles: mod.articles.map((a) => (!a.numero && (!pret || a.sites.includes('vinted')) ? { ...a, numPasSu: true } : a)) } : mod;
+    // (20 déc.) Une annonce que la numérotation tient (src/filigraneAttente.js) DIT pourquoi : jamais cachée par l'attente des 20 s.
+    const avecF = (a) => { const f = etatFiligraneArticle(a, filigraneE); return f ? { ...a, filigrane: f } : a; };
+    return { ...mod, articles: mod.articles.map((a0) => { const a = avecF(a0); return pasSu && !a.filigrane && !a.numero && (!pret || a.sites.includes('vinted')) ? { ...a, numPasSu: true } : a; }) };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lu, tic, nuageIci, numRegle, borneN]);
+  }, [lu, tic, nuageIci, numRegle, borneN, filigraneE]);
   // (28 nov., lot sneakers-cote) Les articles construits ici (tous sites, N° par identité) servent la feuille « Sneakers » (en masse, valeur).
   React.useEffect(() => { if (modele && Array.isArray(modele.articles)) poserArticlesSneakers(modele.articles); }, [modele]);
   const sites = React.useMemo(() => (modele ? [...new Set(modele.articles.flatMap((a) => a.sites))] : []), [modele]);
@@ -531,6 +539,14 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const nSeg = (c) => (c && Number.isFinite(c[filtre.etat]) ? c[filtre.etat] : null);
   // (17 déc.) La ligne « un article sur deux sites » se décide sur les nombres SANS marque/taille/couleur : elle ne bouge pas avec eux.
   const comptesBruts = React.useMemo(() => (modele && nombreChoixF(facettes) ? compterArticles(modele.articles, opts) : comptesTous), [modele, comptesTous, sigF]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // ⚠️ (19 déc., onglets-sites — « je ne vois que 2 annonces en ligne ») CET écran est le propriétaire (§5) du nombre « en ligne » de
+  // chaque site : il PUBLIE le nombre de son segment « En ligne » (sans filtre de marque, de site ni de compte) et les articles « à
+  // confirmer », pour l'onglet d'un site (src/ecrans/EspaceSite.jsx), qui ne recompte plus rien (src/annoncesEnLignePub.js). Un site
+  // pas lu (`lu.manque`) n'est pas publié ; une lecture ratée ne publie rien.
+  React.useEffect(() => {
+    if (!modele || !comptesBruts || !lectureUtile(lu) || !AUTH.user?.id) return;
+    publierEnLigne(pubEnLigne({ compte: comptesBruts, articles: modele.articles, manque: Array.isArray(lu.manque) ? lu.manque : [], owner: AUTH.user.id }));
+  }, [modele, comptesBruts, lu]);
   const plusieursFixe = (() => { if (!comptesBruts) return null; const t = nSeg(comptesBruts.tous); const ss = optionsSitesA.filter((o) => !o.pasLu); const somme = ss.reduce((n, o) => n + (nSeg(comptesBruts[o.cle]) || 0), 0); return Number.isFinite(t) ? ss.length > 1 && somme > t : null; })();
   // À l'ordinateur, le tableau montre TOUS les statuts : chaque site dit son nombre de RANGÉES (une par article et par compte,
   // `groupesParCompte`, Ancienneté appliquée — la règle du 22 nov.) ; au téléphone, le nombre du segment montré.

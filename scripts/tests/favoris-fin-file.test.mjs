@@ -26,6 +26,7 @@ d=lancerFile(null,{owner:'p',targets:cibles(3),message:'B',intervalleMinutes:1,m
  const r2=reserverFile(d,{owner:'p',maintenant:t0+200000,jeton:'00000000-0000-4000-8000-000000000005',suivi:'s'});d=r2.data;d.enCours.autorise=true;r=terminerFile(d,{owner:'p',jeton:'00000000-0000-4000-8000-000000000005',resultat:'refuse',raison:'vinted_robot',maintenant:t0+201000});}
 ok(r.valeur.fin&&r.valeur.fin.interrompue&&r.valeur.fin.incertains===1&&r.valeur.fin.total===3,'file interrompue (vérification de Vinted) : bilan dit « à vérifier »');
 const tx=texteFinFavoris(r.valeur.fin);
-ok(/interrompue/.test(tx.title)&&/0 message envoyé sur 3/.test(tx.body)&&/1 à vérifier/.test(tx.body),'texte : '+tx.title+' — '+tx.body);
+ok(/interrompue/.test(tx.title)&&/0 message envoyé aux favoris, 1 non envoyé/.test(tx.body)&&/1 à vérifier/.test(tx.body),'texte : '+tx.title+' — '+tx.body);
+// (19 déc.) la forme voulue par Julien : « 23 messages envoyés aux favoris, 2 non envoyés » (le total = envoyés + non envoyés + à vérifier + interrompus).
 ok(PUSH_DEFAUT.favoris===true,'catégorie « favoris » activée par défaut');
 console.log(n+' contrôles de la fin de file réussis');

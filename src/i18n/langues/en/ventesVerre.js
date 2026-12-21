@@ -16,6 +16,7 @@ export default {
   "vv.col.paire": "Item",
   "vv.col.limite": "Deadline",
   "vv.col.ou": "Where in stock",
+  "vv.col.ouCourt": "Stock",
   "vv.col.transport": "Shipping",
   "vv.col.montant": "Amount",
   "va.retour.accepte": "Return accepted",
@@ -169,4 +170,9 @@ export default {
   "bc.imprime": "printed",
   "bc.sans.attente": "Waiting",
   "bc.sans.ebay": "On eBay",
+  "vn.il.imprimer": "Print",
+  "vn.il.imprime": "Printed",
+  "vn.il.aria": "Print the label for {titre}",
+  "vn.il.ariaImprime": "Printed — print the label for {titre} again",
+  "vn.il.col": "Label",
 };
