@@ -68,6 +68,7 @@ const LOT = ['nouveau-vendeur', 'navigation-tache', 'ventes-e2', 'colis-retirer-
   'stats-achats',   // (13 déc.) Statistiques d'achats : dépensé, par marque/site/compte, « au moins » si prix manquants, annulés et autre devise écartés
   'barre-onglets',   // (17 nov.) les cinq styles de la barre d'onglets : onglet allumé, cibles, coupes, place gardée, contraste, réglage   // (17 nov.) nouveau design : chargement immobile (CLS ≤ 0,02) et l'AIR (marges, rangées, sections)
   'vendeur-neuf',   // (17 déc.) un compte NEUF, sans aucun compte relié : aucune consigne d'administrateur, chaque écran dit quoi faire, « Relier un compte » le même partout (390 et 1512, le design de l'app)
+  'codes-hors-ligne',   // (21 déc.) codes de retrait gardés : panne courte ET longue, réseau coupé, démarrage à froid hors ligne ; liste du hors-ligne sous la borne ; aucune requête vers l'extérieur
   'chiffres-une-source'];   // (13 déc., chiffres incohérents n° 15–22) un nom = un montant, une tuile ouvre l'écran de son chiffre, Stock = aExpedier, aucun nombre redit
 const noms = process.argv.slice(2).length ? process.argv.slice(2) : LOT;
 const BASE = Number(process.env.BANCS_PORT_BASE) || 10000;
@@ -80,6 +81,7 @@ const SEULS = String(process.env.BANCS_SEULS || '').split(/[\s,]+/).filter(Boole
 // la part 2/3 était annulée avant). Ne servent qu'à l'ORDRE de départ (les plus longs
 // d'abord) ; un banc absent compte pour 120 s. Aucune ne borne ni ne juge un banc.
 const DUREES_CI = {
+  'codes-hors-ligne': 600,   // (21 déc.) deux largeurs, le service worker range tout avant la coupure (jusqu'à 120 s chacune)
   'pannes-balayage': 1000,   // (12 déc.) 16 passages de ~60 s, coupé en 4 morceaux (MODES)
   'traduction-rendue': 450,   // (17 déc.) une langue par morceau (LANGUES), ~70 écrans à 390 px
   'budget-vitesse': 1200, 'accessibilite': 1158, 'charge-navigateur': 500, 'ventes-e2': 1710, 'navigation-tache': 754, 'argent-mois': 577,
