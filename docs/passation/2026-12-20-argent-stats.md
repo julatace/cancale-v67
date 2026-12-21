@@ -81,6 +81,8 @@ Choix (rubriques Aperçu · Pilotage · …, pas, mesure, côté) :
    - La barre d'Argent fait 44 px au doigt (36 peints) ; elle passe au-dessus de la pilule de la section 5 grâce à des sélecteurs à 9 `:root` (onglets-v3 V5/V7).
    - `stats-comme-journee` : A, R, C sont retirés avec la page de questions ; R0 les remplace (390 s'ouvre sur Ventes | Achats).
 
+7. **Argent · Mois au téléphone** (« 1 623,00 € déborde de la rangée Vendu ») : sous 744 px, une rangée de chiffres grandit au lieu de rogner : le libellé passe à la ligne, le montant reste entier (espaces insécables), ses précisions passent sous lui. L'en-tête du graphique (« 4 186,00 € 63 ventes +33 % vs nov. ») ne s'abrège plus : le nombre et l'écart passent à la ligne (`v4-argent.css`, fin). Banc S14 à 390, 375 et 360 : chaque rangée et chaque ligne de montant reste entière, sans « … » ni débord.
+
 ## Laissé tel quel (PR suivante)
 
 - Le mur de cartes d'avant sous l'Aperçu, à replier en un groupe fermé « Plus » ; « Quel compte vend le mieux » y est retiré.
