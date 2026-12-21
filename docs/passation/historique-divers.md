@@ -4231,3 +4231,4 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, train 7, taille < 60 Ko)
 - **21 déc. · Codes de retrait hors ligne « dans tous les cas »** : dès la panne courte (avant : rien 1 h), à froid ; liste hors ligne 805 → 777, sous la borne 800 gardée ; banc `codes-hors-ligne` en CI · geste : aucun.
 - **21 déc. · Republier sur Leboncoin : SES photos retouchées dans VRM (ext. 5.743 `repubretoucheslbc`)** : plan rangé, relu AVANT la suppression, liste différente ⇒ rien supprimé · `2026-12-21-repub-lbc-photos.md`
+- **21 déc. · Trains 5 et 6 (ext. 5.733.0 puis 5.742.0)** : 21 lots (#2331 à #2365), une version par train, 5.725 à 5.741 jamais servies ; lignes de chaque lot : `historique-divers.md` (« train 5 », « train 6 ») · `2026-12-20-suite-trains.md` · geste : installer la 5.743.0.
