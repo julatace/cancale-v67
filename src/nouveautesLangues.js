@@ -48,6 +48,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['E-mail ordinate da ciò che VRM capisce', 'Ogni e-mail porta alla sua vendita, acquisto o pacco.'],
     de: ['E-Mails nach dem, was VRM versteht', 'Jede E-Mail führt zu Verkauf, Kauf oder Paket.'],
   },
+  'a-envoyer-pas-su': {
+    en: ['To send: never 0 without reading', 'An unread account: “at least”, named.'],
+    es: ['Por enviar: nunca 0 sin leer', 'Una cuenta sin leer: «al menos», nombrada.'],
+    it: ['Da spedire: mai 0 senza lettura', 'Un account non letto: «almeno», nominato.'],
+    de: ['Zu versenden: nie 0 ohne Lesen', 'Ein ungelesenes Konto: „mindestens“, benannt.'],
+  },
   'equipe-bientot': {
     en: ['Team mode: coming soon', 'Inviting a helper comes later.'],
     es: ['Modo equipo: pronto', 'Invitar a un ayudante llegará más tarde.'],

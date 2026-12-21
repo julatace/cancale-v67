@@ -55,6 +55,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'relier-cote-a-cote', date: '2026-12-20', titre: 'Relier : les deux côte à côte', phrase: 'La proposition dit pourquoi ; un toucher relie.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-glisser-ouvrir]' },
   // (20 déc., emails-utiles) Julien : « ça fait brouillon, autant aller regarder sa boîte mail ». « Tout » rangé par ce que VRM a compris, chaque ligne vers ce qu'elle concerne.
   { id: 'emails-ranges-par-nature', date: '2026-12-20', titre: 'E-mails rangés par ce que VRM comprend', phrase: 'Chaque e-mail mène à sa vente, son achat, son colis.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-mail-famille]' },
+  // (21 déc., aposter-pas-su) La base refusait les ventes : « 0 à envoyer » s'affichait. Rien lu ⇒ « — » ; un compte pas lu ⇒ « au moins ».
+  { id: 'a-envoyer-pas-su', date: '2026-12-21', titre: 'À envoyer : jamais 0 sans lecture', phrase: 'Un compte pas lu : « au moins », nommé.', tab: 'espace_vinted', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (20 déc., equipe-bientot) Julien : « mets-le arrive bientôt, on le fera plus tard ». Le mode équipe est mis de côté.
   { id: 'equipe-bientot', date: '2026-12-20', titre: 'Mode équipe : bientôt', phrase: 'Inviter un aide arrive plus tard.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., groupe-unique) Julien : « créer un groupe dans Carte alors qu'on a un onglet Groupe exprès ». Créer et gérer : l'onglet Groupes seul.

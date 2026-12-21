@@ -16,6 +16,7 @@
 //  total partiel présenté complet).
 // ════════════════════════════════════════════════════════════════════════════
 import { publicationColisFraiche } from './design/carteChiffres.js';
+import { aposterPartiel } from './colisCouverture.js';
 
 export function aExpedierPourCarte(pub, maintenant = Date.now()) {
   if (!pub || typeof pub !== 'object') return { n: null, auMoins: false, at: null };
@@ -23,6 +24,7 @@ export function aExpedierPourCarte(pub, maintenant = Date.now()) {
   if (!Number.isFinite(at) || at <= 0 || !Number.isFinite(Number(pub.total)) || !publicationColisFraiche(pub, maintenant)) {
     return { n: null, auMoins: false, at: Number.isFinite(at) && at > 0 ? at : null };
   }
-  const auMoins = pub.ebay === null || pub.leboncoin === null || pub.vestiaire === null;
+  // (21 déc., aposter-pas-su) + un compte Vinted dont les ventes n'ont pas été lues (`vintedManque`).
+  const auMoins = aposterPartiel(pub, 'toutes');
   return { n: Math.max(0, Math.round(Number(pub.total))), auMoins, at };
 }

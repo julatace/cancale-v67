@@ -82,14 +82,14 @@ function CaseRubrique({ cle, icone, nombre, info, action, onClick, cache = false
   const lu = c.etat === 'ajour' ? c0.texte + ' ' + unite + ', ' + tr('esc.ajour') : c.etat === 'ailleurs' ? c0.texte + ' ' + unite : c.etat === 'lu' ? c.texte + ' ' + unite : c.etat === 'passu' ? tr('esc.passu') : c.etat === 'lecture' ? tr('esc.lecture') : '';
   // (20 déc., revue : « — » sur chaque case avec la même phrase pesait) « — » dit sa raison UNE fois, sous la grille (`esc.passuUne`,
   // avec « Pourquoi ? ») ; seule la case que toucher RELIT (Ventes, Achats) garde « Touche pour relire » : c'est un geste.
-  const ligne = info ? tr(info.cle, { n: info.n }) : c.etat === 'passu' && RELIRE_EN_OUVRANT.has(cle) ? tr('esc.i.relire') : '';
+  const ligne = info ? tr(info.cle, { n: info.n, ...(info.vars || {}) }) : c.etat === 'passu' && RELIRE_EN_OUVRANT.has(cle) ? tr('esc.i.relire') : '';
   const ph = Array.isArray(photos) ? photos.slice(0, PHOTOS_CASE_MAX) : photos;
   const bande = c.etat === 'ailleurs';
   const pile = !bande && Array.isArray(ph) && ph.length > 0;
   const dit = Array.isArray(ph) && ph.length ? tr(cle === 'achats' ? (Number.isFinite(c0.n) && c0.n > 0 ? 'esc.a.relais' : 'esc.a.achats') : 'esc.a.annonces', { n: ph.length }) : '';
   return (
     <button type="button" className={'vrm-esc-case' + (pile ? ' vrm-esc-case-pile' : '')} onClick={onClick} aria-label={libelle + (lu ? ', ' + lu : '') + (ligne ? ', ' + ligne : '') + (dit ? ', ' + dit : '')}
-      data-espace-site-rubrique={cle} data-esc-etat={c0.etat} data-esc-vue={c.etat !== c0.etat ? c.etat : undefined} data-esc-n={Number.isFinite(c.n) ? String(c.n) : ''} data-esc-source={source || undefined} data-esc-action={action ? '' : undefined}
+      data-espace-site-rubrique={cle} data-esc-etat={c0.etat} data-esc-vue={c.etat !== c0.etat ? c.etat : undefined} data-esc-n={Number.isFinite(c.n) ? String(c.n) : ''} data-esc-source={source || undefined} data-esc-action={action ? '' : undefined} data-esc-au-moins={info && info.auMoins ? '1' : undefined}
       data-esc-photos={Array.isArray(ph) ? String(ph.length) : ph === null ? 'passu' : photos === undefined && bande ? 'lecture' : undefined}>
       <span className="vrm-esc-ic" aria-hidden="true"><IconeV3 nom={icone} taille={20}/></span>
       {pile ? <span className="vrm-esc-pile" aria-hidden="true" data-esc-pile={String(ph.length)}>{ph.map((u, i) => <Vignette key={u + i} src={u}/>)}</span> : null}
@@ -197,7 +197,7 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
   const pubs = usePublications();
   const l = RUBRIQUES_SITE[site] || [];
   const n = nombresEspace(site, { ...pubs, ...(vivants || {}) });
-  const infos = infosEspace(site, vivants || {});
+  const infos = infosEspace(site, { ...(vivants || {}), aposter: pubs.aposter });
   const action = caseAction(l.map(([cle]) => cle), n);
   // (18 déc., « ça n'a pas d'identité ») LE BLOC D'IDENTITÉ du site (src/ecrans/IdentiteSite.jsx), sous le titre : il reprend la
   // phrase du compte (Vinted) ; en A le grand chiffre « en ligne » (la case Annonces ne le redit pas) ; en C les photos des
