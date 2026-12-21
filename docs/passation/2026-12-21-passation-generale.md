@@ -114,3 +114,28 @@ La session du 20–21 déc. pilotait une vingtaine d'agents locaux. **Ils meuren
 - Démarrage sans réseau : la coque reste sur le chargement.
 
 **Questions à Julien toujours ouvertes** : voir §5 (e-mail « livré dans le Point Relais », colis Vinted Go du 18 déc., texte complet des messages Kops).
+## 8. Intendant des fusions — état au 21 déc. (soir)
+
+Un seul intendant. Méthode : des **trains** (une PR, une version d'extension, la plus haute ; les versions jamais servies n'ont pas
+besoin d'exister), vraies fusions dans l'ordre, build + gardes `--verifie` + zips + audits ciblés en local, UNE exécution de CI par train.
+Détail et pièges : `docs/passation/2026-12-20-suite-trains.md`.
+
+- **Train 7 — PR #2378** (`claude/train7-21dec`, **ext. 5.743.0**) : contient les trains 4 à 6 (#2313, #2367, #2368) + #2369 (accès
+  serveur, 063 corrigée, PAS appliquée) + abonnement-propre + #2371 (Kops en entier) + #2375 (Republier Leboncoin, SES photos) +
+  #2333 suite + #2370 ; main amené (#2340, #2347). Les rouges de CI du train 6 et du 1er passage du train 7 corrigés à leur cause
+  (liste : suite-trains.md). **Reste rouge** : bancs d'Achats (retrait-contenu-code, statut-colis, navigation-tache K,
+  ligne-transport T2, onglets-v3 V7, puces-egales P0, contraste « Tous ») — verts sur main, cassés par un lot des trains 5–7 ;
+  confiés à l'agent Kops sur `claude/train7-fix-retraits-21dec` (base `claude/train7-suite-21dec`), à fusionner dans le train 7.
+- **Train app — PR #2383** (`claude/train-app3-21dec`, sans extension) : remplace #2366 et #2376. Règle : le premier VERT sur ses
+  jobs bloquants fusionne ; l'autre reçoit UN vrai `git merge origin/main`, puis fusionne une fois vert.
+- **Train 8 (à bâtir sur le train 7 fusionné)** : `claude/email-colis-livre-21dec` (ee9e88cce2, « Ton colis a été livré » n'est
+  plus une preuve d'arrivée), #2381 `claude/kops-retours-21dec` (81766cdef0 : version à monter, capacité `kopsretours` →
+  `tiersRecevoirDetails`, zips), `claude/kops-retours-design-21dec` (29f7be8706), `claude/apercu-tout-flou-21dec` (aperçu sans
+  aucune donnée, quand l'agent le donnera), le commit Q4 du banc achats-kops-point (`claude/kops-tout-21dec`, après 7045d0e519).
+- **Prochain train app** : #2384 Arrivées (contient #2342 : « Nouveau » jusqu'à la rangée vue, animations Kops) — validé sur le fond ;
+  **vérifier d'abord les captures à 390 px**. Pas dans #2383 ni #2378.
+- **Après la fusion du train 7** : `curl https://vrm.center/api/sante`, `https://vrm.center/extension-version.json` = 5.743.0 ;
+  zips de origin/main (`public/VRM-extension.zip` UN dossier, `VRM-extension-webstore.zip` fichiers à la racine,
+  `VRM-Orion-dossier.zip`) copiés dans le scratchpad `livraison/5.743.0/` et donnés à Julien avec ce qu'apporte 5.724 → 5.743.
+- Instable vu une fois : `audit-moteur-offres-gardes` (1 rouge local, vert à 3 relances).
+- Disque du conteneur à 96–97 % : un build à la fois, jamais en même temps que des bancs (build tué = dist vide = faux rouges).
