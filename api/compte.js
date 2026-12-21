@@ -154,6 +154,7 @@ import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePar
 // (19 déc., offres 20/25) Solo = UNE plateforme (`META_PLATEFORME`), Pro = toutes ; le compte de plus n'existe plus.
 import { planDeLAbonnement, prochainChangement, PLAN_PRO, PLAN_SOLO, PLAN_EXTENSION, PLAN_GRATUIT, CLE_PRIX_SOLO, CLE_PRIX_PRO, CLE_PRIX_SOLO_ANNUEL, CLE_PRIX_PRO_ANNUEL, CLE_PRIX_EXTENSION, CLE_PRIX_EXTENSION_ANNUEL, MOIS_PAYES_ANNUEL, NOMS_PLATEFORMES_SOLO, META_PLATEFORME, plateformeValide, PRIX_SOLO_CENTIMES, PRIX_PRO_CENTIMES, PRIX_EXTENSION_CENTIMES, PLATEFORMES_EXTENSION, droitsDuPlan } from './_lib/plan-regle.js';
 // (20 déc., offres 10/15/20) Le plan effectif, les quotas du Gratuit, l'essai sans carte, l'offre de lancement : api/_lib/offres-serveur.js.
+import { routeLignesGeste } from './_lib/lignes-geste.js';   // (21 déc.) Gratuit et Extension : les lignes d'un geste, par le serveur
 import { planServeur, routePermis, routeEssaiSansCarte, quotasDe, remiseLancement, placesLancement, couponBienvenue, PLACES_LANCEMENT, REMISE_LANCEMENT_POURCENT } from './_lib/offres-serveur.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { lienAppelPour } from './_lib/appel-bienvenue.js';   // (14 nov., idée 147) le lien de l'appel de bienvenue, aux comptes Pro
@@ -2660,6 +2661,7 @@ export default async function handler(req, res) {
   if (mode === 'compte-vendeur') return m === 'POST' ? compteVendeur(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
   // (20 déc., offres 10/15/20) La porte des gestes (quotas du Gratuit, plateformes de l'offre) et l'essai sans carte.
   if (mode === 'permis') return m === 'POST' ? routePermis(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe }) : repondre(res, 405, { erreur: 'POST seulement' });
+  if (mode === 'lignes-geste') return m === 'POST' ? routeLignesGeste(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire }) }) : repondre(res, 405, { erreur: 'POST seulement' });   // (21 déc.) les lignes de travail d'un geste, Gratuit et Extension
   if (mode === 'essai-sans-carte') return m === 'POST' ? routeEssaiSansCarte(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, ligneDe, lireVintedIds, essaiDejaUtilise, enregistrerEssai }) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'changer-plan') return m === 'POST' ? changerPlan(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'parrainage') return (m === 'GET' || m === 'POST') ? parrainage(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });

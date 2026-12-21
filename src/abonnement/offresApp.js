@@ -7,9 +7,8 @@
 // Le SERVEUR décide (api/compte.js `mode=abonnement` : `plan`, `droits`, `quotas`, `finAncien`) et refuse chaque
 // geste payant (`mode=permis`, audit-offres-serveur) ; ici, seulement l'AFFICHAGE de sa réponse :
 //   · `apercuDeLEcran(x, tab)` : l'écran est-il en aperçu (extrait net, reste flouté, aucun geste) ?
-//       - abonnement fini / jamais pris quand il est obligatoire (`lectureSeule`, la règle du 8 nov.) — sauf
-//         Aujourd'hui pour le Gratuit (`ECRAN_GRATUIT`) ;
-//       - offre Extension : tout écran qui n'est pas un écran de pilotage ;
+//       - abonnement fini / jamais pris quand il est obligatoire (`lectureSeule`, la règle du 8 nov.), le Gratuit et
+//         l'offre Extension (21 déc. : VRM en aperçu, Aujourd'hui compris) — sauf les écrans sans donnée ;
 //     jamais Paramètres (où l'on change d'offre), jamais pour le propriétaire de l'installation.
 //   · `netParDate(fin)` : pour un ANCIEN abonné, une ligne datée d'avant la fin de sa période payée reste nette
 //     (sa date : `data-vrm-ts` posé par la liste ; pas de date ⇒ floutée, « pas su » n'est pas « avant ») ;
@@ -19,23 +18,23 @@
 import { apresCoupure, QUOTAS_GRATUIT, ACTIONS_QUOTA } from '../../api/_lib/plan-regle.js';
 import { etatAbonnement } from './etatAbonnement.js';
 
-// Les écrans qui pilotent les gestes de l'extension (Extension 10 €) : l'atelier Republier (Annonces), les favoris
-// et les messages, les automatismes, l'extension et ses connexions, ses comptes ; plus ce qui n'est pas une donnée
-// payante (menu, premiers pas, parrainage, communauté, Paramètres).
-export const ECRANS_PILOTAGE = Object.freeze(['annonces', 'vinted_annonces', 'messages', 'automatisations', 'extension', 'adistance',
-  'vintedaccounts', 'connexions', 'settings', 'menu', 'premierspas', 'parrainage', 'communaute']);
-
-// L'écran que le Gratuit voit en entier.
-export const ECRAN_GRATUIT = 'journee';
+// (21 déc., Julien : « tu peux aller sur VRM, mais en gros, tout sera flouté » ; « même 10 euros, il n'y a pas les
+// ventes, il n'y a pas les achats ») Le Gratuit ET l'offre Extension : l'extension (sous leurs quotas), VRM en aperçu
+// flouté, Aujourd'hui compris. Restent nets les seuls écrans SANS donnée : Paramètres (où l'on change d'offre), le menu,
+// les premiers pas, le parrainage, l'extension et ses connexions, le pilotage à distance.
+export const ECRANS_SANS_DONNEES = Object.freeze(['settings', 'menu', 'premierspas', 'parrainage', 'extension', 'connexions', 'adistance']);
+// Les offres qui n'ont pas VRM (l'extension seule) : la même règle d'écran.
+export const PLANS_APERCU = Object.freeze(['gratuit', 'extension']);
 
 export function apercuDeLEcran(x, tab) {
   if (tab === 'settings') return { actif: false, raison: null };
   const e = etatAbonnement(x === null ? undefined : x);
   if (e.etat === 'proprietaire') return { actif: false, raison: null };
-  // Le Gratuit (un ancien abonné y revient) garde Aujourd'hui en entier : « un aperçu de VRM » (Julien, 20 déc.).
-  if (e.lectureSeule && x && x.plan === 'gratuit' && tab === ECRAN_GRATUIT) return { actif: false, raison: null };
-  if (e.lectureSeule) return { actif: true, raison: x && x.finAncien ? 'ancien' : 'fin' };
-  if (x && typeof x === 'object' && x.plan === 'extension' && !ECRANS_PILOTAGE.includes(String(tab || ''))) return { actif: true, raison: 'extension' };
+  const plan = x && typeof x === 'object' ? x.plan : null;
+  if (PLANS_APERCU.includes(plan) && ECRANS_SANS_DONNEES.includes(String(tab || ''))) return { actif: false, raison: null };
+  // L'offre Extension (abonnement vivant) : sa carte à elle, jamais « ton abonnement a pris fin ».
+  if (plan === 'extension') return { actif: true, raison: 'extension' };
+  if (e.lectureSeule || plan === 'gratuit') return { actif: true, raison: x && x.finAncien ? 'ancien' : 'fin' };
   return { actif: false, raison: null };
 }
 

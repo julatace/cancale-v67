@@ -2025,6 +2025,29 @@ function noterLignesEcrites(owner, emp) {
   _ecritsEmpFil = run.then(() => {}, () => {});
   return run;
 }
+// 21 déc. (Gratuit et Extension 10 € : l'extension seule, VRM en aperçu) : la base n'écrit rien au nom de ces comptes.
+//    Les lignes de TRAVAIL d'un geste (le coffre d'une republication, ce que relit la file des favoris, la présence)
+//    passent par le serveur, qui décide seul lesquelles il range (`api/_lib/lignes-geste.js`, `FAMILLES_GESTE`) ; cette
+//    liste-ci n'évite que d'envoyer pour rien ce qu'il refuserait (ventes, achats…). Une réponse « écris toi-même »
+//    (offre complète) se retient 10 min. Rend true seulement si TOUTES les lignes ont été rangées.
+const LIGNES_GESTE_RE = /^(coffre_[1-9]\d{0,19}_[1-9]\d{0,19}|vinted_brouillon_[1-9]\d{0,19}|repub_trace_[1-9]\d{0,19}_[A-Za-z0-9_-]{1,64}|vinted_(tailles|champs)_[1-9]\d{0,9}|harvest_[1-9]\d{0,19}_(notifications|favoris_archive|wreq_api_v2_conversations|inbox|listings)|harvest_[1-9]\d{0,19}_conv_[1-9]\d{0,19}|vrm_favoris_reglages_[1-9]\d{0,19}|presence_[A-Za-z0-9_-]{1,64})$/;
+let _lignesGesteDirecteJusqua = 0;
+async function lignesGesteParServeur(list) {
+  if (Date.now() < _lignesGesteDirecteJusqua) return false;
+  const lignes = list.filter((r) => r && LIGNES_GESTE_RE.test(String(r.id || ''))).map((r) => ({ id: String(r.id), data: r.data }));
+  if (!lignes.length || lignes.length !== list.length || lignes.length > 40) return false;
+  const s = await authToken();
+  if (!(s && s.access_token)) return false;
+  try {
+    const rep = await fetch('https://vrm.center/api/compte?mode=lignes-geste', { method: 'POST', headers: { Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lignes }), signal: signalDelai(SB_DELAI_ECRITURE_MS) });
+    const j = rep ? await rep.json().catch(() => null) : null;
+    if (rep && rep.status === 409) { _lignesGesteDirecteJusqua = Date.now() + 10 * 60000; noterDiag('lignes_geste_directe'); return false; }
+    const ok = !!(rep && rep.ok && j && j.ok === true && Array.isArray(j.acceptees) && j.acceptees.length === lignes.length);
+    noterDiag(ok ? 'lignes_geste_rangees' : `lignes_geste_refus_${(rep && rep.status) || 0}`);
+    return ok;
+  } catch (_) { noterDiag('lignes_geste_reseau'); return false; }
+}
 async function supabaseUpsert(table, rows, onConflict, ownerAttendu = null, opts = null) {
   let list = Array.isArray(rows) ? rows : [rows];
   // 20 déc. (<ecriture-si-change>) : les lignes de capture identiques à ce que la base a déjà accepté ne repartent pas.
@@ -2111,6 +2134,12 @@ async function supabaseUpsert(table, rows, onConflict, ownerAttendu = null, opts
       return true;
     }
     statut = String(res.status || 'inconnu');
+    // 21 déc. : refus de la base (403) — Gratuit ou Extension ; les lignes de travail d'un geste passent par le serveur.
+    if (table === 'app_data' && res.status === 403 && await lignesGesteParServeur(list)) {
+      if (!rejeu) { try { apresEcritureReussie(list, ownerEnvoi); } catch (_) {} }
+      try { sansRejet(noterEnvoiVrm(entreesEnvoi(list), true), 'envoi_vrm'); } catch (_) {}
+      return true;
+    }
     // 5.332 (migration 029) : la base refuse de CRÉER un compte Vinted par son
     // API (42501 `vrm_vinted_preuve`) ; la 023 refuse un compte déjà relié
     // ailleurs (409). `captureDomain` passe alors par la route serveur qui

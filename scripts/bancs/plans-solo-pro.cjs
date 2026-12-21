@@ -12,8 +12,9 @@ require('./_porte-banc.cjs');
 //    · Paramètres → Abonnement : trois cartes, 10,00 €, 15,00 €, 20,00 € ; sans abonnement,
 //      la ligne du Gratuit, l'essai de 3 jours sans carte, les places de lancement ;
 //      au Gratuit, les quotas « 3/5 ce mois-ci » tels que le serveur les a comptés ;
-//    · l'aperçu : le Gratuit voit Aujourd'hui en entier et le reste en aperçu ; l'Extension
-//      voit le pilotage (Annonces) et pas les ventes ; un ANCIEN abonné garde nettes les
+//    · l'aperçu (21 déc., Julien : « tout sera flouté » ; « même 10 euros, il n'y a pas les ventes ») : le Gratuit
+//      ET l'Extension voient VRM en aperçu, Aujourd'hui compris (carte, flou) ; l'Extension avec SA carte, Annonces
+//      comprises ; Paramètres reste net ; un ANCIEN abonné garde nettes les
 //      ventes d'avant la fin de sa période payée, celles d'après sont floutées ;
 //    · 390 px tactile et 1512 px, clair et sombre : rien ne déborde.
 //  Captures : BANC_CAPTURES (défaut : dossier temporaire).
@@ -44,7 +45,7 @@ const ETATS = {
   gratuit: { ...base, obligatoire: true, acces: false, lecture: true, statut: null, plan: 'gratuit', plateformeSolo: null, finPeriode: null, prixAbonnement: null, essai: null, essaiDispo: true,
     lancement: { places: 100, restantes: 37, pourcent: 10 }, finAncien: null,
     quotas: { republication: { utilise: 3, plafond: 5, periode: 'mois' }, achat: { utilise: 5, plafond: 5, periode: 'mois' }, favori: { utilise: null, plafond: 10, periode: 'semaine' } } },
-  extension: { ...base, acces: true, lecture: true, obligatoire: true, plan: 'extension', plateformeSolo: null, prixAbonnement: { montant: 10, devise: 'eur', intervalle: 'month', texte: '10,00 € / mois' } },
+  extension: { ...base, acces: false, lecture: true, obligatoire: true, plan: 'extension', statut: 'active', plateformeSolo: null, prixAbonnement: { montant: 10, devise: 'eur', intervalle: 'month', texte: '10,00 € / mois' } },
 };
 // Un ANCIEN abonné (revenu au Gratuit) : la fin de sa période payée, il y a 2 jours et demi.
 const FIN_ANCIEN = new Date(Date.now() - 2.5 * J).toISOString();
@@ -283,9 +284,9 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       const suf = `${largeur}${sombre ? '-sombre' : ''}`;
       await essaie(`gratuit journee ${suf}`, async () => {
         const { ctx, pg, erreurs } = await ouvrir(nav, { abo: ETATS.gratuit, tab: 'journee', largeur, sombre });
-        await pg.waitForTimeout(1500);
+        await pg.waitForSelector('[data-carte-apercu]', { timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(1200);
         const a = await apercu(pg);
-        dit(!a.carte && a.floutees === 0 && erreurs.length === 0, `Gratuit ${suf} : Aujourd’hui en entier (aucun flou, aucune carte)`, JSON.stringify({ c: a.carte, f: a.floutees, e: erreurs.join('|') }));
+        dit(a.carte && a.raison !== 'extension' && a.floutees > 0 && erreurs.length === 0, `Gratuit ${suf} : Aujourd’hui en aperçu (carte, chiffres floutés)`, JSON.stringify({ c: a.carte, r: a.raison, f: a.floutees, e: erreurs.join('|') }));
         await capture(pg, `gratuit-aujourdhui-${suf}`);
         await ctx.close();
       });
@@ -304,11 +305,19 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         dit(a.carte && a.raison === 'extension' && a.floutees > 0, `Extension ${suf} : Ventes en aperçu, la carte dit ce que l’Extension ouvre`, JSON.stringify({ c: a.carte, r: a.raison, f: a.floutees }));
         await capture(v.pg, `extension-ventes-${suf}`);
         await v.ctx.close();
-        const n = await ouvrir(nav, { abo: ETATS.extension, tab: 'annonces', largeur, sombre });
-        await n.pg.waitForTimeout(1500);
-        const b = await apercu(n.pg);
-        dit(!b.carte && b.floutees === 0, `Extension ${suf} : Annonces (le pilotage) en entier`, JSON.stringify({ c: b.carte, f: b.floutees }));
-        await n.ctx.close();
+        for (const tab of ['journee', 'annonces']) {
+          const n = await ouvrir(nav, { abo: ETATS.extension, tab, largeur, sombre });
+          await n.pg.waitForSelector('[data-carte-apercu]', { timeout: 10000 }).catch(() => {}); await n.pg.waitForTimeout(1200);
+          const b = await apercu(n.pg);
+          dit(b.carte && b.raison === 'extension' && b.floutees > 0, `Extension ${suf} : ${tab === 'journee' ? 'Aujourd’hui' : 'Annonces'} en aperçu, SA carte`, JSON.stringify({ c: b.carte, r: b.raison, f: b.floutees }));
+          await capture(n.pg, `extension-${tab}-${suf}`);
+          await n.ctx.close();
+        }
+        const r = await ouvrir(nav, { abo: ETATS.extension, tab: 'settings', largeur, sombre });
+        await r.pg.waitForTimeout(1500);
+        const c = await apercu(r.pg);
+        dit(!c.carte && c.floutees === 0, `Extension ${suf} : Paramètres net (on y change d’offre)`, JSON.stringify({ c: c.carte, f: c.floutees }));
+        await r.ctx.close();
       });
       await essaie(`ancien ${suf}`, async () => {
         const { ctx, pg } = await ouvrir(nav, { abo: ETATS.ancien, tab: 'ventes', largeur, sombre });
