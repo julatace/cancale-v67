@@ -28,5 +28,18 @@ export default {
   "vp.refus.sans-photo": "Aucune photo lue",
   "vp.refus.sans-prix": "Prix pas lu",
   "vp.refus.lecture": "Pas su, réessaie",
-  "vp.refus.id": "Pas su, réessaie"
+  "vp.refus.id": "Pas su, réessaie",
+  "pac.titre": "Mettre en vente ailleurs",
+  "pac.intro": "Choisis une annonce à mettre sur un autre site",
+  "pac.chercher": "Titre, marque, taille ou N°",
+  "pac.panne": "Pas su lire tes annonces, réessaie",
+  "pac.aucune": "Aucune annonce en ligne",
+  "pac.aucuneLue": "Rien de lu pour l’instant",
+  "pac.aucuneRecherche": "Rien pour « {q} »",
+  "pac.pasLu": "{site} pas lu",
+  "pac.pasLuGeste": "Ouvre {site} dans un onglet",
+  "pac.pasLuEbay": "Ouvre eBay dans VRM",
+  "pac.ouvrir": "Ouvrir",
+  "pac.nombre": {"one": "{n} annonce en ligne", "other": "{n} annonces en ligne"},
+  "pac.enLigneSur": "En ligne sur {sites}"
 };

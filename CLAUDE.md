@@ -479,6 +479,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **20 déc. · « Annonce déjà en ligne » = tous les sites, par identité, recherche « Nike » ; studio non modal à l'ordinateur ; menus d'actions en groupes** · `2026-12-20-autre-site.md` · geste : aucun.
 - **20 déc. · Son entreprise demandée UNE fois** (feuille « Bravo » : Ma facture ENTAMÉE ⇒ jamais ; « Non merci »/croix ⇒ jamais, aucun compte, plus de « 7 j » ; rangé dans SON compte `vrm_pro_bravo` ; `vrm:profil-fiscal` seulement pour `vrm_pro_facture`) · `2026-12-16-compte-pro-siret.md` · banc `entreprise-une-fois` · geste : aucun.
 - **20 déc. · Sans abonnement : lien d’aide coupé (404/402), extrait juste (3 rangées nettes)** · `2026-12-20-chantiers-app.md` · `audit-acces-payeur` · geste : export RGPD (voir doc).
 - **20 déc. · « Vendue sur X » (Ma journée) : seulement une annonce PROUVÉE en ligne ailleurs (lecture < 24 h), un bouton-geste, ni « Fait » ni impression d’un colis parti** · `2026-12-20-vendue-bandeau.md` · geste : aucun.

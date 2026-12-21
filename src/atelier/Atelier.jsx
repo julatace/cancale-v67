@@ -712,12 +712,23 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   const fermer = () => { if (onFermer) onFermer(); };
   const clavier = (e) => {
     if (e.key === 'Escape' && !retourDisponible()) { e.stopPropagation(); if (deplacer) setDeplacer(null); else if (importer) setImporter(false); else fermer(); return; }
-    if (e.key !== 'Tab') return;
+    if (e.key !== 'Tab' || ordinateur) return;   // (20 déc.) à l'ordinateur, une page à côté de la barre latérale : Tab n'est pas piégé
     const f = focusables(refBoite.current); if (!f.length) return;
     const a = f[0], z = f[f.length - 1];
     if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
   };
   React.useEffect(() => { if (ouverte && refBoite.current) { try { refBoite.current.focus({ preventScroll: true }); } catch (_) {} } }, [ouverte]);
+  // (20 déc., autre-site — Julien, à l'ordinateur : « je peux plus appuyer nulle part, sauf sur Continuer… ») L'atelier se posait en
+  // fenêtre MODALE (`aria-modal`, portail hors de la coque) : src/natif/fondInerte.js rendait TOUTE la coque inerte — la barre
+  // latérale, pourtant visible à côté (la couche commence après elle), ne répondait plus. À l'ordinateur, l'atelier est une PAGE à
+  // côté de la barre latérale : pas modale ; un toucher sur la barre latérale mène à son écran et range l'atelier (l'article en
+  // préparation reste « En préparation », ses photos rangées). Au téléphone, rien ne change (feuille plein écran, FermeAuRetour).
+  React.useEffect(() => {
+    if (!ouverte || !ordinateur) return undefined;
+    const f = (e) => { const t = e.target; try { if (t && t.closest && t.closest('[data-rail-natif]')) setTimeout(() => fermer(), 0); } catch (_) {} };
+    document.addEventListener('click', f, true);
+    return () => document.removeEventListener('click', f, true);
+  }, [ouverte, ordinateur]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!ouverte || !M) return null;
   const cible = portailNatif(); if (!cible) return null;
@@ -1005,7 +1016,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   return createPortal(
     <div className="atv-couche" data-atv="" data-atv-ordi={ordinateur ? '1' : '0'} data-n-feuille-couche="">
       <FermeAuRetourUi fermer={fermer}/>
-      <div ref={refBoite} className="atv-boite" role="dialog" aria-modal="true" aria-label={tr('atv.nom')} tabIndex={-1} onKeyDown={clavier}>
+      <div ref={refBoite} className="atv-boite" role={ordinateur ? 'region' : 'dialog'} aria-modal={ordinateur ? undefined : 'true'} aria-label={tr('atv.nom')} tabIndex={-1} onKeyDown={clavier}>
         {corps}
       </div>
       <Importer ouverte={importer} onFermer={() => setImporter(false)} onFichiers={ajouter}/>

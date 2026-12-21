@@ -86,4 +86,8 @@ export default {
   "v4a.f.vide": "Keine Anzeige mit diesen Filtern.",
   "v4a.f.actifs": {"one": "{n} aktiver Filter", "other": "{n} aktive Filter"},
   "v4a.f.aucunChamp": "Keine Anzeige gibt dieses Feld an.",
+  "v4a.g.creer": "Erstellen",
+  "v4a.g.plusieurs": "Mehrere Anzeigen",
+  "v4a.g.prix": "Preis",
+  "v4a.g.plus": "Mehr",
 };

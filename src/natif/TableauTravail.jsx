@@ -179,7 +179,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   vide = '', videRecherche = '', pasSu = '', grille = true, Icon = null, attrs = null, enfants = null, outilsPlus = null, groupe = null, avantOutils = null, ligneChoisie = '', cases = true, coches = null, onCocher = null, iconeVide = 'search', actionPasSu = null, carteGrille = null, carteCorps = 0,
   menusPlus = [], directesMax = 3, directesPossibles = false, videVisibles = false, menuTri = false, apresOutils = null, carteTel = null, menuStatut = true,
   recherche: rechercheVue = undefined, onRecherche = null, triVue = undefined, onTriVue = null, statutsVue = undefined, onStatutsVue = null,
-  actionsSurCoches = false, statutsPilules = false, actionsPlus = null, gestesLigne = null }) {
+  actionsSurCoches = false, statutsPilules = false, actionsPlus = null, gestesLigne = null, grouperActions = null }) {
   // (8 déc., prix mini à l'ordinateur) `actionsPlus({ fermer, Choix })` : un bloc posé EN TÊTE du menu « Choisir une action » (une chose à faire : vue sans défiler)
   // (l'écran en donne le contenu ; `Choix` = la même rangée de menu ; `fermer` referme le menu).
   // (7 déc., tableaux-de-bord, maquettes « style Vintex ») `statutsPilules` : à l'ordinateur, le filtre Statut est une rangée de PILULES
@@ -422,15 +422,33 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   );
 
   // ── le contenu des menus (le même à l'ordinateur et dans la feuille du téléphone) ─────────────────────────────────
+  // (20 déc., Julien : « il y a beaucoup de choses […] mieux le trier ») `grouperActions(actions)` ⇒ [{ cle, titre, items, plus }] :
+  // le menu se range en groupes titrés (Créer · Plusieurs annonces · Prix · Plus) ; dans un groupe, ce qui peut servir d'abord, ce qui
+  // ne s'y prête pas après (grisé) ; `actionsPlus` (le prix mini) reste EN TÊTE, sur toute la largeur du panneau. Sans lui : la liste d'avant.
+  const nPourAction = (x) => (x.pour ? liste.filter((l) => !l.grise && x.pour(l)).length : null);
+  const disponiblesDabord = (l) => (surCoches ? l : [...l.filter((x) => nPourAction(x) !== 0), ...l.filter((x) => nPourAction(x) === 0)]);
+  const raisonAucune = (x) => x.aucune || tr('tableau.actionAucune');
+  // (20 déc., §7 : la même phrase sur chaque ligne est UNE phrase) Dans un groupe, les actions qui ne s'y prêtent pas pour la MÊME raison
+  // sont grisées sans elle, et la raison est dite UNE fois en pied du groupe (`data-tt-groupe-raison`) ; des raisons différentes restent sur leur ligne.
+  const raisonCommune = (l) => { if (surCoches) return ''; const r = [...new Set(l.filter((x) => nPourAction(x) === 0).map(raisonAucune))]; return r.length === 1 && l.filter((x) => nPourAction(x) === 0).length > 1 ? r[0] : ''; };
+  const choixAction = (x, taire = '') => { const n = nPourAction(x);
+    if (surCoches) { const j = jugerPour(x); const nC = j.c.length;
+      return <ChoixMenu key={x.cle} choisi={false} libelle={nC ? x.libelle + ' · ' + nC : x.libelle} indisponible={!j.ok} raison={j.ok ? '' : j.raison}
+        onClick={() => { setMenu(''); if (j.ok && onAction) onAction(x.cle, j.c); }} attrs={{ 'data-tt-action': x.cle, 'data-tt-action-n': String(nC), 'data-tt-action-permis': j.ok ? 'oui' : 'non' }}/>; }
+    return <ChoixMenu key={x.cle} choisi={action === x.cle} libelle={x.libelle} indisponible={n === 0} raison={n === 0 && raisonAucune(x) !== taire ? raisonAucune(x) : ''}
+      onClick={() => choisirAction(x.cle)} attrs={{ 'data-tt-action': x.cle }}/>; };
+  const grouper = typeof grouperActions === 'function' ? (grouperActions(actions) || []).filter((g) => g && ((g.items && g.items.length) || (typeof g.avant === 'function' && !surCoches))) : null;
   const corpsActions = (
-    <div className="n-tt-pop-liste" role="menu" aria-label={tr('tableau.choisirAction')}>
+    <div className="n-tt-pop-liste" role="menu" aria-label={tr('tableau.choisirAction')} data-tt-groupes={grouper ? String(grouper.length) : undefined}>
       {actionsPlus && !surCoches ? actionsPlus({ fermer: () => setMenu(''), Choix: ChoixMenu }) : null}
-      {actions.map((x) => { const n = x.pour ? liste.filter((l) => !l.grise && x.pour(l)).length : null;
-        if (surCoches) { const j = jugerPour(x); const nC = j.c.length;
-          return <ChoixMenu key={x.cle} choisi={false} libelle={nC ? x.libelle + ' · ' + nC : x.libelle} indisponible={!j.ok} raison={j.ok ? '' : j.raison}
-            onClick={() => { setMenu(''); if (j.ok && onAction) onAction(x.cle, j.c); }} attrs={{ 'data-tt-action': x.cle, 'data-tt-action-n': String(nC), 'data-tt-action-permis': j.ok ? 'oui' : 'non' }}/>; }
-        return <ChoixMenu key={x.cle} choisi={action === x.cle} libelle={x.libelle} indisponible={n === 0} raison={n === 0 ? (x.aucune || tr('tableau.actionAucune')) : ''}
-          onClick={() => choisirAction(x.cle)} attrs={{ 'data-tt-action': x.cle }}/>; })}
+      {grouper ? grouper.map((g) => <div key={g.cle} className="n-tt-pop-groupe" role="group" aria-label={g.titre} data-tt-action-groupe={g.cle}>
+          <p className="n-tt-pop-titre" aria-hidden="true">{g.titre}</p>
+          {typeof g.avant === 'function' && !surCoches ? g.avant({ fermer: () => setMenu(''), Choix: ChoixMenu }) : null}
+          {(() => { const taire = raisonCommune(g.items); return <>
+            {disponiblesDabord(g.items).map((x) => choixAction(x, taire))}
+            {taire ? <p className="n-tt-pop-raison" data-tt-groupe-raison="">{taire}</p> : null}
+          </>; })()}
+        </div>) : actions.map((x) => choixAction(x))}
       {action ? <ChoixMenu choisi={false} libelle={tr('tableau.actionAnnuler')} onClick={() => { setAction(null); setMenu(''); }} attrs={{ 'data-tt-action-annuler': '' }}/> : null}
     </div>
   );
@@ -483,7 +501,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
     <div className="n-tt-outils" data-tt-outils="">
       {/* (7 déc., tableaux-de-bord) « Choisir une action ▾ » en tête de la barre d'outils, à l'ordinateur aussi (comme Vintex) : la barre de
           sélection garde ses boutons directs. */}
-      {actions.length ? outil('action', A && !surCoches ? A.libelle : tr('tableau.choisirAction'), corpsActions, { actif: !!A && !surCoches, attrs: { 'data-tt-action-choisie': A && !surCoches ? A.cle : '' } }) : null}
+      {actions.length ? outil('action', A && !surCoches ? A.libelle : tr('tableau.choisirAction'), corpsActions, { large: !!grouper && ordinateur, actif: !!A && !surCoches, attrs: { 'data-tt-action-choisie': A && !surCoches ? A.cle : '' } }) : null}
       <div className="n-tt-recherche" data-tt-recherche="" ref={refChamp}>{recherche}</div>
       {statuts.length && menuStatut && !(ordinateur && statutsPilules) ? outil('statut', nStatuts ? tr('tableau.statutN', { n: nStatuts }) : tr('tableau.statut'), corpsStatut, { icone: ic('filter', 16), actif: nStatuts > 0 }) : null}
       {filtres.map((f) => outil('filtre:' + f.cle, libFiltre(f), corpsFiltre(f), { icone: (f.options.find((x) => x.cle === f.valeur) || {}).icone || null, actif: f.options[0] && f.valeur !== f.options[0].cle, attrs: { 'data-tt-filtre': f.cle, 'data-tt-filtre-valeur': f.valeur } }))}

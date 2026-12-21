@@ -54,6 +54,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Da spedire: mai 0 senza lettura', 'Un account non letto: «almeno», nominato.'],
     de: ['Zu versenden: nie 0 ohne Lesen', 'Ein ungelesenes Konto: „mindestens“, benannt.'],
   },
+  'autre-site-liste': {
+    en: ['A listing already online, every site', 'Find it by title, brand or No., the form follows.'],
+    es: ['Un anuncio ya en línea, todos los sitios', 'Búscalo por título, marca o n.º, la ficha sigue.'],
+    it: ['Un annuncio già online, tutti i siti', 'Cercalo per titolo, marca o n°, la scheda segue.'],
+    de: ['Eine Anzeige schon online, alle Seiten', 'Suche sie nach Titel, Marke oder Nr., das Formular folgt.'],
+  },
   'equipe-bientot': {
     en: ['Team mode: coming soon', 'Inviting a helper comes later.'],
     es: ['Modo equipo: pronto', 'Invitar a un ayudante llegará más tarde.'],

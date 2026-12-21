@@ -61,6 +61,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'argent-pas-calcule', date: '2026-12-21', titre: 'Argent : « Pas encore calculé » ouvre Ma journée', phrase: 'Plus de « compte pas lu » quand le compte est lu.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., etiquetage-parcours-qui) « Bien démarrer » : « Qui numérote ? » se choisit de nouveau à l'étape 4 (la rangée ne menait nulle part).
   { id: 'parcours-qui-numerote', date: '2026-12-20', titre: 'Bien démarrer : qui numérote', phrase: 'Le choix est de retour à l’étape 4.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (20 déc., autre-site) Nouveau → Publier → « Une annonce déjà en ligne » : SES annonces de chaque site, la recherche.
+  { id: 'autre-site-liste', date: '2026-12-20', titre: 'Une annonce déjà en ligne, tous sites', phrase: 'Cherche-la par titre, marque ou N°, la fiche suit.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., equipe-bientot) Julien : « mets-le arrive bientôt, on le fera plus tard ». Le mode équipe est mis de côté.
   { id: 'equipe-bientot', date: '2026-12-20', titre: 'Mode équipe : bientôt', phrase: 'Inviter un aide arrive plus tard.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., groupe-unique) Julien : « créer un groupe dans Carte alors qu'on a un onglet Groupe exprès ». Créer et gérer : l'onglet Groupes seul.
