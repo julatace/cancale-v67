@@ -53,7 +53,10 @@ const affiche = (x, fmt, grand) => {
   // (6 nov., onglets A) Les milliers séparés comme partout ailleurs : « 1 514,33 € », pas « 1514,33 € »
   // (le `fmt` des règles est sans séparateur) ; une case de 1 000 € ou plus reste à l'euro.
   // (11 nov., lot stats-plus) Un pourcentage (l'objectif du mois) s'écrit « 62 % ».
-  const corps = t === 'eur' ? ((grand || Math.abs(Number(x.valeur)) < 1000) ? montant(x.valeur) : euros(x.valeur)) : t === 'pct' ? `${x.valeur}\u00a0%` : String(x.valeur);
+  // (21 déc., « 578,00 € » coupé au bord de la case, Aujourd'hui 390 clair) Dans une case : les centimes seulement s'ils disent
+  // quelque chose (jamais « ,00 ») et sous 100 € ; au-delà l'euro rond — la case garde le chiffre ENTIER (banc carte-chiffre-entier).
+  const v = Number(x.valeur), rond = Math.round(v * 100) % 100 === 0;
+  const corps = t === 'eur' ? ((grand || (Math.abs(v) < 100 && !rond)) ? montant(x.valeur) : euros(x.valeur)) : t === 'pct' ? `${x.valeur}\u00a0%` : String(x.valeur);
   if (!x.partiel) return corps;
   // (3 nov.) Jamais « ≥ » sur une case : le chiffre seul, « au moins » dans son titre (`titreDe`).
   return grand ? <><span className="vrm-fu-borne">au moins</span>{corps}</> : corps;

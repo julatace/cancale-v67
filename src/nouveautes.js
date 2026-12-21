@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (21 déc., bouton-plein-12) Julien : « les boutons arrondis comme ça, j'aime pas trop » — le bouton plein en rayon 12, partout.
+  { id: 'bouton-plein-12', date: '2026-12-21', titre: 'Boutons pleins : coins nets, partout', phrase: 'Un seul rayon, plus de capsule arrondie.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (21 déc., scanner-colis) Julien : « je vise le code-barres d'un colis, VRM me montre l'article ». Le n° EXACT, même hors ligne.
   { id: 'scanner-colis', date: '2026-12-21', titre: 'Scanner un colis', phrase: 'Son article, son N° et le geste, même hors ligne.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-scc-menu]' },
   // (21 déc., fete-robot) Julien : « on garde la fête du robot […] tourner en rond autour de l'écran. Et après exploser en confetti. »

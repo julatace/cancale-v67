@@ -329,7 +329,7 @@ label.nv-case { position: relative; }
    mouvement réduit : rien ne bouge. Hors couche (comme le reste de ce fichier), jetons v4 seulement. */
 .nv-v4-haut { display: grid; gap: 10px; padding: 2px 22px 24px; }
 .nv-v4-place { display: grid; gap: 6px; animation: nv-v4-entree .22s cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(min(var(--i, 0), 4) * 30ms); }
-.nv-v4-plein, .nv-v4-second { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; margin: 0; padding: 0 20px; border: 0; border-radius: 27px;
+.nv-v4-plein, .nv-v4-second { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; margin: 0; padding: 0 20px; border: 0; border-radius: 12px;
   font: 600 17px/1 var(--n-police); letter-spacing: -.2px; cursor: pointer; transition: transform .1s cubic-bezier(.23, 1, .32, 1); user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .nv-v4-plein { background: var(--n-v3-encre, var(--n-encre)); color: var(--n-v3-fond, var(--n-fond)); }
 .nv-v4-second { background: var(--n-v3-surface-2, var(--n-carte-2)); color: var(--n-v3-encre, var(--n-encre)); }

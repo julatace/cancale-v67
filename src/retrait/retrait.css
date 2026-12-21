@@ -79,7 +79,7 @@
   .rpg-allumer { display: block; margin: 14px auto 0; min-height: 44px; padding: 0 16px; background: transparent; border: 0; color: var(--n-encre); font-size: 15px; font-weight: 600; cursor: pointer; }
 
   /* Le plein (blanc sur la feuille sombre ; encre sur la claire). */
-  .rpg-plein { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; border-radius: 28px; border: 0; background: var(--n-encre); color: var(--n-carte); font-size: 18px; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .rpg-plein { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; border-radius: 12px; border: 0; background: var(--n-encre); color: var(--n-carte); font-size: 18px; font-weight: 700; text-decoration: none; cursor: pointer; }
   .rpg-plein:disabled { opacity: .45; cursor: default; }
   .rpg-plein:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 3px; }
 
@@ -133,7 +133,7 @@
 /* Hors couche : le plein de la feuille est une BARRE pleine largeur (la règle de base `.sb-btn-plein`, ronde et hors
    couche, gagnerait sinon sur `@layer vrm-natif`). */
 .rpg-feuille .sb-btn-plein.rpg-plein, .rpg-confirme .sb-btn-plein.rpg-plein {
-  flex-direction: row; width: 100%; height: auto; min-height: 56px; padding: 0 22px; border-radius: 28px; font-size: 18px; font-weight: 700; line-height: 1.2;
+  flex-direction: row; width: 100%; height: auto; min-height: 56px; padding: 0 22px; border-radius: 12px; font-size: 18px; font-weight: 700; line-height: 1.2;
   /* (11 déc., capture de Julien : bleu-gris pâle, « il a l'air éteint ») Le plein v4 : l'encre (blanc sur sombre, noir sur clair). */
   background: var(--n-encre); color: var(--n-carte); border: 0;
 }

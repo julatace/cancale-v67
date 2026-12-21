@@ -84,6 +84,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il robot festeggia ogni vendita', 'Un giro dello schermo, poi coriandoli.'],
     de: ['Der Roboter feiert jeden Verkauf', 'Eine Runde ums Display, dann Konfetti.'],
   },
+  'bouton-plein-12': {
+    en: ['Filled buttons: crisp corners, everywhere', 'One radius, no more rounded capsule.'],
+    es: ['Botones llenos: esquinas nítidas, en todas partes', 'Un solo radio, sin cápsula redondeada.'],
+    it: ['Pulsanti pieni: angoli netti, ovunque', 'Un solo raggio, niente più capsula arrotondata.'],
+    de: ['Volle Knöpfe: klare Ecken, überall', 'Ein Radius, keine runde Kapsel mehr.'],
+  },
   'equipe-bientot': {
     en: ['Team mode: coming soon', 'Inviting a helper comes later.'],
     es: ['Modo equipo: pronto', 'Invitar a un ayudante llegará más tarde.'],
