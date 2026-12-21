@@ -86,7 +86,8 @@ const retour = async (pg) => { await pg.locator('[data-vn-v4-retour]').first().c
 const mesureFeuille = () => {
   const f = document.querySelector('[data-fr-feuille="achat"]');
     const rangs = f ? [...f.querySelectorAll('.n-fr-rangee')].filter((r) => r.getClientRects().length) : [];
-  const d = rangs.map((r) => ({ cle: r.getAttribute('data-fr-cle'), kops: r.getAttribute('data-fr-kops') || '', prix: r.getAttribute('data-fr-prix'), prixTexte: ((r.querySelector('.n-fr-prix') || {}).textContent || '').trim(), titre: ((r.querySelector('.n-fr-titre') || {}).textContent || '').trim(), meta: ((r.querySelector('.n-fr-meta') || {}).textContent || '').trim() }));
+  const d = rangs.map((r) => ({ cle: r.getAttribute('data-fr-cle'), kops: r.getAttribute('data-fr-kops') || '', prix: r.getAttribute('data-fr-prix'), prixTexte: ((r.querySelector('.n-fr-prix') || {}).textContent || '').trim(), titre: ((r.querySelector('.n-fr-titre') || {}).textContent || '').trim(), meta: ((r.querySelector('.n-fr-meta') || {}).textContent || '').trim(), raison: ((r.querySelector('[data-fr-prix-raison]') || {}).textContent || '').trim(),
+    coupe: [...r.querySelectorAll('.n-fr-meta, .n-fr-titre, [data-fr-prix-raison]')].filter((x) => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1).map((x) => x.className + ':' + x.scrollWidth + '/' + x.clientWidth + ',' + x.scrollHeight + '/' + x.clientHeight).join(' ') }));
   const note = f && f.querySelector('[data-fr-note]');
   return { ouverte: !!f, rangs: d, note: note ? { cle: note.getAttribute('data-fr-note'), texte: note.textContent.trim() } : null, deborde: document.documentElement.scrollWidth - innerWidth };
 };
@@ -116,9 +117,16 @@ const mesureFeuille = () => {
       const k1 = m.rangs.find((x) => x.cle === '99800000001'), k2 = m.rangs.find((x) => x.cle === '99800000002');
       console.log('    rangées Kops : ' + JSON.stringify(m.rangs.filter((x) => x.kops || /Adidas achat 1\b|Dunk/.test(x.titre))));
       dit(k1 && k1.kops === 'seul' && /Kops/.test(k1.meta) && k1.prix === '80', 'F l’achat Kops K1 est dans la feuille, marqué « Kops », 80 € (montant lu)', k1);
-      dit(k2 && k2.kops === 'seul' && k2.prix === 'pas-su' && k2.prixTexte === '—' && /pas sûr/i.test(k2.meta), 'F K2 au montant incertain : « — » et sa raison, jamais 0', k2);
+      dit(k2 && k2.kops === 'seul' && k2.prix === 'pas-su' && k2.prixTexte.startsWith('—') && /pas sûr/i.test(k2.raison) && !k2.coupe, 'F K2 au montant incertain : « — » et sa raison dessous, en entier, jamais 0', k2);
       const adidas = m.rangs.filter((x) => x.titre === 'Adidas achat 1' || /Adidas achat 1 \(Kops\)/.test(x.titre));
       dit(adidas.length === 1 && adidas[0].cle === txAdidas && adidas[0].kops === 'toi' && /Kops/.test(adidas[0].meta), 'F l’achat Kops relié dans l’onglet Achats n’apparaît qu’UNE fois (la rangée Vinted, marquée Kops)', adidas);
+      dit(m.rangs.filter((x) => x.kops).every((x) => !x.coupe), 'F les rangées Kops ne coupent rien (date, compte, raison : deux lignes au besoin)', m.rangs.filter((x) => x.kops && x.coupe));
+      { await pg.locator('[data-fr-recherche]').first().focus().catch(() => {}); await pg.waitForTimeout(250);
+        const anneau = await pg.evaluate(() => { const i = document.querySelector('[data-fr-recherche]'), l = i && i.closest('.n-fr-cherche'); if (!i || !l) return null; const ci = getComputedStyle(i), cl = getComputedStyle(l);
+          return { focus: document.activeElement === i, entree: ci.outlineStyle !== 'none' && parseFloat(ci.outlineWidth) > 0 || ci.boxShadow !== 'none', o: ci.outlineStyle + ' ' + ci.outlineWidth + ' ' + ci.outlineColor, bs: ci.boxShadow, champ: cl.boxShadow !== 'none' }; });
+        await pg.screenshot({ path: path.join(SHOTS, `recherche-focus-${vue}.png`) });
+        dit(anneau && anneau.focus && !anneau.entree && anneau.champ, 'F recherche au focus : UN anneau (celui du champ, qui suit son arrondi), aucun 2e contour dedans', anneau);
+        await pg.evaluate(() => document.activeElement && document.activeElement.blur()); }
       dit(!m.note && m.deborde <= 1, 'F offre à 20 € : aucune note de Kops caché, rien ne déborde', m);
       dit((await relies()) === L0, 'N ouvrir la feuille ne relie rien (aucune liaison par ressemblance)');
       // T — SON toucher relie K1.

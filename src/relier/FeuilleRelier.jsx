@@ -47,7 +47,7 @@ function Rangee({ el, Photo, Plaque, raison = '', meilleure = false, sugg = fals
         {meta ? <span className="n-fr-meta">{meta}</span> : null}
         {el.lot ? <span className="n-rf-lot" data-la-lot="">{el.lot}</span> : null}
       </span>
-      <span className="n-fr-prix">{prixCourt(el.prix)}</span>
+      <span className="n-fr-prix">{prixCourt(el.prix)}{el.prixRaison ? <span className="n-fr-prix-raison" data-fr-prix-raison="">{el.prixRaison}</span> : null}</span>
       <span className="n-fr-gestes">{children}</span>
       {/* La raison passe SOUS la rangée, sur toute la largeur : au téléphone, le titre garde sa place. */}
       {raison ? <span className="n-fr-raison" data-fr-raison="">{raison}</span> : null}
