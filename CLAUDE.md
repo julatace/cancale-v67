@@ -484,7 +484,7 @@ sans la fonction.
 - **21 déc. · Fête du robot** à chaque vente PROUVÉE (tour d'écran + confettis, une fois, mémo synchronisé, réglage allumé) · `2026-12-21-fete-robot.md` · geste : aucun.
 - **21 déc. · Dico du démarrage mesuré comme livré** (58 Ko, limite 86) · `2026-12-21-dico-demarrage.md`.
 - **20 déc. · E-mails : « C’est à moi » n’existe plus** (sa décision) : l’adresse de transfert attribuée décide ; réclamation fermée (410), ni « À rattacher » ni rattrapage ; la quarantaine reste gardée, comptée au seul propriétaire · `2026-12-20-emails-sans-reclamer.md` · geste : trancher les adresses déclarées (même fichier).
-- **20 déc. · Logo SVG, voyant de l'extension (allumée/éteinte/pas su), marques en boîte 1,5×, filtre plateforme puis comptes** · banc `logo-extension-sites` · geste : aucun.
+- **20 déc. · « Tes notifications »** : chaque type envoyé, son aperçu, son interrupteur, « Tester » ; s'ouvre dès les notifications acceptées · `2026-12-20-notifications-reglages.md` · geste : aucun.
 - **21 déc. · Bien démarrer : « Qui numérote ? » se choisit de nouveau à l'étape 4** (le choix parti dans Paramètres le 12 déc. laissait l'étape impossible à cocher ; Paramètres garde son lien) · `src/etiquetage/EtiquetageReglage.jsx` · banc `demarrage-parcours` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier

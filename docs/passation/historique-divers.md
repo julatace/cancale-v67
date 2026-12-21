@@ -4117,3 +4117,4 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **20 déc. · « Annonce déjà en ligne » = tous les sites, par identité, recherche « Nike » ; studio non modal à l'ordinateur ; menus d'actions en groupes** · `2026-12-20-autre-site.md` · geste : aucun.
 ### Ligne du §9 de CLAUDE.md déplacée le 21 déc. (telle quelle, train app 3)
 - **20 déc. · Pilotage : « Vue d'ensemble » (utilisateurs, usage, messages, revenus « au moins ») et galerie de TOUTES les animations, rejouables** (propriétaire seul, porte serveur) · `src/admin/` · bancs `admin-animations`, `pilotage-usage` · geste : aucun.
+- **20 déc. · Logo SVG, voyant de l'extension (allumée/éteinte/pas su), marques en boîte 1,5×, filtre plateforme puis comptes** · banc `logo-extension-sites` · geste : aucun.

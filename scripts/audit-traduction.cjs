@@ -45,8 +45,9 @@ const MIGRES = [
   // (13 déc., constat 32 — mesuré en anglais à 390 px : Notifications, le compte relié, Sites affichés, Communauté restaient en
   // français) Ces écrans passent ENTIÈREMENT par tr() ; une phrase qui y revient en dur rougit F1.
   ['src/CompteRelie.jsx', ['*']], ['src/ChoixPlateformes.jsx', ['*']], ['src/communaute/Communaute.jsx', ['*']],
-  ['src/ecrans/Reglages.jsx', ['BilanMoisSetting', 'SemaineMailSetting', 'MailEssaiSetting', 'PushPrefsSetting', 'LigneFamilleNotif', 'PushSetting', 'NumerosSetting', 'NumeroEcritSetting']],
+  ['src/ecrans/Reglages.jsx', ['BilanMoisSetting', 'SemaineMailSetting', 'MailEssaiSetting', 'PushPrefsSetting', 'PushSetting', 'NumerosSetting', 'NumeroEcritSetting']],
   ['src/Accueil.jsx', ['*']],
+  ['src/notifications/ChoixNotifs.jsx', ['*']],   // (21 déc., notifications-reglages) « Tes notifications » (remplace LigneFamilleNotif) : aperçus compris
   ['src/natif/ecrans/StatsAchats.jsx', ['*']],   // (13 déc., stats-achats) Statistiques d'achats
   ['src/composants/CaParAnnee.jsx', ['*']],   // (13 déc., compta-estimation) ventes par année, estimation au mois de la vente
   ['src/ebay/Accompagnement.jsx', ['*']],   // (9 déc., ebay-accompagnement) assistant, aperçu acheteur, bulles d'aide

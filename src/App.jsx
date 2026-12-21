@@ -2,6 +2,7 @@
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
 import { lireValeur } from './memoireLocale.js';
+import { EVT_CHOIX_NOTIFS } from './notifications/ouvrir.js';   // (20 déc.) « Tes notifications »
 import { ecouterSauvegarde } from './ecouteCles.js';
 import './stylesApp.js';
 import { FileReseauExt } from './RapportExtension.jsx';   // (12 nov., ext. 5.371)
@@ -693,6 +694,9 @@ function aLaDemandeDiscret(charger) {
 const TirerActualiser = aLaDemandeDiscret(() => import('./TirerActualiser.jsx'));
 // (17 déc., budget-ventes) L'écran « Argent à venir » (src/ArgentAVenirEcran.jsx) : une feuille montée sur `vrm:argent-a-venir`,
 // chargée à son ouverture (pastille « Ouverture… ») — hors du JS de chaque ouverture de Ventes et de Ma journée.
+// (20 déc.) L'écran « Tes notifications » (src/notifications/ChoixNotifs.jsx) : chargé à sa première ouverture (`vrm:choix-notifs`),
+// hors du démarrage ; ouvert juste après qu'il a accepté les notifications, et depuis Réglages → Notifications.
+const ChoixNotifsHoteLazy = aLaDemandeDiscret(() => import('./notifications/ChoixNotifs.jsx').then((m) => ({ default: m.ChoixNotifsHote })));
 const ArgentAVenirEcran = aLaDemandeFeuille(() => import('./ArgentAVenirEcran.jsx').then((m) => ({ default: m.ArgentAVenirEcran })));
 // (10 déc., budget de vitesse : Ventes 1992 Ko pour 1991, CI) « Tirer pour actualiser » arrive au PREMIER toucher de l'écran, plus
 // pendant l'ouverture : son morceau ne pèse plus sur la première image. Le geste se fait toujours en haut d'une liste déjà touchée.
@@ -16826,6 +16830,7 @@ const ICON_PATHS = {
   help: <><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></>,
   users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
   device: <><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></>,
+  apercuNotif: <><rect width="14" height="20" x="5" y="2" rx="2"/><rect width="10" height="4" x="7" y="6" rx="1.5"/><path d="M9 13h6"/><path d="M12 18h.01"/></>,   // (21 déc.) Réglages → « Tes notifications » : un écran verrouillé et sa bulle
   telOrdi: <><rect width="10" height="14" x="3" y="8" rx="2"/><path d="M5 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-2.4"/><path d="M8 18h.01"/></>,   // (15 déc.) Aide → « Téléphone ou ordinateur ? »
   ordiAllume: <><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M12 6.5v3"/><path d="M9.6 8a3 3 0 1 0 4.8 0"/></>,   // (20 déc.) Aide → « Un ordinateur toujours allumé »
   lock: <><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>,
@@ -29573,6 +29578,15 @@ function ArgentAVenirOuvert({ liveStats, onClose }) {
   const numDe = useNumAVenir();
   return <ArgentAVenirEcran A={L.aVenir || null} porteMonnaie={porteMonnaie} recu={recu} Feuille={SheetShell} onClose={onClose} numDe={numDe}/>;
 }
+function ChoixNotifsHoteApp() {
+  const [demande, setDemande] = React.useState(null);   // la dernière demande d'ouverture ({ mode })
+  React.useEffect(() => {
+    const f = (e) => setDemande({ mode: e && e.detail && e.detail.mode === 'accueil' ? 'accueil' : 'reglages', at: Date.now() });
+    window.addEventListener(EVT_CHOIX_NOTIFS, f);
+    return () => window.removeEventListener(EVT_CHOIX_NOTIFS, f);
+  }, []);
+  return demande ? <ChoixNotifsHoteLazy initial={demande} deps={{ lireReglage, base: SUPABASE_URL, sbAuth, withOwner, enTeteSession, toast }}/> : null;
+}
 function ArgentAVenirHote() {
   const liveStats = React.useContext(LiveStatsCarte);
   const [ouvert, setOuvert] = React.useState(false);
@@ -38084,6 +38098,7 @@ function AppCoeur() {
         * { box-sizing: border-box; }
       `}</style>
       <ArgentAVenirHote/>
+      <ChoixNotifsHoteApp/>
     </Natif.CoqueRacine>
     </SansCompteCarte.Provider>
     </LiveStatsCarte.Provider>
