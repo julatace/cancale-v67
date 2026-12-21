@@ -66,6 +66,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Un annuncio già online, tutti i siti', 'Cercalo per titolo, marca o n°, la scheda segue.'],
     de: ['Eine Anzeige schon online, alle Seiten', 'Suche sie nach Titel, Marke oder Nr., das Formular folgt.'],
   },
+  'emails-sans-reclamer': {
+    en: ['Emails: your forwarding address decides', 'No more “It’s mine”: every address has its seller.'],
+    es: ['Correos: tu dirección de reenvío decide', 'Se acabó «Es mío»: cada dirección tiene su vendedor.'],
+    it: ['Email: decide il tuo indirizzo di inoltro', 'Niente più «È mia»: ogni indirizzo ha il suo venditore.'],
+    de: ['E-Mails: deine Weiterleitungsadresse entscheidet', 'Kein „Gehört mir“ mehr: jede Adresse hat ihren Verkäufer.'],
+  },
   'equipe-bientot': {
     en: ['Team mode: coming soon', 'Inviting a helper comes later.'],
     es: ['Modo equipo: pronto', 'Invitar a un ayudante llegará más tarde.'],

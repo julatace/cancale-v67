@@ -1,5 +1,5 @@
 .vrm-emails-espace{color:var(--email-encre,#38383A);min-width:0;}
-.vrm-emails-rubriques{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:5px;border:1px solid var(--email-ligne,#E5E5EA);border-radius:12px;background:var(--email-fond,#F2F2F7);margin-bottom:18px;}
+.vrm-emails-rubriques{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:5px;border:1px solid var(--email-ligne,#E5E5EA);border-radius:12px;background:var(--email-fond,#F2F2F7);margin-bottom:18px;}
 .vrm-emails-rubriques>button{appearance:none;min-width:0;min-height:60px;padding:11px 12px!important;border:1px solid transparent!important;border-radius:12px!important;background:transparent!important;color:var(--email-secondaire,#6E6E73)!important;text-align:left;cursor:pointer;font-family:inherit;white-space:normal!important;}
 .vrm-emails-rubriques>button[aria-pressed=true]{background:var(--email-surface,#fff)!important;color:var(--email-encre,#38383A)!important;border-color:var(--email-ligne,#E5E5EA)!important;box-shadow:0 2px 4px #38383A06;}
 .vrm-emails-rubriques button>span{display:flex;align-items:center;gap:7px;min-width:0;}

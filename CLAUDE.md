@@ -312,7 +312,7 @@ VRM n'achète **jamais** une étiquette, ne pose **jamais** « livraison gratuit
 - Base cloisonnée : une adresse ne vaut que **PROUVÉE** (lien envoyé à l'adresse,
   cliqué depuis la session du vendeur, `api/_lib/preuve-adresse.js`) ; le
   propriétaire de l'installation garde ses adresses déclarées. Non attribuable ⇒
-  **quarantaine au propriétaire NEUTRE** (`00000000-…`), réclamable ensuite — jamais
+  **quarantaine au propriétaire NEUTRE** (`00000000-…`), plus réclamable (20 déc.) — jamais
   donné au hasard.
 - **On ne jette aucun email** : ce qu'aucune règle ne reconnaît est conservé.
 - Une écriture ratée ⇒ la route répond **503** (le service de réception rejoue) —
@@ -481,11 +481,9 @@ sans la fonction.
 ## 9. État actuel et décisions récentes
 - **20 déc. · Étiquetage : N° VRM (défaut) / SA référence lue par SA règle (jamais devinée, jamais un N°) / titre** · `vrm_tampons.etiquetage` · bancs `etiquetage-sku`, `etiquetage-ecrans` · geste : aucun.
 - **20 déc. · « Annonce déjà en ligne » = tous les sites, par identité, recherche « Nike » ; studio non modal à l'ordinateur ; menus d'actions en groupes** · `2026-12-20-autre-site.md` · geste : aucun.
-- **20 déc. · Son entreprise demandée UNE fois** (feuille « Bravo » : Ma facture ENTAMÉE ⇒ jamais ; « Non merci »/croix ⇒ jamais, aucun compte, plus de « 7 j » ; rangé dans SON compte `vrm_pro_bravo` ; `vrm:profil-fiscal` seulement pour `vrm_pro_facture`) · `2026-12-16-compte-pro-siret.md` · banc `entreprise-une-fois` · geste : aucun.
-- **20 déc. · Sans abonnement : lien d’aide coupé (404/402), extrait juste (3 rangées nettes)** · `2026-12-20-chantiers-app.md` · `audit-acces-payeur` · geste : export RGPD (voir doc).
-- **20 déc. · « Vendue sur X » (Ma journée) : seulement une annonce PROUVÉE en ligne ailleurs (lecture < 24 h), un bouton-geste, ni « Fait » ni impression d’un colis parti** · `2026-12-20-vendue-bandeau.md` · geste : aucun.
 - **21 déc. · « À envoyer » : rien lu ⇒ « — », un compte pas lu ⇒ le total connu + « <compte> pas lu · au moins » (jamais « 0 »)** : `vintedManque` sur `vrm_colis_aposter` (`src/colisCouverture.js`), lu par l'onglet Vinted, Aujourd'hui, la carte et « À distance » · banc `aposter-pas-su` · geste : aucun.
 - **21 déc. · Codes de retrait hors ligne « dans tous les cas »** : dès la panne courte (avant : rien 1 h), à froid ; liste hors ligne 805 → 777, sous la borne 800 gardée ; banc `codes-hors-ligne` en CI · geste : aucun.
+- **20 déc. · E-mails : « C’est à moi » n’existe plus** (sa décision) : l’adresse de transfert attribuée décide ; réclamation fermée (410), ni « À rattacher » ni rattrapage ; la quarantaine reste gardée, comptée au seul propriétaire · `2026-12-20-emails-sans-reclamer.md` · geste : trancher les adresses déclarées (même fichier).
 - **21 déc. · Bien démarrer : « Qui numérote ? » se choisit de nouveau à l'étape 4** (le choix parti dans Paramètres le 12 déc. laissait l'étape impossible à cocher ; Paramètres garde son lien) · `src/etiquetage/EtiquetageReglage.jsx` · banc `demarrage-parcours` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
@@ -497,7 +495,7 @@ vérifier par `curl https://vrm.center/api/sante`.
 ### Gestes encore attendus de Julien
 - **Chrome Web Store** (15 déc.) : compte développeur (5 $), envoyer `VRM-extension-webstore.zip` en « non répertoriée » (pas à pas `docs/web-store/LISEZMOI.md`), puis donner l'adresse de la fiche à une session.
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
-- Installer l’extension **5.720.0** (19 déc., train 3 : toutes les annonces captées, Orion compris ; ventes et achats finis lus une fois ; messages aux intéressés Leboncoin et Vestiaire ; règles de relance ; le point de chaque achat dès le paiement ; photos du coffre sans doublon ; le bordereau arrive aussi après « Non » aux jetons ; avant : `historique-divers.md`, « Installer l’extension », fin ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`) et garder un onglet vinted.fr ouvert (plus besoin d'ouvrir « Mes commandes ») ; migration 052 facultative, pas appliquée ; 3 e-mails iCloud en quarantaine à réclamer (« Vérifié, c’est à moi »).
+- Installer l’extension **5.720.0** (19 déc., train 3 : toutes les annonces captées, Orion compris ; ventes et achats finis lus une fois ; messages aux intéressés Leboncoin et Vestiaire ; règles de relance ; le point de chaque achat dès le paiement ; photos du coffre sans doublon ; le bordereau arrive aussi après « Non » aux jetons ; avant : `historique-divers.md`, « Installer l’extension », fin ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`) et garder un onglet vinted.fr ouvert (plus besoin d'ouvrir « Mes commandes ») ; migration 052 facultative, pas appliquée .
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - VRM Apprentie (19 déc.) : installer `VRM-Apprentie.zip`, publier une annonce par site avec « Apprendre » (`historique-divers.md`, fin).
 - Supabase → Authentication → Emails : recoller les **12** modèles du kit VRM.center ET leurs sujets (`docs/emails/supabase/LISEZMOI.md`, 18 déc.).
