@@ -91,6 +91,17 @@ capsules (G8) et a pris le premier numéro libre après la chaîne ; #2358 (bât
 - `abonnement-propre` (6 rouges) : les mêmes sur `main` a2e08b77eb ⇒ pas du train ; corrigés par l'agent
   `claude/abonnement-propre-21dec`, à prendre au train suivant.
 
+- Run du train 7 (50800280220), corrigés : `audit-achats-relier` 5 (l'ordre des étapes de #2356 : date avant le lieu) ;
+  `audit-ouverture` (React.lazy nu ⇒ `lazySur` dans GestesPartout et PhotosArticles) ; `audit-francais-differe` 86,7 ⇒ 85,8 Ko
+  sans toucher la borne : Points relais chargé à la demande depuis Argent (`src/natif/ecrans/pubAchats.js` porte le hook), les
+  cartes des offres sorties de PlansSoloPro vers `src/abonnement/OffresVitrine.jsx` (seul Réglages les importe) ;
+  `audit-stockage-sur` (clé d'atout nommée `cleAtout`) ; `audit-reglages-auto` (bloc recopié dans background.js) ;
+  `audit-panneau-carte` F (fixture à la forme `isSeller` du 20 déc., + un achat du même compte qui ne doit pas sortir) ;
+  banc `extension-sobre` S4 (phrase de la visite ≤ 8 mots, 5 langues, 5.743.0 pas encore servie donc même numéro).
+- Bancs d'Achats rouges sur le train et verts sur main (retrait-contenu-code, statut-colis, navigation-tache K, ligne-transport T2,
+  onglets-v3 V7, puces-egales P0, accessibilité « Tous ») : confiés à l'agent Kops (`claude/train7-fix-retraits-21dec`).
+- main amené deux fois (#2340 logo ; #2347 notifications) ; abonnement-propre (#2369 suite) intégré.
+
 ## Bancs mis en CI
 `carte-orion-sans-onglet` (part 3), `fiche-mini-auto` (part 2, ~15 s), `robot-differences-page` et `robot-differences-app`
 (part 3). `ci-controles.py --diff origin/main` : ajouts seulement.
