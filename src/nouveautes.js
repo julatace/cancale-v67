@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (21 déc., premier lancement) Un nouveau n'est jamais perdu : compte, offre, extension, Vinted en direct ; et libérer une place.
+  { id: 'places-liberer', date: '2026-12-21', titre: 'Libère la place d’un compte Vinted', phrase: 'Change de compte : la place resservira 7 jours plus tard.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-places]' },
   // (21 déc., offres-finales) Julien : « l'offre gratuite… 10 € l'extension avec absolument tout… 20 € absolument tout ».
   { id: 'offres-finales', date: '2026-12-21', titre: 'Trois offres : Gratuit, Extension, Tout VRM', phrase: 'Gratuit, 10 € l’extension, 20 € tout VRM avec Kops.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
   // (21 déc., kops-tout) Julien : « on capte également les points relais, enfin, on capte absolument tout de Kops ».

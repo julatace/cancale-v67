@@ -469,8 +469,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **21 déc. · Premier lancement : « Bien démarrer » en 4 étapes (compte · offre, Gratuit sans carte, jugée sur le serveur · extension · Vinted et ses données en direct) ; « Libérer cette place » d'un compte Vinted (Paramètres → Abonnement), place gelée 7 jours pour un autre compte** · `2026-12-21-premier-lancement.md`, `audit-premier-lancement` · geste : migration 065 après la 064.
 - **21 déc. · Offres finales : Gratuit / Extension 10 € / Tout VRM 20 €** (plus de 15 €) : source `api/_lib/plan-offres.js`, comptes Vinted 1/5/illimité et Kops tenus par le serveur (migration 064), CRM eBay fermé hors Tout VRM, CGV 2026-12-21 · `2026-12-21-offres-finales.md`, `audit-offres-finales` · geste : 063 puis 064, 4 prix Stripe.
-- **21 déc. · « 1 oui » : un compte Gratuit (et Extension) GARDE l'enregistrement de ses nouvelles ventes Vinted** — refusées par la base (abonnement exigé), la liste des ventes et le détail VENDEUR passent par la route `lignes-geste` ; achats, `main` toujours refusés · `api/_lib/lignes-geste.js`, `audit-lignes-geste` G6/G7 · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

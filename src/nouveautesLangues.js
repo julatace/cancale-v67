@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'places-liberer': {
+    en: ['Free a Vinted account’s place', 'Switch accounts: the place serves again 7 days later.'],
+    es: ['Libera la plaza de una cuenta de Vinted', 'Cambia de cuenta: la plaza vuelve a servir 7 días después.'],
+    it: ['Libera il posto di un account Vinted', 'Cambia account: il posto torna utile 7 giorni dopo.'],
+    de: ['Gib den Platz eines Vinted-Kontos frei', 'Konto wechseln: der Platz dient 7 Tage später wieder.'],
+  },
   'offres-finales': {
     en: ['Three plans: Free, Extension, All of VRM', 'Free, €10 the extension, €20 all of VRM with Kops.'],
     es: ['Tres planes: Gratis, Extensión, Todo VRM', 'Gratis, 10 € la extensión, 20 € todo VRM con Kops.'],
