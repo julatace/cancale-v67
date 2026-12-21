@@ -38,7 +38,7 @@ import { CLE_DEFAUTS_EBAY as CLE_DEFAUTS_EBAY_PP, defautsDepuis as defautsEbayDe
 import { chargerSuivi } from "../suiviBranchement.js";
 // ⟦← App.jsx #6⟧
 import { etatNavigateur as etatNavigateurPN } from "../extension/peutFaire.js";
-import { poserOffreVoulue } from "../abonnement/offreVoulue.js";   // (21 déc., premier lancement)
+import { poserOffreDemandee } from "../abonnement/ouvrirOffres.js";   // (21 déc.) l'offre demandée : le même geste que ProposerOffre
 
 // ⟦← App.jsx #2⟧
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : FeuilleLienVc (était importé en statique)
@@ -458,7 +458,7 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
       onPayer={(o) => {
         // Le paiement (CGV, rétractation) se fait sur l'écran Abonnement, l'offre présélectionnée ; le parcours se ferme SANS être
         // écarté (« Reprendre » sur Aujourd'hui, et il se rouvre à cette étape au prochain lancement).
-        poserOffreVoulue(o); ranger('aller', 'offre'); if (onFermer) onFermer('pause');
+        poserOffreDemandee(o); ranger('aller', 'offre'); if (onFermer) onFermer('pause');
         voirAbonnement(null); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings' })); } catch (_) {}
       }}
       plateformesDepart={plateformes && plateformes.sites ? plateformes.sites : []}

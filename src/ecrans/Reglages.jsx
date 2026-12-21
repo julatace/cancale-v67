@@ -109,7 +109,9 @@ import { ChoixFormule, annuelDe, choisirPlateforme, plateformeChoisie } from '..
 import { OffresSoloPro, phraseEssai, joursEssai } from '../abonnement/OffresVitrine.jsx';
 import { ChoixForfait } from '../abonnement/ChoixForfait.jsx';   // (21 déc. soir) « Choisis ton offre »   // (21 déc.) les offres à l'écran, hors du démarrage
 import { lignesQuotas, ligneComptes, offreSuivante } from '../abonnement/offresApp.js';   // (20 déc.) « 3/5 ce mois-ci » du Gratuit ; (21 déc.) comptes Vinted, offre suivante
-import { prendreOffreVoulue } from '../abonnement/offreVoulue.js';   // (21 déc., premier lancement)
+import { ProposerOffre } from '../abonnement/ProposerOffre.jsx';   // (21 déc. nuit) LA proposition d'offre de l'app
+import { prendreOffreDemandee } from '../abonnement/ouvrirOffres.js';
+import { fonctionFermeeIci } from '../abonnement/plateformeOffre.js';   // (21 déc. nuit) l'offre demandée par une proposition
 import { BoutonBase } from '../composants/Bouton.jsx';
 import { NOMS_PLATEFORMES_SOLO } from '../../api/_lib/plan-regle.js';
 import { PRIX_PRO_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
@@ -2859,7 +2861,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // Les seules clés écrites : CLES_METHODE (src/etiquetage/methode.js) — aucun numéro, aucun pool.
       { id:'etiquetage', type:'panneau', groupes:true, ic:'cintre', lib:tr('etq.lib'), desc:tr('etq.desc'), val:valEtiquetage, data:{ 'data-reglage-etiquetage':'' },
         el:<EtiquetageReglage lire={lireMethodeBrute} archive={archiveNumeros()} ecrire={ecrireMethode} onNumeros={()=>{ DEMANDE_REGLAGE_SOUS.id='numeros'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }}/> },
-      { id:'numeros', type:'panneau', nu:true, ic:'tag', lib:tr('reglages.numeros.lib'), desc:tr('reglages.numeros.desc.articles'), val:valNumeros, el:<NumerosSetting nu onStock={()=>setTab('garage')} onAnnonces={()=>setTab('cat_annonces')}/> },
+      { id:'numeros', type:'panneau', nu:true, ic:'tag', lib:tr('reglages.numeros.lib'), desc:tr('reglages.numeros.desc.articles'), val:valNumeros, el:<>{fonctionFermeeIci('numerosVrm') ? <ProposerOffre raison="numeros"/> : null}<NumerosSetting nu onStock={()=>setTab('garage')} onAnnonces={()=>setTab('cat_annonces')}/></> },
       // (16 nov., lot partage-aidant) Un lien en lecture seule pour un aidant sans compte : où est chaque N°, jamais un prix.
       { id:'aidant', type:'panneau', nu:true, ic:'compte', lib:tr('aidant.reglage.lib'), desc:tr('aidant.reglage.desc'), data:{ 'data-reglage-aidant':'' }, el:<PartageAidantSetting/> },
       // ⛔ Réponse automatique aux messages Vinted retirée (16 oct., sa décision).
@@ -4434,7 +4436,7 @@ function PlacesIci({ x, onRelire }) {
   return <React.Suspense fallback={null}><PlacesComptes x={x} comptes={comptes} Groupe={GroupeIos} Rangee={RangeeIos} Bouton={BoutonBase}
     confirmer={askConfirm} envoyer={envoyerLiberation} dire={toast} onRelire={onRelire}/></React.Suspense>;
 }
-function QuotasGratuit({ x, onPasser, onRelire = null }) {
+function QuotasGratuit({ x, onPasser, contour = false, onRelire = null }) {
   const l = lignesQuotas(x);
   const c = ligneComptes(x);
   if (!l.length && !c) return null;
@@ -4449,10 +4451,8 @@ function QuotasGratuit({ x, onPasser, onRelire = null }) {
     </GroupeIos>
     {c ? <PlacesIci x={x} onRelire={onRelire}/> : null}
     {plein && suivante ? (
-      <div className="vrm-plan-limite" data-limite-atteinte={plein}>
-        <span>{tr(plein === 'quota' ? 'offres.limite.quota' : 'offres.limite.comptes')}</span>
-        {typeof onPasser === 'function' ? <BoutonBase variante="secondaire" data-limite-passer={suivante} onClick={() => onPasser(suivante)}>{tr('offres.passer', { nom: tr('offres.nom.' + suivante) })}</BoutonBase> : null}
-      </div>
+      <ProposerOffre raison={plein} plan={x && x.plan} cible={suivante} contour={contour} attrs={{ 'data-limite-atteinte': plein }}
+        action={typeof onPasser === 'function' ? { libelle: tr('offres.passer', { nom: tr('offres.nom.' + suivante) }), onClick: () => onPasser(suivante), attrs: { 'data-limite-passer': suivante } } : null}/>
     ) : null}
   </>);
 }
@@ -4461,8 +4461,9 @@ function MonAbonnement() {
   // (1er déc., lot formule-annuelle) Mensuel / Annuel avant de payer (l'annuel n'existe que si le serveur l'a ouvert).
   const [formule, setFormule] = React.useState('mensuel');
   // (19 déc., offres 20/25) Avant de payer : l'offre (Solo / Pro) et la plateforme de Solo, choisies par LUI (jamais devinées).
-  // (21 déc., premier lancement) L'offre choisie dans « Bien démarrer » arrive ici présélectionnée (une fois).
-  const [offreChoisie, setOffreChoisie] = React.useState(() => prendreOffreVoulue() || 'pro');
+  const [offreChoisie, setOffreChoisie] = React.useState(() => prendreOffreDemandee() || 'pro');
+  // (21 déc. nuit) Une proposition de l'app (ProposerOffre) ouvre cet écran sur SON offre, même déjà ouvert.
+  React.useEffect(() => { const f = () => { const c = prendreOffreDemandee(); if (c) setOffreChoisie(c); }; window.addEventListener('vrm:offre-demandee', f); return () => window.removeEventListener('vrm:offre-demandee', f); }, []);
   const [plateforme, setPlateforme] = React.useState('');
   const cgv = casesCgvCochees(cases);
   const [e, setE] = React.useState(undefined);
@@ -4815,7 +4816,7 @@ function MonAbonnement() {
           {e.lancement && Number.isInteger(e.lancement.restantes) && e.lancement.restantes > 0 ? <p className="vf-note" data-places-lancement={e.lancement.restantes}>{tr('vitrine.lancement', { n: e.lancement.restantes })}</p> : null}
         </>}
         geste={geste}
-        apres={<div className="vf-apres"><QuotasGratuit x={e} onPasser={(p) => setOffreChoisie(p)} onRelire={relireAbo}/>{erreur}{test}{pied}</div>}/>
+        apres={<div className="vf-apres"><QuotasGratuit x={e} contour onPasser={(p) => setOffreChoisie(p)} onRelire={relireAbo}/>{erreur}{test}{pied}</div>}/>
     </div>
     {listeFactures}
   </>);

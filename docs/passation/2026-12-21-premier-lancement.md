@@ -24,7 +24,7 @@ aucune étape d'offre, l'étiquetage comptait comme une étape.
 
 - **L'offre** : serveur pas lu ⇒ « Pas pu vérifier » (jamais fait, même avec un choix rangé) ; Gratuit choisi par LUI et
   serveur lu ⇒ fait ; Extension ou Tout VRM choisi ⇒ le parcours se ferme **sans être écarté** (`onFermer('pause')`),
-  Paramètres → Abonnement s'ouvre avec cette offre présélectionnée (`src/abonnement/offreVoulue.js`) — le paiement, les
+  Paramètres → Abonnement s'ouvre avec cette offre présélectionnée (`poserOffreDemandee`, `src/abonnement/ouvrirOffres.js`, le même geste que `ProposerOffre`) — le paiement, les
   CGV et la rétractation se font LÀ, jamais dans le parcours ; tant que le serveur ne montre pas l'abonnement vivant (ou
   l'essai) l'étape est « attente » ; il revient ⇒ fait. SON choix est rangé dans la position (`vrm_parcours_nouveau.offre`,
   synchronisée) : un autre appareil reprend au même point.
