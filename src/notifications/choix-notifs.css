@@ -41,9 +41,6 @@
 .vrm-nc-pied .n-bouton-bloc { display: inline-flex; flex-direction: row-reverse; align-items: center; gap: 8px; width: auto; min-height: 0; }
 .vrm-nc-pied .n-bouton-raison { font-size: 12px; color: var(--n-encre-2); }
 
-/* (21 déc.) « Terminé » : le SEUL plein de l'écran, rayon 12 (jamais une capsule pleine). */
-html:root:root:root:root:root:root:root:root body .vrm-nc-feuille .n-bouton[data-nc-termine] { border-radius: 12px !important; }
-
 @media (min-width: 1024px) {
   .vrm-nc-feuille .vrm-nc { max-width: 620px; margin: 0 auto; }
 }

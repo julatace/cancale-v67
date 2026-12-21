@@ -36,3 +36,27 @@ tu es redirigé sur un onglet qui te montre les notifications que tu vas recevoi
 L'ancien panneau détaillé (Réglages → Notifications : « Ce que tu reçois », par site, heures calmes…) reste, avec ses
 réglages fins (essoufflement, baisse, en ligne, ce que l'extension capte). Les mêmes familles y sont aussi : à décider
 par Julien s'il faut retirer ce doublon (des bancs existants le lisent).
+
+## 21 déc. — retours du coordinateur (après les captures)
+
+- **Un seul état sous l'aperçu** : « Pas envoyée » retiré (l'aperçu grisé suffit) ; sous l'aperçu, rien avant un essai, puis
+  le résultat du DERNIER essai seul (le Bouton, `data-n-resultat`). Un type coupé peut être essayé (son toucher) : « Essai
+  envoyé · elle reste coupée » (`notifChoix.envoyeCoupee`).
+- **« Terminé »** : reste le seul plein de l'écran ; son rayon N'EST PAS touché ici (audit-bouton-plein impose un rayon
+  commun à tous les pleins, une autre PR le passe à 12 partout).
+- **Aperçus en 5 langues** (CLAUDE.md §7) : clés `notifChoix.ex.<id>.t/.c` + `notifChoix.exemple` dans
+  `src/i18n/langues/*/notifChoix.js`. L'app les lit par `tr()` ; le serveur (`api/_lib/notif-choix.js`, `essaiFamille(id,
+  langue)`) prend la langue envoyée par l'app (`langueCourante()`, un CODE parmi fr·en·es·it·de, sinon fr — jamais un texte).
+  Le français est le texte EXACT de la vraie fabrique (`apercuFabrique`) : `audit-notif-choix` rougit s'ils divergent
+  (attention : la fabrique écrit « 65 € » avec une espace insécable).
+- **L'ancien panneau « Ce que tu reçois » replié** : plus d'interrupteur par type ni d'aperçu à déplier ; une rangée
+  (`data-notif-choix-ouvrir`) ouvre « Tes notifications », son nombre et celui du résumé viennent de `famillesChoix()` (15, la
+  modération n'y est plus) et se relisent après une écriture de l'écran (`vrm:push-prefs-ecrites`). Restent dans le panneau :
+  comptes muets, ce que l'extension capte, essoufflement, baisse, heures calmes. `LigneFamilleNotif`, `GROUPES_NOTIF` supprimés.
+  ⚠️ La note URSSAF du type « Rappels » (sous « Pourquoi ? ») est partie avec l'ancienne ligne.
+- **Bancs** : les assertions sur les interrupteurs retirés sont passées dans `notif-choix` (N7 écriture refusée ⇒
+  l'interrupteur revient, ex-cible-evidence G ; N8 ≤ 8 mots par type, ex-revue-parfaite-c C15b ; N9 aperçu « Codes de
+  retrait », ex-cible-evidence G ; N2/N10 chaque type réglable ici, ex-centre-notifs F1) ; les 4 bancs gardent leur ouverture.
+  `studio-reste-inventaire` : les 11 `data-apercu-ouvrir` retirés (l'aperçu est montré directement). `audit-bilan-semaine` §6
+  juge maintenant l'écran « Tes notifications » (module exécuté + import vérifié, rouge sous mutation).
+- **CI** : `notif-choix` en part 2 (`DUREES_CI` 360 s) ; `ci-controles --diff origin/main` : deux contrôles ajoutés, rien retiré.

@@ -11,7 +11,7 @@
 //   N5 « Tester » appelle l'essai DU type (`{ action: 'test', famille }`, aucun texte) et dit le résultat ;
 //   N6 Réglages → Notifications → « Choisir mes notifications » rouvre l'écran (mode réglages : pas de bouton plein).
 //  (21 déc., retours du coordinateur)
-//   N1 « Terminé » : le seul plein, rayon ≤ 12 px (jamais une capsule pleine) ;
+//   (le rayon de « Terminé » suit la règle commune des boutons pleins, audit-bouton-plein : pas jugé ici) ;
 //   N4/N5 sous l'aperçu UN état : rien avant un essai ; après, le dernier résultat seul (type coupé : « Essai envoyé · elle
 //      reste coupée ») ; l'essai envoie `{ action, famille, langue }` ;
 //   N7 (repris de cible-evidence G) une écriture refusée ⇒ l'interrupteur revient à sa place ;
@@ -91,7 +91,7 @@ const lireEcran = (pg) => pg.evaluate(() => {
       bulleDeborde: (() => { const bu = ap && ap.querySelector('.vrm-nc-bulle'); if (!bu) return false; const br = bu.getBoundingClientRect(); return [...bu.querySelectorAll('.vrm-nc-quand, .vrm-nc-corps, .vrm-nc-titre')].some((x) => x.getBoundingClientRect().right > br.right + 1); })() };
   });
   const pleins = [...document.querySelectorAll('[data-n-variante="plein"]')].filter((e) => e.getClientRects().length && f.contains(e)).length;
-  return { mode: f.getAttribute('data-nc-feuille'), actives: c ? c.dataset.ncActives : null, total: c ? c.dataset.ncTotal : null, compte: (f.querySelector('[data-nc-compte]') || {}).textContent || '', rangees, pleins, termine: !!f.querySelector('[data-nc-termine]'), termineRayon: (() => { const t = f.querySelector('[data-nc-termine]'); return t ? parseFloat(getComputedStyle(t).borderTopLeftRadius) || 0 : null; })(), pageDeborde: document.documentElement.scrollWidth > W + 1 };
+  return { mode: f.getAttribute('data-nc-feuille'), actives: c ? c.dataset.ncActives : null, total: c ? c.dataset.ncTotal : null, compte: (f.querySelector('[data-nc-compte]') || {}).textContent || '', rangees, pleins, termine: !!f.querySelector('[data-nc-termine]'), pageDeborde: document.documentElement.scrollWidth > W + 1 };
 }).catch(() => null);
 const ecranOuvert = async (pg, mode) => { await pg.waitForFunction((m) => [...document.querySelectorAll(`[data-nc-feuille="${m}"]`)].some((e) => e.getClientRects().length && e.querySelectorAll('[data-nc-type]').length), mode, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(700); };
 const capture = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, nom + '.png') }).catch(() => {}); };
@@ -110,7 +110,6 @@ const defilerFeuille = (pg, y) => pg.evaluate((y) => { const f = [...document.qu
       await ecranOuvert(pg, 'accueil');
       let e = await lireEcran(pg);
       J.dit(vue, 'N1 notifications acceptées ⇒ « Tes notifications » s’ouvre (accueil), un seul plein « Terminé »', e && e.mode === 'accueil' && e.termine && e.pleins === 1, JSON.stringify(e && { mode: e.mode, termine: e.termine, pleins: e.pleins }));
-      J.dit(vue, 'N1 « Terminé » : rayon ≤ 12 px (pas une capsule pleine)', e && e.termineRayon != null && e.termineRayon <= 12, JSON.stringify(e && e.termineRayon));
       J.dit(vue, 'N4 avant tout essai : aucun état sous les aperçus', e && e.rangees.every((r) => r.etats.length === 0), JSON.stringify(e && e.rangees.filter((r) => r.etats.length).map((r) => [r.id, r.etats])));
       J.dit(vue, 'N8 chaque type : au plus 8 mots visibles (nom, phrase courte)', e && e.rangees.length === TOTAL && e.rangees.every((r) => r.mots.length && r.mots.every((n) => n <= 8)), JSON.stringify(e && e.rangees.filter((r) => !r.mots.length || r.mots.some((n) => n > 8)).map((r) => [r.id, r.mots])));
       { const arr = e && e.rangees.find((r) => r.id === 'arrives');
