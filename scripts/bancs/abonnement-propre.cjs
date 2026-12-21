@@ -254,10 +254,11 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       const chiffres = lisibles.filter((t) => /\d/.test(t));
       const donnees = secrets.filter((x) => texteLisible.includes(x));
       // Les nombres seuls de TOUTE la page, hors de l'écran compris (barres de navigation « Ventes 3 », pastille « 2 » des messages dans l'en-tête) : des
-      // données, cachés en aperçu. Un nombre seul, visible, hors de la carte.
+      // données, cachés en aperçu. Un nombre seul, visible, hors de la carte. Seule exception : le voyant de l'extension
+      // (`data-ie-etat`, « 0 » navigateur allumé, src/extension/IndicateurExtension.jsx) dit l'état de l'OUTIL, aucune donnée de vente.
       const vu = (e) => { if (!e.getClientRects().length) return false; for (let x = e; x && x.nodeType === 1; x = x.parentElement) { const c = getComputedStyle(x); if (c.visibility === 'hidden' || c.display === 'none' || Number(c.opacity) < 0.05) return false; } return true; };
       const pastilles = [...document.body.querySelectorAll('*')]
-        .filter((e) => e.children.length === 0 && /^\d+\+?$/.test((e.textContent || '').trim()) && !e.closest('[data-carte-apercu], [data-apercu-floute], style, script') && vu(e))
+        .filter((e) => e.children.length === 0 && /^\d+\+?$/.test((e.textContent || '').trim()) && !e.closest('[data-carte-apercu], [data-apercu-floute], [data-ie-etat], style, script') && vu(e))
         .map((e) => (e.className && typeof e.className === 'string' ? e.className.split(/\s+/)[0] : e.tagName) + ':' + (e.textContent || '').trim());
       const echantillon = fl.map((e) => (e.innerText || '').trim()).find((t) => t.length > 6) || '';
       const s = fl[0] ? getComputedStyle(fl[0]) : null;
