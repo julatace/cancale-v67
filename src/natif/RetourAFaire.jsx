@@ -34,7 +34,7 @@ export function RetourAFaire({ c, litige = null, onOuvrir = null, Icon = null, a
         <div className="n-retour-af-carte">
           <div className="n-retour-af-tete">
             <span className="n-retour-af-titre">{titre}</span>
-            {Number.isFinite(finMs) && !fini ? <AnneauDelai finMs={finMs} debutMs={debutMs} sorte="envoi" date={c.limiteTexte || ''} attrs={{ 'data-retour-af-anneau': '' }}/> : null}
+            {Number.isFinite(finMs) && !fini ? <AnneauDelai finMs={finMs} debutMs={debutMs} sorte="envoi" taille="grand" date={c.limiteTexte || ''} attrs={{ 'data-retour-af-anneau': '' }}/> : null}
           </div>
           {lieu ? <p className="n-retour-af-lieu" data-retour-af-lieu="">{ic('truck', 16)}<span>{lieu}</span></p> : null}
           {pdf ? (

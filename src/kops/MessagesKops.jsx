@@ -6,6 +6,7 @@
 import React from 'react';
 import { tr, date as dateLoc, heure as heureLoc } from '../i18n/index.js';
 import { Groupe, Rangee, Puce } from '../natif/index.js';
+import './messages-kops.css';
 import { Vignette } from '../natif/Rangee.jsx';
 import { MOTIF_MESSAGES_TIERS, SELECT_MESSAGES_TIERS, conversationsParCompte } from '../kopsMessages.js';
 import { MOTIF_RETOURS_TIERS, SELECT_RETOURS_TIERS, etatsConvsOutil, categoriesDe } from '../kopsRetours.js';
@@ -53,6 +54,15 @@ export function MessagesKops({ lireTout, lignes: lignesDonnees, retours: retours
   })}</>;
 }
 
+// Une tuile de choix (Puce `tuile` : le dessin de l'écran, pas la pilule) : la diode de 6 px dit le choisi.
+function Tuile({ choisi, fort = false, onClick, attrs = null, children }) {
+  return (
+    <Puce tuile presse={choisi} className={'n-kmsg-tuile' + (fort ? ' is-fort' : '')} onClick={onClick} attrs={attrs}>
+      {choisi ? <span className="n-kmsg-diode" aria-hidden="true" data-kops-diode=""/> : null}
+      <span>{children}</span>
+    </Puce>
+  );
+}
 function GroupeOutil({ r, via }) {
   const [choix, setChoix] = React.useState([]);   // (18 déc.) un, plusieurs ou tous ses comptes ([] = tous)
   const [ouvert, setOuvert] = React.useState(true);
@@ -70,19 +80,22 @@ function GroupeOutil({ r, via }) {
       attrs={{ 'data-messages-kops': r == null ? 'passu' : 'lu', 'data-messages-outil': via, 'data-kops-conversations': r ? String(r.total) : '', 'data-kops-comptes': r ? String(r.comptes.length) : '' }}>
       {r == null ? <Rangee titre="—" sousTitre={tr('kmsg.passu')} attrs={{ 'data-kops-passu': '' }}/> : (
         <>
-          <div className="n-kmsg-puces" role="group" aria-label={tr('kmsg.comptes')} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '6px 12px' }}>
-            <Puce presse={!choix.length} onClick={() => setChoix([])} attrs={{ 'data-kops-compte-choix': '' }}>{tr('kmsg.tous', { n: r.total })}</Puce>
+          {/* (21 déc., kops-retours-design) Les choix (comptes, catégories) sont des TUILES, pas des capsules : le choisi = une tuile un peu
+              plus claire (rayon 10) et UNE diode de 6 px, aucune piste derrière la rangée ; les deux rangées se ressemblent. « Tous » sans
+              nombre : le total est déjà dans l'en-tête du groupe (un même nombre n'est jamais écrit deux fois). */}
+          <div className="n-kmsg-filtres" role="group" aria-label={tr('kmsg.comptes')} data-kops-comptes-rangee="">
+            <Tuile choisi={!choix.length} onClick={() => setChoix([])} attrs={{ 'data-kops-compte-choix': '' }}>{tr('kmsg.tous')}</Tuile>
             {r.comptes.map((g) => {
               const k = g.via + ':' + g.compte;
-              return <Puce key={k} presse={choix.includes(k)} onClick={() => setChoix(choix.includes(k) ? choix.filter((x) => x !== k) : [...choix, k])} attrs={{ 'data-kops-compte-choix': g.compte }}>
-                {g.compte} · {g.n}{g.nonLus ? ' •' : ''}</Puce>;
+              return <Tuile key={k} choisi={choix.includes(k)} fort={!!g.nonLus} onClick={() => setChoix(choix.includes(k) ? choix.filter((x) => x !== k) : [...choix, k])} attrs={{ 'data-kops-compte-choix': g.compte, 'data-kops-compte-nonlus': g.nonLus ? String(g.nonLus) : undefined }}>
+                {g.compte} · {g.n}</Tuile>;
             })}
           </div>
           {cats.length || nMasquees ? (
-            <div className="n-kmsg-puces" role="group" aria-label={tr('kmsg.categories')} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '0 12px 6px' }} data-kops-categories="">
-              <Puce presse={!cat} onClick={() => setCat('')} attrs={{ 'data-kops-cat': '' }}>{tr('kmsg.toutesCat', { n: toutes.length - nMasquees })}</Puce>
-              {cats.map((x) => <Puce key={x.cle} presse={cat === x.cle} onClick={() => setCat(cat === x.cle ? '' : x.cle)} attrs={{ 'data-kops-cat': x.cle, 'data-kops-cat-n': String(x.n) }}>{nomCat(x.cle)} · {x.n}</Puce>)}
-              {nMasquees ? <Puce presse={cat === 'masquees'} onClick={() => setCat(cat === 'masquees' ? '' : 'masquees')} attrs={{ 'data-kops-cat': 'masquees', 'data-kops-cat-n': String(nMasquees) }}>{tr('kmsg.masquees', { n: nMasquees })}</Puce> : null}
+            <div className="n-kmsg-filtres" role="group" aria-label={tr('kmsg.categories')} data-kops-categories="">
+              <Tuile choisi={!cat} onClick={() => setCat('')} attrs={{ 'data-kops-cat': '' }}>{tr('kmsg.toutesCat', { n: toutes.length - nMasquees })}</Tuile>
+              {cats.map((x) => <Tuile key={x.cle} choisi={cat === x.cle} onClick={() => setCat(cat === x.cle ? '' : x.cle)} attrs={{ 'data-kops-cat': x.cle, 'data-kops-cat-n': String(x.n) }}>{nomCat(x.cle)} · {x.n}</Tuile>)}
+              {nMasquees ? <Tuile choisi={cat === 'masquees'} onClick={() => setCat(cat === 'masquees' ? '' : 'masquees')} attrs={{ 'data-kops-cat': 'masquees', 'data-kops-cat-n': String(nMasquees) }}>{tr('kmsg.masquees', { n: nMasquees })}</Tuile> : null}
             </div>
           ) : null}
           {convs.map((c) => (
@@ -93,7 +106,7 @@ function GroupeOutil({ r, via }) {
               detailValeur={choix.length === 1 ? '' : c.compte}
               attrs={{ 'data-kops-conv': c.id, 'data-kops-conv-compte': c.compte, 'data-kops-nonlu': c.nonLu ? '1' : '0', 'data-kops-etape': c.etape || '', 'data-kops-masquee': c.masquee ? '1' : undefined, 'data-kops-litige': c.litige ? '1' : undefined }}/>
           ))}
-          {r.maj ? <Rangee titre={tr('kmsg.lu', { o: titre, quand: quand(r.maj) })} attrs={{ 'data-kops-maj': '' }}/> : null}
+          {r.maj ? <p className="n-kmsg-maj" data-kops-maj="">{tr('kmsg.lu', { o: titre, quand: quand(r.maj) })}</p> : null}
         </>
       )}
     </Groupe>
