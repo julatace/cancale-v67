@@ -8474,6 +8474,8 @@ function vrmVerifVisible(sel) {
     return o && o.etat === 'lu' ? 'plan' : 'pas-su';
   }
   function siteHorsOffreHtml(e, raison) {
+    // UNE ligne calme : le panneau ouvert la dit, la petite ligne de la page (vrm-offre-site.js) se retire et ne revient pas.
+    try { document.documentElement.setAttribute('data-vrm-offre-panneau', '1'); const n = document.getElementById('vrm-offre-site'); if (n) n.remove(); } catch (_) {}
     return `<section class="sec6 of6-site" data-offre-site="${esc(e.plateforme)}" data-offre-raison="${raison}" role="status">${ICO_VERROU}<p><b>${esc(TU(e.plateforme === 'ebay' ? 'of_site_ebay' : 'of_site'))}</b><small>${esc(TU(raison === 'pas-su' ? 'of_site_pas_su' : 'of_site_quoi'))}</small></p>${passerOffre('pro', true)}</section>`;
   }
   function achatsHtml() {

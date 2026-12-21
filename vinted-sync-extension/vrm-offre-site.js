@@ -22,6 +22,7 @@
   const CLE_DIT = 'vrm_offre_site_dit';
   const montrer = (raison) => {
     if (document.getElementById('vrm-offre-site')) return;
+    if (document.documentElement.hasAttribute('data-vrm-offre-panneau')) return;   // le panneau ouvert la dit déjà (5.746)
     // « Pas su » se dit UNE fois par onglet ; « hors offre » reste (fermable).
     if (raison !== 'offre') { try { if (sessionStorage.getItem(CLE_DIT)) return; sessionStorage.setItem(CLE_DIT, '1'); } catch (_) {} }
     const hote = document.createElement('div');

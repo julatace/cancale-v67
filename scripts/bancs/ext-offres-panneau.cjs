@@ -51,7 +51,16 @@ const SCENARIOS = {
 function fond(nom) {
   const sc = SCENARIOS[nom];
   const f = faireFond({ src: path.join(EXT, 'background.js'), connecte: '111',
-    vrm: (req) => (req.mode === 'abonnement' ? (sc.reseau ? { reseau: true } : { status: 200, body: sc.body }) : null) });
+    vrm: (req) => {
+      if (req.mode === 'abonnement') return sc.reseau ? { reseau: true } : { status: 200, body: sc.body };
+      // La porte des sites (`plateformeDansOffre`, sorte 'plateforme') : la règle du serveur (plan-regle.js) sur CE plan.
+      if (req.mode === 'permis' && req.corps && req.corps.sorte === 'plateforme') {
+        if (sc.reseau) return { reseau: true };
+        const pf = sc.body.obligatoire === false ? null : (sc.body.droits || {}).plateformes;
+        return Array.isArray(pf) && !pf.includes(req.corps.site) ? { status: 403, body: { ok: false, plan: sc.body.plan, raison: 'plateforme' } } : { status: 200, body: { ok: true, plan: sc.body.plan, quota: null } };
+      }
+      return null;
+    } });
   const appels = { travail: 0 };
   f.ctx.compteVintedDeLOnglet = async () => ({ uid: '111', dom: 'www.vinted.fr', tabId: 7 });
   f.ctx.sansSessionPourEcrire = async () => false;
@@ -109,9 +118,16 @@ async function partieFond() {
   for (const [nom, site, from, ferme] of [['gratuit', 'leboncoin', 'cancale-lbc', true], ['extension', 'vestiaire', 'cancale-vc', true], ['pas-su', 'leboncoin', 'cancale-lbc', true], ['pro', 'leboncoin', 'cancale-lbc', false], ['libre', 'vestiaire', 'cancale-vc', false]]) {
     const { f } = fond(nom);
     const url = site === 'leboncoin' ? 'https://www.leboncoin.fr/compte/mes-annonces' : 'https://www.vestiairecollective.com/account/items';
-    const r = await f.envoyer({ from, action: from === 'cancale-lbc' ? 'lbcFil' : 'vcAnnonces', conv: 'c1', fil: [], moi: '' }, { tab: { id: 8, url }, frameId: 0, id: 'ext' });
+    const r = await f.envoyer({ from, action: from === 'cancale-lbc' ? 'lbcFil' : 'vcAnnonces', conv: 'c1', fil: [], moi: '' }, { tab: { id: 8, url }, frameId: 0, id: f.ctx.chrome.runtime.id });
     if (ferme) dit(r && r.code === 'offre-plateforme', `${site} ${nom} : le script du site n’est pas écouté (rien capté, rien envoyé)`, r);
     else dit(!(r && r.code === 'offre-plateforme'), `${site} ${nom} : le script du site est écouté comme avant`, r);
+  }
+  // Le PANNEAU sur une page Leboncoin hors offre : son état passe la porte (lecture de l'extension) et porte l'offre lue,
+  // pour qu'il dise SA ligne calme au lieu d'un panneau vide.
+  for (const nom of ['gratuit', 'pas-su']) {
+    const { f } = fond(nom);
+    const r = await f.envoyer({ from: 'vrm-badge', action: 'etat' }, { tab: { id: 8, url: 'https://www.leboncoin.fr/compte/mes-annonces' }, frameId: 0, id: f.ctx.chrome.runtime.id });
+    dit(r && r.code !== 'offre-plateforme' && r.offre && r.offre.etat === (nom === 'pas-su' ? 'pas-su' : 'lu'), `panneau sur Leboncoin (${nom}) : l’état passe et porte l’offre`, r && { code: r.code, offre: r.offre && r.offre.etat });
   }
   return offres;
 }
@@ -251,8 +267,9 @@ function prouver() {
     ['compteur deviné (pas lu ⇒ le plafond)', 'background.js', 'reste: plafond != null && utilise != null ? Math.max(0, plafond - utilise) : null', 'reste: plafond != null ? Math.max(0, plafond - (utilise || 0)) : null', true],
     ['lot de favoris lancé malgré le quota', 'background.js', "{ const rq = sel.length ? await refusSerieOffre('favori', sel.length) : null; if (rq) return Object.assign(rq, { ids: sel.slice(0, FAVORIS_CARTE_TOUS) }); }", '', true],
     ['série de republications lancée malgré le quota', 'background.js', "{ const rq = await refusSerieOffre('republication', ids.length); if (rq) return rq; }", '', true],
-    ['Leboncoin écouté hors offre', 'background.js', 'if (siteDansOffre(o, site)) return null;', 'return null;', true],
-    ['« pas su » vaut oui pour les sites', 'background.js', "if (!o || o.etat === 'pas-su') return false;", "if (!o || o.etat === 'pas-su') return true;", true],
+    ['Leboncoin écouté hors offre', 'background.js', 'const site = sender && sender.id === chrome.runtime.id && sender.tab ? siteDeHote(sender.tab.url || sender.url) : null;', 'const site = null;', true],
+    ['« pas su » vaut oui pour les sites', 'background.js', 'if (pm && pm.ok) return { ok: true };', "if (!pm || pm.ok || pm.raison === 'pas-su') return { ok: true };", true],
+    ['état du panneau refusé sur Leboncoin (panneau vide)', 'background.js', "if (msg && msg.from === 'vrm-badge' && msg.action === 'etat') return brut(msg, sender, sendResponse);", '', true],
     ['Kops sans rangée verrouillée (rien, ou l’erreur d’avant)', 'vrm-badge.js', "return verrouOffreHtml('kops') || (", 'return (', false],
     ['site hors offre montré comme ouvert', 'vrm-badge.js', "return o && o.etat === 'lu' ? 'plan' : 'pas-su';", 'return null;', false],
     ['quota à zéro sans le bouton', 'vrm-badge.js', "${quand ? `<small>${esc(quand)}</small>` : ''}</p>${passerOffre('extension')}</div>", "${quand ? `<small>${esc(quand)}</small>` : ''}</p></div>", false],

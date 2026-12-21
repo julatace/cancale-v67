@@ -5815,16 +5815,6 @@ function canalPageDouteux(msg) {
 // 5.599 (`retourrassurant`) : l'écouteur est enveloppé par `avecRetours` (un retour clair après chaque action du panneau).
 const ecouteurMessages = (msg, sender, sendResponse) => {
   if(msg?.from==='vrm-parcours'){commandeParcours(msg,sender).then(sendResponse,()=>sendResponse({ok:false,message:'Le rapport local n’a pas pu être confirmé.'}));return true;}
-  // 5.746 (`offresplan`) : Leboncoin, Vestiaire et eBay sont dans l'offre Tout VRM SEULE (Julien, 21 déc.). Leurs scripts ne sont
-  //    écoutés que si SON offre les ouvre (`porteSiteOffre`) : rien n'est capté ni envoyé sinon, et « pas su » vaut non.
-  if (msg && typeof msg === 'object' && SOURCES_SITES_OFFRE[msg.from] && !_msgSiteOffreVus.has(msg)) {
-    porteSiteOffre(SOURCES_SITES_OFFRE[msg.from]).then((refus) => {
-      if (refus) { sendResponse(refus); return; }
-      const m2 = Object.assign({}, msg); _msgSiteOffreVus.add(m2);
-      if (ecouteurMessages(m2, sender, sendResponse) !== true) { try { sendResponse(undefined); } catch (_) {} }
-    }, () => sendResponse({ ok: false, code: 'offre-plateforme', raison: 'pas-su' }));
-    return true;
-  }
   // Navigateur sans `alarms` (Orion iPhone) : chaque réveil rattrape les
   // tâches périodiques en retard (iOS a pu suspendre le fond entre-temps).
   if (!CAP.alarms) rattraperMinuteries();
@@ -42362,6 +42352,9 @@ function avecRetours(ecouteur) {
       return true;
     }
     if (!site) return brut(msg, sender, sendResponse);
+    // 5.746 (offresplan) : l'état du PANNEAU passe (lecture de l'extension, rien de la page) — il porte l'offre lue
+    // (`offrePanneau`) et le panneau montre SA ligne calme à la place des listes (vrm-badge.js `siteHorsOffre`).
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'etat') return brut(msg, sender, sendResponse);
     plateformeDansOffre(site).then((d) => {
       if (d && d.ok) { const r = brut(msg, sender, sendResponse); if (r !== true) { /* réponse déjà donnée, ou aucune */ } return; }
       try { sendResponse({ ok: false, code: 'offre-plateforme', raison: d ? d.raison : 'pas-su', site, calme: true }); } catch (_) {}
@@ -46499,26 +46492,8 @@ async function offrePanneau(opts = {}) {
 }
 // Un geste décompté par le serveur : la copie du panneau est oubliée (le prochain affichage relit le compteur).
 async function oublierOffrePanneau() { try { await chrome.storage.local.remove(OFFRE_CLE); } catch (_) {} }
-// LE SITE est-il dans SON offre ? Leboncoin, Vestiaire, eBay : Tout VRM seul (Julien, 21 déc. : « l'extension marche pour
-// Leboncoin, Vestiaire sur l'offre à 20 euros »). `libre` ⇒ oui ; « pas su » ⇒ NON (rien n'est capté ni envoyé).
-function siteDansOffre(o, site) {
-  const pf = SITES_PERMIS[String(site || '')] || String(site || '');
-  if (pf === 'vinted') return true;
-  if (!o || o.etat === 'pas-su') return false;
-  if (o.etat === 'libre') return true;
-  return !(o.droits && Array.isArray(o.droits.plateformes)) || o.droits.plateformes.includes(pf);
-}
-// Les scripts des autres sites (Leboncoin, Vestiaire, eBay) : leur source dans `ecouteurMessages`.
-const _msgSiteOffreVus = new WeakSet();
-const SOURCES_SITES_OFFRE = { 'cancale-lbc': 'leboncoin', 'cancale-vc': 'vestiaire', 'cancale-vcdepot': 'vestiaire', 'cancale-ebay': 'ebay' };
-let _siteHorsOffreDit = {};
-async function porteSiteOffre(site) {
-  const o = await offrePanneau();
-  if (siteDansOffre(o, site)) return null;
-  const k = `${site}|${o && o.etat}`;
-  if (!_siteHorsOffreDit[k]) { _siteHorsOffreDit[k] = true; logActivity(o && o.etat === 'pas-su' ? `ℹ️ ${site} : offre VRM pas lue — rien n’est capté ni envoyé sur ce site.` : `ℹ️ ${site} : avec Tout VRM seulement — rien n’est capté ni envoyé sur ce site.`); }
-  return { ok: false, code: 'offre-plateforme', raison: o && o.etat === 'pas-su' ? 'pas-su' : 'plateforme', error: o && o.etat === 'pas-su' ? PHRASES_PERMIS['pas-su'] : PHRASES_PERMIS.plateforme };
-}
+// LE SITE dans l'offre (Leboncoin, Vestiaire, eBay : Tout VRM seul) : UNE porte, `plateformeDansOffre` (enveloppe `avecRetours`,
+// tranchée par le serveur) ; le panneau lit la même chose dans `offrePanneau().droits.plateformes` pour dire SA ligne calme.
 // UNE SÉRIE (atelier « Republier », lot de messages aux favoris) qui dépasse ce qui reste n'est PAS lancée à moitié : refusée
 // entière, avec ce qui reste et le jour où ça repart. Gratuit seul (les autres offres n'ont pas de compteur). Offre pas lue ⇒ la
 // série part et le serveur décide chaque geste (`permisGeste`, ses propres replis) : jamais un refus sur une supposition.
