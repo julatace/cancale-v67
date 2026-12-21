@@ -231,9 +231,9 @@ async function parcours(b, vp, sombre, nom) {
       `R3 ${nom} : 1 à envoyer · 2 offres · 3 messages · 8 observateurs · 85,40 € à venir ; dernières ventes = reçu (98 − 12,60), la commande en GBP « — »`, JSON.stringify({ n, pied }));
     // (20 déc., coordinateur) la case des observateurs se titre « Observateurs · sur tes annonces » (pas « 8 Annonces » à côté de
     // « 3 en ligne ») ; une lecture partielle (2 annonces sur 3 disent leur nombre) le DIT en clair, jamais un « + » muet.
-    const ob = await pg.$eval('[data-ebe-case="annonces"]', (x) => ({ lib: x.querySelector('.vrm-esc-libelle').textContent.trim(), unite: x.querySelector('.vrm-esc-unite').textContent.trim(), info: x.querySelector('.vrm-esc-info').textContent.trim(), partiel: x.getAttribute('data-partiel') }));
-    dit(ob.lib === 'Observateurs' && ob.unite === 'sur tes annonces' && ob.partiel === '1' && /au moins/i.test(ob.info) && /\b2\b/.test(ob.info) && /\b3\b/.test(ob.info),
-      `R3o ${nom} : « 8 Observateurs · sur tes annonces », et « au moins : 2 annonces sur 3 » dit (lecture partielle)`, JSON.stringify(ob));
+    const ob = await pg.$eval('[data-ebe-case="annonces"]', (x) => ({ lib: x.querySelector('.vrm-esc-libelle').textContent.trim(), unite: x.querySelector('.vrm-esc-unite').textContent.trim(), info: x.querySelector('.vrm-esc-info').textContent.trim(), partiel: x.getAttribute('data-partiel'), coupees: [...x.querySelectorAll('.vrm-esc-pied > span')].filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map((e) => e.textContent.trim()) }));
+    dit(!ob.coupees.length && ob.lib === 'Observateurs' && ob.unite === 'sur tes annonces' && ob.partiel === '1' && /au moins/i.test(ob.info) && /\b2\b/.test(ob.info) && /\b3\b/.test(ob.info),
+      `R3o ${nom} : « 8 Observateurs · sur tes annonces », et « au moins · 2 annonces sur 3 » dit EN ENTIER (lecture partielle, rien de coupé en « … »)`, JSON.stringify(ob));
     const dbl = await pg.evaluate(() => [...document.querySelectorAll('[data-ebe-accueil] .n-v3-ligne-valeur, [data-espace-ebay] [data-ebe-valeur-forte]')].length);
     dit(dbl === 0, `R3b ${nom} : aucun nombre redit au bout d'une rangée (les cases les portent)`, dbl);
     juge(nom, 'accueil', await formes(pg));

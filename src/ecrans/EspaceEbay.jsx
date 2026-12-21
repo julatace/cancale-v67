@@ -340,7 +340,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
       // (20 déc., coordinateur) Titrée « Observateurs · sur tes annonces » (pas « 8 Annonces », qui contredisait « 3 en ligne ») ; le nombre
       // EXACT quand toutes les annonces disent le leur, sinon « au moins » DIT en clair (combien d'annonces sur combien) — jamais un « + » muet.
       { cle: 'annonces', icone: 'etiquette', partie: ['annonces', 'enligne'], n: ob ? (ob.valeur === undefined ? undefined : ob.attrs['data-n']) : 'voir', texte: ob && ob.valeur ? ob.valeur : null,
-        libelle: ob ? 'ebe.tuile.observateurs' : null, unite: ob ? 'ebe.g.u.surannonces' : 'ebe.g.u.annonces', info: ob && ob.partiel ? tr('ebe.observateurs.partiel', { n: ob.connus, total: ob.total }) : '', attrs: ob ? ob.attrs : null },
+        libelle: ob ? 'ebe.tuile.observateurs' : null, unite: ob ? 'ebe.g.u.surannonces' : 'ebe.g.u.annonces', info: ob && ob.partiel ? tr('ebe.g.obs.partiel', { n: ob.connus, total: ob.total }) : '', attrs: ob ? ob.attrs : null },
       // Chiffres : ce qu'eBay garde pour lui (« À venir », le solde LU), sinon le viré du mois (LU) ; rien de su ⇒ « Voir ».
       { cle: 'chiffres', icone: 'stats', partie: ['chiffres', 'mois'], n: argent ? (argent.valeur === undefined ? undefined : argent.attrs['data-n']) : 'voir', texte: argent && argent.valeur ? argent.valeur : null, unite: argent ? (argent.cle === 'avenir' ? 'ebe.g.u.avenir' : 'ebe.g.u.mois') : 'ebe.g.u.chiffres', attrs: argent ? argent.attrs : null },
       // Automatismes (éteints par défaut, Paramètres → eBay) : leur état publié par leur écran (`vrm_ebay_auto_actif`), jamais deviné.

@@ -240,6 +240,7 @@ export default {
   "ebe.g.u.ventes": "zu versenden",
   "ebe.g.u.offres": "offen",
   "ebe.g.u.messages": {"one": "ungelesen", "other": "ungelesen"},
+  "ebe.g.obs.partiel": "Mindestens · {n} von {total} Angeboten gelesen",
   "ebe.g.u.surannonces": "auf deinen Angeboten",
   "ebe.g.u.observateurs": {"one": "Beobachter", "other": "Beobachter"},
   "ebe.g.u.annonces": "online auf eBay",

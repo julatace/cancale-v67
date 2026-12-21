@@ -588,7 +588,7 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
     html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-grille, html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-ventes, html:root:root:root:root:root:root body .vrm-ebe [data-ebe-geste].n-v3-liste,
     html:root:root:root:root:root:root body .vrm-ebe [data-ebe-outils].n-v3-liste, html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-neuf, html:root:root:root:root:root:root body .vrm-ebe .ebr { max-width: 960px !important; }
     html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-grille { margin-top: 8px !important; }
-    html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case { height: 172px !important; }
+    html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case { height: auto !important; min-height: 172px !important; }
   }
   /* LA TÊTE à l'ordinateur : marque, titre, compte, « ⋯ », et à droite LE plein « Publier un article ». */
   @media (min-width: 900px) {
@@ -653,3 +653,7 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
 
 /* (20 déc., refonte) Vendeur neuf : le plein « Publier un article » à l'encre, à sa largeur (pas une barre grise en travers). */
 @layer vrm-v3 { html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-publier-neuf { display: flex !important; max-width: 960px !important; } }
+
+/* (20 déc., coordinateur) Dans les cases eBay, l'unité et la ligne d'info vont à la ligne au lieu d'être coupées en « … »
+   (« Au moins · 2 annonces sur 3 lues », « à venir, gardé par eBay ») : un chiffre partiel DIT sa couverture en entier. */
+@layer vrm-v3 { html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case .vrm-esc-unite, html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case .vrm-esc-info { white-space: normal !important; height: auto !important; min-height: 17px !important; text-overflow: clip !important; overflow: visible !important; overflow-wrap: anywhere !important; } }
