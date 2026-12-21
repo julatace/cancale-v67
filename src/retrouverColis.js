@@ -38,8 +38,43 @@ export function lireSourcesColis() {
       const k = `${e.sorte || ''}:${e.cle}`; if (vus.has(k)) continue; vus.add(k); enregistrements.push(e);
     }
   }
+  if (pret && enregistrements.length) garderIndexScan(enregistrements);
   return { pret, enregistrements, manques, chercheurs, regles };
 }
+
+// (21 déc., scanner-colis) L'INDEX HORS LIGNE DU SCANNER. Julien : « je vise le code-barres d'un colis, VRM me montre l'article ».
+// Au point relais ou à la cave, le réseau manque : à chaque lecture COMPLÈTE des sources (`pret`), les colis connus (ventes,
+// achats, retours, colis à retirer) sont gardés sur CET appareil (`vrm_scan_index`, effacé à la déconnexion comme tout `vrm_*`) :
+// n° de suivi, sorte, titre, N°, photo, état, lien — ce que les écrans ont DÉJÀ lu (aucune lecture de plus, aucun `select=data`).
+// ⚠️ Jamais le CODE DE RETRAIT ni le lieu : ils vivent dans le coffre chiffré (src/coffreHorsLigne.js). Hors ligne, le scanner
+// reconnaît un colis par CE n° EXACT et dit de quand datent les données ; en ligne il relit toujours les vraies sources.
+export const CLE_INDEX_SCAN = 'vrm_scan_index';
+export const INDEX_SCAN_MAX = 2000;
+const SORTES_INDEX = new Set(['vente', 'achat', 'retour', 'colis']);
+const txt = (v, n) => (v == null ? '' : String(v).slice(0, n));
+let _indexScanAt = 0;
+export function indexScanDe(enregistrements) {
+  const L = [];
+  for (const e of (Array.isArray(enregistrements) ? enregistrements : [])) {
+    if (!e || e.cle == null || !SORTES_INDEX.has(e.sorte) || !Array.isArray(e.suivis)) continue;
+    const suivis = e.suivis.map((x) => txt(x, 60)).filter(Boolean).slice(0, 6);
+    if (!suivis.length) continue;
+    L.push({ sorte: e.sorte, site: txt(e.site, 20), cle: txt(e.cle, 120), suivis, titre: txt(e.titre, 160), num: txt(e.num, 20),
+      photo: typeof e.photo === 'string' && /^https?:\/\//.test(e.photo) && e.photo.length <= 600 ? e.photo : null, taille: txt(e.taille, 40), compte: txt(e.compte, 80),
+      etat: txt(e.etat, 80), aFaire: !!e.aFaire, detail: txt(e.detail, 120), lien: txt(e.lien, 300) });
+    if (L.length >= INDEX_SCAN_MAX) break;
+  }
+  return L;
+}
+export function garderIndexScan(enregistrements, maintenant = Date.now()) {
+  if (maintenant - _indexScanAt < 30000) return; _indexScanAt = maintenant;
+  try { localStorage.setItem(CLE_INDEX_SCAN, JSON.stringify({ at: maintenant, l: indexScanDe(enregistrements) })); } catch (_) { /* stockage plein ou refusé */ }
+}
+// { at, l } ou null (rien de gardé ici : « pas su », jamais « aucun colis »).
+export function lireIndexScan() {
+  try { const v = JSON.parse(localStorage.getItem(CLE_INDEX_SCAN) || 'null'); return v && Array.isArray(v.l) && v.l.length && Number(v.at) > 0 ? { at: Number(v.at), l: v.l } : null; } catch (_) { return null; }
+}
+export const horsLigneScan = () => { try { return typeof navigator !== 'undefined' && navigator.onLine === false; } catch (_) { return false; } };
 // (17 nov., lot scan-bordereau-vente) Un code lu qui n'est pas un n° de suivi connu : chaque source qui sait
 // chercher dans ses étiquettes (`chercher(code)` ⇒ { etat, enregistrements, pasLus }) le cherche ; les trouvés
 // sont réunis (sorte + clé une fois). Rend { etat: 'un' | 'plusieurs' | 'aucun' | 'pasSu', trouves }.

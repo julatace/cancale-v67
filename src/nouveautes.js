@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (21 déc., scanner-colis) Julien : « je vise le code-barres d'un colis, VRM me montre l'article ». Le n° EXACT, même hors ligne.
+  { id: 'scanner-colis', date: '2026-12-21', titre: 'Scanner un colis', phrase: 'Son article, son N° et le geste, même hors ligne.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-scc-menu]' },
   // (20 déc., equipe-bientot) Julien : « mets-le arrive bientôt, on le fera plus tard ». Le mode équipe est mis de côté.
   { id: 'equipe-bientot', date: '2026-12-20', titre: 'Mode équipe : bientôt', phrase: 'Inviter un aide arrive plus tard.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., groupe-unique) Julien : « créer un groupe dans Carte alors qu'on a un onglet Groupe exprès ». Créer et gérer : l'onglet Groupes seul.

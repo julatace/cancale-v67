@@ -299,3 +299,6 @@ html[data-scan-retrouver] body .vrm-app-shell { visibility: hidden !important; }
 .vrm-rtv-rafale-tete b { flex: 1 1 auto; min-width: 0; }
 .vrm-rtv-rafale-tete .vrm-rtv-lien { flex: none; width: auto; min-height: 44px; padding: 0 4px; }
 .vrm-rtv.a-rafale .vrm-rtv-aide { display: none; }
+
+/* (21 déc., scanner-colis) La date de l'index hors ligne, sous le résultat : une ligne discrète. */
+.vrm-rtv-perime { margin: 4px 0 0; text-align: center; }

@@ -26,7 +26,8 @@ import { useLangue } from './i18n/react.js';
 import { useModaleAccessible } from './natif/modaleAccessible.js';
 import { lireCodeColis, retrouverParSuivi, normaliserN } from './scanColis.js';
 import { useLectureCamera, raisonCamera, vibrer, creerBip, zoomDe, poserZoom } from './ScannerColis.jsx';
-import { lireSourcesColis, EV_RETROUVER_CODE, chercherCodeSources, sourcePrincipalePresente } from './retrouverColis.js';
+import { lireSourcesColis, EV_RETROUVER_CODE, chercherCodeSources, sourcePrincipalePresente, lireIndexScan, horsLigneScan } from './retrouverColis.js';
+import { copierCode } from './copier.js';
 import { codeCherchable, normaliserCode, CODE_MIN } from './etiquettesScan.js';
 import { achatDuRetraitScan } from './arriveeAchat.js';
 import { achatParIdentite } from './scanAchatSuite.js';
@@ -115,6 +116,7 @@ const I_LAMPE = <><path d="M9 2.5h6l-1 5.5h-4z"/><path d="M10 8h4v11a2 2 0 0 1-4
 const I_CLAVIER = <><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14.2h8"/></>;
 const I_LOUPE = <><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></>;
 const I_CHEVRON = <path d="M9 6l6 6-6 6"/>;
+const I_COPIER = <><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></>;
 const I_BOITE = <><path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/></>;
 const I_RAFALE = <><rect x="7" y="3.5" width="13" height="13" rx="2.5"/><path d="M4 7.5v10A2.5 2.5 0 0 0 6.5 20h10"/></>;
 // (24 nov.) Le genre de ce qui a été lu (le bandeau d'une seconde) : l'identité qui a répondu, sinon le transporteur.
@@ -134,6 +136,20 @@ const sorteDe = (e) => {
   return site && s !== 'retour' ? tr('scan.r.sorte.' + s + 'Site', { site }) : tr('scan.r.sorte.' + s);
 };
 const ouvrirLib = (e) => tr('scan.r.ouvrir.' + (SORTES.includes(e && e.sorte) ? e.sorte : 'colis'));
+
+// (21 déc., scanner-colis) « Copier » le n° lu d'un colis inconnu (Julien le colle dans le suivi du transporteur, un message…).
+function BoutonCopierNumero({ n, large = false }) {
+  const [etat, setEtat] = React.useState('');   // '' · 'ok' · 'ko'
+  const m = React.useRef(null);
+  React.useEffect(() => () => clearTimeout(m.current), []);
+  const copier = async () => { const ok = await copierCode(n); setEtat(ok ? 'ok' : 'ko'); clearTimeout(m.current); m.current = setTimeout(() => setEtat(''), 1600); };
+  return (
+    <button type="button" className={'vrm-rtv-touche' + (large ? ' vrm-rtv-large' : '')} data-scan-c-copier={n} data-scan-c-copier-etat={etat || undefined}
+      aria-label={etat === 'ok' ? tr('scc.copie') : tr('scc.copierAria', { n })} onClick={copier}>
+      <Icone d={etat === 'ok' ? I_COCHE : I_COPIER} taille={18}/><span aria-live="polite">{etat === 'ok' ? tr('scc.copie') : etat === 'ko' ? tr('scc.copieKo') : tr('scc.copier')}</span>
+    </button>
+  );
+}
 
 function Vignette({ e, Photo, grande = false, tres = false }) {
   return (
@@ -353,9 +369,12 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
   // (24 nov., lot scanner-universel) Un code de la CAMÉRA qui n'est rien : « Inconnu », le texte lu et « Chercher », sans
   // arrêter la caméra (un 2e code d'étiquette ne doit pas bloquer le scan). L'arrivée garde son indice d'avant.
   const [inconnu, setInconnu] = React.useState('');
+  // (21 déc., scanner-colis) Hors ligne, le résultat vient de l'index gardé sur cet appareil : SA date (jamais « à jour »).
+  const [perime, setPerime] = React.useState(0);
   const direInconnu = (brut) => { if (arrivee) setIndice(court(brut)); else { setIndice(''); setInconnu(String(brut)); } };
   const resoudre = React.useCallback((brut, { tape = false } = {}) => {
     noterUsage('scan-lu');   // (18 déc., pilotage-admin) parcours du scanner : un code lu (un compte, jamais le code)
+    setPerime(0);
     const lu = lireCodeColis(brut);
     // (17 nov., lot scan-bordereau-vente) Un code qui n'est pas un n° de suivi (le grand code d'une étiquette
     // Mondial Relay / InPost, un code de dépôt…) est cherché, tel quel, dans le texte des étiquettes de SES ventes
@@ -465,6 +484,13 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
       if (arrivee && typeof indexHorsLigne === 'function' && typeof navigator !== 'undefined' && navigator.onLine === false) {
         const L = indexHorsLigne();
         if (Array.isArray(L) && L.length) { finir(false, { pret: true, enregistrements: L, manques: [] }); return; }
+      }
+      // (21 déc., scanner-colis) Hors ligne, le scanner reconnaît un colis par l'index gardé à la dernière lecture COMPLÈTE
+      // (src/retrouverColis.js `lireIndexScan` : n° EXACT, jamais un code de retrait) et dit de quand il date. Rien de gardé ⇒
+      // l'attente d'avant puis « pas encore lu » (jamais « aucun colis »).
+      if (!arrivee && horsLigneScan()) {
+        const I = lireIndexScan();
+        if (I) { setPerime(I.at); finir(false, { pret: true, enregistrements: I.l, manques: [], chercheurs: [], regles: S.regles || null }); return; }
       }
       // Une source pas lue n'est jamais « rien » (ni « un seul » : l'autre source pourrait porter le même n°) :
       // on attend qu'elles soient lues ; au-delà de 10 s, on dit ce qui manque.
@@ -709,7 +735,8 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
             {cleCamera() !== 'sans' ? <button type="button" className="vrm-rtv-touche" data-scan-r-reessayer="" onClick={() => setEssai((x) => x + 1)}>{tr('scan.r.reessayer')}</button> : null}
           </div>
           : inconnu && !res ? <>
-            <p className="vrm-rtv-aide-txt is-indice" data-acc-echec="colis.retrouver" data-acc-raison="pasReconnu" data-scan-u-inconnu={normaliserN(inconnu)}>{tr('scan.u.inconnu')} · <span className="vrm-rtv-mono">{court(inconnu)}</span></p>
+            <p className="vrm-rtv-aide-txt is-indice" data-acc-echec="colis.retrouver" data-acc-raison="pasReconnu" data-scan-u-inconnu={normaliserN(inconnu)} data-scan-c-aucun={normaliserN(inconnu)}>{tr('scc.aucun')} · <span className="vrm-rtv-mono">{court(inconnu)}</span></p>
+            <BoutonCopierNumero n={normaliserN(inconnu)}/>
             {onChercher ? <button type="button" className="vrm-rtv-indice-chercher" data-scan-u-chercher={normaliserN(inconnu)} onClick={() => chercherTexte(inconnu)}><Icone d={I_LOUPE} taille={18}/>{tr('scan.u.chercher')}</button> : null}
           </>
           : indice ? <p className="vrm-rtv-aide-txt is-indice" data-acc-echec="colis.retrouver" data-acc-raison="pasReconnu" data-scan-r-indice={indice}>{tr('scan.r.indice')}</p>
@@ -770,7 +797,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
               </div>
             ) : res.etat === 'aucun' ? (
               <div className="vrm-rtv-msg" data-acc-echec="colis.retrouver" data-acc-raison={res.incomplet ? 'pasSu' : 'pasTrouve'}>
-                <p className="vrm-rtv-msg-titre" data-scan-r-message="" data-scan-a-inconnu={res.incomplet ? undefined : res.lu.suivi}>{res.incomplet ? tr('scan.r.pasLu') : tr('scan.a.inconnu', { n: res.lu.suivi })}</p>
+                <p className="vrm-rtv-msg-titre" data-scan-r-message="" data-scan-a-inconnu={res.incomplet ? undefined : res.lu.suivi} data-scan-c-aucun={res.incomplet ? undefined : res.lu.suivi}>{res.incomplet ? tr('scan.r.pasLu') : tr('scc.aucun')}</p>
                 <dl className="vrm-rtv-lu-detail">
                   <div><dt>{tr('scan.r.transporteur')}</dt><dd data-scan-r-transporteur={res.lu.transporteur || ''}>{res.lu.nom || tr('scan.r.transporteurInconnu')}</dd></div>
                   <div><dt>{tr('scan.r.numero')}</dt><dd className="vrm-rtv-mono" data-scan-r-suivi={res.lu.suivi}>{res.lu.suivi}</dd></div>
@@ -780,16 +807,19 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
                   <p className="vrm-rtv-msg-sous" data-scan-a-quoi-faire="">{tr('scan.a.quoiFaire')}</p>
                 </>}
                 {!res.incomplet && onRelier ? <button type="button" className="vrm-rtv-plein" data-scan-a-relier={res.lu.suivi} onClick={() => relier(res.lu)}>{tr('scan.a.relier')}</button> : null}
+                {!res.incomplet ? <BoutonCopierNumero n={res.lu.suivi}/> : null}
                 {onChercher ? <button type="button" className="vrm-rtv-touche" data-scan-r-chercher={res.lu.suivi} onClick={() => chercher(res.lu)}><Icone d={I_LOUPE} taille={18}/>{tr('scan.r.chercher')}</button> : null}
               </div>
             ) : (
               <div className="vrm-rtv-msg" data-acc-echec="colis.retrouver" data-acc-raison="pasReconnu">
-                <p className="vrm-rtv-msg-titre" data-scan-r-message="" data-scan-u-num-inconnu={res.numero && res.numero.length ? res.numero[0] : undefined}>{res.numero && res.numero.length ? tr('scan.u.numInconnu', { n: res.numero[0] }) : tr('scan.r.pasReconnu')}</p>
+                <p className="vrm-rtv-msg-titre" data-scan-r-message="" data-scan-u-num-inconnu={res.numero && res.numero.length ? res.numero[0] : undefined} data-scan-c-aucun={res.numero && res.numero.length ? undefined : normaliserCode(res.brut)}>{res.numero && res.numero.length ? tr('scan.u.numInconnu', { n: res.numero[0] }) : tr('scc.aucun')}</p>
                 <dl className="vrm-rtv-lu-detail"><div><dt>{tr('scan.b.codeLu')}</dt><dd className="vrm-rtv-mono" data-scan-b-code-lu={normaliserCode(res.brut)}>{court(res.brut)}</dd></div></dl>
                 <p className="vrm-rtv-msg-sous" data-scan-b-quoi-faire={res.cherche ? (res.pasSu ? 'pas-su' : 'cherche') : 'court'}>{res.cherche ? (res.pasSu ? tr('scan.b.pasSu') : tr('scan.b.pasSurEtiquette')) : tr('acc.colis.retrouver.pasReconnu')}</p>
+                {!(res.numero && res.numero.length) ? <BoutonCopierNumero n={normaliserCode(res.brut)} large/> : null}
                 {onChercher ? <button type="button" className="vrm-rtv-touche vrm-rtv-large" data-scan-u-chercher={normaliserN(res.brut)} onClick={() => chercherTexte(res.brut)}><Icone d={I_LOUPE} taille={18}/>{tr('scan.u.chercher')}</button> : null}
               </div>
             )}
+            {perime ? <p className="vrm-rtv-msg-sous vrm-rtv-perime" data-scan-c-perime={String(perime)}>{tr('scc.perime', { quand: dateLangue(perime, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })}</p> : null}
             <button type="button" className="vrm-rtv-lien" data-scan-r-autre="" onClick={autre}>{tr('scan.r.autre')}</button>
           </section>
         ) : res && res.etat === 'attente' ? (

@@ -486,6 +486,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
   },
+  'scanner-colis': {
+    en: ['Scan a parcel', 'Its item, its number and the next step, even offline.'],
+    es: ['Escanear un paquete', 'Su artículo, su N.º y el gesto, incluso sin conexión.'],
+    it: ['Scansiona un pacco', 'Il suo articolo, il suo N. e il gesto, anche offline.'],
+    de: ['Paket scannen', 'Sein Artikel, seine Nr. und der nächste Schritt, auch offline.'],
+  },
   'scanner-filigrane': {
     en: ['Scan a photo', 'VRM tells you if it carries your watermark, and its number.'],
     es: ['Escanear una foto', 'VRM te dice si lleva tu marca de agua, y su N.º.'],
