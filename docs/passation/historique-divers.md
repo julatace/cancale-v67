@@ -4095,3 +4095,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 20 déc. 2026 (tel quel, claude/ebay-ecran-20dec)
 - **19 déc. · Stock « À ranger » = en ligne (Vinted, Leboncoin, eBay, Vestiaire, marque de chaque site) + fiches à poster — rien d'autre** (sa demande ; retours et « remises » ni en ligne ni préparés n'y sont plus, masquées et « à confirmer » restent à part ; annonces pas lues ⇒ « — ») : règle unique `src/stockARanger.js`, deux groupes téléphone et ordinateur · `docs/passation/2026-12-19-stock-a-ranger.md` · banc `stock-a-ranger` · geste : aucun.
+### Lignes du §9 de CLAUDE.md déplacées le 21 déc. (telles quelles)
+- **20 déc. · « Scanner une photo » (Plus › Outils, colonne › Outils)** : filigrane lu dans le navigateur (marque à clé puis ancienne, Worker, sans clé ni serveur) ⇒ trouvé · N° + article / introuvable + code / aucun lu / pas su · `2026-12-20-scanner-filigrane.md` · banc `scanner-filigrane` · geste : aucun.
+- **19 déc. · Offres 20 € / 25 €** : Solo = UNE plateforme choisie par lui (tous ses comptes, changement tous les 30 j), Pro = toutes ; annuel 200/250 € ; supplément par compte retiré ; règle `api/_lib/plan-regle.js`, CGV 2026-12-19 · `docs/passation/2026-12-19-offres-20-25.md` · geste : créer les 4 prix Stripe (pas à pas en fin de fichier).

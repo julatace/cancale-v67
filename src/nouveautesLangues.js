@@ -30,6 +30,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['La scheda eBay, rifatta', 'Vendite, offerte, messaggi, cifre: una casella ciascuno.'],
     de: ['Der eBay-Tab, neu gemacht', 'Verkäufe, Angebote, Nachrichten, Zahlen: je eine Kachel.'],
   },
+  'photo-compte-vinted': {
+    en: ['Your Vinted profile photo is back', 'On every Vinted account, everywhere in VRM.'],
+    es: ['Vuelve tu foto de perfil de Vinted', 'En cada cuenta de Vinted, en todo VRM.'],
+    it: ['Torna la tua foto profilo Vinted', 'Su ogni account Vinted, ovunque in VRM.'],
+    de: ['Dein Vinted-Profilfoto ist zurück', 'Auf jedem Vinted-Konto, überall in VRM.'],
+  },
   'equipe-bientot': {
     en: ['Team mode: coming soon', 'Inviting a helper comes later.'],
     es: ['Modo equipo: pronto', 'Invitar a un ayudante llegará más tarde.'],

@@ -1,10 +1,15 @@
 // de · l'espace d'un site en cases carrées (17 déc., onglet-vinted-carre) — src/ecrans/EspaceSite.jsx
 export default {
-  "esc.i.aujourdhui": "+{n} heute",
+  "esc.i.aujourdhui": {"one": "{n} heute verkauft", "other": "{n} heute verkauft"},
+  "esc.passuUne": "„—“: von VRM noch nicht gelesen",
   "esc.i.aConfirmer": "{n} zu bestätigen",
   "esc.c.un": "{login}",
   "esc.c.un.heure": "{login} · gelesen um {heure}",
   "esc.c.un.jours": "{login} · vor {j} T gelesen",
+  "esc.cpt.titre": "Meine Konten",
+  "esc.cpt.heure": "gelesen um {heure}",
+  "esc.cpt.jours": "vor {j} T gelesen",
+  "esc.cpt.sansNom": "Vinted-Konto",
   "esc.c.plusieurs": "{n} Konten",
   "esc.c.plusieurs.heure": "{n} Konten · gelesen um {heure}",
   "esc.c.plusieurs.jours": "{n} Konten · vor {j} T gelesen",

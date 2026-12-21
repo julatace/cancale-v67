@@ -21,7 +21,8 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
-import { Page, Pourquoi } from '../natif/index.js';
+import { Page, Pourquoi, Groupe, Rangee } from '../natif/index.js';
+import { AvatarCompte } from '../natif/CompteV4.jsx';
 import { IconeV3 } from '../natif/v3.jsx';
 import { load, onCloudReady, lireCapturesDetail, useComptesAutresSites, fetchVintedListings, fetchVintedOrders, orderPhoto, classifyOrderStatus, isAtRelayStatus, tsCommande, lbcListingsSession, annonceLbcEnVente, PhotoVinted } from '../App.jsx';
 import { photoArticle } from '../photosArticles.js';
@@ -79,8 +80,9 @@ function CaseRubrique({ cle, icone, nombre, info, action, onClick, cache = false
   const unite = c.unite ? tr(c.unite, { n: Number.isFinite(c.n) ? c.n : 2 }) : '';
   // « à jour » se dit au lecteur d'écran AVEC son 0 (« 0 proposées, à jour ») : le nombre lu n'est jamais tu.
   const lu = c.etat === 'ajour' ? c0.texte + ' ' + unite + ', ' + tr('esc.ajour') : c.etat === 'ailleurs' ? c0.texte + ' ' + unite : c.etat === 'lu' ? c.texte + ' ' + unite : c.etat === 'passu' ? tr('esc.passu') : c.etat === 'lecture' ? tr('esc.lecture') : '';
-  // « — » dit TOUJOURS sa raison sur la case : « Touche pour relire » quand toucher la case la relit (Ventes, Achats), sinon « Pas encore lu » ; le détail reste sous « Pourquoi ? ».
-  const ligne = info ? tr(info.cle, { n: info.n }) : c.etat === 'passu' ? tr(RELIRE_EN_OUVRANT.has(cle) ? 'esc.i.relire' : 'esc.i.pasLu') : '';
+  // (20 déc., revue : « — » sur chaque case avec la même phrase pesait) « — » dit sa raison UNE fois, sous la grille (`esc.passuUne`,
+  // avec « Pourquoi ? ») ; seule la case que toucher RELIT (Ventes, Achats) garde « Touche pour relire » : c'est un geste.
+  const ligne = info ? tr(info.cle, { n: info.n }) : c.etat === 'passu' && RELIRE_EN_OUVRANT.has(cle) ? tr('esc.i.relire') : '';
   const ph = Array.isArray(photos) ? photos.slice(0, PHOTOS_CASE_MAX) : photos;
   const bande = c.etat === 'ailleurs';
   const pile = !bande && Array.isArray(ph) && ph.length > 0;
@@ -89,7 +91,7 @@ function CaseRubrique({ cle, icone, nombre, info, action, onClick, cache = false
     <button type="button" className={'vrm-esc-case' + (pile ? ' vrm-esc-case-pile' : '')} onClick={onClick} aria-label={libelle + (lu ? ', ' + lu : '') + (ligne ? ', ' + ligne : '') + (dit ? ', ' + dit : '')}
       data-espace-site-rubrique={cle} data-esc-etat={c0.etat} data-esc-vue={c.etat !== c0.etat ? c.etat : undefined} data-esc-n={Number.isFinite(c.n) ? String(c.n) : ''} data-esc-source={source || undefined} data-esc-action={action ? '' : undefined}
       data-esc-photos={Array.isArray(ph) ? String(ph.length) : ph === null ? 'passu' : photos === undefined && bande ? 'lecture' : undefined}>
-      <span className="vrm-esc-ic" aria-hidden="true"><IconeV3 nom={icone} taille={16}/></span>
+      <span className="vrm-esc-ic" aria-hidden="true"><IconeV3 nom={icone} taille={20}/></span>
       {pile ? <span className="vrm-esc-pile" aria-hidden="true" data-esc-pile={String(ph.length)}>{ph.map((u, i) => <Vignette key={u + i} src={u}/>)}</span> : null}
       <span className={'vrm-esc-n' + (c.texte.length > 5 ? ' vrm-esc-n-long' : '')} data-esc-chiffre="" aria-hidden="true">
         {bande ? (Array.isArray(ph) && ph.length ? <span key="bande" className="vrm-esc-bande" data-esc-bande={String(ph.length)}>{ph.map((u, i) => <Vignette key={u + i} src={u}/>)}</span>
@@ -125,6 +127,33 @@ function LigneCompte({ comptes, onComptes }) {
     return <p className="vrm-esc-compte" data-esc-compte="plusieurs"><button type="button" className="sb-lien vrm-esc-compte-lien" onClick={onComptes}>{texte}</button></p>;
   }
   return <p className="vrm-esc-compte" data-esc-compte="un" translate="no">{texte}</p>;
+}
+
+// (20 déc., Julien : « l'onglet Vinted, pas dégueu, mais peaufine » ; « je n'ai pas ma photo de profil sur mon compte Vinted ») MES COMPTES,
+// sous les cases : une rangée par compte Vinted — SA photo de profil captée (AvatarCompte, l'initiale sinon), son pseudo, l'heure de
+// sa dernière lecture (la même source que la phrase du haut, `lireCapturesDetail`) ; la rangée ouvre « Mes comptes ». Aucun chiffre
+// nouveau : une heure pas sue ne s'écrit pas (jamais « — » répété sur chaque rangée).
+function luDe(c, lus) {
+  const p = lus && typeof lus === 'object' ? phraseCompte([c], lus) : null;
+  if (!p || p.cle === 'esc.c.un') return '';
+  return tr(p.cle === 'esc.c.un.heure' ? 'esc.cpt.heure' : 'esc.cpt.jours', p.vars);
+}
+function MesComptes({ comptes, lus, onComptes }) {
+  if (!Array.isArray(comptes) || !comptes.length) return null;
+  return (
+    <div className="vrm-esc-comptes" data-espace-site-comptes={String(comptes.length)}>
+      <Groupe titre={tr('esc.cpt.titre')}>
+        {comptes.map((c) => {
+          const uid = String(c && c.vinted_user_id || ''), login = String(c && c.login || '');
+          return (
+            <Rangee key={uid || login} titre={login || tr('esc.cpt.sansNom')} valeur={luDe(c, lus) || null} fin="chevron" onClick={onComptes}
+              icone={<AvatarCompte compte={{ uid, login, site: 'vinted' }} taille={32} site={false}/>}
+              attrs={{ 'data-espace-compte': uid, translate: 'no' }}/>
+          );
+        })}
+      </Groupe>
+    </div>
+  );
 }
 
 // LES PHOTOS DES CASES (18 déc. soir) : relues dans ce que l'app a DÉJÀ capté — le dressing (`fetchVintedListings`, ses annonces en
@@ -175,7 +204,7 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
   // dernières ventes (la bande du bas ne les redit pas).
   const dir = directionIdentite();
   const comptes = vivants ? vivants.comptes : undefined;
-  const lus = useLus(!!dir && site === 'vinted');
+  const lus = useLus(site === 'vinted');
   const pc = dir && site === 'vinted' && lus !== undefined ? phraseCompte(comptes, lus) : null;
   const ligne = pc ? tr(pc.cle, pc.vars) : '';
   // Leboncoin, Vestiaire : les comptes que l'extension a lus (src/comptesLies.js, le même registre que Mes sites) ; un compte sans
@@ -190,7 +219,7 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
   const ap = useApercus(site, comptes, dir === 'a');
   return (
     <Page titre={tr('onglets.site.' + site)} attrs={{ 'data-espace-site': site, 'data-esc-identite': dir || undefined }}>
-      {dir ? <IdentiteSite site={site} direction={dir} ligne={ligne} qui={qui} enLigne={n.annonces}/> : null}
+      {dir ? <IdentiteSite site={site} direction={dir} ligne={ligne} qui={qui} enLigne={n.annonces} comptes={site === 'vinted' && Array.isArray(comptes) ? comptes : null}/> : null}
       {site === 'vinted' && !dir ? <LigneCompte comptes={comptes} onComptes={() => onAller && onAller({ vue: 'vintedaccounts' })}/> : null}
       <div className="vrm-esc-grille" data-espace-site-rubriques={site} data-esc-cases={String(l.length)}>
         {l.map(([cle, icone, ou]) => {
@@ -203,6 +232,14 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
           );
         })}
       </div>
+      {/* « — » dit sa raison UNE fois, collée aux cases qu'elle explique (20 déc. : « Pourquoi ? » flottait seul en bas de page),
+          le détail par case replié sous « Pourquoi ? » (rien ne bouge quand elle apparaît). */}
+      {(() => { const sans = clesPasSu(l.map(([cle]) => cle), n); return sans.length ? (
+        <div className="vrm-esc-pourquoi" data-esc-passu-une={String(sans.length)}>
+          <p className="vrm-esc-passu-une">{tr('esc.passuUne')}</p>
+          <Pourquoi attrs={{ 'data-esc-pourquoi': sans.join(',') }}>{sans.map((cle) => <p key={cle}>{tr('esc.r.' + (cle === 'messages' && site !== 'vinted' ? 'messagesAutre' : cle))}</p>)}</Pourquoi>
+        </div>) : null; })()}
+      {site === 'vinted' ? <MesComptes comptes={comptes} lus={lus} onComptes={() => onAller && onAller({ vue: 'vintedaccounts' })}/> : null}
       {/* (17 déc. soir) « Dernières ventes » de CE site : la bande de Ma journée (mêmes vignettes, le prix dessous), cachée sans vente. */}
       {(() => { const dv = dvs; return dv.length ? (
         <div className="vrm-esc-ventes" data-esc-dernieres={String(dv.length)}>
@@ -215,9 +252,6 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
               </CaseInventaire>))}
           </PhotosQuatre>
         </div>) : null; })()}
-      {/* « — » dit sa raison, repliée sous « Pourquoi ? » (sous les cases : rien ne bouge quand elle apparaît). */}
-      {(() => { const sans = clesPasSu(l.map(([cle]) => cle), n); return sans.length ? (
-        <div className="vrm-esc-pourquoi"><Pourquoi attrs={{ 'data-esc-pourquoi': sans.join(',') }}>{sans.map((cle) => <p key={cle}>{tr('esc.r.' + (cle === 'messages' && site !== 'vinted' ? 'messagesAutre' : cle))}</p>)}</Pourquoi></div>) : null; })()}
     </Page>
   );
 }
