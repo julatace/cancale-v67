@@ -646,3 +646,6 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
   html:root:root:root:root:root:root body .vrm-ebe .n-v3-compteur[aria-checked="true"]::after { content: "" !important; position: absolute !important; top: auto !important; right: auto !important; left: 50% !important; bottom: 5px !important; width: 4px !important; height: 4px !important; margin-left: -2px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important; }
 }
 @media (prefers-reduced-motion: reduce) { .vrm-ebe .vrm-ebe-onglet { transition: none !important; } }
+@layer vrm-v3 { html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-publier-neuf { margin: 0 0 24px !important; } }
+/* (20 déc., refonte) « Relier » sur une annonce : une touche au rayon 10, pas une capsule (la règle d'avant est très précise : un cran de plus). */
+@layer vrm-v3 { :root:root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-relier { border-radius: var(--vrm-ebe-r, 10px) !important; } }

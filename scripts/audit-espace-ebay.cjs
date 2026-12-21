@@ -138,11 +138,11 @@ async function juger(racine) {
   // (20 déc., refonte — Julien : « c'est mal foutu ») L'accueil a la GRILLE des autres sites (§2.11) : une case par partie (CaseEbay,
   // `data-ebe-partie-choix`), le nombre de chaque partie DANS sa case (à envoyer, offres, messages), plus aucun nombre au bout d'une
   // rangée (le geste du moment seul garde son délai) ; LE plein « Publier » est dans la tête de l'accueil (`tete(true)`), une fois, jamais
-  // dans celle d'une partie (`tete(false)`) ni dans la fonction de l'accueil.
+  // dans celle d'une partie (`tete(false)`) ; un vendeur NEUF l'a dans l'accueil (sous sa phrase), la tête le cède alors (`neufVu`).
   const fnTete = (accueilSrc.match(/const tete = \(avecPublier\) => ([\s\S]*?)<\/header>;/) || ['', ''])[1];
   const fnCase = (accueilSrc.match(/function CaseEbay\([\s\S]*?\n}\n/) || [''])[0];
   dit(/useChoixSession\('vrm_ebe_partie', 'accueil', VUES\)/.test(tabSrc) && (fnTete.match(/variante="plein"/g) || []).length === 1 && /avecPublier && onPublier/.test(fnTete) && /\{tete\(true\)\}/.test(vAcc) && /\{tete\(false\)\}/.test(vPart) && !/tete\(true\)/.test(vPart)
-    && (fnAcc.match(/variante="plein"/g) || []).length === 0 && (vAcc.match(/variante="plein"/g) || []).length === 0 && (vPart.match(/variante="plein"/g) || []).length === 0
+    && (fnAcc.match(/variante="plein"/g) || []).length === 1 && /\{neuf && onPublier \? <div className="vrm-ebe-publier[^"]*" data-ebe-publier-plein=""><Bouton variante="plein"/.test(fnAcc) && /avecPublier && onPublier && !neufVu/.test(fnTete) && (vAcc.match(/variante="plein"/g) || []).length === 0 && (vPart.match(/variante="plein"/g) || []).length === 0
     && /rendre\('tableau'/.test(vAcc) && /<CaseEbay /.test(fnAcc) && /data-ebe-partie-choix=\{c\.partie/.test(fnCase) && /cle: 'ventes'[^\n]*r\.aExpedier/.test(fnAcc) && /cle: 'offres'[^\n]*of\.n/.test(fnAcc) && /cle: 'messages'[^\n]*ms\.n/.test(fnAcc)
     && (fnAcc.match(/valeur=\{/g) || []).length === 1 && /data-ebe-geste/.test(fnAcc) && !/rendre\('tableau'/.test(vPart) && /data-ebe-accueil-retour/.test(vPart),
     'V3c l’accueil par défaut : le geste du moment, la grille des parties (chaque nombre dans SA case), UN plein « Publier » dans la tête ; une partie seule avec « ‹ eBay »', { acc: vAcc.length, fn: fnAcc.length, part: vPart.length });

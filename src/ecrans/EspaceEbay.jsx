@@ -132,6 +132,10 @@ function Reussir({ points, onGeste }) {
 // (20 déc., refonte) UNE CASE DE LA GRILLE — le dessin des cases des autres sites (src/ecrans/EspaceSite.jsx `CaseRubrique`, classes
 // `vrm-esc-*`) : l'icône en haut, le gros chiffre, le libellé et son unité, une petite ligne utile. `n` : undefined on lit · null pas su
 // (« — ») · un nombre · 'voir' (rien à compter : la case mène à sa partie) · 'etat' (un mot : les automatismes).
+function SignalNeuf({ poser }) {
+  React.useEffect(() => { poser(true); return () => poser(false); }, [poser]);
+  return null;
+}
 function CaseEbay({ c, onClick }) {
   const etat = c.n === undefined ? 'lecture' : c.n === null ? 'passu' : c.n === 'voir' ? 'sans' : c.n === 'etat' ? 'mot' : 'lu';
   const texte = c.texte != null ? String(c.texte) : etat === 'lu' ? nombre(Number(c.n)) + (c.plus ? '+' : '') : etat === 'passu' ? '—' : '';
@@ -256,6 +260,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   const onRevoir = React.useCallback(() => { ecrire(revoirAide(reglages)); if (onSub) onSub(null); try { window.scrollTo({ top: 0 }); } catch (_) {} }, [ecrire, reglages, onSub]);
   // (10 déc., revue) « Affichage » (simple / expert) et « Revoir l'aide » vivent dans le « ⋯ » de la tête (sa feuille), plus en bas de liste.
   const [feuille, setFeuille] = React.useState(false);
+  const [neufVu, setNeufVu] = React.useState(false);   // (20 déc.) l'accueil d'un vendeur neuf porte LE plein : la tête le cède
   // (10 déc. soir) Une rubrique touchée dans la feuille du « ⋯ » : la feuille se ferme D'ABORD (elle rend son pas d'historique —
   // `history.back()` de FermeAuRetour), puis la page s'ouvre, une fois ce retour passé (sinon le retour annulait la page ouverte :
   // banc espace-ebay L3). Le retour arrive par `popstate` ; s'il n'arrive pas (aucun pas d'historique), au plus tard 300 ms après.
@@ -350,12 +355,15 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
               valeur={un && r.delai ? r.delai : null} fin="chevron" onClick={() => ouvrirVente(un)} attrsCorps={{ 'data-ebe-envoyer': un ? un.orderId : 'toutes' }}/>
           </ListeGroupee>
         ) : null}
-        {neuf ? <div className="vrm-ebe-neuf" data-ebe-neuf=""><p className="vrm-ebe-neuf-titre">{tr('ebe.accueil.neuf.titre')}</p><p className="vrm-ebe-neuf-sous">{tr('ebe.accueil.neuf.sous')}</p></div> : null}
+        {/* Un vendeur NEUF (rien en ligne, rien à envoyer) : une phrase et LE plein « Publier un article » ici, à toutes les largeurs (la
+            tête le cède, `SignalNeuf`) ; pas de grille de zéros. */}
+        {neuf ? <div className="vrm-ebe-neuf" data-ebe-neuf=""><SignalNeuf poser={setNeufVu}/><p className="vrm-ebe-neuf-titre">{tr('ebe.accueil.neuf.titre')}</p><p className="vrm-ebe-neuf-sous">{tr('ebe.accueil.neuf.sous')}</p></div> : null}
+        {neuf && onPublier ? <div className="vrm-ebe-publier vrm-ebe-publier-neuf" data-ebe-publier-plein=""><Bouton variante="plein" onClick={onPublier} attrs={{ 'data-ebe-publier': '' }}><span className="vrm-ebe-publier-plus" aria-hidden="true">+</span>{tr('eba.entree')}</Bouton></div> : null}
         {/* Un vendeur neuf : la phrase EST le départ (« Pour bien réussir » redirait « aucune annonce »). */}
         {neuf ? null : r.reussir}
-        <div ref={refParties} className="vrm-esc-grille vrm-ebe-grille" data-ebe-parties="accueil" data-ebe-accueil="" role="list" aria-label={tr('ebe.accueil.libelle')}>
+        {neuf ? null : <div ref={refParties} className="vrm-esc-grille vrm-ebe-grille" data-ebe-parties="accueil" data-ebe-accueil="" role="list" aria-label={tr('ebe.accueil.libelle')}>
           {cases.map((c) => <CaseEbay key={c.cle} c={c} onClick={() => (c.rubrique ? ouvrir(c.rubrique) : montrerPartie(c.partie[0], c.partie[1]))}/>)}
-        </div>
+        </div>}
         {ventes.length ? (
           <div className="vrm-esc-ventes vrm-ebe-ventes" data-ebe-dernieres={String(ventes.length)}>
             <Lab>{tr('ebe.g.dernieres')}</Lab>
@@ -369,7 +377,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
           </div>) : null}
         {/* Publier (le seul plein, à la tête à l'ordinateur ; le « + » de la tête au téléphone) et les outils rares (feuille du « ⋯ »). */}
         <ListeGroupee attrs={{ 'data-ebe-outils': '' }}>
-          {onPublier ? <LigneListe icone={<Glyphe nom="plus" taille={15}/>} titre={tr('eba.entree')} fin="chevron" onClick={onPublier} className="vrm-ebe-publier-ligne" attrsCorps={{ 'data-ebe-publier-ligne': '' }}/> : null}
+          {onPublier && !neuf ? <LigneListe icone={<Glyphe nom="plus" taille={15}/>} titre={tr('eba.entree')} fin="chevron" onClick={onPublier} className="vrm-ebe-publier-ligne" attrsCorps={{ 'data-ebe-publier-ligne': '' }}/> : null}
           <LigneListe icone={<IconeV3 nom="points"/>} titre={tr('ebe.g.outils')} fin="chevron" onClick={() => setFeuille(true)} attrsCorps={{ 'data-ebe-reglages': '' }}/>
         </ListeGroupee>
       </>
@@ -439,7 +447,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     // de l'écran « Publier un article » (un rectangle d'encre au rayon 12, pas une capsule pleine largeur). Au téléphone la coque
     // dessine sa propre tête (« + » = Publier, « ⋯ »).
     const tete = (avecPublier) => <header className="vrm-ebe-titre-ordi" data-ebe-titre-ordi=""><span className="vrm-ebe-marque" aria-hidden="true"><LogoSite site="ebay" taille={22}/></span><h1>{tr('ebe.titre')}</h1>{compteNom ? <span className="vrm-sensible">{compteNom}</span> : null}<button type="button" className="sb-rond vrm-ebe-plus-ordi" aria-label={tr('ebe.reglages')} onClick={() => setFeuille(true)} data-ebe-plus-ordi=""><IconeV3 nom="points" taille={18}/></button>
-      {avecPublier && onPublier ? <span className="vrm-ebe-publier" data-ebe-publier-plein=""><Bouton variante="plein" onClick={onPublier} attrs={{ 'data-ebe-publier': '' }}><span className="vrm-ebe-publier-plus" aria-hidden="true">+</span>{tr('eba.entree')}</Bouton></span> : null}</header>;
+      {avecPublier && onPublier && !neufVu ? <span className="vrm-ebe-publier" data-ebe-publier-plein=""><Bouton variante="plein" onClick={onPublier} attrs={{ 'data-ebe-publier': '' }}><span className="vrm-ebe-publier-plus" aria-hidden="true">+</span>{tr('eba.entree')}</Bouton></span> : null}</header>;
     corps = partie === 'accueil' ? (
       <>
         {tete(true)}

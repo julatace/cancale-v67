@@ -242,7 +242,6 @@ async function parcours(b, vp, sombre, nom) {
       await pg.waitForTimeout(1200);
       const nav = await pg.evaluate((k) => { const b = document.querySelector(`.vrm-ebe-nav [data-ebe-partie-choix="${k}"]`); return { presse: b && b.getAttribute('aria-pressed'), diode: b ? getComputedStyle(b, '::after').content : '', autres: [...document.querySelectorAll('.vrm-ebe-nav [aria-pressed="true"]')].length, retour: !!document.querySelector('[data-ebe-accueil-retour]') }; }, k);
       dit(nav.presse === 'true' && nav.autres === 1 && /""|''/.test(nav.diode) && nav.retour, `R8 ${nom} ${k} : la tuile choisie (aria-pressed + diode), une seule, « ‹ eBay » présent`, JSON.stringify(nav));
-      if (process.env.SONDE) { if (k === 'annonces') { console.log('SONDE\n' + await require(process.env.SONDE_DOM)(pg, '[data-ebe-partie="annonces"] .vrm-eb-carte')); } }
       juge(nom, k, await formes(pg));
       await capt(pg, nom + '-' + k, true);
     });
@@ -263,7 +262,6 @@ async function parcours(b, vp, sombre, nom) {
   const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
     await parcours(b, { width: 1512, height: 982 }, true, '1512-sombre');
-    if (process.env.SONDE) return;
     await parcours(b, { width: 1512, height: 982 }, false, '1512-clair');
     await parcours(b, { width: 390, height: 844 }, true, '390-sombre');
   } finally { await b.close(); srv.close(); console.log(`\n${ko ? 'KO' : 'OK'}  ebay-refonte : ${okc} verts, ${ko} rouges`); }
