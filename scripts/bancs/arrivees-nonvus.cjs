@@ -106,6 +106,12 @@ async function regarder(pg, sel) {
   return ok;
 }
 const contient = (l, x) => Array.isArray(l) && l.includes(x);
+// La capture montre la première rangée « Nouveau » (au milieu de l'écran), pas le haut de la liste.
+async function capture(pg, nom) {
+  await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-vrm-nouveau]')].find((x) => !x.hasAttribute('data-vrm-nouveau-fin')); if (e) e.scrollIntoView({ block: 'center' }); }).catch(() => {});
+  await pg.waitForTimeout(350);
+  await pg.screenshot({ path: path.join(SORTIE, nom) }).catch(() => {});
+}
 
 async function appareil(nav, vue, b, etat) {
   const { ctx, pg, J } = await B.ouvrir(nav, vue, b);
@@ -117,7 +123,8 @@ async function appareil(nav, vue, b, etat) {
     if (!rep) return route.fallback();
     return route.fulfill({ status: rep.status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: typeof rep.body === 'string' ? rep.body : JSON.stringify(rep.body) }).catch(() => {});
   });
-  await pg.addInitScript(() => { try { if (sessionStorage.getItem('banc_reouverture') === '1') sessionStorage.clear(); } catch (_) {} });
+  // La base cloisonnée (comme en production) : sans elle, l'app n'envoie jamais la ligne `main` (src/App.jsx `cloudPush`).
+  await pg.addInitScript(() => { try { localStorage.setItem('schema_cloisonne', '1'); if (sessionStorage.getItem('banc_reouverture') === '1') sessionStorage.clear(); } catch (_) {} });
   return { ctx, pg, J };
 }
 
@@ -144,7 +151,8 @@ async function appareil(nav, vue, b, etat) {
     await pg.waitForTimeout(9000);
     const nv1 = await nonVus(pg);
     const attendu = { 'achats·Vinted': `vinted:achats:${X.txA}`, 'achats·Kops': `kops:achats:${X.txK}`, 'achats·V-Tools': `vtools:achats:${X.txT}`, 'annonces·Vinted': `vinted:annonces:${X.idI}`,
-      'ventes·Vinted': `vinted:bordereaux:${X.txV}`, 'messages·Kops': `kops:messages:${X.convK}`, 'comptes·Kops': `kops:comptes:${CPT2}` };
+      'ventes·Vinted': `vinted:bordereaux:${X.txV}`, 'messages·Vinted': `vinted:messages:${X.conv}`, 'comptes·Kops': `kops:comptes:${CPT2}` };
+    // (Les conversations Kops ne sont lues qu'à l'ouverture de Messages : leur case se joue là.)
     for (const [cas, cle] of Object.entries(attendu)) dit(vA, `N ${cas} : arrivé ⇒ « pas encore vu »`, nv1 && nv1.n.includes(cle), nv1 && nv1.n.join(' '));
     const n1 = await nombres(pg);
     dit(vA, 'N : chaque onglet compte SES rangées pas vues (Achats 3 · Annonces 1 · Ventes 1)', n1.achats === 3 && n1.annonces === 1 && n1.ventes === 1, JSON.stringify(n1));
@@ -157,8 +165,7 @@ async function appareil(nav, vue, b, etat) {
     await aller(pg, 'achats', 600);
     const sA = await attendreSurlignes(pg, [X.txA, X.txK, X.txT]);
     for (const [cas, tx] of [['achats·Vinted', X.txA], ['achats·Kops', X.txK], ['achats·V-Tools', X.txT]]) dit(vA, `N ${cas} : « Nouveau » sur SA rangée`, contient(sA, tx), JSON.stringify(sA));
-    await pg.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
-    await pg.screenshot({ path: path.join(SORTIE, `${vA}-2-achats-nouveau.png`) }).catch(() => {});
+    await capture(pg, `${vA}-2-achats-nouveau.png`);
     for (const tx of [X.txA, X.txK, X.txT]) await regarder(pg, `[data-av-tuile="${tx}"]`);
     await pg.waitForTimeout(900);
     const sA2 = await surlignes(pg);
@@ -166,7 +173,8 @@ async function appareil(nav, vue, b, etat) {
     // ── Annonces ───────────────────────────────────────────────────────────────────────────────────────────
     await aller(pg, 'annonces', 600);
     const sI = await attendreSurlignes(pg, ['vinted#' + X.idI], 12000);
-    dit(vA, 'N annonces·Vinted : « Nouveau » sur SA rangée', contient(sI, 'vinted#' + X.idI), JSON.stringify(sI));
+    dit(vA, 'N annonces·Vinted : « Nouveau » sur SA rangée', contient(sI, 'vinted#' + X.idI), JSON.stringify(sI) + (contient(sI, 'vinted#' + X.idI) ? '' : ' ' + JSON.stringify(await pg.evaluate((id) => ({ dom: !!document.querySelector(`[data-eg-article="vinted#${id}"]`), n: document.querySelectorAll('[data-eg-article]').length, ecran: document.querySelector('#vrm-contenu')?.dataset.ecran || '' }), X.idI).catch(() => null))));
+    await capture(pg, `${vA}-2b-annonces-nouveau.png`);
     await regarder(pg, `[data-eg-article="vinted#${X.idI}"]`);
     await pg.waitForTimeout(900);
     dit(vA, 'V annonces·Vinted : vue ⇒ effacée', !contient(await surlignes(pg), 'vinted#' + X.idI));
@@ -174,9 +182,11 @@ async function appareil(nav, vue, b, etat) {
     await aller(pg, 'messages', 600);
     const sM = await attendreSurlignes(pg, [X.convK], 12000);
     dit(vA, 'N messages·Kops : « Nouveau » sur SA conversation', contient(sM, X.convK), JSON.stringify(sM));
+    const nvK = await nonVus(pg);
+    dit(vA, 'N messages·Kops : arrivé ⇒ « pas encore vu »', nvK && nvK.n.includes(`kops:messages:${X.convK}`), nvK && nvK.n.join(' '));
     const nvM = await nonVus(pg);
     dit(vA, 'N messages·Vinted : arrivé ⇒ « pas encore vu » (ou déjà vu, sa rangée à l’écran)', nvM && (nvM.n.includes(`vinted:messages:${X.conv}`) || nvM.v.some((k) => k.includes('|conv|' + X.conv))), nvM && JSON.stringify(nvM).slice(0, 300));
-    await pg.screenshot({ path: path.join(SORTIE, `${vA}-3-messages-nouveau.png`) }).catch(() => {});
+    await capture(pg, `${vA}-3-messages-nouveau.png`);
     await regarder(pg, `[data-kops-conv="${X.convK}"]`);
     await pg.waitForTimeout(900);
     dit(vA, 'V messages·Kops : vue ⇒ effacée', !contient(await surlignes(pg), X.convK));
@@ -207,7 +217,7 @@ async function appareil(nav, vue, b, etat) {
     const sV = await attendreSurlignes(Bd.pg, [X.txV], 12000);
     const rangV = sV.find((x) => String(x).includes(X.txV));
     dit(vB, 'N ventes·Vinted : sur l’autre appareil, « Nouveau » sur SA rangée', !!rangV, JSON.stringify(sV));
-    await Bd.pg.screenshot({ path: path.join(SORTIE, `${vB}-4-ventes-nouveau.png`) }).catch(() => {});
+    await capture(Bd.pg, `${vB}-4-ventes-nouveau.png`);
     if (rangV) await regarder(Bd.pg, `[data-vn-rang="${rangV}"]`);
     await Bd.pg.waitForTimeout(2600);
     dit(vB, 'V ventes·Vinted : vue sur l’autre appareil ⇒ effacée', !(await surlignes(Bd.pg)).some((x) => String(x).includes(X.txV)));
@@ -223,7 +233,7 @@ async function appareil(nav, vue, b, etat) {
     const sC = await attendreSurlignes(pg, ['vinted:' + CPT2, 'vinted:' + X.cptV], 12000);
     dit(vA, 'N comptes·Kops : « Nouveau » sur le compte d’achat neuf', contient(sC, 'vinted:' + CPT2), JSON.stringify(sC));
     dit(vA, 'N comptes·Vinted : « Nouveau » sur le compte Vinted neuf', contient(sC, 'vinted:' + X.cptV), JSON.stringify(sC));
-    await pg.screenshot({ path: path.join(SORTIE, `${vA}-5-comptes-nouveau.png`) }).catch(() => {});
+    await capture(pg, `${vA}-5-comptes-nouveau.png`);
     for (const id of [CPT2, X.cptV]) await regarder(pg, `[data-adist-compte="vinted:${id}"]`);
     await pg.waitForTimeout(900);
     const sC2 = await surlignes(pg);
