@@ -24,7 +24,8 @@
 import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { prendreDebit, refuserTropVite } from './debit-vendeur.js';
-import { PLAN_GRATUIT, PLAN_EXTENSION } from './plan-regle.js';
+import { PLAN_GRATUIT, PLAN_EXTENSION, droitsDuPlan, decisionCompte } from './plan-regle.js';
+import { rangCompte } from './offres-serveur.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const UID = '[1-9]\\d{0,19}';
@@ -59,6 +60,28 @@ export const familleGeste = (id, data) => {
   if (f) return f.nom;
   return estDetailVente(s, data) ? 'vente' : null;
 };
+// (21 déc., décision finale) L'offre Extension (10 €) a « une petite partie de VRM » : ses ventes, ses ACHATS et ses colis
+// à envoyer, en lecture. Ses achats Vinted captés se rangent donc aussi — la liste des achats du compte et le détail d'une
+// transaction où Vinted dit que le compte est l'ACHETEUR (même n°). Jamais au Gratuit (ses ventes seules, « 1 oui »).
+export const FAMILLES_EXTENSION = Object.freeze([
+  { nom: 'achats', re: new RegExp(`^harvest_${UID}_orders_purchased$`) },
+]);
+export const estDetailAchat = (id, data) => {
+  const m = TXN_VENTE_RE.exec(String(id || ''));
+  const t = m && data && typeof data === 'object' && data.payload && typeof data.payload === 'object' ? data.payload.transaction : null;
+  return !!(t && typeof t === 'object' && t.user_side === 'buyer' && String(t.id) === m[1]);
+};
+export const familleDuPlan = (plan, id, data) => {
+  const f = familleGeste(id, data);
+  if (f || plan !== PLAN_EXTENSION) return f;
+  const s = String(id || ''); const e = FAMILLES_EXTENSION.find((x) => x.re.test(s));
+  if (e) return e.nom;
+  return estDetailAchat(s, data) ? 'achat' : null;
+};
+// (21 déc.) LE COMPTE VINTED d'une ligne (l'identifiant que l'id porte), ou `null` (ligne d'aucun compte : présence,
+// schéma de catégorie). Une ligne d'un compte au-delà des places de l'offre (Gratuit 1, Extension 5) est refusée.
+const UID_LIGNE = new RegExp(`^(?:harvest|coffre|repub_trace)_(${UID})_|^(?:vinted_brouillon|vrm_favoris_reglages)_(${UID})$`);
+export const compteDeLigne = (id) => { const m = UID_LIGNE.exec(String(id || '')); return m ? (m[1] || m[2]) : null; };
 export const PLANS_LIGNES_GESTE = Object.freeze([PLAN_GRATUIT, PLAN_EXTENSION]);
 export const LIGNES_MAX = 40;
 export const OCTETS_MAX = 4 * 1024 * 1024;
@@ -72,7 +95,7 @@ export function decisionLignesGeste({ acc, plan, lignes }) {
   const acceptees = [], refusees = [];
   for (const l of lignes) {
     const id = l && typeof l === 'object' ? String(l.id || '') : '';
-    const bon = id && familleGeste(id, l.data) && l.data && typeof l.data === 'object' && !Array.isArray(l.data);
+    const bon = id && familleDuPlan(plan, id, l.data) && l.data && typeof l.data === 'object' && !Array.isArray(l.data);
     (bon ? acceptees : refusees).push(id);
   }
   return { ok: true, status: 200, acceptees, refusees };
@@ -97,6 +120,16 @@ export async function routeLignesGeste(req, res, corps, deps) {
   if (!d.acceptees.length) return repondre(200, { ok: true, acceptees: [], refusees: d.refusees });
   const S = process.env.SUPABASE_SERVICE_KEY || '';
   if (!S) return repondre(503, { ok: false, raison: 'pas-su' });
+  // (21 déc.) Les comptes Vinted des lignes : dans les places de l'offre (rang pas lu ⇒ la ligne est refusée, jamais écrite).
+  const max = droitsDuPlan(p.plan).comptesVinted;
+  if (max != null) {
+    const rang = deps.rangCompte || rangCompte;
+    const verdict = new Map();
+    for (const id of d.acceptees) { const c = compteDeLigne(id); if (c && !verdict.has(c)) verdict.set(c, decisionCompte(p.plan, await rang(u.id, 'vinted', c, max))); }
+    const horsOffre = d.acceptees.filter((id) => { const c = compteDeLigne(id); return c && verdict.get(c) !== 'ok'; });
+    if (horsOffre.length) { d.acceptees = d.acceptees.filter((id) => !horsOffre.includes(id)); d.refusees.push(...horsOffre); }
+    if (!d.acceptees.length) return repondre(200, { ok: true, acceptees: [], refusees: d.refusees, comptes: { plafond: max } });
+  }
   const garder = new Set(d.acceptees);
   const rangs = corps.lignes.filter((l) => garder.has(String(l.id))).map((l) => ({ owner: u.id, id: String(l.id), data: l.data }));
   const ecrire = deps.ecrire || (async (lignes) => {

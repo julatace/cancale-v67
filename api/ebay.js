@@ -33,6 +33,8 @@ import {creerGestionEbay,lireXmlEbay} from './_lib/ebay-gestion.js';
 import {creerApresVenteEbay,annulerCommandeRangee} from './_lib/ebay-apres-vente.js';
 import { vendeurExige, baseCloisonnee } from './_lib/session.js';
 import { accesVendeur } from './_lib/abonnement.js';
+import { accesDeRequete, planServeur } from './_lib/offres-serveur.js';   // (21 déc., offres finales) le CRM : Tout VRM seul
+import { droitsDuPlan } from './_lib/plan-regle.js';
 import { MAIN_MOTS, poserMotsRequete, motsCourants as MV } from './_lib/mots-vendeur.js';
 import { creerRechercheEbay } from './_lib/ebay-recherche.js';
 import { creerRouteAlertes, lectureProjetee } from './_lib/ebay-alertes.js';
@@ -2604,6 +2606,15 @@ async function handleApp(req, res) {
   poserMotsRequete(await lireReglageVendeur(MAIN_MOTS, owner), owner);
   const b = req.body || {};
   const action = String(b.action || '');
+  // (21 déc., offres finales) LE CRM eBay (fiches acheteurs, historique d'un acheteur, exclusions, messages, avis, litiges) :
+  // ni le Gratuit ni l'Extension (10 €) — Tout VRM (20 €), un abonnement d'avant, ou tant que les paiements ne sont pas
+  // ouverts (plan `null`). Le plan est lu ICI (jamais du navigateur) ; accès ou abonnement pas lus ⇒ 503, jamais ouvert.
+  if (/^crm/.test(action)) {
+    const accCrm = await accesDeRequete(req);
+    const pCrm = accCrm ? await planServeur(owner, { proprietaire: accCrm.proprietaire, obligatoire: accCrm.obligatoire }) : null;
+    if (!pCrm || pCrm.pasSu) { res.status(503).json({ ok: false, reason: 'pas-su', error: "Je n'ai pas pu lire ton offre : rien n'a changé. Réessaie dans un instant." }); return; }
+    if (pCrm.plan && droitsDuPlan(pCrm.plan).crm !== true) { res.status(403).json({ ok: false, reason: 'offre-crm', error: 'Le CRM est dans l’offre Tout VRM (20 €). Change d’offre dans Paramètres → Abonnement.' }); return; }
+  }
   // (18 déc., ebay-vendu-direct) LA VENTE eBAY VUE EN DIRECT, SERVIE À L'APP. Depuis la migration 058, la RLS cache au
   // navigateur toute ligne `ebay_tokens*` (jetons eBay) : l'app ne pouvait plus lire `ebay_tokens_vendu_direct` et recevait
   // `[]` sans erreur ⇒ une vente faite sur eBay n'arrivait jamais dans « vendue ailleurs ». Le serveur la lit avec la clé de

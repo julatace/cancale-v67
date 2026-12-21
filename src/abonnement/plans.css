@@ -111,3 +111,12 @@
 .vrm-plan-bascule-tag { font-size: 11px; font-weight: 650; color: var(--n-encre-2, #6e6e73); }
 /* (19 déc.) La cible au doigt reste 44 px à l'ordinateur aussi (une règle de bouton plus large l'écrasait). */
 .vrm-plan-feuille .vrm-plan-pf .vrm-plan-pf-choix { min-height: 44px; height: auto; }
+/* (21 déc., décision finale : Gratuit / Extension 10 € / Tout VRM 20 €) Ce que chaque offre comprend, en lignes courtes sous
+   son nom ; « Ton offre » en gris à côté du nom — aucune pastille, aucun orange, rayon 12 (le groupe). */
+.vrm-plan-offre { align-items: start; padding-top: 14px; padding-bottom: 14px; }
+.vrm-plan-offre .vrm-plan-diode { margin-top: 1px; }
+.vrm-plan-actuelle { font-size: 12px; font-weight: 500; color: var(--n-encre-2, #6e6e73); white-space: nowrap; }
+.vrm-plan-inclus { grid-column: 2 / -1; list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 5px; }
+.vrm-plan-inclus li { display: flex; align-items: flex-start; gap: 7px; font-size: 13px; line-height: 1.35; color: var(--n-encre-2, #6e6e73); }
+.vrm-plan-coche { flex: none; margin-top: 2px; color: var(--n-encre, #16181D); }
+.vrm-plan-limite { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 10px 16px 0; font-size: 13px; color: var(--n-encre, #16181D); }
