@@ -18,6 +18,7 @@ export function inclusDe(plan) {
     ['offres.inclus.comptes', { n: L.comptesVinted }],
     ['offres.inclus.republications', { n: L.republications }],
     ['offres.inclus.favoris', { n: L.favoris }],
+    ['offres.inclus.offresJour', { n: L.offresJour }],
     ['offres.inclus.apercu', {}],
   ];
   if (plan === 'extension') return [
@@ -29,8 +30,9 @@ export function inclusDe(plan) {
   return [
     ['offres.inclus.toutVrm', {}],
     ['offres.inclus.comptesIllimites', {}],
-    ['offres.inclus.kopsCrm', {}],
     ['offres.inclus.comptaSites', {}],
+    ['offres.inclus.filigrane', {}],
+    ['offres.inclus.kopsCrm', {}],
   ];
 }
 // Le nom affiché (traduit) d'une offre.

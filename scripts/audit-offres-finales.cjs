@@ -50,6 +50,14 @@ const MUTATIONS = [
   ['solo encore payable', 'api/_lib/plan-regle.js', 'export const PLANS_PAYANTS = Object.freeze(OFFRES_VENDUES.filter((p) => p !== PLAN_GRATUIT));', "export const PLANS_PAYANTS = Object.freeze(['extension', 'solo', 'pro']);"],
   ['essai sur l’Extension aussi', 'api/_lib/plan-regle.js', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO]);'],
   ['CGV à 15 €', 'public/legal/cgv.html', '10,00 €', '15,00 €'],
+  // (21 déc. soir) numéros VRM, écrans de l'Extension, tableau, essai dit une fois
+  ['Extension : numéros VRM compris', 'api/_lib/plan-offres.js', "app: 'essentiel', numerosVrm: false,", "app: 'essentiel', numerosVrm: true,"],
+  ['tampon : N° VRM pour tous', 'src/abonnement/numerosOffre.js', "  if (numerosVrmPermis(plan)) return { numero: n, sansNumVrm: false };", "  return { numero: n, sansNumVrm: false };"],
+  ['attribution des N° sans garde de l’offre', 'src/App.jsx', "  if (!attributionPermise((reglePlanCourante() || {}).plan, { moi: numeroEcritActif() })) return false;", ''],
+  ['impression : N° VRM toujours tamponné', 'src/ecrans/Impression.js', '  const numero = nt.numero;', '  const numero = numeroVrm;'],
+  ['Extension : Ventes nettes', 'src/abonnement/offresApp.js', "export const ECRANS_EXTENSION = Object.freeze(['colis',", "export const ECRANS_EXTENSION = Object.freeze(['ventes', 'colis',"],
+  ['tarifs : plus de ligne « offres acceptées »', 'src/tarifs/Tarifs.jsx', "    ['offres', ...OFFRES_VENDUES.map(", "    ['offresX', ...OFFRES_VENDUES.map("],
+  ['tarifs : l’essai redit dans le haut', 'src/tarifs/Tarifs.jsx', '          <p className="vt-surtitre">', '          <p data-offre-essai="">{phraseEssaiPrix(tr, prix)}</p><p className="vt-surtitre">'],
 ];
 if (process.argv.includes('--prouve')) {
   let attrapees = 0;
@@ -197,6 +205,40 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     'E4 CGV du 21 décembre 2026 : Extension 10,00 €, Tout VRM 20,00 €, plus de 15,00 €');
   const nv = lire('src/nouveautes.js');
   dit(/id:\s*'offres-finales'/.test(nv), 'E5 « Quoi de neuf » dit les trois offres');
+
+  // ── N : (21 déc. soir) numéros VRM, écrans de l'Extension, tableau des tarifs ──
+  dit(L.gratuit.numerosVrm === false && L.extension.numerosVrm === false && L.pro.numerosVrm === true && L.extension.achatsRelies === false && L.pro.achatsRelies === true && L.gratuit.offresJour === 2,
+    'N1 numéros VRM et achats reliés : Tout VRM seul ; Gratuit : 2 offres acceptées par jour', JSON.stringify(['gratuit', 'extension', 'pro'].map((p) => [L[p].numerosVrm, L[p].achatsRelies, L[p].offresJour])));
+  dit(dr('extension').numerosVrm === false && dr('pro').numerosVrm === true && dr('extension').achatsRelies === false, 'N2 droitsDuPlan rend numerosVrm et achatsRelies');
+  let NO = {};
+  try { NO = await imp('src/abonnement/numerosOffre.js'); } catch (e) { dit(false, 'N3 src/abonnement/numerosOffre.js se charge', e.message); }
+  if (NO.numeroDuTampon) {
+    const t = NO.numeroDuTampon;
+    const a = t({ plan: 'pro', numero: '124' }), b = t({ plan: 'extension', numero: '124' }), c = t({ plan: 'extension', numero: '124', numeroEcrit: '57' }),
+      d = t({ plan: 'extension', numero: '124', moi: true }), e = t({ plan: null, numero: '124' });
+    dit(a.numero === '124' && !a.sansNumVrm && b.numero === '' && b.sansNumVrm && c.numero === '57' && d.numero === '124' && e.numero === '124',
+      'N3 tampon : Tout VRM ⇒ N° de VRM ; Extension ⇒ SON numéro écrit (ou « je numérote moi-même »), sinon rien (le titre) ; pas su ⇒ comme avant', JSON.stringify([a, b, c, d, e]));
+    dit(NO.attributionPermise('extension') === false && NO.attributionPermise('extension', { moi: true }) === true && NO.attributionPermise('pro') === true && NO.attributionPermise(null) === true,
+      'N3 VRM ne donne aucun N° tout seul hors Tout VRM (sauf « je numérote moi-même »)');
+  }
+  const app = sansCommentaires(lire('src/App.jsx'));
+  const iNP = app.indexOf('const numerotationPermise = () => {');
+  dit(iNP > 0 && /attributionPermise\(\(reglePlanCourante\(\) \|\| \{\}\)\.plan, \{ moi: numeroEcritActif\(\) \}\)\) return false;/.test(app.slice(iNP, iNP + 600)),
+    'N4 l’attribution automatique des N° (numerotationPermise) passe par l’offre');
+  const im = sansCommentaires(lire('src/ecrans/Impression.js'));
+  const iPB = im.indexOf('const poserBordereau = async');
+  dit(iPB > 0 && /const nt = numeroDuTampon\(/.test(im.slice(iPB, iPB + 900)) && /const numero = nt\.numero;/.test(im.slice(iPB, iPB + 900)), 'N4 l’impression tamponne le numéro choisi par l’offre (poserBordereau)');
+  let OA = {};
+  try { OA = await imp('src/abonnement/offresApp.js'); } catch (e) { dit(false, 'N5 offresApp se charge', e.message); }
+  const EE = OA.ECRANS_EXTENSION || [];
+  dit(['colis', 'cat_bord', 'retraits'].every((t) => EE.includes(t)) && !['ventes', 'sales', 'achats', 'annonces', 'compta', 'dashboard', 'journee'].some((t) => EE.includes(t)),
+    'N5 Extension : Colis et bordereaux nets ; Ventes, Achats, Annonces, compta, stats floutés', JSON.stringify(EE));
+  const tf = sansCommentaires(lire('src/tarifs/Tarifs.jsx'));
+  dit(/\['offres', \.\.\.OFFRES_VENDUES/.test(tf) && /\['bordereaux', \.\.\.OFFRES_VENDUES/.test(tf) && /\['numeros', \.\.\.OFFRES_VENDUES/.test(tf),
+    'N6 /tarifs « Côte à côte » : offres acceptées, bordereaux (ton numéro ou titre / N° VRM), numéros VRM + compta + achats reliés');
+  dit((tf.match(/data-offre-essai=/g) || []).length === 1 && (tf.match(/phraseEssaiPrix\(/g) || []).length === 1 && /<h2 id="vt-essai"[^>]*data-offre-essai=/.test(tf) && !/tr\('tarifs\.essai\.titre'/.test(tf), 'N7 /tarifs dit l’essai UNE fois (dans sa section)');
+  const inc2 = sansCommentaires(lire('src/abonnement/offresInclus.js'));
+  dit(/\['offres\.inclus\.offresJour', \{ n: L\.offresJour \}\]/.test(inc2), 'N8 la carte Gratuit dit « 2 offres acceptées par jour » (nombre de la source)');
 
   console.log(`${ko === 0 ? '✅' : '❌'} audit-offres-finales : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko === 0 ? 0 : 1);

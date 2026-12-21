@@ -67,13 +67,18 @@ export default function Tarifs() {
   // chacune comprend : src/abonnement/offresInclus.js (nombres d'api/_lib/plan-offres.js, mots de tr()).
   const montantDe = (cle) => (cle === 'pro' ? PRIX_PRO_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : '0');
   const L = LIMITES_OFFRES;
-  const oui = tr('tarifs.cmp.oui'), non = tr('offres.cmp.non');
+  const oui = tr('offres.cmp.oui'), non = tr('offres.cmp.non');
   const nb = (n) => (n == null ? tr('offres.cmp.illimite') : String(n));
   const lignes = [
     ['comptes', ...OFFRES_VENDUES.map((c) => nb(L[c].comptesVinted))],
     ['republications', ...OFFRES_VENDUES.map((c) => (L[c].republications == null ? tr('offres.cmp.illimite') : tr('offres.cmp.parMois', { n: L[c].republications })))],
     ['favoris', ...OFFRES_VENDUES.map((c) => (L[c].favoris == null ? tr('offres.cmp.illimite') : tr('offres.cmp.parMois', { n: L[c].favoris })))],
-    ['app', ...OFFRES_VENDUES.map((c) => tr('offres.cmp.app.' + L[c].app))],
+    ['offres', ...OFFRES_VENDUES.map((c) => (L[c].offresJour == null ? tr('offres.cmp.illimite') : tr('offres.cmp.parJour', { n: L[c].offresJour })))],
+    // (21 déc. soir, Julien) À 10 € : les bordereaux à SON numéro ou au titre ; les numéros VRM, la compta, les achats reliés : 20 €.
+    ['bordereaux', ...OFFRES_VENDUES.map((c) => (L[c].app === 'apercu' ? non : tr(L[c].numerosVrm ? 'offres.cmp.bordereaux.pro' : 'offres.cmp.bordereaux.extension')))],
+    ['numeros', ...OFFRES_VENDUES.map((c) => (L[c].numerosVrm && L[c].achatsRelies ? oui : non))],
+    // (21 déc. soir) Le filigrane de VRM (ancienne annonce reconnue, N° suivi) : Tout VRM seul ; Republier à la main reste partout.
+    ['filigrane', ...OFFRES_VENDUES.map((c) => (L[c].filigrane ? oui : non))],
     ['crm', ...OFFRES_VENDUES.map((c) => (L[c].crm ? oui : non))],
     ['kops', ...OFFRES_VENDUES.map((c) => (L[c].kops ? oui : non))],
   ];
@@ -103,7 +108,6 @@ export default function Tarifs() {
           <p className="vt-surtitre">{tr('tarifs.surtitre')}</p>
           <h1 className="vt-h1">{tr('tarifs.titre')}</h1>
           <p className="vt-chapo">{tr('tarifs.chapo')}</p>
-          <p className="vt-ligne-etat" data-offre-essai="">{phraseEssaiPrix(tr, prix)}</p>
           {editeur === false ? <div className="vt-ligne-etat" role="note" data-etat-paiement="ferme"><span data-paiement-ferme="">{tr('tarifs.etat.ferme')}</span></div> : null}
         </section>
 
@@ -122,7 +126,8 @@ export default function Tarifs() {
         </section>
 
         <section className="vt-section" aria-labelledby="vt-essai">
-          <h2 id="vt-essai" className="vt-h2">{tr('tarifs.essai.titre', { n: ESSAI_JOURS })}</h2>
+          {/* (21 déc. soir) L'essai se dit UNE fois sur la page : ici, en titre de sa section (plus dans le haut). */}
+          <h2 id="vt-essai" className="vt-h2 vt-h2-essai" data-offre-essai="">{phraseEssaiPrix(tr, prix)}</h2>
           <ol className="vt-frise" data-essai={ESSAI_JOURS}>
             <li><span className="vt-jour">{tr('tarifs.essai.j1')}</span><b>{tr('tarifs.essai.debut.titre')}</b><p>{tr('tarifs.essai.debut.texte')}</p></li>
             <li><span className="vt-jour">{tr('tarifs.essai.pendant', { n: ESSAI_JOURS })}</span><b>{tr('tarifs.essai.milieu.titre')}</b><p>{tr('tarifs.essai.milieu.texte')}</p></li>

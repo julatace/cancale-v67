@@ -1395,6 +1395,7 @@ import { apercuDeLEcran, netParDate } from "./abonnement/offresApp.js";   // (20
 // (9 nov.) Solo / Pro : la règle des ventes par offre (api/_lib/plan-regle.js) et son état (src/abonnement/planVentes.js).
 import { CLE_ROLES_COMPTES, comptesPersonnels, comptesHorsTotaux, comptesHorsTotauxLus, CLES_HORS_TOTAUX } from './rolesComptes.js';   // (20 nov., lot bleam-suite) le rôle des comptes
 import { venteHorsPlanUid, demarrerPlan, signaturePlan, suivrePlan, reglePlanCourante } from "./abonnement/planVentes.js";
+import { attributionPermise } from "./abonnement/numerosOffre.js";   // (21 déc. soir) numéros VRM : Tout VRM seul
 import { venteHorsPlan, venteAutreHorsPlan } from "../api/_lib/plan-regle.js";
 import { VentesHorsPlan, VentesAutresHorsPlan, BandeauCompteVendeur } from "./abonnement/PlansSoloPro.jsx";
 import { lectureSeuleActive, EXPORT_FERME } from "./abonnement/etatAbonnement.js";
@@ -14181,6 +14182,9 @@ const verifierVersionNumerotation = () => {
 const VERSION_FRAICHE_MS = 3 * 60 * 1000;
 const numerotationPermise = () => {
   if (!isCloudReady()) return false;
+  // (21 déc. soir, offres finales) Les numéros de VRM sont dans Tout VRM (20 €) seul : Gratuit et Extension ne reçoivent
+  // aucun N° de VRM tout seul — sauf « je numérote moi-même » (le N° est celui qu'il a écrit). src/abonnement/numerosOffre.js.
+  if (!attributionPermise((reglePlanCourante() || {}).plan, { moi: numeroEcritActif() })) return false;
   const e = _verNum;
   if (e.etat === 'ok' && Date.now() - e.at < VERSION_FRAICHE_MS) return true;
   // ⚠️ Pas plus d'une relecture toutes les 15 s après un échec : sinon chaque

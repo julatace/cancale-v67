@@ -451,12 +451,12 @@ const req = ({ mode, jwt, corps }) => {
     const SANS = ['settings', 'menu', 'premierspas', 'parrainage', 'extension', 'connexions', 'adistance'];
     dit(DONNEES.every((t) => ap(gratuit, t).actif) && SANS.every((t) => !ap(gratuit, t).actif),
       'Gratuit : tout VRM en aperçu (Aujourd’hui, Ventes, Achats, Compta, Annonces…), écrans sans donnée ouverts');
-    // (21 déc., décision finale) Extension : « une petite partie de l'application » — ventes, achats, colis, annonces nets ;
-    //    le reste (Aujourd'hui, compta, stats, messages, stock) en aperçu avec SA carte.
-    const NETS_EXT = ['ventes', 'achats', 'colis', 'annonces'], FLOUS_EXT = DONNEES.filter((t) => !NETS_EXT.includes(t));
+    // (21 déc. soir, Julien) Extension : ses colis et l'impression de ses bordereaux nets (Colis, bordereaux, expédition,
+    //    retraits) ; ventes, achats, annonces, Aujourd'hui, compta, stats, messages, stock en aperçu avec SA carte.
+    const NETS_EXT = ['colis', 'cat_bord', 'cat_expedition', 'retraits'], FLOUS_EXT = DONNEES.filter((t) => !NETS_EXT.includes(t));
     dit(FLOUS_EXT.every((t) => ap(ext, t).actif && ap(ext, t).raison === 'extension') && NETS_EXT.every((t) => !ap(ext, t).actif) && SANS.every((t) => !ap(ext, t).actif),
-      'Extension : ventes, achats, colis, annonces nets ; le reste en aperçu avec SA carte (pas « abonnement fini »)', JSON.stringify(DONNEES.map((t) => [t, ap(ext, t).actif])));
-    dit(FLOUS_EXT.every((t) => ap({ ...ext, acces: false }, t).raison === 'extension') && !ap({ ...ext, acces: false }, 'ventes').actif, 'Extension, la base dit « pas d’accès VRM » : toujours SA carte, ses écrans nets');
+      'Extension : colis et bordereaux nets ; ventes, achats, annonces et le reste en aperçu avec SA carte (pas « abonnement fini »)', JSON.stringify(DONNEES.map((t) => [t, ap(ext, t).actif])));
+    dit(FLOUS_EXT.every((t) => ap({ ...ext, acces: false }, t).raison === 'extension') && !ap({ ...ext, acces: false }, 'colis').actif, 'Extension, la base dit « pas d’accès VRM » : toujours SA carte, ses écrans nets');
     dit(!ap(gratuit, 'automatisations').actif && !ap(ext, 'automatisations').actif && !ap({ ...ext, acces: false }, 'automatisations').actif,
       '(21 déc.) l’écran Automatismes reste NET au Gratuit et à l’Extension (modifiable, réglages par le serveur)');
     dit(['journee', 'ventes', 'compta', 'stats', 'annonces'].every((t) => !ap(toutes, t).actif && !ap(proprio, t).actif), 'Toutes les plateformes et le propriétaire : aucun aperçu');
