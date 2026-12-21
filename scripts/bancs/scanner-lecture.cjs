@@ -18,7 +18,13 @@ require('./_porte-banc.cjs');
 //     retrait ⇒ l'achat ;
 //   E/F 1512 sombre et clair · l'étiquette du transporteur ⇒ la vente.
 //  Partout : cibles ≥ 44 px, rien ne déborde, aucun orange, aucune erreur d'app.
-//  Lancer : BANC_DIST=<dist> node scripts/bancs/scanner-lecture.cjs ; SHOTS=<dossier> pour les captures ; LETTRES=ABC.
+//  Lancer : BANC_DIST=<dist> node scripts/bancs/scanner-lecture.cjs ; SHOTS=<dossier> pour les captures ; LETTRES=ABC ;
+//  BANC_CPU=6 ralentit le processeur de la page (CDP) comme un téléphone lent ou une machine de CI chargée.
+//  (21 déc.) Une VENTE trouvée s'ouvre seule au bout d'1 s (OUVERTURE_MS, voulu : entrée universelle) sauf « Rester ici ».
+//  Le banc touchait « Rester ici » par un clic Playwright APRÈS avoir vu le résultat : sur une CI chargée, plus d'1 s passait
+//  entre les deux, la fiche partait, le scanner se fermait, et A tombait (3 rouges). Désormais : « Rester ici » est touché
+//  DANS la page dès qu'il paraît (observateur de mutations, avant tout minuteur), et l'état du résultat est relevé à
+//  l'INSTANT où il paraît — plus aucune course contre l'horloge (règle 5).
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path');
 const fs = require('fs'), http = require('http');
@@ -32,6 +38,7 @@ const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || 4762);
 const SHOTS = process.env.SHOTS || '';
 const LETTRES = process.env.LETTRES || 'ABCDEF';
+const CPU = Number(process.env.BANC_CPU || 1);
 const MS = Date.now(), J = 864e5;
 const iso = (t) => new Date(t).toISOString();
 const jourDans = (j) => { const d = new Date(MS + j * J); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -128,6 +135,7 @@ async function ouvrir(b, vp, sombre, cam) {
   const tel = vp.width < 600;
   const ctx = await b.newContext({ viewport: vp, ...(tel ? { isMobile: !estWebkit, hasTouch: true, deviceScaleFactor: 2 } : {}) });
   const pg = await ctx.newPage();
+  if (CPU > 1 && !estWebkit) { const cdp = await ctx.newCDPSession(pg); await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU }); }
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.addInitScript(({ sombre: s }) => {
     try {
@@ -177,7 +185,7 @@ async function ouvrir(b, vp, sombre, cam) {
   return { ctx, pg, errs };
 }
 
-const etat = (pg) => pg.evaluate(() => {
+function lireEtat() {
   const s = document.querySelector('[data-scan-r]');
   const a = (q, k) => { const e = document.querySelector(q); return e ? e.getAttribute(k) : null; };
   const v = s && s.querySelector('video');
@@ -193,7 +201,24 @@ const etat = (pg) => pg.evaluate(() => {
     flash: a('[data-scan-r-flash]', 'data-scan-r-flash'), coche: (() => { const c = s && s.querySelector('.vrm-rtv-coche'); return c ? Number(getComputedStyle(c).opacity) : null; })(),
     vibre: (window.__vibre || []).length, noirs: window.__noirs || 0,
     gum: window.__gum || 0, vivantes: (window.__pistes || []).filter((t) => t.readyState === 'live').length };
-});
+}
+const etat = (pg) => pg.evaluate(lireEtat);
+// L'état relevé à l'INSTANT où le résultat paraît (observateur de mutations : il passe avant tout minuteur de l'app) ;
+// `rester` : « Rester ici » touché dès qu'il paraît, comme un doigt déjà posé — la fiche ne part pas seule.
+const guetterResultat = (pg, rester) => pg.evaluate(({ lire, rester: r }) => {
+  const lireEtat = (0, eval)('(' + lire + ')');
+  window.__instant = null; window.__resteTouche = false; window.__flashVu = null;
+  const voir = () => {
+    const x = document.querySelector('[data-scan-r-resultat]');
+    if (!window.__instant && x && x.getAttribute('data-scan-r-resultat') !== 'attente') window.__instant = lireEtat();
+    // Le cadre qui s'allume (l'effet qui suit le résultat, 650 ms) : relevé quand il s'allume, pas après.
+    if (!window.__flashVu && window.__instant && document.querySelector('[data-scan-r-flash="1"]')) window.__flashVu = lireEtat();
+    const b = r && !window.__resteTouche && document.querySelector('[data-scan-u-rester]');
+    if (b) { window.__resteTouche = true; b.click(); }
+  };
+  const obs = new MutationObserver(voir); obs.observe(document.documentElement, { subtree: true, childList: true, attributes: true });
+  window.__finGuet = () => obs.disconnect();
+}, { lire: lireEtat.toString(), rester: !!rester });
 const ficheEnMain = (e, lettre) => dit(Array.isArray(e.retraitMontre) && e.retraitMontre.length === 0, `${lettre} : colis d'achat scanné ⇒ ni code de retrait, ni point, ni « à retirer » sur la fiche`, JSON.stringify(e.retraitMontre));
 const attendre = (pg, f, ms = 30000) => pg.waitForFunction(f, null, { timeout: ms }).then(() => true, () => false);
 const attendreResultat = (pg, ms = 30000) => attendre(pg, () => { const r = document.querySelector('[data-scan-r-resultat]'); return r && r.getAttribute('data-scan-r-resultat') !== 'attente'; }, ms);
@@ -257,13 +282,22 @@ const montrerCode = (pg) => pg.evaluate(() => { window.__scene = 'code'; });
     };
     const trouveVente = async (o, shot, nom, rester = false) => {
       const { pg } = o;
+      await guetterResultat(pg, rester);
       await montrerCode(pg);
       dit(await attendreResultat(pg), `${nom} : un résultat`);
-      // « Rester ici » : la fiche d'une vente s'ouvrirait seule au bout d'1 s (entrée universelle).
-      if (rester) await pg.click('[data-scan-u-rester]', { timeout: 3000 }).catch(() => {});
-      const e = await etat(pg);
+      // L'état à l'instant du résultat (avant que la fiche d'une vente parte seule, 1 s plus tard, si on n'est pas resté).
+      const e = (await attendre(pg, () => !!window.__instant, 5000)) ? await pg.evaluate(() => window.__instant) : await etat(pg);
       dit(e.resultat === 'un' && e.fiche === 'vente:v:' + TX_V, `${nom} : DataMatrix de tri + Code 128 S10 ⇒ LA vente de ce n°`, JSON.stringify(e));
-      dit(e.vibre >= 1 && (e.flash === '1' || e.coche > 0.5), `${nom} : retour net (vibration, cadre allumé, coche)`, JSON.stringify({ vibre: e.vibre, flash: e.flash, coche: e.coche }));
+      const fl = (await attendre(pg, () => !!window.__flashVu, 5000)) ? await pg.evaluate(() => window.__flashVu) : await etat(pg);
+      const vibre = (await etat(pg)).vibre;
+      dit(vibre >= 1 && fl.fiche === 'vente:v:' + TX_V && (fl.flash === '1' || fl.coche > 0.5), `${nom} : retour net (vibration, cadre allumé, coche)`, JSON.stringify({ vibre, flash: fl.flash, coche: fl.coche }));
+      if (rester) {
+        // « Rester ici » touché ⇒ la fiche ne part plus : le scanner reste ouvert sur LA vente, même après le délai d'ouverture.
+        await pg.waitForTimeout(1500);
+        const r = await etat(pg);
+        dit(await pg.evaluate(() => window.__resteTouche) && r.ouvert && r.fiche === 'vente:v:' + TX_V, `${nom} : « Rester ici » ⇒ le scanner reste sur la vente`, JSON.stringify({ ouvert: r.ouvert, fiche: r.fiche }));
+      }
+      await pg.evaluate(() => window.__finGuet && window.__finGuet());
       await pg.waitForTimeout(450); await shot(pg, '2-trouve');
     };
 
