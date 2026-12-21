@@ -67,10 +67,16 @@ async function monter(nav, W, b, url) {
 }
 // Ouvre la fiche (téléphone) ou la feuille « Suivi du colis » (ordinateur) de l'achat, et attend SA carte de retour.
 async function ouvrirAchat(pg, tx, tel) {
+  // Téléphone : la liste porte toute la base de démo ; le filtre de plateforme Kops (la puce aux 2 achats inventés) ne laisse que
+  // les achats de Kops.
+  if (tel) {
+    await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-fp-site]')].find((e) => e.getClientRects().length && (/kops|^t3$|outil/i.test(e.getAttribute('data-fp-site') || '') || e.getAttribute('data-fp-n') === '2')); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); });
+    await pg.waitForTimeout(900);
+  }
   await pg.evaluate(() => { const b = document.querySelector('[data-ak-onglet="toutes"]'); if (b && b.getAttribute('aria-selected') !== 'true') b.click(); }).catch(() => {});
   await pg.waitForTimeout(500);
-  const sel = tel ? `[data-av-rangee-tx="${tx}"], .ak-carte-tel[data-achat-tx="${tx}"] .n-ct-ouvrir, [data-av-tuile="${tx}"] .n-v3-ligne-corps, [data-achat-tx="${tx}"] [data-ak-geste="suivi"], [data-achat-tx="${tx}"]`
-    : `[data-achat-tx="${tx}"] [data-ak-geste="suivi"]`;
+  // La feuille « Suivi du colis » (le camion de la carte au téléphone, de la ligne à l'ordinateur) : la carte de retour y est.
+  const sel = `[data-achat-tx="${tx}"] [data-ak-geste="suivi"]`;
   const vu = await attendre(pg, (s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length); if (!e) { document.querySelectorAll('[data-tt-voir-plus], [data-av-plus]').forEach((b) => b.click()); return false; } e.scrollIntoView({ block: 'center' }); e.click(); return true; }, 20000, sel);
   if (!vu) return false;
   return attendre(pg, (t) => !!document.querySelector(`[data-retour-af="${t}"]`), 15000, tx);
