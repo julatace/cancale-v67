@@ -174,7 +174,7 @@ html .n-fiche[data-fiche-paire] .nf-choisir { border-radius: 999px; background-c
 
 /* ── 8. Le plein (UN par écran) : une pilule perle, un peu de lumière dessous ── */
 html :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-main[data-ecran="compta"], .vrm-main[data-ecran="argent"], .vrm-main[data-ecran="messages"], .n-fiche[data-fiche-paire]) .n-bouton[data-n-variante="plein"] {
-  min-height: 52px; border-radius: 999px; font-weight: 600; letter-spacing: -.01em;
+  min-height: 52px; border-radius: 12px; font-weight: 600; letter-spacing: -.01em;
 }
 html[data-theme="dark"] :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-main[data-ecran="compta"], .vrm-main[data-ecran="argent"], .vrm-main[data-ecran="messages"], .n-fiche[data-fiche-paire]) .n-bouton[data-n-variante="plein"]:not(:disabled):not([aria-disabled="true"]) {
   box-shadow: 0 12px 30px -14px rgb(242 243 245 / .38);
@@ -203,7 +203,7 @@ html :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-ma
   /* la case à cocher d'une rangée : sur la surface de sa pilule */
   html:root:root:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="achats"], [data-ecran="compta"], [data-ecran="argent"], [data-ecran="messages"]) .n-groupe-carte > .n-rangee > .n-rangee-case { background: transparent !important; }
   /* le plein (UN par écran) et « Actions » de la fiche : des pilules (rayon d'hier posé en `!important` ailleurs) */
-  html:root:root:root:root:root:root:root body :is(.vrm-main:is([data-ecran="ventes"], [data-ecran="achats"], [data-ecran="compta"], [data-ecran="argent"], [data-ecran="messages"]), .n-fiche[data-fiche-paire]) .n-bouton[data-n-variante="plein"] { border-radius: 999px !important; min-height: 52px !important; }
+  html:root:root:root:root:root:root:root body :is(.vrm-main:is([data-ecran="ventes"], [data-ecran="achats"], [data-ecran="compta"], [data-ecran="argent"], [data-ecran="messages"]), .n-fiche[data-fiche-paire]) .n-bouton[data-n-variante="plein"] { border-radius: 12px !important; min-height: 52px !important; }
   html:root:root:root:root:root:root:root body .n-fiche[data-fiche-paire] .nf-choisir { border: 0 !important; border-radius: 999px !important; min-height: 52px !important; background-color: var(--pr-surface) !important; box-shadow: var(--pr-filet) !important; }
   /* le choix du segmenté : texte noir sur la perle */
   html:root:root:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="achats"], [data-ecran="compta"], [data-ecran="argent"], [data-ecran="messages"]) .n-segmente-choix[aria-checked="true"] :is(.n-segmente-libelle, .n-segmente-n) { color: var(--n-sur-plein) !important; }

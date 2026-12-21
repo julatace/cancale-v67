@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (21 déc., bouton-plein-12) Julien : « les boutons arrondis comme ça, j'aime pas trop » — le bouton plein en rayon 12, partout.
+  { id: 'bouton-plein-12', date: '2026-12-21', titre: 'Boutons pleins : coins nets, partout', phrase: 'Un seul rayon, plus de capsule arrondie.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., groupe-unique) Julien : « créer un groupe dans Carte alors qu'on a un onglet Groupe exprès ». Créer et gérer : l'onglet Groupes seul.
   { id: 'groupes-un-seul-endroit', date: '2026-12-20', titre: 'Groupes : tout dans l’onglet Groupes', phrase: 'La carte garde le choix du groupe affiché.', tab: 'communaute', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., remettre-stock-copier) Julien : la place du Stock revient sur « À envoyer », « Copier » au comptoir, et l'aide

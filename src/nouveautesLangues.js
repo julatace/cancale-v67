@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'bouton-plein-12': {
+    en: ['Filled buttons: crisp corners, everywhere', 'One radius, no more rounded capsule.'],
+    es: ['Botones llenos: esquinas nítidas, en todas partes', 'Un solo radio, sin cápsula redondeada.'],
+    it: ['Pulsanti pieni: angoli netti, ovunque', 'Un solo raggio, niente più capsula arrotondata.'],
+    de: ['Volle Knöpfe: klare Ecken, überall', 'Ein Radius, keine runde Kapsel mehr.'],
+  },
   'groupes-un-seul-endroit': {
     en: ['Groups: all in the Groups tab', 'The map keeps the choice of group shown.'],
     es: ['Grupos: todo en la pestaña Grupos', 'El mapa conserva la elección del grupo mostrado.'],

@@ -4723,3 +4723,15 @@ colonnes d'argent alignées avant et après (Argent 2 couples, Statistiques 10) 
 trait d'union élargi sur 125, aucun texte sans chiffre resté sous « tnum ». Reste : ~400 déclarations locales sur des
 éléments de NOMBRE (laissées) et des `fontVariantNumeric` en ligne dans le JSX (sur des montants).
 
+
+## 21 déc. 2026 — Le bouton plein en rayon 12 (une seule forme, partout)
+
+Décision de Julien (« les boutons arrondis comme ça, j'aime pas trop »), relayée par la session de coordination : le rayon
+UNIQUE du bouton plein passe de 999 px (la capsule du 17 déc., « audit visuel #4 ») à **12 px**, pour TOUS les boutons pleins :
+`.n-v4-plein`, `.n-bouton[data-n-variante="plein"]` (écrans v3/v4, ordinateur, « autres », Messages et fiche, Republier) et les
+boutons de page à leur propre classe (`.n-v4a-plein` « Voir N annonces », `.nv-v4-plein` En attente, `.rpg-plein` retrait,
+`.vrm-rtv-plein` scanner). Toujours UN rayon : `scripts/audit-bouton-plein.cjs` (P1/P3, `RAYON = '12px'`, quatre familles
+ajoutées à sa portée, mutations « capsule 999 remise » et « Voir en 27 ») et `scripts/bancs/bouton-plein.cjs` (B1, rayon calculé
+12 px) changent ensemble ; hauteurs (54 / 44) et encre (`--n-v3-actif`) inchangées. Le disque `.sb-btn-plein` (rond d'encre) et
+les styles au choix de l'appareil (`[data-style]`, `--g-r-bouton`) ne sont pas des boutons pleins de page : inchangés.
+Les autres sessions ne posent plus de rayon sur le bouton plein : il appartient à cette règle.

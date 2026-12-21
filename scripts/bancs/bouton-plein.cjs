@@ -3,7 +3,7 @@
 //
 //  Sur la vraie app (design par défaut, base de démonstration v4 inventée), à 390 et 1512, clair et sombre, chaque bouton plein
 //  VISIBLE (`.n-v4-plein`, `.n-bouton[data-n-variante="plein"]`) de Aujourd'hui, Ventes, Stock, Connexions, Extension, eBay :
-//    B1 · rond plein : rayon calculé 999 px ;
+//    B1 · UN rayon : 12 px calculés (21 déc., Julien : « les boutons arrondis comme ça, j'aime pas trop » ; 999 px avant) ;
 //    B2 · une hauteur par contexte : 54 pour l'action de la page (écrans v4), 44 en ligne (écrans « autres ») ;
 //    B3 · une encre : son fond = le jeton `--n-v3-actif` calculé (jamais le noir pur #000, ni un autre blanc la nuit).
 //  Avant (origin/main) : Connexions au téléphone à 8 px, Connexions, Extension et eBay en noir pur le jour.
@@ -17,6 +17,7 @@ const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const OUT = process.env.SHOTS || path.join(__dirname, '..', '..', 'shots', 'bouton-plein');
 fs.mkdirSync(OUT, { recursive: true });
 const ECRANS = (process.env.ECRANS || 'journee,ventes,garage,connexions,extension,ebay').split(',');
+const RAYON = '12px';   // le rayon UNIQUE du bouton plein (= scripts/audit-bouton-plein.cjs)
 const LARGEURS = (process.env.BANC_LARGEUR || '390,1512').split(',').map(Number);
 let ko = 0, vu = 0, mesures = 0;
 const dit = (c, l, d) => { vu++; console.log(`  ${c ? '✅' : '❌'} ${l}${!c && d !== undefined ? ' — ' + JSON.stringify(d) : ''}`); if (!c) ko++; };
@@ -46,7 +47,7 @@ const dit = (c, l, d) => { vu++; console.log(`  ${c ? '✅' : '❌'} ${l}${!c &&
       for (const b of r.pleins) {
         mesures++;
         const voulu = b.v4 || !r.autres ? 54 : 44;
-        dit(b.r === '999px', `B1 ${nom} « ${b.t} » : rayon ${b.r}`, b);
+        dit(b.r === RAYON, `B1 ${nom} « ${b.t} » : rayon ${b.r}`, b);
         dit(b.h === voulu, `B2 ${nom} « ${b.t} » : hauteur ${b.h} (voulu ${voulu}, ${r.autres ? 'en ligne' : 'action de la page'})`, b);
         dit(b.bg === r.encre, `B3 ${nom} « ${b.t} » : encre ${b.bg} = le jeton ${r.encre}`, b);
       }
