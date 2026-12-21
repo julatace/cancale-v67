@@ -66,7 +66,8 @@ export function Batons({ points, pas = 'mois', max = null, min = null, texteBull
   // Deux montants écrits au plus : la plus haute barre et la période en cours (une seule fois si c'est la même).
   let iMax = -1; connus.forEach((p) => { const i = points.indexOf(p); if (p.v > 0 && (iMax < 0 || p.v > points[iMax].v)) iMax = i; });
   const iCour = points.findIndex((p) => p.courant);
-  const ecrit = (i) => points[i] && points[i].v != null && (i === iMax || i === iCour);
+  // Une période en cours à 0 (lundi matin) ne s'écrit pas « 0 € » au-dessus du vide : sa bulle le dit.
+  const ecrit = (i) => points[i] && points[i].v != null && points[i].v !== 0 && (i === iMax || i === iCour);
   return (
     <div className="n-bt" style={{ '--n-bt-n': N }} data-bt-pas={pas} data-bt-n={String(N)} {...attrs} onPointerLeave={() => setSel(null)}>
       <div className="n-bt-trace">

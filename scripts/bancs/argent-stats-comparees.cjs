@@ -56,7 +56,7 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
   for (const vue of VUES) {
     const tel = vue.startsWith('tel');
     const { pg, ctx, J: JJ } = await B.ouvrir(nav, vue, B.fabriquer());
-    const touche = async (loc) => { await loc.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {}); await pg.waitForTimeout(200); if (tel) await loc.tap(); else await loc.click(); };
+    const touche = async (loc) => { if (!(await loc.count())) return; await loc.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {}); await pg.waitForTimeout(200); if (tel) await loc.tap(); else await loc.click(); };
     try {
       await B.demarrer(pg, ICI, 'achats');
       await pg.waitForFunction(() => { try { return !!(JSON.parse(localStorage.getItem('vrm_achats_stats') || 'null') || {}).owner; } catch (_) { return false; } }, null, { timeout: 30000 }).catch(() => {});
@@ -75,7 +75,8 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
       // S1 — deux côtés
       const cotes = await pg.evaluate(() => [...document.querySelectorAll('[data-st2-duo]')].map((d) => [...d.querySelectorAll(':scope > [data-st2-cote]')].map((c) => c.getAttribute('data-st2-cote')).join('|')));
       if (!tel) J.dit(vue, 'S1 chaque bloc : Ventes à gauche, Achats à droite', cotes.length >= 4 && cotes.every((x) => x === 'ventes|achats'), JSON.stringify(cotes));
-      else J.dit(vue, 'S1 téléphone : un choix Ventes · Achats, un seul côté montré', await pg.locator('[data-st2-choix-cote]').count() === 2 && cotes.length >= 4 && cotes.every((x) => x === 'ventes'), JSON.stringify(cotes));
+      else { const y = await pg.evaluate(() => { const d = document.querySelector('[data-st2-duo]'); const f = d && d.closest('[data-stats-v4-detail]'); return d ? { y: Math.round(d.getBoundingClientRect().top), w: Math.round(d.getBoundingClientRect().width), feuille: !!f } : null; }); console.log('   tel · Ventes | Achats à', JSON.stringify(y)); }
+      if (tel) J.dit(vue, 'S1 téléphone : un choix Ventes · Achats, un seul côté montré', await pg.locator('[data-st2-choix-cote]').count() === 2 && cotes.length >= 4 && cotes.every((x) => x === 'ventes'), JSON.stringify(cotes));
       if (SHOTS) await capture(pg, vue, path.join(SHOTS, `stats-${vue}.png`));
       if (tel) { await touche(pg.locator('[data-st2-choix-cote="achats"]').first()); await pg.waitForTimeout(500);
         const c2 = await pg.evaluate(() => [...document.querySelectorAll('[data-st2-duo]')].map((d) => [...d.querySelectorAll(':scope > [data-st2-cote]')].map((c) => c.getAttribute('data-st2-cote')).join('|')));
@@ -102,7 +103,7 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
       J.dit(vue, 'S3 Mois : ventes et achats ont les mêmes cases (même fenêtre), le mois en cours en dernier', !!G && G.V && G.A && G.V.length > 1 && cles(G.V) === cles(G.A) && G.V[G.V.length - 1].courant, JSON.stringify(G && { v: cles(G.V), a: cles(G.A) }));
       const dernierA = G && G.A ? G.A[G.A.length - 1] : null;
       J.dit(vue, `S3 Mois : la barre achats du mois en cours = ${AM.cent / 100} € (ce calcul)`, !!dernierA && dernierA.v === String(AM.cent), JSON.stringify(dernierA));
-      const lireH = () => pg.evaluate(() => { const b = document.querySelector('[data-st2-bloc="montants"]'); const h = (s) => [...b.querySelectorAll(`[data-st2-serie="${s}"] [data-sg-mois]`)].map((c) => { const x = c.querySelector('[data-sg-barre]'); return [Number(c.getAttribute('data-sg-v') || 0), x ? x.getBoundingClientRect().height : 0, c.hasAttribute('data-courant')]; });
+      const lireH = () => pg.evaluate(() => { const b = document.querySelector('[data-st2-bloc="montants"]'); if (!b) return { V: [], A: [] }; const h = (s) => [...b.querySelectorAll(`[data-st2-serie="${s}"] [data-sg-mois]`)].map((c) => { const x = c.querySelector('[data-sg-barre]'); return [Number(c.getAttribute('data-sg-v') || 0), x ? x.getBoundingClientRect().height : 0, c.hasAttribute('data-courant')]; });
         return { V: h('ventes'), A: h('achats') }; });
       let hauteurs; if (tel) { await cote('ventes'); const a = await lireH(); await cote('achats'); const b = await lireH(); hauteurs = { V: a.V, A: b.A }; } else hauteurs = await lireH();
       const ratios = [...hauteurs.V, ...hauteurs.A].filter((x) => x[0] > 0 && x[1] > 0).map((x) => x[1] / x[0]);
@@ -131,7 +132,7 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
         const coupes = noms.filter((x) => x.t && x.r.width > 0 && x.r.width > (cols[0] ? cols[0].getBoundingClientRect().width : 0) + 0.5).length;
         return { nVals: vals.length, vals: vals.map((x) => x.t), centimes: vals.some((x) => /,\d\d\s?€/.test(x.t)), chevVals: chev(vals), chevNoms: chev(noms), coupes, sansBarre, contour, n: cols.length };
       }));
-      J.dit(vue, 'S4 deux montants écrits au plus par graphe, à la forme courte (jamais de centimes)', L4.length >= (tel ? 1 : 2) && L4.every((g) => g.nVals >= 1 && g.nVals <= 2 && !g.centimes), JSON.stringify(L4.map((g) => g.vals)));
+      J.dit(vue, 'S4 deux montants écrits au plus par graphe, à la forme courte (jamais de centimes, jamais « 0 € »)', L4.length >= (tel ? 1 : 2) && L4.every((g) => g.nVals >= 1 && g.nVals <= 2 && !g.centimes && !g.vals.some((v) => /^0\s?€$/.test(v))), JSON.stringify(L4.map((g) => g.vals)));
       J.dit(vue, 'S4 aucun montant ni nom de case ne se chevauche ; un nom tient dans sa colonne', L4.every((g) => !g.chevVals && !g.chevNoms && !g.coupes), JSON.stringify(L4.map((g) => [g.chevVals, g.chevNoms, g.coupes])));
       J.dit(vue, 'S4 une case pas sue n’a pas de barre ; la période en cours en contour', L4.every((g) => g.sansBarre && g.contour), JSON.stringify(L4.map((g) => [g.sansBarre, g.contour])));
       // La bulle : survol / toucher d'une case ⇒ sa phrase complète ; une case pas sue ⇒ « — ».
@@ -192,6 +193,11 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
 })();
 
 async function capture(pg, vue, fichier) {
+  if (vue.startsWith('tel')) {   // au téléphone, l'Aperçu est dans une feuille qui défile : deux écrans, à partir du choix Ventes · Achats
+    const shots = [['[data-st2-choix-cote]', ''], ['[data-st2-bloc="marques"]', '-2']];
+    for (const [sel, suf] of shots) { await pg.evaluate((q) => { const e = document.querySelector(q); if (e) e.scrollIntoView({ block: 'start' }); }, sel); await pg.waitForTimeout(500); await pg.screenshot({ path: fichier.replace(/\.png$/, suf + '.png') }).catch(() => {}); }
+    return;
+  }
   const V = B.VUES[vue];
   const h = await pg.evaluate(() => { let m = document.documentElement.scrollHeight; for (const e of document.querySelectorAll('*')) { if (e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY)) m = Math.max(m, e.scrollHeight + 200); } return m; });
   await pg.setViewportSize({ width: V.W, height: Math.min(5000, Math.max(V.H, h)) }); await pg.waitForTimeout(600);
