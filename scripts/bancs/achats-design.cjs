@@ -128,6 +128,7 @@ const lire = (pg) => pg.evaluate(() => {
         // titre ni son geste. Dans la vitrine PUIS sous « Liste » (le tableau, `vrm_achats_vue[_tel]` = 'tableau') : UN titre
         // « Achats » visible, UN « ⋯ » visible (la barre v3 du téléphone le porte ; la ligne d'avant se tait).
         const doublons = () => pg.evaluate(() => {
+          try { window.scrollTo(0, 0); document.querySelectorAll('.vrm-main, [data-page-native], .n-page').forEach((e) => { e.scrollTop = 0; }); } catch (_) {}
           const vis = (e) => { if (!e.getClientRects().length) return false; const st = getComputedStyle(e); if (st.visibility === 'hidden' || Number(st.opacity) === 0) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight; };
           const titres = [...document.querySelectorAll('h1, h2, button, [role="button"], a')].filter((e) => e.textContent.trim() === 'Achats' && vis(e) && !e.closest('nav, aside, [data-n-onglets], .n-barre-onglets, .vrm-sidebar, [role="tablist"]'));
           const plus = [...document.querySelectorAll('[data-ach-plus], [data-n-coque-plus]')].filter(vis);
