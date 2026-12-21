@@ -1,0 +1,168 @@
+/* ── src/natif/revolut.css — LE NIVEAU « REVOLUT » DE TROIS ÉCRANS (21 déc. 2026) ─────────────────────────────────────────
+   Julien (21 déc., en voyant l'écran des offres) : « Ouais, voilà, c'est ça exactement… j'ai bien aimé comment tu as fait pour me
+   montrer l'abonnement. C'est carré. » La même finition — profondeur, mouvement qui veut dire quelque chose, hiérarchie nette —
+   portée sur Aujourd'hui, Ventes et Annonces, SANS changer la palette de VRM (les couleurs de l'écran des offres restent sous
+   [data-offres-vtools] et n'entrent pas ici). Fichier À PART, exprès : un seul endroit à régler (les jetons --rv-* en tête), chargé
+   en dernier (après boutons-parfaits.css) dans la couche `vrm-v3` avec NEUF :root (un cran au-dessus de ses huit).
+   Ce qui est ici : rayons (cases 12, bouton plein 12, vignettes 10), relief (le clair : une ombre douce ; le sombre : un filet de
+   lumière en haut de la surface, AUCUN contour — Julien les déteste), hiérarchie des sections, rangées plus nettes (survol à
+   l'ordinateur), le chiffre qui roule (Roule, src/natif/v4.jsx), le squelette qui luit, la feuille qui se pose avec un ressort.
+   Mouvement : transform seul ; `prefers-reduced-motion` ⇒ rien. Aucune couleur neuve : tout part des jetons --n-v3-*. */
+
+:root {
+  --rv-r-case: 12px;          /* une case, une carte, un groupe de rangées */
+  --rv-r-plein: 12px;         /* LE bouton plein de l'écran */
+  --rv-r-photo: 12px;         /* une photo des dernières ventes */
+  --rv-r-vignette: 10px;      /* la vignette d'une rangée */
+  --rv-relief: 0 1px 2px rgb(16 24 40 / .05), 0 8px 24px -10px rgb(16 24 40 / .14);
+  --rv-relief-plein: 0 1px 2px rgb(16 24 40 / .10), 0 10px 24px -12px rgb(16 24 40 / .45);
+  --rv-lumiere: none;         /* le filet de lumière d'une surface (sombre) */
+  --rv-survol: color-mix(in srgb, var(--n-v3-encre) 4%, transparent);
+  --rv-roule-ms: 340ms;
+  --rv-sortie: cubic-bezier(.22, 1, .36, 1);
+  --rv-ressort-feuille: cubic-bezier(.2, 1.12, .32, 1);   /* un dépassement de ~2 %, puis posé */
+}
+:root[data-theme="dark"] {
+  --rv-relief: inset 0 1px 0 rgb(255 255 255 / .05), 0 12px 28px -16px rgb(0 0 0 / .7);
+  --rv-relief-plein: inset 0 -1px 0 rgb(0 0 0 / .10), 0 10px 26px -14px rgb(255 255 255 / .22);
+  --rv-lumiere: linear-gradient(180deg, rgb(255 255 255 / .028), rgb(255 255 255 / 0) 60%);
+}
+
+@layer vrm-v3 {
+
+/* ═══ Le chiffre qui roule (Roule) : la boîte du chiffre coupe déjà (overflow hidden) ; le nouveau texte monte d'en bas ═══ */
+html:root:root:root:root:root:root:root:root:root body .n-rv-roule { display: inline-block; font: inherit; color: inherit; letter-spacing: inherit; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rv-roule { from { transform: translateY(72%); } to { transform: none; } }
+  html:root:root:root:root:root:root:root:root:root body .n-rv-roule.is-roule { animation: rv-roule var(--rv-roule-ms) var(--rv-sortie) both; }
+  /* Le squelette luit (un reflet qui passe, transform seul) au lieu d'un aplat immobile. */
+  @keyframes rv-lueur { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+  html:root:root:root:root:root:root:root:root:root body .n-v4-os { position: relative !important; overflow: hidden !important; }
+  html:root:root:root:root:root:root:root:root:root body .n-v4-os::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--n-v3-encre) 7%, transparent), transparent); transform: translateX(-100%); animation: rv-lueur 1.3s ease-in-out infinite; }
+  /* La feuille se pose avec un léger ressort (mouvements.css garde sa durée ; seule la courbe change). */
+  .n-feuille { transition-timing-function: var(--rv-ressort-feuille), var(--n-ressort) !important; }
+}
+
+/* ═══ AUJOURD'HUI ═══ */
+/* La carte « Vendue sur Vinted » : une carte de l'app (surface, relief), plus l'aplat gris translucide d'iOS. */
+html:root:root:root:root:root:root:root:root:root body [data-v4-journee] .rpg-carte-l[data-rpg-carte-num] {
+  border-radius: var(--rv-r-case) !important; background-color: var(--n-v3-surface) !important; background-image: var(--rv-lumiere) !important; box-shadow: var(--rv-relief) !important; }
+html:root:root:root:root:root:root:root:root:root body [data-v4-journee] .rpg-carte-l[data-rpg-carte-num] .rpg-photo { border-radius: var(--rv-r-vignette) !important; }
+/* Le libellé du grand chiffre : un cran plus présent (13/500), le chiffre reste LE seul géant de l'écran. */
+html:root:root:root:root:root:root:root:root:root body [data-v4-journee] .n-v4-heros > .n-v4-lab { font-weight: 500 !important; letter-spacing: .005em !important; }
+/* La courbe : un dégradé qui se lit (la v4 le posait à 14 %), et le dernier jour connu marqué d'un point d'encre avec son halo. */
+html:root:root:root:root:root:root:root:root:root body [data-v4-journee] .n-v4-graphe stop:first-child { stop-opacity: .26; }
+html:root:root:root:root:root:root:root:root:root body [data-v4-journee] .n-v4-point[data-v4-point-dernier] {
+  width: 8px !important; height: 8px !important; margin: -4px 0 0 -4px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--n-v3-encre) 16%, transparent), 0 0 0 2px var(--n-v3-fond) inset !important; }
+/* LE bouton plein : rayon 12 (plus la capsule), un relief qui le pose sur la page, l'appui qui s'enfonce. */
+html:root:root:root:root:root:root:root:root:root body :is([data-v4-journee], .vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="annonces"]) .n-v4-plein:not(.is-eteint) {
+  border-radius: var(--rv-r-plein) !important; box-shadow: var(--rv-relief-plein) !important; transition: transform 120ms var(--rv-sortie), box-shadow 160ms var(--rv-sortie) !important; }
+html:root:root:root:root:root:root:root:root:root body :is([data-v4-journee], .vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="annonces"]) .n-v4-plein.is-eteint { border-radius: var(--rv-r-plein) !important; }
+html:root:root:root:root:root:root:root:root:root body :is([data-v4-journee], .vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="annonces"]) .n-v4-plein:not(.is-eteint):active { transform: translateY(1px) !important; box-shadow: none !important; opacity: 1 !important; filter: brightness(.94); }
+/* Les deux cases (En attente · Disponible) : rayon 12, relief, la case touchée s'enfonce d'un pixel. */
+html:root:root:root:root:root:root:root:root:root body [data-v4-journee] .n-v4-case {
+  border-radius: var(--rv-r-case) !important; background-image: var(--rv-lumiere) !important; box-shadow: var(--rv-relief) !important; }
+html:root:root:root:root:root:root:root:root:root body [data-v4-journee] button.n-v4-case { transition: transform 120ms var(--rv-sortie), box-shadow 160ms var(--rv-sortie) !important; }
+html:root:root:root:root:root:root:root:root:root body [data-v4-journee] button.n-v4-case:active { transform: translateY(1px) !important; box-shadow: none !important; }
+html:root:root:root:root:root:root:root:root:root body [data-v4-journee] button.n-v4-case:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+/* « Dernières ventes » : un titre de section (15/600, encre), plus un libellé gris perdu ; les photos rayon 12, posées. */
+html:root:root:root:root:root:root:root:root:root body [data-v4-journee] .n-v4-lab-section { font: 600 15px/19px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--n-v3-encre) !important; }
+html:root:root:root:root:root:root:root:root:root body [data-v4-journee] .n-v4-photos > * { border-radius: var(--rv-r-photo) !important; box-shadow: var(--rv-relief) !important; transition: transform 160ms var(--rv-sortie) !important; }
+html:root:root:root:root:root:root:root:root:root body [data-v4-journee] .n-v4-photos > :is(button, [role="button"]):active { transform: translateY(1px) !important; }
+html:root:root:root:root:root:root:root:root:root body [data-v4-journee] .n-v4-photos-pied span { font-variant-numeric: tabular-nums !important; font-weight: 600 !important; color: var(--n-v3-encre) !important; }
+
+/* ═══ VENTES et ANNONCES : les groupes de rangées ═══ */
+html:root:root:root:root:root:root:root:root:root body :is(.vrm-main[data-ecran="ventes"] .n-v3-liste, .vrm-main[data-ecran="annonces"] .n-v4a-liste) {
+  border-radius: var(--rv-r-case) !important; background-image: var(--rv-lumiere) !important; box-shadow: var(--rv-relief) !important; }
+html:root:root:root:root:root:root:root:root:root body :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="annonces"]) :is(.n-v3-vignette, .n-ar-photo) { border-radius: var(--rv-r-vignette) !important; }
+/* Le titre d'une rangée à l'encre, le montant aligné à droite en chiffres tabulaires, la ligne grise un cran plus douce. */
+html:root:root:root:root:root:root:root:root:root body :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="annonces"]) :is(.n-v3-ligne-titre, .n-ar-titre) { letter-spacing: -.012em !important; }
+html:root:root:root:root:root:root:root:root:root body :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="annonces"]) :is(.n-v3-ligne-valeur, .n-ar-prix) { font-variant-numeric: tabular-nums !important; letter-spacing: -.01em !important; text-align: right !important; }
+/* Les en-têtes de groupe (« À envoyer · 30 ») : un titre de section, plus un gris de note. */
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="ventes"] .n-v4-lab-section { font: 600 15px/19px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--n-v3-encre) !important; }
+/* Survol à l'ordinateur : la rangée s'éclaire d'un cran (jamais au toucher : l'appui a son propre fond). */
+@media (hover: hover) and (pointer: fine) {
+  html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="ventes"] button.n-v3-ligne-corps:hover,
+  html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-ar-corps:hover { background-color: var(--rv-survol) !important; }
+  html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="ventes"] button.n-v3-ligne-corps,
+  html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-ar-corps { transition: background-color 140ms ease-out !important; }
+}
+/* La recherche d'Annonces : rayon 12 comme les cases (plus la capsule), le même relief que les groupes. */
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-recherche { border-radius: var(--rv-r-case) !important; box-shadow: var(--rv-relief) !important; }
+
+
+/* ═══ ANNONCES · la feuille « Filtrer » (Julien, 21 déc. : « les filtres sont éteints… ») ═══
+   Une tuile VIVANTE : l'encre pleine pour le texte, un filet net autour (l'encre à 16 %), aucun aplat gris sur gris ; le nombre
+   en gris lisible. Choisie : la tuile s'éclaircit (l'encre à 14 %), un filet plus franc, la diode de 6 px. Rayon 10. */
+html:root:root:root:root:root:root:root:root:root body .n-af-puce { color: var(--n-v3-encre) !important; font-weight: 500 !important; }
+html:root:root:root:root:root:root:root:root:root body .n-af-puce::before { border-radius: 10px !important; background: transparent !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-v3-encre) 16%, transparent) !important; }
+@media (hover: hover) and (pointer: fine) { html:root:root:root:root:root:root:root:root:root body .n-af-puce:not(.on):not(:disabled):hover::before { background: color-mix(in srgb, var(--n-v3-encre) 6%, transparent) !important; } }
+html:root:root:root:root:root:root:root:root:root body .n-af-puce.on::before { background: color-mix(in srgb, var(--n-v3-encre) 14%, transparent) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-v3-encre) 34%, transparent) !important; }
+html:root:root:root:root:root:root:root:root:root body .n-af-puce.on { font-weight: 600 !important; }
+html:root:root:root:root:root:root:root:root:root body .n-af-puce-n { color: var(--n-v3-gris-2, var(--n-v3-gris)) !important; }
+html:root:root:root:root:root:root:root:root:root body .n-af-puce.is-non:not(.on) { color: var(--n-v3-gris-2, var(--n-v3-gris)) !important; }
+html:root:root:root:root:root:root:root:root:root body .n-af-av { display: grid !important; place-items: center !important; flex: none !important; width: 20px !important; height: 20px !important; border-radius: 50% !important; overflow: hidden !important; }
+html:root:root:root:root:root:root:root:root:root body .n-af-puce.on .n-af-av { margin-left: 2px !important; }
+html:root:root:root:root:root:root:root:root:root body .n-af-sous + .n-af-sous { margin-top: 14px !important; }
+html:root:root:root:root:root:root:root:root:root body .n-af-sous-titre { margin: 0 0 8px !important; font: 500 12px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; letter-spacing: .01em !important; }
+/* La recherche des marques : un vrai champ (filet net, texte à l'encre), plus un gris posé sur du gris. */
+html:root:root:root:root:root:root:root:root:root body .n-af-cherche { background: transparent !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-v3-encre) 18%, transparent) !important; border-radius: 10px !important; height: 44px !important; }
+html:root:root:root:root:root:root:root:root:root body .n-af-cherche input { height: 44px !important; color: var(--n-v3-encre) !important; }
+html:root:root:root:root:root:root:root:root:root body .n-af-cherche input::placeholder { color: var(--n-v3-gris) !important; }
+html:root:root:root:root:root:root:root:root:root body .n-af-cherche:focus-within { box-shadow: inset 0 0 0 2px var(--n-v3-encre) !important; }
+/* « Voir les 21 marques » : une rangée qui se touche (rayon 10, chevron), plus une ligne de texte perdue. */
+html:root:root:root:root:root:root:root:root:root body .n-af-lien { display: flex !important; align-items: center !important; justify-content: space-between !important; width: 100% !important; min-height: 44px !important; margin: 10px 0 0 !important; padding: 0 14px !important; border-radius: 10px !important;
+  background: color-mix(in srgb, var(--n-v3-encre) 5%, transparent) !important; color: var(--n-v3-encre) !important; font: 600 14px/18px var(--n-police) !important; cursor: pointer !important; }
+html:root:root:root:root:root:root:root:root:root body .n-af-lien-chevron { font-size: 18px !important; line-height: 1 !important; color: var(--n-v3-gris) !important; transition: transform 160ms var(--rv-sortie) !important; }
+html:root:root:root:root:root:root:root:root:root body .n-af-lien-chevron[data-af-ouvert] { transform: rotate(-90deg) !important; }
+/* Le pied de la feuille (ordinateur) : « Effacer » en texte à gauche, LE bouton plein à droite, net et lisible (encre sur actif). */
+html:root:root:root:root:root:root:root:root:root body .n-af-pied { display: flex !important; align-items: center !important; gap: 12px !important; width: 100% !important; }
+html:root:root:root:root:root:root:root:root:root body .n-af-pied > :last-child { flex: 1 1 auto !important; }
+html:root:root:root:root:root:root:root:root:root body .n-feuille.n-af-feuille-ordi .n-af-pied [data-af-voir-ordi], html:root:root:root:root:root:root:root:root:root body .n-feuille [data-af-voir] { border-radius: var(--rv-r-plein) !important; background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; opacity: 1 !important; box-shadow: var(--rv-relief-plein) !important; }
+html:root:root:root:root:root:root:root:root:root body .n-feuille [data-af-voir-ordi] * , html:root:root:root:root:root:root:root:root:root body .n-feuille [data-af-voir] * { color: inherit !important; }
+
+/* ═══ ANNONCES · l'ordinateur : la barre d'outils sur UNE ligne, jamais coupée ═══ */
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-outils { flex-wrap: wrap !important; row-gap: 8px !important; }
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-outils .n-tt-recherche { flex: 1 1 260px !important; min-width: 200px !important; }
+/* Les boutons d'outils : vivants (encre pleine, filet net), plus le gris « éteint » ; actif = tuile éclaircie + diode (boutons-parfaits). */
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-outils .n-tt-bouton:not([aria-pressed="true"]):not([data-tt-actif="1"]) { color: var(--n-v3-encre) !important; background-color: transparent !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-v3-encre) 18%, transparent) !important; border-radius: 10px !important; }
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-outils .n-tt-bouton[data-tt-actif="1"] { color: var(--n-v3-encre) !important; border-radius: 10px !important;
+  background-color: color-mix(in srgb, var(--n-v3-encre) 14%, transparent) !important; background-image: radial-gradient(circle at 11px 50%, var(--n-v3-encre) 0 3px, transparent 3.6px) !important; background-repeat: no-repeat !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-v3-encre) 34%, transparent) !important; padding-inline-start: 22px !important; }
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-outils .n-tt-bouton .n-tt-bouton-libelle { color: inherit !important; opacity: 1 !important; }
+/* Le menu « Filtres » : une section par filtre (titre 13/600), séparées d'un filet ; l'entrée vers la feuille en bas. */
+html:root:root:root:root:root:root:root:root:root body .n-tt-unis { display: grid !important; gap: 0 !important; min-width: 300px !important; max-height: min(70vh, 640px) !important; overflow: auto !important; }
+html:root:root:root:root:root:root:root:root:root body .n-tt-unis-section { padding: 8px 0 !important; }
+html:root:root:root:root:root:root:root:root:root body .n-tt-unis-section + .n-tt-unis-section { border-top: 1px solid var(--n-v3-trait) !important; }
+html:root:root:root:root:root:root:root:root:root body .n-tt-unis-titre { margin: 4px 12px 6px !important; font: 600 13px/18px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+html:root:root:root:root:root:root:root:root:root body .n-tt-unis-plus { appearance: none !important; display: flex !important; align-items: center !important; gap: 8px !important; width: 100% !important; min-height: 44px !important; margin: 4px 0 0 !important; padding: 0 12px !important;
+  border: 0 !important; border-top: 1px solid var(--n-v3-trait) !important; border-radius: 0 0 10px 10px !important; background: none !important; color: var(--n-v3-encre) !important; font: 500 14px/18px var(--n-police) !important; text-align: left !important; cursor: pointer !important; }
+html:root:root:root:root:root:root:root:root:root body .n-tt-unis-plus > span:first-child { flex: 1 1 auto !important; }
+html:root:root:root:root:root:root:root:root:root body .n-tt-unis-n { display: inline-grid !important; place-items: center !important; min-width: 20px !important; height: 20px !important; padding: 0 6px !important; border-radius: 6px !important; background: color-mix(in srgb, var(--n-v3-encre) 14%, transparent) !important; font: 600 12px/1 var(--n-police) !important; font-variant-numeric: tabular-nums !important; }
+html:root:root:root:root:root:root:root:root:root body .n-tt-unis-chevron { color: var(--n-v3-gris) !important; font-size: 18px !important; }
+html:root:root:root:root:root:root:root:root:root body .n-tt-unis-plus:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: -2px !important; }
+@media (hover: hover) and (pointer: fine) { html:root:root:root:root:root:root:root:root:root body .n-tt-unis-plus:hover { background: var(--rv-survol) !important; } }
+
+/* ═══ ANNONCES · l'ordinateur : le tableau ═══ */
+/* Les chiffres en colonnes tabulaires, alignés à droite avec leur titre ; une date sur UNE ligne ; « — » discret. */
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-td[data-tt-num="1"], html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-th[data-tt-num="1"] { text-align: right !important; font-variant-numeric: tabular-nums !important; }
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-th[data-tt-num="1"] .n-tt-tri { justify-content: flex-end !important; margin-left: auto !important; }
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-td { font-variant-numeric: tabular-nums !important; }
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-vide-cellule { color: var(--n-v3-faible) !important; font-weight: 400 !important; }
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-cadre { border-radius: var(--rv-r-case) !important; box-shadow: var(--rv-relief) !important; }
+@media (hover: hover) and (pointer: fine) { html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-tr:hover > td { background-color: var(--rv-survol) !important; } }
+/* L'intertitre d'un compte (« atelier_sneakers · 214 sur 309 annonces · Lecture seule ») : plus de pilule, une note grise. */
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-intertitre-th :is(.n-tt-lecture, [data-tt-lecture-seule], .n-puce, .n-etiquette) { background: none !important; box-shadow: none !important; padding: 0 !important; color: var(--n-v3-gris) !important; }
+
+
+/* ═══ ANNONCES · les blocs du haut (« Vendue · par e-mail », « À régler », « En attente de publication ») : des groupes nets ═══
+   Titre de section 15/600 à l'encre ; le nombre d'un groupe repliable est une pastille (plus « · 2 », qui se lisait « −2 ») ;
+   la carte au rayon 12 avec le relief des autres. */
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-groupe-titre, html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-groupe-repli { font: 600 15px/20px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--n-v3-encre) !important; }
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-groupe-n::before { content: none !important; }
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-groupe-n { display: inline-grid !important; place-items: center !important; min-width: 22px !important; height: 22px !important; margin-inline-start: 8px !important; padding: 0 7px !important; border-radius: 6px !important;
+  background: color-mix(in srgb, var(--n-v3-encre) 12%, transparent) !important; color: var(--n-v3-encre) !important; font: 600 12px/1 var(--n-police) !important; font-variant-numeric: tabular-nums !important; vertical-align: 1px !important; }
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-groupe-carte { border-radius: var(--rv-r-case) !important; background-image: var(--rv-lumiere) !important; box-shadow: var(--rv-relief) !important; }
+
+}

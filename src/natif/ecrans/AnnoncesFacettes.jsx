@@ -10,6 +10,7 @@ import { tr, nombre } from '../../i18n/index.js';
 import { cx } from '../outils.js';
 import { MarqueSite } from '../../plateformes/MarqueSite.jsx';
 import { NON, teinteCouleur } from '../../articles/facettes.js';
+import { AvatarCompte } from '../CompteV4.jsx';   // (21 déc., niveau Revolut) le compte se reconnaît à sa photo
 import './annonces-facettes.css';
 
 const NOMS_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
@@ -30,6 +31,18 @@ function Pastille({ nom }) {
   const t = teinteCouleur(nom);
   return <span className="n-af-pastille" aria-hidden="true" data-af-teinte={t ? (t === 'multi' ? 'multi' : 'oui') : 'non'} style={t && t !== 'multi' ? { '--af-teinte': t } : undefined}/>;
 }
+// (21 déc., niveau Revolut — Julien : « XS / 34 / 6 » mêlé aux pointures) LES TAILLES PAR SYSTÈME : les pointures (un nombre seul,
+// « 38 », « 42,5 », « EU 44 »), les tailles en lettres (« XS », « L / 40 / 12 » : rangées XXS → XXXL), le reste. Le tri de
+// src/articles/facettes.js (par nombre) est gardé dans chaque groupe ; rien n'est renommé ni fusionné, chaque valeur garde SA clé.
+const RANG_LETTRES = ['XXXS', 'XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', '4XL', '5XL'];
+const lettresDe = (lib) => { const m = /^\s*(\d?X{0,3}[SL]|M|XXXS|XXS|XXXL|XXL|[45]XL)(?=\s*(?:$|[\/·(,-]))/i.exec(String(lib || '')); return m ? m[1].toUpperCase() : ''; };
+const estPointure = (lib) => /^\s*(?:EU\s*)?\d{1,2}(?:[.,]\d{1,2})?\s*(?:EU)?\s*$/i.test(String(lib || ''));
+export function groupesTailles(options) {
+  const g = { pointures: [], lettres: [], autres: [] };
+  for (const o of options || []) { if (o.non) continue; if (estPointure(o.libelle)) g.pointures.push(o); else if (lettresDe(o.libelle)) g.lettres.push(o); else g.autres.push(o); }
+  g.lettres.sort((a, b) => RANG_LETTRES.indexOf(lettresDe(a.libelle)) - RANG_LETTRES.indexOf(lettresDe(b.libelle)));
+  return [['pointures', g.pointures], ['lettres', g.lettres], ['autres', g.autres]].filter(([, l]) => l.length);
+}
 function Section({ titre, cle, n, children }) {
   return (
     <section className="n-af-section" data-af-section={cle} aria-label={titre}>
@@ -46,8 +59,11 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
   const [toutesMarques, setToutesMarques] = React.useState(false);
   const basculer = (s, k) => { const l = (choix && choix[s]) || []; onChoix({ ...choix, [s]: l.includes(k) ? l.filter((x) => x !== k) : [...l, k] }); };
   const bascListe = (l, k) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k]);
-  const opt = options || { marque: [], taille: [], couleur: [] };
   const on = (s, k) => !!(choix && Array.isArray(choix[s]) && choix[s].includes(k));
+  // (21 déc., niveau Revolut) Une valeur qui ne montrerait AUCUNE annonce n'est pas un choix : cachée, sauf si elle est cochée.
+  const o0 = options || { marque: [], taille: [], couleur: [] };
+  const vivant = (sec) => (o0[sec] || []).filter((o) => !(Number(o.n) === 0) || on(sec, o.cle));
+  const opt = { marque: vivant('marque'), taille: vivant('taille'), couleur: vivant('couleur') };
   const libNon = tr('v4a.f.non');
   // Marque : la recherche (casse et accents ignorés) ; sans recherche, les plus nombreuses, les cochées toujours montrées.
   const plier = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -58,7 +74,8 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
   let marquesMontrees = q ? marquesV.filter((o) => plier(o.libelle).includes(q)) : marquesV;
   const cachees = !q && !toutesMarques && marquesMontrees.length > MAX_MARQUES ? marquesMontrees.length - MAX_MARQUES : 0;
   if (cachees) marquesMontrees = [...marquesMontrees.slice(0, MAX_MARQUES), ...marquesMontrees.slice(MAX_MARQUES).filter((o) => on('marque', o.cle))];
-  const sitesVus = sites.filter((s) => !s.pasLu || choixSites.includes(s.cle));
+  // (21 déc., niveau Revolut) Un site sans annonce (« Vestiaire 0 ») n'est pas un choix : caché, sauf s'il est coché.
+  const sitesVus = sites.filter((s) => (!s.pasLu && Number(s.n) > 0) || choixSites.includes(s.cle));
   const nSel = (s) => ((choix && choix[s]) || []).length;
   // Les comptes montrés : ceux des plateformes cochées ; aucune cochée (et plusieurs plateformes) ⇒ aucun (la plateforme d'abord).
   const comptesVus = sitesVus.length > 1 ? (choixSites.length ? comptes.filter((c) => choixSites.includes(c.site)) : []) : comptes;
@@ -82,6 +99,7 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
         </div> : null}
         {comptesVus.length > 1 ? <div className="n-af-puces n-af-comptes" data-af-comptes={choixSites.join(',') || 'tous'} aria-label={tr('v4a.compte')} role="group">
           {comptesVus.map((c) => <Puce key={c.cle} libelle={c.libelle} n={c.n} on={choixComptes.includes(c.cle)} onClick={() => onComptes(bascListe(choixComptes, c.cle))}
+            avant={<span className="n-af-av" aria-hidden="true"><AvatarCompte compte={{ uid: c.uid != null ? String(c.uid) : String(c.cle || '').split(':').pop(), login: c.libelle, site: c.site }} taille={20} site={false}/></span>}
             attrs={{ 'data-af-compte': c.cle, 'data-fsc-compte': c.cle, 'data-af-compte-site': c.site || undefined }}/>)}
         </div> : null}
       </Section> : null}
@@ -96,11 +114,16 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
         </div> : <p className="n-af-vide">{tr('v4a.f.aucunChamp')}</p>}
         {q && !marquesMontrees.length ? <p className="n-af-vide">{tr('v4a.f.aucuneMarque')}</p> : null}
         {cachees || (toutesMarques && !q && marquesV.length > MAX_MARQUES) ? <button type="button" className="n-af-lien" onClick={() => setToutesMarques((v) => !v)} data-af-toutes="">
-          {cachees ? tr('v4a.f.voirTout', { n: nombre(marquesV.length) }) : tr('v4a.f.moins')}</button> : null}
+          <span>{cachees ? tr('v4a.f.voirMarques', { n: nombre(marquesV.length) }) : tr('v4a.f.moins')}</span><span className="n-af-lien-chevron" aria-hidden="true" data-af-ouvert={cachees ? undefined : ''}>›</span></button> : null}
       </Section>
       <Section titre={tr('v4a.f.taille')} cle="taille" n={nSel('taille')}>
-        {opt.taille.length ? <div className="n-af-puces" data-af-liste="taille">
-          {opt.taille.map((o) => <Puce key={o.cle} non={!!o.non} libelle={o.non ? libNon : o.libelle} n={o.n} on={on('taille', o.cle)} onClick={() => basculer('taille', o.cle)} attrs={{ 'data-af-valeur': o.cle, 'data-af-n': String(o.n) }}/>)}
+        {opt.taille.length ? <div data-af-liste="taille">
+          {groupesTailles(opt.taille).map(([g, l], k, T) => <div key={g} className="n-af-sous" data-af-tailles={g}>
+            {T.length > 1 ? <p className="n-af-sous-titre">{tr('v4a.f.tailles.' + g)}</p> : null}
+            <div className="n-af-puces">{l.map((o) => <Puce key={o.cle} libelle={o.libelle} n={o.n} on={on('taille', o.cle)} onClick={() => basculer('taille', o.cle)} attrs={{ 'data-af-valeur': o.cle, 'data-af-n': String(o.n) }}/>)}
+              {k === T.length - 1 ? opt.taille.filter((o) => o.non).map((o) => <Puce key={o.cle} non libelle={libNon} n={o.n} on={on('taille', o.cle)} onClick={() => basculer('taille', o.cle)} attrs={{ 'data-af-valeur': o.cle, 'data-af-n': String(o.n) }}/>) : null}</div>
+          </div>)}
+          {!groupesTailles(opt.taille).length ? <div className="n-af-puces">{opt.taille.map((o) => <Puce key={o.cle} non libelle={libNon} n={o.n} on={on('taille', o.cle)} onClick={() => basculer('taille', o.cle)} attrs={{ 'data-af-valeur': o.cle, 'data-af-n': String(o.n) }}/>)}</div> : null}
         </div> : <p className="n-af-vide">{tr('v4a.f.aucunChamp')}</p>}
       </Section>
       <Section titre={tr('v4a.f.couleur')} cle="couleur" n={nSel('couleur')}>

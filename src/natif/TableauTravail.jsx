@@ -179,7 +179,11 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   vide = '', videRecherche = '', pasSu = '', grille = true, Icon = null, attrs = null, enfants = null, outilsPlus = null, groupe = null, avantOutils = null, ligneChoisie = '', cases = true, coches = null, onCocher = null, iconeVide = 'search', actionPasSu = null, carteGrille = null, carteCorps = 0,
   menusPlus = [], directesMax = 3, directesPossibles = false, videVisibles = false, menuTri = false, apresOutils = null, carteTel = null, menuStatut = true,
   recherche: rechercheVue = undefined, onRecherche = null, triVue = undefined, onTriVue = null, statutsVue = undefined, onStatutsVue = null,
-  actionsSurCoches = false, statutsPilules = false, actionsPlus = null, gestesLigne = null }) {
+  actionsSurCoches = false, statutsPilules = false, actionsPlus = null, gestesLigne = null, filtresUnis = null }) {
+  // (21 déc., niveau Revolut — Julien : « c'est quoi ces filtres », une barre d'outils sur deux lignes, coupée à droite) `filtresUnis`
+  // { n, libellePlus, onPlus } : à l'ordinateur, Statut et les `filtres` de l'écran vont dans UN menu « Filtres · N » (une section
+  // chacun, les MÊMES choix, les MÊMES data-tt-*), plus une entrée vers la feuille de l'écran (Plateforme · Comptes · Marque…).
+  // N = les statuts cochés + les filtres posés ici + `n` (ceux de la feuille). Le téléphone ne change pas.
   // (8 déc., prix mini à l'ordinateur) `actionsPlus({ fermer, Choix })` : un bloc posé EN TÊTE du menu « Choisir une action » (une chose à faire : vue sans défiler)
   // (l'écran en donne le contenu ; `Choix` = la même rangée de menu ; `fermer` referme le menu).
   // (7 déc., tableaux-de-bord, maquettes « style Vintex ») `statutsPilules` : à l'ordinateur, le filtre Statut est une rangée de PILULES
@@ -457,6 +461,17 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
     <div className="n-tt-pop-liste" role="menu" aria-label={f.libelle}>
       {f.options.map((o) => <ChoixMenu key={o.cle} choisi={f.valeur === o.cle} libelle={o.libelle} icone={o.icone || null} n={o.n != null ? o.n : null} onClick={() => { f.onChange(o.cle); setMenu(''); }} attrs={{ 'data-tt-filtre-choix': f.cle + ':' + o.cle }}/>)}
     </div>);
+  // (21 déc., niveau Revolut) LE menu « Filtres » de l'ordinateur (`filtresUnis`) : une section par filtre, rien d'autre de neuf.
+  const unis = !!(filtresUnis && ordinateur);
+  const avecStatut = statuts.length && menuStatut && !statutsPilules;
+  const nUnis = unis ? (avecStatut ? nStatuts : 0) + filtres.filter((f) => f.options[0] && f.valeur !== f.options[0].cle).length + (Number(filtresUnis.n) || 0) : 0;
+  const corpsUnis = unis ? (
+    <div className="n-tt-unis" data-tt-unis="">
+      {avecStatut ? <section className="n-tt-unis-section" data-tt-unis-section="statut"><p className="n-tt-unis-titre">{tr('tableau.statut')}</p>{corpsStatut}</section> : null}
+      {filtres.map((f) => <section key={f.cle} className="n-tt-unis-section" data-tt-unis-section={f.cle} data-tt-filtre={f.cle} data-tt-filtre-valeur={f.valeur}><p className="n-tt-unis-titre">{f.libelle}</p>{corpsFiltre(f)}</section>)}
+      {filtresUnis.onPlus ? <button type="button" data-n-famille="lien" className="n-tt-unis-plus" data-tt-unis-plus="" onClick={() => { setMenu(''); filtresUnis.onPlus(); }}>
+        <span>{filtresUnis.libellePlus || tr('tableau.filtresPlus')}</span>{filtresUnis.n ? <b className="n-tt-unis-n">{filtresUnis.n}</b> : null}<span className="n-tt-unis-chevron" aria-hidden="true">›</span></button> : null}
+    </div>) : null;
   const colsTri = colonnes.filter((c) => c.trierMenu);
   const corpsTri = (
     <div className="n-tt-pop-liste" role="menu" aria-label={tr('tableau.trier')} data-tt-tris="">
@@ -485,8 +500,9 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
           sélection garde ses boutons directs. */}
       {actions.length ? outil('action', A && !surCoches ? A.libelle : tr('tableau.choisirAction'), corpsActions, { actif: !!A && !surCoches, attrs: { 'data-tt-action-choisie': A && !surCoches ? A.cle : '' } }) : null}
       <div className="n-tt-recherche" data-tt-recherche="" ref={refChamp}>{recherche}</div>
-      {statuts.length && menuStatut && !(ordinateur && statutsPilules) ? outil('statut', nStatuts ? tr('tableau.statutN', { n: nStatuts }) : tr('tableau.statut'), corpsStatut, { icone: ic('filter', 16), actif: nStatuts > 0 }) : null}
-      {filtres.map((f) => outil('filtre:' + f.cle, libFiltre(f), corpsFiltre(f), { icone: (f.options.find((x) => x.cle === f.valeur) || {}).icone || null, actif: f.options[0] && f.valeur !== f.options[0].cle, attrs: { 'data-tt-filtre': f.cle, 'data-tt-filtre-valeur': f.valeur } }))}
+      {unis ? outil('filtres', nUnis ? tr('tableau.filtresN', { n: nUnis }) : tr('tableau.filtres'), corpsUnis, { icone: ic('filter', 16), actif: nUnis > 0, large: true, attrs: { 'data-tt-filtres-unis': String(nUnis) } }) : null}
+      {!unis && statuts.length && menuStatut && !(ordinateur && statutsPilules) ? outil('statut', nStatuts ? tr('tableau.statutN', { n: nStatuts }) : tr('tableau.statut'), corpsStatut, { icone: ic('filter', 16), actif: nStatuts > 0 }) : null}
+      {!unis && filtres.map((f) => outil('filtre:' + f.cle, libFiltre(f), corpsFiltre(f), { icone: (f.options.find((x) => x.cle === f.valeur) || {}).icone || null, actif: f.options[0] && f.valeur !== f.options[0].cle, attrs: { 'data-tt-filtre': f.cle, 'data-tt-filtre-valeur': f.valeur } }))}
       {menuTri && colsTri.length ? outil('tri', colTri ? tr('tableau.trierPar', { col: colTri.libelle }) : tr('tableau.trier'), corpsTri, { icone: ic('trier', 16), actif: !!colTri, attrs: { 'data-tt-trier-menu': colTri ? colTri.cle + ':' + tri.sens : '' } }) : null}
       {(menusPlus || []).filter(Boolean).map((m) => <React.Fragment key={m.cle}>{outil('plus:' + m.cle, m.libelle, m.corps, { icone: m.icone || null, actif: !!m.actif, large: true, droite: !!m.droite, attrs: { 'data-tt-menu-plus': m.cle, ...(m.attrs || {}) } })}</React.Fragment>)}
       {outilsPlus ? <><span className="n-tt-espace"/>{outilsPlus}</> : null}
