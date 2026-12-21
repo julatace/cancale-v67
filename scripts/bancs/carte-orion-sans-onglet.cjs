@@ -112,7 +112,7 @@ async function onglet(nav, f, { scheme = 'light', mobile = true, autoriser = nul
     const r = await f.envoyer(msg, { id: 'x', tab: { id: 7, url: ici }, url: ici });
     return r === undefined ? null : JSON.parse(JSON.stringify(r));
   });
-  await ctx.addInitScript(({ badge, ui, retour, version }) => {
+  await ctx.addInitScript(({ badge, ui, retour, version, orion }) => {
     window.__ouverts = [];
     window.open = (...a) => { window.__ouverts.push(a[0]); return null; };
     window.chrome = {
@@ -125,6 +125,9 @@ async function onglet(nav, f, { scheme = 'light', mobile = true, autoriser = nul
       storage: { onChanged: { addListener() {} }, local: { get(k, cb) { if (typeof cb === 'function') cb({}); return Promise.resolve({}); }, set(o, cb) { if (typeof cb === 'function') cb(); return Promise.resolve(); } } },   // 5.460 : comme Chrome (vrm-ui.js le lit)
     };
     if (location.hostname === 'vrm.center') { (0, eval)(retour); return; }   // document_start, comme le manifeste
+    // (20 déc., 5.729 `orioncode`) Le paquet Orion pose TOUJOURS l'adaptateur (`compat-orion.js` devant chaque script) : la
+    //    carte sait qu'elle est sur Orion. Sans lui, le banc jugeait une carte de Chrome dont le cadre est muet.
+    if (orion) window.__vrmOrionCompat = true;
     // La page du site : ses propres écouteurs, qui notent tout ce qu'ils entendent.
     window.__entendu = [];
     document.addEventListener('keydown', (e) => window.__entendu.push('doc-keydown:' + e.key + ':' + (e.target && e.target.id)), false);
@@ -138,7 +141,7 @@ async function onglet(nav, f, { scheme = 'light', mobile = true, autoriser = nul
       const s = document.createElement('script'); s.textContent = badge; document.documentElement.appendChild(s);
       window.addEventListener('keydown', (e) => window.__entendu.push('win-keydown-capture-apres:' + e.key), true);
     });
-  }, { badge: BADGE, ui: UI, retour: RETOUR_JS, version: VERSION });
+  }, { badge: BADGE, ui: UI, retour: RETOUR_JS, version: VERSION, orion: !!(f && f.ctx && f.ctx.__vrmOrionCompat) });
   return { ctx, pg, erreurs, urls, messages };
 }
 async function allerVinted(o, url = URL_VINTED) { await o.pg.goto(url); await o.pg.waitForTimeout(400); }
@@ -169,6 +172,11 @@ const lire = (pg) => pg.evaluate(() => {
     // 5.379 (Studio bleu clair) : le bouton principal est le PLEIN, un rond d'encre (dégradé) — plus le bleu Apple.
     fondPrincipal: cs(q('[data-principal]')) ? cs(q('[data-principal]')).backgroundImage : '',
     principal: q('[data-principal]') ? q('[data-principal]').textContent.trim() : '',
+    // (21 déc., 5.729) LE plein de la v4 (9 déc., `audit-extension-v4`) : le jeton `--n-plein` de la racine, résolu ; le
+    //    bouton principal le porte, et il est le SEUL bouton visible de la feuille à le porter.
+    plein: (() => { const p = q('[data-principal]'); if (!p || !carte) return null; const t = document.createElement('i'); t.style.color = getComputedStyle(carte).getPropertyValue('--n-plein').trim(); carte.appendChild(t); const jeton = getComputedStyle(t).color; t.remove();
+      const fond = getComputedStyle(p).backgroundColor; const visB = [...r.querySelectorAll('.connexion button, .connexion [type=submit]')].filter((x) => x.offsetParent);
+      return { jeton, fond, seul: visB.filter((x) => getComputedStyle(x).backgroundColor === fond).length, encre: getComputedStyle(p).color }; })(),
     tailleChamp: cs(q('#vrm-cx-mail')) ? cs(q('#vrm-cx-mail')).fontSize : (cs(q('#vrm-cx-code')) ? cs(q('#vrm-cx-code')).fontSize : ''),
     ordre: { mail: y('#vrm-cx-mail'), code: y('[data-code-demander]'), mdp: y('[data-basculer-mode]'), google: y('[data-fournisseur="google"]'), discord: y('[data-fournisseur="discord"]') },
     fournisseurs: q('[data-fournisseurs-carte]') ? q('[data-fournisseurs-carte]').getAttribute('data-fournisseurs') : null,
@@ -186,6 +194,33 @@ const lire = (pg) => pg.evaluate(() => {
     largeur: carte ? Math.round(carte.getBoundingClientRect().width) : 0,
     deborde: document.documentElement.scrollWidth > window.innerWidth,
   };
+});
+// (21 déc., 5.729) L'état VISIBLE une fois connecté sur iPhone : le tout petit panneau (`minitel`, 5.655) et, tant qu'il n'a pas
+//    répondu, la feuille « Partager ta session Vinted avec VRM ? » (`accordjetons`, 5.706) — jamais la carte cachée.
+const lireVisible = (pg) => pg.evaluate(() => {
+  const r = window.__racine, h = document.getElementById('vrm-badge');
+  const vis = (el) => !!(el && !el.closest('[hidden]') && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' && el.getBoundingClientRect().height > 0);
+  const m = r && r.querySelector('[data-mini10]'), q = r && r.querySelector('.question'), fm = r && r.querySelector('form[data-connexion-carte]');
+  return { mini: !!(h && h.hasAttribute('data-mini10')) && vis(m), miniTexte: m ? m.innerText : '', question: vis(q), questionTexte: vis(q) ? q.innerText : '',
+    accord: vis(r && r.querySelector('[data-jetons-question]')), formVisible: vis(fm), carteVisible: vis(r && r.querySelector('.carte')),
+    pasConnecte: /Pas connecté|Connecte VRM/.test((vis(r && r.querySelector('.carte')) ? r.querySelector('.carte').innerText : '') + (vis(q) ? q.innerText : '')) };
+});
+// (21 déc., 5.729) Les contrastes de la feuille d'accord, mesurés sur les couleurs CALCULÉES (fond composé jusqu'à la feuille,
+//    opaque) : texte ≥ 4,5:1 (WCAG AA), la croix ≥ 3:1. Julien doit pouvoir la lire avant de dire oui ou non.
+const contrastesAccord = (pg) => pg.evaluate(() => {
+  const r = window.__racine; if (!r) return null;
+  const rgba = (s) => { const n = String(s).match(/[\d.]+/g); if (!n || n.length < 3) return null; return [+n[0], +n[1], +n[2], n.length > 3 ? +n[3] : 1]; };
+  const sur = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+  const fondDe = (el) => { const pile = []; for (let x = el; x && x.nodeType === 1; x = x.parentElement) { pile.push(rgba(getComputedStyle(x).backgroundColor) || [0, 0, 0, 0]); if (x.classList.contains('question')) break; } let f = [255, 255, 255, 1]; for (let i = pile.length - 1; i >= 0; i--) f = sur(pile[i], f); return f; };
+  const lum = (c) => { const t = c.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * t[0] + 0.7152 * t[1] + 0.0722 * t[2]; };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const out = [];
+  for (const [k, sel, min] of [['titre', '.question .tete b', 4.5], ['question', '[data-jetons-question]', 4.5], ['phrase', '.question > .val', 4.5], ['Autoriser', '[data-jetons="oui"]', 4.5], ['Refuser', '[data-jetons="non"]', 4.5], ['croix', '[data-jetons-plus-tard]', 3]]) {
+    const el = r.querySelector(sel); if (!el) { out.push({ k, ratio: 0, min, absent: true }); continue; }
+    const f = fondDe(el), t = sur(rgba(getComputedStyle(el).color) || [0, 0, 0, 0], f);
+    out.push({ k, ratio: Math.round(ratio(t, f) * 100) / 100, min });
+  }
+  return out;
 });
 const taper = async (pg, sel, texte) => { await pg.evaluate((s) => { const el = window.__racine.querySelector(s); el.focus(); el.select && el.select(); }, sel); await pg.keyboard.type(texte, { delay: 5 }); };
 const vider = (pg, sel) => pg.evaluate((s) => { const el = window.__racine.querySelector(s); if (el) el.value = ''; }, sel);
@@ -275,6 +310,11 @@ const lireCadre = (pg) => pg.evaluate(() => {
     iframeVisible: !!(f && getComputedStyle(f).visibility === 'visible' && f.getBoundingClientRect().height > 0 && carte && getComputedStyle(carte).display !== 'none'),
     iframeH: f ? Math.round(f.getBoundingClientRect().height) : 0,
     formTop: !!(r && r.querySelector('form[data-connexion-carte]')),
+    // (21 déc.) Connecté : le panneau se DÉ-FLOUTE sur place (5.460), ou le tout petit panneau au téléphone (5.655).
+    horsLigne: !!(carte && carte.hasAttribute('data-hors-ligne')), floute: !!(r && r.querySelector('.contenu[data-floute]')),
+    panneau: !!(carte && getComputedStyle(carte).display !== 'none' && carte.getBoundingClientRect().height > 0), mini: !!(r && document.getElementById('vrm-badge').hasAttribute('data-mini10')),
+    // 5.706 (`accordjetons`) : tant qu'il n'a pas répondu, la question d'accord PREND la place de la carte (rendreJetons).
+    accord: !!(r && r.querySelector('.question.on [data-jetons-question]')),
     champsPage: document.querySelectorAll('input').length,
     // 5.351 : le détail est replié quand tout va bien — ouvert le temps de lire, puis remis.
     carte: carte ? (() => { const ds = Array.from(carte.querySelectorAll('details[data-detail]')); const av = ds.map((d) => d.open); ds.forEach((d) => { d.open = true; }); const t = carte.innerText; ds.forEach((d, i) => { d.open = av[i]; }); return t; })() : '',
@@ -321,8 +361,9 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
       await pg.emulateMedia({ colorScheme: scheme }); await pg.waitForTimeout(150);
       l = await lire(pg);
       dit(l.hauteurs.length >= 4 && l.hauteurs.every((x) => x >= 44), `${scheme} : champ et boutons de 44 px au moins`, JSON.stringify(l.hauteurs));
-      dit(String(l.fondPrincipal).includes(scheme === 'dark' ? 'rgb(234, 242, 251)' : 'rgb(12, 29, 48)'), `${scheme} : le bouton principal est le plein d’encre du studio, le seul`, l.fondPrincipal);
-      dit(l.tailleChamp === '16px' && !l.deborde && l.largeur <= 358, `${scheme} : champ en 16 px (iOS ne zoome pas), une colonne, rien ne déborde`, JSON.stringify({ t: l.tailleChamp, largeur: l.largeur, deborde: l.deborde }));
+      dit(!!l.plein && l.plein.fond === l.plein.jeton && l.plein.seul === 1, `${scheme} : le bouton principal est LE plein de la v4 (\`--n-plein\`), le seul`, JSON.stringify(l.plein));
+      // (21 déc.) Le panneau hors ligne est PLEIN ÉCRAN au téléphone (5.460, `data-grand` ≤ 760 px) : une colonne = la largeur de l'écran.
+      dit(l.tailleChamp === '16px' && !l.deborde && l.largeur <= 390, `${scheme} : champ en 16 px (iOS ne zoome pas), une colonne, rien ne déborde`, JSON.stringify({ t: l.tailleChamp, largeur: l.largeur, deborde: l.deborde }));
       await pg.screenshot({ path: path.join(SORTIE, `carte-orion-formulaire-${scheme}.png`) });
     }
     await pg.emulateMedia({ colorScheme: 'light' });
@@ -352,7 +393,7 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
     for (const scheme of ['light', 'dark']) {
       await pg.emulateMedia({ colorScheme: scheme }); await pg.waitForTimeout(150);
       l = await lire(pg);
-      dit(l.hauteurs.every((x) => x >= 44) && String(l.fondPrincipal).includes(scheme === 'dark' ? 'rgb(234, 242, 251)' : 'rgb(12, 29, 48)') && !l.deborde, `${scheme} : cases et boutons de 44 px au moins, « Valider » en plein d’encre`, JSON.stringify({ h: l.hauteurs, fond: l.fondPrincipal }));
+      dit(l.hauteurs.every((x) => x >= 44) && !!l.plein && l.plein.fond === l.plein.jeton && l.plein.seul === 1 && !l.deborde, `${scheme} : cases et boutons de 44 px au moins, « Valider » est LE plein de la v4`, JSON.stringify({ h: l.hauteurs, plein: l.plein }));
       await pg.screenshot({ path: path.join(SORTIE, `carte-orion-code-${scheme}.png`) });
     }
     await pg.emulateMedia({ colorScheme: 'light' });
@@ -378,8 +419,50 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
     dit(v.length === 2 && v[1].type === 'email' && v[1].email === 'google@exemple.fr' && !!(f.store.vrmSession && f.store.vrmSession.refresh_token) && f.store.vrmSession.email === 'google@exemple.fr',
       '« Valider » : /verify type email, la session est rangée (comme le mot de passe)', JSON.stringify({ verify: v, session: !!f.store.vrmSession }));
     dit(nullePart(f, o, CODE_BON) && !f.store.vrmCodeEnvoi, 'le code n’est rangé nulle part ni dans aucune adresse ; l’envoi en cours est effacé', JSON.stringify(Object.keys(f.store)));
-    dit(l.carteVisible && /google@exemple\.fr/.test(l.carte) && /C’est fait/.test(l.carte) && !l.form, 'la carte reste ouverte, NOMME le compte VRM et dit « C’est fait »', resume(l));
+    // (21 déc., 5.729) Connecté sur iPhone : le tout petit panneau (5.655, `minitel`) et la question d'accord (5.706) — c'est ce
+    //    qu'il VOIT ; la carte (cachée) n'est plus lue.
+    const vz = await lireVisible(pg);
+    dit(!vz.formVisible && vz.mini && vz.accord && !vz.pasConnecte, 'connecté : plus aucun formulaire visible ; le tout petit panneau et « Partager ta session Vinted avec VRM ? »', JSON.stringify(vz));
     dit(aucuneOuverture(f, o, l) && f.ouvertures.maj.length === 0 && pg.url() === URL_VINTED, 'chrome.tabs.create / window.open JAMAIS appelés, aucune fenêtre, on est resté sur la page Vinted', JSON.stringify({ tabs: f.ouvertures.tabs, maj: f.ouvertures.maj, url: pg.url() }));
+    await o.ctx.close();
+  });
+
+  // ══ 5.729 (20 déc., `orioncode`) — LE VERROU DU CHAMP DE CODE, PAR COMPTE (`<code-verrou-ext>`, la règle de l'app
+  //    src/auth/verrouCode.js de codes-anti-robot) : 5 codes faux de suite ⇒ verrouillé 30 s ; pendant le verrou AUCUN code
+  //    ne part chez Supabase ; la page rechargée (iOS) reprend le compte à rebours ; le code n'est jamais rangé.
+  console.log('\n── Orion : 5 codes faux ⇒ le champ se verrouille, rien ne part pendant le verrou (5.729)');
+  await essaie('verrou', async () => {
+    const f = fond();
+    let o = await onglet(nav, f); await allerVinted(o); let pg = o.pg;
+    await pg.tap('#vrm-badge'); await pg.waitForTimeout(600);
+    let l = await lire(pg);
+    dit(l.form && l.mode === 'code' && !l.lierSecours, 'Orion : la carte s’ouvre sur le code par e-mail (pas sur « Se connecter avec VRM »)', JSON.stringify({ form: l.form, mode: l.mode, secours: l.lierSecours }));
+    await taper(pg, '#vrm-cx-mail', 'julien@exemple.fr');
+    await toucher(pg, '[data-code-demander]'); await pg.waitForTimeout(700);
+    const faux = ['111111', '222222', '333333', '444444', '555555'];
+    const erreurs = [];
+    for (const c of faux) {
+      await taper(pg, '#vrm-cx-code', c);
+      await pg.keyboard.press('Enter'); await pg.waitForTimeout(450);
+      erreurs.push((await lire(pg)).erreur);
+    }
+    const verrou = await pg.evaluate(() => { const fm = window.__racine.querySelector('form[data-connexion-carte]'); const b = window.__racine.querySelector('[data-code-valider]'); return { v: fm ? fm.getAttribute('data-code-verrou') : null, off: !!(b && b.disabled) }; });
+    dit(f.gt.j.verify.length === 5, 'les 5 codes faux sont partis chez Supabase, un par un', String(f.gt.j.verify.length));
+    dit(/Encore 2 essai/.test(erreurs[2]) && /Encore 1 essai/.test(erreurs[3]), 'les 2 derniers essais sont dits (« Encore 2 essais avant une pause »)', JSON.stringify(erreurs.slice(2, 4)));
+    dit(/Trop d’essais\. Réessaie dans 0:(30|29|28)/.test(erreurs[4]) && Number(verrou.v) > 0 && verrou.off, 'au 5e : « Trop d’essais. Réessaie dans 0:30… », « Valider » éteint', JSON.stringify({ e: erreurs[4], verrou }));
+    await taper(pg, '#vrm-cx-code', CODE_BON);
+    await pg.keyboard.press('Enter'); await pg.waitForTimeout(500);
+    const r6 = await f.envoyer({ from: 'vrm-badge', action: 'authCodeVerif', email: 'julien@exemple.fr', code: CODE_BON }, { id: 'x', tab: { id: 7, url: URL_VINTED }, url: URL_VINTED });
+    dit(f.gt.j.verify.length === 5 && !f.store.vrmSession && r6 && r6.verrou === true, 'pendant le verrou : AUCUN code ne part (ni de la carte, ni d’un message direct au fond), rien rangé', JSON.stringify({ verify: f.gt.j.verify.length, r6 }));
+    const cv = f.store.vrmCodeVerrou || {};
+    dit(!!cv['julien@exemple.fr'] && Number(cv['julien@exemple.fr'].jusqua) > Date.now() && !JSON.stringify(cv).includes(CODE_BON) && !JSON.stringify(cv).includes('111111'), 'le verrou est rangé par adresse (survit à iOS), sans aucun code', JSON.stringify(cv));
+    await o.ctx.close();
+    o = await onglet(nav, f); await allerVinted(o); pg = o.pg;
+    await pg.tap('#vrm-badge'); await pg.waitForTimeout(900);
+    l = await lire(pg);
+    const v2 = await pg.evaluate(() => { const fm = window.__racine.querySelector('form[data-connexion-carte]'); return fm ? fm.getAttribute('data-code-verrou') : null; });
+    dit(l.mode === 'saisie' && Number(v2) > 0 && /Trop d’essais/.test(l.erreur), 'page rechargée : la carte reprend aux cases ET au compte à rebours', JSON.stringify({ mode: l.mode, v2, e: l.erreur }));
+    await pg.screenshot({ path: path.join(SORTIE, 'carte-orion-verrou.png') });
     await o.ctx.close();
   });
 
@@ -400,14 +483,28 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
     await taper(pg, '#vrm-cx-code', CODE_BON);
     await toucher(pg, '[data-code-valider]'); await pg.waitForTimeout(800);
     l = await lire(pg);
-    dit(!!(f.store.vrmSession && f.store.vrmSession.refresh_token) && /julien@exemple\.fr/.test(l.carte) && /compte_banc/.test(l.carte) && /C’est fait/.test(l.carte), 'bon code : session rangée, la carte nomme les comptes', resume(l));
+    const vz = await lireVisible(pg);
+    dit(!!(f.store.vrmSession && f.store.vrmSession.refresh_token) && f.store.vrmSession.email === 'julien@exemple.fr' && !vz.formVisible && vz.mini && vz.accord && !vz.pasConnecte,
+      'bon code : session rangée ; plus de formulaire, le tout petit panneau et la question d’accord', JSON.stringify(vz));
+    const ca = await contrastesAccord(pg);
+    dit(!!ca && ca.every((x) => !x.absent && x.ratio >= x.min), 'light : la feuille d’accord se lit (titre, question, phrase, « Autoriser », « Refuser » ≥ 4,5:1 ; × ≥ 3:1)', JSON.stringify(ca));
+    // L'app en « Clair » (data-theme="clair" sur la carte) : la feuille passe en clair, et se lit toujours.
+    const themeAvant = await pg.evaluate(() => { const h = document.getElementById('vrm-badge'); const t = h.getAttribute('data-theme'); h.setAttribute('data-theme', 'clair'); return t; });
+    await pg.waitForTimeout(100);
+    const caClair = await contrastesAccord(pg);
+    const coqueClaire = await pg.evaluate(() => getComputedStyle(window.__racine.querySelector('.question')).backgroundColor);
+    dit(!!caClair && caClair.every((x) => !x.absent && x.ratio >= x.min) && coqueClaire !== 'rgb(11, 11, 13)', 'app en « Clair » : la feuille d’accord passe en clair et se lit', JSON.stringify({ coque: coqueClaire, caClair }));
+    await pg.evaluate((t) => { const h = document.getElementById('vrm-badge'); if (t == null) h.removeAttribute('data-theme'); else h.setAttribute('data-theme', t); }, themeAvant);
     dit(nullePart(f, o, CODE_BON) && aucuneOuverture(f, o, l), 'le code n’est rangé nulle part ; aucun onglet, aucune fenêtre');
     await pg.screenshot({ path: path.join(SORTIE, 'carte-orion-connecte-light.png') });
     await o.ctx.close();
     const o2 = await onglet(nav, f, { scheme: 'dark' }); await allerVinted(o2);
-    await o2.pg.tap('#vrm-badge'); await o2.pg.waitForTimeout(500);
-    const l2 = await lire(o2.pg);
-    dit(/julien@exemple\.fr/.test(l2.carte) && !l2.form && !/Pas connecté/.test(l2.carte), 'onglet rouvert : toujours connecté, aucun formulaire', resume(l2));
+    // (21 déc.) Sans toucher le logo : connecté, un toucher replie le tout petit panneau (5.655).
+    await o2.pg.waitForTimeout(800);
+    const l2 = await lireVisible(o2.pg);
+    dit(!l2.formVisible && l2.mini && !l2.pasConnecte && l2.accord, 'onglet rouvert : toujours connecté (tout petit panneau), aucun formulaire ; la question d’accord revient tant qu’il n’a pas répondu', JSON.stringify(l2));
+    const ca2 = await contrastesAccord(o2.pg);
+    dit(!!ca2 && ca2.every((x) => !x.absent && x.ratio >= x.min), 'dark : la feuille d’accord se lit (titre, question, phrase, « Autoriser », « Refuser » ≥ 4,5:1 ; × ≥ 3:1)', JSON.stringify(ca2));
     await o2.pg.screenshot({ path: path.join(SORTIE, 'carte-orion-connecte-dark.png') });
     await o2.ctx.close();
   });
@@ -435,7 +532,8 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
       'au retour, oauth-retour.js remet le code à l’extension, qui l’échange avec SON vérificateur : session rangée', JSON.stringify({ passe, pkce: f.gt.j.pkce.length, session: !!f.store.vrmSession }));
     dit(pg.url() === depart, 'l’onglet est RAMENÉ sur la page Vinted d’origine (même adresse)', pg.url());
     const l = await lire(pg);
-    dit(l.carteVisible && /Connecté à VRM : google@exemple\.fr/.test(l.carte) && /C’est fait/.test(l.carte) && (l.carte.match(/google@exemple\.fr/g) || []).length === 1 && !l.form, 'la carte s’ouvre d’elle-même : « Connecté à VRM : google@exemple.fr », adresse dite une fois', resume(l));
+    const vg = await lireVisible(pg);
+    dit(!vg.formVisible && vg.mini && vg.accord && !vg.pasConnecte, 'de retour de Google : connecté — le tout petit panneau et la question d’accord, aucun formulaire', JSON.stringify(vg));
     dit(aucuneOuverture(f, o, l) && f.ouvertures.maj.length === 0 && f.ouvertures.fermes.length === 0, 'chrome.tabs.create / tabs.update / tabs.remove / window.open JAMAIS appelés : c’est le même onglet', JSON.stringify({ o: f.ouvertures, e: o.erreurs }));
     dit(!!verif && nullePart(f, o, verif) && !f.store.vrmOAuthDepart, 'le vérificateur PKCE n’est dans aucune adresse et ne sert qu’une fois', JSON.stringify({ verif: !!verif, reste: !!f.store.vrmOAuthDepart }));
     dit(!o.erreurs.length, 'aucune erreur dans les pages', o.erreurs[0]);
@@ -464,17 +562,25 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
     await o.ctx.close();
   });
 
-  console.log('\n── Ordinateur (Chrome) : Google / Discord en petite fenêtre seulement');
+  // (21 déc.) 5.460.1 : plus de petite fenêtre — à l'ordinateur aussi, l'onglet du site part chez le fournisseur et revient
+  //    (vrm-badge.js `rendreFournisseurs`, background.js `oauthDepart`) ; jamais d'autre onglet ni de fenêtre.
+  console.log('\n── Ordinateur (Chrome) : Google / Discord dans le MÊME onglet (5.460.1), jamais une fenêtre ni un onglet');
   await essaie('fenetre', async () => {
     const f = fond({ fenetres: true, orion: false });
     const o = await onglet(nav, f, { mobile: false }); await allerVinted(o);
     const { pg } = o;
     await pg.mouse.click(1512 - 16 - 22, 900 - 16 - 22); await pg.waitForTimeout(700);
+    // (21 déc.) Hors Orion, la feuille s'ouvre sur le CHOIX (12 déc., « UNE surface de connexion ») : le formulaire e-mail, et
+    //    Google / Discord, sont derrière son lien — le geste qu'il fait.
+    const choix = await pg.evaluate(() => { const b = window.__racine.querySelector('[data-cx-email]'); if (b) b.click(); return !!b; });
+    await pg.waitForTimeout(400);
     const l = await lire(pg);
-    dit(l.form && l.boutonsFourn === 2 && l.oauth === 'fenetre', 'formulaire + « Continuer avec Google / Discord » (petite fenêtre)', JSON.stringify({ form: l.form, n: l.boutonsFourn, o: l.oauth }));
+    dit(choix, 'ordinateur : la feuille s’ouvre sur le choix (« Se connecter avec VRM », lien e-mail)');
+    dit(l.form && l.boutonsFourn === 2 && l.oauth === 'meme-onglet', 'formulaire + « Continuer avec Google / Discord » (même onglet)', JSON.stringify({ form: l.form, n: l.boutonsFourn, o: l.oauth }));
     await toucher(pg, '[data-fournisseur="google"]'); await pg.waitForTimeout(400);
-    dit(f.ouvertures.fenetres.length === 1 && f.ouvertures.fenetres[0].type === 'popup' && /\/auth\/v1\/authorize\?provider=google/.test(f.ouvertures.fenetres[0].url) && f.ouvertures.tabs.length === 0 && pg.url() === URL_VINTED,
-      'Google : UNE petite fenêtre (type popup), aucun onglet, la page ne bouge pas', JSON.stringify({ fen: f.ouvertures.fenetres.map((x) => x.type), tabs: f.ouvertures.tabs, url: pg.url() }));
+    const authF = o.urls.find((u) => /\.supabase\.co\/auth\/v1\/authorize\?provider=google&/.test(u)) || '';
+    dit(f.ouvertures.fenetres.length === 0 && f.ouvertures.tabs.length === 0 && /code_challenge_method=s256/.test(authF) && !(await pg.evaluate(() => (window.__ouverts || []).length)),
+      'Google : CET onglet part vers /auth/v1/authorize (PKCE s256) ; aucune fenêtre, aucun onglet', JSON.stringify({ fen: f.ouvertures.fenetres.map((x) => x.type), tabs: f.ouvertures.tabs, auth: authF.slice(0, 100) }));
     await o.ctx.close();
   });
 
@@ -513,6 +619,8 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
       }
       // 5.460 : le cadre s'ouvre sur le mot de passe ; « Recevoir un code par e-mail » passe au code.
       await fr.evaluate(() => window.__racine.querySelector('[data-basculer-mode]').click());
+      // (21 déc.) Le mode code s'ouvre sur le CHOIX (12 déc.) : le formulaire e-mail est derrière son lien.
+      await fr.evaluate(() => { const b = window.__racine.querySelector('[data-cx-email]'); if (b) b.click(); });
       await fr.waitForFunction(() => !!window.__racine.querySelector('[data-code-demander]'), null, { timeout: 3000 }).catch(() => {});
       await fr.evaluate(() => { const el = window.__racine.querySelector('#vrm-cx-mail'); el.focus(); });
       await pg.keyboard.type('google@exemple.fr', { delay: 5 });
@@ -529,7 +637,9 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
       await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
       await pg.waitForTimeout(500);
       l = await lireCadre(pg);
-      dit(/Connecté à VRM/.test(l.carte) && l.iframes === 0, 'connecté : la carte nomme le compte, le cadre est retiré', JSON.stringify({ carte: l.carte.slice(0, 120), n: l.iframes }));
+      dit((l.panneau || l.mini || l.accord) && !l.horsLigne && !l.floute && !l.formTop && l.iframes === 0 && !/Pas connecté|Connecte VRM/.test(l.carte), 'connecté : le panneau se dé-floute sur place (plus de formulaire), le cadre est retiré', JSON.stringify({ carte: l.carte.slice(0, 120), n: l.iframes, h: l.horsLigne, fl: l.floute, p: l.panneau, m: l.mini, a: l.accord, form: l.formTop }));
+      const caC = await contrastesAccord(pg);
+      dit(!!caC && caC.every((x) => !x.absent && x.ratio >= x.min), `${nomCas} : la feuille d’accord se lit (≥ 4,5:1, × ≥ 3:1)`, JSON.stringify(caC));
       dit(aucuneOuverture(f, o, { ouverts: l.ouverts }), 'aucun onglet, aucune fenêtre', JSON.stringify({ tabs: f.ouvertures.tabs, fen: f.ouvertures.fenetres.length, ouverts: l.ouverts }));
       await o.ctx.close();
     }

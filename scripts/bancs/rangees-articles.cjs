@@ -50,7 +50,7 @@ const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
         await o.pg.waitForFunction(() => !document.querySelector('[data-av-attente]'), null, { timeout: 25000 }).catch(() => {});
         // Les colonnes de Kops sont celles des ARTICLES (les colis « À retirer » se rangent par point) : l'onglet « En route ».
         for (let essai = 0; essai < 3 && !(await o.pg.$('[data-av-tt-tete]')); essai++) {
-          await o.pg.locator('.av3-onglets [data-av3-tuile="route"]').first().click({ timeout: 8000 }).catch(() => {});
+          await o.pg.locator('[data-av3-tuile="route"]:visible').first().click({ timeout: 8000 }).catch(() => {});
           await o.pg.waitForSelector('[data-av-tt-tete]', { timeout: 5000 }).catch(() => {});
         }
         await o.pg.waitForTimeout(1200);
@@ -105,7 +105,7 @@ const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
         await aller(o, 'achats');
         await o.pg.waitForFunction(() => !document.querySelector('[data-av-attente]'), null, { timeout: 25000 }).catch(() => {});
         for (let essai = 0; essai < 3 && !(await o.pg.$('.av3-ligne-transport[data-av-tuile]')); essai++) {
-          await o.pg.locator('.av3-onglets [data-av3-tuile="route"]').first().click({ timeout: 8000 }).catch(() => {});
+          await o.pg.locator('[data-av3-tuile="route"]:visible').first().click({ timeout: 8000 }).catch(() => {});
           await o.pg.waitForSelector('.av3-ligne-transport[data-av-tuile]', { timeout: 5000 }).catch(() => {});
         }
         await o.pg.waitForTimeout(800);

@@ -59,4 +59,8 @@
   .n-gc-points i.is-fait { opacity: 1; }
   .n-gc-lumiere { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--n-encre-2); }
   @media (prefers-reduced-motion: reduce) { .n-gc-rail { scroll-behavior: auto; } }
+  /* (20 déc., Julien : « remets Copier ») « Copier » sous le code : une touche, 44 px au doigt, « Copié » un instant. */
+  .n-gc-copier { margin-top: 10px; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 16px; font-size: 15px; }
 }
+/* (20 déc.) Hors couche : la touche « posée » de studio.css (40 px à la souris) ne rétrécit pas « Copier » — 44 px partout, au comptoir. */
+:root:root body .n-gc .n-gc-copier { min-height: 44px; min-width: 44px; }

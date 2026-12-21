@@ -41,7 +41,23 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (20 déc., catalogue-vinted) docs/passation/2026-12-20-catalogue-vinted.md : marques, champs de chaque catégorie, ids pour publier seul.
+  { id: 'catalogue-vinted', date: '2026-12-20', titre: 'Les vraies listes de Vinted', phrase: 'Marque, taille, état : les choix de Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-cv-choisir-marque]' },
+  // (20 déc., vc-capture) Julien : « ça s'appelle pas des favoris, c'est des personnes intéressées, dans la cloche » ; « l'extension doit s'adapter ».
+  { id: 'vc-interesses-cloche', date: '2026-12-20', titre: 'Vestiaire : les personnes intéressées', phrase: 'Lues dans la cloche, même si Vestiaire change.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
+  // (20 déc., lbc-ventes-fausses) Julien : « des ventes bizarres… 19 annonces au lieu de 6… mes messages pas lus ».
+  { id: 'lbc-ventes-justes', date: '2026-12-20', titre: 'Leboncoin : seules tes vraies ventes', phrase: 'Achats à part, annonces en pause hors ligne, messages relus.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
+  // (20 déc., remettre-stock-copier) Julien : la place du Stock revient sur « À envoyer », « Copier » au comptoir, et l'aide
+  // « Un ordinateur toujours allumé » (Paramètres → Aide).
+  { id: 'stock-copier-ordi', date: '2026-12-20', titre: 'Où dans le stock, Copier le code', phrase: 'La place sur « À envoyer », Copier au comptoir.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'aide-ordinateur-allume', date: '2026-12-20', titre: 'Aide : un ordinateur toujours allumé', phrase: 'Cinq étapes, puis ton iPhone pilote le reste.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-ordinateur-allume]' },
+  // (20 déc., scanner-filigrane) Julien : « un endroit où on peut scanner une photo et VRM te dit s'il y a un filigrane avec un numéro ».
+  { id: 'scanner-filigrane', date: '2026-12-20', titre: 'Scanner une photo', phrase: 'VRM dit si elle porte ton filigrane, et son N°.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fgs-menu]' },
   // (19 déc., compte-ajoute, ext. 5.724 `compteajoute`) Julien : « une animation dans VRM quand un compte est ajouté ».
+  // (20 déc., orion-connexion, ext. 5.729 `orioncode`) La carte de l'extension sur iPhone (Orion) : le code par e-mail d'abord, verrou anti-robot.
+  { id: 'orion-code-mail', date: '2026-12-20', titre: 'iPhone : l’extension se connecte par code', phrase: 'Ton e-mail, le code reçu : aucun autre onglet.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (20 déc., relecture-fond, ext. 5.728 `relecturefond`) Julien : « il faut que je navigue sur Vinted pour que ça lise ».
+  { id: 'relu-sans-naviguer', date: '2026-12-20', titre: 'Tes annonces relues sans naviguer', phrase: 'Un onglet ouvert suffit : Vinted, Vestiaire, Leboncoin.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'compte-ajoute-anim', date: '2026-12-19', titre: 'Un compte ajouté, sa photo en grand', phrase: 'VRM, l’extension, Kops ou V-Tools : une animation l’annonce.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., apprentie-publier, ext. 5.722 `gesteappris`) Julien : « que VRM apprenne à publier automatiquement une annonce ».
   { id: 'publier-lbc-appris', date: '2026-12-19', titre: 'Publier sur Leboncoin, appris de ta main', phrase: 'Un toucher, puis chaque étape cochée jusqu’à l’annonce vue.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['leboncoin'], cible: '[data-ea-publier-lbc]' },
@@ -251,7 +267,7 @@ export const NOUVEAUTES = Object.freeze([
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
   // (16 déc., messages-restes) repris de #2031 : la raison sur la carte d'offre, « Toutes · Non lues » partout.
   { id: 'messages-offre-raison', date: '2026-12-16', titre: 'L’offre dit pourquoi elle est grisée', phrase: 'Une ligne sur la carte ; filtres « Toutes · Non lues ».', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
-  // (16 déc., vestiaire-suivi) historique-vestiaire.md : la vente Vestiaire expédiée sort de « À envoyer » (transporteur, bordereau, e-mail ; ext. 5.725).
+  // (16 déc., vestiaire-suivi) historique-vestiaire.md : la vente Vestiaire expédiée sort de « À envoyer » (transporteur, bordereau, e-mail ; ext. 5.730).
   { id: 'vestiaire-expediee', date: '2026-12-16', titre: 'Vestiaire : vente expédiée, enfin envoyée', phrase: 'Suivi Chronopost, bordereau ou e-mail de Vestiaire : la vente passe envoyée.', tab: 'cat_ventes', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   // (16 déc., filigrane-irregulier) docs/passation/2026-12-16-filigrane-irregulier.md : marque v3 sans tuile, lue sur la vignette de l'e-mail, accord des photos (ext. 5.724.0).
   { id: 'filigrane-v3', date: '2026-12-16', titre: 'Filigrane plus sûr et invisible', phrase: 'Reconnu même sur la petite photo des e-mails de vente.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },

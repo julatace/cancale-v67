@@ -107,7 +107,10 @@
     lu_annonces: { fr: ['{n} annonce', '{n} annonces'], en: ['{n} listing', '{n} listings'], es: ['{n} anuncio', '{n} anuncios'], it: ['{n} annuncio', '{n} annunci'], de: ['{n} Anzeige', '{n} Anzeigen'] },
     lu_messages: { fr: ['{n} message', '{n} messages'], en: ['{n} message', '{n} messages'], es: ['{n} mensaje', '{n} mensajes'], it: ['{n} messaggio', '{n} messaggi'], de: ['{n} Nachricht', '{n} Nachrichten'] },
     lu_offres: { fr: ['{n} offre', '{n} offres'], en: ['{n} offer', '{n} offers'], es: ['{n} oferta', '{n} ofertas'], it: ['{n} offerta', '{n} offerte'], de: ['{n} Angebot', '{n} Angebote'] },
-    lu_aimes: { fr: ['{n} j’aime', '{n} j’aime'], en: ['{n} like', '{n} likes'], es: ['{n} me gusta', '{n} me gusta'], it: ['{n} mi piace', '{n} mi piace'], de: ['{n} Like', '{n} Likes'] },
+    // 20 déc. (Julien : « ça s'appelle pas des favoris, c'est des personnes intéressées ») : le mot de Vestiaire.
+    lu_aimes: { fr: ['{n} personne intéressée', '{n} personnes intéressées'], en: ['{n} interested person', '{n} interested people'], es: ['{n} persona interesada', '{n} personas interesadas'], it: ['{n} persona interessata', '{n} persone interessate'], de: ['{n} interessierte Person', '{n} interessierte Personen'] },
+    avis_cloche_reapprise: { fr: 'Vestiaire a changé sa cloche : adresse réapprise.', en: 'Vestiaire changed its notifications: address relearned.', es: 'Vestiaire cambió sus notificaciones: dirección reaprendida.', it: 'Vestiaire ha cambiato le notifiche: indirizzo riappreso.', de: 'Vestiaire hat die Mitteilungen geändert: Adresse neu gelernt.' },
+    avis_cloche_illisible: { fr: 'Cloche Vestiaire illisible : ouvre-la une fois.', en: 'Vestiaire notifications unreadable: open them once.', es: 'Notificaciones de Vestiaire ilegibles: ábrelas una vez.', it: 'Notifiche Vestiaire illeggibili: aprile una volta.', de: 'Vestiaire-Mitteilungen unlesbar: einmal öffnen.' },
     lu_bordereaux: { fr: ['{n} bordereau', '{n} bordereaux'], en: ['{n} label', '{n} labels'], es: ['{n} etiqueta', '{n} etiquetas'], it: ['{n} etichetta', '{n} etichette'], de: ['{n} Etikett', '{n} Etiketten'] },
     lu_codes: { fr: ['{n} code de retrait', '{n} codes de retrait'], en: ['{n} pickup code', '{n} pickup codes'], es: ['{n} código de recogida', '{n} códigos de recogida'], it: ['{n} codice di ritiro', '{n} codici di ritiro'], de: ['{n} Abholcode', '{n} Abholcodes'] },
     lu_versements: { fr: ['{n} versement', '{n} versements'], en: ['{n} payout', '{n} payouts'], es: ['{n} pago', '{n} pagos'], it: ['{n} pagamento', '{n} pagamenti'], de: ['{n} Auszahlung', '{n} Auszahlungen'] },
@@ -627,6 +630,8 @@
     for (const x of liste.slice(-20)) {
       if (!x || !x.id || LUS_VUS.has(x.id) || x.p !== ici.site || cleCompteLu(x.c) !== cleCompteLu(ici.compte) || !(Date.now() - Number(x.at || 0) < 120000)) continue;
       LUS_VUS.add(x.id);
+      // 20 déc. : un AVIS (adresse réapprise / illisible) — une ligne, dite une fois, même site, même compte.
+      if (x.s === 'avis') { if (/^cloche_(reapprise|illisible)$/.test(String(x.a || ''))) { coin.setAttribute('data-avis', String(x.a)); dire([{ texte: T('avis_' + x.a), humeur: x.a === 'cloche_reapprise' ? 'content' : 'souci', ms: 4000 }]); } continue; }
       if (!(Number.isSafeInteger(x.lus) && x.lus > 0) || !LUS_ORDRE.includes(x.s)) continue;
       if (reglage === 'ventes' && x.s !== 'ventes' && x.s !== 'bordereaux') continue;
       if (reglage === 'essentiel' && !ESSENTIEL.has(x.s)) continue;

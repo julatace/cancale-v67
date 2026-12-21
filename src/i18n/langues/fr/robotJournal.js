@@ -162,6 +162,7 @@ export default {
   "rj.e_saute_prudence": "Lecture sautée · {l} · prudence 24 h · reprend seul",
   "rj.e_saute_stockage": "Lecture sautée · {l} · stockage illisible · relance le navigateur",
   "rj.e_rien": "Lu · {l} · rien de neuf",
+  "rj.e_forme": "Pas lu · {l} · le site a changé · rien d’écrit",
   "rj.e_cmd_apprise": "Commandes : adresse apprise",
   "rj.e_cmd_manque": "Commandes : ouvre Mes commandes une fois",
   "rj.d_envoi_ko_reseau": "Envoi à VRM pas passé à {h} · réseau coupé · réessai seul",

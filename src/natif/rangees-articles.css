@@ -37,3 +37,9 @@
 /* Ventes au téléphone : le compte à droite de la ligne du transport (là où un achat a son point relais), gris, il s'abrège. */
 :root:root body .n-v4-transport .n-v4-qui { display: inline-flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; max-width: 45%; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
 :root:root body .n-v4-transport .n-v4-qui .n-tt-article-qui-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* (20 déc., Julien : « remets où dans le stock ») « À envoyer » au téléphone : la place du Stock après le transporteur, gris, sur la
+   même ligne ; elle ne s'abrège jamais (le nom du transporteur cède avant elle). Aucune couleur nouvelle. */
+:root:root body .n-v4-transport .n-v4-place { flex: none; white-space: nowrap; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
+:root:root body .n-v4-transport .n-v4-place::before { content: '·'; margin-right: 8px; }
+/* Ordinateur : la colonne « Stock » du tableau, même gris, sur une ligne. */
+.n-tt-ordi .n-tt-place { white-space: nowrap; color: var(--n-encre-2); }

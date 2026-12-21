@@ -110,8 +110,16 @@ function useRapport(faits) {
   React.useEffect(() => {
     if (!pret || cle === '{}' || !AUTH.user) return undefined;
     // Les lectures arrivent l'une après l'autre : 20 s de calme d'abord (une photo à moitié lue ne part pas).
-    const t = setTimeout(() => { envoyerRapport(jourParis(Date.now()), photoRef.current).catch(() => {}); }, Math.max(20000, DEPART_MS - (Date.now() - T0)));
-    return () => clearTimeout(t);
+    // (20 déc., train 4 — banc charge-navigateur « temps réel coupé ») Le compte rendu ne part JAMAIS en plein repos : après le calme,
+    // au premier geste du vendeur (ou quand il quitte l'onglet) — une lecture et une écriture de moins quand personne n'y touche.
+    let parti = false, arme = false, geste = false;
+    const envoyer = () => { if (parti) return; parti = true; oter(); envoyerRapport(jourParis(Date.now()), photoRef.current).catch(() => {}); };
+    const surGeste = () => { if (arme) envoyer(); else geste = true; };
+    const surCache = () => { if (arme && document.visibilityState === 'hidden') envoyer(); };
+    const oter = () => { window.removeEventListener('pointerdown', surGeste, true); window.removeEventListener('keydown', surGeste, true); document.removeEventListener('visibilitychange', surCache); };
+    window.addEventListener('pointerdown', surGeste, true); window.addEventListener('keydown', surGeste, true); document.addEventListener('visibilitychange', surCache);
+    const t = setTimeout(() => { arme = true; if (geste) envoyer(); }, Math.max(20000, DEPART_MS - (Date.now() - T0)));
+    return () => { clearTimeout(t); oter(); };
   }, [cle, pret]);
 }
 
@@ -132,7 +140,9 @@ function calme(maintenant) {
 
 function useGuide({ ecran, faits }) {
   // Ce qu'il utilise : l'écran ouvert, compté (la mémoire se vide sur la base chaque minute et quand il quitte la page).
-  React.useEffect(() => { if (isCloudReady()) poserMemo(noterEcran(memo(), ecran)); else onCloudReady(() => poserMemo(noterEcran(lireMemoire(), ecran))); }, [ecran]);
+  // (20 déc., train 4 — banc charge-navigateur « temps réel coupé ») L'écran compté part AUSSITÔT avec l'écriture de l'ouverture (`tout`) :
+  // gardé une minute, il réécrivait la ligne `main` (et sa sauvegarde) en plein repos, sans aucun geste.
+  React.useEffect(() => { if (isCloudReady()) poserMemo(noterEcran(memo(), ecran), true); else onCloudReady(() => poserMemo(noterEcran(lireMemoire(), ecran), true)); }, [ecran]);
   React.useEffect(() => {
     const geste = () => { dernierGeste = Date.now(); };
     const off = abonnerIle((f) => { if (f.length) derniereIle = Date.now(); });
