@@ -246,7 +246,7 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir, communEch = '', poi
   return (
     <Rangee
       vignette={vignette(r, Photo, 56)}
-      titre={<><MarqueNouveau genre="ventes" id={r.cle} t={r.vendueLe ?? r.t}/>{r.titre}</>} lignes={2} valeur={prixRangee(r)} valeurForte
+      titre={<>{marqueVente(r)}{r.titre}</>} lignes={2} valeur={prixRangee(r)} valeurForte
       plaque={<MetaVente site={r.site} logo={r.site ? <LogoSite site={r.site} taille={16}/> : null} num={r.num} numDouble={r.numDouble} enAttente={r.numPasSu} taille={tailleSeule(r)} morceaux={morceauxEnv} transporteur={transporteurDe(r)}/>}
       // (2 déc., lot ventes-relier-achat — Julien : « On ne doit pas avoir le bouton Relier à l'annonce : c'est plutôt RELIER UN ACHAT »)
       // Le geste de la rangée : « Relier un achat » (ouvre « Relier achats et ventes » sur CETTE vente), « ✓ Relié » en vert une fois

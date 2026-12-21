@@ -78,7 +78,10 @@ export default function ArriveeBordereau({ nouveaux = [] }) {
     let fini = false;
     const r = racine.current;
     const jouer = async () => {
-      const cible = document.querySelector(`[data-arrivee-id="${CSS.escape(String(scene.lot[0].id))}"]`);
+      // La rangée VISIBLE (le téléphone et l'ordinateur peuvent monter chacun la leur ; une rangée `display: contents` n'a pas de boîte).
+      const boite = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
+      const cible = [...document.querySelectorAll(`[data-arrivee-id="${CSS.escape(String(scene.lot[0].id))}"]`)]
+        .map((e) => (boite(e) ? e : [...e.children].find(boite) || null)).find(Boolean) || null;
       try { window.dispatchEvent(new CustomEvent('vrm:arrivee', { detail: { espace: 'expedier', ids: scene.lot.map((x) => String(x.id)) } })); } catch (_) { /* rien */ }
       const robot = r && r.querySelector('.vrm-ab-robot');
       if (sansMouvement() || !r) {
