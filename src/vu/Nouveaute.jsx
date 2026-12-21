@@ -122,13 +122,14 @@ export function MarqueNouveau({ genre, id, t, forte, hote, className = '' }) {
     h.addEventListener('click', toucher);
     return () => { h.removeEventListener('click', toucher); if (phase === 'vu') h.removeAttribute('data-vrm-nouveau'); };
   }, [phase, fort, hote, genre, sid, tm]);
-  // Vue ≥ 1 s à l'écran (page visible) ⇒ notée ; puis le fondu.
+  // Vue ≥ 1 s à l'écran (page visible) ⇒ notée ; puis le fondu. (21 déc.) Pas pendant l'arrivée d'un bordereau (« moment 8 »,
+  // src/colis/ArriveeBordereau.jsx) : la rangée attend, invisible, puis se pose ; c'est la scène qui la note vue après sa pose.
   React.useEffect(() => {
     const el = ref.current; if (!el || phase !== 'oui') return undefined;
     let minuteur = null;
     const arreter = observer(el, (visible) => {
       if (minuteur) { clearTimeout(minuteur); minuteur = null; }
-      if (visible && !(typeof document !== 'undefined' && document.hidden)) minuteur = setTimeout(() => { minuteur = null; if (brut != null) ecrire(marquerVus(brut, genre, [{ id: sid, t: tm }])); }, VU_APRES_MS);
+      if (visible && !(typeof document !== 'undefined' && document.hidden) && !el.closest('[data-ab-attend],[data-ab-pose]')) minuteur = setTimeout(() => { minuteur = null; if (brut != null) ecrire(marquerVus(brut, genre, [{ id: sid, t: tm }])); }, VU_APRES_MS);
     });
     return () => { if (minuteur) clearTimeout(minuteur); arreter(); };
   }, [phase, genre, sid, tm]);
