@@ -86,7 +86,7 @@ const image = (pg) => pg.evaluate(() => {
 });
 
 (async () => {
-  const nav = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox', '--use-angle=swiftshader'] });
+  const nav = await chromium.launch({ executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader'] });
   try {
     // ── V : la visite, de bout en bout, sur trois vues ───────────────────────────────────────────────────────────────────
     for (const [nomVue, opt] of [['360-clair', {}], ['360-sombre', { scheme: 'dark' }], ['390-sombre', { scheme: 'dark', mobile: true }]]) {
