@@ -16,6 +16,7 @@
 //    A2 il est à droite, à côté du code (même rangée, au plus 28 px entre eux), le code en chasse fixe ≥ 20 px ;
 //    A3 rien n'est coupé sur une carte (aucun texte rogné, ni « … ») ; « Date limite pas sue » s'écrit en entier ;
 //    T1 la tête ne redit pas le nombre en grand (aucun chiffre ≥ 28 px) ; T2 au plus un bouton plein ; aucune erreur de page.
+//    D1 « Achats » écrit une fois et un seul « ⋯ », dans la vitrine puis sous « Liste » (le tableau).
 //  SHOTS=<dossier> : captures (regarde-les). BANC_DIST=<dist d'avant> : ROUGE (photo 56, anneau 16 dans la ligne grise, date coupée).
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -123,6 +124,20 @@ const lire = (pg) => pg.evaluate(() => {
           JSON.stringify(m.cartes.map((x) => [x.code, x.coupes])));
         Jn.dit(vue, 'T1 la tête ne redit pas le nombre en grand', !!m.tete && Array.isArray(m.tete.gros) && m.tete.gros.length === 0, JSON.stringify(m.tete));
         Jn.dit(vue, 'T2 au plus un bouton plein', m.pleins <= 1, String(m.pleins));
+        // D1 (21 déc., coordinateur : « Achats » écrit deux fois, le titre puis une rangée de boutons) : un écran ne redit pas son
+        // titre ni son geste. Dans la vitrine PUIS sous « Liste » (le tableau, `vrm_achats_vue[_tel]` = 'tableau') : UN titre
+        // « Achats » visible, UN « ⋯ » visible (la barre v3 du téléphone le porte ; la ligne d'avant se tait).
+        const doublons = () => pg.evaluate(() => {
+          const vis = (e) => { if (!e.getClientRects().length) return false; const st = getComputedStyle(e); if (st.visibility === 'hidden' || Number(st.opacity) === 0) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight; };
+          const titres = [...document.querySelectorAll('h1, h2, button, [role="button"], a')].filter((e) => e.textContent.trim() === 'Achats' && vis(e) && !e.closest('nav, aside, [data-n-onglets], .n-barre-onglets, .vrm-sidebar, [role="tablist"]'));
+          const plus = [...document.querySelectorAll('[data-ach-plus], [data-n-coque-plus]')].filter(vis);
+          return { titres: titres.map((e) => e.tagName + '.' + String(e.className || '').slice(0, 30)), plus: plus.length };
+        });
+        const d1 = await doublons();
+        await pg.evaluate(() => { try { localStorage.setItem('vrm_achats_vue_tel', 'tableau'); localStorage.setItem('vrm_achats_vue', 'tableau'); window.dispatchEvent(new Event('vrm:achats-vue')); } catch (_) {} });
+        await pg.waitForTimeout(2500);
+        const d2 = await doublons();
+        Jn.dit(vue, 'D1 « Achats » écrit une fois, un seul « ⋯ » (vitrine puis « Liste »)', [d1, d2].every((d) => d.titres.length === 1 && d.plus === 1), JSON.stringify({ vitrine: d1, liste: d2 }));
         Jn.dit(vue, 'aucune erreur de page', !Jp.erreurs.filter((x) => !/^warning\b/i.test(String(x))).length, Jp.erreurs.slice(0, 3).join(' | '));
       } catch (e) { Jn.dit(vue, 'le banc a tourné', false, String(e && e.message || e).slice(0, 300)); }
       await ctx.close();
