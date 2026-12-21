@@ -47,4 +47,14 @@ dressing), **après 4** (toutes à la 1re visite, 0 ensuite).
 ## Preuves
 - `scripts/audit-robot-differences.cjs` : 20 verts ; `--prouve` 8/8 mutations rouges ; 15 rouges sur le code d'avant (#2322).
 - `scripts/bancs/robot-differences-page.cjs` (robot de la page, 1512 / 390 Orion / 390 sombre / anglais) et
-  `scripts/bancs/robot-differences-app.cjs` (« Maintenant » et l'île, 1512 / 390 / 390 sombre).
+  `scripts/bancs/robot-differences-app.cjs` (« Maintenant » et l'île, 1512 / 390 / 390 sombre) : 20 et 15 verts, captures
+  regardées ; tous deux dans la part 3 des bancs (bloquants). D0 attend que le point de départ soit dit ET fini avant les
+  5 relectures (sans cette attente, la page parlait encore de « Allumé » et la phrase de départ arrivait dans la fenêtre de D1).
+- Balayage des 420 audits : rouges hors de ce chantier seulement — zips non refaits (`audit-extension-zip`,
+  `audit-paquets-boutiques`, `audit-web-store` : la version est posée par le train), et `audit-avis-negatif`,
+  `audit-favoris-jujuf38`, `audit-ordinateur-serveur-route` (R5, l'heure de nuit) rouges aussi sur la base #2322.
+
+## Reste à faire (le train)
+- Poser la version de l'extension (après #2322), `EXT_ATTENDUE`, refaire les zips.
+- Messages, Leboncoin et Vestiaire restent en nombres tant que leurs captures ne donnent pas `i` (titre, prix) — le helper
+  `capteLbc(…, infoDe)` est prêt, leurs lecteurs n'ont pas été touchés (autres chantiers du 20 déc.).
