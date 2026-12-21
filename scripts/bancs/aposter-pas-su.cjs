@@ -25,6 +25,17 @@ let ko = 0;
 const dire = (ok, l, d) => { if (!ok) ko++; console.log(`${ok ? '✅' : '❌'} ${l}${d !== undefined ? '  ' + JSON.stringify(d).slice(0, 600) : ''}`); };
 const cap = async (pg, nom) => { if (process.env.SHOTS) await pg.screenshot({ path: path.join(process.env.SHOTS, nom + '.png') }).catch(() => {}); };
 const REFUSE_UN = J.COMPTES[1];
+// La base « comme Julien » ne porte la liste des ventes que du 1er compte : les deux autres n'ont JAMAIS été lus (la règle dit
+// alors « au moins », à raison). Ici chaque compte a sa liste, lue (vide pour les deux autres) — « tout lu » existe vraiment.
+function baseLue() {
+  const b = J.base();
+  const r0 = b.rows.find((r) => r.id === `harvest_${J.COMPTES[0].uid}_orders_sold`);
+  for (const c of J.COMPTES.slice(1)) {
+    const id = `harvest_${c.uid}_orders_sold`;
+    if (r0 && !b.rows.some((r) => r.id === id)) b.rows.push({ ...r0, id, data: { ...r0.data, nItems: 0, payload: { ...r0.data.payload, my_orders: [] } } });
+  }
+  return b;
+}
 
 // `refus` : (uid) => vrai si les ventes de ce compte sont refusées par la base (503).
 async function refuser(pg, refus) {
@@ -60,7 +71,7 @@ async function ongletVinted(pg) {
       const v = `${W} sombre`;
       // ── A : tout refusé ──
       {
-        const o = await J.ouvrir(P, nav, { W });
+        const o = await J.ouvrir(P, nav, { W, b: baseLue() });
         await refuser(o.pg, () => true);
         await o.pg.goto(`${URL()}/?tab=journee`, { waitUntil: 'domcontentloaded' }).catch(() => {});
         await P.pret(o.pg);
@@ -82,7 +93,7 @@ async function ongletVinted(pg) {
       }
       // ── B : un compte refusé ──
       {
-        const o = await J.ouvrir(P, nav, { W });
+        const o = await J.ouvrir(P, nav, { W, b: baseLue() });
         await refuser(o.pg, (u) => u === REFUSE_UN.uid);
         await o.pg.goto(`${URL()}/?tab=journee`, { waitUntil: 'domcontentloaded' }).catch(() => {});
         await P.pret(o.pg);
@@ -97,7 +108,7 @@ async function ongletVinted(pg) {
       }
       // ── B3 : tout lu ──
       {
-        const o = await J.ouvrir(P, nav, { W });
+        const o = await J.ouvrir(P, nav, { W, b: baseLue() });
         await o.pg.goto(`${URL()}/?tab=journee`, { waitUntil: 'domcontentloaded' }).catch(() => {});
         await P.pret(o.pg);
         const pub = await attendrePub(o.pg, (p) => !!p && Number.isFinite(p.total));
