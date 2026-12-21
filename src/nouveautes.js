@@ -97,6 +97,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'compte-ajoute-anim', date: '2026-12-19', titre: 'Un compte ajouté, sa photo en grand', phrase: 'VRM, l’extension, Kops ou V-Tools : une animation l’annonce.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., apprentie-publier, ext. 5.722 `gesteappris`) Julien : « que VRM apprenne à publier automatiquement une annonce ».
   { id: 'publier-lbc-appris', date: '2026-12-19', titre: 'Publier sur Leboncoin, appris de ta main', phrase: 'Un toucher, puis chaque étape cochée jusqu’à l’annonce vue.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['leboncoin'], cible: '[data-ea-publier-lbc]' },
+  // (20 déc., logo-extension-sites) Julien, à l'ordinateur : le logo de l'application en tête de la barre, le voyant de l'extension à côté.
+  { id: 'logo-voyant-extension', date: '2026-12-20', titre: 'Le vrai logo, et le voyant de l’extension', phrase: 'À côté du logo : allumée, sur combien de navigateurs.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-ie]' },
   // (19 déc., reauth-renvoyer) Réglages → Changer mon mot de passe : un nouveau code sur SON toucher, après 60 s.
   { id: 'mdp-renvoyer-code', date: '2026-12-19', titre: 'Mot de passe : renvoyer le code', phrase: 'Pas reçu ? Redemande un code après 60 s.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., parite-sites, ext. 5.711 `vcrelirearticles` `lbcinteret`) Julien : « les messages aux favoris sur Leboncoin, Vestiaire […] ça n'a jamais marché ».
