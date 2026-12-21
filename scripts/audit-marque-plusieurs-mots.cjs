@@ -27,8 +27,8 @@ const arg = (n) => { const a = process.argv.find((x) => x.startsWith('--' + n));
 const MUTATIONS = {
   // extractBrand coupe au premier mot
   premiermot: ['app', "for(const b of KNOWN_BRANDS){if(t.includes(b.toLowerCase())) return b;}", "return text.trim().split(' ')[0];"],
-  // la liste n'est plus triée par longueur, et une marque courte passe devant
-  tri: ['app', "'Kappa','Hummel','Umbro','Ellesse','Diadora','Lotto'].sort((a,b)=>b.length-a.length);", "'Kappa','Hummel','Umbro','Ellesse','Diadora','Lotto'];KNOWN_BRANDS.unshift('Jordan','New');"],
+  // une marque courte passe devant une marque de plusieurs mots qui la contient (« Jordan » avant « Air Jordan »)
+  tri: ['app', "'Diadora','Lotto'];", "'Diadora','Lotto'];KNOWN_BRANDS.unshift('Jordan','New');"],
   // la base de banc coupe au premier mot
   banc: ['banc', "return m || t.split(' ')[0];", "return t.split(' ')[0];"],
   // la facette devine la marque par le premier mot du titre
@@ -55,11 +55,16 @@ async function principal(mutation) {
   const app = texte('app', mutation);
   const debut = app.indexOf('const KNOWN_BRANDS=['), fin = app.indexOf('\n}\n', app.indexOf('function extractBrand(text){', debut));
   dit(debut >= 0 && fin > debut, 'B0 KNOWN_BRANDS et extractBrand trouvés dans src/App.jsx');
-  const extractBrand = new Function(app.slice(debut, fin + 2) + '\nreturn extractBrand;')();
+  const { extractBrand, KNOWN_BRANDS } = new Function(app.slice(debut, fin + 2) + '\nreturn { extractBrand, KNOWN_BRANDS };')();
+  // B4 : extractBrand rend la PREMIÈRE marque trouvée ; une marque contenue dans une autre (« Jordan » dans « Air Jordan »)
+  // doit donc venir APRÈS elle dans la liste.
+  const malRanges = [];
+  KNOWN_BRANDS.forEach((court, i) => KNOWN_BRANDS.forEach((long, j) => { if (long !== court && long.toLowerCase().includes(court.toLowerCase()) && i < j) malRanges.push(court + ' avant ' + long); }));
+  dit(!malRanges.length, 'B4 KNOWN_BRANDS : une marque contenue dans une autre vient après elle', malRanges);
   const CAS = [['New Balance 550 crème taille 42', 'New Balance'], ['new balance 9060 grise', 'New Balance'], ['Air Jordan 1 Mid taille 43', 'Air Jordan'],
-    ['Onitsuka Tiger Mexico 66', 'Onitsuka Tiger'], ['Le Coq Sportif Arthur Ashe', 'Le Coq Sportif'], ['Casquette New Era 9Forty', 'New Era'], ['Under Armour HOVR', 'Under Armour']];
+    ['Le Coq Sportif Arthur Ashe', 'Le Coq Sportif'], ['Sergio Tacchini Young Line', 'Sergio Tacchini'], ['Casquette New Era 9Forty', 'New Era'], ['Under Armour HOVR', 'Under Armour']];
   for (const [t, attendu] of CAS) dit(extractBrand(t) === attendu, `B1 extractBrand(« ${t} ») = « ${attendu} »`, extractBrand(t));
-  dit(!['New', 'Air', 'Le', 'Under', 'Onitsuka'].includes(extractBrand('New Balance 550')), 'B2 « New Balance 550 » ne donne jamais un premier mot', extractBrand('New Balance 550'));
+  dit(!['New', 'Air', 'Le', 'Under', 'Sergio'].includes(extractBrand('New Balance 550')), 'B2 « New Balance 550 » ne donne jamais un premier mot', extractBrand('New Balance 550'));
   // clesVenteStats : le champ de l'annonce d'abord.
   const cles = /const clesVenteStats = \(titre, it\) => \(\{\n  marque: \(it && it\.brand\) \|\| extractBrand\(titre \|\| ''\) \|\| '',/.test(app);
   dit(cles, 'B3 Mes chiffres : la marque = le champ de l\'annonce, sinon extractBrand (jamais un premier mot)');
