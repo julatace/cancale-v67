@@ -22,7 +22,10 @@ export const casseLisible = (t) => {
 };
 
 // `nomTransporteur` : le nom montré (« Mondial Relay ») quand l'écran le connaît ; `d.transporteur` reste la clé lue.
-export function ArriveA({ d, geste = null, Icon = null, logo = null, nomTransporteur = '', sansTransporteur = false, compact = false, onGeste = null, attrs = null }) {
+// (21 déc., ext. `kopstout` — Julien : « on capte absolument tout de Kops ») `via` : l'outil d'achat de CET achat (kops, vtools) ;
+// `infos` : ce que l'outil dit en plus (vendeur, étape du suivi, date prévue, `autres` = tous ses autres champs), sous « Détails ».
+const nomOutil = (via) => (via === 'kops' ? 'Kops' : via === 'vtools' ? 'V-Tools' : tr('aa.source.outil'));
+export function ArriveA({ d, geste = null, Icon = null, logo = null, nomTransporteur = '', sansTransporteur = false, compact = false, onGeste = null, attrs = null, via = '', infos = null }) {
   const [ouvert, setOuvert] = useState(false);
   const ic = (n, t = 18) => (Icon ? <Icon name={n} size={t}/> : null);
   const tete = <div className="n-aa-tete">{ic('pin', 15)}<span>{tr('aa.titre')}</span></div>;
@@ -66,7 +69,12 @@ export function ArriveA({ d, geste = null, Icon = null, logo = null, nomTranspor
     d.horaires ? { k: 'horaires', l: tr('aa.d.horaires'), v: d.horaires } : null,
     d.limite ? { k: 'limite', l: tr('aa.d.limite'), v: d.limite } : null,
     d.code ? { k: 'code', l: tr('aa.d.code'), v: d.code, code: true } : null,
+    d.source === 'outil' ? { k: 'source', l: tr('aa.d.source'), v: nomOutil(via) } : null,
+    infos && infos.vendeur ? { k: 'vendeur', l: tr('aa.d.vendeur'), v: infos.vendeur } : null,
+    infos && infos.etapeSuivi ? { k: 'etape', l: tr('aa.d.etapeSuivi'), v: infos.etapeSuivi } : null,
+    infos && infos.prevueLe ? { k: 'prevue', l: tr('aa.d.prevue'), v: String(infos.prevueLe).slice(0, 10) } : null,
   ].filter(Boolean);
+  const autres = infos && infos.autres && typeof infos.autres === 'object' ? Object.entries(infos.autres).slice(0, 40) : [];
   return (
     <section className={'n-aa' + (compact ? ' n-aa-compact' : '')} data-arrive-a="connu" data-aa-sorte={d.sorte} data-aa-source={d.source}
       data-aa-transporteur={d.transporteur || ''} data-aa-change={d.change ? '1' : '0'} {...(attrs || {})}>
@@ -86,12 +94,14 @@ export function ArriveA({ d, geste = null, Icon = null, logo = null, nomTranspor
       </div>
       {domicile ? null : <div className="n-aa-actions">
         {/* (19 déc., Julien : « pas un lien vers l'itinéraire ») AUCUN itinéraire, nulle part dans Achats (audit-point-verifie I1). */}
-        {details.length || d.qr ? <button type="button" className="sb-touche n-aa-btn" aria-expanded={ouvert ? 'true' : 'false'} onClick={() => setOuvert((x) => !x)} data-aa-action="details">
+        {details.length || d.qr || autres.length ? <button type="button" className="sb-touche n-aa-btn" aria-expanded={ouvert ? 'true' : 'false'} onClick={() => setOuvert((x) => !x)} data-aa-action="details">
           {ic(ouvert ? 'chevronHaut' : 'chevronBas', 16)}<span>{tr('aa.details')}</span></button> : null}
       </div>}
       {ouvert && !domicile ? (
         <dl className="n-aa-details" data-aa-details="">
           {details.map((x) => <div key={x.k} className="n-aa-ligne" data-aa-d={x.k}><dt>{x.l}</dt><dd className={x.code ? 'n-aa-code' : ''}>{x.v}</dd></div>)}
+          {autres.length ? <div className="n-aa-ligne n-aa-autres" data-aa-d="autres"><dt>{tr('aa.d.autres', { outil: nomOutil(via) })}</dt>
+            <dd><ul className="n-aa-autres-liste">{autres.map(([k, v]) => <li key={k} data-aa-autre={k}><span className="n-aa-autre-k">{k.replace(/\./g, ' › ')}</span> <span className="n-aa-autre-v">{typeof v === 'boolean' ? (v ? tr('aa.oui') : tr('aa.non')) : String(v)}</span></li>)}</ul></dd></div> : null}
           {d.qr ? <div className="n-aa-ligne" data-aa-d="qr"><dt>{tr('aa.d.qr')}</dt><dd><img className="n-aa-qr" src={d.qr} alt={tr('aa.d.qr')} width="132" height="132" loading="lazy"/></dd></div> : null}
         </dl>) : null}
     </section>

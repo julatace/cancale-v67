@@ -20,7 +20,7 @@ export function ArriveAFiche({ lignes, Icon = null }) {
   return (
     <DansFiche cle={cleDe(ligne)} place="contexte" seulementFiche>
       <ArriveA d={ligne.destination} geste={ligne.gesteDest || null}
-        Icon={Icon} logo={t && t.logo ? t.logo : null} nomTransporteur={t ? (t.nom || '') : ''} attrs={{ 'data-fd-arrive-a': String(ligne.cle) }}/>
+        Icon={Icon} logo={t && t.logo ? t.logo : null} nomTransporteur={t ? (t.nom || '') : ''} attrs={{ 'data-fd-arrive-a': String(ligne.cle) }} via={ligne.via || ''} infos={ligne.outilInfos || null}/>
     </DansFiche>
   );
 }

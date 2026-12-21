@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'kops-points-relais': {
+    en: ['Kops: the pickup point of each purchase', 'Arrives at shows the point, the code and all of Kops.'],
+    es: ['Kops: el punto de recogida de cada compra', 'Llega a muestra el punto, el código y todo Kops.'],
+    it: ['Kops: il punto di ritiro di ogni acquisto', 'Arriva a mostra il punto, il codice e tutto Kops.'],
+    de: ['Kops: der Abholpunkt jedes Kaufs', 'Kommt an zeigt den Punkt, den Code und alles von Kops.'],
+  },
   'equipe-bientot': {
     en: ['Team mode: coming soon', 'Inviting a helper comes later.'],
     es: ['Modo equipo: pronto', 'Invitar a un ayudante llegará más tarde.'],

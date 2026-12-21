@@ -28,8 +28,21 @@ export const viaDeLigne = (id) => (/_achats_tiers_t3$/.test(String(id || '')) ? 
 
 const RE_PSEUDO = /^[\p{L}\p{N}._-]{2,40}$/u;
 const texte = (v, max) => (typeof v === 'string' ? v.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
-const TXT = { titre: 200, compte: 40, formulation: 160, statut: 80, groupe: 60, codeStatut: 60, transporteur: 60, point: 120, adressePoint: 200 };
-const DATES = ['commandee', 'expediee', 'disponible', 'livree', 'limite'];
+const TXT = { titre: 200, compte: 40, formulation: 160, statut: 80, groupe: 60, codeStatut: 60, transporteur: 60, point: 120, adressePoint: 200,
+  // (21 déc., ext. `kopstout` — Julien : « on capte absolument tout de Kops ») le point en morceaux, ses horaires, son transporteur, l'étape du suivi.
+  ruePoint: 120, villePoint: 60, horairesPoint: 300, transporteurPoint: 60, etapeSuivi: 120 };
+const DATES = ['commandee', 'expediee', 'disponible', 'livree', 'limite', 'prevueLe', 'majLe', 'annuleeLe'];
+// `autres` : les champs simples de la commande que rien d'autre ne nomme (revérifiés : un objet plat, 40 au plus, ni « @ » ni lien).
+export function autresNets(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const o = {}; let n = 0;
+  for (const [k, x] of Object.entries(v)) {
+    if (n >= 40 || !/^[a-z0-9.]{1,60}$/.test(k)) continue;
+    if (typeof x === 'boolean' || (typeof x === 'number' && Number.isFinite(x))) { o[k] = x; n++; }
+    else if (typeof x === 'string') { const t = texte(x, 80); if (t && !/@|https?:|www\./i.test(t)) { o[k] = t; n++; } }
+  }
+  return n ? o : null;
+}
 const CENTIMES = ['prixC', 'totalC', 'protectionC', 'portC'];
 
 // UN enregistrement capté, revérifié (liste blanche) — `null` sans identité Vinted.
@@ -53,6 +66,14 @@ export function recCapte(r, via = '') {
   const su = texte(r.suivi, 40).replace(/\s+/g, '').toUpperCase(); if (/^[A-Z0-9-]{6,40}$/.test(su)) o.suivi = su;
   const cd = texte(r.codeRetrait, 30); if (/^[A-Za-z0-9]{3,24}$/.test(cd)) o.codeRetrait = cd;
   if (/^\d{5,20}$/.test(String(r.conv || ''))) o.conv = String(r.conv);
+  { const cp = texte(r.cpPoint, 12).replace(/\s+/g, ''); if (/^[0-9A-Z-]{4,10}$/i.test(cp)) o.cpPoint = cp; }
+  { const id = texte(r.idPoint, 30); if (/^[A-Za-z0-9_-]{1,30}$/.test(id)) o.idPoint = id; }
+  if (['relais', 'consigne'].includes(r.typePoint)) o.typePoint = r.typePoint;
+  if (['relais', 'consigne', 'domicile'].includes(r.livraison)) o.livraison = r.livraison;
+  for (const k of ['qrRetrait', 'lienSuivi']) { const t = texte(r[k], 600); if (/^https:\/\/[^\s"'<>]{4,600}$/i.test(t)) o[k] = t; }
+  { const v = texte(r.vendeur, 40); if (RE_PSEUDO.test(v) && !/@/.test(v)) o.vendeur = v; }
+  if (/^\d{1,20}$/.test(String(r.vendeurId || ''))) o.vendeurId = String(r.vendeurId);
+  { const a = autresNets(r.autres); if (a) o.autres = a; }
   const tailles = (Array.isArray(r.tailles) ? r.tailles : []).map((x) => texte(x, 20)).filter(Boolean).slice(0, 20);
   if (tailles.length) o.tailles = tailles;
   o.nb = Number.isSafeInteger(r.nb) && r.nb > 0 && r.nb < 1000 ? r.nb : 1;
