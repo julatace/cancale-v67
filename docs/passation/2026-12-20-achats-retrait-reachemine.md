@@ -109,3 +109,13 @@ ces lots : 22 rouges (E, EL, G, D1, D2, T2 ; T1 déjà vert).
   `harvest_*_suivi_<tx>` de cet achat.
 - `rangees-articles` B1 (390) et `audit-logique-ecrans` sont rouges AUSSI sur le code d'avant (pas de ce lot).
 - `audit-rappels-colis --prouve` : la mutation `rappel-2e-ligne` a une ancre périmée, déjà sur le code d'avant.
+
+## 15. Revue du 21 déc. : « le plus pressé » et « Retiré »
+
+- La tête d'« À retirer » (`TeteRetraits`, `src/natif/ecrans/AchatsV3.jsx`) prenait aussi une date limite ESTIMÉE (garde du
+  transporteur) : « Le plus pressé : Banc-Est · dans 3 j » au-dessus d'une carte « Date limite pas sue ». Elle ne lit plus que
+  `echeanceColis(...).source === 'lue'` ; aucune lue ⇒ « Date limite pas sue », sans point. `data-achats-tete-limite` = lue | pas-sue.
+- La tournée de Ma journée (`src/Tournee.jsx`) lit déjà seulement des dates lues : `prochaineLimite` (`src/relaisColis.js`) vient de
+  `c.jours`, posé par `etatRetrait` qui ne rend `jours` que pour une limite lue (sinon `age`/`garde`, jamais affichés).
+- « Retiré » (ordinateur) : 999 px mesuré (capsule) ⇒ tuile de la famille d'Achats (#2331), rayon 12, surface de carte, filet.
+- Banc : H1, H2 (tête), B1 (bouton, styles calculés) ; cas `CAS=sanslimite`. Rouges sur le dist d'avant : H1, H2, B1 (rayon 999).
