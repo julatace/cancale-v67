@@ -45,6 +45,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'entreprise-une-fois', date: '2026-12-20', titre: 'Ton entreprise : demandée une seule fois', phrase: '« Non merci » suffit, tout reste dans Factures.', tab: 'invoices', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (20 déc., codes-anti-robot) Julien : « empêche le spamming dans l'endroit où on remplit le code ». 8 chiffres, verrou après 5 faux.
   { id: 'codes-anti-robot', date: '2026-12-20', titre: 'Code de connexion mieux protégé', phrase: 'Cinq codes faux : le champ fait une pause.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (20 déc., vendue-bandeau) Julien : « ça fait que me proposer ça tout en haut […] les annonces ne sont même plus en ligne ».
+  { id: 'vendue-retirer-utile', date: '2026-12-20', titre: 'Vendu ailleurs : seulement ce qui reste', phrase: 'Une annonce encore en ligne ailleurs, un bouton.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'ebay', 'vestiaire', 'vinted'] },
   // (20 déc., equipe-bientot) Julien : « mets-le arrive bientôt, on le fera plus tard ». Le mode équipe est mis de côté.
   { id: 'equipe-bientot', date: '2026-12-20', titre: 'Mode équipe : bientôt', phrase: 'Inviter un aide arrive plus tard.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., groupe-unique) Julien : « créer un groupe dans Carte alors qu'on a un onglet Groupe exprès ». Créer et gérer : l'onglet Groupes seul.

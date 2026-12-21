@@ -706,16 +706,19 @@ import { FeuilleARepondreEbay, FeuilleEncoreSurEbay } from '../ebay/ApresVenteFe
 import { lireVenduDirect, appliquerVenduDirect } from '../ebay/venduDirect.js';   // (11 déc.) la vente eBay vue en secondes, lue par l'app
 import { LIGNE_VENDU_EMAIL, fusionnerVenduEmail } from '../../api/_lib/vendu-retirer.js';   // (18 déc.) la vente vue par E-MAIL, jointe à « Retirée partout »
 import { NUM_RETRAIT_LIEN, EBAY_ENCORE_LIEN } from '../retrait/lien.js';   // (22 nov., intégration finale ; 11 déc. : la notification eBay)
+import { preuveLbc, preuveEbay, preuveVinted, preuveVestiaire, listeAProposer } from '../retrait/aMontrer.js';   // (20 déc.) la rangée « Vendue sur X » : seulement une annonce PROUVÉE en ligne
 let _eavLienPris = false;   // le lien de la notification n'ouvre la liste qu'une fois par chargement
 // (9 déc.) « Retirée partout » (src/retrait/FeuilleRetrait.jsx) À LA DEMANDE : son morceau ne part que s'il y a une vente à
 // retirer (la liste publiée) ou le lien d'une notification — sinon Ma journée ne le charge pas (budget-vitesse).
 let _modRetrait = null;
 const chargerRetrait = () => import('../retrait/FeuilleRetrait.jsx').then((m) => { _modRetrait = m; return m; });
 const CarteRetraitsParesseuse = lazySur(chargerRetrait);
+// (20 déc., Julien : « ça fait que me proposer ça tout en haut […] alors que les annonces ne sont même plus en ligne ») La place
+// n'est réservée que pour une annonce PROUVÉE encore en ligne ailleurs (src/retrait/aMontrer.js) : une vente ancienne dont les
+// annonces sont parties, ou un site jamais relu, ne réserve plus rien (« pas su » ne vaut pas « oui »).
 const aDesRetraits = () => {
   if (NUM_RETRAIT_LIEN) return true;
-  const l = load(RETIRER_CLE, null);
-  return !!(l && ((Array.isArray(l.items) && l.items.length) || (Array.isArray(l.pasSurs) && l.pasSurs.length)));
+  return listeAProposer(load(RETIRER_CLE, null));
 };
 // (10 déc., chargement-rapide — vidéo de Julien, 15:28 : deux cartes « Retirée partout » arrivaient EN TÊTE après l'écran, tout
 // descendait de ~147 px) LA PLACE EST DÉCIDÉE À LA 1RE IMAGE : une liste rangée sur l'appareil ⇒ une rangée de 72 px réservée
@@ -24577,6 +24580,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const nomL = (id) =>
       Object.values(comptesL).find((c) => String(c.id) === String(id))?.name ||
       String(id || "Compte Leboncoin");
+    // (20 déc., Julien : « les annonces ne sont même plus en ligne ») La preuve « en ligne » de chaque annonce (la lecture complète
+    // la plus récente de « Mes annonces », < 24 h — src/retrait/aMontrer.js) : seule une preuve fait monter « retirer » dans la rangée.
+    const lecturesL = Array.isArray(rows) ? rows.find((r) => r.id === "lbc_listings")?.lectures || null : null;
+    const maintenantP = Date.now();
     for (const ad of Object.values(items)) {
       if(!ad||ad.id==null)continue;
       const lien = lienAnnonceLeboncoin(ad);
@@ -24601,6 +24608,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             : null,
         lien: idDuLien===String(ad.id)?lien:null,
         onglet: "leboncoin",
+        preuve: preuveLbc(ad, { enVente: (x) => annonceLbcEnVente(x, venduesL), lectures: lecturesL, maintenant: maintenantP }),
       });
     }
     for (const v of Object.values(ventesL))
@@ -24647,6 +24655,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           String(a.listingStatus || a.status || ""),
         ),
         onglet: "ebay_annonces",
+        preuve: (() => { const lg = ea.lignes?.find((l) => l.compte.ref === (a._compte || "principal"))?.ligne; return preuveEbay({ active: !/(ended|sold|inactive|supprim)/i.test(String(a.listingStatus || a.status || "")), complet: lg?.complet, capturedAt: Number(lg?.capturedAt) || null, maintenant: maintenantP }); })(),
       });
     for (const o of ev?.items || [])
       if (commandeEbayEngagee(o))
@@ -24698,6 +24707,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             ? "https://www.vinted.fr/items/" + it.id
             : null,
           onglet: "cat_annonces",
+          preuve: preuveVinted(it, { complete: Array.isArray(listings.items) && !listings.incomplet, lu: Number(listings.lues?.[String(it._acc?.vinted_user_id)]) || null, maintenant: maintenantP }),
         });
     // (9 déc.) Le prix de la vente (lu sur SA commande, en euros ; sinon rien) : « Vendue sur Vinted · 58 € » du guide.
     const montantVinted = new Map();
@@ -24736,7 +24746,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (Array.isArray(rowsVc) && rowsVc.every((r) => r.owner === owner && ["vc_listings", "vc_ventes"].includes(r.id))) {
       const lst = rowsVc.find((r) => r.id === "vc_listings") || null;
       const rv = retraitsVestiaire({ lst: avecNumerosVc(lst), ventes: (rowsVc.find((r) => r.id === "vc_ventes") || {}).ventes || {}, mots: motsVendeur() });
-      annonces.push(...rv.annonces); ventes.push(...rv.ventes); manques.push(...rv.manques);
+      annonces.push(...rv.annonces.map((x) => ({ ...x, preuve: preuveVestiaire(x && x.active) }))); ventes.push(...rv.ventes); manques.push(...rv.manques);
     } else manques.push("Vestiaire non relu");
     for(const l of ea?.lignes||[])if(l.ligne?.complet===true&&Number(l.ligne.capturedAt)>0)completes.push({plateforme:'eBay',compte:String(l.compte.ref),at:Number(l.ligne.capturedAt)});
     if(Array.isArray(listings.items)&&!listings.incomplet)for(const a of accounts)if(!acctOff(a.vinted_user_id)&&Number(listings.lues?.[a.vinted_user_id])>0)completes.push({plateforme:'Vinted',compte:String(a.vinted_user_id),at:Number(listings.lues[a.vinted_user_id])});

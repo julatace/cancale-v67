@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Codice di accesso più protetto', 'Cinque codici errati: il campo fa una pausa.'],
     de: ['Anmeldecode besser geschützt', 'Fünf falsche Codes: das Feld macht eine Pause.'],
   },
+  'vendue-retirer-utile': {
+    en: ['Sold elsewhere: only what is left', 'A listing still live elsewhere, one button.'],
+    es: ['Vendido en otro sitio: solo lo pendiente', 'Un anuncio aún en línea en otro sitio, un botón.'],
+    it: ['Venduto altrove: solo ciò che resta', 'Un annuncio ancora online altrove, un pulsante.'],
+    de: ['Woanders verkauft: nur was bleibt', 'Eine Anzeige noch woanders online, ein Knopf.'],
+  },
   'equipe-bientot': {
     en: ['Team mode: coming soon', 'Inviting a helper comes later.'],
     es: ['Modo equipo: pronto', 'Invitar a un ayudante llegará más tarde.'],
