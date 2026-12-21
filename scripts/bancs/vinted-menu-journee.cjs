@@ -93,6 +93,35 @@ const posertV = (o) => o.pg.addInitScript(() => { window.__V = (sel) => [...docu
       });
       dire(c4.n === 3 && c4.v.every((x) => x === 'photo' || x === 'initiale') && c4.sousGrille && c4.cibles.every((h) => h >= 44) && c4.contour === false && !!c4.bords && c4.bords.every((x) => Math.abs(x) <= 2) && (!tel || c4.bas >= c4.h * 0.5), `${v} · V4 « Mes comptes » sous les tuiles : 3 comptes, chacun sa photo de profil ou son initiale, carte sans contour aux bords des tuiles, plus de grand vide`, c4);
       await o.pg.evaluate(() => window.scrollTo(0, 0)); await cap(o, `${W}-sombre-vinted`);
+      // V5 (20 déc., revue) « — » dit sa raison UNE fois, collée aux cases (la phrase + « Pourquoi ? » juste sous la grille, avant
+      //    « Mes comptes ») ; aucune case ne redit « Pas encore lu » ; V6 la phrase des comptes du bloc d'identité n'est pas coupée.
+      const v5 = await o.pg.evaluate(() => {
+        const g = document.querySelector('[data-espace-site-rubriques]'), pq = document.querySelector('[data-esc-passu-une]'), mc = document.querySelector('[data-espace-site-comptes]');
+        const passu = __V('[data-espace-site-rubrique][data-esc-etat="passu"]').length;
+        const raisons = __V('[data-espace-site-rubrique] [data-esc-raison]').map((x) => x.closest('[data-espace-site-rubrique]').getAttribute('data-espace-site-rubrique'));
+        const lg = document.querySelector('.vrm-ids-ligne');
+        return { passu, une: pq ? Number(pq.getAttribute('data-esc-passu-une')) : 0, colle: !!(pq && g && mc && pq.getBoundingClientRect().top >= g.getBoundingClientRect().bottom - 1 && pq.getBoundingClientRect().bottom <= mc.getBoundingClientRect().top + 1 && pq.getBoundingClientRect().top - g.getBoundingClientRect().bottom <= 32),
+          pourquoi: !!(pq && pq.querySelector('[data-esc-pourquoi]')), raisons, ligne: lg ? { coupe: lg.scrollWidth > lg.clientWidth + 1 || lg.scrollHeight > lg.clientHeight + 1, texte: lg.textContent } : null };
+      });
+      dire((v5.passu === 0 && v5.une === 0) || (v5.une >= 1 && v5.colle && v5.pourquoi), `${v} · V5 « — » dit sa raison UNE fois, sous les cases, avec « Pourquoi ? »`, v5);
+      dire(v5.raisons.every((k) => k === 'ventes' || k === 'achats'), `${v} · V5 aucune case ne redit « Pas encore lu » (seul « Touche pour relire », un geste)`, v5.raisons);
+      dire(!!v5.ligne && !v5.ligne.coupe, `${v} · V6 la phrase des comptes n'est pas coupée`, v5.ligne);
+      // V7 les nombres PUBLIÉS par leurs propriétaires (Colis, Achats, Ma journée) s'écrivent dans leurs cases : aucun « — » quand ils
+      //    sont sus (la même page, les publications posées comme leurs propriétaires les posent, `vrm:save`).
+      await o.pg.evaluate(() => {
+        const at = Date.now(); const pose = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} try { window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k } })); } catch (_) {} };
+        pose('vrm_colis_aposter', { total: 4, vinted: 4, ebay: 0, leboncoin: 0, vestiaire: 0, enRetard: 0, at });
+        pose('vrm_colis_retirer', { total: 2, at });
+        pose('vrm_favoris_nouveaux', { n: 5, at });
+        pose('vrm_republier_proposees', { n: 3, at });
+        try { window.dispatchEvent(new CustomEvent('vrm:colis')); } catch (_) {}
+      });
+      await o.pg.waitForTimeout(800);
+      const v7 = await o.pg.evaluate(() => Object.fromEntries(__V('[data-espace-site-rubrique]').map((t) => [t.getAttribute('data-espace-site-rubrique'), t.getAttribute('data-esc-etat') + ':' + (t.getAttribute('data-esc-n') || '')])));
+      dire(v7.ventes === 'lu:4' && v7.achats === 'lu:2' && v7.favoris === 'lu:5' && v7.republier === 'lu:3', `${v} · V7 publiés ⇒ écrits : Ventes 4, Achats 2, Favoris 5, Republier 3`, v7);
+      const v7b = await o.pg.evaluate(() => ({ une: !!document.querySelector('[data-esc-passu-une]'), passu: __V('[data-espace-site-rubrique][data-esc-etat="passu"]').map((t) => t.getAttribute('data-espace-site-rubrique')) }));
+      dire(v7b.passu.length === 0 ? !v7b.une : true, `${v} · V7 tout su ⇒ aucune phrase « — »`, v7b);
+      await o.pg.evaluate(() => window.scrollTo(0, 0)); await cap(o, `${W}-sombre-vinted-connu`);
 
       // ── PLUS ──
       if (tel) {

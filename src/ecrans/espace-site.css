@@ -196,3 +196,12 @@
 @media (min-width: 700px) {
   :root:root body .vrm-esc-comptes { max-width: 960px !important; margin-top: 8px !important; }
 }
+
+/* (20 déc., revue) « — » dit sa raison UNE fois, collée aux cases (avec « Pourquoi ? ») ; au téléphone, la phrase des comptes du bloc
+   d'identité passe à la ligne au lieu d'être coupée (« 3 comptes · l… »). */
+:root:root body .vrm-esc-pourquoi { display: flex !important; flex-wrap: wrap !important; align-items: center !important; column-gap: 12px !important; row-gap: 4px !important; margin: 12px var(--n-marge, 16px) 8px !important; }
+:root:root body .vrm-esc-passu-une { margin: 0 !important; font: 500 13px/18px var(--n-police) !important; color: var(--n-v3-gris-2, var(--n-encre-2)) !important; }
+@media (max-width: 699px) {
+  :root:root body .vrm-ids-a .vrm-ids-tete { max-width: 100% !important; }
+  :root:root body .vrm-ids-ligne { white-space: normal !important; display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; overflow-wrap: anywhere !important; }
+}

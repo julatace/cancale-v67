@@ -80,8 +80,9 @@ function CaseRubrique({ cle, icone, nombre, info, action, onClick, cache = false
   const unite = c.unite ? tr(c.unite, { n: Number.isFinite(c.n) ? c.n : 2 }) : '';
   // « à jour » se dit au lecteur d'écran AVEC son 0 (« 0 proposées, à jour ») : le nombre lu n'est jamais tu.
   const lu = c.etat === 'ajour' ? c0.texte + ' ' + unite + ', ' + tr('esc.ajour') : c.etat === 'ailleurs' ? c0.texte + ' ' + unite : c.etat === 'lu' ? c.texte + ' ' + unite : c.etat === 'passu' ? tr('esc.passu') : c.etat === 'lecture' ? tr('esc.lecture') : '';
-  // « — » dit TOUJOURS sa raison sur la case : « Touche pour relire » quand toucher la case la relit (Ventes, Achats), sinon « Pas encore lu » ; le détail reste sous « Pourquoi ? ».
-  const ligne = info ? tr(info.cle, { n: info.n }) : c.etat === 'passu' ? tr(RELIRE_EN_OUVRANT.has(cle) ? 'esc.i.relire' : 'esc.i.pasLu') : '';
+  // (20 déc., revue : « — » sur chaque case avec la même phrase pesait) « — » dit sa raison UNE fois, sous la grille (`esc.passuUne`,
+  // avec « Pourquoi ? ») ; seule la case que toucher RELIT (Ventes, Achats) garde « Touche pour relire » : c'est un geste.
+  const ligne = info ? tr(info.cle, { n: info.n }) : c.etat === 'passu' && RELIRE_EN_OUVRANT.has(cle) ? tr('esc.i.relire') : '';
   const ph = Array.isArray(photos) ? photos.slice(0, PHOTOS_CASE_MAX) : photos;
   const bande = c.etat === 'ailleurs';
   const pile = !bande && Array.isArray(ph) && ph.length > 0;
@@ -231,6 +232,13 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
           );
         })}
       </div>
+      {/* « — » dit sa raison UNE fois, collée aux cases qu'elle explique (20 déc. : « Pourquoi ? » flottait seul en bas de page),
+          le détail par case replié sous « Pourquoi ? » (rien ne bouge quand elle apparaît). */}
+      {(() => { const sans = clesPasSu(l.map(([cle]) => cle), n); return sans.length ? (
+        <div className="vrm-esc-pourquoi" data-esc-passu-une={String(sans.length)}>
+          <p className="vrm-esc-passu-une">{tr('esc.passuUne')}</p>
+          <Pourquoi attrs={{ 'data-esc-pourquoi': sans.join(',') }}>{sans.map((cle) => <p key={cle}>{tr('esc.r.' + (cle === 'messages' && site !== 'vinted' ? 'messagesAutre' : cle))}</p>)}</Pourquoi>
+        </div>) : null; })()}
       {site === 'vinted' ? <MesComptes comptes={comptes} lus={lus} onComptes={() => onAller && onAller({ vue: 'vintedaccounts' })}/> : null}
       {/* (17 déc. soir) « Dernières ventes » de CE site : la bande de Ma journée (mêmes vignettes, le prix dessous), cachée sans vente. */}
       {(() => { const dv = dvs; return dv.length ? (
@@ -244,9 +252,6 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
               </CaseInventaire>))}
           </PhotosQuatre>
         </div>) : null; })()}
-      {/* « — » dit sa raison, repliée sous « Pourquoi ? » (sous les cases : rien ne bouge quand elle apparaît). */}
-      {(() => { const sans = clesPasSu(l.map(([cle]) => cle), n); return sans.length ? (
-        <div className="vrm-esc-pourquoi"><Pourquoi attrs={{ 'data-esc-pourquoi': sans.join(',') }}>{sans.map((cle) => <p key={cle}>{tr('esc.r.' + (cle === 'messages' && site !== 'vinted' ? 'messagesAutre' : cle))}</p>)}</Pourquoi></div>) : null; })()}
     </Page>
   );
 }
