@@ -31,7 +31,7 @@ export function AnneauRetrait({ limite = null, arriveeMs = null, gardeJ = null, 
   const r = 15.5, c = 2 * Math.PI * r;
   const plein = c * a.fraction;
   const n = a.jours;
-  const texte = a.dernierJour ? tr('anneau.dernierJour') : tr('anneau.jours', { n: n + 1 });
+  const texte = a.dernierJour ? tr('anneau.dernierJour') : tr('anneau.joursAria', { n: n + 1 });
   const aria = (a.estimee ? tr('anneau.estime') + ' · ' : '') + texte;
   return (
     <span className={'n-anneau' + (a.dernierJour ? ' is-dernier' : '') + (a.estimee ? ' is-estime' : '')} role="img" aria-label={aria} title={aria}

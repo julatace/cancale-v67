@@ -1456,6 +1456,12 @@ const fetchColisMondialRelay = async (opts = {}) => {
 // (`indexTranspParSuivi` : une lecture réussie, la plus récente), jamais la première que
 // la base renvoie — la règle du serveur et du rappel du matin (§11).
 const transpParSuivi = (transp) => (Array.isArray(transp) ? indexTranspParSuivi(transp) : null);
+// (21 déc., Julien : connecter l'e-mail est « primordial ») AUCUNE boîte reliée : les e-mails de suivi sont LUS (tableau) et
+// aucun n'est arrivé, et aucune adresse n'est déclarée pour un compte. « Pas su » (pas encore lu) ⇒ rien n'est dit.
+const emailPasRelie = (tracking) => {
+  if (!Array.isArray(tracking) || tracking.length) return false;
+  try { const a = load('vinted_account_emails', {}) || {}; return !Object.values(a).some((v) => !!v && (typeof v === 'string' ? v.trim() : Object.keys(v).length)); } catch (_) { return false; }
+};
 // ⟦← App.jsx #145⟧
 // OÙ DÉPOSER SES COLIS — la liste des points relais autour de chez toi, avec
 // leur adresse, leur distance et leurs horaires, captée par l'extension quand
@@ -8961,7 +8967,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const relierPeut = (colisDans === 'achats' || curSub === 'achats') && Array.isArray(buys.items);
   const relierPeutRef = useRef(false); relierPeutRef.current = relierPeut;
   useEffect(() => {
-    const f = (ev) => { const d = ev && ev.detail; if (!d || d.pris || !relierPeutRef.current || !d.suivi) return; d.pris = true; setRelierEtat({ q: '', envoi: '', msg: '' }); setRelierColis({ suivi: d.suivi, transporteur: d.transporteur || '', nom: d.nom || '', depuis: 'scan' }); };
+    const f = (ev) => { const d = ev && ev.detail; if (!d || d.pris || !relierPeutRef.current || !d.suivi) return; d.pris = true; setRelierEtat({ q: '', envoi: '', msg: '' }); setRelierColis({ suivi: d.suivi, transporteur: d.transporteur || '', nom: d.nom || '', depuis: d.candidats ? 'retrait' : 'scan', candidats: d.candidats || null }); };
     window.addEventListener(EV_RELIER_COLIS, f); return () => window.removeEventListener(EV_RELIER_COLIS, f);
   }, []);
   useEffect(() => { if (!relierPeut || !DEMANDE_RELIER.d || Date.now() - DEMANDE_RELIER.at > 60000) return; const d = DEMANDE_RELIER.d; DEMANDE_RELIER.d = null; setRelierEtat({ q: '', envoi: '', msg: '' }); setRelierColis({ suivi: d.suivi, transporteur: d.transporteur || '', nom: d.nom || '', depuis: 'scan' }); }, [relierPeut]);
@@ -33166,8 +33172,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       : avecColis || avecAttendus || enRouteV2.some((l) => !l.point) ? <RetraitsPoints points={parPoint.points || []} Icon={Icon} Photo={photoCarte} Logo={LogoTransporteur}
                       enRouteSansPoint={ordiAchats ? ((groupesRelais && groupesRelais.sansRelais) || []).filter(() => voitSite('vinted')) : []} extRelais={extSait('relaisprevu')} compact={!ordiAchats}
                       titre={tr('sv.titre.retirer')} scanner={{ label: tr('sv.scanner.retrait'), ouvrir: () => setScanOuvert(scanRetraitBarre ? 'retrait' : 'envoi') }}
-                      aides={aidesRetraitV2}/>
-                      : (!videSite && (toutLuRet || essentielLu) && !baseKO && ordiAchats ? <RienARetirer/> : null)}
+                      aides={aidesRetraitV2} inviteEmail={emailPasRelie(tracking) ? () => ouvrirEmailsRelier() : null}/>
+                      : (!videSite && (toutLuRet || essentielLu) && !baseKO && ordiAchats ? <>{emailPasRelie(tracking) ? <RetraitsPoints points={[]} Icon={Icon} aides={aidesRetraitV2} inviteEmail={() => ouvrirEmailsRelier()}/> : null}<RienARetirer/></> : null)}
                     {/* (17 nov.) Plus de « Aucun colis à aller chercher » ici : « À retirer · 0 » le dit déjà en tête, et cette ligne
                         posée après « En route » le poussait (banc design-v2-chargement). */}
                     {/* (21 nov.) Les achats en route sont DANS la liste des points : sous LEUR point (« En route vers ce point »), ou repliés à la fin
@@ -36307,7 +36313,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // (19 nov., décision de Julien) Cette feuille ne s'ouvre PLUS depuis un colis à retirer (plus de « Relier
         // l'achat » : src/contenuColis.js) ; sa seule entrée est le scanner (« Colis inconnu · Relier à un achat »,
         // un colis qu'il tient en main et scanne lui-même, `EV_RELIER_COLIS`).
-        const liste = achatsARelier(Array.isArray(buys.items) && !buys.error ? buysBase : null, indexSuivisAchats);
+        // (21 déc.) Un colis à retirer AMBIGU (deux achats portent son n°) : seulement ces achats-là, SON toucher tranche.
+        const liste = Array.isArray(relierColis.candidats) && relierColis.candidats.length
+          ? (Array.isArray(buys.items) && !buys.error ? buysBase.filter((o) => relierColis.candidats.includes(String(o.transaction_id))) : null)
+          : achatsARelier(Array.isArray(buys.items) && !buys.error ? buysBase : null, indexSuivisAchats);
         const q = String(relierEtat.q || '').trim().toLowerCase();
         const vus = liste ? liste.filter((o) => !q || String(o.title || '').toLowerCase().includes(q)).slice(0, 60) : null;
         const choisir = async (o) => {
