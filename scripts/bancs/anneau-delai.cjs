@@ -17,6 +17,8 @@
 //   V1 Ventes « À envoyer » : la vente au bordereau daté — anneau d'envoi, part = (maintenant − vente) / (limite lue − vente) ;
 //   V2 la vente sans bordereau (limite ESTIMÉE vente + 7 j) : pointillés, « ≈ », part ≤ 0,85, jamais l'accent ;
 //   G  rien ne déborde, l'anneau n'est pas coupé, aucune erreur.
+// Aujourd'hui (design actuel, `n-v4-journee`) ne montre que le NOMBRE à envoyer, aucune date limite : rien à y contrôler (un contrôle
+// qui ne peut pas échouer ne s'écrit pas). Ses rangées d'envoi d'avant (`data-v2-colis`) portent le même anneau si elles reviennent.
 // `BANC_DIST=<dist d'avant>` : rouge (l'anneau d'avant se vidait).
 'use strict';
 process.env.BANC_PORT = process.env.BANC_PORT || '10811';
@@ -135,15 +137,6 @@ let LE;
         // V2 : vendue il y a 2 j, limite ESTIMÉE (fin du jour vente + 7, Paris) : pointillés, « ≈ », jamais pleine, jamais l'accent.
         dit(!!est && est.pointilles && /^≈/.test(est.texte.trim()) && est.part > 0.15 && est.part <= 0.85 && !est.fin && !est.presse, `${T} V2 la limite estimée : pointillés, « ≈ », jamais pleine ni l'accent`, JSON.stringify(est));
         dit(!m.deborde && A.every((x) => x.dansEcran && !x.coupe.length && !x.dateDeux), `${T} G Ventes : rien ne déborde, l'anneau n'est pas coupé, la date pas deux fois`, JSON.stringify(A.map((x) => [x.jours, x.coupe, x.dateDeux])));
-      });
-      await essaie(`${T} Aujourd'hui`, async () => {
-        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=journee' })));
-        await pg.waitForFunction(() => document.querySelector('[data-v2-anneau]'), null, { timeout: 20000 }).catch(() => {});
-        await pg.waitForTimeout(1500);
-        const m = await mesureAnneaux(pg, '[data-v2-anneau]');
-        if (SHOTS) { const a = await pg.$('[data-v2-anneau]'); if (a) await a.scrollIntoViewIfNeeded().catch(() => {}); await pg.screenshot({ path: path.join(SHOTS, `anneau-journee-${W}-${sombre ? 'sombre' : 'clair'}.png`) }); }
-        const A = m.anneaux;
-        dit(A.length >= 1 && A.every((x) => x.sorte === 'envoi' && x.part > 0 && x.part < 1 && x.dessin != null && Math.abs(x.dessin - x.part) <= 0.03), `${T} J1 Aujourd'hui « À envoyer » : le même anneau qui se remplit`, JSON.stringify(A.map((x) => [x.source, x.part, x.dessin, x.texte])));
       });
       dit(!journal.erreurs.length, `${T} aucune erreur de page`, journal.erreurs.join(' | '));
       await o.ctx.close();
