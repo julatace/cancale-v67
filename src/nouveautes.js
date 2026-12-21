@@ -51,6 +51,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-onglet-refait', date: '2026-12-20', titre: 'L’onglet eBay refait', phrase: 'Ventes, offres, messages, chiffres : une case chacun.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-ebe-accueil]' },
   // (20 déc., photo-compte-vinted) Julien : « j'ai pas ma photo de profil sur mon compte Vinted » : la photo captée part sans référent.
   { id: 'photo-compte-vinted', date: '2026-12-20', titre: 'Ta photo de profil Vinted revient', phrase: 'Sur chaque compte Vinted, partout dans VRM.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (20 déc., relier-clair) Julien : « relier, beaucoup plus simple, beaucoup plus explicatif » ; « un fond gris qui n'est plus raccord ».
+  { id: 'relier-cote-a-cote', date: '2026-12-20', titre: 'Relier : les deux côte à côte', phrase: 'La proposition dit pourquoi ; un toucher relie.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-glisser-ouvrir]' },
   // (20 déc., equipe-bientot) Julien : « mets-le arrive bientôt, on le fera plus tard ». Le mode équipe est mis de côté.
   { id: 'equipe-bientot', date: '2026-12-20', titre: 'Mode équipe : bientôt', phrase: 'Inviter un aide arrive plus tard.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., groupe-unique) Julien : « créer un groupe dans Carte alors qu'on a un onglet Groupe exprès ». Créer et gérer : l'onglet Groupes seul.

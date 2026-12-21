@@ -36,6 +36,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Torna la tua foto profilo Vinted', 'Su ogni account Vinted, ovunque in VRM.'],
     de: ['Dein Vinted-Profilfoto ist zurück', 'Auf jedem Vinted-Konto, überall in VRM.'],
   },
+  'relier-cote-a-cote': {
+    en: ['Link: both side by side', 'The suggestion says why; one tap links.'],
+    es: ['Vincular: los dos lado a lado', 'La sugerencia dice por qué; un toque vincula.'],
+    it: ['Collega: i due fianco a fianco', 'La proposta dice perché; un tocco collega.'],
+    de: ['Verknüpfen: beide nebeneinander', 'Der Vorschlag sagt warum; ein Tippen verknüpft.'],
+  },
   'equipe-bientot': {
     en: ['Team mode: coming soon', 'Inviting a helper comes later.'],
     es: ['Modo equipo: pronto', 'Invitar a un ayudante llegará más tarde.'],
