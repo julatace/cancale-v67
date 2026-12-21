@@ -210,7 +210,7 @@ function PagePret({ etats, aFaire, onAller, onImporter }) {
 // installationIci ; `captes` : comptesCaptes ; `etiquetage` : le réglage (EtiquetageReglage) déjà branché.
 export default function Demarrage({
   etape = null, etats, ext, navExt = null, inst, pageExt = '', captes = {}, sites = ['vinted'], telephone = false,
-  plateformesDepart = [], etiquetage = null, prenom = '', accueil = false, onAccueil = null,
+  plateformesDepart = [], etiquetage = null, prenom = '', accueil = false, accueilForce = false, onAccueil = null,
   onAller, onPlusTard, onFin, onChoisirPlateformes, onBrancher, onExemple, onEbay, onDetailsExtension, onImporter = null,
 }) {
   useLangue();
@@ -277,7 +277,7 @@ export default function Demarrage({
 
   // (20 déc., premiers-pas-sites) La bienvenue du robot, une fois, avant le sommaire : « Choisir mes sites » mène à
   // « Tu vends où ? », « Passer » au sommaire. Les deux la notent vue (la coque range).
-  if (accueil && accueilIci && !etape) return <AccueilSites prenom={prenom} onChoisir={() => { if (onAccueil) onAccueil('choisir'); aller('plateformes'); }} onPasser={() => { if (onAccueil) onAccueil('passer'); }}/>;
+  if (accueil && (accueilForce || (accueilIci && !etape))) return <AccueilSites prenom={prenom} onChoisir={() => { if (onAccueil) onAccueil('choisir'); aller('plateformes'); }} onPasser={() => { if (onAccueil) onAccueil('passer'); }}/>;
   return (
     <div className="dm" role="dialog" aria-modal="true" aria-labelledby="dm-titre" data-parcours-nouveau="" data-demarrage="" data-pn-etape={etape || 'sommaire'}
       data-pn-rang={i >= 0 ? `${i + 1}/${A_FAIRE.length}` : etape === 'pret' ? 'pret' : 'sommaire'}>

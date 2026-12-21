@@ -36,6 +36,15 @@ const UA_CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/5
 const AIDES_OFF = { v: 1, off: { visite: true, glossaire: true, conseil: true }, vues: {} };
 let DEJA = { ids: [] };
 const MAIN = (extra) => H.MAIN({ vrm_aides_accueil: AIDES_OFF, vrm_nouveau_feuille: DEJA, vrm_nouveautes_vues: { vues: Object.fromEntries(DEJA.ids.map((id) => [id, iso(1)])) }, ...extra });
+// Un compte NEUF : ni « Bienvenue » ni visite déjà vues (sinon le parcours d'un nouveau ne s'ouvre pas, src/parcoursNouveau).
+// Le harnais pose « Bienvenue vue » sur l'appareil ; un compte neuf ne l'a pas (sinon le parcours d'un nouveau reste fermé).
+const NEUF_LOCAL = { vrm_bienvenue_vue: 'null', vrm_visite_vue: 'null' };
+const MAIN_NEUF = (extra) => { const m = MAIN(extra); delete m.data.vrm_bienvenue_vue; delete m.data.vrm_visite_vue; return m; };
+// Le compte Vinted du banc est déjà connu (src/compteRelie.js) : la feuille « compte_essai est relié à VRM » ne couvre pas l'écran jugé.
+const ANCIEN = new Date(Date.now() - 30 * 864e5).getTime();
+const RELIES = { id: 'vrm_comptes_relies', owner: H.UID, data: { v: 1, rev: 3, bases: { vinted: ANCIEN, leboncoin: ANCIEN, vestiaire: ANCIEN, ebay: ANCIEN }, connus: { 'vinted:9001': { at: ANCIEN, base: true } } } };
+// Le repère, là où `save` l'écrit d'abord (l'appareil ; la ligne main suit à l'envoi groupé — SYNC_KEYS vérifié par l'audit).
+const animPage = (pg) => pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_premiers_pas_anim')); } catch (_) { return null; } }).catch(() => null);
 const FINI = { vrm_parcours_nouveau: { etape: 'pret', vues: ['plateformes', 'extension', 'comptes', 'etiquetage', 'historique', 'pret'], fini: true, finiLe: iso(0), plusTard: null, at: iso(0) } };
 const API_NOUVEAU = (u) => (/mode=abonnement/.test(u) ? { body: { ok: true, proprietaire: false, acces: true, lecture: true, etat: 'essai', jours: 7 } }
   : /mode=proprietaire/.test(u) ? { body: { ok: true, proprietaire: false } } : null);
@@ -63,8 +72,8 @@ async function juger(pg, sel, etq, tel, unPlein = true) {
 // ── A. LA BIENVENUE ─────────────────────────────────────────────────────────
 async function partieA(nav, { W, sombre }) {
   const tel = W < 600, vue = `${W}-${sombre ? 'sombre' : 'clair'}`, T = `[A ${vue}]`;
-  const base = { lignes: [MAIN({ vrm_prenom: 'Camille' })], comptes: [], panne: null };
-  const o = await H.ouvrir(nav, { PORT, W, sombre, base, tab: 'journee', creeLe: new Date().toISOString(), ua: tel ? UA_IPHONE : UA_CHROME, api: API_NOUVEAU });
+  const base = { lignes: [MAIN_NEUF({ vrm_prenom: 'Camille' }), RELIES], comptes: [], panne: null };
+  const o = await H.ouvrir(nav, { PORT, W, sombre, base, tab: 'journee', creeLe: new Date().toISOString(), local: NEUF_LOCAL, ua: tel ? UA_IPHONE : UA_CHROME, api: API_NOUVEAU });
   const { pg } = o;
   const vu = await pg.waitForSelector('[data-pps-accueil]', { timeout: 40000 }).then(() => true).catch(() => false);
   dit(vu, `${T} un compte neuf : la bienvenue du robot s'ouvre seule`);
@@ -85,6 +94,9 @@ async function partieA(nav, { W, sombre }) {
   const decale = poses.some((p) => p.length === 4 && p[0].o > p[3].o + 0.2);
   dit(decale, `${T} elles arrivent l'une après l'autre (décalage mesuré)`);
   await juger(pg, '[data-pps-accueil]', T, tel);
+  // Les deux gestes se touchent vraiment : rien (barre d'onglets, en-tête de l'écran) ne les couvre.
+  const dessus = await pg.evaluate(() => ['[data-pps-choisir]', '[data-pps-passer]'].map((q) => { const b = document.querySelector(q); if (!b) return q + ' absent'; const r = b.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) return q + ' hors écran'; const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e && (e === b || b.contains(e)) ? null : q + ' couvert par ' + (e ? e.tagName + '.' + e.className : '—'); }).filter(Boolean));
+  dit(dessus.length === 0, `${T} « Choisir » et « Passer » se touchent (rien ne les couvre)`, dessus);
   const humeur = await pg.getAttribute('[data-pps-robot] [data-humeur], [data-pps-robot]', 'data-humeur').catch(() => null);
   dit(true, `${T} (humeur du robot : ${humeur || '—'})`);
   // « Choisir mes sites » ⇒ « Tu vends où ? » + le robot qui dit comment brancher.
@@ -96,11 +108,10 @@ async function partieA(nav, { W, sombre }) {
   await pg.waitForTimeout(500);
   const sous = await pg.$$eval('[data-pn-site]', (l) => Object.fromEntries(l.map((e) => [e.getAttribute('data-pn-site'), (e.querySelector('.n-rangee-sous') || {}).textContent || ''])));
   dit(/extension/i.test(sous.vinted || '') && /vinted\.fr/.test(sous.vinted || ''), `${T} Vinted coché : « extension », puis ouvrir vinted.fr`, sous.vinted);
-  dit(/eBay/.test(sous.ebay || '') && !/extension/i.test(sous.ebay || ''), `${T} eBay coché : sa connexion officielle, jamais l'extension`, sous.ebay);
+  dit(/eBay/.test(sous.ebay || '') && !/extension/i.test((sous.ebay || '').replace(/sans (l['’])?extension/gi, '')), `${T} eBay coché : sa connexion officielle, jamais l'extension`, sous.ebay);
   await capture(pg, `a-${vue}-plateformes`);
-  await H.attendre(pg, async () => !!anim(base), 6000);
-  const a = anim(base);
-  dit(a && typeof a.accueil === 'string' && !a.visite, `${T} la bienvenue est ÉCRITE vue (ligne main), la visite pas encore`, a);
+  let a = null; await H.attendre(pg, async () => !!(a = await animPage(pg)), 6000);
+  dit(a && typeof a.accueil === 'string' && !a.visite, `${T} la bienvenue est ÉCRITE vue (repère synchronisé), la visite pas encore`, a);
   // Rechargée : elle ne revient pas (le parcours reprend où il en était).
   await pg.reload({ waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('.vrm-main', { timeout: 25000 }).catch(() => {});
@@ -118,7 +129,7 @@ async function partieA(nav, { W, sombre }) {
 // ── V. LA VISITE DES ONGLETS ────────────────────────────────────────────────
 async function partieV(nav, { W, sombre }) {
   const tel = W < 600, vue = `${W}-${sombre ? 'sombre' : 'clair'}`, T = `[V ${vue}]`;
-  const base = { lignes: [MAIN({ ...FINI, vrm_premiers_pas_anim: { accueil: iso(0), visite: null } })], comptes: H.COMPTE, panne: null };
+  const base = { lignes: [MAIN({ ...FINI, vrm_premiers_pas_anim: { accueil: iso(0), visite: null } }), RELIES], comptes: H.COMPTE, panne: null };
   const o = await H.ouvrir(nav, { PORT, W, sombre, base, tab: 'journee', ua: tel ? UA_IPHONE : UA_CHROME, api: API_NOUVEAU });
   const { pg } = o;
   await pg.waitForTimeout(2500);
@@ -151,8 +162,7 @@ async function partieV(nav, { W, sombre }) {
   const bouge = new Set(positions.map((p) => p.slice(0, 2).join(','))).size;
   dit(bouge >= Math.min(4, positions.length), `${T} le robot SE DÉPLACE d'onglet en onglet`, positions);
   dit(await pg.waitForSelector('[data-pps-visite]', { state: 'detached', timeout: 5000 }).then(() => true).catch(() => false), `${T} « C'est parti » ferme la visite`);
-  await H.attendre(pg, async () => { const a = anim(base); return a && a.visite; }, 6000);
-  const a = anim(base);
+  let a = null; await H.attendre(pg, async () => { a = await animPage(pg); return a && a.visite; }, 6000);
   dit(a && typeof a.visite === 'string' && a.accueil, `${T} la visite est ÉCRITE vue (sa première date de bienvenue gardée)`, a);
   // Échap la passe.
   await pg.evaluate(() => window.dispatchEvent(new Event('vrm:visite-robot')));
@@ -166,8 +176,8 @@ async function partieV(nav, { W, sombre }) {
 // ── M. MOUVEMENT RÉDUIT ─────────────────────────────────────────────────────
 async function partieM(nav, { W, sombre }) {
   const tel = W < 600, vue = `${W}-${sombre ? 'sombre' : 'clair'}`, T = `[M ${vue}]`;
-  const base = { lignes: [MAIN({})], comptes: [], panne: null };
-  const o = await H.ouvrir(nav, { PORT, W, sombre, base, tab: 'journee', creeLe: new Date().toISOString(), ua: tel ? UA_IPHONE : UA_CHROME, api: API_NOUVEAU, reduit: true });
+  const base = { lignes: [MAIN_NEUF({}), RELIES], comptes: [], panne: null };
+  const o = await H.ouvrir(nav, { PORT, W, sombre, base, tab: 'journee', creeLe: new Date().toISOString(), local: NEUF_LOCAL, ua: tel ? UA_IPHONE : UA_CHROME, api: API_NOUVEAU, reduit: true });
   const { pg } = o;
   const vu = await pg.waitForSelector('[data-pps-accueil]', { timeout: 40000 }).then(() => true).catch(() => false);
   dit(vu, `${T} mouvement réduit : la bienvenue s'ouvre aussi`);
@@ -196,7 +206,7 @@ async function partieM(nav, { W, sombre }) {
 // ── C. MES COMPTES : « Ajouter Leboncoin » ──────────────────────────────────
 async function partieC(nav, { W, sombre }) {
   const tel = W < 600, vue = `${W}-${sombre ? 'sombre' : 'clair'}`, T = `[C ${vue}]`;
-  const base = { lignes: [MAIN({ ...FINI, vrm_premiers_pas_anim: { accueil: iso(0), visite: iso(0) }, vrm_plateformes_affichees: { sites: ['vinted', 'leboncoin'], at: iso(0) } })], comptes: H.COMPTE, panne: null };
+  const base = { lignes: [MAIN({ ...FINI, vrm_premiers_pas_anim: { accueil: iso(0), visite: iso(0) }, vrm_plateformes_affichees: { sites: ['vinted', 'leboncoin'], at: iso(0) } }), RELIES], comptes: H.COMPTE, panne: null };
   const o = await H.ouvrir(nav, { PORT, W, sombre, base, tab: 'vintedaccounts', ua: tel ? UA_IPHONE : UA_CHROME, api: API_NOUVEAU });
   const { pg } = o;
   const g = await pg.waitForSelector('[data-pps-ajouter]', { timeout: 20000 }).then(() => true).catch(() => false);

@@ -367,6 +367,12 @@ const ecrireEtiquetagePN = (ecritures) => Promise.all((ecritures || []).filter((
 // avant le sommaire ; rejouée par `etapeForcee === 'accueil'` (Réglages → Aide). Jamais en mode exemple, jamais sur « pas su ».
 function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
   const [accueilForce, setAccueilForce] = React.useState(etapeForcee === 'accueil');
+  // « Revoir » pendant que le parcours est déjà ouvert (repris à une étape) : la bienvenue repasse devant, à chaque toucher.
+  React.useEffect(() => {
+    const f = (e) => { if (e && e.detail === 'accueil') setAccueilForce(true); };
+    window.addEventListener('vrm:parcours-nouveau', f);
+    return () => window.removeEventListener('vrm:parcours-nouveau', f);
+  }, []);
   const [, maj] = React.useReducer((n) => n + 1, 0);
   React.useEffect(() => {
     const f = (e) => { const k = e && e.detail && e.detail.k; if (!k || [CLE_PARCOURS_NOUVEAU, CLE_PLATEFORMES, ...CLES_ETIQUETAGE_PN].includes(k)) maj(); };
@@ -448,7 +454,7 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
   const allerAilleurs = (url) => { ranger('aller', ici || 'plateformes'); if (onFermer) onFermer('plusTard'); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: url })); } catch (_) {} };
   return <><FermeAuRetour fermer={() => { if (ici) setIci(null); else fermerPlusTard(); }}/>
     <Suspense fallback={null}><Demarrage etape={ici} etats={etatsVus} ext={ext} navExt={navExt} inst={installationIci({ liens: LIENS_BOUTIQUES })} pageExt={NAV.pageExt || ''}
-      captes={captes} sites={sites} telephone={!!sansSouris} prenom={prenom} accueil={!!accueil} onAccueil={finAccueil}
+      captes={captes} sites={sites} telephone={!!sansSouris} prenom={prenom} accueil={!!accueil} accueilForce={!!accueilForce} onAccueil={finAccueil}
       plateformesDepart={plateformes && plateformes.sites ? plateformes.sites : []}
       etiquetage={ici === 'etiquetage' ? <Suspense fallback={null}><EtiquetageReglageParcours lire={lireEtiquetagePN} archive={archiveNumeros()} ecrire={ecrireEtiquetagePN}/></Suspense> : null}
       onAller={aller}

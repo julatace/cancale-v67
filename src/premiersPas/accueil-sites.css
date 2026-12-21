@@ -15,7 +15,7 @@
   @keyframes pps-pose { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
   /* ── La bienvenue (plein écran, dans « Bien démarrer ») ─────────────────── */
-  .pps-accueil { position: fixed; inset: 0; z-index: 1; display: grid; grid-template-rows: 1fr auto; background: var(--n-fond);
+  .pps-accueil { position: fixed; inset: 0; z-index: 20500; display: grid; grid-template-rows: 1fr auto; background: var(--n-fond);
     color: var(--n-encre); overflow: auto; }
   .pps-accueil-corps { width: 100%; max-width: 440px; margin: 0 auto; box-sizing: border-box; padding: max(40px, 8vh) 16px 16px;
     display: flex; flex-direction: column; align-items: center; text-align: center; }
@@ -70,3 +70,7 @@
     .pps-visite-robot, .pps-visite-anneau { transition: none !important; }
   }
 }
+
+/* Hors couche, comme « Bien démarrer » (src/parcoursNouveau/demarrage.css) : la bienvenue passe AU-DESSUS de la barre d'onglets et
+   de l'en-tête de l'écran (même plan, 20500), sur le fond v4 du parcours — « Passer » jamais caché sous la barre du bas. */
+:root:root body .pps-accueil { z-index: 20500 !important; background: var(--n-v3-fond, var(--n-fond)) !important; color: var(--n-v3-encre, var(--n-encre)) !important; padding-top: env(safe-area-inset-top, 0px); }
