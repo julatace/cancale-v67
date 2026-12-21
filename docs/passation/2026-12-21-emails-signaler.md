@@ -60,7 +60,9 @@ Ajouté :
     - **tout ce qui est hors de la fenêtre ou non rendu**. Sans ce filtre, le clone du corps entier faisait planter
       l'onglet sur Réglages (mesuré par le banc).
   - Format : JPEG d'au plus 600 Ko (`CAPTURE_MAX`). Au-delà, l'image n'est pas prise, et la feuille le dit.
-  - La personne **voit l'image avant l'envoi** et peut la retirer avec une case, cochée par défaut.
+  - ⚠️ **La case « Joindre la capture de l'écran » est DÉCOCHÉE par défaut** (règle du 8 nov., voir plus bas). Décochée,
+    c'est le plan schématique (des blocs, ni texte ni image) qui part, comme avant, et **aucune capture n'est prise**.
+  - Cochée : la capture est prise à ce moment-là, **montrée avant l'envoi**, et ne part qu'ainsi.
   - Le « texte exact envoyé » indique la capture par sa taille (« [image jointe : N Ko] »).
 - **L'offre et l'état de l'extension** (`absente` / `muette` / `retard` / `ok`) sont dans l'aperçu et dans ce qui part.
 - **Une copie dans SES données** : `app_data` de son compte, id `mon_<id>`, écrite « si absente ».
@@ -76,16 +78,13 @@ Ajouté :
 - **10 par jour et par compte** (429 `trop-jour`), en plus des 5 par heure. La lecture du compte du jour est ajoutée à
   la liste blanche d'`audit-cloisonnement`.
 
-⚠️ **À trancher par Julien : décision du 8 nov.** Le 8 nov., il a choisi une capture schématique, « jamais de données
-personnelles ». La capture réelle va plus loin.
-- Les pseudos et les comptes sont retirés de l'image.
-- Mais les titres d'annonces et les montants affichés restent visibles.
-- Ce qui en tient lieu : la personne voit l'image et peut la retirer. Le plan schématique reste montré quand la
-  capture est retirée.
-
-S'il préfère l'ancien comportement, il y a deux options, chacune d'une ligne :
-- décocher la case par défaut ;
-- retirer la capture.
+⚠️ **Règle du 8 nov. respectée (choix sûr appliqué, Julien n'ayant pas tranché).** Le 8 nov., il a choisi une capture
+schématique, « jamais de données personnelles ». La capture réelle retire les pseudos et les comptes, mais les titres
+d'annonces et les montants affichés restent visibles. Donc :
+- par défaut, la case est décochée et le plan schématique part, comme avant ;
+- la capture réelle n'est prise que si la personne coche la case, et elle la voit avant l'envoi.
+S'il veut la cocher par défaut, c'est une ligne (`useState(false)` → `true` dans `SignalerProbleme.jsx`), mais
+l'audit le refusera tant que la règle du 8 nov. n'est pas changée.
 
 Limite connue : une liste défilée À L'INTÉRIEUR d'un conteneur est dessinée depuis son haut, car html-to-image ne
 recopie pas ce défilement. Le défilement de la fenêtre, lui, est suivi.
@@ -95,15 +94,16 @@ Ce n'est pas « simple » au sens de la demande.
 
 Preuves :
 - `scripts/audit-signaler-probleme.cjs` (S1–S7) :
-  - nouveau code : 30 verts ;
-  - arbre d'avant (`origin/claude/offres-finales-21dec`) : 14 rouges ;
-  - `--prouve` : 8/8 mutations attrapées.
-- `scripts/bancs/signaler-capture.cjs` (K1–K5) passe par Paramètres → Aide → « Obtenir de l'aide » → « Signaler un
+  - nouveau code : 33 verts ;
+  - arbre d'avant (`origin/claude/offres-finales-21dec`) : 14 rouges ; version précédente de ce lot (case cochée par
+    défaut, capture prise à l'ouverture) : 2 rouges ;
+  - `--prouve` : 11/11 mutations attrapées, dont « case cochée par défaut », « capture prise sans la case »,
+    « capture envoyée décochée ».
+- `scripts/bancs/signaler-capture.cjs` (K0–K5) passe par Paramètres → Aide → « Obtenir de l'aide » → « Signaler un
   problème », sur une base vide (le mode exemple refuse toute écriture dans la page). Il vérifie :
-  - la capture est prise et montrée ;
+  - par défaut : case décochée, aucune capture prise, plan schématique montré, et le corps part avec le plan, sans image ;
+  - cochée : la capture est prise et montrée, puis le corps posté porte la capture montrée, sans jeton ni cookie ;
   - la case fait 44 px ;
-  - le corps posté porte la capture montrée, sans jeton ni cookie ;
-  - la case décochée n'envoie rien ;
   - aucune violation de CSP ni erreur JS.
   - Résultat : **7/7 verts aux 4 combinaisons** (390 et 1512, clair et sombre).
   - Plusieurs essais ont été nécessaires : le conteneur était saturé par les builds d'autres sessions, et l'OOM du
@@ -134,4 +134,4 @@ sélecteurs visent maintenant `.vg-ms-liste .vg-fil .vrm-kr-nom`, avec la même 
 1. Poser sur Vercel `RELANCES_SMTP_HOTE`, `RELANCES_SMTP_PORT`, `RELANCES_SMTP_UTILISATEUR`,
    `RELANCES_SMTP_MOT_DE_PASSE`, `RELANCES_EXPEDITEUR`, et facultativement `SIGNALEMENTS_EMAIL`. Tant qu'elles
    manquent, aucun e-mail d'abonnement ni de signalement ne part.
-2. Trancher : la capture réelle (pseudos retirés, case cochée par défaut) remplace-t-elle la règle du 8 nov. ?
+2. Si un jour il le veut : cocher la capture réelle par défaut (aujourd'hui décochée, règle du 8 nov.).

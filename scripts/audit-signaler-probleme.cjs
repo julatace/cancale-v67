@@ -18,8 +18,8 @@
 //   S6 la capture dans le navigateur : la feuille « Signaler », tout ce qui est marqué sensible (pseudos, comptes,
 //      mots de passe), les iframes et ce qui est hors de la fenêtre ne sont PAS copiés ; une image trop lourde n'est
 //      jamais rendue ;
-//   S7 le branchement : la route passe le mailer, l'app dit l'offre et l'état de l'extension, la capture ne part que
-//      cochée.
+//   S7 le branchement : la route passe le mailer, l'app dit l'offre et l'état de l'extension ; la case de la capture est
+//      DÉCOCHÉE par défaut (règle du 8 nov. : le plan schématique part), la capture n'est prise qu'une fois cochée.
 // Données inventées (le dépôt est public). Aucun e-mail réel : l'envoi SMTP est remplacé par un espion.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -36,6 +36,9 @@ if (process.argv.includes('--prouve')) {
     'pseudos copiés dans l’image': [['src/signalementCapture.js', '!estFeuilleSignaler(n) && !estSensible(n) &&', '!estFeuilleSignaler(n) &&']],
     'hors de la fenêtre copié': [['src/signalementCapture.js', " && !horsDeVue(n, l, h),", ',']],
     'mailer pas branché': [['api/compte.js', 'mailer: mailerSignalement()', 'mailer: null']],
+    'capture cochée par défaut': [['src/composants/SignalerProbleme.jsx', 'const [joindre, setJoindre] = React.useState(false);', 'const [joindre, setJoindre] = React.useState(true);']],
+    'capture prise sans la case': [['src/composants/SignalerProbleme.jsx', 'if (!joindre || captureDemandee.current) return;', 'if (captureDemandee.current) return;']],
+    'capture envoyée décochée': [['src/composants/SignalerProbleme.jsx', 'capture: joindre && capture ? capture : null', 'capture: capture || null']],
   });
   return;
 }
@@ -194,7 +197,12 @@ function fausseBase({ refuse = false } = {}) {
     const i = app.indexOf('contexteSignalement'), bloc = i >= 0 ? app.slice(i, i + 6000) : '';
     dit(/offre\s*:/.test(bloc) && /extEtat\s*:/.test(bloc), '  le contexte dit l’offre et l’état de l’extension');
     const ui = lireSrc('src/composants/SignalerProbleme.jsx');
-    dit(/joindre\s*&&\s*capture|capture:\s*joindre/.test(ui) && /data-signaler-joindre/.test(ui) && /data-signaler-image/.test(ui), '  l’app : la capture montrée, une case pour la retirer, envoyée seulement cochée');
+    dit(/capture:\s*joindre\s*&&\s*capture\s*\?\s*capture\s*:\s*null/.test(ui) && /data-signaler-joindre/.test(ui) && /data-signaler-image/.test(ui), '  l’app : la capture montrée avant l’envoi, envoyée seulement cochée');
+    // Règle du 8 nov. (« jamais de données personnelles ») : la case est DÉCOCHÉE par défaut (le plan schématique part),
+    // et la capture réelle n'est même pas PRISE tant qu'elle ne l'a pas cochée.
+    dit(/const \[joindre, setJoindre\] = React\.useState\(false\)/.test(ui), '  la case « Joindre la capture » est DÉCOCHÉE par défaut (règle du 8 nov.)');
+    dit(/if \(!joindre\b[^)]*\) return;[\s\S]{0,240}capturer\(\)/.test(ui) && !/useEffect\(\(\) => \{[^}]*capturer\(\)[\s\S]{0,200}\}, \[\]\)/.test(ui), '  la capture n’est prise qu’une fois la case cochée (jamais à l’ouverture)');
+    dit(/!\(joindre && capture\) \? <PlanEcran/.test(ui), '  décochée : le plan schématique est montré (et c’est lui qui part)');
   });
 
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);

@@ -2,12 +2,13 @@ require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════
 //  BANC « SIGNALER UN PROBLÈME » : LA CAPTURE DE L'ÉCRAN (21 déc., lot emails-signaler)
 //          node scripts/bancs/signaler-capture.cjs        (sur dist/, après build)
-//  Mode EXEMPLE (données inventées, src/exempleDonnees.js), CSP de production, aucune requête ne sort.
-//  Depuis le « ? » de Colis (`BANC_ECRAN`) :
-//    K1 la capture est PRISE et MONTRÉE avant l'envoi (une image JPEG ≤ 600 000 caractères, à la taille de la fenêtre) ;
-//    K2 la case « Joindre la capture » est cochée par défaut ; l'aperçu dit l'offre et l'état de l'extension ;
-//    K3 le corps POSTÉ porte la capture ; jamais le jeton de session, un cookie, « Bearer », ni le pseudo affiché en texte ;
-//    K4 décochée : l'image disparaît de l'aperçu et le corps part SANS capture ;
+//  Base vide servie par le banc (le mode exemple refuse toute écriture), CSP de production, aucune requête ne sort.
+//  Paramètres → Aide → « Obtenir de l’aide » → « Signaler un problème » :
+//    K0 PAR DÉFAUT (règle du 8 nov.) : la case est DÉCOCHÉE, aucune capture n'est prise, le plan schématique est montré ;
+//    K4 décochée : le corps part avec le plan schématique, SANS image ; une copie est gardée chez elle ;
+//    K1 cochée : la capture est PRISE à ce moment et MONTRÉE avant l'envoi (JPEG ≤ 600 000 caractères, taille de la fenêtre) ;
+//    K2 la case fait 44 px au doigt ; l'aperçu dit l'offre et l'état de l'extension ; le texte exact dit l'image par sa taille ;
+//    K3 cochée : le corps POSTÉ porte la capture montrée ; jamais le jeton, un cookie, « Bearer », ni un pseudo affiché ;
 //    K5 aucune violation de CSP, aucune erreur JS ; 390 tactile (case ≥ 44 px) et 1512, clair et sombre.
 //  `SHOTS=dossier` : une capture par cas (à REGARDER, §6.2). `LARGEURS=390,1512` / `THEMES=clair,sombre`.
 //  Récit : docs/passation/2026-12-21-emails-signaler.md.
@@ -111,49 +112,58 @@ async function parcours(nav, W, theme) {
   if (process.env.BANC_DIRE) console.log(await pg.evaluate(() => JSON.stringify({ aide: [...document.querySelectorAll('[data-aide-ouvrir]')].map((e) => e.getAttribute('data-aide-ouvrir') + ':' + e.getBoundingClientRect().width), reg: document.querySelectorAll('[data-reglage-signaler]').length, url: location.href, bandeau: !!document.querySelector('[data-exemple-bandeau]') })));
   if (process.env.BANC_SONDE) { await ctx.close(); return; }
   const sensibles = await pg.evaluate(() => [...document.querySelectorAll('.vrm-sensible, [data-stream-type]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; }).map((e) => e.textContent.trim()).filter(Boolean).slice(0, 6));
-  // Ouvrir « Signaler » depuis le « ? » de l'écran (la feuille d'aide se ferme, l'écran reste dessous).
+  // K0 — PAR DÉFAUT (règle du 8 nov. : « jamais de données personnelles ») : case décochée, aucune capture prise,
+  // le plan schématique montré ; l'envoi porte le plan, pas d'image.
   await ouvrirSignaler(pg);
-  await pg.waitForSelector('[data-feuille-signaler]', { timeout: 6000 }).catch(() => {});
-  await pg.waitForSelector('[data-signaler-capture="jointe"], [data-signaler-capture="pas-prise"]', { timeout: 20000 }).catch(() => {});
+  await pg.waitForSelector('[data-feuille-signaler]', { timeout: 8000 }).catch(() => {});
   etape('feuille ouverte');
+  await pg.fill('[data-signaler-texte]', 'Sans la capture, merci.', { timeout: 5000 }).catch(() => {});
+  await pg.waitForTimeout(1500);   // le temps qu'une capture prise « à l'ouverture » apparaisse, si elle l'était
+  const k0 = await pg.evaluate(() => {
+    const z = document.querySelector('[data-signaler-capture]'); const lab = document.querySelector('[data-signaler-joindre]');
+    const rl = lab ? lab.getBoundingClientRect() : null;
+    return { etat: z && z.getAttribute('data-signaler-capture'), coche: !!(lab && lab.querySelector('input') && lab.querySelector('input').checked), h: rl ? Math.round(rl.height) : 0,
+      img: document.querySelectorAll('[data-signaler-image]').length, plan: document.querySelectorAll('[data-feuille-signaler] [data-plan-ecran]').length,
+      lignes: [...document.querySelectorAll('[data-apercu-ligne]')].map((x) => x.getAttribute('data-apercu-ligne')), json: (document.querySelector('[data-apercu-json]') || {}).textContent || '' };
+  });
+  dit(k0.etat === 'non-jointe' && !k0.coche && k0.img === 0 && k0.plan >= 1 && !/image jointe/.test(k0.json),
+    `${T} K0 par défaut : case DÉCOCHÉE, aucune capture prise, le plan schématique montré (règle du 8 nov.)`, JSON.stringify({ etat: k0.etat, coche: k0.coche, img: k0.img, plan: k0.plan }));
+  dit((!tel || k0.h >= 44) && k0.lignes.includes('Offre') && k0.lignes.includes('État de l’extension'), `${T} K2 la case fait ${k0.h} px ; l’aperçu dit l’offre et l’extension`, JSON.stringify({ h: k0.h, lignes: k0.lignes }));
+  await capture(pg, `signaler-defaut-${W}-${theme}`);
+  await pg.click('[data-signaler-envoyer]', { timeout: 6000 }).catch(() => {});
+  await pg.waitForSelector('[data-signalement-etat="envoye"]', { timeout: 6000 }).catch(() => {});
+  let c0 = null; try { c0 = JSON.parse(postes[0] ? postes[0].corps : ''); } catch (_) {}
+  dit(c0 && c0.texte === 'Sans la capture, merci.' && c0.capture === null && c0.plan && Array.isArray(c0.plan.b) && c0.plan.b.length > 0,
+    `${T} K4 décochée (défaut) : le corps part avec le plan schématique, SANS image`, JSON.stringify({ capture: c0 && c0.capture, plan: c0 && c0.plan && c0.plan.b ? c0.plan.b.length : null }));
+  dit(await pg.locator('[data-signalement-copie]').count() === 1, `${T} K3 « Une copie est gardée dans ton compte » (le serveur l’a dit)`);
+  // K1–K3 — elle COCHE : la capture est prise à ce moment, montrée, puis envoyée telle quelle.
+  await pg.keyboard.press('Escape').catch(() => {});
+  await pg.click('[data-signalement-etat="envoye"] button', { timeout: 6000 }).catch(() => {});
+  await pg.waitForTimeout(400);
+  await ouvrirSignaler(pg);
+  await pg.waitForSelector('[data-signaler-joindre]', { timeout: 8000 }).catch(() => {});
   await pg.fill('[data-signaler-texte]', 'La liste des ventes ne se met plus à jour.', { timeout: 5000 }).catch(() => {});
+  await pg.click('[data-signaler-joindre] input', { timeout: 6000 }).catch(() => {});
+  await pg.waitForSelector('[data-signaler-capture="jointe"], [data-signaler-capture="pas-prise"]', { timeout: 20000 }).catch(() => {});
   await pg.waitForTimeout(300);
   const k = await pg.evaluate(() => {
     const z = document.querySelector('[data-signaler-capture]'); const img = document.querySelector('[data-signaler-image]');
-    const lab = document.querySelector('[data-signaler-joindre]'); const rl = lab ? lab.getBoundingClientRect() : null;
     const json = (document.querySelector('[data-apercu-json]') || {}).textContent || '';
-    return { etat: z && z.getAttribute('data-signaler-capture'), src: img ? img.getAttribute('src') : '', nat: img ? [img.naturalWidth, img.naturalHeight] : null, coche: !!(lab && lab.querySelector('input').checked), h: rl ? Math.round(rl.height) : 0,
-      lignes: [...document.querySelectorAll('[data-apercu-ligne]')].map((x) => x.getAttribute('data-apercu-ligne')), mots: [...document.querySelectorAll('[data-apercu-mot]')].map((x) => x.getAttribute('data-apercu-mot')), json, vw: innerWidth, vh: innerHeight };
+    return { etat: z && z.getAttribute('data-signaler-capture'), src: img ? img.getAttribute('src') : '', nat: img ? [img.naturalWidth, img.naturalHeight] : null, json, vw: innerWidth, vh: innerHeight };
   });
   dit(k.etat === 'jointe' && /^data:image\/jpeg;base64,/.test(k.src) && k.src.length <= 600000 && k.nat && Math.abs(k.nat[0] - k.vw) <= 2 && Math.abs(k.nat[1] - k.vh) <= 2,
-    `${T} K1 la capture est prise et montrée avant l’envoi (${k.nat ? k.nat.join('×') : '—'}, ${Math.round(k.src.length / 1024)} Ko de texte)`, JSON.stringify({ etat: k.etat, n: k.src.length, nat: k.nat }));
-  dit(k.coche && (!tel || k.h >= 44) && k.lignes.includes('Offre') && k.lignes.includes('État de l’extension'), `${T} K2 « Joindre la capture » cochée (${k.h} px), l’aperçu dit l’offre et l’extension`, JSON.stringify({ coche: k.coche, h: k.h, lignes: k.lignes }));
+    `${T} K1 cochée : la capture est prise et montrée avant l’envoi (${k.nat ? k.nat.join('×') : '—'}, ${Math.round(k.src.length / 1024)} Ko de texte)`, JSON.stringify({ etat: k.etat, n: k.src.length, nat: k.nat }));
   dit(/\[image jointe : \d+ Ko\]/.test(k.json) && !/base64/.test(k.json), `${T} K2 le texte exact envoyé dit l’image par sa taille (pas 400 Ko de base64)`);
   await pg.evaluate(() => { const d = document.querySelector('[data-signaler-capture]'); if (d) d.scrollIntoView({ block: 'center' }); });
   await capture(pg, `signaler-capture-${W}-${theme}`);
   await pg.click('[data-signaler-envoyer]', { timeout: 6000 }).catch(() => {});
   await pg.waitForSelector('[data-signalement-etat="envoye"]', { timeout: 6000 }).catch(() => {});
-  const p1 = postes[0] ? postes[0].corps : '';
+  const p1 = postes[1] ? postes[1].corps : '';
   let c1 = null; try { c1 = JSON.parse(p1); } catch (_) {}
   const sansImage = p1.replace(/"capture":"[^"]*"/, '"capture":"IMAGE"');
   const fuites = ['jeton-vendeur-banc', 'rafraichir-banc', 'Bearer', 'cookie', 'refresh_token', 'access_token', ...sensibles].filter((t) => t && sansImage.includes(t));
-  dit(c1 && /^data:image\/jpeg;base64,/.test(c1.capture || '') && c1.capture === k.src && !fuites.length, `${T} K3 le corps posté porte la capture montrée, ni jeton, ni cookie, ni pseudo en texte (${sensibles.length} pseudos à l’écran)`, JSON.stringify({ fuites, capture: c1 && c1.capture ? c1.capture.length : null }));
-  dit(await pg.locator('[data-signalement-copie]').count() === 1, `${T} K3 « Une copie est gardée dans ton compte » (le serveur l’a dit)`);
+  dit(c1 && /^data:image\/jpeg;base64,/.test(c1.capture || '') && c1.capture === k.src && !fuites.length, `${T} K3 cochée : le corps posté porte la capture montrée, ni jeton, ni cookie, ni pseudo en texte (${sensibles.length} pseudos à l’écran)`, JSON.stringify({ fuites, capture: c1 && c1.capture ? c1.capture.length : null }));
   await capture(pg, `signaler-envoye-${W}-${theme}`);
-  // K4 — décocher
-  await pg.keyboard.press('Escape').catch(() => {});
-  await pg.click('[data-signalement-etat="envoye"] button', { timeout: 6000 }).catch(() => {});
-  await pg.waitForTimeout(400);
-  await ouvrirSignaler(pg);
-  await pg.waitForSelector('[data-signaler-capture="jointe"]', { timeout: 20000 }).catch(() => {});
-  await pg.fill('[data-signaler-texte]', 'Sans la capture, merci.', { timeout: 5000 }).catch(() => {});
-  await pg.click('[data-signaler-joindre] input', { timeout: 6000 }).catch(() => {});
-  await pg.waitForTimeout(200);
-  const k4 = await pg.evaluate(() => ({ etat: (document.querySelector('[data-signaler-capture]') || { getAttribute: () => null }).getAttribute('data-signaler-capture'), img: document.querySelectorAll('[data-signaler-image]').length, json: (document.querySelector('[data-apercu-json]') || {}).textContent || '' }));
-  await pg.click('[data-signaler-envoyer]', { timeout: 6000 }).catch(() => {});
-  await pg.waitForSelector('[data-signalement-etat="envoye"]', { timeout: 6000 }).catch(() => {});
-  let c2 = null; try { c2 = JSON.parse(postes[1] ? postes[1].corps : ''); } catch (_) {}
-  dit(k4.etat === 'retiree' && k4.img === 0 && c2 && c2.texte === 'Sans la capture, merci.' && c2.capture === null, `${T} K4 décochée : ni montrée, ni envoyée`, JSON.stringify({ k4: { etat: k4.etat, img: k4.img }, capture: c2 && c2.capture }));
   const deb = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   dit(!csp.length && !erreurs.length && deb <= 0, `${T} K5 aucune violation de CSP, aucune erreur JS, aucun débordement`, JSON.stringify({ csp: csp.slice(0, 2), erreurs: erreurs.slice(0, 2), deb }));
   await ctx.close();

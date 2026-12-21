@@ -469,7 +469,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **21 déc. · E-mails d’abonnement (offre changée, bienvenue payée, sans doublon) ; « Signaler » : capture vue avant envoi, copie chez soi, e-mail, 10/jour ; pseudos entiers dans Messages** · `2026-12-21-emails-signaler.md` · geste : `RELANCES_SMTP_*`, trancher capture vs 8 nov.
+- **21 déc. · E-mails d’abonnement (offre changée, bienvenue payée, sans doublon) ; « Signaler » : capture réelle sur case DÉCOCHÉE par défaut (8 nov.), copie chez soi, e-mail, 10/jour ; pseudos entiers dans Messages** · `2026-12-21-emails-signaler.md` · geste : `RELANCES_SMTP_*`.
 - **21 déc. nuit · `ProposerOffre` = LA proposition d'offre (une par écran, sinon rangée au cadenas) ; écran des offres « encore mieux » (CSS + WAAPI, pas GSAP : CSP)** · `2026-12-21-offres-finales.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier

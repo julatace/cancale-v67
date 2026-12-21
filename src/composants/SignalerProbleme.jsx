@@ -101,11 +101,19 @@ export function SignalerProblemeFeuille({ onClose, contexte, entetes, masque, Fe
   const [repondreA, setRepondreA] = React.useState(false);
   const contact = contactEmail();
   const [etat, setEtat] = React.useState({ phase: 'ecrire' });      // ecrire · envoi · envoye · refus
-  // (21 déc., emails-signaler) LA CAPTURE : prise à l'ouverture (la feuille n'est pas dans l'image), montrée, retirable.
-  // undefined = en cours · null = pas prise · image (data URL). `joindre` : sa case, cochée par défaut.
+  // (21 déc., emails-signaler) LA CAPTURE RÉELLE, SEULEMENT SI ELLE LA DEMANDE. Règle du 8 nov. (« jamais de données
+  // personnelles ») : par défaut la case est DÉCOCHÉE et c'est le plan schématique (des blocs, ni texte ni image) qui part,
+  // comme avant. Cochée : la capture est prise À CE MOMENT (jamais avant), montrée, et ne part qu'ainsi, vue.
+  // undefined = pas encore prise (ou en cours) · null = pas prise · image (data URL).
   const [capture, setCapture] = React.useState(undefined);
-  const [joindre, setJoindre] = React.useState(true);
-  React.useEffect(() => { let vivantC = true; Promise.resolve().then(() => capturer()).then((u) => { if (vivantC) setCapture(u || null); }, () => { if (vivantC) setCapture(null); }); return () => { vivantC = false; }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const [joindre, setJoindre] = React.useState(false);
+  const captureDemandee = React.useRef(false), feuilleOuverte = React.useRef(true);
+  React.useEffect(() => () => { feuilleOuverte.current = false; }, []);
+  React.useEffect(() => {
+    if (!joindre || captureDemandee.current) return;
+    captureDemandee.current = true;
+    Promise.resolve().then(() => capturer()).then((u) => { if (feuilleOuverte.current) setCapture(u || null); }, () => { if (feuilleOuverte.current) setCapture(null); });
+  }, [joindre]);   // eslint-disable-line react-hooks/exhaustive-deps
   const opts = masque ? { masque } : {};
   const ctxEnvoi = { ...ctx, capture: joindre && capture ? capture : null };
   const apercu = normaliserSignalement({ ...ctxEnvoi, texte }, opts);
@@ -157,19 +165,18 @@ export function SignalerProblemeFeuille({ onClose, contexte, entetes, masque, Fe
                 </div>
               ))}
             </dl>
-            <div data-signaler-capture={capture === undefined ? 'encours' : capture ? (joindre ? 'jointe' : 'retiree') : 'pas-prise'} style={{ marginTop: 12 }}>
-              {capture === undefined ? <p style={{ ...S.muet, margin: 0 }} aria-live="polite">{tr('sgc.captureEnCours')}</p>
+            <div data-signaler-capture={!joindre ? 'non-jointe' : capture === undefined ? 'encours' : capture ? 'jointe' : 'pas-prise'} style={{ marginTop: 12 }}>
+              <label data-signaler-joindre={joindre ? 'oui' : 'non'} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, fontSize: 15, color: 'var(--vrm-ink)', cursor: 'pointer' }}>
+                <input type="checkbox" checked={joindre} onChange={(e) => setJoindre(e.target.checked)} style={{ width: 22, height: 22, accentColor: 'var(--vrm-accent)', flex: '0 0 auto' }}/>
+                <span>{tr('sgc.capture')}</span>
+              </label>
+              {!joindre ? null
+                : capture === undefined ? <p style={{ ...S.muet, margin: 0 }} aria-live="polite">{tr('sgc.captureEnCours')}</p>
                 : capture === null ? <p style={{ ...S.muet, margin: 0 }}>{tr('sgc.capturePasPrise')}</p>
-                : <>
-                  <label data-signaler-joindre={joindre ? 'oui' : 'non'} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, fontSize: 15, color: 'var(--vrm-ink)', cursor: 'pointer' }}>
-                    <input type="checkbox" checked={joindre} onChange={(e) => setJoindre(e.target.checked)} style={{ width: 22, height: 22, accentColor: 'var(--vrm-accent)', flex: '0 0 auto' }}/>
-                    <span>{tr('sgc.capture')}</span>
-                  </label>
-                  {joindre ? <figure style={{ margin: '4px 0 0' }}>
+                : <figure style={{ margin: '4px 0 0' }}>
                     <img src={capture} alt={tr('sgc.captureAlt')} data-signaler-image="" style={{ display: 'block', maxWidth: '100%', maxHeight: 260, margin: '0 auto', borderRadius: 10, border: '1px solid var(--vrm-line)' }}/>
                     <figcaption style={{ ...S.muet, fontSize: 12, textAlign: 'center', marginTop: 6 }}>{tr('sgc.captureNote')}</figcaption>
-                  </figure> : null}
-                </>}
+                  </figure>}
             </div>
             {!(joindre && capture) ? <PlanEcran plan={montre && montre.plan}/> : null}
             <DetailsTechniques s={montre}/>
