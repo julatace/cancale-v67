@@ -133,10 +133,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Studio: eine echte Kamera', 'Was du siehst = das Foto, in voller Qualität.'],
   },
   'parametres-clairs': {
-    en: ['Settings: ten clearer groups', 'Each group and setting says what it does.'],
-    es: ['Ajustes: diez grupos más claros', 'Cada grupo y ajuste dice lo que hace.'],
-    it: ['Impostazioni: dieci gruppi più chiari', 'Ogni gruppo e impostazione dice cosa fa.'],
-    de: ['Einstellungen: zehn klarere Gruppen', 'Jede Gruppe und Einstellung sagt, was sie tut.'],
+    en: ['Settings: ten clearer groups', 'Connections first: everything you can plug in.'],
+    es: ['Ajustes: diez grupos más claros', 'Conexiones primero: todo lo que se conecta.'],
+    it: ['Impostazioni: dieci gruppi più chiari', 'Connessioni in testa: tutto ciò che si collega.'],
+    de: ['Einstellungen: zehn klarere Gruppen', 'Verbindungen zuerst: alles, was sich anschließt.'],
   },
   'lbc-transactions-seules': {
     en: ['Leboncoin: sales captured without opening anything', 'Sales, purchases and labels reread on their own, tab open.'],
