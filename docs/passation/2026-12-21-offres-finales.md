@@ -82,10 +82,8 @@ prix reste reconnu par sa clé Stripe (rien d'autre).
 
 ## Gestes de Julien
 
-1. **Appliquer la 063 puis la 064** (dans cet ordre, SQL Editor de Supabase). La 064 crée `comptes_offre` et
-   `vrm_compte_offre_prendre`. Sans elle, Gratuit et Extension voient leurs gestes Vinted refusés (« réessaie ») dès
-   que l'abonnement est obligatoire — rien ne change tant que `abonnement_obligatoire` = 0.
-   Vérifier : `select to_regprocedure('public.vrm_compte_offre_prendre(uuid,text,text,integer)') is not null as ok;` ⇒ true.
+1. **Migrations 063 et 064 : SA décision, pas un geste de routine.** Règle permanente : aucune session ne les
+   applique sans son « oui » explicite pour CETTE migration (voir § Migrations, plus bas : ce qu'elles font, le risque).
 2. **Stripe** (mode Test d'abord) — quatre prix, clé de recherche EXACTE, « Transférer la clé » coché :
 
    | produit | montant | rythme | clé de recherche |
@@ -101,6 +99,54 @@ prix reste reconnu par sa clé Stripe (rien d'autre).
    Coupons inchangés : `vrm_lancement_vie` (10 %, pour toujours), `vrm_bienvenue_mois` (10 %, une fois).
    Le reste (webhook, clés, CGV publiques, portail) : `2026-12-20-offres-10-15-20.md` §3–4.
 3. Faire relire les CGV du 21 déc.
+
+## Migrations 063 et 064 — ce qu'elles font, le risque (à lire AVANT de dire oui)
+
+Rien n'est appliqué. Une session ne les applique qu'avec l'accord explicite de Julien, migration par migration.
+
+- **063** (`supabase/migrations/063-offres-gratuit-extension.sql`) : `abonnements.plan` accepte « extension » ; crée les
+  compteurs du Gratuit (`quotas_gratuits`, décompte atomique), l'essai sans carte (`essais_sans_carte`, un par compte),
+  les places de lancement (`offre_lancement`) ; **change la règle d'accès de la base** (`vrm_regle_acces`) : quand
+  « abonnement obligatoire » passera à 1, un compte Gratuit ou Extension n'écrit plus directement dans la base (aperçu),
+  ses gestes passent par le serveur. **Risque** : c'est la règle qui décide qui peut écrire ; une erreur bloquerait des
+  vendeurs (ou en laisserait écrire d'autres). Tant que `abonnement_obligatoire` = 0, rien ne change pour personne.
+  Annulation : écrite en tête du fichier.
+- **064** (`064-comptes-offre.sql`, APRÈS la 063) : crée `comptes_offre` et `vrm_compte_offre_prendre` — les premiers
+  comptes Vinted vus prennent les places de l'offre (1, 5, illimité), sous verrou. Additive, aucune donnée touchée.
+  **Risque** : sans elle (paiements ouverts), Gratuit et Extension voient leurs gestes Vinted refusés « pas su » ;
+  avec elle, l'ordre d'arrivée fixe quels comptes sont servis. Vérifier ensuite :
+  `select to_regprocedure('public.vrm_compte_offre_prendre(uuid,text,text,integer)') is not null as ok;` ⇒ true.
+
+## 21 déc. soir — les réponses de Julien appliquées
+
+- **10 € dans VRM = colis + bordereaux.** Le tampon porte SON numéro (écrit dans l'annonce, ou « je numérote moi-même »)
+  ou le titre, à son choix. Écrans nets à 10 € (`ECRANS_EXTENSION`) : Colis, bordereaux, expédition, retraits, comptes
+  Vinted. **Ventes, Achats, Annonces retirés** : imprimer un bordereau n'en a pas besoin (Colis porte la liste et le
+  bouton). Numérotation VRM (pool, N° donné seul, N° VRM tamponné), compta/URSSAF/CA/bénéfice, achats reliés,
+  statistiques : Tout VRM seul (`numerosVrm`, `achatsRelies` ; `src/abonnement/numerosOffre.js`).
+- **Annuel 100 € / 200 €** et **Gratuit : 2 offres acceptées par jour** : confirmés (carte Gratuit et tableau).
+- **Filigrane = Tout VRM** (`filigraneDansOffre`, `src/abonnement/filigraneOffre.js`, et la même dans background.js) :
+  Republier à la main reste dans toutes les offres (Gratuit dans ses 5/mois), photos SANS marque hors Tout VRM ; une
+  ligne « Avec Tout VRM : l'ancienne annonce reconnue et ton N° suivi » + bouton. Chemins gardés : studio, sorties de
+  dossier, En attente, atelier, Republier à la main et son kit, compta, scanner, lecture des marques de l'extension.
+  Offre pas lue ⇒ pas de marque, dit une fois.
+- **Leboncoin, Vestiaire, eBay = Tout VRM** : UNE règle `plateformeDansOffre(plan, site)` (api/_lib/plan-regle.js) —
+  route `permis` (sorte `plateforme`, et chaque geste), `api/ebay.js` (hors offre : rien de neuf ne part ; ventes faites,
+  envoi, argent, retrait restent ; pas su ⇒ 503), réponse d'abonnement (`plateformes`), extension
+  (`plateformeDansOffre(site)` de background.js : tout message d'un onglet Leboncoin/Vestiaire/eBay passe par elle ;
+  hors offre ou pas lue ⇒ réponse calme `offre-plateforme`, rien capté ni fait) et `vrm-offre-site.js` (UNE ligne calme
+  « Leboncoin et Vestiaire : avec Tout VRM » + « Voir les offres » ; « pas su » dit une fois). Pas encore exigé
+  (`abonnement_obligatoire` = 0) ⇒ tout reste ouvert, comme avant.
+- **« Choisis ton offre »** (Paramètres → Abonnement, `src/abonnement/ChoixForfait.jsx`) : la structure de l'écran qu'il
+  aime, aux couleurs à la VTools (zone TOUJOURS sombre, clair comme sombre ; liseré vert d'eau, dégradé cyan→vert sur le
+  bouton choisi et le mot « offre », « Recommandé » vert d'eau sur Tout VRM, halo) ; tuiles + cartes glissées au
+  téléphone, trois cartes côte à côte à l'ordinateur ; un bouton plein ; paiement pas ouvert dit une fois sur le bouton.
+  Les cartes de /tarifs et de l'accueil prennent la même exception. Portée `[data-offres-vtools]` (audit V2, mutations).
+- **Essai : 3 jours, d'une source** (`joursEssai` : le serveur, sinon `src/accueil-reglages.js`) ; les bancs lisent
+  `api/_lib/essai-regle.js` (plus de « 7 » servi).
+- Ouvert : l'extension n'a pas changé de version ici (5.743 servie) — le steward monte la version et refait le zip ;
+  l'extension a encore des minuteries Leboncoin/Vestiaire qui ne passent pas par un message (lecture en fond) : non
+  gardées ici, à vérifier par l'agent `ext-offres-21dec`.
 
 ## À trancher / ouvert
 
