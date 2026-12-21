@@ -45,6 +45,12 @@ const MUTS = {
   // l'extension recopie aussi un « Non »
   'miroir-non': ['vinted-sync-extension/background.js', "const miroir = quoi === 'relier' ?", 'const miroir = true ?'],
   // l'extension écrit sur une lecture ratée
+  // l'écran Ventes tombe dès qu'un achat importé (Kops) est proposé : la ventilation d'import n'a pas de lignes
+  'ventilation-lignes': ['src/prixAchatPropose.js', '(Array.isArray(v.lignes) ? v.lignes : []).map(', 'v.lignes.map('],
+  // un montant incertain compté dans la marge d'une suggestion
+  'incertain-marge': ['src/ecrans/Comptabilite.jsx', '    if (a && a._montantIncertain) return null;', ''],
+  // le prix tapé sur la vente oublié quand le lien s'écrit sur la fiche
+  'saisie-vente': ['src/ecrans/Comptabilite.jsx', '    return ov && prixSaisiMain(ov) ? { ...(e || {}), buyPrice: ov.buyPrice } : e;', '    return e;'],
   'miroir-lecture': ['vinted-sync-extension/background.js', "  if (!Array.isArray(lu)) { noterDiag('achats_liens_lecture_ratee'); return false; }", '  if (!Array.isArray(lu)) lu = [];'],
 };
 
@@ -102,7 +108,7 @@ async function lancer(R, bavard = true) {
   dit(V.montantKops(kInc).pasSu === 'incertain' && V.montantKops(kSans).pasSu === 'absent' && !V.montantKops(kSans).centimes, 'P incertain / absent ⇒ « pas su » (jamais 0)', [V.montantKops(kInc), V.montantKops(kSans)]);
   const w = { buyPrice: '79', buyFromId: '5009999', buyFrom: { title: 'x', price: 79, date: '2026-12-12T10:00:00Z' } };
   const e1 = V.ecritureLienKops(w, kOk, null);
-  dit(e1.buyPrice === '85,00' && e1.buyFromKops === 'tx:5009999' && e1.buyFromId === '5009999' && e1.buyFrom.via === 'kops', 'P lien : identité (n° + clé Kops) et prix = montant Kops lu', e1);
+  dit(e1.buyPrice === '85,00' && e1.buyFromKops === 'tx:5009999' && e1.buyFrom.kopsCle === 'tx:5009999' && e1.buyFromId === '5009999' && e1.buyFrom.via === 'kops', 'P lien : identité (n° + clé Kops, aussi dans l’instantané `buyFrom` que les écritures gardent) et prix = montant Kops lu', e1);
   const e2 = V.ecritureLienKops({ ...w, buyFromId: '5009997' }, kInc, null);
   dit(e2.buyPrice === '' && e2.buyFrom.price === null && e2.buyFrom.prixPasSu === 'incertain', 'P montant incertain ⇒ aucun prix posé (vide, jamais 0)', e2);
   const e3 = V.ecritureLienKops(w, kOk, { buyPrice: '55' });
@@ -134,11 +140,16 @@ async function lancer(R, bavard = true) {
   dit(/tousAchatsLibresDetail\(\{ achats: achatsPick\.achats,/.test(CPT) && /achats=\{purchasesPick\.loading \? null : achatsPick\.achats\}/.test(CPT), 'S la feuille et « Filtres et lots » montrent la liste selon l’offre');
   dit(/achatsSelonOffreKops\(purchasesPick\.items, offreKops\)/.test(CPT) && /kopsDansOffreApp\(aboKops\)/.test(CPT), 'S LA porte `kopsDansOffreApp` décide');
   const rel = CPT.slice(CPT.indexOf('const relierAchat = async (a, opts = {}) => {'), CPT.indexOf('const relierAchat = async (a, opts = {}) => {') + 700);
-  dit(/detacherAvantRelier\(a, cible, opts\)[\s\S]*ecritureRelierAchat\(a, entreePicker\(cible\)\)/.test(rel), 'S relier : la question « détacher » d’abord, puis l’écriture avec l’entrée LUE (saisie protégée)');
+  dit(/detacherAvantRelier\(a, cible, opts\)[\s\S]*ecritureRelierAchat\(a, entreeVuePicker\(cible\)\)/.test(rel), 'S relier : la question « détacher » d’abord, puis l’écriture avec l’entrée LUE (saisie protégée)');
+  dit(/const entreeVuePicker = \(cible\) => \{[\s\S]{0,400}saleOv\[String\(o\.transaction_id\)\][\s\S]{0,120}prixSaisiMain\(ov\)/.test(CPT), 'S le prix tapé sur la VENTE (qui gagne à l’écran) est protégé aussi quand le lien s’écrit sur la fiche de l’annonce');
   dit(/ecritureLienKops\(await ecritureRelierAchatBrute\(a\), a, entree\)/.test(CPT), 'S toute liaison passe par `ecritureLienKops`');
   dit(/prix: kSeul \? \(mk\.centimes \? mk\.centimes \/ 100 : null\)/.test(CPT), 'S la rangée d’un achat Kops : le montant LU, sinon « — » (null)');
   const FR = sansCommentaires(fs.readFileSync(path.join(R, 'src/relier/FeuilleRelier.jsx'), 'utf8'));
   dit((FR.match(/onRelier\(/g) || []).length === 1 && /onClick=\{\(\) => relier\(el\)\}/.test(FR) && !/useEffect\([^)]*relier\(/.test(FR), 'S la feuille ne relie que sur SON toucher (aucun lien automatique)');
+  dit(/const prixPayeAchat = \(a\) => \{\s*if \(a && a\._montantIncertain\) return null;/.test(CPT), 'S un montant incertain n’entre dans aucune marge de suggestion (`prixPayeAchat`)');
+  { const PP = await imp('src/prixAchatPropose.js'); let r = null, err = '';
+    try { r = PP.montantPropose({ price: { amount: '80.0', currency_code: 'EUR' } }, I.ventilationImport({ _importe: true, _totalImporteC: 8000, price: { amount: '80.0' } })); } catch (e) { err = String(e.message || e); }
+    dit(!err && r && r.centimes === 8000, 'S un achat importé (Kops) proposé dans « Relier » ne fait pas tomber l’écran (ventilation sans lignes)', err || r); }
   dit(/data-fr-kops=\{el\.kops \|\| undefined\}/.test(FR) && /data-fr-note=/.test(FR), 'S la rangée porte « Kops », la note dit ce qui est caché');
   const VEN = fs.readFileSync(path.join(R, 'src/natif/ecrans/Ventes.jsx'), 'utf8');
   dit((VEN.match(/'data-vak-achat'/g) || []).length >= 2, 'S la fiche de vente (téléphone et « ⋯ ») dit « Acheté via Kops »');

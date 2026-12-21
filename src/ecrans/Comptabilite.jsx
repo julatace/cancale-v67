@@ -847,7 +847,7 @@ import { statutAchatRelier, statutVenteRelier, statutAnnonceVinted, statutArticl
 import { poserPrixMiniLigne, cleMarqueVendeur } from '../App.jsx';
 import { pagesEnPng } from '../App.jsx';   // (9 déc., lot thermique-imprimante) images vers l'app de l'imprimante
 import { lireAchatsImportes, ecrireAchatsImportes, lireLiensKops } from '../App.jsx';
-import { achatsSelonOffreKops, ecritureLienKops, estKops, kopsSeul, montantKops, acheteViaKops } from '../venteAchatKops.js';   // (21 déc., lot vente-achat-kops)
+import { achatsSelonOffreKops, ecritureLienKops, estKops, kopsSeul, montantKops, acheteViaKops, prixSaisiMain } from '../venteAchatKops.js';   // (21 déc., lot vente-achat-kops)
 import { kopsDansOffreApp } from '../abonnement/kopsOffre.js';
 import { abonnementPublie, suivreAbonnement } from '../abonnement/etatAbonnement.js';   // (3 déc., lot import-achats-csv)
 import { fusionAchatsImportes, ventilationImport, relaisOutilDeAchat, relaisAvecOutil } from '../importAchatsCsv.js';
@@ -19063,6 +19063,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   [chargerAchats, liensAchats, indexRecusAchat, numeros]);
   useEffect(() => { poserOutilsAchat(outilsAchatAvant); return () => poserOutilsAchat(null); }, [outilsAchatAvant]);   // (22 nov., achats-lot) un achat divisé est complet
   const prixPayeAchat = (a) => {
+    if (a && a._montantIncertain) return null;   // (21 déc., lot vente-achat-kops) un montant incertain (Kops, import) est montré, jamais compté
     if (lotDe(a).lot) { const v = Number(a && a.price && a.price.amount); return Number.isFinite(v) && v > 0 ? v : null; }
     const p = propositionPrixAchat({ identite: { achat: a, par: 'choix' }, ventilationDe: ventilationDeTx });
     if (p) return p.centimes / 100;
@@ -19166,7 +19167,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const relierAchat = async (a, opts = {}) => {
     const cible = pickerFor; if (!cible || !a) return;
     const autres = await detacherAvantRelier(a, cible, opts); if (autres == null) return;
-    const w = await ecritureRelierAchat(a, entreePicker(cible)); if (!w) return;
+    const w = await ecritureRelierAchat(a, entreeVuePicker(cible)); if (!w) return;
     // (16 nov.) Un geste annulable qui dit le bénéfice et offre le reçu (`confirmerLiaison`) ; « Déplacer ici » dans le même geste.
     const o = cible._saleTx ? (sales.items || []).find((x) => String(x.transaction_id) === String(cible._saleTx)) || null : null;
     const ok = confirmerLiaison(a, cible._saleTx ? { genre: 'vente', tx: String(cible._saleTx), o } : { genre: 'annonce', id: String(cible.id), item: cible }, w, autres);
@@ -19178,6 +19179,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   // « Délier » (la feuille, quand CET article a déjà son achat) : le lien part, le prix posé par lui aussi.
   const entreePicker = (cible) => (cible ? (cible._saleTx ? saleOv[String(cible._saleTx)] : numeros[cible.id]) : null);
+  // (21 déc., lot vente-achat-kops) L'entrée telle qu'elle est LUE pour protéger une saisie : la fiche de l'annonce, et le prix
+  // tapé sur SA vente (`vinted_sale_overrides`, qui gagne à l'écran — src/fichePaire.js `fusionEntreeVente`). Jamais écrasé.
+  const entreeVuePicker = (cible) => {
+    const e = entreePicker(cible);
+    if (!cible || cible._saleTx || prixSaisiMain(e)) return e;
+    const o = (sales.items || []).find((x) => x && x.item_id != null && String(x.item_id) === String(cible.id));
+    const ov = o ? saleOv[String(o.transaction_id)] : null;
+    return ov && prixSaisiMain(ov) ? { ...(e || {}), buyPrice: ov.buyPrice } : e;
+  };
   const delierAchatPicker = () => {
     const cible = pickerFor; const patch = patchDelier(entreePicker(cible)); if (!cible || !patch) return;
     if (cible._saleTx) setSaleOverride(cible._saleTx, patch); else updatePair(cible, patch);

@@ -92,7 +92,9 @@ export function montantPropose(achat, ventilation) {
   if (devise !== 'EUR') return null;
   const v = ventilation;
   if (v && v.trouve && v.somme === 'juste' && Number.isSafeInteger(v.paye) && v.paye > 0) {
-    const detail = v.lignes.map((l) => `${l.libelle} ${texteCentimes(l.centimes)}`).join(' · ');
+    // (21 déc., lot vente-achat-kops) une ventilation d'import (CSV, Kops) n'a pas de lignes : sans elles, l'écran Ventes tombait
+    // (« reading 'map' ») dès qu'un achat importé était proposé dans « Relier ».
+    const detail = (Array.isArray(v.lignes) ? v.lignes : []).map((l) => `${l.libelle} ${texteCentimes(l.centimes)}`).join(' · ');
     return { centimes: v.paye, source: 'recu', detail };
   }
   const c = centimesDe(achat.price && achat.price.amount);

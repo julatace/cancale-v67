@@ -88,7 +88,10 @@ export function prixSaisiMain(entree) {
 // la fiche / vente telle qu'elle est LUE. Rend l'écriture corrigée (rien n'est écrit ici).
 export function ecritureLienKops(w, a, entree) {
   if (!w || !estKops(a)) return w;
-  const out = { ...w, buyFrom: { ...(w.buyFrom || {}), via: 'kops' }, buyFromKops: cleKopsDe(a) || null };
+  // La clé Kops voyage AUSSI dans l'instantané `buyFrom` : les écritures de liaison (src/relierGlisser.js) ne gardent que
+  // buyPrice / buyFromId / buyFrom.
+  const cle = cleKopsDe(a) || null;
+  const out = { ...w, buyFrom: { ...(w.buyFrom || {}), via: 'kops', ...(cle ? { kopsCle: cle } : {}) }, buyFromKops: cle };
   // Un lot garde la règle du lot (prix saisi par lui, jamais divisé) : rien de plus ici.
   const lot = !!(w.buyFrom && w.buyFrom.aSaisir);
   if (kopsSeul(a) && !lot) {
@@ -109,5 +112,5 @@ export function acheteViaKops(entree) {
   const p = nombre(bf.price);
   const t = Date.parse(bf.date || '');
   const prix = p != null && p > 0 ? (Number.isInteger(p) ? String(p) : p.toFixed(2).replace('.', ',')) + '\u00a0€' : '—';
-  return { prix, date: Number.isFinite(t) ? jjmm(t) : '', raison: prix === '—' ? (bf.prixPasSu || 'absent') : '', tx: String(entree.buyFromId), cle: String(entree.buyFromKops || '') };
+  return { prix, date: Number.isFinite(t) ? jjmm(t) : '', raison: prix === '—' ? (bf.prixPasSu || 'absent') : '', tx: String(entree.buyFromId), cle: String(entree.buyFromKops || bf.kopsCle || '') };
 }
