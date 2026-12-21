@@ -13,3 +13,7 @@
   .n-kmsg-maj { margin: 4px 16px 10px; font: 400 12px/1.3 system-ui, -apple-system, sans-serif; color: var(--n-encre-2); }
   @media (prefers-reduced-motion: reduce) { .n-kmsg-tuile { transition: none; } }
 }
+/* Hors couche, et plus précis que « chaque rangée est sa pilule » (src/natif/premium-ecrans.css §5, hors couche lui aussi) : la rangée
+   des choix et la ligne « Lu sur » ne sont PAS des rangées de la liste — ni fond, ni ombre, ni rayon. */
+html .vrm-main .n-groupe-carte > .n-kmsg-filtres.n-kmsg-filtres,
+html .vrm-main .n-groupe-carte > .n-kmsg-maj.n-kmsg-maj { border-radius: 0; background: transparent; background-color: transparent; box-shadow: none; overflow: visible; }
