@@ -64,6 +64,10 @@
 }
 /* Placée là où elle ne couvre aucun texte (./Arrivees.jsx `placerEtiquette`) : en haut à droite, ou la diode seule dans la
    marge gauche (le mot reste lu par les lecteurs d'écran). */
+/* Une rangée posée bord à bord dans sa carte : le voile suit la carte (coins carrés, la carte arrondit), l'étiquette est
+   rentrée de 16 px (aligné sur le contenu de la rangée). */
+:root body [data-vrm-nouveau][data-vrm-nouveau-bord] { border-radius: 0; }
+:root body [data-vrm-nouveau][data-vrm-nouveau-bord] > .vrm-nouveau-tag { inset-inline-end: 16px; bottom: 6px; }
 :root body [data-vrm-nouveau] > .vrm-nouveau-tag[data-pos="haut"] { bottom: auto; top: 8px; }
 :root body [data-vrm-nouveau] > .vrm-nouveau-tag[data-pos="bord"] { bottom: auto; top: 50%; margin-top: -3px; inset-inline-end: auto; inset-inline-start: 7px; gap: 0; }
 :root body [data-vrm-nouveau] > .vrm-nouveau-tag[data-pos="bord"] > .vrm-nouveau-mot {

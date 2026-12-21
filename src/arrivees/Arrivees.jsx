@@ -124,9 +124,22 @@ function marquer(el, lib, rang = -1) {
   if (cs.position === 'static') { el.style.position = 'relative'; el.__vrmArrPos = true; }
   const px = (v) => parseFloat(v) || 0;
   el.__vrmArrAir = { ml: el.style.marginLeft, mr: el.style.marginRight, pl: el.style.paddingLeft, pr: el.style.paddingRight, br: el.style.borderRadius };
+  // La carte qui contient la rangée (le premier parent qui a un fond) : une rangée posée bord à bord (1512, Achats) n'a pas
+  // la place de 8 px d'air dedans — elle garde son propre remplissage, le voile s'arrête au bord de la carte.
+  let bordABord = false;
+  if (!carte) {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (transparent(getComputedStyle(p).backgroundColor)) continue;
+      const r = el.getBoundingClientRect(), q = p.getBoundingClientRect();
+      bordABord = r.left - q.left < AIR || q.right - r.right < AIR;
+      break;
+    }
+  }
   if (carte) {
     el.setAttribute('data-vrm-nouveau-carte', '');
     el.style.borderRadius = rayon;
+  } else if (bordABord) {
+    el.setAttribute('data-vrm-nouveau-bord', '');
   } else {
     // 8 px d'air autour du contenu : la rangée s'élargit de 8 px de chaque côté (marge négative = remplissage en plus),
     // son contenu reste exactement à sa place — rien ne bouge à l'apparition ni au départ.
@@ -141,7 +154,7 @@ function marquer(el, lib, rang = -1) {
   return true;
 }
 function demarquer(el) {
-  el.removeAttribute(ATTR); el.removeAttribute('data-vrm-nouveau-fin'); el.removeAttribute('data-vrm-nouveau-carte');
+  el.removeAttribute(ATTR); el.removeAttribute('data-vrm-nouveau-fin'); el.removeAttribute('data-vrm-nouveau-carte'); el.removeAttribute('data-vrm-nouveau-bord');
   for (const t of el.querySelectorAll(':scope > [data-vrm-nouveau-tag]')) t.remove();
   if (el.__vrmArrPos) { el.style.position = ''; delete el.__vrmArrPos; }
   const a = el.__vrmArrAir; if (a) { el.style.marginLeft = a.ml; el.style.marginRight = a.mr; el.style.paddingLeft = a.pl; el.style.paddingRight = a.pr; el.style.borderRadius = a.br; delete el.__vrmArrAir; }
