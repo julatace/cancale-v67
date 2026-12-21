@@ -756,7 +756,7 @@ export default {
   "salut.matin": "Bonjour",
   "salut.apresMidi": "Bon après-midi",
   "salut.soir": "Bonsoir",
-  "auth.lienAide.label": "Code ou lien reçu par e-mail",
+  "auth.lienAide.label": "Code à 8 chiffres ou lien reçu par e-mail",
   "auth.lienAide.placeholder": "Code ou lien du mail",
   "auth.lienAide.q": "Saisir le code de l’e-mail",
   "auth.lienConnexion": "Recevoir un lien de connexion",
