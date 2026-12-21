@@ -25,7 +25,8 @@ const dire = (ok, l) => { if (!ok) ko++; console.log(`${ok ? '✅' : '❌'} ${l}
 const cap = async (o, nom) => { if (process.env.SHOTS) await o.pg.screenshot({ path: path.join(process.env.SHOTS, nom + '.png') }).catch(() => {}); };
 
 const HIER = Date.now() - 86400e3;
-const baseAvec = (registre) => { const b = J.base(); if (registre) b.main[0].data.vrm_captes_vus = registre; return b; };
+// `garderEcritures` : la ligne `main` garde ce que l'app y écrit (comme la vraie base) — sinon N3 relit un registre périmé.
+const baseAvec = (registre) => { const b = J.base(); b.garderEcritures = true; if (registre) b.main[0].data.vrm_captes_vus = registre; return b; };
 const registreHier = () => ({ v: 1, depuis: { emails: HIER, messages: HIER, retraits: HIER, ventes: Date.now() - 30 * 86400e3, annonces: HIER, favoris: HIER }, vus: {} });
 
 async function ouvrirSur(nav, W, b, tab) {
@@ -36,8 +37,12 @@ async function ouvrirSur(nav, W, b, tab) {
   return o;
 }
 const marques = (o, genre) => o.pg.evaluate((g) => [...document.querySelectorAll(`[data-nouveau="${g}"]`)].map((m) => {
+  // Visible = dans la fenêtre ET dans chaque conteneur qui découpe (une liste qui défile s'arrête au-dessus de la barre du bas).
   const r = m.getBoundingClientRect(); const h = m.closest('[data-vrm-nouveau]');
-  return { id: m.getAttribute('data-nouveau-id'), phase: m.getAttribute('data-nouveau-phase'), visible: r.width > 0 && r.bottom > 0 && r.top < innerHeight, hote: h ? h.getAttribute('data-vrm-nouveau') : '' };
+  let haut = 0, bas = innerHeight;
+  for (let p = m.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p); if (/(auto|scroll|hidden|clip)/.test(o.overflowY)) { const q = p.getBoundingClientRect(); haut = Math.max(haut, q.top); bas = Math.min(bas, q.bottom); } }
+  const vu = Math.min(r.bottom, bas) - Math.max(r.top, haut);
+  return { id: m.getAttribute('data-nouveau-id'), phase: m.getAttribute('data-nouveau-phase'), visible: r.width > 0 && vu >= r.height * 0.99, cache: r.width === 0 || vu <= 0, hote: h ? h.getAttribute('data-vrm-nouveau') : '' };
 }), genre);
 const registre = (o) => o.pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_captes_vus') || 'null'); } catch (_) { return null; } });
 
@@ -62,7 +67,7 @@ const registre = (o) => o.pg.evaluate(() => { try { return JSON.parse(localStora
         dire(vues.length > 0 && vues.every((id) => notes.includes(id)), `${v} · N2 les ${vues.length} marques visibles sont notées vues (registre synchronisé : ${notes.length})`);
         const m1 = await marques(o, genre);
         dire(vues.every((id) => !m1.some((m) => m.id === id)), `${v} · N2 elles se sont effacées (${m1.length} restent, hors de l'écran : ${m0.filter((m) => !m.visible).length})`);
-        dire(m0.filter((m) => !m.visible).every((x) => m1.some((m) => m.id === x.id)), `${v} · N2 celles hors de l'écran restent allumées`);
+        dire(m0.filter((m) => m.cache).every((x) => m1.some((m) => m.id === x.id)), `${v} · N2 celles hors de l'écran restent allumées (${m0.filter((m) => m.cache).length})`);
         await cap(o, `nouveautes-${tab}-${W}-apres`);
         // N5 : le nombre au menu (colonne de l'ordinateur) — publié par l'écran.
         if (W >= 600) {
@@ -70,6 +75,7 @@ const registre = (o) => o.pg.evaluate(() => { try { return JSON.parse(localStora
           dire(n != null && n === m1.length, `${v} · N5 la colonne dit ${n} nouveauté(s) (= ${m1.length} encore allumées)`);
         }
         // N3 : rechargé, ce qui a été vu reste éteint.
+        await o.pg.waitForTimeout(3000);   // la sauvegarde part au nuage
         await o.pg.reload({ waitUntil: 'domcontentloaded' }).catch(() => {}); await P.pret(o.pg);
         await o.pg.waitForTimeout(800);
         const m2 = await marques(o, genre);
@@ -81,7 +87,7 @@ const registre = (o) => o.pg.evaluate(() => { try { return JSON.parse(localStora
       {
         const o = await ouvrirSur(nav, W, baseAvec(null), 'emails');
         await o.pg.waitForSelector('[data-boite-email]', { timeout: 20000 }).catch(() => {});
-        await o.pg.waitForTimeout(1500);
+        await o.pg.waitForTimeout(4500);   // l'amorce est écrite après 1,2 s + 0,5 s (sauvegarde regroupée)
         const m = await marques(o, 'emails');
         const r = await registre(o);
         dire(m.length === 0 && r && r.depuis && Number.isFinite(r.depuis.emails), `${W} · N4 première ouverture : amorcé (${r && r.depuis ? Object.keys(r.depuis).length : 0} genres), aucune marque (${m.length})`);
