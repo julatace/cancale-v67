@@ -96,6 +96,22 @@ export function marquerApercu(racine, style = (el) => { try { return getComputed
     for (const c of el.children) visiter(c, false);
   };
   for (const c of racine.children) visiter(c, false);
+  // (20 déc.) Une ligne DATÉE que `netLigne` garde nette peut se trouver dans un bloc déjà flouté en entier (un groupe
+  // par mois, un bloc au-delà des 3 premiers) : on défloute ce bloc et on floute à sa place ses AUTRES enfants — rien
+  // de plus ne devient lisible que les lignes gardées nettes.
+  if (netLigne) {
+    const nets = Array.from(racine.querySelectorAll('[data-vrm-ts]')).filter((e) => netLigne(e) === true);
+    const deflouter = (e) => { e.removeAttribute('data-apercu-floute'); e.removeAttribute('aria-hidden'); e.removeAttribute('inert'); try { e.inert = false; } catch (_) {} };
+    for (const e of nets) {
+      let a = e.closest('[data-apercu-floute]');
+      while (a && a !== racine && racine.contains(a)) {
+        deflouter(a);
+        for (const c of Array.from(a.children)) if (!nets.some((n) => c === n || c.contains(n))) flouter(c);
+        a = e.closest('[data-apercu-floute]');
+      }
+      e.querySelectorAll('[data-apercu-floute]').forEach(deflouter);
+    }
+  }
   return bilan;
 }
 
