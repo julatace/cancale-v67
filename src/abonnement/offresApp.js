@@ -34,7 +34,11 @@ export const ECRANS_AUTOMATISMES = Object.freeze(['automatisations']);
 // (`achats`), ses annonces (`annonces`) et ses comptes Vinted (`vintedaccounts`) — ce que l'extension capte. Tout le reste
 // (compta, statistiques, stock, messages et favoris vus comme clients, eBay et son CRM, Leboncoin, Vestiaire) reste en
 // aperçu flouté. La liste est à corriger par Julien (docs/passation/2026-12-21-offres-finales.md).
-export const ECRANS_EXTENSION = Object.freeze(['ventes', 'sales', 'achats', 'retraits', 'colis', 'annonces', 'vintedaccounts']);
+// (21 déc. soir, Julien : « on peut imprimer les bordereaux pour les colis […] mais pas l'étiquetage de VRM ; […] 20 € avec
+// tout le reste : la comptabilité, les achats reliés ») L'Extension voit SES COLIS et imprime SES BORDEREAUX (Colis, l'onglet
+// bordereaux et expédition, les retraits) et ses comptes Vinted. Ventes, Achats, Annonces ne servent pas à imprimer (Colis
+// porte la liste et le bouton) : retirés, floutés comme le reste. Numéros VRM, compta, achats reliés, stats : Tout VRM.
+export const ECRANS_EXTENSION = Object.freeze(['colis', 'cat_bord', 'cat_expedition', 'retraits', 'vintedaccounts']);
 
 export function apercuDeLEcran(x, tab) {
   if (tab === 'settings') return { actif: false, raison: null };

@@ -8,6 +8,9 @@ import { motsTamponRetour } from '../impression/retoursLot.js';
 import { libererBoutonsImprime } from '../impression/occuper.js';
 import { papierThermique, placementEtiquette, carteEncre, boiteEncre, decouperFeuille, fusionnerProches, moduleDuCode, moduleImprimeMm, codeAssezGros, dpiRendu, seuillerNoir, zonesAdresse, CONTRASTES, BANDE_CONTINU_MM } from '../impression/thermique.js';
 import { tr } from '../i18n/index.js';
+import { numeroDuTampon } from '../abonnement/numerosOffre.js';
+import { reglePlanCourante } from '../abonnement/planVentes.js';
+import { lireNumeroEcrit, lireReglageNumeroEcrit, CLE_NUMERO_ECRIT } from '../numeroEcrit.js';
 import { CARTOUCHES, MENTION, MM_PT, NOM_RECU_ACHAT, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, TAMPON, TAMPON_ANNULE, TAMPON_STRICT, _apercuUn, _poserVisionneuse, askConfirm, assurerVersionNumerotation, confirmerNumerosAVerifier, avecSens, bilanThermique, cartoucheTampon, chargerPdfjs, chercherPlaceTampon, choisirTampon, choixTamponValide, cleNum, couperLignes, dateFr, ecrireCartouche, elargir, estTamponAnnule, extractBrand, extractSize, extrasImpression, ficheAVerifier, geoPageA4, imprMode, imprimanteChoisie, isCloudReady, libererOngletPdf, load, ouvrirPdfOnglet, placeLibreTampon, posePrefsImpression, reattribueAEcrire, reglageImpressionChoisi, reglageTamponsChoisi, rotationPage, sansNumTampon, signalerBordereauImprime, tailleAffichee, tamponDePage, texteEcrivable, textesDePage, trouverZoneBlanche, typeBordereau, vendActuel, versPdfAffiche, vmrPhoto, zoneEtiquette, zonesCodesTampon } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
@@ -716,8 +719,15 @@ const poserEtiquetteSurA4 = async (PL, dest, page) => {
   return { x: A4_POSE.mx, y: A4_POSE.my, w, h };
 };
 // ⟦← App.jsx #11⟧
-const poserBordereau = async (PL, out, src, { numero, title, pos, thermique, choisir = null, impression = null }) => {
+// « Je numérote moi-même » (Paramètres → Numéros) : le N° de l'article est celui qu'il a écrit.
+const numeroEcritMoi = () => { try { return lireReglageNumeroEcrit(load(CLE_NUMERO_ECRIT, null)).actif === true; } catch (_) { return false; } };
+const poserBordereau = async (PL, out, src, { numero: numeroVrm, title, pos, thermique, choisir = null, impression = null }) => {
   const { StandardFonts } = PL;
+  // (21 déc. soir, offres finales) Le N° de VRM ne se tamponne qu'avec Tout VRM (20 €). Sinon : SON numéro (« je numérote
+  // moi-même », ou le N° qu'il a écrit dans le titre), sinon le TITRE seul (src/abonnement/numerosOffre.js).
+  const nt = numeroDuTampon({ plan: (reglePlanCourante() || {}).plan, numero: numeroVrm, moi: numeroEcritMoi(),
+    numeroEcrit: (() => { try { const l = lireNumeroEcrit({ titre: title || '' }); return l.etat === 'lu' ? l.cle : ''; } catch (_) { return ''; } })() });
+  const numero = nt.numero;
   const reg = (impression && impression.reg) || reglageImpressionChoisi(), imp = { ...(impression || {}), reg };
   const first = src.getPages()[0];
   // (16 nov., lot tampons-parametres) LE réglage des tampons, pour CE bordereau : son type (retour · Leboncoin ·
@@ -728,6 +738,8 @@ const poserBordereau = async (PL, out, src, { numero, title, pos, thermique, cho
   { const c = imp.tampon ? contenuDuMode(imp.tampon) : null; if (c) imp.ts = { ...imp.ts, contenu: c }; }
   // Un RETOUR : le cartouche RETOUR (lot impression-retours), son N° et son titre écrits, quel que soit le réglage des ventes.
   if (imp.retour) imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, num: true, titre: true } };
+  // Sans N° de VRM et sans numéro à lui : le titre de l'annonce, jamais « N° ? » (le « ? » dit un N° de VRM qui manque).
+  if (nt.sansNumVrm && !numero && !imp.retour) imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, num: false, titre: true } };
   let z = thermique ? zoneEtiquette(PL, first) : { ok: false };
   // Pas su, ou une zone qui ne fait qu'un QUART de la feuille (le cadre d'UNE des étiquettes
   // d'une A4 à 2 ou 4) : la feuille entière est découpée d'après l'encre et les codes.
