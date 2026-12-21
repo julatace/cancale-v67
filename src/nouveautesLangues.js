@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'pilotage-ensemble-galerie': {
+    en: ['Dashboard: overview and gallery', 'Users, usage, revenue; every animation replayable.'],
+    es: ['Pilotaje: resumen y galería', 'Usuarios, uso, ingresos; cada animación repetible.'],
+    it: ['Pilotaggio: panoramica e galleria', 'Utenti, uso, ricavi; ogni animazione ripetibile.'],
+    de: ['Steuerung: Überblick und Galerie', 'Nutzer, Nutzung, Umsatz; jede Animation erneut abspielbar.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],

@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (20 déc., admin-animations) Pilotage : la vue d'ensemble (routes déjà réservées au propriétaire) ; Espace démo : la galerie.
+  { id: 'pilotage-ensemble-galerie', date: '2026-12-20', titre: 'Pilotage : vue d’ensemble et galerie', phrase: 'Utilisateurs, usage, revenus ; chaque animation rejouable.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
   // (20 déc., premiers-pas-sites) Julien : « la personne ne saura peut-être même pas que VRM propose ces 4 sites ».
   { id: 'robot-quatre-sites', date: '2026-12-20', titre: 'Le robot présente tes 4 sites', phrase: 'Et « Ajouter Leboncoin » dans Mes comptes, en un toucher.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-pps-ajouter]' },
   // (20 déc., demos-anim) Julien : « une souris qui va cliquer, le robot qui va parler, se déplacer ». Huit démos, sur des exemples.

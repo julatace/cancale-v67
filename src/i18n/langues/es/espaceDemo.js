@@ -49,5 +49,22 @@ export default {
   "version.desc": "{date} · {code}",
   "version.inconnue": "Versión no verificada",
   "version.phrase": "Compara este código con el de tu otro dispositivo: si difiere, recarga.",
-  "version.recharger": "Recargar la última versión"
+  "version.recharger": "Recargar la última versión",
+  "demo.galerie.groupe.nouveau": "Acompañar a un nuevo usuario",
+  "demo.galerie.groupe.films": "Las películas «Mira cómo funciona»",
+  "demo.galerie.groupe.arrivees": "Las llegadas en la isla",
+  "demo.galerie.pps-accueil.lib": "La bienvenida del robot",
+  "demo.galerie.pps-accueil.desc": "El robot presenta los 4 sitios, la primera vez.",
+  "demo.galerie.pps-visite.lib": "La visita de las pestañas",
+  "demo.galerie.pps-visite.desc": "El robot pasa de una pestaña a otra.",
+  "demo.galerie.pps-brancher.lib": "«Añadir Leboncoin»",
+  "demo.galerie.pps-brancher.desc": "La hoja de un sitio aún no conectado.",
+  "demo.galerie.film.desc": "La película, sin guardar nada.",
+  "demo.galerie.arrivee.desc": "Una isla, nada más.",
+  "demo.galerie.arrivee.vente.lib": "Venta recibida",
+  "demo.galerie.arrivee.bordereau.lib": "Etiqueta lista",
+  "demo.galerie.arrivee.achats.lib": "Compras captadas",
+  "demo.galerie.arrivee.envoye.lib": "Mensaje enviado",
+  "demo.galerie.voir": "Ver",
+  "demo.galerie.prenom": "Camille"
 };

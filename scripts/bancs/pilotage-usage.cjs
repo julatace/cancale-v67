@@ -119,6 +119,13 @@ const visible = (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s)
 const cliquerVisible = (pg, sel) => pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => { const b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0; }); if (!e) return false; e.scrollIntoView({ block: 'center' }); e.click(); return true; }, sel);
 
 
+// (20 déc., admin-animations) La vue d'ensemble (src/admin/VueEnsemble.jsx) lit aussi `mode=pilotage` (api/_lib/pilotage.js
+// `routePilotage`) et `quoi=tableau` (api/_lib/admin-tableau.js `routeTableauAdmin`) : leurs FORMES, des agrégats INVENTÉS.
+// (Ces deux noms étaient appelés par la route servie sans être définis : la requête restait sans réponse.)
+const PILOTAGE = (stripe) => ({ ok: true, inscrits: { total: 1284, nouveaux30: 96 }, actifs: { j7: 412, j30: 733 },
+  revenus: stripe ? { etat: 'stripe', mensuelCentimes: 386500, abonnements: 171, auMoins: false } : { etat: 'base', mensuelCentimes: 312000, abonnements: 138, auMoins: true } });
+const TABLEAU = () => ({ ok: true, garde: { totaux: { captcha: 7, 403: 2, 429: 3, pause: 4 }, comptesTouches: 5 } });
+const ADMIN = () => ({ ok: true });
 // La forme de `quoi=usage` (api/_lib/usage-pilotage.js `routeUsageAdmin`) — des agrégats INVENTÉS.
 const FONCTIONS = ['favoris', 'republier', 'scanner', 'compta', 'colis', 'stock', 'ventes', 'achats', 'annonces', 'messages', 'semaine', 'prixmarche', 'automatisations', 'communaute', 'emails', 'parrainage', 'litiges'];
 const USAGE = (variante) => {
@@ -188,6 +195,16 @@ async function proprietaire(nav, W, theme) {
       dit(!p.cles, `${T} U1 aucune clé brute à l'écran`);
       dit(!p.deborde && !(await deborde(o.pg)), `${T} U1 rien ne déborde`);
     }
+    // La vue d'ensemble, en tête : chaque chiffre = la valeur servie (jamais recopiée d'ailleurs).
+    await attendre(o.pg, async () => !!(await o.pg.$('[data-ve-tuile="utilisateurs"][data-n="1284"]')), 8000);
+    const ve = await o.pg.evaluate(() => {
+      const t = document.querySelector('[data-ve-tuile="utilisateurs"]'), c = document.querySelector('[data-ve-cases]');
+      const a = (k) => { const e = document.querySelector(`[data-ve-action="${k}"]`); return e ? e.textContent.replace(/\s+/g, ' ').trim() : null; };
+      return { n: t && t.getAttribute('data-n'), cases: c ? c.textContent.replace(/\s+/g, ' ') : '', fonctions: Number((document.querySelector('[data-ve-fonctions]') || {}).getAttribute?.('data-ve-fonctions') || 0), captcha: a('captcha'), refuse: !!document.querySelector('[data-ve-refuse]'), cles: /\bve\.[a-z]/.test(document.body.innerText) };
+    });
+    dit(ve.n === '1284' && !ve.refuse, `${T} U1 vue d'ensemble : utilisateurs = inscrits servis (1 284)`, JSON.stringify(ve));
+    dit(/412/.test(ve.cases) && /233/.test(ve.cases) && /3\s?120/.test(ve.cases) && /\b50\b/.test(ve.cases), `${T} U1 vue d'ensemble : actifs 7 j, extensions, favoris, revenus « au moins »`, ve.cases);
+    dit(ve.fonctions >= 8 && /7/.test(ve.captcha || '') && !ve.cles, `${T} U1 vue d'ensemble : usage par fonction et captchas lus, aucune clé brute`, JSON.stringify(ve));
     await o.pg.evaluate(() => { const e = document.querySelector('[data-pilotage-usage]'); if (e) e.scrollIntoView({ block: 'start' }); });
     await o.pg.waitForTimeout(400);
     await capture(o.pg, `pilotage-${W}-${theme}`, false);
@@ -224,6 +241,8 @@ async function proprietaire(nav, W, theme) {
     await attendre(o.pg, async () => ((await lirePil(o.pg)) || {}).etat === 'erreur', 12000);
     const p = await lirePil(o.pg);
     dit(p && p.etat === 'erreur' && p.inconnu && p.batons === 0 && !Object.keys(p.cases).length && !p.cles, `${T} U3 route refusée : « — », rien d'autre`, JSON.stringify(p));
+    await attendre(o.pg, async () => !!(await o.pg.$('[data-ve-refuse]')), 6000);
+    dit(!!(await o.pg.$('[data-ve-refuse]')) && !(await o.pg.$('[data-ve-tuile]')), `${T} U3 vue d'ensemble : une route refusée (403) ⇒ « réservé au propriétaire », aucun chiffre`);
     dit(!o.journal.erreurs.length, `${T} U3 aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
     await o.ctx.close();
   }

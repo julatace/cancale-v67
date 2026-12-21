@@ -49,5 +49,22 @@ export default {
   "version.desc": "{date} · {code}",
   "version.inconnue": "Version nicht geprüft",
   "version.phrase": "Vergleiche diesen Code mit deinem anderen Gerät: anders, dann neu laden.",
-  "version.recharger": "Neueste Version laden"
+  "version.recharger": "Neueste Version laden",
+  "demo.galerie.groupe.nouveau": "Neue begleiten",
+  "demo.galerie.groupe.films": "Die Filme „So funktioniert’s“",
+  "demo.galerie.groupe.arrivees": "Ankünfte in der Insel",
+  "demo.galerie.pps-accueil.lib": "Die Begrüßung des Roboters",
+  "demo.galerie.pps-accueil.desc": "Der Roboter stellt die 4 Seiten vor, beim ersten Mal.",
+  "demo.galerie.pps-visite.lib": "Die Tour durch die Tabs",
+  "demo.galerie.pps-visite.desc": "Der Roboter geht von Tab zu Tab.",
+  "demo.galerie.pps-brancher.lib": "„Leboncoin hinzufügen“",
+  "demo.galerie.pps-brancher.desc": "Das Blatt einer noch nicht verbundenen Seite.",
+  "demo.galerie.film.desc": "Der Film, ohne etwas zu speichern.",
+  "demo.galerie.arrivee.desc": "Eine Insel, sonst nichts.",
+  "demo.galerie.arrivee.vente.lib": "Verkauf eingegangen",
+  "demo.galerie.arrivee.bordereau.lib": "Etikett bereit",
+  "demo.galerie.arrivee.achats.lib": "Käufe erfasst",
+  "demo.galerie.arrivee.envoye.lib": "Nachricht gesendet",
+  "demo.galerie.voir": "Ansehen",
+  "demo.galerie.prenom": "Camille"
 };
