@@ -193,7 +193,7 @@ export default {
   "av3.tete.presse": "Il più urgente: {point}",
   "av3.tete.codes": "Codici",
   "av3.tete.agence": "Trattenuto in un'agenzia Chronopost, non al tuo punto di ritiro",
-  "av3.tete.jours": "tra {n} g"
+  "av3.tete.jours": "tra {n} g",
   "a3.enChemin": "In viaggio · {n}",
   "a3.trouves": "{n} su {t} · ricerca",
 };

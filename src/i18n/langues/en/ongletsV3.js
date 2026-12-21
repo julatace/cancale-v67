@@ -193,7 +193,7 @@ export default {
   "av3.tete.presse": "Most urgent: {point}",
   "av3.tete.codes": "Codes",
   "av3.tete.agence": "Held at a Chronopost depot, not at your pickup point",
-  "av3.tete.jours": "in {n} d"
+  "av3.tete.jours": "in {n} d",
   "a3.enChemin": "On the way · {n}",
   "a3.trouves": "{n} of {t} · search",
 };
