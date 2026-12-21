@@ -831,5 +831,14 @@
   :root:root:root body .n-v4a-vue .n-v4-r > span { flex: 1 1 auto !important; min-width: 0 !important; white-space: normal !important; overflow-wrap: break-word !important; }
   :root:root:root body .n-v4a-vue .n-v4-r > b { flex: 0 1 auto !important; min-width: 0 !important; max-width: 64% !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
   :root:root:root body .n-v4a-vue .n-v4-r > b small { white-space: normal !important; }
+  /* L'en-tête du graphique (« Ventes finalisées en décembre · 4 186,00 € 63 ventes +33 % vs nov. ») : le total reste entier, le
+     nombre et l'écart au mois d'avant passent à la ligne sous lui plutôt que de s'abréger ; la boîte grandit. */
+  :root:root:root body .n-v4a-gr-tete { height: auto !important; min-height: 50px !important; }
+  :root:root:root body .n-v4a-gr-tete .n-v4-lab { height: auto !important; min-height: 18px !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+  :root:root:root body .n-v4a-gr-total { flex-wrap: wrap !important; height: auto !important; min-height: 30px !important; row-gap: 0 !important; column-gap: 8px !important; white-space: normal !important; }
+  :root:root:root body .n-v4a-gr-total > b { white-space: nowrap !important; }
+  :root:root:root body .n-v4a-gr-total > span { white-space: nowrap !important; }
+  :root:root:root body .n-v4a-gr-total > .n-v4a-gr-vs { min-width: 0 !important; max-width: 100% !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 22px !important; }
+  :root:root:root body .n-v4a-lib2 small { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
 }
 }

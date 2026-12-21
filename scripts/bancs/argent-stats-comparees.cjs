@@ -288,12 +288,23 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
                 if (hors || rogne) { mal.push(`${(r.innerText || '').replace(/\s+/g, ' ').slice(0, 50)} › ${(e.innerText || '').trim().slice(0, 24)}${rogne ? ' (rogné)' : ''}`); break; }
               }
             }
+            // … et toute ligne de montant de la vue (l'en-tête du graphique « 4 186,00 € 63 ventes +33 % vs nov. », les précisions
+            // sous un libellé) : ni elle ni ses voisines directes ne s'abrègent, rien ne sort de l'écran.
+            const euro = (x) => !!x && /€/.test(x.textContent || '');
+            for (const e of document.querySelectorAll('.vrm-main [data-arg-v4-vue] *')) {
+              const q = e.getBoundingClientRect(); if (!q.width || !q.height) continue;
+              if (!(euro(e) || euro(e.parentElement))) continue;
+              const cs = getComputedStyle(e);
+              const rogne = cs.textOverflow === 'ellipsis' && cs.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1;
+              const hors = q.right > W + 0.5 || q.left < -0.5;
+              if (rogne || hors) mal.push(`${(e.parentElement?.innerText || '').replace(/\s+/g, ' ').slice(0, 50)} › ${(e.innerText || '').trim().slice(0, 24)}${rogne ? ' (rogné)' : ' (hors écran)'}`);
+            }
             const quatre = rangs.filter((r) => /\d[\s\u202f\u00a0]?\d{3},\d{2}/.test(r.innerText || '')).length;
             return { W, n: rangs.length, quatre, mal };
           }, W));
         }
         await pg.setViewportSize({ width: 390, height: 844 });
-        J.dit(vue, 'S14 Argent · Mois au téléphone (390, 375, 360) : chaque rangée tient libellé et montant (4 chiffres et plus), sans « … » ni débord',
+        J.dit(vue, 'S14 Argent · Mois au téléphone (390, 375, 360) : chaque rangée et chaque ligne de montant (en-tête du graphique compris) tient entière, 4 chiffres et plus, sans « … » ni débord',
           S14.every((x) => x.n >= 2 && x.quatre >= 1 && !x.mal.length), JSON.stringify(S14));
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `mois-${vue}.png`) }).catch(() => {});
       }
