@@ -7,6 +7,5 @@ export default {
   "scc.copier": "Copiar",
   "scc.copie": "Copiado",
   "scc.copieKo": "Copia bloqueada",
-  "scc.copierAria": "Copiar el n.º {n}",
   "scc.perime": "Sin conexión · datos del {quand}",
 };

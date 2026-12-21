@@ -22,8 +22,8 @@ const VentesBureau = lazySur(() => import('./VentesBureau.jsx'));   // (10 déc.
 import { useNombresListeVentes } from '../../ventes/nombresListeVentes.js';   // (5 déc.) « Toutes » et « Annulées » : leurs nombres
 import { NoteAnnuleesParToi } from '../../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule) « 1 vente annulée par toi »
 import NoteVentesPasRelues from '../../ventes/NoteVentesPasRelues.jsx';   // (11 déc., urgence ventes) « Ventes de … lues le … »
-import { Pourquoi } from '../Actions.jsx';
-import BoutonScannerColis from '../../scanner/BoutonScannerColis.jsx';   // (21 déc., scanner-colis) « Scanner » dans l'en-tête de « À envoyer »   // (30 nov.) « Pourquoi ? » du bordereau eBay prépayé
+import { Pourquoi } from '../Actions.jsx';   // (30 nov.) « Pourquoi ? » du bordereau eBay prépayé
+import BoutonScannerColis from '../../scanner/BoutonScannerColis.jsx';   // (21 déc., scanner-colis) « Scanner » dans l'en-tête de « À envoyer »
 import { PhotosPreuve, gestePhotoPreuve } from '../../PhotosPreuve.jsx';   // (9 déc., lot photo-preuve) « Photo du colis »
 import { useOrdinateur } from '../Coque.jsx';
 import { FermeAuRetourUi } from '../../ui/retour.jsx';
@@ -994,7 +994,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           </div> : null}
           {surEnvoyer || surRoute ? <LigneEtatVentes rangs={surEnvoyer && E.rangs.length ? rangs : null}/> : null}
           {surEnvoyer && nEmailSites ? emailSites.noeud : null}
-          {surEnvoyer && E.rangs.length ? <div className="n-v4-col" data-vn-v4-section="envoyer" data-vq-envoyer-n={nEnvP != null ? String(nEnvP) : ''}><Lab>{tr('vq.aEnvoyer', { n: nEnvP != null ? nEnvP.toLocaleString(localeCourante()) : '—' })}{aVerifierEnTete ? <><span className="n-lu-seul">{' · '}</span><span className="n-vn-a-verifier-n" data-vn-a-verifier-n={String(nAVerifierTel)}>{tr('vt.limitesAVerifier', { n: nAVerifierTel })}</span></> : null}</Lab></div> : null}
+          {surEnvoyer && E.rangs.length ? <div className="n-v4-col scc-lab-scan" data-vn-v4-section="envoyer" data-vq-envoyer-n={nEnvP != null ? String(nEnvP) : ''}><Lab>{tr('vq.aEnvoyer', { n: nEnvP != null ? nEnvP.toLocaleString(localeCourante()) : '—' })}{aVerifierEnTete ? <><span className="n-lu-seul">{' · '}</span><span className="n-vn-a-verifier-n" data-vn-a-verifier-n={String(nAVerifierTel)}>{tr('vt.limitesAVerifier', { n: nAVerifierTel })}</span></> : null}</Lab><BoutonScannerColis depuis="envoyer"/></div> : null}
           {surEnvoyer ? <>
             {!E.lu && !E.rangs.length ? <Attente forme="rangees" n={5} vignette={50} titre/>
               : E.erreur && !E.rangs.length ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}

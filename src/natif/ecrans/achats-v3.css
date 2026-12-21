@@ -324,8 +324,3 @@ html:root:root body .av3-tt .av3-tt-rangee { display: grid !important; grid-temp
 .av3-tt-titre { font-size: 14px; }
 @media (max-width: 1279px) { .av3-tt-tete, html:root:root body .av3-tt .av3-tt-rangee { grid-template-columns: minmax(0, 3fr) minmax(0, 1.4fr) minmax(0, 1.5fr) 88px !important; } .av3-tt-etat { display: none !important; } }
 }
-
-/* (21 déc., scanner-colis) L'en-tête « À retirer » et son « Scanner » (src/scanner/BoutonScannerColis.jsx) sur une ligne. */
-:root:root body .n-v4-col.av3-lab-scan { display: flex !important; align-items: center; justify-content: space-between; gap: 8px; }
-:root:root body .n-v4-col.av3-lab-scan > .n-v4-lab { flex: 1 1 auto; min-width: 0; }
-:root:root body .n-v4-col.av3-lab-scan > :not(.n-v4-lab) { flex: 0 0 auto; }

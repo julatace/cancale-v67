@@ -14,7 +14,8 @@ require('./_porte-banc.cjs');
 //     fiche (N°123, titre, photo), qui RESTE à l'écran ;
 //   B 390 sombre · Menu → « Scanner colis » (à côté de « Scanner photo ») ⇒ l'étiquette d'un n° à UN chiffre de celui de la
 //     vente 23 ⇒ « aucun » (le n° lu montré, aucune fiche) ; « Copier » met CE n° dans le presse-papiers ;
-//   C 1512 sombre · Achats → « Scanner » dans l'en-tête « À retirer » ⇒ un n° inconnu ⇒ « aucun », le n° lu ;
+//   C 1512 sombre · Achats → le scanner de l'écran (le même, `ouvrirRetrouver('achats')`) ⇒ un n° inconnu ⇒ « aucun », le n° lu ;
+//     (« À retirer » porte déjà SON bouton « Scanner un colis à retirer » — aucun doublon n'y est posé) ;
 //   D 390 sombre · caméra refusée ⇒ une ligne qui dit quoi faire, la saisie ouverte ; le n° de la vente 23 TAPÉ ⇒ SA fiche ;
 //     le n° voisin tapé ⇒ « aucun » ;
 //   E 390 sombre · hors ligne : l'index gardé à la dernière lecture complète (`vrm_scan_index`, sans code de retrait)
@@ -270,9 +271,9 @@ const tape = async (pg, n) => { await pg.fill('[data-scan-r-saisie]', n); await 
       await communs(pg, 'B');
     });
 
-    // C — 1512 : Achats → « Scanner » de « À retirer » ⇒ un n° inconnu ⇒ « aucun ».
+    // C — 1512 : Achats → le scanner de l'écran ⇒ un n° inconnu ⇒ « aucun ».
     await scene(b, 'C', '1512-sombre', ORDI, true, await images(ETIQUETTES.mondialrelay(INCONNU), { portrait: false }), 'achats', async ({ pg }, shot) => {
-      await toucherEntree(pg, '[data-scc-groupe="retirer"]', 'C');
+      await toucherEntree(pg, '[data-scan-retrouver-bouton="achats"]', 'C');
       await attendreImage(pg); await montrerCode(pg);
       dit(await attendreResultat(pg), 'C : un résultat');
       const e = await etat(pg);
@@ -282,8 +283,8 @@ const tape = async (pg, n) => { await pg.fill('[data-scan-r-saisie]', n); await 
     });
 
     // D — caméra refusée ⇒ la ligne qui dit quoi faire, la saisie ; le bon n° tapé ⇒ SA fiche ; le voisin ⇒ « aucun ».
-    await scene(b, 'D', '390-sombre', TEL, true, { images: {}, cw: 8, ch: 8, refus: true }, 'achats', async ({ pg }, shot) => {
-      await toucherEntree(pg, '[data-scc-groupe="retirer"]', 'D');
+    await scene(b, 'D', '390-sombre', TEL, true, { images: {}, cw: 8, ch: 8, refus: true }, 'menu', async ({ pg }, shot) => {
+      await toucherEntree(pg, '[data-scc-menu]', 'D');
       const sans = await attendre(pg, () => document.querySelector('[data-scan-r]') && document.querySelector('[data-scan-r]').getAttribute('data-scan-r-camera') === 'sans', 10000);
       const p = await pg.evaluate(() => { const x = document.querySelector('[data-scan-r-sans-camera]'); const s = x && x.querySelector('.vrm-rtv-sanscam-sous'); const i = document.querySelector('[data-scan-r-saisie]');
         const lignes = s ? Math.round(s.getBoundingClientRect().height / (parseFloat(getComputedStyle(s).lineHeight) || 20)) : 0;
@@ -312,9 +313,9 @@ const tape = async (pg, n) => { await pg.fill('[data-scan-r-saisie]', n); await 
         // E1 en ligne : Ventes et Achats lus ⇒ l'index est gardé (et jamais un code de retrait).
         await pg.waitForSelector('[data-scc-groupe="envoyer"]', { timeout: 30000 });
         await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
-        await pg.waitForSelector('[data-scc-groupe="retirer"]', { timeout: 30000 });
+        await pg.waitForSelector('[data-scan-retrouver-bouton="achats"]', { timeout: 30000 });
         // Le scanner ouvert une fois en ligne : les sources se lisent, l'index s'écrit (et le morceau du scanner est en cache).
-        await pg.click('[data-scc-groupe="retirer"]'); await pg.waitForSelector('[data-scan-r]', { timeout: 10000 });
+        await pg.click('[data-scan-retrouver-bouton="achats"]'); await pg.waitForSelector('[data-scan-r]', { timeout: 10000 });
         const garde = await attendre(pg, (mr) => { try { const v = JSON.parse(localStorage.getItem('vrm_scan_index') || 'null'); return !!(v && v.l && v.l.some((e) => (e.suivis || []).includes(mr))); } catch (_) { return false; } }, 30000, MR(K));
         const idx = await pg.evaluate(() => localStorage.getItem('vrm_scan_index') || '');
         dit(garde, 'E1 : en ligne, l’index du scanner est gardé sur l’appareil (les n° des ventes lues)', idx.slice(0, 120));

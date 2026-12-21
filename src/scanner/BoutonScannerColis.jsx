@@ -6,6 +6,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Bouton } from '../natif/Bouton.jsx';
 import { ouvrirRetrouver } from '../retrouverColis.js';
+import './bouton-scanner-colis.css';
 
 const ICONE = (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">

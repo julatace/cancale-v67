@@ -145,7 +145,7 @@ function BoutonCopierNumero({ n, large = false }) {
   const copier = async () => { const ok = await copierCode(n); setEtat(ok ? 'ok' : 'ko'); clearTimeout(m.current); m.current = setTimeout(() => setEtat(''), 1600); };
   return (
     <button type="button" className={'vrm-rtv-touche' + (large ? ' vrm-rtv-large' : '')} data-scan-c-copier={n} data-scan-c-copier-etat={etat || undefined}
-      aria-label={etat === 'ok' ? tr('scc.copie') : tr('scc.copierAria', { n })} onClick={copier}>
+      onClick={copier}>
       <Icone d={etat === 'ok' ? I_COCHE : I_COPIER} taille={18}/><span aria-live="polite">{etat === 'ok' ? tr('scc.copie') : etat === 'ko' ? tr('scc.copieKo') : tr('scc.copier')}</span>
     </button>
   );
@@ -803,7 +803,6 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
                   <div><dt>{tr('scan.r.numero')}</dt><dd className="vrm-rtv-mono" data-scan-r-suivi={res.lu.suivi}>{res.lu.suivi}</dd></div>
                 </dl>
                 {res.manques && res.manques.length ? <p className="vrm-rtv-msg-sous" data-scan-r-manques="">{tr('scan.r.manques', { quoi: res.manques.join(', ') })}</p> : <>
-                  <p className="vrm-rtv-msg-sous">{tr('acc.colis.retrouver.pasTrouve')}</p>
                   <p className="vrm-rtv-msg-sous" data-scan-a-quoi-faire="">{tr('scan.a.quoiFaire')}</p>
                 </>}
                 {!res.incomplet && onRelier ? <button type="button" className="vrm-rtv-plein" data-scan-a-relier={res.lu.suivi} onClick={() => relier(res.lu)}>{tr('scan.a.relier')}</button> : null}

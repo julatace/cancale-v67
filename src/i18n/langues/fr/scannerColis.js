@@ -7,6 +7,5 @@ export default {
   "scc.copier": "Copier",
   "scc.copie": "Copié",
   "scc.copieKo": "Copie refusée",
-  "scc.copierAria": "Copier le n° {n}",
   "scc.perime": "Hors ligne · données du {quand}",
 };

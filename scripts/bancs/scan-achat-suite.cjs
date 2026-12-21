@@ -17,7 +17,7 @@ require('./_porte-banc.cjs');
 //      la feuille d'Achats sur CET achat, rien d'écrit ;
 //   L  un lot relié à 2 fiches ⇒ N°20 et N°21, deux cases différentes, « Ranger les 2 paires » ;
 //   T  le n° de TRANSACTION tapé ⇒ CET achat (parmi 50) ; un n° voisin ⇒ aucune fiche ;
-//   I  un n° inconnu ⇒ « Colis inconnu » + que faire, aucun lien posé.
+//   I  un n° inconnu ⇒ « Aucun colis connu » + que faire, aucun lien posé.
 //  Partout : un seul plein, cibles ≥ 44 px, rien ne déborde, aucune clé de traduction brute, aucune erreur.
 //  Lancer : BANC_DIST=<dist> BANC_PORT=<port> SHOTS=<dossier> node scripts/bancs/scan-achat-suite.cjs
 // ════════════════════════════════════════════════════════════════════════════
@@ -258,7 +258,7 @@ const verifierVue = async (pg, T, e, nom) => {
         await autre(pg);
         // I — inconnu.
         await taper(pg, '48887777'); e = await etat(pg);
-        dit(e.resultat === 'aucun' && /Colis inconnu/.test(e.texte) && e.quoiFaire, `${T} I n° inconnu ⇒ « Colis inconnu » + que faire`, e);
+        dit(e.resultat === 'aucun' && /Aucun colis connu/.test(e.texte) && e.quoiFaire, `${T} I n° inconnu ⇒ « Aucun colis connu » + que faire`, e);
         await verifierVue(pg, T, e, 'I'); await shot(pg, `I-inconnu-${S}`); await autre(pg);
         // A — « Ranger en … » ⇒ l'écran d'arrivée de CET achat.
         await taper(pg, mr(4));

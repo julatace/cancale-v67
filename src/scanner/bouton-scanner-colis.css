@@ -1,0 +1,4 @@
+/* (21 déc., scanner-colis) En-tête de groupe qui porte « Scanner » : le titre à gauche, le bouton à droite, sur une ligne. */
+:root:root body .n-v4-col.scc-lab-scan { display: flex !important; align-items: center; justify-content: space-between; gap: 8px; }
+:root:root body .n-v4-col.scc-lab-scan > .n-v4-lab { flex: 1 1 auto; min-width: 0; margin: 0 !important; }
+:root:root body .n-v4-col.scc-lab-scan > [data-scc-groupe] { flex: 0 0 auto; }

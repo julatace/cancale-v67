@@ -32,7 +32,6 @@ import { mentionRecu } from '../../mentor/mention.js';   // (15 déc., mentor) �
 import './achats-v3.css';
 import { Lab, useGlisseAction, VignetteV4, titreTaille } from '../v4.jsx';
 import { Attente } from '../Attente.jsx';
-import BoutonScannerColis from '../../scanner/BoutonScannerColis.jsx';   // (21 déc., scanner-colis)
 import { quandRelatif, IconeCompte } from '../RangeeArticle.jsx';   // (18 déc., rangees-articles) le moment et la silhouette du compte, comme Kops
 import { LogoTransporteur } from '../../PastilleTransporteur.jsx';   // (9 déc.) la maquette v4 au téléphone
 
@@ -313,8 +312,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // (10 déc., bugs iPhone) l'attente SANS `n-v4-col` : son groupe porte déjà la gouttière de 22 — avec la colonne, le squelette
   // était peint à 44 px du bord puis la liste arrivait à 22 (le bloc bougeait au chargement).
   const contenuCours = attente ? <div data-av-attente="" aria-busy="true"><Attente forme="rangees" n={6} vignette={50} titre/></div> : (<>
-    {/* (21 déc., scanner-colis) « Scanner » à droite de l'en-tête « À retirer » : LE scanner de colis (aucun second). */}
-    {nRetirerVu ? <div className="n-v4-col av3-lab-scan" data-av4-groupe="retirer"><Lab>{tr('a3.aRetirer', { n: nb(nRetirerVu) })}</Lab><BoutonScannerColis depuis="retirer"/></div> : null}
+    {nRetirerVu ? lab(tr('a3.aRetirer', { n: nb(nRetirerVu) }), { 'data-av4-groupe': 'retirer' }) : null}
     {blocPoints}
     {ligneVerif}
     {enRoute.length ? (bientot.length ? <>
