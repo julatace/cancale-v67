@@ -4205,3 +4205,19 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **20 déc. · Mode équipe « Bientôt »** (« on le fera plus tard ») : rangée Équipe + badge, inerte ; porte de l'aide fermée ; code gardé, rouvrir = `MODE_EQUIPE_OUVERT` (`src/modeEquipe.js`) ; 016 retirée des gestes · `audit-equipe-bientot`, banc `equipe-bientot` · geste : aucun.
 - **20 déc. · Communauté : groupes à UN endroit, « Mes groupes »** (#2326 remplacé par communaute-separee) · geste : aucun.
 - **20 déc. · « Où dans le stock » revient sur « À envoyer » (rangée, colonne), « Copier » au comptoir, aide « Un ordinateur toujours allumé »** · `2026-12-20-remettre-stock-copier.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, train 6, taille < 60 Ko)
+- **21 déc. · Leboncoin : transactions relues seules toutes les 20–35 min par SA page (adresses apprises, budget 20/h ; portefeuille lu, pas encore montré ; ext. 5.741)** · `historique-leboncoin.md` (fin).
+- **21 déc. · Leboncoin relu seul** : transactions toutes les 20–35 min par SA page, détails des neuves/changées, robot « 1 nouvelle vente · 45 € » ; portefeuille, unité pas sue · `historique-leboncoin.md` · geste : ouvrir « Mes transactions » une fois.
+- **21 déc. · Orion : « Connecté à VRM ✓ » une fois (ext. 5.739)** · `2026-12-20-orion-connexion.md` (fin).
+- **20 déc. · Republier dans l'app : SES photos retouchées + titre, prix, délai (ext. 5.740 `repubretouches` `repubreglages`)** · `2026-12-20-repub-photos.md`
+- **20 déc. · Offres acceptées seules : prix mini sur la fiche (interrupteur, même clé et confirmation que Réglages), puis SON message si la conversation n’est pas engagée ; le robot dit pourquoi il agit (ext. 5.737 `offreaccepteemsg`)** · banc `fiche-mini-auto` · geste : installer la 5.737.0.
+- **20 déc. · Republiée reconnue (ext. 5.735 `marquesrelevees`)** : filigrane lu sans naviguer, N° repris, « Supprimer » l'ancienne si connectée · `2026-12-20-repub-reconnu.md`
+- **20 déc. · Train 4 (`claude/train4-19dec`, ext. 5.724.0)** : Achats refait (#2285), onglets de site, clic partout, offre VC (#2147), filigrane v3 (#2127), geste appris (#2311), « compte ajouté » (#2312) ; puces de même boîte (banc `puces-egales`), tuiles Vinted sans redite (`espace-tuiles-uniques`) · lots et preuves : `docs/passation/2026-12-19-reprise.md` · geste : installer 5.724.0.
+- **21 déc. · Train 5 (`claude/train5-21dec`, ext. 5.733.0)** : #2331 achats-boutons, #2333 achats-retrait (où arrive chaque achat), #2335 Leboncoin ventes justes, #2336 Vestiaire « intéressés », #2325 catalogue Vinted, #2322 lecture seule, #2334 Orion code e-mail, #2138 Vestiaire suivi, #2139 compte restreint, #2131 point de chaque achat (« Pickup » seul = aucun transporteur), #2318 description de Republier ; 5.725 à 5.732 jamais servies ; lignes de chaque lot : `historique-divers.md` (« train 5 ») · `2026-12-20-suite-trains.md` · geste : installer la 5.733.0.
+
+### Extension servie — 5.733 (déplacé tel quel de CLAUDE.md le 21 déc. 2026, train 6)
+5.733 = 5.724 + Leboncoin : seules les vraies ventes, Vestiaire : personnes intéressées, listes de Vinted, lecture seule, Orion par code e-mail, vente Vestiaire « envoyée », compte restreint redit, description de Republier ; 5.725 à 5.732 jamais servies ; 5.724 et avant : « Extension servie — 5.724 ».
+
+### Installer l’extension — 5.733 (déplacé tel quel de CLAUDE.md le 21 déc. 2026, train 6)
+- Installer l’extension **5.733.0** : listes de Vinted, Orion par code e-mail, Republier relit la description dans le brouillon, compte restreint ou suspendu redit, vente Vestiaire « envoyée » gardée ; 5.724 et avant : « Installer l’extension — 5.724 ».
