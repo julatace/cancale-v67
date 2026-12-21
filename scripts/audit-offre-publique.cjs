@@ -7,7 +7,7 @@
 //    O1 src/offrePublique.js lit ses valeurs dans src/accueil-reglages.js (aucun montant, aucune durée en dur) ;
 //    O2 l'accueil, /tarifs et /declarer disent l'essai et le prix par `phraseEssaiPrix` (la même phrase) ;
 //    O3 aucune de ces pages ne dit « Gratuit pour l'instant », « bientôt » ni le supplément par compte ;
-//    O4 la phrase française rendue : « 3 jours gratuits, sans carte, puis 20,00 €/mois » (sans carte ⇔ SANS_CARTE_BANCAIRE) ;
+//    O4 la phrase française rendue : « 3 jours gratuits, sans carte, puis 15,00 €/mois (20 déc. : Une plateforme) » (sans carte ⇔ SANS_CARTE_BANCAIRE) ;
 //    O5 chaque langue a les deux phrases, avec {n} et {prix}.
 //  `--prouve` : chaque mutation (l'ancien code) DOIT rendre l'audit rouge.
 // ════════════════════════════════════════════════════════════════════════════
@@ -67,7 +67,7 @@ const essai = Number(constante(reg, 'ESSAI_JOURS')), prix = constante(reg, 'PRIX
 const sansCarte = constante(reg, 'SANS_CARTE_BANCAIRE') === 'ACCES_OFFERT' ? constante(reg, 'ACCES_OFFERT') === 'true' : constante(reg, 'SANS_CARTE_BANCAIRE') === 'true';
 const k = cle(fr, sansCarte ? 'accueil.offre.essaiPrixSansCarte' : 'accueil.offre.essaiPrix');
 const rendu = k ? (essai > 1 ? k.other : k.one).replace('{n}', essai).replace('{prix}', `${prix} €`) : '';
-dit(rendu === `${essai} jours gratuits, ${sansCarte ? 'sans carte, ' : ''}puis ${prix} €/mois` && essai === 3 && prix === '20,00', `O4 la phrase française : « ${rendu} »`, rendu);
+dit(rendu === `${essai} jours gratuits, ${sansCarte ? 'sans carte, ' : ''}puis ${prix} €/mois` && essai === 3 && prix === '15,00', `O4 la phrase française : « ${rendu} »`, rendu);
 
 for (const l of ['fr', 'en', 'es', 'it', 'de']) {
   const s = lire(`src/i18n/langues/${l}-accueil.js`);

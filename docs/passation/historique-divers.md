@@ -4140,6 +4140,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **19 déc. · Stock « À ranger » = en ligne (Vinted, Leboncoin, eBay, Vestiaire, marque de chaque site) + fiches à poster — rien d'autre** (sa demande ; retours et « remises » ni en ligne ni préparés n'y sont plus, masquées et « à confirmer » restent à part ; annonces pas lues ⇒ « — ») : règle unique `src/stockARanger.js`, deux groupes téléphone et ordinateur · `docs/passation/2026-12-19-stock-a-ranger.md` · banc `stock-a-ranger` · geste : aucun.
 - **19 déc. · VRM Apprentie 1.0.0 : extension À PART qui apprend à publier (Leboncoin, Vestiaire)** en regardant SA publication faite à la main (aucun clic, `isTrusted` seul, champs sensibles et texte de l’annonce jamais gardés, requêtes en forme) ; la page vrm.center écrit le geste dans `vrm_gestes_appris` · `2026-12-19-extension-apprentie.md` · geste : installer `VRM-Apprentie.zip`, publier une annonce sur chaque site avec « Apprendre ».
 
+### Déplacé de CLAUDE.md §9 le 20 déc. (tel quel)
+- **19 déc. · Stock « À ranger » = en ligne (Vinted, Leboncoin, eBay, Vestiaire, marque de chaque site) + fiches à poster — rien d'autre** (sa demande ; retours et « remises » ni en ligne ni préparés n'y sont plus, masquées et « à confirmer » restent à part ; annonces pas lues ⇒ « — ») : règle unique `src/stockARanger.js`, deux groupes téléphone et ordinateur · `docs/passation/2026-12-19-stock-a-ranger.md` · banc `stock-a-ranger` · geste : aucun.
 ## Déplacé de CLAUDE.md §9 le 20 déc. 2026 (tel quel, claude/train4-19dec, après #2303)
 - **19 déc. · Mot de passe : « Renvoyer le code » (grisé 60 s ou le temps imposé, jamais seul) et banc `reauth-mdp` (feuille rendue, en CI)** · `2026-12-16-securite-connexion.md` § O1 · geste : aucun.
 

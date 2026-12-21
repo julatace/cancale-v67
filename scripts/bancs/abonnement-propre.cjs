@@ -108,6 +108,7 @@ async function ouvrir(nav, { abo, tab = 'settings', largeur = 1512, sombre = fal
     if (/mode=abonnement/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(abo) });
     if (/mode=factures/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FACTURES) });
     if (/mode=parrainage/.test(u)) { appels.push({ mode: 'parrainage', m: r.request().method(), corps: r.request().postData() || '' }); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(parrain) }); }
+    if (/mode=essai/.test(u)) { appels.push({ mode: 'essai' }); return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); }
     if (/mode=(checkout|portail)/.test(u)) { appels.push({ mode: /checkout/.test(u) ? 'checkout' : 'portail' }); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ url: 'https://billing.stripe.com/p/session/banc' }) }); }
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
   });
@@ -314,12 +315,13 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
           if (!(await pt.count())) break;
           await pt.first().click(); await pg.waitForTimeout(300);
         }
-        const offre = pg.locator('[data-abonnement] [data-sabonner][data-essai]');
+        // (20 déc., offres 10/15/20) L'essai est SANS CARTE : son propre bouton (`data-essai-sans-carte`), à côté de « S'abonner ».
+        const offre = pg.locator('[data-abonnement] [data-essai-sans-carte]');
         await offre.first().waitFor({ state: 'visible', timeout: 8000 });
         await offre.first().scrollIntoViewIfNeeded();
-        const r = await pg.evaluate(() => { const b = document.querySelector('[data-abonnement] [data-sabonner][data-essai]'); const x = b.getBoundingClientRect(); const dessus = document.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2); return { texte: (document.querySelector('[data-abonnement]') || {}).innerText || '', libre: !!dessus && (dessus === b || b.contains(dessus)), h: x.height }; });
-        dit(/7 jours|gratuit/i.test(r.texte) && r.libre && r.h >= 44, `${largeur} px : puis l’offre d’essai est visible et touchable (rien ne la recouvre)`, JSON.stringify(r));
-        dit(appels.every((a) => a.mode !== 'checkout'), `${largeur} px : rien ne part vers le paiement sans son clic`);
+        const r = await pg.evaluate(() => { const b = document.querySelector('[data-abonnement] [data-essai-sans-carte]'); const x = b.getBoundingClientRect(); const dessus = document.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2); return { texte: (document.querySelector('[data-abonnement]') || {}).innerText || '', libre: !!dessus && (dessus === b || b.contains(dessus)), h: x.height }; });
+        dit(/3 jours|gratuit/i.test(r.texte) && r.libre && r.h >= 44, `${largeur} px : puis l’offre d’essai est visible et touchable (rien ne la recouvre)`, JSON.stringify(r));
+        dit(appels.every((a) => a.mode !== 'checkout' && a.mode !== 'essai'), `${largeur} px : rien ne part (ni paiement ni essai) sans son clic`);
         await capture(pg, `compte-neuf-${largeur}`);
         await ctx.close();
       });

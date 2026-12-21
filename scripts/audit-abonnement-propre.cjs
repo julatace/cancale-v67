@@ -284,7 +284,7 @@ const evt = (type, objet, created) => JSON.stringify({ id: 'evt_' + created, typ
     dit(r.code === 200 && !(balance.cus_N || []).length && !(balance.cus_A || []).length && !parr[N].paye_le, 'la facture à 0 € de l’essai : rien n’est offert', `HTTP ${r.code}`);
     r = await webhook(facture('cus_N', 1699, 2));
     const fN = balance.cus_N || [], fA = balance.cus_A || [];
-    dit(r.code === 200 && fN.length === 1 && fN[0].amount === -467 && fA.length === 1 && fA[0].amount === -467, 'premier paiement réel : une semaine (4,67 € = 7/30 de 20,00 €, 19 déc.) créditée au filleul ET au parrain', JSON.stringify({ fN, fA }));
+    dit(r.code === 200 && fN.length === 1 && fN[0].amount === -350 && fA.length === 1 && fA[0].amount === -350, 'premier paiement réel : une semaine (3,50 € = 7/30 de 15,00 €, 20 déc.) créditée au filleul ET au parrain', JSON.stringify({ fN, fA }));
     dit(parr[N].paye_le && parr[N].credit_filleul_le && parr[N].credit_parrain_le, '  les dates sont rangées');
     await webhook(facture('cus_N', 1699, 2)); await webhook(facture('cus_N', 1699, 3));
     dit((balance.cus_N || []).length === 1 && (balance.cus_A || []).length === 1, 'webhook rejoué, mois suivant : jamais un second mois offert', `${(balance.cus_N || []).length} / ${(balance.cus_A || []).length}`);
@@ -347,7 +347,13 @@ const evt = (type, objet, created) => JSON.stringify({ id: 'evt_' + created, typ
   await essaie('textes légaux', async () => {
     const cgv = lire('public/legal/cgv.html');
     dit(/Parrainage/.test(cgv) && /12 semaines offertes/.test(cgv) && /20 %/.test(cgv) && /10 %/.test(cgv) && /se parrainer soi-même/.test(cgv) && /même carte de paiement/.test(cgv), 'CGV : le parrainage et ses règles sont écrits (dont « même carte de paiement », 11 nov.)');
-    dit(/un aperçu de tes données/.test(cgv) && /conservé et masqué/.test(cgv) && /rien n’est supprimé/.test(cgv) && !/lecture seule/.test(cgv), 'CGV (Julien, 8 nov.) : sans abonnement, un aperçu ; le reste conservé et masqué ; rien supprimé');
+    // (20 déc., Julien : « quand une personne résilie son abonnement, elle a encore ses anciennes données, mais ses
+    //    nouvelles sont floutées ») : « lecture seule » n'est permis QUE pour les données d'avant la fin de la période
+    //    payée ; jamais abonné ⇒ l'aperçu du 8 nov. ; date inconnue ⇒ aperçu.
+    const ls = [...cgv.matchAll(/lecture seule/g)].map((m) => cgv.slice(Math.max(0, m.index - 160), m.index));
+    dit(/un aperçu de tes données/.test(cgv) && /conservé et masqué/.test(cgv) && /rien n’est supprimé/.test(cgv) && ls.length >= 1 && ls.every((avant) => /jusqu’à la fin de ta période payée/.test(avant))
+      && /après cette date, ou dont la date n’est pas connue, s’affichent en aperçu/.test(cgv),
+      'CGV (8 nov. + 20 déc.) : sans abonnement, un aperçu ; résilié : l’avant lisible en lecture seule, l’après (ou sans date) en aperçu ; rien supprimé');
     // (15 déc., essai de 3 jours) Le rappel de J-3 tombe le premier jour : les CGV disent « pendant l’essai, puis la veille de sa fin ».
     dit(/un rappel y apparaît pendant l’essai, puis la veille de sa fin/.test(cgv) && /Paramètres → Abonnement → Résilier, puis confirmer/.test(cgv), 'CGV : les rappels d’essai et le chemin de résiliation (deux gestes)');
   });
