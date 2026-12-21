@@ -105,8 +105,11 @@ async function partieA(nav, { W, sombre }) {
   dit(pl, `${T} « Choisir mes sites » mène à « Tu vends où ? »`);
   dit(await pg.locator('[data-pps-plateformes-robot]').count() === 1, `${T} le robot accompagne « Tu vends où ? »`);
   // Le robot ET sa bulle tiennent dans la gouttière de 16 px (capture du coordinateur : 4 px à gauche, bulle hors de l'écran).
-  const gout = await pg.evaluate(() => { const r = document.querySelector('[data-pps-plateformes-robot]'); if (!r) return null; const W = document.documentElement.clientWidth;
+  // Mesuré une fois la page POSÉE (elle entre en glissant : deux mesures égales à 150 ms d'écart, 3 s au plus).
+  const mesureGout = () => pg.evaluate(() => { const r = document.querySelector('[data-pps-plateformes-robot]'); if (!r) return null; const W = document.documentElement.clientWidth;
     return [...r.querySelectorAll('.pps-tete, .pps-bulle')].map((e) => { const b = e.getBoundingClientRect(); return { g: Math.round(b.left), d: Math.round(W - b.right) }; }); });
+  let gout = await mesureGout();
+  for (let k = 0; k < 20; k++) { await pg.waitForTimeout(150); const g2 = await mesureGout(); if (JSON.stringify(g2) === JSON.stringify(gout)) break; gout = g2; }
   dit(gout && gout.length === 2 && gout.every((x) => x.g >= 16 && x.d >= 16), `${T} « Tu vends où ? » : le robot et sa bulle restent dans la gouttière de 16 px`, JSON.stringify(gout));
   await pg.click('[data-pn-site="ebay"]').catch(() => {});
   await pg.waitForTimeout(500);
