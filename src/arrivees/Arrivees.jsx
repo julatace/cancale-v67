@@ -100,27 +100,51 @@ const pouls = (tab) => {
 // ── le surlignage dans l'écran ───────────────────────────────────────────────
 const ATTR = 'data-vrm-nouveau';
 const AIR = 8;   // px d'air entre le voile et le contenu de la rangée
+// Une rangée qui est ELLE-MÊME une carte (son propre fond, ses coins arrondis — les conversations Kops) : le voile prend SA
+// forme, sans air (il déborderait de la carte) ; une rangée DANS une carte reçoit 8 px d'air (dans la carte).
+const transparent = (c) => !c || c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c);
+const chevauche = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+// L'étiquette ne couvre jamais un texte de la rangée : en bas à droite, sinon en haut à droite, sinon la diode seule dans
+// la marge gauche (« Nouveau » reste lu par les lecteurs d'écran).
+function placerEtiquette(el, tag) {
+  const textes = () => [...el.querySelectorAll('*')].filter((x) => x !== tag && !tag.contains(x) && x.childElementCount === 0 && (x.textContent || '').trim()).map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+  for (const pos of ['', 'haut', 'bord']) {
+    if (pos) tag.setAttribute('data-pos', pos); else tag.removeAttribute('data-pos');
+    if (pos === 'bord') return;
+    const r = tag.getBoundingClientRect();
+    if (!r.width || !textes().some((t) => chevauche(r, t))) return;
+  }
+}
 function marquer(el, lib, rang = -1) {
   if (el.hasAttribute(ATTR)) return false;
-  el.setAttribute(ATTR, '');
   const cs = getComputedStyle(el);
+  const carte = !transparent(cs.backgroundColor) && parseFloat(cs.borderTopLeftRadius) >= 8;
+  const rayon = cs.borderRadius;
+  el.setAttribute(ATTR, '');
   if (cs.position === 'static') { el.style.position = 'relative'; el.__vrmArrPos = true; }
-  // 8 px d'air autour du contenu : la rangée s'élargit de 8 px de chaque côté (marge négative = remplissage en plus),
-  // son contenu reste exactement à sa place — rien ne bouge à l'apparition ni au départ.
   const px = (v) => parseFloat(v) || 0;
-  el.__vrmArrAir = { ml: el.style.marginLeft, mr: el.style.marginRight, pl: el.style.paddingLeft, pr: el.style.paddingRight };
-  el.style.marginLeft = (px(cs.marginLeft) - AIR) + 'px'; el.style.marginRight = (px(cs.marginRight) - AIR) + 'px';
-  el.style.paddingLeft = (px(cs.paddingLeft) + AIR) + 'px'; el.style.paddingRight = (px(cs.paddingRight) + AIR) + 'px';
-  const tag = document.createElement('span'); tag.className = 'vrm-nouveau-tag'; tag.setAttribute('data-vrm-nouveau-tag', ''); tag.textContent = lib;
+  el.__vrmArrAir = { ml: el.style.marginLeft, mr: el.style.marginRight, pl: el.style.paddingLeft, pr: el.style.paddingRight, br: el.style.borderRadius };
+  if (carte) {
+    el.setAttribute('data-vrm-nouveau-carte', '');
+    el.style.borderRadius = rayon;
+  } else {
+    // 8 px d'air autour du contenu : la rangée s'élargit de 8 px de chaque côté (marge négative = remplissage en plus),
+    // son contenu reste exactement à sa place — rien ne bouge à l'apparition ni au départ.
+    el.style.marginLeft = (px(cs.marginLeft) - AIR) + 'px'; el.style.marginRight = (px(cs.marginRight) - AIR) + 'px';
+    el.style.paddingLeft = (px(cs.paddingLeft) + AIR) + 'px'; el.style.paddingRight = (px(cs.paddingRight) + AIR) + 'px';
+  }
+  const tag = document.createElement('span'); tag.className = 'vrm-nouveau-tag'; tag.setAttribute('data-vrm-nouveau-tag', '');
+  const mot = document.createElement('span'); mot.className = 'vrm-nouveau-mot'; mot.textContent = lib; tag.appendChild(mot);
   el.appendChild(tag);
+  placerEtiquette(el, tag);
   if (rang >= 0) entreeNouveau(el, tag, rang);   // seulement au premier passage (jamais rejoué sur une rangée redessinée)
   return true;
 }
 function demarquer(el) {
-  el.removeAttribute(ATTR); el.removeAttribute('data-vrm-nouveau-fin');
+  el.removeAttribute(ATTR); el.removeAttribute('data-vrm-nouveau-fin'); el.removeAttribute('data-vrm-nouveau-carte');
   for (const t of el.querySelectorAll(':scope > [data-vrm-nouveau-tag]')) t.remove();
   if (el.__vrmArrPos) { el.style.position = ''; delete el.__vrmArrPos; }
-  const a = el.__vrmArrAir; if (a) { el.style.marginLeft = a.ml; el.style.marginRight = a.mr; el.style.paddingLeft = a.pl; el.style.paddingRight = a.pr; delete el.__vrmArrAir; }
+  const a = el.__vrmArrAir; if (a) { el.style.marginLeft = a.ml; el.style.marginRight = a.mr; el.style.paddingLeft = a.pl; el.style.paddingRight = a.pr; el.style.borderRadius = a.br; delete el.__vrmArrAir; }
 }
 const toutDemarquer = () => { for (const el of document.querySelectorAll(`[${ATTR}]`)) demarquer(el); };
 

@@ -62,6 +62,13 @@
 :root body [data-vrm-nouveau] > .vrm-nouveau-tag::before {
   content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none;
 }
+/* Placée là où elle ne couvre aucun texte (./Arrivees.jsx `placerEtiquette`) : en haut à droite, ou la diode seule dans la
+   marge gauche (le mot reste lu par les lecteurs d'écran). */
+:root body [data-vrm-nouveau] > .vrm-nouveau-tag[data-pos="haut"] { bottom: auto; top: 8px; }
+:root body [data-vrm-nouveau] > .vrm-nouveau-tag[data-pos="bord"] { bottom: auto; top: 50%; margin-top: -3px; inset-inline-end: auto; inset-inline-start: 7px; gap: 0; }
+:root body [data-vrm-nouveau] > .vrm-nouveau-tag[data-pos="bord"] > .vrm-nouveau-mot {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
 :root body [data-vrm-nouveau][data-vrm-nouveau-fin] { background-color: transparent !important; }
 :root body [data-vrm-nouveau][data-vrm-nouveau-fin] > .vrm-nouveau-tag { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
