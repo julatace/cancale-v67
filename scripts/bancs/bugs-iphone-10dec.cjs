@@ -130,8 +130,17 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
       // envoie le même évènement, puis touche les deux entrées.
       await aller(o, 'menu');
       await o.pg.evaluate(() => window.dispatchEvent(new Event('vrm:nouveau'))).catch(() => {});
-      await o.pg.locator('[data-nv-action="en-attente"]:visible').first().click({ timeout: 8000 }).catch(() => {});
-      await o.pg.locator('[data-ea-nouveau]:visible').first().click({ timeout: 10000 }).catch(() => {});
+      // (21 déc.) « Mes N° en attente » se tait quand il n'y en a AUCUN (12 déc., src/enAttente/Nouveau.jsx) : la base du banc
+      // n'en a pas, l'entrée n'existe donc pas. La feuille s'ouvre alors par l'évènement qu'envoient ses entrées (le rond « + »
+      // d'Annonces, « Publier » : `ouvrirPreparerPhotos`, src/enAttente/preparer.js) — la RÈGLE jugée (la couleur du plein) est la même.
+      const parAttente = await o.pg.locator('[data-nv-action="en-attente"]:visible').count().catch(() => 0);
+      if (parAttente) {
+        await o.pg.locator('[data-nv-action="en-attente"]:visible').first().click({ timeout: 8000 }).catch(() => {});
+        await o.pg.locator('[data-ea-nouveau]:visible').first().click({ timeout: 10000 }).catch(() => {});
+      } else {
+        await o.pg.keyboard.press('Escape').catch(() => {}); await att(o.pg, 400);
+        await o.pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:preparer-photos', { detail: { appareil: false, fichiers: null } }))).catch(() => {});
+      }
       await o.pg.waitForSelector('.n-feuille [data-ea-reserver], .n-feuille [data-na-continuer]', { timeout: 15000 }).catch(() => {});
       await att(o.pg, 800);
       const plein = await o.pg.evaluate(() => { const b = document.querySelector('.n-feuille [data-ea-reserver], .n-feuille [data-na-continuer]'); return b ? getComputedStyle(b).backgroundColor : null; });

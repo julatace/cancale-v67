@@ -48,13 +48,20 @@ L'entrée « Publier » a quitté le menu « ⋯ » d'Annonces (v4) : un rond «
   inventé, 1512 sombre sans modèle, 390 mouvement réduit) — **99 verts, 0 rouge** ; `--prouve` (l'ancien
   `EnAttente.jsx` d'origin/main) : **15 rouges** (indicateur d'étape, annonce, bilan, marques, champs manquants, champ
   prix d'achat présent, « ⋯ »).
-- Bancs voisins remis au pas à pas : `preparer-photos` (4 rouges = les 4 d'origin/main, barre du bas), `en-attente`
-  140/0, `rafale-plus` (les 7 rouges d'origin/main + **F. CLS 0,0001 à 1512** : un nœud texte retiré dans la ligne
-  « Dossier · N° » quand les photos sont déjà prêtes — non trouvé, à regarder), `annonces-nouvel-article` et
-  `bugs-iphone-10dec` adaptés (pas relancés : ils demandent un `dist`).
+- `en-attente` 140/0 ; `annonces-nouvel-article` 18/0 ; `preparer-photos` : 4 rouges = les 4 d'origin/main (barre du bas), laissés.
+- `rafale-plus` : les rouges d'origin/main seulement (N ×4, M ×2 à 1512). Le **F. CLS 0,0001 à 1512** que ce lot avait fait
+  naître est réglé à la racine : c'était le `::after` absolu du rond qui tourne (étape « en cours ») — l'analyse ayant déjà
+  préparé les photos, la préparation montait directement « en cours » et ce pseudo-élément naissait hors de sa ligne
+  (prouvé : `content: none` ⇒ CLS 0). Le rond est maintenant le signe lui-même (quart d'anneau masqué, en rotation) :
+  rouge avant (CLS 0,0001), vert après (CLS 0, 1512 clair et sombre).
+- `bugs-iphone-10dec` : B5 et B1 étaient **déjà rouges sur origin/main** (build d'origin/main, même banc). B5 : « Mes N° en
+  attente » se tait quand il n'y en a aucun (12 déc.) ; le banc ouvre maintenant la feuille par `vrm:preparer-photos` (ce
+  qu'envoient ses entrées) quand cette case n'existe pas — même règle (couleur du plein), verte sur origin/main et ici.
+  B1 (Messages, pseudos) : rouge sur origin/main, sans lien avec ce lot (les sélecteurs du banc ne trouvent plus les fils ;
+  à l'écran, les pseudos sont bien coupés : « acheteur_dem… ») — à confier au chantier Messages.
 - Audits verts : traduction, article-pas-paire, style-vintex, icônes, cohérence, studio, quoi-de-neuf.
 - Captures : `/tmp/…/scratchpad/na/` (hors dépôt).
 
 ## Ce qui reste
-- Le CLS 0,0001 de `rafale-plus` à 1512 (ci-dessus).
+- B1 de `bugs-iphone-10dec` (Messages), hors de ce lot.
 - La pastille « Rempli par VRM » sur le prix : aucun prix n'est jamais proposé (rien ne se devine).
