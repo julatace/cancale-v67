@@ -5,6 +5,8 @@ export default {
   "pp.plateformes.note": "Ausblenden löscht nichts, keine Summe ändert sich.",
   "pp.objectif.ou": "Verkauft, Gewinn oder Verkäufe: wähle es auf der Heute-Karte.",
   "pp.jevends.preciser": "Meine Kategorien angeben",
+  "equipe.bientot.badge": "Bald",
+  "equipe.bientot.aria": "Kommt bald",
   "pp.l.equipe-aide": "Team und Helfer",
   "pp.l.obtenir-aide": "Hilfe erhalten",
   "pp.menu.groupe.vendeurs": "Unter Verkäufern",

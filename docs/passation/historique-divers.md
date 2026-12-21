@@ -4133,3 +4133,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, train 4 après main, taille < 60 Ko)
 - **19 déc. · Offres 20 € / 25 €** : Solo = UNE plateforme choisie par lui (tous ses comptes, changement tous les 30 j), Pro = toutes ; annuel 200/250 € ; supplément par compte retiré ; règle `api/_lib/plan-regle.js`, CGV 2026-12-19 · `docs/passation/2026-12-19-offres-20-25.md` · geste : créer les 4 prix Stripe (pas à pas en fin de fichier).
 - **19 déc. · « Compte ajouté » : une animation quand un compte arrive (ext. 5.724.0 `compteajoute`, train 4)** : la vraie photo de profil en grand (la plus grande taille, jamais floue), sinon une belle initiale ; dans l'app et dans le panneau, pour toute source qui écrit un compte · `docs/passation/2026-12-19-compte-ajoute.md` · geste : extension 5.724.0.
+
+## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, train 4 après #2354, taille < 60 Ko)
+- **20 déc. · « Scanner une photo » (Plus › Outils, colonne › Outils)** : filigrane lu dans le navigateur (marque à clé puis ancienne, Worker, sans clé ni serveur) ⇒ trouvé · N° + article / introuvable + code / aucun lu / pas su · `2026-12-20-scanner-filigrane.md` · banc `scanner-filigrane` · geste : aucun.

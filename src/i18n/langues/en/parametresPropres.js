@@ -5,6 +5,8 @@ export default {
   "pp.plateformes.note": "Hiding deletes nothing and changes no total.",
   "pp.objectif.ou": "Sold, profit or sales: pick it on the Today card.",
   "pp.jevends.preciser": "Specify my categories",
+  "equipe.bientot.badge": "Soon",
+  "equipe.bientot.aria": "Coming soon",
   "pp.l.equipe-aide": "Team and helpers",
   "pp.l.obtenir-aide": "Get help",
   "pp.menu.groupe.vendeurs": "Between sellers",

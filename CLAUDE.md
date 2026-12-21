@@ -375,7 +375,7 @@ Bornes tenues par `src/operations/metier.js` : `mission.etat` et `mission.etape`
 seulement, sur SES missions, jamais valider ; accès du vendeur fermé ⇒ rien.
 `audit-equipe-ecriture-membre.cjs` exige que cette section nomme ce chemin.
 **État** : 016 retouchée pour la 021 et essayée (annulée) sur la vraie base le 22 oct.,
-**pas encore appliquée** (geste de Julien, voir « État actuel »).
+**pas encore appliquée** ; 20 déc. : mis de côté (« Bientôt », `src/modeEquipe.js`).
 
 ---
 
@@ -481,9 +481,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **20 déc. · Communauté : « Créer un groupe » / « Entrer » seulement dans l'onglet Groupes** (la carte garde les puces du groupe affiché + « Gérer mes groupes › » et ses demandes à confirmer) · `src/communaute/Communaute.jsx`, banc `communaute` partie 020 · geste : aucun.
+- **20 déc. · Mode équipe « Bientôt »** (« on le fera plus tard ») : rangée Équipe + badge, inerte ; porte de l'aide fermée ; code gardé, rouvrir = `MODE_EQUIPE_OUVERT` (`src/modeEquipe.js`) ; 016 retirée des gestes · `audit-equipe-bientot`, banc `equipe-bientot` · geste : aucun.
+- **20 déc. · Communauté : groupes à UN endroit, « Mes groupes »** (#2326 remplacé par communaute-separee) · geste : aucun.
 - **20 déc. · « Où dans le stock » revient sur « À envoyer » (rangée, colonne), « Copier » au comptoir, aide « Un ordinateur toujours allumé »** · `2026-12-20-remettre-stock-copier.md` · geste : aucun.
-- **20 déc. · « Scanner une photo » (Plus › Outils, colonne › Outils)** : filigrane lu dans le navigateur (marque à clé puis ancienne, Worker, sans clé ni serveur) ⇒ trouvé · N° + article / introuvable + code / aucun lu / pas su · `2026-12-20-scanner-filigrane.md` · banc `scanner-filigrane` · geste : aucun.
 - **20 déc. · Train 4 (`claude/train4-19dec`, ext. 5.724.0)** : Achats refait (#2285), onglets de site, clic partout, offre VC (#2147), filigrane v3 (#2127), geste appris (#2311), « compte ajouté » (#2312) ; puces de même boîte (banc `puces-egales`), tuiles Vinted sans redite (`espace-tuiles-uniques`) · lots et preuves : `docs/passation/2026-12-19-reprise.md` · geste : installer 5.724.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
@@ -507,7 +507,6 @@ vérifier par `curl https://vrm.center/api/sante`.
   poser `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET`, régler l'adresse des CGV ; passer en mode réel (`2026-12-19-offres-20-25.md`, fin).
 - Supabase : Site URL `https://vrm.center` et Redirect URLs, SMTP personnalisé,
   confirmation d'email obligatoire ; (pour Discord) activer le fournisseur Discord et « Allow manual linking » (lot DJ6).
-- Migration **016** (mode équipe) : pas à pas sans terminal dans `2026-11-11-equipe-pret.md` §4.
 - Décider : second cron le dimanche soir ; libellés de la barre du bas à 9 px.
 
 ### Décisions et chantiers (octobre–novembre 2026)
