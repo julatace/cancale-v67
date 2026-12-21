@@ -12,7 +12,7 @@
 import React from 'react';
 import { noterUsage } from '../usage/noter.js';
 import { tr, localeCourante } from '../i18n/index.js';
-import { Icon, askConfirm, sbAuth, load, lireBaseRelue, SUPABASE_URL } from '../App.jsx';
+import { Icon, askConfirm, sbAuth, load, save, lireBaseRelue, SUPABASE_URL } from '../App.jsx';
 import { Feuille } from '../natif/Feuille.jsx';
 import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';
 import { Rangee as RangeeNatif } from '../natif/Rangee.jsx';
@@ -38,7 +38,6 @@ import { cadenceDe } from '../reglagesAutoLigne.js';
 // pas déjà envoyé de message entre-temps ») La vue « Nouveaux favoris · Message envoyé » de Messages, et la programmation.
 import FavorisMessages from '../messages/FavorisMessages.jsx';
 import { programmer as programmerFavoris, trierProgramme } from '../messages/favorisMessages.js';
-import { save } from '../App.jsx';
 const CLE_PROGRAMME = 'vrm_favoris_programme';
 // Les conversations de CE compte, au moment de l'envoi programmé : l'identifiant de l'autre personne et l'instant du dernier
 // mouvement, avec l'heure de la lecture (`capturedAt`). Ratée ⇒ null (« pas su » : rien ne part).
