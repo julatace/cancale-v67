@@ -201,4 +201,17 @@ html:root:root:root:root:root:root:root:root:root body .n-tt-ajour { align-self:
 html:root:root:root:root:root:root:root:root:root body :is(.vrm-main[data-ecran="annonces"], .vrm-main[data-ecran="ventes"]) .n-v3-ligne-titre { display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; overflow: hidden !important; white-space: normal !important; }
 html:root:root:root:root:root:root:root:root:root body :is(.vrm-main[data-ecran="annonces"], .vrm-main[data-ecran="ventes"], [data-v4-journee]) :is(.n-v4-lab-section, .n-groupe-titre) { line-height: 1.2 !important; margin-top: 24px !important; margin-bottom: 8px !important; }
 
+
+/* ═══ ANNONCES · ordinateur, 2ᵉ passe (captures 1470) ═══ */
+/* « Lecture seule » dans l'intertitre d'un compte : plus une pilule, une note grise avec un cadenas implicite. */
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-intertitre .vrm-agir-badge { background: none !important; box-shadow: none !important; padding: 0 !important; color: var(--n-v3-gris) !important; font: 500 13px/18px var(--n-police) !important; }
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-intertitre .vrm-agir-badge::before { content: "· " !important; background: none !important; width: auto !important; height: auto !important; position: static !important; margin: 0 !important; }
+/* « Comptes » (en haut à droite) : vivant, comme les autres boutons d'outils ; choisi = tuile éclaircie + diode. */
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] [data-fsc-ouvrir="comptes"] { color: var(--n-v3-encre) !important; opacity: 1 !important; border-radius: 10px !important; background-color: transparent !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-v3-encre) 18%, transparent) !important; }
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] [data-fsc-ouvrir="comptes"] * { color: inherit !important; opacity: 1 !important; }
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] [data-fsc-ouvrir="comptes"][data-fsc-actif="1"] { background-color: color-mix(in srgb, var(--n-v3-encre) 14%, transparent) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-v3-encre) 34%, transparent) !important; }
+/* La date sur UNE ligne : « 20 déc. · 1 j ». */
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-td .n-tt-date-ligne { display: inline-flex !important; align-items: baseline !important; gap: 6px !important; white-space: nowrap !important; }
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-td .n-tt-cellule-sous { display: inline !important; margin: 0 !important; color: var(--n-v3-gris) !important; font-size: 12px !important; }
+
 }

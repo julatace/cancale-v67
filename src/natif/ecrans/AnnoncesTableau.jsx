@@ -82,7 +82,7 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
     // (22 nov.) Une annonce VENDUE dit la date de SA vente (lue) ; les autres, leur mise en ligne.
     { cle: 'date', libelle: tr('tableau.col.date'), num: true, priorite: 6, tri: (l) => (l.statut === 'vendue' && l.a.venduLe != null ? l.a.venduLe : l.a.depuis),
       rendu: (l) => (l.statut === 'vendue' && l.a.venduLe != null ? <span data-eg-vendu-le=""><span>{dateCourte(l.a.venduLe)}</span><span className="n-tt-cellule-sous">{tr('tableau.venduLe')}</span></span>
-        : l.a.depuis != null ? <span><span>{dateCourte(l.a.depuis)}</span><span className="n-tt-cellule-sous">{depuisTexte(l.a.depuis)}</span></span> : null) },
+        : l.a.depuis != null ? <span className="n-tt-date-ligne"><span>{dateCourte(l.a.depuis)}</span><span className="n-tt-cellule-sous">{depuisTexte(l.a.depuis)}</span></span> : null) },
     // (20 nov., « ce qui manque ») Vues et favoris : lus dans le dressing de chaque site (aucune requête de plus) ; ce qu'aucun
     // de ses sites ne donne s'écrit « — », dit au survol et à la lecture d'écran « pas fourni par le site » (une fois par
     // cellule, jamais une phrase répétée à l'écran).
