@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (21 déc., argent-tuiles) Le coordinateur : « trois rangées de choix empilées, allège », « trois capsules arrondies restent ».
+  { id: 'stats-choix-calmes', date: '2026-12-21', titre: 'Statistiques : des choix plus calmes', phrase: 'La période rejoint Ventes et Achats.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-st2-ligne-cote]' },
   // (20 déc., argent-stats) Julien : « une partie à gauche sur la vente, une partie à droite sur l'achat », « des graphiques en bâton, mais beaux ».
   { id: 'stats-ventes-achats', date: '2026-12-20', titre: 'Statistiques : ventes et achats côte à côte', phrase: 'Montants, prix moyen, marques, provenance.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-st2-bloc="montants"]' },
   // (20 déc., equipe-bientot) Julien : « mets-le arrive bientôt, on le fera plus tard ». Le mode équipe est mis de côté.

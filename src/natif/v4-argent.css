@@ -842,3 +842,12 @@
   :root:root:root body .n-v4a-lib2 small { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
 }
 }
+
+/* (21 déc., le coordinateur : « trois capsules arrondies restent ») ARGENT : le choix du mois (« Décembre 2026 ⌄ ») et la porte des
+   prix manquants (« 63 prix manquants › ») passent dans la famille des tuiles de la barre d'Argent et des Statistiques : rayon 10,
+   sans anneau ; leur fond et leur texte ne changent pas. Aux deux largeurs. Banc : argent-stats-comparees S15. */
+@layer vrm-v3 {
+  :root:root:root body .n-v4a-choix .n-v3-pilule, :root:root:root body .n-v4a-choix .n-v3-pilule > select { border-radius: 10px !important; }
+  :root:root:root body .n-v4a-choix .n-v3-pilule { box-shadow: none !important; }
+  :root:root:root body .n-v4a-manque-pil { border-radius: 10px !important; }
+}

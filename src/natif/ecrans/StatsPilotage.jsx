@@ -11,6 +11,7 @@ import React from 'react';
 import { tr, nombre } from '../../i18n/index.js';
 import { detailMarge } from './margeCouverture.js';   // (13 déc., n° 20) la couverture lue sur le total des ventes
 import { Choix } from './StatsBatons.jsx';
+import { useLarge } from './StatsGraphes.jsx';
 import { Colonnes, Colonne, Carte, Faits, Fait, Rangee, Courbe } from '../index.js';
 import { FENETRES, SEGMENTS_STATS } from '../../aujourdhui/pilotage.js';
 import { ilYaCourt } from './Aujourdhui.jsx';
@@ -29,6 +30,7 @@ const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Mat
 // 'encours' | 'passu' | 'lu' ; `montant(x)` : « 1 284 € » ; `seg`/`setSeg`, `f`/`setF` : le segment et la fenêtre.
 export default function StatsPilotage({ venduLignes = undefined, apercu = undefined, chiffreMois = undefined, retours = undefined, M = null, etats = {}, montant = (x) => String(x), seg = 'pilotage', setSeg, f = '30', setF, Icon, onNav = null, onSaisirPrix = null, onJournal = null, onDorment = null, automatisations = null, onAutomatisations = null, transporteurs = null, etatsTransp = {}, nonRetires = null, pointsRelais = undefined, sources = undefined, gains = undefined, vraiBenefice = undefined }) {
   const [jour, setJour] = React.useState(null);
+  const largeP = useLarge();   // (21 déc.) où se pose la période « 30 j » (plus bas)
   const lecture = (k) => (etats[k] || 'encours') === 'encours';
   // (22 nov., chasse P1-5) Le « pas su » dit CE qui n'est pas lu : « ventes pas encore lues » se lisait sur le journal de
   // l'extension (absent sans elle) alors que les ventes, elles, étaient lues.
@@ -189,6 +191,17 @@ export default function StatsPilotage({ venduLignes = undefined, apercu = undefi
       <StatsVendsMieux mieux={M ? M.mieux : undefined} sur={sur} montant={montant} lecture={lecture('releve')} raison={R === null ? tr('v2.st.raison.releve') : ''} sources={sources}/>
     </>
   );
+  // (21 déc., le coordinateur : « trois rangées de choix empilées, allège ») Au téléphone, sur l'Aperçu, la période « 30 j » quitte
+  // la barre des rubriques et rejoint la ligne Ventes | Achats : elle règle tout l'Aperçu (En bref, marques, provenance), pas
+  // seulement les Montants, qui ont leur propre fenêtre (« 3 derniers mois »). À l'ordinateur et sur les autres rubriques, rien ne change.
+  const fenetreDansBarre = largeP || seg !== 'apercu';
+  const fenetreEl = (
+    <label className="n-ps-fenetre"><span className="n-ps-sr">{tr('v2.stats.periode')}</span>
+      <select value={f} onChange={(e) => { setJour(null); setF(e.target.value); }} data-ps-fenetre-choix={f} aria-label={tr('v2.stats.periode')}>
+        {FENETRES.map((x) => <option key={x} value={x}>{tr('v2.ps.court.' + x)}</option>)}
+      </select>
+      <span className="n-ps-fenetre-fleche" aria-hidden="true">⌄</span></label>
+  );
   return (
     <section className="n-ps" data-ps="" data-ps-seg={seg} data-ps-fenetre={f} aria-label={tr('v2.ps.titre')}>
       <Colonnes>
@@ -202,14 +215,10 @@ export default function StatsPilotage({ venduLignes = undefined, apercu = undefi
           </div> : null}
           <div className="n-ps-barre" data-ps-barre="">
             <Choix className="n-ps-rubriques" libelle={tr('v2.ps.segments')} valeur={seg} onChoix={setSeg} attr="data-ps-seg-choix" valeurs={SEGMENTS_STATS.map((x) => [x, tr('v2.ps.seg.' + x)])}/>
-            <label className="n-ps-fenetre"><span className="n-ps-sr">{tr('v2.stats.periode')}</span>
-              <select value={f} onChange={(e) => { setJour(null); setF(e.target.value); }} data-ps-fenetre-choix={f} aria-label={tr('v2.stats.periode')}>
-                {FENETRES.map((x) => <option key={x} value={x}>{tr('v2.ps.court.' + x)}</option>)}
-              </select>
-              <span className="n-ps-fenetre-fleche" aria-hidden="true">⌄</span></label>
+            {fenetreDansBarre ? fenetreEl : null}
           </div>
         </Colonne>
-        {seg === 'apercu' ? <StatsApercu venduLignes={venduLignes} onSaisirPrix={onSaisirPrix} apercu={apercu} M={M} etats={etats} montant={montant} sur={sur} f={f} onNav={onNav} Icon={Icon}/> : seg === 'finances' ? finances : seg === 'gains' ? <StatsGains G={gains} VB={vraiBenefice} sur={sur} montant={montant} Icon={Icon}/> : seg === 'transporteurs' ? <StatsTransporteurs T={transporteurs} etats={etatsTransp} NR={nonRetires} f={f} PR={pointsRelais}/> : pilotage}
+        {seg === 'apercu' ? <StatsApercu fenetre={fenetreDansBarre ? null : fenetreEl} venduLignes={venduLignes} onSaisirPrix={onSaisirPrix} apercu={apercu} M={M} etats={etats} montant={montant} sur={sur} f={f} onNav={onNav} Icon={Icon}/> : seg === 'finances' ? finances : seg === 'gains' ? <StatsGains G={gains} VB={vraiBenefice} sur={sur} montant={montant} Icon={Icon}/> : seg === 'transporteurs' ? <StatsTransporteurs T={transporteurs} etats={etatsTransp} NR={nonRetires} f={f} PR={pointsRelais}/> : pilotage}
       </Colonnes>
     </section>
   );

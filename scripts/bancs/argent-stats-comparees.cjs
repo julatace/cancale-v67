@@ -20,6 +20,8 @@
 //    S11 (21 déc.) rien n'est coupé dans la barre des rubriques (390 compris), aucune sous « 30 j » ;
 //    S12 (21 déc.) « Compléter les prix d'achat » : une tuile rayon ≤ 12, jamais une capsule ;
 //    S13 (21 déc.) relevé vide : la marque d'une vente vient de SON annonce par identité (transaction → item_id → `brand_title`) ;
+//    S15 (21 déc.) Argent · Mois : le choix du mois et « N prix manquants » en tuiles (rayon ≤ 12) ;
+//    S16 (21 déc.) Statistiques : un seul style de choix, aucun rail ; au téléphone « 30 j » sur la ligne Ventes | Achats ;
 //    S14 (21 déc.) Argent · Mois au téléphone (390, 375, 360) : chaque rangée tient libellé et montant, jamais « … » ni débord.
 //  SHOTS=<dossier> : les captures. BANC_DIST=<dist d'avant> : doit être ROUGE.
 // ═════════════════════════════════════════════════════════════════════════════
@@ -249,6 +251,23 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
       });
       J.dit(vue, 'S11 Aperçu · Pilotage · Finances · Gains · Livreurs : chaque rubrique entière, aucune sous « 30 j », rien à faire défiler', !!S11 && S11.n >= 5 && !S11.coupe.length && !S11.defile, JSON.stringify(S11));
 
+      // S16 — (21 déc., le coordinateur : « trois rangées de choix empilées, allège ») UN style de choix dans Statistiques : aucun rail
+      // sous une rangée de choix (fond transparent), chaque choix pris a le MÊME fond ; au téléphone, « 30 j » est sur la ligne
+      // Ventes | Achats (même hauteur à 4 px près), plus dans la barre des rubriques.
+      const S16 = await pg.evaluate(() => {
+        const vis = (e) => !!e && e.getBoundingClientRect().width > 0;
+        const rails = [...document.querySelectorAll('.vrm-main .n-st2-choix')].filter(vis);
+        const pleins = rails.filter((e) => { const c = getComputedStyle(e).backgroundColor; return c && c !== 'transparent' && !/rgba\(\s*0,\s*0,\s*0,\s*0\s*\)/.test(c); }).map((e) => e.getAttribute('aria-label') || e.className);
+        const pris = [...new Set([...document.querySelectorAll('.vrm-main .n-st2-choix-c[aria-checked="true"]')].filter(vis).map((e) => getComputedStyle(e).backgroundColor))];
+        const L = document.querySelector('[data-st2-ligne-cote]'); const F = L && L.querySelector('.n-ps-fenetre'); const C = L && L.querySelector('[data-st2-choix-cote]');
+        const dansBarre = !!document.querySelector('.n-ps-barre .n-ps-fenetre');
+        const ligne = F && C ? Math.abs((F.getBoundingClientRect().top + F.getBoundingClientRect().bottom) / 2 - (C.getBoundingClientRect().top + C.getBoundingClientRect().bottom) / 2) : null;
+        return { rails: rails.length, pleins, pris, ligne, dansBarre, lc: !!L };
+      });
+      J.dit(vue, 'S16 un seul style de choix : aucun rail sous une rangée, chaque choix pris au même fond', S16.rails >= 3 && !S16.pleins.length && S16.pris.length === 1, JSON.stringify(S16));
+      if (tel) J.dit(vue, 'S16 téléphone : « 30 j » sur la ligne Ventes | Achats, plus dans la barre des rubriques', S16.ligne != null && S16.ligne <= 4 && !S16.dansBarre, JSON.stringify(S16));
+      else J.dit(vue, 'S16 ordinateur : « 30 j » reste dans la barre des rubriques', S16.dansBarre && !S16.lc, JSON.stringify(S16));
+
       // S12 — (21 déc.) le geste d'une carte (« Compléter les prix d'achat ») est une tuile, jamais une capsule
       const S12 = await pg.evaluate(() => [...document.querySelectorAll('[data-sa-geste]')].filter((e) => e.getBoundingClientRect().width).map((e) => { const c = getComputedStyle(e); return { g: e.getAttribute('data-sa-geste'), r: parseFloat(c.borderTopLeftRadius), h: Math.round(e.getBoundingClientRect().height) }; }));
       J.dit(vue, 'S12 le geste « Compléter les prix d’achat » : tuile rayon ≤ 12, 44 px au doigt', (tel || S12.some((x) => x.g === 'prix-achat')) && S12.every((x) => x.r <= 12 && x.h >= 44), JSON.stringify(S12));
@@ -308,6 +327,16 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
           S14.every((x) => x.n >= 2 && x.quatre >= 1 && !x.mal.length), JSON.stringify(S14));
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `mois-${vue}.png`) }).catch(() => {});
       }
+      // S15 — (21 déc., le coordinateur : « trois capsules arrondies restent ») Argent · Mois : le choix du mois et la porte des prix
+      // manquants sont des tuiles (rayon ≤ 12), aux deux largeurs ; ils doivent être là.
+      await B.aller(pg, 'compta', 3500);
+      await pg.waitForSelector('[data-arg-choix-mois] .n-v3-pilule', { timeout: 20000 }).catch(() => {});
+      const S15 = await pg.evaluate(() => {
+        const r = (e) => e && e.getBoundingClientRect().width ? parseFloat(getComputedStyle(e).borderTopLeftRadius) : null;
+        return { mois: r(document.querySelector('[data-arg-choix-mois] .n-v3-pilule')), manque: r(document.querySelector('.vrm-main .n-v4a-manque-pil')) };
+      });
+      J.dit(vue, 'S15 Argent · Mois : « Décembre 2026 » et « N prix manquants » sont des tuiles (rayon ≤ 12), jamais des capsules', S15.mois != null && S15.mois <= 12 && S15.manque != null && S15.manque <= 12, JSON.stringify(S15));
+      if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `argent-mois-${vue}.png`) }).catch(() => {});
     } catch (e) { J.dit(vue, 'le banc a tourné jusqu’au bout', false, e.message); }
     await ctx.close();
   }
