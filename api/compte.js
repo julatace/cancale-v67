@@ -835,7 +835,7 @@ async function webhook(req, res) {
       await mailCycleBorne(() => envoyerBienvenue({ owner, fin: sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : null, livemode: !!ev.livemode }));
     }
     if (type === 'customer.subscription.updated' || type === 'customer.subscription.deleted') {
-      await mailCycleBorne(() => mailDuWebhook({ type, obj: sub, prev: (ev.data && ev.data.previous_attributes) || null, owner, livemode: !!ev.livemode }));
+      await mailCycleBorne(() => mailDuWebhook({ type, obj: sub, prev: (ev.data && ev.data.previous_attributes) || null, owner, livemode: !!ev.livemode, evId: String(ev.id || '') }));
     }
   }
   return repondre(res, 200, { recu: true });
