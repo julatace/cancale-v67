@@ -21,6 +21,7 @@ import { cleStatTransporteur, nomDuTransporteur, transporteurDuColis } from './t
 import { normaliserSuivi } from '../api/_lib/etat-colis-email.js';
 import { etatCommandeEbay } from '../api/_lib/ebay-etat-commande.js';
 import { identitePoint } from './statsPointsRelais.js';
+import { colisLbcVendeur } from '../api/_lib/colis-sites.js';
 
 const JOUR = 86400000;
 export const MIN_COLIS = 3;
@@ -114,8 +115,8 @@ export function departDuSuivi(departs, suivi, partages = null) {
 // null pour ce qui n'est pas une vente à colis (achat, côté inconnu sans bordereau, annulée sans retour ni litige).
 export function ligneVenteLbc(o, { departs = null, partages = null, annulee = null } = {}) {
   if (!objet(o) || !o.txId) return null;
-  const aLabel = !!(o.label && (o.label.voucherUrl || o.label.qrUrl || o.label.reference));
-  if (!(o.isSeller === true || (o.isSeller !== false && aLabel))) return null;
+  // (20 déc.) LA règle du vendeur : un n° de suivi seul n'est pas une preuve (ses achats Leboncoin en portent un).
+  if (!colisLbcVendeur(o)) return null;
   const mots = [o.stepStatus, o.stepLabel, o.parcelStatus].map(txt).join(' ');
   const retour = /retour|return|rembours|refund/i.test(mots), litige = /litige|dispute|r[ée]clamation|claim/i.test(mots);
   if (typeof annulee === 'function' && annulee(o) && !retour && !litige) return null;
