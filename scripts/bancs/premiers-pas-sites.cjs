@@ -118,11 +118,11 @@ async function partieA(nav, { W, sombre }) {
   await pg.waitForTimeout(3500);
   dit(await pg.locator('[data-pps-accueil]').count() === 0, `${T} rechargée : la bienvenue ne revient pas`);
   // Réglages → « Revoir » la rejoue (l'événement que pose le bouton).
+  // L'Échap global de la coque (App.jsx) est posé AVANT la bienvenue, en bulle : il doit voir l'Échap DÉJÀ pris, sinon il ferme
+  // aussi la feuille ou la page dessous. Un écouteur posé AVANT qu'elle s'ouvre, en bulle, est à la même place que lui.
+  await pg.evaluate(() => { window.__echapPris = null; window.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.__echapPris = e.defaultPrevented; }); });
   await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:parcours-nouveau', { detail: 'accueil' })));
   dit(await pg.waitForSelector('[data-pps-accueil]', { timeout: 8000 }).then(() => true).catch(() => false), `${T} « Revoir » la rejoue à la demande`);
-  // L'Échap global de la coque (App.jsx) est posé AVANT la bienvenue, en bulle : il doit voir l'Échap DÉJÀ pris, sinon il ferme
-  // aussi la feuille ou la page dessous. Un écouteur posé maintenant, en bulle, est à la même place que lui.
-  await pg.evaluate(() => { window.__echapPris = null; window.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.__echapPris = e.defaultPrevented; }); });
   await pg.keyboard.press('Escape');
   dit(await pg.waitForSelector('[data-pps-accueil]', { state: 'detached', timeout: 5000 }).then(() => true).catch(() => false), `${T} Échap la passe`);
   dit(await pg.evaluate(() => window.__echapPris) === true, `${T} Échap passe la bienvenue SEULE (l'Échap de la coque le voit déjà pris)`, await pg.evaluate(() => window.__echapPris));
@@ -169,9 +169,9 @@ async function partieV(nav, { W, sombre }) {
   let a = null; await H.attendre(pg, async () => { a = await animPage(pg); return a && a.visite; }, 6000);
   dit(a && typeof a.visite === 'string' && a.accueil, `${T} la visite est ÉCRITE vue (sa première date de bienvenue gardée)`, a);
   // Échap la passe.
+  await pg.evaluate(() => { window.__echapPris = null; window.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.__echapPris = e.defaultPrevented; }); });
   await pg.evaluate(() => window.dispatchEvent(new Event('vrm:visite-robot')));
   await pg.waitForSelector('[data-pps-visite]', { timeout: 6000 }).catch(() => {});
-  await pg.evaluate(() => { window.__echapPris = null; window.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.__echapPris = e.defaultPrevented; }); });
   await pg.keyboard.press('Escape');
   dit(await pg.waitForSelector('[data-pps-visite]', { state: 'detached', timeout: 5000 }).then(() => true).catch(() => false), `${T} Échap passe la visite`);
   dit(await pg.evaluate(() => window.__echapPris) === true, `${T} Échap passe la visite SEULE (l'Échap de la coque le voit déjà pris)`, await pg.evaluate(() => window.__echapPris));
@@ -197,9 +197,14 @@ async function partieM(nav, { W, sombre }) {
     await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:parcours-nouveau', { detail: null })));
   }
   // La visite : le robot saute sans glisser.
-  await pg.evaluate(() => { document.querySelectorAll('[data-parcours-nouveau]').length; window.dispatchEvent(new Event('vrm:visite-robot')); });
-  await pg.keyboard.press('Escape').catch(() => {});
-  await pg.waitForTimeout(800);
+  // (La visite attend que « Bien démarrer » soit fermé.) Un Échap ne ferme qu'UNE couche (la bienvenue, puis le parcours) :
+  // on ferme ce qui est ouvert, couche par couche.
+  await pg.evaluate(() => window.dispatchEvent(new Event('vrm:visite-robot')));
+  for (let k = 0; k < 3 && await pg.evaluate(() => !!document.querySelector('[data-pps-accueil], [data-parcours-nouveau]')); k++) {
+    await pg.keyboard.press('Escape').catch(() => {});
+    await pg.waitForTimeout(500);
+  }
+  await pg.waitForTimeout(400);
   await pg.evaluate(() => window.dispatchEvent(new Event('vrm:visite-robot')));
   const v = await pg.waitForSelector('[data-pps-visite-robot]', { timeout: 8000 }).then(() => true).catch(() => false);
   if (v) {
