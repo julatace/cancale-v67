@@ -2030,12 +2030,14 @@ function noterLignesEcrites(owner, emp) {
 //    passent par le serveur, qui décide seul lesquelles il range (`api/_lib/lignes-geste.js`, `FAMILLES_GESTE`) ; cette
 //    liste-ci n'évite que d'envoyer pour rien ce qu'il refuserait (ventes, achats…). Une réponse « écris toi-même »
 //    (offre complète) se retient 10 min. Rend true seulement si TOUTES les lignes ont été rangées.
-const LIGNES_GESTE_RE = /^(coffre_[1-9]\d{0,19}_[1-9]\d{0,19}|vinted_brouillon_[1-9]\d{0,19}|repub_trace_[1-9]\d{0,19}_[A-Za-z0-9_-]{1,64}|vinted_(tailles|champs)_[1-9]\d{0,9}|harvest_[1-9]\d{0,19}_(notifications|favoris_archive|wreq_api_v2_conversations|inbox|listings|orders_sold)|harvest_[1-9]\d{0,19}_conv_[1-9]\d{0,19}|vrm_favoris_reglages_[1-9]\d{0,19}|presence_[A-Za-z0-9_-]{1,64})$/;
+const LIGNES_GESTE_RE = /^(coffre_[1-9]\d{0,19}_[1-9]\d{0,19}|vinted_brouillon_[1-9]\d{0,19}|repub_trace_[1-9]\d{0,19}_[A-Za-z0-9_-]{1,64}|vinted_(tailles|champs)_[1-9]\d{0,9}|harvest_[1-9]\d{0,19}_(notifications|favoris_archive|wreq_api_v2_conversations|inbox|listings|orders_sold|orders_purchased)|harvest_[1-9]\d{0,19}_conv_[1-9]\d{0,19}|vrm_favoris_reglages_[1-9]\d{0,19}|presence_[A-Za-z0-9_-]{1,64})$/;
 // (21 déc., décision de Julien, « 1 oui ») Un compte Gratuit GARDE l'enregistrement de ses nouvelles ventes Vinted : la liste
 // des ventes (ci-dessus, `orders_sold`) et le détail d'une transaction dont Vinted dit que le compte est le VENDEUR (même n°) ;
 // le même jugement que le serveur (api/_lib/lignes-geste.js `estDetailVente`). Un achat, un côté absent ⇒ rien.
 const TXN_VENTE_RE = /^harvest_[1-9]\d{0,19}_txn_([1-9]\d{0,19})$/;
-const detailVenteGeste = (r) => { const m = TXN_VENTE_RE.exec(String((r && r.id) || '')); const t = m && r.data && r.data.payload && typeof r.data.payload === 'object' ? r.data.payload.transaction : null; return !!(t && typeof t === 'object' && t.user_side === 'seller' && String(t.id) === m[1]); };
+// (21 déc., décision finale) L'offre Extension (10 €) a aussi SES ACHATS dans VRM : la liste des achats (`orders_purchased`,
+// ci-dessus) et le détail où Vinted dit que le compte est l'ACHETEUR partent aussi ; le serveur les refuse au Gratuit.
+const detailVenteGeste = (r) => { const m = TXN_VENTE_RE.exec(String((r && r.id) || '')); const t = m && r.data && r.data.payload && typeof r.data.payload === 'object' ? r.data.payload.transaction : null; return !!(t && typeof t === 'object' && (t.user_side === 'seller' || t.user_side === 'buyer') && String(t.id) === m[1]); };
 let _lignesGesteDirecteJusqua = 0;
 async function lignesGesteParServeur(list) {
   if (Date.now() < _lignesGesteDirecteJusqua) return false;
@@ -14234,6 +14236,7 @@ async function marquesUnTour({ nouvelles = false } = {}) {
   const t = Date.now();
   const depuis = t - Number(st[nouvelles ? MARQUES_NOUV_DERNIERE : MARQUES_DERNIERE] || 0);
   if (depuis >= 0 && depuis < (nouvelles ? MARQUES_NOUVELLES_ECART_MS : EMPREINTES_ECART_MS)) return 0;
+  if (!(await filigraneDansOffre())) return 0;   // (21 déc. soir) le filigrane de VRM : Tout VRM seul
   await rangerMarques();
   const plan = await planMarques();
   if (!plan || !plan.photos.length) return 0;
@@ -30399,7 +30402,7 @@ async function porteDiscretion(uid, sorte, opts = {}) {
   // (5.742, offres 10/15/20) Le SERVEUR décide : plan, plateforme de l'offre, quota du Gratuit (décompté seulement quand
   // le geste part : `sansPrendre` ⇒ vérifié sans décompte). Refusé ⇒ rendu comme un arrêt (`tout-arrete`, `quoi: 'offre'`)
   // pour que les moteurs (offres, baisses, favoris) s'arrêtent aussi, sans réessayer seuls.
-  { const pm = await permisGeste(sorte, siteDiscretion(uid), { verifier: !!opts.sansPrendre, cle: opts.cle });
+  { const pm = await permisGeste(sorte, siteDiscretion(uid), { verifier: !!opts.sansPrendre, cle: opts.cle, compte: uid });
     if (!pm.ok) return { ...refusPermis(pm), code: 'tout-arrete', depuis: Date.now() }; }
   const u = String(uid || '');
   if (!cleDiscretionOk(u)) return null;                   // un compte de site inconnu : pas cette porte (Vestiaire `vc:{id}` 5.392, Leboncoin `lbc:{id}` 5.410)
@@ -30721,7 +30724,7 @@ async function gardeStricte(uid, acc, opts = {}) {
   // (12 déc., lot abonnement) abonnement fini ⇒ aucune action, même un clic (§3 « Sans abonnement ») ; une LECTURE passe
   // (ce sont SES données, la base les lui laisse lire, migration 027).
   // (5.742) Le SERVEUR décide chaque geste (`permisGeste`) : son clic ici, une série (`opts.sorte`) dans `porteDiscretion`.
-  if (!opts.lecture && !opts.sorte) { const pm = await permisGeste('clic', 'vinted', {}); if (!pm.ok) return refusPermis(pm); }
+  if (!opts.lecture && !opts.sorte) { const pm = await permisGeste('clic', 'vinted', { compte: uid }); if (!pm.ok) return refusPermis(pm); }
   // (5.366) Vinted a demandé une vérification anti-robot sur CE compte : plus rien ne part,
   // pas même une lecture, jusqu'à une lecture normale de sa page (`secuLectureNormale`).
   { const rb = await secuRobotDit('vinted', uid); if (rb) return rb; }
@@ -42052,7 +42055,45 @@ async function retourDeReponse(nom, msg, r, sender) {
 // L'ENVELOPPE DE L'ÉCOUTEUR : une action du panneau qui reçoit un retour garde son canal ouvert ; sa réponse part AVEC le retour
 //   (`retour`, la forme rangée) et le retour est rangé pour la page (pop-up) et l'app. Une erreur ici ne retient JAMAIS la
 //   réponse : elle part telle quelle. Rien d'autre ne change (mêmes fonctions, mêmes gardes).
+// ── (21 déc. soir, Julien : « l'extension marche pour Leboncoin, Vestiaire sur l'offre à 20 euros » ; « oui eBay aussi à
+// 20 € ») LA PLATEFORME DANS L'OFFRE. Le même nom que la règle (api/_lib/plan-regle.js `plateformeDansOffre(plan, site)`) :
+// ici, le SERVEUR la tranche (route `permis`, sorte 'plateforme', sans quota ; mémoire 60 s). Vinted : toujours. Pas su ⇒ non.
+// Rend { ok } ou { ok: false, raison: 'offre' | 'pas-su', error }.
+const SITE_DE_HOTE = [[/(^|\.)leboncoin\.fr$/, 'leboncoin'], [/(^|\.)vestiairecollective\.com$/, 'vestiaire'], [/(^|\.)ebay\.[a-z.]{2,6}$/, 'ebay']];
+function siteDeHote(url) {
+  let h = ''; try { h = new URL(String(url || '')).hostname.toLowerCase(); } catch (_) { return null; }
+  for (const [re, s] of SITE_DE_HOTE) if (re.test(h)) return s;
+  return null;
+}
+async function plateformeDansOffre(site) {
+  const s = SITES_PERMIS[String(site || '')] || null;
+  if (!s) return { ok: false, raison: 'pas-su', error: PHRASES_PERMIS['pas-su'] };
+  if (s === 'vinted') return { ok: true };
+  const pm = await permisGeste('plateforme', s, { verifier: true }).catch(() => null);
+  if (pm && pm.ok) return { ok: true };
+  const offre = !!pm && pm.raison === 'plateforme';
+  return { ok: false, raison: offre ? 'offre' : 'pas-su', error: offre ? PHRASES_PERMIS.plateforme : PHRASES_PERMIS['pas-su'] };
+}
+// Les messages d'un onglet Leboncoin, Vestiaire ou eBay : hors offre (ou offre pas lue), rien n'est capté ni fait — une
+// réponse calme (`code: 'offre-plateforme'`), sans erreur ; seule la question « suis-je dans l'offre ? » passe.
 function avecRetours(ecouteur) {
+  const brut = avecRetoursBrut(ecouteur);
+  return (msg, sender, sendResponse) => {
+    const site = sender && sender.id === chrome.runtime.id && sender.tab ? siteDeHote(sender.tab.url || sender.url) : null;
+    if (msg && msg.from === 'vrm-offre-site' && msg.action === 'plateformeDansOffre') {
+      if (!site) { sendResponse({ ok: true }); return true; }
+      plateformeDansOffre(site).then(sendResponse, () => sendResponse({ ok: false, raison: 'pas-su' }));
+      return true;
+    }
+    if (!site) return brut(msg, sender, sendResponse);
+    plateformeDansOffre(site).then((d) => {
+      if (d && d.ok) { const r = brut(msg, sender, sendResponse); if (r !== true) { /* réponse déjà donnée, ou aucune */ } return; }
+      try { sendResponse({ ok: false, code: 'offre-plateforme', raison: d ? d.raison : 'pas-su', site, calme: true }); } catch (_) {}
+    }, () => { try { sendResponse({ ok: false, code: 'offre-plateforme', raison: 'pas-su', site, calme: true }); } catch (_) {} });
+    return true;
+  };
+}
+function avecRetoursBrut(ecouteur) {
   return (msg, sender, sendResponse) => {
     // La page (vrm-capte.js) : « vu », et le geste du pop-up (SON toucher) — seulement depuis un onglet de CETTE extension.
     if (msg && msg.from === 'vrm-capte' && (msg.action === 'retourVu' || msg.action === 'retourGeste') && sender && sender.id === chrome.runtime.id && sender.tab) {
@@ -46046,7 +46087,12 @@ const SITES_PERMIS = { vinted: 'vinted', lbc: 'leboncoin', vc: 'vestiaire', lebo
 const PHRASES_PERMIS = {
   plateforme: 'Cette plateforme n’est pas dans ton offre VRM : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).',
   plan: 'Ce geste fait partie des offres payantes de VRM : rien n’est parti. L’offre Extension (10 €) l’ouvre sans limite.',
-  quota: 'Tu as utilisé tes gestes gratuits de la période : rien n’est parti. L’offre Extension (10 €) les ouvre sans limite.',
+  quota: 'Tu as utilisé tes gestes gratuits du mois : rien n’est parti. L’offre Extension (10 €) les ouvre sans limite.',
+  // (21 déc., offres finales) Les comptes Vinted de l'offre (Gratuit 1, Extension 5) et Kops (Tout VRM seul).
+  comptes: 'Ce compte Vinted dépasse ceux de ton offre : rien n’est parti. Extension (10 €) : 5 comptes ; Tout VRM (20 €) : sans limite.',
+  kops: 'Kops est dans l’offre Tout VRM (20 €) : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).',
+  filigrane: 'Avec Tout VRM : l’ancienne annonce reconnue et ton N° suivi. Change d’offre dans VRM (Paramètres → Abonnement).',
+  'compte-inconnu': 'Je ne sais pas quel compte Vinted agit : rien n’est parti. Ouvre Vinted sur ce compte, puis réessaie.',
   'pas-su': 'VRM ne répond pas (réseau ou serveur), je ne sais pas si ton offre le permet : rien n’est parti. Vérifie ta connexion, puis réessaie dans une minute.',
   // (décision 3 de Julien, 20 déc.) chaque refus « pas su » dit POURQUOI et QUOI FAIRE, en une ligne.
   'pas-connecte': 'L’extension n’est connectée à aucun compte VRM : rien n’est parti. Ouvre le panneau VRM et connecte-toi.',
@@ -46057,7 +46103,10 @@ async function permisGeste(sorte, site, opts = {}) {
   if (!s || !s.user_id || !s.access_token) return { ok: false, raison: 'pas-su', error: PHRASES_PERMIS['pas-connecte'] };
   const owner = String(s.user_id);
   const pf = SITES_PERMIS[String(site || 'vinted')] || 'vinted';
-  const k = `${owner}|${sorte}|${pf}`;
+  // (21 déc., offres finales) Le COMPTE Vinted du geste : le serveur tient les places de l'offre (Gratuit 1, Extension 5,
+  // Tout VRM sans limite). Seul un identifiant Vinted (chiffres) part ; un compte Leboncoin / Vestiaire n'en a pas besoin.
+  const compte = pf === 'vinted' && /^[1-9]\d{0,19}$/.test(String(opts.compte || '')) ? String(opts.compte) : '';
+  const k = `${owner}|${sorte}|${pf}|${compte}`;
   let memo = {};
   try { memo = (await chrome.storage.local.get(PERMIS_CLE))[PERMIS_CLE] || {}; } catch (_) { memo = {}; }
   const vu = memo[k];
@@ -46065,14 +46114,14 @@ async function permisGeste(sorte, site, opts = {}) {
   let r = null, code = 0;
   try {
     const rep = await fetch('https://vrm.center/api/compte?mode=permis', { method: 'POST', headers: { Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sorte, site: pf, ...(opts.cle ? { cle: String(opts.cle).slice(0, 120) } : {}), ...(opts.verifier ? { verifier: true } : {}) }), signal: signalDelai(SB_DELAI_LECTURE_MS) });
+      body: JSON.stringify({ sorte, site: pf, ...(compte ? { compte } : {}), ...(opts.cle ? { cle: String(opts.cle).slice(0, 120) } : {}), ...(opts.verifier ? { verifier: true } : {}) }), signal: signalDelai(SB_DELAI_LECTURE_MS) });
     code = rep ? rep.status : 0;
     r = rep ? await rep.json().catch(() => null) : null;
   } catch (_) { r = null; }
   const net = r && typeof r === 'object' && typeof r.ok === 'boolean' && (code === 200 || code === 403 || code === 429);
   if (!net) {
     // Serveur muet : la dernière réponse pour CETTE plateforme (oui ou non) ; seul un oui PAYANT récent laisse passer.
-    const der = Object.values(memo).filter((x) => x && x.owner === owner && x.pf === pf && x.r).sort((a, b) => Number(b.at) - Number(a.at))[0];
+    const der = Object.values(memo).filter((x) => x && x.owner === owner && x.pf === pf && String(x.compte || '') === compte && x.r).sort((a, b) => Number(b.at) - Number(a.at))[0];
     if (der && der.r.ok === true && der.r.plan !== 'gratuit' && Date.now() - Number(der.at || 0) < PERMIS_REPLI_MS) return { ok: true, plan: der.r.plan || null, repli: true };
     // Sinon la base (autre hôte) : abonnement pas encore exigé, ou propriétaire de l'installation ⇒ rien n'est limité.
     const base = await accesBaseExt(s);
@@ -46081,7 +46130,7 @@ async function permisGeste(sorte, site, opts = {}) {
   }
   const out = r.ok ? { ok: true, plan: r.plan || null, quota: r.quota || null } : { ok: false, plan: r.plan || null, raison: r.raison || 'plan', quota: r.quota || null, error: r.message || PHRASES_PERMIS[r.raison] || PHRASES_PERMIS.plan };
   if (String((await loadSession())?.user_id || '') !== owner) return { ok: false, raison: 'pas-su', error: PHRASES_PERMIS['compte-change'] };   // le compte VRM a changé pendant la demande
-  memo[k] = { owner, pf, at: Date.now(), r: out };
+  memo[k] = { owner, pf, compte, at: Date.now(), r: out };
   for (const [kk, v] of Object.entries(memo)) if (!v || Date.now() - Number(v.at || 0) > PERMIS_REPLI_MS) delete memo[kk];
   try { await chrome.storage.local.set({ [PERMIS_CLE]: memo }); } catch (_) {}
   return out;
@@ -46090,7 +46139,7 @@ async function permisGeste(sorte, site, opts = {}) {
 const refusPermis = (pm) => ({ ok: false, code: pm.raison === 'quota' ? 'quota' : pm.raison === 'pas-su' ? 'permis-pas-su' : 'offre', quoi: 'offre', raison: pm.raison, quota: pm.quota || null, attendreMs: 0, error: pm.error });
 async function garde(uid, acc, opts = {}) {
   // (5.742) Un geste SANS sorte (son clic) : le serveur le permet-il ? Avec une sorte : `porteDiscretion` plus bas le demande.
-  if (!opts.sorte) { const pm = await permisGeste('clic', 'vinted', {}); if (!pm.ok) return refusPermis(pm); }
+  if (!opts.sorte) { const pm = await permisGeste('clic', 'vinted', { compte: uid }); if (!pm.ok) return refusPermis(pm); }
   { const rb = await secuRobotDit('vinted', uid); if (rb) return rb; }   // (5.366) vérification anti-robot en cours : rien
   { const cb = await pauseCompteBloqueDit(uid); if (cb) return cb; }     // (5.409) compte bloqué, annonces en pause : rien d'automatique
   const pause = await pauseVinted();
@@ -69548,12 +69597,31 @@ function tiersReleveNet(msg) {
   const statut = Number.isInteger(msg.statut) && msg.statut >= 100 && msg.statut < 600 ? msg.statut : 0;
   return { hoteApi, chemin, methode, op, statut, forme };
 }
+// ══ (21 déc., offres finales) KOPS : L'OFFRE TOUT VRM (20 €) SEULE ═════════════════════════════════════════════════════
+// Julien (21 déc.) : « pour Kops, c'est que dans la version à 20 € ». Avant de RANGER ce que la page Kops a lu, le SERVEUR
+// dit si l'offre le permet (`permisGeste('kops')`, vérifié sans rien décompter, gardé 60 s). Refusé ⇒ rien n'est rangé, la
+// raison est rendue (« Kops est dans l'offre Tout VRM ») ; V-Tools n'est pas concerné. « Pas su » ⇒ rien n'est rangé non plus
+// (la base refuse de toute façon une écriture au Gratuit et à l'Extension : 063 §5).
+async function tiersKopsPermis(outil) {
+  if (!outil || outil.nom !== 'kops') return null;
+  const pm = await permisGeste('kops', 'vinted', { verifier: true });
+  return pm && pm.ok ? null : { ok: false, code: pm && pm.raison === 'kops' ? 'offre-kops' : 'permis', raison: pm ? pm.raison : 'pas-su', error: (pm && pm.error) || PHRASES_PERMIS.kops };
+}
+// ══ (21 déc. soir, offres finales) LE FILIGRANE DE VRM : L'OFFRE TOUT VRM (20 €) SEULE ═══════════════════════════════════
+// LA porte de l'extension, du même nom que celle de l'app (src/abonnement/filigraneOffre.js) : le SERVEUR dit si l'offre
+// permet la marque (`permisGeste('filigrane')`, vérifié sans rien décompter, gardé 60 s). Refusé ou « pas su » ⇒ l'extension
+// ne relit aucune marque (ancienne annonce reconnue, N° suivi) ; « Republier à la main » reste, sans marque.
+async function filigraneDansOffre() {
+  const pm = await permisGeste('filigrane', 'vinted', { verifier: true });
+  return !!(pm && pm.ok);
+}
 async function tiersRecevoirForme(msg, sender) {
   if (!sender || sender.id !== chrome.runtime.id || !sender.tab || (sender.frameId || 0) !== 0) return { ok: false, code: 'origine' };
   let hote = ''; try { hote = new URL(String(sender.tab.url || sender.url || '')).hostname.toLowerCase(); } catch (_) {}
   const outil = tiersOutilDe(hote);
   if (!outil) return { ok: false, code: 'hote' };
   if (!(await tiersEnService())) return { ok: false, code: 'eteint' };
+  { const kp = await tiersKopsPermis(outil); if (kp) return kp; }   // (21 déc.) Kops : l'offre Tout VRM seule
   const r = tiersReleveNet(msg);
   // L'API relevée doit être du MÊME outil que l'onglet.
   if (!r || tiersOutilDe(r.hoteApi) !== outil) return { ok: false, code: 'forme' };
@@ -69757,6 +69825,7 @@ async function tiersRecevoirAchats(msg, sender) {
   const outil = tiersOutilDe(hote);
   if (!outil) return { ok: false, code: 'hote' };
   if (!(await tiersEnService())) return { ok: false, code: 'eteint' };
+  { const kp = await tiersKopsPermis(outil); if (kp) return kp; }   // (21 déc.) Kops : l'offre Tout VRM seule
   // 7 déc. (« fait une intermediaire ») : la grande et la petite (« VRM Kops ») peuvent être là toutes les deux — UNE seule
   // range ce qu'elle lit (le tour `kops_lecteur`), l'autre se tait (et le dit dans sa fenêtre / son panneau).
   if (!(await tiersJeLis(outil.code))) return { ok: true, tais: true, code: 'autre-lit' };
@@ -69816,6 +69885,7 @@ async function tiersRecevoirDiscussions(msg, sender) {
   const outil = tiersOutilDe(hote);
   if (!outil) return { ok: false, code: 'hote' };
   if (!(await tiersEnService())) return { ok: false, code: 'eteint' };
+  { const kp = await tiersKopsPermis(outil); if (kp) return kp; }   // (21 déc.) Kops : l'offre Tout VRM seule
   if (!(await tiersJeLis(outil.code))) return { ok: true, tais: true, code: 'autre-lit' };
   const l = (Array.isArray(msg && msg.discussions) ? msg.discussions.slice(0, 100) : []).map(tiersDiscussionNette).filter(Boolean);
   if (!l.length) return { ok: false, code: 'vide' };
