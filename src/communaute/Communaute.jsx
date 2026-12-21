@@ -450,13 +450,19 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
   const onglets = <div className="vrm-cm-onglets" role="group" aria-label={tr('nav.communaute')}>
     {['carte', 'classement', 'groupes'].map((k) => <button key={k} type="button" className="vrm-cm-onglet" aria-pressed={vue === k} onClick={() => setVue(k)} data-cm-vue={k}>{tr('l13.cm.o.' + k)}</button>)}
   </div>;
+  // (20 déc., Julien : « créer un groupe dans Carte alors qu'on a un onglet Groupe exprès ») : Carte et Classement
+  // gardent seulement le CHOIX du groupe affiché ; entrer, créer, le code et les membres vivent dans l'onglet Groupes.
+  const surGroupeFait = async (t, id) => { setToast(t); await lire(true); if (id !== undefined) setGroupeId(id); };
   const blocGroupes = groupes && <Groupes api={api} moi={moi} groupes={groupes} actif={groupe} profils={tousProfils} onChoisir={setGroupeId}
-    onFait={async (t, id) => { setToast(t); await lire(true); if (id !== undefined) setGroupeId(id); }} />;
+    onFait={surGroupeFait} onGerer={() => setVue('groupes')} />;
+  const gererGroupes = groupes && <Groupes gerer api={api} moi={moi} groupes={groupes} actif={groupe} profils={tousProfils} onChoisir={setGroupeId}
+    onFait={surGroupeFait} />;
   if (vue === 'groupes') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="lu" data-cm-vue-active="groupes">
     {entete}{onglets}
     {lienFormateur ? <Accompagnement api={api} headers={headers} prenom={prenom} codeLien={codeLien} lienFormateur={lienFormateur} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast} />
       : <GroupesPro api={api} headers={headers} prenom={prenom} codeLien={codeLien} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast}
         repli={<Accompagnement api={api} headers={headers} prenom={prenom} codeLien={codeLien} lienFormateur={lienFormateur} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast} />} />}
+    {gererGroupes}
   </section>;
   if (vue === 'classement') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="lu" data-cm-vue-active="classement">
     {entete}{onglets}{blocGroupes}
@@ -699,7 +705,27 @@ function GroupeCree({ g, onFini }) {
   </div>;
 }
 
-function Groupes({ api, moi, groupes, actif, profils = [], onChoisir, onFait }) {
+function Groupes({ api, moi, groupes, actif, profils = [], onChoisir, onFait, gerer = false, onGerer }) {
+  // Sur Carte et Classement (`gerer` faux) : le choix du groupe affiché, et un lien vers l'onglet Groupes. Rien d'autre.
+  if (!gerer) return groupes.length ? <GroupesFiltre api={api} moi={moi} groupes={groupes} actif={actif} onChoisir={onChoisir} onGerer={onGerer} /> : null;
+  return <GroupesGerer api={api} moi={moi} groupes={groupes} actif={actif} profils={profils} onChoisir={onChoisir} onFait={onFait} />;
+}
+
+function GroupesFiltre({ api, moi, groupes, actif, onChoisir, onGerer }) {
+  // Une demande à confirmer reste visible d'ici (un geste à faire ne se cache pas) : le lien la compte.
+  const [aConfirmer, setAConfirmer] = useState(0);
+  useEffect(() => { if (!moi) return; let vivant = true; api({ action: 'groupe-attente' }).then((a) => { if (vivant) setAConfirmer(a && a.ok && Array.isArray(a.demandes) ? a.demandes.length : 0); }); return () => { vivant = false; }; }, [moi && moi.pid, groupes.length]);
+  return <div className="vrm-cm-carton vrm-cm-groupes-filtre" data-cm-groupes-filtre={groupes.length}>
+      <div className="vrm-cm-onglets vrm-cm-choix-groupe" role="group" aria-label={tr('td.quiAfficher')}>
+        <button type="button" className="vrm-cm-onglet" aria-pressed={!actif} onClick={() => onChoisir(null)} data-cm-groupe-choix="tous">{tr('l13.cm.tousMembres')}</button>
+        {groupes.map((g) => <button key={g.id} type="button" className="vrm-cm-onglet" aria-pressed={!!actif && actif.id === g.id} onClick={() => onChoisir(g.id)} data-cm-groupe-choix={g.id}>{g.nom}</button>)}
+      </div>
+      {onGerer && <button type="button" className="vrm-cm-lien vrm-cm-gerer" onClick={onGerer} data-cm-groupes-gerer data-cm-groupes-a-confirmer={aConfirmer || undefined}>
+        {aConfirmer ? <><b className="vrm-cm-gerer-geste">{tr('gc.aConfirmer', { n: aConfirmer })}</b><span aria-hidden="true"> · </span></> : null}{tr('cm.gererGroupes')}<span aria-hidden="true"> ›</span></button>}
+    </div>;
+}
+
+function GroupesGerer({ api, moi, groupes, actif, profils = [], onChoisir, onFait }) {
   // (18 déc., brouillon 067) Le créateur CONFIRME chaque entrée : undefined en cours · null pas activé/pas su · liste lue.
   const [attente, setAttente] = useState(undefined), [mesDemandes, setMesDemandes] = useState([]);
   const [cree, setCree] = useState(null);
@@ -799,7 +825,7 @@ function Groupes({ api, moi, groupes, actif, profils = [], onChoisir, onFait }) 
     {!moi ? <p className="vrm-cm-note" data-cm-groupe-carte-requise>{tr('l13.cm.groupeCarteRequise')}</p>
       : mode === '' ? <div className="vrm-cm-ligne-boutons">
         <button type="button" onClick={() => setMode('entrer')} data-cm-groupe-entrer>{tr('l13.cm.entrerCode')}</button>
-        <button type="button" onClick={() => setMode('creer')} data-cm-groupe-creer>{tr('l13.cm.creerGroupe')}</button>
+        <button type="button" onClick={() => setMode('creer')} data-cm-groupe-creer>{tr('cm.creerComparaison')}</button>
       </div>
       : <form className="vrm-cm-ville" onSubmit={mode === 'entrer' ? entrer : creer} data-cm-groupe-form={mode}>
         <label className="vrm-cm-champ"><span>{mode === 'entrer' ? tr('l13.cm.codeGroupe') : tr('l13.cm.nomGroupe')}</span>

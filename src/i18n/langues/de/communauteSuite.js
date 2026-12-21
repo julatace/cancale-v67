@@ -45,5 +45,7 @@ export default {
   "gc.fini": "Fertig",
   "gc.copie": "Code kopiert",
   "gc.partageTexte": "Tritt meiner Gruppe „{nom}“ auf VRM mit dem Code {code} bei.",
-  "gc.creePourquoi": "Wer den Code eingibt, schickt dir eine Anfrage: du nimmst sie an oder lehnst ab."
+  "gc.creePourquoi": "Wer den Code eingibt, schickt dir eine Anfrage: du nimmst sie an oder lehnst ab.",
+  "cm.gererGroupes": "Meine Gruppen verwalten",
+  "cm.creerComparaison": "Neue Vergleichsgruppe"
 };
