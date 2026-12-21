@@ -47,6 +47,9 @@
      opaque, aucune couleur nouvelle (l'accent mêlé à la surface de la carte). */
   background-color: color-mix(in srgb, var(--n-accent, #000) 10%, var(--n-surface, var(--n-carte, #fff))) !important;
   border-radius: 8px; transition: background-color 600ms ease;
+  /* 8 px d'air de chaque côté, dans la marge intérieure de la carte : la rangée s'élargit de 8 px et son contenu
+     reste exactement à sa place (marge négative = remplissage), rien ne bouge à l'apparition ni au départ. */
+  margin-inline: -8px !important; padding-inline: 8px !important;
 }
 /* L'étiquette : discrète — une diode et « Nouveau » à l'accent, sans capsule ni aplat blanc. */
 :root body [data-vrm-nouveau] > .vrm-nouveau-tag {
