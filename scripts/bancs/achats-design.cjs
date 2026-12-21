@@ -1,0 +1,131 @@
+// ═════════════════════════════════════════════════════════════════════════════
+//  BANC « ACHATS, LA CARTE DE RETRAIT » (21 déc., achats-design — Julien : « tu peux faire beaucoup mieux », l'anneau « comme dans
+//  Kops »). Achats → À retirer, 390 tactile sombre, 1512 sombre, 390 clair.
+//  Base INVENTÉE (dépôt public) : CINQUANTE achats au MÊME titre (« Baskets banc identiques – Taille 42 »), chacun SA photo (une image
+//  inventée en data:, une couleur et son n°). Trois colis au point :
+//    · C1 (code 410001) : le n° de suivi de l'achat 9820017, lu sur SA commande, et l'e-mail du transporteur au même n° (limite J+3) ;
+//    · C2 (code 410002) : celui de l'achat 9820033 (limite J+1, le plus pressé) ;
+//    · C3 (code 410003) : un e-mail au MÊME titre, avec SON n°, qu'AUCUN achat ne porte, sans date limite.
+//  Exigé (jugé sur les data-* et les boîtes rendues, jamais sur un libellé) :
+//    P1 la carte de C1 montre la photo de l'achat 9820017 et elle seule ; celle de C2 la photo de 9820033 ;
+//    P2 la carte de C3 (même titre, aucune identité) ne montre AUCUNE photo : la case calme ;
+//    P3 aucune carte ne montre la photo d'un autre achat (50 titres identiques : seule l'identité choisit) ;
+//    P4 la photo est GRANDE : ≥ 64 px (72 au téléphone, 64 à l'ordinateur) ;
+//    A1 l'anneau est GRAND (32 à 40 px) sur chaque carte à la limite LUE, le temps restant (« 3 j », « 1 j ») écrit DEDANS ;
+//    A2 il est à droite, à côté du code (même rangée, au plus 28 px entre eux), le code en chasse fixe ≥ 20 px ;
+//    A3 rien n'est coupé sur une carte (aucun texte rogné, ni « … ») ; « Date limite pas sue » s'écrit en entier ;
+//    T1 la tête ne redit pas le nombre en grand (aucun chiffre ≥ 28 px) ; T2 au plus un bouton plein ; aucune erreur de page.
+//  SHOTS=<dossier> : captures (regarde-les). BANC_DIST=<dist d'avant> : ROUGE (photo 56, anneau 16 dans la ligne grise, date coupée).
+// ═════════════════════════════════════════════════════════════════════════════
+'use strict';
+const path = require('path'), fs = require('fs');
+const B = require('./_bt-commun.cjs');
+const SHOTS = process.env.SHOTS || '';
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+const MS = Date.now(), H = 3600e3, J = 24 * H;
+const iso = (t) => new Date(t).toISOString();
+const jour = (d) => { const x = new Date(MS + d * J); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+const UID = '111';
+const TITRE = 'Baskets banc identiques – Taille 42';
+const DEPOSE = "La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais";
+const FINAL = 'Commande finalisée';
+// La photo inventée de l'achat n° i : un carré de couleur avec son n° (une image en data:, la forme que l'app sait rendre).
+const photoDe = (i) => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" fill="hsl(${(i * 47) % 360} 45% 55%)"/><text x="60" y="70" font-size="34" text-anchor="middle" fill="#fff">${i}</text></svg>`);
+const TX0 = 9820000;
+const C = [
+  { k: 'C1', i: 17, n: 'XB000000017FR', code: '410001', limite: 3, arr: 1, lieu: 'Tabac banc du Port, 1 Quai Exemple, 35999 BANCVILLE' },
+  { k: 'C2', i: 33, n: 'XB000000033FR', code: '410002', limite: 1, arr: 4, lieu: 'Presse banc du Marché, 2 Place Exemple, 35999 BANCVILLE' },
+  { k: 'C3', i: null, n: 'XB000000099FR', code: '410003', limite: null, arr: 1, lieu: 'Laverie banc du Moulin, 3 Rue Exemple, 35998 BANC-SUR-MER' },
+];
+
+function base() {
+  const accounts = [{ id: 1, vinted_user_id: UID, login: 'compte_a', domain: 'www.vinted.fr', updated_at: iso(MS - H), created_at: iso(MS - 900 * H) }];
+  const cap = iso(MS - H);
+  const auPoint = new Set(C.filter((c) => c.i).map((c) => c.i));
+  const achats = Array.from({ length: 50 }, (_, k) => { const i = k + 1; return { transaction_id: TX0 + i, conversation_id: 'c-banc-id-' + i, title: TITRE, price: { amount: String(20 + i) + '.0', currency_code: 'EUR' },
+    status: auPoint.has(i) ? DEPOSE : FINAL, transaction_user_status: auPoint.has(i) ? 'needs_action' : 'completed', date: iso(MS - (5 + i) * J), photo: { url: photoDe(i) } }; });
+  const rows = [
+    { id: `harvest_${UID}_orders_purchased`, data: { capturedAt: cap, payload: { my_orders: achats } } },
+    { id: `harvest_${UID}_orders_sold`, data: { capturedAt: cap, payload: { my_orders: [] } } },
+  ];
+  for (const c of C) {
+    if (c.i) rows.push({ id: `harvest_${UID}_suivi_${TX0 + c.i}`, data: { v: 1, n: 1, tx: String(TX0 + c.i), uid: UID, suivi: c.n, transporteur: 'Chronopost', capturedAt: cap, source: 'journey',
+      dernier: { t: 'Disponible pour retrait', at: iso(MS - c.arr * J), code: 'available_for_pickup' } } });
+    rows.push({ id: `email_track_chronopost_${c.n}`, data: { type: 'suivi', carrier: 'chronopost', suivi: c.n, status: 'available', statusLabel: 'Arrivé au point de retrait', subject: `Votre colis ${c.n} est disponible`,
+      receivedAt: iso(MS - c.arr * J), emailAt: iso(MS - c.arr * J), arriveLe: iso(MS - c.arr * J), code: c.code, code2: null, lieu: c.lieu, limite: c.limite == null ? null : jour(c.limite), consigne: false,
+      artTitle: TITRE, account: 'compte_a', ...(c.i ? { transaction: String(TX0 + c.i) } : {}) } });
+  }
+  return { accounts, rows, main: [{ id: 'main', data: { vinted_dark: true, vinted_accounts_hidden: [], vinted_pickup_done: {}, vinted_ship_done: {} } }] };
+}
+
+const lire = (pg) => pg.evaluate(() => {
+  const vis = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  const boite = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height, cy: (r.top + r.bottom) / 2 }; };
+  const cartes = [...document.querySelectorAll('[data-av] [data-av-rangee]')].filter(vis).map((li) => {
+    const imgs = [...li.querySelectorAll('img')].filter(vis).filter((i) => !i.closest('.av3-qr')).map((i) => ({ src: i.getAttribute('src') || '', ...boite(i) }));
+    const vig = li.querySelector('.n-v3-vignette');
+    const an = li.querySelector('[data-av-anneau]');
+    const anT = an && an.querySelector('.n-delai-texte');
+    const pl = li.querySelector('[data-av-code]');
+    // Rogné : un texte dont la boîte coupe le contenu (débordement caché) ou qui finit par des points de suspension.
+    const coupes = [...li.querySelectorAll('*')].filter(vis).filter((e) => { const s = getComputedStyle(e); const t = (e.textContent || '').trim(); if (!t || e.classList.contains('vrm-sr')) return false;
+      const rogne = (s.overflowX !== 'visible' || s.textOverflow === 'ellipsis') && e.scrollWidth > e.clientWidth + 1 && e.children.length === 0;
+      const lignes = s.webkitLineClamp && s.webkitLineClamp !== 'none' && e.scrollHeight > e.clientHeight + 2;
+      return rogne || lignes || /…$/.test(t); }).map((e) => (e.textContent || '').trim().slice(0, 40));
+    return { code: li.getAttribute('data-av-rangee-code') || '', photoAttr: li.getAttribute('data-av-photo') || '', imgs, vig: vig ? boite(vig) : null,
+      anneau: an ? { taille: an.getAttribute('data-anneau-taille') || '', texte: anT ? anT.textContent.trim() : '', b: boite(an), tb: anT ? boite(anT) : null, source: an.getAttribute('data-anneau-source') } : null,
+      plaque: pl ? { ...boite(pl), police: getComputedStyle(pl).fontFamily, taille: parseFloat(getComputedStyle(pl).fontSize) } : null,
+      texte: (li.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 240), coupes };
+  });
+  const te = document.querySelector('[data-achats-tete]');
+  const grosTete = te ? [...te.querySelectorAll('*')].filter(vis).filter((e) => e.children.length === 0 && /\d/.test(e.textContent || '') && parseFloat(getComputedStyle(e).fontSize) >= 28).map((e) => e.textContent.trim()) : null;
+  const pleins = [...document.querySelectorAll('#vrm-contenu .sb-btn-plein, #vrm-contenu [data-v2-principal]')].filter(vis).length;
+  return { cartes, tete: te ? { n: te.getAttribute('data-achats-tete-n'), gros: grosTete, texte: (te.innerText || '').replace(/\s+/g, ' ').trim() } : null, pleins, deborde: document.documentElement.scrollWidth > innerWidth + 1 };
+});
+
+(async () => {
+  const { srv, ICI } = await B.serveur(); const nav = await B.navigateur();
+  const Jn = B.journal('achats-design');
+  const P = Object.fromEntries(Array.from({ length: 50 }, (_, k) => [photoDe(k + 1), k + 1]));
+  try {
+    for (const vue of (process.env.VUES ? process.env.VUES.split(',') : ['tel-sombre', 'ordi-sombre', 'tel'])) {
+      const { pg, ctx, J: Jp } = await B.ouvrir(nav, vue, base());
+      try {
+        await B.demarrer(pg, ICI, 'achats');
+        const vu = await pg.waitForSelector('[data-av]', { timeout: 40000 }).then(() => true).catch(() => false);
+        Jn.dit(vue, 'Achats est monté', vu); if (!vu) continue;
+        await pg.waitForFunction(() => document.querySelectorAll('[data-av] [data-av-rangee]').length >= 3, null, { timeout: 30000 }).catch(() => {});
+        await pg.waitForTimeout(2200);   // le remplissage de l'anneau (900 ms) et les photos
+        const m = await lire(pg);
+        if (SHOTS) {
+          await pg.screenshot({ path: path.join(SHOTS, `achats-design-${vue}.png`) });
+          const el = await pg.$('[data-av-rangee-code="410003"]'); if (el) { await el.evaluate((e) => e.scrollIntoView({ block: 'center' })); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `achats-design-${vue}-bas.png`) }); }
+        }
+        const par = (code) => m.cartes.find((x) => x.code === code) || null;
+        const c1 = par('410001'), c2 = par('410002'), c3 = par('410003');
+        const numImg = (x) => (x ? x.imgs.map((i) => P[i.src] || (i.src ? '?' : '')).filter(Boolean) : []);
+        Jn.dit(vue, 'P1 la carte de C1 montre la photo de SON achat (9820017), elle seule ; C2 celle de 9820033', !!c1 && !!c2 && P[c1.photoAttr] === 17 && P[c2.photoAttr] === 33 && JSON.stringify(numImg(c1)) === '[17]' && JSON.stringify(numImg(c2)) === '[33]',
+          JSON.stringify({ c1: c1 && [P[c1.photoAttr], numImg(c1)], c2: c2 && [P[c2.photoAttr], numImg(c2)] }));
+        Jn.dit(vue, 'P2 C3 (même titre, aucune identité) : aucune photo, la case calme', !!c3 && !c3.photoAttr && numImg(c3).length === 0, JSON.stringify(c3 && { attr: c3.photoAttr, imgs: numImg(c3) }));
+        const autres = m.cartes.filter((x) => numImg(x).some((k) => k !== ({ 410001: 17, 410002: 33 })[x.code]));
+        Jn.dit(vue, 'P3 aucune carte ne montre la photo d’un autre achat (50 titres identiques)', m.cartes.length >= 3 && !autres.length, JSON.stringify(autres.map((x) => [x.code, numImg(x)])));
+        const ph = [c1, c2].map((x) => (x && x.imgs[0] ? Math.round(Math.min(x.imgs[0].w, x.imgs[0].h)) : 0));
+        Jn.dit(vue, 'P4 la photo est grande (≥ 64 px)', ph.every((w) => w >= 64), JSON.stringify(ph));
+        const an = [c1, c2].map((x) => x && x.anneau);
+        Jn.dit(vue, 'A1 l’anneau est grand (32–40 px), le temps restant écrit dedans (« 3 j », « 1 j »)',
+          an.every((a) => a && a.taille === 'grand' && a.b.w >= 32 && a.b.w <= 40 && a.b.h >= 32 && a.tb && a.tb.l >= a.b.l && a.tb.r <= a.b.r && a.tb.t >= a.b.t && a.tb.b <= a.b.b && /^\d+\s?[a-zA-Z.]+$/.test(a.texte))
+            && /^3\s?j$/.test(an[0] && an[0].texte) && /^1\s?j$/.test(an[1] && an[1].texte), JSON.stringify(an.map((a) => a && { t: a.taille, w: Math.round(a.b.w), texte: a.texte, dedans: !!a.tb && a.tb.l >= a.b.l && a.tb.r <= a.b.r })));
+        const cote = [c1, c2].map((x) => (x && x.anneau && x.plaque ? { ecart: Math.round(x.plaque.l - x.anneau.b.r), dy: Math.round(Math.abs(x.plaque.cy - x.anneau.b.cy)), droite: x.anneau.b.l > (x.vig ? x.vig.r : 0) + 80, police: x.plaque.police, taille: x.plaque.taille } : null));
+        Jn.dit(vue, 'A2 l’anneau est à droite, à côté du code (même rangée, ≤ 28 px), le code en chasse fixe ≥ 20 px',
+          cote.every((c) => c && c.ecart >= 0 && c.ecart <= 28 && c.dy <= 8 && c.droite && /mono|menlo/i.test(c.police) && c.taille >= 20), JSON.stringify(cote));
+        Jn.dit(vue, 'A3 rien n’est coupé sur une carte ; « Date limite pas sue » s’écrit en entier', m.cartes.every((x) => !x.coupes.length) && !!c3 && /Date limite pas sue/.test(c3.texte) && !m.deborde,
+          JSON.stringify(m.cartes.map((x) => [x.code, x.coupes])));
+        Jn.dit(vue, 'T1 la tête ne redit pas le nombre en grand', !!m.tete && Array.isArray(m.tete.gros) && m.tete.gros.length === 0, JSON.stringify(m.tete));
+        Jn.dit(vue, 'T2 au plus un bouton plein', m.pleins <= 1, String(m.pleins));
+        Jn.dit(vue, 'aucune erreur de page', !Jp.erreurs.filter((x) => !/^warning\b/i.test(String(x))).length, Jp.erreurs.slice(0, 3).join(' | '));
+      } catch (e) { Jn.dit(vue, 'le banc a tourné', false, String(e && e.message || e).slice(0, 300)); }
+      await ctx.close();
+    }
+  } finally { await nav.close(); srv.close(); }
+  process.exit(Jn.fin(SHOTS || null) ? 1 : 0);
+})();

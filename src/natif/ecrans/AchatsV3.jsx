@@ -32,7 +32,8 @@ import { AnneauDelai } from '../AnneauDelai.jsx';   // (17 déc.) le délai de r
 import { nomPlateforme } from '../../plateformes.js';
 import { mentionRecu } from '../../mentor/mention.js';   // (15 déc., mentor) « Pas de reçu » sur la ligne
 import './achats-v3.css';
-import { Lab, useGlisseAction, VignetteV4, titreTaille, titreTailleColle, GrandChiffre } from '../v4.jsx';
+import './achats-design.css';   // (21 déc., achats-design) la carte de retrait, le talon, la tête en une rangée
+import { Lab, useGlisseAction, VignetteV4, titreTaille, titreTailleColle } from '../v4.jsx';
 import { Attente } from '../Attente.jsx';
 import { quandRelatif, IconeCompte } from '../RangeeArticle.jsx';   // (18 déc., rangees-articles) le moment et la silhouette du compte, comme Kops
 import { LogoTransporteur } from '../../PastilleTransporteur.jsx';   // (9 déc.) la maquette v4 au téléphone
@@ -166,20 +167,24 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   // transporteur) jusqu'à la limite LUE (son heure si le transporteur la donne, sinon la fin du jour à Paris).
   const finLue = dateLue ? (Date.parse(String((c.x && c.x.limite && typeof c.x.limite === 'object' && c.x.limite.at) || (c.x && c.x.limiteAt) || '')) || finDuJourParis(jourLim)) : null;
   const arr = dateLue ? dateRangeColis(c.x) : null;
+  // (21 déc., achats-design — « comme dans Kops ») L'anneau GRAND (36 px, le temps restant dedans), à droite de la carte, à côté du
+  // code ; plus jamais un petit rond perdu dans la ligne grise.
   const anneau = dateLue
-    ? <AnneauDelai jours={ech.jours} fenetre={gardeDe(transp)} date={jourCourt(jourLim)} finMs={Number.isFinite(finLue) ? finLue : null} debutMs={arr && arr.source === 'arrivee' ? arr.ms : null}
+    ? <AnneauDelai taille="grand" jours={ech.jours} fenetre={gardeDe(transp)} date={jourCourt(jourLim)} finMs={Number.isFinite(finLue) ? finLue : null} debutMs={arr && arr.source === 'arrivee' ? arr.ms : null}
         attrs={{ 'data-av-anneau': c.cle, 'data-anneau-debut': arr && arr.source === 'arrivee' ? 'arrivee' : 'garde' }}/> : null;
   const texteLimite = !c.compte ? '' : dateLue ? tr('av3.dispoJusquau', { date: jourCourt(jourLim) }) : tr('av3.limitePasSue');
   const sousTxt = [!c.compte ? tr(MENTION_VERIF[raison] || MENTION_VERIF.autre) : texteLimite, ordi ? prix : ''].filter(Boolean).join(' · ');
-  const sous = !anneau && !sousTxt ? '' : <>{anneau}{sousTxt ? <span data-av-limite-texte={c.compte ? (anneau ? 'lue' : 'pas-sue') : undefined}>{(anneau ? ' ' : '') + sousTxt}</span> : null}</>;
+  const sous = !sousTxt ? '' : <span className="av3-limite" data-av-limite-texte={c.compte ? (anneau ? 'lue' : 'pas-sue') : undefined}>{sousTxt}</span>;
   const code = codeLisible(c.code);
   // Le QR FOURNI (rien plutôt qu'une image cassée) : un petit carré ; le toucher ouvre le comptoir, où il est en grand avec « Retiré ».
   const qr = c.qr && !qrKo ? <span className="av3-qr" data-av-qr=""><img src={c.qr} alt={tr('av3.qr')} decoding="async" onError={() => setQrKo(true)}/></span> : null;
   const plaque = code ? <span className="av3-plaque" data-av-code={c.code}>{code}</span> : null;
   // Au téléphone : la plaque du code (le QR est dans le comptoir, d'un toucher) ; sans code, le QR en petit. À l'ordinateur : les deux.
-  const valeur = ordi ? (plaque || qr ? <span className="av3-code-bloc">{plaque}{qr}</span> : null) : (plaque || qr);
+  const valeur = ordi ? (plaque || qr || anneau ? <span className="av3-code-bloc">{anneau}{plaque}{qr}</span> : null) : (plaque || qr);
   // Pas de photo prouvée (aucun achat relié par identité) : la case neutre à la chaussure (comme le Stock), jamais un logo vif.
-  const image = photo && Photo ? Photo(photo) : <span className="av3-sans-photo" aria-hidden="true" data-av-colis-ic=""><IconeV3 nom="colis" taille={22}/></span>;   // (19 déc.) un colis, pas une silhouette de chaussure
+  // (21 déc., achats-design) la GRANDE photo de l'achat relié par identité (72 px au téléphone, 64 à l'ordinateur) ; sinon une case
+  // calme (le colis au trait, à peine marqué) — jamais la photo d'un achat au même titre.
+  const image = photo && Photo ? <span className="av3-photo-achat" data-av-photo-identite="">{Photo(photo)}</span> : <span className="av3-sans-photo" aria-hidden="true" data-av-colis-ic=""><IconeV3 nom="colis" taille={22}/></span>;   // (19 déc.) un colis, pas une silhouette de chaussure
   // (8 déc., CI) Ce qu'on ne sait pas se DIT : un colis sans achat relié par identité ⇒ « Contenu pas encore lu » sous le point.
   const pasLu = !(l || c.contenuLu);
   // (20 déc., Julien : « ça ne met pas le bon endroit ») RÉACHEMINÉ : la carte est au point le plus frais et DIT l'ancien, en peu de
@@ -209,9 +214,15 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
     // Compté avec l'anneau du délai : le logo nomme le transporteur, l'anneau dit le temps ; aucun nom coupé (« Chrono… »).
     const sousT = !c.compte ? tr(MENTION_COURT[raison] || MENTION_COURT.autre) : texteLimite;
     const plaqueT = plaque || (c.qr ? <span className="av3-plaque" data-av-qr="">{tr('av3.qrCourt')}</span> : null);
+    const talonT = !!(anneau || plaqueT);
+    const texteT = <span className="av3-limite" data-av-limite-texte={c.compte ? (anneau ? 'lue' : 'pas-sue') : undefined}>{sousT}</span>;
     return (
       // (13 déc., Julien : « pour les colis à retirer, mets par exemple le logo ») le logo du transporteur devant son nom, comme En route.
-      <LigneListe image={image} titre={<span data-av-titre="">{titreT}</span>} sous={transp && nomT ? <span className="av3-sous-logo" data-av-logo={transp}><LogoTransporteur cle={transp} taille={16}/>{anneau ? <span className="av3-sous-anneau">{anneau}</span> : null}{sousT ? <span data-av-limite-texte={c.compte ? (anneau ? 'lue' : 'pas-sue') : undefined}>{sousT}</span> : <span className="vrm-sr">{nomT}</span>}</span> : anneau ? <span className="av3-sous-logo"><span className="av3-sous-anneau">{anneau}</span><span data-av-limite-texte="lue">{sousT}</span></span> : <span data-av-limite-texte={c.compte ? 'pas-sue' : undefined}>{sousT}</span>} sous2={ligneReach} onClick={onOuvrir} valeur={plaqueT} className="av3-ligne-v4"
+      // (21 déc., achats-design) LA CARTE DE RETRAIT : la grande photo, le titre (deux lignes, jamais coupé), le logo et la date
+      // (qui passe à la ligne plutôt que d'être coupée) ; dessous, le TALON : l'anneau et le code en grand, à droite.
+      // Avec un talon, le logo du transporteur y passe (à gauche) ; sans talon, il reste devant la date.
+      <LigneListe image={image} titre={<span data-av-titre="">{titreT}</span>} sous={transp && nomT && !talonT ? <span className="av3-sous-logo" data-av-logo={transp}><LogoTransporteur cle={transp} taille={16}/>{sousT ? texteT : <span className="vrm-sr">{nomT}</span>}</span> : (sousT ? texteT : null)} sous2={ligneReach} onClick={onOuvrir}
+        valeur={talonT ? <span className="av3-talon" data-av-talon="">{transp && nomT ? <span className="av3-talon-logo" data-av-logo={transp} role="img" aria-label={nomT}><LogoTransporteur cle={transp} taille={22}/></span> : null}{anneau}{plaqueT}</span> : null} className={'av3-ligne-v4 av3-carte-retrait' + (talonT ? ' av3-avec-talon' : '')}
         attrs={{ 'data-av-rangee': c.cle, 'data-av-rangee-code': c.code || '', 'data-av-rangee-tx': c.tx || '', 'data-av-compte': c.compte ? '1' : '0', 'data-av-photo': photo ? String(photo) : '', 'data-av-date': c.compte && c.limite ? String(c.limite) : undefined, 'data-av-pas-lu': l || c.contenuLu ? undefined : '', 'data-av-verif-colis': c.compte ? undefined : c.cle, 'data-av-verif-raison': raison || undefined, 'data-av-num': num || undefined, ...G.attrs }}>{G.panneau}</LigneListe>
     );
   }
@@ -224,7 +235,7 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   }
   return (
     // (17 déc., revue) À l'ordinateur, « Contenu pas encore lu » sur SA ligne : collé à la date, il était coupé (« Contenu pas encor… »).
-    <LigneListe image={image} titre={<span data-av-titre="">{titre}</span>} sous={sous} sous2={pasLu || ligneReach ? <>{ligneReach}{ligneReach && pasLu ? ' · ' : ''}{pasLu ? <span data-av-pas-lu-texte="">{tr('retraits.c.pasLuCourt')}</span> : null}</> : null} onClick={onOuvrir} valeur={valeur} fin={fin}
+    <LigneListe className="av3-carte-retrait av3-carte-retrait-ordi" image={image} titre={<span data-av-titre="">{titre}</span>} sous={sous} sous2={pasLu || ligneReach ? <>{ligneReach}{ligneReach && pasLu ? ' · ' : ''}{pasLu ? <span data-av-pas-lu-texte="">{tr('retraits.c.pasLuCourt')}</span> : null}</> : null} onClick={onOuvrir} valeur={valeur} fin={fin}
       attrs={{ 'data-av-rangee': c.cle, 'data-av-rangee-code': c.code || '', 'data-av-rangee-tx': c.tx || '', 'data-av-compte': c.compte ? '1' : '0', 'data-av-photo': photo ? String(photo) : '', 'data-av-date': c.compte && c.limite ? String(c.limite) : undefined, 'data-av-pas-lu': l || c.contenuLu ? undefined : '', 'data-av-verif-colis': c.compte ? undefined : c.cle, 'data-av-verif-raison': raison || undefined }}/>
   );
 }
@@ -301,20 +312,26 @@ function TeteRetraits({ retirer, points, ouvrirGuichet, nb }) {
   const urgent = [...comptes].sort((a, b) => ((jours(a) ?? 1e9) - (jours(b) ?? 1e9)))[0];
   const pointDe = (c) => (points || []).find((p) => p.g && Array.isArray(p.g.colis) && p.g.colis.includes(c.x)) || null;
   const pu = pointDe(urgent);
-  const nPoints = new Set(comptes.map((c) => { const p = pointDe(c); return p ? p.g.cle : '?'; })).size;
   const j = jours(urgent);
   const quand = j == null ? tr('av3.limitePasSue') : j === 0 ? tr('retraits.v.aujourdhui') : tr('av3.tete.jours', { n: j });
   const agence = pu && estAgenceChronopost(pu.nom);
   return (
     // (19 déc. soir — Julien : « c'est ça que je veux pour le site », la page Mes chiffres) Le héros de Mes chiffres : le GRAND
     // chiffre (GrandChiffre de v4.jsx, le même composant), son libellé gris, UNE ligne grise ; puis le seul geste plein.
-    <div className="av3-tete" data-achats-tete="" data-achats-tete-n={String(comptes.length)} data-achats-tete-limite={j == null ? 'pas-sue' : 'lue'} data-achats-tete-jours={j == null ? undefined : String(j)}>
-      <GrandChiffre libelle={tr('av3.tete.lib')} valeur={nb(comptes.length)} sous={[tr('av3.tete.points', { n: nb(nPoints) }), pu && j != null ? tr('av3.tete.presse', { point: pu.nom }) : '', quand].filter(Boolean).join(' · ')}
-        attrs={{ 'data-achats-tete-heros': '', 'aria-label': tr('av3.tete.titre', { n: nb(comptes.length) }) }}/>
+    // (21 déc., achats-design — « pas de nombre répété ») La puce « À retirer » dit déjà le nombre : la tête ne le redit plus en
+    // grand. Elle tient en UNE rangée : le plus pressé (son point, son délai lu) et le seul geste plein, « Codes ».
+    <div className="av3-tete av3-tete-compacte" data-achats-tete="" data-achats-tete-n={String(comptes.length)} data-achats-tete-limite={j == null ? 'pas-sue' : 'lue'} data-achats-tete-jours={j == null ? undefined : String(j)}
+      role="group" aria-label={tr('av3.tete.titre', { n: nb(comptes.length) })}>
+      <div className="av3-tete-ligne">
+        <p className="av3-tete-presse" data-achats-tete-heros="">
+          {pu && j != null ? <><span className="av3-tete-lib">{tr('av3.tete.presseLib')}</span><span className="av3-tete-point">{pu.nom}</span><span className="av3-tete-quand">{quand}</span></>
+            : <span className="av3-tete-quand">{quand}</span>}
+        </p>
+        <button type="button" className="sb-btn-plein av3-tete-codes" data-achats-tete-codes="" onClick={() => ouvrirGuichet(urgent)}>
+          <IconeV3 nom="scan" taille={18}/><span>{tr('av3.tete.codes')}</span>
+        </button>
+      </div>
       {agence ? <p className="av3-tete-note" data-achats-tete-agence="">{tr('av3.tete.agence')}</p> : null}
-      <button type="button" className="sb-btn-plein av3-tete-codes" data-achats-tete-codes="" onClick={() => ouvrirGuichet(urgent)}>
-        <IconeV3 nom="scan" taille={18}/><span>{tr('av3.tete.codes')}</span>
-      </button>
     </div>
   );
 }
