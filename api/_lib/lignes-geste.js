@@ -11,8 +11,13 @@
 //
 //   · seulement quand l'abonnement est obligatoire et que l'offre est Gratuit ou Extension (les autres écrivent
 //     eux-mêmes ; « pas su » ⇒ rien) ;
-//   · seulement les familles de `FAMILLES_GESTE` — jamais les ventes, les achats, les commandes, `main`, ni une
-//     ligne qui ne porte pas un identifiant Vinted ;
+//   · seulement les familles de `FAMILLES_GESTE` — jamais les achats, `main`, ni une ligne qui ne porte pas un
+//     identifiant Vinted ;
+//   · ⚠️ (21 déc., décision de Julien, « 1 oui ») UN COMPTE GRATUIT GARDE L'ENREGISTREMENT DE SES NOUVELLES VENTES VINTED :
+//     ce que l'extension capte sur Vinted (dans ses budgets de lecture) se range. Les VENTES seules : la liste des ventes
+//     (`harvest_{uid}_orders_sold`) et le détail d'une transaction où Vinted dit que le compte est le VENDEUR
+//     (`payload.transaction.user_side` = 'seller', même n° que la ligne) — « pas su » (côté absent, acheteur, autre n°)
+//     ⇒ refusée. L'offre Extension (10 €) au moins autant que le Gratuit. L'app les montre en aperçu (flou), rien de plus ;
 //   · bornées : 40 lignes, 4 Mo par envoi, un débit par vendeur.
 // Rend `{ ok, acceptees: [id], refusees: [id] }`. L'extension n'y passe qu'après un refus de la base (403).
 // ═══════════════════════════════════════════════════════════════════════════
@@ -39,8 +44,21 @@ export const FAMILLES_GESTE = Object.freeze([
   { nom: 'favoris-reglages', re: new RegExp(`^vrm_favoris_reglages_${UID}$`) },
   // La présence de l'extension (connectée, à jour, ce que fait le robot) : aucune donnée de vente.
   { nom: 'presence', re: new RegExp(`^presence_${NAV}$`) },
+  // (21 déc., « 1 oui ») Les ventes Vinted captées : la liste des ventes du compte.
+  { nom: 'ventes', re: new RegExp(`^harvest_${UID}_orders_sold$`) },
 ]);
-export const familleGeste = (id) => { const s = String(id || ''); const f = FAMILLES_GESTE.find((x) => x.re.test(s)); return f ? f.nom : null; };
+// (21 déc.) Le détail d'une transaction n'est une VENTE que si Vinted le dit (`user_side` = 'seller') pour CE n°.
+export const TXN_VENTE_RE = new RegExp(`^harvest_${UID}_txn_(${UID})$`);
+export const estDetailVente = (id, data) => {
+  const m = TXN_VENTE_RE.exec(String(id || ''));
+  const t = m && data && typeof data === 'object' && data.payload && typeof data.payload === 'object' ? data.payload.transaction : null;
+  return !!(t && typeof t === 'object' && t.user_side === 'seller' && String(t.id) === m[1]);
+};
+export const familleGeste = (id, data) => {
+  const s = String(id || ''); const f = FAMILLES_GESTE.find((x) => x.re.test(s));
+  if (f) return f.nom;
+  return estDetailVente(s, data) ? 'vente' : null;
+};
 export const PLANS_LIGNES_GESTE = Object.freeze([PLAN_GRATUIT, PLAN_EXTENSION]);
 export const LIGNES_MAX = 40;
 export const OCTETS_MAX = 4 * 1024 * 1024;
@@ -54,7 +72,7 @@ export function decisionLignesGeste({ acc, plan, lignes }) {
   const acceptees = [], refusees = [];
   for (const l of lignes) {
     const id = l && typeof l === 'object' ? String(l.id || '') : '';
-    const bon = id && familleGeste(id) && l.data && typeof l.data === 'object' && !Array.isArray(l.data);
+    const bon = id && familleGeste(id, l.data) && l.data && typeof l.data === 'object' && !Array.isArray(l.data);
     (bon ? acceptees : refusees).push(id);
   }
   return { ok: true, status: 200, acceptees, refusees };
