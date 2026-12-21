@@ -1,11 +1,11 @@
-// ── src/etatExtension/relecture.js — LA RELECTURE SANS NAVIGUER, dite compte par compte (20 déc. 2026, ext. 5.732) ──────
+// ── src/etatExtension/relecture.js — LA RELECTURE SANS NAVIGUER, dite compte par compte (20 déc. 2026, ext. 5.728) ──────
 // Julien (20 déc.) : « il faut que je navigue sur Vinted pour que ça lise, alors que ce n'est pas normal » ; « ça doit marcher
 // sur tous les sites ». L'extension relit seule les annonces de chaque compte ouvert dans un onglet (Vinted, Vestiaire,
 // Leboncoin) et pose dans SA présence (`data.relecture`) : par compte `site:id` → { lu, prochain, code, jusqua, n }, par site
 // le code général (`g.vinted.code` : pas d'onglet, endormi, pas connecté). La règle PURE ci-dessous choisit ce que l'app dit :
 //   · « Relu il y a 3 min » (l'heure de la dernière relecture complète, la plus récente des navigateurs allumés) ;
 //   · la RAISON quand elle n'a pas lieu (« pause de Vinted jusqu'à 14:32 », « aucun onglet ouvert », « extension pas connectée »).
-// Une extension d'avant la 5.732 (aucune présence ne porte `relecture`) ⇒ rien n'est dit (null) : jamais une raison inventée.
+// Une extension d'avant la 5.728 (aucune présence ne porte `relecture`) ⇒ rien n'est dit (null) : jamais une raison inventée.
 // Aucune lecture, aucun rendu, aucune langue (les codes sont traduits par l'écran : `voy.rf.c.<code>`).
 export const CODES_RELECTURE = Object.freeze(['onglet', 'endormi', 'deconnecte', 'session', 'extension', 'pause', 'robot', 'prudence', 'autre-compte', 'budget', 'base', 'favoris', 'arret', 'liste-pas-vue', 'muet', 'partiel', 'stockage']);
 export const RELECTURE_ALLUMEE_MS = 4 * 60000;   // la présence d'un navigateur allumé (même seuil que le voyant)
@@ -20,7 +20,7 @@ export function relectureDuCompte(presences, { site, id }, maintenant = Date.now
   if (!s || !i) return null;
   const cle = `${s}:${i}`;
   const avec = presences.filter((p) => p && p.relecture && typeof p.relecture === 'object' && p.relecture.s && typeof p.relecture.s === 'object');
-  if (!avec.length) return null;                                   // aucune extension 5.732 : on ne dit rien
+  if (!avec.length) return null;                                   // aucune extension 5.728 : on ne dit rien
   const allumees = avec.filter((p) => n(p.atMs) && maintenant - n(p.atMs) < RELECTURE_ALLUMEE_MS && n(p.atMs) <= maintenant + 120000);
   // La dernière relecture COMPLÈTE connue (tous navigateurs, même éteints : c'est une date, pas une promesse).
   let lu = 0;

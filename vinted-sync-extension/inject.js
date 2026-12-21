@@ -1758,6 +1758,21 @@ function livraisonDomicile(ex) {
       }).catch(() => {});
     } catch (_) {}
   };
+  // (20 déc., catalogue-vinted) LES MARQUES que la page reçoit quand il tape une marque dans « Vendre » (Vinted ne les sert que
+  // par recherche) : toute adresse GET d'un hôte vinted qui finit par `/brands`, 2xx, 1 Mo au plus. L'adresse elle-même est
+  // transmise : le fond n'en garde que le chemin et le nom du paramètre tapé (apprise, jamais écrite à la main). Zéro requête de plus.
+  const RE_MARQUES = /^\/api\/v\d+\/(?:[a-z_]+\/){0,2}brands\/?$/;
+  const noteMarquesVinted = (method, url, status, lireTexte) => {
+    try {
+      if (String(method || 'GET').toUpperCase() !== 'GET' || !(Number(status) >= 200 && Number(status) < 300)) return;
+      let U = null; try { U = new URL(url, location.origin); } catch (_) { return; }
+      if (!/(^|\.)vinted\.[a-z.]+$/i.test(U.hostname) || !RE_MARQUES.test(U.pathname)) return;
+      Promise.resolve().then(lireTexte).then((t) => {
+        if (typeof t !== 'string' || t.length < 2 || t.length > 1000000) return;
+        post({ kind: 'marquesVinted', url: U.pathname + U.search, body: t });
+      }).catch(() => {});
+    } catch (_) {}
+  };
   // 5.266 : la LISTE des couleurs de Vinted (`GET /api/v2/item_upload/colors`,
   // chargée par la page de dépôt). Id et nom seulement : des libellés publics.
   let couleursVu = 0;
@@ -1934,6 +1949,7 @@ function livraisonDomicile(ex) {
             noteGrille(method, url, res.status, () => res.clone().text(), corpsEnvoye);   // 5.414
             noteCatalogueVinted(method, url, res.status, () => res.clone().text());
             noteCouleursVinted(method, url, res.status, () => res.clone().text());
+            noteMarquesVinted(method, url, res.status, () => res.clone().text());   // (20 déc.) catalogue-vinted
             noteSuivi(method, url, res.status, () => res.clone().text());   // 5.214 : le suivi Vinted de ses achats
             noteFormeCommandes(method, url, res.status, () => res.clone().text());   // 5.485 : la nouvelle liste des commandes (forme)
             noteSeen(url, method, res.status);          // le STATUT, pas seulement le chemin
@@ -1990,6 +2006,7 @@ function livraisonDomicile(ex) {
             noteGrille(this.__cancaleMethod, url, this.status, () => (typeof this.responseText === 'string' ? this.responseText : ''), bodyArg);   // 5.414
             noteCatalogueVinted(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });
             noteCouleursVinted(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });
+            noteMarquesVinted(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // (20 déc.) catalogue-vinted
             noteSuivi(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.214
             noteFormeCommandes(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.485
             noteSeen(url, this.__cancaleMethod, this.status);   // le STATUT aussi

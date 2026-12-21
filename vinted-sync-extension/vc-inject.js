@@ -1554,26 +1554,74 @@
     const ps = m ? m[1].trim() : '';
     return PSEUDO_AIME_OK.test(ps) ? ps : '';
   }
+  // ⚠️ 20 déc. (Julien : « ça s'appelle pas des favoris, c'est des messages des personnes intéressées, c'est dans la cloche ») —
+  //   ces cartes SONT les « personnes intéressées » de Vestiaire (« … vient d’aimer votre pièce, envoyez-lui un message ! »,
+  //   mesurées dans sa base : 58 cartes `custom_community` de `notification-feed/v2?category=updates`, lien `productLink.mobile`
+  //   « …buyerSellerChat&productId=…&channelId={acheteur}-{article}…like_item… » ; aucun champ `deeplink`). Elles sont reconnues
+  //   par leur FORME, plus seulement par l'adresse : une carte de la cloche = un tableau de cartes, chacune avec une identité de
+  //   conversation `{acheteur}-{article}` (méta `chat`, sinon `channelId=` du lien), un événement « communauté » ou un lien
+  //   `like_item`, et le signal d'intérêt (lien `like_item`, ou la phrase « aimer / intéressé »). Un MESSAGE (expéditeur, dernier
+  //   message, `chat_message_*`) n'en est jamais une. Une adresse que VRM ne connaît pas encore (Vestiaire l'a changée) part avec
+  //   son modèle (`adresse`, `connue: false`) : le fond ne l'apprend que si au moins une carte porte sur un article de CE compte
+  //   (sinon c'est un sosie : rien n'est rangé, rien n'est appris).
+  const TEXTE_INTERET = /int[ée]ress|interest|interesad|interessat|interessiert/i;
+  const ID_CANAL_AIME = /^(\d{3,15})-(\d{3,15})$/;
+  const CLOCHE_CONNUE = /\/notification-feed(\/v\d+)?\/?$/i;
+  function lienCarte(e) { const l = e && (e.productLink || e.product_link); return l && typeof l === 'object' ? l : {}; }
+  function canalDeCarte(e) {
+    const l = lienCarte(e), meta = l.meta;
+    if (meta && meta.type === 'chat' && meta.data && ID_CANAL_AIME.test(String(meta.data.id == null ? '' : meta.data.id))) return String(meta.data.id);
+    const m = /[?&]channelId=(\d{3,15}-\d{3,15})(?:&|$)/.exec(String(l.mobile || l.deeplink || ''));
+    return m ? m[1] : '';
+  }
+  function estCarteInteret(e) {
+    if (!e || typeof e !== 'object') return false;
+    const ev = String(e.eventType || e.event_type || '');
+    if (/chat_message|message_new/i.test(ev) || e.senderId != null || e.lastChatMessage != null) return false;   // un message, pas un intérêt
+    const l = lienCarte(e), dl = String(l.mobile || '') + ' ' + String(l.deeplink || '') + ' ' + String(l.url || '');
+    const texte = String(e.textBody || e.text || '');
+    if (!/community|like|interest/i.test(ev) && !CARTE_AIME.test(dl)) return false;
+    return CARTE_AIME.test(dl) || TEXTE_AIME.test(texte) || TEXTE_INTERET.test(texte);   // une autre carte « communauté » : rien
+  }
+  // Le tableau de cartes d'une réponse (`data[]` aujourd'hui ; `data.items`, `items`, `results`, `notifications` si Vestiaire le déplace).
+  function cartesDe(obj) {
+    if (!obj || typeof obj !== 'object') return null;
+    const d = obj.data;
+    for (const a of [d, d && d.items, d && d.notifications, obj.items, obj.results, obj.notifications]) if (Array.isArray(a)) return a;
+    return null;
+  }
+  // Une carte « intéressé » : { produit, acheteur, at, pseudo, photo } — ou null.
+  function aimeDeCarte(e) {
+    if (!estCarteInteret(e)) return null;
+    const m = ID_CANAL_AIME.exec(canalDeCarte(e));
+    if (!m) return null;
+    if (moiId && m[1] === moiId) return null;                                            // jamais soi-même
+    const pp = String((e.productPicture && e.productPicture.path) || '');
+    return { produit: m[2], acheteur: m[1], at: dateMsg({ date: e.date }) || '', pseudo: pseudoDeCarteAime(e.textBody || e.text), photo: /^\/produit\/[\w.-]{1,80}$/.test(pp) ? 'https://images.vestiairecollective.com' + pp : '' };
+  }
+  // Le MODÈLE d'une adresse de la page (hôte Vestiaire, chemin, paramètres ; `offset` devient `{offset}`) — ou ''.
+  function modeleAdresseCloche(url) {
+    try {
+      const u = new URL(url, location.origin);
+      if (u.protocol !== 'https:' || !/(^|\.)vestiairecollective\.com$/i.test(u.hostname) || !/^[\w/.-]{1,160}$/.test(u.pathname)) return '';
+      const q = new URLSearchParams(u.search); if (q.has('offset')) q.set('offset', 'OFFSET_VRM');
+      const s = u.origin + u.pathname + (String(q) ? '?' + String(q).replace('OFFSET_VRM', '{offset}') : '');
+      return s.length <= 400 ? s : '';
+    } catch (_) { return ''; }
+  }
   function noteAimes(url, texte) {
     try {
+      if (!DE_VC(url)) return;
       let u; try { u = new URL(url, location.origin); } catch (_) { return; }
-      if (!DE_VC(url) || !/\/notification-feed(\/v\d+)?\/?$/i.test(u.pathname)) return;
+      if (!/"(?:productLink|product_link)"/.test(String(texte || '').slice(0, 400000))) return;   // pas une liste de cartes : rien à lire
       let obj; try { obj = JSON.parse(texte); } catch (_) { return; }
-      if (!obj || !Array.isArray(obj.data)) return;
+      const cartes = cartesDe(obj);
+      if (!cartes) return;
       const aimes = [];
-      for (const e of obj.data.slice(0, 200)) {
-        if (!e || e.eventType !== 'custom_community') continue;
-        const lien = e.productLink && e.productLink.meta;
-        if (!lien || lien.type !== 'chat' || !lien.data) continue;
-        const canal = String(lien.data.id == null ? '' : lien.data.id);
-        const m = /^(\d{3,15})-(\d{3,15})$/.exec(canal);
-        if (!m) continue;
-        const dl = String((e.productLink && e.productLink.deeplink) || '');
-        if (!CARTE_AIME.test(dl) && !TEXTE_AIME.test(String(e.textBody || ''))) continue;   // une autre carte « communauté » : rien
-        if (moiId && m[1] === moiId) continue;                                             // jamais soi-même
-        aimes.push({ produit: m[2], acheteur: m[1], at: dateMsg({ date: e.date }) || '', pseudo: pseudoDeCarteAime(e.textBody) });
-      }
-      if (aimes.length) post({ kind: 'vcaimes', aimes: aimes.slice(0, 200), page: pageIci(), moi: moiId });
+      for (const e of cartes.slice(0, 200)) { const a = aimeDeCarte(e); if (a) aimes.push({ produit: a.produit, acheteur: a.acheteur, at: a.at, pseudo: a.pseudo }); }
+      if (!aimes.length) return;
+      const connue = CLOCHE_CONNUE.test(u.pathname);
+      post(Object.assign({ kind: 'vcaimes', aimes: aimes.slice(0, 200), page: pageIci(), moi: moiId, connue }, connue ? {} : { adresse: modeleAdresseCloche(url) }));
     } catch (_) {}
   }
   // L'ouverture d'une conversation (`POST apiv2…/chat/channel/`, mesurée) : son
@@ -2481,33 +2529,32 @@
   const reussie = (r) => r.statut >= 200 && r.statut < 300;
   // Un refus qui ARRÊTE tout (le fond pose la pause, la sécurité du compte) : défi, vérification, 401/403/429, réseau.
   const arretFav = (r) => r.defi || r.erreur === 'verification' || r.erreur === 'reseau' || r.statut === 401 || r.statut === 403 || r.statut === 429;
-  // Une carte « j'aime » de la cloche : { produit, acheteur, at, pseudo, photo } — ou null.
-  function aimeDeCarte(e) {
-    if (!e || e.eventType !== 'custom_community') return null;
-    const lien = e.productLink && e.productLink.meta;
-    if (!lien || lien.type !== 'chat' || !lien.data) return null;
-    const m = /^(\d{3,15})-(\d{3,15})$/.exec(String(lien.data.id == null ? '' : lien.data.id));
-    if (!m) return null;
-    const dl = String((e.productLink && e.productLink.deeplink) || '');
-    if (!CARTE_AIME.test(dl) && !TEXTE_AIME.test(String(e.textBody || ''))) return null;
-    if (moiId && m[1] === moiId) return null;
-    const pp = String((e.productPicture && e.productPicture.path) || '');
-    return { produit: m[2], acheteur: m[1], at: dateMsg({ date: e.date }) || '', pseudo: pseudoDeCarteAime(e.textBody), photo: /^\/produit\/[\w.-]{1,80}$/.test(pp) ? 'https://images.vestiairecollective.com' + pp : '' };
+  // 20 déc. : la cloche se relit à l'adresse APPRISE de la page quand Vestiaire en a changé (`d.adresse`, validée par le fond :
+  //   hôte Vestiaire, `{offset}` seul changé), sinon à l'adresse mesurée le 28 nov. Les cartes se lisent par leur forme (`cartesDe`).
+  function adresseClocheFav(d) {
+    const a = String((d && d.adresse) || '');
+    try {
+      const u = new URL(a.replace('{offset}', '0'));
+      if (a.length <= 400 && u.protocol === 'https:' && /(^|\.)vestiairecollective\.com$/i.test(u.hostname) && !/[{}]/.test(a.replace('{offset}', ''))) return a;
+    } catch (_) {}
+    return `${API_FAV}/notification-feed/v2?offset={offset}&limit=60&category=updates&${Q_FAV}`;
   }
   async function lireClocheFav(d, fin) {
     if (!moiId || String(d.compte || '') !== moiId) return fin({ etape: 'compte', statut: 0, erreur: moiId ? 'autre-compte' : 'compte-pas-su' });
     const h = entetesFav(); if (!h) return fin({ etape: 'cloche', statut: 0, erreur: 'entetes' });
-    const pages = Math.min(10, Math.max(1, Math.floor(Number(d.pages) || 5)));
+    const modele = adresseClocheFav(d);
+    let pas = 60; try { pas = Math.min(100, Math.max(1, Number(new URL(modele.replace('{offset}', '0')).searchParams.get('limit')) || 60)); } catch (_) {}
+    const pages = modele.includes('{offset}') ? Math.min(10, Math.max(1, Math.floor(Number(d.pages) || 5))) : 1;
     const aimes = [], vus = new Set(); let lues = 0, complet = false, statut = 0;
     for (let i = 0; i < pages; i++) {
-      const r = await requeteFav(`${API_FAV}/notification-feed/v2?offset=${i * 60}&limit=60&category=updates&${Q_FAV}`, 'GET', null, h);
+      const r = await requeteFav(modele.replace('{offset}', String(i * pas)), 'GET', null, h);
       statut = r.statut;
       if (!reussie(r)) return fin({ etape: 'cloche', statut: r.statut, erreur: r.erreur || 'refus', defi: r.defi, ra: r.ra, aimes, lues });
-      const data = r.json && Array.isArray(r.json.data) ? r.json.data : null;
+      const data = cartesDe(r.json);
       if (!data) return fin({ etape: 'cloche', statut: r.statut, erreur: 'forme', aimes, lues });
       lues += data.length;
       for (const e of data.slice(0, 200)) { const a = aimeDeCarte(e); if (a && !vus.has(a.acheteur + '-' + a.produit)) { vus.add(a.acheteur + '-' + a.produit); aimes.push(a); } }
-      if (data.length < 60) { complet = true; break; }
+      if (data.length < pas) { complet = true; break; }
       if (i < pages - 1) await attendreFav(1200 + Math.floor(Math.random() * 1800));
     }
     fin({ etape: 'fini', statut, aimes: aimes.slice(0, 600), lues, complet });

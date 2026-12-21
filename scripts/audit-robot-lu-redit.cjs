@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  5.732 (20 déc.) — Julien, sur vinted.fr : « le robot fait que me dire en permanence 49 annonces lues […] il faut pas
+//  5.728 (20 déc.) — Julien, sur vinted.fr : « le robot fait que me dire en permanence 49 annonces lues […] il faut pas
 //  qu'il me dise toutes les secondes ». La même lecture (site, compte, sorte, même nombre, rien de neuf) n'est dite
 //  qu'une fois par visite (30 min sans lecture = nouvelle visite) DANS LE FOND (`robotLu`, mémoire `vrmRobotLusDits` dans chrome.storage.local : tous les onglets, chaque nouvelle page,
 //  fond redémarré) ; un nombre qui change ou des nouveaux se disent aussitôt.

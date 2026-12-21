@@ -44,7 +44,17 @@ const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
         ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }), ...(tel ? {} : { vrm_achats_rangees: 'liste' }) } });
       if (!tel) {
         // ── A1 · Achats « Liste »
-        await aller(o, 'achats'); await photo(o, `rangees-achats-${vue}`);
+        await aller(o, 'achats');
+        // (20 déc., suite-trains) Achats aux six onglets (19 déc.) : tant que les colis ne sont pas lus, « À retirer » montre SON
+        // attente (au plus 15 s, `data-av-attente`) ; lus, la règle choisit l'onglet. Les colonnes se jugent sur l'écran posé.
+        await o.pg.waitForFunction(() => !document.querySelector('[data-av-attente]'), null, { timeout: 25000 }).catch(() => {});
+        // Les colonnes de Kops sont celles des ARTICLES (les colis « À retirer » se rangent par point) : l'onglet « En route ».
+        for (let essai = 0; essai < 3 && !(await o.pg.$('[data-av-tt-tete]')); essai++) {
+          await o.pg.locator('[data-av3-tuile="route"]:visible').first().click({ timeout: 8000 }).catch(() => {});
+          await o.pg.waitForSelector('[data-av-tt-tete]', { timeout: 5000 }).catch(() => {});
+        }
+        await o.pg.waitForTimeout(1200);
+        await photo(o, `rangees-achats-${vue}`);
         const A = await o.pg.evaluate(() => {
           const tete = document.querySelector('[data-av-tt-tete]');
           if (!tete) return null;
@@ -91,8 +101,15 @@ const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
         if (N.n) dire(N.hMax <= 22, `${vue} · A3 Annonces : le titre sur une ligne (${N.n} rangées, max ${N.hMax} px)`);
         else console.log(`·· ${vue} · A3 Annonces : aucune rangée montrée par la base de démonstration (rien à juger)`);
       } else {
-        // ── B1 · Achats au téléphone
-        await aller(o, 'achats'); await photo(o, `rangees-achats-${vue}`);
+        // ── B1 · Achats au téléphone (les achats EN ROUTE : leur onglet, l'écran posé — six onglets du 19 déc.)
+        await aller(o, 'achats');
+        await o.pg.waitForFunction(() => !document.querySelector('[data-av-attente]'), null, { timeout: 25000 }).catch(() => {});
+        for (let essai = 0; essai < 3 && !(await o.pg.$('.av3-ligne-transport[data-av-tuile]')); essai++) {
+          await o.pg.locator('[data-av3-tuile="route"]:visible').first().click({ timeout: 8000 }).catch(() => {});
+          await o.pg.waitForSelector('.av3-ligne-transport[data-av-tuile]', { timeout: 5000 }).catch(() => {});
+        }
+        await o.pg.waitForTimeout(800);
+        await photo(o, `rangees-achats-${vue}`);
         const T = await o.pg.evaluate(() => [...document.querySelectorAll('.av3-ligne-transport[data-av-tuile]')].filter((r) => r.getClientRects().length)
           .map((r) => ({ prix: /\d\s?€|€\s?\d/.test((r.querySelector('.n-v3-ligne-sous') || {}).textContent || ''), meta: !!r.querySelector('[data-tt-meta] [data-tt-prix-article]') })));
         dire(T.length > 0 && T.every((x) => !x.prix || x.meta) && T.some((x) => x.meta), `${vue} · B1 Achats : le prix dans la ligne sous le titre (${T.filter((x) => x.meta).length}/${T.length})`);
