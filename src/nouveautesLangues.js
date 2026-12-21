@@ -42,6 +42,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Studio: una vera fotocamera', 'Ciò che vedi = la foto, in piena qualità.'],
     de: ['Studio: eine echte Kamera', 'Was du siehst = das Foto, in voller Qualität.'],
   },
+  'lbc-ventes-justes': {
+    en: ['Leboncoin: only your real sales', 'Purchases apart, paused ads offline, messages reread.'],
+    es: ['Leboncoin: solo tus ventas reales', 'Compras aparte, anuncios en pausa fuera, mensajes releídos.'],
+    it: ['Leboncoin: solo le tue vere vendite', 'Acquisti a parte, annunci in pausa offline, messaggi riletti.'],
+    de: ['Leboncoin: nur deine echten Verkäufe', 'Käufe getrennt, pausierte Anzeigen offline, Nachrichten neu gelesen.'],
+  },
   'filigrane-v3': {
     en: ['Safer, invisible watermark', 'Recognised even on the small photo in sale e-mails.'],
     es: ['Marca de agua más segura e invisible', 'Reconocida incluso en la foto pequeña de los correos de venta.'],
