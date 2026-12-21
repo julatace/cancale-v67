@@ -82,7 +82,8 @@ async function parcours(nav, ICI, vue, { avecExt, video }) {
   J.dit(nom, 'R1 la carte en tête de Ma journée : « Vendue sur Vinted », 0 sur 3, photo', c && /Vendue sur Vinted/.test(c.txt) && c.p === '0/3' && c.img, JSON.stringify(c));
   await pg.screenshot({ path: path.join(SORTIE, `${nom}-1-carte.png`) });
   if (!c) return { ko: true, ctx };
-  await carte.click(); await pg.waitForSelector('[data-rpg-feuille="17"]', { timeout: 8000 }).catch(() => {});
+  // (20 déc.) la rangée porte DEUX touches : le geste (« Retirer de … ») et l’article, qui ouvre la feuille.
+  await carte.locator('.rpg-carte-ouvrir').click(); await pg.waitForSelector('[data-rpg-feuille="17"]', { timeout: 8000 }).catch(() => {});
   await pg.waitForFunction(() => document.querySelectorAll('[data-rpg-ligne]').length === 3, null, { timeout: 8000 }).catch(() => {});
   await pg.waitForTimeout(1200);
   const f = await pg.evaluate(() => { const e = document.querySelector('[data-rpg-feuille="17"]'); if (!e) return null; return { titreTete: e.querySelector('.rpg-titre')?.textContent, vendue: e.querySelector('.rpg-vendue')?.textContent, num: !!e.querySelector('.rpg-tete [class*="plaque"], .rpg-tete .n-plaque, .rpg-tete [data-plaque]') || /17/.test(e.querySelector('.rpg-tete')?.textContent || ''), lignes: [...e.querySelectorAll('[data-rpg-ligne]')].map((l) => ({ site: l.dataset.rpgLigne, titre: l.querySelector('.rpg-ligne-titre')?.textContent, compte: l.querySelector('[data-rpg-compte] b')?.textContent, quoi: l.querySelector('.rpg-ligne-site')?.textContent, euro: /€/.test(l.textContent), coupe: (() => { const b = l.querySelector('[data-rpg-compte] b'); return !!b && b.scrollWidth > b.clientWidth + 1; })(), img: !!l.querySelector('img') })) }; });
