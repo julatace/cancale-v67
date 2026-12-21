@@ -27,7 +27,6 @@ export default {
   "etiq.raison.prefixeVide": "Type your prefix: without it, nothing is stamped.",
   "etiq.question.titre": "What should your labels show?",
   "etiq.question.phrase": "Just once. You can change it in Settings.",
-  "etiq.question.continuer": "Continue",
   "etiq.apx.pasTrouvees": "Reference not found on {n} labels",
   "etiq.ex1.titre": "Blue denim jacket 1047",
   "etiq.ex1.desc": "Very good condition, barely worn.",

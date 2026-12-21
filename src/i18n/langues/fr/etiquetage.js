@@ -28,7 +28,6 @@ export default {
   "etiq.raison.prefixeVide": "Écris ton préfixe : sans lui, rien n’est tamponné.",
   "etiq.question.titre": "Que tamponner sur tes étiquettes ?",
   "etiq.question.phrase": "Une seule fois. Modifiable dans Réglages.",
-  "etiq.question.continuer": "Continuer",
   "etiq.apx.pasTrouvees": "Référence pas trouvée sur {n} bordereaux",
   "etiq.ex1.titre": "Veste en jean bleue 1047",
   "etiq.ex1.desc": "Très bon état, peu portée.",

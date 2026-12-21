@@ -27,7 +27,6 @@ export default {
   "etiq.raison.prefixeVide": "Gib dein Präfix ein: Ohne es wird nichts gestempelt.",
   "etiq.question.titre": "Was soll auf deine Etiketten?",
   "etiq.question.phrase": "Nur einmal. In den Einstellungen änderbar.",
-  "etiq.question.continuer": "Weiter",
   "etiq.apx.pasTrouvees": "Referenz auf {n} Etiketten nicht gefunden",
   "etiq.ex1.titre": "Blaue Jeansjacke 1047",
   "etiq.ex1.desc": "Sehr guter Zustand, kaum getragen.",

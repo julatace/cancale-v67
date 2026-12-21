@@ -139,8 +139,7 @@ import { ventesPasRelues, publierPasRelues } from '../ventes/ventesPasRelues.js'
 import NoteVentesPasRelues from '../ventes/NoteVentesPasRelues.jsx';
 import { avecVentesEmail, gesteVenteEmail, STATUT_VENTE_EMAIL, groupesVentesEmailEnTete, statutVentesEmail } from '../venteEmailFraiche.js';
 import { TAMPONS as TAMPONS_IMPR } from '../impression/thermique.js';
-import { bordereauxDejaImprimes } from '../premierColis.js';   // (20 déc., lot etiquetage) la question « Étiquetage » de la première impression
-import { TAILLES_TAMPON, avecChoix, aEcrire, resoudreTampon, avecPlace, skuVeutDescription } from '../impression/tampons.js';
+import { TAILLES_TAMPON, avecChoix, aEcrire, resoudreTampon, avecPlace, skuVeutDescription, avecEtiquetage } from '../impression/tampons.js';
 import { lignesRetoursLot, estRetour } from '../impression/retoursLot.js';
 import { occuperPendant, libererBoutonsImprime } from '../impression/occuper.js';
 import { papierThermique, MODULE_MIN_MM } from '../impression/thermique.js';
@@ -929,16 +928,11 @@ const PublierALaMain = aLaDemande(() => import('./Republier.jsx').then((m) => ({
 // ⟦← App.jsx #57⟧   // (16 nov.) les retours dans « Imprimer »
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : { ChoixPapier, FeuilleImpression } (était importé en statique)
 const ChoixPapier = aLaDemandeFeuille(() => import('../ImpressionSimple.jsx').then((m) => ({ default: m.ChoixPapier })));
-const FeuilleEtiquetage = aLaDemandeFeuille(() => import('../parametres/Etiquetage.jsx').then((m) => ({ default: m.FeuilleEtiquetage })));   // (20 déc., lot etiquetage)
-// (20 déc., lot etiquetage) « Étiquetage » demandé UNE fois, à la PREMIÈRE impression : jamais posé (`etiquetage.vu`) ET aucun bordereau
-// imprimé avant (le même compte que le premier colis, `bordereauxDejaImprimes`). Pas su (nuage pas lu) ⇒ rien demandé (« pas su » ≠ « oui ») :
-// qui imprime déjà garde son tampon tel quel, sans question ; le réglage se change dans Réglages.
-const doitDemanderEtiquetage = () => {
-  if (!isCloudReady()) return false;
-  try { if (reglageTamponsChoisi().etiquetage.vu) return false; } catch (_) { return false; }
-  for (const k of ['vinted_bords_printed', 'vrm_vc_imprimes', 'vrm_bords_sans_num']) { const n = bordereauxDejaImprimes(load(k, {})); if (n == null || n > 0) return false; }
-  return true;
-};
+const EtiquetagePremiere = aLaDemande(() => import('../parametres/Etiquetage.jsx').then((m) => ({ default: m.EtiquetagePremiere })));   // (20 déc., lot etiquetage)
+// (20 déc., lot etiquetage) « Étiquetage » demandé UNE fois, à la PREMIÈRE impression : DANS la question du papier (jamais
+// choisi ⇒ jamais imprimé), si le réglage n'a jamais été posé (`etiquetage.vu`). Qui a déjà son papier (Julien) garde son
+// tampon tel quel, sans question ; le réglage se change dans Réglages → Imprimante. Pas su ⇒ rien demandé.
+const etiquetageAPoser = () => { try { return !reglageTamponsChoisi().etiquetage.vu; } catch (_) { return false; } };
 const FeuilleImpression = aLaDemandeFeuille(() => import('../ImpressionSimple.jsx').then((m) => ({ default: m.FeuilleImpression })));
 // ⟦← App.jsx #62⟧
 // (14 nov., refonte des listes) Sur la CARTE d'un colis, la date estimée dépassée se dit en trois mots ; « vérifie la
@@ -22584,7 +22578,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const apercuRef = React.useRef(null); apercuRef.current = apercuImpr;
   const [imprEtat, setImprEtat] = useState(null);       // la feuille d'après : { res, sig, voie, etape, manque, corrige, absents, tamponCorrige }
   const [choixPapier, setChoixPapier] = useState(null); // { puis: null | [cles] } — la question du papier
-  const [choixEtiq, setChoixEtiq] = useState(null);     // (20 déc.) { puis: [cles], retours } — la question « Étiquetage », une fois
   const imprAccRef = React.useRef(null);   // la pilule « pendant » de l'impression en cours (accompagner)
   const [imprBusy, setImprBusy] = useState(null);       // null | { fait, total } : le bouton plein reste enfoncé, « Préparation… »
   React.useEffect(() => { const a = imprAccRef.current; if (a && imprBusy && !apercuRef.current) a.pendant(imprBusy.fait || 0); }, [imprBusy]);   // (1er déc.) l'aperçu ouvert montre SA progression : pas de pilule en double   // la pilule suit la lecture des PDF
@@ -22760,8 +22753,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (imprBusy) return;
     // Le papier, UNE fois : jamais choisi (ni ici, ni dans Réglages, ni sur un autre appareil) ⇒ la question ; le
     // toucher sur un papier imprime aussitôt (2 touchers la première fois, 1 ensuite).
-    if (isCloudReady() && !imprTouchee.current && formatRetenu(load('vrm_imprimante', null)) == null) { setChoixPapier({ puis: cles ? [...cles] : [], retours: opts.retours instanceof Set ? [...opts.retours] : null }); return; }
-    if (doitDemanderEtiquetage()) { setChoixEtiq({ puis: cles ? [...cles] : [], retours: opts.retours instanceof Set ? [...opts.retours] : null, format: formatLot }); return; }
+    if (isCloudReady() && !imprTouchee.current && formatRetenu(load('vrm_imprimante', null)) == null) { setChoixPapier({ puis: cles ? [...cles] : [], retours: opts.retours instanceof Set ? [...opts.retours] : null, etiq: etiquetageAPoser() }); return; }
     lancerImpression(cles, formatLot, tamponsPerso, opts);
   };
   // (16 nov., lot tampons-parametres — Julien : « je sélectionne ce que je veux imprimer, et après ça m'ouvre une
@@ -22948,10 +22940,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (2 déc., lot bordereau-format) Le papier changé DEPUIS l'aperçu : la même sélection, recomposée sur le nouveau papier,
     // l'aperçu rouvert (il montre exactement la feuille qui sortira).
     if (c && c.apercu) { const ch = c.apercu.choisies || []; lancerImpression(new Set(ch.filter((l) => !String(l.cle).startsWith('r:')).map((l) => l.cle)), imprMode(f), c.apercu.tampons || tamponsPerso, { retours: new Set(ch.filter((l) => String(l.cle).startsWith('r:')).map((l) => l.cle)) }); return; }
-    if (c && c.puis && doitDemanderEtiquetage()) { setChoixEtiq({ puis: c.puis, retours: c.retours, format: imprMode(f) }); return; }
+    // (20 déc., lot etiquetage) le papier choisi à la première impression range aussi « Étiquetage posé » (coché ou non).
+    if (c && c.etiq) { try { ecrireReglageTampons(avecEtiquetage(reglageTamponsChoisi(), { vu: true })); } catch (_) {} }
     if (c && c.puis) lancerImpression(c.puis.length ? new Set(c.puis) : null, imprMode(f), tamponsPerso, { retours: Array.isArray(c.retours) ? new Set(c.retours) : null });
   };
-  const continuerEtiquetage = () => { const c = choixEtiq; setChoixEtiq(null); if (c) lancerImpression(c.puis && c.puis.length ? new Set(c.puis) : null, c.format || formatLot, tamponsPerso, { retours: Array.isArray(c.retours) ? new Set(c.retours) : null }); };
   imprimerLotRef.current = imprimerLot;
   // « Déplacer le tampon » (depuis « Bordereau prêt ») : l'aperçu s'ouvre toujours.
   const adjustBordPlacement = async () => {
@@ -32575,8 +32567,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               <button type="button" className="vrm-impr-lien" data-impr-format={formatLot} aria-label={tr('impr.formatAria', { format: nomFormatImpression(formatLot) })} disabled={!!imprBusy} onClick={() => setChoixPapier({ puis: null })}>{nomFormatImpression(formatLot)}<span aria-hidden="true"> ▾</span></button>
               <button type="button" className="vrm-impr-lien" data-lot-ouvrir="1" data-impr-autres={resLot.autres} disabled={!!imprBusy || batchBusy} onClick={ouvrirLot}>{resLot.autres > 0 ? tr('impr.choisirAutres', { n: resLot.autres }) : tr('impr.choisir')}</button>
             </div> : null}
-            {choixEtiq ? <FeuilleEtiquetage Feuille={SheetShell} onContinuer={continuerEtiquetage} onFermer={() => setChoixEtiq(null)}/> : null}
-            {choixPapier ? <ChoixPapier Feuille={SheetShell} valeur={formatRetenu(load('vrm_imprimante', null)) ? formatLot : null} puisImprimer={!!choixPapier.puis} onChoisir={choisirPapier} onFermer={() => { const c = choixPapier; setChoixPapier(null); if (c && c.apercu) setApercuImpr(c.apercu); }}/> : null}
+            {choixPapier ? <ChoixPapier Feuille={SheetShell} valeur={formatRetenu(load('vrm_imprimante', null)) ? formatLot : null} puisImprimer={!!choixPapier.puis} enPlus={choixPapier.puis && choixPapier.etiq ? <EtiquetagePremiere/> : null} onChoisir={choisirPapier} onFermer={() => { const c = choixPapier; setChoixPapier(null); if (c && c.apercu) setApercuImpr(c.apercu); }}/> : null}
             {apercuImpr ? <ApercuAvantImpression onMonte={libererBoutonsImprime} Feuille={SheetShell} Bouton={Bouton} etat={apercuImpr} entree={prepsRef.current.get(apercuImpr.sig) || null} dessiner={dessinerPdf} occupe={!!imprBusy} progression={progresRef.current.get(apercuImpr.sig) || null}
               onPoser={poserApercu} onOrigine={origineApercu} onTous={(v) => setApercuImpr((x) => (x ? { ...x, tous: v } : x))} onImprimer={imprimerApercu} onFermer={() => setApercuImpr(null)}
               onPapier={() => { const a = apercuRef.current; if (!a || imprBusy) return; setApercuImpr(null); setChoixPapier({ puis: null, apercu: a }); }}/> : null}

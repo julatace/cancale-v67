@@ -10,13 +10,13 @@
 //    · l'aperçu EN DIRECT sur 3 de ses annonces (`vinted_annonce_numeros`, leurs descriptions lues dans
 //      `vinted_item_details` par identité) — ce que la règle LIT, ou « Référence pas trouvée ». Sans annonce : 3 exemples
 //      inventés, marqués « Exemples ».
-//  Posé une fois à la première impression (`FeuilleEtiquetage`, Colis), puis dans Réglages → Imprimante et bordereaux.
+//  Posé une fois à la première impression (`EtiquetagePremiere`, dans la question du papier), puis dans Réglages → Imprimante.
 //  ⚠️ Sa référence n'est JAMAIS un N° de VRM : lue par `lireSku`, écrite telle quelle, hors de `cleNum` et du pool.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
-import { C, Segmente, Bouton, load, lireFichesPage, reglageTamponsChoisi, ecrireReglageTampons, imprimanteChoisie } from '../App.jsx';
+import { C, Segmente, load, lireFichesPage, reglageTamponsChoisi, ecrireReglageTampons } from '../App.jsx';
 import { REGLES_SKU, MAX_PREFIXE_SKU, lireSku, avecEtiquetage, avecCasesEtiquetage } from '../impression/tampons.js';
 
 const raisonSku = (r) => (r === 'ambigu' ? tr('etiq.raison.ambigu') : r === 'descriptionPasLue' ? tr('etiq.raison.descriptionPasLue') : r === 'prefixeVide' ? tr('etiq.raison.prefixeVide') : tr('etiq.raison.pasTrouve'));
@@ -126,23 +126,21 @@ export function SectionEtiquetage({ tampons, support, ecrire }) {
   );
 }
 
-// LA QUESTION DE LA PREMIÈRE IMPRESSION (Colis) : une seule fois (`etiquetage.vu`), le N° de VRM proposé d'office.
-// « Continuer » enregistre « posée » et lance l'impression ; fermer n'imprime rien (la question reviendra).
-export function FeuilleEtiquetage({ Feuille, onContinuer, onFermer }) {
+// LA QUESTION DE LA PREMIÈRE IMPRESSION : posée DANS la question du papier (`ChoixPapier`, première fois seulement), sans
+// étape de plus — toucher un papier lance l'impression comme avant, avec ce qui est coché ici (le N° de VRM proposé
+// d'office). Le papier choisi range aussi « posée » (`etiquetage.vu`, Comptabilite `choisirPapier`). Qui a déjà son
+// papier (Julien) n'est jamais questionné : le réglage est dans Réglages → Imprimante, à côté du papier.
+export function EtiquetagePremiere() {
   useLangue();
   const [tampons, setTampons] = React.useState(() => reglageTamponsChoisi());
   const ecrire = (n) => { ecrireReglageTampons(n); setTampons(reglageTamponsChoisi()); };
-  const support = imprimanteChoisie() === 'normale' ? 'a4' : 'th';   // 4 par page : les étiquettes isolées, comme en thermique
-  const continuer = () => { ecrireReglageTampons(avecEtiquetage(reglageTamponsChoisi(), { vu: true })); onContinuer && onContinuer(); };
   return (
-    <Feuille onClose={onFermer} maxWidth={520} z={9000} titre={tr('etiq.question.titre')} data-etiq-feuille="premiere" data-noswipe="1">
-      <p className="vrm-impr-phrase">{tr('etiq.question.phrase')}</p>
-      <ChoixEtiquetage tampons={tampons} support={support} ecrire={ecrire}/>
-      <div style={{ marginTop: 18, display: 'flex', justifyContent: 'flex-end' }}>
-        <Bouton variante="primaire" plein data-etiq-continuer="" onClick={continuer}>{tr('etiq.question.continuer')}</Bouton>
-      </div>
-    </Feuille>
+    <div data-etiq-premiere="" style={{ marginTop: 18, paddingTop: 14, borderTop: `1px solid ${C.border}` }}>
+      <div style={{ fontSize: 15, fontWeight: 600, color: C.text }}>{tr('etiq.question.titre')}</div>
+      <div style={{ fontSize: 13, color: C.muted, marginTop: 4, lineHeight: 1.45 }}>{tr('etiq.question.phrase')}</div>
+      <ChoixEtiquetage tampons={tampons} support="a4" ecrire={ecrire}/>
+    </div>
   );
 }
 
-export default FeuilleEtiquetage;
+export default EtiquetagePremiere;

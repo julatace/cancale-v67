@@ -733,8 +733,8 @@ const poserBordereau = async (PL, out, src, { numero, title, pos, thermique, cho
   // dit « Référence pas trouvée » quand la case est cochée et que rien n'a été lu.
   imp.etiq = imp.retour ? null : etiquetageDe(imp.tampons, imp.ts.contenu, { titre: title, description: imp.description });
   const etiquetage = imp.etiq ? { sku: imp.etiq.etat, texte: imp.etiq.sku || '', raison: imp.etiq.raison || '' } : null;
-  const ecrit = imp.retour ? null : texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site, title), sku: imp.etiq });
-  const cartouche = ecrit ? { numero: ecrit.numero || '', titre: ecrit.titre || '' } : null;
+  const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site, title), sku: imp.etiq });
+  const cartouche = imp.retour ? null : { numero: contenu.numero || '', titre: contenu.titre || '' };   // ce que l'aperçu montre = ce qui est imprimé
   let z = thermique ? zoneEtiquette(PL, first) : { ok: false };
   // Pas su, ou une zone qui ne fait qu'un QUART de la feuille (le cadre d'UNE des étiquettes
   // d'une A4 à 2 ou 4) : la feuille entière est découpée d'après l'encre et les codes.
@@ -752,7 +752,6 @@ const poserBordereau = async (PL, out, src, { numero, title, pos, thermique, cho
     if (reste.length) (await out.copyPages(src, reste)).forEach((p) => out.addPage(p));
     return { isole: true, etiquettes: n, raison: '', tampons: modes, details, poses, famille: imp.famille, etiquetage, cartouche };
   }
-  const contenu = ecrit || texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site, title) });
   // (2 déc., lot bordereau-format) IMPRIMANTE CLASSIQUE + une page au format étiquette : l'étiquette sur une feuille A4,
   // à sa taille réelle (`poserEtiquetteSurA4`), le N° lisible (12 mm) sur elle ou à côté d'elle.
   if (!thermique && estPageEtiquette(first)) {

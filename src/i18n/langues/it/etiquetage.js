@@ -27,7 +27,6 @@ export default {
   "etiq.raison.prefixeVide": "Scrivi il tuo prefisso: senza, non viene timbrato nulla.",
   "etiq.question.titre": "Cosa timbrare sulle etichette?",
   "etiq.question.phrase": "Una sola volta. Modificabile nelle Impostazioni.",
-  "etiq.question.continuer": "Continua",
   "etiq.apx.pasTrouvees": "Riferimento non trovato su {n} etichette",
   "etiq.ex1.titre": "Giacca di jeans blu 1047",
   "etiq.ex1.desc": "Ottime condizioni, poco usata.",

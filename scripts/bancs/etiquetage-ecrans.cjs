@@ -4,10 +4,10 @@
 // Julien : « demander à l'utilisateur s'il veut imprimer le titre ou pas, ou le dernier numéro dans son annonce […]
 // il y en a qui raisonneront peut-être pas avec VRM ». Le banc `etiquetage-sku` juge le TEXTE posé sur le PDF ; celui-ci
 // juge les ÉCRANS, sur l'app CONSTRUITE (dist/), annonces et bordereaux INVENTÉS (_bordereaux-inventes.cjs) :
-//  G1 Julien (aucun réglage d'étiquetage, des bordereaux déjà imprimés) : AUCUNE question ; l'aperçu porte « N° » + titre
+//  G1 Julien (aucun réglage d'étiquetage, son papier choisi) : AUCUNE question ; l'aperçu porte « N° » + titre
 //     comme avant (data-cartouche-num = son N°, titre SANS référence devant) ;
-//  G2 un vendeur qui n'a jamais imprimé : la question « Étiquetage » vient AVANT l'aperçu ; « Continuer » la range
-//     (`vrm_tampons.etiquetage.vu` = true) et l'aperçu s'ouvre ;
+//  G2 un vendeur qui n'a jamais imprimé : « Étiquetage » est DANS la question du papier (aucune étape de plus) ; il coche
+//     « Ma référence », touche son papier ⇒ rangé (`etiquetage.vu`), l'aperçu s'ouvre avec « 1047 · … » ;
 //  G3 réglage « N° + référence (fin du titre) + titre » : l'aperçu montre « 1047 · … » pour l'annonce qui finit par 1047,
 //     et « Référence pas trouvée » pour les deux autres (« AF1 » n'est pas un nombre seul ; pas de nombre) — rien n'est
 //     écrit à leur place ;
@@ -72,20 +72,20 @@ async function donnees() {
 }
 let srvPret;
 // `tampons` : le réglage posé (null = aucun, comme Julien) ; `imprimes` : bordereaux déjà imprimés (0 = vendeur neuf).
-async function ouvrir(b, { tactile, LIGNES, tampons = null, imprimes = 3, url = '/?tab=cat_bord' }) {
+async function ouvrir(b, { tactile, LIGNES, tampons = null, imprimes = 3, papier = 'normale', url = '/?tab=cat_bord' }) {
   const vue = tactile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3, userAgent: IPHONE } : { viewport: { width: 1512, height: 950 } };
   const ctx = await b.newContext({ ...vue, locale: 'fr-FR' });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   const mainData = LIGNES.find((r) => r.id === 'main').data;
-  await pg.addInitScript(({ m, sombre, tampons, imprimes }) => {
+  await pg.addInitScript(({ m, sombre, tampons, imprimes, papier }) => {
     try {
       localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', 'true'); localStorage.setItem('vrm_langue', JSON.stringify('fr'));
       localStorage.setItem('vrm_apparence', JSON.stringify(sombre ? 'sombre' : 'clair')); localStorage.setItem('vinted_dark', sombre ? 'true' : 'false');
       if (!sessionStorage.getItem('banc_init')) {
         sessionStorage.setItem('banc_init', '1');
         localStorage.setItem('vinted_annonce_numeros', JSON.stringify(m.vinted_annonce_numeros)); localStorage.setItem('vinted_used_numeros', JSON.stringify(m.vinted_used_numeros));
-        localStorage.setItem('vrm_imprimante', JSON.stringify('normale'));
+        if (papier) localStorage.setItem('vrm_imprimante', JSON.stringify(papier)); else localStorage.removeItem('vrm_imprimante');
         if (tampons) localStorage.setItem('vrm_tampons', JSON.stringify(tampons)); else localStorage.removeItem('vrm_tampons');
         const imp = {}; for (let i = 0; i < imprimes; i++) imp['label_' + (8000 + i)] = Date.now() - 86400000 * (i + 2);
         localStorage.setItem('vinted_bords_printed', JSON.stringify(imp));
@@ -96,7 +96,7 @@ async function ouvrir(b, { tactile, LIGNES, tampons = null, imprimes = 3, url = 
     window.__ouvertures = [];
     window.open = (u) => { window.__ouvertures.push({ voie: 'onglet', url: String(u) }); return null; };
     window.print = () => {};
-  }, { m: mainData, sombre: tactile, tampons, imprimes });
+  }, { m: mainData, sombre: tactile, tampons, imprimes, papier });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
   await pg.route('**://cdn.jsdelivr.net/npm/pdfjs-dist@*/**', (r) => {
     const n = path.basename(new URL(r.request().url()).pathname);
@@ -150,15 +150,15 @@ async function scenario(b, vue) {
   let o;
   const T3 = { v: 1, a4: { num: true, sku: true, titre: true, taille: false, mention: true }, th: { num: true, sku: true, titre: false, taille: false, mention: true }, etiquetage: { regle: 'titre', prefixe: '', vu: true } };
   if (SCEN.includes('G1')) {
-  // G1 — Julien : aucun réglage, des bordereaux déjà imprimés.
+  // G1 — Julien : son papier est choisi depuis longtemps, aucun réglage d'étiquetage.
   o = await ouvrir(b, { tactile, LIGNES, tampons: null, imprimes: 3 });
   try {
     await lancerLot(o);
     const vu = await attendre(o.pg, toutPret, null, 60000);
-    const feuille = await o.pg.evaluate(() => !!document.querySelector('[data-etiq-feuille]'));
+    const feuille = await o.pg.evaluate(() => !!document.querySelector('[data-etiq-premiere], [data-impr-papier-feuille]'));
     const L = await diapos(o.pg);
     const a = parTitre(L, 'Veste');
-    dit(vu && !feuille, `${nom} : G1 Julien (déjà imprimé, aucun réglage) ⇒ AUCUNE question, l'aperçu s'ouvre`, JSON.stringify({ vu, feuille }));
+    dit(vu && !feuille, `${nom} : G1 Julien (papier déjà choisi, aucun réglage) ⇒ AUCUNE question, l'aperçu s'ouvre`, JSON.stringify({ vu, feuille }));
     dit(L.length === 3 && L.every((d) => d.sku == null) && a && a.num === '12' && a.titre === 'Veste en jean bleue 1047', `${nom} : G1 le cartouche est celui d'avant (« N° 12 » + titre, aucune référence)`, JSON.stringify(L));
     await shot(o.pg, `${vue}-g1-julien-apercu`);
     dit(o.errs.length === 0, `${nom} : G1 aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
@@ -166,19 +166,26 @@ async function scenario(b, vue) {
   await o.ctx.close();
   }
   if (SCEN.includes('G2')) {
-  // G2 — vendeur neuf : jamais imprimé, aucun réglage.
-  o = await ouvrir(b, { tactile, LIGNES, tampons: null, imprimes: 0 });
+  // G2 — vendeur neuf : jamais imprimé (aucun papier choisi), aucun réglage.
+  o = await ouvrir(b, { tactile, LIGNES, tampons: null, imprimes: 0, papier: null });
   try {
     await lancerLot(o);
-    const q = await attendre(o.pg, () => !!document.querySelector('[data-etiq-feuille]'), null, 30000);
+    const q = await attendre(o.pg, () => !!document.querySelector('[data-impr-papier-feuille="premiere"] [data-etiq-premiere]'), null, 30000);
     const avant = await o.pg.evaluate(() => !!document.querySelector('[data-impr-apercu]'));
-    dit(q && !avant, `${nom} : G2 jamais imprimé ⇒ la question « Étiquetage » vient AVANT l'aperçu`, JSON.stringify({ q, avant }));
+    const cases0 = await o.pg.evaluate(() => [...document.querySelectorAll('[data-etiq-premiere] [data-etiq-case]')].map((e) => e.getAttribute('data-etiq-case') + '=' + e.getAttribute('data-coche')).join(','));
+    dit(q && !avant && cases0 === 'num=1,sku=0,titre=1', `${nom} : G2 jamais imprimé ⇒ « Étiquetage » DANS la question du papier, N° VRM d'office`, JSON.stringify({ q, avant, cases0 }));
+    // Il coche « Ma référence » (règle par défaut : fin du titre), puis touche son papier : un toucher de plus, aucune étape.
+    await toucher(o, '[data-etiq-premiere] [data-etiq-case="sku"]');
+    await attendre(o.pg, () => { const e = document.querySelector('[data-etiq-premiere] [data-etiq-case="sku"]'); return e && e.getAttribute('data-coche') === '1'; }, null, 5000);
     await o.pg.waitForTimeout(600);
     await shot(o.pg, `${vue}-g2-premiere-question`);
-    await toucher(o, '[data-etiq-continuer]');
+    await toucher(o, '[data-impr-papier-choix="normale"]');
     const vu = await attendre(o.pg, toutPret, null, 60000);
+    await attendre(o.pg, () => { try { const t = JSON.parse(localStorage.getItem('vrm_tampons') || 'null'); return !!(t && t.etiquetage && t.etiquetage.vu); } catch (_) { return false; } }, null, 8000);
     const e = await etiqLu(o.pg);
-    dit(vu && e && e.vu === true, `${nom} : G2 « Continuer » ⇒ rangé (etiquetage.vu) et l'aperçu s'ouvre`, JSON.stringify({ vu, e }));
+    const a = parTitre(await diapos(o.pg), 'Veste');
+    dit(vu && e && e.vu === true, `${nom} : G2 le papier touché ⇒ « posé » rangé (etiquetage.vu) et l'aperçu s'ouvre`, JSON.stringify({ vu, e }));
+    dit(a && a.sku === 'lu' && a.titre === '1047 · Veste en jean bleue 1047', `${nom} : G2 ce qu'il a coché s'applique dès ce lot (« 1047 · … »)`, JSON.stringify(a));
     dit(o.errs.length === 0, `${nom} : G2 aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
   } catch (e) { dit(false, `${nom} : G2 s'exécute`, String(e.message).slice(0, 300)); await shot(o.pg, `${vue}-g2-erreur`); }
   await o.ctx.close();

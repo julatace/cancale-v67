@@ -27,7 +27,6 @@ export default {
   "etiq.raison.prefixeVide": "Escribe tu prefijo: sin él, no se estampa nada.",
   "etiq.question.titre": "¿Qué estampar en tus etiquetas?",
   "etiq.question.phrase": "Solo una vez. Se cambia en Ajustes.",
-  "etiq.question.continuer": "Continuar",
   "etiq.apx.pasTrouvees": "Referencia no encontrada en {n} etiquetas",
   "etiq.ex1.titre": "Chaqueta vaquera azul 1047",
   "etiq.ex1.desc": "Muy buen estado, poco usada.",
