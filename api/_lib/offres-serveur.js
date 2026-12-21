@@ -202,6 +202,7 @@ const PHRASES = {
   // (21 déc.) Les comptes Vinted de l'offre, Kops, et l'extension qui ne dit pas quel compte agit.
   comptes: (max) => `Ton offre sert ${max} compte${max > 1 ? 's' : ''} Vinted : rien n’est parti pour celui-ci. Extension (10 €) : 5 comptes ; Tout VRM (20 €) : sans limite.`,
   kops: 'Kops est dans l’offre Tout VRM (20 €) : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).',
+  filigrane: 'Avec Tout VRM : l’ancienne annonce reconnue et ton N° suivi. Change d’offre dans VRM (Paramètres → Abonnement).',
   compteInconnu: 'L’extension n’a pas dit quel compte Vinted agit : rien n’est parti. Mets l’extension à jour.',
 };
 

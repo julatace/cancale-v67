@@ -30,17 +30,28 @@ export const OFFRES_VENDUES = Object.freeze(['gratuit', 'extension', 'pro']);
 //   comptesVinted : comptes Vinted que l'extension sert (les premiers vus par le serveur, migration 064) ;
 //   republications / favoris : par MOIS civil (heure de Paris) ; offres acceptées seules : par JOUR (21 déc., « 2 par jour ») ;
 //   kops : la lecture de Kops ; crm : fiches acheteurs eBay, historique d'un acheteur, favoris vus comme clients ;
-//   app : 'apercu' (tout flouté) · 'essentiel' (ventes, achats, colis à envoyer, l'extension ; en lecture) · 'complete'.
+//   app : 'apercu' (tout flouté) · 'essentiel' (les colis et l'impression des bordereaux ; 21 déc. soir) · 'complete' ;
+//   numerosVrm : la numérotation de VRM (le pool de N°, le N° donné tout seul, le N° VRM tamponné). Julien (21 déc. soir) :
+//     « On peut imprimer les bordereaux pour les colis avec numéro d'étiquetage que la personne a mis, si on veut avec le
+//     titre de l'annonce sur le colis, mais pas l'étiquetage de VRM. L'étiquetage de VRM se débloque à partir de
+//     l'abonnement à 20 €, avec tout le reste : la comptabilité, les achats reliés, le montant du chiffre d'affaires à
+//     déclarer, etc. » ⇒ à 10 € le tampon porte SON numéro (écrit dans son annonce) ou le titre, à son choix ;
+//   achatsRelies : relier une vente à son achat (et le bénéfice qui en découle) — Tout VRM seul ;
+//   filigrane : la marque de VRM sur les photos (ancienne annonce reconnue, N° suivi, « Supprimer l'ancienne », scanner) —
+//     Tout VRM seul ; « Republier à la main » reste dans toutes les offres, photos sans marque (src/abonnement/filigraneOffre.js).
+//   plateformes : 'vinted' (Gratuit, Extension) · 'toutes' (Tout VRM : Leboncoin, Vestiaire, eBay en plus). Julien (21 déc.
+//     soir) : « l'extension marche pour Leboncoin, Vestiaire sur l'offre à 20 euros » ; « oui eBay aussi à 20 € ». La règle :
+//     `plateformeDansOffre(plan, site)` (plan-regle.js), la même au serveur, dans l'extension et à l'écran.
 export const LIMITES_OFFRES = Object.freeze({
-  gratuit: Object.freeze({ comptesVinted: 1, republications: 5, favoris: 10, offresJour: 2, kops: false, crm: false, app: 'apercu' }),
-  extension: Object.freeze({ comptesVinted: 5, republications: null, favoris: null, offresJour: null, kops: false, crm: false, app: 'essentiel' }),
-  pro: Object.freeze({ comptesVinted: null, republications: null, favoris: null, offresJour: null, kops: true, crm: true, app: 'complete' }),
+  gratuit: Object.freeze({ comptesVinted: 1, republications: 5, favoris: 10, offresJour: 2, kops: false, crm: false, app: 'apercu', numerosVrm: false, achatsRelies: false, filigrane: false, plateformes: 'vinted' }),
+  extension: Object.freeze({ comptesVinted: 5, republications: null, favoris: null, offresJour: null, kops: false, crm: false, app: 'essentiel', numerosVrm: false, achatsRelies: false, filigrane: false, plateformes: 'vinted' }),
+  pro: Object.freeze({ comptesVinted: null, republications: null, favoris: null, offresJour: null, kops: true, crm: true, app: 'complete', numerosVrm: true, achatsRelies: true, filigrane: true, plateformes: 'toutes' }),
 });
 
 // Les offres, en clair : une phrase par offre, la même dans l'app, la page d'accueil et (en substance) les CGV.
 // L'id `pro` reste celui de la base (colonne `abonnements.plan`, migration 028) : seul le nom affiché change.
 export const OFFRES = Object.freeze({
   gratuit: Object.freeze({ nom: 'Gratuit', phrase: '1 compte Vinted, 5 republications et 10 messages aux favoris par mois. VRM en aperçu.' }),
-  extension: Object.freeze({ nom: 'Extension', phrase: 'L’extension sans limite, jusqu’à 5 comptes Vinted. Dans VRM : tes ventes, tes achats, tes colis à envoyer.' }),
-  pro: Object.freeze({ nom: 'Tout VRM', phrase: 'Absolument tout : comptes illimités, toutes les plateformes, compta, CRM et Kops.' }),
+  extension: Object.freeze({ nom: 'Extension', phrase: 'L’extension sans limite, jusqu’à 5 comptes Vinted, Vinted seulement. Dans VRM : tes colis et tes bordereaux, à ton numéro ou au titre.' }),
+  pro: Object.freeze({ nom: 'Tout VRM', phrase: 'Absolument tout : comptes illimités, Leboncoin, Vestiaire et eBay, numéros VRM, compta, achats reliés, CRM et Kops.' }),
 });
