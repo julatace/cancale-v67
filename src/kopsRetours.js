@@ -28,7 +28,7 @@ export function pdfsParTx(lignesPdf) {
   for (const l of lignesPdf) {
     const id = str(l && l.id); const mt = /_bordretour_tiers_(\d{5,20})$/.exec(id);
     const tx = mt ? mt[1] : '';
-    const pdf = l && (l.pdf === true || l.pdf === 'true');
+    const pdf = !!l && l.pdf != null && l.pdf !== '' && l.pdf !== false && l.pdf !== 'false';   // la même règle que `email_bordretour_*` (App.jsx)
     if (tx && pdf && str(l.transaction || tx) === tx) m.set(tx, id);
   }
   return m;
