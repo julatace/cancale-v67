@@ -124,6 +124,7 @@ Object.assign(DUREES_CI, {
   'vente-mail-annonce-direct': 200,   // (16 déc.) tel + ordi × (photo, sans photo), l'e-mail rangé app ouverte
   'sans-filigrane': 300,   // (13 déc., sans-filigrane) 4 combinaisons × 2 parcours
   'scanner-filigrane': 360,   // (20 déc., scanner-filigrane) 2 largeurs × 7 lectures (décodage de 2^20 mots par photo sans marque)
+  'arrivees-extension': 420,   // (20 déc., arrivées) 390 + 1512 + mouvement réduit, chacun avant/après et Achats vus
   'journee-indicateurs': 240,   // (13 déc., stats-journee) 4 vues, la lecture tenue
   'lbc-boite': 120,   // (13 déc., lbc-boite) 4 combinaisons + boîte illisible + « Tous »
   'tuto-boite': 300,   // (13 déc., tuto-boite) 4 combinaisons + sans voix, iCloud, mouvement réduit
