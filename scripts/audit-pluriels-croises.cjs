@@ -28,6 +28,9 @@ const VERIFIEES = new Set([
   // (16 déc., stats-achats) vérifiée à la main : { n: r.n, x: nombre(r.n, { maximumFractionDigits: 1 }) } (src/natif/ecrans/StatsAchats.jsx,
   // le rythme) — `x` est le MÊME nombre, écrit avec sa décimale (« 0,4 achat », « 2,8 achats »).
   'sa.nAchatsDec',
+  // (21 déc., argent-stats) vérifiées à la main : { n: X, v: nombre(X) } partout (src/natif/ecrans/StatsApercu.jsx : bulles et parts des
+  // achats, « N sans prix », « N sans pays », la période des Montants « 12 dernières semaines ») — `v` est le MÊME nombre, écrit groupé.
+  'st2.achatsN', 'st2.achats.noteSans', 'st2.sansPays', 'st2.periode.mois', 'st2.periode.semaine', 'st2.periode.jour',
   // (17 déc., train #2226 — automatismes-clairs × traductions) vérifiées à la main : chaque appel passe { n: Number(x) || 0, nb: nombre(x) }
   // (src/automatisations/EcranAutomatismes.jsx:157-159, FeuilleGuide.jsx:20, 38, 40, 78, 82) — `nb` est le MÊME nombre, écrit à la locale.
   'ac.e.mini', 'ac.e.plancher', 'ac.e.refus', 'ac.f.baisse.prevues', 'ac.f.baisse.maintenant', 'ac.f.offres.acceptent', 'ac.f.refus.n',

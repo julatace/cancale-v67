@@ -818,3 +818,40 @@
 :root:root body .svd-entree-txt > b { font: 600 16px/22px var(--n-police) !important; }
 :root:root body .svd-entree-txt > span { font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 :root:root body .svd-entree > svg { flex: none !important; color: var(--n-v3-gris) !important; }
+
+/* (21 déc., le coordinateur : « 1 623,00 € déborde de la rangée Vendu au téléphone ») ARGENT AU TÉLÉPHONE : une rangée de chiffres
+   tient TOUJOURS son libellé et son montant. Le libellé passe à la ligne s'il le faut (« Vendu en / septembre »), le montant reste
+   entier (espaces insécables de `montant`), ses précisions (« 41 pas encore finalisées ») passent à la ligne sous lui ; la rangée
+   grandit (54 px au moins), jamais de « … » ni de texte rogné. Banc : argent-stats-comparees S14 (390, 375, 360). */
+@layer vrm-v3 {
+@media (max-width: 743px) {
+  :root:root:root body .n-v4a-vue .n-v4-r { height: auto !important; min-height: 54px !important; gap: 12px !important; padding-top: 8px !important; padding-bottom: 8px !important; }
+  :root:root:root body .n-v4a-vue .n-v4-r[data-arg-benef-lignes="2"] { min-height: 64px !important; }
+  :root:root:root body .n-v4a-vue .n-v4-r[data-arg-benef-lignes="3"] { min-height: 82px !important; }
+  /* Le montant garde SA boîte (elle prend la place qui reste, le texte calé à droite) : quand la valeur arrive, seuls les chiffres
+     changent, la boîte ne bouge pas (onglets-v3 V1, layout-shift 0 ; la boîte au contenu glissait de 59 px à l'arrivée). Le libellé
+     passe à la ligne s'il le faut ; le montant ne descend jamais sous sa largeur (espaces insécables), ses précisions passent sous lui. */
+  :root:root:root body .n-v4a-vue .n-v4-r > span { flex: 0 1 auto !important; min-width: 0 !important; white-space: normal !important; overflow-wrap: break-word !important; }
+  :root:root:root body .n-v4a-vue .n-v4-r > b { flex: 1 1 auto !important; min-width: auto !important; max-width: none !important; text-align: right !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+  :root:root:root body .n-v4a-vue .n-v4-r > b small { white-space: normal !important; }
+  /* L'en-tête du graphique (« Ventes finalisées en décembre · 4 186,00 € 63 ventes +33 % vs nov. ») : le total reste entier, le
+     nombre et l'écart au mois d'avant passent à la ligne sous lui plutôt que de s'abréger ; la boîte grandit. */
+  :root:root:root body .n-v4a-gr-tete { height: auto !important; min-height: 50px !important; }
+  :root:root:root body .n-v4a-gr-tete .n-v4-lab { height: auto !important; min-height: 18px !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+  :root:root:root body .n-v4a-gr-total { flex-wrap: wrap !important; height: auto !important; min-height: 30px !important; row-gap: 0 !important; column-gap: 8px !important; white-space: normal !important; }
+  :root:root:root body .n-v4a-gr-total > b { white-space: nowrap !important; }
+  :root:root:root body .n-v4a-gr-total > span { white-space: nowrap !important; }
+  :root:root:root body .n-v4a-gr-total > .n-v4a-gr-vs { min-width: 0 !important; max-width: 100% !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 22px !important; }
+  :root:root:root body .n-v4a-lib2 small { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+}
+}
+
+/* (21 déc., le coordinateur : « trois capsules arrondies restent ») ARGENT : le choix du mois (« Décembre 2026 ⌄ ») et la porte des
+   prix manquants (« 63 prix manquants › ») passent dans la famille des tuiles de la barre d'Argent et des Statistiques : rayon 10,
+   sans anneau ; leur fond et leur texte ne changent pas. Aux deux largeurs. Banc : argent-stats-comparees S15. */
+@layer vrm-v3 {
+  /* (9 `:root`) : à l'ordinateur, la pilule d'ordi-sobre.css (6 `:root`, même couche) gagnait. */
+  html:root:root:root:root:root:root:root:root:root body .n-v4a-choix .n-v3-pilule, html:root:root:root:root:root:root:root:root:root body .n-v4a-choix .n-v3-pilule > select { border-radius: 10px !important; }
+  html:root:root:root:root:root:root:root:root:root body .n-v4a-choix .n-v3-pilule { box-shadow: none !important; }
+  :root:root:root body .n-v4a-manque-pil { border-radius: 10px !important; }
+}
