@@ -176,6 +176,7 @@ export default {
   "aj.t.partCa": "Lo que has gastado en compras, comparado con las ventas del mismo periodo",
   "aj.t.ecart": "Cesta media de venta menos cesta media de compra, en el mismo periodo",
   "aj.auMoins": "al menos",
+  "aj.articleSeul": {"one": "{n} sin gastos ni envío", "other": "{n} sin gastos ni envío"},
   "aj.sansPrix": {"one": "{n} sin precio", "other": "{n} sin precio"},
   "aj.detail": "Coeficiente, marcas, sitios",
   "aj.m.titre": "Por marca",

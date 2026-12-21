@@ -176,6 +176,7 @@ export default {
   "aj.t.partCa": "Ce que tu as dépensé en achats, rapporté au CA de la même période",
   "aj.t.ecart": "Panier moyen de vente moins panier moyen d’achat, sur la même période",
   "aj.auMoins": "au moins",
+  "aj.articleSeul": {"one": "{n} sans frais ni port", "other": "{n} sans frais ni port"},
   "aj.sansPrix": {"one": "{n} sans prix", "other": "{n} sans prix"},
   "aj.detail": "Coefficient, marques, sites",
   "aj.m.titre": "Par marque",

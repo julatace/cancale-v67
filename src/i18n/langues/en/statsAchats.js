@@ -176,6 +176,7 @@ export default {
   "aj.t.partCa": "What you spent on purchases, compared with sales over the same period",
   "aj.t.ecart": "Average sale minus average purchase, over the same period",
   "aj.auMoins": "at least",
+  "aj.articleSeul": {"one": "{n} without fees or postage", "other": "{n} without fees or postage"},
   "aj.sansPrix": {"one": "{n} without price", "other": "{n} without price"},
   "aj.detail": "Ratio, brands, sites",
   "aj.m.titre": "By brand",

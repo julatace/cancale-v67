@@ -176,6 +176,7 @@ export default {
   "aj.t.partCa": "Quanto hai speso in acquisti, rispetto alle vendite dello stesso periodo",
   "aj.t.ecart": "Carrello medio di vendita meno carrello medio di acquisto, nello stesso periodo",
   "aj.auMoins": "almeno",
+  "aj.articleSeul": {"one": "{n} senza spese né spedizione", "other": "{n} senza spese né spedizione"},
   "aj.sansPrix": {"one": "{n} senza prezzo", "other": "{n} senza prezzo"},
   "aj.detail": "Coefficiente, marche, siti",
   "aj.m.titre": "Per marca",

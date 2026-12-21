@@ -176,6 +176,7 @@ export default {
   "aj.t.partCa": "Was du für Einkäufe ausgegeben hast, im Verhältnis zum Umsatz desselben Zeitraums",
   "aj.t.ecart": "Durchschnittlicher Verkaufswarenkorb minus Einkaufswarenkorb, im selben Zeitraum",
   "aj.auMoins": "mindestens",
+  "aj.articleSeul": {"one": "{n} ohne Gebühren und Versand", "other": "{n} ohne Gebühren und Versand"},
   "aj.sansPrix": {"one": "{n} ohne Preis", "other": "{n} ohne Preis"},
   "aj.detail": "Faktor, Marken, Seiten",
   "aj.m.titre": "Nach Marke",
