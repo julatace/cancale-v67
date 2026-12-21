@@ -103,6 +103,8 @@ async function ongletVinted(pg) {
           `${v} · B1 un compte refusé : le total connu, le compte manquant nommé`, pub && { total: pub.total, vinted: pub.vinted, manque: m });
         const c = await ongletVinted(o.pg);
         dire(!!c && c.etat === 'lu' && c.auMoins === '1' && c.aria.includes(REFUSE_UN.login), `${v} · B2 onglet Vinted : « au moins » et le nom du compte sur la case Ventes`, c);
+        const coupe = await o.pg.evaluate(() => { const i = document.querySelector('[data-espace-site-rubrique="ventes"] .vrm-esc-info'); return i ? { texte: i.textContent, coupe: i.scrollWidth > i.clientWidth + 1 || i.scrollHeight > i.clientHeight + 1 } : null; });
+        dire(!!coupe && !coupe.coupe && coupe.texte.includes(REFUSE_UN.login), `${v} · B2 le nom du compte manquant se lit en entier sur la case (rien de coupé)`, coupe);
         await o.pg.evaluate(() => window.scrollTo(0, 0)); await cap(o.pg, `${W}-sombre-un-refuse-vinted`);
         await o.ctx.close().catch(() => {});
       }
