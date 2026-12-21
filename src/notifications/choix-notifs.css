@@ -46,3 +46,9 @@
   .vrm-nc-feuille .vrm-nc { max-width: 620px; margin: 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) { .vrm-nc-ecran { transition: none; } }
+/* La nuit : la bulle sombre d'iOS en mode sombre, le même pan ardoise derrière. */
+:root[data-theme="dark"] .vrm-nc-bulle { background: rgb(44 44 48 / .88); color: #F2F2F5; box-shadow: none; }
+:root[data-theme="dark"] .vrm-nc-titre { color: #F5F5F7; }
+:root[data-theme="dark"] .vrm-nc-corps { color: #E2E2E6; }
+:root[data-theme="dark"] .vrm-nc-quand { color: #A1A1A8; }
+:root[data-theme="dark"] .vrm-nc-ecran { background: linear-gradient(160deg, #46566A 0%, #2A323C 55%, #15181C 100%); }
