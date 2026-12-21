@@ -15,11 +15,13 @@ import ecran_republier_simple from './it/republierSimple.js';   // (17 déc.) re
 import ecran_vitesse_sites from './it/vitesseSites.js';   // (15 déc., lot vitesse-par-site) le délai de vente d’un modèle, site par site
 import ecran_reprise_rechargement from './it/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_telephone_ordinateur from './it/telephoneOrdinateur.js';   // (15 déc.) l’aide « Téléphone ou ordinateur ? »
+import ecran_ordinateur_allume from './it/ordinateurAllume.js';   // (20 déc.) l’aiuto «Un computer sempre acceso»
 import ecran_espace_carre from './it/espaceCarre.js';   // (17 déc., onglet-vinted-carre) l'espace d'un site en cases
 import ecran_mes_sites from './it/mesSites.js';   // (17 déc., brancher-sites) « Mes sites »
 import ecran_mentor from './it/mentor.js';   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_pilotage from './it/pilotage.js';   // (18 déc.) « Pilotage » : la mesure d'usage (src/composants/PilotageUsage.jsx)
 import ecran_stock_a_ranger from './it/stockARanger.js';   // (19 déc.) « À ranger » : en ligne, masquées, fiches à poster
+import ecran_scanner_filigrane from './it/scannerFiligrane.js';   // (20 déc.) « Scanner une photo » : le filigrane lu dans le navigateur
 import ecran_ordreSites from './it/ordreSites.js';   // (17 déc.) « Accueil personnalisé »   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_comptes_mails from './it/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
 import ecran_compta_estimation from './it/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
@@ -2963,6 +2965,7 @@ export default {
   ...ecran_bilan_dimanche,
   ...ecran_reprise_rechargement,
   ...ecran_telephone_ordinateur,
+  ...ecran_ordinateur_allume,
   ...ecran_vitesse_sites,
   ...ecran_compte_pro_siret,
   ...ecran_mentor,
@@ -2971,6 +2974,7 @@ export default {
   ...ecran_ordreSites,
   ...ecran_pilotage,
   ...ecran_stock_a_ranger,
+  ...ecran_scanner_filigrane,
   ...ecran_mes_sites,
   ...ecran_kops_messages,
   ...ecran_sans_bordures,
