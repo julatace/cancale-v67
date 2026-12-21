@@ -73,6 +73,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'robot-quatre-sites', date: '2026-12-20', titre: 'Le robot présente tes 4 sites', phrase: 'Et « Ajouter Leboncoin » dans Mes comptes, en un toucher.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-pps-ajouter]' },
   // (20 déc., demos-anim) Julien : « une souris qui va cliquer, le robot qui va parler, se déplacer ». Huit démos, sur des exemples.
   { id: 'demos-animees', date: '2026-12-20', titre: 'Voir comment ça marche, en 20 s', phrase: 'Une démo animée pour chaque geste, sur des exemples.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-demos]' },
+  // (21 déc., fete-robot) Julien : « on garde la fête du robot […] tourner en rond autour de l'écran. Et après exploser en confetti. »
+  { id: 'fete-robot-ventes', date: '2026-12-21', titre: 'Le robot fête chaque vente', phrase: 'Un tour de l’écran, puis des confettis.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted', 'vestiaire'] },
   // (20 déc., equipe-bientot) Julien : « mets-le arrive bientôt, on le fera plus tard ». Le mode équipe est mis de côté.
   { id: 'equipe-bientot', date: '2026-12-20', titre: 'Mode équipe : bientôt', phrase: 'Inviter un aide arrive plus tard.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., groupe-unique) Julien : « créer un groupe dans Carte alors qu'on a un onglet Groupe exprès ». Créer et gérer : l'onglet Groupes seul.

@@ -4115,3 +4115,5 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **20 déc. · Premiers pas animés : le robot présente les 4 sites, dit comment brancher chacun, visite les onglets** (passable, noté dans `main`, « Revoir » dans Aide, mouvement réduit, « Ajouter Leboncoin » dans Mes comptes) · `src/premiersPas/` · banc `premiers-pas-sites` · geste : aucun.
 - **20 déc. · Étiquetage : N° VRM (défaut) / SA référence lue par SA règle (jamais devinée, jamais un N°) / titre** · `vrm_tampons.etiquetage` · bancs `etiquetage-sku`, `etiquetage-ecrans` · geste : aucun.
 - **20 déc. · « Annonce déjà en ligne » = tous les sites, par identité, recherche « Nike » ; studio non modal à l'ordinateur ; menus d'actions en groupes** · `2026-12-20-autre-site.md` · geste : aucun.
+### Ligne du §9 de CLAUDE.md déplacée le 21 déc. (telle quelle, train app 3)
+- **20 déc. · Pilotage : « Vue d'ensemble » (utilisateurs, usage, messages, revenus « au moins ») et galerie de TOUTES les animations, rejouables** (propriétaire seul, porte serveur) · `src/admin/` · bancs `admin-animations`, `pilotage-usage` · geste : aucun.

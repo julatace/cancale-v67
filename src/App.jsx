@@ -729,6 +729,9 @@ function EtatLecture(props) {
 const FeuilleArrivee = aLaDemandeDiscret(() => import('./capteNotif/FeuilleArrivee.jsx'));
 // (9 déc., lot vestiaire-vente-parfaite) La feuille « Nouvelle vente » à l'ouverture (src/ecrans/VenteArrivee.jsx) : hors du démarrage.
 const VenteArriveeCoque = aLaDemandeDiscret(() => import('./ecrans/VenteArrivee.jsx'));
+// (21 déc., Julien : « on garde la fête du robot ») La fête d'une vente PROUVÉE : le robot fait le tour de l'écran puis éclate en
+// confettis (src/ecrans/FeteVente.jsx, règles src/feteVente.js) — hors du démarrage, une fois par vente, avant la feuille ci-dessus.
+const FeteVenteCoque = aLaDemandeDiscret(() => import('./ecrans/FeteVente.jsx'));
 // (8 déc., nouveautes-surbrillance ; 11 déc., reprise dans interface-oublies) La nouveauté touchée dans « Nouveau » : son
 // écran, l'élément ajouté entouré (src/SurbrillanceNouveaute.jsx, règles src/surbrillanceNouveaute.js). ⚠️ Rien au démarrage
 // (budget-vitesse à la limite) : les deux morceaux arrivent au PREMIER toucher d'une nouveauté à cible. L'écran de départ est
@@ -4676,6 +4679,9 @@ const SYNC_KEYS = [
   // (9 déc., lot vestiaire-vente-parfaite) La feuille « Nouvelle vente » montrée : { [site:id]: ms, _anim: ms }
   // (src/venteArrivee.js) — une vente montrée une fois, l'animation de captation une fois dans sa vie, vues partout.
   'vrm_ventes_montrees',
+  // (21 déc., fête du robot) Les ventes fêtées { depart, vues: { [site:id]: ms } } et le réglage « Fête du robot » ({ actif })
+  // (src/feteVente.js) — fêtée sur un appareil, jamais rejouée sur un autre.
+  'vrm_ventes_fetees','vrm_fete_ventes',
   // (2 nov., soir) VESTIAIRE comme Vinted et Leboncoin : le N° donné à chaque
   // annonce Vestiaire qui n'en portait pas ({ [productId]: { numero, numberedAt,
   // auto } }, src/numerosVestiaire.js — fusionné comme les fiches, §5), « Colis
@@ -37350,6 +37356,8 @@ function AppCoeur() {
         onStock={(n)=>{ setGarageLocate(String(n)); DEMANDE_STOCK_CHERCHE.nums=[String(n)]; DEMANDE_STOCK_CHERCHE.at=Date.now(); setTab('garage'); }}/>}
       {AUTH.user && <GaleriePopsCoque/>}
       {/* (9 déc.) Une vente Vestiaire captée depuis la dernière visite : la feuille « Nouvelle vente » (une fois par vente). */}
+      {/* (21 déc.) La fête du robot à chaque vente prouvée (Vinted : les preuves de la coque, `prixPreuves` ; Vestiaire : sa règle). */}
+      {AUTH.user && <FeteVenteCoque preuves={prixPreuves} ventes={ventesCoque}/>}
       {AUTH.user && <VenteArriveeCoque/>}
       {/* (11 nov., lot centre-aide) L'aide ouverte depuis la loupe. Rien ne s'ouvre seul. */}
       <CentreAide/>
