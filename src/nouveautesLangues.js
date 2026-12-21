@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['La tua impresa: chiesta una volta sola', '«No, grazie» basta; tutto resta in Fatture.'],
     de: ['Dein Unternehmen: nur einmal gefragt', '„Nein danke“ genügt; alles bleibt unter Rechnungen.'],
   },
+  'codes-anti-robot': {
+    en: ['Sign-in code better protected', 'Five wrong codes: the field takes a break.'],
+    es: ['Código de acceso mejor protegido', 'Cinco códigos erróneos: el campo hace una pausa.'],
+    it: ['Codice di accesso più protetto', 'Cinque codici errati: il campo fa una pausa.'],
+    de: ['Anmeldecode besser geschützt', 'Fünf falsche Codes: das Feld macht eine Pause.'],
+  },
   'equipe-bientot': {
     en: ['Team mode: coming soon', 'Inviting a helper comes later.'],
     es: ['Modo equipo: pronto', 'Invitar a un ayudante llegará más tarde.'],

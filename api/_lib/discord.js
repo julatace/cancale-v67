@@ -198,18 +198,22 @@ export async function attenteDiscord(req, res, utilisateur, corps, f = fetchAvec
   const code = String((corps && corps.code) || '').replace(/\D/g, '');
   if (!code) return res.status(200).json({ ok: true, pret: false, code: 'requis' });
   const essais = Number(d.essais) || 0;
+  if (essais >= ESSAIS_CODE) { await effacer(); return res.status(200).json({ ok: true, pret: false, code: 'epuise' }); }
+  // (20 déc., codes-anti-robot) L'essai est compté AVANT la comparaison (comparer-et-échanger sur `essais`) :
+  // avant, un essai FAUX était compté, mais un essai JUSTE ne l'était pas — un robot qui envoyait des centaines de
+  // codes EN MÊME TEMPS (tous lisent `essais = 0`) voyait les faux échouer à s'inscrire (503) et le juste passer.
+  // Maintenant chaque comparaison consomme un essai confirmé par la base : jamais plus de ESSAIS_CODE comparaisons
+  // par code montré, quelles que soient les adresses IP ou la concurrence. Sans écriture confirmée : « pas su ».
+  const n = essais + 1;
+  try {
+    const r = await f(ligne + '&data->>essais=eq.' + essais, { method: 'PATCH',
+      headers: { ...enTetesService(), 'Content-Type': 'application/json', Prefer: 'return=representation' },
+      body: JSON.stringify({ data: { ...d, essais: n } }) });
+    const j = r && r.ok ? await r.json().catch(() => null) : null;
+    if (!Array.isArray(j) || j.length !== 1) return res.status(503).json({ ok: false, erreur: 'pas-su' });
+  } catch (_) { return res.status(503).json({ ok: false, erreur: 'pas-su' }); }
   if (!CODE_RE.test(code) || !egal(d.c, empreinteCode(ticket, code))) {
-    const n = essais + 1;
     if (n >= ESSAIS_CODE) { await effacer(); return res.status(200).json({ ok: true, pret: false, code: 'epuise' }); }
-    // L'essai est compté AVANT de répondre (comparer-et-échanger) : sans écriture
-    // confirmée, pas de nouvel essai — sinon deviner le code serait illimité.
-    try {
-      const r = await f(ligne + '&data->>essais=eq.' + essais, { method: 'PATCH',
-        headers: { ...enTetesService(), 'Content-Type': 'application/json', Prefer: 'return=representation' },
-        body: JSON.stringify({ data: { ...d, essais: n } }) });
-      const j = r && r.ok ? await r.json().catch(() => null) : null;
-      if (!Array.isArray(j) || j.length !== 1) return res.status(503).json({ ok: false, erreur: 'pas-su' });
-    } catch (_) { return res.status(503).json({ ok: false, erreur: 'pas-su' }); }
     return res.status(200).json({ ok: true, pret: false, code: 'faux', restants: ESSAIS_CODE - n });
   }
   await effacer();
