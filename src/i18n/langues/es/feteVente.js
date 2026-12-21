@@ -5,7 +5,7 @@ export default {
     "other": "+{n} ventas"
   },
   "fete.dit": {
-    "one": "¡Nueva venta!",
+    "one": "¡{n} venta nueva!",
     "other": "¡{n} ventas nuevas!"
   },
   "fete.reglage.lib": "Fiesta del robot",
