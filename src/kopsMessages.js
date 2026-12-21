@@ -22,6 +22,8 @@ export function conversationNette(id, c, via) {
   const ms = Date.parse(String(c.maj || '')); if (Number.isFinite(ms)) o.maj = new Date(ms).toISOString();
   if (typeof c.photo === 'string' && /^https:\/\/[^\s"'<>]{4,600}$/i.test(c.photo)) o.photo = c.photo;
   const e = txt(c.etape, 30); if (/^[a-z_]{2,30}$/.test(e)) o.etape = e;
+  if (c.masquee === true) o.masquee = true;   // (21 déc., `kopsretours`) masquée dans l'outil : à part, jamais perdue
+  if (/^\d{5,20}$/.test(String(c.tx || ''))) o.tx = String(c.tx);
   return o;
 }
 

@@ -541,6 +541,7 @@ import { ouvrirAtelierVente, EVT_ATELIER_VENTE } from "./atelier/ouvrir.js";   /
 import { ouvrirScannerFiligrane, EVT_SCANNER_FILIGRANE } from "./scanner/ouvrir.js";   // (20 déc., scanner-filigrane)
 import { ouvrirPreparerPhotos, EVT_PREPARER, ouvrirNouveau, EVT_NOUVEAU, ouvrirEnAttente, EVT_EN_ATTENTE, EVT_NOUVEAU_ETAT, EVT_NOUVEAU_FERMER, basculerNouveau, nouveauOuvert } from "./enAttente/preparer.js";
 import { prefixeLike } from './motifLike.js';
+import { MOTIF_RETOURS_TIERS, SELECT_RETOURS_TIERS, MOTIF_BORDRETOUR_TIERS, SELECT_BORDRETOUR_TIERS, bordsDeKops } from './kopsRetours.js';
 function HotePreparerPhotos() {
   const [etat, setEtat] = React.useState({ monte: false, ouverte: false, appareil: false, fichiers: null });
   React.useEffect(() => { const f = (e) => { const d = (e && e.detail) || {}; setEtat({ monte: true, ouverte: true, appareil: !!d.appareil, fichiers: Array.isArray(d.fichiers) ? d.fichiers : null }); }; window.addEventListener(EVT_PREPARER, f); return () => window.removeEventListener(EVT_PREPARER, f); }, []);
@@ -9108,8 +9109,16 @@ const lireRetoursAchat = async (c) => {
     lireTout('id=like.email_rembachat_*&select=id,tx:meta->>transaction,montant:meta->>montant,estime:meta->>estime,at:meta->>receivedAt', { strict: true }).catch(() => null),
     lireTout('id=like.email_retourdemande_*&select=id,conv:meta->>conv,sens:meta->>sens', { strict: true }).catch(() => null),
   ]);
+  // (21 déc., ext. `kopsretours`) + les retours lus sur Kops / V-Tools (date limite LUE, transporteur, point, lien) et les PDF que
+  // la page de l'outil a téléchargés (src/kopsRetours.js) — projetés, jamais `data` ; ratés ⇒ les e-mails seuls, dit `tiers: null`.
+  const [kr, kp] = await Promise.all([
+    lireTout(`id=like.${MOTIF_RETOURS_TIERS}&select=${SELECT_RETOURS_TIERS}`, { strict: true }).catch(() => null),
+    lireTout(`id=like.${MOTIF_BORDRETOUR_TIERS}&select=${SELECT_BORDRETOUR_TIERS}`, { strict: true }).catch(() => null),
+  ]);
+  const bordsKops = bordsDeKops(kr, kp);
   const v = {
-    bords: Array.isArray(b) ? b.map((x) => ({ ...x, tx: x.transaction, at: x.receivedAt, pdf: x.pdf != null && x.pdf !== '' && x.pdf !== false && x.pdf !== 'false' })) : null,
+    bords: Array.isArray(b) ? [...b.map((x) => ({ ...x, tx: x.transaction, at: x.receivedAt, pdf: x.pdf != null && x.pdf !== '' && x.pdf !== false && x.pdf !== 'false' })), ...(Array.isArray(bordsKops) ? bordsKops : [])] : null,
+    tiers: Array.isArray(kr) ? kr : null,
     remb: Array.isArray(r) ? r : null,
     demandes: Array.isArray(d) ? d : null,
   };

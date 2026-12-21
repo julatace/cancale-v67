@@ -5832,6 +5832,12 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
   }
   // 5.577 (`kopscapte`) : les achats, comptes et compléments sûrs ; l'hôte d'API d'un autre domaine (son nom seul).
   // 5.700 (`kopsmessages`) : les conversations de ses comptes d'achat lues sur l'outil.
+  // 21 déc. (`kopsretours`) : le détail d'une conversation (état, événements, messages, retour) et le PDF d'un bordereau de
+  // retour que la page de l'outil a téléchargé.
+  if (msg && msg.from === 'vrm-tiers' && (msg.action === 'details' || msg.action === 'retourpdf')) {
+    (msg.action === 'details' ? tiersRecevoirDetails(msg, sender) : tiersRecevoirRetourPdf(msg, sender)).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
   if (msg && msg.from === 'vrm-tiers' && msg.action === 'discussions') {
     tiersRecevoirDiscussions(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
@@ -69793,6 +69799,7 @@ function tiersDiscussionNette(x) {
   if (Number.isSafeInteger(x.nb) && x.nb > 0 && x.nb < 1000) o.nb = x.nb;
   if (typeof x.etape === 'string' && /^[a-z][a-z_]{1,29}$/.test(x.etape)) o.etape = x.etape;
   if (typeof x.photo === 'string' && /^https:\/\/[^\s"'<>]{4,600}$/i.test(x.photo)) o.photo = x.photo;
+  if (typeof x.masquee === 'boolean') o.masquee = x.masquee;   // 21 déc. (`kopsretours`)
   return o;
 }
 function tiersDiscussionFusion(a, n) {
@@ -69800,7 +69807,7 @@ function tiersDiscussionFusion(a, n) {
   const an = Date.parse(a.maj || ''), nn = Date.parse(n.maj || '');
   const neuf = !Number.isFinite(an) || (Number.isFinite(nn) && nn >= an);
   const out = { ...a };
-  for (const [k, v] of Object.entries(n)) { if (v === '' || v == null) continue; if (!neuf && ['texte', 'maj', 'nonLu', 'etape', 'nb'].includes(k)) continue; out[k] = v; }
+  for (const [k, v] of Object.entries(n)) { if (v === '' || v == null) continue; if (!neuf && ['texte', 'maj', 'nonLu', 'etape', 'nb', 'masquee'].includes(k)) continue; out[k] = v; }
   return out;
 }
 let _tiersMsgsFil = Promise.resolve();
@@ -69858,6 +69865,143 @@ async function tiersRangerDiscussions(code, l) {
   noterDiag(r === false ? 'tiers_msgs_rates' : 'tiers_msgs_ranges');
   if (r !== false) { o.ecrit = Date.now(); tout[code] = o; try { await chrome.storage.local.set({ [TIERS_MSGS]: tout }); } catch (_) {} }
   return { ok: true, ecrit: r !== false, code: r === false ? 'ecriture' : '', n: Object.keys(o.conv).length, nouvelles: r === false ? 0 : nouvelles };
+}
+// ══ 21 déc. (`kopsretours`, Julien : captures de la messagerie de Kops) — LITIGES, RETOURS ET BORDEREAUX DE RETOUR ══════════
+// tiers-forme.js tire des réponses de la PAGE le détail d'une conversation : son n°, SA transaction, l'état (« Livrée »,
+// « Problème après la livraison »), les événements datés, les messages, et le RETOUR à faire (date limite LUE, transporteur,
+// point, lien du bordereau). ICI tout est revérifié puis rangé :
+//   · `harvest_{compte VRM}_convtiers_{t2|t3}_{n° conv}` : le détail (événements et messages FUSIONNÉS, jamais retirés ;
+//     la ligne RELUE d'abord, lecture ratée ⇒ rien écrit) ;
+//   · `harvest_{compte VRM}_retours_tiers_{t2|t3}` = { retours: { [tx]: … }, convs: { [conv]: { tx, statut, litige } } } —
+//     petit, lu par l'app sans `data` entier ; une case vide ne vide rien ;
+//   · `harvest_{compte VRM}_bordretour_tiers_{tx}` : le PDF (« %PDF ») que la page a téléchargé à l'adresse EXACTE lue dans
+//     SA conversation, et les scalaires du retour (lus par `meta`, comme `email_bordretour_*`).
+// Rien n'est jamais envoyé à l'outil ni à Vinted ; aucune requête de plus.
+const RE_TIERS_HTTPS = /^https:\/\/[^\s"'<>]{4,600}$/i;
+const tiersDateIso = (v) => { const m = Date.parse(String(v || '')); return typeof v === 'string' && v.length <= 40 && Number.isFinite(m) ? new Date(m).toISOString() : ''; };
+function tiersDetailNet(x) {
+  if (!x || typeof x !== 'object' || !/^\d{5,20}$/.test(String(x.conv || ''))) return null;
+  const o = { conv: String(x.conv) };
+  if (/^\d{5,20}$/.test(String(x.tx || '')) && String(x.tx) !== o.conv) o.tx = String(x.tx);
+  const st = tiersTexte(x.statut, 80); if (st && !/@/.test(st)) o.statut = st;
+  const c = String(x.compte || ''); if (RE_TIERS_PSEUDO.test(c)) o.compte = c;
+  if (x.litige === true) o.litige = true;
+  if (Array.isArray(x.evenements)) { const l = x.evenements.slice(-30).map((e) => { if (!e || typeof e !== 'object') return null; const r = {}; const a = tiersDateIso(e.at); if (a) r.at = a; const t = tiersTexte(e.titre, 160); if (t && !/@/.test(t)) r.titre = t; const s2 = tiersTexte(e.sous, 160); if (s2 && !/@/.test(s2)) r.sous = s2; return r.titre || r.sous ? r : null; }).filter(Boolean); if (l.length) o.evenements = l; }
+  if (Array.isArray(x.messages)) { const l = x.messages.slice(-40).map((m) => { if (!m || typeof m !== 'object') return null; const t = tiersTexte(m.texte, 1000); if (!t || /[\w.+-]+@[\w-]+\.[\w.-]+/.test(t)) return null; const r = { texte: t }; const a = tiersDateIso(m.at); if (a) r.at = a; if (/^\d{1,20}$/.test(String(m.id || ''))) r.id = String(m.id); if (typeof m.deMoi === 'boolean') r.deMoi = m.deMoi; return r; }).filter(Boolean); if (l.length) o.messages = l; }
+  if (x.retour && typeof x.retour === 'object') {
+    const r = {};
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(x.retour.limite || '')) && Number.isFinite(Date.parse(x.retour.limite + 'T12:00:00Z'))) r.limite = String(x.retour.limite);
+    if (RE_TIERS_HTTPS.test(String(x.retour.lien || ''))) r.lien = String(x.retour.lien);
+    const t = tiersTexte(x.retour.transporteur, 40); if (t) r.transporteur = t;
+    const p2 = tiersTexte(x.retour.point, 80); if (p2 && !/@/.test(p2)) r.point = p2;
+    if (r.limite || r.lien) o.retour = r;
+  }
+  if (RE_TIERS_HTTPS.test(String(x.page || ''))) o.page = String(x.page);
+  return o.evenements || o.messages || o.statut || o.retour ? o : null;
+}
+// Événements et messages : l'union (même date et même texte = le même), dans l'ordre des dates ; rien n'est retiré.
+function tiersUnion(a, n, cle, max) {
+  const m = new Map();
+  for (const x of [...(Array.isArray(a) ? a : []), ...(Array.isArray(n) ? n : [])]) { if (!x || typeof x !== 'object') continue; const k = cle(x); if (!m.has(k)) m.set(k, x); else m.set(k, { ...m.get(k), ...x }); }
+  return [...m.values()].sort((x, y) => String(x.at || '').localeCompare(String(y.at || ''))).slice(-max);
+}
+function tiersDetailFusion(a, n) {
+  const out = { ...(a || {}) };
+  for (const [k, v] of Object.entries(n)) { if (v === '' || v == null || k === 'evenements' || k === 'messages' || k === 'retour') continue; out[k] = v; }
+  out.evenements = tiersUnion(a && a.evenements, n.evenements, (e) => `${e.at || ''}|${e.titre || ''}|${e.sous || ''}`, 60);
+  out.messages = tiersUnion(a && a.messages, n.messages, (m) => m.id ? 'i' + m.id : `${m.at || ''}|${m.texte}`, 200);
+  if (!out.evenements.length) delete out.evenements; if (!out.messages.length) delete out.messages;
+  if (n.retour || (a && a.retour)) { const r = { ...((a && a.retour) || {}) }; for (const [k, v] of Object.entries(n.retour || {})) if (v) r[k] = v; out.retour = r; }
+  return out;
+}
+async function tiersRecevoirDetails(msg, sender) {
+  if (!sender || sender.id !== chrome.runtime.id || !sender.tab || (sender.frameId || 0) !== 0) return { ok: false, code: 'origine' };
+  let hote = ''; try { hote = new URL(String(sender.tab.url || sender.url || '')).hostname.toLowerCase(); } catch (_) {}
+  const outil = tiersOutilDe(hote);
+  if (!outil) return { ok: false, code: 'hote' };
+  if (!(await tiersEnService())) return { ok: false, code: 'eteint' };
+  if (!(await tiersJeLis(outil.code))) return { ok: true, tais: true, code: 'autre-lit' };
+  const l = (Array.isArray(msg && msg.details) ? msg.details.slice(0, 20) : []).map(tiersDetailNet).filter(Boolean);
+  if (!l.length) return { ok: false, code: 'vide' };
+  const p = _tiersMsgsFil.then(() => tiersRangerDetails(outil.code, l));
+  _tiersMsgsFil = p.catch(() => {});
+  return p;
+}
+async function tiersLireLigne(id, owner, select) {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${encodeURIComponent(id)}&owner=eq.${encodeURIComponent(owner)}&select=${select}`, { headers: await sbHeaders(), signal: signalDelai(SB_DELAI_LECTURE_MS) });
+    const j = r.ok ? await r.json() : null;
+    return Array.isArray(j) ? j : null;
+  } catch (_) { return null; }
+}
+async function tiersRangerDetails(code, l) {
+  const owner = ownerDeSession(await loadSession());
+  if (!/^[0-9a-f-]{20,40}$/i.test(owner)) { noterDiag('tiers_details_sans_session'); return { ok: false, code: 'session' }; }
+  let ecrits = 0, rates = 0;
+  // 1. Le détail de CHAQUE conversation (sa ligne relue d'abord).
+  for (const n of l) {
+    const id = `harvest_${owner}_convtiers_${code}_${n.conv}`;
+    const lu = await tiersLireLigne(id, owner, 'd:data');   // une petite ligne (une conversation) — jamais une ligne lourde
+    if (!lu) { noterDiag('tiers_details_lecture_ratee'); rates++; continue; }
+    const avant = lu[0] && lu[0].d && typeof lu[0].d === 'object' ? tiersDetailNet(lu[0].d) || {} : null;
+    const f = tiersDetailFusion(avant, n);
+    const data = { type: 'conv_tiers', outil: code, v: 1, capturedAt: new Date().toISOString(), version: CODE_VERSION, ...f };
+    const r = await supabaseUpsert('app_data', [{ id, data }], 'id');
+    if (r === false) rates++; else ecrits++;
+  }
+  // 2. Le résumé : retours (par n° de transaction) et état des conversations (par n°).
+  const idR = `harvest_${owner}_retours_tiers_${code}`;
+  const luR = await tiersLireLigne(idR, owner, 'r:data->retours,c:data->convs');
+  if (!luR) { noterDiag('tiers_retours_lecture_ratee'); return { ok: true, ecrit: false, code: 'lecture', ecrits, rates }; }
+  const retours = luR[0] && luR[0].r && typeof luR[0].r === 'object' ? { ...luR[0].r } : {};
+  const convs = luR[0] && luR[0].c && typeof luR[0].c === 'object' ? { ...luR[0].c } : {};
+  let change = false;
+  const maj = new Date().toISOString();
+  for (const n of l) {
+    const c0 = convs[n.conv] || {}; const c1 = { ...c0 };
+    for (const k of ['tx', 'statut', 'compte']) if (n[k]) c1[k] = n[k];
+    if (n.litige) c1.litige = true;
+    if (JSON.stringify(c0) !== JSON.stringify(c1)) { c1.maj = maj; convs[n.conv] = c1; change = true; }
+    if (n.tx && n.retour) {
+      const r0 = retours[n.tx] || {}; const r1 = { ...r0, tx: n.tx, conv: n.conv };
+      for (const k of ['limite', 'lien', 'transporteur', 'point']) if (n.retour[k]) r1[k] = n.retour[k];
+      for (const k of ['statut', 'compte', 'page']) if (n[k]) r1[k] = n[k];
+      if (n.litige) r1.litige = true;
+      if (JSON.stringify(r0) !== JSON.stringify({ ...r1, maj: r0.maj })) { r1.maj = maj; retours[n.tx] = r1; change = true; }
+    }
+  }
+  const ids = Object.keys(convs); if (ids.length > 3000) for (const k of ids.sort((x, y) => String(convs[y].maj || '').localeCompare(String(convs[x].maj || ''))).slice(3000)) delete convs[k];
+  if (!change) return { ok: true, ecrit: false, ecrits, rates };
+  const data = { type: 'retours_tiers', outil: code, v: 1, capturedAt: maj, version: CODE_VERSION, n: Object.keys(retours).length, retours, convs };
+  const r = await supabaseUpsert('app_data', [{ id: idR, data }], 'id');
+  noterDiag(r === false ? 'tiers_retours_rates' : 'tiers_retours_ranges');
+  return { ok: true, ecrit: r !== false, ecrits, rates };
+}
+async function tiersRecevoirRetourPdf(msg, sender) {
+  if (!sender || sender.id !== chrome.runtime.id || !sender.tab || (sender.frameId || 0) !== 0) return { ok: false, code: 'origine' };
+  let hote = ''; try { hote = new URL(String(sender.tab.url || sender.url || '')).hostname.toLowerCase(); } catch (_) {}
+  const outil = tiersOutilDe(hote);
+  if (!outil) return { ok: false, code: 'hote' };
+  if (!(await tiersEnService())) return { ok: false, code: 'eteint' };
+  const tx = String((msg && msg.tx) || ''); const b64 = typeof (msg && msg.b64) === 'string' ? msg.b64 : '';
+  if (!/^\d{5,20}$/.test(tx) || b64.length > 4400000 || !/^JVBER/.test(b64)) return { ok: false, code: 'forme' };
+  try { const t = atob(b64.slice(0, 8)); if (!t.startsWith('%PDF')) return { ok: false, code: 'forme' }; } catch (_) { return { ok: false, code: 'forme' }; }
+  const owner = ownerDeSession(await loadSession());
+  if (!/^[0-9a-f-]{20,40}$/i.test(owner)) return { ok: false, code: 'session' };
+  // Les scalaires du retour, par SON n° (le résumé rangé) ; lecture ratée ⇒ le PDF seul (jamais une date inventée).
+  const lu = await tiersLireLigne(`harvest_${owner}_retours_tiers_${outil.code}`, owner, 'r:data->retours');
+  const r0 = lu && lu[0] && lu[0].r && typeof lu[0].r === 'object' ? lu[0].r[tx] : null;
+  const r = r0 && typeof r0 === 'object' ? r0 : {};
+  const data = { type: 'bordretour_tiers', outil: outil.code, v: 1, transaction: tx, sens: 'achat', source: outil.code, receivedAt: new Date().toISOString(), capturedAt: new Date().toISOString(), version: CODE_VERSION, pdfB64: b64 };
+  const conv = String((msg && msg.conv) || ''); if (/^\d{5,20}$/.test(conv)) data.conv = conv;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(r.limite || ''))) { data.dateLimite = r.limite; data.dateLimiteIso = `${r.limite}T22:59:00.000Z`; }
+  if (r.transporteur) data.transporteurPdf = tiersTexte(r.transporteur, 40);
+  if (r.point) data.point = tiersTexte(r.point, 80);
+  if (RE_TIERS_PSEUDO.test(String(r.compte || ''))) data.account = String(r.compte);
+  if (RE_TIERS_HTTPS.test(String(r.lien || ''))) data.lien = String(r.lien);
+  const w = await supabaseUpsert('app_data', [{ id: `harvest_${owner}_bordretour_tiers_${tx}`, data }], 'id');
+  noterDiag(w === false ? 'tiers_bordretour_rate' : 'tiers_bordretour_range');
+  return { ok: w !== false };
 }
 // 5.700 (18 déc., Julien : « qu'on VOIE que ça capte ») : après chaque écriture ACCEPTÉE, le robot de CET onglet dit les
 // TOTAUX de ce qui est dans VRM pour cet outil — « Lu dans Kops : 7 comptes · 54 conversations · 68 achats ». Un nombre jamais

@@ -8,6 +8,7 @@ import { tr, date as dateLoc, heure as heureLoc } from '../i18n/index.js';
 import { Groupe, Rangee, Puce } from '../natif/index.js';
 import { Vignette } from '../natif/Rangee.jsx';
 import { MOTIF_MESSAGES_TIERS, SELECT_MESSAGES_TIERS, conversationsParCompte } from '../kopsMessages.js';
+import { MOTIF_RETOURS_TIERS, SELECT_RETOURS_TIERS, etatsConvsOutil, categoriesDe } from '../kopsRetours.js';
 
 const NOM = { kops: 'Kops', vtools: 'V-Tools' };
 const quand = (iso) => {
@@ -16,8 +17,10 @@ const quand = (iso) => {
   return d.toDateString() === j.toDateString() ? heureLoc(d) : dateLoc(d, { day: 'numeric', month: 'short' });
 };
 
-export function MessagesKops({ lireTout, lignes: lignesDonnees }) {
+export function MessagesKops({ lireTout, lignes: lignesDonnees, retours: retoursDonnes }) {
   const [lignes, setLignes] = React.useState(lignesDonnees !== undefined ? lignesDonnees : undefined);
+  // (21 déc., `kopsretours`) l'état de chaque conversation (litige, statut de la transaction), par SON n° — pas su ⇒ rien dit.
+  const [retours, setRetours] = React.useState(retoursDonnes !== undefined ? retoursDonnes : undefined);
   React.useEffect(() => {
     if (lignesDonnees !== undefined || typeof lireTout !== 'function') return undefined;
     let vivant = true;
@@ -25,7 +28,20 @@ export function MessagesKops({ lireTout, lignes: lignesDonnees }) {
       .then((l) => { if (vivant) setLignes(Array.isArray(l) ? l : null); }, () => { if (vivant) setLignes(null); });
     return () => { vivant = false; };
   }, [lireTout, lignesDonnees]);
-  const r = React.useMemo(() => (lignes === undefined ? undefined : conversationsParCompte(lignes)), [lignes]);
+  React.useEffect(() => {
+    if (retoursDonnes !== undefined || typeof lireTout !== 'function') return undefined;
+    let vivant = true;
+    lireTout(`id=like.${MOTIF_RETOURS_TIERS}&select=${SELECT_RETOURS_TIERS}`)
+      .then((l) => { if (vivant) setRetours(Array.isArray(l) ? l : null); }, () => { if (vivant) setRetours(null); });
+    return () => { vivant = false; };
+  }, [lireTout, retoursDonnes]);
+  const etats = React.useMemo(() => etatsConvsOutil(retours), [retours]);
+  const r0 = React.useMemo(() => (lignes === undefined ? undefined : conversationsParCompte(lignes)), [lignes]);
+  const r = React.useMemo(() => {
+    if (!r0 || !(etats instanceof Map)) return r0;
+    const avec = (c) => { const e = etats.get(c.via + ':' + c.id); return e ? { ...c, litige: !!e.litige, statutTx: e.statut || '' } : c; };
+    return { ...r0, comptes: r0.comptes.map((g) => ({ ...g, conversations: g.conversations.map(avec) })) };
+  }, [r0, etats]);
   if (r === undefined) return null;
   if (r === null) return <GroupeOutil r={null} via="kops"/>;
   // Un groupe par outil (Kops, V-Tools) ; rien lu d'un outil ⇒ son groupe se tait.
@@ -40,9 +56,15 @@ export function MessagesKops({ lireTout, lignes: lignesDonnees }) {
 function GroupeOutil({ r, via }) {
   const [choix, setChoix] = React.useState([]);   // (18 déc.) un, plusieurs ou tous ses comptes ([] = tous)
   const [ouvert, setOuvert] = React.useState(true);
+  const [cat, setCat] = React.useState('');   // (21 déc.) '' = toutes · une catégorie de l'outil · 'masquees'
   const titre = NOM[via] || NOM.kops;
   const groupes = r ? r.comptes.filter((g) => !choix.length || choix.includes(g.via + ':' + g.compte)) : [];
-  const convs = groupes.flatMap((g) => g.conversations).sort((a, b) => String(b.maj || '').localeCompare(String(a.maj || ''))).slice(0, 60);
+  const toutes = groupes.flatMap((g) => g.conversations);
+  const cats = categoriesDe(toutes);
+  const nMasquees = toutes.filter((c) => c.masquee).length;
+  const convs = toutes.filter((c) => (cat === 'masquees' ? c.masquee : !c.masquee && (!cat || (c.etape || 'other') === cat)))
+    .sort((a, b) => String(b.maj || '').localeCompare(String(a.maj || ''))).slice(0, 60);
+  const nomCat = (k) => { const t = tr('kmsg.cat.' + k); return t === 'kmsg.cat.' + k ? k.replace(/_/g, ' ') : t; };
   return (
     <Groupe titre={titre} repli={{ ouvert, onBascule: () => setOuvert((v) => !v), n: r ? String(r.total) : '—' }}
       attrs={{ 'data-messages-kops': r == null ? 'passu' : 'lu', 'data-messages-outil': via, 'data-kops-conversations': r ? String(r.total) : '', 'data-kops-comptes': r ? String(r.comptes.length) : '' }}>
@@ -56,11 +78,20 @@ function GroupeOutil({ r, via }) {
                 {g.compte} · {g.n}{g.nonLus ? ' •' : ''}</Puce>;
             })}
           </div>
+          {cats.length || nMasquees ? (
+            <div className="n-kmsg-puces" role="group" aria-label={tr('kmsg.categories')} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '0 12px 6px' }} data-kops-categories="">
+              <Puce presse={!cat} onClick={() => setCat('')} attrs={{ 'data-kops-cat': '' }}>{tr('kmsg.toutesCat', { n: toutes.length - nMasquees })}</Puce>
+              {cats.map((x) => <Puce key={x.cle} presse={cat === x.cle} onClick={() => setCat(cat === x.cle ? '' : x.cle)} attrs={{ 'data-kops-cat': x.cle, 'data-kops-cat-n': String(x.n) }}>{nomCat(x.cle)} · {x.n}</Puce>)}
+              {nMasquees ? <Puce presse={cat === 'masquees'} onClick={() => setCat(cat === 'masquees' ? '' : 'masquees')} attrs={{ 'data-kops-cat': 'masquees', 'data-kops-cat-n': String(nMasquees) }}>{tr('kmsg.masquees', { n: nMasquees })}</Puce> : null}
+            </div>
+          ) : null}
           {convs.map((c) => (
             <Rangee key={c.via + c.id} vignette={c.photo ? <Vignette src={c.photo} taille={44}/> : null}
-              titre={c.autre || '—'} sousTitre={c.texte || ''} valeur={quand(c.maj)} valeurForte={!!c.nonLu}
+              titre={c.autre || '—'}
+              sousTitre={<>{c.litige ? <span className="n-kmsg-litige" data-kops-litige-badge="" style={{ fontWeight: 700 }}>{c.statutTx || tr('kmsg.litige')} · </span> : null}{c.etape ? <span data-kops-cat-ligne={c.etape}>{nomCat(c.etape)} · </span> : null}{c.texte || ''}</>}
+              valeur={quand(c.maj)} valeurForte={!!c.nonLu}
               detailValeur={choix.length === 1 ? '' : c.compte}
-              attrs={{ 'data-kops-conv': c.id, 'data-kops-conv-compte': c.compte, 'data-kops-nonlu': c.nonLu ? '1' : '0' }}/>
+              attrs={{ 'data-kops-conv': c.id, 'data-kops-conv-compte': c.compte, 'data-kops-nonlu': c.nonLu ? '1' : '0', 'data-kops-etape': c.etape || '', 'data-kops-masquee': c.masquee ? '1' : undefined, 'data-kops-litige': c.litige ? '1' : undefined }}/>
           ))}
           {r.maj ? <Rangee titre={tr('kmsg.lu', { o: titre, quand: quand(r.maj) })} attrs={{ 'data-kops-maj': '' }}/> : null}
         </>

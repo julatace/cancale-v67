@@ -67,7 +67,25 @@
     if (Number.isSafeInteger(x.nb) && x.nb > 0 && x.nb < 1000) o.nb = x.nb;
     if (typeof x.etape === 'string' && /^[a-z][a-z_]{1,29}$/.test(x.etape)) o.etape = x.etape;
     if (typeof x.photo === 'string' && /^https:\/\/[^\s"'<>]{4,600}$/i.test(x.photo)) o.photo = x.photo;
+    if (typeof x.masquee === 'boolean') o.masquee = x.masquee;
     return o.compte || o.autre ? o : null;
+  };
+  // 21 déc. (`kopsretours`) : le DÉTAIL d'une conversation — n°, transaction, état, événements, messages, retour ; revérifié.
+  const RE_HTTPS = /^https:\/\/[^\s"'<>]{4,600}$/i;
+  const court = (v, n) => (typeof v === 'string' && v.length <= n ? v : '');
+  const detail = (x) => {
+    if (!x || typeof x !== 'object' || !/^\d{5,20}$/.test(String(x.conv || ''))) return null;
+    const o = { conv: String(x.conv) };
+    if (/^\d{5,20}$/.test(String(x.tx || ''))) o.tx = String(x.tx);
+    const st = court(x.statut, 80); if (st && !/@/.test(st)) o.statut = st;
+    if (RE_PS.test(String(x.compte || ''))) o.compte = String(x.compte);
+    if (x.litige === true) o.litige = true;
+    const date = (v) => (typeof v === 'string' && v.length <= 40 && Number.isFinite(Date.parse(v)) ? v : '');
+    if (Array.isArray(x.evenements)) { const l = x.evenements.slice(-30).map((e) => { if (!e || typeof e !== 'object') return null; const r = {}; const a = date(e.at); if (a) r.at = a; const t = court(e.titre, 160); if (t && !/@/.test(t)) r.titre = t; const s2 = court(e.sous, 160); if (s2 && !/@/.test(s2)) r.sous = s2; return r.titre || r.sous ? r : null; }).filter(Boolean); if (l.length) o.evenements = l; }
+    if (Array.isArray(x.messages)) { const l = x.messages.slice(-40).map((m) => { if (!m || typeof m !== 'object') return null; const t = court(m.texte, 1000); if (!t || /[\w.+-]+@[\w-]+\.[\w.-]+/.test(t)) return null; const r = { texte: t }; const a = date(m.at); if (a) r.at = a; if (/^\d{1,20}$/.test(String(m.id || ''))) r.id = String(m.id); if (typeof m.deMoi === 'boolean') r.deMoi = m.deMoi; return r; }).filter(Boolean); if (l.length) o.messages = l; }
+    if (x.retour && typeof x.retour === 'object') { const r = {}; if (/^\d{4}-\d{2}-\d{2}$/.test(String(x.retour.limite || ''))) r.limite = x.retour.limite; if (RE_HTTPS.test(String(x.retour.lien || ''))) r.lien = x.retour.lien; const t = court(x.retour.transporteur, 40); if (t) r.transporteur = t; const p2 = court(x.retour.point, 80); if (p2 && !/@/.test(p2)) r.point = p2; if (r.limite || r.lien) o.retour = r; }
+    if (RE_HTTPS.test(String(x.page || ''))) o.page = String(x.page);
+    return o.evenements || o.messages || o.statut || o.retour ? o : null;
   };
   let na = 0;
   window.addEventListener('message', (ev) => {
@@ -77,6 +95,17 @@
       if (typeof d.ailleurs === 'string') {
         const h = d.ailleurs.toLowerCase();
         if (/^[a-z0-9.-]{3,80}$/.test(h)) { na++; chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'ailleurs', hote: h }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); }
+        return;
+      }
+      if (Array.isArray(d.details)) {
+        const ds = d.details.slice(0, 20).map(detail).filter(Boolean);
+        if (ds.length) { na++; chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'details', details: ds }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); }
+        return;
+      }
+      // 21 déc. (`kopsretours`) : le PDF d'un bordereau de retour que la page a téléchargé (« %PDF », 4 Mo au plus).
+      if (d.retourPdf && typeof d.retourPdf === 'object') {
+        const r = d.retourPdf; const b64 = typeof r.b64 === 'string' ? r.b64 : '';
+        if (/^\d{5,20}$/.test(String(r.tx || '')) && b64.length <= 4400000 && /^JVBER/.test(b64)) { na++; chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'retourpdf', tx: String(r.tx), conv: /^\d{5,20}$/.test(String(r.conv || '')) ? String(r.conv) : '', b64 }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); }
         return;
       }
       // 5.700 (`kopsmessages`) : les CONVERSATIONS de ses comptes d'achat — n° (chiffres), pseudos, aperçu, date, non lu ; rien d'autre.
