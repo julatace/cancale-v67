@@ -16,6 +16,8 @@
 //    A2 il est à droite, à côté du code (même rangée, au plus 28 px entre eux), le code en chasse fixe ≥ 20 px ;
 //    A3 rien n'est coupé sur une carte (aucun texte rogné, ni « … ») ; « Date limite pas sue » s'écrit en entier ;
 //    T1 la tête ne redit pas le nombre en grand (aucun chiffre ≥ 28 px) ; T2 au plus un bouton plein ; aucune erreur de page.
+//    R1 rayon ≤ 12 des puces (statuts, Filtres, Chercher) ; R2 la choisie pas blanche la nuit, encre ordinaire, une diode de 6 px ;
+//    R3 « Retiré » : zone touchée ≥ 44 px.
 //    D1 « Achats » écrit une fois et un seul « ⋯ », dans la vitrine puis sous « Liste » (le tableau).
 //  SHOTS=<dossier> : captures (regarde-les). BANC_DIST=<dist d'avant> : ROUGE (photo 56, anneau 16 dans la ligne grise, date coupée).
 // ═════════════════════════════════════════════════════════════════════════════
@@ -124,6 +126,30 @@ const lire = (pg) => pg.evaluate(() => {
           JSON.stringify(m.cartes.map((x) => [x.code, x.coupes])));
         Jn.dit(vue, 'T1 la tête ne redit pas le nombre en grand', !!m.tete && Array.isArray(m.tete.gros) && m.tete.gros.length === 0, JSON.stringify(m.tete));
         Jn.dit(vue, 'T2 au plus un bouton plein', m.pleins <= 1, String(m.pleins));
+        // R (21 déc., coordinateur — Julien ce jour : « pas de capsule blanche ni ronde ») R1 au téléphone, les puces de statut et
+        // « Filtres »/« Chercher » : rayon ≤ 12 ; R2 la choisie : pas blanche la nuit, texte à l'encre ordinaire (pas noir sur clair),
+        // UNE diode de 6 px ; R3 « Retiré » (à l'ordinateur, sur la carte) : la zone touchée fait 44 px de haut (dessin compact permis).
+        const puces = await pg.evaluate(() => {
+          const lum = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return null; const [r, g, b] = m.slice(0, 3).map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+          const ps = [...document.querySelectorAll('[data-av3-onglets] .stc-puce, [data-av3-frang] .stc-puce')].filter((e) => e.getClientRects().length);
+          const ch = document.querySelector('[data-av3-onglets] .stc-puce[aria-checked="true"]');
+          const d = ch ? getComputedStyle(ch, '::before') : null; const st = ch ? getComputedStyle(ch) : null;
+          const diodes = ch ? [...ch.querySelectorAll('*')].filter((x) => { const r = x.getBoundingClientRect(); return Math.round(r.width) === 6 && Math.round(r.height) === 6; }).length + (d && d.content !== 'none' && d.content !== 'normal' && parseFloat(d.width) === 6 && parseFloat(d.height) === 6 ? 1 : 0) : 0;
+          return { n: ps.length, rayons: ps.map((e) => parseFloat(getComputedStyle(e).borderTopLeftRadius)), fond: st && st.backgroundColor, lumFond: st && lum(st.backgroundColor), lumTexte: st && lum(st.color), diodes };
+        });
+        if (/^tel/.test(vue)) {
+          Jn.dit(vue, 'R1 puces de statut, « Filtres », « Chercher » : rayon ≤ 12 (aucune capsule ronde)', puces.n >= 3 && puces.rayons.every((r) => r <= 12), JSON.stringify(puces));
+          const nuit = /sombre/.test(vue);
+          Jn.dit(vue, 'R2 la puce choisie : pas blanche la nuit, texte à l’encre ordinaire, UNE diode de 6 px',
+            puces.lumFond != null && (!nuit || puces.lumFond < 0.5) && (!nuit || puces.lumTexte > 0.6) && puces.diodes === 1, JSON.stringify(puces));
+        } else {
+          const zone = await pg.evaluate(() => [...document.querySelectorAll('[data-av] [data-av-retire]')].filter((b) => b.getClientRects().length).map((b) => {
+            b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(), x = r.left + r.width / 2; let h = 0;
+            for (let y = Math.floor(r.top) - 10; y <= Math.ceil(r.bottom) + 10; y++) { const e = document.elementFromPoint(x, y); if (e && (e === b || b.contains(e))) h++; }
+            return { dessin: Math.round(r.height), zone: h };
+          }));
+          Jn.dit(vue, 'R3 « Retiré » : zone touchée ≥ 44 px de haut', zone.length > 0 && zone.every((z) => z.zone >= 44), JSON.stringify(zone));
+        }
         // D1 (21 déc., coordinateur : « Achats » écrit deux fois, le titre puis une rangée de boutons) : un écran ne redit pas son
         // titre ni son geste. Dans la vitrine PUIS sous « Liste » (le tableau, `vrm_achats_vue[_tel]` = 'tableau') : UN titre
         // « Achats » visible, UN « ⋯ » visible (la barre v3 du téléphone le porte ; la ligne d'avant se tait).

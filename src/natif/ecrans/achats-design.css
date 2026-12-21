@@ -81,4 +81,24 @@
   html:root:root:root:root:root:root body .av3-tete-quand { font-size: 13.5px !important; line-height: 18px !important; font-weight: 600 !important; color: var(--n-v3-encre) !important; }
   html:root:root:root:root:root:root body .av3-tete.av3-tete-compacte .av3-tete-codes { margin: 0 !important; flex: none !important; }
 }
+/* (21 déc., coordinateur — Julien ce jour) La rangée de statuts d'Achats reste UNE rangée de puces (19 déc. : jamais la grille de
+   tuiles), mais ni capsule blanche ni rond : rayon 10, surface unie ; la choisie = surface un cran plus claire + UNE diode de 6 px,
+   texte à l'encre ordinaire (jamais noir sur blanc). « Filtres » et « Chercher » au même rayon. Banc achats-design R1/R2. */
+@layer vrm-v3 {
+  html:root:root:root:root:root:root body .av3-tel :is([data-av3-onglets], .av3-frang) .stc-puce {
+    border-radius: 10px !important; background: var(--n-v3-puits) !important; background-clip: padding-box !important; box-shadow: none !important;
+    color: var(--n-v3-gris-2) !important; font-weight: 500 !important;
+  }
+  html:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce[aria-checked="true"],
+  html:root:root:root:root:root:root body .av3-tel .av3-frang .stc-puce[aria-pressed="true"] {
+    background: color-mix(in oklab, var(--n-v3-puits), var(--n-v3-encre) 10%) !important; color: var(--n-v3-encre) !important; font-weight: 600 !important;
+  }
+  html:root:root:root:root:root:root body .av3-tel [data-av3-onglets] .stc-puce[aria-checked="true"]::before {
+    content: '' !important; display: block !important; flex: none !important; width: 6px !important; height: 6px !important; border-radius: 50% !important;
+    background: var(--n-accent, var(--n-v3-encre)) !important; margin: 0 !important; position: static !important;
+  }
+  /* « Retiré » : le dessin reste compact (36), la zone touchée fait 44 (4 px de plus en haut et en bas). */
+  html:root:root:root:root:root:root body .av3-retire:not(.av3-ordi .av3-avec-talon > .av3-retire) { position: relative !important; }
+  html:root:root:root:root:root:root body .av3-retire::after { content: '' !important; position: absolute !important; inset: -4px 0 !important; border-radius: inherit !important; background: none !important; }
+}
 @media (prefers-reduced-motion: reduce) { .av3-carte-retrait { transition: none !important; } }
