@@ -87,8 +87,8 @@ async function captFeuille(o, nom) {
         if (!p || p.getAttribute('data-acr-partira') === 'lecture') return null;
         return { delai: (s.querySelector('[data-acr-bloc="delai"]') || { getAttribute: () => null }).getAttribute('data-acr-delai'), choix: s.querySelectorAll('[data-acr-delai-choix]').length,
           versions: s.querySelectorAll('[data-acr-version]').length, vars: [...s.querySelectorAll('[data-acr-var]')].map((x) => x.getAttribute('data-acr-var')), apercu: !!s.querySelector('[data-acr-apercu]'),
-          notes: s.querySelectorAll('[data-acr-note-choix]').length, precieux: (s.querySelector('[data-acr-precieux-r] [role="switch"]') || { getAttribute: () => null }).getAttribute('aria-checked'),
-          contre: (s.querySelector('[data-acr-contre-r] [role="switch"]') || { getAttribute: () => null }).getAttribute('aria-checked'),
+          notes: s.querySelectorAll('[data-acr-note-choix]').length, precieux: (() => { const x = s.querySelector('[data-acr-precieux]'); return x ? (x.getAttribute('aria-checked') || String(!!x.checked)) : null; })(),
+          contre: (() => { const x = s.querySelector('[data-acr-contre]'); return x ? (x.getAttribute('aria-checked') || String(!!x.checked)) : null; })(),
           partira: p.getAttribute('data-acr-partira'), lignes: [...s.querySelectorAll('[data-acr-ligne]')].map((x) => [x.getAttribute('data-acr-ligne'), x.getAttribute('data-acr-etat')]),
           pleins: [...document.querySelectorAll('[data-n-variante="plein"]')].filter((x) => x.getClientRects().length).length, gardes: s.querySelectorAll('[data-auto-garde]').length }; });
       await captFeuille(o, `perso-feuille-offre-${nom}`);
