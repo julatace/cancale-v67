@@ -29,6 +29,7 @@ import it from '../i18n/langues/it/tarifs.js';
 import de from '../i18n/langues/de/tarifs.js';
 import { suivreVisites } from '../accueil/visite.js';   // (5 déc.) le trafic, anonyme, listes fermées
 import './tarifs.css';
+import '../abonnement/choixForfait.css';   // (21 déc. soir) l'exception de palette de l'écran des offres, portée `data-offres-vtools`
 import '../design/studio-reste-public.css';   // (14 nov., Studio bleu clair) le bleu clair, le plein d'encre
 
 ajouterTextes({ fr, en, es, it, de });
@@ -86,6 +87,7 @@ export default function Tarifs() {
   ];
   const offre = (cle) => (
     <article key={cle} className={`vt-offre vt-offre-${cle}`} data-offre={cle} data-prix-offre={montantDe(cle)}>
+      {cle === 'pro' ? <span className="vf-reco" data-plus-choisi="">{tr('offres.recommande')}</span> : null}
       <div className="vt-offre-tete">
         <h2>{tr('offres.nom.' + cle)}</h2>
       </div>
@@ -113,7 +115,8 @@ export default function Tarifs() {
           {editeur === false ? <div className="vt-ligne-etat" role="note" data-etat-paiement="ferme"><span data-paiement-ferme="">{tr('tarifs.etat.ferme')}</span></div> : null}
         </section>
 
-        <section className="vt-offres" aria-label={tr('tarifs.offres.titre')}>
+        {/* (21 déc. soir, Julien) Les cartes d’offres à la VTools : zone sombre, Tout VRM liseré et recommandé (src/abonnement/choixForfait.css, portée `data-offres-vtools`). */}
+        <section className="vt-offres" data-offres-vtools="" aria-label={tr('tarifs.offres.titre')}>
           {OFFRES_VENDUES.map(offre)}
         </section>
 
