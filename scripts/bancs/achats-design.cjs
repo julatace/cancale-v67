@@ -130,7 +130,7 @@ const lire = (pg) => pg.evaluate(() => {
         // « Filtres »/« Chercher » : rayon ≤ 12 ; R2 la choisie : pas blanche la nuit, texte à l'encre ordinaire (pas noir sur clair),
         // UNE diode de 6 px ; R3 « Retiré » (à l'ordinateur, sur la carte) : la zone touchée fait 44 px de haut (dessin compact permis).
         const puces = await pg.evaluate(() => {
-          const lum = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return null; const [r, g, b] = m.slice(0, 3).map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+          const lum = (c) => { const t = String(c), m = t.match(/-?[\d.]+/g); if (!m) return null; const v = m.slice(0, 3).map(Number); if (/^okl(ab|ch)/.test(t)) return Math.pow(v[0] > 1 ? v[0] / 100 : v[0], 3); const k = /^color\(srgb/.test(t) ? 1 : 255; return (0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]) / k; };
           const ps = [...document.querySelectorAll('[data-av3-onglets] .stc-puce, [data-av3-frang] .stc-puce')].filter((e) => e.getClientRects().length);
           const ch = document.querySelector('[data-av3-onglets] .stc-puce[aria-checked="true"]');
           const d = ch ? getComputedStyle(ch, '::before') : null; const st = ch ? getComputedStyle(ch) : null;
