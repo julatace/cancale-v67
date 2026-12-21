@@ -82,7 +82,8 @@ async function auditer() {
   // 5
   const form = (/function AchatsHorsPlateforme\([\s\S]*?\n}\n/.exec(ach) || [''])[0];
   const iPh = form.indexOf('data-achat-hors-photo'), iTi = form.indexOf('data-champ="titre"'), iPx = form.indexOf('data-champ="prix"'), iOu = form.indexOf('data-champ="lieu"'), iDa = form.indexOf('data-champ="date"'), iNu = form.indexOf('data-champ="numero"');
-  dit(iPh > 0 && iPh < iTi && iTi < iPx && iPx < iOu && iOu < iDa && iDa < iNu, '5 · « Nouvel achat » : photo, nom, prix, où, date, N° (dans cet ordre)', JSON.stringify([iPh, iTi, iPx, iOu, iDa, iNu]));
+  // (21 déc., #2356 « achat hors plateforme guidé ») les étapes numérotées 1 photo · 2 quoi · 3 prix · 4 date · 5 où ⇒ la date passe avant le lieu.
+  dit(iPh > 0 && iPh < iTi && iTi < iPx && iPx < iDa && iDa < iOu && iOu < iNu, '5 · « Nouvel achat » : photo, nom, prix, date, où, N° (dans cet ordre, celui des étapes)', JSON.stringify([iPh, iTi, iPx, iDa, iOu, iNu]));
   dit(/data-achat-hors-num-propose/.test(form) && /onClick=\{\(\) => setForm\(d => \(\{ \.\.\.d, numero: numPropose \}\)\)\}/.test(form) && !/numero: numPropose[^}]*BROUILLON0/.test(form) && /BROUILLON0 = \(\) => \(\{[^}]*numero: ''/.test(form), '5 · le N° proposé n’est posé que par SON toucher (brouillon vide)');
   // (11 nov., revue robustesse) TOUT N° posé — proposé OU tapé à la main — est réservé.
   dit(/if \(rec\.numero && onReserverNumero\) onReserverNumero\(rec\.numero\)/.test(form) && /onReserverNumero=\{recordUsed\}/.test(appS), '5 · le N° posé (proposé ou tapé) est réservé dans le pool (recordUsed, append-only)');
