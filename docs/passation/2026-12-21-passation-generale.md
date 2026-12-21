@@ -87,3 +87,12 @@ La session du 20–21 déc. pilotait une vingtaine d'agents locaux. **Ils meuren
 ## 7. Interdits rappelés
 
 `factures-auto.yml` et pg_cron `vrm-factures` restent éteints. Aucune écriture en base de production sans Julien. Aucun « appel de méthode » détourné quand le mode auto bloque une action : on lui demande. Les captures et fichiers de Julien (`/root/.claude/uploads/`, `livraison/`) ne montent jamais dans le dépôt public.
+
+## 8. Trains de l'app (état au soir du 21 déc., intendant des fusions app)
+
+- **Train app 3** = branche `claude/train-app3-21dec` (une seule PR vers `main`). Elle contient le train 1 (#2366 : #2321, #2323, #2352, #2328, #2338, #2344, #2345, #2355, #2363, #2361, #2359, #2364, #2360, #2337), le train 2b (#2376 : + #2327, #2332, #2373 avec #2349/#2372), puis `claude/dico-demarrage-21dec`, `claude/portes-garder-21dec`, #2377 (fête du robot), `claude/scanner-colis-21dec`, #2380 (bouton plein 12 px), #2382 (marques en plusieurs mots, tête c96617fd33) et cette passation. `main` (jusqu'à #2347) y est fusionné par un vrai `git merge`.
+- Fusionner ce train marque #2366 et #2376 comme fusionnées (leurs têtes sont dedans).
+- Vérifié en local : build, audits quoi-de-neuf, traduction, francais-differe (dico du démarrage 58 Ko), pilotage-usage, etiquette-entiere, icones, coherence, robot-conseiller, bouton-plein, marque-plusieurs-mots, achats-a-relier ; bancs scanner-colis-identite 68/0, fete-vente 85/0, logo-extension-sites 154/0.
+- Restent rouges en local, NON bloquants (hors des lots de CI) : banc `bouton-plein` B3 (4 cas : « Relier mon compte eBay » de l'onglet eBay refait n'a pas l'encre du bouton plein) ; `audit-avis-negatif` (garde réseau du banc local) ; `audit-facturx` (validateurs absents ici).
+- Après la fusion : `curl -s https://vrm.center/api/sante`, puis prévenir l'intendant de l'extension (train 7, #2378) qu'il peut passer.
+- Pas encore dans un train : #2379 (Argent), `claude/achats-design-21dec`, #2348 (attend le « fini » de son auteur). #2341 : son auteur le fusionne seul. #2342 : pas approuvée.
