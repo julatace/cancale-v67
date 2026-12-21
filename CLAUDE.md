@@ -479,6 +479,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **20 déc. · « Annonce déjà en ligne » = tous les sites, par identité, recherche « Nike » ; studio non modal à l'ordinateur ; menus d'actions en groupes** · `2026-12-20-autre-site.md` · geste : aucun.
 - **19 déc. · Offres 20 € / 25 €** : Solo = UNE plateforme choisie par lui (tous ses comptes, changement tous les 30 j), Pro = toutes ; annuel 200/250 € ; supplément par compte retiré ; règle `api/_lib/plan-regle.js`, CGV 2026-12-19 · `docs/passation/2026-12-19-offres-20-25.md` · geste : créer les 4 prix Stripe (pas à pas en fin de fichier).
 - **19 déc. · Mot de passe : « Renvoyer le code » (grisé 60 s ou le temps imposé, jamais seul) et banc `reauth-mdp` (feuille rendue, en CI)** · `2026-12-16-securite-connexion.md` § O1 · geste : aucun.
 - **19 déc. · Stock « À ranger » = en ligne (Vinted, Leboncoin, eBay, Vestiaire, marque de chaque site) + fiches à poster — rien d'autre** (sa demande ; retours et « remises » ni en ligne ni préparés n'y sont plus, masquées et « à confirmer » restent à part ; annonces pas lues ⇒ « — ») : règle unique `src/stockARanger.js`, deux groupes téléphone et ordinateur · `docs/passation/2026-12-19-stock-a-ranger.md` · banc `stock-a-ranger` · geste : aucun.
