@@ -111,13 +111,19 @@ export function venteVcProuvee(v) {
 const ETAPES_APRES_ENVOI = ['sellerShipment', 'sellerDelivery', 'sellerConformity', 'sellerPayment'];
 const STATUT_EN_LIVRAISON = /^deliveryInProgress$/i;
 const msVc = (x) => { const t = Date.parse(x || ''); return Number.isFinite(t) && t > 0 ? t : 0; };
+// (16 déc., vestiaire-suivi) + L'E-MAIL D'EXPÉDITION DE VESTIAIRE relié à CETTE vente par identité (sa réf, ou le n° de
+// suivi EXACT rangé sur elle — api/_lib/vestiaire-expedition.js) : `expedieEmail = { at }` (l'heure de l'e-mail). Il
+// prouve l'envoi comme la frise ; daté par lui. La frise lue gagne si elle prouve aussi (sa date est celle de sa lecture).
 export function expeditionVc(v) {
   if (!objet(v)) return { prouvee: false, t: 0, preuve: '' };
   const e = objet(v.etapesVc);
   const etape = e ? ETAPES_APRES_ENVOI.find((k) => String(e[k] == null ? '' : e[k]).trim().toLowerCase() === 'done') : '';
   const statut = STATUT_EN_LIVRAISON.test(String(v.statutVc || '').trim());
-  if (!etape && !statut) return { prouvee: false, t: 0, preuve: '' };
-  return { prouvee: true, t: msVc(v.etapesAt), preuve: etape || 'statut' };
+  if (etape || statut) return { prouvee: true, t: msVc(v.etapesAt), preuve: etape || 'statut' };
+  const em = objet(v.expedieEmail);
+  const tEm = em ? msVc(em.at) : 0;
+  if (tEm) return { prouvee: true, t: tEm, preuve: 'email' };
+  return { prouvee: false, t: 0, preuve: '' };
 }
 export function heureAExpedierVc(v, lectures = null) {
   const propre = msVc(v && v.aExpedierAt);

@@ -1,4 +1,4 @@
-# 20 déc. 2026 — Republiée : le filigrane lu sans naviguer, le N° repris, « Supprimer » l'ancienne (repub-reconnu-20dec, ext. 5.731.0 `marquesrelevees`)
+# 20 déc. 2026 — Republiée : le filigrane lu sans naviguer, le N° repris, « Supprimer » l'ancienne (repub-reconnu-20dec, ext. 5.735.0 `marquesrelevees`)
 
 Ligne 8 de la passation générale du 20 déc. Commencé par une session (deux commits, 4779cf43b5 et 5a3647ea23), fini par une
 autre (banc des rangées remis au vert, références d'audit corrigées, cette note, la ligne de CLAUDE.md §9).

@@ -470,7 +470,7 @@ const r2 = (x) => Math.round(x * 100) / 100;
     const n = r.fiches[9801] && r.fiches[9801].numero;
     dit(n !== '217' && n !== '218', 'B8 · un identifiant porté par DEUX suivis ⇒ ni l’un ni l’autre N° (jamais deviné)', JSON.stringify(r.fiches[9801])); }
 
-  // ── S · LA NOUVELLE ANNONCE LUE SANS QU'IL NAVIGUE (20 déc., ext. 5.731 `marquesrelevees`) ─────────────────────
+  // ── S · LA NOUVELLE ANNONCE LUE SANS QU'IL NAVIGUE (20 déc., ext. 5.735 `marquesrelevees`) ─────────────────────
   // Julien : « ça n'a pas enregistré le filigrane », « il n'y a pas eu le processus d'ajout de numéro », « ça m'a pas dit de la
   // supprimer » — la lecture n'avait lieu que s'il restait 2 min sans rien faire sur un onglet vinted.fr de CE compte.
   console.log('— S · bout en bout : préparée à la main → publiée → relevé du dressing SANS navigation → N° repris + ancienne signalée');

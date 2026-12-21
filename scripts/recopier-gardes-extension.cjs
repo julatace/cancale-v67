@@ -20,6 +20,7 @@
 //   · la série du robot des favoris (src/robotFavoris.js, 15 déc. : rfSuivante, rfPhrases, rfLue, rfCodeArret) ;
 //   · le journal du robot (src/robotJournal.js, 16 déc. : rjNoter, rjMaintenant, rjDetails, rjTexte) et ses textes (src/i18n/langues/*/robotJournal.js) ;
 //   · « N° 12 reconnu » et l'ancienne encore en ligne (src/reconnu/ancienne.js, 16 déc. : dossierReconnu, aDire — 5.667) ;
+//   · les vrais choix de Vinted dans la fiche (src/publier/catalogueVinted.js, 20 déc. : schéma par catégorie, marques, ids du dépôt) ;
 //   · la fiche préparée et le robot qui demande (src/publier/pretRobot.js, 15 déc., 5.656 : prFicheEffective, prPretsPour, prConfirmer, prSerie…) ;
 // et les pose dans background.js entre `// <gardes-app>` et `// </gardes-app>` (`const GARDES_APP`).
 // `--verifie` : rouge si la copie n'est plus celle de l'app.
@@ -41,6 +42,7 @@ export { paireVerif, resumeVerif, lancerPermis, partiraPas, reponsesDe } from '.
 export { phraseBilanFavoris, RAISONS_SAUT } from './src/favorisProgression.js';
 export { manquesDepot, photosDepot, payloadDepot, ordreRelu, ordrePhotos, grilleEtat, tailleOk } from './src/depot/regles.js';
 export { poserSourceVend } from './src/profilVendeur.js';
+export { champsGrilleVinted, poidsChamps, marquesDeReponse, fusionMarques, chercherMarques, adresseMarquesApprise, urlMarques, nFeuillesCatalogue, catalogueAGarder, reponsesDepuisIds, normVinted } from './src/publier/catalogueVinted.js';   // (20 déc.) catalogue-vinted
 export { defautsFavorisSansOffre } from './src/favorisDefauts.js';
 export { rfSuivante, rfPhrases, rfLue, rfCodeArret, rfDans, RF_ECART_MIN, RF_MAINTENANT_MS, RF_PREMIER_S, RF_CODES_ARRET } from './src/robotFavoris.js';
 export { rjNoter, rjLu, rjFait, rjPhrase, rjParle, rjRaisonRefus, rjMaintenant, rjDetails, rjTexte, rjHeure, RJ_VUS, RJ_MAX } from './src/robotJournal.js';
