@@ -62,6 +62,8 @@ export const NOUVEAUTES = Object.freeze([
   // (20 déc., achats-boutons) Julien : « laisse en liste tout le temps », « le logo cops », « les mêmes boutons », « hors plateforme… mieux accompagné ».
   { id: 'achats-liste-hors', date: '2026-12-20', titre: 'Achats : une liste, un achat hors plateforme guidé', phrase: 'Logo Kops, mêmes boutons, et une feuille en six étapes.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-achat-hors-entree]' },
   // (19 déc., compte-ajoute, ext. 5.724 `compteajoute`) Julien : « une animation dans VRM quand un compte est ajouté ».
+  // (20 déc., orion-connexion, ext. 5.729 `orioncode`) La carte de l'extension sur iPhone (Orion) : le code par e-mail d'abord, verrou anti-robot.
+  { id: 'orion-code-mail', date: '2026-12-20', titre: 'iPhone : l’extension se connecte par code', phrase: 'Ton e-mail, le code reçu : aucun autre onglet.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (20 déc., relecture-fond, ext. 5.728 `relecturefond`) Julien : « il faut que je navigue sur Vinted pour que ça lise ».
   { id: 'relu-sans-naviguer', date: '2026-12-20', titre: 'Tes annonces relues sans naviguer', phrase: 'Un onglet ouvert suffit : Vinted, Vestiaire, Leboncoin.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'compte-ajoute-anim', date: '2026-12-19', titre: 'Un compte ajouté, sa photo en grand', phrase: 'VRM, l’extension, Kops ou V-Tools : une animation l’annonce.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },

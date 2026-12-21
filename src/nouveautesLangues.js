@@ -72,6 +72,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti: una lista, un acquisto fuori piattaforma guidato', 'Logo Kops, gli stessi pulsanti e un foglio in sei passi.'],
     de: ['Einkäufe: eine Liste, ein geführter Einkauf außerhalb', 'Kops-Logo, gleiche Tasten und ein Blatt in sechs Schritten.'],
   },
+  'orion-code-mail': {
+    en: ['iPhone: the extension signs in by code', 'Your e-mail, the code you get: no other tab.'],
+    es: ['iPhone: la extensión se conecta con código', 'Tu correo, el código recibido: ninguna otra pestaña.'],
+    it: ['iPhone: l’estensione accede con un codice', 'La tua e-mail, il codice ricevuto: nessun’altra scheda.'],
+    de: ['iPhone: die Erweiterung meldet sich per Code an', 'Deine E-Mail, der erhaltene Code: kein anderer Tab.'],
+  },
   'relu-sans-naviguer': {
     en: ['Your listings re-read without browsing', 'One open tab is enough: Vinted, Vestiaire, Leboncoin.'],
     es: ['Tus anuncios releídos sin navegar', 'Basta una pestaña abierta: Vinted, Vestiaire, Leboncoin.'],
