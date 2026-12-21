@@ -187,6 +187,17 @@ const MESURE_QUALITE = (racineSel) => {
         dit(!!G && G.familles.length >= 4 && G.familles[0] === 'averifier' && new Set(G.familles).size === G.familles.length, `${nom} : G — « Tout » rangé par ce que VRM a compris, « À vérifier » d'abord`, JSON.stringify(G && G.familles));
         dit(!!G && G.n > 0 && !G.hors.length && G.somme >= G.n, `${nom} : G — chaque e-mail dans une section, aucun hors rangement (${G && G.n} rangées, ${G && G.somme} comptés)`, JSON.stringify(G && G.hors));
         dit(!!G && G.bordereau && G.bordereau.vu && G.bordereau.h >= 44 && G.vente && G.vente.vu && !G.code, `${nom} : G — la rangée d'une vente ou d'un bordereau porte SON bouton (≥ 44 px) ; un code de retrait garde sa puce`, JSON.stringify(G && { b: G.bordereau, v: G.vente, c: G.code }));
+        // H — (20 déc., Julien : « les boutons arrondis comme ça, j'aime pas ») le filtre choisi : une tuile (rayon ≤ 12), pas une capsule pleine claire.
+        const H = await pg.evaluate(() => {
+          const b = [...document.querySelectorAll('[data-mail-filtre-nature][aria-pressed="true"]')].find((x) => x.getClientRects().length);
+          if (!b) return null;
+          const cs = getComputedStyle(b), rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
+          const lum = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+          let a = b.parentElement, pc = 'rgb(0,0,0)'; while (a) { const c = getComputedStyle(a).backgroundColor; const v = rgb(c); if (v.length >= 3 && (v[3] == null || v[3] > 0.5)) { pc = c; break; } a = a.parentElement; } const page = rgb(pc), f = rgb(cs.backgroundColor);
+          const opaque = f.length >= 3 && (f[3] == null || f[3] > 0.5);
+          return { rayon: parseFloat(cs.borderTopLeftRadius) || 0, fond: cs.backgroundColor, page: pc, plein: opaque && Math.abs(lum(f) - lum(page)) > 110 };
+        });
+        dit(!!H && H.rayon <= 12 && !H.plein, `${nom} : H — le filtre choisi est une tuile à diode (rayon ${H && H.rayon}), pas une capsule blanche`, JSON.stringify(H));
         await pg.screenshot({ path: path.join(CAPT, `liste-${nom}.png`) });
         // D — ouvrir le colis à retirer.
         await ecran.locator(`[data-boite-email="${id(1)}"]`).click();
