@@ -48,6 +48,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ritocca ogni foto prima di ripubblicare', 'Ruotare, ritagliare, zoomare, riordinare: nulla cambia senza di te.'],
     de: ['Jedes Foto vor dem Neueinstellen bearbeiten', 'Drehen, zuschneiden, zoomen, ordnen: nichts ändert sich ohne dich.'],
   },
+  'ext-messages-robot': {
+    en: ['Extension: messages in bubbles, labels announced', 'The thread like on Vinted; each captured label said once.'],
+    es: ['Extensión: mensajes en burbujas, etiquetas anunciadas', 'El hilo como en Vinted; cada etiqueta captada, dicha una vez.'],
+    it: ['Estensione: messaggi a fumetti, etichette annunciate', 'Il filo come su Vinted; ogni etichetta catturata detta una volta.'],
+    de: ['Erweiterung: Nachrichten in Blasen, Etiketten gemeldet', 'Der Verlauf wie auf Vinted; jedes erfasste Etikett einmal gesagt.'],
+  },
   'orion-connecte': {
     en: ['iPhone: “Connected to VRM ✓”', 'Said once, with your e-mail address.'],
     es: ['iPhone: «Conectado a VRM ✓»', 'Dicho una vez, con tu correo.'],

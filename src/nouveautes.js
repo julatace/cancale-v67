@@ -52,6 +52,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'lbc-transactions-seules', date: '2026-12-21', titre: 'Leboncoin : ventes captées sans rien ouvrir', phrase: 'Ventes, achats et bordereaux relus seuls, onglet ouvert.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
   // (21 déc., repub-lbc-photos, ext. `repubretoucheslbc`) Julien a validé : les retouches de « Republier » valent aussi sur Leboncoin.
   { id: 'repub-photos-leboncoin', date: '2026-12-21', titre: 'Photos retouchées, aussi sur Leboncoin', phrase: 'Tourner, recadrer, retirer, réordonner avant de republier.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
+  // (21 déc., ext-offres, ext. 5.746) Julien : « les messages dans l'extension… c'est moche » ; « il faut qu'il annonce qu'il capte… pas de répétition ».
+  { id: 'ext-messages-robot', date: '2026-12-21', titre: 'Extension : messages en bulles, bordereaux annoncés', phrase: 'Le fil comme sur Vinted ; chaque bordereau capté dit une fois.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (21 déc., orion-connecte, ext. 5.739) Sur iPhone, le tout petit panneau dit « Connecté à VRM ✓ » et l’adresse, une fois.
   { id: 'orion-connecte', date: '2026-12-21', titre: 'iPhone : « Connecté à VRM ✓ »', phrase: 'Dit une fois, avec ton adresse e-mail.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (20 déc., offres 10/15/20 — remplace « Solo 20 €, Pro 25 € » du 19 déc.) Julien : « le gratuit c'est bien ; 15 € une

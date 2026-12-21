@@ -470,7 +470,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **21 déc. soir · Offres : Leboncoin/Vestiaire/eBay et filigrane = Tout VRM seul, tampon à son N° ou au titre à 10 €, « Choisis ton offre » à la VTools** · `2026-12-21-offres-finales.md` · geste : décider 063/064 (rien d'appliqué).
-- **21 déc. · L’extension pour toutes les offres (ext. 5.746.0, `offresplan`, train 8)** : le panneau dit SON offre (ce qui reste du mois/jour, lu du serveur, pas su ⇒ « — »), une série au-delà du quota refusée entière, Kops/N° en rangée verrouillée, Leboncoin/Vestiaire/eBay : une ligne calme hors Tout VRM · `2026-12-21-ext-offres.md` · geste : extension 5.746.
+- **21 déc. · Extension pour toutes les offres (5.746.0, `offresplan`)** : SON offre et ce qui reste (pas su ⇒ —), quota refusé entier, offres à la VTools ; « plus en ligne » seulement prouvée ; Messages en bulles ; robot : bordereau capté dit une fois · `2026-12-21-ext-offres.md` · geste : ext. 5.746.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

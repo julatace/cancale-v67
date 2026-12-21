@@ -5503,7 +5503,9 @@ function vrmVerifVisible(sel) {
     const l = l0.filter((x) => prouve(x) && !dans.has(String(x.id)) && !(ouvert && ouvert.has(String(x.id))));
     if (!l.length && !repubAFinirEtat) return '';
     const at = listes.atelier && listes.atelier.paires ? Object.values(listes.atelier.paires) : [];
-    const pleinIci = !at.some((p) => p && p.etape === 'arret') && !geste6;   // UN bouton plein à l'écran
+    // 21 déc. : une action en cours (« Tout arrêter », plein) garde le seul plein de l'écran ; « Reprendre » passe en touche.
+    const m6 = typeof modifDuCompte6 === 'function' ? modifDuCompte6() : null;
+    const pleinIci = !at.some((p) => p && p.etape === 'arret') && !geste6 && !(m6 && m6.actif === true && m6.enCours === true && !(m6.modif && m6.modif.fin));   // UN bouton plein à l'écran
     const st = repubAFinirEtat ? `<p class="note5" role="status" data-repub-afinir-etat="${repubAFinirEtat.ok ? 'ok' : 'ko'}">${esc(repubAFinirEtat.texte)}</p>` : '';
     if (ouvert) return st;
     const titre = TU(l.length === 1 ? 'rs8_titre_1' : 'rs8_titre_n', { n: l.length });

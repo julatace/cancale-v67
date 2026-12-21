@@ -71,10 +71,65 @@ Ventes à 390 : « Ton prix » de la carte d'offre se lit comme un bouton étein
   panneau refusé sur Leboncoin, Kops sans rangée verrouillée, site hors offre montré ouvert, quota à zéro sans bouton)
   ⇒ chacune rouge.
 - Sur le code d'avant (`origin/claude/vente-achat-kops-21dec`, `BANC_EXT=<archive>/vinted-sync-extension`) : 27 rouges
-  (`offrePanneau` absente, aucune porte, aucune ligne). Code d'après : 1 657 verts, 0 rouge ; `--prouve` : 9/9 rouges.
+  (`offrePanneau` absente, aucune porte, aucune ligne). Code d'après : 1 657 verts, 0 rouge ; `--prouve` : 9/9 rouges. Après la suite du 21 déc. : 3 154 verts, 0 rouge ; `--prouve` : 17/17 rouges (ajouts : capsule, diode, jauge, source du filtre « Offres », « Ton prix », texte d'aide à 390, deux propositions, dégradé hors de son écrin).
 - `audit-coherence` (capacité `offresplan` ⇒ `offrePanneau`), `audit-extension-zip`, `audit-traduction`.
 
 Captures (non versionnées) : `$BANC_CAPTURES/ext-offres-panneau/<offre>-<sombre|clair>-<1512|390>-<onglet>.png`.
+
+## Suite du 21 déc. (même branche, même 5.746.0)
+
+### Le style des offres et des formes
+- Plus de capsule dans le panneau : plein et touches rayon 12, filtres rayon 10, choisi = tuile éclaircie + diode 6 px ;
+  carte « Ton offre » compacte (jauges) ; « Ton prix » dessiné comme un champ ; le filtre « Offres » de Messages compte
+  la même source que les cartes d'offre (`offresConvs6`).
+- Les propositions d'offre au style VTools (`[data-offres-vtools]` seulement) : `upsellCarteHtml`, `upsellRangeeHtml`
+  (une rangée verrouillée ouvre la feuille), UNE proposition par écran au plus (`upsell6Vu`) ; quota à zéro ⇒ la carte
+  compacte avec la date de reprise. Audit `audit-ext-offres-vtools.cjs`.
+
+### « Cet article n'est plus en ligne » (`<repub-afinir-preuve>`)
+- Montrée SEULEMENT si c'est prouvé : ancienne annonce supprimée et cachée (`cachee`, `derniere === 'supprimee'`), pas en
+  vol, et aucune annonce de l'article lue EN VENTE ; « pas su » ⇒ rien. Fond : `repubAFinirProuve` filtre la liste ; le
+  panneau refait la même preuve.
+- L'article est nommé : photo (https seulement), N° + titre, compte ; « Reprendre » et « Non, laisser ». « Non, laisser »
+  écarte CET article pour de bon (`vrmRepubLaisse`, par compte, par identifiant, 300 au plus), sans confirmation.
+- Une action en cours (« Tout arrêter », plein) garde le seul plein de l'écran : « Reprendre » passe alors en touche.
+- `audit-repub-afinir-preuve.cjs` (14 verts ; `--mutation` 5/5 rouges ; sur `origin/main` : 9 rouges) ;
+  banc `republier-a-finir.cjs` (parties B et C).
+
+### Messages refaits
+- Rangées : avatar, pseudo + heure sur une ligne, dernière phrase, diode des non lus (`aria-label` « non lu »), vignette.
+- Le fil : en-tête (avatar, pseudo, heure), la carte de l'ARTICLE en tête (par SON identifiant, jamais par le titre), les
+  messages en bulles (les miens à droite), les offres en cartes (montant, état lu, « Ton offre » / « Offre reçue ») ;
+  Accepter / Ton prix / Contre-offre / Refuser DANS le fil, mêmes gardes qu'avant (plancher, confirmations, compte de
+  l'onglet, plafonds). Le fil vient de la conversation CAPTÉE (`filVintedCarte`, aucune requête à Vinted).
+- La branche `claude/messages-favoris-21dec` n'avait encore aucun travail : rien à copier, le langage suit le v4.
+- Banc `scripts/bancs/ext-messages-panneau.cjs` (52 verts, clair/sombre, 390/1512).
+
+### Le robot dit chaque bordereau capté, UNE fois (`<robot-bordereau-capte-regle>`)
+- Un seul chemin, `robotBordereauCapte(p, compte, liste)`, appelé APRÈS l'écriture acceptée : Vinted (`storeLabel`,
+  `recupererLabel`), Vestiaire (`rangerVcTimeline`), eBay (après `ok`), Leboncoin (`direTxLbc`, plus de « txlbc »
+  bordereau en double).
+- Dédoublonné par identité `p:compte:id` dans `chrome.storage.local` (`vrmRobotBordsAnnonces`), marqué AVANT d'être dit :
+  une recapture, une relecture ou un service worker relancé ne le redit jamais.
+- Plusieurs avant que le robot parle ⇒ UNE entrée regroupée ; la page dit « Bordereau capté · N° 214 · titre · compte »
+  (N° seulement par identité) ou « 3 bordereaux captés » + leurs fiches. Le lot ne dit plus « Bordereau envoyé à VRM ».
+- Les échecs : inchangés (« garde » / « ko », une fois par incident).
+- `audit-robot-bordereau-capte.cjs` : 11 verts ; `--prouve` 7/7 rouges ; sur `origin/main` 8 rouges (dont C1 Vinted et la
+  recapture). `audit-robot-relie.cjs` ajusté (le dit « ok » n'est plus un « pas envoyé »). Sa mutation
+  `pas-su-devient-non` est introuvable AUSSI sur `origin/main` (antérieur, pas de cette branche).
+
+### Conseils de design (relevé @matteocourquin), dans le panneau
+- Appui : un bouton et une rangée s'enfoncent (`scale(.97)`, 160 ms, ease-out).
+- Entrées en ease-out 220 ms : la liste des messages décalée de 30 ms à la PREMIÈRE ouverture seulement, un fil quand il
+  CHANGE ; « Non, laisser » sort en 160 ms. Mouvement réduit ⇒ rien ne bouge.
+- Vitesse perçue : rien sous 300 ms, puis un squelette à la forme du fil (jamais un tourniquet seul).
+- Typographie : titres d'article sur 2 lignes au plus, `text-wrap: pretty/balance`, `tabular-nums` sur les nombres seuls.
+- Pas fait, la règle de VRM gagne : le texte blanc pur du sombre (#FFFFFF) reste celui de l'app (« le panneau = l'app »,
+  train #2226) ; à changer d'abord dans l'app (`v3.css`), puis `APP_SOMBRE` et `audit-extension-v4`.
+
+### À savoir
+- `origin/claude/publier-refonte-21dec` a fusionné une ANCIENNE version de cette branche : elle porte un autre contenu
+  sous 5.746.0. Si les deux trains passent, il faut deux numéros (ne pas publier deux contenus sous 5.746.0).
 
 ## Geste de Julien
 
