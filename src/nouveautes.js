@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (21 déc., repub-lbc-photos, ext. `repubretoucheslbc`) Julien a validé : les retouches de « Republier » valent aussi sur Leboncoin.
+  { id: 'repub-photos-leboncoin', date: '2026-12-21', titre: 'Photos retouchées, aussi sur Leboncoin', phrase: 'Tourner, recadrer, retirer, réordonner avant de republier.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
   // (21 déc., orion-connecte, ext. 5.739) Sur iPhone, le tout petit panneau dit « Connecté à VRM ✓ » et l’adresse, une fois.
   { id: 'orion-connecte', date: '2026-12-21', titre: 'iPhone : « Connecté à VRM ✓ »', phrase: 'Dit une fois, avec ton adresse e-mail.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (20 déc., repub-photos, ext. 5.740 `repubreglages`) Julien : le panneau Republier de l'app complet, comme celui de l'extension.

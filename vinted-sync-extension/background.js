@@ -6944,7 +6944,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
           // Les OCTETS des photos, pour les ATTACHER au formulaire au lieu de
           // les télécharger sur son disque. Le fond les lit parce que le CDN de
           // Vinted ne renvoie aucun en-tête CORS : la page seule ne peut pas.
-          if (msg.action === 'photoBytes' && Array.isArray(msg.urls)) { const ph = await photosEnOctets(msg.urls, msg.max); sendResponse({ ok: true, photos: ph }); return; }
+          if (msg.action === 'photoBytes' && Array.isArray(msg.urls)) { const ph = await photosDepotLbc(msg.urls, msg.max); sendResponse({ ok: true, photos: ph }); return; }
           // Ce que la page Leboncoin porte vraiment. Aucune donnée d'annonce :
           // juste de quoi savoir si la capture a pu lire quelque chose. Sans ça,
           // « 0 annonce » et « je n'ai rien pu lire » sont le même silence.
@@ -42165,7 +42165,7 @@ async function labelDejaRange(uid, tx) {
 // ⚠️ Aucune requête vers Leboncoin, eBay ou Vinted ici : on MÉMORISE la paire et
 //    on OUVRE la page de dépôt ; c'est lbc.js / ebay.js qui remplissent (et, sur
 //    Leboncoin, publient sans booster — décision du 20 septembre).
-async function publierDepuisApp(msg) {
+async function publierDepuisApp(msg, interne = null) {
   const cmd = String(msg.cmd || '');
   const id = String(msg.id || '');
   if (cmd === 'lbcQuota') {
@@ -42272,7 +42272,7 @@ async function publierDepuisApp(msg) {
     if (lbc && etapeDeja === 'abandonne' && msg.confirme !== true) {
       return { accepte: false, code: 'confirmer', jobId: cleJob, etape: 'abandonne', raison: "VRM n'a pas vu la fin du dépôt précédent — si tu l'as publiée toi-même, clique « Déjà publiée » ; sinon confirme pour relancer" };
     }
-    return await publierDepuisAppSuite(msg, cmd, id, lbc);
+    return await publierDepuisAppSuite(msg, cmd, id, lbc, interne);
   } finally { PUBLICATIONS_EN_VOL.delete(cleJob); }
 }
 // Le dépôt de CETTE paire vit-il encore dans cet onglet ? (revue du 11 octobre)
@@ -42397,7 +42397,7 @@ function progresLbcSur(p) {
   if (x.raison) out.raison = String(x.raison).slice(0, 140);
   return out;
 }
-async function publierDepuisAppSuite(msg, cmd, id, lbc) {
+async function publierDepuisAppSuite(msg, cmd, id, lbc, interne = null) {
   // Capture au clic : si les photos de CETTE paire manquent, on les cherche
   // MAINTENANT (1 lecture, sur son clic) avant de construire l'ad — ainsi
   // l'annonce part avec ses photos, sans attendre le fond.
@@ -42418,6 +42418,11 @@ async function publierDepuisAppSuite(msg, cmd, id, lbc) {
     const a = appliquerAnnonceLbc(ad, msg.annonce);
     if (!a.ok) return { accepte: false, code: 'invalide', raison: a.raison, erreurs: a.erreurs };
     ad = a.ad;
+  }
+  // `repubretoucheslbc` (republier sur Leboncoin) : les photos de LA COPIE, avec SON plan (ordre, retirées, retouches) — passé par
+  //    `remettreRepubLbc` seulement (argument interne : aucun message ne le porte).
+  if (lbc && interne && interne.photosRepub && Array.isArray(interne.photosRepub.photos) && interne.photosRepub.photos.length) {
+    ad = Object.assign({}, ad, { photos: interne.photosRepub.photos.slice(0, 20), retouches: (Array.isArray(interne.photosRepub.retouches) ? interne.photosRepub.retouches : []).slice(0, 20) });
   }
   const jobId = (lbc ? 'lbc:' : 'ebay:') + id;
   if (lbc) await chrome.storage.local.set({ vrmPendingAd: { ad: Object.assign({}, ad, { publier: true }), at: Date.now() } });
@@ -63933,8 +63938,10 @@ async function deposerCopieLbc(copie) {
   const id = copie.lbcId, jobId = 'lbc:' + id;
   const cr = copie.criteres || {};
   const ad = { id, numero: copie.numero || '', ref: copie.ref || '', account: '', title: copie.titre, description: copie.description, price: String(copie.prix),
-    category: copie.categorie, marque: cr.marque || '', taille: cr.taille || '', etat: cr.etat || '', couleur: cr.couleur || '', photos: copie.photos.slice(0, 20),
+    category: copie.categorie, marque: cr.marque || '', taille: cr.taille || '', etat: cr.etat || '', couleur: cr.couleur || '', photos: (copie.planVrm ? copie.planVrm.photos : copie.photos).slice(0, 20),
     aDescription: true, ville: copie.ville || '', source: 'lbc', publier: true };
+  // `repubretoucheslbc` : SES retouches, photo pour photo (rendues au dépôt par `photosDepotLbc`).
+  if (copie.planVrm && Array.isArray(copie.planVrm.retouches)) ad.retouches = copie.planVrm.retouches.slice(0, 20);
   if (copie.criteres) ad.criteres = Object.assign({}, copie.criteres);
   // 5.662 (`lbcgrille`) : chaque critère de la grille, au libellé EXACT du champ et de l'option de Leboncoin (lbc.js les pose
   //    et ne publie pas tant qu'un seul manque).
@@ -63992,7 +63999,9 @@ async function republierLbcLot(msg) {
     if (msg.sansRetour !== true) {
       const rows = await sbGet('app_data?id=eq.lbc_listings&select=items:data->items');
       const items = (rows && rows[0] && rows[0].items) || {};
-      return { accepte: false, code: 'sans-retour', confirmation: confirmationRepubLbc(ids.map((id) => ({ id, titre: String((items[id] && (items[id].subject || items[id].title)) || '').slice(0, 80), numero: '' }))), raison: 'Republier supprime l’annonce : confirme d’abord — rien n’est parti.' };
+      // `repubretoucheslbc` : combien portent SES photos retouchées dans VRM (une ligne de plus dans la confirmation).
+      const avecPlan = await plansPhotosLbcPour(ids).catch(() => []);
+      return { accepte: false, code: 'sans-retour', confirmation: Object.assign(confirmationRepubLbc(ids.map((id) => ({ id, titre: String((items[id] && (items[id].subject || items[id].title)) || '').slice(0, 80), numero: '' }))), avecPlan.length ? { photosVrm: avecPlan.length } : {}), raison: 'Republier supprime l’annonce : confirme d’abord — rien n’est parti.' };
     }
     const lotAt = Date.now();
     try { await chrome.storage.local.set({ [LBC_REPUB_LOT]: { at: lotAt, ids, fini: false, espacement } }); } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
@@ -64026,12 +64035,72 @@ async function republierLbcSuite(ids, opts) {
   }
   return { accepte: true, etape: resultats.length === ids.length && resultats.every((x) => x.etape === 'fait') ? 'fait' : 'arret', resultats };
 }
+// ── `repubretoucheslbc` (21 déc. — Julien : les photos de « Republier », retouchées dans VRM, valent AUSSI sur Leboncoin) ─────
+// Dans l'app, la feuille « Republier » d'un article Leboncoin montre SES photos (celles que la remise publiera) ; il les tourne,
+// recadre, retire, réordonne. SON plan (src/republier/retouchePhoto.js, la même forme que celui de Vinted) est rangé dans la
+// ligne `vrm_repub_photos_lbc` de SA session, sous l'identifiant de l'annonce Leboncoin ; puis le panneau s'ouvre et C'EST LUI
+// qui lance (confirmation « sans retour »). Ici, AVANT toute suppression : le plan est relu, rangé par les bornes de la commande
+// Vinted (`adistPlanPhotos`), puis posé sur LA COPIE par la règle de l'app (`appliquerPlanPhotos`, strict : la liste relue doit
+// être, photo pour photo, PAR IDENTITÉ, celle qu'il a vue). Liste changée, plan illisible, ligne pas relue ⇒ RIEN n'est
+// supprimé, aucune photo touchée, et c'est dit. Les retouches sont rendues au dépôt (`photosDepotLbc`), pixels de SON aperçu.
+const LBC_PLANS_PHOTOS = 'vrm_repub_photos_lbc';
+const LBC_PLAN_PHOTOS_MS = 7 * 864e5;
+// Rend { ok, plan: { photos, retouches } | null } ou { ok: false, code, raison }. Lecture seule.
+async function planPhotosRepubLbc(id, copie) {
+  const rows = await sbGet(`app_data?id=eq.${LBC_PLANS_PHOTOS}&select=p:data->plans->"${String(id)}"`);
+  if (rows === null) return { ok: false, code: 'plan-lecture', raison: "je n'ai pas pu relire tes retouches de photos dans VRM — rien n'est supprimé" };
+  const e = rows[0] && rows[0].p;
+  if (!e || typeof e !== 'object' || Array.isArray(e) || !(Date.now() - Number(e.at || 0) < LBC_PLAN_PHOTOS_MS)) return { ok: true, plan: null };
+  const p = adistPlanPhotos(e.plan);
+  if (!p) return { ok: false, code: 'plan-photos', raison: "tes retouches de photos ne sont pas lisibles : rouvre « Republier » dans VRM. Rien n'est supprimé" };
+  const a = GARDES_APP.appliquerPlanPhotos(Array.isArray(copie && copie.photos) ? copie.photos : [], [], p);
+  if (!a.ok) return { ok: false, code: a.code, raison: `${a.raison} : rouvre « Republier » dans VRM pour les revoir. Rien n'est supprimé, aucune photo touchée` };
+  return { ok: true, plan: { photos: a.urls.slice(0, 20), retouches: a.retouches.slice(0, 20) } };
+}
+// Les annonces (parmi `ids`) qui portent un plan encore valable : la ligne de la confirmation du panneau.
+async function plansPhotosLbcPour(ids) {
+  const rows = await sbGet(`app_data?id=eq.${LBC_PLANS_PHOTOS}&select=p:data->plans`);
+  const pl = rows && rows[0] && rows[0].p && typeof rows[0].p === 'object' ? rows[0].p : {};
+  return (Array.isArray(ids) ? ids : []).filter((id) => { const e = pl[id]; return e && typeof e === 'object' && Date.now() - Number(e.at || 0) < LBC_PLAN_PHOTOS_MS && !!adistPlanPhotos(e.plan); });
+}
+// Le plan d'une annonce REPUBLIÉE (« fait ») est retiré de la ligne : il a servi. Jamais avant (une suppression refusée le garde).
+async function oublierPlanPhotosLbc(id) {
+  try { await modifierLigneCas(LBC_PLANS_PHOTOS, (d) => { const pl = d && d.plans && typeof d.plans === 'object' ? Object.assign({}, d.plans) : null; if (!pl || !pl[id]) return undefined; delete pl[id]; return Object.assign({}, d, { plans: pl, at: Date.now() }); }); } catch (_) {}
+}
+// La photo du dépôt Leboncoin telle qu'elle part : avec SA retouche (fiche en attente `vrmPendingAd`, même liste photo pour
+// photo), sinon les octets lus. Une retouche qui ne se rend pas ⇒ cette photo ne part pas (jamais une photo qu'il a changée
+// envoyée telle quelle).
+async function photosDepotLbc(urls, max) {
+  const ph = await photosEnOctets(urls, max);
+  let pend = null; try { pend = (await chrome.storage.local.get('vrmPendingAd')).vrmPendingAd; } catch (_) { pend = null; }
+  const ad = pend && pend.ad;
+  if (!ad || !Array.isArray(ad.retouches) || !Array.isArray(ad.photos)) return ph;
+  const l = Array.isArray(urls) ? urls.map(String) : [];
+  if (!l.length || l.some((u, i) => u !== String(ad.photos[i] || ''))) return ph;
+  for (let i = 0; i < ph.length; i++) {
+    const r = ad.retouches[i];
+    if (!r || !ph[i] || !ph[i].b64) continue;
+    try {
+      const bin = atob(ph[i].b64), oct = new Uint8Array(bin.length);
+      for (let j = 0; j < bin.length; j++) oct[j] = bin.charCodeAt(j);
+      const blob = await photoRetouchee(new Blob([oct], { type: ph[i].type || 'image/jpeg' }), GARDES_APP.bornerRetouche(r));
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      let s = ''; for (let j = 0; j < buf.length; j += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(j, j + 0x8000));
+      ph[i] = { url: ph[i].url, b64: btoa(s), type: 'image/jpeg', taille: buf.length, retouchee: true };
+    } catch (_) { ph[i] = { url: ph[i].url, erreur: 'retouche impossible' }; }
+  }
+  return ph;
+}
 async function republierUneLbc(id, reponses) {
   // 1. LA COPIE, D'ABORD — sans elle, rien n'est supprimé.
   const c = await copieRepubLbc(id, reponses);
   // 5.662 : une question de la grille (critère obligatoire pas sûr) reste avec l'annonce pour le panneau.
   if (!c.ok) { await majRepubLbc(id, { etape: 'refuse', code: c.code, raison: c.raison, questions: c.code === 'grille' && Array.isArray(c.questions) ? c.questions : null, titreQ: c.code === 'grille' ? String(c.titre || '').slice(0, 120) : null }); return { id, etape: 'refuse', code: c.code, raison: c.raison, ...(c.questions ? { questions: c.questions } : {}) }; }
   const copie = c.copie;
+  // `repubretoucheslbc` : SON plan des photos, posé sur la copie AVANT la suppression (liste changée ⇒ rien n'est supprimé).
+  const pp = await planPhotosRepubLbc(id, copie);
+  if (!pp.ok) { await majRepubLbc(id, { etape: 'refuse', code: pp.code, raison: pp.raison }); return { id, etape: 'refuse', code: pp.code, raison: pp.raison }; }
+  if (pp.plan) copie.planVrm = pp.plan;
   // 2. Deux places dans l'heure du compte (la suppression et la remise), essayées sans rien prendre.
   const pl = await compterAction('lbc:' + copie.compte, ACTIONS_MAX_HEURE, 2, true);
   if (!pl || !pl.ok) {
@@ -64087,7 +64156,8 @@ async function remettreRepubLbc(id) {
   const depuis = Number(cpt.at) || (Date.now() - 5);
   await majRepubLbc(id, { etape: 'depot', code: null, raison: null });
   // Le dépôt de toujours : la fiche de la file, publiée SANS booster par lbc.js (`publier: true`, jamais une option payante).
-  let p = null; try { p = await publierDepuisApp({ cmd: 'lbcPublier', id: copie.vintedId, confirme: true }); } catch (_) { p = null; }
+  // `repubretoucheslbc` : SES photos (son ordre, ses retouches), prises sur la copie — un argument INTERNE, jamais lu d'un message.
+  let p = null; try { p = await publierDepuisApp({ cmd: 'lbcPublier', id: copie.vintedId, confirme: true }, copie.planVrm ? { photosRepub: copie.planVrm } : null); } catch (_) { p = null; }
   if (!p || p.accepte === false) { await rendreActions('lbc:' + copie.compte, depuis, 1); return aRemettre((p && p.code) || 'depot', `${(p && p.raison) || "le dépôt n'est pas parti"} — la copie est gardée, touche « Remettre »`); }
   // Le dépôt ouvert porte LA paire de la copie (même N°, même référence) — sinon il est vidé avant de se remplir.
   let pend = null; try { pend = (await chrome.storage.local.get('vrmPendingAd')).vrmPendingAd; } catch (_) { pend = null; }
@@ -64103,6 +64173,7 @@ async function remettreRepubLbc(id) {
     const j = (await lireCmds())[jid];
     if (j && j.etape === 'fait') {
       await majRepubLbc(id, { etape: 'fait', code: null, raison: null, faitAt: new Date().toISOString() });
+      if (copie.planVrm) await oublierPlanPhotosLbc(id);   // `repubretoucheslbc` : le plan a servi
       try { await noterJournal('lbc:' + copie.compte, 'republication', { n: copie.numero }); } catch (_) {}
       return { id, etape: 'fait', numero: copie.numero, ref: copie.ref };
     }
@@ -64135,6 +64206,7 @@ async function remettreCopieSeuleLbc(id, copie, aRemettre) {
     const j = (await lireCmds())[jid];
     if (j && j.etape === 'fait') {
       await majRepubLbc(id, { etape: 'fait', code: null, raison: null, faitAt: new Date().toISOString() });
+      if (copie.planVrm) await oublierPlanPhotosLbc(id);   // `repubretoucheslbc` : le plan a servi
       try { await noterJournal('lbc:' + copie.compte, 'republication', { n: copie.numero || '' }); } catch (_) {}
       return { id, etape: 'fait', numero: copie.numero, ref: copie.ref };
     }

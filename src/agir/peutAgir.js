@@ -107,6 +107,9 @@ export const GESTES_AGIR = Object.freeze({
     supprimer: { cap: 'lbcsupprime', dist: 'supprimer', distCap: 'agirtout' },
     republier: { cap: 'lbcrepublier', dist: null },   // 5.539 (4 déc.) : par le panneau seulement — copie gardée avant la suppression, même N°
     republierseul: { cap: 'lbcrepubseul', dist: null },   // 5.640 (12 déc.) : même geste, article SANS annonce Vinted — copie prise sur l'annonce Leboncoin relue
+    // `repubretoucheslbc` (21 déc. — Julien : les retouches de « Republier » aussi sur Leboncoin) : SON plan des photos, rangé dans VRM,
+    //    relu et posé sur la copie par le panneau ; une extension plus ancienne l'ignorerait (photos d'origine, en silence) : jamais promis.
+    republierPhotos: { cap: 'repubretoucheslbc', dist: null },
     publier: { cap: 'publication', dist: 'publier', distCap: 'agirtout' },
     favoris: { cap: 'lbcecrireinteresses', dist: null },
     automatisations: { cap: 'panneaucomplet', dist: null },

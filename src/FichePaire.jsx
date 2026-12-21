@@ -414,7 +414,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
         contexte: depuis ? <>{rembVente ? <RembAchat remb={rembVente}/> : null}<Herite ref={slotCtx} attrs={{ 'data-fiche-contexte': ctx, 'aria-label': tr(CLE_CTX[ctx] || 'fiche.ctx.vente') }}/></> : null,
         actions: depuis ? <Herite attrs={{ 'data-fiche-actions': ctx, 'aria-label': tr('fiche.actions') }}><div className="vrm-fp-actions-ligne" ref={slotAct} data-fiche-actions-ligne=""/></Herite> : null,
         // (3 déc., lot gestes-partout) les annonces de CE N° (par identité) et leurs gestes ; le prix ouvre la feuille existante.
-        partout: p && partout && !double && !p.ancienNumero ? <GestesPartout annonces={partout.annonces} pasLus={partout.pasLus} enCours={!!partout.enCours} num={String(p.num || '')} lecture={lecture}
+        partout: p && partout && !double && !p.ancienNumero ? <GestesPartout annonces={partout.annonces} pasLus={partout.pasLus} enCours={!!partout.enCours} num={String(p.num || '')} lecture={lecture} titre={(A && A.titre) || ''} photo={(A && A.photo) || ''}
           onPrix={onPrix && !neuve ? () => onPrix(p.num) : null}/> : null,
         retraits: p ? retraits : null,   // (21 nov., ext. 5.426) « Vendue → retirée sur » (src/RetraitsFiche.jsx)
         vendueAilleurs: p && plus && plus.gestes ? (React.isValidElement(plus.gestes) ? React.cloneElement(plus.gestes, { Bouton: BoutonRangeeGeste }) : plus.gestes) : null,

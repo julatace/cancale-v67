@@ -66,5 +66,10 @@ export default {
   "rr.resume.titre": "titolo cambiato",
   "rr.resume.prix": "prezzo {p}",
   "rr.resume.delai": "online dopo {n} min",
-  "rr.resume.rien": "Titolo e prezzo invariati."
+  "rr.resume.rien": "Titolo e prezzo invariati.",
+  "rlbc.titre": "Ripubblica su Leboncoin",
+  "rlbc.phrase": "Poi confermi nel pannello.",
+  "rlbc.continuer": "Continua su Leboncoin",
+  "rlbc.erreur": "Ritocchi non salvati: riprova.",
+  "rlbc.pourquoi": "Su Leboncoin ripubblica il pannello dell’estensione: tiene una copia, elimina l’annuncio, poi lo rimette. I tuoi ritocchi sono salvati in VRM e applicati alla ripubblicazione. Se nel frattempo le foto dell’annuncio sono cambiate, non si elimina nulla e il pannello lo dice."
 };

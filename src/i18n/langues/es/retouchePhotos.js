@@ -66,5 +66,10 @@ export default {
   "rr.resume.titre": "título cambiado",
   "rr.resume.prix": "precio {p}",
   "rr.resume.delai": "en línea tras {n} min",
-  "rr.resume.rien": "Título y precio sin cambios."
+  "rr.resume.rien": "Título y precio sin cambios.",
+  "rlbc.titre": "Republicar en Leboncoin",
+  "rlbc.phrase": "Luego confirmas en el panel.",
+  "rlbc.continuer": "Continuar en Leboncoin",
+  "rlbc.erreur": "Retoques no guardados: inténtalo de nuevo.",
+  "rlbc.pourquoi": "En Leboncoin, el panel de la extensión republica: guarda una copia, borra el anuncio y luego lo vuelve a publicar. Tus retoques se guardan en VRM y se aplican al volver a publicar. Si las fotos del anuncio cambiaron mientras tanto, no se borra nada y el panel lo dice."
 };

@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica: titolo, prezzo e attesa', 'Le impostazioni dell’estensione, qui, prima di partire.'],
     de: ['Neu einstellen: Titel, Preis, Wartezeit', 'Die Einstellungen der Erweiterung, hier, vor dem Start.'],
   },
+  'repub-photos-leboncoin': {
+    en: ['Edited photos, on Leboncoin too', 'Rotate, crop, remove, reorder before relisting.'],
+    es: ['Fotos retocadas, también en Leboncoin', 'Girar, recortar, quitar, reordenar antes de republicar.'],
+    it: ['Foto ritoccate, anche su Leboncoin', 'Ruotare, ritagliare, togliere, riordinare prima di ripubblicare.'],
+    de: ['Bearbeitete Fotos, auch auf Leboncoin', 'Drehen, zuschneiden, entfernen, ordnen vor dem Neueinstellen.'],
+  },
   'repub-retoucher-photos': {
     en: ['Edit each photo before relisting', 'Rotate, crop, zoom, reorder: nothing changes without you.'],
     es: ['Retoca cada foto antes de republicar', 'Girar, recortar, ampliar, reordenar: nada cambia sin ti.'],
