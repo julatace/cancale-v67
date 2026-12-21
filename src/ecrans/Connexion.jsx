@@ -93,7 +93,7 @@ const authConfirmFromLink = async (raw, email) => {
   // (20 déc., codes-anti-robot) « Trop de demandes » (429, la limite de vérifications par adresse IP de Supabase) :
   // l'écran du code se verrouille et décompte (src/auth/verrouCode.js), au lieu d'inviter à réessayer tout de suite.
   if (!r.ok && r.status === 429) return { ok: false, trop: true, attente: delaiDemandeEmail(r.error) || 0, error: tr('code.trop') };
-  if (!r.ok && r.reseau) return { ok: false, reseau: true, error: r.error };
+  if (!r.ok && r.reseau) return { ok: false, reseau: true, error: erreurAuthLisible(r.error) };
   if (!r.ok) {
     // (16 déc., onboarding) Un CODE tapé faux n'est pas « un lien expiré » : on dit le code, et le geste (relire, ou renvoyer).
     if (/expired|invalid/i.test(r.error)) return { ok: false, error: tr(estCode ? 'cx.lien.codeFaux' : 'cx.lien.expire') };
