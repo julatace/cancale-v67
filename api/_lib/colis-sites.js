@@ -23,9 +23,14 @@ import { lbcAnnulee, lbcFinalisee, lbcExpediee } from './ventes-regle.js';
 import { colisVcAPoster, resumeColisVc } from './vestiaire-regle.js';
 
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
-const aLabelLbc = (o) => !!(o && o.label && (o.label.voucherUrl || o.label.qrUrl || o.label.reference));
-// Un COLIS vendeur : vente prouvée (isSeller) OU un bordereau existe (un
-// bordereau n'existe que pour le vendeur). Les achats / côté inconnu : non.
+// ⚠️⚠️ (20 déc., les « fausses ventes » Leboncoin de Julien) LE BORDEREAU DU VENDEUR, PAS LE N° DE SUIVI. Mesuré
+//    (lecture seule, sa base) : ses 7 ACHATS Leboncoin portent `label.reference` et `label.trackingUrl` (le colis qu'il
+//    reçoit), aucun `voucherUrl` ni `qrUrl` ; ses 3 ventes portent `voucherUrl`. Un n° de suivi n'est donc PAS une preuve
+//    de vendeur : seuls le bordereau à imprimer (`voucherUrl`) et le QR de dépôt (`qrUrl`) le sont.
+export const bordereauVendeurLbc = (o) => !!(o && o.label && (o.label.voucherUrl || o.label.qrUrl));
+const aLabelLbc = bordereauVendeurLbc;
+// Un COLIS vendeur : vente prouvée (isSeller) OU le bordereau du vendeur existe.
+// Les achats / côté inconnu sans bordereau du vendeur : non.
 export const colisLbcVendeur = (o) => !!o && o.isSeller !== false && (o.isSeller === true || aLabelLbc(o));
 // `ventes` : `lbc_ventes.data.ventes` (objet) ou sa liste ; `fait` :
 // `vrm_lbc_colis_done` ({ [txId]: ts }).
