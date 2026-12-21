@@ -42055,7 +42055,45 @@ async function retourDeReponse(nom, msg, r, sender) {
 // L'ENVELOPPE DE L'ÉCOUTEUR : une action du panneau qui reçoit un retour garde son canal ouvert ; sa réponse part AVEC le retour
 //   (`retour`, la forme rangée) et le retour est rangé pour la page (pop-up) et l'app. Une erreur ici ne retient JAMAIS la
 //   réponse : elle part telle quelle. Rien d'autre ne change (mêmes fonctions, mêmes gardes).
+// ── (21 déc. soir, Julien : « l'extension marche pour Leboncoin, Vestiaire sur l'offre à 20 euros » ; « oui eBay aussi à
+// 20 € ») LA PLATEFORME DANS L'OFFRE. Le même nom que la règle (api/_lib/plan-regle.js `plateformeDansOffre(plan, site)`) :
+// ici, le SERVEUR la tranche (route `permis`, sorte 'plateforme', sans quota ; mémoire 60 s). Vinted : toujours. Pas su ⇒ non.
+// Rend { ok } ou { ok: false, raison: 'offre' | 'pas-su', error }.
+const SITE_DE_HOTE = [[/(^|\.)leboncoin\.fr$/, 'leboncoin'], [/(^|\.)vestiairecollective\.com$/, 'vestiaire'], [/(^|\.)ebay\.[a-z.]{2,6}$/, 'ebay']];
+function siteDeHote(url) {
+  let h = ''; try { h = new URL(String(url || '')).hostname.toLowerCase(); } catch (_) { return null; }
+  for (const [re, s] of SITE_DE_HOTE) if (re.test(h)) return s;
+  return null;
+}
+async function plateformeDansOffre(site) {
+  const s = SITES_PERMIS[String(site || '')] || null;
+  if (!s) return { ok: false, raison: 'pas-su', error: PHRASES_PERMIS['pas-su'] };
+  if (s === 'vinted') return { ok: true };
+  const pm = await permisGeste('plateforme', s, { verifier: true }).catch(() => null);
+  if (pm && pm.ok) return { ok: true };
+  const offre = !!pm && pm.raison === 'plateforme';
+  return { ok: false, raison: offre ? 'offre' : 'pas-su', error: offre ? PHRASES_PERMIS.plateforme : PHRASES_PERMIS['pas-su'] };
+}
+// Les messages d'un onglet Leboncoin, Vestiaire ou eBay : hors offre (ou offre pas lue), rien n'est capté ni fait — une
+// réponse calme (`code: 'offre-plateforme'`), sans erreur ; seule la question « suis-je dans l'offre ? » passe.
 function avecRetours(ecouteur) {
+  const brut = avecRetoursBrut(ecouteur);
+  return (msg, sender, sendResponse) => {
+    const site = sender && sender.id === chrome.runtime.id && sender.tab ? siteDeHote(sender.tab.url || sender.url) : null;
+    if (msg && msg.from === 'vrm-offre-site' && msg.action === 'plateformeDansOffre') {
+      if (!site) { sendResponse({ ok: true }); return true; }
+      plateformeDansOffre(site).then(sendResponse, () => sendResponse({ ok: false, raison: 'pas-su' }));
+      return true;
+    }
+    if (!site) return brut(msg, sender, sendResponse);
+    plateformeDansOffre(site).then((d) => {
+      if (d && d.ok) { const r = brut(msg, sender, sendResponse); if (r !== true) { /* réponse déjà donnée, ou aucune */ } return; }
+      try { sendResponse({ ok: false, code: 'offre-plateforme', raison: d ? d.raison : 'pas-su', site, calme: true }); } catch (_) {}
+    }, () => { try { sendResponse({ ok: false, code: 'offre-plateforme', raison: 'pas-su', site, calme: true }); } catch (_) {} });
+    return true;
+  };
+}
+function avecRetoursBrut(ecouteur) {
   return (msg, sender, sendResponse) => {
     // La page (vrm-capte.js) : « vu », et le geste du pop-up (SON toucher) — seulement depuis un onglet de CETTE extension.
     if (msg && msg.from === 'vrm-capte' && (msg.action === 'retourVu' || msg.action === 'retourGeste') && sender && sender.id === chrome.runtime.id && sender.tab) {

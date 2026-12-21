@@ -24,12 +24,14 @@ export function inclusDe(plan) {
   if (plan === 'extension') return [
     ['offres.inclus.extensionTout', {}],
     ['offres.inclus.comptesJusqua', { n: L.comptesVinted }],
+    ['offres.inclus.vintedSeul', {}],
     ['offres.inclus.essentiel', {}],
     ['offres.inclus.sansCrmKops', {}],
   ];
   return [
     ['offres.inclus.toutVrm', {}],
     ['offres.inclus.comptesIllimites', {}],
+    ['offres.inclus.toutesPlateformes', {}],
     ['offres.inclus.comptaSites', {}],
     ['offres.inclus.filigrane', {}],
     ['offres.inclus.kopsCrm', {}],

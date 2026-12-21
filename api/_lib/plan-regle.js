@@ -107,6 +107,27 @@ export function plateformeDe(source) {
   if (SOURCES_VINTED.includes(s)) return 'vinted';
   return plateformeValide(s) ? s : null;
 }
+// ── (21 déc. soir, Julien : « l'extension marche pour Leboncoin, Vestiaire sur l'offre à 20 euros » ; « oui eBay aussi à 20 € »)
+// LA PLATEFORME EST-ELLE DANS L'OFFRE ? Le SEUL nom de cette règle, partout : le serveur (route `permis`, sorte
+// 'plateforme', et chaque geste), l'extension (`plateformeDansOffre(site)` de background.js, qui demande cette sorte) et
+// l'écran. Vinted : toutes les offres. Leboncoin, Vestiaire, eBay : Tout VRM seul (`LIMITES_OFFRES[plan].plateformes`).
+// `plan` : 'gratuit' · 'extension' · 'pro' · 'solo' (ancien, bridé par `decisionGeste`) · `null` = abonnement pas encore
+// exigé (comme avant : rien n'est limité) · `undefined` = PAS SU ⇒ non (seul Vinted reste).
+// Le premier argument peut aussi être une RÈGLE (`regleDuPlan` : { plan, plateforme, bride }) : un ancien Solo bridé
+// n'a que SA plateforme ; puis la même règle sur `r.plan`.
+export function plateformeDansOffre(plan, site) {
+  const p = plateformeDe(site);
+  if (!p) return false;
+  if (plan && typeof plan === 'object') {
+    if (plan.bride === true && plan.plateforme && plan.plateforme !== p) return false;
+    return plateformeDansOffre(plan.plan == null ? null : plan.plan, p);
+  }
+  if (p === 'vinted') return true;
+  if (plan === undefined) return false;
+  if (plan === null || plan === PLAN_SOLO) return true;
+  const L = plan === PLAN_GRATUIT ? LIMITES_OFFRES.gratuit : plan === PLAN_EXTENSION ? LIMITES_OFFRES.extension : plan === PLAN_PRO ? LIMITES_OFFRES.pro : null;
+  return !!L && L.plateformes === 'toutes';
+}
 // La métadonnée de SON abonnement Stripe qui porte la plateforme (posée par la route
 // `compte-vendeur` ou au paiement — jamais par le navigateur), et `_le` sa date.
 export const META_PLATEFORME = 'vrm_plateforme_solo';
@@ -208,8 +229,6 @@ export function compteVendeurHorsPlan(regle, source, id) {
 export const achatHorsPlan = () => false;
 // Une plateforme au moins est-elle bridée ? (Solo sûr, plateforme choisie.)
 export const brideAutres = (r) => !!r && r.bride === true && !!r.plateforme;
-// La plateforme est-elle DANS l'offre ? (Pas su, Pro, libre ⇒ oui.)
-export const plateformeDansOffre = (r, plateforme) => !(r && r.bride === true && r.plateforme && r.plateforme !== plateformeDe(plateforme));
 // La signature de la règle : change QUAND la plateforme change (l'app se remonte).
 export const signatureRegle = (r) => (r && r.bride === true && r.plateforme ? (r.plan || 'solo') + ':' + r.plateforme : 'libre');
 
@@ -305,7 +324,7 @@ export function periodeQuota(action, maintenant = Date.now()) {
 const SORTE_QUOTA = Object.freeze({ republier: 'republication', favori: 'favori', offre: 'offre' });
 // (21 déc.) `kops` : lire Kops (une source, aucune action) — Tout VRM seul (`droitsDuPlan(plan).kops`).
 // (21 déc. soir) `filigrane` : lire / poser la marque de VRM (ancienne annonce reconnue, N° suivi) — Tout VRM seul.
-export const SORTES_GESTE = Object.freeze(['republier', 'favori', 'achat', 'offre', 'baisse_prix', 'bordereau', 'clic', 'auto', 'kops', 'filigrane']);
+export const SORTES_GESTE = Object.freeze(['republier', 'favori', 'achat', 'offre', 'baisse_prix', 'bordereau', 'clic', 'auto', 'kops', 'filigrane', 'plateforme']);
 // (21 déc.) Au Gratuit, la sorte `offre` ne vaut que pour l'acceptation automatique : `cle` « accepte:<tx> » ⇒ quota
 // `offre` (2 par jour) ; « refuse:<tx> » (le refus sous SON seuil, du même réglage) ⇒ permis sans décompte ; une
 // vérification sans clé (le moteur regarde s'il peut agir) ⇒ le quota vérifié ; tout autre geste d'offre (contre-offre
@@ -316,11 +335,13 @@ export function decisionGeste(regle, site, sorte, { cle = null, verifier = false
   const r = regle && typeof regle === 'object' ? regle : LIBRE;
   const p = plateformeDe(site);
   // (21 déc.) Kops : Tout VRM seul. Plan `null` (paiements pas ouverts, abonnement d'avant) ⇒ comme avant, permis.
+  // (21 déc. soir) « Cette plateforme est-elle dans mon offre ? » (l'extension, avant de capter une page Leboncoin,
+  // Vestiaire ou eBay) : la même règle, sans quota.
+  if (sorte === 'plateforme') return plateformeDansOffre(r.plan, p) ? Object.freeze({ ok: true, quota: null, raison: null }) : Object.freeze({ ok: false, quota: null, raison: 'plateforme' });
   if (sorte === 'filigrane') return r.plan && droitsDuPlan(r.plan).filigrane !== true ? Object.freeze({ ok: false, quota: null, raison: 'filigrane' }) : Object.freeze({ ok: true, quota: null, raison: null });
   if (sorte === 'kops') return r.plan && droitsDuPlan(r.plan).kops !== true ? Object.freeze({ ok: false, quota: null, raison: 'kops' }) : Object.freeze({ ok: true, quota: null, raison: null });
   if (r.plan === PLAN_GRATUIT || r.plan === PLAN_EXTENSION) {
-    const permises = r.plan === PLAN_GRATUIT ? PLATEFORMES_GRATUIT : PLATEFORMES_EXTENSION;
-    if (!p || !permises.includes(p)) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });
+    if (!plateformeDansOffre(r.plan, p)) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });
     if (r.plan === PLAN_EXTENSION) return Object.freeze({ ok: true, quota: null, raison: null });
     if (sorte === 'bordereau') return Object.freeze({ ok: true, quota: null, raison: null });
     // Une offre acceptée seule : sous le quota `offre` (2 par jour) ; les autres automatismes (baisse, republication
