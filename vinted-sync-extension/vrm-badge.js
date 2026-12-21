@@ -7785,7 +7785,7 @@ function vrmVerifVisible(sel) {
   //    republication, gestes en masse) sont laissées à l'ordinateur et dites (VRM_UI.telephone : la preuve est le paquet).
   const tel10 = () => { try { return !!(globalThis.VRM_UI && globalThis.VRM_UI.telephone && globalThis.VRM_UI.telephone()); } catch (_) { return false; } };
   const PAGES_TEL10 = { annonces: 'v6t_articles', ventes: 'v6t_commandes', messages: 'v6t_messagerie' };
-  const nomPage6 = (k) => TU((tel10() && PAGES_TEL10[k]) || PAGES6[k]);
+  const nomPage6 = (k) => (k === 'favoris' && siteIci6() === 'vestiaire' ? TU('p_interesses') : TU((tel10() && PAGES_TEL10[k]) || PAGES6[k]));   // 20 déc. : sur Vestiaire, les « personnes intéressées » (son mot)
   // La ligne « depuis l'ordinateur » : jamais un bouton d'envoi ici ; `lien` = la page de VRM qui met l'envoi en file pour
   //    l'ordinateur (le relais `cmd_dist_*`, geste `favoris`) — seulement là où ce relais existe.
   const ordiHtml10 = (lien) => `<div class="tel10-ordi" data-tel10-ordi><span>${esc(TU('t10_ordi'))}</span>${lien ? `<a class="vu-btn vu-sec tel10-b" href="${esc(lien)}" target="_blank" rel="noopener" data-tel10-vrm>${esc(TU('t10_ordi_b'))}</a>` : ''}</div>`;
@@ -9231,12 +9231,12 @@ function vrmVerifVisible(sel) {
   //    `modeCx` : 'mdp' · 'code' · 'creer' (créer un compte, par code) · 'saisie' (les cases du code).
   // 12 déc. : la surface de connexion s'ouvre sur le CHOIX (phrase, état, « Se connecter avec VRM », lien e-mail) ; le formulaire
   //    e-mail est derrière le lien. `cxAttente6` : la liaison par vrm.center est demandée (« En attente de VRM… »).
-  // 5.733 (20 déc., `orioncode`) : sur ORION (iPhone), la carte s'ouvre sur le CODE PAR E-MAIL, pas sur « Se connecter avec
+  // 5.729 (20 déc., `orioncode`) : sur ORION (iPhone), la carte s'ouvre sur le CODE PAR E-MAIL, pas sur « Se connecter avec
   //    VRM » (12 déc.), qui part sur vrm.center : Julien, 8 nov., sur Orion : « que ça n'ouvre AUCUN autre onglet ». La liaison
   //    par vrm.center reste en lien sous le formulaire. Ailleurs (Chrome, Edge, Firefox) : le choix, inchangé.
   const ORION_CODE = (() => { try { return globalThis.__vrmOrionCompat === true; } catch (_) { return false; } })();
   let cxVue6 = ORION_CODE ? 'formulaire' : 'choix', cxAttente6 = false;
-  // 5.733 : le verrou du champ de code (dit par le fond, `<code-verrou-ext>`) — l'heure où il se rouvre.
+  // 5.729 : le verrou du champ de code (dit par le fond, `<code-verrou-ext>`) — l'heure où il se rouvre.
   let verrouJusqua = 0, verrouMinut = null;
   let modeCx = MDP_PERMIS ? 'mdp' : 'code', mailSaisi = '', codeEnvoi = null, codeEtatDemande = false, minuteurRenvoi = null, erreurAuRetour = '';
   const MODE_DEPART = MDP_PERMIS ? 'mdp' : 'code';
@@ -9500,7 +9500,7 @@ function vrmVerifVisible(sel) {
           if (err || !r || !r.enCours || !formulaireEl || (modeCx !== 'code' && modeCx !== 'mdp')) return;
           codeEnvoi = { email: r.email, at: r.at }; mailSaisi = r.email; modeCx = 'saisie';
           poserFormulaire(true, true);
-          if (Number(r.verrouReste) > 0) poserVerrou(r.verrouReste);   // 5.733 : la page rechargée reprend le verrou
+          if (Number(r.verrouReste) > 0) poserVerrou(r.verrouReste);   // 5.729 : la page rechargée reprend le verrou
         });
       } catch (_) {}
     }
@@ -9587,7 +9587,7 @@ function vrmVerifVisible(sel) {
         envoiEnVol = false;
         if (r && r.ok) {
           codeEnvoi = { email: r.email || email.toLowerCase(), at: Number(r.at) || Date.now(), creer: pourCreer };
-          leverVerrou();   // 5.733 : un nouveau code rouvre le champ
+          leverVerrou();   // 5.729 : un nouveau code rouvre le champ
           modeCx = 'saisie'; poserFormulaire(true, true);
           if (renvoi) direEtat(TU('cx_nouveau_code'));
           focaliser(); return;
@@ -9624,7 +9624,7 @@ function vrmVerifVisible(sel) {
       focaliser();
     });
   }
-  // 5.733 : le compte à rebours du verrou (« Trop d'essais. Réessaie dans 0:30… ») ; « Valider » éteint jusque-là.
+  // 5.729 : le compte à rebours du verrou (« Trop d'essais. Réessaie dans 0:30… ») ; « Valider » éteint jusque-là.
   function poserVerrou(reste) {
     clearInterval(verrouMinut);
     verrouJusqua = Date.now() + Math.max(1, Number(reste) || 0) * 1000;
@@ -9642,7 +9642,7 @@ function vrmVerifVisible(sel) {
   function validerCode() {
     if (modeCx === 'mfa') { validerMfa(); return; }
     if (envoiEnVol || !formulaireEl || !codeEnvoi) return;
-    if (verrouJusqua > Date.now()) return;   // 5.733 : verrouillé — rien ne part
+    if (verrouJusqua > Date.now()) return;   // 5.729 : verrouillé — rien ne part
     const c = champ('vrm-cx-code'), b = formulaireEl.querySelector('[data-code-valider]');
     const code = String((c && c.value) || '').replace(/\D+/g, '');
     if (!/^\d{6,10}$/.test(code)) { direErreur(TU('cx_e_code6')); return; }

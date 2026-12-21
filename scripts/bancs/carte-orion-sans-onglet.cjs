@@ -125,7 +125,7 @@ async function onglet(nav, f, { scheme = 'light', mobile = true, autoriser = nul
       storage: { onChanged: { addListener() {} }, local: { get(k, cb) { if (typeof cb === 'function') cb({}); return Promise.resolve({}); }, set(o, cb) { if (typeof cb === 'function') cb(); return Promise.resolve(); } } },   // 5.460 : comme Chrome (vrm-ui.js le lit)
     };
     if (location.hostname === 'vrm.center') { (0, eval)(retour); return; }   // document_start, comme le manifeste
-    // (20 déc., 5.733 `orioncode`) Le paquet Orion pose TOUJOURS l'adaptateur (`compat-orion.js` devant chaque script) : la
+    // (20 déc., 5.729 `orioncode`) Le paquet Orion pose TOUJOURS l'adaptateur (`compat-orion.js` devant chaque script) : la
     //    carte sait qu'elle est sur Orion. Sans lui, le banc jugeait une carte de Chrome dont le cadre est muet.
     if (orion) window.__vrmOrionCompat = true;
     // La page du site : ses propres écouteurs, qui notent tout ce qu'ils entendent.
@@ -386,10 +386,10 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
     await o.ctx.close();
   });
 
-  // ══ 5.733 (20 déc., `orioncode`) — LE VERROU DU CHAMP DE CODE, PAR COMPTE (`<code-verrou-ext>`, la règle de l'app
+  // ══ 5.729 (20 déc., `orioncode`) — LE VERROU DU CHAMP DE CODE, PAR COMPTE (`<code-verrou-ext>`, la règle de l'app
   //    src/auth/verrouCode.js de codes-anti-robot) : 5 codes faux de suite ⇒ verrouillé 30 s ; pendant le verrou AUCUN code
   //    ne part chez Supabase ; la page rechargée (iOS) reprend le compte à rebours ; le code n'est jamais rangé.
-  console.log('\n── Orion : 5 codes faux ⇒ le champ se verrouille, rien ne part pendant le verrou (5.733)');
+  console.log('\n── Orion : 5 codes faux ⇒ le champ se verrouille, rien ne part pendant le verrou (5.729)');
   await essaie('verrou', async () => {
     const f = fond();
     let o = await onglet(nav, f); await allerVinted(o); let pg = o.pg;

@@ -18,7 +18,7 @@ import { enfantsDe, chercherArbre, normArbre } from './arbres.js';
 const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
 const dateCourte = (iso) => { const d = new Date(iso); return Number.isFinite(d.getTime()) ? d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : ''; };
 
-function Couche({ quoi, titre, sous, onFermer, children }) {
+export function Couche({ quoi, titre, sous, onFermer, children }) {
   return (
     <div className="atv-feuille-couche fs-couche" data-fs-feuille={quoi}>
       <div className="atv-voile" onClick={onFermer} aria-hidden="true"/>
@@ -30,7 +30,7 @@ function Couche({ quoi, titre, sous, onFermer, children }) {
       </div>
     </div>);
 }
-function Cherche({ valeur, onChange, etiquette }) {
+export function Cherche({ valeur, onChange, etiquette }) {
   return (
     <label className="fs-cherche">
       <Glyphe nom="search" taille={16}/>

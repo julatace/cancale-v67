@@ -1,4 +1,4 @@
-# Orion : l'extension se connecte par le code e-mail — 20 décembre 2026 (ext. 5.733.0, `orioncode`)
+# Orion : l'extension se connecte par le code e-mail — 20 décembre 2026 (ext. 5.729.0, `orioncode`)
 
 Branche `claude/orion-connexion-20dec` (ligne 10 du tableau des trains, passation du 20 déc.), bâtie sur
 `claude/lecture-seule-20dec` (5.732). Aucun travail local d'une autre session n'existait (ni branche distante ni
@@ -27,13 +27,13 @@ worktree) : construit depuis la description.
 ## Preuves
 - `carte-orion-sans-onglet` : 52 verts (15 avant). Le nouveau bloc « verrou » a 7 contrôles verts. Mutation (garde
   du verrou retirée du fond) : 3 rouges, dont « 6 codes partis ».
-- Les 13 rouges restants sont les mêmes qu'avant la 5.733, sur des attentes plus anciennes que la carte : le style
+- Les 13 rouges restants sont les mêmes qu'avant la 5.729, sur des attentes plus anciennes que la carte : le style
   du « plein d'encre » d'avant le v4, l'écran « C'est fait » remplacé par le mini-panneau iPhone (5.655), et les
   scénarios d'ordinateur (petite fenêtre, cadre). La session est bien rangée (vérifié) ; à remettre à jour par le
   lot qui possède ce banc.
 - `audit-quoi-de-neuf`, `audit-traduction`, `audit-extension-zip` verts.
 
 ## Geste de Julien
-Sur l'iPhone, installer `VRM-Orion-dossier.zip` 5.733.0, puis ouvrir vinted.fr dans Orion et toucher le logo VRM.
+Sur l'iPhone, installer `VRM-Orion-dossier.zip` 5.729.0, puis ouvrir vinted.fr dans Orion et toucher le logo VRM.
 Taper son e-mail, puis le code reçu. Ce n'est pas encore une recette sur un vrai iPhone : le dire si le cadre
 anti-robot ne se coche pas.

@@ -6,6 +6,30 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'catalogue-vinted': {
+    en: ['Vinted’s real lists', 'Brand, size, condition: Vinted’s choices.'],
+    es: ['Las listas reales de Vinted', 'Marca, talla, estado: las opciones de Vinted.'],
+    it: ['Le vere liste di Vinted', 'Marca, taglia, condizioni: le scelte di Vinted.'],
+    de: ['Die echten Listen von Vinted', 'Marke, Größe, Zustand: die Auswahl von Vinted.'],
+  },
+  'vc-interesses-cloche': {
+    en: ['Vestiaire: interested people', 'Read from the bell, even if Vestiaire changes.'],
+    es: ['Vestiaire: personas interesadas', 'Leídas en la campana, aunque Vestiaire cambie.'],
+    it: ['Vestiaire: persone interessate', 'Lette dalla campanella, anche se Vestiaire cambia.'],
+    de: ['Vestiaire: interessierte Personen', 'Aus der Glocke gelesen, auch wenn Vestiaire sich ändert.'],
+  },
+  'stock-copier-ordi': {
+    en: ['Where in stock, Copy the code', 'The spot on “To send”, Copy at the counter.'],
+    es: ['Dónde en el stock, Copiar el código', 'El sitio en «Por enviar», Copiar en el mostrador.'],
+    it: ['Dove in magazzino, Copia il codice', 'Il posto su «Da spedire», Copia al banco.'],
+    de: ['Wo im Lager, Code kopieren', 'Der Platz bei „Zu versenden“, Kopieren am Schalter.'],
+  },
+  'aide-ordinateur-allume': {
+    en: ['Help: a computer that’s always on', 'Five steps, then your iPhone runs the rest.'],
+    es: ['Ayuda: un ordenador siempre encendido', 'Cinco pasos, y tu iPhone controla el resto.'],
+    it: ['Aiuto: un computer sempre acceso', 'Cinque passi, poi il tuo iPhone gestisce il resto.'],
+    de: ['Hilfe: ein Computer, der immer läuft', 'Fünf Schritte, dann steuert dein iPhone den Rest.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],
@@ -23,6 +47,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Estudio: una cámara de verdad', 'Lo que ves = la foto, en calidad completa.'],
     it: ['Studio: una vera fotocamera', 'Ciò che vedi = la foto, in piena qualità.'],
     de: ['Studio: eine echte Kamera', 'Was du siehst = das Foto, in voller Qualität.'],
+  },
+  'lbc-ventes-justes': {
+    en: ['Leboncoin: only your real sales', 'Purchases apart, paused ads offline, messages reread.'],
+    es: ['Leboncoin: solo tus ventas reales', 'Compras aparte, anuncios en pausa fuera, mensajes releídos.'],
+    it: ['Leboncoin: solo le tue vere vendite', 'Acquisti a parte, annunci in pausa offline, messaggi riletti.'],
+    de: ['Leboncoin: nur deine echten Verkäufe', 'Käufe getrennt, pausierte Anzeigen offline, Nachrichten neu gelesen.'],
   },
   'filigrane-v3': {
     en: ['Safer, invisible watermark', 'Recognised even on the small photo in sale e-mails.'],
@@ -557,6 +587,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
+  },
+  'scanner-filigrane': {
+    en: ['Scan a photo', 'VRM tells you if it carries your watermark, and its number.'],
+    es: ['Escanear una foto', 'VRM te dice si lleva tu marca de agua, y su N.º.'],
+    it: ['Scansiona una foto', 'VRM ti dice se porta la tua filigrana, e il suo N.'],
+    de: ['Foto scannen', 'VRM sagt, ob es dein Wasserzeichen trägt, und seine Nr.'],
   },
   'relances-regles': {
     en: ['Ready-made follow-up rules', 'Offer not bought, thanks, review, “available?”.'],
