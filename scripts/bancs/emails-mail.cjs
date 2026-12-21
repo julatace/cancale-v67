@@ -191,7 +191,7 @@ const MESURE_QUALITE = (racineSel) => {
         const H = await pg.evaluate(() => {
           const b = [...document.querySelectorAll('[data-mail-filtre-nature][aria-pressed="true"]')].find((x) => x.getClientRects().length);
           if (!b) return null;
-          const cs = getComputedStyle(b), rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
+          const cs = getComputedStyle(b), rgb = (s) => { const v = (String(s).match(/[\d.]+/g) || []).map(Number); return /^color\(/.test(String(s)) ? v.map((x, i) => (i < 3 ? x * 255 : x)) : v; };
           const lum = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
           let a = b.parentElement, pc = 'rgb(0,0,0)'; while (a) { const c = getComputedStyle(a).backgroundColor; const v = rgb(c); if (v.length >= 3 && (v[3] == null || v[3] > 0.5)) { pc = c; break; } a = a.parentElement; } const page = rgb(pc), f = rgb(cs.backgroundColor);
           const opaque = f.length >= 3 && (f[3] == null || f[3] > 0.5);
