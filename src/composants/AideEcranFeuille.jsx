@@ -70,6 +70,12 @@ export function AideEcranFeuille({ cle, onClose, onSignaler, Feuille = SheetShel
       <AideVideo cle={cle}/>
       {/* (11 nov.) L'animation de l'écran : une scène par geste, le geste en cours s'allume dessous. */}
       <AideAnimation cle={cle} onEtape={setEtape}/>
+      {/* (10 nov., lot J) EN TÊTE : les 3 à 5 gestes de cet écran (sans vidéo), texte de scripts/aide-contenu.cjs. */}
+      {etapes.length ? (
+        <ol className="vrm-aide-etapes" data-aide-etapes={etapes.length}>
+          {etapes.map((e, i) => <li key={e} data-aide-etape={i + 1} data-aide-etape-actif={etape === i ? '1' : undefined} aria-current={etape === i ? 'step' : undefined}><span className="vrm-aide-etape-n" aria-hidden="true">{i + 1}</span><span>{e}</span></li>)}
+        </ol>
+      ) : null}
       {demosDeAide(cle).length ? (
         <div className="vrm-aide-demos" data-aide-demos="">
           {demosDeAide(cle).map((id) => (
@@ -78,12 +84,6 @@ export function AideEcranFeuille({ cle, onClose, onSignaler, Feuille = SheetShel
             </Bouton>
           ))}
         </div>
-      ) : null}
-      {/* (10 nov., lot J) EN TÊTE : les 3 à 5 gestes de cet écran (sans vidéo), texte de scripts/aide-contenu.cjs. */}
-      {etapes.length ? (
-        <ol className="vrm-aide-etapes" data-aide-etapes={etapes.length}>
-          {etapes.map((e, i) => <li key={e} data-aide-etape={i + 1} data-aide-etape-actif={etape === i ? '1' : undefined} aria-current={etape === i ? 'step' : undefined}><span className="vrm-aide-etape-n" aria-hidden="true">{i + 1}</span><span>{e}</span></li>)}
-        </ol>
       ) : null}
       {/* (14 nov., idée 136) « Revoir la visite de cet écran » : sur SON geste, la feuille se ferme d'abord. */}
       <RevoirVisite cle={cle} onAvant={onClose}/>
