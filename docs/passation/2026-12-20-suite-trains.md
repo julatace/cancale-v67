@@ -10,6 +10,10 @@ chacun livrant UNE version, la plus haute (comme la 5.705, les versions jamais s
 - **Train 5** (`claude/train5-21dec`, PR #2367, **5.733.0**) : #2331, #2333, #2335, #2336, #2325, #2322, #2334, #2138, #2139, #2131, #2318.
 - **Train 6** (`claude/train6-21dec`, **5.742.0**, bâti SUR le train 5) : #2353, #2362, #2339, #2356, #2346, #2357, #2343, #2358,
   #2341 (offres, app et serveur), #2365 (`permisgeste`, la partie extension de #2341).
+- **Train 7** (`claude/train7-21dec`, PR #2378, **5.743.0**, bâti SUR le train 6, contient les trains 4 à 6) : #2369 (accès
+  vérifié côté serveur, 063 corrigée, pas appliquée), #2371 (Kops capté en entier, `kopstout`), #2375 (Republier Leboncoin avec
+  SES photos, `repubretoucheslbc`), #2333 suite (un n° de suivi = une carte, anneau du délai), #2370 (codes hors ligne).
+  L'exécution du train 6 (rouge aux audits 2 et 3) a été annulée par le coordinateur : le train 7 la remplace.
 Vraies fusions dans l'ordre, puis build, gardes `--verifie`, zips, audits ciblés en local ; une exécution de CI par train.
 Conflits faits à la main : `AchatsV3.jsx` (#2331 + #2333 + #2131 : prix toujours affiché, « — » s'il n'est pas lu, mention du reçu
 sur sa ligne ; « — · détail pas encore lu » et « À domicile » avant « point pas encore connu »), lots de `verifier.yml` (union),
@@ -40,6 +44,7 @@ comme le fait #2341). La table ci-dessous garde les numéros de la chaîne d'ori
 | 18 | #2358 | `claude/lbc-transactions-fond-20dec` | 5.741.0 | — (l'app ne promet rien de neuf) |
 | 19 | #2362 | `claude/repub-ebay-supprimer-21dec` | — (app seule, sur #2353) | |
 | 20 | #2341 + #2365 | `claude/offres-15-20-20dec` + `claude/ext-permis-21dec` | 5.742.0 | `permisgeste` → `permisGeste` |
+| 21 | #2369 #2371 #2375 #2333 #2370 | train 7 | 5.743.0 | `kopstout` → `tiersAutresNets`, `repubretoucheslbc` → `planPhotosRepubLbc` |
 
 Chaque branche a fusionné la précédente (chaîne) : à la fusion, seul `main` est à amener. #2343 a attendu sa correction des
 capsules (G8) et a pris le premier numéro libre après la chaîne ; #2358 (bâtie sur #2335) aussi, car un numéro ne redescend jamais.
@@ -69,6 +74,23 @@ capsules (G8) et a pris le premier numéro libre après la chaîne ; #2358 (bât
 - **Feuille d'accord illisible (#2334)** : la coque suivait les jetons `--vu-*` (sombre) mais le texte les `--vb-*` (clair) :
   1,04:1 ⇒ ≥ 4,5:1. Banc `carte-orion-sans-onglet` réécrit sur l'état VISIBLE, mis en CI (part 3).
 
+## Rouges de la CI du train 6, corrigés à leur cause (train 7)
+- `audit-coque-tablette` : `achats-boutons.css` posait ses propres requêtes média ⇒ les règles `MQ_ORDINATEUR` / `MQ_TELEPHONE`
+  de `src/coque.js`, mot pour mot.
+- `audit-centre-aide` : la fiche « prix » (#2341) avait 5 étapes ⇒ 3.
+- `audit-traduction(-restes)` : textes des CGV attendues et du prix Extension (`ouverturePaiements.js`) par `trOu`, clés `op.*`
+  en 5 langues ; la phrase « 280 caractères au plus » écrite une fois (`reglagesAutoLigne.js`) ; `appliquerPlanPhotos` rend des
+  codes, la phrase est dite par `raisonPlanPhotos` dans background.js.
+- `audit-dates-paris` : `AchatsVitrine` date un retour par `jourParis`.
+- `audit-lectures-lourdes` : Republier ne lit plus `data->cle` par une variable (filtre en ligne).
+- `audit-quoi-de-neuf` / exemples : « Nike Air Max 90 » ⇒ un article générique (veste en jean).
+- Bancs dont la cible avait bougé (rien d'affaibli, la règle jugée est la même) : attente-photos (catalogueVinted.js),
+  studio-reconnaissance R9, vintedgo-adresse, moteur-offres-gardes D (la réponse en conversation reste la seule autre
+  écriture permise), lbc-vc-lecture (texte de mutation), accueil-reste A7.
+- `audit-moteur-offres-gardes` : un rouge vu UNE fois en local, vert aux trois relances (instable, à surveiller).
+- `abonnement-propre` (6 rouges) : les mêmes sur `main` a2e08b77eb ⇒ pas du train ; corrigés par l'agent
+  `claude/abonnement-propre-21dec`, à prendre au train suivant.
+
 ## Bancs mis en CI
 `carte-orion-sans-onglet` (part 3), `fiche-mini-auto` (part 2, ~15 s), `robot-differences-page` et `robot-differences-app`
 (part 3). `ci-controles.py --diff origin/main` : ajouts seulement.
@@ -84,5 +106,5 @@ capsules (G8) et a pris le premier numéro libre après la chaîne ; #2358 (bât
 - La ligne « Extension servie » grossit à chaque version : déplacer son détail ancien tel quel dans historique-divers.
 
 ## Gestes de Julien
-Installer la dernière extension (5.742.0, train 6 ; remplacer le dossier, ⟳ dans chaque Chrome ; Orion :
+Installer la dernière extension (5.743.0, train 7 ; remplacer le dossier, ⟳ dans chaque Chrome ; Orion :
 `VRM-Orion-dossier.zip`). Rien d'autre de neuf.
