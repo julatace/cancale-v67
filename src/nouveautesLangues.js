@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Modalità squadra: presto', 'Invitare un aiutante arriverà più tardi.'],
     de: ['Team-Modus: bald', 'Einen Helfer einladen kommt später.'],
   },
+  'vestiaire-expediee': {
+    en: ['Vestiaire: shipped sale now marked sent', 'Chronopost tracking, label or Vestiaire e-mail: the sale turns sent.'],
+    es: ['Vestiaire: venta enviada, por fin marcada', 'Seguimiento Chronopost, etiqueta o e-mail de Vestiaire: la venta pasa a enviada.'],
+    it: ['Vestiaire: vendita spedita, finalmente inviata', 'Tracciamento Chronopost, etichetta o e-mail di Vestiaire: la vendita risulta inviata.'],
+    de: ['Vestiaire: versandter Verkauf endlich verschickt', 'Chronopost-Sendung, Etikett oder Vestiaire-E-Mail: der Verkauf gilt als verschickt.'],
+  },
   'catalogue-vinted': {
     en: ['Vinted’s real lists', 'Brand, size, condition: Vinted’s choices.'],
     es: ['Las listas reales de Vinted', 'Marca, talla, estado: las opciones de Vinted.'],
