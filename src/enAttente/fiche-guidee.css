@@ -107,7 +107,8 @@
 .na-sites .fs-titre { margin: 8px 14px 4px; }
 
 /* Le pied de l'étape « Prêt » : « Article suivant » (teinte) puis « Publier » (le seul plein), côte à côte. */
-.na-pied-deux { display: grid; grid-template-columns: 1fr 1.25fr; gap: 8px; }
+.na-pied-deux { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 8px; }
+.na-pied-deux > * { white-space: nowrap; min-width: 0; }
 
 /* L'ordinateur : la photo de l'analyse plus grande. */
 @media (min-width: 760px) {

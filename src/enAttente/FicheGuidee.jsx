@@ -70,10 +70,12 @@ export function Analyse({ photo, etat, mode, trouves = [], montres = 0, bilan = 
               <span className="na-trouve-lib">{tr('na.champ.' + x.cle)}</span>
               <span className="na-trouve-val">{k < montres ? (x.cle === 'colis' ? tr('atvp.colis.' + x.valeur) : x.cle === 'categorie' ? String(x.valeur).split(/\s*[>›]\s*/).pop() : x.valeur) : ''}</span>
             </li>))}
-          {enCours && montres >= trouves.length ? [64, 48, 72].slice(0, Math.max(1, 3 - trouves.length)).map((l) => (
+          {enCours && !trouves.length ? [64, 48, 72].map((l) => (
             <li key={'os' + l} className="na-trouve na-trouve-attente" aria-hidden="true"><span className="na-os" style={{ width: 56 }}/><span className="na-os" style={{ width: l + '%' }}/></li>)) : null}
         </ul>
-        {!enCours && bilan && bilan.verifier ? <p className="na-analyse-sous">{tr('na.an.toucher')}</p> : null}
+        {/* La ligne « Touche les champs soulignés » garde sa place pendant la lecture (invisible) : rien ne saute à la fin. */}
+        {enCours ? <p className="na-analyse-sous" aria-hidden="true" style={{ visibility: 'hidden' }}>{tr('na.an.toucher')}</p>
+          : bilan && bilan.verifier ? <p className="na-analyse-sous">{tr('na.an.toucher')}</p> : null}
         {dit ? <p className="na-analyse-dit" data-na-sans-ia="">{dit}</p> : null}
       </div>
     </section>

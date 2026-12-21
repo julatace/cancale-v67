@@ -518,14 +518,15 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     let mode = 'regles', mobile = true, ia = null, dit = '';
     try { const m = await import('../atelier/iaFiche.js'); mobile = m.appareilMobile(); if (!mobile && (await m.etatIA()) !== 'absente') mode = 'ia'; } catch (_) { mobile = true; }
     if (id !== refAn.current) return;
-    setAn({ ...AN0, etat: 'encours', mode });
+    // « L'IA de Chrome n'est pas là » se sait AVANT l'analyse : dit dès le départ, la carte ne grandit pas à la fin.
+    setAn({ ...AN0, etat: 'encours', mode, dit: !mobile && mode !== 'ia' ? tr('na.ia.absente') : '' });
     const t0 = Date.now();
     try { await traiter(); } catch (_) {}
     const couv = refPhotos.current.find((p) => p.img);
     if (mode === 'ia') {
       try { const m = await import('../atelier/iaFiche.js'); const blob = couv ? await (await fetch(couv.img)).blob() : null;
         const r = await m.remplirFiche({ images: blob ? [blob] : [] }); if (r && r.ok && r.image) ia = r.fiche; else dit = tr('na.ia.pasLu'); } catch (_) { dit = tr('na.ia.pasLu'); }
-    } else if (!mobile) dit = tr('na.ia.absente');
+    } else if (!mobile) dit = tr('na.ia.absente');   // déjà affichée depuis le départ (même texte)
     const { propositions, habitudes, ORDRE_ANALYSE, couleurDominante } = await import('./remplirFiche.js');
     const couleur = couv ? await lireCouleurPhoto(couv.img, couleurDominante) : null;
     let fiches = []; try { fiches = Object.values(M.load('vrm_fiches_neuves', {}) || {}); } catch (_) { fiches = []; }
@@ -551,7 +552,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     }
     setAn((o) => ({ ...o, etat: 'fini', bilan: { remplis: poses.length, verifier: poses.filter((x) => !x.sur).length }, dit }));
   };
-  const allerA = (e) => { setEtape(e); setRaison(''); try { const d = refDefile.current && refDefile.current.closest('.n-feuille-corps, [data-n-feuille-corps], .n-feuille'); if (d) d.scrollTop = 0; } catch (_) {} };
+  const allerA = (e) => { setEtape(e); setRaison(''); try { const d = refDefile.current && refDefile.current.closest('.n-feuille-corps'); if (d) d.scrollTop = 0; } catch (_) {} };
   const continuer = () => {
     if (etape === 'photos') { allerA('details'); if (an.etat === 'avant' && refPhotos.current.length) lancerAnalyse(); return ''; }
     if (etape === 'details') { allerA('prix'); return ''; }
@@ -611,6 +612,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // ⇒ retour à la grille, dit (« Une photo est à reprendre ») : rien n'est réservé avec une photo en moins sans qu'il le voie.
   const reserver = async () => {
     setRaison('');
+    // La préparation s'ouvre en haut de la feuille (l'étape « Où » a pu défiler) : rien ne saute en changeant de vue.
+    try { const d = refDefile.current && refDefile.current.closest('.n-feuille-corps'); if (d) d.scrollTop = 0; } catch (_) {}
     if (refFile.current.length || refTourne.current) {
       setPhase('traitement'); setEtapes({ numero: null, dossier: 'attente', marque: null, enreg: 'attente' });
       try { await traiter(); } catch (_) {}

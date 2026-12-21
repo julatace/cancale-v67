@@ -141,7 +141,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   });
   dit(f.ouverte && f.deux && f.memeNiveau, `${nom} F. le « + » ouvre « Préparer mes photos » : Prendre · Choisir, côte à côte`, f);
   dit(f.prise && f.prise.capture === 'environment' && f.prise.multiple && /image/.test(f.prise.accept) && f.photo && f.photo.capture === null && f.photo.multiple, `${nom} F. prise : appareil (capture) ; photothèque : plusieurs d'un coup`, f);
-  dit(f.marquer === 'oui', `${nom} R. « Marquer mes photos » allumé sans réglage posé`, f.marquer);
+  // (21 déc.) « Marquer mes photos » vit à l'étape « Où le publier » : lu là, plus bas.
   // M · plusieurs prises d'affilée, puis trois d'un coup
   await page.setInputFiles('input[data-ea-prise]', [fichier(1)]);
   await page.waitForFunction(() => document.querySelector('[data-ea-photos]') && document.querySelector('[data-ea-photos]').getAttribute('data-ea-photos') === '1', null, { timeout: 8000 }).catch(() => {});
@@ -157,6 +157,8 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   if (tactile) dit(!m1.cibles.length, `${nom} P. cibles ≥ 44`, m1.cibles);
   // R · réserver ⇒ N° = plus haut servi + 1 (231), la marque lue = 231 ; « Article suivant » ⇒ 232
   await allerCreer(page);
+  { const marquer = await page.evaluate(() => { const m = document.querySelector('[data-ea-marquer]'); return m ? m.getAttribute('data-ea-marquer') : ''; });
+    dit(marquer === 'oui', `${nom} R. « Marquer mes photos » allumé sans réglage posé`, marquer); }
   await page.click('[data-ea-reserver]');
   await page.waitForSelector('[data-ea-fait]', { timeout: 20000 }).catch(() => {});
   const n1 = await page.evaluate(() => (document.querySelector('[data-ea-fait]') || { getAttribute: () => '' }).getAttribute('data-ea-fait'));

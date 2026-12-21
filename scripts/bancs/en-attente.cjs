@@ -115,6 +115,8 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   // (29 nov., en-attente-2) « Nouvel article » : « Où le publier » liste ses comptes Vinted et les trois autres sites ; le
   // choix part avec la fiche (site, compte) — la proposition ne regardera que ce compte / ce site.
   await page.click('[data-ea-nouveau]');
+  // (21 déc.) « Où le publier » est l'étape 4 du pas à pas : Continuer ×3 pour y arriver.
+  for (const e of ['photos', 'details', 'prix']) { await page.waitForSelector(`[data-na-continuer="${e}"]`, { timeout: 5000 }).catch(() => {}); await page.click(`[data-na-continuer="${e}"]`, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(250); }
   await page.waitForSelector('[data-ea-ou-ouvrir]', { timeout: 6000 });
   await page.waitForTimeout(300);
   await page.click('[data-ea-ou-ouvrir]');
@@ -125,7 +127,6 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   const mc = await page.evaluate(MESURE);
   dit(mc.pleins === 1 && mc.debord <= 0, `${nom} P. un seul plein, aucun débordement (nouvel article)`, mc);
   if (tactile) dit(!mc.cibles.length, `${nom} T. cibles ≥ 44 (nouvel article)`, mc.cibles);
-  for (const e of ['photos', 'details', 'prix']) { await page.click(`[data-na-continuer="${e}"]`, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(250); }   // (21 déc.) pas à pas jusqu'à « Créer l'article »
   await page.click('[data-ea-reserver]');
   await page.waitForFunction(() => window.__cree, null, { timeout: 4000 }).catch(() => {});
   const cree = await page.evaluate(() => window.__cree);
