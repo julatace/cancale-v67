@@ -24,6 +24,9 @@
      posés sur la page, la tuile teintée + diode sur le choisi seulement — plus de rail sous chaque rangée. Au téléphone, la période
      « 30 j » rejoint la ligne Ventes | Achats (elle règle tout l'Aperçu ; les Montants ont leur propre fenêtre). Banc : S16. */
   .n-st2-choix { background: transparent; padding: 0; }
+  /* (21 déc., revue du coordinateur) Un seul côté montré (téléphone) : son en-tête « Ventes » redit le choix Ventes | Achats juste
+     au-dessus — il se tait, les chiffres restent. À l'ordinateur, les deux côtés gardent leur nom. */
+  .n-st2-duo[data-st2-un] .n-st2-qui { display: none; }
   .n-st2-ligne-cote { display: flex; align-items: center; gap: 8px; margin: 0 var(--n-marge) 4px; }
   .n-st2-ligne-cote > .n-st2-choix-cote { flex: 1 1 auto; margin: 0; min-width: 0; }
   .n-st2-ligne-cote > .n-ps-fenetre { flex: 0 0 auto; border: 0; border-radius: 10px; background: var(--n-st2-tuile); }
@@ -41,6 +44,10 @@
     .n-ps-barre { flex-wrap: wrap; }
     .n-ps-barre > .n-ps-rubriques { flex: 1 1 100%; max-width: none; flex-wrap: wrap; overflow: visible; }
     .n-ps-rubriques .n-st2-choix-c { flex: 1 1 auto; padding-inline: 12px; }
+    /* (21 déc., revue du coordinateur : « Gains, Livreurs centrés, écarts inégaux ») Une grille de trois colonnes égales, alignée à
+       gauche : Aperçu · Pilotage · Finances, puis Gains et Livreurs sous Aperçu et Pilotage ; chaque tuile la même taille. Banc S11b. */
+    .n-ps-barre > .n-ps-rubriques { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; justify-items: stretch; }
+    .n-ps-rubriques .n-st2-choix-c { min-width: 0; padding-inline: 8px; }
     .n-ps-barre > .n-ps-fenetre { margin-inline-start: auto; }
   }
 

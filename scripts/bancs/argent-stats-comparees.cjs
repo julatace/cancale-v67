@@ -22,6 +22,7 @@
 //    S13 (21 déc.) relevé vide : la marque d'une vente vient de SON annonce par identité (transaction → item_id → `brand_title`) ;
 //    S15 (21 déc.) Argent · Mois : le choix du mois et « N prix manquants » en tuiles (rayon ≤ 12) ;
 //    S16 (21 déc.) Statistiques : un seul style de choix, aucun rail ; au téléphone « 30 j » sur la ligne Ventes | Achats ;
+//    S11b, S17 (21 déc.) téléphone : rubriques en grille égale ; « 30 derniers jours » une fois ; pas d'en-tête de côté redit ;
 //    S14 (21 déc.) Argent · Mois au téléphone (390, 375, 360) : chaque rangée tient libellé et montant, jamais « … » ni débord.
 //  SHOTS=<dossier> : les captures. BANC_DIST=<dist d'avant> : doit être ROUGE.
 // ═════════════════════════════════════════════════════════════════════════════
@@ -250,6 +251,22 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
         return { n: rail.querySelectorAll('.n-st2-choix-c').length, coupe, defile: rail.scrollWidth > rail.clientWidth + 1 };
       });
       J.dit(vue, 'S11 Aperçu · Pilotage · Finances · Gains · Livreurs : chaque rubrique entière, aucune sous « 30 j », rien à faire défiler', !!S11 && S11.n >= 5 && !S11.coupe.length && !S11.defile, JSON.stringify(S11));
+
+      // S11b / S17 — (21 déc., revue du coordinateur) Au téléphone : les cinq rubriques en grille de trois colonnes égales, alignée à
+      // gauche (Gains sous Aperçu, Livreurs sous Pilotage, même largeur partout) ; « ces 30 derniers jours » une fois (le héros), pas
+      // sous « En bref » ; aucun en-tête « Ventes »/« Achats » visible dans une carte quand un seul côté est montré.
+      if (tel) {
+        const G = await pg.evaluate(() => {
+          const b = [...document.querySelectorAll('.n-ps-rubriques .n-st2-choix-c')].map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent.trim(), l: Math.round(r.left), top: Math.round(r.top), w: Math.round(r.width) }; });
+          const bref = document.querySelector('[data-sa-bloc="bref"]'); const sous = bref ? (bref.querySelector('.n-carte-sous') || { textContent: '' }).textContent.trim() : null;
+          const qui = [...document.querySelectorAll('.vrm-main .n-st2-qui')].filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.textContent.trim());
+          return { b, sous, qui };
+        });
+        const B5 = G.b; const ok = B5.length === 5 && B5[0].top === B5[1].top && B5[1].top === B5[2].top && B5[3].top > B5[0].top && B5[3].top === B5[4].top
+          && Math.abs(B5[3].l - B5[0].l) <= 1 && Math.abs(B5[4].l - B5[1].l) <= 1 && B5.every((x) => Math.abs(x.w - B5[0].w) <= 1);
+        J.dit(vue, 'S11b rubriques : grille de trois colonnes égales, Gains sous Aperçu, Livreurs sous Pilotage, même largeur', ok, JSON.stringify(G.b));
+        J.dit(vue, 'S17 « En bref » sans « ces 30 derniers jours » (le héros le dit), aucun en-tête de côté redit dans une carte', G.sous === '' && !G.qui.length, JSON.stringify({ sous: G.sous, qui: G.qui }));
+      }
 
       // S16 — (21 déc., le coordinateur : « trois rangées de choix empilées, allège ») UN style de choix dans Statistiques : aucun rail
       // sous une rangée de choix (fond transparent), chaque choix pris a le MÊME fond ; au téléphone, « 30 j » est sur la ligne

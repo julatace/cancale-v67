@@ -55,7 +55,7 @@ function Tuile({ k, libelle, valeur, note = '', attrs = {} }) {
 // Les deux côtés : à l'ordinateur côte à côte ; au téléphone, le côté choisi seulement (même mise en page).
 function Duo({ cote, large, ventes, achats, attrs = {} }) {
   return (
-    <div className="n-st2-duo" data-st2-duo="" {...attrs}>
+    <div className="n-st2-duo" data-st2-duo="" data-st2-un={large ? undefined : ''} {...attrs}>
       {large || cote === 'ventes' ? <div className="n-st2-cote" data-st2-cote="ventes">{ventes}</div> : null}
       {large || cote === 'achats' ? <div className="n-st2-cote" data-st2-cote="achats">{achats}</div> : null}
     </div>
@@ -210,7 +210,7 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
 
       {/* 1. EN BREF */}
       <Colonne pleine>
-        <Carte titre={tr('st2.bref')} sousTitre={sur} attrs={{ 'data-sa-bloc': 'bref', 'data-st2-periode': 'fenetre', 'aria-busy': lecture ? 'true' : undefined }} className="n-st2-carte">
+        <Carte titre={tr('st2.bref')} sousTitre={large ? sur : ''} attrs={{ 'data-sa-bloc': 'bref', 'data-st2-periode': 'fenetre', 'aria-busy': lecture ? 'true' : undefined }} className="n-st2-carte">
           <Duo cote={cote} large={large} ventes={<><EnTeteCote qui="ventes"/>{brefV}</>} achats={<><EnTeteCote qui="achats"/>{brefA}</>}/>
         </Carte>
       </Colonne>
