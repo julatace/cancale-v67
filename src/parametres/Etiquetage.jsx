@@ -14,6 +14,7 @@
 //  ⚠️ Sa référence n'est JAMAIS un N° de VRM : lue par `lireSku`, écrite telle quelle, hors de `cleNum` et du pool.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import '../styles-impression.css';   // (21 déc.) les tuiles de l'étiquetage : rayon 12, UNE diode pour « posé »
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { C, load, lireFichesPage, reglageTamponsChoisi, ecrireReglageTampons } from '../App.jsx';
@@ -64,11 +65,10 @@ export function ChoixEtiquetage({ tampons, support = 'a4', ecrire }) {
   const aide = { fontSize: 13, color: C.muted, lineHeight: 1.45, marginTop: 6 };
   return (
     <div className="vrm-etiq" data-etiq-reglage="" data-etiq-num={c.num ? '1' : '0'} data-etiq-sku={c.sku ? '1' : '0'} data-etiq-titre={c.titre ? '1' : '0'} data-etiq-regle={e.regle}>
-      <div className="vrm-etiq-cases" role="group" aria-label={tr('etiq.titre')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+      <div className="vrm-etiq-cases" role="group" aria-label={tr('etiq.titre')} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(104px, 1fr))', gap: 8, marginTop: 10 }}>
         {['num', 'sku', 'titre'].map((k) => (
-          <button key={k} type="button" className="sb-touche vrm-etiq-case" aria-pressed={c[k] ? 'true' : 'false'} data-etiq-case={k} data-coche={c[k] ? '1' : '0'} onClick={() => cocher(k)}
-            style={{ minHeight: 44, padding: '0 14px', borderRadius: 12, border: `1px solid ${c[k] ? C.text : C.border}`, background: c[k] ? C.card2 || C.card : 'transparent', color: C.text, fontWeight: c[k] ? 700 : 500, fontSize: 15, fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-            <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 4, background: c[k] ? C.text : 'transparent', border: `1px solid ${C.muted}` }}/>
+          <button key={k} type="button" className="vrm-etiq-tuile vrm-etiq-case" aria-pressed={c[k] ? 'true' : 'false'} data-etiq-case={k} data-coche={c[k] ? '1' : '0'} onClick={() => cocher(k)}>
+            <span className="vrm-etiq-diode" aria-hidden="true"/>
             {k === 'num' ? tr('etiq.case.num') : k === 'sku' ? tr('etiq.case.sku') : tr('etiq.case.titre')}
           </button>
         ))}
@@ -82,9 +82,9 @@ export function ChoixEtiquetage({ tampons, support = 'a4', ecrire }) {
             {REGLES_SKU.map((v) => {
               const on = e.regle === v;
               return (
-                <button key={v} type="button" role="radio" aria-checked={on ? 'true' : 'false'} className="sb-touche" data-etiq-regle-choix={v} data-actif={on ? '1' : undefined}
-                  onClick={() => { if (!on) ecrire(avecEtiquetage(tampons, { regle: v })); }}
-                  style={{ minHeight: 44, minWidth: 0, padding: '8px 12px', borderRadius: 12, border: `1px solid ${on ? C.text : C.border}`, background: on ? C.text : 'transparent', color: on ? C.bg : C.text, fontWeight: on ? 700 : 500, fontSize: 14, lineHeight: 1.25, fontFamily: 'inherit', textAlign: 'center', whiteSpace: 'normal', cursor: 'pointer' }}>
+                <button key={v} type="button" role="radio" aria-checked={on ? 'true' : 'false'} className="vrm-etiq-tuile vrm-etiq-regle" data-etiq-regle-choix={v} data-actif={on ? '1' : undefined}
+                  onClick={() => { if (!on) ecrire(avecEtiquetage(tampons, { regle: v })); }}>
+                  <span className="vrm-etiq-diode" aria-hidden="true"/>
                   {libRegle(v)}
                 </button>
               );
