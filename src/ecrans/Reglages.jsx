@@ -4815,7 +4815,7 @@ function FacturesAbonnement({ fx }) {
 // (1er déc., lot parrainage-visible) La rangée « Parrainage » est devenue la carte « Invite un vendeur » (CarteParrainageApp).
 // (1er déc., lot formule-annuelle) Le choix Mensuel / Annuel et la remise du filleul, lus UNE fois (monté seulement là où
 // l'on paie : pas d'abonnement, ou abonnement terminé).
-function FormuleEtRemise({ x, plan = 'solo', valeur, onChange, sansCarte = false, compact = false }) {
+function FormuleEtRemise({ x, plan = 'pro', valeur, onChange, sansCarte = false, compact = false }) {
   const f = useFilleulParraine();
   return <>
     <ChoixFormule x={x} plan={plan} valeur={valeur} onChange={onChange} remiseMensuel={!!f} compact={compact}/>
