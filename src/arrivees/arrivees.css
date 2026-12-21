@@ -43,18 +43,21 @@
 
 /* « Nouveau » dans l'écran : un anneau à l'accent posé dedans (jamais rogné par une carte), une étiquette en haut à droite. */
 :root body [data-vrm-nouveau] {
-  /* Un voile de l'accent, opaque, qui déborde de 6 px autour de la rangée : le contenu respire, deux nouveautés
-     voisines font un seul bloc. Aucune couleur nouvelle (l'accent mêlé à la carte). */
-  --vrm-nouveau-voile: color-mix(in srgb, var(--n-accent, #000) 11%, var(--n-surface, var(--n-carte, #fff)));
-  background-color: var(--vrm-nouveau-voile) !important; box-shadow: 0 0 0 6px var(--vrm-nouveau-voile) !important;
-  border-radius: 10px; transition: background-color 600ms ease, box-shadow 600ms ease;
+  /* Un voile de l'accent DANS les bords de la rangée (ni débord sur les séparateurs ni sur la colonne de la carte),
+     opaque, aucune couleur nouvelle (l'accent mêlé à la surface de la carte). */
+  background-color: color-mix(in srgb, var(--n-accent, #000) 10%, var(--n-surface, var(--n-carte, #fff))) !important;
+  border-radius: 8px; transition: background-color 600ms ease;
 }
+/* L'étiquette : discrète — une diode et « Nouveau » à l'accent, sans capsule ni aplat blanc. */
 :root body [data-vrm-nouveau] > .vrm-nouveau-tag {
-  position: absolute; bottom: 6px; inset-inline-end: 6px; z-index: 3; pointer-events: none;
-  padding: 1px 7px; border-radius: 999px; font-size: 11px; line-height: 15px; font-weight: 700;
-  background: var(--n-plein, #000); color: var(--n-sur-plein, #fff); transition: opacity 600ms ease;
+  position: absolute; bottom: 8px; inset-inline-end: 10px; z-index: 3; pointer-events: none;
+  display: inline-flex; align-items: center; gap: 5px; padding: 0; border-radius: 6px; background: none;
+  font-size: 11px; line-height: 14px; font-weight: 600; color: var(--n-accent, #000); transition: opacity 600ms ease;
 }
-:root body [data-vrm-nouveau][data-vrm-nouveau-fin] { background-color: transparent !important; box-shadow: 0 0 0 6px transparent !important; }
+:root body [data-vrm-nouveau] > .vrm-nouveau-tag::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none;
+}
+:root body [data-vrm-nouveau][data-vrm-nouveau-fin] { background-color: transparent !important; }
 :root body [data-vrm-nouveau][data-vrm-nouveau-fin] > .vrm-nouveau-tag { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   :root body [data-vrm-nouveau], :root body [data-vrm-nouveau] > .vrm-nouveau-tag, .vrm-arr-n { transition: none; }
