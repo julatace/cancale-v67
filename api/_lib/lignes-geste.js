@@ -79,8 +79,9 @@ export const familleDuPlan = (plan, id, data) => {
   return estDetailAchat(s, data) ? 'achat' : null;
 };
 // (21 déc.) LE COMPTE VINTED d'une ligne (l'identifiant que l'id porte), ou `null` (ligne d'aucun compte : présence,
-// schéma de catégorie). Une ligne d'un compte au-delà des places de l'offre (Gratuit 1, Extension 5) est refusée.
-const UID_LIGNE = new RegExp(`^(?:harvest|coffre|repub_trace)_(${UID})_|^(?:vinted_brouillon|vrm_favoris_reglages)_(${UID})$`);
+// schéma de catégorie, BROUILLON — `vinted_brouillon_{n°}` porte le n° du brouillon, pas un compte). Une ligne d'un
+// compte au-delà des places de l'offre (Gratuit 1, Extension 5) est refusée.
+const UID_LIGNE = new RegExp(`^(?:harvest|coffre|repub_trace)_(${UID})_|^vrm_favoris_reglages_(${UID})$`);
 export const compteDeLigne = (id) => { const m = UID_LIGNE.exec(String(id || '')); return m ? (m[1] || m[2]) : null; };
 export const PLANS_LIGNES_GESTE = Object.freeze([PLAN_GRATUIT, PLAN_EXTENSION]);
 export const LIGNES_MAX = 40;
@@ -126,6 +127,8 @@ export async function routeLignesGeste(req, res, corps, deps) {
     const rang = deps.rangCompte || rangCompte;
     const verdict = new Map();
     for (const id of d.acceptees) { const c = compteDeLigne(id); if (c && !verdict.has(c)) verdict.set(c, decisionCompte(p.plan, await rang(u.id, 'vinted', c, max))); }
+    // Un rang PAS LU (064 absente, base muette) : 503, rien d'écrit — l'extension réessaiera ; jamais « ok » par défaut.
+    if ([...verdict.values()].includes('pas-su')) return repondre(503, { ok: false, raison: 'pas-su' });
     const horsOffre = d.acceptees.filter((id) => { const c = compteDeLigne(id); return c && verdict.get(c) !== 'ok'; });
     if (horsOffre.length) { d.acceptees = d.acceptees.filter((id) => !horsOffre.includes(id)); d.refusees.push(...horsOffre); }
     if (!d.acceptees.length) return repondre(200, { ok: true, acceptees: [], refusees: d.refusees, comptes: { plafond: max } });

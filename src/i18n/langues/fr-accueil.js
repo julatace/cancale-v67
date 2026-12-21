@@ -95,8 +95,8 @@ export default {
   "accueil.note.essai": "{essai} (Mac, iPhone) : en essai, lecture de Vinted pas encore confirmée. {pasEncore} : pas encore.",
   "accueil.note.ordinateur": "Ton ordinateur reste nécessaire : c’est lui qui lit Vinted. ",
   "accueil.note.telephone": "Le téléphone consulte ; les actions passent par l’ordinateur allumé, navigateur ouvert.",
-  "accueil.offre.pro.phrase": "Toutes les plateformes, tous tes comptes : tout VRM, sans limite, compta comprise.",
-  "accueil.offre.solo.phrase": "Une plateforme au choix (Vinted, Leboncoin, eBay ou Vestiaire Collective), tous tes comptes : tout VRM, sans limite, compta comprise.",
+  "accueil.offre.pro.phrase": "Absolument tout : comptes illimités, toutes les plateformes, compta, CRM et Kops.",
+  "accueil.offre.extension.phrase": "L’extension sans limite, jusqu’à 5 comptes Vinted. Dans VRM : tes ventes, tes achats, tes colis à envoyer.",
   // (12 déc., premier-contact) Gratuit pour l’instant ET un essai : l’essai vient ENSUITE (jamais deux promesses côte à côte).
   "accueil.offres.cgv": "conditions générales de vente",
   "accueil.offres.tarifs": "Tout le détail des tarifs ›",

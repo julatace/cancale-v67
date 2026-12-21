@@ -1030,6 +1030,8 @@ async function checkout(req, res) {
   if (acc.proprietaire) return repondre(res, 409, { erreur: 'proprietaire', message: 'Ton compte est gratuit : rien à payer.' });
   // Jamais deux abonnements pour un vendeur : déjà actif ⇒ on l'envoie gérer.
   if (ligne && abonnementActif(ligne.statut)) return repondre(res, 409, { erreur: 'deja', message: 'Tu es déjà abonné.' });
+  // (21 déc.) Une offre qui ne se vend pas (l'ancienne `solo` à 15 €) est refusée AVANT tout le reste : rien ne part.
+  if (corps && corps.plan != null && corps.plan !== '' && !PLANS_PAYANTS.includes(corps.plan)) return repondre(res, 400, { erreur: 'plan', message: 'Offre inconnue.' });
   // ⚠️ 22 oct. — LES MENTIONS DE L'ÉDITEUR SONT VIDES (mesuré : 10 champs sur
   //    10 à `null` en production) : on n'ouvre RIEN. Même forme que le refus
   //    « prix ≠ CGV » plus bas : un message générique au VENDEUR (ce qui
@@ -1058,7 +1060,6 @@ async function checkout(req, res) {
   const veutExt = corps.plan === PLAN_EXTENSION;
   // (21 déc., décision finale) Deux offres se paient : Extension (10 €) et Tout VRM (20 €). Plus d'offre à 15 € (`solo`) ;
   // un ancien écran qui n'envoie pas d'offre ⇒ Tout VRM (le prix de référence).
-  if (corps.plan != null && corps.plan !== '' && !PLANS_PAYANTS.includes(corps.plan)) return repondre(res, 400, { erreur: 'plan', message: 'Offre inconnue.' });
   if (veutExt && !(await offreExtension()).ouvert) return repondre(res, 503, { erreur: 'extension-ferme', message: "L'offre Extension n'est pas encore ouverte : rien n'a été prélevé." });
   // (19 déc., offres 20/25) Solo : la PLATEFORME est choisie par LUI avant de payer (l'écran l'exige ; jamais devinée),
   // rangée dans les métadonnées de SON abonnement. Ce premier choix est libre : aucune date posée, il peut la corriger

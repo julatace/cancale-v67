@@ -30,11 +30,11 @@ export const PLANS_APERCU = Object.freeze(['gratuit', 'extension']);
 export const ECRANS_AUTOMATISMES = Object.freeze(['automatisations']);
 // (21 déc., DÉCISION FINALE de Julien : « la version à 10 €, l'extension avec absolument tout, avec une petite partie de
 // l'application, mais aucune fonctionnalité CRM ») L'offre Extension voit NETS, en lecture (la base n'écrit rien à son nom,
-// 063 §5 ; la garde d'écriture de l'app non plus) : ses ventes et ses colis à envoyer (`ventes`, `sales`), ses achats
+// 063 §5 ; la garde d'écriture de l'app non plus) : ses ventes (`ventes`, `sales`), ses colis (`colis`, `retraits`), ses achats
 // (`achats`), ses annonces (`annonces`) et ses comptes Vinted (`vintedaccounts`) — ce que l'extension capte. Tout le reste
 // (compta, statistiques, stock, messages et favoris vus comme clients, eBay et son CRM, Leboncoin, Vestiaire) reste en
 // aperçu flouté. La liste est à corriger par Julien (docs/passation/2026-12-21-offres-finales.md).
-export const ECRANS_EXTENSION = Object.freeze(['ventes', 'sales', 'achats', 'annonces', 'vintedaccounts']);
+export const ECRANS_EXTENSION = Object.freeze(['ventes', 'sales', 'achats', 'retraits', 'colis', 'annonces', 'vintedaccounts']);
 
 export function apercuDeLEcran(x, tab) {
   if (tab === 'settings') return { actif: false, raison: null };
