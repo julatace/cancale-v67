@@ -99,7 +99,7 @@ export default {
   "td.codeDiscord": "Discord-Code",
   "td.numCroise.deuxNumeros": "„{titre}“ hat zwei Nummern: Nr. {nuage} bleibt, dieses Gerät sagte Nr. {ici}. Prüfe die Nummer auf seinem Karton.",
   "td.numCroise.memeNumero": "Nr. {numero}: „{ici}“ hier, „{nuage}“ auf einem anderen Gerät. Die Cloud-Nummer bleibt: prüfe, welcher Artikel im Karton Nr. {numero} liegt.",
-  "td.numCroise.autres": "Und {n} weitere zu prüfen.",
+  "td.numCroise.autres": {"one": "Und {n} weiterer zu prüfen.", "other": "Und {n} weitere zu prüfen."},
   "td.numCroise.article": "ein Artikel",
   "td.numCroise.aucun": "keiner",
   "td.pasComprisRienN": "Nicht verstanden — nichts wurde notiert.",

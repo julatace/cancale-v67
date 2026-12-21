@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'achats-kops-une-liste': {
+    en: ['Purchases: Kops in the Vinted list', 'Marked “via Kops”, with a filter for them alone.'],
+    es: ['Compras: Kops en la lista de Vinted', 'Marcadas «vía Kops», con un filtro solo para ellas.'],
+    it: ['Acquisti: Kops nella lista Vinted', 'Segnati «via Kops», con un filtro solo per loro.'],
+    de: ['Käufe: Kops in der Vinted-Liste', 'Mit „über Kops“ markiert, eigener Filter dafür.'],
+  },
   'achats-nouveaux-surbrillance': {
     en: ['Purchases: new ones highlighted', 'Marked “New” until you have seen them.'],
     es: ['Compras: las nuevas resaltadas', 'Marcadas «Nuevo» hasta que las veas.'],

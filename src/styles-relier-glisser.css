@@ -259,3 +259,11 @@ body[data-vrm-d35] .vrm-pil-zone { top: auto !important; bottom: calc(12px + env
   .vrm-rg[data-glisser-cote] .vrm-rg-achat[aria-pressed="true"], .vrm-rg[data-glisser-cote] .vrm-rg-cible[aria-pressed="true"] { outline: 2px solid var(--rg-v-encre); outline-offset: -2px; }
   .vrm-rg[data-glisser-cote] .vrm-rg-plus { color: var(--rg-v-encre); font-size: 13px; }
 }
+
+/* (21 déc., Julien : « Relier un achat à une vente… le fond est encore gris, pas la couleur de l'app ») Les jetons --rg-* n'étaient
+   définis NULLE PART : chaque feuille de « Relier » retombait sur ses valeurs de repli (#f2f2f7, gris iOS clair, même en sombre).
+   Ils sont maintenant les surfaces de l'app (src/natif/jetons.css), en clair comme en sombre. */
+.vrm-rg, .vrm-rf-voile {
+  --rg-fond: var(--n-fond, #FFFFFF); --rg-carte: var(--n-carte, #F3F3F3); --rg-encre: var(--n-encre, #000000); --rg-gris: var(--n-encre-2, #555555);
+  --rg-filet: var(--n-trait, #E2E2E2); --rg-accent: var(--n-accent, #000000); --rg-sur-accent: var(--n-fond, #FFFFFF);
+}

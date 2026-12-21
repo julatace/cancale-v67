@@ -58,13 +58,20 @@ async function verifier(dir, src) {
   if (src) {
     // B1 — la fonction de tri d'AchatsV3, exécutée
     const v3 = src.v3;
-    const m = /const tRecent = [^\n]*\n\s*const trier = [^\n]*/.exec(v3);
+    // (21 déc., refonte) le bloc va de `tRecent` à la fin de `trier` (date d'achat, anciens, arrivés, finalisés, prix).
+    const m = /const tRecent = [\s\S]*?\n\s*const trier = [\s\S]*?parDate\(a, b\)\)\);/.exec(v3);
     ok(!!m, 'B1 : le tri « Récents » d’AchatsV3 est trouvé');
     if (m) {
       // eslint-disable-next-line no-new-func
       const trier = new Function('tri', m[0] + '\n return trier;')('recent');
       const r = trier([{ cle: 'a', t: T0 - J }, { cle: 'b', t: 0 }, { cle: 'c', t: T0 }]).map((x) => x.cle).join('');
       ok(r === 'bca', `B1 : un achat sans date vient en tête, puis du plus récent au plus ancien (${r})`);
+      const mk = (cle, t, arr, fin) => ({ cle, t, ligne: { arriveLeMs: arr, finalise: fin } });
+      const L = [mk('a', T0 - 3 * J, 0, true), mk('b', T0 - J, T0, false), mk('c', T0, 0, false), mk('d', 0, 0, false), mk('e', T0 - 2 * J, T0 - J, true)];
+      const f = (tri) => new Function('tri', m[0] + '\n return trier;')(tri)(L).map((x) => x.cle).join('');
+      ok(f('ancien') === 'aebcd', `B1 : « Plus anciens » : par date d'achat lue, sans date au bout (${f('ancien')})`);
+      ok(f('arrive') === 'bedca', `B1 : « Arrivés récemment » : la date d'arrivée LUE, puis le reste par date d'achat (${f('arrive')})`);
+      ok(f('finalise') === 'eabdc', `B1 : « Finalisés récents » : finalisés d'abord (arrivée lue, puis achat), puis le reste (${f('finalise')})`);
     }
     const vit = sansCommentaires(src.vitrine), compta = sansCommentaires(src.compta), v3s = sansCommentaires(v3);
     ok(/nouveauxAchats\(/.test(vit) && /noterVus\(/.test(vit) && /IntersectionObserver/.test(vit), 'B2 : la vitrine allume et note « vu » à l’écran');

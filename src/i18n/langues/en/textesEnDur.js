@@ -99,7 +99,7 @@ export default {
   "td.codeDiscord": "Discord code",
   "td.numCroise.deuxNumeros": "“{titre}” has two numbers: No. {nuage} kept, this device said No. {ici}. Check the number written on its box.",
   "td.numCroise.memeNumero": "No. {numero}: “{ici}” here, “{nuage}” on another device. Cloud number kept: check which item is in box No. {numero}.",
-  "td.numCroise.autres": "And {n} more to check.",
+  "td.numCroise.autres": {"one": "And {n} more to check.", "other": "And {n} more to check."},
   "td.numCroise.article": "an item",
   "td.numCroise.aucun": "none",
   "td.pasComprisRienN": "Didn’t understand — nothing was noted.",

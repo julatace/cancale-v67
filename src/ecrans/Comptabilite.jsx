@@ -8848,7 +8848,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [achatsSecV3, setAchatsSecV3] = useState('');
   useEffect(() => { const f = (e) => setAchatsSecV3(String((e && e.detail) || '')); window.addEventListener('vrm:achats-section', f); return () => window.removeEventListener('vrm:achats-section', f); }, []);
   const secV3 = (cle, titre, bloc) => {
-    if (!(vitrineAchats && !modeRetraits && !ordiAchats)) return bloc;
+    // (21 déc., Julien : « achat hors plateforme… tu l'as mis 2 fois ») À l'ordinateur aussi, « Achats hors plateforme » n'est plus
+    // posé sous la liste : UNE entrée (« + Achat hors plateforme » sur la ligne du titre) ouvre sa feuille ; ses achats sont dans la liste.
+    if (!(vitrineAchats && !modeRetraits && (!ordiAchats || cle === 'hors'))) return bloc;
     if (achatsSecV3 !== cle || !bloc) return null;
     return <SheetShell titre={titre} onClose={() => setAchatsSecV3('')} maxWidth={620} data-av3-feuille={cle}>{bloc}</SheetShell>;
   };
@@ -8881,7 +8883,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const modeRetraits = vueAchats === 'retraits';
   // (20 déc., achat hors plateforme guidé) Au téléphone, la saisie vit dans la feuille « Achats hors plateforme » (pas montée tant
   // qu'elle est fermée) : « Ajouter un achat hors plateforme » l'ouvre, et la saisie s'ouvre à son montage (`__vrmAhpOuvrir`, 5 s).
-  useEffect(() => { const f = () => { if (!(vitrineAchats && !modeRetraits && !ordiAchats)) return; try { window.__vrmAhpOuvrir = Date.now(); } catch (_) {} setAchatsSecV3('hors'); }; window.addEventListener('vrm:v2-ajouter-achat', f); return () => window.removeEventListener('vrm:v2-ajouter-achat', f); }, [vitrineAchats, modeRetraits, ordiAchats]);
+  useEffect(() => { const f = () => { if (!(vitrineAchats && !modeRetraits)) return; try { window.__vrmAhpOuvrir = Date.now(); } catch (_) {} setAchatsSecV3('hors'); }; window.addEventListener('vrm:v2-ajouter-achat', f); return () => window.removeEventListener('vrm:v2-ajouter-achat', f); }, [vitrineAchats, modeRetraits, ordiAchats]);
   // (25 nov., achats-retours-design) Julien, iPhone : « ✓ » et « ⋯ » d'Achats flottaient SEULS sur une ligne vide sous les étapes
   // (les étapes prennent toute la largeur au téléphone depuis le 24 nov.). La tête de la tâche (App.jsx) pose une PLACE à côté de
   // ses ronds (Retrouver, Arrivée) : ils y sont rendus par portail — mêmes composants, mêmes data-*. Pas de place (design V2,
@@ -9344,17 +9346,22 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const publieAchatsV = only === 'achats' && vueAchats === 'achats';
   // (18 déc.) Kops et V-Tools publient LEUR nombre (leurs achats sont dans cette liste) ; Vinted, le reste.
   useEffect(() => { if (!publieAchatsV) return; const lu = Array.isArray(buys.items) && !buys.error;
-    for (const s of ['vinted', 'kops', 'vtools']) { const n = lu ? buysBase.filter((o) => siteAchatDe(o) === s).length : null; publierAchatsSite(s, 'liste', s === 'vinted' || !lu || n ? n : null, { pasLu: s === 'vinted' && !!buys.error }); } }, [publieAchatsV, buys.items, buys.error, buysBase]);
+    // (21 déc., Julien : « c'est pas normal que Kops soit détaché de Vinted… ça vient exactement du même endroit ») Les achats lus
+    // sur Kops ou V-Tools SONT des achats Vinted : un seul nombre, celui de Vinted ; plus de pilule « Kops » à part (l'outil reste
+    // une marque sur la rangée et ses comptes restent choisissables dans « Comptes »).
+    { const n = lu ? buysBase.length : null; publierAchatsSite('vinted', 'liste', n, { pasLu: !!buys.error }); publierAchatsSite('kops', 'liste', null); publierAchatsSite('vtools', 'liste', null); } }, [publieAchatsV, buys.items, buys.error, buysBase]);
   useEffect(() => () => { if (publieAchatsV) for (const s of ['vinted', 'kops', 'vtools']) publierAchatsSite(s, 'liste', null); }, [publieAchatsV]);
   // (5 déc., A2) Les COMPTES des achats Vinted, publiés pour la rangée Plateformes · Comptes d'Achats (src/achats/FiltreAchats.jsx) :
   // le compte de chaque achat est celui sous lequel SA lecture l'a rangé (`_acc`), son identité « vinted:{uid} » — jamais le nom.
   const sigComptesV = publieAchatsV && Array.isArray(buys.items) && !buys.error ? buysBase.map((o) => cleCompteAchatV(o)).join('|') : '';
   useEffect(() => { if (!publieAchatsV) return; const lu = Array.isArray(buys.items) && !buys.error;
-    for (const s of ['vinted', 'kops', 'vtools']) publierComptesAchats(s, 'liste', lu ? buysBase.filter((o) => siteAchatDe(o) === s).map((o) => ({ compte: o._acc ? accNameOf(o._acc) : '', compteCle: cleCompteAchatV(o) })) : null); }, [publieAchatsV, sigComptesV]);   // eslint-disable-line react-hooks/exhaustive-deps
+    // (21 déc.) Un seul groupe Vinted : les comptes Kops y sont (leur clé « kops:{id} » les distingue et les range après ceux de Vinted).
+    publierComptesAchats('vinted', 'liste', lu ? buysBase.map((o) => ({ compte: o._acc ? accNameOf(o._acc) : '', compteCle: cleCompteAchatV(o) })) : null);
+    publierComptesAchats('kops', 'liste', null); publierComptesAchats('vtools', 'liste', null); }, [publieAchatsV, sigComptesV]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { if (publieAchatsV) for (const s of ['vinted', 'kops', 'vtools']) publierComptesAchats(s, 'liste', null); }, [publieAchatsV]);
   const choixAchatsSC = useChoixAchats();
   // (18 déc.) + le SITE de l'achat (Kops, V-Tools ou Vinted) : choisir Kops ne montre que les achats lus sur Kops.
-  const compteAchatVu = (o) => voitSiteAchats(choixAchatsSC.sites, siteAchatDe(o)) && voitCompte(choixAchatsSC.comptes, { compte: o && o._acc ? accNameOf(o._acc) : '', compteCle: cleCompteAchatV(o) });
+  const compteAchatVu = (o) => voitSiteAchats(choixAchatsSC.sites, 'vinted') && voitCompte(choixAchatsSC.comptes, { compte: o && o._acc ? accNameOf(o._acc) : '', compteCle: cleCompteAchatV(o) });
   // (5 nov.) LES ACHATS, PUBLIÉS JOUR PAR JOUR (`vrm_achats_jours`, synchronisé) et
   // achat par achat (`vrm_achats_releve`, cet appareil) — la règle de « Dépensé »
   // (hors annulés, `achatAnnule`, `montantCommande`, date de l'achat), son
@@ -22700,7 +22707,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [scanAttendu, setScanAttendu] = useState('');
   // Achats : « Scanner » et, quand un colis attend, « Mode relais » (même place, en tête).
   // (10 nov., lot L) « Calculette » : ouvre la calculette d'achat (elle n'écrit rien).
-  const boutonCalculette = <Bouton variante="secondaire" icone="euro" data-achats-calculette="" onClick={() => { try { window.dispatchEvent(new Event('vrm:calculette')); } catch (_) {} }}>{tr('achats.calculette')}</Bouton>;
   // (16 nov., lot relier-glisser) « Relier en glissant » depuis Achats.
   const boutonGlisser = <Bouton variante="secondaire" icone="link" data-glisser-ouvrir="achats" onClick={()=>ouvrirGlisser()}>{tr('glisser.entree')}</Bouton>;
   // (24 nov., vitesse-ecran-montre) Une fonction : lue par la tête d'Achats seulement (elle forçait `pickupUnion` partout).
@@ -24244,7 +24250,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const recuEtat = etatRecuAchat({ achat: o, recu: Array.isArray(recusAchat) ? receiptFor(o) : null, recusLus: achEmails === undefined ? undefined : Array.isArray(recusAchat), boite: boiteRecus.boite, emails: boiteRecus.emails });
               return { cle: tx, o, tk, recuEtat, titre, photo: orderPhoto(o) || (photosTxAchats[tx] && photosTxAchats[tx].photo) || '',
                 prix: m != null ? montant(m, { devise: o.price?.currency_code || 'EUR', centimes: 'toujours' }) : '', prixNombre: m,
-                t: quandCommandeVinted(o), num: buyNumByTxn[tx] || '', compte: o._acc ? nomCpt(o._acc) : '', compteCle: cleCompteAchatV(o), site: siteAchatDe(o), etape: st, statut: categorieAchat(st),
+                t: quandCommandeVinted(o), num: buyNumByTxn[tx] || '', compte: o._acc ? nomCpt(o._acc) : '', compteCle: cleCompteAchatV(o), site: 'vinted', outil: siteAchatDe(o) === 'vinted' ? '' : siteAchatDe(o), etape: st, statut: categorieAchat(st),
                 retourneAt: st && st.nonRetire === 'retourne' && pickupUnion && pickupUnion.txRepartisAt ? (pickupUnion.txRepartisAt.get(tx) || null) : null,
                 // (13 déc., Julien : « le point de relais dans lequel le colis va arriver … pour les achats ») LE POINT D'ARRIVÉE relevé par
                 // l'extension sur l'expédition de SA commande (`harvest_{uid}_suivi_{tx}`, relaisNom…) — par identité, jamais deviné.
@@ -24264,6 +24270,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 qr: st.step === 3 ? ((tk && qrVivant(tk)) || (ra ? qrVivant(ra) : '') || '') : '',
                 onglet: ongletAchat({ statut: categorieAchat(st), etape: st, statutVinted: o.status, tus: o.transaction_user_status }),
                 arriveeMs: st.step === 3 && tk && tk.status === 'available' ? (Date.parse(tk.emailAt || tk.receivedAt || '') || null) : null,
+                // (21 déc., tris d'Achats) « Arrivés récemment » : la date LUE de l'arrivée de SON colis (e-mail du transporteur, par identité),
+                // sinon rien (rangé après) ; « Finalisés » : la commande dite finalisée par Vinted (`valide`) — aucune date devinée.
+                arriveLeMs: st.step >= 3 && tk && (tk.status === 'available' || tk.status === 'picked_up' || st.step === 4) ? (Date.parse(tk.emailAt || tk.receivedAt || '') || null) : null,
+                finalise: !!(st && st.valide),
                 uid: o._acc && o._acc.vinted_user_id ? String(o._acc.vinted_user_id) : '', transpId: trLigne && trLigne.id ? String(trLigne.id) : '',
                 conv: lienConv(o) || '', vendeur: (d && d.vendeur) || o._vendeur || '', importe: !!o._importe, via: o._via || '',
                 // (21 déc., ext. `kopstout`) ce que l'outil d'achat dit en plus de CET achat (même enregistrement, par SON n°) — « Détails » d'« Arrive à ».
@@ -28729,7 +28739,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             de suivi ou CE code de retrait (src/scanColis.js), « J'ai retiré » sur SON toucher. */}
         {!dansPlateforme && (modeRetraits
           ? <ScreenHead icon="qr" title={tr('achats.colisRetirer2')} desc={tr('ta17.d.retirerDesc')} right={gestesRetraitAchats()}/>
-          : <ScreenHead icon="bag" title={tr('historiqueSites.type.achats')} desc={tr('ta17.d.achatsDesc')} right={<div className="vrm-achats-gestes" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>{boutonCalculette}{boutonGlisser}{gestesRetraitAchats}</div>}/>)}
+          : <ScreenHead icon="bag" title={tr('historiqueSites.type.achats')} desc={tr('ta17.d.achatsDesc')} right={<div className="vrm-achats-gestes" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>{boutonGlisser}{gestesRetraitAchats}</div>}/>)}
         {/* (8 déc., Achats v3) En vitrine, « Données du … » est une puce sous le titre (src/achats/PucesAchats.jsx). */}
         {!modeRetraits && !vitrineAchats && <DonneesDu flux={['achats']}/>}
         {/* (9 nov.) Pas dans Colis → À retirer : ce bloc y est rendu SOUS la liste (avant « Argent à vérifier ») et Colis porte
@@ -28740,12 +28750,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {dansPlateforme && !modeRetraits && !achatsVidePur ? (ordiAchats && slotTeteOrdi
           ? createPortal(<span className="vrm-achats-scan" data-achats-scan="tete">{vitrineAchats
             /* (8 déc., Achats v3 — Julien : « vas-y applique ça ») Les mêmes gestes, au dessin v3 : « € Calculette », « Relier ». */
-            ? <><PiluleV3 icone={<IconeV3 nom="euro"/>} onClick={() => { try { window.dispatchEvent(new Event('vrm:calculette')); } catch (_) {} }} attrs={{ 'data-achats-calculette': 'tete' }}>{tr('achats.calculette')}</PiluleV3>
-              <PiluleV3 icone={<IconeV3 nom="lien"/>} onClick={() => ouvrirGlisser()} attrs={{ 'data-glisser-ouvrir': 'tete' }}>{tr('v3.ach.relier')}</PiluleV3>
+            /* (21 déc., Julien : « enlève calculette ») plus de « € Calculette ». */
+            ? <><PiluleV3 icone={<IconeV3 nom="lien"/>} onClick={() => ouvrirGlisser()} attrs={{ 'data-glisser-ouvrir': 'tete' }}>{tr('v3.ach.relier')}</PiluleV3>
               {/* (20 déc., Julien : « Achat hors plateforme… on pourrait passer à côté ») L'entrée visible, sur la ligne du titre : elle ouvre la feuille guidée. */}
               <PiluleV3 icone={<IconeV3 nom="plus"/>} libelle={tr('ahp.feuille.titre')} onClick={() => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }} attrs={{ 'data-achat-hors-entree': 'tete' }}>{tr('ahp.entree')}</PiluleV3></>
-            : <>{boutonCalculette}{boutonGlisser}</>}</span>, slotTeteOrdi)
-          : <div className="vrm-achats-scan" data-achats-scan="" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>{ordiAchats ? <>{boutonCalculette}{boutonGlisser}</> : null}</div>) : null}
+            : <>{boutonGlisser}</>}</span>, slotTeteOrdi)
+          : <div className="vrm-achats-scan" data-achats-scan="" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>{ordiAchats ? <>{boutonGlisser}</> : null}</div>) : null}
         {/* (3 nov.) LA carte d'Achats parle d'ACHATS (jamais « Vendu · mois ») : Dépensé du mois (la règle de la
             case « Dépensé » plus bas — hors annulés, `montantCommande` — sur le mois en cours), En route et Reçus
             (les nombres des onglets, `phaseReception`), À retirer (`vrm_colis_retirer`). Aucun nombre recalculé. */}
@@ -28796,7 +28806,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {!modeRetraits && !baseKO && achatsOutilsOuverts && !ordiAchats && dansPlateforme ? <Natif.Groupe attrs={{ 'data-achats-plus-gestes': '' }}>
           <Natif.Rangee icone={<Icon name="link" size={20}/>} titre={tr('glisser.entree')} fin="chevron" onClick={() => ouvrirGlisser()} attrs={{ 'data-glisser-ouvrir': 'achats' }}/>
           {detailRetraitsDispo ? <Natif.Rangee icone={<Icon name="qr" size={20}/>} titre={tr('v2.passe.detail')} fin="chevron" onClick={() => { setDetailRetraitsTel(true); setTimeout(() => { try { const el = document.querySelector('[data-v2-detail-retraits]'); if (el) { el.style.scrollMarginTop = '96px'; el.scrollIntoView({ block: 'start' }); } } catch (_) {} }, 120); }} attrs={{ 'data-achats-detail-retraits': '' }}/> : null}
-          <Natif.Rangee icone={<Icon name="euro" size={20}/>} titre={tr('achats.calculette')} fin="chevron" onClick={() => { try { window.dispatchEvent(new Event('vrm:calculette')); } catch (_) {} }} attrs={{ 'data-achats-calculette': '' }}/>
         </Natif.Groupe> : null}
         {!modeRetraits && !baseKO && achatsOutilsOuverts && <div className="vrm-achats-outils" id="vrm-achats-outils" data-achats-outils="ouverts">
           <AchatsOutils fournisseurs={asoFournisseurs ? { ...asoFournisseurs, actions: foActions } : asoFournisseurs} delai={asoDelai} lots={asoLots} achatsDeclarables={asoDeclarables} fichesLibres={asoFichesLibres}
@@ -30215,7 +30224,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const lectureV = { complet: luV && !buys.loading && koV === 0, enCours: !!buys.loading, nLus: luV ? buysBase.length : 0, comptesKo: koV };
               return <><MentorRecuFiche lignes={lignesP}/><ArriveAFiche lignes={lignesP} Icon={Icon}/><AchatsVitrine owner={String((AUTH.user && AUTH.user.id) || '')} lecture={lectureV} mois={{ libelle: libMois, montant: montantV, auMoins: partielV, n: nPaires }} lignes={lignesP} aRelier={aRelierV} aucunAchat={!!(buys && buys.items && !buys.error && buysBase.length === 0 && !buys.items.length)}
                 onOuvrir={ouvrirA} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} Icon={Icon} ordi={!!ordiAchats}
-                onRelier={() => ouvrirGlisser()} onCalculette={() => { try { window.dispatchEvent(new Event('vrm:calculette')); } catch (_) {} }}
+                onRelier={() => ouvrirGlisser()}
                 onAjouter={() => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }}
                 onPoints={baseKO || achatsVidePur ? null : () => { try { window.dispatchEvent(new Event('vrm:points-relais-ouvrir')); } catch (_) {} }}
                 txHors={annulesRetoursD && !baseKO ? new Set(annulesRetoursD.lignes.map((l) => l.tx)) : null}
@@ -30489,7 +30498,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {/* (11 nov.) Où acheter ce qui se revend le mieux : la carte lit la publication faite plus haut
             (`publierMeilleures`), la même qu'Argent → Statistiques. (Intégration colis, demande g) APRÈS la liste :
             posée avant, elle repoussait les achats et leurs colis (689 ⇒ 973 px sur ordinateur). */}
-        {secV3('sources', tr('av3.sources'), dansPlateforme && !modeRetraits && !baseKO && !achatsVidePur && apresListePret && <div className="vrm-achats-sources" data-achats-sources="" style={{ margin: '32px 0 0' }}><MeilleuresSources owner={AUTH.user?.id || ''} Retour={FermeAuRetour} ici="achats" raisonPasSu={raisonSourcesPasSu}/></div>)}
+        {/* (21 déc., Julien : « je sais pas pourquoi il y a des statistiques dans achat ») « Tes meilleures sources » quitte Achats (Argent les porte). */}
         {/* (14 nov., lot messages-achats-plus) Même annonce achetée deux fois (131), carnet des vendeurs (125),
             liste de recherche (111) : sous la liste, comme les sources (la liste d'abord).
             (9 déc., onglets-v3 achats 1512) `flow-root` : la marge de sa carte reste DEDANS — quand son morceau arrivait (squelette
@@ -34465,7 +34474,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           ciblesPretes={(Array.isArray(listings.items) || !!listings.error) && articlesSitesGlisser !== undefined && regleEA !== undefined}/> : null}
       {/* (19 nov., lot completer-infos) L'atelier « Compléter » : plein écran, sous la feuille « Autre achat ». */}
       {enCompleter && completer && completer.sujet !== 'relier-serie' ? <Completer demande={completer} entrees={entreesCompleter} achats={fillBuyAchats.loading && !fillBuyAchats.items ? undefined : (fillBuyAchats.items || (accounts.length ? undefined : []))}
-          liens={liensAchats} liaison={liaison} identiteDe={identiteCompleter} prixDe={prixPayeAchat} photoDe={(a)=>orderPhoto(a)||''} compteDe={(a)=>accounts.length>1 && a && a._acc ? (accNameOf(a._acc)||'') : ''}
+          liens={liensAchats} liaison={liaison} identiteDe={identiteCompleter} prixDe={prixPayeAchat} photoDe={(a)=>orderPhoto(a)||''} compteDe={(a)=>a && a._acc && (accounts.length>1 || a._via) ? (accNameOf(a._acc)||'') : ''}
           details={detailsAchats} horsRelier={(a)=>achatHorsRelier(a, achatsHorsRelierRes)} courant={courantCompleter} ficheNeuveDe={ficheNeuveCompleter} geste={gesteCompleter} gestes={_gestes}
           onRelier={relierCompleter} onAutreAchat={autreAchatCompleter} onNumero={numeroCompleter}
           propositionDe={(a)=>propositionPrixAchat({ identite: { achat: a, par: 'lien' }, ventilationDe: ventilationDeTx, estLot: estLotPropose })} miniActif={offresAuto === true}

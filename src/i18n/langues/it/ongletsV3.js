@@ -23,10 +23,12 @@ export default {
   "av3.donneesDu.pourquoi": "Perché «dati del {date}»?",
   "av3.toutVaBien": "Apri «Tutto bene?»",
   "av3.chercher": "Acquisto, N°, codice",
+  "av3.origineKops": "Solo Kops · {n}",
+  "av3.viaVtools": "via V-Tools",
   "av3.nouveau": "Nuovo",
   "av3.nouveauxN": {"one": "{n} nuovo acquisto", "other": "{n} nuovi acquisti"},
   "av3.lecture.enCours": "Caricamento · {n} acquisti letti finora",
-  "av3.lecture.partielle": "Elenco incompleto · {n} acquisti letti, {k} account non ancora letti",
+  "av3.lecture.partielle": {"one": "Lista incompleta · {lus} acquisti letti, {n} account non ancora letto", "other": "Lista incompleta · {lus} acquisti letti, {n} account non ancora letti"},
   "av3.jusquau": "Fino al {date}",
   "av3.dispoJusquau": "Disponibile fino al {date}",   // (20 déc. soir) un colis à retirer : SA date limite LUE (e-mail / transporteur), jamais estimée
   "av3.limitePasSue": "Scadenza non nota",   // aucune date limite lue : ni anneau ni date inventée
