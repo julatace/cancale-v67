@@ -2,7 +2,6 @@
 // La source : fr/declare.js. Mêmes clés, mêmes {variables} (audit-traduction).
 export default {
   "cd.titrePage": "How much do I declare? Vinted, Leboncoin, eBay · VRM",
-  "cd.meta": "Free calculator, no account: what you earn on Vinted, Leboncoin and eBay, whether the site reports you to the tax office (DAC7) and what you declare to URSSAF.",
   "cd.description": "Sales on Vinted, Leboncoin, eBay or Vestiaire: what you receive, the DAC7 thresholds, URSSAF as a micro-entrepreneur. Free, no account.",
   "cd.pourquoi": "Why?",
   "cd.surtitre": "Free, no account",

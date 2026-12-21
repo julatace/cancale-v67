@@ -60,7 +60,7 @@ export function tetes() {
     },
     '/combien-je-declare': {
       titre: t('cd.titrePage'),
-      description: DICO['cd.meta'] ? t('cd.meta') : t('cd.chapo'),
+      description: t('cd.description'),
       canonique: `${SITE}/combien-je-declare`,
     },
   };

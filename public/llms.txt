@@ -54,7 +54,7 @@ Tu résilies depuis l’app : fin à la période payée, rien à payer pendant 
 
 - [Accueil](https://vrm.center/) : Pour les revendeurs Vinted, Leboncoin, eBay et Vestiaire : colis et bordereaux, numéros de rangement, compta URSSAF au même endroit. Gratuit pour commencer.
 - [Tarifs](https://vrm.center/tarifs) : Les offres de VRM : Gratuit (0 €), Extension à 10,00 € par mois et Tout VRM à 20,00 € par mois, ou à l’année. Essai gratuit, sans engagement au mois.
-- [Combien je déclare ?](https://vrm.center/combien-je-declare) : Calculette gratuite, sans compte : ce que tu touches sur Vinted, Leboncoin et eBay, si le site te transmet aux impôts (DAC7) et ce que tu déclares à l’URSSAF.
+- [Combien je déclare ?](https://vrm.center/combien-je-declare) : Ventes sur Vinted, Leboncoin, eBay ou Vestiaire : ce que tu touches, les seuils DAC7, l’URSSAF en micro-entreprise. Gratuit, sans compte.
 - [Aide](https://vrm.center/aide) : les fiches d'aide de VRM.
 - [Nouveautés](https://vrm.center/nouveautes) : ce qui change dans VRM, jour par jour.
 - [Confiance](https://vrm.center/confiance) : ce que VRM fait et ne fait jamais sur tes comptes.
