@@ -45,5 +45,7 @@ export default {
   "gc.fini": "C’est bon",
   "gc.copie": "Code copié",
   "gc.partageTexte": "Rejoins mon groupe « {nom} » sur VRM avec le code {code}.",
-  "gc.creePourquoi": "Chaque personne qui tape le code t’envoie une demande : tu l’acceptes ou tu la refuses."
+  "gc.creePourquoi": "Chaque personne qui tape le code t’envoie une demande : tu l’acceptes ou tu la refuses.",
+  "cm.gererGroupes": "Gérer mes groupes",
+  "cm.creerComparaison": "Nouveau groupe de comparaison"
 };
