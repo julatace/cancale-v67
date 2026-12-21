@@ -278,8 +278,10 @@ const MR = (n) => String(40000000 + n);
     const Ap = await importer('api/_lib/notif-apercus.js');
     const ap = Ap.apercuFamille('envois');
     dit(!!ap && ap.exemples.length === 2 && /Tabac du Centre/.test(ap.exemples[0].body), 'T4 l’aperçu de Paramètres sort de la VRAIE fabrique');
-    const reg = fs.readFileSync(path.join(R, 'src', 'ecrans', 'Reglages.jsx'), 'utf8');
-    dit(/ids: \[[^\]]*'envois'[^\]]*\]/.test(reg.match(/\{ id: 'colis', titre: 'Colis',(?: titreCle: '[^']*',)? ids: \[[^\]]*\] \}/) ? reg.match(/\{ id: 'colis', titre: 'Colis',(?: titreCle: '[^']*',)? ids: \[[^\]]*\] \}/)[0] : ''), 'T4 rangée dans le groupe « Colis » de Paramètres → Notifications');
+    // (21 déc.) Les groupes de Paramètres → Notifications vivent dans api/_lib/notif-choix.js (`GROUPES_CHOIX`, l'écran « Tes notifications ») : la règle y est jugée, EXÉCUTÉE.
+    const NC = await importer('api/_lib/notif-choix.js');
+    const gColis = (NC.groupesChoix() || []).find((g) => g.id === 'colis');
+    dit(!!gColis && gColis.familles.some((f) => f.id === 'envois'), 'T4 rangée dans le groupe « Colis » de Paramètres → Notifications', gColis && gColis.familles.map((f) => f.id));
     const B = await importer('api/_lib/notif-belle.js');
     dit(B.ICONE_FAMILLE.envois && B.GESTE_FAMILLE.envois, 'T5 icône et geste de la cloche');
   });

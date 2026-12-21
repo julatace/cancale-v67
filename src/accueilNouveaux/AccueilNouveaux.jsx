@@ -12,6 +12,7 @@
 // Mouvement : ressorts courts, rien sous `prefers-reduced-motion`.
 // ══════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { ouvrirChoixNotifs } from '../notifications/ouvrir.js';   // (20 déc.) « Tes notifications »
 import { createPortal } from 'react-dom';
 import { tr, monnaie, nombre, LANGUES, NOMS_LANGUES, choisirLangue, langueDetectee, langueChoisie, noterLangueDetecteeVue } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
@@ -180,6 +181,9 @@ export function QuestionNotifs({ mode, moment, deps, onFini }) {
     const r = await activerNotifs(deps.enTeteSession);
     repondre(r === 'ok' || r === 'local' ? 'oui' : r === 'refuse' ? 'refuse' : 'plusTard');
     if (r === 'ok' || r === 'local') { try { deps.save('vinted_notif_enabled', true); } catch (_) {} }
+    // (20 déc., Julien : « quand tu acceptes les notifications, tu es redirigé sur un onglet qui te montre les notifications que tu
+    // vas recevoir ») Acceptées ⇒ la question se ferme et l'écran « Tes notifications » s'ouvre (src/notifications/ChoixNotifs.jsx).
+    if (r === 'ok' || r === 'local') { onFini && onFini(); ouvrirChoixNotifs('accueil'); return; }
     setEtat(r);
   };
   const non = () => { repondre('non'); onFini && onFini(); };

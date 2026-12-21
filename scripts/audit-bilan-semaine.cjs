@@ -310,19 +310,24 @@ if (process.argv.includes('--recopie')) {
     // (api/_lib/notif-textes.js), EXÉCUTÉ ici — jamais un libellé.
     try { pushLib = await import('file://' + path.join(R, 'api', '_lib', 'notif-textes.js')); } catch (e) { pushLib = {}; }
     const { FAMILLES = [], FAMILLE_DE = {}, decisionNotif, familleActive } = pushLib;
-    const sansCom = (app || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-    const imp = /import\s*\{([^}]*)\}\s*from\s*'\.\.\/api\/_lib\/notif-textes\.js'/.exec(sansCom);
-    const nomLocal = (n) => { const m = imp && new RegExp(`\\b${n}\\b(?:\\s+as\\s+(\\w+))?`).exec(imp[1]); return m ? (m[1] || n) : null; };
-    const famLoc = nomLocal('FAMILLES'), actLoc = nomLocal('familleActive');
-    // L'écran : la liste qu'il rend est CELLE du serveur, et l'état d'un interrupteur
-    // est `familleActive` du serveur.
-    const listeEcran = (/const PUSH_FAMILLES\s*=\s*(\w+)\s*;/.exec(sansCom) || [])[1];
-    const etatEcran = /const actif\s*=\s*\(c\)\s*=>\s*(\w+)\(prefs \|\| \{\}, c\.id\)/.exec(sansCom);
-    const grp = (/const GROUPES_NOTIF\s*=\s*\[([\s\S]*?)\];/.exec(sansCom) || [])[1] || '';
-    const idsEcran = [...grp.matchAll(/'(\w+)'/g)].map((m) => m[1]);
-    const resteAffiche = /if \(reste\.length\) out\.push/.test(sansCom);
+    // (21 déc., notifications-reglages) Les types se règlent dans « Tes notifications » (src/notifications/ChoixNotifs.jsx),
+    // plus dans le panneau de Réglages : l'écran rend la liste et les groupes de api/_lib/notif-choix.js (EXÉCUTÉ ici), son
+    // état est `familleChoixActive` = `familleActive` du serveur ; l'écran les importe (vérifié sur sa source, commentaires ôtés).
+    let choix = {};
+    try { choix = await import('file://' + path.join(R, 'api', '_lib', 'notif-choix.js')); } catch (e) { choix = {}; }
+    const ecranSrc = (() => { try { return fs.readFileSync(path.join(R, 'src', 'notifications', 'ChoixNotifs.jsx'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''); } catch (_) { return ''; } })();
+    const ecranLit = /import\s*\{[^}]*\bgroupesChoix\b[^}]*\bfamilleChoixActive\b[^}]*\}\s*from\s*'\.\.\/\.\.\/api\/_lib\/notif-choix\.js'/.test(ecranSrc)
+      && /familleChoixActive\(prefs, f\.id\)/.test(ecranSrc) && /groupesChoix\(\)\.map/.test(ecranSrc);
+    const horsChoix = choix.FAMILLES_HORS_CHOIX || new Set();
+    const listeOk = typeof choix.famillesChoix === 'function' && JSON.stringify(choix.famillesChoix().map((f) => f.id)) === JSON.stringify(FAMILLES.filter((f) => !horsChoix.has(f.id)).map((f) => f.id));
+    const etatOk = typeof choix.familleChoixActive === 'function' && typeof familleActive === 'function' && FAMILLES.every((f) => choix.familleChoixActive({}, f.id) === familleActive({}, f.id));
+    const idsEcran = typeof choix.groupesChoix === 'function' ? choix.groupesChoix().flatMap((g) => g.familles.map((f) => f.id)) : [];
+    const famLoc = ecranLit && listeOk ? 'famillesChoix' : null, listeEcran = famLoc;
+    const actLoc = etatOk ? 'familleChoixActive' : null, etatEcran = actLoc ? [null, actLoc] : null;
+    const resteAffiche = false;
     const famBilan = FAMILLE_DE.bilan;
-    const affichee = (id) => idsEcran.includes(id) || resteAffiche;
+    // Un type hors choix (modération, retirée le 17 déc.) n'est ni montré ni envoyé : il ne compte pas comme un écart.
+    const affichee = (id) => idsEcran.includes(id) || resteAffiche || horsChoix.has(id);
     dit(typeof decisionNotif === 'function' && decisionNotif({}, 'bilan') === true, 'serveur : « bilan » sonne par défaut (aucun réglage posé ⇒ decisionNotif vrai)');
     dit(!!famLoc && listeEcran === famLoc && !!actLoc && !!etatEcran && etatEcran[1] === actLoc && !!famBilan && FAMILLES.some((f) => f.id === famBilan && f.def === true) && affichee(famBilan) && typeof familleActive === 'function' && familleActive({}, famBilan) === true,
       'app : « Bilan de la semaine » dans Réglages → notifications, activé par défaut', `famille ${famBilan || '—'} · liste ${listeEcran || '—'} · état ${etatEcran ? etatEcran[1] : '—'}`);
