@@ -115,7 +115,29 @@ async function planche(nav, imgs, nom, W) {
   await p.close();
 }
 
+// `VIDEO=dossier` + `CAS=V` : une VRAIE vidéo de la fête (recordVideo de Playwright, 390 tactile ×2 et 1512, sombre), recadrée
+// sur la fête et rendue en .webm et .mp4 (ffmpeg, s'il est là).
+async function video(NV, nav, W) {
+  const dossier = process.env.VIDEO; fs.mkdirSync(dossier, { recursive: true });
+  let t0 = 0;
+  const avec = { newContext: async (o) => { const c = await nav.newContext({ ...o, recordVideo: { dir: dossier, size: W < 600 ? { width: 780, height: 1688 } : { width: 1512, height: 950 } } }); const np = c.newPage.bind(c); c.newPage = async () => { const p = await np(); t0 = Date.now(); return p; }; return c; } };
+  const base = { lignes: jeu('N', MEMO_NE()), comptes: NV.JEU_COMPTES, ecritures: 0 };
+  const o = await NV.ouvrir(avec, { W, sombre: true, base, tab: 'journee' });
+  const vu = await o.pg.waitForFunction(() => Number(window.__vrmFetes) >= 1, null, { timeout: 30000, polling: 16 }).then(() => Date.now()).catch(() => 0);
+  dit(!!vu, `[${W}px] V · la fête est filmée`);
+  await o.pg.waitForTimeout(3000);
+  const v = o.pg.video(); await o.ctx.close();
+  const brut = v ? await v.path() : null; if (!brut || !vu) return;
+  const nom = path.join(dossier, `fete-${W}-sombre`), debut = Math.max(0, (vu - t0) / 1000 - 0.6);
+  fs.renameSync(brut, nom + '-brut.webm');
+  const { spawnSync } = require('child_process');
+  spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', debut.toFixed(2), '-i', nom + '-brut.webm', '-t', '3.4', '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '30', '-an', nom + '.webm']);
+  spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', debut.toFixed(2), '-i', nom + '-brut.webm', '-t', '3.4', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-movflags', '+faststart', '-an', nom + '.mp4']);
+  dit(fs.existsSync(nom + '.webm') || fs.existsSync(nom + '.mp4'), `[${W}px] V · vidéo rendue : ${nom}.mp4`);
+}
+
 async function cas1(NV, nav, W, cas) {
+  if (cas === 'V') return video(NV, nav, W);
   const T = `[${W}px] ${cas}`;
   const memo = cas === 'F' ? null : MEMO_NE();
   const base = { lignes: jeu(cas, memo), comptes: NV.JEU_COMPTES, ecritures: 0 };
@@ -123,7 +145,11 @@ async function cas1(NV, nav, W, cas) {
   const pg = o.pg;
   if (cas === 'M') await pg.emulateMedia({ reducedMotion: 'reduce' });
   // Le relevé du tour, DANS la page, à chaque image (indépendant de la lenteur des captures).
-  await pg.evaluate(() => { window.__fetePos = []; const f = () => { const r = document.querySelector('.vrm-fete__robot'); if (r && getComputedStyle(r).opacity > 0.5) { const b = r.getBoundingClientRect(); window.__fetePos.push({ x: b.x + b.width / 2, y: b.y + b.height / 2, w: innerWidth, h: innerHeight }); } requestAnimationFrame(f); }; requestAnimationFrame(f); }).catch(() => {});
+  await pg.evaluate(() => { window.__fetePos = []; let vu = 0; const f = (now) => { const r = document.querySelector('.vrm-fete__robot'); if (r && getComputedStyle(r).opacity > 0.5) { const b = r.getBoundingClientRect(); window.__fetePos.push({ x: b.x + b.width / 2, y: b.y + b.height / 2, w: innerWidth, h: innerHeight }); }
+    // Les confettis, lus SUR le canvas 200 ms après l'éclat : combien de pièces peintes, combien de vertes, jusqu'où elles descendent.
+    const e = document.querySelector('[data-fete-etiquette="vue"]'), cv = document.querySelector('.vrm-fete__toile');
+    if (e && cv && !window.__feteToile) { if (!vu) vu = now; else if (now - vu > 200) { try { const c = cv.getContext('2d'), d = c.getImageData(0, 0, cv.width, cv.height).data; let peints = 0, verts = 0, bas = 0; for (let i = 0; i < d.length; i += 16) { if (d[i + 3] < 40) continue; peints++; const R = d[i], G = d[i + 1], B = d[i + 2]; if (G > R + 35 && G > B + 25) verts++; const y = Math.floor(i / 4 / cv.width); if (y > bas) bas = y; } window.__feteToile = { peints, verts, bas: bas / cv.height }; } catch (x) { window.__feteToile = { erreur: String(x) }; } } }
+    requestAnimationFrame(f); }; requestAnimationFrame(f); }).catch(() => {});
   if (cas === 'N' || cas === 'M') {
     const vu = await pg.waitForFunction(() => Number(window.__vrmFetes) >= 1, null, { timeout: 30000 }).then(() => true).catch(() => false);
     dit(vu, `${T} · la fête part sur des ventes PROUVÉES neuves`, await pg.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 160)));
@@ -143,6 +169,9 @@ async function cas1(NV, nav, W, cas) {
         { const w = pos[0] ? pos[0].w : W, h = pos[0] ? pos[0].h : 844, b = { haut: pos.some((p) => p.y < h * 0.15), droite: pos.some((p) => p.x > w * 0.85), bas: pos.some((p) => p.y > h * 0.85), gauche: pos.some((p) => p.x < w * 0.15) };
           dit(b.haut && b.droite && b.bas && b.gauche, `${T} · le robot fait le tour de l’écran (les quatre bords)`, JSON.stringify({ b, n: pos.length })); }
         await planche(nav, imgs, `fete-${W}-sombre`, W);
+        const toile = await pg.evaluate(() => window.__feteToile || null).catch(() => null);
+        dit(toile && toile.peints > 400 && toile.verts === 0, `${T} · l’éclat est peint, sans aucun vert (encre, ardoise, gris)`, JSON.stringify(toile));
+        dit(toile && toile.bas > 0.3, `${T} · l’éclat s’étale sur la moitié haute de l’écran`, JSON.stringify(toile));
       } else {
         dit(d && d.mode === 'reduit' && !d.toile && d.attitude === 'bien' && !d.anims.length, `${T} · mouvement réduit : ni tour ni confettis, le robot « bien »`, JSON.stringify(d));
         if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.waitForTimeout(250); await pg.screenshot({ path: path.join(SHOTS, `fete-${W}-sombre-reduit.png`) }); }
