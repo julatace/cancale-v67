@@ -60,21 +60,30 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
   if (cachees) marquesMontrees = [...marquesMontrees.slice(0, MAX_MARQUES), ...marquesMontrees.slice(MAX_MARQUES).filter((o) => on('marque', o.cle))];
   const sitesVus = sites.filter((s) => !s.pasLu || choixSites.includes(s.cle));
   const nSel = (s) => ((choix && choix[s]) || []).length;
+  // Les comptes montrés : ceux des plateformes cochées ; aucune cochée (et plusieurs plateformes) ⇒ aucun (la plateforme d'abord).
+  const comptesVus = sitesVus.length > 1 ? (choixSites.length ? comptes.filter((c) => choixSites.includes(c.site)) : []) : comptes;
+  const choisirSites = (l) => {
+    onSites(l);
+    const garder = choixComptes.filter((k) => { const c = comptes.find((x) => x.cle === k); return !!c && l.includes(c.site); });
+    if (garder.length !== choixComptes.length) onComptes(garder);
+  };
   return (
     <div className="n-af" data-af-feuille="">
-      {sitesVus.length > 1 ? <Section titre={tr('v4a.f.plateforme')} cle="plateforme" n={choixSites.length}>
+      {/* (20 déc., logo-extension-sites — Julien : « filtre par plateforme et juste en dessous, je peux trier par compte aussi […] les logos
+          des plateformes deux fois au même endroit ») UN filtre : la plateforme d'abord (sa marque, droite, la même boîte), puis les
+          comptes de la plateforme CHOISIE seulement, sans logo (la plateforme est dite juste au-dessus) — jamais deux fois. Un vendeur
+          d'une seule plateforme voit ses comptes directement. Changer de plateforme retire les comptes qui n'y sont pas. */}
+      {sitesVus.length > 1 || comptesVus.length > 1 ? <Section titre={sitesVus.length > 1 ? tr('v4a.f.plateforme') : tr('v4a.compte')} cle="plateforme" n={choixSites.length + choixComptes.length}>
         {/* Les repères de la rangée Plateformes (`data-fsc`, scripts/bancs/_fsc.cjs) : le même choix retenu, à choix multiples. */}
-        <div className="n-af-puces" data-fsc="annonces" data-fp-choix={choixSites.length ? choixSites.join(',') : 'toutes'}
+        {sitesVus.length > 1 ? <div className="n-af-puces" data-fsc="annonces" data-fp-choix={choixSites.length ? choixSites.join(',') : 'toutes'}
           data-fsc-options={['toutes', ...sitesVus.map((s) => s.cle)].map((c) => c + ':').join('|')}>
-          {sitesVus.map((s) => <Puce key={s.cle} libelle={NOMS_SITE[s.cle] || s.cle} n={s.n} on={choixSites.includes(s.cle)} onClick={() => onSites(bascListe(choixSites, s.cle))}
+          {sitesVus.map((s) => <Puce key={s.cle} libelle={NOMS_SITE[s.cle] || s.cle} n={s.n} on={choixSites.includes(s.cle)} onClick={() => choisirSites(bascListe(choixSites, s.cle))}
             avant={<span className="n-af-site" aria-hidden="true"><MarqueSite site={s.cle} taille={14}/></span>} attrs={{ 'data-fsc-site': s.cle, 'data-af-site': s.cle, disabled: s.pasLu || undefined }}/>)}
-        </div>
-      </Section> : null}
-      {comptes.length > 1 ? <Section titre={tr('v4a.compte')} cle="compte" n={choixComptes.length}>
-        <div className="n-af-puces">
-          {comptes.map((c) => <Puce key={c.cle} libelle={c.libelle} n={c.n} on={choixComptes.includes(c.cle)} onClick={() => onComptes(bascListe(choixComptes, c.cle))}
-            avant={<span className="n-af-site" aria-hidden="true"><MarqueSite site={c.site} taille={12}/></span>} attrs={{ 'data-af-compte': c.cle, 'data-fsc-compte': c.cle }}/>)}
-        </div>
+        </div> : null}
+        {comptesVus.length > 1 ? <div className="n-af-puces n-af-comptes" data-af-comptes={choixSites.join(',') || 'tous'} aria-label={tr('v4a.compte')} role="group">
+          {comptesVus.map((c) => <Puce key={c.cle} libelle={c.libelle} n={c.n} on={choixComptes.includes(c.cle)} onClick={() => onComptes(bascListe(choixComptes, c.cle))}
+            attrs={{ 'data-af-compte': c.cle, 'data-fsc-compte': c.cle, 'data-af-compte-site': c.site || undefined }}/>)}
+        </div> : null}
       </Section> : null}
       <Section titre={tr('v4a.f.marque')} cle="marque" n={nSel('marque')}>
         {cherche ? <label className="n-af-cherche">
