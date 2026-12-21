@@ -16,7 +16,7 @@
 // « Pas su » ne bride jamais : réponse illisible ⇒ aucun aperçu de plus que la règle du 8 nov.
 // ═══════════════════════════════════════════════════════════════════════════
 import { apresCoupure, QUOTAS_GRATUIT, ACTIONS_QUOTA } from '../../api/_lib/plan-regle.js';
-import { etatAbonnement } from './etatAbonnement.js';
+import { etatAbonnement, abonnementPublie } from './etatAbonnement.js';
 
 // (21 déc., Julien : « tu peux aller sur VRM, mais en gros, tout sera flouté » ; « même 10 euros, il n'y a pas les
 // ventes, il n'y a pas les achats ») Le Gratuit ET l'offre Extension : l'extension (sous leurs quotas), VRM en aperçu
@@ -87,3 +87,7 @@ export function ligneComptes(x) {
 }
 // (21 déc.) L'offre qui lève une limite atteinte : au Gratuit, Extension ; à l'Extension, Tout VRM.
 export const offreSuivante = (plan) => (plan === 'gratuit' ? 'extension' : plan === 'extension' ? 'pro' : null);
+
+// (21 déc. nuit) Cet écran est-il en aperçu flouté, d'après la réponse du serveur reçue par l'app ? (La proposition d'offre y
+// porte le bouton plein : un geste de l'écran se fait alors touche.) Réponse pas encore lue ⇒ non.
+export function ecranEnApercu(tab) { try { const a = abonnementPublie(); return !!(a && apercuDeLEcran(a, tab).actif); } catch (_) { return false; } }
