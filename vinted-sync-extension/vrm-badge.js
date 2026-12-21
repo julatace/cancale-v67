@@ -2415,6 +2415,76 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .mess7 > summary span { color: var(--n-encre-2); font: 400 13px/18px var(--n-police); }
   .carte[data-grand] .mess7 > summary span::after { content: ' ›'; }
   /* Les republications à finir : UNE ligne et UN bouton. */
+  /* 21 déc. (Julien : « les messages dans l'extension… c'est horrible ») : une vraie messagerie — rangées à avatar, pseudo +
+     heure, dernière phrase, diode des non lus, vignette ; le fil en bulles ; aucune capsule, cibles de 44 px. */
+  .carte .msg8 .gauche5 .rangs { background: transparent !important; box-shadow: none !important; padding: 4px 8px !important; margin: 0 !important; }
+  .carte .msg8 .gauche5 .rangs > li { background: transparent !important; border: 0 !important; margin: 0 !important; }
+  .carte .msg8 .gauche5 .rangs > li + li > .rang::before { content: ''; position: absolute; left: 64px; right: 12px; top: 0; height: 1px; background: var(--n-trait); opacity: .7; }
+  .carte .msg8 .rang.msg8-r { position: relative; display: grid !important; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 72px !important; padding: 10px 12px !important; border-radius: 12px !important; background: transparent !important; box-shadow: none !important; border: 0 !important; text-align: left; cursor: pointer; }
+  .carte .msg8 .rang.msg8-r:hover { background: color-mix(in srgb, var(--n-encre) 5%, transparent) !important; }
+  .carte .msg8 .rang.msg8-r[aria-pressed="true"] { background: color-mix(in srgb, var(--n-encre) 9%, transparent) !important; }
+  .carte .msg8 .rang.msg8-r[aria-pressed="true"]::after { content: ''; position: absolute; left: 3px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--n-encre); }
+  .carte .msg8 .msg8-r .av6 { width: 44px !important; height: 44px !important; border-radius: 50% !important; font: 650 16px/1 var(--n-police, -apple-system, Inter, system-ui, sans-serif) !important; background: var(--n-carte-2) !important; color: var(--n-encre-2) !important; }
+  .carte .msg8 .msg8-r .mil { display: flex !important; flex-direction: column; gap: 3px; min-width: 0; }
+  .carte .msg8 .msg8-l1, .carte .msg8 .msg8-l2 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .carte .msg8 .msg8-r .ti { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px/20px var(--n-police, -apple-system, Inter, system-ui, sans-serif) !important; color: var(--n-encre) !important; }
+  .carte .msg8 .msg8-h { flex: none; font: 500 12.5px/16px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .carte .msg8 .msg8-r .me { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 14px/19px var(--n-police, -apple-system, Inter, system-ui, sans-serif) !important; color: var(--n-encre-2) !important; }
+  .carte .msg8 .msg8-r.nonlu .ti { font-weight: 700 !important; }
+  .carte .msg8 .msg8-r.nonlu .me { color: var(--n-encre) !important; font-weight: 500 !important; }
+  .carte .msg8 .msg8-r.nonlu .msg8-h { color: var(--n-encre); font-weight: 650; }
+  .carte .msg8 .msg8-r .pt5 { flex: none; width: 8px !important; height: 8px !important; margin: 0 !important; border-radius: 50%; background: var(--n-encre) !important; }
+  .carte .msg8 .msg8-r .vig6 { width: 44px !important; height: 44px !important; border-radius: 10px !important; margin: 0 !important; object-fit: cover; background: var(--n-carte-2); }
+  .carte .msg8 .lu { padding: 8px 12px 4px !important; font: 500 12.5px/16px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); }
+  .carte .msg8 .outils5 { padding: 8px 12px 0 !important; }
+  .carte .msg8 .cherche5 { width: 100%; min-height: 44px; border-radius: 12px !important; padding: 0 14px 0 38px !important; background-color: var(--n-carte-2) !important; box-shadow: none !important; border: 0 !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A8A93' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: 12px 50% !important; background-size: 18px 18px !important; font: 400 15px/20px var(--n-police, -apple-system, Inter, system-ui, sans-serif) !important; }
+  .carte .msg8 .volet5 { padding: 0 !important; display: flex; flex-direction: column; }
+  .carte .msg8 .msg8-f { padding: 0 !important; display: flex; flex-direction: column; gap: 12px; }
+  .carte .msg8 .msg8-t { display: flex !important; align-items: center; gap: 12px; margin: 0 !important; padding: 14px 20px; border-bottom: 1px solid var(--n-trait); }
+  .carte .msg8 .msg8-t .av6 { width: 40px !important; height: 40px !important; border-radius: 50% !important; }
+  .carte .msg8 .msg8-tq { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+  .carte .msg8 .msg8-tq b { font: 650 16px/21px var(--n-police, -apple-system, Inter, system-ui, sans-serif) !important; color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .carte .msg8 .msg8-tq span { font: 500 12.5px/16px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); }
+  .carte .msg8 .msg8-t .conv5-ph { width: 48px !important; height: 48px !important; border-radius: 10px !important; flex: none; }
+  .carte .msg8 .msg8-f > :not(.msg8-t) { margin-left: 20px !important; margin-right: 20px !important; }
+  .carte .msg8 .msg8-f .bulle { align-self: flex-start; max-width: min(78%, 520px); padding: 10px 14px !important; border-radius: 18px 18px 18px 6px !important; background: var(--n-carte-2) !important; color: var(--n-encre) !important; border: 0 !important; box-shadow: none !important; font: 400 15px/21px var(--n-police, -apple-system, Inter, system-ui, sans-serif) !important; max-height: none !important; }
+  .carte .msg8 .msg8-f .fil5 { gap: 6px; max-height: 420px; }
+  .carte .msg8 .msg8-f .bulle.moi { align-self: flex-end; border-radius: 18px 18px 6px 18px !important; background: var(--n-encre) !important; color: var(--n-fond) !important; }
+  .carte .msg8 .msg8-f .bulle.moi small { color: color-mix(in srgb, var(--n-fond) 70%, transparent) !important; }
+  .carte .msg8 .msg8-fil { display: flex; flex-direction: column; gap: 6px; max-height: 380px; overflow-y: auto; padding: 0; }
+  .carte .msg8 .msg8-f .bulle small { display: block; margin: 4px 0 0 !important; font: 500 11.5px/14px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); }
+  .carte .msg8 .msg8-art { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--n-carte-2); }
+  .carte .msg8 .msg8-art img, .carte .msg8 .msg8-art i { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; flex: none; background: var(--n-trait); }
+  .carte .msg8 .msg8-art span { display: flex; flex-direction: column; min-width: 0; }
+  .carte .msg8 .msg8-art b { font: 600 14px/19px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .carte .msg8 .msg8-art small { font: 600 13px/18px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .carte .msg8 .msg8-of { align-self: flex-start; display: flex; flex-direction: column; gap: 2px; min-width: 160px; padding: 12px 16px; border-radius: 16px 16px 16px 6px; background: var(--n-carte); box-shadow: inset 0 0 0 1px var(--n-trait); color: var(--n-encre); }
+  .carte .msg8 .msg8-of.moi { align-self: flex-end; border-radius: 16px 16px 6px 16px; }
+  .carte .msg8 .msg8-of b { font: 700 20px/26px var(--n-police, -apple-system, Inter, system-ui, sans-serif); font-variant-numeric: tabular-nums; }
+  .carte .msg8 .msg8-of small { font: 500 12px/16px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); }
+  .carte .msg8 .msg8-of span { font: 600 13px/18px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre); }
+  .carte .msg8 .msg8-offres:empty { display: none; }
+  .carte .msg8 .msg8-offres .geste6 { margin: 0 !important; border-radius: 12px !important; background: var(--n-carte) !important; box-shadow: inset 0 0 0 1px var(--n-trait) !important; }
+  .carte .msg8 .msg8-f .rep5 { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--n-trait); }
+  .carte .msg8 .msg8-f .rep5 textarea { border-radius: 12px !important; background: var(--n-carte-2) !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--n-trait) !important; min-height: 72px; font: 400 15px/21px var(--n-police, -apple-system, Inter, system-ui, sans-serif) !important; }
+  .carte .msg8 .msg8-f .ge5 { padding-bottom: 16px; }
+  @media (max-width: 1023px) { .carte .msg8 .conv5-sous .msg8-f > :not(.msg8-t) { margin-left: 0 !important; margin-right: 0 !important; } .carte .msg8 .conv5-sous .msg8-t { padding: 12px 0; } }
+  /* 21 déc. : « Cet article n’est plus en ligne » — l'article nommé (photo, titre, compte), « Reprendre » et « Non, laisser ». */
+  .carte .rs8 { margin: 12px 16px; padding: 14px 16px !important; border-radius: 12px; background: var(--n-carte) !important; box-shadow: inset 0 0 0 1px var(--n-trait); display: flex; flex-direction: column; gap: 12px; }
+  .carte .rs8-h { display: flex; flex-direction: column; gap: 2px; }
+  .carte .rs8-h b { font: 650 15px/20px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre); }
+  .carte .rs8-h small { font: 500 13px/18px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); }
+  .carte .rs8-a { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--n-trait); }
+  .carte .rs8-ph { width: 48px; height: 48px; border-radius: 10px; overflow: hidden; background: var(--n-carte-2); display: grid; place-items: center; }
+  .carte .rs8-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .carte .rs8-ph i { font: 650 18px/1 var(--n-police, -apple-system, Inter, system-ui, sans-serif); font-style: normal; color: var(--n-encre-2); }
+  .carte .rs8-t { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .carte .rs8-t b { font: 600 14px/19px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .carte .rs8-t small { font: 500 12.5px/17px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .carte .rs8-g { display: flex; gap: 8px; }
+  .carte .rs8-g .vu-btn { width: auto; flex: none; min-height: 44px; padding: 0 16px; border-radius: 12px !important; }
+  @media (max-width: 560px) { .carte .rs8-a { grid-template-columns: 48px minmax(0, 1fr); } .carte .rs8-g { grid-column: 1 / -1; } .carte .rs8-g .vu-btn { flex: 1 1 0; } }
   .carte[data-grand] .afin7 { padding: 6px 12px !important; }
   .carte[data-grand] .afin7-l { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
   .carte[data-grand] .afin7-t { min-width: 0; font: 600 14px/20px var(--n-police); color: var(--n-encre); }
@@ -5391,33 +5461,37 @@ function vrmVerifVisible(sel) {
   // 5.464 (`repubsansrisque`) : les republications PAS FINIES de ce compte, hors de l'atelier (un autre Chrome, l'app, une série
   //    finie) — chacune son état et SON « Reprendre » (le fond relit chez Vinted et continue d'où c'est).
   let repubAFinirEtat = null, repubToutEnVol = false;
+  const repubLaisses6 = new Set();   // « Non, laisser » touché dans CE panneau (le fond le garde pour de bon)
   function repubAFinirHtml() {
     const l0 = listes && Array.isArray(listes.repubAFinir) ? listes.repubAFinir : [];
     const dans = new Set(listes && listes.atelier && Array.isArray(listes.atelier.ids) ? listes.atelier.ids.map(String) : []);
     const ouvert = geste6 && geste6.k === 'atelier' ? new Set(geste6.ids.map(String)) : null;   // 5.621 : l'atelier ouvert
-    const l = l0.filter((x) => x && !dans.has(String(x.id)) && !(ouvert && ouvert.has(String(x.id))));
-    if (!l.length && !repubAFinirEtat) return '';
     const toutes = (listes.annonces && listes.annonces.toutes) || [];
-    // UN bouton plein à l'écran : la paire arrêtée de l'atelier d'abord ; sinon la première d'ici (la cachée d'abord).
+    // 21 déc. (Julien : « on voit même pas l'annonce que c'est… propose pas ça, sauf si c'est vraiment vrai qu'on n'a pas pu
+    //    republier ») <repub-afinir-preuve> : une carte SEULEMENT pour une republication PROUVÉE pas finie — l'ancienne
+    //    supprimée (Vinted a dit oui), aucune nouvelle sortie, aucun geste parti sans réponse (`repubAFinirProuve`, le fond
+    //    filtre déjà ; le panneau le revérifie) — et jamais si l'article est lu EN VENTE dans le dressing. « Pas su » ⇒ rien.
+    const prouve = (x) => x && x.geste === 'reprendre' && x.cachee === true && !x.enVol && x.derniere === 'supprimee' && !repubLaisses6.has(String(x.id))
+      && !toutes.some((z) => String(z.id) === String(x.id) && z.statut === 'en_vente');
+    const l = l0.filter((x) => prouve(x) && !dans.has(String(x.id)) && !(ouvert && ouvert.has(String(x.id))));
+    if (!l.length && !repubAFinirEtat) return '';
     const at = listes.atelier && listes.atelier.paires ? Object.values(listes.atelier.paires) : [];
-    const pleinIci = !at.some((p) => p && p.etape === 'arret') && !geste6;   // 5.621 : l'atelier ouvert garde SON bouton plein (un seul par écran)
-    const lignes = l.map((x, i) => { const y = toutes.find((z) => String(z.id) === String(x.id)) || {}; const num = x.num || y.num || ''; const t = x.titre || y.titre || '#' + x.id;
-      const etat = x.derniere && x.derniere !== 'coffre' ? TU('rs_arretee', { e: TU('rs_e_' + x.derniere) }) : TU('rs_arretee_avant');
-      return `<div class="rg6" data-repub-afinir="${esc(x.id)}" data-derniere="${esc(x.derniere || '')}"${x.cachee ? ' data-cachee' : ''}><span><b>${num ? plaque(num) + ' ' : ''}${esc(t)}</b>${x.cachee ? `<small data-rs-cachee>${esc(TU('rs_cachee'))}</small>` : x.enVol ? `<small>${esc(TU('rs_en_vol'))}</small>` : ''}</span><span>${etiquette5('arret', etat, '')} <button type="button" class="vu-btn" data-repub-reprendre="${esc(x.id)}"${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_reprendre'))}</button></span></div>`; }).join('');
+    const pleinIci = !at.some((p) => p && p.etape === 'arret') && !geste6;   // UN bouton plein à l'écran
     const st = repubAFinirEtat ? `<p class="note5" role="status" data-repub-afinir-etat="${repubAFinirEtat.ok ? 'ok' : 'ko'}">${esc(repubAFinirEtat.texte)}</p>` : '';
-    // 5.478 (Julien, 1er déc.) : UNE ligne compacte « N paires hors ligne · Remettre en ligne », UN bouton pour toutes (la
-    //    cachée d'abord, l'une après l'autre, chacune par SA reprise) ; le détail de chaque paire se déplie, sans couleur.
-    const cachees = l.filter((x) => x.cachee).length, autres = l.length - cachees;
-    const ordre = l.slice().sort((x, y) => (y.cachee ? 1 : 0) - (x.cachee ? 1 : 0)).map((x) => String(x.id));
-    const phrase = [cachees ? TU(cachees === 1 ? 'rs7_hors_1' : 'rs7_hors_n', { n: cachees }) : '', autres ? TU(autres === 1 ? 'rs7_finir_1' : 'rs7_finir_n', { n: autres }) : ''].filter(Boolean).join(' · ');
-    // 5.621 (Julien : « on ne comprend rien ») : l'atelier ouvert garde l'écran — les autres articles à finir tiennent en UNE
-    //    petite ligne (un lien « Remettre en ligne »), jamais une carte qui rivalise avec « Republier ».
-    // …et de même pendant qu'une série de l'atelier se déroule ou vient de finir (sa frise garde l'écran).
-    const serie = !!(listes.atelier && Array.isArray(listes.atelier.ids) && listes.atelier.ids.length && (listes.atelier.etat === 'cours' || listes.atelier.etat === 'finie'));
-    // 12 déc. (revue) : l'atelier OUVERT cache la bande entière — le lien de SA carte suffit (un seul « Remettre en ligne »).
     if (ouvert) return st;
-    if (serie) return l.length ? `<p class="afin7-mini" data-repub-afinir-liste="${l.length}" data-afin7-mini><span data-afin7-phrase>${esc(phrase)}</span><button type="button" class="vu-btn vu-sec" data-repub-tout="${esc(ordre.join(','))}"${geste6EnVol || repubToutEnVol ? ' disabled' : ''}>${esc(TU('rs7_remettre'))}</button></p>${st}` : st;
-    return `<section class="geste6 afin7" data-repub-afinir-liste="${l.length}"><div class="afin7-l"><span class="afin7-t" data-afin7-phrase>${esc(phrase)}</span>${l.length ? `<button type="button" class="vu-btn${pleinIci ? ' vu-plein' : ''}" data-repub-tout="${esc(ordre.join(','))}"${geste6EnVol || repubToutEnVol ? ' disabled' : ''}>${esc(TU('rs7_remettre'))}</button>` : ''}</div>${st}${l.length ? `<details class="afin7-d" data-afin7-detail><summary>${esc(TU('rs7_voir'))}</summary><p class="note5">${esc(TU('rs_afinir_note'))}</p>${lignes}</details>` : ''}</section>`;
+    const titre = TU(l.length === 1 ? 'rs8_titre_1' : 'rs8_titre_n', { n: l.length });
+    const serie = !!(listes.atelier && Array.isArray(listes.atelier.ids) && listes.atelier.ids.length && (listes.atelier.etat === 'cours' || listes.atelier.etat === 'finie'));
+    if (serie) return l.length ? `<p class="afin7-mini" data-repub-afinir-liste="${l.length}" data-afin7-mini><span data-afin7-phrase>${esc(titre)}</span><button type="button" class="vu-btn vu-sec" data-repub-tout="${esc(l.map((x) => String(x.id)).join(','))}"${geste6EnVol || repubToutEnVol ? ' disabled' : ''}>${esc(TU('rs7_remettre'))}</button></p>${st}` : st;
+    const compte = String((listes.compte && listes.compte.nom) || '');
+    const lignes = l.map((x, i) => { const y = toutes.find((z) => String(z.id) === String(x.id)) || {}; const num = x.num || y.num || ''; const t = x.titre || y.titre || '#' + x.id;
+      const ph = String(x.photo || y.photo || '');
+      const vignette = /^https:\/\/[^\s"'<>]{1,500}$/.test(ph) ? `<img src="${esc(ph)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<i aria-hidden="true">${esc((t.trim()[0] || '·').toUpperCase())}</i>`;
+      return `<div class="rs8-a" data-repub-afinir="${esc(x.id)}" data-derniere="${esc(x.derniere || '')}" data-cachee>`
+        + `<span class="rs8-ph" data-rs8-photo="${vignette.startsWith('<img') ? 'oui' : 'non'}">${vignette}</span>`
+        + `<span class="rs8-t"><b data-rs8-titre-article>${num ? plaque(num) + ' ' : ''}${esc(t)}</b>${compte ? `<small data-rs8-compte>${esc(compte)}</small>` : ''}</span>`
+        + `<span class="rs8-g"><button type="button" class="vu-btn${pleinIci && i === 0 ? ' vu-plein' : ''}" data-repub-reprendre="${esc(x.id)}"${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_reprendre'))}</button>`
+        + `<button type="button" class="vu-btn vu-sec" data-repub-laisser="${esc(x.id)}">${esc(TU('rs8_laisser'))}</button></span></div>`; }).join('');
+    return `<section class="geste6 rs8" data-repub-afinir-liste="${l.length}"><div class="rs8-h"><b data-afin7-phrase>${esc(titre)}</b><small>${esc(TU('rs8_dit'))}</small></div>${lignes}${st}</section>`;
   }
   function atelierEtatHtml() {
     const a = listes && listes.atelier;
@@ -5747,6 +5821,8 @@ function vrmVerifVisible(sel) {
       };
       suite(0);
     }); }
+    // 21 déc. : « Non, laisser » — cet article ne revient plus (gardé par le fond, par annonce), sans confirmation.
+    R.querySelectorAll('[data-repub-laisser]').forEach((b) => b.addEventListener('click', () => { const id = String(b.getAttribute('data-repub-laisser') || ''); if (!id) return; repubLaisses6.add(id); repubAFinirEtat = null; rendre(); envoyer6({ action: 'repubLaisser', id }, () => chargerListes(true)); }));
     R.querySelectorAll('[data-repub-reprendre]').forEach((b) => b.addEventListener('click', () => { if (geste6EnVol) return; envoyer6({ action: 'repubReprendre', id: b.getAttribute('data-repub-reprendre'), confirme: true }, (r) => { repubAFinirEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('rs_repris') : String((r && r.raison) || TU('ra_ko')) }; chargerListes(true); }); }));
     { const vr = R.querySelector('[data-atelier-verif-reprendre]'); if (vr) vr.addEventListener('click', () => envoyer6({ action: 'atelierVerifReprendre', confirme: true }, () => chargerListes(true))); }   // 5.437
     const aa = R.querySelector('[data-atelier-arreter]'); if (aa) aa.addEventListener('click', () => envoyer6({ action: 'atelierArreter' }, () => chargerListes(true)));
@@ -6691,19 +6767,49 @@ function vrmVerifVisible(sel) {
     return `<div class="fil5" data-vc-fil="lu" data-vc-fil-n="${ms.length}">${ms.map((m, i) => `<div class="bulle${m.deMoi === true ? ' moi' : ''}" data-vc-msg="${m.deMoi === true ? 'moi' : m.deMoi === false ? 'autre' : 'passu'}"><small>${esc(m.deMoi === true ? TU('vc_toi') : m.deMoi === false ? TU('vc_lui') : TU('vc_auteur_passu'))}${m.at ? ' · ' + esc(depuis(m.at)) : ''}${m.vrm ? ' · ' + esc(TU('vc_depuis_vrm')) : ''}</small>${esc(m.t)}${m.deMoi === true ? '' : tradBulle(x.conv + ':vc' + i, m.t || '', '')}</div>`).join('')}</div>` + tradAbsente(clesVc)
       + (f.data.ouverte ? '' : `<p class="note5" data-vc-pas-ouverte>${esc(TU('vc_pas_ouverte'))}</p>${ouvrir}`);
   }
+  const filsV = {};
+  // 21 déc. : la carte de l'article en tête du fil (« comme sur Vinted ») — photo, titre et prix lus (l'annonce par SON
+  //    identifiant, jamais par le titre) ; rien de su ⇒ la seule vignette.
+  function articleFil6(x) {
+    const f = filsV[x.conv], a = f && f.article;
+    const toutes = (listes && listes.annonces && listes.annonces.toutes) || [];
+    const y = a ? toutes.find((z) => String(z.id) === String(a.id)) : null;
+    const titre = (y && y.titre) || (a && a.titre) || '';
+    const prix = y && Number(y.prix) > 0 ? euroTxt(y.prix) : '';
+    const ph = x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<i aria-hidden="true"></i>';
+    if (!titre) return x.photo ? `<div class="msg8-art" data-fil-article="photo">${ph}</div>` : '';
+    return `<div class="msg8-art" data-fil-article="${esc(a.id)}">${ph}<span><b>${esc(titre)}</b>${prix ? `<small>${esc(prix)}</small>` : ''}</span></div>`;
+  }
+  function filVintedHtml(x) {
+    const vide = { avant: '', apres: '', derniereMoi: false };
+    if (!x || !/^[1-9]\d{0,19}$/.test(String(x.conv || ''))) return vide;
+    const f = filsV[x.conv];
+    if (!f) { filsV[x.conv] = { charge: true }; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'filVintedCarte', conv: x.conv }, (r) => { void chrome.runtime.lastError; filsV[x.conv] = { ms: r && r.ok && Array.isArray(r.messages) ? r.messages : null, article: r && r.ok && r.article && /^\d{1,20}$/.test(String(r.article.id || '')) ? r.article : null }; rendre(); }); } catch (_) {} return vide; }
+    if (!Array.isArray(f.ms) || !f.ms.length) return vide;
+    const ms = f.ms.slice(); const der = ms[ms.length - 1];
+    const memeFin = der && String(der.texte || '').trim() === String(x.texte || '').trim();
+    const avant = memeFin ? ms.slice(0, -1) : ms;
+    const b = (m) => m.offre
+      ? `<div class="msg8-of${m.deMoi === true ? ' moi' : ''}" data-fil-offre="${m.deMoi === true ? 'moi' : m.deMoi === false ? 'autre' : 'passu'}"><small>${esc(TU(m.deMoi === true ? 'm8_ton_offre' : 'm8_son_offre'))}</small><b>${esc(euroTxt(m.prix))}</b>${m.etat ? `<span data-fil-offre-etat>${esc(m.etat)}</span>` : ''}${m.at ? `<small>${esc(depuis(m.at))}</small>` : ''}</div>`
+      : `<div class="bulle${m.deMoi === true ? ' moi' : ''}" data-fil-msg="${m.deMoi === true ? 'moi' : m.deMoi === false ? 'autre' : 'passu'}">${esc(m.texte || '')}${m.at ? `<small>${esc(depuis(m.at))}</small>` : ''}</div>`;
+    return { avant: avant.length ? `<div class="fil5 msg8-fil" data-fil-vinted="${avant.length}">${avant.slice(-30).map(b).join('')}</div>` : '', apres: '', derniereMoi: !!(memeFin && der.deMoi === true) };
+  }
   function convHtml(x, ici) {
     const vc = listes && listes.plateforme === 'vestiaire';
-    return `<div class="conv5" data-conv-ouverte="${esc(x.conv)}">${x.photo ? `<img class="conv5-ph" src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<div class="conv5-t"><b>${esc(x.qui || '—')}</b><span>${esc(x.at ? depuis(x.at) : '')}</span></div>` + noteConvHtml(x)
+    // 21 déc. : l'en-tête d'un fil — avatar, pseudo, heure, la vignette de l'article ; le fil en bulles dessous.
+    return `<div class="conv5 msg8-f" data-conv-ouverte="${esc(x.conv)}"><div class="conv5-t msg8-t">${avatar6(x)}<span class="msg8-tq"><b>${esc(x.qui || '—')}</b><span>${esc(x.at ? depuis(x.at) : '')}</span></span></div>${articleFil6(x)}` + noteConvHtml(x)
       + (vc ? filVcHtml(x) : (() => {
         // 5.430 : la question de l'acheteur repérée par la règle des réponses rapides (sinon le dernier message), sa langue.
         const rr = rrParConv[x.conv] && rrParConv[x.conv].data, q = rr && rr.question ? String(rr.question) : '';
         const cle = x.conv + ':d', ind = rr && rr.langueIndice ? rr.langueIndice : '';
-        const h = `<div class="bulle" data-conv-texte>${esc(x.texte || '')}</div>` + tradBulle(cle, x.texte || '', ind);
+        // 21 déc. : le fil capté en bulles (les siennes à droite) ; la dernière phrase garde SA traduction.
+        const fv = filVintedHtml(x);
+        const h = fv.avant + `<div class="bulle${fv.derniereMoi ? ' moi' : ''}" data-conv-texte>${esc(x.texte || '')}</div>` + tradBulle(cle, x.texte || '', ind) + fv.apres;
         if (q && q !== x.texte) { langueTexte(x.conv + ':q', q, ind); }
         // La langue reconnue par le navigateur choisit SES versions dans cette langue (une seule relecture).
         const lq = trads[x.conv + ':q'] && trads[x.conv + ':q'].lang || trads[cle] && trads[cle].lang;
         if (rr && lq && ['fr', 'en', 'es', 'it', 'de'].includes(lq) && lq !== rr.langue && rrParConv[x.conv].langueAcheteur !== lq) rrCharger(x.conv, lq);
-        return h + tradAbsente([cle, x.conv + ':q']);
+        return h + tradAbsente([cle, x.conv + ':q']) + `<div class="msg8-offres">${offresHtml(x.conv)}</div>`;   // 21 déc. : l'offre en attente et SES gestes DANS le fil (mêmes gardes)
       })())
       // 5.409 : répondre ICI, sur SON toucher — le même chemin que la réponse depuis l'app (garde stricte, 50/h, réserve,
       // pause, compte de l'onglet ; `repondreCarte` dans le fond). Le fil complet reste sur Vinted (« Ouvrir »).
@@ -6766,13 +6872,15 @@ function vrmVerifVisible(sel) {
     const outils = LISTES ? '' : triHtml(triOn, m) + `<div class="outils5"><input type="search" class="cherche5" data-msg-cherche placeholder="${esc(TU('m_chercher'))}" aria-label="${esc(TU('m_chercher'))}" value="${esc(msgCherche)}"></div>`;
     const liste = `<ul class="rangs" data-messages="${vus.length}" data-defil="messages">${vus.map((x) => LISTES
       ? `<li><a class="rang${x.nonlu ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" href="${esc(ici + '/inbox/' + x.conv)}" target="_blank" rel="noopener">${vignette(x.photo)}<span class="mil"><span class="ti">${esc(x.qui || '—')}</span><span class="me">${esc(x.texte || '')}</span></span></a></li>`
-      : `<li${x.conv === convChoisie ? ' data-ouverte' : ''}><button type="button" class="rang${x.nonlu ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" data-conv-b="${esc(x.conv)}" aria-pressed="${x.conv === convChoisie ? 'true' : 'false'}">${avatar6(x)}<span class="mil"><span class="ti">${x.nonlu ? '<i class="pt5" aria-label="non lu"></i>' : ''}${esc(x.qui || '—')}</span><span class="me">${esc(x.at ? depuis(x.at) : '')}${x.texte ? ' · ' + esc(x.texte) : ''}</span>${triOn ? tcRaison(x.conv) : ''}</span>${x.photo ? `<img class="vig6" src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</button>${x.conv === convChoisie ? `<div class="conv5-sous">${convHtml(x, ici)}</div>` : ''}</li>`).join('')}</ul>`;
+      // 21 déc. (Julien : « les messages dans l'extension… c'est horrible ») : une rangée de messagerie — avatar, pseudo et
+      //    heure sur une ligne, la dernière phrase dessous, la diode des non lus, la vignette de l'article à droite.
+      : `<li${x.conv === convChoisie ? ' data-ouverte' : ''}><button type="button" class="rang msg8-r${x.nonlu ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" data-conv-b="${esc(x.conv)}" aria-pressed="${x.conv === convChoisie ? 'true' : 'false'}">${avatar6(x)}<span class="mil"><span class="msg8-l1"><span class="ti">${esc(x.qui || '—')}</span><time class="msg8-h">${esc(x.at ? depuis(x.at) : '')}</time></span><span class="msg8-l2"><span class="me">${esc(x.texte || '')}</span>${x.nonlu ? `<i class="pt5" aria-label="${esc(TU('m_non_lu'))}"></i>` : ''}</span>${triOn ? tcRaison(x.conv) : ''}</span>${x.photo ? `<img class="vig6" src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</button>${x.conv === convChoisie ? `<div class="conv5-sous">${convHtml(x, ici)}</div>` : ''}</li>`).join('')}</ul>`;
     const tete = `<div class="lu" data-messages-nonlus="${nl}">${esc(nl ? TU('m_nonlus', { n: nl }) : TU('m_tous_lus'))}${lu ? `<span class="lu-q"> · ${esc(TU('c_lu', { quand: lu }))}</span>` : ''}</div>`
       // 14 déc. (extension sobre) : le geste des fils pas lus, UNE fois (il était répété sur chaque rangée).
       + (triOn && tcEtat && tcEtat.par && vus.some((x) => { const c = tcEtat.par.get(String(x.conv)); return c && c.raison === 'pas-lu'; }) ? `<p class="note5 tc6-note" data-tc-pas-lu-note>${esc(TU('tc_pas_lu_note'))}</p>` : '');   // 5.574 : « lu il y a … » se tait au téléphone (« Mis à jour … » le dit sous le titre)
     if (LISTES) return tete + liste;
-    const droite = `<div class="volet5" data-volet-conv="${choisie ? esc(choisie.conv) : ''}">${choisie ? offresHtml(choisie.conv) + convHtml(choisie, ici) : `<div class="vide5"><b>${esc(TU('m_choisir'))}</b><span>${esc(TU('m_choisir_note'))}</span></div>`}</div>`;
-    return `${carte.hasAttribute('data-grand') && !LISTES ? offresLbcHtml() + offresVcHtml() : ''}${convOuverteHtml()}<div class="deux5"><div class="gauche5">${outils}${tete}${vus.length ? liste : `<div class="val gris" data-messages-filtre="0">${esc(TU('m_aucun_filtre'))}</div>`}</div>${droite}</div>`;
+    const droite = `<div class="volet5" data-volet-conv="${choisie ? esc(choisie.conv) : ''}">${choisie ? convHtml(choisie, ici) : `<div class="vide5"><b>${esc(TU('m_choisir'))}</b><span>${esc(TU('m_choisir_note'))}</span></div>`}</div>`;
+    return `${carte.hasAttribute('data-grand') && !LISTES ? offresLbcHtml() + offresVcHtml() : ''}${convOuverteHtml()}<div class="deux5 msg8" data-msg8><div class="gauche5">${outils}${tete}${vus.length ? liste : `<div class="val gris" data-messages-filtre="0">${esc(TU('m_aucun_filtre'))}</div>`}</div>${droite}</div>`;
   }
   // ══ 5.409 — AUTOMATISATIONS (capture « Automatisations » de Vintex) : l'état LU de ses vrais réglages — messages
   //    aux favoris (versions tirées au hasard, rythme, mode automatique et ses délais), offres auto (prix mini posés),

@@ -15,7 +15,8 @@
 //     une ligne + le bouton ; Kops et N° suivi : UNE rangée verrouillée hors Tout VRM ; Leboncoin hors offre : une ligne calme
 //     et le bouton, rien d'autre ; au plus un bouton plein ; aucune phrase d'offre deux fois ; rien ne déborde ; aucune erreur.
 //  Captures : $BANC_CAPTURES/ext-offres-panneau. `BANC_EXT=<dossier>` juge une autre copie (preuve sur le code d'avant).
-//  `--prouve` : chaque mutation (compteur deviné, lot lancé malgré le quota, verrou absent, site ouvert hors offre) ⇒ rouge.
+//  `--prouve` : chaque mutation (compteur deviné, lot lancé malgré le quota, verrou absent, site ouvert hors offre, capsule,
+//  diode, jauge, source des offres, « Ton prix », aide coupée, deux offres, dégradé hors écrin) ⇒ rouge.
 // ════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os'), { spawnSync } = require('child_process');
@@ -323,7 +324,15 @@ function prouver() {
     ['état du panneau refusé sur Leboncoin (panneau vide)', 'background.js', "if (msg && msg.from === 'vrm-badge' && msg.action === 'etat') return brut(msg, sender, sendResponse);", '', true],
     ['Kops sans rangée verrouillée (rien, ou l’erreur d’avant)', 'vrm-badge.js', "return verrouOffreHtml('kops') || (", 'return (', false],
     ['site hors offre montré comme ouvert', 'vrm-badge.js', "return o && o.etat === 'lu' ? 'plan' : 'pas-su';", 'return null;', false],
-    ['quota à zéro sans le bouton', 'vrm-badge.js', "${quand ? `<small>${esc(quand)}</small>` : ''}</p>${passerOffre('extension')}</div>", "${quand ? `<small>${esc(quand)}</small>` : ''}</p></div>", false],
+    ['quota à zéro sans la carte d’offre', 'vrm-badge.js', "return upsellCarteHtml(action, { titre: TU('of_0_' + action), petit: quand, attrs: ` data-offre-quota=\"${action}\" data-reste=\"0\" role=\"status\"` }) || ", 'return ', false],
+    ['le plein redevient une capsule', 'vrm-ui.js', 'border-radius: 12px !important; font-weight: 600 !important;', 'border-radius: 999px !important; font-weight: 600 !important;', false],
+    ['le filtre choisi perd sa diode', 'vrm-ui.js', 'background-image: radial-gradient(circle at 11px 50%, var(--n-encre) 0 3px, transparent 3.6px) !important;', 'background-image: none !important;', false],
+    ['la jauge compte ce qui est utilisé', 'vrm-badge.js', 'Math.round(n / max * 100)', 'Math.round((max - n) / max * 100)', false],
+    ['le filtre « Offres » compte une autre source', 'vrm-badge.js', 'offre: offresConvs6() ? offresConvs6().size : lu ?', 'offre: lu ?', false],
+    ['« Ton prix » sans contour (bouton éteint)', 'vrm-badge.js', 'background-color: var(--n-fond) !important; box-shadow: inset 0 0 0 1px var(--n-trait) !important; border-radius: 12px !important; color: var(--n-encre) !important; }', 'background-color: transparent !important; box-shadow: none !important; border-radius: 12px !important; color: var(--n-encre) !important; }', false],
+    ['texte d’aide trop long à 390', 'vrm-ui.js', "f6_chercher: { fr: 'Article ou acheteur',", "f6_chercher: { fr: 'Chercher un article, un acheteur, un numéro ou une marque',", false],
+    ['deux offres sur un écran', 'vrm-badge.js', "const u = UPSELL6[raison]; if (!u || upsell6Vu) return ''; upsell6Vu = true;", "const u = UPSELL6[raison]; if (!u) return '';", false],
+    ['le dégradé VTools hors de son écrin', 'vrm-badge.js', '  .vt6-voile .vt6 { max-width: none !important; }', '  .vt6-voile .vt6 { max-width: none !important; }\n  .carte .vu-plein { background-image: linear-gradient(90deg, #22D3EE, #34D399) !important; }', false],
   ];
   for (const [nom, fichier, avant, apres, fondSeul] of MUT) {
     const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'ext-offres-mut-'));
