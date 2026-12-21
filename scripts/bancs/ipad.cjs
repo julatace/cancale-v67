@@ -172,7 +172,8 @@ const JOURNEE = () => {
 const STATS = () => {
   const barre = document.querySelector('.vrm-main .n-ps-barre');
   if (!barre) return { trouve: false };
-  const seg = barre.querySelector('.n-segmente, .n-ps-rubriques');   // (20 déc.) les rubriques : le choix tuile + diode, même contrôle const per = barre.querySelector('.n-ps-fenetre');
+  const seg = barre.querySelector('.n-segmente, .n-ps-rubriques');   // (20 déc.) les rubriques : le choix tuile + diode, même contrôle
+  const per = barre.querySelector('.n-ps-fenetre');
   const s = seg ? seg.getBoundingClientRect() : null;
   const choix = seg ? [...seg.querySelectorAll('.n-segmente-choix, .n-st2-choix-c')] : [];
   const sorties = choix.filter((c) => { const q = c.getBoundingClientRect(); return q.right > s.right + 1 || q.right > innerWidth + 1; }).map((c) => (c.innerText || '').trim() + ' → ' + Math.round(c.getBoundingClientRect().right));
