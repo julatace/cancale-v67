@@ -140,7 +140,13 @@ const prechargeTete = () => ({
 // range en ligne, une fois par déploiement : un écran jamais ouvert s'ouvre ensuite sans
 // réseau. Ni la carte (maplibre : ses tuiles viennent du réseau), ni la 3D, ni le film
 // d'accueil : lourds et inutiles hors ligne (≈ 3,5 Mo gardés au lieu de 6).
-const EXCLU_HORS_LIGNE = /maplibre|three\.module|Room3D|OrbitControls|AccueilFilm/;
+// (21 déc., codes-hors-ligne) La liste avait dépassé la borne du service worker (805 > `MAX_MORCEAUX_HL` = 800, public/sw.js) :
+// les derniers morceaux n'étaient JAMAIS rangés. Sortent aussi les écrans qui ne servent à rien sans réseau, chargés à la demande
+// et importés par AUCUN autre morceau (vérifié sur le build : aucun `from "./X.js"`) : l'administration (AdminTechnique,
+// AdminActivite, PilotageUsage), la démo et la vidéo d'accueil (EspaceDemo, AccueilVideo), les tarifs (le paiement est en ligne),
+// l'accueil d'un nouveau vendeur (il connecte ses comptes), la communauté (Discord), la connexion eBay (OAuth), le parrainage.
+// Le nom exact du morceau (`Nom-<empreinte>.js|css`) : un morceau partagé au nom voisin n'est jamais pris. La borne ne monte pas.
+const EXCLU_HORS_LIGNE = /maplibre|three\.module|Room3D|OrbitControls|AccueilFilm|\/(?:AdminTechnique|AdminActivite|PilotageUsage|EspaceDemo|AccueilVideo|Tarifs|AccueilNouveaux|Communaute|ConnexionEbayBelle|CarteParrainage)-[A-Za-z0-9_-]{8}\.(?:js|css)$/;
 const listeHorsLigne = () => ({
   name: 'vrm-liste-hors-ligne',
   apply: 'build',
