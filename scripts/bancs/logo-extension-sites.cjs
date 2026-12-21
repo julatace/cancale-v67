@@ -291,6 +291,13 @@ function jugerMarques(ou, res) {
               return { n: l.length, capsules: l.filter((x) => ray(x) > 12).map((x) => x.textContent.trim().slice(0, 16)).slice(0, 5), voir: v ? parseFloat(getComputedStyle(v).borderTopLeftRadius) : null }; });
             dit(tuiles.n >= 10 && !tuiles.capsules.length, `${ou} F5 : les ${tuiles.n} puces de la feuille (Marque, Taille, Couleur…) en tuiles de rayon ≤ 12, aucune capsule`, tuiles);
             dit(tuiles.voir != null && tuiles.voir <= 12, `${ou} F5 : « Voir N annonces » en rayon ≤ 12 (pas de capsule ; le rayon unique du bouton plein, audit-bouton-plein)`, tuiles.voir);
+            // (21 déc.) Le rayon du bouton plein (« Voir N annonces ») : UN rayon pour tous, tenu par audit-bouton-plein et le banc bouton-plein.
+            // F6 (21 déc., le cas vu sur la feuille : « New 47 » ET « New Balance 12 ») : une marque n'est jamais le PREMIER MOT d'une
+            // autre marque de la liste (« New » à côté de « New Balance ») ; et « New Balance » est bien là (la base en porte).
+            const marquesF = await pg.evaluate(() => [...document.querySelectorAll('[data-af-feuille] [data-af-liste="marque"] .n-af-puce[data-af-valeur]')]
+              .filter((x) => x.getAttribute('data-af-valeur') !== '__nr').map((x) => (x.querySelector('.n-af-puce-t') || x).textContent.trim()));
+            const coupees = marquesF.filter((m) => marquesF.some((o) => o !== m && o.toLowerCase().startsWith(m.toLowerCase() + ' ')));
+            dit(marquesF.some((m) => /^new balance$/i.test(m)) && !coupees.length, `${ou} F6 : aucune marque coupée au premier mot (« New » à côté de « New Balance »)`, { marquesF, coupees });
             const fm = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-af-feuille] [data-af-liste="marque"] .n-af-puce.on')].find((x) => x.getClientRects().length); if (!e) return null;
               const b = getComputedStyle(e, '::before'), d = getComputedStyle(e, '::after'); const m = (b.backgroundColor.match(/[\d.]+/g) || []).map(Number); const lum = (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255;
               return { lum, rayon: parseFloat(b.borderTopLeftRadius), diode: d.content !== 'none' && parseFloat(d.width) > 0 && parseFloat(d.width) <= 8 }; });
