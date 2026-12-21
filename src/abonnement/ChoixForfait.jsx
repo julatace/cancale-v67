@@ -124,12 +124,12 @@ function Dessous() {
       </ul>
       <div className="vf-faq" data-forfait-faq="">
         <h3 className="vf-faq-titre">{tr('forfait.faq.titre')}</h3>
-        {[1, 2, 3].map((n, i) => (
-          <div key={n} className="vf-faq-q" data-ouvert={faq === i ? '' : undefined}>
-            <button type="button" aria-expanded={faq === i} onClick={() => setFaq((f) => (f === i ? -1 : i))} data-faq={n}>
-              <span>{tr('forfait.faq.q' + n)}</span><span className="vf-plus" aria-hidden="true"/>
+        {[['forfait.faq.q1', 'forfait.faq.r1'], ['forfait.faq.q2', 'forfait.faq.r2'], ['forfait.faq.q3', 'forfait.faq.r3']].map(([q, r], i) => (
+          <div key={q} className="vf-faq-q" data-ouvert={faq === i ? '' : undefined}>
+            <button type="button" aria-expanded={faq === i} onClick={() => setFaq((f) => (f === i ? -1 : i))} data-faq={i + 1}>
+              <span>{tr(q)}</span><span className="vf-plus" aria-hidden="true"/>
             </button>
-            <div className="vf-depli" data-ouvert={faq === i ? '' : undefined} inert={faq === i ? undefined : ''}><div className="vf-depli-in"><p>{tr('forfait.faq.r' + n)}</p></div></div>
+            <div className="vf-depli" data-ouvert={faq === i ? '' : undefined} inert={faq === i ? undefined : ''}><div className="vf-depli-in"><p>{tr(r)}</p></div></div>
           </div>))}
       </div>
     </div>);

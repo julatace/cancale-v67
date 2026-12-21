@@ -163,3 +163,27 @@ Rien n'est appliqué. Une session ne les applique qu'avec l'accord explicite de 
   refaire le zip — c'est l'intendant des versions du train qui le fait (`audit-extension-zip`).
 - Bancs de rendu qui servent encore une offre `solo` simulée (`plans-solo-pro`, `solo-plateformes`,
   `formule-annuelle`, `comptes-sup`, `clic-partout`…) : pas relancés ici (disque) ; à refaire au train.
+
+## 21 déc. nuit — « c'est moche » (les propositions) et « encore mieux » (l'écran des offres)
+
+**`ProposerOffre`** (`src/abonnement/ProposerOffre.jsx`) est LA proposition d'offre de l'app : carte compacte sombre (clair comme
+sombre), liseré vert d'eau qui respire, carré d'icône, l'offre visée et son prix (source `offresInclus.js`), 2–3 avantages
+propres à la raison, UN bouton en dégradé qui ouvre Paramètres → Abonnement sur CETTE offre (`ouvrirOffres`, lue par
+`prendreOffreDemandee`). Registre : la première montée est la carte, les suivantes deviennent une rangée au cadenas
+(`RangeeVerrou`) qui l'ouvre en feuille ; l'aperçu flouté passe devant (`devant`). Branchée : limites (QuotasGratuit), aperçu
+flouté (App.jsx, mêmes mots qu'avant : « a pris fin », « Bienvenue sur VRM », impayé ⇒ portail Stripe), filigrane
+(`LigneFiligraneOffre`, donc Atelier, Scanner, Republier ×2), numéros (Paramètres → Numéros), Kops (feuille d'un compte vu
+dans les mails), sites fermés à la publication (`PublierAussi`, `siteFermeIci` de `src/abonnement/plateformeOffre.js` :
+fermé seulement quand l'offre LUE l'exclut, « pas su » ne ferme rien à l'écran — le geste est refusé ailleurs). La compta
+et les stats sont couvertes par l'aperçu flouté (écrans entiers).
+
+**L'écran des offres** : illustration abstraite par carte (orbe / orbes reliés / constellation, SVG, couleurs par
+variables `--vf-c*`), mini-icônes en carrés teintés, « ce que tu gagnes » en gras, prix qui roulent chiffre par chiffre,
+l'annuel en prix par mois (« 8,33 € /mois », « 100 € /an » dessous), entrée en ressort et profondeur (cascade 15 ms, la
+règle de src/CLAUDE.md), bascule 3D au changement d'offre (WAAPI), liseré en dégradé qui tourne autour de la choisie,
+reflet lent sur la recommandée, reflet du bouton plein ; le bouton PLEIN de Tout VRM (l'essai) est en bas, aligné sur les
+autres ; « Comparer en détail » (tableau `lignesComparaison`, offresInclus.js), « Sans engagement · Résiliable en 2 gestes ·
+Paiement Stripe », trois questions. Mouvement réduit ⇒ rien ne bouge.
+⚠️ **GSAP depuis cdnjs n'est PAS utilisé** : la CSP de production (`vercel.json`, `script-src`) n'autorise pas cdnjs ; ajouter
+une origine de script tiers en production est une décision de sécurité. Tout est en CSS + Web Animations API, sans dépendance.
+Ouvert : /tarifs garde sa propre copie des lignes du tableau (épinglée par ses audits).
