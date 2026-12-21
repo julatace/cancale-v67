@@ -191,9 +191,12 @@ async function main() {
           let ouvert = true;
           await pf.goto(`http://localhost:${PORT}${url}`, { waitUntil: 'domcontentloaded', timeout: 20000 }).catch(() => { ouvert = false; });
           await pf.waitForFunction(() => /1234/.test(document.body.innerText), null, { timeout: 20000 }).catch(() => {});
-          const f = await pf.evaluate(() => ({ code: /1234/.test(document.body.innerText), badge: !!document.querySelector('[data-hors-ligne-badge]'), t: document.body.innerText.replace(/\s+/g, ' ').slice(0, 140) })).catch(() => ({ code: false, t: 'page morte' }));
+          const f = await pf.evaluate(() => ({ code: /1234/.test(document.body.innerText), badge: !!document.querySelector('[data-hors-ligne-badge]'), t: document.body.innerText.replace(/\s+/g, ' ').slice(0, 140),
+            h1: [...document.querySelectorAll('h1')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().height > 0).map((e) => e.textContent.trim()) })).catch(() => ({ code: false, t: 'page morte', h1: [] }));
           await pf.screenshot({ path: path.join(SHOTS_HL, `froid-${url === '/' ? 'journee' : 'achats'}-${vp.width}.png`) }).catch(() => {});
           dit(ouvert && f.code, `${T} phase 3 bis : démarrage à froid HORS LIGNE sur ${nom} — le code 1234 est lisible`, f.t);
+          // (21 déc., revue) UN titre d'écran : jamais « Achats / Achats » (la coque et l'en-tête de l'écran chacun le sien).
+          dit(f.h1.length === 1, `${T} phase 3 bis : ${nom} hors ligne — un seul h1 (${f.h1.join(' / ') || 'aucun'})`, JSON.stringify(f.h1));
           await pf.close();
         }
         await ctx.setOffline(false);

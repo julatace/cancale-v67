@@ -28429,9 +28429,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {/* (26 oct.) Dans l'espace Vinted, l'onglet « Achats » sélectionné dit déjà le titre : pas deux fois (§7). */}
         {/* (9 nov., lot V) « Scanner » au point relais : la caméra lit le colis ⇒ l'achat qui porte CE n°
             de suivi ou CE code de retrait (src/scanColis.js), « J'ai retiré » sur SON toucher. */}
+        {/* (21 déc., codes-hors-ligne) Au téléphone la COQUE pose le grand titre « Achats » : l'en-tête d'Achats n'en remet pas un
+            second (`titreCoque` ; vu hors ligne, où cet en-tête s'affiche : « Achats / Achats »). Un h1 par écran. */}
         {!dansPlateforme && (modeRetraits
           ? <ScreenHead icon="qr" title={tr('achats.colisRetirer2')} desc={tr('ta17.d.retirerDesc')} right={gestesRetraitAchats()}/>
-          : <ScreenHead icon="bag" title={tr('historiqueSites.type.achats')} desc={tr('ta17.d.achatsDesc')} right={<div className="vrm-achats-gestes" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>{boutonCalculette}{boutonGlisser}{gestesRetraitAchats}</div>}/>)}
+          : <ScreenHead titreCoque icon="bag" title={tr('historiqueSites.type.achats')} desc={tr('ta17.d.achatsDesc')} right={<div className="vrm-achats-gestes" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>{boutonCalculette}{boutonGlisser}{gestesRetraitAchats}</div>}/>)}
         {/* (8 déc., Achats v3) En vitrine, « Données du … » est une puce sous le titre (src/achats/PucesAchats.jsx). */}
         {!modeRetraits && !vitrineAchats && <DonneesDu flux={['achats']}/>}
         {/* (9 nov.) Pas dans Colis → À retirer : ce bloc y est rendu SOUS la liste (avant « Argent à vérifier ») et Colis porte
