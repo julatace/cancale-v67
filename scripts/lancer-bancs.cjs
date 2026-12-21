@@ -67,6 +67,7 @@ const LOT = ['nouveau-vendeur', 'navigation-tache', 'ventes-e2', 'colis-retirer-
   'stats-achats',   // (13 déc.) Statistiques d'achats : dépensé, par marque/site/compte, « au moins » si prix manquants, annulés et autre devise écartés
   'barre-onglets',   // (17 nov.) les cinq styles de la barre d'onglets : onglet allumé, cibles, coupes, place gardée, contraste, réglage   // (17 nov.) nouveau design : chargement immobile (CLS ≤ 0,02) et l'AIR (marges, rangées, sections)
   'vendeur-neuf',   // (17 déc.) un compte NEUF, sans aucun compte relié : aucune consigne d'administrateur, chaque écran dit quoi faire, « Relier un compte » le même partout (390 et 1512, le design de l'app)
+  'codes-hors-ligne',   // (21 déc.) codes de retrait gardés : panne courte ET longue, réseau coupé, démarrage à froid hors ligne ; liste du hors-ligne sous la borne ; aucune requête vers l'extérieur
   'chiffres-une-source'];   // (13 déc., chiffres incohérents n° 15–22) un nom = un montant, une tuile ouvre l'écran de son chiffre, Stock = aExpedier, aucun nombre redit
 const noms = process.argv.slice(2).length ? process.argv.slice(2) : LOT;
 const BASE = Number(process.env.BANCS_PORT_BASE) || 10000;
@@ -79,6 +80,7 @@ const SEULS = String(process.env.BANCS_SEULS || '').split(/[\s,]+/).filter(Boole
 // la part 2/3 était annulée avant). Ne servent qu'à l'ORDRE de départ (les plus longs
 // d'abord) ; un banc absent compte pour 120 s. Aucune ne borne ni ne juge un banc.
 const DUREES_CI = {
+  'codes-hors-ligne': 600,   // (21 déc.) deux largeurs, le service worker range tout avant la coupure (jusqu'à 120 s chacune)
   'pannes-balayage': 1000,   // (12 déc.) 16 passages de ~60 s, coupé en 4 morceaux (MODES)
   'traduction-rendue': 450,   // (17 déc.) une langue par morceau (LANGUES), ~70 écrans à 390 px
   'budget-vitesse': 1200, 'accessibilite': 1158, 'charge-navigateur': 500, 'ventes-e2': 1710, 'navigation-tache': 754, 'argent-mois': 577,
@@ -130,6 +132,8 @@ Object.assign(DUREES_CI, {
   'liens-ecrans': 240,   // (13 déc., fix-liens-13dec) 4 combinaisons × 13 liens + Quoi de neuf (~3 min ici)
   'ligne-transport': 240,   // (13 déc., ligne-transport) Ventes + Achats, 390 clair et sombre
   'rangees-articles': 200,   // (18 déc., rangees-articles) Achats, Ventes, Annonces à 1512 (sombre, clair) + 390 sombre
+  'publier-article': 330,   // (21 déc., bancs-publier) 4 scènes × 390 sombre/clair + 1512, le vrai fond dans une VM (~5 min ici, machine chargée)
+  'atelier-vente': 420,   // (21 déc., bancs-publier) 6 passes (article, vrac, IA) à 390 et 1512 (~7 min ici, machine chargée)
   'parcours-iphone': 420,   // (18 déc., B5) la journée au doigt, 390, un thème (~7 min ici, machine chargée)
   'sans-feuille-seule': 486, 'accessibilite': 909, 'accessibilite-clavier': 437, 'imprimer-compte-exact': 433, 'navigation-tache': 429,
   'aujourdhui-portes-27nov': 348, 'onglets-v3': 303, 'vrai-benefice': 287, 'iphone-reprise': 268, 'charge-navigateur': 431,

@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'equipe-bientot': {
+    en: ['Team mode: coming soon', 'Inviting a helper comes later.'],
+    es: ['Modo equipo: pronto', 'Invitar a un ayudante llegará más tarde.'],
+    it: ['Modalità squadra: presto', 'Invitare un aiutante arriverà più tardi.'],
+    de: ['Team-Modus: bald', 'Einen Helfer einladen kommt später.'],
+  },
+  'groupes-un-seul-endroit': {
+    en: ['Groups: all in the Groups tab', 'The map keeps the choice of group shown.'],
+    es: ['Grupos: todo en la pestaña Grupos', 'El mapa conserva la elección del grupo mostrado.'],
+    it: ['Gruppi: tutto nella scheda Gruppi', 'La mappa mantiene la scelta del gruppo mostrato.'],
+    de: ['Gruppen: alles im Tab Gruppen', 'Die Karte behält die Wahl der gezeigten Gruppe.'],
+  },
   'stock-copier-ordi': {
     en: ['Where in stock, Copy the code', 'The spot on “To send”, Copy at the counter.'],
     es: ['Dónde en el stock, Copiar el código', 'El sitio en «Por enviar», Copiar en el mostrador.'],
@@ -17,6 +29,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Ayuda: un ordenador siempre encendido', 'Cinco pasos, y tu iPhone controla el resto.'],
     it: ['Aiuto: un computer sempre acceso', 'Cinque passi, poi il tuo iPhone gestisce il resto.'],
     de: ['Hilfe: ein Computer, der immer läuft', 'Fünf Schritte, dann steuert dein iPhone den Rest.'],
+  },
+  'logo-voyant-extension': {
+    en: ['The real logo, and the extension light', 'Next to the logo: on, and in how many browsers.'],
+    es: ['El logo de verdad y el piloto de la extensión', 'Junto al logo: activa, en cuántos navegadores.'],
+    it: ['Il vero logo e la spia dell’estensione', 'Accanto al logo: attiva, su quanti browser.'],
+    de: ['Das echte Logo und das Licht der Erweiterung', 'Neben dem Logo: aktiv, in wie vielen Browsern.'],
   },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
