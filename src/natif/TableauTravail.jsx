@@ -427,11 +427,15 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // ne s'y prête pas après (grisé, avec sa raison) ; `plus` : le groupe où se pose `actionsPlus` (le prix mini). Sans lui : la liste d'avant.
   const nPourAction = (x) => (x.pour ? liste.filter((l) => !l.grise && x.pour(l)).length : null);
   const disponiblesDabord = (l) => (surCoches ? l : [...l.filter((x) => nPourAction(x) !== 0), ...l.filter((x) => nPourAction(x) === 0)]);
-  const choixAction = (x) => { const n = nPourAction(x);
+  const raisonAucune = (x) => x.aucune || tr('tableau.actionAucune');
+  // (20 déc., §7 : la même phrase sur chaque ligne est UNE phrase) Dans un groupe, les actions qui ne s'y prêtent pas pour la MÊME raison
+  // sont grisées sans elle, et la raison est dite UNE fois en pied du groupe (`data-tt-groupe-raison`) ; des raisons différentes restent sur leur ligne.
+  const raisonCommune = (l) => { if (surCoches) return ''; const r = [...new Set(l.filter((x) => nPourAction(x) === 0).map(raisonAucune))]; return r.length === 1 && l.filter((x) => nPourAction(x) === 0).length > 1 ? r[0] : ''; };
+  const choixAction = (x, taire = '') => { const n = nPourAction(x);
     if (surCoches) { const j = jugerPour(x); const nC = j.c.length;
       return <ChoixMenu key={x.cle} choisi={false} libelle={nC ? x.libelle + ' · ' + nC : x.libelle} indisponible={!j.ok} raison={j.ok ? '' : j.raison}
         onClick={() => { setMenu(''); if (j.ok && onAction) onAction(x.cle, j.c); }} attrs={{ 'data-tt-action': x.cle, 'data-tt-action-n': String(nC), 'data-tt-action-permis': j.ok ? 'oui' : 'non' }}/>; }
-    return <ChoixMenu key={x.cle} choisi={action === x.cle} libelle={x.libelle} indisponible={n === 0} raison={n === 0 ? (x.aucune || tr('tableau.actionAucune')) : ''}
+    return <ChoixMenu key={x.cle} choisi={action === x.cle} libelle={x.libelle} indisponible={n === 0} raison={n === 0 && raisonAucune(x) !== taire ? raisonAucune(x) : ''}
       onClick={() => choisirAction(x.cle)} attrs={{ 'data-tt-action': x.cle }}/>; };
   const grouper = typeof grouperActions === 'function' ? (grouperActions(actions) || []).filter((g) => g && ((g.items && g.items.length) || (g.plus && actionsPlus && !surCoches) || (typeof g.avant === 'function' && !surCoches))) : null;
   const corpsActions = (
@@ -441,8 +445,11 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
           <p className="n-tt-pop-titre" aria-hidden="true">{g.titre}</p>
           {typeof g.avant === 'function' && !surCoches ? g.avant({ fermer: () => setMenu(''), Choix: ChoixMenu }) : null}
           {g.plus && actionsPlus && !surCoches ? actionsPlus({ fermer: () => setMenu(''), Choix: ChoixMenu }) : null}
-          {disponiblesDabord(g.items).map(choixAction)}
-        </div>) : actions.map(choixAction)}
+          {(() => { const taire = raisonCommune(g.items); return <>
+            {disponiblesDabord(g.items).map((x) => choixAction(x, taire))}
+            {taire ? <p className="n-tt-pop-raison" data-tt-groupe-raison="">{taire}</p> : null}
+          </>; })()}
+        </div>) : actions.map((x) => choixAction(x))}
       {action ? <ChoixMenu choisi={false} libelle={tr('tableau.actionAnnuler')} onClick={() => { setAction(null); setMenu(''); }} attrs={{ 'data-tt-action-annuler': '' }}/> : null}
     </div>
   );

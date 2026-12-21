@@ -92,6 +92,7 @@ async function rendre() {
           const m = [...document.querySelectorAll('[role=menu]')].find((x) => x.getClientRects().length); if (!m) return null;
           const gs = [...m.querySelectorAll('[data-tt-action-groupe]')].map((g) => ({ cle: g.getAttribute('data-tt-action-groupe'), titre: (g.querySelector('.n-tt-pop-titre') || {}).textContent || '',
             mini: !!g.querySelector('[data-eg-prixmini-mode]'),
+            phrases: [...g.querySelectorAll('[data-tt-action]')].map((x) => ((x.querySelector('.n-tt-choix-raison') || {}).textContent || '').trim()).filter(Boolean),
             items: [...g.querySelectorAll('[data-tt-action]')].map((x) => ({ cle: x.getAttribute('data-tt-action'), off: x.disabled || x.getAttribute('aria-disabled') === 'true' })) }));
           const pop = m.closest('.n-tt-pop') || m; const pr = pop.getBoundingClientRect();
           const titres = [...m.querySelectorAll('.n-tt-pop-titre')].map((t) => { const q = t.getBoundingClientRect(); return { t: t.textContent, vu: q.top >= pr.top - 1 && q.bottom <= pr.bottom + 1 && q.bottom <= innerHeight }; });
@@ -106,6 +107,8 @@ async function rendre() {
         dire(gs.some((g) => g.cle === 'prix' && g.mini), `${W} · O le prix mini dans Prix`);
         const nG = gs.reduce((s, g) => s + g.items.length, 0);
         dire(!!r && r.n >= 12 && nG === r.n, `${W} · O aucune action perdue`, { n: r && r.n, dansGroupes: nG });
+        const repetees = gs.map((g) => ({ cle: g.cle, n: g.phrases.length, uniques: new Set(g.phrases).size })).filter((x) => x.n > x.uniques);
+        dire(!repetees.length, `${W} · O une même raison n'est jamais écrite deux fois dans un groupe (§7)`, { repetees });
         const malRange = gs.filter((g) => g.items.some((x, i) => x.off && g.items.slice(i + 1).some((y) => !y.off))).map((g) => g.cle);
         dire(!malRange.length, `${W} · O dans un groupe, ce qui sert avant ce qui ne s'y prête pas`, { malRange });
       }

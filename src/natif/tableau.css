@@ -74,6 +74,7 @@
   .n-tt-pop[data-tt-large="1"] .n-tt-pop-liste[data-tt-groupes] .n-tt-pop-groupe { break-inside: avoid; width: 290px; max-width: 100%; }
   .n-tt-pop[data-tt-large="1"] .n-tt-pop-liste[data-tt-groupes] .n-tt-pop-groupe + .n-tt-pop-groupe { border-top: 0; margin-top: 2px; padding-top: 0; }
   .n-tt-pop-titre { margin: 0; padding: 8px 10px 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--n-encre-2); }
+  .n-tt-pop-raison { margin: 0; padding: 2px 10px 8px; font-size: 12px; line-height: 16px; color: var(--n-encre-2); }
   .n-feuille .n-tt-pop-titre { padding: 12px 0 4px; font-size: 13px; }
   .n-tt-case, .n-tt-choix {
     appearance: none; -webkit-appearance: none; display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 40px;
