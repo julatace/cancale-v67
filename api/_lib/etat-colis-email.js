@@ -163,7 +163,11 @@ export function etatColisDepuisTexte(sujet,texte='') {
  // 348094 et QR) Le sujet qui INVITE à récupérer le colis au nouveau point constate qu'il y est : le colis est
  // ARRIVÉ (Vinted Go le dit « livré dans un nouveau relais », date limite, code et QR). Rangé « en route », son
  // QR n'atteignait jamais « À retirer ». « Changé de plan » (Mondial Relay : il roule encore) ne le dit pas.
- if(SUJET_CHANGEMENT_RELAIS.test(s)){if(SUJET_RECUPERER_AU_NOUVEAU.test(s))return 'available';const l=lire(sujet);return l==='available'||l==='delivered'||l==='retour'?l:'transit';}
+ if(SUJET_CHANGEMENT_RELAIS.test(s)){if(SUJET_RECUPERER_AU_NOUVEAU.test(s))return 'available';
+  // (20 déc., Julien : Chronopost « réacheminé », le QR « à présenter à l'accueil de l'agence ») Un RÉACHEMINEMENT dont le corps
+  // CONSTATE que le colis est disponible au nouveau point (une phrase au présent, jamais une condition) : il y est — à retirer au
+  // nouveau point. « Changé de plan » (Mondial Relay : il roule encore) n'est pas concerné.
+  if(/\breachemine/.test(s)){const c=String(texte||'').split(/(?:message d'origine|original message|forwarded message)/i)[0];if(phrases(c).some(arriveeDansPhrase)&&lire(c)==='available')return 'available';}const l=lire(sujet);return l==='available'||l==='delivered'||l==='retour'?l:'transit';}
  if(/entre de bonnes mains|preuve de depot|confirmation du depot|depot de votre colis|colis est depose|bordereau d'envoi/.test(s)&&!/point|consigne|relais/.test(s))return 'transit';
  // Le sujet courant prime ; le texte n'est consulté que si le sujet est neutre.
  const parSujet=lire(sujet);

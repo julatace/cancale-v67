@@ -481,9 +481,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **20 déc. · Communauté : « Créer un groupe » / « Entrer » seulement dans l'onglet Groupes** (la carte garde les puces du groupe affiché + « Gérer mes groupes › » et ses demandes à confirmer) · `src/communaute/Communaute.jsx`, banc `communaute` partie 020 · geste : aucun.
+- **20 déc. · Achats : réacheminé dit, consigne/agence, lots** · `2026-12-20-achats-retrait-reachemine.md` · geste : aucun.
+- **20 déc. · Communauté : créer ou entrer dans un groupe à UN endroit, « Mes groupes »** (#2326 visait l'ancienne page à trois onglets ; la page à deux portées de train 4, communaute-separee, est gardée) · banc `communaute-separee` · geste : aucun.
 - **20 déc. · « Où dans le stock » revient sur « À envoyer » (rangée, colonne), « Copier » au comptoir, aide « Un ordinateur toujours allumé »** · `2026-12-20-remettre-stock-copier.md` · geste : aucun.
-- **20 déc. · « Scanner une photo » (Plus › Outils, colonne › Outils)** : filigrane lu dans le navigateur (marque à clé puis ancienne, Worker, sans clé ni serveur) ⇒ trouvé · N° + article / introuvable + code / aucun lu / pas su · `2026-12-20-scanner-filigrane.md` · banc `scanner-filigrane` · geste : aucun.
 - **20 déc. · Train 4 (`claude/train4-19dec`, ext. 5.724.0)** : Achats refait (#2285), onglets de site, clic partout, offre VC (#2147), filigrane v3 (#2127), geste appris (#2311), « compte ajouté » (#2312) ; puces de même boîte (banc `puces-egales`), tuiles Vinted sans redite (`espace-tuiles-uniques`) · lots et preuves : `docs/passation/2026-12-19-reprise.md` · geste : installer 5.724.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier

@@ -62,11 +62,15 @@ function etatLigne(l, cat) {
   if (cat === 'route') return tr('av.etat.route');
   if (cat === 'relier') return tr('av.etat.relier');
   const s = l.statut;
+  // (20 déc. soir) un achat que la règle des colis met « à vérifier » (au point d'après une liste Vinted vieille, sans n° ni code) le DIT
+  // — jamais « payé » ni « à retirer ».
+  if (l.etape && l.etape.aVerifier && s === 'paye') return tr('achats.etape.aVerifier');
   if (s === 'arrive') return tr('av.etat.arrive');
   if (s === 'annule') return tr('av.etat.annule');
   if (s === 'renvoyer') return tr('av.etat.renvoyer');
   // (4 déc., #1734) Un colis pas retiré, reparti chez l'expéditeur : SON état, jamais « à renvoyer ».
-  if (s === 'retourne') return tr('ac.section.retourne');
+  // (20 déc. soir, Julien) + la date du retour dite par le transporteur (« Retourné · 12 déc. »), seulement quand elle est lue.
+  if (s === 'retourne') return l.retourneAt ? tr('av.etat.retourneLe', { date: jourCourt(new Date(l.retourneAt).toISOString().slice(0, 10)) }) : tr('ac.section.retourne');
   return tr('av.etat.paye');
 }
 

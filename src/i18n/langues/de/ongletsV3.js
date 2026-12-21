@@ -24,6 +24,8 @@ export default {
   "av3.toutVaBien": "„Alles in Ordnung?“ öffnen",
   "av3.chercher": "Kauf, Nr., Code",
   "av3.jusquau": "Bis {date}",
+  "av3.dispoJusquau": "Abholbar bis {date}",   // (20 déc. soir) un colis à retirer : SA date limite LUE (e-mail / transporteur), jamais estimée
+  "av3.limitePasSue": "Frist nicht bekannt",   // aucune date limite lue : ni anneau ni date inventée
   "av3.vueListe": "Als Liste anzeigen",
   "av3.etapes": "Käufe nach Schritt",
   "av3.rienRetirer": "Nichts abzuholen.",
@@ -40,6 +42,7 @@ export default {
   "av3.ar.aRevenir": "{m} kommen zurück",
   "av3.ar.annule": "Storniert",
   "av3.ar.reparti": "Zurückgeschickt",
+  "av3.ar.repartiLe": "Zurück am {date}",   // (20 déc. soir) retourné à l'expéditeur, la date DITE par le transporteur
   "av3.ar.enCours": "Erstattung läuft",
   "av3.ar.partiel": "Teilweise erstattet",
   "av3.ar.rembourse": "Erstattet",
@@ -193,5 +196,19 @@ export default {
   "av3.tete.presse": "Am dringendsten: {point}",
   "av3.tete.codes": "Codes",
   "av3.tete.agence": "In einer Chronopost-Filiale, nicht an deinem Abholpunkt",
-  "av3.tete.jours": "in {n} T"
+  "av3.tete.jours": "in {n} T",
+  "av3.reach": "Umgeleitet · war bei {de}",
+  "av3.codeAncien": "Code für den neuen Punkt nicht erhalten",
+  "retraits.g.geste.consigne": "Gib den Code am Bildschirm des Schließfachs ein",
+  "retraits.g.geste.consigneQr": "Scanne diesen QR am Bildschirm des Schließfachs",
+  "retraits.g.geste.consigneSans": "Schließfach-Code nicht erhalten: öffne die E-Mail des Versanddienstes oder die Vinted-App",
+  "retraits.g.geste.agence": "Am Empfang der Filiale, mit deinem Ausweis",
+  "retraits.g.geste.neutre": "Zeige diesen Code",
+  "retraits.g.geste.ancien": "Code für den neuen Punkt nicht erhalten: öffne die E-Mail des Versanddienstes",
+  "qrv.consigneQr": "Scanne diesen QR am Bildschirm des Schließfachs.",
+  "qrv.consigneSans": "Schließfach-Code nicht erhalten: öffne die E-Mail des Versanddienstes oder die Vinted-App.",
+  "qrv.agenceQr": "Zeige diesen QR am Empfang der Filiale.",
+  "qrv.agenceCode": "Gib diesen Code am Empfang der Filiale ab, mit deinem Ausweis.",
+  "qrv.qr": "Zeige diesen QR: Scannen genügt.",
+  "qrv.code": "Zeige diesen Code mit deinem Ausweis."
 };

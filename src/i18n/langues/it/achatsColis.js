@@ -37,6 +37,7 @@ export default {
   "ac.deuxAdresses": "Due indirizzi letti: controlla l’e-mail",
   "ac.section.renvoyer": "Da rispedire",
   "ac.section.retourne": "Rispedito al mittente",
+  "av.etat.retourneLe": "Rispedito al mittente · {date}",   // (20 déc. soir) le transporteur dit « retourné à l'expéditeur », avec SA date
   "ac.section.route": "In arrivo",
   "ac.section.histo": "Storico",
   "ac.pointInconnu": "Punto non ancora letto",
