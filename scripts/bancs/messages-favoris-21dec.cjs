@@ -89,8 +89,9 @@ function semer({ presence = 'ok', pauseVinted = false } = {}) {
 function presenceFraiche() { const r = (M.st.tables.app_data || []).find((x) => x.id === 'presence_' + APP); if (r) { r.data.atMs = Date.now(); r.data.at = new Date().toISOString(); if (r.data.favoris) r.data.favoris.maj = Date.now(); } }
 const commandes = () => (M.st.tables.app_data || []).filter((r) => /^cmd_dist_/.test(r.id)).map((r) => r.data || {});
 
+let VIDEO_ICI = '';
 async function contexte(nav, { mobile, sombre }) {
-  const ctx = await nav.newContext(Object.assign({ viewport: mobile ? { width: 390, height: 844 } : { width: 1470, height: 920 }, timezoneId: 'Europe/Paris', locale: 'fr-FR', ignoreHTTPSErrors: true, serviceWorkers: 'block' },
+  const ctx = await nav.newContext(Object.assign(VIDEO_ICI ? { recordVideo: { dir: VIDEO_ICI, size: mobile ? { width: 390, height: 844 } : { width: 1470, height: 920 } } } : {}, { viewport: mobile ? { width: 390, height: 844 } : { width: 1470, height: 920 }, timezoneId: 'Europe/Paris', locale: 'fr-FR', ignoreHTTPSErrors: true, serviceWorkers: 'block' },
     mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}));
   const s = M.ouvrir(M.USERS.get(U.email));
   await ctx.addInitScript(({ s, uid, sombre, fiches }) => {
@@ -159,7 +160,8 @@ function boite(lueIlYa, convs) {
       console.log(`\n── ${nom}`);
       // ── M1/M2 la vue
       SCENE = { tous: MELE, jobs: 'mele' }; semer({ presence: 'ok' }); boite(null);
-      let ctx = await contexte(nav, { mobile, sombre }); let pg = await ouvrir(ctx);
+      VIDEO_ICI = process.env.BANC_VIDEO && CAPT && !sombre ? path.join(CAPT, 'video-' + nom) : '';
+      let ctx = await contexte(nav, { mobile, sombre }); VIDEO_ICI = ''; let pg = await ouvrir(ctx);
       await pret(pg); await attendre(900);
       let v = await pg.evaluate(LIRE).catch(() => null);
       await photo(pg, `favoris-${nom}`);
