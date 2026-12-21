@@ -245,7 +245,8 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
     console.log('\n── L’aperçu : Gratuit, Extension, ancien abonné');
     const apercu = (pg) => pg.evaluate(() => {
       const carte = document.querySelector('[data-carte-apercu]');
-      const lignes = [...document.querySelectorAll('[data-vrm-ts]')].map((e) => { const l = e.closest('[data-apercu-floute]') || (e.hasAttribute('data-apercu-floute') ? e : null); return { ts: Number(e.getAttribute('data-vrm-ts')), floute: !!l }; });
+      // Les lignes MONTRÉES seulement (l'ancien design gardé caché, `hidden`, ne compte pas : personne ne le voit).
+      const lignes = [...document.querySelectorAll('[data-vrm-ts]')].filter((e) => !e.closest('[hidden]') && e.getClientRects().length > 0).map((e) => { const l = e.closest('[data-apercu-floute]') || (e.hasAttribute('data-apercu-floute') ? e : null); return { ts: Number(e.getAttribute('data-vrm-ts')), floute: !!l }; });
       return { carte: !!carte, raison: carte && carte.getAttribute('data-apercu-raison'), floutees: document.querySelectorAll('[data-apercu-floute]').length, lignes,
         pourquoi: !!document.querySelector('[data-apercu-pourquoi]'), deborde: document.documentElement.scrollWidth - window.innerWidth };
     });
@@ -287,10 +288,16 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         const a = await apercu(pg);
         const fin = Date.parse(FIN_ANCIEN);
         const avant = a.lignes.filter((l) => l.ts <= fin), apres = a.lignes.filter((l) => l.ts > fin);
-        dit(a.carte && a.pourquoi && a.lignes.length >= 4, `ancien ${suf} : la carte et son « Pourquoi ? », des ventes datées`, JSON.stringify({ c: a.carte, p: a.pourquoi, n: a.lignes.length }));
+        dit(a.carte && a.pourquoi && a.lignes.length >= 4, `ancien ${suf} : la carte et son « Pourquoi ? », « Toutes » s’ouvre (onglet touchable) et montre ses ventes datées`, JSON.stringify({ c: a.carte, p: a.pourquoi, n: a.lignes.length }));
         dit(avant.length > 0 && avant.every((l) => !l.floute), `ancien ${suf} : chaque vente d’AVANT la fin reste nette (${avant.length})`, JSON.stringify(avant));
         dit(apres.length === 0 || apres.slice(3).every((l) => l.floute), `ancien ${suf} : les ventes d’APRÈS, au-delà de l’extrait, sont floutées (${apres.length})`, JSON.stringify(apres));
         await capture(pg, `ancien-ventes-${suf}`);
+        // Relire n'est pas agir : toucher une vente (même nette) ne fait que montrer la carte.
+        const signeAvant = await pg.evaluate(() => Number((document.querySelector('[data-carte-apercu]') || {}).getAttribute?.('data-signe') || 0));
+        await pg.locator('[data-vrm-ts]').filter({ visible: true }).first().click({ timeout: 4000, force: true }).catch(() => {});
+        await pg.waitForTimeout(500);
+        const g = await pg.evaluate(() => ({ signe: Number((document.querySelector('[data-carte-apercu]') || {}).getAttribute?.('data-signe') || 0), feuille: !!document.querySelector('[role="dialog"]:not([data-carte-apercu])') }));
+        dit(g.signe > signeAvant && !g.feuille, `ancien ${suf} : toucher une vente ne fait que montrer la carte (aucune feuille)`, JSON.stringify({ avant: signeAvant, ...g }));
         await ctx.close();
       });
     }

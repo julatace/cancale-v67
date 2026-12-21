@@ -19965,7 +19965,11 @@ function ApercuSansAbonnement({ tab, setTab }) {
     if (!actif) return undefined;
     let racine = null, obs = null, rendu = 0, defaire = null, mort = false;
     const netLigne = finAncien ? netParDate(finAncien) : null;
-    const marquer = () => { rendu = 0; if (racine && racine.isConnected) marquerApercu(racine, undefined, netLigne); };
+    // (20 déc.) Un ANCIEN abonné doit pouvoir RELIRE ses anciennes ventes : les onglets de la liste (« Toutes », « Terminées »…,
+    // `data-colis-onglet-choix`, un choix de vue, aucune écriture) restent nets et touchables ; tout autre geste montre la carte.
+    const NAV_ANCIEN = '[data-colis-onglet-choix]';
+    const garderNav = () => { if (netLigne && racine) racine.querySelectorAll(NAV_ANCIEN).forEach((b) => { if (!b.hasAttribute('data-apercu-garde')) b.setAttribute('data-apercu-garde', 'nav'); }); };
+    const marquer = () => { rendu = 0; if (racine && racine.isConnected) { garderNav(); marquerApercu(racine, undefined, netLigne); } };
     const prevoir = () => { if (!rendu) rendu = requestAnimationFrame(marquer); };
     const brancher = () => {
       if (mort) return;
@@ -19977,7 +19981,7 @@ function ApercuSansAbonnement({ tab, setTab }) {
       obs.observe(r, { childList: true, subtree: true, characterData: true });
     };
     brancher();
-    return () => { mort = true; if (obs) obs.disconnect(); if (rendu) cancelAnimationFrame(rendu); if (defaire) defaire(); if (racine) effacerApercu(racine); };
+    return () => { mort = true; if (obs) obs.disconnect(); if (rendu) cancelAnimationFrame(rendu); if (defaire) defaire(); if (racine) { racine.querySelectorAll('[data-apercu-garde="nav"]').forEach((b) => b.removeAttribute('data-apercu-garde')); effacerApercu(racine); } };
   }, [actif, tab, finAncien]);
   if (!actif) return null;
   if (ap.raison === 'extension') return createPortal(
