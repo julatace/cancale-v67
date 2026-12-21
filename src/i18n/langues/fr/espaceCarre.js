@@ -1,6 +1,6 @@
 // fr · l'espace d'un site en cases carrées (17 déc., onglet-vinted-carre) — src/ecrans/EspaceSite.jsx
 export default {
-  "esc.i.aujourdhui": {"one": "{n} vendue aujourd’hui", "other": "{n} vendues aujourd’hui"},
+  "esc.i.aujourdhui": {"one": "{n} vente du jour", "other": "{n} ventes du jour"},
   "esc.passuUne": "« — » : pas encore lu par VRM",
   "esc.i.aConfirmer": "{n} à confirmer",
   "esc.c.un": "{login}",
