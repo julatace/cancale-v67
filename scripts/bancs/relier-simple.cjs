@@ -209,12 +209,15 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
         if (vuM && !vuP && m.duel) {
           vuP = true;
           const avant = m.duel.cle;
+          const Lav = await liensLocaux(pg);   // juste avant le toucher : ce que « Ce n'est pas ça » ne doit pas changer
+          const pil = () => pg.evaluate(() => { const x = document.querySelector('[data-geste-pilule], .vrm-geste-pilule, [role="status"]'); return x ? x.textContent.trim().slice(0, 80) : ''; });
+          const pilAv = await pil();
           await pg.locator('[data-fr-duel] [data-fr-pas-ca]').first().click();
           await pg.waitForTimeout(400);
           const m2 = await pg.evaluate(mesure);
           await pg.screenshot({ path: path.join(SHOTS, `pas-ca-${W}-${th}.png`) });
           dit(!m2.duel || m2.duel.cle !== avant, `D « Ce n’est pas ça » écarte la proposition (${avant} → ${m2.duel ? m2.duel.cle : 'aucune'})`);
-          { const Lp = await liensLocaux(pg); dit(Lp === L0, 'D … et ne relie rien', Lp === L0 ? undefined : { avant: L0, apres: Lp }); }
+          { const Lp = await liensLocaux(pg); dit(Lp === Lav, 'D … et ne relie rien', Lp === Lav ? undefined : { ouverture: L0, avant: Lav, apres: Lp, pilAv, pilAp: await pil() }); }
         }
         if (g === 'egalite' && !vuE) {
           vuE = true;
@@ -261,7 +264,9 @@ const retourListe = async (pg) => { if (await tel(pg)) { await pg.locator('[data
           await A.pg.screenshot({ path: path.join(SHOTS, `glisser-${W}-${th}.png`) });
           const g = await fondDe(A.pg, '.vrm-rg');
           // H — (20 déc.) le filtre choisi (« Libres ») n'est pas une capsule blanche : rayon ≤ 12, fond à moins de 30 % de l'encre.
-          const h = await A.pg.evaluate(() => { const x = [...document.querySelectorAll('.vrm-rg [data-glisser-filtre][aria-pressed="true"]')].find((y) => y.getClientRects().length); if (!x) return null;
+          // Au téléphone (côte à côte), le choix de chaque colonne est une pastille qui ouvre les filtres : on juge sa forme dessinée.
+          const h = await A.pg.evaluate(() => { const x = [...document.querySelectorAll('.vrm-rg [data-glisser-filtre][aria-pressed="true"]')].find((y) => y.getClientRects().length)
+              || [...document.querySelectorAll('.vrm-rg [data-rg-pilule] .vrm-rg-pilule-in')].find((y) => y.getClientRects().length); if (!x) return null;
             const rgb = (c) => (String(c).match(/[\d.]+/g) || []).map(Number), lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
             const cs = getComputedStyle(x), f = rgb(cs.backgroundColor), p = rgb(getComputedStyle(document.querySelector('.vrm-rg')).backgroundColor);
             // « plein » : un fond opaque très loin de celui de la feuille (la capsule blanche en sombre, noire en clair).

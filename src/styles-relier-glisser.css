@@ -192,7 +192,8 @@ body[data-vrm-d35] .vrm-pil-zone { top: auto !important; bottom: calc(12px + env
   --rg-v-contour: var(--rg-filet, rgba(0,0,0,.14)); --rg-v-encre: var(--rg-encre, #1d1d1f); --rg-v-pilule: var(--rg-encre, #1d1d1f); --rg-v-gris: var(--rg-gris, #6e6e73);
   --rg-v-plein: var(--rg-encre, #1d1d1f); --rg-v-sur-plein: var(--rg-fond, #fff); --rg-v-reflet: none;
   --vrm-ink: var(--rg-v-encre); --vrm-muted: var(--rg-v-gris); }
-:root[data-theme="dark"] .vrm-rg { --rg-v-fond: #18181B; --rg-v-groupe: #25252A; --rg-v-groupe-2: #212125; --rg-v-sep: #2F2F35; --rg-v-contour: #3A3A42;
+/* (20 déc.) la nuit, les surfaces du côte-à-côte suivent les jetons v4 de la coque (page #0B0B0D, cartes #17171A), leurs anciennes valeurs en repli */
+:root[data-theme="dark"] .vrm-rg { --rg-v-fond: var(--n-fond, #18181B); --rg-v-groupe: var(--n-carte, #25252A); --rg-v-groupe-2: var(--n-carte-2, #212125); --rg-v-sep: #2F2F35; --rg-v-contour: #3A3A42;
   --rg-v-encre: #F4F4F6; --rg-v-pilule: #D8D8DE; --rg-v-gris: #8E8E96; --rg-v-plein: #F4F4F6; --rg-v-sur-plein: #141416; --rg-v-reflet: inset 0 1px 0 rgba(255,255,255,.05); }
 /* La recherche : UN cadre (le sien). Le champ dedans n'en dessine aucun, même actif (une règle globale de l'app lui en posait un). */
 .vrm-rg .vrm-rg-cherche > input, .vrm-rg .vrm-rg-cherche > input:focus, .vrm-rg .vrm-rg-cherche > input:focus-visible {
@@ -271,3 +272,12 @@ body[data-vrm-d35] .vrm-pil-zone { top: auto !important; bottom: calc(12px + env
 .vrm-rg .vrm-rg-filtre[aria-pressed="true"]::before {
   content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor;
 }
+/* (20 déc., suite) Au téléphone aussi, plus de capsule : le champ « Chercher » et le choix de chaque colonne ont le rayon 12 / 10 de
+   l'ordinateur ; le choix actif (« Déjà reliés », un filtre posé) est la tuile un peu plus claire à diode, jamais un aplat d'encre. */
+.vrm-rg[data-glisser-cote] .vrm-rg-cherche { border-radius: 12px; }
+.vrm-rg[data-glisser-cote] .vrm-rg-cherche-x { border-radius: 10px; }
+.vrm-rg .vrm-rg-pilule-in { border-radius: 10px; }
+.vrm-rg .vrm-rg-pilule.is-on .vrm-rg-pilule-in {
+  background: color-mix(in srgb, var(--rg-encre, #1d1d1f) 11%, var(--rg-carte, transparent)); color: var(--rg-encre, #1d1d1f);
+  border-color: color-mix(in srgb, var(--rg-encre, #1d1d1f) 16%, transparent); }
+.vrm-rg .vrm-rg-pilule.is-on .vrm-rg-pilule-in::before { content: ""; flex: none; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; }
