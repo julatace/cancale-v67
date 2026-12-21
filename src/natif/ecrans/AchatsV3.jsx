@@ -289,19 +289,21 @@ export const estAgenceChronopost = (nom) => /\bagence\s+chronopost\b/i.test(Stri
 function TeteRetraits({ retirer, points, ouvrirGuichet, nb }) {
   const comptes = (retirer || []).filter((c) => c && c.compte);
   if (!comptes.length) return null;
-  const jours = (c) => { const e = echeanceColis(c.x); return e && e.jours != null && e.jours >= 0 ? e.jours : null; };
+  // (21 déc., revue de #2333) SEULE une date limite LUE (e-mail, transporteur) fait « le plus pressé » : une estimée (garde du
+  // transporteur) disait « dans 4 j » au-dessus d'une carte « Date limite pas sue ». Aucune lue ⇒ « Date limite pas sue ».
+  const jours = (c) => { const e = echeanceColis(c.x); return e && e.source === 'lue' && e.jours != null && e.jours >= 0 ? e.jours : null; };
   const urgent = [...comptes].sort((a, b) => ((jours(a) ?? 1e9) - (jours(b) ?? 1e9)))[0];
   const pointDe = (c) => (points || []).find((p) => p.g && Array.isArray(p.g.colis) && p.g.colis.includes(c.x)) || null;
   const pu = pointDe(urgent);
   const nPoints = new Set(comptes.map((c) => { const p = pointDe(c); return p ? p.g.cle : '?'; })).size;
   const j = jours(urgent);
-  const quand = j == null ? '' : j === 0 ? tr('retraits.v.aujourdhui') : tr('av3.tete.jours', { n: j });
+  const quand = j == null ? tr('av3.limitePasSue') : j === 0 ? tr('retraits.v.aujourdhui') : tr('av3.tete.jours', { n: j });
   const agence = pu && estAgenceChronopost(pu.nom);
   return (
     // (19 déc. soir — Julien : « c'est ça que je veux pour le site », la page Mes chiffres) Le héros de Mes chiffres : le GRAND
     // chiffre (GrandChiffre de v4.jsx, le même composant), son libellé gris, UNE ligne grise ; puis le seul geste plein.
-    <div className="av3-tete" data-achats-tete="" data-achats-tete-n={String(comptes.length)}>
-      <GrandChiffre libelle={tr('av3.tete.lib')} valeur={nb(comptes.length)} sous={[tr('av3.tete.points', { n: nb(nPoints) }), pu ? tr('av3.tete.presse', { point: pu.nom }) : '', quand].filter(Boolean).join(' · ')}
+    <div className="av3-tete" data-achats-tete="" data-achats-tete-n={String(comptes.length)} data-achats-tete-limite={j == null ? 'pas-sue' : 'lue'} data-achats-tete-jours={j == null ? undefined : String(j)}>
+      <GrandChiffre libelle={tr('av3.tete.lib')} valeur={nb(comptes.length)} sous={[tr('av3.tete.points', { n: nb(nPoints) }), pu && j != null ? tr('av3.tete.presse', { point: pu.nom }) : '', quand].filter(Boolean).join(' · ')}
         attrs={{ 'data-achats-tete-heros': '', 'aria-label': tr('av3.tete.titre', { n: nb(comptes.length) }) }}/>
       {agence ? <p className="av3-tete-note" data-achats-tete-agence="">{tr('av3.tete.agence')}</p> : null}
       <button type="button" className="sb-btn-plein av3-tete-codes" data-achats-tete-codes="" onClick={() => ouvrirGuichet(urgent)}>

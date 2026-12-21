@@ -144,7 +144,7 @@ function base() {
         artTitle: c.titre, account: 'compte_a', qrB64: c.qrVieux, qrType: 'image/png', qrUrl: null } },
       { id: `email_track_chronopost_${c.n}`, data: { type: 'suivi', carrier: 'chronopost', suivi: c.n, status: 'available', statusLabel: 'Arrivé au point de retrait',
         subject: `Votre colis ${c.n} est disponible à l'agence Chronopost`, receivedAt: iso(mail2), emailAt: iso(mail2), arriveLe: iso(mail2),
-        code: null, code2: null, lieu: c.agence, limite: c.k === 'J' ? iso(MS + 5 * 24 * H).slice(0, 10) : null, consigne: false, artTitle: null, account: 'compte_a', qrB64: c.qrNeuf, qrType: 'image/png', qrUrl: null } },
+        code: null, code2: null, lieu: c.agence, limite: c.k === 'J' && !(process.env.CAS || '').split(',').includes('sanslimite') ? iso(MS + 5 * 24 * H).slice(0, 10) : null, consigne: false, artTitle: null, account: 'compte_a', qrB64: c.qrNeuf, qrType: 'image/png', qrUrl: null } },
     );
   }
   const CAS = (process.env.CAS || '').split(',');
@@ -166,10 +166,12 @@ const lire = (pg) => pg.evaluate(([n, tx]) => {
     point: (r.closest('[data-av-point]') || { getAttribute: () => '' }).getAttribute('data-av-point-nom') || '', texte: txt(r).slice(0, 220), reach: (r.querySelector('[data-av-reachemine]') || { getAttribute: () => '' }).getAttribute('data-av-reachemine') || '', logo: (r.querySelector('[data-av-logo]') || { getAttribute: () => '' }).getAttribute('data-av-logo') || '', titre: txt(r.querySelector('[data-av-titre]')) }));
   for (const r of rangees) { const el = [...document.querySelectorAll('[data-av] [data-av-rangee]')].find((x) => x.getAttribute('data-av-rangee') === r.cle);
     const an = el && el.querySelector('[data-av-anneau]'); const lt = el && el.querySelector('[data-av-limite-texte]');
-    r.anneau = an ? { teinte: an.getAttribute('data-anneau-teinte'), source: an.getAttribute('data-anneau-source') } : null; r.limite = lt ? { cle: lt.getAttribute('data-av-limite-texte'), texte: txt(lt) } : null; }
+    r.anneau = an ? { teinte: an.getAttribute('data-anneau-teinte'), source: an.getAttribute('data-anneau-source'), texte: txt(an) } : null; r.limite = lt ? { cle: lt.getAttribute('data-av-limite-texte'), texte: txt(lt) } : null; }
   const tuiles = [...document.querySelectorAll('[data-av] [data-av-tuile]')].map((r) => ({ cle: r.getAttribute('data-av-tuile'), cat: r.getAttribute('data-av-cat'), texte: txt(r).slice(0, 200) }));
   const points = [...document.querySelectorAll('[data-av] [data-av-point]')].map((p) => ({ nom: p.getAttribute('data-av-point-nom'), texte: txt(p).slice(0, 300) }));
-  return { retirer: av && av.getAttribute('data-av-retirer'), aVerifier: av && av.getAttribute('data-av-a-verifier'), rangees, tuiles, points, page: txt(document.querySelector('[data-av]')).slice(0, 1500) };
+  const te = document.querySelector('[data-achats-tete]');
+  const tete = te ? { limite: te.getAttribute('data-achats-tete-limite'), jours: te.getAttribute('data-achats-tete-jours'), texte: txt(te.querySelector('[data-achats-tete-heros]') || te) } : null;
+  return { tete, retirer: av && av.getAttribute('data-av-retirer'), aVerifier: av && av.getAttribute('data-av-a-verifier'), rangees, tuiles, points, page: txt(document.querySelector('[data-av]')).slice(0, 1500) };
 }, [N, TX]);
 
 (async () => {
@@ -194,6 +196,21 @@ const lire = (pg) => pg.evaluate(([n, tx]) => {
         J.dit(vue, 'R2 son point est l’agence (le lieu le plus frais), pas la consigne', !!r && /Agence Chronopost/i.test(r.point) && !/Épicerie Banc/i.test(r.point), r && r.point);
         J.dit(vue, 'R2b aucune carte de point pour la consigne', !m.points.some((p) => /Épicerie Banc/i.test(p.nom)), JSON.stringify(m.points.map((p) => p.nom)));
         J.dit(vue, 'R3 la carte dit le réacheminement et l’ancien point (son nom)', !!r && r.reach === '1' && /Réachemin\S*.*Épicerie Banc/i.test(r.texte), r && r.texte);
+        // (21 déc., revue de #2333) LA TÊTE « Le plus pressé » ne lit QUE les dates limites LUES : avant, une estimée (garde du
+        // transporteur) y disait « dans 4 j » au-dessus d'une carte « Date limite pas sue ». Jugé sur les nombres et le point.
+        { const lues = m.rangees.filter((x) => x.compte === '1' && x.limite && x.limite.cle === 'lue' && x.anneau)
+            .map((x) => ({ point: x.point, j: Number(((x.anneau.texte || '').match(/(\d+)/) || [])[1]) })).filter((x) => Number.isFinite(x.j)).sort((a, b) => a.j - b.j);
+          const t = m.tete; const nT = t ? Number(((t.texte || '').match(/(\d+)\s*j\b/) || [])[1]) : NaN;
+          if (lues.length) J.dit(vue, 'H1 tête : le plus pressé est la date limite LUE la plus proche (son point, son nombre)', !!t && t.limite === 'lue' && Number(t.jours) === lues[0].j && nT === lues[0].j && t.texte.includes(lues[0].point) && !/pas sue/i.test(t.texte), JSON.stringify({ t, lues }));
+          else J.dit(vue, 'H1 tête : aucune date limite lue ⇒ « Date limite pas sue », aucun « dans N j »', !!t && t.limite === 'pas-sue' && !Number.isFinite(nT), JSON.stringify(t));
+          const sansLue = m.rangees.filter((x) => x.compte === '1' && x.limite && x.limite.cle === 'pas-sue').map((x) => x.point);
+          J.dit(vue, 'H2 tête : jamais le point d’une carte sans date lue présenté comme « le plus pressé »', !!t && !(lues.length && sansLue.some((pn) => pn && pn !== lues[0].point && t.texte.includes('pressé : ' + pn))), JSON.stringify({ t, sansLue })); }
+        // (21 déc., revue de #2333) « Retiré » au bout d'une carte (ordinateur) : une TUILE de la famille d'Achats (#2331), jamais une
+        // capsule claire. Mesuré sur les styles calculés : rayon ≤ 12 px, fond peint (pas transparent) et sombre en sombre, hauteur ≥ 32.
+        if (vue.startsWith('ordi')) { const bs = await pg.evaluate(() => [...document.querySelectorAll('[data-av] button.av3-retire')].map((b) => { const c = getComputedStyle(b); const r = b.getBoundingClientRect();
+            const m = (c.backgroundColor.match(/[\d.]+/g) || []).map(Number); const lum = m.length >= 3 ? (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255 : null;
+            return { rayon: parseFloat(c.borderTopLeftRadius), fond: c.backgroundColor, alpha: m.length >= 4 ? m[3] : (m.length >= 3 ? 1 : 0), lum, h: Math.round(r.height), w: Math.round(r.width) }; }));
+          J.dit(vue, 'B1 « Retiré » : tuile d’Achats (rayon ≤ 12, fond peint et sombre, aucune capsule claire)', bs.length > 0 && bs.every((b) => b.rayon <= 12 && b.alpha > 0 && b.lum != null && b.lum < 0.35 && b.h >= 32 && b.rayon < b.h / 2), JSON.stringify(bs.slice(0, 3))); }
         const r9 = m.rangees.find((x) => x.tx === '9811006' || /Gants banc/.test(x.texte));
         J.dit(vue, 'R9 le point nommé par le transporteur de SON n° nomme la carte', !!r9 && /Tabac du Banc/i.test(r9.point), r9 ? JSON.stringify(r9) : JSON.stringify(m.points.map((p) => p.nom)));
         const r8 = m.rangees.find((x) => x.tx === '9811003' || /Écharpe banc/.test(x.texte));
@@ -215,7 +232,8 @@ const lire = (pg) => pg.evaluate(([n, tx]) => {
         // D LA DATE LIMITE : J (date LUE dans l'e-mail) ⇒ l'anneau teinté + « Disponible jusqu'au … » ; K (aucune date lue) ⇒ ni anneau
         // ni date, « Date limite pas sue ».
         { const j = m.rangees.find((x) => x.tx === '9811007'); const k = m.rangees.find((x) => x.tx === '9811008');
-          J.dit(vue, 'D1 date lue : anneau teinté (vert→rouge) et « Disponible jusqu’au … »', !!j && !!j.anneau && j.anneau.source === 'lue' && j.anneau.teinte != null && Number(j.anneau.teinte) > 0 && !!j.limite && j.limite.cle === 'lue' && /Disponible jusqu/i.test(j.limite.texte), JSON.stringify(j && { a: j.anneau, l: j.limite }));
+          if ((process.env.CAS || '').split(',').includes('sanslimite')) J.dit(vue, 'D1 (cas sans date lue) : ni anneau ni date, « Date limite pas sue »', !!j && !j.anneau && !!j.limite && j.limite.cle === 'pas-sue', JSON.stringify(j && { a: j.anneau, l: j.limite }));
+          else J.dit(vue, 'D1 date lue : anneau teinté (vert→rouge) et « Disponible jusqu’au … »', !!j && !!j.anneau && j.anneau.source === 'lue' && j.anneau.teinte != null && Number(j.anneau.teinte) > 0 && !!j.limite && j.limite.cle === 'lue' && /Disponible jusqu/i.test(j.limite.texte), JSON.stringify(j && { a: j.anneau, l: j.limite }));
           J.dit(vue, 'D2 aucune date lue : ni anneau ni date inventée, « Date limite pas sue »', !!k && !k.anneau && !!k.limite && k.limite.cle === 'pas-sue' && /Date limite pas sue/i.test(k.limite.texte), JSON.stringify(k && { a: k.anneau, l: k.limite, t: k.texte }));
         }
         // T COCHÉ « RETIRÉ », RETOURNÉ PAR LE TRANSPORTEUR : plus « retiré » — l'achat est « Renvoyé à l'expéditeur · {date} ».

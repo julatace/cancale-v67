@@ -363,3 +363,23 @@ html:root:root body .av3-tt .av3-tt-rangee { display: grid !important; grid-temp
     display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; line-height: 1.25 !important; }
   :root:root body .av3-point-meme { margin-left: 8px !important; font-size: 12px !important; color: var(--n-v3-gris) !important; font-weight: 400 !important; }
 }
+
+/* (21 déc., revue de #2333) « Retiré » au bout d'une carte de colis : plus de capsule claire. La famille des touches d'Achats
+   (#2331, src/achats/achats-boutons.css) : une TUILE au rayon des cartes (12 au plus), la surface des cartes, un filet fin, texte
+   à l'encre ; survol un cran plus clair. Les variables d'Achats sont reprises avec leur valeur de repli (la règle tient seule).
+   Banc : achats-retrait-reachemine B1 (rayon, fond, hauteur lus sur les styles calculés). */
+@layer vrm-v3 {
+  html:root:root:root:root:root:root body .av3-retire {
+    box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 6px !important;
+    height: 36px !important; min-height: 36px !important; padding: 0 12px !important; margin: 0 12px 0 0 !important; border: 0 !important;
+    border-radius: var(--av-btn-r, min(var(--n-r-carte, 12px), 12px)) !important;
+    background: var(--av-btn-fond, var(--n-carte)) !important; background-clip: border-box !important; background-image: none !important;
+    box-shadow: inset 0 0 0 1px var(--av-btn-filet, var(--n-trait)) !important;
+    color: var(--n-encre) !important; font-family: var(--n-police) !important; font-size: 14px !important; font-weight: 600 !important; line-height: 18px !important;
+  }
+  html:root:root:root:root:root:root body .av3-retire::before { content: none !important; display: none !important; }
+  @media (hover: hover) and (pointer: fine) {
+    html:root:root:root:root:root:root body .av3-retire:hover { background: var(--av-btn-survol, color-mix(in oklab, var(--n-carte), var(--n-encre) 6%)) !important; }
+  }
+  html:root:root:root:root:root:root body .av3-retire:active { background: var(--av-btn-choisi, color-mix(in oklab, var(--n-carte), var(--n-encre) 13%)) !important; }
+}
