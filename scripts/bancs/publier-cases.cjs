@@ -14,7 +14,7 @@ require('./_porte-banc.cjs');
 //    C3 pendant qu'il est monté, aucune écriture hors des quatre clés : ni autre clé de la ligne `main` (diff de ce qu'elle reçoit),
 //       ni autre ligne de la base — hors ce que l'onglet écrit de toute façon (témoin T2 : les quatre fraîches, rien ne monte) ;
 //    C4 revenir sur l'onglet quand tout est frais ne le remonte pas (rien à publier) ;
-//    C5 lignes lues illisibles (la base refuse toutes les `harvest_*`) : chaque « — » est sous UNE raison, le
+//    C5 lignes lues illisibles (la base refuse toutes les `harvest_*`) : Ventes dit « — », jamais « 0 » ; chaque « — » est sous UNE raison, le
 //       propriétaire caché ne monte pas en boucle (au plus une fois pendant la visite).
 //  `BANC_DIST=…` (avant/après), `LARGEURS=390,1512`, `SHOTS=<dossier>`.
 // ════════════════════════════════════════════════════════════════════════════
@@ -136,6 +136,7 @@ const cases = (pg) => pg.evaluate(() => Object.fromEntries([...document.querySel
         const pendant = ecr.filter((e) => e.monte);
         const horsCles = pendant.filter((e) => (e.id !== 'main' && !temoinIds.has(e.id)) || (e.changees || []).some((k) => !CLES.includes(k) && !temoinMain.has(k)))
           .map((e) => ({ id: e.id, changees: e.changees && e.changees.filter((k) => !CLES.includes(k) && !temoinMain.has(k)) }));
+        dire(!horsCles.length, `${v} · C3 pendant qu'il est monté : aucune écriture hors des quatre clés et de ce que l'onglet écrit de toute façon (${pendant.length} écriture(s))`, horsCles.slice(0, 5));
         await o.pg.evaluate(() => window.scrollTo(0, 0)); await cap(o.pg, `${W}-sombre-connu-sans-colis`);
         // C4 — partir puis revenir : tout est frais, rien ne remonte.
         await o.pg.evaluate(() => { const b = [...document.querySelectorAll('a, button')].find((x) => /ventes/i.test(x.getAttribute('data-tab') || '') || /^Ventes$/.test((x.textContent || '').trim())); if (b) b.click(); });
@@ -156,7 +157,7 @@ const cases = (pg) => pg.evaluate(() => Object.fromEntries([...document.querySel
         const c = await cases(o.pg).catch(() => ({}));
         const r = await o.pg.evaluate(() => ({ une: document.querySelectorAll('[data-esc-passu-une], .vrm-esc-pourquoi').length, j: (window.__pcJournal || []).filter((x) => x.la).length }));
         const passu = Object.values(c).filter((x) => /^passu:/.test(x)).length;
-        dire(r.j <= 1 && r.une <= 1 && (!passu || r.une === 1), `${v} · C5 lignes de la base illisibles : chaque « — » sous UNE raison, aucun montage en boucle`, { c, r, passu });
+        dire(/^passu:/.test(c.ventes || '') && r.j <= 1 && r.une <= 1 && (!passu || r.une === 1), `${v} · C5 lignes de la base illisibles : Ventes « — » (jamais « 0 »), chaque « — » sous UNE raison, aucun montage en boucle`, { c, r, passu });
         await o.pg.evaluate(() => window.scrollTo(0, 0)); await cap(o.pg, `${W}-sombre-inconnu`);
         await o.ctx.close().catch(() => {});
       }
