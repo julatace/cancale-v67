@@ -211,10 +211,13 @@ const clair = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return fals
         await p2.close();
       }
       dit(!erreurs.length, `aucune erreur de page (${erreurs.length})`, erreurs);
-      // B10 bis — le design ACTUEL : la base ne répond plus (522), l'app rouvre sur la carte des codes gardés (BaseInjoignable →
+      // B10 bis — le design ACTUEL : la base ne répond plus depuis plus d'une heure (522), l'app rouvre sur la carte des codes gardés (BaseInjoignable →
       // BlocCodesHorsLigne) et son « Mode relais ». Les codes ont été gardés par la visite d'Achats ci-dessus (mêmes stockages).
       if (!tel) {
         await pg.route('**/rest/v1/**', (r) => r.fulfill({ status: 522, contentType: 'text/html', headers: { 'access-control-allow-origin': '*' }, body: '<html>error</html>' }));
+        // Une coupure de moins d'une heure se dit par le badge « Hors ligne » seul ; la carte de la panne LONGUE (BaseInjoignable, qui
+        // porte les codes gardés) vient après une heure (`vrm_base_ko_depuis`, App.jsx) : la panne a commencé il y a deux heures.
+        await pg.evaluate(() => { try { localStorage.setItem('vrm_base_ko_depuis', new Date(Date.now() - 2 * 3600e3).toISOString()); } catch (_) {} });
         await pg.goto(new URL('/?tab=achats', pg.url()).href, { waitUntil: 'domcontentloaded' });
         await attendre(pg, () => !!document.querySelector('[data-codes-hors-ligne] .n-bouton[data-relais-ouvrir]'), 45000); await pg.waitForTimeout(800);
         const g = await dessin(pg, '[data-codes-hors-ligne] .n-bouton[data-relais-ouvrir]');
