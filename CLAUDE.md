@@ -482,7 +482,6 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **20 déc. · Orion : connexion par le code e-mail (ext. 5.729 `orioncode`)** : la carte s'ouvre sur le code (pas d'autre onglet), aucun mot de passe ; verrou par adresse comme codes-anti-robot (5 faux ⇒ 30 s… 15 min, rien n'est envoyé pendant) · `2026-12-20-orion-connexion.md` · geste : installer `VRM-Orion-dossier.zip` 5.729.
-- **20 déc. · Relu sans naviguer (ext. 5.728 `relecturefond`)** : un onglet ouvert suffit, les annonces de chaque compte (Vinted 10–15 min, Vestiaire 20–30 min, Leboncoin 1 h) sont relues par les adresses de SA page, UNE lecture du budget (20/h) par relecture, gardes inchangées ; le voyant dit « Relecture auto vers 14:32 » ou la raison · `2026-12-20-relecture-fond.md` · geste : installer 5.728, garder un onglet ouvert.
 - **16 déc. · Vestiaire : une vente expédiée devient « envoyée » (vestiaire-suivi, ext. 5.730)** : n° d’une vente `ACTION_NEEDED` enfin lu chez Chronopost, n° manquant lu sur SON bordereau, e-mail « expédié » relié par réf ou n° exact (sinon « à vérifier ») · `historique-vestiaire.md` · geste : installer 5.725.0, rouvrir la vente sur Vestiaire.
 - **16 déc. · Compte restreint ou suspendu redit (sante-accueil, 5.731.0)** : « restreint jusqu'au … » en tête de l'Accueil du panneau et dans « Maintenant », avec quoi faire · `2026-12-16-sante-accueil.md` · geste : installer 5.726.0.
 
