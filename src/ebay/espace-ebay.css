@@ -599,7 +599,8 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
     html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-titre-ordi .vrm-ebe-publier { margin: 0 0 0 auto !important; }
     html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-publier-ligne, html:root:root:root:root:root:root body .vrm-ebe [data-ebe-publier-ligne] { display: none !important; }
   }
-  html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-titre-ordi .vrm-ebe-publier .sb-btn-plein, html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-titre-ordi .vrm-ebe-publier [data-n-variante="plein"] {
+  html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-titre-ordi .vrm-ebe-publier .sb-btn-plein, html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-titre-ordi .vrm-ebe-publier [data-n-variante="plein"],
+  html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-publier-neuf [data-n-variante="plein"], html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-publier-neuf .sb-btn-plein {
     width: auto !important; min-width: 0 !important; height: 44px !important; min-height: 44px !important; padding: 0 18px 0 14px !important; border-radius: 12px !important;
     font: 600 15px/20px var(--n-police) !important; gap: 8px !important;
     /* l'encre de l'écran (blanc la nuit), pas la tuile choisie : c'est LE geste de l'accueil */
@@ -649,3 +650,6 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
 @layer vrm-v3 { html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-publier-neuf { margin: 0 0 24px !important; } }
 /* (20 déc., refonte) « Relier » sur une annonce : une touche au rayon 10, pas une capsule (la règle d'avant est très précise : un cran de plus). */
 @layer vrm-v3 { :root:root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-relier { border-radius: var(--vrm-ebe-r, 10px) !important; } }
+
+/* (20 déc., refonte) Vendeur neuf : le plein « Publier un article » à l'encre, à sa largeur (pas une barre grise en travers). */
+@layer vrm-v3 { html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-publier-neuf { display: flex !important; max-width: 960px !important; } }

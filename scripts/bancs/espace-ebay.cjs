@@ -20,7 +20,7 @@
 //   K. les cases portent une petite tendance (À expédier : ventes des 14 jours) ; au 390 × 844, les 4 cases, l'anneau et les 3
 //      prochaines étapes tiennent sur le premier écran (au-dessus de la barre du bas) ;
 //   L. la pile « Plus » (Acheteurs, Automatismes…) n'est PAS sous les parties : elle est dans la feuille du « ⋯ », une fois ;
-//   N3. Annonces : rangées v4 (vignette, prix ÉCRIT avec €), « Relier » en pilule ronde, aucun bouton carré dans la barre ;
+//   N3. Annonces : rangées v4 (vignette, prix ÉCRIT avec €), « Relier » en touche au rayon 8–14 (20 déc. : plus de capsule), aucun bouton carré dans la barre ;
 //   I3. Intéressés : « 2 annonces suivies », aucune phrase d'explication posée, UN bouton plein « Faire une offre à 2 » ;
 //   C. Chiffres · Le mois : le graphique d'Argent (total écrit = somme des barres), TROIS nombres (Ventes · Frais · Reçu), ni « au
 //      moins » ni « ≥ ».
@@ -338,12 +338,12 @@ async function parcours(b, vp, sombre, nom) {
     const r4 = await pg.evaluate(() => ({
       v4: document.querySelectorAll('[data-ebe-annonce-v4]').length,
       prix: [...document.querySelectorAll('[data-ebe-annonce-v4] .ebv-c-montant')].map((x) => x.textContent.trim()),
-      relier: [...document.querySelectorAll('[data-ebe-annonce-v4] .ebe-a-relier')].map((x) => { const r = x.getBoundingClientRect(); return Math.round(parseFloat(getComputedStyle(x).borderTopLeftRadius)) >= Math.floor(r.height / 2) - 1 ? 'rond' : 'carre'; }),
+      relier: [...document.querySelectorAll('[data-ebe-annonce-v4] .ebe-a-relier')].map((x) => { const r = x.getBoundingClientRect(); const ra = Math.round(parseFloat(getComputedStyle(x).borderTopLeftRadius)); return ra >= Math.floor(r.height / 2) - 1 ? 'capsule' : ra >= 8 && ra <= 14 ? 'tuile' : 'carre'; }),
       carres: [...document.querySelectorAll('.vrm-ebay-annonces .vrm-icon-control, .vrm-ebay-annonces .vrm-ebay-serie, .vrm-ebay-annonces [data-ebay-carte-plus]')].filter((x) => x.getClientRects().length).length,
       vignettes: document.querySelectorAll('[data-ebe-annonce-v4] .n-v4-vig, [data-ebe-annonce-v4] img, [data-ebe-annonce-v4] [class*="vignette"], [data-ebe-annonce-v4] [class*="n-v4-v"]').length,
     }));
-    dit(r4.v4 === 3 && r4.prix.every((x) => /€/.test(x)) && r4.relier.length === 2 && r4.relier.every((x) => x === 'rond') && r4.carres === 0,
-      `N3 ${nom} : rangées v4, prix avec €, « Relier » en pilule ronde (2), aucun bouton carré`, JSON.stringify(r4));
+    dit(r4.v4 === 3 && r4.prix.every((x) => /€/.test(x)) && r4.relier.length === 2 && r4.relier.every((x) => x === 'tuile') && r4.carres === 0,
+      `N3 ${nom} : rangées v4, prix avec €, « Relier » en touche au rayon 8–14 (2 ; ni capsule ni carré — 20 déc., Julien : « les boutons arrondis comme ça, j'aime pas »), aucun bouton carré`, JSON.stringify(r4));
     const tlA = await textesLongs(pg); dit(!tlA.length, `T2 ${nom} : Annonces, aucun texte de plus de 12 mots (l'avertissement Vinted est une ligne courte)`, tlA.join(' | '));
     await capt(pg, nom + '-annonces');
     await pg.click('[data-ebe-annonces-choix="brouillons"]'); await attendre(pg, '[data-ebe-annonces="brouillons"]');
