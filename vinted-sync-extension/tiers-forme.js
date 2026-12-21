@@ -234,7 +234,9 @@
   const RE_ACH = /^(?:buyer|buy|bought|purchase|purchases|purchased|acheteur|acheteuse|achat|achats)$/i;
   // 5.578 (`vtoolscapte`) : un outil en français (VTools) dit « commandes » pour ses achats — ces scripts ne tournent QUE sur les
   // outils de ses comptes d'ACHAT ; un rôle vendeur dit l'écarte toujours (RE_VEND).
-  const RE_CTX_ACHAT = /purchas|achat|bought|commande/i;
+  // 21 déc. (`kopstout`, mesuré : l'API d'achats de Kops vit sous `/api/buying/…` — `orders/scroll`, `inbox`, `accounts` —
+  // et 100 commandes y étaient « pas un achat » faute du mot) : « buying » dit l'achat (un outil de vente dirait « selling »).
+  const RE_CTX_ACHAT = /purchas|achat|bought|buying|commande/i;
   const RE_CTX_CMD = /order|purchas|achat|commande/i;
   const RE_CTX_COMPTES = /accounts|comptes|vinted_?accounts|(?:^|\/)account\/list/i;
   const RE_CTX_CONV = /conversation|inbox|message|thread|chat/i;
@@ -480,7 +482,7 @@
     return { login, id };
   }
   // `autres` : les champs simples qui restent, sous leur nom réduit ; jamais ce qui touche une personne ni un secret.
-  const RE_PERSO = /(?:^|\.)(?:[a-z]*name|[a-z]*address[a-z]*|street[a-z0-9]*|line\d|[a-z]*phone[a-z]*|[a-z]*e?mail[a-z]*|[a-z]*card[a-z]*|iban|bic|[a-z]*token[a-z]*|[a-z]*secret[a-z]*|[a-z]*password[a-z]*|passwd|auth[a-z]*|session[a-z]*|cookie[a-z]*|lat|lng|lon|latitude|longitude|coords?[a-z]*|ip|ipaddress|birth[a-z]*|dob|description|message[a-z]*|body|note|notes|comment[a-z]*|text|firstname|lastname|zip[a-z]*|postal[a-z]*|postcode|city|town)(?:$|\.)/;
+  const RE_PERSO = /(?:^|\.)(?:[a-z0-9]*(?:name|address|street|phone|mail|card|iban|token|secret|password|passwd|session|cookie|latitude|longitude|coord|birth|message|comment|firstname|lastname|postal|postcode|zip|city|town|recipient|customer)[a-z0-9]*|line\d|bic|auth[a-z0-9]*|lat|lng|lon|ip|ipaddress|dob|description|body|note|notes|text)(?:$|\.)/;
   const CONNUS = new Set([...K_TX, ...K_ITEM, ...K_ITEMS, ...K_PRIX, ...K_PRIX_C, ...K_TOTAL, ...K_TOTAL_C, ...K_PROT, ...K_PORT, ...K_DEVISE, ...K_TITRE, ...K_TAILLE, ...K_PHOTO, ...K_NB, ...K_FORMULATION, ...K_STATUT, ...K_GROUPE, ...K_CODE_STATUT, ...K_CODE_VINTED, ...K_COMMANDEE, ...K_EXPEDIEE, ...K_DISPO, ...K_LIVREE, ...K_LIMITE, ...K_TRANSP, ...K_SUIVI, ...K_CODE, ...K_CONV, ...K_ROLE, ...K_LIVRAISON, ...K_QR, ...K_LIEN_SUIVI, ...K_ETAPE_SUIVI, ...K_PREVUE, ...K_MAJ_CMD, ...K_ANNULEE]);
   const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   function autresDe(o) {
