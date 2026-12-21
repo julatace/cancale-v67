@@ -98,7 +98,7 @@ const lireRangees = (o) => o.pg.evaluate(() => [...document.querySelectorAll('[d
   const img = r.querySelector('img');
   return { site: r.getAttribute('data-pa-annonce-site') || 'vinted', sites: r.getAttribute('data-pa-annonce-sites') || '', depuis: r.getAttribute('data-pa-annonce-depuis'),
     titre: ((r.querySelector('[data-pa-annonce-titre]') || r.querySelector('b + span') || {}).textContent || '').trim(), prix: r.getAttribute('data-pa-annonce-prix') || (r.querySelector('[data-pa-annonce-prix]') || {}).textContent || (r.querySelector('.vrm-pa-paire-prix') || {}).textContent || '',
-    photo: !!(img && img.complete && img.naturalWidth > 0), marque: !!r.querySelector('[data-pa-marques] svg, [data-pa-marques] img, [data-pa-marques] span'), num: r.getAttribute('data-pa-annonce-num') || r.getAttribute('data-pa-choix-num') || '' };
+    photo: !!(img && img.complete && img.naturalWidth > 0), vue: (() => { const q = r.getBoundingClientRect(); return q.bottom > 0 && q.top < innerHeight; })(), marque: !!r.querySelector('[data-pa-marques] svg, [data-pa-marques] img, [data-pa-marques] span'), num: r.getAttribute('data-pa-annonce-num') || r.getAttribute('data-pa-choix-num') || '' };
 }));
 async function attendreListe(o) {
   await o.pg.waitForSelector('[data-publier-ailleurs] [data-pa-annonce], [data-publier-ailleurs] [data-pa-choix], [data-publier-ailleurs] [data-pa-aucune], [data-publier-ailleurs] [data-pac-panne], [data-publier-ailleurs] [data-pa-passu-paires]', { timeout: 30000 }).catch(() => {});
@@ -120,7 +120,11 @@ async function passe(nav, { W, fiches, panneVc = false, nom }) {
   // l'app va les chercher lui-même (sinon la route générale de design-passe les coupe).
   const photoSite = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: J.vignette(r.request().url()) });
   for (const cible of [o.ctx, o.pg]) await cible.route(/img\.leboncoin\.fr|images\.vestiairecollective\.com|i\.ebayimg\.com/, photoSite);
-  if (panneVc) for (const cible of [o.ctx, o.pg]) await cible.route(/id=eq\.vc_listings/, (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"indisponible"}' }));
+  const vcVus = [];
+  if (panneVc) {
+    for (const cible of [o.ctx, o.pg]) await cible.route(/vc_listings/, (r) => { vcVus.push('503 ' + r.request().url().slice(-90)); return r.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"indisponible"}' }); });
+    o.ctx.on('request', (q) => { if (/vc_listings/.test(q.url())) vcVus.push('req ' + q.url().slice(-90)); });
+  }
   const v = `${nom}`;
   try {
     await aller(o, 'journee');
@@ -148,8 +152,10 @@ async function passe(nav, { W, fiches, panneVc = false, nom }) {
     const par = {}; for (const r of R) for (const s of (r.sites || r.site).split(',')) par[s] = (par[s] || 0) + 1;
     const voulus = panneVc ? ['vinted', 'leboncoin', 'ebay'] : ['vinted', 'leboncoin', 'vestiaire', 'ebay'];
     dire(voulus.every((s) => (par[s] || 0) >= attendu[s]) && (!panneVc || !par.vestiaire), `${v} · C ses annonces en ligne de chaque site (au moins celles servies)`, { vu: par, servi: attendu, rangees: R.length });
-    const sansQuoi = R.filter((r) => !r.photo || !r.titre || !r.prix || !r.marque).slice(0, 4);
-    dire(R.length > 0 && !sansQuoi.length, `${v} · C chaque rangée : photo chargée, titre, prix, marque du site`, sansQuoi);
+    // La photo se juge sur les rangées À L'ÉCRAN (les autres chargent en paresseux, `loading="lazy"`) ; titre, prix et marque partout.
+    const sansQuoi = R.filter((r) => (r.vue && !r.photo) || !r.titre || !r.prix || !r.marque).slice(0, 4);
+    dire(R.length > 0 && R.some((r) => r.vue) && !sansQuoi.length, `${v} · C chaque rangée : photo chargée (à l'écran), titre, prix, marque du site`, sansQuoi);
+    if (panneVc) console.log('   (lectures vc_listings vues : ' + vcVus.length + ') ' + JSON.stringify(vcVus.slice(0, 4)));
     const d = R.map((r) => (r.depuis === '' || r.depuis == null ? null : Number(r.depuis)));
     const premierNul = d.indexOf(null);
     const tri = d.length > 1 && d.every((x, i) => i === 0 || (x == null ? true : d[i - 1] != null && d[i - 1] >= x)) && (premierNul < 0 || d.slice(premierNul).every((x) => x == null)) && d.some((x) => x != null);
