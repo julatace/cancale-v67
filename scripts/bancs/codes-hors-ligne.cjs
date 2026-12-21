@@ -9,6 +9,8 @@ const { metaVersData } = require('./_meta.cjs');
 const { attendreCoffrePage } = require('./_coffre.cjs');
 const fs = require('fs'), http = require('http'), path = require('path');
 const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
+const SHOTS_HL = process.env.SHOTS || path.join(require('os').tmpdir(), 'banc-codes-hors-ligne');   // captures du démarrage à froid (hors du dépôt)
+fs.mkdirSync(SHOTS_HL, { recursive: true });
 const PORT = Number(process.env.BANC_PORT || 4376);
 const auj = new Date();
 
@@ -181,6 +183,19 @@ async function main() {
         }, UID).catch(() => ({ ms: 0, t: '' }));
         const hh = vuA.ms ? new Date(vuA.ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '?';
         dit(!!vuA.ms && vuA.t.includes(hh), `${T} phase 3 : « vus à ${hh} » dit hors ligne (${vuA.ou === 'codes' ? 'à côté des codes' : 'le « pourquoi » du badge'})`, JSON.stringify(vuA));
+        // ── Phase 3 bis (21 déc., Julien : « les codes de retrait dans tous les cas doivent être affichés encore en mode hors ligne »)
+        // DÉMARRAGE À FROID sans réseau : l'app fermée puis rouverte au comptoir (une page neuve, téléphone hors ligne depuis le début),
+        // sur Aujourd'hui (l'écran d'arrivée) PUIS sur Achats : le code 1234 est lisible sur chacun, sans aucun geste.
+        for (const [nom, url] of [['Aujourd’hui', '/'], ['Achats', '/?tab=achats']]) {
+          const pf = await ctx.newPage();
+          let ouvert = true;
+          await pf.goto(`http://localhost:${PORT}${url}`, { waitUntil: 'domcontentloaded', timeout: 20000 }).catch(() => { ouvert = false; });
+          await pf.waitForFunction(() => /1234/.test(document.body.innerText), null, { timeout: 20000 }).catch(() => {});
+          const f = await pf.evaluate(() => ({ code: /1234/.test(document.body.innerText), badge: !!document.querySelector('[data-hors-ligne-badge]'), t: document.body.innerText.replace(/\s+/g, ' ').slice(0, 140) })).catch(() => ({ code: false, t: 'page morte' }));
+          await pf.screenshot({ path: path.join(SHOTS_HL, `froid-${url === '/' ? 'journee' : 'achats'}-${vp.width}.png`) }).catch(() => {});
+          dit(ouvert && f.code, `${T} phase 3 bis : démarrage à froid HORS LIGNE sur ${nom} — le code 1234 est lisible`, f.t);
+          await pf.close();
+        }
         await ctx.setOffline(false);
         // ── Phase 4 (1er déc.) : un AUTRE compte VRM sur cet appareil (la marque `vrm_local_owner` change) ⇒ `wipeLocalData`,
         // la règle de la déconnexion : la copie ET sa clé partent ; la base reste injoignable (rien n'est réécrit).
