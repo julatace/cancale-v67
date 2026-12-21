@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'captes-en-surbrillance': {
+    en: ['New items highlighted', 'What arrives stays highlighted until you see it.'],
+    es: ['Lo nuevo resaltado', 'Lo que llega queda resaltado hasta que lo veas.'],
+    it: ['Le novità in evidenza', 'Ciò che arriva resta evidenziato finché non lo vedi.'],
+    de: ['Neues hervorgehoben', 'Was ankommt, bleibt hervorgehoben, bis du es siehst.'],
+  },
   'kops-points-relais': {
     en: ['Kops: the pickup point of each purchase', 'Arrives at shows the point, the code and all of Kops.'],
     es: ['Kops: el punto de recogida de cada compra', 'Llega a muestra el punto, el código y todo Kops.'],
