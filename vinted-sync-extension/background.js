@@ -24839,7 +24839,7 @@ async function refaireBrouillon(msg) {
   if (!urlsC.length) return { accepte: false, code: 'coffre-absent', raison: "aucune photo enregistrée pour cette annonce — rien n'a été touché" };
   // 5.740 (`repubretouches`) : le brouillon refait porte SES photos telles qu'il les avait réglées (son ordre, ses retouches).
   const planR = GARDES_APP.appliquerPlanPhotos(urlsC, [], vb.planPhotos || null, false);
-  if (!planR.ok) return { accepte: false, code: planR.code, raison: `${planR.raison} — rien n'a été touché` };
+  if (!planR.ok) return { accepte: false, code: planR.code, raison: `${raisonPlanPhotos(planR)} — rien n'a été touché` };
   const urls = planR.urls, retouchesR = planR.retouches;
   const verrou = await lireVerrouRecreer('r' + id);
   if (verrou) return { accepte: false, code: 'incertaine', raison: `un brouillon de cette annonce est parti il y a ${Math.max(1, Math.round((Date.now() - verrou) / 60000))} min sans réponse claire — regarde tes brouillons Vinted avant de réessayer` };
@@ -25289,7 +25289,7 @@ async function recreerVinted(msg) {
   // 5.740 (`repubretouches`) : SON plan des photos (vues, gardées, SON ordre, SES retouches), posé sur CETTE liste par la règle
   //    de l'app. Une photo qu'il n'a pas vue, ou une photo gardée qui n'est plus là ⇒ RIEN ne part, c'est dit.
   const planP = GARDES_APP.appliquerPlanPhotos(urls0, uniques.autres, msg.photos || null);
-  if (!planP.ok) { noterDiag('repub_plan_' + planP.code); return { accepte: false, code: planP.code, raison: `${planP.raison} : rouvre « Republier » pour les revoir. Rien n'a été touché.` }; }
+  if (!planP.ok) { noterDiag('repub_plan_' + planP.code); return { accepte: false, code: planP.code, raison: `${raisonPlanPhotos(planP)} : rouvre « Republier » pour les revoir. Rien n'a été touché.` }; }
   const urls = planP.urls, second = planP.autres, retouches = planP.retouches;
   // La description est reprise TELLE QUELLE (sa demande : « absolument tout »).
   // (1er déc., décision de Julien) « Une lettre au hasard tout en bas » est RETIRÉE : la description part MOT POUR MOT, et
@@ -53012,11 +53012,11 @@ ${lettre[1]}`;
     const u0 = Array.isArray(urls) ? urls : [], a0 = Array.isArray(autres) ? autres : [];
     if (!plan) return { ok: true, urls: u0, autres: a0, retouches: null };
     const p = planPhotos(plan.vues, plan.photos);
-    if (!p) return { ok: false, code: "plan-photos", raison: "les retouches des photos ne sont pas lisibles" };
+    if (!p) return { ok: false, code: "plan-photos", detail: "illisible" };
     const cles = u0.map(cleDePhoto);
     const ici = new Map(cles.map((k, i) => [k, i]));
-    if (strict && (cles.length !== p.vues.length || p.vues.some((k) => !ici.has(k)))) return { ok: false, code: "photos-changees", raison: "les photos de cette annonce ont changé depuis que tu les as vues" };
-    if (p.photos.some((x) => !ici.has(x.k))) return { ok: false, code: "photos-changees", raison: "une photo que tu as gardée n’est plus sur cette annonce" };
+    if (strict && (cles.length !== p.vues.length || p.vues.some((k) => !ici.has(k)))) return { ok: false, code: "photos-changees", detail: "vues" };
+    if (p.photos.some((x) => !ici.has(x.k))) return { ok: false, code: "photos-changees", detail: "gardee" };
     const idx = p.photos.map((x) => ici.get(x.k));
     return { ok: true, urls: idx.map((i) => u0[i]), autres: idx.map((i) => a0[i] || null), retouches: p.photos.map((x) => x.r ? bornerRetouche(x.r) : null) };
   }
@@ -64189,8 +64189,16 @@ async function planPhotosRepubLbc(id, copie) {
   const p = adistPlanPhotos(e.plan);
   if (!p) return { ok: false, code: 'plan-photos', raison: "tes retouches de photos ne sont pas lisibles : rouvre « Republier » dans VRM. Rien n'est supprimé" };
   const a = GARDES_APP.appliquerPlanPhotos(Array.isArray(copie && copie.photos) ? copie.photos : [], [], p);
-  if (!a.ok) return { ok: false, code: a.code, raison: `${a.raison} : rouvre « Republier » dans VRM pour les revoir. Rien n'est supprimé, aucune photo touchée` };
+  if (!a.ok) return { ok: false, code: a.code, raison: `${raisonPlanPhotos(a)} : rouvre « Republier » dans VRM pour les revoir. Rien n'est supprimé, aucune photo touchée` };
   return { ok: true, plan: { photos: a.urls.slice(0, 20), retouches: a.retouches.slice(0, 20) } };
+}
+// (train 7) La phrase d'un plan de photos refusé (`appliquerPlanPhotos`, src/republier/retouchePhoto.js, rend { code, detail }) :
+// dite ICI, par l'extension, jamais par le module de l'app.
+function raisonPlanPhotos(r) {
+  const d = r && r.detail;
+  if (r && r.code === 'plan-photos') return 'les retouches des photos ne sont pas lisibles';
+  if (d === 'gardee') return 'une photo que tu as gardée n’est plus sur cette annonce';
+  return 'les photos de cette annonce ont changé depuis que tu les as vues';
 }
 // Les annonces (parmi `ids`) qui portent un plan encore valable : la ligne de la confirmation du panneau.
 async function plansPhotosLbcPour(ids) {

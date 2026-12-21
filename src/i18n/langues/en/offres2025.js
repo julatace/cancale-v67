@@ -74,4 +74,9 @@ export default {
   "vitrine.pro.ligne": "All of VRM, on all 4 sites",
   "vitrine.lancement": "−10% for life · only {n} spots left",
   "vitrine.formule": "Billing",
+  "op.cgv.extension": "the Extension price (€{p})",
+  "op.cgv.solo": "the One platform price (€{p})",
+  "op.cgv.pro": "the All platforms price (€{p})",
+  "op.cgv.gratuit": "the Free plan and its quotas",
+  "op.prix.extension": "Extension price €{p} / month",
 };

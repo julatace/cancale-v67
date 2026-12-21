@@ -12,15 +12,16 @@
 // Le guide pas à pas : docs/passation/2026-11-12-guide-paiement-julien.md.
 // ═══════════════════════════════════════════════════════════════════════════
 import { PRIX_EXTENSION_MOIS, PRIX_MOIS, PRIX_PRO_MOIS } from './accueil-reglages.js';
+import { trOu } from './i18n/index.js';
 
 // Les CGV relues : les trois prix et les articles que les offres exigent. (20 déc., offres 10/15/20 : les montants
 // viennent de src/accueil-reglages.js, la même valeur que le serveur.)
 const motifPrix = (p) => new RegExp(p + '\\s*€');
 export const CGV_ATTENDU = [
-  { cle: 'extension', motif: motifPrix(PRIX_EXTENSION_MOIS), dit: `le prix Extension (${PRIX_EXTENSION_MOIS} €)` },
-  { cle: 'solo', motif: motifPrix(PRIX_MOIS), dit: `le prix Une plateforme (${PRIX_MOIS} €)` },
-  { cle: 'pro', motif: motifPrix(PRIX_PRO_MOIS), dit: `le prix Toutes les plateformes (${PRIX_PRO_MOIS} €)` },
-  { cle: 'gratuit', motif: /offre Gratuit/, dit: 'l’offre Gratuit et ses quotas' },
+  { cle: 'extension', motif: motifPrix(PRIX_EXTENSION_MOIS), get dit() { return trOu('op.cgv.extension', 'le prix Extension ({p} €)', { p: PRIX_EXTENSION_MOIS }); } },
+  { cle: 'solo', motif: motifPrix(PRIX_MOIS), get dit() { return trOu('op.cgv.solo', 'le prix Une plateforme ({p} €)', { p: PRIX_MOIS }); } },
+  { cle: 'pro', motif: motifPrix(PRIX_PRO_MOIS), get dit() { return trOu('op.cgv.pro', 'le prix Toutes les plateformes ({p} €)', { p: PRIX_PRO_MOIS }); } },
+  { cle: 'gratuit', motif: /offre Gratuit/, get dit() { return trOu('op.cgv.gratuit', 'l’offre Gratuit et ses quotas'); } },
   { cle: 'parrainage', motif: /parrain/i, dit: 'le parrainage' },
   { cle: 'retractation', motif: /r[ée]tractation/i, dit: 'la rétractation' },
   { cle: 'essai', motif: /essai gratuit/i, dit: 'l’essai gratuit' },
@@ -63,7 +64,7 @@ export function etapesPaiement({ serveur, cgv = null, proAccueil = false, propri
         : s && s.prixPro && s.prixPro.raison === 'prix-illisible' ? 'Le price_… posé est introuvable chez Stripe.'
         : 'Crée le prix mensuel, clé de recherche vrm_toutes_mensuel.',
       ou: 'Stripe → Catalogue de produits → VRM Toutes les plateformes → clé « vrm_toutes_mensuel » (STRIPE_PRIX_PRO n’est plus nécessaire).' },
-    { cle: 'prixExtension', titre: `Prix Extension ${PRIX_EXTENSION_MOIS} € / mois`, etat: e('prixExtension'),
+    { cle: 'prixExtension', titre: trOu('op.prix.extension', 'Prix Extension {p} € / mois', { p: PRIX_EXTENSION_MOIS }), etat: e('prixExtension'),
       geste: s && s.prixExtension && s.prixExtension.raison === 'prix-different' ? `Stripe dit ${s.prixExtension.texteStripe || 'un autre montant'} : recrée le prix.`
         : 'Crée le prix mensuel, clé de recherche vrm_extension_mensuel.',
       ou: 'Stripe → Catalogue de produits → VRM Extension → clé « vrm_extension_mensuel ».' },

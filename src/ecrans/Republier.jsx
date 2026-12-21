@@ -1496,8 +1496,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
     (async () => {
       try {
         if (!/^\d{4,15}$/.test(String(paire.id || ''))) { if (vivant) { setDetail([]); setFicheDesc(''); } return; }
-        const cle = encodeURIComponent('"' + paire.id + '"');
-        const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_item_details&select=ph:data->${cle}->photos,de:data->${cle}->>description`, { headers: sbAuth() });
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_item_details&select=ph:data->${encodeURIComponent('"' + paire.id + '"')}->photos,de:data->${encodeURIComponent('"' + paire.id + '"')}->>description`, { headers: sbAuth() });
         if (!r.ok) throw new Error('lecture');
         const j = await r.json(); if (!Array.isArray(j)) throw new Error('forme');
         if (vivant) { setDetail(j[0] && Array.isArray(j[0].ph) ? j[0].ph : []); setFicheDesc(j[0] && typeof j[0].de === 'string' ? j[0].de : ''); }
@@ -2531,7 +2530,7 @@ function PreparerALaMain({ paires, onUneParUne, onOuvrirVinted, onClose, onMarqu
           // (20 déc., repub-description) La description de la fiche de SA page (`vinted_item_details[id]`) d'abord, puis le coffre
           //    (`descriptionConnue`, la règle de la feuille d'un article) ; la fiche pas lue ne fait pas tomber le coffre.
           let deF = '';
-          try { const cle = encodeURIComponent('"' + p.id + '"'); const rf = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_item_details&select=de:data->${cle}->>description`, { headers: sbAuth() }); const jf = rf.ok ? await rf.json() : null; deF = Array.isArray(jf) && jf[0] && typeof jf[0].de === 'string' ? jf[0].de : ''; } catch (_) { deF = ''; }
+          try { const rf = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_item_details&select=de:data->${encodeURIComponent('"' + p.id + '"')}->>description`, { headers: sbAuth() }); const jf = rf.ok ? await rf.json() : null; deF = Array.isArray(jf) && jf[0] && typeof jf[0].de === 'string' ? jf[0].de : ''; } catch (_) { deF = ''; }
           const f0 = j[0] || {};
           if (vivant) setFiches((f) => ({ ...f, [k]: { ...f0, desc: descriptionConnue({ fiche: deF, coffre: typeof f0.desc === 'string' ? f0.desc : '' }) } }));
         } catch (_) { if (vivant) setFiches((f) => ({ ...f, [k]: null })); }

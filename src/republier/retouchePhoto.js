@@ -194,17 +194,18 @@ export function planPhotos(vues, photos) {
 }
 // Le plan posé sur la liste de l'EXTENSION (`urls`, `autres` : ses deux formes de chaque photo, même ordre). Rend
 // { ok: true, urls, autres, retouches } (retouches[i] = la retouche de la i-ième photo envoyée, ou null = intacte) ou
-// { ok: false, code, raison } — jamais un envoi qu'il n'a pas vu. `strict` (défaut) : la liste doit être exactement celle
+// { ok: false, code, detail } — jamais un envoi qu'il n'a pas vu. (train 7) La PHRASE est dite par l'extension seule
+// (`raisonPlanPhotos`, background.js) : ce module de l'app ne porte aucun texte (audit-traduction-restes). `strict` (défaut) : la liste doit être exactement celle
 // qu'il a vue ; sinon (brouillon refait depuis l'annonce enregistrée) : chaque photo gardée doit y être.
 export function appliquerPlanPhotos(urls, autres, plan, strict = true) {
   const u0 = Array.isArray(urls) ? urls : [], a0 = Array.isArray(autres) ? autres : [];
   if (!plan) return { ok: true, urls: u0, autres: a0, retouches: null };
   const p = planPhotos(plan.vues, plan.photos);
-  if (!p) return { ok: false, code: 'plan-photos', raison: 'les retouches des photos ne sont pas lisibles' };
+  if (!p) return { ok: false, code: 'plan-photos', detail: 'illisible' };
   const cles = u0.map(cleDePhoto);
   const ici = new Map(cles.map((k, i) => [k, i]));
-  if (strict && (cles.length !== p.vues.length || p.vues.some((k) => !ici.has(k)))) return { ok: false, code: 'photos-changees', raison: 'les photos de cette annonce ont changé depuis que tu les as vues' };
-  if (p.photos.some((x) => !ici.has(x.k))) return { ok: false, code: 'photos-changees', raison: 'une photo que tu as gardée n’est plus sur cette annonce' };
+  if (strict && (cles.length !== p.vues.length || p.vues.some((k) => !ici.has(k)))) return { ok: false, code: 'photos-changees', detail: 'vues' };
+  if (p.photos.some((x) => !ici.has(x.k))) return { ok: false, code: 'photos-changees', detail: 'gardee' };
   const idx = p.photos.map((x) => ici.get(x.k));
   return { ok: true, urls: idx.map((i) => u0[i]), autres: idx.map((i) => a0[i] || null), retouches: p.photos.map((x) => (x.r ? bornerRetouche(x.r) : null)) };
 }

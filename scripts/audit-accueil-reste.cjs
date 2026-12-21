@@ -188,7 +188,7 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   dit(/owner=eq\.7a1e0c55-2b1d-4c3e-9f00-0000000000aa&id=eq\.main&select=l:data->vrm_appel_bienvenue->>lien/.test(appels[0] || '') && !/select=data(&|$)/.test(appels[0] || ''), 'A5 …dans la ligne `main` du PROPRIÉTAIRE, projetée (jamais `select=data`)', appels[0]);
   dit(await PS.lienAppelPour({ plan: 'pro', proprio, env: { SUPABASE_URL: env.SUPABASE_URL }, fetcher }) === '' && await PS.lienAppelPour({ plan: 'pro', proprio, env, fetcher: async () => { throw new Error('x'); } }) === '' && await PS.lienAppelPour({ plan: 'pro', proprio, env, fetcher: async () => ({ ok: true, json: async () => [{ l: 'javascript:alert(1)' }] }) }) === '', 'A6 pas de clé, panne, lien refusé ⇒ rien');
   const compte = sansCom(lire('api/compte.js'));
-  dit(/const appelBienvenue = plan === PLAN_PRO && !acc\.proprietaire \? await lienAppelPour\(/.test(compte) && /\n\s*appelBienvenue,\n/.test(compte), 'A7 api/compte.js (mode=abonnement) rend le lien au plan LU chez Stripe, propriétaire exclu');
+  dit(/const appelBienvenue = plan === PLAN_PRO (?:&& lu && lu\.plan === PLAN_PRO )?&& !acc\.proprietaire \? await lienAppelPour\(/.test(compte) && /\n\s*appelBienvenue,\n/.test(compte), 'A7 api/compte.js (mode=abonnement) rend le lien au plan LU chez Stripe, propriétaire exclu');
   dit((fs.readdirSync(path.join(racine, 'api')).filter((f) => f.endsWith('.js')).length) <= 12, 'A8 toujours 12 fonctions api/ au plus');
 
   // ── O : 143 ─────────────────────────────────────────────────────────────

@@ -89,7 +89,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'achats-liste-hors', date: '2026-12-20', titre: 'Achats : une liste, un achat hors plateforme guidé', phrase: 'Logo Kops, mêmes boutons, et une feuille en six étapes.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-achat-hors-entree]' },
   // (19 déc., compte-ajoute, ext. 5.724 `compteajoute`) Julien : « une animation dans VRM quand un compte est ajouté ».
   // (20 déc., robot-differences, `robotdiff`) Julien : le robot nomme chaque changement au lieu des nombres.
-  { id: 'robot-nomme-changements', date: '2026-12-20', titre: 'Le robot nomme ce qui change', phrase: '« 1 nouvelle vente : Nike Air Max 90, 45 € ».', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  { id: 'robot-nomme-changements', date: '2026-12-20', titre: 'Le robot nomme ce qui change', phrase: '« 1 nouvelle vente : veste en jean, 45 € ».', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (20 déc., orion-connexion, ext. 5.729 `orioncode`) La carte de l'extension sur iPhone (Orion) : le code par e-mail d'abord, verrou anti-robot.
   { id: 'orion-code-mail', date: '2026-12-20', titre: 'iPhone : l’extension se connecte par code', phrase: 'Ton e-mail, le code reçu : aucun autre onglet.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (20 déc., relecture-fond, ext. 5.728 `relecturefond`) Julien : « il faut que je navigue sur Vinted pour que ça lise ».

@@ -45,7 +45,7 @@ const F = {
 
 if (process.argv.includes('--prouve')) {
   const MUT = [
-    ['auxiliaireNote', 'src', 'if(lectureTx)await noterReceptionLbc(\'transactions\',r,sender);\n              if(!vide)', 'await noterReceptionLbc(\'transactions\',r,sender);\n              if(!vide)'],
+    ['auxiliaireNote', 'src', 'if(lectureTx)await noterReceptionLbc(\'transactions\',r,sender);\n              // (20 déc.) Une lecture de transactions', 'await noterReceptionLbc(\'transactions\',r,sender);\n              // (20 déc.) Une lecture de transactions'],   // (train 7) le robot dit la forme inconnue juste après (#2346)
     ['listeVideInconnue', 'src', "vide=Array.isArray(j)&&j.length===0;", 'vide=false;'],
     ['accueilNote', 'src', "if(r&&(r.etat==='enregistre'||LBC_ANNONCES_LECTURE.test(String(msg.url))))", "if(r&&(r.etat==='enregistre'||LBC_ANNONCES_LECTURE.test(String(msg.url))||/dashboard/.test(String(msg.url))))"],
     ['sansRelecture', 'src', 'if (!passager || essai > 0) break;', 'break;'],
