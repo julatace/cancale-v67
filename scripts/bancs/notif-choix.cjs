@@ -72,7 +72,8 @@ const lireEcran = (pg) => pg.evaluate(() => {
     const sw = r.querySelector('[role="switch"]'); const ap = r.querySelector('[data-nc-apercu]'); const b = r.getBoundingClientRect(); const sb = sw && sw.getBoundingClientRect();
     return { id: r.dataset.ncType, etat: r.dataset.ncEtat, nom: sw ? sw.getAttribute('aria-label') || '' : '', swH: sb ? Math.round(Math.max(sb.height, parseFloat(getComputedStyle(sw).minHeight) || 0)) : 0,
       titre: ap ? (ap.querySelector('.vrm-nc-titre') || {}).textContent || '' : '', corps: ap ? (ap.querySelector('.vrm-nc-corps') || {}).textContent || '' : '', icone: !!(ap && ap.querySelector('img.vrm-nc-icone')),
-      eteint: !!(ap && ap.hasAttribute('data-nc-eteint')), deborde: b.right > fr.right + 1 || b.left < fr.left - 1 };
+      eteint: !!(ap && ap.hasAttribute('data-nc-eteint')), deborde: b.right > fr.right + 1 || b.left < fr.left - 1,
+      bulleDeborde: (() => { const bu = ap && ap.querySelector('.vrm-nc-bulle'); if (!bu) return false; const br = bu.getBoundingClientRect(); return [...bu.querySelectorAll('.vrm-nc-quand, .vrm-nc-corps, .vrm-nc-titre')].some((x) => x.getBoundingClientRect().right > br.right + 1); })() };
   });
   const pleins = [...document.querySelectorAll('[data-n-variante="plein"]')].filter((e) => e.getClientRects().length && f.contains(e)).length;
   return { mode: f.getAttribute('data-nc-feuille'), actives: c ? c.dataset.ncActives : null, total: c ? c.dataset.ncTotal : null, compte: (f.querySelector('[data-nc-compte]') || {}).textContent || '', rangees, pleins, termine: !!f.querySelector('[data-nc-termine]'), pageDeborde: document.documentElement.scrollWidth > W + 1 };
@@ -96,7 +97,7 @@ const defilerFeuille = (pg, y) => pg.evaluate((y) => { const f = [...document.qu
       J.dit(vue, 'N1 notifications acceptées ⇒ « Tes notifications » s’ouvre (accueil), un seul plein « Terminé »', e && e.mode === 'accueil' && e.termine && e.pleins === 1, JSON.stringify(e && { mode: e.mode, termine: e.termine, pleins: e.pleins }));
       J.dit(vue, `N2 une rangée par type (${TOTAL}), aperçu (icône, titre, corps) et interrupteur nommé ; aucune modération`, e && e.rangees.length === TOTAL && e.rangees.every((r) => r.icone && r.titre && r.corps && r.nom.length > 4) && !e.rangees.some((r) => r.id === 'moderation') && e.actives === String(TOTAL) && e.total === String(TOTAL),
         JSON.stringify(e && { n: e.rangees.length, ids: e.rangees.map((r) => r.id), actives: e.actives, manque: e.rangees.filter((r) => !(r.icone && r.titre && r.corps && r.nom.length > 4)).map((r) => r.id) }));
-      J.dit(vue, 'N3 rien ne déborde, interrupteurs ≥ 44 px de cible', e && !e.pageDeborde && e.rangees.every((r) => !r.deborde && r.swH >= 30), JSON.stringify(e && { page: e.pageDeborde, deb: e.rangees.filter((r) => r.deborde).map((r) => r.id), h: [...new Set(e.rangees.map((r) => r.swH))] }));
+      J.dit(vue, 'N3 rien ne déborde (ni la rangée, ni le texte de la bulle), interrupteurs ≥ 44 px de cible', e && !e.pageDeborde && e.rangees.every((r) => !r.deborde && !r.bulleDeborde && r.swH >= 30), JSON.stringify(e && { page: e.pageDeborde, deb: e.rangees.filter((r) => r.deborde).map((r) => r.id), bulle: e.rangees.filter((r) => r.bulleDeborde).map((r) => r.id), h: [...new Set(e.rangees.map((r) => r.swH))] }));
       await capture(pg, `choix-accueil-haut-${vue}`);
       await defilerFeuille(pg, 900); await pg.waitForTimeout(400);
       await capture(pg, `choix-accueil-milieu-${vue}`);
