@@ -69,9 +69,9 @@ export default {
   "vitrine.parMois": "/month",
   "vitrine.parAn": "/year",
   "vitrine.gratuit.ligne": "To discover, with limits",
-  "vitrine.extension.ligne": "Vinted automations, unlimited",
+  "vitrine.extension.ligne": "Vinted automations",
   "vitrine.solo.ligne": "All of VRM, accounting included",
-  "vitrine.pro.ligne": "Vinted, Leboncoin, eBay, Vestiaire",
+  "vitrine.pro.ligne": "All of VRM, on all 4 sites",
   "vitrine.lancement": "−10% for life · only {n} spots left",
   "vitrine.formule": "Billing",
 };

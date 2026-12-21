@@ -79,9 +79,12 @@
 
 /* (20 déc., vitrine) La valeur d'abord : une phrase, trois atouts, puis la phrase de l'essai. Largeur de lecture : 560 px. */
 .vrm-vitrine { max-width: 560px; display: flex; flex-direction: column; gap: 14px; }
-/* La vitrine se pose sur la page : jamais la carte des Paramètres autour (carte dans la carte, liste rétrécie à 390). */
-html:root:root:root:root body .vrm-set-carte.vrm-set-carte:has(> [data-onglet-abonnement] > .vrm-vitrine) {
-  background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 4px 0 0 !important; overflow: visible !important; }
+/* La vitrine se pose sur la page : jamais la carte des Paramètres autour (carte dans la carte, liste rétrécie à 390).
+   Dans la couche `vrm-v3` : une règle !important de la v4 (couche) passe sinon devant toute règle hors couche. */
+@layer vrm-v3 { html:root:root:root:root body .vrm-set-carte.vrm-set-carte:has(> [data-onglet-abonnement] > .vrm-vitrine) {
+  background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 4px 0 0 !important; overflow: visible !important; } }
+/* Le lien « Pourquoi ? » ne grandit pas la rangée (une règle de bouton lui donnait 44 px de haut). */
+@layer vrm-v3 { html:root:root:root:root body .vrm-plan-offres .vrm-plan-pourquoi.vrm-plan-pourquoi { min-height: 0 !important; height: auto !important; padding: 0 !important; line-height: 1.2 !important; } }
 .vrm-vitrine-heros { display: flex; flex-direction: column; gap: 14px; padding: 4px 2px 0; }
 .vrm-vitrine-titre { font-size: 22px; line-height: 1.18; font-weight: 700; letter-spacing: -.025em; color: var(--n-encre, #16181D); text-wrap: balance; }
 .vrm-vitrine-atouts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }

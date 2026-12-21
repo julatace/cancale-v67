@@ -249,8 +249,14 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
           dit(q.republication && q.republication.u === '3' && /3\s*\/\s*5/.test(q.republication.t) && !q.republication.plein && q.achat && q.achat.plein && q.favori && q.favori.u === 'pas-su' && /—/.test(q.favori.t),
             '  quotas du Gratuit : « 3/5 ce mois-ci », plein marqué, « — » quand le serveur n’a pas compté', JSON.stringify(o && o.q));
         } else dit(o && o.q.length === 0, '  aucune ligne de quota hors Gratuit', JSON.stringify(o && o.q));
+        // Les quatre offres tiennent sur un écran avec « Pourquoi ? » REPLIÉ (le détail du Gratuit est un dépli voulu).
+        if (etat === 'gratuit' && o) {
+          await pg.locator('[data-gratuit-pourquoi]').first().click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(300);
+          const h = await pg.evaluate(() => { const l = document.querySelector('[data-offres]'); return document.querySelector('[data-gratuit-detail]') ? -1 : (l ? Math.round(l.getBoundingClientRect().height) : -1); });
+          o.hListe = h;
+        }
         dit(o && o.range && o.deborde <= 0, `  ${largeur} : les offres entières, sans chevauchement, rien ne déborde`, String(o && o.deborde));
-        dit(o && o.hRangees.length >= 3 && o.hRangees.every((h) => h >= 56 && h <= 84) && o.taillePrix <= 22 && o.largeurListe <= 562 && (largeur > 600 || o.hListe <= (etat === 'gratuit' ? 520 : 420)),
+        dit(o && o.hRangees.length >= 3 && o.hRangees.every((h) => h >= 56 && h <= 84) && o.taillePrix <= 22 && o.largeurListe <= 562 && (largeur > 600 || (o.hListe > 0 && o.hListe <= 420)),
           `  ${largeur} : liste compacte (rangées 56–84 px, prix ≤ 22 px, ≤ 560 px de large, les offres tiennent sur un écran)`, JSON.stringify(o && { h: o.hRangees, p: o.taillePrix, l: o.largeurListe, hl: o.hListe }));
         if (etat === 'sans' || etat === 'gratuit') dit(o && o.pleins === 1, '  un seul bouton plein', String(o && o.pleins));
         // La vitrine depuis son haut (la phrase et les atouts), sinon la liste.

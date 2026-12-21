@@ -69,9 +69,9 @@ export default {
   "vitrine.parMois": "/mois",
   "vitrine.parAn": "/an",
   "vitrine.gratuit.ligne": "Pour découvrir, avec quotas",
-  "vitrine.extension.ligne": "Automatismes Vinted, sans limite",
+  "vitrine.extension.ligne": "Automatismes Vinted",
   "vitrine.solo.ligne": "Tout VRM, compta comprise",
-  "vitrine.pro.ligne": "Vinted, Leboncoin, eBay, Vestiaire",
+  "vitrine.pro.ligne": "Tout VRM, sur les 4 sites",
   "vitrine.lancement": "−10 % à vie · plus que {n} places",
   "vitrine.formule": "Formule",
 };

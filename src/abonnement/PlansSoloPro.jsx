@@ -283,7 +283,9 @@ export function OffresSoloPro({ x, choix, onChoix, plateforme, onPlateforme, pri
       <div className="vrm-plan-offres" data-offres="" data-plan={plan || 'pas-su'} data-pro-ouvert={pro.ouvert ? '' : undefined} data-extension-ouverte={ext.ouvert ? '' : undefined} role={choisir ? 'radiogroup' : undefined}>
         {!plan ? (
           <div className="vrm-plan-offre vrm-plan-gratuit" data-offre-gratuite="" data-offre-actuelle-gratuit={gratuitActuel ? '' : undefined}>
-            <span className="vrm-plan-diode" aria-hidden="true" data-coche={gratuitActuel ? '' : undefined}/>
+            {/* Le Gratuit ne se choisit pas (on y est sans rien payer) : sa diode reste vide, « Ton offre » dit où on en est ;
+                une seule diode pleine à l'écran, celle de l'offre choisie. */}
+            <span className="vrm-plan-diode" aria-hidden="true"/>
             <div className="vrm-plan-offre-texte">
               <div className="vrm-plan-offre-tete">
                 <span className="vrm-plan-offre-nom">{tr('offres20.gratuit.nom')}</span>

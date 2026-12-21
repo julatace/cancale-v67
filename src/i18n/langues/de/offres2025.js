@@ -69,9 +69,9 @@ export default {
   "vitrine.parMois": "/Monat",
   "vitrine.parAn": "/Jahr",
   "vitrine.gratuit.ligne": "Zum Entdecken, mit Kontingent",
-  "vitrine.extension.ligne": "Vinted-Automatik ohne Limit",
+  "vitrine.extension.ligne": "Vinted-Automatik",
   "vitrine.solo.ligne": "Ganz VRM, Buchhaltung inklusive",
-  "vitrine.pro.ligne": "Vinted, Leboncoin, eBay, Vestiaire",
+  "vitrine.pro.ligne": "Ganz VRM, auf allen 4 Seiten",
   "vitrine.lancement": "−10 % lebenslang · nur noch {n} Plätze",
   "vitrine.formule": "Zahlung",
 };
