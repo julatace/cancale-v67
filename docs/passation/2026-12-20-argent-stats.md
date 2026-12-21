@@ -74,6 +74,13 @@ Choix (rubriques Aperçu · Pilotage · …, pas, mesure, côté) :
 4. **Au téléphone en clair**, la tuile prise n'est plus une plaque blanche (`--n-st2-tuile-on` teinté, sans ombre) ; banc S9b.
 5. **« Quel compte vend le mieux »** (le doublon) reste dans #2348 : onze bancs le lisent. Il part avec le repli du mur dans la PR suivante (aide partagée qui ouvre le groupe ; seule l'ouverture des bancs change).
 
+6. **Dernière revue (21 déc.)** :
+   - La marque d'une vente vient d'abord de SON annonce (transaction → item_id → `brand_title` du dressing, `extras.items`), puis de la marque de l'article dans la transaction (`bt:data->payload->transaction->item->>brand_title`, projetée avec le pays dans `lireExtrasRepartitionNeuve`), puis du relevé. Jamais du titre ; un lot (plusieurs lignes du relevé sous une transaction) suit la règle du relevé seule. Banc S13, avec un relevé vide.
+   - Au téléphone, les rubriques passent sur deux lignes et « 30 j » sur la sienne (S11). « 30 j » est une tuile.
+   - « Compléter les prix d'achat » (bouton `teinte`, secondaire) passe à rayon 10 (`ordi-sobre.css` 5c, S12). Les boutons pleins ne sont pas touchés : une autre PR les règle tous à 12.
+   - La barre d'Argent fait 44 px au doigt (36 peints) ; elle passe au-dessus de la pilule de la section 5 grâce à des sélecteurs à 9 `:root` (onglets-v3 V5/V7).
+   - `stats-comme-journee` : A, R, C sont retirés avec la page de questions ; R0 les remplace (390 s'ouvre sur Ventes | Achats).
+
 ## Laissé tel quel (PR suivante)
 
 - Le mur de cartes d'avant sous l'Aperçu, à replier en un groupe fermé « Plus » ; « Quel compte vend le mieux » y est retiré.
