@@ -33,7 +33,10 @@ import SceneTampons from './SceneTampons.jsx';
 import { ouvrirLiaison } from '../liaisonEtat.js';   // (5 déc.) « Relier » d'un bordereau sans N° hors Vinted
 const NOM_SITE_APX = { leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
 import { absentsDuLot } from './lotSimple.js';
-import { etiquetteSansNum } from './tampons.js';   // (14 déc.) sans N° : « <titre> · N° ? », comme le tampon
+import { etiquetteSansNum } from './tampons.js';
+// (20 déc., lot etiquetage) « Ma référence » cochée et rien lu par SA règle : l'aperçu le DIT (rien n'est tamponné à sa place).
+const raisonSkuApx = (r) => (r === 'ambigu' ? tr('etiq.raison.ambigu') : r === 'descriptionPasLue' ? tr('etiq.raison.descriptionPasLue') : r === 'prefixeVide' ? tr('etiq.raison.prefixeVide') : tr('etiq.raison.pasTrouve'));
+const skuManque = (pg) => !!(pg && pg.etiquetage && pg.etiquetage.sku !== 'lu');   // (14 déc.) sans N° : « <titre> · N° ? », comme le tampon
 import { Z_APERCU_IMPRESSION } from './couches.js';
 import '../styles-tampons.css';
 import '../styles-impression.css';   // (9 déc.) le lien « Régler l'imprimante »
@@ -236,6 +239,7 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
   const itCourant = plageCourante ? (items.find((x) => String(x.cle) === String(plageCourante.cle)) || {}) : {};
   const poseCourante = plageCourante ? ((plageCourante.poses || [])[0] || null) : null;
   const etatFeuille = pret ? 'pret' : enCours ? 'encours' : (entree && entree.etat) || 'encours';
+  const nSkuManque = plages.filter(skuManque).length;
   return (
     <Feuille onClose={onFermer} maxWidth={720} z={Z_APERCU_IMPRESSION} titre={tr('tampons.apx.titre')} data-impr-apercu={etatFeuille} data-impr-apercu-n={n} data-noswipe="1" className="vrm-impr-feuille vrm-tampons-apercu vrm-apx">
       {!res ? (
@@ -260,6 +264,7 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
             }}>{tr('thimp.apercu.regler')}</button> : null}
           </div>
           <Manquants liste={absents.map((a) => ({ ...a, cle: String(a.cle) }))} onReessayer={etat.reessayer || null}/>
+          {nSkuManque > 1 ? <p className="vrm-apx-note" role="status" data-impr-apercu-sku-manque={nSkuManque}><b>{tr('etiq.apx.pasTrouvees', { n: nSkuManque })}</b></p> : null}
           {flou ? (
             <div className="vrm-apx-stream" data-impr-apercu-stream="flou" data-stream-libre="">
               <p className="vrm-apx-note">{tr('tampons.apx.streamFlou')}</p>
@@ -276,6 +281,7 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
                 const perso = (etat.places || {})[pg.cle] || {};
                 return (
                   <div key={pg.cle} role="listitem" aria-label={`${qui({ num: it.numero })} · ${tr('tampons.apx.position', { i: i + 1, n: plages.length })}`} className="vrm-apx-diapo vrm-tampons-apercu-item" data-impr-apercu-item={pg.cle} data-cle-forme={pose ? pose.cle : ''} data-mode={pose ? pose.mode : ''} data-zone={pose ? pose.zone || '' : ''}
+                    data-cartouche-num={pg.cartouche ? pg.cartouche.numero : undefined} data-cartouche-titre={pg.cartouche ? pg.cartouche.titre : undefined} data-sku={pg.etiquetage ? pg.etiquetage.sku : undefined}
                     data-n={pose && pose.place ? `${pose.place.x.toFixed(1)},${pose.place.y.toFixed(1)}` : ''} data-m={pose && pose.mentionBoite ? `${pose.mentionBoite.x.toFixed(1)},${pose.mentionBoite.y.toFixed(1)}` : ''}>
                     {pose ? <Diapo pg={pg} pose={pose} perso={perso} res={res} largeurDispo={largeurDispo} hauteurMax={hauteurMax} dessiner={dessiner} occupe={occupe || enCours} flouStream={flou}
                       onVignette={surVignette} onPoser={(quoi, b, f) => { setRefus(null); onPoser(pg.cle, quoi, b, pose, f); }} onRefus={(q) => setRefus(q)}/>
@@ -310,6 +316,11 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
               ) : null}
               <details className="vrm-apx-pourquoi"><summary>{tr('acc.pourquoi')}</summary><p>{tr('tampons.apx.sansNumPourquoi')}</p></details>
             </div>
+          ) : null}
+          {skuManque(plageCourante) ? (
+            <p className="vrm-apx-note" role="status" data-impr-apercu-sku="pas-trouvee" data-raison={plageCourante.etiquetage.raison || 'pasTrouve'}>
+              <b>{tr('etiq.pasTrouvee')}</b>{' — '}{raisonSkuApx(plageCourante.etiquetage.raison)}
+            </p>
           ) : null}
           {poseCourante && (poseCourante.mode === 'marge' || poseCourante.mode === 'fiche') ? <p className="vrm-apx-note" data-impr-apercu-signal={poseCourante.mode}>{tr(`tampons.apx.${poseCourante.mode}`)}</p> : null}
           {plages.length > 1 ? (

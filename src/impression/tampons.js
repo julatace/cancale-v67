@@ -39,11 +39,20 @@ export const PLACES_M = Object.freeze(['qr', 'bas', 'hg', 'hd', 'bg', 'bd']);
 // La cible d'une place rapide, en fractions de la page (centre de la boîte voulue).
 export const CIBLES = Object.freeze({ hg: [0, 0], hd: [1, 0], bg: [0, 1], bd: [1, 1], haut: [0.5, 0], bas: [0.5, 1] });
 
-// Les quatre contenus possibles (cases à cocher).
-export const CONTENUS = Object.freeze(['num', 'titre', 'taille', 'mention']);
-const C_A4 = Object.freeze({ num: true, titre: true, taille: false, mention: true });
-const C_TH = Object.freeze({ num: true, titre: false, taille: false, mention: true });   // le titre se lirait par le transporteur
-export const ORIGINE = Object.freeze({ v: 1, a4: C_A4, th: C_TH, texte: 'M', texteMention: 'M', place: 'auto', placeMention: 'qr', types: Object.freeze({}), formes: Object.freeze({}) });
+// Les contenus possibles (cases à cocher).
+// (20 déc., lot etiquetage) + `sku` : SA référence écrite dans SON annonce, lue par SA règle (`lireSku`, plus bas) —
+// éteinte par défaut : un réglage rangé sans `sku` se relit `false`, rien ne change pour qui ne la coche pas.
+export const CONTENUS = Object.freeze(['num', 'titre', 'taille', 'mention', 'sku']);
+const C_A4 = Object.freeze({ num: true, titre: true, taille: false, mention: true, sku: false });
+const C_TH = Object.freeze({ num: true, titre: false, taille: false, mention: true, sku: false });   // le titre se lirait par le transporteur
+// (20 déc., lot etiquetage) LA RÈGLE DE SA RÉFÉRENCE : 'titre' (le dernier nombre du titre), 'description' (le dernier nombre de
+// la description) ou 'prefixe' (le code écrit après SON préfixe : « SKU: », « # », « Réf »…). `vu` : la question « Étiquetage »
+// posée une fois (à la première impression) — jamais reposée ensuite, le réglage se change dans Réglages.
+export const REGLES_SKU = Object.freeze(['titre', 'description', 'prefixe']);
+export const MAX_PREFIXE_SKU = 12;
+export const MAX_SKU = 24;
+const ETIQ_ORIGINE = Object.freeze({ regle: 'titre', prefixe: '', vu: false });
+export const ORIGINE = Object.freeze({ v: 1, a4: C_A4, th: C_TH, texte: 'M', texteMention: 'M', place: 'auto', placeMention: 'qr', types: Object.freeze({}), formes: Object.freeze({}), etiquetage: ETIQ_ORIGINE });
 
 // LES TYPES DE BORDEREAU (une exception « seulement … » se pose sur l'un d'eux).
 // `mise` : la forme du bordereau d'EXEMPLE (src/impression/bordereauExemple.js —
@@ -76,6 +85,11 @@ const _finiT = (x) => typeof x === 'number' && Number.isFinite(x);
 // Sa place suit la règle « juste au-dessus du code » (`placeMention` toujours 'qr', taille M, jamais posée à la main).
 const contenuLu = (x, d) => { const o = _objT(x) ? x : {}; const r = {}; for (const k of CONTENUS) r[k] = typeof o[k] === 'boolean' ? o[k] : d[k]; r.mention = true; return r; };
 const tailleLue = (x, d) => (x in TAILLES_TAMPON ? x : d);
+// La règle de la référence lue (toujours complète) : une règle inconnue ⇒ 'titre' ; le préfixe coupé, sans saut de ligne.
+export const etiquetageLu = (x) => {
+  const o = _objT(x) ? x : {};
+  return { regle: REGLES_SKU.includes(o.regle) ? o.regle : ETIQ_ORIGINE.regle, prefixe: typeof o.prefixe === 'string' ? o.prefixe.replace(/[\r\n\t]+/g, ' ').slice(0, MAX_PREFIXE_SKU) : '', vu: o.vu === true };
+};
 // Le mode d'avant (num · num_titre · num_titre_taille · rien) → les cases.
 export function contenuDuMode(mode) {
   if (mode === 'rien') return { num: false, titre: false, taille: false, mention: true };
@@ -86,7 +100,7 @@ export function contenuDuMode(mode) {
 }
 // Les cases → le mode d'avant (pour la liste courte de Paramètres → Impression), ou null.
 export function modeDuContenu(c) {
-  if (!c) return null;
+  if (!c || c.sku) return null;
   if (!c.num && !c.titre && !c.taille) return 'rien';
   if (c.num && !c.titre && !c.taille) return 'num';
   if (c.num && c.titre && !c.taille) return 'num_titre';
@@ -119,7 +133,7 @@ export function reglageTampons(brut, { impression = null, positions = null } = {
       ...ORIGINE,
       a4: contenuDuMode(imp.tamponA4) || { ...C_A4 },
       th: contenuDuMode(imp.tamponTh) || { ...C_TH },
-      types: {}, formes, migre: true,
+      types: {}, formes, etiquetage: { ...ETIQ_ORIGINE }, migre: true,
     };
   }
   const types = {};
@@ -143,7 +157,7 @@ export function reglageTampons(brut, { impression = null, positions = null } = {
     texte: tailleLue(brut.texte, 'M'), texteMention: 'M',
     place: PLACES_N.includes(brut.place) ? brut.place : 'auto',
     placeMention: 'qr',
-    types, formes, migre: false,
+    types, formes, etiquetage: etiquetageLu(brut.etiquetage), migre: false,
   };
 }
 // Ce qu'on écrit (sans le drapeau de lecture).
@@ -186,7 +200,18 @@ export const placesDeForme = (reg, cle) => { const f = reg && reg.formes && reg.
 // (5 déc., remplacé le 13 déc. — voir plus bas) SANS N° PROUVÉ, le cartouche n'écrivait JAMAIS le titre seul — un titre seul se lit comme une paire reconnue par son
 // titre. Il écrit l'ÉTAT (`sansNum` : « Attente Vinted » pour une vente Vinted, « Sans N° » ailleurs), donné par l'appelant ;
 // sans `sansNum`, rien du titre non plus. Le titre ne paraît qu'À CÔTÉ d'un N° (et seulement si sa case est cochée).
-export function texteDuCartouche(c, { numero = '', titre = '', taille = '', sansNum = '' } = {}) {
+// (20 déc., lot etiquetage) `sku` : la lecture de SA référence pour CE bordereau (`etiquetageDe`, plus bas) — écrite EN TÊTE
+// de la ligne sous le N° (« A123 · Veste en jean »), jamais à la place du N° de VRM : ce n'est pas un N° de rangement.
+// Case cochée mais rien lu ⇒ rien d'écrit pour elle, et `skuManque` (l'aperçu dit « Référence pas trouvée »).
+export function texteDuCartouche(c, { numero = '', titre = '', taille = '', sansNum = '', sku = null } = {}) {
+  const r = texteDuCartoucheSansSku(c, { numero, titre, taille, sansNum });
+  if (!(c && c.sku)) return r;
+  const lu = sku && sku.etat === 'lu' && typeof sku.sku === 'string' && sku.sku ? sku.sku : '';
+  const out = { ...r, titre: [lu, r.titre].filter(Boolean).join(' · ') };
+  if (lu) out.sku = lu; else out.skuManque = (sku && sku.raison) || 'pasTrouve';
+  return out;
+}
+function texteDuCartoucheSansSku(c, { numero = '', titre = '', taille = '', sansNum = '' } = {}) {
   const n = String(numero == null ? '' : numero).trim(), t = String(titre == null ? '' : titre).trim(), tl = String(taille == null ? '' : taille).trim();
   const cc = c || C_A4;
   // ⚠️ (13 déc., Julien : « quand VRM n'a pas encore de numéro pour le bordereau, tu mets simplement le titre et le numéro
@@ -227,6 +252,82 @@ export function etiquetteSansNum(titre, { avec, seul, max = MAX_TITRE_SANS_NUM }
   return t && typeof avec === 'function' ? avec(t) : String(seul == null ? '' : seul);
 }
 
+// ── (20 déc., lot etiquetage) SA RÉFÉRENCE ÉCRITE DANS SON ANNONCE ─────────────────────────────────────────────────
+// Julien : « demander à l'utilisateur s'il veut imprimer le titre ou pas, ou le dernier numéro dans son annonce […]
+// étiquetage […] avec un système de SKU ; il y en a qui raisonneront pas avec VRM ». La référence est lue EXACTEMENT par
+// LA règle qu'il a choisie, jamais devinée, jamais par ressemblance (§5 : mieux vaut un blanc qu'un faux) :
+//   · 'titre' / 'description' : le DERNIER NOMBRE SEUL du texte — un mot fait uniquement de chiffres (« 1047 », « #1047 »,
+//     « 1047. », « 42,5 »), jamais des chiffres collés à des lettres ou à un tiret (« AF1 », « BX-204 », « N°12 ») ;
+//   · 'prefixe' : le code écrit juste après SON préfixe (casse ignorée, « : » ou « = » et deux espaces au plus permis),
+//     dans le titre et la description ; le code porte au moins un chiffre (« #nike » n'en est pas un) ; deux codes
+//     DIFFÉRENTS ⇒ rien (`ambigu`).
+// ⚠️ CE N'EST PAS UN N° DE RANGEMENT : la référence ne passe jamais par `cleNum`, n'entre jamais dans le pool des N°,
+// ne renumérote rien ; elle est écrite telle qu'il l'a écrite. Description pas lue (`undefined`/`null`) ⇒ « pas su ».
+// Rend { etat: 'lu', sku, ou } ou { etat: 'rien', raison: 'pasTrouve' | 'ambigu' | 'descriptionPasLue' | 'prefixeVide' }.
+const _BORD_AVANT = /^[(\[«"'#]+/, _BORD_APRES = /[)\]»"'.,;:!?]+$/;
+export function dernierNombreSeul(texte) {
+  let dernier = null;
+  for (const mot of String(texte == null ? '' : texte).split(/\s+/)) {
+    const m = mot.replace(_BORD_AVANT, '').replace(_BORD_APRES, '');
+    if (/^\d+(?:[.,]\d+)?$/.test(m)) dernier = m;
+  }
+  return dernier;
+}
+export function codesApresPrefixe(texte, prefixe) {
+  const t = String(texte == null ? '' : texte), p = String(prefixe == null ? '' : prefixe).trim();
+  const out = [];
+  if (!p || !t) return out;
+  const bas = t.toLowerCase(), pb = p.toLowerCase(), motDebut = /[\p{L}\p{N}]/u.test(p[0]);
+  for (let i = bas.indexOf(pb); i !== -1; i = bas.indexOf(pb, i + 1)) {
+    if (motDebut && i > 0 && /[\p{L}\p{N}]/u.test(t[i - 1])) continue;   // « Réf » dans « PréRéf… » : pas SON préfixe
+    const m = /^[ \t]{0,2}[:=]?[ \t]{0,2}([A-Za-z0-9](?:[A-Za-z0-9_\-/.]*[A-Za-z0-9])?)(?![\p{L}\p{N}])/u.exec(t.slice(i + p.length));
+    if (!m || !/\d/.test(m[1]) || m[1].length > MAX_SKU) continue;
+    out.push(m[1]);
+  }
+  return out;
+}
+export function lireSku(etiquetage, { titre = '', description } = {}) {
+  const e = etiquetageLu(etiquetage);
+  const descSue = typeof description === 'string';
+  if (e.regle === 'titre' || e.regle === 'description') {
+    if (e.regle === 'description' && !descSue) return { etat: 'rien', raison: 'descriptionPasLue' };
+    const n = dernierNombreSeul(e.regle === 'titre' ? titre : description);
+    return n && n.length <= MAX_SKU ? { etat: 'lu', sku: n, ou: e.regle } : { etat: 'rien', raison: 'pasTrouve' };
+  }
+  if (!e.prefixe.trim()) return { etat: 'rien', raison: 'prefixeVide' };
+  const enT = codesApresPrefixe(titre, e.prefixe), enD = descSue ? codesApresPrefixe(description, e.prefixe) : [];
+  const tous = [...new Set([...enT, ...enD])];
+  if (tous.length > 1) return { etat: 'rien', raison: 'ambigu' };
+  if (tous.length === 1) return { etat: 'lu', sku: tous[0], ou: enT.includes(tous[0]) ? 'titre' : 'description' };
+  return { etat: 'rien', raison: descSue ? 'pasTrouve' : 'descriptionPasLue' };
+}
+// Ce que l'étiquetage dit pour UN bordereau : `null` quand la case « Ma référence » n'est pas cochée pour lui.
+export function etiquetageDe(reg, contenu, { titre = '', description } = {}) {
+  if (!(contenu && contenu.sku)) return null;
+  const r = reg && _objT(reg.etiquetage) ? reg.etiquetage : null;
+  return lireSku(r, { titre, description });
+}
+// La règle a-t-elle besoin de la description (pour aller la lire avant d'imprimer) ?
+export const skuVeutDescription = (reg) => {
+  const r = _normT(reg);
+  const coche = r.a4.sku || r.th.sku || Object.values(r.types || {}).some((x) => x && x.contenu && x.contenu.sku);
+  return !!coche && (r.etiquetage.regle === 'description' || r.etiquetage.regle === 'prefixe');
+};
+// Écrire la règle (ou « la question a été posée ») : un NOUVEAU réglage.
+export function avecEtiquetage(reg, patch) {
+  const r = _normT(reg);
+  return reglageTampons(aEcrire({ ...r, etiquetage: etiquetageLu({ ...r.etiquetage, ...(_objT(patch) ? patch : {}) }) }));
+}
+// LES CASES DE L'ÉTIQUETAGE, posées d'un coup : N° de VRM, sa référence, le titre — pour l'A4 ET le thermique (le choix
+// vaut pour toutes ses impressions ; la taille, elle, reste à son réglage). Aucune case ⇒ rien que « Créé par vrm.center ».
+export function avecCasesEtiquetage(reg, cases) {
+  const c = _objT(cases) ? cases : {}, pick = {};
+  for (const k of ['num', 'sku', 'titre']) if (typeof c[k] === 'boolean') pick[k] = c[k];
+  let r = avecChoix(reg, 'tous', { contenu: pick }, { support: 'a4' });
+  r = avecChoix(r, 'tous', { contenu: pick }, { support: 'th' });
+  return r;
+}
+
 // ── ÉCRIRE LE RÉGLAGE (l'onglet) : chaque geste rend un NOUVEAU réglage ─────────
 // `portee` : 'tous' (pour tous les bordereaux) ou l'id d'un type (« seulement … »).
 // `support` : 'a4' ou 'th' — le contenu « pour tous » se règle à part en thermique.
@@ -265,8 +366,12 @@ export function avecPlace(reg, cle, quoi, place) {
   return reglageTampons(aEcrire({ ...r, formes }));
 }
 // « Revenir au réglage d'origine » : tout ce que VRM fait sans réglage.
-export const reglageOrigine = () => reglageTampons(aEcrire({ ...ORIGINE, a4: { ...C_A4 }, th: { ...C_TH }, types: {}, formes: {} }));
-export const estOrigine = (reg) => { const a = JSON.stringify(aEcrire(_normT(reg))), b = JSON.stringify(aEcrire(reglageOrigine())); return a === b; };
+export const reglageOrigine = () => reglageTampons(aEcrire({ ...ORIGINE, a4: { ...C_A4 }, th: { ...C_TH }, types: {}, formes: {}, etiquetage: { ...ETIQ_ORIGINE } }));
+// (20 déc.) « la question a été posée » (`etiquetage.vu`) n'est pas un réglage : elle ne compte pas dans « d'origine ».
+const _sansVu = (r) => { const x = aEcrire(_normT(r)); return { ...x, etiquetage: { ...x.etiquetage, vu: false } }; };
+export const estOrigine = (reg) => JSON.stringify(_sansVu(reg)) === JSON.stringify(_sansVu(reglageOrigine()));
+// « Revenir à l'origine » garde « la question a été posée ».
+export const reglageOrigineDe = (reg) => { const o = reglageOrigine(); return reglageTampons(aEcrire({ ...o, etiquetage: { ...o.etiquetage, vu: _normT(reg).etiquetage.vu } })); };
 
 // ── LE GARDE-FOU : UNE PLACE À LA MAIN NE RECOUVRE JAMAIS UN CODE NI L'ADRESSE ──
 // `boite` { x, y, w, h } (points, page affichée), `interdits` [{ x, y, w, h }]

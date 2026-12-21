@@ -479,6 +479,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **20 déc. · Étiquetage : N° VRM (défaut) / SA référence lue par SA règle (jamais devinée, jamais un N°) / titre** · `vrm_tampons.etiquetage` · bancs `etiquetage-sku`, `etiquetage-ecrans` · geste : aucun.
 - **20 déc. · « Annonce déjà en ligne » = tous les sites, par identité, recherche « Nike » ; studio non modal à l'ordinateur ; menus d'actions en groupes** · `2026-12-20-autre-site.md` · geste : aucun.
 - **20 déc. · Son entreprise demandée UNE fois** (feuille « Bravo » : Ma facture ENTAMÉE ⇒ jamais ; « Non merci »/croix ⇒ jamais, aucun compte, plus de « 7 j » ; rangé dans SON compte `vrm_pro_bravo` ; `vrm:profil-fiscal` seulement pour `vrm_pro_facture`) · `2026-12-16-compte-pro-siret.md` · banc `entreprise-une-fois` · geste : aucun.
 - **20 déc. · Sans abonnement : lien d’aide coupé (404/402), extrait juste (3 rangées nettes)** · `2026-12-20-chantiers-app.md` · `audit-acces-payeur` · geste : export RGPD (voir doc).
@@ -498,6 +499,7 @@ vérifier par `curl https://vrm.center/api/sante`.
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
 - Installer l’extension **5.720.0** (19 déc., train 3 : toutes les annonces captées, Orion compris ; ventes et achats finis lus une fois ; messages aux intéressés Leboncoin et Vestiaire ; règles de relance ; le point de chaque achat dès le paiement ; photos du coffre sans doublon ; le bordereau arrive aussi après « Non » aux jetons ; avant : `historique-divers.md`, « Installer l’extension », fin ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`) et garder un onglet vinted.fr ouvert (plus besoin d'ouvrir « Mes commandes ») ; migration 052 facultative, pas appliquée ; 3 e-mails iCloud en quarantaine à réclamer (« Vérifié, c’est à moi »).
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
+- VRM Apprentie (19 déc.) : installer `VRM-Apprentie.zip`, publier une annonce par site avec « Apprendre » (`historique-divers.md`, fin).
 - Supabase → Authentication → Emails : recoller les **12** modèles du kit VRM.center ET leurs sujets (`docs/emails/supabase/LISEZMOI.md`, 18 déc.).
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le
   script, puis poser `EMAIL_INBOUND_SECRET` sur Vercel (l'ancien script lit encore la
