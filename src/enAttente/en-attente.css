@@ -363,12 +363,12 @@ label.nv-case { position: relative; }
    qui la balaie de haut en bas, puis le résultat qui arrive en glissant. Mouvement réduit ⇒ ni balayage ni glissement. */
 .fgs-cadre { position: relative; display: grid; place-items: center; width: 168px; height: 168px; border-radius: 18px; overflow: hidden; background: var(--n-carte-2); color: var(--n-encre); }
 .fgs-cadre img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.fgs-balai { position: absolute; left: 0; right: 0; top: 0; height: 34%; pointer-events: none;
-  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--n-encre) 28%, transparent) 88%, var(--n-encre) 88%, var(--n-encre) 100%);
-  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--n-encre) 60%, transparent);
-  animation: fgs-balai 1.6s cubic-bezier(.45,0,.55,1) infinite; }
-@keyframes fgs-balai { 0% { transform: translateY(-100%); } 100% { transform: translateY(300%); } }
+.fgs-balai { position: absolute; inset: 0; pointer-events: none;
+  /* La ligne est le bas de la bande (3 px d'encre, un halo au-dessus) ; elle va et vient du haut au bas de la photo, toujours visible. */
+  background: linear-gradient(to bottom, transparent 70%, color-mix(in srgb, var(--n-encre) 30%, transparent) 97%, var(--n-encre) 97%, var(--n-encre) 100%);
+  animation: fgs-balai 1.4s ease-in-out infinite alternate; will-change: transform; }
+@keyframes fgs-balai { from { transform: translateY(-96%); } to { transform: translateY(0); } }
 .fgs-arrive { animation: fgs-arrive .32s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes fgs-arrive { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .fgs-note { display: grid; justify-items: center; gap: 8px; padding: 0 22px; text-align: center; }
-@media (prefers-reduced-motion: reduce) { .fgs-balai { animation: none; top: 50%; height: 2px; background: var(--n-encre); opacity: .5; } .fgs-arrive { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fgs-balai { animation: none; transform: translateY(-50%); } .fgs-arrive { animation: none; } }

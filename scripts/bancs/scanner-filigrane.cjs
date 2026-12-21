@@ -105,8 +105,10 @@ async function scanner(pg, liste, { capLecture = '' } = {}) {
     // L — la photo balayée, l'étape, « Photo 2 sur 3 » (photo 2 attendue quand il y en a plusieurs).
     if (liste.length > 1) await pg.waitForSelector('[data-fgs-lecture^="2/"]', { timeout: 20000 }).catch(() => {});
     await pg.waitForTimeout(150);
-    lecture = await pg.evaluate(() => { const l = document.querySelector('[data-fgs-lecture]'); if (!l) return null; const img = l.querySelector('.fgs-cadre img'); const b = l.querySelector('.fgs-balai');
-      return { etape: l.getAttribute('data-fgs-etape'), texte: l.innerText.replace(/\s+/g, ' '), photo: !!(img && img.naturalWidth > 0), balai: !!b && getComputedStyle(b).animationName === 'fgs-balai', compte: (l.querySelector('[data-fgs-compte]') || {}).textContent || '' }; });
+    lecture = await pg.evaluate(async () => { const l = document.querySelector('[data-fgs-lecture]'); if (!l) return null; const img = l.querySelector('.fgs-cadre img'); const b = l.querySelector('.fgs-balai');
+      // La ligne BOUGE : sa position relue à 250 ms d'écart diffère (une animation figée passerait l'œil du DOM).
+      const t1 = b ? getComputedStyle(b).transform : ''; await new Promise((r) => setTimeout(r, 250)); const t2 = b ? getComputedStyle(b).transform : '';
+      return { bouge: !!t1 && t1 !== t2, etape: l.getAttribute('data-fgs-etape'), texte: l.innerText.replace(/\s+/g, ' '), photo: !!(img && img.naturalWidth > 0), balai: !!b && getComputedStyle(b).animationName === 'fgs-balai', compte: (l.querySelector('[data-fgs-compte]') || {}).textContent || '' }; });
     await cap(pg, capLecture);
   }
   const vivant = await pg.evaluate(() => new Promise((r) => { const t0 = performance.now(); requestAnimationFrame(() => r(Math.round(performance.now() - t0))); }));
@@ -160,7 +162,7 @@ async function scanner(pg, liste, { capLecture = '' } = {}) {
       // L — la lecture se voit (trois photos : « Photo 2 sur 3 »), capturée pendant.
       // (une photo sans marque se lit en 1 à 2 s : la lecture dure assez pour être vue et capturée)
       const l3 = await scanner(pg, [fichier('vierge', PH.vierge), fichier('vierge', PH.vierge), fichier('marquee', PH.marquee)], { capLecture: `${W}-sombre-lecture` });
-      dire(l3.lecture && l3.lecture.photo && l3.lecture.balai && /Lecture du filigrane|Recherche de l’article/.test(l3.lecture.texte) && /Photo 2 sur 3/.test(l3.lecture.compte),
+      dire(l3.lecture && l3.lecture.photo && l3.lecture.balai && l3.lecture.bouge && /Lecture du filigrane|Recherche de l’article/.test(l3.lecture.texte) && /Photo 2 sur 3/.test(l3.lecture.compte),
         `${v} · L la lecture se voit : la photo balayée, l'étape, « Photo 2 sur 3 »`, l3.lecture);
       dire(l3.etat === 'trouve' && l3.trouve === '152', `${v} · L trois photos du même article ⇒ N° 152`, { etat: l3.etat, n: l3.trouve });
       await cap(pg, `${W}-sombre-resultat`);
