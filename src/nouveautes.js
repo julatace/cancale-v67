@@ -71,6 +71,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'robot-quatre-sites', date: '2026-12-20', titre: 'Le robot présente tes 4 sites', phrase: 'Et « Ajouter Leboncoin » dans Mes comptes, en un toucher.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-pps-ajouter]' },
   // (20 déc., demos-anim) Julien : « une souris qui va cliquer, le robot qui va parler, se déplacer ». Huit démos, sur des exemples.
   { id: 'demos-animees', date: '2026-12-20', titre: 'Voir comment ça marche, en 20 s', phrase: 'Une démo animée pour chaque geste, sur des exemples.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-demos]' },
+  // (20 déc., emails-sans-reclamer) Julien : « le "c'est à moi", c'est plus possible » — l'adresse de transfert attribuée décide.
+  { id: 'emails-sans-reclamer', date: '2026-12-20', titre: 'E-mails : ton adresse de transfert décide', phrase: 'Plus de « C’est à moi » : chaque adresse a son vendeur.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., equipe-bientot) Julien : « mets-le arrive bientôt, on le fera plus tard ». Le mode équipe est mis de côté.
   { id: 'equipe-bientot', date: '2026-12-20', titre: 'Mode équipe : bientôt', phrase: 'Inviter un aide arrive plus tard.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., groupe-unique) Julien : « créer un groupe dans Carte alors qu'on a un onglet Groupe exprès ». Créer et gérer : l'onglet Groupes seul.
@@ -1731,7 +1733,7 @@ export const NOUVEAUTES = Object.freeze([
   // (17 nov., lot design-v2) docs/passation/2026-11-17-design-v2.md — l'essai, éteint par défaut
   { id: 'design-v2-essai', date: '2026-11-17', titre: 'Essaie le nouveau design', phrase: 'Paramètres → Apparence : Aujourd’hui, passes de retrait, un menu par plateforme.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (17 nov., lot design-v2-messages) docs/passation/2026-11-17-design-v2-messages.md — le nouveau design
-  { id: 'design-v2-messages', date: '2026-11-17', titre: 'Messages et e-mails, nouveau design', phrase: 'Un compte par groupe, À traiter · Colis · Ventes · Achats, « C’est à moi ».', tab: 'messages', pour: 'tous', mode: 'tous' },
+  { id: 'design-v2-messages', date: '2026-11-17', titre: 'Messages et e-mails, nouveau design', phrase: 'Un compte par groupe, À traiter · Colis · Ventes · Achats.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (17 nov., lot tampon-qr) docs/passation/2026-11-17-tampon-qr.md
   { id: 'mention-juste-au-dessus', date: '2026-11-17', titre: '« Créé par vrm.center » collé au QR', phrase: 'Juste au-dessus du code, dans le sens de l’étiquette, chaque transporteur.', tab: 'cat_bord', pour: 'tous', mode: 'tous' },
   // (17 nov., Julien : « Améliore les emails aussi ») docs/passation/2026-11-17-emails-beaux.md

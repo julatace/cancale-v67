@@ -72,6 +72,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pilotaggio: panoramica e galleria', 'Utenti, uso, ricavi; ogni animazione ripetibile.'],
     de: ['Steuerung: Überblick und Galerie', 'Nutzer, Nutzung, Umsatz; jede Animation erneut abspielbar.'],
   },
+  'emails-sans-reclamer': {
+    en: ['Emails: your forwarding address decides', 'No more “It’s mine”: every address has its seller.'],
+    es: ['Correos: tu dirección de reenvío decide', 'Se acabó «Es mío»: cada dirección tiene su vendedor.'],
+    it: ['Email: decide il tuo indirizzo di inoltro', 'Niente più «È mia»: ogni indirizzo ha il suo venditore.'],
+    de: ['E-Mails: deine Weiterleitungsadresse entscheidet', 'Kein „Gehört mir“ mehr: jede Adresse hat ihren Verkäufer.'],
+  },
   'equipe-bientot': {
     en: ['Team mode: coming soon', 'Inviting a helper comes later.'],
     es: ['Modo equipo: pronto', 'Invitar a un ayudante llegará más tarde.'],

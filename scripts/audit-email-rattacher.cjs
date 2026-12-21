@@ -208,17 +208,24 @@ const BASE_TROIS = () => [
 (async () => {
   process.env.VRM_OWNER_UID = J;
   try { ({ idPreuve } = await import('file://' + path.join(RACINE, 'api', '_lib', 'preuve-adresse.js'))); } catch (_) { idPreuve = () => ''; }
-  global.fetch = fetchPartie1;
   let route;
   await essaie('chargement', async () => { route = await import('file://' + path.join(RACINE, 'api', 'email-rattacher.js')); });
   if (!route) { console.log(`\n❌ audit-email-rattacher : la route n'a pas pu être chargée`); process.exit(1); }
+  // (20 déc., décision de Julien : « le "c'est à moi", c'est plus possible ») LA RÉCLAMATION
+  // N'EXISTE PLUS. Chaque POST — quel que soit le jeton, l'identifiant ou le corps — est refusé
+  // (410) AVANT TOUTE REQUÊTE : ni la session, ni la ligne, ni le registre ne sont lus ; rien
+  // n'est rejoué, écrit ni effacé. On COMPTE chaque appel sortant (`sorties`) : zéro.
+  let sorties = 0;
+  const compter = (f) => async (url, opts) => { sorties++; return f(url, opts); };
   const appeler = async (jeton, e, corps = { id: ID }) => {
-    etat = e || {}; journal.length = 0;
+    etat = e || {}; journal.length = 0; sorties = 0;
     const res = faireRes();
     await route.default({ method: 'POST', headers: jeton ? { authorization: 'Bearer ' + jeton } : {}, body: corps }, res);
-    return { code: res.code, corps: res.corps, journal: journal.slice() };
+    return { code: res.code, corps: res.corps, journal: journal.slice(), sorties };
   };
   const metier = (j) => j.filter((x) => x.m === 'POST' && !/^email_quarantaine_/.test(x.id));
+  const ferme = (o) => o.code === 410 && o.corps && o.corps.ok === false && o.corps.error === 'reclamation-fermee';
+  global.fetch = compter(fetchPartie1);
 
   await essaie('autre vendeur', async () => {
     const o = await appeler('jeton-de-B');
@@ -227,88 +234,56 @@ const BASE_TROIS = () => [
       chezB.length ? `${chezB.length} ligne(s) écrite(s) chez lui : ${chezB.map((x) => x.id).join(', ')}` : '');
     dit(!o.journal.some((x) => x.m === 'DELETE'), "et il ne peut pas non plus l'effacer",
       o.journal.filter((x) => x.m === 'DELETE').map((x) => x.url).join(' · '));
-    dit(o.code === 404, "il reçoit « introuvable » — comme pour un identifiant qui n'existe pas", `HTTP ${o.code}`);
+    dit(ferme(o) && o.sorties === 0, "il reçoit « réclamation fermée » (410), sans qu'aucune requête ne parte", `HTTP ${o.code} · ${o.sorties} requête(s)`);
   });
   await essaie('sans session', async () => {
     const o = await appeler('');
-    dit(o.code === 401 && o.journal.filter((x) => x.m !== 'GET').length === 0,
+    dit(ferme(o) && o.journal.length === 0 && o.sorties === 0,
       'sans session, rien n\'est rejoué ni écrit (pas même une copie de plus en quarantaine)',
       `HTTP ${o.code} · ${o.journal.map((x) => x.m + ' ' + (x.id || x.url)).join(', ')}`);
   });
   await essaie('lecture ratée', async () => {
     const o = await appeler('jeton-de-J', { panne: true });
-    dit(o.code >= 500, "une lecture ratée n'est pas « déjà rattaché » : c'est « réessaie »", `HTTP ${o.code} ${JSON.stringify(o.corps)}`);
+    dit(ferme(o) && o.sorties === 0, "base en panne : le refus ne dépend d'aucune lecture (410, aucune requête)", `HTTP ${o.code} ${JSON.stringify(o.corps)}`);
   });
-  // ── L'autre sens : le vendeur à qui l'email appartient le récupère ────────
+  // ── Même le vendeur sous qui la ligne est rangée ne la rejoue plus ────────
   await essaie('son vendeur', async () => {
     const o = await appeler('jeton-de-J');
-    dit(o.code === 200 && o.corps && o.corps.ok && metier(o.journal).some((x) => x.owner === J),
-      "l'autre sens : le vendeur qui possède l'email le rattache bien chez lui",
+    dit(ferme(o) && metier(o.journal).length === 0,
+      "même le vendeur chez qui la ligne est rangée ne la rejoue plus (« c'est à moi » n'existe plus)",
       `HTTP ${o.code} · ${JSON.stringify(metier(o.journal).map((x) => x.id + '@' + (x.owner === J ? 'J' : x.owner)))}`);
-    const del = o.journal.filter((x) => x.m === 'DELETE');
-    dit(del.length === 1 && del[0].url.includes('owner=eq.' + J),
-      "et la quarantaine n'est retirée QUE chez lui", del.map((x) => x.url.replace(/^.*\/rest\/v1\//, '')).join(' · ') || 'aucun DELETE');
+    const del = o.journal.filter((x) => x.m === 'DELETE' || (x.m === 'POST' && /^email_quarantaine_/.test(x.id)));
+    dit(del.length === 0, "et la ligne mise de côté n'est ni effacée ni vidée : elle reste entière", del.map((x) => x.url || x.id).join(' · ') || '');
   });
 
   // ══ PARTIE 2 : la quarantaine sous le propriétaire NEUTRE ══════════════════
-  global.fetch = fetchPartie2;
+  const lus2 = [];
+  global.fetch = compter(async (url, opts = {}) => { if ((opts.method || 'GET').toUpperCase() === 'GET') lus2.push(decodeURIComponent(String(url))); return fetchPartie2(url, opts); });
   const lister = async (jeton) => {
+    lus2.length = 0;
     const res = faireRes();
     await route.default({ method: 'GET', query: { mode: 'liste' }, headers: jeton ? { authorization: 'Bearer ' + jeton } : {} }, res);
-    return { code: res.code, corps: res.corps, ids: ((res.corps && res.corps.emails) || []).map((x) => x.id) };
+    return { code: res.code, corps: res.corps, ids: ((res.corps && res.corps.emails) || []).map((x) => x.id), lus: lus2.slice() };
   };
-  const reclamer = async (jeton, id) => {
-    journal2.length = 0;
+  const reclamer = async (jeton, id, extra = {}) => {
+    journal2.length = 0; sorties = 0;
     const res = faireRes();
-    await route.default({ method: 'POST', query: {}, headers: { authorization: 'Bearer ' + jeton }, body: { id, silencieux: true } }, res);
-    return { code: res.code, corps: res.corps, journal: journal2.slice() };
+    await route.default({ method: 'POST', query: {}, headers: jeton ? { authorization: 'Bearer ' + jeton } : {}, body: { id, silencieux: true, ...extra } }, res);
+    return { code: res.code, corps: res.corps, journal: journal2.slice(), sorties };
   };
-  const metier2 = (j) => j.filter((x) => x.m === 'POST' && !/^email_quarantaine_/.test(x.id));
-  const nonGet = (j) => j.filter((x) => x.m !== 'GET');
   const raz = (extra = {}) => { base = BASE_TROIS(); panne2 = extra; journal2.length = 0; };
+  // Une ligne de quarantaine LUE pour être proposée — pas le compte du propriétaire (ids et adresses seules).
+  const lectureQuarantaine = (lus) => lus.filter((u) => /email_quarantaine_/.test(u) && !/select=id,(dest:meta->>destinataires|adresses:data->adresses)(&|$)/.test(u));
 
-  await essaie('liste : B', async () => {
-    raz();
-    const o = await lister('jeton-de-B');
-    dit(o.code === 200 && o.ids.includes('email_quarantaine_n1sophie'),
-      "liste : B voit l'email arrivé sur SON adresse déclarée", `HTTP ${o.code} · ${o.ids.join(', ')}`);
-    dit(o.ids.includes('email_quarantaine_n5etiquette') && o.ids.includes('email_quarantaine_n6longue'),
-      "liste : la même règle qu'à l'arrivée — l'étiquette « + », et une liste d'adresses trop longue pour `meta`",
-      o.ids.join(', '));
-    const interdits = ['n2inconnue', 'n3dispute', 'n4deux', 'n7vide', 'j1avant'].map((x) => 'email_quarantaine_' + x).filter((x) => o.ids.includes(x));
-    dit(o.code === 200 && interdits.length === 0,
-      "liste : ni l'adresse de personne, ni l'adresse disputée, ni deux vendeurs destinataires, ni une ligne vidée, ni celle de Julien",
-      interdits.join(', '));
-    const cles = new Set(((o.corps && o.corps.emails) || []).flatMap((x) => Object.keys(x)));
-    const trop = [...cles].filter((k) => !['id', 'sujet', 'raison', 'quand', 'nonAuthentifie'].includes(k));
-    dit(o.code === 200 && cles.size > 0 && trop.length === 0,
-      "liste : des scalaires seulement — jamais le texte de l'email ni ses adresses (§4.4)", trop.join(', ') || [...cles].join(','));
-  });
-  await essaie('liste : C', async () => {
-    raz();
-    const o = await lister('jeton-de-C');
-    dit(o.code === 200 && o.ids.length === 0,
-      "liste : C (qui n'a déclaré qu'une adresse disputée et une autre) ne voit RIEN de ce qui n'est pas à lui seul",
-      `HTTP ${o.code} · ${o.ids.join(', ')}`);
-  });
-  await essaie('liste : J', async () => {
-    raz();
-    const o = await lister('jeton-de-J');
-    dit(o.code === 200 && o.ids.length === 1 && o.ids[0] === 'email_quarantaine_j1avant',
-      "liste : Julien voit sa ligne d'AVANT — et aucune ligne neutre (pas de repli « installation » sur le tas)",
-      `HTTP ${o.code} · ${o.ids.join(', ')}`);
-  });
-  await essaie('liste : Julien redevenu seul', async () => {
-    // Les deux autres vendeurs sont partis (leurs lignes de registre aussi) :
-    // le tas reste à PERSONNE — jamais au propriétaire de l'installation.
-    raz();
-    base = base.filter((r) => !(r.id === 'vrm_email_owners' && r.owner !== J));
-    const o = await lister('jeton-de-J');
-    const r = await reclamer('jeton-de-J', 'email_quarantaine_n1sophie');
-    dit(o.code === 200 && !o.ids.some((x) => /_n\d/.test(x)) && r.code === 404 && nonGet(r.journal).length === 0,
-      "liste/réclamer : Julien redevenu seul ne récupère pas pour autant les emails mis de côté des vendeurs partis",
-      `liste ${o.code} · ${o.ids.join(', ')} · réclamer ${r.code}`);
-  });
+  for (const [jeton, nom] of [['jeton-de-B', 'B (adresse déclarée)'], ['jeton-de-C', 'C'], ['jeton-de-J', "Julien (propriétaire, une ligne d'avant chez lui)"]]) {
+    await essaie('liste : ' + nom, async () => {
+      raz();
+      const o = await lister(jeton);
+      dit(o.code === 200 && Array.isArray(o.corps && o.corps.emails) && o.ids.length === 0 && o.corps.reclamation === false,
+        `liste : ${nom} — rien à réclamer, jamais (emails: [], reclamation: false)`, `HTTP ${o.code} · ${o.ids.join(', ')}`);
+      dit(lectureQuarantaine(o.lus).length === 0, `liste : ${nom} — aucune ligne mise de côté n'est relue pour la proposer`, lectureQuarantaine(o.lus).join(' · ').slice(0, 200));
+    });
+  }
   await essaie('liste : sans session', async () => {
     raz();
     const o = await lister('');
@@ -316,109 +291,48 @@ const BASE_TROIS = () => [
   });
   await essaie('liste : registre illisible', async () => {
     raz({ registre: true });
-    const o = await lister('jeton-de-B');
-    dit(o.code === 503 && !o.ids.length, 'liste : registre illisible → 503, jamais « rien à réclamer »', `HTTP ${o.code} · ${o.ids.join(', ')}`);
+    const b = await lister('jeton-de-B');
+    dit(b.code === 200 && !b.ids.length, "liste : registre illisible — un vendeur n'en a pas besoin : rien à réclamer de toute façon", `HTTP ${b.code}`);
+    const j = await lister('jeton-de-J');
+    dit(j.code === 503 && !j.ids.length, "liste : registre illisible → 503 pour le propriétaire (son compte des e-mails sans vendeur est « pas su »), jamais « aucun »", `HTTP ${j.code}`);
   });
-  await essaie('liste : pagination', async () => {
+  await essaie('liste : 1 100 lignes sur son adresse', async () => {
     raz();
     for (let i = 0; i < 1100; i++) base.push(neutre(`email_quarantaine_p${String(i).padStart(4, '0')}`, ['sophie@vrm.center']));
     const o = await lister('jeton-de-B');
-    const n = o.ids.filter((x) => /_p\d{4}$/.test(x)).length;
-    dit(o.code === 200 && n === 1100, 'liste : paginée — 1 100 emails à réclamer, 1 100 rendus (Supabase coupe à 1 000 sans le dire)', `HTTP ${o.code} · ${n}`);
-    panne2 = { page2: true };
-    const p = await lister('jeton-de-B');
-    dit(p.code === 503, "liste : une page ratée → 503, jamais une demi-liste qui a l'air complète", `HTTP ${p.code} · ${p.ids.length} rendus`);
+    dit(o.code === 200 && o.ids.length === 0 && lectureQuarantaine(o.lus).length === 0, "liste : 1 100 e-mails arrivés sur son adresse — aucun proposé, aucun relu", `HTTP ${o.code} · ${o.ids.length}`);
   });
 
-  await essaie('réclamer : B', async () => {
+  // ── RÉCLAMER : CHAQUE VARIANTE FABRIQUÉE EST REFUSÉE, SANS UNE REQUÊTE ────
+  const IDS = ['email_quarantaine_n1sophie', 'email_quarantaine_n2inconnue', 'email_quarantaine_n3dispute', 'email_quarantaine_n4deux',
+    'email_quarantaine_n5etiquette', 'email_quarantaine_n6longue', 'email_quarantaine_n7vide', 'email_quarantaine_n8nonsigne', 'email_quarantaine_j1avant'];
+  const CORPS = [{}, { confirmeNonAuthentifie: true }, { silencieux: false }, { owner: B }, { __ownerForce: B }];
+  await essaie('réclamer : toutes les variantes', async () => {
+    const passes = [];
+    let essais = 0;
+    for (const jeton of ['jeton-de-B', 'jeton-de-C', 'jeton-de-J', '', 'jeton-faux']) {
+      for (const id of IDS) {
+        for (const extra of CORPS) {
+          raz(); essais++;
+          const o = await reclamer(jeton, id, extra);
+          if (!ferme(o) || o.journal.length || o.sorties) passes.push(`${jeton || 'sans jeton'} ${id.slice(18)} ${JSON.stringify(extra)} → ${o.code} · ${o.sorties} req · ${o.journal.length} écr.`);
+        }
+      }
+    }
+    dit(essais === 225 && passes.length === 0, `réclamer : ${essais} réclamations fabriquées (5 jetons × 9 lignes × 5 corps) — toutes refusées 410, aucune requête, rien écrit ni effacé`,
+      passes.slice(0, 4).join(' | '));
+  });
+  await essaie('réclamer : B, son adresse', async () => {
     raz();
     const o = await reclamer('jeton-de-B', 'email_quarantaine_n1sophie');
-    const chezB = metier2(o.journal).filter((x) => x.owner === B);
-    dit(o.code === 200 && o.corps && o.corps.ok && chezB.length > 0,
-      "réclamer : B rejoue l'email arrivé sur son adresse, chez LUI", `HTTP ${o.code} · ${JSON.stringify(metier2(o.journal).map((x) => x.id + '@' + x.owner.slice(0, 2)))}`);
-    const ailleurs = metier2(o.journal).filter((x) => x.owner !== B);
-    dit(ailleurs.length === 0, 'réclamer : rien ne part chez Julien ni chez personne d’autre', ailleurs.map((x) => x.id + '@' + x.owner).join(', '));
-    const vente = metier2(o.journal).find((x) => /^email_sale_/.test(x.id));
-    dit(!!vente && vente.data && vente.data.receivedAt === '2026-09-28T07:15:00.000Z',
-      "réclamer : la vente garde la date d'ARRIVÉE de l'email, pas celle du rejeu", vente ? String(vente.data && vente.data.receivedAt) : 'aucune vente écrite');
-    const del = o.journal.filter((x) => x.m === 'DELETE');
-    const vide = o.journal.filter((x) => x.m === 'POST' && x.id === 'email_quarantaine_n1sophie');
-    dit(del.length === 1 && del[0].url.includes('owner=eq.' + NEUTRE) && vide.length === 1 && vide[0].owner === NEUTRE && vide[0].data && vide[0].data.supprime,
-      'réclamer : la ligne neutre est vidée LÀ OÙ ELLE EST — jamais une copie vide chez Julien',
-      `${del.map((x) => x.url.replace(/^.*\/rest\/v1\//, '')).join(' · ')} · vidée chez ${vide.map((x) => x.owner).join(',') || 'personne'}`);
+    const ligne = base.find((r) => r.id === 'email_quarantaine_n1sophie');
+    dit(ferme(o) && ligne && ligne.owner === NEUTRE && !ligne.data.supprime && ligne.data.text,
+      "réclamer : même arrivé sur l'adresse déclarée de B, l'e-mail reste entier chez le propriétaire neutre (jamais jeté, jamais rendu)", `HTTP ${o.code}`);
   });
-  // (5 déc., incident des e-mails iCloud) Pas signé par l'expéditeur : listé AVEC sa marque, jamais rejoué sans
-  // la confirmation de son vendeur (le rattrapage automatique n'en envoie pas), rejoué chez lui avec.
-  await essaie('réclamer : non signé', async () => {
+  await essaie('réclamer : non signé, confirmé', async () => {
     raz();
-    const l = await lister('jeton-de-B');
-    const x = ((l.corps && l.corps.emails) || []).find((e) => e.id === 'email_quarantaine_n8nonsigne');
-    dit(x && String(x.nonAuthentifie) === 'true', 'non signé : B le voit dans SA liste, avec la marque « pas signé par l’expéditeur »', JSON.stringify(x));
-    const sans = await reclamer('jeton-de-B', 'email_quarantaine_n8nonsigne');
-    dit(sans.code === 409 && sans.corps && sans.corps.error === 'confirmation-requise' && nonGet(sans.journal).length === 0,
-      'non signé : sans confirmation (le rattrapage automatique), 409 — rien rejoué, rien écrit, rien effacé', `HTTP ${sans.code} · ${nonGet(sans.journal).map((y) => y.m + ' ' + y.id).join(', ')}`);
-    journal2.length = 0;
-    const res = faireRes();
-    await route.default({ method: 'POST', query: {}, headers: { authorization: 'Bearer jeton-de-B' }, body: { id: 'email_quarantaine_n8nonsigne', silencieux: true, confirmeNonAuthentifie: true } }, res);
-    const chezB = metier2(journal2).filter((y) => y.owner === B);
-    dit(res.code === 200 && res.corps && res.corps.ok && chezB.length > 0 && metier2(journal2).every((y) => y.owner === B),
-      'non signé : avec SA confirmation, rejoué chez B seul', `HTTP ${res.code} · ${metier2(journal2).map((y) => y.id + '@' + String(y.owner).slice(0, 2)).join(', ')}`);
-    raz();
-    const c = await reclamer('jeton-de-C', 'email_quarantaine_n8nonsigne');
-    dit(c.code === 404 && nonGet(c.journal).length === 0, 'non signé : C (pas son adresse) ne le réclame pas, même confirmé', `HTTP ${c.code}`);
-  });
-  await essaie('réclamer : C', async () => {
-    raz();
-    const o = await reclamer('jeton-de-C', 'email_quarantaine_n1sophie');
-    dit(o.code === 404 && nonGet(o.journal).length === 0,
-      "réclamer : C ne peut pas rejouer l'email arrivé sur l'adresse de B — ni l'écrire, ni l'effacer",
-      `HTTP ${o.code} · ${nonGet(o.journal).map((x) => x.m + ' ' + (x.id || x.url)).join(', ')}`);
-  });
-  await essaie('réclamer : disputée', async () => {
-    raz();
-    const b = await reclamer('jeton-de-B', 'email_quarantaine_n3dispute');
-    const c = await reclamer('jeton-de-C', 'email_quarantaine_n3dispute');
-    dit(b.code === 404 && c.code === 404 && nonGet(b.journal).length === 0 && nonGet(c.journal).length === 0,
-      'réclamer : une adresse déclarée par DEUX vendeurs ne se réclame par personne', `B ${b.code} · C ${c.code}`);
-    const d = await reclamer('jeton-de-B', 'email_quarantaine_n4deux');
-    dit(d.code === 404 && nonGet(d.journal).length === 0, 'réclamer : deux vendeurs destinataires — personne ne tranche', `HTTP ${d.code}`);
-  });
-  await essaie('réclamer : J sur le tas', async () => {
-    raz();
-    const o = await reclamer('jeton-de-J', 'email_quarantaine_n2inconnue');
-    dit(o.code === 404 && nonGet(o.journal).length === 0,
-      "réclamer : le propriétaire de l'installation ne prend pas un email dont l'adresse n'est à personne", `HTTP ${o.code}`);
-  });
-  await essaie('réclamer : registre illisible', async () => {
-    raz({ registre: true });
-    const o = await reclamer('jeton-de-B', 'email_quarantaine_n1sophie');
-    dit(o.code === 503 && nonGet(o.journal).length === 0,
-      "réclamer : registre illisible → 503 (« réessaie »), jamais « déjà rattaché », et rien n'est écrit", `HTTP ${o.code}`);
-  });
-  await essaie('réclamer : ligne illisible', async () => {
-    raz({ ligne: true });
-    const o = await reclamer('jeton-de-B', 'email_quarantaine_n1sophie');
-    dit(o.code === 503, 'réclamer : la ligne illisible → 503', `HTTP ${o.code}`);
-  });
-  await essaie('réclamer : déjà vidée', async () => {
-    raz();
-    const o = await reclamer('jeton-de-B', 'email_quarantaine_n7vide');
-    // La vraie forme d'une ligne déjà rejouée chez Julien (ses 593, mesurées le 6 octobre).
-    base.push({ owner: J, id: 'email_quarantaine_j2vide', data: { supprime: true, rejoueLe: '2026-08-22T10:00:00.000Z', type: 'traité' } });
-    const j = await reclamer('jeton-de-J', 'email_quarantaine_j2vide');
-    dit(o.code === 404 && j.code === 404 && metier2(o.journal).length === 0 && metier2(j.journal).length === 0,
-      'réclamer : une ligne déjà rejouée (vidée) ne se rejoue pas une seconde fois — pas même un « email inconnu » vide de plus',
-      `B ${o.code} · J ${j.code} · ${metier2(j.journal).map((x) => x.id).join(', ')}`);
-  });
-  await essaie('réclamer : J, ligne d’avant', async () => {
-    raz();
-    const o = await reclamer('jeton-de-J', 'email_quarantaine_j1avant');
-    const del = o.journal.filter((x) => x.m === 'DELETE');
-    dit(o.code === 200 && o.corps && o.corps.ok && metier2(o.journal).every((x) => x.owner === J) && del.length === 1 && del[0].url.includes('owner=eq.' + J),
-      "réclamer : les lignes d'avant (rangées chez Julien) restent rejouables par Julien, et seulement chez lui",
-      `HTTP ${o.code} · ${del.map((x) => x.url.replace(/^.*\/rest\/v1\//, '')).join(' · ')}`);
-    const b = await reclamer('jeton-de-B', 'email_quarantaine_j1avant');
-    dit(b.code === 404 && nonGet(b.journal).length === 0, "réclamer : et B ne prend pas une ligne d'avant de Julien", `HTTP ${b.code}`);
+    const o = await reclamer('jeton-de-B', 'email_quarantaine_n8nonsigne', { confirmeNonAuthentifie: true });
+    dit(ferme(o) && o.journal.length === 0, 'non signé : même avec la confirmation, refusé — rien rejoué', `HTTP ${o.code}`);
   });
 
   // ══ PARTIE 3 (relecture du 6 octobre) : JULIEN À 0 ADRESSE, UN AUTRE DÉCLARE ═
@@ -516,7 +430,7 @@ const BASE_TROIS = () => [
     const lj = await lister3('jeton-de-J');
     const p = perso(lj);
     dit(lj.code === 200 && !!p && p.n === 1 && p.causes && p.causes.inconnue === 1 && !p.auMoins,
-      "Julien (propriétaire de l'installation) reçoit le NOMBRE d'emails que personne ne peut récupérer, et pourquoi — ce n'est plus silencieux",
+      "Julien (propriétaire de l'installation) reçoit le NOMBRE d'emails sans vendeur, et pourquoi — ce n'est plus silencieux",
       `HTTP ${lj.code} · ${JSON.stringify(lj.corps.installation)}`);
     dit(lj.code === 200 && lj.corps.installation && lj.corps.installation.repli === false,
       "et il sait que le repli « installation » ne joue plus (Réglages en tire sa phrase)", JSON.stringify(lj.corps.installation));
@@ -527,16 +441,16 @@ const BASE_TROIS = () => [
       dit(lo.code === 200 && lo.corps.installation === undefined && !/personne|repli/.test(lo.brut) && lo.ids.length === 0,
         `${nom} ne reçoit JAMAIS ce nombre, ni ce booléen, ni l'email`, `HTTP ${lo.code} · ${lo.brut.slice(0, 160)}`);
     }
-    // e) Il déclare SON adresse : il récupère son arriéré par le chemin existant.
+    // e) (20 déc.) Il déclare l'adresse APRÈS coup : l'arriéré ne se réclame plus — il reste conservé, et COMPTÉ.
     base3.push(registre(J, [SHOP]));
     const l2 = await lister3('jeton-de-J');
     const id = n[0] && n[0].id;
-    dit(l2.code === 200 && l2.ids.includes(id), "une fois son adresse déclarée, l'email lui est proposé (liste)", `${l2.ids.join(', ')}`);
+    dit(l2.code === 200 && l2.ids.length === 0, "adresse déclarée après coup : l'e-mail n'est PAS proposé (la réclamation n'existe plus)", `${l2.ids.join(', ')}`);
     const r = await reclamer3('jeton-de-J', id);
     const vente = base3.find((x) => x.owner === J && /^email_sale_/.test(x.id));
-    dit(r.code === 200 && r.corps && r.corps.ok && !!vente, 'et il le récupère (POST) — la vente est rangée chez LUI', `HTTP ${r.code} · ${vente ? vente.id : 'aucune vente chez J'}`);
-    const l3 = await lister3('jeton-de-J');
-    dit(l3.code === 200 && perso(l3) && perso(l3).n === 0, 'après quoi le nombre retombe à 0', JSON.stringify(l3.corps.installation));
+    dit(r.code === 410 && !vente && neutres3().length === 1, "et un POST fabriqué ne le récupère pas : aucune vente chez lui, la ligne reste entière au neutre", `HTTP ${r.code} · ${vente ? vente.id : 'aucune vente chez J'} · ${neutres3().length} au neutre`);
+    dit(l2.code === 200 && perso(l2) && perso(l2).n === 1 && perso(l2).causes && perso(l2).causes.reliee === 1,
+      "et il reste COMPTÉ (cause « reliée après son arrivée ») : un e-mail que plus personne ne récupère ne disparaît pas du nombre", JSON.stringify(l2.corps.installation));
   });
   await essaie('partie 3 : seul à déclarer', async () => {
     if (!inbound3) return;
@@ -554,26 +468,23 @@ const BASE_TROIS = () => [
     base3 = [registre(T, ['essai@vrm.center']), neutre('email_quarantaine_q1', [SHOP]), { owner: J, id: 'email_quarantaine_q0avant', data: { ...LIGNE, adresses: [SHOP] } }];
     panne3 = { compte: true };
     const lj = await lister3('jeton-de-J');
-    dit(lj.code === 200 && lj.ids.includes('email_quarantaine_q0avant') && lj.corps.installation && lj.corps.installation.personne === null,
-      "le compte ne se lit pas : « pas su » (null), jamais 0 — et sa liste reste rendue", `HTTP ${lj.code} · ${JSON.stringify(lj.corps.installation)}`);
+    dit(lj.code === 200 && lj.ids.length === 0 && lj.corps.installation && lj.corps.installation.personne === null,
+      "le compte ne se lit pas : « pas su » (null), jamais 0 — la réponse reste rendue (vide : rien à réclamer)", `HTTP ${lj.code} · ${JSON.stringify(lj.corps.installation)}`);
     panne3 = {};
   });
-  await essaie('partie 3 : liste == réclamation', async () => {
+  await essaie('partie 3 : arrivé avant la déclaration', async () => {
     if (!inbound3) return;
     base3 = [registre(J, ['recu@vrm.center']), registre(B, ['b@vrm.center']),
-      neutre('email_quarantaine_r1avantdecl', ['b@vrm.center'])];   // arrivé avant que B déclare : à lui
+      neutre('email_quarantaine_r1avantdecl', ['b@vrm.center'])];   // arrivé avant que B déclare
     panne3 = {};
-    const e = await envoyer3(venteVers('x@inconnu.fr b@vrm.center', 9102));   // un To mal formé, mesuré par la relecture
-    // Le même, que le TAMIS de la base laisse passer (l'étiquette « + » de
-    // « b+y@ » fait un candidat) : c'est le JUGEMENT qui doit être celui du POST.
+    const e = await envoyer3(venteVers('x@inconnu.fr b@vrm.center', 9102));
     await envoyer3(venteVers('b+y@autre.fr b@vrm.center', 9103));
     const lb = await lister3('jeton-de-B');
     const refus = [];
-    for (const id of lb.ids) { const r = await reclamer3('jeton-de-B', id); if (r.code !== 200) refus.push(`${id} → ${r.code}`); }
-    dit(e.code === 200 && lb.code === 200 && lb.ids.length >= 1 && refus.length === 0,
-      "liste == réclamation : tout email proposé à B se réclame — « x@inconnu.fr b@vrm.center » et « b+y@autre.fr b@vrm.center », que la réclamation refuse, ne sont plus proposés",
-      `liste ${lb.code} · ${lb.ids.join(', ')} · refusés : ${refus.join(', ') || 'aucun'}`);
-    dit(lb.ids.includes('email_quarantaine_r1avantdecl'), "et l'autre sens : celui arrivé sur son adresse avant qu'il la déclare lui est bien proposé", lb.ids.join(', '));
+    for (const r0 of neutres3()) { const r = await reclamer3('jeton-de-B', r0.id); if (r.code !== 410) refus.push(`${r0.id} → ${r.code}`); }
+    dit(e.code === 200 && lb.code === 200 && lb.ids.length === 0 && refus.length === 0 && neutres3().some((x) => x.id === 'email_quarantaine_r1avantdecl'),
+      "arrivé sur l'adresse de B avant qu'il la déclare : ni proposé, ni réclamable — conservé au neutre",
+      `liste ${lb.code} · ${lb.ids.join(', ')} · acceptés : ${refus.join(', ') || 'aucun'}`);
   });
   await essaie('partie 3 : 25 000 lignes neutres', async () => {
     if (!inbound3) return;
@@ -583,8 +494,8 @@ const BASE_TROIS = () => [
     for (let i = 0; i < 25001; i++) base3.push({ owner: NEUTRE, id: 'email_quarantaine_z' + String(i).padStart(6, '0'), data: { subject: 'spam', raison: 'aucune adresse de réception lisible', at: '2026-10-01', adresses: [], destinataires: '[]' } });
     panne3 = {};
     const lb = await lister3('jeton-de-B');
-    dit(lb.code === 200 && lb.ids.includes('email_quarantaine_aaaasienne') && lb.ids.includes('email_quarantaine_aaabpourb') && lb.req <= 8,
-      'liste bornée : 25 001 lignes neutres à personne n’empêchent pas B de voir les siennes — sans relire le tas',
+    dit(lb.code === 200 && lb.ids.length === 0 && lb.req <= 1,
+      'liste bornée : 25 001 lignes neutres — la liste d’un vendeur ne relit rien (rien à réclamer)',
       `HTTP ${lb.code} · ${lb.ids.length} rendus · ${lb.req} requêtes`);
     const lj = await lister3('jeton-de-J');
     const p = perso(lj);
@@ -595,14 +506,14 @@ const BASE_TROIS = () => [
   });
 
   // ── En dernier : base non cloisonnée (la sonde d'email-inbound se mémorise) ──
-  global.fetch = fetchPartie1;
+  global.fetch = compter(fetchPartie1);
   await essaie('base sans colonne owner', async () => {
     const o = await appeler('jeton-de-J', { sansColonne: true });
-    dit(o.code === 200 && o.corps && o.corps.ok,
-      'base non cloisonnée (une seule boutique) : le rattachement marche comme avant', `HTTP ${o.code}`);
+    dit(ferme(o) && o.sorties === 0,
+      'base non cloisonnée (une seule boutique) : la réclamation est fermée là aussi', `HTTP ${o.code}`);
   });
 
   console.log(ko ? `\n❌ audit-email-rattacher : ${ko} rouge(s), ${ok} vert(s)`
-                 : `\n✅ audit-email-rattacher : ${ok} contrôles — un email mis de côté ne se rattache qu'à son vendeur`);
+                 : `\n✅ audit-email-rattacher : ${ok} contrôles — aucun e-mail mis de côté ne se réclame ; il reste conservé (décision du 20 déc.)`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error('❌ audit-email-rattacher est tombé :', e && e.message); process.exit(1); });

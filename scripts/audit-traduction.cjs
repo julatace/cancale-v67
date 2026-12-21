@@ -63,7 +63,7 @@ const MIGRES = [
   ['src/ReponseNavigateur.jsx', ['*']],   // (28 nov., ia-sans-cle) « ✦ Proposer », l'IA du navigateur
   ['src/natif/ecrans/PairesDorment.jsx', ['*']],   // (27 nov.) « Paires qui dorment », le plan
   ['src/RelierMaBoite.jsx', ['*']],   // (19 nov., emails-mail) « Relier ma boîte » accompagné
-  ['src/BoiteEmails.jsx', ['Compris', 'Lecture', 'Ligne', 'Pile', 'ARelier', 'Quarantaine', 'MessageOrigine', 'PuceCode']],   // (19 nov., emails-mail) E-mails comme Mail
+  ['src/BoiteEmails.jsx', ['Compris', 'Lecture', 'Ligne', 'Pile', 'ARelier', 'MessageOrigine', 'PuceCode']],   // (19 nov., emails-mail) E-mails comme Mail
   ['src/communaute/Accompagnement.jsx', ['*']],
   ['src/communaute/CoucouCarte.jsx', ['*']],   // (17 nov., carte-coucou) le coucou de la carte   // (17 nov., groupes-coucou) Communauté → Groupes : créer en trois étapes, le coucou
   ['src/JourneeStudio.jsx', ['*']],   // (14 nov., Studio) la grille Bento de Ma journée

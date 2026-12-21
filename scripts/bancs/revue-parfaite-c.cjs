@@ -45,10 +45,11 @@ const xDe = (pg, sel) => pg.evaluate((s) => { const e = document.querySelector(s
       const tel = vue.startsWith('tel');
       // C1 / C2 — E-mails
       { const { ctx, pg } = await page(nav, ICI, vue, 'emails');
-        await pg.waitForSelector('[data-boite="pas-su"], [data-v2-mail-quarantaine="pas-su"]', { timeout: 15000 }).catch(() => {});
+        await pg.waitForSelector('[data-boite="pas-su"]', { timeout: 15000 }).catch(() => {});
         const t = await texte(pg);
         J.dit(vue, 'C1 E-mails en panne : « Ta boîte VRM : pas encore chargée » (accord)', /Ta boîte VRM : pas encore chargée/.test(t) && !/Ta boîte VRM : pas encore chargé(?!e)/.test(t), (t.match(/Ta boîte VRM[^\n]*/) || [''])[0]);
-        if (/E-mails à rattacher/.test(t)) J.dit(vue, 'C1 « E-mails à rattacher : pas encore chargés » (accord)', /E-mails à rattacher : pas encore chargés/.test(t), (t.match(/E-mails à rattacher[^\n]*/) || [''])[0]);
+        // (20 déc., décision de Julien) Plus d'« E-mails à rattacher » : la phrase ne doit plus exister du tout.
+        J.dit(vue, 'C1 plus d’« E-mails à rattacher » (la réclamation n’existe plus)', !/E-mails à rattacher/.test(t), (t.match(/E-mails à rattacher[^\n]*/) || [''])[0]);
         if (!tel) { const h = await xDe(pg, '#vrm-contenu h1'); const c = await xDe(pg, '.n-mail-boite'); J.dit(vue, 'C2 E-mails : la boîte commence au bord du titre', h && c && Math.abs(h.x - c.x) <= 2, `titre ${h && Math.round(h.x)} · boîte ${c && Math.round(c.x)}`); }
         await ctx.close(); }
       // C3 — Organisation (téléphone)
