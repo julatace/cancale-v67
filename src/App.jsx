@@ -18968,7 +18968,7 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
             tel quel en public/vrm-marque-icone.svg (scripts/marque-icone-svg.py), tracé en currentColor : net, à l'encre du thème, sans carré.
             À côté, le voyant de l'extension (src/extension/IndicateurExtension.jsx, chargé à la demande : la règle des connexions reste
             hors du premier JS) ; sa place est tenue pendant le chargement (rien ne bouge). */}
-        <svg className="n-marque-vrm" role="img" aria-label="VRM" width="73" height="18" viewBox="0 0 407.1 100" data-marque-vrm="" data-marque-vrm-icone=""><use href="/vrm-marque-icone.svg#vrm"/></svg>
+        <svg className="n-marque-vrm" role="img" aria-label="VRM" width="73" height="18" viewBox="0 0 407.1 100" data-marque-vrm="" data-marque-vrm-icone="" data-vrm-mot=""><use href="/vrm-marque-icone.svg#vrm"/></svg>
         <span className="n-ie-place" data-ie-place=""><React.Suspense fallback={<span className="n-ie-attente" aria-hidden="true" style={{ display: 'inline-block', width: 44, height: 28 }}/>}><IndicateurExtensionDiffere/></React.Suspense></span>
         {/* (1er déc., rafale-plus) « Nouveau » : la même feuille d'actions que le « + » du téléphone (Photos, Préparer, Publier, Scanner, Relier).
             (14 déc., barre-laterale) À la forme de la famille des boutons : pilule 44, disque d'encre « + », libellé 15/600 ; réduite, le disque seul. */}

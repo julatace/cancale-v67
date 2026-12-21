@@ -76,13 +76,13 @@ const MESURE = ([clavier]) => {
   // qu'un disque de quelques px : elle n'est le fond du point mesuré que si le point tombe DANS ce disque. Tout autre dégradé
   // reste jugé comme avant (le pire arrêt).
   const horsDuPoint = (x, img, X, Y) => {
-    const P = '(-?[\\d.]+px|-?[\\d.]+%|calc\\(100% - [\\d.]+px\\))';
+    const P = '(-?[\\d.]+px|-?[\\d.]+%|calc\\(100% - [\\d.]+px\\)|calc\\(-[\\d.]+px \\+ 100%\\))';   // Chrome écrit « calc(-6px + 100%) »
     const m = new RegExp('^radial-gradient\\(circle at ' + P + ' ' + P + ',[^]*?(?:rgba?\\([^)]*\\)|transparent) ([\\d.]+)px\\)$').exec(img.trim());
     if (!m || /,\s*(?:radial|linear|conic)-gradient/.test(img)) return false;
     const R = parseFloat(m[3]); if (!(R > 0 && R <= 8)) return false;
     const r0 = x.getBoundingClientRect(), k = getComputedStyle(x), bl = parseFloat(k.borderLeftWidth) || 0, bt = parseFloat(k.borderTopWidth) || 0;
     const w = r0.width - bl - (parseFloat(k.borderRightWidth) || 0), h = r0.height - bt - (parseFloat(k.borderBottomWidth) || 0);
-    const pos = (t, L) => (/^calc/.test(t) ? L - parseFloat(t.slice(10)) : /%$/.test(t) ? L * parseFloat(t) / 100 : parseFloat(t));
+    const pos = (t, L) => (/^calc/.test(t) ? L - Math.abs(parseFloat(/-?([\d.]+)px/.exec(t)[1])) : /%$/.test(t) ? L * parseFloat(t) / 100 : parseFloat(t));
     return Math.hypot(X - (r0.left + bl + pos(m[1], w)), Y - (r0.top + bt + pos(m[2], h))) > R + 1;
   };
   // Le fond RÉEL sous un point de l'élément ; `null` si une photo est derrière (on ne juge pas un texte posé sur une photo).
