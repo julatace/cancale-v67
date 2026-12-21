@@ -33,7 +33,9 @@ const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim
 const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'banc-logo-extension-sites');
 fs.mkdirSync(SORTIE, { recursive: true });
 const VUES = liste('VUES', '1512-sombre,1512-clair,390-sombre').map((x) => { const [w, t] = x.split('-'); return { W: Number(w), sombre: t === 'sombre', nom: x }; });
-const CAS = liste('CAS', 'logo-on,logo-off,logo-passu,stock,annonces,achats,ventes,filtre,avatar');
+// `avatar` n'est pas dans la liste par défaut : la pastille d'état du haut est rendue MUETTE (App.jsx, `data-n-etat-muet`, display:none) ;
+// CAS=avatar la vérifie le jour où elle revient à l'écran.
+const CAS = liste('CAS', 'logo-on,logo-off,logo-passu,stock,annonces,achats,ventes,filtre');
 const MOT = path.join(__dirname, '..', '..', 'public', 'vrm-wordmark-v3.png');
 const EXT_ATTENDUE = (/const EXT_ATTENDUE = '([^']+)'/.exec(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'App.jsx'), 'utf8')) || [])[1] || '5.300.0';
 
@@ -79,9 +81,9 @@ const PONT_MINI = ({ version, uid, login }) => {
 const fondDe = (pg, sel) => pg.evaluate((sel) => { const e = [...document.querySelectorAll(sel)].find((x) => x.getClientRects().length); if (!e) return null;
   const rgba = (c) => { const m = (c.match(/[\d.]+/g) || []).map(Number); if (/^color\(srgb/.test(c)) return { r: m[0] * 255, g: m[1] * 255, b: m[2] * 255, a: m.length > 3 ? m[3] : 1 }; return { r: m[0], g: m[1], b: m[2], a: m.length > 3 ? m[3] : 1 }; };
   const cs = getComputedStyle(e), cb = getComputedStyle(e, '::before'), d = getComputedStyle(e, '::after');
-  const bord = cs.backgroundClip === 'padding-box' ? parseFloat(cs.borderTopWidth) || 0 : 0; const couches = [{ c: cs.backgroundColor, r: Math.max(0, parseFloat(cs.borderTopLeftRadius) - bord) }]; if (cb.content !== 'none' && cb.content !== 'normal') couches.push({ c: cb.backgroundColor, r: parseFloat(cb.borderTopLeftRadius) });
+  const bord = cs.backgroundClip === 'padding-box' ? parseFloat(cs.borderTopWidth) || 0 : 0; const couches = [{ c: cs.backgroundColor, ray: Math.max(0, parseFloat(cs.borderTopLeftRadius) - bord) }]; if (cb.content !== 'none' && cb.content !== 'normal') couches.push({ c: cb.backgroundColor, ray: parseFloat(cb.borderTopLeftRadius) });
   const vues = couches.map((k) => ({ ...k, ...rgba(k.c) })).filter((k) => k.a > 0.02);
-  const pire = vues.reduce((m, k) => { const L = (0.2126 * k.r + 0.7152 * k.g + 0.0722 * k.b) / 255 * k.a; return !m || L > m.L ? { L, c: k.c, a: k.a, rayon: k.r } : m; }, null);
+  const pire = vues.reduce((m, k) => { const L = (0.2126 * k.r + 0.7152 * k.g + 0.0722 * k.b) / 255 * k.a; return !m || L > m.L ? { L, c: k.c, a: k.a, rayon: k.ray } : m; }, null);
   return { L: pire ? pire.L : 0, c: pire ? pire.c : 'transparent', rayon: pire ? pire.rayon : null, couches: vues.length, diode: (d.content !== 'none' && d.content !== 'normal' && parseFloat(d.width) > 0 && parseFloat(d.width) <= 8) || /radial-gradient/.test(cs.backgroundImage) }; }, sel);
 async function f4(pg, ou) {
   // F4 : TOUT état choisi de l'en-tête (pilules, segmentés, bascule liste/grille) a la même forme : tuile éclaircie + diode, jamais la capsule blanche.
@@ -159,7 +161,7 @@ function releverMarques() {
       w: r1(r.width), h: r1(r.height), pw: posee.w, ph: posee.h, x: Math.round(r.left), y: Math.round(r.top),
       dx: r1((dr.left + dr.right) / 2 - (r.left + r.right) / 2), dy: r1((dr.top + dr.bottom) / 2 - (r.top + r.bottom) / 2),
       cy: r1(r.top + r.height / 2), rangee, parent: par ? (par.className && String(par.className).split(' ')[0]) || par.tagName : '', idParent: par ? [...document.querySelectorAll('*')].indexOf(par) : -1,
-      txt: txt == null ? null : r1(txt - (r.top + r.height / 2)), rot };
+      txt: txt == null ? null : r1(txt - (r.top + r.height / 2)), rot, colonneSite: !!(par && par.matches('.n-tt-td[data-tt-col="site"]')) };
   });
   return { marques, debord: document.documentElement.scrollWidth > innerWidth + 1 };
 }
@@ -174,7 +176,9 @@ function jugerMarques(ou, res) {
   dit(M.every((m) => m.composant), `${ou} M1 : ${M.length} marques, toutes par le composant unique (Kops compris)`, M.filter((m) => !m.composant).slice(0, 4));
   const malTaille = M.filter((m) => !m.t || Math.abs(m.h - m.t) > 1 || (m.forme !== 'tuile' && Math.abs(m.w - m.t * 1.5) > 1) || (m.forme === 'tuile' && Math.abs(m.w - m.t) > 1));
   dit(!malTaille.length, `${ou} M2 : une boîte par taille (hauteur = taille, largeur 1,5 × la taille hors tuile) à 1 px`, malTaille.slice(0, 4));
-  const decentre = M.filter((m) => Math.abs(m.dx) > 1 || Math.abs(m.dy) > 1);
+  // Seule exception, voulue (17 déc., banc ordi-sobre H) : dans la colonne « Site » d'un tableau, le dessin part du bord gauche, au
+  // droit du nom de la colonne ; il y reste centré en hauteur.
+  const decentre = M.filter((m) => (!m.colonneSite && Math.abs(m.dx) > 1) || Math.abs(m.dy) > 1);
   dit(!decentre.length, `${ou} M3 : chaque dessin centré dans sa boîte (± 1 px)`, decentre.slice(0, 4));
   const penche = M.filter((m) => m.rot || Math.abs(m.w - m.pw) > 1 || Math.abs(m.h - m.ph) > 1);
   dit(!penche.length, `${ou} M4 : marques droites (ni rotation ni inclinaison)`, penche.slice(0, 4));

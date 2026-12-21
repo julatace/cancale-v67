@@ -226,7 +226,7 @@ html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu > .n-ad-puce-pilule { box-s
 /* (20 déc., logo-extension-sites — coordinateur : « tuile un peu plus claire + diode, rayon 10–12, plus de capsule blanche ») La rangée
    Plateformes · Comptes : tuiles de rayon 10 ; la choisie s'éclaircit d'un cran (jamais pleine de blanc), une diode à gauche, texte à l'encre.
    Sélecteurs à 7 :root : ordi-sobre.css (6 :root) peignait la choisie en blanc, en capsule de 999 px ; l'état choisi (tuile + diode) est la règle commune B21 de src/natif/boutons-parfaits.css. */
-html:root:root:root:root:root:root:root body .n-fsc-sec .n-fsc-defile > .n-contour, html:root:root:root:root:root:root:root body .n-fsc-sec > .n-fsc-b { border-radius: 10px !important; }
+html:root:root:root:root:root:root:root body .n-fsc-sec .n-fsc-defile > .n-contour, html:root:root:root:root:root:root:root body .n-fsc-sec > .n-fsc-b { border-radius: 14px !important; }   /* 14 avec le bord transparent de 4 : 10 peints */
 html:root:root:root:root:root:root:root body .n-fsc-sec .n-fsc-defile > .n-contour::before, html:root:root:root:root:root:root:root body .n-fsc-sec > .n-fsc-b::before { border-radius: 10px !important; }
 html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu > .n-ad-puce-pilule::before, html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu::before { border-color: transparent !important; box-shadow: none !important; }
 }
