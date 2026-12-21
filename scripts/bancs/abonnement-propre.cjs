@@ -159,6 +159,8 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         dit(p.deborde <= 0, `  390 px : rien ne déborde`, String(p.deborde));
         await capture(pg, `essai-j${j}-390`);
         await pg.locator('[data-bandeau-abonnement] button', { hasText: 'Gérer' }).first().click(); await pg.waitForTimeout(1500);
+        // (21 déc.) La page Abonnement peut encore dire « chargement » à 1,5 s : on attend qu'elle ait LU son état (10 s au plus).
+        await pg.waitForFunction(() => { const w = document.querySelector('[data-abonnement]'); return w && w.getAttribute('data-abonnement') !== 'chargement'; }, null, { timeout: 10000 }).catch(() => {});
         const q = await lirePage(pg);
         dit(q.etat === 'actif' && q.fin === 'essai', '  « Gérer » ouvre la page Abonnement', `${q.etat} · ${q.fin}`);
         await pg.locator('[data-bandeau-abonnement] [aria-label^="Masquer"]').first().click().catch(() => {}); await pg.waitForTimeout(400);
@@ -201,11 +203,21 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       if (!r) return null;
       const fl = [...r.querySelectorAll('[data-apercu-floute]')];
       // Une liste « extrait » : ses 3 premières lignes nettes, la 4e floutée.
-      const listes = [...r.querySelectorAll('*')].filter((e) => e.children.length >= 4 && e.children[3].hasAttribute('data-apercu-floute'));
-      const extrait = listes.filter((e) => [0, 1, 2].every((i) => !e.children[i].hasAttribute('data-apercu-floute') && !e.children[i].closest('[data-apercu-floute]')));
-      extrait.sort((x, y) => (y.innerText || '').length - (x.innerText || '').length);
+      // (21 déc.) Les lignes d'une liste sont celles que la règle a RANGÉES (`data-apercu-liste` + `data-apercu-rang`,
+      // src/abonnement/apercu.js) : une liste rangée par groupes (« À envoyer · 3 », « En route · 1 ») n'a pas 4 enfants
+      // sous un même parent, et l'ancienne mesure (le 4e enfant d'un parent) prenait les cellules d'une ligne de tableau pour
+      // une liste. Une ligne « nette » : ni elle ni un parent flouté, et du texte lisible (un squelette de chargement n'en a pas).
+      const net = (e) => !e.closest('[data-apercu-floute]');
+      const parListe = new Map();
+      for (const e of r.querySelectorAll('[data-apercu-liste][data-apercu-rang]')) {
+        const k = e.getAttribute('data-apercu-liste'); if (!parListe.has(k)) parListe.set(k, []);
+        parListe.get(k)[Number(e.getAttribute('data-apercu-rang'))] = e;
+      }
+      const listes = [...parListe.values()].filter((l) => l[3] && l[3].hasAttribute('data-apercu-floute'));
+      const extrait = listes.filter((l) => [0, 1, 2].every((i) => l[i] && net(l[i]) && (l[i].innerText || '').trim().length > 0));
+      extrait.sort((x, y) => y.slice(0, 3).reduce((n, e) => n + (e.innerText || '').length, 0) - x.slice(0, 3).reduce((n, e) => n + (e.innerText || '').length, 0));
       const echantillon = fl.map((e) => (e.innerText || '').trim()).find((t) => t.length > 6) || '';
-      const nettes = extrait[0] ? [0, 1, 2].map((i) => (extrait[0].children[i].innerText || '').trim().slice(0, 40)) : [];
+      const nettes = extrait[0] ? [0, 1, 2].map((i) => (extrait[0][i].innerText || '').trim().slice(0, 40)) : [];
       const s = fl[0] ? getComputedStyle(fl[0]) : null;
       document.getSelection().removeAllRanges();
       const plage = document.createRange(); plage.selectNodeContents(r); document.getSelection().addRange(plage);
@@ -225,6 +237,10 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       await essaie(`aperçu ${tab} ${largeur}`, async () => {
         const { ctx, pg, rest, erreurs } = await ouvrir(nav, { abo: ETATS.expire, tab, vue: 'reglages', largeur, sombre, donnees: true });
         await pg.waitForTimeout(1500);
+        // (21 déc.) Machine lente : à 1512 px, Ventes peut encore montrer son squelette (`aria-busy`) à 5 s — on attend que
+        // l'écran ait FINI de lire (15 s au plus), jamais un délai de plus à l'aveugle ; un squelette jugé n'a aucun texte.
+        await pg.waitForFunction((tab) => { const r = document.querySelector('[data-attente-ecran="' + tab + '"]'); return !!r && r.getAttribute('data-attente') === 'pret' && !r.querySelector('[aria-busy="true"]'); }, tab, { timeout: 15000 }).catch(() => {});
+        await pg.waitForTimeout(300);
         const a = await lireApercu(pg, tab);
         const nom = `${tab} ${largeur}${sombre ? ' sombre' : ''}`;
         dit(a && !a.porte && a.coque && a.apercu && erreurs.length === 0, `${nom} : l’app s’ouvre en APERÇU (pas la porte), sur des données lues`, JSON.stringify(a && { porte: a.porte, coque: a.coque, apercu: a.apercu, lectures: rest.lectures }) + ' ' + erreurs.join('|'));
@@ -238,7 +254,8 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         await capture(pg, `apercu-${tab}-${largeur}${sombre ? '-sombre' : ''}`);
         // Aucune action : un clic sur un bouton NET de l'écran est arrêté.
         const avant = { ecr: rest.ecritures, url: pg.url() };
-        const b = pg.locator(`[data-attente-ecran="${tab}"] button:not([data-apercu-floute] button)`).first();
+        // (21 déc.) Un bouton NET : ni flouté lui-même (`inert`, aucun clic ne l'atteint), ni dans un bloc flouté.
+        const b = pg.locator(`[data-attente-ecran="${tab}"] button:not([data-apercu-floute]):not([data-apercu-floute] button)`).first();
         const nb = await b.count();
         if (nb) await b.click({ timeout: 3000 }).catch(() => {});
         await pg.waitForTimeout(700);
@@ -283,7 +300,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
     for (const [nom, fin, verifie] of [
       ['actif', 'actif', (p) => new RegExp(String.raw`Abonné · ${PX.SOLO.virgule}`).test(p.texte) && /Prochain prélèvement le/.test(p.texte) && p.boutons.includes('Résilier') && p.boutons.some((x) => /carte/i.test(x))],
       ['resilie', 'resilie', (p) => /Fin le/.test(p.texte) && /aucun autre prélèvement/.test(p.texte) && p.boutons.some((x) => /Reprendre/.test(x)) && !p.boutons.includes('Résilier')],
-      ['impaye', 'impaye', (p) => /n'est pas passé/.test(p.texte) && p.boutons.some((x) => /Mettre à jour ma carte/.test(x))],
+      ['impaye', 'impaye', (p) => /n['’]est pas passé/.test(p.texte) && p.boutons.some((x) => /Mettre à jour ma carte/.test(x))],
       ['stripeAbsent', 'non-branche', (p) => /pas encore ouvert/.test(p.texte) && p.boutons.length === 0],
     ]) {
       await essaie(nom, async () => {
