@@ -705,6 +705,14 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // Une lecture ratée (un site « pas lu ») ne fait pas attendre : la rangée le dit.
   const baseP = !surRoute ? ((E.lu || (E.rangs.length && pasLusP.length)) ? E.rangs : null) : R && R.lu ? R.rangs : null;
   const optionsS = React.useMemo(() => optionsSites(Array.isArray(baseP) ? baseP : [], { pasLus: pasLusP }), [baseP, pasLusP]);
+  // (21 déc., « nouvelle vente … en surbrillance ») Les ventes eBay n'ont aucun journal d'extension : la liste « à envoyer », lue
+  // EN ENTIER (Vinted lu, eBay pas « pas lu »), dit ce qui est arrivé — par SA clé de rangée, jamais un titre (src/arrivees/
+  // arrivees.js `noterListe` ; la première liste pose la mémoire en silence).
+  const clesEbay = E.lu && !pasLusP.includes('ebay') ? E.rangs.filter((r) => r && r.site === 'ebay' && r.cle).map((r) => String(r.cle)).sort().join(',') : null;
+  React.useEffect(() => {
+    if (clesEbay == null) return;
+    import('../../arrivees/arrivees.js').then((x) => x.noterListe({ sorte: 'ventes', site: 'ebay', tab: 'ventes', ids: clesEbay ? clesEbay.split(',') : [] })).catch(() => {});
+  }, [clesEbay]);
   const sitesP = sitesEffectifs(choixS.join(','), optionsS);
   const optionsC = React.useMemo(() => optionsComptes(filtrerSites(Array.isArray(baseP) ? baseP : [], sitesP)), [baseP, sitesP.join(',')]);   // eslint-disable-line react-hooks/exhaustive-deps
   const comptesP = comptesEffectifs(choixC, optionsComptes(Array.isArray(baseP) ? baseP : []));

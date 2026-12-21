@@ -47,11 +47,17 @@
 
 /* « Nouveau » dans l'écran : un voile de l'accent avec 8 px d'air, une étiquette discrète en bas à droite. */
 :root body [data-vrm-nouveau] {
+  /* (21 déc.) Le voile est une couche à part (`.vrm-nouveau-voile`, posée par ./Arrivees.jsx) : son départ est un fondu
+     d'OPACITÉ (jamais une couleur animée). `isolation` : la couche passe sous le contenu de la rangée, au-dessus de son fond. */
+  isolation: isolate; border-radius: 8px;
+  /* 8 px d'air autour du contenu : posés par ./Arrivees.jsx (`marquer`), d'après la marge et le remplissage de la rangée. */
+}
+:root body [data-vrm-nouveau] > .vrm-nouveau-voile {
   /* Un voile de l'accent DANS les bords de la rangée (ni débord sur les séparateurs ni sur la colonne de la carte),
      opaque, aucune couleur nouvelle (l'accent mêlé à la surface de la carte). */
-  background-color: color-mix(in srgb, var(--n-accent, #000) 10%, var(--n-surface, var(--n-carte, #fff))) !important;
-  border-radius: 8px; transition: background-color 600ms cubic-bezier(0.23, 1, 0.32, 1);
-  /* 8 px d'air autour du contenu : posés par ./Arrivees.jsx (`marquer`), d'après la marge et le remplissage de la rangée. */
+  position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background-color: color-mix(in srgb, var(--n-accent, #000) 10%, var(--n-surface, var(--n-carte, #fff)));
+  transition: opacity 600ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 /* L'étiquette : discrète — une diode et « Nouveau » à l'accent, sans capsule ni aplat blanc. */
 :root body [data-vrm-nouveau] > .vrm-nouveau-tag {
@@ -73,8 +79,8 @@
 :root body [data-vrm-nouveau] > .vrm-nouveau-tag[data-pos="bord"] > .vrm-nouveau-mot {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
 }
-:root body [data-vrm-nouveau][data-vrm-nouveau-fin] { background-color: transparent !important; }
+:root body [data-vrm-nouveau][data-vrm-nouveau-fin] > .vrm-nouveau-voile { opacity: 0; }
 :root body [data-vrm-nouveau][data-vrm-nouveau-fin] > .vrm-nouveau-tag { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
-  :root body [data-vrm-nouveau], :root body [data-vrm-nouveau] > .vrm-nouveau-tag, .vrm-arr-n { transition: none; }
+  :root body [data-vrm-nouveau] > .vrm-nouveau-voile, :root body [data-vrm-nouveau] > .vrm-nouveau-tag, .vrm-arr-n { transition: none; }
 }

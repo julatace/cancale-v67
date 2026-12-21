@@ -131,14 +131,15 @@ async function parcours(nav, vue, ICI, { reduit = false } = {}) {
     let s = [];
     for (let i = 0; i < 25 && s.length < 2; i++) { await pg.waitForTimeout(200); s = await surlignes(pg); }
     await pg.waitForTimeout(300); s = await surlignes(pg);
-    const diag = await pg.evaluate((nA) => ({ dom: nA.map((x) => document.querySelectorAll(`[data-av-tuile="${x}"],[data-av-rangee-tx="${x}"]`).length), tuiles: document.querySelectorAll('[data-av-tuile]').length, attente: (() => { try { return localStorage.getItem('vrm_arrivees_onglets'); } catch (_) { return '?'; } })(), texte: document.body.innerText.includes('Nike Dunk Low Panda') }), nA).catch(() => null);
+    const diag = await pg.evaluate((nA) => ({ dom: nA.map((x) => document.querySelectorAll(`[data-av-tuile="${x}"],[data-av-rangee-tx="${x}"]`).length), tuiles: document.querySelectorAll('[data-av-tuile]').length, attente: (() => { try { return localStorage.getItem('vrm_nonvus'); } catch (_) { return '?'; } })(), texte: document.body.innerText.includes('Nike Dunk Low Panda') }), nA).catch(() => null);
     if (diag) { diag.lect = J.lectures.filter((l) => l.t >= tRecharge && /orders/.test(l.u)).map((l) => l.u.slice(0, 90)); if (process.env.DIAG) console.log('DIAG', JSON.stringify({ texte: diag.texte, lect: diag.lect })); }
     dit(nomV, 'S : Achats surligne exactement les 2 achats nouveaux (par n° de transaction)', s.length === 2 && nA.every((x) => s.includes(x)), JSON.stringify(s) + ' ' + JSON.stringify(diag));
     const tete = await pg.evaluate(() => [...document.querySelectorAll('[data-av3-liste] [data-av-tuile]')].filter((e) => e.getBoundingClientRect().height > 0).slice(0, 2).map((e) => e.getAttribute('data-av-tuile'))).catch(() => []);
     dit(nomV, 'S : les 2 nouveaux sont en tête de leur liste', nA.every((x) => tete.includes(x)), JSON.stringify(tete));
     const tag = await pg.evaluate(() => [...document.querySelectorAll('[data-vrm-nouveau-tag]')].map((e) => e.textContent)).catch(() => []);
     dit(nomV, 'S : chacun porte « Nouveau »', tag.length === 2 && tag.every((t) => t === 'Nouveau'), JSON.stringify(tag));
-    // Vu = À L'ÉCRAN 3 s, pas l'onglet seulement ouvert : plus bas dans la liste, « Nouveau » reste.
+    // (21 déc.) Vu = la rangée À L'ÉCRAN (moitié visible ~1 s) ou ouverte — jamais l'onglet seulement ouvert : plus bas dans la
+    // liste, « Nouveau » reste.
     const aLEcran = () => pg.evaluate(() => [...document.querySelectorAll('[data-vrm-nouveau]')].some((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.bottom > 60 && r.top < innerHeight - 90; })).catch(() => null);
     if (await aLEcran() === false) {
       await pg.waitForTimeout(4500);
@@ -151,13 +152,14 @@ async function parcours(nav, vue, ICI, { reduit = false } = {}) {
     await pg.waitForTimeout(3800);
     const s2 = await pg.evaluate(() => document.querySelectorAll('[data-vrm-nouveau]').length).catch(() => -1);
     const n2 = await nombres(pg);
-    dit(nomV, 'S : vus — montrés 3 s, plus rien de surligné', s2 === 0, s2);
+    dit(nomV, 'S : vus — montrés à l’écran, plus rien de surligné', s2 === 0, s2);
     dit(nomV, 'S : le nombre d’Achats est parti, Annonces et Ventes gardent le leur', !n2.achats && n2.annonces === 3 && n2.ventes === 1, JSON.stringify(n2));
-    const reste = await pg.evaluate(() => { try { return Object.keys(JSON.parse(localStorage.getItem('vrm_arrivees_onglets') || '{}')).sort().join(','); } catch (_) { return '?'; } });
-    dit(nomV, 'S : la mémoire de l’appareil garde Annonces et Ventes, plus Achats', reste === 'annonces,ventes', reste);
+    // « Pas encore vu » (`vrm_nonvus`, par identité) : les annonces et le bordereau restent, les achats vus sont passés dans `v`.
+    const reste = await pg.evaluate(() => { try { const o = JSON.parse(localStorage.getItem('vrm_nonvus') || '{}'); return [...new Set(Object.values(o.n || {}).map((e) => e.s))].sort().join(',') + '|' + Object.keys(o.v || {}).filter((k) => /\|achats\|/.test(k)).length; } catch (_) { return '?'; } });
+    dit(nomV, 'S : « pas encore vu » garde les annonces et le bordereau, les 2 achats sont vus', reste === 'annonces,bordereaux|2', reste);
     await pg.screenshot({ path: path.join(SORTIE, `${nomV}-4-achats-vus.png`) }).catch(() => {});
     const ecr = J.ecritures.filter((u) => /vrm_arrivees/.test(u));
-    dit(nomV, 'rien de neuf écrit en base', ecr.length === 0, ecr.join(' · '));
+    dit(nomV, 'aucune ligne des arrivées écrite en base (seule `main` porte « pas encore vu »)', ecr.length === 0, ecr.join(' · '));
     const err = J.erreurs.filter((e) => /arrivees|Arrivees/.test(e));
     dit(nomV, 'aucune erreur des arrivées', err.length === 0, err.join(' · '));
   } catch (e) { dit(nomV, 'le banc a pu jouer', false, String(e && e.message || e)); }

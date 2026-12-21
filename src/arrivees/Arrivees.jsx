@@ -6,8 +6,10 @@
 //      où son nombre se pose. Environ 2,5 s ; rien ne se touche (`pointer-events: none`) : aucun geste n'est jamais bloqué.
 //      Ce n'est ni une feuille ni un dialogue : une couche `role="status"` qui s'efface seule (banc sans-feuille-seule).
 //   2. EN DIRECT (VRM ouvert pendant que l'extension capte) : le même vol, plus court, par lots — un au plus toutes les 4 s.
-//   3. DANS L'ONGLET : ses nouveautés (pas encore vues dans CET onglet) sont surlignées (anneau à l'accent, « Nouveau ») ; vues
-//      restées 3 s à l'écran, ou défilées au-dessus : le surlignage s'efface, le nombre de l'onglet aussi.
+//   3. DANS L'ONGLET : ce qu'il n'a PAS ENCORE VU est surligné (voile, « Nouveau »), rangée par rangée, jusqu'à ce qu'il l'ait
+//      VUE : la rangée est restée à moitié visible environ 1 s (IntersectionObserver), ou il l'a ouverte (un toucher). Alors
+//      elle seule s'efface en fondu, et le nombre de l'onglet descend d'une unité. Ouvrir VRM ou l'onglet ne vaut JAMAIS « vu ».
+//      La mémoire est celle de ./arrivees.js (`vrm_nonvus`, la même sur tous ses appareils : vue sur l'iPhone, vue partout).
 // Mouvement réduit (`prefers-reduced-motion`) ⇒ aucun vol : les nombres et le surlignage seuls. Réglage « Dire ce que l'extension
 // capte » coupé, saisie en cours, feuille ouverte, VRM caché ⇒ pas de vol (les nombres et le surlignage restent).
 // Photos et titres : ce que les écrans ont DÉJÀ lu (`lireCopie`, sans aucune lecture de plus), par identité (./details.js) ;
@@ -19,15 +21,15 @@ import { detailsDepuis, detailDeCommande } from '../capteNotif/details.js';
 import { cleEntree } from '../capteNotif/arrivee.js';
 import { ICONE_SORTE } from '../capteNotif/CarteCapte.jsx';
 import { capteCoupe } from '../capteNotif/regle.js';
-import { EVT_ARRIVEES, prendreDernierLot, ongletDe, abonnerArrivees, comptesOnglets, enAttenteDe, marquerOngletVu, selecteursDe } from './arrivees.js';
+import { EVT_ARRIVEES, prendreDernierLot, ongletDe, abonnerArrivees, comptesOnglets, enAttenteDe, marquerVus, selecteursDe, configurerNuage } from './arrivees.js';
 import { courbe, bouger, bosse, poserNombre, entreeNouveau } from './mouvement.js';
 import './arrivees.css';
 
 export const CARTES_MAX = 6;
 const ECART_DIRECT_MS = 4000;    // en direct : un lot au plus toutes les 4 s (nombres + pouls, l’île de CapteNotif annonce)
 const DETAILS_MAX_MS = 1500;     // ce qui n'est pas su à temps garde son icône
-const VU_MS = 3000;              // une rangée « Nouveau » À L'ÉCRAN 3 s (cumulées) : vue — pas l'onglet seulement ouvert
-const CHERCHE_MS = 12000;        // les écrans arrivent à la demande : on cherche leurs rangées 12 s
+const VU_MS = 1000;              // une rangée « Nouveau » à moitié visible 1 s d'affilée : vue — jamais l'onglet seulement ouvert
+const VU_PART = 0.5;             // … au moins la moitié de la rangée (ou la moitié de l'écran pour une rangée plus haute que lui)
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 const DECALE_MS = 40;            // les cartes et les rangées arrivent l'une après l'autre (30–50 ms)
 const reduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
@@ -146,6 +148,8 @@ function marquer(el, lib, rang = -1) {
     el.style.marginLeft = (px(cs.marginLeft) - AIR) + 'px'; el.style.marginRight = (px(cs.marginRight) - AIR) + 'px';
     el.style.paddingLeft = (px(cs.paddingLeft) + AIR) + 'px'; el.style.paddingRight = (px(cs.paddingRight) + AIR) + 'px';
   }
+  const voile = document.createElement('span'); voile.className = 'vrm-nouveau-voile'; voile.setAttribute('data-vrm-nouveau-voile', ''); voile.setAttribute('aria-hidden', 'true');
+  el.appendChild(voile);   // à la fin, comme l'étiquette : aucun « :first-child » de la rangée ne change
   const tag = document.createElement('span'); tag.className = 'vrm-nouveau-tag'; tag.setAttribute('data-vrm-nouveau-tag', '');
   const mot = document.createElement('span'); mot.className = 'vrm-nouveau-mot'; mot.textContent = lib; tag.appendChild(mot);
   el.appendChild(tag);
@@ -155,63 +159,85 @@ function marquer(el, lib, rang = -1) {
 }
 function demarquer(el) {
   el.removeAttribute(ATTR); el.removeAttribute('data-vrm-nouveau-fin'); el.removeAttribute('data-vrm-nouveau-carte'); el.removeAttribute('data-vrm-nouveau-bord');
-  for (const t of el.querySelectorAll(':scope > [data-vrm-nouveau-tag]')) t.remove();
+  for (const t of el.querySelectorAll(':scope > [data-vrm-nouveau-tag], :scope > [data-vrm-nouveau-voile]')) t.remove();
   if (el.__vrmArrPos) { el.style.position = ''; delete el.__vrmArrPos; }
   const a = el.__vrmArrAir; if (a) { el.style.marginLeft = a.ml; el.style.marginRight = a.mr; el.style.paddingLeft = a.pl; el.style.paddingRight = a.pr; el.style.borderRadius = a.br; delete el.__vrmArrAir; }
 }
 const toutDemarquer = () => { for (const el of document.querySelectorAll(`[${ATTR}]`)) demarquer(el); };
 
 function useSurlignage(tab) {
-  const [rev, setRev] = React.useState(0);
-  React.useEffect(() => abonnerArrivees(() => setRev((r) => r + 1)), []);
   React.useEffect(() => {
-    const liste = enAttenteDe(tab);
-    if (!tab || !liste.length) return undefined;
-    const sel = [...new Set(liste.flatMap(selecteursDe))].join(',');
+    if (!tab) return undefined;
     const lib = tr('arr.nouveau');
-    let mort = false, fini = false;
+    let mort = false;
     const debut = Date.now();
-    let aLEcran = 0, avant = Date.now(), marque = false;
-    // À l'écran : sous la barre du haut, au-dessus de la barre d'onglets du bas (≈ 90 px).
-    const visible = (e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.bottom > 60 && r.top < (window.innerHeight || 0) - 90; };
     let rang = 0;
+    let liste = [];                        // les nouveautés pas vues de CET onglet, avec leurs sélecteurs
+    const minuteurs = new Map();           // rangée → minuterie « vue dans 1 s »
+    // Les clés (identités) qu'une rangée montre : toutes les nouveautés dont un sélecteur la désigne (un achat lu par Kops ET par
+    // l'extension est UNE rangée : la voir les voit toutes les deux).
+    const clesDe = (el) => liste.filter((x) => x.sel.some((q) => { try { return el.matches(q); } catch (_) { return false; } })).map((x) => x.k);
+    const vue = (el) => {
+      if (mort || !el.hasAttribute(ATTR) || el.hasAttribute('data-vrm-nouveau-fin')) return;
+      clearTimeout(minuteurs.get(el)); minuteurs.delete(el);
+      const cles = clesDe(el);
+      el.setAttribute('data-vrm-nouveau-fin', '');
+      try { io && io.unobserve(el); } catch (_) { /* rien */ }
+      setTimeout(() => { if (el.hasAttribute('data-vrm-nouveau-fin')) demarquer(el); }, reduit() ? 0 : 700);
+      if (cles.length) marquerVus(cles);
+    };
+    // Vu = À L'ÉCRAN : sous la barre du haut (≈ 60 px), au-dessus de la barre d'onglets du bas (≈ 90 px), la moitié au moins.
+    const assez = (en) => {
+      if (!en.isIntersecting || document.visibilityState === 'hidden') return false;
+      const h = en.boundingClientRect.height || 0, rb = en.rootBounds ? en.rootBounds.height : (window.innerHeight || 0);
+      return en.intersectionRatio >= VU_PART || (h > 0 && en.intersectionRect.height >= Math.min(h, rb) * VU_PART);
+    };
+    let io = null;
+    try {
+      io = new IntersectionObserver((ens) => {
+        for (const en of ens) {
+          const el = en.target;
+          if (assez(en)) { if (!minuteurs.has(el)) minuteurs.set(el, setTimeout(() => vue(el), VU_MS)); }
+          else { clearTimeout(minuteurs.get(el)); minuteurs.delete(el); }
+        }
+      }, { rootMargin: '-60px 0px -90px 0px', threshold: [0, 0.25, 0.5, 0.75, 1] });
+    } catch (_) { io = null; }
+    // Un toucher sur une rangée « Nouveau » (l'ouvrir) : vue tout de suite.
+    const surToucher = (ev) => { const el = ev.target && ev.target.closest ? ev.target.closest(`[${ATTR}]`) : null; if (el) vue(el); };
+    document.addEventListener('click', surToucher, true);
+    const relire = () => { liste = enAttenteDe(tab).map((e) => ({ k: cleEntree(e), sel: selecteursDe(e) })).filter((x) => x.sel.length); };
     const passe = () => {
-      if (mort || fini || !sel) return;
+      if (mort) return;
+      relire();
+      const sel = [...new Set(liste.flatMap((x) => x.sel))].join(',');
+      // Ce qui n'est plus « pas vu » (vu sur un autre appareil, relu du nuage) s'efface en fondu.
+      for (const el of document.querySelectorAll(`[${ATTR}]:not([data-vrm-nouveau-fin])`)) {
+        if (!sel || !clesDe(el).length) { try { io && io.unobserve(el); } catch (_) { /* rien */ } el.setAttribute('data-vrm-nouveau-fin', ''); setTimeout(() => demarquer(el), reduit() ? 0 : 700); }
+      }
+      if (!sel) return;
       // Les rangées trouvées dans les 2 premières secondes arrivent en décalé ; celles qui naissent plus tard (défilement,
       // liste redessinée) se posent sans mouvement — rien ne rebondit sous le doigt.
       const anime = Date.now() - debut < 2000;
-      try { for (const el of document.querySelectorAll(sel)) if (!el.closest('[inert],[hidden]')) { if (marquer(el, lib, anime ? rang : -1)) rang++; marque = true; } } catch (_) { /* rien */ }
-    };
-    const vu = () => {
-      if (fini) return; fini = true;
-      clearTimeout(t);
-      marquerOngletVu(tab);
-      const els = [...document.querySelectorAll(`[${ATTR}]`)];
-      for (const el of els) el.setAttribute('data-vrm-nouveau-fin', '');
-      setTimeout(() => { for (const el of els) demarquer(el); }, reduit() ? 0 : 700);
-    };
-    // Vu = une rangée « Nouveau » est restée à l'écran 3 s (cumulées), ou toutes ont défilé au-dessus. Une rangée jamais
-    // montrée (plus bas dans la liste) garde son « Nouveau » et le nombre de l'onglet. Aucune rangée trouvée en 12 s
-    // (filtre, autre case) : l'onglet ouvert vaut vu — rien à montrer ne doit rester compté.
-    let t = 0;
-    const tic = () => {
-      if (mort || fini) return;
-      const now = Date.now(), dt = now - avant; avant = now;
-      if (document.visibilityState !== 'hidden') {
-        passe();
-        const els = [...document.querySelectorAll(`[${ATTR}]`)];
-        if (els.some(visible)) aLEcran += dt;
-        if (aLEcran >= VU_MS) { vu(); return; }
-        if (!marque && now - debut > CHERCHE_MS) { vu(); return; }
-      }
-      t = setTimeout(tic, now - debut > CHERCHE_MS ? 1000 : 500);
+      try {
+        for (const el of document.querySelectorAll(sel)) {
+          if (el.closest('[inert],[hidden]') || el.hasAttribute('data-vrm-nouveau-fin')) continue;
+          if (marquer(el, lib, anime ? rang : -1)) { rang++; try { io && io.observe(el); } catch (_) { /* rien */ } }
+        }
+      } catch (_) { /* rien */ }
     };
     passe();
-    t = setTimeout(tic, 500);
-    const surDefile = () => { const els = [...document.querySelectorAll(`[${ATTR}]`)]; if (els.length && els.every((e) => e.getBoundingClientRect().bottom < 60)) vu(); };
-    document.addEventListener('scroll', surDefile, { capture: true, passive: true });
-    return () => { mort = true; clearTimeout(t); document.removeEventListener('scroll', surDefile, { capture: true }); if (!fini) toutDemarquer(); };
-  }, [tab, rev]);
+    // Les écrans arrivent à la demande, les listes se redessinent et défilent : on repasse (léger : un querySelectorAll) tant
+    // que l'onglet est ouvert ; un changement de la mémoire (ici ou sur un autre appareil) repasse tout de suite.
+    const t = setInterval(() => { if (document.visibilityState !== 'hidden') passe(); }, 800);
+    const off = abonnerArrivees(passe);
+    return () => {
+      mort = true; clearInterval(t); off();
+      document.removeEventListener('click', surToucher, true);
+      for (const x of minuteurs.values()) clearTimeout(x);
+      try { io && io.disconnect(); } catch (_) { /* rien */ }
+      toutDemarquer();
+    };
+  }, [tab]);
 }
 
 // ── la couche d'arrivée ──────────────────────────────────────────────────────
@@ -230,7 +256,9 @@ function CarteVol({ c, Icon }) {
   );
 }
 
-export default function Arrivees({ tab = '', lireCopie = null, Icon = null, feuilleOuverte = () => false }) {
+export default function Arrivees({ tab = '', lireCopie = null, Icon = null, feuilleOuverte = () => false, save = null }) {
+  // « Pas encore vu » voyage avec la ligne `main` (SYNC_KEYS) : la coque prête son `save`.
+  if (typeof save === 'function') configurerNuage({ save });
   useSurlignage(tab);
   const [vol, setVol] = React.useState(null);   // { id, direct, kops, n, cartes: [{ k, s, tab, d }] }
   const file = React.useRef({ neuves: [], direct: true, kops: false, t: 0 });

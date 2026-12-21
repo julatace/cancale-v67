@@ -45,7 +45,7 @@ import React from 'react';
 import { SELECT_JOURNAL_CAPTE, CLE_VU_NUAGE, CLE_VU_ICI, fusionner, marqueur, depuis, vuJusqua } from './arrivee.js';
 import { capteCoupe, SORTES_CAPTE } from './regle.js';
 import { localeCourante } from '../i18n/index.js';
-import { noterJournal } from '../arrivees/arrivees.js';   // (20 déc.) les arrivées : le vol, « Nouveau » dans les onglets (src/arrivees/)
+import { noterJournal, configurerNuage } from '../arrivees/arrivees.js';   // (20 déc.) les arrivées : le vol, « Nouveau » dans les onglets (src/arrivees/)
 
 const DIRECT_APRES_MS = 3000;   // le toast de l'extension (même navigateur) pose « vu » 2 s après son lot : il passe d'abord
 // L'heure du marqueur, dans la langue de l'app : « 09:12 » le jour même, « 2 déc. » avant.
@@ -88,6 +88,8 @@ const ecrireIci = (t) => { try { localStorage.setItem(CLE_VU_ICI, String(Math.ro
 //   lireCopie(compte, ou) → Promise<liste | null> : les copies DÉJÀ captées d’un compte Vinted (`ou` = 'inbox' : ses conversations ;
 //     'sold' / 'purchased' : ses commandes) ⇒ `detailsDepuis` (./details.js), par identité ; absent, lent (> 1,5 s) ou raté ⇒ lignes nues.
 export default function FeuilleArrivee({ pret = false, lire, load, save, onCloudReady = rien, nomCompte = () => '', exclu = () => false }) {
+  // (21 déc.) « Pas encore vu » (`vrm_nonvus`) voyage avec la ligne `main` : son `save` avant la première nouveauté notée.
+  if (typeof save === 'function') configurerNuage({ save });
   const neufCache = React.useRef(false);   // la veille a vu le journal changer pendant que VRM était caché
   const directT = React.useRef(0);
   const enCours = React.useRef(false);

@@ -612,6 +612,14 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   // Publié seulement quand TOUTES les sources sont lues (pas su ⇒ rien de publié, jamais un total partiel).
   const toutLu = Array.isArray(comptesVinted) && autres !== undefined && autres != null && ['leboncoin', 'vestiaire', 'ebay'].every((k) => Array.isArray(autres[k])) && Array.isArray(ajoutes) && Array.isArray(comptesTiers);
   React.useEffect(() => { if (toutLu && AUTH.user) publierNombreComptes(AUTH.user.id, nListe); }, [toutLu, nListe]);
+  // (21 déc., « nouveau compte Vinted … en surbrillance ») Les comptes de chaque site, par SON identifiant, une fois TOUTES les
+  // sources lues : un compte jamais vu sur cet appareil est « pas encore vu » (src/arrivees/arrivees.js `noterListe` ; la première
+  // liste pose la mémoire en silence). Un compte sans identifiant (un pseudo seul) ne désigne aucune rangée : il ne compte pas.
+  const clesComptes = toutLu ? ['vinted', 'leboncoin', 'vestiaire', 'ebay'].map((site) => site + '=' + toutes.filter((r) => r.site === site && r.id != null).map((r) => String(r.id)).sort().join(',')).join(';') : '';
+  React.useEffect(() => {
+    if (!clesComptes) return;
+    import('../arrivees/arrivees.js').then((m) => { m.configurerNuage({ save }); for (const part of clesComptes.split(';')) { const [site, l] = part.split('='); m.noterListe({ sorte: 'comptes', site, tab: 'vintedaccounts', ids: l ? l.split(',') : [] }); } }).catch(() => {});
+  }, [clesComptes]);
   // (13 déc., constat 35) Un compte demandé par un autre écran (le chevron d'un compte du Mode ordinateur allumé) : sa page
   // s'ouvre dès que la liste Vinted est lue ; absent de la liste ⇒ rien, l'écran reste sur sa liste.
   React.useEffect(() => { const c = servirDemandeCompte(comptes, Array.isArray(comptesVinted)); if (c) setOuvert(c); }, [comptesVinted]);

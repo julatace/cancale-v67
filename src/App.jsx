@@ -4332,7 +4332,7 @@ function lireLignesTiers({ frais = false } = {}) {
   p.then((v) => { if (v === null && _lignesTiers === e) _lignesTiers = null; });
   // (21 déc., arrivées) Ce que Kops vient d'apporter : les identités de CETTE lecture comparées à celles déjà vues ici
   // (src/arrivees/arrivees.js `noterKops` ; aucune lecture de plus, rien écrit en base).
-  p.then((v) => { if (Array.isArray(v)) import('./arrivees/arrivees.js').then((m) => m.noterKops({ achats: v })).catch(() => {}); });
+  p.then((v) => { if (Array.isArray(v)) import('./arrivees/arrivees.js').then((m) => { m.configurerNuage({ save }); m.noterKops({ achats: v }); }).catch(() => {}); });
   return p;
 }
 // (7 déc., « fait une intermediaire ») QUI LIT L'OUTIL : la grande (l'extension VRM) ou la petite (« VRM Kops »), et si le
@@ -4660,6 +4660,9 @@ const SYNC_KEYS = [
   'vrm_forfait_emballage',
   // (19 nov., ext. 5.409) « Depuis ta dernière visite » : la plus récente capture qu'il a VUE dans la feuille d'arrivée ({ at }) — vue ici, vue partout (src/capteNotif/arrivee.js).
   'vrm_capte_vu',
+  // (21 déc., arrivées) « Pas encore vu » : ce qui est arrivé et qu'il n'a pas encore VU, par identité ({ n, v }) — vu sur l'iPhone,
+  // vu sur l'ordinateur (src/arrivees/arrivees.js `CLE_NONVUS`).
+  'vrm_nonvus',
   // (11 déc., lot decisions-expliquees) « VRM a décidé » : ce qui a déjà été dit ({ clé: at }) et le réglage (Réglages →
   // Notifications → « Me dire ce que VRM décide », allumé par défaut) — vus ici, vus partout (src/decisions/regle.js).
   'vrm_decisions_vues', 'vrm_decisions_pop',
@@ -37483,7 +37486,7 @@ function AppCoeur() {
         {/* (21 nov., ux-reglages ; 8 déc. : des îles en haut, plus de feuille) « Nouveau » : une fois après une mise en ligne, jamais devant un parcours ni le premier jour. */}
         <IlesNouveauApp onNav={setTab} retenu={premierJour || pnOuvert || bienvenue || visite || configOuverte || parcoursOuvert || !!ficheNum}/>
         <SurbrillanceNouveaute tab={tab}/>
-        <ArriveesLazy tab={tab} lireCopie={lireCopieSansLecture} Icon={Icon} feuilleOuverte={uneFeuilleOuverte}/>
+        <ArriveesLazy tab={tab} lireCopie={lireCopieSansLecture} Icon={Icon} feuilleOuverte={uneFeuilleOuverte} save={save}/>
         <HoteFicheLigne rendre={rendreFichePaire} deps={{ fiches: load('vinted_annonce_numeros', {}) || {}, txnItem: numData ? (numData.txnItem === undefined ? null : numData.txnItem) : undefined }} onActive={setFicheLigneActive}/>
         {achatFiche && <GardeEcran nom="prixachat-fiche" feuille onFermer={()=>setAchatFiche(null)}><FeuillePrixAchat ventes={[achatFiche]} onEnregistrer={poserPrixAchatVente} onFermer={()=>setAchatFiche(null)} Feuille={SheetShellSurFiche} Bouton={Bouton}/></GardeEcran>}
         {prixFeuille && <GardeEcran nom="prixachat" feuille onFermer={()=>setPrixFeuille(null)}><PrixAchatCoque txs={prixFeuille} onPoser={poserPrixAchatVente} onFermer={()=>setPrixFeuille(null)}/></GardeEcran>}
