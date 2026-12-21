@@ -104,6 +104,13 @@ async function partieA(nav, { W, sombre }) {
   const pl = await pg.waitForSelector('[data-parcours-nouveau][data-pn-etape="plateformes"]', { timeout: 8000 }).then(() => true).catch(() => false);
   dit(pl, `${T} « Choisir mes sites » mène à « Tu vends où ? »`);
   dit(await pg.locator('[data-pps-plateformes-robot]').count() === 1, `${T} le robot accompagne « Tu vends où ? »`);
+  // Le robot ET sa bulle tiennent dans la gouttière de 16 px (capture du coordinateur : 4 px à gauche, bulle hors de l'écran).
+  // Mesuré une fois la page POSÉE (elle entre en glissant : deux mesures égales à 150 ms d'écart, 3 s au plus).
+  const mesureGout = () => pg.evaluate(() => { const r = document.querySelector('[data-pps-plateformes-robot]'); if (!r) return null; const W = document.documentElement.clientWidth;
+    return [...r.querySelectorAll('.pps-tete, .pps-bulle')].map((e) => { const b = e.getBoundingClientRect(); return { g: Math.round(b.left), d: Math.round(W - b.right) }; }); });
+  let gout = await mesureGout();
+  for (let k = 0; k < 20; k++) { await pg.waitForTimeout(150); const g2 = await mesureGout(); if (JSON.stringify(g2) === JSON.stringify(gout)) break; gout = g2; }
+  dit(gout && gout.length === 2 && gout.every((x) => x.g >= 16 && x.d >= 16), `${T} « Tu vends où ? » : le robot et sa bulle restent dans la gouttière de 16 px`, JSON.stringify(gout));
   await pg.click('[data-pn-site="ebay"]').catch(() => {});
   await pg.waitForTimeout(500);
   const sous = await pg.$$eval('[data-pn-site]', (l) => Object.fromEntries(l.map((e) => [e.getAttribute('data-pn-site'), (e.querySelector('.n-rangee-sous') || {}).textContent || ''])));
@@ -118,11 +125,11 @@ async function partieA(nav, { W, sombre }) {
   await pg.waitForTimeout(3500);
   dit(await pg.locator('[data-pps-accueil]').count() === 0, `${T} rechargée : la bienvenue ne revient pas`);
   // Réglages → « Revoir » la rejoue (l'événement que pose le bouton).
+  // L'Échap global de la coque (App.jsx) est posé AVANT la bienvenue, en bulle : il doit voir l'Échap DÉJÀ pris, sinon il ferme
+  // aussi la feuille ou la page dessous. Un écouteur posé AVANT qu'elle s'ouvre, en bulle, est à la même place que lui.
+  await pg.evaluate(() => { window.__echapPris = null; window.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.__echapPris = e.defaultPrevented; }); });
   await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:parcours-nouveau', { detail: 'accueil' })));
   dit(await pg.waitForSelector('[data-pps-accueil]', { timeout: 8000 }).then(() => true).catch(() => false), `${T} « Revoir » la rejoue à la demande`);
-  // L'Échap global de la coque (App.jsx) est posé AVANT la bienvenue, en bulle : il doit voir l'Échap DÉJÀ pris, sinon il ferme
-  // aussi la feuille ou la page dessous. Un écouteur posé maintenant, en bulle, est à la même place que lui.
-  await pg.evaluate(() => { window.__echapPris = null; window.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.__echapPris = e.defaultPrevented; }); });
   await pg.keyboard.press('Escape');
   dit(await pg.waitForSelector('[data-pps-accueil]', { state: 'detached', timeout: 5000 }).then(() => true).catch(() => false), `${T} Échap la passe`);
   dit(await pg.evaluate(() => window.__echapPris) === true, `${T} Échap passe la bienvenue SEULE (l'Échap de la coque le voit déjà pris)`, await pg.evaluate(() => window.__echapPris));
@@ -169,9 +176,9 @@ async function partieV(nav, { W, sombre }) {
   let a = null; await H.attendre(pg, async () => { a = await animPage(pg); return a && a.visite; }, 6000);
   dit(a && typeof a.visite === 'string' && a.accueil, `${T} la visite est ÉCRITE vue (sa première date de bienvenue gardée)`, a);
   // Échap la passe.
+  await pg.evaluate(() => { window.__echapPris = null; window.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.__echapPris = e.defaultPrevented; }); });
   await pg.evaluate(() => window.dispatchEvent(new Event('vrm:visite-robot')));
   await pg.waitForSelector('[data-pps-visite]', { timeout: 6000 }).catch(() => {});
-  await pg.evaluate(() => { window.__echapPris = null; window.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.__echapPris = e.defaultPrevented; }); });
   await pg.keyboard.press('Escape');
   dit(await pg.waitForSelector('[data-pps-visite]', { state: 'detached', timeout: 5000 }).then(() => true).catch(() => false), `${T} Échap passe la visite`);
   dit(await pg.evaluate(() => window.__echapPris) === true, `${T} Échap passe la visite SEULE (l'Échap de la coque le voit déjà pris)`, await pg.evaluate(() => window.__echapPris));
@@ -197,9 +204,14 @@ async function partieM(nav, { W, sombre }) {
     await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:parcours-nouveau', { detail: null })));
   }
   // La visite : le robot saute sans glisser.
-  await pg.evaluate(() => { document.querySelectorAll('[data-parcours-nouveau]').length; window.dispatchEvent(new Event('vrm:visite-robot')); });
-  await pg.keyboard.press('Escape').catch(() => {});
-  await pg.waitForTimeout(800);
+  // (La visite attend que « Bien démarrer » soit fermé.) Un Échap ne ferme qu'UNE couche (la bienvenue, puis le parcours) :
+  // on ferme ce qui est ouvert, couche par couche.
+  await pg.evaluate(() => window.dispatchEvent(new Event('vrm:visite-robot')));
+  for (let k = 0; k < 3 && await pg.evaluate(() => !!document.querySelector('[data-pps-accueil], [data-parcours-nouveau]')); k++) {
+    await pg.keyboard.press('Escape').catch(() => {});
+    await pg.waitForTimeout(500);
+  }
+  await pg.waitForTimeout(400);
   await pg.evaluate(() => window.dispatchEvent(new Event('vrm:visite-robot')));
   const v = await pg.waitForSelector('[data-pps-visite-robot]', { timeout: 8000 }).then(() => true).catch(() => false);
   if (v) {

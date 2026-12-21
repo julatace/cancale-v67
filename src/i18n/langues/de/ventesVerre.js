@@ -16,6 +16,7 @@ export default {
   "vv.col.paire": "Artikel",
   "vv.col.limite": "Frist",
   "vv.col.ou": "Wo im Lager",
+  "vv.col.ouCourt": "Lager",
   "vv.col.transport": "Versand",
   "vv.col.montant": "Betrag",
   "va.retour.accepte": "Rücksendung angenommen",

@@ -2201,6 +2201,7 @@ import { lireLocal, lireJSON, stockageDispo } from "./stockageSur.js";
 import { versionMemoire, toucherMemoire, suivreStockage, stockageInchange } from "./versionDonnees.js";
 // ⟦→ ecrans/Comptabilite.jsx #118⟧   // (13 nov.) une date de versement connue ne redevient jamais « pas lue »   // (13 nov., source unique) une copie des données lues pour tous les moteurs
 import { trj, useLangue } from './i18n/react.js';
+import { modeEquipeOuvert } from './modeEquipe.js';   // (20 déc.) le mode équipe mis de côté : « Bientôt »
 // ⟦→ ecrans/Comptabilite.jsx #119⟧
 // (15 nov., parcours nouveau) Le parcours d'un nouveau en huit étapes, un écran plein (src/parcoursNouveau/).
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE } from "./mesureDemarrage.js";   // (16 nov., satisfaction-clients) les 10 premières minutes, anonymes et coupables
@@ -16813,6 +16814,7 @@ const ICON_PATHS = {
   users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
   device: <><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></>,
   telOrdi: <><rect width="10" height="14" x="3" y="8" rx="2"/><path d="M5 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-2.4"/><path d="M8 18h.01"/></>,   // (15 déc.) Aide → « Téléphone ou ordinateur ? »
+  ordiAllume: <><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M12 6.5v3"/><path d="M9.6 8a3 3 0 1 0 4.8 0"/></>,   // (20 déc.) Aide → « Un ordinateur toujours allumé »
   lock: <><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>,
   texte: <><path d="M21 14h-5"/><path d="M16 16v-3.5a2.5 2.5 0 0 1 5 0V16"/><path d="M4.5 13h6"/><path d="m3 16 4.5-9 4.5 9"/></>,
   archive: <><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></>,
@@ -16837,6 +16839,7 @@ const ICON_PATHS = {
   palette: <><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></>,
   donnees: <><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></>,
   // (18 déc., train) « Pilotage » de l’usage : un pointeur qui touche (les écrans et boutons touchés, jamais un contenu).
+  robot: <><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></>,   // (20 déc.) « Revoir les premiers pas » (le robot qui guide)
   usage: <><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/></>,
 };
 const Icon = ({ name, size = 24, style }) => {
@@ -31767,7 +31770,19 @@ const lireCacheEquipe = (uid) => { try { const j = JSON.parse(localStorage.getIt
 //   · sinon ⇒ sa propre app, exactement comme avant.
 // La dernière liste connue est gardée sur l'appareil pour décider tout de suite
 // (pas d'éclair de sa boutique vide) ; la base tranche dès qu'elle répond.
-function PorteEquipe({ uid, children }) {
+// (20 déc., equipe-bientot — Julien : « mets-le arrive bientôt ») Mode équipe FERMÉ (src/modeEquipe.js) : la porte ne lit
+// plus l'équipe, n'ouvre ni invitations ni colis d'un vendeur — chacun ouvre SA boutique. Le cache de l'appareil dit
+// « sa boutique » (l'ouverture instantanée en a besoin, src/ouvertureInstantanee.js `boutiquePropre`). Le code de la
+// porte ouverte reste entier (`PorteEquipeOuverte`) : rouvrir = MODE_EQUIPE_OUVERT à true.
+function PorteEquipe(props) {
+  return modeEquipeOuvert() ? <PorteEquipeOuverte {...props}/> : <PorteEquipeFermee {...props}/>;
+}
+function PorteEquipeFermee({ uid, children }) {
+  React.useState(() => { try { localStorage.setItem(cleCacheEquipe(uid), JSON.stringify({ membreDe: [], aBoutique: null, ferme: true })); } catch (_) {} return true; });
+  prechargerDemarrage();
+  return children;
+}
+function PorteEquipeOuverte({ uid, children }) {
   const [lu, setLu] = React.useState(undefined);
   const [cache, setCache] = React.useState(() => lireCacheEquipe(uid));
   const [vue, setVue] = React.useState(() => lireVueEquipe(uid));

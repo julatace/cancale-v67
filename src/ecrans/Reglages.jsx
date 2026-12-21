@@ -229,6 +229,7 @@ import { ligneEmailsCompte } from "../emailsCompteLie.js";
 // (11 nov., lot traduction) Les textes de Paramètres passent par `tr()` (src/i18n/index.js).
 import { exemplesVendeur, CATEGORIES_AVEC_EXEMPLES, EXEMPLES_NEUTRES } from '../vocabulaireVendeur.js';
 import { tr, trOu, monnaie, LANGUES, NOMS_LANGUES, langueCourante, choisirLangue, date as dateI18n, heure as heureI18n, localeCourante, choixLangueOuvert } from '../i18n/index.js';
+import { modeEquipeOuvert } from '../modeEquipe.js';
 // (17 déc.) Les textes de src/etiquetteNumero.js (module partagé avec l'extension : il reste en français) traduits AU RENDU.
 const CLE_POURQUOI_NUM = { aucune: 'vrm', 'titre_fin|parentheses': 'listeDiscret', 'titre_fin|numero': 'liste', 'desc_fin|ref': 'annonceDiscret', 'desc_debut|numero': 'annonce' };
 const placeNum = (p, c) => (p ? trOu(`pp17.num.${p.v}.${c}`, p[c]) : '');
@@ -249,6 +250,7 @@ import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov.) les composa
 import { RangeeTouchable } from '../designV2/BoutonV2.jsx';   // (17 nov., phase 2) les rangées de Paramètres
 import { Bouton as BoutonNatif, BoutonIcone as BoutonIconeNatif } from '../natif/Bouton.jsx';
 import TelephoneOuOrdinateur from '../aide/TelephoneOuOrdinateur.jsx';   // (15 déc.) Aide → « Téléphone ou ordinateur ? »
+import OrdinateurAllume from '../aide/OrdinateurAllume.jsx';   // (20 déc.) Aide → « Un ordinateur toujours allumé »
 import { EVENEMENTS_SITES, SITES_NOTIF, siteNotifActif, basculerSite, evtNotifActif, basculerEvt } from '../../api/_lib/notif-sites.js';   // (17 déc.) « Notifications au choix »
 import { LogoSite } from '../natif/LogoSite.jsx';
 import { Feuille } from '../natif/Feuille.jsx';   // (17 déc.) « Notifications au choix » : la feuille d'un événement
@@ -2667,6 +2669,14 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const chevron = <svg className="vrm-set-chev" width="9" height="15" viewBox="0 0 9 15" fill="none" stroke={C.text} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m1.5 1.5 6 6-6 6"/></svg>;
   const ligne = (it) => {
     if (it.type === 'el') return <React.Fragment key={it.id}>{it.el}</React.Fragment>;
+    // (20 déc., equipe-bientot) Une rangée « Bientôt » : visible, inerte (ni bouton, ni chevron, ni panneau), un badge discret.
+    if (it.bientot) return (
+      <div key={it.id} className="vrm-set-ligne" data-reglage-id={it.id} data-bientot={it.id} aria-disabled="true" {...(it.data || {})} style={{ cursor: 'default' }}>
+        {it.ic && <span style={{ opacity: .55, display: 'inline-flex' }}><IconeReglage name={it.ic}/></span>}
+        <span className="vrm-set-lib"><b style={{ color: C.muted }}>{it.lib}</b></span>
+        <span className="vrm-set-val" data-bientot-badge="" aria-label={tr('equipe.bientot.aria')} style={{ fontSize: 12, fontWeight: 600, color: C.muted, border: `1px solid ${C.border}`, borderRadius: 999, padding: '2px 9px', whiteSpace: 'nowrap' }}>{tr('equipe.bientot.badge')}</span>
+      </div>
+    );
     const ouvre = it.type === 'panneau';
     const corps = (<>
       {it.ic && <IconeReglage name={it.ic}/>}
@@ -3006,7 +3016,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (8 nov.) Le centre d'aide (vrm.center/aide, public/aide/) : des articles courts, une recherche.
       { id:'telephone-ordinateur', type:'panneau', ic:'telOrdi', lib:tr('reglages.telephone-ordinateur.lib'), desc:tr('reglages.telephone-ordinateur.desc'), data:{ 'data-reglage-telephone-ordinateur':'' }, el:<TelephoneOuOrdinateur/> },
       // (20 déc., premiers-pas-sites) Revoir la bienvenue du robot (les 4 sites) et sa visite des onglets.
-      { id:'premiers-pas-anim', type:'panneau', nu:true, ic:'help', lib:tr('pps.revoir.lib'), desc:tr('pps.revoir.desc'), data:{ 'data-reglage-premiers-pas-anim':'' },
+      { id:'premiers-pas-anim', type:'panneau', nu:true, ic:'robot', lib:tr('pps.revoir.lib'), desc:tr('pps.revoir.desc'), data:{ 'data-reglage-premiers-pas-anim':'' },
         el:<div style={{display:'flex',flexWrap:'wrap',gap:8,padding:'8px 16px 12px'}}>
           <Bouton variante="secondaire" onClick={()=>{ try { window.dispatchEvent(new CustomEvent('vrm:parcours-nouveau', { detail: 'accueil' })); } catch (_) {} }} data-pps-revoir="accueil">{tr('pps.revoir.accueil')}</Bouton>
           <Bouton variante="secondaire" onClick={()=>{ setTab('journee'); setTimeout(()=>{ try { window.dispatchEvent(new Event('vrm:visite-robot')); } catch (_) {} }, 400); }} data-pps-revoir="visite">{tr('pps.revoir.visite')}</Bouton>
@@ -3016,6 +3026,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         el:<div style={{display:'flex',flexWrap:'wrap',gap:8,padding:'8px 16px 12px'}}>
           {IDS_DEMOS_R.map((id)=><Bouton key={id} variante="secondaire" onClick={()=>{ try { window.dispatchEvent(new CustomEvent('vrm:demo', { detail: id })); } catch (_) {} }} data-demo-revoir={id}>{tr('demo.titre.'+id)}</Bouton>)}
         </div> },
+      // (20 déc., Julien) « Un ordinateur toujours allumé » : les cinq étapes pour que l'extension travaille quand il est loin.
+      { id:'ordinateur-allume', type:'panneau', ic:'ordiAllume', lib:tr('reglages.ordinateur-allume.lib'), desc:tr('reglages.ordinateur-allume.desc'), data:{ 'data-reglage-ordinateur-allume':'' }, el:<OrdinateurAllume/> },
       { id:'centre-aide', type:'action', ic:'search', lib:tr('reglages.centre-aide.lib'), desc:tr('reglages.centre-aide.desc'), onClick:()=>{ try { window.open('/aide', '_blank', 'noopener'); } catch (_) {} }, data:{ 'data-reglage-centre-aide':'' } },
       // (8 nov., confiance) La page publique de l'état de VRM (vrm.center/statut), dans un nouvel onglet.
       // (5 déc., audit-site-3 — l'iPhone de Julien tournait sur la version de la veille) LA VERSION DE CET APPAREIL : la date de
@@ -3093,7 +3105,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     ]},
     AUTH.user && { id:'boutique', titre:tr('reglages.groupe.boutique'), items:[
       // (30 oct.) « Abonnement et factures » retiré : l'onglet « Abonnement » du haut fait la même chose.
-      { id:'equipe', type:'panneau', ic:'invite', lib:tr('reglages.equipe.lib'), desc:tr('reglages.equipe.desc'), el:<EquipeSetting/> },
+      // (20 déc., equipe-bientot) Mode équipe mis de côté (src/modeEquipe.js) : la rangée reste, badge « Bientôt », inerte.
+      { id:'equipe', type:'panneau', ic:'invite', lib:tr('reglages.equipe.lib'), desc:tr('reglages.equipe.desc'), el:<EquipeSetting/>, bientot: !modeEquipeOuvert() },
     ]},
     { id:'connexion', titre:tr('reglages.groupe.connexion'), items:[
       AUTH.user && { id:'email', type:'nav', ic:'arobase', lib:tr('reglages.email.lib'), onClick:()=>{ setAcct({ mode:'email', val:'', err:'', busy:false }); } },
@@ -3193,7 +3206,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // « Administration », « Photo et prénom ») : des panneaux comme les autres (le même `sous`, le même retour), montés à l'ouverture.
   const sousPagesV4 = Object.entries(SOUS_PAGES_V4).filter(([k]) => groupesSousPageV4(k, itemsV4).length).map(([k, sp]) => ({ id: k, type: 'panneau', v4page: true, paresseux: true, ic: sp.ic,
     lib: tr(sp.titre), titrePage: sp.titrePage ? tr(sp.titrePage) : null, get el() { return corpsSousPageV4(k); } }));
-  const panneaux = [...groupes.flatMap((g) => g.items.filter((it) => it.type === 'panneau')).map((it) => itemsV4.get(it.id) || it), ...sousPagesV4];
+  const panneaux = [...groupes.flatMap((g) => g.items.filter((it) => it.type === 'panneau' && !it.bientot)).map((it) => itemsV4.get(it.id) || it), ...sousPagesV4];   // (20 déc.) une rangée « Bientôt » n'ouvre aucun panneau (ni lien `?reglage=`, ni recherche)
   const ouvert = sous ? panneaux.find((it) => it.id === sous) : null;
   // La page qui contient le panneau ouvert (une sous-page v4, « Tout va bien ? ») : le retour y ramène.
   const parentOuvert = ouvert && PARENT_V4[ouvert.id] && panneaux.some((it) => it.id === PARENT_V4[ouvert.id]) ? panneaux.find((it) => it.id === PARENT_V4[ouvert.id]) : null;

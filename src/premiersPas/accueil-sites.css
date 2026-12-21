@@ -12,6 +12,10 @@
     background: var(--n-carte-2); color: var(--n-encre); font-size: 14px; line-height: 19px; font-weight: 500;
     animation: pps-pose 320ms var(--pps-sort) 120ms both; }
   .pps-dit-grand .pps-bulle { font-size: 16px; line-height: 22px; }
+  /* Dans « Bien démarrer », le corps n'a pas de marge (les groupes portent la leur) : le robot et sa bulle se posent dans
+     la gouttière de 16 px, la bulle passe à la ligne. */
+  .dm .pps-dit { margin-inline: 16px; box-sizing: border-box; max-width: calc(100% - 32px); }
+  .pps-bulle { overflow-wrap: anywhere; }
   @keyframes pps-pose { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
   /* ── La bienvenue (plein écran, dans « Bien démarrer ») ─────────────────── */
