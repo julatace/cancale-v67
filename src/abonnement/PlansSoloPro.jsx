@@ -251,10 +251,10 @@ export function OffresSoloPro({ x, choix, onChoix, plateforme, onPlateforme, pri
         <div className="vrm-plan-offre-texte">
           <div className="vrm-plan-offre-tete">
             <span className="vrm-plan-offre-nom">{OFFRES[cle].nom}</span>
-            {actuelle ? <span className="vrm-plan-pastille" data-ton-offre="">{tr('plans20.tonOffre')}</span>
-              : recommandee ? <span className="vrm-plan-reco" data-plus-choisi="">{tr('vitrine.plusChoisi')}</span> : null}
+            {actuelle ? <span className="vrm-plan-pastille" data-ton-offre="">{tr('plans20.tonOffre')}</span> : null}
           </div>
-          <div className="vrm-plan-offre-ligne">{ouverte ? ligne : tr('plans20.ferme')}</div>
+          {/* « Le plus choisi » ouvre la ligne (le nom n'est jamais coupé pour lui faire place). */}
+          <div className="vrm-plan-offre-ligne">{!actuelle && recommandee ? <span className="vrm-plan-reco" data-plus-choisi="">{tr('vitrine.plusChoisi')}</span> : null}{ouverte ? ligne : tr('plans20.ferme')}</div>
         </div>
         {prixRangee(cle, centimes)}
         {corps ? <div className="vrm-plan-offre-corps" onClick={(e) => e.stopPropagation()}>{corps}</div> : null}

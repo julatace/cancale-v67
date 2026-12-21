@@ -254,7 +254,10 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
           `  ${largeur} : liste compacte (rangées 56–84 px, prix ≤ 22 px, ≤ 560 px de large, les offres tiennent sur un écran)`, JSON.stringify(o && { h: o.hRangees, p: o.taillePrix, l: o.largeurListe, hl: o.hListe }));
         if (etat === 'sans' || etat === 'gratuit') dit(o && o.pleins === 1, '  un seul bouton plein', String(o && o.pleins));
         // La vitrine depuis son haut (la phrase et les atouts), sinon la liste.
-        await pg.evaluate(() => { const h = document.querySelector('[data-vitrine-heros]') || document.querySelector('[data-offres]'); if (h) h.scrollIntoView({ block: 'start' }); });
+        await pg.evaluate(() => { const h = document.querySelector('[data-vitrine-heros]') || document.querySelector('[data-offres]'); if (!h) return; h.scrollIntoView({ block: 'start' });
+          // la barre du haut est collante : le héros se montre ENTIER dessous (pas coupé par le titre).
+          let p = h.parentElement; while (p && !(p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
+          (p || document.scrollingElement).scrollTop -= 150; });
         await pg.waitForTimeout(300);
         await capture(pg, `offres-${etat}-${largeur}${sombre ? '-sombre' : '-clair'}`);
         if (etat === 'gratuit') { await pg.locator('[data-quotas-gratuit]').scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForTimeout(300); await capture(pg, `quotas-gratuit-${largeur}${sombre ? '-sombre' : '-clair'}`); }

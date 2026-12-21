@@ -44,17 +44,19 @@
 .vrm-plan-offre-texte { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .vrm-plan-offre-tete { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .vrm-plan-offre-nom { font-size: 15px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.vrm-plan-offre-ligne { font-size: 13px; line-height: 1.3; color: var(--n-encre-2, #6e6e73); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-plan-offre-ligne { font-size: 13px; line-height: 1.3; color: var(--n-encre-2, #6e6e73); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .vrm-plan-offre-prix { display: flex; align-items: baseline; gap: 2px; justify-self: end; white-space: nowrap; }
 .vrm-plan-montant { font-size: 20px; line-height: 1; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .vrm-plan-par { font-size: 12px; color: var(--n-encre-2, #6e6e73); }
 .vrm-plan-offre-corps { grid-column: 2 / -1; display: flex; flex-direction: column; gap: 8px; margin-top: 10px; cursor: default; }
 .vrm-plan-pastille { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: var(--n-gris-fond, rgba(0,0,0,.06)); color: var(--n-encre-2, #6e6e73); white-space: nowrap; }
 /* « Le plus choisi » : un mot discret, pas une capsule. */
-.vrm-plan-reco { font-size: 11px; font-weight: 600; color: var(--n-vert, #17744A); white-space: nowrap; }
+.vrm-plan-reco { font-size: 12px; font-weight: 650; color: var(--n-vert, #17744A); white-space: nowrap; margin-right: 6px; }
+.vrm-plan-reco::after { content: '·'; margin-left: 6px; color: var(--n-encre-3, rgba(127,127,127,.55)); font-weight: 400; }
 .vrm-plan-pourquoi { margin-left: auto; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 500; color: var(--n-encre-2, #6e6e73);
   text-decoration: underline; text-underline-offset: 2px; cursor: pointer; position: relative; }
 .vrm-plan-pourquoi::after { content: ''; position: absolute; inset: -12px -8px; }
+.vrm-plan-offres .vrm-plan-pourquoi.vrm-plan-pourquoi { min-height: 0; height: auto; line-height: 1.2; min-width: 0; }
 .vrm-plan-offre-corps .vrm-b { align-self: flex-start; }
 .vrm-plan-offre-corps .vrm-ios-groupe, .vrm-plan-offre-corps [data-quotas-gratuit] { margin: 0; }
 .vrm-plan-geste { color: var(--n-encre, #16181D); font-weight: 600; }
@@ -77,6 +79,9 @@
 
 /* (20 déc., vitrine) La valeur d'abord : une phrase, trois atouts, puis la phrase de l'essai. Largeur de lecture : 560 px. */
 .vrm-vitrine { max-width: 560px; display: flex; flex-direction: column; gap: 14px; }
+/* La vitrine se pose sur la page : jamais la carte des Paramètres autour (carte dans la carte, liste rétrécie à 390). */
+html:root:root:root:root body .vrm-set-carte.vrm-set-carte:has(> [data-onglet-abonnement] > .vrm-vitrine) {
+  background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 4px 0 0 !important; overflow: visible !important; }
 .vrm-vitrine-heros { display: flex; flex-direction: column; gap: 14px; padding: 4px 2px 0; }
 .vrm-vitrine-titre { font-size: 22px; line-height: 1.18; font-weight: 700; letter-spacing: -.025em; color: var(--n-encre, #16181D); text-wrap: balance; }
 .vrm-vitrine-atouts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
