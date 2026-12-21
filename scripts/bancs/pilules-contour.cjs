@@ -9,7 +9,7 @@ require('./_porte-banc.cjs');
 //   C2 le dessin VU (le pseudo-élément qui porte le filet, sinon la pilule intérieure) fait 34 px, rond (rayon ≥ moitié) ;
 //   C3 filet de 1 px, NEUTRE (aucune teinte : écart r/g/b ≤ 24, donc jamais orange), fond transparent quand elle n'est pas choisie ;
 //   C4 texte 13 px, normal (400) ; choisie : 600 ;
-//   C5 choisie : PLEINE — fond #F2F2F5 et texte #16181D en sombre, l'inverse en clair ;
+//   C5 choisie : tuile éclaircie (encre à 8–35 %) + diode, texte à l'encre (20 déc. ; avant : PLEINE) ;
 //   C6 un menu (le tri d'Annonces) porte un chevron de 12 px à 55 % ;
 //   C7 il y a bien des pilules (≥ 3 par thème) et au moins une choisie — un banc sans objet ne passe pas.
 //  On juge le RENDU (getComputedStyle, boîtes), jamais une classe. `ECRANS=cat_annonces,journee` ; `THEMES=sombre,clair` ;
@@ -49,7 +49,7 @@ const MESURE = () => {
     const chev = e.matches('[data-ad-tri]') ? [...e.querySelectorAll('svg')].map((s) => { let o = 1, x = s; while (x && x !== e) { o *= Number(getComputedStyle(x).opacity); x = x.parentElement; } return { w: s.getBoundingClientRect().width, o: Math.round(o * 100) / 100 }; }) : null;
     return { quoi: (e.getAttribute('data-n-action') ? 'action:' + e.getAttribute('data-n-action') : '') + (e.getAttribute('data-ad-tri') ? 'tri' : '') + (e.getAttribute('data-fsc-choix') || e.getAttribute('data-fsc-site') || e.getAttribute('data-fp-site') || e.getAttribute('data-ad-puce') || e.getAttribute('data-fsc-ouvrir') || e.getAttribute('data-cc-bouton') || ''),
       texte: (e.textContent || '').trim().slice(0, 30), choisie, zone: Math.round(r.height * 10) / 10, ou: d.ou, h: Math.round(d.h * 10) / 10, rayon: parseFloat(dc.borderTopLeftRadius), filet: parseFloat(dc.borderTopWidth),
-      couleurFilet: dc.borderTopColor, fond: dc.backgroundColor, police: parseFloat(cs.fontSize), poids: Number(cs.fontWeight), encre: cs.color, chev };
+      couleurFilet: dc.borderTopColor, fond: dc.backgroundColor, police: parseFloat(cs.fontSize), poids: Number(cs.fontWeight), encre: cs.color, chev, fondBouton: cs.backgroundColor, imageBouton: cs.backgroundImage };
   });
 };
 
@@ -87,7 +87,12 @@ const MESURE = () => {
       m = mal((x) => Math.abs(x.h - 34) > 0.6 || x.rayon < x.h / 2 - 0.5); dit(!m.length, `C2 ${theme} : dessin de 34 px, rond`, m.join(' ¦ '));
       m = mal((x) => Math.abs(x.filet - 1) > 0.01 || !neutre(x.couleurFilet) || (!x.choisie && !transparent(x.fond))); dit(!m.length, `C3 ${theme} : filet neutre de 1 px, fond transparent`, m.join(' ¦ '));
       m = mal((x) => x.police !== 13 || x.poids !== (x.choisie ? 600 : 400)); dit(!m.length, `C4 ${theme} : texte 13 px, 400 (choisie 600)`, m.join(' ¦ '));
-      m = mal((x) => x.choisie && (!egal(x.fond, FOND) || !egal(x.encre, TEXTE))); dit(!m.length, `C5 ${theme} : choisie pleine (${FOND.join(',')} / ${TEXTE.join(',')})`, m.join(' ¦ '));
+      // (20 déc., logo-extension-sites — Julien : plus de capsule pleine) choisie = TUILE ÉCLAIRCIE (l'encre du thème à 8–35 % sur le
+      // bouton) + DIODE (radial-gradient), texte à l'encre du thème ; avant : pleine (FOND / TEXTE).
+      const alpha = (c) => { const t = String(c); const m = t.match(/[\d.]+/g) || []; return /^color\(srgb/.test(t) || /^rgba/.test(t) ? Number(m[3] == null ? 1 : m[3]) : 1; };
+      const clairete = (c) => { const m = (String(c).match(/[\d.]+/g) || []).map(Number); return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; };
+      const encreOk = (c) => (sombre ? clairete(c) > 0.85 : clairete(c) < 0.15);   // l'encre du thème : claire en sombre, foncée en clair
+      m = mal((x) => x.choisie && !(alpha(x.fondBouton) >= 0.08 && alpha(x.fondBouton) <= 0.35 && /radial-gradient/.test(x.imageBouton) && encreOk(x.encre))); dit(!m.length, `C5 ${theme} : choisie = tuile éclaircie + diode, texte à l'encre`, m.join(' ¦ '));
       const tri = toutes.filter((x) => x.quoi === 'tri');
       dit(tri.length > 0 && tri.every((x) => (x.chev || []).some((c) => Math.abs(c.w - 12) < 0.6 && Math.abs(c.o - 0.55) < 0.02)), `C6 ${theme} : le menu « tri » porte un chevron de 12 px à 55 %`, JSON.stringify(tri.map((x) => x.chev)));
     }
