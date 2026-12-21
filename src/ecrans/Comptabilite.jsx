@@ -23975,7 +23975,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 onglet: ongletAchat({ statut: categorieAchat(st), etape: st, statutVinted: o.status, tus: o.transaction_user_status }),
                 arriveeMs: st.step === 3 && tk && tk.status === 'available' ? (Date.parse(tk.emailAt || tk.receivedAt || '') || null) : null,
                 uid: o._acc && o._acc.vinted_user_id ? String(o._acc.vinted_user_id) : '', transpId: trLigne && trLigne.id ? String(trLigne.id) : '',
-                conv: lienConv(o) || '', vendeur: (d && d.vendeur) || '', importe: !!o._importe, via: o._via || '',
+                conv: lienConv(o) || '', vendeur: (d && d.vendeur) || o._vendeur || '', importe: !!o._importe, via: o._via || '',
+                // (21 déc., ext. `kopstout`) ce que l'outil d'achat dit en plus de CET achat (même enregistrement, par SON n°) — « Détails » d'« Arrive à ».
+                outilInfos: o._via && (o._vendeur || o._etapeSuivi || o._prevueLe || o._outilAutres) ? { vendeur: o._vendeur || '', etapeSuivi: o._etapeSuivi || '', prevueLe: o._prevueLe || '', autres: o._outilAutres || null } : null,
                 suivi: ls && ls.su ? { n: ls.su, lien: ls.lien || null } : null,
                 _lieu: lieuL && (lieuL.lieuNom || lieuL.lieuAdresse) ? { nom: lieuL.lieuNom || '', adresse: lieuL.lieuAdresse || '', conflit: !!lieuL.lieuConflit, pointId: (trLigne && trLigne.pointId) || '', horaires: horairesL,
                   sorte: sorteRetrait({ lieu: lieuBrut, nom: lieuL.lieuNom, consigne: tk && tk.consigne, libelleTransp: (trLigne && trLigne.libelle) || '' }) } : null,
@@ -23985,10 +23987,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 // par ressemblance. Pas lu ⇒ { connu:false } et UN geste, seulement si l'extension sait le lire depuis la page.
                 destination: (() => { try {
                   const pr = e && (e.relais || e.livraison === 'domicile') ? { ...(e.relais || {}), livraison: e.livraison || '', transporteur: (e && e.transporteur) || '' } : null;
-                  const ar = lieuL && (lieuL.lieuNom || lieuL.lieuAdresse) ? { nom: lieuL.lieuNom || '', adresse: lieuL.lieuAdresse || '', pointId: (trLigne && trLigne.pointId) || '', horaires: horairesL,
-                    consigne: !!(tk && tk.consigne), source: tk && tk.lieu ? 'email' : 'conversation',
-                    code: st.step === 3 ? (codeRetrait(tk && tk.code) || codeRetrait(ra && ra.code) || '') : '', qr: st.step === 3 ? ((tk && qrVivant(tk)) || (ra ? qrVivant(ra) : '') || '') : '', limite } : null;
-                  const ou = o._importe && tk && tk.lieu && !lieuBrut ? (() => { const cl = cleanLieu(tk.lieu); return { nom: cl.nom || '', adresse: cl.adresse || '', source: 'outil' }; })() : null;
+                  // (21 déc., ext. `kopstout`) Le lieu venu de l'OUTIL (Kops, `_suiviImporte`) est dit « Kops », jamais « e-mail » ; son point
+                  // en morceaux (`_pointOutil`, par SON n° de transaction) le complète, et sert de destination dès la commande.
+                  const po = o._pointOutil && (o._pointOutil.nom || o._pointOutil.adresse) ? o._pointOutil : null;
+                  const tkOutil = !!(tk && tk.importe);
+                  const codeQr = { code: st.step === 3 ? (codeRetrait(tk && tk.code) || codeRetrait(ra && ra.code) || '') : '', qr: st.step === 3 ? ((tk && qrVivant(tk)) || (ra ? qrVivant(ra) : '') || '') : '', limite };
+                  const ar = lieuL && (lieuL.lieuNom || lieuL.lieuAdresse) ? (tkOutil && po ? { ...po, consigne: po.sorte === 'consigne', source: 'outil', ...codeQr }
+                    : { nom: lieuL.lieuNom || '', adresse: lieuL.lieuAdresse || '', pointId: (trLigne && trLigne.pointId) || '', horaires: horairesL,
+                    consigne: !!(tk && tk.consigne), source: tkOutil ? 'outil' : tk && tk.lieu ? 'email' : 'conversation', ...codeQr }) : null;
+                  const ou = po ? { ...po, source: 'outil' } : o._importe && tk && tk.lieu && !lieuBrut ? (() => { const cl = cleanLieu(tk.lieu); return { nom: cl.nom || '', adresse: cl.adresse || '', source: 'outil' }; })() : null;
                   return destinationAchat({ prevu: pr, arrive: ar, outil: ou, transporteur: car || '' });
                 } catch (_) { return null; } })(),
                 siteDest: siteAchatDe(o),   // le geste (selon l'extension, qui change sans que la ligne change) se pose hors du calcul mémorisé

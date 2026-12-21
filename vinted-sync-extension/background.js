@@ -65681,8 +65681,21 @@ async function tiersRangerForme(code, o) {
 const TIERS_ACHATS = 'vrmTiersAchats';      // { owner, [code]: { achats, comptes, base, ecartes, inconnues, ailleurs, ecrit } }
 const TIERS_ACHATS_MAX = 3000, TIERS_COMPTES_MAX = 500;
 const TIERS_ECARTS = ['vente', 'pas-un-achat', 'autre-devise', 'sans-identite'];
-const TIERS_TXT = { titre: 200, compte: 40, role: 12, photo: 600, formulation: 160, statut: 80, groupe: 60, codeStatut: 40, transporteur: 60, point: 120, adressePoint: 200, source: 8 };
-const TIERS_DATES = ['commandee', 'expediee', 'disponible', 'livree', 'limite'];
+const TIERS_TXT = { titre: 200, compte: 40, role: 12, photo: 600, formulation: 160, statut: 80, groupe: 60, codeStatut: 40, transporteur: 60, point: 120, adressePoint: 200, source: 8,
+  // 21 déc. (`kopstout`, Julien : « on capte également les points relais, enfin, on capte absolument tout de Kops »)
+  ruePoint: 120, villePoint: 60, horairesPoint: 300, transporteurPoint: 60, etapeSuivi: 120 };
+const TIERS_DATES = ['commandee', 'expediee', 'disponible', 'livree', 'limite', 'prevueLe', 'majLe', 'annuleeLe'];
+// `autres` : les champs simples de la commande que rien d'autre ne nomme — un objet plat, 40 au plus, jamais « @ » ni lien.
+function tiersAutresNets(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const o = {}; let n = 0;
+  for (const [k, x] of Object.entries(v)) {
+    if (n >= 40 || !/^[a-z0-9.]{1,60}$/.test(k)) continue;
+    if (typeof x === 'boolean' || (typeof x === 'number' && Number.isFinite(x))) { o[k] = x; n++; }
+    else if (typeof x === 'string') { const t = tiersTexte(x, 80); if (t && !/@|https?:|www\./i.test(t)) { o[k] = t; n++; } }
+  }
+  return n ? o : null;
+}
 const TIERS_CENTIMES = ['prixC', 'totalC', 'protectionC', 'portC'];
 const RE_TIERS_PSEUDO = /^[\p{L}\p{N}._-]{2,40}$/u;
 const tiersTexte = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -65726,6 +65739,15 @@ function tiersAchatNet(r, complement = false) {
   const su = tiersTexte(r.suivi, 40).replace(/\s+/g, '').toUpperCase(); if (/^[A-Z0-9-]{6,40}$/.test(su)) o.suivi = su;
   const cd = tiersTexte(r.codeRetrait, 30); if (/^[A-Za-z0-9]{3,24}$/.test(cd)) o.codeRetrait = cd;
   if (/^\d{5,20}$/.test(String(r.conv || ''))) o.conv = String(r.conv);
+  // 21 déc. (`kopstout`) : le point en morceaux, sa sorte, le mode de livraison, le QR (lien), le suivi, le vendeur, le reste.
+  const cpp = tiersTexte(r.cpPoint, 12).replace(/\s+/g, ''); if (/^[0-9A-Z-]{4,10}$/i.test(cpp)) o.cpPoint = cpp;
+  const idp = tiersTexte(r.idPoint, 30); if (/^[A-Za-z0-9_-]{1,30}$/.test(idp)) o.idPoint = idp;
+  if (['relais', 'consigne'].includes(r.typePoint)) o.typePoint = r.typePoint;
+  if (['relais', 'consigne', 'domicile'].includes(r.livraison)) o.livraison = r.livraison;
+  for (const k of ['qrRetrait', 'lienSuivi']) { const t = tiersTexte(r[k], 600); if (/^https:\/\/[^\s"'<>]{4,600}$/i.test(t)) o[k] = t; }
+  const vd = tiersTexte(r.vendeur, 40); if (RE_TIERS_PSEUDO.test(vd) && !/@/.test(vd)) o.vendeur = vd;
+  if (/^\d{1,20}$/.test(String(r.vendeurId || ''))) o.vendeurId = String(r.vendeurId);
+  const au = tiersAutresNets(r.autres); if (au) o.autres = au;
   return o;
 }
 // La phase 2 : les achats SÛRS d'une liste reçue (tous revérifiés) ; une liste vide si aucun ne l'est.
@@ -65738,8 +65760,17 @@ function tiersCompteNet(c) {
   const id = /^\d{1,20}$/.test(String(c.id || '')) ? String(c.id) : '';
   if (!pseudo && !id) return null;
   const etat = tiersTexte(c.etat, 30);
-  return { pseudo, id, etat: etat && !/@/.test(etat) ? etat : '', email: tiersEmail(c.email) };
+  return { pseudo, id, etat: etat && !/@/.test(etat) ? etat : '', email: tiersEmail(c.email), ...tiersCompteExtras(c) };
 }
+// 21 déc. (`kopstout`) : pays (2 lettres), actif, nombre de commandes chez l'outil — un « rien » n'efface jamais ce qui est lu.
+function tiersCompteExtras(c, avant) {
+  const o = {};
+  const pays = /^[A-Z]{2}$/.test(String((c && c.pays) || '')) ? c.pays : avant && avant.pays; if (pays) o.pays = pays;
+  const actif = c && typeof c.actif === 'boolean' ? c.actif : avant && typeof avant.actif === 'boolean' ? avant.actif : undefined; if (actif !== undefined) o.actif = actif;
+  const nb = c && Number.isSafeInteger(c.nbCommandes) && c.nbCommandes >= 0 && c.nbCommandes < 1e6 ? c.nbCommandes : avant && Number.isSafeInteger(avant.nbCommandes) ? avant.nbCommandes : undefined; if (nb !== undefined) o.nbCommandes = nb;
+  return o;
+}
+const tiersExtrasEgaux = (a, b) => ['pays', 'actif', 'nbCommandes'].every((k) => (a && a[k]) === (b && b[k]));
 // 5.577 (7 déc., Julien : « si email pour dire quoi est relier a quoi ») : l'e-mail DU COMPTE (son compte d'achat, lu
 // dans l'objet du compte seulement) est gardé — l'adresse EXACTE, minuscules, sans espace ; jamais un jeton, un mot de
 // passe, une carte, ni l'e-mail d'un tiers (vendeur, acheteur : leurs branches ne sont jamais lues).
@@ -66022,10 +66053,11 @@ function tiersPoserCompte(o, c, vuLe) {
   const pk = c.pseudo ? 'p:' + c.pseudo.toLowerCase() : '';
   let avant = o.comptes[k] || null;
   if (c.id && pk && o.comptes[pk]) { avant = Object.assign({}, o.comptes[pk], avant || {}); delete o.comptes[pk]; }
-  if (!c.id && pk) { const parId = Object.entries(o.comptes).find(([kk, x]) => kk.startsWith('id:') && x.pseudo && x.pseudo.toLowerCase() === c.pseudo.toLowerCase()); if (parId) { const [kk, x] = parId; const n = { ...x, etat: c.etat || x.etat }; if (c.email) n.email = c.email; const ch = JSON.stringify(n) !== JSON.stringify(x); o.comptes[kk] = n; return ch; } }
+  if (!c.id && pk) { const parId = Object.entries(o.comptes).find(([kk, x]) => kk.startsWith('id:') && x.pseudo && x.pseudo.toLowerCase() === c.pseudo.toLowerCase()); if (parId) { const [kk, x] = parId; const n = { ...x, etat: c.etat || x.etat, ...tiersCompteExtras(c, x) }; if (c.email) n.email = c.email; const ch = JSON.stringify(n) !== JSON.stringify(x); o.comptes[kk] = n; return ch; } }
   const n = { pseudo: c.pseudo || (avant && avant.pseudo) || '', id: c.id || (avant && avant.id) || '', etat: c.etat || (avant && avant.etat) || '', vuLe: vuLe || new Date().toISOString() };
   const em = c.email || (avant && avant.email) || ''; if (em) n.email = em;   // une adresse lue ne s'efface jamais par un « rien »
-  const ch = !avant || avant.pseudo !== n.pseudo || avant.id !== n.id || avant.etat !== n.etat || (avant.email || '') !== (n.email || '');
+  Object.assign(n, tiersCompteExtras(c, avant));
+  const ch = !avant || avant.pseudo !== n.pseudo || avant.id !== n.id || avant.etat !== n.etat || (avant.email || '') !== (n.email || '') || !tiersExtrasEgaux(avant, n);
   if (!avant && Object.keys(o.comptes).length >= TIERS_COMPTES_MAX) return false;
   o.comptes[k] = ch || !avant ? n : avant;
   return ch;
