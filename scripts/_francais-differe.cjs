@@ -186,6 +186,17 @@ function analyser(R, fr, textes, sources) {
     if (!(b in fr)) continue;
     if (b in base) { base[k] = fr[k]; delete reste[k]; } else { reste[k] = fr[k]; delete base[k]; }
   }
+  // (21 déc., dico-demarrage) `cle.autre` (la forme « autre » d'une clé `cle.sneakers`, choisie par t() hors Sneakers,
+  // src/i18n/index.js `profilArticle`) part AVEC sa clé `.sneakers`, comme `.art` : t() ne la lit que quand il lit
+  // `cle.sneakers`. Le suffixe '.autre' de index.js ne la garde donc plus seul ; une autre lecture (littéral, préfixe,
+  // autre suffixe, paire) la garde toujours au démarrage.
+  const S2 = S.filter((s) => s !== '.autre');
+  for (const k of Object.keys(fr)) {
+    if (!/\.autre$/.test(k)) continue;
+    const sn = k.slice(0, -6) + '.sneakers';
+    if (!(sn in fr)) continue;
+    if (sn in base || lue(k, exacts, P, S2, D)) { base[k] = fr[k]; delete reste[k]; } else { reste[k] = fr[k]; delete base[k]; }
+  }
   const clesReste = Object.keys(reste);
   // les entrées qui PEUVENT lire une clé du reste (elles importent fr-reste en premier)
   // (11 déc., budget-stable) … et LEUR part du reste (`parEntree`) : les clés du reste que l'entrée et ses imports
@@ -202,10 +213,34 @@ function analyser(R, fr, textes, sources) {
     if (!lues.length) continue;
     injecter.add(e);
     const part = {};
-    for (const k of lues) { part[k] = reste[k]; if (reste[k + '.art'] != null) part[k + '.art'] = reste[k + '.art']; }
+    for (const k of lues) {
+      part[k] = reste[k]; if (reste[k + '.art'] != null) part[k + '.art'] = reste[k + '.art'];
+      if (/\.sneakers$/.test(k)) { const au = k.slice(0, -9) + '.autre'; if (reste[au] != null) part[au] = reste[au]; }   // (21 déc.) sa forme « autre »
+    }
     parEntree.set(e, part);
   }
   return { base, reste, demarrage, entrees, injecter, parEntree };
 }
 
-module.exports = { analyser, dictionnaire, creer };
+// (21 déc., dico-demarrage) L'ANALYSE DU BUILD, EN UN SEUL ENDROIT. vite.config.js (`francaisDiffere.buildStart`) et
+// scripts/audit-francais-differe.cjs appellent CETTE fonction : la part du démarrage mesurée par l'audit est celle que le
+// build pose dans le morceau App (`BASE`), jamais une autre. Le démarrage se juge sur le Comptabilite LIVRÉ (ses sections
+// découpées par scripts/_sections-differees.cjs, leur français parti avec elles) ; `sansSections` (VRM_SANS_SECTIONS=1)
+// livre Comptabilite d'un seul tenant. `textes` : des fichiers remplacés en mémoire (témoins et mutations de l'audit) ;
+// le texte de Comptabilite qu'on découpe est celui de `textes` s'il y est.
+function analyserCommeLeBuild(R, dico, { textes = {}, sansSections = false, sections = null } = {}) {
+  const COMPTA = path.join(R, 'src', 'ecrans', 'Comptabilite.jsx');
+  const S = sansSections ? null : (sections || require('./_sections-differees.cjs'));
+  const srcCompta = textes[COMPTA] != null ? textes[COMPTA] : fs.readFileSync(COMPTA, 'utf8');
+  const rs = S ? S.decouperUneFois(R, COMPTA, srcCompta) : null;
+  const morceauxTextes = {};
+  if (rs && rs.faites.length) for (const [f, c] of Object.entries(rs.morceaux)) morceauxTextes[path.join(rs.dirMorceau, f)] = c;
+  const decoupe = !!(rs && rs.faites.length);
+  const tx = decoupe ? { ...textes, [COMPTA]: rs.code, ...morceauxTextes } : textes;
+  const a = analyser(R, dico, Object.keys(tx).length ? tx : undefined, decoupe ? Object.keys(morceauxTextes) : undefined);
+  const francaisSections = new Map();
+  if (decoupe) for (const [f, d] of Object.entries(S.francaisDesMorceaux(R, rs, dico, a.base, a.demarrage))) francaisSections.set(f, d);
+  return { a, rs: decoupe ? rs : null, francaisSections, COMPTA };
+}
+
+module.exports = { analyser, analyserCommeLeBuild, dictionnaire, creer };
