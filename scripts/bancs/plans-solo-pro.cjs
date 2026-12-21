@@ -283,7 +283,8 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       });
       await essaie(`ancien ${suf}`, async () => {
         const { ctx, pg } = await ouvrir(nav, { abo: ETATS.ancien, tab: 'ventes', largeur, sombre });
-        await pg.locator('button, [role="tab"], [role="button"]').filter({ hasText: /^\s*Toutes(\s*\d+)?\s*$/ }).first().click({ timeout: 4000 }).catch(() => {});
+        // L'onglet « Toutes » MONTRÉ (au téléphone il est sous les cases ; l'ancien design caché en porte un aussi).
+        await pg.locator('[data-colis-onglet-choix="toutes"]').filter({ visible: true }).first().click({ timeout: 4000 }).catch(() => {});
         await pg.waitForSelector('[data-carte-apercu]', { timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(1200);
         const a = await apercu(pg);
         const fin = Date.parse(FIN_ANCIEN);

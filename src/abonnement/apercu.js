@@ -96,20 +96,24 @@ export function marquerApercu(racine, style = (el) => { try { return getComputed
     for (const c of el.children) visiter(c, false);
   };
   for (const c of racine.children) visiter(c, false);
-  // (20 déc.) Une ligne DATÉE que `netLigne` garde nette peut se trouver dans un bloc déjà flouté en entier (un groupe
-  // par mois, un bloc au-delà des 3 premiers) : on défloute ce bloc et on floute à sa place ses AUTRES enfants — rien
-  // de plus ne devient lisible que les lignes gardées nettes.
-  if (netLigne) {
-    const nets = Array.from(racine.querySelectorAll('[data-vrm-ts]')).filter((e) => netLigne(e) === true);
+  // (20 déc.) Une ligne DATÉE que `netLigne` garde nette, ou un élément GARDÉ (`data-apercu-garde` : « Passer à… »,
+  // « Pourquoi ? », les onglets de vue d'un ancien abonné), peut se trouver dans un bloc déjà flouté en entier (un groupe
+  // par mois, une ligne au texte mêlé) : on défloute ce bloc et on floute à sa place ses AUTRES enfants — rien de plus ne
+  // devient lisible que ce qui est gardé net.
+  const gardes = [
+    ...(netLigne ? Array.from(racine.querySelectorAll('[data-vrm-ts]')).filter((e) => netLigne(e) === true) : []),
+    ...Array.from(racine.querySelectorAll('[data-apercu-garde]')),
+  ];
+  if (gardes.length) {
     const deflouter = (e) => { e.removeAttribute('data-apercu-floute'); e.removeAttribute('aria-hidden'); e.removeAttribute('inert'); try { e.inert = false; } catch (_) {} };
-    for (const e of nets) {
+    for (const e of gardes) {
       let a = e.closest('[data-apercu-floute]');
       while (a && a !== racine && racine.contains(a)) {
         deflouter(a);
-        for (const c of Array.from(a.children)) if (!nets.some((n) => c === n || c.contains(n))) flouter(c);
+        for (const c of Array.from(a.children)) if (!gardes.some((n) => c === n || c.contains(n))) flouter(c);
         a = e.closest('[data-apercu-floute]');
       }
-      e.querySelectorAll('[data-apercu-floute]').forEach(deflouter);
+      if (e.hasAttribute('data-vrm-ts')) e.querySelectorAll('[data-apercu-floute]').forEach(deflouter);
     }
   }
   return bilan;
