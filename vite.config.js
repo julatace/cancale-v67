@@ -146,6 +146,22 @@ const prechargeTete = () => ({
 // AdminActivite, PilotageUsage), la démo et la vidéo d'accueil (EspaceDemo, AccueilVideo), les tarifs (le paiement est en ligne),
 // l'accueil d'un nouveau vendeur (il connecte ses comptes), la communauté (Discord), la connexion eBay (OAuth), le parrainage.
 // Le nom exact du morceau (`Nom-<empreinte>.js|css`) : un morceau partagé au nom voisin n'est jamais pris. La borne ne monte pas.
+// (21 déc., landing-seo — conseils #98, #101) /tarifs et /combien-je-declare ont LEUR tête (titre, description, canonique,
+// og/twitter) : chacune est une COPIE d'index.html BÂTI (mêmes morceaux, même app), écrite après le build par
+// src/seo/pagesPubliques.js `pagePublique`. vercel.json les sert sous leur adresse. Avant, les deux servaient index.html avec la
+// canonique de l'accueil : pour Google, des copies de « / ». Un remplacement qui ne trouve pas sa balise FAIT ÉCHOUER le build.
+const pagesPubliques = () => ({
+  name: 'vrm-pages-publiques',
+  apply: 'build',
+  async writeBundle(options) {
+    const dossier = options.dir || join(RACINE, 'dist');
+    const { pagePublique } = await import('./src/seo/pagesPubliques.js');
+    const index = readFileSync(join(dossier, 'index.html'), 'utf8');
+    for (const [chemin, fichier] of [['/tarifs', 'tarifs.html'], ['/combien-je-declare', 'combien-je-declare.html']]) {
+      writeFileSync(join(dossier, fichier), pagePublique(index, chemin));
+    }
+  },
+});
 const EXCLU_HORS_LIGNE = /maplibre|three\.module|Room3D|OrbitControls|AccueilFilm|\/(?:AdminTechnique|AdminActivite|PilotageUsage|EspaceDemo|AccueilVideo|Tarifs|AccueilNouveaux|Communaute|ConnexionEbayBelle|CarteParrainage)-[A-Za-z0-9_-]{8}\.(?:js|css)$/;
 const listeHorsLigne = () => ({
   name: 'vrm-liste-hors-ligne',
@@ -353,7 +369,7 @@ const prechargerApp = () => ({
   },
 });
 export default defineConfig({
-  plugins: [francaisDiffere(), nouveautesRecentes(), copiePage(), sectionsDifferees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts()],
+  plugins: [francaisDiffere(), nouveautesRecentes(), copiePage(), sectionsDifferees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts(), pagesPubliques()],
   // (20 nov., affichage instantané) `VRM_COPIE_MUTATION=compte|panne` : la MUTATION des bancs copie-ecran (rouge attendu) ;
   // vide en production (le code mutant disparaît au build).
   define: { __BUILD__: JSON.stringify(BUILD), __VRM_COPIE_MUTATION__: JSON.stringify(process.env.VRM_COPIE_MUTATION || '') },

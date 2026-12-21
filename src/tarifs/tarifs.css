@@ -92,3 +92,7 @@
 .vt-rangee [role="rowheader"] { overflow-wrap: normal; word-break: normal; hyphens: auto; }
 @media (max-width: 520px) { .vt-rangee { grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)); } .vt-rangee [role="rowheader"] { font-size: 12.5px; } }
 .vt-h2-essai { text-wrap: balance; }
+/* (21 déc., landing-seo) Sous les cartes : la réassurance, puis l'année. Neutre, centré, séparé par des points. */
+.vt-rassure { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 0; font-size: 15px; font-weight: 600; color: var(--vt-encre, inherit); }
+.vt-rassure li + li::before { content: "·"; margin: 0 10px; color: var(--vt-gris); font-weight: 400; }
+.vt-an { text-align: center; }
