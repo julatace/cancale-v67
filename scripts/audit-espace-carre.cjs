@@ -68,6 +68,7 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
   fs.mkdirSync(path.join(dir, 'design'));
   fs.mkdirSync(path.join(dir, 'ecrans'));
   fs.writeFileSync(path.join(dir, 'design', 'carteChiffres.js'), lignes.join('\n') + '\n');
+  fs.writeFileSync(path.join(dir, 'colisCouverture.js'), lire('src/colisCouverture.js') || '');   // (21 déc.) « au moins » : la vraie règle
   fs.writeFileSync(path.join(dir, 'ecrans', 'n.mjs'), src);
   let R;
   try { R = await import(pathToFileURL(path.join(dir, 'ecrans', 'n.mjs')).href); } finally { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} }
