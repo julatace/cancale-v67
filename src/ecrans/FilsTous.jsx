@@ -57,6 +57,7 @@ import '../messages/messages-parfaits.css';   // (14 nov., refonte) les briques 
 import { useTelephoneV4, chargerCssConversationV4 } from '../messages/v4Messages.js';   // (9 déc.) la maquette v4 19 au téléphone
 import '../natif/v4-messages.css';   // (10 déc., budget de vitesse) la liste v4 arrive AVEC cet écran (chargé à la demande), plus au démarrage
 import { MiniatureArticle } from '../messages/MiniatureArticle.jsx';   // (18 déc., rangée façon Kops) l'article en vignette, à droite
+import { ordreGroupesMessages } from '../messages/ordreMessages.js';   // (21 déc.) l'onglet d'abord, toujours
 import { QuandRelatif } from '../messages/QuandRelatif.jsx';         // « il y a 6 min »
 import '../messages/rangee-kops.css';   // (18 déc.) le dessin de la rangée, arrivé avec l'écran
 import { Feuille } from '../natif/Feuille.jsx';
@@ -443,11 +444,11 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
       // (27 nov., Julien) Les questions eBay sans réponse d'abord, la plus ancienne en tête (src/filUnique.js `ordreARepondre`) ;
       // le reste, du plus récent au plus ancien (règle du 12 nov.).
       fils: ordreARepondre(g.fils.slice().sort((a, b) => t(b) - t(a))) }));
-    L.sort((a, b) => (b.onglet - a.onglet) || (t(b.fils[0]) - t(a.fils[0])) || a.cle.localeCompare(b.cle));
-    // Un compte qui a une question à répondre passe en tête (la plus ancienne attente d'abord) ; les comptes restent séparés.
-    const attente = (g) => { const x = attenteARepondre(g.fils[0]); return x == null ? null : x; };
-    const avec = L.filter((g) => attente(g) != null).sort((a, b) => attente(a) - attente(b) || a.cle.localeCompare(b.cle));
-    return [...avec, ...L.filter((g) => attente(g) == null)];
+    // (21 déc., messages-favoris) LA règle de src/messages/ordreMessages.js : le compte de l'ONGLET d'abord (§3 « Messages,
+    // comptes »), puis les comptes qui ont une question à répondre (la plus ancienne d'abord), puis les autres, du plus récent au
+    // plus ancien. Avant, une question eBay faisait passer son compte DEVANT celui de l'onglet.
+    void t;
+    return ordreGroupesMessages(L, { at: (f) => (f ? f.at : null), attente: (g) => attenteARepondre(g.fils[0]) });
   })();
   const filDe = (cle) => fils.find((f) => f.cle === cle) || null;
   const vintedDe = (e) => (parCle.get(e.cle) || {}).c || null;
