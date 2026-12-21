@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (21 déc., scanner-introuvable) Julien (iPhone) : « Filigrane lu, article introuvable · Code k604622 » — l'article republié à la
+  // main, sans N° ou retiré est trouvé ; la lecture se voit (photo balayée, « Photo 2 sur 3 »).
+  { id: 'scanner-trouve-tout', date: '2026-12-21', titre: 'Scanner : chaque article filigrané retrouvé', phrase: 'Même republié à la main, sans N° ou retiré.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fgs-menu]' },
   // (21 déc., bouton-plein-12) Julien : « les boutons arrondis comme ça, j'aime pas trop » — le bouton plein en rayon 12, partout.
   { id: 'bouton-plein-12', date: '2026-12-21', titre: 'Boutons pleins : coins nets, partout', phrase: 'Un seul rayon, plus de capsule arrondie.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (21 déc., scanner-colis) Julien : « je vise le code-barres d'un colis, VRM me montre l'article ». Le n° EXACT, même hors ligne.

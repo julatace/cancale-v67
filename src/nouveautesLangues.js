@@ -588,6 +588,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Scansiona un pacco', 'Il suo articolo, il suo N. e il gesto, anche offline.'],
     de: ['Paket scannen', 'Sein Artikel, seine Nr. und der nächste Schritt, auch offline.'],
   },
+  'scanner-trouve-tout': {
+    en: ['Scanner: every watermarked item found', 'Even relisted by hand, without a number or removed.'],
+    es: ['Escáner: cada artículo con marca encontrado', 'Incluso republicado a mano, sin N.º o retirado.'],
+    it: ['Scanner: ogni articolo con filigrana trovato', 'Anche ripubblicato a mano, senza N. o ritirato.'],
+    de: ['Scanner: jeder markierte Artikel gefunden', 'Auch von Hand neu eingestellt, ohne Nr. oder entfernt.'],
+  },
   'scanner-filigrane': {
     en: ['Scan a photo', 'VRM tells you if it carries your watermark, and its number.'],
     es: ['Escanear una foto', 'VRM te dice si lleva tu marca de agua, y su N.º.'],

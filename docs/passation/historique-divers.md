@@ -4120,3 +4120,5 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **20 déc. · Logo SVG, voyant de l'extension (allumée/éteinte/pas su), marques en boîte 1,5×, filtre plateforme puis comptes** · banc `logo-extension-sites` · geste : aucun.
 - **20 déc. · E-mails : « C’est à moi » n’existe plus** (sa décision) : l’adresse de transfert attribuée décide ; réclamation fermée (410), ni « À rattacher » ni rattrapage ; la quarantaine reste gardée, comptée au seul propriétaire · `2026-12-20-emails-sans-reclamer.md` · geste : trancher les adresses déclarées (même fichier).
 - **20 déc. · « Tes notifications »** : chaque type envoyé, son aperçu, son interrupteur, « Tester » ; s'ouvre dès les notifications acceptées · `2026-12-20-notifications-reglages.md` · geste : aucun.
+### Lignes du §9 de CLAUDE.md déplacées le 21 déc. (telles quelles, train app 3 + scanner-introuvable)
+- **21 déc. · Bouton plein : UN rayon, 12 px partout** (« les boutons arrondis, j'aime pas trop » ; remplace la capsule du 17 déc.) · `audit-bouton-plein`, banc `bouton-plein` · `historique-interface-stock.md` · geste : aucun.

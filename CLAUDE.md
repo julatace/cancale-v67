@@ -479,13 +479,13 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **21 déc. · Scanner une photo : « k604622 introuvable » = marque posée par « Republier à la main » (`vrm_repub_main`, aucune fiche) ⇒ cherchée partout (fiches sans N°/retirées, suivis, annonces lues), nuage relu avant, lecture visible** · `2026-12-21-scanner-introuvable.md` · geste : aucun.
 - **21 déc. · « À envoyer » : rien lu ⇒ « — », un compte pas lu ⇒ le total connu + « <compte> pas lu · au moins » (jamais « 0 »)** : `vintedManque` sur `vrm_colis_aposter` (`src/colisCouverture.js`), lu par l'onglet Vinted, Aujourd'hui, la carte et « À distance » · banc `aposter-pas-su` · geste : aucun.
 - **21 déc. · Codes de retrait hors ligne « dans tous les cas »** : dès la panne courte (avant : rien 1 h), à froid ; liste hors ligne 805 → 777, sous la borne 800 gardée ; banc `codes-hors-ligne` en CI · geste : aucun.
 - **21 déc. · Scanner un colis** : le scanner d'avant (pas de second), + Menu, « À envoyer » (« À retirer » avait déjà le sien) ; aucun ⇒ n° + Copier ; hors ligne daté ; code entier sur l'étiquette · `2026-12-21-scanner-colis.md` · geste : aucun.
 - **21 déc. · Fête du robot** à chaque vente PROUVÉE (tour d'écran + confettis, une fois, mémo synchronisé, réglage allumé) · `2026-12-21-fete-robot.md` · geste : aucun.
 - **21 déc. · Dico du démarrage mesuré comme livré** (58 Ko, limite 86) · `2026-12-21-dico-demarrage.md`.
 - **21 déc. · Bien démarrer : « Qui numérote ? » se choisit de nouveau à l'étape 4** (le choix parti dans Paramètres le 12 déc. laissait l'étape impossible à cocher ; Paramètres garde son lien) · `src/etiquetage/EtiquetageReglage.jsx` · banc `demarrage-parcours` · geste : aucun.
-- **21 déc. · Bouton plein : UN rayon, 12 px partout** (« les boutons arrondis, j'aime pas trop » ; remplace la capsule du 17 déc.) · `audit-bouton-plein`, banc `bouton-plein` · `historique-interface-stock.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
