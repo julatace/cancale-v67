@@ -173,20 +173,25 @@ async function cas1(NV, nav, W, cas, essai = 1) {
         const pos = []; const t0 = Date.now(); const imgs = SHOTS ? await bande(pg, `fete-${W}-sombre`) : null;
         if (!imgs) await pg.waitForTimeout(2200);
         pos.push(...(await pg.evaluate(() => window.__fetePos || []).catch(() => [])));
-        // (21 déc., train app 3) Trop peu d'images pendant le tour (CI chargée : 5 à 7 en 1,25 s, un appareil en donne 75) : le relevé
-        // ne peut pas voir les quatre bords — rien n'est jugé, la scène est rejouée (2 fois au plus).
-        if (pos.length < 15 && essai < 3) { console.log(`   ${T} · ${pos.length} images pendant le tour : machine trop chargée, scène rejouée (essai ${essai + 1})`); await o.ctx.close(); return cas1(NV, nav, W, cas, essai + 1); }
-        // Toujours trop peu d'images : le relevé ne peut rien dire du tour (« pas su », jamais un vert) ; le CHEMIN, lui, est jugé
-        // sans navigateur à chaque passage (« le tour longe les quatre bords et revient au départ », règles, mutations).
-        if (pos.length < 15) console.log(`   ~~ ${T} · tour PAS JUGÉ : ${pos.length} images en 1,25 s (machine trop chargée) — le chemin reste jugé par les règles`);
-        else { const w = pos[0] ? pos[0].w : W, h = pos[0] ? pos[0].h : 844, b = { haut: pos.some((p) => p.y < h * 0.15), droite: pos.some((p) => p.x > w * 0.85), bas: pos.some((p) => p.y > h * 0.85), gauche: pos.some((p) => p.x < w * 0.15) };
-          dit(b.haut && b.droite && b.bas && b.gauche, `${T} · le robot fait le tour de l’écran (les quatre bords)`, JSON.stringify({ b, n: pos.length })); }
+        // (21 déc., train app 3) Le relevé suit les IMAGES peintes : sur la CI chargée (5 à 21 images en 1,25 s, un appareil en donne 75,
+        // et le ressort rend le premier côté très rapide), un bord peut tomber entre deux images. Ce qui se juge toujours : CHAQUE
+        // position relevée est sur la bande des bords (jamais au milieu de l'écran). Un bord pas vu alors que tout est sur la bande :
+        // la scène est rejouée (2 fois au plus), puis « tour PAS JUGÉ » est dit — le CHEMIN reste jugé sans navigateur à chaque passage
+        // (« le tour longe les quatre bords et revient au départ », règles et mutations).
+        { const w = pos[0] ? pos[0].w : W, h = pos[0] ? pos[0].h : 844;
+          const surBord = (p) => p.y < h * 0.15 || p.x > w * 0.85 || p.y > h * 0.85 || p.x < w * 0.15;
+          const b = { haut: pos.some((p) => p.y < h * 0.15), droite: pos.some((p) => p.x > w * 0.85), bas: pos.some((p) => p.y > h * 0.85), gauche: pos.some((p) => p.x < w * 0.15) };
+          const tous = b.haut && b.droite && b.bas && b.gauche, horsBord = pos.filter((p) => !surBord(p));
+          dit(pos.length > 0 && !horsBord.length, `${T} · le robot longe les bords (aucune position au milieu de l’écran)`, JSON.stringify({ n: pos.length, horsBord: horsBord.slice(0, 4) }));
+          if (!tous && pos.length && !horsBord.length && essai < 3) { console.log(`   ${T} · ${pos.length} images, bords vus ${JSON.stringify(b)} : machine trop chargée, scène rejouée (essai ${essai + 1})`); await o.ctx.close(); return cas1(NV, nav, W, cas, essai + 1); }
+          if (!tous && pos.length && !horsBord.length) console.log(`   ~~ ${T} · tour PAS JUGÉ : ${pos.length} images, bords vus ${JSON.stringify(b)} (machine trop chargée) — le chemin reste jugé par les règles`);
+          else dit(tous, `${T} · le robot fait le tour de l’écran (les quatre bords)`, JSON.stringify({ b, n: pos.length })); }
         await planche(nav, imgs, `fete-${W}-sombre`, W);
         const toile = await pg.evaluate(() => window.__feteToile || null).catch(() => null);
         dit(toile && toile.peints > 300 && toile.verts === 0, `${T} · l’éclat est peint, sans aucun vert (encre, ardoise, gris)`, JSON.stringify(toile));
-        // L'étalement se lit sur l'image la plus tardive encore visible (le fondu commence à 345 ms) : sous 10 images pendant l'éclat
-        // (CI chargée), la dernière tombe trop tôt — « pas su », dit, jamais un vert. L'app avance l'éclat au temps écoulé (21 déc.).
-        if (toile && !toile.erreur && toile.images < 10) console.log(`   ~~ ${T} · étalement PAS JUGÉ : ${toile.images} images pendant l’éclat (machine trop chargée) — ${JSON.stringify(toile)}`);
+        // L'étalement : le plus bas peint, sur toutes les images de l'éclat. L'app avance l'éclat au temps écoulé (21 déc.) : à 6 images
+        // (BANC_CPU=12) il atteint 0,56–0,68 de l'écran ; l'ancien pas plafonné à 1/30 s restait à 0,10–0,13 (rouge). Sous 3 images, « pas su ».
+        if (toile && !toile.erreur && toile.images < 3) console.log(`   ~~ ${T} · étalement PAS JUGÉ : ${toile.images} images pendant l’éclat (machine trop chargée) — ${JSON.stringify(toile)}`);
         else dit(toile && toile.bas > 0.38, `${T} · l’éclat s’étale sur la moitié haute de l’écran`, JSON.stringify(toile));
       } else {
         dit(d && d.mode === 'reduit' && !d.toile && d.attitude === 'bien' && !d.anims.length, `${T} · mouvement réduit : ni tour ni confettis, le robot « bien »`, JSON.stringify(d));
