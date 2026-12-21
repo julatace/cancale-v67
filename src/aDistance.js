@@ -103,6 +103,58 @@ function adistEmpreinte(d) {
 }
 const adistNum = (x) => /^[1-9]\d{0,19}$/.test(String(x == null ? '' : x));
 function adistCents(v) { const n = Number(v); return Number.isFinite(n) && Math.abs(n * 100 - Math.round(n * 100)) < 1e-6 ? Math.round(n * 100) : NaN; }
+// 5.730 (`repubretouches`) : le plan des photos d'une republication, rangé (null = illisible : la commande est refusée).
+const ADIST_RETOUCHE = { q: [0, 3], rot: [-45, 45], zoom: [1, 4], x: [-1, 1], y: [-1, 1], bright: [0.5, 1.5], contrast: [0.5, 1.5], sat: [0, 2] };
+function adistPlanPhotos(p) {
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return null;
+  const cle = (k) => typeof k === 'string' && k.length >= 3 && k.length <= 300 && !/[\s"'<>]/.test(k);
+  const vues = Array.isArray(p.vues) ? p.vues : null, photos = Array.isArray(p.photos) ? p.photos : null;
+  if (!vues || !photos || !vues.length || vues.length > 20 || !photos.length || photos.length > vues.length || !vues.every(cle) || new Set(vues).size !== vues.length) return null;
+  const vus = new Set(vues), pris = new Set(), out = [];
+  for (const x of photos) {
+    if (!x || typeof x !== 'object' || !vus.has(x.k) || pris.has(x.k)) return null;
+    pris.add(x.k);
+    if (x.r == null) { out.push({ k: x.k }); continue; }
+    if (typeof x.r !== 'object' || Array.isArray(x.r)) return null;
+    const r = {};
+    for (const k of Object.keys(x.r)) {
+      if (k === 'cadre') { if (!['original', '4:5', '1:1', '3:4'].includes(x.r.cadre)) return null; r.cadre = x.r.cadre; continue; }
+      const b = ADIST_RETOUCHE[k], n = Number(x.r[k]);
+      if (!b || !Number.isFinite(n) || n < b[0] || n > b[1] || (k === 'q' && !Number.isInteger(n))) return null;
+      r[k] = n;
+    }
+    out.push(Object.keys(r).length ? { k: x.k, r } : { k: x.k });
+  }
+  return { vues: vues.slice(), photos: out };
+}
+// 5.730 (`repubreglages`, 20 déc. — Julien : « le panneau complet, comme l'extension ») : SES réglages de la republication — le
+//    titre (au début · à la fin · remplacer, 80 caractères), le prix (− / + N %, 50 au plus, jamais 0), le délai avant la mise en
+//    ligne (1 à 240 min, la voie « brouillon puis en ligne » seule). Rangés ici (null = illisible : la commande est refusée) ;
+//    les mêmes bornes que l'atelier de l'extension (`optionsAtelier`).
+function adistOptionsRepub(o, mode) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  const out = {};
+  for (const k of Object.keys(o)) if (k !== 'titre' && k !== 'prix' && k !== 'delai') return null;
+  if (o.titre != null) {
+    const t = o.titre;
+    if (typeof t !== 'object' || Array.isArray(t) || !['prefixe', 'suffixe', 'remplacer'].includes(t.mode)) return null;
+    const v = t.valeur == null ? '' : t.valeur, c = t.chercher == null ? '' : t.chercher;
+    if (typeof v !== 'string' || typeof c !== 'string' || v.length > 80 || c.length > 80) return null;
+    if (t.mode === 'remplacer' ? !c.trim() : !v.trim() || c) return null;
+    out.titre = Object.assign({ mode: t.mode, valeur: v }, t.mode === 'remplacer' ? { chercher: c } : {});
+  }
+  if (o.prix != null) {
+    const pc = o.prix && typeof o.prix === 'object' && !Array.isArray(o.prix) ? Number(o.prix.pct) : NaN;
+    if (!Number.isFinite(pc) || pc === 0 || pc < -50 || pc > 50 || Math.abs(pc * 10 - Math.round(pc * 10)) > 1e-9) return null;
+    out.prix = { pct: pc };
+  }
+  if (o.delai != null) {
+    const d = Number(o.delai);
+    if (mode || !Number.isInteger(d) || d < 1 || d > 240) return null;
+    out.delai = d;
+  }
+  return Object.keys(out).length ? out : null;
+}
 // La commande, vérifiée de la MÊME façon des deux côtés. Rend { geste, site, compte, cle, args } ou { refus }.
 function adistCommande(d) {
   if (!d || typeof d !== 'object' || d.v !== 1) return { refus: 'forme' };
@@ -185,7 +237,21 @@ function adistCommande(d) {
       //    « vite » = la séquence entière, mise en ligne après un court délai AU HASARD (45–75 s, jamais fixe) ; « horsligne » =
       //    coffre → brouillon → suppression, AUCUNE mise en ligne (il publie lui-même le brouillon). L'ordre ne s'inverse jamais.
       if (mode !== 'brouillon' && mode !== 'valider' && mode !== 'vite' && mode !== 'horsligne') return { refus: 'arguments' };
+      // 5.730 (`repubretouches`, `repubreglages`) : SON plan des photos et SES réglages voyagent avec la commande ; jamais avec « valider ».
+      if (geste === 'republier' && (a.photos != null || a.options != null)) {
+        const ph = a.photos != null ? adistPlanPhotos(a.photos) : null, op = a.options != null ? adistOptionsRepub(a.options, mode) : null;
+        if ((a.photos != null && !ph) || (a.options != null && !op) || mode === 'valider') return { refus: 'arguments' };
+        return out(Object.assign({ id, mode }, ph ? { photos: ph } : {}, op ? { options: op } : {}), id + ':' + mode);
+      }
       return out({ id, mode }, id + ':' + mode);
+    }
+    // 5.730 (`repubretouches`, 20 déc. — Julien : « retoucher moi-même ») : SON plan des photos de l'annonce (src/republier/
+    //    retouchePhoto.js) — `vues` (les photos qu'il a VUES, 20 au plus), `photos` (celles qu'il garde, SON ordre, SA retouche
+    //    bornée ou rien). Forme rangée ici ; l'extension la repose sur SA liste (une photo pas vue ⇒ rien ne part).
+    if (geste === 'republier' && (a.photos != null || a.options != null)) {
+      const ph = a.photos != null ? adistPlanPhotos(a.photos) : null, op = a.options != null ? adistOptionsRepub(a.options, '') : null;
+      if ((a.photos != null && !ph) || (a.options != null && !op)) return { refus: 'arguments' };
+      return out(Object.assign({ id }, ph ? { photos: ph } : {}, op ? { options: op } : {}), id);
     }
     return out({ id }, id);
   }

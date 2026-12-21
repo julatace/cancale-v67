@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'repub-reglages-app': {
+    en: ['Relist: title, price and delay', 'The extension’s settings, here, before you start.'],
+    es: ['Republicar: título, precio y espera', 'Los ajustes de la extensión, aquí, antes de lanzar.'],
+    it: ['Ripubblica: titolo, prezzo e attesa', 'Le impostazioni dell’estensione, qui, prima di partire.'],
+    de: ['Neu einstellen: Titel, Preis, Wartezeit', 'Die Einstellungen der Erweiterung, hier, vor dem Start.'],
+  },
+  'repub-retoucher-photos': {
+    en: ['Edit each photo before relisting', 'Rotate, crop, zoom, reorder: nothing changes without you.'],
+    es: ['Retoca cada foto antes de republicar', 'Girar, recortar, ampliar, reordenar: nada cambia sin ti.'],
+    it: ['Ritocca ogni foto prima di ripubblicare', 'Ruotare, ritagliare, zoomare, riordinare: nulla cambia senza di te.'],
+    de: ['Jedes Foto vor dem Neueinstellen bearbeiten', 'Drehen, zuschneiden, zoomen, ordnen: nichts ändert sich ohne dich.'],
+  },
   'stock-copier-ordi': {
     en: ['Where in stock, Copy the code', 'The spot on “To send”, Copy at the counter.'],
     es: ['Dónde en el stock, Copiar el código', 'El sitio en «Por enviar», Copiar en el mostrador.'],

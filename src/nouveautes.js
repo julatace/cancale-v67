@@ -41,6 +41,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (20 déc., repub-photos, ext. 5.730 `repubreglages`) Julien : le panneau Republier de l'app complet, comme celui de l'extension.
+  { id: 'repub-reglages-app', date: '2026-12-20', titre: 'Republier : titre, prix et délai', phrase: 'Les réglages de l’extension, ici, avant de lancer.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-rr]' },
+  // (20 déc., repub-photos, ext. 5.730 `repubretouches`) Julien : « retoucher moi-même », « avec les paramètres qu'on veut ».
+  { id: 'repub-retoucher-photos', date: '2026-12-20', titre: 'Retouche chaque photo avant de republier', phrase: 'Tourner, recadrer, zoomer, réordonner : rien ne change sans toi.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-rt-articles]' },
   // (20 déc., remettre-stock-copier) Julien : la place du Stock revient sur « À envoyer », « Copier » au comptoir, et l'aide
   // « Un ordinateur toujours allumé » (Paramètres → Aide).
   { id: 'stock-copier-ordi', date: '2026-12-20', titre: 'Où dans le stock, Copier le code', phrase: 'La place sur « À envoyer », Copier au comptoir.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
