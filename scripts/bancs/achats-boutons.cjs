@@ -143,11 +143,8 @@ const clair = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return fals
       if (tel) await fermer();
       let D = [];
       if (tel) { D = D.concat(await dessin(pg, '.av3-v4 .stc-b .stc-puce')); await ouvrirPlus(); D = D.concat(await dessin(pg, '[data-ach-plus-feuille] [data-achats-barre] .n-fsc .n-ad-puce')); }
-      else D = D.concat(await dessin(pg, '.av3-outils .n-v3-compteur'), await dessin(pg, '[data-achats-barre] .n-fsc .n-ad-puce'), await dessin(pg, '.av3-outils .av3-tri'), await dessin(pg, '[data-ach-titre] .vrm-achats-scan .n-v3-pilule'), await dessin(pg, '.vrm-achats-gestes .n-bouton'));
+      else D = D.concat(await dessin(pg, '.av3-outils .n-v3-compteur'), await dessin(pg, '[data-achats-barre] .n-fsc .n-ad-puce'), await dessin(pg, '.av3-outils .av3-tri'), await dessin(pg, '[data-ach-titre] .vrm-achats-scan .n-v3-pilule'));
       const tous = D;
-      // B10 (21 déc., coordinateur) « Mode relais » et « Scanner » de la tête d'Achats : la même tuile, jamais une capsule (il faut les voir).
-      if (!tel) { const g = D.filter((d) => d.sel === '.vrm-achats-gestes .n-bouton');
-        dit(g.length >= 2 && g.every((d) => d.rayon >= 8 && d.rayon <= 12), `B10 « Mode relais » et « Scanner » en tuile (${g.map((d) => d.txt + '=' + d.rayon).join(', ') || 'absents'})`, g); }
       const uniq = (k, l = tous) => [...new Set(l.map((d) => d[k]))];
       const nTypes = uniq('sel', D).length;
       dit(D.length >= (tel ? 8 : 10) && nTypes >= (tel ? 2 : 4), `B4 contrôles mesurés : ${D.length} (${nTypes} sortes)`, D.map((d) => d.sel + ':' + d.txt));
@@ -197,6 +194,16 @@ const clair = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return fals
         `B5 les 2 achats saisis dans la liste, marqués « Hors plateforme » (le sans-prix sans prix)`, hors);
       const el = await pg.$('[data-av-tuile-site="hors"]'); if (el) { await el.scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForTimeout(400); }
       await pg.screenshot({ path: path.join(SHOTS, `hors-liste-${W}.png`) });
+      // B10 (21 déc., coordinateur) « Colis à retirer » à l'ordinateur : « Mode relais » et « Scanner » (n-bouton de la tête) sont la tuile
+      // d'Achats, rayon ≤ 12, jamais une capsule — et il faut les voir (absents = rouge).
+      if (!tel) {
+        await pg.goto(new URL('/?tab=retraits', pg.url()).href, { waitUntil: 'domcontentloaded' });
+        await attendre(pg, () => !!document.querySelector('[data-achats-relais]'), 30000); await pg.waitForTimeout(1200);
+        const g = await dessin(pg, '.vrm-achats-gestes .n-bouton');
+        dit(g.length >= 2 && g.some((d) => /relais/i.test(d.txt)) && g.every((d) => d.rayon >= 8 && d.rayon <= 12) && new Set(g.map((d) => d.h)).size === 1,
+          `B10 « Mode relais » et « Scanner » en tuile (${g.map((d) => d.txt + '=' + d.rayon + 'px/' + d.h).join(', ') || 'absents'})`, g);
+        await pg.screenshot({ path: path.join(SHOTS, `retraits-${W}.png`) });
+      }
       dit(!erreurs.length, `aucune erreur de page (${erreurs.length})`, erreurs);
       await ctx.close();
     }
