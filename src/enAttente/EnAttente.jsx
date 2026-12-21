@@ -524,14 +524,19 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     const t0 = Date.now();
     try { await traiter(); } catch (_) {}
     const couv = refPhotos.current.find((p) => p.img);
+    // (21 déc., publier-refonte) SES fiches : SON style (descriptions) pour l'IA, SES habitudes pour les règles ; l'arbre de
+    // Vinted LU pour rapporter la catégorie proposée à un VRAI nœud (sinon rejetée — src/publier/categorieIA.js).
+    let fiches = []; try { fiches = Object.values(M.load('vrm_fiches_neuves', {}) || {}); } catch (_) { fiches = []; }
+    const exemples = fiches.map((f) => f && f.description).filter((x) => typeof x === 'string' && x.trim().length > 20).slice(-3);
+    let feuilles = null; try { const cv = await import('../publier/categoriesVinted.js'); feuilles = await cv.lireFeuillesVinted(); } catch (_) { feuilles = null; }
+    if (id !== refAn.current) return;
     if (mode === 'ia') {
       try { const m = await import('../atelier/iaFiche.js'); const blob = couv ? await (await fetch(couv.img)).blob() : null;
-        const r = await m.remplirFiche({ images: blob ? [blob] : [] }); if (r && r.ok && r.image) ia = r.fiche; else dit = tr('na.ia.pasLu'); } catch (_) { dit = tr('na.ia.pasLu'); }
+        const r = await m.remplirFiche({ images: blob ? [blob] : [], exemples }); if (r && r.ok && r.image) ia = r.fiche; else dit = tr('na.ia.pasLu'); } catch (_) { dit = tr('na.ia.pasLu'); }
     } else if (!mobile) dit = tr('na.ia.absente');   // déjà affichée depuis le départ (même texte)
     const { propositions, habitudes, ORDRE_ANALYSE, couleurDominante } = await import('./remplirFiche.js');
     const couleur = couv ? await lireCouleurPhoto(couv.img, couleurDominante) : null;
-    let fiches = []; try { fiches = Object.values(M.load('vrm_fiches_neuves', {}) || {}); } catch (_) { fiches = []; }
-    const props = propositions({ ia, couleur, hab: habitudes(fiches) });
+    const props = propositions({ ia, couleur, hab: habitudes(fiches), feuilles });
     const trouves = ORDRE_ANALYSE.filter((k) => props[k] && !String(refV.current[k] || '').trim()).map((k) => ({ cle: k, valeur: props[k].valeur, sur: props[k].sur }));
     const calme = mouvementReduit();
     const reste = calme ? 0 : Math.max(0, 900 - (Date.now() - t0));
@@ -566,7 +571,9 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     const t = (x) => String(x == null ? '' : x).trim();
     const couleurs = [v.couleur, v.couleur2].map(t).filter((c, i, l) => c && l.indexOf(c) === i).slice(0, 2);
     return { modele: t(v.modele), marque: t(v.marque), taille: t(v.taille), etat: t(v.etat), couleurs, matieres: t(v.matiere) ? [t(v.matiere)] : [], categorie: t(v.categorie),
-      catalogId: t(v.catalogId), ...(['petit', 'moyen', 'grand'].includes(v.colis) ? { colis: v.colis } : {}), sites: v.sites && typeof v.sites === 'object' ? v.sites : {} };
+      catalogId: t(v.catalogId), ...(['petit', 'moyen', 'grand'].includes(v.colis) ? { colis: v.colis } : {}), sites: v.sites && typeof v.sites === 'object' ? v.sites : {},
+      // (21 déc., publier-refonte) Ce que VRM a rempli (et qu'il n'a pas réécrit) : « Publier » le marque encore, champ par champ.
+      remplisVRM: Object.fromEntries(Object.entries(marques).filter(([, m]) => m === 'sur' || m === 'verifier')), parIA: an.mode === 'ia' };
   };
   // LA FIN : les photos se rangent dans la carte du dossier (sa plaque N°), puis la fiche s'affiche. Transform + opacity, ≤ 420 ms ;
   // mouvement réduit : rien ne vole, la fiche s'affiche.

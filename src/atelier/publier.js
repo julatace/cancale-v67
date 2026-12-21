@@ -213,3 +213,77 @@ export function resumePublication(fiche, taches, cle) {
   for (const k of ['geste', 'cours', 'robot', 'file']) if (etats.includes(k)) return k;   // (15 déc.) 'robot' : prêt, attend SON accord au robot
   return 'publiee';
 }
+
+// ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+//  (21 déc., publier-refonte) LE PARCOURS GUIDÉ ET LE SUIVI EN DIRECT — Julien : « créer une publication c'est de la merde »,
+//  « pas du tout guidé, accompagné ». Les règles PURES de src/atelier/PublierGuide.jsx (scripts/bancs/publier-refonte.cjs les exécute).
+// ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// LES ÉTAPES : « Étape N sur 4 », une phrase, un bouton plein.
+export const ETAPES_PUBLIER = Object.freeze(['sites', 'details', 'prix', 'verifier']);
+
+// LA PORTE DE L'OFFRE (api/_lib/plan-regle.js `plateformeDansOffre`, la même au serveur, dans l'extension et ici) :
+//   '' = permis · 'offre' = site hors de SON offre (Leboncoin, Vestiaire, eBay : Tout VRM seul) · 'compte' = compte Vinted au-delà
+//   de SON offre (`horsPlan(uid)` : vrai seulement quand c'est SÛR — src/abonnement/planVentes.js `venteHorsPlanUid`).
+//   `plan` : null (pas exigé / pas su côté app ⇒ tout, comme avant) · 'gratuit' · 'extension' · 'pro' · undefined (pas su ⇒ Vinted seul).
+export function verrouOffre(dansOffre, plan, site, uid, horsPlan = () => false) {
+  if (!SITES_PUB.includes(site)) return 'offre';
+  if (typeof dansOffre === 'function' && !dansOffre(plan, site)) return 'offre';
+  if (site === 'vinted' && typeof horsPlan === 'function' && horsPlan(uid) === true) return 'compte';
+  return '';
+}
+// Le choix SANS ce que l'offre ferme : ce qui part. Un site verrouillé n'entre JAMAIS dans une demande (ni maintenant ni « plus tard »).
+export function choixPermis(choix, verrou) {
+  const o = {};
+  for (const [site, uid] of Object.entries(choix || {})) if (uid && !(typeof verrou === 'function' && verrou(site, uid))) o[site] = uid;
+  return o;
+}
+
+// LA FRISE D'UN SITE : Envoyé → Photos envoyées → Brouillon → En ligne. Chaque pas : 'fait' · 'cours' · 'attente' · 'erreur'.
+//   · « Photos » et « Brouillon » sont faits sur la PREUVE rendue par l'extension (`tache.etapes`, posée au moment exact par le fond,
+//     ext. 5.750 `publierfrise`) — ou impliqués par une issue qui les exige (un brouillon rangé, une annonce publiée) ;
+//   · « En ligne » est fait SEULEMENT si l'annonce est RELUE (`enLigne`, `vusEnLigne` : le dressing, SES annonces lues, l'ItemID
+//     rendu par l'API d'eBay). Publiée mais pas relue ⇒ « En ligne » reste « en cours » (« relecture… »), jamais coché.
+export const PAS_FRISE = Object.freeze(['envoi', 'photos', 'brouillon', 'enligne']);
+export function friseSite(site, { etat = null, tache = null, ebay = null, enLigne = false } = {}) {
+  const e = etat || {};
+  const t = tache || {};
+  const et = t.etapes && typeof t.etapes === 'object' ? t.etapes : {};
+  const out = { envoi: 'attente', photos: 'attente', brouillon: 'attente', enligne: 'attente' };
+  const jusqua = (k, v) => { for (const p of PAS_FRISE) { if (p === k) { out[p] = v; break; } out[p] = 'fait'; } };
+  if (enLigne === true) { for (const p of PAS_FRISE) out[p] = 'fait'; return out; }
+  if (site === 'ebay') {
+    const b = ebay || {};
+    if (b.etat === 'cours') jusqua(b.etape === 'photos' ? 'photos' : 'brouillon', 'cours');
+    else if (b.etat === 'en-ligne') jusqua('enligne', 'cours');
+    else if (b.etat) jusqua(b.etat === 'choisir' ? 'envoi' : 'brouillon', 'erreur');
+    return out;
+  }
+  if (e.etat === 'file') { out.envoi = 'cours'; return out; }
+  if (!tache) { if (e.etat === 'geste' || e.etat === 'arret') out.envoi = 'erreur'; return out; }
+  if (t.etat === 'en-cours') {
+    if (et.brouillon) jusqua('enligne', 'cours');
+    else if (et.photos) jusqua('brouillon', 'cours');
+    else jusqua('photos', 'cours');
+    return out;
+  }
+  if (t.etat === 'brouillon') { jusqua('enligne', e.etat === 'cours' ? 'cours' : 'attente'); return out; }
+  if (t.etat === 'fait') { jusqua('enligne', 'cours'); return out; }   // publiée : « En ligne » seulement RELUE
+  if (t.etat === 'a-choisir') { jusqua('envoi', 'erreur'); return out; }
+  if (t.etat === 'attente') { out.envoi = 'cours'; return out; }
+  if (t.etat === 'annule' && t.code === 'lui') return out;
+  // Arrêtée : l'erreur se pose sur le pas où elle est tombée (sa dernière preuve + 1).
+  const dernier = et.brouillon ? 'enligne' : et.photos ? 'brouillon' : t.etat === 'pas-su' || t.etat === 'arrete' ? 'photos' : 'envoi';
+  jusqua(dernier, 'erreur');
+  return out;
+}
+
+// L'ÉCRAN FINAL n'est JAMAIS une impasse : chaque site a SON état et SA prochaine action, et l'écran a toujours un bouton plein.
+//   Rend { fini (tous terminés : en ligne, ou un geste à lui), partout (tous en ligne), suite: [{ site, action }] }.
+//   action : 'voir' (en ligne : le lien) · 'geste' (le geste du site) · 'attendre' (en cours, ça continue seul) · 'robot' (il le
+//   publiera au robot) · 'annuler' (en file, rien n'est parti).
+export function suitePublication(choisis, etats) {
+  const l = (choisis || []).filter((s) => SITES_PUB.includes(s));
+  const suite = l.map((s) => { const e = (etats && etats[s]) || {};
+    return { site: s, action: e.etat === 'enligne' ? 'voir' : e.etat === 'geste' || e.etat === 'arret' ? 'geste' : e.etat === 'file' && (e.code === 'plustard' || e.code === 'accord') ? 'robot' : e.etat === 'file' ? 'annuler' : 'attendre' }; });
+  return { fini: l.length > 0 && suite.every((x) => x.action === 'voir' || x.action === 'geste' || x.action === 'robot'), partout: reconnuePartout(l, etats), suite };
+}

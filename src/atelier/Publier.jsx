@@ -38,7 +38,16 @@ import { CLE_PUBLIER_REGLAGES, lireReglagesPublier, sitesParDefaut } from '../pu
 import { useComptesBloques } from '../compteBloqueEtat.js';
 import { emplacementDe } from '../paireASortir.js';
 import { SITES_PUB, CLE_SITES_ATV, lignesComptes, choixParDefaut, basculer, memoDuChoix, centimes, etatSite, compteEnLigne, reconnuePartout, demandesFile, vusEnLigne,
-  plusTardPossible, modeCompte, libellePublier, annulable, lienAnnonce } from './publier.js';
+  plusTardPossible, modeCompte, libellePublier, annulable, lienAnnonce, ETAPES_PUBLIER, verrouOffre, choixPermis, friseSite, suitePublication } from './publier.js';
+// (21 déc., publier-refonte) Le parcours guidé : les étapes, les marques, le suivi en frise (src/atelier/PublierGuide.jsx) ; la porte
+// de l'offre (api/_lib/plan-regle.js, la même au serveur et dans l'extension) ; les VRAIS arbres des sites (src/publier/FicheSites.jsx).
+import { EnteteEtape, BandeArticle, RangeeChamp, AnnonceVRM, FriseSite, PiedGuide } from './PublierGuide.jsx';
+import { plateformeDansOffre } from '../../api/_lib/plan-regle.js';
+import { reglePlanCourante, venteHorsPlanUid } from '../abonnement/planVentes.js';
+import { useArbreSite, FeuilleSite } from '../publier/FicheSites.jsx';
+import { FeuilleArbre, FeuilleValeurs } from '../publier/ChoixArbre.jsx';
+import { choixFeuille, cheminTexte, vintedDepuisChoix } from '../publier/arbres.js';
+import { categorieVersArbre } from '../publier/categorieIA.js';
 
 const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
 const OUVRIR = { vinted: 'https://www.vinted.fr/', leboncoin: 'https://www.leboncoin.fr/', vestiaire: 'https://fr.vestiairecollective.com/' };
@@ -120,6 +129,10 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
   const [ebay, setEbay] = React.useState(() => { const e = pub.ebay || null; return e && e.etat === 'cours' ? { ...e, etat: 'incertain' } : e; });   // une coupure pendant l'envoi : « Vérifier » (le même envoi, jamais deux)
   const [choisir, setChoisir] = React.useState(null);      // { site, champ, questions? }
   const [ebayCats, setEbayCats] = React.useState(undefined);
+  // (21 déc., publier-refonte) L'étape du parcours guidé (0 « Où publier » … 3 « Vérifier »), la feuille ouverte (l'arbre de Vinted,
+  // la fiche d'un autre site), et ce qu'IL a confirmé d'une proposition de VRM (« À vérifier » touché).
+  const [pas, setPas] = React.useState(0);
+  const [ouvre, setOuvre] = React.useState('');
   // (16 déc., fiche-sites) Les champs du formulaire Leboncoin de SA catégorie (pour porter SES réponses dans la tâche).
   const [champsLbc] = useChampsSite('leboncoin', (((fiche && fiche.sites) || {}).leboncoin || {}).categorie ? fiche.sites.leboncoin.categorie.id : '', M);
 
@@ -129,19 +142,23 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
   const verdict = (site, uid) => (site === 'ebay' ? agirMaintenant('ebay', uid, 'publier') : agirMaintenant(site, uid, 'publierfile', ''));
   // (14 déc., publier-article) 'ok' part maintenant · 'plustard' est ENREGISTRÉ et part quand l'extension s'allume · '' non.
   const modeDe = (site, uid) => modeCompte(site, verdict(site, uid));
+  // (21 déc., publier-refonte) LA PORTE DE L'OFFRE : Leboncoin, Vestiaire, eBay avec Tout VRM seul ; un compte Vinted au-delà de SON
+  // offre (Gratuit : 1, Extension : 5 — vrai seulement quand c'est SÛR). Un site verrouillé n'est jamais choisi, jamais envoyé.
+  const plan = (reglePlanCourante() || {}).plan;
+  const verrou = (site, uid) => verrouOffre(plateformeDansOffre, plan, site, uid, venteHorsPlanUid);
   React.useEffect(() => {
     if (choix || comptes === undefined) return;
     const deja = pub.sites && typeof pub.sites === 'object' ? Object.fromEntries(Object.entries(pub.sites).map(([s, x]) => [s, x && x.compte])) : null;
-    if (deja) { setChoix(deja); return; }
+    if (deja) { setChoix(deja); return; }   // une publication déjà lancée : son suivi (ce qui est parti est parti)
     // (15 déc., publier-prepare-robot) SES sites habituels (Réglages → Mise en ligne, synchronisés) : chaque article neuf est préparé
     // pour eux ; un compte restreint, en pause, absent ou que l'extension ne peut pas servir n'est JAMAIS coché d'office — dit.
     const R = lireReglagesPublier(M.load ? M.load(CLE_PUBLIER_REGLAGES, null) : null);
     if (Object.keys(R.sites).length) {
       const sd = sitesParDefaut(R, (site, uid) => (!lignes.some((x) => x.site === site && x.uid === uid) ? 'absent'
         : site === 'vinted' && cb.bloques && cb.bloques.has(uid) ? 'restreint' : site === 'vinted' && cb.pause && cb.pause.has(uid) ? 'pause' : modeDe(site, uid) === '' ? 'porte' : ''));
-      setEcartes(sd.ecartes); setChoix(sd.coches); return;
+      setEcartes(sd.ecartes); setChoix(choixPermis(sd.coches, verrou)); return;
     }
-    setChoix(choixParDefaut(lignes, lireLocal(CLE_SITES_ATV), (s, u) => modeDe(s, u) !== ''));
+    setChoix(choixParDefaut(lignes, lireLocal(CLE_SITES_ATV), (s, u) => modeDe(s, u) !== '' && !verrou(s, u)));
   }, [comptes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // La file (relue toutes les 6 s pendant la publication) et ce qui est vu en ligne (toutes les 20 s).
@@ -173,8 +190,10 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
   }, [taches]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const CV = useCategoriesVinted([fiche && fiche.categorie]);   // avant tout retour : la grille de SA catégorie
+  // L'ARBRE RÉEL de Vinted (celui de sa page « Vendre », capté par l'extension), lu à l'étape « Pour chaque site » seulement.
+  const [arbreV, relireArbreV] = useArbreSite('vinted', M, vue !== 'publication' && pas === 1);
   if (!fiche) return null;
-  const choisis = SITES_PUB.filter((s) => choix && choix[s]);
+  const choisis = SITES_PUB.filter((s) => choix && choix[s] && !verrou(s, choix[s]));
   // Les photos : l'extension les relit dans le studio (le N°) ; ici, celles que l'atelier vient de marquer (ou la fiche).
   const nPhotos = nPhotosConnu || (fiche.depot && Array.isArray(fiche.depot.photos) ? fiche.depot.photos.length : 0) || (Array.isArray(fiche.vignettes) ? fiche.vignettes.length : 0) || (Array.isArray(fiche.empreintes) ? fiche.empreintes.length : 0) || 1;
 
@@ -241,7 +260,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
 
   const envoyerFile = async (sites, reponses = {}) => {
     const f = (M.load('vrm_fiches_neuves', {}) || {})[ficheId] || fiche;
-    const ch = Object.fromEntries(Object.entries(choix || {}).filter(([s]) => sites.includes(s)));
+    const ch = Object.fromEntries(Object.entries(choix || {}).filter(([s, u]) => sites.includes(s) && !verrou(s, u)));   // jamais un site hors de SON offre
     // (15 déc., publier-prepare-robot) Extension éteinte pour ce site : la tâche ATTEND son « Publier » au robot (jamais seule).
     const attendre = Object.fromEntries(Object.keys(ch).filter((s) => modeDe(s, ch[s]) === 'plustard').map((s) => [s, true]));
     const rep = Object.fromEntries(Object.keys(ch).map((s) => [s, { ...repFiche(f, s), ...((reponses && reponses[s]) || {}) }]));
@@ -369,109 +388,247 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
     <div className="atvp-tuiles" data-atvp-tuiles="">
       <div className="atvp-tuile"><b className="atvp-gros atvp-num">{numero || fiche.numero}</b><small>{tr('atvp.numero')}</small></div>
       <div className="atvp-tuile" data-atvp-case={caseStock}><b className="atvp-gros atvp-num">{caseStock}</b><small>{tr('atvp.case')}</small></div>
-      <label className="atvp-tuile"><span className="atvp-euro"><input className="atvp-saisie atvp-gros" inputMode="decimal" value={prix} onChange={(e) => { setPrix(e.target.value); setConfirmeC(null); }} placeholder="—" aria-label={tr('atvp.prix')} data-atvp-prix="" readOnly={vue === 'publication'} size={5}/><b className="atvp-gros">€</b></span><small>{tr('atvp.prix')}</small></label>
-      <label className="atvp-tuile"><span className="atvp-euro"><input className="atvp-saisie atvp-gros" inputMode="decimal" value={mini} onChange={(e) => { setMini(e.target.value); setConfirmeC(null); }} placeholder="—" aria-label={tr('atvp.mini')} data-atvp-mini="" readOnly={vue === 'publication'} size={5}/><b className="atvp-gros">€</b></span><small>{tr('atvp.mini')}</small></label>
+      <label className="atvp-tuile"><span className="atvp-euro"><input className="atvp-saisie atvp-gros" inputMode="decimal" value={prix} onChange={(e) => { setPrix(e.target.value); setConfirmeC(null); setDit(''); }} placeholder="—" aria-label={tr('atvp.prix')} data-atvp-prix="" readOnly={vue === 'publication'} size={5}/><b className="atvp-gros">€</b></span><small>{tr('atvp.prix')}</small></label>
+      <label className="atvp-tuile"><span className="atvp-euro"><input className="atvp-saisie atvp-gros" inputMode="decimal" value={mini} onChange={(e) => { setMini(e.target.value); setConfirmeC(null); setDit(''); }} placeholder="—" aria-label={tr('atvp.mini')} data-atvp-mini="" readOnly={vue === 'publication'} size={5}/><b className="atvp-gros">€</b></span><small>{tr('atvp.mini')}</small></label>
     </div>);
 
+  // ÉTAPE 1 — OÙ PUBLIER : un compte par site ; ce que SON offre ferme est UNE rangée verrouillée (jamais un interrupteur).
+  const verrouilles = [...new Set(lignes.filter((l) => verrou(l.site, l.uid) === 'offre').map((l) => l.site))];
+  const sitesFermes = ['leboncoin', 'vestiaire', 'ebay'].filter((s) => verrou(s, '') === 'offre');
   const listeChoix = comptes === undefined ? <div className="atv-carte atvp-liste" data-atvp-comptes="" aria-busy="true"><div className="atvp-ligne atvp-ligne-vide"/></div> : (
-    <div className="atv-carte atvp-liste" data-atvp-comptes={String(lignes.length)}>
+    <div className="atv-carte atvp-liste" data-atvp-comptes={String(lignes.filter((l) => !verrouilles.includes(l.site)).length)}>
       {!lignes.length ? <p className="atv-note atv-note-gauche">{tr('atvp.aucunCompte')}</p> : null}
       {ecartes.some((x) => x.raison === 'absent') ? <p className="atv-note atv-note-gauche" data-atvp-absent="">{tr('atvp.ecarteAbsent', { n: ecartes.filter((x) => x.raison === 'absent').length })}</p> : null}
-      {lignes.map((l) => {
+      {lignes.filter((l) => !verrouilles.includes(l.site)).map((l) => {
         const v = verdict(l.site, l.uid);
         const md = modeCompte(l.site, v);
-        const on = !!(choix && choix[l.site] === l.uid);
+        const vr = verrou(l.site, l.uid);
+        const on = !vr && !!(choix && choix[l.site] === l.uid);
         // (14 déc.) Extension éteinte (raison passagère) : le compte reste choisissable, « Part à l'allumage » ; sinon la raison courte.
-        const court0 = v.ok ? '' : md === 'plustard' ? tr('atvp.plusTardCourt') : (cleCourte(v) ? tr(cleCourte(v)) : tr('atvp.e.ouvrir', { site: NOMS[l.site] }));
+        const court0 = vr === 'compte' ? tr('pg.horsOffreCompte') : v.ok ? '' : md === 'plustard' ? tr('atvp.plusTardCourt') : (cleCourte(v) ? tr(cleCourte(v)) : tr('atvp.e.ouvrir', { site: NOMS[l.site] }));
         const ec = !on && ecartes.find((x) => x.site === l.site && x.compte === l.uid);
         const court = ec ? tr('atvp.ecarte', { r: tr('atvp.ecarte.' + (['restreint', 'pause', 'porte'].includes(ec.raison) ? ec.raison : 'porte')) }) : court0;
         return (
-          <button key={l.cle} type="button" role="switch" aria-checked={on} className={'atvp-ligne atvp-ligne-bouton' + (on ? '' : ' is-eteint')} disabled={!md && !on}
-            onClick={() => setChoix((c) => basculer(c, l.site, l.uid))} title={v.ok ? '' : tr(v.cle, v.vars)}
-            data-atvp-compte={l.cle} data-atvp-ecarte={ec ? ec.raison : undefined} data-atvp-on={on ? '1' : '0'} data-atvp-porte={v.ok ? 'ok' : v.raison} data-atvp-mode={md || 'non'}>
+          <button key={l.cle} type="button" role="switch" aria-checked={on} className={'atvp-ligne atvp-ligne-bouton' + (on ? '' : ' is-eteint')} disabled={(!md && !on) || !!vr}
+            onClick={() => { setDit(''); setChoix((c) => basculer(c, l.site, l.uid)); }} title={v.ok ? '' : tr(v.cle, v.vars)}
+            data-atvp-compte={l.cle} data-atvp-ecarte={ec ? ec.raison : undefined} data-atvp-on={on ? '1' : '0'} data-atvp-porte={v.ok ? 'ok' : v.raison} data-atvp-mode={md || 'non'} data-pg-verrou={vr || undefined}>
             <CompteV4 compte={{ uid: l.uid, login: l.login, site: l.site }} taille={44} sansNom/>
             <span className="atvp-site"><b className="vrm-sensible">{l.login}</b><small>{court || NOMS[l.site]}</small></span>
-            <span className={'atvp-inter' + (on ? ' is-on' : '')} aria-hidden="true"><i/></span>
+            {vr ? <span className="pg-cadenas" aria-hidden="true"><Glyphe nom="lock" taille={16}/></span> : <span className={'atvp-inter' + (on ? ' is-on' : '')} aria-hidden="true"><i/></span>}
           </button>);
       })}
+      {sitesFermes.length ? (
+        <div className="atvp-ligne pg-verrou" data-pg-verrou-sites={sitesFermes.join(',')}>
+          <span className="pg-verrou-ic" aria-hidden="true"><Glyphe nom="lock" taille={18}/></span>
+          <span className="atvp-site"><b>{sitesFermes.map((s) => NOMS[s]).join(', ')}</b><small>{tr('pg.avecToutVrm')}</small></span>
+          <button type="button" className="atvp-geste is-discret" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings&reglage=abonnement' })); } catch (_) {} onFermer(); }} data-pg-offres="">{tr('pg.voirOffres')}</button>
+        </div>) : null}
     </div>);
 
-  const listeSuivi = (
-    <div className="atv-carte atvp-liste" data-atvp-suivi={choisis.join(',')}>
-      {choisis.map((s) => { const e = etats[s]; const gs = geste(s); const t = tacheDe(s);
-        // La ligne sous le compte : ce qui se passe (« Enregistré · part à l'allumage », « Publication en cours… », « En ligne »), puis,
-        // pour un refus, la raison PRÉCISE rendue par l'extension (sa phrase, telle quelle) — et UN geste à droite.
-        const sous = e.etat === 'file' ? (e.code === 'plustard' ? tr(TEL('atvp.e.plusTardSous')) : e.code === 'accord' ? tr('atvp.e.accordSous', { site: NOMS[s] }) : e.code === 'eteinte' ? tr('atvp.e.fileVinted', { site: NOMS[s] }) : gs ? phrase(s) : tr('atvp.e.envoyeSous', { site: NOMS[s] })) : e.etat === 'geste' || e.etat === 'arret' || gs ? phrase(s) : '';
-        const precis = (e.etat === 'arret' || (e.etat === 'geste' && (e.geste === 'verifier' || e.geste === 'enligne'))) && t && String(t.raison || '').trim() ? String(t.raison).trim().slice(0, 160) : '';
+  // ÉTAPE 2 — POUR CHAQUE SITE : ce que VRM a préparé depuis la fiche, champ par champ, marqué ; les VRAIES listes des sites.
+  const fs0 = fiche.sites && typeof fiche.sites === 'object' ? fiche.sites : {};
+  const arbreVLu = arbreV && arbreV.arbre ? arbreV.arbre : null;
+  const catV = (() => {
+    if (!arbreVLu) return { m: fiche.categorie ? 'fiche' : 'manque', valeur: fiche.categorie || '', choix: null };
+    // La catégorie de la fiche, rapportée à un VRAI nœud de l'arbre (par son identifiant d'abord, puis par son chemin) ;
+    // introuvable ⇒ « À choisir » — jamais un identifiant inventé.
+    const parId = /^\d{1,9}$/.test(String(fiche.catalogId || '')) ? choixFeuille(arbreVLu, String(fiche.catalogId), arbreV.at) : null;
+    if (parId) return { m: rv.categorie === 'sur' ? 'vrm' : rv.categorie === 'verifier' ? 'verifier' : 'fiche', valeur: cheminTexte(parId, ' › '), choix: parId };
+    const p = categorieVersArbre(arbreVLu, fiche.categorie);
+    const c = p ? choixFeuille(arbreVLu, p.id, arbreV.at) : null;
+    return c ? { m: p.exact ? 'vrm' : 'verifier', valeur: cheminTexte(c, ' › '), choix: c } : { m: 'manque', valeur: '', choix: null };
+  })();
+  const lisibleCle = (c) => String(c || '').split('/').filter(Boolean).map((x) => x.charAt(0).toUpperCase() + x.slice(1).replace(/-/g, ' ')).join(' › ');
+  const catAutre = (site) => {
+    const c = fs0[site] && fs0[site].categorie;
+    if (c && Array.isArray(c.noms)) return { m: 'fiche', valeur: cheminTexte(c, ' › ') };
+    if (site === 'ebay') return { m: 'manque', valeur: '' };
+    const d = depuisVinted(fiche.catalogId);   // la table de VRM, par l'IDENTIFIANT de Vinted (jamais le titre)
+    return d && d.cle ? { m: 'verifier', valeur: lisibleCle(d.cle) } : { m: 'manque', valeur: '' };
+  };
+  // SON choix ôte la marque « Rempli par VRM » de ce champ (la valeur est à lui).
+  const poserFiche = (patch) => { const r0 = fiche.remplisVRM && typeof fiche.remplisVRM === 'object' ? fiche.remplisVRM : null;
+    const rv2 = r0 ? Object.fromEntries(Object.entries(r0).filter(([k]) => !(k in patch))) : undefined;
+    M.modifierArticleEnAttente(ficheId, rv2 ? { ...patch, remplisVRM: rv2 } : patch); maj(); };
+  // Ce que VRM a rempli à la création (src/enAttente/EnAttente.jsx `remplisVRM`) reste marqué ; SA saisie l'a retiré.
+  const rv = fiche.remplisVRM && typeof fiche.remplisVRM === 'object' ? fiche.remplisVRM : {};
+  const marqueDe = (k) => (!String(fiche[k] || '').trim() ? 'manque' : rv[k] === 'sur' ? 'vrm' : rv[k] === 'verifier' ? 'verifier' : 'fiche');
+  const champsSites = [];
+  const ajouter = (site, x) => champsSites.push({ site, ...x });
+  if (choisis.includes('vinted')) {
+    ajouter('vinted', { champ: 'categorie', libelle: tr('pg.c.categorie'), valeur: catV.valeur, marque: catV.m, toucher: () => setOuvre('arbre-vinted')});
+    ajouter('vinted', { champ: 'taille', libelle: tr('pg.c.taille'), valeur: fiche.taille || '', marque: marqueDe('taille'), toucher: () => { const gr = CV.grilleDe(fiche.categorie); if (gr && Array.isArray(gr.options) && gr.options.length) setOuvre('taille'); else setChoisir({ site: 'vinted', champ: 'taille' }); } });
+    ajouter('vinted', { champ: 'etat', libelle: tr('pg.c.etat'), valeur: fiche.etat || '', marque: marqueDe('etat'), toucher: () => setChoisir({ site: 'vinted', champ: 'etat' }) });
+  }
+  for (const site of ['leboncoin', 'vestiaire', 'ebay']) {
+    if (!choisis.includes(site)) continue;
+    const c = catAutre(site);
+    ajouter(site, { champ: 'categorie', libelle: tr(site === 'leboncoin' ? 'pg.c.categorieOptions' : 'pg.c.categorie'), valeur: c.valeur, marque: c.m, toucher: () => setOuvre('site:' + site) });
+    if (site === 'ebay') ajouter('ebay', { champ: 'port', libelle: tr('pg.c.port'), valeur: tr('pg.portAcheteur'), marque: 'fixe', toucher: null });
+  }
+  const remplis = champsSites.filter((x) => x.marque === 'vrm' || x.marque === 'verifier' || x.marque === 'fixe').length + (rv.colis && fiche.colis ? 1 : 0);
+  const aVerifier = champsSites.filter((x) => x.marque === 'verifier').length;
+  const manquent = champsSites.filter((x) => x.marque === 'manque');
+  const colisChoix = (
+    <div className="pg-colis" role="radiogroup" aria-label={tr('pg.c.colis')} data-pg-champ="colis" data-pg-marque-champ={fiche.colis ? 'fiche' : 'manque'}>
+      <span className="pg-colis-lib">{tr('pg.c.colis')}</span>
+      <div className="pg-colis-cases">
+        {Object.keys(COLIS_DEPOT).map((c) => <button key={c} type="button" role="radio" aria-checked={fiche.colis === c} className={'pg-case' + (fiche.colis === c ? ' is-choisie' : '')} onClick={() => poserFiche({ colis: c })} data-pg-colis={c}>{tr('atvp.colis.' + c)}</button>)}
+      </div>
+    </div>);
+  const blocSites = (
+    <div className="pg-sites" data-pg-sites={choisis.join(',')}>
+      <AnnonceVRM remplis={remplis} verifier={aVerifier} ia={!!fiche.parIA && !estIOS()}/>
+      {arbreV === null || (arbreV && (arbreV.jamais || arbreV.illisible)) ? (
+        <div className="pg-geste-ligne" role="status" data-pg-arbre-absent={arbreV ? (arbreV.jamais ? 'jamais' : 'illisible') : 'pas-su'}>
+          <Glyphe nom="info" taille={16}/><span><b>{tr('pg.arbreAbsent')}</b><small>{tr('pg.arbreAbsentGeste')}</small></span>
+          {arbreV === null ? <button type="button" className="atvp-geste is-discret" onClick={relireArbreV} data-pg-relire-arbre="">{tr('fs.reessayer')}</button> : null}
+        </div>) : null}
+      {choisis.map((site) => (
+        <section key={site} className="pg-site-bloc" data-pg-site-bloc={site}>
+          <h3 className="pg-site-titre"><CompteV4 compte={{ uid: choix[site], login: '', site }} taille={24} sansNom/><span>{NOMS[site]}</span></h3>
+          <div className="pg-carte">
+            {champsSites.filter((x) => x.site === site).map((x, i) => (
+              <RangeeChamp key={x.champ} i={i} champ={site + ':' + x.champ} libelle={x.libelle} valeur={x.valeur} marque={x.marque} onToucher={x.toucher}
+                attrs={x.champ === 'categorie' && site === 'vinted' ? { 'data-pg-chemin': catV.choix ? catV.choix.ids.join('/') : '' } : {}}/>))}
+            {site === 'vinted' ? colisChoix : null}
+          </div>
+        </section>))}
+    </div>);
+
+  // ÉTAPE 4 — VÉRIFIER : chaque site, prêt ou ce qui manque (son geste), l'extension (la porte `peutAgir`), puis « Publier ».
+  const recap = (
+    <div className="atv-carte atvp-liste" data-pg-recap="">
+      {choisis.map((s) => {
+        const a = avantDe(s);
+        const md = modeDe(s, choix[s]);
+        const ph = a && a.code === 'choisir' ? tr('atvp.e.choisir', { champ: nomChamp((a.champs || [])[0]) }) : a && a.code === 'porte' ? (cleCourte(a.verdict) ? tr(cleCourte(a.verdict)) : tr('atvp.e.ouvrir', { site: NOMS[s] }))
+          : a && a.code === 'refus' ? tr('atvp.e.arret') : md === 'plustard' ? tr(TEL('atvp.e.plusTardSous')) : tr('pg.pret');
         return (
-          <div key={s} className="atvp-ligne" data-atvp-site={s} data-atvp-etat={e.etat} data-atvp-geste={e.geste || ''} data-atvp-code={e.code || ''}>
+          <div key={s} className="atvp-ligne" data-pg-recap-site={s} data-pg-recap-etat={a ? a.code : md === 'plustard' ? 'plustard' : 'pret'}>
             <CompteV4 compte={{ uid: choix[s], login: nomCompte(s, choix[s]), site: s }} taille={44} sansNom/>
-            <span className="atvp-site"><b className="vrm-sensible">{nomCompte(s, choix[s])}</b><small>{NOMS[s]}</small>
-              {sous && e.lien ? <a className="atvp-raison" href={e.lien} target="_blank" rel="noopener noreferrer" data-atvp-phrase="" data-atvp-relire={s}>{sous}</a>
-                : sous ? <small className="atvp-raison" data-atvp-phrase="">{sous}</small> : null}
-              {precis ? <small className="atvp-raison atvp-precis" data-atvp-precis="">{precis}</small> : null}</span>
-            {gs && gs.lien ? <a className="atvp-geste" href={gs.lien} target="_blank" rel="noopener noreferrer" data-atvp-voir={s}>{gs.libelle}</a>
-              : gs ? <button type="button" className={'atvp-geste' + (gs.annuler ? ' is-discret' : '')} onClick={gs.faire} data-atvp-faire={s} data-atvp-annuler={gs.annuler ? s : undefined}>{gs.libelle}</button>
-              : <><span className={'atvp-val' + (e.etat === 'enligne' ? ' is-fort' : '')} data-atvp-phrase="">{e.etat === 'geste' || e.etat === 'arret' || e.etat === 'file' ? '' : phrase(s)}</span><Rond etat={e.etat}/></>}
+            <span className="atvp-site"><b className="vrm-sensible">{nomCompte(s, choix[s])}</b><small>{NOMS[s]} · {ph}</small></span>
+            {a && a.code === 'choisir' ? <button type="button" className="atvp-geste is-discret" onClick={() => setPas(1)} data-pg-recap-geste={s}>{tr('atvp.g.choisir')}</button>
+              : !a && md !== 'plustard' ? <span className="atvp-rond is-ok" aria-hidden="true"><Glyphe nom="check" taille={14}/></span> : null}
           </div>);
       })}
     </div>);
 
-  const feuille = choisir ? <FeuilleChoisir choisir={choisir} fiche={fiche} ebayCats={ebayCats} onFermer={() => setChoisir(null)} onRepondre={repondre}/> : null;
+  // Pendant le parcours, une réponse ne fait que poser le champ sur la fiche (RIEN ne part avant « Publier ») ; pendant le suivi,
+  // elle relance CE site (`repondre`).
+  const repondreFiche = (site, champ, valeur, sorte) => { setChoisir(null); if (sorte === 'fiche') poserFiche(champ === 'couleurs' ? { couleurs: [valeur] } : { [champ]: valeur }); };
+  const feuille = choisir ? <FeuilleChoisir choisir={choisir} fiche={fiche} ebayCats={ebayCats} onFermer={() => setChoisir(null)} onRepondre={vue === 'publication' ? repondre : repondreFiche}/> : null;
+  const grilleV = ouvre === 'taille' ? CV.grilleDe(fiche.categorie) : null;
+  const feuilleTaille = grilleV && Array.isArray(grilleV.options) ? <FeuilleValeurs quoi="vinted:taille" titre={tr('pg.c.taille')} sous="Vinted" valeurs={grilleV.options.map((o) => o.t)} choisie={fiche.taille || ''}
+    onChoisir={(t) => { if (t) poserFiche({ taille: t }); setOuvre(''); }} onFermer={() => setOuvre('')}/> : null;
+  const feuilleArbre = ouvre === 'arbre-vinted' ? <FeuilleArbre site="vinted" etat={arbreV} choisi={catV.choix} onFermer={() => setOuvre('')} onReessayer={relireArbreV}
+    onChoisir={(id) => { const c = arbreVLu ? choixFeuille(arbreVLu, id, arbreV.at) : null; const vd = vintedDepuisChoix(c); if (vd) poserFiche({ categorie: vd.categorie, catalogId: vd.catalogId }); setOuvre(''); }}/> : null;
+  const feuilleSite = ouvre.startsWith('site:') ? <FeuilleSite M={M} site={ouvre.slice(5)} s={fs0[ouvre.slice(5)] || null}
+    onChanger={(part) => poserFiche({ sites: { ...fs0, [ouvre.slice(5)]: part } })} onFermer={() => setOuvre('')}/> : null;
 
   if (vue !== 'publication') {
     const n = choisis.length;
     const modes = Object.fromEntries(choisis.map((x) => [x, modeDe(x, choix[x])]));
     const lb = libellePublier(choisis, modes);
+    const etape = ETAPES_PUBLIER[pas];
     const libelle = g && g.aConfirmer && confirmeC === prixC && Number.isInteger(prixC) ? tr('atvp.confirmer', { p: eur(prixC) }) : lb.cle === 'plustard' ? tr('atvp.enregistrerPlusTard') : n === 1 ? tr('atvp.publierUn') : tr('atvp.publier', { n });
-    const bouton = <Pilule plein onClick={publier} desactive={!n || envoi || !A} icone={<Glyphe nom={lb.cle === 'plustard' ? 'save' : 'send'} taille={16}/>} attrs={{ 'data-atvp-publier': String(n), 'data-atvp-bouton': lb.cle }}>{envoi ? tr('atvp.envoi') : libelle}</Pilule>;
-    // (14 déc.) L'extension n'est pas allumée pour au moins un site choisi : on le DIT, et ce qui va se passer (jamais un bouton mort).
+    // Le prix se vérifie AVANT d'aller plus loin (jamais une surprise à la dernière étape).
+    const erreurPrix = () => (!Number.isInteger(prixC) ? tr('atvp.prixIllisible') : mini.trim() && !Number.isInteger(miniC) ? tr('atvp.miniIllisible') : Number.isInteger(miniC) && miniC > prixC ? tr('atvp.miniAuDessus') : g && g.bloque ? tr('atvp.prixBloque') : '');
+    const continuer = () => {
+      setDit('');
+      if (etape === 'sites' && !n) { setDit(tr('pg.choisisUnSite')); return; }
+      if (etape === 'prix') { const e = erreurPrix(); if (e) { setDit(e); return; } }
+      setPas((x) => Math.min(ETAPES_PUBLIER.length - 1, x + 1));
+    };
+    const phrase = etape === 'sites' ? tr('pg.ph.sites') : etape === 'details' ? (manquent.length ? tr('pg.ph.detailsManque', { n: manquent.length }) : aVerifier ? tr('pg.ph.detailsVerifier') : tr('pg.ph.details'))
+      : etape === 'prix' ? tr('pg.ph.prix') : lb.cle === 'plustard' ? tr('pg.ph.verifierPlusTard') : tr('pg.ph.verifier');
+    const bouton = etape === 'verifier'
+      ? <Pilule plein onClick={publier} desactive={!n || envoi || !A} icone={<Glyphe nom={lb.cle === 'plustard' ? 'save' : 'send'} taille={16}/>} attrs={{ 'data-atvp-publier': String(n), 'data-atvp-bouton': lb.cle }}>{envoi ? tr('atvp.envoi') : libelle}</Pilule>
+      : <Pilule plein onClick={continuer} desactive={!A || comptes === undefined} attrs={{ 'data-pg-continuer': etape }}>{tr('pg.continuer')}</Pilule>;
+    // (14 déc.) L'extension n'est pas connectée pour au moins un site choisi : on le DIT, avec SON geste, et ce qui va se passer —
+    // rien n'est envoyé à un site : la tâche attend SON « Publier » au robot (jamais un bouton mort).
+    const vEteinte = choisis.map((s) => verdict(s, choix[s])).find((v) => v && !v.ok);
     const eteinte = lb.plusTard > 0 ? (
-      <div className="atv-carte atv-ligne atvp-eteinte" role="status" data-atvp-eteinte={String(lb.plusTard)}>
+      <div className="atv-carte atv-ligne atvp-eteinte" role="status" data-atvp-eteinte={String(lb.plusTard)} data-pg-porte={vEteinte ? vEteinte.raison : ''}>
         <span className="atv-ligne-ic"><Glyphe nom="save" taille={14}/></span>
-        <span className="atv-ligne-txt"><b>{tr('atvp.eteinte')}</b><small>{lb.cle === 'plustard' ? tr(TEL('atvp.eteinteSous')) : tr(TEL('atvp.eteinteSousN'), { n: lb.plusTard })}</small></span>
+        <span className="atv-ligne-txt"><b>{tr('atvp.eteinte')}</b>
+          <small data-pg-geste-porte="">{vEteinte && cleCourte(vEteinte) ? tr(cleCourte(vEteinte)) : tr('atvp.e.ouvrir', { site: 'Vinted' })}</small>
+          <small>{lb.cle === 'plustard' ? tr(TEL('atvp.eteinteSous')) : tr(TEL('atvp.eteinteSousN'), { n: lb.plusTard })}</small></span>
       </div>) : null;
     return (
-      <div className="atv-ecran" data-atv-ecran="ou-vendre">
+      <div className="atv-ecran pg" data-atv-ecran="ou-vendre" data-pg="">
         <div className="atv-defile">
-          <Tete onFermer={onFermer} tirets={4}/>
+          <Tete onFermer={pas ? () => { setDit(''); setPas(pas - 1); } : onFermer} retour={pas > 0}/>
           <div className={ordinateur && photo ? 'atv-fiche-cols' : ''}>
             {ordinateur && photo ? <div className="atv-fiche-photo"><img src={photo} alt=""/></div> : null}
-            <div>
-              <h2 className="atv-titre" data-atv-titre="">{tr('atvp.ouVendre')}</h2>
-              <p className="atv-sous">{titreArticle}</p>
-              {tuiles}
-              {eteinte}
-              {listeChoix}
-              {dit ? <p className="atv-dit" role="status" data-atvp-dit="">{dit}</p> : null}
-              <p className="atv-note atv-note-gauche">{tr('atvp.note2')}</p>
-              {onGalerie ? <button type="button" className="atvp-lien" onClick={onGalerie} data-atv-enregistrer="">{tr('atv.enregistrerGalerie')}</button> : null}
-              {ordinateur ? <div className="atvp-pied-ordi">{bouton}</div> : null}
+            <div key={etape} className="pg-corps">
+              <EnteteEtape pas={pas} phrase={phrase}/>
+              {!(ordinateur && photo) ? <BandeArticle photo={photo} titre={titreArticle} numero={numero || fiche.numero}/> : null}
+              {etape === 'sites' ? <>{listeChoix}{eteinte}</> : null}
+              {etape === 'details' ? blocSites : null}
+              {etape === 'prix' ? tuiles : null}
+              {etape === 'verifier' ? <>{recap}{eteinte}{onGalerie ? <button type="button" className="atvp-lien" onClick={onGalerie} data-atv-enregistrer="">{tr('atv.enregistrerGalerie')}</button> : null}</> : null}
+              {ordinateur ? <div className="atvp-pied-ordi pg-pied-ordi"><PiedGuide ligne={dit}>{bouton}</PiedGuide></div> : null}
             </div>
           </div>
         </div>
-        {!ordinateur ? <div className="atv-pied">{bouton}</div> : null}
-        {feuille}
+        {!ordinateur ? <div className="atv-pied"><PiedGuide ligne={dit}>{bouton}</PiedGuide></div> : null}
+        {dit ? <span hidden data-atvp-dit="">{dit}</span> : null}
+        {feuille}{feuilleArbre}{feuilleSite}{feuilleTaille}
       </div>);
   }
+
+  // ── LA PUBLICATION, EN DIRECT ─────────────────────────────────────────────────────────────────────────────────────────
+  // Site par site : la frise (Envoyé → Photos envoyées → Brouillon → En ligne ✓), le lien quand elle est en ligne (RELUE), la raison
+  // et le geste quand ça bloque. L'écran n'est JAMAIS une impasse : chaque site dit sa suite, et un bouton plein ferme toujours.
   const fini = reconnuePartout(choisis, etats);
+  const suite = suitePublication(choisis, etats);
+  const listeSuivi = (
+    <div className="pg-suivi" data-atvp-suivi={choisis.join(',')}>
+      {choisis.map((s) => { const e = etats[s]; const gs = geste(s); const t = tacheDe(s);
+        const fr = friseSite(s, { etat: e, tache: t, ebay, enLigne: e.etat === 'enligne' });
+        const sous = e.etat === 'enligne' ? tr('pg.vuEnLigne', { site: NOMS[s] }) : e.etat === 'file' ? (e.code === 'plustard' ? tr(TEL('atvp.e.plusTardSous')) : e.code === 'accord' ? tr('atvp.e.accordSous', { site: NOMS[s] }) : e.code === 'eteinte' ? tr('atvp.e.fileVinted', { site: NOMS[s] }) : tr('atvp.e.envoyeSous', { site: NOMS[s] }))
+          : e.etat === 'cours' ? phrase(s) : e.etat === 'geste' || e.etat === 'arret' ? phrase(s) : tr('pg.attente');
+        const precis = (e.etat === 'arret' || (e.etat === 'geste' && (e.geste === 'verifier' || e.geste === 'enligne'))) && t && String(t.raison || '').trim() ? String(t.raison).trim().slice(0, 160) : '';
+        const act = (suite.suite.find((x) => x.site === s) || {}).action || '';
+        return (
+          <section key={s} className={'pg-site is-' + e.etat} data-atvp-site={s} data-atvp-etat={e.etat} data-atvp-geste={e.geste || ''} data-atvp-code={e.code || ''} data-pg-suite={act}>
+            <div className="pg-site-tete">
+              <CompteV4 compte={{ uid: choix[s], login: nomCompte(s, choix[s]), site: s }} taille={40} sansNom/>
+              <span className="atvp-site"><b className="vrm-sensible">{nomCompte(s, choix[s])}</b><small>{NOMS[s]}</small></span>
+              {gs && gs.lien ? <a className="atvp-geste" href={gs.lien} target="_blank" rel="noopener noreferrer" data-atvp-voir={s}>{gs.libelle}</a>
+                : gs ? <button type="button" className={'atvp-geste' + (gs.annuler ? ' is-discret' : ' is-discret is-fort')} onClick={gs.faire} data-atvp-faire={s} data-atvp-annuler={gs.annuler ? s : undefined}>{gs.libelle}</button>
+                : <Rond etat={e.etat}/>}
+            </div>
+            <FriseSite site={s} frise={fr}/>
+            {sous && e.lien ? <a className="pg-site-sous atvp-raison" href={e.lien} target="_blank" rel="noopener noreferrer" data-atvp-phrase="" data-atvp-relire={s}>{sous}</a>
+              : <p className="pg-site-sous atvp-raison" data-atvp-phrase="">{sous}</p>}
+            {precis ? <p className="pg-site-sous atvp-precis" data-atvp-precis="">{precis}</p> : null}
+          </section>);
+      })}
+    </div>);
+  const finLibelle = fini ? tr('atv.termine') : suite.fini ? tr('pg.fermer') : tr('atvp.plusTard');
+  const finBouton = <Pilule plein onClick={onFermer} attrs={{ 'data-atvp-plus-tard': fini ? 'fini' : '', 'data-pg-fin': suite.fini ? 'fini' : 'continue' }}>{finLibelle}</Pilule>;
   return (
-    <div className="atv-ecran" data-atv-ecran="publication" data-atvp-k={String(compte.k)} data-atvp-n={String(compte.n)} data-atvp-partout={fini ? '1' : '0'}>
+    <div className="atv-ecran pg" data-atv-ecran="publication" data-pg="" data-atvp-k={String(compte.k)} data-atvp-n={String(compte.n)} data-atvp-partout={fini ? '1' : '0'} data-pg-fini={suite.fini ? '1' : '0'}>
       <div className="atv-defile">
-        <Tete onFermer={onFermer} tirets={5}/>
+        <Tete onFermer={onFermer}/>
         <div className={ordinateur && photo ? 'atv-fiche-cols' : ''}>
           {ordinateur && photo ? <div className="atv-fiche-photo"><img src={photo} alt=""/></div> : null}
-          <div>
-            <h2 className="atv-titre" data-atv-titre="">{tr('atvp.publication')}</h2>
-            <p className="atv-sous"><b>{compte.k}</b> {tr('atvp.surN', { n: compte.n })}{compte.gestes ? ' · ' + (compte.gestes === 1 ? tr('atvp.unGeste') : tr('atvp.nGestes', { n: compte.gestes })) : ''}</p>
-            {fini ? <div className="atv-carte atv-ligne" data-atvp-reconnue=""><span className="atv-ligne-ic"><Glyphe nom="check" taille={14}/></span><span className="atv-ligne-txt"><b>{tr('atvp.reconnuePartout')}</b><small>{tr('atvp.reconnueSous', { n: fiche.numero })}</small></span></div> : null}
+          <div className="pg-corps">
+            <div className="pg-etapes" data-pg-etape="publication">
+              <p className="pg-etapes-titre"><span className="pg-etapes-nom">{tr('atvp.publication')}</span> · <span className="pg-etapes-n">{tr('pg.kSurN', { k: compte.k, n: compte.n })}</span></p>
+              <p className="pg-phrase" data-pg-phrase="">{fini ? tr('atvp.reconnuePartout') : suite.fini ? tr('pg.ph.finGeste') : tr('pg.ph.suivi')}</p>
+            </div>
+            {!(ordinateur && photo) ? <BandeArticle photo={photo} titre={titreArticle} numero={numero || fiche.numero}/> : null}
+            {fini ? <div className="atv-carte atv-ligne pg-partout" data-atvp-reconnue=""><span className="atv-ligne-ic"><Glyphe nom="check" taille={14}/></span><span className="atv-ligne-txt"><b>{tr('atvp.reconnuePartout')}</b><small>{tr('atvp.reconnueSous', { n: fiche.numero })}</small></span></div> : null}
             {dit ? <p className="atv-dit atvp-dit-haut" role="status" data-atvp-dit="">{dit}</p> : null}
             {listeSuivi}
-            {ordinateur ? <div className="atvp-pied-ordi"><Pilule plein={fini} onClick={onFermer} attrs={{ 'data-atvp-plus-tard': fini ? 'fini' : '' }}>{fini ? tr('atv.termine') : tr('atvp.plusTard')}</Pilule></div> : null}
+            {ordinateur ? <div className="atvp-pied-ordi pg-pied-ordi">{finBouton}</div> : null}
           </div>
         </div>
       </div>
-      {!ordinateur ? <div className="atv-pied"><Pilule plein={fini} onClick={onFermer} attrs={{ 'data-atvp-plus-tard': fini ? 'fini' : '' }}>{fini ? tr('atv.termine') : tr('atvp.plusTard')}</Pilule></div> : null}
+      {!ordinateur ? <div className="atv-pied">{finBouton}</div> : null}
       {feuille}
     </div>);
 }
