@@ -3716,6 +3716,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, claude/inbox-404-16dec)
 
+- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
+
 - **16 déc. · Republiée : « N° X reconnu » et « l'ancienne annonce est encore en ligne » (repub-reconnu, ext. 5.667)** : marque lue ⇒ app (île) et robot le disent une fois ; ancienne PROUVÉE en ligne (lecture complète < 24 h) ⇒ « Voir l'ancienne », jamais supprimée seule ; sur l'annonce et la fiche : « N° · relié par … » (`src/reconnu/pourquoi.js`) · `src/reconnu/ancienne.js`, `audit-repub-reconnu` · geste : installer 5.667.0.
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/vestiaire-suivi-16dec, fusion de main à 5.676) — « Extension servie », suite
@@ -4156,3 +4158,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **20 déc. · « Scanner une photo » (Plus › Outils, colonne › Outils)** : filigrane lu dans le navigateur (marque à clé puis ancienne, Worker, sans clé ni serveur) ⇒ trouvé · N° + article / introuvable + code / aucun lu / pas su · `2026-12-20-scanner-filigrane.md` · banc `scanner-filigrane` · geste : aucun.
 - **20 déc. · « Où dans le stock » revient sur « À envoyer » (rangée, colonne), « Copier » au comptoir, aide « Un ordinateur toujours allumé »** · `2026-12-20-remettre-stock-copier.md` · geste : aucun.
 - **20 déc. · Vestiaire : les « personnes intéressées » (cloche) reconnues par leur forme, adresse réapprise si Vestiaire la change (sosie écarté), robot « N personnes intéressées », page « Intéressés »** · `2026-12-20-vc-capture.md` · geste : ouvrir la cloche, Mes articles, Mes ventes une fois (version du train).
+
+## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, #2139 renuméroté 5.731, taille < 60 Ko)
+- **20 déc. · Créer une annonce : les vrais choix de Vinted** (marques captées + recherche apprise, champs de CHAQUE catégorie, ids au dépôt ; `cataloguechamps`) · `2026-12-20-catalogue-vinted.md` · geste : ouvrir « Vendre » sur vinted.fr.
+- **20 déc. · Relu sans naviguer (ext. 5.728 `relecturefond`)** : un onglet ouvert suffit, les annonces de chaque compte (Vinted 10–15 min, Vestiaire 20–30 min, Leboncoin 1 h) sont relues par les adresses de SA page, UNE lecture du budget (20/h) par relecture, gardes inchangées ; le voyant dit « Relecture auto vers 14:32 » ou la raison · `2026-12-20-relecture-fond.md` · geste : installer 5.728, garder un onglet ouvert.
