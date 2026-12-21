@@ -17,17 +17,19 @@
 //  Aucun import d'App.jsx : ventes, pays, commandes eBay et relevé arrivent en props.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { lieuxVentes, rayonBulle } from './lieuxVentes.js';
+import { lieuxVentes, rayonBulle, numerosDuReleve, idReleve } from './lieuxVentes.js';
 import { departementDuCp } from './lieuxTables.js';
 import { SegmenteBase } from './composants/Bouton.jsx';
 import { tr, monnaie, date as dateLoc, localeCourante } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import './frais-carte.css';
+import Donut from './natif/Donut.jsx';
+import { repartitionPays, CLE_AUTRES, CLE_INCONNUE } from './argentRepartitions.js';
 
 const NOMS_SITES = { Vinted: 'Vinted', eBay: 'eBay', Vestiaire: 'Vestiaire', Leboncoin: 'Leboncoin', Ailleurs: '—' };
 const eurC = (c) => (c == null ? '—' : monnaie(c / 100, 'EUR', c % 100 ? undefined : { minimumFractionDigits: 0, maximumFractionDigits: 0 }));
 const nomPays = (cc) => { try { const n = new Intl.DisplayNames([localeCourante()], { type: 'region' }).of(cc); if (n && n !== cc) return n; } catch (_) {} return cc; };
-export const nomLieu = (b) => (!b ? '' : b.niveau === 'ville' ? b.ville : b.niveau === 'departement' ? tr('fc.departement', { dep: b.dep }) : nomPays(b.pays));
+export const nomLieu = (b) => (!b ? '' : b.nom ? b.nom : b.niveau === 'ville' ? b.ville : b.niveau === 'departement' ? tr('fc.departement', { dep: b.dep }) : nomPays(b.pays));
 const CLE_VUE = 'vrm_carte_ventes_vue';
 const lireLocal = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (_) { return d; } };
 const ecrireLocal = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
@@ -87,7 +89,10 @@ const bornes = (p, maintenant) => {
   const y = Number(p); return { de: new Date(y, 0, 1).getTime(), a: new Date(y + 1, 0, 1).getTime() };
 };
 
-export default function CarteVentes({ lignes, paysVinted, ebay, releve, maintenant: tFourni = null }) {
+// (21 déc., lot porte-entete-argent) `bornes` : la période d'ARGENT (son sélecteur) au lieu de « 12 mois · année · tout » ;
+// `avecPays` : l'anneau des ventes par PAYS à côté de la carte (ordinateur) ou dessous (téléphone) — même population, même
+// règle de lieu (`lieuDeVente`) ; toucher un pays le met en avant sur la carte et liste SES ventes.
+export default function CarteVentes({ lignes, paysVinted, ebay, releve, maintenant: tFourni = null, bornes: bornesFixes = null, avecPays = false }) {
   useLangue();
   const [maintenant] = React.useState(() => tFourni || Date.now());
   const an = new Date(maintenant).getFullYear();
@@ -97,7 +102,7 @@ export default function CarteVentes({ lignes, paysVinted, ebay, releve, maintena
   const [plateforme, setPlateforme] = React.useState('tout');
   const [choisi, setChoisi] = React.useState(null);
   const [tousLieux, setTousLieux] = React.useState(false);
-  const b = React.useMemo(() => bornes(periode, maintenant), [periode, maintenant]);
+  const b = React.useMemo(() => (bornesFixes ? { de: bornesFixes.de, a: bornesFixes.a } : bornes(periode, maintenant)), [periode, maintenant, bornesFixes && bornesFixes.de, bornesFixes && bornesFixes.a]); // eslint-disable-line react-hooks/exhaustive-deps
   // Une première passe sans repères de villes, pour savoir lesquelles placer.
   const base = React.useMemo(() => lieuxVentes({ lignes, paysVinted, ebay, releve, de: b.de, a: b.a, plateforme }), [lignes, paysVinted, ebay, releve, b, plateforme]);
   const coordVille = useVillesPlacees(base.villesAPlacer || [], vue === 'france');
@@ -121,15 +126,15 @@ export default function CarteVentes({ lignes, paysVinted, ebay, releve, maintena
   );
   const filtres = (
     <div className="vrm-cv-filtres">
-      <SegmenteBase label={tr('fc.periode')} className="vrm-fc-seg" value={periode} onChange={(v) => { setPeriode(v); setChoisi(null); }}
-        options={PERIODES(an).map((o) => ({ ...o, data: { 'data-cv-periode': o.v } }))}/>
+      {bornesFixes ? null : <SegmenteBase label={tr('fc.periode')} className="vrm-fc-seg" value={periode} onChange={(v) => { setPeriode(v); setChoisi(null); }}
+        options={PERIODES(an).map((o) => ({ ...o, data: { 'data-cv-periode': o.v } }))}/>}
       {L.plateformes.length > 1 || plateforme !== 'tout' ? (
         <SegmenteBase label={tr('fc.plateforme')} className="vrm-fc-seg" value={plateforme} onChange={(v) => { setPlateforme(v); setChoisi(null); }}
           options={[{ v: 'tout', l: tr('fc.toutes'), data: { 'data-cv-plateforme': 'tout' } }, ...L.plateformes.map((p) => ({ v: p, l: NOMS_SITES[p] || p, data: { 'data-cv-plateforme': p } }))]}/>
       ) : null}
     </div>
   );
-  const resume = [tr('fc.nVentes', { n: L.n }), L.sansLieu.n ? tr('fc.sansLieu', { n: L.sansLieu.n }) : '', vue === 'france' && L.franceSansVille.n ? tr('fc.franceSansVille', { n: L.franceSansVille.n }) : ''].filter(Boolean).join(' · ');
+  const resume = [bornesFixes ? '' : tr('fc.nVentes', { n: L.n }), L.sansLieu.n ? tr('fc.sansLieu', { n: L.sansLieu.n }) : '', vue === 'france' && L.franceSansVille.n ? tr('fc.franceSansVille', { n: L.franceSansVille.n }) : ''].filter(Boolean).join(' · ');
   const max = surCarte.reduce((m, x) => Math.max(m, x.n), 0);
   const liste = tousLieux ? bulles : bulles.slice(0, 6);
   return (
@@ -140,8 +145,15 @@ export default function CarteVentes({ lignes, paysVinted, ebay, releve, maintena
       {filtres}
       {!L.n ? <p className="vrm-fc-ligne-vide" data-cv-vide="">{tr('fc.aucuneVente')}</p> : !bulles.length ? <p className="vrm-fc-ligne-vide" data-cv-vide="">{tr('fc.aucunLieu')}</p> : (
         <>
-          <FondVentes bulles={surCarte} max={max} vue={vue} choisi={choisi} onChoisir={(k) => setChoisi(k === choisi ? null : k)}/>
-          {sel ? <DetailLieu b={sel} onFermer={() => setChoisi(null)}/> : (
+          {avecPays ? (
+            <div className="vrm-cv-duo" data-cv-duo="">
+              <FondVentes bulles={surCarte} max={max} vue={vue} choisi={choisi} onChoisir={(k) => setChoisi(k === choisi ? null : k)}/>
+              <AnneauPays lignes={lignes} paysVinted={paysVinted} ebay={ebay} b={b} plateforme={plateforme} choisi={vue === 'monde' ? choisi : null}
+                onChoisir={(k) => { if (k && k !== CLE_AUTRES && k !== CLE_INCONNUE && vue !== 'monde') setVueEtat('monde'); setChoisi(k); }}/>
+            </div>
+          ) : <FondVentes bulles={surCarte} max={max} vue={vue} choisi={choisi} onChoisir={(k) => setChoisi(k === choisi ? null : k)}/>}
+          {choisi === CLE_AUTRES || choisi === CLE_INCONNUE ? <DetailPart lignes={lignes} paysVinted={paysVinted} ebay={ebay} b={b} plateforme={plateforme} k={choisi} releve={releve} onFermer={() => setChoisi(null)}/>
+            : sel ? <DetailLieu b={sel} onFermer={() => setChoisi(null)}/> : (
             <div className="vrm-fc-groupe">
               <div className="vrm-fc-entete">{tr('fc.lieux')}</div>
               <div className="vrm-fc-carte" role="list">
@@ -165,6 +177,33 @@ export default function CarteVentes({ lignes, paysVinted, ebay, releve, maintena
       <SansLieu L={L}/>
     </section>
   );
+}
+
+// L'anneau des ventes par pays : la même population que la carte (lignes de la période et de la plateforme choisie).
+const filtrer = (lignes, plateforme) => (Array.isArray(lignes) && plateforme !== 'tout' ? lignes.filter((l) => l && l.plateforme === plateforme) : lignes);
+function usePays({ lignes, paysVinted, ebay, b, plateforme }) {
+  return React.useMemo(() => repartitionPays({ lignes: filtrer(lignes, plateforme), paysVinted, ebay, de: b.de, a: b.a, nomAutres: tr('rep.autres'), nomInconnu: tr('rep.paysInconnu'), nomDe: nomPays }),
+    [lignes, paysVinted, ebay, b, plateforme]);
+}
+function AnneauPays({ lignes, paysVinted, ebay, b, plateforme, choisi, onChoisir }) {
+  const P = usePays({ lignes, paysVinted, ebay, b, plateforme });
+  if (P.etat !== 'lu' || !P.n) return null;
+  const nPays = P.parts.filter((p) => p.k !== CLE_INCONNUE && p.k !== CLE_AUTRES).length + (P.parts.find((p) => p.k === CLE_AUTRES) ? P.parts.find((p) => p.k === CLE_AUTRES).membres.length : 0);
+  const choisie = P.parts.some((p) => p.k === choisi) ? choisi : null;
+  return (
+    <div className="vrm-cv-anneau" data-cv-pays="" data-cv-pays-total={String(P.total)} data-cv-pays-n={String(P.n)}>
+      <Donut parts={P.parts} gamme="nuit" libelle={tr('rep.paysTitre')} centre={String(nPays)} sousCentre={tr('rep.nPays', { n: nPays })}
+        valeurDe={(p) => eurC(p.v)} choisie={choisie} onChoisir={onChoisir} attrs={{ 'data-rep': 'pays' }}/>
+    </div>
+  );
+}
+function DetailPart({ lignes, paysVinted, ebay, b, plateforme, k, releve, onFermer }) {
+  const P = usePays({ lignes, paysVinted, ebay, b, plateforme });
+  const nums = React.useMemo(() => numerosDuReleve(releve), [releve]);
+  const p = P.etat === 'lu' ? P.parts.find((x) => x.k === k) : null;
+  if (!p) return null;
+  const ventes = p.ventes.map((v) => ({ ...v, num: nums.get(v.plateforme + '|' + idReleve(v)) || '' }));
+  return <DetailLieu b={{ cle: k, n: p.n, c: p.v, ventes, nom: p.nom + (p.membres && p.membres.length ? ` · ${p.membres.slice(0, 4).join(', ')}${p.membres.length > 4 ? '…' : ''}` : '') }} onFermer={onFermer}/>;
 }
 
 function SansLieu({ L }) {

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'argent-marques-pays': {
+    en: ['Money: by brand and by country', 'Tap a slice to see its sales.'],
+    es: ['Dinero: por marca y por país', 'Toca una parte para ver sus ventas.'],
+    it: ['Soldi: per marca e per paese', 'Tocca una fetta per vederne le vendite.'],
+    de: ['Geld: nach Marke und Land', 'Tippe ein Stück an, um seine Verkäufe zu sehen.'],
+  },
   'kops-points-relais': {
     en: ['Kops: the pickup point of each purchase', 'Arrives at shows the point, the code and all of Kops.'],
     es: ['Kops: el punto de recogida de cada compra', 'Llega a muestra el punto, el código y todo Kops.'],

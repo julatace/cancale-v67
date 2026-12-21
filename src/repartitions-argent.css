@@ -1,0 +1,11 @@
+/* (21 déc., lot porte-entete-argent) Argent · Répartitions et Achats (src/RepartitionsArgent.jsx) : les titres de section hors
+   de la carte (comme « Carte de tes ventes »), l'anneau sur une carte sans bordure, 24 px entre deux blocs. */
+.vrm-rep-pile { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+.vrm-rep { container-type: inline-size; }
+.vrm-rep-carte { background: var(--d-carte, #fff); border-radius: var(--d-r-carte, 20px); box-shadow: var(--d-ombre-carte, 0 1px 3px rgba(0,0,0,.05)); padding: 20px; min-width: 0; container-type: inline-size; }
+.vrm-rep-achats-corps { padding: 16px 20px; }
+.vrm-rep-os { height: 240px; border-radius: 12px; background: var(--d-remplir, rgba(118,118,128,.12)); }
+@media (prefers-reduced-motion: no-preference) {
+  .vrm-rep-carte .n-donut-part { animation: vrm-rep-entree .5s cubic-bezier(.2, .8, .2, 1) both; }
+  @keyframes vrm-rep-entree { from { opacity: 0; } to { opacity: 1; } }
+}
