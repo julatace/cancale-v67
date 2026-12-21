@@ -120,7 +120,7 @@ export function MarqueNouveau({ genre, id, t, forte, hote, className = '' }) {
     h.setAttribute('data-vrm-nouveau', phase === 'vu' ? 'vu' : (fort ? 'fort' : '1'));
     const toucher = () => marquerOuvert(genre, sid, tm);
     h.addEventListener('click', toucher);
-    return () => { h.removeEventListener('click', toucher); if (phase === 'vu') h.removeAttribute('data-vrm-nouveau'); };
+    return () => { h.removeEventListener('click', toucher); h.removeAttribute('data-vrm-nouveau'); };   // remis aussitôt par l'effet suivant (même image)
   }, [phase, fort, hote, genre, sid, tm]);
   // Vue ≥ 1 s à l'écran (page visible) ⇒ notée ; puis le fondu.
   React.useEffect(() => {
