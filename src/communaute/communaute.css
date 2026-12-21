@@ -159,6 +159,10 @@ form.vrm-cm-discord-moi { display: block !important; }
 .vrm-communaute .vrm-cm-choix-groupe { margin: 0; }
 .vrm-communaute .vrm-cm-choix-groupe .vrm-cm-onglet { flex: 0 0 auto; padding: 0 14px; }
 .vrm-cm-groupe-actif { display: grid; gap: 8px; }
+/* (20 déc.) Carte et Classement : le choix du groupe sur UNE rangée, « Gérer mes groupes › » à droite (l'onglet Groupes). */
+.vrm-cm-groupes-filtre { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.vrm-cm-groupes-filtre .vrm-cm-choix-groupe { flex: 1 1 auto; min-width: 0; }
+.vrm-communaute .vrm-cm-groupes-filtre .vrm-cm-gerer { flex: 0 0 auto; margin-left: auto; min-height: 44px; white-space: nowrap; }
 .vrm-cm-groupe-actif b { font-variant-numeric: tabular-nums; letter-spacing: .04em; }
 
 /* Téléphone : la coque n'est plus zoomée (styles-iphone.css, .vrm-main { zoom:1 }).

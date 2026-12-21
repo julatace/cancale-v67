@@ -199,7 +199,10 @@
   html:root:root:root:root body nav.n-laterale[data-n-laterale] {
     --lat-survol: color-mix(in srgb, var(--n-v3-encre) 6%, transparent); --lat-h: 44px; --lat-entre: 2px; --lat-groupe: 20px; --lat-titre: 6px; --lat-tete: 16px; --lat-pied: 12px;
     padding: 16px 12px calc(12px + var(--n-bas-sur, 0px)) !important; }   /* (17 déc., audit tablette T11) la barre d'accueil d'un iPad installé (0 ailleurs) */
-  @media (max-height: 900px) and (hover: hover) and (pointer: fine) { html:root:root:root:root body nav.n-laterale[data-n-laterale] { --lat-h: 40px; --lat-groupe: 16px; } }
+  /* (21 déc., train 4) Le groupe « Sites » (eBay, Leboncoin, Vestiaire, Vinted : les quatre sites se voient) ajoute un titre et trois
+     entrées : à 900 px, 30 px repris sur les espaces (groupes 16 → 12, entrées 2 → 1) — la colonne entière tient sans défiler
+     (banc navigation-tache J ; 656 px pour 639 avant). */
+  @media (max-height: 900px) and (hover: hover) and (pointer: fine) { html:root:root:root:root body nav.n-laterale[data-n-laterale] { --lat-h: 40px; --lat-groupe: 12px; --lat-entre: 1px; } }
   @media (max-height: 820px) and (hover: hover) and (pointer: fine) { html:root:root:root:root body nav.n-laterale[data-n-laterale] { --lat-h: 36px; --lat-groupe: 14px; --lat-titre: 4px; --lat-tete: 12px; --lat-pied: 8px; padding-block: 12px 8px !important; } }
   @media (max-height: 720px) and (hover: hover) and (pointer: fine) { html:root:root:root:root body nav.n-laterale[data-n-laterale] { --lat-h: 32px; --lat-entre: 1px; --lat-groupe: 10px; --lat-titre: 2px; --lat-tete: 8px; --lat-pied: 6px; padding-block: 8px 6px !important; } }
 

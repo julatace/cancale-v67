@@ -69,6 +69,10 @@ for (const f of fichiers) {
   lignes.forEach((l, i) => {
     if (/userAgent|User-Agent/.test(l)) return;              // repère d'agent, pas une phrase
     if (dico && /^\s*"accueil\./.test(l)) return;
+    // (20 déc.) L'aide « Un ordinateur toujours allumé » (`"oaa.…"`) PRESCRIT le montage d'un ordinateur dédié (« Chrome + l'extension
+    // VRM », « un profil Chrome par compte ») : les mots de Julien, mot pour mot, gardés par scripts/audit-aide-ordinateur-allume.cjs —
+    // comme la page publique, elle dit ce qu'il faut installer, pas le navigateur d'ICI. Seules ces clés, seulement dans les dictionnaires.
+    if (dico && /^\s*"oaa\.e\d":/.test(l)) return;
     for (const re of FORMES) if (re.test(l)) { trouves.push(`${path.relative(RACINE, f)}:${i + 1} « ${(l.match(new RegExp('.{0,30}' + re.source.replace(/^\\b/, '') + '.{0,20}')) || [l.trim().slice(0, 80)])[0].trim()} »`); break; }
   });
 }
