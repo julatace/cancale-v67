@@ -43,6 +43,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 export const NOUVEAUTES = Object.freeze([
   // (20 déc., emails-sans-reclamer) Julien : « le "c'est à moi", c'est plus possible » — l'adresse de transfert attribuée décide.
   { id: 'emails-sans-reclamer', date: '2026-12-20', titre: 'E-mails : ton adresse de transfert décide', phrase: 'Plus de « C’est à moi » : chaque adresse a son vendeur.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (20 déc., groupe-unique) Julien : « créer un groupe dans Carte alors qu'on a un onglet Groupe exprès ». Créer et gérer : l'onglet Groupes seul.
+  { id: 'groupes-un-seul-endroit', date: '2026-12-20', titre: 'Groupes : tout dans l’onglet Groupes', phrase: 'La carte garde le choix du groupe affiché.', tab: 'communaute', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., remettre-stock-copier) Julien : la place du Stock revient sur « À envoyer », « Copier » au comptoir, et l'aide
   // « Un ordinateur toujours allumé » (Paramètres → Aide).
   { id: 'stock-copier-ordi', date: '2026-12-20', titre: 'Où dans le stock, Copier le code', phrase: 'La place sur « À envoyer », Copier au comptoir.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
