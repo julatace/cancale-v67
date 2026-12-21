@@ -8327,22 +8327,24 @@ function vrmVerifVisible(sel) {
   function ligneAc9(a, kops) {
     const etat = AC9_ETATS.includes(a.etat) ? a.etat : 'pas_su';
     const statut = etat === 'pas_su' ? `— ${esc(TU('ac9_statut_inconnu'))}${a.statutVinted ? ` « ${esc(a.statutVinted)} »` : ''}` : esc(TU('ac9_s_' + etat));
-    const lieu = a.relais ? ` · ${esc(a.relais)}` : a.domicile ? ` · ${esc(TU('ac9_domicile'))}` : '';
-    const code = a.code ? ` · ${esc(TU('ac9_code'))} <b class="ac9-code" data-achat-code="${esc(a.code)}">${esc(a.code)}</b>` : '';
+    // Le code d'abord (au téléphone, la ligne se coupe à droite : le code ne doit jamais tomber), le point sur sa propre ligne.
+    const lieu = a.relais ? `<span class="me" data-achat-point>${esc(a.relais)}</span>` : a.domicile ? `<span class="me" data-achat-point>${esc(TU('ac9_domicile'))}</span>` : '';
+    // Le code de retrait ne se montre que tant qu'il sert (payé, expédié, au point) : pas sur un achat reçu, annulé ou en litige.
+    const code = a.code && (etat === 'relais' || etat === 'expedie' || etat === 'paye') ? ` · ${esc(TU('ac9_code'))} <b class="ac9-code" data-achat-code="${esc(a.code)}">${esc(a.code)}</b>` : '';
     const suivi = a.suivi || a.transporteur ? `${a.transporteur ? esc(a.transporteur) : ''}${a.transporteur && a.suivi ? ' · ' : ''}${a.suivi ? `${esc(TU('ac9_suivi'))} <span data-achat-suivi="${esc(a.suivi)}">${esc(a.suivi)}</span>` : ''}` : `<span data-achat-suivi="">${esc(TU('ac9_sans_suivi'))}</span>`;
     const lu = a.luAt ? `<span data-achat-lu="${Number(a.luAt)}">${esc(TU('ac9_lu', { quand: depuis(a.luAt) || TU('d_instant') }))}</span>` : `<span data-achat-lu="">—</span>`;
     const k = a.kops && kops ? `<span class="me ac9-k" data-achat-kops="${esc(a.kopsPar || 'id')}">${esc(TU('ac9_kops_dit', { s: a.kops.statut || '—' }))}${a.kops.point ? ' · ' + esc(a.kops.point) : ''}${a.kops.code && a.kops.code !== a.code ? ` · ${esc(TU('ac9_code'))} <b class="ac9-code">${esc(a.kops.code)}</b>` : ''}</span>` : '';
     const lien = a.tx ? `https://www.vinted.fr/transactions/${encodeURIComponent(a.tx)}` : '';
-    const corps = `${vignette(a.photo)}<span class="mil"><span class="ti">${esc(a.titre || '—')}</span><span class="me ac9-s" data-achat-statut="${etat}">${etat === 'relais' ? `<b>${statut}</b>` : statut}${lieu}${code}</span><span class="me">${suivi} · ${lu}</span>${k}</span><span class="px">${esc(eurosL(a.prix))}</span>`;
+    const corps = `${vignette(a.photo)}<span class="mil"><span class="ti">${esc(a.titre || '—')}</span><span class="me ac9-s" data-achat-statut="${etat}">${etat === 'relais' ? `<b>${statut}</b>` : statut}${code}</span>${lieu}<span class="me">${suivi} · ${lu}</span>${k}</span><span class="px">${esc(eurosL(a.prix))}</span>`;
     return `<li data-achat="${esc(a.tx || a.cle || '')}" data-achat-etat="${etat}"${a.kops && kops ? ' data-achat-relie="kops"' : ''}>${lien ? `<a class="rang ac9-r" href="${esc(lien)}" target="_blank" rel="noopener">${corps}</a>` : `<div class="rang ac9-r">${corps}</div>`}</li>`;
   }
   function ligneKopsAc9(k) {
     const st = k.statut ? esc(k.statut) : '—';
-    const lieu = k.point ? ` · ${esc(k.point)}${k.ville ? ', ' + esc(k.ville) : ''}` : '';
+    const lieu = k.point ? `<span class="me" data-achat-point>${esc(k.point)}${k.ville ? ', ' + esc(k.ville) : ''}</span>` : '';
     const code = k.code ? ` · ${esc(TU('ac9_code'))} <b class="ac9-code" data-achat-code="${esc(k.code)}">${esc(k.code)}</b>` : '';
     const suivi = k.suivi ? `${k.transporteur ? esc(k.transporteur) + ' · ' : ''}${esc(TU('ac9_suivi'))} ${esc(k.suivi)}` : esc(TU('ac9_sans_suivi'));
     const lu = k.luAt ? esc(TU('ac9_lu', { quand: depuis(k.luAt) || TU('d_instant') })) : '—';
-    return `<li data-achat-kops-seul="${esc(k.cle)}"${k.ambigu ? ' data-ambigu="1"' : ''}><div class="rang ac9-r">${vignette(k.photo)}<span class="mil"><span class="ti">${esc(k.titre || '—')}</span><span class="me ac9-s">${esc(TU('ac9_via_kops'))} · ${st}${lieu}${code}</span><span class="me">${suivi} · ${lu}${k.ambigu ? ' · ' + esc(TU('ac9_ambigu')) : ''}</span></span><span class="px">${esc(eurosL(k.prix))}</span></div></li>`;
+    return `<li data-achat-kops-seul="${esc(k.cle)}"${k.ambigu ? ' data-ambigu="1"' : ''}><div class="rang ac9-r">${vignette(k.photo)}<span class="mil"><span class="ti">${esc(k.titre || '—')}</span><span class="me ac9-s">${esc(TU('ac9_via_kops'))} · ${st}${code}</span>${lieu}<span class="me">${suivi} · ${lu}${k.ambigu ? ' · ' + esc(TU('ac9_ambigu')) : ''}</span></span><span class="px">${esc(eurosL(k.prix))}</span></div></li>`;
   }
   function groupeAc9(g, kops) {
     const l = lectureAc9(g.lecture);
