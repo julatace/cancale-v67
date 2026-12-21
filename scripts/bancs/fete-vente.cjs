@@ -136,7 +136,7 @@ async function video(NV, nav, W) {
   dit(fs.existsSync(nom + '.webm') || fs.existsSync(nom + '.mp4'), `[${W}px] V · vidéo rendue : ${nom}.mp4`);
 }
 
-async function cas1(NV, nav, W, cas) {
+async function cas1(NV, nav, W, cas, essai = 1) {
   if (cas === 'V') return video(NV, nav, W);
   const T = `[${W}px] ${cas}`;
   const memo = cas === 'F' ? null : MEMO_NE();
@@ -144,11 +144,16 @@ async function cas1(NV, nav, W, cas) {
   const o = await NV.ouvrir(nav, { W, sombre: true, base, tab: 'journee' });
   const pg = o.pg;
   if (cas === 'M') await pg.emulateMedia({ reducedMotion: 'reduce' });
+  // (21 déc.) `BANC_CPU=8` : la page ralentie (CDP), comme la CI chargée (3 bancs à la fois, swiftshader) — 5 à 7 images pendant le tour.
+  if (Number(process.env.BANC_CPU) > 1) { const cdp = await pg.context().newCDPSession(pg); await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.BANC_CPU) }); }
   // Le relevé du tour, DANS la page, à chaque image (indépendant de la lenteur des captures).
   await pg.evaluate(() => { window.__fetePos = []; let vu = 0; const f = (now) => { const r = document.querySelector('.vrm-fete__robot'); if (r && getComputedStyle(r).opacity > 0.5) { const b = r.getBoundingClientRect(); window.__fetePos.push({ x: b.x + b.width / 2, y: b.y + b.height / 2, w: innerWidth, h: innerHeight }); }
     // Les confettis, lus SUR le canvas 450 ms après l'éclat : combien de pièces peintes, combien de vertes, jusqu'où elles descendent.
     const e = document.querySelector('[data-fete-etiquette="vue"]'), cv = document.querySelector('.vrm-fete__toile');
-    if (e && cv && !window.__feteToile) { if (!vu) vu = now; else if (now - vu > 450) { try { const c = cv.getContext('2d'), d = c.getImageData(0, 0, cv.width, cv.height).data; let peints = 0, verts = 0, bas = 0; for (let i = 0; i < d.length; i += 16) { if (d[i + 3] < 40) continue; peints++; const R = d[i], G = d[i + 1], B = d[i + 2]; if (G > R + 35 && G > B + 25) verts++; const y = Math.floor(i / 4 / cv.width); if (y > bas) bas = y; } window.__feteToile = { peints, verts, bas: bas / cv.height }; } catch (x) { window.__feteToile = { erreur: String(x) }; } } }
+    // (21 déc., train app 3) Relevé à CHAQUE image de l'éclat (le plus peint, le plus bas, tout vert compté), plus une seule image à
+    // 450 ms : sur la CI chargée (5 à 7 images par seconde) cette image tombait après le fondu ⇒ « 0 peint » (BANC_CPU=12 le rejoue).
+    if (e && cv) { if (!vu) vu = now; try { const c = cv.getContext('2d'), d = c.getImageData(0, 0, cv.width, cv.height).data; let peints = 0, verts = 0, bas = 0; for (let i = 0; i < d.length; i += 16) { if (d[i + 3] < 40) continue; peints++; const R = d[i], G = d[i + 1], B = d[i + 2]; if (G > R + 35 && G > B + 25) verts++; const y = Math.floor(i / 4 / cv.width); if (y > bas) bas = y; }
+      const a = window.__feteToile || { peints: 0, verts: 0, bas: 0, images: 0 }; window.__feteToile = { peints: Math.max(a.peints, peints), verts: a.verts + verts, bas: Math.max(a.bas, bas / cv.height), images: a.images + 1 }; } catch (x) { window.__feteToile = { erreur: String(x) }; } }
     requestAnimationFrame(f); }; requestAnimationFrame(f); }).catch(() => {});
   if (cas === 'N' || cas === 'M') {
     const vu = await pg.waitForFunction(() => Number(window.__vrmFetes) >= 1, null, { timeout: 30000 }).then(() => true).catch(() => false);
@@ -168,12 +173,21 @@ async function cas1(NV, nav, W, cas) {
         const pos = []; const t0 = Date.now(); const imgs = SHOTS ? await bande(pg, `fete-${W}-sombre`) : null;
         if (!imgs) await pg.waitForTimeout(2200);
         pos.push(...(await pg.evaluate(() => window.__fetePos || []).catch(() => [])));
-        { const w = pos[0] ? pos[0].w : W, h = pos[0] ? pos[0].h : 844, b = { haut: pos.some((p) => p.y < h * 0.15), droite: pos.some((p) => p.x > w * 0.85), bas: pos.some((p) => p.y > h * 0.85), gauche: pos.some((p) => p.x < w * 0.15) };
+        // (21 déc., train app 3) Trop peu d'images pendant le tour (CI chargée : 5 à 7 en 1,25 s, un appareil en donne 75) : le relevé
+        // ne peut pas voir les quatre bords — rien n'est jugé, la scène est rejouée (2 fois au plus).
+        if (pos.length < 15 && essai < 3) { console.log(`   ${T} · ${pos.length} images pendant le tour : machine trop chargée, scène rejouée (essai ${essai + 1})`); await o.ctx.close(); return cas1(NV, nav, W, cas, essai + 1); }
+        // Toujours trop peu d'images : le relevé ne peut rien dire du tour (« pas su », jamais un vert) ; le CHEMIN, lui, est jugé
+        // sans navigateur à chaque passage (« le tour longe les quatre bords et revient au départ », règles, mutations).
+        if (pos.length < 15) console.log(`   ~~ ${T} · tour PAS JUGÉ : ${pos.length} images en 1,25 s (machine trop chargée) — le chemin reste jugé par les règles`);
+        else { const w = pos[0] ? pos[0].w : W, h = pos[0] ? pos[0].h : 844, b = { haut: pos.some((p) => p.y < h * 0.15), droite: pos.some((p) => p.x > w * 0.85), bas: pos.some((p) => p.y > h * 0.85), gauche: pos.some((p) => p.x < w * 0.15) };
           dit(b.haut && b.droite && b.bas && b.gauche, `${T} · le robot fait le tour de l’écran (les quatre bords)`, JSON.stringify({ b, n: pos.length })); }
         await planche(nav, imgs, `fete-${W}-sombre`, W);
         const toile = await pg.evaluate(() => window.__feteToile || null).catch(() => null);
         dit(toile && toile.peints > 300 && toile.verts === 0, `${T} · l’éclat est peint, sans aucun vert (encre, ardoise, gris)`, JSON.stringify(toile));
-        dit(toile && toile.bas > 0.38, `${T} · l’éclat s’étale sur la moitié haute de l’écran`, JSON.stringify(toile));
+        // L'étalement se lit sur l'image la plus tardive encore visible (le fondu commence à 345 ms) : sous 10 images pendant l'éclat
+        // (CI chargée), la dernière tombe trop tôt — « pas su », dit, jamais un vert. L'app avance l'éclat au temps écoulé (21 déc.).
+        if (toile && !toile.erreur && toile.images < 10) console.log(`   ~~ ${T} · étalement PAS JUGÉ : ${toile.images} images pendant l’éclat (machine trop chargée) — ${JSON.stringify(toile)}`);
+        else dit(toile && toile.bas > 0.38, `${T} · l’éclat s’étale sur la moitié haute de l’écran`, JSON.stringify(toile));
       } else {
         dit(d && d.mode === 'reduit' && !d.toile && d.attitude === 'bien' && !d.anims.length, `${T} · mouvement réduit : ni tour ni confettis, le robot « bien »`, JSON.stringify(d));
         if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.waitForTimeout(250); await pg.screenshot({ path: path.join(SHOTS, `fete-${W}-sombre-reduit.png`) }); }

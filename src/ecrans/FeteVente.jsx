@@ -111,12 +111,16 @@ function FeteRobot({ n, cles, reduit, onFin }) {
           { const g = u < 80 ? 1 + 0.3 * sortie(u / 80) : 1.3 - 0.6 * sortie((u - 80) / 120); place(el, pose.x, pose.y, 0, g, g, u < 80 ? 1 : Math.max(0, 1 - (u - 80) / 120)); }
           if (ctx) {
             ctx.clearRect(0, 0, W, H);
-            const k = Math.min(1 / 30, Math.max(1 / 240, (now - dernierT) / 1000)); dernierT = now;
+            // (21 déc., train app 3) Le temps écoulé depuis l'image d'avant, en pas de 1/60 s au plus : sur un appareil lent (5 à
+            // 10 images par seconde) l'éclat parcourt le même chemin dans le même temps (avant : un pas plafonné à 1/30 s par image,
+            // les confettis restaient collés au robot — 10 % de l'écran au lieu de la moitié haute).
+            const ecoule = Math.min(0.5, Math.max(1 / 240, (now - dernierT) / 1000)); dernierT = now;
+            const pasN = Math.max(1, Math.ceil(ecoule * 60)), k = ecoule / pasN;
             const vie = FIN_MS - TOUR_MS - SAUT_MS, fond = Math.max(0, 1 - Math.max(0, u - vie * 0.5) / (vie * 0.5));
             const air = Math.exp(-1.8 * k);
             ctx.globalAlpha = fond;
             for (const b of bris) {
-              b.vx *= air; b.vy = b.vy * air + 1100 * k; b.x += b.vx * k; b.y += b.vy * k; b.r += b.vr * k; b.phase += b.vp * k;
+              for (let j = 0; j < pasN; j++) { b.vx *= air; b.vy = b.vy * air + 1100 * k; b.x += b.vx * k; b.y += b.vy * k; b.r += b.vr * k; b.phase += b.vp * k; }
               ctx.fillStyle = b.c;
               if (b.f === 'point') { ctx.beginPath(); ctx.arc(b.x, b.y, b.w, 0, Math.PI * 2); ctx.fill(); continue; }
               // Bandes et carrés tournent sur eux-mêmes ET basculent (une face, puis la tranche) : le papier qui vole.
