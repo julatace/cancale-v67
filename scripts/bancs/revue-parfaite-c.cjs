@@ -153,10 +153,11 @@ const xDe = (pg, sel) => pg.evaluate((s) => { const e = document.querySelector(s
         // C15b — « Ce que tu reçois » DÉPLIÉ : chaque type dit au plus 8 mots ; le reste sous « Pourquoi ? » (replié)
         const parType = await pg.evaluate(async () => { const g = document.querySelector('[data-notif-groupes]'); if (!g) return null; const d = g.closest('details'); if (d && !d.open) { d.open = true; await new Promise((r) => setTimeout(r, 300)); }
           const vis = (e) => e.getClientRects().length && !e.closest('[data-n-pourquoi]:not([open]) > :not(summary)') && !e.closest('.vrm-notif-apercu');
-          const lignes = [...g.querySelectorAll('[data-famille-notif], [data-np-capte], [data-np-essouffle], [data-np-baisse]')];
+          // (21 déc.) Les types de notifications se règlent dans « Tes notifications » (leur ≤ 8 mots : notif-choix N8) ; ici les lignes qui restent.
+          const lignes = [...g.querySelectorAll('[data-np-capte], [data-np-essouffle], [data-np-baisse]')];
           const mots = (t) => t.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length;
           return { n: lignes.length, longues: lignes.flatMap((l) => [...l.querySelectorAll('.vrm-notif-famille-quoi, small, p')].filter((e) => vis(e) && !e.closest('summary')).map((e) => e.textContent.trim()).filter((t) => mots(t) > 8)), pourquoi: g.querySelectorAll('[data-n-pourquoi]').length }; }).catch(() => null);
-        if (parType) J.dit(vue, 'C15b « Ce que tu reçois » déplié : au plus 8 mots visibles par type, le reste sous « Pourquoi ? »', parType.n >= 10 && !parType.longues.length && parType.pourquoi >= parType.n - 3, JSON.stringify({ n: parType.n, pourquoi: parType.pourquoi, longues: parType.longues.slice(0, 3) }).slice(0, 240));
+        if (parType) J.dit(vue, 'C15b « Ce que tu reçois » déplié : au plus 8 mots visibles par type, le reste sous « Pourquoi ? »', parType.n >= 5 && !parType.longues.length && parType.pourquoi >= parType.n - 3, JSON.stringify({ n: parType.n, pourquoi: parType.pourquoi, longues: parType.longues.slice(0, 3) }).slice(0, 240));
         await ctx.close(); }
       // C16 — Parrainage : un geste « copier »
       { const o = await B.ouvrir(nav, vue, B.fabriquer());

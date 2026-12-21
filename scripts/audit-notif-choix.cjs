@@ -195,6 +195,18 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     reset();
     const t = await appel({ action: 'test' });
     dit(t.code === 200 && pushes.length === 1, 'l’essai général marche toujours', `HTTP ${t.code}`);
+    // (21 déc.) Dans SA langue : un code parmi fr · en · es · it · de, sinon le français — jamais un texte venu du navigateur.
+    const EN = (await import('file://' + path.join(RACINE, 'src', 'i18n', 'langues', 'en', 'notifChoix.js'))).default;
+    reset();
+    await appel({ action: 'test', famille: 'offres', langue: 'en' });
+    const pe = pushes[0] || {};
+    dit(pe.title === EN['notifChoix.ex.offres.t'] && pe.body === `${EN['notifChoix.exemple']} ${EN['notifChoix.ex.offres.c']}`, 'langue « en » : l’aperçu anglais, « Example: » devant', `${pe.title} · ${pe.body}`);
+    for (const l of ['xx', 'Exemple <b>', '__proto__']) {
+      reset();
+      await appel({ action: 'test', famille: 'offres', langue: l });
+      const px = pushes[0] || {};
+      dit(px.title === ap.title && /^Exemple :/.test(String(px.body || '')), `langue « ${l} » inconnue : le français`, `${px.title} · ${px.body}`);
+    }
   });
 
   console.log('\n── E. La liste : aucun type retiré, chacun son aperçu');
@@ -204,6 +216,16 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     for (const f of familles) { const a = choix.apercuChoix(f.id); dit(!!(a && a.title && a.body), `« ${f.id} » a son aperçu d’écran verrouillé`, a ? a.title : 'aucun'); }
     const groupes = choix.groupesChoix();
     dit(groupes.reduce((n, g) => n + g.familles.length, 0) === familles.length, 'chaque type est dans un groupe (aucun caché)');
+    // (21 déc., CLAUDE.md §7) L'aperçu de chaque type existe dans les 5 langues (clés `notifChoix.ex.<id>.t/.c`), titre tenu en
+    // 40 signes (la règle de forme n'y touche pas) ; le français est le texte EXACT de la vraie fabrique.
+    for (const l of ['fr', 'en', 'es', 'it', 'de']) {
+      const D = choix.TEXTES_CHOIX[l] || {};
+      const manque = familles.filter((f) => { const k = choix.clesApercu(f.id); return !D[k.t] || !D[k.c] || !D['notifChoix.exemple']; }).map((f) => f.id);
+      const changes = familles.filter((f) => { const k = choix.clesApercu(f.id), a = choix.apercuChoix(f.id, l); return !a || a.title !== D[k.t] || a.body !== D[k.c]; }).map((f) => f.id);
+      dit(!manque.length && !changes.length, `${l} : chaque aperçu traduit et tenu dans sa forme`, JSON.stringify({ manque, changes }));
+    }
+    { const ecart = familles.filter((f) => { const a = choix.apercuChoix(f.id, 'fr'), b = choix.apercuFabrique(f.id); return !a || !b || a.title !== b.title || a.body !== b.body; }).map((f) => f.id);
+      dit(!ecart.length, 'le français de chaque aperçu = le texte de la vraie fabrique (notif-apercus.js)', ecart.map((id) => JSON.stringify([id, choix.apercuFabrique(id)]).replace(/[^\x20-\x7e]/g, (c) => '\\u' + c.charCodeAt(0).toString(16))).join(' ')); }
     const horsListe = (textes.FAMILLES || []).filter((f) => !ids.includes(f.id)).map((f) => f.id);
     dit(horsListe.every((id) => choix.FAMILLES_HORS_CHOIX.has(id)), 'un type absent de l’écran est un type retiré, nommé', horsListe.join(','));
   });
@@ -211,8 +233,12 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   console.log('\n── F. L’app');
   await essaie('F', async () => {
     const ecran = sansCommentaires(lire('src/notifications/ChoixNotifs.jsx'));
-    dit(/poserFamille\(/.test(ecran) && /groupesChoix\(/.test(ecran) && /apercuChoix\(/.test(ecran), 'l’écran écrit par `poserFamille` et montre `apercuChoix`');
-    dit(/action:\s*'test',\s*famille/.test(ecran), '« Tester » appelle l’essai du type (aucun texte envoyé)');
+    dit(/poserFamille\(/.test(ecran) && /groupesChoix\(/.test(ecran) && /trOu\(k\.t,/.test(ecran) && /trOu\(k\.c,/.test(ecran) && /clesApercu\(f\.id\)/.test(ecran), 'l’écran écrit par `poserFamille` et montre l’aperçu par tr() (`clesApercu`)');
+    dit(/action:\s*'test',\s*famille:\s*f\.id,\s*langue:\s*langueCourante\(\)\s*\}/.test(ecran), '« Tester » appelle l’essai du type dans sa langue (aucun texte envoyé)');
+    // (21 déc.) Le panneau de Réglages n'a plus d'interrupteur par type : une rangée ouvre l'écran, son nombre vient de la même liste.
+    { const reg = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
+      dit(!/LigneFamilleNotif|groupesFamillesNotif|data-famille-notif/.test(reg) && /ouvrirChoixNotifs\('reglages'\)/.test(reg) && /nombreActivesChoix\(prefs\)/.test(reg) && /famillesChoix\(\)\.length/.test(reg),
+        'Réglages : plus d’interrupteur en double, une rangée ouvre « Tes notifications », le nombre de la même liste'); }
     const portes = { 'src/accueilNouveaux/AccueilNouveaux.jsx': 'accueil', 'src/AppInstallable.jsx': 'accueil', 'src/ecrans/Reglages.jsx': 'accueil' };
     for (const [f, mode] of Object.entries(portes)) dit(sansCommentaires(lire(f)).includes(`ouvrirChoixNotifs('${mode}')`), `${f} : notifications acceptées ⇒ l’écran s’ouvre`);
     { const app = sansCommentaires(lire('src/App.jsx')); dit(/<ChoixNotifsHoteApp\s*\/>/.test(app) && /import\('\.\/notifications\/ChoixNotifs\.jsx'\)/.test(app), 'l’écran est monté dans l’app (chargé à sa première ouverture)'); }

@@ -5,3 +5,8 @@ export const EVT_CHOIX_NOTIFS = 'vrm:choix-notifs';
 export function ouvrirChoixNotifs(mode = 'reglages') {
   try { window.dispatchEvent(new CustomEvent(EVT_CHOIX_NOTIFS, { detail: { mode: mode === 'accueil' ? 'accueil' : 'reglages' } })); } catch (_) {}
 }
+// (21 déc.) « Tes notifications » a écrit `push_prefs` : le résumé de Réglages → Notifications se relit (le même nombre).
+export const EVT_PREFS_NOTIFS = 'vrm:push-prefs-ecrites';
+export function direPrefsNotifsEcrites() {
+  try { window.dispatchEvent(new CustomEvent(EVT_PREFS_NOTIFS)); } catch (_) {}
+}

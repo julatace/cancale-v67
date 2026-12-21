@@ -18,15 +18,31 @@
 //                         « Autres », jamais caché) ;
 //   · `poserFamille()`    l'écriture de l'interrupteur : `familles[id] = oui/non`,
 //                         la MÊME forme que l'ancien panneau (le serveur la lit) ;
-//   · `essaiFamille()`    le texte de « Tester » : le premier aperçu du type, corps
-//                         préfixé « Exemple : » — fabriqué ICI, jamais un texte
-//                         envoyé par le navigateur (api/push.js, action « test »).
+//   · `apercuChoix()`     l'aperçu d'un type DANS SA LANGUE (21 déc., CLAUDE.md §7 :
+//                         tout texte visible par tr()) : les clés `notifChoix.ex.<id>.t/.c`
+//                         des 5 dictionnaires (src/i18n/langues/*/notifChoix.js) ; le
+//                         français y est le texte EXACT de la vraie fabrique
+//                         (`apercuFabrique`, notif-apercus.js) — scripts/audit-notif-choix.cjs
+//                         rougit s'ils divergent ;
+//   · `essaiFamille()`    le texte de « Tester » : cet aperçu, dans la langue demandée
+//                         (fr · en · es · it · de, sinon fr), corps préfixé « Exemple : »
+//                         — fabriqué ICI, jamais un texte envoyé par le navigateur
+//                         (api/push.js, action « test »).
 // Pur : aucune lecture, aucune écriture — l'app et le serveur l'importent.
 // ────────────────────────────────────────────────────────────────────────────
 import { FAMILLES, familleActive } from './notif-textes.js';
 import { apercuFamille } from './notif-apercus.js';
 import { embellir } from './notif-belle.js';
 import { ALERTE_MODERATION } from '../../src/moderationVinted.js';
+import FR from '../../src/i18n/langues/fr/notifChoix.js';
+import EN from '../../src/i18n/langues/en/notifChoix.js';
+import ES from '../../src/i18n/langues/es/notifChoix.js';
+import IT from '../../src/i18n/langues/it/notifChoix.js';
+import DE from '../../src/i18n/langues/de/notifChoix.js';
+
+// Les langues de l'essai : celles de l'app ; toute autre valeur ⇒ le français (jamais un texte venu du navigateur).
+export const TEXTES_CHOIX = { fr: FR, en: EN, es: ES, it: IT, de: DE };
+export const langueChoix = (l) => (Object.prototype.hasOwnProperty.call(TEXTES_CHOIX, l) ? l : 'fr');
 
 // Les types qui ne partent plus, quel que soit le réglage : pas de rangée, pas d'essai.
 export const FAMILLES_HORS_CHOIX = new Set(ALERTE_MODERATION ? [] : ['moderation']);
@@ -63,8 +79,8 @@ export function poserFamille(prefs, id, on) {
 }
 export const nombreActives = (prefs) => famillesChoix().filter((f) => familleChoixActive(prefs, f.id)).length;
 
-// L'aperçu d'écran verrouillé : le premier exemple du type, mis en forme comme il partira.
-export function apercuChoix(id) {
+// Le texte de la VRAIE fabrique (le premier exemple du type, mis en forme comme il partira) : la référence du français.
+export function apercuFabrique(id) {
   if (!estFamilleChoix(id)) return null;
   const ap = apercuFamille(id);
   const e = ap && ap.exemples && ap.exemples[0];
@@ -73,11 +89,25 @@ export function apercuChoix(id) {
   return { title: v.title, body: v.body };
 }
 
+// Les clés de l'aperçu d'un type (l'app les lit par tr(), le serveur dans le dictionnaire de la langue).
+export const clesApercu = (id) => ({ t: `notifChoix.ex.${id}.t`, c: `notifChoix.ex.${id}.c` });
+
+// L'aperçu d'écran verrouillé dans une langue : la clé de cette langue, sinon le français, sinon la fabrique.
+export function apercuChoix(id, langue = 'fr') {
+  if (!estFamilleChoix(id)) return null;
+  const k = clesApercu(id), D = TEXTES_CHOIX[langueChoix(langue)];
+  const t = D[k.t] || FR[k.t], c = D[k.c] || FR[k.c];
+  if (!t || !c) return apercuFabrique(id);
+  const v = embellir({ title: t, body: c });
+  return { title: v.title, body: v.body };
+}
+
 // Le texte de « Tester » : le titre de l'aperçu (coupé à 40 par la règle de forme, un préfixe le ferait
 // descendre dans le corps) et un corps qui commence par « Exemple : » — on ne le prend jamais pour une vraie vente.
-export const PREFIXE_ESSAI = 'Exemple :';
-export function essaiFamille(id) {
-  const a = apercuChoix(id);
+export const PREFIXE_ESSAI = FR['notifChoix.exemple'];
+export function essaiFamille(id, langue = 'fr') {
+  const l = langueChoix(langue);
+  const a = apercuChoix(id, l);
   if (!a) return null;
-  return { title: a.title, body: `${PREFIXE_ESSAI} ${a.body}` };
+  return { title: a.title, body: `${TEXTES_CHOIX[l]['notifChoix.exemple'] || PREFIXE_ESSAI} ${a.body}` };
 }

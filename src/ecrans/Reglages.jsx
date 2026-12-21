@@ -163,14 +163,11 @@ import ConnexionsCompte from '../auth/ConnexionsCompte.jsx';
 import { grouperAppareils } from '../appareilsGroupes.js';
 // ⟦← App.jsx #4⟧
 // (9 nov.) Le profil fiscal (src/profilFiscal.js) : la famille « Rappels » dit si l'URSSAF en fait partie.
-import { useProfilFiscal } from '../App.jsx';
 import { useExemplesVendeur, vendActuel } from '../App.jsx';   // (11 nov., lot DJ2) exemples selon ce qu'il vend
 import {FAMILLES as FAMILLES_NOTIF,familleActive as familleNotifActive,reglageCalme,heureValide,reglageSoir,HEURES_SOIR,resumeSoirActif,reglageJours,JOURS_SEMAINE,jourCalme,CAPTE_TYPES,capteActif} from '../../api/_lib/notif-textes.js';
 import {reglageSeuilAvis,SEUILS_AVIS,SEUIL_AVIS_DEFAUT,avisTousAllume} from '../avisNegatif.js';   // (11 nov.) le seuil « avis négatif » (push_prefs.avisSeuil)
 import { useOrdreSites, poserOrdreSites, SITES_ACCUEIL } from '../accueilSites.js';   // (17 déc.) « Accueil personnalisé » : l'ordre des sites
 import { MarqueSite as MarqueSiteOrdre } from '../plateformes/MarqueSite.jsx';   // (17 déc.) « Ordre des sites » : la tuile claire, comme Mes sites et Déclarer
-import {apercuFamille as apercuFamilleNotif} from '../../api/_lib/notif-apercus.js';
-import {embellir as embellirNotif,ICONE_FAMILLE as ICONE_FAMILLE_NOTIF} from '../../api/_lib/notif-belle.js';
 import {fenetreGroupe,FENETRES as FENETRES_GROUPE} from '../../api/_lib/notif-groupe.js';
 // ⟦← App.jsx #5⟧
 import GuideIphone, { useGuideIphone } from '../GuideIphone.jsx';
@@ -252,7 +249,8 @@ import OrdinateurAllume from '../aide/OrdinateurAllume.jsx';   // (20 déc.) Aid
 import { EVENEMENTS_SITES, SITES_NOTIF, siteNotifActif, basculerSite, evtNotifActif, basculerEvt } from '../../api/_lib/notif-sites.js';   // (17 déc.) « Notifications au choix »
 import { LogoSite } from '../natif/LogoSite.jsx';
 import { Feuille } from '../natif/Feuille.jsx';
-import { ouvrirChoixNotifs } from '../notifications/ouvrir.js';   // (20 déc.) « Tes notifications » : chaque type, son aperçu, son interrupteur   // (17 déc.) « Notifications au choix » : la feuille d'un événement
+import { ouvrirChoixNotifs, EVT_PREFS_NOTIFS } from '../notifications/ouvrir.js';
+import { famillesChoix, nombreActives as nombreActivesChoix } from '../../api/_lib/notif-choix.js';   // (20 déc.) « Tes notifications » : chaque type, son aperçu, son interrupteur   // (17 déc.) « Notifications au choix » : la feuille d'un événement
 import { Pourquoi as PourquoiNatif } from '../natif/Actions.jsx';   // (1er déc., lot debutant-5) les replis des Numéros de rangement
 import SchemaNumero from '../composants/SchemaNumero.jsx';   // (1er déc., lot debutant-5) carton → annonce → bordereau
 import { Glyphe as GlypheNatif } from '../natif/icones.jsx';
@@ -1951,7 +1949,10 @@ function PushPrefsSetting({ comptes, onMuets }) {
         if (!mort) setPrefs(d);
       } catch (_) { if (!mort) setPrefs(null); }
     })();
-    return () => { mort = true; };
+    // (21 déc.) « Tes notifications » a écrit la ligne : le résumé la relit (le même nombre que l'écran).
+    const relire = async () => { try { const d = await lireReglage('push_prefs'); if (!mort && d) setPrefs(d); } catch (_) {} };
+    window.addEventListener(EVT_PREFS_NOTIFS, relire);
+    return () => { mort = true; window.removeEventListener(EVT_PREFS_NOTIFS, relire); };
   }, []);
   const actif = (c) => familleNotifActive(prefs || {}, c.id);
   const pasLu = prefs === null;              // la base n'a pas répondu
@@ -1978,7 +1979,6 @@ function PushPrefsSetting({ comptes, onMuets }) {
     if (!ok) { setPrefs(avant); toast(tr('td.pasEnregistreReseau', { quoi })); }
     setBusy(false);
   };
-  const bascule = (c) => ecrirePrefs({ ...(prefs || {}), familles: { ...((prefs && prefs.familles) || {}), [c.id]: !actif(c) } }, `« ${trFam('notifFam.titre.' + c.id, c.titre)} »`);
   const calme = reglageCalme(prefs || {});
   // (11 nov.) La ligne `calme` lue est gardée entière (jours calmes, congés) : un réglage n'efface pas l'autre.
   const poserCalme = (patch) => ecrirePrefs({ ...(prefs || {}), calme: { ...((prefs && prefs.calme) || {}), ...calme, ...patch } });
@@ -1994,7 +1994,10 @@ function PushPrefsSetting({ comptes, onMuets }) {
   // (11 nov., C8) L'heure choisie tombe dans ses heures calmes ⇒ dit (la règle du serveur, `dansHeuresCalmes`).
   const soir = reglageSoir(prefs || {});
   const soirCalme = (() => { if (soir.heure == null || !calme.actif || calme.sauf.includes('rappels')) return false; const mn = (h) => { const [a, b] = String(h).split(':').map(Number); return a * 60 + b; }; const d = mn(calme.debut), f = mn(calme.fin), m = soir.heure * 60; if (d === f) return false; return d < f ? (m >= d && m < f) : (m >= d || m < f); })();
-  const n = prefs ? PUSH_FAMILLES.filter(actif).length : 0;
+  // (21 déc.) Le nombre vient de la liste de « Tes notifications » (les types qui partent vraiment, sans la modération).
+  const totalChoix = famillesChoix().length;
+  const nChoix = prefs ? nombreActivesChoix(prefs) : 0;
+  const n = nChoix;
   return (
     <>
     <details style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'10px 14px'}} onToggle={(e) => setOuvert(e.currentTarget.open)}>
@@ -2004,7 +2007,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
           <div style={{fontSize:12,color:C.muted,marginTop:2,lineHeight:1.4}}>
             {enCours ? tr('l13.np.chargement')
               : pasLu ? <span style={{display:'inline-block',fontSize:11,fontWeight:600,color:C.muted,background:C.bg,border:`1px solid ${C.border}`,borderRadius:999,padding:'2px 9px'}}>{REGLAGE_PAS_LU}</span>
-              : tr('l13.np.nSur', { n, total: PUSH_FAMILLES.length })}
+              : tr('l13.np.nSur', { n, total: totalChoix })}
             {/* §7 (revue du 11 oct.) : déplié, le bloc dessous dit tout — le résumé se tait. */}
             {muets && muets.length > 0 && !ouvert && (
               <div style={{color:C.warn,fontWeight:600,marginTop:3}} data-resume-muets={muets.length}>
@@ -2019,14 +2022,19 @@ function PushPrefsSetting({ comptes, onMuets }) {
         <div style={{marginTop:10}}><BlocComptesMuets muets={muets}/></div>
       )}
       <div className="vrm-notif-groupes" data-notif-groupes="">
-        {groupesFamillesNotif(PUSH_FAMILLES).map(g => (
-          <section key={g.id} className="vrm-notif-groupe" data-notif-groupe={g.id}>
-            <h4 className="vrm-notif-groupe-titre">{g.titreCle ? trFam(g.titreCle, g.titre) : g.titre}</h4>
-            <div className="vrm-notif-groupe-corps">
-              {g.familles.map(c => <LigneFamilleNotif key={c.id} c={c} on={actif(c)} disabled={!prefs||busy} onBascule={()=>bascule(c)}/>)}
-            </div>
-          </section>
-        ))}
+        {/* (21 déc., Julien par le coordinateur : « fold the old panel ») Les types se choisissent dans « Tes notifications »
+            (src/notifications/ChoixNotifs.jsx : chaque type, son aperçu, son interrupteur) — plus d'interrupteur en double ici :
+            UNE rangée l'ouvre, son nombre vient de la MÊME liste (api/_lib/notif-choix.js, la modération n'y est plus). */}
+        <button type="button" className="vrm-notif-choix-ouvrir" data-notif-choix-ouvrir="" disabled={enCours}
+          onClick={() => ouvrirChoixNotifs('reglages')}
+          style={{display:'flex',alignItems:'center',gap:10,width:'100%',minHeight:44,padding:'8px 12px',margin:'10px 0 4px',border:`1px solid ${C.border}`,borderRadius:12,background:C.bg,color:C.text,textAlign:'left',cursor:'pointer',font:'inherit'}}>
+          <Icon name="bell2" size={17}/>
+          <span style={{flex:1,minWidth:0}}>
+            <b style={{display:'block',fontSize:14,fontWeight:600}}>{tr('notifChoix.reglage.lib')}</b>
+            <small style={{display:'block',fontSize:12,color:C.muted}} data-notif-choix-compte={prefs ? nChoix : ''}>{prefs ? tr('notifChoix.nSur', { n: nChoix, total: totalChoix }) : tr('notifChoix.reglage.desc')}</small>
+          </span>
+          <Icon name="chevron" size={16}/>
+        </button>
         {/* (21 nov., ext. 5.422, `pushcapte`) Ce que l'extension capte : un interrupteur par type, rangé dans
             `push_prefs.capte` et lu par le serveur avant d'envoyer (api/_lib/notif-textes.js `capteActif`,
             api/_lib/push-capte.js) ; vente et offre allumées par défaut, message éteint. La famille décide d'abord. */}
@@ -2260,78 +2268,6 @@ function OrdreSitesSetting() {
             </span>
           </div>))}
       </div>
-    </div>
-  );
-}
-// (5 nov., Julien : « une meilleure interface des notifications, plus pro ») Les
-// familles rangées en trois groupes ; chacune dit en une ligne ce qui la fait
-// sonner, son interrupteur, et un APERÇU de ce que le téléphone affichera — les
-// textes viennent des fonctions qui fabriquent les vraies notifications
-// (api/_lib/notif-apercus.js), avec des données d'exemple inventées. Une famille
-// que ces groupes ne connaissent pas (ajoutée plus tard) va dans « Autres » :
-// jamais cachée.
-const GROUPES_NOTIF = [
-  { id: 'argent', titre: 'Ventes, argent et rappels', titreCle: 'l13.np.g.argent', ids: ['ventes', 'doublevente', 'rappels', 'bilan'] },   // (15 déc.) + « Bilan du dimanche »
-  { id: 'colis', titre: 'Colis', titreCle: 'l13.np.g.colis', ids: ['poster', 'arrives', 'colisdanger', 'envois'] },
-  { id: 'echanges', titre: 'Échanges avec les acheteurs', titreCle: 'l13.np.g.echanges', ids: ['offres', 'messages'] },
-  { id: 'comptes', titre: 'Comptes, pannes et avis', titreCle: 'notifFam.groupe.comptes', ids: ['pannes', 'comptes', 'avis'] },   // (7 déc.) + « Pannes et arrêts »
-  { id: 'achats', titre: 'Achats', titreCle: 'l13.np.g.achats', ids: ['alertesebay'] },
-  { id: 'communaute', titre: 'Communauté', titreCle: 'l13.np.g.communaute', ids: ['communaute'] },
-];
-function groupesFamillesNotif(familles) {
-  const vus = new Set();
-  const out = GROUPES_NOTIF.map(g => { const f = g.ids.map(id => familles.find(x => x.id === id)).filter(Boolean); f.forEach(x => vus.add(x.id)); return { ...g, familles: f }; }).filter(g => g.familles.length);
-  const reste = familles.filter(x => !vus.has(x.id));
-  if (reste.length) out.push({ id: 'autres', titre: 'Autres', titreCle: 'l13.np.g.autres', familles: reste });
-  return out;
-}
-// (7 déc., lot notifs-serveur) Le nom et la phrase d'une famille dans la langue choisie (src/i18n/langues/{langue}/notifFamilles.js) ;
-// une famille ajoutée plus tard sans traduction garde le texte du serveur (jamais une clé à l'écran).
-const trFam = (cle, defaut) => { const v = tr(cle); return v && v !== cle ? v : defaut; };
-function LigneFamilleNotif({ c, on, disabled, onBascule }) {
-  const ap = apercuFamilleNotif(c.id);
-  const titreFam = trFam('notifFam.titre.' + c.id, c.titre);
-  const quoiFam = ap ? trFam('notifFam.quoi.' + c.id, ap.quoi) : null;
-  const pf = useProfilFiscal();
-  // Le rappel URSSAF n'existe que pour un micro-entrepreneur (le serveur le même :
-  // api/_lib/rappel-urssaf.js) — la ligne le dit, selon SON statut.
-  const noteRappels = c.id !== 'rappels' || pf.etat === 'encours' ? null
-    : pf.urssaf ? tr(pf.rythme === 'mensuel' ? 'l13.np.urssafMois' : pf.rythme === 'trimestriel' ? 'l13.np.urssafTrim' : 'l13.np.urssafRythme')
-    : pf.etat === 'particulier' ? tr('l13.np.urssafParticulier')
-    : pf.etat === 'societe' || pf.etat === 'marge' ? tr('l13.np.urssafSociete')
-    : tr('l13.np.urssafStatut');
-  const [vue, setVue] = useState(false);
-  const idAp = React.useId();
-  return (
-    <div className="vrm-notif-famille" data-famille-notif={c.id} data-on={on?'1':'0'}>
-      <div className="vrm-notif-famille-tete">
-        <span className="vrm-notif-famille-icone" aria-hidden="true"><Icon name={ICONE_FAMILLE_NOTIF[c.id] || 'info'} size={17}/></span>
-        <span className="vrm-notif-famille-txt">
-          <b>{titreFam}</b>
-          {/* (15 déc., revue-parfaite-c) Une phrase courte visible (≤ 8 mots, `notifFam.court.*`), la phrase entière et la note
-              URSSAF sous « Pourquoi ? » (src/natif/Actions.jsx). */}
-          {ap ? <span className="vrm-notif-famille-quoi" data-notif-court={c.id}>{trFam('notifFam.court.' + c.id, quoiFam)}</span> : null}
-          {ap || noteRappels ? <PourquoiNatif attrs={{ 'data-notif-pourquoi': c.id }}>{ap ? <span className="vrm-notif-famille-quoi">{quoiFam}</span> : null}{noteRappels ? <span className="vrm-notif-famille-quoi" data-rappels-urssaf={pf.urssaf ? 'oui' : 'non'}>{' '}{noteRappels}</span> : null}</PourquoiNatif> : null}
-        </span>
-        <Interrupteur on={on} onClick={onBascule} disabled={disabled} label={tr('l13.np.famEtat', { nom: titreFam, etat: tr(on ? 'l13.np.active' : 'l13.np.desactive') })}/>
-      </div>
-      {ap && ap.exemples.length ? <>
-        <button type="button" className="vrm-notif-apercu-bouton" aria-expanded={vue} aria-controls={idAp} data-apercu-ouvrir={c.id} onClick={()=>setVue(v=>!v)}>
-          {vue ? tr('l13.np.masquerApercu') : tr('l13.np.apercuN', { n: ap.exemples.length })}
-        </button>
-        {vue ? <div className="vrm-notif-apercu" id={idAp} data-apercu-famille={c.id} data-apercu-coupee={on?undefined:'1'}>
-          {!on ? <p className="vrm-notif-apercu-coupee">{tr('l13.np.coupee')}</p> : null}
-          {ap.exemples.map((e, i) => { const v = embellirNotif(e); return (
-            <div key={i} className="vrm-notif-bulle" data-apercu-notif={i} data-apercu-exemple={e.exemple?'1':undefined}>
-              <div className="vrm-notif-bulle-tete"><img src="/vrm-icon-v5-192.png" alt="" width="18" height="18"/><span>VRM</span><span className="vrm-notif-bulle-quand">{tr('l13.np.maintenant')}</span></div>
-              <b className="vrm-notif-bulle-titre">{v.title}</b>
-              <span className="vrm-notif-bulle-corps">{v.body}</span>
-              <span className="vrm-notif-bulle-mene" data-apercu-mene="">{tr('l13.np.toucherOuvre', { ou: e.mene })}</span>
-            </div>
-          ); })}
-          <p className="vrm-notif-apercu-note">{tr('l13.np.exemplesInventes')}</p>
-        </div> : null}
-      </> : null}
     </div>
   );
 }

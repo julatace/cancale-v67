@@ -6,7 +6,8 @@
 //   · Une rangée par type que VRM envoie VRAIMENT (api/_lib/notif-choix.js : les familles que le serveur lit avant
 //     d'envoyer ; la modération, retirée le 17 déc., n'y est pas), rangées par groupe.
 //   · Chaque rangée montre la notification telle qu'elle arrive sur l'écran verrouillé de l'iPhone (icône VRM, « VRM ·
-//     maintenant », titre, corps) — le texte sort de la VRAIE fabrique, sur des données d'exemple inventées.
+//     maintenant », titre, corps) — par tr() (`notifChoix.ex.<id>.t/.c`, 5 langues ; le français = le texte exact de la
+//     VRAIE fabrique, sur des données d'exemple inventées : scripts/audit-notif-choix.cjs le compare).
 //   · Son interrupteur écrit `push_prefs.familles[id]` (`poserFamille`), relu par le serveur (`decisionNotif`) : un type
 //     éteint n'est pas envoyé (scripts/audit-notif-choix.cjs l'exécute). L'état par défaut est celui du serveur.
 //   · « Tester » : le serveur envoie l'aperçu de CE type à ses appareils (« Exemple : … »), jamais un texte d'ici.
@@ -14,14 +15,14 @@
 // Réglages → Notifications (« Choisir mes notifications »). Aucune question récurrente : il s'ouvre sur SON geste.
 // ────────────────────────────────────────────────────────────────────────────
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, langueCourante } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Feuille } from '../natif/Feuille.jsx';
 import { Bouton } from '../natif/Bouton.jsx';
 import { Interrupteur } from '../natif/Interrupteur.jsx';
 import { ecrireDifference } from '../ligneCas.js';
-import { groupesChoix, apercuChoix, familleChoixActive, poserFamille, nombreActives, famillesChoix } from '../../api/_lib/notif-choix.js';
-import { EVT_CHOIX_NOTIFS } from './ouvrir.js';
+import { groupesChoix, clesApercu, apercuChoix, familleChoixActive, poserFamille, nombreActives, famillesChoix } from '../../api/_lib/notif-choix.js';
+import { EVT_CHOIX_NOTIFS, direPrefsNotifsEcrites } from './ouvrir.js';
 import './choix-notifs.css';
 
 const trOu = (cle, defaut) => { const v = tr(cle); return v && v !== cle ? v : defaut; };
@@ -42,9 +43,13 @@ export function ApercuEcranVerrouille({ titre, corps, eteint = false, attrs = nu
 }
 
 function RangeeType({ f, on, indisponible, onBascule, onTester }) {
-  const ap = apercuChoix(f.id);
+  // L'aperçu par tr() ; une clé absente (type ajouté plus tard) garde le texte de la fabrique, jamais une clé à l'écran.
+  const k = clesApercu(f.id), repli = apercuChoix(f.id);
+  const titre = repli ? trOu(k.t, repli.title) : null, corps = repli ? trOu(k.c, repli.body) : null;
   const nom = trOu('notifFam.titre.' + f.id, f.titre);
   const court = trOu('notifFam.court.' + f.id, '');
+  // (21 déc.) Sous l'aperçu, UN état seulement : le résultat du DERNIER essai, et seulement après un essai (le Bouton le
+  // montre, `data-n-resultat`). Éteint, l'aperçu grisé suffit ; un essai sur un type éteint part (son toucher) et le dit.
   return (
     <div className="vrm-nc-rangee" data-nc-type={f.id} data-nc-etat={on === null ? 'pas-su' : on ? 'on' : 'off'}>
       <div className="vrm-nc-ligne">
@@ -52,10 +57,9 @@ function RangeeType({ f, on, indisponible, onBascule, onTester }) {
         <Interrupteur actif={on === null ? undefined : on} element="bouton" indisponible={indisponible} onChange={onBascule}
           libelle={tr('notifChoix.etat', { nom, etat: tr(on ? 'notifChoix.recue' : 'notifChoix.coupee') })} attrs={{ 'data-nc-switch': f.id }}/>
       </div>
-      {ap ? <ApercuEcranVerrouille titre={ap.title} corps={ap.body} eteint={on === false} attrs={{ 'data-nc-apercu': f.id }}/> : null}
+      {titre ? <ApercuEcranVerrouille titre={titre} corps={corps} eteint={on === false} attrs={{ 'data-nc-apercu': f.id }}/> : null}
       <div className="vrm-nc-pied">
-        {on === false ? <span className="vrm-nc-coupe" data-nc-coupe="">{tr('notifChoix.pasEnvoyee')}</span> : <span/>}
-        <Bouton variante="texte" taille="compact" onClick={onTester} attrs={{ 'data-nc-tester': f.id }}>{tr('notifChoix.tester')}</Bouton>
+        <Bouton variante="texte" taille="compact" onClick={() => onTester(f, on)} attrs={{ 'data-nc-tester': f.id }}>{tr('notifChoix.tester')}</Bouton>
       </div>
     </div>
   );
@@ -76,7 +80,7 @@ export function ChoixNotifs({ prefs, busy, onBascule, onTester }) {
           <div className="vrm-nc-carte">
             {g.familles.map((f) => (
               <RangeeType key={f.id} f={f} on={lu ? familleChoixActive(prefs, f.id) : null} indisponible={!lu || busy}
-                onBascule={() => onBascule(f)} onTester={() => onTester(f)}/>
+                onBascule={() => onBascule(f)} onTester={onTester}/>
             ))}
           </div>
         </section>
@@ -118,15 +122,16 @@ export function ChoixNotifsHote({ deps, initial = null }) {
       ok = !!(res && res.ok); if (ok && res.data && typeof res.data === 'object') ecrite = res.data;
     } catch (_) { ok = false; }
     if (ok && ecrite) setPrefs(ecrite);
+    if (ok) direPrefsNotifsEcrites();
     if (!ok) { setPrefs(avant); toast(tr('notifChoix.pasEnregistre')); }
     setBusy(false);
   };
-  const tester = async (f) => {
+  const tester = async (f, on) => {
     try {
-      const r = await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', ...deps.enTeteSession() }, body: JSON.stringify({ action: 'test', famille: f.id }) });
+      const r = await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', ...deps.enTeteSession() }, body: JSON.stringify({ action: 'test', famille: f.id, langue: langueCourante() }) });
       const j = await r.json().catch(() => ({}));
       if (r.status === 429) return tr('notifChoix.tropVite');
-      if (j && j.sent > 0) return tr('notifChoix.envoye');
+      if (j && j.sent > 0) return tr(on === false ? 'notifChoix.envoyeCoupee' : 'notifChoix.envoye');
       if (j && j.total === 0) return tr('notifChoix.aucunAppareil');
       return tr('notifChoix.pasEnvoye');
     } catch (_) { return tr('notifChoix.pasEnvoye'); }
