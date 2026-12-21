@@ -43,6 +43,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 export const NOUVEAUTES = Object.freeze([
   // (20 déc., premiers-pas-sites) Julien : « la personne ne saura peut-être même pas que VRM propose ces 4 sites ».
   { id: 'robot-quatre-sites', date: '2026-12-20', titre: 'Le robot présente tes 4 sites', phrase: 'Et « Ajouter Leboncoin » dans Mes comptes, en un toucher.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-pps-ajouter]' },
+  // (20 déc., equipe-bientot) Julien : « mets-le arrive bientôt, on le fera plus tard ». Le mode équipe est mis de côté.
+  { id: 'equipe-bientot', date: '2026-12-20', titre: 'Mode équipe : bientôt', phrase: 'Inviter un aide arrive plus tard.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., groupe-unique) Julien : « créer un groupe dans Carte alors qu'on a un onglet Groupe exprès ». Créer et gérer : l'onglet Groupes seul.
   { id: 'groupes-un-seul-endroit', date: '2026-12-20', titre: 'Groupes : tout dans l’onglet Groupes', phrase: 'La carte garde le choix du groupe affiché.', tab: 'communaute', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., remettre-stock-copier) Julien : la place du Stock revient sur « À envoyer », « Copier » au comptoir, et l'aide

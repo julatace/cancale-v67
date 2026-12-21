@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'equipe-bientot': {
+    en: ['Team mode: coming soon', 'Inviting a helper comes later.'],
+    es: ['Modo equipo: pronto', 'Invitar a un ayudante llegará más tarde.'],
+    it: ['Modalità squadra: presto', 'Invitare un aiutante arriverà più tardi.'],
+    de: ['Team-Modus: bald', 'Einen Helfer einladen kommt später.'],
+  },
   'groupes-un-seul-endroit': {
     en: ['Groups: all in the Groups tab', 'The map keeps the choice of group shown.'],
     es: ['Grupos: todo en la pestaña Grupos', 'El mapa conserva la elección del grupo mostrado.'],
