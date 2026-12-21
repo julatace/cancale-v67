@@ -60,3 +60,15 @@ par Julien s'il faut retirer ce doublon (des bancs existants le lisent).
   `studio-reste-inventaire` : les 11 `data-apercu-ouvrir` retirés (l'aperçu est montré directement). `audit-bilan-semaine` §6
   juge maintenant l'écran « Tes notifications » (module exécuté + import vérifié, rouge sous mutation).
 - **CI** : `notif-choix` en part 2 (`DUREES_CI` 360 s) ; `ci-controles --diff origin/main` : deux contrôles ajoutés, rien retiré.
+
+## 21 déc. — rouges de la CI (première vraie passe)
+- `audit-vendeur-generaliste` S3 : les aperçus (src/i18n) disaient « Nike Air Max 90 », « Adidas Samba OG » — interdit hors Sneakers.
+  L'article d'exemple est une veste en jean dans les 5 langues ; `audit-notif-choix` E garde le français mot pour mot
+  celui de la fabrique, l'article excepté (table `NEUTRE_FR`).
+- `audit-parametres` : la rangée `choix-notifs` est nommée dans la catégorie Notifications (`src/parametres/categories.js`),
+  icône propre `apercuNotif` (un écran verrouillé et sa bulle ; une icône par rangée).
+- `audit-pilotage-usage` C6 : `src/usage/boutons.js` régénéré (`node scripts/usage-boutons.cjs --ecrire`).
+- `audit-colis-danger` / `audit-suivi-envoi` T4, `audit-avis-negatif` A6 : ils lisaient l'ancienne liste de groupes de
+  Reglages.jsx (retirée) ; ils jugent maintenant `groupesChoix()` d'api/_lib/notif-choix.js, EXÉCUTÉ (mutation : rouge).
+- Rouges vus sur ce commit et non liés (verts en local sur la même construction ou de minutage) : `espace-demo`
+  (clé `vrm_copies_vu`), `scanner-filigrane` (« lecture » 956 ms) ; non bloquants : App + vraie extension (baisse de prix), WebKit, Vitesse.
