@@ -7,7 +7,7 @@
 // « À confirmer » : les annonces / ventes que la numérotation retient faute d'identité (src/enAttente/store.js) — chaque
 // candidate avec sa photo, AUCUNE pré-choisie ; SON toucher relie (« C'est N°217 »), ou « Aucune » (règle normale).
 // Les règles : src/enAttente.js (§5 : jamais le titre, jamais une ressemblance sans SON toucher). Tout texte par tr().
-import { filigranePermis } from '../abonnement/filigraneOffre.js';   // (21 déc.) le filigrane de VRM : Tout VRM seul
+import { filigranePermis, filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) le filigrane de VRM : Tout VRM seul
 import { estIOS } from '../navigateurExtension.js';
 import React from 'react';
 import PlaceDossier from './PlaceDossier.jsx';   // (8 déc., cases-fixes) la place de la rangée pendant l'arrivée du module
@@ -34,7 +34,9 @@ import { partir, issueTache, NOM_SITE_VOYAGE } from '../natif/voyage.js';   // (
 import { relierDeux } from '../natif/relier-anim.js';   // (3 déc., animations-voyage) deux articles qui se relient, après l'écriture
 import './en-attente.css';
 // (21 déc., nouvel-article) le parcours guidé de « Nouvel article » : étapes, analyse animée, tous les champs.
-import { Etapes, Analyse, ChampsDetails, ChampsPrix } from './FicheGuidee.jsx';
+import { Etapes, Analyse, ChampsDetails, ChampsPrix, Proposition } from './FicheGuidee.jsx';
+import { prixPropose } from './prixPropose.js';   // (21 déc., publier-refonte) le prix proposé : SES articles du même modèle
+import LigneFiligraneOffre from '../abonnement/LigneFiligraneOffre.jsx';
 import { SectionSites } from '../publier/FicheSites.jsx';
 import { manquesDepot } from '../depot/regles.js';
 import { titreRegle, descriptionRegle } from './remplirFiche.js';
@@ -420,6 +422,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // par VRM ('sur' | 'verifier', retiré dès qu'il écrit dedans) ; `an` : l'analyse des photos (annoncée, animée, puis son bilan).
   const [etape, setEtape] = React.useState('photos');
   const [marques, setMarques] = React.useState({});
+  const [edite, setEdite] = React.useState({});   // (21 déc.) « Modifier » touché sur la description ou le titre proposés
   const AN0 = { etat: 'avant', mode: 'regles', trouves: [], montres: 0, bilan: null, dit: '' };
   const [an, setAn] = React.useState(AN0);
   const refAn = React.useRef(0);
@@ -559,13 +562,21 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     setAn((o) => ({ ...o, etat: 'fini', bilan: { remplis: poses.length, verifier: poses.filter((x) => !x.sur).length }, dit }));
   };
   const allerA = (e) => { setEtape(e); setRaison(''); try { const d = refDefile.current && refDefile.current.closest('.n-feuille-corps'); if (d) d.scrollTop = 0; } catch (_) {} };
+  // (21 déc., publier-refonte) LE PARCOURS QUE JULIEN DÉCRIT : photos → analyse → description → titre → champs → prix → où.
+  // Rien de proposé n'est posé sans lui : « Accepter » pose la proposition (marquée « Rempli par VRM »), « Modifier » ouvre la saisie.
+  const SUITE_NA = { photos: 'analyse', analyse: 'description', description: 'titre', titre: 'details', details: 'prix', prix: 'ou' };
+  const AVANT_NA = { analyse: 'photos', description: 'analyse', titre: 'description', details: 'titre', prix: 'details', ou: 'prix' };
+  const proposeDe = (k) => { const x = String(v[k] || '').trim(); if (x) return x; return String((k === 'titre' ? titreRegle(v) : descriptionRegle(v)) || '').trim(); };
+  const parDe = (k) => (!proposeDe(k) ? '' : String(v[k] || '').trim() && marques[k] && an.mode === 'ia' && !estIOS() ? 'ia' : 'regles');
+  const accepter = (k) => { const x = proposeDe(k); if (x) { refV.current = { ...refV.current, [k]: x }; setV((o) => ({ ...o, [k]: x })); setMarques((o) => ({ ...o, [k]: 'sur' })); } };
   const continuer = () => {
-    if (etape === 'photos') { allerA('details'); if (an.etat === 'avant' && refPhotos.current.length) lancerAnalyse(); return ''; }
-    if (etape === 'details') { allerA('prix'); return ''; }
-    if (etape === 'prix') { allerA('ou'); return ''; }
+    if (etape === 'photos') { allerA('analyse'); if (an.etat === 'avant' && refPhotos.current.length) lancerAnalyse(); return ''; }
+    if (etape === 'analyse' && an.etat === 'encours') return '';
+    if ((etape === 'description' || etape === 'titre') && !edite[etape]) accepter(etape);
+    if (SUITE_NA[etape]) { allerA(SUITE_NA[etape]); return ''; }
     return '';
   };
-  const retour = etape === 'details' ? () => allerA('photos') : etape === 'prix' ? () => allerA('details') : etape === 'ou' ? () => allerA('prix') : null;
+  const retour = AVANT_NA[etape] ? () => allerA(AVANT_NA[etape]) : null;
   // Ce qui part avec la fiche : TOUS les champs (les mêmes clés que l'atelier, src/atelier/Atelier.jsx `enregistrer`).
   const champsFiche = () => {
     const t = (x) => String(x == null ? '' : x).trim();
@@ -749,11 +760,16 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const manqueOu = manquesDepot(ficheOu, total, 'publier', null).manque;
   const etapeDe = (k) => (k === 'photos' ? 'photos' : k === 'prix' || k === 'colis' ? 'prix' : 'details');
   const phrase = etape === 'photos' ? (total ? tr('na.phrase.photosPretes') : tr('na.phrase.photos'))
-    : etape === 'details' ? (an.etat === 'encours' ? tr('na.phrase.detailsLecture') : an.bilan && an.bilan.verifier ? tr('na.phrase.detailsVerifier') : tr('na.phrase.details'))
-      : etape === 'prix' ? tr('na.phrase.prix') : tr('na.phrase.ou');
+    : etape === 'analyse' ? (an.etat === 'encours' ? tr('na.phrase.detailsLecture') : tr('na.phrase.analyseFini'))
+      : etape === 'description' || etape === 'titre' ? (proposeDe(etape) && !edite[etape] ? (etape === 'titre' ? tr('na.phrase.titrePropose') : tr('na.phrase.descriptionPropose')) : (etape === 'titre' ? tr('na.phrase.titreEcris') : tr('na.phrase.descriptionEcris')))
+        : etape === 'details' ? (an.bilan && an.bilan.verifier ? tr('na.phrase.detailsVerifier') : tr('na.phrase.details'))
+          : etape === 'prix' ? tr('na.phrase.prix') : tr('na.phrase.ou');
+  const prop = (etape === 'description' || etape === 'titre') && proposeDe(etape) && !edite[etape];
+  const prixProp = etape === 'prix' ? prixPropose(M.load(CLE_FICHES, {}), { marque: v.marque, modele: v.modele }) : null;
   const boutonSuite = etape === 'ou'
     ? <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={reserver} attrs={{ 'data-ea-reserver': '', 'data-na-continuer': 'reserver' }}>{tr('na.creer')}</Bouton>
-    : <Bouton variante="plein" large onClick={continuer} attrs={{ 'data-na-continuer': etape }}>{tr('na.continuer')}</Bouton>;
+    : prop ? <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={continuer} attrs={{ 'data-na-continuer': etape, 'data-na-accepter': etape }}>{tr('na.prop.accepter')}</Bouton>
+      : <Bouton variante="plein" large onClick={continuer} indisponible={etape === 'analyse' && an.etat === 'encours'} raison={etape === 'analyse' && an.etat === 'encours' ? tr('na.phrase.detailsLecture') : ''} attrs={{ 'data-na-continuer': etape }}>{tr('na.continuer')}</Bouton>;
   return (
     <>
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined, 'data-na-etape-courante': etape }}
@@ -773,22 +789,26 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           <input ref={refFichier} type="file" accept="image/*" multiple hidden onChange={choisir} data-ea-fichiers=""/>
         </Groupe>
         {/* L'annonce AVANT l'analyse : il sait ce qui va se passer quand il touche « Continuer ». */}
+        {/* Le filigrane : posé seul avec Tout VRM (publier est une fonction de Tout VRM) ; sinon UNE ligne et l'offre. */}
+        {filigraneIci().ok ? <Groupe><Rangee titre={tr('ea.marquer')} sousTitre={tr('ea.marquerSous')} interrupteur={{ actif: marquer, onChange: basculerMarque }} attrs={{ 'data-ea-marquer': marquer ? 'oui' : 'non', 'data-na-filigrane': 'auto' }}/></Groupe>
+          : <div className="na-filigrane-offre" data-na-filigrane-offre=""><LigneFiligraneOffre raison={filigraneIci().raison}/></div>}
         {total ? <p className="na-annonce" data-na-annonce=""><Glyphe nom="spark" taille={14}/><span>{tr('na.annonce')}</span></p> : null}
       </>) : null}
+      {etape === 'analyse' ? (an.etat !== 'avant' ? <Analyse grand filigrane={marquer} photo={nCouv ? (nCouv.img || nCouv.apercu) : null} etat={an.etat} mode={an.mode} trouves={an.trouves} montres={an.montres} bilan={an.bilan} dit={an.dit}/>
+        : <p className="na-annonce" data-na-annonce="sans-photo"><Glyphe nom="info" taille={14}/><span>{tr('na.an.sansPhoto')}</span></p>) : null}
+      {etape === 'description' || etape === 'titre' ? <Proposition cle={etape} long={etape === 'description'} propose={proposeDe(etape)} par={parDe(etape)} valeur={v[etape] || ''} edite={!!edite[etape]}
+        onEditer={() => { const x = proposeDe(etape); setEdite((o) => ({ ...o, [etape]: true })); if (x && !String(v[etape] || '').trim()) setV((o) => ({ ...o, [etape]: x })); }}
+        onChange={(x) => poserChamp(etape, x)}/> : null}
       {etape === 'details' ? (<>
-        {an.etat !== 'avant' ? <Analyse photo={nCouv ? (nCouv.img || nCouv.apercu) : null} etat={an.etat} mode={an.mode} trouves={an.trouves} montres={an.montres} bilan={an.bilan} dit={an.dit}/> : null}
         <ChampsDetails M={M} v={v} poser={poserChamp} poserPlusieurs={poserPlusieurs} marques={marques} vu={vu} actif={ouverte}/>
       </>) : null}
-      {etape === 'prix' ? <ChampsPrix v={v} poser={poserChamp} marques={marques} vu={vu}/> : null}
+      {etape === 'prix' ? <ChampsPrix v={v} poser={poserChamp} marques={marques} vu={vu} propose={prixProp}/> : null}
       {etape === 'ou' ? (<>
         <ChoixOu M={M} ou={ou} onChange={setOu} actif={ouverte}/>
         <div className="na-carte na-sites" data-na-groupe="sites" data-na-manque={manqueOu.join(',')}>
           <SectionSites M={M} sites={v.sites} onSites={(site, part) => setV((o) => ({ ...o, sites: { ...(o.sites || {}), [site]: part } }))}
             vinted={{ pret: !manqueOu.length, manque: manqueOu, nom: manqueOu.length ? tr('atvp.champ.' + manqueOu[0]) : '' }} onVinted={() => { if (manqueOu.length) allerA(etapeDe(manqueOu[0])); }}/>
         </div>
-        <Groupe>
-          <Rangee titre={tr('ea.marquer')} sousTitre={tr('ea.marquerSous')} interrupteur={{ actif: marquer, onChange: basculerMarque }} attrs={{ 'data-ea-marquer': marquer ? 'oui' : 'non' }}/>
-        <Pourquoi>{tr('ea.marquerPied')}</Pourquoi></Groupe>
       </>) : null}
       {raison ? <p className="ea-raison" role="status" data-ton="ambre">{raison}</p> : null}
       </div>

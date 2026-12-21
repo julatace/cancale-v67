@@ -48,5 +48,9 @@ export default {
   "pg.ph.verifier": "Alles bereit, veröffentlichen",
   "pg.ph.verifierPlusTard": "Bereit; manche Seiten folgen später",
   "pg.ph.finGeste": "Eine Seite wartet auf dich",
+  "pg.ph.verifierChoisir": "Eine Seite wartet auf eine Auswahl",
+  "pg.ph.verifierChoisirN": "{n} Seiten warten auf eine Auswahl",
+  "pg.ph.finGestes": "{n} Seiten warten auf dich",
+  "pg.ph.finRobot": "Der Roboter macht weiter, wenn du zurück bist",
   "pg.ph.suivi": "Verfolge die Veröffentlichung, Seite für Seite"
 };

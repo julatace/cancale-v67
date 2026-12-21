@@ -28095,15 +28095,17 @@ async function depotTick(maintenant = Date.now()) {
     const ph = GARDES_APP.photosDepot(x.fiche, st);
     if (ph.erreur || !ph.photos.length) { await fin('arret', { raison: (ph.erreur || 'aucune photo au studio') + ' — rien n’est parti', manque: ['photos'] }); return { etat: 'suite' }; }
     const payload = GARDES_APP.payloadDepot(x.fiche, ph.photos);
+    const etapesEcrites = [];   // 5.750 : les preuves de la tâche partagée, ATTENDUES avant l'issue (sinon l'issue les écrase)
     const suivi = (k, d) => { modifierDepot((y) => { const fi = y.fiches[id] = y.fiches[id] || {}; const p = fi.preuves = fi.preuves || {}; const t = Date.now();
       if (k === 'photos') p.photos = t; else if (k === 'champ' && d && d.champ === 'prix') p.formulaire = t; else if (k === 'brouillon') p.brouillon = t; else if (k === 'ordre') { p.ordre = t; fi.ordre = d && d.etat; } else if (k === 'ordre-pas-su') fi.ordre = 'pas-su'; else if (k === 'numero') p.numero = t; else if (k === 'enLigne') p.enLigne = t; }).catch(() => {});
       // 5.750 (`publierfrise`) : l'écran plein dit, champ par champ, ce que VRM remplit (posé sur SA preuve, jamais deviné)…
       sansRejet(poserDepotAction(a.uid, id, k, d), 'depot_action');
       // … et la tâche partagée (`vrm_aussi_file`) garde les preuves « photos envoyées » et « brouillon » : la frise de l'app
       //    (src/atelier/publier.js `friseSite`) avance en direct. « En ligne » ne s'y écrit JAMAIS : l'app ne le dit que RELU.
-      if (a.aussi && (k === 'photos' || k === 'brouillon')) sansRejet(faEcrire(a.aussi, (y) => (y.etat === 'en-cours' ? Object.assign(y, { etapes: Object.assign({}, y.etapes || {}, { [k]: Date.now() }) }) : null)), 'depot_etapes'); };
+      if (a.aussi && (k === 'photos' || k === 'brouillon')) etapesEcrites.push(sansRejet(faEcrire(a.aussi, (y) => (y.etat === 'en-cours' ? Object.assign(y, { etapes: Object.assign({}, y.etapes || {}, { [k]: Date.now() }) }) : null)), 'depot_etapes')); };
     const r = await avecActionPlein('deposer', { uid: a.uid, id, num: x.numero, total: a.ids.length }, () => creerVintedFiche(Object.assign({ cmd: 'creerVintedFiche', uid: a.uid, confirme: true, serie: true, fiche: payload }, a.reponses && typeof a.reponses === 'object' ? { reponses: a.reponses } : {}), suivi));   // 5.589 : SES réponses (la file de l'atelier)
     try { await _depotChaine; } catch (_) {}
+    try { await Promise.all(etapesEcrites.map((p) => Promise.resolve(p).catch(() => null))); } catch (_) {}
     if (r && r.accepte === true && r.etape === 'fait') sansRejet(poserDepotAction(a.uid, id, 'reste', { aFinir: r.aFinir || [] }), 'depot_action');
     if (!(r && r.accepte === true && r.etape === 'fait')) {
       const code = String((r && r.code) || (r && r.etape) || 'sans-reponse');

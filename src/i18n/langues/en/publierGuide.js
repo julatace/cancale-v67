@@ -48,5 +48,9 @@ export default {
   "pg.ph.verifier": "All set, publish",
   "pg.ph.verifierPlusTard": "Ready; some sites will go later",
   "pg.ph.finGeste": "A site is waiting for you",
+  "pg.ph.verifierChoisir": "One site needs a choice",
+  "pg.ph.verifierChoisirN": "{n} sites need a choice",
+  "pg.ph.finGestes": "{n} sites need your action",
+  "pg.ph.finRobot": "The robot will finish when you’re back",
   "pg.ph.suivi": "Follow the listing, site by site"
 };

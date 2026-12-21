@@ -127,6 +127,7 @@
   .pb-haut { display: flex; align-items: center; gap: 10px; padding: 6px 10px 10px; }
   .pb-haut .pb-ph { width: 56px; height: 56px; border-radius: 12px; }
   i.pb-ph { background: var(--vu-plaque-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 16c2-.3 4-1.6 5.3-3.6.6-1 1.9-1.3 2.9-.7l1.5 1c1.3.8 3 1.3 5 1.3 1 0 1.8.7 1.8 1.6V17H3z'/%3E%3Cpath d='M3 17v1.5h18V17'/%3E%3C/svg%3E") center / 55% no-repeat; }
+  .pb .vu-btn, .pb-fiche .vu-btn, .carte[data-grand].carte .pb .vu-btn:not(.vu-plein) { border-radius: 12px !important; }   /* 5.750 : aucune pilule dans le panneau « À publier » */
   .pb-retour { min-width: 44px; min-height: 44px; border: 0; border-radius: 12px; background: var(--vu-teinte); color: var(--vu-encre); font: inherit; font-weight: 600; padding: 0 14px; cursor: pointer; }
   .pb-champ { display: grid; grid-template-columns: 104px 1fr; align-items: center; gap: 10px; min-height: 52px; padding: 6px 14px; border-top: .5px solid var(--vu-filet); }
   .pb-champ > span { color: var(--vu-muet); font-size: 13px; }
@@ -257,7 +258,7 @@
         + row('prix', T('c_prix'), `<input type="text" inputmode="decimal" data-pret-champ="prix" value="${esc(c.prix != null ? String(c.prix).replace('.', ',') : '')}" placeholder="0,00 €" aria-label="${esc(T('c_prix'))}">`)
         + row('min', T('c_min'), `<input type="text" inputmode="decimal" data-pret-champ="min" value="${esc(c.min ? String(c.min).replace('.', ',') : '')}" placeholder="—" aria-label="${esc(T('c_min'))}">`)
         + row('marque', T('c_marque'), champTexte('marque', c.marque, ' maxlength="60"'))
-        + tailleHtml(a, row, opt)
+        + tailleHtml(a, row, opt, { attr: marque('taille') ? ` data-pret-marque="${marque('taille')}"` : '', html: marqueHtml('taille') })
         + row('etat', T('c_etat'), `<select data-pret-champ="etat" aria-label="${esc(T('c_etat'))}">${opt(ETATS, c.etat, true)}</select>`)
         + row('couleur', T('c_couleur'), `<select data-pret-couleur="0" aria-label="${esc(T('c_couleur'))}">${opt(COULEURS, col[0] || '', true)}</select>`, 'couleurs')
         + row('couleur2', T('c_couleur2'), `<select data-pret-couleur="1" aria-label="${esc(T('c_couleur2'))}">${opt(COULEURS, col[1] || '', true)}</select>`, '-')
@@ -274,13 +275,13 @@
     //   lue : un menu de SES tailles ; lue sans taille (un objet) : dit, rien à choisir ; pas encore lue : SON toucher
     //   « Lire les tailles » la fait lire par la page « Vendre » (une lecture) ; pas de catégorie : la choisir d'abord.
     let grilleEnVol = false;
-    function tailleHtml(a, row, opt) {
+    function tailleHtml(a, row, opt, mk = { attr: '', html: '' }) {
       const g = a.grille || { etat: 'pas-lue', tailles: [] };
       const c = a.champs;
       if (g.etat === 'lue') return row('taille', T('c_taille'), `<select data-pret-champ="taille" data-pret-taille="lue" aria-label="${esc(T('c_taille'))}">${opt(g.tailles || [], c.taille, true)}</select>`);
       if (g.etat === 'sans') return `<div class="pb-champ" data-pret-ligne="taille" data-pret-taille="sans"><span>${esc(T('c_taille'))}</span><span class="pb-note">${esc(T('tailleSans'))}</span></div>`;
-      if (g.etat === 'categorie') return `<div class="pb-champ" data-pret-ligne="taille" data-pret-taille="categorie"${a.manque.includes('taille') ? ' data-manque' : ''}><span>${esc(T('c_taille'))}</span><span class="pb-note">${esc(T('tailleCat'))}</span></div>`;
-      return `<div class="pb-champ" data-pret-ligne="taille" data-pret-taille="pas-lue"${a.manque.includes('taille') ? ' data-manque' : ''}><span>${esc(T('c_taille'))}</span><span class="pb-cat"><output>${esc(c.taille || T('taillePasLue'))}</output><button type="button" class="vu-btn vu-sec" data-pret-grille-lire${grilleEnVol || !compte ? ' disabled' : ''}>${esc(T('tailleLire'))}</button></span></div>`;
+      if (g.etat === 'categorie') return `<div class="pb-champ" data-pret-ligne="taille" data-pret-taille="categorie"${a.manque.includes('taille') ? ' data-manque' : ''}${mk.attr}><span>${esc(T('c_taille'))}${mk.html}</span><span class="pb-note">${esc(T('tailleCat'))}</span></div>`;
+      return `<div class="pb-champ" data-pret-ligne="taille" data-pret-taille="pas-lue"${a.manque.includes('taille') ? ' data-manque' : ''}${mk.attr}><span>${esc(T('c_taille'))}${mk.html}</span><span class="pb-cat"><output>${esc(c.taille || T('taillePasLue'))}</output><button type="button" class="vu-btn vu-sec" data-pret-grille-lire${grilleEnVol || !compte ? ' disabled' : ''}>${esc(T('tailleLire'))}</button></span></div>`;
     }
     // « Un champ à choisir » : ce que le SITE demande (sa liste, servie par lui) ; la réponse part avec « Publier ».
     function questionsHtml(t) {

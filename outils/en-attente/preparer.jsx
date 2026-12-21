@@ -25,7 +25,7 @@ document.documentElement.setAttribute('data-theme', P.get('theme') === 'dark' ? 
 // (21 déc., nouvel-article) ?habitudes=1 : deux fiches INVENTÉES d'accord sur la catégorie et le colis (SES habitudes).
 // ?ia=1 : l'IA du navigateur SIMULÉE (l'API Prompt de Chrome, réponse après ?iams= ms) — aucune clé, aucun réseau.
 const HAB = new URLSearchParams(location.search).get('habitudes') === '1';
-const FICHES0 = HAB ? { h1: { id: 'h1', numero: '1', categorie: 'Hommes > Chaussures > Baskets', colis: 'moyen', titre: 'Inventé 1' }, h2: { id: 'h2', numero: '2', categorie: 'Hommes > Chaussures > Baskets', colis: 'moyen', titre: 'Inventé 2' } } : {};
+const FICHES0 = HAB ? { h1: { id: 'h1', numero: '1', categorie: 'Hommes > Chaussures > Baskets', colis: 'moyen', titre: 'Inventé 1', marque: 'Nike', modele: 'Dunk Low Retro', prix: 60 }, h2: { id: 'h2', numero: '2', categorie: 'Hommes > Chaussures > Baskets', colis: 'moyen', titre: 'Inventé 2', marque: 'Nike', modele: 'Dunk Low Retro', prix: 70 } } : {};
 if (new URLSearchParams(location.search).get('ia') === '1') {
   const ms = Number(new URLSearchParams(location.search).get('iams')) || 1600;
   const sortie = JSON.stringify({ marque: { valeur: 'Nike', sur: true }, modele: { valeur: 'Dunk Low Retro', sur: true }, taille: { valeur: '42', sur: false }, etat: { valeur: 'Très bon état', sur: false },

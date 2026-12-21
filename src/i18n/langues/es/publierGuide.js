@@ -48,5 +48,9 @@ export default {
   "pg.ph.verifier": "Todo listo, publica",
   "pg.ph.verifierPlusTard": "Listo; algunos sitios saldrán más tarde",
   "pg.ph.finGeste": "Un sitio espera tu gesto",
+  "pg.ph.verifierChoisir": "Un sitio espera una elección",
+  "pg.ph.verifierChoisirN": "{n} sitios esperan una elección",
+  "pg.ph.finGestes": "{n} sitios esperan tu acción",
+  "pg.ph.finRobot": "El robot terminará a tu vuelta",
   "pg.ph.suivi": "Sigue la publicación, sitio por sitio"
 };

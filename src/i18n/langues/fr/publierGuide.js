@@ -48,5 +48,9 @@ export default {
   "pg.ph.verifier": "Tout est prêt, publie",
   "pg.ph.verifierPlusTard": "Prêt ; certains sites partiront plus tard",
   "pg.ph.finGeste": "Un site attend ton geste",
+  "pg.ph.verifierChoisir": "Un site attend un choix",
+  "pg.ph.verifierChoisirN": "{n} sites attendent un choix",
+  "pg.ph.finGestes": "{n} sites attendent ton geste",
+  "pg.ph.finRobot": "Le robot finira à ton retour",
   "pg.ph.suivi": "Suis la mise en ligne, site par site"
 };

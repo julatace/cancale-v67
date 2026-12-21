@@ -428,6 +428,8 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
   // ÉTAPE 2 — POUR CHAQUE SITE : ce que VRM a préparé depuis la fiche, champ par champ, marqué ; les VRAIES listes des sites.
   const fs0 = fiche.sites && typeof fiche.sites === 'object' ? fiche.sites : {};
   const arbreVLu = arbreV && arbreV.arbre ? arbreV.arbre : null;
+  // Ce que VRM a rempli à la création (src/enAttente/EnAttente.jsx `remplisVRM`) ; déclaré AVANT `catV` qui le lit (§4.6, TDZ).
+  const rv = fiche.remplisVRM && typeof fiche.remplisVRM === 'object' ? fiche.remplisVRM : {};
   const catV = (() => {
     if (!arbreVLu) return { m: fiche.categorie ? 'fiche' : 'manque', valeur: fiche.categorie || '', choix: null };
     // La catégorie de la fiche, rapportée à un VRAI nœud de l'arbre (par son identifiant d'abord, puis par son chemin) ;
@@ -451,7 +453,6 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
     const rv2 = r0 ? Object.fromEntries(Object.entries(r0).filter(([k]) => !(k in patch))) : undefined;
     M.modifierArticleEnAttente(ficheId, rv2 ? { ...patch, remplisVRM: rv2 } : patch); maj(); };
   // Ce que VRM a rempli à la création (src/enAttente/EnAttente.jsx `remplisVRM`) reste marqué ; SA saisie l'a retiré.
-  const rv = fiche.remplisVRM && typeof fiche.remplisVRM === 'object' ? fiche.remplisVRM : {};
   const marqueDe = (k) => (!String(fiche[k] || '').trim() ? 'manque' : rv[k] === 'sur' ? 'vrm' : rv[k] === 'verifier' ? 'verifier' : 'fiche');
   const champsSites = [];
   const ajouter = (site, x) => champsSites.push({ site, ...x });
@@ -486,7 +487,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
         </div>) : null}
       {choisis.map((site) => (
         <section key={site} className="pg-site-bloc" data-pg-site-bloc={site}>
-          <h3 className="pg-site-titre"><CompteV4 compte={{ uid: choix[site], login: '', site }} taille={24} sansNom/><span>{NOMS[site]}</span></h3>
+          <h3 className="pg-site-titre"><CompteV4 compte={{ uid: choix[site], login: nomCompte(site, choix[site]), site }} taille={24} sansNom/><span>{NOMS[site]}</span></h3>
           <div className="pg-carte">
             {champsSites.filter((x) => x.site === site).map((x, i) => (
               <RangeeChamp key={x.champ} i={i} champ={site + ':' + x.champ} libelle={x.libelle} valeur={x.valeur} marque={x.marque} onToucher={x.toucher}
@@ -541,7 +542,8 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
       setPas((x) => Math.min(ETAPES_PUBLIER.length - 1, x + 1));
     };
     const phrase = etape === 'sites' ? tr('pg.ph.sites') : etape === 'details' ? (manquent.length ? tr('pg.ph.detailsManque', { n: manquent.length }) : aVerifier ? tr('pg.ph.detailsVerifier') : tr('pg.ph.details'))
-      : etape === 'prix' ? tr('pg.ph.prix') : lb.cle === 'plustard' ? tr('pg.ph.verifierPlusTard') : tr('pg.ph.verifier');
+      : etape === 'prix' ? tr('pg.ph.prix') : (() => { const nC = choisis.filter((x) => { const a = avantDe(x); return a && a.code === 'choisir'; }).length;
+        return nC ? tr(nC > 1 ? 'pg.ph.verifierChoisirN' : 'pg.ph.verifierChoisir', { n: nC }) : lb.cle === 'plustard' ? tr('pg.ph.verifierPlusTard') : tr('pg.ph.verifier'); })();
     const bouton = etape === 'verifier'
       ? <Pilule plein onClick={publier} desactive={!n || envoi || !A} icone={<Glyphe nom={lb.cle === 'plustard' ? 'save' : 'send'} taille={16}/>} attrs={{ 'data-atvp-publier': String(n), 'data-atvp-bouton': lb.cle }}>{envoi ? tr('atvp.envoi') : libelle}</Pilule>
       : <Pilule plein onClick={continuer} desactive={!A || comptes === undefined} attrs={{ 'data-pg-continuer': etape }}>{tr('pg.continuer')}</Pilule>;
@@ -589,7 +591,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
         const fr = friseSite(s, { etat: e, tache: t, ebay, enLigne: e.etat === 'enligne' });
         const sous = e.etat === 'enligne' ? tr('pg.vuEnLigne', { site: NOMS[s] }) : e.etat === 'file' ? (e.code === 'plustard' ? tr(TEL('atvp.e.plusTardSous')) : e.code === 'accord' ? tr('atvp.e.accordSous', { site: NOMS[s] }) : e.code === 'eteinte' ? tr('atvp.e.fileVinted', { site: NOMS[s] }) : tr('atvp.e.envoyeSous', { site: NOMS[s] }))
           : e.etat === 'cours' ? phrase(s) : e.etat === 'geste' || e.etat === 'arret' ? phrase(s) : tr('pg.attente');
-        const precis = (e.etat === 'arret' || (e.etat === 'geste' && (e.geste === 'verifier' || e.geste === 'enligne'))) && t && String(t.raison || '').trim() ? String(t.raison).trim().slice(0, 160) : '';
+        const precis = (e.etat === 'arret' || (e.etat === 'geste' && (e.geste === 'verifier' || e.geste === 'enligne' || e.geste === 'finir'))) && t && String(t.raison || '').trim() ? (() => { const r = String(t.raison).trim().slice(0, 160); return r.charAt(0).toUpperCase() + r.slice(1); })() : '';
         const act = (suite.suite.find((x) => x.site === s) || {}).action || '';
         return (
           <section key={s} className={'pg-site is-' + e.etat} data-atvp-site={s} data-atvp-etat={e.etat} data-atvp-geste={e.geste || ''} data-atvp-code={e.code || ''} data-pg-suite={act}>
@@ -618,7 +620,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
           <div className="pg-corps">
             <div className="pg-etapes" data-pg-etape="publication">
               <p className="pg-etapes-titre"><span className="pg-etapes-nom">{tr('atvp.publication')}</span> · <span className="pg-etapes-n">{tr('pg.kSurN', { k: compte.k, n: compte.n })}</span></p>
-              <p className="pg-phrase" data-pg-phrase="">{fini ? tr('atvp.reconnuePartout') : suite.fini ? tr('pg.ph.finGeste') : tr('pg.ph.suivi')}</p>
+              <p className="pg-phrase" data-pg-phrase="">{fini ? tr('atvp.reconnuePartout') : suite.fini ? (() => { const nG = suite.suite.filter((x) => x.action === 'geste').length; return nG > 1 ? tr('pg.ph.finGestes', { n: nG }) : nG ? tr('pg.ph.finGeste') : tr('pg.ph.finRobot'); })() : tr('pg.ph.suivi')}</p>
             </div>
             {!(ordinateur && photo) ? <BandeArticle photo={photo} titre={titreArticle} numero={numero || fiche.numero}/> : null}
             {fini ? <div className="atv-carte atv-ligne pg-partout" data-atvp-reconnue=""><span className="atv-ligne-ic"><Glyphe nom="check" taille={14}/></span><span className="atv-ligne-txt"><b>{tr('atvp.reconnuePartout')}</b><small>{tr('atvp.reconnueSous', { n: fiche.numero })}</small></span></div> : null}

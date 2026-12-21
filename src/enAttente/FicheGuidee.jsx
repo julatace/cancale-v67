@@ -25,7 +25,9 @@ import { useCategoriesVinted, normCategorie } from '../publier/categoriesVinted.
 import '../atelier/atelier-vente.css';   // les rangées « Sur chaque site » et l'arbre des catégories (src/publier/)
 import './fiche-guidee.css';
 
-export const ETAPES_NA = Object.freeze(['photos', 'details', 'prix', 'ou', 'pret']);
+// (21 déc., publier-refonte — Julien décrit SON parcours « Nouveau → Publier ») : photos (+ filigrane) → analyse → description
+// proposée (Accepter / Modifier) → titre proposé (Accepter / Modifier) → les champs → le prix → où publier → prêt.
+export const ETAPES_NA = Object.freeze(['photos', 'analyse', 'description', 'titre', 'details', 'prix', 'ou', 'pret']);
 
 // ── LA FRISE DES ÉTAPES ─────────────────────────────────────────────────────────────────────────────────────────────
 export function Etapes({ etape, phrase = '', onRetour = null }) {
@@ -46,18 +48,27 @@ export function Etapes({ etape, phrase = '', onRetour = null }) {
 // ── L'ANALYSE DES PHOTOS ────────────────────────────────────────────────────────────────────────────────────────────
 // `etat` : 'encours' · 'fini' ; `mode` : 'ia' (Chrome d'ordinateur, modèle là) · 'regles' ; `trouves` : [{ cle, valeur, sur }]
 // dans l'ordre d'arrivée, `montres` combien sont déjà montrés ; `bilan` : { remplis, verifier } ; `dit` : la ligne « sans IA ».
-export function Analyse({ photo, etat, mode, trouves = [], montres = 0, bilan = null, dit = '' }) {
+// (21 déc., publier-refonte — le « moment 3 » validé par Julien) `grand` : l'étape « L'analyse » à part entière : la photo en grand,
+// le FILIGRANE de VRM qui se pose d'abord (`filigrane`, seulement s'il sera posé), les coins qui se resserrent, le trait de lecture,
+// le robot de VRM présent (« Analyse de la photo » puis « Article reconnu »), chaque étiquette trouvée posée sur la photo puis qui
+// file vers sa ligne. Transform et opacité seuls, aucune place qui change (la photo a sa taille d'avance) ; mouvement réduit : rien ne vole.
+const POSES_ETIQ = [[14, 30], [52, 18], [24, 62], [58, 52], [36, 40], [18, 46], [56, 30], [40, 70]];
+export function Analyse({ photo, etat, mode, trouves = [], montres = 0, bilan = null, dit = '', grand = false, filigrane = false }) {
   const calme = mouvementReduit();
   const enCours = etat === 'encours';
   const libelle = enCours ? tr(mode === 'ia' ? 'na.an.lecture.ia' : 'na.an.lecture') : bilan && bilan.remplis
     ? (bilan.verifier ? tr(mode === 'ia' ? 'na.an.bilan.ia' : 'na.an.bilan', { n: bilan.remplis, v: bilan.verifier }) : tr(mode === 'ia' ? 'na.an.bilanSur.ia' : 'na.an.bilanSur', { n: bilan.remplis })) : tr('na.an.rien');
   return (
-    <section className={'na-analyse' + (enCours ? ' is-encours' : ' is-fini') + (calme ? ' is-calme' : '')} data-na-analyse={etat} data-na-mode={mode}
+    <section className={'na-analyse' + (enCours ? ' is-encours' : ' is-fini') + (calme ? ' is-calme' : '') + (grand ? ' is-grand' : '')} data-na-analyse={etat} data-na-mode={mode}
       data-na-remplis={bilan ? String(bilan.remplis) : undefined} data-na-averifier={bilan ? String(bilan.verifier) : undefined} aria-busy={enCours ? 'true' : undefined}>
       <div className="na-analyse-photo">
         {photo ? <img src={photo} alt="" decoding="async"/> : <Glyphe nom="image" taille={32}/>}
         {enCours && !calme ? <span className="na-balayage" aria-hidden="true"/> : null}
         <span className="na-coins" aria-hidden="true"/>
+        {grand && filigrane && photo ? <span className="na-tampon" aria-hidden="true" data-na-tampon="">VRM</span> : null}
+        {grand && !calme && montres > 0 && trouves[montres - 1] ? (() => { const x = trouves[montres - 1]; const [l, t] = POSES_ETIQ[(montres - 1) % POSES_ETIQ.length];
+          return <span key={'e' + x.cle} className="na-etiquette" aria-hidden="true" data-na-etiquette={x.cle} style={{ left: l + '%', top: t + '%' }}>{x.cle === 'colis' ? tr('atvp.colis.' + x.valeur) : x.cle === 'categorie' ? String(x.valeur).split(/\s*[>›]\s*/).pop() : String(x.valeur).slice(0, 28)}</span>; })() : null}
+        {grand ? <span className="na-robot" data-na-robot={enCours ? 'analyse' : 'reconnu'}><Glyphe nom="robot" taille={14}/><span>{enCours ? tr('na.an.robotAnalyse') : tr('na.an.robotReconnu')}</span></span> : null}
         {!enCours ? <span className="na-analyse-fait" aria-hidden="true"><Glyphe nom="check" taille={14}/></span> : null}
       </div>
       <div className="na-analyse-corps">
@@ -170,11 +181,40 @@ export function ChampsDetails({ M, v, poser, poserPlusieurs, marques, vu, actif 
   );
 }
 
+// ── ÉTAPES « DESCRIPTION » ET « TITRE » : UNE PROPOSITION, ACCEPTER OU MODIFIER (21 déc., publier-refonte) ───────────────
+// `propose` : le texte que VRM propose (lu par l'IA du navigateur, sinon bâti par règle) ; `par` : 'ia' · 'regles' · '' (rien).
+// « Accepter » est le bouton plein du pied (EnAttente.jsx) ; ici : la proposition marquée, et « Modifier » qui ouvre la saisie.
+// Rien de proposé ⇒ la saisie directement, et la phrase le dit (jamais un texte inventé).
+export function Proposition({ cle, propose, par, valeur, edite, onEditer, onChange, long = false }) {
+  const libelle = tr('na.champ.' + cle);
+  if (!propose || edite) {
+    return (
+      <div className="na-carte na-prop is-saisie" data-na-prop={cle} data-na-prop-etat={propose ? 'modifie' : 'vide'}>
+        <Ligne cle={cle} libelle={libelle} marque={null}>
+          <Saisie cle={cle} long={long} valeur={valeur} onChange={onChange} placeholder={tr(cle === 'titre' ? 'na.ph.titre' : 'na.ph.description')}/></Ligne>
+      </div>);
+  }
+  return (
+    <div className="na-carte na-prop" data-na-prop={cle} data-na-prop-etat="propose" data-na-prop-par={par}>
+      <p className="na-prop-tete"><Glyphe nom="spark" taille={14}/><span>{tr(par === 'ia' ? 'na.prop.ia' : 'na.prop.vrm')}</span></p>
+      <p className={'na-prop-texte' + (long ? ' is-long' : '')} data-na-prop-texte="">{propose}</p>
+      <button type="button" className="na-prop-modifier" onClick={onEditer} data-na-prop-modifier={cle}><Glyphe nom="pencil" taille={16}/><span>{tr('na.prop.modifier')}</span></button>
+    </div>);
+}
+
 // ── ÉTAPE 3 : LE PRIX ET L'ENVOI ─────────────────────────────────────────────────────────────────────────────────────
-export function ChampsPrix({ v, poser, marques, vu }) {
+export function ChampsPrix({ v, poser, marques, vu, propose = null }) {
   const m = (k) => marques[k] || null;
+  const pris = propose && Number(String(v.prix || '').replace(',', '.')) === propose.prix;
   return (
     <>
+      {propose ? (
+        <div className="na-carte na-prop" data-na-prix-propose={String(propose.prix)} data-na-prix-n={String(propose.n)} data-na-prix-pris={pris ? '1' : '0'}>
+          <p className="na-prop-tete"><Glyphe nom="spark" taille={14}/><span>{tr('na.prix.propose', { n: propose.n })}</span></p>
+          <p className="na-prop-prix"><b>{propose.prix} €</b><small>{tr('na.prix.fourchette', { min: propose.min, max: propose.max })}</small></p>
+          {pris ? <p className="na-prop-pris" role="status"><Glyphe nom="check" taille={14}/><span>{tr('na.prix.pris')}</span></p>
+            : <button type="button" className="na-prop-modifier" onClick={() => poser('prix', String(propose.prix))} data-na-prix-prendre=""><Glyphe nom="check" taille={16}/><span>{tr('na.prix.prendre')}</span></button>}
+        </div>) : null}
       <div className="na-carte" data-na-groupe="prix">
         <Ligne cle="prix" libelle={tr('na.champ.prix')} marque={null}>
           <Saisie cle="prix" valeur={v.prix} onChange={(x) => poser('prix', x)} inputMode="decimal" placeholder="0" suffixe="€"/></Ligne>
