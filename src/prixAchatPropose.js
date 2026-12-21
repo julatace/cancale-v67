@@ -92,7 +92,9 @@ export function montantPropose(achat, ventilation) {
   if (devise !== 'EUR') return null;
   const v = ventilation;
   if (v && v.trouve && v.somme === 'juste' && Number.isSafeInteger(v.paye) && v.paye > 0) {
-    const detail = v.lignes.map((l) => `${l.libelle} ${texteCentimes(l.centimes)}`).join(' · ');
+    // (21 déc.) Une ventilation importée (`ventilationImport`, CSV) n'a pas de lignes : le total du reçu, dit « Reçu » (comme `montantAchat`).
+    const lignes = Array.isArray(v.lignes) ? v.lignes : [];
+    const detail = lignes.length ? lignes.map((l) => `${l.libelle} ${texteCentimes(l.centimes)}`).join(' · ') : 'Reçu';
     return { centimes: v.paye, source: 'recu', detail };
   }
   const c = centimesDe(achat.price && achat.price.amount);

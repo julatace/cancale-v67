@@ -57,6 +57,12 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   const RECUS = new Map();
   const ventil = (tx) => RECUS.get(String(tx)) || null;
 
+  // (21 déc., train app 3) Une ventilation IMPORTÉE (`ventilationImport`, CSV) n'a pas de `lignes` : Ventes tombait
+  // (« Cannot read properties of undefined (reading 'map') ») dès qu'un tel achat était proposé dans « Relier ».
+  console.log('── 0. ventilation sans lignes (achat importé)');
+  { let r = null, err = ''; try { r = M.montantPropose(achat(99), { trouve: true, somme: 'juste', paye: 8000 }); } catch (e) { err = String(e && e.message); }
+    dit(!err && r && r.centimes === 8000 && r.source === 'recu', 'ventilation importée sans lignes : 80,00 € du reçu, sans planter', err || JSON.stringify(r)); }
+
   console.log('── A. 50 articles au même titre, un seul relié par son n°');
   const achats = Array.from({ length: 50 }, (_, i) => achat(i + 1));
   const articles = Array.from({ length: 50 }, (_, i) => ({ cle: 'f:' + (i + 1), titre: 'Nike Air Max 90 blanche 42', e: { numero: String(i + 1), title: 'Nike Air Max 90 blanche 42', photo: `https://images1.vinted.net/t/0${i + 1}_autre${i + 1}/f800/18000000${i + 1}.jpeg` } }));
