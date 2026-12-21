@@ -1,0 +1,97 @@
+require('./_porte-banc.cjs');
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+//  Banc : ARGENT, BÉNÉFICE PAS ENCORE CALCULÉ ≠ COMPTE PAS LU (21 déc.). Vu en CI (banc aujourdhui-portes-27nov, 1512) :
+//  la publication du bénéfice (`vrm_benefice_jours`, propriétaire Ma journée / Ventes, §11) pas encore posée, Argent disait
+//  « — 1 compte pas lu : ouvre-le sur vinted.fr » alors que le compte ÉTAIT lu : `manque` du vendu nomme aussi la PLATEFORME
+//  d'une vente au prix illisible (« Vinted »), et l'écran la comptait comme un compte.
+//  Base INVENTÉE (_base-volume, 2 comptes), une vente finalisée du mois au prix illisible, Argent ouvert DIRECTEMENT (Ma journée
+//  jamais montée : rien ne publie le bénéfice) :
+//   A  les deux comptes lus ⇒ le héros ne dit AUCUN « compte pas lu » ; il dit « Pas encore calculé » et c'est une porte
+//      (`data-arg-calculer`) ; la toucher ouvre Ma journée (l'écran affiché `journee`) ;
+//   B  la lecture des ventes du 2ᵉ compte échoue (503) ⇒ l'ancien message reste : « 1 compte pas lu » (`data-arg-raison="comptes"`,
+//      `data-arg-pas-lus="1"`), sans porte « calculer ».
+//  Jugé sur les data-* (jamais un libellé seul). 1512 clair et 390 sombre. `BANC_DIST` (l'AVANT : A rouge attendu), `SHOTS`.
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+'use strict';
+process.env.TZ = 'Europe/Paris';
+const path = require('path'), fs = require('fs'), os = require('os');
+const P = require('./design-passe.cjs');
+const { fabriquer } = require('./_base-volume.cjs');
+const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-argent-pas-calcule');
+fs.mkdirSync(SHOTS, { recursive: true });
+let ok = 0, ko = 0;
+const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 700) : '')); } return c; };
+
+function base() {
+  const b = fabriquer({ comptes: 2, qr: true });
+  const m = b.main[0].data; const at = '2026-11-01T10:00:00.000Z';
+  m.vrm_bienvenue_vue = { at }; m.vrm_visite_vue = { at }; m.vrm_je_vends = { choix: 'sneakers', at };
+  m.vrm_configuration = { etat: 'fait', at, statut: null, version: 1 }; m.vrm_parcours = { etat: 'fini', at }; m.vrm_bilan_minute = { vu: at, fin: 'vu' };
+  // Une vente finalisée de CE mois au prix illisible (le « Vinted » du manque) — sur le 1er compte.
+  const uid1 = String(b.accounts[0].vinted_user_id);
+  const sold = b.rows.find((r) => r.id === `harvest_${uid1}_orders_sold`);
+  const debut = new Date(); debut.setHours(0, 0, 0, 0); debut.setDate(1);
+  const v = sold && sold.data.payload.my_orders.find((o) => o.status === 'Commande finalisée' && Date.parse(o.date) >= debut.getTime() && Date.parse(o.date) <= Date.now());
+  if (v) v.price = { amount: '', currency_code: 'EUR' };
+  b.illisible = !!v;
+  b.uid2 = String(b.accounts[1].vinted_user_id);
+  return b;
+}
+
+const HEROS = () => {
+  const h = document.querySelector('[data-arg-heros]');
+  if (!h) return null;
+  const r = h.querySelector('[data-arg-raison]');
+  const c = h.querySelector('[data-arg-calculer]');
+  // La zone AU DOIGT (la boîte, étendue par un ::before / ::after en absolu — la règle du banc aujourdhui-portes-27nov).
+  const zone = (e) => { if (!e) return 0; const r = e.getBoundingClientRect(); let z = r.height;
+    for (const ps of ['::before', '::after']) { const q = getComputedStyle(e, ps); if (q.content && q.content !== 'none' && q.position === 'absolute') z = Math.max(z, r.height - (parseFloat(q.top) || 0) - (parseFloat(q.bottom) || 0)); }
+    return Math.round(z); };
+  let pub = null; try { pub = localStorage.getItem('vrm_benefice_jours'); } catch (_) {}
+  return { raison: r ? r.getAttribute('data-arg-raison') : null, pasLus: r ? r.getAttribute('data-arg-pas-lus') : null, calculer: !!c, hCalculer: zone(c),
+    bouton: !!c && c.tagName === 'BUTTON', texte: h.innerText.replace(/\s+/g, ' ').slice(0, 160), comptePasLu: /compte[s]? pas lu/i.test(h.innerText), pub: !!pub,
+    ecran: (document.querySelector('.vrm-main') || { getAttribute: () => null }).getAttribute('data-ecran') };
+};
+
+(async () => {
+  await new Promise((r) => P.srv.listen(P.PORT, r));
+  const nav = await P.chromium.launch({ executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  try {
+    for (const [W, sombre] of [[1512, false], [390, true]]) for (const cas of ['A', 'B']) {
+      const nom = `${cas} ${W}-${sombre ? 'sombre' : 'clair'}`;
+      console.log(`\n▶ ${nom}`);
+      const b = base();
+      dit(b.illisible, `${nom} : la base porte une vente finalisée du mois au prix illisible (précondition)`);
+      const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre, b, url: '/?tab=compta' });
+      if (cas === 'B') {
+        // La lecture des ventes du 2ᵉ compte échoue (la base répond 503) : un VRAI compte pas lu.
+        const re = new RegExp(`harvest_${b.uid2}_orders`);
+        await pg.route('**/rest/v1/**', (r) => (re.test(decodeURIComponent(r.request().url())) ? r.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"indisponible"}' }) : r.fallback()));
+        await pg.route('**/api/compte?mode=commandes-lire*', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
+        await pg.reload({ waitUntil: 'domcontentloaded' });
+      }
+      // Le héros posé avec sa raison (jamais « lecture… ») : l'état, 40 s au plus.
+      await pg.waitForFunction(() => { const h = document.querySelector('[data-arg-heros]'); return !!(h && h.querySelector('[data-arg-raison]')); }, null, { timeout: 40000 }).catch(() => {});
+      const e = await pg.evaluate(HEROS);
+      await pg.screenshot({ path: path.join(SHOTS, `argent-pas-calcule-${cas}-${W}.png`) }).catch(() => {});
+      dit(!!e && !e.pub, `${nom} : Ma journée jamais ouverte ⇒ aucune publication du bénéfice (précondition)`, e);
+      if (cas === 'A') {
+        dit(!!e && !e.comptePasLu && e.raison === 'publication', `${nom} : comptes LUS ⇒ aucun « compte pas lu » ; la raison est « pas encore calculé »`, e);
+        dit(!!e && e.calculer && e.bouton && (W >= 600 || e.hCalculer >= 44), `${nom} : « Pas encore calculé » est un bouton (la porte de Ma journée), 44 px au doigt au téléphone`, e);
+        if (e && e.calculer) {
+          await pg.locator('[data-arg-heros] [data-arg-calculer]').first().click().catch(() => {});
+          const va = await pg.waitForFunction(() => { const m = document.querySelector('.vrm-main'); return !!m && m.getAttribute('data-ecran') === 'journee'; }, null, { timeout: 15000 }).then(() => true, () => false);
+          dit(va, `${nom} : la toucher ouvre Ma journée (l'écran qui publie le bénéfice)`, await pg.evaluate(HEROS).catch(() => null));
+        }
+      } else {
+        dit(!!e && e.raison === 'comptes' && e.pasLus === '1' && e.comptePasLu, `${nom} : un compte VRAIMENT pas lu ⇒ « 1 compte pas lu » reste`, e);
+        dit(!!e && !e.calculer, `${nom} : pas de porte « calculer » quand un compte manque`, e);
+      }
+      dit(!erreurs.length, `${nom} : aucune erreur de page`, erreurs.slice(0, 3));
+      await ctx.close();
+    }
+  } catch (err) { dit(false, 'le banc a rencontré une erreur', String(err && err.stack || err)); }
+  await nav.close(); P.srv.close();
+  console.log(`\n${ok} vert(s), ${ko} rouge(s) — captures : ${SHOTS}`);
+  process.exit(ko ? 1 : 0);
+})();
