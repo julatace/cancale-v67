@@ -23,6 +23,10 @@ export default {
   "av3.donneesDu.pourquoi": "Pourquoi « données du {date} » ?",
   "av3.toutVaBien": "Ouvrir « Tout va bien ? »",
   "av3.chercher": "Achat, N°, code",
+  "av3.nouveau": "Nouveau",
+  "av3.nouveauxN": {"one": "{n} nouvel achat", "other": "{n} nouveaux achats"},
+  "av3.lecture.enCours": "Chargement en cours · {n} achats lus pour l’instant",
+  "av3.lecture.partielle": "Liste incomplète · {n} achats lus, {k} compte(s) pas encore lu(s)",
   "av3.jusquau": "Jusqu’au {date}",
   "av3.dispoJusquau": "Disponible jusqu’au {date}",   // (20 déc. soir) un colis à retirer : SA date limite LUE (e-mail / transporteur), jamais estimée
   "av3.limitePasSue": "Date limite pas sue",   // aucune date limite lue : ni anneau ni date inventée

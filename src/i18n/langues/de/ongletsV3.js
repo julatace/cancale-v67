@@ -23,6 +23,10 @@ export default {
   "av3.donneesDu.pourquoi": "Warum „Daten vom {date}“?",
   "av3.toutVaBien": "„Alles in Ordnung?“ öffnen",
   "av3.chercher": "Kauf, Nr., Code",
+  "av3.nouveau": "Neu",
+  "av3.nouveauxN": {"one": "{n} neuer Kauf", "other": "{n} neue Käufe"},
+  "av3.lecture.enCours": "Wird geladen · bisher {n} Käufe gelesen",
+  "av3.lecture.partielle": "Liste unvollständig · {n} Käufe gelesen, {k} Konto/Konten noch nicht gelesen",
   "av3.jusquau": "Bis {date}",
   "av3.dispoJusquau": "Abholbar bis {date}",   // (20 déc. soir) un colis à retirer : SA date limite LUE (e-mail / transporteur), jamais estimée
   "av3.limitePasSue": "Frist nicht bekannt",   // aucune date limite lue : ni anneau ni date inventée

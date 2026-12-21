@@ -385,3 +385,15 @@ html:root:root body .av3-tt .av3-tt-rangee { display: grid !important; grid-temp
   }
   html:root:root:root:root:root:root body .av3-retire:active { background: var(--av-btn-choisi, color-mix(in oklab, var(--n-carte), var(--n-encre) 13%)) !important; }
 }
+
+/* (21 déc., Julien : « je veux vraiment de la surbrillance ») UN ACHAT NOUVEAU : la tuile teintée de l'accent (discrète), UNE diode
+   de 6 px et « Nouveau » en petites lettres de l'accent — ni orange, ni pastille. src/achats/achatsNouveaux.js */
+[data-av-nouveau="1"] { background: color-mix(in srgb, var(--n-accent, #3D4B5B) 9%, transparent) !important; border-radius: 12px; }
+.av3-nouveau { display: inline-flex; align-items: center; gap: 5px; margin-right: 6px; font-size: 11px; font-weight: 650; letter-spacing: .02em;
+  color: var(--n-accent, #3D4B5B); vertical-align: 1px; white-space: nowrap; }
+.av3-nouveau-diode, .av3-lecture-diode { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--n-accent, #3D4B5B); flex: none; }
+.av3-nouveaux-n, .av3-lecture { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; font-size: 13px; color: var(--n-encre-2, #555555); }
+.av3-lecture-diode { animation: av3-lecture-pulse 1.4s ease-in-out infinite; }
+@keyframes av3-lecture-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .av3-lecture-diode { animation: none; } }
+.av3-suivi-n { font-variant-numeric: tabular-nums; color: var(--n-encre-2, #555555); }
