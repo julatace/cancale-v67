@@ -11,6 +11,9 @@
 //   C3 son « Non » à la confirmation ⇒ rien ne part ; le suivi Vinted note la commande (`supp.voie = 'ext'`) seulement si elle est partie ;
 //   R  la rangée : « Filigrane pas encore lu » / « N° 216 · ancienne en ligne » / « N° 216 reconnu » par l'IDENTITÉ de l'annonce
 //      (jamais un titre) ; une annonce qui a un N° ne dit plus rien ; la numérotation publie TOUT à chaque passage.
+//   E  (21 déc., décision n° 3 de Julien) eBay : « Supprimer » TERMINE l'annonce par la route serveur de toujours (`terminerSurEbay`) :
+//      SA confirmation d'abord, puis UN appel `terminerannonce` (l'annonce de l'ANCIENNE, son compte, `confirme`) ; son « Non » ⇒ AUCUN
+//      appel ; route absente ⇒ la phrase et le lien, rien ne part ; la carte ne l'appelle que dans le geste de SON toucher (jamais seule).
 //  `--src <arbre>` : juge une autre copie (le code d'avant : rouge).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -33,7 +36,6 @@ const imp = async (f) => { try { return await import('file://' + path.join(RACIN
     { site: 'vinted', ancien: '20017', compte: '111', agit: true, toi: 'rec.extPasConnectee' },
     { site: 'leboncoin', ancien: '2650001234', compte: 'lbc-acc-1', agit: true, toi: 'rec.extPasConnecteeLbc' },
     { site: 'vestiaire', ancien: '41230987', compte: 'vc-1', agit: false, toi: 'rec.toiVc' },
-    { site: 'ebay', ancien: '305512345678', compte: 'principal', agit: false, toi: 'rec.toiEbay' },
   ];
   const monde = ({ porte, oui = true, suivi = null }) => {
     const j = { portes: [], envois: [], confirmations: 0, dits: [], base: { vrm_repub_main: suivi ? { 20017: suivi } : {} } };
@@ -91,6 +93,44 @@ const imp = async (f) => { try { return await import('file://' + path.join(RACIN
     F.poserEtatsFiligrane({ 9502: { etat: 'ancienne', numero: '216', ancien: '8501' } });
     dit(!F.etatsFiligrane()['9501'] && F.nbEnLecture() === 0, 'R · chaque passage publie TOUT : ce qui n’attend plus disparaît (l’écran cesse de relire)', F.etatsFiligrane());
     dit(tr('egalite.filigranePasLu') === 'Filigrane pas encore lu' && tr('egalite.filigraneAncienne', { n: '216' }) === 'N° 216 · ancienne en ligne', 'R · les textes de la rangée (fr)', [tr('egalite.filigranePasLu'), tr('egalite.filigraneAncienne', { n: '216' })]);
+  }
+  // E · eBay : la route de toujours, après SA confirmation, jamais sans elle.
+  {
+    const fs = require('fs');
+    const ebay = ({ oui = true, route = true, porte = true, reponse = { code: 200, j: { ok: true } } } = {}) => {
+      const m = monde({ porte, oui });
+      const appels = [], ordre = [];
+      const conf0 = m.deps.confirmer; m.deps.confirmer = async (o) => { ordre.push('confirmation'); m.j.derniere = o; return conf0(o); };
+      if (route) { m.deps.appelEbay = async (c) => { ordre.push('appel'); appels.push(c); return reponse; }; m.deps.corpsEbay = (ref) => (ref && ref !== 'principal' ? { compte: String(ref) } : {}); }
+      return { m, appels, ordre };
+    };
+    const A1 = ebay();
+    const r1 = await S.supprimerAncienne({ ancien: '305512345678', uid: 'ebay-2', numero: '216', titre: 'Nike Shox TL 42', site: 'ebay' }, A1.m.deps);
+    const c1 = A1.appels[0] || {};
+    dit(r1.fait === true && A1.m.j.confirmations === 1 && A1.appels.length === 1 && c1.action === 'terminerannonce' && c1.itemId === '305512345678' && c1.compte === 'ebay-2' && c1.confirme === true && A1.m.j.envois.length === 0,
+      'E1 eBay · SA confirmation, puis UN appel « terminerannonce » de l’ANCIENNE sur SON compte (aucune commande à l’extension)', { r1, appels: A1.appels, j: A1.m.j });
+    dit(A1.ordre.join('>') === 'confirmation>appel' && A1.m.j.derniere && A1.m.j.derniere.irreversible === true && A1.m.j.derniere.danger === true,
+      'E1 eBay · la confirmation « sans retour » vient AVANT l’appel', { ordre: A1.ordre, conf: A1.m.j.derniere });
+    dit(S.voieCarte(null, 'ebay') === 'agir' && S.voieCarte({ ok: false }, 'ebay') === 'agir', 'E1 eBay · la carte montre « Supprimer » (la route serveur n’attend pas l’extension)');
+    const A2 = ebay({ oui: false });
+    const r2 = await S.supprimerAncienne({ ancien: '305512345678', uid: 'ebay-2', site: 'ebay' }, A2.m.deps);
+    dit(r2.fait === false && A2.m.j.confirmations === 1 && A2.appels.length === 0 && A2.m.j.envois.length === 0, 'E2 eBay · son « Non » ⇒ AUCUN appel à eBay', { r2, appels: A2.appels });
+    const A3 = ebay({ route: false });
+    const r3 = await S.supprimerAncienne({ ancien: '305512345678', uid: 'principal', site: 'ebay' }, A3.m.deps);
+    dit(r3.fait === false && A3.m.j.confirmations === 0 && A3.m.j.envois.length === 0 && A3.m.j.dits[0] === tr('rec.toiEbay') && /^https:\/\/www\.ebay\.fr\/itm\/305512345678$/.test(S.lienAnnonce('305512345678', 'ebay')),
+      'E3 eBay · route absente ⇒ rien ne part, « Termine-la toi-même sur eBay » et le lien', { r3, j: A3.m.j });
+    const A4 = ebay({ reponse: { code: 504, j: null } });
+    const r4 = await S.supprimerAncienne({ ancien: '305512345678', uid: 'principal', site: 'ebay' }, A4.m.deps);
+    dit(r4.fait === false && A4.appels.length === 1 && !('compte' in (A4.appels[0] || {})) && A4.m.j.dits.length === 1, 'E4 eBay · pas de réponse ⇒ « pas fait », dit une fois (jamais « terminée » sans le OK d’eBay) ; le principal sans clé de compte', { r4, appels: A4.appels, dits: A4.m.j.dits });
+    const A5 = ebay();
+    const r5 = await S.supprimerAncienne({ ancien: 'pas-un-id', uid: 'principal', site: 'ebay' }, A5.m.deps);
+    dit(r5.fait === false && A5.appels.length === 0 && A5.m.j.confirmations === 0, 'E5 eBay · identité d’annonce invalide ⇒ ni question ni appel', r5);
+    // La carte : l'appel ne vit QUE dans le geste (`faire`) de SON toucher, avec la route de l'app.
+    const src = fs.readFileSync(path.join(RACINE, 'src/reconnu/annoncer.js'), 'utf8').replace(/\/\/[^\n]*/g, '');
+    const appelsCarte = src.split('supprimerAncienne(').length - 1;
+    const dansFaire = /faire:\s*\(\)\s*=>\s*\{[^]*?supprimerAncienne\(/.test(src);
+    dit(appelsCarte === 1 && dansFaire && /appelEbay:\s*A\.appelEbay/.test(src) && /corpsEbay:\s*A\.corpsCompteEbay/.test(src),
+      'E6 la carte n’appelle la suppression que dans le geste de SON toucher, avec la route eBay de l’app', { appelsCarte, dansFaire });
   }
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

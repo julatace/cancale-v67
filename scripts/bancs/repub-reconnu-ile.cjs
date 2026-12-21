@@ -15,6 +15,8 @@
 //      de l'ANCIENNE (20018) — jamais de la nouvelle ;
 //   K2 les autres sites : Leboncoin (connectée ⇒ « Supprimer » ; sinon « … sur Leboncoin »), Vestiaire et eBay (aucune suppression
 //      par l'extension ⇒ « Supprime-la toi-même sur Vestiaire » / « Termine-la toi-même sur eBay » + le lien) ;
+//   K3 (21 déc., décision n° 3) eBay : « Supprimer » termine l'annonce par la route de toujours (`terminerSurEbay`) ; son « Non » à
+//      la confirmation ⇒ AUCUN appel à eBay ; son « Oui » ⇒ UN appel `terminerannonce` de l'ANCIENNE (305512345678) ;
 //   L1 les rangées (?rangees=1) : « Filigrane pas encore lu », « N° 216 · ancienne en ligne », le N° en attente garde le logo visible.
 // ════════════════════════════════════════════════════════════════════════════
 require('./_garde-reseau.cjs');
@@ -132,9 +134,30 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   dit(!!par('leboncoin', 'agir'), `${nom} K2 Leboncoin, extension connectée ⇒ « Supprimer »`, k2);
   dit(!!par('leboncoin', 'toi') && /supprime-la toi-même sur Leboncoin/.test(par('leboncoin', 'toi').txt), `${nom} K2 Leboncoin, pas connectée ⇒ « Extension pas connectée : supprime-la toi-même sur Leboncoin »`, k2);
   dit(!!par('vestiaire', 'toi') && /Supprime-la toi-même sur Vestiaire/.test(par('vestiaire', 'toi').txt), `${nom} K2 Vestiaire ⇒ « Supprime-la toi-même sur Vestiaire » (aucune suppression par l’extension)`, k2);
-  dit(!!par('ebay', 'toi') && /Termine-la toi-même sur eBay/.test(par('ebay', 'toi').txt), `${nom} K2 eBay ⇒ « Termine-la toi-même sur eBay »`, k2);
+  dit(!!par('ebay', 'agir') && !/toi-même/.test(par('ebay', 'agir').txt), `${nom} K2 eBay ⇒ « Supprimer » (la route serveur, sans l’extension)`, k2);
   const nbSup = await page.evaluate(() => document.querySelectorAll('.n-ile [data-reconnu-supprimer]').length);
-  dit(nbSup === 1, `${nom} K2 un seul « Supprimer » (Leboncoin connectée), les autres disent le geste`, nbSup);
+  dit(nbSup === 2, `${nom} K2 deux « Supprimer » (Leboncoin connectée, eBay), les autres disent le geste`, nbSup);
+  // K3 · eBay : son « Non » ⇒ aucun appel ; son « Oui » ⇒ un appel de l'ANCIENNE.
+  const supEbay = '.n-ile [data-reconnu-supprimer="305512345678"]';
+  dit(await page.evaluate(() => !(window.__appelsEbay || []).length), `${nom} K3 eBay : la carte affichée n’a rien appelé (jamais tout seul)`);
+  await page.evaluate(() => { window.__confirmeNon = true; window.__confirmations = []; window.__envois = []; });
+  await page.click(supEbay).catch(() => {}); await page.waitForTimeout(600);
+  const k3n = await page.evaluate(() => ({ conf: (window.__confirmations || []).map((c) => ({ t: c.title, irr: c.irreversible })), appels: window.__appelsEbay || [], envois: window.__envois || [] }));
+  dit(k3n.conf.length === 1 && /Terminer cette annonce sur eBay/.test(k3n.conf[0].t) && k3n.conf[0].irr === true && !k3n.appels.length && !k3n.envois.length, `${nom} K3 eBay : son « Non » à « Terminer cette annonce sur eBay ? » ⇒ AUCUN appel`, k3n);
+  // L'île se referme après un geste : une NOUVELLE ancienne eBay (un autre article) pour son « Oui ».
+  await page.evaluate(() => { window.__confirmeNon = false; window.__confirmations = []; });
+  await page.waitForTimeout(900);
+  const LOT4 = { repub: [{ id: 'ancienne:eb:31005:124', idReconnu: 'repub:31005:124', item: '31005', uid: 'principal', uidAncien: 'principal', siteAncien: 'ebay', numero: '124', par: 'repub', ancien: '305512349999', titre: 'Nike Shox TL 43', photo: 'PHOTO' }] };
+  await page.evaluate((l) => window.__annoncer({ ...l, repub: l.repub.map((r) => ({ ...r, photo: window.__photo })), presents: new Set(), nomCompte: () => '' }), LOT4);
+  await page.waitForSelector('.n-ile[data-reconnu-ile]', { timeout: 8000 }); await page.waitForTimeout(900);
+  await page.click('.n-ile-toucher'); await page.waitForSelector('.n-ile [data-reconnu-supprimer="305512349999"]', { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(SHOTS, `${nom}-5-ebay.png`) });
+  dit(await page.evaluate(() => !(window.__appelsEbay || []).length), `${nom} K3 eBay : la nouvelle carte affichée n’a rien appelé non plus`);
+  await page.click('.n-ile [data-reconnu-supprimer="305512349999"]').catch(() => {}); await page.waitForTimeout(600);
+  const k3o = await page.evaluate(() => ({ conf: (window.__confirmations || []).length, appels: window.__appelsEbay || [], envois: window.__envois || [], toasts: window.__toasts || [] }));
+  const ae = k3o.appels[0] || {};
+  dit(k3o.conf === 1 && k3o.appels.length === 1 && ae.action === 'terminerannonce' && ae.itemId === '305512349999' && ae.confirme === true && !('compte' in ae) && !k3o.envois.length && k3o.toasts.includes('Annonce terminée sur eBay.'),
+    `${nom} K3 eBay : son « Oui » ⇒ UN appel « terminerannonce » de l’ANCIENNE (305512349999), rien vers l’extension, « Annonce terminée sur eBay. »`, k3o);
   dit(!erreurs.length, `${nom} aucune erreur de page`, erreurs);
   await ctx.close();
 }
