@@ -41,7 +41,7 @@
 .n-onglet-icone > .vrm-arr-n { top: -5px; inset-inline-start: -9px; inset-inline-end: auto; transform: none; }
 .vrm-arr-n[data-arr-attente] { opacity: 0; }
 
-/* « Nouveau » dans l'écran : un anneau à l'accent posé dedans (jamais rogné par une carte), une étiquette en haut à droite. */
+/* « Nouveau » dans l'écran : un voile de l'accent avec 8 px d'air, une étiquette discrète en bas à droite. */
 :root body [data-vrm-nouveau] {
   /* Un voile de l'accent DANS les bords de la rangée (ni débord sur les séparateurs ni sur la colonne de la carte),
      opaque, aucune couleur nouvelle (l'accent mêlé à la surface de la carte). */
