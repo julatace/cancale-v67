@@ -15,7 +15,8 @@ require('./_porte-banc.cjs');
 //    B5 « Ajouter un achat hors plateforme » visible ; la feuille : la phrase « pourquoi », 6 étapes dans l'ordre
 //       Photo · Ce que c'est · Prix payé · Date · Où · Reçu ; un achat saisi est dans la liste avec la marque « Hors plateforme » ;
 //    B6 les favoris eBay ne sont plus dans Achats ;
-//    B7 « À retirer » : la case choisie et le geste « Codes » sont des tuiles (jamais une capsule blanche).
+//    B7 « À retirer » : la case choisie et le geste « Codes » sont des tuiles (jamais une capsule blanche) ;
+//    B8 « En route », « Terminés » : le nombre de l'onglet = la somme des groupes ; aucun groupe ne reprend son nom avec un autre nombre.
 //  `SHOTS=` les captures. `VUES=1512` ou `VUES=390` pour une seule largeur.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -97,6 +98,19 @@ const clair = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return fals
       dit(codes.length === 1 && !clair(codes[0].fond) && codes[0].rayon >= 8 && codes[0].rayon <= 12 && caseR && !clair(caseR.fond) && caseR.diode && caseR.rayon === codes[0].rayon,
         `B7 « À retirer » : la case choisie et « Codes » en tuile (rayon ${codes[0] && codes[0].rayon}, fond ${codes[0] && codes[0].fond})`, { codes, caseR });
       await pg.screenshot({ path: path.join(SHOTS, `achats-retirer-${W}.png`) });
+      // B8 UNE règle, UN nombre (20 déc., revue) : dans « En route » et « Terminés », la somme des groupes de la liste = le nombre de
+      // l'onglet, et aucun groupe ne reprend le NOM de l'onglet avec un autre nombre (« En route 16 » / « En route · 12 »).
+      for (const cas of ['route', 'termines']) {
+        await pg.locator(`[data-av3-tuile="${cas}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(900);
+        const r = await pg.evaluate((cas) => { const t = [...document.querySelectorAll(`[data-av3-tuile="${cas}"]`)].find((e) => e.getClientRects().length);
+          const nom = t ? ((t.querySelector('.n-v3-compteur-l, .stc-puce-lib') || {}).textContent || '').trim() : '';
+          const g = [...document.querySelectorAll('[data-av-groupe-n]')].filter((e) => e.getClientRects().length).map((e) => ({ n: Number(e.getAttribute('data-av-groupe-n')), txt: e.textContent.trim() }));
+          return { tab: t ? Number(t.getAttribute('data-av-n')) : null, nom, g }; }, cas);
+        const somme = r.g.reduce((a, x) => a + x.n, 0);
+        const memeNom = r.g.filter((x) => r.nom && x.txt.toLowerCase().startsWith(r.nom.toLowerCase()) && x.n !== r.tab);
+        dit(r.tab != null && r.g.length > 0 && somme === r.tab && !memeNom.length, `B8 « ${r.nom} » : onglet ${r.tab} = somme des groupes ${somme} (${r.g.map((x) => x.txt).join(' + ')})`, r);
+      }
+      await pg.screenshot({ path: path.join(SHOTS, `achats-en-route-${W}.png`) }).catch(() => {});
       // B1 + B2 (la case « En route » : des achats en liste, quel que soit l'onglet ouvert d'abord)
       await pg.locator('[data-av3-tuile="route"]:visible').first().click().catch(() => {}); await pg.waitForTimeout(900);
       const vue = await pg.evaluate(() => ({ choix: [...document.querySelectorAll('[data-av-vue], [data-av-vue-choix], .av3-vue, .vrm-achats-vue')].filter((e) => e.getClientRects().length).length,

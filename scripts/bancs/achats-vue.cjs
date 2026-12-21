@@ -47,6 +47,9 @@ const etat = (o, W) => o.pg.evaluate(([CHOIX, W]) => {
           await o.pg.evaluate((prefs) => { try { localStorage.setItem('vrm_design_v2', '1'); for (const k of ['vrm_achats_vue', 'vrm_achats_rangees', 'vrm_achats_vue_tel', 'vrm_achats_vue_tel_v3', 'vrm_achats_vue_tel_v4', 'vrm_achats_vue_v2']) localStorage.removeItem(k); for (const [k, v] of Object.entries(prefs)) localStorage.setItem(k, v); } catch (_) {} }, prefs);
           await o.pg.goto(`http://localhost:${P.PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
           await P.pret(o.pg); await o.pg.waitForTimeout(3500);
+          // La liste se juge dans une case qui a des rangées (« À retirer » montre des cartes de colis) : En route, sinon Terminés.
+          for (const cas of ['route', 'termines']) { await o.pg.locator(`[data-av3-tuile="${cas}"]`).filter({ visible: true }).first().click().catch(() => {}); await o.pg.waitForTimeout(1000);
+            if (await o.pg.evaluate(() => !!document.querySelector('[data-av-tuile]'))) break; }
           let e = await etat(o, W);
           await o.pg.screenshot({ path: path.join(SORTIE, `${fen}-${nom.replace(/\W+/g, '-')}.png`) });
           dit(e.vitrine && !e.ancien, `W1 ${ou} : la liste d'Achats, jamais l'ancien tableau`, e);

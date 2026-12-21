@@ -194,4 +194,6 @@ export default {
   "av3.tete.codes": "Códigos",
   "av3.tete.agence": "Retenido en una agencia Chronopost, no en tu punto de recogida",
   "av3.tete.jours": "en {n} d"
+  "a3.enChemin": "En camino · {n}",
+  "a3.trouves": "{n} de {t} · búsqueda",
 };

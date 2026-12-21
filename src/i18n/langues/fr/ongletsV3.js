@@ -194,4 +194,6 @@ export default {
   "av3.tete.codes": "Codes",
   "av3.tete.agence": "Gardé en agence Chronopost, pas à ton point relais",
   "av3.tete.jours": "dans {n} j"
+  "a3.enChemin": "En chemin · {n}",
+  "a3.trouves": "{n} sur {t} · recherche",
 };
