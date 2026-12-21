@@ -4193,3 +4193,4 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, #2343 5.740, taille < 60 Ko)
 - **20 déc. · Le robot NOMME chaque changement (ext. 5.738 `robotdiff`)** (« 1 nouvelle vente : Nike Air Max 90, 45 € », pause, point relais, offre ; titre inconnu ⇒ pas nommé, ni « : » ni « — » ; « Tout est à jour » une fois par visite) ; une ligne de capture identique n’est plus réécrite (1 h) ; île et « Maintenant » : mêmes phrases · `2026-12-20-robot-differences.md` · geste : installer la 5.738.0.
+- **20 déc. · Offres acceptées seules : prix mini sur la fiche (interrupteur, même clé et confirmation que Réglages), puis SON message si la conversation n’est pas engagée ; le robot dit pourquoi il agit (ext. 5.737 `offreaccepteemsg`)** · banc `fiche-mini-auto` · geste : installer la 5.737.0.

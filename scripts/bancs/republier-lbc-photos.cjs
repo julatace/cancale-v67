@@ -187,9 +187,7 @@ async function scenario(nav, W, th, { vintedEnLigne, retirer }) {
       const ed = await o.pg.evaluate(() => { const e = document.querySelector('[data-rt]'); if (!e) return null; const cs = getComputedStyle(e), r = e.getBoundingClientRect();
         const b = e.querySelector('[data-rt-annuler]').closest('div'), rb = b.getBoundingClientRect(), a = e.querySelector('[data-rt-annuler]');
         const lum = (c) => { const m = (c.match(/[\d.]+/g) || []).map(Number); return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; };
-        const regles = []; const fouiller = (rs) => { for (const x of rs) { if (x.cssRules && !x.selectorText) { try { fouiller(x.cssRules); } catch (_) {} continue; } try { if (x.selectorText && x.style.color && a.matches(x.selectorText)) regles.push((x.style.getPropertyPriority('color') ? '!' : '') + x.selectorText.slice(0, 200) + ' => ' + x.style.color); } catch (_) {} } };
-        for (const sh of document.styleSheets) { try { fouiller(sh.cssRules); } catch (_) {} }
-        return { regles: true ? regles : undefined, disp: cs.display, plein: Math.round(r.top) === 0 && Math.round(r.height) === innerHeight && Math.round(r.width) === innerWidth, centre: Math.abs(rb.left + rb.right - innerWidth) <= 2, annuler: lum(getComputedStyle(a).color), fond: cs.backgroundColor }; });
+        return { disp: cs.display, plein: Math.round(r.top) === 0 && Math.round(r.height) === innerHeight && Math.round(r.width) === innerWidth, centre: Math.abs(rb.left + rb.right - innerWidth) <= 2, annuler: lum(getComputedStyle(a).color), fond: cs.backgroundColor }; });
       await o.pg.screenshot({ path: path.join(SHOTS, `republier-lbc-${suf}-2-editeur.png`) });
       dit(!!ed && ed.disp === 'grid' && ed.plein && ed.centre, `L3 ${suf} : l'éditeur, plein écran, ses barres centrées (même avec les cartes des retours chargées)`, ed);
       dit(!!ed && ed.annuler > 0.7, `L3 ${suf} : « Annuler » lisible sur le noir de l'éditeur`, ed);

@@ -481,9 +481,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **21 déc. · Republier sur Leboncoin : SES photos retouchées dans VRM (ext. `repubretoucheslbc`, version au train)** : plan rangé, relu AVANT la suppression, liste différente ⇒ rien supprimé · `2026-12-21-repub-lbc-photos.md`
 - **21 déc. · Orion : « Connecté à VRM ✓ » une fois (ext. 5.739)** · `2026-12-20-orion-connexion.md` (fin).
 - **20 déc. · Republier dans l'app : SES photos retouchées + titre, prix, délai (ext. 5.740 `repubretouches` `repubreglages`)** · `2026-12-20-repub-photos.md`
-- **20 déc. · Offres acceptées seules : prix mini sur la fiche (interrupteur, même clé et confirmation que Réglages), puis SON message si la conversation n’est pas engagée ; le robot dit pourquoi il agit (ext. 5.737 `offreaccepteemsg`)** · banc `fiche-mini-auto` · geste : installer la 5.737.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

@@ -132,7 +132,7 @@ export function RepublierLbc({ a, l = [], num = '', titre = '', photo = '', onFe
   const onLbc = async (plans) => {
     const r = await garderPlanLbc(deps, { id: art.id, compte: art.compte, plan: (plans && plans[cleArticle(art)]) || null });
     if (!r || !r.ok) return { ok: false };
-    if (deps.ouvrirPanneau) deps.ouvrirPanneau(art); else await faireGeste('republier', { ...a, site: 'leboncoin' }, { num });
+    await faireGeste('republier', { ...a, site: 'leboncoin' }, { num });   // le panneau, inchangé : C'EST LUI qui y confirme
     return { ok: true };
   };
   return (
