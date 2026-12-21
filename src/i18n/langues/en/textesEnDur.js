@@ -508,7 +508,7 @@ export default {
   "td.choisirPhotoProfil": "Choose a profile photo",
   "td.confirmerQ": "Confirm?",
   "td.cfg.motsAdaptes": "Noted: VRM adapts its wording.",
-  "td.cfg.choisirPlusTard": "You can choose later in Settings → Sales and parcels → I sell.",
+  "td.cfg.choisirPlusTard": "You can choose later in Settings → Stock and numbers → I sell.",
   "td.cfg.enregistree": "Your setup is saved.",
   "td.cfg.choixGardes": "Your choices are kept. You can resume in Settings → Help → Replay the guides → My setup.",
   "td.stk.meubleDisparu": "\"{meuble}\" no longer exists: store N°{num} by hand.",
@@ -695,7 +695,7 @@ export default {
   "td.t.bienPlacerTonN": "Placing your N° well",
   "td.t.tesAnnoncesVestiaire": "Your Vestiaire listings",
   // (13 déc., fix-liens-13dec) src/ChoixPlateformes.jsx
-  "cp.note.ou": "You can add more in Settings → Platforms → Sites shown.",
+  "cp.note.ou": "You can add more in Settings → Seller accounts → Sites shown.",
   "cp.note.reste": "Connecting an account with the extension also shows it automatically. Hiding a platform deletes no data and changes no total.",
   "aideF.aide": "Help",
   "aideF.gestes": "In a few steps",

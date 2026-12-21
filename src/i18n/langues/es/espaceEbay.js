@@ -229,7 +229,7 @@ export default {
   "ebe.pasrelie.ventes": "Ventas y etiquetas prepagadas",
   "ebe.pasrelie.echanges": "Ofertas y mensajes en un lugar",
   "ebe.pasrelie.chiffres": "Dinero recibido, comisiones descontadas",
-  "ebe.pasrelie.pourquoi": "Inicias sesión en el sitio de eBay: VRM nunca ve tu contraseña. eBay proporciona la etiqueta prepagada, pagada por el comprador. Puedes desvincular tu cuenta en cualquier momento en Ajustes → Plataformas → Cuentas de eBay.",
+  "ebe.pasrelie.pourquoi": "Inicias sesión en el sitio de eBay: VRM nunca ve tu contraseña. eBay proporciona la etiqueta prepagada, pagada por el comprador. Puedes desvincular tu cuenta en cualquier momento en Ajustes → Cuentas de vendedor → Cuentas de eBay.",
   "ebx.supprimee": "eliminado de eBay",
   "ebx.enligne": "en línea",
   "ebx.photos": {"one": "{n} foto", "other": "{n} fotos"},

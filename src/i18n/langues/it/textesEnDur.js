@@ -508,7 +508,7 @@ export default {
   "td.choisirPhotoProfil": "Scegli una foto profilo",
   "td.confirmerQ": "Confermare?",
   "td.cfg.motsAdaptes": "Fatto: VRM adatta le sue parole.",
-  "td.cfg.choisirPlusTard": "Potrai scegliere in Impostazioni → Vendite e pacchi → Vendo.",
+  "td.cfg.choisirPlusTard": "Potrai scegliere in Impostazioni → Stock e numeri → Vendo.",
   "td.cfg.enregistree": "La tua configurazione è salvata.",
   "td.cfg.choixGardes": "Le tue scelte sono salvate. Puoi riprendere in Impostazioni → Aiuto → Rivedi le guide → La mia configurazione.",
   "td.stk.meubleDisparu": "«{meuble}» non esiste più: sistema il N°{num} a mano.",
@@ -695,7 +695,7 @@ export default {
   "td.t.bienPlacerTonN": "Posizionare bene il tuo N°",
   "td.t.tesAnnoncesVestiaire": "I tuoi annunci Vestiaire",
   // (13 déc., fix-liens-13dec) src/ChoixPlateformes.jsx
-  "cp.note.ou": "Potrai aggiungerne in Impostazioni → Piattaforme → Siti visualizzati.",
+  "cp.note.ou": "Potrai aggiungerne in Impostazioni → Account venditore → Siti visualizzati.",
   "cp.note.reste": "Collegare un account con l’estensione lo mostra anche automaticamente. Nascondere una piattaforma non cancella alcun dato e non cambia alcun totale.",
   "aideF.aide": "Aiuto",
   "aideF.gestes": "In pochi gesti",

@@ -508,7 +508,7 @@ export default {
   "td.choisirPhotoProfil": "Choisir une photo de profil",
   "td.confirmerQ": "Confirmer ?",
   "td.cfg.motsAdaptes": "C’est noté : VRM adapte ses mots.",
-  "td.cfg.choisirPlusTard": "Tu pourras choisir dans Paramètres → Ventes et colis → Je vends.",
+  "td.cfg.choisirPlusTard": "Tu pourras choisir dans Paramètres → Stock et numéros → Je vends.",
   "td.cfg.enregistree": "Ta configuration est enregistrée.",
   "td.cfg.choixGardes": "Tes choix sont gardés. Tu peux reprendre dans Paramètres → Aide → Revoir les guides → Ma configuration.",
   "td.stk.meubleDisparu": "« {meuble} » n’existe plus : range le N°{num} à la main.",
@@ -695,7 +695,7 @@ export default {
   "td.t.bienPlacerTonN": "Bien placer ton N°",
   "td.t.tesAnnoncesVestiaire": "Tes annonces Vestiaire",
   // (13 déc., fix-liens-13dec) src/ChoixPlateformes.jsx
-  "cp.note.ou": "Tu pourras en ajouter dans Paramètres → Plateformes → Sites affichés.",
+  "cp.note.ou": "Tu pourras en ajouter dans Paramètres → Comptes vendeurs → Sites affichés.",
   "cp.note.reste": "Connecter un compte avec l’extension l’affiche aussi automatiquement. Masquer une plateforme ne supprime aucune donnée et ne change aucun total.",
   "aideF.aide": "Aide",
   "aideF.gestes": "En quelques gestes",

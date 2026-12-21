@@ -8313,7 +8313,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (d && typeof d === 'object') setPanelAcctOff(d);
     } catch (_) {}
   })(); }, []);
-  // (Le masquage d'un compte se fait dans Paramètres → Plateformes → Mes comptes, avec sa
+  // (Le masquage d'un compte se fait dans Paramètres → Comptes vendeurs → Mes comptes, avec sa
   // confirmation — les puces de l'écran Annonces sont parties le 2 octobre, H1.)
   // Comptes détectés BLOQUÉS par Vinted (un appel réel « Synchroniser » a renvoyé
   // 401/403 même après refresh du token → le compte est fermé/suspendu). On garde
@@ -30836,7 +30836,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             « L'onglet Annonces, c'est le bordel : la liste des comptes connectés
             va dans Réglages, avec les infos. » La rangée « Comptes : » (une puce
             par compte, qui MASQUAIT le compte au tap) faisait doublon avec
-            Paramètres → Plateformes → Mes comptes, qui porte déjà l'email, le téléphone, l'état
+            Paramètres → Comptes vendeurs → Mes comptes, qui porte déjà l'email, le téléphone, l'état
             de capture et le même interrupteur « masquer ». Il reste ici UNE
             ligne qui dit combien de comptes alimentent la liste, ce qui demande
             un geste (connexion refusée, données d'une semaine), et la porte.
@@ -33007,7 +33007,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   // l'adresse de réception est connue et n'est reliée à aucun compte.
                   if (!adresseLibre) return null;
                   return <p className="vrm-colis-note" data-pickup-sans-compte={n}>{n>1?`${n} colis arrivés`:'1 colis arrivé'} sur une adresse reliée à aucun compte : relie-la.{' '}
-                    <button type="button" className="vrm-lien-action" data-pickup-sans-compte-geste="" onClick={() => onNav && onNav('vintedaccounts')} style={{border:0,background:'transparent',padding:0,minHeight:44,color:C.text,fontWeight:600,cursor:'pointer',fontFamily:'inherit',fontSize:'inherit',textDecoration:'underline'}}>Paramètres → Plateformes → Mes comptes</button></p>; })()}
+                    <button type="button" className="vrm-lien-action" data-pickup-sans-compte-geste="" onClick={() => onNav && onNav('vintedaccounts')} style={{border:0,background:'transparent',padding:0,minHeight:44,color:C.text,fontWeight:600,cursor:'pointer',fontFamily:'inherit',fontSize:'inherit',textDecoration:'underline'}}>Paramètres → Comptes vendeurs → Mes comptes</button></p>; })()}
                 {/* (17 nov.) LE NOUVEAU DESIGN (essai) : les codes en PASSES « Wallet » (un point = une passe, la date limite
                     au-dessus du QR, le code en grand, le QR seulement s'il existe), les achats en route en lignes iOS ; la
                     colonne d'hier (ses gestes rares : ville, redirigés) reste entière, repliée dessous. Éteint : rien ne change. */}
@@ -34571,7 +34571,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   </div>
                   {ent.length>0 && <div>Je n'ai pas su repérer l'étiquette sur {ent.length===1?'ce bordereau':'ces bordereaux'} : {[...new Set(ent.map(e=>e.raison).filter(Boolean))].join(' · ')||'mise en page inconnue'}. {ent.length===1?'Il part':'Ils partent'} en A4 : découpe à la main.</div>}
                   {/* (11 nov., lot thermique) Ce qui a été mesuré sur les étiquettes posées : dit, jamais caché. */}
-                  {(bordResult.codesFins||0)>0 && <div data-bord-codes-fins={bordResult.codesFins} style={{color:C.warn,fontWeight:600,marginTop:4}}>{bordResult.codesFins===1?'1 étiquette a':`${bordResult.codesFins} étiquettes ont`} un code-barres trop fin sur ce papier ({String(Math.round((bordResult.moduleMin||0)*100)/100).replace('.',',')} mm, il faut {String(MODULE_MIN_MM).replace('.',',')} mm) : il risque de ne pas se lire. Choisis un papier plus grand dans Paramètres → Ventes et colis → Imprimante.</div>}
+                  {(bordResult.codesFins||0)>0 && <div data-bord-codes-fins={bordResult.codesFins} style={{color:C.warn,fontWeight:600,marginTop:4}}>{bordResult.codesFins===1?'1 étiquette a':`${bordResult.codesFins} étiquettes ont`} un code-barres trop fin sur ce papier ({String(Math.round((bordResult.moduleMin||0)*100)/100).replace('.',',')} mm, il faut {String(MODULE_MIN_MM).replace('.',',')} mm) : il risque de ne pas se lire. Choisis un papier plus grand dans Paramètres → Colis et bordereaux → Imprimante.</div>}
                   {(bordResult.codesPerdus||0)>0 && <div data-bord-codes-perdus={bordResult.codesPerdus} style={{color:C.warn,fontWeight:600,marginTop:4}}>Vérifie les codes-barres de {bordResult.codesPerdus===1?'1 étiquette':`${bordResult.codesPerdus} étiquettes`} sur l’aperçu avant d’imprimer : je ne les ai pas tous retrouvés.</div>}
                   {(bordResult.fichesPrep||0)>0 && <div data-bord-fiches-prep={bordResult.fichesPrep} style={{marginTop:4}}>Pas de place sûre pour le N° sur {bordResult.fichesPrep===1?'1 étiquette':`${bordResult.fichesPrep} étiquettes`} : la fiche de préparation suit, à mettre DANS le colis.</div>}
                   {(bordResult.sansTampon||0)>0 && <div data-bord-sans-tampon={bordResult.sansTampon} style={{color:C.warn,marginTop:4}}>{bordResult.sansTampon===1?'1 étiquette part':`${bordResult.sansTampon} étiquettes partent`} sans N° (aucune place sûre, fiche de préparation coupée) : écris-le à la main.</div>}
@@ -35028,7 +35028,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             <div style={{display:'flex',gap:10,alignItems:'center',padding:'12px 16px',borderBottom:`1px solid ${C.border}`,flexShrink:0}}>
               <div style={{flex:1,minWidth:0}}>
                 <div style={{fontSize:15,fontWeight:700,color:C.text,display:'flex',alignItems:'center',gap:8}}><Icon name="doc" size={17}/>Rapport comptable</div>
-                <div style={{fontSize:11,color:C.muted}}>{libelleRegime(report.regime)} · <span style={{opacity:0.8}}>statut modifiable dans Paramètres → Argent → Statut</span></div>
+                <div style={{fontSize:11,color:C.muted}}>{libelleRegime(report.regime)} · <span style={{opacity:0.8}}>statut modifiable dans Paramètres → Argent et compta → Statut</span></div>
               </div>
               <button type="button" onClick={()=>setShowReport(false)} aria-label={tr('bd.fermer')} style={{border:'none',background:'transparent',fontSize:20,color:C.muted,cursor:'pointer',lineHeight:1,minWidth:44,minHeight:44}}>×</button>
             </div>
