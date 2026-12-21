@@ -1915,8 +1915,80 @@ async function viderFilesEnAttente() {
   const b = (await lireFileReseau()).length ? await viderFileReseau().catch(() => null) : null;
   return { captures: a, gestes: b };
 }
+// ══ 20 déc. (`robotdiff`) — UNE LIGNE DE CAPTURE IDENTIQUE N'EST PAS RÉÉCRITE <ecriture-si-change> ═══════════════════════════
+// Julien (20 déc.) : « compare chaque lecture avec ce qui est rangé et n'écris que ce qui est nouveau ou changé ». Mesuré au
+// banc (audit-robot-differences) : la même page vinted.fr relue 20 fois réécrivait 20 fois la même ligne de dressing.
+//   · seulement les lignes de CAPTURE (`SORTES_LIGNES` : harvest_*, lbc_*, vc_*) — jamais une présence, une commande, un journal ;
+//   · l'empreinte de CE QUI EST RANGÉ (la ligne entière, `capturedAt` / `updatedAt` / `majAt` mis à part), par propriétaire et
+//     par ligne, notée SEULEMENT après une écriture que la base a ACCEPTÉE (chrome.storage.local, §4.9) ;
+//   · même empreinte, acceptée il y a moins d'1 h ⇒ rien n'est envoyé (rendu `true` : la base porte déjà exactement ça ;
+//     `opts.identique` ⇒ rendu 'identique') ; au-delà d'1 h la ligne repart (sa date de lecture reste fraîche : « en ligne »
+//     se juge à 24 h) ; mémoire illisible, pas de session ⇒ on écrit comme avant (« pas su » n'empêche rien) ;
+//   · une lecture ratée ou partielle n'arrive jamais ici (gardes d'avant : `listePlusRiche`, fusions) — rien n'est changé là.
+// </ecriture-si-change>
+const ECRITS_EMP = 'vrmEcritsEmpreintes';
+const ECRITS_EMP_MS = 60 * 60000, ECRITS_EMP_MAX = 600;
+const CHAMPS_DATE_LIGNE = new Set(['capturedAt', 'updatedAt', 'majAt']);
+let _ecritsEmpFil = Promise.resolve();
+function empreinteLigneCapture(data) {
+  const d = data && typeof data === 'object' && !Array.isArray(data) ? Object.fromEntries(Object.entries(data).filter(([k]) => !CHAMPS_DATE_LIGNE.has(k))) : data;
+  return empreinteCommande(d);
+}
+const estLigneCapture = (id) => SORTES_LIGNES.some(([re]) => re.test(String(id || '')));
+async function lignesIdentiques(list, owner) {
+  if (!owner) return null;
+  const cand = list.filter((r) => r && estLigneCapture(r.id) && r.data && typeof r.data === 'object');
+  if (!cand.length) return null;
+  let m; try { m = (await chrome.storage.local.get(ECRITS_EMP))[ECRITS_EMP]; } catch (_) { return null; }
+  if (!m || typeof m !== 'object' || Array.isArray(m)) m = {};
+  const t = Date.now(), emp = new Map(), identiques = new Set();
+  for (const r of cand) {
+    const e = empreinteLigneCapture(r.data), k = owner + '|' + String(r.id);
+    emp.set(String(r.id), e);
+    const v = Array.isArray(m[k]) ? m[k] : null;
+    if (v && v[0] === e && t - Number(v[1] || 0) >= 0 && t - Number(v[1] || 0) < ECRITS_EMP_MS) identiques.add(String(r.id));
+  }
+  return { emp, identiques };
+}
+function noterLignesEcrites(owner, emp) {
+  if (!owner || !emp || !emp.size) return Promise.resolve();
+  const run = _ecritsEmpFil.then(async () => {
+    try {
+      const m0 = (await chrome.storage.local.get(ECRITS_EMP))[ECRITS_EMP];
+      const m = m0 && typeof m0 === 'object' && !Array.isArray(m0) ? m0 : {};
+      const t = Date.now();
+      for (const [id, e] of emp) { const k = owner + '|' + id; delete m[k]; m[k] = [e, t]; }
+      const ks = Object.keys(m);
+      if (ks.length > ECRITS_EMP_MAX) for (const k of ks.sort((a, b) => Number((m[a] || [])[1] || 0) - Number((m[b] || [])[1] || 0)).slice(0, ks.length - ECRITS_EMP_MAX)) delete m[k];
+      await chrome.storage.local.set({ [ECRITS_EMP]: m });
+    } catch (_) {}
+  });
+  _ecritsEmpFil = run.then(() => {}, () => {});
+  return run;
+}
 async function supabaseUpsert(table, rows, onConflict, ownerAttendu = null, opts = null) {
   let list = Array.isArray(rows) ? rows : [rows];
+  // 20 déc. (<ecriture-si-change>) : les lignes de capture identiques à ce que la base a déjà accepté ne repartent pas.
+  let empEcrites = null, ownerEmp = null;
+  if (table === 'app_data') {
+    try {
+      const s0 = await authToken();
+      ownerEmp = s0 && s0.user_id && (ownerAttendu == null || String(s0.user_id) === String(ownerAttendu)) ? String(s0.user_id) : null;
+      const f = await lignesIdentiques(list, ownerEmp);
+      if (f) {
+        empEcrites = f.emp;
+        const pareilles = list.filter((r) => r && f.identiques.has(String(r.id)));
+        if (pareilles.length) {
+          list = list.filter((r) => !(r && f.identiques.has(String(r.id))));
+          for (const r of pareilles) empEcrites.delete(String(r.id));
+          noterDiag('ecriture_identique_evitee');
+          try { apresEcritureReussie(pareilles, null); } catch (_) {}   // une version plus ancienne en attente ne repassera pas par-dessus
+          if (!(opts && opts.identique)) { try { for (const e of entreesEnvoi(pareilles)) noterRienDeNeuf(e.p, e.c, e.s); } catch (_) {} }   // sinon : l'appelant le dit
+          if (!list.length) return opts && opts.identique ? 'identique' : true;
+        }
+      }
+    } catch (_) { empEcrites = null; }
+  }
   // 18 déc. (Chrome Web Store) : aucun jeton Vinted ne part sans SON accord
   // (`accordJetons`). Toute écriture de `vinted_accounts` passe par ici.
   if (table === 'vinted_accounts') list = lignesSelonAccord(list, await accordJetons());
@@ -1975,6 +2047,8 @@ async function supabaseUpsert(table, rows, onConflict, ownerAttendu = null, opts
       //    attente sort de la file ; et la base répond : ce qui attendait repart.
       if (table === 'app_data' && !rejeu) { try { apresEcritureReussie(list, ownerEnvoi); } catch (_) {} }
       if (table === 'app_data') { try { sansRejet(noterEnvoiVrm(entreesEnvoi(list), true), 'envoi_vrm'); } catch (_) {} }   // 5.684 : le robot dit TOUT envoi accepté
+      // 20 déc. (<ecriture-si-change>) : l'empreinte de ce que la base vient d'ACCEPTER (même propriétaire que l'envoi).
+      if (empEcrites && empEcrites.size && ownerEnvoi && ownerEnvoi === ownerEmp) await noterLignesEcrites(ownerEnvoi, empEcrites);
       return true;
     }
     statut = String(res.status || 'inconnu');
@@ -5460,7 +5534,12 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
   if (CLE_LISTE[type]) data.nItems = ((parsed && parsed[CLE_LISTE[type]]) || []).length;
   data.resume = resumeCommandes(type, parsed) || undefined;   // même règle que la voie active
   if (type === 'orders_sold' && data.resume) { try { data.resume = retirerDuResume(data.resume, await transactionsQuiNeSExpedientPlus(uid)); } catch (_) {} }
-  const ecrit = await supabaseUpsert('app_data', [{ id: rowId, data }], 'id', scopeNotif?.user_id||null);
+  const ecrit0 = await supabaseUpsert('app_data', [{ id: rowId, data }], 'id', scopeNotif?.user_id||null, { identique: true });
+  // 20 déc. (<ecriture-si-change>) : la base porte déjà exactement cette lecture ⇒ rien n'est réécrit et l'app n'est pas relancée
+  //   (aucune relecture pour rien) ; ce qui suit l'écriture (coffre, codes, offres…) se fait comme pour une écriture acceptée.
+  const identique = ecrit0 === 'identique';
+  if (identique) { noterDiag(`identique_${type || 'inconnu'}`); try { const e = entreesEnvoi([{ id: rowId }])[0]; if (e) noterRienDeNeuf(e.p, e.c, e.s); } catch (_) {} }
+  const ecrit = identique ? true : ecrit0;
   if(type==='notifications'&&ecrit!==false)await archiveNotifications(uid,{payload:parsed,domain,url:sourceUrl,ownerAttendu:scopeNotif.user_id});
   // Dernière sortie muette possible : l'écriture elle-même. On la mesure aussi,
   // sinon « rien en base » resterait indiscernable de « jamais reçu ».
@@ -5472,20 +5551,20 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
   noterFlux('vinted', ecrit !== false);
   // Des ventes viennent d'être rangées : l'app ouverte les relit TOUT DE SUITE
   // (« presque instantanément dès que je fais une vente », 2 octobre).
-  if (ecrit !== false && type === 'orders_sold') notifierApp({ type: 'maj', quoi: 'ventes', uid: String(uid) });
+  if (ecrit !== false && !identique && type === 'orders_sold') notifierApp({ type: 'maj', quoi: 'ventes', uid: String(uid) });
   // Même chose pour les ACHATS (4 octobre) : un colis qui passe « déposé en point
   // relais » est vu ici en premier — l'app ne le voyait qu'à sa relecture
   // suivante. Seulement si l'écriture a ABOUTI : prévenir sur un échec ferait
   // relire une ligne qui n'a pas bougé.
-  if (ecrit !== false && type === 'orders_purchased') notifierApp({ type: 'maj', quoi: 'achats', uid: String(uid) });
+  if (ecrit !== false && !identique && type === 'orders_purchased') notifierApp({ type: 'maj', quoi: 'achats', uid: String(uid) });
   // 5.409 : un achat qui passe à « expédié » ⇒ son n° de suivi en tête de file (aucune requête ici).
   if (ecrit !== false && type === 'orders_purchased') await noterAchatsExpedies(uid, (parsed && parsed.my_orders) || []);
   // 5.165 : un dressing RANGÉ fait foi sur les suppressions d'avant (règle
   // `supprimeeApres`) et rajeunit « annonces lues il y a… » : l'app relit.
-  if (ecrit !== false && type === 'listings') notifierApp({ type: 'maj', quoi: 'annonces', uid: String(uid) });
-  if (ecrit !== false && type === 'listings') oublierInfosPage(uid);   // 5.440.4 : le panneau relit le dressing qu'on vient de ranger
+  if (ecrit !== false && !identique && type === 'listings') notifierApp({ type: 'maj', quoi: 'annonces', uid: String(uid) });
+  if (ecrit !== false && !identique && type === 'listings') oublierInfosPage(uid);   // 5.440.4 : le panneau relit le dressing qu'on vient de ranger
   if (ecrit !== false && dressingAssemble) { noterDiag('lecture_dressing_pages_range'); await noterCaptureComplete(uid); }   // 5.648 : une lecture COMPLÈTE rangée
-  if (ecrit !== false && (type === 'inbox' || type === 'conversation')) notifierApp({ type: 'maj', quoi: 'messages', uid: String(uid), ...(type === 'conversation' ? {conv:String(id)} : {}) });
+  if (ecrit !== false && !identique && (type === 'inbox' || type === 'conversation')) notifierApp({ type: 'maj', quoi: 'messages', uid: String(uid), ...(type === 'conversation' ? {conv:String(id)} : {}) });
 
   // Apprentissage passif des codes de statut d'offre (voir noterStatutsOffres).
   if (type === 'conversation') { try { await noterStatutsOffres(parsed); } catch (_) {} }
@@ -16981,8 +17060,12 @@ async function storeHarvestRowBrut(uid, type, payload, domain, opts) {
   // donc la date de creation de la ligne et faisait passer une moisson de deux
   // heures pour une moisson de 25 jours. `capturedAt` reste la reference cote
   // app, mais autant que la colonne cesse de mentir aux autres lecteurs.
-  const ecritRow = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_${type}`, data, updated_at: maintenant }], 'id');
-  if (ecritRow !== false && type === 'listings') oublierInfosPage(uid);   // 5.440.4 : le panneau relit le dressing qu'on vient de ranger
+  const ecritRow0 = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_${type}`, data, updated_at: maintenant }], 'id', null, { identique: true });
+  // 20 déc. (<ecriture-si-change>) : la base porte déjà exactement cette lecture ⇒ rien n'est réécrit, l'app n'est pas relancée,
+  //   rendu 'inchange' (« Lu · rien de neuf », `storeHarvestRow`) ; le reste (lecture complète notée, coffre…) comme avant.
+  const identique = ecritRow0 === 'identique';
+  const ecritRow = identique ? true : ecritRow0;
+  if (ecritRow !== false && !identique && type === 'listings') oublierInfosPage(uid);   // 5.440.4 : le panneau relit le dressing qu'on vient de ranger
   // 5.294 : la date de la dernière lecture COMPLÈTE du dressing de ce compte,
   // RANGÉE (le rattrapage au retour sur Vinted la lit : `retourSurVinted`).
   if (capturePrevue && ecritRow !== false) { await noterCaptureComplete(uid); if (type === 'listings') sansRejet(noterRobot('dressing', { q: Number(data.nItems) || 0 }, 'vinted', String(uid)), 'robot_journal'); }   // 5.670
@@ -16990,11 +17073,11 @@ async function storeHarvestRowBrut(uid, type, payload, domain, opts) {
   if (capturePrevue && ecritRow !== false && type === 'listings') { try { await guetterDressing(uid, (brut && brut.items) || [], Date.parse(maintenant)); } catch (_) {} }
   if (fenetreCmd && ecritRow !== false) await noterFenetreRangee(`harvest_${uid}_${type}`, fenetreCmd);
   if (ecritRow === true) await capteVinted(uid, type, lusCapte);   // 5.377
-  if (ecritRow !== false && type === 'orders_sold') notifierApp({ type: 'maj', quoi: 'ventes', uid: String(uid) });
-  if (ecritRow !== false && type === 'orders_purchased') notifierApp({ type: 'maj', quoi: 'achats', uid: String(uid) });
+  if (ecritRow !== false && !identique && type === 'orders_sold') notifierApp({ type: 'maj', quoi: 'ventes', uid: String(uid) });
+  if (ecritRow !== false && !identique && type === 'orders_purchased') notifierApp({ type: 'maj', quoi: 'achats', uid: String(uid) });
   // 5.409 : un achat qui passe à « expédié » ⇒ son n° de suivi en tête de file (aucune requête ici).
   if (ecritRow !== false && type === 'orders_purchased') await noterAchatsExpedies(uid, (data.payload && data.payload.my_orders) || []);
-  if (ecritRow !== false && type === 'listings') notifierApp({ type: 'maj', quoi: 'annonces', uid: String(uid) });   // 5.165 (voir storeHarvest)
+  if (ecritRow !== false && !identique && type === 'listings') notifierApp({ type: 'maj', quoi: 'annonces', uid: String(uid) });   // 5.165 (voir storeHarvest)
   noterFlux('vinted', ecritRow !== false);
   if (type === 'listings') {
     try { const tous = (brut && brut.items) || []; await archiverLot(uid, tous.filter(it => it && !it.is_closed && !it.is_hidden && !it.is_draft), tous); } catch (_) {}
@@ -17003,7 +17086,7 @@ async function storeHarvestRowBrut(uid, type, payload, domain, opts) {
   }
   // Ce qui s'est PASSÉ, pour qui veut le savoir (`rafraichirVentes`) : les
   // autres appelants l'ignorent, rien ne change pour eux.
-  return ecritRow !== false ? 'ecrit' : 'ecriture-ratee';
+  return identique ? 'inchange' : ecritRow !== false ? 'ecrit' : 'ecriture-ratee';
 }
 
 // ══ 5.429 (`suiviboost`) — LE RELEVÉ JOURNALIER DES ANNONCES (point 64 : « boost rentable ou pas ») ═══════════════════
@@ -38719,15 +38802,16 @@ async function annoncerCapteUn(plateforme, compte, sorte, items) {
     if (!CAPTE_PLATEFORMES.includes(plateforme) || !CAPTE_SORTES.includes(sorte)) return null;
     const c = cleCompteCapte(compte);
     if (!/^[\w:.-]{1,80}$/.test(c)) return null;
-    const parId = new Map();
+    const parId = new Map(), infos = [];
     for (const x of Array.isArray(items) ? items : []) {
       const id = x != null && typeof x === 'object' ? String(x.id == null ? '' : x.id) : String(x == null ? '' : x);
       if (!RE_ID_CAPTE.test(id) || parId.has(id)) continue;
       parId.set(id, x != null && typeof x === 'object' ? capteMs(x.t) : null);
+      if (x != null && typeof x === 'object' && x.i && typeof x.i === 'object') infos.push({ id, i: x.i });
     }
     if (!parId.size) return null;
     let g;
-    try { g = await chrome.storage.local.get([CAPTE_VU, CAPTE_LOTS, CAPTE_ETAT, CAPTE_REGLAGE]); } catch (_) { return null; }   // pas su : rien n'est dit
+    try { g = await chrome.storage.local.get([CAPTE_VU, CAPTE_LOTS, CAPTE_ETAT, CAPTE_REGLAGE, ROBOT_ETATS]); } catch (_) { return null; }   // pas su : rien n'est dit
     const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
     const now = Date.now();
     const memo = objet(g[CAPTE_VU]), lots = objet(g[CAPTE_LOTS]), etat = objet(g[CAPTE_ETAT]);
@@ -38755,6 +38839,20 @@ async function annoncerCapteUn(plateforme, compte, sorte, items) {
     for (const [id, t] of parId) {
       if (vus.has(id)) continue;
       if (evenement || (connu && depart > 0 && t != null && t >= depart - CAPTE_MARGE_MS)) nouveaux.push(id);
+    }
+    // 20 déc. (`robotdiff`, <robot-changements-regle>) : CE QUI A CHANGÉ, nommé — seulement quand la lecture dit qui sont ses
+    //   lignes (`i`) : les nouveaux prouvés ci-dessus, et les états RANGÉS de chaque identité comparés à ceux qu'on vient de lire
+    //   (`vrmRobotEtats`, chrome.storage.local, §4.9). Première lecture de cette sorte ici ⇒ le point de départ (rien n'est dit
+    //   comme « changé »). Une lecture sans `i` (Leboncoin, Vestiaire tant que leur capture ne les donne pas) garde les nombres.
+    const etatsTous = g[ROBOT_ETATS] && typeof g[ROBOT_ETATS] === 'object' && !Array.isArray(g[ROBOT_ETATS]) ? g[ROBOT_ETATS] : {};
+    let phrases = null;
+    if (infos.length && GARDES_APP.RC_SORTES.includes(sorte)) {
+      const ec = etatsTous[cle] && typeof etatsTous[cle] === 'object' ? etatsTous[cle] : {};
+      const r = GARDES_APP.rcComparer(sorte, ec[sorte] || null, infos, connu ? nouveaux : []);
+      etatsTous[cle] = Object.assign({}, ec, { [sorte]: r.etat, at: now });
+      phrases = connu ? GARDES_APP.rcPhrases(sorte, r.ch) : null;
+      const ce = Object.keys(etatsTous);
+      if (ce.length > CAPTE_MAX_COMPTES) for (const k of ce.sort((a, b) => Number((etatsTous[a] || {}).at || 0) - Number((etatsTous[b] || {}).at || 0)).slice(0, ce.length - CAPTE_MAX_COMPTES)) delete etatsTous[k];
     }
     let n = 0;
     if (cx && !evenement && !(cx.lu && cx.lu[sorte])) { n = parId.size; cx.lu = Object.assign({}, cx.lu, { [sorte]: true }); }   // « Compte relié · 14 annonces lues »
@@ -38784,9 +38882,15 @@ async function annoncerCapteUn(plateforme, compte, sorte, items) {
       }
       lots[cle] = lot;
     }
+    // 20 déc. (`robotdiff`) : le lot porte AUSSI les phrases des changements (l'île de l'app dit les mêmes, `rcTextes`).
+    if (phrases && phrases.length && !coupe) {
+      const l = lots[cle] && typeof lots[cle] === 'object' && !lots[cle].vu ? lots[cle] : (lots[cle] = { lot: now.toString(36) + Math.floor(Math.random() * 1e6).toString(36), p: plateforme, compte: c, relie: false, n: {}, at: now, maj: now, vu: false });
+      l.ph = [...(Array.isArray(l.ph) ? l.ph : []), ...phrases].slice(-8); l.maj = now; lot = l;
+    }
     for (const k of Object.keys(lots)) { const v = lots[k]; if (!v || !(now - Number(v.maj || 0) < 3600000)) delete lots[k]; }
-    try { await chrome.storage.local.set({ [CAPTE_VU]: memo, [CAPTE_LOTS]: lots, [CAPTE_ETAT]: etat }); } catch (_) { return null; }
-    if (!coupe) sansRejet(robotLu(plateforme, c, sorte, parId.size, connu ? nouveaux.length : null), 'robot_lu');   // 5.621 (`robotlu`)
+    try { await chrome.storage.local.set({ [CAPTE_VU]: memo, [CAPTE_LOTS]: lots, [CAPTE_ETAT]: etat, [ROBOT_ETATS]: etatsTous }); } catch (_) { return null; }
+    if (!coupe) sansRejet(robotLu(plateforme, c, sorte, parId.size, connu ? nouveaux.length : null, phrases), 'robot_lu');   // 5.621 (`robotlu`) ; 20 déc. : les changements nommés
+    if (phrases) for (const ph of phrases) sansRejet(noterRobot('change', { ph }, plateforme, c), 'robot_journal');   // l'app : le journal et « Maintenant »
     sansRejet(noterDernierLu(plateforme, c, sorte, [...parId.keys()], parId.size), 'derniers_lus');   // 5.655 (`minitel`) : le petit panneau de l'iPhone, le robot des bordereaux
     if (nouveaux.length) sansRejet(journalCapte(plateforme, c, sorte, nouveaux.map((id) => ({ id }))), 'capte_journal');   // 5.409
     if (nouveaux.length && PUSH_CAPTE_SORTES[sorte]) sansRejet(pousserCapte(plateforme, c, sorte, nouveaux), 'push_capte');   // 5.422 : sur son téléphone
@@ -38956,7 +39060,9 @@ function itemsOffreVinted(p) {
   if (!d || !/^\d{1,20}$/.test(d.oid)) return [];
   const m = c.messages.find((x) => x && x.entity && String(x.entity.offer_request_id) === d.oid);
   const v = m && (m.created_at_ts ?? (m.entity && m.entity.created_at_ts) ?? m.created_at ?? (m.entity && m.entity.created_at));
-  return [{ id: String(c.id) + '@' + d.oid, t: v == null ? null : v }];
+  // 20 déc. (`robotdiff`) : « Offre reçue : 38 € sur New Balance 550 » — le prix de CETTE offre, le titre de SA transaction.
+  const titre = c.transaction && typeof c.transaction.item_title === 'string' ? c.transaction.item_title : null;
+  return [{ id: String(c.id) + '@' + d.oid, t: v == null ? null : v, i: { m: titre, p: d.prix } }];
 }
 const CAPTE_REFUS = { pause: 'pause', captcha: 'captcha', prudence: 'prudence', moderation: 'moderation', deconnecte: 'deconnecte' };
 // Ce qui sort d'un lot (vers la carte et l'app) : des nombres, le compte et son nom.
@@ -38966,7 +39072,11 @@ async function lotCaptePublic(l) {
   // 5.519 : les identités (forme stricte, 5 par sorte, seulement des sortes dites).
   const ids = {};
   for (const s of Object.keys(n)) { const v = l.ids && Array.isArray(l.ids[s]) ? l.ids[s].map(String).filter((id) => RE_ID_CAPTE.test(id)).slice(-CAPTE_IDS_LOT) : []; if (v.length) ids[s] = v; }
-  return Object.assign({ lot: String(l.lot), p: l.p, compte: String(l.compte), nom: await nomCompteCapte(l.p, l.compte), relie: !!l.relie, n, at: Number(l.at) || 0, maj: Number(l.maj) || 0 }, Object.keys(ids).length ? { ids } : {});
+  // 20 déc. (`robotdiff`) : les changements nommés (« 1 nouvelle vente : Nike Air Max 90, 45 € »), relus par la règle, et leur
+  //   texte dans les cinq langues — l'île de l'app dit les MÊMES phrases que le robot de la page.
+  const ph = (Array.isArray(l.ph) ? l.ph : []).map((x) => GARDES_APP.rcPhraseLue(x)).filter(Boolean).slice(-8);
+  const tx = ph.length ? rcTextes(ph) : null;
+  return Object.assign({ lot: String(l.lot), p: l.p, compte: String(l.compte), nom: await nomCompteCapte(l.p, l.compte), relie: !!l.relie, n, at: Number(l.at) || 0, maj: Number(l.maj) || 0 }, Object.keys(ids).length ? { ids } : {}, ph.length ? { ph } : {}, tx ? { tx } : {});
 }
 async function nomCompteCapte(p, compte) {
   try {
@@ -39004,9 +39114,15 @@ async function poserCapteCoupe(coupe) {
 // Vinted : les identités d'une lecture rangée (la RÉPONSE lue, jamais la liste
 // fusionnée avec la base — elle porte des ventes anciennes que la réponse n'avait pas).
 const SORTE_CAPTE_VINTED = { orders_sold: 'ventes', orders_purchased: 'achats', listings: 'annonces', inbox: 'messages' };
+// 20 déc. (`robotdiff`, <robot-changements-regle>) : chaque ligne porte aussi ce qu'elle DIT d'elle-même (`i` : titre, prix,
+//   état, taille), lu dans la RÉPONSE, jamais deviné — le robot nomme ce qui a changé (« 1 nouvelle vente : Nike Air Max 90, 45 € »).
+//   Un achat « au point relais » : la règle `AT_RELAY` (= `isAtRelayStatus` de l'app) sur SON statut, rien d'autre.
+const etatAnnonceVinted = (it) => (it.is_closed ? 'fermee' : it.is_hidden ? 'pause' : it.is_reserved ? 'reservee' : 'ligne');
 function itemsCapteVinted(type, p) {
-  if (type === 'orders_sold' || type === 'orders_purchased') return ((p && p.my_orders) || []).filter((o) => o && o.transaction_id != null).map((o) => ({ id: String(o.transaction_id), t: o.date }));
-  if (type === 'listings') return ((p && p.items) || []).filter((it) => it && it.id != null && !it.is_draft).map((it) => ({ id: String(it.id), t: it.created_at_ts }));
+  if (type === 'orders_sold' || type === 'orders_purchased') return ((p && p.my_orders) || []).filter((o) => o && o.transaction_id != null).map((o) => ({ id: String(o.transaction_id), t: o.date,
+    i: { m: o.title == null ? null : o.title, p: o.price == null ? null : o.price, e: typeof o.status === 'string' && o.status ? (type === 'orders_purchased' && AT_RELAY(o.status) ? 'relais' : o.status) : null } }));
+  if (type === 'listings') return ((p && p.items) || []).filter((it) => it && it.id != null && !it.is_draft).map((it) => ({ id: String(it.id), t: it.created_at_ts,
+    i: { m: it.title == null ? null : it.title, p: it.price == null ? null : it.price, e: etatAnnonceVinted(it), z: typeof it.size_title === 'string' ? it.size_title : null } }));
   // Un message : la conversation NON LUE et la date de son dernier message (une identité d'événement).
   if (type === 'inbox') return ((p && p.conversations) || []).filter((c) => c && c.id != null && c.unread === true && c.updated_at).map((c) => ({ id: String(c.id) + '@' + String(c.updated_at), t: c.updated_at }));
   return [];
@@ -39034,12 +39150,15 @@ function capteVinted(uid, type, lus) {
 }
 // Leboncoin : seulement le compte de la SESSION de l'onglet (`vrmLbcCompte` v2) —
 // une annonce d'un autre vendeur vue en passant n'est jamais « à toi ».
-async function capteLbc(sorte, liste, compteDe, idDe, dateDe) {
+// 20 déc. (`robotdiff`) : `infoDe(x)` (facultatif) ⇒ { m: titre, p: prix, e: état, z: taille } LUS dans la ligne — le robot nomme
+//   alors chaque changement (même règle que Vinted, src/robotChangements.js) ; sans lui, il dit les nombres comme avant.
+//   Vestiaire : la même chose par `i` sur chaque élément donné à `capteVc`.
+async function capteLbc(sorte, liste, compteDe, idDe, dateDe, infoDe) {
   try {
     const a = (await chrome.storage.local.get('vrmLbcCompte')).vrmLbcCompte;
     if (!a || a.v !== 2 || !a.id) return null;
     const moi = cleCompteCapte(a.id);
-    const items = (Array.isArray(liste) ? liste : []).filter((x) => x && cleCompteCapte(compteDe(x)) === moi).map((x) => ({ id: idDe(x), t: dateDe ? dateDe(x) : null }));
+    const items = (Array.isArray(liste) ? liste : []).filter((x) => x && cleCompteCapte(compteDe(x)) === moi).map((x) => Object.assign({ id: idDe(x), t: dateDe ? dateDe(x) : null }, typeof infoDe === 'function' ? { i: infoDe(x) } : {}));
     return items.length ? annoncerCapte('leboncoin', moi, sorte, items) : null;
   } catch (_) { return null; }
 }
@@ -40887,8 +41006,24 @@ const ROBOT_LUS_MS = 2 * 60000;
 const ROBOT_LUS_DITS = 'vrmRobotLusDits';      // 5.732 : la dernière lecture DITE par site|compte|sorte ({lus, at: dite, vu: lue})
 const ROBOT_LUS_VISITE_MS = 30 * 60000;       // 30 min sans lecture de cette sorte ⇒ nouvelle visite (redite une fois)
 const ROBOT_LUS_SORTES = ['ventes', 'achats', 'bordereaux', 'codes', 'versements', 'messages', 'offres', 'annonces', 'numerotes', 'aimes'];
+// 20 déc. (`robotdiff`, <robot-changements-regle>) : l'état RANGÉ de chaque identité lue, par site:compte puis sorte
+//   ({ id: [état, prix] }) — la mémoire qui permet de dire « 2 annonces passées en pause : … ». chrome.storage.local (§4.9).
+const ROBOT_ETATS = 'vrmRobotEtats';
+// Les phrases des changements, en texte, dans les cinq langues (la page et l'app prennent la leur) — jamais inventées.
+function rcTextes(phrases) {
+  const out = {};
+  for (const l of Object.keys(RJ_LOCALES)) {
+    const tr = rjTraduire(l);
+    const t = (Array.isArray(phrases) ? phrases : []).map((ph) => { try { return GARDES_APP.rcTexte(ph, tr, RJ_LOCALES[l]); } catch (_) { return ''; } }).filter(Boolean).slice(0, 8);
+    if (t.length) out[l] = t;
+  }
+  return Object.keys(out).length ? out : null;
+}
 let _robotLuFil = Promise.resolve();
-function robotLu(plateforme, compte, sorte, lus, nv) {
+// `ch` (20 déc.) : les phrases des changements nommés (`rcPhrases`) — un tableau, même vide, veut dire « la lecture sait
+//   qui sont ses lignes » : des changements ⇒ dits (tous les onglets, une fois : la mémoire a avancé) ; aucun ⇒ au plus UN
+//   « Tout est à jour » par visite et par compte, puis le silence. Absent (`undefined`) ⇒ les nombres, comme avant.
+function robotLu(plateforme, compte, sorte, lus, nv, ch) {
   const run = _robotLuFil.then(async () => {
     try {
       if (!CAPTE_PLATEFORMES.includes(plateforme) || !ROBOT_LUS_SORTES.includes(sorte)) return false;
@@ -40902,13 +41037,32 @@ function robotLu(plateforme, compte, sorte, lus, nv) {
       //  visite = des lectures sans trou de 30 min : `vu` avance à chaque lecture, même tue), puis seulement quand quelque
       //  chose change : un nombre qui bouge (+N, −N) ou des nouveaux (nv > 0). Mémoire illisible ⇒ on parle (jamais muet sur « pas su »).
       const nvOk = Number.isSafeInteger(nv) && nv >= 0 ? nv : null;
-      const kd = plateforme + '|' + c + '|' + sorte;
       let dits = null;
       try { dits = (await chrome.storage.local.get(ROBOT_LUS_DITS))[ROBOT_LUS_DITS]; } catch (_) { dits = null; }
       if (!dits || typeof dits !== 'object' || Array.isArray(dits)) dits = {};
+      if (Array.isArray(ch)) {
+        const tx = ch.length ? rcTextes(ch) : null;
+        // Aucun changement : « Tout est à jour » une fois par VISITE du compte (toutes sortes confondues : `vu` avance à chaque lecture).
+        const kc = plateforme + '|' + c + '|*calme';
+        const av = dits[kc];
+        const dejaCalme = !tx && av && t - Number(av.vu || av.at || 0) >= 0 && t - Number(av.vu || av.at || 0) < ROBOT_LUS_VISITE_MS;
+        // (le robot a déjà parlé de ce compte cette visite — un changement, ou le point de départ — ⇒ « à jour » serait du bruit)
+        dits[kc] = { lus: 0, at: t, vu: t };
+        const kds0 = Object.keys(dits); if (kds0.length > 80) for (const k of kds0.sort((x, y) => Number(dits[x].vu || dits[x].at || 0) - Number(dits[y].vu || dits[y].at || 0)).slice(0, kds0.length - 80)) delete dits[k];
+        try { await chrome.storage.local.set({ [ROBOT_LUS_DITS]: dits }); } catch (_) {}
+        if (!tx && (dejaCalme || ch.length)) return false;   // déjà dit cette visite · une phrase que la règle n'a pas su dire : rien
+        const l = (await chrome.storage.local.get(ROBOT_LUS))[ROBOT_LUS];
+        const liste = (Array.isArray(l) ? l : []).filter((x) => x && t - Number(x.at || 0) < ROBOT_LUS_MS).slice(-19);
+        liste.push(Object.assign({ id: 'l' + t.toString(36) + Math.random().toString(36).slice(2, 6), at: t, p: plateforme, c, s: sorte, lus: Math.min(lus, 99999), nv: nvOk == null ? null : Math.min(nvOk, 99999) }, tx ? { tx } : { calme: true }));
+        await chrome.storage.local.set({ [ROBOT_LUS]: liste });
+        return true;
+      }
+      const kd = plateforme + '|' + c + '|' + sorte;
       const avant = dits[kd];
       const taire = !(nvOk > 0) && avant && Number(avant.lus) === lus && t - Number(avant.vu || avant.at || 0) >= 0 && t - Number(avant.vu || avant.at || 0) < ROBOT_LUS_VISITE_MS;
       dits[kd] = taire ? { lus, at: Number(avant.at || 0), vu: t } : { lus, at: t, vu: t };
+      // 20 déc. (`robotdiff`) : une lecture dite en nombres compte comme « le robot a parlé de ce compte » (pas de « à jour » ensuite).
+      if (!taire) dits[plateforme + '|' + c + '|*calme'] = { lus: 0, at: t, vu: t };
       const kds = Object.keys(dits); if (kds.length > 80) for (const k of kds.sort((x, y) => Number(dits[x].at || 0) - Number(dits[y].at || 0)).slice(0, kds.length - 80)) delete dits[k];
       try { await chrome.storage.local.set({ [ROBOT_LUS_DITS]: dits }); } catch (_) {}
       if (taire) return false;
@@ -51113,6 +51267,7 @@ var __gardesApp = (() => {
     PR_ID: () => PR_ID,
     PR_ORDRE: () => PR_ORDRE,
     RAISONS_SAUT: () => RAISONS_SAUT,
+    RC_SORTES: () => RC_SORTES,
     RF_CODES_ARRET: () => RF_CODES_ARRET,
     RF_ECART_MIN: () => RF_ECART_MIN,
     RF_MAINTENANT_MS: () => RF_MAINTENANT_MS,
@@ -51180,6 +51335,12 @@ var __gardesApp = (() => {
     prixAussi: () => prixAussi,
     problemesAnnonce: () => problemesAnnonce,
     programmesDe: () => programmesDe,
+    rcComparer: () => rcComparer,
+    rcPhraseLue: () => rcPhraseLue,
+    rcPhrases: () => rcPhrases,
+    rcPrix: () => rcPrix,
+    rcTexte: () => rcTexte,
+    rcTexteDonnee: () => rcTexteDonnee,
     reechantillonnerNet: () => reechantillonnerNet,
     relireFormulaire: () => relireFormulaire,
     reponsesAgent: () => reponsesAgent,
@@ -54176,6 +54337,172 @@ ${desc}`);
     }[String(etat || "")] || "";
   }
 
+  // src/robotChangements.js
+  var RC_SORTES = ["ventes", "achats", "annonces", "offres", "messages", "aimes"];
+  var RC_GESTES = ["nouv", "relais", "pause", "ligne", "reservee", "prix", "etat"];
+  var RC_NOMS_MAX = 3;
+  var RC_ETATS_MAX = 3e3;
+  var RC_GESTES_SORTE = {
+    annonces: ["nouv", "pause", "ligne", "reservee", "prix"],
+    ventes: ["nouv", "etat"],
+    achats: ["nouv", "relais", "etat"],
+    offres: ["nouv"],
+    messages: ["nouv"],
+    aimes: ["nouv"]
+  };
+  var RE_ID = /^[\w:.@+-]{1,120}$/;
+  function rcTexteDonnee(x, max = 60) {
+    if (x == null || typeof x === "object") return null;
+    const t = String(x).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim();
+    if (!t) return null;
+    return t.length > max ? t.slice(0, max - 1).trimEnd() + "…" : t;
+  }
+  function rcPrix(v2) {
+    if (v2 == null || v2 === "") return null;
+    let a = v2, dev = null;
+    if (typeof v2 === "object") {
+      a = v2.amount;
+      dev = v2.currency_code || v2.currency || null;
+    }
+    if (dev != null && String(dev).toUpperCase() !== "EUR") return null;
+    const n = Number(String(a == null ? "" : a).replace(",", "."));
+    return Number.isFinite(n) && n >= 0 && n < 1e7 ? Math.round(n * 100) / 100 : null;
+  }
+  function rcItem(x) {
+    if (!x || typeof x !== "object") return null;
+    const id = String(x.id == null ? "" : x.id);
+    if (!RE_ID.test(id)) return null;
+    const i = x.i && typeof x.i === "object" ? x.i : {};
+    return { id, m: rcTexteDonnee(i.m), p: rcPrix(i.p), e: rcTexteDonnee(i.e, 40), z: rcTexteDonnee(i.z, 20) };
+  }
+  var lireRange = (avant, id) => {
+    const v2 = avant && Object.prototype.hasOwnProperty.call(avant, id) ? avant[id] : void 0;
+    return Array.isArray(v2) ? { e: v2[0] == null ? null : String(v2[0]), p: typeof v2[1] === "number" ? v2[1] : null } : null;
+  };
+  function rcComparer(sorte, avant, items, nouveaux) {
+    const gestes = RC_GESTES_SORTE[sorte] || ["nouv"];
+    const neufs = new Set((Array.isArray(nouveaux) ? nouveaux : nouveaux instanceof Set ? [...nouveaux] : []).map(String));
+    const base = avant && typeof avant === "object" && !Array.isArray(avant) ? avant : null;
+    const etat = Object.assign({}, base || {});
+    const ch = [];
+    const vus = /* @__PURE__ */ new Set();
+    for (const brut of Array.isArray(items) ? items : []) {
+      const it = rcItem(brut);
+      if (!it || vus.has(it.id)) continue;
+      vus.add(it.id);
+      const r = lireRange(base, it.id);
+      const ligne = { id: it.id, m: it.m, p: it.p, z: it.z, e: it.e };
+      if (neufs.has(it.id) && gestes.includes("nouv")) ch.push(Object.assign({ g: "nouv" }, ligne));
+      else if (r) {
+        const e0 = r.e, e1 = it.e;
+        let g = null;
+        if (sorte === "annonces") {
+          if (e1 === "pause" && e0 && e0 !== "pause") g = "pause";
+          else if (e1 === "ligne" && e0 === "pause") g = "ligne";
+          else if (e1 === "reservee" && e0 && e0 !== "reservee") g = "reservee";
+        } else if (sorte === "achats") {
+          if (e1 === "relais" && e0 && e0 !== "relais") g = "relais";
+          else if (e0 && e1 && e0 !== e1 && e1 !== "relais") g = "etat";
+        } else if (sorte === "ventes") {
+          if (e0 && e1 && e0 !== e1) g = "etat";
+        }
+        if (g && gestes.includes(g)) ch.push(Object.assign({ g }, ligne));
+        else if (gestes.includes("prix") && e0 === e1 && r.p != null && it.p != null && r.p !== it.p) ch.push(Object.assign({ g: "prix", a: r.p }, ligne));
+      }
+      const e = it.e != null ? it.e : r ? r.e : null, p = it.p != null ? it.p : r ? r.p : null;
+      delete etat[it.id];
+      etat[it.id] = [e, p];
+    }
+    const cles = Object.keys(etat);
+    if (cles.length > RC_ETATS_MAX) for (const k of cles.slice(0, cles.length - RC_ETATS_MAX)) delete etat[k];
+    return { ch, etat };
+  }
+  function rcPhrases(sorte, ch, max = RC_NOMS_MAX) {
+    if (!RC_SORTES.includes(sorte)) return [];
+    const l = Array.isArray(ch) ? ch : [];
+    const out = [];
+    for (const g of RC_GESTES) {
+      const lot = l.filter((x) => x && x.g === g);
+      if (!lot.length) continue;
+      const it = lot.slice(0, max).map((x) => {
+        const o = {};
+        const m = rcTexteDonnee(x.m);
+        if (m) o.m = m;
+        const p = rcPrix(x.p);
+        if (p != null) o.p = p;
+        const a = rcPrix(x.a);
+        if (a != null) o.a = a;
+        const z = rcTexteDonnee(x.z, 20);
+        if (z) o.z = z;
+        const e = rcTexteDonnee(x.e, 40);
+        if (e && g === "etat") o.e = e;
+        return o;
+      });
+      out.push({ s: sorte, g, n: lot.length, it, r: Math.max(0, lot.length - it.length) });
+    }
+    return out;
+  }
+  function rcPhraseLue(ph) {
+    if (!ph || typeof ph !== "object" || !RC_SORTES.includes(ph.s) || !(RC_GESTES_SORTE[ph.s] || []).includes(ph.g)) return null;
+    const n = Number(ph.n);
+    if (!Number.isSafeInteger(n) || n < 1) return null;
+    const it = (Array.isArray(ph.it) ? ph.it : []).slice(0, RC_NOMS_MAX).map((x) => {
+      const o = {};
+      if (!x || typeof x !== "object") return o;
+      const m = rcTexteDonnee(x.m);
+      if (m) o.m = m;
+      const p = rcPrix(x.p);
+      if (p != null) o.p = p;
+      const a = rcPrix(x.a);
+      if (a != null) o.a = a;
+      const z = rcTexteDonnee(x.z, 20);
+      if (z) o.z = z;
+      const e = rcTexteDonnee(x.e, 40);
+      if (e) o.e = e;
+      return o;
+    });
+    if (!it.length) return null;
+    const r = Math.max(0, Math.min(n - it.length, 99999));
+    return { s: ph.s, g: ph.g, n: Math.min(n, 99999), it, r };
+  }
+  function rcEuros(x, locale) {
+    const n = Number(x);
+    if (!Number.isFinite(n)) return "";
+    try {
+      return new Intl.NumberFormat(locale || "fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(n);
+    } catch (_) {
+      return String(n) + " €";
+    }
+  }
+  function rcTexte(phrase, traduire, locale) {
+    const ph = rcPhraseLue(phrase);
+    if (!ph || typeof traduire !== "function") return "";
+    const tx = (k, v2) => {
+      const t = traduire("rj." + k, v2);
+      return typeof t === "string" && t && t !== "rj." + k ? t : "";
+    };
+    const eur2 = (v2) => rcEuros(v2, locale);
+    const nom = (o) => o.m || "—";
+    const libelle = (o) => {
+      if (ph.s === "offres") return o.p != null ? tx("rc_offre_item", { p: eur2(o.p), m: nom(o) }) : nom(o);
+      if (ph.g === "prix") return o.a != null && o.p != null ? tx("rc_prix_item", { m: nom(o), a: eur2(o.a), p: eur2(o.p) }) : nom(o);
+      if (ph.g === "etat") return o.e ? nom(o) + " (" + o.e + ")" : nom(o);
+      if (ph.s === "achats") return o.z ? nom(o) + " · " + o.z : nom(o);
+      if (ph.g === "nouv" && ph.s === "ventes") return o.p != null ? nom(o) + ", " + eur2(o.p) : nom(o);
+      return nom(o);
+    };
+    let noms = ph.it.map(libelle).filter(Boolean);
+    if (!noms.length) return "";
+    if (noms.every((x2) => x2 === "—")) noms = ["—"];
+    let x = noms.join(noms.some((y) => y.includes(", ")) ? " · " : ", ");
+    if (ph.r > 0) {
+      const y = tx("rc_reste", { x, n: ph.r });
+      if (!y) return "";
+      x = y;
+    }
+    return tx("rc_" + ph.s + "_" + ph.g + (ph.n === 1 ? "_1" : "_n"), { n: ph.n, x });
+  }
+
   // src/robotJournal.js
   var RJ_MAX = 60;
   var RJ_VUS = 40;
@@ -54202,7 +54529,8 @@ ${desc}`);
     "envoi_ko",
     "saute",
     "rien",
-    "commandes"
+    "commandes",
+    "change"
   ];
   var RJ_SITES = ["vinted", "leboncoin", "vestiaire", "ebay", "kops", "vtools"];
   var RJ_SORTES = [
@@ -54309,6 +54637,11 @@ ${desc}`);
       if (RJ_SAUTS.includes(x.r)) o.r = x.r;
       else return null;
     }
+    if (k === "change") {
+      const ph = rcPhraseLue(x.ph);
+      if (!ph) return null;
+      return { ph };
+    }
     if (k === "commandes") {
       if (["apprise", "manque", "forme", "lues"].includes(x.i)) o.i = x.i;
       else return null;
@@ -54397,6 +54730,8 @@ ${desc}`);
         return v2.i === "lues" ? { cle: "e_cmd_lues", v: { l: v2.s, q: v2.q } } : { cle: "e_cmd_" + v2.i, v: {} };
       case "dressing":
         return { cle: v2.q != null ? "e_dressing" : "e_dressing_0", v: v2.q != null ? { q: v2.q } : {} };
+      case "change":
+        return { cle: "ch", v: { ph: v2.ph } };
       case "marque":
         return { cle: v2.n ? "e_marque" : "e_marque_0", v: v2.n ? { n: v2.n } : {} };
       default:
@@ -54493,6 +54828,7 @@ ${desc}`);
   }
   function rjTexte(p, traduire, locale, maintenant) {
     if (!p || !p.cle || typeof traduire !== "function") return "";
+    if (p.cle === "ch") return rcTexte(p.v && p.v.ph, traduire, locale);
     const v2 = Object.assign({}, p.v || {});
     if (v2.h != null) {
       v2.h = rjHeure(v2.h, locale, maintenant);
@@ -54699,7 +55035,37 @@ ${desc}`);
     "l.favoris": "Favoris",
     "l.lectures": "Lectures",
     "e_cmd_forme": "Commandes : Vinted a changé ses commandes",
-    "e_cmd_lues": "Relu sur Vinted · {l} : {q}"
+    "e_cmd_lues": "Relu sur Vinted · {l} : {q}",
+    "rc_ventes_nouv_1": "1 nouvelle vente : {x}",
+    "rc_ventes_nouv_n": "{n} nouvelles ventes : {x}",
+    "rc_ventes_etat_1": "Vente mise à jour : {x}",
+    "rc_ventes_etat_n": "{n} ventes mises à jour : {x}",
+    "rc_achats_nouv_1": "1 nouvel achat : {x}",
+    "rc_achats_nouv_n": "{n} nouveaux achats : {x}",
+    "rc_achats_relais_1": "Achat arrivé au point relais : {x}",
+    "rc_achats_relais_n": "{n} achats arrivés au point relais : {x}",
+    "rc_achats_etat_1": "Achat mis à jour : {x}",
+    "rc_achats_etat_n": "{n} achats mis à jour : {x}",
+    "rc_annonces_nouv_1": "1 nouvelle annonce : {x}",
+    "rc_annonces_nouv_n": "{n} nouvelles annonces : {x}",
+    "rc_annonces_pause_1": "1 annonce passée en pause : {x}",
+    "rc_annonces_pause_n": "{n} annonces passées en pause : {x}",
+    "rc_annonces_ligne_1": "1 annonce remise en ligne : {x}",
+    "rc_annonces_ligne_n": "{n} annonces remises en ligne : {x}",
+    "rc_annonces_reservee_1": "1 annonce réservée : {x}",
+    "rc_annonces_reservee_n": "{n} annonces réservées : {x}",
+    "rc_annonces_prix_1": "Prix changé : {x}",
+    "rc_annonces_prix_n": "{n} prix changés : {x}",
+    "rc_offres_nouv_1": "Offre reçue : {x}",
+    "rc_offres_nouv_n": "{n} offres reçues : {x}",
+    "rc_messages_nouv_1": "Nouveau message : {x}",
+    "rc_messages_nouv_n": "{n} nouveaux messages : {x}",
+    "rc_aimes_nouv_1": "Nouveau j’aime : {x}",
+    "rc_aimes_nouv_n": "{n} nouveaux j’aime : {x}",
+    "rc_offre_item": "{p} sur {m}",
+    "rc_prix_item": "{m} {a} → {p}",
+    "rc_reste": "{x} et {n} autres",
+    "rc_calme": "Tout est à jour"
   };
 
   // src/i18n/langues/en/robotJournal.js
@@ -54880,7 +55246,37 @@ ${desc}`);
     "l.favoris": "Favourites",
     "l.lectures": "Reads",
     "e_cmd_forme": "Orders: Vinted changed its orders",
-    "e_cmd_lues": "Read again on Vinted · {l}: {q}"
+    "e_cmd_lues": "Read again on Vinted · {l}: {q}",
+    "rc_ventes_nouv_1": "1 new sale: {x}",
+    "rc_ventes_nouv_n": "{n} new sales: {x}",
+    "rc_ventes_etat_1": "Sale updated: {x}",
+    "rc_ventes_etat_n": "{n} sales updated: {x}",
+    "rc_achats_nouv_1": "1 new purchase: {x}",
+    "rc_achats_nouv_n": "{n} new purchases: {x}",
+    "rc_achats_relais_1": "Purchase arrived at the pickup point: {x}",
+    "rc_achats_relais_n": "{n} purchases arrived at the pickup point: {x}",
+    "rc_achats_etat_1": "Purchase updated: {x}",
+    "rc_achats_etat_n": "{n} purchases updated: {x}",
+    "rc_annonces_nouv_1": "1 new listing: {x}",
+    "rc_annonces_nouv_n": "{n} new listings: {x}",
+    "rc_annonces_pause_1": "1 listing paused: {x}",
+    "rc_annonces_pause_n": "{n} listings paused: {x}",
+    "rc_annonces_ligne_1": "1 listing back online: {x}",
+    "rc_annonces_ligne_n": "{n} listings back online: {x}",
+    "rc_annonces_reservee_1": "1 listing reserved: {x}",
+    "rc_annonces_reservee_n": "{n} listings reserved: {x}",
+    "rc_annonces_prix_1": "Price changed: {x}",
+    "rc_annonces_prix_n": "{n} prices changed: {x}",
+    "rc_offres_nouv_1": "Offer received: {x}",
+    "rc_offres_nouv_n": "{n} offers received: {x}",
+    "rc_messages_nouv_1": "New message: {x}",
+    "rc_messages_nouv_n": "{n} new messages: {x}",
+    "rc_aimes_nouv_1": "New like: {x}",
+    "rc_aimes_nouv_n": "{n} new likes: {x}",
+    "rc_offre_item": "{p} on {m}",
+    "rc_prix_item": "{m} {a} → {p}",
+    "rc_reste": "{x} and {n} more",
+    "rc_calme": "Everything is up to date"
   };
 
   // src/i18n/langues/es/robotJournal.js
@@ -55061,7 +55457,37 @@ ${desc}`);
     "l.favoris": "Favoritos",
     "l.lectures": "Lecturas",
     "e_cmd_forme": "Pedidos: Vinted cambió sus pedidos",
-    "e_cmd_lues": "Releído en Vinted · {l}: {q}"
+    "e_cmd_lues": "Releído en Vinted · {l}: {q}",
+    "rc_ventes_nouv_1": "1 venta nueva: {x}",
+    "rc_ventes_nouv_n": "{n} ventas nuevas: {x}",
+    "rc_ventes_etat_1": "Venta actualizada: {x}",
+    "rc_ventes_etat_n": "{n} ventas actualizadas: {x}",
+    "rc_achats_nouv_1": "1 compra nueva: {x}",
+    "rc_achats_nouv_n": "{n} compras nuevas: {x}",
+    "rc_achats_relais_1": "Compra llegada al punto de recogida: {x}",
+    "rc_achats_relais_n": "{n} compras llegadas al punto de recogida: {x}",
+    "rc_achats_etat_1": "Compra actualizada: {x}",
+    "rc_achats_etat_n": "{n} compras actualizadas: {x}",
+    "rc_annonces_nouv_1": "1 anuncio nuevo: {x}",
+    "rc_annonces_nouv_n": "{n} anuncios nuevos: {x}",
+    "rc_annonces_pause_1": "1 anuncio en pausa: {x}",
+    "rc_annonces_pause_n": "{n} anuncios en pausa: {x}",
+    "rc_annonces_ligne_1": "1 anuncio de nuevo en línea: {x}",
+    "rc_annonces_ligne_n": "{n} anuncios de nuevo en línea: {x}",
+    "rc_annonces_reservee_1": "1 anuncio reservado: {x}",
+    "rc_annonces_reservee_n": "{n} anuncios reservados: {x}",
+    "rc_annonces_prix_1": "Precio cambiado: {x}",
+    "rc_annonces_prix_n": "{n} precios cambiados: {x}",
+    "rc_offres_nouv_1": "Oferta recibida: {x}",
+    "rc_offres_nouv_n": "{n} ofertas recibidas: {x}",
+    "rc_messages_nouv_1": "Mensaje nuevo: {x}",
+    "rc_messages_nouv_n": "{n} mensajes nuevos: {x}",
+    "rc_aimes_nouv_1": "Nuevo me gusta: {x}",
+    "rc_aimes_nouv_n": "{n} nuevos me gusta: {x}",
+    "rc_offre_item": "{p} por {m}",
+    "rc_prix_item": "{m} {a} → {p}",
+    "rc_reste": "{x} y {n} más",
+    "rc_calme": "Todo está al día"
   };
 
   // src/i18n/langues/it/robotJournal.js
@@ -55242,7 +55668,37 @@ ${desc}`);
     "l.favoris": "Preferiti",
     "l.lectures": "Letture",
     "e_cmd_forme": "Ordini: Vinted ha cambiato i suoi ordini",
-    "e_cmd_lues": "Riletto su Vinted · {l}: {q}"
+    "e_cmd_lues": "Riletto su Vinted · {l}: {q}",
+    "rc_ventes_nouv_1": "1 nuova vendita: {x}",
+    "rc_ventes_nouv_n": "{n} nuove vendite: {x}",
+    "rc_ventes_etat_1": "Vendita aggiornata: {x}",
+    "rc_ventes_etat_n": "{n} vendite aggiornate: {x}",
+    "rc_achats_nouv_1": "1 nuovo acquisto: {x}",
+    "rc_achats_nouv_n": "{n} nuovi acquisti: {x}",
+    "rc_achats_relais_1": "Acquisto arrivato al punto di ritiro: {x}",
+    "rc_achats_relais_n": "{n} acquisti arrivati al punto di ritiro: {x}",
+    "rc_achats_etat_1": "Acquisto aggiornato: {x}",
+    "rc_achats_etat_n": "{n} acquisti aggiornati: {x}",
+    "rc_annonces_nouv_1": "1 nuovo annuncio: {x}",
+    "rc_annonces_nouv_n": "{n} nuovi annunci: {x}",
+    "rc_annonces_pause_1": "1 annuncio in pausa: {x}",
+    "rc_annonces_pause_n": "{n} annunci in pausa: {x}",
+    "rc_annonces_ligne_1": "1 annuncio di nuovo online: {x}",
+    "rc_annonces_ligne_n": "{n} annunci di nuovo online: {x}",
+    "rc_annonces_reservee_1": "1 annuncio riservato: {x}",
+    "rc_annonces_reservee_n": "{n} annunci riservati: {x}",
+    "rc_annonces_prix_1": "Prezzo cambiato: {x}",
+    "rc_annonces_prix_n": "{n} prezzi cambiati: {x}",
+    "rc_offres_nouv_1": "Offerta ricevuta: {x}",
+    "rc_offres_nouv_n": "{n} offerte ricevute: {x}",
+    "rc_messages_nouv_1": "Nuovo messaggio: {x}",
+    "rc_messages_nouv_n": "{n} nuovi messaggi: {x}",
+    "rc_aimes_nouv_1": "Nuovo mi piace: {x}",
+    "rc_aimes_nouv_n": "{n} nuovi mi piace: {x}",
+    "rc_offre_item": "{p} per {m}",
+    "rc_prix_item": "{m} {a} → {p}",
+    "rc_reste": "{x} e altri {n}",
+    "rc_calme": "Tutto è aggiornato"
   };
 
   // src/i18n/langues/de/robotJournal.js
@@ -55423,7 +55879,37 @@ ${desc}`);
     "l.favoris": "Favoriten",
     "l.lectures": "Lesevorgänge",
     "e_cmd_forme": "Bestellungen: Vinted hat sie geändert",
-    "e_cmd_lues": "Erneut auf Vinted gelesen · {l}: {q}"
+    "e_cmd_lues": "Erneut auf Vinted gelesen · {l}: {q}",
+    "rc_ventes_nouv_1": "1 neuer Verkauf: {x}",
+    "rc_ventes_nouv_n": "{n} neue Verkäufe: {x}",
+    "rc_ventes_etat_1": "Verkauf aktualisiert: {x}",
+    "rc_ventes_etat_n": "{n} Verkäufe aktualisiert: {x}",
+    "rc_achats_nouv_1": "1 neuer Kauf: {x}",
+    "rc_achats_nouv_n": "{n} neue Käufe: {x}",
+    "rc_achats_relais_1": "Kauf an der Abholstelle angekommen: {x}",
+    "rc_achats_relais_n": "{n} Käufe an der Abholstelle angekommen: {x}",
+    "rc_achats_etat_1": "Kauf aktualisiert: {x}",
+    "rc_achats_etat_n": "{n} Käufe aktualisiert: {x}",
+    "rc_annonces_nouv_1": "1 neue Anzeige: {x}",
+    "rc_annonces_nouv_n": "{n} neue Anzeigen: {x}",
+    "rc_annonces_pause_1": "1 Anzeige pausiert: {x}",
+    "rc_annonces_pause_n": "{n} Anzeigen pausiert: {x}",
+    "rc_annonces_ligne_1": "1 Anzeige wieder online: {x}",
+    "rc_annonces_ligne_n": "{n} Anzeigen wieder online: {x}",
+    "rc_annonces_reservee_1": "1 Anzeige reserviert: {x}",
+    "rc_annonces_reservee_n": "{n} Anzeigen reserviert: {x}",
+    "rc_annonces_prix_1": "Preis geändert: {x}",
+    "rc_annonces_prix_n": "{n} Preise geändert: {x}",
+    "rc_offres_nouv_1": "Angebot erhalten: {x}",
+    "rc_offres_nouv_n": "{n} Angebote erhalten: {x}",
+    "rc_messages_nouv_1": "Neue Nachricht: {x}",
+    "rc_messages_nouv_n": "{n} neue Nachrichten: {x}",
+    "rc_aimes_nouv_1": "Neues Gefällt mir: {x}",
+    "rc_aimes_nouv_n": "{n} neue Gefällt mir: {x}",
+    "rc_offre_item": "{p} für {m}",
+    "rc_prix_item": "{m} {a} → {p}",
+    "rc_reste": "{x} und {n} weitere",
+    "rc_calme": "Alles ist aktuell"
   };
 
   // src/reconnu/ancienne.js

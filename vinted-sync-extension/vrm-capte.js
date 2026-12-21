@@ -101,6 +101,8 @@
     versements: { fr: ['{n} versement daté', '{n} versements datés'], en: ['{n} payout dated', '{n} payouts dated'], es: ['{n} pago fechado', '{n} pagos fechados'], it: ['{n} pagamento datato', '{n} pagamenti datati'], de: ['{n} Auszahlung datiert', '{n} Auszahlungen datiert'] },
     numerotes: { fr: ['{n} numéro donné', '{n} numéros donnés'], en: ['{n} number given', '{n} numbers given'], es: ['{n} número asignado', '{n} números asignados'], it: ['{n} numero assegnato', '{n} numeri assegnati'], de: ['{n} Nummer vergeben', '{n} Nummern vergeben'] },
     // 5.621 (`robotlu`) : CE QUE CHAQUE LECTURE A ÉCRIT dans VRM (les nombres de l'écriture ; « (+—) » = nouveaux pas sus).
+    // 20 déc. (`robotdiff`) : rien n'a changé — dit au plus une fois par visite du compte (le fond en décide).
+    a_jour: { fr: 'Tout est à jour', en: 'Everything is up to date', es: 'Todo está al día', it: 'Tutto è aggiornato', de: 'Alles ist aktuell' },
     lu: { fr: 'Lu, dans VRM : {x}', en: 'Read, in VRM: {x}', es: 'Leído, en VRM: {x}', it: 'Letto, in VRM: {x}', de: 'Gelesen, in VRM: {x}' },
     lu_ventes: { fr: ['{n} vente', '{n} ventes'], en: ['{n} sale', '{n} sales'], es: ['{n} venta', '{n} ventas'], it: ['{n} vendita', '{n} vendite'], de: ['{n} Verkauf', '{n} Verkäufe'] },
     lu_achats: { fr: ['{n} achat', '{n} achats'], en: ['{n} purchase', '{n} purchases'], es: ['{n} compra', '{n} compras'], it: ['{n} acquisto', '{n} acquisti'], de: ['{n} Kauf', '{n} Käufe'] },
@@ -455,6 +457,8 @@
     lotDit = l.lot;
     envoyer('capteVu', { lot: l.lot });
     const n = Object.assign({}, l.n || {});
+    // 20 déc. (`robotdiff`) : ce que le lot NOMME (`ph`) est dit par les phrases du fond (`vrmRobotLus`, ci-dessus) — pas deux fois en nombres.
+    for (const ph of Array.isArray(l.ph) ? l.ph : []) if (ph && ph.s) delete n[ph.s];
     if (reglage === 'ventes') for (const s of Object.keys(n)) { if (s !== 'ventes' && s !== 'bordereaux') delete n[s]; }
     if (reglage === 'essentiel') for (const s of Object.keys(n)) { if (!ESSENTIEL.has(s)) delete n[s]; }
     const fiches = Array.isArray(l.details) ? l.details : [];
@@ -621,6 +625,28 @@
   const LUS_ORDRE = ['ventes', 'achats', 'bordereaux', 'messages', 'offres', 'aimes', 'annonces', 'codes', 'versements', 'numerotes'];
   const cleCompteLu = (c) => String(c == null ? '' : c).replace(/^lbc-account:/i, '');
   let lusAttente = null;
+  // 20 déc. (`robotdiff`, <robot-changements-regle> du fond) : une entrée qui NOMME ses changements (`tx` : les phrases du fond,
+  //   dans les cinq langues — « 1 nouvelle vente : Nike Air Max 90, 45 € ») est dite telle quelle, une phrase par bulle ; une
+  //   entrée `calme` (rien n'a changé, la 1re fois de la visite) dit « Tout est à jour », court. Les nombres restent pour une
+  //   lecture qui ne dit pas qui sont ses lignes (bordereaux, codes, Leboncoin et Vestiaire tant que leur capture ne les donne pas).
+  let txAttente = null;
+  function direChangements() {
+    if (direChangements.t) return;
+    direChangements.t = setTimeout(() => {
+      direChangements.t = null;
+      const a = txAttente; txAttente = null;
+      if (!a) return;
+      const textes = a.textes.slice(0, 6);
+      if (textes.length) {
+        coin.setAttribute('data-lu-change', a.sortes.join(','));
+        coin.setAttribute('data-lu-change-n', String(textes.length));
+        dire(textes.map((texte, i) => ({ texte, coche: i === 0, humeur: 'content', ms: Math.min(5200, 1800 + texte.length * 35) })));
+      } else if (a.calme) {
+        coin.setAttribute('data-lu-calme', '1');
+        dire([{ texte: T('a_jour'), coche: true, humeur: 'content', ms: 1400 }]);
+      }
+    }, 1200);
+  }
   function lireLus(liste) {
     if (!Array.isArray(liste)) { try { chrome.storage.local.get('vrmRobotLus', (g) => { void chrome.runtime.lastError; lireLus(g && Array.isArray(g.vrmRobotLus) ? g.vrmRobotLus : []); }); } catch (_) {} return; }
     if (document.visibilityState !== 'visible' || !ici || !ici.site || ici.outil || reglage === 'non') return;
@@ -630,6 +656,15 @@
       if (!(Number.isSafeInteger(x.lus) && x.lus > 0) || !LUS_ORDRE.includes(x.s)) continue;
       if (reglage === 'ventes' && x.s !== 'ventes' && x.s !== 'bordereaux') continue;
       if (reglage === 'essentiel' && !ESSENTIEL.has(x.s)) continue;
+      if ((x.tx && typeof x.tx === 'object') || x.calme === true) {
+        const l = x.tx && typeof x.tx === 'object' ? (Array.isArray(x.tx[langue()]) ? x.tx[langue()] : Array.isArray(x.tx.fr) ? x.tx.fr : []) : [];
+        txAttente = txAttente || { textes: [], sortes: [], calme: false };
+        for (const t of l) if (typeof t === 'string' && t && t.length <= 400 && !txAttente.textes.includes(t)) txAttente.textes.push(t);
+        if (l.length && !txAttente.sortes.includes(x.s)) txAttente.sortes.push(x.s);
+        if (x.calme === true) txAttente.calme = true;
+        direChangements();
+        continue;
+      }
       const k = x.s + '|' + x.lus, avant = LUS_REDIT.get(x.s);
       if (!(x.nv > 0) && avant && avant.k === k && Date.now() - avant.t < 600000) continue;   // la même lecture, rien de neuf : déjà dite
       LUS_REDIT.set(x.s, { k, t: Date.now() });

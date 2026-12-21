@@ -31,6 +31,28 @@ export function nombresCapte(l) {
 export function partiesCapte(l, tr) {
   return nombresCapte(l).map(({ s, n }) => ({ s, n, texte: tr(l.relie && LU_A_LA_CONNEXION.has(s) ? `capte.lu.${s}` : `capte.s.${s}`, { n }) }));
 }
+// 20 déc. (`robotdiff`, ext. ≥ la version de `robotdiff`) : les CHANGEMENTS NOMMÉS d'un lot — les phrases que le robot de la
+//   page dit aussi (« 1 nouvelle vente : Nike Air Max 90, 45 € »), rendues par l'extension dans les cinq langues (`tx`) ; ici
+//   on prend celles de la langue de l'app (sinon le français), propres, 8 au plus. Les sortes qu'elles nomment (`ph[].s`) ne
+//   sont plus redites en nombres (`sansSortesNommees`). Aucune phrase ⇒ [] (rien d'inventé).
+export function textesLot(l, langue) {
+  if (!lotValide(l) || !l.tx || typeof l.tx !== 'object') return [];
+  const t = Array.isArray(l.tx[langue]) ? l.tx[langue] : Array.isArray(l.tx.fr) ? l.tx.fr : [];
+  const out = [];
+  for (const x of t) { const v = typeof x === 'string' ? x.replace(/\s+/g, ' ').trim() : ''; if (v && v.length <= 400 && !out.includes(v)) out.push(v); }
+  return out.slice(0, 8);
+}
+export function sortesNommees(l) {
+  return new Set((lotValide(l) && Array.isArray(l.ph) ? l.ph : []).map((x) => (x && typeof x.s === 'string' ? x.s : '')).filter((s) => SORTES_CAPTE.includes(s)));
+}
+export function sansSortesNommees(l) {
+  if (!lotValide(l)) return l;
+  const noms = sortesNommees(l);
+  if (!noms.size) return l;
+  const n = Object.assign({}, l.n), ids = Object.assign({}, l.ids || {});
+  for (const s of noms) { delete n[s]; delete ids[s]; }
+  return Object.assign({}, l, { n, ids });
+}
 // Ce qui reste à dire d'un lot : ses nombres moins ce que l'app a déjà dit de CE lot.
 export function resteADire(l, dejaDit) {
   if (!lotValide(l)) return null;

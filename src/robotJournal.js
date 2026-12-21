@@ -8,6 +8,8 @@
 //
 // LE JOURNAL : [{ id, at, k, p, c, v, x }] — le plus récent d'abord, 30 au plus, 48 h au plus.
 //   k  le code du fait (RJ_CODES) · p le site · c le compte · v des nombres et des codes (jamais un texte, un titre, un pseudo)
+//   (20 déc., `robotdiff`, Julien : « nomme chaque changement ») SAUF le fait `change` : il porte UNE phrase de
+//   src/robotChangements.js (titres et prix LUS dans SES lignes, par identité, « — » quand inconnu ; jamais un pseudo).
 //   x  combien de fois ce même fait est revenu (le même fait dans les 10 min n'ajoute pas de ligne : il remonte, x + 1).
 // « MAINTENANT » (`rjMaintenant`) : UNE phrase, la plus importante, d'après les faits que le fond a posés (sa pause, sa file,
 //   la santé du compte, son lien avec VRM, sa version). Un fait PAS SU (null) ne vaut jamais « tout va bien » : la phrase le dit.
@@ -16,6 +18,7 @@
 //   une fois par fait ; tout le reste se lit dans « Pourquoi ? » (les captures ont déjà leurs phrases, les retours d'action
 //   leurs bulles : rien n'est dit deux fois).
 
+import { rcPhraseLue, rcTexte } from './robotChangements.js';
 // <robot-journal-regle>
 export const RJ_MAX = 60;
 export const RJ_VUS = 40;
@@ -27,7 +30,7 @@ export const RJ_CAPTURES = ['envoi', 'envoi_ko', 'saute', 'rien'];
 export const RJ_VIE_MS = 48 * 3600000;
 export const RJ_CODES = ['pause', 'prudence', 'verification', 'moderation', 'deconnecte', 'verif_passee', 'arret', 'reprise', 'restreint',
   'plafond', 'plafond_jour', 'action', 'envoi', 'dressing', 'marque',
-  'envoi_ko', 'saute', 'rien', 'commandes'];
+  'envoi_ko', 'saute', 'rien', 'commandes', 'change'];
 export const RJ_SITES = ['vinted', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'vtools'];
 export const RJ_SORTES = ['republier', 'baisse', 'masquer', 'supprimer', 'publier', 'favori', 'lot', 'message', 'offre', 'reponse', 'agent', 'relance',
   'bordereau', 'vacances', 'evaluation', 'apresvente', 'pause', 'retrait', 'prix', 'autre'];
@@ -64,6 +67,7 @@ function rjVars(k, v) {
   if (k === 'envoi' || k === 'envoi_ko' || k === 'saute' || k === 'rien') { if (RJ_LUS.includes(x.s)) o.s = x.s; else return null; }
   if (k === 'envoi_ko') { if (RJ_ECHECS.includes(x.e)) o.e = x.e; else o.e = 'autre'; }
   if (k === 'saute') { if (RJ_SAUTS.includes(x.r)) o.r = x.r; else return null; }
+  if (k === 'change') { const ph = rcPhraseLue(x.ph); if (!ph) return null; return { ph }; }
   if (k === 'commandes') {
     if (['apprise', 'manque', 'forme', 'lues'].includes(x.i)) o.i = x.i; else return null;
     if (x.i === 'lues') { if (x.s === 'ventes' || x.s === 'achats') o.s = x.s; else return null; if (o.q == null) return null; }
@@ -142,6 +146,7 @@ export function rjPhrase(e) {
     case 'rien': return { cle: 'e_rien', v: { l: v.s } };
     case 'commandes': return v.i === 'lues' ? { cle: 'e_cmd_lues', v: { l: v.s, q: v.q } } : { cle: 'e_cmd_' + v.i, v: {} };
     case 'dressing': return { cle: v.q != null ? 'e_dressing' : 'e_dressing_0', v: v.q != null ? { q: v.q } : {} };
+    case 'change': return { cle: 'ch', v: { ph: v.ph } };
     case 'marque': return { cle: v.n ? 'e_marque' : 'e_marque_0', v: v.n ? { n: v.n } : {} };
     default: return { cle: 'e_' + f.k, v: {} };
   }
@@ -250,6 +255,7 @@ export function rjHeure(ms, locale, maintenant) {
 }
 export function rjTexte(p, traduire, locale, maintenant) {
   if (!p || !p.cle || typeof traduire !== 'function') return '';
+  if (p.cle === 'ch') return rcTexte(p.v && p.v.ph, traduire, locale);   // 20 déc. : « 1 nouvelle vente : Nike Air Max 90, 45 € »
   const v = Object.assign({}, p.v || {});
   if (v.h != null) { v.h = rjHeure(v.h, locale, maintenant); if (!v.h) return ''; }
   const tx = (k, vv) => { const t = traduire('rj.' + k, vv); return typeof t === 'string' && t && t !== 'rj.' + k ? t : ''; };

@@ -1,0 +1,168 @@
+// ── src/robotChangements.js — LE ROBOT NOMME CE QUI A CHANGÉ (20 déc. 2026, `robotdiff`) ─────────────────────────────────────
+// Julien (20 déc.) : le robot ne dit plus des nombres (« Lu : 49 annonces »), il nomme CHAQUE changement en clair :
+//   « 1 nouvelle vente : Nike Air Max 90, 45 € » · « 2 annonces passées en pause : Asics Gel-Kayano 14, Vans Old Skool »
+//   « Offre reçue : 38 € sur New Balance 550 » · « Achat arrivé au point relais : Veste Nike · 38 »
+// UNE règle pure, la même pour l'extension (recopiée dans background.js par scripts/recopier-gardes-extension.cjs) et pour
+// l'app (« Maintenant », le journal du robot). Rien ici ne lit ni n'écrit.
+// <robot-changements-regle>
+//   · PAR IDENTITÉ seulement (id d'annonce, n° de transaction, conversation@offre) : jamais par titre ni ressemblance (§5).
+//   · Les valeurs viennent de la LIGNE LUE (titre, prix, état, taille) ; inconnue ⇒ « — », jamais inventée.
+//   · Un « nouveau » est celui que l'appelant a prouvé neuf (sa mémoire d'identités, née après le point de départ) ; un
+//     changement d'état compare l'état RANGÉ de CETTE identité à celui qu'on vient de lire. Une identité absente d'une lecture
+//     n'est JAMAIS « partie » (une absence ne prouve rien : page partielle, filtre, pause).
+//   · Première lecture d'une identité (aucun état rangé) ⇒ aucun changement dit : c'est le point de départ.
+//   · Plusieurs ⇒ groupés par sorte et par geste, 3 noms au plus puis « et N autres ».
+//   · L'argent est en euros : un prix dans une autre devise n'est pas dit (« — » n'est pas mis à la place d'un montant).
+// </robot-changements-regle>
+
+export const RC_SORTES = ['ventes', 'achats', 'annonces', 'offres', 'messages', 'aimes'];
+// Les gestes, dans l'ordre où on les dit.
+export const RC_GESTES = ['nouv', 'relais', 'pause', 'ligne', 'reservee', 'prix', 'etat'];
+export const RC_NOMS_MAX = 3;
+export const RC_ETATS_MAX = 3000;          // identités gardées par sorte (les plus récentes)
+const RC_GESTES_SORTE = {
+  annonces: ['nouv', 'pause', 'ligne', 'reservee', 'prix'],
+  ventes: ['nouv', 'etat'],
+  achats: ['nouv', 'relais', 'etat'],
+  offres: ['nouv'],
+  messages: ['nouv'],
+  aimes: ['nouv'],
+};
+const RE_ID = /^[\w:.@+-]{1,120}$/;
+// Un texte de donnée (titre, taille, statut) remis propre : sans caractère de contrôle, espaces resserrés, borné.
+export function rcTexteDonnee(x, max = 60) {
+  if (x == null || typeof x === 'object') return null;
+  const t = String(x).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t;
+}
+// Un montant en euros : `{ amount, currency_code }`, `"45.0"`, 45 ; une autre devise ⇒ null (jamais converti).
+export function rcPrix(v) {
+  if (v == null || v === '') return null;
+  let a = v, dev = null;
+  if (typeof v === 'object') { a = v.amount; dev = v.currency_code || v.currency || null; }
+  if (dev != null && String(dev).toUpperCase() !== 'EUR') return null;
+  const n = Number(String(a == null ? '' : a).replace(',', '.'));
+  return Number.isFinite(n) && n >= 0 && n < 1e7 ? Math.round(n * 100) / 100 : null;
+}
+// Une ligne lue, normalisée : { id, m (titre), p (prix €), e (état : code ou statut lu), z (taille) }.
+export function rcItem(x) {
+  if (!x || typeof x !== 'object') return null;
+  const id = String(x.id == null ? '' : x.id);
+  if (!RE_ID.test(id)) return null;
+  const i = x.i && typeof x.i === 'object' ? x.i : {};
+  return { id, m: rcTexteDonnee(i.m), p: rcPrix(i.p), e: rcTexteDonnee(i.e, 40), z: rcTexteDonnee(i.z, 20) };
+}
+// L'état rangé d'une identité : [état, prix].
+const lireRange = (avant, id) => { const v = avant && Object.prototype.hasOwnProperty.call(avant, id) ? avant[id] : undefined; return Array.isArray(v) ? { e: v[0] == null ? null : String(v[0]), p: typeof v[1] === 'number' ? v[1] : null } : null; };
+// Compare une lecture à ce qui est rangé. `avant` : { id: [état, prix] } (null = rien de rangé pour cette sorte) ;
+// `items` : les lignes lues ({ id, i: { m, p, e, z } }) ; `nouveaux` : les identités que l'appelant a prouvées neuves.
+// Rend { ch: [{ g, id, m, p, z, e, a }], etat } — `etat` : ce qu'il faut ranger (fusionné, l'ancien gardé, borné).
+export function rcComparer(sorte, avant, items, nouveaux) {
+  const gestes = RC_GESTES_SORTE[sorte] || ['nouv'];
+  const neufs = new Set((Array.isArray(nouveaux) ? nouveaux : nouveaux instanceof Set ? [...nouveaux] : []).map(String));
+  const base = avant && typeof avant === 'object' && !Array.isArray(avant) ? avant : null;
+  const etat = Object.assign({}, base || {});
+  const ch = [];
+  const vus = new Set();
+  for (const brut of Array.isArray(items) ? items : []) {
+    const it = rcItem(brut);
+    if (!it || vus.has(it.id)) continue;
+    vus.add(it.id);
+    const r = lireRange(base, it.id);
+    const ligne = { id: it.id, m: it.m, p: it.p, z: it.z, e: it.e };
+    if (neufs.has(it.id) && gestes.includes('nouv')) ch.push(Object.assign({ g: 'nouv' }, ligne));
+    else if (r) {
+      const e0 = r.e, e1 = it.e;
+      let g = null;
+      if (sorte === 'annonces') {
+        if (e1 === 'pause' && e0 && e0 !== 'pause') g = 'pause';
+        else if (e1 === 'ligne' && e0 === 'pause') g = 'ligne';
+        else if (e1 === 'reservee' && e0 && e0 !== 'reservee') g = 'reservee';
+      } else if (sorte === 'achats') {
+        if (e1 === 'relais' && e0 && e0 !== 'relais') g = 'relais';
+        else if (e0 && e1 && e0 !== e1 && e1 !== 'relais') g = 'etat';
+      } else if (sorte === 'ventes') {
+        if (e0 && e1 && e0 !== e1) g = 'etat';
+      }
+      if (g && gestes.includes(g)) ch.push(Object.assign({ g }, ligne));
+      else if (gestes.includes('prix') && e0 === e1 && r.p != null && it.p != null && r.p !== it.p) ch.push(Object.assign({ g: 'prix', a: r.p }, ligne));
+    }
+    // L'état rangé : ce qu'on vient de lire ; un champ illisible garde l'ancien (« pas su » n'efface rien).
+    const e = it.e != null ? it.e : (r ? r.e : null), p = it.p != null ? it.p : (r ? r.p : null);
+    delete etat[it.id];
+    etat[it.id] = [e, p];
+  }
+  const cles = Object.keys(etat);
+  if (cles.length > RC_ETATS_MAX) for (const k of cles.slice(0, cles.length - RC_ETATS_MAX)) delete etat[k];
+  return { ch, etat };
+}
+// Les changements groupés en phrases : [{ s, g, n, it: [≤ 3 lignes], r }] (r : combien ne sont pas nommés).
+export function rcPhrases(sorte, ch, max = RC_NOMS_MAX) {
+  if (!RC_SORTES.includes(sorte)) return [];
+  const l = Array.isArray(ch) ? ch : [];
+  const out = [];
+  for (const g of RC_GESTES) {
+    const lot = l.filter((x) => x && x.g === g);
+    if (!lot.length) continue;
+    const it = lot.slice(0, max).map((x) => {
+      const o = {};
+      const m = rcTexteDonnee(x.m); if (m) o.m = m;
+      const p = rcPrix(x.p); if (p != null) o.p = p;
+      const a = rcPrix(x.a); if (a != null) o.a = a;
+      const z = rcTexteDonnee(x.z, 20); if (z) o.z = z;
+      const e = rcTexteDonnee(x.e, 40); if (e && g === 'etat') o.e = e;
+      return o;
+    });
+    out.push({ s: sorte, g, n: lot.length, it, r: Math.max(0, lot.length - it.length) });
+  }
+  return out;
+}
+// Une phrase relue (stockage, présence) remise en forme ; illisible ⇒ null (jamais une phrase inventée).
+export function rcPhraseLue(ph) {
+  if (!ph || typeof ph !== 'object' || !RC_SORTES.includes(ph.s) || !(RC_GESTES_SORTE[ph.s] || []).includes(ph.g)) return null;
+  const n = Number(ph.n);
+  if (!Number.isSafeInteger(n) || n < 1) return null;
+  const it = (Array.isArray(ph.it) ? ph.it : []).slice(0, RC_NOMS_MAX).map((x) => {
+    const o = {}; if (!x || typeof x !== 'object') return o;
+    const m = rcTexteDonnee(x.m); if (m) o.m = m;
+    const p = rcPrix(x.p); if (p != null) o.p = p;
+    const a = rcPrix(x.a); if (a != null) o.a = a;
+    const z = rcTexteDonnee(x.z, 20); if (z) o.z = z;
+    const e = rcTexteDonnee(x.e, 40); if (e) o.e = e;
+    return o;
+  });
+  if (!it.length) return null;
+  const r = Math.max(0, Math.min(n - it.length, 99999));
+  return { s: ph.s, g: ph.g, n: Math.min(n, 99999), it, r };
+}
+// Un montant dit comme un vendeur le dit : « 45 € », « 45,50 € ».
+export function rcEuros(x, locale) {
+  const n = Number(x);
+  if (!Number.isFinite(n)) return '';
+  try { return new Intl.NumberFormat(locale || 'fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(n); } catch (_) { return String(n) + ' €'; }
+}
+// UNE phrase en texte, dans la langue de celui qui parle : `traduire(cle, vars)` (l'app : tr ; l'extension : ses dictionnaires
+// recopiés). Clé inconnue ⇒ '' (jamais une phrase inventée).
+export function rcTexte(phrase, traduire, locale) {
+  const ph = rcPhraseLue(phrase);
+  if (!ph || typeof traduire !== 'function') return '';
+  const tx = (k, v) => { const t = traduire('rj.' + k, v); return typeof t === 'string' && t && t !== 'rj.' + k ? t : ''; };
+  const eur = (v) => rcEuros(v, locale);
+  const nom = (o) => o.m || '—';
+  const libelle = (o) => {
+    if (ph.s === 'offres') return o.p != null ? tx('rc_offre_item', { p: eur(o.p), m: nom(o) }) : nom(o);
+    if (ph.g === 'prix') return o.a != null && o.p != null ? tx('rc_prix_item', { m: nom(o), a: eur(o.a), p: eur(o.p) }) : nom(o);
+    if (ph.g === 'etat') return o.e ? nom(o) + ' (' + o.e + ')' : nom(o);
+    if (ph.s === 'achats') return o.z ? nom(o) + ' · ' + o.z : nom(o);
+    if (ph.g === 'nouv' && ph.s === 'ventes') return o.p != null ? nom(o) + ', ' + eur(o.p) : nom(o);
+    return nom(o);
+  };
+  let noms = ph.it.map(libelle).filter(Boolean);
+  if (!noms.length) return '';
+  if (noms.every((x) => x === '—')) noms = ['—'];
+  // Les noms séparés par « , » ; un libellé qui porte déjà une virgule (« Nike, 45 € ») ⇒ séparés par « · ».
+  let x = noms.join(noms.some((y) => y.includes(', ')) ? ' · ' : ', ');
+  if (ph.r > 0) { const y = tx('rc_reste', { x, n: ph.r }); if (!y) return ''; x = y; }
+  return tx('rc_' + ph.s + '_' + ph.g + (ph.n === 1 ? '_1' : '_n'), { n: ph.n, x });
+}
