@@ -156,3 +156,8 @@
   .vrm-apx-tampon{transform:translate(-50%,-50%) rotate(-6deg);}
   .vrm-apx-barre span{transition:none;}
 }
+/* (12 déc., lot parametres-propres) Aperçu pas dessiné (en cours, indisponible) : une place dans la teinte de la carte,
+   jamais un rectangle blanc sur le noir (8 blocs blancs « Aperçu indisponible » à 1512, sombre). */
+.vrm-tampons-vignette:not([data-etat="ok"]) .vrm-tampons-vignette-page{border-radius:8px;background:var(--n-carte-2,rgba(120,120,128,.12));}
+.vrm-tampons-vignette:not([data-etat="ok"]) .vrm-tampons-vignette-page canvas{background:transparent;box-shadow:none;}
+.vrm-tampons-vignette:not([data-etat="ok"]) .vrm-tampons-attente{color:var(--n-encre-2,#6e6e73);padding:0 8px;text-align:center;}

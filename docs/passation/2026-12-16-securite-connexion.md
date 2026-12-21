@@ -128,3 +128,16 @@ Relancés verts : `audit-traduction` 55, `audit-confort-securite` 98, `audit-sec
   seul `/auth/v1/settings` (public) a été lu.
 - Que l'anti-robot est TOUJOURS appliqué par Supabase : la sonde (un envoi de code sans jeton) n'a pas été
   faite — aucune requête d'essai vers la production. Le geste 2 dit où le voir.
+
+## 19 déc. — O1 complété : « Renvoyer le code » et le banc rendu
+
+O1 est sur main par #2148 (« Recevoir le code », puis le mot de passe avec ce code). Ajouté par-dessus, sans le refaire :
+- **« Renvoyer le code »** sous le champ du code (`data-reauth-renvoyer`) : grisé 60 s après chaque envoi, ou le temps
+  que Supabase impose (« after N seconds » ⇒ `authReauthDemander` rend `attente`, lu par `delaiDemandeEmail`) ; un NOUVEAU
+  code part seulement sur SON toucher, jamais tout seul (un code faux n'en redemande pas). Textes `reglages.mdp.renvoyer`
+  et `reglages.mdp.renvoyerDans` en 5 langues ; ligne « Quoi de neuf » `mdp-renvoyer-code`.
+- **Banc `scripts/bancs/reauth-mdp.cjs`** (vrai `dist/`, 390 tactile et 1512, clair et sombre, 32 contrôles ; dans
+  `reprise-chantiers.yml`) : règle du mot de passe, un seul envoi, code faux sans renvoi, « Renvoyer » rallumé après 60 s
+  (horloge de Playwright avancée) et un seul envoi par toucher, bon code ⇒ feuille fermée ; phrase, alerte et bouton sans
+  `tnum`. Sur main : 4 rouges (390 clair) ; après : vert.
+- `audit-securite-reauth` 24/24 (le 429 rend `attente: 42`) ; sur main 23/24.

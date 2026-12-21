@@ -19,21 +19,20 @@ const cle = (uid) => `vrm_plan_regle_${uid}`;
 let _regle = LIBRE, _uid = '';
 const _ecoutes = new Set();
 
-// (9 nov., Solo par plateforme) La signature compte AUSSI le compte vendeur de
-// Leboncoin, eBay et Vestiaire (`signatureRegle`) : un choix sur l'une d'elles
-// remonte l'app comme un choix Vinted.
+// (19 déc., offres 20/25) La signature est la PLATEFORME Solo (`signatureRegle`) :
+// un changement de plateforme remonte l'app.
 export const signatureDe = (r) => signatureRegle(r);
 export const reglePlanCourante = () => _regle;
 export const signaturePlan = () => signatureDe(_regle);
 // Le prédicat qu'appellent `compteEcarte` (App.jsx) et les écrans : vrai
-// seulement quand c'est SÛR (Solo, compte vendeur choisi, autre compte).
+// seulement quand c'est SÛR (Solo, plateforme choisie qui n'est pas Vinted, compte connu).
 export const venteHorsPlanUid = (uid) => venteHorsPlan(_regle, uid);
 
 function poser(r) {
   const avant = signatureDe(_regle);
-  _regle = r && (r.bride || brideAutres(r)) ? r : (r ? { ...LIBRE, plan: r.plan || null } : LIBRE);
-  const garde = _regle.bride || brideAutres(_regle);
-  if (_uid) { try { garde ? localStorage.setItem(cle(_uid), JSON.stringify({ plan: _regle.plan, compteVendeur: _regle.bride ? _regle.vendeur : null, comptesVendeurs: _regle.autres, comptesSup: _regle.bride ? { liste: _regle.vendeursSup || [] } : null })) : localStorage.removeItem(cle(_uid)); } catch (_) {} }
+  _regle = r && brideAutres(r) ? r : (r ? { ...LIBRE, plan: r.plan || null } : LIBRE);
+  // (19 déc., offres 20/25) Gardé sur l'appareil : le plan et la PLATEFORME Solo (jamais un compte).
+  if (_uid) { try { brideAutres(_regle) ? localStorage.setItem(cle(_uid), JSON.stringify({ plan: _regle.plan, plateformeSolo: _regle.plateforme })) : localStorage.removeItem(cle(_uid)); } catch (_) {} }
   if (signatureDe(_regle) !== avant) _ecoutes.forEach((f) => { try { f(_regle); } catch (_) {} });
 }
 

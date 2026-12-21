@@ -152,7 +152,8 @@ const ouvrir = async (b, vp, sombre) => {
         dit(N === 2, 'P1 le colis redirigé n’est PAS compté à retirer (2 colis, pas 3)', JSON.stringify(m.pub));
         dit(!!(m.alerte && m.alerte.vis && /point changé/.test(m.alerte.txt)), 'P2 le colis redirigé est une ligne « En route · point changé » (plus de carte à part)', JSON.stringify(m.alerte));
         dit(!!(m.alerte && /Intermarché Exemple|INTERMARCHE EXEMPLE/i.test(m.alerte.lieu) && /35350/.test(m.alerte.lieu)), 'P2 sous son nouveau point LU (nom + adresse)', m.alerte && m.alerte.lieu);
-        dit(!!(m.alerte && /maps/.test(m.alerte.href) && /intermarch/i.test(decodeURIComponent(m.alerte.href))), 'P2 « Itinéraire » vers l’adresse lue', m.alerte && `${m.alerte.href} · ${m.alerte.h}px`);
+        // (20 déc.) Julien, 19 déc. : « pas un lien vers l'itinéraire » — le point montre son nom et l'adresse LUE, aucun trajet.
+        dit(!!(m.alerte && !m.alerte.href && /intermarch/i.test(m.alerte.lieu)), 'P2 aucun « Itinéraire », le point et son adresse lus', m.alerte && `${m.alerte.href} · ${m.alerte.lieu}`);
         dit(m.mr > 0 && m.mrTrace, 'P3 le logo Mondial Relay est le vrai dessin (tracé, plus le sigle « MR »)', `${m.mr} / ${m.mrTrace}`);
         dit(m.ch > 0, 'P3 le logo Chronopost est montré pour le colis Chronopost', String(m.ch));
         dit(m.prochain === 0 && m.muets === 0 && m.arelier === 0, 'P4 plus de ligne « prochain geste » ni de bandeau e-mails doublon', JSON.stringify({ p: m.prochain, mu: m.muets, ar: m.arelier }));

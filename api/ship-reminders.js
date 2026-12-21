@@ -119,7 +119,7 @@ import { venteHorsPlan, venteAutreHorsPlan } from './_lib/plan-regle.js';
 import { resumeDuSoir, offresVcDemain } from './_lib/resume-soir.js';
 import { colisVintedDuSoir, colisEbayDuSoir, colisVcDuSoir, aDireCeSoir, memoColisApres, numerosDesColis } from './_lib/soir-colis.js';   // (16 nov., alerte-soir-colis)
 import { redigerColisMatin } from './_lib/colis-rappel-textes.js';   // (7 déc., lot notifs-serveur) cinq langues
-import { comptesARelire, dernieresCaptures, dateCapture, texteComptesARelire, decisionRelecture, CAT_RELECTURE, ID_MEMO_RELECTURE, SELECT_CAPTURES } from './_lib/comptes-a-relire.js';
+import { comptesARelire, dernieresCaptures, dateCapture, texteComptesARelire, decisionRelecture, cleComptesRelecture, CAT_RELECTURE, ID_MEMO_RELECTURE, SELECT_CAPTURES } from './_lib/comptes-a-relire.js';
 // (6 nov., filet 4) La veille des plantages : le propriétaire prévenu d'un type JAMAIS VU (api/_lib/veille-plantages.js).
 import { passageVeillePlantages, ID_MEMO_VEILLE, passageVeilleLenteurs, ID_MEMO_LENTEURS } from './_lib/veille-plantages.js';
 // (8 nov.) Les alertes de plantage restées en attente pendant l'heure de repos : dites ici.
@@ -852,7 +852,7 @@ async function rappelComptesARelire(maintenant = Date.now(), dejaEnPanne = new S
   const memo = liste && liste.length ? await getRow(ID_MEMO_RELECTURE) : null;
   const d = decisionRelecture({ liste, memo, jour: today });
   if (!d.envoyer) return { relecture: d.raison, n: Array.isArray(liste) ? liste.length : null };
-  if (!(await ecrireDedup(ID_MEMO_RELECTURE, { jour: today, n: liste.length, at: new Date(maintenant).toISOString() }))) return 'mémo non écrit — rien envoyé';
+  if (!(await ecrireDedup(ID_MEMO_RELECTURE, { jour: today, n: liste.length, uids: cleComptesRelecture(liste), at: new Date(maintenant).toISOString() }))) return 'mémo non écrit — rien envoyé';
   const t = texteComptesARelire(liste);
   const envoi = await sendPushToAll({ cat: CAT_RELECTURE, ...t, tag: 'relecture-' + today, url: DESTINATIONS.comptes() });
   // Aucun pseudo dans la réponse d'un cron : un nombre.

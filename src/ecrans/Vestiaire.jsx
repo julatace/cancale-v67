@@ -1,7 +1,8 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
-import { BoutonExtension, FeuilleExtension } from '../BoutonExtension.jsx';
-import { ComposerReponse, remplirReponse } from '../agir/Agir.jsx';   // (24 nov.) répondre depuis VRM si l'extension a CE compte   // (20 nov., décision de Julien) « … dans l'extension »
+import { BoutonExtension, FeuilleExtension, PhraseExtension } from '../BoutonExtension.jsx';
+import { usePeutAgir } from '../agir/porte.js';
+import { ComposerReponse, remplirReponse, PasConnectee } from '../agir/Agir.jsx';   // (24 nov.) répondre depuis VRM si l'extension a CE compte   // (20 nov., décision de Julien) « … dans l'extension »
 import DansFiche from '../DansFiche.jsx';
 import { attrsFicheLigne } from '../ficheLigne.js';
 import { attrsAvantSite, clicAvantSite, PaireAvantSiteHote } from '../paires/PaireAvantSite.jsx';   // (16 nov.) la rangée touchée monte à sa place
@@ -327,6 +328,9 @@ function AnnoncesVestiaire() {
 // ⟦← App.jsx #9⟧
 function PublierVestiaire({ comptes }) {
   const { paires, enLigne } = useEbayPaires(comptes);
+  // (19 déc., sans-doublons) La porte de « Publier dans l'extension », dite UNE fois en tête de la liste (§7 : la même phrase
+  // sur chaque ligne est UNE phrase) ; chaque bouton reste éteint avec la raison en infobulle (`sansRaison`).
+  const vPublier = usePeutAgir('vestiaire', '*', 'publier', 'panneau');
   // (28 oct.) La photo de l'ÉTIQUETTE, choisie par lui : Vestiaire la veut en
   // 2ᵉ (case « Étiquette » du smart listing). `vrm_vc_etiquettes[id]` = la clé
   // de la photo (`clePhotoLbc`, la même règle que l'extension, §11).
@@ -453,6 +457,7 @@ function PublierVestiaire({ comptes }) {
   else corps = (
     <div data-vc-publier="lu" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {publiees === null && <div style={{ fontSize: 12, color: C.muted }}>{tr('vcp.publieesPasLu')}</div>}
+      {vPublier && vPublier.ok ? <PhraseExtension site="vestiaire"/> : <PasConnectee verdict={vPublier} attrs={{ 'data-vc-publier-raison': '' }}/>}
       {visibles.map((p) => {
         const job = jobs['vc:' + p.id] || null;
         const ouvert = job && job.etape === 'depot' && (Date.now() - Number(job.at || 0) < 30 * 60000);
@@ -493,7 +498,7 @@ function PublierVestiaire({ comptes }) {
             </div>
             <div style={{ display: 'flex', gap: 6 }}>
               {/* (20 nov., décision de Julien) La publication Vestiaire se fait dans le panneau de l'extension, depuis CETTE annonce Vinted. */}
-              <BoutonExtension className="vrm-ao-second" action="publier" site="vestiaire" ids={[String(p.id)]} attrs={{ 'data-vc-preparer': p.id }}/>
+              <BoutonExtension className="vrm-ao-second" action="publier" site="vestiaire" ids={[String(p.id)]} sansRaison attrs={{ 'data-vc-preparer': p.id }}/>
               <button type="button" data-vc-marquer={p.id} onClick={() => marquer(p)} style={btn(false)}>{tr('vcp.dejaPubliee')}</button>
             </div>
           </div>

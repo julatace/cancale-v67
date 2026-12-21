@@ -31,6 +31,7 @@ import { garderCodePartenaire, envoyerClicPartenaire } from './partenaires/lien.
 // adresse ni un contenu), pour « Signaler un problème » (src/lecturesRecentes.js).
 import { installerJournalLectures } from './lecturesRecentes.js';
 installerJournalLectures();
+import { installerLecturesAvance } from './lecturesAvance.js';   // (19 déc., ventes-rapide) posé plus bas, après les exclusions
 import { cleVapid, abonnementAJour } from './vapid.js';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
@@ -41,6 +42,7 @@ import { lienEntree } from './accueil/lienEntree.js';
 import { tr, preparerLangue, langueInitiale, completerLangueCourante } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import { DemarrageVRM } from './Chargement.jsx';
+import { MQ_ORDINATEUR } from './coque.js';
 import { suivreDemarrage, etapeDemarrage } from './demarrage.js';
 // (15 nov., chantier « ouverture ») Un morceau de l'app qui ne se charge pas : relancé une fois, puis
 // rechargement PROPRE vers la nouvelle version, sinon « Mettre à jour VRM » — jamais un écran tombé ni
@@ -193,7 +195,12 @@ if (typeof window !== 'undefined') {
 // (7 déc., accueil-design) Venu de la page d'accueil dans une autre langue que le français, l'app attend SA langue entière
 // (la page publique n'en a chargé que la partie « accueil », src/i18n/index.js) : jamais une phrase en français le temps
 // qu'elle arrive. Une langue déjà entière (ou le français) ne fait rien attendre.
-const App = lazySur(() => Promise.all([import('./App.jsx'), completerLangueCourante()]).then(([m]) => m));
+// (19 déc., chargement-noir — photo de Julien, Mac : « c'est encore gris ») À l'écran large, la feuille de la v4
+// (src/natif/v4-ordinateur.css : page #0B0B0D, cartes #17171A) n'était demandée qu'au montage de la barre latérale : entre la
+// forme d'attente et son arrivée, la coque et ses squelettes s'affichaient à l'ardoise d'avant, puis passaient au noir. Elle part
+// EN MÊME TEMPS que l'app et l'app attend qu'elle soit posée (un échec ne bloque rien) ; le téléphone ne la télécharge toujours pas.
+const feuilleEcranLarge = () => { try { if (window.matchMedia && window.matchMedia(MQ_ORDINATEUR).matches) return import('./natif/v4-ordinateur.css').catch(() => null); } catch (_) {} return null; };
+const App = lazySur(() => Promise.all([import('./App.jsx'), completerLangueCourante(), feuilleEcranLarge()]).then(([m]) => m));
 // Le film de la page d'accueil (`?film`, export MP4) est un morceau à part : un
 // visiteur de la page ne le télécharge jamais, et `?film` ne charge pas l'app.
 const Film = lazySur(() => import('./AccueilFilm.jsx'));
@@ -322,6 +329,15 @@ const apercuPossible = (() => {
     return !!ls.getItem('vrm_journee_instantane:' + uid);
   } catch (_) { return false; }
 })();
+// (19 déc., ventes-rapide) Les lectures de la base que CET écran a faites à la dernière ouverture partent MAINTENANT, avec la
+// session de l'appareil (src/lecturesAvance.js) : l'app (3 à 4 s à s'exécuter au téléphone) les trouve arrivées au lieu de
+// les lancer après elle. Les mêmes exclusions que l'ouverture instantanée (film, comptable, partenaire, aidant, pages
+// publiques, mode exemple) ; sans session valide, double vérification passée et ouverture déjà faite ici : rien ne part.
+try {
+  if (!(filmDemande || comptableDemande || partenaireDemande || aidantDemande || pageTarifs() || pageDeclare() || exempleActif()) && /^\/(index\.html)?$/.test(window.location.pathname || '/')) {
+    installerLecturesAvance({ base: (import.meta.env && import.meta.env.VITE_SUPABASE_URL) || 'https://lgonxzrzjcqthjtbdpzo.supabase.co' });
+  }
+} catch (_) { /* rien : l'app lit comme avant */ }
 const apercuPeint = apercuPossible
   ? import('./OuvertureInstantanee.jsx').then((m) => m.ouvrirAvecInstantane({ stock: window.localStorage, search: window.location.search || '' })).catch(() => false)
   : Promise.resolve(false);

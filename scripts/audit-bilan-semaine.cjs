@@ -168,15 +168,17 @@ if (process.argv.includes('--recopie')) {
   await essaie('compteEcarteRegle (offre Solo)', async () => {
     // (9 nov., suites serveur) Avec la règle de l'offre : Solo au compte vendeur 11, Pro, pas su, propriétaire.
     const P = await import('file://' + path.join(R, 'api', '_lib', 'plan-regle.js'));
-    const regles = [P.regleVentes({ plan: 'solo', compteVendeur: '11' }), P.regleVentes({ plan: 'pro', compteVendeur: '11' }), P.regleVentes({ plan: 'solo' }), P.regleVentes(null), P.regleVentes({ proprietaire: true, plan: 'solo', compteVendeur: '11' }), null, undefined];
+    const regles = [P.regleVentes({ plan: 'solo', plateformeSolo: 'leboncoin' }), P.regleVentes({ plan: 'solo', plateformeSolo: 'vinted' }), P.regleVentes({ plan: 'pro', plateformeSolo: 'leboncoin' }), P.regleVentes({ plan: 'solo' }), P.regleVentes(null), P.regleVentes({ proprietaire: true, plan: 'solo', plateformeSolo: 'leboncoin' }), null, undefined];
     const uids = ['11', '22', '', 'pseudo', null];
     const masquesOuPas = [[new Set(), {}], [new Set(['11']), {}], [new Set(), { 22: false }], [null, null]];
     let tous = true, n = 0;
     for (const r of regles) for (const u of uids) for (const [m, p] of masquesOuPas) { n++; if (ctxApp.compteEcarteRegle(u, m, p, r) !== srv.compteEcarte(u, m, p, r)) tous = false; }
     dit(tous, `compteEcarteRegle : app = serveur sur ${n} cas (Solo, Pro, pas su, propriétaire × comptes × choix)`);
-    const solo = regles[0];
-    dit(srv.compteEcarte('22', new Set(), {}, solo) === true && srv.compteEcarte('11', new Set(), {}, solo) === false && srv.compteEcarte('', new Set(), {}, solo) === false,
-      'Solo au compte 11 : le compte 22 est écarté, le 11 compte, une vente sans compte relevé n’est jamais écartée');
+    // (19 déc., offres 20/25) Solo = UNE plateforme : Solo Leboncoin écarte tout compte Vinted ; Solo Vinted les garde tous.
+    const solo = regles[0], soloV = regles[1];
+    dit(srv.compteEcarte('22', new Set(), {}, solo) === true && srv.compteEcarte('11', new Set(), {}, solo) === true && srv.compteEcarte('', new Set(), {}, solo) === false
+      && srv.compteEcarte('22', new Set(), {}, soloV) === false && srv.compteEcarte('11', new Set(), {}, soloV) === false,
+      'Solo Leboncoin : les comptes Vinted 11 et 22 sont écartés ; Solo Vinted : tous comptent ; une vente sans compte relevé n’est jamais écartée');
     dit([regles[1], regles[2], regles[3], regles[4], null].every((r) => srv.compteEcarte('22', new Set(), {}, r) === false), 'Pro, Solo sans compte choisi, pas su, propriétaire : rien n’est bridé');
   });
 

@@ -67,7 +67,7 @@ restent à `null`.**
   texte — « d'Exemple » — casse le fichier si on met des apostrophes autour), puis
   « Commit » sur une branche et une PR (règle du dépôt : on ne pousse pas sur `main`).
 
-**Relecture CGV et rétractation.** `public/legal/cgv.html` dit : 16,99 € par mois,
+**Relecture CGV et rétractation.** `public/legal/cgv.html` dit (19 déc.) : Solo 20,00 € par mois, Pro 25,00 € par mois,
 sans engagement, essai gratuit de 7 jours une fois par adresse e-mail et par compte
 Vinted ; `public/legal/retractation.html` porte le formulaire de rétractation. Les
 faire relire par quelqu'un dont c'est le métier (avocat, juriste de la CCI, service
@@ -225,12 +225,12 @@ projet est dans l'équipe Pro, `https://vrm.center` répond toujours,
 
 ---
 
-## 4. Stripe — encaisser 16,99 € par mois
+## 4. Stripe — encaisser Solo 20,00 € et Pro 25,00 € par mois (19 déc.)
 
 Ce que le code attend (lu dans `api/compte.js` et `api/_lib/stripe.js`) :
 - le prix est trouvé par sa **clé de recherche** (lookup key) `vrm_mensuel`
   (`STRIPE_PRICE_LOOKUP` peut la changer, inutile) — jamais par son identifiant ;
-- il doit valoir **exactement 16,99 €, en euros, par mois** (`PRIX_CGV`) : sinon
+- il doit valoir **exactement 20,00 €, en euros, par mois** (`PRIX_CGV`) : sinon
   le paiement reste fermé (« prix ≠ CGV ») et ta carte « Mon compte » montre les
   deux prix ;
 - la clé secrète est lue dans `STRIPE_SECRET_KEY` (`sk_test_…` ou `sk_live_…`) ;
@@ -239,15 +239,21 @@ Ce que le code attend (lu dans `api/compte.js` et `api/_lib/stripe.js`) :
   `STRIPE_WEBHOOK_SECRET` (`whsec_…`) ; sans elle, la route répond 503 ;
 - version d'API figée dans le code : `2026-08-26.dahlia`.
 
-### 4a. Le prix (10 min) — d'abord en mode **Test**
-Stripe → **Catalogue de produits** → le produit VRM (ou « Ajouter un produit » :
-nom « VRM — abonnement mensuel ») → **Ajouter un prix** :
-- **16,99 €**, **Récurrent**, **Mensuel** ;
-- **Options avancées** → **Clé de recherche** : `vrm_mensuel` → cocher
-  **« Transférer la clé de recherche »** (elle quitte l'ancien prix et passe à
-  celui-ci, en une fois) ;
-- enregistrer, puis **archiver** l'ancien prix (9,99 € ou 12,99 €). Un prix Stripe
-  ne se modifie pas, il se recrée : c'est normal.
+### 4a. Les quatre prix (15 min) — d'abord en mode **Test**
+(19 déc., offres 20/25 — pas à pas détaillé : `docs/passation/2026-12-19-offres-20-25.md`.)
+Stripe → **Catalogue de produits** → un prix par ligne, chacun avec **Options avancées** →
+**Clé de recherche** exactement comme ci-dessous, et **« Transférer la clé de recherche »** coché :
+
+| produit | montant | rythme | clé de recherche |
+|---|---|---|---|
+| VRM Solo | **20,00 €** | Récurrent, **Mensuel** | `vrm_mensuel` |
+| VRM Pro | **25,00 €** | Récurrent, **Mensuel** | `vrm_pro_mensuel` |
+| VRM Solo | **200,00 €** | Récurrent, **Annuel** | `vrm_solo_annuel` |
+| VRM Pro | **250,00 €** | Récurrent, **Annuel** | `vrm_pro_annuel` |
+
+Puis **archiver** les anciens prix (16,99 €, 19,99 €, 169,90 €, 199,90 €, et le compte de plus
+`vrm_compte_sup` s'il existe). Un prix Stripe ne se modifie pas, il se recrée : c'est normal.
+`STRIPE_PRIX_PRO` n'est plus nécessaire (Pro se trouve par sa clé).
 
 ### 4b. Les réglages Stripe utilisés par VRM (10 min)
 - **Paramètres** → **Détails publics** (Public details) → *Conditions d'utilisation* :
@@ -298,7 +304,7 @@ envois en **200**.
    l'étape 1), IBAN de versement, pièce d'identité.
 2. Basculer le tableau de bord en **mode réel** (interrupteur « Mode test ») :
    **le catalogue, les clés et les webhooks du mode réel sont séparés**. Refaire
-   4a (prix 16,99 € + clé `vrm_mensuel`), 4b, et 4d (nouveau `whsec_…`).
+   4a (les quatre prix et leurs clés), 4b, et 4d (nouveau `whsec_…`).
 3. Vercel : remplacer `STRIPE_SECRET_KEY` par la `sk_live_…` et
    `STRIPE_WEBHOOK_SECRET` par le secret du webhook **réel** → Redeploy.
 
@@ -309,7 +315,7 @@ Vinted) : le premier passage ne prélève rien. Pour voir un vrai prélèvement 
    essai ».
 2. Stripe (mode réel) → **Clients** → ce client → l'abonnement → **Mettre fin à
    l'essai maintenant** (ou « Actions » → mettre à jour l'abonnement) : Stripe
-   facture 16,99 € tout de suite.
+   facture 20,00 € (Solo) ou 25,00 € (Pro) tout de suite.
 3. Vérifier : la facture « payée » dans Stripe, l'abonnement « actif » dans VRM
    (Paramètres → Abonnement), la facture listée dans VRM.
 4. **Rembourser** : Stripe → **Paiements** → ce paiement → **Rembourser** (total).

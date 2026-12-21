@@ -40,7 +40,8 @@
 //      comptée, NOMMÉE (son titre), « au moins » ; N°1 reste « vinted » seul ;
 //   V3 lecture Vestiaire de 3 jours : N°41 « à confirmer », Vestiaire NOMMÉ ;
 //   V4 Vestiaire jamais lu (aucune ligne) : « au moins », nommé avec le geste ;
-//      N°8 rangée n'est PLUS dite « plus en ligne » (pas su).
+//      N°8 rangée n'est PLUS dite « plus en ligne » (pas su) — Vestiaire dans SES plateformes (choix posé) ;
+//   V4b le même sans choix posé, Vestiaire jamais relié : il n'y vend pas, pas un manque (9 déc.).
 // Lancer : BANC_PORT=84xx node scripts/bancs/stock-annonces.cjs   (SHOT=prefixe pour les captures)
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
@@ -124,12 +125,13 @@ const projette = (row, sel) => {
 };
 
 // scenario : 'complet' · 'partiel' (compte_beta pas lu) · 'rien' (aucune lecture ne répond)
-async function rendre(b, { tel, sombre, scenario }) {
+async function rendre(b, { tel, sombre, scenario, plateformes }) {
   const ctx = await b.newContext({ viewport: tel ? { width: 390, height: 844 } : { width: 1512, height: 950 }, ...(tel ? { isMobile: true, hasTouch: true } : {}), colorScheme: sombre ? 'dark' : 'light' });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
-  const rows = [{ id: 'main', data: MAIN }, ...Object.values(LIGNES).filter((r) => !(scenario === 'partiel' && r.id === 'harvest_222_listings')), ...Object.values(lignesVc(scenario))];
+  const main = plateformes ? { ...MAIN, vrm_plateformes_affichees: { sites: plateformes, at: new Date(AUJ - 86400000).toISOString() } } : MAIN;
+  const rows = [{ id: 'main', data: main }, ...Object.values(LIGNES).filter((r) => !(scenario === 'partiel' && r.id === 'harvest_222_listings')), ...Object.values(lignesVc(scenario))];
   // (5 déc., vc-numeros) V2 = l'app ouverte DIRECTEMENT sur le Stock : Aujourd'hui (le morceau `Comptabilite`, qui lançait
   // la numérotation Vestiaire) n'arrive que 8 s plus tard. Avant le correctif, l'annonce Vestiaire sans référence restait
   // « sans N° » dans ce cas (1 passage sur 6 sous charge) ; ici, à chaque passage. La numérotation ne dépend d'aucun écran.
@@ -161,7 +163,7 @@ async function rendre(b, { tel, sombre, scenario }) {
   });
   // Le relais Vinted du serveur ne rend rien d'utile : un compte sans lecture captée reste « pas su ».
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
-  await pg.addInitScript(({ m, sombre }) => { try { localStorage.setItem('vrm_acces_direct', '1'); for (const k in m) localStorage.setItem(k, JSON.stringify(m[k])); localStorage.setItem('vinted_dark', JSON.stringify(!!sombre)); } catch (_) {} }, { m: MAIN, sombre });
+  await pg.addInitScript(({ m, sombre }) => { try { localStorage.setItem('vrm_acces_direct', '1'); for (const k in m) localStorage.setItem(k, JSON.stringify(m[k])); localStorage.setItem('vinted_dark', JSON.stringify(!!sombre)); } catch (_) {} }, { m: main, sombre });
   await pg.goto(`http://localhost:${PORT}/?tab=garage`, { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('[data-meuble="mA"]', { timeout: 25000 }).catch(() => {});
   await pg.waitForFunction(() => { const el = document.querySelector('[data-stock-actuelles]'); return el && el.getAttribute('data-stock-actuelles') !== 'encours'; }, null, { timeout: 25000 }).catch(() => {});
@@ -317,13 +319,23 @@ const dansPop = async (pg, sel, f, arg) => { const o = await ouvrirPop(pg, sel);
         await ctx.close();
       });
       await essaie(t + ' vc-absent', async () => {
-        const { ctx, pg, errs } = await rendre(b, { tel, sombre, scenario: 'vc-absent' });
+        // (20 déc.) Depuis le 9 déc. (vendeur eBay seul, Stock.jsx `sitesStock`), Vestiaire jamais lu n'est un manque que si
+        // Vestiaire est dans SES plateformes : ici, son choix posé (Paramètres → Plateformes) le contient.
+        const { ctx, pg, errs } = await rendre(b, { tel, sombre, scenario: 'vc-absent', plateformes: ['vinted', 'vestiaire', 'leboncoin', 'ebay'] });
         const tete = await dansPop(pg, '[data-stock-actuelles]', () => { const el = document.querySelector('[data-stock-actuelles]'); const pop = document.querySelector('[data-popup-corps]'); return el ? { n: el.getAttribute('data-stock-actuelles'), am: el.getAttribute('data-stock-au-moins'), txt: (el.innerText + ' ' + (pop ? pop.innerText : '')).replace(/\s+/g, ' ') } : null; });
         dit(!!tete && tete.n === '4' && tete.am === '1' && AU_MOINS_VU(tete.txt, 4) && /Vestiaire \(jamais lu/.test(tete.txt), `${t} : V4 — Vestiaire jamais lu : « au moins 4 », NOMMÉ avec le geste`, tete && tete.txt);
         const e8 = await attr(pg, '[data-case-num="8"]', 'data-case-etat');
         dit(e8 !== 'plusenligne' && !(await pg.$('[data-stock-plus-en-ligne]')) && !!(await pg.$('[data-stock-rangees-passu]')), `${t} : V4 — N°8 rangée n'est PAS dite « plus en ligne » (Vestiaire pourrait la porter) : « pas vérifiée »`, String(e8));
         await shot(pg, nomShot + '-vc-absent');
         await finPage(pg, errs, t, 'vc-absent');
+        await ctx.close();
+      });
+      await essaie(t + ' vc-hors-plateformes', async () => {
+        // V4b (9 déc., vendeur eBay seul) : sans choix posé et Vestiaire jamais relié, il n'y vend pas — Vestiaire n'est PAS un manque.
+        const { ctx, pg, errs } = await rendre(b, { tel, sombre, scenario: 'vc-absent' });
+        const tete = await dansPop(pg, '[data-stock-actuelles]', () => { const el = document.querySelector('[data-stock-actuelles]'); const pop = document.querySelector('[data-popup-corps]'); return el ? { n: el.getAttribute('data-stock-actuelles'), am: el.getAttribute('data-stock-au-moins'), txt: (el.innerText + ' ' + (pop ? pop.innerText : '')).replace(/\s+/g, ' ') } : null; });
+        dit(!!tete && tete.am === '0' && !/Vestiaire \(jamais lu/.test(tete.txt), `${t} : V4b — Vestiaire hors de SES plateformes, jamais lu : pas un manque (ni « au moins », ni nommé)`, tete && JSON.stringify({ am: tete.am, txt: String(tete.txt).slice(0, 400) }));
+        await finPage(pg, errs, t, 'vc-hors-plateformes');
         await ctx.close();
       });
       await essaie(t + ' rien', async () => {

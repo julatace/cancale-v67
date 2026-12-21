@@ -286,6 +286,13 @@ const nomsBalises = (xml) => [...new Set((String(xml || '').match(/<(?:[\w.-]+:)
 export const CP_CODES = {
   DC: 'prepare', DB: 'route', TT: 'route', PC: 'route', SC: 'route', TS: 'route', RO: 'route', SD: 'route', TA: 'route', RB: 'route',
   CR: 'retarde', SM: 'message', AB: 'disponible', D: 'livre', R: 'retour',
+  // (19 déc.) Codes relevés sur la vraie base (tous les suivis Chronopost lus) :
+  // MD « Colis mis à disposition au point de retrait » (agence Chronopost, mesuré
+  // une fois — le colis restait « inconnu » donc jamais « disponible ») ;
+  // I « Colis en attente » et FI (toujours suivi d'un D) ne sont que des
+  // messages ; EC, TP, O, EI, T, S, IS sont des étapes de trajet.
+  MD: 'disponible', I: 'message', FI: 'message',
+  EC: 'route', TP: 'route', O: 'route', EI: 'route', T: 'route', S: 'route', IS: 'route',
 };
 export function lireReponseChronopost(statut, ctype, corps, { suivi = '' } = {}) {
   const n = normaliserSuivi(suivi);
@@ -342,12 +349,15 @@ export function lireReponseChronopost(statut, ctype, corps, { suivi = '' } = {})
     if (tt) return rendu('ok', { ...base, ...lieuChronopost(ab.infos['Point de livraison'] || ab.infos['Point de retrait'], ab.lieu), etat: 'incident', detail: 'quitte_relais', etatAt: tt.at, libelle: propre(tt.libelle, 160) });
   }
   // 4. Le dernier code SIGNIFICATIF (les SM ne sont que des messages).
-  const signif = evs.filter((e) => e.code !== 'SM');
+  //    (19 déc.) Les codes « message » (SM, I, FI) ne décident jamais de l'état.
+  const signif = evs.filter((e) => CP_CODES[e.code] !== 'message');
   const ds = signif[signif.length - 1] || dernier;
   const sens = CP_CODES[ds.code];
-  if (ds.code === 'AB') {
+  if (ds.code === 'AB' || ds.code === 'MD') {
     const autre = /diff[ée]rent\s+de\s+celui\s+pr[ée]vu/i.test(ds.libelle);
-    return rendu('ok', { ...base, ...lieuChronopost(ds.infos['Point de livraison'] || ds.infos['Point de retrait'], ds.lieu), etat: 'disponible', detail: autre ? 'autre_point' : null, etatAt: ds.at, libelle: propre(ds.libelle, 160) });
+    // MD dans une agence Chronopost (pas le point relais choisi) : dit « agence ».
+    const agence = ds.code === 'MD' && /chronopost/i.test(ds.lieu || '') && !ds.infos['Point de retrait'] && !ds.infos['Point de livraison'];
+    return rendu('ok', { ...base, ...lieuChronopost(ds.infos['Point de livraison'] || ds.infos['Point de retrait'], ds.lieu), etat: 'disponible', detail: autre ? 'autre_point' : (agence ? 'agence' : null), etatAt: ds.at, libelle: propre(ds.libelle, 160) });
   }
   if (!sens || sens === 'message') return rendu('ok', { ...base, etat: 'inconnu', etatAt: dernier.at });
   if (signif.every((e) => e.code === 'DC')) return rendu('ok', { ...base, etat: 'en_route', detail: 'prepare', etatAt: ds.at });

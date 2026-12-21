@@ -94,9 +94,15 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
       // SOUS le titre d'Aujourd'hui (la coque de l'ordinateur ne la pose pas en tête de Messages). C'est l'ÉCRAN qui décide.
       const v4ordi = W >= 760 && !!(await pg.$('[data-v4-journee]'));
       const v4 = v4tel || v4ordi;
+      // (20 déc., portes-aujourdhui) Aller sur l'onglet se PROUVE par l'écran affiché (`data-ecran`) : sous une CI chargée, le
+      // premier toucher pouvait tomber avant que la barre réponde (l'écran restait Aujourd'hui, la porte « absente » : null). On
+      // retouche tant que l'écran n'est pas le bon (3 fois au plus), on n'abaisse aucune exigence.
+      const surEcran = (id) => pg.evaluate((id) => { const m = document.querySelector('.vrm-main'); return !!m && m.getAttribute('data-ecran') === id; }, id);
       const allerOnglet = async (id) => { const sel = v4tel ? `nav[data-n-onglets] [data-nav-entree="${id}"]` : `[data-nav-entree="${id}"]:visible`;
-        await pg.locator(sel).first().click().catch(() => {});
-        await pg.waitForFunction((id) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === id; }, id, { timeout: 15000 }).catch(() => {}); };
+        for (let essai = 0; essai < 3 && !(await surEcran(id)); essai++) {
+          await pg.locator(sel).first().click({ timeout: 10000 }).catch(() => {});
+          await pg.waitForFunction((id) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === id; }, id, { timeout: 15000 }).catch(() => {});
+        } };
       const versAlertes = async (p) => { if (!v4tel) return; await p.locator('[data-n-coque-messages]').first().click().catch(() => {});
         await p.waitForFunction(() => document.querySelector('.vrm-main') && document.querySelector('.vrm-main').getAttribute('data-ecran') === 'messages', null, { timeout: 15000 }).catch(() => {});
         await p.waitForSelector('[data-alertes-ligne]', { timeout: 15000 }).catch(() => {}); };
@@ -123,9 +129,11 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
         // (19 déc., train) 30 s : avec le volume du train, Argent se lit plus tard sous une CI chargée (la porte absente du DOM à 15 s,
         // reproduit une fois sur cinq en local) — on attend toujours le FAIT, la règle jugée est la même.
         await pg.waitForFunction(`(${porteVue.toString()})()`, null, { timeout: 30000 }).catch(() => {});
+        const ecranArgent = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m ? m.getAttribute('data-ecran') : null; });
         q = await pg.evaluate(`(() => { const t = (${porteVue.toString()})() || document.querySelector('[data-v2-prix-manquants]'); if (!t) return null; const b = t.getBoundingClientRect();
           return { n: t.getAttribute('data-v2-prix-manquants'), texte: t.innerText.replace(/\\s+/g, ' '), bouton: t.tagName === 'BUTTON' && t.getAttribute('data-v2-porte') === 'prix', h: Math.round(b.height), w: Math.round(b.width) }; })()`);
         porteOk = !!(q && q.bouton); hDoigt = q ? Math.min(q.h, q.w) : 0;
+        if (!q) { q = null; console.log(`  … ${nom} : porte absente, écran affiché « ${ecranArgent} »`); await pg.screenshot({ path: path.join(SHOTS, `argent-absente-${nom}.png`) }).catch(() => {}); }
         if (v4) { await allerOnglet('journee'); await pg.waitForTimeout(800); await versAlertes(pg); }
         await ouvrirAlertes(pg);
       }
@@ -150,11 +158,12 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
       if (th === 'clair') {
         // (8 déc.) Avant et après se lisent sous la MÊME forme (avant, « après » portait un champ de plus : le contrôle ne pouvait pas échouer).
         const lireEtat = () => pg.evaluate(() => location.search + '|' + (document.querySelector('[data-v2-ecran]') || { getAttribute: () => '' }).getAttribute('data-v2-ecran') + '|' + !!document.querySelector('[data-cout-serie], [data-saisie-serie], [data-prix-achat-serie], .vrm-cout-serie, [data-fillbuy-feuille]'));
-        if (v4) { await allerOnglet('compta'); await pg.waitForSelector('[data-v2-prix-manquants]', { timeout: 15000 }).catch(() => {}); }
+        if (v4) { await allerOnglet('compta'); await pg.waitForSelector('[data-v2-prix-manquants]', { state: 'visible', timeout: 30000 }).catch(() => {}); }
         // (9 déc., v4) Au téléphone l'onglet ne s'écrit pas dans l'adresse : la saisie se juge sur SA feuille (`data-fillbuy-feuille`), la vraie.
         const avant = await lireEtat();
-        const p = pg.locator(W < 760 || v4ordi ? '[data-v2-prix-manquants][data-v2-porte="prix"]' : '[data-pil-prix-manquants] [data-heros-porte]').first();
-        if (await p.count()) { await p.click().catch(() => {}); await pg.waitForTimeout(2500); }
+        const p = pg.locator(W < 760 || v4ordi ? '[data-v2-prix-manquants][data-v2-porte="prix"]:visible' : '[data-pil-prix-manquants] [data-heros-porte]:visible').first();   // (20 déc.) la porte VUE : une copie cachée (écran gardé monté) ne s'ouvre pas
+        // (20 déc.) La saisie qui s'ouvre se juge sur un ÉTAT (l'adresse, l'écran ou la feuille qui change), 15 s au plus, plus sur 2,5 s fixes.
+        if (await p.count()) { await p.click().catch(() => {}); for (let t = 0; t < 30 && (await lireEtat()) === avant; t++) await pg.waitForTimeout(500); }
         const apres = await lireEtat();
         dit(apres !== avant, `${nom} : 2 toucher « N prix manquants » ouvre la saisie des prix`, { avant, apres });
         await pg.screenshot({ path: path.join(SHOTS, `portes-${nom}-saisie.png`), fullPage: false }).catch(() => {});

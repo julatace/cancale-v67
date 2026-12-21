@@ -7,6 +7,7 @@
 // d'un bloc, jamais à moitié.
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { useLangue } from '../i18n/react.js';
 import { SheetShell as SheetShellBase } from './SheetShell.jsx';
 import { BoutonBase } from './Bouton.jsx';
 import { AIDE_ECRANS, ARTICLES_AIDE } from '../aideEcrans.js';
@@ -26,6 +27,21 @@ import { lazySur } from '../chargementSur.js';
 const chargerAccueilReste = () => import('../accueilReste/AccueilReste.jsx');
 const RevoirVisite = lazySur(() => chargerAccueilReste().then((m) => ({ default: m.RevoirVisite })));
 const GlossaireListe = lazySur(() => chargerAccueilReste().then((m) => ({ default: m.GlossaireListe })));
+
+// (19 déc., clic partout) Le contenu du « ? » dans la langue choisie : la table (src/i18n/aideContenu.js) n'est chargée qu'hors
+// français ; un texte sans traduction reste en français (l'audit `audit-aide-langues` exige qu'il n'y en ait aucun).
+let AIDE_LANGUES = null;
+function useAideLangue() {
+  const langue = useLangue();
+  const [, maj] = React.useState(0);
+  React.useEffect(() => {
+    if (langue === 'fr' || AIDE_LANGUES) return undefined;
+    let vivant = true;
+    import('../i18n/aideContenu.js').then((m) => { AIDE_LANGUES = m.AIDE_TRADUITE; if (vivant) maj((n) => n + 1); }).catch(() => {});
+    return () => { vivant = false; };
+  }, [langue]);
+  return (fr) => (langue !== 'fr' && AIDE_LANGUES && AIDE_LANGUES[langue] && AIDE_LANGUES[langue][fr]) || null;
+}
 
 const Chevron = () => (
   <svg className="vrm-aide-chevron" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M5 3l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
@@ -49,20 +65,23 @@ function FicheAide({ f, ouverte, avecEcran, onEmmener, Bouton }) {
 // fiches suivent ; `ficheOuverte` / `requete` : ouverte depuis la loupe.
 export function AideEcranFeuille({ cle, onClose, onSignaler, Feuille = SheetShellBase, Bouton = BoutonBase, vend = 'sneakers', mode = 'complet', ficheOuverte = null, requete = '' }) {
   const a = AIDE_ECRANS[cle];
+  const traduit = useAideLangue();
+  // Le texte de l'aide : sa traduction si la langue n'est pas le français, sinon la phrase « article » du vendeur.
+  const texteAide = (fr) => traduit(fr) || pourVendeur(phraseVendeur(fr, vend), vend);
   const [etape, setEtape] = React.useState(-1);
   const [q, setQ] = React.useState(requete || '');
   const fiches = React.useMemo(() => fichesPour({ vend, mode }), [vend, mode]);
   const trouvees = React.useMemo(() => (q.trim() ? chercherAide(fiches, q) : null), [fiches, q]);
   React.useEffect(() => { if (!ficheOuverte) return; try { const el = document.querySelector(`[data-aide-fiche="${ficheOuverte}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); } catch (_) {} }, [ficheOuverte]);
   if (!a) return null;
-  const article = ARTICLES_AIDE[a.article];
-  const etapes = (Array.isArray(ETAPES_ECRANS[cle]) ? ETAPES_ECRANS[cle] : []).map((e) => pourVendeur(phraseVendeur(e, vend), vend));
+  const article = ARTICLES_AIDE[a.article] ? (traduit(ARTICLES_AIDE[a.article]) || ARTICLES_AIDE[a.article]) : '';
+  const etapes = (Array.isArray(ETAPES_ECRANS[cle]) ? ETAPES_ECRANS[cle] : []).map(texteAide);
   // L'écran : ses fiches ; la fiche demandée par la loupe passe en tête.
   let liste = trouvees || fichesEcran(fiches, cle);
   if (!trouvees && ficheOuverte && !liste.some((f) => f.id === ficheOuverte)) { const f = fiches.find((x) => x.id === ficheOuverte); if (f) liste = [f, ...liste]; }
   const allerA = (f) => { onClose && onClose(); emmener(f); };
   return (
-    <Feuille onClose={onClose} titre={NOMS_ECRANS_AIDE[cle] || 'Aide'} sousTitre={etapes.length ? 'En quelques gestes' : 'Questions fréquentes'} z={10400} maxWidth={520} data-aide-feuille={cle}>
+    <Feuille onClose={onClose} titre={NOMS_ECRANS_AIDE[cle] ? tr('aideF.ecran.' + cle) : tr('aideF.aide')} sousTitre={etapes.length ? tr('aideF.gestes') : tr('aideF.questions')} z={10400} maxWidth={520} data-aide-feuille={cle}>
       {/* (13 nov., lot 49) LA vidéo de l'écran (30 s, la vraie app) : demandée seulement au toucher de « Regarder ». */}
       <AideVideo cle={cle}/>
       {/* (11 nov.) L'animation de l'écran : une scène par geste, le geste en cours s'allume dessous. */}
@@ -80,38 +99,38 @@ export function AideEcranFeuille({ cle, onClose, onSignaler, Feuille = SheetShel
         <svg width="17" height="17" viewBox="0 0 17 17" aria-hidden="true" focusable="false"><circle cx="7.3" cy="7.3" r="5.6" fill="none" stroke="currentColor" strokeWidth="1.7"/><path d="M11.6 11.6l3.8 3.8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('td.commentFaire')} aria-label={tr('td.commentFaireChercheAide')} enterKeyHint="search" autoComplete="off" spellCheck={false} data-aide-champ=""/>
       </label>
-      <h3 className="vrm-aide-tete" data-aide-liste={trouvees ? 'recherche' : 'ecran'}>{trouvees ? (trouvees.length ? (trouvees.some((f) => f.approx) ? 'Ce qui s’en approche' : 'Comment faire') : 'Rien trouvé') : 'Comment faire'}</h3>
+      <h3 className="vrm-aide-tete" data-aide-liste={trouvees ? 'recherche' : 'ecran'}>{trouvees ? (trouvees.length ? (trouvees.some((f) => f.approx) ? tr('aideF.approche') : tr('aideF.commentFaire')) : tr('aideF.rien')) : tr('aideF.commentFaire')}</h3>
       {liste.length ? (
         <ul className="vrm-aide-groupe" data-aide-fiches={liste.length}>
           {liste.map((f, i) => <FicheAide key={f.id} f={f} ouverte={f.id === ficheOuverte || (trouvees && i === 0)} avecEcran={!!trouvees && f.ecran !== cle} onEmmener={allerA} Bouton={Bouton}/>)}
         </ul>
-      ) : <p className="vrm-aide-rien" data-aide-rien="">Essaie un autre mot : « bordereau », « URSSAF », « vacances ».</p>}
+      ) : <p className="vrm-aide-rien" data-aide-rien="">{tr('aideF.autreMot')}</p>}
       {/* (12 nov.) Les 10 questions les plus probables d'un nouveau client, dans chaque « ? ». */}
       {!trouvees ? <>
-        <h3 className="vrm-aide-tete">Les questions les plus posées</h3>
+        <h3 className="vrm-aide-tete">{tr('aideF.plusPosees')}</h3>
         <ul className="vrm-aide-groupe" data-aide-faq={faqAide(fiches).length}>
           {faqAide(fiches).map((f) => <FicheAide key={'faq-' + f.id} f={f} ouverte={false} avecEcran={false} onEmmener={allerA} Bouton={Bouton}/>)}
         </ul>
       </> : null}
       <GlossaireListe groupe/>
-      <h3 className="vrm-aide-tete">Questions fréquentes</h3>
+      <h3 className="vrm-aide-tete">{tr('aideF.questions')}</h3>
       <ul className="vrm-aide-groupe" data-aide-questions={a.questions.length}>
         {a.questions.map(([qq, r], i) => (
           <li key={qq}>
             <details className="vrm-aide-q" data-aide-question={i}>
-              <summary><span>{pourVendeur(phraseVendeur(qq, vend), vend)}</span><Chevron/></summary>
-              <p>{pourVendeur(phraseVendeur(r, vend), vend)}</p>
+              <summary><span>{texteAide(qq)}</span><Chevron/></summary>
+              <p>{texteAide(r)}</p>
             </details>
           </li>
         ))}
       </ul>
       <ul className="vrm-aide-groupe vrm-aide-liens">
         {article ? <li><a href={`/aide/${a.article}`} target="_blank" rel="noopener" data-aide-article={a.article}><span>{article}</span><Chevron/></a></li> : null}
-        <li><a href="/aide" target="_blank" rel="noopener" data-aide-centre=""><span>Tout le centre d’aide</span><Chevron/></a></li>
+        <li><a href="/aide" target="_blank" rel="noopener" data-aide-centre=""><span>{tr('aideF.centre')}</span><Chevron/></a></li>
       </ul>
       <div className="vrm-aide-signaler">
-        <p>Quelque chose ne marche pas comme prévu&nbsp;?</p>
-        <Bouton variante="secondaire" plein onClick={onSignaler} data-aide-signaler="">Signaler un problème</Bouton>
+        <p>{tr('aideF.marchePas')}</p>
+        <Bouton variante="secondaire" plein onClick={onSignaler} data-aide-signaler="">{tr('aideF.signaler')}</Bouton>
         {/* (1er déc., lot aide-question) « Une question ? » ⇒ « Écrire à VRM » (la feuille de la coque, src/composants/UneQuestion.jsx). */}
         <Bouton variante="secondaire" plein onClick={() => { onClose && onClose(); try { window.dispatchEvent(new CustomEvent('vrm:question', { detail: { ecrire: true, ecran: cle } })); } catch (_) {} }} data-aide-ecrire="">{tr('question.ecrire')}</Bouton>
       </div>

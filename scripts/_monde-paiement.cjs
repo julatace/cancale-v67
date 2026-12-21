@@ -23,8 +23,8 @@ function creerMonde({ proprio = uuid(9), parrainageOuvert = true, obligatoire = 
     // ── Stripe ──
     stripe: {
       prix: [
-        { id: 'price_solo_monde', object: 'price', active: true, lookup_key: 'vrm_mensuel', unit_amount: 1699, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } },
-        { id: 'price_pro_monde', object: 'price', active: true, lookup_key: 'vrm_pro_mensuel', unit_amount: 1999, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } },
+        { id: 'price_solo_monde', object: 'price', active: true, lookup_key: 'vrm_mensuel', unit_amount: 2000, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } },
+        { id: 'price_pro_monde', object: 'price', active: true, lookup_key: 'vrm_pro_mensuel', unit_amount: 2500, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } },
       ],
       webhooks: [{ id: 'we_monde', url: 'https://vrm.center/api/stripe-webhook', status: 'enabled', enabled_events: ['checkout.session.completed', 'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted', 'invoice.paid', 'invoice.payment_failed', 'invoice.created', 'charge.refunded', 'refund.created', 'charge.refund.updated', 'charge.dispute.created', 'credit_note.created'] }],
       clients: {}, subs: {}, sessions: {}, soldes: {}, cartes: {}, panneWebhooks: false,
@@ -123,6 +123,16 @@ function creerMonde({ proprio = uuid(9), parrainageOuvert = true, obligatoire = 
       if (m === 'POST') { if (!service) return rep({ message: 'RLS' }, 403); for (const l of JSON.parse(corps)) B.abonnements[l.owner] = { ...(B.abonnements[l.owner] || {}), ...l }; return rep('', 201); }
       if (!service) return rep(moi && B.abonnements[moi.id] ? [B.abonnements[moi.id]] : []);
       const o = filtre(u, 'owner'), c = filtre(u, 'client_stripe');
+      // (20 déc.) Le webhook écrit par COMPARER-ET-ÉCHANGER (PATCH filtré sur evenement_ts et maj, §5) :
+      // la ligne ne change que si ces deux valeurs sont encore celles lues ; sinon aucune ligne rendue.
+      if (m === 'PATCH' && o) {
+        const l = B.abonnements[o];
+        const garde = [...u.matchAll(/[?&](evenement_ts|maj)=(eq\.[^&]*|is\.null)/g)]
+          .every(([, k, v]) => (v === 'is.null' ? !l || l[k] == null : !!l && String(l[k]) === decodeURIComponent(v.slice(3))));
+        if (!l || !garde) return rep([]);
+        B.abonnements[o] = { ...l, ...JSON.parse(corps || '{}') };
+        return rep([{ owner: o }]);
+      }
       if (o) return rep(B.abonnements[o] ? [B.abonnements[o]] : []);
       if (c) { const l = Object.values(B.abonnements).find((x) => x.client_stripe === c); return rep(l ? [l] : []); }
       return rep([]);

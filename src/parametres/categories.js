@@ -36,7 +36,7 @@ export const CATEGORIES = [
     // (6 déc.) L'abonnement dans son groupe : la note du prénom (« Pour te dire bonjour… ») reste sous le prénom.
     { id: 'abonnement', items: ['abonnement', 'abonnement-ouvrir'] },
     { id: 'connexion', titre: 'reglages.groupe.connexion', items: ['email', 'motdepasse', 'google', 'double', 'appareils', 'code-local', 'connexion-qr'] },
-    { id: 'equipe', titre: 'parametres.g.equipe', items: ['equipe', 'lien-aide'] },
+    { id: 'equipe', titre: 'parametres.g.equipe', items: ['equipe', 'lien-aide', 'aidant'] },   // (12 déc., parametres-propres) l'aidant rejoint l'équipe
     { id: 'sortir', items: ['deconnexion'], pied: 'sortir' },
     { id: 'supprimer', items: ['fermer'] },
   ] },
@@ -52,7 +52,7 @@ export const CATEGORIES = [
   { id: 'ventes', ic: 'truck', groupes: [
     { id: 'colis', titre: 'parametres.g.colis', items: ['imprimante', 'carte-merci'] },
     // « Stock et rangement » : le titre d'avant, et le lien « Organisation » dessous (CLAUDE.md §3).
-    { id: 'stock', titre: 'reglages.groupe.stock', items: ['numeros', 'etiquetage', 'je-vends', 'aidant'], pied: 'stock' },
+    { id: 'stock', titre: 'reglages.groupe.stock', items: ['numeros', 'etiquetage', 'je-vends'], pied: 'stock' },
     { id: 'annonces', titre: 'reglages.groupe.annonces-reglages', items: ['publier-reglages', 'modeles'] },
   ] },
   { id: 'argent', ic: 'euro', groupes: [
@@ -77,10 +77,10 @@ export const CATEGORIES = [
   ] },
   { id: 'aide', ic: 'help', groupes: [
     { id: 'etat', titre: 'parametres.g.etat', items: ['toutvabien', 'verifier', 'connexions', 'sante', 'statut'] },
-    { id: 'aide', titre: 'reglages.groupe.aide', items: ['depannage', 'telephone-ordinateur', 'centre-aide', 'support', 'signaler', 'mes-signalements'] },
+    { id: 'aide', titre: 'reglages.groupe.aide', items: ['depannage', 'telephone-ordinateur', 'ordinateur-allume', 'centre-aide', 'robot-guide', 'support', 'signaler', 'mes-signalements'] },
     { id: 'nouveautes', titre: 'parametres.g.nouveautes', items: ['quoi-de-neuf', 'mon-avis', 'version'] },
     { id: 'revoir', titre: 'parametres.g.revoir', items: ['configuration', 'bien-demarrer', 'visite', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils', 'conseils-revoir'] },
-    { id: 'proprietaire', titre: 'parametres.g.proprietaire', items: ['pilotage', 'pilotage-usage', 'nouveaux-comptes', 'paiements', 'annonce-incident', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] },
+    { id: 'proprietaire', titre: 'parametres.g.proprietaire', items: ['pilotage', 'pilotage-usage', 'admin-technique', 'nouveaux-comptes', 'paiements', 'annonce-incident', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] },
   ] },
 ];
 
@@ -143,7 +143,7 @@ export const LIENS_PROFONDS = [
   // `?tab=settings&reglage=…` (src/aideFiches.js `REGLAGES_AIDE`, et les liens écrits dans l'app)
   'push', 'agenda', 'vacances', 'etiquetage', 'numeros', 'modeles', 'imprimante', 'regime', 'apparence', 'stream', 'zoom', 'corbeille',
   'verifier', 'toutvabien', 'connexions', 'depannage', 'appareils', 'double', 'equipe', 'abonnement', 'widget',
-  'mes-plateformes', 'mes-signalements', 'nouveaux-comptes', 'presentation', 'onglets-par-site', 'telephone-ordinateur',
+  'mes-plateformes', 'mes-signalements', 'nouveaux-comptes', 'presentation', 'onglets-par-site', 'telephone-ordinateur', 'ordinateur-allume',
   // (15 déc., publier-prepare-robot) Réglages → Mise en ligne (brouillon d'abord, sites par défaut, description type).
   'publier-reglages',
   // `DEMANDE_REGLAGE_SOUS` posé ailleurs (cloche, conseils, ligne de fraîcheur, santé, MFA, sections)

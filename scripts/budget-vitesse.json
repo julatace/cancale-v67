@@ -9,7 +9,7 @@
     "octets": 3418418,
     "doublons": 27,
     "entieres": 0,
-    "js": 2090,
+    "js": 2110,
     "doublonsParAdresse": {
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
      "app_data?id=eq.lbc_listings&select=l:data->lectures|": 2,
@@ -389,7 +389,7 @@
     "octets": 4094603,
     "doublons": 24,
     "entieres": 0,
-    "js": 2020,
+    "js": 2040,
     "doublonsParAdresse": {
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
      "app_data?id=eq.lbc_listings&select=items:data->items,lectures:data->lectures|": 2,
@@ -747,6 +747,14 @@
     "emails"
    ],
    "raison": "train du 18 déc. (#2266, 43 lots fusionnés d'un coup sur la décision de Julien « mets tout en ligne ») : le JS+CSS « appareil neuf » d'Achats mesuré 1 990 Ko en CI contre un plafond de 1 976 (+14 Ko, +0,7 %). Cause : diffuse, aucune pièce isolable — ~4 900 lignes ajoutées dans App.jsx, src/ecrans/ et src/natif/ (bandeau d'incident, mesure d'usage, mémoire des lectures hors ligne, vendre partout, rangées d'articles, Kops, pilotage…) et leurs textes en 5 langues. Récupéré d'abord PAR LE CODE dans ce train : les traductions des îles « Nouveau » chargées par langue (le morceau des îles 136 → 50 Ko, 46 → 13 Ko compressés). Les plafonds « appareil neuf » à 1 976 (Achats et les écrans au même plafond) montent de 20 Ko (≈ +1 %) ; Ma journée, Ventes, Annonces tiennent leur plafond."
+  },
+  {
+   "date": "2026-12-19",
+   "ecrans": [
+    "journee",
+    "messages"
+   ],
+   "raison": "filigrane-irregulier (#2127, validé : marque v3 lue sur la vignette des e-mails de vente, Workers en parallèle) : le JS+CSS « appareil neuf » mesuré en CI 2 065 Ko pour Ma journée (plafond 2 060) et 1 988 Ko pour Messages (plafond 1 976), contre 2 056 et 1 970 sur #2125 juste avant (+9 et +18 Ko). Cause : src/enAttente/filigraneCle.js (la lecture v3 : 39 Ko minifiés contre ~15 avant, chargé quand l'app lit une marque — e-mails de vente, registre des photos) et src/travailPool.js (2 Ko). Rien à retirer sans perdre la lecture des vignettes (la v1/v2 restent lues). Relevé à la main comme le 8 déc. : la mesure locale est bimodale (1 553 Ko localement). Plafond « appareil neuf » de chaque écran + 20 Ko (≈ +1 %). (19 déc., fusion de main après le train 2 : le même +20 Ko posé sur les plafonds de main, qui avaient monté pour une autre cause.) (20 déc., train 4) Gardé SEULEMENT pour Ma journée et Messages, les deux écrans que la mesure de CI a trouvés au-dessus (2 065 > 2 060, 1 988 > 1 976) ; Ventes, Annonces, Achats, Stock, Compta, E-mails gardent leur plafond (chantier « Ventes en 3 s » en cours)."
   }
  ]
 }

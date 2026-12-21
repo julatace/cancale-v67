@@ -1,5 +1,8 @@
 require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════
+//  ⚠️ 20 déc. 2026 (offres 20/25, « on peut faire 20, et 25 ») : ce banc juge l’ANCIEN Solo « un compte vendeur par
+//  plateforme », remplacé par « une plateforme, tous ses comptes ». Le nouveau modèle : scripts/bancs/plans-solo-pro.cjs.
+//  Gardé pour mémoire, hors CI (ses rouges sur la feuille « Quel compte vend ? » sont attendus).
 //  BANC « SOLO PAR PLATEFORME » (9 nov., soir) — Julien : « fais absolument tout ».
 //  Solo = UN compte vendeur PAR plateforme (un Vinted, un Leboncoin, un eBay, un
 //  Vestiaire) ; Pro = tous. (Interprétation par défaut, à confirmer par Julien.)
@@ -21,6 +24,7 @@ require('./_porte-banc.cjs');
 //  `BANC_MUTATION=autres` : `venteAutreHorsPlan` neutralisée dans le code servi
 //  ⇒ le banc DOIT être rouge.
 // ════════════════════════════════════════════════════════════════════════════
+const PX = require('./_prix-offres.cjs');   // (20 déc.) les prix des offres, lus de la source unique (api/_lib/plan-offres.js)
 const path = require('path'), http = require('http'), fs = require('fs'), os = require('os');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const DIST = path.join(__dirname, '..', '..', 'dist');
@@ -30,11 +34,11 @@ const MUTATION = process.env.BANC_MUTATION || '';
 fs.mkdirSync(CAPTURES, { recursive: true });
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const J = 864e5;
-const PRIX = { montant: 16.99, devise: 'eur', intervalle: 'month' };
-const ABO = { montant: 16.99, devise: 'eur', intervalle: 'month', texte: '16,99 € / mois' };
+const PRIX = { montant: PX.SOLO.montant, devise: 'eur', intervalle: 'month' };
+const ABO = { montant: PX.SOLO.montant, devise: 'eur', intervalle: 'month', texte: PX.SOLO.texte };
 const cv111 = { uid: '111', le: new Date(Date.now() - 2 * J).toISOString(), prochainChangement: new Date(Date.now() + 28 * J).toISOString() };
 const base = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: false, prix: PRIX, prixConforme: true, prixStripe: null, statut: 'active', finPeriode: new Date(Date.now() + 20 * J).toISOString(), annuleFinPeriode: false, peutGerer: true, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: 7, prixAbonnement: ABO,
-  offres: { solo: { texte: '16,99 € / mois', ouvert: true }, pro: { ouvert: false, texte: null } } };
+  offres: { solo: { texte: PX.SOLO.texte, ouvert: true }, pro: { ouvert: false, texte: null } } };
 const ETATS = {
   pro: { ...base, plan: 'pro', compteVendeur: null, comptesVendeurs: {} },
   solo: { ...base, plan: 'solo', compteVendeur: cv111, comptesVendeurs: { leboncoin: { id: 'lbcA', le: cv111.le, prochainChangement: cv111.prochainChangement }, vestiaire: { id: 'vcA', le: null, prochainChangement: null } } },
@@ -121,7 +125,10 @@ async function ouvrir(nav, { abo, tab = 'ventes', largeur = 1512, sombre = false
     if (/mode=parrainage/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"installe":true,"ouvert":false}' });
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
   });
-  await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
+  // (19 déc., clic-partout) DÉRIVE DU BANC, pas un défaut : depuis les catégories de Paramètres (15 nov., puis l'abonnement rentré
+  // dans « Mon compte » le 6 déc.), `vrm_reglages_vue` n'est plus lu ; l'abonnement s'ouvre par `?vue=abonnement` (Reglages.jsx,
+  // RETOUR_VUE — le chemin de « Gérer » et des liens). Sans ça le banc mesurait Paramètres fermé : « — null ». Rien n'est affaibli.
+  await pg.goto(`http://localhost:${PORT}/?tab=${tab}${tab === 'settings' && vue ? '&vue=' + vue : ''}`, { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(4500);
   return { ctx, pg, erreurs, appels, etat };
 }
@@ -187,7 +194,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         const nom = `${largeur}${sombre ? ' sombre' : ''}`;
         dit(v.bandeau === 'leboncoin' && /sur Leboncoin/.test(v.bandeauTexte) && v.lbc.length === 5 && !v.blocLbc, `${nom} : rien n’est bridé sur Leboncoin avant SON choix ; la coque nomme Leboncoin`, JSON.stringify({ b: v.bandeau, lbc: v.lbc.length }));
         await pg.locator('[data-bandeau-compte-vendeur] button').first().click(); await pg.waitForTimeout(700);
-        const f = await pg.evaluate(() => { const d = document.querySelector('[data-quel-compte]'); if (!d) return null; const r = d.getBoundingClientRect(); return { p: d.getAttribute('data-quel-compte-plateforme'), titre: (d.querySelector('#vrm-plan-titre') || {}).innerText, propose: d.getAttribute('data-propose'), comptes: [...d.querySelectorAll('[data-compte-uid]')].map((b) => b.getAttribute('data-compte-uid')), noms: [...d.querySelectorAll('.vrm-plan-compte-nom')].map((x) => x.innerText), coches: [...d.querySelectorAll('[aria-checked="true"]')].length, valide: !d.querySelector('[data-valider-compte]').disabled, dedans: r.left >= 0 && r.right <= window.innerWidth + 0.5, cibles: [...d.querySelectorAll('button')].every((b) => b.getBoundingClientRect().height >= 44) }; });
+        const f = await pg.evaluate(() => { const d = document.querySelector('[data-quel-compte]'); if (!d) return null; const r = d.getBoundingClientRect(); return { p: d.getAttribute('data-quel-compte-plateforme'), titre: (d.querySelector('#vrm-plan-titre') || {}).innerText, propose: d.getAttribute('data-propose'), comptes: [...d.querySelectorAll('[data-compte-uid]')].map((b) => b.getAttribute('data-compte-uid')), noms: [...d.querySelectorAll('.vrm-plan-compte-nom')].map((x) => x.innerText), coches: [...d.querySelectorAll('[aria-checked="true"]')].length, valide: ((b) => !(b.disabled || b.getAttribute('aria-disabled') === 'true'))(d.querySelector('[data-valider-compte]')),   /* (19 déc.) dérive : le Bouton natif s'éteint par aria-disabled, plus par `disabled` */ dedans: r.left >= 0 && r.right <= window.innerWidth + 0.5, cibles: [...d.querySelectorAll('button')].every((b) => b.getBoundingClientRect().height >= 44) }; });
         dit(f && f.p === 'leboncoin' && /Leboncoin/.test(f.titre) && f.comptes.join(',') === 'lbcA,lbcB' && f.noms.join('|').includes('Ma boutique') && f.propose === 'lbcB' && f.coches === 0 && !f.valide && appels.length === 0,
           '  ses deux comptes Leboncoin (nom lu), le plus vendeur PROPOSÉ (lbcB), rien coché ni envoyé', JSON.stringify(f));
         dit(f && f.dedans && f.cibles, '  la feuille tient dans l’écran ; chaque bouton fait au moins 44 px', JSON.stringify(f && { dedans: f.dedans, cibles: f.cibles }));

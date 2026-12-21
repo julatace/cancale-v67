@@ -20,10 +20,15 @@ import ecran_republier_simple from './fr/republierSimple.js';   // (17 déc.) re
 import ecran_vitesse_sites from './fr/vitesseSites.js';   // (15 déc., lot vitesse-par-site) le délai de vente d’un modèle, site par site
 import ecran_reprise_rechargement from './fr/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_telephone_ordinateur from './fr/telephoneOrdinateur.js';   // (15 déc.) l’aide « Téléphone ou ordinateur ? »
+import ecran_ordinateur_allume from './fr/ordinateurAllume.js';   // (20 déc.) l’aide « Un ordinateur toujours allumé »
 import ecran_espace_carre from './fr/espaceCarre.js';   // (17 déc., onglet-vinted-carre) l'espace d'un site en cases
 import ecran_mes_sites from './fr/mesSites.js';   // (17 déc., brancher-sites) « Mes sites »
+import ecran_etat_extension from './fr/etatExtension.js';   // (19 déc., extension-etat-visible) le voyant de l'extension
 import ecran_mentor from './fr/mentor.js';   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_pilotage from './fr/pilotage.js';   // (18 déc.) « Pilotage » : la mesure d'usage (src/composants/PilotageUsage.jsx)
+import ecran_adminTechnique from './fr/adminTechnique.js';   // (19 déc.) « Technique et statistiques » (src/composants/AdminTechnique.jsx)
+import ecran_stock_a_ranger from './fr/stockARanger.js';   // (19 déc.) « À ranger » : en ligne, masquées, fiches à poster
+import ecran_scanner_filigrane from './fr/scannerFiligrane.js';   // (20 déc.) « Scanner une photo » : le filigrane lu dans le navigateur
 import ecran_ordreSites from './fr/ordreSites.js';   // (17 déc.) « Accueil personnalisé »   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_comptes_mails from './fr/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
 import ecran_compta_estimation from './fr/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
@@ -42,6 +47,7 @@ import ecran_supprimer_compte from './fr/supprimerCompte.js';   // (15 déc., re
 import ecran_langues13dec from './fr/langues13dec.js';   // (13 déc., constat 32) Notifications, numéros, compte relié, Sites affichés, Communauté
 import ecran_textesEnDur from './fr/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './fr/robotConseiller.js';   // (11 déc.) le robot qui conseille
+import ecran_robot_guide from './fr/robotGuide.js';   // (19 déc., app-intelligente) le robot qui guide
 import ecran_retrait_guide from './fr/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './fr/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
 import ecran_revue_textes from './fr/revueTextes.js';   // (7 déc., revue textes/boutons) textes restés en dur
@@ -88,6 +94,7 @@ import ecran_design_v2 from './fr/designV2.js';   // (17 nov.) le nouveau design
 import ecran_argent_v2 from './fr/argentV2.js';   // (17 nov., phase 2) Argent et Paramètres, nouveau design
 import ecran_v2_ventes from './fr/v2ventes.js';   // (17 nov.) Ventes, nouveau design (phase 2)
 import ecran_correspondances from './fr/correspondances.js';   // (15 nov.) Publier partout : catégories qui correspondent
+import ecran_compte_ajoute from './fr/compteAjoute.js';   // (19 déc., compte-ajoute) l'animation « Compte ajouté »
 import ecran_capte from './fr/capte.js';   // (14 nov., extension 5.377) « L'extension a capté »
 import ecran_depot from './fr/depot.js';
 import ecran_modelesFiche from './fr/modelesFiche.js';
@@ -135,6 +142,7 @@ import ecran_revueUx from './fr/revueUx.js';   // (23 nov.) revue UX   // (22 no
 import ecran_lotachat from './fr/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_ext5438 from './fr/ext5438.js';   // (22 nov.) ext. 5.438
 import ecran_visuelAnnonces from './fr/visuelAnnonces.js';   // (24 nov.) l'inventaire Annonces / Stock
+import ecran_stats_vendeur from './fr/statsVendeur.js';   // (19 déc., stats-vendeur) « Mes chiffres »
 import ecran_argentQuestions from './fr/argentQuestions.js';   // (4 déc.) Argent : un onglet = une question
 import ecran_argentVisuel from './fr/argentVisuel.js';   // (24 nov.) Argent, Messages, Paramètres visuels   // (24 nov.) le langage « jeu vidéo »   // (23 nov.) « Vinted a agi » regroupée
 import ecran_visuelJeu from './fr/visuelJeu.js';   // (24 nov.) le langage « jeu vidéo »   // (23 nov.) « Vinted a agi » regroupée
@@ -149,6 +157,7 @@ import ecran_achats_suivi_complet from './fr/achatsSuiviComplet.js';   // (1er d
 import ecran_achats_colis from './fr/achatsColis.js';
 import ecran_import_achats_csv from './fr/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './fr/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
+import ecran_arrive_a from './fr/arriveA.js';   // (19 déc.) la case « Arrive à » d'un achat
 import ecran_kops_messages from './fr/kopsMessages.js';   // (18 déc.) Messages : Kops par compte
 import ecran_kops_capte from './fr/kops.js';   // (7 déc.) Kops : comptes et achats lus
 import ecran_venteArrivee from './fr/venteArrivee.js';   // (9 déc.) la vente qui arrive
@@ -257,8 +266,9 @@ import ecran_popupsApp from './fr/popupsApp.js';   // (7 déc.) lot fix-popups-a
 import ecran_annonceIncident from './fr/annonceIncident.js';   // (18 déc., idée 3) bandeau d'incident
 import ecran_relierSimple from './fr/relierSimple.js';   // (12 déc.) lot relier-simple
 import ecran_vestiaireAnnonces from './fr/vestiaireAnnonces.js';   // (15 déc., annonces-vc-parfait) Annonces Vestiaire, « Mettre en vente »
-import ecran_annulees from './fr/annulees.js';
 import ecran_lotAnnule from './fr/lotAnnule.js';   // (17 déc., lot-annule)   // (22 nov., annulées + validation Vestiaire)
+import ecran_parametresPropres from './fr/parametresPropres.js';   // (12 déc.) lot parametres-propres
+import ecran_annulees from './fr/annulees.js';   // (22 nov., annulées + validation Vestiaire)
 import ecran_relancesVentes from './fr/relancesVentes.js';   // (21 nov., ext. 5.425, relances)   // (19 nov., lot compte-bloque)
 import ecran_favorisSites from './fr/favorisSites.js';   // (15 nov., lot favoris-sites)
 import ecran_vestiaireMessages from './fr/vestiaireMessages.js';   // (21 nov., lot vestiaire-messages)
@@ -288,7 +298,8 @@ import ecran_ebay_europe from './fr/ebayEurope.js';   // (9 déc.) eBay : Europe
 import ecran_parrainage20 from './fr/parrainage.js';   // (25 nov.) le parrainage à 20 %
 import ecran_une_question from './fr/uneQuestion.js';   // (1er déc.) « Une question ? »
 import ecran_avis_clients from './fr/avisClients.js';   // (1er déc.) avis de vrais clients
-import ecran_formule_annuelle from './fr/formuleAnnuelle.js';   // (1er déc.) formule annuelle « 2 mois offerts »
+import ecran_formule_annuelle from './fr/formuleAnnuelle.js';
+import ecran_offres_2025 from './fr/offres2025.js';   // (19 déc.) offres 20 / 25   // (1er déc.) formule annuelle « 2 mois offerts »
 import ecran_ameliorations27 from './fr/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_alertesGroupees from './fr/alertesGroupees.js';   // (30 nov.) les alertes d'Aujourd'hui en une ligne
 import ecran_sites_soignes from './fr/sitesSoignes.js';   // (28 nov.) les pages des sites soignées
@@ -327,6 +338,7 @@ export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
   ...ecran_robot_conseiller,
+  ...ecran_robot_guide,
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
   ...ecran_filtre_sites_comptes,
@@ -664,6 +676,8 @@ export default {
   "reglages.mdp.codeFormat": "Tape le code à 6 chiffres reçu par e-mail.",
   "reglages.mdp.codeFaux": "Code faux ou périmé. Redemande un code.",
   "reglages.mdp.codeDemande": "Un code reçu par e-mail est demandé. Touche « Recevoir le code ».",
+  "reglages.mdp.renvoyer": "Renvoyer le code",
+  "reglages.mdp.renvoyerDans": "Renvoyer dans {n} s",
   "auth.champ.prenom": "Prénom",
   "auth.champ.prenomPlaceholder": "Comment on t’appelle ?",
   "auth.confirmer.apres": " par code e-mail.",
@@ -972,9 +986,9 @@ export default {
   "reglages.regime.desc": "Ton statut fiscal : il fixe le taux de tes cotisations URSSAF.",
   "reglages.restaurer.desc": "Remettre VRM tel qu’il était dans une sauvegarde.",
   "reglages.restaurer.lib": "Restaurer une sauvegarde",
-  "reglages.sansCompte.bouton": "Aller à l'écran de connexion",
+  "reglages.sansCompte.bouton": "Aller à l’écran de connexion",
   "reglages.sansCompte.texte": "Accès temporaire : tes données sont là, mais rattachées à aucun compte.",
-  "reglages.sansCompte.titre": "Tu n'es pas connecté",
+  "reglages.sansCompte.titre": "Tu n’es pas connecté",
   "reglages.sauvegarde.aRefaire": " · à refaire",
   "reglages.sauvegarde.derniere": "Dernière sauvegarde : {quand}",
   "reglages.sauvegarde.jamais": "Jamais sauvegardé — touche « Sauvegarde complète »",
@@ -2723,6 +2737,7 @@ export default {
   ...ecran_argent_v2,
   ...ecran_v2_ventes,
   ...ecran_capte,
+  ...ecran_compte_ajoute,
   ...ecran_depot,
   ...ecran_modelesFiche,
   ...ecran_avant_publier,
@@ -2798,6 +2813,7 @@ export default {
   ...ecran_visuelAnnonces,
   ...ecran_argentVisuel,
   ...ecran_argentQuestions,
+  ...ecran_stats_vendeur,
   ...ecran_cloture_simple,
   ...ecran_argent_simple,
   ...ecran_observation,
@@ -2856,6 +2872,7 @@ export default {
   ...ecran_une_question,
   ...ecran_avis_clients,
   ...ecran_formule_annuelle,
+  ...ecran_offres_2025,
   ...ecran_ameliorations27,
   ...ecran_alertesGroupees,
   ...ecran_sites_soignes,
@@ -2874,6 +2891,7 @@ export default {
   ...ecran_achats_suivi_complet,
   ...ecran_achats_colis,
   ...ecran_achats_kops,
+  ...ecran_arrive_a,
   ...ecran_kops_capte,
   ...ecran_venteArrivee,
   ...ecran_vestiaireTout,
@@ -2953,6 +2971,7 @@ export default {
   ...ecran_bilan_dimanche,
   ...ecran_reprise_rechargement,
   ...ecran_telephone_ordinateur,
+  ...ecran_ordinateur_allume,
   ...ecran_vitesse_sites,
   ...ecran_compte_pro_siret,
   ...ecran_mentor,
@@ -2960,7 +2979,13 @@ export default {
   ...ecran_favoris_centre,
   ...ecran_ordreSites,
   ...ecran_pilotage,
+  ...ecran_adminTechnique,
+  ...ecran_stock_a_ranger,
+  ...ecran_scanner_filigrane,
   ...ecran_mes_sites,
+  ...ecran_etat_extension,
   ...ecran_kops_messages,
   ...ecran_sans_bordures,
+  ...ecran_parametresPropres,
+  ...ecran_automatismes_clairs,
 };

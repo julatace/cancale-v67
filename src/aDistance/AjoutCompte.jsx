@@ -17,6 +17,7 @@ import { tr } from '../i18n/index.js';
 import { Groupe, Rangee, Bouton, Feuille, LogoSite, Champ } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { lireLigne, modifierLigne } from '../ligneCas.js';
+import { annoncerComptes } from '../compteAjoute/bus.js';   // (19 déc., compte-ajoute) l'animation « Compte ajouté »
 import { LIGNE_COMPTES_AJOUTES, SITES_AJOUT, lireSaisieCompte, comptesDeLigne, ajouterCompte, retirerCompte, confirmerCompte } from '../comptesAjoutes.js';
 
 export const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
@@ -32,7 +33,7 @@ export function useComptesAjoutes(ctx) {
   const lire = React.useCallback(() => {
     const c = ref.current();
     if (!c || !c.owner) { setV(null); return Promise.resolve(null); }
-    return lireLigne(LIGNE_COMPTES_AJOUTES, c).then((lu) => { setV((avant) => (lu ? comptesDeLigne(lu.data) : (Array.isArray(avant) ? avant : null))); return lu; }).catch(() => { setV((a) => (Array.isArray(a) ? a : null)); return null; });
+    return lireLigne(LIGNE_COMPTES_AJOUTES, c).then((lu) => { if (lu) { try { annoncerComptes('main', comptesDeLigne(lu.data)); } catch (_) {} } setV((avant) => (lu ? comptesDeLigne(lu.data) : (Array.isArray(avant) ? avant : null))); return lu; }).catch(() => { setV((a) => (Array.isArray(a) ? a : null)); return null; });
   }, []);
   React.useEffect(() => { lire(); }, [lire]);
   React.useEffect(() => { if (v !== null) return undefined; const t = setTimeout(lire, 5000); return () => clearTimeout(t); }, [v, lire]);
@@ -48,6 +49,7 @@ export function useComptesAjoutes(ctx) {
     const r = await modifierLigne(LIGNE_COMPTES_AJOUTES, f, ref.current()).catch(() => null);
     if (!r) { setV(avant); return 'base'; }
     setV(comptesDeLigne(r.data));
+    if (r.ok) { try { annoncerComptes('main', comptesDeLigne(r.data)); } catch (_) {} }   // (19 déc.) ÉCRIT : l'animation peut le dire
     return r.ok ? 'ok' : 'rien';
   }, [v]);
   const ajouter = React.useCallback((saisie) => modifier((d) => ajouterCompte(d, saisie, Date.now())), [modifier]);

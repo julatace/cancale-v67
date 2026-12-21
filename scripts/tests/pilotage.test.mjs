@@ -130,7 +130,7 @@ test('propriétaire sans Stripe : totaux justes, « — Stripe pas branché », 
   // (api/compte.js PRIX_CGV) ; le propriétaire écarté ; « au moins » ; aucun passage daté inventé.
   assert.equal(b.revenus.etat, 'base');
   assert.equal(b.revenus.pourquoi, 'stripe-absent');
-  assert.equal(b.revenus.mensuelCentimes, 1699, 'A (Solo, payé) au prix réel ; B en essai, C parti, le propriétaire : rien');
+  assert.equal(b.revenus.mensuelCentimes, 2000, 'A (Solo, payé) au prix réel ; B en essai, C parti, le propriétaire : rien');
   assert.equal(b.revenus.abonnements, 1);
   assert.equal(b.revenus.auMoins, true);
   assert.equal(b.mouvements, null);
@@ -185,7 +185,7 @@ test('Stripe branché mais muet : revenus de la base (« au moins »), passages 
   const r = await appeler(fauxMonde({ stripe: [], pannes: { stripe: true } }), { STRIPE_SECRET_KEY: 'sk_test_banc' });
   assert.equal(r.body.revenus.etat, 'base');
   assert.equal(r.body.revenus.pourquoi, 'stripe-muet');
-  assert.equal(r.body.revenus.mensuelCentimes, 1699);
+  assert.equal(r.body.revenus.mensuelCentimes, 2000);
   assert.equal(r.body.mouvements, null);
   assert.equal(r.body.raisons.mouvements, 'stripe-muet');
 });
@@ -266,7 +266,7 @@ test('(1er déc.) revenu sans Stripe : prix RÉEL de chaque plan, plan pas su co
   const r = await appeler(m);
   sansIdentite(r.body);
   const v = r.body.revenus;
-  assert.equal(v.mensuelCentimes, 1999 + 1699, 'Pro au prix Pro, Solo au prix Solo ; ni le plan pas su, ni le test, ni le propriétaire');
+  assert.equal(v.mensuelCentimes, 2500 + 2000, 'Pro au prix Pro, Solo au prix Solo ; ni le plan pas su, ni le test, ni le propriétaire');
   assert.deepEqual({ ab: v.abonnements, sansPlan: v.sansPlan, test: v.modeTest }, { ab: 2, sansPlan: 1, test: 1 });
   assert.equal(r.body.inscrits.aujourdhui, 1, 'inscrit il y a une heure ⇒ aujourd’hui');
   assert.equal(r.body.inscrits.j7, 2);

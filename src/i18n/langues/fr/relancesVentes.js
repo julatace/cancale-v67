@@ -13,4 +13,8 @@ export default {
   "rlv.rang2": "2e relance",
   "rlv.lu": "lu il y a {n} h",
   "rlv.note": "Le message part depuis le panneau de l’extension sur vinted.fr, sur ton toucher : une relance par commande, jamais en cas de litige.",
+  "rlv.offre": "Offre sans achat · relance prête",
+  "rlv.merci": "Finalisée · merci à envoyer",
+  "rlv.avis": "Finalisée · évaluation à laisser",
+  "rlv.dispo": "« Toujours disponible ? » · réponse prête",
 };

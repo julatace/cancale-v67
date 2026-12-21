@@ -116,7 +116,7 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
         const chemin = u.slice('https://api.stripe.com/v1/'.length).split('?')[0];
         if ((chemin === 'checkout/sessions' || chemin === 'subscriptions') && String((o && o.method) || 'GET').toUpperCase() === 'GET') return rep({ object: 'list', data: [] });   // (16 nov., H19) listes relues avant d'ouvrir un paiement
         appelsStripe.push({ chemin, corps: decodeURIComponent(String(o.body || '')) });
-        if (chemin === 'prices') return rep({ data: [{ id: 'price_banc', unit_amount: 1699, currency: 'eur', recurring: { interval: 'month' } }] });
+        if (chemin === 'prices') return rep({ data: [{ id: 'price_banc', unit_amount: 2000, currency: 'eur', recurring: { interval: 'month' } }] });
         if (chemin === 'checkout/sessions') return (refusCgv && /consent_collection/.test(decodeURIComponent(String(o.body || ''))))
           ? rep({ error: { message: 'You cannot collect consent to your terms of service unless a URL is set in the Stripe Dashboard.' } }, 400)
           : rep({ id: 'cs_banc', url: 'https://checkout.stripe.com/c/pay/cs_banc' });
@@ -168,15 +168,17 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     // (9 nov.) DEUX offres : Solo (le prix `PRIX_CGV`) et Pro (`PRIX_PRO_CGV`).
     //    Chacune a UN prix, écrit pareil partout ; aucun troisième prix mensuel.
     const prixCgv = [...cgv.matchAll(/(\d+,\d{2}) € par mois/g)].map((m) => m[1]);
-    const soloCgv = [...cgv.matchAll(/offre Solo\s*:\s*(\d+,\d{2}) € par mois|(\d+,\d{2}) € par mois \(offre Solo\)/g)].map((m) => m[1] || m[2]);
+    const soloCgv = [...cgv.matchAll(/[Oo]ffre Solo\s*(?::|à)\s*(\d+,\d{2}) € par mois|(\d+,\d{2}) € par mois \(offre Solo\)/g)].map((m) => m[1] || m[2]);
     const proCgv = [...cgv.matchAll(/[Oo]ffre Pro\s*:\s*(\d+,\d{2}) € par mois|offre Pro à (\d+,\d{2}) € par mois/g)].map((m) => m[1] || m[2]);
     const uniques = [...new Set(soloCgv)], uniquesPro = [...new Set(proCgv)];
     dit(soloCgv.length >= 2 && uniques.length === 1 && proCgv.length >= 2 && uniquesPro.length === 1 && uniques[0] !== uniquesPro[0]
       && prixCgv.every((x) => x === uniques[0] || x === uniquesPro[0]),
       'les CGV annoncent UN prix par offre (Solo, Pro — encadré et article « Offres et prix »), aucun autre', `Solo ${soloCgv.join(' · ') || 'aucun'} · Pro ${proCgv.join(' · ') || 'aucun'} · tous ${prixCgv.join(' · ')}`);
     {
-      const cptP = lire('api/compte.js') || '';
-      const pro = /PRIX_PRO_CGV\s*=\s*\{\s*centimes:\s*(\d+),\s*devise:\s*'(\w+)',\s*intervalle:\s*'(\w+)'/.exec(cptP);
+      // 19 déc. : les centimes viennent d'api/_lib/plan-offres.js ⇒ on lit la valeur EXÉCUTÉE.
+      const modC = await import('file://' + path.join(R, 'api', 'compte.js')).catch(() => ({}));
+      const vP = modC.PRIX_PRO_CGV;
+      const pro = vP ? [null, String(vP.centimes), vP.devise, vP.intervalle] : null;
       const proC = uniquesPro.length === 1 ? Math.round(Number(uniquesPro[0].replace(',', '.')) * 100) : NaN;
       dit(!!pro && Number(pro[1]) === proC && pro[2] === 'eur' && pro[3] === 'month', 'le serveur compare Stripe au prix Pro des CGV (PRIX_PRO_CGV)', pro ? `serveur ${pro[1]} c · CGV ${proC} c` : 'PRIX_PRO_CGV introuvable');
       const regP = (lire('src/accueil-reglages.js') || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
@@ -184,8 +186,8 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
       dit(pm && pm === uniquesPro[0], 'l’app et la page d’accueil disent le prix Pro des CGV (PRIX_PRO_MOIS)', `PRIX_PRO_MOIS ${pm || '?'} · CGV ${uniquesPro.join('/')}`);
     }
     const cgvCentimes = uniques.length === 1 ? Math.round(Number(uniques[0].replace(',', '.')) * 100) : NaN;
-    const cpt = lire('api/compte.js') || '';
-    const serveur = /PRIX_CGV\s*=\s*\{\s*centimes:\s*(\d+),\s*devise:\s*'(\w+)',\s*intervalle:\s*'(\w+)'/.exec(cpt);
+    const vS = (await import('file://' + path.join(R, 'api', 'compte.js')).catch(() => ({}))).PRIX_CGV;
+    const serveur = vS ? [null, String(vS.centimes), vS.devise, vS.intervalle] : null;
     dit(!!serveur && Number(serveur[1]) === cgvCentimes && serveur[2] === 'eur' && serveur[3] === 'month',
       'le serveur compare Stripe au prix des CGV (PRIX_CGV : mêmes centimes, en euros, par mois)', serveur ? `serveur ${serveur[1]} c · CGV ${cgvCentimes} c` : 'PRIX_CGV introuvable');
     const appPrix = (/const PRIX_CGV_LISIBLE\s*=\s*'(\d+,\d{2}) € \/ mois'/.exec(app) || [])[1];

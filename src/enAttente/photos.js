@@ -1,7 +1,7 @@
 // ── LES PHOTOS D'UN ARTICLE EN ATTENTE (29 nov., lot en-attente) ─────────────────────────────────────────────────────
 // Il dépose TOUTES les photos d'un coup (sélection multiple de la pellicule ou du disque). Pour chacune, dans le
 // navigateur, sans IA ni serveur (§2.9) :
-//   · une copie au plus 1200 px de côté, JPEG 0,84 (la ligne studio de SON N° les garde, 12 au plus) ;
+//   · une copie au plus 1200 px de côté, JPEG 0,9 (0,84 avant le 12 déc.) (la ligne studio de SON N° les garde, 12 au plus) ;
 //   · son EMPREINTE perceptuelle (src/photoEmpreinte.js), calculée sur l'image AVANT la marque : la proposition
 //     « C'est celle-ci ? » la compare à l'empreinte des photos de l'annonce (jamais une identité) ;
 //   · « Marquer mes photos » allumé (son choix, éteint par défaut) : un filigrane INVISIBLE qui porte le N° et sa somme
@@ -13,10 +13,13 @@
 import { empreinteDepuisPixels, COTE_EMPREINTE } from '../photoEmpreinte.js';
 import { poserFiligrane, lireFiligrane, grisNorme, numeroPortable } from './filigrane.js';
 import { poserMarqueCle, lireMarqueCle, cleValide, idValide } from './filigraneCle.js';
+import { demanderTravail, enParallele, reserverPixels, taillePool } from '../travailPool.js';   // (16 déc.) les Workers en parallèle
 import { preparerAuto } from './autoPhoto.js';   // (2 déc., attente-photos) la préparation automatique prudente   // (1er déc.) la marque À CLÉ du vendeur
 
 export const COTE_MAX = 1200;
-export const QUALITE = 0.84;
+// (12 déc., studio-qualite) 0,9 (avant 0,84) : la photo est encodée deux fois (mise au format, puis la marque) ; à 0,84 deux
+// fois, les aplats se tachaient et les noirs se voilaient (« grisâtre »). +~30 % d'octets, toujours 1200 px au plus.
+export const QUALITE = 0.9;
 const chargerImage = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('image')); i.src = src; });
 async function sourceDe(fichier) {
   if (typeof fichier === 'string') return chargerImage(fichier);
@@ -90,19 +93,42 @@ export async function marquerPhotos(imgs, { numero }) {
 
 // (1er déc., etagere-a-poster) Pose la marque À CLÉ (src/enAttente/filigraneCle.js) : la clé du vendeur, l'identifiant opaque
 // du dossier. Rend les nouvelles photos (JPEG du même encodeur, même qualité que les photos non marquées) ou null.
-export async function marquerPhotosCle(imgs, { cle, id }) {
+// (16 déc., filigrane-irregulier) La pose (version 3) part dans les Web Workers (src/travailPool.js : src/republierMainTravail.js,
+// son geste 'marquer', inchangé ; cœurs − 1, 4 au plus, 2 sur iPhone) : l'écran ne gèle jamais et les photos d'un article sont
+// marquées EN MÊME TEMPS (dans le budget de pixels du téléphone), rendues dans LEUR ordre. Sans Worker, la même règle ici,
+// entre deux photos (l'écran respire). `surUne(fait, total, photo)` : appelée à chaque photo marquée.
+async function poserCleHorsEcran(data, w, h, cle, id) {
+  const r = await demanderTravail({ op: 'marquer', rgba: data.buffer.slice(0), w, h, cle, id });
+  if (r && r.ok && r.rgba) { data.set(new Uint8ClampedArray(r.rgba)); return true; }
+  if (r && r.ok === false && r.erreur !== 'worker') return false;
+  await new Promise((ok) => setTimeout(ok, 0));
+  return poserMarqueCle(data, w, h, { cle, id });
+}
+export async function marquerPhotosCle(imgs, { cle, id, surUne = null }) {
   if (!cleValide(cle) || !idValide(Number(id))) return null;
-  const out = [];
-  for (const src of imgs) {
-    const im = await chargerImage(src);
-    const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
-    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
-    const d = g.getImageData(0, 0, cv.width, cv.height);
-    if (!poserMarqueCle(d.data, cv.width, cv.height, { cle, id: Number(id) })) return null;
-    g.putImageData(d, 0, 0);
-    out.push(cv.toDataURL('image/jpeg', QUALITE));
-  }
-  return out;
+  let rate = false, fait = 0;
+  const out = await enParallele(imgs.length, async (i) => {
+    if (rate) return null;
+    const im = await chargerImage(imgs[i]);
+    const w = im.naturalWidth, h = im.naturalHeight, libere = await reserverPixels(w * h);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    try {
+      if (rate) return null;
+      // (studio-qualite) Fond blanc d'abord : une photo détourée (PNG transparent) ne devient pas noire en JPEG.
+      const g = cv.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0);
+      const d = g.getImageData(0, 0, w, h);
+      if (!await poserCleHorsEcran(d.data, w, h, cle, Number(id))) { rate = true; return null; }
+      g.putImageData(d, 0, 0);
+      const u = cv.toDataURL('image/jpeg', QUALITE);
+      // (12 déc., republier-main ; studio-qualite) RELUE sur le JPEG produit (le fichier qui sortira) : une marque que la
+      // compression a effacée ne passe pas pour posée.
+      const lu = await lireMarqueCleImage(u, cle);
+      if (!lu || lu.etat !== 'lu' || Number(lu.id) !== Number(id)) { rate = true; return null; }
+      fait++; if (typeof surUne === 'function') { try { surUne(fait, imgs.length, u); } catch (_) {} }
+      return u;
+    } finally { try { cv.width = 0; cv.height = 0; } catch (_) {} libere(); }
+  }, taillePool());
+  return rate || out.some((u) => typeof u !== 'string') ? null : out;
 }
 // LIRE la marque à clé d'une image : { etat: 'lu', id } · { etat: 'rien' } · null (illisible).
 export async function lireMarqueCleImage(source, cle) {
@@ -139,6 +165,17 @@ export async function sortirPhotos(imgs, nom = 'vrm') {
     for (const f of fichiers) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
     return 'telecharge';
   } catch (_) { return null; }
+}
+
+// (12 déc., studio-qualite) LA SEULE SORTIE des photos d'un dossier (galerie, partage, téléchargement) : chacune porte la marque
+// de SA fiche, RELUE (src/sortieMarquee.js, fourni par l'app : `M.marquerSortiesDossier`). Une marque ratée ⇒ RIEN ne sort
+// ({ sortie: 'sansMarque' }) ; SON réglage éteint ⇒ les photos sortent telles quelles ({ marquee: false }), et l'écran le dit.
+export async function sortirPhotosMarquees(M, imgs, numero, nom = 'vrm') {
+  const f = M && typeof M.marquerSortiesDossier === 'function' ? M.marquerSortiesDossier : null;
+  if (!f) return { sortie: 'sansMarque', raison: 'marque' };
+  let g = null; try { g = await f(numero, imgs); } catch (_) { g = null; }
+  if (!g || !g.ok || !Array.isArray(g.imgs) || !g.imgs.length) return { sortie: 'sansMarque', raison: (g && g.raison) || 'marque' };
+  return { sortie: await sortirPhotos(g.imgs, nom), marquee: !!g.marquee, imgs: g.imgs };
 }
 
 // (11 déc., lot studio-photo-11dec) LE REGISTRE des photos d'un dossier (src/atelier/reconnaissance.js) : pour chaque photo

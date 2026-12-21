@@ -11,12 +11,13 @@
 // Rien n'est coché par un toucher : un toucher OUVRE (le site, la connexion eBay, l'extension, Mes comptes).
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
-import { Page, Groupe, Rangee, Pourquoi, BoutonIcone, Glyphe, Vide, Bouton, Feuille } from '../natif/index.js';
+import { Page, Groupe, Rangee, Pourquoi, BoutonIcone, Glyphe, Vide, Bouton, Feuille, Pastille } from '../natif/index.js';
 import { MarqueSite, nomMarqueSite } from '../plateformes/MarqueSite.jsx';
 import { load, save, useStateCle, useComptesAutresSites, lireCapturesDetail, faitsExtensionApp, useExtVivante, useSansSouris, enTeteSession, useEstProprietaire, AUTH } from '../App.jsx';
 import { lirePlateformes, CLE_PLATEFORMES } from '../plateformesAffichage.js';
+import { sitesEspaces } from '../ongletsChoix.js';
 import { exempleActif } from '../modeExemple.js';
 import { CLE_BIEN_DEMARRER } from '../bienDemarrer/regle.js';
 import { carteAMontrer } from '../premiersPas/regle.js';
@@ -86,6 +87,8 @@ export function faireGesteSite(x, g, relire) {
   if (g.geste === 'extension') return aller('?tab=extension');
   // Relié : l'ESPACE du site (ses cases : ventes, messages, annonces…) — l'entrée de navigation de chaque site, Leboncoin et Vestiaire compris.
   // (17 déc., train #2226) Chaque lien écrit en entier : audit-liens-ecrans vérifie que chacun mène à un écran qui existe.
+  // (19 déc., onglets-sites) Vinted SEUL site prouvé : pas d'onglet Vinted, ses comptes vivent dans Mes comptes (src/ongletsChoix.js).
+  if (g.geste === 'comptes' && x.site === 'vinted' && !sitesEspaces().includes('vinted')) return aller('?tab=vintedaccounts');   // (19 déc.) pas d'espace de site (un seul site, ou pas su) : Mes comptes
   if (g.geste === 'comptes') { const lien = { vinted: '?tab=espace_vinted', leboncoin: '?tab=espace_leboncoin', vestiaire: '?tab=espace_vestiaire', ebay: '?tab=espace_ebay' }[x.site]; return lien ? aller(lien) : undefined; }
   if (g.geste === 'relire') return relire && relire();
   return undefined;
@@ -110,13 +113,19 @@ function RangeeSite({ x, ext, telephone, maintenant, relire }) {
   const [feuille, setFeuille] = React.useState(false);
   const g = gesteSite(x, { ext, telephone });
   const v = verbe(g, ext, telephone);
-  const sous = phraseSous(sousTitreSite(x, { ext, telephone, maintenant }), maintenant);
+  const st = sousTitreSite(x, { ext, telephone, maintenant });
+  // (19 déc., audit de design : « l'état de chaque site est une phrase grise, pas un signal ») Relié et lu : l'état en PASTILLE avec
+  // l'heure (« À jour · 20:01 », sinon l'âge de la lecture) ; la ligne grise garde le nombre de comptes. La règle (sousTitreSite) ne change pas.
+  const etatLu = x.etat === 'relie' && st.suite ? st.suite : null;
+  const sous = phraseSous(etatLu ? { ...st, suite: null } : st, maintenant);
+  const heure = (lu) => { try { return new Date(lu).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+  const pastilleEtat = etatLu ? <Pastille>{etatLu.cle === 'ms.s.ajour' ? tr('ms.pastille.ajour', { h: heure(x.lu) }) : ageCourt(etatLu.lu, maintenant)}</Pastille> : null;
   const versFeuille = telephone && g.geste === 'extension';
   const nom = nomMarqueSite(x.site);
   return (
     <>
       <Rangee icone={<span className="ms-logo" data-ms-logo={x.site} aria-hidden="true"><MarqueSite site={x.site} taille={20} forme="serree" ton="encre"/></span>} titre={nom}
-        sousTitre={sous}
+        sousTitre={sous} pastille={pastilleEtat}
         fin={g.geste === 'comptes' || versFeuille ? 'chevron' : v ? <span className="ms-touche" data-ms-touche="">{v}</span> : undefined}
         onClick={versFeuille ? () => setFeuille(true) : g.geste ? () => faireGesteSite(x, g, relire) : undefined}
         className="ms-rangee"
@@ -142,7 +151,7 @@ export function EcranMesSites({ comptesVinted, ecarte }) {
   const relies = SITES_MES_SITES.filter((x) => s.etats[x].etat === 'relie' || s.etats[x].etat === 'arouvrir').length;
   const rangee = (k) => <RangeeSite key={k} x={s.etats[k]} ext={s.ext} telephone={s.telephone} maintenant={s.maintenant} relire={s.relire}/>;
   return (
-    <Page titre={tr('ms.titre')} attrs={{ 'data-mes-sites': String(relies), 'data-ms-ext': s.ext || '' }}>
+    <Page titre={tr('ms.titre')} className="vrm-colonne-lecture" attrs={{ 'data-mes-sites': String(relies), 'data-ms-ext': s.ext || '' }}>
       {/* Pas d'en-tête « Tes sites » : il répétait le grand titre « Mes sites ». */}
       <Groupe attrs={{ 'data-ms-groupe': 'siens' }}>{siens.map(rangee)}</Groupe>
       {autres.length ? <Groupe titre={tr('ms.g.autres')} attrs={{ 'data-ms-groupe': 'autres' }}>{autres.map(rangee)}</Groupe> : null}
@@ -190,7 +199,7 @@ export function SiteARelier({ site, comptesVinted, ecarte, children }) {
   if (!x || (x.etat !== 'pasrelie' && x.etat !== 'arelier')) return children;
   const g = gesteSite(x, { ext: s.ext, telephone: s.telephone });
   return (
-    <Page titre={nomMarqueSite(site)} attrs={{ 'data-espace-site': site, 'data-ms-relier': site, 'data-ms-geste': g.geste || '' }}>
+    <Page titre={nomMarqueSite(site)} className="vrm-colonne-lecture" attrs={{ 'data-espace-site': site, 'data-ms-relier': site, 'data-ms-geste': g.geste || '' }}>
       <Vide icone={<MarqueSite site={site} taille={32} forme="tuile" ton="encre"/>} phrase={tr('ms.vide.phrase', { site: nomMarqueSite(site) })}
         detail={tr(g.phrase, { site: nomMarqueSite(site), age: '' })}
         action={<Bouton variante="plein" onClick={() => faireGesteSite(x, g, s.relire)} attrs={{ 'data-ms-relier-geste': g.geste || '' }}>{verbe(g, s.ext, s.telephone) || tr(g.geste === 'extension' ? 'ms.f.extension' : 'ms.g.relier')}</Bouton>}/>

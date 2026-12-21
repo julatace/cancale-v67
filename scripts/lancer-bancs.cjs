@@ -66,6 +66,7 @@ const LOT = ['nouveau-vendeur', 'navigation-tache', 'ventes-e2', 'colis-retirer-
   'onglets-choix',   // (13 déc., revue navigation) SA barre : Plus = Menu avec la barre, places sans retour, espaces de site allumés sur leurs rubriques (390 et 1512)
   'stats-achats',   // (13 déc.) Statistiques d'achats : dépensé, par marque/site/compte, « au moins » si prix manquants, annulés et autre devise écartés
   'barre-onglets',   // (17 nov.) les cinq styles de la barre d'onglets : onglet allumé, cibles, coupes, place gardée, contraste, réglage   // (17 nov.) nouveau design : chargement immobile (CLS ≤ 0,02) et l'AIR (marges, rangées, sections)
+  'vendeur-neuf',   // (17 déc.) un compte NEUF, sans aucun compte relié : aucune consigne d'administrateur, chaque écran dit quoi faire, « Relier un compte » le même partout (390 et 1512, le design de l'app)
   'chiffres-une-source'];   // (13 déc., chiffres incohérents n° 15–22) un nom = un montant, une tuile ouvre l'écran de son chiffre, Stock = aExpedier, aucun nombre redit
 const noms = process.argv.slice(2).length ? process.argv.slice(2) : LOT;
 const BASE = Number(process.env.BANCS_PORT_BASE) || 10000;
@@ -92,6 +93,7 @@ const DUREES_CI = {
   'accessibilite-contrat': 300,   // (12 déc., accessibilite) fenêtres au clavier, annonce dans une feuille, gestes au clavier (G/H/I), mouvement réduit (J)
   'coherence-donnees': 200, 'argent': 480, 'chiffres-croises': 280,   // (12 déc., chiffres-alignes) mesurés ici par le lanceur, un à la fois, machine chargée : 195 / 483 / 276 s
   'studio-photo': 150,   // (12 déc., studio-ouverture) le studio : fiche → Photos, deux touchers, cadre, détourage local — mesuré ici par le lanceur, seul : 87 s
+  'studio-qualite': 90,   // (12 déc., studio-qualite) le viseur sur le modèle de Julien, la mire de couleurs, « Pas en ligne » — mesuré ici, seul : 33 s
   'ventes-une-voix': 60,   // (11 déc., urgence ventes) une seule voix sur la fraîcheur d'un compte — mesuré ici, seul : ~40 s
   'prix-mini-en-ligne': 180,   // (8 déc.) 390 et 1512 px, clair et sombre : ~80 s par largeur
   'ecran-pret-une-fois': 80,   // (26 nov.) mesuré ici, seul : 77 s
@@ -107,7 +109,8 @@ const DUREES_CI = {
   'vestiaire-messages-comptes': 90,   // (11 déc., vc-messages-banc) mesuré ici, seul
   'compte-pro-siret': 330,   // (16 déc., lot compte-pro-siret) mesuré ici, seul : ~5 min par largeur (2 thèmes × 5 scénarios)
   'chasse-defauts': 240,   // (18 déc.) estimé : 2 largeurs × 6 ouvertures
-  'traits-union': 150,   // (16 déc.) mesuré ici : ~2 min (2 thèmes × 7 ouvertures)
+  'traits-union': 150,
+  'vendeur-neuf': 240,   // (17 déc.) mesuré ici, seul : ~3 min 30 (13 écrans, base en panne, propriétaire, design de l'app à 390 et 1512)   // (16 déc.) mesuré ici : ~2 min (2 thèmes × 7 ouvertures)
   'vestiaire-fiche-compte': 200,   // (12 déc., lot vestiaire) mesuré ici, seul : ~3 min (2 thèmes × 5 ouvertures)
   'chiffres-une-source': 240,   // (13 déc.) estimé ici, seul : 4 vues × 3 visites
   'sans-feuille-seule': 420, 'cloture-portes': 150, 'messages-etat-frais': 200, 'facture-numero': 60, 'attente-levee': 90, 'espace-demo': 150,   // (4 déc., audit-site-3) mesurés ici, seuls   // (28 nov.) mesuré ici, seul : ~4 min (4 modes × Ventes, Aujourd'hui, Argent, rapport, rechargement)
@@ -116,17 +119,22 @@ const DUREES_CI = {
 // ses morceaux). Sans elles, sans-feuille-seule (486 s), onglets-v3, navigation-tache… comptaient 120 s, partaient en dernier et
 // allongeaient leur part. Toujours l'ORDRE de départ seulement. ventes-ligne-propre et ventes-ligne-etat : après ci-sante (36 et 49 s ici).
 Object.assign(DUREES_CI, {
+  'carte-orion-sans-onglet': 120,   // (21 déc., orion-connexion) Orion + Chrome, ~80 s ici
+  'photos-nettes': 180,   // (19 déc., photos-nettes-ventes) Achats (2), Annonces, Ventes 390 (rangées, Terminées, fiche) + 1512
+  'apprentie-enregistre': 150, 'publier-geste-appris': 240, 'publier-lbc-progression': 90,   // (19 déc., apprentie) l'enregistreur, le geste rejoué, la progression
   'scanner-lecture': 200,   // (18 déc., scanner-colis) 6 scènes, caméra simulée
   'annulation-email': 120,   // (13 déc., annulation-email) 390 sombre × 3 variantes
   'vente-mail-annonce-direct': 200,   // (16 déc.) tel + ordi × (photo, sans photo), l'e-mail rangé app ouverte
   'sans-filigrane': 300,   // (13 déc., sans-filigrane) 4 combinaisons × 2 parcours
+  'scanner-filigrane': 360,   // (20 déc., scanner-filigrane) 2 largeurs × 7 lectures (décodage de 2^20 mots par photo sans marque)
   'journee-indicateurs': 240,   // (13 déc., stats-journee) 4 vues, la lecture tenue
   'lbc-boite': 120,   // (13 déc., lbc-boite) 4 combinaisons + boîte illisible + « Tous »
   'tuto-boite': 300,   // (13 déc., tuto-boite) 4 combinaisons + sans voix, iCloud, mouvement réduit
   'liens-ecrans': 240,   // (13 déc., fix-liens-13dec) 4 combinaisons × 13 liens + Quoi de neuf (~3 min ici)
   'ligne-transport': 240,   // (13 déc., ligne-transport) Ventes + Achats, 390 clair et sombre
   'rangees-articles': 200,   // (18 déc., rangees-articles) Achats, Ventes, Annonces à 1512 (sombre, clair) + 390 sombre
-  'parcours-iphone': 420,   // (18 déc., B5) la journée au doigt, 390, un thème (~7 min ici, machine chargée)
+  'parcours-iphone': 420,
+  'barre-sites-prouves': 240,   // (19 déc., onglets-sites) 7 profils × 390 et 1512 sombre (estimé, pas encore mesuré en CI)   // (18 déc., B5) la journée au doigt, 390, un thème (~7 min ici, machine chargée)
   'sans-feuille-seule': 486, 'accessibilite': 909, 'accessibilite-clavier': 437, 'imprimer-compte-exact': 433, 'navigation-tache': 429,
   'aujourdhui-portes-27nov': 348, 'onglets-v3': 303, 'vrai-benefice': 287, 'iphone-reprise': 268, 'charge-navigateur': 431,
   'statut-fiscal': 221, 'barre-achats': 218, 'declare-urssaf': 217, 'budget-vitesse': 414, 'nouveau-vendeur': 200, 'defilement-navigation': 162,
@@ -134,6 +142,7 @@ Object.assign(DUREES_CI, {
   'statut-colis': 130, 'compta-finitions': 128, 'suivi-urssaf': 125, 'retraits-suivi': 124, 'chiffres-coherents': 123, 'achats-export': 121,
   'cloture-portes': 120, 'studio-photo': 118, 'journee-coherence': 105, 'morceau-perime': 100, 'retrait-contenu-code': 94,
   'colis-retirer-propre': 90, 'argent-mois': 84, 'feuille-intacte': 105, 'ventes-ligne-propre': 60, 'ventes-ligne-etat': 80,
+  'imprimer-ligne': 150,   // (19 déc., clic-partout) 390 et 1512, clair et sombre : le bouton de la ligne ouvre le PDF
 });
 // Les bancs ROUGES CONNUS (scripts/audits-exceptions.json, clé `bancs`) : chacun dit
 // SES lignes rouges connues (`rouges`, une expression régulière sur la ligne). Le banc

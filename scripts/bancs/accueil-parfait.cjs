@@ -87,12 +87,12 @@ const ecouter = async (s) => { await new Promise((r) => s.listen(0, '127.0.0.1',
         }
       }
       const texte = document.body.innerText.replace(/\s+/g, ' ');
-      return { verts: [...new Set(verts)].slice(0, 8), orphelines, deborde: document.documentElement.scrollWidth - innerWidth, solo: /16,99\s?€/.test(texte), pro: /19,99\s?€/.test(texte) };
+      return { verts: [...new Set(verts)].slice(0, 8), orphelines, deborde: document.documentElement.scrollWidth - innerWidth, solo: /20(,00)?\s?€/.test(texte), pro: /25(,00)?\s?€/.test(texte) };
     });
     assert.deepEqual(m.verts, [], 'du vert peint sur l’accueil (5 déc. : ardoise, vert = hausse seule)');
     assert.deepEqual(m.orphelines, [], 'ponctuation seule en début de ligne : ' + JSON.stringify(m.orphelines));
     assert.ok(m.deborde <= 0, `la page déborde de ${m.deborde} px`);
-    assert.ok(m.solo && m.pro, 'les deux prix exacts (16,99 € et 19,99 €)');
+    assert.ok(m.solo && m.pro, 'les deux prix exacts (20 € et 25 €)');
     assert.deepEqual(erreurs, []);
     await ctx.close();
   });

@@ -8,7 +8,7 @@
 //   · le secret du webhook (`STRIPE_WEBHOOK_SECRET`), lu sur Vercel ;
 //   · le webhook CHEZ STRIPE : la liste `webhook_endpoints` relue avec la clé —
 //     l'adresse de vrm.center, activé, et TOUS les événements que la route traite (EVENEMENTS_WEBHOOK) ;
-//   · les prix Solo (16,99 €) et Pro (19,99 €) : relus chez Stripe et comparés aux
+//   · les prix Solo (20,00 €) et Pro (25,00 €, 19 déc.) : relus chez Stripe et comparés aux
 //     CGV par les règles d'api/compte.js (`prixConforme`, `offrePro`) — passés ici ;
 //   · les mentions légales (public/legal/editeur.js) : `mentionsManquantes` ;
 //   · l'adresse de contact (src/contact.js) ET la même dans editeur.js.

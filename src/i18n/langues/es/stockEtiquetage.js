@@ -49,6 +49,7 @@ export default {
   "etq.support.imprimee": "Impresa",
   "etq.enregistre": "Método guardado. Ningún número ha cambiado.",
   "etq.qui.titre": "¿Quién numera?",
+  "etq.qui.aucun": "Aún sin elegir",
   "etq.qui.vrm": "VRM numera",
   "etq.qui.vrm.sous": "Cada artículo nuevo recibe un número.",
   "etq.qui.moi": "Numero yo mismo",

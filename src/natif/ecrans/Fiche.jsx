@@ -179,7 +179,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               {etapes.map((l, i) => <li key={l.cle} className="nf-etape" data-fiche-hist-etape={l.quoi || l.cle} data-fiche-hist-date={l.at || ''} data-fiche-hist-sue={l.sue === false ? '0' : '1'} data-fiche-hist-ordre={String(i)}>
                 <span className="nf-etape-date" data-nf-sans-date={l.sue === false ? '1' : undefined}>{l.sue === false ? T.datePasSue : (l.date || '')}</span>
                 <span className="nf-etape-point" aria-hidden="true"/>
-                <span className="nf-etape-texte"><span className="nf-etape-titre">{l.titre}{l.montant ? <b className="nf-etape-montant">{' · ' + l.montant}</b> : null}</span>{l.reste ? <span className="nf-etape-detail" data-fiche-hist-source="">{l.reste}</span> : null}</span>
+                <span className="nf-etape-texte"><span className="nf-etape-titre">{l.titre}{l.montant ? <b className="nf-etape-montant">{' · ' + l.montant}</b> : null}</span>{l.reste ? <span className="nf-etape-detail" data-fiche-hist-source="" data-fiche-hist-ids={l.resteIds || undefined} title={l.resteBulle || undefined}>{l.resteTexte != null ? l.resteTexte : l.reste}</span> : null}</span>
               </li>)}
             </ol> : <p className="nf-vide" data-fd-frise-vide="">{histoire.lecture ? T.lecture : T.friseVide}</p>}
             {histoire.pasSu ? <p className="nf-frise-passu" data-fd-frise-passu="">{histoire.pasSu}</p> : null}
@@ -389,10 +389,13 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               : sansNumero ? <span className="n-v4f-plaque" data-fiche-grand-num="" data-fiche-sans-num="">{sansNumero}</span> : null}
           </div>
           {blocs.alerte || null}
-          <DuoCases attrs={{ 'data-fd-v4-cases': '' }} cases={[
+          {/* (20 déc., revue logique n° 59) Un ACHAT sans article (une ligne « Sans N° » d'Achats) n'a pas de prix de vente : la case
+              « Prix » disait « — » (« pas su ») à côté de « Achat 30,00 € ». Elle n'est plus posée ; « Achat » prend toute la largeur. */}
+          {(() => { const achatSeul = !A && !!sans && sans.contexte === 'achat' && !prixF; const cases = [
             { cle: 'prix', libelle: T.casePrix, valeur: prixF ? (suDe(prixF, prixV) ? prixV : null) : prixLigne, onClick: prixF && prixPorte ? () => toucherFait(prixF) : null, attrs: prixF ? attrsFait(prixF, suDe(prixF, prixV), prixPorte) : null },
             { cle: 'achat', libelle: T.caseAchat, valeur: achatF ? (suDe(achatF, achatV) ? achatV : null) : (achatLigne || (achatVente ? achatVente.prix : null)), ...(achatVente && achatVente.sous !== undefined ? { sous: achatVente.sous } : {}), onClick: achatF && relierAchatVide && !suDe(achatF, achatV) ? relierAchatVide : achatF && porteDe(achatF) ? () => { if (porteDe(achatF) === 'achat') setEdition('achat'); ouvrirV4('infos'); } : null, attrs: achatF ? { ...attrsFait(achatF, suDe(achatF, achatV), porteDe(achatF)), ...(relierAchatVide && !suDe(achatF, achatV) ? { 'data-fd-achat-relier': '' } : {}) } : null },
-          ]}/>
+          ].filter((c) => !(achatSeul && c.cle === 'prix'));
+            return <DuoCases attrs={{ 'data-fd-v4-cases': '', ...(cases.length === 1 ? { 'data-v4-un': '' } : {}) }} cases={cases}/>; })()}
           {blocCarteAchat}
           {/* (17 déc., lot lots-achetes ; maquette) L'achat relié est un LOT (par identité, src/lotsAchetes.js `lotDeLArticle`) : « Lot de 4 · Nike —
               Case 3 › » ouvre le suivi du lot dans Achats ; « Prix d'achat — compté dans le lot » (le prix du lot n'est jamais divisé). Textes

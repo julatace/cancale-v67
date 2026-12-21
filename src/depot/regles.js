@@ -13,6 +13,8 @@
 //   l'ordre que la page de Vinted a envoyé est RELU par identité (le nom de chaque fichier ↔ l'identifiant que Vinted a
 //   rendu pour CE fichier) — « pas su » ne vaut pas « bon ».
 
+import { idsPourDepot } from '../publier/catalogueVinted.js';
+
 const str = (v) => String(v == null ? '' : v).trim();
 const plat = (s) => str(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ');
 
@@ -106,6 +108,9 @@ export function payloadDepot(fiche, photos) {
     id: str(f.id), numero: str(f.numero), titre: str(f.titre).replace(/\s+/g, ' '), description: String(f.description == null ? '' : f.description).replace(/\r/g, '').trim(),
     marque: str(f.marque), taille: str(f.taille), etat: str(f.etat), couleur: c[0] || '', couleur2: c[1] || '', categorie: str(f.categorie),
     colis: Object.prototype.hasOwnProperty.call(COLIS_DEPOT, str(f.colis)) ? COLIS_DEPOT[str(f.colis)] : null,
+    // (20 déc., catalogue-vinted) Les identifiants de Vinted choisis dans la fiche (catégorie, marque, taille, état, couleurs, attributs),
+    // seulement ceux dont le libellé est encore celui de la fiche ; le dépôt les valide contre les listes de Vinted.
+    ...(idsPourDepot(f) ? { ids: idsPourDepot(f) } : {}),
     prix: prixDe(f.prix), photos: (Array.isArray(photos) ? photos : []).map((p) => (typeof p === 'string' ? p : p && p.img)).filter((u) => typeof u === 'string').slice(0, PHOTOS_DEPOT_MAX),
   };
 }

@@ -94,13 +94,16 @@ const lireSrc = (f) => sansCommentaires(fs.readFileSync(path.join(R, f), 'utf8')
     ];
     const rates = besoins.filter(([q, id]) => !A.chercherAide(fiches, q).slice(0, 3).some((f) => f.id === id)).map(([q]) => q);
     dit(!rates.length, '  chaque question se trouve avec les mots d’un client (dans les 3 premiers)', rates.join(' | '));
-    const src = fs.readFileSync(path.join(R, 'api', 'compte.js'), 'utf8');
+    // (19 déc., offres 20/25) les centimes vivent dans api/_lib/plan-offres.js : la valeur EXÉCUTÉE d'api/compte.js.
+    const C = await import('file://' + path.join(R, 'api', 'compte.js'));
     const cent = (n) => (n / 100).toFixed(2).replace('.', ',');
-    const solo = cent(Number(/PRIX_CGV = \{ centimes: (\d+)/.exec(src)[1])), pro = cent(Number(/PRIX_PRO_CGV = \{ centimes: (\d+)/.exec(src)[1]));
+    const solo = cent(Number(C.PRIX_CGV.centimes)), pro = cent(Number(C.PRIX_PRO_CGV.centimes));
     const prix = faq.find((f) => f.id === 'faq-prix').etapes.join(' ');
     dit(prix.includes(solo + ' €') && prix.includes(pro + ' €'), `  les prix de la FAQ sont ceux des CGV (${solo} € / ${pro} €)`, prix);
     const feuille = lireSrc('src/composants/AideEcranFeuille.jsx');   // (10 déc.) la feuille du « ? », à la demande
-    dit(/faqAide\(fiches\)/.test(feuille) && /Les questions les plus posées/.test(feuille), '  la FAQ est dans chaque « ? »');
+    // (19 déc., clic-partout) le titre passe par tr() (aideF.plusPosees, 5 langues) : la phrase française vit dans le dictionnaire.
+    const dicoFr = lireSrc('src/i18n/langues/fr/textesEnDur.js');
+    dit(/faqAide\(fiches\)/.test(feuille) && (/Les questions les plus posées/.test(feuille) || (/tr\('aideF\.plusPosees'\)/.test(feuille) && /"aideF\.plusPosees": "Les questions les plus posées"/.test(dicoFr))), '  la FAQ est dans chaque « ? »');
   });
   console.log(ko ? `\n❌ audit-aide-client : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ audit-aide-client : ${ok} verts, 0 rouge`);
   process.exit(ko ? 1 : 0);

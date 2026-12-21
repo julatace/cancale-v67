@@ -279,6 +279,32 @@ dit((APP.match(/VRM-extension\.zip/g) || []).length >= 2,
   }
 }
 
+// 9) « VRM APPRENTIE » (19 déc., Julien : « une extension à part qui va apprendre tous les faits et gestes pour publier ») :
+//    public/VRM-Apprentie.zip, UN dossier `VRM-Apprentie/`, exactement vrm-apprentie-extension/ ; sa version est la sienne
+//    (1.0.0 et au-dessus, jamais celle de l'extension principale) et un numéro déjà servi par main ne change jamais de contenu.
+{
+  const ZA = path.join(RACINE, 'public/VRM-Apprentie.zip');
+  const DA = path.join(RACINE, 'vrm-apprentie-extension');
+  dit(fs.existsSync(ZA), 'l’apprentie est livrée', fs.existsSync(ZA) ? '' : 'public/VRM-Apprentie.zip introuvable — node scripts/zip-apprentie.cjs');
+  if (fs.existsSync(ZA) && fs.existsSync(DA)) {
+    const za = lireZip(fs.readFileSync(ZA));
+    const na = Object.keys(za).filter((n) => !n.endsWith('/'));
+    dit(na.length > 0 && na.every((n) => n.startsWith('VRM-Apprentie/') && n.split('/').length === 2), 'l’apprentie se dézippe en UN dossier VRM-Apprentie');
+    const attendusA = fs.readdirSync(DA).filter((f) => fs.statSync(path.join(DA, f)).isFile());
+    const pareilA = na.length === attendusA.length && na.every((n) => { const f = n.replace(/^VRM-Apprentie\//, ''); return attendusA.includes(f) && za[n].contenu && Buffer.compare(za[n].contenu, fs.readFileSync(path.join(DA, f))) === 0; });
+    dit(pareilA, 'l’apprentie livrée est vrm-apprentie-extension/', pareilA ? '' : 'zip périmé — node scripts/zip-apprentie.cjs');
+    let va = ''; try { va = JSON.parse(za['VRM-Apprentie/manifest.json'].contenu.toString('utf8')).version; } catch (_) {}
+    dit(/^[1-4]\.\d+\.\d+$/.test(va), 'l’apprentie porte SON numéro (1.x à 4.x, jamais celui de l’extension principale)', `apprentie ${va}`);
+    let servi = null; try { servi = require('child_process').execFileSync('git', ['show', 'origin/main:public/VRM-Apprentie.zip'], { cwd: RACINE, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 }); } catch (_) { servi = null; }
+    if (servi) {
+      const zs = lireZip(servi);
+      let vs = ''; try { vs = JSON.parse(zs['VRM-Apprentie/manifest.json'].contenu.toString('utf8')).version; } catch (_) {}
+      const meme = Object.keys(zs).length === Object.keys(za).length && Object.keys(za).every((n) => zs[n] && (n.endsWith('/') || (zs[n].contenu && za[n].contenu && Buffer.compare(zs[n].contenu, za[n].contenu) === 0)));
+      dit(vs !== va || meme, `l’apprentie ${va} n'a pas changé de contenu sous un numéro déjà servi`, vs === va && !meme ? `${va} servie par main avec un autre contenu — monte la version de vrm-apprentie-extension/manifest.json` : '');
+    }
+  }
+}
+
 // 5) AUCUN ZIP PÉRIMÉ À CÔTÉ
 const traine = fs.readdirSync(RACINE).filter(f => /\.zip$/i.test(f));
 dit(traine.length === 0, 'aucun zip périmé ne traîne à la racine', traine.join(', '));

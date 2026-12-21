@@ -173,7 +173,10 @@ export const REGLES = [
       // les uid que l'écran Ventes a publiés), le robot se tait pour lui — jamais deux messages sur la fraîcheur d'un compte.
       const pasRelues = ctx.contexte && ctx.contexte.pasRelues instanceof Set ? ctx.contexte.pasRelues : null;
       const dejaDit = (c) => !!(pasRelues && (ctx.ecran === 'ventes' || ctx.ecran === 'journee') && c && pasRelues.has(String(c.uid || '')));
-      const v = v0.filter((c) => !dejaDit(c));
+      // (19 déc., app-intelligente) La coupure de ce compte, déjà dite UNE fois par le robot qui guide (src/robot/anomalies.js) : tue ici.
+      const guide = ctx.contexte && ctx.contexte.guideComptes instanceof Set ? ctx.contexte.guideComptes : null;
+      const ditGuide = (c) => !!(guide && c && guide.has(String(c.uid || '')));
+      const v = v0.filter((c) => !dejaDit(c) && !ditGuide(c));
       if (!v.length) return { ailleurs: true };
       const noms = v.map((c) => String(c && c.login || '')).filter(Boolean);
       const jours = Math.max(...v.map((c) => Number(c && c.jours) || 0));

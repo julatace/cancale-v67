@@ -28,21 +28,16 @@ export const DETOURAGE_POUR_TOUS = false;
 // En cours » de la FAQ était devenue fausse : `true`.
 export const VESTIAIRE_BRANCHE = true;
 
-// Le prix des CGV (public/legal/cgv.html : « abonnement à 16,99 € par mois », depuis le 31 octobre — 14,99 € du 27 au 31 oct.,
-// depuis le 27 octobre — 12,99 € avant, 9,99 € avant le 11 octobre). Le banc
-// compare les deux : la page ne peut pas dire un autre prix.
-export const PRIX_MOIS = '16,99';
-// (9 nov.) Deux offres. Solo = `PRIX_MOIS` (un compte vendeur par plateforme + comptes d'achat).
-// Pro = les ventes de tous les comptes, sans limite de nombre (décision de Julien du
-// 10 nov., 20 h, qui annule les 10 comptes), 19,99 € / mois (9 nov.) — le même montant que `PRIX_PRO_CGV` (api/compte.js) et les CGV. Le
-// paiement Pro reste fermé tant que son prix Stripe n'est pas posé
-// (`STRIPE_PRIX_PRO`) : la page dit « bientôt ».
-export const PRIX_PRO_MOIS = '19,99';
-// `true` le jour où le paiement Pro est ouvert (prix Stripe posé, `STRIPE_PRIX_PRO`) : la page cesse de dire « bientôt ».
-export const PRO_OUVERT = false;
-// (12 déc., premier-contact) Le compte vendeur de plus en Solo (+3 €/mois, api/_lib/plan-offres.js) : « bientôt » sur la page
-// publique tant que son prix Stripe `vrm_compte_sup` n'est pas créé et le montant confirmé par Julien.
-export const COMPTE_SUP_OUVERT = false;
+// ⚠️⚠️ 19 déc. 2026 (Julien : « on peut faire 20, et 25 ») LES DEUX OFFRES : Solo 20,00 € / mois = UNE plateforme au
+// choix, tous ses comptes (+ comptes d'achat illimités) ; Pro 25,00 € / mois = toutes les plateformes. Les mêmes montants
+// que les CGV (public/legal/cgv.html) et que le serveur (api/_lib/plan-offres.js `PRIX_SOLO_CENTIMES`/`PRIX_PRO_CENTIMES`,
+// api/compte.js `PRIX_CGV`/`PRIX_PRO_CGV`) — scripts/audit-offres-20-25.cjs les compare. (Avant : 16,99 € et 19,99 €.)
+export const PRIX_MOIS = '20,00';
+export const PRIX_PRO_MOIS = '25,00';
+// `true` : Pro se paie comme Solo — son prix se cherche par la clé `vrm_pro_mensuel` (STRIPE_PRIX_PRO facultatif depuis
+// le 19 déc.) ; tant que Stripe ne dit pas 25,00 € par mois, le paiement reste fermé pour LES DEUX de la même façon
+// (aucune offre n'est « bientôt » sur la page).
+export const PRO_OUVERT = true;
 
 // (8 nov.) La durée de l'essai gratuit : celle que donne le serveur
 // (api/_lib/essai-regle.js `ESSAI_JOURS`, lue par api/compte.js `trial_period_days` et

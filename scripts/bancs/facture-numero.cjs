@@ -32,29 +32,31 @@ async function main() {
           await seg.click().catch(() => {});
           seg = await pg.waitForSelector('[data-arg-v4-feuille] [data-arg-page-v3="factures"]:visible', { timeout: 10000 }).catch(() => null);
         }
-        if (seg) { await seg.click().catch(() => {}); await pg.waitForTimeout(2500); }
+        // (20 déc.) Chaque geste attend son ÉTAT (l'écran, la feuille, le texte), plus un délai fixe : sur une machine chargée, 2,5 s ne
+        // suffisaient pas toujours (une fois sur trois). Les règles jugées sont les mêmes.
+        if (seg) { await seg.click().catch(() => {}); await pg.waitForSelector('[data-fac-v4-autre="electronique"]:visible, button:has-text("Facturation électronique"):visible', { timeout: 30000 }).catch(() => {}); }
         // (9 déc., maquette v4 15) Au téléphone, la facturation électronique s'ouvre de SA rangée de Factures (feuille) ; la même carte.
         const rangeeFe = await pg.$('[data-fac-v4-autre="electronique"]:visible');
-        if (rangeeFe) { await rangeeFe.click().catch(() => {}); await pg.waitForTimeout(1500); }
+        if (rangeeFe) { await rangeeFe.click().catch(() => {}); }
         // « Facturation électronique » : le choix du mois fait 44 px au doigt (il en faisait 40).
-        const fe = await pg.waitForSelector('button:has-text("Facturation électronique"):visible', { timeout: 20000 }).catch(() => null);
+        const fe = await pg.waitForSelector('button:has-text("Facturation électronique"):visible', { timeout: 30000 }).catch(() => null);
         if (fe) {
           await fe.click(); const sel = await pg.waitForSelector('[data-fe-mois]', { timeout: 10000 }).catch(() => null);
           const h = sel ? await sel.evaluate((e) => Math.round(e.getBoundingClientRect().height)) : null;
           dit(vue, 'Facturation électronique : le choix du mois fait au moins 44 px', h != null && h >= 44, String(h));
           const x = await pg.$('.n-portail button[aria-label^="Fermer"]:visible, [role="dialog"] button[aria-label^="Fermer"]:visible, .n-feuille button[aria-label^="Fermer"]:visible');
           if (x) await x.click().catch(() => {}); else await pg.keyboard.press('Escape').catch(() => {});
-          await pg.waitForTimeout(900);
-          if (await pg.$('[data-fe-mois]')) { await pg.evaluate(() => history.back()); await pg.waitForTimeout(900); }
+          await pg.waitForSelector('[data-fe-mois]', { state: 'detached', timeout: 5000 }).catch(() => {});
+          if (await pg.$('[data-fe-mois]')) { await pg.evaluate(() => history.back()); await pg.waitForSelector('[data-fe-mois]', { state: 'detached', timeout: 5000 }).catch(() => {}); }
         } else dit(vue, 'Argent → Factures : « Facturation électronique » est là', false);
         // (9 déc., v4) La feuille de la facturation électronique (ouverte de SA rangée) se referme, comme Julien, avant le « + ».
         for (let i = 0; i < 3 && await pg.locator('[data-fac-v4-electronique-feuille]:visible').count(); i++) {
           const xf = await pg.$('[data-fac-v4-electronique-feuille] .n-feuille-croix:visible');
           if (xf) await xf.click().catch(() => {}); else await pg.keyboard.press('Escape').catch(() => {});
-          await pg.waitForTimeout(700);
+          await pg.waitForSelector('[data-fac-v4-electronique-feuille]', { state: 'hidden', timeout: 5000 }).catch(() => {});
         }
         // (9 déc., maquette v4 15) au téléphone, « Créer une facture » est le rond « + » de la tête de Factures (le même formulaire).
-        const bouton = await pg.waitForSelector('button:has-text("Créer une facture"):visible, button[data-fac-v4-nouvelle]:visible', { timeout: 20000 }).catch(() => null);
+        const bouton = await pg.waitForSelector('button:has-text("Créer une facture"):visible, button[data-fac-v4-nouvelle]:visible', { timeout: 30000 }).catch(() => null);
         dit(vue, 'Argent → Factures : « Créer une facture » est là', !!bouton);
         if (!bouton) continue;
         await bouton.click();
@@ -81,12 +83,13 @@ async function main() {
         if (champs[1]) { await champs[1].fill('Baskets de test'); }
         await champ.fill('1280');
         const creer = await pg.$('[role="dialog"] button:has-text("Créer la facture")');
-        if (creer) { await creer.click(); await pg.waitForTimeout(1500); }
+        if (creer) { await creer.click(); await pg.waitForSelector('[role="dialog"] button:has-text("Créer la facture")', { state: 'detached', timeout: 15000 }).catch(() => {}); }
         const ouverte = await pg.$('[role="dialog"] button:has-text("Créer la facture")');
         // (9 déc., v4 au téléphone, maquette 15) La page Factures liste les pièces ÉMISES ; une facture créée à la main vit dans
         // « Factures reçues » (sa rangée ouvre SA feuille, la même liste qu'hier) : on y va comme Julien, puis la même règle.
         if (!ouverte) { const r = pg.locator('[data-fac-v4-autre="recues"]').filter({ visible: true }).first();
-          if (await r.count()) { await r.click().catch(() => {}); await pg.waitForSelector('[data-fac-v4-recues-feuille]', { state: 'visible', timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(800); } }
+          if (await r.count()) { await r.click().catch(() => {}); await pg.waitForSelector('[data-fac-v4-recues-feuille]', { state: 'visible', timeout: 15000 }).catch(() => {}); } }
+        await pg.waitForFunction(() => /12,50\s*€|1\s?250,00\s*€/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
         const montre = await pg.evaluate(() => /12,50\s*€/.test(document.body.innerText) && !/1\s?250,00\s*€/.test(document.body.innerText));
         dit(vue, 'la facture est créée à 12,50 € (jamais 1 250 €)', !ouverte && montre, JSON.stringify({ ouverte: !!ouverte, montre }));
         const err = J.erreurs.filter((x) => !/Service Worker registration blocked/.test(x));

@@ -3,7 +3,7 @@
 // ABONNEMENT SANS SURPRISE (16 nov., validé par Julien) : un rappel 3 JOURS AVANT
 // chaque prélèvement — renouvellement d'un abonné ET fin d'essai gratuit.
 // ════════════════════════════════════════════════════════════════════════════
-// « Ton abonnement VRM Solo (16,99 €) sera renouvelé le 19/11. Gérer · Résilier »
+// « Ton abonnement VRM Solo (20,00 €) sera renouvelé le 19/11. Gérer · Résilier »
 // Une notification (si ses notifications sont allumées), et un e-mail
 // transactionnel quand l'envoi d'e-mails est configuré (les mêmes variables que
 // les e-mails de l'essai, api/_lib/relances-essai.js) ; sinon la notification seule.

@@ -71,7 +71,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        banc: [argent-mois, offres-objectif, achats-sourcing, comptes-securite, bureau-chargement, parcours-quotidien, bordereau-vestiaire-ouverture]
+        banc: [argent-mois, offres-objectif, achats-sourcing, comptes-securite, reauth-mdp, bureau-chargement, parcours-quotidien, bordereau-vestiaire-ouverture]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

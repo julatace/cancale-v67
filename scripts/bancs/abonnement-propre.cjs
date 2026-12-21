@@ -18,6 +18,7 @@ require('./_porte-banc.cjs');
 //    · 390 px tactile et 1512 px, clair et sombre : rien ne déborde.
 //  Aucune fixture : tout est inventé ici (le dépôt est public).
 // ════════════════════════════════════════════════════════════════════════════
+const PX = require('./_prix-offres.cjs');   // (20 déc.) les prix des offres, lus de la source unique (api/_lib/plan-offres.js)
 const path = require('path'), http = require('http'), fs = require('fs'), os = require('os');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const DIST = path.join(__dirname, '..', '..', 'dist');
@@ -28,9 +29,9 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const SESSION_BANC = { access_token: 'jeton-de-banc', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: '11111111-2222-3333-4444-555555555555', email: 'vendeuse@exemple.test' } };
 const J = 864e5;
 const finDans = (j) => new Date(Date.now() + j * J - 3600e3).toISOString();
-const PRIX = { montant: 16.99, devise: 'eur', intervalle: 'month' };
+const PRIX = { montant: PX.SOLO.montant, devise: 'eur', intervalle: 'month' };
 const base = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: true, prix: PRIX, prixConforme: true, prixStripe: null, statut: null, finPeriode: null, annuleFinPeriode: false, peutGerer: false, actif: false, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: 7, prixAbonnement: null };
-const ABO = { montant: 16.99, devise: 'eur', intervalle: 'month', texte: '16,99 € / mois' };
+const ABO = { montant: PX.SOLO.montant, devise: 'eur', intervalle: 'month', texte: PX.SOLO.texte };
 const essai = (j, extra = {}) => ({ ...base, statut: 'trialing', finPeriode: finDans(j), finEssai: finDans(j), peutGerer: true, actif: true, prixAbonnement: ABO, ...extra });
 const ETATS = {
   essai5: essai(5), essai3: essai(3), essai1: essai(1), essai1Resilie: essai(1, { annuleFinPeriode: true }),
@@ -41,7 +42,7 @@ const ETATS = {
   expireSans027: { ...base, statut: 'canceled', peutGerer: true, acces: false, lecture: false },
   stripeAbsent: { ...base, configure: false, modeTest: null, prix: null, prixConforme: null, obligatoire: false },
 };
-const FACTURES = { ok: true, carte: { marque: 'visa', fin: '4242', mois: 12, annee: 2027 }, factures: [{ id: 'in_1', numero: 'VRM-0001', date: '2026-10-04T10:00:00.000Z', montant: 16.99, devise: 'eur', statut: 'paid', pdf: 'https://pay.stripe.com/invoice/x/in_1/pdf', page: null }] };
+const FACTURES = { ok: true, carte: { marque: 'visa', fin: '4242', mois: 12, annee: 2027 }, factures: [{ id: 'in_1', numero: 'VRM-0001', date: '2026-10-04T10:00:00.000Z', montant: PX.SOLO.montant, devise: 'eur', statut: 'paid', pdf: 'https://pay.stripe.com/invoice/x/in_1/pdf', page: null }] };
 const PARRAIN = { ok: true, installe: true, ouvert: true, code: 'K7MQ4RZP', suivi: { inscrits: 2, payes: 1, moisOfferts: 1, enAttente: 0 }, filleul: { parraine: false, moisOffert: false } };
 
 let ko = 0, ok = 0;
@@ -112,11 +113,13 @@ async function ouvrir(nav, { abo, tab = 'settings', largeur = 1512, sombre = fal
   });
   // (4 déc., A4) Depuis le 15 nov., Paramètres est rangé en catégories : `vrm_reglages_vue` n'est plus lu ; la page Abonnement
   // s'ouvre par SON lien (`?tab=settings&reglage=abonnement`, src/parametres/categories.js LIENS_PROFONDS).
-  await pg.goto(`http://localhost:${PORT}/?tab=${tab}${tab === 'settings' && vue === 'abonnement' ? '&reglage=abonnement' : ''}`, { waitUntil: 'domcontentloaded' });
+  await pg.goto(`http://localhost:${PORT}/?tab=${tab}${tab === 'settings' && vue === 'abonnement' ? '&vue=abonnement' : ''}`, { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(3800);
   // (12 nov.) Machine lente : la page Abonnement peut encore dire « Je regarde… » à 3,8 s — on attend
   // qu'elle ait LU son état (10 s au plus), jamais un délai de plus à l'aveugle.
   await pg.waitForFunction(() => { const w = document.querySelector('[data-abonnement]'); return !w || w.getAttribute('data-abonnement') !== 'chargement'; }, null, { timeout: 10000 }).catch(() => {});
+  // (20 déc.) …et qu'elle ait ÉCRIT son texte (ses boutons), pas seulement posé son état.
+  if (tab === 'settings' && vue === 'abonnement') await pg.waitForFunction(() => { const w = document.querySelector('[data-abonnement]'); return !w || [...w.querySelectorAll('button')].some((b) => (b.innerText || '').trim().length > 2); }, null, { timeout: 10000 }).catch(() => {});
   return { ctx, pg, erreurs, appels, rest };
 }
 const lirePage = (pg) => pg.evaluate(() => {
@@ -142,7 +145,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
     await essaie('J-5', async () => {
       const { ctx, pg, erreurs } = await ouvrir(nav, { abo: ETATS.essai5 });
       const p = await lirePage(pg);
-      dit(p.fin === 'essai' && p.jours === '5' && /Encore 5 jours d'essai/.test(p.texte) && /16,99\s€ \/ mois/.test(p.texte) && /sauf si tu résilies avant/.test(p.texte) && erreurs.length === 0, 'J-5 : la page dit les jours restants, le prix qui suivra et qu’on peut résilier avant', `${p.fin} · ${p.jours} · ${p.texte.replace(/\n/g, ' ').slice(0, 160)} ${erreurs.join('|')}`);
+      dit(p.fin === 'essai' && p.jours === '5' && /Encore 5 jours d'essai/.test(p.texte) && new RegExp(String.raw`${PX.SOLO.virgule}\s€ \/ mois`).test(p.texte) && /sauf si tu résilies avant/.test(p.texte) && erreurs.length === 0, 'J-5 : la page dit les jours restants, le prix qui suivra et qu’on peut résilier avant', `${p.fin} · ${p.jours} · ${p.texte.replace(/\n/g, ' ').slice(0, 160)} ${erreurs.join('|')}`);
       dit(!p.bandeau, '  J-5 : la coque se tait', JSON.stringify(p.bandeau));
       dit(p.boutons.includes('Résilier') && p.boutons.some((x) => /Gérer chez Stripe/.test(x)), '  « Résilier » (2 clics : la rangée, puis la confirmation) et « Gérer chez Stripe »', p.boutons.join(' · '));
       await capture(pg, 'essai-j5-1512'); await ctx.close();
@@ -151,7 +154,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       await essaie(nom, async () => {
         const { ctx, pg } = await ouvrir(nav, { abo: ETATS[nom], tab: 'dashboard', vue: 'reglages', largeur: 390 });
         const p = await lirePage(pg);
-        dit(p.bandeau && p.bandeau.type === 'essai' && p.bandeau.seuil === seuil && re.test(p.bandeau.t) && /16,99/.test(p.bandeau.t), `J-${j} : une ligne discrète dans la coque (« ${re.source} »)`, JSON.stringify(p.bandeau));
+        dit(p.bandeau && p.bandeau.type === 'essai' && p.bandeau.seuil === seuil && re.test(p.bandeau.t) && new RegExp(String.raw`${PX.SOLO.virgule}`).test(p.bandeau.t), `J-${j} : une ligne discrète dans la coque (« ${re.source} »)`, JSON.stringify(p.bandeau));
         dit(p.deborde <= 0, `  390 px : rien ne déborde`, String(p.deborde));
         await capture(pg, `essai-j${j}-390`);
         await pg.locator('[data-bandeau-abonnement] button', { hasText: 'Gérer' }).first().click(); await pg.waitForTimeout(1500);
@@ -170,7 +173,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       const b = await pg.evaluate(() => { const x = document.querySelector('[data-bandeau-abonnement]'); return x ? { boutons: [...x.querySelectorAll('button')].map((y) => (y.innerText || '').trim() || y.getAttribute('aria-label')) } : null; });
       dit(p.bandeau && /free trial/i.test(p.bandeau.t) && /in 3 days/.test(p.bandeau.t) && !/essai|Gérer/.test(p.bandeau.t) && b && b.boutons.includes('Manage') && b.boutons.includes('Hide for today'), '  en anglais : le bandeau, « Manage » et « Hide for today » traduits', JSON.stringify({ t: p.bandeau && p.bandeau.t, b }));
       // (7 déc., revue n° 48) la date et le prix aussi : jamais « 10 décembre » ni « 16,99 € / mois » dans la phrase anglaise.
-      dit(p.bandeau && /€16\.99 per month/.test(p.bandeau.t) && /(January|February|March|April|May|June|July|August|September|October|November|December)/.test(p.bandeau.t) && !/[àéû]|mois|janv|févr|avr|juil|déc|16,99/.test(p.bandeau.t), '  en anglais : la date et le prix en anglais (« €16.99 per month »)', p.bandeau && p.bandeau.t);
+      dit(p.bandeau && new RegExp(PX.SOLO.anglais.replace(".", "\\.") + " per month").test(p.bandeau.t) && /(January|February|March|April|May|June|July|August|September|October|November|December)/.test(p.bandeau.t) && !new RegExp(String.raw`[àéû]|mois|janv|févr|avr|juil|déc|${PX.SOLO.virgule}`).test(p.bandeau.t), `  en anglais : la date et le prix en anglais (« ${PX.SOLO.anglais} per month »)`, p.bandeau && p.bandeau.t);
       await capture(pg, 'essai-j3-390-en');
       await ctx.close();
     });
@@ -178,7 +181,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       const { ctx, pg } = await ouvrir(nav, { abo: ETATS.essai3, tab: 'dashboard', vue: 'reglages', largeur: 390, sombre: true });
       await pg.evaluate(() => { try { localStorage.setItem('vrm_langue', 'en'); } catch (_) {} }); await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(4500);
       const p = await lirePage(pg);
-      dit(p.bandeau && /€16\.99 per month/.test(p.bandeau.t) && p.deborde <= 0, '  en anglais, sombre : la même phrase, rien ne déborde', p.bandeau && p.bandeau.t);
+      dit(p.bandeau && new RegExp(PX.SOLO.anglais.replace(".", "\\.") + " per month").test(p.bandeau.t) && p.deborde <= 0, '  en anglais, sombre : la même phrase, rien ne déborde', p.bandeau && p.bandeau.t);
       await capture(pg, 'essai-j3-390-en-sombre');
       await ctx.close();
     });
@@ -277,7 +280,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
     if (!SEUL) {
     console.log('\n── Les autres états');
     for (const [nom, fin, verifie] of [
-      ['actif', 'actif', (p) => /Abonné · 16,99/.test(p.texte) && /Prochain prélèvement le/.test(p.texte) && p.boutons.includes('Résilier') && p.boutons.some((x) => /carte/i.test(x))],
+      ['actif', 'actif', (p) => new RegExp(String.raw`Abonné · ${PX.SOLO.virgule}`).test(p.texte) && /Prochain prélèvement le/.test(p.texte) && p.boutons.includes('Résilier') && p.boutons.some((x) => /carte/i.test(x))],
       ['resilie', 'resilie', (p) => /Fin le/.test(p.texte) && /aucun autre prélèvement/.test(p.texte) && p.boutons.some((x) => /Reprendre/.test(x)) && !p.boutons.includes('Résilier')],
       ['impaye', 'impaye', (p) => /n'est pas passé/.test(p.texte) && p.boutons.some((x) => /Mettre à jour ma carte/.test(x))],
       ['stripeAbsent', 'non-branche', (p) => /pas encore ouvert/.test(p.texte) && p.boutons.length === 0],

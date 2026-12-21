@@ -106,7 +106,10 @@ function monde(vb) {
     dit(r === false, 'R5 page 1 (20 sur 23) sur une liste rangée complète (18 sur 18) ⇒ refusée', String(r));
     const g = faireFond({ src: BG, connecte: UID, comptes: [ACC], lignes: { [`harvest_${UID}_listings`]: { type: 'listings', capturedAt: new Date().toISOString(), nItems: 10, payload: { pagination: { total_entries: 30 }, items: it(10) } } } });
     const r2 = await g.ctx.listePlusRiche(`harvest_${UID}_listings`, { items: it(20, 100), pagination: { total_entries: 30 } }, 'items');
-    dit(r2 === true, 'R5 page de 20 sur 30 sur une liste rangée partielle de 10 ⇒ écrite (jamais plus pauvre, comme avant)', String(r2));
+    // 19 déc. (5.710, <dressing-jusqu-au-bout>) : compter ne suffit plus — ces 20 ne sont pas les 10 rangées (autres identités) :
+    //   les écrire faisait sortir 10 annonces de VRM. Une page partielle ne remplace plus aucun dressing rangé ; seule une lecture
+    //   complète (active, ou les pages assemblées) écrit (`audit-dressing-jusqu-au-bout` §7).
+    dit(r2 === false, 'R5 page de 20 sur 30 sur une liste rangée partielle de 10 (autres annonces) ⇒ refusée (elle en ferait sortir 10)', String(r2));
     const r3 = await f.ctx.listePlusRiche(`harvest_${UID}_listings`, { items: it(23, 100), pagination: { total_entries: 23 } }, 'items');
     dit(r3 === true, 'R5 la capture complète (23 sur 23) fait foi', String(r3));
   });

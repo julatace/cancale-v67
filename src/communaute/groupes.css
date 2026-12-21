@@ -363,7 +363,8 @@
 .vrm-communaute .gp-tri-choix select { width: auto; min-width: 0; max-width: 132px; }
 .gp-puces { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 12px; scrollbar-width: none; }
 .gp-puces::-webkit-scrollbar { display: none; }
-.vrm-communaute .gp-puce { flex: 0 0 auto; min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--gp-carte); color: var(--gp-encre); border: 1px solid var(--gp-bord); font-size: 14px; font-weight: 600; gap: 6px; position: relative; }
+/* (19 déc.) `width/height: auto` : src/natif/fiche.css a sa propre `.gp-puce` (34 × 28 px, la fiche d'un article) qui écrasait les filtres. */
+.vrm-communaute .gp-puce { width: auto; height: auto; flex: 0 0 auto; min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--gp-carte); color: var(--gp-encre); border: 1px solid var(--gp-bord); font-size: 14px; font-weight: 600; gap: 6px; position: relative; }
 .vrm-communaute .gp-puce::after { content: ''; position: absolute; inset: -4px 0; }
 .vrm-communaute .gp-puce.pris { background: var(--gp-encre); color: var(--gp-fond); border-color: var(--gp-encre); }
 .gp-puce-n { font-weight: 500; opacity: .8; font-variant-numeric: tabular-nums; }

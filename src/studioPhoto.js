@@ -142,12 +142,16 @@ export const zoneCadre = (w, h, ratio = RATIO_CADRE) => {
 
 // Recadre une source dessinable (vidéo, image) au format du cadre et rend un
 // JPEG. `null` si rien n'a pu être lu (jamais une image vide présentée comme une photo).
-export const recadrer = (source, sw, sh, { largeur = 900, qualite = 0.82 } = {}) => {
+// (12 déc., studio-qualite) 1200 px, JPEG 0,9 (avant 900 px, 0,82 : « grisâtre, moche ») ; canvas sRGB sans alpha.
+export const recadrer = (source, sw, sh, { largeur = 1200, qualite = 0.9 } = {}) => {
   const z = zoneCadre(sw, sh); if (!z) return null;
   const w = Math.min(largeur, z.w), h = Math.round(w / RATIO_CADRE);
   try {
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-    cv.getContext('2d').drawImage(source, z.x, z.y, z.w, z.h, 0, 0, w, h);
+    let g = null; try { g = cv.getContext('2d', { alpha: false, colorSpace: 'srgb' }); } catch (_) { g = null; }
+    if (!g) g = cv.getContext('2d');
+    try { g.imageSmoothingQuality = 'high'; } catch (_) {}
+    g.drawImage(source, z.x, z.y, z.w, z.h, 0, 0, w, h);
     const url = cv.toDataURL('image/jpeg', qualite);
     return /^data:image\/jpeg/.test(url) ? url : null;
   } catch (_) { return null; }
