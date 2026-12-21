@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'fete-robot-ventes': {
+    en: ['The robot celebrates every sale', 'One lap of the screen, then confetti.'],
+    es: ['El robot celebra cada venta', 'Una vuelta a la pantalla y confeti.'],
+    it: ['Il robot festeggia ogni vendita', 'Un giro dello schermo, poi coriandoli.'],
+    de: ['Der Roboter feiert jeden Verkauf', 'Eine Runde ums Display, dann Konfetti.'],
+  },
   'equipe-bientot': {
     en: ['Team mode: coming soon', 'Inviting a helper comes later.'],
     es: ['Modo equipo: pronto', 'Invitar a un ayudante llegará más tarde.'],

@@ -1,0 +1,153 @@
+// ── src/ecrans/FeteVente.jsx — LA FÊTE DU ROBOT À CHAQUE VENTE PROUVÉE (21 déc.) ────────────────────────────────────────
+// Julien (21 déc., mot pour mot) : « Oui on garde la fête du robot, fait une belle animation, je le vois bien tourner en rond
+// comme ça autour de l'écran. Et après exploser tu vois en confetti. » (son « oui » au robot pour les ventes ;
+// scripts/audit-robot-conseiller.cjs permet CE fichier.)
+//   · QUELLES ventes : src/feteVente.js (prouvées, datées, récentes, jamais fêtées ; rien d'ancien au premier lancement) ;
+//   · QUAND : nuage chargé (le mémo est synchronisé) et preuves Vinted lues (ou 8 s) — plusieurs ventes = UNE fête ;
+//   · L'ANIMATION (≈ 2,2 s, sortie comprise) : le robot (le dessin de l'extension, src/robot/, jamais redessiné) fait UN tour de l'écran le long
+//     du bord — un ressort critique (part vite, se pose), penché dans les virages —, puis éclate en confettis (tons neutres et
+//     ardoise, un peu de sapin) avec « +3 ventes ». Transform et opacité seulement (le robot) ; les confettis sur UN canvas.
+//   · Ne gêne rien : `pointer-events: none` ; un toucher, une molette, une touche, une navigation l'efface aussitôt.
+//   · Mouvement réduit : ni tour ni confettis — le robot « bien », immobile, et l'étiquette, 1,5 s.
+//   · Réglage : Paramètres → Apparence → « Fête du robot » (allumé par défaut) ; éteint, les ventes sont rangées sans fête.
+//   · La feuille « Nouvelle vente » (src/ecrans/VenteArrivee.jsx) attend la fin de la fête : jamais l'une sur l'autre.
+import React from 'react';
+import { tr } from '../i18n/index.js';
+import Robot from '../robot/Robot.jsx';
+import { mouvementReduit } from '../natif/outils.js';
+import { venteVcProuvee } from '../../api/_lib/vestiaire-regle.js';
+import { instantVenteVc, CLE_VENTES_MONTREES } from '../venteArrivee.js';
+import { CLE_VENTES_FETEES, CLE_FETE_REGLAGE, feteActive, memoNe, amorcerMemo, candidatsVinted, ventesAFeter, marquerFetees, pointDuTour } from '../feteVente.js';
+import { AUTH, isCloudReady, load, onCloudReady, save, useVentesVestiaireBrut, ventesVcDeMemo } from '../App.jsx';
+import '../robot/fete.css';
+
+const TOUR_MS = 1400, ECLAT_MS = 650, FIN_MS = 2050, REDUIT_MS = 1500, SORTIE_MS = 140, ATTENTE_PREUVES_MS = 8000;
+// Ressort critique (ζ = 1) : x(t) = 1 − (1 + ωt)·e^(−ωt), ramené à 1 en fin de tour — part sans à-coup, se pose sans rebond.
+const OMEGA = 5, RESSORT_FIN = 1 - (1 + OMEGA) * Math.exp(-OMEGA);
+const ressort = (p) => { const q = Math.min(1, Math.max(0, p)); return (1 - (1 + OMEGA * q) * Math.exp(-OMEGA * q)) / RESSORT_FIN; };
+const sortie = (p) => 1 - Math.pow(1 - Math.min(1, Math.max(0, p)), 3);
+const sombre = () => { try { return document.documentElement.getAttribute('data-theme') === 'dark'; } catch (_) { return false; } };
+// Les confettis : neutres et ardoise (l'accent), un peu de sapin — jamais majoritairement vert (§7, palette).
+const COULEURS_CLAIR = ['#16181D', '#16181D', '#3D4B5B', '#3D4B5B', '#6B7785', '#AEB6C0', '#D5DAE0', '#0F6B4C'];
+const COULEURS_SOMBRE = ['#F4F4F5', '#F4F4F5', '#C9D1D9', '#8A96A3', '#5B6B7D', '#3D4B5B', '#E4E4E7', '#3FD49A'];
+
+function FeteRobot({ n, cles, reduit, onFin }) {
+  const couche = React.useRef(null), robot = React.useRef(null), toile = React.useRef(null), etiquette = React.useRef(null);
+  const finRef = React.useRef(onFin); finRef.current = onFin;
+  React.useEffect(() => {
+    let raf = 0, t0 = 0, fini = false, coupe = 0, dernierA = null, dernierT = 0, penche = 0;
+    const W = window.innerWidth, H = window.innerHeight, tel = W < 600;
+    const taille = tel ? 44 : 56, marge = (tel ? 18 : 28) + taille / 2, rayon = tel ? 40 : 64;
+    const finir = () => { if (fini) return; fini = true; cancelAnimationFrame(raf); clearTimeout(coupe); finRef.current && finRef.current(); };
+    const effacer = () => { if (fini) return; const c = couche.current; if (c) { c.setAttribute('data-fete-etat', 'sortie'); c.style.opacity = '0'; } cancelAnimationFrame(raf); clearTimeout(coupe); coupe = setTimeout(finir, SORTIE_MS); };
+    const evts = ['pointerdown', 'wheel', 'touchstart', 'keydown'];
+    const fen = ['popstate', 'hashchange', 'vrm:aller'];
+    evts.forEach((e) => window.addEventListener(e, effacer, { capture: true, passive: true }));
+    fen.forEach((e) => window.addEventListener(e, effacer));
+    try { window.__vrmFetes = (Number(window.__vrmFetes) || 0) + 1; window.__vrmFeteDerniere = { n, cles, reduit, at: Date.now() }; } catch (_) {}
+
+    if (reduit) {
+      // Mouvement réduit : un fondu, rien ne bouge.
+      requestAnimationFrame(() => { const c = couche.current; if (c) c.style.opacity = '1'; });
+      coupe = setTimeout(effacer, REDUIT_MS);
+    } else {
+      const cv = toile.current, ctx = cv && cv.getContext ? cv.getContext('2d') : null;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (cv) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const couleurs = sombre() ? COULEURS_SOMBRE : COULEURS_CLAIR;
+      let bris = null;
+      const eclater = (x, y) => {
+        bris = [];
+        const nb = tel ? 70 : 110;
+        for (let i = 0; i < nb; i++) {
+          const ang = Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.9;   // vers le bas surtout (le robot est en haut), un peu partout
+          const v = (tel ? 320 : 420) * (0.45 + Math.random() * 0.75);
+          bris.push({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v - 120, r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 14,
+            w: 4 + Math.random() * 5, h: 2.5 + Math.random() * 3, rond: Math.random() < 0.25, c: couleurs[i % couleurs.length] });
+        }
+      };
+      const pose = pointDuTour(0, W, H, marge, rayon);
+      const tic = (now) => {
+        if (fini) return;
+        if (!t0) t0 = now;
+        const t = now - t0;
+        const el = robot.current;
+        if (t < TOUR_MS) {
+          const p = pointDuTour(ressort(t / TOUR_MS), W, H, marge, rayon);
+          // Le penché : la vitesse de rotation de la tangente (un virage) incline le robot vers l'intérieur, amorti.
+          const dt = Math.max(1, now - (dernierT || now - 16));
+          let dA = dernierA == null ? 0 : p.a - dernierA; if (dA > Math.PI) dA -= 2 * Math.PI; if (dA < -Math.PI) dA += 2 * Math.PI;
+          const cible = Math.max(-0.32, Math.min(0.32, (dA / dt) * 55));
+          penche += (cible - penche) * 0.22;
+          dernierA = p.a; dernierT = now;
+          const entree = sortie(t / 180), pas = Math.abs(Math.sin(t / 55)) * 2.5 * (1 - t / TOUR_MS);
+          if (el) { el.style.opacity = String(entree); el.style.transform = `translate3d(${(p.x - taille / 2).toFixed(1)}px, ${(p.y - taille / 2 - pas).toFixed(1)}px, 0) rotate(${penche.toFixed(3)}rad) scale(${(0.7 + 0.3 * entree).toFixed(3)})`; }
+        } else {
+          const u = t - TOUR_MS;
+          if (!bris) { eclater(pose.x, pose.y); const e = etiquette.current; if (e) { e.style.left = `${pose.x}px`; e.style.top = `${pose.y + taille / 2 + 10}px`; e.setAttribute('data-fete-etiquette', 'vue'); } }
+          // Le robot gonfle (90 ms) puis s'efface en se contractant : il « éclate ».
+          if (el) { const g = u < 90 ? 1 + 0.28 * sortie(u / 90) : 1.28 - 0.5 * sortie((u - 90) / 140); el.style.transform = `translate3d(${(pose.x - taille / 2).toFixed(1)}px, ${(pose.y - taille / 2).toFixed(1)}px, 0) scale(${g.toFixed(3)})`; el.style.opacity = u < 90 ? '1' : String(Math.max(0, 1 - (u - 90) / 140)); }
+          if (ctx) {
+            ctx.clearRect(0, 0, W, H);
+            const k = 1 / 60, fond = Math.max(0, 1 - Math.max(0, u - ECLAT_MS * 0.45) / (ECLAT_MS * 0.55));
+            ctx.globalAlpha = fond;
+            for (const b of bris) {
+              b.vx *= 0.985; b.vy = b.vy * 0.985 + 1300 * k; b.x += b.vx * k; b.y += b.vy * k; b.r += b.vr * k;
+              ctx.fillStyle = b.c;
+              if (b.rond) { ctx.beginPath(); ctx.arc(b.x, b.y, b.h, 0, Math.PI * 2); ctx.fill(); }
+              else { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r); ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h * Math.abs(Math.cos(b.r * 1.7)) + 0.6); ctx.restore(); }
+            }
+            ctx.globalAlpha = 1;
+          }
+          if (t >= FIN_MS) { effacer(); return; }
+        }
+        raf = requestAnimationFrame(tic);
+      };
+      requestAnimationFrame(() => { const c = couche.current; if (c) c.style.opacity = '1'; raf = requestAnimationFrame(tic); });
+    }
+    return () => { fini = true; cancelAnimationFrame(raf); clearTimeout(coupe); evts.forEach((e) => window.removeEventListener(e, effacer, { capture: true })); fen.forEach((e) => window.removeEventListener(e, effacer)); };
+  }, [n, reduit]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const libelle = tr('fete.plus', { n });
+  return (
+    <div ref={couche} className={'vrm-fete' + (reduit ? ' is-reduit' : '')} data-fete-vente={reduit ? 'reduit' : 'joue'} data-fete-n={String(n)} data-fete-cles={cles.join(' ')} data-fete-etat="joue" aria-hidden="false">
+      {reduit ? null : <canvas ref={toile} className="vrm-fete__toile" aria-hidden="true"/>}
+      <span ref={robot} className="vrm-fete__robot"><Robot attitude="bien" taille={reduit ? 56 : (typeof window !== 'undefined' && window.innerWidth < 600 ? 44 : 56)}/></span>
+      <span ref={etiquette} className="vrm-fete__etiquette" data-fete-etiquette={reduit ? 'vue' : 'attente'}>{libelle}</span>
+      <span className="vrm-fete__dit" role="status">{tr('fete.dit', { n })}</span>
+    </div>
+  );
+}
+
+// La coque : montée une fois dans AppCoeur. `preuves` = les preuves Vinted de la coque (`lirePreuvesVenteVinted().paires`,
+// undefined = en cours, null = pas su) ; `ventes` = les ventes Vinted de la coque (pour la date de chaque transaction).
+export default function FeteVenteCoque({ preuves, ventes }) {
+  const vc = ventesVcDeMemo(useVentesVestiaireBrut());
+  const [pret, setPret] = React.useState(() => isCloudReady());
+  React.useEffect(() => (pret ? undefined : onCloudReady(() => setPret(true))), [pret]);
+  const [patience, setPatience] = React.useState(false);
+  React.useEffect(() => { if (!pret) return undefined; const t = setTimeout(() => setPatience(true), ATTENTE_PREUVES_MS); return () => clearTimeout(t); }, [pret]);
+  const [fete, setFete] = React.useState(null);   // { n, cles, reduit }
+  const owner = AUTH.user && AUTH.user.id;
+  const preuvesLues = preuves !== undefined || patience;
+  React.useEffect(() => {
+    if (!pret || !owner || (fete && !fete.fini) || !preuvesLues) return;
+    let memo = null; try { memo = load(CLE_VENTES_FETEES, null); } catch (_) { memo = null; }
+    const maintenant = Date.now();
+    // Premier lancement : le mémo naît, rien d'ancien n'est fêté.
+    if (!memoNe(memo)) { try { save(CLE_VENTES_FETEES, amorcerMemo(maintenant)); } catch (_) {} try { window.__vrmFeteDecidee = true; } catch (_) {} return; }
+    const candidats = candidatsVinted(preuves && Array.isArray(preuves.paires) ? preuves.paires : [], ventes);
+    for (const v of Array.isArray(vc) ? vc : []) if (v && venteVcProuvee(v)) candidats.push({ cle: `vestiaire:${v.productId}`, t: instantVenteVc(v) });
+    let montrees = null; try { montrees = load(CLE_VENTES_MONTREES, null); } catch (_) { montrees = null; }
+    const cles = ventesAFeter(candidats, memo, { maintenant, montrees });
+    try { window.__vrmFeteDecidee = true; } catch (_) {}
+    if (!cles.length) return;
+    // Fêtée = rangée dès maintenant (jamais rejouée, même coupée) ; éteinte ⇒ rangée sans fête.
+    try { save(CLE_VENTES_FETEES, marquerFetees(memo, cles, maintenant)); } catch (_) {}
+    let actif = true; try { actif = feteActive(load(CLE_FETE_REGLAGE, null)); } catch (_) {}
+    if (!actif) return;
+    setFete({ n: cles.length, cles, reduit: mouvementReduit(), at: maintenant });
+  }, [pret, owner, preuvesLues, preuves, ventes, vc, fete]);
+  if (!fete || fete.fini) return null;
+  return <FeteRobot key={fete.at} n={fete.n} cles={fete.cles} reduit={fete.reduit} onFin={() => setFete((f) => (f ? { ...f, fini: true } : f))}/>;
+}

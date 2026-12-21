@@ -1,0 +1,20 @@
+/* La fête du robot (src/ecrans/FeteVente.jsx, 21 déc.) — une couche qui ne prend AUCUN toucher. Le robot bouge par transform
+   et opacité seulement (posés image par image) ; les confettis vivent sur un canvas. Mouvement réduit : un fondu, rien ne bouge. */
+@layer vrm-natif {
+  .vrm-fete { position: fixed; inset: 0; z-index: 19000; pointer-events: none; opacity: 0; transition: opacity 140ms cubic-bezier(.23, 1, .32, 1); contain: strict; }
+  .vrm-fete__toile { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .vrm-fete__robot { position: absolute; left: 0; top: 0; line-height: 0; opacity: 0; will-change: transform, opacity; transform-origin: 50% 70%; }
+  .vrm-fete__robot .vrm-robot__tete { filter: drop-shadow(0 4px 10px rgb(0 0 0 / .18)); }
+  .vrm-fete__etiquette { position: absolute; left: 50%; top: 0; transform: translate(-50%, 4px) scale(.95); opacity: 0;
+    font: 600 14px/1 var(--n-police, system-ui, sans-serif); font-variant-numeric: tabular-nums; letter-spacing: -.01em; white-space: nowrap;
+    padding: 8px 12px; border-radius: 999px; color: var(--n-texte, #16181D); background: var(--n-carte, #fff);
+    box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 8px 24px rgb(0 0 0 / .10);
+    transition: opacity 220ms cubic-bezier(.23, 1, .32, 1), transform 320ms cubic-bezier(.23, 1, .32, 1); }
+  .vrm-fete__etiquette[data-fete-etiquette="vue"] { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  .vrm-fete__dit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* Mouvement réduit : le robot « bien » posé en haut, l'étiquette dessous ; un fondu seulement. */
+  .vrm-fete.is-reduit .vrm-fete__robot { left: 50%; top: calc(env(safe-area-inset-top, 0px) + 24px); transform: translateX(-50%); opacity: 1; will-change: auto; }
+  .vrm-fete.is-reduit .vrm-fete__etiquette { top: calc(env(safe-area-inset-top, 0px) + 92px); transition: none; }
+  :root[data-theme="dark"] .vrm-fete__etiquette { box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 8px 24px rgb(0 0 0 / .5); }
+  @media (prefers-reduced-motion: reduce) { .vrm-fete { transition: opacity 160ms ease; } }
+}
