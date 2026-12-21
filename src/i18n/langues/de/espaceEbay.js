@@ -245,7 +245,7 @@ export default {
   "ebe.g.u.observateurs": {"one": "Beobachter", "other": "Beobachter"},
   "ebe.g.u.annonces": "online auf eBay",
   "ebe.g.u.avenir": "ausstehend, bei eBay",
-  "ebe.g.u.mois": "diesen Monat ausgezahlt",
+  "ebe.g.u.mois": "diesen Monat überwiesen",
   "ebe.g.u.chiffres": "Verkäufe, Gebühren, erhalten",
   "ebe.g.u.auto": "Preissenkungen, Angebote, Neueinstellungen",
   "ebe.g.auto.allumes": "An",

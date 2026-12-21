@@ -245,7 +245,7 @@ export default {
   "ebe.g.u.observateurs": {"one": "watcher", "other": "watchers"},
   "ebe.g.u.annonces": "live on eBay",
   "ebe.g.u.avenir": "upcoming, held by eBay",
-  "ebe.g.u.mois": "paid out this month",
+  "ebe.g.u.mois": "transferred this month",
   "ebe.g.u.chiffres": "sales, fees, received",
   "ebe.g.u.auto": "price drops, offers, relists",
   "ebe.g.auto.allumes": "On",
