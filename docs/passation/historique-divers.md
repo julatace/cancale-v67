@@ -4227,3 +4227,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Installer l’extension — 5.742 (déplacé tel quel de CLAUDE.md le 21 déc. 2026, train 7)
 - Installer l’extension **5.742.0** (21 déc. : ventes Leboncoin captées sans rien ouvrir, Republier depuis l’app avec tes photos et tes réglages, l’annonce republiée reconnue, « Connecté à VRM ✓ » sur iPhone, le robot nomme ce qui change, message après une offre acceptée seule ; 5.733 et avant : `historique-divers.md`, « Installer l’extension — 5.733 »)
+
+## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, train 7, taille < 60 Ko)
+- **21 déc. · Codes de retrait hors ligne « dans tous les cas »** : dès la panne courte (avant : rien 1 h), à froid ; liste hors ligne 805 → 777, sous la borne 800 gardée ; banc `codes-hors-ligne` en CI · geste : aucun.
+- **21 déc. · Republier sur Leboncoin : SES photos retouchées dans VRM (ext. 5.743 `repubretoucheslbc`)** : plan rangé, relu AVANT la suppression, liste différente ⇒ rien supprimé · `2026-12-21-repub-lbc-photos.md`
