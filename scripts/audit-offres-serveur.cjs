@@ -53,6 +53,8 @@ const MUTATIONS = [
   ['lancement sur une facture à 0 €', 'api/_lib/offres-serveur.js', "!(montant > 0) || !subId) return { ok: true, rang: null };", "!subId) return { ok: true, rang: null };"],
   ['coupon jamais vérifié', 'api/_lib/offres-serveur.js', '    return !!(c && c.id === id && c.valid !== false && Number(c.percent_off) === REMISE_LANCEMENT_POURCENT && c.duration === duree);', '    return true;'],
   ['abonnement fini gardé', 'api/_lib/plan-regle.js', "  if (STATUTS_VIVANTS.includes(String(statut || ''))) return", "  if (statut) return"],
+  ['offresAutoVinted ouvert au Gratuit', 'api/_lib/plan-regle.js', "automatismes: false, offresAutoVinted: false,", "automatismes: false, offresAutoVinted: true,"],
+  ['offresAutoVinted fermé à l’Extension', 'api/_lib/plan-regle.js', "automatismes: true, offresAutoVinted: true, quotas: null, plateformes: PLATEFORMES_EXTENSION", "automatismes: true, offresAutoVinted: false, quotas: null, plateformes: PLATEFORMES_EXTENSION"],
   ['app : Extension voit tout', 'src/abonnement/offresApp.js', "x.plan === 'extension' && !ECRANS_PILOTAGE.includes(String(tab || ''))", 'false'],
   ['app : Gratuit sans Aujourd’hui', 'src/abonnement/offresApp.js', "&& tab === ECRAN_GRATUIT) return", "&& false) return"],
   ['app : Gratuit voit tout', 'src/abonnement/offresApp.js', "  if (e.lectureSeule && x && x.plan === 'gratuit' && tab === ECRAN_GRATUIT)", "  if (e.lectureSeule && x && x.plan === 'gratuit')"],
@@ -348,6 +350,17 @@ const req = ({ mode, jwt, corps }) => {
     delete coupons.vrm_lancement_vie;
     const absent = await OS.remiseLancement(uid(2003), facture(3), stripeApi);
     dit(absent.rang === null && poses.length === 0, 'coupon absent : rien');
+  });
+
+  console.log('\n── `offresAutoVinted` : l’acceptation automatique au-dessus du prix mini (offre à 10 €)');
+  await essaie('offresAutoVinted', async () => {
+    const P = await import('file://' + path.join(RACINE, 'api', '_lib', 'plan-regle.js'));
+    const d = (plan) => P.droitsDuPlan(plan).offresAutoVinted;
+    dit(d('gratuit') === false && d('extension') === true && d('solo') === true && d('pro') === true, 'le droit : Gratuit non ; Extension, Une plateforme, Toutes oui', JSON.stringify(['gratuit', 'extension', 'solo', 'pro'].map(d)));
+    const regle = (plan, extra = {}) => ({ plan, bride: false, plateforme: null, ...extra });
+    const g = P.decisionGeste(regle('gratuit'), 'vinted', 'offre'), e = P.decisionGeste(regle('extension'), 'vinted', 'offre'), ev = P.decisionGeste(regle('extension'), 'vestiaire', 'offre');
+    dit(g.ok === false && g.raison === 'plan' && g.quota === null && e.ok === true && ev.ok === false && ev.raison === 'plateforme',
+      'le geste (sorte `offre`) : refusé au Gratuit sans rien décompter ; permis à l’Extension sur Vinted, pas ailleurs', JSON.stringify([g, e, ev]));
   });
 
   console.log('\n── L\'écran : ce que la réponse du serveur ouvre (src/abonnement/offresApp.js)');

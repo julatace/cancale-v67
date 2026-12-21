@@ -232,10 +232,14 @@ export const ACTIONS_QUOTA = Object.freeze(Object.keys(QUOTAS_GRATUIT));
 // Ce que l'offre ouvre. `app` : 'complete' (tout VRM) · 'pilotage' (aperçu + écrans qui pilotent les gestes de
 // l'extension) · 'apercu' (Aujourd'hui, ventes du mois, le reste en extrait flouté). `plateformes` : `null` = toutes.
 // Plan `null` (pas su, abonnement d'avant) ⇒ tout : « pas su » ne bride jamais un abonné.
+// `offresAutoVinted` (20 déc., Julien : dans l'offre à 10 €, « un prix minimum à accepter et l'extension accepte toute
+// seule les offres au-dessus, en envoyant un message ») : l'acceptation automatique au-dessus du « Prix mini accepté »,
+// le message d'acceptation et le réglage lui-même. Une automatisation : jamais au Gratuit ; Extension et au-dessus, oui.
+// Côté geste, c'est la sorte `offre` de `decisionGeste` (une offre acceptée par le moteur) qui la porte.
 export function droitsDuPlan(plan) {
-  if (plan === PLAN_GRATUIT) return Object.freeze({ app: 'apercu', compta: false, export: false, statistiques: false, automatismes: false, quotas: QUOTAS_GRATUIT, plateformes: PLATEFORMES_GRATUIT });
-  if (plan === PLAN_EXTENSION) return Object.freeze({ app: 'pilotage', compta: false, export: false, statistiques: false, automatismes: true, quotas: null, plateformes: PLATEFORMES_EXTENSION });
-  return Object.freeze({ app: 'complete', compta: true, export: true, statistiques: true, automatismes: true, quotas: null, plateformes: null });
+  if (plan === PLAN_GRATUIT) return Object.freeze({ app: 'apercu', compta: false, export: false, statistiques: false, automatismes: false, offresAutoVinted: false, quotas: QUOTAS_GRATUIT, plateformes: PLATEFORMES_GRATUIT });
+  if (plan === PLAN_EXTENSION) return Object.freeze({ app: 'pilotage', compta: false, export: false, statistiques: false, automatismes: true, offresAutoVinted: true, quotas: null, plateformes: PLATEFORMES_EXTENSION });
+  return Object.freeze({ app: 'complete', compta: true, export: true, statistiques: true, automatismes: true, offresAutoVinted: true, quotas: null, plateformes: null });
 }
 
 // LA PÉRIODE d'un quota, en heure de Paris : `M2026-12` (mois civil) ou `S2026-12-14` (le lundi de la semaine).
@@ -270,6 +274,8 @@ export function decisionGeste(regle, site, sorte) {
     if (!p || !permises.includes(p)) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });
     if (r.plan === PLAN_EXTENSION) return Object.freeze({ ok: true, quota: null, raison: null });
     if (sorte === 'bordereau') return Object.freeze({ ok: true, quota: null, raison: null });
+    // Une offre acceptée seule (`offresAutoVinted`) et les autres automatismes : jamais au Gratuit.
+    if (sorte === 'offre' && droitsDuPlan(PLAN_GRATUIT).offresAutoVinted !== true) return Object.freeze({ ok: false, quota: null, raison: 'plan' });
     const q = SORTE_QUOTA[sorte];
     return q ? Object.freeze({ ok: true, quota: q, raison: null }) : Object.freeze({ ok: false, quota: null, raison: 'plan' });
   }

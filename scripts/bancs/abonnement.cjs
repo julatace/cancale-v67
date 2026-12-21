@@ -206,7 +206,7 @@ const boutons = (pg) => pg.evaluate(() => { const e = document.querySelector('[d
         if (nom === 'prixDifferent') dit(b.length === 0 && !/9,99/.test(t) && /pas encore ouvert/i.test(t), '  prix Stripe ≠ CGV : le paiement est dit fermé, aucun bouton pour payer', b.join(' · ') + ' / ' + t.replace(/\n/g, ' ').slice(0, 120));
         if (nom === 'proprietairePrixDifferent') {
           const w = await pg.evaluate(() => { const e = document.querySelector('[data-prix-stripe="different"]'); return e ? e.innerText : ''; });
-          dit(b.length === 0 && /9,99/.test(w) && new RegExp(String.raw`${PX.SOLO.virgule}`).test(w) && /vrm_mensuel/.test(w), '  propriétaire : le prix réglé chez Stripe et celui des CGV, et le geste (clé « vrm_mensuel »)', w.replace(/\n/g, ' ').slice(0, 200));
+          dit(b.length === 0 && /9,99/.test(w) && new RegExp(String.raw`${PX.SOLO.virgule}`).test(w) && /vrm_solo_mensuel/.test(w), '  propriétaire : le prix réglé chez Stripe et celui des CGV, et le geste (clé « vrm_solo_mensuel »)', w.replace(/\n/g, ' ').slice(0, 200));
         }
         if (nom === 'proprietaire') dit(!(await pg.evaluate(() => !!document.querySelector('[data-prix-stripe]'))), '  propriétaire, prix conforme : aucune alerte de prix');
         // ── 22 octobre : mentions de l'éditeur vides ─────────────────────────
