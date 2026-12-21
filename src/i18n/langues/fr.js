@@ -2146,6 +2146,8 @@ export default {
   "horsligne.coque.attente": { one: "Hors ligne · {n} geste en attente", other: "Hors ligne · {n} gestes en attente" },
   "horsligne.coque.vu": "Hors ligne · vu à {heure}",
   "delai.jours": "{n} j",
+  "delai.heures": "{n} h",   // (21 déc.) moins d’un jour avant la limite LUE
+  "delai.aria.heures": {"one": "Encore {n} heure, jusqu’au {date}", "other": "Encore {n} heures, jusqu’au {date}"},
   "delai.aujourdhui": "Auj.",
   "delai.aria.retrait": {"one": "Encore {n} jour pour le retirer, jusqu’au {date}", "other": "Encore {n} jours pour le retirer, jusqu’au {date}"},
   "delai.aria.retraitEstime": {"one": "Environ {n} jour pour le retirer (date estimée), vers le {date}", "other": "Environ {n} jours pour le retirer (date estimée), vers le {date}"},

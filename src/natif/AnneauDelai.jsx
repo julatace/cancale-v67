@@ -10,29 +10,77 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 
-// (20 déc. soir, Julien : « comme avec Kops, avec un petit rond … de vert à rouge, en fonction de la date où on est ») `teinte` :
-// l'anneau d'une date LUE passe du vert (garde entière) au rouge (dernier jour) — une teinte par jour restant, calculée ici sur
-// `jours / fenetre` ; une date estimée ne prend jamais de teinte (pointillés gris). Le texte reste à l'encre.
-export function AnneauDelai({ jours, fenetre = 7, estimee = false, date = '', sorte = 'retrait', teinte = false, attrs = null }) {
-  const idBrut = React.useId();
-  if (jours == null || !Number.isFinite(jours) || jours < 0) return null;
+// (21 déc., Julien : « comme dans Kops, un rond qui se remplit de plus en plus en fonction de la date d'expiration », « pour les
+// achats et pour les ventes, pour les délais d'expédition ») L'ANNEAU SE REMPLIT : vide à l'arrivée au point (ou à la vente),
+// plein à la date limite LUE — la part du temps ÉCOULÉ entre `debutMs` et `finMs`, recalculée en direct (une horloge partagée,
+// une fois par minute). À côté : « 3 j », puis « 5 h » le dernier jour. Couleur NEUTRE (l'encre), l'accent ardoise + gras
+// seulement vers la fin (80 % écoulé ou moins d'un jour) — ni vert (le vert = hausse), ni rouge (doublon de N° seulement).
+// Remplissage doux au premier affichage ; mouvement réduit ⇒ posé d'emblée.
+// Une date ESTIMÉE (vente + 7 j) : pointillés et « ≈ », l'anneau n'est JAMAIS plein (au plus 85 %), jamais l'accent, et dépassée
+// il disparaît (jamais « en retard », §5). Sans `finMs`, la forme d'avant : `jours` restants sur `fenetre` jours.
+// `teinte` (vert→rouge du 20 déc.) est RETIRÉ (gardé dans la signature pour les appelants, sans effet).
+const J_MS = 86400000, H_MS = 3600000;
+const PART_MAX_ESTIMEE = 0.85, SEUIL_FIN = 0.8;
+// L'horloge partagée : un seul minuteur pour tous les anneaux montés (1 000 rangées ⇒ toujours un minuteur).
+const _abonnes = new Set(); let _minuteur = null;
+function abonner(fn) {
+  _abonnes.add(fn);
+  if (!_minuteur && typeof window !== 'undefined') _minuteur = window.setInterval(() => { const t = Date.now(); for (const f of _abonnes) f(t); }, 60000);
+  return () => { _abonnes.delete(fn); if (!_abonnes.size && _minuteur) { window.clearInterval(_minuteur); _minuteur = null; } };
+}
+function useMaintenant(actif) {
+  const [t, setT] = React.useState(() => Date.now());
+  React.useEffect(() => (actif ? abonner(setT) : undefined), [actif]);
+  return t;
+}
+const mouvementReduit = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
+
+// LA RÈGLE DE L'ANNEAU (pure, exportée pour le banc) : { part (0–1, écoulé), reste (ms) | null, jours, heures, fin (bool) } ou null.
+export function etatAnneau({ jours = null, fenetre = 7, estimee = false, debutMs = null, finMs = null } = {}, maintenant = Date.now()) {
   const f = Math.max(1, Number(fenetre) || 7);
-  const part = Math.max(0, Math.min(1, jours / f));
-  const presse = jours <= 1;
-  const hue = teinte && !estimee ? Math.round(120 * part) : null;   // 120 = vert, 0 = rouge
+  let part, reste = null, j = null, h = null;
+  if (Number.isFinite(finMs)) {
+    reste = finMs - maintenant;
+    if (reste <= 0) return null;   // dépassée : l'écran dit le reste (« en retard » d'une date LUE, « à vérifier » d'une estimée)
+    const debut = Number.isFinite(debutMs) && debutMs < finMs ? debutMs : finMs - f * J_MS;
+    part = Math.max(0, Math.min(1, (maintenant - debut) / (finMs - debut)));
+    if (reste >= J_MS) j = Math.floor(reste / J_MS); else h = Math.max(1, Math.ceil(reste / H_MS));
+  } else {
+    if (jours == null || !Number.isFinite(jours) || jours < 0) return null;
+    part = 1 - Math.max(0, Math.min(1, jours / f)); j = jours;
+  }
+  if (estimee) part = Math.min(part, PART_MAX_ESTIMEE);
+  const fin = !estimee && (h != null || (j != null && j <= 1) || part >= SEUIL_FIN);
+  return { part, reste, jours: j, heures: h, fin };
+}
+
+export function AnneauDelai({ jours, fenetre = 7, estimee = false, date = '', sorte = 'retrait', debutMs = null, finMs = null, teinte = false, attrs = null }) {
+  void teinte;
+  const idBrut = React.useId();
+  const direct = Number.isFinite(finMs);
+  const maintenant = useMaintenant(direct);
+  // Le premier affichage part de vide puis se remplit (une image plus tard) ; mouvement réduit ⇒ posé d'emblée.
+  const [pose, setPose] = React.useState(() => typeof window === 'undefined' || mouvementReduit());
+  React.useEffect(() => { if (pose) return undefined; const r = window.requestAnimationFrame(() => window.requestAnimationFrame(() => setPose(true))); return () => window.cancelAnimationFrame(r); }, [pose]);
+  const e = etatAnneau({ jours, fenetre, estimee, debutMs, finMs }, (void maintenant, Date.now()));
+  if (!e) return null;
   const R = 6, C = 2 * Math.PI * R;
+  const vu = pose ? e.part : 0;
+  const decalage = (C * (1 - vu)).toFixed(3);
   const idMasque = 'n-delai-' + idBrut.replace(/[^a-zA-Z0-9_-]/g, '');
-  const texte = (estimee ? '≈ ' : '') + (jours === 0 ? tr('delai.aujourdhui') : tr('delai.jours', { n: jours }));
-  const nom = tr(sorte === 'envoi' ? (estimee ? 'delai.aria.envoiEstime' : 'delai.aria.envoi') : (estimee ? 'delai.aria.retraitEstime' : 'delai.aria.retrait'), { n: jours, date: date || '—' });
+  const texte = (estimee ? '≈ ' : '') + (e.heures != null ? tr('delai.heures', { n: e.heures }) : e.jours === 0 ? tr('delai.aujourdhui') : tr('delai.jours', { n: e.jours }));
+  const nom = e.heures != null && !estimee ? tr('delai.aria.heures', { n: e.heures, date: date || '—' })
+    : tr(sorte === 'envoi' ? (estimee ? 'delai.aria.envoiEstime' : 'delai.aria.envoi') : (estimee ? 'delai.aria.retraitEstime' : 'delai.aria.retrait'), { n: e.jours != null ? e.jours : 0, date: date || '—' });
   return (
-    <span className={'n-delai' + (presse ? ' is-presse' : '') + (estimee ? ' is-estime' : '') + (hue != null ? ' is-teinte' : '')} role="img" aria-label={nom} title={nom}
-      style={hue != null ? { '--n-delai-teinte': `hsl(${hue} 70% 45%)` } : undefined} data-anneau-teinte={hue != null ? String(hue) : undefined}
-      data-anneau-jours={String(jours)} data-anneau-source={estimee ? 'estimee' : 'lue'} data-anneau-sorte={sorte} {...(attrs || {})}>
+    <span className={'n-delai' + (e.fin ? ' is-presse' : '') + (estimee ? ' is-estime' : '')} role="img" aria-label={nom} title={nom}
+      data-anneau-part={e.part.toFixed(3)} data-anneau-fin={e.fin ? '1' : undefined} data-anneau-direct={direct ? '1' : undefined}
+      data-anneau-jours={e.jours != null ? String(e.jours) : undefined} data-anneau-heures={e.heures != null ? String(e.heures) : undefined}
+      data-anneau-source={estimee ? 'estimee' : 'lue'} data-anneau-sorte={sorte} {...(attrs || {})}>
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-        {estimee ? <defs><mask id={idMasque}><circle cx="8" cy="8" r={R} fill="none" stroke="#fff" strokeWidth="3" strokeDasharray={`${C * part} ${C}`} transform="rotate(-90 8 8)"/></mask></defs> : null}
+        {estimee ? <defs><mask id={idMasque}><circle className="n-delai-remplit" cx="8" cy="8" r={R} fill="none" stroke="#fff" strokeWidth="3" strokeDasharray={`${C} ${C}`} strokeDashoffset={decalage} transform="rotate(-90 8 8)"/></mask></defs> : null}
         <circle className="n-delai-piste" cx="8" cy="8" r={R} fill="none" strokeWidth="2" strokeDasharray={estimee ? '1.5 2.2' : undefined}/>
-        <circle className="n-delai-reste" cx="8" cy="8" r={R} fill="none" strokeWidth="2" strokeLinecap="round" transform="rotate(-90 8 8)"
-          strokeDasharray={estimee ? '1.5 2.2' : `${C * part} ${C}`} mask={estimee ? `url(#${idMasque})` : undefined}/>
+        <circle className={'n-delai-reste' + (estimee ? '' : ' n-delai-remplit')} cx="8" cy="8" r={R} fill="none" strokeWidth="2" strokeLinecap={vu > 0 ? 'round' : 'butt'} transform="rotate(-90 8 8)"
+          strokeDasharray={estimee ? '1.5 2.2' : `${C} ${C}`} strokeDashoffset={estimee ? undefined : decalage} mask={estimee ? `url(#${idMasque})` : undefined}/>
       </svg>
       <span className="n-delai-texte" aria-hidden="true">{texte}</span>
     </span>

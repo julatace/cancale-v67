@@ -235,7 +235,7 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir, communEch = '', poi
     !r.num && r.numAttendu ? numAPoser(r) : '', sansBordereau(r) ? (sansDit ? <span key="sans" className="n-lu-seul" data-vt-sans-dit="">{tr('vt.sansBordMeta')}</span> : tr('vt.sansBordMeta')) : '',
     // (17 déc., Julien : « la date limite comme ça ») LE DÉLAI EN ANNEAU quand les jours restants sont sus (lue ou estimée — « ≈ » et
     // pointillés) ; sinon la date courte d'avant. La date entière reste le nom accessible de l'anneau.
-    r.echeance && r.echeance.jours != null ? <AnneauDelai key="limite" sorte="envoi" jours={r.echeance.jours} fenetre={DELAI_EXPEDITION_J} estimee={r.echeance.sorte === 'estimee'} date={r.echeance.texte}
+    r.echeance && r.echeance.jours != null ? <AnneauDelai key="limite" sorte="envoi" jours={r.echeance.jours} fenetre={DELAI_EXPEDITION_J} finMs={r.echeance.finMs} debutMs={r.echeance.debutMs} estimee={r.echeance.sorte === 'estimee'} date={r.echeance.texte}
       attrs={{ 'data-vt-limite-rangee': '', 'data-vt-anneau': '', 'data-vt-ambre': r.echeance.ambre ? '1' : undefined }}/> :
     ech ? (echPoint ? <PointDit key="limite" texte={ech} ambre={!!(r.echeance && r.echeance.ambre)} attrs={{ 'data-vt-limite-rangee': '', 'data-vt-limite-point': '', 'data-vt-ambre': r.echeance && r.echeance.ambre ? '1' : undefined }}/>
       : <span key="limite" className="n-vt-limite" data-vt-limite-rangee="" data-vt-ambre={r.echeance && r.echeance.ambre ? '1' : undefined}>{ech}</span>) : '',

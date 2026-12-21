@@ -16,6 +16,8 @@
 //  Écran natif : il COMPOSE les composants de src/natif/ — ni style en ligne, ni classe de mise en page, ni couleur.
 //  AUCUNE règle ici : tout arrive calculé (src/aujourdhui/modele.js, les cartes de Ma journée dans src/App.jsx).
 // ════════════════════════════════════════════════════════════════════════════
+import { AnneauDelai } from '../AnneauDelai.jsx';   // (21 déc.) le délai d'envoi : l'anneau qui se remplit, comme Ventes
+import { DELAI_EXPEDITION_J } from '../../../api/_lib/limite-envoi.js';
 import React from 'react';
 import { PlaceRobot } from '../../robot/ici.jsx';   // (11 déc., robot-conseiller) la ligne du robot sous le titre
 import { Anneau, TuilePaire, CaseInventaire, useArrive } from '../Jeu.jsx';   // (24 nov., visuel-jeu) l'anneau des colis prêts, les ventes en tuiles
@@ -603,7 +605,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
         {montres.map((c) => (
           // (19 nov.) Le titre a SA ligne (2 au plus) et le prix à droite ; dessous « N° · échéance · transporteur ».
           <Rangee key={c.cle} vignette={image(c.photo, 44)} titre={c.titre || (c.num ? 'N° ' + c.num : tr('v2.dv.vente', { site: c.site || '' }))} lignes={2} plaque={<>{c.site ? <LogoSite site={c.site} taille={16}/> : null}{c.num ? <Plaque numero={c.num}/> : null}</>}
-            sousTitre={[c.tr, c.compte].filter(Boolean).join(' · ')} pastilleSous={c.e && c.e.txt ? (commun && ech(c) === commun ? <PointDit texte={c.e.txt} ambre={!!c.e.ambre} attrs={{ 'data-v2-ech-commune': '' }}/> : <Pastille ton={c.e.ambre ? 'ambre' : 'neutre'}>{c.e.txt}</Pastille>) : null}
+            sousTitre={[c.tr, c.compte].filter(Boolean).join(' · ')} pastilleSous={c.e && c.e.txt ? <>{c.e.anneau ? <AnneauDelai sorte="envoi" jours={c.e.anneau.jours} fenetre={DELAI_EXPEDITION_J} estimee={!!c.e.anneau.estimee} finMs={c.e.anneau.finMs} debutMs={c.e.anneau.debutMs} date={c.e.date ? c.e.txt : ''} attrs={{ 'data-v2-anneau': '' }}/> : null}{(commun && ech(c) === commun ? <PointDit texte={c.e.txt} ambre={!!c.e.ambre} attrs={{ 'data-v2-ech-commune': '' }}/> : <Pastille ton={c.e.ambre ? 'ambre' : 'neutre'}>{c.e.txt}</Pastille>)}</> : null}
             valeur={c.prix || ''} valeurForte onClick={() => onColis && onColis(c)} attrs={{ 'data-v2-colis': c.cle, 'data-v2-colis-presse': c.e && c.e.ambre ? '1' : undefined }}/>
         ))}
         {resteEnv > 0 ? <Rangee titre={tr('v2.bande.plus', { n: resteEnv })} fin="chevron" onClick={() => onColis && onColis(null)} attrs={{ 'data-n-plus': String(resteEnv) }}/> : null}

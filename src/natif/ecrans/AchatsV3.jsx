@@ -25,7 +25,8 @@ import { Pilule, PiluleMenu, IconeV3, ListeGroupee, LigneListe, LigneAlerte, Com
 import { sorteRetour } from '../../achats/troisEtats.js';
 import { partagerOnglets, ongletsMontres, ongletOuvert } from '../../achats/ongletsAchats.js';   // (19 déc. soir) les six onglets
 import { rangeesAchats } from '../../achats/vitrineRetraits.js';   // (13 déc.) « Photos · Liste » à l'ordinateur   // (10 déc.) les cases
-import { mentionVerif, echeanceColis } from '../../retraitsVue.js';
+import { mentionVerif, echeanceColis, dateRangeColis } from '../../retraitsVue.js';
+import { finDuJourParis } from '../../../api/_lib/limite-envoi.js';   // (21 déc.) la fin du jour LU, heure de Paris : l'anneau se remplit jusque-là
 import { gardeDe } from '../../../api/_lib/retrait-colis.js';
 import { AnneauDelai } from '../AnneauDelai.jsx';   // (17 déc.) le délai de retrait en anneau
 import { nomPlateforme } from '../../plateformes.js';
@@ -161,8 +162,13 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   // teinté du vert au rouge ; à côté, « Disponible jusqu'au 23 déc. ». Une date seulement estimée ou absente : ni anneau ni date —
   // « Date limite pas sue » (jamais une limite inventée).
   const dateLue = ech.source === 'lue' && ech.jours != null && ech.jours >= 0 && !!jourLim;
+  // (21 déc., Julien : « comme dans Kops, un rond qui se remplit ») de l'ARRIVÉE LUE au point (sinon le début de la garde de SON
+  // transporteur) jusqu'à la limite LUE (son heure si le transporteur la donne, sinon la fin du jour à Paris).
+  const finLue = dateLue ? (Date.parse(String((c.x && c.x.limite && typeof c.x.limite === 'object' && c.x.limite.at) || (c.x && c.x.limiteAt) || '')) || finDuJourParis(jourLim)) : null;
+  const arr = dateLue ? dateRangeColis(c.x) : null;
   const anneau = dateLue
-    ? <AnneauDelai jours={ech.jours} fenetre={gardeDe(transp)} teinte date={jourCourt(jourLim)} attrs={{ 'data-av-anneau': c.cle }}/> : null;
+    ? <AnneauDelai jours={ech.jours} fenetre={gardeDe(transp)} date={jourCourt(jourLim)} finMs={Number.isFinite(finLue) ? finLue : null} debutMs={arr && arr.source === 'arrivee' ? arr.ms : null}
+        attrs={{ 'data-av-anneau': c.cle, 'data-anneau-debut': arr && arr.source === 'arrivee' ? 'arrivee' : 'garde' }}/> : null;
   const texteLimite = !c.compte ? '' : dateLue ? tr('av3.dispoJusquau', { date: jourCourt(jourLim) }) : tr('av3.limitePasSue');
   const sousTxt = [!c.compte ? tr(MENTION_VERIF[raison] || MENTION_VERIF.autre) : texteLimite, ordi ? prix : ''].filter(Boolean).join(' · ');
   const sous = !anneau && !sousTxt ? '' : <>{anneau}{sousTxt ? <span data-av-limite-texte={c.compte ? (anneau ? 'lue' : 'pas-sue') : undefined}>{(anneau ? ' ' : '') + sousTxt}</span> : null}</>;

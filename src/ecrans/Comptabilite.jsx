@@ -10119,6 +10119,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // à vérifier, en double), ni compté nulle part. Il reste « à vérifier » dans SA fiche (`txAVerifier`, `fantomes`, la raison dite),
     // jamais caché : sa ligne d'achat ne dit plus « À retirer ».
     const sansIdentiteColis = (x) => {
+      // (21 déc., Julien : « je ne mets pas juste l'article séparément du code, on a l'impression qu'il y a 2 colis à retirer ») la
+      // MOITIÉ VINTED « peut-être en double » (« Commande mise à jour », sa conversation) SANS n° de suivi, sans code ni QR, dont la
+      // commande n'a aucun n° lu : un lieu sans colis, à côté du colis du transporteur — aucune carte (sa fiche le dit « à vérifier »).
+      if (x && x.kind === 'email' && x.t && x.t.source === 'vinted-commande' && x.e && x.e.etat === 'doute_meme_relais') {
+        if (suiviDeLigne(x.t) || codeRetrait(x.t.code) || codeRetrait(x.t.code2) || qrImage(x.t)) return false;
+        if (x.o && suivisAchat(x.o, indexSuivisAchats).some((k) => !!normaliserSuivi(k))) return false;
+        const r = x.o ? relaisDe(x.o) : null; if (r && (codeRetrait(r.code) || r.qr)) return false;
+        return true;
+      }
       if (!x || x.kind !== 'vinted' || !x.o) return false;
       if (suivisAchat(x.o, indexSuivisAchats).some((k) => !!normaliserSuivi(k))) return false;
       const r = relaisDe(x.o); if (r && (codeRetrait(r.code) || r.qr)) return false;
@@ -21900,7 +21909,21 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const l = t ? retourParSuivi.get(normaliserSuivi(suiviDeLigne(t))) : null;
       return l ? { tx: l.tx, titre: l.titre || '', num: (l.remis && l.remis.num) || l.num || '', photo: l.vente ? (orderPhoto(l.vente) || null) : null } : null;
     };
-    const contenuCarte = ({ t = null, o = null, autre = null, site = 'vinted' } = {}) => {
+    // ⚠️ (21 déc., Julien : « tu fais le lien entre les 2 numéros de suivi. Si t'as pas le numéro de suivi, tu mets pas à quel article
+    // ça correspond. Il faut absolument que tu sois sûr que le numéro de suivi soit exactement le même ») UNE CARTE D'E-MAIL NE PORTE
+    // UN ARTICLE QUE PAR LE MÊME N° : le n° de la ligne (espaces et casse seulement, `normaliserSuivi`) doit être EXACTEMENT un des n°
+    // connus de l'achat — ceux que Vinted donne pour SA commande (`suivisAchat`) ou ceux d'un e-mail de Vinted qui nomme SA transaction
+    // (`transaction`). Ni préfixe retiré, ni « contient », ni conversation, ni code, ni titre : sinon la carte reste sans article
+    // (le code, le point, la date limite seulement). Une carte faite de la commande elle-même (aucune ligne d'e-mail) reste la sienne.
+    const suivisParTx = new Map();
+    for (const l of (trackingRetrait || [])) { const tx = l && l.transaction != null ? String(l.transaction) : ''; const k = tx ? normaliserSuivi(l.suivi) : ''; if (k) suivisParTx.set(tx, (suivisParTx.get(tx) || new Set()).add(k)); }
+    const memeSuivi = (t, o) => {
+      const k = normaliserSuivi(suiviDeLigne(t)); if (!k || !o || o.transaction_id == null) return false;
+      if (suivisAchat(o, indexSuivisAchats).some((n) => normaliserSuivi(n) === k)) return true;
+      return !!(suivisParTx.get(String(o.transaction_id)) || new Set()).has(k);
+    };
+    const contenuCarte = ({ t = null, o: o0 = null, autre = null, site = 'vinted' } = {}) => {
+      const o = t && o0 && !memeSuivi(t, o0) ? null : o0;
       try {
         const p = o ? montantCommandeLu(o) : null;
         return contenuDuColis({ ligne: t, suivi: t ? suiviDeLigne(t) : '', achat: o, autreSite: autre, site, photo: o ? photoAchat(o) : null, retourVente: retourDeLigne(t),
@@ -23773,7 +23796,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           t: [v.date, v.soldAt, v.dateVente, x.date, x.creationDate, x.ordre && x.ordre.creationDate, o.date, o.createdAt, ...(e.__autre === 'lbc' ? [o.dateVente, x.txId != null && datesLbc ? datesLbc[String(x.txId)] : null] : [])], compte: e.__autre === 'eb' ? (x.pseudo || x.compte || '') : '',
           // (5 déc.) l'identité du compte (filtre Comptes) : celle de SA lecture, la même que la liste « Toutes » (`identiteCompteVente`).
           compteCle: (() => { const id = e.__autre === 'eb' ? identiteCompteVente('ebay', x.ordre || {}) : e.__autre === 'lbc' ? identiteCompteVente('leboncoin', x) : identiteCompteVente('vestiaire', v); return id ? site + ':' + id : ''; })(),
-          echeance: e.lim ? echeanceCourteColis(e.lim) : null, limiteEstimee: !!(e.lim && e.lim.limite === 'estimee'), presse: avantDemainColis(e), attente: attenteColis(e),
+          echeance: e.lim ? echeanceCourteColis(e.lim) : null, limiteEstimee: !!(e.lim && e.lim.limite === 'estimee'), limiteAt: e.lim ? e.lim.at : null, presse: avantDemainColis(e), attente: attenteColis(e),
           // (9 déc., lot ebay-heure-delai) LE DÉLAI D'ENVOI eBAY, en direct : le temps qui reste jusqu'à la date LUE chez eBay
           // (`x.limite` de la règle `colisEbay`, `shipByDate`) ; pas lue ⇒ « — », jamais estimée.
           // (12 déc., leboncoin — vendeur Leboncoin d'abord, §2.11) Une vente Leboncoin « À envoyer » disait Prix « — » et Date « — »
@@ -23830,7 +23853,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         achat: o ? achatNatifDe(o) : null, marque: (o && (o.brand_title || o.brand)) || extractBrand(String(titre || '')) || '',
         prix, vendueLe: o && o.date, transporteur: trV && trV.nom, transporteurCle: trV && trV.cle, bordExiste: !!(b || capte), t: [o && o.date, b && b.date, b && b.receivedAt], pdf, imprime, depose: !!posted,
         ligneLot: lotPar.get(String(e.txn || e.key)) || null, lotEnLecture, coches,
-        echeance: ec, limiteEstimee: estimee, presse: avantDemainColis(e), place: ouE, attente: attenteColis(e),
+        echeance: ec, limiteEstimee: estimee, limiteAt: e.lim ? e.lim.at : null, presse: avantDemainColis(e), place: ouE, attente: attenteColis(e),
         notes: [(() => { const f = posted || suiviLisibleVente(e.txn, b) ? null : fraicheurVentesColis(o); return f ? { cle: 'a-confirmer', compte: f.compte, heures: f.heures, texte: `${tr('envois.aConfirmer', { compte: f.compte, depuis: depuisAConfirmer(f.heures) })} · ${tr('envois.aConfirmerGeste', { compte: f.compte })}` } : null; })(),
           lit ? { cle: 'litige', texte: tr('sc.litigeNum', { txn: lit.txn, mail: lit.mail }) }   /* (22 nov., style-clarte) le N° retenu d'abord, le geste à la fin */ : null,
           (() => { const lv = posted ? null : lectureTransporteurVente(e.txn, b); return lv ? { cle: 'transporteur-a-verifier', texte: tr('envois.transpAVerifier', { nom: lv.nom, texte: lv.texte }) } : null; })(),
@@ -27031,7 +27054,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           try {
             const tailleDe = (titre) => { const m = /\b(?:taille|T\.?)\s*(\d{2}(?:[.,]5)?)\s*$/i.exec(String(titre || '')); return m ? m[1] : ''; };
             const l = toShip.map((t) => { const o = t.o || {}; const tx = String(o.transaction_id || ''); const b = tx ? bordsParTxn[tx] : null; const en = effEntry(o);
-              return { cle: 'v:' + tx, num: numeroVente(o, b), titre: o.title || '', photo: orderPhoto(o), tr: transporteurVente(b, tx).nom || '', e: echeanceJ(t), j: t.daysLeft,
+              return { cle: 'v:' + tx, num: numeroVente(o, b), titre: o.title || '', photo: orderPhoto(o), tr: transporteurVente(b, tx).nom || '', e: { ...echeanceJ(t), anneau: !t.depasse && t.daysLeft != null && Number.isFinite(t.at) ? { jours: t.daysLeft, finMs: t.at, debutMs: Number.isFinite(Date.parse(o.date || '')) ? Date.parse(o.date) : null, estimee: t.limite === 'estimee' } : null /* (21 déc.) l'anneau de la vente à la limite (src/natif/AnneauDelai.jsx) */ }, j: t.daysLeft,
                 site: 'vinted', compte: o._acc ? accNameOf(o._acc) : '', prix: (() => { const v = o.price && typeof o.price === 'object' ? o.price.amount : o.price; const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) && n > 0 && !(o.price && o.price.currency_code && o.price.currency_code !== 'EUR') ? montant(n) : ''; })(), taille: tailleDe(o.title), idAnnonce: (() => { try { return identiteAnnonce(o) || ''; } catch (_) { return ''; } })() }; })
               .concat(((colisEb && colisEb.aPoster) || []).map((x) => ({ cle: 'e:' + x.compte + ':' + x.orderId, num: x.ordre ? (numLigneEbay(x.ordre, (x.ordre.lineItems || [])[0]) || '') : '', titre: x.titre || '', photo: x.ordre ? photoCommande(x.ordre) : null, tr: 'eBay', e: Number.isFinite(x.jours) ? echeanceJ({ daysLeft: x.jours }) : { txt: '', ambre: false }, j: Number.isFinite(x.jours) ? x.jours : null, site: 'ebay', compte: x.compte || '', prix: '', taille: '', idAnnonce: '' })))
               .concat((colisAutres.leboncoin || []).map((x) => ({ cle: 'l:' + x.txId, num: '', titre: x.titre || '', photo: null, tr: 'Leboncoin', e: { txt: '', ambre: false }, j: null, site: 'leboncoin', compte: '', prix: '', taille: '', idAnnonce: '' })))
