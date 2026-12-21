@@ -192,8 +192,8 @@ export function compteVendeurHorsPlan(regle, source, id) {
   if (!p) return false;
   return p === 'vinted' ? venteHorsPlan(regle, id) : venteAutreHorsPlan(regle, p, id);
 }
-// LES ACHATS : jamais limités dans une offre payante, quelle que soit la source (le Gratuit a son quota d'achats
-// RELIÉS, compté par la route `permis` — `QUOTAS_GRATUIT.achat` —, pas un tri des achats lus).
+// LES ACHATS : jamais limités dans une offre payante, quelle que soit la source (21 déc. : le Gratuit n'a plus de quota
+// d'achats reliés ; VRM y est en aperçu).
 export const achatHorsPlan = () => false;
 // Une plateforme au moins est-elle bridée ? (Solo sûr, plateforme choisie.)
 export const brideAutres = (r) => !!r && r.bride === true && !!r.plateforme;
@@ -221,10 +221,12 @@ export function prochainChangement(le, maintenant = Date.now()) {
 // (20 déc.) CE QUE CHAQUE OFFRE OUVRE — LES DROITS, LES GESTES, LES QUOTAS, LA COUPURE
 // ══════════════════════════════════════════════════════════════════════════════
 // LES QUOTAS DU GRATUIT (Julien, 20 déc.), comptés par le SERVEUR (route `permis`, table `quotas_gratuits`,
-// migration 063), par compte VRM, au mois civil ou à la semaine (lundi → dimanche), heure de Paris.
+// migration 063), par compte VRM, au jour, au mois civil ou à la semaine (lundi → dimanche), heure de Paris.
+// (21 déc., Julien : « 2 offres acceptées par jour ») `offre` : les offres acceptées seules par le moteur, 2 par jour ;
+// le quota d'achats reliés est retiré.
 export const QUOTAS_GRATUIT = Object.freeze({
   republication: Object.freeze({ plafond: 5, periode: 'mois' }),
-  achat: Object.freeze({ plafond: 5, periode: 'mois' }),
+  offre: Object.freeze({ plafond: 2, periode: 'jour' }),
   favori: Object.freeze({ plafond: 10, periode: 'semaine' }),
 });
 export const ACTIONS_QUOTA = Object.freeze(Object.keys(QUOTAS_GRATUIT));
@@ -236,15 +238,17 @@ export const ACTIONS_QUOTA = Object.freeze(Object.keys(QUOTAS_GRATUIT));
 // Plan `null` (pas su, abonnement d'avant) ⇒ tout : « pas su » ne bride jamais un abonné.
 // `offresAutoVinted` (20 déc., Julien : dans l'offre à 10 €, « un prix minimum à accepter et l'extension accepte toute
 // seule les offres au-dessus, en envoyant un message ») : l'acceptation automatique au-dessus du « Prix mini accepté »,
-// le message d'acceptation et le réglage lui-même. Une automatisation : jamais au Gratuit ; Extension et au-dessus, oui.
-// Côté geste, c'est la sorte `offre` de `decisionGeste` (une offre acceptée par le moteur) qui la porte.
+// le message d'acceptation et le réglage lui-même. Extension et au-dessus : sans limite ; Gratuit (21 déc.) : sous le
+// quota `offre` (2 par jour). Côté geste, c'est la sorte `offre` de `decisionGeste` (une offre acceptée par le moteur).
+// `reglagesAutomatismes` : l'écran Automatismes reste lisible et modifiable (route `automatismes`, api/_lib/automatismes.js).
 export function droitsDuPlan(plan) {
-  if (plan === PLAN_GRATUIT) return Object.freeze({ app: 'apercu', compta: false, export: false, statistiques: false, automatismes: false, offresAutoVinted: false, quotas: QUOTAS_GRATUIT, plateformes: PLATEFORMES_GRATUIT });
-  if (plan === PLAN_EXTENSION) return Object.freeze({ app: 'apercu', compta: false, export: false, statistiques: false, automatismes: true, offresAutoVinted: true, quotas: null, plateformes: PLATEFORMES_EXTENSION });
-  return Object.freeze({ app: 'complete', compta: true, export: true, statistiques: true, automatismes: true, offresAutoVinted: true, quotas: null, plateformes: null });
+  if (plan === PLAN_GRATUIT) return Object.freeze({ app: 'apercu', compta: false, export: false, statistiques: false, automatismes: false, offresAutoVinted: true, reglagesAutomatismes: true, quotas: QUOTAS_GRATUIT, plateformes: PLATEFORMES_GRATUIT });
+  if (plan === PLAN_EXTENSION) return Object.freeze({ app: 'apercu', compta: false, export: false, statistiques: false, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: PLATEFORMES_EXTENSION });
+  return Object.freeze({ app: 'complete', compta: true, export: true, statistiques: true, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: null });
 }
 
-// LA PÉRIODE d'un quota, en heure de Paris : `M2026-12` (mois civil) ou `S2026-12-14` (le lundi de la semaine).
+// LA PÉRIODE d'un quota, en heure de Paris : `D2026-12-21` (le jour), `M2026-12` (mois civil) ou `S2026-12-14`
+// (le lundi de la semaine).
 function partsParis(t) {
   const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
   const o = {}; for (const x of f.formatToParts(new Date(t))) o[x.type] = x.value;
@@ -254,6 +258,7 @@ export function periodeQuota(action, maintenant = Date.now()) {
   const q = QUOTAS_GRATUIT[action];
   if (!q) return null;
   const { a, m, j } = partsParis(maintenant);
+  if (q.periode === 'jour') return `D${a}-${String(m).padStart(2, '0')}-${String(j).padStart(2, '0')}`;
   if (q.periode === 'mois') return `M${a}-${String(m).padStart(2, '0')}`;
   const d = new Date(Date.UTC(a, m - 1, j));
   const lundi = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * JOUR_MS);
@@ -266,9 +271,15 @@ export function periodeQuota(action, maintenant = Date.now()) {
 // `raison` = 'plateforme' (hors de l'offre) · 'plan' (geste réservé aux offres payantes).
 // Un BORDEREAU n'est jamais refusé sur une plateforme de l'offre (une obligation d'envoi : un colis ne reste pas
 // en plan faute d'abonnement). Plan `null` (pas su) ⇒ permis.
-const SORTE_QUOTA = Object.freeze({ republier: 'republication', favori: 'favori', achat: 'achat' });
+const SORTE_QUOTA = Object.freeze({ republier: 'republication', favori: 'favori', offre: 'offre' });
 export const SORTES_GESTE = Object.freeze(['republier', 'favori', 'achat', 'offre', 'baisse_prix', 'bordereau', 'clic', 'auto']);
-export function decisionGeste(regle, site, sorte) {
+// (21 déc.) Au Gratuit, la sorte `offre` ne vaut que pour l'acceptation automatique : `cle` « accepte:<tx> » ⇒ quota
+// `offre` (2 par jour) ; « refuse:<tx> » (le refus sous SON seuil, du même réglage) ⇒ permis sans décompte ; une
+// vérification sans clé (le moteur regarde s'il peut agir) ⇒ le quota vérifié ; tout autre geste d'offre (contre-offre
+// par paliers, Agent VRM) ⇒ refusé (« plan »).
+export const CLE_ACCEPTE = /^accepte:[\w.-]{1,100}$/;
+export const CLE_REFUSE = /^refuse:[\w.-]{1,100}$/;
+export function decisionGeste(regle, site, sorte, { cle = null, verifier = false } = {}) {
   const r = regle && typeof regle === 'object' ? regle : LIBRE;
   const p = plateformeDe(site);
   if (r.plan === PLAN_GRATUIT || r.plan === PLAN_EXTENSION) {
@@ -276,8 +287,14 @@ export function decisionGeste(regle, site, sorte) {
     if (!p || !permises.includes(p)) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });
     if (r.plan === PLAN_EXTENSION) return Object.freeze({ ok: true, quota: null, raison: null });
     if (sorte === 'bordereau') return Object.freeze({ ok: true, quota: null, raison: null });
-    // Une offre acceptée seule (`offresAutoVinted`) et les autres automatismes : jamais au Gratuit.
-    if (sorte === 'offre' && droitsDuPlan(PLAN_GRATUIT).offresAutoVinted !== true) return Object.freeze({ ok: false, quota: null, raison: 'plan' });
+    // Une offre acceptée seule : sous le quota `offre` (2 par jour) ; les autres automatismes (baisse, republication
+    // automatique) et relier un achat : jamais au Gratuit.
+    if (sorte === 'offre') {
+      const k = cle == null ? '' : String(cle);
+      if (CLE_REFUSE.test(k)) return Object.freeze({ ok: true, quota: null, raison: null });
+      if (CLE_ACCEPTE.test(k) || (!k && verifier === true)) return Object.freeze({ ok: true, quota: 'offre', raison: null });
+      return Object.freeze({ ok: false, quota: null, raison: 'plan' });
+    }
     const q = SORTE_QUOTA[sorte];
     return q ? Object.freeze({ ok: true, quota: q, raison: null }) : Object.freeze({ ok: false, quota: null, raison: 'plan' });
   }

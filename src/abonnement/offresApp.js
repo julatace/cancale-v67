@@ -12,7 +12,7 @@
 //     jamais Paramètres (où l'on change d'offre), jamais pour le propriétaire de l'installation.
 //   · `netParDate(fin)` : pour un ANCIEN abonné, une ligne datée d'avant la fin de sa période payée reste nette
 //     (sa date : `data-vrm-ts` posé par la liste ; pas de date ⇒ floutée, « pas su » n'est pas « avant ») ;
-//   · `lignesQuotas(x)` : « 3/5 ce mois-ci », par action, tel que le serveur l'a compté (« — » s'il n'a pas pu).
+//   · `lignesQuotas(x)` : « 3/5 ce mois-ci », « 1/2 aujourd’hui », par action, tel que le serveur l'a compté (« — » s'il n'a pas pu).
 // « Pas su » ne bride jamais : réponse illisible ⇒ aucun aperçu de plus que la règle du 8 nov.
 // ═══════════════════════════════════════════════════════════════════════════
 import { apresCoupure, QUOTAS_GRATUIT, ACTIONS_QUOTA } from '../../api/_lib/plan-regle.js';
@@ -25,13 +25,16 @@ import { etatAbonnement } from './etatAbonnement.js';
 export const ECRANS_SANS_DONNEES = Object.freeze(['settings', 'menu', 'premierspas', 'parrainage', 'extension', 'connexions', 'adistance']);
 // Les offres qui n'ont pas VRM (l'extension seule) : la même règle d'écran.
 export const PLANS_APERCU = Object.freeze(['gratuit', 'extension']);
+// (21 déc., Julien) L'écran Automatismes reste NET et MODIFIABLE au Gratuit et à l'Extension : ses réglages partent par le
+// serveur (route `automatismes`, src/abonnement/automatismesServeur.js).
+export const ECRANS_AUTOMATISMES = Object.freeze(['automatisations']);
 
 export function apercuDeLEcran(x, tab) {
   if (tab === 'settings') return { actif: false, raison: null };
   const e = etatAbonnement(x === null ? undefined : x);
   if (e.etat === 'proprietaire') return { actif: false, raison: null };
   const plan = x && typeof x === 'object' ? x.plan : null;
-  if (PLANS_APERCU.includes(plan) && ECRANS_SANS_DONNEES.includes(String(tab || ''))) return { actif: false, raison: null };
+  if (PLANS_APERCU.includes(plan) && (ECRANS_SANS_DONNEES.includes(String(tab || '')) || ECRANS_AUTOMATISMES.includes(String(tab || '')))) return { actif: false, raison: null };
   // L'offre Extension (abonnement vivant) : sa carte à elle, jamais « ton abonnement a pris fin ».
   if (plan === 'extension') return { actif: true, raison: 'extension' };
   if (e.lectureSeule || plan === 'gratuit') return { actif: true, raison: x && x.finAncien ? 'ancien' : 'fin' };
@@ -60,6 +63,6 @@ export function lignesQuotas(x) {
     const l = q[a];
     const plafond = Number.isInteger(l.plafond) ? l.plafond : QUOTAS_GRATUIT[a].plafond;
     const utilise = Number.isInteger(l.utilise) ? Math.min(l.utilise, plafond) : null;
-    return { action: a, utilise, plafond, periode: l.periode === 'semaine' ? 'semaine' : 'mois', plein: utilise !== null && utilise >= plafond };
+    return { action: a, utilise, plafond, periode: l.periode === 'semaine' || l.periode === 'jour' ? l.periode : 'mois', plein: utilise !== null && utilise >= plafond };
   });
 }
