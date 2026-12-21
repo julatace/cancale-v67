@@ -7,7 +7,7 @@ const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_m
 const { metaVersData } = require('./_meta.cjs');
 const { attendreCoffrePage } = require('./_coffre.cjs');
 const fs = require('fs'), http = require('http'), path = require('path');
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');   // (21 déc.) BANC_DIST : une autre construction (preuve avant/après)
 const PORT = Number(process.env.BANC_PORT || 4376);
 const auj = new Date();
 
@@ -130,6 +130,12 @@ async function main() {
         });
         dit(vu.base, `${T} phase 2 : la base est bien injoignable (BaseInjoignable rendu)`);
         dit(vu.aBloc && /1234/.test(vu.texte), `${T} phase 2 : le code 1234 reste affiché HORS LIGNE`, vu.aBloc ? vu.texte.replace(/\s+/g, ' ').slice(0, 90) : 'bloc absent');
+        // (21 déc., achats-boutons B10) « Mode relais » de la carte des codes hors ligne (le design actuel : BaseInjoignable) est la
+        // tuile d'Achats — rayon ≤ 12, jamais une capsule (src/achats/achats-boutons.css). Absent = rouge.
+        const relais = await pg.evaluate(() => [...document.querySelectorAll('[data-codes-hors-ligne] .n-bouton[data-relais-ouvrir]')].filter((e) => e.getClientRects().length)
+          .map((e) => ({ rayon: parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0, avant: parseFloat(getComputedStyle(e, '::before').borderTopLeftRadius) || 0, contenuAvant: getComputedStyle(e, '::before').content })));
+        dit(relais.length === 1 && relais[0].rayon >= 8 && relais[0].rayon <= 12 && (relais[0].contenuAvant === 'none' || relais[0].avant <= 12),
+          `${T} phase 2 : « Mode relais » en tuile, pas en capsule (B10)`, JSON.stringify(relais));
 
         // ── Phase 3 (3 nov.) : le RÉSEAU COUPÉ (mode avion au point relais) ─────
         // Plus aucune requête ne part (ni la base, ni le serveur de l'app) : la

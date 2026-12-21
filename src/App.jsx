@@ -31,6 +31,7 @@ import {RecapSelection,CompteurListe,HistoriqueModifications} from './OutilsParc
 // ⟦→ ecrans/Comptabilite.jsx #2⟧
 import './selection-serie.css'; // (8 nov.) style de ./composants/SelectionSerie.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/design-v2.css'; // (8 nov.) style de ./composants/SelectionSerie.jsx, gardé à sa place (son écran est chargé à la demande)
+import './achats/achats-boutons.css'; // (21 déc.) la tuile d'Achats, aussi pour « Mode relais » des codes hors ligne (BaseInjoignable, sans l'écran Achats)
 import './designV2/argent-v2.css'; // (8 nov.) style de ./composants/SelectionSerie.jsx, gardé à sa place (son écran est chargé à la demande)
 import { estCommandePlateforme, estEcriturePlateforme, refusPanneau, ACTIONS_EXTENSION, PANNEAU_DE_SELECTION } from './actionsExtension.js';   // (20 nov., décision de Julien) aucun geste de plateforme dans l'app
 import { poserExtensionIci, poserPanneauRetard, ouvrirPanneau } from './ouvrirPanneau.js';
