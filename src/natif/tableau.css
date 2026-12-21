@@ -71,6 +71,7 @@
      à 1280×800 comme à 1512×945 ; plus long, il défile DANS le panneau. */
   .n-tt-pop[data-tt-large="1"] { max-width: min(640px, calc(100vw - 48px)); width: max-content; max-height: max(280px, calc(100dvh - 230px)); padding: 6px 8px; }
   .n-tt-pop[data-tt-large="1"] .n-tt-pop-liste[data-tt-groupes] { display: block; column-count: 2; column-gap: 12px; column-rule: .5px solid var(--n-trait); }
+  .n-tt-pop[data-tt-large="1"] .n-tt-pop-liste[data-tt-groupes] > :not(.n-tt-pop-groupe) { column-span: all; margin-bottom: 4px; padding-bottom: 4px; border-bottom: .5px solid var(--n-trait); }
   .n-tt-pop[data-tt-large="1"] .n-tt-pop-liste[data-tt-groupes] .n-tt-pop-groupe { break-inside: avoid; width: 290px; max-width: 100%; }
   .n-tt-pop[data-tt-large="1"] .n-tt-pop-liste[data-tt-groupes] .n-tt-pop-groupe + .n-tt-pop-groupe { border-top: 0; margin-top: 2px; padding-top: 0; }
   .n-tt-pop-titre { margin: 0; padding: 8px 10px 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--n-encre-2); }

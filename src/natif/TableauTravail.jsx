@@ -424,7 +424,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // ── le contenu des menus (le même à l'ordinateur et dans la feuille du téléphone) ─────────────────────────────────
   // (20 déc., Julien : « il y a beaucoup de choses […] mieux le trier ») `grouperActions(actions)` ⇒ [{ cle, titre, items, plus }] :
   // le menu se range en groupes titrés (Créer · Plusieurs annonces · Prix · Plus) ; dans un groupe, ce qui peut servir d'abord, ce qui
-  // ne s'y prête pas après (grisé, avec sa raison) ; `plus` : le groupe où se pose `actionsPlus` (le prix mini). Sans lui : la liste d'avant.
+  // ne s'y prête pas après (grisé) ; `actionsPlus` (le prix mini) reste EN TÊTE, sur toute la largeur du panneau. Sans lui : la liste d'avant.
   const nPourAction = (x) => (x.pour ? liste.filter((l) => !l.grise && x.pour(l)).length : null);
   const disponiblesDabord = (l) => (surCoches ? l : [...l.filter((x) => nPourAction(x) !== 0), ...l.filter((x) => nPourAction(x) === 0)]);
   const raisonAucune = (x) => x.aucune || tr('tableau.actionAucune');
@@ -437,14 +437,13 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
         onClick={() => { setMenu(''); if (j.ok && onAction) onAction(x.cle, j.c); }} attrs={{ 'data-tt-action': x.cle, 'data-tt-action-n': String(nC), 'data-tt-action-permis': j.ok ? 'oui' : 'non' }}/>; }
     return <ChoixMenu key={x.cle} choisi={action === x.cle} libelle={x.libelle} indisponible={n === 0} raison={n === 0 && raisonAucune(x) !== taire ? raisonAucune(x) : ''}
       onClick={() => choisirAction(x.cle)} attrs={{ 'data-tt-action': x.cle }}/>; };
-  const grouper = typeof grouperActions === 'function' ? (grouperActions(actions) || []).filter((g) => g && ((g.items && g.items.length) || (g.plus && actionsPlus && !surCoches) || (typeof g.avant === 'function' && !surCoches))) : null;
+  const grouper = typeof grouperActions === 'function' ? (grouperActions(actions) || []).filter((g) => g && ((g.items && g.items.length) || (typeof g.avant === 'function' && !surCoches))) : null;
   const corpsActions = (
     <div className="n-tt-pop-liste" role="menu" aria-label={tr('tableau.choisirAction')} data-tt-groupes={grouper ? String(grouper.length) : undefined}>
-      {grouper ? null : actionsPlus && !surCoches ? actionsPlus({ fermer: () => setMenu(''), Choix: ChoixMenu }) : null}
+      {actionsPlus && !surCoches ? actionsPlus({ fermer: () => setMenu(''), Choix: ChoixMenu }) : null}
       {grouper ? grouper.map((g) => <div key={g.cle} className="n-tt-pop-groupe" role="group" aria-label={g.titre} data-tt-action-groupe={g.cle}>
           <p className="n-tt-pop-titre" aria-hidden="true">{g.titre}</p>
           {typeof g.avant === 'function' && !surCoches ? g.avant({ fermer: () => setMenu(''), Choix: ChoixMenu }) : null}
-          {g.plus && actionsPlus && !surCoches ? actionsPlus({ fermer: () => setMenu(''), Choix: ChoixMenu }) : null}
           {(() => { const taire = raisonCommune(g.items); return <>
             {disponiblesDabord(g.items).map((x) => choixAction(x, taire))}
             {taire ? <p className="n-tt-pop-raison" data-tt-groupe-raison="">{taire}</p> : null}

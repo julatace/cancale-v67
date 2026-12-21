@@ -10,7 +10,7 @@ require('./_porte-banc.cjs');
 //       par « Nouvel article » puis « Publier ailleurs » ; Plusieurs annonces = Sélectionner, Modifier en masse, Republier ;
 //       AUCUNE entrée perdue (les 9 clés d'avant sont toutes là) ;
 //    O  1512 : « Choisir une action » est en groupes titrés Créer · Plusieurs annonces · Prix · Plus ; « Publier ailleurs… » dans Créer,
-//       le prix mini dans Prix ; aucune action perdue (même nombre de `data-tt-action` qu'actions servies, ≥ 12) ;
+//       le prix mini EN TÊTE, avant les groupes (8 déc.) ; aucune action perdue (même nombre de `data-tt-action` qu'actions servies, ≥ 12) ;
 //       dans chaque groupe, une action qui ne s'y prête pas n'est jamais avant une qui sert.
 //  `BANC_DIST=<dist d'avant>` : ROUGE (une liste à plat). `--prouve` : la règle pure (src/natif/groupesActions.js) et ses mutations.
 // ════════════════════════════════════════════════════════════════════════════
@@ -97,14 +97,16 @@ async function rendre() {
           const pop = m.closest('.n-tt-pop') || m; const pr = pop.getBoundingClientRect();
           const titres = [...m.querySelectorAll('.n-tt-pop-titre')].map((t) => { const q = t.getBoundingClientRect(); return { t: t.textContent, vu: q.top >= pr.top - 1 && q.bottom <= pr.bottom + 1 && q.bottom <= innerHeight }; });
           const premier = m.querySelector('[data-tt-action-groupe="creer"] button, [data-tt-action-groupe="creer"] [role=menuitem]');
-          return { gs, n: m.querySelectorAll('[data-tt-action]').length, titres, popBas: Math.round(pr.bottom), haut: innerHeight, nouvel: !!(premier && premier.hasAttribute('data-tt-nouvel')) };
+          const mini = m.querySelector('[data-eg-prixmini]'); const g1 = m.querySelector('[data-tt-action-groupe]');
+          const miniTete = !!(mini && g1 && (mini.compareDocumentPosition(g1) & Node.DOCUMENT_POSITION_FOLLOWING) && !mini.closest('[data-tt-action-groupe]'));
+          return { miniTete, gs, n: m.querySelectorAll('[data-tt-action]').length, titres, popBas: Math.round(pr.bottom), haut: innerHeight, nouvel: !!(premier && premier.hasAttribute('data-tt-nouvel')) };
         });
         const gs = r ? r.gs : [];
         dire(JSON.stringify(gs.map((g) => g.cle)) === JSON.stringify(['creer', 'plusieurs', 'prix', 'plus']) && gs.every((g) => g.titre.trim()), `${W} · O groupes titrés Créer · Plusieurs annonces · Prix · Plus`, gs.map((g) => g.cle + '«' + g.titre + '»:' + g.items.length));
         dire(!!gs[0] && gs[0].items.some((x) => x.cle === 'partout'), `${W} · O « Publier ailleurs… » dans Créer`, gs[0] && gs[0].items);
         dire(!!r && r.nouvel, `${W} · O Créer commence par « Nouvel article »`);
         dire(!!r && r.titres.length >= 4 && r.titres.every((t) => t.vu) && r.popBas <= r.haut, `${W}×${H} · O les quatre groupes se voient sans défiler, le panneau tient dans l'écran`, r && { titres: r.titres, popBas: r.popBas, haut: r.haut });
-        dire(gs.some((g) => g.cle === 'prix' && g.mini), `${W} · O le prix mini dans Prix`);
+        dire(!!r && r.miniTete, `${W} · O le prix mini EN TÊTE, avant les groupes`);
         const nG = gs.reduce((s, g) => s + g.items.length, 0);
         dire(!!r && r.n >= 12 && nG === r.n, `${W} · O aucune action perdue`, { n: r && r.n, dansGroupes: nG });
         const repetees = gs.map((g) => ({ cle: g.cle, n: g.phrases.length, uniques: new Set(g.phrases).size })).filter((x) => x.n > x.uniques);
