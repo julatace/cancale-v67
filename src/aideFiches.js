@@ -19,6 +19,7 @@
 // Rien ne s'ouvre tout seul : ce module ne fait que rendre des données.
 // ═══════════════════════════════════════════════════════════════════════════
 import { motsArticle } from './profilVendeur.js';
+import { modeEquipeOuvert } from './modeEquipe.js';
 
 // Les écrans qui ont leur « ? » (clés de src/aideEcrans.js).
 export const ECRANS_AIDE = ['journee', 'annonces', 'ventes', 'colis', 'messages', 'achats', 'emails', 'compta', 'dashboard', 'garage', 'settings', 'communaute'];
@@ -119,7 +120,7 @@ export const FICHES_AIDE = [
   { id: 'reglages-corbeille', ecran: 'settings', q: 'Récupérer ce que j’ai supprimé', etapes: ['Paramètres → Données → Corbeille.', 'Touche « Remettre » : gardé 30 jours.'], aller: { lien: '?tab=settings&reglage=corbeille' }, mots: ['corbeille', 'supprime', 'annuler', 'recuperer', 'efface', 'restaurer'] },
   { id: 'reglages-stream', ecran: 'settings', niveau: 'complet', q: 'Cacher mes chiffres en direct (stream)', etapes: ['Paramètres → Apparence → Quand tu filmes.', 'Ouvre « Ce que le stream cache ».', 'Choisis ce qui se floute.'], aller: { lien: '?tab=settings&reglage=stream' }, mots: ['stream', 'live', 'cacher', 'flouter', 'direct', 'twitch'] },
   { id: 'reglages-double', ecran: 'settings', niveau: 'complet', q: 'Protéger mon compte par un code', etapes: ['Paramètres → Mon compte → Connexion et sécurité → Double vérification.', 'Scanne le QR avec ton app d’authentification.'], aller: { lien: '?tab=settings&reglage=double' }, mots: ['securite', 'double', 'verification', 'code', 'authentification', 'proteger', '2fa'] },
-  { id: 'reglages-equipe', ecran: 'settings', niveau: 'complet', q: 'Inviter un aide pour les colis', etapes: ['Paramètres → Mon compte → Équipe et aidants.', 'Ton aide voit les colis, jamais l’argent.'], aller: { lien: '?tab=settings&reglage=equipe' }, mots: ['equipe', 'aide', 'inviter', 'employe', 'collaborateur'] },
+  { id: 'reglages-equipe', bientot: 'equipe', ecran: 'settings', niveau: 'complet', q: 'Inviter un aide pour les colis', etapes: ['Paramètres → Mon compte → Équipe et aidants.', 'Ton aide voit les colis, jamais l’argent.'], aller: { lien: '?tab=settings&reglage=equipe' }, mots: ['equipe', 'aide', 'inviter', 'employe', 'collaborateur'] },
   { id: 'reglages-abonnement', faq: 7, ecran: 'settings', q: 'Gérer ou résilier mon abonnement', etapes: ['Paramètres → Mon compte → Abonnement.', 'Touche « Résilier » : tes données restent.'], aller: { lien: '?tab=settings&reglage=abonnement' }, mots: ['abonnement', 'resilier', 'payer', 'prix', 'stripe', 'arreter'] },
   { id: 'reglages-visite', ecran: 'settings', q: 'Revoir la visite de VRM', etapes: ['Lance la visite.', 'Les onglets se présentent un par un.'], aller: { lien: '?tab=settings', feuille: 'vrm:visite' }, mots: ['visite', 'tutoriel', 'tuto', 'decouvrir', 'presentation', 'guide'] },
   { id: 'reglages-depannage', ecran: 'settings', q: 'Résoudre un problème', etapes: ['Paramètres → Aide → Obtenir de l’aide → Résoudre un problème.', 'Suis le geste proposé.', 'Sinon : « Signaler un problème ».'], aller: { lien: '?tab=settings&reglage=depannage' }, mots: ['probleme', 'bug', 'marche', 'panne', 'erreur', 'depanner', 'aide'] },
@@ -171,7 +172,8 @@ export function pourVendeur(texte, vend) {
 // Les fiches de CE vendeur : mots remplis, `seul` respecté, `avance` marqué.
 export function fichesPour({ vend = null, mode = 'complet' } = {}) {
   const v = vend === 'sneakers' ? 'sneakers' : 'autre';
-  return FICHES_AIDE.filter((f) => !f.seul || f.seul === v).map((f) => ({
+  // (20 déc., equipe-bientot) le mode équipe mis de côté : sa fiche se tait (src/modeEquipe.js).
+  return FICHES_AIDE.filter((f) => (!f.seul || f.seul === v) && !(f.bientot === 'equipe' && !modeEquipeOuvert())).map((f) => ({
     ...f, q: remplirMots(f.q, v), etapes: f.etapes.map((e) => remplirMots(e, v)),
     avance: f.niveau === 'complet', cachee: mode === 'simple' && f.niveau === 'complet',
   }));
