@@ -224,4 +224,5 @@ export default {
   "rep.aucuneMarque": "Aucune marque captée sur ces ventes",
   "rep.sansCout": "Aucun prix d’achat connu sur cette période",
   "rep.achatsTitre": "Achats",
+  "rep.uneSeule": "Une seule marque : {m}",
 };

@@ -75,7 +75,8 @@ function ParMarque({ lignes, extras, releve, b }) {
     : <div className="vrm-rep-carte vrm-rep-squelette" aria-busy="true" aria-label={tr('fc.lecture')}><span className="vrm-rep-os-anneau"/><span className="vrm-rep-os-lignes"><i/><i/><i/></span></div>}</section>;
   // La couverture (§5) : le bénéfice n'est sommé que sur les ventes au prix d'achat connu, et le dit.
   const couverture = mesure === 'benef' ? tr('rep.couverture', { n: R.nCouvert, m: R.n }) : '';
-  const notes = [couverture, R.n && !R.marquesLues ? tr('rep.aucuneMarque') : ''].filter(Boolean);
+  const seule = R.parts.length === 1 && R.parts[0].k !== CLE_INCONNUE ? R.parts[0].nom : '';
+  const notes = [couverture, R.n && !R.marquesLues ? tr('rep.aucuneMarque') : '', seule ? tr('rep.uneSeule', { m: seule }) : ''].filter(Boolean);
   return (
     <section className="vrm-cv vrm-rep" data-rep-marques="lu" data-rep-mesure-choisie={mesure} data-rep-total={String(R.total)} data-rep-ca={String(R.c)}
       data-rep-n={String(R.n)} data-rep-couvert={String(R.nCouvert)}>
@@ -83,6 +84,8 @@ function ParMarque({ lignes, extras, releve, b }) {
       {notes.length ? <p className="vrm-cv-resume" data-rep-note="">{notes.join(' · ')}</p> : null}
       {!R.n ? <p className="vrm-fc-ligne-vide">{tr('fc.aucuneVente')}</p>
         : mesure === 'benef' && !R.nCouvert ? <p className="vrm-fc-ligne-vide" data-rep-sans-cout="">{tr('rep.sansCout')}</p>
+          // Une seule part (tout en « Marque inconnue ») : pas d'anneau plein — son montant serait le total du haut, écrit deux fois.
+          : R.parts.length < 2 ? null
           : <div className="vrm-rep-carte"><Donut parts={R.parts} libelle={tr('rep.marqueTitre')} centre={String(nMarques)} sousCentre={tr('rep.nMarques', { n: nMarques })}
             valeurDe={(p) => eurC(p.v)} choisie={part ? part.k : null} onChoisir={setChoisie} attrs={{ 'data-rep': 'marques' }}/></div>}
       {part ? <VentesPart part={part} nums={nums} mesure={mesure} onFermer={() => setChoisie(null)}/> : null}

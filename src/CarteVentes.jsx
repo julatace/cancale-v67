@@ -153,7 +153,7 @@ export default function CarteVentes({ lignes, paysVinted, ebay, releve, maintena
             </div>
           ) : <FondVentes bulles={surCarte} max={max} vue={vue} choisi={choisi} onChoisir={(k) => setChoisi(k === choisi ? null : k)}/>}
           {choisi === CLE_AUTRES || choisi === CLE_INCONNUE ? <DetailPart lignes={lignes} paysVinted={paysVinted} ebay={ebay} b={b} plateforme={plateforme} k={choisi} releve={releve} onFermer={() => setChoisi(null)}/>
-            : sel ? <DetailLieu b={sel} onFermer={() => setChoisi(null)}/> : (
+            : sel ? <DetailLieu b={sel} sansTotal={avecPays && vue === 'monde'} onFermer={() => setChoisi(null)}/> : avecPays && vue === 'monde' && L.pays.length > 1 ? null : (
             <div className="vrm-fc-groupe">
               <div className="vrm-fc-entete">{tr('fc.lieux')}</div>
               <div className="vrm-fc-carte" role="list">
@@ -187,7 +187,8 @@ function usePays({ lignes, paysVinted, ebay, b, plateforme }) {
 }
 function AnneauPays({ lignes, paysVinted, ebay, b, plateforme, choisi, onChoisir }) {
   const P = usePays({ lignes, paysVinted, ebay, b, plateforme });
-  if (P.etat !== 'lu' || !P.n) return null;
+  // Moins de deux parts (tout dans un pays, ou tout inconnu) : pas d'anneau plein — son montant serait le total du haut.
+  if (P.etat !== 'lu' || !P.n || P.parts.length < 2) return null;
   const nPays = P.parts.filter((p) => p.k !== CLE_INCONNUE && p.k !== CLE_AUTRES).length + (P.parts.find((p) => p.k === CLE_AUTRES) ? P.parts.find((p) => p.k === CLE_AUTRES).membres.length : 0);
   const choisie = P.parts.some((p) => p.k === choisi) ? choisi : null;
   return (
@@ -203,7 +204,7 @@ function DetailPart({ lignes, paysVinted, ebay, b, plateforme, k, releve, onFerm
   const p = P.etat === 'lu' ? P.parts.find((x) => x.k === k) : null;
   if (!p) return null;
   const ventes = p.ventes.map((v) => ({ ...v, num: nums.get(v.plateforme + '|' + idReleve(v)) || '' }));
-  return <DetailLieu b={{ cle: k, n: p.n, c: p.v, ventes, nom: p.nom + (p.membres && p.membres.length ? ` · ${p.membres.slice(0, 4).join(', ')}${p.membres.length > 4 ? '…' : ''}` : '') }} onFermer={onFermer}/>;
+  return <DetailLieu b={{ cle: k, n: p.n, c: p.v, ventes, nom: p.nom + (p.membres && p.membres.length ? ` · ${p.membres.slice(0, 4).join(', ')}${p.membres.length > 4 ? '…' : ''}` : '') }} onFermer={onFermer} sansTotal/>;
 }
 
 function SansLieu({ L }) {
@@ -223,7 +224,7 @@ function SansLieu({ L }) {
   );
 }
 
-function DetailLieu({ b, onFermer }) {
+function DetailLieu({ b, onFermer, sansTotal = false }) {
   const [n, setN] = React.useState(30);
   const v = b.ventes.slice(0, n);
   return (
@@ -231,7 +232,7 @@ function DetailLieu({ b, onFermer }) {
       <div className="vrm-cv-detail-tete">
         <div>
           <div className="vrm-cv-detail-nom">{nomLieu(b)}</div>
-          <div className="vrm-fc-nom-s">{tr('fc.nVentes', { n: b.n })} · {eurC(b.c)}{b.niveau === 'departement' && b.villes.length ? ` · ${b.villes.slice(0, 4).map((x) => x.ville).join(', ')}${b.villes.length > 4 ? '…' : ''}` : ''}</div>
+          <div className="vrm-fc-nom-s">{tr('fc.nVentes', { n: b.n })}{sansTotal ? '' : ` · ${eurC(b.c)}`}{b.niveau === 'departement' && b.villes.length ? ` · ${b.villes.slice(0, 4).map((x) => x.ville).join(', ')}${b.villes.length > 4 ? '…' : ''}` : ''}</div>
         </div>
         <button type="button" className="vrm-fc-fermer" onClick={onFermer} data-cv-fermer="">{tr('fc.fermer')}</button>
       </div>
