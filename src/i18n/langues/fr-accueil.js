@@ -318,4 +318,5 @@ export default {
   "offres.cmp.plateformes": "Leboncoin, Vestiaire, eBay",
   "pf.offre.ligne": "Leboncoin et Vestiaire : avec Tout VRM",
   "pf.offre.pasSu": "Offre pas lue : rien n’est capté ici pour l’instant.",
+  "offres.recommande": "Recommandé",
 };

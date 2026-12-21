@@ -10,6 +10,7 @@ import { OFFRES_VENDUES, PRIX_OFFRES_CENTIMES, inclusDe, cleNomOffre } from './o
 import './plans.css';
 import { tr } from '../i18n/index.js';
 import { BoutonBase } from '../composants/Bouton.jsx';
+import { ESSAI_JOURS as ESSAI_JOURS_PUBLIC } from '../accueil-reglages.js';
 
 // ── LES TROIS OFFRES (Paramètres → Abonnement) — décision finale de Julien, 21 déc. ──────────────────────────────────
 // Gratuit, Extension (10 €), Tout VRM (20 €) : rien d'autre (plus d'offre à 15 €). Une liste groupée au rayon 12, une
@@ -94,9 +95,12 @@ export function HerosOffres() {
 }
 // LA phrase de l'essai, d'une seule source : abonnement pas encore exigé ⇒ « VRM est gratuit pour l'instant », sans un mot
 // d'essai ; exigé et essai ouvert ⇒ « 3 jours gratuits sur Tout VRM, sans carte » (la durée : celle du SERVEUR ; 21 déc.).
+// (21 déc. soir) LA durée de l'essai, d'UNE source : celle que le serveur rend (api/_lib/essai-regle.js `ESSAI_JOURS`), sinon
+// la valeur publique (src/accueil-reglages.js, vérifiée égale par audit-offres-finales). Jamais un 7 écrit en dur.
+export const joursEssai = (e) => { const n = Number(e && e.essaiJours); return Number.isInteger(n) && n > 0 ? n : Number(ESSAI_JOURS_PUBLIC); };
 export function phraseEssai(e, joursParDefaut) {
   if (!e || typeof e !== 'object') return null;
   if (!e.obligatoire) return { cle: 'libre', texte: tr('vitrine.libre') };
-  if (e.essaiDispo) return { cle: 'essai', texte: tr('vitrine.essai', { n: e.essaiJours || joursParDefaut }) };
+  if (e.essaiDispo) return { cle: 'essai', texte: tr('vitrine.essai', { n: joursEssai(e) || joursParDefaut }) };
   return null;
 }

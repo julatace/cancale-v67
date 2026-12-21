@@ -58,13 +58,25 @@ const MUTATIONS = [
   ['Extension : Ventes nettes', 'src/abonnement/offresApp.js', "export const ECRANS_EXTENSION = Object.freeze(['colis',", "export const ECRANS_EXTENSION = Object.freeze(['ventes', 'colis',"],
   ['tarifs : plus de ligne « offres acceptées »', 'src/tarifs/Tarifs.jsx', "    ['offres', ...OFFRES_VENDUES.map(", "    ['offresX', ...OFFRES_VENDUES.map("],
   ['tarifs : l’essai redit dans le haut', 'src/tarifs/Tarifs.jsx', '          <p className="vt-surtitre">', '          <p data-offre-essai="">{phraseEssaiPrix(tr, prix)}</p><p className="vt-surtitre">'],
+  // (21 déc. soir) Leboncoin, Vestiaire, eBay : Tout VRM seul ; le filigrane ; l'essai d'une source ; le dégradé à sa place.
+  ['Leboncoin pour toutes les offres', 'api/_lib/plan-regle.js', "  return !!L && L.plateformes === 'toutes';", '  return !!L;'],
+  ['offre pas lue = Leboncoin permis', 'api/_lib/plan-regle.js', '  if (plan === undefined) return false;', '  if (plan === undefined) return true;'],
+  ['eBay ouvert à l’Extension', 'api/ebay.js', "    if (!plateformeDansOffre(pPf.plan, 'ebay')) {", '    if (false) {'],
+  ['eBay : publier hors offre', 'api/ebay.js', "const EBAY_HORS_OFFRE = new Set(['status',", "const EBAY_HORS_OFFRE = new Set(['publish', 'status',"],
+  ['extension : page Leboncoin captée hors offre', 'vinted-sync-extension/background.js', '    if (!site) return brut(msg, sender, sendResponse);\n    plateformeDansOffre(site)', '    return brut(msg, sender, sendResponse);\n    plateformeDansOffre(site)'],
+  ['extension : plus de ligne calme sur Vestiaire', 'vinted-sync-extension/manifest.json', '"vc-infos.js",\n        "vrm-offre-site.js"', '"vc-infos.js"'],
+  ['filigrane pour toutes les offres', 'src/abonnement/filigraneOffre.js', 'droitsDuPlan(plan).filigrane === true ?', 'true ?'],
+  ['essai : 7 jours en dur', 'src/abonnement/OffresVitrine.jsx', ': Number(ESSAI_JOURS_PUBLIC); };', ': 7; };'],
+  ['dégradé des offres sur un autre écran', 'src/tarifs/tarifs.css', '.vt *, .vt *::before, .vt *::after { box-sizing: border-box; }', '.vt *, .vt *::before, .vt *::after { box-sizing: border-box; }\n.vt-h1 { color: #22D3EE; }'],
+  ['dégradé hors portée dans son fichier', 'src/abonnement/choixForfait.css', '[data-offres-vtools] .vf-mot {', '.vf-mot {'],
+  ['tarifs : plus de ligne Leboncoin, Vestiaire, eBay', 'src/tarifs/Tarifs.jsx', "    ['plateformes', ...OFFRES_VENDUES.map(", "    ['plateformesX', ...OFFRES_VENDUES.map("],
 ];
 if (process.argv.includes('--prouve')) {
   let attrapees = 0;
   const copier = (dest) => {
     for (const d of ['api', 'scripts', 'src', path.join('public', 'legal'), path.join('supabase', 'migrations')]) fs.cpSync(path.join(RACINE_DEPOT, d), path.join(dest, d), { recursive: true });
     fs.mkdirSync(path.join(dest, 'vinted-sync-extension'), { recursive: true });
-    fs.copyFileSync(path.join(RACINE_DEPOT, 'vinted-sync-extension', 'background.js'), path.join(dest, 'vinted-sync-extension', 'background.js'));
+    for (const f of ['background.js', 'manifest.json', 'vrm-offre-site.js']) fs.copyFileSync(path.join(RACINE_DEPOT, 'vinted-sync-extension', f), path.join(dest, 'vinted-sync-extension', f));
     fs.copyFileSync(path.join(RACINE_DEPOT, 'package.json'), path.join(dest, 'package.json'));
   };
   for (const [nom, fichier, avant, apres] of MUTATIONS) {
@@ -239,6 +251,67 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   dit((tf.match(/data-offre-essai=/g) || []).length === 1 && (tf.match(/phraseEssaiPrix\(/g) || []).length === 1 && /<h2 id="vt-essai"[^>]*data-offre-essai=/.test(tf) && !/tr\('tarifs\.essai\.titre'/.test(tf), 'N7 /tarifs dit l’essai UNE fois (dans sa section)');
   const inc2 = sansCommentaires(lire('src/abonnement/offresInclus.js'));
   dit(/\['offres\.inclus\.offresJour', \{ n: L\.offresJour \}\]/.test(inc2), 'N8 la carte Gratuit dit « 2 offres acceptées par jour » (nombre de la source)');
+
+  // ── PF : (21 déc. soir, Julien) Leboncoin, Vestiaire, eBay : Tout VRM seul — UNE règle, `plateformeDansOffre` ─────
+  const pdo = R.plateformeDansOffre;
+  if (typeof pdo !== 'function') dit(false, 'PF1 plateformeDansOffre existe (api/_lib/plan-regle.js)');
+  else {
+    const t = (pl) => ['vinted', 'leboncoin', 'vestiaire', 'ebay'].map((s) => (pdo(pl, s) ? 1 : 0)).join('');
+    dit(t('gratuit') === '1000' && t('extension') === '1000' && t('pro') === '1111' && t(undefined) === '1000' && t(null) === '1111' && pdo({ plan: 'extension', plateforme: 'vinted', bride: true }, 'vestiaire') === false,
+      'PF1 plateformeDansOffre : Vinted partout ; Leboncoin, Vestiaire, eBay : Tout VRM seul ; offre pas lue ⇒ Vinted seul ; pas encore exigée ⇒ tout', JSON.stringify(['gratuit', 'extension', 'pro', undefined, null].map(t)));
+    const dg = R.decisionGeste;
+    const g = (plan, site, sorte) => (dg ? dg({ plan, plateforme: plan === 'pro' ? null : 'vinted', bride: plan !== 'pro' }, site, sorte, { verifier: true }) : {}).ok;
+    dit(R.SORTES_GESTE && R.SORTES_GESTE.includes('plateforme') && g('extension', 'leboncoin', 'plateforme') === false && g('extension', 'vinted', 'plateforme') === true && g('pro', 'vestiaire', 'plateforme') === true && g('gratuit', 'ebay', 'republier') === false,
+      'PF2 la route permis tranche « plateforme » (sans quota) et refuse tout geste Leboncoin/Vestiaire/eBay hors Tout VRM');
+  }
+  const eb2 = sansCommentaires(lire('api/ebay.js'));
+  const hors = (/const EBAY_HORS_OFFRE = new Set\(\[([^\]]*)\]\)/.exec(eb2) || [])[1] || '';
+  dit(/if \(!EBAY_HORS_OFFRE\.has\(action\)\)/.test(eb2) && /if \(!plateformeDansOffre\(pPf\.plan, 'ebay'\)\)/.test(eb2) && /pPf\.pasSu\) \{ res\.status\(503\)/.test(eb2) && hors && !/'(publish|authurl|revise|programmer|apptoken|pubverify)'/.test(hors) && /'expedier'/.test(hors),
+    'PF3 api/ebay.js : hors Tout VRM rien de neuf ne part (connexion, publication, prix) ; ses ventes déjà faites et leur envoi restent ; offre pas lue ⇒ 503', hors);
+  const bg2 = sansCommentaires(lire('vinted-sync-extension/background.js'));
+  const iAR = bg2.indexOf('function avecRetours(ecouteur) {');
+  dit(/async function plateformeDansOffre\(site\) \{[\s\S]{0,400}permisGeste\('plateforme', s, \{ verifier: true \}\)/.test(bg2) && iAR > 0 && /if \(!site\) return brut\(msg, sender, sendResponse\);\s*plateformeDansOffre\(site\)\.then\(\(d\) => \{\s*if \(d && d\.ok\)/.test(bg2.slice(iAR, iAR + 1400)) && /code: 'offre-plateforme'/.test(bg2.slice(iAR, iAR + 1400)),
+    'PF4 extension : tout message d’un onglet Leboncoin, Vestiaire ou eBay passe par plateformeDansOffre (hors offre ou pas lue ⇒ réponse calme, rien capté ni fait)');
+  let man = {}; try { man = JSON.parse(lire('vinted-sync-extension/manifest.json')); } catch (_) {}
+  const avecLigne = (motif, script) => (man.content_scripts || []).some((c) => (c.matches || []).some((m) => m.includes(motif)) && (c.js || []).includes(script) && (c.js || []).includes('vrm-offre-site.js'));
+  const vos = lire('vinted-sync-extension/vrm-offre-site.js');
+  dit(avecLigne('leboncoin', 'lbc.js') && avecLigne('vestiairecollective', 'vc-infos.js') && avecLigne('ebay', 'ebay.js') && /action: 'plateformeDansOffre'/.test(vos) && /data-passer-offre/.test(vos) && /CLE_DIT/.test(vos),
+    'PF5 extension : sur Leboncoin, Vestiaire, eBay hors offre, UNE ligne calme et le bouton vers les offres ; « pas su » dit une fois');
+  const tf2 = sansCommentaires(lire('src/tarifs/Tarifs.jsx'));
+  const inc3 = sansCommentaires(lire('src/abonnement/offresInclus.js'));
+  dit(/\['plateformes', \.\.\.OFFRES_VENDUES\.map\(\(c\) => \(L\[c\]\.plateformes === 'toutes' \? oui : non\)\)\]/.test(tf2) && /\['filigrane', \.\.\.OFFRES_VENDUES/.test(tf2) && /offres\.inclus\.vintedSeul/.test(inc3) && /offres\.inclus\.toutesPlateformes/.test(inc3) && /offres\.inclus\.filigrane/.test(inc3)
+    && L.gratuit.plateformes === 'vinted' && L.extension.plateformes === 'vinted' && L.pro.plateformes === 'toutes',
+    'PF6 /tarifs et les cartes : « Leboncoin, Vestiaire, eBay » Non/Non/Oui, « Vinted seulement » à 10 €, filigrane à 20 €');
+
+  // ── F : le filigrane de VRM, Tout VRM seul (Republier à la main reste partout) ─────────────────────────────────
+  let FO = {};
+  try { FO = await imp('src/abonnement/filigraneOffre.js'); } catch (e) { dit(false, 'F1 filigraneOffre se charge', e.message); }
+  if (FO.filigraneDansOffre) {
+    const f = FO.filigraneDansOffre;
+    dit(f(null).ok === false && f({ ok: true, plan: 'extension', obligatoire: true }).raison === 'offre' && f({ ok: true, plan: 'gratuit', obligatoire: true }).ok === false && f({ ok: true, plan: 'pro' }).ok === true && f({ ok: true, plan: null, obligatoire: false }).ok === true && f({ ok: true, plan: null, obligatoire: true }).raison === 'pas-su',
+      'F1 filigraneDansOffre : Tout VRM oui ; Gratuit, Extension non ; offre pas lue ⇒ non (dit) ; pas encore exigée ⇒ oui');
+  }
+  const ou = (f, re) => re.test(sansCommentaires(lire(f)));
+  dit(ou('src/enAttente/photos.js', /filigranePermis\(\)/) && ou('src/studioMarque.js', /filigranePermis\(\)/) && ou('src/sortieMarquee.js', /filigranePermis\(\)/) && ou('src/enAttente/EnAttente.jsx', /filigranePermis\(\)/) && ou('src/atelier/Atelier.jsx', /filigranePermis\(\)/)
+    && ou('src/ecrans/Republier.jsx', /filigraneIci\(\)/) && ou('src/ecrans/Comptabilite.jsx', /filigraneIci\(\)/) && ou('src/scanner/ScannerFiligrane.jsx', /filigraneIci\(\)|filigranePermis\(\)/)
+    && /async function filigraneDansOffre\(\)/.test(bg2) && /permisGeste\('filigrane'/.test(bg2),
+    'F2 chaque chemin qui marque passe par filigraneDansOffre : studio, dossiers, En attente, atelier, Republier à la main et son kit, compta, scanner, extension');
+
+  // ── V : l'essai d'une source ; le dégradé de l'écran des offres reste À SA PLACE (décision de Julien, 21 déc. soir) ──
+  const ov = sansCommentaires(lire('src/abonnement/OffresVitrine.jsx'));
+  const rg = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
+  dit(/export const joursEssai = \(e\) => \{[^}]*\? n : Number\(ESSAI_JOURS_PUBLIC\); \};/.test(ov) && !/essaiJours \|\| ESSAI_JOURS/.test(rg) && /tr\('vitrine\.essai\.bouton', \{ n: jours \}\)/.test(rg),
+    'V1 l’essai : sa durée d’UNE source (le serveur, sinon la valeur publique) — jamais un 7 en dur');
+  const VT = /#(22d3ee|34d399|2dd4bf|5eead4|67e8f9|04231c)\b|rgba?\(\s*(45\s*,\s*212\s*,\s*191|34\s*,\s*211\s*,\s*238|52\s*,\s*211\s*,\s*153)\b/i;
+  const tous = [];
+  const marcher = (d) => { for (const f of fs.readdirSync(path.join(RACINE, d))) { const r = path.join(d, f); const st = fs.statSync(path.join(RACINE, r)); if (st.isDirectory()) { if (f !== 'node_modules') marcher(r); } else if (/\.(css|jsx?|tsx?)$/.test(f)) tous.push(r); } };
+  marcher('src');
+  const ailleurs = tous.filter((f) => f !== path.join('src', 'abonnement', 'choixForfait.css') && VT.test(lire(f).replace(/\/\*[\s\S]*?\*\//g, '')));
+  const cf = lire('src/abonnement/choixForfait.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const horsPortee = [...cf.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => VT.test(m[2]) || /var\(--vf-|--vf-[a-z-]+\s*:/.test(m[2])).map((m) => m[1].trim()).filter((sel) => { const parts = []; let p = 0, cur = ''; for (const ch of sel) { if (ch === '(') p++; if (ch === ')') p--; if (ch === ',' && p === 0) { parts.push(cur); cur = ''; } else cur += ch; } parts.push(cur); return parts.some((x) => !x.includes('[data-offres-vtools]')); });
+  dit(ailleurs.length === 0 && horsPortee.length === 0, 'V2 le dégradé cyan→vert vit dans src/abonnement/choixForfait.css SEUL, chaque règle sous [data-offres-vtools]', JSON.stringify({ ailleurs, horsPortee }).slice(0, 300));
+  dit(/data-offres-vtools=""/.test(sansCommentaires(lire('src/abonnement/ChoixForfait.jsx'))) && /className="vt-offres" data-offres-vtools=""/.test(tf2) && /className="av-offres"[^>]*data-offres-vtools=""/.test(sansCommentaires(lire('src/Accueil.jsx'))),
+    'V3 la portée : l’écran des offres (Paramètres → Abonnement), les cartes de /tarifs et de la page d’accueil — rien d’autre');
 
   console.log(`${ko === 0 ? '✅' : '❌'} audit-offres-finales : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko === 0 ? 0 : 1);

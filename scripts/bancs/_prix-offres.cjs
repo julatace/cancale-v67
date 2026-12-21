@@ -20,6 +20,8 @@ const regle = lire('api/_lib/plan-regle.js');
 const EXTENSION_CENTIMES = constante(offres, 'PRIX_EXTENSION_CENTIMES', 'api/_lib/plan-offres.js');   // (21 déc.) l'offre Extension
 const PRO_CENTIMES = constante(offres, 'PRIX_PRO_CENTIMES', 'api/_lib/plan-offres.js');
 const MOIS_PAYES_ANNUEL = constante(regle, 'MOIS_PAYES_ANNUEL', 'api/_lib/plan-regle.js');
+// (21 déc. soir) La durée de l'essai, lue de SA source (api/_lib/essai-regle.js) : un banc ne sert jamais un 7 inventé.
+const ESSAI_JOURS = constante(lire('api/_lib/essai-regle.js'), 'ESSAI_JOURS', 'api/_lib/essai-regle.js');
 
 // 2000 ⇒ « 20,00 » (deux décimales, virgule, comme le serveur).
 const virgule = (c) => `${Math.floor(c / 100)},${String(c % 100).padStart(2, '0')}`;
@@ -57,4 +59,4 @@ const LIMITES = (() => {
   return r;
 })();
 
-module.exports = { EXTENSION, PRO, EXTENSION_AN, PRO_AN, LIMITES, MOIS_OFFERTS, MOIS_PAYES_ANNUEL, virgule, motif, anglais };
+module.exports = { ESSAI_JOURS, EXTENSION, PRO, EXTENSION_AN, PRO_AN, LIMITES, MOIS_OFFERTS, MOIS_PAYES_ANNUEL, virgule, motif, anglais };
