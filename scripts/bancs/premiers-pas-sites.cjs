@@ -236,7 +236,7 @@ async function partieC(nav, { W, sombre }) {
 (async () => {
   try { const N = await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'src', 'nouveautes.js')).href); DEJA = { ids: N.NOUVEAUTES.map((n) => n.id), at: iso(1) }; } catch (_) {}
   const srv = H.serveur(DIST).listen(PORT);
-  const nav = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  const nav = await chromium.launch({ executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   for (const v of VUES) {
     if (PARTIES.includes('A')) await essaie(`[A ${v.W}]`, () => partieA(nav, v));
     if (PARTIES.includes('V')) await essaie(`[V ${v.W}]`, () => partieV(nav, v));
