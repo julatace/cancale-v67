@@ -119,8 +119,14 @@ async function appareil(nav, vue, b, etat) {
   await pg.route(/images\d*\.vinted\.net/, (r) => r.fulfill({ path: path.join(EX, PHOTOS[(k++) % PHOTOS.length]), contentType: 'image/webp' }));
   // La ligne `main` se souvient de ce qu'on y écrit (les deux appareils lisent la même).
   await pg.route('**/rest/v1/app_data**', async (route) => {
+    // La sonde du cloisonnement (`select=owner&limit=…`) : la colonne `owner` existe, comme en production.
+    const u = decodeURIComponent(route.request().url());
+    if (route.request().method() === 'GET' && /[?&]select=owner(&|$)/.test(u) && /[?&]limit=/.test(u)) return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[{"owner":"banc"}]' }).catch(() => {});
     const rep = routeMain(route.request(), etat);
     if (!rep) return route.fallback();
+    // La ligne lue porte SON vendeur (`select=owner,…`), comme la vraie base : sans lui, l'app ne la prend pas pour la sienne.
+    const own = (/[?&]owner=eq\.([^&]+)/.exec(u) || [])[1];
+    if (route.request().method() === 'GET' && Array.isArray(rep.body) && own && /[?&]select=[^&]*owner/.test(u)) rep.body = rep.body.map((r) => ({ owner: own, ...r }));
     return route.fulfill({ status: rep.status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: typeof rep.body === 'string' ? rep.body : JSON.stringify(rep.body) }).catch(() => {});
   });
   // La base cloisonnée (comme en production) : sans elle, l'app n'envoie jamais la ligne `main` (src/App.jsx `cloudPush`).
@@ -133,7 +139,7 @@ async function appareil(nav, vue, b, etat) {
   const nav = await B.navigateur();
   const [vA, vB] = [VUES[0], VUES[1] || VUES[0]];
   const b = base();
-  const mainRow = b.rows.find((r) => r.id === 'main');
+  const mainRow = (b.main || []).find((r) => r.id === 'main') || null;
   const etat = { main: mainRow ? mainRow.data : null, maj: mainRow ? mainRow.updated_at : null, ecritures: [] };
   let A = null, Bd = null;
   try {
@@ -182,8 +188,9 @@ async function appareil(nav, vue, b, etat) {
     await aller(pg, 'messages', 600);
     const sM = await attendreSurlignes(pg, [X.convK], 12000);
     dit(vA, 'N messages·Kops : « Nouveau » sur SA conversation', contient(sM, X.convK), JSON.stringify(sM));
+    await pg.waitForTimeout(1200);   // la sauvegarde attend 500 ms avant d'atteindre le navigateur
     const nvK = await nonVus(pg);
-    dit(vA, 'N messages·Kops : arrivé ⇒ « pas encore vu »', nvK && nvK.n.includes(`kops:messages:${X.convK}`), nvK && nvK.n.join(' '));
+    dit(vA, 'N messages·Kops : arrivé ⇒ « pas encore vu » (ou déjà vu, sa rangée à l’écran)', nvK && (nvK.n.includes(`kops:messages:${X.convK}`) || nvK.v.includes(`kops|conv|${X.convK}`)), nvK && JSON.stringify(nvK).slice(0, 300));
     const nvM = await nonVus(pg);
     dit(vA, 'N messages·Vinted : arrivé ⇒ « pas encore vu » (ou déjà vu, sa rangée à l’écran)', nvM && (nvM.n.includes(`vinted:messages:${X.conv}`) || nvM.v.some((k) => k.includes('|conv|' + X.conv))), nvM && JSON.stringify(nvM).slice(0, 300));
     await capture(pg, `${vA}-3-messages-nouveau.png`);
@@ -204,10 +211,12 @@ async function appareil(nav, vue, b, etat) {
     dit(vA, 'I : relecture identique — rien de nouveau « pas vu »', nvR && !nvR.n.some((x) => /:achats:|:annonces:/.test(x)), nvR && nvR.n.join(' '));
     // ── L'autre appareil ─────────────────────────────────────────────────────────────────────────────────────
     const mainA = etat.main && etat.main.vrm_nonvus;
+    if (process.env.DIAG) console.log('DIAG main', JSON.stringify(etat.ecritures.map((e) => e.meth + ':' + e.resultat)).slice(0, 400), A.J.lectures.filter((l) => /app_data\?/.test(l.u) && /owner|id=eq.main/.test(l.u)).map((l) => l.m + ' ' + l.u.slice(0, 100)).slice(0, 8));
     dit(vA, 'la ligne `main` porte « pas encore vu » (SYNC_KEYS)', !!(mainA && mainA.n && Object.values(mainA.n).some((e) => e.s === 'bordereaux')) && mainA.v && Object.keys(mainA.v).some((k) => k === 'achats|' + X.txA), JSON.stringify(mainA || null).slice(0, 300));
     Bd = await appareil(nav, vB, b, etat);
     await B.demarrer(Bd.pg, ICI, 'journee');
     await Bd.pg.waitForTimeout(5000);
+    if (process.env.DIAG) console.log('DIAG B', JSON.stringify(await Bd.pg.evaluate(() => { try { return { nv: (localStorage.getItem('vrm_nonvus') || 'absent').slice(0, 200), capte: (localStorage.getItem('vrm_capte_vu') || 'absent').slice(0, 80), cl: localStorage.getItem('schema_cloisonne'), ecran: document.querySelector('#vrm-contenu')?.dataset.ecran || '' }; } catch (e) { return String(e); } }).catch((e) => String(e))), 'main:', JSON.stringify(etat.main && etat.main.vrm_nonvus).slice(0, 200), Object.keys(etat.main || {}).length);
     const nB = await nombres(Bd.pg);
     dit(vB, 'D : l’autre appareil — Ventes 1 (pas vue sur A), Achats et Annonces à zéro (vus sur A)', nB.ventes === 1 && !nB.achats && !nB.annonces, JSON.stringify(nB));
     await aller(Bd.pg, 'achats', 3000);

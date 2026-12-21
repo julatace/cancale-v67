@@ -155,7 +155,7 @@ async function parcours(nav, vue, ICI, { reduit = false } = {}) {
     dit(nomV, 'S : vus — montrés à l’écran, plus rien de surligné', s2 === 0, s2);
     dit(nomV, 'S : le nombre d’Achats est parti, Annonces et Ventes gardent le leur', !n2.achats && n2.annonces === 3 && n2.ventes === 1, JSON.stringify(n2));
     // « Pas encore vu » (`vrm_nonvus`, par identité) : les annonces et le bordereau restent, les achats vus sont passés dans `v`.
-    const reste = await pg.evaluate(() => { try { const o = JSON.parse(localStorage.getItem('vrm_nonvus') || '{}'); return [...new Set(Object.values(o.n || {}).map((e) => e.s))].sort().join(',') + '|' + Object.keys(o.v || {}).filter((k) => /\|achats\|/.test(k)).length; } catch (_) { return '?'; } });
+    const reste = await pg.evaluate(() => { try { const o = JSON.parse(localStorage.getItem('vrm_nonvus') || '{}'); return [...new Set(Object.values(o.n || {}).map((e) => e.s))].sort().join(',') + '|' + Object.keys(o.v || {}).filter((k) => /^achats\|/.test(k)).length; } catch (_) { return '?'; } });
     dit(nomV, 'S : « pas encore vu » garde les annonces et le bordereau, les 2 achats sont vus', reste === 'annonces,bordereaux|2', reste);
     await pg.screenshot({ path: path.join(SORTIE, `${nomV}-4-achats-vus.png`) }).catch(() => {});
     const ecr = J.ecritures.filter((u) => /vrm_arrivees/.test(u));

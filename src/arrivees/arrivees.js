@@ -152,34 +152,41 @@ export function compteNonVus(o) {
   return Object.fromEntries(Object.entries(par).map(([k, s]) => [k, s.size]).filter(([, n]) => n > 0));
 }
 
-// La valeur courante (une écriture par `save` attend 500 ms avant d'atteindre le navigateur : on lit ce qu'on a écrit).
-let _nonVus = null;
+// La valeur courante. Une écriture par `save` attend 500 ms avant d'atteindre le navigateur : pendant ce temps (et tant qu'un
+// regard groupé n'est pas parti) on lit ce qu'on a écrit ; sinon le navigateur fait foi — la ligne `main` relue au chargement
+// (ou après un geste fait sur un autre appareil) y est posée par la coque sans toujours le dire.
+let _nonVus = null, _brut = undefined, _ecritA = 0;
 let _nuage = null;                  // { save } de la coque (src/App.jsx) : sans lui, CET appareil seulement
 let _envoi = 0, _aEnvoyer = null;
 export function configurerNuage(o) { _nuage = o && typeof o.save === 'function' ? o : null; }
 export function lireNonVus() {
-  if (_nonVus) return _nonVus;
-  let o = null; try { o = JSON.parse(lire(CLE_NONVUS) || 'null'); } catch (_) { o = null; }
-  _nonVus = nonVusPropres(o);
+  if (_nonVus && (_aEnvoyer || Date.now() - _ecritA < 1500)) return _nonVus;
+  const brut = lire(CLE_NONVUS);
+  if (_nonVus && brut === _brut) return _nonVus;
+  let o = null; try { o = JSON.parse(brut || 'null'); } catch (_) { o = null; }
+  _brut = brut; _nonVus = nonVusPropres(o);
   return _nonVus;
 }
 const pousser = (v) => {
+  _ecritA = Date.now();
   if (_nuage) { try { _nuage.save(CLE_NONVUS, v); return; } catch (_) { /* repli : cet appareil */ } }
   ecrire(CLE_NONVUS, JSON.stringify(v));
 };
 // `bientot` : les regards se groupent (une écriture de `main` pour plusieurs rangées vues d'un coup d'œil, l'égress §4.4).
 function poserNonVus(v, { bientot = false } = {}) {
-  _nonVus = v; prevenir();
+  _nonVus = v; _ecritA = Date.now(); prevenir();
   if (!bientot) { clearTimeout(_envoi); _aEnvoyer = null; pousser(v); return; }
   _aEnvoyer = v; clearTimeout(_envoi);
   _envoi = setTimeout(() => { const x = _aEnvoyer; _aEnvoyer = null; if (x) pousser(x); }, 1500);
 }
-// Relu du nuage (un autre appareil a vu, ou ajouté) : on repart de la valeur du navigateur.
+// Relu du nuage (un autre appareil a vu, ou ajouté) : le navigateur a changé ⇒ les écrans se repassent. Une lecture du
+// navigateur toutes les 2 s (une chaîne comparée, rien d'autre) : la coque ne prévient pas toujours.
 if (typeof window !== 'undefined') {
-  const relu = (k) => { if (k !== CLE_NONVUS) return; if (_aEnvoyer) return; _nonVus = null; prevenir(); };
+  const relu = () => { if (_aEnvoyer || Date.now() - _ecritA < 1500) return; if (lire(CLE_NONVUS) === _brut) return; prevenir(); };
   try {
-    window.addEventListener('vrm:save', (ev) => { const d = ev && ev.detail; if (d && d.distant) relu(d.k); });
-    window.addEventListener('storage', (ev) => { if (ev && ev.key) relu(ev.key); });
+    window.addEventListener('vrm:save', (ev) => { const d = ev && ev.detail; if (d && d.distant && d.k === CLE_NONVUS) relu(); });
+    window.addEventListener('storage', (ev) => { if (ev && ev.key === CLE_NONVUS) relu(); });
+    setInterval(() => { if (abonnes.size && document.visibilityState !== 'hidden') relu(); }, 2000);
   } catch (_) { /* rien */ }
 }
 export const enAttenteDe = (tab) => Object.values(lireNonVus().n).filter((e) => ongletDe(e) === tab).sort((a, b) => b.t - a.t);
