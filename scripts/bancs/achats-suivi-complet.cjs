@@ -167,7 +167,12 @@ const relevePR = (sel) => {
         const R = {};
         for (const k of ['brt', 'seur', 'rien', 'chrono', 'pro']) { await trouve(String(A[k].tx)); R[k] = await ligne(String(A[k].tx)); }
         dit(R.brt && R.brt.cle === 'brt' && R.brt.logo && R.seur && R.seur.cle === 'seur', `C2 tél. : BRT et SEUR sur la rangée (« ${R.brt && R.brt.txt} »)`, R);
-        dit(R.rien && R.rien.cle === '' && /inconnu/i.test(R.rien.txt) && R.rien.point === 'inconnu' && /pas encore connu/i.test(R.rien.pointTxt), `C2 tél. : « ${R.rien && R.rien.txt} » sur la rangée sans suivi, point pas encore connu`, R.rien);
+        // ⚠️ (20 déc., Julien : « on ne doit pas avoir transporteur inconnu » ; soir : « c'est marqué en route, mais il y a pas le
+        // transporteur, ni l'endroit où il va arriver ») la rangée sans suivi ne dit JAMAIS « Transporteur inconnu » : aucun transporteur
+        // inventé (logo vide), « — » et SA raison courte (« Détail pas encore lu » / « Point pas encore dit »), marquée « point pas encore
+        // connu » (`data-av-relais="inconnu"`, jamais un point) — AchatsV3.jsx `ouVaAchat` (2110d96c36) et 7b6e7d806b.
+        dit(R.rien && R.rien.cle === '' && !/inconnu/i.test(R.rien.txt) && /—/.test(R.rien.txt) && /pas encore (lu|dit)/i.test(R.rien.txt) && R.rien.point === 'inconnu' && /pas encore (lu|dit)/i.test(R.rien.pointTxt), `C2 tél. : « ${R.rien && R.rien.txt} » sur la rangée sans suivi — jamais « Transporteur inconnu », « — » et sa raison, point pas encore connu`, R.rien);
+        dit(Object.values(R).every((x) => !x || !/Transporteur inconnu/i.test(x.txt)), 'C2 tél. : « Transporteur inconnu » écrit sur aucune rangée', Object.values(R).map((x) => x && x.txt));
         dit(R.chrono && R.chrono.point === 'lu' && /Relais Banc/.test(R.chrono.pointTxt), `C2 tél. : le point d'arrivée de SA commande (« ${R.chrono && R.chrono.pointTxt} »)`, R.chrono);
         dit(R.pro && !/PRO-CARRIER/i.test(R.pro.txt), 'C2 tél. : « PRO-CARRIER » jamais écrit', R.pro);
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
