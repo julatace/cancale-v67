@@ -18,7 +18,7 @@ import './retouche.css';
 const EditeurParesseux = React.lazy(() => import('./EditeurRetouche.jsx'));
 
 // `articles` : [{ compte, id, titre, numero }] · `listes` : { cle: [{k,u}] | null (pas lues) | undefined (en cours) } ·
-// `etats` : { cle: etat } · `onEtat(cle, etat|null)` · `lirePixels(u)` · `retoucheOk` : l'extension sait l'envoyer (5.730).
+// `etats` : { cle: etat } · `onEtat(cle, etat|null)` · `lirePixels(u)` · `retoucheOk` : l'extension sait l'envoyer (5.740).
 export function PhotosArticles({ articles = [], listes = {}, etats = {}, onEtat, lirePixels = null, retoucheOk = true }) {
   const [ouvert, setOuvert] = React.useState(null);   // { cle, k }
   const l = (Array.isArray(articles) ? articles : []).filter(Boolean);

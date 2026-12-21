@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// LES RÉGLAGES DE « REPUBLIER » — LE PANNEAU COMPLET DANS L'APP (20 déc., repub-photos, ext. 5.730 `repubreglages`)
+// LES RÉGLAGES DE « REPUBLIER » — LE PANNEAU COMPLET DANS L'APP (20 déc., repub-photos, ext. 5.740 `repubreglages`)
 // ═══════════════════════════════════════════════════════════════════════════
 // Dans la confirmation (src/agir/ChoixRepublier.jsx), sous SES photos : « Titre » (inchangé · au début · à la fin · remplacer),
 // « Prix » (− 20 % … + 10 %, inchangé par défaut ; une baisse s'arrête à son prix mini, sinon achat + 10 % — l'extension le pose),
@@ -30,7 +30,7 @@ function Tuiles({ libelle, valeur, onChange, options, attrs = null }) {
           attrs={{ tabIndex: o.cle === valeur ? 0 : -1, ...(o.attrs || {}) }}>{o.libelle}</TuileRadio>))}
     </div>);
 }
-// `valeur` : le réglage (reglagesRepub.js) · `onChange(r)` · `mode` : '' | 'vite' | 'horsligne' · `ok` : l'extension sait (5.730) ·
+// `valeur` : le réglage (reglagesRepub.js) · `onChange(r)` · `mode` : '' | 'vite' | 'horsligne' · `ok` : l'extension sait (5.740) ·
 // `titreExemple` : le titre d'UN article (l'aperçu « devient »), vide pour une série.
 export function ReglagesRepub({ valeur, onChange, mode = '', ok = true, titreExemple = '' }) {
   const r = reglagesPropres(valeur);

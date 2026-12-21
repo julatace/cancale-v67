@@ -258,7 +258,10 @@ export function lienPublic(lienSuivi, transporteur, suivi, codePostal = '') {
   const s = encodeURIComponent(n);
   const tr = String(transporteur || '').toLowerCase();
   if (/inpost/.test(tr)) return lienSuivi('mondialrelay', n, codePostal);
-  if (/shop2shop|pickup/.test(tr)) return lienSuivi('chronopost', n, codePostal);
+  if (/shop2shop|chrono/.test(tr)) return lienSuivi('chronopost', n, codePostal);
+  // (16 déc., Julien : « Les DPD pickup, souvent, c'est Chronopost ») « Pickup » est le réseau de Chronopost ET de DPD : sans marque
+  // nommée, le lien Chronopost n'est donné que pour un n° de forme PROPRE à Chronopost ; sinon aucun lien deviné.
+  if (/pickup/.test(tr) && !/\b(?:dpd|ups|gls|dhl)\b/.test(tr)) return /^[XZ]W\d{9}(?:TS|SP)$/.test(n) ? lienSuivi('chronopost', n, codePostal) : null;
   if (/colissimo|la ?poste|laposte/.test(tr)) return { url: `https://www.laposte.fr/outils/suivre-vos-envois?code=${s}`, site: true, codePostal: '' };
   if (/\bups\b/.test(tr)) return { url: `https://www.ups.com/track?loc=fr_FR&tracknum=${s}`, site: true, codePostal: '' };
   return lienSuivi(transporteur, n, codePostal);

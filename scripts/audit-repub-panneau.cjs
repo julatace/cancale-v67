@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  AUDIT « REPUBLIER » DANS L'APP — LE PANNEAU COMPLET (20 déc. 2026, repub-photos, ext. 5.730 `repubretouches` + `repubreglages`)
+//  AUDIT « REPUBLIER » DANS L'APP — LE PANNEAU COMPLET (20 déc. 2026, repub-photos, ext. 5.740 `repubretouches` + `repubreglages`)
 //  Julien (20 déc.) : « retoucher moi-même » chaque photo ; le panneau Republier de l'app COMPLET, comme celui de l'extension.
 //  EXÉCUTE, sans aucune donnée réelle :
 //   R  la règle des réglages (src/republier/reglagesRepub.js) : rien par défaut ; titre au début / à la fin / remplacer ; prix

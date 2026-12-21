@@ -72,10 +72,10 @@ export const GESTES_AGIR = Object.freeze({
     //    la commande `republier` avec le mode « vite » (mise en ligne après 45–75 s au hasard) ou « horsligne » (coffre →
     //    brouillon → suppression, rien en ligne) ; une extension plus ancienne ignorerait le mode : jamais promis avant la 5.705.
     republierChoix: { cap: 'repubchoix', dist: 'republier', distCap: 'repubchoix' },
-    // 5.730 (`repubretouches`, 20 déc. — Julien : « retoucher moi-même ») : la commande `republier` avec SON plan des photos (vues,
+    // 5.740 (`repubretouches`, 20 déc. — Julien : « retoucher moi-même ») : la commande `republier` avec SON plan des photos (vues,
     //    gardées, ordre, retouches) ; une extension plus ancienne l'ignorerait et enverrait les photos d'origine : jamais promis.
     republierPhotos: { cap: 'repubretouches', dist: 'republier', distCap: 'repubretouches' },
-    // 5.730 (`repubreglages`, 20 déc. — le panneau complet) : la commande `republier` avec SES réglages (titre, prix − / + %, délai) ;
+    // 5.740 (`repubreglages`, 20 déc. — le panneau complet) : la commande `republier` avec SES réglages (titre, prix − / + %, délai) ;
     //    une extension plus ancienne les ignorerait (titre et prix d'origine, en silence) : jamais promis.
     republierReglages: { cap: 'repubreglages', dist: 'republier', distCap: 'repubreglages' },
     supprimer: { cap: 'supprimervinted', dist: 'supprimer', distCap: 'repubmain' },   // 5.483 : l'ancienne d'une republication à la main, SON clic « sans retour »

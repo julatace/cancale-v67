@@ -1,11 +1,11 @@
 const { decouvrirGestes } = require('./_gestes-rangee.cjs');
 // ════════════════════════════════════════════════════════════════════════════
-//  BANC — « REPUBLIER » DANS L'APP : SES PHOTOS ET SES RÉGLAGES (20 déc. 2026, repub-photos, ext. 5.730 `repubretouches` + `repubreglages`)
+//  BANC — « REPUBLIER » DANS L'APP : SES PHOTOS ET SES RÉGLAGES (20 déc. 2026, repub-photos, ext. 5.740 `repubretouches` + `repubreglages`)
 //  Julien (20 déc.) : « je retouche moi-même chaque photo », « le panneau complet, comme celui de l'extension ».
 //  La vraie app construite (dist/), données et photos INVENTÉES (l'infrastructure de republier-modes.cjs). « Connecté » = un
 //  ordinateur ALLUMÉ (ligne `presence_*`) qui a le compte 111 dans son onglet — AUCUNE extension dans ce navigateur (le cas de
 //  l'iPhone) : la porte décide, jamais la seule extension de CE navigateur. 390 tactile et 1512, clair et sombre.
-//    G1 connecté (5.730) : la confirmation montre SES photos (une bande par article) et SES réglages, permis, « rien ne change » ;
+//    G1 connecté (5.740) : la confirmation montre SES photos (une bande par article) et SES réglages, permis, « rien ne change » ;
 //    G2 une photo retirée dans l'éditeur : la tuile le dit ; titre « au début » + aperçu « devient », − 10 % (« jamais sous ton
 //       prix mini »), en ligne après 30 min : le résumé le dit ;
 //    G3 SON « oui » : UNE commande pour CET article, sans mode, qui porte SON plan (la photo retirée) ET ses options exactes ;
@@ -58,7 +58,7 @@ const NOUVELLE = ann(9290, { title: 'Nike Air Max 90 blanc taille 42', photo: 'h
 const JUMELLE = ann(9291, { title: 'Nike Air Max 90 blanc taille 42', photo: 'https://images1.vinted.net/t/j/f800/0.jpeg', photoCount: 6, created_at_ts: s - 50 });
 const ACCS = [{ id: 1, vinted_user_id: '111', login: 'compte_principal', domain: 'www.vinted.fr', updated_at: auj.toISOString() }, { id: 2, vinted_user_id: '222', login: 'compte_deux', domain: 'www.vinted.fr', updated_at: auj.toISOString() }];
 const CLE = 'ab'.repeat(32);
-const etat = { phase: 1, ecrites: new Map(), marqueId: null, posts: [], connecte: false, attente: false, verExt: '5.730.0' };
+const etat = { phase: 1, ecrites: new Map(), marqueId: null, posts: [], connecte: false, attente: false, verExt: '5.740.0' };
 const MAIN = () => ({ vinted_annonce_numeros: { 9210: { numero: '127' }, 9301: { numero: '131' }, 9302: { numero: '132' }, 9303: { numero: '133' }, 9304: { numero: '134' } }, vinted_used_numeros: [127, 131, 132, 133, 134], vrm_num_vinted: { place: 'desc_fin', forme: 'numero' }, vrm_cle_marque: { v: 1, cle: CLE, at: auj.toISOString() } });
 const lignes = () => {
   const l = [
@@ -216,8 +216,8 @@ const saisir = async (pg, sel, v) => { const l = pg.locator(`input${sel}, ${sel}
       if (process.env.VUES && !process.env.VUES.split(',').includes(T.replace(' ', '-'))) continue;
       const cap = (x) => path.join(SHOTS, `republier-reglages-${vp.width}-${sombre ? 'sombre' : 'clair'}-${x}.png`);
       console.log('── ' + T);
-      // ── 1. Connecté (5.730, ordinateur allumé) : photos + réglages, SON plan et SES options partent avec la commande ──
-      etat.phase = 3; etat.ecrites = new Map(); etat.posts = []; etat.connecte = true; etat.attente = false; etat.verExt = '5.730.0';
+      // ── 1. Connecté (5.740, ordinateur allumé) : photos + réglages, SON plan et SES options partent avec la commande ──
+      etat.phase = 3; etat.ecrites = new Map(); etat.posts = []; etat.connecte = true; etat.attente = false; etat.verExt = '5.740.0';
       { const { ctx, pg, errs } = await contexte(b, vp, sombre, null);
         try {
           const vu = await choisir(pg, 9210, 'auto-enligne');
@@ -225,7 +225,7 @@ const saisir = async (pg, sel, v) => { const l = pg.locator(`input${sel}, ${sel}
           await pg.waitForTimeout(600);
           const c0 = await lireRr(pg);
           dit(vu && c0.ok === '1' && c0.resumeEtat === 'intact' && c0.change === '0' && c0.delai && !c0.maj && c0.desactive === false && c0.articles === '1' && c0.tuiles === 6 && c0.tuilesOff === 0 && etat.posts.length === 0,
-            `G1 ${T} connecté (ordinateur 5.730, aucune extension ici) : SES 6 photos et SES réglages, permis, rien ne change ; rien n'est parti`, c0);
+            `G1 ${T} connecté (ordinateur 5.740, aucune extension ici) : SES 6 photos et SES réglages, permis, rien ne change ; rien n'est parti`, c0);
           await pg.screenshot({ path: cap('1-confirmer') });
           // une photo retirée (la 3e) dans l'éditeur, validée
           await clic(pg, '[data-rt-tuile]:nth-child(3) .vrm-rt-tuile-b');
@@ -334,7 +334,7 @@ const saisir = async (pg, sel, v) => { const l = pg.locator(`input${sel}, ${sel}
           dit(p.length === 1 && !('options' in p[0].args) && !('photos' in p[0].args), `G6 ${T} la commande part sans photos ni options (l'ordinateur ne les saurait pas)`, p.map((d) => d.args));
           dit(!errs.length, `G7 ${T} aucune erreur de page (5.705)`, errs.slice(0, 3));
         } catch (e) { dit(false, `${T} 5.705`, e.message); await pg.screenshot({ path: cap('erreur-2') }).catch(() => {}); }
-        finally { await ctx.close(); etat.verExt = '5.730.0'; } }
+        finally { await ctx.close(); etat.verExt = '5.740.0'; } }
     }
   } finally { await b.close(); srv.close(); }
   console.log(ko ? `\n❌ ${ko} contrôle(s) rouge(s)` : '\n✅ republier dans l\'app : SES photos et SES réglages partent avec SA commande — vert');

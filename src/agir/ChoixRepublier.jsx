@@ -37,12 +37,12 @@
 //   « horsligne » demandent la 5.705 (geste `republierChoix`) : une extension plus ancienne ignorerait le mode — éteintes avec
 //   « Mets l'extension à jour ». L'ancienne voie « en ligne → brouillon, tu valides » (l'ancienne restait en ligne) n'est plus
 //   proposée ici ; les brouillons qui l'attendent se valident toujours (`BrouillonsAValider`, mode `valider`).
-// (20 déc., repub-photos, ext. 5.730 `repubretouches` — Julien, son choix : « retoucher moi-même », « avec les paramètres
+// (20 déc., repub-photos, ext. 5.740 `repubretouches` — Julien, son choix : « retoucher moi-même », « avec les paramètres
 // qu'on veut ») LA CONFIRMATION MONTRE LES PHOTOS de chaque article (src/republier/PhotosArticles.jsx) : il peut les retoucher une
 // à une (tourner, recadrer, zoomer, déplacer, couleurs), changer l'ordre, en retirer — rien n'est modifié sans qu'il le voie. SON
 // plan voyage avec la commande de CET article (`envoyer(mode, plans)` → `republierDansApp`) ; sans geste de sa part, rien ne voyage
 // et les photos partent telles que lues. `photos` : { lire(article) → [{k,u}] | null, lirePixels(u), retoucheOk }.
-// (20 déc., repub-photos, ext. 5.730 `repubreglages` — Julien : « le panneau complet, comme l'extension ») SOUS LES PHOTOS, SES RÉGLAGES
+// (20 déc., repub-photos, ext. 5.740 `repubreglages` — Julien : « le panneau complet, comme l'extension ») SOUS LES PHOTOS, SES RÉGLAGES
 // (src/republier/ReglagesRepub.jsx) : titre (au début · à la fin · remplacer), prix (− / + %, jamais sous son plancher), délai avant la
 // mise en ligne (« brouillon puis en ligne »). Rien par défaut ; ce qu'il change voyage avec CHAQUE commande (`envoyer(mode, plans,
 // options)`). `reglages` : { ok } (l'extension sait les envoyer) — absent ⇒ la section n'est pas montrée.
@@ -56,7 +56,7 @@ import { useJugerCibles, useSuiviCommande } from './porte.js';
 import { PasConnectee, texteRaison } from './Agir.jsx';   // (agir.css porte aussi les styles .vrm-crp-* et .vrm-rs-*)
 import { PhotosArticles } from '../republier/PhotosArticles.jsx';
 import { cleArticle, planDe, lireRetouches, garderRetouches } from '../republier/photosRepub.js';
-import { ReglagesRepub } from '../republier/ReglagesRepub.jsx';   // (20 déc., 5.730 `repubreglages`) le panneau complet : titre, prix, délai
+import { ReglagesRepub } from '../republier/ReglagesRepub.jsx';   // (20 déc., 5.740 `repubreglages`) le panneau complet : titre, prix, délai
 import { REGLAGES_DEF, optionsDe } from '../republier/reglagesRepub.js';
 
 // Le plan d'une feuille de confirmation (App.jsx `Z_CONFIRMATION`) : au-dessus de toute autre feuille.

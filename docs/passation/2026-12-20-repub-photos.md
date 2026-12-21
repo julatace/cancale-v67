@@ -1,4 +1,4 @@
-# 20 déc. 2026 — Republier dans l'app : SES photos et le panneau complet (ext. 5.730.0)
+# 20 déc. 2026 — Republier dans l'app : SES photos et le panneau complet (ext. 5.740.0)
 
 Branche `claude/repub-photos-20dec`. Ligne 7 de la passation du 20 déc.
 
@@ -33,7 +33,7 @@ seule extension de CE navigateur — sur l'iPhone il n'y en a pas, et la section
 - `node scripts/audit-repub-panneau.cjs` — 26 verts (règle R, commande C, extension exécutée E, porte P). Mutations : plancher
   retiré, `main` illisible accepté, options jetées, délai accepté avec un mode, règle du délai ⇒ chacune rouge. Sur l'arbre de
   21b35d2fc1 (avant les réglages) : rouge.
-- `node scripts/bancs/republier-reglages.cjs` — 390 / 1512, clair / sombre, ordinateur allumé en 5.730 puis en 5.705, AUCUNE
+- `node scripts/bancs/republier-reglages.cjs` — 390 / 1512, clair / sombre, ordinateur allumé en 5.740 puis en 5.705, AUCUNE
   extension dans le navigateur du banc : G1 à G7 (voir l'en-tête du banc).
 - Audits accordés au nouveau code, sans rien affaiblir : `audit-actions-app` G (la garde citée est la nouvelle ligne de la porte,
   même mutation `const ok = l0;`), `audit-republier-modes` M7 (l'aiguillage `c.geste === 'republier'` reste littéral, les

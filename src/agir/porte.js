@@ -150,10 +150,10 @@ export function useSuiviCommande(id) {
 // ne se défait ⇒ pas de confirmation, SON toucher dans la feuille suffit, §2.10) · 'valider' (SON « Valider » : l'ancienne retirée
 // PUIS le brouillon en ligne — une suppression ⇒ SA confirmation). « brouillon » et « valider » passent par la porte du geste
 // `republierBrouillon` (5.657 : une extension plus ancienne ignorerait le mode et supprimerait l'ancienne — jamais promis).
-// (20 déc., repub-photos, 5.730 `repubretouches`) `plans` : { 'compte:id': plan } — SES photos vues, gardées, ordonnées, retouchées
+// (20 déc., repub-photos, 5.740 `repubretouches`) `plans` : { 'compte:id': plan } — SES photos vues, gardées, ordonnées, retouchées
 //    (src/republier/retouchePhoto.js). Un article avec un plan passe la porte `republierPhotos` (l'extension qui l'exécutera sait
 //    l'envoyer ; une plus ancienne enverrait les photos d'origine en silence : jamais promis) ; le plan voyage dans SES arguments.
-// (20 déc., repub-photos, 5.730 `repubreglages`) `options` : SES réglages (src/republier/reglagesRepub.js `optionsDe` : titre, prix,
+// (20 déc., repub-photos, 5.740 `repubreglages`) `options` : SES réglages (src/republier/reglagesRepub.js `optionsDe` : titre, prix,
 //    délai), les mêmes pour chaque article ; ils passent la porte `republierReglages` en plus (jamais promis à une extension plus ancienne).
 export async function republierDansApp(annonces, confirmer, mode = '', plans = null, options = null) {
   const l0 = (Array.isArray(annonces) ? annonces : []).filter((a) => a && a.id != null);

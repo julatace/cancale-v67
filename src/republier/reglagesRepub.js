@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// LES RÉGLAGES DE « REPUBLIER » DANS L'APP — LE PANNEAU COMPLET (20 déc., repub-photos, ext. 5.730 `repubreglages`)
+// LES RÉGLAGES DE « REPUBLIER » DANS L'APP — LE PANNEAU COMPLET (20 déc., repub-photos, ext. 5.740 `repubreglages`)
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (20 déc.) : le panneau Republier de l'app est COMPLET, comme celui de l'extension (l'atelier « comme Vintex »,
 // 2026-12-07-republier-vintex.md) : SES photos retouchées une à une (src/republier/PhotosArticles.jsx), puis « Modifier le

@@ -1328,3 +1328,28 @@ Chantier choisi par Julien. Jusqu'ici l'extension ne relevait que le NOMBRE de n
 
 ### 15 nov. — « À retirer ailleurs » : un endroit en tête de Ma journée, un geste par site
 Récit complet : `docs/passation/2026-11-15-retrait-ailleurs.md`. « Retirer de Leboncoin » (extension, confirmation existante une fois), « Ouvre leboncoin.fr » puis reprise SEULE, sans extension : l’annonce + « C’est retiré » ; eBay (route ou retrait automatique), Vestiaire / Vinted à la main ; « Tout retirer (N) » ; commande Vinted sans état ⇒ « peut-être vendue · à vérifier » ; la notification « N°x vendue sur Vinted · à retirer de Leboncoin » ouvre le bloc.
+
+### 20 déc. — « Des ventes bizarres, 19 annonces au lieu de 6, mes messages pas lus » (`claude/lbc-ventes-fausses-20dec`, PR #2329)
+Julien, le soir où il relie Leboncoin (ext. 5.720) : une veste Nike à 2 500 €, une bague à 1 500 €, des chaussures à 927 €,
+des Vapor Pro à 1 977 € — « ce ne sont pas mes ventes » ; 19 annonces en ligne au lieu de 6 ; messages pas lus.
+**Mesuré (lecture seule, sa base)** :
+- Les quatre « ventes » sont des lignes de `lbc_ventes` rangées le 23 nov. : un ACHAT (`isSeller: false`, 2500 = 25,00 €)
+  et trois transactions au rôle pas su (`isSeller` absent : la liste v3 ne dit pas vendeur ou acheteur), dont deux annulées.
+  Ses ventes prouvées : 3. Le PANNEAU Leboncoin de l'extension (`carteListesSite`, 5.409) montrait toute la ligne sans
+  filtre de rôle, et le prix Leboncoin (CENTIMES) comme des euros. Les écrans de l'app filtraient déjà `isSeller === true`
+  et divisaient par 100 ; mais trois d'entre eux (écran Leboncoin, carte de Plateformes, Stats transporteurs) prenaient un
+  `label.reference` pour une preuve de vendeur — or ses 7 achats en portent un (le colis qu'il reçoit), aucun `voucherUrl`.
+- Annonces : la page « Mes annonces » (`dashboard/v1/search`) dit elle-même `active_ads: 8, inactive_ads: 0` ; 8 rangées
+  vues ce soir + 11 sorties de sa liste complète (`plusVueAt`) depuis novembre, toutes encore `status: 'active'`. Le panneau
+  lisait le statut brut, sans `<lbc-en-vente-regle>` ⇒ 19. ⚠️ Leboncoin dit 8, Julien dit 6 : pas tranché d'ici.
+- Messages : aucune ligne `lbc_boite` ; seul le compteur de non-lus (0) est arrivé ce soir. La liste des conversations
+  n'était lue que si SA page ouvrait « Messages » (ou « Relire » des intéressés), ou par la veille du mode ordinateur allumé.
+**Corrigé** — app (PR #2329, mergeable seule) : un n° de suivi n'est plus une preuve de vendeur (`colisLbcVendeur`, LA
+règle partout ; `audit-lbc-vendeur-prouve`). Extension (à numéroter par le train) : panneau = ventes PROUVÉES seules, prix
+÷ 100, annonces par la règle (vendue prouvée ⇒ vendue, pause ⇒ masquée, sortie de sa liste complète ⇒ « fermée », jamais
+en ligne) ; la boîte relue seule toutes les 20 à 35 min (onglet de SON compte, `moi` vérifié, budget de lecture) — le robot
+ne parle que du NOUVEAU ; une forme inconnue n'écrit rien et le robot dit « le site a changé » (code `forme`,
+src/robotJournal.js, 5 langues) ; le robot et les notifications ne disent « vente » que d'une vente prouvée, « achat »
+d'un achat, « bordereau » du bordereau d'une vente à envoyer (`transactionsLbcDites`). `audit-lbc-ventes-fausses` : 50
+sosies, 13 rouges sur origin/main, 9 mutations rouges.
+**Données rangées** : rien à effacer — les lignes sont vraies (ses achats et transactions), seul leur AFFICHAGE était faux.

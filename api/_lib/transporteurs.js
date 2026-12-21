@@ -102,7 +102,7 @@ export function carrierLisible(carrier, suivi) {
   const n = normaliserSuivi(suivi);
   let k = null;
   if (/mondial|inpost/.test(c)) k = 'mondialrelay';
-  else if (/chrono|shop2shop|pickup/.test(c)) k = 'chronopost';
+  else if (/chrono|shop2shop/.test(c) || (/pickup/.test(c) && !/\b(?:dpd|ups|gls|dhl)\b/.test(c))) k = 'chronopost';   // (16 déc.) « DPD Pickup » n'est pas Chronopost
   else if (/vinted/.test(c)) k = 'vinted';
   if (!k || !FORME_SUIVI[k].test(n)) return null;
   // Un n° de forme Colissimo propre n'est jamais lu chez Vinted Go (même raison que la forme Chronopost
