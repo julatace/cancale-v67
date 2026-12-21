@@ -19,8 +19,8 @@ import React from 'react';
 import { tr, monnaie, langueCourante, ajouterTextes } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import ChoixLangue from '../i18n/ChoixLangue.jsx';
-import { PRIX_MOIS, PRIX_PRO_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
-import { OFFRES } from '../../api/_lib/plan-regle.js';
+import { PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
+import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe } from '../abonnement/offresInclus.js';   // (21 déc.) les trois offres, de la source
 import { phraseEssaiPrix } from '../offrePublique.js';
 import fr from '../i18n/langues/fr/tarifs.js';
 import en from '../i18n/langues/en/tarifs.js';
@@ -63,23 +63,28 @@ export default function Tarifs() {
   React.useEffect(() => suivreVisites('tarifs'), []);
   // Le montant : la valeur des CGV telle quelle en français, au format de la langue ailleurs.
   const prix = (p) => (langueCourante() === 'fr' ? `${p} €` : monnaie(Number(String(p).replace(',', '.'))));
-  const phrase = (cle) => (langue === 'fr' ? OFFRES[cle].phrase : tr(`accueil.offre.${cle}.phrase`));
+  // (21 déc., décision finale de Julien) TROIS offres — Gratuit, Extension (10 €), Tout VRM (20 €) — et rien d'autre. Ce que
+  // chacune comprend : src/abonnement/offresInclus.js (nombres d'api/_lib/plan-offres.js, mots de tr()).
+  const montantDe = (cle) => (cle === 'pro' ? PRIX_PRO_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : '0');
+  const L = LIMITES_OFFRES;
+  const oui = tr('tarifs.cmp.oui'), non = tr('offres.cmp.non');
+  const nb = (n) => (n == null ? tr('offres.cmp.illimite') : String(n));
   const lignes = [
-    ['vendeurs', tr('tarifs.cmp.vendeurs.solo'), tr('tarifs.cmp.vendeurs.pro')],
-    ['achat', tr('tarifs.cmp.illimites'), tr('tarifs.cmp.illimites')],
-    ['tout', tr('tarifs.cmp.oui'), tr('tarifs.cmp.oui')],
-    ['sites', tr('tarifs.cmp.sites.valeur'), tr('tarifs.cmp.sites.valeur')],
+    ['comptes', ...OFFRES_VENDUES.map((c) => nb(L[c].comptesVinted))],
+    ['republications', ...OFFRES_VENDUES.map((c) => (L[c].republications == null ? tr('offres.cmp.illimite') : tr('offres.cmp.parMois', { n: L[c].republications })))],
+    ['favoris', ...OFFRES_VENDUES.map((c) => (L[c].favoris == null ? tr('offres.cmp.illimite') : tr('offres.cmp.parMois', { n: L[c].favoris })))],
+    ['app', ...OFFRES_VENDUES.map((c) => tr('offres.cmp.app.' + L[c].app))],
+    ['crm', ...OFFRES_VENDUES.map((c) => (L[c].crm ? oui : non))],
+    ['kops', ...OFFRES_VENDUES.map((c) => (L[c].kops ? oui : non))],
   ];
-  const offre = (cle, montant) => (
-    <article className={`vt-offre vt-offre-${cle}`} data-offre={cle} data-prix-offre={montant}>
+  const offre = (cle) => (
+    <article key={cle} className={`vt-offre vt-offre-${cle}`} data-offre={cle} data-prix-offre={montantDe(cle)}>
       <div className="vt-offre-tete">
-        <h2>{OFFRES[cle].nom}</h2>
+        <h2>{tr('offres.nom.' + cle)}</h2>
       </div>
-      <p className="vt-montant"><b data-montant={cle}>{prix(montant)}</b><span>{tr('accueil.prix.parMois')}</span></p>
-      <p className="vt-phrase" data-offre-phrase={cle}>{phrase(cle)}</p>
-      <p className="vt-supplement" data-offre-pour={cle}>{tr(`tarifs.${cle}.pourQui`)}</p>
-      <ul className="vt-inclus">
-        {(cle === 'solo' ? ['solo1', 'commun1', 'commun2', 'commun3'] : ['pro1', 'commun1', 'commun2', 'commun3']).map((k) => <li key={k}><Coche />{tr(`tarifs.inclus.${k}`)}</li>)}
+      <p className="vt-montant"><b data-montant={cle}>{prix(montantDe(cle))}</b>{cle === 'gratuit' ? null : <span>{tr('accueil.prix.parMois')}</span>}</p>
+      <ul className="vt-inclus" data-inclus={cle}>
+        {inclusDe(cle).map(([k, p]) => <li key={k} data-inclus-ligne={k}><Coche />{tr(k, p)}</li>)}
       </ul>
     </article>
   );
@@ -90,7 +95,7 @@ export default function Tarifs() {
         <a className="vt-marque" href="/"><img src="/vrm-logo-v5-96.png" srcSet="/vrm-logo-v5-96.png 1x, /vrm-logo-v5-192.png 2x" alt="" width="28" height="28" /><b>VRM</b></a>
         <nav className="vt-nav-droite" aria-label={tr('accueil.nav.sections')}>
           <a href="/?connexion" className="vt-lien" data-cta-nav="connexion">{tr('auth.titre.in')}</a>
-          <a href="/?inscription" className="vt-btn vt-btn-petit" data-cta="inscription-nav">{tr('accueil.cta.essayer')}</a>
+          <a href="/?inscription" className="vt-btn vt-btn-petit vt-btn-neutre" data-cta="inscription-nav">{tr('accueil.cta.essayer')}</a>
         </nav>
       </header>
       <main className="vt-in">
@@ -98,21 +103,20 @@ export default function Tarifs() {
           <p className="vt-surtitre">{tr('tarifs.surtitre')}</p>
           <h1 className="vt-h1">{tr('tarifs.titre')}</h1>
           <p className="vt-chapo">{tr('tarifs.chapo')}</p>
-          <p className="vt-etat" data-offre-essai="">{phraseEssaiPrix(tr, prix)}</p>
-          {editeur === false ? <div className="vt-etat" role="note" data-etat-paiement="ferme"><span data-paiement-ferme="">{tr('tarifs.etat.ferme')}</span></div> : null}
+          <p className="vt-ligne-etat" data-offre-essai="">{phraseEssaiPrix(tr, prix)}</p>
+          {editeur === false ? <div className="vt-ligne-etat" role="note" data-etat-paiement="ferme"><span data-paiement-ferme="">{tr('tarifs.etat.ferme')}</span></div> : null}
         </section>
 
         <section className="vt-offres" aria-label={tr('tarifs.offres.titre')}>
-          {offre('solo', PRIX_MOIS)}
-          {offre('pro', PRIX_PRO_MOIS)}
+          {OFFRES_VENDUES.map(offre)}
         </section>
 
         <section className="vt-section" aria-labelledby="vt-cmp">
           <h2 id="vt-cmp" className="vt-h2">{tr('tarifs.cmp.titre')}</h2>
           <div className="vt-tableau" role="table" data-comparaison="">
-            <div className="vt-rangee vt-rangee-tete" role="row"><span role="columnheader" /><span role="columnheader">{OFFRES.solo.nom}</span><span role="columnheader">{OFFRES.pro.nom}</span></div>
-            {lignes.map(([k, a, b]) => (
-              <div key={k} className="vt-rangee" role="row" data-cmp={k}><span role="rowheader">{tr(`tarifs.cmp.${k}`)}</span><span role="cell">{a}</span><span role="cell">{b}</span></div>
+            <div className="vt-rangee vt-rangee-tete" role="row"><span role="columnheader" />{OFFRES_VENDUES.map((c) => <span key={c} role="columnheader">{tr('offres.nom.' + c)}</span>)}</div>
+            {lignes.map(([k, ...v]) => (
+              <div key={k} className="vt-rangee" role="row" data-cmp={k}><span role="rowheader">{tr(`offres.cmp.${k}`)}</span>{v.map((x, i) => <span key={i} role="cell" data-cmp-offre={OFFRES_VENDUES[i]}>{x}</span>)}</div>
             ))}
           </div>
         </section>

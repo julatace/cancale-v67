@@ -1,6 +1,15 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // LES OFFRES — LA RÈGLE (ventes par plateforme, gestes, quotas du Gratuit, coupure)
 // ══════════════════════════════════════════════════════════════════════════════
+// ⚠️⚠️⚠️ 21 déc. 2026 — DÉCISION FINALE de Julien (docs/passation/2026-12-21-offres-finales.md) : TROIS offres, aucune autre.
+//   · GRATUIT : 1 compte Vinted, 5 republications et 10 messages aux favoris PAR MOIS (+ 2 offres acceptées seules par
+//     jour, 21 déc. matin), VRM en aperçu, ses nouvelles ventes Vinted continuent de s'enregistrer ;
+//   · EXTENSION 10 € : l'extension sans quota, 5 comptes Vinted, VRM « essentiel » (ventes, achats, colis, en lecture),
+//     ni CRM ni Kops ;
+//   · TOUT VRM (`pro`) 20 € : tout, comptes illimités, Kops (cette offre SEULE).
+//   Les prix, offres vendues et limites : api/_lib/plan-offres.js (`LIMITES_OFFRES`). `solo` (15 €) N'EST PLUS VENDU : ni
+//   paiement, ni essai, ni écran ; un ancien abonnement à ses clés Stripe reste reconnu (rien ne lui est retiré).
+//   Ce qui suit (20 déc.) reste vrai pour la mécanique, pas pour les offres.
 // ⚠️⚠️ 20 déc. 2026 (Julien, mot pour mot : « le gratuit c'est bien ; 15 € une plateforme au choix (Vinted,
 // Leboncoin, Vestiaire ou eBay), tout, illimité, compta comprise ; 20 € toutes les plateformes », puis « un plan à
 // 10 balles où ça fait juste l'extension ») — remplace le 19 déc. (Solo 20 € / Pro 25 €) :
@@ -74,8 +83,10 @@ export const MOIS_PAYES_ANNUEL = 10;
 
 // Les noms, phrases et montants des offres vivent dans plan-offres.js (la page
 // d'accueil les lit sans emporter la règle) ; ré-exportés ici à l'identique.
-import { OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_SOLO_CENTIMES, PRIX_PRO_CENTIMES } from './plan-offres.js';
-export { OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_SOLO_CENTIMES, PRIX_PRO_CENTIMES };
+import { OFFRES, OFFRES_VENDUES, LIMITES_OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES } from './plan-offres.js';
+export { OFFRES, OFFRES_VENDUES, LIMITES_OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES };
+// (21 déc.) Les offres qu'on peut PAYER (paiement, changement d'offre) et ESSAYER (3 jours sans carte) : jamais `solo`.
+export const PLANS_PAYANTS = Object.freeze(OFFRES_VENDUES.filter((p) => p !== PLAN_GRATUIT));
 
 // LES PLATEFORMES. Une seule liste, dans l'ordre de l'écran.
 export const PLATEFORMES = Object.freeze(['vinted', 'leboncoin', 'ebay', 'vestiaire']);
@@ -224,10 +235,13 @@ export function prochainChangement(le, maintenant = Date.now()) {
 // migration 063), par compte VRM, au jour, au mois civil ou à la semaine (lundi → dimanche), heure de Paris.
 // (21 déc., Julien : « 2 offres acceptées par jour ») `offre` : les offres acceptées seules par le moteur, 2 par jour ;
 // le quota d'achats reliés est retiré.
+// (21 déc., décision finale) « 5 republications, 10 messages aux favoris PAR MOIS » : les plafonds viennent de
+// `LIMITES_OFFRES.gratuit` (plan-offres.js), jamais recopiés ici.
+const LG = LIMITES_OFFRES.gratuit;
 export const QUOTAS_GRATUIT = Object.freeze({
-  republication: Object.freeze({ plafond: 5, periode: 'mois' }),
-  offre: Object.freeze({ plafond: 2, periode: 'jour' }),
-  favori: Object.freeze({ plafond: 10, periode: 'semaine' }),
+  republication: Object.freeze({ plafond: LG.republications, periode: 'mois' }),
+  offre: Object.freeze({ plafond: LG.offresJour, periode: 'jour' }),
+  favori: Object.freeze({ plafond: LG.favoris, periode: 'mois' }),
 });
 export const ACTIONS_QUOTA = Object.freeze(Object.keys(QUOTAS_GRATUIT));
 
@@ -241,10 +255,27 @@ export const ACTIONS_QUOTA = Object.freeze(Object.keys(QUOTAS_GRATUIT));
 // le message d'acceptation et le réglage lui-même. Extension et au-dessus : sans limite ; Gratuit (21 déc.) : sous le
 // quota `offre` (2 par jour). Côté geste, c'est la sorte `offre` de `decisionGeste` (une offre acceptée par le moteur).
 // `reglagesAutomatismes` : l'écran Automatismes reste lisible et modifiable (route `automatismes`, api/_lib/automatismes.js).
+// (21 déc., décision finale) `comptesVinted` (1 · 5 · null = sans limite), `kops` (Tout VRM seul), `crm` (ni Gratuit ni
+// Extension) et `app` viennent de `LIMITES_OFFRES` (plan-offres.js). L'Extension passe à `app: 'essentiel'` : ses ventes,
+// ses achats et ses colis à envoyer, en LECTURE (la base n'écrit rien à son nom, 063 §5), le reste flouté.
+// Plan `null` (pas su, abonnement d'avant, paiements pas encore ouverts) ⇒ tout, comme avant. Un ancien `solo` : tout sauf
+// Kops (Kops n'est que dans Tout VRM).
 export function droitsDuPlan(plan) {
-  if (plan === PLAN_GRATUIT) return Object.freeze({ app: 'apercu', compta: false, export: false, statistiques: false, automatismes: false, offresAutoVinted: true, reglagesAutomatismes: true, quotas: QUOTAS_GRATUIT, plateformes: PLATEFORMES_GRATUIT });
-  if (plan === PLAN_EXTENSION) return Object.freeze({ app: 'apercu', compta: false, export: false, statistiques: false, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: PLATEFORMES_EXTENSION });
-  return Object.freeze({ app: 'complete', compta: true, export: true, statistiques: true, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: null });
+  const L = plan === PLAN_GRATUIT ? LIMITES_OFFRES.gratuit : plan === PLAN_EXTENSION ? LIMITES_OFFRES.extension : LIMITES_OFFRES.pro;
+  const commun = { comptesVinted: L.comptesVinted, kops: plan === PLAN_SOLO ? false : L.kops, crm: L.crm };
+  if (plan === PLAN_GRATUIT) return Object.freeze({ ...commun, app: L.app, compta: false, export: false, statistiques: false, automatismes: false, offresAutoVinted: true, reglagesAutomatismes: true, quotas: QUOTAS_GRATUIT, plateformes: PLATEFORMES_GRATUIT });
+  if (plan === PLAN_EXTENSION) return Object.freeze({ ...commun, app: L.app, compta: false, export: false, statistiques: false, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: PLATEFORMES_EXTENSION });
+  return Object.freeze({ ...commun, app: 'complete', compta: true, export: true, statistiques: true, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: null });
+}
+// (21 déc.) LE COMPTE VINTED d'un geste est-il dans l'offre ? `rang` : sa place parmi les comptes Vinted que le serveur a
+// vus pour ce compte VRM (1 = le premier ; migration 064 `vrm_compte_offre_prendre`), `-1` = plus de place, `null` = pas su.
+// Rend 'ok' · 'comptes' (au-delà de la limite) · 'pas-su' (rang pas lu, ou compte pas dit alors que l'offre limite).
+export function decisionCompte(plan, rang) {
+  const max = droitsDuPlan(plan).comptesVinted;
+  if (max == null) return 'ok';
+  if (rang === null || rang === undefined || !Number.isInteger(rang)) return 'pas-su';
+  if (rang < 1) return 'comptes';
+  return rang <= max ? 'ok' : 'comptes';
 }
 
 // LA PÉRIODE d'un quota, en heure de Paris : `D2026-12-21` (le jour), `M2026-12` (mois civil) ou `S2026-12-14`
@@ -272,7 +303,8 @@ export function periodeQuota(action, maintenant = Date.now()) {
 // Un BORDEREAU n'est jamais refusé sur une plateforme de l'offre (une obligation d'envoi : un colis ne reste pas
 // en plan faute d'abonnement). Plan `null` (pas su) ⇒ permis.
 const SORTE_QUOTA = Object.freeze({ republier: 'republication', favori: 'favori', offre: 'offre' });
-export const SORTES_GESTE = Object.freeze(['republier', 'favori', 'achat', 'offre', 'baisse_prix', 'bordereau', 'clic', 'auto']);
+// (21 déc.) `kops` : lire Kops (une source, aucune action) — Tout VRM seul (`droitsDuPlan(plan).kops`).
+export const SORTES_GESTE = Object.freeze(['republier', 'favori', 'achat', 'offre', 'baisse_prix', 'bordereau', 'clic', 'auto', 'kops']);
 // (21 déc.) Au Gratuit, la sorte `offre` ne vaut que pour l'acceptation automatique : `cle` « accepte:<tx> » ⇒ quota
 // `offre` (2 par jour) ; « refuse:<tx> » (le refus sous SON seuil, du même réglage) ⇒ permis sans décompte ; une
 // vérification sans clé (le moteur regarde s'il peut agir) ⇒ le quota vérifié ; tout autre geste d'offre (contre-offre
@@ -282,6 +314,8 @@ export const CLE_REFUSE = /^refuse:[\w.-]{1,100}$/;
 export function decisionGeste(regle, site, sorte, { cle = null, verifier = false } = {}) {
   const r = regle && typeof regle === 'object' ? regle : LIBRE;
   const p = plateformeDe(site);
+  // (21 déc.) Kops : Tout VRM seul. Plan `null` (paiements pas ouverts, abonnement d'avant) ⇒ comme avant, permis.
+  if (sorte === 'kops') return r.plan && droitsDuPlan(r.plan).kops !== true ? Object.freeze({ ok: false, quota: null, raison: 'kops' }) : Object.freeze({ ok: true, quota: null, raison: null });
   if (r.plan === PLAN_GRATUIT || r.plan === PLAN_EXTENSION) {
     const permises = r.plan === PLAN_GRATUIT ? PLATEFORMES_GRATUIT : PLATEFORMES_EXTENSION;
     if (!p || !permises.includes(p)) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });
@@ -320,7 +354,8 @@ export function planEffectif({ proprietaire = false, obligatoire = false, statut
 // L'ESSAI SANS CARTE (Julien, 20 déc. : « on garde les 3 jours gratuits pour les 15 et 20 euros, sans engagement et
 // sans carte bancaire ») : sur Une plateforme et Toutes les plateformes seulement ; à la fin, retour seul au Gratuit,
 // rien n'est prélevé. Début et fin rangés par le serveur (table `essais_sans_carte`, migration 063).
-export const PLANS_ESSAI = Object.freeze([PLAN_SOLO, PLAN_PRO]);
+// (21 déc., décision finale) Plus d'offre à 15 € : l'essai sans carte n'existe que pour Tout VRM (20 €).
+export const PLANS_ESSAI = Object.freeze([PLAN_PRO]);
 export function essaiEnCours(essai, maintenant = Date.now()) {
   if (!essai || typeof essai !== 'object' || !PLANS_ESSAI.includes(essai.plan)) return false;
   const d = Date.parse(essai.debut || ''), f = Date.parse(essai.fin || '');
