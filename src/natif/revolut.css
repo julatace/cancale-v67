@@ -214,4 +214,13 @@ html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="ann
 html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-td .n-tt-date-ligne { display: inline-flex !important; align-items: baseline !important; gap: 6px !important; white-space: nowrap !important; }
 html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-td .n-tt-cellule-sous { display: inline !important; margin: 0 !important; color: var(--n-v3-gris) !important; font-size: 12px !important; }
 
+
+/* Comptes seuls (une seule plateforme) : pas de filet sous le titre — le filet ne sépare les comptes que des plateformes. */
+html:root:root:root:root:root:root:root:root:root body .n-af-section[data-af-section="plateforme"] .n-af-comptes:first-of-type { margin-top: 0 !important; padding-top: 0 !important; border-top: 0 !important; }
+
+
+/* Un « — » qui ouvre sa saisie reste une porte, mais discrète (gris) ; il s'allume au survol. */
+html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-eg-cellule[data-eg-vide="1"] { color: var(--n-v3-gris) !important; font-weight: 400 !important; }
+@media (hover: hover) and (pointer: fine) { html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-eg-cellule[data-eg-vide="1"]:hover { color: var(--n-v3-encre) !important; } }
+
 }

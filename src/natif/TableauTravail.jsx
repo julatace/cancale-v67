@@ -455,7 +455,8 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   );
   const corpsStatut = (
     <div className="n-tt-pop-liste" data-tt-statuts="">
-      {statuts.map((s) => <CaseMenu key={s.cle} coche={statutsSel.has(s.cle)} onChange={() => basculerStatut(s.cle)} libelle={s.libelle} n={comptes[s.cle] || 0} attrs={{ 'data-tt-statut': s.cle }}/>)}
+      {/* (21 déc., niveau Revolut) Dans le menu « Filtres » unique, un statut à 0 qui n'est pas coché n'est pas un choix : il se tait. */}
+      {statuts.filter((s) => !(filtresUnis && ordinateur) || (comptes[s.cle] || 0) > 0 || statutsSel.has(s.cle)).map((s) => <CaseMenu key={s.cle} coche={statutsSel.has(s.cle)} onChange={() => basculerStatut(s.cle)} libelle={s.libelle} n={comptes[s.cle] || 0} attrs={{ 'data-tt-statut': s.cle }}/>)}
       {nStatuts ? <button type="button" className="n-tt-lien" data-tt-statuts-tous="" onClick={() => setStatutsSel(new Set())}>{tr('tableau.statutTous')}</button> : null}
     </div>
   );
