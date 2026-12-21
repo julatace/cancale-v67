@@ -2,12 +2,13 @@
 // Au point relais, le réseau passe mal. Si la base ne répond pas, l'app bascule
 // sur BaseInjoignable — et sans ce chantier, il ne voit plus SES codes. On en
 // garde une copie LOCALE : phase 1 (base up) les lit → cache écrit ; phase 2
-// (base KO) les affiche depuis le cache. Données INVENTÉES (vit dans le dépôt).
+// (base KO) les affiche depuis le cache — dès la panne COURTE (badge « Hors ligne », 21 déc.) comme pendant la panne longue
+// (sa carte) ; phase 3 : réseau coupé. Données INVENTÉES (vit dans le dépôt). `BANC_DIST=` : une autre construction.
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const { attendreCoffrePage } = require('./_coffre.cjs');
 const fs = require('fs'), http = require('http'), path = require('path');
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || 4376);
 const auj = new Date();
 
@@ -80,8 +81,10 @@ async function main() {
         const pg = await ctx.newPage();
         let baseDown = false;
         await pg.addInitScript(({ sess, uid }) => { try { if (!localStorage.getItem('vrm_session')) { localStorage.setItem('vrm_session', JSON.stringify(sess)); localStorage.setItem('vrm_local_owner', uid); } localStorage.setItem('schema_cloisonne', '1'); } catch (_) {} }, { sess: SESSION, uid: UID });
-        await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(/\/auth\/v1\/user/.test(r.request().url()) ? SESSION.user : { access_token: JETON, refresh_token: SESSION.refresh_token, expires_in: 86400, user: SESSION.user }) }));
-        await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
+        // (21 déc.) Aucune requête ne sort du banc (garde réseau : `continue()` joignait la vraie base, auth/v1/settings) ; l'auth est
+        // enregistrée APRÈS le filet de l'extérieur — Playwright essaie la DERNIÈRE route d'abord (§6.6), elle passait derrière lui.
+        await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
+        await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(/\/auth\/v1\/user/.test(r.request().url()) ? SESSION.user : /\/auth\/v1\/settings/.test(r.request().url()) ? { external: {}, disable_signup: false } : { access_token: JETON, refresh_token: SESSION.refresh_token, expires_in: 86400, user: SESSION.user }) }));
         await pg.route('**/rest/v1/**', (route) => {
           if (baseDown) return route.fulfill({ status: 522, contentType: 'text/html', headers: { 'access-control-allow-origin': '*' }, body: '<html>error</html>' });
           const u = decodeURIComponent(metaVersData(route.request().url()));
@@ -117,19 +120,30 @@ async function main() {
         const clair = await pg.evaluate(() => { const t = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); t.push(k + '=' + localStorage.getItem(k)); } return { code: t.some((x) => /^vrm_(codes_hors_ligne|hl_photo_)/.test(x) && /1234|Phone Cash/.test(x)), chiffre: /"c":"c1"/.test(localStorage.getItem('vrm_codes_hors_ligne') || '') }; });
         dit(!clair.code && clair.chiffre, `${T} phase 1 : la copie gardée est chiffrée (ni le code ni le lieu en clair sur l'appareil)`, JSON.stringify(clair));
 
-        // ── Phase 2 : base KO, on recharge → BaseInjoignable montre le code ────
+        // ── Phase 2 : base KO (elle RÉPOND une erreur, 522), on recharge ────
+        // (21 déc.) Depuis le 17 déc. (Julien : « exactement pareil, simplement marqué hors ligne »), une panne de MOINS d'une heure n'a
+        // plus de carte : le badge « Hors ligne » et un repère caché (`data-base-injoignable="courte"`). Les CODES, eux, doivent rester
+        // lisibles dès la première minute — au comptoir, c'est le seul geste (avant : rien pendant une heure). Puis la panne LONGUE.
         baseDown = true;
-        await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
-        // On attend l'ÉTAT (la panne dite), jamais un délai fixe : sous charge,
-        // les trois essais de la sonde de schéma dépassent 2,5 s.
-        await pg.waitForFunction(() => /joindre tes données/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
-        await pg.waitForTimeout(500);
-        const vu = await pg.evaluate(() => {
-          const bloc = document.querySelector('[data-codes-hors-ligne]');
-          return { base: /Je n’arrive pas à joindre tes données|joindre tes données/.test(document.body.innerText), aBloc: !!bloc, texte: bloc ? bloc.innerText : '' };
-        });
-        dit(vu.base, `${T} phase 2 : la base est bien injoignable (BaseInjoignable rendu)`);
-        dit(vu.aBloc && /1234/.test(vu.texte), `${T} phase 2 : le code 1234 reste affiché HORS LIGNE`, vu.aBloc ? vu.texte.replace(/\s+/g, ' ').slice(0, 90) : 'bloc absent');
+        const panne = async (heures) => {
+          await pg.evaluate((h) => { try { if (h) localStorage.setItem('vrm_base_ko_depuis', new Date(Date.now() - h * 3600e3).toISOString()); else localStorage.removeItem('vrm_base_ko_depuis'); } catch (_) {} }, heures);
+          await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
+          // On attend l'ÉTAT (la panne mesurée), jamais un délai fixe : sous charge, les trois essais de la sonde dépassent 2,5 s.
+          await pg.waitForFunction(() => !!document.querySelector('[data-base-injoignable]'), null, { timeout: 20000 }).catch(() => {});
+          await pg.waitForFunction(() => /1234/.test((document.querySelector('[data-codes-hors-ligne]') || {}).innerText || ''), null, { timeout: 8000 }).catch(() => {});
+          return pg.evaluate(() => {
+            const m = document.querySelector('[data-base-injoignable]'), bloc = document.querySelector('[data-codes-hors-ligne]');
+            const visible = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+            return { forme: m ? m.getAttribute('data-base-injoignable') : null, aBloc: visible(bloc), texte: bloc ? bloc.innerText : '', badge: !!document.querySelector('[data-hors-ligne-badge]') };
+          });
+        };
+        const courte = await panne(0);
+        dit(courte.forme === 'courte' && courte.badge, `${T} phase 2 : panne de la base de moins d'une heure — le badge « Hors ligne », pas de carte`, JSON.stringify({ forme: courte.forme, badge: courte.badge }));
+        dit(courte.aBloc && /1234/.test(courte.texte), `${T} phase 2 : le code 1234 est lisible DÈS la panne courte`, courte.aBloc ? courte.texte.replace(/\s+/g, ' ').slice(0, 90) : 'bloc absent');
+        const longue = await panne(2);
+        dit(longue.forme === 'vendeur' || longue.forme === 'proprio', `${T} phase 2 : panne de plus d'une heure — la carte de la panne longue`, JSON.stringify({ forme: longue.forme }));
+        dit(longue.aBloc && /1234/.test(longue.texte), `${T} phase 2 : le code 1234 reste affiché pendant la panne longue`, longue.aBloc ? longue.texte.replace(/\s+/g, ' ').slice(0, 90) : 'bloc absent');
+        await pg.evaluate(() => { try { localStorage.removeItem('vrm_base_ko_depuis'); } catch (_) {} });
 
         // ── Phase 3 (3 nov.) : le RÉSEAU COUPÉ (mode avion au point relais) ─────
         // Plus aucune requête ne part (ni la base, ni le serveur de l'app) : la
@@ -154,12 +168,19 @@ async function main() {
         await pg.screenshot({ path: path.join(__dirname, 'captures', `codes-hors-ligne-reseau-${vp.width}.png`) }).catch(() => {});
         dit(rouvert && hl.code, `${T} phase 3 : réseau COUPÉ, app rouverte : le code 1234 est lisible`, hl.t);
         // (1er déc.) « vus à hh:mm » : l'heure de la dernière lecture complète, dite à côté des codes.
-        // (Les codes seuls : `[data-codes-hl-vu-a]` ; la photo de la journée : sa ligne « dernier état du … à hh:mm ».)
-        const vuA = await pg.evaluate(() => { const b = document.querySelector('[data-codes-hors-ligne]'); const v = b && b.querySelector('[data-codes-hl-vu-a]');
+        // (21 déc.) Depuis le 17 déc. (Julien : « un petit logo Wi-Fi barré, et c'est tout »), hors ligne l'écran est le VRAI écran (sa
+        // copie de l'appareil) et l'heure des dernières informations captées est le « pourquoi » du badge (`title`, nom accessible,
+        // `heureVuHorsLigne` : la plus ancienne de `vrm_vu_nuage` et `vrm_copies_vu` de CE vendeur). La carte des codes, si elle est
+        // là, garde la sienne. Le banc calcule l'heure attendue sur les mêmes marques et exige qu'elle soit DITE.
+        const vuA = await pg.evaluate((uid) => {
+          const b = document.querySelector('[data-codes-hors-ligne]'); const v = b && b.querySelector('[data-codes-hl-vu-a]');
           if (b && v) return { ms: Number(b.getAttribute('data-codes-hl-vu')), t: v.innerText, ou: 'codes' };
-          const l = document.querySelector('[data-hors-ligne-ligne]'); return { ms: l ? Date.parse(l.getAttribute('data-hors-ligne-date') || '') : 0, t: l ? l.innerText : '', ou: 'photo' }; }).catch(() => ({ ms: 0, t: '' }));
+          const ts = []; for (const k of ['vrm_vu_nuage', 'vrm_copies_vu']) { try { const o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && o.uid === uid && Number.isFinite(o.at)) ts.push(o.at); } catch (_) {} }
+          const badge = document.querySelector('[data-hors-ligne-badge]');
+          return { ms: ts.length ? Math.min(...ts) : 0, t: badge ? (badge.getAttribute('title') || '') + ' | ' + (badge.getAttribute('aria-label') || '') : '', ou: 'badge' };
+        }, UID).catch(() => ({ ms: 0, t: '' }));
         const hh = vuA.ms ? new Date(vuA.ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '?';
-        dit(!!vuA.ms && vuA.t.includes(hh), `${T} phase 3 : « vus à ${hh} » à côté des codes`, JSON.stringify(vuA));
+        dit(!!vuA.ms && vuA.t.includes(hh), `${T} phase 3 : « vus à ${hh} » dit hors ligne (${vuA.ou === 'codes' ? 'à côté des codes' : 'le « pourquoi » du badge'})`, JSON.stringify(vuA));
         await ctx.setOffline(false);
         // ── Phase 4 (1er déc.) : un AUTRE compte VRM sur cet appareil (la marque `vrm_local_owner` change) ⇒ `wipeLocalData`,
         // la règle de la déconnexion : la copie ET sa clé partent ; la base reste injoignable (rien n'est réécrit).
