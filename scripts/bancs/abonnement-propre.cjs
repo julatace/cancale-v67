@@ -250,6 +250,9 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       const texteLisible = lisibles.join(' | ');
       const chiffres = lisibles.filter((t) => /\d/.test(t));
       const donnees = secrets.filter((x) => texteLisible.includes(x));
+      // Les nombres des barres de navigation (« Ventes 3 », « Messages 2 ») : des données, cachés en aperçu.
+      const pastilles = [...document.querySelectorAll('.n-laterale .n-pastille, .n-onglets .n-pastille')]
+        .filter((e) => /\d/.test(e.textContent || '') && getComputedStyle(e).visibility !== 'hidden' && e.getClientRects().length > 0).map((e) => (e.textContent || '').trim());
       const echantillon = fl.map((e) => (e.innerText || '').trim()).find((t) => t.length > 6) || '';
       const s = fl[0] ? getComputedStyle(fl[0]) : null;
       document.getSelection().removeAllRanges();
@@ -260,7 +263,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       const pasFlous = fl.filter((e) => !/blur/.test(getComputedStyle(e).filter)).map((e) => (e.className && typeof e.className === 'string' ? e.className.split(/\s+/)[0] : e.tagName) + ':' + (e.innerText || '').trim().slice(0, 16));
       return {
         pasFlous: pasFlous.slice(0, 6), nPasFlous: pasFlous.length,
-        apercu: r.hasAttribute('data-apercu'), floutes: fl.length, rangees: rangees.length, lignesNettes, chiffres: chiffres.slice(0, 8), nChiffres: chiffres.length, donnees, lisibles: lisibles.slice(0, 12),
+        apercu: r.hasAttribute('data-apercu'), floutes: fl.length, rangees: rangees.length, lignesNettes, pastilles, chiffres: chiffres.slice(0, 8), nChiffres: chiffres.length, donnees, lisibles: lisibles.slice(0, 12),
         inertes: fl.every((e) => e.hasAttribute('inert') && e.getAttribute('aria-hidden') === 'true'),
         flou: s ? s.filter : '', selection: s ? (s.userSelect || s.webkitUserSelect) : '',
         echantillon: echantillon.slice(0, 30), copiable: !!echantillon && choisi.includes(echantillon.slice(0, 12)),
@@ -285,6 +288,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         // (21 déc., Julien : « tout sera flouté ») : des lignes rangées, et AUCUNE nette (les 3 premières non plus).
         dit(a && a.rangees >= 1 && a.lignesNettes.length === 0, '  AUCUNE ligne nette : chaque ligne de chaque liste floutée, les 3 premières aussi', JSON.stringify(a && { rangees: a.rangees, nettes: a.lignesNettes.slice(0, 4) }));
         dit(a && a.nChiffres === 0, '  aucun chiffre lisible (montant, nombre d’un onglet, code de retrait, date)', JSON.stringify(a && a.chiffres));
+        dit(a && a.pastilles.length === 0, '  aucun nombre dans les barres de navigation (« Ventes 3 »)', JSON.stringify(a && a.pastilles));
         dit(a && a.donnees.length === 0, '  aucune donnée lisible (titre d’article, pseudo, point relais, code)', JSON.stringify(a && { donnees: a.donnees.slice(0, 6), lisibles: a.lisibles }));
         dit(a && a.floutes > 0 && a.inertes && /blur/.test(a.flou) && a.nPasFlous === 0 && a.selection === 'none', '  le reste flouté fort (chaque partie), `inert` + `aria-hidden`, non sélectionnable', JSON.stringify(a && { n: a.floutes, inertes: a.inertes, flou: a.flou, pasFlous: a.nPasFlous, ex: a.pasFlous, sel: a.selection }));
         const copie = await pg.evaluate((tab) => { const f = document.querySelector('[data-attente-ecran="' + tab + '"] [data-apercu-floute]'); if (!f) return null; const ev = new Event('copy', { bubbles: true, cancelable: true }); f.dispatchEvent(ev); return ev.defaultPrevented; }, tab);
