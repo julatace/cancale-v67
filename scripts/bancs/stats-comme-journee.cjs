@@ -16,6 +16,7 @@
 //   R. un jeu RICHE inventé (3 comptes, ~170 ventes sur un an) : structure (≤ 5 rangées + « Autres », tri, somme),
 //      rien ne déborde d'une carte, aucun texte sous 11 px, au plus un bouton plein, la feuille d'une carte ;
 //   C. ventes illisibles ⇒ « — », aucun montant, les bâtons « pas su ».
+// ⚠️ 21 déc. : A, R et C RETIRÉS avec la page de questions (voir le début du banc) ; R0 à leur place.
 // `BANC_CAPTURE=<dossier>` : captures 390 (clair et sombre) et 1512 (sombre).
 // `BANC_AVANT=1` : seulement les captures (pour l'arbre d'avant).
 const path = require('path');
@@ -221,6 +222,28 @@ const attendreLu = (pg) => pg.waitForFunction(() => { const e = document.querySe
   let b;
   try {
     b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+
+    // ⚠️ RETIRÉ LE 21 DÉC. 2026 (décision 3 du coordinateur, PR #2348 : « au téléphone, Statistiques s'ouvre directement sur Ventes |
+    // Achats, sans étape “Toutes les statistiques” ») : la page de QUESTIONS (`StatsQuestions`, `data-arg-v4-stats`) n'est plus rendue.
+    // Ses familles A, R et C jugeaient cette page : retirées avec elle. Leurs chiffres ne sont pas perdus de vue — la page entière
+    // (Aperçu puis la vitrine) les porte au téléphone comme à l'ordinateur : stats-vitrine.cjs (le même jeu A, chiffres calculés à la
+    // main), argent-stats-comparees.cjs (S0 la page s'ouvre sur Ventes | Achats ; S10 une période, un compte), chiffres-croises.cjs.
+    // À leur place ici, R0 : sur le jeu A, à 390, la page s'ouvre sur Ventes | Achats, sans page de questions devant. `BANC_ANCIEN=1`
+    // rejoue l'ancien banc (sur un arbre d'avant le 21 déc.).
+    if (!process.env.BANC_ANCIEN) {
+      console.log('── retiré le 21 déc. : la page de questions (A, R, C) ; R0 à sa place');
+      await essaie('R0', async () => {
+        const { ctx, pg, errs } = await page(b, T390, 'A', {});
+        await publier(pg);
+        await aller(pg, 'dashboard', '[data-st2-duo], [data-arg-v4-stats]', 4000);
+        const r = await pg.evaluate(() => ({ duo: !!document.querySelector('[data-st2-duo]'), questions: !!document.querySelector('[data-arg-v4-stats]'),
+          feuille: !!document.querySelector('[data-stats-v4-detail]') }));
+        dit(r.duo && !r.questions && !r.feuille, 'R0 (21 déc.) 390 : Statistiques s’ouvre sur Ventes | Achats, sans page de questions ni feuille devant', JSON.stringify(r));
+        dit(errs.length === 0, 'aucune erreur de page', errs.join(' | ').slice(0, 300));
+        await ctx.close();
+      });
+      return;
+    }
 
     if (CAPT) {
       console.log('── Captures (jeu riche)');
