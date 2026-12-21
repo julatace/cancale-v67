@@ -229,7 +229,7 @@ export default {
   "ebe.pasrelie.ventes": "Sales and prepaid labels",
   "ebe.pasrelie.echanges": "Offers and messages in one place",
   "ebe.pasrelie.chiffres": "Money received, fees deducted",
-  "ebe.pasrelie.pourquoi": "You sign in on eBay's own site: VRM never sees your password. eBay provides the prepaid label, paid by the buyer. You can unlink your account at any time in Settings → Seller accounts → eBay accounts.",
+  "ebe.pasrelie.pourquoi": "You sign in on eBay's own site: VRM never sees your password. eBay provides the prepaid label, paid by the buyer. You can unlink your account at any time in Settings → Connections → eBay accounts.",
   "ebx.supprimee": "removed from eBay",
   "ebx.enligne": "online",
   "ebx.photos": {"one": "{n} photo", "other": "{n} photos"},

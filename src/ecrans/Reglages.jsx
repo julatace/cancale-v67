@@ -198,6 +198,7 @@ import { PlantagesTerrain } from "../composants/PlantagesTerrain.jsx";
 import { TableauProprietaire } from "../composants/TableauProprietaire.jsx";
 import { usageAutorise } from '../usage/collecte.js';   // (18 déc.) « Aider à améliorer VRM » (src/usage/)
 import { CLE_CHOIX_USAGE, CLE_LOT_USAGE } from '../usage/regle.js';
+const ConnexionsTout = lazySur(() => import('../connexions/Connexions.jsx'));   // (21 déc., parametres-clairs) « Connexions » : tout ce qui se branche à VRM
 const ReglagesRobot = lazySur(() => import('../robot/ReglagesRobot.jsx'));   // (19 déc., app intelligente) « Le robot »
 const PilotageUsage = lazySur(() => import('../composants/PilotageUsage.jsx'));   // (18 déc.) « Pilotage » : propriétaire seul
 const AdminTechnique = lazySur(() => import('../composants/AdminTechnique.jsx'));   // (19 déc.) « Technique et statistiques » : propriétaire seul
@@ -2596,6 +2597,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const categorieDeRangee = (id) => { const c = (rangementRef.current || []).find((x) => x.ids.includes(id)); return c ? c.id : null; };
   // Aller à un réglage (lien profond, conseil, cloche) : sa catégorie, puis son panneau (ou sa rangée).
   const allerAuReglage = (brut) => { const id = rangeeDuLien(brut); const c = categorieDeRangee(id); setPousse({ cat: false, sous: false }); setCat(c); ouvrirSous(id, true); return id; };
+  // (21 déc., parametres-clairs) « Voir mes connexions » (Aujourd'hui, premier lancement : src/connexions/Connexions.jsx) :
+  // la catégorie demandée AVANT d'arriver ici (lue au montage), ou dite par un événement si Paramètres est déjà ouvert.
+  React.useEffect(() => { const servir = () => { const c = window.__vrmCategorieDemandee; if (!c) return; window.__vrmCategorieDemandee = null; setPousse({ cat: false, sous: false }); setSous(null); setCat(c); setCatActive(c); };
+    servir(); window.addEventListener('vrm:parametres-categorie', servir); return () => window.removeEventListener('vrm:parametres-categorie', servir); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const ouvrirCategorie = (c) => { setPousse({ cat: true, sous: false }); setSous(null); setCat(c); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} };
   const fermerCategorie = () => { const c = cat; setCat(null); setSous(null); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-categorie-ouvrir="${c}"]`); if (l) { l.scrollIntoView({ block: 'center' }); l.focus({ preventScroll: true }); } } catch (_) {} }, 0); };
   // (31 oct., soir) Un lien vers l'ancien « eBay → Compte » (`?tab=plat_ebay&section=compte`)
@@ -3401,7 +3406,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     return (
     <section key={c.id} id={`parametres-${c.id}`} className={'vrm-pm-cat' + (v4 ? ' vrm-pm4-cat' : '')} data-categorie-ecran={c.id}>
       {avecTitre && <h2 className="vrm-pm-cat-h" style={{color:C.text}}>{v4 ? null : <span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-cat={c.id}><Icon name={c.ic} size={17}/></span>}{titreCat(c.id)}</h2>}
-      {v4 ? <>{idV2(c.id) === 'apparence' ? piluleTheme() : null}{idV2(c.id) === 'aide' && !q ? <div className="vrm-pm4-alerte" data-pm4-alerte=""><AlerteParametresVue choses={chosesAlerte} publie={aReglerPublie} onVoir={()=>allerAuReglage('toutvabien')}/></div> : null}{groupesV4(v4)}</> : <>
+      {v4 ? <>{idV2(c.id) === 'apparence' ? piluleTheme() : null}{idV2(c.id) === 'plateformes' && !q ? <div className="pmc-connexions" data-pmc-connexions=""><React.Suspense fallback={null}><ConnexionsTout comptesVinted={comptes}/></React.Suspense></div> : null}{idV2(c.id) === 'aide' && !q ? <div className="vrm-pm4-alerte" data-pm4-alerte=""><AlerteParametresVue choses={chosesAlerte} publie={aReglerPublie} onVoir={()=>allerAuReglage('toutvabien')}/></div> : null}{groupesV4(v4)}</> : <>
       {c.expert && <p className="vrm-pm-expert" data-reglages-expert="" style={{color:C.muted}}>{tr('parametres.expert')}</p>}
       {teteCategorie(c.id)}
       {c.groupes.map((g) => groupe({ id: g.id, titre: g.titreCle ? tr(g.titreCle) : (g.titre || null), items: g.items, pied: g.pied }))}</>}

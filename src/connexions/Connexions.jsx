@@ -1,0 +1,192 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// « CONNEXIONS » — TOUT CE QUI SE BRANCHE À VRM, EN UN ENDROIT (21 déc. 2026, parametres-clairs)
+// ═══════════════════════════════════════════════════════════════════════════
+// La règle : ./toutesConnexions.js. Ici, les lectures (celles de toujours) et le dessin, en composants natifs.
+//   <Connexions comptesVinted={…}/>          la liste complète (Paramètres → Connexions, en tête) : l'e-mail d'abord, avec
+//                                            l'invitation la plus forte, puis les sites, l'extension et Orion, les outils d'achat.
+//   <Connexions comptesVinted={…} compact/>  un bloc d'une rangée : les dix marques (brillantes ou estompées), « 4 sur 9 »,
+//                                            un toucher ouvre Paramètres → Connexions (`onOuvrir` pour faire autre chose).
+// Connecté : la marque nette, l'état court (« À jour · il y a 2 min »), « Gérer ». Pas encore : visible mais estompé, UNE ligne
+// sur ce que ça débloque, « Connecter ». Fermé par l'offre (Gratuit, Extension : Vinted seul) : « Voir les offres »
+// (`renduVerrou` permet de poser la carte d'offre partagée à la place). Pas su : « — » et sa raison, jamais « connecté ».
+// ═══════════════════════════════════════════════════════════════════════════
+import React from 'react';
+import { tr } from '../i18n/index.js';
+import { useLangue } from '../i18n/react.js';
+import { Groupe, Rangee, Glyphe, Bouton } from '../natif/index.js';
+import { MarqueSite, nomMarqueSite } from '../plateformes/MarqueSite.jsx';
+import { enTeteSession, useEstProprietaire, lireSuiviTiers, DEMANDE_REGLAGE_SOUS } from '../App.jsx';
+import { useMesSites, faireGesteSite, ageCourt } from '../mesSites/MesSites.jsx';
+import { gesteSite, sousTitreSite } from '../mesSites/regle.js';
+import { useAppareils } from '../brancher/useBrancher.js';
+import { etatSuiviOutil } from '../outilSuivi.js';
+import { reglePlanCourante, suivrePlan } from '../abonnement/planVentes.js';
+import { CONNEXIONS, GROUPES_CONNEXIONS, BRILLE, ESTOMPE, verrouDe, etatEmail, etatOrion, etatExtensionIci, etatOutil, etatSiteConnexion, gesteConnexion, bilanConnexions } from './toutesConnexions.js';
+import './connexions-tout.css';
+
+const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
+// Ouvrir Paramètres sur la catégorie « Connexions » : la demande est posée AVANT d'y aller (Reglages la lit au montage),
+// et dite par un événement si Paramètres est déjà ouvert.
+export function ouvrirConnexions() {
+  try { window.__vrmCategorieDemandee = 'plateformes'; window.dispatchEvent(new Event('vrm:parametres-categorie')); } catch (_) {}
+  aller('?tab=settings');
+}
+const URL_OUTIL = { kops: 'https://kops.gg/purchases', vtools: 'https://v-tools.com/' };
+
+// LES LECTURES (aucune écriture). La réception des e-mails : la route de l'écran « E-mails », relue au retour sur l'onglet.
+function useReception() {
+  const [v, setV] = React.useState(undefined);
+  React.useEffect(() => {
+    let mort = false;
+    const lire = () => fetch('/api/email-rattacher?mode=reception', { headers: enTeteSession(), cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => { if (!mort) setV(j && j.ok !== false ? j : null); })
+      .catch(() => { if (!mort) setV(null); });
+    lire();
+    const f = () => { if (document.visibilityState === 'visible') lire(); };
+    document.addEventListener('visibilitychange', f);
+    return () => { mort = true; document.removeEventListener('visibilitychange', f); };
+  }, []);
+  return v;
+}
+function useSuiviOutils() {
+  const [v, setV] = React.useState(undefined);
+  React.useEffect(() => { let mort = false; Promise.resolve(lireSuiviTiers()).then((s) => { if (!mort) setV(s === undefined ? null : s); }, () => { if (!mort) setV(null); }); return () => { mort = true; }; }, []);
+  return v;
+}
+function usePlan() {
+  const [p, setP] = React.useState(() => (reglePlanCourante() || {}).plan || null);
+  React.useEffect(() => suivrePlan(() => setP((reglePlanCourante() || {}).plan || null)), []);
+  return p;
+}
+
+// Toutes les connexions : { etats, verrous, s (Mes sites), bilan }.
+export function useConnexions({ comptesVinted, ecarte } = {}) {
+  const s = useMesSites({ comptesVinted, ecarte });
+  const reception = useReception();
+  const appareils = useAppareils(true);
+  const suivi = useSuiviOutils();
+  const plan = usePlan();
+  const proprietaire = useEstProprietaire() === true;
+  const outil = (code) => (suivi === undefined ? undefined : suivi === null ? null : etatSuiviOutil({ suivi, code, maintenant: s.maintenant }));
+  const etats = {
+    email: etatEmail(reception),
+    vinted: etatSiteConnexion(s.etats.vinted), leboncoin: etatSiteConnexion(s.etats.leboncoin),
+    vestiaire: etatSiteConnexion(s.etats.vestiaire), ebay: etatSiteConnexion(s.etats.ebay),
+    extension: etatExtensionIci({ ext: s.ext, telephone: s.telephone, appareils, maintenant: s.maintenant }),
+    orion: etatOrion(appareils, s.maintenant),
+    kops: etatOutil('kops', outil('t3')), vtools: etatOutil('vtools', outil('t2')), souk: etatOutil('souk'),
+  };
+  const verrous = Object.fromEntries(CONNEXIONS.map((id) => [id, verrouDe(id, { plan, proprietaire })]));
+  return { etats, verrous, s, bilan: bilanConnexions(etats) };
+}
+
+// L'icône d'une connexion : la marque du site, sinon un glyphe au trait, dans une tuile de 36.
+const GLYPHE = { email: 'mail', extension: 'spark', orion: 'device', kops: 'cart', vtools: 'shop', souk: 'bag' };
+const NOMS = { kops: 'Kops', vtools: 'V-Tools', souk: 'Souk', orion: 'Orion' };
+const nomDe = (id) => nomMarqueSite(id) || NOMS[id] || tr(`cxt.nom.${id}`);
+function Tuile({ id, taille = 20 }) {
+  return <span className="cxt-tuile" data-cxt-tuile={id} aria-hidden="true">{nomMarqueSite(id) ? <MarqueSite site={id} taille={taille} forme="serree" ton="encre"/> : <Glyphe nom={GLYPHE[id]} taille={taille - 2}/>}</span>;
+}
+
+// LA LIGNE sous le nom : UNE phrase courte.
+function ligneDe(id, x, verrou, s) {
+  if (x.etat === 'lecture') return tr('cxt.s.lecture');
+  if (x.etat === 'passu') return tr('cxt.s.passu');
+  if (x.etat === 'bientot') return tr('cxt.s.bientot');
+  if (BRILLE.includes(x.etat)) {
+    if (s.etats[id]) {   // un site : la phrase de « Mes sites » (« 3 comptes · à jour »)
+      const st = sousTitreSite(s.etats[id], { ext: s.ext, telephone: s.telephone, maintenant: s.maintenant });
+      const m = (k) => (k.cle === 'ms.s.age' ? ageCourt(k.lu, s.maintenant) : tr(k.cle, k.vars));
+      return st.suite ? `${m(st)} · ${m(st.suite)}` : m(st);
+    }
+    if (x.etat === 'arouvrir') return x.lu ? tr('cxt.s.vu', { age: ageCourt(x.lu, s.maintenant) }) : tr('cxt.s.arouvrir');
+    if (id === 'extension' && x.ici) return tr('cxt.s.ici');
+    return x.lu ? tr('cxt.s.ajour', { age: ageCourt(x.lu, s.maintenant) }) : tr('cxt.s.relie');
+  }
+  if (verrou) return tr('cxt.s.verrou');
+  if (id === 'extension' && x.maj) return tr('cxt.s.maj');
+  if (id === 'ebay' && x.etat === 'arelier') return tr('ms.s.arefaire');
+  return tr(`cxt.d.${id}`);   // ce que ça débloque
+}
+
+// LE GESTE joué.
+function jouer(id, geste, s) {
+  if (geste === 'offre') {   // l'abonnement (Paramètres → Compte et abonnement → Abonnement), par la demande de toujours
+    DEMANDE_REGLAGE_SOUS.id = 'abonnement'; aller('?tab=settings');
+    try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {}
+    return undefined;
+  }
+  if (geste === 'relire') return s.relire && s.relire();
+  if (s.etats[id]) {   // un site : le geste de « Mes sites » (relier eBay, ouvrir le site, l'extension, son espace)
+    const g = gesteSite(s.etats[id], { ext: s.ext, telephone: s.telephone });
+    return g.geste ? faireGesteSite(s.etats[id], g, s.relire) : aller('?tab=messites');
+  }
+  if (id === 'email') return aller('?tab=emails');
+  if (id === 'extension' || id === 'orion') return aller('?tab=extension');
+  if (id === 'kops' || id === 'vtools') {
+    if (geste === 'connecter') { try { window.open(URL_OUTIL[id], '_blank', 'noopener'); } catch (_) {} return undefined; }
+    return aller('?tab=vintedaccounts');
+  }
+  return undefined;
+}
+const MOT_GESTE = { gerer: 'cxt.g.gerer', connecter: 'cxt.g.connecter', offre: 'cxt.g.offre', relire: 'cxt.g.relire' };
+
+function RangeeConnexion({ id, x, verrou, s, renduVerrou }) {
+  const geste = gesteConnexion(x, verrou);
+  const estompe = ESTOMPE.includes(x.etat);
+  if (geste === 'offre' && typeof renduVerrou === 'function') { const r = renduVerrou({ id, raison: verrou }); if (r) return r; }
+  return (
+    <Rangee icone={<Tuile id={id}/>} titre={nomDe(id)} sousTitre={ligneDe(id, x, verrou, s)}
+      fin={geste ? <span className={'cxt-geste' + (geste === 'gerer' ? '' : ' is-fort')} data-cxt-geste={geste}>{tr(MOT_GESTE[geste])}<Glyphe nom="chevron" taille={14}/></span> : undefined}
+      onClick={geste ? () => jouer(id, geste, s) : undefined}
+      className={'cxt-rangee' + (estompe ? ' is-estompe' : '') + (BRILLE.includes(x.etat) ? ' is-brille' : '')}
+      attrs={{ 'data-cxt-id': id, 'data-cxt-etat': x.etat, 'data-cxt-verrou': verrou || '', 'aria-label': `${nomDe(id)} — ${ligneDe(id, x, verrou, s)}` }}/>
+  );
+}
+
+// L'E-MAIL, pas encore branché : la carte d'invitation (le seul bouton plein de la page).
+function InvitationEmail({ x, s }) {
+  return (
+    <div className="cxt-invite" data-cxt-invite="email" data-cxt-etat={x.etat}>
+      <Tuile id="email" taille={24}/>
+      <div className="cxt-invite-txt">
+        <b>{tr('cxt.email.titre')}</b>
+        <span>{tr('cxt.email.phrase')}</span>
+      </div>
+      <Bouton variante="plein" onClick={() => jouer('email', 'connecter', s)} attrs={{ 'data-cxt-geste': 'connecter' }}>{tr('cxt.email.bouton')}</Bouton>
+    </div>
+  );
+}
+
+export function Connexions({ comptesVinted, ecarte, compact = false, onOuvrir = null, renduVerrou = null, attrs = null }) {
+  useLangue();
+  const c = useConnexions({ comptesVinted, ecarte });
+  const { etats, verrous, s, bilan } = c;
+  if (compact) {
+    return (
+      <Groupe className="cxt-compact" attrs={{ 'data-connexions': 'compact', 'data-cxt-relies': String(bilan.relies), 'data-cxt-sur': String(bilan.sur), ...(attrs || {}) }}>
+        <Rangee titre={tr('cxt.titre')}
+          sousTitre={bilan.sur ? tr('cxt.bilan', { n: bilan.relies, sur: bilan.sur }) : tr('cxt.s.lecture')}
+          pied={<span className="cxt-marques" aria-hidden="true">{CONNEXIONS.map((id) => <span key={id} className={'cxt-marque' + (BRILLE.includes(etats[id].etat) ? ' is-brille' : ' is-estompe')} data-cxt-marque={id} data-cxt-etat={etats[id].etat}><Tuile id={id} taille={16}/></span>)}</span>}
+          fin="chevron" onClick={onOuvrir || ouvrirConnexions} className="cxt-compact-rangee" attrs={{ 'data-cxt-ouvrir': '' }}/>
+      </Groupe>
+    );
+  }
+  const emailInvite = etats.email.etat === 'pasrelie';
+  return (
+    <div className="cxt" data-connexions="complet" data-cxt-relies={String(bilan.relies)} data-cxt-sur={String(bilan.sur)} {...(attrs || {})}>
+      {emailInvite ? <InvitationEmail x={etats.email} s={s}/> : null}
+      {GROUPES_CONNEXIONS.map(([g, ids]) => {
+        const liste = ids.filter((id) => !(id === 'email' && emailInvite));
+        if (!liste.length) return null;
+        return (
+          <Groupe key={g} titre={g === 'email' ? '' : tr(`cxt.g.${g}`)} attrs={{ 'data-cxt-groupe': g }}>
+            {liste.map((id) => <RangeeConnexion key={id} id={id} x={etats[id]} verrou={verrous[id]} s={s} renduVerrou={renduVerrou}/>)}
+          </Groupe>
+        );
+      })}
+    </div>
+  );
+}
+
+export default Connexions;

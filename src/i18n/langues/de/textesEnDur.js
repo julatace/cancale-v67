@@ -695,7 +695,7 @@ export default {
   "td.t.bienPlacerTonN": "Deine N° gut platzieren",
   "td.t.tesAnnoncesVestiaire": "Deine Vestiaire-Anzeigen",
   // (13 déc., fix-liens-13dec) src/ChoixPlateformes.jsx
-  "cp.note.ou": "Weitere kannst du unter Einstellungen → Verkäuferkonten → Angezeigte Seiten hinzufügen.",
+  "cp.note.ou": "Weitere kannst du unter Einstellungen → Verbindungen → Angezeigte Seiten hinzufügen.",
   "cp.note.reste": "Ein mit der Erweiterung verbundenes Konto wird auch automatisch angezeigt. Eine Plattform auszublenden löscht keine Daten und ändert keine Summe.",
   "aideF.aide": "Hilfe",
   "aideF.gestes": "In wenigen Schritten",

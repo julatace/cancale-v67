@@ -1,0 +1,28 @@
+/* ── src/connexions/connexions-tout.css — « Connexions » : tout ce qui se branche à VRM (21 déc. 2026, parametres-clairs) ──
+   Connecté : la marque nette sur sa tuile claire. Pas encore : la tuile estompée (gris, très léger flou), le nom adouci ; la
+   ligne grise reste lisible (elle dit ce que ça débloque). À droite, le geste en mots (« Gérer », « Connecter ») + chevron :
+   aucune pilule. Jetons de la page (--n-v3-*), aucune couleur d'accent ajoutée ; le mouvement réduit coupe la transition. */
+
+.cxt { display: block; }
+.cxt-tuile { box-sizing: border-box; display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 10px;
+  background: var(--n-v3-surface-2, rgb(127 127 127 / .12)); color: var(--n-v3-encre, currentColor); transition: opacity .2s ease-out, filter .2s ease-out; }
+.cxt-rangee.is-estompe .cxt-tuile { opacity: .45; filter: grayscale(1) blur(.4px); }
+.cxt-rangee.is-estompe :is(.n-rangee-titre, [class*="titre"]) { opacity: .72; }
+.cxt-geste { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font: 400 15px/20px var(--n-police, inherit); color: var(--n-v3-gris, inherit); white-space: nowrap; }
+.cxt-geste.is-fort { color: var(--n-v3-encre, inherit); font-weight: 600; }
+.cxt-geste .n-glyphe { opacity: .6; }
+
+/* L'invitation de l'e-mail (pas encore branché) : la carte de la page, la tuile, deux lignes, LE bouton plein. */
+.cxt-invite { display: grid; grid-template-columns: 44px 1fr; gap: 12px 14px; align-items: center; margin: 0 0 28px; padding: 18px 16px 16px;
+  border-radius: 22px; background: var(--n-v3-surface, rgb(127 127 127 / .08)); }
+.cxt-invite .cxt-tuile { width: 44px; height: 44px; flex-basis: 44px; border-radius: 12px; }
+.cxt-invite-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cxt-invite-txt > b { font: 600 17px/22px var(--n-police, inherit); color: var(--n-v3-encre, inherit); letter-spacing: -.01em; }
+.cxt-invite-txt > span { font: 400 14px/19px var(--n-police, inherit); color: var(--n-v3-gris, inherit); }
+.cxt-invite > :is(button, .n-bouton) { grid-column: 1 / -1; width: 100%; min-height: 44px; }
+
+/* Le bloc compact (Aujourd'hui, premier lancement) : les dix marques en rang, brillantes ou estompées. */
+.cxt-marques { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cxt-marque .cxt-tuile { width: 28px; height: 28px; flex-basis: 28px; border-radius: 8px; }
+.cxt-marque.is-estompe .cxt-tuile { opacity: .4; filter: grayscale(1) blur(.4px); }
+@media (prefers-reduced-motion: reduce) { .cxt-tuile { transition: none; } }

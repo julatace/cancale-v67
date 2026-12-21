@@ -229,7 +229,7 @@ export default {
   "ebe.pasrelie.ventes": "Ventes et étiquettes prépayées",
   "ebe.pasrelie.echanges": "Offres et messages au même endroit",
   "ebe.pasrelie.chiffres": "L'argent reçu, frais déduits",
-  "ebe.pasrelie.pourquoi": "Tu te connectes sur le site d'eBay : VRM ne voit jamais ton mot de passe. eBay fournit l'étiquette prépayée, payée par l'acheteur. Tu peux délier ton compte à tout moment dans Paramètres → Comptes vendeurs → Comptes eBay.",
+  "ebe.pasrelie.pourquoi": "Tu te connectes sur le site d'eBay : VRM ne voit jamais ton mot de passe. eBay fournit l'étiquette prépayée, payée par l'acheteur. Tu peux délier ton compte à tout moment dans Paramètres → Connexions → Comptes eBay.",
   "ebx.supprimee": "supprimée d’eBay",
   "ebx.enligne": "en ligne",
   "ebx.photos": {"one": "{n} photo", "other": "{n} photos"},

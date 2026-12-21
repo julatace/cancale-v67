@@ -695,7 +695,7 @@ export default {
   "td.t.bienPlacerTonN": "Bien placer ton N°",
   "td.t.tesAnnoncesVestiaire": "Tes annonces Vestiaire",
   // (13 déc., fix-liens-13dec) src/ChoixPlateformes.jsx
-  "cp.note.ou": "Tu pourras en ajouter dans Paramètres → Comptes vendeurs → Sites affichés.",
+  "cp.note.ou": "Tu pourras en ajouter dans Paramètres → Connexions → Sites affichés.",
   "cp.note.reste": "Connecter un compte avec l’extension l’affiche aussi automatiquement. Masquer une plateforme ne supprime aucune donnée et ne change aucun total.",
   "aideF.aide": "Aide",
   "aideF.gestes": "En quelques gestes",

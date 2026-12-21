@@ -41,9 +41,9 @@ export default {
   "ebt.panne.abonnement": "Dein VRM-Abo ist nicht mehr aktiv.",
   "ebt.panne.abonnement.geste": "Reaktiviere es unter Einstellungen → Konto und Abo → Abo.",
   "ebt.panne.not-connected": "Kein eBay-Konto verbunden.",
-  "ebt.panne.not-connected.geste": "Verbinde dein Konto unter Einstellungen → Verkäuferkonten → eBay-Konten.",
+  "ebt.panne.not-connected.geste": "Verbinde dein Konto unter Einstellungen → Verbindungen → eBay-Konten.",
   "ebt.panne.reconnecter": "eBay hat die Verbindung dieses Kontos abgelehnt.",
-  "ebt.panne.reconnecter.geste": "Verbinde es neu unter Einstellungen → Verkäuferkonten → eBay-Konten.",
+  "ebt.panne.reconnecter.geste": "Verbinde es neu unter Einstellungen → Verbindungen → eBay-Konten.",
 
   "ebt.afaire.expedier": { "one": "{n} Paket zu versenden", "other": "{n} Pakete zu versenden" },
   "ebt.afaire.expedier.geste": "Das vorbezahlte Etikett ist bei eBay (vom Käufer bezahlt).",
