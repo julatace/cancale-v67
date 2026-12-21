@@ -66,5 +66,10 @@ export default {
   "rr.resume.titre": "title changed",
   "rr.resume.prix": "price {p}",
   "rr.resume.delai": "online after {n} min",
-  "rr.resume.rien": "Title and price unchanged."
+  "rr.resume.rien": "Title and price unchanged.",
+  "rlbc.titre": "Relist on Leboncoin",
+  "rlbc.phrase": "You then confirm in the panel.",
+  "rlbc.continuer": "Continue on Leboncoin",
+  "rlbc.erreur": "Edits not saved: try again.",
+  "rlbc.pourquoi": "On Leboncoin, the extension panel relists: it keeps a copy, deletes the listing, then puts it back. Your edits are kept in VRM and applied when it goes back up. If the listing’s photos changed in the meantime, nothing is deleted and the panel says so."
 };

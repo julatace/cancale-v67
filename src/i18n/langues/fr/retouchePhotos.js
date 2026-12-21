@@ -66,5 +66,10 @@ export default {
   "rr.resume.titre": "titre changé",
   "rr.resume.prix": "prix {p}",
   "rr.resume.delai": "en ligne après {n} min",
-  "rr.resume.rien": "Titre et prix inchangés."
+  "rr.resume.rien": "Titre et prix inchangés.",
+  "rlbc.titre": "Republier sur Leboncoin",
+  "rlbc.phrase": "Tu confirmes ensuite dans le panneau.",
+  "rlbc.continuer": "Continuer sur Leboncoin",
+  "rlbc.erreur": "Retouches pas enregistrées : réessaie.",
+  "rlbc.pourquoi": "Sur Leboncoin, c’est le panneau de l’extension qui republie : il garde une copie, supprime l’annonce, puis la remet. Tes retouches sont gardées dans VRM et appliquées à la remise. Si les photos de l’annonce ont changé entre-temps, rien n’est supprimé et le panneau le dit."
 };

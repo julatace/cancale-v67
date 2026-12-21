@@ -204,7 +204,7 @@ const lireRr = (pg) => pg.evaluate(() => { const r = document.querySelector('[da
     resumeEtat: r && r.querySelector('[data-rr-resume]') && r.querySelector('[data-rr-resume]').getAttribute('data-rr-resume'), delai: !!(r && r.querySelector('[data-rr-bloc="delai"]')),
     maj: !!(r && r.querySelector('[data-rr-maj]')), desactive: r ? [...r.querySelectorAll('fieldset')].every((f) => f.disabled) : null,
     articles: a && a.getAttribute('data-rt-articles'), tuiles: document.querySelectorAll('[data-rt-tuile]').length,
-    tuilesOff: [...document.querySelectorAll('.vrm-rt-tuile-b')].filter((b) => b.disabled).length, apercu: ((r && r.querySelector('[data-rr-apercu]')) || {}).textContent || '',
+    tuilesOff: [...document.querySelectorAll('.vrm-rq-tuile-b')].filter((b) => b.disabled).length, apercu: ((r && r.querySelector('[data-rr-apercu]')) || {}).textContent || '',
     plancher: !!(r && r.querySelector('[data-rr-plancher]')) }; });
 const saisir = async (pg, sel, v) => { const l = pg.locator(`input${sel}, ${sel} input`).first(); await l.scrollIntoViewIfNeeded().catch(() => {}); await l.fill(v, { timeout: 5000 }); };
 
@@ -228,7 +228,7 @@ const saisir = async (pg, sel, v) => { const l = pg.locator(`input${sel}, ${sel}
             `G1 ${T} connecté (ordinateur 5.740, aucune extension ici) : SES 6 photos et SES réglages, permis, rien ne change ; rien n'est parti`, c0);
           await pg.screenshot({ path: cap('1-confirmer') });
           // une photo retirée (la 3e) dans l'éditeur, validée
-          await clic(pg, '[data-rt-tuile]:nth-child(3) .vrm-rt-tuile-b');
+          await clic(pg, '[data-rt-tuile]:nth-child(3) .vrm-rq-tuile-b');
           // l'éditeur ouvert, l'outil « Ordre » (réordonner, retirer)
           await attendre(pg, () => (document.querySelector('[data-rt] [data-rt-mode="ordre"]') ? 1 : null), 8000);
           await clic(pg, '[data-rt] [data-rt-mode="ordre"]');

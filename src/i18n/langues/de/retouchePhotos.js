@@ -66,5 +66,10 @@ export default {
   "rr.resume.titre": "Titel geändert",
   "rr.resume.prix": "Preis {p}",
   "rr.resume.delai": "online nach {n} Min.",
-  "rr.resume.rien": "Titel und Preis unverändert."
+  "rr.resume.rien": "Titel und Preis unverändert.",
+  "rlbc.titre": "Auf Leboncoin neu einstellen",
+  "rlbc.phrase": "Danach bestätigst du im Panel.",
+  "rlbc.continuer": "Weiter auf Leboncoin",
+  "rlbc.erreur": "Bearbeitung nicht gespeichert: erneut versuchen.",
+  "rlbc.pourquoi": "Auf Leboncoin stellt das Panel der Erweiterung neu ein: Es behält eine Kopie, löscht die Anzeige und stellt sie wieder ein. Deine Bearbeitungen bleiben in VRM und werden beim Neueinstellen angewendet. Haben sich die Fotos der Anzeige inzwischen geändert, wird nichts gelöscht und das Panel sagt es."
 };
