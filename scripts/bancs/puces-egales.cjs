@@ -6,6 +6,9 @@
 //    P1 toutes les puces d'une rangée ont la même hauteur (à 1 px près), le même rayon, la même marge ; seule la couleur change ;
 //    P2 toucher une autre puce ne fait pas bouger la rangée (haut et hauteur de la rangée, haut de chaque puce, à 1 px près) ;
 //    P3 la puce choisie est entière à l'écran (la première n'est jamais coupée à gauche).
+//  (21 déc., train 7) + les CASES de statut (`Compteurs`, `.n-v3-compteur`) : à l'ordinateur, Achats n'a plus que cette rangée depuis que
+//  « Photos · Liste » (le segmenté mesuré jusque-là) est retiré (633a717073, Julien : « liste toujours ») ; P0 reste exigé, la rangée
+//  des statuts est mesurée comme les autres (P1, P2, P3).
 //  SHOTS=<dossier> : captures.  BANC_DIST=<dist d'avant> : doit être ROUGE.  VUES=tel-sombre,... : sous-ensemble.
 // ════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -21,13 +24,13 @@ const MESURER = () => {
   const main = document.querySelector('#vrm-contenu') || document.querySelector('.vrm-main') || document.body;
   const rangees = [];
   const groupes = new Set();
-  for (const p of main.querySelectorAll('.stc-puce, .n-segmente > .n-segmente-choix, .n-v3-capsule > .n-v3-capsule-choix')) {
+  for (const p of main.querySelectorAll('.stc-puce, .n-segmente > .n-segmente-choix, .n-v3-capsule > .n-v3-capsule-choix, .n-v3-compteurs > .n-v3-compteur')) {
     if (!vis(p)) continue;
     const g = p.closest('.stc-defile') || p.parentElement; groupes.add(g);
   }
   let i = 0;
   for (const g of groupes) {
-    const puces = [...g.querySelectorAll('.stc-puce, :scope > .n-segmente-choix, :scope > .n-v3-capsule-choix')].filter(vis);
+    const puces = [...g.querySelectorAll('.stc-puce, :scope > .n-segmente-choix, :scope > .n-v3-capsule-choix, :scope > .n-v3-compteur')].filter(vis);
     if (puces.length < 2) continue;
     const rg = g.getBoundingClientRect();
     g.setAttribute('data-banc-rangee', String(i));
@@ -76,7 +79,7 @@ const MESURER = () => {
         const idx = r.puces.findIndex((p) => !p.choisie);
         if (idx < 0) continue;
         await pg.evaluate(MESURER);   // les repères `data-banc-rangee` reposés sur l'écran d'origine
-        await pg.evaluate(({ i, k }) => { const g = document.querySelector(`[data-banc-rangee="${i}"]`); if (!g) return; const ps = [...g.querySelectorAll('.stc-puce, :scope > .n-segmente-choix, :scope > .n-v3-capsule-choix')].filter((e) => e.getClientRects().length); ps[k] && ps[k].click(); }, { i: r.i, k: idx });
+        await pg.evaluate(({ i, k }) => { const g = document.querySelector(`[data-banc-rangee="${i}"]`); if (!g) return; const ps = [...g.querySelectorAll('.stc-puce, :scope > .n-segmente-choix, :scope > .n-v3-capsule-choix, :scope > .n-v3-compteur')].filter((e) => e.getClientRects().length); ps[k] && ps[k].click(); }, { i: r.i, k: idx });
         await pg.waitForTimeout(900);
         const m2 = await pg.evaluate(MESURER);
         // La même rangée après le toucher : celle qui porte la puce touchée (un statut peut apparaître ou partir, « Annulées »).
@@ -88,7 +91,7 @@ const MESURER = () => {
         J.dit(nom, `P2 rangée ${r.i} : toucher une autre puce ne fait pas bouger la rangée`, stable, JSON.stringify({ avant: { h: r.h, ps: r.puces.map((p) => p.peinte) }, apres: apres && { h: apres.h, ps: apres.ps.map((p) => p.peinte) } }));
         // Remettre le statut d'avant (la rangée suivante est jugée sur l'écran d'origine : sous « En cours » seulement, « À envoyer · En route »).
         const avantCle = (r.puces.find((p) => p.choisie) || {}).cle;
-        if (avantCle) { await pg.evaluate((c) => { const b = [...document.querySelectorAll('.stc-puce, .n-segmente > .n-segmente-choix, .n-v3-capsule > .n-v3-capsule-choix')].find((e) => e.getClientRects().length && (e.innerText || '').replace(/[\d\s\u202f\u00a0]+/g, ' ').trim() === c); if (b) b.click(); }, avantCle); await pg.waitForTimeout(900); }
+        if (avantCle) { await pg.evaluate((c) => { const b = [...document.querySelectorAll('.stc-puce, .n-segmente > .n-segmente-choix, .n-v3-capsule > .n-v3-capsule-choix, .n-v3-compteurs > .n-v3-compteur')].find((e) => e.getClientRects().length && (e.innerText || '').replace(/[\d\s\u202f\u00a0]+/g, ' ').trim() === c); if (b) b.click(); }, avantCle); await pg.waitForTimeout(900); }
         const ch2 = apres && apres.ps.find((p) => p.choisie);
         if (ch2) J.dit(nom, `P3 rangée ${r.i} : après le toucher, la puce choisie est entière`, ch2.gauche >= 0 && ch2.droite <= m.W, JSON.stringify(ch2));
       }

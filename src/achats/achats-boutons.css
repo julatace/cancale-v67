@@ -54,7 +54,10 @@ html:root:root:root:root:root:root body [data-achats-barre] .n-fsc .n-ad-puce > 
 html:root:root:root:root:root:root body [data-achats-barre] .n-fsc .n-ad-puce .n-ad-puce-n,
 html:root:root:root:root:root:root body .av3-outils .n-v3-compteur .n-v3-compteur-n,
 html:root:root:root:root:root:root body .av3-outils .n-v3-compteur .n-v3-compteur-l,
-html:root:root:root:root:root:root body .av3-v4 .stc-b .stc-puce .stc-puce-n {
+html:root:root:root:root:root:root body .av3-v4 .stc-b .stc-puce .stc-puce-n,
+/* (21 déc., train 7) la VALEUR de « Comptes · Tous » : la tuile la peint déjà en gris (--n-encre-2) ; l'opacité .7/.8 de la puce de filtre
+   (contour.css, v4-ordinateur.css) s'y ajoutait ⇒ 4,47:1 le jour, 3,32:1 la nuit (banc accessibilite 1512). Le texte de la tuile, entier. */
+html:root:root:root:root:root:root body [data-achats-barre] .n-fsc .n-ad-puce .n-fsc-v {
   color: inherit !important; opacity: 1 !important; font-size: inherit !important;
 }
 html:root:root:root:root:root:root body [data-achats-barre] .n-fsc .n-ad-puce .n-ad-puce-n,
