@@ -18,7 +18,7 @@
 //  Le texte du PDF n'est JAMAIS gardé (il porte l'adresse de l'acheteur) : seuls la
 //  clé, le n° et l'état sont rangés, en scalaires (⇒ `meta`, §4.4).
 // ════════════════════════════════════════════════════════════════════════════
-import { transporteursNommes } from './transporteur-bordereau.js';
+import { transporteursNommes, sansFauxNoms, REGLE_NOMS_PDF } from './transporteur-bordereau.js';
 import { transporteurDeForme, FORME_CHRONOPOST_PROPRE } from './suivi-colis.js';
 // (17 nov., fiabilité-vitesse) texte-pdf.js (et pdf-lib, ≈ 180 Ko compressés) chargé À LA DEMANDE, dans
 // `transporteurDuPdf` : l'app importe ce module (par transporteur-anciens.js) pour ses constantes, et cet
@@ -36,14 +36,23 @@ const NOMS_COLLES = [
   ['shop2shop', /shop2shop/],
   ['relaiscolis', /relaiscolis/],
   ['colissimo', /colissimo/],
+  // (19 déc., transporteur-juste) MESURÉ : l'étiquette Vinted Go ne nomme son transporteur QUE par son adresse
+  // (« vintedgo.com/deals » ; le logo est une image) — deux étiquettes de sa base restaient « aucun nom » et la vente
+  // s'affichait sous le « vinted » par défaut de l'e-mail (shipping@relay.vinted.com, qui n'est pas une preuve).
+  ['vinted', /vintedgo/],
+  // « MyDHL » (DHL Express), « DHLParcel », « DHL eCommerce » collés.
+  ['dhl', /mydhl|dhlexpress|dhlparcel|dhlecommerce|dhlpaket/],
 ];
 
 export function transporteursDuPdf(texte) {
   const out = transporteursNommes(texte);
-  const colle = sansAccents(texte).toLowerCase().replace(/[^a-z0-9]/g, '');
+  // Les mots qui ne nomment personne (« GLS certified label » de DHL) sont retirés AUSSI du texte collé.
+  const colle = sansFauxNoms(sansAccents(texte).toLowerCase()).replace(/[^a-z0-9]/g, '');
   for (const [cle, re] of NOMS_COLLES) if (re.test(colle)) out.add(cle);
   if (out.has('shop2shop') && out.has('chronopost')) out.delete('shop2shop');
   if (out.has('inpost')) { out.delete('inpost'); out.add('mondialrelay'); }   // InPost = réseau Mondial Relay
+  // (19 déc.) Chrono Relais Europe livré par DPD (même règle que `transporteursNommes`, sur le texte collé aussi).
+  if (out.has('chronopost') && out.has('dpd') && /chronorelais|geopost/.test(colle)) out.delete('dpd');
   return out;
 }
 
@@ -61,7 +70,9 @@ export function codeMondialRelay(texte) {
   return codes.length === 1 ? { code: codes[0], suivi: codes[0].slice(2, 10) } : null;
 }
 // La version de la règle : une décision « aucun » prise AVANT elle est relue une fois (anciens bordereaux).
-export const REGLE_PDF = 2;
+// (19 déc., transporteur-juste) 4 : « GLS certified label » (DHL), « MyDHL », « vintedgo », Chrono Relais + DPD, le n°
+// Vinted Go à 16 chiffres. Une décision prise avant (« aucun », « plusieurs », et « gls » lu à la réception) est relue UNE fois.
+export const REGLE_PDF = REGLE_NOMS_PDF;
 // (29 nov., lot achats-plus) Une étiquette Colissimo NOMMÉE sans son n° (règle d'avant : aucun n° Colissimo lu dans le PDF)
 // est relue UNE fois sous cette règle (marque `g` posée sur sa décision).
 export const REGLE_PDF_COLISSIMO = 3;
@@ -81,6 +92,12 @@ export function suiviDuPdf(texte, cle) {
     cands = uniques([...t.matchAll(/(?:SUIVI|EXPEDITION|COLIS|TRACKING)[^0-9A-Z]{0,4}(?:N\s*[°ºO]?\s*)?(?:DE\s+)?[^0-9A-Z]{0,6}(\d{8}|\d{2} \d{3} \d{3}|\d{4} \d{4})(?![\d ]?\d)/g)].map((m) => m[1].replace(/ /g, '')));
   } else if (cle === 'vinted') {
     cands = uniques([...t.replace(/\s+/g, '').matchAll(/VGS\d{8,20}/g)].map((m) => m[0]));
+    // (19 déc.) MESURÉ : l'étiquette Vinted Go imprime « Numéro de suivi: 1234567890 123456 » (16 chiffres, en deux groupes).
+    // Seulement juste après « suivi », recollé ; la forme Vinted Go à 16 chiffres (`FORME_SUIVI.vinted`).
+    if (!cands.length) {
+      cands = uniques([...t.matchAll(/SUIVI[^0-9A-Z]{0,6}((?:\d[ ]?){15}\d)(?![\d])/g)].map((m) => m[1].replace(/ /g, ''))).filter((n) => /^\d{16}$/.test(n));
+      return cands.length === 1 ? cands[0] : '';
+    }
   } else if (cle === 'colissimo') {
     // (29 nov., lot achats-plus) L'ID13 Colissimo imprimé sous le code-barres (« 6B 1234 5678 901 », groupes espacés) :
     // UN seul dans le texte, ancré sur SA lettre (chiffre de 5 à 9 avant, 11 chiffres après) ; deux ⇒ rien.
@@ -114,4 +131,5 @@ export async function transporteurDuPdf(pdf) {
 }
 
 // Les champs SCALAIRES rangés sur la ligne du bordereau (⇒ `meta`).
-export const champsPdf = (d) => ({ pdfLu: d.etat, transporteurPdf: d.t || '', suiviPdf: d.s || '' });
+// (19 déc.) + `pdfRegle` : la version de la règle qui a lu (une décision plus ancienne peut être relue et remplacée).
+export const champsPdf = (d) => ({ pdfLu: d.etat, transporteurPdf: d.t || '', suiviPdf: d.s || '', pdfRegle: REGLE_PDF });

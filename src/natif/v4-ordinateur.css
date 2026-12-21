@@ -199,7 +199,10 @@
   html:root:root:root:root body nav.n-laterale[data-n-laterale] {
     --lat-survol: color-mix(in srgb, var(--n-v3-encre) 6%, transparent); --lat-h: 44px; --lat-entre: 2px; --lat-groupe: 20px; --lat-titre: 6px; --lat-tete: 16px; --lat-pied: 12px;
     padding: 16px 12px calc(12px + var(--n-bas-sur, 0px)) !important; }   /* (17 déc., audit tablette T11) la barre d'accueil d'un iPad installé (0 ailleurs) */
-  @media (max-height: 900px) and (hover: hover) and (pointer: fine) { html:root:root:root:root body nav.n-laterale[data-n-laterale] { --lat-h: 40px; --lat-groupe: 16px; } }
+  /* (21 déc., train 4) Le groupe « Sites » (eBay, Leboncoin, Vestiaire, Vinted : les quatre sites se voient) ajoute un titre et trois
+     entrées : à 900 px, 30 px repris sur les espaces (groupes 16 → 12, entrées 2 → 1) — la colonne entière tient sans défiler
+     (banc navigation-tache J ; 656 px pour 639 avant). */
+  @media (max-height: 900px) and (hover: hover) and (pointer: fine) { html:root:root:root:root body nav.n-laterale[data-n-laterale] { --lat-h: 40px; --lat-groupe: 12px; --lat-entre: 1px; } }
   @media (max-height: 820px) and (hover: hover) and (pointer: fine) { html:root:root:root:root body nav.n-laterale[data-n-laterale] { --lat-h: 36px; --lat-groupe: 14px; --lat-titre: 4px; --lat-tete: 12px; --lat-pied: 8px; padding-block: 12px 8px !important; } }
   @media (max-height: 720px) and (hover: hover) and (pointer: fine) { html:root:root:root:root body nav.n-laterale[data-n-laterale] { --lat-h: 32px; --lat-entre: 1px; --lat-groupe: 10px; --lat-titre: 2px; --lat-tete: 8px; --lat-pied: 6px; padding-block: 8px 6px !important; } }
 
@@ -483,3 +486,11 @@
   html:root:root:root:root body .n-vt-volet .n-groupe-carte > * { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
 }
 }
+
+/* (20 déc., train 4) Le groupe « Sites » de la colonne : UNE rangée de logos de 44 px (le nom en bulle et pour le lecteur d'écran) —
+   quatre sites ajoutent une ligne, la colonne tient toujours à 900 px de haut (banc navigation-tache J). Réduite, la colonne garde
+   ses entrées l'une sous l'autre (la rangée y redevient une colonne de ronds). */
+html:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-groupe[data-n-rangee] { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 4px !important; }
+html:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-groupe[data-n-rangee] > .n-laterale-titre { flex: 0 0 100% !important; }
+html:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-groupe[data-n-rangee] > .n-laterale-entree { flex: 0 0 44px !important; width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important; justify-content: center !important; gap: 0 !important; }
+html:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-groupe[data-n-rangee] > .n-laterale-entree > .n-laterale-libelle { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; }

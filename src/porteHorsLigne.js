@@ -90,8 +90,15 @@ export function noterVerification(stock, session, maintenant = Date.now()) {
   const uid = session && session.user && session.user.id;
   const rt = empreinteSession(session);
   if (!uid || !rt) return false;
+  // (21 déc.) La porte revérifie chaque minute d'usage et au geste qui revient : le drapeau ne se RÉÉCRIT que s'il change
+  // (autre compte, autre session) ou s'il a plus d'une heure — jamais à chaque toucher (sur 7 jours de validité, une heure
+  // de retard au plus ne change rien). Une date dans le futur (horloge reculée) se réécrit.
+  const avant = lireJson(stock, cleLaissezPasser(uid));
+  if (avant && avant.uid === String(uid) && avant.rt === rt && Number.isFinite(avant.at) && avant.at <= maintenant
+    && maintenant - avant.at < REECRITURE_LAISSEZ_PASSER_MS) return true;
   try { stock.setItem(cleLaissezPasser(uid), JSON.stringify({ uid: String(uid), at: maintenant, rt })); return true; } catch (_) { return false; }
 }
+export const REECRITURE_LAISSEZ_PASSER_MS = 3600000;
 // Un refus du serveur (ou une déconnexion) : le drapeau part. Sans uid : tous.
 export function effacerLaissezPasser(stock, uid) {
   try {

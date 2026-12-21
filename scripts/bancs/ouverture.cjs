@@ -62,7 +62,8 @@ const SEUL = process.env.SEUL ? String(process.env.SEUL).split(',') : null;
 const DEBUG = !!process.env.DEBUG;
 try { fs.mkdirSync(SHOTS, { recursive: true }); } catch (_) {}
 
-let base = fabriquer({ comptes: 4, volumeReel: true, annonces: 1000, ...(process.env.BASE_FORME_REELLE ? { formeReelle: true, annoncesNeuves: Number(process.env.BASE_FORME_REELLE) || 6 } : {}) });   // BASE_FORME_REELLE=<n> : N° sous les noms que l'app lit, n annonces neuves par compte
+// (19 déc., ventes-rapide) BASE_COMPTES / BASE_VENTES : une autre échelle (ex. 5 comptes, 4 000 ventes) — diagnostic ; la CI garde 4 et la base d'avant.
+let base = fabriquer({ comptes: Number(process.env.BASE_COMPTES) || 4, volumeReel: true, annonces: 1000, ...(Number(process.env.BASE_VENTES) > 0 ? { ventes: Number(process.env.BASE_VENTES) } : {}), ...(process.env.BASE_FORME_REELLE ? { formeReelle: true, annoncesNeuves: Number(process.env.BASE_FORME_REELLE) || 6 } : {}) });   // BASE_FORME_REELLE=<n> : N° sous les noms que l'app lit, n annonces neuves par compte
 
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d != null && d !== '' ? ' — ' + d : '')); };
@@ -577,6 +578,9 @@ const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 
       if (process.env.TEXTE_11 && quoi === 'cache chaud (2e)') fs.writeFileSync(process.env.TEXTE_11, await pg.evaluate((e) => { const a = document.querySelector(`[data-attente-ecran="${e}"]`); return a ? a.innerText : ''; }, ecran).catch(() => ''));
       if (DEBUG) console.log('   DOM : ' + JSON.stringify(await pg.evaluate(() => { const n = document.querySelectorAll('*').length; const main = document.querySelector('.vrm-main'); const ventes = document.querySelectorAll('[data-attente-ecran] .n-rangee, [data-attente-ecran] [data-vente], [data-attente-ecran] li').length; const copies = document.querySelectorAll('[data-copie-ecran] *').length; const caches = [...document.querySelectorAll('.vrm-attente-cache *')].length; return { n, main: main ? main.querySelectorAll('*').length : null, lignes: ventes, copie: copies, cache: caches }; }).catch((e) => String(e))));
       if (DEBUG) console.log('   lectures : ' + (await pg.evaluate(() => window.__lec || []).catch(() => [])).join(' · '));
+      // (19 déc., ventes-rapide) RESEAU_11=1 : chaque lecture de la base reçue avant l'écran prêt (départ → fin, ms depuis la
+      // navigation) — pour voir les cascades (une lecture qui attend la réponse d'une autre). Diagnostic seulement.
+      if (process.env.RESEAU_11) console.log('   réseau : ' + (await pg.evaluate((tp) => performance.getEntriesByType('resource').filter((r) => /\/rest\/v1\//.test(r.name) && (tp == null || r.responseEnd <= tp)).sort((a, b) => a.startTime - b.startTime).map((r) => Math.round(r.startTime) + '→' + Math.round(r.responseEnd) + ' ' + decodeURIComponent(r.name.split('/rest/v1/')[1] || '').slice(0, 110)).join('\n     '), pret).catch(() => '')));
       if (DEBUG) console.log('   plus lourdes : ' + (site.parLecture || []).sort((a, b) => b[0] - a[0]).slice(0, 12).map(([n, u]) => Math.round(n / 1024) + ' Ko ' + u).join('\n     '));
       dit(pret != null, `11 ${quoi} : ${ecran} prêt en ${pret} ms (premier rendu ${m.fcp} ms, JS ${m.jsKo} Ko)`);
       // (5 déc.) SEUILS_11="copie=1000,chaud=3000,froid=3000" : les cibles de vitesse (CI « Vitesse d'ouverture »). Sans la

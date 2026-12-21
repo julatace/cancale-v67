@@ -37,12 +37,16 @@ export function lusDeLignes(lignes, type) {
 //   comptes  : [{ uid, nom }] des comptes Vinted reliés (gardés dans les totaux)
 //   lus      : lusDeLignes(...) · null
 //   captures : la projection publique de /api/sante (`captures`) · null
-export function etatLecture({ type, comptes, lus, captures } = {}) {
+// (19 déc.) Une panne vue sur l'ensemble des comptes n'est pas dite à un vendeur dont un compte a reçu ce type depuis moins
+// de 24 h (ses données à lui arrivent : l'extension a repris par une autre route) — il ne reçoit que ce qui le concerne.
+export const FRAIS_MS = 24 * 3600e3;
+export function etatLecture({ type, comptes, lus, captures, maintenant = Date.now() } = {}) {
   const c = Array.isArray(comptes) ? comptes.filter((x) => x && /^\d+$/.test(String(x.uid || ''))) : [];
   if (!c.length || !SUFFIXES[type]) return null;
   if (captures && typeof captures === 'object' && captures.perime === false && Array.isArray(captures.pannes)) {
     const p = captures.pannes.find((x) => x && x.type === type);
-    if (p) return { cle: 'panne', type, depuis: ms(p.depuis) };
+    const lesSiens = lus && typeof lus === 'object' && c.some((x) => { const t = Number(lus[String(x.uid)]) || 0; return t > 0 && maintenant - t >= 0 && maintenant - t < FRAIS_MS; });
+    if (p && !lesSiens) return { cle: 'panne', type, depuis: ms(p.depuis) };
   }
   if (!lus || typeof lus !== 'object') return null;
   const manquants = c.filter((x) => !(String(x.uid) in lus));

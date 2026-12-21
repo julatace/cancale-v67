@@ -31,4 +31,7 @@ export default {
   "emk.remise.aucune": "Tutti andrebbero sotto il prezzo minimo: non è partito nulla.",
   "emk.remise.ecartes": "Esclusi ({n}) — sotto il prezzo minimo, o minimo non letto: {liste}",
   "emk.remise.ecartes.court": "Esclusi: {n} (prezzo minimo)",
+  "plu.titre": "Non letto da eBay",
+  "plu.reessayer": "Riprova",
+  "plu.voir": "Vedi sopra",
 };

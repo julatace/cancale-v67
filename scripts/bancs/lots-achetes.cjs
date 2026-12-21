@@ -8,7 +8,7 @@ require('./_porte-banc.cjs');
 //    · « Lot de 2 Adidas » (50 €, TX_B) : 2 articles vendus séparément, argent reçu ⇒ « Remboursé ✓ » et le bénéfice ;
 //    · 50 fiches au MÊME titre, reliées à rien (la recherche, jamais une ressemblance) ; un achat simple (aucun suivi).
 //  Récit : docs/passation/2026-12-17-lots-achetes.md. 390 tactile (clair ET sombre) et 1512 ; `BANC_DESIGN_V2=defaut`.
-//    R  la rangée d'Achats : « Lot de 4 · Nike », la barre, « … récupérés · 4 cases sur 4 » ; l'achat simple n'a rien ;
+//    R  la rangée d'Achats : « Lot de 4 · Nike », la barre, « 2/4 vendus · 160 € » (20 déc.) ; l'achat simple n'a rien ;
 //    F  la feuille : le récupéré, « sur 300 € », la grille (tuile large « Cases 1 et 2 · vendues ensemble », comptée UNE fois) ;
 //    M  « Modifier » ⇒ 5 cases ⇒ la case 5 vide « à relier » ;
 //    L  « Relier la case 5 » : recherche, « Du même achat » (Sûr), « Relier N° … » ⇒ le lien SANS prix, la case 5 écrite ;
@@ -90,7 +90,7 @@ const mesure = () => {
 const lire = (pg, k) => pg.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } }, k);
 const toucher = (pg, sel) => pg.evaluate((sel) => { const e = [...document.querySelectorAll(sel)].find((x) => x.getClientRects().length); const b = e && (e.matches('button') ? e : e.querySelector('button') || e); if (b) { b.scrollIntoView({ block: 'center' }); b.click(); return true; } return false; }, sel);
 async function montrerFinalises(pg) {
-  await toucher(pg, '[data-av-pastille="finalises"]');
+  await toucher(pg, '[data-av-pastille="termines"]');
   return attendre(pg, (tx) => !!document.querySelector(`[data-av-tuile="${tx}"]`), 20000, TX_A);
 }
 async function ouvrirLot(pg, tx) {
@@ -109,13 +109,13 @@ const fermerFeuille = async (pg) => { await pg.keyboard.press('Escape').catch(()
       console.log(`\n── Suivi des lots · ${W} · ${theme}`);
       const A = await ouvrir(nav, { W: tel ? 390 : 1512, sombre, b: baseLots(), url: '/?tab=achats', dsf: DSF });
       const pg = A.pg;
-      await attendre(pg, () => !!document.querySelector('[data-av-pastille="finalises"]'), 45000);
+      await attendre(pg, () => !!document.querySelector('[data-av-pastille="termines"]'), 45000);
       dit(await montrerFinalises(pg), 'Achats (Finalisés) montre le lot');
       // R — la rangée.
       await attendre(pg, (tx) => { const r = document.querySelector(`[data-av-tuile="${tx}"]`); return !!r && r.getAttribute('data-achat-lot-suivi') === 'lu' && /4\/4/.test(r.textContent || ''); }, 40000, TX_A);
       const rg = await pg.evaluate(([a, s]) => { const r = document.querySelector(`[data-av-tuile="${a}"]`), q = document.querySelector(`[data-av-tuile="${s}"]`);
         return { t: r ? (r.textContent || '').replace(/\s+/g, ' ') : '', pct: r ? r.getAttribute('data-achat-lot-pct') : '', simple: !!(q && q.hasAttribute('data-achat-lot-suivi')) }; }, [TX_A, TX_SIMPLE]);
-      dit(/Lot de 4 · Nike/.test(rg.t) && /160 € récupérés · 4\/4/.test(rg.t) && !/Reçu attendu/.test(rg.t) && !/paire/i.test(rg.t), 'R « Lot de 4 · Nike », « 160 € récupérés · 4/4 », sans « Reçu attendu » ni « paire »', rg.t.slice(0, 200));
+      dit(/Lot de 4 · Nike/.test(rg.t) && /2\/4 vendus · 160 €/.test(rg.t) && !/Reçu attendu/.test(rg.t) && !/paire/i.test(rg.t), 'R « Lot de 4 · Nike », « 2/4 vendus · 160 € » (20 déc. : vendus sur le total, puis l’argent revenu), sans « Reçu attendu » ni « paire »', rg.t.slice(0, 200));
       // R — rien ne déborde : la pile dans la case de la vignette, le prix entier, la ligne sur UNE ligne.
       const geo = await pg.evaluate((tx) => { const r = document.querySelector(`[data-av-tuile="${tx}"]`); if (!r) return null; const b = r.getBoundingClientRect();
         const v = r.querySelector('.n-v3-ligne-valeur'), p = r.querySelector('.n-v4-lot-pile'), l = r.querySelector('.n-v4-lot-suivi');

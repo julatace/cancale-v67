@@ -72,7 +72,9 @@ export function effacerApercu(racine) {
 
 // Marque l'écran. `style(el)` rend le poids de police (injecté : testable hors
 // navigateur). Rend { nettes, floutees } (nombre de lignes de liste).
-export function marquerApercu(racine, style = (el) => { try { return getComputedStyle(el).fontWeight; } catch (_) { return 400; } }) {
+// (20 déc.) `netLigne(el)` (facultatif) : une ligne au-delà des 3 premières reste NETTE si elle le rend vrai — pour un
+// ANCIEN abonné, les lignes datées d'avant la fin de sa période payée (src/abonnement/offresApp.js `netParDate`).
+export function marquerApercu(racine, style = (el) => { try { return getComputedStyle(el).fontWeight; } catch (_) { return 400; } }, netLigne = null) {
   if (!racine) return { nettes: 0, floutees: 0 };
   effacerApercu(racine);
   racine.setAttribute('data-apercu', '');
@@ -81,7 +83,7 @@ export function marquerApercu(racine, style = (el) => { try { return getComputed
     if (!el || el.nodeType !== 1 || el.hasAttribute('data-apercu-garde')) return;
     const lignes = lignesDeListe(el);
     if (lignes) {
-      lignes.forEach((r, i) => { if (i < APERCU_LIGNES) { bilan.nettes++; visiter(r, true); } else { bilan.floutees++; flouter(r); } });
+      lignes.forEach((r, i) => { if (i < APERCU_LIGNES || (netLigne && netLigne(r) === true)) { bilan.nettes++; visiter(r, true); } else { bilan.floutees++; flouter(r); } });
       for (const c of el.children) if (!lignes.includes(c)) visiter(c, net);
       return;
     }
@@ -94,6 +96,26 @@ export function marquerApercu(racine, style = (el) => { try { return getComputed
     for (const c of el.children) visiter(c, false);
   };
   for (const c of racine.children) visiter(c, false);
+  // (20 déc.) Une ligne DATÉE que `netLigne` garde nette, ou un élément GARDÉ (`data-apercu-garde` : « Passer à… »,
+  // « Pourquoi ? », les onglets de vue d'un ancien abonné), peut se trouver dans un bloc déjà flouté en entier (un groupe
+  // par mois, une ligne au texte mêlé) : on défloute ce bloc et on floute à sa place ses AUTRES enfants — rien de plus ne
+  // devient lisible que ce qui est gardé net.
+  const gardes = [
+    ...(netLigne ? Array.from(racine.querySelectorAll('[data-vrm-ts]')).filter((e) => netLigne(e) === true) : []),
+    ...Array.from(racine.querySelectorAll('[data-apercu-garde]')),
+  ];
+  if (gardes.length) {
+    const deflouter = (e) => { e.removeAttribute('data-apercu-floute'); e.removeAttribute('aria-hidden'); e.removeAttribute('inert'); try { e.inert = false; } catch (_) {} };
+    for (const e of gardes) {
+      let a = e.closest('[data-apercu-floute]');
+      while (a && a !== racine && racine.contains(a)) {
+        deflouter(a);
+        for (const c of Array.from(a.children)) if (!gardes.some((n) => c === n || c.contains(n))) flouter(c);
+        a = e.closest('[data-apercu-floute]');
+      }
+      if (e.hasAttribute('data-vrm-ts')) e.querySelectorAll('[data-apercu-floute]').forEach(deflouter);
+    }
+  }
   return bilan;
 }
 

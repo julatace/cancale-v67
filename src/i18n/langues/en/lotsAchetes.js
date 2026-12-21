@@ -69,5 +69,10 @@ export default {
   "lotsuivi.attente": {
     "one": "{n} sale not received yet",
     "other": "{n} sales not received yet"
-  }
+  },
+  "lotsuivi.ligne.pasSu": "— · sales not read yet",
+  "lotsuivi.ligne.aRelier": {"one": "{n} item to link", "other": "{n} items to link"},
+  "lotsuivi.ligne.aRelierSansN": "Items to link",
+  "lotsuivi.ligne.auMoins": "at least {recu}",
+  "lotsuivi.ligne.vendus": "{n}/{total} sold"
 };
