@@ -1048,15 +1048,15 @@ html:root:root:root:root:root:root:root:root body .stc-b .stc-defile > .n-fsc-fu
 }
 /* (19 déc., clic-partout, revue des captures 390) La touche « Imprimer » de la rangée sort de la ligne du titre : posée en bas à droite,
    à côté de la ligne du transport (place libre), elle rend au titre et au prix toute la largeur (« Foxtrot Cabas… » coupé à 72 px). La
-   ligne N° · limite et celle du transport gardent 64 px à droite (la touche : 60 px fixes, voir dessous) :
+   ligne N° · limite et celle du transport gardent 66 px à droite (la touche : 62 px fixes, voir dessous) :
    aucun texte ne passe dessous (banc imprimer-ligne T2b, T2c). */
 @layer vrm-v3 {
   :root:root:root:root body .n-vt-rang-il.n-v3-ligne[data-vn-rang] > .n-vn-il-bloc { position: absolute !important; right: 0 !important; bottom: 8px !important; z-index: 1 !important; }
-  /* (21 déc., train 4 — CI) La touche a une LARGEUR FIXE (60 px, libellé 10,5 px) : sa place ne dépend plus de la police (66–68 px en
-     CI sans Inter, 57–59 ici), et les deux lignes gardent 64 px — la touche ne couvre aucun texte (imprimer-ligne T2c) ET « 12 ·
-     demain » tient sur sa ligne (onglets-v3 V8/V11 : rangées de 108 px ; mesuré sans Inter : 138 px demandés, 142 laissés). */
-  :root:root:root:root:root body .n-vt-rang-il.n-v3-ligne[data-vn-rang] > .n-vn-il-bloc .n-bouton.n-vn-il[data-n-variante] { width: 60px !important; min-width: 60px !important; max-width: 60px !important; padding: 4px 2px !important; font-size: 10.5px !important; letter-spacing: -.01em !important; overflow: hidden !important; }
-  :root:root:root:root body .n-vt-rang-il.n-v3-ligne[data-vn-rang] :is(.n-v3-ligne-sous, .n-v3-ligne-sous2) { padding-right: 64px !important; box-sizing: border-box !important; }
+  /* (21 déc., train 4 — CI) La touche a une LARGEUR FIXE (62 px, libellé 11 px serré de 2 %) : sa place ne dépend plus de la police
+     (66–68 px en CI sans Inter, 57–59 ici), et les deux lignes gardent 66 px — la touche ne couvre aucun texte (imprimer-ligne T2c)
+     ET « 12 · demain » tient sur sa ligne (onglets-v3 V8/V11 : rangées de 108 px ; mesuré sans Inter : 138 px demandés, 140 laissés). */
+  :root:root:root:root:root body .n-vt-rang-il.n-v3-ligne[data-vn-rang] > .n-vn-il-bloc .n-bouton.n-vn-il[data-n-variante] { width: 62px !important; min-width: 62px !important; max-width: 62px !important; padding: 4px 2px !important; font-size: 11px !important; letter-spacing: -.02em !important; overflow: hidden !important; }
+  :root:root:root:root body .n-vt-rang-il.n-v3-ligne[data-vn-rang] :is(.n-v3-ligne-sous, .n-v3-ligne-sous2) { padding-right: 66px !important; box-sizing: border-box !important; }
   /* (20 déc., train 4 — capture ligne-transport : « demain 1| » tranché net à côté de « Imprimer ») La ligne N° · limite passe à la
      ligne plutôt que de couper l'échéance : chaque morceau reste entier. */
   :root:root:root:root body .n-vt-rang-il.n-v3-ligne[data-vn-rang] .n-v3-ligne-sous { flex-wrap: wrap !important; row-gap: 2px !important; overflow: visible !important; }
