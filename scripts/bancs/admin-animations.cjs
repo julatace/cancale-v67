@@ -100,7 +100,8 @@ async function proprietaire(nav, vue, b, G) {
   for (const [k, id] of lignes.entries()) {
     const a = attenduDe(id);
     if (!a) { manques.push(id + ': rien d’attendu'); continue; }
-    await cliquerVisible(pg, `[data-galerie-rejouer="${id}"]`);
+    // Le data-* est sur le cadre de la rangée (src/natif/Rangee.jsx) ; le geste est SON bouton.
+    await cliquerVisible(pg, `[data-galerie-rejouer="${id}"] button`);
     const vu = await attendre(pg, () => visible(pg, a.sel), 8000);
     const joue = await pg.getAttribute('[data-galerie]', 'data-galerie-joue').catch(() => '');
     if (!vu || joue !== id) manques.push(`${id}: vu=${vu} joue=${joue}`);
