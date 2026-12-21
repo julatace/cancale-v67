@@ -51353,6 +51353,7 @@ function cadenceDe(regle, uid) {
 const RA_BAISSE_PCT = [5, 10, 15];
 const RA_BAISSE_JOURS = [7, 14, 30];
 const RA_TEXTE_MAX = 1000;
+const RAISON_TEXTE_LONG = `Un texte de ${RA_TEXTE_MAX} caractères au plus.`;   // (train 7) une phrase, dite à deux endroits
 const RA_VARIANTES_MAX = 4;
 // La valeur lue : `main` superposé de la ligne (clé présente dans la ligne ⇒ elle gagne).
 function superposerReglagesAuto(main, ligne) {
@@ -51576,13 +51577,13 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
   }
   if (cle === 'vinted_offre_refus_msg') {
     const t = raTexte(demande);
-    return t == null ? { ok: false, code: 'forme', raison: `Un texte de ${RA_TEXTE_MAX} caractères au plus.` } : { ok: true, valeur: t };
+    return t == null ? { ok: false, code: 'forme', raison: RAISON_TEXTE_LONG } : { ok: true, valeur: t };
   }
   if (cle === 'vinted_offre_accepte_msg') {
     const d = demande && typeof demande === 'object' && !Array.isArray(demande) ? demande : null;
     if (!d) return { ok: false, code: 'forme', raison: 'Réglage illisible.' };
     const t = d.texte == null ? '' : raTexte(d.texte);
-    if (t == null) return { ok: false, code: 'forme', raison: `Un texte de ${RA_TEXTE_MAX} caractères au plus.` };
+    if (t == null) return { ok: false, code: 'forme', raison: RAISON_TEXTE_LONG };
     if (d.siNonEngagee != null && typeof d.siNonEngagee !== 'boolean') return { ok: false, code: 'forme', raison: 'Oui ou non.' };
     return { ok: true, valeur: { v: 1, texte: t, siNonEngagee: d.siNonEngagee !== false } };
   }

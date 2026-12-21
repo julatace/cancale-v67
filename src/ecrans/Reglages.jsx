@@ -105,7 +105,8 @@ import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement
 // dans le texte de l'app (`_source-app.cjs`), l'import les déclarait deux fois.
 import { installerExtensionIci, boutiqueOrion } from '../navigateurExtension.js';
 // (19 déc., offres 20/25) Solo et Pro : deux cartes ; Solo = une plateforme, choisie en un toucher.
-import { OffresSoloPro, ChoixFormule, annuelDe, choisirPlateforme, plateformeChoisie, HerosOffres, phraseEssai } from '../abonnement/PlansSoloPro.jsx';
+import { ChoixFormule, annuelDe, choisirPlateforme, plateformeChoisie } from '../abonnement/PlansSoloPro.jsx';
+import { OffresSoloPro, HerosOffres, phraseEssai } from '../abonnement/OffresVitrine.jsx';   // (21 déc.) les offres à l'écran, hors du démarrage
 import { lignesQuotas } from '../abonnement/offresApp.js';   // (20 déc.) « 3/5 ce mois-ci » du Gratuit
 import { NOMS_PLATEFORMES_SOLO } from '../../api/_lib/plan-regle.js';
 import { PRIX_PRO_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';

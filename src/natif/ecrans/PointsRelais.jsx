@@ -14,7 +14,6 @@ import { Carte, Segmente } from '../index.js';
 import { LogoTransporteur } from '../../PastilleTransporteur.jsx';
 import { nomDuTransporteur } from '../../transporteursVisuels.js';
 import { statsPointsRelais, lienCartePoint, SEMAINES_COURBE, PARTS_DONUT } from '../../statsPointsRelais.js';
-import { reunirPubTransp } from '../../statsTransporteurs.js';
 import './stats.css';
 
 const PERIODES = { j30: 30, j90: 90, tout: 120 };   // (16 déc.) « 4 mois » est 4 mois (120 j), comme son libellé
@@ -22,24 +21,9 @@ const lire = (k, ok, d) => { try { const v = localStorage.getItem(k); return ok.
 const garder = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* rien */ } };
 const apple = () => { try { return /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent || ''); } catch (_) { return false; } };
 
-// La publication des achats par transporteur (l'écran Achats l'écrit sur cet appareil, de CE compte VRM). null = pas su.
-export function lirePubAchats(owner) {
-  const lireCle = (cle) => { try { const v = JSON.parse(localStorage.getItem(cle) || 'null'); return v && Array.isArray(v.L) && owner && v.owner === owner ? v.L : null; } catch (_) { return null; } };
-  return reunirPubTransp('achats', lireCle).L;
-}
-export function usePubAchats(owner) {
-  const [L, setL] = React.useState(() => lirePubAchats(owner));
-  React.useEffect(() => {
-    // La publication passe par `save` (src/App.jsx), qui écrit l'appareil APRÈS un court délai : le signal arrive avant
-    // l'écriture. On relit tout de suite, puis une fois l'écriture faite.
-    let minuteurs = [];
-    const lireMaintenant = () => setL(lirePubAchats(owner));
-    const relire = () => { lireMaintenant(); minuteurs.forEach(clearTimeout); minuteurs = [400, 1500].map((ms) => setTimeout(lireMaintenant, ms)); };
-    relire(); window.addEventListener('vrm:stats-transporteurs', relire); window.addEventListener('storage', relire);
-    return () => { minuteurs.forEach(clearTimeout); window.removeEventListener('vrm:stats-transporteurs', relire); window.removeEventListener('storage', relire); };
-  }, [owner]);
-  return L;
-}
+// (21 déc.) `lirePubAchats` / `usePubAchats` vivent dans ./pubAchats.js : Argent (Comptabilite.jsx, au démarrage) les lit sans
+// charger cet écran ni son français.
+export { lirePubAchats, usePubAchats } from './pubAchats.js';
 
 const j = (v) => (v == null ? '—' : tr('pr.jours', { j: nombre(v) }));
 const p = (v) => (v == null ? '—' : tr('pr.pct', { p: nombre(v) }));
