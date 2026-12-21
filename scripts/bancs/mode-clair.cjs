@@ -72,6 +72,19 @@ const MESURE = ([clavier]) => {
   const arrets = (img) => (img.match(/rgba?\([^)]+\)|#[0-9a-fA-F]{3,8}\b/g) || []).map((x) => { if (x[0] === '#') { const h = x.length === 4 ? x.slice(1).split('').map((c) => c + c).join('') : x.slice(1, 7); return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16), a: 1 }; } return parse(x); }).filter(Boolean);
   const racine = parse(getComputedStyle(document.body).backgroundColor) || { r: 255, g: 255, b: 255, a: 1 };
   const aImage = (x) => x.tagName === 'IMG' || x.tagName === 'VIDEO' || x.tagName === 'CANVAS' || (getComputedStyle(x).backgroundImage || '').includes('url(');
+  // (21 déc.) Une DIODE (`radial-gradient(circle at Xpx Y%, encre 0 3px, transparent 3.6px)`, la famille « tuile + diode ») ne peint
+  // qu'un disque de quelques px : elle n'est le fond du point mesuré que si le point tombe DANS ce disque. Tout autre dégradé
+  // reste jugé comme avant (le pire arrêt).
+  const horsDuPoint = (x, img, X, Y) => {
+    const P = '(-?[\\d.]+px|-?[\\d.]+%|calc\\(100% - [\\d.]+px\\))';
+    const m = new RegExp('^radial-gradient\\(circle at ' + P + ' ' + P + ',[^]*?(?:rgba?\\([^)]*\\)|transparent) ([\\d.]+)px\\)$').exec(img.trim());
+    if (!m || /,\s*(?:radial|linear|conic)-gradient/.test(img)) return false;
+    const R = parseFloat(m[3]); if (!(R > 0 && R <= 8)) return false;
+    const r0 = x.getBoundingClientRect(), k = getComputedStyle(x), bl = parseFloat(k.borderLeftWidth) || 0, bt = parseFloat(k.borderTopWidth) || 0;
+    const w = r0.width - bl - (parseFloat(k.borderRightWidth) || 0), h = r0.height - bt - (parseFloat(k.borderBottomWidth) || 0);
+    const pos = (t, L) => (/^calc/.test(t) ? L - parseFloat(t.slice(10)) : /%$/.test(t) ? L * parseFloat(t) / 100 : parseFloat(t));
+    return Math.hypot(X - (r0.left + bl + pos(m[1], w)), Y - (r0.top + bt + pos(m[2], h))) > R + 1;
+  };
   // Le fond RÉEL sous un point de l'élément ; `null` si une photo est derrière (on ne juge pas un texte posé sur une photo).
   const fondDe = (el, clair, px, py) => {
     const r = el.getBoundingClientRect();
@@ -81,7 +94,7 @@ const MESURE = ([clavier]) => {
     const suite = i0 < 0 ? chaine : pile.slice(i0);
     const couches = []; let x = null;
     for (let i = 0; i < suite.length; i++) { x = suite[i]; if (x !== el && aImage(x)) return null; const cs = getComputedStyle(x); const img = cs.backgroundImage;
-      if (img && img !== 'none' && /gradient/.test(img)) { const a = arrets(img).filter((c) => c.a > 0.5); if (a.length) { const pire = a.sort((p, q) => (clair ? lum(q) - lum(p) : lum(p) - lum(q)))[0]; couches.push({ ...pire, a: 1 }); break; } }
+      if (img && img !== 'none' && /gradient/.test(img) && !horsDuPoint(x, img, X, Y)) { const a = arrets(img).filter((c) => c.a > 0.5); if (a.length) { const pire = a.sort((p, q) => (clair ? lum(q) - lum(p) : lum(p) - lum(q)))[0]; couches.push({ ...pire, a: 1 }); break; } }
       const c = parse(cs.backgroundColor); if (c && c.a > 0) { couches.push(c); if (c.a >= 0.999) break; }
       x = null; }
     let f = x ? null : { ...racine, a: 1 };

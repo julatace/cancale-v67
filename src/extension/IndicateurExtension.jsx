@@ -58,7 +58,7 @@ export default function IndicateurExtension() {
     <>
       <button ref={bouton} type="button" className="n-ie-bouton" data-ie="" data-ie-etat={v.etat} data-ie-n={v.n == null ? '' : String(v.n)} data-ie-raison={v.raison || undefined}
         aria-haspopup="dialog" aria-expanded={ouvert ? 'true' : 'false'} aria-controls={ouvert ? 'vrm-ie-feuille' : undefined}
-        aria-label={tr('ie.titre') + ' — ' + phrase} data-bulle={phrase} onClick={() => poserOuvert((o) => !o)}>
+        aria-label={chiffre + ' · ' + tr('ie.titre') + ' — ' + phrase} data-bulle={phrase} onClick={() => poserOuvert((o) => !o)}>
         <span className="n-ie-diode" data-ie-diode={v.etat} aria-hidden="true"/>
         <span className="n-ie-n" aria-hidden="true">{chiffre}</span>
       </button>

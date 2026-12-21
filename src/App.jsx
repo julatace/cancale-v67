@@ -18879,7 +18879,7 @@ function LigneMenuLat({ icone, libelle, onClick, coche, attrs = null, ferme = tr
 // au-dessus de la carte (à sa droite quand la colonne est réduite). Échap le ferme et rend le focus à la carte ; un clic dehors
 // ou Tab le ferment ; ↑ ↓ Début Fin passent d'une ligne à l'autre (src/natif/clavierMenus.js).
 // (20 déc., logo-extension-sites) Le voyant de l'extension, à côté du logo (chargé à la demande).
-const IndicateurExtensionDiffere = React.lazy(() => import('./extension/IndicateurExtension.jsx'));
+const IndicateurExtensionDiffere = lazySur(() => import('./extension/IndicateurExtension.jsx'));
 function MenuCompteLateral({ ouvert, ancre, reduite, onFermer, libelle, children }) {
   const ref = React.useRef(null);
   const [pos, setPos] = React.useState(null);
