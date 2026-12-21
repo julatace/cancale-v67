@@ -153,6 +153,8 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
       J.dit(vue, 'S6 marques achetées (nombre) = la marque du CHAMP seulement, la marque du titre ⇒ non renseignée', !!lu && S6.achats.donut && JSON.stringify(Object.keys(attM).sort().map((k) => [k, attM[k]])) === JSON.stringify(Object.keys(lu).sort().map((k) => [k, lu[k]])), JSON.stringify({ lu, attM }));
       if (!tel) J.dit(vue, 'S6 deux anneaux côte à côte : marques vendues | marques achetées', !!S6.ventes && !!S6.achats && S6.achats.donut && (S6.ventes.donut || S6.ventes.parts === ''), JSON.stringify(S6));
 
+      const leg = await pg.evaluate(() => [...document.querySelectorAll('[data-st2-marques] .n-donut-ligne')].filter((e) => e.getBoundingClientRect().width).map((e) => { const c = getComputedStyle(e); return c.display + '|' + c.backgroundColor; }));
+      J.dit(vue, 'S6 la légende des anneaux est dessinée (nom, valeur, %), jamais un bouton gris du navigateur', leg.length > 0 && leg.every((x) => /^grid\|(rgba\(0, 0, 0, 0\)|transparent)$/.test(x)), JSON.stringify(leg));
       // S7 — provenance
       const S7 = await pg.evaluate(() => { const b = document.querySelector('[data-st2-bloc="provenance"]'); if (!b) return null; const s = b.querySelector('[data-st2-sites-achats]');
         const v = b.querySelector('[data-st2-raison="ville"]'); return { sites: s ? s.getAttribute('data-st2-sites-achats') : null, ville: v ? v.textContent : null }; });

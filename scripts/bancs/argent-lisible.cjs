@@ -43,7 +43,7 @@ const LIRE_STATS = () => {
     const cs = b ? getComputedStyle(b) : null;
     return { mois: c.getAttribute('data-sg-mois'), vv: c.getAttribute('data-sg-v'), h: r ? r.height : 0, bas: r ? r.bottom : null, haut: r ? r.top : null, t: t ? t.textContent.trim() : '', courant: c.hasAttribute('data-courant'),
       fondCol: transparent(c), plein: cs ? !transparent(b) : null, contour: cs ? cs.boxShadow !== 'none' : null, encours: !!c.querySelector('[data-sg-encours]'),
-      couv: (c.querySelector('[data-sa-benef-couv]') || { getAttribute: () => null }).getAttribute('data-sa-benef-couv'), couvTxt: ((c.querySelector('[data-sa-benef-couv]') || {}).textContent || '').trim() }; });
+      couv: (c.querySelector('[data-sa-benef-couv]') || { getAttribute: () => null }).getAttribute('data-sa-benef-couv'), couvTxt: ((c.querySelector('[data-sa-benef-couv]') || {}).textContent || '').trim(), bulle: ((c.querySelector('[data-sg-bulle]') || {}).textContent || '').trim() }; });
   const ca = colonnes('[data-sa-ca]'), benef = colonnes('[data-sa-benef]');
   const barres = ca.length, m6 = ca;
   const rails = [...document.querySelectorAll('[data-sa-bloc="mois"] *, [data-sa-bloc="benefice"] *')].filter((e) => /piste|rail/.test(String(e.className || ''))).length;
@@ -114,7 +114,13 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
       const ecartsH = pos.map((x) => Math.abs(x.h - (Number(x.vv) / kMax) * hMax));
       dit(pos.length >= 2 && ecartsH.every((e) => e <= 1.5), `G ${ou} : la hauteur de chaque colonne est PROPORTIONNELLE à son montant (à 1,5 px près)`, pos.map((x, k) => `${x.mois} ${x.vv} → ${x.h.toFixed(1)} (écart ${ecartsH[k].toFixed(2)})`));
       dit(pos.every((x) => Math.abs(x.bas - pos[0].bas) <= 0.5), `G ${ou} : toutes posées sur la même ligne de base`, pos.map((x) => x.bas));
-      dit(C0.every((x) => (x.vv === '' ? x.t === '—' && x.h === 0 : /\d/.test(x.t))), `G ${ou} : un montant au-dessus de chaque colonne ; pas su ⇒ « — » et aucune colonne`, C0.map((x) => x.mois + ':' + x.t));
+      // ⚠️ RETIRÉ LE 20 DÉC. : « un montant au-dessus de chaque colonne ». Julien, sur sa photo d'Aperçu à 1512 : les montants se
+      // chevauchaient et se coupaient — « bien lisibles, bien séparés ». Désormais DEUX montants écrits au plus (le plus haut et la
+      // période en cours), chaque colonne dit le sien dans sa bulle (survol, toucher, lecteur d'écran). Remplacé par, plus strict :
+      const ecrits = C0.filter((x) => x.t);
+      const kHaut = Math.max(...C0.filter((x) => x.vv !== '').map((x) => Number(x.vv)));
+      dit(ecrits.length >= 1 && ecrits.length <= 2 && ecrits.every((x) => /\d/.test(x.t) && (x.courant || Number(x.vv) === kHaut)) && C0.every((x) => (x.vv === '' ? x.h === 0 && /—/.test(x.bulle) : /\d/.test(x.bulle))),
+        `G ${ou} : deux montants écrits au plus (le plus haut, la période en cours) ; chaque colonne a le sien dans sa bulle ; pas su ⇒ « — » et aucune colonne`, C0.map((x) => x.mois + ':' + x.t + ' / ' + x.bulle));
       const cour = C0.find((x) => x.courant);
       dit(!!cour && cour.encours && (cour.vv === '' || (cour.plein === false && cour.contour)), `G ${ou} : le mois en cours en contour seul, « en cours »`, cour);
       dit(C0.filter((x) => !x.courant && x.vv !== '').every((x) => x.plein), `G ${ou} : les mois finis pleins, d'une seule encre`, C0);

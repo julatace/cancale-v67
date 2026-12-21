@@ -88,6 +88,14 @@
   /* ── les marques ── */
   .n-st2-marques { min-width: 0; padding-bottom: 6px; }
   .n-st2-marques .n-donut { padding: 8px 16px 4px; }
+  /* La légende de l'anneau DANS une carte : le pont src/coque-native.css (`.n-carte button { all: revert-layer }`, sans couche)
+     efface src/natif/donut.css (sans couche) et la ligne retombait en bouton gris du navigateur. Le même dessin, dans la couche. */
+  .n-st2-marques .n-donut-ligne { all: unset; box-sizing: border-box; width: 100%; min-height: 44px; display: grid; grid-template-columns: 10px minmax(0, 1fr) minmax(56px, auto) 48px;
+    align-items: center; gap: 12px; cursor: pointer; padding: 0; border-radius: 8px; background: none; color: inherit; transition: opacity .2s cubic-bezier(.2, .8, .2, 1); }
+  .n-st2-marques .n-donut-legende li + li .n-donut-ligne { border-top: 1px solid var(--n-v3-trait, var(--n-trait)); border-radius: 0; }
+  .n-st2-marques .n-donut-ligne[data-donut-eteinte] { opacity: .35; }
+  .n-st2-marques .n-donut-ligne:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; border-radius: 8px; }
+  @media (prefers-reduced-motion: reduce) { .n-st2-marques .n-donut-ligne { transition: none; } }
 
   @media (max-width: 380px) { .n-st2-tuile-v { font-size: 19px; } .n-st2-tuiles { gap: 8px; } }
   @media (prefers-reduced-motion: reduce) { .n-st2-choix-c, .n-bt-barre { transition: none; } }
