@@ -522,8 +522,6 @@ function francaisDesMorceaux(R, r, fr, base, demarrage) {
     for (const [k, v] of Object.entries(fr)) if (!(k in base) && (ex.has(k) || P.some((x) => k.startsWith(x)) || S.some((x) => k.endsWith(x))
       || PA.some(([a, z]) => k.length >= a.length + z.length && k.startsWith(a) && k.endsWith(z)))) d[k] = v;
     for (const k of Object.keys(d)) if (fr[k + '.art'] != null && !(k + '.art' in base)) d[k + '.art'] = fr[k + '.art'];
-    // (21 déc., dico-demarrage) la forme « autre » d'une clé `.sneakers` part avec elle (scripts/_francais-differe.cjs)
-    for (const k of Object.keys(d)) { if (!/\.sneakers$/.test(k)) continue; const au = k.slice(0, -9) + '.autre'; if (fr[au] != null && !(au in base)) d[au] = fr[au]; }
     if (Object.keys(d).length) out[abs] = d;
   }
   return out;

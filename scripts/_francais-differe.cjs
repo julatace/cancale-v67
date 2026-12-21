@@ -186,17 +186,6 @@ function analyser(R, fr, textes, sources) {
     if (!(b in fr)) continue;
     if (b in base) { base[k] = fr[k]; delete reste[k]; } else { reste[k] = fr[k]; delete base[k]; }
   }
-  // (21 déc., dico-demarrage) `cle.autre` (la forme « autre » d'une clé `cle.sneakers`, choisie par t() hors Sneakers,
-  // src/i18n/index.js `profilArticle`) part AVEC sa clé `.sneakers`, comme `.art` : t() ne la lit que quand il lit
-  // `cle.sneakers`. Le suffixe '.autre' de index.js ne la garde donc plus seul ; une autre lecture (littéral, préfixe,
-  // autre suffixe, paire) la garde toujours au démarrage.
-  const S2 = S.filter((s) => s !== '.autre');
-  for (const k of Object.keys(fr)) {
-    if (!/\.autre$/.test(k)) continue;
-    const sn = k.slice(0, -6) + '.sneakers';
-    if (!(sn in fr)) continue;
-    if (sn in base || lue(k, exacts, P, S2, D)) { base[k] = fr[k]; delete reste[k]; } else { reste[k] = fr[k]; delete base[k]; }
-  }
   const clesReste = Object.keys(reste);
   // les entrées qui PEUVENT lire une clé du reste (elles importent fr-reste en premier)
   // (11 déc., budget-stable) … et LEUR part du reste (`parEntree`) : les clés du reste que l'entrée et ses imports
@@ -213,10 +202,7 @@ function analyser(R, fr, textes, sources) {
     if (!lues.length) continue;
     injecter.add(e);
     const part = {};
-    for (const k of lues) {
-      part[k] = reste[k]; if (reste[k + '.art'] != null) part[k + '.art'] = reste[k + '.art'];
-      if (/\.sneakers$/.test(k)) { const au = k.slice(0, -9) + '.autre'; if (reste[au] != null) part[au] = reste[au]; }   // (21 déc.) sa forme « autre »
-    }
+    for (const k of lues) { part[k] = reste[k]; if (reste[k + '.art'] != null) part[k + '.art'] = reste[k + '.art']; }
     parEntree.set(e, part);
   }
   return { base, reste, demarrage, entrees, injecter, parEntree };
