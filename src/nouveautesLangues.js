@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['E-mail ordinate da ciò che VRM capisce', 'Ogni e-mail porta alla sua vendita, acquisto o pacco.'],
     de: ['E-Mails nach dem, was VRM versteht', 'Jede E-Mail führt zu Verkauf, Kauf oder Paket.'],
   },
+  'groupes-un-seul-endroit': {
+    en: ['Groups: all in the Groups tab', 'The map keeps the choice of group shown.'],
+    es: ['Grupos: todo en la pestaña Grupos', 'El mapa conserva la elección del grupo mostrado.'],
+    it: ['Gruppi: tutto nella scheda Gruppi', 'La mappa mantiene la scelta del gruppo mostrato.'],
+    de: ['Gruppen: alles im Tab Gruppen', 'Die Karte behält die Wahl der gezeigten Gruppe.'],
+  },
   'stock-copier-ordi': {
     en: ['Where in stock, Copy the code', 'The spot on “To send”, Copy at the counter.'],
     es: ['Dónde en el stock, Copiar el código', 'El sitio en «Por enviar», Copiar en el mostrador.'],
