@@ -41,6 +41,9 @@ const ETATS = {
   impaye: { ...base, statut: 'past_due', peutGerer: true, actif: true },
   expire: { ...base, statut: 'canceled', peutGerer: true, acces: false, lecture: true, lectureSeule: true },
   expireSans027: { ...base, statut: 'canceled', peutGerer: true, acces: false, lecture: false },
+  // (21 déc., Julien : « tu peux aller sur VRM, mais en gros, tout sera flouté ») Le Gratuit et l'offre Extension : le même aperçu.
+  gratuit: { ...base, acces: false, lecture: true, statut: null, plan: 'gratuit', essaiDispo: true, finAncien: null },
+  extension: { ...base, acces: false, lecture: true, plan: 'extension', statut: 'active', peutGerer: true, prixAbonnement: ABO },
   stripeAbsent: { ...base, configure: false, modeTest: null, prix: null, prixConforme: null, obligatoire: false },
 };
 const FACTURES = { ok: true, carte: { marque: 'visa', fin: '4242', mois: 12, annee: 2027 }, factures: [{ id: 'in_1', numero: 'VRM-0001', date: '2026-10-04T10:00:00.000Z', montant: PX.SOLO.montant, devise: 'eur', statut: 'paid', pdf: 'https://pay.stripe.com/invoice/x/in_1/pdf', page: null }] };
@@ -250,9 +253,12 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       const texteLisible = lisibles.join(' | ');
       const chiffres = lisibles.filter((t) => /\d/.test(t));
       const donnees = secrets.filter((x) => texteLisible.includes(x));
-      // Les nombres des barres de navigation (« Ventes 3 », « Messages 2 ») : des données, cachés en aperçu.
-      const pastilles = [...document.querySelectorAll('.n-laterale .n-pastille, .n-onglets .n-pastille')]
-        .filter((e) => /\d/.test(e.textContent || '') && getComputedStyle(e).visibility !== 'hidden' && e.getClientRects().length > 0).map((e) => (e.textContent || '').trim());
+      // Les nombres HORS de l'écran (barres de navigation « Ventes 3 », pastille « 2 » des messages dans l'en-tête) : des
+      // données, cachés en aperçu. Un nombre seul, visible, hors de la carte.
+      const vu = (e) => { if (!e.getClientRects().length) return false; for (let x = e; x && x.nodeType === 1; x = x.parentElement) { const c = getComputedStyle(x); if (c.visibility === 'hidden' || c.display === 'none' || Number(c.opacity) < 0.05) return false; } return true; };
+      const pastilles = [...document.body.querySelectorAll('*')]
+        .filter((e) => e.children.length === 0 && /^\d+\+?$/.test((e.textContent || '').trim()) && !e.closest('[data-carte-apercu], [data-apercu-floute], style, script') && vu(e))
+        .map((e) => (e.className && typeof e.className === 'string' ? e.className.split(/\s+/)[0] : e.tagName) + ':' + (e.textContent || '').trim());
       const echantillon = fl.map((e) => (e.innerText || '').trim()).find((t) => t.length > 6) || '';
       const s = fl[0] ? getComputedStyle(fl[0]) : null;
       document.getSelection().removeAllRanges();
@@ -267,35 +273,36 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         inertes: fl.every((e) => e.hasAttribute('inert') && e.getAttribute('aria-hidden') === 'true'),
         flou: s ? s.filter : '', selection: s ? (s.userSelect || s.webkitUserSelect) : '',
         echantillon: echantillon.slice(0, 30), copiable: !!echantillon && choisi.includes(echantillon.slice(0, 12)),
-        carte: (document.querySelector('[data-carte-apercu]') || {}).innerText || '',
+        carte: (document.querySelector('[data-carte-apercu]') || {}).innerText || '', carteBouton: !!document.querySelector('[data-carte-apercu] [data-apercu-reprendre]'),
         porte: !!document.querySelector('[data-abonnement-requis]'), coque: !!document.querySelector('.vrm-app-shell'),
         deborde: document.documentElement.scrollWidth - window.innerWidth,
       };
     }, { tab, secrets });
-    for (const [tab, largeur, sombre] of [['ventes', 1512, false], ['achats', 1512, false], ['annonces', 390, true], ['ventes', 390, false], ['dashboard', 1512, true]]) {
+    for (const [tab, largeur, sombre, plan = 'expire'] of [['ventes', 1512, false], ['achats', 1512, false], ['annonces', 390, true], ['ventes', 390, false], ['dashboard', 1512, true], ['journee', 390, false, 'gratuit'], ['ventes', 1512, false, 'extension']]) {
       if (SEUL && !SEUL.split(',').includes(tab)) continue;
-      await essaie(`aperçu ${tab} ${largeur}`, async () => {
-        const { ctx, pg, rest, erreurs } = await ouvrir(nav, { abo: ETATS.expire, tab, vue: 'reglages', largeur, sombre, donnees: tab === 'ventes' && largeur > 600 ? 'plus' : true });
+      await essaie(`aperçu ${tab} ${largeur} ${plan}`, async () => {
+        const { ctx, pg, rest, erreurs } = await ouvrir(nav, { abo: ETATS[plan], tab, vue: 'reglages', largeur, sombre, donnees: tab === 'ventes' && largeur > 600 ? 'plus' : true });
         await pg.waitForTimeout(1500);
         // (21 déc.) Machine lente : à 1512 px, Ventes peut encore montrer son squelette (`aria-busy`) à 5 s — on attend que
         // l'écran ait FINI de lire (15 s au plus), jamais un délai de plus à l'aveugle ; un squelette jugé n'a aucun texte.
         await pg.waitForFunction((tab) => { const r = document.querySelector('[data-attente-ecran="' + tab + '"]'); return !!r && r.getAttribute('data-attente') === 'pret' && !r.querySelector('[aria-busy="true"]'); }, tab, { timeout: 15000 }).catch(() => {});
         await pg.waitForTimeout(300);
         const a = await lireApercu(pg, tab, secretsDe(await exemple(tab === 'ventes' && largeur > 600)));
-        const nom = `${tab} ${largeur}${sombre ? ' sombre' : ''}`;
+        const nom = `${tab} ${largeur}${sombre ? ' sombre' : ''}${plan !== 'expire' ? ' · ' + plan : ''}`;
         dit(a && !a.porte && a.coque && a.apercu && erreurs.length === 0, `${nom} : l’app s’ouvre en APERÇU (pas la porte), sur des données lues`, JSON.stringify(a && { porte: a.porte, coque: a.coque, apercu: a.apercu, lectures: rest.lectures }) + ' ' + erreurs.join('|'));
         // Une liste de 4 lignes ou plus (Ventes, Annonces, Ma journée dans l'exemple) : l'extrait.
         // (21 déc., Julien : « tout sera flouté ») : des lignes rangées, et AUCUNE nette (les 3 premières non plus).
         dit(a && a.rangees >= 1 && a.lignesNettes.length === 0, '  AUCUNE ligne nette : chaque ligne de chaque liste floutée, les 3 premières aussi', JSON.stringify(a && { rangees: a.rangees, nettes: a.lignesNettes.slice(0, 4) }));
         dit(a && a.nChiffres === 0, '  aucun chiffre lisible (montant, nombre d’un onglet, code de retrait, date)', JSON.stringify(a && a.chiffres));
-        dit(a && a.pastilles.length === 0, '  aucun nombre dans les barres de navigation (« Ventes 3 »)', JSON.stringify(a && a.pastilles));
+        dit(a && a.pastilles.length === 0, '  aucun nombre lisible hors de l’écran (barres de navigation, pastille de l’en-tête)', JSON.stringify(a && a.pastilles));
         dit(a && a.donnees.length === 0, '  aucune donnée lisible (titre d’article, pseudo, point relais, code)', JSON.stringify(a && { donnees: a.donnees.slice(0, 6), lisibles: a.lisibles }));
         dit(a && a.floutes > 0 && a.inertes && /blur/.test(a.flou) && a.nPasFlous === 0 && a.selection === 'none', '  le reste flouté fort (chaque partie), `inert` + `aria-hidden`, non sélectionnable', JSON.stringify(a && { n: a.floutes, inertes: a.inertes, flou: a.flou, pasFlous: a.nPasFlous, ex: a.pasFlous, sel: a.selection }));
         const copie = await pg.evaluate((tab) => { const f = document.querySelector('[data-attente-ecran="' + tab + '"] [data-apercu-floute]'); if (!f) return null; const ev = new Event('copy', { bubbles: true, cancelable: true }); f.dispatchEvent(ev); return ev.defaultPrevented; }, tab);
         dit(copie === true, '  copier dans l’écran est refusé', String(copie));
-        dit(a && /Ton abonnement a pris fin/.test(a.carte) && /rien n'est supprimé/.test(a.carte) && /Reprendre l'abonnement/.test(a.carte), '  la carte nette : « a pris fin · rien n’est supprimé · Reprendre l’abonnement »', a && a.carte.replace(/\n/g, ' · '));
+        if (plan === 'expire') dit(a && /Ton abonnement a pris fin/.test(a.carte) && /rien n'est supprimé/.test(a.carte) && /Reprendre l'abonnement/.test(a.carte), '  la carte nette : « a pris fin · rien n’est supprimé · Reprendre l’abonnement »', a && a.carte.replace(/\n/g, ' · '));
+        else dit(a && a.carte.length > 0 && a.carteBouton, `  la carte nette de l’offre (${plan}) et son bouton`, a && a.carte.replace(/\n/g, ' · '));
         dit(a && a.deborde <= 0, '  rien ne déborde', String(a && a.deborde));
-        await capture(pg, `apercu-${tab}-${largeur}${sombre ? '-sombre' : ''}`);
+        await capture(pg, `apercu-${tab}-${largeur}${sombre ? '-sombre' : ''}${plan !== 'expire' ? '-' + plan : ''}`);
         // Aucune action : un clic sur un bouton NET de l'écran est arrêté.
         const avant = { ecr: rest.ecritures, url: pg.url() };
         // (21 déc.) Un bouton NET : ni flouté lui-même (`inert`, aucun clic ne l'atteint), ni dans un bloc flouté.
