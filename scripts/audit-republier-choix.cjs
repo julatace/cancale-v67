@@ -50,8 +50,8 @@ function juger() {
   // ── R. aucun « Republier » sans le choix ─────────────────────────────────────────────────────────────────────────
   const lancer = tranche(CPT, "const lancerActionSel=(k, choisies, modeRepub='')=>{", '\n  };');
   dit(/if \(k==='republier'\) \{[^}]*setChoixRepub\(choisies\)/.test(lancer), "R1 `lancerActionSel('republier')` ouvre le choix");
-  dit(/<ChoixRepublier [\s\S]{0,600}onExtension=\{\(mode\)=>\{ setChoixRepub\(null\); lancerActionSel\('recreer', ch, mode==='vite' \|\| mode==='horsligne' \? mode : ''\); \}\}[\s\S]{0,600}envoyer=\{\(mode\)=>republierDansApp\([\s\S]{0,600}onMain=\{\(\)=>\{ setChoixRepub\(null\); lancerActionSel\('main', ch\); \}\}/.test(CPT),
-    'R2 le choix est rendu ; ses voies rappellent les chemins existants (recreer, main)');
+  dit(/<ChoixRepublier [\s\S]{0,600}onExtension=\{\(mode\)=>\{ setChoixRepub\(null\); lancerActionSel\('recreer', ch, mode==='vite' \|\| mode==='horsligne' \? mode : ''\); \}\}[\s\S]{0,600}envoyer=\{\(mode(?:, plans, options)?\)=>republierDansApp\([\s\S]{0,600}onMain=\{\(\)=>\{ setChoixRepub\(null\); lancerActionSel\('main', ch\); \}\}/.test(CPT),
+    'R2 le choix est rendu ; ses voies rappellent les chemins existants (recreer, main)');   // (20 déc.) + SES photos et SES réglages (repub-photos)
   dit((CPT.match(/republierAgir\(/g) || []).length === 2, "R3 `republierAgir` (l'automatique) n'est lancé QUE par la voie « extension » du choix", String((CPT.match(/republierAgir\(/g) || []).length));
   const vue = tranche(CPT, 'function ChoixAnnoncesVinted(', '\nfunction ActionsSelectionFeuille(');
   dit(!/data-republier-lancer|data-republier-main-lancer/.test(vue) && /data-republier-choix=\{aRepublier\.length\}/.test(vue) && /onChoisirRepublier\(aRepublier\)/.test(vue),

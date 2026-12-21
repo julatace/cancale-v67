@@ -3706,9 +3706,23 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **16 déc. · Republiée : « N° X reconnu » et « l'ancienne annonce est encore en ligne » (repub-reconnu, ext. 5.667)** : marque lue ⇒ app (île) et robot le disent une fois ; ancienne PROUVÉE en ligne (lecture complète < 24 h) ⇒ « Voir l'ancienne », jamais supprimée seule ; sur l'annonce et la fiche : « N° · relié par … » (`src/reconnu/pourquoi.js`) · `src/reconnu/ancienne.js`, `audit-repub-reconnu` · geste : installer 5.667.0.
 - **16 déc. · Vente par e-mail : Annonces écoute le signal et sort SON annonce d'« En ligne » sans rechargement (7 s, 50 identiques, identité photo/marque, jamais le titre), #2126** · `historique-interface-stock.md` · geste : aucun.
 
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, claude/vestiaire-suivi-16dec) — « Extension servie », suite
+
+… 14 déc. : 5.649 = 5.648 + 5.646 + point des achats appris ; 5.648 = 5.647 + Orion lit toutes les annonces ; 5.646 = 5.645 + panneau sobre ; 5.645 = 5.643 + point des achats appris ; 5.647 = 5.643 + automatismes réparés (favoris, republication, offres, baisses, cadence, coupures, captures) ; 13 déc. : 5.643 = 5.642 + boîte Leboncoin, catégories par chemin ; 12 déc. : 5.642 = 5.635 + Leboncoin republié sans Vinted, « J'aime » Vestiaire dans la fenêtre de Vinted (refus 400 repris), brouillon qui attend sa mise en ligne sous l'écran (5.627 et 5.640 jamais servies) ; 5.635 = 5.634 + abonnement fini ⇒ plus d’action (5.628 jamais servie) ; 5.634 = 5.633 + écritures identiques sautées (données propres) ; 5.633 = 5.631 + panneau simple (`panneausimple`) ; 5.631 = 5.625 + moteur robuste (5.626 jamais servie) ; 5.625 = 5.624 + gris faible du panneau en clair = celui de l’app (#6E6E76, mode-clair) ; 5.624 = 5.622 + état des dates de versement (`datesetat`) ; 5.622 republier clair ; 5.620 = 5.619 (robot relié + Kops, sur 5.618 colis déduits) + studio photo (`marquetoutes`, codée en 5.603) + Vestiaire comme Vinted (N° sur les pages, acheteurs ; codée en 5.610) ;
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, claude/vestiaire-suivi-16dec, fusion de main) — « Extension servie », suite
+
+… 15 déc. : 5.663 = 5.655 + republier en brouillon à valider ; 5.655 = 5.653 + iPhone : tout petit panneau, robot des bordereaux ; 5.653 = 5.652 + favoris : premier message tout de suite, puis 1 à 2 min ; 5.652 = 5.651 + N° qui suit l’article ; 5.651 = 5.650 + favoris : lot de l'agent, robot des favoris ; 5.650 = 5.649 + observateur des recettes (lecture seule ; 5.647–5.649 de sa branche jamais servies) ; 14 déc. : 5.649 = 5.648 + 5.646 + point des achats appris ; 5.648 = 5.647 + Orion lit toutes les annonces ; 5.646 = 5.645 + panneau sobre ; 5.645 = 5.643 + point des achats appris ; 5.647 = 5.643 + automatismes réparés (favoris, republication, offres, baisses, cadence, coupures, captures) ; 13 déc. : 5.643 = 5.642 + boîte Leboncoin, catégories par chemin ; 12 déc. : 5.642 = 5.635 + Leboncoin republié sans Vinted, « J'aime » Vestiaire dans la fenêtre de Vinted (refus 400 repris), brouillon qui attend sa mise en ligne sous l'écran (5.627 et 5.640 jamais servies) ; 5.635 = 5.634 + abonnement fini ⇒ plus d’action (5.628 jamais servie) ; 5.634 = 5.633 + écritures identiques sautées (données propres) ; 5.633 = 5.631 + panneau simple (`panneausimple`) ; 5.631 = 5.625 + moteur robuste (5.626 jamais servie) ; 5.625 = 5.624 + gris faible du panneau en clair = celui de l’app (#6E6E76, mode-clair) ; 5.624 = 5.622 + état des dates de versement (`datesetat`) ; 5.622 republier clair ; 5.620 = 5.619 (robot relié + Kops, sur 5.618 colis déduits) + studio photo (`marquetoutes`, codée en 5.603) + Vestiaire comme Vinted (N° sur les pages, acheteurs ; codée en 5.610) ;
+
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, claude/inbox-404-16dec)
 
+- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
+
 - **16 déc. · Republiée : « N° X reconnu » et « l'ancienne annonce est encore en ligne » (repub-reconnu, ext. 5.667)** : marque lue ⇒ app (île) et robot le disent une fois ; ancienne PROUVÉE en ligne (lecture complète < 24 h) ⇒ « Voir l'ancienne », jamais supprimée seule ; sur l'annonce et la fiche : « N° · relié par … » (`src/reconnu/pourquoi.js`) · `src/reconnu/ancienne.js`, `audit-repub-reconnu` · geste : installer 5.667.0.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/vestiaire-suivi-16dec, fusion de main à 5.676) — « Extension servie », suite
+
+… 15 déc. : 5.663 = 5.655 + republier en brouillon à valider ; 5.655 = 5.653 + iPhone : tout petit panneau, robot des bordereaux ; 5.653 = 5.652 + favoris : premier message tout de suite, puis 1 à 2 min ; 5.652 = 5.651 + N° qui suit l’article ; 5.651 = 5.650 + favoris : lot de l'agent, robot des favoris ; 5.650 = 5.649 + observateur des recettes (lecture seule ; 5.647–5.649 de sa branche jamais servies) ; 14 déc. : 5.649 = 5.648 + 5.646 + point des achats appris ; 5.648 = 5.647 + Orion lit toutes les annonces ; 5.646 = 5.645 + panneau sobre ; 5.645 = 5.643 + point des achats appris ; 5.647 = 5.643 + automatismes réparés (favoris, republication, offres, baisses, cadence, coupures, captures) ; 13 déc. : 5.643 = 5.642 + boîte Leboncoin, catégories par chemin ; 12 déc. : 5.642 = 5.635 + Leboncoin republié sans Vinted, « J'aime » Vestiaire dans la fenêtre de Vinted (refus 400 repris), brouillon qui attend sa mise en ligne sous l'écran (5.627 et 5.640 jamais servies) ; 5.635 = 5.634 + abonnement fini ⇒ plus d’action (5.628 jamais servie) ; 5.634 = 5.633 + écritures identiques sautées (données propres) ; 5.633 = 5.631 + panneau simple (`panneausimple`) ; 5.631 = 5.625 + moteur robuste (5.626 jamais servie) ; 5.625 = 5.624 + gris faible du panneau en clair = celui de l’app (#6E6E76, mode-clair) ; 5.624 = 5.622 + état des dates de versement (`datesetat`) ; 5.622 republier clair ; 5.620 = 5.619 (robot relié + Kops, sur 5.618 colis déduits) + studio photo (`marquetoutes`, codée en 5.603) + Vestiaire comme Vinted (N° sur les pages, acheteurs ; codée en 5.610) ; …
 - **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
 - **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
 
@@ -4124,8 +4138,67 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 20 déc. 2026 (tel quel, claude/train4-19dec, après #2303)
 - **19 déc. · Mot de passe : « Renvoyer le code » (grisé 60 s ou le temps imposé, jamais seul) et banc `reauth-mdp` (feuille rendue, en CI)** · `2026-12-16-securite-connexion.md` § O1 · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 20 déc. 2026 (tel quel, claude/lecture-seule-20dec)
+- **19 déc. · Offres 20 € / 25 €** : Solo = UNE plateforme choisie par lui (tous ses comptes, changement tous les 30 j), Pro = toutes ; annuel 200/250 € ; supplément par compte retiré ; règle `api/_lib/plan-regle.js`, CGV 2026-12-19 · `docs/passation/2026-12-19-offres-20-25.md` · geste : créer les 4 prix Stripe (pas à pas en fin de fichier).
+
+### Déplacé tel quel de CLAUDE.md §9 le 20 déc. (robot-differences)
+- **20 déc. · Relu sans naviguer (ext. 5.732 `relecturefond`)** : un onglet ouvert suffit, les annonces de chaque compte (Vinted 10–15 min, Vestiaire 20–30 min, Leboncoin 1 h) sont relues par les adresses de SA page, UNE lecture du budget (20/h) par relecture, gardes inchangées ; le voyant dit « Relecture auto vers 14:32 » ou la raison · `2026-12-20-relecture-fond.md` · geste : installer 5.732, garder un onglet ouvert.
+- **20 déc. · Train 4 (`claude/train4-19dec`, ext. 5.724.0)** : Achats refait (#2285), onglets de site, clic partout, offre VC (#2147), filigrane v3 (#2127), geste appris (#2311), « compte ajouté » (#2312) ; puces de même boîte (banc `puces-egales`), tuiles Vinted sans redite (`espace-tuiles-uniques`) · lots et preuves : `docs/passation/2026-12-19-reprise.md` · geste : installer 5.724.0.
+- **19 déc. · « Compte ajouté » : une animation quand un compte arrive (ext. 5.724.0 `compteajoute`, train 4)** : la vraie photo de profil en grand (la plus grande taille, jamais floue), sinon une belle initiale ; dans l'app et dans le panneau, pour toute source qui écrit un compte · `docs/passation/2026-12-19-compte-ajoute.md` · geste : extension 5.724.0.
+
+### Extension servie — 5.724 (déplacé tel quel de CLAUDE.md §9 le 20 déc., suite des trains)
+**Extension servie : 5.724.0** (20 déc., train 4 : 5.724 = 5.720 + adresses de Vinted apprises (`routesadaptatives`) + offre Vestiaire sans course + voyant de l'extension + filigrane v3 + geste appris (`gesteappris`) + « compte ajouté » (`compteajoute`) ; 5.721–5.723 jamais servies ; 5.720 et avant : `historique-divers.md`, « Extension servie — 5.720 »)
+
+### Installer l’extension — 5.724 (déplacé tel quel de CLAUDE.md §9 le 20 déc., suite des trains)
+- Installer l’extension **5.724.0** (20 déc. : adresses de Vinted apprises, offre Vestiaire, voyant, filigrane v3, publier sur Leboncoin par le geste appris, « compte ajouté » ; 5.720 et avant : `historique-divers.md`, « Installer l’extension », fin ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`)
 - **19 déc. · VRM Apprentie 1.0.0 : extension À PART qui apprend à publier (Leboncoin, Vestiaire)** en regardant SA publication faite à la main (aucun clic, `isTrusted` seul, champs sensibles et texte de l’annonce jamais gardés, requêtes en forme) ; la page vrm.center écrit le geste dans `vrm_gestes_appris` · `2026-12-19-extension-apprentie.md` · geste : installer `VRM-Apprentie.zip`, publier une annonce sur chaque site avec « Apprendre ».
 
 ## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, train 4 après main, taille < 60 Ko)
 - **19 déc. · Offres 20 € / 25 €** : Solo = UNE plateforme choisie par lui (tous ses comptes, changement tous les 30 j), Pro = toutes ; annuel 200/250 € ; supplément par compte retiré ; règle `api/_lib/plan-regle.js`, CGV 2026-12-19 · `docs/passation/2026-12-19-offres-20-25.md` · geste : créer les 4 prix Stripe (pas à pas en fin de fichier).
 - **19 déc. · « Compte ajouté » : une animation quand un compte arrive (ext. 5.724.0 `compteajoute`, train 4)** : la vraie photo de profil en grand (la plus grande taille, jamais floue), sinon une belle initiale ; dans l'app et dans le panneau, pour toute source qui écrit un compte · `docs/passation/2026-12-19-compte-ajoute.md` · geste : extension 5.724.0.
+- **20 déc. · Train 4 (`claude/train4-19dec`, ext. 5.724.0)** : Achats refait (#2285), onglets de site, clic partout, offre VC (#2147), filigrane v3 (#2127), geste appris (#2311), « compte ajouté » (#2312) ; puces de même boîte (banc `puces-egales`), tuiles Vinted sans redite (`espace-tuiles-uniques`) · lots et preuves : `docs/passation/2026-12-19-reprise.md` · geste : installer 5.724.0.
+- **20 déc. · « Scanner une photo » (Plus › Outils, colonne › Outils)** : filigrane lu dans le navigateur (marque à clé puis ancienne, Worker, sans clé ni serveur) ⇒ trouvé · N° + article / introuvable + code / aucun lu / pas su · `2026-12-20-scanner-filigrane.md` · banc `scanner-filigrane` · geste : aucun.
+- **20 déc. · « Où dans le stock » revient sur « À envoyer » (rangée, colonne), « Copier » au comptoir, aide « Un ordinateur toujours allumé »** · `2026-12-20-remettre-stock-copier.md` · geste : aucun.
+- **20 déc. · Vestiaire : les « personnes intéressées » (cloche) reconnues par leur forme, adresse réapprise si Vestiaire la change (sosie écarté), robot « N personnes intéressées », page « Intéressés »** · `2026-12-20-vc-capture.md` · geste : ouvrir la cloche, Mes articles, Mes ventes une fois (version du train).
+
+## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, #2139 renuméroté 5.731, taille < 60 Ko)
+- **20 déc. · Créer une annonce : les vrais choix de Vinted** (marques captées + recherche apprise, champs de CHAQUE catégorie, ids au dépôt ; `cataloguechamps`) · `2026-12-20-catalogue-vinted.md` · geste : ouvrir « Vendre » sur vinted.fr.
+- **20 déc. · Relu sans naviguer (ext. 5.728 `relecturefond`)** : un onglet ouvert suffit, les annonces de chaque compte (Vinted 10–15 min, Vestiaire 20–30 min, Leboncoin 1 h) sont relues par les adresses de SA page, UNE lecture du budget (20/h) par relecture, gardes inchangées ; le voyant dit « Relecture auto vers 14:32 » ou la raison · `2026-12-20-relecture-fond.md` · geste : installer 5.728, garder un onglet ouvert.
+
+## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, #2318 renuméroté 5.733, taille < 60 Ko)
+- **16 déc. · Vestiaire : une vente expédiée devient « envoyée » (vestiaire-suivi, ext. 5.730)** : n° d’une vente `ACTION_NEEDED` enfin lu chez Chronopost, n° manquant lu sur SON bordereau, e-mail « expédié » relié par réf ou n° exact (sinon « à vérifier ») · `historique-vestiaire.md` · geste : installer 5.725.0, rouvrir la vente sur Vestiaire.
+
+## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, #2353 renuméroté 5.735, taille < 60 Ko)
+- **16 déc. · Compte restreint ou suspendu redit (sante-accueil, 5.731.0)** : « restreint jusqu'au … » en tête de l'Accueil du panneau et dans « Maintenant », avec quoi faire · `2026-12-16-sante-accueil.md` · geste : installer 5.726.0.
+
+## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, #2339 renuméroté 5.736, taille < 60 Ko)
+- **20 déc. · Orion : connexion par le code e-mail (ext. 5.729 `orioncode`)** : la carte s'ouvre sur le code (pas d'autre onglet), aucun mot de passe ; verrou par adresse comme codes-anti-robot (5 faux ⇒ 30 s… 15 min, rien n'est envoyé pendant) · `2026-12-20-orion-connexion.md` · geste : installer `VRM-Orion-dossier.zip` 5.729.
+- **16 déc. · Achats : point de chaque achat ; « Pickup » seul = « Pickup (Chronopost ou DPD) »** sans preuve (forme, e-mail, page) ; Points relais en donut + tendance · `historique-colis-retraits.md` · geste : aucun.
+
+### Extension servie — 5.731 (déplacé tel quel de CLAUDE.md §9 le 21 déc., suite des trains)
+…5.731 = 5.730 + compte restreint ou suspendu dit sur l’Accueil du panneau et par le robot ; 5.730 = 5.729 + vente Vestiaire relue : preuve d’envoi de l’e-mail, acheteur, retour ; 5.724 et avant : `historique-divers.md`, « Extension servie — 5.724 »)
+
+### Installer l’extension — 5.731 (déplacé tel quel de CLAUDE.md §9 le 21 déc., suite des trains)
+…compte restreint ou suspendu redit, vente Vestiaire « envoyée » gardée ; 5.724 et avant : `historique-divers.md`, « Installer l’extension — 5.724 » ;
+
+## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, offres-auto-message 5.737, taille < 60 Ko)
+- **20 déc. · Republier : la description de l'origine — à la main (fiche puis coffre, dite si absente avant la suppression, bouton au pas 3) ; formulaire 5.733.0 relit la description ; N° absent = attente filigrane 24 h muette (diagnostic, train 4)** · `docs/passation/2026-12-20-repub-description.md` · geste : extension 5.733.0.
+
+## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, #2346 5.738, taille < 60 Ko)
+- **20 déc. · Visite du robot dans la fenêtre de l'extension** (`vinted-sync-extension/vrm-visite.js`, 5 pas : ce qu'elle lit, l'onglet, 50/15 par heure, le captcha, relier ; 3 ouvertures au plus, reprise au pas atteint, « Revoir » dans le diagnostic ; mouvement réduit = fondus) · banc `extension-visite` · ext. 5.736 `visiteext` · geste : installer la 5.736.0.
+
+## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, orion-connecte 5.739, taille < 60 Ko)
+- **20 déc. · Republiée reconnue (ext. 5.735 `marquesrelevees`)** : filigrane lu sans naviguer, N° repris, « Supprimer » l'ancienne si connectée · `2026-12-20-repub-reconnu.md`
+
+## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, #2343 5.740, taille < 60 Ko)
+- **20 déc. · Le robot NOMME chaque changement (ext. 5.738 `robotdiff`)** (« 1 nouvelle vente : Nike Air Max 90, 45 € », pause, point relais, offre ; titre inconnu ⇒ pas nommé, ni « : » ni « — » ; « Tout est à jour » une fois par visite) ; une ligne de capture identique n’est plus réécrite (1 h) ; île et « Maintenant » : mêmes phrases · `2026-12-20-robot-differences.md` · geste : installer la 5.738.0.
+
+### Extension servie — 5.736 (déplacé tel quel de CLAUDE.md §9 le 21 déc., suite des trains)
+…5.736 = 5.735 + la visite du robot dans la fenêtre de l’extension (`visiteext`) ; 5.735 = 5.733 + la marque des nouvelles annonces lue sans naviguer (`marquesrelevees`) ; 5.733 = 5.731 + la description relue dans le brouillon du formulaire de Republier ; 5.731 et avant : `historique-divers.md`, « Extension servie — 5.731 »)
+
+### Installer l’extension — 5.736 (déplacé tel quel de CLAUDE.md §9 le 21 déc., suite des trains)
+…le robot présente l’extension, republiée reconnue sans naviguer, Republier relit la description dans le brouillon, 5.731 et avant : `historique-divers.md`, « Installer l’extension — 5.731 » ;
+
+## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, #2358 5.741, taille < 60 Ko)
+- **20 déc. · Offres acceptées seules : prix mini sur la fiche (interrupteur, même clé et confirmation que Réglages), puis SON message si la conversation n’est pas engagée ; le robot dit pourquoi il agit (ext. 5.737 `offreaccepteemsg`)** · banc `fiche-mini-auto` · geste : installer la 5.737.0.

@@ -1356,7 +1356,7 @@ sosies, 13 rouges sur origin/main, 9 mutations rouges.
 
 ### 21 déc. — « Tout doit être capté, sans avoir à naviguer » : les transactions Leboncoin relues seules (`claude/lbc-transactions-fond-20dec`)
 Avant : ventes, achats et bordereaux Leboncoin n'étaient lus que si SA page « Mes transactions » s'ouvrait (5 détails au plus
-par visite, `lireDetails` de lbc-inject.js). **Fait** (extension, version à poser par le train) — `transactionsLbcTick`, lancé
+par visite, `lireDetails` de lbc-inject.js). **Fait** (extension 5.741.0) — `transactionsLbcTick`, lancé
 par l'alarme `vrm-relais` comme `boiteLbcTick`, règle `<lbc-tx-fond-regle>` dans background.js :
 - toutes les 20 à 35 min (au hasard, posées avant la lecture), seulement si un onglet leboncoin.fr de CE compte est ouvert ;
 - la 1re page de la liste à l'adresse EXACTE que sa page a demandée (`vrmImportModeles`, 2 listes au plus) ; sans modèle,

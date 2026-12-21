@@ -851,6 +851,7 @@ const ImportAchatsCsvFeuille = (props) => <Suspense fallback={null}><ImportAchat
 // (1er déc., republier-main) Republier à la main sans extension : ordre, suppression différée, identité par la marque à clé.
 import { republiables as republiablesRC, reprenableParMarque as reprenableParMarqueRC, refuseePour as refuseePourRC, CLE_REFUS as CLE_REFUS_RC } from '../reconnu/regle.js';   // (14 déc., filigrane-dossiers) la marque suit la paire d'un compte à l'autre
 import { noterDebut as noterDebutRC, noterFin as noterFinRC, tempsDeLaFile as tempsDeLaFileRC, compteurSerie as compteurSerieRC } from '../republierCompteur.js';   // (15 déc., repub-main-photos) le compteur de la série
+import { poserEtatsFiligrane, abonnerEtatsFiligrane, nbEnLecture } from '../filigraneAttente.js';
 import { idsMarquePris, peutSupprimer, demandeSuppression, liensParMarque, suivisAvecMarques, compteDestination, attenteRepubMain, marqueDeLaSource, cloreSuiviPrecedent } from '../republierMain.js';
 // (16 déc., repub-reconnu) « N° 12 reconnu » et « l'ancienne annonce est encore en ligne » — une règle pure, la même que l'extension.
 import { aDire as aDireRC, idReconnu as idReconnuRC } from '../reconnu/ancienne.js';
@@ -858,6 +859,7 @@ import { trace as traceRC, publierLues as publierLuesRC } from '../reconnu/pourq
 // (2 déc., main-vert) filigraneCle.js (#1619) se charge au moment de tirer un identifiant (budget de vitesse : Ma journée et Ventes
 // le téléchargeaient à l'ouverture) — la même fonction, l'écriture partait déjà au tour suivant (setTimeout).
 import { deposerSuppressionDifferee } from '../agir/porte.js';
+import { lirePhotosArticle } from '../republier/photosRepub.js';   // (20 déc., repub-photos) les photos de chaque article à republier
 import { lienVoulu } from '../App.jsx';   // (1er déc., relier-achats-enregistre) un lien changé EXPRÈS (src/gardeLiens.js)
 import { bleamDe as bleamDeAuto } from '../reglagesAutoLigne.js';
 import { memoParTexte } from '../memoParTexte.js';
@@ -1826,10 +1828,8 @@ const extractPickupPoints = (payload) => {
     if (lat != null && lon != null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && (lat !== 0 || lon !== 0)) {
       const nom = pick(node, ['name', 'title', 'label', 'shop_name']) || (node.carrier && node.carrier.name) || 'Point relais';
       const carrierRaw = String((node.carrier && (node.carrier.code || node.carrier.name)) || pick(node, ['carrier_name', 'carrier_code', 'shipping_provider', 'provider']) || '').toLowerCase();
-      let carrier = null;
-      if (/mondial/.test(carrierRaw)) carrier = 'mondialrelay'; else if (/chrono|pickup|dpd/.test(carrierRaw)) carrier = 'chronopost';
-      else if (/relais\s*colis/.test(carrierRaw)) carrier = 'relaiscolis'; else if (/\bups\b/.test(carrierRaw)) carrier = 'ups';
-      else if (/coliss|poste/.test(carrierRaw)) carrier = 'colissimo'; else if (/vinted/.test(carrierRaw)) carrier = 'vinted';
+      // (16 déc.) LA règle commune des transporteurs (src/transporteursVisuels.js) : l'ancienne copie rangeait DPD chez Chronopost.
+      const carrier = cleTransporteur(carrierRaw) || null;
       // Dédup par COORDONNÉES (pas par nom) : un nœud qui porte ses coordonnées
       // dans un enfant (location/geo) serait sinon ré-extrait en doublon anonyme
       // au même endroit. Le parent nommé est traité en premier → l'enfant est
@@ -7583,7 +7583,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     import('../enAttente/marquesLues.js').then((m) => m.lireMarquesLues()).then((x) => {
       setEaMarques((v) => (x ? (v && JSON.stringify(v) === JSON.stringify(x) ? v : x) : (v || null)));
     }).catch(() => setEaMarques((v) => v || null));
+    // (20 déc.) Les annonces lues EN ENTIER sans filigrane aussi (un nouvel article : son N° neuf) ; ratée ⇒ celles d'avant restent.
+    import('../enAttente/marquesLues.js').then((m) => m.lireAnnoncesSansMarque()).then((x) => { if (x) setEaMarquesSans((v) => (v && [...v].sort().join() === [...x].sort().join() ? v : x)); }).catch(() => {});
   }, []);
+  // (20 déc., repub-reconnu-20dec — src/filigraneAttente.js) Une nouvelle annonce attend la lecture de ses photos : l'extension la lit
+  // SANS qu'il navigue (5.735, `marquesrelevees`) — l'écran relit les marques toutes les 45 s tant qu'une annonce attend (rien sinon).
+  useEffect(() => {
+    let minuterie = null;
+    const regler = (E) => { const n = nbEnLecture(E); if (n && !minuterie) minuterie = setInterval(() => { if (document.visibilityState === 'visible') relireEaMarques(); }, 45000); else if (!n && minuterie) { clearInterval(minuterie); minuterie = null; } };
+    const fin = abonnerEtatsFiligrane(regler);
+    return () => { fin(); if (minuterie) clearInterval(minuterie); };
+  }, [relireEaMarques]);
   useEffect(() => {
     const f = () => setEaTick((t) => t + 1);
     const offs = [CLE_REPONSES_EA, CLE_FICHES_EA].map((k) => onCleRelue(k, f));
@@ -16588,6 +16598,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // ligne » : true seulement si la lecture COMPLÈTE de son compte (<enligne-regle>, < 24 h) la montre ; false si cette lecture
     // prouve qu'elle n'y est plus ; null « pas su ».
     const repubReconnus = [];
+    // (20 déc., repub-reconnu-20dec — src/filigraneAttente.js) CE QUE LA NUMÉROTATION TIENT, dit sur la rangée de la nouvelle annonce :
+    // « Filigrane pas encore lu », « N° 12 · ancienne en ligne », « N° 12 reconnu » — jamais une rangée muette.
+    const filigraneEtats = {};
     // (16 déc., src/reconnu/pourquoi.js <pourquoi-regle>) CE QUI A RELIÉ L'ANNONCE À SON N° : écrit sur sa fiche (`relie`), ICI, par
     // l'identité qui pose le N° — jamais re-devinée ensuite (le robot de la page et la fiche du N° la disent telle quelle).
     const tRC = (par) => (typeof traceRC === 'function' && par ? traceRC(par) : {});
@@ -16760,7 +16773,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       }
       if (!num) { num = numeroReprenable(pk && byPhoto[pk]); if (num) numPar = 'photo'; } // réutilisation par PHOTO (jamais un numéro d'archive)
       if (!num && pk && byPhotoDup.has(pk) && !(eaDec && eaDec.action === 'attendre') && !echuQ(it)) continue;   // (4 déc.) photo ambiguë : aucun des deux N° ; (14 déc.) un N° neuf après 24 h
-      if (!num && eaDec && eaDec.action === 'lire' && !echuQ(it)) continue;   // (11 déc.) filigrane pas encore lu : ni N° neuf, ni question (24 h au plus)
+      if (!num && eaDec && eaDec.action === 'lire' && !echuQ(it)) { filigraneEtats[String(it.id)] = { etat: 'lecture' }; continue; }   // (11 déc.) filigrane pas encore lu : ni N° neuf, ni question (24 h au plus)
       // (14 déc.) Marque d'un dossier déjà sur une AUTRE annonce présente : ni son N°, ni un neuf — un conflit DIT (src/reconnu/).
       if (!num && eaDec && eaDec.conflit && eaDec.porte) { if (typeof eaConflits !== 'undefined') eaConflits.push(conflitRC(it, eaDec)); continue; }
       // (15 déc., numeros-filigrane — src/republierMain.js `attenteRepubMain`) <repub-main-attente> LA NOUVELLE D'UNE REPUBLICATION À
@@ -16776,8 +16789,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const codeRC = (eaMarques && eaMarques[String(it.id)]) || '';
           if (codeRC && typeof aDireRC === 'function') {
             const dRC = aDireRC({ itemId: it.id, uid: String(it._acc?.vinted_user_id ?? ''), code: codeRC, suivis: repubMainEff, fiches: load(CLE_FICHES_EA, {}) || {}, numeros: nextNum, enLigne: enLigneRC, cle: cleNum });
-            if (dRC && dRC.par === 'repub') repubReconnus.push({ ...dRC, titre: it.title || '', photo: it.photo || null });
-          }
+            if (dRC && dRC.par === 'repub') repubReconnus.push({ ...dRC, uidAncien: dRC.ancien ? String(((repubMainEff || {})[dRC.ancien] || {}).uid || '') : '', titre: it.title || '', photo: it.photo || null });
+            filigraneEtats[String(it.id)] = dRC && dRC.numero ? (dRC.ancien ? { etat: 'ancienne', numero: dRC.numero, ancien: dRC.ancien } : { etat: 'reconnu', numero: dRC.numero }) : { etat: 'lecture' };
+          } else filigraneEtats[String(it.id)] = { etat: 'lecture' };
           continue;
         }
         if (rmA && rmA.action === 'proposer') { republieAttente.push(String(it.id)); republiePropositions.push({ id: String(it.id), titre: it.title || '', photo: it.photo || null, uid: String(it._acc?.vinted_user_id ?? ''), candidats: rmA.candidats, raison: 'repub-main-sans-marque' }); continue; }
@@ -16837,6 +16851,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     }
     // </numerotation-passage>
     poserAConfirmerEA('annonces', eaAttente); poserReconnuesEA(eaReconnues);
+    if (typeof poserEtatsFiligrane === 'function') poserEtatsFiligrane(filigraneEtats);
     // (9 déc., atelier-vente) « Annonce reconnue · N° 12 sur Vinted » : une annonce reliée PAR LA MARQUE à sa fiche de l'atelier, dite une fois.
     // (14 déc., filigrane-dossiers) « J'ai reconnu ta paire N° X » : l'île (src/reconnu/annoncer.js), UNE fois par événement, rangée
     // dans l'historique « Reconnu par VRM » (synchronisé) ; republiée (une ancienne annonce du dossier n'est plus là) ou publiée ;
@@ -24045,6 +24060,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const trLigne = su && transpMap && typeof transpMap.get === 'function' ? (transpMap.get(normaliserSuivi(su)) || null) : null;
               let lieuL = null;
               if (lieuBrut) { const cl = cleanLieu(lieuBrut); lieuL = lieuCompleteParTransporteur({ lieuNom: cl.nom || '', lieuAdresse: cl.adresse || '' }, trLigne, Date.parse((tk && (tk.emailAt || tk.receivedAt)) || '') || null); }
+              // (16 déc., Julien : « on doit voir dans quel point relais les colis arrivent ») Aucun e-mail ne nomme le point, mais le
+              // TRANSPORTEUR le donne pour SON n° (disponible ou retiré, `lieuCompleteParTransporteur`) : c'est le point de CET achat
+              // (même identité, §5). Avant, la Liste laissait la case vide alors que « Points relais » le comptait à ce point.
+              else if (st.step >= 2 && !st.retour && trLigne) { const lt = lieuCompleteParTransporteur({ lieuNom: '', lieuAdresse: '' }, trLigne, null); if (lt && (lt.lieuNom || lt.lieuAdresse)) lieuL = lt; }
               const horairesL = (() => { try { const h = horairesDuPoint([tk && tk.horaires ? { horaires: tk.horaires, ms: Date.parse((tk.emailAt || tk.receivedAt) || '') } : null, trLigne && trLigne.horaires ? { horaires: trLigne.horaires, ms: Date.parse(trLigne.horairesAt || '') } : null].filter(Boolean), (c) => c.ms); return h ? (texteHoraires(h) || '') : ''; } catch (_) { return ''; } })();
               const limite = st.step === 3 && tk && /^\d{4}-\d{2}-\d{2}/.test(String(tk.limite || '')) ? String(tk.limite).slice(0, 10) : '';
               const manque = st.step === 0 || st.retour ? '' : su ? '' : st.step === 1 ? 'pas-expedie' : 'suivi-pas-lu';
@@ -35811,7 +35830,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           onExtension={(mode)=>{ setChoixRepub(null); lancerActionSel('recreer', ch, mode==='vite' || mode==='horsligne' ? mode : ''); }}   /* (18 déc., republier-choix) tout de suite | brouillon puis en ligne | laisser en brouillon */
           /* (17 déc., republier-simple) LA FEUILLE confirme elle-même « en ligne → en ligne » (l'ordre dessiné, SON « Oui, republier »)
              puis SUIT chaque article ; la porte dépose (`republierDansApp`, sans seconde confirmation). Refus de toutes ⇒ la raison. */
-          envoyer={(mode)=>republierDansApp(ch.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id) })), null, mode==='vite' || mode==='horsligne' ? mode : '')}   /* (18 déc., republier-choix) tout de suite · brouillon puis en ligne · laisser en brouillon */
+          /* (20 déc., repub-photos, 5.740 `repubretouches`) LES PHOTOS de chaque article dans la confirmation : il les voit, les retouche
+             lui-même (rien sans lui) ; SON plan voyage avec la commande de cet article. */
+          photos={{ lire:(a)=>lirePhotosArticle(a, { url: SUPABASE_URL, entetes: sbAuth }), lirePixels:(u)=>chargerPhotoBoite(u) }}
+          /* (20 déc., repub-photos, 5.740 `repubreglages`) SES réglages (titre, prix, délai) : le panneau complet, comme l'extension.
+             « sait-elle ? » (photos, réglages) : la porte de ses comptes, jugée dans ChoixRepublier (ici OU son ordinateur allumé). */
+          reglages={{}}
+          envoyer={(mode, plans, options)=>republierDansApp(ch.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id) })), null, mode==='vite' || mode==='horsligne' ? mode : '', plans || null, options || null)}   /* (18 déc., republier-choix) tout de suite · brouillon puis en ligne · laisser en brouillon */
           onRefus={(r)=>{ setChoixRepub(null); toast(texteRaisonAgir(r && r.verdict) || tr('rs.raison.pasParti')); }}
           onMain={()=>{ setChoixRepub(null); lancerActionSel('main', ch); }}/>;
       })()}

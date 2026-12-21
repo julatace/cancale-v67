@@ -25,8 +25,8 @@
 // Un toucher ouvre l'élément ; balayer vers le haut la renvoie. Ce composant ne dessine plus rien : il décide QUOI dire
 // (une fois, par identité, jamais par-dessus une feuille ni une saisie) et le confie à l'île.
 import React from 'react';
-import { tr } from '../i18n/index.js';
-import { lotValide, resteADire, noterDit, partiesCapte, ecranCapte, capteCoupe, SORTES_CAPTE } from './regle.js';
+import { tr, langueCourante } from '../i18n/index.js';
+import { lotValide, resteADire, noterDit, partiesCapte, ecranCapte, capteCoupe, SORTES_CAPTE, textesLot, sansSortesNommees } from './regle.js';
 import { lienDe, cleEntree } from './arrivee.js';
 import { detailPropre, detailsDepuis, contenuCarte } from './details.js';
 import { origineDe, ICONE_SORTE } from './CarteCapte.jsx';
@@ -75,6 +75,8 @@ export function cartesDuLot(l, vus) {
 }
 // L'île d'une nouveauté (pure, exportée pour le banc) : ce qui est SU, rien d'inventé.
 export function ileDeCapte(e, trf = tr) {
+  // 20 déc. (`robotdiff`) : un changement NOMMÉ par l'extension — la même phrase que le robot de la page, telle quelle.
+  if (e.phrase) return { t0: origineDe(e.p, e.nom) || trf('capte.titre'), t1: e.phrase, icone: ICONE_SORTE[e.s] || 'bell2', s: e.s || 'annonces' };
   if (e.n) {
     const parts = partiesCapte({ lot: e.lot, p: e.p, n: e.n, relie: e.relie }, trf);
     const s = (parts[0] || {}).s || 'annonces';
@@ -104,13 +106,13 @@ export default function CapteNotif({ feuilleOuverte = () => false, abonnerFeuill
       lotsVus.current[e.k] = e;
     }
     const v = ileDeCapte(e);
-    const compte = e.n ? e.n : { [e.s]: 1 };
+    const compte = e.phrase ? {} : e.n ? e.n : { [e.s]: 1 };
     montrerIle({
       cle: 'capte:' + e.k, sorte: 'capte', t0: v.t0, t1: v.t1, droite: v.droite, vert: v.vert, photo: v.photo, initiale: v.initiale, icone: v.icone,
       duree: dureeIle(v.t1),
       ouvrir: () => aller(e.id ? lienDe(e) : ecranCapte({ lot: e.lot, p: e.p, n: e.n || {} })),
       onFin: () => { if (e.n) delete lotsVus.current[e.k]; },
-      attrs: Object.assign({ 'data-capte-toast': e.lot || e.k, 'data-capte-sorte': v.s, 'data-capte-photo': v.photo ? '1' : '0', 'data-capte-relie': e.relie ? '1' : '0' },
+      attrs: Object.assign({ 'data-capte-toast': e.lot || e.k, 'data-capte-sorte': v.s, 'data-capte-photo': v.photo ? '1' : '0', 'data-capte-relie': e.relie ? '1' : '0' }, e.phrase ? { 'data-capte-phrase': '1' } : {},
         Object.fromEntries(Object.entries(compte).map(([s, x]) => ['data-capte-' + s, String(x)]))),
     });
   }, []);
@@ -133,15 +135,24 @@ export default function CapteNotif({ feuilleOuverte = () => false, abonnerFeuill
       clearTimeout(m);
       for (const e of aLire) { const d = detailPropre(brut && brut[e.k]); if (d) e.d = d; }
     }
-    for (const e of neufs) if (e.id) vus.current.add(e.k);
+    for (const e of neufs) if (e.id || e.phrase) vus.current.add(e.k);
     ecrireJson(CLE_IDS, [...vus.current].slice(-300));
     // Le plus ancien d'abord : la file de l'île les dit dans l'ordre où ils sont arrivés.
     for (const e of neufs.slice().sort((a, b) => (Number(a.t) || 0) - (Number(b.t) || 0))) confier(e);
   }, [confier]);
 
   React.useEffect(() => {
-    const prendreLot = (lot) => {
-      if (!lotValide(lot) || capteCoupe()) return;
+    const prendreLot = (lot0) => {
+      if (!lotValide(lot0) || capteCoupe()) return;
+      // 20 déc. (`robotdiff`) : les changements nommés d'abord, une île chacun, une fois par phrase et par compte (session) ;
+      //   les sortes qu'ils nomment ne sont plus redites en nombres.
+      const sortes = (Array.isArray(lot0.ph) ? lot0.ph : []).map((x) => x && x.s).filter(Boolean);
+      textesLot(lot0, langueCourante()).forEach((phrase, i) => {
+        const k = 'ph:' + lot0.p + ':' + String(lot0.compte) + ':' + phrase;
+        if (!vus.current.has(k) && !attenteIds.current.some((y) => y.k === k)) attenteIds.current.push({ k, p: lot0.p, c: String(lot0.compte), s: SORTES_CAPTE.includes(sortes[i]) ? sortes[i] : (sortes[0] || 'annonces'), phrase, t: (Number(lot0.maj || lot0.at) || Date.now()) + i, nom: lot0.nom || '' });
+      });
+      const lot = sansSortesNommees(lot0);
+      if (attenteIds.current.length) setTimeout(montrer, 600);
       const reste = resteADire(lot, dit.current);
       if (!reste) return;                       // déjà dit (une fois par lot)
       // Ce qui attend encore (feuille ouverte, saisie) se cumule par lot.
