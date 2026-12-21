@@ -18286,9 +18286,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // emails de bordereau lus — sinon un colis déjà parti compterait encore.
   useEffect(() => {
     if (!Array.isArray(sales.items) || !Array.isArray(emailBords)) return;
-    // (21 déc., publier-cases) Un compte dont les ventes n'ont PAS été lues (`failedUids`) : rien n'est publié — « pas su »
-    // ne vaut pas 0 (la case dit « — » et sa raison ; avant, une base qui refusait les ventes publiait « 0 à envoyer »).
-    if ((Array.isArray(sales.failedUids) ? sales.failedUids : []).some((u) => !acctOff(u))) return;
     // (19 oct.) Les ventes eBay à poster comptent aussi (même nombre que Colis
     // et Ma journée). On attend leur lecture ; illisible ⇒ `ebay: null`, et le
     // total Vinted seul est dit « au moins » par qui le lit.
@@ -18326,7 +18323,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         try { window.dispatchEvent(new CustomEvent('vrm:colis')); } catch (_) {}
       }
     } catch (_) {}
-  }, [toShip, sales.items, sales.failedUids, emailBords, colisEb, colisAutres, lotsTx, doutesEnvoi]);
+  }, [toShip, sales.items, emailBords, colisEb, colisAutres, lotsTx, doutesEnvoi]);
   // ── MA JOURNÉE HORS LIGNE : LA PHOTO, APRÈS UNE LECTURE COMPLÈTE (21 oct.) ──
   // Ce que Ma journée montre — colis à expédier, colis à retirer avec leurs
   // codes et QR — rangé SUR L'APPAREIL, au nom de CE vendeur
