@@ -10,14 +10,15 @@
 //   H  le nombre « à envoyer » = la publication « à envoyer » (`vrm_colis_aposter`) ;
 //   K  chaque colis porte SA case, COCHÉE d'office (la règle du lot) ;
 //   O  1512 : le tableau (en-têtes, une ligne par colis) ;
-//   E  chaque colis rangé dit SA place, lue du Stock par son N° (fiche « ⋯ » au téléphone, volet à l'ordinateur) ;
+//   E  chaque colis rangé dit SA place, lue du Stock par son N° : sur sa rangée (téléphone) ou la colonne du tableau (ordinateur),
+//      et dans sa fiche (« ⋯ » au téléphone, volet à l'ordinateur) ;
 //   F  la fiche d'une vente : le prix, « Imprimer », les étapes jusqu'au versement, la place et « Je l'ai sortie » ;
 //   P  un seul plein, « Imprimer les N » = les cochés ; décocher ⇒ N − 1, sans ouvrir la fiche ;
 //   L  la 1re rangée sur le premier écran (≤ 50 % de 844) ; rien ne déborde ; AA sur le fond réel ;
 //   R  « En route » : chaque colis parti, ses étapes cochées sur PREUVE seulement (la piste `ParcoursEnvoi`) ;
 //   T  « Toutes » replie les colis à envoyer et montre la liste des ventes ;
 //   V  la fiche d'une vente ouverte depuis « Toutes » : un plein à l'encre au plus, l'achat qui lui ressemble PROPOSÉ (jamais relié seul) ;
-//   A  Achats « À retirer » : le code sur la rangée ; le comptoir (Guichet) : le code, plus grand texte de l'écran, « Retiré ».
+//   A  Achats « À retirer » : le code sur la rangée ; le comptoir (Guichet) : le code, plus grand texte de l'écran, « Retiré », « Copier ».
 // Lancer : construire dist/, puis node scripts/bancs/ventes-verre.cjs   (BANC_PORT, SHOTS=dossier, BANC_SEUL=390c,1512s…,
 //          BANC_URL=http://127.0.0.1:5191 pour viser un serveur de développement au lieu de dist/)
 // ════════════════════════════════════════════════════════════════════════════
@@ -103,7 +104,7 @@ const projette = (row, sel) => {
 
 async function ouvrir(b, vp, sombre, ou = '?tab=ventes') {
   const tel = vp.width < 600;
-  const ctx = await b.newContext({ viewport: vp, colorScheme: sombre ? 'dark' : 'light', ...(tel ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) });
+  const ctx = await b.newContext({ viewport: vp, colorScheme: sombre ? 'dark' : 'light', permissions: ['clipboard-read', 'clipboard-write'], ...(tel ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   const LIGNES = lignes(sombre);
@@ -221,7 +222,10 @@ async function scenario(b, vp, sombre) {
     const rang = await pg.evaluate(() => [...document.querySelectorAll('[data-vn-rang]')].filter((c) => c.getClientRects().length).map((c) => {
       // (téléphone : le rond `[data-vn-choix]` et son `data-vn-choix-on` ; ordinateur : la case du tableau `.n-tt-coche`)
       const k = c.querySelector('[data-vn-choix]'); const i = k ? k.querySelector('input') : c.querySelector('input.n-tt-coche'); const q = c.getBoundingClientRect();
-      return { cle: c.getAttribute('data-vn-rang'), num: c.getAttribute('data-vn-num'), coche: !!(i && i.checked), on: k ? k.getAttribute('data-vn-choix-on') : (c.tagName === 'TR' ? 'tableau' : null), top: Math.round(q.top) }; }));
+      const ou = c.querySelector('[data-vn-ou]'); const ouVu = !!(ou && ou.getClientRects().length && ou.getBoundingClientRect().width > 0);
+      return { cle: c.getAttribute('data-vn-rang'), num: c.getAttribute('data-vn-num'), coche: !!(i && i.checked), on: k ? k.getAttribute('data-vn-choix-on') : (c.tagName === 'TR' ? 'tableau' : null), top: Math.round(q.top),
+        ou: ou ? ou.getAttribute('data-vn-ou') : null, ouVu, ouTexte: ou ? (ou.textContent || '').trim() : '', ouH: ou ? Math.round(ou.getBoundingClientRect().height) : 0,
+        ouCouleur: ou ? getComputedStyle(ou).color : '', titreCouleur: (() => { const t = c.querySelector('.n-v3-titre, .n-ligne-titre, .n-tt-article-titre, [class*="titre"]'); return t ? getComputedStyle(t).color : ''; })() }; }));
     dit(rang.length === 3 && rang.every((r) => r.coche && (r.on === '1' || r.on === 'tableau')), `${nom} : K chaque colis porte sa case, COCHÉE d'office`, JSON.stringify(rang.map((r) => `${r.num}:${r.coche ? 'x' : 'o'}`)));
     // ── O : 1512, le tableau : ses en-têtes, une ligne par colis (la place de chaque colis est jugée en E, dans son volet)
     if (!tel) {
@@ -229,8 +233,18 @@ async function scenario(b, vp, sombre) {
         return { tete: th.length, cols: th.map((x) => x.getAttribute('data-tt-th') || '').filter(Boolean), lignes: [...document.querySelectorAll('[data-tt="ventes-envoyer"] tr[data-tt-ligne]')].filter(v).length }; });
       dit(t.tete >= 5 && ['article', 'numero', 'prix'].every((c) => t.cols.includes(c)) && t.lignes === 3, `${nom} : O le tableau (en-têtes, une ligne par colis)`, JSON.stringify(t));
     }
-    // ⏸ EN ATTENTE d'une décision de Julien (listé dans docs/passation/2026-12-17-bancs-repares.md) : la COLONNE « où dans le stock »
-    // du tableau (`[data-vv-col="ou"]`) n'existe plus (tableau « comme Vintex ») ; la place se lit dans le volet de chaque colis (E).
+    // ── E (rangée) : (20 déc., décision de Julien — « remets où dans le stock », ⏸ du 17 déc. levé) chaque colis « À envoyer » montre SA
+    //    place du Stock SANS ouvrir sa fiche : au téléphone sur la rangée (une ligne courte, discrète : pas plus haute qu'une ligne de
+    //    texte, jamais la couleur forte du titre), à l'ordinateur dans la colonne « où dans le stock » du tableau (`[data-vv-col="ou"]`).
+    //    La valeur est celle du Stock par le N° (ATTENDU_OU), la même que la fiche.
+    dit(rang.length === 3 && rang.every((r) => r.ou === ATTENDU_OU[r.num] && r.ouVu && r.ouTexte.length > 0 && r.ouH <= 24 && (!tel || r.ouCouleur !== r.titreCouleur)),
+      `${nom} : E chaque colis « À envoyer » dit SA place du Stock sur sa rangée (${tel ? 'une ligne discrète' : 'colonne du tableau'}), lue par son N°`,
+      JSON.stringify(rang.map((r) => ({ n: r.num, ou: r.ou, vu: r.ouVu, t: r.ouTexte, h: r.ouH, c: r.ouCouleur, ct: r.titreCouleur }))));
+    if (!tel) {
+      const col = await pg.evaluate(() => { const th = [...document.querySelectorAll('[data-tt="ventes-envoyer"] thead th[data-tt-th="ou"]')].filter((x) => x.getBoundingClientRect().height > 0);
+        return { th: th.length, cellules: [...document.querySelectorAll('[data-tt="ventes-envoyer"] tr[data-tt-ligne] [data-vv-col="ou"]')].filter((x) => x.getBoundingClientRect().height > 0).length }; });
+      dit(col.th === 1 && col.cellules === 3, `${nom} : E la colonne « où dans le stock » du tableau (en-tête, une case par colis)`, JSON.stringify(col));
+    }
     if (tel) dit(rang.length > 0 && Math.min(...rang.map((r) => r.top)) <= 844 * 0.5, `${nom} : L la 1re rangée sur le premier écran (≤ 50 %)`, JSON.stringify(rang.map((r) => r.top)));
     // La fiche d'une vente « À envoyer » : son « ⋯ » ouvert, ce qu'il dit (étapes, place, gestes).
     // La fiche d'une vente : au téléphone, la fiche v4 (`[data-vn-v4-fiche]`) et son « ⋯ » (`[data-vn-v4-plus-corps]`) ; à l'ordinateur,
@@ -376,16 +390,37 @@ async function scenario(b, vp, sombre) {
     const fc = await pg.evaluate(() => { const g = [...document.querySelectorAll('[data-gc-code-grand="K48291"]')].find((x) => x.getClientRects().length); if (!g) return null;
       const d = g.closest('[data-gc-diapo]'); const q = g.getBoundingClientRect();
       const autres = d ? [...d.querySelectorAll('*')].filter((x) => !g.contains(x) && x.getClientRects().length && [...x.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).map((x) => Math.round(parseFloat(getComputedStyle(x).fontSize))) : [];
-      return { code: g.textContent.replace(/\s+/g, ''), h: Math.round(q.height), fs: Math.round(parseFloat(getComputedStyle(g).fontSize)), autreMax: autres.length ? Math.max(...autres) : null, retire: !!(d && d.querySelector('[data-gc-retirer], [data-gc-retire-fait]')) }; });
+      const cp = d ? [...d.querySelectorAll('[data-gc-copier="K48291"]')].find((x) => x.getClientRects().length) : null; const cq = cp ? cp.getBoundingClientRect() : null;
+      return { code: g.textContent.replace(/\s+/g, ''), h: Math.round(q.height), fs: Math.round(parseFloat(getComputedStyle(g).fontSize)), autreMax: autres.length ? Math.max(...autres) : null, retire: !!(d && d.querySelector('[data-gc-retirer], [data-gc-retire-fait]')),
+        copier: cp ? { touche: cp.classList.contains('sb-touche'), bouton: cp.tagName === 'BUTTON', w: Math.round(cq.width), h: Math.round(cq.height), icone: !!cp.querySelector('svg') } : null }; });
     dit(!!fc && fc.code === 'K48291' && fc.autreMax != null && fc.fs > fc.autreMax && fc.retire, `${nom} : A le comptoir : le code est le plus grand texte de l'écran, « Retiré »`, JSON.stringify(fc));
     // ⛔ RETIRÉ le 17 déc. 2026 (maquette v4 « 11 · le comptoir » du 9 déc., src/natif/v4-argent.css : « le code en 46 chasse fixe »,
     // sous le QR de 236) : « chaque chiffre dans une case de 56 px au moins ». Jugé avant :
     // dit(!!fc && fc.cases === 'K48291' && fc.h >= 56 && fc.retire && fc.copier, …);
     // ⛔ RETIRÉ le 17 déc. 2026 (le comptoir v4 est le Guichet, src/natif/Guichet.jsx) : « un chiffre par case » — le Guichet écrit le code
     // en très grand, par groupes lisibles (« K48 291 »), jugé ci-dessus.
-    // ⏸ EN ATTENTE d'une décision de Julien (listé dans docs/passation/2026-12-17-bancs-repares.md) : « copier le code » — le Guichet n'a
-    // pas de bouton « Copier » (l'ancienne feuille « Montre ce code au comptoir » en avait un, `[data-va-copier]`). Jugé avant :
-    // dit(!!fc && fc.copier, `${nom} : A la feuille au comptoir : copier`, JSON.stringify(fc));
+    // ── A : (20 déc., décision de Julien — « remets Copier », ⏸ du 17 déc. levé) « Copier » le code au comptoir : UNE touche (sb-touche)
+    //    avec l'icône, 44 px au doigt ; toucher ⇒ le presse-papiers porte le code et « Copié » se dit un instant ; presse-papiers REFUSÉ ⇒
+    //    le repli copie quand même (« Copié »), jamais un bouton muet.
+    dit(!!fc && !!fc.copier && fc.copier.touche && fc.copier.bouton && fc.copier.icone && fc.copier.w >= 44 && fc.copier.h >= 44, `${nom} : A le comptoir : « Copier » le code (une touche, l'icône, 44 px)`, JSON.stringify(fc && fc.copier));
+    const copie = { presse: null, etat: null, repli: null, apres: null };
+    if (fc && fc.copier) {
+      const bt = vis('[data-gc-copier="K48291"]').first();
+      await bt.click({ timeout: 4000 }).catch(() => {});
+      await pg.waitForFunction(() => { const b = [...document.querySelectorAll('[data-gc-copier="K48291"]')].find((x) => x.getClientRects().length); return b && b.getAttribute('data-gc-copier-etat'); }, null, { timeout: 3000 }).catch(() => {});
+      copie.etat = await bt.getAttribute('data-gc-copier-etat').catch(() => null);
+      copie.presse = await pg.evaluate(() => navigator.clipboard.readText().catch((e) => 'ERR ' + e.message));
+      // le presse-papiers refusé : le repli (execCommand) doit copier quand même — on lit ce qu'il a copié par l'événement « copy »
+      await pg.waitForTimeout(1900);
+      copie.apres = await bt.getAttribute('data-gc-copier-etat').catch(() => null);
+      await pg.evaluate(() => { window.__copieRepli = null; document.addEventListener('copy', () => { window.__copieRepli = String(window.getSelection() || ''); }, { once: true });
+        try { Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: () => Promise.reject(new Error('refusé')) }); } catch (_) {} });
+      await bt.click({ timeout: 4000 }).catch(() => {});
+      await pg.waitForFunction(() => { const b = [...document.querySelectorAll('[data-gc-copier="K48291"]')].find((x) => x.getClientRects().length); return b && b.getAttribute('data-gc-copier-etat'); }, null, { timeout: 3000 }).catch(() => {});
+      copie.repli = { etat: await bt.getAttribute('data-gc-copier-etat').catch(() => null), lu: await pg.evaluate(() => window.__copieRepli) };
+    }
+    dit(copie.presse === 'K48291' && copie.etat === 'ok' && !copie.apres, `${nom} : A « Copier » met le code au presse-papiers et dit « Copié » un instant`, JSON.stringify(copie));
+    dit(!!copie.repli && copie.repli.etat === 'ok' && copie.repli.lu === 'K48291', `${nom} : A presse-papiers refusé ⇒ le repli copie quand même`, JSON.stringify(copie.repli));
     await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(300);
     dit(errs.length === 0, `${nom} : Z aucune erreur d'app`, errs.join(' | ').slice(0, 300));
   } catch (e) { dit(false, `${nom} : le scénario va au bout`, String(e.message || e).slice(0, 200)); }
