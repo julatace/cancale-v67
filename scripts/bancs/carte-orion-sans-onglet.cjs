@@ -112,9 +112,14 @@ async function onglet(nav, f, { scheme = 'light', mobile = true, autoriser = nul
     const r = await f.envoyer(msg, { id: 'x', tab: { id: 7, url: ici }, url: ici });
     return r === undefined ? null : JSON.parse(JSON.stringify(r));
   });
+  // (21 déc., train 7) Chaque `window.open` est AUSSI noté côté Node : il survit à la navigation de l'onglet (Google part
+  // dans CET onglet ; lire `window.__ouverts` après le toucher levait « Execution context was destroyed » quand la page
+  // était déjà partie — rouge en CI, vert ici).
+  const ouvertsNode = [];
+  await pg.exposeFunction('__ouvertNode', (u) => { ouvertsNode.push(String(u)); });
   await ctx.addInitScript(({ badge, ui, retour, version, orion }) => {
     window.__ouverts = [];
-    window.open = (...a) => { window.__ouverts.push(a[0]); return null; };
+    window.open = (...a) => { window.__ouverts.push(a[0]); try { window.__ouvertNode(a[0]); } catch (_) {} return null; };
     window.chrome = {
       runtime: {
         id: 'x', lastError: null,
@@ -142,7 +147,7 @@ async function onglet(nav, f, { scheme = 'light', mobile = true, autoriser = nul
       window.addEventListener('keydown', (e) => window.__entendu.push('win-keydown-capture-apres:' + e.key), true);
     });
   }, { badge: BADGE, ui: UI, retour: RETOUR_JS, version: VERSION, orion: !!(f && f.ctx && f.ctx.__vrmOrionCompat) });
-  return { ctx, pg, erreurs, urls, messages };
+  return { ctx, pg, erreurs, urls, messages, ouvertsNode };
 }
 async function allerVinted(o, url = URL_VINTED) { await o.pg.goto(url); await o.pg.waitForTimeout(400); }
 
@@ -587,8 +592,8 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
     dit(l.form && l.boutonsFourn === 2 && l.oauth === 'meme-onglet', 'formulaire + « Continuer avec Google / Discord » (même onglet)', JSON.stringify({ form: l.form, n: l.boutonsFourn, o: l.oauth }));
     await toucher(pg, '[data-fournisseur="google"]'); await pg.waitForTimeout(400);
     const authF = o.urls.find((u) => /\.supabase\.co\/auth\/v1\/authorize\?provider=google&/.test(u)) || '';
-    dit(f.ouvertures.fenetres.length === 0 && f.ouvertures.tabs.length === 0 && /code_challenge_method=s256/.test(authF) && !(await pg.evaluate(() => (window.__ouverts || []).length)),
-      'Google : CET onglet part vers /auth/v1/authorize (PKCE s256) ; aucune fenêtre, aucun onglet', JSON.stringify({ fen: f.ouvertures.fenetres.map((x) => x.type), tabs: f.ouvertures.tabs, auth: authF.slice(0, 100) }));
+    dit(f.ouvertures.fenetres.length === 0 && f.ouvertures.tabs.length === 0 && /code_challenge_method=s256/.test(authF) && o.ouvertsNode.length === 0 && o.ctx.pages().length === 1,
+      'Google : CET onglet part vers /auth/v1/authorize (PKCE s256) ; aucune fenêtre, aucun onglet', JSON.stringify({ fen: f.ouvertures.fenetres.map((x) => x.type), tabs: f.ouvertures.tabs, ouverts: o.ouvertsNode, pages: o.ctx.pages().length, auth: authF.slice(0, 100) }));
     await o.ctx.close();
   });
 
