@@ -16,7 +16,10 @@
 //    S9 les rubriques (Aperçu, Pilotage…) : tuile à diode, rayon ≤ 12, jamais une pilule pleine ; S9b (21 déc.) chaque choix pris
 //       (rubriques, Jour · Semaine · Mois, la barre Mois · Année · Statistiques · Déclarer · Factures) : rayon ≤ 12, jamais un aplat blanc ;
 //    S10 (21 déc.) une période, un compte : la tuile « ventes » = le centre de l'anneau = la somme des sites ; pareil côté achats ;
-//       un bloc sur une autre période la NOMME dans son en-tête (le Bénéfice : « N derniers mois », N = ses colonnes).
+//       un bloc sur une autre période la NOMME dans son en-tête (le Bénéfice : « N derniers mois », N = ses colonnes) ;
+//    S11 (21 déc.) rien n'est coupé dans la barre des rubriques (390 compris), aucune sous « 30 j » ;
+//    S12 (21 déc.) « Compléter les prix d'achat » : une tuile rayon ≤ 12, jamais une capsule ;
+//    S13 (21 déc.) relevé vide : la marque d'une vente vient de SON annonce par identité (transaction → item_id → `brand_title`).
 //  SHOTS=<dossier> : les captures. BANC_DIST=<dist d'avant> : doit être ROUGE.
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -50,6 +53,23 @@ const compte = (P, de, a = Infinity) => {
   const prix = L.filter((l) => l[3] != null);
   return { n: L.length, cent: prix.reduce((t, l) => t + l[3], 0), sansPrix: L.length - prix.length, L };
 };
+// (21 déc., S13) L'ANNONCE de chaque vente, dans le dressing lu (`harvest_<uid>_listings`) : fermée, `brand_title` Nike si son
+// item_id est pair, Asics s'il est impair. Les titres des ventes nomment d'autres marques (la base au volume) : c'est exprès.
+function marquerAnnoncesVendues(base) {
+  const rows = base.rows;
+  for (const r of rows) {
+    const m = /^harvest_(\d+)_orders_sold$/.exec(String(r.id)); if (!m) continue;
+    const L = rows.find((x) => x.id === `harvest_${m[1]}_listings`); if (!L) continue;
+    const items = L.data.payload.items; const vus = new Set(items.map((x) => String(x.id)));
+    for (const v of r.data.payload.my_orders || []) {
+      if (v.item_id == null || vus.has(String(v.item_id))) continue;
+      items.push({ id: v.item_id, title: v.title, brand_title: Number(v.item_id) % 2 === 0 ? 'Nike' : 'Asics', size_title: '42', status: 'Très bon état',
+        price: v.price, is_closed: true, is_hidden: false, is_draft: false, favourite_count: 0, view_count: 0, created_at_ts: v.date });
+    }
+    L.data.nItems = items.length; L.data.payload.pagination = { total_entries: items.length };
+  }
+  return base;
+}
 const debut30 = () => { const f = new Date(); f.setHours(0, 0, 0, 0); f.setDate(f.getDate() + 1); f.setDate(f.getDate() - 30); return f.getTime(); };
 const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(1); return d.getTime(); };
 
@@ -58,7 +78,7 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
   const J = B.journal('argent-stats-comparees');
   for (const vue of VUES) {
     const tel = vue.startsWith('tel');
-    const { pg, ctx, J: JJ } = await B.ouvrir(nav, vue, B.fabriquer());
+    const { pg, ctx, J: JJ } = await B.ouvrir(nav, vue, marquerAnnoncesVendues(B.fabriquer()));
     const touche = async (loc) => { if (!(await loc.count())) return; await loc.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {}); await pg.waitForTimeout(200); if (tel) await loc.tap(); else await loc.click(); };
     try {
       await B.demarrer(pg, ICI, 'achats');
@@ -213,6 +233,37 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
       const S9b = await pg.evaluate(() => [...document.querySelectorAll('.n-st2-choix-c[aria-checked="true"], :is([data-arg-nav-large], [data-arg-pilules]) :is(.n-v3-pilule, .n-contour, .n-segmente-choix):is(.is-actif, [aria-pressed="true"], [aria-checked="true"])')].filter((e) => e.getBoundingClientRect().width).map((e) => { const c = getComputedStyle(e); return { t: e.textContent.trim().slice(0, 14), r: parseFloat(c.borderTopLeftRadius), fond: c.backgroundColor, h: e.getBoundingClientRect().height }; }));
       J.dit(vue, 'S9 chaque choix pris (côté, pas, mesure, barre d’Argent) : tuile rayon ≤ 12, jamais une plaque blanche', S9b.length >= 3 && S9b.every((x) => x.r <= 12 && !/^rgba?\(255, 255, 255(, 1)?\)$/.test(x.fond)), JSON.stringify(S9b));
       J.dit(vue, 'S9 Aperçu · Pilotage · … : la rubrique choisie est une tuile (rayon ≤ 12) marquée d’une diode, pas une pilule', !!S9 && S9.rayon <= 12 && S9.rayonV <= 12 && S9.rayon < S9.h / 2 - 2 && S9.diode, JSON.stringify(S9));
+
+      // S11 — (21 déc.) rien n'est coupé dans la barre des rubriques : chaque tuile entière, dans son rail et dans l'écran, aucune
+      // sous « 30 j » ; le rail ne défile pas en cachant une rubrique.
+      await pg.evaluate(() => { const b = document.querySelector('[data-ps-barre]'); if (b) b.scrollIntoView({ block: 'center' }); });
+      await pg.waitForTimeout(300);
+      const S11 = await pg.evaluate(() => {
+        const rail = document.querySelector('.n-ps-rubriques'); const fen = document.querySelector('.n-ps-barre .n-ps-fenetre');
+        if (!rail) return null; const R = rail.getBoundingClientRect(); const F = fen ? fen.getBoundingClientRect() : null;
+        const coupe = [...rail.querySelectorAll('.n-st2-choix-c')].map((e) => ({ t: e.textContent.trim(), r: e.getBoundingClientRect() }))
+          .filter(({ r }) => r.left < R.left - 0.5 || r.right > R.right + 0.5 || r.left < -0.5 || r.right > innerWidth + 0.5 || (F && r.right > F.left + 0.5 && r.left < F.right - 0.5 && r.bottom > F.top + 0.5 && r.top < F.bottom - 0.5))
+          .map((x) => x.t);
+        return { n: rail.querySelectorAll('.n-st2-choix-c').length, coupe, defile: rail.scrollWidth > rail.clientWidth + 1 };
+      });
+      J.dit(vue, 'S11 Aperçu · Pilotage · Finances · Gains · Livreurs : chaque rubrique entière, aucune sous « 30 j », rien à faire défiler', !!S11 && S11.n >= 5 && !S11.coupe.length && !S11.defile, JSON.stringify(S11));
+
+      // S12 — (21 déc.) le geste d'une carte (« Compléter les prix d'achat ») est une tuile, jamais une capsule
+      const S12 = await pg.evaluate(() => [...document.querySelectorAll('[data-sa-geste]')].filter((e) => e.getBoundingClientRect().width).map((e) => { const c = getComputedStyle(e); return { g: e.getAttribute('data-sa-geste'), r: parseFloat(c.borderTopLeftRadius), h: Math.round(e.getBoundingClientRect().height) }; }));
+      J.dit(vue, 'S12 le geste « Compléter les prix d’achat » : tuile rayon ≤ 12, 44 px au doigt', (tel || S12.some((x) => x.g === 'prix-achat')) && S12.every((x) => x.r <= 12 && x.h >= 44), JSON.stringify(S12));
+
+      // S13 — (21 déc.) la marque d'une vente vient de SON annonce, par identité (transaction → item_id → annonce, `brand_title`),
+      // même avec un relevé VIDE. La base de ce banc pose sur l'annonce de chaque vente Nike (item_id pair) ou Asics (impair) ; les
+      // TITRES disent d'autres marques (Adidas, New Balance…) : une règle qui lirait le titre en ferait apparaître.
+      await pg.evaluate(() => { localStorage.setItem('vrm_stats_ventes', JSON.stringify({ v: 1, l: [], at: Date.now() })); window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k: 'vrm_stats_ventes' } })); });
+      if (tel) await touche(pg.locator('[data-st2-choix-cote="ventes"]').first());
+      await pg.waitForTimeout(1200);
+      const S13 = await pg.evaluate(() => { const m = document.querySelector('[data-st2-marques="ventes"]'); const t = document.querySelector('[data-sa-tuile="ventes"]');
+        let parts = []; try { parts = JSON.parse((m && m.getAttribute('data-st2-marques-parts')) || '[]'); } catch (_) {}
+        return { parts, total: m ? m.getAttribute('data-st2-marques-total') : null, tuile: t ? t.getAttribute('data-sa-tuile-v') : null }; });
+      const cles13 = S13.parts.map((x) => x[0]); const som13 = S13.parts.reduce((t, x) => t + Number(x[1] || 0), 0);
+      J.dit(vue, 'S13 relevé vide : chaque vente prend la marque de SON annonce (Nike, Asics), aucune « non renseignée », aucune marque du titre ; la somme = la tuile',
+        cles13.includes('nike') && cles13.includes('asics') && cles13.every((k) => k === 'nike' || k === 'asics') && String(som13) === S13.tuile && S13.total === S13.tuile, JSON.stringify(S13));
     } catch (e) { J.dit(vue, 'le banc a tourné jusqu’au bout', false, e.message); }
     await ctx.close();
   }

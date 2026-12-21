@@ -24,6 +24,17 @@
   /* Les rubriques d'Argent · Statistiques (Aperçu, Pilotage, Finances, Gains, Livreurs) : le même choix tuile + diode. */
   .n-ps-rubriques { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .n-ps-rubriques .n-st2-choix-c { min-height: 36px; padding-inline: 14px; }
+  /* (21 déc., le coordinateur : « Finances passe sous 30 j ») La période « 30 j » : la même tuile que les choix (rayon 10, sans
+     contour, jamais une plaque blanche). Au téléphone, rien n'est coupé : les cinq rubriques passent sur deux lignes dans leur rail
+     (chaque tuile entière), « 30 j » sur sa ligne, à droite. Banc : argent-stats-comparees S11. */
+  .n-ps-barre .n-ps-fenetre { border: 0; border-radius: 10px; background: var(--n-st2-tuile); }
+  .n-ps-barre .n-ps-fenetre select { border-radius: 10px; }
+  @media (max-width: 743px) {
+    .n-ps-barre { flex-wrap: wrap; }
+    .n-ps-barre > .n-ps-rubriques { flex: 1 1 100%; max-width: none; flex-wrap: wrap; overflow: visible; }
+    .n-ps-rubriques .n-st2-choix-c { flex: 1 1 auto; padding-inline: 12px; }
+    .n-ps-barre > .n-ps-fenetre { margin-inline-start: auto; }
+  }
 
   /* ── les deux côtés ── */
   .n-st2-carte .n-carte-tete { align-items: center; }

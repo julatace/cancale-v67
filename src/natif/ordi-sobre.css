@@ -157,6 +157,12 @@
     background: var(--arg-diode) !important; box-shadow: 0 0 6px var(--arg-diode) !important; position: static !important; inset: auto !important; opacity: 1 !important; transform: none !important; }
 }
 
+/* 5c · LE GESTE D'UNE CARTE DE STATISTIQUES (« Compléter les prix d'achat », `.n-sa-geste`) : une tuile (rayon 10, comme les choix et
+   `.sb-touche`), plus une capsule (21 déc., le coordinateur). Même boîte de 44 au doigt. Banc : argent-stats-comparees S12. */
+@layer vrm-v3 {
+  html:root:root:root:root:root:root body .n-sa-geste .n-bouton[data-n-variante] { border-radius: 10px !important; }
+}
+
 /* 6 · LE ROND DE TÊTE (chercher, cloche, actualiser) = celui du téléphone (v3.css 414-421 + v4.css 204) : 44 au doigt, 38 peint,
    rayon 999, fond surface, aucun contour. Au téléphone il est peint par ::before (inset 3) ; ici par 3 px transparents. */
 @layer vrm-v3 {

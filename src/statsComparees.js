@@ -74,24 +74,40 @@ export function enPourcents(parts) {
 }
 
 // LES MARQUES VENDUES, sur LES MÊMES ventes que « Ventes » (21 déc., la revue : « 133 ventes » en haut, « 84 » dans l'anneau).
-// La population = les lignes VENDU (`ventesFaites().lignes`, le propriétaire, toutes plateformes) dans la fenêtre ; la marque
-// vient du relevé (`lignesReleve`, `marqueLue`) par l'IDENTITÉ de la vente (plateforme Vinted + n° de transaction), jamais par
-// ressemblance. Une vente sans relevé, ou un lot à plusieurs marques ⇒ « marque non renseignée » (comptée, jamais devinée).
+// La population = les lignes VENDU (`ventesFaites().lignes`, le propriétaire, toutes plateformes) dans la fenêtre. La marque d'une
+// vente, par IDENTITÉ seulement (jamais le titre, jamais une ressemblance), dans cet ordre (21 déc., le coordinateur) :
+//   1. l'ANNONCE de la vente : sa transaction → son item_id → l'annonce lue (`extras.items[id].brand`, le champ `brand_title`/`brand`
+//      des facettes d'Annonces, `mapWardrobeItem`) ;
+//   2. la marque de l'article dans la TRANSACTION, quand Vinted la donne (`extras.txn[tx].marque`) ;
+//   3. le relevé (`lignesReleve`, `marqueLue`) du même n° de transaction : une seule marque, aucun article inconnu.
+// Un LOT (plusieurs lignes du relevé sous une transaction) ne prend jamais la marque d'UNE annonce : la règle 3 seule (un lot à
+// plusieurs marques ⇒ « non renseignée »). Rien de sûr ⇒ « marque non renseignée » (comptée, jamais devinée).
 // Montant : celui de la ligne vendu (la même somme que « Montants »). Rend `repartirMarques` (src/achats/statsAchats.js).
-export function marquesVendues(vendu, releve, de, a, mesure = 'n', max = 5) {
+export function marquesVendues(vendu, releve, de, a, mesure = 'n', max = 5, extras = null) {
   if (!Array.isArray(vendu)) return vendu === undefined ? undefined : null;
   const parTx = new Map();
   for (const r of Array.isArray(releve) ? releve : []) {
     if (!r || r.plateforme !== 'Vinted' || r.id == null) continue;
     const k = String(r.id); const m = String(r.marqueLue || '').trim();
-    const g = parTx.get(k) || { marques: new Set(), inconnue: false };
+    const g = parTx.get(k) || { marques: new Set(), inconnue: false, n: 0 };
+    g.n += 1;
     if (m) g.marques.add(m.replace(/\s+/g, '').toLocaleLowerCase('fr') + '\u0000' + m); else g.inconnue = true;
     parTx.set(k, g);
   }
+  const txn = extras && extras.txn && typeof extras.txn === 'object' ? extras.txn : null;
+  const items = extras && extras.items && typeof extras.items === 'object' ? extras.items : null;
+  const net = (x) => (typeof x === 'string' ? x.trim() : '');
   const rows = vendu.filter((l) => l && Number.isFinite(l.ts) && l.ts >= de && l.ts < a).map((l) => {
-    const g = l.plateforme === 'Vinted' && l.tx ? parTx.get(String(l.tx)) : null;
-    const cles = g ? [...new Set([...g.marques].map((x) => x.split('\u0000')[0]))] : [];
-    const marque = g && !g.inconnue && cles.length === 1 ? [...g.marques][0].split('\u0000')[1] : '';
+    const vinted = l.plateforme === 'Vinted' && l.tx != null && l.tx !== '';
+    const g = vinted ? parTx.get(String(l.tx)) : null;
+    const lot = !!g && g.n > 1;
+    const t = vinted && !lot && txn ? txn[String(l.tx)] : null;
+    const it = t && t.item != null && items ? items[String(t.item)] : null;
+    let marque = net(it && it.brand) || net(t && t.marque);
+    if (!marque && g) {
+      const cles = [...new Set([...g.marques].map((x) => x.split('\u0000')[0]))];
+      marque = !g.inconnue && cles.length === 1 ? [...g.marques][0].split('\u0000')[1] : '';
+    }
     return { marque, cent: l.eur != null && Number.isFinite(Number(l.eur)) ? Math.round(Number(l.eur) * 100) : null };
   });
   return repartirMarques(rows, mesure, max);

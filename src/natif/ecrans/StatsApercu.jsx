@@ -28,7 +28,7 @@ import { lieuxVentes } from '../../lieuxVentes.js';
 import { fenetre } from '../../aujourdhui/pilotage.js';
 import { ownerAchats, outilsAchats } from '../../achats/outilsJournee.js';
 import { usePubStatsAchats } from './StatsAchats.jsx';
-import { useLignesVentes } from './AchatsJournee.jsx';
+import { useVentesEtExtras } from './AchatsJournee.jsx';
 import Donut from '../Donut.jsx';
 import { LogoSite } from '../../SelecteurSites.jsx';
 import { nomPlateforme } from '../../plateformes.js';
@@ -105,7 +105,7 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
   const [cote, setCote] = React.useState(() => lire('vrm_st2_cote', ['ventes', 'achats'], 'ventes'));
   const [mesure, setMesure] = React.useState(() => lire('vrm_st2_mesure', ['n', 'eur'], 'n'));
   const pub = usePubStatsAchats(ownerAchats());
-  const lignesV = useLignesVentes();
+  const { lignes: lignesV, extras: extrasV } = useVentesEtExtras();
   const txnPays = useTxnPays();
   const minute = Math.floor(Date.now() / 60000);
   const F = React.useMemo(() => fenetre(f), [f, minute]);
@@ -119,7 +119,7 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
   const sitesA = React.useMemo(() => achatsGroupes(pub, F.de, F.a, 'site'), [pub, F]);
   const comptesA = React.useMemo(() => achatsGroupes(pub, F.de, F.a, 'compte'), [pub, F]);
   // Les MÊMES ventes que « Ventes » (les lignes vendu du propriétaire), la marque par l'identité de la vente dans le relevé.
-  const marquesV = React.useMemo(() => (venduLignes === undefined || lignesV === undefined ? undefined : marquesVendues(venduLignes, lignesV || [], F.de, F.a, mesure)), [venduLignes, lignesV, F, mesure]);
+  const marquesV = React.useMemo(() => (venduLignes === undefined || lignesV === undefined ? undefined : marquesVendues(venduLignes, lignesV || [], F.de, F.a, mesure, 5, extrasV)), [venduLignes, lignesV, extrasV, F, mesure]);
   const marquesA = React.useMemo(() => (pub ? partsMarques(pub, F.de, F.a, mesure) : null), [pub, F, mesure]);
   const lieux = React.useMemo(() => lieuxVentes({ lignes: venduLignes, paysVinted: txnPays, ebay: null, de: F.de, a: F.a }), [venduLignes, txnPays, F]);
   if (!lecture && (etats.ventes === 'passu' || apercu === null)) {
