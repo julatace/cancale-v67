@@ -15,7 +15,21 @@ const SOURCES = new Map();
 export function enregistrerSourceColis(nom, fn) {
   if (!nom || typeof fn !== 'function') return () => {};
   SOURCES.set(nom, fn);
+  nourrirIndexBientot();
   return () => { if (SOURCES.get(nom) === fn) SOURCES.delete(nom); };
+}
+// (21 déc., scanner-colis) L'index hors ligne (plus bas) se nourrit SANS attendre un scan : tant qu'un écran a des sources,
+// elles sont relues (ce qu'il a déjà en mémoire, aucune requête) 8 s après son arrivée puis toutes les 45 s, page visible.
+let _nourrirT = 0, _nourrirI = 0;
+function nourrirIndexBientot() {
+  if (typeof window === 'undefined') return;
+  const tour = () => {
+    if (!SOURCES.size) { clearInterval(_nourrirI); _nourrirI = 0; return; }
+    try { if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return; } catch (_) { /* rien */ }
+    try { lireSourcesColis(); } catch (_) { /* une source en panne n'empêche rien */ }
+  };
+  clearTimeout(_nourrirT); _nourrirT = setTimeout(tour, 8000);
+  if (!_nourrirI) _nourrirI = setInterval(tour, 45000);
 }
 // La source principale (ventes, achats, retours) vient d'un écran Ventes / Achats monté.
 export const sourcePrincipalePresente = () => [...SOURCES.keys()].some((k) => k.startsWith('comptabilite'));

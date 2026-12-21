@@ -311,18 +311,18 @@ const tape = async (pg, n) => { await pg.fill('[data-scan-r-saisie]', n); await 
       const base = { horsLigne: false };
       await scene(b, 'E', '390-sombre', TEL, true, await images(ETIQUETTES.mondialrelay(MR(K))), 'ventes', async ({ pg }, shot) => {
         // E1 en ligne : Ventes, puis Achats (sans recharger : chaque écran a SES sources) ⇒ l'index les FUSIONNE (et jamais un code
-        // de retrait). Le scanner ouvert une fois sur chaque écran : les sources se lisent, l'index s'écrit.
+        // de retrait). L'index se nourrit seul (sources relues 8 s après l'arrivée d'un écran, puis toutes les 45 s).
         const aDans = (mr) => { try { const v = JSON.parse(localStorage.getItem('vrm_scan_index') || 'null'); return !!(v && v.l && v.l.some((e) => (e.suivis || []).includes(mr))); } catch (_) { return false; } };
         await pg.waitForSelector('[data-scc-groupe="envoyer"]', { timeout: 30000 });
         await pg.waitForTimeout(800);
         await pg.click('[data-scc-groupe="envoyer"]'); await pg.waitForSelector('[data-scan-r]', { timeout: 10000 });
-        const gardeV = await attendre(pg, aDans, 30000, MR(K));
+        const gardeV = await attendre(pg, aDans, 70000, MR(K));
         await pg.keyboard.press('Escape'); await attendre(pg, () => !document.querySelector('[data-scan-r]'), 5000);
         await pg.evaluate(() => { const t = [...document.querySelectorAll('a, button, [role="tab"]')].filter((e) => (e.textContent || '').trim() === 'Achats' && e.getBoundingClientRect().top > window.innerHeight - 140).pop(); if (t) t.click(); });   // l'onglet du bas
         await pg.waitForSelector('[data-scan-retrouver-bouton="achats"]', { timeout: 30000 });
         await pg.waitForTimeout(800);
         await pg.click('[data-scan-retrouver-bouton="achats"]'); await pg.waitForSelector('[data-scan-r]', { timeout: 10000 });
-        const gardeA = await attendre(pg, aDans, 30000, MR_A);
+        const gardeA = await attendre(pg, aDans, 70000, MR_A);
         const idx = await pg.evaluate(() => localStorage.getItem('vrm_scan_index') || '');
         dit(gardeV && gardeA && await pg.evaluate(aDans, MR(K)), 'E1 : en ligne, l’index du scanner est gardé sur l’appareil (ventes ET achats lus, fusionnés)', JSON.stringify({ gardeV, gardeA, debut: idx.slice(0, 100) }));
         dit(idx && !idx.includes(CODE_A) && !/"code"\s*:/.test(idx) && !/"lieu"\s*:/.test(idx), 'E1 : l’index ne garde ni code de retrait ni lieu (le coffre chiffré les garde)', idx.slice(0, 120));
