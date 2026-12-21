@@ -83,6 +83,14 @@ Choix (rubriques Aperçu · Pilotage · …, pas, mesure, côté) :
 
 7. **Argent · Mois au téléphone** (« 1 623,00 € déborde de la rangée Vendu ») : sous 744 px, une rangée de chiffres grandit au lieu de rogner : le libellé passe à la ligne, le montant reste entier (espaces insécables), ses précisions passent sous lui. L'en-tête du graphique (« 4 186,00 € 63 ventes +33 % vs nov. ») ne s'abrège plus : le nombre et l'écart passent à la ligne (`v4-argent.css`, fin). Banc S14 à 390, 375 et 360 : chaque rangée et chaque ligne de montant reste entière, sans « … » ni débord.
 
+## 21 déc. : la PR suivante (argent-tuiles)
+
+Le coordinateur, après #2348 : « trois capsules arrondies restent », « Statistiques empile trois rangées de choix plus une période, allège ».
+- **Tuiles** : le choix du mois d'Argent (« Décembre 2026 ⌄ ») et la porte « 63 prix manquants › » passent à rayon 10, sans anneau, aux deux largeurs (`v4-argent.css`, fin ; 9 `:root` pour passer au-dessus de la pilule d'`ordi-sobre.css`). « 30 j » l'était déjà. Banc S15.
+- **Un seul style de choix** dans Statistiques : plus de rail sous les rangées (Aperçu…, Ventes | Achats, Jour | Semaine | Mois, Nombre | Montant) ; le choix pris = la tuile teintée + diode, partout le même fond (`stats-compare.css`). Banc S16.
+- **« 30 j » sur la ligne Ventes | Achats** au téléphone (et à la tablette tactile), plus dans la barre des rubriques : elle règle tout l'Aperçu (En bref, marques, provenance). Elle n'est PAS posée à côté de Jour | Semaine | Mois : les Montants ont leur propre fenêtre (« 3 derniers mois »), la période y aurait fait croire le contraire. À l'ordinateur et sur les autres rubriques, elle reste dans la barre. `StatsPilotage` passe l'élément à `StatsApercu` (`periodeEl` : « fenetre » y est déjà la règle de la fenêtre — le premier essai a fait tomber l'écran sur « m is not a function »).
+- Piège : `audit-pluriels-croises` demande que les clés `st2.*` qui écrivent `{v}` soient vérifiées à la main (`{ n: X, v: nombre(X) }`) — ajoutées à sa liste dans #2348.
+
 ## Laissé tel quel (PR suivante)
 
 - Le mur de cartes d'avant sous l'Aperçu, à replier en un groupe fermé « Plus » ; « Quel compte vend le mieux » y est retiré.
