@@ -7,6 +7,7 @@
 //    B2 · une hauteur par contexte : 54 pour l'action de la page (écrans v4), 44 en ligne (écrans « autres ») ;
 //    B4 · un chiffre de case (`[data-fu-case-chiffre]`, « Bénéfice · mois ») n'est jamais rogné : scrollWidth ≤ clientWidth ;
 //    B5 · Brancher VRM : étiquettes d'état et compte branché = tuiles neutres (rayon ≤ 12, sans anneau, sans vert) ;
+//         Aujourd'hui : la bande « N alertes » (rayon ≤ 12, sans anneau, pas blanc pur) et le « +N » des piles (rayon ≤ 8) ;
 //    B3 · une encre : son fond = le jeton `--n-v3-actif` calculé (jamais le noir pur #000, ni un autre blanc la nuit).
 //  Avant (origin/main) : Connexions au téléphone à 8 px, Connexions, Extension et eBay en noir pur le jour.
 //  `BANC_DIST=…` pour juger un autre build ; `SHOTS=…` les captures.
@@ -53,6 +54,14 @@ const dit = (c, l, d) => { vu++; console.log(`  ${c ? '✅' : '❌'} ${l}${!c &&
         const etiqs = [...document.querySelectorAll('.vrm-main :is([data-br-etiq], [data-tc-etiq], .n-br-logo, .n-br-logo-coche[data-br-ok="1"])')].filter(vis).map((x) => { const s = getComputedStyle(x);
           return { t: (x.textContent || '').trim().slice(0, 20), coche: x.classList.contains('n-br-logo-coche'), r: parseFloat(s.borderTopLeftRadius), anneau: s.boxShadow !== 'none' && /inset/.test(s.boxShadow) || (parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== 'none' && !x.classList.contains('n-br-logo-coche')), vert: vert(s.backgroundColor) || vert(s.color) || vert(s.borderTopColor) }; })
           .filter((e) => (!e.coche && e.r > 12) || e.anneau || e.vert);
+        // B5 suite (21 déc., Aujourd'hui 390 clair) : la bande « N alertes » = tuile de rayon ≤ 12, sans anneau, pas en blanc pur ;
+        // le « +N » d'une pile de photos = petite tuile de rayon ≤ 8 (jamais une capsule).
+        const blanc = (c) => /^rgba?\(255, 255, 255(, 1)?\)$/.test(c);
+        for (const x of [...document.querySelectorAll('.vrm-main .n-groupe[data-alertes-ligne] > .n-groupe-carte')].filter(vis)) { const s = getComputedStyle(x);
+          const r = parseFloat(s.borderTopLeftRadius), anneau = (s.boxShadow !== 'none') || (parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== 'none' && !/rgba\([^)]*, 0\)$/.test(s.borderTopColor));
+          if (r > 12 || anneau || blanc(s.backgroundColor)) etiqs.push({ t: 'bande alertes', r, anneau, bg: s.backgroundColor }); }
+        for (const x of [...document.querySelectorAll('.vrm-main .vrm-pile-plus')].filter(vis)) { const s = getComputedStyle(x); const r = parseFloat(s.borderTopLeftRadius);
+          if (r > 8) etiqs.push({ t: 'pile ' + (x.textContent || '').trim(), r }); }
         return { encre, autres, pleins, coupes, etiqs };
       });
       for (const b of r.pleins) {
@@ -62,7 +71,7 @@ const dit = (c, l, d) => { vu++; console.log(`  ${c ? '✅' : '❌'} ${l}${!c &&
         dit(b.h === voulu, `B2 ${nom} « ${b.t} » : hauteur ${b.h} (voulu ${voulu}, ${r.autres ? 'en ligne' : 'action de la page'})`, b);
         dit(b.bg === r.encre, `B3 ${nom} « ${b.t} » : encre ${b.bg} = le jeton ${r.encre}`, b);
       }
-      dit(!r.etiqs.length, `B5 ${nom} : étiquettes d'état et comptes branchés en tuiles neutres (rayon ≤ 12, sans anneau, sans vert)`, r.etiqs);
+      dit(!r.etiqs.length, `B5 ${nom} : étiquettes, comptes branchés, bande d'alertes et « +N » en tuiles neutres (rayon ≤ 12, « +N » ≤ 8, sans anneau, sans vert ni blanc pur)`, r.etiqs);
       dit(!r.coupes.length, `B4 ${nom} : aucun chiffre de case rogné (scrollWidth ≤ clientWidth)`, r.coupes);
       if (!r.pleins.length) console.log(`  · ${nom} : aucun bouton plein visible`);
       await o.pg.screenshot({ path: path.join(OUT, `${e}-${W}-${sombre ? 'sombre' : 'clair'}.png`) });

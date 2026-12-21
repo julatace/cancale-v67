@@ -836,3 +836,10 @@ html body .n-segmente[data-n-seg-aucun] .n-segmente-curseur { display: none !imp
 @layer vrm-v3 {
   :root:root body [data-imprimante-reglage] .n-segmente[data-v3-forme="pilules"] { flex-wrap: wrap !important; overflow: visible !important; row-gap: 2px !important; }
 }
+
+/* 21 déc. (« les boutons arrondis, j'aime pas trop ») : la bande « N alertes » sous le titre d'Aujourd'hui n'est plus une
+   capsule blanche — une tuile de rayon 12, sans anneau, dans le gris de tuile (pas un blanc pur sur le gris de la page).
+   Banc bouton-plein B5. */
+@layer vrm-v3 {
+  html:root:root:root body .vrm-main .n-groupe[data-alertes-ligne] > .n-groupe-carte { border-radius: 12px !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; background: var(--n-v3-surface-2) !important; }
+}
