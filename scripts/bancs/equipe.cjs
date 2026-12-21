@@ -2,6 +2,7 @@ require(require('path').join(__dirname, '..', '_horloge-notif.cjs'));   // heure
 require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════
 //  BANC « ÉQUIPE » — le mode équipe (migration 016), RENDU, à 390 et 1512 px.
+//  (20 déc.) Mode mis de côté (« Bientôt ») : ce banc le rouvre par `__vrmBancEquipe` et juge le code gardé.
 //
 //  Le vendeur invite un aide qui prépare les colis. La base garantit ce que
 //  l'aide voit (audit-equipe-sql.cjs, sur un vrai Postgres) ; ce banc vérifie
@@ -274,6 +275,10 @@ async function ouvrir(nav, { qui, largeur = 1512, tab = '', vue = undefined, cac
   const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
   const popups = []; ctx.on('page', (p) => popups.push(p));
   await pg.addInitScript(({ s, vue, uid, cache, sombre }) => {
+    // (20 déc., equipe-bientot) Le mode équipe est FERMÉ en production (src/modeEquipe.js, « Bientôt ») ; ce banc juge
+    // ses écrans, gardés entiers pour le jour où il rouvre : le crochet de banc le rouvre ICI seulement.
+    // Le mode fermé a SON contrôle : scripts/bancs/equipe-bientot.cjs.
+    try { window.__vrmBancEquipe = true; } catch (_) {}
     try { if (sombre) localStorage.setItem('vinted_dark', 'true'); } catch (_) {}
     try { localStorage.setItem('vrm_session', JSON.stringify(s)); } catch (_) {}
     try { if (vue !== undefined && !sessionStorage.getItem('banc_init')) { localStorage.setItem('vrm_equipe_vue_' + uid, vue); } } catch (_) {}
