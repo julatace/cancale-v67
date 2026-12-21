@@ -48,9 +48,19 @@
 /* (20 déc., logo-extension-sites — coordinateur : « une seule forme choisie : tuile un peu plus claire + diode, rayon 10–12, plus de
    capsule blanche ») Plateforme puis comptes : tuiles de rayon 10 ; choisie = la tuile s'éclaircit d'un cran, une diode à gauche, le texte
    reste à l'encre (jamais la pilule blanche). Les comptes viennent juste sous leurs plateformes, sans marque répétée. */
-:root:root body .n-af-section[data-af-section="plateforme"] .n-af-puce::before { border-radius: 10px !important; }
-:root:root body .n-af-section[data-af-section="plateforme"] .n-af-puce.on { color: var(--n-v3-encre) !important; padding-inline-start: 22px !important; }
-:root:root body .n-af-section[data-af-section="plateforme"] .n-af-puce.on::before { background: color-mix(in srgb, var(--n-v3-encre) 18%, var(--n-v3-surface)) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-v3-encre) 22%, transparent) !important; }
-:root:root body .n-af-section[data-af-section="plateforme"] .n-af-puce.on::after { content: "" !important; position: absolute !important; left: 10px !important; top: 50% !important; width: 6px !important; height: 6px !important; margin-top: -3px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important; z-index: 1 !important; }
+:root:root body .n-af-puce::before { border-radius: 10px !important; }
+:root:root body .n-af-puce.on { color: var(--n-v3-encre) !important; padding-inline-start: 22px !important; }
+:root:root body .n-af-puce.on::before { background: color-mix(in srgb, var(--n-v3-encre) 18%, var(--n-v3-surface)) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-v3-encre) 22%, transparent) !important; }
+:root:root body .n-af-puce.on::after { content: "" !important; position: absolute !important; left: 10px !important; top: 50% !important; width: 6px !important; height: 6px !important; margin-top: -3px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important; z-index: 1 !important; }
 :root:root body .n-af-section[data-af-section="plateforme"] .n-af-comptes { margin-top: 10px !important; padding-top: 10px !important; border-top: 1px solid var(--n-v3-trait) !important; }
+
+/* (20 déc., coordinateur — Julien : « pas de capsule ») TOUTE la feuille Filtres suit la famille des tuiles : Marque, Taille, Couleur
+   comme Plateforme (rayon 10, choisie = tuile éclaircie + diode, plus de capsule pleine) ; le champ de recherche en rayon 10 ; le bouton
+   plein du bas « Voir N annonces » reste LE plein de l'écran, en rayon 12 (plus de capsule). */
+:root:root:root body .n-af-puce.on .n-af-puce-n { color: var(--n-v3-encre) !important; opacity: .75 !important; }
+:root:root:root body .n-af-puce.on .n-af-pastille { box-shadow: inset 0 0 0 1px rgb(128 128 136 / .5) !important; }
+:root:root:root body .n-af-puce:focus-visible { border-radius: 10px !important; }
+:root:root:root body .n-af-cherche { border-radius: 10px !important; }
+:root:root:root body .n-v4a-plein { border-radius: 12px !important; }
+
 }

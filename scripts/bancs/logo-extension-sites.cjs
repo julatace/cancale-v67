@@ -281,6 +281,20 @@ function jugerMarques(ou, res) {
             dit(apres.n >= 2 && !apres.autres && !apres.marques, `${ou} F2 : Vinted choisi ⇒ ses comptes seulement, sans marque répétée`, apres);
             const f = await fondDe(pg, '[data-af-feuille] [data-af-site="vinted"]');
             dit(!!f && f.couches > 0 && f.L < 0.35 && f.diode && f.rayon >= 9 && f.rayon <= 12, `${ou} F3 : choisie = tuile éclaircie + diode, rayon 10–12 (pas de capsule blanche)`, f);
+            // F5 : TOUTE la feuille en tuiles (Marque, Taille, Couleur comme Plateforme) : aucune capsule ; la marque choisie = tuile + diode ;
+            // le bouton plein du bas en rayon ≤ 12.
+            await toucher('[data-af-feuille] [data-af-liste="marque"] .n-af-puce');
+            await pg.screenshot({ path: path.join(SORTIE, `${cas}-${vue.nom}-3.png`) });
+            const tuiles = await pg.evaluate(() => { const l = [...document.querySelectorAll('[data-af-feuille] .n-af-puce')].filter((x) => x.getClientRects().length);
+              const ray = (x) => { const b = getComputedStyle(x, '::before'); return b.content !== 'none' ? parseFloat(b.borderTopLeftRadius) : parseFloat(getComputedStyle(x).borderTopLeftRadius); };
+              const v = [...document.querySelectorAll('[data-ad-v4-voir]')].find((x) => x.getClientRects().length);
+              return { n: l.length, capsules: l.filter((x) => ray(x) > 12).map((x) => x.textContent.trim().slice(0, 16)).slice(0, 5), voir: v ? parseFloat(getComputedStyle(v).borderTopLeftRadius) : null }; });
+            dit(tuiles.n >= 10 && !tuiles.capsules.length, `${ou} F5 : les ${tuiles.n} puces de la feuille (Marque, Taille, Couleur…) en tuiles de rayon ≤ 12, aucune capsule`, tuiles);
+            dit(tuiles.voir != null && tuiles.voir <= 12, `${ou} F5 : « Voir N annonces » en rayon ≤ 12 (pas de capsule)`, tuiles.voir);
+            const fm = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-af-feuille] [data-af-liste="marque"] .n-af-puce.on')].find((x) => x.getClientRects().length); if (!e) return null;
+              const b = getComputedStyle(e, '::before'), d = getComputedStyle(e, '::after'); const m = (b.backgroundColor.match(/[\d.]+/g) || []).map(Number); const lum = (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255;
+              return { lum, rayon: parseFloat(b.borderTopLeftRadius), diode: d.content !== 'none' && parseFloat(d.width) > 0 && parseFloat(d.width) <= 8 }; });
+            dit(!!fm && fm.lum < 0.6 && fm.diode && fm.rayon >= 9 && fm.rayon <= 12, `${ou} F5 : la marque choisie = tuile éclaircie + diode (jamais pleine de blanc)`, fm);
           } else {
             await pg.waitForSelector('[data-fsc="annonces"] button[data-fsc-site="vinted"]', { state: 'visible', timeout: 15000 }).catch(() => {});
             await toucher('[data-fsc="annonces"] button[data-fsc-site="vinted"]');
