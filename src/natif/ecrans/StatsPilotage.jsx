@@ -218,7 +218,7 @@ export default function StatsPilotage({ venduLignes = undefined, apercu = undefi
             {fenetreDansBarre ? fenetreEl : null}
           </div>
         </Colonne>
-        {seg === 'apercu' ? <StatsApercu fenetre={fenetreDansBarre ? null : fenetreEl} venduLignes={venduLignes} onSaisirPrix={onSaisirPrix} apercu={apercu} M={M} etats={etats} montant={montant} sur={sur} f={f} onNav={onNav} Icon={Icon}/> : seg === 'finances' ? finances : seg === 'gains' ? <StatsGains G={gains} VB={vraiBenefice} sur={sur} montant={montant} Icon={Icon}/> : seg === 'transporteurs' ? <StatsTransporteurs T={transporteurs} etats={etatsTransp} NR={nonRetires} f={f} PR={pointsRelais}/> : pilotage}
+        {seg === 'apercu' ? <StatsApercu periodeEl={fenetreDansBarre ? null : fenetreEl} venduLignes={venduLignes} onSaisirPrix={onSaisirPrix} apercu={apercu} M={M} etats={etats} montant={montant} sur={sur} f={f} onNav={onNav} Icon={Icon}/> : seg === 'finances' ? finances : seg === 'gains' ? <StatsGains G={gains} VB={vraiBenefice} sur={sur} montant={montant} Icon={Icon}/> : seg === 'transporteurs' ? <StatsTransporteurs T={transporteurs} etats={etatsTransp} NR={nonRetires} f={f} PR={pointsRelais}/> : pilotage}
       </Colonnes>
     </section>
   );

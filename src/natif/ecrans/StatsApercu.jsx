@@ -99,7 +99,7 @@ function useTxnPays() {
   return x;
 }
 
-export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x) => String(x), sur = '', f = '30', onNav = null, onSaisirPrix = null, Icon = null, venduLignes = undefined, fenetre = null }) {
+export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x) => String(x), sur = '', f = '30', onNav = null, onSaisirPrix = null, Icon = null, venduLignes = undefined, periodeEl = null }) {
   const large = useLarge();
   const [pas, setPas] = React.useState(() => lire('vrm_st2_pas', PAS_COMPARES, 'mois'));
   const [cote, setCote] = React.useState(() => lire('vrm_st2_cote', ['ventes', 'achats'], 'ventes'));
@@ -206,7 +206,7 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
       {/* Le choix du côté (téléphone) : une tuile + diode, jamais une pilule blanche. */}
       {!large ? <Colonne pleine><div className="n-st2-ligne-cote" data-st2-ligne-cote="">
         <Choix className="n-st2-choix-cote" valeurs={[['ventes', tr('aj.ventes')], ['achats', tr('aj.achats')]]} valeur={cote} onChoix={choisirCote} libelle={tr('st2.cote')} attr="data-st2-choix-cote"/>
-        {fenetre}</div></Colonne> : null}
+        {periodeEl}</div></Colonne> : null}
 
       {/* 1. EN BREF */}
       <Colonne pleine>
