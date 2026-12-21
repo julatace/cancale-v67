@@ -1452,6 +1452,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Scheda: l’acquisto sicuro in un tocco', '«È lo stesso» collega, «In coda» aspetta.'],
     de: ['Artikelseite: der sichere Kauf mit einem Tipp', '„Es ist derselbe“ verknüpft, „Warteschlange“ wartet.'],
   },
+  'robot-quatre-sites': {
+    en: ['The robot shows your 4 sites', 'And “Add Leboncoin” in My accounts, in one tap.'],
+    es: ['El robot presenta tus 4 sitios', 'Y «Añadir Leboncoin» en Mis cuentas, con un toque.'],
+    it: ['Il robot presenta i tuoi 4 siti', 'E «Aggiungi Leboncoin» in I miei account, con un tocco.'],
+    de: ['Der Roboter zeigt deine 4 Seiten', 'Und „Leboncoin hinzufügen“ in Meine Konten, mit einem Tipp.'],
+  },
   'offres-20-25': {
     en: ['Solo €20, Pro €25', 'Solo: one platform, all your accounts.'],
     es: ['Solo 20 €, Pro 25 €', 'Solo: una plataforma, todas tus cuentas.'],

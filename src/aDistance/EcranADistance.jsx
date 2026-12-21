@@ -58,6 +58,12 @@ import { venteHorsPlan, venteAutreHorsPlan } from '../../api/_lib/plan-regle.js'
 import { CLE_ROLES_COMPTES, roleCompte } from '../rolesComptes.js';
 import { sourcesComptes, kopsSeul, infosOutil, etiquetteOutil, lignesOutilPosees } from '../comptesKopsSeul.js';   // (11 déc., ext. 5.619) « Kops · achats »
 import { NoteVentesVieilles } from '../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule)
+// (20 déc., premiers-pas-sites) « Ajouter Leboncoin » : une rangée calme par site dont on SAIT qu'aucun compte n'est vu.
+import { sitesAAjouter } from '../premiersPas/accueilSites.js';
+import { CLE_PLATEFORMES, lirePlateformes } from '../plateformesAffichage.js';
+import { LIEN_RELIER_EBAY } from '../liensEcrans.js';
+const GroupeSitesAAjouter = lazySur(() => import('../premiersPas/AccueilSites.jsx').then((m) => ({ default: m.GroupeSitesAAjouter })));
+const FeuilleBrancherSite = lazySur(() => import('../premiersPas/AccueilSites.jsx').then((m) => ({ default: m.FeuilleBrancherSite })));
 import { CLE_COMPTES_EXCLUS, estExclu, basculerExclu } from '../../api/_lib/comptes-exclus.js';   // (9 déc., v4 30) « dans les totaux » des autres sites
 
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion' };
@@ -641,6 +647,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   const horsOffreDe = (r) => horsOffreCompte(r, { venteHorsPlan, venteAutreHorsPlan, regle: reglePlanCourante(), role: (uid) => roleCompte(roles, uid) });
   const [segComptes, setSegComptes] = React.useState('tous');
   const [ajoutOuvert, setAjoutOuvert] = React.useState(false);
+  const [siteBrancher, setSiteBrancher] = React.useState(null);   // (20 déc.) la feuille « Brancher Leboncoin »
   const [aConnecter, setAConnecter] = React.useState(null);
   // La réussite : un compte vu « Pas encore connecté » (ici, ou à une visite d'avant : mémoire de CET appareil, une
   // commodité, `vrm_aj_en_attente`) qui passe « Connecté » ⇒ la coche se dessine, la rangée glisse vers « Connectés ».
@@ -805,6 +812,12 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
         {pourquoiKopsSeul(achatOutil)}
       </Groupe> : null}
       {autresS.length ? <Groupe titre={tr('v4.comptes.autres')} attrs={{ 'data-v4-comptes': 'autres' }}>{autresS.map(ligneCompteV4)}</Groupe> : null}
+      {/* (20 déc., premiers-pas-sites) Les sites que VRM gère et où aucun compte n'est vu — seulement quand TOUT est lu (pas su ⇒ rien). */}
+      {toutLu ? <React.Suspense fallback={null}><GroupeSitesAAjouter onOuvrir={setSiteBrancher}
+        sites={sitesAAjouter(Object.fromEntries(['vinted', 'leboncoin', 'vestiaire', 'ebay'].map((x) => [x, toutes.filter((r) => r.site === x).length])), (lirePlateformes(load(CLE_PLATEFORMES, null)) || {}).sites || null)}/></React.Suspense> : null}
+      {siteBrancher ? <React.Suspense fallback={null}><FeuilleBrancherSite site={siteBrancher} onFermer={() => setSiteBrancher(null)}
+        onEbay={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: LIEN_RELIER_EBAY })); } catch (_) {} }}
+        onExtension={() => { if (onNav) onNav('extension'); }}/></React.Suspense> : null}
     </>;
   };
   const liste = g[seg] || [];
