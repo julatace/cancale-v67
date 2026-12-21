@@ -221,7 +221,7 @@ async function parcours(b, vp, sombre, nom) {
     const val = await pg.$$eval('.vrm-ebe-grille [data-ebe-case]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebe-case'), x.getAttribute('data-esc-n') || ''])));
     const forte = await pg.$$eval('.vrm-ebe-grille [data-esc-action]', (l) => l.map((x) => x.getAttribute('data-ebe-case')));
     const bouts = await pg.$$eval('[data-ebe-accueil] .n-v3-ligne-valeur, [data-ebe-outils] .n-v3-ligne-valeur', (l) => l.length);
-    const enLigne = await pg.$eval('[data-espace-ebay] .vrm-ids', (x) => x.textContent).catch(() => '');
+    const enLigne = await pg.$eval('[data-espace-ebay] .vrm-ids [data-ids-chiffre]', (x) => x.textContent).catch(() => '');
     dit(val.ventes === '1' && val.offres === '2' && val.messages === '3' && forte.join() === 'ventes' && bouts === 0 && /\b3\b/.test(enLigne), `J2 ${nom} : dans les cases : 1 à envoyer (la case du geste) · 2 offres · 3 messages ; 3 en ligne dans l'identité ; rien au bout d'une rangée`, JSON.stringify({ val, forte, bouts }));
     const gst = await pg.$$eval('[data-ebe-envoyer]', (l) => l.map((x) => x.getAttribute('data-ebe-envoyer')));
     dit(gst.join() === '07-11111-22222', `J9 ${nom} : le geste du moment : « Imprimer le bordereau » (la vente à envoyer), avant la grille`, gst.join());

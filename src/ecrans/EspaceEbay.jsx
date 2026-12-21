@@ -181,7 +181,7 @@ export const PARTIES = Object.freeze(['annonces', 'ventes', 'echanges', 'chiffre
 // qu'il y a à faire, comment publier — les cases, UN bouton plein « Publier un article », puis des rangées (Annonces · Ventes ·
 // Offres et messages · Chiffres · Réglages). Une partie touchée s'ouvre seule, avec « ‹ eBay » pour revenir.
 const VUES = Object.freeze(['accueil'].concat(PARTIES));
-const ICONE_PARTIE = Object.freeze({ annonces: 'chaussure', ventes: 'camion', echanges: 'message', chiffres: 'euro' });
+const ICONE_PARTIE = Object.freeze({ annonces: 'etiquette', ventes: 'camion', echanges: 'message', chiffres: 'stats' });
 const SOUS = Object.freeze({ annonces: ['enligne', 'brouillons', 'terminees'], echanges: ['offres', 'messages', 'interesses'], chiffres: ['mois', 'commandes'] });
 // Les rubriques que les parties portent déjà : pas redites sous « Plus ».
 // (12 déc.) Ce qu'eBay apporte ici, dit à un vendeur pas encore relié : les quatre parties de l'onglet, dans leur ordre.
@@ -334,12 +334,12 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     const etatAuto = load ? (() => { try { const v = load('vrm_ebay_auto_actif', null); return v === true ? 'allumes' : v === false ? 'eteints' : 'regler'; } catch (_) { return 'regler'; } })() : 'regler';
     const cases = [
       { cle: 'ventes', icone: 'camion', partie: ['ventes'], n: r.aExpedier === undefined ? undefined : Number.isFinite(r.aExpedier) ? r.aExpedier : null, unite: 'ebe.g.u.ventes', info: n > 0 ? r.delai || '' : '', action: n > 0 },
-      { cle: 'offres', icone: 'etiquette', partie: ['echanges', 'offres'], n: of === undefined ? undefined : of ? of.n : null, plus: !!(of && of.auMoins), unite: 'ebe.g.u.offres' },
+      { cle: 'offres', icone: 'euro', partie: ['echanges', 'offres'], n: of === undefined ? undefined : of ? of.n : null, plus: !!(of && of.auMoins), unite: 'ebe.g.u.offres' },
       { cle: 'messages', icone: 'message', partie: ['echanges', 'messages'], n: ms === undefined ? undefined : ms ? ms.n : null, plus: !!(ms && ms.auMoins), unite: 'ebe.g.u.messages' },
       // Annonces : le nombre « en ligne » est dans le bloc d'identité ; la case dit ses OBSERVATEURS (lus), sinon « Voir ».
-      { cle: 'annonces', icone: 'chaussure', partie: ['annonces', 'enligne'], n: ob ? (ob.valeur === undefined ? undefined : ob.attrs['data-n']) : 'voir', texte: ob && ob.valeur ? ob.valeur : null, unite: ob ? 'ebe.g.u.observateurs' : 'ebe.g.u.annonces', attrs: ob ? ob.attrs : null },
+      { cle: 'annonces', icone: 'etiquette', partie: ['annonces', 'enligne'], n: ob ? (ob.valeur === undefined ? undefined : ob.attrs['data-n']) : 'voir', texte: ob && ob.valeur ? ob.valeur : null, unite: ob ? 'ebe.g.u.observateurs' : 'ebe.g.u.annonces', attrs: ob ? ob.attrs : null },
       // Chiffres : ce qu'eBay garde pour lui (« À venir », le solde LU), sinon le viré du mois (LU) ; rien de su ⇒ « Voir ».
-      { cle: 'chiffres', icone: 'euro', partie: ['chiffres', 'mois'], n: argent ? (argent.valeur === undefined ? undefined : argent.attrs['data-n']) : 'voir', texte: argent && argent.valeur ? argent.valeur : null, unite: argent ? (argent.cle === 'avenir' ? 'ebe.g.u.avenir' : 'ebe.g.u.mois') : 'ebe.g.u.chiffres', attrs: argent ? argent.attrs : null },
+      { cle: 'chiffres', icone: 'stats', partie: ['chiffres', 'mois'], n: argent ? (argent.valeur === undefined ? undefined : argent.attrs['data-n']) : 'voir', texte: argent && argent.valeur ? argent.valeur : null, unite: argent ? (argent.cle === 'avenir' ? 'ebe.g.u.avenir' : 'ebe.g.u.mois') : 'ebe.g.u.chiffres', attrs: argent ? argent.attrs : null },
       // Automatismes (éteints par défaut, Paramètres → eBay) : leur état publié par leur écran (`vrm_ebay_auto_actif`), jamais deviné.
       { cle: 'auto', icone: 'action', rubrique: 'auto', n: 'etat', texte: tr('ebe.g.auto.' + etatAuto), unite: 'ebe.g.u.auto', etat: etatAuto },
     ];
@@ -377,6 +377,8 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
           </div>) : null}
         {/* Publier (le seul plein, à la tête à l'ordinateur ; le « + » de la tête au téléphone) et les outils rares (feuille du « ⋯ »). */}
         <ListeGroupee attrs={{ 'data-ebe-outils': '' }}>
+          {/* Vendeur neuf : pas de grille (aucune case vide), mais les quatre parties restent atteignables, sans nombre au bout. */}
+          {neuf ? PARTIES.map((k) => <LigneListe key={k} icone={<IconeV3 nom={ICONE_PARTIE[k]}/>} titre={tr(k === 'echanges' ? 'ebe.tuile.echanges' : 'ebe.s.' + k)} fin="chevron" onClick={() => montrerPartie(k)} attrsCorps={{ 'data-ebe-partie-choix': k }}/>) : null}
           {onPublier && !neuf ? <LigneListe icone={<Glyphe nom="plus" taille={15}/>} titre={tr('eba.entree')} fin="chevron" onClick={onPublier} className="vrm-ebe-publier-ligne" attrsCorps={{ 'data-ebe-publier-ligne': '' }}/> : null}
           <LigneListe icone={<IconeV3 nom="points"/>} titre={tr('ebe.g.outils')} fin="chevron" onClick={() => setFeuille(true)} attrsCorps={{ 'data-ebe-reglages': '' }}/>
         </ListeGroupee>
