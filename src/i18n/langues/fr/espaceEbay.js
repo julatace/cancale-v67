@@ -240,6 +240,7 @@ export default {
   "ebe.g.u.ventes": "à envoyer",
   "ebe.g.u.offres": "en attente",
   "ebe.g.u.messages": {"one": "non lu", "other": "non lus"},
+  "ebe.g.u.surannonces": "sur tes annonces",
   "ebe.g.u.observateurs": {"one": "observateur", "other": "observateurs"},
   "ebe.g.u.annonces": "en ligne sur eBay",
   "ebe.g.u.avenir": "à venir, gardé par eBay",

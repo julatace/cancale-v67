@@ -5,7 +5,7 @@
 //   R1 aucune erreur de page ;
 //   R2 les blocs de l'accueil : la tête (1512 : marque eBay + titre), le bloc d'identité, le geste du moment, la GRILLE des six parties
 //      (Ventes · Offres · Messages · Annonces · Chiffres · Automatismes, comme les autres sites), les dernières ventes, les outils ;
-//   R3 chaque nombre une fois : à envoyer 1 · offres 2 · messages 3 · observateurs 8+ · à venir 85,40 € ; les dernières ventes disent
+//   R3 chaque nombre une fois : à envoyer 1 · offres 2 · messages 3 · observateurs 8 · à venir 85,40 € ; les dernières ventes disent
 //      l'argent REÇU (98 − 12,60 = 85,40 €, montantRecuEbay) ;
 //   R4 au plus UN bouton plein visible (accueil et chaque partie) ;
 //   R5 aucune CAPSULE : aucun bouton visible plus large que haut dont le rayon fait la moitié de la hauteur (le rond ≤ 44 px reste) ;
@@ -55,6 +55,7 @@ const OFFRES = [
 let rows = [], envois = [];
 let NEUF = false;   // (11 déc. nuit) un vendeur NEUF : aucune annonce, aucune vente, rien chez eBay
 let PAS_RELIE = false;
+let OBS_COMPLET = false;   // (20 déc.) toutes les annonces disent leur nombre d'observateurs ⇒ le nombre EXACT, sans « au moins »
 let QUOTA = false;   // (12 déc., lot ebay) eBay limite les demandes : le tableau répond reason:'quota'   // (12 déc., lot ebay) aucun compte eBay relié : le registre est VIDE, eBay répond « pas connecté »
 const remettre = () => {
   rows = [
@@ -63,7 +64,7 @@ const remettre = () => {
     { id: 'ebay_listings', data: { items: [
       { itemId: '110000000001', title: 'Nike Air Max 90 blanche', price: '95.0', sku: 'VRM-12', observateurs: 3, photo: PHOTO_URL('p1') },
       { itemId: '110000000077', title: 'Nike Air Max 90 blanche', price: '99.0', sku: '', observateurs: 5, photo: PHOTO_URL('p2') },
-      { itemId: '110000000078', title: 'Adidas Samba noire', price: '80.0', sku: '', photo: PHOTO_URL('p3') },
+      { itemId: '110000000078', title: 'Adidas Samba noire', price: '80.0', sku: '', photo: PHOTO_URL('p3'), ...(OBS_COMPLET ? { observateurs: 0 } : {}) },
     ], capturedAt: MAINTENANT } },
     { id: 'ebay_orders', data: { orders: [CMD('07-11111-22222', 'Nike Air Max 90 blanche', 'VRM-12'), CMD('07-33333-44444', 'Adidas Samba noire', 'VRM-13', 'FULFILLED', null, 'p3'), CMD('07-55555-66666', 'New Balance 550', '', 'FULFILLED', 'GBP', 'p4'), { ...CMD('07-77777-88888', 'Asics Gel-Kayano 14', 'VRM-14', null, null, 'p5'), cancelStatus: { cancelState: 'CANCELED' } }, { ...CMD('07-99999-00000', 'Salomon XT-6', 'VRM-15', 'FULFILLED', null, 'p6'), orderPaymentStatus: 'PARTIALLY_REFUNDED' }], capturedAt: MAINTENANT } },
     { id: 'ebay_messages', data: { nonLus: 3, complet: true, capturedAt: MAINTENANT } },
@@ -226,8 +227,13 @@ async function parcours(b, vp, sombre, nom) {
       `R2 ${nom} : tête (marque eBay), identité, geste du moment, grille des six parties, dernières ventes, outils`, JSON.stringify(blocs));
     const n = await pg.$$eval('.vrm-ebe-grille [data-ebe-case]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebe-case'), (x.querySelector('[data-esc-chiffre]') || {}).textContent.trim()])));
     const pied = await pg.$$eval('[data-ebe-dernieres] .n-v4-photos-pied span', (l) => l.map((x) => x.textContent.trim()).filter(Boolean));
-    dit(n.ventes === '1' && n.offres === '2' && n.messages === '3' && n.annonces === '8+' && /^85,40\s?€$/.test(n.chiffres) && pied.some((p) => /^85,40\s?€$/.test(p)) && pied.every((p) => /^85,40\s?€$/.test(p) || p === '—'),
-      `R3 ${nom} : 1 à envoyer · 2 offres · 3 messages · 8+ observateurs · 85,40 € à venir ; dernières ventes = reçu (98 − 12,60), la commande en GBP « — »`, JSON.stringify({ n, pied }));
+    dit(n.ventes === '1' && n.offres === '2' && n.messages === '3' && n.annonces === '8' && /^85,40\s?€$/.test(n.chiffres) && pied.some((p) => /^85,40\s?€$/.test(p)) && pied.every((p) => /^85,40\s?€$/.test(p) || p === '—'),
+      `R3 ${nom} : 1 à envoyer · 2 offres · 3 messages · 8 observateurs · 85,40 € à venir ; dernières ventes = reçu (98 − 12,60), la commande en GBP « — »`, JSON.stringify({ n, pied }));
+    // (20 déc., coordinateur) la case des observateurs se titre « Observateurs · sur tes annonces » (pas « 8 Annonces » à côté de
+    // « 3 en ligne ») ; une lecture partielle (2 annonces sur 3 disent leur nombre) le DIT en clair, jamais un « + » muet.
+    const ob = await pg.$eval('[data-ebe-case="annonces"]', (x) => ({ lib: x.querySelector('.vrm-esc-libelle').textContent.trim(), unite: x.querySelector('.vrm-esc-unite').textContent.trim(), info: x.querySelector('.vrm-esc-info').textContent.trim(), partiel: x.getAttribute('data-partiel') }));
+    dit(ob.lib === 'Observateurs' && ob.unite === 'sur tes annonces' && ob.partiel === '1' && /au moins/i.test(ob.info) && /\b2\b/.test(ob.info) && /\b3\b/.test(ob.info),
+      `R3o ${nom} : « 8 Observateurs · sur tes annonces », et « au moins : 2 annonces sur 3 » dit (lecture partielle)`, JSON.stringify(ob));
     const dbl = await pg.evaluate(() => [...document.querySelectorAll('[data-ebe-accueil] .n-v3-ligne-valeur, [data-espace-ebay] [data-ebe-valeur-forte]')].length);
     dit(dbl === 0, `R3b ${nom} : aucun nombre redit au bout d'une rangée (les cases les portent)`, dbl);
     juge(nom, 'accueil', await formes(pg));
@@ -257,6 +263,21 @@ async function parcours(b, vp, sombre, nom) {
   await ctx.close();
 }
 
+// (20 déc.) toutes les annonces lues ⇒ le nombre exact, sans « au moins », sans « + ».
+async function complet(b, vp, sombre, nom) {
+  OBS_COMPLET = true; remettre();
+  const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
+  await essaie(nom + ' complet', async () => {
+    await aller(pg, 'tab=ebay');
+    await attendre(pg, '[data-ebe-case="annonces"][data-esc-etat="lu"]');
+    const ob = await pg.$eval('[data-ebe-case="annonces"]', (x) => ({ n: x.querySelector('[data-esc-chiffre]').textContent.trim(), lib: x.querySelector('.vrm-esc-libelle').textContent.trim(), info: x.querySelector('.vrm-esc-info').textContent.trim(), partiel: x.getAttribute('data-partiel') }));
+    dit(ob.n === '8' && ob.lib === 'Observateurs' && !ob.partiel && !/au moins/i.test(ob.info), `R3p ${nom} : toutes les annonces lues ⇒ « 8 » exact, sans « au moins »`, JSON.stringify(ob));
+    await capt(pg, nom + '-complet');
+  });
+  dit(!errs.length, `R1 ${nom} complet : aucune erreur de page`, errs.join(' | '));
+  await ctx.close(); OBS_COMPLET = false;
+}
+
 (async () => {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('KO  dist/ absent : npm run build'); process.exit(1); }
   const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
@@ -264,6 +285,7 @@ async function parcours(b, vp, sombre, nom) {
     await parcours(b, { width: 1512, height: 982 }, true, '1512-sombre');
     await parcours(b, { width: 1512, height: 982 }, false, '1512-clair');
     await parcours(b, { width: 390, height: 844 }, true, '390-sombre');
+    await complet(b, { width: 1512, height: 982 }, true, '1512-sombre');
   } finally { await b.close(); srv.close(); console.log(`\n${ko ? 'KO' : 'OK'}  ebay-refonte : ${okc} verts, ${ko} rouges`); }
   process.exit(ko ? 1 : 0);
 })();

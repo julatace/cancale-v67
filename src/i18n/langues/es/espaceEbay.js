@@ -240,6 +240,7 @@ export default {
   "ebe.g.u.ventes": "por enviar",
   "ebe.g.u.offres": "pendientes",
   "ebe.g.u.messages": {"one": "sin leer", "other": "sin leer"},
+  "ebe.g.u.surannonces": "en tus anuncios",
   "ebe.g.u.observateurs": {"one": "seguidor", "other": "seguidores"},
   "ebe.g.u.annonces": "en línea en eBay",
   "ebe.g.u.avenir": "por llegar, retenido por eBay",

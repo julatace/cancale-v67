@@ -240,6 +240,7 @@ export default {
   "ebe.g.u.ventes": "to ship",
   "ebe.g.u.offres": "pending",
   "ebe.g.u.messages": {"one": "unread", "other": "unread"},
+  "ebe.g.u.surannonces": "on your listings",
   "ebe.g.u.observateurs": {"one": "watcher", "other": "watchers"},
   "ebe.g.u.annonces": "live on eBay",
   "ebe.g.u.avenir": "upcoming, held by eBay",

@@ -240,6 +240,7 @@ export default {
   "ebe.g.u.ventes": "da spedire",
   "ebe.g.u.offres": "in attesa",
   "ebe.g.u.messages": {"one": "non letto", "other": "non letti"},
+  "ebe.g.u.surannonces": "sui tuoi annunci",
   "ebe.g.u.observateurs": {"one": "osservatore", "other": "osservatori"},
   "ebe.g.u.annonces": "online su eBay",
   "ebe.g.u.avenir": "in arrivo, trattenuto da eBay",

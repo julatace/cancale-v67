@@ -167,7 +167,7 @@ export function TableauEbay({ compte, headers, aExpedier = null, colis = null, c
         if (tot != null && tot > 0) cases.push({ cle: 'avenir', valeur: monnaie(tot), libelle: tr('ebe.tuile.avenir'), sous: tr('ebe.sous.avenir'), onClick: () => espace.onCase('chiffres'), attrs: { 'data-ebt-chiffre': 'avenir', 'data-n': tot } });
         if (vmSur && vm.eur > 0) cases.push({ cle: 'mois', valeur: monnaie(vm.eur), libelle: tr('ebe.tuile.mois'), sous: vm.n ? tr('ebe.sous.versements', { n: vm.n }) : '', onClick: () => espace.onCase('chiffres'), attrs: { 'data-ebt-chiffre': 'mois', 'data-n': vm.eur } });
         // (20 déc., refonte de l'onglet) les observateurs vont dans la case Annonces de la grille : toujours passés quand ils sont sus et non nuls.
-        if (obs && obs.n > 0) cases.push({ cle: 'observateurs', valeur: nombre(obs.n) + (obs.partiel ? '+' : ''), libelle: tr('ebe.tuile.observateurs'), sous: '', onClick: () => espace.onCase('annonces'), attrs: { 'data-ebt-chiffre': 'observateurs', 'data-n': obs.n } });
+        if (obs && obs.n > 0) cases.push({ cle: 'observateurs', valeur: nombre(obs.n), partiel: !!obs.partiel, connus: obs.connus, total: obs.total, libelle: tr('ebe.tuile.observateurs'), sous: '', onClick: () => espace.onCase('annonces'), attrs: { 'data-ebt-chiffre': 'observateurs', 'data-n': obs.n, 'data-partiel': obs.partiel ? '1' : undefined } });
       }
       const lu = (x) => (pret && x && !x.ko ? x : t === undefined ? undefined : null);
       return (

@@ -139,7 +139,7 @@ function SignalNeuf({ poser }) {
 function CaseEbay({ c, onClick }) {
   const etat = c.n === undefined ? 'lecture' : c.n === null ? 'passu' : c.n === 'voir' ? 'sans' : c.n === 'etat' ? 'mot' : 'lu';
   const texte = c.texte != null ? String(c.texte) : etat === 'lu' ? nombre(Number(c.n)) + (c.plus ? '+' : '') : etat === 'passu' ? '—' : '';
-  const libelle = tr('ebe.g.' + c.cle);
+  const libelle = tr(c.libelle || 'ebe.g.' + c.cle);
   const unite = c.unite ? tr(c.unite, { n: Number.isFinite(Number(c.n)) ? Number(c.n) : 2 }) : '';
   const info = c.info || (etat === 'passu' ? tr('ebe.g.passu') : '');
   const lu = etat === 'lecture' ? tr('esc.lecture') : etat === 'passu' ? tr('esc.passu') : texte;
@@ -337,7 +337,10 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
       { cle: 'offres', icone: 'euro', partie: ['echanges', 'offres'], n: of === undefined ? undefined : of ? of.n : null, plus: !!(of && of.auMoins), unite: 'ebe.g.u.offres' },
       { cle: 'messages', icone: 'message', partie: ['echanges', 'messages'], n: ms === undefined ? undefined : ms ? ms.n : null, plus: !!(ms && ms.auMoins), unite: 'ebe.g.u.messages' },
       // Annonces : le nombre « en ligne » est dans le bloc d'identité ; la case dit ses OBSERVATEURS (lus), sinon « Voir ».
-      { cle: 'annonces', icone: 'etiquette', partie: ['annonces', 'enligne'], n: ob ? (ob.valeur === undefined ? undefined : ob.attrs['data-n']) : 'voir', texte: ob && ob.valeur ? ob.valeur : null, unite: ob ? 'ebe.g.u.observateurs' : 'ebe.g.u.annonces', attrs: ob ? ob.attrs : null },
+      // (20 déc., coordinateur) Titrée « Observateurs · sur tes annonces » (pas « 8 Annonces », qui contredisait « 3 en ligne ») ; le nombre
+      // EXACT quand toutes les annonces disent le leur, sinon « au moins » DIT en clair (combien d'annonces sur combien) — jamais un « + » muet.
+      { cle: 'annonces', icone: 'etiquette', partie: ['annonces', 'enligne'], n: ob ? (ob.valeur === undefined ? undefined : ob.attrs['data-n']) : 'voir', texte: ob && ob.valeur ? ob.valeur : null,
+        libelle: ob ? 'ebe.tuile.observateurs' : null, unite: ob ? 'ebe.g.u.surannonces' : 'ebe.g.u.annonces', info: ob && ob.partiel ? tr('ebe.observateurs.partiel', { n: ob.connus, total: ob.total }) : '', attrs: ob ? ob.attrs : null },
       // Chiffres : ce qu'eBay garde pour lui (« À venir », le solde LU), sinon le viré du mois (LU) ; rien de su ⇒ « Voir ».
       { cle: 'chiffres', icone: 'stats', partie: ['chiffres', 'mois'], n: argent ? (argent.valeur === undefined ? undefined : argent.attrs['data-n']) : 'voir', texte: argent && argent.valeur ? argent.valeur : null, unite: argent ? (argent.cle === 'avenir' ? 'ebe.g.u.avenir' : 'ebe.g.u.mois') : 'ebe.g.u.chiffres', attrs: argent ? argent.attrs : null },
       // Automatismes (éteints par défaut, Paramètres → eBay) : leur état publié par leur écran (`vrm_ebay_auto_actif`), jamais deviné.
