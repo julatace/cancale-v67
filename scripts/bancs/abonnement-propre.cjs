@@ -237,7 +237,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         await capture(pg, `apercu-${tab}-${largeur}${sombre ? '-sombre' : ''}`);
         // Aucune action : un clic sur un bouton NET de l'écran est arrêté.
         const avant = { ecr: rest.ecritures, url: pg.url() };
-        const b = pg.locator(`[data-attente-ecran="${tab}"] button:not([data-apercu-floute] button)`).first();
+        const b = pg.locator(`[data-attente-ecran="${tab}"] button:not([data-apercu-floute]):not([data-apercu-floute] button):not([inert] button):visible`).first();
         const nb = await b.count();
         if (nb) await b.click({ timeout: 3000 }).catch(() => {});
         await pg.waitForTimeout(700);
@@ -282,7 +282,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
     for (const [nom, fin, verifie] of [
       ['actif', 'actif', (p) => new RegExp(String.raw`Abonné · ${PX.SOLO.virgule}`).test(p.texte) && /Prochain prélèvement le/.test(p.texte) && p.boutons.includes('Résilier') && p.boutons.some((x) => /carte/i.test(x))],
       ['resilie', 'resilie', (p) => /Fin le/.test(p.texte) && /aucun autre prélèvement/.test(p.texte) && p.boutons.some((x) => /Reprendre/.test(x)) && !p.boutons.includes('Résilier')],
-      ['impaye', 'impaye', (p) => /n'est pas passé/.test(p.texte) && p.boutons.some((x) => /Mettre à jour ma carte/.test(x))],
+      ['impaye', 'impaye', (p) => /n['’]est pas passé/.test(p.texte) && p.boutons.some((x) => /Mettre à jour ma carte/.test(x))],
       ['stripeAbsent', 'non-branche', (p) => /pas encore ouvert/.test(p.texte) && p.boutons.length === 0],
     ]) {
       await essaie(nom, async () => {
