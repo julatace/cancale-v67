@@ -120,18 +120,28 @@ const senderVc = { tab: { id: 7, url: URL_VC, active: true, windowId: 1 }, frame
         await t.pg.waitForTimeout(1500); await attendreRobot(t.pg, (x) => !x.parle, 9000);
         // ── W1 la cloche lue au passage (le message de vc.js)
         const r1 = await m.f.envoyer({ from: 'cancale-vc', action: 'vcAimes', aimes: AIMES, moi: MOI }, senderVc);
-        const e1 = await attendreRobot(t.pg, (x) => /Lu, dans VRM/.test(x.dit) && /3 j’aime \(\+3\)/.test(x.dit), 9000);
-        dit(r1 && r1.ok === true && !!e1 && /Lu, dans VRM/.test(e1.dit) && /3 j’aime \(\+3\)/.test(e1.dit), `W1 ${L} : cloche lue au passage ⇒ le robot dit « Lu, dans VRM : 3 j’aime (+3) »`, JSON.stringify({ r1, dit: e1 && e1.dit }));
+        const e1 = await attendreRobot(t.pg, (x) => /Lu, dans VRM/.test(x.dit) && /3 personnes intéressées \(\+3\)/.test(x.dit), 9000);
+        dit(r1 && r1.ok === true && !!e1 && /Lu, dans VRM/.test(e1.dit) && /3 personnes intéressées \(\+3\)/.test(e1.dit), `W1 ${L} : cloche lue au passage ⇒ le robot dit « Lu, dans VRM : 3 personnes intéressées (+3) » (20 déc. : le mot de Vestiaire)`, JSON.stringify({ r1, dit: e1 && e1.dit }));
         await t.pg.waitForTimeout(150); await photo(t.pg, `w1-${L}-robot-jaime`);
         const base = JSON.stringify(m.f.lignes.vc_aimes || {});
         dit(![P1, P2, P3, 'Marie D.', 'paul_banc'].some((x) => base.includes(x)), `W1 ${L} : la base ne reçoit ni identifiant de personne ni pseudo`, base.slice(0, 200));
         await attendreRobot(t.pg, (x) => !x.parle, 9000);
         await m.f.envoyer({ from: 'cancale-vc', action: 'vcAimes', aimes: AIMES, moi: MOI }, senderVc);
         const vus = await ecouter(t.pg, 2500);
-        dit(!vus.some((x) => /j’aime/.test(x)), `W1 ${L} : la même cloche relue ⇒ rien de redit`, JSON.stringify(vus));
+        dit(!vus.some((x) => /j’aime|intéress/.test(x)), `W1 ${L} : la même cloche relue ⇒ rien de redit`, JSON.stringify(vus));
+        // ── W6 (20 déc.) Vestiaire a renommé l'adresse de sa cloche : le robot le dit en UNE ligne, une fois ; la page s'appelle « Intéressés ».
+        await m.f.ctx.robotAvis('vestiaire', MOI, 'cloche_reapprise');
+        const e6 = await attendreRobot(t.pg, (x) => /adresse réapprise/.test(x.dit), 9000);
+        dit(!!e6 && /^Vestiaire a changé sa cloche : adresse réapprise\.$/.test(String(e6.dit).trim()), `W6 ${L} : adresse de la cloche réapprise ⇒ le robot le dit en une ligne`, JSON.stringify(e6 && e6.dit));
+        await t.pg.waitForTimeout(150); await photo(t.pg, `w6-${L}-robot-reappris`);
+        await attendreRobot(t.pg, (x) => !x.parle, 9000);
+        const vus6 = await ecouter(t.pg, 1500);
+        dit(!vus6.some((x) => /réapprise/.test(x)), `W6 ${L} : l'avis n'est pas redit`, JSON.stringify(vus6));
         // ── W2 le tableau J'aime
         await t.montrer();
         await clicVf(t.pg, '[data-onglet-b="favoris"]'); await t.pg.waitForTimeout(700);
+        const lib = await t.pg.evaluate(() => { const h = document.getElementById('vrm-badge'); const r = h && h.shadowRoot; const b = r && r.querySelector('[data-onglet-b="favoris"]'); const t1 = r && r.querySelector('[data-vx-titre]'); return { b: b ? b.textContent.trim() : null, t: t1 ? t1.textContent.trim() : null }; });
+        dit(lib && /Intéressés/.test(lib.b || '') && !/Favoris/.test(lib.b || ''), `W2 ${L} : sur Vestiaire la page s'appelle « Intéressés » (son mot), plus « Favoris »`, JSON.stringify(lib));
         const a = await t.pg.evaluate(LIRE_TABLE);
         const ligne = (p) => ((a && a.rangees) || []).find((x) => x.cle && x.cle.startsWith(p + '-')) || { texte: '' };
         dit(/Marie D\./.test(ligne(P1).texte) && /paul_banc/.test(ligne(P3).texte), `W2 ${L} : le pseudo lu au passage sur la rangée (« Marie D. », « paul_banc »)`, JSON.stringify(a && a.rangees));

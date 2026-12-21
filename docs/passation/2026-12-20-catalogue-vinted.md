@@ -31,7 +31,7 @@ Vinted demande. »
 - **Autres sites** : Leboncoin (arbre + formulaires `lbc_formulaires`) et eBay (catégories + caractéristiques) ont déjà la même
   forme dans « Sur chaque site ». Vestiaire : la liste des marques de dépôt est captée (`vc_catalogue.deposit_brands`) mais pas
   encore proposée dans la fiche, et Vestiaire ne sert pas de champs par catégorie.
-- **Version** : 5.726.0 (posée au train, après le panneau Leboncoin prouvé 5.725.0 ; 5.734.0 provisoire jamais servie).
+- **Version** : 5.727.0 (posée au train, après Vestiaire intéressés 5.726.0 ; 5.734.0 et 5.726.0 provisoires jamais servies).
 
 ## Preuves
 - `node scripts/audit-catalogue-vinted.cjs` (vrai `background.js` dans un vm) : 15 verts ; `--src` sur le fond de `main` : 9 rouges.
