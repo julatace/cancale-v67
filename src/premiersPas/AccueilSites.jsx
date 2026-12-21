@@ -50,8 +50,9 @@ export function AccueilSites({ prenom = '', onChoisir, onPasser }) {
   const choisirRef = React.useRef(null);
   React.useEffect(() => { try { choisirRef.current && choisirRef.current.querySelector('button') && choisirRef.current.querySelector('button').focus({ preventScroll: true }); } catch (_) {} }, []);
   React.useEffect(() => {
+    // En CAPTURE (comme la visite) : l'Échap passe la bienvenue seule, avant l'Échap global qui fermerait la feuille dessous.
     const f = (e) => { if (e.key === 'Escape') { e.preventDefault(); onPasser && onPasser(); } };
-    window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f);
+    window.addEventListener('keydown', f, true); return () => window.removeEventListener('keydown', f, true);
   }, [onPasser]);
   const salut = prenom ? tr('pps.accueil.salutPrenom', { prenom }) : tr('pps.accueil.salut');
   return (

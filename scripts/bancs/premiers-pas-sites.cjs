@@ -120,8 +120,12 @@ async function partieA(nav, { W, sombre }) {
   // Réglages → « Revoir » la rejoue (l'événement que pose le bouton).
   await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:parcours-nouveau', { detail: 'accueil' })));
   dit(await pg.waitForSelector('[data-pps-accueil]', { timeout: 8000 }).then(() => true).catch(() => false), `${T} « Revoir » la rejoue à la demande`);
+  // L'Échap global de la coque (App.jsx) est posé AVANT la bienvenue, en bulle : il doit voir l'Échap DÉJÀ pris, sinon il ferme
+  // aussi la feuille ou la page dessous. Un écouteur posé maintenant, en bulle, est à la même place que lui.
+  await pg.evaluate(() => { window.__echapPris = null; window.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.__echapPris = e.defaultPrevented; }); });
   await pg.keyboard.press('Escape');
   dit(await pg.waitForSelector('[data-pps-accueil]', { state: 'detached', timeout: 5000 }).then(() => true).catch(() => false), `${T} Échap la passe`);
+  dit(await pg.evaluate(() => window.__echapPris) === true, `${T} Échap passe la bienvenue SEULE (l'Échap de la coque le voit déjà pris)`, await pg.evaluate(() => window.__echapPris));
   dit(o.journal.erreurs.length === 0, `${T} aucune erreur dans la page`, o.journal.erreurs);
   await o.ctx.close();
 }
@@ -167,8 +171,10 @@ async function partieV(nav, { W, sombre }) {
   // Échap la passe.
   await pg.evaluate(() => window.dispatchEvent(new Event('vrm:visite-robot')));
   await pg.waitForSelector('[data-pps-visite]', { timeout: 6000 }).catch(() => {});
+  await pg.evaluate(() => { window.__echapPris = null; window.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.__echapPris = e.defaultPrevented; }); });
   await pg.keyboard.press('Escape');
   dit(await pg.waitForSelector('[data-pps-visite]', { state: 'detached', timeout: 5000 }).then(() => true).catch(() => false), `${T} Échap passe la visite`);
+  dit(await pg.evaluate(() => window.__echapPris) === true, `${T} Échap passe la visite SEULE (l'Échap de la coque le voit déjà pris)`, await pg.evaluate(() => window.__echapPris));
   dit(o.journal.erreurs.length === 0, `${T} aucune erreur dans la page`, o.journal.erreurs);
   await o.ctx.close();
 }
@@ -236,7 +242,7 @@ async function partieC(nav, { W, sombre }) {
 (async () => {
   try { const N = await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'src', 'nouveautes.js')).href); DEJA = { ids: N.NOUVEAUTES.map((n) => n.id), at: iso(1) }; } catch (_) {}
   const srv = H.serveur(DIST).listen(PORT);
-  const nav = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  const nav = await chromium.launch({ executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   for (const v of VUES) {
     if (PARTIES.includes('A')) await essaie(`[A ${v.W}]`, () => partieA(nav, v));
     if (PARTIES.includes('V')) await essaie(`[V ${v.W}]`, () => partieV(nav, v));
