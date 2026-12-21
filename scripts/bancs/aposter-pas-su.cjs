@@ -6,7 +6,7 @@ require('./_porte-banc.cjs');
 //  « À ENVOYER » : RIEN LU NE VAUT PAS RIEN (21 déc., lot aposter-pas-su)
 //  Mesuré : la base refusait toutes les lignes de ventes ⇒ Colis publiait « 0 à envoyer » (`vrm_colis_aposter`) et l'onglet
 //  Vinted écrivait « 0 ». Réglage « comme Julien » (_comme-julien.cjs : trois comptes), vrai `dist/`, 390 tactile et 1512.
-//    A1 la base refuse TOUTES les ventes (orders_sold, txn) : la publication ne porte aucun nombre (`total` et `vinted` à null,
+//    A1 la base refuse TOUTES les lignes de commandes (`harvest_*_orders_*`, lues ensemble) et de transactions : la publication ne porte aucun nombre (`total` et `vinted` à null,
 //       ou rien publié) — jamais 0 ;
 //    A2 … Aujourd'hui ne dit pas « 0 » à envoyer : sa case « À envoyer » (si elle est là) dit « — » ;
 //    A3 … l'onglet Vinted : la case Ventes dit « — » (`data-esc-etat="passu"`) ;
@@ -31,7 +31,7 @@ async function refuser(pg, refus) {
   await pg.route(/\/rest\/v1\/app_data/, (route) => {
     const req = route.request(), u = decodeURIComponent(req.url());
     if (req.method() === 'GET') {
-      const ids = [...u.matchAll(/harvest_(\d+)_(?:orders_sold|txn_)/g)].map((m) => m[1]);
+      const ids = [...u.matchAll(/harvest_(\d+)_(?:orders_|txn_)/g)].map((m) => m[1]);
       if (ids.length && ids.some(refus)) return route.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"indisponible"}' });
     }
     return route.fallback();
