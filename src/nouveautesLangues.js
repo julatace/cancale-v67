@@ -12,6 +12,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['La tua impresa: chiesta una volta sola', '«No, grazie» basta; tutto resta in Fatture.'],
     de: ['Dein Unternehmen: nur einmal gefragt', '„Nein danke“ genügt; alles bleibt unter Rechnungen.'],
   },
+  'stock-copier-ordi': {
+    en: ['Where in stock, Copy the code', 'The spot on “To send”, Copy at the counter.'],
+    es: ['Dónde en el stock, Copiar el código', 'El sitio en «Por enviar», Copiar en el mostrador.'],
+    it: ['Dove in magazzino, Copia il codice', 'Il posto su «Da spedire», Copia al banco.'],
+    de: ['Wo im Lager, Code kopieren', 'Der Platz bei „Zu versenden“, Kopieren am Schalter.'],
+  },
+  'aide-ordinateur-allume': {
+    en: ['Help: a computer that’s always on', 'Five steps, then your iPhone runs the rest.'],
+    es: ['Ayuda: un ordenador siempre encendido', 'Cinco pasos, y tu iPhone controla el resto.'],
+    it: ['Aiuto: un computer sempre acceso', 'Cinque passi, poi il tuo iPhone gestisce il resto.'],
+    de: ['Hilfe: ein Computer, der immer läuft', 'Fünf Schritte, dann steuert dein iPhone den Rest.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],
@@ -467,6 +479,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
+  },
+  'scanner-filigrane': {
+    en: ['Scan a photo', 'VRM tells you if it carries your watermark, and its number.'],
+    es: ['Escanear una foto', 'VRM te dice si lleva tu marca de agua, y su N.º.'],
+    it: ['Scansiona una foto', 'VRM ti dice se porta la tua filigrana, e il suo N.'],
+    de: ['Foto scannen', 'VRM sagt, ob es dein Wasserzeichen trägt, und seine Nr.'],
   },
   'relances-regles': {
     en: ['Ready-made follow-up rules', 'Offer not bought, thanks, review, “available?”.'],
