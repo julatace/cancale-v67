@@ -54,7 +54,7 @@ function Annonces({ etat }) {
   return (<>
     <Tete cle="demo.s.annonces"/>
     <div className="demo-groupe-titre"><MarqueSite site={etat.site || 'vinted'} taille={14} forme="seule" ton="doux"/> {NOMS[etat.site || 'vinted']}</div>
-    {ARTICLES.slice(0, etat.n || 4).map((a, i) => <Ligne key={a.n} a={a} i={i} entre={etat.arrivent} sous={sousArticle(a)} fin={<><b>{eur(a.prix)}</b><Etiquette ton="vert">{tr('demo.s.enLigne')}</Etiquette></>}/>)}
+    {ARTICLES.slice(0, etat.n || 4).map((a, i) => <Ligne key={a.n} a={a} i={i} entre={etat.arrivent} sous={sousArticle(a)} fin={<><b>{eur(a.prix)}</b><Etiquette>{tr('demo.s.enLigne')}</Etiquette></>}/>)}
   </>);
 }
 function Fiche({ etat }) {
@@ -93,7 +93,7 @@ function EnLigne({ etat }) {
     {SITES.map((s, i) => (
       <div key={s} className="demo-pas">
         <MarqueSite site={s} taille={20} forme="seule" ton="encre"/><span>{NOMS[s]}</span>
-        {etat.faits > i ? <Etiquette ton="vert">{tr('demo.s.enLigne')}</Etiquette> : <Etiquette>{tr('demo.s.enCours')}</Etiquette>}
+        {etat.faits > i ? <Etiquette>{tr('demo.s.enLigne')}</Etiquette> : <Etiquette>{tr('demo.s.enCours')}</Etiquette>}
       </div>
     ))}
   </>);
@@ -109,7 +109,7 @@ function Dorment({ etat }) {
 function Repub({ etat }) {
   return (<>
     <Tete cle="demo.s.annonces"/>
-    {ARTICLES.slice(1, 4).map((a, i) => <Ligne key={a.n} a={a} i={i} sous={sousArticle(a)} fin={etat.faits > i ? <Etiquette ton="vert">{tr('demo.s.enLigne')}</Etiquette> : <Etiquette>{tr('demo.s.brouillon')}</Etiquette>}/>)}
+    {ARTICLES.slice(1, 4).map((a, i) => <Ligne key={a.n} a={a} i={i} sous={sousArticle(a)} fin={etat.faits > i ? <Etiquette>{tr('demo.s.enLigne')}</Etiquette> : <Etiquette>{tr('demo.s.brouillon')}</Etiquette>}/>)}
   </>);
 }
 function Favoris({ etat }) {
@@ -128,7 +128,7 @@ function File({ etat }) {
     <div className="demo-groupe-titre">{tr('demo.s.offre')}</div>
     {MEMBRES.map((m, i) => (
       <div key={m} className="demo-pas"><span className="demo-avatar" aria-hidden="true">{m[0].toUpperCase()}</span><span>{m}</span>
-        {etat.envoyes > i ? <Etiquette ton="vert">{tr('demo.s.envoye')}</Etiquette> : <Etiquette>{tr('demo.s.attente', { n: attentes[i] || 20 })}</Etiquette>}
+        {etat.envoyes > i ? <Etiquette>{tr('demo.s.envoye')}</Etiquette> : <Etiquette>{tr('demo.s.attente', { n: attentes[i] || 20 })}</Etiquette>}
       </div>
     ))}
   </>);
@@ -138,7 +138,7 @@ function Ventes({ etat }) {
   return (<>
     <Tete cle="demo.s.ventes"/>
     {etat.nouvelle ? <Ligne a={a} entre cible="vente-0" sous={tr('demo.s.nouvelle')} fin={<><b>{eur(65)}</b><Etiquette ton="ambre">{tr('demo.s.aPoster')}</Etiquette></>}/> : null}
-    {ARTICLES.slice(1, 3).map((b, i) => <Ligne key={b.n} a={b} i={i + 1} sous={sousArticle(b)} fin={<><b>{eur(b.prix)}</b><Etiquette ton="teal">{tr('demo.s.enRoute')}</Etiquette></>}/>)}
+    {ARTICLES.slice(1, 3).map((b, i) => <Ligne key={b.n} a={b} i={i + 1} sous={sousArticle(b)} fin={<><b>{eur(b.prix)}</b><Etiquette>{tr('demo.s.enRoute')}</Etiquette></>}/>)}
   </>);
 }
 function VenteFiche({ etat }) {
@@ -149,8 +149,8 @@ function VenteFiche({ etat }) {
       <Photo a={a} grand/>
       <b className="demo-fiche-titre">{a.titre} · {a.couleur}</b>
       <span className="demo-fiche-sous">{sousArticle(a)}</span>
-      {etat.parti ? <Etiquette ton="teal">{tr('demo.s.depose')}</Etiquette>
-        : etat.pret ? <Etiquette ton="vert">{tr('demo.s.bordereauPret')}</Etiquette>
+      {etat.parti ? <Etiquette>{tr('demo.s.depose')}</Etiquette>
+        : etat.pret ? <Etiquette>{tr('demo.s.bordereauPret')}</Etiquette>
           : <Bouton cible="imprimer" plein>{tr('demo.s.imprimer')}</Bouton>}
     </div>
   </>);
@@ -161,8 +161,8 @@ function Achats({ etat }) {
   return (<>
     <Tete cle="demo.s.achats"/>
     <Ligne a={a} cible="achat-0" sous={etat.etat === 'relais' ? tr('demo.s.limite', { date: limite }) : tr('demo.s.relais')}
-      fin={etat.etat === 'relais' ? <><Etiquette ton="ambre">{tr('demo.s.auRelais')}</Etiquette><span className="demo-diode" aria-hidden="true"/></> : <Etiquette ton="teal">{tr('demo.s.enRoute')}</Etiquette>}/>
-    {ARTICLES.slice(3, 4).map((b) => <Ligne key={b.n} a={b} sous={tr('demo.s.relais')} fin={<Etiquette ton="teal">{tr('demo.s.enRoute')}</Etiquette>}/>)}
+      fin={etat.etat === 'relais' ? <><Etiquette ton="ambre">{tr('demo.s.auRelais')}</Etiquette><span className="demo-diode" aria-hidden="true"/></> : <Etiquette>{tr('demo.s.enRoute')}</Etiquette>}/>
+    {ARTICLES.slice(3, 4).map((b) => <Ligne key={b.n} a={b} sous={tr('demo.s.relais')} fin={<Etiquette>{tr('demo.s.enRoute')}</Etiquette>}/>)}
   </>);
 }
 function Retrait({ etat }) {
@@ -174,7 +174,7 @@ function Retrait({ etat }) {
       <small className="demo-fiche-sous">{tr('demo.s.code')}</small>
       <b className="demo-code">{CODE_RETRAIT}</b>
       <span className="demo-fiche-sous">{tr('demo.s.relais')}</span>
-      {etat.retire ? <Etiquette ton="vert">{tr('demo.s.dansStock')}</Etiquette> : <Bouton cible="retire">{tr('demo.s.retire')}</Bouton>}
+      {etat.retire ? <Etiquette>{tr('demo.s.dansStock')}</Etiquette> : <Bouton cible="retire">{tr('demo.s.retire')}</Bouton>}
     </div>
   </>);
 }
