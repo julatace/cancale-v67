@@ -47,6 +47,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'achats-ou-va', date: '2026-12-20', titre: 'Où arrive chaque achat en route', phrase: 'Transporteur, point et son type ; la date limite en couleur.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., achats-retrait) Julien : « ça ne met pas le bon endroit ni le bon code de retrait » (colis réacheminé consigne → agence).
   { id: 'retrait-reachemine', date: '2026-12-20', titre: 'Colis réacheminé : le bon point', phrase: 'La carte dit l’ancien point et le bon geste.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (20 déc., robot-pourquoi) Julien : « le petit robot dise : je viens d'accepter une offre … parce que tu avais mis un prix plancher ».
+  { id: 'robot-pourquoi', date: '2026-12-20', titre: 'Le robot dit pourquoi il agit', phrase: 'Offre, baisse, masquée : ce qu’il a fait, et pourquoi.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (20 déc., offres-auto-message) Julien : « un prix minimum à accepter ; l'extension accepte toute seule, puis “Bonjour, je viens d'accepter votre offre” ».
+  { id: 'offres-auto-message', date: '2026-12-20', titre: 'Offres acceptées seules, puis ton message', phrase: 'Prix mini sur la fiche ; message si conversation pas engagée.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (20 déc., visite-extension) La fenêtre de l'extension : le robot montre en 5 pas ce qu'elle fait (vrm-visite.js).
   { id: 'visite-extension-robot', date: '2026-12-20', titre: 'Le robot te présente l’extension', phrase: 'Cinq pas : ce qu’elle lit, ses limites, le captcha.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (20 déc., repub-reconnu-20dec, ext. 5.735 `marquesrelevees`) Julien : « ça n'a pas reconnu l'ancienne annonce … ça m'a pas dit de la supprimer ».

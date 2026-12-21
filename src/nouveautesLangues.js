@@ -12,6 +12,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Modalità squadra: presto', 'Invitare un aiutante arriverà più tardi.'],
     de: ['Team-Modus: bald', 'Einen Helfer einladen kommt später.'],
   },
+  'robot-pourquoi': {
+    en: ['The robot says why it acts', 'Offer, price cut, hidden: what it did, and why.'],
+    es: ['El robot dice por qué actúa', 'Oferta, bajada, oculto: lo que hizo y por qué.'],
+    it: ['Il robot dice perché agisce', 'Offerta, ribasso, nascosto: cosa ha fatto e perché.'],
+    de: ['Der Roboter sagt, warum er handelt', 'Angebot, Preissenkung, verborgen: was er tat und warum.'],
+  },
+  'offres-auto-message': {
+    en: ['Offers accepted automatically, then your message', 'Minimum price on the item; message if no conversation yet.'],
+    es: ['Ofertas aceptadas solas, luego tu mensaje', 'Precio mínimo en la ficha; mensaje si no hay conversación.'],
+    it: ['Offerte accettate da sole, poi il tuo messaggio', 'Prezzo minimo sulla scheda; messaggio se nessuna conversazione.'],
+    de: ['Angebote automatisch angenommen, dann deine Nachricht', 'Mindestpreis in der Karte; Nachricht, wenn noch kein Gespräch.'],
+  },
   'visite-extension-robot': {
     en: ['The robot shows you the extension', 'Five steps: what it reads, its limits, the captcha.'],
     es: ['El robot te presenta la extensión', 'Cinco pasos: qué lee, sus límites, el captcha.'],
