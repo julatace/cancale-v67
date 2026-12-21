@@ -13,7 +13,7 @@
 //     écrit à leur place ;
 //  G4 Réglages → Imprimante : la section Étiquetage, ses 3 cases, l'aperçu en direct sur SES 3 dernières annonces
 //     (description lue par identité) ; « Après un préfixe » + « Réf » ⇒ la référence de la description lue.
-// SHOTS=dossier : captures. AB_VUES=390,1512 (390 = iPhone tactile sombre « comme Julien », 1512 = souris clair).
+// SHOTS=dossier : captures. SCENARIOS=G1,G4 : un morceau. AB_VUES=390,1512 (390 = iPhone tactile sombre « comme Julien », 1512 = souris clair).
 'use strict';
 const path = require('path'), fs = require('fs'), http = require('http');
 const { lancer } = require('./_navigateur.cjs');
@@ -26,6 +26,7 @@ const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || (20000 + Math.floor(Math.random() * 20000)));
 const SHOTS = process.env.SHOTS || '';
 const VUES = process.env.AB_VUES ? process.env.AB_VUES.split(',') : ['390', '1512'];
+const SCEN = process.env.SCENARIOS ? process.env.SCENARIOS.split(',') : ['G1', 'G2', 'G3', 'G4'];   // un morceau : SCENARIOS=G4
 const MAINTENANT = Date.now(), H = 3600000;
 const ilYaH = (h) => new Date(MAINTENANT - h * H).toISOString();
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
@@ -146,8 +147,11 @@ const etiqLu = (pg) => pg.evaluate(() => { try { const t = JSON.parse(localStora
 async function scenario(b, vue) {
   const tactile = vue === '390', nom = tactile ? '390 sombre' : '1512 clair';
   const LIGNES = await donnees();
+  let o;
+  const T3 = { v: 1, a4: { num: true, sku: true, titre: true, taille: false, mention: true }, th: { num: true, sku: true, titre: false, taille: false, mention: true }, etiquetage: { regle: 'titre', prefixe: '', vu: true } };
+  if (SCEN.includes('G1')) {
   // G1 — Julien : aucun réglage, des bordereaux déjà imprimés.
-  let o = await ouvrir(b, { tactile, LIGNES, tampons: null, imprimes: 3 });
+  o = await ouvrir(b, { tactile, LIGNES, tampons: null, imprimes: 3 });
   try {
     await lancerLot(o);
     const vu = await attendre(o.pg, toutPret, null, 60000);
@@ -160,6 +164,8 @@ async function scenario(b, vue) {
     dit(o.errs.length === 0, `${nom} : G1 aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
   } catch (e) { dit(false, `${nom} : G1 s'exécute`, String(e.message).slice(0, 300)); await shot(o.pg, `${vue}-g1-erreur`); }
   await o.ctx.close();
+  }
+  if (SCEN.includes('G2')) {
   // G2 — vendeur neuf : jamais imprimé, aucun réglage.
   o = await ouvrir(b, { tactile, LIGNES, tampons: null, imprimes: 0 });
   try {
@@ -176,8 +182,9 @@ async function scenario(b, vue) {
     dit(o.errs.length === 0, `${nom} : G2 aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
   } catch (e) { dit(false, `${nom} : G2 s'exécute`, String(e.message).slice(0, 300)); await shot(o.pg, `${vue}-g2-erreur`); }
   await o.ctx.close();
+  }
+  if (SCEN.includes('G3')) {
   // G3 — réglage N° + référence (dernier nombre du titre) + titre.
-  const T3 = { v: 1, a4: { num: true, sku: true, titre: true, taille: false, mention: true }, th: { num: true, sku: true, titre: false, taille: false, mention: true }, etiquetage: { regle: 'titre', prefixe: '', vu: true } };
   o = await ouvrir(b, { tactile, LIGNES, tampons: T3, imprimes: 3 });
   try {
     await lancerLot(o);
@@ -202,6 +209,8 @@ async function scenario(b, vue) {
     dit(o.errs.length === 0, `${nom} : G3 aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
   } catch (e) { dit(false, `${nom} : G3 s'exécute`, String(e.message).slice(0, 300)); await shot(o.pg, `${vue}-g3-erreur`); }
   await o.ctx.close();
+  }
+  if (SCEN.includes('G4')) {
   // G4 — Réglages → Imprimante : la section, l'aperçu en direct sur SES 3 annonces.
   o = await ouvrir(b, { tactile, LIGNES, tampons: T3, imprimes: 3, url: '/?tab=settings&reglage=imprimante' });
   try {
@@ -220,6 +229,8 @@ async function scenario(b, vue) {
     await o.pg.locator('[data-etiq-prefixe]').first().press('Tab').catch(() => {});
     const ok2 = await attendre(o.pg, () => [...document.querySelectorAll('[data-etiq-exemple]')].some((e) => e.getAttribute('data-sku') === 'PM-208'), null, 10000);
     const ex2 = await o.pg.evaluate(() => [...document.querySelectorAll('[data-etiq-exemple]')].map((e) => ({ etat: e.getAttribute('data-etat'), sku: e.getAttribute('data-sku') })));
+    // L'écriture du réglage part par `save` (rangement local + nuage) : attendue, jamais supposée.
+    await attendre(o.pg, () => { try { const t = JSON.parse(localStorage.getItem('vrm_tampons') || 'null'); return !!(t && t.etiquetage && t.etiquetage.regle === 'prefixe' && t.etiquetage.prefixe === 'Réf'); } catch (_) { return false; } }, null, 8000);
     const e2 = await etiqLu(o.pg);
     dit(ok2 && ex2.filter((x) => x.etat === 'lu').length === 1 && e2 && e2.regle === 'prefixe' && e2.prefixe === 'Réf', `${nom} : G4 « Réf » ⇒ PM-208 lu dans SA description, rangé`, JSON.stringify({ ex2, e2 }));
     await o.pg.waitForTimeout(300);
@@ -229,6 +240,7 @@ async function scenario(b, vue) {
     dit(o.errs.length === 0, `${nom} : G4 aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
   } catch (e) { dit(false, `${nom} : G4 s'exécute`, String(e.message).slice(0, 300)); await shot(o.pg, `${vue}-g4-erreur`); }
   await o.ctx.close();
+  }
 }
 
 (async () => {
