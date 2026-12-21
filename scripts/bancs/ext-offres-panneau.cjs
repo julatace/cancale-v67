@@ -174,7 +174,7 @@ async function panneau(nav, { offre, plan, site, scheme, largeur, hauteur, mobil
         comptes: q('[data-offre-comptes]').map((e) => [e.getAttribute('data-offre-comptes'), e.textContent.trim()]),
         offre: q('[data-offre]').map((e) => e.getAttribute('data-offre')), nomOffre: (r.querySelector('[data-offre-nom]') || { textContent: '' }).textContent.trim(),
         verrous: q('[data-verrou]').filter(vis).map((e) => e.getAttribute('data-verrou')), passer: q('[data-offre-passer]').filter(vis).map((e) => [e.getAttribute('data-offre-passer'), e.getAttribute('href')]),
-        site: q('[data-offre-site]').map((e) => [e.getAttribute('data-offre-site'), e.getAttribute('data-offre-raison'), e.textContent.trim()]), listes: q('[data-listes]').length,
+        site: q('[data-offre-site]').map((e) => [e.getAttribute('data-offre-site'), e.getAttribute('data-offre-raison'), e.textContent.trim()]), listes: q('[data-listes]').length, finPasser: q('.of6-fin [data-offre-passer]').filter(vis).map((e) => e.getAttribute('data-offre-passer')),
         pleins: q('.vu-plein, .sb-btn-plein').filter(vis).length, kopsErreur: q('[data-achats-erreur]').length, kopsVieux: q('[data-kops="offre"]').length,
         phrasesOffre: lignes.filter((l) => /restante?s? (ce mois|aujourd’hui)|Plus de (republications|messages)|Plus d’offres/.test(l)),
         debord: corps ? corps.scrollWidth - corps.clientWidth : null, coupes, pasSu: texte.includes('Offre pas lue'), tirets: q('[data-reste="pas-su"]').length,
@@ -206,7 +206,7 @@ function jugerPanneau(nomS, sc, offre, p, tag) {
       const att = a[action];
       dit(vu.length === 1 && vu[0][1] === (att === null ? 'pas-su' : String(att)), `${tag} ${page} : « ${action} » montre ${att === null ? '—' : att} (le fond)`, vu);
       if (att === null) dit(vu[0] && /—/.test(vu[0][2]) && !/\d+ (republications|messages)/.test(vu[0][2]), `${tag} ${page} : pas lu ⇒ « — », aucun nombre`, vu);
-      if (att === 0) dit(vu[0] && /Repart le/.test(vu[0][2]) && pg[page].passer.some((x) => x[0] === 'extension'), `${tag} ${page} : à zéro ⇒ une ligne, le jour où ça repart, « Passer à Extension »`, { vu, passer: pg[page].passer });
+      if (att === 0) dit(vu[0] && /Repart le/.test(vu[0][2]) && pg[page].finPasser.join() === 'extension', `${tag} ${page} : à zéro ⇒ une ligne, le jour où ça repart, « Passer à Extension » DANS la ligne`, { vu, fin: pg[page].finPasser });
       if (att > 0) dit(vu[0] && vu[0][2].includes(String(att)) && !vu[0][2].includes(String(SCENARIOS[nomS].body.quotas[action].plafond) + ' '), `${tag} ${page} : « ${vu[0] && vu[0][2]} »`, vu);
     } else dit(vu.length === 0, `${tag} ${page} : aucun compteur (${plan || offre && offre.etat || 'rien'})`, vu);
   }
@@ -234,7 +234,7 @@ function jugerPanneau(nomS, sc, offre, p, tag) {
   console.log('— 2. le vrai panneau, chaque offre, chaque onglet');
   const nav = await pw.chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   const VUES = RAPIDE ? [['dark', 1512, 1000, false]] : [['dark', 1512, 1000, false], ['light', 1512, 1000, false], ['light', 390, 844, true], ['dark', 390, 844, true]];
-  const NOMS = RAPIDE ? ['gratuit', 'gratuit-pas-lu', 'extension', 'pas-su'] : Object.keys(SCENARIOS);
+  const NOMS = RAPIDE ? ['gratuit', 'gratuit-zero', 'gratuit-pas-lu', 'extension', 'pas-su'] : Object.keys(SCENARIOS);
   try {
     for (const nomS of NOMS) {
       const offre = offres[nomS];

@@ -52,7 +52,9 @@ les DEUX sont des entiers, sinon `null` ⇒ « — ». Jamais le plafond à la p
    (sans objet) — retirés quand le site est hors offre.
 
 Vus, pas touchés (avant ce chantier, hors sujet) : les filtres de Favoris restent en capsules avec un « Tous 8 » plein
-blanc (la règle du 21 déc. veut tuile + diode) ; à 390, le champ de recherche coupe son texte d'aide.
+blanc (la règle du 21 déc. veut tuile + diode), de même Ventes et Messages ; à 390, le champ de recherche coupe son texte
+d'aide ; Messages montre « Offres en attente · 1 » au-dessus d'un filtre « Offres 0 » (deux sources, deux nombres) ;
+Ventes à 390 : « Ton prix » de la carte d'offre se lit comme un bouton éteint.
 
 ## Preuves
 
@@ -68,8 +70,8 @@ blanc (la règle du 21 déc. veut tuile + diode) ; à 390, le champ de recherche
   republications lancée malgré le quota, Leboncoin écouté hors offre, « pas su » vaut oui pour les sites, état du
   panneau refusé sur Leboncoin, Kops sans rangée verrouillée, site hors offre montré ouvert, quota à zéro sans bouton)
   ⇒ chacune rouge.
-- Sur le code d'avant (`origin/claude/vente-achat-kops-21dec`, `BANC_EXT=<archive>/vinted-sync-extension`) : rouge
-  (`offrePanneau` absente, aucune porte, aucune ligne).
+- Sur le code d'avant (`origin/claude/vente-achat-kops-21dec`, `BANC_EXT=<archive>/vinted-sync-extension`) : 27 rouges
+  (`offrePanneau` absente, aucune porte, aucune ligne). Code d'après : 1 657 verts, 0 rouge ; `--prouve` : 9/9 rouges.
 - `audit-coherence` (capacité `offresplan` ⇒ `offrePanneau`), `audit-extension-zip`, `audit-traduction`.
 
 Captures (non versionnées) : `$BANC_CAPTURES/ext-offres-panneau/<offre>-<sombre|clair>-<1512|390>-<onglet>.png`.
