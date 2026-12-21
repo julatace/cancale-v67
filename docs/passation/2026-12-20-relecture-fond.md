@@ -1,4 +1,4 @@
-# Relu sans naviguer — 20 décembre 2026 (ext. 5.732.0, `relecturefond`)
+# Relu sans naviguer — 20 décembre 2026 (ext. 5.728.0, `relecturefond`)
 
 Branche `claude/lecture-seule-20dec` (ligne 9 du tableau des trains de la passation du 20 déc.).
 Julien : « il faut que je navigue sur Vinted pour que ça lise, alors que ce n'est pas normal », puis
@@ -27,7 +27,7 @@ onglet seulement) jetait aussi le dressing, sans un mot. En naviguant, c'était 
 - La présence porte `relecture` (heures et codes, jamais un titre) ⇒ l'app (`src/etatExtension/relecture.js`,
   règle pure) : dans la feuille du voyant, « Relu il y a … » (la plus récente des deux sources) et « Relecture
   auto vers 14:32 », ou la raison (« Pas relu : Vinted demande une pause jusqu'à 14:32 », « aucun onglet
-  ouvert », « extension pas connectée »). Une extension d'avant la 5.732 ⇒ rien n'est dit.
+  ouvert », « extension pas connectée »). Une extension d'avant la 5.728 ⇒ rien n'est dit.
 - Les NOUVELLES annonces (jamais vues par ce navigateur pour ce compte ; la 1re relecture est le point de départ)
   sont rangées et données aux écouteurs (`ecouterAnnoncesNouvelles`) — la lecture du filigrane s'y branche.
 
@@ -39,7 +39,7 @@ onglet seulement) jetait aussi le dressing, sans un mot. En naviguant, c'était 
 - `audit-enligne`, `audit-coherence`, `audit-extension-zip`, `audit-traduction`, `audit-quoi-de-neuf` verts.
 
 ## Geste de Julien
-Installer la 5.732.0 quand elle est servie, garder un onglet vinted.fr (et leboncoin.fr / Vestiaire) ouvert.
+Installer la 5.728.0 quand elle est servie, garder un onglet vinted.fr (et leboncoin.fr / Vestiaire) ouvert.
 
 ## Preuve de couverture (20 déc., « le plus important »)
 
@@ -52,7 +52,7 @@ Installer la 5.732.0 quand elle est servie, garder un onglet vinted.fr (et lebon
 | Vestiaire | PROUVÉ (`--prouve`) | PROUVÉ (`--prouve`) | TROU : liste jamais vue (ouvrir une fois « Mes achats ») |
 | eBay (serveur) | TROU : aucune preuve ici | règle vérifiée (90 j), page manquée NON prouvée | TROU : pas lus |
 
-## Relu sans naviguer, par sorte (5.732)
+## Relu sans naviguer, par sorte (5.728)
 
 - Annonces Vinted, Leboncoin, Vestiaire : relecture légère sans naviguer (ce lot).
 - Ventes, achats, messages, porte-monnaie Vinted : moisson complète toutes les 20 min (onglet ouvert), pas encore la relecture légère.
@@ -65,4 +65,4 @@ Installer la 5.732.0 quand elle est servie, garder un onglet vinted.fr (et lebon
 
 ## Les ventes et achats finis : seulement les dernières (20 déc., Julien)
 
-Après « ne relis pas tout » puis « fais quelque chose d’intelligent », sa règle finale : « les ventes finalisées, si, ça doit être relu, mais simplement les dernières ». La 5.719 s’arrêtait déjà à la première page portant UNE transaction connue dans le même état (et toutes les ventes en cours connues revues). 5.732 : il faut une SUITE de 20 transactions connues dans le même état, d’affilée (`CMD_RECOUVREMENT`, les trois copies de la règle) — une vente apparue plus bas que la 1re page, sous des connues, est lue ; aucune date plancher. Tour complet de sûreté : chaque semaine (30 j avant), 10 pages anciennes par visite, dans le budget. Les annonces et les ventes et achats en cours : relus en entier, comme avant. Les détails d’une vente finie (date de versement) ne sont relus que tant qu’elle n’est pas datée (déjà le cas, 5.376). Banc `audit-lecture-incrementale` L8 : 1 200 finies connues ⇒ 1 requête de liste par visite (60 pour tout relire) ; 3 neuves ⇒ 1 203 rangées ; une neuve insérée en page 2 sous des connues ⇒ lue (rouge sur le code d’avant et sous la mutation `recouvrement`) ; une finie devenue annulée dans les dernières ⇒ nouvel état. `--prouve` 10/10.
+Après « ne relis pas tout » puis « fais quelque chose d’intelligent », sa règle finale : « les ventes finalisées, si, ça doit être relu, mais simplement les dernières ». La 5.719 s’arrêtait déjà à la première page portant UNE transaction connue dans le même état (et toutes les ventes en cours connues revues). 5.728 : il faut une SUITE de 20 transactions connues dans le même état, d’affilée (`CMD_RECOUVREMENT`, les trois copies de la règle) — une vente apparue plus bas que la 1re page, sous des connues, est lue ; aucune date plancher. Tour complet de sûreté : chaque semaine (30 j avant), 10 pages anciennes par visite, dans le budget. Les annonces et les ventes et achats en cours : relus en entier, comme avant. Les détails d’une vente finie (date de versement) ne sont relus que tant qu’elle n’est pas datée (déjà le cas, 5.376). Banc `audit-lecture-incrementale` L8 : 1 200 finies connues ⇒ 1 requête de liste par visite (60 pour tout relire) ; 3 neuves ⇒ 1 203 rangées ; une neuve insérée en page 2 sous des connues ⇒ lue (rouge sur le code d’avant et sous la mutation `recouvrement`) ; une finie devenue annulée dans les dernières ⇒ nouvel état. `--prouve` 10/10.

@@ -28,7 +28,7 @@ const MUTATIONS = {
   tete: ['if (suite >= 20 && !Object.keys(etatsC).some(', 'if (false && !Object.keys(etatsC).some('],
   // les ventes en cours connues ne seraient plus attendues (une vente qui bouge ne serait plus relue)
   encours: ["if (suite >= 20 && !Object.keys(etatsC).some((k) => !/^(completed|failed)\\|/.test(String(etatsC[k] || '')) && !vus.has(k))) {", 'if (suite >= 20) {'],
-  // 5.732 : plus de marge de recouvrement (on s'arrêterait à la 1re connue : une vente insérée plus bas serait perdue)
+  // 5.728 : plus de marge de recouvrement (on s'arrêterait à la 1re connue : une vente insérée plus bas serait perdue)
   recouvrement: ['if (suite >= 20 && !Object.keys(etatsC).some(', 'if (suite >= 1 && !Object.keys(etatsC).some('],
   // le rattrapage ne serait jamais dû
   du: ['const du = toutes && ni && (ni.tourDu === true || (ni.complet !== true && !completBase));', 'const du = false;'],
@@ -242,7 +242,7 @@ const lignesDe = (p) => JSON.stringify(p);
     dit(b.pagesDe('sold').join(',') === '1,2', 'L6 3e visite : toujours la tête seule', lignesDe(b.pagesDe('sold')));
   });
 
-  console.log('\n8. 5.732 (« les ventes finalisées, si, ça doit être relu, mais simplement les dernières ») : 1 200 finies');
+  console.log('\n8. 5.728 (« les ventes finalisées, si, ça doit être relu, mais simplement les dernières ») : 1 200 finies');
   await essaie('v8', async () => {
     const b = monter({ basePleine: true, nSold: 1200, sansEncours: true });
     await b.visite(); await b.visite();

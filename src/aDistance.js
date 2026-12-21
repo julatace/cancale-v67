@@ -297,7 +297,7 @@ function adistPresence(row, maintenant) {
     // 15 déc. (`robotfavoris`) : la série de l'agent des favoris par compte, telle que l'extension l'a posée (l'app la relit par
     //   la règle src/robotFavoris.js — `rfLue` — avant de la dire ; une forme inconnue n'est jamais dite).
     agentFavoris: adistAgentLu(row.agentFavoris),
-    // (20 déc., ext. 5.732 `relecturefond`) la relecture sans naviguer de chaque compte : des heures et des codes (la règle
+    // (20 déc., ext. 5.728 `relecturefond`) la relecture sans naviguer de chaque compte : des heures et des codes (la règle
     //   src/etatExtension/relecture.js les dit) ; absente ou de forme inconnue ⇒ null (rien n'est dit, jamais une raison inventée).
     relecture: adistRelectureLue(row.relecture) };
 }
@@ -383,7 +383,7 @@ export const SELECT_DISTANCE = 'id,etat:meta->>etat,geste:meta->>geste,site:meta
   + 'demandeLe:meta->>demandeLe,expire:meta->>expire,prisLe:meta->>prisLe,finiLe:meta->>finiLe,code:meta->>code,raison:meta->>raison,appareil:meta->>appareil,attend:meta->>attend,pdf:meta->>pdf,cle:meta->>cle'
   // (11 déc., ext. 5.599 `retourrassurant`) le retour de l'action, écrit À PLAT par l'extension (son état RELU après l'échec).
   + ',retourIssue:meta->>retourIssue,retourAction:meta->>retourAction,retourCause:meta->>retourCause,retourEtat:meta->>retourEtat,retourPhrase:meta->>retourPhrase,retourGeste:meta->>retourGeste,retourVars:meta->>retourVars';
-export const SELECT_PRESENCE = 'id,atMs:meta->>atMs,ver:meta->>ver,enCours:meta->>enCours,rt:meta->>rt,appareil:data->appareil,comptes:data->comptes,retenues:data->retenues,serveur:data->serveur,favoris:data->favoris,agentFavoris:data->agentFavoris,relecture:data->relecture';   // (20 déc., ext. 5.732) la relecture sans naviguer, par compte
+export const SELECT_PRESENCE = 'id,atMs:meta->>atMs,ver:meta->>ver,enCours:meta->>enCours,rt:meta->>rt,appareil:data->appareil,comptes:data->comptes,retenues:data->retenues,serveur:data->serveur,favoris:data->favoris,agentFavoris:data->agentFavoris,relecture:data->relecture';   // (20 déc., ext. 5.728) la relecture sans naviguer, par compte
 
 // Les quatre groupes de la file (« En attente / En cours / Fait / Refusé »), du plus récent au plus ancien.
 export function groupesFile(vues, maintenant = Date.now()) {

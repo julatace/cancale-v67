@@ -115,7 +115,7 @@ function LigneCapte({ d }) {
   return <span className="n-voyant-capte" data-voyant-capte="">{tr('voy.capte', { quoi: m.join(' · ') })}</span>;
 }
 
-// (20 déc., ext. 5.732 `relecturefond`) L'heure d'une relecture prévue ou d'une reprise (« 14:32 »), heure de CET appareil.
+// (20 déc., ext. 5.728 `relecturefond`) L'heure d'une relecture prévue ou d'une reprise (« 14:32 »), heure de CET appareil.
 const heureCourte = (ms) => { try { return new Date(ms).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
 // Ce que dit la relecture sans naviguer : la prochaine (tout va bien) ou la raison pour laquelle elle n'a pas lieu.
 export function phraseRelecture(rf, site) {

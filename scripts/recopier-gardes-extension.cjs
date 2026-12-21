@@ -21,6 +21,7 @@
 //   · le journal du robot (src/robotJournal.js, 16 déc. : rjNoter, rjMaintenant, rjDetails, rjTexte) et ses textes (src/i18n/langues/*/robotJournal.js) ;
 //   · ce qui a changé, nommé (src/robotChangements.js, 20 déc. : rcComparer, rcPhrases, rcTexte — « 1 nouvelle vente : Nike Air Max 90, 45 € ») ;
 //   · « N° 12 reconnu » et l'ancienne encore en ligne (src/reconnu/ancienne.js, 16 déc. : dossierReconnu, aDire — 5.667) ;
+//   · les vrais choix de Vinted dans la fiche (src/publier/catalogueVinted.js, 20 déc. : schéma par catégorie, marques, ids du dépôt) ;
 //   · la fiche préparée et le robot qui demande (src/publier/pretRobot.js, 15 déc., 5.656 : prFicheEffective, prPretsPour, prConfirmer, prSerie…) ;
 // et les pose dans background.js entre `// <gardes-app>` et `// </gardes-app>` (`const GARDES_APP`).
 // `--verifie` : rouge si la copie n'est plus celle de l'app.
@@ -42,9 +43,10 @@ export { paireVerif, resumeVerif, lancerPermis, partiraPas, reponsesDe } from '.
 export { phraseBilanFavoris, RAISONS_SAUT } from './src/favorisProgression.js';
 export { manquesDepot, photosDepot, payloadDepot, ordreRelu, ordrePhotos, grilleEtat, tailleOk } from './src/depot/regles.js';
 export { poserSourceVend } from './src/profilVendeur.js';
+export { champsGrilleVinted, poidsChamps, marquesDeReponse, fusionMarques, chercherMarques, adresseMarquesApprise, urlMarques, nFeuillesCatalogue, catalogueAGarder, reponsesDepuisIds, normVinted } from './src/publier/catalogueVinted.js';   // (20 déc.) catalogue-vinted
 export { defautsFavorisSansOffre } from './src/favorisDefauts.js';
 export { rfSuivante, rfPhrases, rfLue, rfCodeArret, rfDans, RF_ECART_MIN, RF_MAINTENANT_MS, RF_PREMIER_S, RF_CODES_ARRET } from './src/robotFavoris.js';
-export { rjNoter, rjLu, rjFait, rjPhrase, rjParle, rjRaisonRefus, rjMaintenant, rjDetails, rjTexte, rjHeure, RJ_VUS, RJ_MAX } from './src/robotJournal.js';
+export { rjNoter, rjLu, rjFait, rjPhrase, rjParle, rjRaisonRefus, rjMaintenant, rjDetails, rjTexte, rjHeure, RJ_VUS, RJ_MAX, RJ_SITES, RJ_AUTO_SORTES, RJ_POURQUOI } from './src/robotJournal.js';
 export { rcComparer, rcPhrases, rcPhraseLue, rcTexte, rcPrix, rcTexteDonnee, RC_SORTES } from './src/robotChangements.js';   // (20 déc., robotdiff) le robot nomme chaque changement
 export { default as RJ_FR } from './src/i18n/langues/fr/robotJournal.js';
 export { default as RJ_EN } from './src/i18n/langues/en/robotJournal.js';

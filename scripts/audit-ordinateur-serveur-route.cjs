@@ -20,6 +20,10 @@
 'use strict';
 require(require('path').join(__dirname, '_horloge-notif.cjs'));
 const fs = require('fs'), path = require('path'), os = require('os');
+// (20 déc., suite-trains) L'HEURE EST POSÉE : la déconnexion « jamais la nuit » (api/_lib/deco-notif.js, 22 h – 8 h Paris) rendait
+// R5a-c rouges dès qu'on lançait l'audit le soir. Ici, un après-midi d'hiver (14 h à Paris), qui avance avec la vraie montre ;
+// la nuit elle-même est jugée par audit-notifs-extension-allumee.
+{ const vrai = Date.now.bind(Date), depart = vrai(), POSE = Date.parse('2026-12-16T13:00:00Z'); Date.now = () => POSE + (vrai() - depart); }
 const { execFileSync } = require('child_process');
 const args = process.argv.slice(2);
 const iR = args.indexOf('--racine');

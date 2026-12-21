@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
 //  « IL FAUT QUE JE NAVIGUE SUR VINTED POUR QUE ÇA LISE, ALORS QUE CE N'EST PAS
-//  NORMAL » (Julien, 20 déc. 2026) — extension 5.732.0, `<relecture-fond>`.
+//  NORMAL » (Julien, 20 déc. 2026) — extension 5.728.0, `<relecture-fond>`.
 //
 //  On EXÉCUTE le vrai `background.js` (`_fond-vm.cjs`), données inventées :
 //   1. un onglet vinted.fr ouvert, en arrière-plan, sans navigation : le réveil

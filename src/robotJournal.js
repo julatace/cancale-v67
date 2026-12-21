@@ -10,6 +10,7 @@
 //   k  le code du fait (RJ_CODES) · p le site · c le compte · v des nombres et des codes (jamais un texte, un titre, un pseudo)
 //   (20 déc., `robotdiff`, Julien : « nomme chaque changement ») SAUF le fait `change` : il porte UNE phrase de
 //   src/robotChangements.js (titres et prix LUS dans SES lignes, par identité, « — » quand inconnu ; jamais un pseudo).
+//   ET le fait `auto` : le TITRE de SON annonce (voir plus bas).
 //   x  combien de fois ce même fait est revenu (le même fait dans les 10 min n'ajoute pas de ligne : il remonte, x + 1).
 // « MAINTENANT » (`rjMaintenant`) : UNE phrase, la plus importante, d'après les faits que le fond a posés (sa pause, sa file,
 //   la santé du compte, son lien avec VRM, sa version). Un fait PAS SU (null) ne vaut jamais « tout va bien » : la phrase le dit.
@@ -30,7 +31,7 @@ export const RJ_CAPTURES = ['envoi', 'envoi_ko', 'saute', 'rien'];
 export const RJ_VIE_MS = 48 * 3600000;
 export const RJ_CODES = ['pause', 'prudence', 'verification', 'moderation', 'deconnecte', 'verif_passee', 'arret', 'reprise', 'restreint',
   'plafond', 'plafond_jour', 'action', 'envoi', 'dressing', 'marque',
-  'envoi_ko', 'saute', 'rien', 'commandes', 'change'];
+  'envoi_ko', 'saute', 'rien', 'commandes', 'forme', 'auto', 'change'];
 export const RJ_SITES = ['vinted', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'vtools'];
 export const RJ_SORTES = ['republier', 'baisse', 'masquer', 'supprimer', 'publier', 'favori', 'lot', 'message', 'offre', 'reponse', 'agent', 'relance',
   'bordereau', 'vacances', 'evaluation', 'apresvente', 'pause', 'retrait', 'prix', 'autre'];
@@ -43,17 +44,31 @@ export const RJ_ISSUES = ['faite', 'refusee', 'pas-partie', 'incertaine', 'retir
 // Les raisons d'un refus que la règle sait dire (le `code` posé par la porte) ; une autre ⇒ « raison pas sue ».
 export const RJ_RAISONS = ['plafond', 'plafond-jour', 'plafond-bordereaux', 'prudence', 'tour', 'file-pause', 'retiree', 'verification', 'tout-arrete',
   'pause', 'stockage', 'hors-file', 'occupee', 'secu-robot', 'compte', 'onglet', 'restreint', 'refus-vinted'];
-// Ce que le robot dit à voix haute (les arrêts et leurs levées).
-export const RJ_PARLE = ['pause', 'prudence', 'verification', 'moderation', 'deconnecte', 'verif_passee', 'arret', 'reprise', 'restreint', 'plafond', 'plafond_jour'];
+// 20 déc. (Julien : « je veux que le petit robot dise : je viens d'accepter une offre pour l'article là, parce que tu avais mis un
+//   prix plancher ») — UN FAIT `auto` : ce que l'extension a fait SEULE, et POURQUOI, avec les valeurs de L'ÉVÉNEMENT (jamais
+//   inventées ; une valeur pas sue se dit « — ») :
+//   s  la sorte (RJ_AUTO_SORTES) · i l'issue (RJ_AUTO_ISSUES) · pq la raison (RJ_POURQUOI) · n le N° · t le titre de SON annonce
+//   o l'offre · m son plancher ou son seuil · b le prix d'avant · a le prix d'après (centimes) · pc le % de sa règle · j ses jours
+//   w le site où l'article s'est vendu · mg ce qu'il est advenu du message (RJ_AUTO_MSG).
+export const RJ_AUTO_SORTES = ['offre', 'baisse', 'masquer', 'favori', 'republier', 'lot'];
+export const RJ_AUTO_ISSUES = ['acceptee', 'refusee', 'faite'];
+export const RJ_POURQUOI = ['plancher', 'paliers', 'seuil', 'regle', 'ailleurs', 'ailleurs_annulee', 'atelier', 'stock', 'cycle', 'favori_lance', 'favori_auto'];
+export const RJ_AUTO_MSG = ['envoye', 'engagee', 'passu', 'pas_parti', 'tonmsg'];
+// Ce que le robot dit à voix haute (les arrêts et leurs levées ; depuis le 20 déc., ce qu'il a fait SEUL et pourquoi).
+export const RJ_PARLE = ['pause', 'prudence', 'verification', 'moderation', 'deconnecte', 'verif_passee', 'arret', 'reprise', 'restreint', 'plafond', 'plafond_jour', 'auto'];
 const rjEnt = (x) => { const n = Number(x); return Number.isSafeInteger(n) && n >= 0 ? n : null; };
 const rjMs = (x) => { const n = Number(x); return Number.isFinite(n) && n > 1e12 && n < 1e13 ? Math.round(n) : null; };
 const rjNum = (x) => (/^[A-Za-z]{0,3}\d{1,7}$/.test(String(x == null ? '' : x)) ? String(x) : '');
+// Le titre de SON annonce (fait `auto` seulement) : une ligne, sans balise ni caractère de contrôle, 60 au plus.
+const rjTitre = (x) => String(x == null ? '' : x).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+const rjCent = (x) => { const n = rjEnt(x); return n != null && n <= 1e8 ? n : null; };
 const rjCompte = (x) => String(x == null ? '' : x).replace(/^lbc-account:/i, '').replace(/[^\w:.-]/g, '').slice(0, 60);
 // Les variables d'un fait, remises en forme : seulement les noms connus, des nombres ou des codes de la liste.
 function rjVars(k, v) {
   const x = v && typeof v === 'object' ? v : {};
   const o = {};
   if (x.h != null && rjMs(x.h)) o.h = rjMs(x.h);
+  if (x.d != null && rjMs(x.d)) o.d = rjMs(x.d);   // 5.671 : une DATE (fin d'une restriction), dite jj/mm/aaaa
   if (x.st != null && [403, 429].includes(Number(x.st))) o.st = Number(x.st);
   if (x.n != null) { const n = rjNum(x.n); if (n) o.n = n; }
   if (x.q != null && rjEnt(x.q) != null) o.q = Math.min(rjEnt(x.q), 99999);
@@ -64,10 +79,20 @@ function rjVars(k, v) {
     if (x.r != null && x.r !== '') o.r = RJ_RAISONS.includes(x.r) ? x.r : '?';
   }
   // 17 déc. : un envoi porte sa sorte ; le nombre peut être 0 (une boîte vide) ou pas su (absent ⇒ « — »), jamais inventé.
-  if (k === 'envoi' || k === 'envoi_ko' || k === 'saute' || k === 'rien') { if (RJ_LUS.includes(x.s)) o.s = x.s; else return null; }
+  if (k === 'envoi' || k === 'envoi_ko' || k === 'saute' || k === 'rien' || k === 'forme') { if (RJ_LUS.includes(x.s)) o.s = x.s; else return null; }
   if (k === 'envoi_ko') { if (RJ_ECHECS.includes(x.e)) o.e = x.e; else o.e = 'autre'; }
   if (k === 'saute') { if (RJ_SAUTS.includes(x.r)) o.r = x.r; else return null; }
   if (k === 'change') { const ph = rcPhraseLue(x.ph); if (!ph) return null; return { ph }; }
+  if (k === 'auto') {
+    if (!RJ_AUTO_SORTES.includes(x.s) || !RJ_AUTO_ISSUES.includes(x.i) || !RJ_POURQUOI.includes(x.pq)) return null;
+    o.s = x.s; o.i = x.i; o.pq = x.pq;
+    const t = rjTitre(x.t); if (t) o.t = t;
+    for (const c of ['o', 'm', 'b', 'a']) { const n = x[c] == null || x[c] === '' ? null : rjCent(x[c]); if (n != null) o[c] = n; }
+    if (x.pc != null) { const n = rjEnt(x.pc); if (n != null && n >= 1 && n <= 90) o.pc = n; }
+    if (x.j != null) { const n = rjEnt(x.j); if (n != null && n >= 1 && n <= 3650) o.j = n; }
+    if (RJ_SITES.includes(x.w)) o.w = x.w;
+    if (RJ_AUTO_MSG.includes(x.mg)) o.mg = x.mg;
+  }
   if (k === 'commandes') {
     if (['apprise', 'manque', 'forme', 'lues'].includes(x.i)) o.i = x.i; else return null;
     if (x.i === 'lues') { if (x.s === 'ventes' || x.s === 'achats') o.s = x.s; else return null; if (o.q == null) return null; }
@@ -133,7 +158,8 @@ export function rjPhrase(e) {
     case 'pause': return { cle: 'e_pause' + (v.st ? '_' + v.st : '') + (v.h ? '' : '_0'), v: v.h ? { h: v.h } : {} };
     case 'prudence': return { cle: v.h ? 'e_prudence' : 'e_prudence_0', v: v.h ? { h: v.h } : {} };
     case 'plafond': return { cle: v.h ? 'e_plafond' : 'e_plafond_0', v: v.h ? { h: v.h } : {} };
-    case 'restreint': return { cle: v.h ? 'e_restreint' : 'e_restreint_0', v: v.h ? { h: v.h } : {} };
+    // 5.671 : la fin d'une restriction est une DATE (« jusqu'au 09/12/2026 ») ; une ancienne entrée (`h`) se dit pareil.
+    case 'restreint': { const d = v.d || v.h; return { cle: d ? 'e_restreint' : 'e_restreint_0', v: d ? { d } : {} }; }
     case 'action': {
       const base = 'e_action_' + v.i.replace('-', '_');
       const vv = { s: v.s }; if (v.n) vv.n = v.n;
@@ -144,10 +170,15 @@ export function rjPhrase(e) {
     case 'envoi_ko': return { cle: 'e_envoi_ko_' + v.e, v: { l: v.s } };
     case 'saute': return { cle: 'e_saute_' + v.r, v: { l: v.s } };
     case 'rien': return { cle: 'e_rien', v: { l: v.s } };
+    // 20 déc. : une réponse d'une forme inconnue (le site a changé) — rien n'est écrit, la forme part à l'apprenti.
+    case 'forme': return { cle: 'e_forme', v: { l: v.s } };
     case 'commandes': return v.i === 'lues' ? { cle: 'e_cmd_lues', v: { l: v.s, q: v.q } } : { cle: 'e_cmd_' + v.i, v: {} };
     case 'dressing': return { cle: v.q != null ? 'e_dressing' : 'e_dressing_0', v: v.q != null ? { q: v.q } : {} };
     case 'change': return { cle: 'ch', v: { ph: v.ph } };
     case 'marque': return { cle: v.n ? 'e_marque' : 'e_marque_0', v: v.n ? { n: v.n } : {} };
+    // 20 déc. : chaque valeur de la phrase est posée, `null` quand elle n'est pas sue (rjTexte dit « — ») ; l'article : son titre
+    //   et son N°, ce qui est connu (`art`), « cet article » si rien.
+    case 'auto': return { cle: 'a_' + v.s + '_' + v.i + '_' + v.pq, v: { art: { t: v.t || '', n: v.n || '' }, o: v.o != null ? v.o : null, m: v.m != null ? v.m : null, b: v.b != null ? v.b : null, a: v.a != null ? v.a : null, pc: v.pc != null ? v.pc : null, j: v.j != null ? v.j : null, w: v.w || null, mg: v.mg || '' } };
     default: return { cle: 'e_' + f.k, v: {} };
   }
 }
@@ -171,7 +202,8 @@ export function rjMaintenant(f, maintenant) {
   if (Number(x.ta) > 0) return { cle: 'm_arrete', v: {}, ton: 'geste' };
   if (s && typeof s === 'object') {
     if (s.raison === 'bloque') return { cle: 'm_banni', v: {}, ton: 'geste' };
-    if (s.raison === 'restreint' || s.raison === 'suspendu') { const d = h(s.date); return { cle: 'm_' + s.raison + (d ? '' : '_0'), v: d || {}, ton: 'attente' }; }
+    // 5.671 : la date de fin (« jusqu'au 09/12/2026 ») et ce que ça fait (« rien d'automatique, répondre reste possible »).
+    if (s.raison === 'restreint' || s.raison === 'suspendu') { const fin = rjMs(s.date), d = fin && fin + 86400000 > t ? fin : null; return { cle: 'm_' + s.raison + (d ? '' : '_0'), v: d ? { d } : {}, ton: 'attente' }; }
     if (s.raison === 'captcha') return { cle: 'm_verification', v: {}, ton: 'geste' };
     if (s.raison === 'moderation') return { cle: 'm_moderation', v: {}, ton: 'geste' };
     if (s.raison === 'deconnecte') return { cle: 'm_deconnecte', v: {}, ton: 'geste' };
@@ -253,18 +285,42 @@ export function rjHeure(ms, locale, maintenant) {
   const auj = new Date(Number(maintenant) || Date.now()).toDateString() === d.toDateString();
   try { return new Intl.DateTimeFormat(locale || 'fr-FR', auj ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(d); } catch (_) { return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 }
+// 5.671 : une date du jour (jj/mm/aaaa), lue en UTC — la fin d'une restriction est un jour (« 2026-12-09 »), pas une heure.
+export function rjDate(ms, locale) {
+  const d = new Date(Number(ms));
+  if (!Number.isFinite(d.getTime()) || !(Number(ms) > 0)) return '';
+  try { return new Intl.DateTimeFormat(locale || 'fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(d); } catch (_) { return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`; }
+}
 export function rjTexte(p, traduire, locale, maintenant) {
   if (!p || !p.cle || typeof traduire !== 'function') return '';
   if (p.cle === 'ch') return rcTexte(p.v && p.v.ph, traduire, locale);   // 20 déc. : « 1 nouvelle vente : Nike Air Max 90, 45 € »
   const v = Object.assign({}, p.v || {});
   if (v.h != null) { v.h = rjHeure(v.h, locale, maintenant); if (!v.h) return ''; }
+  if (v.d != null) { v.d = rjDate(v.d, locale); if (!v.d) return ''; }
   const tx = (k, vv) => { const t = traduire('rj.' + k, vv); return typeof t === 'string' && t && t !== 'rj.' + k ? t : ''; };
   // (la sorte « autre » se dit par la clé `rj.s.action` : « autre » est lu au démarrage de l'app par un gabarit voisin)
   if (v.s != null) { v.s = tx('s.' + (v.s === 'autre' ? 'action' : v.s)); if (!v.s) return ''; }
   if (v.l != null) { v.l = tx('l.' + v.l); if (!v.l) return ''; }
   const r = v.r; delete v.r;
+  // 20 déc. (fait `auto`) : les montants en euros dans la langue de la page, l'article (titre, N°), le site, le message ;
+  //   une valeur pas sue ⇒ « — », jamais un chiffre inventé.
+  const mg = v.mg; delete v.mg;
+  if (v.art && typeof v.art === 'object') {
+    const at = String(v.art.t || ''), an = String(v.art.n || '');
+    v.art = tx(at && an ? 'art.tn' : at ? 'art.t' : an ? 'art.n' : 'art.0', { t: at, n: an });
+    if (!v.art) return '';
+  }
+  for (const c of ['o', 'm', 'b', 'a']) {
+    if (!(c in v)) continue;
+    const n = v[c] == null || v[c] === '' ? null : rjEnt(v[c]);   // (null n'est pas 0 : « pas su » ⇒ « — »)
+    if (n == null) { v[c] = '—'; continue; }
+    try { v[c] = new Intl.NumberFormat(locale || 'fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(n / 100); } catch (_) { v[c] = (n / 100).toFixed(n % 100 ? 2 : 0).replace('.', ',') + ' €'; }
+  }
+  for (const c of ['pc', 'j']) if (c in v && (v[c] == null || v[c] === '' || rjEnt(v[c]) == null)) v[c] = '—';
+  if ('w' in v) v.w = v.w ? (tx('w.' + v.w) || '—') : '—';
   let t = tx(p.cle, v);
   if (!t) return '';
+  if (mg) { const mm = tx('mg.' + mg); if (mm) t += ' ' + mm; }
   if (r) { const rr = tx('r.' + (r === '?' ? 'passu' : String(r).replace(/-/g, '_'))); t += ' · ' + (rr || tx('r.passu')); }
   return t;
 }

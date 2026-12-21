@@ -72,9 +72,11 @@ const pilules = (pg, sel = '.n-cases4.vq-une-ligne') => pg.evaluate((s) => { con
       await o.pg.evaluate(() => { const b = [...document.querySelectorAll('.av3-onglets [role="radio"]')].find((x) => /^En route/.test((x.innerText || '').trim())); if (b && b.getAttribute('aria-checked') !== 'true') b.click(); });
       await o.pg.waitForTimeout(1500);
       await deroulerTout(o.pg); await o.pg.waitForTimeout(600);
-      const A = await o.pg.evaluate(() => [...document.querySelectorAll('[data-av-tuile][data-av-cat="route"]')].map((el) => { const t = el.querySelector('[data-av-transport]'); const p = el.querySelector('[data-av-relais] .n-v4-relais-nom');
-        return { cle: el.getAttribute('data-av-tuile'), ligne: !!t, point: p ? p.textContent.trim() : null }; }));
+      const A = await o.pg.evaluate(() => [...document.querySelectorAll('[data-av-tuile][data-av-cat="route"]')].map((el) => { const t = el.querySelector('[data-av-transport]'); const p = el.querySelector('[data-av-relais]:not([data-av-relais="inconnu"]) .n-v4-relais-nom');
+        // (16 déc., relais-photo-achat) « Point pas encore connu » (`data-av-relais="inconnu"`) n'est pas un point : il compte « sans ».
+        return { cle: el.getAttribute('data-av-tuile'), ligne: !!t, point: p ? p.textContent.trim() : null, inconnu: !!el.querySelector('[data-av-relais="inconnu"]') }; }));
       const fauxP = A.filter((x) => { const a = arrivee.get(txDe(x.cle)) || ''; return (x.point || '') !== a; });
+      dire(A.filter((x) => !x.point).every((x) => x.inconnu), `${vue} · T2 un achat en route sans point lu dit « Point pas encore connu » (${A.filter((x) => !x.point && !x.inconnu).length} muets)`);
       dire(A.length >= 6 && A.every((x) => x.ligne), `${vue} · T2 Achats en route : ligne du transport sur ${A.filter((x) => x.ligne).length}/${A.length}`);
       dire(A.some((x) => x.point) && A.some((x) => !x.point) && !fauxP.length, `${vue} · T2 le point est celui du suivi de SA transaction (${A.filter((x) => x.point).length} points, ${A.filter((x) => !x.point).length} sans${fauxP.length ? ' · faux : ' + fauxP.slice(0, 3).map((x) => x.cle + '=' + x.point).join(', ') : ''})`);
       if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `transport-achats-${vue}.png`) }).catch(() => {});

@@ -1048,10 +1048,11 @@ html:root:root:root:root:root:root:root:root body .stc-b .stc-defile > .n-fsc-fu
 }
 /* (19 déc., clic-partout, revue des captures 390) La touche « Imprimer » de la rangée sort de la ligne du titre : posée en bas à droite,
    à côté de la ligne du transport (place libre), elle rend au titre et au prix toute la largeur (« Foxtrot Cabas… » coupé à 72 px). La
-   ligne N° · limite et celle du transport gardent 64 px à droite : aucun texte ne passe dessous (banc imprimer-ligne T2b, T2c). */
+   ligne N° · limite et celle du transport gardent 76 px à droite (la touche fait jusqu'à 72 px selon la police : 66 px en CI, 57 ici) :
+   aucun texte ne passe dessous (banc imprimer-ligne T2b, T2c). */
 @layer vrm-v3 {
   :root:root:root:root body .n-vt-rang-il.n-v3-ligne[data-vn-rang] > .n-vn-il-bloc { position: absolute !important; right: 0 !important; bottom: 8px !important; z-index: 1 !important; }
-  :root:root:root:root body .n-vt-rang-il.n-v3-ligne[data-vn-rang] :is(.n-v3-ligne-sous, .n-v3-ligne-sous2) { padding-right: 64px !important; box-sizing: border-box !important; }
+  :root:root:root:root body .n-vt-rang-il.n-v3-ligne[data-vn-rang] :is(.n-v3-ligne-sous, .n-v3-ligne-sous2) { padding-right: 76px !important; box-sizing: border-box !important; }
   /* (20 déc., train 4 — capture ligne-transport : « demain 1| » tranché net à côté de « Imprimer ») La ligne N° · limite passe à la
      ligne plutôt que de couper l'échéance : chaque morceau reste entier. */
   :root:root:root:root body .n-vt-rang-il.n-v3-ligne[data-vn-rang] .n-v3-ligne-sous { flex-wrap: wrap !important; row-gap: 2px !important; overflow: visible !important; }

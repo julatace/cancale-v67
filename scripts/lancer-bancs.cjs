@@ -119,6 +119,8 @@ const DUREES_CI = {
 // ses morceaux). Sans elles, sans-feuille-seule (486 s), onglets-v3, navigation-tache… comptaient 120 s, partaient en dernier et
 // allongeaient leur part. Toujours l'ORDRE de départ seulement. ventes-ligne-propre et ventes-ligne-etat : après ci-sante (36 et 49 s ici).
 Object.assign(DUREES_CI, {
+  'fiche-mini-auto': 30,   // (21 déc., offres-auto-message) la fiche au téléphone, ~11 s ici
+  'carte-orion-sans-onglet': 120,   // (21 déc., orion-connexion) Orion + Chrome, ~80 s ici
   'photos-nettes': 180,   // (19 déc., photos-nettes-ventes) Achats (2), Annonces, Ventes 390 (rangées, Terminées, fiche) + 1512
   'apprentie-enregistre': 150, 'publier-geste-appris': 240, 'publier-lbc-progression': 90,   // (19 déc., apprentie) l'enregistreur, le geste rejoué, la progression
   'scanner-lecture': 200,   // (18 déc., scanner-colis) 6 scènes, caméra simulée

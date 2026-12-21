@@ -95,6 +95,14 @@ if (process.argv.includes('--prouve')) {
     ['listeUnePage', 'src', "    off += n;\n    if (!n ||", "    off += n; break;\n    if (!n ||"],
     ['listePauseIgnoree', 'src', "  if (st === 403 || st === 429 || rep.defi === true) { await poserPauseVc(st || 403); if (rep.defi === true)", "  if (false) { await poserPauseVc(st || 403); if (rep.defi === true)"],
     ['listeCaptureIgnoree', 'inject', "        noteAnnonces(u2.href, JSON.stringify(r.json));\n", ''],
+    // 20 déc. (V18) : la cloche reconnue par sa forme, réapprise, le sosie écarté, les avis du robot.
+    ['clocheParAdresseSeule', 'inject', "      const connue = CLOCHE_CONNUE.test(u.pathname);", "      if (!CLOCHE_CONNUE.test(u.pathname)) return;\n      const connue = true;"],
+    ['canalSansLien', 'inject', "    const m = /[?&]channelId=(\\d{3,15}-\\d{3,15})(?:&|$)/.exec(String(l.mobile || l.deeplink || ''));\n    return m ? m[1] : '';", "    return '';"],
+    ['sosieAppris', 'src', "  const aimes = (Array.isArray(msg && msg.aimes) ? msg.aimes : []).filter((x) => { const it = x && items[String(x.produit)]; return it && typeof it === 'object' && String(it.compte || '') === String(compte); });", "  const aimes = Array.isArray(msg && msg.aimes) ? msg.aimes : [];"],
+    ['recetteClocheIgnoree', 'src', "adresse: recette ? recette.adresse : '' }", "adresse: '' }"],
+    ['reapprisMuet', 'src', "      sansRejet(robotAvis('vestiaire', compte, 'cloche_reapprise'), 'robot_avis');\n", ''],
+    ['illisibleMuet', 'src', "    sansRejet(robotAvis('vestiaire', compte, 'cloche_illisible'), 'robot_avis');\n", ''],
+    ['illisibleGarde', 'src', "    if (recette) await oublierClocheVc();\n", ''],
     ['defautPasDit', 'src', "defaut: v.length === 1 && v[0] === VCF_DEFAUT.versions[0] };", "defaut: false };"],
   ];
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-vc-favoris-messages-'));
@@ -163,6 +171,7 @@ function chrome2(bus, opts = {}) {
     return 'autre';
   };
   const routeur = (m, u, b) => {
+    if (typeof etat.routesPlus === 'function') { const rp = etat.routesPlus(m, u, b); if (rp) return rp; }   // V18 : des adresses que Vestiaire aurait renommées
     const e = etape(m, u, b);
     if (e === 'cloche') { const off = Number(new URL(u).searchParams.get('offset')) || 0; return { status: 200, body: { data: etat.cloche.slice(off, off + 60), meta: { count: etat.cloche.length } } }; }
     // 5.621 : un refus d'apiv2 a la forme `{ errors: [{ code, title, detail }] }` (valeurs inventées) ; `pseudoCanal` = le nom que
@@ -721,6 +730,62 @@ async function principal() {
     P429.ch.etat.statutListe = 200; await P429.ch.page('GET', URL_LISTE, { 'x-vc-auth': SECRET }); await attendre(60); P429.ch.etat.statutListe = 429;
     const R4 = await P429.panneau('vcFavAnnonces');
     dit(R4 && R4.ok === false && R4.code === 'vc-pause' && P429.fond.store.vrmPauseVc, 'V17 · 429 de Vestiaire en relisant : pause posée, rien d’autre', JSON.stringify({ R4, p: P429.fond.store.vrmPauseVc }));
+  }
+  // ── V18 (20 déc., Julien : « ça s'appelle pas des favoris, c'est des personnes intéressées, dans la cloche » ; « l'extension doit
+  //    être intelligente et s'adapter ») — les cartes « intéressé » reconnues par leur FORME ; une adresse renommée (et une forme
+  //    un peu changée) est RÉAPPRISE et relue ; un SOSIE (une liste des articles d'AUTRES vendeurs) n'est ni rangé ni appris ;
+  //    une adresse qui ne répond plus est oubliée et dite. Le cas de Julien d'abord : la forme MESURÉE dans sa base (lien
+  //    `productLink.mobile` « …channelId=…like_item… », AUCUN champ `deeplink`, texte « vient d’aimer votre pièce »).
+  {
+    const P5 = '30000005', P6 = '30000006', AUTRE = '99990001';
+    const ADR_V3 = `${API}/notifications/feed/v3${Q}&kind=updates&offset=0&limit=30`;
+    const ADR_SOSIE = `${API}/community/feed${Q}&offset=0&limit=30`;
+    const carteMesuree = (personne, article) => ({ id: 'm' + personne, date: '2026-12-19T21:00:00', type: 'notificationFeed', status: 'seen', category: 'updates', cardType: 'profile_text_product', cardTypeV2: 'default',
+      textBody: 'quelqu_un vient d’aimer votre pièce, envoyez lui un message !', eventType: 'custom_community',
+      productLink: { url: '', path: '', mobile: `com.vestiairecollective.vestiaire://action?type=buyerSellerChat&productId=${article}&channelId=${personne}-${article}&utm_campaign=Community_like_item_NC_NEW`, meta: { type: 'chat', data: { id: `${personne}-${article}` } } } });
+    // La forme « un peu changée » : `results[]`, `event_type`, `product_link` sans méta (l'identité dans `channelId=`), texte « intéressé ».
+    const carteV3 = (personne, article) => ({ id: 'v3' + personne, date: '2026-12-20T20:00:00', event_type: 'community_interest', text: 'Une personne est intéressée par votre article',
+      product_link: { mobile: `com.vestiairecollective.vestiaire://action?type=buyerSellerChat&productId=${article}&channelId=${personne}-${article}` } });
+    const etatV3 = { statut: 200 };
+    const R = systeme({ routesPlus: (m, u) => {
+      if (u.startsWith(`${API}/notifications/feed/v3`)) { const off = Number(new URL(u).searchParams.get('offset')) || 0; return etatV3.statut === 200 ? { status: 200, body: { results: off ? [] : [carteV3(P5, ART)], meta: { count: 1 } } } : { status: etatV3.statut, body: { message: 'non' } }; }
+      if (u.startsWith(`${API}/community/feed`)) return { status: 200, body: { results: [carteV3(P6, AUTRE)] } };
+      return null;
+    } });
+    await pret(R);
+    R.fond.store.vrmRobotLus = [];
+    // (a) SON cas : la cloche de la page, forme mesurée.
+    R.ch.etat.cloche = [carteMesuree(P1, ART)];
+    await R.ch.page('GET', `${API}/notification-feed/v2${Q}&offset=0&limit=60&category=updates`, { 'x-vc-auth': SECRET }); await attendre(120);
+    const locA = R.fond.store.vrmVcAimes || {};
+    dit(locA[ART] && (P1 in locA[ART]), 'V18 · SON cas : la carte mesurée (lien `mobile`, sans `deeplink`) est une personne intéressée, rangée par {acheteur}-{article}', JSON.stringify(Object.keys(locA[ART] || {})));
+    const dits = (R.fond.store.vrmRobotLus || []).filter((x) => x.s === 'aimes');
+    dit(dits.length >= 1 && dits[dits.length - 1].lus >= 1, 'V18 · le robot dit les personnes intéressées lues (nombres de l’écriture acceptée)', JSON.stringify(R.fond.store.vrmRobotLus));
+    // (b) Vestiaire renomme l'adresse et change un peu la forme : la page la demande, VRM la reconnaît et l'apprend.
+    await R.ch.page('GET', ADR_V3, { 'x-vc-auth': SECRET }); await attendre(150);
+    const locB = R.fond.store.vrmVcAimes || {};
+    const rec = R.fond.store.vrmVcClocheRecette;
+    dit(locB[ART] && (P5 in locB[ART]), 'V18 · adresse renommée + forme changée : la carte est reconnue par sa forme et rangée', JSON.stringify(Object.keys(locB[ART] || {})));
+    dit(rec && rec.compte === MOI && /\/notifications\/feed\/v3\?/.test(rec.adresse) && /offset=\{offset\}/.test(rec.adresse) && !/offset=0/.test(rec.adresse), 'V18 · la nouvelle adresse est APPRISE (modèle, seul `{offset}` variable, compte de l’onglet)', JSON.stringify(rec));
+    dit((R.fond.store.vrmRobotLus || []).some((x) => x.s === 'avis' && x.a === 'cloche_reapprise'), 'V18 · le robot le dit en une ligne (« adresse réapprise »)', JSON.stringify(R.fond.store.vrmRobotLus));
+    // (c) un SOSIE : même forme, articles d'un AUTRE vendeur ⇒ ni rangé, ni appris.
+    await R.ch.page('GET', ADR_SOSIE, { 'x-vc-auth': SECRET }); await attendre(150);
+    const locC = R.fond.store.vrmVcAimes || {};
+    dit(!locC[AUTRE] && R.fond.store.vrmVcClocheRecette && /feed\/v3/.test(R.fond.store.vrmVcClocheRecette.adresse), 'V18 · un sosie (les articles d’autres vendeurs) n’est NI rangé NI appris', JSON.stringify({ autre: locC[AUTRE] || null, rec: R.fond.store.vrmVcClocheRecette }));
+    // (d) « Relire » la cloche : à l'adresse apprise, une GET, SES en-têtes, budget de lecture.
+    const n1 = R.ch.appels.length;
+    const RL = await R.panneau('vcFavLire');
+    const lus = R.ch.appels.slice(n1);
+    dit(RL && RL.ok === true && lus.length >= 1 && lus.every((a) => a.m === 'GET' && a.u.startsWith(`${API}/notifications/feed/v3`) && a.h['x-vc-auth'] === SECRET) && /offset=0/.test(lus[0].u) && !lus.some((a) => /notification-feed\/v2/.test(a.u)),
+      'V18 · « Relire la cloche » relit l’adresse APPRISE (GET, en-têtes de la page), plus l’ancienne', JSON.stringify({ RL, u: lus.map((a) => a.m + ' ' + a.u.replace(API, '')) }));
+    // (e) l'adresse apprise ne répond plus : oubliée, dite, le geste (ouvrir la cloche) ; aucune pause inventée.
+    etatV3.statut = 404;
+    const RK = await R.panneau('vcFavLire'); await attendre(80);
+    dit(RK && RK.ok === false && RK.code === 'cloche-illisible' && /cloche/.test(RK.raison) && !R.fond.store.vrmVcClocheRecette && !R.fond.store.vrmPauseVc, 'V18 · adresse qui ne répond plus (404) : oubliée, le geste dit, aucune pause', JSON.stringify({ RK, rec: R.fond.store.vrmVcClocheRecette, p: R.fond.store.vrmPauseVc }));
+    dit((R.fond.store.vrmRobotLus || []).some((x) => x.s === 'avis' && x.a === 'cloche_illisible'), 'V18 · le robot dit « cloche illisible : ouvre-la une fois »', JSON.stringify(R.fond.store.vrmRobotLus));
+    // (les conversations `vc_messages` portent leur identifiant de conversation, comme avant ; ici : le résumé des intéressés et l'adresse)
+    const base = JSON.stringify(R.fond.lignes.vc_aimes || {}), tout = JSON.stringify(R.fond.lignes);
+    dit(R.fond.lignes.vc_aimes && ![P1, P5, P6].some((p) => base.includes(p)) && !tout.includes('feed/v3') && !tout.includes(AUTRE), 'V18 · la base ne reçoit ni identifiant de personne, ni adresse apprise, ni l’article du sosie', Object.keys(R.fond.lignes).filter((k) => [P1, P5, P6, 'feed/v3'].some((p) => JSON.stringify(R.fond.lignes[k]).includes(p))).map((k) => k + ':' + [P1, P5, P6, 'feed/v3'].filter((p) => JSON.stringify(R.fond.lignes[k]).includes(p))).join(' '));
   }
   dit(/vcfavmessages: '5\.642\.0'/.test(app), 'V9 · l’app connaît la capacité `vcfavmessages` (5.642.0 : refus dits par étape, connexion Stream morte reprise)');
   dit(/robotlu: '5\.642\.0'/.test(app), 'V9 · l’app connaît la capacité `robotlu` (5.642.0 : le robot dit ce que chaque lecture a écrit)');

@@ -158,8 +158,8 @@ export function cloreSuiviPrecedent({ x, suivis, ancienId } = {}) {
 //        la reprise lui remet SON N° dès que l'ancienne est partie (deux annonces présentes ne portent jamais un N°) ;
 //      · ses photos PAS ENCORE LUES alors qu'un suivi ouvert de CE compte a ses photos marquées prêtes depuis avant sa mise en
 //        ligne (72 h au plus) ⇒ 'attendre' : une photo pas lue ne vaut pas « article neuf » ;
-//      · lue EN ENTIER sans marque (`sans`) dans ces mêmes conditions ⇒ { action: 'proposer', candidats } : « N° 212
-//        republiée ? » à SON toucher (jamais deviné) ; son « Non » (`reponse`, vrm_republie_reponses) écarte ces anciennes.
+//      · lue EN ENTIER sans marque (`sans`) ⇒ null : un NOUVEL article, son N° neuf (20 déc. ; avant : la question « N° 212
+//        republiée ? », retirée — décision du 17 déc., src/sansFiligrane.js).
 //    Sinon null (la suite d'avant décide). Comme toute attente d'identité (14 déc., numeros-partout) : 24 h au plus (`echuQ`),
 //    puis un N° neuf que la reprise remplace dès que le lien est fait (le N° neuf reste brûlé, §5). Pure : la numérotation et scripts/audit-numeros-filigrane.cjs l'exécutent.
 export const FENETRE_REPUB_MAIN_MS = 72 * 3600e3;
@@ -179,8 +179,9 @@ export function attenteRepubMain({ itemId, uid, creeMs, code, sans = false, suiv
   const refus = new Set(reponse && reponse.choix === 'non' && Array.isArray(reponse.anciens) ? reponse.anciens.map(String) : []);
   const prets = ouverts.filter(([anc, s]) => { const p = msDe(s.marqueesAt) ?? msDe(s.photosAt) ?? msDe(s.at); return !refus.has(anc) && p != null && t >= p - AVANCE_REPUB_MAIN_MS; });
   if (!prets.length) return null;
-  // Lue EN ENTIER sans marque (photos recadrées, filtrées, remplacées…) alors qu'un suivi de CE compte attend sa nouvelle : jamais
-  // un N° deviné, jamais un N° neuf posé d'office — la question « N° 212 republiée ? » à SON toucher (son « Non » est gardé).
-  if (sans) return { action: 'proposer', candidats: prets.map(([anc, s]) => ({ id: str(anc), numero: str(s.num), title: str(s.titre), photo: s.photo || null, origine: 'repub-main' })) };
+  // ⚠️ 20 déc. (lot repub-reconnu-20dec ; règle de Julien du 11 déc., src/atelier/reconnaissance.js, et sa décision du 17 déc.,
+  // src/sansFiligrane.js « N° posé tout seul ») : lue EN ENTIER sans marque ⇒ un NOUVEL article — null, la suite donne son N° neuf.
+  // Plus de question « N° 212 republiée ? » (jamais un N° deviné : aucune identité, aucune proposition).
+  if (sans) return null;
   return 'attendre';
 }
