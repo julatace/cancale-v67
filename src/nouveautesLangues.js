@@ -12,6 +12,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Venduto altrove: solo ciò che resta', 'Un annuncio ancora online altrove, un pulsante.'],
     de: ['Woanders verkauft: nur was bleibt', 'Eine Anzeige noch woanders online, ein Knopf.'],
   },
+  'stock-copier-ordi': {
+    en: ['Where in stock, Copy the code', 'The spot on “To send”, Copy at the counter.'],
+    es: ['Dónde en el stock, Copiar el código', 'El sitio en «Por enviar», Copiar en el mostrador.'],
+    it: ['Dove in magazzino, Copia il codice', 'Il posto su «Da spedire», Copia al banco.'],
+    de: ['Wo im Lager, Code kopieren', 'Der Platz bei „Zu versenden“, Kopieren am Schalter.'],
+  },
+  'aide-ordinateur-allume': {
+    en: ['Help: a computer that’s always on', 'Five steps, then your iPhone runs the rest.'],
+    es: ['Ayuda: un ordenador siempre encendido', 'Cinco pasos, y tu iPhone controla el resto.'],
+    it: ['Aiuto: un computer sempre acceso', 'Cinque passi, poi il tuo iPhone gestisce il resto.'],
+    de: ['Hilfe: ein Computer, der immer läuft', 'Fünf Schritte, dann steuert dein iPhone den Rest.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],
