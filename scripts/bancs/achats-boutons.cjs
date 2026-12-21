@@ -18,6 +18,7 @@ require('./_porte-banc.cjs');
 //    B7 « À retirer » : la case choisie et le geste « Codes » sont des tuiles (jamais une capsule blanche) ;
 //    B8 « En route », « Terminés » : le nombre de l'onglet = la somme des groupes ; aucun groupe ne reprend son nom avec un autre nombre ;
 //    B9 le statut du reçu (« Pas de reçu ») a sa ligne, entier — jamais « Pas … » au bout de la ligne prix · compte.
+//    B10 « Mode relais » et « Scanner » (tête d’Achats, ordinateur) : la même tuile, rayon ≤ 12, jamais une capsule.
 //  `SHOTS=` les captures. `VUES=1512` ou `VUES=390` pour une seule largeur.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -142,8 +143,11 @@ const clair = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return fals
       if (tel) await fermer();
       let D = [];
       if (tel) { D = D.concat(await dessin(pg, '.av3-v4 .stc-b .stc-puce')); await ouvrirPlus(); D = D.concat(await dessin(pg, '[data-ach-plus-feuille] [data-achats-barre] .n-fsc .n-ad-puce')); }
-      else D = D.concat(await dessin(pg, '.av3-outils .n-v3-compteur'), await dessin(pg, '[data-achats-barre] .n-fsc .n-ad-puce'), await dessin(pg, '.av3-outils .av3-tri'), await dessin(pg, '[data-ach-titre] .vrm-achats-scan .n-v3-pilule'));
+      else D = D.concat(await dessin(pg, '.av3-outils .n-v3-compteur'), await dessin(pg, '[data-achats-barre] .n-fsc .n-ad-puce'), await dessin(pg, '.av3-outils .av3-tri'), await dessin(pg, '[data-ach-titre] .vrm-achats-scan .n-v3-pilule'), await dessin(pg, '.vrm-achats-gestes .n-bouton'));
       const tous = D;
+      // B10 (21 déc., coordinateur) « Mode relais » et « Scanner » de la tête d'Achats : la même tuile, jamais une capsule (il faut les voir).
+      if (!tel) { const g = D.filter((d) => d.sel === '.vrm-achats-gestes .n-bouton');
+        dit(g.length >= 2 && g.every((d) => d.rayon >= 8 && d.rayon <= 12), `B10 « Mode relais » et « Scanner » en tuile (${g.map((d) => d.txt + '=' + d.rayon).join(', ') || 'absents'})`, g); }
       const uniq = (k, l = tous) => [...new Set(l.map((d) => d[k]))];
       const nTypes = uniq('sel', D).length;
       dit(D.length >= (tel ? 8 : 10) && nTypes >= (tel ? 2 : 4), `B4 contrôles mesurés : ${D.length} (${nTypes} sortes)`, D.map((d) => d.sel + ':' + d.txt));
