@@ -10,6 +10,7 @@
 //  Exige, sur les boîtes rendues : une ligne par colis à retirer (9), chacune de la même forme ; jamais un n° en titre ;
 //  le bon logo (Chronopost / Mondial Relay) et le nom écrit ; les 3 « changé de plan » disent « Vérification chez
 //  Mondial Relay en cours », neutre ; le roulant et le retiré ne sont pas à retirer ; un QR qui ne répond pas dit
+//  (21 déc.) Les 2 achats Vinted sans n° n’ont plus de ligne (règle « que des numéros »).
 //  « QR pas chargé — Réessayer » (jamais un rond vide) ; le dépli est une fiche. 390 tactile et 1512, clair et sombre.
 //  `BANC_PORT`, `BANC_DIST`, `SHOTS=dossier` (les captures de la scène, à regarder).
 // ════════════════════════════════════════════════════════════════════════════
@@ -180,7 +181,9 @@ const egalTous = (L, k) => new Set(L.map((l) => l[k])).size === 1 && L[0][k] != 
         // §5 (retraitPreuves) : un achat Vinted SANS n° au même point qu'un colis du transporteur est « peut-être le même » —
         // jamais relié par ressemblance, jamais compté deux fois : il garde SA ligne, dans « Comptés avec un autre colis ».
         const tous = await pg.evaluate(() => [...document.querySelectorAll('.vrm-rpf .vrm-rpf-ligne[data-cc-carte]')].map((l) => ({ titre: (l.querySelector('.vrm-rpf-titre') || {}).textContent || '', ou: (l.querySelector('[data-rp-code-ou]') || { getAttribute: () => null }).getAttribute('data-rp-code-ou'), sansCode: (l.querySelector('[data-rp-code-a-venir]') || {}).textContent || '', vu: l.getBoundingClientRect().height > 0 })));
-        dit(L.length === 7 && tous.length === 9, `${nom} : 9 colis, une ligne chacun (7 comptés + 2 achats Vinted « peut-être le même »), ni le roulant ni le retiré`, L.map((l) => l.titre + ':' + l.code).join(' | ') + ' // ' + tous.length);
+        // (21 déc., Julien : « tu me mets que les trucs où il y a des numéros ») un achat Vinted SANS n° de suivi (ni code + transaction) n'a
+        // plus de ligne : 7 colis, 7 lignes (src/colis/retraitsNumeros.js).
+        dit(L.length === 7 && tous.length === 7, `${nom} : 7 colis à numéro, une ligne chacun — aucun achat sans n°, ni le roulant ni le retiré`, L.map((l) => l.titre + ':' + l.code).join(' | ') + ' // ' + tous.length);
         dit(!L.some((l) => /777666/.test(l.code)) && !L.some((l) => /81112222/.test(l.cle)), `${nom} : le colis retiré et le « Où vous livrer… » (il roule) ne sont pas à retirer`);
         dit(['vignette', 'logo', 'z2', 'z3', 'z4'].every((k) => egalTous(L, k)), `${nom} : chaque ligne a la même forme (vignette, un seul logo par vignette, code, n°, délai aux mêmes places)`, ['vignette', 'logo', 'z2', 'z3', 'z4'].map((k) => k + '=' + [...new Set(L.map((l) => l[k]))].join('/')).join(' · '));
         dit(L.every((l) => !/^(N°\d+ · )?n°/i.test(l.titre)), `${nom} : jamais un n° de suivi en titre`, L.map((l) => l.titre).join(' | '));
@@ -189,9 +192,9 @@ const egalTous = (L, k) => new Set(L.map((l) => l[k])).size === 1 && L[0][k] != 
         const v = L.filter((l) => l.verif);
         dit(v.length === 3 && v.every((l) => /^Vérification en cours$/.test(l.verif) && /Vérification chez Mondial Relay en cours/.test(l.verifNom) && l.verifAmbre === '0'), `${nom} : les 3 « changé de plan » : « Vérification en cours » (le transporteur nommé pour le lecteur d'écran), neutre`, JSON.stringify(v.map((l) => [l.code, l.verif, l.verifAmbre])));
         const vinted = tous.filter((l) => /Chemise|Pull marin|Baskets cuir/.test(l.titre));
-        dit(vinted.length === 3, `${nom} : les 3 achats Vinted sans n° gardent chacun leur ligne, au nom de l'article`, tous.map((l) => l.titre).join(' | '));
+        dit(vinted.length === 1 && /Chemise/.test(vinted[0].titre), `${nom} : des 3 achats Vinted, seul celui au code + transaction lus (la chemise) a sa ligne ; les 2 sans n° n'en ont plus`, tous.map((l) => l.titre).join(' | '));
         const vSans = vinted.filter((l) => l.sansCode);
-        dit(vSans.length === 2 && vSans.every((l) => l.ou === 'vinted' && /^Code sur Vinted$/.test(l.sansCode)), `${nom} : arrivé sans code ⇒ « Code sur Vinted » (où il est), jamais « Code à venir »`, JSON.stringify(vSans));
+        dit(vSans.length === 0, `${nom} : aucune ligne « sans code » (sans n°, pas de carte)`, JSON.stringify(vSans));
         dit(pts.some((p) => /SUPER U|Super U/i.test(p.nom) && p.n === 3 && /^3 colis/.test(p.tete)) && pts.some((p) => /^Intermarché$/.test(p.nom) && p.n === 3) && pts.some((p) => /^Super U\b/.test(p.nom)), `${nom} : Super U 3 colis comptés (2 Chronopost + l'achat au code lu), « Intermarché » (l'orthographe de l'enseigne) 3`, JSON.stringify(pts));
         // Le QR qui ne répond pas : dit, jamais un rond vide.
         // (14 nov., bancs au vert) Le QR se juge quand il a FINI de charger (l'app : « charge » ⇒ « ok » ou « QR pas
