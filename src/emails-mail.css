@@ -352,5 +352,5 @@
   html:root:root:root:root:root:root:root body .n-mail-natures .n-mail-nature.n-mail-nature:is(.is-actif, [aria-pressed="true"]):not([data-mail-filtre-nature="nonlus"])::before {
     content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   html:root:root:root:root:root:root:root body .n-mail-natures .n-mail-nature.n-mail-nature:is(.is-actif, [aria-pressed="true"]) > span:not(.n-mail-nature-n):not(.n-v3-pilule-n):not(.n-mail-nature-point) { color: var(--n-encre) !important; }
-  html:root:root:root:root:root:root:root body .n-mail-natures .n-mail-nature.n-mail-nature:is(.is-actif, [aria-pressed="true"]) :is(.n-mail-nature-n, .n-v3-pilule-n) { color: var(--n-encre-2) !important; opacity: 1 !important; }
+  html:root:root:root:root:root:root:root body .n-mail-natures .n-mail-nature.n-mail-nature:is(.is-actif, [aria-pressed="true"]) :is(.n-mail-nature-n, .n-v3-pilule-n) { color: var(--n-encre) !important; opacity: 1 !important; }
 }

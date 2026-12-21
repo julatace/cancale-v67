@@ -102,9 +102,11 @@ async function ouvrir(nav, { viewport, tactile, sombre, vide = false }) {
 
 // Le contraste du texte sur le fond RENDU (on remonte jusqu'au premier fond opaque).
 const MESURE_QUALITE = (racineSel) => {
-  const lum = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return null; const [r, g, b] = m.slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-  const alpha = (c) => { const m = String(c).match(/[\d.]+/g); return m && m.length >= 4 ? Number(m[3]) : 1; };
-  const melange = (fg, bg) => { const f = String(fg).match(/[\d.]+/g).map(Number), b = String(bg).match(/[\d.]+/g).map(Number); const a = f.length >= 4 ? f[3] : 1; return `rgb(${f[0] * a + b[0] * (1 - a)}, ${f[1] * a + b[1] * (1 - a)}, ${f[2] * a + b[2] * (1 - a)})`; };
+  // `color(srgb r g b / a)` (ce que rend color-mix) : composantes de 0 à 1, ramenées à 0–255 comme rgb().
+  const nums = (c) => { const t = String(c), v = (t.match(/[\d.]+/g) || []).map(Number); return /^color\(/.test(t) ? v.map((x, i) => (i < 3 ? x * 255 : x)) : v; };
+  const lum = (c) => { const m = nums(c); if (!m.length) return null; const [r, g, b] = m.slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const alpha = (c) => { const m = nums(c); return m.length >= 4 ? Number(m[3]) : 1; };
+  const melange = (fg, bg) => { const f = nums(fg), b = nums(bg); const a = f.length >= 4 ? f[3] : 1; return `rgb(${f[0] * a + b[0] * (1 - a)}, ${f[1] * a + b[1] * (1 - a)}, ${f[2] * a + b[2] * (1 - a)})`; };
   const fondDe = (n) => { const pile = []; for (let x = n; x; x = x.parentElement) { const s = getComputedStyle(x); const bg = s.backgroundColor; if (bg && alpha(bg) > 0) { pile.push(bg); if (alpha(bg) >= 0.99) break; } } let f = 'rgb(255, 255, 255)'; if (pile.length && alpha(pile[pile.length - 1]) >= 0.99) f = pile.pop(); else f = getComputedStyle(document.body).backgroundColor || f; while (pile.length) f = melange(pile.pop(), f); return f; };
   const racine = document.querySelector(racineSel) || document.body;
   const bas = [], petits = [], coupes = [];
