@@ -126,7 +126,7 @@ const PILOTAGE = (stripe) => ({ ok: true, inscrits: { total: 1284, nouveaux30: 9
   revenus: stripe ? { etat: 'stripe', mensuelCentimes: 386500, abonnements: 171, auMoins: false } : { etat: 'base', mensuelCentimes: 312000, abonnements: 138, auMoins: true } });
 // `quoi=tableau` : la FORME rendue par la vraie fonction (api/_lib/admin-tableau.js `assemblerTableau`), nourrie d'une garde
 // INVENTÉE (5 comptes, 7 captchas, 2 × 403, 3 × 429, 4 pauses) — préparée au démarrage (`preparerFormes`).
-let TABLEAU_FORME = null;
+let TABLEAU_FORME = null, FONCTIONS_UTILISEES = null;
 async function preparerFormes() {
   const m = await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'api', '_lib', 'admin-tableau.js')).href);
   const n = Date.now(), ev = [];
@@ -140,6 +140,9 @@ const TABLEAU = () => TABLEAU_FORME;
 const ADMIN = () => ({ ok: false, raison: 'base' });
 // La forme de `quoi=usage` (api/_lib/usage-pilotage.js `routeUsageAdmin`) — des agrégats INVENTÉS.
 const FONCTIONS = ['favoris', 'republier', 'scanner', 'compta', 'colis', 'stock', 'ventes', 'achats', 'annonces', 'messages', 'semaine', 'prixmarche', 'automatisations', 'communaute', 'emails', 'parrainage', 'litiges'];
+// (20 déc.) « fonctions utilisées » = celles d'au moins un vendeur, comptées sur la forme servie (jamais un nombre recopié :
+// l'ancien « 11/17 » datait d'avant la 17ᵉ fonction).
+const FONCTIONS_UTILISEES_DE = () => USAGE('plein').usage.fonctions.filter((f) => f.vendeurs > 0).length;
 const USAGE = (variante) => {
   const courbe = Array.from({ length: 30 }, (_, k) => ({ jour: jour(29 - k), n: 18 + Math.round(9 * Math.sin(k / 2.2)) + Math.floor(k / 3) + (k % 7 === 5 || k % 7 === 6 ? -6 : 0) }));
   courbe[29].n = 37;
@@ -186,7 +189,7 @@ const lirePil = (pg) => pg.evaluate(() => {
   return { etat: p.getAttribute('data-pil-etat'), heros: (p.querySelector('[data-pil-heros]') || { getAttribute: () => null }).getAttribute('data-pil-heros'),
     inconnu: !!p.querySelector('[data-v4-inconnu]'), batons: p.querySelectorAll('[data-pil-jour]').length, cases,
     parcours: p.querySelectorAll('[data-pil-parcours-cle]').length, versions: p.querySelectorAll('[data-pil-versions] .n-v4-r').length,
-    cles: /\b(pil|reglages)\.[a-z]/i.test(p.textContent), deborde: [...p.querySelectorAll('.n-v4-case, .n-v4-r, .n-v4-ind-batons')].some((e) => e.scrollWidth > e.clientWidth + 1),
+    cles: /\b(pil|reglages)\.[a-z]/i.test(p.textContent), deborde: [...p.querySelectorAll('.n-v4-case, .n-v4-r, .n-v4-ind-batons')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.replace(/\s+/g, ' ').trim().slice(0, 40)).join(' | '),
     sousCourbeTxt: (p.querySelector('[data-pil-legende]') || {}).textContent || '' };
 });
 const feuilleVue = (pg, cle) => pg.evaluate((k) => { const f = document.querySelector(`[data-pil-feuille="${k}"]`); if (!f) return null; const b = f.getBoundingClientRect(); return b.height > 0 ? { txt: f.textContent.length, cles: /\b(pil|reglages)\.[a-z]/i.test(f.textContent), deborde: [...f.querySelectorAll('.n-v4-pil-barre, .n-v4-r, .n-v4-pil-chaleur')].some((e) => e.scrollWidth > e.clientWidth + 1), cellules: f.querySelectorAll('.n-v4-pil-chaleur > i').length, barres: f.querySelectorAll('.n-v4-pil-barre').length } : null; }, cle);
@@ -202,10 +205,10 @@ async function proprietaire(nav, W, theme) {
     if (p) {
       dit(p.heros === '37' && !p.inconnu, `${T} U1 grand chiffre = actifs aujourd'hui servis (37)`, JSON.stringify(p.heros));
       dit(p.batons === 30, `${T} U1 30 bâtons`, p.batons);
-      dit(/12,4/.test(p.cases.temps) && /11\/17/.test(p.cases.fonctions) && /31/.test(p.cases.favoris) && /4,3/.test(p.cases.satisfaction), `${T} U1 quatre cases lues`, JSON.stringify(p.cases));
+      dit(/12,4/.test(p.cases.temps) && new RegExp(`^${FONCTIONS_UTILISEES}/${FONCTIONS.length}$`).test(p.cases.fonctions) && /31/.test(p.cases.favoris) && /4,3/.test(p.cases.satisfaction), `${T} U1 quatre cases lues`, JSON.stringify(p.cases));
       dit(p.parcours === 4 && p.versions === 5, `${T} U1 parcours (4) et versions + erreurs (5)`, `${p.parcours}/${p.versions}`);
       dit(!p.cles, `${T} U1 aucune clé brute à l'écran`);
-      dit(!p.deborde && !(await deborde(o.pg)), `${T} U1 rien ne déborde`);
+      { const pg2 = await deborde(o.pg); dit(!p.deborde && !pg2, `${T} U1 rien ne déborde`, `${p.deborde}${pg2 ? ' · la page déborde' : ''}`); }
     }
     // La vue d'ensemble, en tête : chaque chiffre = la valeur servie (jamais recopiée d'ailleurs).
     await attendre(o.pg, async () => !!(await o.pg.$('[data-ve-tuile="utilisateurs"][data-n="1284"]')), 8000);
@@ -215,7 +218,7 @@ async function proprietaire(nav, W, theme) {
       return { n: t && t.getAttribute('data-n'), cases: c ? c.textContent.replace(/\s+/g, ' ') : '', fonctions: Number((document.querySelector('[data-ve-fonctions]') || {}).getAttribute?.('data-ve-fonctions') || 0), captcha: a('captcha'), refuse: !!document.querySelector('[data-ve-refuse]'), cles: /\bve\.[a-z]/.test(document.body.innerText) };
     });
     dit(ve.n === '1284' && !ve.refuse, `${T} U1 vue d'ensemble : utilisateurs = inscrits servis (1 284)`, JSON.stringify(ve));
-    dit(/412/.test(ve.cases) && /233/.test(ve.cases) && /3\s?120/.test(ve.cases) && /(^|\D)50(?!\d)/.test(ve.cases) && /au moins/.test(ve.cases), `${T} U1 vue d'ensemble : actifs 7 j, extensions, favoris, revenus « au moins »`, ve.cases);
+    dit(/412/.test(ve.cases) && /233/.test(ve.cases) && /3\s?120/.test(ve.cases) && /(^|\D)50(?!\d)/.test(ve.cases) && /au moins/i.test(ve.cases), `${T} U1 vue d'ensemble : actifs 7 j, extensions, favoris, revenus « au moins »`, ve.cases);
     dit(ve.fonctions >= 8 && /7/.test(ve.captcha || '') && !ve.cles, `${T} U1 vue d'ensemble : usage par fonction et captchas lus, aucune clé brute`, JSON.stringify(ve));
     await o.pg.evaluate(() => { const e = document.querySelector('[data-pilotage-usage]'); if (e) e.scrollIntoView({ block: 'start' }); });
     await o.pg.waitForTimeout(400);
@@ -280,6 +283,7 @@ async function vendeur(nav, W, theme) {
 
 (async () => {
   await preparerFormes();
+  FONCTIONS_UTILISEES = FONCTIONS_UTILISEES_DE();
   try { VUES = (await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'src', 'nouveautes.js')).href)).NOUVEAUTES.map((n) => n.id); } catch (_) {}
   await new Promise((ok) => srv.listen(PORT, ok));
   const nav = await chromium.launch({ executablePath: process.env.BANC_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
