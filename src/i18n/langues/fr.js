@@ -257,6 +257,7 @@ import ecran_prix_sans_manuel from './fr/prixSansManuel.js';   // (19 nov.) « C
 import ecran_memePhoto from './fr/memePhoto.js';   // (15 nov., lot meme-photo)
 import ecran_relierFiltres from './fr/relierFiltres.js';   // (1er déc.) Relier : filtres compte, statut, type
 import ecran_venteLiens from './fr/venteLiens.js';   // (2 déc.) Ventes : « Relier un achat », annonce reliée seule
+import ecran_venteAchatKops from './fr/venteAchatKops.js';   // (21 déc.) relier une vente à un achat Kops
 import ecran_liaisonSites from './fr/liaisonSites.js';   // (19 nov.) « Relier mes annonces »
 import ecran_fiabilite from './fr/fiabilite.js';   // (15 nov., lot fiabilite-auto)
 import ecran_deuxComptes from './fr/deuxComptes.js';   // (15 nov., lot deux-comptes)
@@ -2762,6 +2763,7 @@ export default {
   ...ecran_memePhoto,
   ...ecran_relierFiltres,
   ...ecran_venteLiens,
+  ...ecran_venteAchatKops,
   ...ecran_liaisonSites,
   ...ecran_fiabilite,
   ...ecran_deuxComptes,

@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.744.0';
+const CODE_VERSION = '5.745.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -40754,7 +40754,30 @@ async function achatsLier(msg) {
   else v.refus[kops + '|' + tx] = Date.now();
   for (const k of ['liens', 'refus']) { const e = Object.entries(v[k]); if (e.length > ACHATS_LIENS_MAX) v[k] = Object.fromEntries(e.sort((x, y) => (Number(y[1] && y[1].at || y[1]) || 0) - (Number(x[1] && x[1].at || x[1]) || 0)).slice(0, ACHATS_LIENS_MAX)); }
   try { await chrome.storage.local.set({ [ACHATS_LIENS]: v }); } catch (_) { return { ok: false, code: 'stockage' }; }
-  return { ok: true };
+  // 5.745 (`achatsliens`) : le lien est recopié pour VRM (« Relier un achat » d'une vente ne montre qu'UNE fois l'achat Kops relié).
+  const miroir = quoi === 'relier' ? await achatsLiensMiroir(String(s.user_id), v).catch(() => false) : null;
+  return { ok: true, ...(miroir === false ? { miroir: false } : {}) };
+}
+// 5.745 (21 déc., lot vente-achat-kops) La ligne dédiée `harvest_{compte VRM}_achats_liens` = { liens: { clé Kops → { tx, at } } }
+//   (les « Non » restent sur cet appareil). RELUE puis fusionnée (un autre appareil a pu en poser) ; lecture ratée ⇒ rien n'est
+//   écrit (§5 : une lecture ratée n'écrit RIEN) ; jamais la ligne `main`. Aucune écriture vers Vinted ni Kops.
+async function achatsLiensMiroir(owner, v) {
+  if (!/^[\w-]{3,60}$/.test(owner) || !v || !v.liens) return false;
+  const id = `harvest_${owner}_achats_liens`;
+  let lu;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${encodeURIComponent(id)}&owner=eq.${encodeURIComponent(owner)}&select=l:data->liens`, { headers: await sbHeaders(), signal: signalDelai(SB_DELAI_LECTURE_MS) });
+    lu = r.ok ? await r.json() : null;
+  } catch (_) { lu = null; }
+  if (!Array.isArray(lu)) { noterDiag('achats_liens_lecture_ratee'); return false; }
+  const base = lu[0] && lu[0].l && typeof lu[0].l === 'object' ? lu[0].l : {};
+  const liens = {};
+  for (const [k, x] of Object.entries(base)) if (/^(?:tx|item):\d{4,20}$/.test(k) && x && /^\d{4,20}$/.test(String(x.tx || ''))) liens[k] = { tx: String(x.tx), at: Number(x.at) || 0 };
+  for (const [k, x] of Object.entries(v.liens)) if (/^(?:tx|item):\d{4,20}$/.test(k) && x && /^\d{4,20}$/.test(String(x.tx || ''))) liens[k] = { tx: String(x.tx), at: Number(x.at) || 0 };
+  const garde = Object.fromEntries(Object.entries(liens).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, ACHATS_LIENS_MAX));
+  const r = await supabaseUpsert('app_data', [{ id, data: { type: 'achats_liens', v: 1, capturedAt: new Date().toISOString(), version: CODE_VERSION, n: Object.keys(garde).length, liens: garde } }], 'id');
+  noterDiag(r === false ? 'achats_liens_rates' : 'achats_liens_ranges');
+  return r !== false;
 }
 // Un achat Kops, pour la carte (rien que des champs revérifiés par `tiersAchatNet`).
 function kopsCarte(r, luRepli = null) {
