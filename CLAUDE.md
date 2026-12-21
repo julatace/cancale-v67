@@ -482,6 +482,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **21 déc. · Leboncoin : transactions relues seules toutes les 20–35 min par SA page (adresses apprises, budget 20/h ; portefeuille lu, pas encore montré ; ext. 5.741)** · `historique-leboncoin.md` (fin).
+- **21 déc. · Trains suivants : 18 PR fusionnées en ordre, ext. 5.724 → 5.741** · `2026-12-20-suite-trains.md` · geste : installer la 5.741.0.
 - **21 déc. · Orion : « Connecté à VRM ✓ » une fois (ext. 5.739)** · `2026-12-20-orion-connexion.md` (fin).
 - **20 déc. · Republier dans l'app : SES photos retouchées + titre, prix, délai (ext. 5.740 `repubretouches` `repubreglages`)** · `2026-12-20-repub-photos.md`
 
