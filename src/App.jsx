@@ -15795,13 +15795,10 @@ const prixCourt = (n) => { const v = Number(n); if (n == null || n === '' || !is
 const uid  = () => Math.random().toString(36).slice(2,9);
 const tod  = () => new Date().toLocaleDateString(localeCourante());
 
-// (21 déc.) Une marque de plusieurs mots (« New Balance 550 ») n'est JAMAIS coupée au premier mot : la plus LONGUE marque
-// trouvée gagne (tri par longueur, pas par l'ordre d'écriture de la liste) ; `scripts/audit-marque-plusieurs-mots.cjs`.
 const KNOWN_BRANDS=['New Balance','Under Armour','Air Jordan','Le Coq Sportif','Sergio Tacchini',
-  'Onitsuka Tiger','Comme des Garçons','Maison Margiela','Stone Island','Golden Goose','Ralph Lauren','Dr. Martens',
   'Nike','Adidas','Asics','Jordan','Puma','Reebok','Vans','Converse','Lacoste','Wilson',
   'Babolat','Head','Yonex','Salomon','Brooks','Hoka','Mizuno','Fila','Saucony','New Era',
-  'Kappa','Hummel','Umbro','Ellesse','Diadora','Lotto'].sort((a,b)=>b.length-a.length);
+  'Kappa','Hummel','Umbro','Ellesse','Diadora','Lotto'];
 function extractBrand(text){
   if(!text) return null;
   const t=text.toLowerCase();
