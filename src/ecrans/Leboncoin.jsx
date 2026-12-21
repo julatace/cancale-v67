@@ -15,7 +15,7 @@ const ProposerGuideVentesEmail = lazySurVem(() => import('../GuideVentesEmail.js
 import { suivi, suivreJob, lireAvanceeJob } from '../suiviTravail.js';   // (11 nov., lot suivi-travail) VRM figé, détail et barre
 import { montant } from '../format.js';
 import { ventesVcDe } from '../../api/_lib/vestiaire-regle.js';
-import { lbcColisAPoster } from '../../api/_lib/colis-sites.js';
+import { lbcColisAPoster, colisLbcVendeur } from '../../api/_lib/colis-sites.js';
 import { photoArticle } from '../photosArticles.js';
 import PastilleTransporteur from '../PastilleTransporteur.jsx';
 import { transporteurDuColis, cleStatTransporteur } from '../transporteursVisuels.js';
@@ -263,10 +263,9 @@ function LeboncoinColis({ lbcVentes = { ventes: [] }, enSection = false, onglet 
   // qu'une transaction Leboncoin est là (vente, achat, ou rôle pas su) — pas seulement quand l'une porte sa date de capture `at`
   // (`maj`) : une vente lue sans `at` (ancienne forme) faisait dire « jamais lu ». « Pas su » ≠ « rien », mais « lu » se dit.
   const luLbc = !!lbcVentes.maj || ventes.length > 0 || (lbcVentes.achats || []).length > 0 || (Number(lbcVentes.inconnues) || 0) > 0;
-  const aLabel = (o) => !!(o.label && (o.label.voucherUrl || o.label.qrUrl || o.label.reference));
-  // Un COLIS vendeur : vente prouvée (isSeller) OU un bordereau existe (un
-  // bordereau n'existe que pour le vendeur). On exclut les achats / côté inconnu.
-  const estVendeur = (o) => o.isSeller!==false && (o.isSeller===true || aLabel(o));
+  // Un COLIS vendeur : LA règle (`colisLbcVendeur`) — vente prouvée (isSeller) OU le bordereau du VENDEUR (jamais un
+  // simple n° de suivi : ses achats en portent un, 20 déc.). On exclut les achats / côté inconnu.
+  const estVendeur = colisLbcVendeur;
   const colis=ventes.filter(o=>estVendeur(o) && !lbcAnnulee(o) && !lbcFinalisee(o));
   // (1er nov., audit A4) « À poster » : LA règle (`lbcColisAPoster`, api/_lib/colis-sites.js)
   // que Ma journée, la cloche, le widget et les rappels comptent aussi (§11).

@@ -64,6 +64,37 @@ function useEnLigne() {
   return en;
 }
 
+// (20 déc., Julien : « remets Copier ») COPIER LE CODE au comptoir : le presse-papiers du navigateur, sinon (refusé, page pas sûre,
+// vieux Safari) une zone de texte cachée et `execCommand('copy')`. Rend true si l'un des deux a marché ; rien n'est envoyé ailleurs.
+export async function copierCode(texte) {
+  const t = String(texte || '');
+  if (!t) return false;
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(t); return true; } } catch (_) { /* repli ci-dessous */ }
+  try {
+    const z = document.createElement('textarea'); z.value = t; z.setAttribute('readonly', ''); z.style.position = 'fixed'; z.style.opacity = '0'; z.style.top = '0';
+    document.body.appendChild(z); z.select(); const ok = document.execCommand('copy'); z.remove(); return !!ok;
+  } catch (_) { return false; }
+}
+
+function BoutonCopier({ code, Icon }) {
+  const [etat, setEtat] = React.useState('');   // '' · 'ok' · 'ko'
+  const minuterie = React.useRef(null);
+  React.useEffect(() => () => clearTimeout(minuterie.current), []);
+  const copier = async (ev) => {
+    if (ev) ev.stopPropagation();
+    const ok = await copierCode(code);
+    setEtat(ok ? 'ok' : 'ko');
+    clearTimeout(minuterie.current); minuterie.current = setTimeout(() => setEtat(''), 1600);
+  };
+  return (
+    <button type="button" className="sb-touche n-gc-copier" data-gc-copier={code} data-gc-copier-etat={etat || undefined}
+      aria-label={etat === 'ok' ? tr('retraits.v.copie') : tr('retraits.v.copierAria', { code })} onClick={copier}>
+      {Icon ? <Icon name={etat === 'ok' ? 'check' : 'copy'} size={18}/> : null}
+      <span aria-live="polite">{etat === 'ok' ? tr('retraits.v.copie') : tr('retraits.v.copier')}</span>
+    </button>
+  );
+}
+
 // Le QR : l'image lue (data: ou hébergée) ; une image hébergée qui ne charge pas ⇒ la réserve hors ligne ; rien ⇒ null.
 function QrGrand({ src, titre }) {
   const [etape, setEtape] = React.useState(0);   // 0 l'adresse lue · 1 la réserve · 2 rien
@@ -80,7 +111,7 @@ function QrGrand({ src, titre }) {
   );
 }
 
-function Diapo({ x, aides, Photo, etat, onRetire, onAnnuler, loc, actif, nomPoint = '', transp = '' }) {
+function Diapo({ x, aides, Photo, Icon = null, etat, onRetire, onAnnuler, loc, actif, nomPoint = '', transp = '' }) {
   const rg = rangeeRetrait(x) || { limite: {} };
   const conflit = Array.isArray(x.codesDesaccord) && x.codesDesaccord.length > 1;
   const code = conflit ? '' : String(x.code || '');
@@ -113,7 +144,8 @@ function Diapo({ x, aides, Photo, etat, onRetire, onAnnuler, loc, actif, nomPoin
           <code className="n-gc-code vrm-sensible" data-stream-type="code" data-gc-code2={code2}>{grouper(code2).map((m, i) => <span key={'c2-' + i + '-' + m}>{m}</span>)}</code></div> : null}
         {code ? <div className="n-gc-code-bloc"><span className="n-gc-code-mot">{tr(code2 ? 'retraits.g.codeOuverture' : 'retraits.b.code')}</span>
           <code className={'n-gc-code vrm-sensible' + (code.length > 7 ? ' is-long' : '')} data-stream-type="code" data-gc-code-grand={code} aria-label={code.split('').join(' ')}>
-            {grouper(code).map((m, i) => <span key={'c-' + i + '-' + m}>{m}</span>)}</code></div> : null}
+            {grouper(code).map((m, i) => <span key={'c-' + i + '-' + m}>{m}</span>)}</code>
+          <BoutonCopier code={code} Icon={Icon}/></div> : null}
         {conflit ? <div className="n-gc-code-bloc" data-gc-desaccord=""><span className="n-gc-code-mot">{tr('v2.passe.codesEnConflit')}</span>
           {x.codesDesaccord.map((d) => <code key={d.source + d.code} className="n-gc-code is-moyen vrm-sensible" data-stream-type="code">{d.code}</code>)}</div> : null}
         <QrGrand src={qr} titre={titre}/>
@@ -182,7 +214,7 @@ function GuichetCorps({ point, colis = [], depart = '', aides, Photo, Icon, Logo
         </header>
         {!enLigne ? <p className="n-gc-bande" data-gc-bande-hors-ligne="">{Icon ? <Icon name="cloudOff" size={16}/> : null}<span>{tr('retraits.g.horsLigne')}</span></p> : null}
         <div className="n-gc-rail" ref={rail} onScroll={surDefile} data-gc-rail="">
-          {liste.map((x, k) => <Diapo key={x.cle || x.id} x={x} aides={aides} Photo={Photo} loc={loc} actif={k === idx} etat={etats[x.cle || x.id]} nomPoint={nomPoint} transp={transp}
+          {liste.map((x, k) => <Diapo key={x.cle || x.id} x={x} aides={aides} Photo={Photo} Icon={Icon} loc={loc} actif={k === idx} etat={etats[x.cle || x.id]} nomPoint={nomPoint} transp={transp}
             onRetire={aides.retirer ? () => retirer(x) : null} onAnnuler={() => annuler(x)}/>)}
         </div>
         <footer className="n-gc-pied">
