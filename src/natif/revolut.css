@@ -199,7 +199,7 @@ html:root:root:root:root:root:root:root:root:root body .n-tt-ajour { align-self:
 }
 @keyframes rv-pop { from { transform: scale(.95); } }
 html:root:root:root:root:root:root:root:root:root body :is(.vrm-main[data-ecran="annonces"], .vrm-main[data-ecran="ventes"]) .n-v3-ligne-titre { display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; overflow: hidden !important; white-space: normal !important; }
-html:root:root:root:root:root:root:root:root:root body :is(.vrm-main[data-ecran="annonces"], .vrm-main[data-ecran="ventes"], [data-v4-journee]) :is(.n-v4-lab-section, .n-groupe-titre) { line-height: 1.2 !important; margin-top: 24px !important; margin-bottom: 8px !important; }
+html:root:root:root:root:root:root:root:root:root body :is(.vrm-main[data-ecran="annonces"], .vrm-main[data-ecran="ventes"], [data-v4-journee]) :is(.n-v4-lab-section, .n-groupe-titre) { line-height: 1.2 !important; margin-top: 16px !important; margin-bottom: 8px !important; }
 
 
 /* ═══ ANNONCES · ordinateur, 2ᵉ passe (captures 1470) ═══ */
