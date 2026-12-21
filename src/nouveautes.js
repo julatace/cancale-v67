@@ -43,6 +43,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 export const NOUVEAUTES = Object.freeze([
   // (20 déc., refonte de l'onglet eBay) Julien : « c'est un peu bizarre, c'est mal foutu ». La grille des autres sites, des tuiles.
   { id: 'ebay-onglet-refait', date: '2026-12-20', titre: 'L’onglet eBay refait', phrase: 'Ventes, offres, messages, chiffres : une case chacun.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-ebe-accueil]' },
+  // (20 déc., remettre-stock-copier) Julien : la place du Stock revient sur « À envoyer », « Copier » au comptoir, et l'aide
+  // « Un ordinateur toujours allumé » (Paramètres → Aide).
+  { id: 'stock-copier-ordi', date: '2026-12-20', titre: 'Où dans le stock, Copier le code', phrase: 'La place sur « À envoyer », Copier au comptoir.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'aide-ordinateur-allume', date: '2026-12-20', titre: 'Aide : un ordinateur toujours allumé', phrase: 'Cinq étapes, puis ton iPhone pilote le reste.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-ordinateur-allume]' },
   // (20 déc., scanner-filigrane) Julien : « un endroit où on peut scanner une photo et VRM te dit s'il y a un filigrane avec un numéro ».
   { id: 'scanner-filigrane', date: '2026-12-20', titre: 'Scanner une photo', phrase: 'VRM dit si elle porte ton filigrane, et son N°.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fgs-menu]' },
   // (19 déc., offres 20/25) Julien : « on peut faire 20, et 25 ». Solo = une plateforme, tous ses comptes ; Pro = toutes.
