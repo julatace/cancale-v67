@@ -41,6 +41,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (21 déc., retraits) Julien : « tu me mets que les trucs où il y a des numéros », « si tu les as plus, tu les dégages »
+  { id: 'retraits-numeros', date: '2026-12-21', titre: 'À retirer : seulement les colis à numéro', phrase: 'Retirés ou délai passé : ils sortent seuls.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-rp]' },
+  // (21 déc.) Julien : « chaque nouvelle chose captée … en surbrillance, tant qu'on voit pas »
+  { id: 'bordereaux-nouveaux', date: '2026-12-21', titre: 'Nouveau bordereau en surbrillance', phrase: 'Allumé jusqu’à ce que tu l’aies vu.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-colis-nouveau="1"]' },
   // (21 déc., kops-tout) Julien : « on capte également les points relais, enfin, on capte absolument tout de Kops ».
   { id: 'kops-points-relais', date: '2026-12-21', titre: 'Kops : le point relais de chaque achat', phrase: 'Arrive à montre le point, le code et tout Kops.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-aa-source="outil"]' },
   // (21 déc., lbc-transactions-fond) Julien : « tout doit être capté, sans avoir à naviguer » — ventes, achats et bordereaux

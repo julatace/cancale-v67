@@ -321,8 +321,8 @@ VRM n'achète **jamais** une étiquette, ne pose **jamais** « livraison gratuit
   jamais 200 sur un email pas rangé.
 - Le classement d'un colis se lit **sur le SUJET d'abord** ; un retour se juge phrase
   par phrase (une condition « s'il n'est pas retiré… » ne constate rien).
-- **Un colis caché est un colis perdu** : on n'écarte jamais un colis en silence ; un
-  colis douteux va dans « à vérifier », visible avec son code, jamais « perdu ».
+- **Colis (21 déc.)** : à retirer = un n° de suivi (ou code + transaction) ; sans n°,
+  pas de carte ; n° à plusieurs achats : une carte, « Relier ».
 
 ### Colis et retraits (le résumé — tout le reste : historique colis)
 - « Prêt à imprimer » est porté par la ligne (`pret`) ; Colis se range sur ce qu'il PEUT faire (prêts · en attente · partis).
@@ -469,10 +469,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **21 déc. · À retirer = seulement les colis à NUMÉRO (suivi, ou code + transaction) ; fini, retiré, retourné ou délai passé ⇒ sorti ; plus de « à vérifier » (remplace §5 « colis douteux »)** ; bordereau nouveau en surbrillance jusqu’à vu · `2026-12-21-retraits.md` · geste : aucun.
 - **21 déc. · « 1 oui » : un compte Gratuit (et Extension) GARDE l'enregistrement de ses nouvelles ventes Vinted** — refusées par la base (abonnement exigé), la liste des ventes et le détail VENDEUR passent par la route `lignes-geste` ; achats, `main` toujours refusés · `api/_lib/lignes-geste.js`, `audit-lignes-geste` G6/G7 · geste : aucun.
-- **20 déc. · Offres Gratuit / 10 / 15 / 20 €** (remplace 20/25 du 19 déc.) : règle `api/_lib/plan-regle.js`, permis serveur (route ; extension : PR #2365, 5.742.0 par l’intendant), migration 063, CGV 2026-12-20, lancement −10 %, seuil parrainage 50 € (sa décision) · `2026-12-20-offres-10-15-20.md` · geste : 063, 6 prix + 2 coupons Stripe.
 - **21 déc. · Train 7 (ext. 5.743.0)** : #2369 accès, règle serveur unique (063 corrigée avant application), aperçu du rendu caché · `2026-12-20-offres-10-15-20.md` · geste : appliquer la 063 puis la requête de vérification ; #2371 Kops capté en entier (`kopstout`) ; #2375 Republier Leboncoin avec SES photos ; #2333 (suite) un n° de suivi = une carte, anneau du délai comme Kops ; #2370 codes hors ligne « dans tous les cas » ; lignes : `historique-divers.md` (« train 7 »).
-- **21 déc. · Trains 5 et 6 (ext. 5.733.0 puis 5.742.0)** : 21 lots (#2331 à #2365), une version par train, 5.725 à 5.741 jamais servies ; lignes de chaque lot : `historique-divers.md` (« train 5 », « train 6 ») · `2026-12-20-suite-trains.md` · geste : installer la 5.743.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

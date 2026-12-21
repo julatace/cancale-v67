@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'retraits-numeros': {
+    en: ['To pick up: only parcels with a number', 'Picked up or expired: they leave on their own.'],
+    es: ['Por recoger: solo paquetes con número', 'Recogidos o vencidos: salen solos.'],
+    it: ['Da ritirare: solo pacchi con numero', 'Ritirati o scaduti: escono da soli.'],
+    de: ['Abzuholen: nur Pakete mit Nummer', 'Abgeholt oder abgelaufen: sie verschwinden selbst.'],
+  },
+  'bordereaux-nouveaux': {
+    en: ['New shipping label highlighted', 'Lit until you have seen it.'],
+    es: ['Nueva etiqueta resaltada', 'Iluminada hasta que la hayas visto.'],
+    it: ['Nuova etichetta evidenziata', 'Evidenziata finché non l’hai vista.'],
+    de: ['Neues Versandetikett hervorgehoben', 'Hervorgehoben, bis du es gesehen hast.'],
+  },
   'kops-points-relais': {
     en: ['Kops: the pickup point of each purchase', 'Arrives at shows the point, the code and all of Kops.'],
     es: ['Kops: el punto de recogida de cada compra', 'Llega a muestra el punto, el código y todo Kops.'],
