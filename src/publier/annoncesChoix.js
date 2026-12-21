@@ -11,7 +11,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 const str = (v) => (v == null ? '' : String(v).trim());
 const arr = (a) => (Array.isArray(a) ? a : []);
-const cleDefaut = (v) => str(v).toUpperCase().replace(/\s+/g, '');
+// La clé d'un N° (§5 « Numéros à lettres » : « 007 » = « 7 », « B007 » = « B7 ») — la même règle que cleNum (src/ebay/skuLot.js).
+const cleDefaut = (v) => { let s = str(v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 export const SITES_CHOIX = ['vinted', 'leboncoin', 'vestiaire', 'ebay'];
 // « En ligne » = la règle de l'écran Annonces (en ligne, ou à confirmer : lue il y a plus de 24 h, jamais « vendue »).
 const EN_LIGNE = new Set(['enligne', 'aconfirmer']);

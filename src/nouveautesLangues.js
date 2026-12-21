@@ -7,10 +7,10 @@
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
   'autre-site-liste': {
-    en: ['A listing already online, every site', 'Pick it, search “Nike”, the form follows.'],
-    es: ['Un anuncio ya en línea, todos los sitios', 'Elígelo, busca «Nike», la ficha sigue.'],
-    it: ['Un annuncio già online, tutti i siti', 'Sceglilo, cerca «Nike», la scheda segue.'],
-    de: ['Eine Anzeige schon online, alle Seiten', 'Wähle sie, suche „Nike“, das Formular folgt.'],
+    en: ['A listing already online, every site', 'Find it by title, brand or No., the form follows.'],
+    es: ['Un anuncio ya en línea, todos los sitios', 'Búscalo por título, marca o n.º, la ficha sigue.'],
+    it: ['Un annuncio già online, tutti i siti', 'Cercalo per titolo, marca o n°, la scheda segue.'],
+    de: ['Eine Anzeige schon online, alle Seiten', 'Suche sie nach Titel, Marke oder Nr., das Formular folgt.'],
   },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
