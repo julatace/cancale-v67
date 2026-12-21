@@ -10,7 +10,8 @@
 import React from 'react';
 import { tr, nombre } from '../../i18n/index.js';
 import { detailMarge } from './margeCouverture.js';   // (13 déc., n° 20) la couverture lue sur le total des ventes
-import { Segmente, Colonnes, Colonne, Carte, Faits, Fait, Rangee, Courbe } from '../index.js';
+import { Choix } from './StatsBatons.jsx';
+import { Colonnes, Colonne, Carte, Faits, Fait, Rangee, Courbe } from '../index.js';
 import { FENETRES, SEGMENTS_STATS } from '../../aujourdhui/pilotage.js';
 import { ilYaCourt } from './Aujourdhui.jsx';
 import StatsTransporteurs from './StatsTransporteurs.jsx';
@@ -26,7 +27,7 @@ const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Mat
 
 // `M` : le modèle de `statsFenetre` (ou null tant que rien n'est calculé) ; `etats` : { ventes, journal, releve } ∈
 // 'encours' | 'passu' | 'lu' ; `montant(x)` : « 1 284 € » ; `seg`/`setSeg`, `f`/`setF` : le segment et la fenêtre.
-export default function StatsPilotage({ apercu = undefined, chiffreMois = undefined, retours = undefined, M = null, etats = {}, montant = (x) => String(x), seg = 'pilotage', setSeg, f = '30', setF, Icon, onNav = null, onSaisirPrix = null, onJournal = null, onDorment = null, automatisations = null, onAutomatisations = null, transporteurs = null, etatsTransp = {}, nonRetires = null, pointsRelais = undefined, sources = undefined, gains = undefined, vraiBenefice = undefined }) {
+export default function StatsPilotage({ venduLignes = undefined, apercu = undefined, chiffreMois = undefined, retours = undefined, M = null, etats = {}, montant = (x) => String(x), seg = 'pilotage', setSeg, f = '30', setF, Icon, onNav = null, onSaisirPrix = null, onJournal = null, onDorment = null, automatisations = null, onAutomatisations = null, transporteurs = null, etatsTransp = {}, nonRetires = null, pointsRelais = undefined, sources = undefined, gains = undefined, vraiBenefice = undefined }) {
   const [jour, setJour] = React.useState(null);
   const lecture = (k) => (etats[k] || 'encours') === 'encours';
   // (22 nov., chasse P1-5) Le « pas su » dit CE qui n'est pas lu : « ventes pas encore lues » se lisait sur le journal de
@@ -200,7 +201,7 @@ export default function StatsPilotage({ apercu = undefined, chiffreMois = undefi
             {chiffreMois.raison ? <p className="n-ps-mois-raison">{chiffreMois.raison}</p> : null}
           </div> : null}
           <div className="n-ps-barre" data-ps-barre="">
-            <Segmente libelle={tr('v2.ps.segments')} valeur={seg} onChange={setSeg} options={SEGMENTS_STATS.map((x) => ({ cle: x, libelle: tr('v2.ps.seg.' + x), attrs: { 'data-ps-seg-choix': x } }))}/>
+            <Choix className="n-ps-rubriques" libelle={tr('v2.ps.segments')} valeur={seg} onChoix={setSeg} attr="data-ps-seg-choix" valeurs={SEGMENTS_STATS.map((x) => [x, tr('v2.ps.seg.' + x)])}/>
             <label className="n-ps-fenetre"><span className="n-ps-sr">{tr('v2.stats.periode')}</span>
               <select value={f} onChange={(e) => { setJour(null); setF(e.target.value); }} data-ps-fenetre-choix={f} aria-label={tr('v2.stats.periode')}>
                 {FENETRES.map((x) => <option key={x} value={x}>{tr('v2.ps.court.' + x)}</option>)}
@@ -208,7 +209,7 @@ export default function StatsPilotage({ apercu = undefined, chiffreMois = undefi
               <span className="n-ps-fenetre-fleche" aria-hidden="true">⌄</span></label>
           </div>
         </Colonne>
-        {seg === 'apercu' ? <StatsApercu onSaisirPrix={onSaisirPrix} apercu={apercu} M={M} etats={etats} montant={montant} sur={sur} f={f} onNav={onNav} Icon={Icon}/> : seg === 'finances' ? finances : seg === 'gains' ? <StatsGains G={gains} VB={vraiBenefice} sur={sur} montant={montant} Icon={Icon}/> : seg === 'transporteurs' ? <StatsTransporteurs T={transporteurs} etats={etatsTransp} NR={nonRetires} f={f} PR={pointsRelais}/> : pilotage}
+        {seg === 'apercu' ? <StatsApercu venduLignes={venduLignes} onSaisirPrix={onSaisirPrix} apercu={apercu} M={M} etats={etats} montant={montant} sur={sur} f={f} onNav={onNav} Icon={Icon}/> : seg === 'finances' ? finances : seg === 'gains' ? <StatsGains G={gains} VB={vraiBenefice} sur={sur} montant={montant} Icon={Icon}/> : seg === 'transporteurs' ? <StatsTransporteurs T={transporteurs} etats={etatsTransp} NR={nonRetires} f={f} PR={pointsRelais}/> : pilotage}
       </Colonnes>
     </section>
   );
