@@ -107,6 +107,8 @@ const MESURE = () => {
 const teinteInterdite = (rgb) => { const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(rgb || ''); if (!m) return false; const [r, g, b] = m.slice(1).map((x) => x / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < 0.25) return false;
   let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; return (h >= 15 && h <= 45) || (h >= 260 && h <= 320); };
 
+// (21 déc., nouvel-article) « Nouvel article » est pas à pas : photos → détails → prix → où (« Créer l'article » = `data-ea-reserver`).
+const allerCreer = async (page) => { for (const e of ['photos', 'details', 'prix']) { await page.click(`[data-na-continuer="${e}"]`, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(250); } };
 async function passe(nav, { largeur, hauteur, tactile, theme }) {
   const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: tactile ? 2 : 1, colorScheme: theme });
   const page = await ctx.newPage();
@@ -149,12 +151,12 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   await page.waitForFunction(() => document.querySelector('[data-ea-photos]').getAttribute('data-ea-photos') === '5', null, { timeout: 12000 }).catch(() => {});
   const nph = await page.evaluate(() => ({ n: document.querySelector('[data-ea-photos]').getAttribute('data-ea-photos'), ouverte: !!document.querySelector('[data-ea-creer][data-ea-global="1"]') }));
   dit(nph.n === '5' && nph.ouverte, `${nom} M. 1 prise + 1 prise + 3 choisies = 5 photos dans le MÊME dossier, feuille ouverte`, nph);
-  await page.fill('[data-ea-champ="titre"] input, input[data-ea-champ="titre"]', 'Nike Dunk Low T42').catch(() => {});
   if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `preparer-${nom}.png`) });
   const m1 = await page.evaluate(MESURE);
   dit(m1.pleins === 1 && m1.debord <= 0, `${nom} P. un seul plein, aucun débordement`, m1);
   if (tactile) dit(!m1.cibles.length, `${nom} P. cibles ≥ 44`, m1.cibles);
   // R · réserver ⇒ N° = plus haut servi + 1 (231), la marque lue = 231 ; « Article suivant » ⇒ 232
+  await allerCreer(page);
   await page.click('[data-ea-reserver]');
   await page.waitForSelector('[data-ea-fait]', { timeout: 20000 }).catch(() => {});
   const n1 = await page.evaluate(() => (document.querySelector('[data-ea-fait]') || { getAttribute: () => '' }).getAttribute('data-ea-fait'));
@@ -169,6 +171,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   await page.waitForFunction(() => document.querySelector('[data-ea-photos]') && document.querySelector('[data-ea-photos]').getAttribute('data-ea-photos') === '0', null, { timeout: 6000 }).catch(() => {});
   await page.setInputFiles('input[data-ea-prise]', [fichier(6)]);
   await page.waitForFunction(() => document.querySelector('[data-ea-photos]').getAttribute('data-ea-photos') === '1', null, { timeout: 8000 }).catch(() => {});
+  await allerCreer(page);
   await page.click('[data-ea-reserver]');
   await page.waitForSelector('[data-ea-fait]', { timeout: 20000 }).catch(() => {});
   const n2 = await page.evaluate(() => (document.querySelector('[data-ea-fait]') || { getAttribute: () => '' }).getAttribute('data-ea-fait'));

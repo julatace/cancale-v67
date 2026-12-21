@@ -1,0 +1,191 @@
+// ══════════════════════════════════════════════════════════════════════════════
+//  NOUVEL ARTICLE, PAS À PAS (21 déc. 2026, lot nouvel-article)
+//  Julien (21 déc.) : « prix d'achat, c'est débile », « pas très bien accompagné », « il manque beaucoup de champs », « j'aime pas
+//  les trois petits points », « une petite animation quand ça analyse la photo », « on ne sait pas quand l'IA intervient ».
+//  Les morceaux de la feuille `Creer` (src/enAttente/EnAttente.jsx) :
+//   · `Etapes` : « Étape 2 sur 5 · Les détails », une phrase (ce qu'il fait maintenant), la frise, « Retour ».
+//   · `Analyse` : la couverture balayée par un trait de lecture, puis les champs trouvés qui arrivent un à un ; à la fin le bilan
+//     « 6 champs remplis · 2 à vérifier ». Le mot « IA » n'apparaît QUE sur Chrome d'ordinateur avec le modèle (iaFiche.js) ;
+//     sur iPhone : « VRM a rempli… ». Mouvement réduit : ni balayage ni décalage, les valeurs s'affichent.
+//   · `ChampsDetails`, `ChampsPrix` : TOUS les champs du formulaire de Vinted (src/depot/regles.js) — titre, marque, modèle,
+//     catégorie (l'arbre servi par Vinted), taille (SA grille), état, couleurs, matière, description ; prix, colis. Un champ rempli
+//     par VRM porte « Rempli par VRM » ; un champ « à vérifier » est souligné jusqu'à ce qu'il le touche. Aucun prix d'achat :
+//     il vient de l'achat relié (src/prixAchatRecu.js, par identité), dit « Pas encore relié ».
+// ══════════════════════════════════════════════════════════════════════════════
+import React from 'react';
+import { tr } from '../i18n/index.js';
+import { Glyphe } from '../natif/icones.jsx';
+import { mouvementReduit } from '../natif/outils.js';
+import { ETATS_DEPOT, COLIS_DEPOT } from '../depot/regles.js';
+import { COULEURS_FICHE, MATIERES_FICHE, titreRegle, descriptionRegle } from './remplirFiche.js';
+import { FeuilleArbre } from '../publier/ChoixArbre.jsx';
+import { useArbreSite } from '../publier/FicheSites.jsx';
+import { choixFeuille, vintedDepuisChoix } from '../publier/arbres.js';
+import { useCategoriesVinted, normCategorie } from '../publier/categoriesVinted.js';
+import '../atelier/atelier-vente.css';   // les rangées « Sur chaque site » et l'arbre des catégories (src/publier/)
+import './fiche-guidee.css';
+
+export const ETAPES_NA = Object.freeze(['photos', 'details', 'prix', 'ou', 'pret']);
+
+// ── LA FRISE DES ÉTAPES ─────────────────────────────────────────────────────────────────────────────────────────────
+export function Etapes({ etape, phrase = '', onRetour = null }) {
+  const i = Math.max(0, ETAPES_NA.indexOf(etape));
+  const n = i + 1, total = ETAPES_NA.length;
+  return (
+    <div className="na-etapes" data-na-etape={etape} data-na-etape-n={n} data-na-etape-total={total}>
+      <div className="na-etapes-haut">
+        {onRetour ? <button type="button" className="na-retour" onClick={onRetour} aria-label={tr('na.retour')} data-na-retour=""><Glyphe nom="chevron" taille={16}/></button> : null}
+        <p className="na-etapes-titre"><span className="na-etapes-n">{tr('na.etapeN', { n, total })}</span><span aria-hidden="true"> · </span><span className="na-etapes-nom">{tr('na.etape.' + etape)}</span></p>
+      </div>
+      <div className="na-frise" aria-hidden="true">{ETAPES_NA.map((e, k) => <span key={e} className={'na-frise-pas' + (k < i ? ' is-fait' : k === i ? ' is-ici' : '')}/>)}</div>
+      {phrase ? <p className="na-etapes-phrase" data-na-phrase="">{phrase}</p> : null}
+    </div>
+  );
+}
+
+// ── L'ANALYSE DES PHOTOS ────────────────────────────────────────────────────────────────────────────────────────────
+// `etat` : 'encours' · 'fini' ; `mode` : 'ia' (Chrome d'ordinateur, modèle là) · 'regles' ; `trouves` : [{ cle, valeur, sur }]
+// dans l'ordre d'arrivée, `montres` combien sont déjà montrés ; `bilan` : { remplis, verifier } ; `dit` : la ligne « sans IA ».
+export function Analyse({ photo, etat, mode, trouves = [], montres = 0, bilan = null, dit = '' }) {
+  const calme = mouvementReduit();
+  const enCours = etat === 'encours';
+  const libelle = enCours ? tr(mode === 'ia' ? 'na.an.lecture.ia' : 'na.an.lecture') : bilan && bilan.remplis
+    ? (bilan.verifier ? tr(mode === 'ia' ? 'na.an.bilan.ia' : 'na.an.bilan', { n: bilan.remplis, v: bilan.verifier }) : tr(mode === 'ia' ? 'na.an.bilanSur.ia' : 'na.an.bilanSur', { n: bilan.remplis })) : tr('na.an.rien');
+  return (
+    <section className={'na-analyse' + (enCours ? ' is-encours' : ' is-fini') + (calme ? ' is-calme' : '')} data-na-analyse={etat} data-na-mode={mode}
+      data-na-remplis={bilan ? String(bilan.remplis) : undefined} data-na-averifier={bilan ? String(bilan.verifier) : undefined} aria-busy={enCours ? 'true' : undefined}>
+      <div className="na-analyse-photo">
+        {photo ? <img src={photo} alt="" decoding="async"/> : <Glyphe nom="image" taille={32}/>}
+        {enCours && !calme ? <span className="na-balayage" aria-hidden="true"/> : null}
+        <span className="na-coins" aria-hidden="true"/>
+        {!enCours ? <span className="na-analyse-fait" aria-hidden="true"><Glyphe nom="check" taille={14}/></span> : null}
+      </div>
+      <div className="na-analyse-corps">
+        <p className="na-analyse-titre" role="status" aria-live="polite" data-na-bilan={enCours ? undefined : ''}>
+          {mode === 'ia' ? <Glyphe nom="spark" taille={14}/> : null}<span>{libelle}</span></p>
+        <ul className="na-trouves">
+          {trouves.map((x, k) => (
+            <li key={x.cle} className={'na-trouve' + (k < montres ? ' is-la' : '') + (x.sur ? '' : ' is-verifier')} data-na-trouve={x.cle} data-na-montre={k < montres ? '1' : '0'}
+              style={calme ? undefined : { transitionDelay: '0ms' }}>
+              <span className="na-trouve-lib">{tr('na.champ.' + x.cle)}</span>
+              <span className="na-trouve-val">{k < montres ? (x.cle === 'colis' ? tr('atvp.colis.' + x.valeur) : x.cle === 'categorie' ? String(x.valeur).split(/\s*[>›]\s*/).pop() : x.valeur) : ''}</span>
+            </li>))}
+          {enCours && montres >= trouves.length ? [64, 48, 72].slice(0, Math.max(1, 3 - trouves.length)).map((l) => (
+            <li key={'os' + l} className="na-trouve na-trouve-attente" aria-hidden="true"><span className="na-os" style={{ width: 56 }}/><span className="na-os" style={{ width: l + '%' }}/></li>)) : null}
+        </ul>
+        {!enCours && bilan && bilan.verifier ? <p className="na-analyse-sous">{tr('na.an.toucher')}</p> : null}
+        {dit ? <p className="na-analyse-dit" data-na-sans-ia="">{dit}</p> : null}
+      </div>
+    </section>
+  );
+}
+
+// ── UNE LIGNE DE CHAMP (libellé, saisie, marques « Rempli par VRM » / « À vérifier ») ─────────────────────────────────
+function Ligne({ cle, libelle, marque, onVu, children, facultatif = false }) {
+  const verifier = marque === 'verifier';
+  return (
+    <div className={'na-champ' + (verifier ? ' is-verifier' : '')} data-na-champ={cle} data-na-rempli={marque ? '1' : undefined} data-na-verifier={verifier ? '1' : undefined}
+      onFocusCapture={verifier ? onVu : undefined} onPointerDownCapture={verifier ? onVu : undefined}>
+      <div className="na-champ-tete">
+        <span className="na-champ-lib" id={'na-lib-' + cle}>{libelle}</span>
+        {marque ? <span className={'na-marque' + (verifier ? ' is-verifier' : '')} data-na-marque={verifier ? 'verifier' : 'rempli'}>{verifier ? tr('na.aVerifier') : tr('na.rempliVrm')}</span>
+          : facultatif ? <span className="na-facultatif">{tr('na.facultatif')}</span> : null}
+      </div>
+      {children}
+    </div>
+  );
+}
+function Saisie({ cle, valeur, onChange, placeholder = '', inputMode, long = false, suffixe = '' }) {
+  return long
+    ? <textarea className="na-saisie na-saisie-long" rows={4} value={valeur} placeholder={placeholder} aria-labelledby={'na-lib-' + cle} onChange={(e) => onChange(e.target.value)} data-na-saisie={cle}/>
+    : <span className="na-saisie-ligne"><input className="na-saisie" value={valeur} placeholder={placeholder} inputMode={inputMode} autoComplete="off" aria-labelledby={'na-lib-' + cle}
+      onChange={(e) => onChange(e.target.value)} data-na-saisie={cle}/>{suffixe ? <span className="na-suffixe" aria-hidden="true">{suffixe}</span> : null}</span>;
+}
+// Des choix d'un toucher (radio) : une case par valeur, rayon 10, jamais une pilule ; toucher la choisie (facultatif) l'enlève ;
+// toucher la choisie d'un champ requis la CONFIRME (« à vérifier » s'éteint, la valeur reste).
+function Choix({ cle, valeur, options, onChange, facultatif = false, libelleDe = null }) {
+  const l = valeur && !options.some((o) => normCategorie(o) === normCategorie(valeur)) ? [valeur, ...options] : options;
+  return (
+    <div className="na-choix" role="radiogroup" aria-labelledby={'na-lib-' + cle}>
+      {l.map((o) => { const oui = normCategorie(o) === normCategorie(valeur); return (
+        <button key={o} type="button" role="radio" aria-checked={oui} className={'na-case' + (oui ? ' is-choisie' : '')} onClick={() => { if (oui && !facultatif) return; onChange(oui ? '' : o); }} data-na-choix={cle} data-na-valeur={o}>
+          {oui ? <Glyphe nom="check" taille={14}/> : null}<span>{libelleDe ? libelleDe(o) : o}</span></button>); })}
+    </div>
+  );
+}
+
+// ── ÉTAPE 2 : LES DÉTAILS ────────────────────────────────────────────────────────────────────────────────────────────
+// `v` : la fiche en cours ; `poser(k, x)` : SA saisie (retire la marque VRM de ce champ) ; `marques` : { champ: 'sur'|'verifier' } ;
+// `vu(k)` : il a touché un champ « à vérifier ».
+export function ChampsDetails({ M, v, poser, poserPlusieurs, marques, vu, actif = true }) {
+  const [arbre, setArbre] = React.useState(false);
+  const [arbreV, relireArbreV] = useArbreSite('vinted', M, arbre);
+  const CV = useCategoriesVinted([v.categorie]);
+  const m = (k) => marques[k] || null;
+  const catExacte = CV.feuilles ? CV.feuilleDe(v.categorie) : null;
+  const grille = catExacte ? CV.grilleDe(v.categorie) : null;
+  const chaussure = /chaussure|basket|sneaker/.test(normCategorie(v.categorie));
+  const choisirCat = (id) => { const c = arbreV && arbreV.arbre ? choixFeuille(arbreV.arbre, id, arbreV.at) : null; const vd = vintedDepuisChoix(c); if (!vd) return; poserPlusieurs({ categorie: vd.categorie, catalogId: vd.catalogId }); setArbre(false); };
+  if (!actif) return null;
+  return (
+    <>
+      <div className="na-carte" data-na-groupe="essentiel">
+        <Ligne cle="titre" libelle={tr('na.champ.titre')} marque={m('titre')} onVu={() => vu('titre')}>
+          <Saisie cle="titre" valeur={v.titre} onChange={(x) => poser('titre', x)} placeholder={titreRegle(v) || tr('na.ph.titre')}/></Ligne>
+        <Ligne cle="marque" libelle={tr('na.champ.marque')} marque={m('marque')} onVu={() => vu('marque')}>
+          <Saisie cle="marque" valeur={v.marque} onChange={(x) => poser('marque', x)} placeholder={tr('na.ph.marque')}/></Ligne>
+        <Ligne cle="modele" libelle={tr('na.champ.modele')} marque={m('modele')} onVu={() => vu('modele')} facultatif>
+          <Saisie cle="modele" valeur={v.modele} onChange={(x) => poser('modele', x)} placeholder={tr('na.ph.modele')}/></Ligne>
+      </div>
+      <div className="na-carte" data-na-groupe="categorie">
+        <Ligne cle="categorie" libelle={tr('na.champ.categorie')} marque={m('categorie')} onVu={() => vu('categorie')}>
+          <button type="button" className={'na-rangee' + (v.categorie ? '' : ' is-vide')} onClick={() => setArbre(true)} aria-labelledby="na-lib-categorie" data-na-ouvrir="categorie">
+            <span className="na-rangee-val">{v.categorie ? String(v.categorie).replace(/\s*>\s*/g, ' › ') : tr('na.choisir')}</span><Glyphe nom="chevron" taille={14}/></button></Ligne>
+        <Ligne cle="taille" libelle={tr('na.champ.taille')} marque={m('taille')} onVu={() => vu('taille')}>
+          {grille && grille.sansTaille ? <p className="na-note" data-na-taille="sans">{tr('atv.taille.sans')}</p>
+            : grille && Array.isArray(grille.options) && grille.options.length
+              ? <Choix cle="taille" valeur={v.taille} options={grille.options.map((o) => o.t)} onChange={(x) => poser('taille', x)}/>
+              : <Saisie cle="taille" valeur={v.taille} onChange={(x) => poser('taille', x)} inputMode={chaussure ? 'decimal' : undefined} placeholder={tr('na.ph.taille')}/>}
+        </Ligne>
+      </div>
+      <div className="na-carte" data-na-groupe="etat">
+        <Ligne cle="etat" libelle={tr('na.champ.etat')} marque={m('etat')} onVu={() => vu('etat')}>
+          <Choix cle="etat" valeur={v.etat} options={ETATS_DEPOT.slice()} onChange={(x) => poser('etat', x)}/></Ligne>
+        <Ligne cle="couleur" libelle={tr('na.champ.couleur')} marque={m('couleur')} onVu={() => vu('couleur')}>
+          <Choix cle="couleur" valeur={v.couleur} options={COULEURS_FICHE.slice()} onChange={(x) => poser('couleur', x)}/></Ligne>
+        <Ligne cle="couleur2" libelle={tr('na.champ.couleur2')} marque={m('couleur2')} onVu={() => vu('couleur2')} facultatif>
+          <Choix cle="couleur2" valeur={v.couleur2} options={COULEURS_FICHE.filter((c) => c !== v.couleur)} onChange={(x) => poser('couleur2', x)} facultatif/></Ligne>
+        <Ligne cle="matiere" libelle={tr('na.champ.matiere')} marque={m('matiere')} onVu={() => vu('matiere')} facultatif>
+          <Choix cle="matiere" valeur={v.matiere} options={MATIERES_FICHE.slice()} onChange={(x) => poser('matiere', x)} facultatif/></Ligne>
+      </div>
+      <div className="na-carte" data-na-groupe="description">
+        <Ligne cle="description" libelle={tr('na.champ.description')} marque={m('description')} onVu={() => vu('description')}>
+          <Saisie cle="description" long valeur={v.description} onChange={(x) => poser('description', x)} placeholder={descriptionRegle(v) || tr('na.ph.description')}/></Ligne>
+      </div>
+      {arbre ? <FeuilleArbre site="vinted" etat={arbreV} choisi={catExacte && arbreV && arbreV.arbre ? choixFeuille(arbreV.arbre, String(catExacte.id), arbreV.at) : null}
+        onChoisir={choisirCat} onFermer={() => setArbre(false)} onReessayer={relireArbreV}/> : null}
+    </>
+  );
+}
+
+// ── ÉTAPE 3 : LE PRIX ET L'ENVOI ─────────────────────────────────────────────────────────────────────────────────────
+export function ChampsPrix({ v, poser, marques, vu }) {
+  const m = (k) => marques[k] || null;
+  return (
+    <>
+      <div className="na-carte" data-na-groupe="prix">
+        <Ligne cle="prix" libelle={tr('na.champ.prix')} marque={null}>
+          <Saisie cle="prix" valeur={v.prix} onChange={(x) => poser('prix', x)} inputMode="decimal" placeholder="0" suffixe="€"/></Ligne>
+        <Ligne cle="colis" libelle={tr('na.champ.colis')} marque={m('colis')} onVu={() => vu('colis')}>
+          <Choix cle="colis" valeur={v.colis} options={Object.keys(COLIS_DEPOT)} onChange={(x) => poser('colis', x)} libelleDe={(o) => tr('atvp.colis.' + o)}/></Ligne>
+      </div>
+      <div className="na-carte" data-na-groupe="achat">
+        <div className="na-achat" data-na-achat="pas-relie">
+          <span className="na-achat-ic" aria-hidden="true"><Glyphe nom="link" taille={16}/></span>
+          <span className="na-achat-txt"><b>{tr('na.achat.titre')}</b><small>{tr('na.achat.pasRelie')}</small></span>
+        </div>
+        <p className="na-note">{tr('na.achat.apres')}</p>
+      </div>
+    </>
+  );
+}

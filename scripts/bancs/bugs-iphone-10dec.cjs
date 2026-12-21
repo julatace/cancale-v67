@@ -132,9 +132,9 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
       await o.pg.evaluate(() => window.dispatchEvent(new Event('vrm:nouveau'))).catch(() => {});
       await o.pg.locator('[data-nv-action="en-attente"]:visible').first().click({ timeout: 8000 }).catch(() => {});
       await o.pg.locator('[data-ea-nouveau]:visible').first().click({ timeout: 10000 }).catch(() => {});
-      await o.pg.waitForSelector('.n-feuille [data-ea-reserver]', { timeout: 15000 }).catch(() => {});
+      await o.pg.waitForSelector('.n-feuille [data-ea-reserver], .n-feuille [data-na-continuer]', { timeout: 15000 }).catch(() => {});
       await att(o.pg, 800);
-      const plein = await o.pg.evaluate(() => { const b = document.querySelector('.n-feuille [data-ea-reserver]'); return b ? getComputedStyle(b).backgroundColor : null; });
+      const plein = await o.pg.evaluate(() => { const b = document.querySelector('.n-feuille [data-ea-reserver], .n-feuille [data-na-continuer]'); return b ? getComputedStyle(b).backgroundColor : null; });
       const attendu = sombre ? 'rgb(245, 245, 247)' : 'rgb(22, 24, 29)';
       dire(plein === attendu, `${v} · B5 Feuille · bouton plein ${plein || 'pas vu'} (attendu ${attendu})`);
       await cap(o, theme, 'feuille-photos');
