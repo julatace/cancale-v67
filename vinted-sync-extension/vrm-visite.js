@@ -39,6 +39,7 @@
     onglet: { fr: 'Compte de l’onglet', en: 'Tab account', es: 'Cuenta de la pestaña', it: 'Account della scheda', de: 'Konto im Tab' },
     autre: { fr: 'Autre compte', en: 'Other account', es: 'Otra cuenta', it: 'Altro account', de: 'Anderes Konto' },
     ouvrir_fois: { fr: 'Ouvrir une fois', en: 'Open once', es: 'Abrir una vez', it: 'Aprire una volta', de: 'Einmal öffnen' },
+    relie: { fr: 'Relié', en: 'Linked', es: 'Vinculado', it: 'Collegato', de: 'Verbunden' },
     dans_vrm: { fr: 'Dans VRM', en: 'In VRM', es: 'En VRM', it: 'In VRM', de: 'In VRM' },
     suivant: { fr: 'Suivant', en: 'Next', es: 'Siguiente', it: 'Avanti', de: 'Weiter' },
     compris: { fr: 'C’est compris', en: 'Got it', es: 'Entendido', it: 'Ho capito', de: 'Verstanden' },
@@ -107,9 +108,14 @@
         <span class="vv-pause vv-in" style="--i:1">${esc(T('pause'))}</span>
       </div>`;
     }
-    return `<div class="vv-relier">${['vinted', 'leboncoin', 'vestiaire', 'ebay'].map((s, i) => `<div class="vv-site vv-in" style="--i:${i}" data-vv-site="${s}">
+    // Une coche = un compte VU par l'extension sur ce site (`accueilEtat`, l'état réel du fond) ; pas relié ou pas su ⇒ aucune
+    // coche, le geste à faire. eBay se relie dans VRM : l'extension n'en sait rien, jamais de coche ici.
+    return `<div class="vv-relier">${['vinted', 'leboncoin', 'vestiaire', 'ebay'].map((s, i) => {
+      const e = relieDe(s);
+      return `<div class="vv-site vv-in" style="--i:${i}" data-vv-site="${s}" data-vv-relie="${e === true ? 'oui' : e === false ? 'non' : 'pas-su'}">
         <i class="vv-logo petit">${logo(s)}</i><span class="vv-nom">${esc(nomSite(s))}</span>
-        <span class="vv-geste">${esc(s === 'ebay' ? T('dans_vrm') : T('ouvrir_fois'))}</span><b class="vv-ok vv-pop" style="--i:${i + 1}">${COCHE}</b></div>`).join('')}</div>`;
+        ${e === true ? `<span class="vv-geste">${esc(T('relie'))}</span><b class="vv-ok vv-pop" style="--i:${i + 1}">${COCHE}</b>` : `<span class="vv-geste vv-a-faire">${esc(s === 'ebay' ? T('dans_vrm') : T('ouvrir_fois'))}</span>`}</div>`;
+    }).join('')}</div>`;
   }
 
   const CSS = `
@@ -180,7 +186,8 @@
   .vv-points { flex: 1; display: flex; gap: 6px; }
   .vv-points i { width: 6px; height: 6px; border-radius: 50%; background: var(--n-carte-2); transition: transform 200ms cubic-bezier(.23,1,.32,1), background-color 200ms ease; }
   .vv-points i.is-la { background: var(--n-encre); transform: scale(1.25); }
-  .vv-passer, .vv-suivant { min-height: 44px; border: 0; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border-radius: 22px; transition: transform 140ms cubic-bezier(.23,1,.32,1); }
+  .vv-passer, .vv-suivant { min-height: 44px; border: 0; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border-radius: 11px; transition: transform 140ms cubic-bezier(.23,1,.32,1); }
+  :root[data-vv-premiere] [data-ac-depuis="pas-su"] { display: none; }
   .vv-passer { padding: 0 12px; background: transparent; color: var(--n-encre-2); }
   .vv-suivant { padding: 0 20px; background: var(--n-carte-2); color: var(--n-encre); }
   .vv-passer:active, .vv-suivant:active { transform: scale(.97); }
@@ -199,6 +206,23 @@
   }`;
 
   let racine = null, pas = 0, repere = {};
+  // L'état réel des sites (le même que l'Accueil de la fenêtre) : undefined pas encore lu · null pas su · { site: true/false }.
+  let sitesEtat;
+  const relieDe = (s) => { if (s === 'ebay' || !sitesEtat) return null; return Object.prototype.hasOwnProperty.call(sitesEtat, s) ? sitesEtat[s] : null; };
+  function lireSites() {
+    if (sitesEtat !== undefined) return;
+    sitesEtat = null;
+    try {
+      if (!G.chrome || !G.chrome.runtime || typeof G.chrome.runtime.sendMessage !== 'function') return;
+      G.chrome.runtime.sendMessage({ from: 'cancale-popup', action: 'accueilEtat' }, (r) => {
+        void G.chrome.runtime.lastError;
+        if (!r || !r.ok || !Array.isArray(r.sites)) return;
+        const m = {}; for (const x of r.sites) if (x && x.site) m[x.site] = !!x.compte;
+        sitesEtat = m;
+        const sc = racine && racine.querySelector('[data-vv-scene="relier"]'); if (sc) sc.innerHTML = scene('relier');
+      });
+    } catch (_) {}
+  }
   const posterCss = () => {
     if (document.getElementById('vv-css')) return;
     const st = document.createElement('style'); st.id = 'vv-css'; st.textContent = CSS; document.head.appendChild(st);
@@ -253,6 +277,7 @@
     racine.setAttribute('aria-label', T('region'));
     a.parentNode.insertBefore(racine, a);
     pas = Math.max(0, Math.min(PAS.length - 1, depuis | 0));
+    lireSites();
     dessiner(true);
     const rv = document.querySelector('[data-vv-revoir]'); if (rv) rv.remove();
     return true;
@@ -281,6 +306,8 @@
     repere = Object.assign({}, r, { ouvertures });
     await ecrire(repere);
     if (document.body.getAttribute('data-connexion') !== 'connecte') { decide = false; return; }
+    // Une première visite n'a pas de « dernière visite » : l'Accueil n'affiche pas « Depuis ta dernière visite · Pas su ».
+    if (!r.ouvertures && !r.pas) try { document.documentElement.setAttribute('data-vv-premiere', ''); } catch (_) {}
     monter(r.pas | 0);
   }
 

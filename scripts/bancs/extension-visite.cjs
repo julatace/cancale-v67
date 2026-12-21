@@ -28,7 +28,7 @@ const dit = (bon, quoi, detail) => { if (bon) { ok++; console.log(`  ✅ ${quoi}
 const CO = { ok: true, etat: 'connecte', email: 'vendeur@exemple.test', user_id: 'u1', vinted: { uid: '111', login: 'vendeur_a' } };
 const DECO = { ok: true, etat: 'deconnecte' };
 
-async function ouvrir(nav, { etat = CO, stock = {}, q = '', scheme = 'light', mobile = false, locale = 'fr-FR', reduit = false, sansUrl = false, kops = false } = {}) {
+async function ouvrir(nav, { etat = CO, stock = {}, q = '', scheme = 'light', mobile = false, locale = 'fr-FR', reduit = false, sansUrl = false, kops = false, sites = null } = {}) {
   const ctx = await nav.newContext(Object.assign({ colorScheme: scheme, locale, reducedMotion: reduit ? 'reduce' : 'no-preference' },
     mobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 360, height: 700 } }));
   const pg = await ctx.newPage();
@@ -47,7 +47,7 @@ async function ouvrir(nav, { etat = CO, stock = {}, q = '', scheme = 'light', mo
     return r.fulfill({ status: 204, body: '' });
   });
   await pg.goto('https://ext.test/popup.html' + q);
-  await pg.evaluate(({ etat, stock, sansUrl, kops }) => {
+  await pg.evaluate(({ etat, stock, sansUrl, kops, sites }) => {
     const mem = JSON.parse(JSON.stringify(stock)); window.__mem = mem; window.__ouverts = [];
     if (kops) window.VRM_KOPS_SEUL = true;
     window.chrome = {
@@ -56,7 +56,7 @@ async function ouvrir(nav, { etat = CO, stock = {}, q = '', scheme = 'light', mo
           const a = msg && msg.action;
           if (a === 'etatConnexion') return setTimeout(() => cb && cb(window.__etat), 0);
           if (a === 'codeVersion') return setTimeout(() => cb && cb({ ok: true, code: '5.720.0' }), 0);
-          if (a === 'accueilEtat') return setTimeout(() => cb && cb({ ok: false }), 0);
+          if (a === 'accueilEtat') return setTimeout(() => cb && cb(sites ? { ok: true, t: Date.now(), lien: { etat: 'connecte', email: 'vendeur@exemple.test' }, sites, depuis: null, reste: null } : { ok: false }), 0);
           return setTimeout(() => cb && cb({ ok: true }), 0);
         } }, sansUrl ? {} : { getURL: (p) => 'https://ext.test/' + p }),
       storage: { local: {
@@ -68,7 +68,7 @@ async function ouvrir(nav, { etat = CO, stock = {}, q = '', scheme = 'light', mo
     };
     window.__etat = etat;
     window.close = () => { window.__ferme = true; };
-  }, { etat, stock, sansUrl, kops });
+  }, { etat, stock, sansUrl, kops, sites });
   await pg.addScriptTag({ path: path.join(EXT, 'vrm-ui.js') });
   await pg.addScriptTag({ path: path.join(EXT, 'vrm-accueil.js') });
   await pg.addScriptTag({ path: path.join(EXT, 'popup.js') });
@@ -130,6 +130,9 @@ const image = (pg) => pg.evaluate(() => {
           const sites = await pg.evaluate(() => [...document.querySelectorAll('[data-vv-site]')].map((e) => e.getAttribute('data-vv-site')));
           dit(sites.join(',') === 'vinted,leboncoin,vestiaire,ebay', 'pas 5 : les quatre sites, eBay à part', sites);
           dit(!(await pg.$('[data-vv-passer]')), 'dernier pas : plus de « Passer »');
+          // L'état des sites n'a pas été lu (le fond répond « pas su ») : AUCUNE coche, le geste sur chaque site.
+          const rel = await pg.evaluate(() => [...document.querySelectorAll('[data-vv-site]')].map((e) => [e.getAttribute('data-vv-relie'), !!e.querySelector('.vv-ok'), !!e.querySelector('.vv-a-faire')]));
+          dit(rel.every(([r, coche, geste]) => r === 'pas-su' && !coche && geste), 'pas 5 : état pas su ⇒ aucune coche, le geste sur chaque site', rel);
         }
         await pg.waitForTimeout(1300);
         await capt(pg, `visite-${nomVue}-pas${i}`);
@@ -183,6 +186,20 @@ const image = (pg) => pg.evaluate(() => {
 
     // ── M : mouvement réduit ────────────────────────────────────────────────────────────────────────────────────────────
     console.log('\nM · mouvement réduit');
+    // S · le pas 5 lit l'état RÉEL des sites : Vinted relié (coche), Leboncoin pas ouvert, Vestiaire pas su, eBay dans VRM.
+    { const { ctx, pg } = await ouvrir(nav, { stock: { vrmVisiteExt: { pas: 4, ouvertures: 1 } }, sites: [{ site: 'vinted', compte: { id: '111', nom: 'vendeur_a' }, onglets: 1 }, { site: 'leboncoin', compte: null, onglets: 0 }, { site: 'vestiaire', compte: null, onglets: null }] });
+      await attendreVisite(pg); await pg.waitForTimeout(700);
+      const rel = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-vv-site]')].map((e) => [e.getAttribute('data-vv-site'), e.getAttribute('data-vv-relie') + (e.querySelector('.vv-ok') ? '+coche' : '') + (e.querySelector('.vv-a-faire') ? '+geste' : '')])));
+      dit(rel.vinted === 'oui+coche' && rel.leboncoin === 'non+geste' && rel.vestiaire === 'pas-su+geste' && rel.ebay === 'pas-su+geste', 'pas 5 : une coche seulement pour le site vraiment relié (Vinted), le geste pour les autres', rel);
+      await capt(pg, 'visite-360-clair-pas5-etat-reel');
+      await ctx.close(); }
+    // F · les boutons ne sont pas des capsules (rayon 10–12 px, comme le reste de l'extension) ; une 1re visite ne dit pas « Pas su ».
+    { const { ctx, pg } = await ouvrir(nav); await attendreVisite(pg); await pg.waitForTimeout(500);
+      const ra = await pg.evaluate(() => ['[data-vv-suivant]', '[data-vv-passer]'].map((q) => { const e = document.querySelector(q); return e ? parseFloat(getComputedStyle(e).borderTopLeftRadius) : null; }));
+      dit(ra.every((x) => x != null && x >= 10 && x <= 12), 'boutons de la visite : rayon 10–12 px, jamais une capsule', ra);
+      const ps = await pg.evaluate(() => [...document.querySelectorAll('[data-ac-depuis="pas-su"]')].filter((e) => e.getClientRects().length).length);
+      dit(ps === 0, 'première visite : « Depuis ta dernière visite · Pas su » n’est pas montré', ps);
+      await ctx.close(); }
     { const { ctx, pg } = await ouvrir(nav, { reduit: true, scheme: 'dark', mobile: true }); await attendreVisite(pg);
       const a = await image(pg); await pg.waitForTimeout(700); const b = await image(pg);
       dit(a.grain === b.grain && b.grainOp === 0, 'aucun grain qui voyage', [a.grain, b.grain, b.grainOp]);
