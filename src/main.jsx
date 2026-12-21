@@ -199,7 +199,7 @@ const App = lazySur(() => Promise.all([import('./App.jsx'), completerLangueCoura
 const Film = lazySur(() => import('./AccueilFilm.jsx'));
 // (20 déc., demos-anim) `?demo-video=<id>` : le film d'une démo seul (src/demos/DemoVideo.jsx), ce que scripts/demos-video.cjs
 // enregistre — un morceau à part, sans l'app ni session, comme `?film`.
-const DemoVideo = lazySur(() => import('./demos/DemoVideo.jsx'));
+const DemoVideo = lazySur(() => import('./demos/videoSeule.js').then((m) => m.chargerDemoVideo()));
 // (14 nov., n° 144) vrm.center/tarifs : la page publique des tarifs, un morceau à part
 // (ni l'app ni l'accueil ne le téléchargent), ses textes avec lui (src/tarifs/Tarifs.jsx).
 const Tarifs = lazySur(() => import('./tarifs/Tarifs.jsx'));
