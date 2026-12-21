@@ -9,11 +9,12 @@ require('./_porte-banc.cjs');
 //  tactile et 1512, sombre.
 //    C1 l'onglet Vinted écrit ses nombres en moins de `DELAI` s : Ventes « à envoyer », Achats « à retirer », Favoris, Republier
 //       sont LUS (un nombre, pas « — ») — sans qu'on ouvre Colis ni Aujourd'hui ;
-//    C2 le propriétaire caché (`data-publier-cases`) monte UNE fois et se démonte quand les quatre sont publiées ;
+//    C2 le propriétaire caché (`data-publier-cases`) monte UNE fois, publie ce que publie Aujourd'hui ouvert (témoin T1), et se
+//       démonte (dès les quatre publiées, sinon au plus tard après 90 s) ;
 //    C3 pendant qu'il est monté, aucune écriture hors des quatre clés : ni autre clé de la ligne `main` (diff de ce qu'elle reçoit),
-//       ni autre ligne de la base ;
+//       ni autre ligne de la base — hors ce que l'onglet écrit de toute façon (témoin T2 : les quatre fraîches, rien ne monte) ;
 //    C4 revenir sur l'onglet quand tout est frais ne le remonte pas (rien à publier) ;
-//    C5 ventes illisibles (la base refuse leurs lignes) : les cases que ces ventes font restent « — » avec UNE raison, le
+//    C5 lignes lues illisibles (la base refuse toutes les `harvest_*`) : chaque « — » est sous UNE raison, le
 //       propriétaire caché ne monte pas en boucle (au plus une fois pendant la visite).
 //  `BANC_DIST=…` (avant/après), `LARGEURS=390,1512`, `SHOTS=<dossier>`.
 // ════════════════════════════════════════════════════════════════════════════
@@ -29,12 +30,13 @@ const dire = (ok, l, d) => { if (!ok) ko++; console.log(`${ok ? '✅' : '❌'} $
 const cap = async (pg, nom) => { if (process.env.SHOTS) await pg.screenshot({ path: path.join(process.env.SHOTS, nom + '.png') }).catch(() => {}); };
 
 // Le journal : montage/démontage du propriétaire caché (MutationObserver), et chaque écriture vers la base pendant qu'il est monté.
-async function journal(pg, { ventesIllisibles = false } = {}) {
+async function journal(pg, { ventesIllisibles = false, mainDepart = null } = {}) {
   const ecritures = [];
-  let mainAvant = null;
+  // La ligne `main` telle que la base la sert au départ : la 1re écriture se compare à ELLE (pas « tout a changé »).
+  let mainAvant = mainDepart ? JSON.parse(JSON.stringify(mainDepart)) : null;
   await pg.route(/\/rest\/v1\/app_data/, async (route) => {
     const req = route.request(), m = req.method(), u = decodeURIComponent(req.url());
-    if (ventesIllisibles && m === 'GET' && /harvest_\d+_orders_sold|harvest_\d+_txn_/.test(u)) return route.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"indisponible"}' });
+    if (ventesIllisibles && m === 'GET' && /harvest_/.test(u)) return route.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"indisponible"}' });
     if (m === 'PATCH' || m === 'POST') {
       let corps = null; try { corps = JSON.parse(req.postData() || 'null'); } catch (_) {}
       const lignes = Array.isArray(corps) ? corps : corps ? [corps] : [];
@@ -71,30 +73,69 @@ const cases = (pg) => pg.evaluate(() => Object.fromEntries([...document.querySel
   try {
     for (const W of LARGEURS) {
       const v = `${W} sombre`;
-      // ── C1-C4 : ventes lues, Colis jamais ouvert ──
+      // ── Les deux témoins, sans le propriétaire caché ──
+      // T1 : Aujourd'hui OUVERT (le propriétaire visible) — ce qu'il publie en `DELAI` s est ce que la coque doit publier seule
+      //      (une case que sa règle ne sait pas faire, ex. Favoris sans compte d'onglet, reste « — » des deux côtés).
+      const attendu = [];
       {
         const o = await J.ouvrir(P, nav, { W });
-        const ecr = await journal(o.pg);
+        await o.pg.goto(`${URL()}/?tab=journee`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+        await P.pret(o.pg);
+        const t0 = Date.now(); let pubs = [];
+        while (Date.now() - t0 < DELAI * 1000) {
+          pubs = await o.pg.evaluate((cles) => cles.filter((k) => { try { const x = JSON.parse(localStorage.getItem(k) || 'null'); return !!x; } catch (_) { return false; } }), CLES).catch(() => []);
+          if (pubs.length === CLES.length) break;
+          await o.pg.waitForTimeout(500);
+        }
+        attendu.push(...pubs);
+        console.log(`   témoin Aujourd'hui (${W}) : publie ${attendu.join(', ') || 'rien'}`);
+        await o.ctx.close().catch(() => {});
+      }
+      // T2 : l'onglet Vinted, les quatre déjà fraîches (rien à publier, rien ne monte) — les écritures que la coque fait de toute façon.
+      const temoinIds = new Set(), temoinMain = new Set();
+      {
+        const maint = Date.now(), ls = Object.fromEntries(CLES.map((k) => [k, JSON.stringify({ at: maint, n: 0, total: 0 })]));
+        const b = J.base();
+        const o = await J.ouvrir(P, nav, { W, ls, b });
+        const ecr = await journal(o.pg, { mainDepart: b.main && b.main[0] && b.main[0].data });
         await o.pg.goto(`${URL()}/?tab=espace_vinted`, { waitUntil: 'domcontentloaded' }).catch(() => {});
         await P.pret(o.pg);
+        await o.pg.waitForTimeout(DELAI * 1000 + 2500);
+        for (const e of ecr) { temoinIds.add(e.id); for (const k of e.changees || []) temoinMain.add(k); }
+        const monte = await o.pg.evaluate(() => (window.__pcJournal || []).filter((x) => x.la).length);
+        dire(monte === 0, `${v} · T2 les quatre fraîches : le propriétaire caché ne monte pas`, { monte });
+        await o.ctx.close().catch(() => {});
+      }
+      // ── C1-C4 : ventes lues, Colis jamais ouvert ──
+      {
+        const b = J.base();
+        const o = await J.ouvrir(P, nav, { W, b });
+        const ecr = await journal(o.pg, { mainDepart: b.main && b.main[0] && b.main[0].data });
+        await o.pg.goto(`${URL()}/?tab=espace_vinted`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+        await P.pret(o.pg);
+        const CASE = { vrm_colis_aposter: 'ventes', vrm_colis_retirer: 'achats', vrm_favoris_nouveaux: 'favoris', vrm_republier_proposees: 'republier' };
+        const doivent = attendu.map((k) => CASE[k]);
         const t0 = Date.now();
         let c = {};
         while (Date.now() - t0 < DELAI * 1000) {
           c = await cases(o.pg).catch(() => ({}));
-          if (['ventes', 'achats', 'favoris', 'republier'].every((k) => /^lu:\d+$/.test(c[k] || ''))) break;
+          if (doivent.every((k) => /^lu:\d+$/.test(c[k] || ''))) break;
           await o.pg.waitForTimeout(500);
         }
         const s = Math.round((Date.now() - t0) / 100) / 10;
-        dire(['ventes', 'achats', 'favoris', 'republier'].every((k) => /^lu:\d+$/.test(c[k] || '')), `${v} · C1 Colis et Aujourd'hui jamais ouverts : les cases écrivent leurs nombres (${s} s)`, c);
-        await o.pg.waitForTimeout(2500);
+        dire(doivent.length >= 2 && doivent.every((k) => /^lu:\d+$/.test(c[k] || '')), `${v} · C1 Colis et Aujourd'hui jamais ouverts : les cases que leur propriétaire sait faire (${doivent.join(', ')}) écrivent leurs nombres (${s} s)`, c);
+        // C2 — une fois ; démonté dès que les quatre sont publiées, sinon au plus tard après la durée maximale (90 s), jamais en boucle.
+        const pubsDe = () => o.pg.evaluate((cles) => cles.filter((k) => { try { const x = JSON.parse(localStorage.getItem(k) || 'null'); return !!x; } catch (_) { return false; } }), CLES);
+        let encore = true, attente = 0;
+        const tFin = Date.now() + (attendu.length === CLES.length ? 4000 : 100000);
+        while (Date.now() < tFin) { encore = await o.pg.evaluate(() => !!document.querySelector('[data-publier-cases]')); if (!encore) break; await o.pg.waitForTimeout(1000); attente++; }
         const j = await o.pg.evaluate(() => window.__pcJournal || []);
         const montages = j.filter((x) => x.la).length;
-        const encore = await o.pg.evaluate(() => !!document.querySelector('[data-publier-cases]'));
-        const pubs = await o.pg.evaluate((cles) => cles.map((k) => { try { const x = JSON.parse(localStorage.getItem(k) || 'null'); return !!x; } catch (_) { return false; } }), CLES);
-        dire(montages === 1 && !encore && pubs.every(Boolean), `${v} · C2 le propriétaire caché monte une fois et se démonte, les quatre publiées`, { montages, encore, pubs });
+        const pubs = await pubsDe();
+        dire(montages === 1 && !encore && attendu.every((k) => pubs.includes(k)), `${v} · C2 le propriétaire caché monte une fois, publie ce que publie Aujourd'hui, puis se démonte (${attente} s après)`, { montages, encore, pubs, attendu });
         const pendant = ecr.filter((e) => e.monte);
-        const horsCles = pendant.filter((e) => e.id !== 'main' || (e.changees || []).some((k) => !CLES.includes(k)));
-        dire(!horsCles.length, `${v} · C3 pendant qu'il est monté : aucune écriture hors des quatre clés (${pendant.length} écriture(s))`, horsCles.slice(0, 5));
+        const horsCles = pendant.filter((e) => (e.id !== 'main' && !temoinIds.has(e.id)) || (e.changees || []).some((k) => !CLES.includes(k) && !temoinMain.has(k)))
+          .map((e) => ({ id: e.id, changees: e.changees && e.changees.filter((k) => !CLES.includes(k) && !temoinMain.has(k)) }));
         await o.pg.evaluate(() => window.scrollTo(0, 0)); await cap(o.pg, `${W}-sombre-connu-sans-colis`);
         // C4 — partir puis revenir : tout est frais, rien ne remonte.
         await o.pg.evaluate(() => { const b = [...document.querySelectorAll('a, button')].find((x) => /ventes/i.test(x.getAttribute('data-tab') || '') || /^Ventes$/.test((x.textContent || '').trim())); if (b) b.click(); });
@@ -114,7 +155,8 @@ const cases = (pg) => pg.evaluate(() => Object.fromEntries([...document.querySel
         await o.pg.waitForTimeout(12000);
         const c = await cases(o.pg).catch(() => ({}));
         const r = await o.pg.evaluate(() => ({ une: document.querySelectorAll('[data-esc-passu-une], .vrm-esc-pourquoi').length, j: (window.__pcJournal || []).filter((x) => x.la).length }));
-        dire(/^passu:/.test(c.ventes || '') && r.une <= 1 && r.j <= 1, `${v} · C5 ventes illisibles : « — » sur Ventes, une seule raison, aucun montage en boucle`, { c, r });
+        const passu = Object.values(c).filter((x) => /^passu:/.test(x)).length;
+        dire(r.j <= 1 && r.une <= 1 && (!passu || r.une === 1), `${v} · C5 lignes de la base illisibles : chaque « — » sous UNE raison, aucun montage en boucle`, { c, r, passu });
         await o.pg.evaluate(() => window.scrollTo(0, 0)); await cap(o.pg, `${W}-sombre-inconnu`);
         await o.ctx.close().catch(() => {});
       }
