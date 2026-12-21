@@ -332,6 +332,20 @@ const categorie = (r) => (r.code === 200 && r.corps.ok === true ? (r.corps.quota
     });
   }
 
+  if (PARTIES.includes('S')) {
+    console.log('\n── S7 · Ce que la base accepte au nom d’un compte Gratuit / Extension (route `lignes-geste`, la base refuse le reste)');
+    await essaie('S7', async () => {
+      const LG = await import('file://' + path.join(RACINE, 'api', '_lib', 'lignes-geste.js'));
+      const fam = (id, data = {}) => LG.familleGeste(id, data);
+      // Invariants : le coffre d'une republication et les ventes captées passent ; les achats et `main` jamais.
+      dit(fam('coffre_70001_880001') === 'coffre' && fam('harvest_70001_orders_sold') === 'ventes' && fam('harvest_70001_orders_purchased') === null && fam('main') === null,
+        'coffre et ventes captées acceptés ; achats et `main` jamais', JSON.stringify([fam('coffre_70001_880001'), fam('harvest_70001_orders_sold'), fam('harvest_70001_orders_purchased'), fam('main')]));
+      // Grille du 21 déc. : « Extension : dans VRM, tes colis et tes bordereaux » — le bordereau capté (`harvest_{uid}_label_{tx}`,
+      // background.js `rangerBordereau`) doit pouvoir être rangé, sinon l'app n'a rien à imprimer.
+      grille(fam('harvest_70001_label_4400001') !== null, 'Extension : le bordereau capté par l’extension (`harvest_{uid}_label_{tx}`) est accepté par la base', 'familleGeste ⇒ ' + fam('harvest_70001_label_4400001'));
+    });
+  }
+
   if (PARTIES.includes('A')) {
     console.log('\n── A · L’écran que chaque geste de l’app OUVRE VRAIMENT : net, ou en aperçu (flouté, aucun geste) ?');
     await essaie('A', async () => {
@@ -374,6 +388,104 @@ const categorie = (r) => (r.code === 200 && r.corps.ok === true ? (r.corps.quota
     });
   }
 
+  if (PARTIES.includes('R')) await partieRendu();
+
   console.log(`\n${ok} vert(s), ${ko} rouge(s)${ecarts ? `, ${ecarts} écart(s) à la grille du 21 déc.${GRILLE ? '' : ' (dits, non bloquants : GRILLE=1 pour bloquer)'}` : ''}`);
   process.exit(ko ? 1 : 0);
 })();
+
+// ════════════════════════════════════════════════════════════════════════════
+//  R · L'APP RENDUE (vrai `dist/`, `BANC_DIST` sinon <racine>/dist ; 390 tactile et 1512 ; données du mode exemple).
+//  `mode=abonnement` servi à la forme du serveur pour chaque offre. On regarde : l'écran Ventes (là où l'on imprime
+//  ses bordereaux) est-il en aperçu ? la carte d'offre dit-elle quoi ? Paramètres → Abonnement montre-t-il les compteurs
+//  du Gratuit ? `SHOTS` : dossier des captures. `PARTIES=R` (lancé seul : il demande un navigateur).
+// ════════════════════════════════════════════════════════════════════════════
+async function partieRendu() {
+  require('./_porte-banc.cjs');
+  const http = require('http');
+  const { chromium } = require(path.join(DEPOT, 'node_modules', 'playwright'));
+  const DIST = process.env.BANC_DIST ? path.resolve(process.env.BANC_DIST) : path.join(RACINE, 'dist');
+  const PORT = Number(process.env.BANC_PORT) || 4567;
+  const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-parcours-offres');
+  fs.mkdirSync(SHOTS, { recursive: true });
+  if (!fs.existsSync(path.join(DIST, 'index.html'))) { dit(false, 'R : dist/ construit', DIST); return; }
+  const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+  const srv = http.createServer((q, r) => { let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html'; const p = path.join(DIST, f); if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(fs.readFileSync(p)); });
+  await new Promise((res) => srv.listen(PORT, res));
+  const d = await import('file://' + path.join(RACINE, 'src', 'exempleDonnees.js'));
+  const b = await import('file://' + path.join(RACINE, 'src', 'exempleBase.js'));
+  const PR = await import('file://' + path.join(RACINE, 'api', '_lib', 'plan-regle.js'));
+  const jeu = d.jeuExemple(Date.now());
+  const EX = { uid: d.UID_EXEMPLE, base: { lignes: jeu.lignes }, comptes: { lignes: jeu.comptes } };
+  const SESSION = { access_token: 'jeton-de-banc', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: EX.uid, email: 'vendeuse@exemple.test' } };
+  const base = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: true, prix: null, prixConforme: true, finPeriode: null, annuleFinPeriode: false, peutGerer: false, mentionsCompletes: true, essaiDispo: false, essaiJours: 3, prixAbonnement: null, offres: { extension: { ouvert: true, texte: '10,00 € / mois' }, solo: { ouvert: false }, pro: { ouvert: true, texte: '20,00 € / mois' } } };
+  const qG = (n) => Object.fromEntries(PR.ACTIONS_QUOTA.map((a) => [a, { utilise: a === 'republication' ? n : 0, plafond: PR.QUOTAS_GRATUIT[a].plafond, periode: PR.QUOTAS_GRATUIT[a].periode }]));
+  const ABO = {
+    gratuit: { ...base, plan: 'gratuit', statut: null, actif: false, acces: false, lecture: true, lectureSeule: true, droits: PR.droitsDuPlan('gratuit'), quotas: qG(3), finAncien: null },
+    extension: { ...base, plan: 'extension', statut: 'active', actif: true, peutGerer: true, acces: false, lecture: true, lectureSeule: true, finPeriode: iso(20), droits: PR.droitsDuPlan('extension'), quotas: null },
+    pro: { ...base, plan: 'pro', statut: 'active', actif: true, peutGerer: true, acces: true, lecture: true, lectureSeule: false, finPeriode: iso(20), droits: PR.droitsDuPlan('pro'), quotas: null },
+    essai: { ...base, plan: 'pro', statut: null, actif: false, acces: true, lecture: true, lectureSeule: false, droits: PR.droitsDuPlan('pro'), quotas: null, essaiServeur: { plan: 'pro', plateforme: null, debut: iso(-1), fin: iso(2) } },
+    resilie: { ...base, plan: 'gratuit', statut: 'canceled', actif: false, peutGerer: true, acces: false, lecture: true, lectureSeule: true, finPeriode: iso(-3), droits: PR.droitsDuPlan('gratuit'), quotas: qG(0), finAncien: iso(-3) },
+  };
+  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  const ouvrir = async (abo, tab, largeur, extraUrl = '') => {
+    const mobile = largeur < 600;
+    const ctx = await nav.newContext({ viewport: { width: largeur, height: mobile ? 844 : 950 }, isMobile: mobile, hasTouch: mobile, colorScheme: 'dark' });
+    const pg = await ctx.newPage();
+    const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
+    await pg.addInitScript((s) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_mfa_plus_tard_' + s.user.id, String(Date.now())); localStorage.setItem('vinted_dark', 'true'); localStorage.setItem('vrm_configuration', JSON.stringify({ etat: 'fait', at: '2026-11-01T10:00:00.000Z', statut: null, version: 1 })); const t = new Date().toISOString(); localStorage.setItem('vrm_parcours_plus_tard', JSON.stringify({ extension: t, emails: t, vinted: t, premiere: t, configuration: t })); } catch (_) {} }, SESSION);
+    await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
+    await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'jeton-de-banc', refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
+    const ecritures = [];
+    await pg.route('**/rest/v1/**', (r) => {
+      const u = r.request().url(), m = r.request().method();
+      if (/\/rpc\//.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
+      if (m !== 'GET' && m !== 'HEAD') ecritures.push(m + ' ' + u.slice(0, 90));
+      const url = new URL(u), table = url.pathname.slice('/rest/v1/'.length).split('/')[0];
+      const t = table === 'app_data' ? EX.base : table === 'vinted_accounts' ? EX.comptes : { lignes: [] };
+      const x = b.servirTable(t, { methode: m, url: url.pathname + url.search, entetes: r.request().headers(), corps: r.request().postData(), owner: EX.uid });
+      return r.fulfill({ status: x.status, headers: x.headers, body: x.status === 204 || x.body == null ? '' : (typeof x.body === 'string' ? x.body : JSON.stringify(x.body)) });
+    });
+    await pg.route('**/api/**', (r) => (/mode=abonnement/.test(r.request().url()) ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(abo) }) : r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' })));
+    await pg.goto(`http://localhost:${PORT}/?tab=${tab}${extraUrl}`, { waitUntil: 'domcontentloaded' });
+    await pg.waitForTimeout(5000);
+    return { ctx, pg, erreurs, ecritures };
+  };
+  const lire = (pg, tab) => pg.evaluate((tab) => {
+    const r = document.querySelector(`[data-attente-ecran="${tab}"]`);
+    const carte = document.querySelector('[data-carte-apercu]');
+    const imprimer = [...document.querySelectorAll(`[data-attente-ecran="${tab}"] button`)].filter((x) => /Imprimer|bordereau/i.test(x.innerText || x.getAttribute('aria-label') || ''));
+    return { ecran: !!r, apercu: !!(r && r.hasAttribute('data-apercu')), floutes: r ? r.querySelectorAll('[data-apercu-floute]').length : 0, carte: carte ? (carte.innerText || '').replace(/\s+/g, ' ').slice(0, 160) : '', raison: carte ? (carte.getAttribute('data-apercu-raison') || '') : '', imprimer: imprimer.length, imprimerNet: imprimer.filter((x) => !x.closest('[data-apercu-floute]') && !x.closest('[inert]')).length, porte: !!document.querySelector('[data-abonnement-requis]') };
+  }, tab);
+  try {
+    for (const largeur of [390, 1512]) {
+      console.log(`\n── R · ${largeur} px : Ventes (là où l’on imprime ses bordereaux), par offre`);
+      for (const [nom, abo] of Object.entries(ABO)) {
+        await essaie('R ' + nom + largeur, async () => {
+          const { ctx, pg, erreurs, ecritures } = await ouvrir(abo, 'ventes', largeur);
+          const v = await lire(pg, 'ventes');
+          await pg.screenshot({ path: path.join(SHOTS, `ventes-${nom}-${largeur}.png`) }).catch(() => {});
+          const sansErreur = erreurs.length === 0 && !v.porte && v.ecran;
+          if (nom === 'pro' || nom === 'essai') dit(sansErreur && !v.apercu && !v.carte, `${nom} : Ventes nettes, aucune carte d’offre`, JSON.stringify({ v, erreurs: erreurs.slice(0, 2) }));
+          if (nom === 'gratuit' || nom === 'resilie') dit(sansErreur && v.apercu && v.floutes > 0 && v.carte.length > 0 && ecritures.length === 0, `${nom} : Ventes en aperçu (extrait net, reste flouté), une carte d’offre, aucune écriture`, JSON.stringify({ v, ecritures: ecritures.slice(0, 2), erreurs: erreurs.slice(0, 2) }));
+          if (nom === 'extension') {
+            dit(sansErreur, 'extension : Ventes s’ouvre (ni porte, ni erreur)', JSON.stringify({ v, erreurs: erreurs.slice(0, 2) }));
+            grille(!v.apercu, 'extension : Ventes (À envoyer, Imprimer) NETTES — « dans VRM, tes colis et tes bordereaux »', JSON.stringify(v));
+          }
+          await ctx.close();
+        });
+      }
+    }
+    console.log('\n── R · Paramètres → Abonnement : les compteurs du Gratuit (« 3/5 »), nets');
+    await essaie('R quotas', async () => {
+      const { ctx, pg, erreurs } = await ouvrir(ABO.gratuit, 'settings', 390, '&reglage=abonnement');
+      const q = await pg.evaluate(() => ({ lignes: [...document.querySelectorAll('[data-quota]')].map((e) => [e.getAttribute('data-quota'), e.getAttribute('data-quota-utilise'), (e.innerText || '').replace(/\s+/g, ' ')]), apercu: !!document.querySelector('[data-attente-ecran="settings"][data-apercu]') }));
+      await pg.screenshot({ path: path.join(SHOTS, 'parametres-gratuit-390.png') }).catch(() => {});
+      const rep = q.lignes.find((l) => l[0] === 'republication');
+      dit(erreurs.length === 0 && !q.apercu && rep && rep[1] === '3' && /3\s*\/\s*5/.test(rep[2]), 'Gratuit : Paramètres net, « Republications 3/5 » lu du serveur', JSON.stringify({ q, erreurs: erreurs.slice(0, 2) }));
+      const fav = q.lignes.find((l) => l[0] === 'favori');
+      grille(!!fav && /mois|month/i.test(fav[2]), 'Gratuit : les messages aux favoris se comptent « ce mois-ci »', fav ? fav[2] : 'aucune ligne');
+      await ctx.close();
+    });
+  } finally { await nav.close(); srv.close(); }
+}
