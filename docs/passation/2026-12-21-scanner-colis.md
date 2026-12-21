@@ -39,6 +39,17 @@ haut) : il voit l'article, son N°, l'état et le geste, puis touche « Ouvrir �
 - Lu seulement quand `navigator.onLine === false` ET que les sources ne sont pas prêtes ; en ligne, le scanner relit
   toujours les vraies sources. Rien de gardé ⇒ l'attente puis « pas encore lu » (jamais « aucun colis »).
 
+## Revue du design (21 déc., après les captures)
+- UN numéro à l'écran : celui qui a été rapproché, en entier (plus jamais « 55460002…000012 » : `court()` ne coupe plus, les
+  numéros renvoient à la ligne). Le bandeau du code lu ne vit que pendant la visée ; dès qu'une feuille est là, elle seule dit
+  le numéro. Le code brut de l'étiquette, s'il diffère (Code 128 Mondial Relay « 55… », ID13 sans clé), est sous « Pourquoi ? »
+  (`CodeBrut`, `data-scc-code-brut`), avec ce qu'il est.
+- Tuiles, pas capsules : dans la feuille, rayon ≤ 12 et aucun anneau (touches 12 sans contour, plein 12, état = tuile 10 + diode
+  6 px, bandeau et indice 10).
+- « Ouvre l'achat sur vinted.fr… » passe sous « Pourquoi ? » ; ouvert depuis les ventes (`envoyer`, `ventes`), il ne se dit pas.
+- Banc : aucun rayon > 12 dans la feuille (hors fermeture et diodes), aucun numéro coupé, le numéro rapproché écrit une fois.
+  `scanner-universel` et `scan-colissimo` lisent le code brut sous « Pourquoi ? » une fois la fiche là.
+
 ## Les formes de code-barres (règle 1) — et d'où elles viennent
 
 La comparaison finale est TOUJOURS l'égalité exacte (majuscules, lettres et chiffres) entre le n° tiré du code et un n°
