@@ -483,6 +483,7 @@ sans la fonction.
 - **21 déc. · « À envoyer » : rien lu ⇒ « — », un compte pas lu ⇒ le total connu + « <compte> pas lu · au moins » (jamais « 0 »)** : `vintedManque` sur `vrm_colis_aposter` (`src/colisCouverture.js`), lu par l'onglet Vinted, Aujourd'hui, la carte et « À distance » · banc `aposter-pas-su` · geste : aucun.
 - **21 déc. · Codes de retrait hors ligne « dans tous les cas »** : dès la panne courte (avant : rien 1 h), à froid ; liste hors ligne 805 → 777, sous la borne 800 gardée ; banc `codes-hors-ligne` en CI · geste : aucun.
 - **20 déc. · E-mails : « C’est à moi » n’existe plus** (sa décision) : l’adresse de transfert attribuée décide ; réclamation fermée (410), ni « À rattacher » ni rattrapage ; la quarantaine reste gardée, comptée au seul propriétaire · `2026-12-20-emails-sans-reclamer.md` · geste : trancher les adresses déclarées (même fichier).
+- **20 déc. · Logo SVG, voyant de l'extension (allumée/éteinte/pas su), marques en boîte 1,5×, filtre plateforme puis comptes** · banc `logo-extension-sites` · geste : aucun.
 - **21 déc. · Bien démarrer : « Qui numérote ? » se choisit de nouveau à l'étape 4** (le choix parti dans Paramètres le 12 déc. laissait l'étape impossible à cocher ; Paramètres garde son lien) · `src/etiquetage/EtiquetageReglage.jsx` · banc `demarrage-parcours` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier

@@ -233,7 +233,9 @@ const PETITES = () => {
       // D
       if (tel) {
         dit(M.vignettes > 0 && M.vignettes <= 40, `${nom} · D petites vignettes (≤ 40 px)`, M.vignettes);
-        dit(M.titres.length && M.titres.every((t) => t.l <= 2.05 && String(t.clamp) === '2' && t.ov === 'hidden'), `${nom} · D titres sur 2 lignes au plus, coupés proprement`, M.titres.slice(0, 4));
+        // (21 déc., relier-clair #2345, revue « les titres coupés à 390 ») au téléphone le titre passe à TROIS lignes au plus
+        // (src/styles-relier-glisser.css, `.vrm-rg[data-glisser-cote] .vrm-rg-titre`), toujours coupé proprement.
+        dit(M.titres.length && M.titres.every((t) => t.l <= 3.05 && String(t.clamp) === '3' && t.ov === 'hidden'), `${nom} · D titres sur 3 lignes au plus, coupés proprement`, M.titres.slice(0, 4));
         dit(M.metas.length && M.metas.every((l) => l <= 1.05), `${nom} · D une ligne de détails courte`, M.metas.slice(0, 6));
       }
       // E
