@@ -77,6 +77,8 @@ const MODES = {
   'facture-pro': ['porte', 'api/compte.js', 'facture Pro'], 'facture-autre': ['porte', 'api/compte.js', 'autre facture'],
   superpdp: ['porte', 'api/compte.js', 'facturation électronique'], favoris: ['porte', 'api/_lib/favoris.js', 'messages aux favoris'],
   operations: ['porte', 'api/_lib/operations.js', 'Organisation (écrit pour un membre)'], catalogue: ['porte', 'api/_lib/catalogue-prive.js', 'catalogue privé'],
+  // (21 déc., train 7 de main) Gratuit et Extension : la décision du serveur lit l'accès (`deps.accesDe`) et l'offre (`deps.planDe`).
+  automatismes: ['porte', 'api/_lib/automatismes.js', 'réglages des automatismes (accès + offre lus)'], 'lignes-geste': ['porte', 'api/_lib/lignes-geste.js', 'lignes de travail d’un geste (accès + offre lus)'],
   'bilan-mois': ['porte', 'api/_lib/bilan-mois.js', 'e-mail du bilan'], 'bilan-semaine-mail': ['porte', 'api/_lib/bilan-semaine-mail.js', 'e-mail de la semaine'],
   // base : au nom du vendeur (RLS) ou fonction SQL qui vérifie vrm_acces_pour
   commandes: ['base', null, 'ventes et achats légers : jeton du vendeur, fonctions SQL « security invoker » (042)'],
@@ -124,7 +126,7 @@ const MODES = {
   const modesNonRanges = modes.filter((m) => !MODES[m]);
   dit(modes.length > 40 && modesNonRanges.length === 0, `chacun des ${modes.length} modes de api/compte.js est rangé`, modesNonRanges.join(', '));
   const portes = [...Object.entries(FONCTIONS), ...Object.entries(MODES)].filter(([, v]) => v[0] === 'porte');
-  const sansPorte = portes.filter(([, [, f]]) => !/\baccesVendeur\b|rpc\/vrm_acces\b|\bdeps\.acces\b|\bacces\s*\(|typeof acces === 'function'|acces:\s*accesVendeur/.test(sansCommentaires(lireSrc(f))));
+  const sansPorte = portes.filter(([, [, f]]) => !/\baccesVendeur\b|\bdecisionServeur\b|\bdeps\.accesDe\b|rpc\/vrm_acces\b|\bdeps\.acces\b|\bacces\s*\(|typeof acces === 'function'|acces:\s*accesVendeur/.test(sansCommentaires(lireSrc(f))));
   dit(sansPorte.length === 0, `les ${portes.length} portes lisent la règle d’accès de la base`, sansPorte.map(([k, v]) => `${k} (${v[1]})`).join(', '));
   {
     const ligne = sansCommentaires(lireSrc(C)).split('\n').find((l) => /traiterAidant\(\{/.test(l)) || '';

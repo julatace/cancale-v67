@@ -20,7 +20,7 @@
 /* … et cette règle-là vit dans une couche (`@layer`) : son !important passe devant tout !important hors couche. Les encres
    qu'elle lit sont donc redéfinies sur la barre de l'éditeur (héritées par ses boutons) : le blanc gagne quelle que soit la règle. */
 .vrm-rq-barre { --n-v3-encre: #f4f4f5; --n-encre: #f4f4f5; }
-.vrm-rq .n-bouton[data-n-variante="plein"] { background: #f4f4f5 !important; color: #0b0b0d !important; min-height: 36px; padding: 0 18px; border-radius: 999px; }
+.vrm-rq .n-bouton[data-n-variante="plein"] { background: #f4f4f5 !important; color: #0b0b0d !important; min-height: 36px; padding: 0 18px; border-radius: 12px; }   /* (21 déc.) le bouton plein : UN rayon, 12 px partout (audit-bouton-plein) */
 .vrm-rq-scene { position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; min-width: 0; padding: 12px 16px; touch-action: none; }
 .vrm-rq-cadre { position: relative; flex: none; overflow: hidden; border-radius: 2px; background: #141416; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab;
   box-shadow: 0 0 0 1px rgb(255 255 255 / .14); transition: width .22s cubic-bezier(.2,.8,.2,1), height .22s cubic-bezier(.2,.8,.2,1); }
