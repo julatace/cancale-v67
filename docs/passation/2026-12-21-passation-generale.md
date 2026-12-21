@@ -104,8 +104,9 @@ Détail et pièges : `docs/passation/2026-12-20-suite-trains.md`.
   jobs bloquants fusionne ; l'autre reçoit UN vrai `git merge origin/main`, puis fusionne une fois vert.
 - **Train 8 (à bâtir sur le train 7 fusionné)** : `claude/email-colis-livre-21dec` (ee9e88cce2, « Ton colis a été livré » n'est
   plus une preuve d'arrivée), #2381 `claude/kops-retours-21dec` (81766cdef0 : version à monter, capacité `kopsretours` →
-  `tiersRecevoirDetails`, zips), `claude/kops-retours-design-21dec` (29f7be8706), `claude/apercu-tout-flou-21dec` (aperçu sans
-  aucune donnée, quand l'agent le donnera), le commit Q4 du banc achats-kops-point (`claude/kops-tout-21dec`, après 7045d0e519).
+  `tiersRecevoirDetails`, zips), `claude/kops-retours-design-21dec` (29f7be8706), `claude/apercu-tout-flou-21dec` (88a510d029 : aperçu
+  sans aucune donnée pour Gratuit/Extension/expiré/impayé), `claude/achats-design-21dec` (8cb1d020d8 : cartes de retrait, anneau
+  36 px, puces ; captures validées ; base #2333, pas encore main — vraie fusion), le commit Q4 du banc achats-kops-point (`claude/kops-tout-21dec`, après 7045d0e519).
 - **Prochain train app** : #2384 Arrivées (contient #2342 : « Nouveau » jusqu'à la rangée vue, animations Kops) — validé sur le fond ;
   **vérifier d'abord les captures à 390 px**. Pas dans #2383 ni #2378.
 - **Après la fusion du train 7** : `curl https://vrm.center/api/sante`, `https://vrm.center/extension-version.json` = 5.743.0 ;
