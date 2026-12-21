@@ -64,7 +64,7 @@ export const CATEGORIES = [
   { id: 'apparence', ic: 'palette', groupes: [
     { id: 'langue', items: ['langue', 'apparence', 'sombre', 'taille-texte', 'zoom', 'onglets-par-site'] },
     { id: 'ecrans', titre: 'parametres.g.ecrans', items: ['affichage-mode', 'onglets-barre', 'ma-journee', 'ordre-sites', 'atelier'] },
-    { id: 'stream', titre: 'parametres.g.stream', items: ['presentation', 'stream-on', 'stream'] },
+    { id: 'stream', titre: 'parametres.g.stream', items: ['fete-ventes', 'presentation', 'stream-on', 'stream'] },   // (21 déc.) la fête du robot, à côté de la présentation
     { id: 'raccourcis', titre: 'parametres.g.raccourcis', items: ['widget', 'raccourcis-siri', 'raccourcis-clavier'] },
   ] },
   // « Sécurité et données » : le panneau expert (§5, vocabulaire technique assumé) TEL QUEL, et ce qui touche aux données
