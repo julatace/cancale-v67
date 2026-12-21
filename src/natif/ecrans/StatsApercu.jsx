@@ -161,11 +161,11 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
   );
   const brefA = (
     <div className="n-st2-tuiles" role="list" data-st2-bref="achats" data-st2-pub={pub ? 'lue' : 'passu'}>
-      <Tuile k="achats" libelle={tr('aj.achats')} valeur={A ? nombre(A.n) : null} note={A ? '' : tr('st2.passuAchats')} attrs={{ 'data-sa-tuile-v': A ? String(A.n) : '' }}/>
+      <Tuile k="achats" libelle={tr('aj.achats')} valeur={A ? nombre(A.n) : null} note={A ? '' : tr('st2.passuAchats')} attrs={{ 'data-sa-tuile-v': A ? String(A.n) : '', 'data-sa-fenetre': f }}/>
       <Tuile k="panierAchat" libelle={tr('st2.panier')} valeur={A && A.panier != null ? montant(A.panier) : null}
-        note={!A ? '' : A.panier == null ? (A.n ? tr('st2.aucunPrix') : tr('st2.aucunAchat')) : A.sansPrix ? tr('st2.surPrix', { k: nombre(A.nPrix), n: nombre(A.n) }) : ''} attrs={{ 'data-sa-tuile-v': A ? cents(A.panier) : '' }}/>
+        note={!A ? '' : A.panier == null ? (A.n ? tr('st2.aucunPrix') : tr('st2.aucunAchat')) : A.sansPrix ? tr('st2.surPrix', { k: nombre(A.nPrix), n: nombre(A.n) }) : ''} attrs={{ 'data-sa-tuile-v': A ? cents(A.panier) : '', 'data-sa-fenetre': f }}/>
       <Tuile k="depense" libelle={tr('st2.depense')} valeur={A && A.total != null ? montant(A.total) : null}
-        note={!A ? '' : A.sansPrix ? tr('aj.sansPrix', { n: A.sansPrix }) : ''} attrs={{ 'data-sa-tuile-v': A ? cents(A.total) : '', 'data-st2-sans-prix': A ? String(A.sansPrix) : '' }}/>
+        note={!A ? '' : A.sansPrix ? tr('aj.sansPrix', { n: A.sansPrix }) : ''} attrs={{ 'data-sa-tuile-v': A ? cents(A.total) : '', 'data-st2-sans-prix': A ? String(A.sansPrix) : '', 'data-sa-fenetre': f }}/>
     </div>
   );
 
