@@ -12,7 +12,7 @@ function defautUniqueSiPartage(p,owner){if(!p||String(p.message||'').trim()!==ME
 import {lirePreuvesConversationsFavoris} from './favoris-preuves.js';
 import {ordreRecents,initialiserFile,vueFile,lancerFile,reserverFile,terminerFile,arreterFile,consommerFile,verifierReservation,cloreIncertains,trancherIncertain,reprendreFile,RefusFavoris,prolongerFile,expirerBail,versionAuMoins,refuserExtensionPerimee,MESSAGE_EXTENSION_PERIMEE} from './favoris-file.js';
 import {validerReglagesFavoris} from '../../src/reglagesFavoris.js';
-import {sendPushToAll,pushCategorieActive} from './push.js';
+import {sendPushToAll,pushCategorieActive,prefsDuVendeur} from './push.js';
 import {contexteVendeur} from './owner.js';
 import {DESTINATIONS} from './lien-notif.js';
 import {preparerMessageFavori} from '../../src/favorisVinted.js';
@@ -81,7 +81,9 @@ async function parametresDesAutresComptes(req,{owner,uid}){
 export function texteFinFavoris(fin){
   const {total=0,envoyes=0,incertains=0,interrompus=0,interrompue=false}=fin||{};
   const t=interrompue?'⏸️ Messages aux favoris : file interrompue':'✅ Messages aux favoris : file terminée';
-  const b=[`${envoyes} message${envoyes>1?'s':''} envoyé${envoyes>1?'s':''} sur ${total}`];
+  // (19 déc., Julien : « savoir quand tout est fini ») « 23 messages envoyés aux favoris, 2 non envoyés ».
+  const non=Math.max(0,total-envoyes-incertains-interrompus);
+  const b=[`${envoyes} message${envoyes>1?'s':''} envoyé${envoyes>1?'s':''} aux favoris${non?`, ${non} non envoyé${non>1?'s':''}`:''}`];
   if(incertains)b.push(`${incertains} à vérifier sur Vinted`);
   if(interrompus)b.push(`${interrompus} interrompu${interrompus>1?'s':''}`);
   return {title:t,body:b.join(' · ')+(interrompue?' — ouvre VRM pour voir pourquoi.':'.')};
@@ -94,7 +96,10 @@ async function notifierFinFavoris(owner,fin){
     // geste : rangée dans la cloche, elle ne sonne plus. Interrompue, ou des messages
     // à vérifier sur Vinted : elle sonne (il y a quelque chose à faire).
     const {interrompue=false,incertains=0,interrompus=0}=fin||{};
-    const discret=!interrompue&&!incertains&&!interrompus;
+    // (19 déc.) Elle SONNE par défaut (il veut savoir quand c'est fini) ; SON interrupteur (`finSeries.favoris === false`) la range
+    // sans sonner quand tout est parti — jamais quand il y a quelque chose à faire.
+    const prefs=await prefsDuVendeur().catch(()=>null);
+    const discret=!interrompue&&!incertains&&!interrompus&&!!(prefs&&prefs.finSeries&&prefs.finSeries.favoris===false);
     return sendPushToAll({cat:'favoris',title,body,url:DESTINATIONS.favorisFile(),tag:'favoris-file-'+String(fin.lot||''),...(discret?{discret:true}:{})});
   });
 }

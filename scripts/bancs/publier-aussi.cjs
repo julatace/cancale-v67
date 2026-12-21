@@ -87,6 +87,8 @@ function base(o = {}) {
     details[id] = { codes: { catalog_id: o.catalog || 1242 }, description: 'Portées deux fois, boîte d’origine.', couleur: 'Blanc', marque: 'Nike', taille: o.taille || '42', etat: 'Très bon état', photos: [photo(i, 1), photo(i, 2), photo(i, 3)] };
   });
   lignes.main = { vinted_annonce_numeros: fiches, vinted_buyprice_by_num: {} };
+  // (19 déc., ext. 5.722 `gesteappris`) le geste appris de SA main, rangé par l'app (scripts/bancs/publier-geste-appris.cjs).
+  if (o.geste) lignes.vrm_gestes_appris = { v: 1, sites: { leboncoin: o.geste } };
   lignes.vinted_item_details = details;
   lignes.lbc_publiees = { publiees: {} };
   lignes.lbc_listings = { items: {} };
@@ -110,7 +112,7 @@ let n = 0;
 const E = document.getElementById('etape');
 const opt = (l, v) => '<option value="">—</option>' + l.map((x) => '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>').join('');
 const etapes = [
-  () => '<label for="t">Titre de l’annonce</label><input id="t" name="subject" value="">',
+  () => ${o.inconnu ? `'<label for="t">Intitulé</label><input id="t" name="champ_a" value="">'` : `'<label for="t">Titre de l’annonce</label><input id="t" name="subject" value="">'`},
   () => S.rub !== 'Mode' ? '<p>Catégorie</p><button type="button" class="carte" role="radio" aria-checked="false" data-rub="Mode">Mode</button><button type="button" class="carte" role="radio" aria-checked="false" data-rub="Maison">Maison</button>'
      : '<p>Catégorie</p><button type="button" class="carte" role="radio" aria-checked="' + (S.cat === 'Chaussures') + '" data-cat="Chaussures">Chaussures</button><button type="button" class="carte" role="radio" aria-checked="' + (S.cat === 'Vêtements') + '" data-cat="Vêtements">Vêtements</button>',
   () => '<div role="radiogroup" aria-label="Univers">' + ['Homme', 'Femme', 'Enfant'].map((u) => '<label><input type="radio" name="u" value="' + u + '"' + (S.univers === u ? ' checked' : '') + '> ' + u + '</label>').join('') + '</div>'
@@ -120,12 +122,12 @@ const etapes = [
      + '<label for="et">État</label><select id="et">' + opt(['Neuf avec étiquette', 'Neuf sans étiquette', 'Très bon état', 'Bon état', 'État satisfaisant'], S.etat) + '</select>'
      + ${o.sansCouleur ? "''" : `'<label for="co">Couleur</label><select id="co">' + opt(['Blanc', 'Noir', 'Gris / Anthracite'], S.couleur) + '</select>'`},
   () => '<label for="ph">Photos</label><input id="ph" type="file" accept="image/*" multiple><div id="vigs">' + Array.from({ length: S.photos }, () => '<img class="vig" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">').join('') + '</div>',
-  () => '<label for="d">Description</label><textarea id="d" rows="6"></textarea>',
-  () => '<label for="p">Prix</label><input id="p" name="price" inputmode="numeric">',
-  () => '<label for="loc">Localisation</label><input id="loc" required value="69001 Lyon"><label><input type="checkbox" name="urgent"> Logo urgent 2,99 €</label><button type="button" id="pub">${o.renomme ? 'Envoyer' : 'Publier mon annonce'}</button>',
+  () => ${o.inconnu ? `'<label for="n">Note pour moi (jamais publiée)</label><textarea id="n" name="champ_note" rows="2"></textarea><label for="d">Votre texte</label><textarea id="d" name="champ_b" rows="6"></textarea>'` : `'<label for="d">Description</label><textarea id="d" rows="6"></textarea>'`},
+  () => ${o.inconnu ? `'<label for="p">Montant</label><input id="p" name="champ_c" inputmode="numeric">'` : `'<label for="p">Prix</label><input id="p" name="price" inputmode="numeric">'`},
+  () => '<label for="loc">Localisation</label><input id="loc" required value="69001 Lyon"><label><input type="checkbox" name="urgent"> Logo urgent 2,99 €</label><button type="button" id="pub" data-testid="submit-ad">${o.renomme ? 'Envoyer' : o.inconnu ? 'Mettre l’annonce en ligne' : 'Publier mon annonce'}</button>',
 ];
 function dessiner() {
-  E.innerHTML = etapes[n]() + (n < etapes.length - 1 ? '<div><button type="button" id="suiv">Continuer</button></div>' : '');
+  E.innerHTML = etapes[n]() + (n < etapes.length - 1 ? ${o.inconnu ? `'<div><button type="button" id="suiv" data-testid="step-next">Suite ›</button></div>'` : `'<div><button type="button" id="suiv">Continuer</button></div>'`} : '');
   const t = document.getElementById('t'); if (t) t.addEventListener('input', () => { S.titre = t.value; });
   const d = document.getElementById('d'); if (d) d.addEventListener('input', () => { S.description = d.value; });
   const p = document.getElementById('p'); if (p) p.addEventListener('input', () => { S.prix = p.value; });

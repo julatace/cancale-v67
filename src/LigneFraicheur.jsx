@@ -25,6 +25,7 @@ import { EXT_ATTENDUE, DEMANDE_REGLAGE_SOUS, useEtatEmailsComptes, useComptesExc
 import { tr } from './i18n/index.js';
 import { trj } from './i18n/react.js';
 import { relireSiVisible } from './rythmeLectures.js';
+import { messageLectureUtilisateur } from './lectureUtilisateur.js';
 // (15 nov., lot fiabilite-auto) L'extension de CE navigateur en retard : la ligne le dit, le paquet à côté.
 import { useRetardIci, phraseRetardIci } from './fiabilite/Fiabilite.jsx';
 import { Bouton as BoutonNatif } from './natif/Bouton.jsx';
@@ -127,18 +128,17 @@ export default function LigneFraicheur({ baseKO = false, comptes, onNav, publier
   const signature = `${f.etat}|${f.raison || ''}|${f.retards.map((r) => r.cle).join(',')}|${f.passu.join(',')}`;
   const fRef = React.useRef(f); fRef.current = f;
   React.useEffect(() => { if (publier) publierFraicheur(fRef.current); }, [signature, publier]);
-  // (11 déc., ext. 5.613 `autodiag`) Une lecture essentielle que l'extension signale en panne répétée (404, forme inconnue) :
-  // dite UNE fois par panne (signature gardée dans ce navigateur) ; la ligne `ext_appareil_*` (champ `pl`) reste en base.
-  const pannesL = cap && Array.isArray(cap.pannesLecture) ? cap.pannesLecture : [];
-  const sigPannes = pannesL.map((p) => p.signature).join(',');
+  // (19 déc., ext. 5.718 `routesadaptatives`) Le vendeur n'entend parler QUE de sa boîte, quand l'extension n'a pu reprendre
+  // seule (`code: 'geste'`) : UN message simple, une fois par incident, jamais la nuit (src/lectureUtilisateur.js). Les codes
+  // et adresses (404, forme inconnue) restent au propriétaire (Paramètres, « Lectures de Vinted »).
+  const pannesL = cap && Array.isArray(cap.pannesLecture) ? cap.pannesLecture : null;
+  const sigPannes = pannesL ? pannesL.map((p) => p.signature).join(',') : '?';
   React.useEffect(() => {
-    if (!publier || !sigPannes) return;
+    if (!publier || !pannesL) return;
     let dites = []; try { dites = JSON.parse(localStorage.getItem(PANNES_DITES) || '[]'); } catch (_) { dites = []; }
-    if (!Array.isArray(dites)) dites = [];
-    const neuves = pannesL.filter((p) => !dites.includes(p.signature));
-    if (!neuves.length) return;
-    try { window.dispatchEvent(new CustomEvent('vrm:toast', { detail: { texte: tr('fraicheur.panneLecture', { code: neuves[0].code, n: neuves.length }), ton: 'info' } })); } catch (_) {}
-    try { localStorage.setItem(PANNES_DITES, JSON.stringify(dites.concat(neuves.map((p) => p.signature)).slice(-40))); } catch (_) {}
+    const r = messageLectureUtilisateur(pannesL, { heure: new Date().getHours(), dites });
+    if (r.message) { try { window.dispatchEvent(new CustomEvent('vrm:toast', { detail: { texte: tr(r.message.cle), ton: 'info' } })); } catch (_) {} }
+    try { localStorage.setItem(PANNES_DITES, JSON.stringify(r.dites)); } catch (_) {}
   }, [sigPannes, publier]); // eslint-disable-line react-hooks/exhaustive-deps
   if (f.etat === 'cache') return null;
 
@@ -175,7 +175,7 @@ export default function LigneFraicheur({ baseKO = false, comptes, onNav, publier
         data-fraicheur-source={premier ? premier.source : undefined} data-fraicheur-cle={premier ? premier.cle : undefined}
         data-fraicheur-n={f.retards.length} data-fraicheur-passu={f.passu.length ? f.passu.join(',') : undefined}
         data-fraicheur-verifie={f.etat === 'a-jour' && f.verifieAt ? Math.max(0, Math.round((maintenant - f.verifieAt) / 60000)) : undefined}
-        data-pannes-lecture={pannesL.length || undefined}
+        data-pannes-lecture={(pannesL && pannesL.length) || undefined}
         data-fraicheur-a-relire={nommes.length || undefined} data-fraicheur-a-relire-noms={nommes.length ? nommes.join(',') : undefined}
         title={f.etat === 'retard' ? f.retards.map(phraseRetard).join(' · ') : undefined}
         data-alerte-capture={panne ? f.retards.filter((r) => r.source === 'panne').length : undefined} data-alerte-cle={panne ? premier.cleAlerte : undefined}>
@@ -217,7 +217,8 @@ export { phraseRetard };
 // « à l'instant », « il y a 3 min », puis l'heure de Paris (quandRelu).
 function quandReluCourt(t, maintenant) {
   const m = Math.max(0, Math.round((maintenant - t) / 60000));
-  if (m < 1) return 'à l’instant';
-  if (m < 60) return `il y a ${m} min`;
+  // (19 déc., clic-partout) dans SA langue (« checked à l’instant » en anglais) : les textes de autoT.*
+  if (m < 1) return tr('autoT.maintenant');
+  if (m < 60) return tr('autoT.min', { n: m });
   return quandRelu(t, maintenant);
 }

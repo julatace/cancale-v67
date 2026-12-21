@@ -9,6 +9,7 @@
 //   etat3 ('cours' | 'finalises' | 'annules' | 'retours' : la case d'Achats que SA lecture dit, 10 déc. ; absente ⇒ en cours), t (ms), href, flou,
 //   compte (le NOM lu du compte acheteur, '' sinon), compteCle (« site:identifiant » posé par SA lecture — le filtre Comptes, 5 déc.) }.
 import React from 'react';
+import { siteDansAchats } from './sitesAchats.js';   // (19 déc. soir) eBay n'entre pas dans Achats
 
 const parts = new Map();   // `${site}|${source}` → tuiles[]
 const abonnes = new Set();
@@ -25,7 +26,7 @@ export function publierTuilesSite(site, source, tuiles) {
   parts.set(k, l); setTimeout(prevenir, 0);   // publié pendant un rendu : prévenu APRÈS (jamais un setState dans un autre rendu)
 }
 
-export function tuilesSites() { const out = []; const vus = new Set(); for (const l of parts.values()) for (const t of l) { if (vus.has(t.cle)) continue; vus.add(t.cle); out.push(t); } return out; }
+export function tuilesSites() { const out = []; const vus = new Set(); for (const l of parts.values()) for (const t of l) { if (vus.has(t.cle) || !siteDansAchats(t.site)) continue; vus.add(t.cle); out.push(t); } return out; }
 
 export function useTuilesSites() {
   const [, maj] = React.useReducer((x) => x + 1, 0);

@@ -31,4 +31,7 @@ export default {
   "emk.remise.aucune": "All would go below their floor price: nothing was sent.",
   "emk.remise.ecartes": "Set aside ({n}) — below their floor price, or floor not read: {liste}",
   "emk.remise.ecartes.court": "Set aside: {n} (floor price)",
+  "plu.titre": "Not read from eBay",
+  "plu.reessayer": "Try again",
+  "plu.voir": "See above",
 };

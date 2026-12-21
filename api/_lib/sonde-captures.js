@@ -73,6 +73,7 @@ export const MIN_COMPTES = 2;
 export const FENETRE_ADRESSE_MS = 72 * 3600e3;
 export const PERIME_MS = 36 * 3600e3;          // deux passages par jour : au-delà, l'état n'est plus su
 export const ADRESSES_MAX = 10;
+export const CHANGEMENTS_MAX = 10;
 
 const ms = (v) => { const t = typeof v === 'number' ? v : Date.parse(String(v || '')); return Number.isFinite(t) && t > 0 ? t : null; };
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -127,13 +128,14 @@ export function jugerCaptures({ lignes, reponses, diags, maintenant = Date.now()
       const at = ms(objet(v).at); const st = Number(objet(v).st);
       if (!at || maintenant - at > FENETRE_ADRESSE_MS || !Number.isFinite(st)) continue;
       const a = parAdresse.get(cle) || { erreurs: new Set(), succes: new Set(), st: null, dernier: 0, navs: new Set() };
-      if (estErreur(st)) { a.erreurs.add(c); if (at >= a.dernier) { a.st = st; a.dernier = at; } }
+      if (estErreur(st)) { a.erreurs.add(c); if (at >= a.dernier) { a.st = st; a.dernier = at; } if (!a.premier || at < a.premier) a.premier = at; }
       else if (estSucces(st)) a.succes.add(c);
       parAdresse.set(cle, a);
     }
   }
   // Les compteurs « commandes absentes » de chaque navigateur (aujourd'hui ou hier).
   const diagTypes = {};
+  const changements = changementsDe(diags, maintenant);
   for (const r of diags) {
     const dg = objet(r && r.diag);
     const n = { ...objet(objet(dg.hier).n), ...objet(objet(dg.auj).n) };
@@ -151,7 +153,7 @@ export function jugerCaptures({ lignes, reponses, diags, maintenant = Date.now()
     const parComptes = a.erreurs.size >= MIN_COMPTES && a.erreurs.size > a.succes.size;
     const parNavs = a.navs.size >= MIN_COMPTES;
     if (!parComptes && !parNavs) continue;
-    adresses.push({ cle, st: a.st || 404, comptes: a.erreurs.size, succes: a.succes.size, navigateurs: a.navs.size, types: ADRESSES_TYPES[cle] || [], dernier: iso(a.dernier) });
+    adresses.push({ cle, st: a.st || 404, comptes: a.erreurs.size, succes: a.succes.size, navigateurs: a.navs.size, types: ADRESSES_TYPES[cle] || [], dernier: iso(a.dernier), ...(a.premier ? { premier: iso(a.premier) } : {}) });
   }
   adresses.sort((x, y) => y.comptes - x.comptes || x.cle.localeCompare(y.cle));
   // 3. Les problèmes.
@@ -162,9 +164,42 @@ export function jugerCaptures({ lignes, reponses, diags, maintenant = Date.now()
   // 23 nov.) ⇒ rien à dire ; une adresse qui ne sert aucun type suivi ⇒ rien à dire. Elle reste dans `adresses`
   // (Paramètres → Tout va bien ?), elle ne sonne plus.
   // Le type est « ok » mais n'a rien reçu DEPUIS la dernière erreur de l'adresse ⇒ l'alerte précoce reste (avant les 24 h).
-  const manque = (a) => (a.types || []).some((t) => !types[t] || types[t].etat !== 'ok' || !(ms(types[t].dernier) > ms(a.dernier)));
+  // (19 déc., Julien : « pourquoi je reçois ça ») La donnée reçue APRÈS la PREMIÈRE erreur de l'adresse (sur un compte) : elle
+  // arrive par une autre route, l'adresse morte n'est que ré-essayée (une fois par jour et par compte) — rien ne manque. Avant :
+  // la comparaison à la DERNIÈRE erreur rouvrait l'incident à chaque ré-essai (16, 17, 18, 19 déc. : « en panne », « c'est
+  // reparti », « risquent de ne plus être lus », alors que les messages étaient lus).
+  const manque = (a) => (a.types || []).some((t) => {
+    const ty = types[t];
+    if (!ty || ty.etat !== 'ok') return true;
+    const d = ms(ty.dernier);
+    return !(d > ms(a.premier || a.dernier));
+  });
   for (const a of adresses.slice(0, ADRESSES_MAX)) if (manque(a)) problemes.push({ cle: `adresse:${a.cle}`, sorte: 'adresse', adresse: a.cle, st: a.st, comptes: a.comptes, navigateurs: a.navigateurs, types: a.types });
-  return { at: iso(maintenant), actifs: actifs.length, types, adresses: adresses.slice(0, ADRESSES_MAX), problemes, diag: Object.fromEntries(Object.entries(diagTypes).map(([k, s]) => [k, s.size])) };
+  return { at: iso(maintenant), actifs: actifs.length, types, adresses: adresses.slice(0, ADRESSES_MAX), problemes, changements, diag: Object.fromEntries(Object.entries(diagTypes).map(([k, s]) => [k, s.size])) };
+}
+// (19 déc., ext. 5.718 `routesadaptatives`) « CHANGEMENTS DE VINTED » : ce que chaque navigateur a vu changer (`derives` de sa
+// fiche : notion, ancienne adresse, nouvelle, code, repris ou non — des chemins faits de mots, aucune valeur), regroupé par
+// changement, sur 7 jours. Au PROPRIÉTAIRE seul (`capturesProprietaire`) ; jamais dans `capturesPubliques`.
+const NOTIONS_DERIVE = new Set(['boite', 'annonces', 'commandes', 'transactions', 'favoris', 'bordereaux', 'profil']);
+const cheminSur = (c) => (typeof c === 'string' && /^\/[\w{}./-]{0,119}$/.test(c) ? c : null);
+export function changementsDe(diags, maintenant = Date.now()) {
+  const m = new Map();
+  for (const r of Array.isArray(diags) ? diags : []) {
+    for (const x of Array.isArray(r && r.dv) ? r.dv.slice(0, 20) : []) {
+      const o = objet(x); const at = Number(o.at) || 0;
+      if (!NOTIONS_DERIVE.has(o.n) || !cheminSur(o.de) || !(maintenant - at <= 7 * 864e5) || at > maintenant + 6e4) continue;
+      const vers = o.vers == null ? null : cheminSur(o.vers);
+      const cle = `${o.n}|${o.de}|${vers || ''}`;
+      const c = m.get(cle) || { notion: o.n, de: o.de, vers, st: String(o.st || '').replace(/[^\w]/g, '').slice(0, 8), repris: !!vers && o.ok === true, navigateurs: new Set(), dernier: 0 };
+      c.navigateurs.add(String(r.id)); if (at > c.dernier) { c.dernier = at; c.st = String(o.st || '').replace(/[^\w]/g, '').slice(0, 8); }
+      if (vers && o.ok === true) c.repris = true;
+      m.set(cle, c);
+    }
+  }
+  // Un échec sans reprise est effacé par une reprise vue ensuite pour la même notion et la même ancienne adresse.
+  const l = [...m.values()].map((c) => ({ ...c, navigateurs: c.navigateurs.size, dernier: iso(c.dernier) }));
+  const repris = new Set(l.filter((c) => c.repris).map((c) => `${c.notion}|${c.de}`));
+  return l.filter((c) => c.repris || !repris.has(`${c.notion}|${c.de}`)).sort((a, b) => (ms(b.dernier) || 0) - (ms(a.dernier) || 0)).slice(0, CHANGEMENTS_MAX);
 }
 
 // ── LES TEXTES (fixes, sans aucune donnée d'un vendeur) ─────────────────────
@@ -272,7 +307,7 @@ export function etatApres(precedent, jugement, aDire, jour) {
   for (const x of aDire) for (const k of clesIncident(x)) if (!dits[k]) dits[k] = jour;
   const debuts = {};
   for (const x of jugement.problemes || []) debuts[x.cle] = objet(p.debuts)[x.cle] || jugement.at;
-  return { v: 1, rev: Number(p.rev) || 0, at: jugement.at, actifs: jugement.actifs, types: jugement.types, adresses: jugement.adresses, problemes: jugement.problemes, diag: jugement.diag, dits, debuts };
+  return { v: 1, rev: Number(p.rev) || 0, at: jugement.at, actifs: jugement.actifs, types: jugement.types, adresses: jugement.adresses, problemes: jugement.problemes, changements: Array.isArray(jugement.changements) ? jugement.changements : [], diag: jugement.diag, dits, debuts };
 }
 
 // ── LA PROJECTION PUBLIQUE (/api/sante → les écrans de TOUS les clients) ────
@@ -302,7 +337,8 @@ export function capturesProprietaire(data, maintenant = Date.now()) {
     return { type, etat: perime ? 'pas_su' : (['ok', 'panne', 'pas_su'].includes(t.etat) ? t.etat : 'pas_su'), dernier: ms(t.dernier) ? iso(ms(t.dernier)) : null, comptes: Number(t.comptes) || 0, frais: Number(t.frais) || 0 };
   });
   const adresses = perime ? [] : (Array.isArray(d.adresses) ? d.adresses : []).slice(0, ADRESSES_MAX).map((a) => ({ cle: String(objet(a).cle || '').slice(0, 160), st: Number(objet(a).st) || null, comptes: Number(objet(a).comptes) || 0, navigateurs: Number(objet(a).navigateurs) || 0 }));
-  return { at: iso(at), perime, actifs: Number(d.actifs) || 0, types, adresses };
+  const changements = perime ? [] : (Array.isArray(d.changements) ? d.changements : []).slice(0, CHANGEMENTS_MAX).map((c) => ({ notion: String(objet(c).notion || '').slice(0, 20), de: String(objet(c).de || '').slice(0, 120), vers: objet(c).vers ? String(objet(c).vers).slice(0, 120) : null, st: String(objet(c).st || '').slice(0, 8), repris: objet(c).repris === true, navigateurs: Number(objet(c).navigateurs) || 0, dernier: objet(c).dernier || null }));
+  return { at: iso(at), perime, actifs: Number(d.actifs) || 0, types, adresses, changements };
 }
 
 // ── LE PASSAGE (entrées et sorties injectées) ───────────────────────────────
@@ -346,11 +382,13 @@ export async function passageSondeCaptures({ maintenant = Date.now(), lireLignes
   return { fait: true, problemes: jugement.problemes.length, envoye: aDire.length > 0, ...(aDire.length ? { dits: aDire.map((p) => p.cle), texte: t.body, notif, mail } : {}), ...(reparti ? { reparti } : {}) };
 }
 
+// (19 déc.) « Détail : Paramètres → Tout va bien ? » sous une alerte se lisait « tout va bien » : le nom de la rubrique, pas l'écran.
+export const DETAIL_PROPRIO = 'Le détail technique, pour toi seul : Paramètres, rubrique « Lectures de Vinted ».';
 // (11 déc., lot emails-da-vrm) L'alerte au propriétaire passe par LE gabarit des e-mails (api/_lib/mail-gabarit.js) :
 // le même sujet, les mêmes faits (le problème, où voir le détail, une fois par jour), texte brut ET HTML.
 export function mailSonde(t) {
   const { texte, html } = gabaritMail({
-    titre: t.title, surtitre: 'Alerte', paras: [t.body], suite: [...(t.pourquoi ? [`Pourquoi ? ${t.pourquoi}`] : []), 'Détail : Paramètres → Tout va bien ?'],
+    titre: t.title, surtitre: 'Alerte', paras: [t.body], suite: [...(t.pourquoi ? [`Pourquoi ? ${t.pourquoi}`] : []), DETAIL_PROPRIO],
     bouton: { mot: 'Ouvrir Paramètres', url: `${SITE}/?tab=settings` },
     pied: { texte: 'Cette alerte part une fois par panne. Un message te dira quand c’est reparti.' },
   });
@@ -359,7 +397,7 @@ export function mailSonde(t) {
 // (16 déc.) « C'est reparti » : une fois, quand l'incident dit est fini.
 export function mailReparti(t) {
   const { texte, html } = gabaritMail({
-    titre: t.title, surtitre: 'Info', paras: [t.body], suite: ['Détail : Paramètres → Tout va bien ?'],
+    titre: t.title, surtitre: 'Info', paras: [t.body], suite: [DETAIL_PROPRIO],
     bouton: { mot: 'Ouvrir Paramètres', url: `${SITE}/?tab=settings` },
     pied: { texte: 'Ce message part une fois, à la fin d’une panne.' },
   });
@@ -370,7 +408,7 @@ export function mailReparti(t) {
 export const SELECT_LIGNES = 'id,owner,updated_at,cap:meta->>capturedAt';
 export const requetesLignes = () => Object.values(TYPES).map((s) => `app_data?id=like.harvest_*_${s}&select=${SELECT_LIGNES}`);
 export const REQ_REPONSES = 'app_data?id=like.harvest_*_seen_urls&select=id,owner,rep:data->reponses';
-export const REQ_DIAGS = 'app_data?id=like.ext_appareil_*&select=id,owner,diag:data->diag';
+export const REQ_DIAGS = 'app_data?id=like.ext_appareil_*&select=id,owner,diag:data->diag,dv:data->derives';
 
 // ── LA LECTURE DE LA LIGNE D'ÉTAT POUR LES ROUTES (/api/sante, ?mode=alertes) ──
 // Trois états : objet · null (absente ou illisible : la route dit « pas su », jamais
@@ -380,7 +418,7 @@ import { gabaritMail, SITE } from './mail-gabarit.js';
 import { fetchAvecDelai as fetchSonde } from './fetch-delai.js';
 let memoSonde = null;
 // Projetée : ce que les deux projections lisent, jamais `data` entière (§4.4 ; les dits et débuts restent au serveur).
-export const SELECT_ROUTE = 'at:data->at,actifs:data->actifs,types:data->types,adresses:data->adresses';
+export const SELECT_ROUTE = 'at:data->at,actifs:data->actifs,types:data->types,adresses:data->adresses,changements:data->changements';
 export async function lireSondeCaptures({ env = process.env, fetcher = fetchSonde, maintenant = Date.now() } = {}) {
   if (memoSonde && maintenant - memoSonde.t < 30e3) return memoSonde.v;
   const service = env.SUPABASE_SERVICE_KEY || '';

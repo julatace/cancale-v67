@@ -18,11 +18,11 @@ export { useARegler };
 
 const VISIBLES = 3;
 
-export default function ARegler({ onglet, Icon, Photo = null, groupes = null, ouvertDefaut = false }) {
+export default function ARegler({ onglet, Icon, Photo = null, groupes = null, ouvertDefaut = false, sans = null }) {
   if (Icon && !iconePosee()) poserIcone(Icon);   // les glyphes natifs (chevron) = les tracés de l'app
   const pub = useARegler();
   const source = groupes || (pub ? pub.groupes : null);
-  const liste = React.useMemo(() => (source ? groupesDe(onglet, source, { completer: atelierCompleter(), titreCompleter: (n) => (n > 0 ? tr('v2.reg.completerN', { n }) : tr('v2.reg.completer')) }) : []), [source, onglet]);
+  const liste = React.useMemo(() => (source ? groupesDe(onglet, source, { completer: atelierCompleter(), titreCompleter: (n) => (n > 0 ? tr('v2.reg.completerN', { n }) : tr('v2.reg.completer')) }).filter((g) => !(Array.isArray(sans) && sans.includes(String(g.id || '').split(':')[0]))) : []), [source, onglet, sans]);
   const presse = liste.some((g) => g.ambre);
   const [choix, setChoix] = React.useState(null);        // null = le défaut (ouvert seulement si ça presse)
   const [tout, setTout] = React.useState(false);

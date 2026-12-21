@@ -567,6 +567,15 @@ function vrmVerifVisible(sel) {
   .carte, .question { background-color: var(--vu-coque-uni); background-image: var(--vu-coque); color: var(--vu-sur); border: 1px solid rgb(255 255 255/.14);
     border-radius: 22px; padding: 12px; width: min(380px, calc(100vw - 24px)); box-shadow: 0 1px 2px rgb(0 0 0/.2), 0 30px 60px -24px rgb(0 0 0/.75); }
   .carte:has(.q4), .carte:has(.listes), .carte:has(.apercu) { width: min(380px, calc(100vw - 24px)); }
+  /* 5.729 (21 déc.) LA FEUILLE D'ACCORD (« Partager ta session Vinted avec VRM ? », 5.706) et « c'est bien un de tes comptes ? » :
+     la coque suit les jetons --vu-* (sombre par défaut, claire avec l'app en « Clair »), mais le texte et les deux boutons
+     suivaient encore les --vb-* du système — titre noir sur noir (1,04:1), « Refuser » blanc sur gris clair (1,24:1). Tout suit
+     maintenant la même coque (banc carte-orion-sans-onglet, contrastes ≥ 4,5:1). */
+  .question .tete b, .question .q, .question > .val { color: var(--vu-sur); }
+  .question > .val.gris { color: var(--vu-sur-2); }
+  .question .fermer { color: var(--vu-sur-2); }
+  .question > .b:not(.sec) { background: var(--vu-plein); color: var(--vu-plein-encre); }
+  .question > .b.sec { background: var(--vu-teinte-appui, var(--vu-socle)); color: var(--vu-sur); border: 1px solid var(--vu-filet); box-shadow: none; }
   .contenu > :not(.tete):not(.fermer):not(.b):not(style), .carte > .connexion, .question > .err {
     background: var(--vu-plaque); color: var(--vu-encre); border: 0; border-radius: 18px; box-shadow: var(--vu-ombre); -webkit-backdrop-filter: none; backdrop-filter: none; margin: 8px 0 0; }
   .contenu > .t5, .contenu > .vu-sous, .contenu > .maj5, .contenu > .fermer { background: transparent !important; box-shadow: none !important; padding: 0; border-radius: 0; color: var(--vu-sur) !important; }
@@ -7785,7 +7794,7 @@ function vrmVerifVisible(sel) {
   //    republication, gestes en masse) sont laissées à l'ordinateur et dites (VRM_UI.telephone : la preuve est le paquet).
   const tel10 = () => { try { return !!(globalThis.VRM_UI && globalThis.VRM_UI.telephone && globalThis.VRM_UI.telephone()); } catch (_) { return false; } };
   const PAGES_TEL10 = { annonces: 'v6t_articles', ventes: 'v6t_commandes', messages: 'v6t_messagerie' };
-  const nomPage6 = (k) => TU((tel10() && PAGES_TEL10[k]) || PAGES6[k]);
+  const nomPage6 = (k) => (k === 'favoris' && siteIci6() === 'vestiaire' ? TU('p_interesses') : TU((tel10() && PAGES_TEL10[k]) || PAGES6[k]));   // 20 déc. : sur Vestiaire, les « personnes intéressées » (son mot)
   // La ligne « depuis l'ordinateur » : jamais un bouton d'envoi ici ; `lien` = la page de VRM qui met l'envoi en file pour
   //    l'ordinateur (le relais `cmd_dist_*`, geste `favoris`) — seulement là où ce relais existe.
   const ordiHtml10 = (lien) => `<div class="tel10-ordi" data-tel10-ordi><span>${esc(TU('t10_ordi'))}</span>${lien ? `<a class="vu-btn vu-sec tel10-b" href="${esc(lien)}" target="_blank" rel="noopener" data-tel10-vrm>${esc(TU('t10_ordi_b'))}</a>` : ''}</div>`;
@@ -7882,6 +7891,20 @@ function vrmVerifVisible(sel) {
     if (!l.length) return '';
     const hh = (t) => { try { return new Date(Number(t)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
     return `<section class="sec6" data-prog-verif="${l.length}">${l.map((v) => `<div class="conf5" role="status" data-prog-verif-etat="${v.aToi ? 'a-toi' : 'attente'}"><p>${esc(TU(v.aToi ? 'rv_24h' : 'rv_pause', { t: v.titre || v.nouvelId }))}</p>${v.aToi ? `<div class="outils"><button type="button" class="vu-btn vu-plein" data-prog-verif-reprendre="${esc(v.id)}">${esc(TU('rv_reprendre'))}</button></div>` : `<p class="note5">${esc(TU('rv_relu', { h: hh(v.prochaine) }))}</p>`}</div>`).join('')}</section>`;
+  }
+  // 5.671 (16 déc.) : la page « Santé » est retirée depuis le 12 déc. (MIGRE_ONGLET6) — un compte que Vinted a RESTREINT,
+  //    SUSPENDU ou BLOQUÉ (la même règle `santeCompte` du fond, `santeCarte`) se dit EN CLAIR sur l'Accueil, en tête, avec ce
+  //    que ça fait et quoi faire ; le détail reste sous « Pourquoi ? ». Rien d'écrit tant que la santé n'est pas lue (« pas su »).
+  function restrictionsAccueilHtml() {
+    lireSante(false);
+    const cs = santeV && santeV.ok && Array.isArray(santeV.comptes) ? santeV.comptes : [];
+    const l = cs.filter((c) => c && c.sante && ['restreint', 'suspendu', 'bloque'].includes(c.sante.raison));
+    if (!l.length) return '';
+    const jjmm = (d) => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '');
+    return `<section class="sec6" data-accueil-restreint="${l.length}">${l.map((c) => { const v = c.sante;
+      const raison = TU('sa_r_' + (v.raison === 'restreint' && !v.date ? 'restreint_sans' : v.raison), { d: jjmm(v.date) });
+      const geste = v.geste ? TU('sa_g_' + v.geste, {}) : '';
+      return `<div class="conf5" role="status" data-sante-compte="${esc(c.uid)}" data-sante-etat="${esc(v.etat)}" data-sante-raison="${esc(v.raison)}"><p><b>${esc(c.nom || c.uid)}</b> · ${esc(raison)}</p>${geste ? `<p class="note5" data-sante-geste="${esc(v.geste)}">${esc(geste)}</p>` : ''}</div>`; }).join('')}</section>`;
   }
   function noteAccueilHtml() {
     const c = santeDuCompte6();
@@ -8142,7 +8165,7 @@ function vrmVerifVisible(sel) {
     void tuile; void ventesJour; void aExpedier; void nonLus; void enVente;
     const prets6 = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter(imprimable) : [];
     const geste6 = prets6.length ? `<section class="sec6 acc6-geste" data-accueil-geste="imprimer"><button type="button" class="vu-btn vu-plein" data-imprimer-n="${esc(prets6.slice(0, 10).map((x) => x.tx).join(','))}"${impEnVol ? ' aria-busy="true"' : ''}>${esc(TU(prets6.length === 1 ? 'imp_un' : 'v9_imp', { n: Math.min(10, prets6.length) }))}</button></section>` : '';
-    return `<div class="acc6" data-accueil-page>${aussiIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}
+    return `<div class="acc6" data-accueil-page>${restrictionsAccueilHtml()}${aussiIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}
       ${geste6}
       ${accueilEtatHtml(e)}
       ${e && e.plateforme === 'vinted' ? `<section class="sec6" data-accueil-sante>${noteAccueilHtml()}${j ? `<p class="note5" data-accueil-jauge>${esc(TU(j.complet ? 'c_heure' : 'c_heure_min', { n: nbFr(j.h), max: nbFr(j.maxH) }))} · ${esc(TU('c_jour', { n: nbFr(j.j), max: j.maxJ ? nbFr(j.maxJ) : '—' }))}</p>` : ''}</section>` : ''}
@@ -9231,7 +9254,13 @@ function vrmVerifVisible(sel) {
   //    `modeCx` : 'mdp' · 'code' · 'creer' (créer un compte, par code) · 'saisie' (les cases du code).
   // 12 déc. : la surface de connexion s'ouvre sur le CHOIX (phrase, état, « Se connecter avec VRM », lien e-mail) ; le formulaire
   //    e-mail est derrière le lien. `cxAttente6` : la liaison par vrm.center est demandée (« En attente de VRM… »).
-  let cxVue6 = 'choix', cxAttente6 = false;
+  // 5.729 (20 déc., `orioncode`) : sur ORION (iPhone), la carte s'ouvre sur le CODE PAR E-MAIL, pas sur « Se connecter avec
+  //    VRM » (12 déc.), qui part sur vrm.center : Julien, 8 nov., sur Orion : « que ça n'ouvre AUCUN autre onglet ». La liaison
+  //    par vrm.center reste en lien sous le formulaire. Ailleurs (Chrome, Edge, Firefox) : le choix, inchangé.
+  const ORION_CODE = (() => { try { return globalThis.__vrmOrionCompat === true; } catch (_) { return false; } })();
+  let cxVue6 = ORION_CODE ? 'formulaire' : 'choix', cxAttente6 = false;
+  // 5.729 : le verrou du champ de code (dit par le fond, `<code-verrou-ext>`) — l'heure où il se rouvre.
+  let verrouJusqua = 0, verrouMinut = null;
   let modeCx = MDP_PERMIS ? 'mdp' : 'code', mailSaisi = '', codeEnvoi = null, codeEtatDemande = false, minuteurRenvoi = null, erreurAuRetour = '';
   const MODE_DEPART = MDP_PERMIS ? 'mdp' : 'code';
   const LONG_CODE = 6;
@@ -9494,6 +9523,7 @@ function vrmVerifVisible(sel) {
           if (err || !r || !r.enCours || !formulaireEl || (modeCx !== 'code' && modeCx !== 'mdp')) return;
           codeEnvoi = { email: r.email, at: r.at }; mailSaisi = r.email; modeCx = 'saisie';
           poserFormulaire(true, true);
+          if (Number(r.verrouReste) > 0) poserVerrou(r.verrouReste);   // 5.729 : la page rechargée reprend le verrou
         });
       } catch (_) {}
     }
@@ -9514,7 +9544,7 @@ function vrmVerifVisible(sel) {
       while (cases.length > n) { cases[cases.length - 1].remove(); cases = boite.querySelectorAll('.case'); }
       const actif = c.matches(':focus');
       cases.forEach((s, i) => { s.textContent = v[i] || ''; s.classList.toggle('cur', actif && i === Math.min(v.length, n - 1)); });
-      if (valider) valider.disabled = envoiEnVol || !/^\d{6,10}$/.test(v);
+      if (valider) valider.disabled = envoiEnVol || verrouJusqua > Date.now() || !/^\d{6,10}$/.test(v);
     };
     // Appelée par le bouclier (sur `window`, en capture) ; l'écouteur posé sur le
     // champ ne sert que si le bouclier n'a pas pu être posé. Une fois par événement.
@@ -9528,7 +9558,7 @@ function vrmVerifVisible(sel) {
       peindre();
       // Un code COMPLET arrivé d'un coup (collé, ou proposé par l'iPhone) part tout seul.
       const enBloc = ev && (ev.inputType === 'insertFromPaste' || ev.inputType === 'insertReplacementText' || (typeof ev.data === 'string' && ev.data.length > 1) || ev.inputType === undefined || ev.inputType === '');
-      if (enBloc && /^\d{6,10}$/.test(v)) validerCode();
+      if (enBloc && /^\d{6,10}$/.test(v) && !(verrouJusqua > Date.now())) validerCode();
     };
     c.addEventListener('input', surSaisieCode);
     c.addEventListener('focus', peindre); c.addEventListener('blur', peindre);
@@ -9580,6 +9610,7 @@ function vrmVerifVisible(sel) {
         envoiEnVol = false;
         if (r && r.ok) {
           codeEnvoi = { email: r.email || email.toLowerCase(), at: Number(r.at) || Date.now(), creer: pourCreer };
+          leverVerrou();   // 5.729 : un nouveau code rouvre le champ
           modeCx = 'saisie'; poserFormulaire(true, true);
           if (renvoi) direEtat(TU('cx_nouveau_code'));
           focaliser(); return;
@@ -9616,9 +9647,25 @@ function vrmVerifVisible(sel) {
       focaliser();
     });
   }
+  // 5.729 : le compte à rebours du verrou (« Trop d'essais. Réessaie dans 0:30… ») ; « Valider » éteint jusque-là.
+  function poserVerrou(reste) {
+    clearInterval(verrouMinut);
+    verrouJusqua = Date.now() + Math.max(1, Number(reste) || 0) * 1000;
+    const tic = () => {
+      const s = Math.ceil((verrouJusqua - Date.now()) / 1000);
+      const b = formulaireEl && formulaireEl.querySelector('[data-code-valider]');
+      if (s <= 0) { clearInterval(verrouMinut); verrouJusqua = 0; direErreur(''); if (formulaireEl) formulaireEl.removeAttribute('data-code-verrou'); const c = champ('vrm-cx-code'); if (b) b.disabled = !(c && /^\d{6,10}$/.test(String(c.value || ''))); return; }
+      if (b) b.disabled = true;
+      if (formulaireEl) formulaireEl.setAttribute('data-code-verrou', String(s));
+      direErreur(TU('cx_verrou', { t: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }));
+    };
+    tic(); verrouMinut = setInterval(tic, 1000);
+  }
+  function leverVerrou() { clearInterval(verrouMinut); verrouJusqua = 0; if (formulaireEl) formulaireEl.removeAttribute('data-code-verrou'); }
   function validerCode() {
     if (modeCx === 'mfa') { validerMfa(); return; }
     if (envoiEnVol || !formulaireEl || !codeEnvoi) return;
+    if (verrouJusqua > Date.now()) return;   // 5.729 : verrouillé — rien ne part
     const c = champ('vrm-cx-code'), b = formulaireEl.querySelector('[data-code-valider]');
     const code = String((c && c.value) || '').replace(/\D+/g, '');
     if (!/^\d{6,10}$/.test(code)) { direErreur(TU('cx_e_code6')); return; }
@@ -9632,6 +9679,8 @@ function vrmVerifVisible(sel) {
       if (r && r.ok) { justeConnecte = true; changerCompte = false; formulaireDemande = false; modeCx = MODE_DEPART; codeEnvoi = null; rafraichir(); return; }
       if (reponseMfa(r)) { if (r.mfa) codeEnvoi = null; return; }
       if (r && r.expire) { modeCx = codeEnvoi && codeEnvoi.creer ? 'creer' : 'code'; poserFormulaire(true, true); }
+      if (r && r.verrou) { poserVerrou(r.reste); return; }
+      if (r && r.faux) { direErreur(TU('cx_code_faux') + (Number.isInteger(r.restants) && r.restants <= 2 ? ' ' + TU('cx_restants', { n: r.restants }) : '')); focaliser(); return; }
       direErreur(muet ? TU('cx_e_muet') : ((r && r.error) || TU('cx_e_refus')));
       focaliser();
     });
@@ -10423,6 +10472,131 @@ function vrmVerifVisible(sel) {
     setTimeout(regarderV, 300);
     globalThis.__vrmBadgeVerif = () => ({ etat: etatV, replie: hote.hasAttribute('data-verif-replie') });   // pour les bancs (lecture seule)
   }
+
+  // ══ 5.724 (19 déc., `compteajoute`) — « COMPTE AJOUTÉ » DANS LE PANNEAU <compte-ajoute-panneau> ═══════════════════════════
+  // Julien : « une animation […] quand l'extension capte un nouveau compte » ; « la VRAIE photo de profil, en grand, au centre ;
+  // l'initiale seulement sans photo, et ce repli doit être beau ». Le fond (background.js `noterComptesAjoutes`) range un compte
+  // seulement quand une écriture ACCEPTÉE l'a fait entrer dans VRM ; ici, la même carte que l'app : elle descend du haut, la
+  // photo (chargée avant de paraître, la plus grande connue) se pose sur un ressort, le logo du site glisse dessus, l'anneau
+  // vert se dessine, la coche ; « Compte ajouté · Vinted », le pseudo, la source. Plusieurs d'un coup : UNE carte. Elle part
+  // seule (~4,6 s, arrêtée sous la souris), un toucher la renvoie ; marquée VUE dès qu'elle paraît (jamais deux fois, même
+  // dans un autre onglet). Mouvement réduit : des fondus. Pas d'orange, pas de rouge.
+  if (!CADRE) {
+    const MOTS_CA = {
+      un: { fr: 'Compte ajouté · {s}', en: 'Account added · {s}', es: 'Cuenta añadida · {s}', it: 'Account aggiunto · {s}', de: 'Konto hinzugefügt · {s}' },
+      plus: { fr: '{n} comptes ajoutés', en: '{n} accounts added', es: '{n} cuentas añadidas', it: '{n} account aggiunti', de: '{n} Konten hinzugefügt' },
+      ext: { fr: 'Capté par l’extension', en: 'Picked up by the extension', es: 'Detectada por la extensión', it: 'Rilevato dall’estensione', de: 'Von der Erweiterung erkannt' },
+      outil: { fr: 'Ajouté depuis {o}', en: 'Added from {o}', es: 'Añadida desde {o}', it: 'Aggiunto da {o}', de: 'Hinzugefügt über {o}' },
+      outil0: { fr: 'Ajouté depuis ton outil d’achat', en: 'Added from your buying tool', es: 'Añadida desde tu herramienta de compra', it: 'Aggiunto dal tuo strumento di acquisto', de: 'Hinzugefügt über dein Einkaufstool' },
+      divers: { fr: 'Depuis plusieurs sources', en: 'From several sources', es: 'Desde varias fuentes', it: 'Da più fonti', de: 'Aus mehreren Quellen' },
+      sans: { fr: 'Nouveau compte', en: 'New account', es: 'Cuenta nueva', it: 'Nuovo account', de: 'Neues Konto' },
+      fermer: { fr: 'Fermer', en: 'Close', es: 'Cerrar', it: 'Chiudi', de: 'Schließen' },
+    };
+    const TCA = (k, v) => { const l = LANGUE_P(); const m = MOTS_CA[k] || {}; let t = m[l] || m.fr || k; for (const [a, b] of Object.entries(v || {})) t = t.split('{' + a + '}').join(String(b)); return t; };
+    const NOMS_OUTILS_CA = { kops: 'Kops', vtools: 'V-Tools', souk: 'Souk' };
+    const LETTRE_SITE = { vinted: 'V', leboncoin: 'L', vestiaire: 'VC', ebay: 'e' };
+    const reduitCa = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+    const st = document.createElement('style');
+    st.textContent = `
+      .ca9z { position: fixed; z-index: 2147483647; top: 14px; left: 0; right: 0; height: 0; pointer-events: none; font-family: -apple-system, BlinkMacSystemFont, "Inter VRM", Inter, system-ui, sans-serif; }
+      .ca9 { position: absolute; top: 0; left: 50%; width: min(320px, calc(100vw - 32px)); box-sizing: border-box; transform: translate(-50%, -24px) scale(.92); opacity: 0;
+        background: var(--carte, #fff); color: var(--texte, #111114); border-radius: 28px; pointer-events: auto; overflow: hidden; cursor: pointer;
+        box-shadow: 0 24px 48px -18px rgb(0 0 0 / .4), 0 0 0 .5px var(--bord, rgba(60,60,67,.12)); transition: transform .6s cubic-bezier(.2,1.28,.36,1), opacity .22s ease;
+        display: flex; flex-direction: column; align-items: center; text-align: center; padding: 22px 20px 18px; }
+      .ca9[data-ca-phase="la"] { transform: translate(-50%, 0) scale(1); opacity: 1; }
+      .ca9[data-ca-phase="part"] { transform: translate(-50%, -16px) scale(.96); opacity: 0; transition: transform .3s cubic-bezier(.22,1,.36,1), opacity .26s ease; }
+      .ca9::before { content: ""; position: absolute; left: 50%; top: 66px; width: 200px; height: 200px; margin: -100px 0 0 -100px; border-radius: 50%; pointer-events: none; opacity: 0;
+        background: radial-gradient(closest-side, color-mix(in srgb, var(--ca9-vert, #0F6B4C) 22%, transparent), transparent); }
+      .ca9[data-ca-phase="la"]::before { animation: ca9halo 1.6s cubic-bezier(.22,1,.36,1) .5s both; }
+      @keyframes ca9halo { 0% { opacity: 0; transform: scale(.4); } 35% { opacity: 1; } 100% { opacity: .4; transform: scale(1.1); } }
+      .ca9-sc { position: relative; width: 88px; height: 88px; margin-bottom: 14px; }
+      .ca9-sc[data-pile="2"] { width: 140px; } .ca9-sc[data-pile="3"] { width: 184px; }
+      .ca9-av { position: absolute; top: 0; left: 50%; width: 88px; height: 88px; margin-left: -44px; z-index: 10; transform: scale(.3); opacity: 0;
+        transition: transform .7s cubic-bezier(.2,1.28,.36,1) .16s, opacity .22s ease .16s; }
+      .ca9-sc[data-pile="2"] .ca9-av:nth-of-type(1) { --x: -24px; } .ca9-sc[data-pile="2"] .ca9-av:nth-of-type(2) { --x: 34px; --p: .74; z-index: 5; }
+      .ca9-sc[data-pile="3"] .ca9-av:nth-of-type(2) { --x: -50px; --p: .74; z-index: 5; } .ca9-sc[data-pile="3"] .ca9-av:nth-of-type(3) { --x: 50px; --p: .74; z-index: 4; }
+      .ca9[data-ca-phase="la"] .ca9-av { transform: translateX(var(--x, 0px)) scale(var(--p, 1)); opacity: 1; }
+      .ca9-rond { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 3px var(--carte, #fff), 0 8px 18px -8px rgb(0 0 0 / .35); }
+      .ca9-rond img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .ca9-av[data-ca-photo="initiale"] .ca9-rond { background: radial-gradient(120% 90% at 30% 12%, rgb(255 255 255 / .3), transparent 55%), linear-gradient(150deg, #5B6B7D 0%, #3D4B5B 55%, #2A3440 100%); color: #fff; }
+      .ca9-ini { font-size: 38px; font-weight: 700; line-height: 1; letter-spacing: -.02em; text-shadow: 0 1px 2px rgb(0 0 0 / .18); }
+      .ca9-site { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--carte, #fff); color: var(--texte, #111);
+        font-size: 11px; font-weight: 800; letter-spacing: -.02em; box-shadow: 0 0 0 2px var(--carte, #fff), 0 2px 6px rgb(0 0 0 / .2);
+        transform: translate(-10px, -10px) scale(.3); opacity: 0; transition: transform .55s cubic-bezier(.2,1.28,.36,1) .5s, opacity .2s ease .5s; }
+      .ca9[data-ca-phase="la"] .ca9-site { transform: none; opacity: 1; }
+      .ca9-an { position: absolute; top: -7px; left: 50%; width: 102px; height: 102px; margin-left: -51px; z-index: 11; overflow: visible; pointer-events: none; }
+      .ca9-sc[data-pile="2"] .ca9-an { transform: translateX(-24px); }
+      .ca9-an circle { fill: none; stroke: var(--ca9-vert, #0F6B4C); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transform: rotate(-90deg); transform-origin: 50px 50px; transition: stroke-dashoffset .9s cubic-bezier(.22,1,.36,1) .55s; }
+      .ca9[data-ca-phase="la"] .ca9-an circle { stroke-dashoffset: 0; }
+      .ca9-co { position: absolute; left: calc(50% - 46px); bottom: -2px; z-index: 20; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ca9-vert, #0F6B4C); color: var(--carte, #fff);
+        box-shadow: 0 0 0 2.5px var(--carte, #fff); transform: scale(0); transition: transform .5s cubic-bezier(.2,1.28,.36,1) 1.2s; }
+      .ca9-sc[data-pile="2"] .ca9-co { left: calc(50% - 70px); }
+      .ca9-co svg { width: 17px; height: 17px; } .ca9-co path { fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .36s ease 1.4s; }
+      .ca9[data-ca-phase="la"] .ca9-co { transform: scale(1); } .ca9[data-ca-phase="la"] .ca9-co path { stroke-dashoffset: 0; }
+      .ca9-plus { position: absolute; right: -6px; top: -4px; z-index: 21; min-width: 30px; height: 26px; padding: 0 8px; border-radius: 13px; display: grid; place-items: center; box-sizing: border-box; background: var(--texte, #111); color: var(--carte, #fff); font-size: 12.5px; font-weight: 700; }
+      .ca9-t0, .ca9-t1, .ca9-t2 { max-width: 100%; opacity: 0; transform: translateY(6px); transition: opacity .3s ease, transform .5s cubic-bezier(.22,1,.36,1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ca9-t0 { font-size: 12.5px; line-height: 16px; font-weight: 600; color: var(--doux, #3C3C43); transition-delay: .3s; }
+      .ca9-t1 { margin-top: 2px; font-size: 19px; line-height: 24px; font-weight: 700; letter-spacing: -.015em; transition-delay: .38s; }
+      .ca9-t2 { margin-top: 2px; font-size: 13px; line-height: 17px; color: var(--doux, #3C3C43); transition-delay: .46s; }
+      .ca9[data-ca-phase="la"] .ca9-t0, .ca9[data-ca-phase="la"] .ca9-t1, .ca9[data-ca-phase="la"] .ca9-t2 { opacity: 1; transform: none; }
+      .ca9:focus-visible { outline: 2px solid var(--texte, #111); outline-offset: -5px; }
+      @media (prefers-reduced-motion: reduce) {
+        .ca9, .ca9[data-ca-phase="la"], .ca9[data-ca-phase="part"] { transform: translate(-50%, 0); transition: opacity .25s linear; }
+        .ca9::before { display: none; }
+        .ca9-av, .ca9[data-ca-phase="la"] .ca9-av { transform: translateX(var(--x, 0px)) scale(var(--p, 1)); transition: opacity .25s linear; }
+        .ca9-site, .ca9-t0, .ca9-t1, .ca9-t2, .ca9-co { transform: none !important; transition: opacity .25s linear; }
+        .ca9-co { opacity: 0; } .ca9[data-ca-phase="la"] .ca9-co { opacity: 1; }
+        .ca9-an circle, .ca9-co path { transition: none; stroke-dashoffset: 0; }
+      }`;
+    ombre.appendChild(st);
+    const zoneCa = document.createElement('div'); zoneCa.className = 'ca9z'; zoneCa.setAttribute('role', 'status'); zoneCa.setAttribute('aria-live', 'polite');
+    ombre.appendChild(zoneCa);
+    const prechargerCa = (u) => new Promise((ok) => { if (!u) { ok(false); return; } const im = new Image(); let f = false; const fin = (v) => { if (!f) { f = true; ok(v); } }; im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).then(() => fin(true), () => fin(true)); }; im.onerror = () => fin(false); setTimeout(() => fin(false), 1500); im.src = u; });
+    let montreCa = false, encoreCa = false;
+    const montrerCa = async () => {
+      if (montreCa) { encoreCa = true; return; }
+      let r = null;
+      try { r = await chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'comptesAjoutes' }); } catch (_) { r = null; }
+      const l = r && r.ok && Array.isArray(r.evts) ? r.evts.filter((e) => e && e.cle) : [];
+      if (!l.length) return;
+      montreCa = true;
+      try { await chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'comptesAjoutes', vus: l.map((e) => e.cle) }); } catch (_) {}   // VU dès qu'elle part : jamais deux fois
+      const avs = l.slice(0, 3);
+      const oks = await Promise.all(avs.map((e) => prechargerCa(/^https:\/\//.test(String(e.photo || '')) ? e.photo : '')));
+      const un = l.length === 1 ? l[0] : null;
+      const srcs = [...new Set(l.map((e) => e.source + ':' + (e.via || '')))];
+      const e0 = l[0];
+      const src = srcs.length > 1 ? TCA('divers') : e0.source === 'outil' ? (NOMS_OUTILS_CA[e0.via] ? TCA('outil', { o: NOMS_OUTILS_CA[e0.via] }) : TCA('outil0')) : TCA('ext');
+      const t0 = un ? TCA('un', { s: NOM_SITE[un.site] || '' }) : TCA('plus', { n: l.length });
+      const noms = l.map((e) => e.nom || (e.id ? 'n° ' + e.id : '')).filter(Boolean);
+      const t1 = un ? (noms[0] || TCA('sans')) : noms.slice(0, 2).join(', ') + (l.length > 2 ? ' +' + (l.length - 2) : '');
+      const ini = (e) => esc((String(e.nom || '').replace(/^[^\p{L}\p{N}]+/u, '').charAt(0) || '?').toLocaleUpperCase());
+      const carte9 = document.createElement('div');
+      carte9.className = 'ca9'; carte9.tabIndex = 0; carte9.setAttribute('role', 'button');
+      carte9.setAttribute('data-ca-phase', 'entre'); carte9.setAttribute('data-compte-ajoute', l.map((e) => e.cle).join(' ')); carte9.setAttribute('data-ca-n', String(l.length));
+      carte9.setAttribute('data-ca-source', srcs.length > 1 ? 'plusieurs' : e0.source); carte9.setAttribute('data-ca-reduit', reduitCa() ? '1' : '0');
+      carte9.setAttribute('aria-label', TCA('fermer') + ' — ' + t0 + ' : ' + t1);
+      const html = `<span class="ca9-sc" data-pile="${avs.length}">${avs.map((e, i) => `<span class="ca9-av" data-ca-av="${esc(e.cle)}" data-ca-photo="${oks[i] ? 'photo' : 'initiale'}"><span class="ca9-rond">${oks[i] ? `<img src="${esc(e.photo)}" alt="">` : `<span class="ca9-ini">${ini(e)}</span>`}</span><span class="ca9-site" data-ca-site="${esc(e.site)}">${esc(LETTRE_SITE[e.site] || '')}</span></span>`).join('')}<svg class="ca9-an" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" pathLength="100"/></svg><span class="ca9-co" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" pathLength="100"/></svg></span>${l.length > 3 ? `<span class="ca9-plus">+${l.length - 3}</span>` : ''}</span><span class="ca9-t0">${esc(t0)}</span><span class="ca9-t1">${esc(t1)}</span><span class="ca9-t2">${esc(src)}</span>`;
+      poserHtml(carte9, html);
+      zoneCa.appendChild(carte9);
+      // Le vert du « fait » lisible sur la carte telle qu'elle est peinte (le panneau a son propre thème) : clair sur une carte sombre.
+      try { const m = /(\d+)[^\d]+(\d+)[^\d]+(\d+)/.exec(getComputedStyle(carte9).backgroundColor || ''); const lum = m ? (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255 : 1;
+        carte9.style.setProperty('--ca9-vert', lum < 0.5 ? '#3FD49A' : '#0F6B4C'); carte9.setAttribute('data-ca-nuit', lum < 0.5 ? '1' : '0'); } catch (_) {}
+      requestAnimationFrame(() => requestAnimationFrame(() => carte9.setAttribute('data-ca-phase', 'la')));
+      let reste = 4600, depart = Date.now(), t = null, fini = false;
+      const finir = () => { if (fini) return; fini = true; clearTimeout(t); carte9.setAttribute('data-ca-phase', 'part'); setTimeout(() => { carte9.remove(); montreCa = false; if (encoreCa) { encoreCa = false; montrerCa(); } }, 320); };
+      const lancer = () => { depart = Date.now(); t = setTimeout(finir, reste); };
+      carte9.addEventListener('pointerenter', () => { clearTimeout(t); reste = Math.max(1200, reste - (Date.now() - depart)); });
+      carte9.addEventListener('pointerleave', () => { if (!fini) lancer(); });
+      carte9.addEventListener('click', finir);
+      carte9.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Escape') { ev.preventDefault(); finir(); } });
+      lancer();
+    };
+    try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmComptesAjoutes) setTimeout(montrerCa, 300); }); } catch (_) {}
+    setTimeout(montrerCa, 900);
+    globalThis.__vrmCompteAjoute = () => montrerCa();   // pour les bancs : relire tout de suite (lecture du fond, rien d'autre)
+  }
+  // </compte-ajoute-panneau>
 
   (CADRE || LISTES ? (document.body || document.documentElement) : (document.documentElement || document.body)).appendChild(hote);
   // 5.460 : dans le cadre de l'extension, le formulaire n'attend pas l'état du service worker (un réveil lent dépassait le

@@ -260,7 +260,7 @@
 :root:root body .vrm-main .vrm-set .vrm-pf-mfa-corps { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; gap: 2px !important; }
 :root:root body .vrm-main .vrm-set .vrm-pf-mfa-corps > strong { font: 600 17px/1.25 var(--vrm-police) !important; color: var(--d-encre, #1D1D1F) !important; }
 :root:root body .vrm-main .vrm-set .vrm-pf-mfa-ligne { font: 400 13px/1.35 var(--vrm-police) !important; color: var(--d-gris, #6E6E73) !important; }
-:root:root body .vrm-main .vrm-set .vrm-pf-mfa-etapes > summary { display: inline-flex !important; align-items: center !important; min-height: 44px !important; cursor: pointer !important; font: 600 15px/1.2 var(--vrm-police) !important; color: var(--d-accent-texte, #16181D) !important; list-style: none !important; }
+:root:root body .vrm-main .vrm-set .vrm-pf-mfa-etapes > summary { display: inline-flex !important; align-items: center !important; min-height: 44px !important; min-width: 44px !important; cursor: pointer !important; font: 600 15px/1.2 var(--vrm-police) !important; color: var(--d-accent-texte, #16181D) !important; list-style: none !important; }
 :root:root body .vrm-main .vrm-set .vrm-pf-mfa-etapes > summary::-webkit-details-marker { display: none !important; }
 :root:root body .vrm-main .vrm-set .vrm-pf-mfa-gestes { display: flex !important; gap: 4px !important; margin: 0 0 0 -10px !important; }
 
@@ -438,3 +438,6 @@ html:root:root:root:root:root:root:root body .vrm-main .vrm-ui-afaire.vrm-pf-afa
    carte entre elles (.n-liae, gap 2px). Sans la carte (gouttière vide), elle garde sa place. */
 html:root:root:root:root:root:root:root body .vrm-main .vrm-liae-gouttiere:not(:empty) + .vrm-lbc-ecran > h2.vrm-sr + .vrm-ui-afaire.vrm-pf-afaire { margin-top: -18px !important; }
 } /* fin @layer vrm-verre (annonces-suite) */
+/* (19 déc., clic-partout) La bande de chiffres en tête d'un site (Leboncoin…) : un libellé à son nombre (« Pending · 1 ») se lisait
+   coupé à 390 px ; il passe sur deux lignes au lieu de se couper (le nombre reste dessus, la bande garde sa place). */
+:root:root:root:root:root:root:root body .vrm-pf-resume .vrm-ui-bande-l { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere !important; }

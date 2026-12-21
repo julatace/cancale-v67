@@ -20,6 +20,7 @@ import { sendPushToAll } from './push.js';
 import { DESTINATIONS } from './lien-notif.js';
 import { prefixeLike } from '../../src/motifLike.js';
 import { texteVerification } from './notif-textes.js';
+import { preparerDeco, texteDeco } from './deco-notif.js';   // (19 déc.) « déconnecté » : une fois par panne, seulement si quelque chose attend
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const cle = () => process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '';
@@ -65,6 +66,15 @@ export async function notifierVerificationVinted(uidBrut, { maintenant = Date.no
   if (!cap || ar.quoi === 'moderation') return { status: 200, envoye: false, raison: 'aucune vérification récente sur ce compte' };
   const comptes = await lire(`vinted_accounts?vinted_user_id=eq.${uid}&select=login`);
   const nom = Array.isArray(comptes) && comptes[0] && typeof comptes[0].login === 'string' ? comptes[0].login.slice(0, 40) : '';
+  // (19 déc.) Une DÉCONNEXION n'est plus une alerte qui sonne à chaque coupure : une fois par panne, seulement si quelque
+  // chose attend sur ce compte, jamais la nuit, et SON interrupteur par compte (api/_lib/deco-notif.js). Le captcha reste tel quel.
+  if (ar.quoi === 'deconnecte') {
+    const d = await preparerDeco(uid, maintenant);
+    if (!d.dire) return { status: 200, envoye: false, raison: d.raison };
+    const envoiD = await sendPushToAll({ cat: 'capture', ...(d.sonner ? {} : { discret: true }), ...texteDeco(nom, d), tag: `vrm-deco-${uid}`, url: DESTINATIONS.comptes(),
+      redaction: { sorte: 'verification', compte: nom, quoi: 'deconnecte', depuis: d.depuis || '', depuisMs: d.depuisMs || null, attente: Number.isInteger(d.attente) ? d.attente : 0 } });
+    return { status: 200, envoye: !!(envoiD && envoiD.sent), sonne: d.sonner, raison: d.raison };
+  }
   const envoi = await sendPushToAll({ cat: 'capture', urgent: true, ...texteVerification(nom, ar.quoi), tag: `vrm-verif-${uid}-${cap}`, url: DESTINATIONS.journee(),
     redaction: { sorte: 'verification', compte: nom, quoi: ar.quoi } });   // (7 déc.) cinq langues
   return { status: 200, envoye: !!(envoi && envoi.sent), raison: (envoi && (envoi.coupe || envoi.erreur || (envoi.calme ? 'heures calmes' : ''))) || '' };

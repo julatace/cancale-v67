@@ -44,7 +44,7 @@ const TIMEOUT_MS = Math.max(10, Number(process.env.AUDITS_TIMEOUT_S) || 900) * 1
 // les parts, pour qu'aucune part ne les porte tous.
 const LOURDS = ['audit-renum-b.cjs', 'audit-agent-sql.cjs', 'audit-rappel-urssaf.cjs', 'audit-vc-publier.cjs',
   'audit-bilan-semaine.cjs', 'audit-communaute-sql.cjs', 'audit-suivi-colis.cjs', 'audit-tdz.cjs',
-  'audit-accompagnement-sql.cjs', 'audit-equipe-sql.cjs', 'audit-confidentialite-sql.cjs', 'audit-garde-numeros-rapide.cjs'];
+  'audit-accompagnement-sql.cjs', 'audit-equipe-sql.cjs', 'audit-confidentialite-sql.cjs', 'audit-garde-numeros-rapide.cjs', 'audit-filigrane-v3.cjs'];
 const PART = (() => { const m = /^(\d+)\/(\d+)$/.exec(String(process.env.AUDITS_PART || '')); return m && +m[1] >= 1 && +m[1] <= +m[2] ? { k: +m[1], n: +m[2] } : null; })();
 const FILTRE = process.env.AUDITS_FILTRE ? new RegExp(process.env.AUDITS_FILTRE) : null;
 
