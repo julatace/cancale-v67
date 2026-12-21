@@ -58,6 +58,8 @@ function faireCtx({ connecte = UID, dejaRange = false, shipment = false, putStat
   ctx.self = ctx; ctx.globalThis = ctx; ctx.window = undefined;
   vm.createContext(ctx);
   vm.runInContext(src, ctx, { filename: 'background.js' });
+  // (20 déc., offres 10/15/20, 5.734) le permis du SERVEUR (`permisGeste`, jugé par audit-abonnement-extension) : ici il dit oui.
+  ctx.permisGeste = async () => ({ ok: true, plan: null, quota: null });
   // Les portes du monde extérieur, remplacées pour COMPTER.
   ctx.getStoredAccounts = async () => [{ owner:'vendeur_banc', vinted_user_id: UID, login: 'angeled92', domain: 'www.vinted.fr' }, { owner:'vendeur_banc', vinted_user_id: '999', login: 'julienf765', domain: 'www.vinted.fr' }];
   ctx.activeAccountId = async () => connecte;

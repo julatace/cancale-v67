@@ -96,6 +96,8 @@ function extension(ok) {
     secuRobotDit: async () => null, secuGeste: async () => null,
     // (12 déc., lot abonnement, 5.628) un abonnement fini coupe toute action AVANT le plafond : ici l'abonnement court.
     abonnementCoupeExt: async () => false, PHRASE_ABO_COUPE: '',
+    // (20 déc., offres 10/15/20, 5.734) le permis du SERVEUR passe avant aussi : ici il dit oui.
+    permisGeste: async () => ({ ok: true, plan: null, quota: null }), refusPermis: (pm) => ({ ok: false, error: pm.error }),
     compterAction: async () => { comptees += 1; return { ok: true }; } };
   vm.createContext(ctx);
   vm.runInContext(bg.slice(i, k + 3) + '\nthis.execPermis = execPermis; this.gardeStricte = gardeStricte;', ctx);

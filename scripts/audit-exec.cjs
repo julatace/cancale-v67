@@ -54,6 +54,8 @@ function faireCtx({ connecte = UID } = {}) {
   ctx.self = ctx; ctx.globalThis = ctx; ctx.window = undefined;
   vm.createContext(ctx);
   vm.runInContext(src, ctx, { filename: 'background.js' });
+  // (20 déc., offres 10/15/20, 5.734) le permis du SERVEUR (`permisGeste`, jugé par audit-abonnement-extension) : ici il dit oui.
+  ctx.permisGeste = async () => ({ ok: true, plan: null, quota: null });
   ctx.getStoredAccounts = async () => [{ vinted_user_id: UID, login: 'angeled92', domain: 'www.vinted.fr' }, { vinted_user_id: '999', login: 'autre', domain: 'www.vinted.fr' }];
   ctx.activeAccountId = async () => connecte;            // le compte du cookie Vinted
   // 5.370 : la base RÉPOND (aucun autre Chrome sur ce compte) — sans elle, la base est « muette » et la 5.362
