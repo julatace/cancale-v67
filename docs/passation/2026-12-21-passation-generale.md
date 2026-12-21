@@ -106,6 +106,8 @@ Détail et pièges : `docs/passation/2026-12-20-suite-trains.md`.
   plus une preuve d'arrivée), #2381 `claude/kops-retours-21dec` (81766cdef0 : version à monter, capacité `kopsretours` →
   `tiersRecevoirDetails`, zips), `claude/kops-retours-design-21dec` (29f7be8706), `claude/apercu-tout-flou-21dec` (aperçu sans
   aucune donnée, quand l'agent le donnera), le commit Q4 du banc achats-kops-point (`claude/kops-tout-21dec`, après 7045d0e519).
+- **Prochain train app** : #2384 Arrivées (contient #2342 : « Nouveau » jusqu'à la rangée vue, animations Kops) — validé sur le fond ;
+  **vérifier d'abord les captures à 390 px**. Pas dans #2383 ni #2378.
 - **Après la fusion du train 7** : `curl https://vrm.center/api/sante`, `https://vrm.center/extension-version.json` = 5.743.0 ;
   zips de origin/main (`public/VRM-extension.zip` UN dossier, `VRM-extension-webstore.zip` fichiers à la racine,
   `VRM-Orion-dossier.zip`) copiés dans le scratchpad `livraison/5.743.0/` et donnés à Julien avec ce qu'apporte 5.724 → 5.743.
