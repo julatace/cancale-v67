@@ -41000,6 +41000,9 @@ async function robotPourPresence(comptes) {
 // La même lecture redite à l'identique (rien de nouveau, même nombre) se tait 10 min (aucune bavardise à chaque page).
 // Des NOMBRES seulement (aucun titre, aucun pseudo, aucune identité) ; 2 min de vie, 20 au plus ; « Dire ce que l'extension
 // capte » coupé ⇒ rien.
+// 20 déc. (`robotdiff`, Julien : « nomme chaque changement ») : une lecture qui dit qui sont ses lignes porte `tx` — les phrases
+// des changements (titres et prix LUS, par identité, « — » inconnu ; jamais un pseudo), dans les cinq langues — ou `calme`
+// (rien n'a changé, la 1re fois de la visite : « Tout est à jour ») ; voir <robot-changements-regle> (src/robotChangements.js).
 // </robot-lu-regle>
 const ROBOT_LUS = 'vrmRobotLus';
 const ROBOT_LUS_MS = 2 * 60000;
@@ -55065,7 +55068,8 @@ ${desc}`);
     "rc_offre_item": "{p} sur {m}",
     "rc_prix_item": "{m} {a} → {p}",
     "rc_reste": "{x} et {n} autres",
-    "rc_calme": "Tout est à jour"
+    "rc_calme": "Tout est à jour",
+    "ui.change": "Changé à {h}"
   };
 
   // src/i18n/langues/en/robotJournal.js
@@ -55276,7 +55280,8 @@ ${desc}`);
     "rc_offre_item": "{p} on {m}",
     "rc_prix_item": "{m} {a} → {p}",
     "rc_reste": "{x} and {n} more",
-    "rc_calme": "Everything is up to date"
+    "rc_calme": "Everything is up to date",
+    "ui.change": "Changed at {h}"
   };
 
   // src/i18n/langues/es/robotJournal.js
@@ -55487,7 +55492,8 @@ ${desc}`);
     "rc_offre_item": "{p} por {m}",
     "rc_prix_item": "{m} {a} → {p}",
     "rc_reste": "{x} y {n} más",
-    "rc_calme": "Todo está al día"
+    "rc_calme": "Todo está al día",
+    "ui.change": "Cambiado a las {h}"
   };
 
   // src/i18n/langues/it/robotJournal.js
@@ -55698,7 +55704,8 @@ ${desc}`);
     "rc_offre_item": "{p} per {m}",
     "rc_prix_item": "{m} {a} → {p}",
     "rc_reste": "{x} e altri {n}",
-    "rc_calme": "Tutto è aggiornato"
+    "rc_calme": "Tutto è aggiornato",
+    "ui.change": "Cambiato alle {h}"
   };
 
   // src/i18n/langues/de/robotJournal.js
@@ -55909,7 +55916,8 @@ ${desc}`);
     "rc_offre_item": "{p} für {m}",
     "rc_prix_item": "{m} {a} → {p}",
     "rc_reste": "{x} und {n} weitere",
-    "rc_calme": "Alles ist aktuell"
+    "rc_calme": "Alles ist aktuell",
+    "ui.change": "Geändert um {h}"
   };
 
   // src/reconnu/ancienne.js

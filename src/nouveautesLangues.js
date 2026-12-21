@@ -30,6 +30,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Filigrana più sicura e invisibile', 'Riconosciuta anche sulla foto piccola delle e-mail di vendita.'],
     de: ['Sichereres, unsichtbares Wasserzeichen', 'Erkannt sogar auf dem kleinen Foto der Verkaufs-E-Mails.'],
   },
+  'robot-nomme-changements': {
+    en: ['The robot names what changes', '“1 new sale: Nike Air Max 90, €45”.'],
+    es: ['El robot nombra lo que cambia', '«1 venta nueva: Nike Air Max 90, 45 €».'],
+    it: ['Il robot nomina ciò che cambia', '«1 nuova vendita: Nike Air Max 90, 45 €».'],
+    de: ['Der Roboter nennt, was sich ändert', '„1 neuer Verkauf: Nike Air Max 90, 45 €“.'],
+  },
   'relu-sans-naviguer': {
     en: ['Your listings re-read without browsing', 'One open tab is enough: Vinted, Vestiaire, Leboncoin.'],
     es: ['Tus anuncios releídos sin navegar', 'Basta una pestaña abierta: Vinted, Vestiaire, Leboncoin.'],
