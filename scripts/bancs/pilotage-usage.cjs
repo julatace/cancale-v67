@@ -124,8 +124,20 @@ const cliquerVisible = (pg, sel) => pg.evaluate((s) => { const e = [...document.
 // (Ces deux noms étaient appelés par la route servie sans être définis : la requête restait sans réponse.)
 const PILOTAGE = (stripe) => ({ ok: true, inscrits: { total: 1284, nouveaux30: 96 }, actifs: { j7: 412, j30: 733 },
   revenus: stripe ? { etat: 'stripe', mensuelCentimes: 386500, abonnements: 171, auMoins: false } : { etat: 'base', mensuelCentimes: 312000, abonnements: 138, auMoins: true } });
-const TABLEAU = () => ({ ok: true, garde: { totaux: { captcha: 7, 403: 2, 429: 3, pause: 4 }, comptesTouches: 5 } });
-const ADMIN = () => ({ ok: true });
+// `quoi=tableau` : la FORME rendue par la vraie fonction (api/_lib/admin-tableau.js `assemblerTableau`), nourrie d'une garde
+// INVENTÉE (5 comptes, 7 captchas, 2 × 403, 3 × 429, 4 pauses) — préparée au démarrage (`preparerFormes`).
+let TABLEAU_FORME = null;
+async function preparerFormes() {
+  const m = await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'api', '_lib', 'admin-tableau.js')).href);
+  const n = Date.now(), ev = [];
+  const ajoute = (s, k) => { for (let i = 0; i < k; i++) ev.push({ t: n - 3600e3 * (ev.length + 1), s }); };
+  ajoute('captcha', 7); ajoute('403', 2); ajoute('429', 3); ajoute('pause', 4);
+  const lignes = [0, 1, 2, 3, 4].map((i) => ({ id: `actions_compte_${100 + i}_0123456789abcdef`, ev: ev.filter((_, j) => j % 5 === i) }));
+  TABLEAU_FORME = { ok: true, at: new Date(n).toISOString(), ...m.assemblerTableau({ garde: lignes }, { maintenant: n }) };
+}
+const TABLEAU = () => TABLEAU_FORME;
+// `quoi=admin` (liste nominative, hors de ce banc) : la réponse d'une lecture ratée — l'écran dit « — », sans chiffre.
+const ADMIN = () => ({ ok: false, raison: 'base' });
 // La forme de `quoi=usage` (api/_lib/usage-pilotage.js `routeUsageAdmin`) — des agrégats INVENTÉS.
 const FONCTIONS = ['favoris', 'republier', 'scanner', 'compta', 'colis', 'stock', 'ventes', 'achats', 'annonces', 'messages', 'semaine', 'prixmarche', 'automatisations', 'communaute', 'emails', 'parrainage', 'litiges'];
 const USAGE = (variante) => {
@@ -267,6 +279,7 @@ async function vendeur(nav, W, theme) {
 }
 
 (async () => {
+  await preparerFormes();
   try { VUES = (await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'src', 'nouveautes.js')).href)).NOUVEAUTES.map((n) => n.id); } catch (_) {}
   await new Promise((ok) => srv.listen(PORT, ok));
   const nav = await chromium.launch({ executablePath: process.env.BANC_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
