@@ -24,6 +24,9 @@ const TITRES = /^(H1|H2|H3|H4|H5|H6)$/;
 const EN_LIGNE = new Set(['SPAN', 'B', 'STRONG', 'I', 'EM', 'SMALL', 'SUP', 'SUB', 'BR', 'CODE', 'ABBR', 'TIME', 'MARK', 'U', 'S', 'WBR']);
 const MEDIAS = new Set(['CANVAS', 'IMG', 'PICTURE', 'VIDEO', 'svg', 'SVG']);
 const CONTROLES = new Set(['BUTTON', 'A', 'LABEL', 'INPUT', 'OPTION', 'SELECT']);
+// Un bloc monté mais jamais montré (l'ancien rendu gardé caché : `.v2-cache`, `.v2-cache-ancienne`, ou `hidden`) n'a
+// aucun extrait net : il est flouté en entier, comme tout ce qui n'est pas dans les 3 premières lignes visibles.
+const CACHE_JAMAIS_MONTRE = '.v2-cache, .v2-cache-ancienne, [hidden]';
 const ETATS_CLASSE = /(^|-)(actif|active|sel|selected|ouvert|open|on|hover|focus|survol)$/;
 
 const signature = (el) => el.tagName + '|' + (typeof el.className === 'string'
@@ -81,6 +84,7 @@ export function marquerApercu(racine, style = (el) => { try { return getComputed
   const bilan = { nettes: 0, floutees: 0 };
   const visiter = (el, net) => {
     if (!el || el.nodeType !== 1 || el.hasAttribute('data-apercu-garde')) return;
+    if (el.matches && el.matches(CACHE_JAMAIS_MONTRE)) { flouter(el); return; }
     const lignes = lignesDeListe(el);
     if (lignes) {
       lignes.forEach((r, i) => { if (i < APERCU_LIGNES || (netLigne && netLigne(r) === true)) { bilan.nettes++; visiter(r, true); } else { bilan.floutees++; flouter(r); } });
@@ -103,7 +107,7 @@ export function marquerApercu(racine, style = (el) => { try { return getComputed
   const gardes = [
     ...(netLigne ? Array.from(racine.querySelectorAll('[data-vrm-ts]')).filter((e) => netLigne(e) === true) : []),
     ...Array.from(racine.querySelectorAll('[data-apercu-garde]')),
-  ];
+  ].filter((e) => !(e.closest && e.closest(CACHE_JAMAIS_MONTRE)));
   if (gardes.length) {
     const deflouter = (e) => { e.removeAttribute('data-apercu-floute'); e.removeAttribute('aria-hidden'); e.removeAttribute('inert'); try { e.inert = false; } catch (_) {} };
     for (const e of gardes) {

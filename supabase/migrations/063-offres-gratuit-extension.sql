@@ -13,19 +13,20 @@
 --    `essais_gratuits` (022 : e-mail + comptes Vinted reliés) garde « une fois » au-delà du compte.
 -- 4. `offre_lancement` : les 100 premiers payants (−10 % à vie), un rang par compte, posé une fois, sans
 --    course au-delà de 100 (verrou consultatif).
--- 5. L'ACCÈS : (a) un essai sans carte en cours ouvre l'accès comme un abonnement (`vrm_acces_pour`) ; (b) le
---    Gratuit ÉCRIT ses propres lignes (l'extension range ses captures : c'est elle que le Gratuit offre, et ce qui
---    arrive après la fin d'un abonnement doit exister pour être montré flouté) : `vrm_acces_ok()` (les écritures, RLS
---    `with check`) devient « connecté ». Les droits PAYANTS ne passent plus par l'écriture de SES lignes mais par le
---    serveur (route `permis` avant chaque geste, routes de compta) et l'aperçu de l'app. Les notifications et le
---    widget restent à `vrm_acces_pour` (abonnés et essai).
+-- 5. L'ACCÈS, UNE règle serveur (`vrm_regle_acces`, 006) lue par la base (RLS), l'app (`vrm_acces`) et le serveur
+--    (`vrm_acces_pour`) : réglage `abonnement_obligatoire` à '0' ⇒ tout le monde ; sinon le propriétaire de
+--    l'installation, un abonnement vivant rangé par le webhook Stripe (actif, essai Stripe, impayé depuis moins de
+--    14 jours — un abonnement d'avant les CGV du 19 déc. compris), ou un essai sans carte EN COURS, borné à 3 jours
+--    par la base elle-même (daté par le serveur, un par compte). `vrm_acces_ok()` (RLS des écritures) reste
+--    `vrm_acces_pour(auth.uid())` : sans accès, la lecture de SES lignes reste permise (aperçu, 027), aucune écriture.
+--    Les gestes du Gratuit (quotas) passent par le serveur (route `permis`, clé de service), pas par ses lignes.
 --
 -- Sans elle : l'abonnement Extension s'écrit avec `plan` vide (« pas su » ⇒ rien n'est bridé, il a payé) ;
 -- le Gratuit ne peut rien décompter ⇒ les gestes sous quota sont refusés « compteur indisponible » (comme
 -- aujourd'hui sans abonnement : aucune action) ; l'essai sans carte et l'offre de lancement restent fermés.
 -- Additif : aucune donnée existante n'est touchée.
 -- Annuler :
---   (5) recoller les définitions de `vrm_acces_pour` et `vrm_acces_ok` de 057-conseils-supabase.sql ;
+--   (5) recoller la définition de `vrm_acces_pour` de 006-acces-abonnement.sql (`vrm_acces_ok` n'est pas modifiée) ;
 --   drop function if exists public.vrm_quota_prendre(uuid, text, text, int, text);
 --   drop function if exists public.vrm_lancement_place(uuid, int);
 --   drop table if exists public.quotas_gratuits, public.quotas_gratuits_cles, public.essais_sans_carte, public.offre_lancement;
@@ -130,7 +131,8 @@ end $$;
 revoke all on function public.vrm_lancement_place(uuid, int) from public, anon, authenticated;
 grant execute on function public.vrm_lancement_place(uuid, int) to service_role;
 
--- ── 5. L'accès : l'essai sans carte, et le Gratuit qui écrit ses lignes ────────
+-- ── 5. L'accès : l'essai sans carte s'ajoute à la règle ─────────────────────
+-- `least(e.fin, e.debut + 3 jours)` : la base borne l'essai elle-même, quelle que soit la `fin` rangée.
 create or replace function public.vrm_acces_pour(u uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select public.vrm_regle_acces(
@@ -138,9 +140,9 @@ returns boolean language sql stable security definer set search_path = '' as $$
     u is not null and u::text = coalesce((select r.valeur from public.vrm_reglages r where r.cle = 'proprietaire'), ''),
     (select a.statut from public.abonnements a where a.owner = u),
     (select a.impaye_depuis from public.abonnements a where a.owner = u))
-  or exists (select 1 from public.essais_sans_carte e where e.owner = u and e.debut <= now() and now() < e.fin)
+  or (u is not null and exists (select 1 from public.essais_sans_carte e
+        where e.owner = u and e.debut <= now() and now() < least(e.fin, e.debut + interval '3 days')))
 $$;
-create or replace function public.vrm_acces_ok()
-returns boolean language sql stable security definer set search_path = '' as $$
-  select auth.uid() is not null
-$$;
+revoke all on function public.vrm_acces_pour(uuid) from public, anon, authenticated;
+grant execute on function public.vrm_acces_pour(uuid) to service_role;
+-- `vrm_acces_ok()` (RLS) n'est PAS redéfinie ici : elle reste `vrm_acces_pour(auth.uid())` (006).
