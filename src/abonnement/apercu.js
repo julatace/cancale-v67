@@ -28,6 +28,12 @@ const CONTROLES = new Set(['BUTTON', 'A', 'LABEL', 'INPUT', 'OPTION', 'SELECT'])
 // aucun extrait net : il est flouté en entier, comme tout ce qui n'est pas dans les 3 premières lignes visibles.
 const CACHE_JAMAIS_MONTRE = '.v2-cache, .v2-cache-ancienne, [hidden]';
 const ETATS_CLASSE = /(^|-)(actif|active|sel|selected|ouvert|open|on|hover|focus|survol)$/;
+// (21 déc.) Les lignes DÉCLARÉES par les listes elles-mêmes : la rangée natif (`role="listitem"`, src/natif/v3.jsx), la
+// ligne du tableau de travail (`data-tt-ligne`, src/natif/TableauTravail.jsx), ou `data-apercu-ligne`. Une liste rangée
+// par groupes (« À envoyer · 3 », « En route · 1 ») a moins de 4 lignes par groupe : sans ça, aucune n'était reconnue et
+// l'écran n'avait AUCUNE ligne nette ; et une ligne de tableau était prise pour une liste de cellules (3 colonnes nettes,
+// le nom de l'article flouté). Les groupes frères de même forme sont UNE liste : ses 3 premières lignes nettes, la suite floutée.
+const LIGNES_DECLAREES = '[role="listitem"], tr[data-tt-ligne], [data-apercu-ligne]';
 
 const signature = (el) => el.tagName + '|' + (typeof el.className === 'string'
   ? el.className.split(/\s+/).filter((c) => c && !ETATS_CLASSE.test(c)).sort().join('.') : '');
@@ -70,6 +76,7 @@ export function effacerApercu(racine) {
     e.removeAttribute('data-apercu-floute'); e.removeAttribute('aria-hidden'); e.removeAttribute('inert');
     try { e.inert = false; } catch (_) {}
   });
+  racine.querySelectorAll('[data-apercu-rang]').forEach((e) => { e.removeAttribute('data-apercu-rang'); e.removeAttribute('data-apercu-liste'); });
   racine.removeAttribute('data-apercu');
 }
 
@@ -82,12 +89,37 @@ export function marquerApercu(racine, style = (el) => { try { return getComputed
   effacerApercu(racine);
   racine.setAttribute('data-apercu', '');
   const bilan = { nettes: 0, floutees: 0 };
-  const visiter = (el, net) => {
+  // Le rang de chaque ligne déclarée dans SA liste (groupes frères de même forme réunis), dans l'ordre du document.
+  const rang = new Map();
+  const listes = new Map();
+  let nListe = 0;
+  const declarees = Array.from(racine.querySelectorAll(LIGNES_DECLAREES))
+    .filter((e) => !(e.closest && e.closest(CACHE_JAMAIS_MONTRE)) && !(e.parentElement && e.parentElement.closest(LIGNES_DECLAREES)));
+  for (const e of declarees) {
+    const g = e.parentElement, gp = g && g.parentElement;
+    const fusion = !!gp && g !== racine && racine.contains(gp);
+    const cle = fusion ? gp : g;
+    let m = listes.get(cle);
+    if (!m) { m = new Map(); listes.set(cle, m); }
+    const sg = fusion ? signature(g) : '';
+    let l = m.get(sg);
+    if (!l) { l = { id: String(++nListe), n: 0 }; m.set(sg, l); }
+    rang.set(e, { id: l.id, i: l.n++ });
+  }
+  const ligne = (r, i, id) => {
+    r.setAttribute('data-apercu-liste', id); r.setAttribute('data-apercu-rang', String(i));
+    if (i < APERCU_LIGNES || (netLigne && netLigne(r) === true)) { bilan.nettes++; visiter(r, true, true); } else { bilan.floutees++; flouter(r); }
+  };
+  let nAuto = 0;
+  const visiter = (el, net, dejaRangee = false) => {
     if (!el || el.nodeType !== 1 || el.hasAttribute('data-apercu-garde')) return;
     if (el.matches && el.matches(CACHE_JAMAIS_MONTRE)) { flouter(el); return; }
-    const lignes = lignesDeListe(el);
+    if (!dejaRangee && rang.has(el)) { const x = rang.get(el); ligne(el, x.i, x.id); return; }
+    // Une ligne de tableau n'est jamais une liste de cellules.
+    const lignes = el.tagName === 'TR' ? null : lignesDeListe(el);
     if (lignes) {
-      lignes.forEach((r, i) => { if (i < APERCU_LIGNES || (netLigne && netLigne(r) === true)) { bilan.nettes++; visiter(r, true); } else { bilan.floutees++; flouter(r); } });
+      const id = 'a' + (++nAuto);
+      lignes.forEach((r, i) => { if (rang.has(r)) visiter(r, net); else ligne(r, i, id); });
       for (const c of el.children) if (!lignes.includes(c)) visiter(c, net);
       return;
     }
