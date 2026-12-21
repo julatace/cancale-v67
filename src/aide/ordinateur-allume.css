@@ -1,0 +1,8 @@
+/* ── src/aide/ordinateur-allume.css — « Un ordinateur toujours allumé » : cinq étapes numérotées, neutres (aucune couleur d'accent). */
+@layer vrm-natif {
+  .n-oaa-etapes { list-style: none; margin: 0; padding: 0; background: var(--n-carte); border-radius: 12px; overflow: hidden; }
+  .n-oaa-etape { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; min-height: 44px; box-sizing: border-box; }
+  .n-oaa-etape + .n-oaa-etape { border-top: 1px solid var(--n-bord); }
+  .n-oaa-n { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 600 13px/1 var(--n-police); color: var(--n-encre); background: var(--n-gris-fond); }
+  .n-oaa-t { flex: 1 1 auto; min-width: 0; font: 400 16px/22px var(--n-police); color: var(--n-encre); overflow-wrap: anywhere; }
+}
