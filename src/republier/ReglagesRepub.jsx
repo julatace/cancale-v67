@@ -8,12 +8,28 @@
 // SON geste (la mettre à jour) — jamais une option qui ne partirait pas.
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { Segmente, Champ } from '../natif/index.js';
+import { TuileRadio, Champ } from '../natif/index.js';
 import { reglagesPropres, titreApres, texteTitre, changes, DELAIS_MIN, PCTS, MODES_TITRE } from './reglagesRepub.js';
 import './retouche.css';
 
 const pctTexte = (p) => (p === 0 ? tr('rr.prix.inchange') : `${p > 0 ? '+' : '−'}${Math.abs(p)} %`);
 
+// (20 déc., Julien refuse les capsules) Les choix sont des TUILES (src/natif TuileRadio) dans un groupe radio : filet fin au repos,
+// choisie = à peine relevée + diode de 6 px, rayon 10 (retouche.css `.vrm-rr-tuile`). Flèches : le choix voisin (comme Segmente).
+function Tuiles({ libelle, valeur, onChange, options, attrs = null }) {
+  const ref = React.useRef(null);
+  const clavier = (e) => {
+    const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!k) return;
+    e.preventDefault(); const i = Math.max(0, options.findIndex((o) => o.cle === valeur)); const j = (i + k + options.length) % options.length;
+    onChange(options[j].cle); const b = ref.current && ref.current.querySelectorAll('[role="radio"]')[j]; if (b) b.focus();
+  };
+  return (
+    <div ref={ref} className="vrm-rr-tuiles" role="radiogroup" aria-label={libelle} onKeyDown={clavier} {...(attrs || {})}>
+      {options.map((o) => (
+        <TuileRadio key={String(o.cle)} choisi={o.cle === valeur} className="vrm-rr-tuile" onChoisir={() => onChange(o.cle)}
+          attrs={{ tabIndex: o.cle === valeur ? 0 : -1, ...(o.attrs || {}) }}>{o.libelle}</TuileRadio>))}
+    </div>);
+}
 // `valeur` : le réglage (reglagesRepub.js) · `onChange(r)` · `mode` : '' | 'vite' | 'horsligne' · `ok` : l'extension sait (5.730) ·
 // `titreExemple` : le titre d'UN article (l'aperçu « devient »), vide pour une série.
 export function ReglagesRepub({ valeur, onChange, mode = '', ok = true, titreExemple = '' }) {
@@ -29,7 +45,7 @@ export function ReglagesRepub({ valeur, onChange, mode = '', ok = true, titreExe
       {!ok ? <p className="vrm-rt-ligne" data-rr-maj="">{tr('rr.majExt')}</p> : null}
       <fieldset className="vrm-rr-bloc" disabled={!ok} data-rr-bloc="titre">
         <legend className="vrm-rr-libelle">{tr('rr.titre')}</legend>
-        <Segmente libelle={tr('rr.titre')} valeur={t.mode} onChange={(m) => poser({ titre: { ...t, mode: m } })}
+        <Tuiles libelle={tr('rr.titre')} valeur={t.mode} onChange={(m) => poser({ titre: { ...t, mode: m } })}
           options={MODES_TITRE.map((m) => ({ cle: m, libelle: tr(m ? 'rr.titre.' + m : 'rr.titre.inchange'), attrs: { 'data-rr-titre-mode': m || 'inchange' } }))}/>
         {t.mode === 'remplacer' ? <Champ libelle={tr('rr.titre.chercher')} valeur={t.chercher} onChange={(v) => poser({ titre: { ...t, chercher: v } })} attrs={{ 'data-rr-chercher': '', maxLength: 80 }}/> : null}
         {t.mode ? <Champ libelle={tr(t.mode === 'remplacer' ? 'rr.titre.par' : 'rr.titre.texte')} valeur={t.valeur} onChange={(v) => poser({ titre: { ...t, valeur: v } })} attrs={{ 'data-rr-valeur': '', maxLength: 80 }}/> : null}
@@ -37,13 +53,13 @@ export function ReglagesRepub({ valeur, onChange, mode = '', ok = true, titreExe
       </fieldset>
       <fieldset className="vrm-rr-bloc" disabled={!ok} data-rr-bloc="prix">
         <legend className="vrm-rr-libelle">{tr('rr.prix')}</legend>
-        <Segmente libelle={tr('rr.prix')} valeur={PCTS.includes(r.pct) ? r.pct : 0} onChange={(p) => poser({ pct: p })} forme="pilules" options={PCTS.map((p) => ({ cle: p, libelle: p === 0 ? '0 %' : pctTexte(p), attrs: { 'data-rr-pct': String(p) } }))}/>
+        <Tuiles libelle={tr('rr.prix')} valeur={PCTS.includes(r.pct) ? r.pct : 0} onChange={(p) => poser({ pct: p })} options={PCTS.map((p) => ({ cle: p, libelle: p === 0 ? '0 %' : pctTexte(p), attrs: { 'data-rr-pct': String(p) } }))}/>
         {r.pct < 0 ? <p className="vrm-rr-apercu" data-rr-plancher="">{tr('rr.prix.plancher')}</p> : null}
       </fieldset>
       {mode === '' ? (
         <fieldset className="vrm-rr-bloc" disabled={!ok} data-rr-bloc="delai">
           <legend className="vrm-rr-libelle">{tr('rr.delai')}</legend>
-          <Segmente libelle={tr('rr.delai')} valeur={DELAIS_MIN.includes(r.delai) ? r.delai : 15} onChange={(d) => poser({ delai: d })} forme="pilules" options={DELAIS_MIN.map((d) => ({ cle: d, libelle: tr('rr.delai.min', { n: d }), attrs: { 'data-rr-delai': String(d) } }))}/>
+          <Tuiles libelle={tr('rr.delai')} valeur={DELAIS_MIN.includes(r.delai) ? r.delai : 15} onChange={(d) => poser({ delai: d })} options={DELAIS_MIN.map((d) => ({ cle: d, libelle: tr('rr.delai.min', { n: d }), attrs: { 'data-rr-delai': String(d) } }))}/>
         </fieldset>) : null}
       <p className="vrm-rt-ligne" data-rr-resume={resume.length ? 'change' : 'intact'}>{resume.length ? resume.join(' · ') : tr('rr.resume.rien')}</p>
     </section>);
