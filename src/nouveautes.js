@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (20 déc., scanner-filigrane) Julien : « un endroit où on peut scanner une photo et VRM te dit s'il y a un filigrane avec un numéro ».
+  { id: 'scanner-filigrane', date: '2026-12-20', titre: 'Scanner une photo', phrase: 'VRM dit si elle porte ton filigrane, et son N°.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fgs-menu]' },
   // (19 déc., compte-ajoute, ext. 5.724 `compteajoute`) Julien : « une animation dans VRM quand un compte est ajouté ».
   // (20 déc., robot-differences, `robotdiff`) Julien : le robot nomme chaque changement au lieu des nombres.
   { id: 'robot-nomme-changements', date: '2026-12-20', titre: 'Le robot nomme ce qui change', phrase: '« 1 nouvelle vente : Nike Air Max 90, 45 € ».', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
