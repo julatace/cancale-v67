@@ -98,10 +98,9 @@
    des TUILES de rayon 12, jamais une capsule, jamais le plein d'un bouton. Posé = la tuile un peu plus claire + UNE diode
    dans le coin ; pas posé = la tuile simple, sans aucun point. Même chose à 390 et à 1512, le jour et la nuit. */
 .vrm-etiq .vrm-etiq-tuile { position: relative; appearance: none; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 44px;
-  margin: 0; padding: 10px 22px; border-radius: 12px; border: .5px solid var(--d-trait, rgba(0,0,0,.10)); box-shadow: none; cursor: pointer;
+  margin: 0; padding: 10px 16px; border-radius: 12px; border: .5px solid var(--d-trait, rgba(0,0,0,.10)); box-shadow: none; cursor: pointer;
   background: rgba(120,120,128,.10); color: var(--d-encre, var(--vrm-ink, #1D1D1F)); font-family: var(--vrm-police, inherit);
   font-size: 14px; font-weight: 500; line-height: 1.25; text-align: center; white-space: normal; transition: background-color 120ms ease-out; }
-.vrm-etiq .vrm-etiq-case { font-size: 15px; }
 .vrm-etiq .vrm-etiq-tuile:is([aria-pressed="true"], [aria-checked="true"]) { background: var(--d-carte, #fff); font-weight: 650;
   box-shadow: 0 1px 2px rgba(54,54,60,.10), 0 6px 14px -10px rgba(54,54,60,.30); }
 .vrm-etiq .vrm-etiq-diode { position: absolute; top: 8px; right: 8px; width: 6px; height: 6px; border-radius: 50%; background: transparent; }
