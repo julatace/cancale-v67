@@ -4221,3 +4221,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Installer l’extension — 5.733 (déplacé tel quel de CLAUDE.md le 21 déc. 2026, train 6)
 - Installer l’extension **5.733.0** : listes de Vinted, Orion par code e-mail, Republier relit la description dans le brouillon, compte restreint ou suspendu redit, vente Vestiaire « envoyée » gardée ; 5.724 et avant : « Installer l’extension — 5.724 ».
+
+### Extension servie — 5.742 (déplacé tel quel de CLAUDE.md le 21 déc. 2026, train 7)
+**Extension servie : 5.742.0** (21 déc., train 6 : 5.742 = 5.733 + republiée reconnue sans naviguer, visite du robot dans la fenêtre de l’extension, message après une offre acceptée seule, le robot nomme ce qui change, « Connecté à VRM ✓ » sur Orion, Republier avec SES photos et réglages (`repubretouches`, `repubreglages`), transactions Leboncoin relues seules, refus « pas permis » dit en une ligne (`permisgeste`) ; 5.734 à 5.741 jamais servies ; 5.733 et avant : `historique-divers.md`, « Extension servie — 5.733 »)
+
+### Installer l’extension — 5.742 (déplacé tel quel de CLAUDE.md le 21 déc. 2026, train 7)
+- Installer l’extension **5.742.0** (21 déc. : ventes Leboncoin captées sans rien ouvrir, Republier depuis l’app avec tes photos et tes réglages, l’annonce republiée reconnue, « Connecté à VRM ✓ » sur iPhone, le robot nomme ce qui change, message après une offre acceptée seule ; 5.733 et avant : `historique-divers.md`, « Installer l’extension — 5.733 »)
