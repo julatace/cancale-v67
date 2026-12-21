@@ -33,6 +33,6 @@ export default {
   "etiq.ex1.desc": "Very good condition, barely worn.",
   "etiq.ex2.titre": "Striped sailor sweater",
   "etiq.ex2.desc": "Size M.\nRef: PM-208",
-  "etiq.ex3.titre": "White trainers AF1",
-  "etiq.ex3.desc": "Cleaned, ready to ship. #fashion #trainers",
+  "etiq.ex3.titre": "Black tote bag XL2",
+  "etiq.ex3.desc": "Like new, never used. #fashion #bag",
 };

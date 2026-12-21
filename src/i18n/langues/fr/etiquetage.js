@@ -34,6 +34,6 @@ export default {
   "etiq.ex1.desc": "Très bon état, peu portée.",
   "etiq.ex2.titre": "Pull marin rayé",
   "etiq.ex2.desc": "Taille M.\nRéf: PM-208",
-  "etiq.ex3.titre": "Baskets blanches AF1",
-  "etiq.ex3.desc": "Lavées, prêtes à partir. #mode #baskets",
+  "etiq.ex3.titre": "Sac cabas noir XL2",
+  "etiq.ex3.desc": "Comme neuf, jamais utilisé. #mode #sac",
 };

@@ -33,6 +33,6 @@ export default {
   "etiq.ex1.desc": "Sehr guter Zustand, kaum getragen.",
   "etiq.ex2.titre": "Gestreifter Matrosenpullover",
   "etiq.ex2.desc": "Größe M.\nRef: PM-208",
-  "etiq.ex3.titre": "Weiße Sneaker AF1",
-  "etiq.ex3.desc": "Gereinigt, versandbereit. #mode #sneaker",
+  "etiq.ex3.titre": "Schwarze Tragetasche XL2",
+  "etiq.ex3.desc": "Wie neu, nie benutzt. #mode #tasche",
 };

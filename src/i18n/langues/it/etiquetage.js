@@ -33,6 +33,6 @@ export default {
   "etiq.ex1.desc": "Ottime condizioni, poco usata.",
   "etiq.ex2.titre": "Maglione marinaro a righe",
   "etiq.ex2.desc": "Taglia M.\nRif: PM-208",
-  "etiq.ex3.titre": "Sneakers bianche AF1",
-  "etiq.ex3.desc": "Pulite, pronte per partire. #moda #sneakers",
+  "etiq.ex3.titre": "Borsa shopper nera XL2",
+  "etiq.ex3.desc": "Come nuova, mai usata. #moda #borsa",
 };

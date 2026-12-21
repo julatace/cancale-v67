@@ -33,6 +33,6 @@ export default {
   "etiq.ex1.desc": "Muy buen estado, poco usada.",
   "etiq.ex2.titre": "Jersey marinero de rayas",
   "etiq.ex2.desc": "Talla M.\nRef: PM-208",
-  "etiq.ex3.titre": "Zapatillas blancas AF1",
-  "etiq.ex3.desc": "Limpias, listas para enviar. #moda #zapatillas",
+  "etiq.ex3.titre": "Bolso tote negro XL2",
+  "etiq.ex3.desc": "Como nuevo, sin usar. #moda #bolso",
 };
