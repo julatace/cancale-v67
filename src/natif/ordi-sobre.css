@@ -138,12 +138,13 @@
 }
 /* 5b · LA BARRE D'ARGENT (Mois · Année · Statistiques · Déclarer · Factures, `data-arg-nav-large` ; au téléphone Mois · Année ·
    Déclarer, `data-arg-pilules`). (21 déc., décision de Julien : « les boutons arrondis comme ça, j'aime pas trop ») : plus de
-   pilule ; une tuile rayon 10 sur un rail discret, la page prise un peu plus marquée et marquée d'une DIODE — le même choix que
+   pilule ; des tuiles rayon 10 sans contour (sans rail : la première reste sur la gouttière de 16), la page prise sur une tuile
+   teintée et marquée d'une DIODE — le même choix que
    Statistiques (stats-compare.css). Aux DEUX largeurs (ordi-sobre P : à 1512 le dessin du téléphone). Même boîte de 44 au
    doigt ; seul le dessin change. Banc : argent-stats-comparees S9b. */
 @layer vrm-v3 {
   html:root:root:root:root:root:root body :is([data-arg-nav-large], [data-arg-pilules]) { --arg-tuile: rgb(29 29 31 / .045); --arg-tuile-on: rgb(29 29 31 / .095); --arg-diode: #2E3A47;
-    gap: 4px !important; padding: 3px !important; border-radius: 12px !important; background: var(--arg-tuile) !important; width: max-content; max-width: 100%; box-sizing: border-box; }
+    gap: 4px !important; }
   html:root[data-theme="dark"]:root:root:root:root body :is([data-arg-nav-large], [data-arg-pilules]) { --arg-tuile: rgb(255 255 255 / .04); --arg-tuile-on: rgb(255 255 255 / .11); --arg-diode: #C9D6E3; }
   html:root:root:root:root:root:root body :is([data-arg-nav-large], [data-arg-pilules]) .n-segmente[data-v3-forme="pilules"] { gap: 4px !important; background: transparent !important; padding: 0 !important; }
   html:root:root:root:root:root:root body :is([data-arg-nav-large], [data-arg-pilules]) :is(.n-v3-pilule, .n-contour, .n-segmente-choix) {
