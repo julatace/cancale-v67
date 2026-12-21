@@ -342,11 +342,15 @@
 }
 
 /* (20 déc., Julien : « les boutons arrondis comme ça, j'aime pas trop ») Le filtre choisi n'est plus une capsule blanche :
-   une tuile un peu plus claire que les autres, une diode devant le mot, rayon 10 — au téléphone comme à l'ordinateur. */
-:root:root:root body .n-mail-natures .n-mail-nature { border-radius: 10px !important; }
-:root:root:root body .n-mail-natures .n-mail-nature:is(.is-actif, [aria-pressed="true"]) {
-  background: color-mix(in srgb, var(--n-encre) 12%, var(--n-carte)) !important; background-clip: padding-box !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-encre) 18%, transparent) !important; color: var(--n-encre) !important; }
-:root:root:root body .n-mail-natures .n-mail-nature:is(.is-actif, [aria-pressed="true"]):not([data-mail-filtre-nature="nonlus"])::before {
-  content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-:root:root:root body .n-mail-natures .n-mail-nature:is(.is-actif, [aria-pressed="true"]) :is(.n-mail-nature-n, .n-v3-pilule-n) { color: var(--n-encre-2) !important; opacity: 1 !important; }
+   une tuile un peu plus claire que les autres, une diode devant le mot, rayon 10 — au téléphone comme à l'ordinateur.
+   Dans la couche `vrm-v3` : ses pilules y posent leur rayon plein en !important, qui gagne sur toute règle hors couche. */
+@layer vrm-v3 {
+  html:root:root:root:root:root:root:root body .n-mail-natures .n-mail-nature.n-mail-nature { border-radius: 10px !important; }
+  html:root:root:root:root:root:root:root body .n-mail-natures .n-mail-nature.n-mail-nature:is(.is-actif, [aria-pressed="true"]) {
+    background: color-mix(in srgb, var(--n-encre) 12%, var(--n-carte)) !important; background-clip: padding-box !important;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-encre) 18%, transparent) !important; color: var(--n-encre) !important; }
+  html:root:root:root:root:root:root:root body .n-mail-natures .n-mail-nature.n-mail-nature:is(.is-actif, [aria-pressed="true"]):not([data-mail-filtre-nature="nonlus"])::before {
+    content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  html:root:root:root:root:root:root:root body .n-mail-natures .n-mail-nature.n-mail-nature:is(.is-actif, [aria-pressed="true"]) > span:not(.n-mail-nature-n):not(.n-v3-pilule-n):not(.n-mail-nature-point) { color: var(--n-encre) !important; }
+  html:root:root:root:root:root:root:root body .n-mail-natures .n-mail-nature.n-mail-nature:is(.is-actif, [aria-pressed="true"]) :is(.n-mail-nature-n, .n-v3-pilule-n) { color: var(--n-encre-2) !important; opacity: 1 !important; }
+}

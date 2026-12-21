@@ -195,7 +195,10 @@ const MESURE_QUALITE = (racineSel) => {
           const lum = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
           let a = b.parentElement, pc = 'rgb(0,0,0)'; while (a) { const c = getComputedStyle(a).backgroundColor; const v = rgb(c); if (v.length >= 3 && (v[3] == null || v[3] > 0.5)) { pc = c; break; } a = a.parentElement; } const page = rgb(pc), f = rgb(cs.backgroundColor);
           const opaque = f.length >= 3 && (f[3] == null || f[3] > 0.5);
-          return { rayon: parseFloat(cs.borderTopLeftRadius) || 0, fond: cs.backgroundColor, page: pc, plein: opaque && Math.abs(lum(f) - lum(page)) > 110 };
+          // Les règles qui posent un rayon ou un fond sur ce bouton (pour dire laquelle gagne quand H rougit).
+          const regles = []; const parcours = (liste, couche) => { for (const r of liste || []) { try { if (r.cssRules && !r.selectorText) parcours(r.cssRules, r.name || couche); else if (r.selectorText && b.matches(r.selectorText) && (r.style.borderRadius || r.style.borderTopLeftRadius || r.style.background || r.style.backgroundColor)) regles.push((couche ? '[' + couche + '] ' : '') + r.selectorText.slice(0, 140) + ' { ' + (r.style.borderTopLeftRadius || '') + (r.style.getPropertyPriority('border-top-left-radius') ? '!' : '') + ' }'); } catch (e) {} } };
+          for (const f2 of document.styleSheets) { try { parcours(f2.cssRules, ''); } catch (e) {} }
+          return { rayon: parseFloat(cs.borderTopLeftRadius) || 0, fond: cs.backgroundColor, page: pc, plein: opaque && Math.abs(lum(f) - lum(page)) > 110, regles: (parseFloat(cs.borderTopLeftRadius) || 0) > 12 ? regles.slice(-12) : undefined };
         });
         dit(!!H && H.rayon <= 12 && !H.plein, `${nom} : H — le filtre choisi est une tuile à diode (rayon ${H && H.rayon}), pas une capsule blanche`, JSON.stringify(H));
         await pg.screenshot({ path: path.join(CAPT, `liste-${nom}.png`) });
