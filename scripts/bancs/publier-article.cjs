@@ -14,8 +14,9 @@
 //      « Publier » ⇒ un mot en tête (rien de muet) ⇒ « Envoyé à l'extension » ⇒ le fond publie (une fois) ⇒ « En cours » ⇒ lue ⇒
 //      « En ligne » + « Voir » (le lien de l'annonce, par SON identifiant) ;
 //   B. extension ÉTEINTE : le compte reste choisissable « plus tard », eBay éteint (son API), « L'extension n'est pas allumée » dit,
-//      « Enregistrer pour plus tard » ⇒ UNE tâche en base ⇒ « Enregistré · part à l'allumage » (+ Annuler) ⇒ l'extension s'allume ⇒
-//      le fond publie SEUL ⇒ « En ligne » ;
+//      « Enregistrer pour plus tard » ⇒ UNE tâche en base ⇒ « Enregistré » (+ Annuler) ⇒ l'extension s'allume ⇒ RIEN ne part seul
+//      (15 déc., docs/passation/2026-12-15-publier-prepare-robot.md : une tâche « pour plus tard » attend SON « Publier » au robot) ⇒
+//      SON « Publier » au robot (le vrai `prRobotOui` du fond, compte de l'onglet) ⇒ publiée UNE fois ⇒ « En ligne » ; jamais deux ;
 //   C. REFUS du site : la phrase, la raison PRÉCISE rendue par l'extension, et UN geste (« Remettre ») ;
 //   D. ANNULER une publication pas partie : la tâche passe « annulée » (par lui), le site sort du suivi, le fond ne publie RIEN ;
 //   + cibles ≥ 44, aucun débordement, ni orange ni violet, aucune erreur de page. 390 tactile (sombre, clair) et 1512 (sombre).
@@ -43,7 +44,9 @@ const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().
 const MUTATIONS = {   // [fichier, [[avant, après], …]] — chaque remplacement doit s'appliquer
   'plus-tard-refuse': ['src/atelier/publier.js', [["if (!v || v.ok || site === 'ebay' || !SITES_PUB.includes(site)) return false;", 'return false;']]],
   'toucher-muet': ['src/atelier/Publier.jsx', [["setDit(pt && pt === choisis.filter((x) => !av[x]).length ? tr('atvp.ditEnregistre') : pt ? tr('atvp.ditEnvoyePlusTard', { n: pt }) : tr('atvp.ditEnvoye'));", '']]],
-  'plus-tard-dit-envoye': ['src/atelier/publier.js', [["code: v.plusTard ? 'plustard' : str(t.raison) ? 'attend' : 'file' }", "code: str(t.raison) ? 'attend' : 'file' }"]]],
+  'plus-tard-dit-envoye': ['src/atelier/publier.js', [["if (t.etat === 'attente' && t.attendre === true) return { etat: 'file', code: Number(t.confirme) > 0 ? 'accord' : 'plustard' };", '']]],
+  // (20 déc.) LE FOND : une tâche « pour plus tard » prise sans SON accord au robot ⇒ « rien ne part seul » doit rougir.
+  'part-seule': ['vinted-sync-extension/background.js', [["j.etat === 'attente' && !(j.attendre === true && !(Number(j.confirme) > 0))).sort(", "j.etat === 'attente').sort("]]],
   'annuler-sans-ecrire': ['src/atelier/Publier.jsx', [["if (t) { const r = await annulerFileAussi(M, [faCle(site, fiche.numero, cle)]);", 'if (false) { const r = await annulerFileAussi(M, [faCle(site, fiche.numero, cle)]);']]],
   'sans-lien-voir': ['src/atelier/publier.js', [["  const t = tache || {};\n  if (site === 'ebay') {", "  const t = tache || {}; return '';\n  if (site === 'ebay') {"]]],
   'fiche-incomplete': ['src/atelier/Atelier.jsx', [["{lignePuces('matiere', tr('atv.champ.matiere'), MATIERES_BASE, { facultatif: true })}", '']]],
@@ -58,14 +61,22 @@ function plug(mutation, enAttente) {
     b.onResolve({ filter: /compteBloqueEtat\.js$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'compte-bloque-banc.js') }));
     b.onResolve({ filter: /BoutonExtension\.jsx$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'bouton-extension-banc.jsx') }));
     if (!enAttente) b.onResolve({ filter: /agir[\\/]porte\.js$/ }, (a) => (/src[\\/]atelier[\\/]Publier\.jsx$/.test(a.importer) ? { path: path.join(RACINE, 'outils', 'atelier-publier', 'porte-banc.js') } : undefined));
-    if (mutation) {
+    if (mutation && !MUTATIONS[mutation][0].startsWith('vinted-sync-extension/')) {
       const [fichier, paires] = MUTATIONS[mutation];
       const re = new RegExp(fichier.replace(/[/.]/g, (c) => (c === '/' ? '[\\\\/]' : '\\.')) + '$');
       b.onLoad({ filter: re }, (a) => { let s = fs.readFileSync(a.path, 'utf8'); for (const [de, vers] of paires) { if (!s.includes(de)) throw new Error('mutation non appliquée : ' + mutation + ' — ' + de.slice(0, 50)); s = s.split(de).join(vers); } return { contents: s, loader: 'jsx' }; });
     }
   } };
 }
+// Le fond (background.js) exécuté par la VM : le vrai fichier, ou sa copie MUTÉE (`--prouve`, mutation du fond).
+let SRC_FOND = path.join(RACINE, 'vinted-sync-extension/background.js');
 async function construire(mutation) {
+  SRC_FOND = path.join(RACINE, 'vinted-sync-extension/background.js');
+  if (mutation && MUTATIONS[mutation][0].startsWith('vinted-sync-extension/')) {
+    let s = fs.readFileSync(SRC_FOND, 'utf8');
+    for (const [de, vers] of MUTATIONS[mutation][1]) { if (!s.includes(de)) throw new Error('mutation non appliquée : ' + mutation + ' — ' + de.slice(0, 50)); s = s.split(de).join(vers); }
+    SRC_FOND = path.join(DOSSIER, 'background-mute.js'); fs.writeFileSync(SRC_FOND, s);
+  }
   const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
   const m = app.match(/const ICON_PATHS = \{[\s\S]*?\n\};/);
   const gen = path.join(DOSSIER, 'icones-app.gen.jsx');
@@ -116,13 +127,18 @@ async function visuels(page, nom, quoi) {
 async function monterFond({ refus = false } = {}) {
   const FA = await import('file://' + path.join(RACINE, 'src/enAttente/fileAussi.js'));
   const lignes = { main: { vrm_fiches_neuves: {}, vinted_annonce_numeros: {}, vinted_buyprice_by_num: {} }, vrm_aussi_file: { v: 1, rev: 1, jobs: {} } };
-  const F = faireFond({ src: path.join(RACINE, 'vinted-sync-extension/background.js'), connecte: '111', lignes, onglets: [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }] });
+  const F = faireFond({ src: SRC_FOND, connecte: '111', lignes, onglets: [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }] });
   const C = F.ctx;
   const S = { depots: [], demandes: [], refus: [], annules: [], vus: { vinted: [], leboncoin: [], vestiaire: [], ebay: [] } };
   const jobs = () => { const l = F.lignes.vrm_aussi_file; return (l.data || l).jobs || {}; };
   C.relaisSessionOwner = async () => 'owner-banc';
   C.lireVentesProuvees = async () => ({ echec: false, vendus: new Set() });
   C.compteConnecte = async () => '111';
+  C.compteOngletCapte = async () => ({ id: '111' });   // le compte de l'onglet vinted.fr ouvert (celui que le robot lit)
+  // `chrome.storage.session` (le robot y note « Plus tard » et les décochés), comme Chrome.
+  if (!C.chrome.storage.session) { const ses = {}; const cl = (k) => (Array.isArray(k) ? k : typeof k === 'string' ? [k] : Object.keys(k || {}));
+    C.chrome.storage.session = { get: async (k) => { const o = {}; for (const c of cl(k)) if (ses[c] !== undefined) o[c] = JSON.parse(JSON.stringify(ses[c])); return o; },
+      set: async (o) => { Object.assign(ses, JSON.parse(JSON.stringify(o))); }, remove: async (k) => { for (const c of [].concat(k)) delete ses[c]; } }; }
   C.compteUniqueOnglets = async () => ({ ok: true, compte: 'lbc-1' });
   C.photosStudioToutes = async () => [1, 2, 3, 4].map((i) => ({ id: 'p' + i, img: 'data:image/jpeg;base64,' + Buffer.from('photo-' + i).toString('base64') }));
   C.fichesDepotLues = async () => Object.values((F.lignes.main.data || F.lignes.main).vrm_fiches_neuves || {}).map((f) => ({ id: f.id, numero: f.numero, titre: f.titre, depose: '', draftId: '', fiche: f }));
@@ -153,6 +169,9 @@ async function monterFond({ refus = false } = {}) {
     lire: async () => JSON.parse(JSON.stringify(jobs())),
     vus: async () => S.vus,
     tick: async () => { try { return await C.aussiFileTick('onglet'); } catch (e) { return { erreur: String(e && e.message || e) }; } },
+    // SON « Publier » au robot (vrm-capte.js ⇒ le vrai `prRobotOui` du fond), sur l'onglet vinted.fr de CE compte ; puis la file
+    // qu'il lance lui-même est attendue jusqu'au bout.
+    robotOui: async (cles) => { try { const r = await C.prRobotOui('https://www.vinted.fr/', 7, cles, []); await C.aussiFileTick('robot'); return r; } catch (e) { return { erreur: String(e && e.message || e) }; } },
   };
   return { F, C, S, api, jobs };
 }
@@ -289,18 +308,27 @@ async function passe(nav, L) {
     dit(s1.vinted && s1.vinted.etat === 'file' && s1.vinted.code === 'plustard' && s1.vinted.annuler, `${nom} B. « Enregistré · part dès que l'extension s'allume », et « Annuler »`, s1.vinted);
     await shot('B2-enregistre');
     await visuels(page, nom, 'B2 enregistré');
-    // L'extension s'allume (ce compte ouvert sur vinted.fr) : le fond lance la file SEUL.
+    // L'extension s'allume (ce compte ouvert sur vinted.fr). (15 déc., publier-prepare-robot) Une tâche « pour plus tard » attend
+    // SON accord au robot : elle ne part JAMAIS seule, et le suivi le dit toujours (« Enregistré »).
     await page.evaluate(() => window.__poserPorte({ 'vinted:111': true }));
-    await fond.api.tick();
+    await fond.api.tick(); await fond.api.tick();
+    await signal(page);
+    const sAll = await suivi(page), jAll = await fond.api.lire();
+    dit(fond.S.depots.length === 0 && jAll['vinted:214'] && jAll['vinted:214'].etat === 'attente' && jAll['vinted:214'].attendre === true && !jAll['vinted:214'].confirme && sAll.vinted && sAll.vinted.etat === 'file' && sAll.vinted.code === 'plustard',
+      `${nom} B. extension allumée ⇒ RIEN ne part seul : la tâche attend SON « Publier » au robot`, { d: fond.S.depots, j: jAll['vinted:214'], s: sAll.vinted });
+    // SON « Publier » au robot, sur l'onglet de CE compte : le fond publie, une fois.
+    const oui = await fond.api.robotOui(['vinted:214']);
     await signal(page);
     const s2 = await suivi(page);
-    dit(fond.S.depots.length === 1 && fond.S.depots[0].uid === '111' && s2.vinted && s2.vinted.etat === 'cours', `${nom} B. extension allumée ⇒ publiée seule (une fois), « en cours »`, { d: fond.S.depots, s: s2.vinted });
+    dit(oui && oui.ok && oui.n === 1 && fond.S.depots.length === 1 && fond.S.depots[0].uid === '111' && s2.vinted && s2.vinted.etat === 'cours', `${nom} B. SON « Publier » au robot ⇒ publiée (une fois, SON compte), « en cours »`, { oui, d: fond.S.depots, s: s2.vinted });
     fond.S.vus.vinted = ['7000000214'];
     await signal(page);
     const s3 = await suivi(page);
     dit(s3.vinted && s3.vinted.etat === 'enligne' && /\/items\/7000000214$/.test(s3.vinted.voir), `${nom} B. ⇒ « En ligne » + « Voir »`, s3.vinted);
     await fond.api.tick();
-    dit(fond.S.depots.length === 1, `${nom} B. jamais deux publications`, fond.S.depots.length);
+    const oui2 = await fond.api.robotOui(['vinted:214']);
+    await fond.api.tick();
+    dit(fond.S.depots.length === 1 && !(oui2 && oui2.ok), `${nom} B. jamais deux publications (ni un nouveau tour, ni un 2e « Publier » au robot)`, { d: fond.S.depots.length, oui2 });
     dit(!erreurs.length, `${nom} B. aucune erreur de page`, erreurs);
     await ctx.close();
   }

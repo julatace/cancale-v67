@@ -6,7 +6,10 @@
 //  Construit outils/atelier-vente/banc.jsx (esbuild, hors paquet de prod) : le VRAI atelier (src/atelier/Atelier.jsx), la VRAIE
 //  marque à clé, sur une base INVENTÉE ; les photos sont DESSINÉES dans la page (scripts/_images-synthetiques.cjs : aucune vraie
 //  photo). Mesures (data-* et nombres, jamais un libellé) :
-//   A. l'appareil = <input capture="environment"> SANS multiple, la galerie = multiple sans capture, getUserMedia JAMAIS appelé ;
+//   A. l'appareil = <input capture="environment"> SANS multiple, la galerie = multiple sans capture, getUserMedia JAMAIS appelé au
+//      téléphone. (20 déc.) Depuis le studio photo (11-12 déc., docs/passation/2026-12-11-studio-photo.md, 2026-12-12-studio-qualite.md)
+//      « Photo » ouvre le VISEUR de VRM : au téléphone en mode « natif » (son déclencheur EST cet <input capture>, sa vignette la
+//      galerie), « Terminé » rend les photos à l'atelier ; à l'ordinateur le viseur (caméra refusée ici) se referme, le dépôt reste ;
 //      1 photo puis 5 de la galerie ⇒ bande de 6, la 1re « Couverture » ; ← → range, × retire ;
 //   M. « Continuer » ⇒ marquage TENU (le banc retient chaque marque) : « 0/N », puis 1/N … N/N exactement avec les fins ; aucune
 //      fiche créée avant ce toucher ; « Enregistrer dans la galerie » ⇒ la feuille de partage reçoit N fichiers « N{n°}-i.jpg »
@@ -44,6 +47,13 @@ const MUTATIONS = {
   'appareil-multiple': ['capture="environment" className="atv-fichier" onChange={choisir}', 'capture="environment" multiple className="atv-fichier" onChange={choisir}'],
   'ia-iphone': ["const iaLa = ordinateur && ia.etat !== 'absente'", "const iaLa = ia.etat !== 'absente'"],
   'deplacer-rien': ['onClick={() => { setPaquets((l) => deplacerPhoto(l, deplacer, p.id)); setDeplacer(null); }}', 'onClick={() => { setDeplacer(null); }}'],
+  'flux-telephone': null,   // (20 déc.) seulement dans src/atelier/camera.js (MUT_FICHIERS)
+};
+// (20 déc.) Les mutations des autres fichiers : le viseur du studio (son déclencheur natif « une à la fois ») et la règle
+// « téléphone ⇒ jamais de flux » (src/atelier/camera.js).
+const MUT_FICHIERS = {
+  'appareil-multiple': [[/src[\\/]atelier[\\/]Studio\.jsx$/, [['capture="environment" className="atv-fichier" onChange={natif} data-stu-natif-input=""', 'capture="environment" multiple className="atv-fichier" onChange={natif} data-stu-natif-input=""']]]],
+  'flux-telephone': [[/src[\\/]atelier[\\/]camera\.js$/, [['export const cameraNative = () => {', 'export const cameraNative = () => { return false;']]]],
 };
 // (mutation ia-iphone) l'effet qui ne demande l'API que sur ordinateur doit sauter aussi.
 const MUT_SUITE = { 'ia-iphone': [['if (!ordinateur) return undefined;\n    let vivant = true;', 'let vivant = true;']] };
@@ -66,12 +76,17 @@ function construire(mutation) {
       for (const [de, vers] of MUT_IA[mutation]) { if (!s.includes(de)) throw new Error('mutation non appliquée : ' + mutation); s = s.split(de).join(vers); }
       return { contents: s, loader: 'js' };
     });
+    for (const [filtre, paires] of MUT_FICHIERS[mutation] || []) b.onLoad({ filter: filtre }, (a) => {
+      let s = fs.readFileSync(a.path, 'utf8');
+      for (const [de, vers] of paires) { if (!s.includes(de)) throw new Error('mutation non appliquée : ' + mutation); s = s.split(de).join(vers); }
+      return { contents: s, loader: 'jsx' };
+    });
     b.onLoad({ filter: /src[\\/]atelier[\\/]Atelier\.jsx$/ }, (a) => {
       let s = fs.readFileSync(a.path, 'utf8');
       const ancre = 'const refPhotos = React.useRef([]); refPhotos.current = photos;';
       if (!s.includes(ancre)) throw new Error('ancre du banc absente');
       s = s.replace(ancre, ancre + ' window.__atvPhotos = photos;');
-      if (mutation) {
+      if (mutation && MUTATIONS[mutation]) {
         for (const [de, vers] of [MUTATIONS[mutation], ...(MUT_SUITE[mutation] || [])]) {
           if (!s.includes(de)) throw new Error('mutation non appliquée : ' + mutation);
           s = s.split(de).join(vers);
@@ -132,6 +147,22 @@ async function controlesVisuels(page, nom, quoi) {
   dit(!(await page.evaluate(TEINTES)).length, `${nom} ${quoi} : ni orange ni violet`, await page.evaluate(TEINTES));
 }
 
+// (20 déc.) « Photo » ouvre le viseur de VRM (11 déc.) : `viseurPrendre` pose des photos par son déclencheur (au téléphone,
+// l'appareil photo DU TÉLÉPHONE, <input capture>) puis « Terminé » ; `viseurFermer` le referme sans photo (« Annuler »).
+async function viseurPrendre(page, tactile, liste) {
+  await page.waitForSelector('[data-stu-viseur] [data-stu-natif-input]', { timeout: 8000 }).catch(() => {});
+  const r = await page.evaluate(`(${POSER})('[data-stu-viseur] [data-stu-natif-input]', ${JSON.stringify(liste)})`);
+  await page.waitForSelector(`[data-stu-viseur][data-stu-prises="${liste.length}"]`, { timeout: 6000 }).catch(() => {});
+  await toucher(page, tactile, '[data-stu-viseur] [data-stu-terminer]').catch(() => {});
+  await page.waitForFunction(() => !document.querySelector('[data-stu-viseur]'), null, { timeout: 4000 }).catch(() => {});
+  return r;
+}
+async function viseurFermer(page, tactile) {
+  await page.waitForSelector('[data-stu-viseur]', { timeout: 8000 }).catch(() => {});
+  await toucher(page, tactile, '[data-stu-viseur] [data-stu-fermer]').catch(() => {});
+  await page.waitForFunction(() => !document.querySelector('[data-stu-viseur]'), null, { timeout: 4000 }).catch(() => {});
+}
+
 // ── A + M : un article, photos par l'appareil natif et la galerie, marquage, galerie, fiche ─────────────────────────────
 async function passeArticle(nav, { largeur, hauteur, tactile, theme }) {
   const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: 2, colorScheme: theme });
@@ -143,18 +174,31 @@ async function passeArticle(nav, { largeur, hauteur, tactile, theme }) {
   await page.waitForSelector('[data-banc-ouvrir]', { timeout: 15000 });
   await page.evaluate(() => window.__ouvrir({ appareil: true }));
   await page.waitForSelector('[data-atv-ecran="photos"]', { timeout: 6000 });
+  // « Photo » ouvre le viseur de VRM tout de suite (11 déc.) — au téléphone en mode « natif » (12 déc.).
+  await page.waitForSelector('[data-stu-viseur]', { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(350);
-  const ins = await page.evaluate(() => { const a = document.querySelector('[data-atv-appareil-input]'); const g = document.querySelector('[data-atv-galerie-input]'); const dep = document.querySelector('[data-atv-depot] input');
-    return { appareil: a ? { capture: a.getAttribute('capture'), multiple: a.multiple, accept: a.accept } : null, galerie: g ? { capture: g.getAttribute('capture'), multiple: g.multiple } : null, depot: dep ? { multiple: dep.multiple, capture: dep.getAttribute('capture') } : null }; });
+  const ins = await page.evaluate(() => { const v = document.querySelector('[data-stu-viseur]'); const a = document.querySelector('[data-stu-viseur] [data-stu-natif-input]'); const g = document.querySelector('[data-stu-viseur] [data-stu-galerie-input]');
+    return { viseur: v ? v.getAttribute('data-stu-mode') : null, video: !!document.querySelector('[data-stu-viseur] video'), appareil: a ? { capture: a.getAttribute('capture'), multiple: a.multiple, accept: a.accept } : null, galerie: g ? { capture: g.getAttribute('capture'), multiple: g.multiple } : null }; });
   await shot('A1-vide');
-  if (largeur < 1024) dit(ins.appareil && ins.appareil.capture === 'environment' && !ins.appareil.multiple && /image/.test(ins.appareil.accept) && ins.galerie && ins.galerie.multiple && ins.galerie.capture === null,
+  if (largeur < 1024) dit(ins.viseur === 'natif' && !ins.video && ins.appareil && ins.appareil.capture === 'environment' && !ins.appareil.multiple && /image/.test(ins.appareil.accept) && ins.galerie && ins.galerie.multiple && ins.galerie.capture === null,
     `${nom} A. « Photo » = l'appareil NATIF (capture, une à la fois) ; « Galerie » = plusieurs, sans capture`, ins);
-  else dit(ins.depot && ins.depot.multiple && ins.depot.capture === null, `${nom} A. ordinateur : la zone de dépôt (plusieurs photos, sans capture)`, ins);
+  else {
+    // L'ordinateur : le viseur (caméra refusée dans ce banc) se referme par « Annuler » ; la zone de dépôt reste.
+    await toucher(page, tactile, '[data-stu-viseur] [data-stu-fermer]').catch(() => {});
+    await page.waitForFunction(() => !document.querySelector('[data-stu-viseur]'), null, { timeout: 4000 }).catch(() => {});
+    const dep = await page.evaluate(() => { const d = document.querySelector('[data-atv-depot] input'); return { viseur: !!document.querySelector('[data-stu-viseur]'), depot: d ? { multiple: d.multiple, capture: d.getAttribute('capture') } : null }; });
+    dit(ins.viseur && !dep.viseur && dep.depot && dep.depot.multiple && dep.depot.capture === null, `${nom} A. ordinateur : le viseur se referme, la zone de dépôt (plusieurs photos, sans capture)`, { ins, dep });
+  }
   await controlesVisuels(page, nom, 'A1');
   const art = jeu({ n: 1, min: 6, max: 6, graine: 11 });
   const liste = art.map((x, i) => ({ nom: `a0-${i}.jpg`, heure: x.heure, params: x.params }));
-  // une photo par l'appareil (ou le dépôt), puis cinq par « + » ⇒ Importer ⇒ Galerie
-  const r1 = await page.evaluate(`(${POSER})(${JSON.stringify(largeur < 1024 ? '[data-atv-appareil-input]' : '[data-atv-depot] input')}, ${JSON.stringify(liste.slice(0, 1))})`);
+  // une photo par l'appareil du téléphone (le déclencheur du viseur, puis « Terminé ») ou le dépôt, puis cinq par « + » ⇒ Importer ⇒ Galerie
+  const r1 = await page.evaluate(`(${POSER})(${JSON.stringify(largeur < 1024 ? '[data-stu-viseur] [data-stu-natif-input]' : '[data-atv-depot] input')}, ${JSON.stringify(liste.slice(0, 1))})`);
+  if (largeur < 1024) {
+    await page.waitForSelector('[data-stu-viseur][data-stu-prises="1"]', { timeout: 6000 }).catch(() => {});
+    await toucher(page, tactile, '[data-stu-viseur] [data-stu-terminer]').catch(() => {});
+    await page.waitForFunction(() => !document.querySelector('[data-stu-viseur]'), null, { timeout: 4000 }).catch(() => {});
+  }
   await page.waitForFunction(() => document.querySelector('[data-atv-ecran="photos"]') && document.querySelector('[data-atv-ecran="photos"]').getAttribute('data-atv-n') === '1', null, { timeout: 6000 }).catch(() => {});
   await page.waitForTimeout(400);
   await shot('A4-une');
@@ -180,7 +224,9 @@ async function passeArticle(nav, { largeur, hauteur, tactile, theme }) {
   dit(ordre.join() === ['a0-0.jpg', 'a0-2.jpg', 'a0-1.jpg', 'a0-3.jpg', 'a0-4.jpg'].join(), `${nom} A. ← range (la 3e passe 2e), × retire (5 restent)`, ordre);
   const avant = await page.evaluate(() => window.__creations.length);
   dit(avant === 0, `${nom} A. aucune fiche créée avant « Continuer »`, avant);
-  dit(!(await page.evaluate(() => window.__getUserMedia)), `${nom} A. getUserMedia jamais appelé (aucun voyant de caméra)`);
+  // Au téléphone : JAMAIS de flux (aucun voyant). À l'ordinateur, seul le viseur du studio le demande (11 déc.), vidéo SEULE.
+  if (largeur < 1024) dit(!(await page.evaluate(() => window.__getUserMedia)), `${nom} A. getUserMedia jamais appelé (aucun voyant de caméra)`);
+  else { const c = await page.evaluate(() => window.__contraintes || []); dit(c.length <= 1 && c.every((x) => x && !x.audio), `${nom} A. ordinateur : la caméra demandée par le seul viseur, une fois, sans micro`, c); }
   // M · marquage TENU
   await page.evaluate(() => { window.__portesM = []; window.__tenirMarque = () => new Promise((ok) => window.__portesM.push(ok)); });
   await toucher(page, tactile, '[data-atv-continuer="photos"]');
@@ -223,7 +269,8 @@ async function passeArticle(nav, { largeur, hauteur, tactile, theme }) {
   await p2.waitForSelector('[data-banc-ouvrir]', { timeout: 15000 });
   await p2.evaluate(() => window.__ouvrir({ appareil: true }));
   await p2.waitForSelector('[data-atv-ecran="photos"]', { timeout: 6000 });
-  await p2.evaluate(`(${POSER})(${JSON.stringify(largeur < 1024 ? '[data-atv-appareil-input]' : '[data-atv-depot] input')}, ${JSON.stringify(liste.slice(0, 1))})`);
+  if (largeur < 1024) await viseurPrendre(p2, tactile, liste.slice(0, 1));
+  else { await viseurFermer(p2, tactile); await p2.evaluate(`(${POSER})('[data-atv-depot] input', ${JSON.stringify(liste.slice(0, 1))})`); }
   await p2.waitForSelector('[data-atv-plus]', { timeout: 6000 });
   await toucher(p2, tactile, '[data-atv-plus]'); await p2.waitForSelector('[data-atv-importer]', { timeout: 4000 }).catch(() => {});
   await p2.evaluate(`(${POSER})('[data-atv-imp="galerie"] input', ${JSON.stringify(liste.slice(1, 3))})`);
@@ -270,6 +317,7 @@ async function passeVrac(nav, { largeur, hauteur, tactile, theme, ia }) {
   const liste = lot.map((x, i) => ({ nom: `a${x.article}-${String(i).padStart(2, '0')}${x.intrus ? '-intrus' : ''}.jpg`, heure: x.heure, params: x.params }));
   await page.evaluate(() => window.__ouvrir({ appareil: true }));
   await page.waitForSelector('[data-atv-ecran="photos"]', { timeout: 6000 });
+  await viseurFermer(page, tactile);   // le vrac part de la galerie (ou du dépôt) de l'atelier, pas du viseur
   await page.evaluate(() => { window.__ecrans = []; const o = new MutationObserver(() => { const e = document.querySelector('[data-atv-ecran]'); const v = e && e.getAttribute('data-atv-ecran'); if (v && window.__ecrans[window.__ecrans.length - 1] !== v) window.__ecrans.push(v + ':' + window.__creations.length); }); o.observe(document.body, { subtree: true, childList: true, attributes: true }); });
   await page.evaluate(`(${POSER})(${JSON.stringify(largeur < 1024 ? '[data-atv-galerie-input]' : '[data-atv-depot] input')}, ${JSON.stringify(liste)})`);
   await page.waitForSelector('[data-atv-ecran="tri"]', { timeout: 8000 }).catch(() => {});
@@ -371,7 +419,7 @@ async function passeVrac(nav, { largeur, hauteur, tactile, theme, ia }) {
   try {
     if (PROUVE) {
       let tout = true;
-      const cibles = { 'cree-au-tri': [1], 'faux-progres': [0], 'appareil-multiple': [0], 'ia-iphone': [1], 'deplacer-rien': [1] };
+      const cibles = { 'cree-au-tri': [1], 'faux-progres': [0], 'appareil-multiple': [0], 'ia-iphone': [1], 'deplacer-rien': [1], 'flux-telephone': [0] };
       for (const mut of Object.keys(MUTATIONS).filter((k) => !process.env.MUTS || process.env.MUTS.split(',').includes(k))) {
         await construire(mut); rouges = 0; verts = 0;
         for (const i of cibles[mut]) { try { await passes[i](); } catch (e) { rouges++; } }
