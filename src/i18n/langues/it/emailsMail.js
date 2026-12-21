@@ -311,4 +311,15 @@ export default {
   "relier.icloud.4.titre": "Aggiungi i corrieri",
   "relier.icloud.4.phrase": "Una regola in più per parola: arrivano anche i pacchi.",
   "relier.mots.copier": "Copia «{mot}»",
+  "mail.famille.averifier": "Da verificare",
+  "mail.famille.codes": "Codici di ritiro",
+  "mail.famille.arrives": "Pacchi arrivati",
+  "mail.famille.bordereaux": "Etichette di spedizione",
+  "mail.famille.ventes": "Vendite",
+  "mail.famille.achats": "Acquisti",
+  "mail.famille.colis": "Pacchi in viaggio",
+  "mail.famille.offres": "Offerte",
+  "mail.famille.gardes": "Conservati",
+  "mail.famille.gardesSous": "niente da fare, niente buttato",
+  // (20 déc., emails-utiles) « Tout » rangé par ce que VRM a compris
 };

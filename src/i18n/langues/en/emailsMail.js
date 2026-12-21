@@ -311,4 +311,15 @@ export default {
   "relier.icloud.4.titre": "Add the carriers",
   "relier.icloud.4.phrase": "One more rule per word: your parcels arrive too.",
   "relier.mots.copier": "Copy “{mot}”",
+  "mail.famille.averifier": "To check",
+  "mail.famille.codes": "Pickup codes",
+  "mail.famille.arrives": "Parcels arrived",
+  "mail.famille.bordereaux": "Shipping labels",
+  "mail.famille.ventes": "Sales",
+  "mail.famille.achats": "Purchases",
+  "mail.famille.colis": "Parcels on the way",
+  "mail.famille.offres": "Offers",
+  "mail.famille.gardes": "Kept",
+  "mail.famille.gardesSous": "nothing to do, nothing thrown away",
+  // (20 déc., emails-utiles) « Tout » rangé par ce que VRM a compris
 };

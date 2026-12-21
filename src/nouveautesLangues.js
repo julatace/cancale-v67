@@ -42,6 +42,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Collega: i due fianco a fianco', 'La proposta dice perché; un tocco collega.'],
     de: ['Verknüpfen: beide nebeneinander', 'Der Vorschlag sagt warum; ein Tippen verknüpft.'],
   },
+  'emails-ranges-par-nature': {
+    en: ['E-mails sorted by what VRM understands', 'Each e-mail leads to its sale, purchase or parcel.'],
+    es: ['Correos ordenados por lo que VRM entiende', 'Cada correo lleva a su venta, compra o paquete.'],
+    it: ['E-mail ordinate da ciò che VRM capisce', 'Ogni e-mail porta alla sua vendita, acquisto o pacco.'],
+    de: ['E-Mails nach dem, was VRM versteht', 'Jede E-Mail führt zu Verkauf, Kauf oder Paket.'],
+  },
   'equipe-bientot': {
     en: ['Team mode: coming soon', 'Inviting a helper comes later.'],
     es: ['Modo equipo: pronto', 'Invitar a un ayudante llegará más tarde.'],

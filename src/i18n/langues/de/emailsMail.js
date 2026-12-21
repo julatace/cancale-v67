@@ -311,4 +311,15 @@ export default {
   "relier.icloud.4.titre": "Füge die Versanddienste hinzu",
   "relier.icloud.4.phrase": "Eine Regel mehr pro Wort: auch deine Pakete kommen an.",
   "relier.mots.copier": "„{mot}“ kopieren",
+  "mail.famille.averifier": "Zu prüfen",
+  "mail.famille.codes": "Abholcodes",
+  "mail.famille.arrives": "Pakete angekommen",
+  "mail.famille.bordereaux": "Versandetiketten",
+  "mail.famille.ventes": "Verkäufe",
+  "mail.famille.achats": "Käufe",
+  "mail.famille.colis": "Pakete unterwegs",
+  "mail.famille.offres": "Angebote",
+  "mail.famille.gardes": "Aufbewahrt",
+  "mail.famille.gardesSous": "nichts zu tun, nichts gelöscht",
+  // (20 déc., emails-utiles) « Tout » rangé par ce que VRM a compris
 };
