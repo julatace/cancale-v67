@@ -64,6 +64,13 @@ async function exemple() {
   const d = await import('file://' + path.join(__dirname, '..', '..', 'src', 'exempleDonnees.js'));
   const b = await import('file://' + path.join(__dirname, '..', '..', 'src', 'exempleBase.js'));
   const jeu = d.jeuExemple(Date.now());
+  // (21 déc.) À l'ordinateur, Ventes montre « À envoyer » seul (le tableau de travail) : l'exemple n'y a que 3 ventes,
+  // aucune 4e ligne à flouter — l'extrait ne pouvait pas s'y juger. Une vente Vinted À ENVOYER de plus, inventée ici, à la
+  // forme exacte de celles de l'exemple (copie de la première, autre identité) ; le mode exemple de l'app n'est pas touché.
+  const v2 = jeu.lignes.find((l) => l.id === 'harvest_222_orders_sold');
+  const v1 = jeu.lignes.find((l) => l.id === 'harvest_111_orders_sold');
+  const modele = v1.data.payload.my_orders.find((o) => o.transaction_user_status === 'needs_action');
+  v2.data.payload.my_orders.unshift({ ...modele, transaction_id: 62009, title: 'Asics Gel-Lyte III taille 43', price: { amount: '70', currency_code: 'EUR' }, date: new Date(Date.now() - 5 * 3600e3).toISOString() });
   EX = { uid: d.UID_EXEMPLE, servir: b.servirTable, base: { lignes: jeu.lignes }, comptes: { lignes: jeu.comptes } };
   return EX;
 }
@@ -222,7 +229,11 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       document.getSelection().removeAllRanges();
       const plage = document.createRange(); plage.selectNodeContents(r); document.getSelection().addRange(plage);
       const choisi = document.getSelection().toString(); document.getSelection().removeAllRanges();
+      // (21 déc.) CHAQUE partie floutée l'est vraiment à l'écran (pas seulement la première) : une règle qui passe devant le flou
+      // (le pont des contrôles natifs) laissait lisibles des onglets marqués floutés.
+      const pasFlous = fl.filter((e) => !/blur/.test(getComputedStyle(e).filter)).map((e) => (e.className && typeof e.className === 'string' ? e.className.split(/\s+/)[0] : e.tagName) + ':' + (e.innerText || '').trim().slice(0, 16));
       return {
+        pasFlous: pasFlous.slice(0, 6), nPasFlous: pasFlous.length,
         apercu: r.hasAttribute('data-apercu'), floutes: fl.length, listes: listes.length, extraits: extrait.length, nettes,
         inertes: fl.every((e) => e.hasAttribute('inert') && e.getAttribute('aria-hidden') === 'true'),
         flou: s ? s.filter : '', selection: s ? (s.userSelect || s.webkitUserSelect) : '',
@@ -246,7 +257,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         dit(a && !a.porte && a.coque && a.apercu && erreurs.length === 0, `${nom} : l’app s’ouvre en APERÇU (pas la porte), sur des données lues`, JSON.stringify(a && { porte: a.porte, coque: a.coque, apercu: a.apercu, lectures: rest.lectures }) + ' ' + erreurs.join('|'));
         // Une liste de 4 lignes ou plus (Ventes, Annonces, Ma journée dans l'exemple) : l'extrait.
         if (tab !== 'achats') dit(a && a.extraits >= 1 && a.nettes.every((t) => t.length > 0), '  un EXTRAIT net : les 3 premières lignes d’une liste, la 4e floutée', JSON.stringify(a && { listes: a.listes, extraits: a.extraits, nettes: a.nettes }));
-        dit(a && a.floutes > 0 && a.inertes && /blur/.test(a.flou) && a.selection === 'none', '  le reste flouté fort, `inert` + `aria-hidden`, non sélectionnable', JSON.stringify(a && { n: a.floutes, inertes: a.inertes, flou: a.flou, sel: a.selection }));
+        dit(a && a.floutes > 0 && a.inertes && /blur/.test(a.flou) && a.nPasFlous === 0 && a.selection === 'none', '  le reste flouté fort (chaque partie), `inert` + `aria-hidden`, non sélectionnable', JSON.stringify(a && { n: a.floutes, inertes: a.inertes, flou: a.flou, pasFlous: a.nPasFlous, ex: a.pasFlous, sel: a.selection }));
         const copie = await pg.evaluate((tab) => { const f = document.querySelector('[data-attente-ecran="' + tab + '"] [data-apercu-floute]'); if (!f) return null; const ev = new Event('copy', { bubbles: true, cancelable: true }); f.dispatchEvent(ev); return ev.defaultPrevented; }, tab);
         dit(copie === true, '  copier dans l’écran est refusé', String(copie));
         dit(a && /Ton abonnement a pris fin/.test(a.carte) && /rien n'est supprimé/.test(a.carte) && /Reprendre l'abonnement/.test(a.carte), '  la carte nette : « a pris fin · rien n’est supprimé · Reprendre l’abonnement »', a && a.carte.replace(/\n/g, ' · '));
