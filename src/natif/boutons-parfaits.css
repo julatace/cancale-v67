@@ -154,7 +154,7 @@
     background-clip: padding-box !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-v3-encre) 18%, transparent) !important;
     color: var(--n-v3-encre) !important; padding-inline-start: 22px !important; }
   html:root:root:root:root:root:root:root:root body .stc-b .stc-puce[aria-checked="true"] .stc-puce-n { color: inherit !important; opacity: .75 !important; }
-  html:root:root:root:root:root:root:root:root body .vrm-main .n-bouton[data-n-variante="plein"] { border-radius: 12px !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main .n-bouton[data-n-variante="plein"], html:root:root:root:root:root:root:root:root body .n-v4-plein { border-radius: 12px !important; }
   /* B23 — le choix de vue d'Achats (« Photos · Liste », `.n-v3-capsule-choix`) : même famille (onglets-v3 V7). */
   html:root:root:root:root:root:root:root:root body .n-v3-capsule-choix { border-radius: 12px !important; }
   html:root:root:root:root:root:root:root:root body .n-v3-capsule-choix[aria-checked="true"] {
