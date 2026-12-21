@@ -202,7 +202,10 @@ function juger({ W, sombre, onglet }) {
     // ni un aplat d'encre), porte une DIODE visible (6 px, opaque), son texte est en graisse ≥ 600 et lisible (≥ 4,5:1 sur le fond de
     // la page) ; une page au repos n'a ni diode ni aplat.
     if (p.closest('[data-arg-pilules], [data-arg-nav-large]') && !p.matches('.n-v3-grand')) {
-      const av = getComputedStyle(p, '::before'); const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+      // Le rayon PEINT : B21 (boutons-parfaits.css, 20 déc.) pose 14 avec un bord transparent de 4 (la cible de 44) ⇒ 10 à l'œil ;
+      // le fond est coupé au bord intérieur (background-clip: padding-box), son rayon = rayon − bord.
+      const bordT = /rgba?\([^)]*,\s*0\)|transparent/.test(cs.borderTopColor) ? parseFloat(cs.borderTopWidth) || 0 : 0;
+      const av = getComputedStyle(p, '::before'); const rad = Math.max(0, (parseFloat(cs.borderTopLeftRadius) || 0) - (cs.backgroundClip === 'padding-box' ? bordT : 0));
       const diode = av && av.content !== 'none' && parseFloat(av.width) >= 5 && parseFloat(av.width) <= 8 && Number(av.opacity) === 1 && (rgba(av.backgroundColor) || { a: 0 }).a > 0.5;
       let fondPage = null; for (let x = p.parentElement; x && !fondPage; x = x.parentElement) { const f = rgba(getComputedStyle(x).backgroundColor); if (f && f.a > 0.5) fondPage = f; }
       fondPage = fondPage || { r: 255, g: 255, b: 255, a: 1 };
