@@ -75,17 +75,34 @@ function estTitre(el, style) { // eslint-disable-line no-unused-vars
   return TITRES.test(el.tagName) || el.getAttribute('role') === 'heading' || !!(el.matches && el.matches(TITRE_STRUCTURE));
 }
 
+// (21 déc.) Le flou est AUSSI posé en ligne, `!important` : une règle `!important` dans une COUCHE (ex. `@layer vrm-premium`,
+// `filter: none !important` sur les liens d'Argent : « Ma semaine › » restait net) passe devant toute règle hors couche,
+// quelle que soit sa spécificité ; seul le style en ligne `!important` passe devant elle. L'ancien style en ligne est rangé
+// (`data-apercu-avant`) et rendu tel quel par `effacerApercu`.
+const FLOU_EN_LIGNE = [['filter', 'blur(7px) saturate(.7)'], ['opacity', '.45'], ['user-select', 'none'], ['-webkit-user-select', 'none'], ['pointer-events', 'none']];
 function flouter(el) {
   el.setAttribute('data-apercu-floute', '');
   el.setAttribute('aria-hidden', 'true');
   try { el.inert = true; } catch (_) {}
   el.setAttribute('inert', '');
+  const st = el.style;
+  if (st && typeof st.setProperty === 'function') {
+    if (!el.hasAttribute('data-apercu-avant')) el.setAttribute('data-apercu-avant', JSON.stringify(FLOU_EN_LIGNE.map(([k]) => [k, st.getPropertyValue(k), st.getPropertyPriority(k)])));
+    for (const [k, v] of FLOU_EN_LIGNE) st.setProperty(k, v, 'important');
+  }
+}
+function rendreStyle(e) {
+  const avant = e.getAttribute && e.getAttribute('data-apercu-avant');
+  if (avant == null) return;
+  e.removeAttribute('data-apercu-avant');
+  try { for (const [k, v, p] of JSON.parse(avant)) { if (v) e.style.setProperty(k, v, p || ''); else e.style.removeProperty(k); } } catch (_) {}
 }
 export function effacerApercu(racine) {
   if (!racine) return;
-  racine.querySelectorAll('[data-apercu-floute]').forEach((e) => {
+  racine.querySelectorAll('[data-apercu-floute], [data-apercu-avant]').forEach((e) => {
     e.removeAttribute('data-apercu-floute'); e.removeAttribute('aria-hidden'); e.removeAttribute('inert');
     try { e.inert = false; } catch (_) {}
+    rendreStyle(e);
   });
   racine.querySelectorAll('[data-apercu-rang]').forEach((e) => { e.removeAttribute('data-apercu-rang'); e.removeAttribute('data-apercu-liste'); });
   racine.removeAttribute('data-apercu');
@@ -152,7 +169,7 @@ export function marquerApercu(racine, style = (el) => { try { return getComputed
     ...Array.from(racine.querySelectorAll('[data-apercu-garde]')),
   ].filter((e) => !(e.closest && e.closest(CACHE_JAMAIS_MONTRE)));
   if (gardes.length) {
-    const deflouter = (e) => { e.removeAttribute('data-apercu-floute'); e.removeAttribute('aria-hidden'); e.removeAttribute('inert'); try { e.inert = false; } catch (_) {} };
+    const deflouter = (e) => { e.removeAttribute('data-apercu-floute'); e.removeAttribute('aria-hidden'); e.removeAttribute('inert'); try { e.inert = false; } catch (_) {} rendreStyle(e); };
     for (const e of gardes) {
       let a = e.closest('[data-apercu-floute]');
       while (a && a !== racine && racine.contains(a)) {

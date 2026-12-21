@@ -301,10 +301,17 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         // (21 déc.) Un bouton NET : ni flouté lui-même (`inert`, aucun clic ne l'atteint), ni dans un bloc flouté.
         const b = pg.locator(`[data-attente-ecran="${tab}"] button:not([data-apercu-floute]):not([data-apercu-floute] button)`).first();
         const nb = await b.count();
-        if (nb) await b.click({ timeout: 3000 }).catch(() => {});
+        // (21 déc.) Tout flouté : un écran peut n'avoir AUCUN bouton net. On touche alors, au doigt, la première ligne
+        // rangée (floutée, `inert`) : le geste tombe sur l'écran, qui doit l'arrêter et montrer la carte.
+        let cible = '';
+        if (nb) { await b.click({ timeout: 3000 }).catch(() => {}); cible = 'bouton net'; }
+        else {
+          const pt = await pg.evaluate((tab) => { const e = [...document.querySelectorAll('[data-attente-ecran="' + tab + '"] [data-apercu-rang]')].find((x) => { const q = x.getBoundingClientRect(); return q.width > 20 && q.height > 10 && q.top > 0 && q.bottom < innerHeight - 200; }); if (!e) return null; const q = e.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; }, tab);
+          if (pt) { await pg.mouse.click(pt.x, pt.y); cible = 'ligne floutée'; }
+        }
         await pg.waitForTimeout(700);
         const apres = await pg.evaluate(() => ({ signe: (document.querySelector('[data-carte-apercu]') || {}).getAttribute ? document.querySelector('[data-carte-apercu]').getAttribute('data-signe') : null, feuille: !!document.querySelector('[role="dialog"]:not([data-carte-apercu])') }));
-        dit(nb > 0 && apres.signe && !apres.feuille && pg.url() === avant.url, '  aucune action : un bouton net de l’écran ne fait rien d’autre que montrer la carte', JSON.stringify({ boutons: nb, ...apres }));
+        dit(!!cible && apres.signe && !apres.feuille && pg.url() === avant.url, '  aucune action : un toucher dans l’écran (bouton net, sinon une ligne floutée) ne fait rien d’autre que montrer la carte', JSON.stringify({ boutons: nb, cible, ...apres }));
         // Les actions de la ligne de titre (« Tout imprimer », « Publier »…), où qu'elles soient rendues.
         const actions = pg.locator('.vrm-main button:visible', { hasText: /imprimer|publier|répondre|exporter|scanner|générer/i });
         const na = await actions.count();
