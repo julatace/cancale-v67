@@ -41,7 +41,7 @@ function VentesPart({ part, nums, mesure, onFermer }) {
         {v.map((x, i) => {
           const num = nums.get(x.plateforme + '|' + idReleve(x)) || '';
           return (
-            <div key={i} role="listitem" className="vrm-fc-rangee vrm-cv-vente" data-rep-vente="">
+            <div key={i} role="listitem" className="vrm-fc-rangee vrm-cv-vente" data-rep-vente="" style={{ '--i': Math.min(i, 10) }}>
               <span className={'vrm-cv-num' + (num ? '' : ' is-vide')}>{num ? `N°${num}` : tr('fc.sansNum')}</span>
               <span className="vrm-fc-nom"><span className="vrm-fc-nom-t vrm-cv-date">{dateLoc(x.ts, { day: 'numeric', month: 'short', year: 'numeric' })}</span><span className="vrm-fc-nom-s">{SITES[x.plateforme] || x.plateforme}</span></span>
               <span className="vrm-fc-val">{eurC(mesure === 'benef' ? x.v : x.c)}</span>
@@ -70,7 +70,9 @@ function ParMarque({ lignes, extras, releve, b }) {
         options={[{ v: 'ca', l: tr('rep.ca'), data: { 'data-rep-mesure': 'ca' } }, { v: 'benef', l: tr('rep.benef'), data: { 'data-rep-mesure': 'benef' } }]}/>
     </div>
   );
-  if (R.etat !== 'lu') return <section className="vrm-cv vrm-rep" data-rep-marques={R.etat}>{tete}<p className="vrm-fc-ligne-vide">{R.etat === 'passu' ? tr('fc.passu') : tr('fc.lecture')}</p></section>;
+  // En cours : un squelette À LA FORME de l'anneau (rien les 300 premières ms, CSS) ; pas su : la phrase, jamais un anneau vide.
+  if (R.etat !== 'lu') return <section className="vrm-cv vrm-rep" data-rep-marques={R.etat}>{tete}{R.etat === 'passu' ? <p className="vrm-fc-ligne-vide">{tr('fc.passu')}</p>
+    : <div className="vrm-rep-carte vrm-rep-squelette" aria-busy="true" aria-label={tr('fc.lecture')}><span className="vrm-rep-os-anneau"/><span className="vrm-rep-os-lignes"><i/><i/><i/></span></div>}</section>;
   // La couverture (§5) : le bénéfice n'est sommé que sur les ventes au prix d'achat connu, et le dit.
   const couverture = mesure === 'benef' ? tr('rep.couverture', { n: R.nCouvert, m: R.n }) : '';
   const notes = [couverture, R.n && !R.marquesLues ? tr('rep.aucuneMarque') : ''].filter(Boolean);

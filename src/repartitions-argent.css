@@ -9,3 +9,16 @@
   .vrm-rep-carte .n-donut-part { animation: vrm-rep-entree .5s cubic-bezier(.2, .8, .2, 1) both; }
   @keyframes vrm-rep-entree { from { opacity: 0; } to { opacity: 1; } }
 }
+/* Squelette à la forme exacte (anneau + trois lignes de légende), montré seulement après 300 ms. */
+.vrm-rep-squelette { display: flex; flex-direction: column; align-items: center; gap: 16px; animation: vrm-rep-apparait .2s ease-out .3s both; }
+.vrm-rep-os-anneau { width: 168px; height: 168px; border-radius: 50%; box-sizing: border-box; border: 15px solid var(--d-remplir, rgba(118,118,128,.12)); }
+.vrm-rep-os-lignes { display: flex; flex-direction: column; gap: 14px; width: min(100%, 400px); }
+.vrm-rep-os-lignes i { display: block; height: 16px; border-radius: 6px; background: var(--d-remplir, rgba(118,118,128,.12)); }
+.vrm-rep-os-lignes i:nth-child(2) { width: 80%; } .vrm-rep-os-lignes i:nth-child(3) { width: 60%; }
+@container (min-width: 560px) { .vrm-rep-squelette { flex-direction: row; gap: 40px; } }
+@keyframes vrm-rep-apparait { from { opacity: 0; } to { opacity: 1; } }
+/* Les ventes d'une part : décalées de 30 ms à l'ouverture (ease-out), jamais au-delà de 10 lignes. */
+@media (prefers-reduced-motion: no-preference) {
+  .vrm-rep [data-rep-vente] { animation: vrm-rep-ligne .22s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+  @keyframes vrm-rep-ligne { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+}
