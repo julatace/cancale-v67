@@ -47,6 +47,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'achats-ou-va', date: '2026-12-20', titre: 'Où arrive chaque achat en route', phrase: 'Transporteur, point et son type ; la date limite en couleur.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., achats-retrait) Julien : « ça ne met pas le bon endroit ni le bon code de retrait » (colis réacheminé consigne → agence).
   { id: 'retrait-reachemine', date: '2026-12-20', titre: 'Colis réacheminé : le bon point', phrase: 'La carte dit l’ancien point et le bon geste.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (20 déc., vc-capture) Julien : « ça s'appelle pas des favoris, c'est des personnes intéressées, dans la cloche » ; « l'extension doit s'adapter ».
+  { id: 'vc-interesses-cloche', date: '2026-12-20', titre: 'Vestiaire : les personnes intéressées', phrase: 'Lues dans la cloche, même si Vestiaire change.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   // (20 déc., lbc-ventes-fausses) Julien : « des ventes bizarres… 19 annonces au lieu de 6… mes messages pas lus ».
   { id: 'lbc-ventes-justes', date: '2026-12-20', titre: 'Leboncoin : seules tes vraies ventes', phrase: 'Achats à part, annonces en pause hors ligne, messages relus.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
   // (20 déc., remettre-stock-copier) Julien : la place du Stock revient sur « À envoyer », « Copier » au comptoir, et l'aide

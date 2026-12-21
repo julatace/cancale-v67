@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Modalità squadra: presto', 'Invitare un aiutante arriverà più tardi.'],
     de: ['Team-Modus: bald', 'Einen Helfer einladen kommt später.'],
   },
+  'vc-interesses-cloche': {
+    en: ['Vestiaire: interested people', 'Read from the bell, even if Vestiaire changes.'],
+    es: ['Vestiaire: personas interesadas', 'Leídas en la campana, aunque Vestiaire cambie.'],
+    it: ['Vestiaire: persone interessate', 'Lette dalla campanella, anche se Vestiaire cambia.'],
+    de: ['Vestiaire: interessierte Personen', 'Aus der Glocke gelesen, auch wenn Vestiaire sich ändert.'],
+  },
   'stock-copier-ordi': {
     en: ['Where in stock, Copy the code', 'The spot on “To send”, Copy at the counter.'],
     es: ['Dónde en el stock, Copiar el código', 'El sitio en «Por enviar», Copiar en el mostrador.'],

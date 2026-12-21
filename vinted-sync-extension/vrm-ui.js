@@ -917,8 +917,8 @@
     mi_ventes1: { fr: "1 vente", en: "1 sale", es: "1 venta", it: "1 vendita", de: "1 Verkauf" },
     mi_bordereaux: { fr: "{n} bordereaux", en: "{n} labels", es: "{n} etiquetas", it: "{n} etichette", de: "{n} Etiketten" },
     mi_bordereaux1: { fr: "1 bordereau", en: "1 label", es: "1 etiqueta", it: "1 etichetta", de: "1 Etikett" },
-    mi_aimes: { fr: "{n} j’aime", en: "{n} likes", es: "{n} me gusta", it: "{n} mi piace", de: "{n} Likes" },
-    mi_aimes1: { fr: "1 j’aime", en: "1 like", es: "1 me gusta", it: "1 mi piace", de: "1 Like" },
+    mi_aimes: { fr: "{n} personnes intéressées", en: "{n} interested people", es: "{n} personas interesadas", it: "{n} persone interessate", de: "{n} interessierte Personen" },
+    mi_aimes1: { fr: "1 personne intéressée", en: "1 interested person", es: "1 persona interesada", it: "1 persona interessata", de: "1 interessierte Person" },
     mi_replier: { fr: "VRM — replier le résumé", en: "VRM — fold the summary", es: "VRM — plegar el resumen", it: "VRM — chiudi il riepilogo", de: "VRM — Übersicht einklappen" },
     mi_deplier: { fr: "VRM — afficher le résumé", en: "VRM — show the summary", es: "VRM — mostrar el resumen", it: "VRM — mostra il riepilogo", de: "VRM — Übersicht zeigen" },
     t10_vide: { fr: "Aucun favori pour l’instant", en: "No favourites yet", es: "Ningún favorito por ahora", it: "Nessun preferito per ora", de: "Noch keine Favoriten" },
@@ -1366,7 +1366,9 @@
     vc_auteur_passu: { fr: 'Auteur non dit par Vestiaire', en: 'Author not given by Vestiaire', es: 'Autor no indicado por Vestiaire', it: 'Autore non indicato da Vestiaire', de: 'Absender von Vestiaire nicht angegeben' },
     vc_depuis_vrm: { fr: 'envoyé depuis VRM', en: 'sent from VRM', es: 'enviado desde VRM', it: 'inviato da VRM', de: 'aus VRM gesendet' },
     // ── 5.459 (28 nov.) : VESTIAIRE · J'AIME — le tableau des messages aux personnes qui ont aimé (vc-favoris-panneau.js).
-    vf_titre: { fr: "Vestiaire · J'aime", en: "Vestiaire · Likes", es: "Vestiaire · Me gusta", it: "Vestiaire · Mi piace", de: "Vestiaire · Gefällt mir" },
+    vf_titre: { fr: "Vestiaire · Personnes intéressées", en: "Vestiaire · Interested people", es: "Vestiaire · Personas interesadas", it: "Vestiaire · Persone interessate", de: "Vestiaire · Interessierte" },
+    // 20 déc. (Julien : « ça s’appelle pas des favoris, c’est des personnes intéressées, dans la cloche ») : la page Favoris sur Vestiaire.
+    p_interesses: { fr: "Intéressés", en: "Interested", es: "Interesados", it: "Interessati", de: "Interessierte" },
     vf_charge: { fr: "Je lis les personnes qui ont aimé tes articles…", en: "Reading the people who liked your items…", es: "Leyendo a las personas a las que les gustaron tus artículos…", it: "Leggo le persone a cui sono piaciuti i tuoi articoli…", de: "Ich lese, wem deine Artikel gefallen…" },
     vf_pas_su: { fr: "Pas su pour l’instant : rien n’est parti.", en: "Not known yet: nothing was sent.", es: "Aún no se sabe: no se ha enviado nada.", it: "Non si sa ancora: non è partito nulla.", de: "Noch nicht bekannt: nichts wurde gesendet." },
     vf_relire: { fr: "Relire", en: "Re-read", es: "Releer", it: "Rileggi", de: "Neu lesen" },
