@@ -87,3 +87,30 @@ La session du 20–21 déc. pilotait une vingtaine d'agents locaux. **Ils meuren
 ## 7. Interdits rappelés
 
 `factures-auto.yml` et pg_cron `vrm-factures` restent éteints. Aucune écriture en base de production sans Julien. Aucun « appel de méthode » détourné quand le mode auto bloque une action : on lui demande. Les captures et fichiers de Julien (`/root/.claude/uploads/`, `livraison/`) ne montent jamais dans le dépôt public.
+
+## 9. Ajouts de fin de session (21 déc., tard)
+
+**Paquets en cours (ne rien fusionner d'autre sur `main` avant eux)** :
+- **#2383** (`claude/train-app3-21dec`) remplace #2366 et #2376 (ne pas les fermer à la main : la fusion de #2383 les marque fusionnées). Contenu : trains app 1 et 2b, `dico-demarrage`, `portes-garder`, #2377 fête du robot, `scanner-colis`, #2380 bouton 12 px, #2382 marques, cette passation. Le gardien de l'app a écrit son état au §8 de la version de ce fichier dans #2383.
+- **#2378** train extension 7 (5.743.0). Le premier vert fusionne ; l'autre prend un vrai `git merge origin/main`, puis fusionne une fois vert. Ensuite : `curl -s https://vrm.center/api/sante`, zips 5.743 livrés et envoyés à Julien.
+
+**Prochain paquet app (approuvé, à prendre tel quel)** :
+- **#2384** surbrillance « jamais vu » (contient #2342) : captures 390 vérifiées et approuvées. Banc `arrivees-nonvus` 38/0 (rouge sur `main` et sous 2 mutations). Le rouge `publier-article` « A. extension connectée » apparaît aussi sur d'autres branches : instable, pas causé par la surbrillance.
+
+**Prochain paquet app, retouches à finir d'abord** :
+- **#2379** Argent : rubriques de Statistiques en grille alignée à gauche ; retirer « ces 30 derniers jours » répété sous « En bref » ; retirer le titre « Ventes » en double dans la carte ; vérifier `journee-stats` (rouge sur Ma journée, est-ce aussi sur `main` ?). **#2348** passe avec.
+- **Bouton « Relier mon compte eBay »** (onglet eBay refait, #2338) : n'a pas l'encre du bouton plein (banc `bouton-plein` B3, 4 cas). Petite reprise.
+
+**Prochain paquet extension (8)** :
+- `claude/email-colis-livre-21dec` (prêt).
+- #2381 Kops retours (gelée ; poser la capacité `kopsretours` et la version).
+- `claude/kops-retours-design-21dec` (à vérifier) : Messages · Kops sans capsule blanche (tuiles + diode, rangées comptes et catégories identiques, un seul « 4 »), « Lu sur Kops » en simple ligne, « À valider » sans capsule, rond 32–36 px.
+- `claude/achats-design-21dec` (ff9627fe89, base #2333) : refonte des cartes « À retirer » approuvée. Retouches demandées : rangée de statuts sur UNE ligne en tuiles rayon 10–12 + diode (pas de blanc, jamais la grille de tuiles), Filtres/Chercher au même rayon, « Retiré » en cible 44 px.
+- `claude/apercu-tout-flou-21dec` (à vérifier qu'elle existe, sinon la faire) : sans VRM complet (Gratuit, Extension, expiré), rien de réel lisible, les rangs 1 à 3 compris, aucun chiffre de code ni montant ; réécrire la ligne §3 « Sans abonnement » de `CLAUDE.md` avec la citation de Julien.
+
+**Divers relevés, non urgents** :
+- Plusieurs écrans gardent des capsules blanches sélectionnées (Annonces « En ligne 25 », Messages « Toutes / Offres / Non lues »…). À passer en tuiles + diode, écran par écran, avec un banc.
+- `audit-avis-negatif` : le garde réseau local a vu 8 requêtes vers un vrai hôte. À regarder.
+- Démarrage sans réseau : la coque reste sur le chargement.
+
+**Questions à Julien toujours ouvertes** : voir §5 (e-mail « livré dans le Point Relais », colis Vinted Go du 18 déc., texte complet des messages Kops).
