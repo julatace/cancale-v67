@@ -215,7 +215,7 @@ async function proprietaire(nav, W, theme) {
       return { n: t && t.getAttribute('data-n'), cases: c ? c.textContent.replace(/\s+/g, ' ') : '', fonctions: Number((document.querySelector('[data-ve-fonctions]') || {}).getAttribute?.('data-ve-fonctions') || 0), captcha: a('captcha'), refuse: !!document.querySelector('[data-ve-refuse]'), cles: /\bve\.[a-z]/.test(document.body.innerText) };
     });
     dit(ve.n === '1284' && !ve.refuse, `${T} U1 vue d'ensemble : utilisateurs = inscrits servis (1 284)`, JSON.stringify(ve));
-    dit(/412/.test(ve.cases) && /233/.test(ve.cases) && /3\s?120/.test(ve.cases) && /\b50\b/.test(ve.cases), `${T} U1 vue d'ensemble : actifs 7 j, extensions, favoris, revenus « au moins »`, ve.cases);
+    dit(/412/.test(ve.cases) && /233/.test(ve.cases) && /3\s?120/.test(ve.cases) && /(^|\D)50(?!\d)/.test(ve.cases) && /au moins/.test(ve.cases), `${T} U1 vue d'ensemble : actifs 7 j, extensions, favoris, revenus « au moins »`, ve.cases);
     dit(ve.fonctions >= 8 && /7/.test(ve.captcha || '') && !ve.cles, `${T} U1 vue d'ensemble : usage par fonction et captchas lus, aucune clé brute`, JSON.stringify(ve));
     await o.pg.evaluate(() => { const e = document.querySelector('[data-pilotage-usage]'); if (e) e.scrollIntoView({ block: 'start' }); });
     await o.pg.waitForTimeout(400);
