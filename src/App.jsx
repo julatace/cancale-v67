@@ -2194,6 +2194,7 @@ import { lireLocal, lireJSON, stockageDispo } from "./stockageSur.js";
 import { versionMemoire, toucherMemoire, suivreStockage, stockageInchange } from "./versionDonnees.js";
 // ⟦→ ecrans/Comptabilite.jsx #118⟧   // (13 nov.) une date de versement connue ne redevient jamais « pas lue »   // (13 nov., source unique) une copie des données lues pour tous les moteurs
 import { trj, useLangue } from './i18n/react.js';
+import { modeEquipeOuvert } from './modeEquipe.js';   // (20 déc.) le mode équipe mis de côté : « Bientôt »
 // ⟦→ ecrans/Comptabilite.jsx #119⟧
 // (15 nov., parcours nouveau) Le parcours d'un nouveau en huit étapes, un écran plein (src/parcoursNouveau/).
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE } from "./mesureDemarrage.js";   // (16 nov., satisfaction-clients) les 10 premières minutes, anonymes et coupables
@@ -20241,7 +20242,11 @@ function BaseInjoignable({ avecCopie = false }) {
   //    longue garde SES phrases (le geste du propriétaire, le 9 sept.) — attendre quand il faut agir serait pire.
   // Moins d'une heure : AUCUNE carte — l'écran reste celui de tous les jours, le badge « Hors ligne » de la coque le dit (Julien,
   // 17 déc. : « exactement pareil, simplement marqué hors ligne »). Un repère invisible garde la panne mesurable (bancs).
-  if (!longue) return <span hidden data-base-injoignable="courte" data-avec-copie={avecCopie ? '1' : '0'}/>;
+  // ⚠️ (21 déc., codes-hors-ligne) MAIS les codes de retrait restent : la base qui répond une erreur (522, 503…) n'est pas le mode
+  //    hors ligne de la porte (le serveur de l'app répond) — les écrans n'ont donc PAS leur copie de l'appareil et « À retirer »
+  //    restait vide pendant la première heure, au comptoir. La carte des codes gardés (chiffrés, cet appareil) se montre dès que la
+  //    base ne répond plus ; rien si aucun code n'est gardé (BlocCodesHorsLigne se tait).
+  if (!longue) return <><span hidden data-base-injoignable="courte" data-avec-copie={avecCopie ? '1' : '0'}/><div style={{padding:'0 16px'}} data-codes-panne-courte=""><BlocCodesHorsLigne/></div></>;
   return (
     <div style={{padding:'20px 16px 8px'}} data-base-injoignable={longue ? (proprio ? 'proprio' : 'vendeur') : 'courte'}>
       <div style={{borderRadius:12,border:`1px solid ${C.warn}55`,background:`${C.warn}12`,padding:'20px 18px'}}>
@@ -31770,7 +31775,19 @@ const lireCacheEquipe = (uid) => { try { const j = JSON.parse(localStorage.getIt
 //   · sinon ⇒ sa propre app, exactement comme avant.
 // La dernière liste connue est gardée sur l'appareil pour décider tout de suite
 // (pas d'éclair de sa boutique vide) ; la base tranche dès qu'elle répond.
-function PorteEquipe({ uid, children }) {
+// (20 déc., equipe-bientot — Julien : « mets-le arrive bientôt ») Mode équipe FERMÉ (src/modeEquipe.js) : la porte ne lit
+// plus l'équipe, n'ouvre ni invitations ni colis d'un vendeur — chacun ouvre SA boutique. Le cache de l'appareil dit
+// « sa boutique » (l'ouverture instantanée en a besoin, src/ouvertureInstantanee.js `boutiquePropre`). Le code de la
+// porte ouverte reste entier (`PorteEquipeOuverte`) : rouvrir = MODE_EQUIPE_OUVERT à true.
+function PorteEquipe(props) {
+  return modeEquipeOuvert() ? <PorteEquipeOuverte {...props}/> : <PorteEquipeFermee {...props}/>;
+}
+function PorteEquipeFermee({ uid, children }) {
+  React.useState(() => { try { localStorage.setItem(cleCacheEquipe(uid), JSON.stringify({ membreDe: [], aBoutique: null, ferme: true })); } catch (_) {} return true; });
+  prechargerDemarrage();
+  return children;
+}
+function PorteEquipeOuverte({ uid, children }) {
   const [lu, setLu] = React.useState(undefined);
   const [cache, setCache] = React.useState(() => lireCacheEquipe(uid));
   const [vue, setVue] = React.useState(() => lireVueEquipe(uid));
