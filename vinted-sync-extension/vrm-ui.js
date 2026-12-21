@@ -376,6 +376,7 @@
     lr_prochaine: { fr: "Prochaine vers {h}", en: "Next around {h}", es: "Siguiente hacia las {h}", it: "Prossimo verso le {h}", de: "Nächstes gegen {h}" },
     lr_coupe_1: { fr: "Coupé : 1 pas encore faite", en: "Stopped: 1 not done yet", es: "Cortado: 1 aún sin hacer", it: "Interrotto: 1 non ancora fatto", de: "Unterbrochen: 1 noch offen" },
     lr_court: { fr: "Supprimée puis remise, même N°.", en: "Deleted then relisted, same No.", es: "Borrada y vuelta a publicar, mismo N.º", it: "Eliminata e ripubblicata, stesso N.", de: "Gelöscht, neu eingestellt, gleiche Nr." },
+    lr_photos_vrm: { fr: "Photos retouchées dans VRM.", en: "Photos edited in VRM.", es: "Fotos retocadas en VRM.", it: "Foto ritoccate in VRM.", de: "Fotos in VRM bearbeitet." },   // `repubretoucheslbc` (21 déc.)
     lr_coupe: { fr: "Coupé : {n} pas encore faites", en: "Stopped: {n} not done yet", es: "Cortado: {n} aún sin hacer", it: "Interrotto: {n} non ancora fatti", de: "Unterbrochen: {n} noch offen" },
     lr_reprendre: { fr: "Reprendre ({n})", en: "Resume ({n})", es: "Reanudar ({n})", it: "Riprendi ({n})", de: "Fortsetzen ({n})" },
     lr_question: { fr: "Leboncoin demande :", en: "Leboncoin asks:", es: "Leboncoin pide:", it: "Leboncoin chiede:", de: "Leboncoin fragt:" },

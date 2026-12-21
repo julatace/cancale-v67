@@ -102,8 +102,8 @@ export function VignetteRetouche({ u, r = null, lirePixels = null, largeur = 64,
     const k = Math.min(largeur / g.ow, hauteur / g.oh);
     try { dessiner(ref.current, s, r, g.ow * k, g.oh * k, true); } catch (_) {}
   }, [s, cle, largeur, hauteur]);   // eslint-disable-line react-hooks/exhaustive-deps
-  if (neutre) return <img className="vrm-rt-vimg" src={u} alt={alt} width={largeur} height={hauteur} loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false}/>;
-  return <canvas ref={ref} className="vrm-rt-vcanvas" role="img" aria-label={alt} data-rt-vignette-rendu={s ? (s.pixels ? 'exact' : 'vue') : 'attente'}/>;
+  if (neutre) return <img className="vrm-rq-vimg" src={u} alt={alt} width={largeur} height={hauteur} loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false}/>;
+  return <canvas ref={ref} className="vrm-rq-vcanvas" role="img" aria-label={alt} data-rt-vignette-rendu={s ? (s.pixels ? 'exact' : 'vue') : 'attente'}/>;
 }
 
 // Les icônes au trait fin (nettes à toute taille).
@@ -143,11 +143,11 @@ function Regle({ cle, valeur, onVif, onFin }) {
   const dernier = React.useRef(0);
   const doubleToucher = () => { const t = Date.now(); const ok = t - dernier.current < 350; dernier.current = ok ? 0 : t; if (ok) { onVif(RETOUCHE_NEUTRE[cle]); onFin(); } return ok; };
   return (
-    <div className="vrm-rt-regle" data-rt-regle={cle} style={{ '--rt-pct': `${pct}%`, '--rt-zero': `${zero}%` }}>
-      <span className="vrm-rt-graduation" aria-hidden="true"/>
-      <span className="vrm-rt-zero" aria-hidden="true"/>
-      <span className="vrm-rt-aiguille" aria-hidden="true"/>
-      <input type="range" className="vrm-rt-natif" min={a} max={b} step={cle === 'zoom' ? 0.01 : pas} value={valeur}
+    <div className="vrm-rq-regle" data-rt-regle={cle} style={{ '--rt-pct': `${pct}%`, '--rt-zero': `${zero}%` }}>
+      <span className="vrm-rq-graduation" aria-hidden="true"/>
+      <span className="vrm-rq-zero" aria-hidden="true"/>
+      <span className="vrm-rq-aiguille" aria-hidden="true"/>
+      <input type="range" className="vrm-rq-natif" min={a} max={b} step={cle === 'zoom' ? 0.01 : pas} value={valeur}
         aria-label={tr(`rt.c.${cle}`)} aria-valuetext={valeurRetouche(cle, valeur)} data-rt-curseur={cle}
         onChange={(e) => onVif(Number(e.target.value))} onPointerUp={() => { if (!doubleToucher()) onFin(); }} onKeyUp={onFin} onBlur={onFin}/>
     </div>);
@@ -235,79 +235,79 @@ export function EditeurRetouche({ titre = '', liste = [], etat = null, depart = 
   const deplacer = (d) => setE((x) => { const o = x.ordre.slice(); const a = o.indexOf(k), b = a + d; if (a < 0 || b < 0 || b >= o.length) return x; o.splice(a, 1); o.splice(b, 0, k); return { ...x, ordre: o }; });
   const basculer = () => setE((x) => { if (x.retirees.includes(k)) return { ...x, retirees: x.retirees.filter((y) => y !== k) }; if (x.ordre.filter((y) => !x.retirees.includes(y)).length <= 1) return x; return { ...x, retirees: [...x.retirees, k] }; });
   const cle = outil === 'ordre' ? '' : reglant[outil];
-  const titreBarre = change ? null : <span className="vrm-rt-titre">{titre || tr('rt.titre')}</span>;
+  const titreBarre = change ? null : <span className="vrm-rq-titre">{titre || tr('rt.titre')}</span>;
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <div ref={ref} className="vrm-rt" role="dialog" aria-modal="true" aria-label={tr('rt.titre')} data-rt="" data-rt-outil={outil} data-rt-photo={k} data-rt-change={change ? '1' : '0'} data-rt-rendu={rendu} style={{ zIndex: Z_EDITEUR_RETOUCHE }}>
+    <div ref={ref} className="vrm-rq" role="dialog" aria-modal="true" aria-label={tr('rt.titre')} data-rt="" data-rt-outil={outil} data-rt-photo={k} data-rt-change={change ? '1' : '0'} data-rt-rendu={rendu} style={{ zIndex: Z_EDITEUR_RETOUCHE }}>
       <FermeAuRetourUi fermer={onAnnuler}/>
-      <div className="vrm-rt-barre">
+      <div className="vrm-rq-barre">
         <Bouton variante="texte" onClick={onAnnuler} attrs={{ 'data-rt-annuler': '' }}>{tr('rt.annuler')}</Bouton>
         {titreBarre || <Bouton variante="texte" onClick={() => poserR(RETOUCHE_NEUTRE)} attrs={{ 'data-rt-originale': '' }}>{tr('rt.originale')}</Bouton>}
         <Bouton variante="plein" ajuste onClick={() => onValider(reconcilier(e, liste))} attrs={{ 'data-rt-ok': '' }}>{tr('rt.ok')}</Bouton>
       </div>
-      <div ref={scene} className="vrm-rt-scene" data-sans-visionneuse="">
-        <div className="vrm-rt-cadre" data-rt-cadre={r.cadre} data-rt-retiree={retiree ? '1' : undefined} style={dw ? { width: dw, height: dh } : undefined}
+      <div ref={scene} className="vrm-rq-scene" data-sans-visionneuse="">
+        <div className="vrm-rq-cadre" data-rt-cadre={r.cadre} data-rt-retiree={retiree ? '1' : undefined} style={dw ? { width: dw, height: dh } : undefined}
           onPointerDown={surBas} onPointerMove={surBouge} onPointerUp={surHaut} onPointerCancel={surHaut} onContextMenu={(ev) => ev.preventDefault()}>
-          <canvas ref={toile} className="vrm-rt-toile" role="img" aria-label={tr('rt.photoN', { i: i + 1, n })}/>
-          {geste && outil === 'recadrer' ? <span className="vrm-rt-tiers" aria-hidden="true"/> : null}
-          {s === null ? <span className="vrm-rt-attente" aria-hidden="true"/> : null}
-          {s === false ? <span className="vrm-rt-rate">{tr('rt.pasLue')}</span> : null}
-          {retiree ? <span className="vrm-rt-voile"><Ic nom="retirer" taille={26}/><span>{tr('rt.retiree')}</span></span> : null}
+          <canvas ref={toile} className="vrm-rq-toile" role="img" aria-label={tr('rt.photoN', { i: i + 1, n })}/>
+          {geste && outil === 'recadrer' ? <span className="vrm-rq-tiers" aria-hidden="true"/> : null}
+          {s === null ? <span className="vrm-rq-attente" aria-hidden="true"/> : null}
+          {s === false ? <span className="vrm-rq-rate">{tr('rt.pasLue')}</span> : null}
+          {retiree ? <span className="vrm-rq-voile"><Ic nom="retirer" taille={26}/><span>{tr('rt.retiree')}</span></span> : null}
         </div>
       </div>
-      <div className="vrm-rt-position">
-        <button type="button" className="vrm-rt-fleche" onClick={() => aller(-1)} disabled={i <= 0} aria-label={tr('rt.precedente')} data-rt-prec=""><Ic nom="prec"/></button>
-        <span className="vrm-rt-position-t" aria-live="polite" data-rt-position={`${i + 1}/${n}`}>
-          {tr('rt.photoN', { i: i + 1, n })}{!retiree && rang === 0 ? <span className="vrm-rt-couv">{tr('rt.couverture')}</span> : null}
+      <div className="vrm-rq-position">
+        <button type="button" className="vrm-rq-fleche" onClick={() => aller(-1)} disabled={i <= 0} aria-label={tr('rt.precedente')} data-rt-prec=""><Ic nom="prec"/></button>
+        <span className="vrm-rq-position-t" aria-live="polite" data-rt-position={`${i + 1}/${n}`}>
+          {tr('rt.photoN', { i: i + 1, n })}{!retiree && rang === 0 ? <span className="vrm-rq-couv">{tr('rt.couverture')}</span> : null}
         </span>
-        <button type="button" className="vrm-rt-fleche" onClick={() => aller(1)} disabled={i >= n - 1} aria-label={tr('rt.suivante')} data-rt-suiv=""><Ic nom="suiv"/></button>
+        <button type="button" className="vrm-rq-fleche" onClick={() => aller(1)} disabled={i >= n - 1} aria-label={tr('rt.suivante')} data-rt-suiv=""><Ic nom="suiv"/></button>
       </div>
-      <div className="vrm-rt-outils" data-rt-zone={outil}>
+      <div className="vrm-rq-outils" data-rt-zone={outil}>
         {outil === 'recadrer' ? (
-          <div className="vrm-rt-cadres" role="radiogroup" aria-label={tr('rt.cadre')}>
-            <button type="button" className="vrm-rt-tour" onClick={() => poserR((x) => ({ q: x.q + 3 }))} aria-label={tr('rt.tourGauche')} data-rt-tour="gauche" disabled={retiree}><Ic nom="gauche" taille={20}/></button>
+          <div className="vrm-rq-cadres" role="radiogroup" aria-label={tr('rt.cadre')}>
+            <button type="button" className="vrm-rq-tour" onClick={() => poserR((x) => ({ q: x.q + 3 }))} aria-label={tr('rt.tourGauche')} data-rt-tour="gauche" disabled={retiree}><Ic nom="gauche" taille={20}/></button>
             {CADRES_RETOUCHE.map((c) => (
-              <button key={c} type="button" role="radio" aria-checked={r.cadre === c} className="vrm-rt-puce" data-rt-format={c} onClick={() => poserR({ cadre: c, x: 0, y: 0 })} disabled={retiree}>{c === 'original' ? tr('rt.original') : c}</button>))}
-            <button type="button" className="vrm-rt-tour" onClick={() => poserR((x) => ({ q: x.q + 1 }))} aria-label={tr('rt.tourDroite')} data-rt-tour="droite" disabled={retiree}><Ic nom="droite" taille={20}/></button>
+              <button key={c} type="button" role="radio" aria-checked={r.cadre === c} className="vrm-rq-puce" data-rt-format={c} onClick={() => poserR({ cadre: c, x: 0, y: 0 })} disabled={retiree}>{c === 'original' ? tr('rt.original') : c}</button>))}
+            <button type="button" className="vrm-rq-tour" onClick={() => poserR((x) => ({ q: x.q + 1 }))} aria-label={tr('rt.tourDroite')} data-rt-tour="droite" disabled={retiree}><Ic nom="droite" taille={20}/></button>
           </div>) : null}
         {outil !== 'ordre' ? (<>
-          <div className="vrm-rt-reglages" role="radiogroup" aria-label={tr(`rt.${outil}`)}>
+          <div className="vrm-rq-reglages" role="radiogroup" aria-label={tr(`rt.${outil}`)}>
             {OUTILS[outil].map((c) => {
               const actif = cle === c, v = r[c], neutre = Math.abs(v - RETOUCHE_NEUTRE[c]) < 1e-6;
               return (
-                <button key={c} type="button" role="radio" aria-checked={actif} className="vrm-rt-rond" data-rt-reglage={c} data-rt-neutre={neutre ? '1' : '0'} disabled={retiree}
+                <button key={c} type="button" role="radio" aria-checked={actif} className="vrm-rq-rond" data-rt-reglage={c} data-rt-neutre={neutre ? '1' : '0'} disabled={retiree}
                   onClick={() => setReglant((x) => ({ ...x, [outil]: c }))}>
-                  <span className="vrm-rt-rond-cercle" aria-hidden="true">{actif && !neutre ? <span className="vrm-rt-rond-v">{valeurRetouche(c, v)}</span> : <Ic nom={c} taille={22}/>}</span>
-                  <span className="vrm-rt-rond-nom">{tr(`rt.c.${c}`)}</span>
+                  <span className="vrm-rq-rond-cercle" aria-hidden="true">{actif && !neutre ? <span className="vrm-rq-rond-v">{valeurRetouche(c, v)}</span> : <Ic nom={c} taille={22}/>}</span>
+                  <span className="vrm-rq-rond-nom">{tr(`rt.c.${c}`)}</span>
                 </button>);
             })}
           </div>
           {cle && !retiree ? <Regle cle={cle} valeur={r[cle]} onVif={(v) => { setGeste(true); poserR({ [cle]: v }); }} onFin={() => setGeste(false)}/> : null}
         </>) : (
-          <div className="vrm-rt-ordre">
-            <ol className="vrm-rt-film" aria-label={tr('rt.ordre')} data-rt-film={e.ordre.join(',')}>
+          <div className="vrm-rq-ordre">
+            <ol className="vrm-rq-film" aria-label={tr('rt.ordre')} data-rt-film={e.ordre.join(',')}>
               {e.ordre.map((x, j) => {
                 const ret = e.retirees.includes(x), rg = gardees.indexOf(x);
                 return (
                   <li key={x}>
-                    <button type="button" className="vrm-rt-film-b" aria-current={x === k ? 'true' : undefined} data-rt-film-photo={x} data-rt-film-retiree={ret ? '1' : undefined} onClick={() => setK(x)}
+                    <button type="button" className="vrm-rq-film-b" aria-current={x === k ? 'true' : undefined} data-rt-film-photo={x} data-rt-film-retiree={ret ? '1' : undefined} onClick={() => setK(x)}
                       aria-label={tr(ret ? 'rt.filmRetiree' : 'rt.filmPhoto', { i: j + 1 })}>
                       <VignetteRetouche u={urlDe.get(x)} r={e.r[x]} lirePixels={lirePixels} largeur={52} hauteur={65}/>
-                      <span className="vrm-rt-film-rang" aria-hidden="true">{ret ? '—' : rg + 1}</span>
+                      <span className="vrm-rq-film-rang" aria-hidden="true">{ret ? '—' : rg + 1}</span>
                     </button>
                   </li>);
               })}
             </ol>
-            <div className="vrm-rt-gestes">
-              <button type="button" className="vrm-rt-geste" onClick={() => deplacer(-1)} disabled={i <= 0} data-rt-avant=""><Ic nom="prec" taille={20}/><span>{tr('rt.avant')}</span></button>
-              <button type="button" className="vrm-rt-geste" onClick={basculer} disabled={!retiree && gardees.length <= 1} data-rt-retirer={retiree ? 'remettre' : 'retirer'}><Ic nom={retiree ? 'remettre' : 'retirer'} taille={20}/><span>{tr(retiree ? 'rt.remettre' : 'rt.retirer')}</span></button>
-              <button type="button" className="vrm-rt-geste" onClick={() => deplacer(1)} disabled={i >= n - 1} data-rt-apres=""><span>{tr('rt.apres')}</span><Ic nom="suiv" taille={20}/></button>
+            <div className="vrm-rq-gestes">
+              <button type="button" className="vrm-rq-geste" onClick={() => deplacer(-1)} disabled={i <= 0} data-rt-avant=""><Ic nom="prec" taille={20}/><span>{tr('rt.avant')}</span></button>
+              <button type="button" className="vrm-rq-geste" onClick={basculer} disabled={!retiree && gardees.length <= 1} data-rt-retirer={retiree ? 'remettre' : 'retirer'}><Ic nom={retiree ? 'remettre' : 'retirer'} taille={20}/><span>{tr(retiree ? 'rt.remettre' : 'rt.retirer')}</span></button>
+              <button type="button" className="vrm-rq-geste" onClick={() => deplacer(1)} disabled={i >= n - 1} data-rt-apres=""><span>{tr('rt.apres')}</span><Ic nom="suiv" taille={20}/></button>
             </div>
           </div>)}
       </div>
-      <div className="vrm-rt-modes" role="tablist" aria-label={tr('rt.outils')}>
+      <div className="vrm-rq-modes" role="tablist" aria-label={tr('rt.outils')}>
         {['recadrer', 'ajuster', 'ordre'].map((m) => (
-          <button key={m} type="button" role="tab" aria-selected={outil === m} className="vrm-rt-mode" data-rt-mode={m} onClick={() => setOutil(m)}>
+          <button key={m} type="button" role="tab" aria-selected={outil === m} className="vrm-rq-mode" data-rt-mode={m} onClick={() => setOutil(m)}>
             <Ic nom={m} taille={22}/><span>{tr(`rt.${m}`)}</span>
           </button>))}
       </div>

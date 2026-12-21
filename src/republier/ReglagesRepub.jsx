@@ -41,8 +41,8 @@ export function ReglagesRepub({ valeur, onChange, mode = '', ok = true, titreExe
   const resume = [ch.titre ? tr('rr.resume.titre') : '', ch.pct ? tr('rr.resume.prix', { p: pctTexte(ch.pct) }) : '', ch.delai ? tr('rr.resume.delai', { n: ch.delai }) : ''].filter(Boolean);
   return (
     <section className="vrm-rr" data-rr="" data-rr-ok={ok ? '1' : '0'} data-rr-change={resume.length ? '1' : '0'} aria-label={tr('rr.section')}>
-      <h3 className="vrm-rt-section">{tr('rr.section')}</h3>
-      {!ok ? <p className="vrm-rt-ligne" data-rr-maj="">{tr('rr.majExt')}</p> : null}
+      <h3 className="vrm-rq-section">{tr('rr.section')}</h3>
+      {!ok ? <p className="vrm-rq-ligne" data-rr-maj="">{tr('rr.majExt')}</p> : null}
       <fieldset className="vrm-rr-bloc" disabled={!ok} data-rr-bloc="titre">
         <legend className="vrm-rr-libelle">{tr('rr.titre')}</legend>
         <Tuiles libelle={tr('rr.titre')} valeur={t.mode} onChange={(m) => poser({ titre: { ...t, mode: m } })}
@@ -61,7 +61,7 @@ export function ReglagesRepub({ valeur, onChange, mode = '', ok = true, titreExe
           <legend className="vrm-rr-libelle">{tr('rr.delai')}</legend>
           <Tuiles libelle={tr('rr.delai')} valeur={DELAIS_MIN.includes(r.delai) ? r.delai : 15} onChange={(d) => poser({ delai: d })} options={DELAIS_MIN.map((d) => ({ cle: d, libelle: tr('rr.delai.min', { n: d }), attrs: { 'data-rr-delai': String(d) } }))}/>
         </fieldset>) : null}
-      <p className="vrm-rt-ligne" data-rr-resume={resume.length ? 'change' : 'intact'}>{resume.length ? resume.join(' · ') : tr('rr.resume.rien')}</p>
+      <p className="vrm-rq-ligne" data-rr-resume={resume.length ? 'change' : 'intact'}>{resume.length ? resume.join(' · ') : tr('rr.resume.rien')}</p>
     </section>);
 }
 export default ReglagesRepub;
