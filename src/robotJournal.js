@@ -31,7 +31,7 @@ export const RJ_CAPTURES = ['envoi', 'envoi_ko', 'saute', 'rien'];
 export const RJ_VIE_MS = 48 * 3600000;
 export const RJ_CODES = ['pause', 'prudence', 'verification', 'moderation', 'deconnecte', 'verif_passee', 'arret', 'reprise', 'restreint',
   'plafond', 'plafond_jour', 'action', 'envoi', 'dressing', 'marque',
-  'envoi_ko', 'saute', 'rien', 'commandes', 'forme', 'auto', 'change'];
+  'envoi_ko', 'saute', 'rien', 'commandes', 'forme', 'auto', 'change', 'nouveau'];
 export const RJ_SITES = ['vinted', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'vtools'];
 export const RJ_SORTES = ['republier', 'baisse', 'masquer', 'supprimer', 'publier', 'favori', 'lot', 'message', 'offre', 'reponse', 'agent', 'relance',
   'bordereau', 'vacances', 'evaluation', 'apresvente', 'pause', 'retrait', 'prix', 'autre'];
@@ -82,6 +82,13 @@ function rjVars(k, v) {
   if (k === 'envoi' || k === 'envoi_ko' || k === 'saute' || k === 'rien' || k === 'forme') { if (RJ_LUS.includes(x.s)) o.s = x.s; else return null; }
   if (k === 'envoi_ko') { if (RJ_ECHECS.includes(x.e)) o.e = x.e; else o.e = 'autre'; }
   if (k === 'saute') { if (RJ_SAUTS.includes(x.r)) o.r = x.r; else return null; }
+  // 21 déc. (<lbc-tx-fond-regle>) : ce qu'une relecture seule a trouvé de NOUVEAU — une sorte, combien, le prix d'UNE vente en
+  // centimes (`ct`) ; jamais un titre (la bulle de la page le dit, ce navigateur seulement).
+  if (k === 'nouveau') {
+    if (['ventes', 'achats', 'bordereaux'].includes(x.s)) o.s = x.s; else return null;
+    if (o.q == null || o.q < 1) return null;
+    if (x.ct != null) { const c = rjEnt(x.ct); if (c != null && c > 0 && c < 1e8 && x.s === 'ventes' && o.q === 1) o.ct = c; }
+  }
   if (k === 'change') { const ph = rcPhraseLue(x.ph); if (!ph) return null; return { ph }; }
   if (k === 'auto') {
     if (!RJ_AUTO_SORTES.includes(x.s) || !RJ_AUTO_ISSUES.includes(x.i) || !RJ_POURQUOI.includes(x.pq)) return null;
@@ -172,6 +179,7 @@ export function rjPhrase(e) {
     case 'rien': return { cle: 'e_rien', v: { l: v.s } };
     // 20 déc. : une réponse d'une forme inconnue (le site a changé) — rien n'est écrit, la forme part à l'apprenti.
     case 'forme': return { cle: 'e_forme', v: { l: v.s } };
+    case 'nouveau': return { cle: 'e_nouveau_' + v.s + (v.q === 1 ? '_1' + (v.s === 'ventes' && !v.ct ? '_0' : '') : ''), v: Object.assign({ q: v.q }, v.ct ? { ct: v.ct } : {}) };
     case 'commandes': return v.i === 'lues' ? { cle: 'e_cmd_lues', v: { l: v.s, q: v.q } } : { cle: 'e_cmd_' + v.i, v: {} };
     case 'dressing': return { cle: v.q != null ? 'e_dressing' : 'e_dressing_0', v: v.q != null ? { q: v.q } : {} };
     case 'change': return { cle: 'ch', v: { ph: v.ph } };
@@ -296,6 +304,8 @@ export function rjTexte(p, traduire, locale, maintenant) {
   if (p.cle === 'ch') return rcTexte(p.v && p.v.ph, traduire, locale);   // 20 déc. : « 1 nouvelle vente : Nike Air Max 90, 45 € »
   const v = Object.assign({}, p.v || {});
   if (v.h != null) { v.h = rjHeure(v.h, locale, maintenant); if (!v.h) return ''; }
+  // 21 déc. : un prix en centimes ⇒ « 45 » ou « 45,50 » dans la langue (jamais de devise devinée : le texte dit « € »).
+  if (v.ct != null) { const c = Number(v.ct); try { v.e = new Intl.NumberFormat(locale || 'fr-FR', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(c / 100); } catch (_) { v.e = String(c / 100); } delete v.ct; }
   if (v.d != null) { v.d = rjDate(v.d, locale); if (!v.d) return ''; }
   const tx = (k, vv) => { const t = traduire('rj.' + k, vv); return typeof t === 'string' && t && t !== 'rj.' + k ? t : ''; };
   // (la sorte « autre » se dit par la clé `rj.s.action` : « autre » est lu au démarrage de l'app par un gabarit voisin)

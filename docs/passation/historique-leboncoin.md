@@ -1353,3 +1353,27 @@ src/robotJournal.js, 5 langues) ; le robot et les notifications ne disent « ven
 d'un achat, « bordereau » du bordereau d'une vente à envoyer (`transactionsLbcDites`). `audit-lbc-ventes-fausses` : 50
 sosies, 13 rouges sur origin/main, 9 mutations rouges.
 **Données rangées** : rien à effacer — les lignes sont vraies (ses achats et transactions), seul leur AFFICHAGE était faux.
+
+### 21 déc. — « Tout doit être capté, sans avoir à naviguer » : les transactions Leboncoin relues seules (`claude/lbc-transactions-fond-20dec`)
+Avant : ventes, achats et bordereaux Leboncoin n'étaient lus que si SA page « Mes transactions » s'ouvrait (5 détails au plus
+par visite, `lireDetails` de lbc-inject.js). **Fait** (extension 5.741.0) — `transactionsLbcTick`, lancé
+par l'alarme `vrm-relais` comme `boiteLbcTick`, règle `<lbc-tx-fond-regle>` dans background.js :
+- toutes les 20 à 35 min (au hasard, posées avant la lecture), seulement si un onglet leboncoin.fr de CE compte est ouvert ;
+- la 1re page de la liste à l'adresse EXACTE que sa page a demandée (`vrmImportModeles`, 2 listes au plus) ; sans modèle,
+  aucune requête (il ouvre « Mes transactions » une fois) ; relue par SA page (ordre `importpage`, canal privé) ; la réponse doit
+  dire SON identifiant ET l'identité privée prouvée (`sessionDeListe`) ; budget `lbc:{compte}` (celui de la boîte), une requête à
+  la fois, 403/429 ⇒ pause Leboncoin ;
+- détail seulement pour une transaction neuve ou dont la ligne a changé, et pour une vente prouvée encore à envoyer sans
+  bordereau (toutes les 2 h au plus) ; une finie n'est jamais relue tant que sa ligne ne change pas ; 3 détails par tour ;
+- forme inconnue (liste ou détail sans `is_seller`) ⇒ rien n'est écrit, robot « le site a changé » ;
+- le robot nomme ce qui change, jamais au 1er tour d'un compte : journal `nouveau` (src/robotJournal.js, des nombres :
+  « 1 nouvelle vente Leboncoin · 45 € », « Bordereau prêt · Leboncoin », achats à part) ; le TITRE seulement dans la bulle de
+  la page (`vrmRobotDits` quoi `txlbc`, ce navigateur, 30 min ; vrm-capte.js « 1 nouvelle vente Leboncoin : <titre>, 45 € »).
+**Portefeuille** : mesuré (lecture seule, noms de clés seulement) — `lbc_recon.schemas` porte la forme de
+`api.leboncoin.fr/api/ewallet-account-public-api/v1/ewallet` = `{ available:number, incoming:number }` (23 nov.). Lue au même
+tour (ordre `lecture` quoi `portefeuille`, adresse écrite dans lbc-inject.js), rangée telle quelle dans
+`lbc_portefeuille.comptes[compte]` avec `unite: null` : centimes ou euros PAS SU ⇒ l'app ne l'affiche pas encore (crochet : prouver
+l'unité sur un versement connu, puis l'afficher dans Argent). Aucun versement PAR VENTE n'est lu (aucune forme relevée).
+**Preuves** : `scripts/audit-lbc-transactions-fond.cjs` (vrai background.js, page simulée au bout de `chrome.tabs.sendMessage`) :
+28 contrôles verts, rouge sur le code d'avant, 11 mutations rouges (`--prouve`). Geste de Julien : installer la version du train,
+ouvrir « Mes transactions » une fois par compte Leboncoin (le modèle), garder un onglet leboncoin.fr ouvert.

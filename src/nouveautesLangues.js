@@ -114,6 +114,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Studio: una vera fotocamera', 'Ciò che vedi = la foto, in piena qualità.'],
     de: ['Studio: eine echte Kamera', 'Was du siehst = das Foto, in voller Qualität.'],
   },
+  'lbc-transactions-seules': {
+    en: ['Leboncoin: sales captured without opening anything', 'Sales, purchases and labels reread on their own, tab open.'],
+    es: ['Leboncoin: ventas captadas sin abrir nada', 'Ventas, compras y etiquetas releídas solas, pestaña abierta.'],
+    it: ['Leboncoin: vendite catturate senza aprire nulla', 'Vendite, acquisti ed etichette riletti da soli, scheda aperta.'],
+    de: ['Leboncoin: Verkäufe erfasst, ohne etwas zu öffnen', 'Verkäufe, Käufe und Etiketten selbst neu gelesen, Tab offen.'],
+  },
   'lbc-ventes-justes': {
     en: ['Leboncoin: only your real sales', 'Purchases apart, paused ads offline, messages reread.'],
     es: ['Leboncoin: solo tus ventas reales', 'Compras aparte, anuncios en pausa fuera, mensajes releídos.'],
