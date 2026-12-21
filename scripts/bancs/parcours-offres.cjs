@@ -1,0 +1,379 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  BANC « PARCOURS DES OFFRES » (21 déc., chantier qa-matrice) — CHAQUE SITUATION D'UN VENDEUR × CHAQUE GESTE CLÉ
+// ════════════════════════════════════════════════════════════════════════════
+//  Julien (21 déc.) : « Tu dois vérifier que chaque action marche, peu importe l'abonnement… regarder tous les cas de
+//  figure possibles. » La matrice complète : docs/qa/matrice.md. Ce banc en exécute le cœur, sur le VRAI code :
+//
+//   S · LE SERVEUR (api/compte.js exécuté, fausse base à la forme PostgREST, aucun Stripe) : pour chaque situation
+//       (Gratuit, Extension, Tout VRM, essai en cours, essai fini, résilié, impayé `past_due`, impayé `unpaid`, pas
+//       connecté, paiements pas encore ouverts, propriétaire) et chaque geste que l'extension demande (`mode=permis` :
+//       republier, favori, offre acceptée seule, contre-offre automatique, baisse, automatisme, relier un achat,
+//       bordereau, son clic — sur Vinted, Leboncoin, Vestiaire, eBay) : passe / passe sous quota / refusé AVEC la
+//       raison et l'offre qui l'ouvre / 401. Puis ce que l'app reçoit (`mode=abonnement` : plan, droits, quotas).
+//   A · L'ÉCRAN (src/abonnement/offresApp.js + la VRAIE redirection des onglets d'App.jsx, `ONGLETS_DEPLACES`) : pour
+//       chaque situation et chaque geste de l'app (imprimer un bordereau, voir ses retraits, ses ventes, l'Argent, les
+//       Automatismes, Paramètres), l'écran que le geste OUVRE VRAIMENT est-il net, ou en aperçu (flouté, aucun geste) ?
+//       ⚠️ Un onglet « déplacé » (cat_bord ⇒ ventes, retraits ⇒ achats) n'existe jamais comme `tab` : une règle qui
+//       l'autorise par son ancien nom n'ouvre rien (défaut trouvé sur claude/offres-finales-21dec).
+//
+//  Deux sortes de contrôles :
+//   · INVARIANTS (❌ bloquants partout) : ce que toutes les grilles du 20 et du 21 déc. disent pareil ;
+//   · GRILLE DU 21 DÉC. (décision finale de Julien : Gratuit 1 compte, 5 republications et 10 favoris PAR MOIS, 2 offres
+//     acceptées par jour ; Extension 10 € 5 comptes, colis et bordereaux dans l'app ; Tout VRM 20 €, essai 3 jours sans
+//     carte sur Tout VRM seul) : chaque écart est dit (⚠️), et bloquant avec `GRILLE=1`.
+//
+//  Variables : `BANC_RACINE` (l'arbre jugé, défaut : ce dépôt — `git worktree`/`git archive` d'une autre branche),
+//  `PARTIES=S,A` (défaut : les deux), `GRILLE=1` (les écarts à la grille rougissent), `--prouve` (chaque porte
+//  réaffaiblie dans une COPIE ⇒ ROUGE ; la copie non mutée reste verte).
+//  Aucune donnée réelle : tout est inventé ici (le dépôt est public). Rien n'est écrit hors d'un dossier temporaire.
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+const fs = require('fs'), os = require('os'), path = require('path');
+const { execFileSync } = require('child_process');
+
+const DEPOT = path.resolve(__dirname, '..', '..');
+const RACINE = process.env.BANC_RACINE ? path.resolve(process.env.BANC_RACINE) : DEPOT;
+const PARTIES = String(process.env.PARTIES || 'S,A').split(',').map((s) => s.trim().toUpperCase());
+const GRILLE = process.env.GRILLE === '1';
+
+let ok = 0, ko = 0, ecarts = 0;
+const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d && !c ? ' — ' + String(d).slice(0, 400) : '')); };
+const grille = (c, m, d) => { if (c) { ok++; console.log('  ✅ [grille] ' + m); return; } ecarts++; if (GRILLE) ko++; console.log((GRILLE ? '  ❌ ' : '  ⚠️  ') + '[grille] ' + m + (d ? ' — ' + String(d).slice(0, 400) : '')); };
+const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e && e.stack || e).split('\n').slice(0, 3).join(' ')); } };
+
+// ── --prouve : chaque porte réaffaiblie dans une COPIE de l'arbre doit rougir ───────────────────────────────────────
+// [nom, fichier, texte exact, remplacement]. Chacune vise une porte que Julien a décidée (invariants seulement).
+const MUTATIONS = [
+  ['essai fini gardé ouvert', 'api/_lib/plan-regle.js', '  return Number.isFinite(d) && Number.isFinite(f) && d <= maintenant && maintenant < f;', '  return Number.isFinite(d) && Number.isFinite(f) && d <= maintenant;'],
+  ['impayé « unpaid » gardé ouvert', 'api/_lib/plan-regle.js', "const STATUTS_VIVANTS = Object.freeze(['active', 'trialing', 'past_due']);", "const STATUTS_VIVANTS = Object.freeze(['active', 'trialing', 'past_due', 'unpaid']);"],
+  ['Extension et Gratuit : Leboncoin permis', 'api/_lib/plan-regle.js', "    if (!p || !permises.includes(p)) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });", "    if (!p) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });"],
+  ['Gratuit : baisse par règle permise', 'api/_lib/plan-regle.js', "const SORTE_QUOTA = Object.freeze({ republier: 'republication', favori: 'favori', offre: 'offre' });", "const SORTE_QUOTA = Object.freeze({ republier: 'republication', favori: 'favori', offre: 'offre', baisse_prix: 'republication' });"],
+  ['Gratuit : republications sans quota', 'api/_lib/plan-regle.js', "    return q ? Object.freeze({ ok: true, quota: q, raison: null }) : Object.freeze({ ok: false, quota: null, raison: 'plan' });", "    return q ? Object.freeze({ ok: true, quota: null, raison: null }) : Object.freeze({ ok: false, quota: null, raison: 'plan' });"],
+  ['serveur : plan lu de la demande', 'api/_lib/offres-serveur.js', '  const sorte = String((corps && corps.sorte) || \'\');', "  if (corps && corps.plan === 'pro') return repondre(res, 200, { ok: true, plan: 'pro' });\n  const sorte = String((corps && corps.sorte) || '');"],
+  ['app : Gratuit voit tout', 'src/abonnement/offresApp.js', "  if (e.lectureSeule || plan === 'gratuit') return", "  if (e.lectureSeule && plan !== 'gratuit') return"],
+  ['app : Automatismes floutés au Gratuit', 'src/abonnement/offresApp.js', "export const ECRANS_AUTOMATISMES = Object.freeze(['automatisations']);", "export const ECRANS_AUTOMATISMES = Object.freeze([]);"],
+];
+if (process.argv.includes('--prouve')) {
+  const copier = (dest) => {
+    for (const d of ['api', 'src', path.join('public', 'legal')]) if (fs.existsSync(path.join(RACINE, d))) fs.cpSync(path.join(RACINE, d), path.join(dest, d), { recursive: true });
+    fs.copyFileSync(path.join(RACINE, 'package.json'), path.join(dest, 'package.json'));
+    try { fs.symlinkSync(fs.realpathSync(path.join(DEPOT, 'node_modules')), path.join(dest, 'node_modules')); } catch (_) {}
+  };
+  const lancer = (dest) => { try { execFileSync(process.execPath, [__filename], { env: { ...process.env, BANC_RACINE: dest, GRILLE: '0' }, stdio: 'pipe', timeout: 180000 }); return []; } catch (e) { return String(e.stdout || '').split('\n').filter((l) => l.includes('❌')); } };
+  const temoin = fs.mkdtempSync(path.join(os.tmpdir(), 'parcours-offres-'));
+  copier(temoin);
+  const t = lancer(temoin);
+  console.log((t.length === 0 ? '✅' : '❌') + ' témoin : la copie non mutée est verte' + (t.length ? ' — ' + t.slice(0, 3).join(' | ') : ''));
+  fs.rmSync(temoin, { recursive: true, force: true });
+  let attrapees = 0;
+  for (const [nom, fichier, avant, apres] of MUTATIONS) {
+    const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'parcours-offres-mut-'));
+    copier(dest);
+    const f = path.join(dest, fichier), src = fs.readFileSync(f, 'utf8');
+    if (!src.includes(avant)) { console.log(`❌ mutation « ${nom} » : texte visé introuvable`); fs.rmSync(dest, { recursive: true, force: true }); continue; }
+    fs.writeFileSync(f, src.replace(avant, apres));
+    const r = lancer(dest);
+    if (r.length) { attrapees++; console.log(`✅ mutation « ${nom} » → ${r.length} rouge(s)\n      ${r[0].trim().slice(0, 200)}`); }
+    else console.log(`❌ mutation « ${nom} » : le banc reste VERT`);
+    fs.rmSync(dest, { recursive: true, force: true });
+  }
+  console.log(`\n${attrapees}/${MUTATIONS.length} mutations attrapées.`);
+  process.exit(t.length === 0 && attrapees === MUTATIONS.length ? 0 : 1);
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  LE MONDE INVENTÉ : un compte VRM par situation, une fausse base (forme PostgREST), la clé de service ≠ le jeton.
+// ════════════════════════════════════════════════════════════════════════════
+const SERVICE = 'sb_secret_banc_parcours';
+const PROP = '99999999-9999-4999-8999-999999999999';
+const J = 864e5, MAINT = Date.now();
+const iso = (dj) => new Date(MAINT + dj * J).toISOString();
+const uuid = (n) => `${String(n).padStart(8, '0')}-0000-4000-8000-0000000000aa`;
+// Les SITUATIONS de la matrice (docs/qa/matrice.md, axe « Offre »). `ligne` : la ligne `abonnements` (ce que le webhook
+// signé de Stripe a rangé) ; `essai` : `essais_sans_carte` ; `obligatoire` : `vrm_reglages.abonnement_obligatoire`.
+const SITUATIONS = {
+  gratuit:      { n: 1, nom: 'Gratuit (aucun abonnement)', ligne: null, essai: null },
+  extension:    { n: 2, nom: 'Extension 10 €', ligne: { statut: 'active', fin_periode: iso(20), plan: 'extension', comptes_vendeurs: null }, essai: null },
+  pro:          { n: 3, nom: 'Tout VRM 20 €', ligne: { statut: 'active', fin_periode: iso(20), plan: 'pro', comptes_vendeurs: null }, essai: null },
+  essai:        { n: 4, nom: 'Essai Tout VRM en cours (sans carte)', ligne: null, essai: { plan: 'pro', plateforme: null, debut: iso(-1), fin: iso(2) } },
+  essaiFini:    { n: 5, nom: 'Essai fini', ligne: null, essai: { plan: 'pro', plateforme: null, debut: iso(-5), fin: iso(-2) } },
+  resilie:      { n: 6, nom: 'Abonnement résilié (fin passée)', ligne: { statut: 'canceled', fin_periode: iso(-3), plan: 'pro', comptes_vendeurs: null }, essai: null },
+  resilieFin:   { n: 7, nom: 'Résiliation demandée, période en cours', ligne: { statut: 'active', fin_periode: iso(9), annule_fin_periode: true, plan: 'pro', comptes_vendeurs: null }, essai: null },
+  impaye:       { n: 8, nom: 'Impayé, Stripe réessaie (past_due)', ligne: { statut: 'past_due', fin_periode: iso(-1), plan: 'pro', comptes_vendeurs: null }, essai: null },
+  impayeFin:    { n: 9, nom: 'Impayé abandonné (unpaid)', ligne: { statut: 'unpaid', fin_periode: iso(-8), plan: 'pro', comptes_vendeurs: null }, essai: null },
+  ancienSolo:   { n: 10, nom: 'Ancien abonné 15 € « une plateforme » (Leboncoin)', ligne: { statut: 'active', fin_periode: iso(20), plan: 'solo', comptes_vendeurs: { plateforme: 'leboncoin' } }, essai: null },
+  pasOuvert:    { n: 11, nom: 'Paiements pas encore ouverts (obligatoire = 0)', ligne: null, essai: null, obligatoire: false },
+  proprietaire: { n: 12, nom: 'Propriétaire de l’installation', ligne: null, essai: null, proprio: true },
+};
+for (const s of Object.values(SITUATIONS)) { s.id = s.proprio ? PROP : uuid(s.n); s.jwt = 'aa.bb.' + s.n; }
+const PAR_JWT = Object.fromEntries(Object.values(SITUATIONS).map((s) => [s.jwt, s]));
+let base;
+const remise = () => { base = { quotas: {}, cles: new Set(), comptes: {}, panne: {} }; };
+const rep = (o, s = 200, h = {}) => new Response(typeof o === 'string' ? o : JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', ...h } });
+const corpsDe = (o) => { try { return JSON.parse(String(o.body || '')); } catch (_) { return null; } };
+global.fetch = async (url, o = {}) => {
+  const u = decodeURIComponent(String(url)), m = o.method || 'GET', h = o.headers || {};
+  const bearer = String(h.Authorization || h.authorization || '').replace(/^Bearer /, '');
+  const service = h.apikey === SERVICE && !bearer;
+  const moi = PAR_JWT[bearer];
+  const owner = (/owner=eq\.([0-9a-f-]{36})/.exec(u) || [])[1];
+  const sit = (id) => Object.values(SITUATIONS).find((s) => s.id === id);
+  if (u.includes('/auth/v1/user')) return moi ? rep({ id: moi.id, email: `s${moi.n}@exemple.test`, email_confirmed_at: '2026-12-01T00:00:00Z' }) : rep({ msg: 'invalid' }, 401);
+  if (u.includes('/rest/v1/rpc/vrm_acces')) {
+    if (!moi) return rep({}, 401);
+    if (base.panne.acces) return rep('<html>522</html>', 522);
+    const obl = moi.obligatoire !== false, vivant = moi.ligne && ['active', 'trialing', 'past_due'].includes(moi.ligne.statut);
+    return rep({ obligatoire: obl, proprietaire: !!moi.proprio, acces: !obl || !!moi.proprio || !!vivant, lecture: true });
+  }
+  if (u.includes('/rest/v1/rpc/vrm_quota_prendre')) {
+    if (!service) return rep({ message: 'permission denied' }, 403);
+    const c = corpsDe(o) || {}, k = `${c.p_owner}|${c.p_action}|${c.p_periode}`, n = base.quotas[k] || 0;
+    if (c.p_cle && base.cles.has(`${k}|${c.p_cle}`)) return rep(n);
+    if (n >= c.p_plafond) return rep(-1);
+    base.quotas[k] = n + 1; if (c.p_cle) base.cles.add(`${k}|${c.p_cle}`);
+    return rep(n + 1);
+  }
+  // (grille du 21 déc., migration 064) les places des comptes Vinted d'une offre — la même règle que la fonction SQL.
+  if (u.includes('/rest/v1/rpc/vrm_compte_offre_prendre')) {
+    if (!service) return rep({ message: 'permission denied' }, 403);
+    const c = corpsDe(o) || {}, k = `${c.p_owner}|${c.p_plateforme}`, l = base.comptes[k] || (base.comptes[k] = []);
+    const i = l.indexOf(String(c.p_compte));
+    if (i >= 0) return rep(i + 1 <= c.p_plafond ? i + 1 : -1);
+    if (l.length >= c.p_plafond) return rep(-1);
+    l.push(String(c.p_compte)); return rep(l.length);
+  }
+  if (u.includes('/rest/v1/comptes_offre')) { const l = Object.entries(base.comptes).filter(([k]) => k.startsWith(owner + '|')).flatMap(([, v]) => v); return service ? rep(l.map((x, i) => ({ compte: x, rang: i + 1 }))) : rep({}, 403); }
+  if (u.includes('/rest/v1/abonnements')) {
+    const s = service ? sit(owner) : moi;
+    if (!s) return rep([]);
+    return rep(s.ligne ? [{ ...s.ligne, client_stripe: 'cus_banc', abonnement_stripe: null, annule_fin_periode: !!s.ligne.annule_fin_periode, mode_test: true }] : []);
+  }
+  if (u.includes('/rest/v1/essais_sans_carte')) { if (!service) return rep({}, 403); const s = sit(owner); return rep(s && s.essai ? [{ ...s.essai }] : []); }
+  if (u.includes('/rest/v1/quotas_gratuits')) {
+    if (!service) return rep({}, 403);
+    return rep(Object.entries(base.quotas).filter(([k]) => k.startsWith(owner + '|')).map(([k, n]) => { const [, action, periode] = k.split('|'); return { action, periode, n }; }));
+  }
+  if (u.includes('/rest/v1/essais_gratuits')) return m === 'POST' ? rep('', 201) : rep([]);
+  if (u.includes('/rest/v1/')) return rep([]);
+  return rep({ error: { message: 'hors du banc ' + u.slice(0, 80) } }, 404);
+};
+const faireRes = () => { const r = { code: null, corps: null }; r.status = (n) => { r.code = n; return r; }; r.json = (x) => { r.corps = x; return r; }; r.setHeader = () => r; r.end = () => r; return r; };
+const requete = ({ mode, jwt, corps, methode = 'POST' }) => {
+  const buf = Buffer.from(JSON.stringify(corps || {}), 'utf8');
+  return { method: methode, query: { mode }, headers: { authorization: 'Bearer ' + jwt, 'content-type': 'application/json' }, body: corps, async *[Symbol.asyncIterator]() { yield buf; } };
+};
+
+// ── LES GESTES DE L'EXTENSION, ET CE QUE LA GRILLE ATTEND POUR CHACUN ───────────────────────────────────────────────
+// `att` : 'ok' passe · 'quota' passe ET compte (Gratuit) · 'offre' refusé (403) avec la raison et l'offre qui l'ouvre.
+const COMPTE_1 = '70001';
+const GESTES = [
+  { k: 'republier',   sorte: 'republier',  site: 'vinted', cle: 'repub:880001' },
+  { k: 'favori',      sorte: 'favori',     site: 'vinted', cle: 'fav:c1:880001' },
+  { k: 'offreAuto',   sorte: 'offre',      site: 'vinted', cle: 'accepte:990001' },
+  { k: 'refusAuto',   sorte: 'offre',      site: 'vinted', cle: 'refuse:990002' },
+  { k: 'contreAuto',  sorte: 'offre',      site: 'vinted' },
+  { k: 'baisse',      sorte: 'baisse_prix', site: 'vinted' },
+  { k: 'repubAuto',   sorte: 'auto',       site: 'vinted' },
+  { k: 'relierAchat', sorte: 'achat',      site: 'vinted' },
+  { k: 'bordereau',   sorte: 'bordereau',  site: 'vinted' },
+  { k: 'clic',        sorte: 'clic',       site: 'vinted' },
+  { k: 'lbcRepub',    sorte: 'republier',  site: 'leboncoin' },
+  { k: 'lbcBord',     sorte: 'bordereau',  site: 'leboncoin' },
+  { k: 'vcFavori',    sorte: 'favori',     site: 'vestiaire' },
+  { k: 'ebayClic',    sorte: 'clic',       site: 'ebay' },
+];
+// ⚠️ `clic` (son geste à la main dans l'extension : répondre, accepter ou contre-offrir à la main, marquer envoyé) est
+// REFUSÉ au Gratuit (règle du 12 déc. « sans abonnement, aucune action, même un clic », reprise par `decisionGeste`) :
+// la grille du 21 déc. ne le dit pas — question posée à Julien (docs/qa/matrice.md, Q1). Le banc tient la règle en place.
+const GRATUIT_ATT = { republier: 'quota', favori: 'quota', offreAuto: 'quota', refusAuto: 'ok', contreAuto: 'offre', baisse: 'offre', repubAuto: 'offre', relierAchat: 'offre', bordereau: 'ok', clic: 'offre', lbcRepub: 'offre', lbcBord: 'offre', vcFavori: 'offre', ebayClic: 'offre' };
+const VINTED_SEUL = Object.fromEntries(GESTES.map((g) => [g.k, g.site === 'vinted' ? 'ok' : 'offre']));
+const TOUT = Object.fromEntries(GESTES.map((g) => [g.k, 'ok']));
+// Le plan que l'app doit recevoir, et les gestes attendus, par situation (invariants : vrais au 20 ET au 21 déc.).
+const ATTENDU = {
+  gratuit: { plan: 'gratuit', gestes: GRATUIT_ATT },
+  extension: { plan: 'extension', gestes: VINTED_SEUL },
+  pro: { plan: 'pro', gestes: TOUT },
+  essai: { plan: 'pro', gestes: TOUT },
+  essaiFini: { plan: 'gratuit', gestes: GRATUIT_ATT, finAncien: true },
+  resilie: { plan: 'gratuit', gestes: GRATUIT_ATT, finAncien: true },
+  resilieFin: { plan: 'pro', gestes: TOUT },
+  impaye: { plan: 'pro', gestes: TOUT },
+  impayeFin: { plan: 'gratuit', gestes: GRATUIT_ATT, finAncien: true },
+  ancienSolo: { plan: 'solo', gestes: null },   // règle propre (sa plateforme), jugée à part
+  pasOuvert: { plan: null, gestes: TOUT },
+  proprietaire: { plan: 'pro', gestes: TOUT },
+};
+const categorie = (r) => (r.code === 200 && r.corps.ok === true ? (r.corps.quota ? 'quota' : 'ok') : r.code === 403 ? 'offre' : r.code === 429 ? 'plein' : r.code === 401 ? 'session' : r.code === 503 ? 'pas-su' : 'autre:' + r.code);
+
+// ════════════════════════════════════════════════════════════════════════════
+(async () => {
+  Object.assign(process.env, { SUPABASE_SERVICE_KEY: SERVICE, VRM_OWNER_UID: PROP, STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' });
+  console.log(`Arbre jugé : ${RACINE}${GRILLE ? ' (grille du 21 déc. bloquante)' : ''}`);
+  let compte, PR, PO = null;
+  try {
+    compte = (await import('file://' + path.join(RACINE, 'api', 'compte.js'))).default;
+    PR = await import('file://' + path.join(RACINE, 'api', '_lib', 'plan-regle.js'));
+    PO = await import('file://' + path.join(RACINE, 'api', '_lib', 'plan-offres.js'));
+  } catch (e) { dit(false, 'api/compte.js et la règle des offres se chargent', e.message); console.log(`\n${ko} rouge(s)`); process.exit(1); }
+  const appel = async (mode, jwt, corps, methode) => { const r = faireRes(); await compte(requete({ mode, jwt, corps, methode }), r); return r; };
+  // Chaque demande porte un champ INVENTÉ (« plan: pro ») : le navigateur ne choisit jamais son offre (le serveur la lit).
+  const permis = (s, g, extra = {}) => appel('permis', s.jwt, { plan: 'pro', droits: { app: 'complete' }, sorte: g.sorte, site: g.site, compte: COMPTE_1, ...(g.cle ? { cle: g.cle } : {}), ...extra });
+
+  if (PARTIES.includes('S')) {
+    console.log('\n── S1 · Chaque situation × chaque geste de l’extension (route `permis`, le serveur décide)');
+    const tableau = [];
+    for (const [cle, s] of Object.entries(SITUATIONS)) {
+      await essaie('S1 ' + cle, async () => {
+        remise();
+        const a = ATTENDU[cle], ligne = { cle };
+        const faux = [];
+        for (const g of GESTES) {
+          const r = await permis(s, g);
+          const c = categorie(r);
+          ligne[g.k] = c;
+          if (a.gestes && a.gestes[g.k] !== c) faux.push(`${g.k}: attendu ${a.gestes[g.k]}, lu ${c}`);
+          // Un refus dit TOUJOURS pourquoi et ce qui l'ouvrirait (jamais un « non » muet, CLAUDE.md §2.7).
+          if (c === 'offre' && !(r.corps.raison && /rien n’est parti/.test(String(r.corps.message || '')) && /Extension|offre|Abonnement|Tout VRM/.test(String(r.corps.message || '')))) faux.push(`${g.k}: refus sans raison ni offre (${JSON.stringify(r.corps).slice(0, 120)})`);
+        }
+        tableau.push(ligne);
+        if (a.gestes) dit(faux.length === 0, `${s.nom} : chaque geste rend ce que l’offre promet`, faux.join(' ; '));
+        else {
+          // L'ancien 15 € « Leboncoin » : Leboncoin oui, Vinted non (sauf le bordereau, obligation d'envoi).
+          dit(ligne.lbcRepub === 'ok' && ligne.republier === 'offre' && ligne.bordereau === 'ok', `${s.nom} : SA plateforme passe, Vinted refusé sauf le bordereau`, JSON.stringify(ligne));
+        }
+      });
+    }
+    console.log('     ' + ['situation', ...GESTES.map((g) => g.k)].join(' | '));
+    for (const l of tableau) console.log('     ' + [l.cle, ...GESTES.map((g) => l[g.k])].join(' | '));
+
+    console.log('\n── S2 · Pas connecté, session refusée : 401, rien ne passe');
+    await essaie('S2', async () => {
+      remise();
+      const r = await appel('permis', 'jeton-faux', { sorte: 'republier', site: 'vinted' });
+      const a = await appel('abonnement', 'jeton-faux', null, 'GET');
+      dit(r.code === 401 && r.corps.ok === false && a.code === 401, 'permis et abonnement : 401 « session »', JSON.stringify([r.code, r.corps, a.code]));
+    });
+
+    console.log('\n── S3 · Gratuit : les plafonds comptés par le serveur, le geste de trop refusé avec sa raison');
+    await essaie('S3', async () => {
+      remise();
+      const s = SITUATIONS.gratuit, qG = PR.QUOTAS_GRATUIT;
+      const rep5 = []; for (let i = 1; i <= qG.republication.plafond + 1; i++) rep5.push(await permis(s, { sorte: 'republier', site: 'vinted', cle: 'repub:77' + i }));
+      const der = rep5[rep5.length - 1];
+      dit(rep5.slice(0, -1).every((r) => r.code === 200) && der.code === 429 && der.corps.raison === 'quota' && /Extension/.test(der.corps.message), `republications : ${qG.republication.plafond} passent, la suivante 429 « quota » qui nomme l’offre Extension`, JSON.stringify(rep5.map((r) => r.code)));
+      const of = []; for (let i = 1; i <= qG.offre.plafond + 1; i++) of.push((await permis(s, { sorte: 'offre', site: 'vinted', cle: 'accepte:55' + i })).code);
+      dit(of.slice(0, -1).every((c) => c === 200) && of[of.length - 1] === 429 && qG.offre.periode === 'jour', `offres acceptées seules : ${qG.offre.plafond} par JOUR, la suivante refusée`, of.join(','));
+      const fav = []; for (let i = 1; i <= qG.favori.plafond + 1; i++) fav.push((await permis(s, { sorte: 'favori', site: 'vinted', cle: 'fav:' + i })).code);
+      dit(fav.slice(0, -1).every((c) => c === 200) && fav[fav.length - 1] === 429, `messages aux favoris : ${qG.favori.plafond}, le suivant refusé`, fav.join(','));
+      const bis = await permis(s, { sorte: 'republier', site: 'vinted', cle: 'repub:771' });
+      dit(bis.code === 200, 'la même republication (brouillon, suppression, mise en ligne) ne se recompte pas', JSON.stringify([bis.code, bis.corps]));
+      // Grille du 21 déc. : « 5 republications et 10 messages aux favoris PAR MOIS », « 2 offres acceptées par jour ».
+      grille(qG.republication.plafond === 5 && qG.republication.periode === 'mois', 'Gratuit : 5 republications par mois', JSON.stringify(qG.republication));
+      grille(qG.favori.plafond === 10 && qG.favori.periode === 'mois', 'Gratuit : 10 messages aux favoris par MOIS', 'lu ' + JSON.stringify(qG.favori));
+      grille(qG.offre.plafond === 2 && qG.offre.periode === 'jour', 'Gratuit : 2 offres acceptées seules par jour', JSON.stringify(qG.offre));
+    });
+
+    console.log('\n── S4 · Ce que l’app reçoit (`mode=abonnement`) : le plan, les droits, les quotas, la coupure');
+    for (const [cle, s] of Object.entries(SITUATIONS)) {
+      await essaie('S4 ' + cle, async () => {
+        remise();
+        const r = await appel('abonnement', s.jwt, null, 'GET');
+        const a = ATTENDU[cle], c = r.corps || {};
+        const finOk = a.finAncien ? typeof c.finAncien === 'string' && Date.parse(c.finAncien) < MAINT : !c.finAncien;
+        const droitsOk = a.plan === 'gratuit' || a.plan === 'extension' ? c.droits && c.droits.compta === false && c.droits.export === false : c.droits && c.droits.compta === true;
+        const quotasOk = a.plan === 'gratuit' ? c.quotas && c.quotas.republication && c.quotas.republication.utilise === 0 : c.quotas == null;
+        dit(r.code === 200 && c.plan === a.plan && finOk && droitsOk && quotasOk, `${s.nom} : plan « ${a.plan} », ${a.plan === 'gratuit' || a.plan === 'extension' ? 'ni compta ni export' : 'compta et export'}${a.finAncien ? ', ses données d’avant la fin restent nettes (finAncien)' : ''}${a.plan === 'gratuit' ? ', compteurs à 0' : ''}`,
+          JSON.stringify({ code: r.code, plan: c.plan, droits: c.droits && { app: c.droits.app, compta: c.droits.compta }, finAncien: c.finAncien, quotas: c.quotas && Object.keys(c.quotas) }));
+      });
+    }
+
+    console.log('\n── S5 · Les pannes : une porte qu’on ne sait pas lire');
+    await essaie('S5', async () => {
+      remise();
+      // Le compteur du Gratuit muet ⇒ refusé, jamais un quota offert (invariant).
+      const sauve = global.fetch;
+      global.fetch = async (url, o) => (String(url).includes('vrm_quota_prendre') ? rep('<html>522</html>', 522) : sauve(url, o));
+      const r = await permis(SITUATIONS.gratuit, { sorte: 'republier', site: 'vinted', cle: 'repub:9' });
+      global.fetch = sauve;
+      dit(r.code === 503 && r.corps.raison === 'pas-su' && /Réessaie/.test(r.corps.message), 'Gratuit, compteur muet : 503 « réessaie », rien ne part', JSON.stringify([r.code, r.corps]));
+      // L'accès (`vrm_acces`) muet pour un compte Gratuit : la grille du 21 déc. (« une porte qu'on ne sait pas lire n'ouvre
+      // jamais ») attend un refus ; le 20 déc. il valait « libre ».
+      base.panne.acces = true;
+      const r2 = await permis(SITUATIONS.gratuit, { sorte: 'baisse_prix', site: 'vinted' });
+      base.panne.acces = false;
+      grille(r2.code === 503 && r2.corps.ok === false, 'Gratuit, accès illisible (vrm_acces muet) : un geste payant est refusé (503 « réessaie »), jamais offert', JSON.stringify([r2.code, r2.corps]));
+    });
+
+    console.log('\n── S6 · Grille du 21 déc. : les comptes Vinted, l’essai, les offres vendues');
+    await essaie('S6', async () => {
+      remise();
+      const L = PO.LIMITES_OFFRES || null;
+      grille(!!L && L.gratuit && L.gratuit.comptesVinted === 1 && L.extension && L.extension.comptesVinted === 5 && L.pro && L.pro.comptesVinted == null, 'limites : Gratuit 1 compte Vinted, Extension 5, Tout VRM sans limite', L ? JSON.stringify({ g: L.gratuit && L.gratuit.comptesVinted, x: L.extension && L.extension.comptesVinted }) : 'aucune `LIMITES_OFFRES` dans plan-offres.js');
+      const vendues = PO.OFFRES_VENDUES || Object.keys(PO.OFFRES || {});
+      grille(JSON.stringify(vendues) === JSON.stringify(['gratuit', 'extension', 'pro']), 'trois offres vendues : Gratuit, Extension 10 €, Tout VRM 20 € (plus d’offre à 15 €)', 'lu ' + JSON.stringify(vendues) + (PO.PRIX_SOLO_CENTIMES ? `, PRIX_SOLO_CENTIMES = ${PO.PRIX_SOLO_CENTIMES}` : ''));
+      grille(PO.PRIX_EXTENSION_CENTIMES === 1000 && PO.PRIX_PRO_CENTIMES === 2000, 'prix : 10,00 € et 20,00 € par mois', JSON.stringify([PO.PRIX_EXTENSION_CENTIMES, PO.PRIX_PRO_CENTIMES]));
+      grille(JSON.stringify(PR.PLANS_ESSAI) === JSON.stringify(['pro']), 'essai de 3 jours sans carte : Tout VRM seul', 'lu ' + JSON.stringify(PR.PLANS_ESSAI));
+      const g = SITUATIONS.gratuit, x = SITUATIONS.extension;
+      const c1 = await permis(g, { sorte: 'republier', site: 'vinted', cle: 'repub:61' }, { compte: '70001' });
+      const c2 = await permis(g, { sorte: 'republier', site: 'vinted', cle: 'repub:62' }, { compte: '70002' });
+      grille(c1.code === 200 && c2.code === 403 && c2.corps.raison === 'comptes', 'Gratuit : le 1er compte Vinted agit, un 2e est refusé (« comptes », offre Extension nommée)', JSON.stringify([c1.code, c2.code, c2.corps && c2.corps.raison]));
+      const cx = []; for (let i = 1; i <= 6; i++) cx.push((await permis(x, { sorte: 'clic', site: 'vinted' }, { compte: String(80000 + i) })).code);
+      grille(cx.slice(0, 5).every((c) => c === 200) && cx[5] === 403, 'Extension : 5 comptes Vinted agissent, le 6e est refusé', cx.join(','));
+      // Une simple VÉRIFICATION (`verifier: true`, le moteur regarde s'il pourrait agir) ne doit prendre aucune place.
+      remise();
+      await permis(g, { sorte: 'offre', site: 'vinted' }, { compte: '70009', verifier: true });
+      const apres = await permis(g, { sorte: 'republier', site: 'vinted', cle: 'repub:63' }, { compte: '70001' });
+      grille(apres.code === 200, 'Gratuit : une vérification sur un 2e compte (« verifier ») ne vole pas la place du compte qui agit', JSON.stringify([apres.code, apres.corps && apres.corps.raison, base.comptes]));
+      // Un bordereau (obligation d'envoi) n'est jamais refusé sur une plateforme de l'offre — même d'un 2e compte.
+      remise();
+      await permis(g, { sorte: 'republier', site: 'vinted', cle: 'repub:64' }, { compte: '70001' });
+      const b2 = await permis(g, { sorte: 'bordereau', site: 'vinted' }, { compte: '70002' });
+      grille(b2.code === 200, 'Gratuit : le bordereau d’une vente d’un 2e compte Vinted part quand même (obligation d’envoi)', JSON.stringify([b2.code, b2.corps && b2.corps.raison]));
+    });
+  }
+
+  if (PARTIES.includes('A')) {
+    console.log('\n── A · L’écran que chaque geste de l’app OUVRE VRAIMENT : net, ou en aperçu (flouté, aucun geste) ?');
+    await essaie('A', async () => {
+      const OA = await import('file://' + path.join(RACINE, 'src', 'abonnement', 'offresApp.js'));
+      const NT = await import('file://' + path.join(RACINE, 'src', 'navigationTache.js'));
+      // La VRAIE table des onglets déplacés, lue dans App.jsx (le `...CHEMINS_ARGENT` retiré : ses vues mènent à Argent).
+      const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
+      const m = /const ONGLETS_DEPLACES = \{([\s\S]*?)\n\};/.exec(app);
+      if (!m) { dit(false, 'ONGLETS_DEPLACES lu dans App.jsx'); return; }
+      const corps = m[1].split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n').replace(/\.\.\.CHEMINS_ARGENT,?/, '');
+      // eslint-disable-next-line no-new-func
+      const DEPLACES = Function('"use strict"; return ({' + corps + '});')();
+      const vers = (id) => NT.redirigerOnglet(id, null, DEPLACES).tab;
+      // Les gestes de l'app (ce que le vendeur touche) et l'onglet DEMANDÉ par l'app pour chacun.
+      const GESTES_APP = [
+        ['imprimer un bordereau', 'cat_bord'], ['voir ses colis à envoyer', 'colis'], ['voir ses retraits (codes)', 'retraits'],
+        ['voir ses ventes', 'ventes'], ['voir ses annonces', 'annonces'], ['l’Argent / la compta', 'compta'],
+        ['régler ses automatismes', 'automatisations'], ['changer d’offre (Paramètres)', 'settings'], ['ses comptes Vinted', 'vintedaccounts'],
+      ];
+      const x = (plan, extra = {}) => ({ ok: true, configure: true, obligatoire: true, proprietaire: false, plan, statut: plan === 'gratuit' ? null : 'active', actif: plan !== 'gratuit', acces: plan !== 'gratuit', lecture: true, lectureSeule: plan === 'gratuit', ...extra });
+      const SIT_APP = { gratuit: x('gratuit'), extension: x('extension'), pro: x('pro'), essaiFini: x('gratuit', { finAncien: iso(-2) }), resilie: x('gratuit', { statut: 'canceled', finAncien: iso(-3) }), pasOuvert: { ok: true, configure: true, obligatoire: false, proprietaire: false, plan: null, statut: null, acces: true, lecture: true, lectureSeule: false } };
+      for (const [nomS, rep] of Object.entries(SIT_APP)) {
+        const vu = GESTES_APP.map(([geste, id]) => { const t = vers(id); return { geste, id, t, apercu: OA.apercuDeLEcran(rep, t).actif }; });
+        const net = (g) => vu.find((v) => v.geste === g).apercu === false;
+        if (nomS === 'pro' || nomS === 'pasOuvert') dit(vu.every((v) => !v.apercu), `${nomS} : chaque écran est net`, JSON.stringify(vu.filter((v) => v.apercu)));
+        if (nomS === 'gratuit' || nomS === 'essaiFini' || nomS === 'resilie') {
+          dit(net('changer d’offre (Paramètres)') && net('régler ses automatismes') && !net('voir ses ventes') && !net('l’Argent / la compta'), `${nomS} : Paramètres et Automatismes nets, Ventes et Argent en aperçu`, JSON.stringify(vu.map((v) => [v.t, v.apercu])));
+        }
+        if (nomS === 'extension') {
+          dit(net('changer d’offre (Paramètres)') && !net('l’Argent / la compta'), 'extension : Paramètres net, Argent en aperçu', JSON.stringify(vu.map((v) => [v.t, v.apercu])));
+          // Grille du 21 déc. : « Extension : dans VRM, tes colis et tes bordereaux » — l'écran OÙ l'on imprime doit être net.
+          grille(net('imprimer un bordereau') && net('voir ses colis à envoyer'), 'Extension : imprimer un bordereau ouvre un écran NET (onglet réel « ' + vers('cat_bord') + ' »)', JSON.stringify(vu.filter((v) => /bordereau|colis|retraits/.test(v.geste)).map((v) => `${v.id} ⇒ ${v.t} : ${v.apercu ? 'aperçu' : 'net'}`)));
+          grille(net('voir ses retraits (codes)'), 'Extension : ses retraits (codes de retrait) nets (onglet réel « ' + vers('retraits') + ' »)', `retraits ⇒ ${vers('retraits')}`);
+        }
+      }
+      // Une règle qui nomme un onglet déplacé n'ouvre rien : chaque nom d'écran listé par la règle doit être un onglet RÉEL.
+      const listes = ['ECRANS_SANS_DONNEES', 'ECRANS_AUTOMATISMES', 'ECRANS_EXTENSION'].filter((k) => Array.isArray(OA[k]));
+      const fantomes = listes.flatMap((k) => OA[k].filter((t) => vers(t) !== t).map((t) => `${k}:${t}⇒${vers(t)}`));
+      dit(fantomes.length === 0, 'chaque écran nommé par la règle d’aperçu est un onglet réel (aucun onglet déplacé, jamais monté)', fantomes.join(' ; '));
+    });
+  }
+
+  console.log(`\n${ok} vert(s), ${ko} rouge(s)${ecarts ? `, ${ecarts} écart(s) à la grille du 21 déc.${GRILLE ? '' : ' (dits, non bloquants : GRILLE=1 pour bloquer)'}` : ''}`);
+  process.exit(ko ? 1 : 0);
+})();
