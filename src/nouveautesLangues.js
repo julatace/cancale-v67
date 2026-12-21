@@ -114,6 +114,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti: una lista, un acquisto fuori piattaforma guidato', 'Logo Kops, gli stessi pulsanti e un foglio in sei passi.'],
     de: ['Einkäufe: eine Liste, ein geführter Einkauf außerhalb', 'Kops-Logo, gleiche Tasten und ein Blatt in sechs Schritten.'],
   },
+  'robot-nomme-changements': {
+    en: ['The robot names what changes', '“1 new sale: Nike Air Max 90, €45”.'],
+    es: ['El robot nombra lo que cambia', '«1 venta nueva: Nike Air Max 90, 45 €».'],
+    it: ['Il robot nomina ciò che cambia', '«1 nuova vendita: Nike Air Max 90, 45 €».'],
+    de: ['Der Roboter nennt, was sich ändert', '„1 neuer Verkauf: Nike Air Max 90, 45 €“.'],
+  },
   'repub-reconnu-seul': {
     en: ['Republished: recognised without browsing', 'Watermark read, its number kept, the old one flagged.'],
     es: ['Republicado: reconocido sin navegar', 'Marca leída, su número recuperado, el antiguo señalado.'],

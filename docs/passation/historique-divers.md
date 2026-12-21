@@ -4143,6 +4143,14 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 20 déc. 2026 (tel quel, claude/train4-19dec, après #2303)
 - **19 déc. · Mot de passe : « Renvoyer le code » (grisé 60 s ou le temps imposé, jamais seul) et banc `reauth-mdp` (feuille rendue, en CI)** · `2026-12-16-securite-connexion.md` § O1 · geste : aucun.
 
+## Déplacé de CLAUDE.md §9 le 20 déc. 2026 (tel quel, claude/lecture-seule-20dec)
+- **19 déc. · Offres 20 € / 25 €** : Solo = UNE plateforme choisie par lui (tous ses comptes, changement tous les 30 j), Pro = toutes ; annuel 200/250 € ; supplément par compte retiré ; règle `api/_lib/plan-regle.js`, CGV 2026-12-19 · `docs/passation/2026-12-19-offres-20-25.md` · geste : créer les 4 prix Stripe (pas à pas en fin de fichier).
+
+### Déplacé tel quel de CLAUDE.md §9 le 20 déc. (robot-differences)
+- **20 déc. · Relu sans naviguer (ext. 5.732 `relecturefond`)** : un onglet ouvert suffit, les annonces de chaque compte (Vinted 10–15 min, Vestiaire 20–30 min, Leboncoin 1 h) sont relues par les adresses de SA page, UNE lecture du budget (20/h) par relecture, gardes inchangées ; le voyant dit « Relecture auto vers 14:32 » ou la raison · `2026-12-20-relecture-fond.md` · geste : installer 5.732, garder un onglet ouvert.
+- **20 déc. · Train 4 (`claude/train4-19dec`, ext. 5.724.0)** : Achats refait (#2285), onglets de site, clic partout, offre VC (#2147), filigrane v3 (#2127), geste appris (#2311), « compte ajouté » (#2312) ; puces de même boîte (banc `puces-egales`), tuiles Vinted sans redite (`espace-tuiles-uniques`) · lots et preuves : `docs/passation/2026-12-19-reprise.md` · geste : installer 5.724.0.
+- **19 déc. · « Compte ajouté » : une animation quand un compte arrive (ext. 5.724.0 `compteajoute`, train 4)** : la vraie photo de profil en grand (la plus grande taille, jamais floue), sinon une belle initiale ; dans l'app et dans le panneau, pour toute source qui écrit un compte · `docs/passation/2026-12-19-compte-ajoute.md` · geste : extension 5.724.0.
+
 ### Extension servie — 5.724 (déplacé tel quel de CLAUDE.md §9 le 20 déc., suite des trains)
 **Extension servie : 5.724.0** (20 déc., train 4 : 5.724 = 5.720 + adresses de Vinted apprises (`routesadaptatives`) + offre Vestiaire sans course + voyant de l'extension + filigrane v3 + geste appris (`gesteappris`) + « compte ajouté » (`compteajoute`) ; 5.721–5.723 jamais servies ; 5.720 et avant : `historique-divers.md`, « Extension servie — 5.720 »)
 
@@ -4168,6 +4176,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, train 5, taille < 60 Ko)
 - **20 déc. · Republier : la description de l'origine — à la main (fiche puis coffre, dite si absente avant la suppression, bouton au pas 3) ; formulaire 5.733.0 relit la description ; N° absent = attente filigrane 24 h muette (diagnostic, train 4)** · `docs/passation/2026-12-20-repub-description.md` · geste : extension 5.733.0.
+
+## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, #2346 5.738, taille < 60 Ko)
+- **20 déc. · Visite du robot dans la fenêtre de l'extension** (`vinted-sync-extension/vrm-visite.js`, 5 pas : ce qu'elle lit, l'onglet, 50/15 par heure, le captcha, relier ; 3 ouvertures au plus, reprise au pas atteint, « Revoir » dans le diagnostic ; mouvement réduit = fondus) · banc `extension-visite` · ext. 5.736 `visiteext` · geste : installer la 5.736.0.
 - **20 déc. · Orion : connexion par le code e-mail (ext. 5.729 `orioncode`)** : la carte s'ouvre sur le code (pas d'autre onglet), aucun mot de passe ; verrou par adresse comme codes-anti-robot (5 faux ⇒ 30 s… 15 min, rien n'est envoyé pendant) · `2026-12-20-orion-connexion.md` · geste : installer `VRM-Orion-dossier.zip` 5.729.
 - **16 déc. · Compte restreint ou suspendu redit (sante-accueil, 5.731.0)** : « restreint jusqu'au … » en tête de l'Accueil du panneau et dans « Maintenant », avec quoi faire · `2026-12-16-sante-accueil.md` · geste : installer 5.726.0.
 - **16 déc. · Achats : point de chaque achat ; « Pickup » seul = « Pickup (Chronopost ou DPD) »** sans preuve (forme, e-mail, page) ; Points relais en donut + tendance · `historique-colis-retraits.md` · geste : aucun.
