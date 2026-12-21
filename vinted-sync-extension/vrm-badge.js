@@ -1429,7 +1429,7 @@ function vrmVerifVisible(sel) {
      toujours sombre, en clair aussi (un panneau sombre posé sur la page), comme dans l'app. */
   [data-offres-vtools] { --vf-fond: #0B0D10; --vf-carte: #14171C; --vf-filet: rgba(255,255,255,.08); --vf-encre: #F4F5F7; --vf-gris: #A3A9B3;
     --vf-vert: #2DD4BF; --vf-vert-doux: rgba(45,212,191,.14); --vf-degrade: linear-gradient(90deg, #22D3EE 0%, #34D399 100%); color-scheme: dark; }
-  .carte [data-offres-vtools].vt6 { position: relative; display: block; margin: 0 16px 16px; padding: 16px; border-radius: 16px; background: var(--vf-carte);
+  .carte [data-offres-vtools].vt6 { position: relative; display: block; max-width: 560px; margin: 0 16px 16px; padding: 16px; border-radius: 16px; background: var(--vf-carte);
     color: var(--vf-encre); box-shadow: inset 0 0 0 1px rgba(45,212,191,.55), 0 0 0 1px rgba(45,212,191,.10), 0 10px 32px rgba(45,212,191,.10); font: 15px/1.4 -apple-system, Inter, system-ui, sans-serif; }
   [data-offres-vtools] .vt6-h { display: flex; align-items: center; gap: 12px; }
   [data-offres-vtools] .vt6-ic { flex: 0 0 auto; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: #5EEAD4;
@@ -1450,7 +1450,7 @@ function vrmVerifVisible(sel) {
   [data-offres-vtools] .vt6-cta:focus-visible, [data-offres-vtools] .vt6-p a:focus-visible, [data-offres-vtools].vt6-l:focus-visible, [data-offres-vtools] .vt6-x:focus-visible { outline: 2px solid var(--vf-vert); outline-offset: 2px; }
   [data-offres-vtools] .vt6-p { margin: 10px 0 0; text-align: center; font-size: 12.5px; line-height: 18px; color: var(--vf-gris); }
   [data-offres-vtools] .vt6-p a { display: inline-flex; align-items: center; min-height: 32px; color: var(--vf-encre); text-decoration: none; font-weight: 600; }
-  .carte button[data-offres-vtools].vt6-l { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); min-height: 60px; margin: 0 16px 16px; padding: 10px 12px;
+  .carte button[data-offres-vtools].vt6-l { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); max-width: 560px; min-height: 60px; margin: 0 16px 16px; padding: 10px 12px;
     border-radius: 14px; background: var(--vf-carte); color: var(--vf-encre); box-shadow: inset 0 0 0 1px rgba(45,212,191,.32); font: 15px/1.35 -apple-system, Inter, system-ui, sans-serif; transition: box-shadow 160ms ease-out, transform 90ms ease-out; }
   .carte button[data-offres-vtools].vt6-l:hover { box-shadow: inset 0 0 0 1px rgba(45,212,191,.6), 0 0 18px rgba(45,212,191,.12); }
   .carte button[data-offres-vtools].vt6-l:active { transform: scale(.99); }
@@ -1461,6 +1461,7 @@ function vrmVerifVisible(sel) {
   [data-offres-vtools].vt6-l .vt6-chev { flex: 0 0 auto; color: var(--vf-gris); font-size: 22px; line-height: 1; padding: 0 4px; }
   .of6-tete .vt6, .of6-tete .vt6-l { margin-left: 0 !important; margin-right: 0 !important; }
   .of6-tete button.vt6-l { width: 100% !important; }
+  .vt6-voile .vt6 { max-width: none !important; }
   .of6-site-vt { padding: 16px 0 0; }
   .vt6-voile { position: absolute; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; padding: 16px; background: rgb(0 0 0 / .45); animation: vt6-voile 200ms ease-out; }
   .vt6-voile .vt6-f { width: min(420px, 100%); animation: vt6-monte 280ms cubic-bezier(.2,.8,.2,1); }
