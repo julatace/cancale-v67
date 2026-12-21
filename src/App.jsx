@@ -731,6 +731,9 @@ function EtatLecture(props) {
   return <EtatLectureMorceau {...props} tard={tard}/>;
 }
 const FeuilleArrivee = aLaDemandeDiscret(() => import('./capteNotif/FeuilleArrivee.jsx'));
+// (20 déc., arrivées — Julien : « je veux une animation des achats qui sont arrivés […] avec le petit commentaire du robot ») Le vol
+// d'arrivée, les nombres sur les onglets, « Nouveau » dans l'écran (src/arrivees/) : hors du démarrage.
+const ArriveesLazy = aLaDemandeDiscret(() => import('./arrivees/Arrivees.jsx'));
 // (9 déc., lot vestiaire-vente-parfaite) La feuille « Nouvelle vente » à l'ouverture (src/ecrans/VenteArrivee.jsx) : hors du démarrage.
 const VenteArriveeCoque = aLaDemandeDiscret(() => import('./ecrans/VenteArrivee.jsx'));
 // (8 déc., nouveautes-surbrillance ; 11 déc., reprise dans interface-oublies) La nouveauté touchée dans « Nouveau » : son
@@ -764,6 +767,19 @@ async function lireCopieArrivee(compte, ou) {
   if (MULTI_USER && (!AUTH.user || _confidentialiteUid !== AUTH.user.id)) return null;
   if (ou === 'inbox') { const h = await fetchHarvest(compte, 'inbox'); return h && Array.isArray(h.conversations) ? h.conversations : null; }
   if (ou === 'sold' || ou === 'purchased') { const p = await fetchHarvestOrders(compte, ou); return p && Array.isArray(p.my_orders) ? p.my_orders : null; }
+  return null;
+}
+// (20 déc., arrivées) La même chose SANS AUCUNE LECTURE : seulement ce que les écrans ont DÉJÀ lu (le cache des lignes, `_rowCache`),
+// commandes d'un compte ou son dressing ; rien en mémoire ⇒ `null` (la carte du vol garde son icône). Aucune requête ne part d'ici.
+async function lireCopieSansLecture(compte, ou) {
+  if (MULTI_USER && (!AUTH.user || _confidentialiteUid !== AUTH.user.id)) return null;
+  const c = String(compte || '');
+  if (!/^\d{1,20}$/.test(c)) return null;
+  try {
+    if (ou === 'sold' || ou === 'purchased') { if (!_rowCache.has(`o:${c}`)) return null; const p = await fetchHarvestOrders(c, ou, { ttl: 864e5 }); return p && Array.isArray(p.my_orders) ? p.my_orders : null; }
+    if (ou === 'listings') { const e = _rowCache.get(`h:${c}:listings`); if (!e) return null; const p = await e.promesse; return p && Array.isArray(p.items) ? p.items : null; }
+    if (ou === 'inbox') { const e = _rowCache.get(`h:${c}:inbox`); if (!e) return null; const p = await e.promesse; return p && Array.isArray(p.conversations) ? p.conversations : null; }
+  } catch (_) { return null; }
   return null;
 }
 const VentesTableau = aLaDemande(() => import('./natif/ecrans/VentesTableau.jsx'));
@@ -4318,6 +4334,9 @@ function lireLignesTiers({ frais = false } = {}) {
     .then((l) => (Array.isArray(l) ? l : null), () => null);
   const e = { t: Date.now(), p }; _lignesTiers = e;
   p.then((v) => { if (v === null && _lignesTiers === e) _lignesTiers = null; });
+  // (21 déc., arrivées) Ce que Kops vient d'apporter : les identités de CETTE lecture comparées à celles déjà vues ici
+  // (src/arrivees/arrivees.js `noterKops` ; aucune lecture de plus, rien écrit en base).
+  p.then((v) => { if (Array.isArray(v)) import('./arrivees/arrivees.js').then((m) => { m.configurerNuage({ save }); m.noterKops({ achats: v }); }).catch(() => {}); });
   return p;
 }
 // (7 déc., « fait une intermediaire ») QUI LIT L'OUTIL : la grande (l'extension VRM) ou la petite (« VRM Kops »), et si le
@@ -4645,6 +4664,9 @@ const SYNC_KEYS = [
   'vrm_forfait_emballage',
   // (19 nov., ext. 5.409) « Depuis ta dernière visite » : la plus récente capture qu'il a VUE dans la feuille d'arrivée ({ at }) — vue ici, vue partout (src/capteNotif/arrivee.js).
   'vrm_capte_vu',
+  // (21 déc., arrivées) « Pas encore vu » : ce qui est arrivé et qu'il n'a pas encore VU, par identité ({ n, v }) — vu sur l'iPhone,
+  // vu sur l'ordinateur (src/arrivees/arrivees.js `CLE_NONVUS`).
+  'vrm_nonvus',
   // (11 déc., lot decisions-expliquees) « VRM a décidé » : ce qui a déjà été dit ({ clé: at }) et le réglage (Réglages →
   // Notifications → « Me dire ce que VRM décide », allumé par défaut) — vus ici, vus partout (src/decisions/regle.js).
   'vrm_decisions_vues', 'vrm_decisions_pop',
@@ -37494,6 +37516,7 @@ function AppCoeur() {
         {/* (21 nov., ux-reglages ; 8 déc. : des îles en haut, plus de feuille) « Nouveau » : une fois après une mise en ligne, jamais devant un parcours ni le premier jour. */}
         <IlesNouveauApp onNav={setTab} retenu={premierJour || pnOuvert || bienvenue || visite || configOuverte || parcoursOuvert || !!ficheNum}/>
         <SurbrillanceNouveaute tab={tab}/>
+        <ArriveesLazy tab={tab} lireCopie={lireCopieSansLecture} Icon={Icon} feuilleOuverte={uneFeuilleOuverte} save={save}/>
         <HoteFicheLigne rendre={rendreFichePaire} deps={{ fiches: load('vinted_annonce_numeros', {}) || {}, txnItem: numData ? (numData.txnItem === undefined ? null : numData.txnItem) : undefined }} onActive={setFicheLigneActive}/>
         {achatFiche && <GardeEcran nom="prixachat-fiche" feuille onFermer={()=>setAchatFiche(null)}><FeuillePrixAchat ventes={[achatFiche]} onEnregistrer={poserPrixAchatVente} onFermer={()=>setAchatFiche(null)} Feuille={SheetShellSurFiche} Bouton={Bouton}/></GardeEcran>}
         {prixFeuille && <GardeEcran nom="prixachat" feuille onFermer={()=>setPrixFeuille(null)}><PrixAchatCoque txs={prixFeuille} onPoser={poserPrixAchatVente} onFermer={()=>setPrixFeuille(null)}/></GardeEcran>}

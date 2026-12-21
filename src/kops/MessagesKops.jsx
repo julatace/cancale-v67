@@ -22,7 +22,11 @@ export function MessagesKops({ lireTout, lignes: lignesDonnees }) {
     if (lignesDonnees !== undefined || typeof lireTout !== 'function') return undefined;
     let vivant = true;
     lireTout(`id=like.${MOTIF_MESSAGES_TIERS}&select=${SELECT_MESSAGES_TIERS}`)
-      .then((l) => { if (vivant) setLignes(Array.isArray(l) ? l : null); }, () => { if (vivant) setLignes(null); });
+      .then((l) => {
+        if (vivant) setLignes(Array.isArray(l) ? l : null);
+        // (21 déc., arrivées) Les conversations nouvelles ou relancées depuis la dernière lecture sur CET appareil.
+        if (Array.isArray(l)) import('../arrivees/arrivees.js').then((m) => m.noterKops({ messages: l })).catch(() => {});
+      }, () => { if (vivant) setLignes(null); });
     return () => { vivant = false; };
   }, [lireTout, lignesDonnees]);
   const r = React.useMemo(() => (lignes === undefined ? undefined : conversationsParCompte(lignes)), [lignes]);

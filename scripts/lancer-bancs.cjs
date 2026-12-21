@@ -127,6 +127,9 @@ Object.assign(DUREES_CI, {
   'sans-filigrane': 300,   // (13 déc., sans-filigrane) 4 combinaisons × 2 parcours
   'scanner-filigrane': 360,   // (20 déc., scanner-filigrane) 2 largeurs × 7 lectures (décodage de 2^20 mots par photo sans marque)
   'notif-choix': 360,   // (21 déc., notifications-reglages) 4 vues (390, 1512 × clair, sombre), ~90 s chacune
+  'arrivees-nonvus': 900,   // (21 déc., « pas encore vu ») deux appareils, la matrice sorte × source, chaque onglet ouvert
+  'arrivees-kops': 600,   // (21 déc., arrivées de Kops) 390 + 1512 + mouvement réduit, chacun 5 ouvertures et Messages
+  'arrivees-extension': 420,   // (20 déc., arrivées) 390 + 1512 + mouvement réduit, chacun avant/après et Achats vus
   'journee-indicateurs': 240,   // (13 déc., stats-journee) 4 vues, la lecture tenue
   'lbc-boite': 120,   // (13 déc., lbc-boite) 4 combinaisons + boîte illisible + « Tous »
   'tuto-boite': 300,   // (13 déc., tuto-boite) 4 combinaisons + sans voix, iCloud, mouvement réduit

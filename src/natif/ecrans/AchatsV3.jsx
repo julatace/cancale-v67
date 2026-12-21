@@ -30,6 +30,7 @@ import { AnneauDelai } from '../AnneauDelai.jsx';   // (17 déc.) le délai de r
 import { nomPlateforme } from '../../plateformes.js';
 import { mentionRecu } from '../../mentor/mention.js';   // (15 déc., mentor) « Pas de reçu » sur la ligne
 import './achats-v3.css';
+import { enAttenteDe, abonnerArrivees } from '../../arrivees/arrivees.js';   // (20 déc., arrivées) les achats nouveaux d'abord
 import { Lab, useGlisseAction, VignetteV4, titreTaille } from '../v4.jsx';
 import { Attente } from '../Attente.jsx';
 import { quandRelatif, IconeCompte } from '../RangeeArticle.jsx';   // (18 déc., rangees-articles) le moment et la silhouette du compte, comme Kops
@@ -243,7 +244,23 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
 
   const mots = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const trouve = (t) => !mots.length || mots.every((m) => [t.titre, t.taille, t.num ? 'n°' + t.num : '', t.code, t.ligne && t.ligne.point && t.ligne.point.nom, t.site ? nomPlateforme(t.site) : ''].join(' ').toLowerCase().includes(m));
-  const trier = (l) => [...l].sort((a, b) => (tri === 'prix-haut' ? (b.prixN ?? -1) - (a.prixN ?? -1) : tri === 'prix-bas' ? (a.prixN ?? Infinity) - (b.prixN ?? Infinity) : (b.t || 0) - (a.t || 0)));
+  // (20 déc., arrivées — Julien : « dès qu'on est dans l'onglet qui correspond, on voit les dernières choses qui ont été ajoutées ») Les
+  // achats NOUVEAUX (pas encore vus dans Achats sur CET appareil, src/arrivees/arrivees.js, par SON n° de transaction) passent en tête de
+  // leur liste, le temps de la visite : vus, ils ne sont pas retirés de la tête sous les yeux (la liste ne saute pas).
+  const [neufs, setNeufs] = React.useState(() => new Set(enAttenteDe('achats').filter((e) => e.s === 'achats').map((e) => String(e.id))));
+  React.useEffect(() => abonnerArrivees(() => { const l = enAttenteDe('achats').filter((e) => e.s === 'achats').map((e) => String(e.id)); if (l.some((x) => !neufs.has(x))) setNeufs((v) => new Set([...v, ...l])); }), [neufs]);
+  const neuf = (t) => (neufs.size && neufs.has(String(t.cle)) ? 1 : 0);
+  // (21 déc., « nouvel achat … en surbrillance ») Les achats que le journal de l'extension et Kops ne disent pas (e-mails, eBay,
+  // Leboncoin, Vestiaire) : la liste d'Achats, par SA clé (le n° de transaction pour Vinted — le même que le journal : une seule
+  // rangée), et seulement ceux DATÉS après le premier regard de cet appareil (src/arrivees/arrivees.js `noterListe`).
+  const clesAchats = vintedVu ? [...(P.cours || []), ...(P.finalises || [])].filter((t) => t && t.cle && Number(t.t) > 0).map((t) => `${t.site || 'vinted'}=${t.cle}=${Math.round(Number(t.t))}`).sort().join(',') : null;
+  React.useEffect(() => {
+    if (clesAchats == null) return;
+    const par = {};
+    for (const x of clesAchats ? clesAchats.split(',') : []) { const [site, id, t] = x.split('='); (par[site] = par[site] || []).push({ id, t: Number(t) }); }
+    import('../../arrivees/arrivees.js').then((m) => { for (const [site, ids] of Object.entries(par)) m.noterListe({ sorte: 'achats', site, tab: 'achats', ids }); }).catch(() => {});
+  }, [clesAchats]);
+  const trier = (l) => [...l].sort((a, b) => (neuf(b) - neuf(a)) || (tri === 'prix-haut' ? (b.prixN ?? -1) - (a.prixN ?? -1) : tri === 'prix-bas' ? (a.prixN ?? Infinity) - (b.prixN ?? Infinity) : (b.t || 0) - (a.t || 0)));
   const ligneDe = (c) => (c.tx ? (lignes || []).find((x) => String(x.cle) === c.tx) || null : null);
   const voitCode = (c) => !mots.length || mots.every((m) => [c.titre, c.code, c.p && c.p.nom, (ligneDe(c) || {}).titre].join(' ').toLowerCase().includes(m));
   // Les colis du partage, rangés par point (l'ordre point · transporteur des groupes) : comptés, puis « à vérifier » dépliés.

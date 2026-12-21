@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'nouveau-jusqua-vu': {
+    en: ['“New” until you have seen it', 'Seen on one device, seen everywhere.'],
+    es: ['«Nuevo» hasta que lo hayas visto', 'Visto en un dispositivo, visto en todos.'],
+    it: ['«Nuovo» finché non l’hai visto', 'Visto su un dispositivo, visto ovunque.'],
+    de: ['„Neu“, bis du es gesehen hast', 'Auf einem Gerät gesehen, überall gesehen.'],
+  },
+  'arrivees-kops': {
+    en: ['What Kops brought in', 'New Kops purchases and messages marked “New”.'],
+    es: ['Lo que trajo Kops', 'Compras y mensajes nuevos de Kops marcados «Nuevo».'],
+    it: ['Ciò che ha portato Kops', 'Nuovi acquisti e messaggi Kops segnati «Nuovo».'],
+    de: ['Was Kops gebracht hat', 'Neue Kops-Käufe und -Nachrichten als „Neu“ markiert.'],
+  },
+  'arrivees-extension': {
+    en: ['What the extension filed, live', 'New items fly to their tab, highlighted inside.'],
+    es: ['Lo que la extensión guardó, en directo', 'Las novedades vuelan a su pestaña, resaltadas dentro.'],
+    it: ['Ciò che l’estensione ha archiviato, in diretta', 'Le novità volano alla loro scheda, evidenziate dentro.'],
+    de: ['Was die Erweiterung eingeordnet hat, live', 'Neuheiten fliegen zu ihrem Tab, dort hervorgehoben.'],
+  },
   'equipe-bientot': {
     en: ['Team mode: coming soon', 'Inviting a helper comes later.'],
     es: ['Modo equipo: pronto', 'Invitar a un ayudante llegará más tarde.'],

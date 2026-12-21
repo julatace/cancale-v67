@@ -1765,3 +1765,7 @@ l'onglet, prudence ; 3 min entre deux et 4 moissons/h restent). `audit-orion-min
 `actions_compte_` que le décompte de CETTE lecture écrivait. `audit-dressing-jusqu-au-bout` : 114 contrôles, 10 sections
 (passif, pendant, relecture sans budget, import 15 pages, cookie 15 pages), 9/9 mutations rouges. Geste de Julien :
 installer 5.710.0 sur Orion (`VRM-Orion-dossier.zip`), ouvrir vinted.fr sur chaque compte une fois.
+
+
+### Déplacé de CLAUDE.md §9 le 20 déc. (tel quel)
+- **19 déc. · VRM Apprentie 1.0.0 : extension À PART qui apprend à publier (Leboncoin, Vestiaire)** en regardant SA publication faite à la main (aucun clic, `isTrusted` seul, champs sensibles et texte de l’annonce jamais gardés, requêtes en forme) ; la page vrm.center écrit le geste dans `vrm_gestes_appris` · `2026-12-19-extension-apprentie.md` · geste : installer `VRM-Apprentie.zip`, publier une annonce sur chaque site avec « Apprendre ».

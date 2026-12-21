@@ -41,6 +41,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (21 déc., arrivées) Kops : achats, comptes d'achat et conversations nouveaux, par identité — ni robot ni fête (captation seule).
+  // (21 déc., arrivées) Julien : « dès qu'on a des nouvelles données qu'on n'avait toujours pas vues, ça doit être en surbrillance ».
+  { id: 'nouveau-jusqua-vu', date: '2026-12-21', titre: '« Nouveau » jusqu’à ce que tu l’aies vu', phrase: 'Vu sur un appareil, vu partout.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'arrivees-kops', date: '2026-12-21', titre: 'Ce que Kops a apporté', phrase: 'Nouveaux achats et messages Kops marqués « Nouveau ».', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (20 déc., notifications-reglages) Julien : « qu’on voit les messages qu’on va recevoir » — chacune avec son aperçu, son interrupteur.
   { id: 'notifications-apercu', date: '2026-12-20', titre: 'Tes notifications, chacune avec son aperçu', phrase: 'Vois chaque notification, garde celles que tu veux.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-choix-notifs]' },
   // (20 déc., equipe-bientot) Julien : « mets-le arrive bientôt, on le fera plus tard ». Le mode équipe est mis de côté.
@@ -51,6 +55,8 @@ export const NOUVEAUTES = Object.freeze([
   // « Un ordinateur toujours allumé » (Paramètres → Aide).
   { id: 'stock-copier-ordi', date: '2026-12-20', titre: 'Où dans le stock, Copier le code', phrase: 'La place sur « À envoyer », Copier au comptoir.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'aide-ordinateur-allume', date: '2026-12-20', titre: 'Aide : un ordinateur toujours allumé', phrase: 'Cinq étapes, puis ton iPhone pilote le reste.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-ordinateur-allume]' },
+  // (20 déc., arrivées) Julien : « je veux une animation des achats qui sont arrivés […] avec le petit commentaire du robot ».
+  { id: 'arrivees-extension', date: '2026-12-20', titre: 'Ce que l’extension a rangé, en direct', phrase: 'Les nouveautés volent vers leur onglet, surlignées dedans.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (20 déc., scanner-filigrane) Julien : « un endroit où on peut scanner une photo et VRM te dit s'il y a un filigrane avec un numéro ».
   { id: 'scanner-filigrane', date: '2026-12-20', titre: 'Scanner une photo', phrase: 'VRM dit si elle porte ton filigrane, et son N°.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fgs-menu]' },
   // (20 déc., logo-extension-sites) Julien, à l'ordinateur : le logo de l'application en tête de la barre, le voyant de l'extension à côté.

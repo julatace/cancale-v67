@@ -101,6 +101,7 @@ function BarreActifs({ facettes, tri = null, onTri = null, attrs = null }) {
     </div>
   );
 }   // (24 nov., visuel-annonces) les puces de filtre, natives
+import { enAttenteDe, abonnerArrivees } from '../../arrivees/arrivees.js';   // (21 déc., arrivées) les annonces pas encore vues d'abord
 import { AvatarCompte } from '../visuel/Inventaire.jsx';   // (24 nov.) le rond du compte, le même que sur ses tuiles   // (24 nov., lot visuel-annonces) la grille d'inventaire virtualisée
 
 const PAR_PAGE = 60;
@@ -242,7 +243,13 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const [replis, setReplis] = React.useState(lireReplis);   // (20 nov.) les comptes repliés (cet appareil)
   const basculerRepli = (cle) => setReplis((r) => { const n = new Set(r); if (n.has(cle)) n.delete(cle); else n.add(cle); ecrireReplis(n); return n; });
   React.useEffect(() => { setMax(PAR_PAGE); }, [filtre.site, filtre.etat, recherche]);
-  const liste = Array.isArray(articles) ? articles : [];
+  // (21 déc., arrivées — « dès qu'on a des nouvelles données qu'on n'avait toujours pas vues, ça doit être en surbrillance ») Les
+  // annonces PAS ENCORE VUES (src/arrivees/arrivees.js, par SON site et SON identifiant) passent en tête, le temps de la visite :
+  // vues, elles ne quittent pas la tête sous ses yeux (la liste ne saute pas) ; au-delà des 60 premières, elles seraient cachées.
+  const [neufs, setNeufs] = React.useState(() => new Set(enAttenteDe('annonces').filter((e) => e.s === 'annonces').map((e) => `${e.p}#${e.id}`)));
+  React.useEffect(() => abonnerArrivees(() => { const l = enAttenteDe('annonces').filter((e) => e.s === 'annonces').map((e) => `${e.p}#${e.id}`); if (l.some((x) => !neufs.has(x))) setNeufs((v) => new Set([...v, ...l])); }), [neufs]);
+  const brute = Array.isArray(articles) ? articles : [];
+  const liste = React.useMemo(() => (neufs.size && brute.some((a) => a && neufs.has(a.cle)) ? [...brute.filter((a) => a && neufs.has(a.cle)), ...brute.filter((a) => !(a && neufs.has(a.cle)))] : brute), [brute, neufs]);
   const visibles = liste.slice(0, max);
   // (20 nov., Julien : « divise par comptes ») Un groupe par compte, au site choisi ; seuls les groupes qui ont un résultat.
   // Chaque compte montre ses `max` premières annonces (« Voir N de plus » les allonge toutes) : un compte n'est jamais caché
@@ -318,8 +325,10 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       l.forEach((a) => { if (!rang.has(a.cle)) rang.set(a.cle, rang.size); });
       l = l.slice().sort((x, y) => rang.get(x.cle) - rang.get(y.cle));
     }
+    // (21 déc.) Les annonces pas encore vues d'abord, quel que soit le tri (dans l'ordre du tri entre elles).
+    if (neufs.size && l.some((a) => neufs.has(a.cle))) l = [...l.filter((a) => neufs.has(a.cle)), ...l.filter((a) => !neufs.has(a.cle))];
     return l;
-  }, [liste, puce, tri, groupesTous, ordinateur, filtre.site, filtre.etat, recherche, facettes && facettes.sig]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [liste, puce, tri, groupesTous, ordinateur, filtre.site, filtre.etat, recherche, facettes && facettes.sig, neufs]);   // eslint-disable-line react-hooks/exhaustive-deps
   const groupes = React.useMemo(() => groupesParCompte(listeVue, filtre.site, ETATS_FILTRE[filtre.etat]), [listeVue, filtre.site, filtre.etat]);
   // (v4) la liste du téléphone est UNE liste (maquette 02) : chaque rangée dit quand même SON compte (`data-eg-compte`), le premier
   // compte où l'article est (même règle que les groupes) — jamais « tous ».
