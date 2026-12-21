@@ -7,7 +7,7 @@
 //  longue, des champs absents, une marque seulement dans un titre, des prix absents ; Leboncoin, eBay, Vestiaire ; garde réseau),
 //  à 390 tactile et 1512, sombre et clair :
 //    F1 « Filtrer » est à côté de la recherche (téléphone) / dans la barre du tableau (ordinateur), 44 au doigt ;
-//    F2 la feuille : Plateforme · Compte · Marque · Taille · Couleur, des puces avec leur nombre ; couleurs avec une pastille ;
+//    F2 la feuille : Plateforme (puis SES comptes, 20 déc.) · Marque · Taille · Couleur, des puces avec leur nombre ; couleurs avec une pastille ;
 //    F3 une marque écrite SEULEMENT dans un titre (« Salomon ») n'est jamais proposée ; « Non renseignée » est là, comptée ;
 //       « Nike », « nike », « NIKE » = UNE puce ;
 //    F4 le nombre d'une puce = la liste qu'on voit en la cochant ; OU dans une section (Nike + Adidas = la somme) ; ET entre
@@ -179,7 +179,16 @@ async function principal() {
           dit(!o.erreurs.length, `F8 ${ou} : aucune erreur de page`, o.erreurs.slice(0, 3));
           continue;
         }
-        dit(e.sections.includes('plateforme') && e.plateforme >= 2 && e.sections.includes('compte') && e.compte >= 2, `F2 ${ou} : Plateforme (${e.plateforme}) et Compte (${e.compte}) en puces`, e.sections);
+        // (20 déc., logo-extension-sites — Julien : le compte choisi « 2 fois au même endroit ») UN filtre : la plateforme d'abord (sans
+        // section Compte à part), puis, une plateforme touchée, SES comptes seulement, juste dessous.
+        dit(e.sections.includes('plateforme') && e.plateforme >= 2 && !e.sections.includes('compte') && e.compte === 0, `F2 ${ou} : Plateforme (${e.plateforme}) en puces, aucun compte avant la plateforme (${e.compte})`, e.sections);
+        {
+          const site = await o.pg.evaluate(() => { const x = [...document.querySelectorAll('[data-af-feuille] [data-af-site]')].find((y) => y.getClientRects().length); if (!x) return ''; x.click(); return x.getAttribute('data-af-site'); });
+          await o.pg.waitForTimeout(500);
+          const cp = await o.pg.evaluate(() => [...document.querySelectorAll('[data-af-feuille] [data-af-compte]')].filter((y) => y.getClientRects().length).map((y) => y.getAttribute('data-af-compte-site')));
+          dit(!!site && cp.length >= 1 && cp.every((x) => x === site), `F2 ${ou} : ${site} touchée ⇒ ses ${cp.length} compte(s) seulement`, cp);
+          await o.pg.evaluate((s) => { const x = document.querySelector(`[data-af-feuille] [data-af-site="${s}"]`); if (x) x.click(); }, site); await o.pg.waitForTimeout(300);
+        }
         dit(e.marque.length > 0 && e.marque.every((p) => Number.isFinite(p.n) && p.n > 0), `F2 ${ou} : chaque marque a son nombre`, e.marque.slice(0, 5));
         if (tel) { const basses = [...e.marque, ...e.taille, ...e.couleur].filter((p) => p.h < 44); dit(!basses.length, `F2 ${ou} : puces 44 au doigt`, basses.slice(0, 3)); }
         dit(e.couleur.filter((p) => p.cle !== '__nr').every((p) => p.pastille), `F2 ${ou} : chaque couleur a sa pastille`, e.couleur);

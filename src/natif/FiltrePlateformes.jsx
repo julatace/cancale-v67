@@ -218,6 +218,16 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   const rangement = useRangement();
   const ensemble = rangement === 'ensemble';
   if (ensemble) { sites = []; choixSites = []; }
+  // (20 déc., logo-extension-sites — Julien : « je peux trier par compte 2 fois au même endroit ») La plateforme D'ABORD : la feuille
+  // « Comptes » ne montre que les comptes des plateformes cochées (toutes quand aucune ne l'est), et cocher une autre plateforme
+  // retire les comptes qui n'y sont pas — un compte n'est jamais choisi hors de sa plateforme.
+  const comptesVus = choixSites.length ? comptes.filter((c) => !c.site || choixSites.includes(c.site)) : comptes;
+  const choisirSites = (l) => {
+    onSites(l);
+    if (!onComptes || !choixComptes.length || !l.length) return;
+    const garder = choixComptes.filter((k) => { const c = comptes.find((x) => x.cle === k); return !c || !c.site || l.includes(c.site); });
+    if (garder.length !== choixComptes.length) onComptes(garder);
+  };
   const valComptes = !choixComptes.length ? tr('fsc.tous') : choixComptes.length === 1 ? (((comptes || []).find((x) => x.cle === choixComptes[0]) || {}).libelle || tr('fsc.nComptes', { n: 1 })) : tr('fsc.nComptes', { n: choixComptes.length });
   const nT = Number.isFinite(total) ? total : null;
   const sommeSites = sites.reduce((n, o) => n + (!o.pasLu && Number.isFinite(Number(o.n)) ? Number(o.n) : 0), 0);
@@ -312,7 +322,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
           );
           const on = choixSites.includes(o.cle) || (unSeul && !choixSites.length);
           return (
-            <Puce key={o.cle} className="n-ad-puce" presse={on} onClick={() => onSites(basculer(choixSites, o.cle))}
+            <Puce key={o.cle} className="n-ad-puce" presse={on} onClick={() => choisirSites(basculer(choixSites, o.cle))}
               attrs={{ 'data-fsc-site': o.cle, 'data-fp-site': o.cle, 'data-fsc-n': String(o.n), 'data-fp-n': String(o.n), 'aria-label': nomSiteOuOutil(o.cle) + ' · ' + nFr(o.n), title: nomSiteOuOutil(o.cle), 'data-fsc-seul': unSeul && seulSansNombre ? '' : undefined }}>
               {/* (13 déc., chiffres incohérents n° 22) `seulSansNombre` : un SEUL site, sa pilule ne redit pas le total que l'écran écrit déjà. */}
               <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16} serree/><span className="n-fsc-nom">{nomSiteOuOutil(o.cle)}</span>{unSeul && seulSansNombre ? null : <>{' '}<span className="n-ad-puce-n n-fsc-n-site">{nFr(o.n)}</span></>}</span>
@@ -333,7 +343,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
       {/* (15 déc., rendu-sites) Les nombres des sites dépassent celui de « Tous » quand un article est en ligne sur plusieurs
           sites (il compte pour chacun ; « Tous » le compte une fois, `compterArticles`) : la rangée le dit, jamais un écart muet. */}
       {plusieurs ? <p className="n-fsc-plusieurs" data-fsc-plusieurs={String(sommeSites - nT)} style={retrait ? { paddingInlineStart: retrait } : undefined}>{tr('site.plusieurs')}</p> : null}
-      {sansComptes ? null : <FeuilleComptes ouverte={ouverte === 'comptes'} onFermer={() => setOuverte(null)} comptes={comptes} choixComptes={choixComptes} onComptes={onComptes} attente={attente}/>}
+      {sansComptes ? null : <FeuilleComptes ouverte={ouverte === 'comptes'} onFermer={() => setOuverte(null)} comptes={comptesVus} choixComptes={choixComptes} onComptes={onComptes} attente={attente} logos={choixSites.length !== 1}/>}
     </>
   );
 }
@@ -353,12 +363,13 @@ export default FiltrePlateformes;
 
 // (17 déc., achats-comptes) LA FEUILLE « Comptes » : « Tous les comptes », puis chaque compte (son nombre) ; pendant la lecture,
 // « Lecture en cours… » (jamais « aucun compte » : rien lu ne vaut pas rien, §5). Partagée par la rangée de pilules et `RangeeComptes`.
-function FeuilleComptes({ ouverte, onFermer, comptes = [], choixComptes = [], onComptes, attente = false }) {
+function FeuilleComptes({ ouverte, onFermer, comptes = [], choixComptes = [], onComptes, attente = false, logos = true }) {
+  // `logos` : une seule plateforme cochée ⇒ ses comptes sans sa marque répétée sur chaque rangée (elle est dite au-dessus).
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('fsc.comptes')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-fsc-feuille': 'comptes' }}>
       <Groupe>
         <Rangee titre={tr('fsc.tousComptes')} fin={!choixComptes.length ? 'coche' : null} onClick={() => onComptes([])} attrs={{ 'data-fsc-choix': 'tous', 'aria-pressed': !choixComptes.length ? 'true' : 'false' }}/>
-        {comptes.map((c) => <Rangee key={c.cle} icone={c.site ? <LogoSite site={c.site} taille={22}/> : null} titre={c.libelle} valeur={nFr(c.n)} fin={choixComptes.includes(c.cle) ? 'coche' : null}
+        {comptes.map((c) => <Rangee key={c.cle} icone={c.site && logos ? <LogoSite site={c.site} taille={22}/> : null} titre={c.libelle} valeur={nFr(c.n)} fin={choixComptes.includes(c.cle) ? 'coche' : null}
           onClick={() => onComptes(basculer(choixComptes, c.cle))} attrs={{ 'data-fsc-compte': c.cle, 'data-fsc-n': String(c.n), 'aria-pressed': choixComptes.includes(c.cle) ? 'true' : 'false' }}/>)}
         {!comptes.length ? (attente ? <Rangee titre={tr('panne.enCours')} indisponible attrs={{ 'data-fsc-lecture': '' }}/> : <Rangee titre={tr('fsc.aucunCompte')} indisponible attrs={{ 'data-fsc-aucun': '' }}/>) : null}
       </Groupe>

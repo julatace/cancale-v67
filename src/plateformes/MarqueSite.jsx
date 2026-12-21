@@ -53,11 +53,14 @@ export function MarqueSite({ site, taille = 16, forme = 'seule', ton = 'doux', n
   if (!m) return null;
   const t = tailleMarque(taille);
   const tuile = forme === 'tuile';
-  // « serree » (dans une pilule, une pastille, une ligne de texte) : la boîte prend la largeur naturelle de la marque,
+  // (jusqu'au 20 déc.) « serree » (dans une pilule, une pastille, une ligne de texte) : la boîte prenait la largeur naturelle de la marque,
   // bornée à 1,5 × la hauteur comme « seule » (eBay garde la même lisibilité) ; « seule » garde une largeur commune
   // aux quatre sites pour qu'une colonne reste alignée.
   const serree = forme === 'serree';
-  const L = tuile ? t : serree ? Math.min(Math.round(t * 1.5), Math.ceil((t * m.echelle * m.vb[2]) / m.vb[3])) : Math.round(t * 1.5);
+  // (20 déc., logo-extension-sites — Julien : « ils sont même pas droits, même pas bien mis ») UNE boîte : « serree » prenait la largeur
+  // naturelle de chaque marque (le V 9 px, « ebay » 21 px) — dans une rangée de pilules, chaque logo tombait à un autre endroit et
+  // le nombre suivait. Désormais toutes les formes hors tuile ont la boîte de « seule » (1,5 × la hauteur), le dessin au centre.
+  const L = tuile ? t : Math.round(t * 1.5);
   // Dans une tuile, la marque occupe le centre (62 % de la hauteur, 78 % de la largeur).
   const dL = tuile ? t * 0.78 : L, dH = tuile ? t * 0.62 : t;
   return (

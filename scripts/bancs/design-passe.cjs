@@ -100,6 +100,8 @@ async function rest(route, b) {
   if (process.env.BANC_PANNE) return route.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"indisponible"}' });
   const req = route.request(), m = req.method();
   const u = decodeURIComponent(req.url());
+  // (20 déc., logo-extension-sites) `b.refuser` : une expression des adresses que la base REFUSE (503) — une lecture ratée, « pas su ».
+  if (b.refuser instanceof RegExp && b.refuser.test(u)) return route.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"indisponible"}' });
   if (/\/rest\/v1\/rpc\//.test(u)) return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
   // (12 déc., revue d'Argent) `b.garderEcritures` : la ligne `main` GARDE ce que l'app y écrit (PATCH ou POST de `data`), comme la
   // vraie base. Sans lui, une publication de l'app (`vinted_urssaf_mois`) était effacée à la relecture suivante du nuage (la
