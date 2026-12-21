@@ -37,6 +37,12 @@ async function verifier(src) {
   const main = lire('src/main.jsx');
   const offrir = src.offrir || lire(D + 'offrir.js');
   const css = src.css || lire(D + 'demos.css');
+  // V (coordinateur, 20 déc.) Le vert est réservé à une HAUSSE (décision du 5 déc.) : aucune étiquette d'état verte ni teal
+  // dans les films (« En route », « En ligne »… neutres, comme « À poster ») ; la phrase du robot n'est écrite qu'UNE fois
+  // (la bulle ; la légende sous le téléphone seulement quand il n'y a pas de bulle).
+  t(!/ton="(vert|teal)"/.test(scenesSrc) && !/\.demo-etiquette\.is-(vert|teal)/.test(css), 'V aucune étiquette verte ni teal dans les films');
+  const lecteur = (src.fichiers && src.fichiers[D + 'DemoLecteur.jsx']) || lire(D + 'DemoLecteur.jsx');
+  t((!/<p className="demo-legende"/.test(lecteur) || /\{robot\.sans \? <p className="demo-legende"/.test(lecteur)) && /demo-robot-bulle[^>]*data-demo-legende/.test(lecteur), 'V la phrase du robot une seule fois (bulle, sinon légende)');
   // R
   t(R.aOffrir(undefined, 'vente') === false, 'R pas su ⇒ rien');
   t(R.aOffrir(null, 'vente') === true, 'R jamais proposée ⇒ proposée');
@@ -122,6 +128,8 @@ async function verifier(src) {
     const autres = [
       ['île sans attente', { offrir: lire(D + 'offrir.js').replace('attendre: true', 'attendre: false') }],
       ['mouvement réduit qui glisse', { css: lire(D + 'demos.css') + '\n@media (prefers-reduced-motion: reduce){ .x{ transform: translateY(8px) } }' }],
+      ['étiquette verte', { scenes: lire(D + 'DemoScenes.jsx').replace('<Etiquette>', '<Etiquette ton="vert">') }],
+      ['phrase en double', { fichiers: { [D + 'DemoLecteur.jsx']: lire(D + 'DemoLecteur.jsx').replace('{robot.sans ? <p className="demo-legende"', '{true ? <p className="demo-legende"') } }],
       ['une écriture dans le lecteur', { fichiers: { [D + 'DemoLecteur.jsx']: lire(D + 'DemoLecteur.jsx') + '\nfetch("/rest/v1/app_data");' } }],
     ];
     for (const [nom, sub] of autres) { const k = await verifier({ ...SRC, ...sub }); if (k.length) tues++; else { console.log('KO  mutation survivante : ' + nom); process.exitCode = 1; } }

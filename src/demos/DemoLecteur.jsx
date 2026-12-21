@@ -80,17 +80,20 @@ export function DemoLecteur({ id, auto = true, controles = true, onFin = null, a
               <span className="demo-ile-t0">{tr(ile.t0)}</span><b className="demo-ile-t1">{tr(ile.t1)}</b>{ile.droite ? <span className="demo-ile-droite">{ile.droite}</span> : null}
             </div>
           ) : null}
-          <div className={'demo-robot is-' + (robot.ou || 'haut')} data-demo-robot={robot.ou || 'haut'}>
-            <span className="demo-robot-tete"><Robot taille={36} humeur={robot.humeur || 'regarde'}/></span>
-            <span className="demo-robot-bulle" key={etape.legende}>{tr(etape.legende)}</span>
-          </div>
+          {/* La phrase s'écrit UNE fois : dans la bulle du robot ; sous le téléphone seulement si une étape n'a pas de robot. */}
+          {robot.sans ? null : (
+            <div className={'demo-robot is-' + (robot.ou || 'haut')} data-demo-robot={robot.ou || 'haut'}>
+              <span className="demo-robot-tete"><Robot taille={36} humeur={robot.humeur || 'regarde'}/></span>
+              <span className="demo-robot-bulle" key={etape.legende} aria-live="polite" data-demo-legende={etape.legende}>{tr(etape.legende)}</span>
+            </div>
+          )}
           <div className={'demo-curseur' + (curseur.saut ? ' is-saut' : '')} style={{ transform: `translate3d(${curseur.x}px, ${curseur.y}px, 0)` }} data-demo-curseur="">
             {appui ? <span className="demo-onde" key={'o' + i}/> : null}
             <svg className={'demo-fleche' + (appui ? ' is-appui' : '')} viewBox="0 0 24 24" width="24" height="24"><path d="M5 3l14 8-6.2 1.4L16 19l-2.6 1.3-3.2-6.6L5 18z" fill="#fff" stroke="#111" strokeWidth="1.4" strokeLinejoin="round"/></svg>
           </div>
         </div>
       </div>
-      <p className="demo-legende" aria-live="polite" data-demo-legende={etape.legende}>{tr(etape.legende)}</p>
+      {robot.sans ? <p className="demo-legende" aria-live="polite" data-demo-legende={etape.legende}>{tr(etape.legende)}</p> : null}
       {controles ? (
         <div className="demo-controles">
           <button type="button" className="demo-rond" onClick={() => (t >= duree ? rejouer() : setJoue((j) => !j))} aria-label={tr(t >= duree ? 'demo.lecteur.rejouer' : joue ? 'demo.lecteur.pause' : 'demo.lecteur.lecture')} data-demo-jouer="">

@@ -479,12 +479,12 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **20 déc. · Pilotage : « Vue d'ensemble » (utilisateurs, usage, messages, revenus « au moins ») et galerie de TOUTES les animations, rejouables** (propriétaire seul, porte serveur) · `src/admin/` · bancs `admin-animations`, `pilotage-usage` · geste : aucun.
+- **20 déc. · Démos animées : 8 petits films sur données inventées (curseur, robot, île), proposés la 1re fois, export webm/mp4** (moteur chargé à la demande, mouvement réduit) · `src/demos/` · banc `demos`, `node scripts/demos-video.cjs` · geste : aucun.
 - **20 déc. · Premiers pas animés : le robot présente les 4 sites, dit comment brancher chacun, visite les onglets** (passable, noté dans `main`, « Revoir » dans Aide, mouvement réduit, « Ajouter Leboncoin » dans Mes comptes) · `src/premiersPas/` · banc `premiers-pas-sites` · geste : aucun.
 - **20 déc. · Mode équipe « Bientôt »** (« on le fera plus tard ») : rangée Équipe + badge, inerte ; porte de l'aide fermée ; code gardé, rouvrir = `MODE_EQUIPE_OUVERT` (`src/modeEquipe.js`) ; 016 retirée des gestes · `audit-equipe-bientot`, banc `equipe-bientot` · geste : aucun.
 - **20 déc. · Communauté : « Créer un groupe » / « Entrer » seulement dans l'onglet Groupes** (la carte garde les puces du groupe affiché + « Gérer mes groupes › » et ses demandes à confirmer) · `src/communaute/Communaute.jsx`, banc `communaute` partie 020 · geste : aucun.
 - **20 déc. · « Où dans le stock » revient sur « À envoyer » (rangée, colonne), « Copier » au comptoir, aide « Un ordinateur toujours allumé »** · `2026-12-20-remettre-stock-copier.md` · geste : aucun.
-- **20 déc. · « Scanner une photo » (Plus › Outils, colonne › Outils)** : filigrane lu dans le navigateur (marque à clé puis ancienne, Worker, sans clé ni serveur) ⇒ trouvé · N° + article / introuvable + code / aucun lu / pas su · `2026-12-20-scanner-filigrane.md` · banc `scanner-filigrane` · geste : aucun.
-- **19 déc. · Offres 20 € / 25 €** : Solo = UNE plateforme choisie par lui (tous ses comptes, changement tous les 30 j), Pro = toutes ; annuel 200/250 € ; supplément par compte retiré ; règle `api/_lib/plan-regle.js`, CGV 2026-12-19 · `docs/passation/2026-12-19-offres-20-25.md` · geste : créer les 4 prix Stripe (pas à pas en fin de fichier).
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
