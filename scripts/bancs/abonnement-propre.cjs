@@ -355,6 +355,8 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         dit(/3 jours|gratuit/i.test(r.texte) && r.libre && r.h >= 44, `${largeur} px : puis l’offre d’essai est visible et touchable (rien ne la recouvre)`, JSON.stringify(r));
         dit(appels.every((a) => a.mode !== 'checkout' && a.mode !== 'essai'), `${largeur} px : rien ne part (ni paiement ni essai) sans son clic`);
         await capture(pg, `compte-neuf-${largeur}`);
+        // (21 déc.) les trois offres, en entier (à REGARDER, §6.2)
+        await pg.locator('[data-abonnement]').first().screenshot({ path: path.join(CAPTURES, `offres-${largeur}.png`) }).catch(() => {});
         await ctx.close();
       });
     }
