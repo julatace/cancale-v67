@@ -288,7 +288,7 @@ function rendre(e) {
   clearTimeout(minuterie);
   if (['renouvellement', 'pause', 'attente', 'muet'].includes(etat) || (etat === 'connecte' && !PETITE && !(e.vinted && e.vinted.login))) minuterie = setTimeout(() => charger(), etat === 'renouvellement' ? 2000 : 4000);
 }
-// 5.735 (20 déc., Julien : « faire ça aussi dans l'extension pour mieux expliquer ») : la visite du robot, la première fois
+// (20 déc., Julien : « faire ça aussi dans l'extension pour mieux expliquer ») : la visite du robot, la première fois
 //    connectée (vrm-visite.js, chargé à la demande par l'adresse de l'extension ; il ne lit que son repère `vrmVisiteExt`).
 function chargerVisite() {
   if (globalThis.VRM_VISITE) { globalThis.VRM_VISITE.peutEtre(); return; }

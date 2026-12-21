@@ -1,4 +1,4 @@
-// vrm-visite.js — 5.735.0 (20 déc.) — LA VISITE DU ROBOT, LA PREMIÈRE FOIS, DANS LA FENÊTRE DE L'EXTENSION
+// vrm-visite.js — (20 déc.) — LA VISITE DU ROBOT, LA PREMIÈRE FOIS, DANS LA FENÊTRE DE L'EXTENSION
 //
 // Julien, 20 déc. : « des animations qui permettent à l'utilisateur de beaucoup mieux comprendre […] et pareil, faire ça
 // aussi dans l'extension pour pouvoir mieux expliquer aux utilisateurs comment se servir de l'extension ».

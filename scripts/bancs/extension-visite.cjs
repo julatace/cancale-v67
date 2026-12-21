@@ -1,6 +1,6 @@
 require('./_porte-banc.cjs');
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-//  BANC « VISITE DU ROBOT » DANS LA FENÊTRE DE L'EXTENSION (5.735.0, 20 déc.)
+//  BANC « VISITE DU ROBOT » DANS LA FENÊTRE DE L'EXTENSION (20 déc.)
 //
 //  Julien, 20 déc. : « faire ça aussi dans l'extension pour pouvoir mieux expliquer aux utilisateurs comment se servir
 //  de l'application et cetera, de l'extension ». Le VRAI popup.html, la VRAIE feuille vrm-ui.js, vrm-accueil.js, popup.js,
@@ -51,11 +51,11 @@ async function ouvrir(nav, { etat = CO, stock = {}, q = '', scheme = 'light', mo
     const mem = JSON.parse(JSON.stringify(stock)); window.__mem = mem; window.__ouverts = [];
     if (kops) window.VRM_KOPS_SEUL = true;
     window.chrome = {
-      runtime: Object.assign({ id: 'abcdefghijklmnopabcdefghijklmnop', lastError: null, getManifest: () => ({ version: '5.735.0' }),
+      runtime: Object.assign({ id: 'abcdefghijklmnopabcdefghijklmnop', lastError: null, getManifest: () => ({ version: '5.720.0' }),
         sendMessage: (msg, cb) => {
           const a = msg && msg.action;
           if (a === 'etatConnexion') return setTimeout(() => cb && cb(window.__etat), 0);
-          if (a === 'codeVersion') return setTimeout(() => cb && cb({ ok: true, code: '5.735.0' }), 0);
+          if (a === 'codeVersion') return setTimeout(() => cb && cb({ ok: true, code: '5.720.0' }), 0);
           if (a === 'accueilEtat') return setTimeout(() => cb && cb({ ok: false }), 0);
           return setTimeout(() => cb && cb({ ok: true }), 0);
         } }, sansUrl ? {} : { getURL: (p) => 'https://ext.test/' + p }),
