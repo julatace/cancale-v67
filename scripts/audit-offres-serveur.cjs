@@ -4,7 +4,7 @@
 //   node scripts/audit-offres-serveur.cjs            (les contrôles)
 //   node scripts/audit-offres-serveur.cjs --prouve   (chaque règle réaffaiblie dans une COPIE ⇒ ROUGE)
 // ════════════════════════════════════════════════════════════════════════════
-// Julien (20 déc.) : « le gratuit c'est bien » (l'extension sur Vinted, 5 republications et 5 achats reliés par mois,
+// Julien (20 déc.) : « le gratuit c'est bien » (l'extension sur Vinted, 5 republications par mois — 21 déc. : plus d'achats reliés, 2 offres acceptées par jour —,
 // 10 messages aux favoris par semaine) ; Extension 10 € (Vinted, tous les gestes) ; 15 € une plateforme au choix ;
 // 20 € toutes ; 3 jours gratuits sur 15 € et 20 €, « sans engagement et sans carte bancaire », « une fois par
 // compte » ; « les 100 premiers utilisateurs auront −10 % à vie, les autres −10 % sur le premier mois ».
@@ -53,8 +53,13 @@ const MUTATIONS = [
   ['lancement sur une facture à 0 €', 'api/_lib/offres-serveur.js', "!(montant > 0) || !subId) return { ok: true, rang: null };", "!subId) return { ok: true, rang: null };"],
   ['coupon jamais vérifié', 'api/_lib/offres-serveur.js', '    return !!(c && c.id === id && c.valid !== false && Number(c.percent_off) === REMISE_LANCEMENT_POURCENT && c.duration === duree);', '    return true;'],
   ['abonnement fini gardé', 'api/_lib/plan-regle.js', "  if (STATUTS_VIVANTS.includes(String(statut || ''))) return", "  if (statut) return"],
-  ['offresAutoVinted ouvert au Gratuit', 'api/_lib/plan-regle.js', "automatismes: false, offresAutoVinted: false,", "automatismes: false, offresAutoVinted: true,"],
-  ['offresAutoVinted fermé à l’Extension', 'api/_lib/plan-regle.js', "automatismes: true, offresAutoVinted: true, quotas: null, plateformes: PLATEFORMES_EXTENSION", "automatismes: true, offresAutoVinted: false, quotas: null, plateformes: PLATEFORMES_EXTENSION"],
+  ['offresAutoVinted fermé à l’Extension', 'api/_lib/plan-regle.js', "automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: PLATEFORMES_EXTENSION", "automatismes: true, offresAutoVinted: false, reglagesAutomatismes: true, quotas: null, plateformes: PLATEFORMES_EXTENSION"],
+  ['Gratuit : 3 offres acceptées par jour', 'api/_lib/plan-regle.js', "  offre: Object.freeze({ plafond: 2, periode: 'jour' }),", "  offre: Object.freeze({ plafond: 3, periode: 'jour' }),"],
+  ['Gratuit : offres au mois', 'api/_lib/plan-regle.js', "  if (q.periode === 'jour') return", "  if (false) return"],
+  ['Gratuit : toute offre sous quota (contre-offre comprise)', 'api/_lib/plan-regle.js', "      if (CLE_ACCEPTE.test(k) || (!k && verifier === true))", "      if (true)"],
+  ['Gratuit : acceptation sans quota', 'api/_lib/plan-regle.js', "if (CLE_ACCEPTE.test(k) || (!k && verifier === true)) return Object.freeze({ ok: true, quota: 'offre', raison: null });", "if (CLE_ACCEPTE.test(k) || (!k && verifier === true)) return Object.freeze({ ok: true, quota: null, raison: null });"],
+  ['Gratuit : achats reliés encore sous quota', 'api/_lib/plan-regle.js', "const SORTE_QUOTA = Object.freeze({ republier: 'republication', favori: 'favori', offre: 'offre' });", "const SORTE_QUOTA = Object.freeze({ republier: 'republication', favori: 'favori', offre: 'offre', achat: 'favori' });"],
+  ['app : Automatismes flouté', 'src/abonnement/offresApp.js', "export const ECRANS_AUTOMATISMES = Object.freeze(['automatisations']);", "export const ECRANS_AUTOMATISMES = Object.freeze([]);"],
   ['app : Extension voit tout', 'src/abonnement/offresApp.js', "  if (plan === 'extension') return { actif: true, raison: 'extension' };", "  if (plan === 'extension') return { actif: false, raison: null };"],
   ['app : Gratuit voit tout', 'src/abonnement/offresApp.js', "  if (e.lectureSeule || plan === 'gratuit') return", "  if (e.lectureSeule && plan !== 'gratuit') return"],
   ['app : un écran de données sans aperçu', 'src/abonnement/offresApp.js', "export const ECRANS_SANS_DONNEES = Object.freeze(['settings',", "export const ECRANS_SANS_DONNEES = Object.freeze(['journee', 'annonces', 'settings',"],
@@ -216,11 +221,23 @@ const req = ({ mode, jwt, corps }) => {
     const fav = [];
     for (let i = 1; i <= 11; i++) fav.push((await permis('aa.bb.G', 'favori', 'vinted', { cle: 'fav:' + i })).code);
     dit(fav.slice(0, 10).every((c) => c === 200) && fav[10] === 429, '10 messages aux favoris par semaine, le 11e refusé', fav.join(','));
-    const ach = [];
-    for (let i = 1; i <= 6; i++) ach.push((await permis('aa.bb.G', 'achat', 'vinted', { cle: 'achat:' + i })).code);
-    dit(ach.slice(0, 5).every((c) => c === 200) && ach[5] === 429, '5 achats reliés par mois, le 6e refusé', ach.join(','));
-    const auto = await permis('aa.bb.G', 'auto', 'vinted'), offre = await permis('aa.bb.G', 'offre', 'vinted'), lbc = await permis('aa.bb.G', 'republier', 'leboncoin');
-    dit(auto.code === 403 && auto.corps.raison === 'plan' && offre.code === 403 && lbc.code === 403 && lbc.corps.raison === 'plateforme', 'Gratuit : automatismes et acceptation des offres refusés (403 « plan ») ; Leboncoin refusé (« plateforme »)', JSON.stringify([auto.corps, lbc.corps]));
+    // (21 déc., Julien : « 2 offres acceptées par jour ») l'acceptation automatique du Gratuit, comptée par le serveur.
+    const of1 = await permis('aa.bb.G', 'offre', 'vinted', { cle: 'accepte:9001' }), of2 = await permis('aa.bb.G', 'offre', 'vinted', { cle: 'accepte:9002' });
+    dit(of1.code === 200 && of2.code === 200 && of2.corps.action === 'offre' && of2.corps.quota.utilise === 2 && of2.corps.quota.plafond === 2 && of2.corps.quota.periode === 'jour',
+      'Gratuit : 2 offres acceptées seules passent (« 2/2 aujourd’hui »)', JSON.stringify([of1.code, of2.code, of2.corps.quota]));
+    const of3 = await permis('aa.bb.G', 'offre', 'vinted', { cle: 'accepte:9003' });
+    dit(of3.code === 429 && of3.corps.ok === false && of3.corps.raison === 'quota' && of3.corps.action === 'offre' && /2 offres acceptées/.test(of3.corps.message) && /rien n’est parti/.test(of3.corps.message),
+      'la 3e offre acceptée du jour est REFUSÉE (429) et dit pourquoi', JSON.stringify([of3.code, of3.corps]));
+    const ofBis = await permis('aa.bb.G', 'offre', 'vinted', { cle: 'accepte:9001' });
+    dit(ofBis.code === 200 && ofBis.corps.quota.utilise === 2, 'la même offre (requête rejouée) ne se recompte pas', JSON.stringify([ofBis.code, ofBis.corps]));
+    const ofRef = await permis('aa.bb.G', 'offre', 'vinted', { cle: 'refuse:9004' }), ofVer = await permis('aa.bb.G', 'offre', 'vinted', { verifier: true });
+    const ofContre = await permis('aa.bb.G', 'offre', 'vinted'), ofContre2 = await permis('aa.bb.G', 'offre', 'vinted', { cle: 'contre:9005' });
+    dit(ofRef.code === 200 && ofVer.code === 429 && ofVer.corps.raison === 'quota' && ofContre.code === 403 && ofContre.corps.raison === 'plan' && ofContre2.code === 403,
+      'refus sous SON seuil : permis sans décompte ; « vérifier » dit le quota plein ; une contre-offre automatique : refusée (« plan »)', JSON.stringify([ofRef.code, ofVer.code, ofContre.code, ofContre2.code]));
+    const ach = await permis('aa.bb.G', 'achat', 'vinted', { cle: 'achat:1' });
+    dit(ach.code === 403 && ach.corps.raison === 'plan', 'Gratuit : plus de quota d’achats reliés (403 « plan »)', JSON.stringify([ach.code, ach.corps]));
+    const auto = await permis('aa.bb.G', 'auto', 'vinted'), baisse = await permis('aa.bb.G', 'baisse_prix', 'vinted'), lbc = await permis('aa.bb.G', 'republier', 'leboncoin');
+    dit(auto.code === 403 && auto.corps.raison === 'plan' && baisse.code === 403 && baisse.corps.raison === 'plan' && lbc.code === 403 && lbc.corps.raison === 'plateforme', 'Gratuit : republication automatique et baisse par règle refusées (403 « plan ») ; Leboncoin refusé (« plateforme »)', JSON.stringify([auto.corps, baisse.corps, lbc.corps]));
     const bord = await permis('aa.bb.G', 'bordereau', 'vinted');
     dit(bord.code === 200, 'un bordereau n’est jamais refusé (un colis ne reste pas en plan)');
     remise(); base.pannes.quota = true;
@@ -356,11 +373,15 @@ const req = ({ mode, jwt, corps }) => {
   await essaie('offresAutoVinted', async () => {
     const P = await import('file://' + path.join(RACINE, 'api', '_lib', 'plan-regle.js'));
     const d = (plan) => P.droitsDuPlan(plan).offresAutoVinted;
-    dit(d('gratuit') === false && d('extension') === true && d('solo') === true && d('pro') === true, 'le droit : Gratuit non ; Extension, Une plateforme, Toutes oui', JSON.stringify(['gratuit', 'extension', 'solo', 'pro'].map(d)));
+    dit(['gratuit', 'extension', 'solo', 'pro'].every((p) => d(p) === true), 'le droit : Gratuit (sous quota), Extension, Une plateforme, Toutes', JSON.stringify(['gratuit', 'extension', 'solo', 'pro'].map(d)));
     const regle = (plan, extra = {}) => ({ plan, bride: false, plateforme: null, ...extra });
-    const g = P.decisionGeste(regle('gratuit'), 'vinted', 'offre'), e = P.decisionGeste(regle('extension'), 'vinted', 'offre'), ev = P.decisionGeste(regle('extension'), 'vestiaire', 'offre');
-    dit(g.ok === false && g.raison === 'plan' && g.quota === null && e.ok === true && ev.ok === false && ev.raison === 'plateforme',
-      'le geste (sorte `offre`) : refusé au Gratuit sans rien décompter ; permis à l’Extension sur Vinted, pas ailleurs', JSON.stringify([g, e, ev]));
+    const g = P.decisionGeste(regle('gratuit'), 'vinted', 'offre', { cle: 'accepte:1' }), g0 = P.decisionGeste(regle('gratuit'), 'vinted', 'offre');
+    const e = P.decisionGeste(regle('extension'), 'vinted', 'offre'), ev = P.decisionGeste(regle('extension'), 'vestiaire', 'offre');
+    dit(g.ok === true && g.quota === 'offre' && g0.ok === false && g0.raison === 'plan' && e.ok === true && e.quota === null && ev.ok === false && ev.raison === 'plateforme',
+      'le geste (sorte `offre`) : au Gratuit, une acceptation sous le quota `offre`, rien d’autre ; à l’Extension sans quota sur Vinted, pas ailleurs', JSON.stringify([g, g0, e, ev]));
+    dit(P.QUOTAS_GRATUIT.offre && P.QUOTAS_GRATUIT.offre.plafond === 2 && P.QUOTAS_GRATUIT.offre.periode === 'jour' && !P.QUOTAS_GRATUIT.achat
+        && P.periodeQuota('offre', Date.parse('2026-12-21T22:30:00Z')) === 'D2026-12-21' && P.periodeQuota('offre', Date.parse('2026-12-21T23:30:00Z')) === 'D2026-12-22',
+      'quota `offre` : 2 par JOUR de Paris (23 h 30 à Paris = le jour même, minuit passé = le lendemain) ; plus de quota d’achats', JSON.stringify([P.QUOTAS_GRATUIT, P.periodeQuota('offre', Date.parse('2026-12-21T23:30:00Z'))]));
   });
 
   console.log('\n── L\'écran : ce que la réponse du serveur ouvre (src/abonnement/offresApp.js)');
@@ -372,13 +393,15 @@ const req = ({ mode, jwt, corps }) => {
     const proprio = { ...gratuit, proprietaire: true };
     const ap = (x, t) => A.apercuDeLEcran(x, t);
     // (21 déc., Julien) Gratuit ET Extension : VRM en aperçu, Aujourd'hui compris ; seuls les écrans sans donnée restent nets.
-    const DONNEES = ['journee', 'ventes', 'achats', 'compta', 'stats', 'annonces', 'messages', 'automatisations', 'stock', 'colis'];
+    const DONNEES = ['journee', 'ventes', 'achats', 'compta', 'stats', 'annonces', 'messages', 'stock', 'colis'];
     const SANS = ['settings', 'menu', 'premierspas', 'parrainage', 'extension', 'connexions', 'adistance'];
     dit(DONNEES.every((t) => ap(gratuit, t).actif) && SANS.every((t) => !ap(gratuit, t).actif),
       'Gratuit : tout VRM en aperçu (Aujourd’hui, Ventes, Achats, Compta, Annonces…), écrans sans donnée ouverts');
     dit(DONNEES.every((t) => ap(ext, t).actif && ap(ext, t).raison === 'extension') && SANS.every((t) => !ap(ext, t).actif),
       'Extension : tout VRM en aperçu avec SA carte (pas « abonnement fini »), écrans sans donnée ouverts');
     dit(DONNEES.every((t) => ap({ ...ext, acces: false }, t).raison === 'extension'), 'Extension, la base dit « pas d’accès VRM » : toujours SA carte');
+    dit(!ap(gratuit, 'automatisations').actif && !ap(ext, 'automatisations').actif && !ap({ ...ext, acces: false }, 'automatisations').actif,
+      '(21 déc.) l’écran Automatismes reste NET au Gratuit et à l’Extension (modifiable, réglages par le serveur)');
     dit(['journee', 'ventes', 'compta', 'stats', 'annonces'].every((t) => !ap(toutes, t).actif && !ap(proprio, t).actif), 'Toutes les plateformes et le propriétaire : aucun aperçu');
     dit(!ap(null, 'compta').actif && !ap(undefined, 'compta').actif && !ap({ autre: 1 }, 'compta').actif, '« pas su » (réponse absente ou illisible) : aucun aperçu de plus');
     dit(ap({ ...gratuit, finAncien: '2026-12-01T00:00:00.000Z' }, 'ventes').raison === 'ancien', 'ancien abonné : raison « ancien » (le « Pourquoi ? » s’affiche)');
@@ -388,9 +411,9 @@ const req = ({ mode, jwt, corps }) => {
       'résiliation : une ligne d’AVANT la fin reste nette ; d’après, sans date ou date illisible : floutée');
     dit(A.netParDate('') === null && A.netParDate('pas une date') === null, 'fin illisible : aucune ligne rendue nette par la date');
     dit(A.tsLigne('2026-11-30T10:00:00Z') === String(Date.parse('2026-11-30T10:00:00Z')) && A.tsLigne('') === undefined && A.tsLigne(null) === undefined, 'la date posée sur une ligne : lue, ou rien (jamais 0)');
-    const q = A.lignesQuotas({ quotas: { republication: { utilise: 3, plafond: 5, periode: 'mois' }, achat: { utilise: 7, plafond: 5, periode: 'mois' }, favori: { utilise: null, plafond: 10, periode: 'semaine' } } });
+    const q = A.lignesQuotas({ quotas: { republication: { utilise: 3, plafond: 5, periode: 'mois' }, offre: { utilise: 7, plafond: 2, periode: 'jour' }, favori: { utilise: null, plafond: 10, periode: 'semaine' } } });
     const qd = Object.fromEntries(q.map((l) => [l.action, l]));
-    dit(qd.republication.utilise === 3 && !qd.republication.plein && qd.achat.utilise === 5 && qd.achat.plein && qd.favori.utilise === null && !qd.favori.plein && qd.favori.periode === 'semaine',
+    dit(qd.republication.utilise === 3 && !qd.republication.plein && qd.offre.utilise === 2 && qd.offre.plein && qd.offre.periode === 'jour' && qd.favori.utilise === null && !qd.favori.plein && qd.favori.periode === 'semaine',
       'quotas à l’écran : « 3/5 », plein au plafond, « — » quand le serveur n’a pas pu compter (jamais 0)', JSON.stringify(q));
     dit(A.lignesQuotas(toutes).length === 0 && A.lignesQuotas(null).length === 0, 'hors Gratuit : aucune ligne de quota');
   });

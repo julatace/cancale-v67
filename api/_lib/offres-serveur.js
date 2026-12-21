@@ -124,12 +124,12 @@ async function prendreQuota(owner, action, maintenant, cle = null) {
 }
 
 // Les phrases (le texte de l'écran passe par tr() dans l'app et l'extension, par `raison` ; celles-ci sont le repli).
-const MOTS_PERIODE = { mois: 'ce mois-ci', semaine: 'cette semaine' };
-const NOMS_ACTION = { republication: 'republications', achat: 'achats reliés', favori: 'messages aux favoris' };
+const MOTS_PERIODE = { jour: 'aujourd’hui', mois: 'ce mois-ci', semaine: 'cette semaine' };
+const NOMS_ACTION = { republication: 'republications', offre: 'offres acceptées', favori: 'messages aux favoris' };
 const PHRASES = {
   plateforme: 'Cette plateforme n’est pas dans ton offre : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).',
   plan: 'Ce geste fait partie des offres payantes : rien n’est parti. L’offre Extension (10 €) l’ouvre sans limite.',
-  quota: (a) => `Tu as utilisé tes ${QUOTAS_GRATUIT[a].plafond} ${NOMS_ACTION[a]} gratuits ${MOTS_PERIODE[QUOTAS_GRATUIT[a].periode]} : rien n’est parti. L’offre Extension (10 €) les ouvre sans limite.`,
+  quota: (a) => `Limite de l’offre Gratuit atteinte (${QUOTAS_GRATUIT[a].plafond} ${NOMS_ACTION[a]} ${MOTS_PERIODE[QUOTAS_GRATUIT[a].periode]}) : rien n’est parti. L’offre Extension (10 €) les ouvre sans limite.`,
   pasSu: 'Je n’ai pas pu compter ce geste : rien n’est parti. Réessaie dans un moment.',
 };
 
@@ -145,7 +145,7 @@ const CLE_GESTE = /^[\w:.-]{1,120}$/;
 // de la base (`vrm_acces`, au nom du vendeur). Rend { ok, status, plan, raison, message, action, quota }.
 export async function decisionServeur(owner, acc, sorte, site, { cle = null, verifier = false, maintenant = Date.now() } = {}) {
   const p = await planServeur(owner, { proprietaire: !!(acc && acc.proprietaire), obligatoire: !!(acc && acc.obligatoire), maintenant });
-  const d = decisionGeste(p.regle, site, sorte);
+  const d = decisionGeste(p.regle, site, sorte, { cle, verifier });
   if (!d.ok) return { ok: false, status: 403, plan: p.plan, raison: d.raison, message: PHRASES[d.raison] };
   if (!d.quota) return { ok: true, status: 200, plan: p.plan, quota: null };
   const q = QUOTAS_GRATUIT[d.quota];

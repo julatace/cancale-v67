@@ -2048,6 +2048,30 @@ async function lignesGesteParServeur(list) {
     return ok;
   } catch (_) { noterDiag('lignes_geste_reseau'); return false; }
 }
+// (21 déc.) LES RÉGLAGES DES AUTOMATISMES du Gratuit et de l'Extension (la base refuse leurs écritures) : une ligne
+// `vrm_reglages_auto` refusée (403) repart clé par clé par `POST /api/compte?mode=automatismes` (api/_lib/automatismes.js,
+// liste fermée recopiée ici : api/_lib/automatismes-cles.js `CLES_LIGNE`). Une clé changée hors de la liste ⇒ rien.
+const CLES_AUTOMATISMES_SERVEUR = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg',
+  'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_bleam', 'vinted_cadence', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_prix_mini'];
+async function reglagesAutoParServeur(avant, apres) {
+  const a = avant && avant.cles && typeof avant.cles === 'object' ? avant.cles : {};
+  const b = apres && apres.cles && typeof apres.cles === 'object' ? apres.cles : {};
+  const changees = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+  if (!changees.length) return true;
+  if (changees.some((k) => !CLES_AUTOMATISMES_SERVEUR.includes(k) || !Object.prototype.hasOwnProperty.call(b, k))) return null;
+  const s = await authToken();
+  if (!(s && s.access_token)) return null;
+  for (const k of changees) {
+    try {
+      const rep = await fetch('https://vrm.center/api/compte?mode=automatismes', { method: 'POST', headers: { Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cle: k, valeur: b[k], par: 'extension' }), signal: signalDelai(SB_DELAI_ECRITURE_MS) });
+      const j = rep ? await rep.json().catch(() => null) : null;
+      if (!(rep && rep.ok && j && j.ok === true)) { noterDiag(`automatismes_refus_${(rep && rep.status) || 0}`); return null; }
+    } catch (_) { noterDiag('automatismes_reseau'); return null; }
+  }
+  noterDiag('automatismes_ranges');
+  return true;
+}
 async function supabaseUpsert(table, rows, onConflict, ownerAttendu = null, opts = null) {
   let list = Array.isArray(rows) ? rows : [rows];
   // 20 déc. (<ecriture-si-change>) : les lignes de capture identiques à ce que la base a déjà accepté ne repartent pas.
@@ -7911,6 +7935,8 @@ async function modifierLigneCas(id, modifier, essais = 6) {
         const cond = rev0 == null ? 'data->>rev=is.null' : `data->>rev=eq.${rev0}`;
         w = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${id}&owner=eq.${encodeURIComponent(s.user_id)}&${cond}&select=id`, { method: 'PATCH', headers: Object.assign({}, h, { Prefer: 'return=representation' }), body: JSON.stringify({ data }), signal: signalDelai(15000) });
       }
+      // (21 déc.) Gratuit et Extension : SES réglages d'automatismes refusés par la base partent par le serveur.
+      if (w && w.status === 403 && id === 'vrm_reglages_auto') return await reglagesAutoParServeur(d, data);
       if (!w || !w.ok) return null;
       const out = await w.json().catch(() => null);
       if (!Array.isArray(out)) return null;
@@ -20450,7 +20476,8 @@ async function repondreOffre({ uid, tx, oid, quoi, prix, conv, msg, pseudo = '',
     if (!gpA.ok) return { ok: false, code: gpA.code, garde: gpA.garde, error: gpA.raison, rienParti: true };
   }
   const recu = {};
-  const stop = await garde(uid, acc, { sorte: 'offre', rythme: true, recu }); if (stop) return stop;          // anti-blocage : compte de l'onglet + plafond horaire + pause
+  // (21 déc.) `cle` : l'identité de CETTE réponse — le Gratuit compte ses acceptations (2 par jour, une fois par offre).
+  const stop = await garde(uid, acc, { sorte: 'offre', rythme: true, recu, cle: (quoi === 'accept' ? 'accepte:' : 'refuse:') + String(tx).replace(/[^\w.-]/g, '').slice(0, 100) }); if (stop) return stop;          // anti-blocage : compte de l'onglet + plafond horaire + pause
   // ⚠️⚠️ 5.342 (étude « ne jamais être banni », P1) : la réponse part de l'ONGLET
   //    vinted.fr (cookies du site, jeton csrf de la page, aucun `Authorization`),
   //    comme Republier et les favoris depuis la restriction d'angeled92. Avant :

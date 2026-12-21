@@ -44,7 +44,7 @@ const ETATS = {
   // Le Gratuit (abonnement exigé, jamais payé) : quotas comptés par le serveur.
   gratuit: { ...base, obligatoire: true, acces: false, lecture: true, statut: null, plan: 'gratuit', plateformeSolo: null, finPeriode: null, prixAbonnement: null, essai: null, essaiDispo: true,
     lancement: { places: 100, restantes: 37, pourcent: 10 }, finAncien: null,
-    quotas: { republication: { utilise: 3, plafond: 5, periode: 'mois' }, achat: { utilise: 5, plafond: 5, periode: 'mois' }, favori: { utilise: null, plafond: 10, periode: 'semaine' } } },
+    quotas: { republication: { utilise: 3, plafond: 5, periode: 'mois' }, offre: { utilise: 2, plafond: 2, periode: 'jour' }, favori: { utilise: null, plafond: 10, periode: 'semaine' } } },
   extension: { ...base, acces: false, lecture: true, obligatoire: true, plan: 'extension', statut: 'active', plateformeSolo: null, prixAbonnement: { montant: 10, devise: 'eur', intervalle: 'month', texte: '10,00 € / mois' } },
 };
 // Un ANCIEN abonné (revenu au Gratuit) : la fin de sa période payée, il y a 2 jours et demi.
@@ -247,8 +247,8 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         }
         if (etat === 'gratuit') {
           const q = Object.fromEntries((o ? o.q : []).map((l) => [l.a, l]));
-          dit(q.republication && q.republication.u === '3' && /3\s*\/\s*5/.test(q.republication.t) && !q.republication.plein && q.achat && q.achat.plein && q.favori && q.favori.u === 'pas-su' && /—/.test(q.favori.t),
-            '  quotas du Gratuit : « 3/5 ce mois-ci », plein marqué, « — » quand le serveur n’a pas compté', JSON.stringify(o && o.q));
+          dit(q.republication && q.republication.u === '3' && /3\s*\/\s*5/.test(q.republication.t) && !q.republication.plein && q.offre && q.offre.plein && /2\s*\/\s*2/.test(q.offre.t) && q.favori && q.favori.u === 'pas-su' && /—/.test(q.favori.t),
+            '  quotas du Gratuit : « 3/5 ce mois-ci », « 2/2 aujourd’hui » plein marqué, « — » quand le serveur n’a pas compté', JSON.stringify(o && o.q));
         } else dit(o && o.q.length === 0, '  aucune ligne de quota hors Gratuit', JSON.stringify(o && o.q));
         // Les quatre offres tiennent sur un écran avec « Pourquoi ? » REPLIÉ (le détail du Gratuit est un dépli voulu).
         if (etat === 'gratuit' && o) {
@@ -318,6 +318,15 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         const c = await apercu(r.pg);
         dit(!c.carte && c.floutees === 0, `Extension ${suf} : Paramètres net (on y change d’offre)`, JSON.stringify({ c: c.carte, f: c.floutees }));
         await r.ctx.close();
+        // (21 déc.) L'écran Automatismes reste NET et modifiable au Gratuit et à l'Extension (réglages par le serveur).
+        for (const etat of ['extension', 'gratuit']) {
+          const au = await ouvrir(nav, { abo: ETATS[etat], tab: 'automatisations', largeur, sombre });
+          await au.pg.waitForTimeout(1800);
+          const d = await apercu(au.pg);
+          dit(!d.carte && d.floutees === 0, `${etat} ${suf} : Automatismes net (modifiable)`, JSON.stringify({ c: d.carte, f: d.floutees }));
+          await capture(au.pg, `${etat}-automatismes-${suf}`);
+          await au.ctx.close();
+        }
       });
       await essaie(`ancien ${suf}`, async () => {
         const { ctx, pg } = await ouvrir(nav, { abo: ETATS.ancien, tab: 'ventes', largeur, sombre });

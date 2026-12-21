@@ -181,7 +181,7 @@ const ARTICLES = [
     slug: 'abonnement', titre: 'L’abonnement',
     resume: 'Gratuit, Extension 10 €, une plateforme 15 €, toutes 20 € par mois ; 3 jours d’essai sans carte.',
     mots: 'abonnement prix payer carte stripe essai gratuit résilier facture sans engagement remboursement extension plateforme solo pro flou extrait quota',
-    chapo: '**Gratuit** : l’extension sur Vinted (5 republications et 5 achats reliés par mois, 10 messages aux favoris par semaine) et un aperçu de VRM. **Extension : 10,00 € par mois** (l’extension sur Vinted, sans limite). **Une plateforme : 15,00 € par mois** (au choix, tout VRM, compta comprise). **Toutes les plateformes : 20,00 € par mois**. **3 jours d’essai gratuit, sans carte**, sur les deux dernières, une fois par compte. Sans engagement.',
+    chapo: '**Gratuit** : l’extension sur Vinted (5 republications par mois, 10 messages aux favoris par semaine, 2 offres acceptées seules par jour), l’écran Automatismes et un aperçu de VRM. **Extension : 10,00 € par mois** (l’extension sur Vinted, sans limite). **Une plateforme : 15,00 € par mois** (au choix, tout VRM, compta comprise). **Toutes les plateformes : 20,00 € par mois**. **3 jours d’essai gratuit, sans carte**, sur les deux dernières, une fois par compte. Sans engagement.',
     blocs: [
       'Tant que VRM est offert sur ton installation, l’écran **Paramètres → Mon compte → Mon abonnement** le dit : rien à payer.',
       { liste: [

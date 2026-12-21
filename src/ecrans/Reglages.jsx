@@ -4481,7 +4481,7 @@ function QuotasGratuit({ x }) {
   return (
     <GroupeIos titre={tr('offres20.quota.titre')} data-quotas-gratuit="">
       {l.map((q) => <RangeeIos key={q.action} titre={tr('offres20.quota.' + q.action)} data-quota={q.action} data-quota-utilise={q.utilise == null ? 'pas-su' : q.utilise} data-quota-plein={q.plein ? '' : undefined}
-        valeur={q.utilise == null ? '—' : tr(q.periode === 'semaine' ? 'offres20.quota.semaine' : 'offres20.quota.mois', { n: q.utilise, max: q.plafond })}/>)}
+        valeur={q.utilise == null ? '—' : tr(q.periode === 'semaine' ? 'offres20.quota.semaine' : q.periode === 'jour' ? 'offres20.quota.jour' : 'offres20.quota.mois', { n: q.utilise, max: q.plafond })}/>)}
     </GroupeIos>
   );
 }

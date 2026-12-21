@@ -105,18 +105,18 @@ async function controlesRegle(R, dire) {
   dire(ext.bride === true && ext.plateforme === 'vinted' && gr.bride === true && gr.plateforme === 'vinted' && somme(ext, vinted) === 500 && somme(ext, lbc) === 0,
     'Extension et Gratuit : Vinted seul (ses 50 comptes), aucun des 50 comptes Leboncoin', `${ext.plateforme} · ${somme(ext, vinted)} € · ${somme(ext, lbc)} €`);
   dire(Array.isArray(R.PLATEFORMES_EXTENSION) && R.PLATEFORMES_EXTENSION.join() === 'vinted', 'la liste de l’Extension est [vinted] (Vestiaire s’y ajoutera en une ligne, pas avant)', String(R.PLATEFORMES_EXTENSION));
-  const dG = (sorte, site = 'vinted') => R.decisionGeste(gr, site, sorte), dE = (sorte, site = 'vinted') => R.decisionGeste(ext, site, sorte);
-  dire(dG('republier').ok && dG('republier').quota === 'republication' && dG('favori').quota === 'favori' && dG('achat').quota === 'achat' && dG('bordereau').ok && dG('bordereau').quota === null,
-    'Gratuit : republier, favori, relier un achat passent PAR LEUR QUOTA ; un bordereau n’est jamais refusé');
-  dire(!dG('offre').ok && dG('offre').raison === 'plan' && !dG('baisse_prix').ok && !dG('auto').ok && !dG('republier', 'leboncoin').ok && dG('republier', 'leboncoin').raison === 'plateforme',
-    'Gratuit : automatismes (offres, baisses) refusés ; hors Vinted refusé');
+  const dG = (sorte, site = 'vinted', o) => R.decisionGeste(gr, site, sorte, o), dE = (sorte, site = 'vinted') => R.decisionGeste(ext, site, sorte);
+  dire(dG('republier').ok && dG('republier').quota === 'republication' && dG('favori').quota === 'favori' && dG('offre', 'vinted', { cle: 'accepte:1' }).quota === 'offre' && !dG('achat').ok && dG('bordereau').ok && dG('bordereau').quota === null,
+    'Gratuit : republier, favori, une offre acceptée seule passent PAR LEUR QUOTA ; relier un achat non (21 déc.) ; un bordereau n’est jamais refusé');
+  dire(!dG('offre').ok && dG('offre').raison === 'plan' && !dG('offre', 'vinted', { cle: 'contre:1' }).ok && !dG('baisse_prix').ok && !dG('auto').ok && !dG('republier', 'leboncoin').ok && dG('republier', 'leboncoin').raison === 'plateforme',
+    'Gratuit : autres automatismes (contre-offres, baisses, republication automatique) refusés ; hors Vinted refusé');
   dire(dE('offre').ok && dE('baisse_prix').ok && dE('auto').ok && dE('republier').ok && dE('republier').quota === null && !dE('favori', 'vestiaire').ok && !dE('republier', 'leboncoin').ok,
     'Extension : tous les gestes sur Vinted sans quota (automatismes compris) ; Vestiaire et Leboncoin refusés');
   dire(R.decisionGeste(soloL, 'leboncoin', 'offre').ok && !R.decisionGeste(soloL, 'vinted', 'republier').ok && R.decisionGeste(soloL, 'vinted', 'bordereau').ok && R.decisionGeste(pro, 'ebay', 'auto').ok && R.decisionGeste(null, 'ebay', 'auto').ok,
     'Une plateforme : sa plateforme oui, les autres non (sauf un bordereau) ; Toutes et « pas su » : tout');
   const Q = R.QUOTAS_GRATUIT || {};
-  dire(Q.republication && Q.republication.plafond === 5 && Q.republication.periode === 'mois' && Q.achat && Q.achat.plafond === 5 && Q.achat.periode === 'mois' && Q.favori && Q.favori.plafond === 10 && Q.favori.periode === 'semaine',
-    'quotas du Gratuit : 5 republications et 5 achats reliés par mois, 10 messages aux favoris par semaine', JSON.stringify(Q));
+  dire(Q.republication && Q.republication.plafond === 5 && Q.republication.periode === 'mois' && !Q.achat && Q.offre && Q.offre.plafond === 2 && Q.offre.periode === 'jour' && Q.favori && Q.favori.plafond === 10 && Q.favori.periode === 'semaine',
+    'quotas du Gratuit : 5 republications par mois, 2 offres acceptées par jour, 10 messages aux favoris par semaine', JSON.stringify(Q));
   const t = Date.parse('2026-12-20T23:30:00Z'); // lundi 21 déc. 00:30 à Paris
   dire(R.periodeQuota('favori', t) === 'S2026-12-21' && R.periodeQuota('republication', Date.parse('2026-12-31T23:30:00Z')) === 'M2027-01',
     'période en heure de Paris : la semaine part du lundi, le mois du 1er à minuit', `${R.periodeQuota('favori', t)} · ${R.periodeQuota('republication', Date.parse('2026-12-31T23:30:00Z'))}`);

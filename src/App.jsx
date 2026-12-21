@@ -2218,6 +2218,7 @@ import { lireLocal, lireJSON, stockageDispo } from "./stockageSur.js";
 import { versionMemoire, toucherMemoire, suivreStockage, stockageInchange } from "./versionDonnees.js";
 // ⟦→ ecrans/Comptabilite.jsx #118⟧   // (13 nov.) une date de versement connue ne redevient jamais « pas lue »   // (13 nov., source unique) une copie des données lues pour tous les moteurs
 import { trj, useLangue } from './i18n/react.js';
+import { parLeServeur, demandeAutomatisme, envoyerAutomatisme } from './abonnement/automatismesServeur.js';   // (21 déc.) Gratuit et Extension : les réglages des automatismes par le serveur
 import { modeEquipeOuvert } from './modeEquipe.js';   // (20 déc.) le mode équipe mis de côté : « Bientôt »
 // ⟦→ ecrans/Comptabilite.jsx #119⟧
 // (15 nov., parcours nouveau) Le parcours d'un nouveau en huit étapes, un écran plein (src/parcoursNouveau/).
@@ -6761,6 +6762,8 @@ const save = (k,v,quand) => {
     if (k === 'vinted_annonce_numeros' && !r.conflit) noterJournalNumeros(_lireJson(avantTxt), r.v);
     // (20 nov., 5.410) Un réglage d'automatisation rangé par l'app est recopié dans SA ligne dédiée (la source lue par l'extension).
     if (owner && REGLAGES_AUTO_CLES.includes(k) && !r.conflit) pousserReglageAuto(owner, k, r.v);
+    // (21 déc.) Gratuit et Extension : un réglage d'automatisme part AUSSI par le serveur (la base n'écrit rien pour eux).
+    if (owner && !r.conflit && typeof save.serveur === 'function') save.serveur(owner, k, _lireJson(avantTxt), r.v);
     // (12 nov., intégration) Plusieurs écrans montés ensemble (Ventes porte « À expédier » en tête) : chacun
     // tient SES fiches. Les fiches et le pool rangés ici sont relus par les autres tout de suite — sinon un
     // écran en retard numérotait une 2e fois une annonce déjà numérotée (banc achats-sourcing : N°7 puis N°8).
@@ -31500,6 +31503,16 @@ const DEPS_FACTURE = { lireReglage, lireReglageMontage, ecrireReglage, lireTout,
 // réponse LUE (jamais un « pas su ») sert 10 s, pour la MÊME session seulement. `{ frais: true }` relit toujours (retour
 // de Stripe : l'attente du webhook relit toutes les 2 s).
 const ABO_PARTAGE = { cle: null, p: null, v: null, at: 0 };
+// (21 déc.) LES AUTOMATISMES DU GRATUIT ET DE L'EXTENSION (src/abonnement/automatismesServeur.js) : l'offre est lue du serveur
+// (`lireAbonnement`), seule une clé de la liste fermée part, un refus est dit sous le bouton nuage.
+save.serveur = (owner, k, avant, v) => {
+  const dem = demandeAutomatisme(k, avant, v);
+  if (!dem) return;
+  lireAbonnement().then((abo) => {
+    if (!parLeServeur(k, abo) || AUTH.user?.id !== owner) return null;
+    return envoyerAutomatisme(dem, { entetes: enTeteSession() }).then((x) => { if (!x.ok) _emitSync('error', tr('offres20.automatismes.ko')); });
+  }).catch(() => {});
+};
 async function lireAbonnementServeur() {
   try {
     const r = await fetch('/api/compte?mode=abonnement', { headers: enTeteSession(), cache: 'no-store' });
