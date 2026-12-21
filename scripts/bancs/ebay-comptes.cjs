@@ -33,7 +33,7 @@ const K1 = 'aaaaaaaaaaaaaaa1', K2 = 'bbbbbbbbbbbbbbb2', K3 = 'ccccccccccccccc3';
 const ACCS = [{ id: 1, vinted_user_id: '111', login: 'compte_test', domain: 'www.vinted.fr', updated_at: auj.toISOString() }];
 const PAIRES = [[30, 'Salomon XT-6 noir taille 43', 120], [31, 'Nike Dunk Low panda taille 42', 95], [40, 'Adidas Samba blanc taille 41', 85], [50, 'Asics Gel 1130 argent taille 39', 70], [60, 'New Balance 550 gris taille 44', 90]];
 const idDe = (n) => 8000 + n;
-const LISTINGS = { capturedAt: auj.toISOString(), payload: { items: PAIRES.map(([n, t, p]) => ({ id: idDe(n), title: t, price: { amount: String(p), currency_code: 'EUR' }, brand_title: t.split(' ')[0], is_closed: false, is_hidden: false, is_draft: false, nPhotos: 2, photo: { url: `https://img.test/v${idDe(n)}.jpg` } })) } };
+const LISTINGS = { capturedAt: auj.toISOString(), payload: { items: PAIRES.map(([n, t, p]) => ({ id: idDe(n), title: t, price: { amount: String(p), currency_code: 'EUR' }, brand_title: require('./_marque-banc.cjs')(t), is_closed: false, is_hidden: false, is_draft: false, nPhotos: 2, photo: { url: `https://img.test/v${idDe(n)}.jpg` } })) } };
 const FICHES = Object.fromEntries(PAIRES.map(([n, t]) => [String(idDe(n)), { numero: String(n), title: t, photo: `https://img.test/v${idDe(n)}.jpg` }]));
 const DETAILS = Object.fromEntries(PAIRES.map(([n]) => [String(idDe(n)), { photos: [`https://img.test/v${idDe(n)}.jpg`, `https://img.test/v${idDe(n)}b.jpg`] }]));
 const ann = (itemId, n, prix) => ({ itemId, title: (PAIRES.find((x) => x[0] === n) || [])[1], price: prix, sku: 'VRM-' + n, observateurs: 0, photo: '', url: 'https://www.ebay.fr/itm/' + itemId });

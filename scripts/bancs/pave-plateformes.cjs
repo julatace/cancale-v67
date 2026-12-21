@@ -43,7 +43,7 @@ const ts = (j) => Math.floor(ilYaJ(j).getTime() / 1000);
 const cap = maintenant.toISOString();
 let nPhoto = 0;
 const photo = (id) => ({ url: `https://images1.vinted.net/t/b${++nPhoto}/f800/${id}.jpeg?s=x` });
-const ann = (id, titre, prix, o = {}) => Object.assign({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: titre.split(' ')[0], size_title: (/taille ([\d,]+)/.exec(titre) || [])[1] || '', status: 'Très bon état', is_closed: false, is_hidden: false, is_draft: false, photo: photo(id), nPhotos: 6, view_count: 40, favourite_count: 3, created_at_ts: ts(6) }, o);
+const ann = (id, titre, prix, o = {}) => Object.assign({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: require('./_marque-banc.cjs')(titre), size_title: (/taille ([\d,]+)/.exec(titre) || [])[1] || '', status: 'Très bon état', is_closed: false, is_hidden: false, is_draft: false, photo: photo(id), nPhotos: 6, view_count: 40, favourite_count: 3, created_at_ts: ts(6) }, o);
 const ITEMS_A = [
   ann(9101, 'Nike Air Max 1 obsidian lilac taille 42', 119, { promoted: true, created_at_ts: ts(45), favourite_count: 12, view_count: 310 }),
   ann(9102, 'Salomon XT-6 Advanced blanc lunar rock taille 40', 145, { created_at_ts: ts(3) }),
