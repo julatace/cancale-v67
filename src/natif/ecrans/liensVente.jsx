@@ -63,7 +63,7 @@ export function LiensVente({ r, Icon = null }) {
     <>
       <Groupe attrs={{ 'data-vl-liens': r.cle }}>
         {an ? <Rangee icone={Icon ? <Icon name="tag" size={22}/> : null} titre={tr('vl.annonce')} fin={etatAnnonce} attrs={{ 'data-vl-ligne': 'annonce' }}/> : null}
-        {a ? <Rangee icone={Icon ? <Icon name="relier" size={22}/> : null} titre={kops ? kops.texte : tr('vl.achat')} sousTitre={kops && kops.raisonTexte ? kops.raisonTexte : ''} fin={finAchat} attrs={{ 'data-vl-ligne': 'achat', 'data-vl-achat': a.relie === true ? 'relie' : 'arelier', 'data-vak-achat': kops ? (kops.raison || 'lu') : undefined }}/> : null}
+        {a ? <Rangee icone={Icon ? <Icon name="relier" size={22}/> : null} titre={kops ? kops.texte : tr('vl.achat')} lignes={kops ? 2 : 1} sousTitre={kops && kops.raisonTexte ? kops.raisonTexte : ''} fin={finAchat} attrs={{ 'data-vl-ligne': 'achat', 'data-vl-achat': a.relie === true ? 'relie' : 'arelier', 'data-vak-achat': kops ? (kops.raison || 'lu') : undefined }}/> : null}
       </Groupe>
       {an && !reliee ? <Groupe nu attrs={{ 'data-vl-pourquoi': 'attente' }}><Pourquoi>{tr('vl.pourquoi.attente')}</Pourquoi></Groupe> : null}
     </>

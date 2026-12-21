@@ -84,6 +84,7 @@
   .n-fr-cherche input { flex: 1; min-width: 0; min-height: 42px; border: 0; background: transparent; color: var(--n-encre); font: 400 16px/20px var(--n-police); outline: none; }
   .n-fr-cherche:focus-within { box-shadow: 0 0 0 2px var(--n-encre-2); }
   .n-fr-note, .n-fr-attente { padding: 4px; font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-fr-note-tete { padding: 4px 8px; }   /* (21 déc., vente-achat-kops) « Achats Kops cachés » aligné sur le titre « Tous mes achats » */
   /* (18 déc., relier-achat-suggestions) « Voir tout » : la liste complète et sa recherche, derrière une rangée-bouton (44 px). */
   .n-fr-voir-tout { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; border: .5px solid var(--n-trait); border-radius: var(--n-r-bouton); background: var(--n-carte); color: var(--n-encre); font: var(--n-t-second-fort); cursor: pointer; }
   .n-fr-voir-tout:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
