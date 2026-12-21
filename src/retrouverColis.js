@@ -38,13 +38,15 @@ export function lireSourcesColis() {
       const k = `${e.sorte || ''}:${e.cle}`; if (vus.has(k)) continue; vus.add(k); enregistrements.push(e);
     }
   }
-  if (pret && enregistrements.length) garderIndexScan(enregistrements);
+  // L'index FUSIONNE (une lecture partielle n'efface rien de ce qui a été vu) : il se nourrit de ce qui est lu, même avant
+  // que toutes les sources aient fini (une source Leboncoin jamais lue laisserait sinon l'index vide pour toujours).
+  if (enregistrements.length) garderIndexScan(enregistrements);
   return { pret, enregistrements, manques, chercheurs, regles };
 }
 
 // (21 déc., scanner-colis) L'INDEX HORS LIGNE DU SCANNER. Julien : « je vise le code-barres d'un colis, VRM me montre l'article ».
-// Au point relais ou à la cave, le réseau manque : à chaque lecture COMPLÈTE des sources (`pret`), les colis connus (ventes,
-// achats, retours, colis à retirer) sont gardés sur CET appareil (`vrm_scan_index`, effacé à la déconnexion comme tout `vrm_*`) :
+// Au point relais ou à la cave, le réseau manque : à chaque lecture des sources, les colis connus (ventes,
+// achats, retours, colis à retirer) lus sont gardés sur CET appareil (`vrm_scan_index`, effacé à la déconnexion comme tout `vrm_*`) :
 // n° de suivi, sorte, titre, N°, photo, état, lien — ce que les écrans ont DÉJÀ lu (aucune lecture de plus, aucun `select=data`).
 // ⚠️ Jamais le CODE DE RETRAIT ni le lieu : ils vivent dans le coffre chiffré (src/coffreHorsLigne.js). Hors ligne, le scanner
 // reconnaît un colis par CE n° EXACT et dit de quand datent les données ; en ligne il relit toujours les vraies sources.

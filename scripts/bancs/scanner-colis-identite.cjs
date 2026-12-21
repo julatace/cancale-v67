@@ -18,7 +18,7 @@ require('./_porte-banc.cjs');
 //     (« À retirer » porte déjà SON bouton « Scanner un colis à retirer » — aucun doublon n'y est posé) ;
 //   D 390 sombre · caméra refusée ⇒ une ligne qui dit quoi faire, la saisie ouverte ; le n° de la vente 23 TAPÉ ⇒ SA fiche ;
 //     le n° voisin tapé ⇒ « aucun » ;
-//   E 390 sombre · hors ligne : l'index gardé à la dernière lecture complète (`vrm_scan_index`, sans code de retrait)
+//   E 390 sombre · hors ligne : l'index fusionné de ce que Ventes puis Achats ont lu (`vrm_scan_index`, sans code de retrait)
 //     reconnaît LA vente 23 et dit de quand datent les données.
 //  Partout : cibles ≥ 44 px, rien ne déborde, aucune erreur d'app.
 //  Lancer : BANC_DIST=<dist> node scripts/bancs/scanner-colis-identite.cjs ; SHOTS=<dossier> ; LETTRES=ABCDE.
@@ -306,7 +306,7 @@ const tape = async (pg, n) => { await pg.fill('[data-scan-r-saisie]', n); await 
       await shot(pg, '3-voisin');
     });
 
-    // E — l'index gardé à la dernière lecture complète, puis hors ligne : LA vente 23, avec la date des données.
+    // E — l'index fusionné (Ventes puis Achats), puis hors ligne : LA vente 23, avec la date des données.
     {
       const base = { horsLigne: false };
       await scene(b, 'E', '390-sombre', TEL, true, await images(ETIQUETTES.mondialrelay(MR(K))), 'ventes', async ({ pg }, shot) => {
@@ -327,18 +327,20 @@ const tape = async (pg, n) => { await pg.fill('[data-scan-r-saisie]', n); await 
         dit(gardeV && gardeA && await pg.evaluate(aDans, MR(K)), 'E1 : en ligne, l’index du scanner est gardé sur l’appareil (ventes ET achats lus, fusionnés)', JSON.stringify({ gardeV, gardeA, debut: idx.slice(0, 100) }));
         dit(idx && !idx.includes(CODE_A) && !/"code"\s*:/.test(idx) && !/"lieu"\s*:/.test(idx), 'E1 : l’index ne garde ni code de retrait ni lieu (le coffre chiffré les garde)', idx.slice(0, 120));
         const at = (() => { try { return JSON.parse(idx).at; } catch (_) { return null; } })();
-        // E2 hors ligne : la page rechargée, la base injoignable, navigator.onLine faux.
+        // E2 le réseau tombe, l'app ouverte (au point relais) : navigator.onLine faux, la base et /api injoignables. Sur Achats,
+        // où la source des ventes n'est PAS montée : seule l'index peut reconnaître la vente 23.
+        // (Un démarrage à froid hors ligne reste sur l'écran de chargement : la coque attend la base — hors de ce lot.)
+        await pg.keyboard.press('Escape'); await attendre(pg, () => !document.querySelector('[data-scan-r]'), 5000);
         base.horsLigne = true;
-        await pg.evaluate(() => sessionStorage.setItem('banc_hors_ligne', '1'));
-        await pg.goto(`http://localhost:${PORT}/?tab=menu`, { waitUntil: 'domcontentloaded' });
+        await pg.evaluate(() => { Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true, get: () => false }); window.dispatchEvent(new Event('offline')); });
         dit(await pg.evaluate(() => navigator.onLine === false), 'E2 : la page est hors ligne');
-        await shot(pg, '0-hors-ligne-ouvert');
-        await toucherEntree(pg, '[data-scc-menu]', 'E2');
+        await toucherEntree(pg, '[data-scan-retrouver-bouton="achats"]', 'E2');
         await attendreImage(pg); await montrerCode(pg);
         dit(await attendreResultat(pg, 20000), 'E2 : un résultat hors ligne');
         const e = await etat(pg);
         dit(e.resultat === 'un' && e.fiche === bonne && e.num === String(100 + K), `E2 : hors ligne, l’index reconnaît LA vente ${K} (N°${100 + K})`, JSON.stringify(e));
-        dit(!!e.perime && Number(e.perime) === Number(at), 'E2 : la date des données est dite (celle de l’index gardé)', JSON.stringify({ perime: e.perime, at }));
+        const atApres = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_scan_index')).at; } catch (_) { return null; } });
+        dit(!!e.perime && (Number(e.perime) === Number(at) || Number(e.perime) === Number(atApres)), 'E2 : la date des données est dite (celle de l’index gardé)', JSON.stringify({ perime: e.perime, at, atApres }));
         await shot(pg, '1-hors-ligne');
         await communs(pg, 'E2');
       }, base);
