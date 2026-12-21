@@ -7,7 +7,7 @@
 //  (`tiersDireTotaux`, ce que l'écriture a vraiment fait) partent vers le VRAI vrm-capte.js d'une fausse page kops.gg /
 //  v-tools.com, qui doit dire « Lu dans Kops : 2 comptes · 3 conversations · 3 achats », puis « C'est dans VRM ».
 //   T1  Kops : la phrase des totaux, attribut `data-totaux` = 2/3/3 ; nouvelles conversations dites ;
-//   T2  V-Tools : la même, « Lu dans V-tools : … » ;
+//   T2  V-Tools : la même, « Lu dans V-Tools : … » ; (21 déc., 5.753) Souk aussi, « Lu dans Souk : … » ;
 //   T3  « pas su » (lecture ratée) ⇒ « — », jamais 0 ;
 //   T4  aucune navigation, aucun clic : l'adresse de la page ne change pas pendant tout le banc.
 //  Images : 390 (tactile) et 1512.  `--sortie=<dossier>`.
@@ -82,11 +82,12 @@ async function passe(nav, { code, hote, url, nom, largeur, hauteur, mobile, rate
   try {
     for (const [largeur, hauteur, mobile] of [[1512, 900, false], [390, 844, true]]) {
       await passe(nav, { code: 't3', url: 'https://kops.gg/purchases', nom: 'Kops', largeur, hauteur, mobile });
-      await passe(nav, { code: 't2', url: 'https://v-tools.com/mes-commandes', nom: 'V-tools', largeur, hauteur, mobile });
+      await passe(nav, { code: 't2', url: 'https://v-tools.com/mes-commandes', nom: 'V-Tools', largeur, hauteur, mobile });   // 5.753 : son nom écrit juste
+      await passe(nav, { code: 't4', url: 'https://souk.to/app/transactions', nom: 'Souk', largeur, hauteur, mobile });   // 5.753 (`soukcapte`)
     }
     await passe(nav, { code: 't3', url: 'https://kops.gg/purchases', nom: 'Kops', largeur: 1512, hauteur: 900, mobile: false, rate: true });
     // T5 la carte « Lire Kops dans VRM ? » (tiers.html, fenêtre de l'icône) : « Autoriser » appelle chrome.permissions.request.
-    for (const [outil, scheme] of [['kops', 'dark'], ['vtools', 'light']]) {
+    for (const [outil, scheme] of [['kops', 'dark'], ['vtools', 'light'], ['souk', 'dark']]) {
       const ctx = await nav.newContext({ viewport: { width: 380, height: 560 }, colorScheme: scheme });
       const pg = await ctx.newPage();
       await pg.addInitScript(() => { window.__demandes = []; window.chrome = { runtime: { id: 'ext-banc', lastError: null, getURL: (x) => x, sendMessage: (m, cb) => { if (cb) cb({ ok: true }); } },
@@ -94,12 +95,29 @@ async function passe(nav, { code, hote, url, nom, largeur, hauteur, mobile, rate
       await pg.goto('file://' + path.join(P.EXT || path.join(__dirname, '..', '..', 'vinted-sync-extension'), 'tiers.html') + '?outil=' + outil);
       await pg.waitForTimeout(400);
       const titre = await pg.evaluate(() => (document.getElementById('titre') || {}).textContent || '');
-      dit(/Kops|V-?tools/i.test(titre), `T5 carte ${outil} : un titre qui nomme l’outil`, titre);
+      dit(/Kops|V-?tools|Souk/i.test(titre), `T5 carte ${outil} : un titre qui nomme l’outil`, titre);
       await photo(pg, `carte-${outil}-${scheme}`);
       await pg.click('#autoriser'); await pg.waitForTimeout(300);
       const d = await pg.evaluate(() => window.__demandes);
       dit(Array.isArray(d) && d.length === 1 && (d[0].origins || []).length > 0, `T5 carte ${outil} : « Autoriser » demande le droit (dans SON geste)`, JSON.stringify(d));
       await photo(pg, `carte-${outil}-${scheme}-ok`);
+      await ctx.close();
+    }
+    // T6 (21 déc., 5.753 `tiersoffre`) hors de l'offre 20 € : la carte de Souk dit l'offre, ouvre les offres de VRM, ne demande AUCUN droit.
+    {
+      const ctx = await nav.newContext({ viewport: { width: 380, height: 560 }, colorScheme: 'dark' });
+      const pg = await ctx.newPage();
+      await pg.addInitScript(() => { window.__demandes = []; window.__onglets = []; window.chrome = { runtime: { id: 'ext-banc', lastError: null, getURL: (x) => x, sendMessage: (m, cb) => { if (cb) cb({ ok: true }); } },
+        tabs: { create: (o) => { window.__onglets.push(o); } },
+        permissions: { request: (o, cb) => { window.__demandes.push(o); if (cb) cb(true); return Promise.resolve(true); }, contains: (o, cb) => { if (cb) cb(false); return Promise.resolve(false); } }, i18n: { getUILanguage: () => 'fr' } }; });
+      await pg.goto('file://' + path.join(P.EXT || path.join(__dirname, '..', '..', 'vinted-sync-extension'), 'tiers.html') + '?outil=souk&offre=non');
+      await pg.waitForTimeout(400);
+      const x = await pg.evaluate(() => ({ titre: (document.getElementById('titre') || {}).textContent || '', texte: (document.getElementById('texte') || {}).textContent || '', offre: document.body.getAttribute('data-tiers-offre') }));
+      dit(x.offre === 'non' && /Souk/.test(x.titre) && /20/.test(x.texte), 'T6 carte Souk hors offre : elle dit l’offre à 20 €', JSON.stringify(x));
+      await photo(pg, 'carte-souk-hors-offre');
+      await pg.click('#autoriser'); await pg.waitForTimeout(300);
+      const y = await pg.evaluate(() => ({ d: window.__demandes, o: window.__onglets }));
+      dit(y.d.length === 0 && y.o.length === 1 && /vrm\.center\/\?tab=settings&section=abonnement/.test(y.o[0].url), 'T6 carte Souk hors offre : aucun droit demandé, les offres de VRM ouvertes', JSON.stringify(y));
       await ctx.close();
     }
   } finally { await nav.close(); }
