@@ -91,10 +91,18 @@ const pouls = (tab) => {
 
 // ── le surlignage dans l'écran ───────────────────────────────────────────────
 const ATTR = 'data-vrm-nouveau';
+const AIR = 8;   // px d'air entre le voile et le contenu de la rangée
 function marquer(el, lib) {
   if (el.hasAttribute(ATTR)) return;
   el.setAttribute(ATTR, '');
-  if (getComputedStyle(el).position === 'static') { el.style.position = 'relative'; el.__vrmArrPos = true; }
+  const cs = getComputedStyle(el);
+  if (cs.position === 'static') { el.style.position = 'relative'; el.__vrmArrPos = true; }
+  // 8 px d'air autour du contenu : la rangée s'élargit de 8 px de chaque côté (marge négative = remplissage en plus),
+  // son contenu reste exactement à sa place — rien ne bouge à l'apparition ni au départ.
+  const px = (v) => parseFloat(v) || 0;
+  el.__vrmArrAir = { ml: el.style.marginLeft, mr: el.style.marginRight, pl: el.style.paddingLeft, pr: el.style.paddingRight };
+  el.style.marginLeft = (px(cs.marginLeft) - AIR) + 'px'; el.style.marginRight = (px(cs.marginRight) - AIR) + 'px';
+  el.style.paddingLeft = (px(cs.paddingLeft) + AIR) + 'px'; el.style.paddingRight = (px(cs.paddingRight) + AIR) + 'px';
   const tag = document.createElement('span'); tag.className = 'vrm-nouveau-tag'; tag.setAttribute('data-vrm-nouveau-tag', ''); tag.textContent = lib;
   el.appendChild(tag);
 }
@@ -102,6 +110,7 @@ function demarquer(el) {
   el.removeAttribute(ATTR); el.removeAttribute('data-vrm-nouveau-fin');
   for (const t of el.querySelectorAll(':scope > [data-vrm-nouveau-tag]')) t.remove();
   if (el.__vrmArrPos) { el.style.position = ''; delete el.__vrmArrPos; }
+  const a = el.__vrmArrAir; if (a) { el.style.marginLeft = a.ml; el.style.marginRight = a.mr; el.style.paddingLeft = a.pl; el.style.paddingRight = a.pr; delete el.__vrmArrAir; }
 }
 const toutDemarquer = () => { for (const el of document.querySelectorAll(`[${ATTR}]`)) demarquer(el); };
 
