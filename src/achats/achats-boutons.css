@@ -7,7 +7,7 @@
    fin, 14 px ; même hauteur pour toute la rangée (36 dessinés à l'ordinateur). Le CHOIX = la tuile enfoncée-allumée de §7 : surface
    un cran plus claire (plus foncée en clair), texte à l'encre en gras, et la DIODE (un trait court à l'accent, sous le libellé) —
    jamais un aplat blanc, jamais une capsule. Plusieurs sites cochés : chacun le même dessin.
-   Où : la tête d’Achats (Calculette, Relier, « Mode relais », « Scanner », « ⋯ »), la rangée des sites et « Comptes » (`[data-achats-barre]`, aussi dans la feuille
+   Où : la tête d’Achats (Calculette, Relier, « Scanner », « ⋯ »), chaque bouton « Mode relais » (`[data-relais-ouvrir]`), la rangée des sites et « Comptes » (`[data-achats-barre]`, aussi dans la feuille
    du « ⋯ » au téléphone), la barre d'outils (cases, recherche, Priorité : `.av3-outils`). Rien d'autre dans l'app ne change.
    Banc : scripts/bancs/achats-boutons.cjs (hauteur, rayon, police et choix mesurés sur les styles calculés).
    Dans la couche vrm-v3 (la PREMIÈRE déclarée : un !important y gagne sur toutes les autres couches et hors couche). */
@@ -29,6 +29,7 @@ html:root:root:root:root:root:root body :is(
   .av3-outils .av3-tri,
   [data-ach-titre] .vrm-achats-scan .n-v3-pilule,
   .vrm-achats-gestes .n-bouton,
+  .n-bouton[data-relais-ouvrir],
   [data-ach-titre-ordi-v3] [data-ach-plus],
   .av3-v4 .stc-b .stc-puce
 ) {
@@ -43,7 +44,7 @@ html:root:root:root:root:root:root body :is(
   transition: background-color 90ms ease, box-shadow 90ms ease;
 }
 /* Le contour dessiné en pseudo-élément (`n-contour`) et la pilule intérieure ne dessinent plus rien : la tuile est le bouton. */
-html:root:root:root:root:root:root body :is([data-achats-barre] .n-fsc .n-ad-puce, .av3-outils .n-v3-compteur, .av3-outils .av3-tri, [data-ach-titre] .vrm-achats-scan .n-v3-pilule, .vrm-achats-gestes .n-bouton, .av3-v4 .stc-b .stc-puce)::before {
+html:root:root:root:root:root:root body :is([data-achats-barre] .n-fsc .n-ad-puce, .av3-outils .n-v3-compteur, .av3-outils .av3-tri, [data-ach-titre] .vrm-achats-scan .n-v3-pilule, .vrm-achats-gestes .n-bouton, .n-bouton[data-relais-ouvrir], .av3-v4 .stc-b .stc-puce)::before {
   content: none !important; display: none !important;
 }
 html:root:root:root:root:root:root body [data-achats-barre] .n-fsc .n-ad-puce > .n-ad-puce-pilule {
@@ -62,7 +63,7 @@ html:root:root:root:root:root:root body [data-achats-barre] .n-fsc .n-ad-puce .n
 
 /* Au survol (pointeur fin) : la surface s'éclaire d'un cran. */
 @media (hover: hover) and (pointer: fine) {
-  html:root:root:root:root:root:root body :is([data-achats-barre] .n-fsc .n-ad-puce, .av3-outils .n-v3-compteur, .av3-outils .av3-tri, [data-ach-titre] .vrm-achats-scan .n-v3-pilule, .vrm-achats-gestes .n-bouton, [data-ach-titre-ordi-v3] [data-ach-plus]):not([aria-pressed="true"]):not([aria-checked="true"]):not(.is-actif):hover {
+  html:root:root:root:root:root:root body :is([data-achats-barre] .n-fsc .n-ad-puce, .av3-outils .n-v3-compteur, .av3-outils .av3-tri, [data-ach-titre] .vrm-achats-scan .n-v3-pilule, .vrm-achats-gestes .n-bouton, .n-bouton[data-relais-ouvrir], [data-ach-titre-ordi-v3] [data-ach-plus]):not([aria-pressed="true"]):not([aria-checked="true"]):not(.is-actif):hover {
     background: var(--av-btn-survol) !important;
   }
 }

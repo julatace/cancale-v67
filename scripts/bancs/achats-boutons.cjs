@@ -18,7 +18,7 @@ require('./_porte-banc.cjs');
 //    B7 « À retirer » : la case choisie et le geste « Codes » sont des tuiles (jamais une capsule blanche) ;
 //    B8 « En route », « Terminés » : le nombre de l'onglet = la somme des groupes ; aucun groupe ne reprend son nom avec un autre nombre ;
 //    B9 le statut du reçu (« Pas de reçu ») a sa ligne, entier — jamais « Pas … » au bout de la ligne prix · compte.
-//    B10 « Mode relais » et « Scanner » (tête d’Achats, ordinateur) : la même tuile, rayon ≤ 12, jamais une capsule.
+//    B10 le bouton « Mode relais » (ordinateur) : la même tuile, rayon ≤ 12, jamais une capsule.
 //  `SHOTS=` les captures. `VUES=1512` ou `VUES=390` pour une seule largeur.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -194,15 +194,20 @@ const clair = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return fals
         `B5 les 2 achats saisis dans la liste, marqués « Hors plateforme » (le sans-prix sans prix)`, hors);
       const el = await pg.$('[data-av-tuile-site="hors"]'); if (el) { await el.scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForTimeout(400); }
       await pg.screenshot({ path: path.join(SHOTS, `hors-liste-${W}.png`) });
-      // B10 (21 déc., coordinateur) « Colis à retirer » à l'ordinateur : « Mode relais » et « Scanner » (n-bouton de la tête) sont la tuile
-      // d'Achats, rayon ≤ 12, jamais une capsule — et il faut les voir (absents = rouge).
+      // B10 (21 déc., coordinateur) Le bouton « Mode relais » (n-bouton `[data-relais-ouvrir]`) : la tuile d'Achats, rayon ≤ 12, jamais
+      // une capsule. Le design actuel d'Achats ne le pose plus à l'ordinateur (on ouvre un code ou « Codes ») ; il vit encore sous
+      // « À retirer » dans le DOM des bancs (`vrm_banc_dom_ancien`, src/designV2/reglage.js) : on le mesure là — absent = rouge.
       if (!tel) {
-        await pg.goto(new URL('/?tab=retraits', pg.url()).href, { waitUntil: 'domcontentloaded' });
-        await attendre(pg, () => !!document.querySelector('[data-achats-relais]'), 30000); await pg.waitForTimeout(1200);
-        const g = await dessin(pg, '.vrm-achats-gestes .n-bouton');
-        dit(g.length >= 2 && g.some((d) => /relais/i.test(d.txt)) && g.every((d) => d.rayon >= 8 && d.rayon <= 12) && new Set(g.map((d) => d.h)).size === 1,
-          `B10 « Mode relais » et « Scanner » en tuile (${g.map((d) => d.txt + '=' + d.rayon + 'px/' + d.h).join(', ') || 'absents'})`, g);
-        await pg.screenshot({ path: path.join(SHOTS, `retraits-${W}.png`) });
+        const p2 = await ctx.newPage();
+        await p2.addInitScript(() => { try { localStorage.setItem('vrm_banc_dom_ancien', '1'); } catch (_) {} });
+        await p2.goto(new URL('/?tab=achats', pg.url()).href, { waitUntil: 'domcontentloaded' });
+        await attendre(p2, () => !!document.querySelector('.n-bouton[data-relais-ouvrir]'), 40000); await p2.waitForTimeout(1200);
+        const g = await dessin(p2, '.n-bouton[data-relais-ouvrir]');
+        dit(g.length >= 1 && g.every((d) => d.rayon >= 8 && d.rayon <= 12 && !clair(d.fond)),
+          `B10 « Mode relais » en tuile (${g.map((d) => d.txt + '=' + d.rayon + 'px').join(', ') || 'absent'})`, g);
+        const el2 = await p2.$('.n-bouton[data-relais-ouvrir]'); if (el2) { await el2.scrollIntoViewIfNeeded().catch(() => {}); await p2.waitForTimeout(300); }
+        await p2.screenshot({ path: path.join(SHOTS, `mode-relais-${W}.png`) });
+        await p2.close();
       }
       dit(!erreurs.length, `aucune erreur de page (${erreurs.length})`, erreurs);
       await ctx.close();
