@@ -47,6 +47,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'codes-anti-robot', date: '2026-12-20', titre: 'Code de connexion mieux protégé', phrase: 'Cinq codes faux : le champ fait une pause.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., vendue-bandeau) Julien : « ça fait que me proposer ça tout en haut […] les annonces ne sont même plus en ligne ».
   { id: 'vendue-retirer-utile', date: '2026-12-20', titre: 'Vendu ailleurs : seulement ce qui reste', phrase: 'Une annonce encore en ligne ailleurs, un bouton.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'ebay', 'vestiaire', 'vinted'] },
+  // (20 déc., refonte de l'onglet eBay) Julien : « c'est un peu bizarre, c'est mal foutu ». La grille des autres sites, des tuiles.
+  { id: 'ebay-onglet-refait', date: '2026-12-20', titre: 'L’onglet eBay refait', phrase: 'Ventes, offres, messages, chiffres : une case chacun.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-ebe-accueil]' },
   // (20 déc., equipe-bientot) Julien : « mets-le arrive bientôt, on le fera plus tard ». Le mode équipe est mis de côté.
   { id: 'equipe-bientot', date: '2026-12-20', titre: 'Mode équipe : bientôt', phrase: 'Inviter un aide arrive plus tard.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., groupe-unique) Julien : « créer un groupe dans Carte alors qu'on a un onglet Groupe exprès ». Créer et gérer : l'onglet Groupes seul.

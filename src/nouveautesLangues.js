@@ -24,6 +24,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Venduto altrove: solo ciò che resta', 'Un annuncio ancora online altrove, un pulsante.'],
     de: ['Woanders verkauft: nur was bleibt', 'Eine Anzeige noch woanders online, ein Knopf.'],
   },
+  'ebay-onglet-refait': {
+    en: ['The eBay tab, redone', 'Sales, offers, messages, figures: one tile each.'],
+    es: ['La pestaña eBay, rehecha', 'Ventas, ofertas, mensajes, cifras: una casilla cada uno.'],
+    it: ['La scheda eBay, rifatta', 'Vendite, offerte, messaggi, cifre: una casella ciascuno.'],
+    de: ['Der eBay-Tab, neu gemacht', 'Verkäufe, Angebote, Nachrichten, Zahlen: je eine Kachel.'],
+  },
   'equipe-bientot': {
     en: ['Team mode: coming soon', 'Inviting a helper comes later.'],
     es: ['Modo equipo: pronto', 'Invitar a un ayudante llegará más tarde.'],
