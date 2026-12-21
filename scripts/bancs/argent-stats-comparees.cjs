@@ -19,7 +19,8 @@
 //       un bloc sur une autre période la NOMME dans son en-tête (le Bénéfice : « N derniers mois », N = ses colonnes) ;
 //    S11 (21 déc.) rien n'est coupé dans la barre des rubriques (390 compris), aucune sous « 30 j » ;
 //    S12 (21 déc.) « Compléter les prix d'achat » : une tuile rayon ≤ 12, jamais une capsule ;
-//    S13 (21 déc.) relevé vide : la marque d'une vente vient de SON annonce par identité (transaction → item_id → `brand_title`).
+//    S13 (21 déc.) relevé vide : la marque d'une vente vient de SON annonce par identité (transaction → item_id → `brand_title`) ;
+//    S14 (21 déc.) Argent · Mois au téléphone (390, 375, 360) : chaque rangée tient libellé et montant, jamais « … » ni débord.
 //  SHOTS=<dossier> : les captures. BANC_DIST=<dist d'avant> : doit être ROUGE.
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -264,6 +265,38 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
       const cles13 = S13.parts.map((x) => x[0]); const som13 = S13.parts.reduce((t, x) => t + Number(x[1] || 0), 0);
       J.dit(vue, 'S13 relevé vide : chaque vente prend la marque de SON annonce (Nike, Asics), aucune « non renseignée », aucune marque du titre ; la somme = la tuile',
         cles13.includes('nike') && cles13.includes('asics') && cles13.every((k) => k === 'nike' || k === 'asics') && String(som13) === S13.tuile && S13.total === S13.tuile, JSON.stringify(S13));
+
+      // S14 — (21 déc., le coordinateur : « 1 623,00 € déborde de la rangée Vendu au téléphone ») Argent · Mois au téléphone : chaque
+      // rangée de chiffres (`.n-v4-r`) tient son libellé ET son montant (4 chiffres et plus) dans la rangée, à 390, 375 et 360 px —
+      // par un retour à la ligne, jamais par des points de suspension ni un texte rogné.
+      if (tel) {
+        await B.aller(pg, 'compta', 3500);
+        await pg.waitForSelector('[data-arg-v4-vue] .n-v4-r', { timeout: 20000 }).catch(() => {});
+        const S14 = [];
+        for (const W of [390, 375, 360]) {
+          await pg.setViewportSize({ width: W, height: 844 }); await pg.waitForTimeout(500);
+          S14.push(await pg.evaluate((W) => {
+            const rangs = [...document.querySelectorAll('.vrm-main [data-arg-v4-vue] .n-v4-r')].filter((r) => r.getBoundingClientRect().width > 0);
+            const mal = [];
+            for (const r of rangs) {
+              const R = r.getBoundingClientRect();
+              for (const e of r.querySelectorAll('*')) {
+                const q = e.getBoundingClientRect(); if (!q.width) continue;
+                const cs = getComputedStyle(e);
+                const hors = q.right > R.right + 0.5 || q.left < R.left - 0.5 || q.right > W + 0.5;
+                const rogne = cs.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth + 1;
+                if (hors || rogne) { mal.push(`${(r.innerText || '').replace(/\s+/g, ' ').slice(0, 50)} › ${(e.innerText || '').trim().slice(0, 24)}${rogne ? ' (rogné)' : ''}`); break; }
+              }
+            }
+            const quatre = rangs.filter((r) => /\d[\s\u202f\u00a0]?\d{3},\d{2}/.test(r.innerText || '')).length;
+            return { W, n: rangs.length, quatre, mal };
+          }, W));
+        }
+        await pg.setViewportSize({ width: 390, height: 844 });
+        J.dit(vue, 'S14 Argent · Mois au téléphone (390, 375, 360) : chaque rangée tient libellé et montant (4 chiffres et plus), sans « … » ni débord',
+          S14.every((x) => x.n >= 2 && x.quatre >= 1 && !x.mal.length), JSON.stringify(S14));
+        if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `mois-${vue}.png`) }).catch(() => {});
+      }
     } catch (e) { J.dit(vue, 'le banc a tourné jusqu’au bout', false, e.message); }
     await ctx.close();
   }
