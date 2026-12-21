@@ -30,6 +30,7 @@ export default {
   "pl.pret.plusTard": "Cuando quieras",
   "pl.places.groupe": "Cuentas con plaza",
   "pl.places.liberer": "Liberar esta plaza",
+  "pl.places.libererCourt": "Liberar",
   "pl.places.compte": "Cuenta {id}",
   "pl.places.gelee": "Plaza libre",
   "pl.places.geleeLe": "El {date}",

@@ -158,7 +158,7 @@ const charger = async (f) => { try { return await import(pathToFileURL(path.join
   dit(/mode=liberer-place/.test(reg) && /confirmer=\{askConfirm\}/.test(reg), 'Libérer : la route, après confirmation');
   const pc = sansCommentaires(lire('src/abonnement/PlacesComptes.jsx'));
   dit(/const ok = await confirmer\([\s\S]*?if \(!ok\) return;[\s\S]*?envoyer\(p\.compte\)/.test(pc), 'rien ne part sans SA confirmation');
-  dit(/variante="secondaire"/.test(pc) && !/variante="plein"|variante="primaire"/.test(pc), '« Libérer » n’est pas le plein de l’écran');
+  dit(/variante="(secondaire|discret)"/.test(pc) && !/variante="plein"|variante="primaire"/.test(pc), '« Libérer » n’est pas le plein de l’écran');
 
   // ── T. LES TEXTES ─────────────────────────────────────────────────────────
   console.log('T · Les textes');

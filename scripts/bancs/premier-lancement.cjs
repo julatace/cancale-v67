@@ -186,17 +186,19 @@ async function partieOffre(nav, W, sombre) {
   const tel = W < 600;
   const base = nouvelleBase();
   base.lignes.push({ id: 'main', data: { vrm_parcours_nouveau: { etape: 'offre', vues: ['plateformes', 'offre'] }, vrm_plateformes_affichees: { sites: ['vinted'], at: new Date().toISOString() } } });
-  base.abo = { status: 503, corps: { erreur: 'base-injoignable' } };
   const { ctx, pg, journal } = await ouvrir(nav, { W, base, sombre, ancien: false });
   await pg.goto(ORIGINE + '/?tab=journee', { waitUntil: 'domcontentloaded' });
   const ouvert = await pg.waitForSelector('[data-parcours-nouveau][data-pn-etape="offre"]', { timeout: 30000 }).then(() => true).catch(() => false);
   dit(ouvert, `${etq} un compte neuf reprend à SON étape : « Choisis ton offre »`);
   if (!ouvert) { await shot(pg, `o-${W}-RATE`); await ctx.close(); return; }
   dit(await pg.getAttribute('[data-parcours-nouveau]', 'data-pn-rang') === '2/4', `${etq} « Étape 2 sur 4 »`, await pg.getAttribute('[data-parcours-nouveau]', 'data-pn-rang'));
-  dit(await attendre(pg, async () => (await pg.getAttribute('[data-pl-offre-etat]', 'data-pl-offre-etat')) === 'passu', 8000), `${etq} le serveur muet ⇒ « Pas pu vérifier » (jamais « fait »)`, await pg.getAttribute('[data-pl-offre-etat]', 'data-pl-offre-etat'));
+  // Le serveur devient muet pendant qu'il regarde : « Pas pu vérifier », jamais « fait ».
+  base.abo = { status: 503, corps: { erreur: 'base-injoignable' } };
+  dit(await attendre(pg, async () => (await pg.getAttribute('[data-pl-offre-etat]', 'data-pl-offre-etat')) === 'passu', 15000), `${etq} le serveur muet ⇒ « Pas pu vérifier » (jamais « fait »)`, await pg.getAttribute('[data-pl-offre-etat]', 'data-pl-offre-etat'));
+  await shot(pg, `o-${W}${sombre ? '-sombre' : ''}-0-passu`);
   base.abo = { status: 200, corps: { ok: true, proprietaire: false, plan: 'gratuit', actif: false } };
   dit(await attendre(pg, async () => (await pg.getAttribute('[data-pl-offre-etat]', 'data-pl-offre-etat')) === 'afaire', 15000), `${etq} lu Gratuit, rien choisi ⇒ « À faire », l'offre d'aujourd'hui dite`, await pg.getAttribute('[data-pl-offre-etat]', 'data-pl-offre-etat'));
-  dit(await pg.getAttribute('[data-pl-offre="gratuit"]', 'aria-checked') === 'true', `${etq} Gratuit coché par défaut (sans carte)`);
+  dit((await pg.getAttribute('[data-pl-offre="gratuit"]', 'data-pl-choisie')) === '1' && (await pg.locator('[data-pl-offre="gratuit"] [aria-pressed="true"]').count()) === 1, `${etq} Gratuit coché par défaut (sans carte)`);
   dit(/Gratuit/.test(await pg.locator('[data-pn-plein]').innerText()), `${etq} le plein : « Continuer en Gratuit »`);
   await juger(pg, etq, 'offre', tel); await shot(pg, `o-${W}${sombre ? '-sombre' : ''}-1-offre`);
   await pg.click('[data-pl-offre="extension"]');

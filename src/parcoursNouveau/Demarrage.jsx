@@ -107,12 +107,12 @@ function PageOffre({ offre, choix, setChoix }) {
         <Rangee titre={tr('pl.offre.aujourdhui')} valeur={valeurOffre(offre)} valeurForte={offre.etat === 'fait'} attrs={{ role: 'status' }}/>
         {offre.etat === 'attente' ? <Rangee titre={tr('pl.offre.attente', { nom: tr(cleNomOffre(offre.voulue)) })} attrs={{ 'data-pl-offre-attente': offre.voulue }}/> : null}
       </Groupe>
-      <Groupe titre={tr('pl.offre.choix')} attrs={{ role: 'radiogroup', 'aria-label': tr('pl.offre.titre') }}>
+      <Groupe titre={tr('pl.offre.choix')} attrs={{ 'aria-label': tr('pl.offre.titre') }}>
         {OFFRES_PARCOURS.map((o) => (
           <Rangee key={o} titre={tr(cleNomOffre(o))} sousTitre={tr('pl.offre.sous.' + o, { n: LIMITES_OFFRES[o].comptesVinted || 0 })} sousLignes={2}
             valeur={prixOffre(o)}
             fin={<span className="dm-coche" data-dm-coche={choix === o ? '1' : '0'} aria-hidden="true">{choix === o ? <svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/></svg> : null}</span>}
-            onClick={() => setChoix(o)} attrs={{ 'data-pl-offre': o, role: 'radio', 'aria-checked': choix === o ? 'true' : 'false' }}/>
+            onClick={() => setChoix(o)} attrs={{ 'data-pl-offre': o, 'data-pl-choisie': choix === o ? '1' : '0', 'aria-pressed': choix === o ? 'true' : 'false' }}/>
         ))}
       </Groupe>
     </>

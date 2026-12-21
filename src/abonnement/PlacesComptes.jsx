@@ -31,7 +31,7 @@ export default function PlacesComptes({ x, comptes, Groupe, Rangee, Bouton, conf
     <Groupe titre={tr('pl.places.groupe')} data-places="lu" data-places-n={l.places.length} data-places-gelees={l.gelees.length}>
       {l.places.map((p) => (
         <Rangee key={p.compte} titre={p.nom || tr('pl.places.compte', { id: p.compte })} data-place={p.compte} data-place-rang={p.rang}
-          apres={<Bouton variante="secondaire" data-place-liberer={p.compte} disabled={!!occupe} onClick={() => liberer(p)}>{occupe === p.compte ? '…' : tr('pl.places.liberer')}</Bouton>}/>
+          apres={<Bouton variante="discret" data-place-liberer={p.compte} aria-label={tr('pl.places.liberer')} disabled={!!occupe} onClick={() => liberer(p)}>{occupe === p.compte ? '…' : tr('pl.places.libererCourt')}</Bouton>}/>
       ))}
       {l.gelees.map((g) => (
         <Rangee key={'g' + g.rang} titre={tr('pl.places.gelee')} data-place-gelee={g.rang} valeur={tr('pl.places.geleeLe', { date: dateCourte(g.jusqua) })}/>
