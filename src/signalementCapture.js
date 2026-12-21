@@ -21,6 +21,17 @@ const DELAI_MS = 8000;
 export const estSensible = (n) => !!(n && n.nodeType === 1 && n.matches && n.matches(SELECTEUR_SENSIBLE));
 const estFeuilleSignaler = (n) => !!(n && n.nodeType === 1 && n.classList && n.classList.contains('vrm-fs-cadre') && n.querySelector && n.querySelector('[data-feuille-signaler]'));
 
+// (21 déc.) Ce qu'on ne voit pas n'est pas recopié : html-to-image recopie TOUS les styles calculés de chaque nœud ; sur
+// un écran long (Réglages, une liste de 1 000 articles) le clone du corps entier bloquait la page jusqu'à la faire tomber
+// (mesuré par le banc signaler-capture : onglet planté). Un élément non rendu (`display:none`) ou entièrement hors de la
+// fenêtre (marge de 40 px) est sauté avec tout ce qu'il contient ; `display:contents` n'a pas de boîte, il est gardé.
+export const horsDeVue = (n, l, h) => {
+  if (!n || n.nodeType !== 1 || !n.getBoundingClientRect) return false;
+  if (!n.getClientRects().length) { try { return getComputedStyle(n).display !== 'contents'; } catch (_) { return false; } }
+  const r = n.getBoundingClientRect(), m = 40;
+  return r.bottom < -m || r.right < -m || r.top > h + m || r.left > l + m;
+};
+
 // La capture : une image JPEG (data URL) ≤ CAPTURE_MAX, ou null.
 export async function captureEcran({ doc = (typeof document !== 'undefined' ? document : null), win = (typeof window !== 'undefined' ? window : null), lib = null } = {}) {
   if (!doc || !win || !doc.body) return null;
@@ -31,11 +42,11 @@ export async function captureEcran({ doc = (typeof document !== 'undefined' ? do
     const travail = toCanvas(doc.body, {
       width: l, height: h, pixelRatio: 1, cacheBust: false, skipFonts: true, imagePlaceholder: GRIS, backgroundColor: fond,
       style: { transform: `translate(${-Math.round(win.scrollX || 0)}px, ${-Math.round(win.scrollY || 0)}px)`, transformOrigin: '0 0' },
-      filter: (n) => !estFeuilleSignaler(n) && !estSensible(n) && !(n && n.tagName === 'IFRAME'),
+      filter: (n) => !estFeuilleSignaler(n) && !estSensible(n) && !(n && n.tagName === 'IFRAME') && !horsDeVue(n, l, h),
     });
     const delai = new Promise((r) => setTimeout(() => r(null), DELAI_MS));
     const c = await Promise.race([travail, delai]);
-    if (!c || !c.getContext) return null;
+    if (!c || !c.getContext) { pasPrise(win, c ? 'forme' : 'delai'); return null; }
     // Tenir sous la borne : qualité puis taille.
     for (const [q, k] of [[0.72, 1], [0.55, 1], [0.5, 0.75], [0.45, 0.5]]) {
       let src = c;
@@ -43,6 +54,8 @@ export async function captureEcran({ doc = (typeof document !== 'undefined' ? do
       const url = src.toDataURL('image/jpeg', q);
       if (url.length <= CAPTURE_MAX && /^data:image\/jpeg;base64,/.test(url)) return url;
     }
-    return null;
-  } catch (_) { return null; }
+    pasPrise(win, 'trop-lourde'); return null;
+  } catch (e) { pasPrise(win, String((e && (e.message || e.type)) || e || 'erreur').slice(0, 120)); return null; }
 }
+// Pourquoi la capture n'a pas été prise : une ligne dans la console (pour un banc ou un dépannage), rien d'envoyé.
+function pasPrise(win, raison) { try { win.console.info('[vrm] capture pas prise :', raison); } catch (_) {} }
