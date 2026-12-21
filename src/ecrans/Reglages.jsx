@@ -3005,7 +3005,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (8 nov.) Le centre d'aide (vrm.center/aide, public/aide/) : des articles courts, une recherche.
       { id:'telephone-ordinateur', type:'panneau', ic:'telOrdi', lib:tr('reglages.telephone-ordinateur.lib'), desc:tr('reglages.telephone-ordinateur.desc'), data:{ 'data-reglage-telephone-ordinateur':'' }, el:<TelephoneOuOrdinateur/> },
       // (20 déc., demos-anim) Les démos « Voir comment ça marche » : chacune rejouable ici (src/demos/), sur SON toucher.
-      { id:'demos', type:'panneau', nu:true, ic:'play', lib:tr('demo.reglages.lib'), desc:tr('demo.reglages.desc'), data:{ 'data-reglage-demos':'' },
+      { id:'demos', type:'panneau', nu:true, ic:'film', lib:tr('demo.reglages.lib'), desc:tr('demo.reglages.desc'), data:{ 'data-reglage-demos':'' },
         el:<div style={{display:'flex',flexWrap:'wrap',gap:8,padding:'8px 16px 12px'}}>
           {IDS_DEMOS_R.map((id)=><Bouton key={id} variante="secondaire" onClick={()=>{ try { window.dispatchEvent(new CustomEvent('vrm:demo', { detail: id })); } catch (_) {} }} data-demo-revoir={id}>{tr('demo.titre.'+id)}</Bouton>)}
         </div> },
