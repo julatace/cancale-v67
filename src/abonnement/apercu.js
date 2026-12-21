@@ -34,6 +34,10 @@ export function lignesDeListe(el) {
   // (20 déc.) Les cellules d'une rangée de tableau sont des COLONNES, pas des lignes.
   if (el.tagName === 'TR') return null;
   const enfants = Array.from(el.children || []);
+  // (20 déc.) Le corps d'un tableau est une liste de données quelle que soit sa longueur : 3 ventes à envoyer
+  // restaient toutes floutées (aucune liste de 4), contre « les 3 premières lignes nettes ».
+  const sure = el.tagName === 'TBODY';
+  if (sure) { const tr = enfants.filter((c) => c.tagName === 'TR'); return tr.length ? tr : null; }
   if (enfants.length < 4) return null;
   const n = new Map();
   for (const c of enfants) { const s = signature(c); n.set(s, (n.get(s) || 0) + 1); }

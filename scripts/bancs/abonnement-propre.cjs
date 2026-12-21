@@ -237,7 +237,11 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         await capture(pg, `apercu-${tab}-${largeur}${sombre ? '-sombre' : ''}`);
         // Aucune action : un clic sur un bouton NET de l'écran est arrêté.
         const avant = { ecr: rest.ecritures, url: pg.url() };
-        const b = pg.locator(`[data-attente-ecran="${tab}"] button:not([data-apercu-floute]):not([data-apercu-floute] button):not([inert] button):visible`).first();
+        // Un bouton NET (ni flouté ni dans un bloc flouté) ; s'il n'y en a aucun (tout bouton flouté, 20 déc.), un élément net
+        // de l'écran (titre, ligne de l'extrait) : le geste doit être arrêté pareil, et faire signe à la carte.
+        const PAS_FLOU = ':not([data-apercu-floute]):not([data-apercu-floute] *):not([inert] *)';
+        let b = pg.locator(`[data-attente-ecran="${tab}"] button${PAS_FLOU}:visible`).first();
+        if (!(await b.count())) b = pg.locator(`[data-attente-ecran="${tab}"] :is(h1, h2, h3, tr, li, [role="row"])${PAS_FLOU}:visible`).first();
         const nb = await b.count();
         if (nb) await b.click({ timeout: 3000 }).catch(() => {});
         await pg.waitForTimeout(700);
