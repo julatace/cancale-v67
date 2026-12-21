@@ -73,3 +73,51 @@ boutons, libellés au-dessus, erreur pendant la frappe, saisie tolérante, une a
 
 ## Gestes de Julien
 Installer l'extension 5.750.0 (remplacer le dossier, ⟳ dans chaque Chrome).
+
+---
+
+# Phase 2 — « Publier en série » (21 déc., soir)
+
+## Ce que Julien a dit
+Après la vidéo d'Optisell (TikTok) : « en gros, je vais pouvoir faire ça sur VRM » ; puis « tu fais exactement ce qu'il fait,
+modification des photos, modification du fond. Tu fais absolument tout parfaitement. Et ça doit être gratuit, bien sûr, pour moi ».
+Décision : le **fond propre** est PERMIS dans ce parcours pour toutes les plateformes (remplace le 17 oct. ici ; CLAUDE.md §3
+« Détourage »), éteint par défaut, « Studio » quand il l'allume.
+
+## Ce qui est livré (`src/serie/`)
+- **Entrée** : le « + » → « Publier en série » (il choisit ses photos, la feuille s'ouvre avec elles) — `ouvrirSerie`, `HoteSerie`
+  (src/App.jsx). Tout VRM (`filigraneIci`) ; Gratuit/Extension ⇒ une ligne de l'offre, rien d'autre.
+- **Photos → articles** (`serie.js`) : une photo = un article ; « Même article » (un toucher, `aria-pressed`) ou glisser une photo sur
+  la précédente (ordinateur) ; seules des photos CONSÉCUTIVES se regroupent ; « 12 photos · 10 articles » en direct.
+- **Traitement local** (`traitement.js`, pixels dans un worker `pixels.worker.js`, repli sur la page) : cadrage 3:4, lumière sur la
+  LUMINANCE seule (la mesure d'`autoPhoto.js` refuse un changement suspect), netteté + débruitage légers (même décalage sur les trois
+  canaux : la teinte ne bouge pas). « Fond propre » : `masqueLocal` (U²-Net du studio, local), l'article posé au MÊME gabarit sur
+  toute la série (74 % du cadre, posé un peu sous le centre), ombre de contact douce, fond dessiné (blanc cassé, gris clair, béton,
+  bois clair, dégradé). Préréglages « photo vendeur » : **Studio** (blanc cassé), **Béton**, **Lifestyle clair** (bois clair) —
+  un fond + une lumière, aucun contenu inventé. Détourage impossible ⇒ la photo garde son fond, dit sur l'article.
+- **Analyse** (`analyse.js`) : la même que Nouvel article (IA du navigateur sur Chrome d'ordinateur, sinon les règles ; catégorie
+  rapportée à un vrai nœud ; prix = médiane de SES articles du même modèle, « à vérifier »). Aucune clé, aucun serveur.
+- **Grille** : progression « Photos n sur N » + barre ; chaque article : Photos… · Analyse… · À vérifier · Prêt · Envoyé (N°).
+  100 photos : vignettes 240 px, `content-visibility`, une photo à la fois, la main rendue entre deux.
+- **Relire un article** : avant/après (curseur), le titre proposé (« Accepter le titre » / Modifier), les champs de Nouvel article
+  (`ChampsDetails`, `ChampsPrix`), « Valider l'article ».
+- **« Tout publier (n) »** : les PRÊTS seulement ; la file lue d'abord (pas lue ⇒ rien écrit, rien réservé) ; jamais plus que la
+  place de la file (200) — le reste dit « attendent de la place » ; un N° neuf chacun (`creerArticleEnAttente`), les photos TRAITÉES
+  publiées, les ORIGINAUX gardés dans le dossier (`<id>-orig-k`, hors `depot.photos`) ; extension connectée ⇒ part maintenant,
+  sinon « plus tard » (la tâche attend son accord au robot), compte interdit ⇒ rien. Les plafonds et délais au hasard sont ceux de
+  l'extension (une tâche à la fois, 50/h…) — rien n'est contourné.
+- **Un seul article** : la même carte « Fond propre » dans Nouvel article (Tout VRM), même réglage ; les originaux gardés.
+
+## Preuves
+- `scripts/bancs/publier-serie.cjs` (390 tactile clair, 1512 sombre ; `--prouve` : 10 mutations) — photos SYNTHÉTIQUES ;
+  `ORT_DIST=<dist onnxruntime-web 1.22.0>` fait tourner le VRAI U²-Net (le banc sert le modèle et l'ORT localement).
+- `VIDEO=<dossier>` filme la démo à 390 px.
+
+## La vue « pliée / portée » générée — pas faite, pourquoi
+Ce que montre Optisell (l'article plié, porté) est une IMAGE GÉNÉRÉE. Ce qu'il faudrait vraiment :
+- un modèle de diffusion d'image à image (Stable Diffusion 1.5/SDXL + ControlNet ou IP-Adapter pour garder l'article) : 2 à 7 Go de
+  poids, un GPU de 8 Go ou plus ; dans le navigateur (WebGPU) les essais publics tournent SD-Turbo en 512 px, ~2 Go à télécharger,
+  10 à 60 s par image sur un bon PC, impossible sur iPhone, et l'article n'est PAS fidèle (logo, couleur, coutures inventés) ;
+- côté serveur : 0,02 à 0,10 $ par image chez un fournisseur (ou un GPU loué), donc payant pour lui (§2.9 l'interdit) ;
+- et surtout : une photo d'un état qui n'existe pas (plié, porté) trompe l'acheteur sur l'article réel — refusé (CLAUDE.md §3).
+Ce qui est fait à la place : le fond, la lumière, le cadrage et l'ombre — l'article reste celui de SA photo.

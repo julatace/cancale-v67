@@ -35,7 +35,8 @@ import { relierDeux } from '../natif/relier-anim.js';   // (3 déc., animations-
 import './en-attente.css';
 // (21 déc., nouvel-article) le parcours guidé de « Nouvel article » : étapes, analyse animée, tous les champs.
 import { Etapes, Analyse, ChampsDetails, ChampsPrix, Proposition } from './FicheGuidee.jsx';
-import { prixPropose } from './prixPropose.js';   // (21 déc., publier-refonte) le prix proposé : SES articles du même modèle
+import { prixPropose } from './prixPropose.js';
+import { FondPropre, lireReglageSerie } from '../serie/FondPropre.jsx';   // (21 déc., publier-serie) « Fond propre » pour un article   // (21 déc., publier-refonte) le prix proposé : SES articles du même modèle
 import LigneFiligraneOffre from '../abonnement/LigneFiligraneOffre.jsx';
 import { SectionSites } from '../publier/FicheSites.jsx';
 import { manquesDepot } from '../depot/regles.js';
@@ -443,6 +444,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // (4 déc., audit-site-2, robot chaque-bouton) Le choix touché est gardé ICI : `M.save` écrit en différé, relire la mémoire
   // tout de suite rendait l'ANCIEN état — l'interrupteur affichait l'inverse du réglage rangé (un toucher de retard).
   const [marquerIci, setMarquerIci] = React.useState(null);
+  const [fondUn, setFondUn] = React.useState(lireReglageSerie);   // (21 déc., publier-serie) éteint par défaut, SON choix gardé
   const marquer = marquerIci != null ? marquerIci : marquerActif(M);
   const refFichier = React.useRef(null);
   const refPrise = React.useRef(null);
@@ -639,7 +641,16 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     }
     if (refPhotos.current.some((p) => p.etat === 'erreur')) { setPhase('photos'); setEtapes(null); const t = tr('ea.trt.reprendre'); setRaison(t); return t; }
     const prets = refPhotos.current.filter((p) => p.etat === 'pret');
-    const imgs = prets.map((p) => p.img);
+    let imgs = prets.map((p) => p.img);
+    // (21 déc., publier-serie) « Fond propre » allumé : chaque photo traitée ICI (lumière, netteté, 3:4, fond du préréglage) ;
+    // une photo que le traitement ne rend pas garde son image ; les ORIGINAUX sont gardés dans le dossier après la réservation.
+    const originaux = imgs.slice();
+    if (fondUn.fondPropre && filigraneIci().ok && imgs.length) {
+      setPhase('traitement'); setEtapes({ numero: null, dossier: 'attente', marque: null, enreg: 'attente' });
+      try { const { traiterPhoto } = await import('../serie/traitement.js'); const out = [];
+        for (const im of imgs) { let r = null; try { r = await traiterPhoto(im, fondUn); } catch (_) { r = null; } out.push(r && r.ok && r.img ? r.img : im); }
+        imgs = out; } catch (_) {}
+    }
     const avant = refPhotos.current;
     setPhase('traitement');
     setEtapes({ numero: null, dossier: 'encours', marque: null, enreg: imgs.length ? 'attente' : 'sans' });
@@ -685,6 +696,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     if (Array.isArray(r.finales) && r.finales.length === imgs.length) finales = r.finales;
     setEtapes((e) => ({ ...e, marque: (marquer && r.fiche && r.fiche.marquees) ? { fait: imgs.length, total: imgs.length } : 'sans' }));
     refCree.current = { numero: r.numero, fiche: r.fiche, finales };
+    if (originaux.some((o, i) => o !== imgs[i]) && r.fiche && r.fiche.id) { try { const orig = originaux.map((img, k) => ({ id: r.fiche.id + '-orig-' + k, img, at: r.fiche.creeAt }));
+      if (typeof M.garderOriginaux === 'function') await M.garderOriginaux(r.numero, orig); else if (M.STUDIO_BASE) { const { ajouterPhotosDossier } = await import('../studioPhoto.js'); await ajouterPhotosDossier(M.STUDIO_BASE, M.cleNum(r.numero), r.numero, orig); } } catch (_) {} }
     if (!r.photosOk) { tous('erreur-enreg'); setEtapes((e) => ({ ...e, enreg: 'erreur' })); return ''; }
     tous('enregistre'); setEtapes((e) => ({ ...e, enreg: 'fait' }));
     await finir(r, true);
@@ -792,6 +805,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         {/* Le filigrane : posé seul avec Tout VRM (publier est une fonction de Tout VRM) ; sinon UNE ligne et l'offre. */}
         {filigraneIci().ok ? <Groupe><Rangee titre={tr('ea.marquer')} sousTitre={tr('ea.marquerSous')} interrupteur={{ actif: marquer, onChange: basculerMarque }} attrs={{ 'data-ea-marquer': marquer ? 'oui' : 'non', 'data-na-filigrane': 'auto' }}/></Groupe>
           : <div className="na-filigrane-offre" data-na-filigrane-offre=""><LigneFiligraneOffre raison={filigraneIci().raison}/></div>}
+        {filigraneIci().ok && total ? <FondPropre reglage={fondUn} onChange={setFondUn}/> : null}
         {total ? <p className="na-annonce" data-na-annonce=""><Glyphe nom="spark" taille={14}/><span>{tr('na.annonce')}</span></p> : null}
       </>) : null}
       {etape === 'analyse' ? (an.etat !== 'avant' ? <Analyse grand filigrane={marquer} numero={fait && fait.numero ? fait.numero : ''} photo={nCouv ? (nCouv.img || nCouv.apercu) : null} etat={an.etat} mode={an.mode} trouves={an.trouves} montres={an.montres} bilan={an.bilan} dit={an.dit}/>

@@ -13,8 +13,9 @@
 import React from 'react';
 import { Feuille, Bouton, Glyphe, Interrupteur, Pastille } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
-import { articlesDepuisPhotos, basculerLien, lierAPrecedente, etatArticle, compter, reglageSerie, PRESETS, lotPublication } from './serie.js';
-import { traiterPhoto, vignette, lireFichier, apercuFond } from './traitement.js';
+import { articlesDepuisPhotos, basculerLien, lierAPrecedente, etatArticle, compter, lotPublication } from './serie.js';
+import { traiterPhoto, vignette, lireFichier } from './traitement.js';
+import { FondPropre, lireReglageSerie } from './FondPropre.jsx';
 import { analyserArticle, modeAnalyse } from './analyse.js';
 import { ChampsDetails, ChampsPrix, Proposition } from '../enAttente/FicheGuidee.jsx';
 import { filigraneIci } from '../abonnement/filigraneOffre.js';
@@ -22,11 +23,7 @@ import { mouvementReduit } from '../natif/outils.js';
 import '../enAttente/fiche-guidee.css';
 import './serie.css';
 
-const CLE_REGLAGE = 'vrm_serie_reglage';   // SON dernier choix (cet appareil) : « Fond propre » et le préréglage
-const lireReglage = () => { try { return reglageSerie(JSON.parse(localStorage.getItem(CLE_REGLAGE) || 'null')); } catch (_) { return reglageSerie(null); } };
-const ecrireReglage = (r) => { try { localStorage.setItem(CLE_REGLAGE, JSON.stringify(r)); } catch (_) {} };
 const rendre = () => new Promise((ok) => setTimeout(ok, 0));
-const PRESETS_L = Object.keys(PRESETS);
 
 // ── L'AVANT / APRÈS : la photo d'origine sous la photo traitée, un curseur entre les deux ──
 function AvantApres({ avant, apres, fond }) {
@@ -53,7 +50,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const [vue, setVue] = React.useState('photos');          // 'photos' · 'grille' · 'article'
   const [photos, setPhotos] = React.useState([]);          // { cle, src, vig, etat, img, vigImg, lumiere, fond, avert }
   const [liens, setLiens] = React.useState([]);
-  const [reglage, setReglage] = React.useState(lireReglage);
+  const [reglage, setReglage] = React.useState(lireReglageSerie);   // SON dernier choix (cet appareil), éteint par défaut
   const [articles, setArticles] = React.useState([]);
   const [ici, setIci] = React.useState(-1);                // l'article relu
   const [lecture, setLecture] = React.useState(0);         // photos en lecture (fichiers choisis)
@@ -95,7 +92,6 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   React.useEffect(() => { if (fichiers && fichiers.length) ajouter(fichiers); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const retirer = (i) => { setPhotos((l) => l.filter((_, k) => k !== i)); setLiens((l) => { const n = l.slice(); n.splice(i, 1); if (n.length) n[0] = false; return n; }); };
   const groupes = articlesDepuisPhotos(photos.length, liens);
-  const poserReglage = (r) => { const n = reglageSerie({ ...reglage, ...r }); setReglage(n); ecrireReglage(n); };
 
   // ── 2. LE TRAITEMENT + L'ANALYSE (une photo à la fois, la main rendue entre deux : 100 photos sans geler l'écran) ──
   const lancer = async () => {
@@ -222,20 +218,8 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
               </li>);
           })}
         </ol>
-        {nPhotos ? (<div className="se-carte" data-se-reglage={reglage.fondPropre ? reglage.preset : 'sans'}>
-          <div className="se-ligne">
-            <span className="se-ligne-txt"><b>{tr('se.fond')}</b><small>{tr('se.fondSous')}</small></span>
-            <Interrupteur element="bouton" actif={reglage.fondPropre} libelle={tr('se.fond')} onChange={(x) => poserReglage({ fondPropre: !!x })} attrs={{ 'data-se-fond': reglage.fondPropre ? 'on' : 'off' }}/>
-          </div>
-          {reglage.fondPropre ? <div className="se-presets" role="radiogroup" aria-label={tr('se.vue')}>
-            {PRESETS_L.map((k) => (
-              <button key={k} type="button" role="radio" aria-checked={reglage.preset === k} className={'se-preset' + (reglage.preset === k ? ' is-choisi' : '')} onClick={() => poserReglage({ preset: k, fond: PRESETS[k].fond })} data-se-preset={k}>
-                <img src={apercuFond(PRESETS[k].fond, PRESETS[k].vignette)} alt="" className="se-preset-fond"/>
-                <span>{tr('se.preset.' + k)}</span>
-              </button>))}
-          </div> : null}
-          <p className="se-note">{tr('se.local')}</p>
-        </div>) : null}
+        {nPhotos ? <FondPropre reglage={reglage} onChange={setReglage}/> : null}
+        {nPhotos ? <p className="se-note">{tr('se.local')}</p> : null}
       </div>) : null}
 
       {vue === 'grille' ? (<div className="se-corps">
