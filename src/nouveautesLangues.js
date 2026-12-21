@@ -6,6 +6,48 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'robot-pourquoi': {
+    en: ['The robot says why it acts', 'Offer, price cut, hidden: what it did, and why.'],
+    es: ['El robot dice por qué actúa', 'Oferta, bajada, oculto: lo que hizo y por qué.'],
+    it: ['Il robot dice perché agisce', 'Offerta, ribasso, nascosto: cosa ha fatto e perché.'],
+    de: ['Der Roboter sagt, warum er handelt', 'Angebot, Preissenkung, verborgen: was er tat und warum.'],
+  },
+  'offres-auto-message': {
+    en: ['Offers accepted automatically, then your message', 'Minimum price on the item; message if no conversation yet.'],
+    es: ['Ofertas aceptadas solas, luego tu mensaje', 'Precio mínimo en la ficha; mensaje si no hay conversación.'],
+    it: ['Offerte accettate da sole, poi il tuo messaggio', 'Prezzo minimo sulla scheda; messaggio se nessuna conversazione.'],
+    de: ['Angebote automatisch angenommen, dann deine Nachricht', 'Mindestpreis in der Karte; Nachricht, wenn noch kein Gespräch.'],
+  },
+  'visite-extension-robot': {
+    en: ['The robot shows you the extension', 'Five steps: what it reads, its limits, the captcha.'],
+    es: ['El robot te presenta la extensión', 'Cinco pasos: qué lee, sus límites, el captcha.'],
+    it: ['Il robot ti presenta l’estensione', 'Cinque passi: cosa legge, i limiti, il captcha.'],
+    de: ['Der Roboter zeigt dir die Erweiterung', 'Fünf Schritte: was sie liest, ihre Grenzen, das Captcha.'],
+  },
+  'points-relais-stats': {
+    en: ['Your pickup points as a pie chart', 'Parcels per point, trend, returns, last parcel.'],
+    es: ['Tus puntos de recogida en un gráfico circular', 'Paquetes por punto, tendencia, devoluciones, último paquete.'],
+    it: ['I tuoi punti di ritiro a torta', 'Pacchi per punto, tendenza, resi, ultimo pacco.'],
+    de: ['Deine Abholpunkte als Kreisdiagramm', 'Pakete pro Punkt, Trend, Rücksendungen, letztes Paket.'],
+  },
+  'achats-point-relais': {
+    en: ['The pickup point of every purchase', 'Name and address read; otherwise “not known yet”.'],
+    es: ['El punto de recogida de cada compra', 'Nombre y dirección leídos; si no, «aún no conocido».'],
+    it: ['Il punto di ritiro di ogni acquisto', 'Nome e indirizzo letti; altrimenti «non ancora noto».'],
+    de: ['Der Abholpunkt jedes Kaufs', 'Name und Adresse gelesen; sonst „noch nicht bekannt“.'],
+  },
+  'sante-accueil': {
+    en: ['Restricted account: shown on Home', 'Until when, and what VRM does meanwhile.'],
+    es: ['Cuenta restringida: dicho en Inicio', 'Hasta cuándo, y qué hace VRM mientras.'],
+    it: ['Account limitato: detto nella Home', 'Fino a quando, e cosa fa VRM nel frattempo.'],
+    de: ['Eingeschränktes Konto: auf der Startseite', 'Bis wann, und was VRM in der Zeit tut.'],
+  },
+  'vestiaire-expediee': {
+    en: ['Vestiaire: shipped sale now marked sent', 'Chronopost tracking, label or Vestiaire e-mail: the sale turns sent.'],
+    es: ['Vestiaire: venta enviada, por fin marcada', 'Seguimiento Chronopost, etiqueta o e-mail de Vestiaire: la venta pasa a enviada.'],
+    it: ['Vestiaire: vendita spedita, finalmente inviata', 'Tracciamento Chronopost, etichetta o e-mail di Vestiaire: la vendita risulta inviata.'],
+    de: ['Vestiaire: versandter Verkauf endlich verschickt', 'Chronopost-Sendung, Etikett oder Vestiaire-E-Mail: der Verkauf gilt als verschickt.'],
+  },
   'catalogue-vinted': {
     en: ['Vinted’s real lists', 'Brand, size, condition: Vinted’s choices.'],
     es: ['Las listas reales de Vinted', 'Marca, talla, estado: las opciones de Vinted.'],
@@ -59,6 +101,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Marca de agua más segura e invisible', 'Reconocida incluso en la foto pequeña de los correos de venta.'],
     it: ['Filigrana più sicura e invisibile', 'Riconosciuta anche sulla foto piccola delle e-mail di vendita.'],
     de: ['Sichereres, unsichtbares Wasserzeichen', 'Erkannt sogar auf dem kleinen Foto der Verkaufs-E-Mails.'],
+  },
+  'robot-nomme-changements': {
+    en: ['The robot names what changes', '“1 new sale: Nike Air Max 90, €45”.'],
+    es: ['El robot nombra lo que cambia', '«1 venta nueva: Nike Air Max 90, 45 €».'],
+    it: ['Il robot nomina ciò che cambia', '«1 nuova vendita: Nike Air Max 90, 45 €».'],
+    de: ['Der Roboter nennt, was sich ändert', '„1 neuer Verkauf: Nike Air Max 90, 45 €“.'],
+  },
+  'repub-reconnu-seul': {
+    en: ['Republished: recognised without browsing', 'Watermark read, its number kept, the old one flagged.'],
+    es: ['Republicado: reconocido sin navegar', 'Marca leída, su número recuperado, el antiguo señalado.'],
+    it: ['Ripubblicato: riconosciuto senza navigare', 'Filigrana letta, il suo numero ripreso, il vecchio segnalato.'],
+    de: ['Neu eingestellt: erkannt ohne Surfen', 'Wasserzeichen gelesen, Nummer übernommen, alte gemeldet.'],
   },
   'orion-code-mail': {
     en: ['iPhone: the extension signs in by code', 'Your e-mail, the code you get: no other tab.'],
@@ -383,6 +437,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Tus artículos en filas claras', 'Precio y cuenta bajo el título, «hace 4 h».'],
     it: ['I tuoi articoli in righe pulite', 'Prezzo e account sotto il titolo, «4 h fa».'],
     de: ['Deine Artikel in klaren Zeilen', 'Preis und Konto unter dem Titel, „vor 4 Std.“.'],
+  },
+  'repub-description': {
+    en: ['Repost by hand: your description', 'One button copies it; unknown, VRM says so.'],
+    es: ['Republicar a mano: tu descripción', 'Un botón la copia; si falta, VRM lo dice.'],
+    it: ['Ripubblicare a mano: la tua descrizione', 'Un pulsante la copia; se manca, VRM lo dice.'],
+    de: ['Von Hand neu einstellen: deine Beschreibung', 'Ein Knopf kopiert sie; fehlt sie, sagt VRM es.'],
   },
   'republier-main-propre': {
     en: ['Repost by hand, in three steps', 'VRM finds the new listing by itself.'],

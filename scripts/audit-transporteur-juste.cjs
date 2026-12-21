@@ -101,7 +101,7 @@ const imp = (rel) => import('file://' + path.join(R, rel));
 
   await essaie('C', async () => {
     const attendu = { DHL: 'dhl', dhl_express: 'dhl', 'DHL-EXPRESS-FR': 'dhl', MyDHL: 'dhl', 'DHL eCommerce': 'dhl', DHLParcel: 'dhl', GLS: 'gls', gls_fr: 'gls',
-      'DPD Pickup': 'dpd', 'UPS Access Point': 'ups', Pickup: 'chronopost', 'Chronopost Pickup': 'chronopost', MONDIAL: 'mondialrelay', INPOST: 'mondialrelay',
+      'DPD Pickup': 'dpd', 'UPS Access Point': 'ups', Pickup: null /* « Pickup » seul : Chronopost OU DPD, jamais deviné (16 déc., audit-transporteurs-parfaits P1-P12) */, 'Chronopost Pickup': 'chronopost', MONDIAL: 'mondialrelay', INPOST: 'mondialrelay',
       'VINTEDGO-SHOP-FR': 'vinted', 'Colis Privé': 'colisprive', 'DPD-BE': 'dpd', 'PRO-CARRIER': null, autre: null };
     const faux = Object.entries(attendu).filter(([k, v]) => TV.cleTransporteur(k) !== v);
     dit(!faux.length, 'C1 codes des sites ⇒ la bonne clé (cleTransporteur)', JSON.stringify(faux.map(([k, v]) => [k, v, TV.cleTransporteur(k)])));
