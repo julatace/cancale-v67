@@ -37,7 +37,7 @@ const J = 864e5;
 const PRIX = { montant: PX.PRO.montant, devise: 'eur', intervalle: 'month' };
 const ABO = { montant: PX.PRO.montant, devise: 'eur', intervalle: 'month', texte: PX.PRO.texte };
 const cv111 = { uid: '111', le: new Date(Date.now() - 2 * J).toISOString(), prochainChangement: new Date(Date.now() + 28 * J).toISOString() };
-const base = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: false, prix: PRIX, prixConforme: true, prixStripe: null, statut: 'active', finPeriode: new Date(Date.now() + 20 * J).toISOString(), annuleFinPeriode: false, peutGerer: true, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: 7, prixAbonnement: ABO,
+const base = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: false, prix: PRIX, prixConforme: true, prixStripe: null, statut: 'active', finPeriode: new Date(Date.now() + 20 * J).toISOString(), annuleFinPeriode: false, peutGerer: true, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: require('./_prix-offres.cjs').ESSAI_JOURS, prixAbonnement: ABO,
   offres: { solo: { texte: PX.PRO.texte, ouvert: true }, pro: { ouvert: false, texte: null } } };
 const ETATS = {
   pro: { ...base, plan: 'pro', compteVendeur: null, comptesVendeurs: {} },

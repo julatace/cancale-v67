@@ -53,6 +53,7 @@ const AccueilVideo = lazySur(() => import('./accueil/AccueilVideo.jsx'));
 const Simulations = lazySur(() => import('./accueil/Simulations.jsx'));
 // (3 déc.) Pas d'Inter sur la page publique : la police du système (src/accueil/accueil.css, `--police`).
 import './accueil/accueil.css';               // le style de la page (1er déc. : l'identité en service)
+import './abonnement/choixForfait.css';   // (21 déc. soir) les cartes d'offres à la VTools, portée `data-offres-vtools`
 const SERVIS = navigateursServis();
 
 // ── Les captures (public/accueil/, scripts/accueil-captures.cjs) ────────────
@@ -418,7 +419,7 @@ export default function Accueil({ onEntrer }) {
             <div className="av-tete" data-reveil="">
               <h2 className="av-h2">{tr('accueil.offres.titre')}</h2>
             </div>
-            <div className="av-offres" data-reveil="">
+            <div className="av-offres" data-reveil="" data-offres-vtools="">
               {/* (21 déc., décision finale de Julien) LES TROIS OFFRES, aucune autre : Gratuit, Extension, Tout VRM. Les noms et ce
                   qu'elles comprennent : tr('offres.*') ; les nombres et les montants : api/_lib/plan-offres.js (src/abonnement/offresInclus.js) ;
                   audit-offres-finales et le banc accueil les comparent aux CGV et au serveur. Rayon 12, aucune pastille. */}
@@ -426,6 +427,7 @@ export default function Accueil({ onEntrer }) {
                 const prix = cle === 'pro' ? PRIX_PRO_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : null;
                 return (
                   <article key={cle} className={`av-offre av-offre-${cle}`} data-offre={cle} data-prix-offre={prix || '0'}>
+                    {cle === 'pro' ? <span className="vf-reco" data-plus-choisi="">{tr('offres.recommande')}</span> : null}
                     <h3>{tr('offres.nom.' + cle)}</h3>
                     <div className="av-montant"><b>{prix ? prixLu(prix) : prixLu('0')}</b>{prix ? <span>{tr('accueil.prix.parMois')}</span> : null}</div>
                     <ul className="av-inclus" data-inclus={cle}>

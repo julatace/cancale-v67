@@ -14236,6 +14236,7 @@ async function marquesUnTour({ nouvelles = false } = {}) {
   const t = Date.now();
   const depuis = t - Number(st[nouvelles ? MARQUES_NOUV_DERNIERE : MARQUES_DERNIERE] || 0);
   if (depuis >= 0 && depuis < (nouvelles ? MARQUES_NOUVELLES_ECART_MS : EMPREINTES_ECART_MS)) return 0;
+  if (!(await filigraneDansOffre())) return 0;   // (21 déc. soir) le filigrane de VRM : Tout VRM seul
   await rangerMarques();
   const plan = await planMarques();
   if (!plan || !plan.photos.length) return 0;
@@ -42054,7 +42055,45 @@ async function retourDeReponse(nom, msg, r, sender) {
 // L'ENVELOPPE DE L'ÉCOUTEUR : une action du panneau qui reçoit un retour garde son canal ouvert ; sa réponse part AVEC le retour
 //   (`retour`, la forme rangée) et le retour est rangé pour la page (pop-up) et l'app. Une erreur ici ne retient JAMAIS la
 //   réponse : elle part telle quelle. Rien d'autre ne change (mêmes fonctions, mêmes gardes).
+// ── (21 déc. soir, Julien : « l'extension marche pour Leboncoin, Vestiaire sur l'offre à 20 euros » ; « oui eBay aussi à
+// 20 € ») LA PLATEFORME DANS L'OFFRE. Le même nom que la règle (api/_lib/plan-regle.js `plateformeDansOffre(plan, site)`) :
+// ici, le SERVEUR la tranche (route `permis`, sorte 'plateforme', sans quota ; mémoire 60 s). Vinted : toujours. Pas su ⇒ non.
+// Rend { ok } ou { ok: false, raison: 'offre' | 'pas-su', error }.
+const SITE_DE_HOTE = [[/(^|\.)leboncoin\.fr$/, 'leboncoin'], [/(^|\.)vestiairecollective\.com$/, 'vestiaire'], [/(^|\.)ebay\.[a-z.]{2,6}$/, 'ebay']];
+function siteDeHote(url) {
+  let h = ''; try { h = new URL(String(url || '')).hostname.toLowerCase(); } catch (_) { return null; }
+  for (const [re, s] of SITE_DE_HOTE) if (re.test(h)) return s;
+  return null;
+}
+async function plateformeDansOffre(site) {
+  const s = SITES_PERMIS[String(site || '')] || null;
+  if (!s) return { ok: false, raison: 'pas-su', error: PHRASES_PERMIS['pas-su'] };
+  if (s === 'vinted') return { ok: true };
+  const pm = await permisGeste('plateforme', s, { verifier: true }).catch(() => null);
+  if (pm && pm.ok) return { ok: true };
+  const offre = !!pm && pm.raison === 'plateforme';
+  return { ok: false, raison: offre ? 'offre' : 'pas-su', error: offre ? PHRASES_PERMIS.plateforme : PHRASES_PERMIS['pas-su'] };
+}
+// Les messages d'un onglet Leboncoin, Vestiaire ou eBay : hors offre (ou offre pas lue), rien n'est capté ni fait — une
+// réponse calme (`code: 'offre-plateforme'`), sans erreur ; seule la question « suis-je dans l'offre ? » passe.
 function avecRetours(ecouteur) {
+  const brut = avecRetoursBrut(ecouteur);
+  return (msg, sender, sendResponse) => {
+    const site = sender && sender.id === chrome.runtime.id && sender.tab ? siteDeHote(sender.tab.url || sender.url) : null;
+    if (msg && msg.from === 'vrm-offre-site' && msg.action === 'plateformeDansOffre') {
+      if (!site) { sendResponse({ ok: true }); return true; }
+      plateformeDansOffre(site).then(sendResponse, () => sendResponse({ ok: false, raison: 'pas-su' }));
+      return true;
+    }
+    if (!site) return brut(msg, sender, sendResponse);
+    plateformeDansOffre(site).then((d) => {
+      if (d && d.ok) { const r = brut(msg, sender, sendResponse); if (r !== true) { /* réponse déjà donnée, ou aucune */ } return; }
+      try { sendResponse({ ok: false, code: 'offre-plateforme', raison: d ? d.raison : 'pas-su', site, calme: true }); } catch (_) {}
+    }, () => { try { sendResponse({ ok: false, code: 'offre-plateforme', raison: 'pas-su', site, calme: true }); } catch (_) {} });
+    return true;
+  };
+}
+function avecRetoursBrut(ecouteur) {
   return (msg, sender, sendResponse) => {
     // La page (vrm-capte.js) : « vu », et le geste du pop-up (SON toucher) — seulement depuis un onglet de CETTE extension.
     if (msg && msg.from === 'vrm-capte' && (msg.action === 'retourVu' || msg.action === 'retourGeste') && sender && sender.id === chrome.runtime.id && sender.tab) {
@@ -46052,6 +46091,7 @@ const PHRASES_PERMIS = {
   // (21 déc., offres finales) Les comptes Vinted de l'offre (Gratuit 1, Extension 5) et Kops (Tout VRM seul).
   comptes: 'Ce compte Vinted dépasse ceux de ton offre : rien n’est parti. Extension (10 €) : 5 comptes ; Tout VRM (20 €) : sans limite.',
   kops: 'Kops est dans l’offre Tout VRM (20 €) : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).',
+  filigrane: 'Avec Tout VRM : l’ancienne annonce reconnue et ton N° suivi. Change d’offre dans VRM (Paramètres → Abonnement).',
   'compte-inconnu': 'Je ne sais pas quel compte Vinted agit : rien n’est parti. Ouvre Vinted sur ce compte, puis réessaie.',
   'pas-su': 'VRM ne répond pas (réseau ou serveur), je ne sais pas si ton offre le permet : rien n’est parti. Vérifie ta connexion, puis réessaie dans une minute.',
   // (décision 3 de Julien, 20 déc.) chaque refus « pas su » dit POURQUOI et QUOI FAIRE, en une ligne.
@@ -69566,6 +69606,14 @@ async function tiersKopsPermis(outil) {
   if (!outil || outil.nom !== 'kops') return null;
   const pm = await permisGeste('kops', 'vinted', { verifier: true });
   return pm && pm.ok ? null : { ok: false, code: pm && pm.raison === 'kops' ? 'offre-kops' : 'permis', raison: pm ? pm.raison : 'pas-su', error: (pm && pm.error) || PHRASES_PERMIS.kops };
+}
+// ══ (21 déc. soir, offres finales) LE FILIGRANE DE VRM : L'OFFRE TOUT VRM (20 €) SEULE ═══════════════════════════════════
+// LA porte de l'extension, du même nom que celle de l'app (src/abonnement/filigraneOffre.js) : le SERVEUR dit si l'offre
+// permet la marque (`permisGeste('filigrane')`, vérifié sans rien décompter, gardé 60 s). Refusé ou « pas su » ⇒ l'extension
+// ne relit aucune marque (ancienne annonce reconnue, N° suivi) ; « Republier à la main » reste, sans marque.
+async function filigraneDansOffre() {
+  const pm = await permisGeste('filigrane', 'vinted', { verifier: true });
+  return !!(pm && pm.ok);
 }
 async function tiersRecevoirForme(msg, sender) {
   if (!sender || sender.id !== chrome.runtime.id || !sender.tab || (sender.frameId || 0) !== 0) return { ok: false, code: 'origine' };

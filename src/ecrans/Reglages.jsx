@@ -106,8 +106,12 @@ import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement
 import { installerExtensionIci, boutiqueOrion } from '../navigateurExtension.js';
 // (19 déc., offres 20/25) Solo et Pro : deux cartes ; Solo = une plateforme, choisie en un toucher.
 import { ChoixFormule, annuelDe, choisirPlateforme, plateformeChoisie } from '../abonnement/PlansSoloPro.jsx';
-import { OffresSoloPro, HerosOffres, phraseEssai } from '../abonnement/OffresVitrine.jsx';   // (21 déc.) les offres à l'écran, hors du démarrage
+import { OffresSoloPro, phraseEssai, joursEssai } from '../abonnement/OffresVitrine.jsx';
+import { ChoixForfait } from '../abonnement/ChoixForfait.jsx';   // (21 déc. soir) « Choisis ton offre »   // (21 déc.) les offres à l'écran, hors du démarrage
 import { lignesQuotas, ligneComptes, offreSuivante } from '../abonnement/offresApp.js';   // (20 déc.) « 3/5 ce mois-ci » du Gratuit ; (21 déc.) comptes Vinted, offre suivante
+import { ProposerOffre } from '../abonnement/ProposerOffre.jsx';   // (21 déc. nuit) LA proposition d'offre de l'app
+import { prendreOffreDemandee } from '../abonnement/ouvrirOffres.js';
+import { fonctionFermeeIci } from '../abonnement/plateformeOffre.js';   // (21 déc. nuit) l'offre demandée par une proposition
 import { BoutonBase } from '../composants/Bouton.jsx';
 import { NOMS_PLATEFORMES_SOLO } from '../../api/_lib/plan-regle.js';
 import { PRIX_PRO_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
@@ -2857,7 +2861,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // Les seules clés écrites : CLES_METHODE (src/etiquetage/methode.js) — aucun numéro, aucun pool.
       { id:'etiquetage', type:'panneau', groupes:true, ic:'cintre', lib:tr('etq.lib'), desc:tr('etq.desc'), val:valEtiquetage, data:{ 'data-reglage-etiquetage':'' },
         el:<EtiquetageReglage lire={lireMethodeBrute} archive={archiveNumeros()} ecrire={ecrireMethode} onNumeros={()=>{ DEMANDE_REGLAGE_SOUS.id='numeros'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }}/> },
-      { id:'numeros', type:'panneau', nu:true, ic:'tag', lib:tr('reglages.numeros.lib'), desc:tr('reglages.numeros.desc.articles'), val:valNumeros, el:<NumerosSetting nu onStock={()=>setTab('garage')} onAnnonces={()=>setTab('cat_annonces')}/> },
+      { id:'numeros', type:'panneau', nu:true, ic:'tag', lib:tr('reglages.numeros.lib'), desc:tr('reglages.numeros.desc.articles'), val:valNumeros, el:<>{fonctionFermeeIci('numerosVrm') ? <ProposerOffre raison="numeros"/> : null}<NumerosSetting nu onStock={()=>setTab('garage')} onAnnonces={()=>setTab('cat_annonces')}/></> },
       // (16 nov., lot partage-aidant) Un lien en lecture seule pour un aidant sans compte : où est chaque N°, jamais un prix.
       { id:'aidant', type:'panneau', nu:true, ic:'compte', lib:tr('aidant.reglage.lib'), desc:tr('aidant.reglage.desc'), data:{ 'data-reglage-aidant':'' }, el:<PartageAidantSetting/> },
       // ⛔ Réponse automatique aux messages Vinted retirée (16 oct., sa décision).
@@ -4419,7 +4423,7 @@ const offreDe = (e, choix) => (choix === 'extension' && e && e.offres && e.offre
 // Les quotas du Gratuit (« 3/5 ce mois-ci »), tels que le serveur les a comptés ; « — » s'il n'a pas pu.
 // (21 déc., décision finale) Et les comptes Vinted de l'offre (« 1/1 »). Une limite ATTEINTE : une ligne courte et le
 // bouton (secondaire : le plein de l'écran reste le paiement) vers l'offre qui la lève (`onPasser(plan)`).
-function QuotasGratuit({ x, onPasser }) {
+function QuotasGratuit({ x, onPasser, contour = false }) {
   const l = lignesQuotas(x);
   const c = ligneComptes(x);
   if (!l.length && !c) return null;
@@ -4433,10 +4437,8 @@ function QuotasGratuit({ x, onPasser }) {
         valeur={q.utilise == null ? '—' : tr(q.periode === 'semaine' ? 'offres20.quota.semaine' : q.periode === 'jour' ? 'offres20.quota.jour' : 'offres20.quota.mois', { n: q.utilise, max: q.plafond })}/>)}
     </GroupeIos>
     {plein && suivante ? (
-      <div className="vrm-plan-limite" data-limite-atteinte={plein}>
-        <span>{tr(plein === 'quota' ? 'offres.limite.quota' : 'offres.limite.comptes')}</span>
-        {typeof onPasser === 'function' ? <BoutonBase variante="secondaire" data-limite-passer={suivante} onClick={() => onPasser(suivante)}>{tr('offres.passer', { nom: tr('offres.nom.' + suivante) })}</BoutonBase> : null}
-      </div>
+      <ProposerOffre raison={plein} plan={x && x.plan} cible={suivante} contour={contour} attrs={{ 'data-limite-atteinte': plein }}
+        action={typeof onPasser === 'function' ? { libelle: tr('offres.passer', { nom: tr('offres.nom.' + suivante) }), onClick: () => onPasser(suivante), attrs: { 'data-limite-passer': suivante } } : null}/>
     ) : null}
   </>);
 }
@@ -4445,7 +4447,9 @@ function MonAbonnement() {
   // (1er déc., lot formule-annuelle) Mensuel / Annuel avant de payer (l'annuel n'existe que si le serveur l'a ouvert).
   const [formule, setFormule] = React.useState('mensuel');
   // (19 déc., offres 20/25) Avant de payer : l'offre (Solo / Pro) et la plateforme de Solo, choisies par LUI (jamais devinées).
-  const [offreChoisie, setOffreChoisie] = React.useState('pro');
+  const [offreChoisie, setOffreChoisie] = React.useState(() => prendreOffreDemandee() || 'pro');
+  // (21 déc. nuit) Une proposition de l'app (ProposerOffre) ouvre cet écran sur SON offre, même déjà ouvert.
+  React.useEffect(() => { const f = () => { const c = prendreOffreDemandee(); if (c) setOffreChoisie(c); }; window.addEventListener('vrm:offre-demandee', f); return () => window.removeEventListener('vrm:offre-demandee', f); }, []);
   const [plateforme, setPlateforme] = React.useState('');
   const cgv = casesCgvCochees(cases);
   const [e, setE] = React.useState(undefined);
@@ -4755,33 +4759,49 @@ function MonAbonnement() {
   // (20 déc., vitrine — Julien : « c'est immense », « ça ne donne pas envie d'acheter ») LA VALEUR D'ABORD : une phrase et
   // trois atouts, la phrase de l'essai (une seule source, `phraseEssai`), Mensuel | Annuel, la liste compacte, puis près du
   // geste les places du lancement, les conditions et UN bouton plein (l'essai s'il est ouvert, sinon « S'abonner »).
-  const offreVue = offreDe(e, offreChoisie);
+  // (21 déc. soir, Julien : la structure de l'écran qu'il aime, aux couleurs à la VTools — écran des offres SEUL) « Choisis ton
+  // offre » : trois tuiles, une grande carte par offre (glissées au téléphone, côte à côte à l'ordinateur), le geste EN BAS de
+  // la carte. UN bouton plein : celui de l'offre choisie. Paiement pas ouvert : le bouton le dit, une fois. L'essai : Tout VRM
+  // seul, sa durée d'UNE source (`joursEssai` : celle du serveur, sinon src/accueil-reglages.js).
+  const vue = ['gratuit', 'extension', 'pro'].includes(offreChoisie) ? offreChoisie : 'pro';
   const phrase = phraseEssai(e, ESSAI_JOURS);
-  const essaiIci = !!e.obligatoire && !!e.essaiDispo && offreVue === 'pro';
-  const sansPf = false;
-  const boutonPayer = <Bouton variante={essaiIci ? 'secondaire' : 'primaire'} plein={!essaiIci} disabled={!!occupe || !cgv || sansPf} data-sabonner="" onClick={() => agir('checkout')}  title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe === 'checkout' ? 'Ouverture…' : tr('offres20.sabonner')}</Bouton>;
+  const jours = joursEssai(e);
+  const essaiPossible = !!e.obligatoire && !!e.essaiDispo;
+  const offreOuverte = (cle) => !!(e.offres && e.offres[cle] && e.offres[cle].ouvert);
+  const gratuitActuel = e.plan === 'gratuit' || !e.obligatoire;
+  const payer = async (cle) => { if (cle !== offreChoisie) setOffreChoisie(cle); await agirOffre(cle); };
+  const agirOffre = async (cle) => {
+    if (!cgv) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de payer."); return; }
+    setOccupe('checkout'); setMsg('');
+    const annuel = formule === 'annuel' && !!annuelDe(e, cle);
+    const m = await ouvrirStripe('checkout', { cgv: true, accesImmediat: true, plan: cle, ...(annuel ? { intervalle: 'annuel' } : {}) });
+    if (m) { setMsg(m); setOccupe(''); }
+  };
+  const geste = (cle, choisie) => {
+    if (cle === 'gratuit') return <button type="button" className="vf-btn" disabled data-forfait-gratuit="">{gratuitActuel ? tr('forfait.actuelle') : tr('offres.nom.gratuit')}</button>;
+    if (!choisie) return <button type="button" className="vf-btn" data-forfait-choisir={cle} onClick={() => setOffreChoisie(cle)}>{tr('plans20.choisirOffre', { nom: tr('offres.nom.' + cle) })}</button>;
+    if (!offreOuverte(cle)) return <button type="button" className="vf-btn" disabled data-paiement-ferme="" data-forfait-ferme={cle}>{tr('forfait.ferme')}</button>;
+    const essai = cle === 'pro' && essaiPossible;
+    return (<>
+      {/* (21 déc. nuit) Le bouton PLEIN tout en bas, aligné sur ceux des autres cartes : l'essai (s'il est ouvert), sinon payer. */}
+      <div className="vf-cgv"><CaseCgv cases={cases} onChange={setCases}/></div>
+      <button type="button" className="vf-btn" data-vf-plein={essai ? undefined : ''} disabled={!!occupe || !cgv} data-sabonner="" onClick={() => payer(cle)} title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe === 'checkout' ? 'Ouverture…' : tr('offres20.sabonner')}</button>
+      {essai ? <p className="vf-petit" data-essai-fin="">{tr('offres20.essai.phrase')}</p> : null}
+      {essai ? <button type="button" className="vf-btn" data-vf-plein="" disabled={!!occupe} data-essai-sans-carte="" onClick={essayer}>{occupe === 'essai' ? tr('plans20.unInstant') : tr('vitrine.essai.bouton', { n: jours })}</button> : null}
+    </>);
+  };
   return (<>
     <div data-abonnement="sans" data-abonnement-etat="sans" className="vrm-vitrine">
-        <HerosOffres/>
-        {phrase ? <div className="vrm-vitrine-essai" data-essai-dispo={e.essaiDispo ? '' : undefined} data-essai-phrase={phrase.cle}>{phrase.texte}</div> : null}
-        {RETOUR_ABONNEMENT === 'merci' && <div className="vrm-abo-phrase">Paiement reçu : ton abonnement arrive ici dans quelques secondes.</div>}
-        {e.essaiServeur && Date.parse(e.essaiServeur.fin) > Date.now() ? <div className="vrm-abo-phrase" data-essai-en-cours={e.essaiServeur.plan}>{tr('offres20.essai.enCours', { date: dateLisible(e.essaiServeur.fin) })} · {tr('offres20.essai.fin')}</div> : null}
-        {/* (25 nov.) Le filleul voit SA remise avant de payer (−10 % sur le 1er mois, posée par le serveur au paiement).
-            (1er déc.) Mensuel / Annuel : la remise ne vaut que pour le mensuel (dit sous « Annuel »). */}
-        <FormuleEtRemise x={e} plan={offreVue} valeur={formule} onChange={setFormule} compact/>
-        <OffresSoloPro x={e} choix={offreVue} onChoix={setOffreChoisie} formule={formule} quotas={<QuotasGratuit x={e} onPasser={(p) => setOffreChoisie(p)}/>}/>
-        <div className="vrm-vitrine-geste">
-          {e.lancement && Number.isInteger(e.lancement.restantes) && e.lancement.restantes > 0 && <div className="vrm-vitrine-lancement" data-places-lancement={e.lancement.restantes}>{tr('vitrine.lancement', { n: e.lancement.restantes })}</div>}
-          <CaseCgv cases={cases} onChange={setCases}/>
-          <div className="vrm-abo-actions vrm-vitrine-actions">
-            {essaiIci ? <Bouton variante="primaire" plein disabled={!!occupe || sansPf} data-essai-sans-carte="" onClick={essayer}>{occupe === 'essai' ? tr('plans20.unInstant') : tr('vitrine.essai.bouton', { n: e.essaiJours || ESSAI_JOURS })}</Bouton> : null}
-            {boutonPayer}
-          </div>
-          {essaiIci ? <div className="vrm-vitrine-note" data-essai-fin="">{tr('offres20.essai.phrase')} {tr('offres20.essai.fin')}</div> : null}
-        </div>
-      {erreur}
-      {test}
-      {pied}
+      <ChoixForfait x={e} choix={vue} onChoix={setOffreChoisie} formule={formule}
+        formuleEl={<FormuleEtRemise x={e} plan={vue === 'extension' ? 'extension' : 'pro'} valeur={formule} onChange={setFormule} compact/>}
+        avant={<>
+          {phrase && phrase.cle === 'libre' ? <p className="vf-note" data-essai-phrase="libre">{phrase.texte}</p> : null}
+          {RETOUR_ABONNEMENT === 'merci' ? <p className="vf-note">Paiement reçu : ton abonnement arrive ici dans quelques secondes.</p> : null}
+          {e.essaiServeur && Date.parse(e.essaiServeur.fin) > Date.now() ? <p className="vf-note" data-essai-en-cours={e.essaiServeur.plan}>{tr('offres20.essai.enCours', { date: dateLisible(e.essaiServeur.fin) })} · {tr('offres20.essai.fin')}</p> : null}
+          {e.lancement && Number.isInteger(e.lancement.restantes) && e.lancement.restantes > 0 ? <p className="vf-note" data-places-lancement={e.lancement.restantes}>{tr('vitrine.lancement', { n: e.lancement.restantes })}</p> : null}
+        </>}
+        geste={geste}
+        apres={<div className="vf-apres"><QuotasGratuit x={e} contour onPasser={(p) => setOffreChoisie(p)}/>{erreur}{test}{pied}</div>}/>
     </div>
     {listeFactures}
   </>);

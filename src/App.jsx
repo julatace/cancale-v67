@@ -1395,6 +1395,9 @@ import { apercuDeLEcran, netParDate } from "./abonnement/offresApp.js";   // (20
 // (9 nov.) Solo / Pro : la règle des ventes par offre (api/_lib/plan-regle.js) et son état (src/abonnement/planVentes.js).
 import { CLE_ROLES_COMPTES, comptesPersonnels, comptesHorsTotaux, comptesHorsTotauxLus, CLES_HORS_TOTAUX } from './rolesComptes.js';   // (20 nov., lot bleam-suite) le rôle des comptes
 import { venteHorsPlanUid, demarrerPlan, signaturePlan, suivrePlan, reglePlanCourante } from "./abonnement/planVentes.js";
+import { attributionPermise } from "./abonnement/numerosOffre.js";   // (21 déc. soir) numéros VRM : Tout VRM seul
+import { ProposerOffre } from "./abonnement/ProposerOffre.jsx";   // (21 déc. nuit) LA proposition d'offre de l'app
+import { poserOffreDemandee } from "./abonnement/ouvrirOffres.js";   // (21 déc. nuit) l'offre demandée
 import { venteHorsPlan, venteAutreHorsPlan } from "../api/_lib/plan-regle.js";
 import { VentesHorsPlan, VentesAutresHorsPlan, BandeauCompteVendeur } from "./abonnement/PlansSoloPro.jsx";
 import { lectureSeuleActive, EXPORT_FERME } from "./abonnement/etatAbonnement.js";
@@ -14185,6 +14188,9 @@ const verifierVersionNumerotation = () => {
 const VERSION_FRAICHE_MS = 3 * 60 * 1000;
 const numerotationPermise = () => {
   if (!isCloudReady()) return false;
+  // (21 déc. soir, offres finales) Les numéros de VRM sont dans Tout VRM (20 €) seul : Gratuit et Extension ne reçoivent
+  // aucun N° de VRM tout seul — sauf « je numérote moi-même » (le N° est celui qu'il a écrit). src/abonnement/numerosOffre.js.
+  if (!attributionPermise((reglePlanCourante() || {}).plan, { moi: numeroEcritActif() })) return false;
   const e = _verNum;
   if (e.etat === 'ok' && Date.now() - e.at < VERSION_FRAICHE_MS) return true;
   // ⚠️ Pas plus d'une relecture toutes les 15 s après un échec : sinon chaque
@@ -20095,24 +20101,28 @@ function ApercuSansAbonnement({ tab, setTab }) {
     return () => { mort = true; if (obs) obs.disconnect(); if (rendu) cancelAnimationFrame(rendu); if (defaire) defaire(); if (racine) { racine.querySelectorAll('[data-apercu-garde="nav"]').forEach((b) => b.removeAttribute('data-apercu-garde')); effacerApercu(racine); } };
   }, [actif, tab, finAncien]);
   if (!actif) return null;
+  // (21 déc. nuit, Julien : « c'est moche ») LA proposition de l'app (`ProposerOffre`), flottante en bas : Tout VRM visé, ses
+  // avantages, un seul bouton. Mêmes mots qu'avant pour une fin d'abonnement, un impayé, une nouvelle cliente.
+  const attrsCarte = { role: 'region', 'data-carte-apercu': '', 'data-signe': signe || undefined };
   if (ap.raison === 'extension') return createPortal(
-    <div className="vrm-apercu-carte" role="region" aria-labelledby="vrm-apercu-titre" data-carte-apercu="" data-apercu-raison="extension" data-signe={signe || undefined} key={signe}>
-      <div className="vrm-apercu-titre" id="vrm-apercu-titre">{tr('offres20.apercu.extension.titre')}</div>
-      <div className="vrm-apercu-phrase">{tr('offres20.apercu.extension.phrase')}</div>
-      <Bouton variante="primaire" plein onClick={() => voirAbonnement(setTab)} data-apercu-reprendre="">{tr('offres20.apercu.voir')}</Bouton>
-    </div>, document.body);
+    <ProposerOffre key={signe} raison="apercu" cible="pro" className="po-flottante" devant titre={tr('offres20.apercu.extension.titre')} phrase={tr('offres20.apercu.extension.phrase')}
+      attrs={{ ...attrsCarte, 'data-apercu-raison': 'extension' }}
+      action={{ libelle: tr('offres20.apercu.voir'), onClick: () => { poserOffreDemandee('pro'); voirAbonnement(setTab); }, attrs: { 'data-apercu-reprendre': '' } }}/>, document.body);
   const reprendre = async () => {
     if (e.impaye) { setOccupe(true); const m = await ouvrirStripe('portail'); if (m) { toast(m); setOccupe(false); } return; }
-    voirAbonnement(setTab);
+    poserOffreDemandee('pro'); voirAbonnement(setTab);
   };
   return createPortal(
-    <div className="vrm-apercu-carte" role="region" aria-labelledby="vrm-apercu-titre" data-carte-apercu="" data-signe={signe || undefined} key={signe}>
-      <div className="vrm-apercu-titre" id="vrm-apercu-titre" data-apercu-nouveau={e.nouveau ? '' : undefined}>{e.nouveau ? 'Bienvenue sur VRM' : e.impaye ? "Ton prélèvement n'est pas passé" : 'Ton abonnement a pris fin'}</div>
-      <div className="vrm-apercu-phrase">{e.nouveau ? 'Abonne-toi pour tout voir et agir.' : <>Tes données sont là, rien n'est supprimé. {e.impaye ? 'Mets ta carte à jour' : "Reprends l'abonnement"} pour tout retrouver.</>}</div>
-      {ap.raison === 'ancien' ? <button type="button" className="sb-lien" data-apercu-garde="" data-apercu-pourquoi="" aria-expanded={pourquoi} onClick={() => setPourquoi((v) => !v)}>{tr('offres20.pourquoi')}</button> : null}
-      {ap.raison === 'ancien' && pourquoi ? <div className="vrm-apercu-phrase" data-apercu-pourquoi-texte="">{tr('offres20.apercu.ancien.pourquoi')}</div> : null}
-      <Bouton variante="primaire" plein  disabled={occupe} onClick={reprendre} data-apercu-reprendre="">{occupe ? 'Ouverture…' : e.nouveau ? "Voir l'offre" : e.impaye ? 'Mettre à jour ma carte' : "Reprendre l'abonnement"}</Bouton>
-    </div>, document.body);
+    <ProposerOffre key={signe} raison="apercu" cible="pro" className="po-flottante" devant
+      titre={e.nouveau ? 'Bienvenue sur VRM' : e.impaye ? "Ton prélèvement n'est pas passé" : 'Ton abonnement a pris fin'}
+      titreAttrs={{ id: 'vrm-apercu-titre', 'data-apercu-nouveau': e.nouveau ? '' : undefined }}
+      phrase={e.nouveau ? 'Abonne-toi pour tout voir et agir.' : `Tes données sont là, rien n'est supprimé. ${e.impaye ? 'Mets ta carte à jour' : "Reprends l'abonnement"} pour tout retrouver.`}
+      attrs={attrsCarte}
+      action={{ libelle: occupe ? 'Ouverture…' : e.nouveau ? "Voir l'offre" : e.impaye ? 'Mettre à jour ma carte' : "Reprendre l'abonnement", onClick: reprendre, disabled: occupe, attrs: { 'data-apercu-reprendre': '' } }}
+      pied={ap.raison === 'ancien' ? <>
+        <button type="button" className="po-lien" data-apercu-garde="" data-apercu-pourquoi="" aria-expanded={pourquoi} onClick={() => setPourquoi((v) => !v)}>{tr('offres20.pourquoi')}</button>
+        {pourquoi ? <p className="po-pied" data-apercu-pourquoi-texte="">{tr('offres20.apercu.ancien.pourquoi')}</p> : null}
+      </> : null}/>, document.body);
 }
 // ── (9 nov.) UN INCIDENT OUVERT PAR LES SONDES DE /statut ─────────────────────
 // Une ligne discrète, neutre (aucun geste à faire : « on s'en occupe »), UNE fois

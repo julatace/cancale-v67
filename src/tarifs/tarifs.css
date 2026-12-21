@@ -91,3 +91,4 @@
 .vt-ligne-etat + .vt-ligne-etat { margin-top: 4px; }
 .vt-rangee [role="rowheader"] { overflow-wrap: normal; word-break: normal; hyphens: auto; }
 @media (max-width: 520px) { .vt-rangee { grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)); } .vt-rangee [role="rowheader"] { font-size: 12.5px; } }
+.vt-h2-essai { text-wrap: balance; }
