@@ -8,6 +8,7 @@
   --vf-fond: #0B0D10; --vf-carte: #14171C; --vf-carte-choisie: #1A1F25; --vf-filet: rgba(255,255,255,.08);
   --vf-encre: #F4F5F7; --vf-gris: #A3A9B3; --vf-vert: #2DD4BF; --vf-vert-doux: rgba(45,212,191,.14);
   --vf-degrade: linear-gradient(90deg, #22D3EE 0%, #34D399 100%);
+  --vf-c0: rgba(8,51,68,.0); --vf-c1: #22D3EE; --vf-c2: #34D399; --vf-c3: #ECFEFF;
   position: relative; isolation: isolate; container-type: inline-size; width: 100%;
   margin: 4px 0 16px; padding: 36px 20px 28px; border-radius: 24px; overflow: hidden;
   background: var(--vf-fond); color: var(--vf-encre); color-scheme: dark;
@@ -46,7 +47,7 @@
 [data-offres-vtools] .vf-nom { margin: 16px 0 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; color: var(--vf-encre); }
 [data-offres-vtools] .vf-prix { margin: 6px 0 0; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
 [data-offres-vtools] .vf-prix b { font-size: clamp(44px, 12cqi, 56px); line-height: 1; font-weight: 750; letter-spacing: -.04em; font-variant-numeric: tabular-nums; color: var(--vf-encre); }
-[data-offres-vtools] .vf-prix span { font-size: 16px; color: var(--vf-gris); }
+[data-offres-vtools] .vf-prix > span { font-size: 16px; color: var(--vf-gris); }
 [data-offres-vtools] .vf-tag { margin: 10px 0 0; font-size: 15px; color: var(--vf-gris); }
 [data-offres-vtools] .vf-inclus { list-style: none; margin: 18px 0 0; padding: 18px 0 0; border-top: 1px solid var(--vf-filet); display: grid; gap: 11px; }
 [data-offres-vtools] .vf-inclus li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.35; color: var(--vf-encre); }
@@ -162,3 +163,89 @@
 .po-feuille { padding: 4px 0 12px; }
 .po-feuille [data-offres-vtools][data-proposer-offre] { max-width: none; margin: 0; }
 .po-verrou-ic { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; color: var(--n-texte-2, currentColor); background: var(--n-fond-2, rgba(127,127,127,.12)); }
+
+/* ═══ (21 déc. nuit, « encore mieux » — niveau Revolut Premium / Metal) ═══════════════════════════════════════════════
+   Mouvement : entrée en ressort et en profondeur (cascade 15 ms), bascule 3D au changement d'offre (ChoixForfait.jsx, WAAPI),
+   prix qui roulent, reflet lent sur la recommandée, liseré en dégradé qui tourne autour de la choisie, reflet du bouton.
+   Tout s'éteint sous « mouvement réduit » (règle plus haut). */
+@property --vf-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+[data-offres-vtools] .vf-piste { perspective: 1200px; }
+[data-offres-vtools] .vf-carte { overflow: visible; transform-style: preserve-3d; animation: vf-entre 640ms cubic-bezier(.2,1.25,.35,1) both; }
+[data-offres-vtools] .vf-carte:nth-child(2) { animation-delay: 15ms; }
+[data-offres-vtools] .vf-carte:nth-child(3) { animation-delay: 30ms; }
+@keyframes vf-entre { from { transform: translateY(26px) rotateX(9deg) scale(.96); opacity: .35; } to { transform: none; opacity: 1; } }
+[data-offres-vtools] .vf-carte > :is(.vf-ic, .vf-nom, .vf-prix, .vf-an, .vf-gain, .vf-tag, .vf-inclus, .vf-pied) { position: relative; z-index: 1; }
+[data-offres-vtools] .vf-reco { z-index: 2; }
+[data-offres-vtools] .vf-lisere { position: absolute !important; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; opacity: 0; transition: opacity 260ms ease-out;
+  background: conic-gradient(from var(--vf-angle), transparent 0deg 200deg, #22D3EE 260deg, #34D399 310deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+[data-offres-vtools] .vf-carte[data-offre-choisie] .vf-lisere { opacity: 1; animation: vf-tourne 5s linear infinite; }
+@keyframes vf-tourne { to { --vf-angle: 360deg; } }
+[data-offres-vtools] .vf-reflet { position: absolute !important; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+[data-offres-vtools] .vf-reflet::after { content: ""; position: absolute; top: -20%; bottom: -20%; width: 45%; left: -60%; background: linear-gradient(105deg, transparent, rgba(236,254,255,.07) 40%, rgba(94,234,212,.13) 50%, rgba(236,254,255,.07) 60%, transparent); transform: skewX(-12deg); animation: vf-reflet 7s cubic-bezier(.4,0,.2,1) 1.2s infinite; }
+@keyframes vf-reflet { 0% { left: -60%; } 22%, 100% { left: 130%; } }
+[data-offres-vtools] .vf-hero { position: absolute !important; top: 8px; right: 6px; width: 132px; height: 96px; pointer-events: none; opacity: .95; filter: drop-shadow(0 0 14px rgba(45,212,191,.25)); }
+[data-offres-vtools] .vf-carte[data-recommandee] .vf-hero { top: 40px; }
+[data-offres-vtools] .vf-orbe { transform-box: fill-box; transform-origin: center; animation: vf-flotte 6s ease-in-out infinite; }
+[data-offres-vtools] .vf-orbe-2 { animation-duration: 7.5s; animation-direction: reverse; }
+[data-offres-vtools] .vf-hero-halo { transform-box: fill-box; transform-origin: center; animation: vf-pulse 5s ease-in-out infinite; }
+[data-offres-vtools] .vf-lien-trait { stroke-dasharray: 4 5; animation: vf-trait 3.2s linear infinite; }
+@keyframes vf-flotte { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px) scale(1.04); } }
+@keyframes vf-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@keyframes vf-trait { to { stroke-dashoffset: -18; } }
+/* Typographie : nom petit et gras, prix énorme, gain en gras, phrase grise. */
+[data-offres-vtools] .vf-nom { margin-top: 18px; font-size: 15px; font-weight: 650; letter-spacing: .01em; color: var(--vf-gris); text-transform: none; }
+[data-offres-vtools] .vf-prix { margin-top: 4px; }
+[data-offres-vtools] .vf-roule { display: inline-flex; overflow: hidden; line-height: 1.05; padding-bottom: .04em; }
+[data-offres-vtools] .vf-car { display: inline-block; white-space: pre; }
+[data-offres-vtools] .vf-car-neuf { animation: vf-roule 520ms cubic-bezier(.2,1.3,.4,1) both; }
+@keyframes vf-roule { from { transform: translateY(70%); opacity: 0; filter: blur(2px); } to { transform: none; opacity: 1; filter: none; } }
+[data-offres-vtools] .vf-an { margin: 4px 0 0; min-height: 1.3em; font-size: 13px; color: var(--vf-gris); font-variant-numeric: tabular-nums; }
+[data-offres-vtools] .vf-gain { margin: 12px 0 0; font-size: 17px; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; color: var(--vf-encre); text-wrap: balance; }
+[data-offres-vtools] .vf-carte[data-recommandee] .vf-gain { background: var(--vf-degrade); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-offres-vtools] .vf-tag { margin-top: 6px; font-size: 14px; }
+[data-offres-vtools] .vf-inclus { gap: 10px; }
+[data-offres-vtools] .vf-inclus li { align-items: center; font-size: 14.5px; }
+[data-offres-vtools] .vf-mini { flex: 0 0 auto; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; color: #5EEAD4; background: rgba(45,212,191,.12); box-shadow: inset 0 0 0 1px rgba(45,212,191,.22); }
+[data-offres-vtools] .vf-mini-sans { color: var(--vf-gris); background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+/* Le bouton plein : enfoncé au toucher, un reflet toutes les quelques secondes. */
+[data-offres-vtools] .vf-btn { transition: transform 140ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms ease-out; }
+[data-offres-vtools] .vf-btn[data-vf-plein] { position: relative; overflow: hidden; }
+[data-offres-vtools] .vf-btn[data-vf-plein]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.5) 50%, transparent 70%); transform: translateX(-130%); animation: vf-brille 4.8s cubic-bezier(.4,0,.2,1) 1.4s infinite; pointer-events: none; }
+@keyframes vf-brille { 0% { transform: translateX(-130%); } 26%, 100% { transform: translateX(130%); } }
+[data-offres-vtools] .vf-btn[data-vf-plein]:hover { box-shadow: 0 10px 32px rgba(45,212,191,.42); }
+[data-offres-vtools] .vf-btn:not(:disabled):active { transform: scale(.96); }
+/* Sous les cartes */
+[data-offres-vtools] .vf-dessous { margin: 26px auto 0; max-width: 860px; }
+[data-offres-vtools] .vf-comparer { all: unset; box-sizing: border-box; cursor: pointer; margin: 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--vf-encre); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); width: fit-content; }
+[data-offres-vtools] .vf-comparer:focus-visible, [data-offres-vtools] .vf-faq-q button:focus-visible { outline: 2px solid var(--vf-vert); outline-offset: 2px; }
+[data-offres-vtools] .vf-chevron { transition: transform 300ms cubic-bezier(.2,.8,.2,1); }
+[data-offres-vtools] .vf-comparer[aria-expanded="true"] .vf-chevron { transform: rotate(180deg); }
+[data-offres-vtools] .vf-depli { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 420ms cubic-bezier(.2,.8,.2,1), opacity 300ms ease-out; }
+[data-offres-vtools] .vf-depli[data-ouvert] { grid-template-rows: 1fr; opacity: 1; }
+[data-offres-vtools] .vf-depli-in { min-height: 0; overflow: hidden; }
+[data-offres-vtools] .vf-table { margin-top: 14px; border-radius: 16px; background: var(--vf-carte); box-shadow: inset 0 0 0 1px var(--vf-filet); overflow: hidden; }
+[data-offres-vtools] .vf-table-rangee { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; padding: 11px 14px; font-size: 13.5px; border-top: 1px solid var(--vf-filet); }
+[data-offres-vtools] .vf-table-rangee > span:not(:first-child) { text-align: center; color: var(--vf-gris); }
+[data-offres-vtools] .vf-table-rangee > span[data-oui] { color: #2DD4BF; display: flex; justify-content: center; }
+[data-offres-vtools] .vf-table-tete { border-top: 0; font-weight: 650; font-size: 13px; }
+[data-offres-vtools] .vf-table-tete > span:not(:first-child) { color: var(--vf-encre); }
+[data-offres-vtools] .vf-table-tete > span:last-child { background: var(--vf-degrade); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-offres-vtools] .vf-rassure { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; font-size: 13.5px; color: var(--vf-gris); }
+[data-offres-vtools] .vf-rassure li { display: flex; align-items: center; gap: 7px; }
+[data-offres-vtools] .vf-rassure svg { color: #5EEAD4; }
+[data-offres-vtools] .vf-faq { margin-top: 26px; border-top: 1px solid var(--vf-filet); }
+[data-offres-vtools] .vf-faq-titre { margin: 20px 0 6px; font-size: 18px; font-weight: 700; color: var(--vf-encre); }
+[data-offres-vtools] .vf-faq-q { border-bottom: 1px solid var(--vf-filet); }
+[data-offres-vtools] .vf-faq-q button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 600; color: var(--vf-encre); }
+[data-offres-vtools] .vf-plus { position: relative; flex: 0 0 auto; width: 14px; height: 14px; }
+[data-offres-vtools] .vf-plus::before, [data-offres-vtools] .vf-plus::after { content: ""; position: absolute; left: 0; top: 6px; width: 14px; height: 2px; border-radius: 2px; background: #5EEAD4; transition: transform 300ms cubic-bezier(.2,.8,.2,1); }
+[data-offres-vtools] .vf-plus::after { transform: rotate(90deg); }
+[data-offres-vtools] .vf-faq-q[data-ouvert] .vf-plus::after { transform: rotate(0deg); }
+[data-offres-vtools] .vf-faq-q p { margin: 0; padding: 0 0 16px; font-size: 14.5px; line-height: 1.5; color: var(--vf-gris); }
+@container (max-width: 480px) {
+  [data-offres-vtools] .vf-hero { width: 108px; height: 80px; }
+  [data-offres-vtools] .vf-table-rangee { grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr)); padding: 10px; font-size: 12.5px; gap: 6px; }
+}
+/* La page d'accueil et /tarifs : les coches vert d'eau (elles prenaient l'accent de la page, blanc). */
+[data-offres-vtools] :is(.vt-inclus, .av-inclus) svg, [data-offres-vtools] :is(.vt-inclus, .av-inclus) svg path { stroke: #2DD4BF !important; }

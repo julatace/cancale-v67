@@ -82,11 +82,11 @@ async function exemple(plus = false) {
 // voit d'abord Ma configuration puis le parcours d'arrivée en plein écran : les essais d'un vendeur EN COURS
 // d'abonnement (J-5, J-3, J-1, résilier…) sont joués par un vendeur qui a déjà fait sa configuration (la forme
 // réelle d'un abonné depuis plusieurs jours) ; le compte neuf a son propre essai (« le compte neuf voit l'offre »).
-async function ouvrir(nav, { abo, tab = 'settings', largeur = 1512, sombre = false, vue = 'abonnement', parrain = PARRAIN, donnees = false, nouveau = false }) {
+async function ouvrir(nav, { abo, tab = 'settings', largeur = 1512, sombre = false, vue = 'abonnement', parrain = PARRAIN, donnees = false, nouveau = false, video = null }) {
   const ex = donnees ? await exemple(donnees === 'plus') : null;
   const SESSION = ex ? { ...SESSION_BANC, user: { ...SESSION_BANC.user, id: ex.uid } } : SESSION_BANC;
   const mobile = largeur < 600;
-  const ctx = await nav.newContext({ viewport: { width: largeur, height: mobile ? 844 : 950 }, isMobile: mobile, hasTouch: mobile, colorScheme: sombre ? 'dark' : 'light' });
+  const ctx = await nav.newContext({ viewport: video ? { width: video.w, height: video.h } : { width: largeur, height: mobile ? 844 : 950 }, isMobile: mobile, hasTouch: mobile, colorScheme: sombre ? 'dark' : 'light', ...(video ? { recordVideo: { dir: video.dir, size: { width: video.w, height: video.h } } } : {}) });
   const pg = await ctx.newPage();
   const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
   await pg.addInitScript(({ s, vue, sombre, nouveau }) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_mfa_plus_tard_' + s.user.id, String(Date.now())); if (vue) localStorage.setItem('vrm_reglages_vue', vue); localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); if (!nouveau) { localStorage.setItem('vrm_configuration', JSON.stringify({ etat: 'fait', at: '2026-11-01T10:00:00.000Z', statut: null, version: 1 })); localStorage.setItem('vrm_parcours_plus_tard', (() => { const t = new Date().toISOString(); return JSON.stringify({ extension: t, emails: t, vinted: t, premiere: t, configuration: t }); })()); } } catch (_) {} }, { s: SESSION, vue, sombre, nouveau });
@@ -223,6 +223,66 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         dit(o && o.ferme === 1 && (o.texte.match(/Paiement pas encore ouvert/g) || []).length === 1 && o.pleins === 0, 'paiement pas ouvert : dit UNE fois, sur le bouton de l’offre choisie ; aucun bouton plein', JSON.stringify(o && { f: o.ferme, p: o.pleins }));
         await capture(pg, 'forfait-1512-ferme');
         await ctx.close();
+      });
+      // (21 déc. nuit, « encore mieux ») Les cartes riches (illustration, mini-icônes, « ce que tu gagnes »), les boutons alignés
+      // en bas à hauteur égale, l'annuel « 8,33 €/mois · 100 €/an », « Comparer en détail » qui s'ouvre, la ligne qui rassure,
+      // la FAQ. Puis, si BANC_VIDEO est posé, une courte vidéo à 430 × 900 (changer d'offre, Mensuel ↔ Annuel).
+      await essaie('forfait plus', async () => {
+        const { ctx, pg, erreurs } = await ouvrir(nav, { abo: ouvertes, largeur: 1512, sombre: true });
+        await pg.waitForSelector('[data-offres-vtools]', { timeout: 10000 }).catch(() => {});
+        await pg.waitForTimeout(900);
+        const m = await pg.evaluate(() => {
+          const z = document.querySelector('[data-offres-vtools]');
+          const cartes = [...z.querySelectorAll('[data-offre]')];
+          const bas = cartes.map((c) => { const bs = c.querySelectorAll('[data-forfait-pied] button'); const b = bs[bs.length - 1]; return b ? Math.round(b.getBoundingClientRect().bottom) : null; });
+          return { heros: z.querySelectorAll('.vf-hero').length, minis: z.querySelectorAll('.vf-mini').length, gains: [...z.querySelectorAll('[data-forfait-gain]')].map((e) => e.innerText.trim()).filter(Boolean).length,
+            hauteurs: cartes.map((c) => Math.round(c.getBoundingClientRect().height)), bas, rassure: z.querySelectorAll('[data-forfait-rassure] li').length, faq: z.querySelectorAll('[data-faq]').length,
+            table: Math.round(((z.querySelector('[data-forfait-table]') || {}).closest?.('.vf-depli') || { getBoundingClientRect: () => ({ height: -1 }) }).getBoundingClientRect().height) };
+        });
+        dit(m.heros === 3 && m.minis >= 15 && m.gains === 3 && erreurs.length === 0, 'plus : une illustration par carte, une mini-icône par ligne, « ce que tu gagnes » sur chaque carte', JSON.stringify({ ...m, e: erreurs.join('|') }));
+        dit(new Set(m.hauteurs).size === 1 && m.bas.every((b) => b != null && Math.abs(b - m.bas[0]) <= 1), 'plus : cartes de même hauteur, boutons alignés en bas', JSON.stringify({ h: m.hauteurs, b: m.bas }));
+        dit(m.rassure === 3 && m.faq === 3, 'plus : la ligne qui rassure (3) et trois questions', JSON.stringify(m));
+        await pg.locator('[data-formule="annuel"]').first().click().catch(() => {});
+        await pg.waitForTimeout(800);
+        const a = await pg.evaluate(() => [...document.querySelectorAll('[data-offres-vtools] [data-offre]')].map((c) => ({ k: c.getAttribute('data-offre'), p: (c.querySelector('[data-prix-texte]') || {}).getAttribute?.('data-prix-texte'), an: (c.querySelector('[data-prix-an]') || {}).innerText || '' })));
+        const ex = a.find((x) => x.k === 'extension'), pr = a.find((x) => x.k === 'pro');
+        dit(ex && /8,33/.test(ex.p) && /100/.test(ex.an) && /\/\s*an|an\b/.test(ex.an) && pr && /16,67/.test(pr.p) && /200/.test(pr.an), 'plus : à l’année, le prix par mois en grand (8,33 / 16,67) et le total dessous (100 / 200 € par an)', JSON.stringify(a));
+        await pg.locator('[data-forfait-comparer]').click();
+        await pg.waitForTimeout(700);
+        const t = await pg.evaluate(() => Math.round(document.querySelector('[data-forfait-table]').closest('.vf-depli').getBoundingClientRect().height));
+        dit(m.table <= 2 && t > 200, '« Comparer en détail » : fermé d’abord, le tableau s’ouvre au toucher', JSON.stringify({ avant: m.table, apres: t }));
+        await pg.locator('[data-faq="1"]').click(); await pg.waitForTimeout(500);
+        await pg.setViewportSize({ width: 1512, height: 2400 }); await pg.waitForTimeout(400);
+        await pg.locator('[data-offres-vtools]').screenshot({ path: path.join(CAPTURES, 'forfait-1512-sombre-plus.png') }).catch(() => {});
+        await ctx.close();
+      });
+      // La proposition d'offre de l'app (`ProposerOffre`) : l'aperçu flouté de l'offre Extension sur Ventes — une carte, sombre
+      // en clair comme en sombre, Tout VRM et son prix, un seul bouton en dégradé.
+      for (const largeur of [390, 1512]) for (const sombre of [false, true]) {
+        await essaie(`proposer ${largeur} ${sombre}`, async () => {
+          const { ctx, pg } = await ouvrir(nav, { abo: { ...ouvertes, plan: 'extension', actif: true, statut: 'active' }, tab: 'ventes', largeur, sombre });
+          await pg.waitForSelector('[data-proposer-offre]', { timeout: 12000 }).catch(() => {});
+          await pg.waitForTimeout(900);
+          const q = await pg.evaluate(() => { const c = [...document.querySelectorAll('[data-proposer-offre]')]; const k = c[0]; if (!k) return { n: 0 };
+            const r = k.getBoundingClientRect(); return { n: c.length, cible: k.getAttribute('data-proposer-cible'), fond: getComputedStyle(k).backgroundColor, boutons: k.querySelectorAll('[data-po-plein]').length, av: k.querySelectorAll('[data-proposer-avantages] li').length, dedans: r.left >= 0 && r.right <= innerWidth, texte: k.innerText }; });
+          dit(q.n === 1 && q.cible === 'pro' && q.boutons === 1 && q.av >= 2 && q.dedans, `proposer ${largeur}${sombre ? ' sombre' : ''} : UNE carte, Tout VRM, un bouton plein, ses avantages, entière à l’écran`, JSON.stringify(q).slice(0, 300));
+          await capture(pg, `proposer-${largeur}-${sombre ? 'sombre' : 'clair'}`);
+          await ctx.close();
+        });
+      }
+      if (process.env.BANC_VIDEO) await essaie('forfait vidéo', async () => {
+        const dir = process.env.BANC_VIDEO;
+        const { ctx: c2, pg } = await ouvrir(nav, { abo: ouvertes, largeur: 390, sombre: true, video: { dir, w: 430, h: 900 } });
+        await pg.waitForSelector('[data-offres-vtools]', { timeout: 10000 }).catch(() => {});
+        await pg.locator('[data-offres-vtools]').scrollIntoViewIfNeeded().catch(() => {});
+        await pg.evaluate(() => { const z = document.querySelector('[data-offres-vtools] .vf-tuiles'); if (z) z.scrollIntoView({ block: 'start' }); window.scrollBy(0, -20); });
+        await pg.waitForTimeout(900);
+        for (const k of ['extension', 'gratuit', 'pro']) { await pg.locator(`[data-tuile="${k}"]`).click(); await pg.waitForTimeout(900); }
+        await pg.locator('[data-formule="annuel"]').first().click().catch(() => {}); await pg.waitForTimeout(1100);
+        await pg.locator('[data-tuile="extension"]').click(); await pg.waitForTimeout(800);
+        await pg.locator('[data-formule="mensuel"]').first().click().catch(() => {}); await pg.waitForTimeout(1000);
+        const v = pg.video(); await c2.close();
+        console.log('VIDEO ' + (v ? await v.path() : 'aucune'));
       });
     }
     if (!SEUL) {
