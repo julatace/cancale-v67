@@ -131,7 +131,7 @@ Détail et pièges : `docs/passation/2026-12-20-suite-trains.md`.
 - **Train 8 (à bâtir sur le train 7 fusionné)** : `claude/email-colis-livre-21dec` (ee9e88cce2, « Ton colis a été livré » n'est
   plus une preuve d'arrivée), #2381 `claude/kops-retours-21dec` (81766cdef0 : version à monter, capacité `kopsretours` →
   `tiersRecevoirDetails`, zips), `claude/kops-retours-design-21dec` (29f7be8706), `claude/apercu-tout-flou-21dec` (88a510d029 : aperçu
-  sans aucune donnée pour Gratuit/Extension/expiré/impayé), `claude/achats-design-21dec` (8cb1d020d8 : cartes de retrait, anneau
+  sans aucune donnée pour Gratuit/Extension/expiré/impayé), `claude/achats-design-21dec` (8d248cedf6 : cartes de retrait, anneau
   36 px, puces ; captures validées ; base #2333, pas encore main — vraie fusion), le commit Q4 du banc achats-kops-point (`claude/kops-tout-21dec`, après 7045d0e519).
 - **Prochain train app** : #2384 Arrivées (contient #2342 : « Nouveau » jusqu'à la rangée vue, animations Kops) — validé sur le fond ;
   **vérifier d'abord les captures à 390 px**. Pas dans #2383 ni #2378.
