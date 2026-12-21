@@ -66,6 +66,8 @@ Retirés (maquette v4 du 9 déc. et tableaux « comme Vintex » du 7 déc.) :
 
 ## À trancher par Julien : pertes possibles, pas des décisions écrites
 
+⚠️ 20 déc. : 1 et 2 tranchés par Julien — remis (`2026-12-20-remettre-stock-copier.md`).
+
 1. **La place dans le Stock n'est plus visible sur les rangées « À envoyer »** au téléphone. Elle n'apparaît que dans le ⋯ de la fiche. À l'ordinateur, le tableau n'a plus la colonne « où dans le stock » ; elle n'apparaît que dans le volet. Le banc la juge là (E) ; `⏸` dans `ventes-verre.cjs`.
 2. **Le Guichet n'a plus de bouton « Copier » le code de retrait.** L'ancienne feuille au comptoir en avait un. `⏸` dans `ventes-verre.cjs`.
 3. La prévision de Ma journée et les résumés « À venir » de Ventes et Ma journée : retirés plus haut parce que le reste vit ailleurs (Statistiques, Argent). Je les signale quand même.
