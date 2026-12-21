@@ -83,6 +83,9 @@ async function sesCas(nav, ICI, vue, { avecExt }) {
   J.dit(nom, 'B2 ni « Fait », ni « Imprimer », ni « Retraits à jour » en tête', !t.fait && !t.imprimer && !t.ajour, JSON.stringify(t));
   const g = c[0] && c[0].geste;
   if (!avecExt) J.dit(nom, 'B3 sans extension : le bouton ouvre CETTE annonce (son lien exact, nouvel onglet)', g && g.quoi === 'ouvrir' && g.tag === 'A' && g.href === 'https://www.leboncoin.fr/vi/2600000052.htm' && g.cible === '_blank', JSON.stringify(g));
+  // (20 déc., revue) le titre et le modèle se lisent ENTIERS (à 390 : « Vendue sur Vint… » refusé) — rien de coupé ni d'ellipse.
+  const coupe = await pg.evaluate(() => [...document.querySelectorAll('.rpg-carte-vente .rpg-ligne-titre, .rpg-carte-vente .rpg-carte-sous')].filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map((e) => e.textContent));
+  J.dit(nom, 'B6 le titre et le modèle de la rangée ne sont jamais coupés', !coupe.length, JSON.stringify(coupe));
   J.dit(nom, 'B6 aucune cible < 44 px, rien ne déborde', !(await pg.evaluate(PETITS)).length && !(await pg.evaluate(DEBORDE)).length, JSON.stringify({ petits: await pg.evaluate(PETITS), deborde: await pg.evaluate(DEBORDE) }));
   await pg.screenshot({ path: path.join(SORTIE, `${nom}-1-rangee.png`) });
   if (avecExt) {

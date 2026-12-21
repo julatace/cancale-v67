@@ -149,4 +149,7 @@
   .rpg-carte .rpg-carte-geste-fleche { display: none; }
   .rpg-carte .rpg-carte-ouvrir { grid-template-columns: minmax(0, 1fr); }
   .rpg-carte .rpg-carte-ouvrir .rpg-photo { display: none; }
+  /* (20 déc., revue) jamais « Vendue sur Vint… » : le titre et le modèle passent à la ligne, entiers, aux espaces. */
+  .rpg-carte .rpg-carte-vente .rpg-ligne-titre,
+  .rpg-carte .rpg-carte-vente .rpg-carte-sous { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: normal; word-break: normal; }
 }
