@@ -30,7 +30,7 @@ export default {
   "plans20.hors.titre": "Ventes {site} de {nom}",
   "plans20.hors.phrase": "{n} ventes hors de ton offre {plateforme} : ni dans tes listes, ni dans tes totaux. Rien n’est supprimé.",
   "plans20.hors.colis": "Dont {n} à envoyer : ils restent dans Colis.",
-  "plans20.hors.pro": "Disponible avec toutes les plateformes",
+  "plans20.hors.pro": "Disponible avec toutes les plateformes · {prix}",
   "plans20.erreur": "Rien n’a changé. Réessaie dans un instant.",
   "plans20.horsLigne": "Pas de connexion : rien n’a changé.",
   "plans20.avantPayer": "Choisis d’abord ta plateforme.",

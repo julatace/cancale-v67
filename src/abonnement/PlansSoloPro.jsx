@@ -152,7 +152,7 @@ function BlocHors({ cle, site, nom, lignes, aEnvoyer, plateforme, onPro, attrs }
           </li>
         ))}
       </ul>
-      <BoutonBase variante="secondaire" data-apercu-garde="" data-passer-pro="" onClick={onPro}>{tr('plans20.hors.pro')}</BoutonBase>
+      <BoutonBase variante="secondaire" data-apercu-garde="" data-passer-pro="" onClick={onPro}>{tr('plans20.hors.pro', { prix: montant(PRIX_PRO_CENTIMES) })}</BoutonBase>
     </section>
   );
 }

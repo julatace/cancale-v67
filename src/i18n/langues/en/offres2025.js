@@ -30,7 +30,7 @@ export default {
   "plans20.hors.titre": "{site} sales of {nom}",
   "plans20.hors.phrase": "{n} sales outside your {plateforme} plan: not in your lists or totals. Nothing is deleted.",
   "plans20.hors.colis": "{n} to send: they stay in Parcels.",
-  "plans20.hors.pro": "Available with every platform",
+  "plans20.hors.pro": "Available with every platform · {prix}",
   "plans20.erreur": "Nothing changed. Try again in a moment.",
   "plans20.horsLigne": "No connection: nothing changed.",
   "plans20.avantPayer": "Pick your platform first.",

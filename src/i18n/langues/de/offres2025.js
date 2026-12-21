@@ -30,7 +30,7 @@ export default {
   "plans20.hors.titre": "{site}-Verkäufe von {nom}",
   "plans20.hors.phrase": "{n} Verkäufe außerhalb deines Tarifs {plateforme}: weder in deinen Listen noch in deinen Summen. Nichts wird gelöscht.",
   "plans20.hors.colis": "{n} zu versenden: sie bleiben bei Pakete.",
-  "plans20.hors.pro": "Verfügbar mit allen Plattformen",
+  "plans20.hors.pro": "Verfügbar mit allen Plattformen · {prix}",
   "plans20.erreur": "Nichts wurde geändert. Versuch es gleich noch einmal.",
   "plans20.horsLigne": "Keine Verbindung: nichts wurde geändert.",
   "plans20.avantPayer": "Wähle zuerst deine Plattform.",
