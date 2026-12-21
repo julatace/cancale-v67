@@ -5,9 +5,15 @@ require('./_porte-banc.cjs');
 //  sélectionnes COPS, tu peux sélectionner tous les comptes qu'il y a connectés dessus. » L'extension ne fait que capter.
 //  Base INVENTÉE (dépôt public) : 3 achats Vinted du vendeur, 3 achats lus sur Kops (2 comptes d'achat), 1 sur V-Tools ;
 //  conversations Kops et V-Tools. Mesures RENDUES (data-*), 390 sombre et 1512 sombre :
-//    K1 la rangée de sites d'Achats offre « Kops » et « V-Tools », chacune avec SON nombre ;
-//    K2 Kops touché ⇒ la liste ne montre QUE les achats lus sur Kops ;
-//    K3 « Comptes » ouvert ⇒ seuls les comptes Kops sont offerts ; un compte choisi ⇒ seulement SES achats ;
+//    ⚠️ (21 déc., Julien : « Kops… ça vient exactement du même endroit », puis « il faut quand même voir ceux qui viennent de
+//    Kops ») K1–K3 RÉÉCRITS : Kops n'est plus une plateforme, c'est une ORIGINE d'achat Vinted.
+//    K1 la rangée de sites n'offre plus « Kops » ni « V-Tools » ; la touche « Seulement Kops » dit 3 ;
+//    K2 « Seulement Kops » touché ⇒ la liste ne montre QUE les 3 achats lus sur Kops, chacun marqué (`data-av-outil`) ;
+//    K3 « Comptes » ⇒ Vinted d'abord, puis Kops, puis V-Tools, chacun avec sa photo ou son initiale ; un compte Kops choisi ⇒
+//       seulement SES achats ;
+//    K5 nouveaux achats en surbrillance (registre `vrm_achats_vus` posé avant) ; C1 aucune calculette (liste et « ⋯ ») ;
+//    R1 « Relier achats et ventes » a le fond de l'app (`--n-fond`), jamais le gris de repli.
+//  `VUES=1470,390` `THEMES=sombre,clair`.
 //    K4 Messages : un groupe Kops, un groupe V-Tools, chacun avec ses comptes à choisir (plusieurs à la fois).
 //  `SHOTS=` les captures.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -19,6 +25,7 @@ const SHOTS = process.env.SHOTS || process.env.BANC_SHOTS || path.join(os.tmpdir
 fs.mkdirSync(SHOTS, { recursive: true });
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARG = liste('VUES', '390,1512').map(Number);
+const THEMES = liste('THEMES', 'sombre');
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 700) : '')); } return c; };
 const attendre = async (pg, f, ms = 40000, arg) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await pg.evaluate(f, arg).catch(() => false)) return true; await pg.waitForTimeout(300); } return false; };
@@ -33,6 +40,7 @@ const AK = [
   { tx: '7100000003', items: ['71000013'], titre: 'New Balance 550 43', compte: 'achat_tom', prixC: 4800, totalC: 5300, statutCode: 300, j: 2 },
 ];
 const AV = [{ tx: '7200000001', items: ['72000011'], titre: 'Asics Gel-Kayano 14 44', compte: 'vt_sam', prixC: 7000, totalC: 7600, statutCode: 300, j: 2 }];
+const AVI = [{ tx: '7300000001', titre: 'Salomon XT-6 Black 43', prix: '95.0', statut: 'Commande finalisée', j: 5 }, { tx: '7300000002', titre: 'Puma Speedcat Red 40', prix: '48.0', statut: 'Colis en cours d\'acheminement', j: 1 }];
 const KOPS = new Set(AK.map((a) => a.tx)), VT = new Set(AV.map((a) => a.tx));
 const photo = (tx) => `https://images1.vinted.net/t/k${tx}/f800/p.jpeg`;
 function baseApp() {
@@ -41,6 +49,9 @@ function baseApp() {
     nComptes: comptes.length, achats: Object.fromEntries(achats.map((a) => ['tx:' + a.tx, { ...a, commandee: iso(-a.j * J), photo: photo(a.tx), devise: 'EUR' }])),
     comptes: Object.fromEntries(comptes.map((c) => ['id:' + c.id, { pseudo: c.pseudo, id: c.id, etat: '' }])), ecartes: {} } });
   tiers('t3', AK, KC, AK.length); tiers('t2', AV, VC, AV.length);
+  // (21 déc.) deux achats VINTED du vendeur (forme de `_base-demo-v4`) : la liste unique les montre avec ceux de Kops.
+  b.rows.push({ id: `harvest_${UID}_orders_purchased`, data: { capturedAt: iso(-2 * 60e3), nItems: 2, payload: { my_orders: AVI.map((a) => ({ transaction_id: Number(a.tx),
+    conversation_id: Number(a.tx) + 1, title: a.titre, price: { amount: a.prix, currency_code: 'EUR' }, status: a.statut, date: iso(-a.j * J), photo: { url: photo(a.tx) } })) } } });
   const conv = (id, compte, autre, texte, h, nonLu) => [id, { compte, autre, texte, nonLu, maj: iso(-h * H), photo: photo(id), etape: '' }];
   b.rows.push({ id: `harvest_${UID}_messages_tiers_t3`, data: { capturedAt: iso(-H), conversations: Object.fromEntries([
     conv('81000001', 'achat_lea', 'vendeuse_exemple', 'Je l’envoie demain matin.', 2, true),
@@ -50,8 +61,10 @@ function baseApp() {
     conv('82000001', 'vt_sam', 'grenier_exemple', 'Toujours dispo ?', 4, true)]) } });
   return b;
 }
-async function monter(nav, W, b, url) {
-  const o = await ouvrir(nav, { W, sombre: true, b, url, dsf: W < 600 ? 2 : 1 });
+async function monter(nav, W, b, url, sombre = true, nouveaux = false) {
+  const o = await ouvrir(nav, { W, sombre, b, url, dsf: W < 600 ? 2 : 1 });
+  if (W >= 600 && W !== 1512) await o.pg.setViewportSize({ width: W, height: 950 });
+  if (nouveaux) await o.pg.addInitScript(([u, d]) => { try { localStorage.setItem('vrm_achats_vus', JSON.stringify({ v: 1, owner: u, depuis: d, vus: {} })); } catch (_) {} }, [UID, Date.now() - 10 * J]);
   await o.pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_filtres_achats'); localStorage.removeItem('vrm_achats_onglet'); } catch (_) {} });
   await o.pg.reload({ waitUntil: 'domcontentloaded' });
   await o.pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
@@ -75,39 +88,60 @@ const titresMontres = (pg) => pg.evaluate((t) => { const s = (document.querySele
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] }).catch(() => chromium.launch({ args: ['--no-sandbox'] }));
   try {
     for (const W of LARG) {
-      console.log(`\n── Achats · Kops · ${W} · sombre`);
+      for (const th of THEMES) {
+      const sombre = th === 'sombre';
+      console.log(`\n── Achats · Kops dans la liste Vinted · ${W} · ${th}`);
       const b = baseApp();
-      const { ctx, pg, erreurs } = await monter(nav, W, b, '/?tab=achats');
-      const vu = await attendre(pg, () => !!document.querySelector('[data-fsc-site="kops"]'), 45000);
-      const opts = await pg.evaluate(() => (document.querySelector('[data-fsc-options]') || { getAttribute: () => '' }).getAttribute('data-fsc-options'));
-      dit(vu && /kops:3/.test(opts) && /vtools:1/.test(opts), `K1 la rangée offre Kops (3) et V-Tools (1) (« ${opts} »)`);
-      if (!vu) { await pg.screenshot({ path: path.join(SHOTS, `rate-achats-${W}.png`) }); await ctx.close(); continue; }
-      await pg.waitForTimeout(800);
-      // Au téléphone, Sites et Comptes sont dans la feuille du « ⋯ » d'Achats (maquette v4 du 9 déc.).
+      const { ctx, pg, erreurs } = await monter(nav, W, b, '/?tab=achats', sombre, true);
+      const vu = await attendre(pg, () => !!document.querySelector('[data-av-origine]') && !!document.querySelector('[data-av-tuile]'), 45000);
+      if (!vu) { dit(false, 'K1 la liste et la touche « Seulement Kops » arrivent'); await pg.screenshot({ path: path.join(SHOTS, `rate-achats-${W}-${th}.png`) }); await ctx.close(); continue; }
+      await pg.waitForTimeout(1200);
       const tel = W < 600;
-      const ouvrirPlus = async () => { if (!tel) return; await pg.locator('[data-n-coque-plus]:visible').first().click(); await attendre(pg, () => !![...document.querySelectorAll('[data-ach-plus-feuille] [data-fsc-site="kops"]')].find((e) => e.getClientRects().length), 10000); await pg.waitForTimeout(500); };
-      const fermer = async () => { for (let i = 0; i < 3; i++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(400); } };
-      await ouvrirPlus();
-      await pg.locator('[data-fsc-site="kops"]:visible').first().click(); await pg.waitForTimeout(900);
-      // La feuille se referme au choix d'un site : rouverte pour MONTRER Kops choisi et la rangée « Comptes ».
-      if (tel) { await ouvrirPlus(); await pg.screenshot({ path: path.join(SHOTS, `achats-kops-plus-${W}.png`) }); await fermer(); }
+      const ouvrirPlus = async () => { if (!tel) return; await pg.locator('[data-n-coque-plus]:visible').first().click(); await attendre(pg, () => !!document.querySelector('[data-ach-plus-feuille]'), 8000); await pg.waitForTimeout(500); };
+      const fermer = async () => { for (let i = 0; i < 3; i++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(350); } };
+      const k1 = await pg.evaluate(() => ({ sites: [...document.querySelectorAll('[data-fsc-site]')].map((e) => e.getAttribute('data-fsc-site')), origine: (document.querySelector('[data-av-origine]') || {}).textContent || '' }));
+      dit(!k1.sites.includes('kops') && !k1.sites.includes('vtools') && /\b3\b/.test(k1.origine), `K1 aucune plateforme « Kops »/« V-Tools » ; « ${k1.origine.trim()} »`, k1);
+      const t0 = await titresMontres(pg);
+      dit(AVI.every((a) => t0.includes(a.titre)) && AK.every((a) => t0.includes(a.titre)) && t0.includes(AV[0].titre), `K1 UNE liste : Vinted, Kops et V-Tools ensemble (${t0.length})`, t0);
+      const marques = await pg.evaluate(() => [...document.querySelectorAll('[data-av-outil-marque]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-av-outil-marque')));
+      dit(marques.filter((x) => x === 'kops').length === 3 && marques.includes('vtools'), `K2 chaque achat Kops est marqué « via Kops » (${marques.join(',')})`, marques);
+      const nNeuf = await pg.evaluate(() => [...document.querySelectorAll('[data-av-nouveau="1"]')].filter((e) => e.getClientRects().length).length);
+      dit(nNeuf >= 1, `K5 les nouveaux achats en surbrillance (${nNeuf})`);
+      dit(!(await pg.$('[data-achats-calculette]')), 'C1 aucune calculette dans Achats');
+      await pg.screenshot({ path: path.join(SHOTS, `achats-liste-${W}-${th}.png`) });
+      await pg.locator('[data-av-origine]:visible').first().click(); await pg.waitForTimeout(900);
       const t1 = await titresMontres(pg);
-      const autres = await pg.evaluate(() => /\bachat \d+\b/.test((document.querySelector('.vrm-main') || document.body).innerText));
-      dit(!autres && t1.length === 3 && AK.every((a) => t1.includes(a.titre)), `K2 Kops touché ⇒ les 3 achats Kops seulement (${t1.join(' · ')})`, t1);
-      await pg.screenshot({ path: path.join(SHOTS, `achats-kops-${W}.png`) });
+      const enfonce = await pg.evaluate(() => (document.querySelector('[data-av-origine]') || {}).getAttribute && document.querySelector('[data-av-origine]').getAttribute('aria-pressed'));
+      dit(enfonce === 'true' && t1.length === 3 && AK.every((a) => t1.includes(a.titre)), `K2 « Seulement Kops » ⇒ les 3 achats Kops seulement (${t1.join(' · ')})`, t1);
+      await pg.screenshot({ path: path.join(SHOTS, `achats-seulement-kops-${W}-${th}.png`) });
+      await pg.locator('[data-av-origine]:visible').first().click(); await pg.waitForTimeout(600);
       await ouvrirPlus();
+      if (tel) { dit(!(await pg.$('[data-achats-calculette]')) && !(await pg.$('[data-av3-section="sources"]')) && !(await pg.$('[data-av3-section="hors"]')), 'C1 la feuille « ⋯ » : ni calculette, ni sources, ni second « hors plateforme »'); await pg.screenshot({ path: path.join(SHOTS, `achats-plus-${W}-${th}.png`) }); }
       await pg.locator('[data-fsc-ouvrir="comptes"]:visible').first().click();
       const fe = await attendre(pg, () => !!document.querySelector('[data-fsc-feuille="comptes"] [data-fsc-compte]'), 10000);
-      const comptes = await pg.evaluate(() => [...document.querySelectorAll('[data-fsc-feuille="comptes"] [data-fsc-compte]')].map((e) => e.getAttribute('data-fsc-compte') + '=' + e.getAttribute('data-fsc-n')));
-      dit(fe && comptes.length === 2 && comptes.every((c) => c.startsWith('kops:')) && comptes.includes('kops:900000101=2') && comptes.includes('kops:900000102=1'), `K3 « Comptes » n’offre que les 2 comptes Kops (${comptes.join(', ')})`, comptes);
-      await pg.waitForTimeout(700);
-      await pg.screenshot({ path: path.join(SHOTS, `achats-kops-comptes-${W}.png`) });
+      const comptes = await pg.evaluate(() => [...document.querySelectorAll('[data-fsc-feuille="comptes"] [data-fsc-compte]')].map((e) => ({ c: e.getAttribute('data-fsc-compte'), av: !!e.querySelector('.n-v4-av') })));
+      const ordre = comptes.map((x) => x.c.split(':')[0]);
+      const range = ordre.join(',') === [...ordre].sort((a, b) => ['vinted', 'kops', 'vtools'].indexOf(a) - ['vinted', 'kops', 'vtools'].indexOf(b)).join(',');
+      dit(fe && comptes.some((x) => x.c === 'kops:900000101') && comptes.some((x) => x.c === 'kops:900000102') && range && comptes.every((x) => x.av), `K3 comptes rangés Vinted · Kops · V-Tools, chacun sa photo (${comptes.map((x) => x.c).join(', ')})`, comptes);
+      await pg.waitForTimeout(500);
+      await pg.screenshot({ path: path.join(SHOTS, `achats-comptes-${W}-${th}.png`) });
       await pg.locator('[data-fsc-compte="kops:900000102"]:visible').first().click().catch(() => {}); await pg.waitForTimeout(500);
       await fermer(); await pg.waitForTimeout(500);
       const t2 = await titresMontres(pg);
-      dit(t2.length === 1 && t2[0] === AK[2].titre, `K3 un compte choisi ⇒ seulement SES achats (${t2.join(' · ')})`, t2);
+      dit(t2.length === 1 && t2[0] === AK[2].titre, `K3 un compte Kops choisi ⇒ seulement SES achats (${t2.join(' · ')})`, t2);
       dit(!erreurs.length, `aucune erreur de page (${erreurs.length})`, erreurs);
       await ctx.close();
+      // R1 — « Relier achats et ventes » : le fond de l'app.
+      const r = await monter(nav, W, baseApp(), '/?tab=achats', sombre);
+      await attendre(r.pg, () => !!document.querySelector('[data-av-tuile]'), 45000);
+      await r.pg.evaluate(() => { try { window.__vrmRelierCible = { at: Date.now(), cible: '', retour: '' }; window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} });
+      const rv = await attendre(r.pg, () => !!document.querySelector('.vrm-rg'), 15000);
+      await r.pg.waitForTimeout(900);
+      const fonds = rv ? await r.pg.evaluate(() => { const g = document.querySelector('.vrm-rg'); const t = document.createElement('div'); t.style.background = 'var(--n-fond)'; document.body.appendChild(t); const f = getComputedStyle(t).backgroundColor; t.remove(); return { rg: getComputedStyle(g).backgroundColor, app: f }; }) : null;
+      dit(!!fonds && fonds.rg === fonds.app, `R1 « Relier » sur le fond de l'app (${fonds && fonds.rg} = ${fonds && fonds.app})`, fonds);
+      await r.pg.screenshot({ path: path.join(SHOTS, `relier-${W}-${th}.png`) });
+      await r.ctx.close();
+      }
 
       console.log(`\n── Messages · Kops · ${W} · sombre`);
       const m = await monter(nav, W, baseApp(), '/?tab=messages');
