@@ -739,10 +739,10 @@
 :root body .n-delai .n-delai-texte { display: inline !important; font-weight: 600; white-space: nowrap; }
 :root body .n-delai.is-presse { color: var(--n-accent); }
 :root body .n-delai.is-presse .n-delai-texte { font-weight: 700; }
-/* (20 déc. soir, Julien : « de vert à rouge ») l'anneau d'une date de retrait LUE : la teinte du jour (AnneauDelai `teinte`), le texte à l'encre. */
-:root body .n-delai.is-teinte { color: var(--n-encre-2); }
-:root body .n-delai.is-teinte .n-delai-reste { stroke: var(--n-delai-teinte); }
-:root body .n-delai.is-teinte .n-delai-piste { stroke: var(--n-delai-teinte); opacity: 0.22; }
+/* (21 déc., Julien : « comme dans Kops, un rond qui se remplit ») l'anneau SE REMPLIT (AnneauDelai) : remplissage doux au premier
+   affichage et à chaque minute ; neutre, l'accent seulement vers la fin (.is-presse) ; mouvement réduit ⇒ aucune transition. */
+:root body .n-delai .n-delai-remplit { transition: stroke-dashoffset 900ms cubic-bezier(.22, 1, .36, 1); }
+@media (prefers-reduced-motion: reduce) { :root body .n-delai .n-delai-remplit { transition: none; } }
 /* l'anneau sur la ligne du transporteur : il ne rétrécit jamais, le nom du transporteur se coupe avant lui. */
 :root body .av3-sous-logo > span:not(.av3-sous-anneau) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root body .av3-sous-logo > .av3-sous-anneau { display: inline-flex !important; flex: none; overflow: visible; margin-left: 6px; }

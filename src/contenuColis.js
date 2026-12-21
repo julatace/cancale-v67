@@ -122,7 +122,9 @@ export function rangeeRetrait(x) {
   const relie = !!(c && c.etat === 'relie');
   const t = (x.src && x.src.t) || null;
   const titreAchat = c && (c.etat === 'relie' || c.etat === 'autre-site' || c.etat === 'retour') ? String(c.titre || '') : '';
-  const titreEmail = !titreAchat && t && t.artTitle ? String(t.artTitle).trim() : '';
+  // (21 déc., Julien : « si t'as pas le numéro de suivi, tu mets pas à quel article ça correspond ») le titre écrit dans l'e-mail ne
+  // se montre que sur une ligne qui porte un n° de suivi ; sans n°, la carte dit le code, le point et la date limite seulement.
+  const titreEmail = !titreAchat && t && t.artTitle && String(t.suivi || t.su || '').replace(/\s+/g, '') ? String(t.artTitle).trim() : '';
   const desaccord = Array.isArray(x.codesDesaccord) && x.codesDesaccord.length > 1;
   const code = desaccord ? '' : String(x.code || x.code2 || '');
   const tr = x.transp && !x.trInconnu ? x.transp : null;

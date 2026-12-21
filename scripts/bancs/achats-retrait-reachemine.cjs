@@ -147,6 +147,34 @@ function base() {
         code: null, code2: null, lieu: c.agence, limite: c.k === 'J' && !(process.env.CAS || '').split(',').includes('sanslimite') ? iso(MS + 5 * 24 * H).slice(0, 10) : null, consigne: false, artTitle: null, account: 'compte_a', qrB64: c.qrNeuf, qrType: 'image/png', qrUrl: null } },
     );
   }
+  // ── U « UN N° DE SUIVI, UNE CARTE » (21 déc., Julien : « tu fais le lien entre les 2 numéros de suivi. Si t'as pas le numéro de
+  //    suivi, tu mets pas à quel article ça correspond », « exactement le même ») — tout est inventé :
+  //    U1 l'achat Vinted (son n° LU sur SA commande) + l'e-mail de Vinted (« … a été livré », code, MÊME n°, SANS lien de transaction)
+  //       + l'e-mail Chronopost (« disponible », le MÊME n° écrit en minuscules avec des espaces, code) ⇒ UNE carte, titre ET code ;
+  //    U2 l'achat (n° …951TS) et un e-mail Chronopost au n° …952TS (un caractère de différence, code) ⇒ la carte du code ne porte
+  //       PAS l'article (ni titre, ni photo) ;
+  //    U3 un e-mail de retrait SANS n° (« Commande mise à jour » de Vinted : sa conversation, un code) ⇒ une carte sans titre d'article ;
+  //    U4 l'achat SANS n° lu + sa « Commande mise à jour » (conversation, sans n°, sans code) à côté d'un e-mail Chronopost (code, n°)
+  //       au même point, que rien ne relie ⇒ UNE seule carte (celle du code), jamais une carte « juste le nom de l'article ».
+  { const dU = MS - 20 * H; const PT = 'Consigne Pickup Station Banc-U, ZONE U, 35985 BANC-U';
+    const PT4 = 'Consigne Pickup Station Banc-Quatre, ZONE Q, 35984 BANC-QUATRE';
+    const achatsU = [
+      { transaction_id: 9811041, conversation_id: 'c-banc-u1', title: 'Pull banc rayé – Taille M', price: { amount: '21.0', currency_code: 'EUR' }, status: DEPOSE, transaction_user_status: 'needs_action', date: iso(MS - 4 * 24 * H), photo: null },
+      { transaction_id: 9811042, conversation_id: 'c-banc-u2', title: 'Gilet banc vert – Taille L', price: { amount: '19.0', currency_code: 'EUR' }, status: DEPOSE, transaction_user_status: 'needs_action', date: iso(MS - 4 * 24 * H), photo: null },
+      { transaction_id: 9811043, conversation_id: 'c-banc-u3', title: 'Short banc bleu – Taille S', price: { amount: '12.0', currency_code: 'EUR' }, status: DEPOSE, transaction_user_status: 'needs_action', date: iso(MS - 4 * 24 * H), photo: null },
+      { transaction_id: 9811044, conversation_id: 'c-banc-u4', title: 'Cardigan banc écru – Taille XS', price: { amount: '26.0', currency_code: 'EUR' }, status: DEPOSE, transaction_user_status: 'needs_action', date: iso(MS - 4 * 24 * H), photo: null },
+    ];
+    rows.find((r) => r.id === `harvest_${UID}_orders_purchased`).data.payload.my_orders.push(...achatsU);
+    const mail = (id, d) => rows.push({ id, data: { type: 'suivi', status: 'available', statusLabel: 'Arrivé au point de retrait', receivedAt: iso(dU), emailAt: iso(dU), arriveLe: iso(dU), code2: null, limite: null, account: 'compte_a', ...d } });
+    rows.push({ id: `harvest_${UID}_suivi_9811041`, data: { v: 1, n: 1, tx: '9811041', uid: UID, suivi: 'XW000000941TS', transporteur: 'Chronopost', capturedAt: cap, source: 'journey', dernier: { t: 'Disponible pour retrait', at: iso(dU), code: 'available_for_pickup' } } });
+    mail('email_track_vinted_XW000000941TS', { carrier: 'vinted', suivi: 'XW000000941TS', subject: 'Pull banc rayé – Taille M a été livré', code: '481516', lieu: PT, consigne: true, artTitle: 'Pull banc rayé – Taille M' });
+    mail('email_track_chronopost_XW000000941TS-b', { carrier: 'chronopost', suivi: 'xw 000000941 ts', subject: 'Votre colis est disponible', code: '481516', lieu: PT, consigne: true, artTitle: null });
+    rows.push({ id: `harvest_${UID}_suivi_9811042`, data: { v: 1, n: 1, tx: '9811042', uid: UID, suivi: 'XW000000951TS', transporteur: 'Chronopost', capturedAt: cap, source: 'journey', dernier: { t: 'En cours de livraison', at: iso(dU) } } });
+    mail('email_track_chronopost_XW000000952TS', { carrier: 'chronopost', suivi: 'XW000000952TS', subject: 'Votre colis est disponible', code: '232425', lieu: PT, consigne: true, artTitle: null });
+    mail('email_track_autre_conv-c-banc-u3', { carrier: 'autre', suivi: '', subject: 'Commande mise à jour pour Short banc bleu – Taille S', code: '171819', lieu: PT, consigne: false, conv: 'c-banc-u3', source: 'vinted-commande', forme: 'mise-a-jour', cleLigne: 'email_track_autre_conv-c-banc-u3', artTitle: 'Short banc bleu – Taille S' });
+    mail('email_track_autre_conv-c-banc-u4', { carrier: 'autre', suivi: '', subject: 'Commande mise à jour pour Cardigan banc écru – Taille XS', code: null, lieu: PT4, consigne: false, conv: 'c-banc-u4', source: 'vinted-commande', forme: 'mise-a-jour', cleLigne: 'email_track_autre_conv-c-banc-u4', artTitle: 'Cardigan banc écru – Taille XS' });
+    mail('email_track_vinted_XW000000961TS', { carrier: 'chronopost', suivi: 'XW000000961TS', subject: 'Cardigan banc écru – Taille XS a été livré', code: '919293', lieu: PT4, consigne: true, artTitle: 'Cardigan banc écru – Taille XS' });
+  }
   const CAS = (process.env.CAS || '').split(',');
   if (CAS.includes('vc')) rows.push({ id: `email_track_autre_conv-${CONV}`, data: { type: 'suivi', carrier: 'autre', suivi: '', status: 'available', statusLabel: 'Arrivé au point relais (Vinted)', subject: `Commande mise à jour pour ${TITRE}`, receivedAt: iso(dispoVinted + 5 * 60e3), emailAt: iso(dispoVinted + 5 * 60e3), arriveLe: iso(dispoVinted), code: null, lieu: CONSIGNE, limite: null, consigne: false, conv: CONV, source: 'vinted-commande', forme: 'mise-a-jour', cleLigne: `email_track_autre_conv-${CONV}`, artTitle: TITRE, account: 'compte_a' } });
   if (CAS.includes('ev')) rows.push({ id: `email_track_vinted_${N}`, data: { type: 'suivi', carrier: 'vinted', suivi: N, status: 'available', statusLabel: 'Arrivé au point de retrait', subject: `${TITRE} a été livré`, receivedAt: iso(dispoVinted + 5 * 60e3), emailAt: iso(dispoVinted + 5 * 60e3), arriveLe: iso(dispoVinted), code: null, code2: null, lieu: CONSIGNE, limite: null, consigne: true, artTitle: TITRE, account: 'compte_a', qrB64: null, qrType: null, qrUrl: null } });
@@ -166,7 +194,7 @@ const lire = (pg) => pg.evaluate(([n, tx]) => {
     point: (r.closest('[data-av-point]') || { getAttribute: () => '' }).getAttribute('data-av-point-nom') || '', texte: txt(r).slice(0, 220), reach: (r.querySelector('[data-av-reachemine]') || { getAttribute: () => '' }).getAttribute('data-av-reachemine') || '', logo: (r.querySelector('[data-av-logo]') || { getAttribute: () => '' }).getAttribute('data-av-logo') || '', titre: txt(r.querySelector('[data-av-titre]')) }));
   for (const r of rangees) { const el = [...document.querySelectorAll('[data-av] [data-av-rangee]')].find((x) => x.getAttribute('data-av-rangee') === r.cle);
     const an = el && el.querySelector('[data-av-anneau]'); const lt = el && el.querySelector('[data-av-limite-texte]');
-    r.anneau = an ? { teinte: an.getAttribute('data-anneau-teinte'), source: an.getAttribute('data-anneau-source'), texte: txt(an) } : null; r.limite = lt ? { cle: lt.getAttribute('data-av-limite-texte'), texte: txt(lt) } : null; }
+    r.anneau = an ? { teinte: an.getAttribute('data-anneau-teinte'), part: an.getAttribute('data-anneau-part'), debut: an.getAttribute('data-anneau-debut'), fin: an.getAttribute('data-anneau-fin'), source: an.getAttribute('data-anneau-source'), texte: txt(an) } : null; r.limite = lt ? { cle: lt.getAttribute('data-av-limite-texte'), texte: txt(lt) } : null; }
   const tuiles = [...document.querySelectorAll('[data-av] [data-av-tuile]')].map((r) => ({ cle: r.getAttribute('data-av-tuile'), cat: r.getAttribute('data-av-cat'), texte: txt(r).slice(0, 200) }));
   const points = [...document.querySelectorAll('[data-av] [data-av-point]')].map((p) => ({ nom: p.getAttribute('data-av-point-nom'), texte: txt(p).slice(0, 300) }));
   const te = document.querySelector('[data-achats-tete]');
@@ -233,9 +261,25 @@ const lire = (pg) => pg.evaluate(([n, tx]) => {
         // ni date, « Date limite pas sue ».
         { const j = m.rangees.find((x) => x.tx === '9811007'); const k = m.rangees.find((x) => x.tx === '9811008');
           if ((process.env.CAS || '').split(',').includes('sanslimite')) J.dit(vue, 'D1 (cas sans date lue) : ni anneau ni date, « Date limite pas sue »', !!j && !j.anneau && !!j.limite && j.limite.cle === 'pas-sue', JSON.stringify(j && { a: j.anneau, l: j.limite }));
-          else J.dit(vue, 'D1 date lue : anneau teinté (vert→rouge) et « Disponible jusqu’au … »', !!j && !!j.anneau && j.anneau.source === 'lue' && j.anneau.teinte != null && Number(j.anneau.teinte) > 0 && !!j.limite && j.limite.cle === 'lue' && /Disponible jusqu/i.test(j.limite.texte), JSON.stringify(j && { a: j.anneau, l: j.limite }));
+          // (21 déc., Julien : « comme dans Kops, un rond qui se remplit ») l'anneau SE REMPLIT de l'arrivée lue (30 h avant) à la limite
+          // lue (fin du jour J+5, Paris) : l’arrivée est lue il y a 10 à 30 h ⇒ part écoulée entre 0,04 et 0,3 — jamais teinté (ni vert ni rouge).
+          else { const part = j && j.anneau ? Number(j.anneau.part) : NaN;
+            J.dit(vue, 'D1 date lue : l’anneau se remplit (part écoulée depuis l’arrivée, entre 0,04 et 0,3), jamais teinté, « Disponible jusqu’au … »', !!j && !!j.anneau && j.anneau.source === 'lue' && j.anneau.teinte == null && j.anneau.debut === 'arrivee' && part > 0.04 && part < 0.3 && !j.anneau.fin && !!j.limite && j.limite.cle === 'lue' && /Disponible jusqu/i.test(j.limite.texte), JSON.stringify(j && { a: j.anneau, l: j.limite })); }
           J.dit(vue, 'D2 aucune date lue : ni anneau ni date inventée, « Date limite pas sue »', !!k && !k.anneau && !!k.limite && k.limite.cle === 'pas-sue' && /Date limite pas sue/i.test(k.limite.texte), JSON.stringify(k && { a: k.anneau, l: k.limite, t: k.texte }));
         }
+        // U UN N° DE SUIVI, UNE CARTE (jugé sur les rangées rendues : leur tx, leur texte, leur code).
+        { const avec = (re) => m.rangees.filter((x) => re.test(x.texte)); const tuilesDe = (tx) => m.tuiles.filter((t) => String(t.cle) === tx && t.cat === 'retirer');
+          const u1 = [...m.rangees.filter((x) => x.tx === '9811041' || /Pull banc ray/.test(x.texte) || /481\s?516/.test(x.texte)), ...tuilesDe('9811041')];
+          J.dit(vue, 'U1 achat + 2 e-mails au MÊME n° (espaces, casse) : UNE carte, avec le titre ET le code', u1.length === 1 && /Pull banc ray/.test(u1[0].texte) && /481\s?516/.test(u1[0].texte), JSON.stringify(u1));
+          const u2 = avec(/232\s?425/);
+          J.dit(vue, 'U2 n° différent d’un caractère : la carte du code ne porte pas l’article (ni titre, ni commande)', u2.length === 1 && !/Gilet banc/.test(u2[0].texte) && u2[0].tx !== '9811042', JSON.stringify(u2));
+          const u3 = avec(/171\s?819/);
+          J.dit(vue, 'U3 e-mail de retrait sans n° de suivi : une carte, sans titre d’article', u3.length === 1 && !/Short banc/.test(u3[0].texte) && u3[0].tx !== '9811043', JSON.stringify(u3));
+          const u3t = m.tuiles.filter((t) => String(t.cle) === '9811043');
+          J.dit(vue, 'U3b …et l’achat de SA conversation ne fait pas un second colis à côté (aucune tuile « au point d’après Vinted »)', u3t.length === 0, JSON.stringify(u3t));
+          const u4 = [...m.rangees.filter((x) => x.tx === '9811044' || /Cardigan banc/.test(x.texte) || /919\s?293/.test(x.texte)), ...tuilesDe('9811044')];
+          J.dit(vue, 'U4 achat sans n° + « Commande mise à jour » sans n° à côté d’un e-mail au code : UNE carte (le code), aucune « juste le titre »', u4.length === 1 && /919\s?293/.test(u4[0].texte), JSON.stringify(u4));
+          if (SHOTS) { const el = await pg.$('[data-av-rangee-code="481516"]'); if (el) { await el.evaluate((e) => e.scrollIntoView({ block: 'start' })); await pg.waitForTimeout(400); await pg.evaluate(() => window.scrollBy(0, -120)); await pg.waitForTimeout(300); } await pg.screenshot({ path: path.join(SHOTS, `un-numero-une-carte-${vue}.png`) }).catch(() => {}); } }
         // T COCHÉ « RETIRÉ », RETOURNÉ PAR LE TRANSPORTEUR : plus « retiré » — l'achat est « Renvoyé à l'expéditeur · {date} ».
         { const g = m.rangees.filter((x) => x.tx === '9811031' || /Mules banc/.test(x.texte));
           J.dit(vue, 'T1 retourné : aucune carte « à retirer » ni « retiré »', g.length === 0, JSON.stringify(g));

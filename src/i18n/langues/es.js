@@ -2142,6 +2142,8 @@ export default {
   "horsligne.coque.attente": { one: "Sin conexión · {n} acción pendiente", other: "Sin conexión · {n} acciones pendientes" },
   "horsligne.coque.vu": "Sin conexión · visto a las {heure}",
   "delai.jours": "{n} d",
+  "delai.heures": "{n} h",
+  "delai.aria.heures": {"one": "Queda {n} hora, hasta el {date}", "other": "Quedan {n} horas, hasta el {date}"},
   "delai.aujourdhui": "Hoy",
   "delai.aria.retrait": {"one": "Queda {n} día para recogerlo, hasta el {date}", "other": "Quedan {n} días para recogerlo, hasta el {date}"},
   "delai.aria.retraitEstime": {"one": "Queda unos {n} día para recogerlo (estimado), hacia el {date}", "other": "Quedan unos {n} días para recogerlo (estimado), hacia el {date}"},

@@ -2142,6 +2142,8 @@ export default {
   "horsligne.coque.attente": { one: "Offline · {n} action pending", other: "Offline · {n} actions pending" },
   "horsligne.coque.vu": "Offline · seen at {heure}",
   "delai.jours": "{n} d",
+  "delai.heures": "{n} h",
+  "delai.aria.heures": {"one": "{n} hour left, until {date}", "other": "{n} hours left, until {date}"},
   "delai.aujourdhui": "Today",
   "delai.aria.retrait": {"one": "{n} day left to pick it up, until {date}", "other": "{n} days left to pick it up, until {date}"},
   "delai.aria.retraitEstime": {"one": "About {n} day left to pick it up (estimated), around {date}", "other": "About {n} days left to pick it up (estimated), around {date}"},
