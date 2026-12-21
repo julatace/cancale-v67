@@ -62,7 +62,7 @@ export const clesPasSu = (cles, n) => cles.filter((cle) => chiffreCase(cle, n[cl
 // Rien quand on ne sait pas, rien quand c'est 0 (une ligne vide ne dit rien) ; jamais recalculée ici. Vinted seul (ces deux valeurs
 // sont celles des comptes Vinted).
 // (21 déc., aposter-pas-su) `aposter` : la publication de Colis — un compte Vinted dont les ventes n'ont pas été lues ⇒ la case
-// Ventes dit « Au moins · <compte> pas lu » (`auMoins`), avant toute autre ligne : un total partiel ne se présente pas complet (§5).
+// Ventes dit « <compte> pas lu · au moins » (`auMoins`), avant toute autre ligne : un total partiel ne se présente pas complet (§5).
 export function infosEspace(site, { ventesJour, aConfirmer, aposter } = {}) {
   const out = {};
   if (site !== 'vinted') return out;
