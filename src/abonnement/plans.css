@@ -26,9 +26,11 @@
 .vrm-plan-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 /* (19 déc. 2026, offres 20 / 25) DEUX CARTES : nom, prix, une ligne ; Solo demande la plateforme en un toucher.
    Jetons du design natif (`--n-*`) ; un contour fin, l'offre choisie ou la sienne cerclée d'encre ; aucune couleur vive. */
-.vrm-plan-zone { margin: 12px 0; }
-.vrm-plan-offres { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-@media (max-width: 560px) { .vrm-plan-offres { grid-template-columns: 1fr; } }
+/* (20 déc., offres 10/15/20) TROIS cartes : l'une sous l'autre dans un volet étroit (Paramètres à l'ordinateur, téléphone),
+   côte à côte seulement quand la zone a la place (requête de conteneur, pas de la fenêtre). */
+.vrm-plan-zone { margin: 12px 0; container-type: inline-size; }
+.vrm-plan-offres { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@container (min-width: 660px) { .vrm-plan-offres { grid-template-columns: repeat(3, 1fr); } }
 .vrm-plan-offre { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: var(--n-r-carte, 14px);
   background: var(--n-carte, var(--d-carte, #fff)); border: 1px solid var(--n-bord, rgba(0,0,0,.09)); box-shadow: var(--n-ombre-carte, none);
   color: var(--n-encre, var(--d-encre, #16181D)); transition: box-shadow var(--n-duree, 160ms) ease, border-color var(--n-duree, 160ms) ease; }

@@ -212,7 +212,9 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
           const q = [...document.querySelectorAll('[data-quotas-gratuit] [data-quota]')].map((e) => ({ a: e.getAttribute('data-quota'), u: e.getAttribute('data-quota-utilise'), plein: e.hasAttribute('data-quota-plein'), t: e.innerText.replace(/\s+/g, ' ') }));
           return { plan: g.getAttribute('data-plan'), ext: px('extension'), solo: px('solo'), pro: px('pro'),
             textes: ['extension', 'solo', 'pro'].map((k) => c(k) && c(k).innerText).join(' | '), pfs: g.querySelectorAll('[data-plateforme]').length, coche: (g.querySelector('[data-plateforme][aria-checked="true"]') || {}).dataset,
-            ton: (g.querySelector('[data-offre-actuelle]') || {}).dataset, cote: rs.every(Boolean) && Math.abs(rs[0].top - rs[2].top) < 4,
+            ton: (g.querySelector('[data-offre-actuelle]') || {}).dataset,
+            // Les trois cartes : chacune entière dans la zone, aucune ne chevauche l'autre (côte à côte ou l'une sous l'autre).
+            range: rs.every(Boolean) && rs.every((r) => r.width >= 200 && r.right <= g.getBoundingClientRect().right + 1) && rs.every((r, i) => rs.every((q, k) => k === i || r.bottom <= q.top + 1 || q.bottom <= r.top + 1 || r.right <= q.left + 1 || q.right <= r.left + 1)),
             deborde: document.documentElement.scrollWidth - window.innerWidth, achats: !!g.querySelector('[data-achats-illimites]'),
             gratuite: !!document.querySelector('[data-offre-gratuite]'), essai: !!document.querySelector('[data-essai-sans-carte]'), essaiPhrase: (document.querySelector('[data-essai-phrase]') || {}).innerText || '',
             places: (document.querySelector('[data-places-lancement]') || { getAttribute: () => null }).getAttribute('data-places-lancement'), q };
@@ -231,7 +233,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
           dit(q.republication && q.republication.u === '3' && /3\s*\/\s*5/.test(q.republication.t) && !q.republication.plein && q.achat && q.achat.plein && q.favori && q.favori.u === 'pas-su' && /—/.test(q.favori.t),
             '  quotas du Gratuit : « 3/5 ce mois-ci », plein marqué, « — » quand le serveur n’a pas compté', JSON.stringify(o && o.q));
         } else dit(o && o.q.length === 0, '  aucune ligne de quota hors Gratuit', JSON.stringify(o && o.q));
-        if (largeur === 1512) dit(o && o.cote, '  1512 : côte à côte'); else dit(o && o.deborde <= 0, '  390 : rien ne déborde', String(o && o.deborde));
+        dit(o && o.range && o.deborde <= 0, `  ${largeur} : les trois cartes entières, sans chevauchement, rien ne déborde`, String(o && o.deborde));
         await pg.locator('[data-offres]').scrollIntoViewIfNeeded().catch(() => {});
         await pg.waitForTimeout(300);
         await capture(pg, `offres-${etat}-${largeur}${sombre ? '-sombre' : '-clair'}`);
