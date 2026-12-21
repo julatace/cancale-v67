@@ -38,6 +38,10 @@ function FeteRobot({ n, cles, reduit, onFin }) {
     let raf = 0, t0 = 0, fini = false, coupe = 0, dernierA = null, dernierT = 0, penche = 0;
     const W = window.innerWidth, H = window.innerHeight, tel = W < 600;
     const taille = tel ? 44 : 56, marge = (tel ? 18 : 28) + taille / 2, rayon = tel ? 40 : 64;
+    // Les zones sûres (encoche, barre d'accueil) : le tour passe sous elles, jamais derrière.
+    let zh = 0, zb = 0;
+    try { const s = document.createElement('div'); s.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)'; document.body.appendChild(s); const cs = getComputedStyle(s); zh = parseFloat(cs.paddingTop) || 0; zb = parseFloat(cs.paddingBottom) || 0; s.remove(); } catch (_) {}
+    const tour = (u) => { const p = pointDuTour(u, W, H - zh - zb, marge, rayon); return { x: p.x, y: p.y + zh, a: p.a }; };
     const finir = () => { if (fini) return; fini = true; cancelAnimationFrame(raf); clearTimeout(coupe); finRef.current && finRef.current(); };
     const effacer = () => { if (fini) return; const c = couche.current; if (c) { c.setAttribute('data-fete-etat', 'sortie'); c.style.opacity = '0'; } cancelAnimationFrame(raf); clearTimeout(coupe); coupe = setTimeout(finir, SORTIE_MS); };
     const evts = ['pointerdown', 'wheel', 'touchstart', 'keydown'];
@@ -67,14 +71,14 @@ function FeteRobot({ n, cles, reduit, onFin }) {
             w: 4 + Math.random() * 5, h: 2.5 + Math.random() * 3, rond: Math.random() < 0.25, c: couleurs[i % couleurs.length] });
         }
       };
-      const pose = pointDuTour(0, W, H, marge, rayon);
+      const pose = tour(0);
       const tic = (now) => {
         if (fini) return;
         if (!t0) t0 = now;
         const t = now - t0;
         const el = robot.current;
         if (t < TOUR_MS) {
-          const p = pointDuTour(ressort(t / TOUR_MS), W, H, marge, rayon);
+          const p = tour(ressort(t / TOUR_MS));
           // Le penché : la vitesse de rotation de la tangente (un virage) incline le robot vers l'intérieur, amorti.
           const dt = Math.max(1, now - (dernierT || now - 16));
           let dA = dernierA == null ? 0 : p.a - dernierA; if (dA > Math.PI) dA -= 2 * Math.PI; if (dA < -Math.PI) dA += 2 * Math.PI;
