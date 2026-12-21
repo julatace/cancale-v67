@@ -41,6 +41,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (21 déc., aposter-pas-su) La base refusait les ventes : « 0 à envoyer » s'affichait. Rien lu ⇒ « — » ; un compte pas lu ⇒ « au moins ».
+  { id: 'a-envoyer-pas-su', date: '2026-12-21', titre: 'À envoyer : jamais 0 sans lecture', phrase: 'Un compte pas lu : « au moins », nommé.', tab: 'espace_vinted', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (21 déc., argent-pas-calcule) Bénéfice pas encore publié : Argent ne parle plus d'un « compte pas lu » d'un compte lu.
+  { id: 'argent-pas-calcule', date: '2026-12-21', titre: 'Argent : « Pas encore calculé » ouvre Ma journée', phrase: 'Plus de « compte pas lu » quand le compte est lu.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., entreprise-une-fois) Julien : « ça m'a encore proposé de renseigner mon entreprise ». Une invitation, une fois, pour de bon.
   { id: 'entreprise-une-fois', date: '2026-12-20', titre: 'Ton entreprise : demandée une seule fois', phrase: '« Non merci » suffit, tout reste dans Factures.', tab: 'invoices', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (20 déc., codes-anti-robot) Julien : « empêche le spamming dans l'endroit où on remplit le code ». 8 chiffres, verrou après 5 faux.
@@ -55,10 +59,6 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'relier-cote-a-cote', date: '2026-12-20', titre: 'Relier : les deux côte à côte', phrase: 'La proposition dit pourquoi ; un toucher relie.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-glisser-ouvrir]' },
   // (20 déc., emails-utiles) Julien : « ça fait brouillon, autant aller regarder sa boîte mail ». « Tout » rangé par ce que VRM a compris, chaque ligne vers ce qu'elle concerne.
   { id: 'emails-ranges-par-nature', date: '2026-12-20', titre: 'E-mails rangés par ce que VRM comprend', phrase: 'Chaque e-mail mène à sa vente, son achat, son colis.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-mail-famille]' },
-  // (21 déc., aposter-pas-su) La base refusait les ventes : « 0 à envoyer » s'affichait. Rien lu ⇒ « — » ; un compte pas lu ⇒ « au moins ».
-  { id: 'a-envoyer-pas-su', date: '2026-12-21', titre: 'À envoyer : jamais 0 sans lecture', phrase: 'Un compte pas lu : « au moins », nommé.', tab: 'espace_vinted', pour: 'tous', mode: 'tous', sites: ['vinted'] },
-  // (21 déc., argent-pas-calcule) Bénéfice pas encore publié : Argent ne parle plus d'un « compte pas lu » d'un compte lu.
-  { id: 'argent-pas-calcule', date: '2026-12-21', titre: 'Argent : « Pas encore calculé » ouvre Ma journée', phrase: 'Plus de « compte pas lu » quand le compte est lu.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., etiquetage-parcours-qui) « Bien démarrer » : « Qui numérote ? » se choisit de nouveau à l'étape 4 (la rangée ne menait nulle part).
   { id: 'parcours-qui-numerote', date: '2026-12-20', titre: 'Bien démarrer : qui numérote', phrase: 'Le choix est de retour à l’étape 4.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., autre-site) Nouveau → Publier → « Une annonce déjà en ligne » : SES annonces de chaque site, la recherche.
