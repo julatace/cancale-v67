@@ -23,7 +23,7 @@ import { EVT_ARRIVEES, prendreDernierLot, ongletDe, abonnerArrivees, comptesOngl
 import './arrivees.css';
 
 export const CARTES_MAX = 6;
-const ECART_DIRECT_MS = 4000;    // en direct : un vol au plus toutes les 4 s
+const ECART_DIRECT_MS = 4000;    // en direct : un lot au plus toutes les 4 s (nombres + pouls, l’île de CapteNotif annonce)
 const DETAILS_MAX_MS = 1500;     // ce qui n'est pas su à temps garde son icône
 const VU_MS = 3000;              // une rangée « Nouveau » À L'ÉCRAN 3 s (cumulées) : vue — pas l'onglet seulement ouvert
 const CHERCHE_MS = 12000;        // les écrans arrivent à la demande : on cherche leurs rangées 12 s
@@ -196,6 +196,9 @@ export default function Arrivees({ tab = '', lireCopie = null, Icon = null, feui
     file.current = { neuves: [], direct: true, t: 0 };
     const sansVol = reduit() || capteCoupe() || document.visibilityState === 'hidden' || saisieActive();
     if (sansVol) return;                                    // les nombres et le surlignage disent tout
+    // EN DIRECT, l'île de CapteNotif annonce déjà chaque capture (une île par lot, `capte:` + clé) : pas de seconde
+    // annonce par-dessus — les nombres se posent sur leurs onglets avec un pouls, le surlignage fait le reste.
+    if (lot.direct) { poserComptes(comptesOnglets(), new Set()); for (const tab of new Set(lot.neuves.map(ongletDe).filter(Boolean))) pouls(tab); return; }
     enCours.current = true;
     let monte = false;
     try {

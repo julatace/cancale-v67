@@ -11,8 +11,9 @@ onglets… en surbrillance… pour faire une distinction entre ce qui a été aj
   dialogue — Julien a refusé les feuilles qui s’ouvrent seules les 4 et 8 déc.) montre la phrase du
   robot et jusqu’à 6 cartes (photo, nature, titre), qui volent ensuite vers l’icône de LEUR onglet
   (`lienDe` de `capteNotif/arrivee.js`), où un petit nombre se pose.
-- **En direct** : la même chose quand `verifierDirect` lit de nouvelles entrées ; regroupé, une
-  animation au plus toutes les 4 s ; jamais pendant une saisie, un onglet caché ou une feuille ouverte.
+- **En direct** : l’île de CapteNotif annonce déjà chaque capture (une île par lot) ; pour ne pas
+  l’annoncer deux fois, la couche ne vole pas : les nombres se posent sur leurs onglets avec un pouls
+  et le surlignage attend dans l’écran (décision de coordination du 20 déc. : une île par événement).
 - **Dans l’écran** : les éléments arrivés depuis la dernière visite de CET onglet portent un contour
   à l’accent et l’étiquette « Nouveau » ; Achats les met en tête. Vus quand une rangée « Nouveau » est
   restée 3 s À L’ÉCRAN (ou toutes défilées au-dessus) : le surlignage s’efface, le nombre de l’onglet part.
