@@ -240,6 +240,13 @@
   const RE_CTX_CMD = /order|purchas|achat|commande/i;
   const RE_CTX_COMPTES = /accounts|comptes|vinted_?accounts|(?:^|\/)account\/list/i;
   const RE_CTX_CONV = /conversation|inbox|message|thread|chat/i;
+  // 5.753 (21 déc., `vtoolssouk`) : Souk (souk.to) range à côté de ses commandes ses TENTATIVES d'achat (« Attempts » :
+  // Autobuy / Autocop échoués, annulés, en attente de la banque, sans résultat), son FLUX d'annonces à acheter, ses alertes.
+  // Rien de tout cela n'est un achat — même avec un n° de transaction (Vinted en ouvre un dès le paiement commencé). Le
+  // contexte (chemin de l'API + noms des branches) ou un champ propre à une tentative ⇒ écarté « pas un achat ».
+  const RE_CTX_PAS_ACHAT = /attempt|tentative|checkout|auto_?buy|auto_?cop|feed|alert|catalog|wishlist|favou?rite/i;
+  const K_TENTATIVE = /^(?:attemptid|attemptstatus|attemptstate|attemptresult|attemptoutcome|attemptnumber|attemptedat)$/;
+  const estTentative = (o) => Object.keys(o).some((k) => K_TENTATIVE.test(NK(k))) || ['type', 'kind', 'recordtype', 'entrytype'].some((n) => { const k = Object.keys(o).find((y) => NK(y) === n); return k && typeof o[k] === 'string' && /^(?:attempt|purchase_?attempt|checkout_?attempt|tentative)$/i.test(o[k].trim()); });
   const RE_INDICE = /transaction|tracking|purchase|achat|commande|order|parcel|shipment|colis|suivi/i;
   const RE_PSEUDO = /^[\p{L}\p{N}._-]{2,40}$/u;
   const txt = (v, max) => (typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v)) ? String(v).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -523,6 +530,8 @@
       else if (nk === 'countrycode' && typeof v[k] === 'string' && /^[A-Za-z]{2}$/.test(v[k].trim())) x.pays = v[k].trim().toUpperCase();
       else if ((nk === 'isactive' || nk === 'active') && typeof v[k] === 'boolean') x.actif = v[k];
       else if ((nk === 'ordercount' || nk === 'orderscount' || nk === 'purchasecount') && Number.isSafeInteger(v[k]) && v[k] >= 0 && v[k] < 1e6) x.nbCommandes = v[k];
+      // 5.753 (`vtoolssouk`) : la PHOTO de profil du compte (adresse https seule), sous un nom de photo explicite.
+      else if (!x.photo && /^(?:photo|photourl|avatar|avatarurl|profilephoto|profilephotourl|profilepicture|picture|image|imageurl|vintedphoto|vintedavatar)$/.test(nk)) { const u = urlPhoto(v[k]); if (u) x.photo = u; }
     }
     return pseudo || id ? { pseudo, id, etat, email, ...x } : null;
   }
@@ -553,6 +562,7 @@
     for (const i of articlesDe(o, !!tx)) if (!items.includes(i)) items.push(i);   // 21 déc. (`kopstout`)
     for (const k of Object.keys(o)) if (K_ITEMS.has(NK(k)) && Array.isArray(o[k])) for (const x of o[k].slice(0, 20)) { const i = chiffres(x, 4, 20); if (i && !items.includes(i)) items.push(i); }
     if (!tx && !items.length) return null;
+    if (RE_CTX_PAS_ACHAT.test(ctxApi) || estTentative(o)) return { ecarte: 'pas-un-achat', tx, items };   // 5.753 (`vtoolssouk`)
     let role = '';
     for (const k of Object.keys(o)) if (K_ROLE.has(NK(k)) && typeof o[k] === 'string') { role = o[k].trim(); break; }
     // 5.584 (`bilanlecture`) : l'écarté garde SES identités (chiffres seuls), pour que la page le marque « écarté » — jamais rangé.
@@ -967,8 +977,9 @@
   //     une à la fois, 1,5 à 4 s au hasard entre deux ; budget 60 par page chargée (+20 à chaque rafraîchissement, 60 au plus) ;
   //     une réponse refusée (401, 403, 429, 5xx) ARRÊTE tout sur cette page — aucun renouvellement de session de notre part.
   //   · aucun clic, aucune navigation, aucun onglet, aucun voile : la page de l'outil ne bouge pas.
-  const LECTURE_OK = /(?:^|\/)(?:scroll|list|inbox|orders?|purchases?|accounts?|stats|commandes?|achats?|conversations?|messages?|comptes?|transactions?)(?:\/|$)/i;
-  const LECTURE_NON = /(?:^|\/)(?:auth|login|logout|refresh|token|tokens|telemetry|challenge|health|ws|socket|subscription|checkout|pay|payment|buy|send|accept|decline|delete|remove|update|create|settings|feed|capabilities)(?:\/|$)/i;
+  // 5.753 (`vtoolssouk`) : + `messaging` (Souk) ; jamais ses tentatives, Autobuy / Autocop ni ses alertes.
+  const LECTURE_OK = /(?:^|\/)(?:scroll|list|inbox|orders?|purchases?|accounts?|stats|commandes?|achats?|conversations?|messages?|messaging|comptes?|transactions?)(?:\/|$)/i;
+  const LECTURE_NON = /(?:^|\/)(?:auth|login|logout|refresh|token|tokens|telemetry|challenge|health|ws|socket|subscription|checkout|pay|payment|buy|send|accept|decline|delete|remove|update|create|settings|feed|capabilities|attempts?|autobuy|autocop|alerts?)(?:\/|$)/i;
   const CURSEUR_MESURE = { 'kops.gg': 'cursor' };
   const BUDGET_PAGE = 60;
   const lecture = { budget: BUDGET_PAGE, arret: '', rejouees: 0, file: [], enCours: false, enFile: new Set() };

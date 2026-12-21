@@ -6,7 +6,7 @@
 export const MOTIF_MESSAGES_TIERS = 'harvest_*_messages_tiers_*';
 // Projeté : la seule colonne utile (jamais `select=data`, §4.4).
 export const SELECT_MESSAGES_TIERS = 'id,conversations:data->conversations,capturedAt:data->>capturedAt';
-const viaDe = (id) => (/_messages_tiers_t2$/.test(String(id || '')) ? 'vtools' : /_messages_tiers_t[13]$/.test(String(id || '')) ? 'kops' : '');
+const viaDe = (id) => (/_messages_tiers_t2$/.test(String(id || '')) ? 'vtools' : /_messages_tiers_t4$/.test(String(id || '')) ? 'souk' : /_messages_tiers_t[13]$/.test(String(id || '')) ? 'kops' : '');   // (21 déc., 5.753) + Souk (t4)
 const txt = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
 const RE_PSEUDO = /^[\w.\-]{1,40}$/;
 

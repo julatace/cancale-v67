@@ -1,27 +1,37 @@
-// tiers.js — la carte « Lire Kops dans VRM ? » (5.486, refaite le 18 déc. en 5.700).
+// tiers.js — la carte « Lire Kops dans VRM ? » (5.486, refaite le 18 déc. en 5.700 ; 5.753 : + Souk, et l'offre).
 // Julien (18 déc.) : « il faut accepter dans Vinted et pas dans Kops […] c'est vraiment pas ouf ». Cette carte s'ouvre LÀ
-// OÙ IL EST : le fond pose, sur l'onglet kops.gg / v-tools.com qui n'a pas le droit, un badge sur l'icône VRM et CETTE page
-// comme fenêtre de l'icône (`?outil=kops|vtools`). Chrome ne laisse demander un droit d'hôte FACULTATIF que depuis une page
-// de l'extension, dans un vrai geste : le bouton le demande (domaines des outils seulement), puis le fond allume la lecture
-// (`tiersAllumer` revérifie le droit) et pose aussitôt le robot sur les onglets déjà ouverts — sans recharger.
-// Refusé ⇒ rien n'est lu, rien n'est enregistré.
+// OÙ IL EST : le fond pose, sur l'onglet kops.gg / v-tools.com / souk.to qui n'a pas le droit, un badge sur l'icône VRM et
+// CETTE page comme fenêtre de l'icône (`?outil=kops|vtools|souk`). Chrome ne laisse demander un droit d'hôte FACULTATIF que
+// depuis une page de l'extension, dans un vrai geste : le bouton le demande (les domaines de CET outil seulement — 5.753 :
+// le droit est par outil), puis le fond allume la lecture (`tiersAllumer` revérifie le droit) et pose aussitôt le robot sur
+// les onglets déjà ouverts — sans recharger. Refusé ⇒ rien n'est lu, rien n'est enregistré.
+// 5.753 (21 déc., `vtoolssouk` — Julien : « ça demande l'autorisation pour lire (abonnement à 20 €) ») : `&offre=non` ⇒ la
+// carte dit que lire V-Tools / Souk est dans l'offre Toutes les plateformes (20 €) ; AUCUN droit n'est demandé, rien n'est lu,
+// le seul geste ouvre les offres dans VRM.
 (() => {
   'use strict';
   const U = globalThis.VRM_UI;
   const T = (k, v) => (U ? U.T(k, v) : k);
   try { document.documentElement.lang = U ? U.langue() : 'fr'; } catch (_) {}
-  const ORIGINES = ['https://getkops.com/*', 'https://*.getkops.com/*', 'https://v-tools.com/*', 'https://*.v-tools.com/*', 'https://kops.gg/*', 'https://*.kops.gg/*'];
+  const OUTILS = {
+    kops: { nom: 'Kops', initiale: 'K', origines: ['https://getkops.com/*', 'https://*.getkops.com/*', 'https://kops.gg/*', 'https://*.kops.gg/*'] },
+    vtools: { nom: 'V-Tools', initiale: 'V', origines: ['https://v-tools.com/*', 'https://*.v-tools.com/*'] },
+    souk: { nom: 'Souk', initiale: 'S', origines: ['https://souk.to/*', 'https://*.souk.to/*'] },
+  };
   const $ = (id) => document.getElementById(id);
-  let outil = 'kops'; try { outil = new URLSearchParams(location.search).get('outil') === 'vtools' ? 'vtools' : 'kops'; } catch (_) {}
-  const NOM = outil === 'vtools' ? 'V-Tools' : 'Kops';
+  let outil = 'kops', horsOffre = false;
+  try { const q = new URLSearchParams(location.search); const o = q.get('outil'); if (OUTILS[o]) outil = o; horsOffre = q.get('offre') === 'non' && outil !== 'kops'; } catch (_) {}
+  const NOM = OUTILS[outil].nom;
+  const ORIGINES = OUTILS[outil].origines;
   document.body.setAttribute('data-tiers-outil', outil);
-  $('initiale').textContent = outil === 'vtools' ? 'V' : 'K';
-  $('titre').textContent = T('tt2_titre', { o: NOM });
-  $('texte').textContent = T('tt2_texte', { o: NOM });
+  if (horsOffre) document.body.setAttribute('data-tiers-offre', 'non');
+  $('initiale').textContent = OUTILS[outil].initiale;
+  $('titre').textContent = T(horsOffre ? 'tt3_offre_titre' : 'tt2_titre', { o: NOM });
+  $('texte').textContent = horsOffre ? T('tt3_offre_texte') : T('tt2_texte', { o: NOM });
   $('l_comptes').textContent = T('tt2_comptes');
   $('l_achats').textContent = T('tt2_achats');
   $('l_messages').textContent = T('tt2_messages');
-  $('autoriser').textContent = T('tt_p_autoriser');
+  $('autoriser').textContent = T(horsOffre ? 'tt3_offre_voir' : 'tt_p_autoriser');
   $('fermer').textContent = T('tt2_plus_tard');
   const dire = (code) => {
     const e = $('etat');
@@ -29,6 +39,15 @@
     e.textContent = code === 'ok' ? T('tt2_ok', { o: NOM }) : T(code === 'sait-pas' ? 'tt_sait_pas' : 'tt_p_refus');
     if (code === 'ok') { const a = $('autoriser'); if (a) a.remove(); $('fermer').textContent = T('tt_p_fermer'); setTimeout(() => { try { window.close(); } catch (_) {} }, 2200); }
   };
+  if (horsOffre) {
+    // Hors offre : jamais de demande de droit ; le bouton ouvre les offres de VRM (Paramètres → Abonnement).
+    $('autoriser').addEventListener('click', () => {
+      try { chrome.tabs.create({ url: 'https://vrm.center/?tab=settings&section=abonnement', active: true }); } catch (_) {}
+      try { window.close(); } catch (_) {}
+    });
+    $('fermer').addEventListener('click', () => { try { window.close(); } catch (_) {} });
+    return;
+  }
   const sait = (() => { try { return !!(chrome.permissions && typeof chrome.permissions.request === 'function'); } catch (_) { return false; } })();
   if (!sait) { dire('sait-pas'); $('autoriser').remove(); }
   $('autoriser') && $('autoriser').addEventListener('click', () => {

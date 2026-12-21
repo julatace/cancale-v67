@@ -165,7 +165,7 @@ export function FeuilleCompteMail({ compte: c, comptesVinted = [], emails = {}, 
           </div>
           {achatPossible ? (
             <Groupe attrs={{ 'data-cpm-outils': '' }}>
-              {OUTILS.map((o) => <Rangee key={o.code} icone={<Icon name="bag" size={22}/>} titre={tr(o.via === 'kops' ? 'cpm.kops' : 'cpm.vtools')} fin="chevron"
+              {OUTILS.map((o) => <Rangee key={o.code} icone={<Icon name="bag" size={22}/>} titre={tr(o.via === 'kops' ? 'cpm.kops' : o.via === 'souk' ? 'cpm.souk' : 'cpm.vtools')} fin="chevron"
                 onClick={() => choix(o.via, o.url)} attrs={{ 'data-cpm-choix': o.via }}/>)}
             </Groupe>
           ) : null}

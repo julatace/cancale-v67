@@ -11,7 +11,9 @@
 
 export const SELECT_SUIVI_TIERS = 'id,autorise:data->>autorise,eteint:data->>eteint,outils:data->outils,maj:data->>maj';
 export const MOTIF_SUIVI_TIERS = 'harvest_*_tiers_suivi_*';   // une ligne par appareil (navigateur)
-export const OUTILS = [{ code: 't3', via: 'kops', nom: 'Kops', url: 'https://kops.gg/purchases' }, { code: 't2', via: 'vtools', nom: 'VTools', url: 'https://v-tools.com/' }];
+export const OUTILS = [{ code: 't3', via: 'kops', nom: 'Kops', url: 'https://kops.gg/purchases' }, { code: 't2', via: 'vtools', nom: 'VTools', url: 'https://v-tools.com/' },
+  // (21 déc., ext. 5.753 `soukcapte`) Souk (souk.to, ex-Vintalert) : son tableau « Transactions » est sous /app.
+  { code: 't4', via: 'souk', nom: 'Souk', url: 'https://souk.to/app' }];
 export const ETAPES = ['autorise', 'page', 'comptes', 'achats', 'emails', 'fini'];
 export const ERREURS = ['session', 'lecture', 'onglet', 'chemins', 'refuse'];
 
@@ -28,7 +30,7 @@ export function suiviDeLignes(lignes) {
     out.autorise = Math.max(out.autorise, n0(l && l.autorise)); out.eteint = Math.max(out.eteint, n0(l && l.eteint));
     const o = objet(l && l.outils) || {};
     // Plusieurs appareils : pour chaque outil, celui qui l'a lu le plus récemment fait foi (jamais un mélange de deux parcours).
-    for (const [k, v] of Object.entries(o)) if (/^t[123]$/.test(k) && v && typeof v === 'object') { const a = out.outils[k]; if (!a || fraicheur(v) >= fraicheur(a)) out.outils[k] = { ...v }; }
+    for (const [k, v] of Object.entries(o)) if (/^t[1234]$/.test(k) && v && typeof v === 'object') { const a = out.outils[k]; if (!a || fraicheur(v) >= fraicheur(a)) out.outils[k] = { ...v }; }
   }
   return out;
 }

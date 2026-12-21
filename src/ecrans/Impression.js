@@ -1002,7 +1002,7 @@ const generateAchatJustificatif = async (o, opts = {}) => {
   // (7 déc., ext. 5.578) UN ACHAT LU SUR KOPS / VTOOLS (`o._via`) : le même reçu, établi d'après SES données captées et
   // prouvées — un champ pas lu reste « — » (jamais deviné : un n° « item-… » n'est pas un n° de transaction, un montant
   // incertain n'est pas un montant payé), et le pied dit d'où il vient et qu'il n'est PAS la facture de Vinted.
-  const viaNom = !(o && o._via) ? '' : o._via === 'vtools' ? 'VTools' : 'Kops';   // t1 (getkops.com) est Kops aussi
+  const viaNom = !(o && o._via) ? '' : o._via === 'vtools' ? 'VTools' : o._via === 'souk' ? 'Souk' : 'Kops';   // t1 (getkops.com) est Kops aussi ; (5.753) + Souk
   const eur = (c) => (Number.isSafeInteger(c) ? `${(c / 100).toFixed(2).replace('.', ',')} €` : '—');
   line('Date d\'achat', o.date ? dateFr(o.date) : '—');
   line('N° de transaction Vinted', /^\d{5,20}$/.test(String(o.transaction_id || '')) ? o.transaction_id : (viaNom ? '—' : (o.transaction_id || '—')));

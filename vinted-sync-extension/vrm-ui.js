@@ -47,6 +47,10 @@
     tt2_messages: { fr: "Tes messages", en: "Your messages", es: "Tus mensajes", it: "I tuoi messaggi", de: "Deine Nachrichten" },
     tt2_plus_tard: { fr: "Plus tard", en: "Later", es: "Más tarde", it: "Più tardi", de: "Später" },
     tt2_ok: { fr: "C’est fait. Le robot VRM lit {o}.", en: "Done. The VRM robot is reading {o}.", es: "Hecho. El robot de VRM lee {o}.", it: "Fatto. Il robot VRM legge {o}.", de: "Erledigt. Der VRM-Roboter liest {o}." },
+    // 5.753 (21 déc., `vtoolssouk`) : lire V-Tools ou Souk est dans l'offre « Toutes les plateformes » (20 €) seulement.
+    tt3_offre_titre: { fr: "Lire {o} avec VRM", en: "Read {o} with VRM", es: "Leer {o} con VRM", it: "Leggere {o} con VRM", de: "{o} mit VRM lesen" },
+    tt3_offre_texte: { fr: "Inclus dans l’offre Toutes les plateformes (20 €). Rien n’est lu pour l’instant.", en: "Included in the All platforms plan (€20). Nothing is read for now.", es: "Incluido en la oferta Todas las plataformas (20 €). Por ahora no se lee nada.", it: "Incluso nell’offerta Tutte le piattaforme (20 €). Per ora non viene letto nulla.", de: "Im Angebot Alle Plattformen (20 €) enthalten. Vorerst wird nichts gelesen." },
+    tt3_offre_voir: { fr: "Voir les offres", en: "See plans", es: "Ver ofertas", it: "Vedi offerte", de: "Angebote ansehen" },
     tt_p_autoriser: { fr: "Autoriser", en: "Allow", es: "Permitir", it: "Consenti", de: "Erlauben" },
     tt_p_fermer: { fr: "Fermer", en: "Close", es: "Cerrar", it: "Chiudi", de: "Schließen" },
     tt_p_ok: { fr: "C’est allumé. Ouvre ses pages Achats.", en: "It is on. Open its Purchases pages.", es: "Está activado. Abre sus páginas de compras.", it: "È attivo. Apri le sue pagine Acquisti.", de: "Es ist an. Öffne dort die Käufe." },

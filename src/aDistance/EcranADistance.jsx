@@ -577,7 +577,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     let vivant = true;
     lireLecteurKops().then((x) => { if (vivant) setLecteurKops(x); }, () => { if (vivant) setLecteurKops(null); });
     lireComptesTiers().then((c) => { if (vivant) setComptesTiers(Array.isArray(c) ? c : null); }, () => { if (vivant) setComptesTiers(null); });
-    lireLignesTiers().then((l) => { if (vivant) { setLignesTiersLues(l == null ? null : l); setResumeKops(resumeTiers(l)); setResumesOutils(l == null ? null : { t3: resumeTiers(l, 'kops'), t2: resumeTiers(l, 'vtools') }); } }, () => { if (vivant) { setResumeKops(null); setResumesOutils(null); } });
+    lireLignesTiers().then((l) => { if (vivant) { setLignesTiersLues(l == null ? null : l); setResumeKops(resumeTiers(l)); setResumesOutils(l == null ? null : { t3: resumeTiers(l, 'kops'), t2: resumeTiers(l, 'vtools'), t4: resumeTiers(l, 'souk') }); } }, () => { if (vivant) { setResumeKops(null); setResumesOutils(null); } });
     return () => { vivant = false; };
   }, []);
   // (7 déc., ext. 5.578 `outilsuivi`) Le SUIVI de connexion de chaque outil : la ligne de l'extension, relue toutes les 4 s
@@ -589,7 +589,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     let vivant = true, t = 0;
     const tour = () => {
       lireSuiviTiers().then((s) => { if (vivant) setSuiviOutils(s); }, () => { if (vivant) setSuiviOutils(null); });
-      lireLignesTiers({ frais: true }).then((l) => { if (vivant && l != null) setLignesTiersLues(l); if (vivant && l != null) setResumesOutils({ t3: resumeTiers(l, 'kops'), t2: resumeTiers(l, 'vtools') }); }, () => {});
+      lireLignesTiers({ frais: true }).then((l) => { if (vivant && l != null) setLignesTiersLues(l); if (vivant && l != null) setResumesOutils({ t3: resumeTiers(l, 'kops'), t2: resumeTiers(l, 'vtools'), t4: resumeTiers(l, 'souk') }); }, () => {});
       t = setTimeout(tour, document.hidden ? 15000 : 4000);
     };
     tour();
@@ -624,8 +624,8 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   const lignesOutil = () => { const l = Array.isArray(lignesTiersLues) ? lignesTiersLues : null; const p = lignesOutilPosees(); const imp = Array.isArray(p) ? p.filter((x) => x && x.id === '_achats_tiers_t3') : [];
     return l ? [...l, ...imp] : (Array.isArray(p) ? p : null); };
   const infosKs = (r, ks) => infosOutil(lignesOutil(), { id: r.id, nom: r.nom, via: ks });
-  const etiqKopsSeul = (r, ks) => (etiquetteOutil(infosKs(r, ks)) ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="kops-seul" data-kops-seul-etiq="achats" data-kops-seul={ks}>{tr(ks === 'vtools' ? 'kseul.etiqVtools' : 'kseul.etiq')}</span> : null);
-  const nomOutil = (ks) => (ks === 'vtools' ? 'VTools' : 'Kops');
+  const etiqKopsSeul = (r, ks) => (etiquetteOutil(infosKs(r, ks)) ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="kops-seul" data-kops-seul-etiq="achats" data-kops-seul={ks}>{tr(ks === 'vtools' ? 'kseul.etiqVtools' : ks === 'souk' ? 'kseul.etiqSouk' : 'kseul.etiq')}</span> : null);
+  const nomOutil = (ks) => (ks === 'vtools' ? 'VTools' : ks === 'souk' ? 'Souk' : 'Kops');
   const outilsDe = (l) => [...new Set(l.map((r) => kopsSeulDe(r)).filter(Boolean))];
   // Le « Pourquoi ? » suit les données : une phrase par (outil, ce qui est capté) présents à l'écran.
   const raisonsKs = (l) => [...new Set(l.map((r) => { const ks = kopsSeulDe(r); return ks ? ks + '|' + (etiquetteOutil(infosKs(r, ks)) || '') : ''; }).filter(Boolean))]
@@ -680,7 +680,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     const dire = (k, v) => setToastAjout({ id: Date.now(), message: tr(k, v) });
     if (quoi === 'plustard' || quoi === 'pasmoi') { mails.gestes.decider(c.adresse, quoi); setCompteMail(null); dire(quoi === 'pasmoi' ? 'cpm.toast.pasmoi' : 'cpm.toast.range'); return; }
     if (quoi === 'relier') { const v = (Array.isArray(comptesVinted) ? comptesVinted : []).find((a) => String(a.vinted_user_id) === String(extra)); const ok = mails.gestes.relier(c.adresse, extra); setCompteMail(null); dire(ok ? 'cpm.toast.relie' : 'aj.deja', { compte: (v && v.login) || extra }); return; }
-    if ((quoi === 'kops' || quoi === 'vtools') && extra) { try { window.open(extra, '_blank', 'noopener'); } catch (_) {} }
+    if ((quoi === 'kops' || quoi === 'vtools' || quoi === 'souk') && extra) { try { window.open(extra, '_blank', 'noopener'); } catch (_) {} }
     const cle = 'vinted:p:' + String(c.nom).toLowerCase();
     const r = await gestesAjout.ajouter({ ok: true, site: 'vinted', id: null, pseudo: c.nom, lien: null, aConfirmer: true });
     if (r === 'base') { dire('aj.base'); return; }
@@ -849,7 +849,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
               {fete ? <Coche joue taille={22} attrs={{ 'data-aj-coche': r.cle }}/> : null}
               {r.statut === 'connecte' && r.etat && !fete ? <Etiquette etat={r.etat}/> : <EtiquetteAjout statut={r.statut} aConfirmer={r.aConfirmer}/>}
               {hors ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="horsoffre">{tr('aj.e.horsoffre')}</span> : null}
-              {kopsSeulDe(r) ? etiqKopsSeul(r, kopsSeulDe(r)) : r.via === 'kops' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="kops">{tr('kops.pastille')}</span> : null}{!kopsSeulDe(r) && r.via === 'vtools' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="vtools">{tr('vtools.pastille')}</span> : null}
+              {kopsSeulDe(r) ? etiqKopsSeul(r, kopsSeulDe(r)) : r.via === 'kops' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="kops">{tr('kops.pastille')}</span> : null}{!kopsSeulDe(r) && r.via === 'vtools' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="vtools">{tr('vtools.pastille')}</span> : null}{!kopsSeulDe(r) && r.via === 'souk' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="souk">{tr('souk.pastille')}</span> : null}
             </span>;
             const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-aj-via': r.via || undefined, 'data-aj-ajoute': r.ajoute ? '1' : '0', 'data-aj-fete': fete ? '1' : '0', 'data-aj-hors-offre': hors ? '1' : '0' };
             const c = r.statut !== 'attente' ? comptes.find((k) => k.site === r.site && k.id === r.id) : null;
