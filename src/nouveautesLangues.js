@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'signaler-capture': {
+    en: ['Report: a screenshot of your screen', 'You see it, you can remove it.'],
+    es: ['Informar: la captura de tu pantalla', 'La ves y puedes quitarla.'],
+    it: ['Segnala: lo screenshot del tuo schermo', 'Lo vedi e puoi toglierlo.'],
+    de: ['Melden: ein Bildschirmfoto deines Bildschirms', 'Du siehst es und kannst es entfernen.'],
+  },
+  'messages-pseudo-entier': {
+    en: ['Messages: the full username', 'The time moves under the username.'],
+    es: ['Mensajes: el usuario completo', 'La hora pasa debajo del usuario.'],
+    it: ['Messaggi: il nome utente intero', 'L’ora passa sotto il nome utente.'],
+    de: ['Nachrichten: der ganze Nutzername', 'Die Uhrzeit rückt unter den Nutzernamen.'],
+  },
   'offres-finales': {
     en: ['Three plans: Free, Extension, All of VRM', 'Free, €10 the extension, €20 all of VRM with Kops.'],
     es: ['Tres planes: Gratis, Extensión, Todo VRM', 'Gratis, 10 € la extensión, 20 € todo VRM con Kops.'],
