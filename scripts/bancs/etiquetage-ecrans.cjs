@@ -13,6 +13,8 @@
 //     écrit à leur place ;
 //  G4 Réglages → Imprimante : la section Étiquetage, ses 3 cases, l'aperçu en direct sur SES 3 dernières annonces
 //     (description lue par identité) ; « Après un préfixe » + « Réf » ⇒ la référence de la description lue.
+//  G5 case N° éteinte : SA référence sur la GRANDE ligne de l'aperçu (jamais « N° … ») ; pas trouvée ⇒ rien en grand ;
+//  G2/G4 : chaque règle de la référence ENTIÈRE dans la feuille / la section (aucune coupée ni défilement de côté).
 // SHOTS=dossier : captures. SCENARIOS=G1,G4 : un morceau. AB_VUES=390,1512 (390 = iPhone tactile sombre « comme Julien », 1512 = souris clair).
 'use strict';
 const path = require('path'), fs = require('fs'), http = require('http');
@@ -26,7 +28,7 @@ const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || (20000 + Math.floor(Math.random() * 20000)));
 const SHOTS = process.env.SHOTS || '';
 const VUES = process.env.AB_VUES ? process.env.AB_VUES.split(',') : ['390', '1512'];
-const SCEN = process.env.SCENARIOS ? process.env.SCENARIOS.split(',') : ['G1', 'G2', 'G3', 'G4'];   // un morceau : SCENARIOS=G4
+const SCEN = process.env.SCENARIOS ? process.env.SCENARIOS.split(',') : ['G1', 'G2', 'G3', 'G5', 'G4'];   // un morceau : SCENARIOS=G4
 const MAINTENANT = Date.now(), H = 3600000;
 const ilYaH = (h) => new Date(MAINTENANT - h * H).toISOString();
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
@@ -142,6 +144,17 @@ const lancerLot = async (o) => {
 };
 const diapos = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-impr-apercu-item]')].map((e) => ({ num: e.getAttribute('data-cartouche-num'), titre: e.getAttribute('data-cartouche-titre'), sku: e.getAttribute('data-sku') })));   // data-sku = l'état (lu / rien), absent si la case est éteinte
 const parTitre = (L, mot) => L.find((d) => d.titre && d.titre.includes(mot)) || null;
+// (20 déc.) CHAQUE règle de la référence est ENTIÈRE dans son conteneur (la feuille du papier, la section de Réglages) et à
+// l'écran : aucune coupée par le bord, aucun défilement de côté dans la rangée (jugé sur les boîtes, jamais sur un libellé).
+const reglesDedans = (pg, conteneur) => pg.evaluate((sel) => {
+  const box = document.querySelector(sel); if (!box) return { ok: false, pourquoi: 'conteneur absent ' + sel };
+  const B = box.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+  const ch = [...box.querySelectorAll('[data-etiq-regle-choix]')];
+  const hors = ch.map((e) => { const r = e.getBoundingClientRect(); return { v: e.getAttribute('data-etiq-regle-choix'), l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width), sw: e.scrollWidth, cw: e.clientWidth }; })
+    .filter((x) => x.w < 1 || x.l < Math.max(0, B.left) - 0.5 || x.r > Math.min(vw, B.right) + 0.5 || x.sw > x.cw + 1);
+  const defile = []; for (let e = ch[0] && ch[0].parentElement; e && e !== box.parentElement; e = e.parentElement) if (e.scrollWidth > e.clientWidth + 1) defile.push((e.className || e.tagName).toString().slice(0, 40) + ' ' + e.scrollWidth + '>' + e.clientWidth);
+  return { ok: ch.length === 3 && !hors.length && !defile.length, n: ch.length, hors, defile };
+}, conteneur);
 const etiqLu = (pg) => pg.evaluate(() => { try { const t = JSON.parse(localStorage.getItem('vrm_tampons') || 'null'); return t && t.etiquetage ? t.etiquetage : null; } catch (_) { return 'illisible'; } });
 
 async function scenario(b, vue) {
@@ -179,6 +192,8 @@ async function scenario(b, vue) {
     await attendre(o.pg, () => { const e = document.querySelector('[data-etiq-premiere] [data-etiq-case="sku"]'); return e && e.getAttribute('data-coche') === '1'; }, null, 5000);
     await o.pg.waitForTimeout(600);
     await shot(o.pg, `${vue}-g2-premiere-question`);
+    const d2 = await reglesDedans(o.pg, '[data-impr-papier-feuille]');
+    dit(d2.ok, `${nom} : G2 les 3 règles de la référence ENTIÈRES dans la feuille du papier (aucune coupée, aucun défilement de côté)`, JSON.stringify(d2));
     await toucher(o, '[data-impr-papier-choix="normale"]');
     const vu = await attendre(o.pg, toutPret, null, 60000);
     await attendre(o.pg, () => { try { const t = JSON.parse(localStorage.getItem('vrm_tampons') || 'null'); return !!(t && t.etiquetage && t.etiquetage.vu); } catch (_) { return false; } }, null, 8000);
@@ -217,6 +232,22 @@ async function scenario(b, vue) {
   } catch (e) { dit(false, `${nom} : G3 s'exécute`, String(e.message).slice(0, 300)); await shot(o.pg, `${vue}-g3-erreur`); }
   await o.ctx.close();
   }
+  if (SCEN.includes('G5')) {
+  // G5 — case N° éteinte (référence + titre) : SA référence prend la GRANDE ligne de l'aperçu, jamais « N° … », le titre dessous.
+  const T5 = { ...T3, a4: { ...T3.a4, num: false }, th: { ...T3.th, num: false } };
+  o = await ouvrir(b, { tactile, LIGNES, tampons: T5, imprimes: 3 });
+  try {
+    await lancerLot(o);
+    const vu = await attendre(o.pg, toutPret, null, 60000);
+    const L = await o.pg.evaluate(() => [...document.querySelectorAll('[data-impr-apercu-item]')].map((e) => ({ num: e.getAttribute('data-cartouche-num'), grand: e.getAttribute('data-cartouche-grand'), titre: e.getAttribute('data-cartouche-titre'), sku: e.getAttribute('data-sku') })));
+    const a = L.find((d) => d.titre && d.titre.includes('Veste')) || null, c = L.find((d) => d.titre && d.titre.includes('Baskets')) || null;
+    dit(vu && a && a.num === '' && a.grand === '1047' && a.titre === 'Veste en jean bleue 1047', `${nom} : G5 N° éteint ⇒ « 1047 » sur la GRANDE ligne, le titre dessous (jamais « N° 1047 »)`, JSON.stringify(a));
+    dit(c && !c.grand && c.titre === 'Baskets blanches AF1' && c.sku === 'rien', `${nom} : G5 référence pas trouvée ⇒ rien en grand, rien deviné (le titre seul, « pas trouvée » dit)`, JSON.stringify(c));
+    await shot(o.pg, `${vue}-g5-reference-en-grand`);
+    dit(o.errs.length === 0, `${nom} : G5 aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
+  } catch (e) { dit(false, `${nom} : G5 s'exécute`, String(e.message).slice(0, 300)); await shot(o.pg, `${vue}-g5-erreur`); }
+  await o.ctx.close();
+  }
   if (SCEN.includes('G4')) {
   // G4 — Réglages → Imprimante : la section, l'aperçu en direct sur SES 3 annonces.
   o = await ouvrir(b, { tactile, LIGNES, tampons: T3, imprimes: 3, url: '/?tab=settings&reglage=imprimante' });
@@ -230,6 +261,8 @@ async function scenario(b, vue) {
     dit(ex.length === 3 && ex.filter((x) => x.etat === 'lu').length === 1 && ex.some((x) => x.sku === '1047'), `${nom} : G4 aperçu sur SES 3 annonces (fin du titre) : 1047 lu, 2 pas trouvées`, JSON.stringify(ex));
     await o.pg.waitForTimeout(400);
     await shot(o.pg, `${vue}-g4-reglages-titre`, '[data-etiq-section]');
+    const d4 = await reglesDedans(o.pg, '[data-etiq-section]');
+    dit(d4.ok, `${nom} : G4 les 3 règles ENTIÈRES dans Réglages (aucune coupée, aucun défilement de côté)`, JSON.stringify(d4));
     // Règle « après un préfixe » + « Réf » ⇒ la description de l'annonce 7002 donne PM-208.
     await toucher(o, '[data-etiq-regle-choix="prefixe"]');
     await o.pg.locator('[data-etiq-prefixe]').first().fill('Réf');
