@@ -1710,6 +1710,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Gratis, poi 10, 15 o 20 €', 'Prova di 3 giorni, senza carta.'],
     de: ['Kostenlos, dann 10, 15 oder 20 €', '3 Tage testen, ohne Karte.'],
   },
+  'notifications-apercu': {
+    en: ['Your notifications, each with its preview', 'See every notification, keep the ones you want.'],
+    es: ['Tus notificaciones, cada una con su vista previa', 'Mira cada notificación, quédate con las que quieras.'],
+    it: ['Le tue notifiche, ognuna con anteprima', 'Vedi ogni notifica, tieni quelle che vuoi.'],
+    de: ['Deine Mitteilungen, jede mit Vorschau', 'Sieh jede Mitteilung, behalte die gewünschten.'],
+  },
+  'offres-20-25': {
+    en: ['Solo €20, Pro €25', 'Solo: one platform, all your accounts.'],
+    es: ['Solo 20 €, Pro 25 €', 'Solo: una plataforma, todas tus cuentas.'],
+    it: ['Solo 20 €, Pro 25 €', 'Solo: una piattaforma, tutti i tuoi account.'],
+    de: ['Solo 20 €, Pro 25 €', 'Solo: eine Plattform, alle deine Konten.'],
+  },
   'stock-a-ranger': {
     en: ['To put away: online and drafts to post', 'All four sites, with their logo, nothing guessed.'],
     es: ['Por guardar: en línea y fichas por publicar', 'Los cuatro sitios, con su logo, nada adivinado.'],

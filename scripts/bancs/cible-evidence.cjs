@@ -290,20 +290,9 @@ const aJeton = (e, j) => !!(e && e.jetons != null && (' ' + e.jetons + ' ').incl
         const sum = r.pg.locator('summary', { hasText: 'Ce que tu reçois sur ton téléphone' }).first();
         await sum.waitFor({ state: 'visible', timeout: 10000 });
         await sum.scrollIntoViewIfNeeded(); await sum.click(); await r.pg.waitForTimeout(600);
-        const g = await r.pg.evaluate(() => ({ groupes: [...document.querySelectorAll('[data-notif-groupe]')].map((x) => x.getAttribute('data-notif-groupe')), familles: [...document.querySelectorAll('[data-famille-notif]')].map((x) => x.getAttribute('data-famille-notif')) }));
-        dit(g.groupes.length === 3 && g.familles.length >= 6, `${T} réglages : trois groupes, chaque famille rangée`, JSON.stringify(g));
-        const bArr = r.pg.locator('[data-apercu-ouvrir="arrives"]');
-        await bArr.click(); await r.pg.waitForTimeout(300);
-        const ap = await r.pg.evaluate(() => { const a = document.querySelector('[data-apercu-famille="arrives"]'); return a ? { n: a.querySelectorAll('[data-apercu-notif]').length, txt: a.innerText.replace(/\s+/g, ' ') } : null; });
-        dit(!!ap && ap.n >= 1 && /t'attend/.test(ap.txt) && /code \d/.test(ap.txt) && /Toucher ouvre : Colis · À retirer/.test(ap.txt), `${T} réglages : l’aperçu « Colis arrivés » montre la notification (texte réel) et où elle mène`, ap ? ap.txt.slice(0, 200) : 'absent');
+        // (21 déc., notifications-reglages) Les types se règlent dans « Tes notifications » : groupes et familles (notif-choix N2),
+        // l'aperçu « Codes de retrait » (N9) et l'interrupteur qui revient sur une écriture refusée (N7) y sont jugés.
         await r.pg.screenshot({ path: path.join(SHOTS, `cible-reglages-${vp.width}.png`), fullPage: false });
-        // Un interrupteur dont l'écriture est refusée revient à sa place.
-        const ligne = r.pg.locator('[data-famille-notif="messages"]');
-        const avant = await ligne.getAttribute('data-on');
-        await ligne.locator('button, [role="switch"]').first().click();
-        await r.pg.waitForTimeout(1500);
-        const apres = await ligne.getAttribute('data-on');
-        dit(avant === '1' && apres === avant, `${T} réglages : écriture refusée ⇒ l’interrupteur revient à « ${avant === '1' ? 'activé' : 'coupé'} » (jamais un faux « coupé »)`, `${avant} → ${apres}`);
         dit(r.errs.length === 0, `${T} réglages : aucune erreur de page`, r.errs.join(' | ').slice(0, 200));
         await r.ctx.close();
       });

@@ -366,7 +366,9 @@ async function batterieExtension(src, noter) {
     const sw = lire('public/sw.js');
     dit(/member\\\/\\d\{1,20\}\\\?tab=feedback\$\/\.test\(url\)\) \{ event\.waitUntil\(clients\.openWindow\(url\)\)/.test(sw), 'A5 le service worker n’ouvre en direct que le lien des avis Vinted');
     const reg = lire('src/ecrans/Reglages.jsx');
-    dit(/data-np-avis-choix/.test(reg) && /suite\.avisSeuil = v/.test(reg) && /ids: \[(?:'pannes', )?'comptes', 'avis'\]/.test(reg), 'A6 Paramètres → Notifications : la famille et le seuil (push_prefs.avisSeuil)');
+    // (21 déc.) Le groupe des avis vit dans api/_lib/notif-choix.js (`GROUPES_CHOIX`, l'écran « Tes notifications ») : jugé EXÉCUTÉ.
+    const gAvis = ((await import('file://' + path.join(R, 'api', '_lib', 'notif-choix.js'))).groupesChoix() || []).find((g) => g.familles.some((f) => f.id === 'avis'));
+    dit(/data-np-avis-choix/.test(reg) && /suite\.avisSeuil = v/.test(reg) && !!gAvis && gAvis.familles.map((f) => f.id).join(',').includes('comptes,avis'), 'A6 Paramètres → Notifications : la famille et le seuil (push_prefs.avisSeuil)');
     dit(/data-np-avis-tous=/.test(reg) && /avisTousAllume\(prefs \|\| \{\}\)/.test(reg) && /suite\.avisTous = false/.test(reg) && /tr\('avisRecus\.titre'\)/.test(reg), 'A7 (1er déc.) Paramètres → Notifications : « Tous les avis reçus » (push_prefs.avisTous, allumé par défaut)');
   });
 
