@@ -502,7 +502,7 @@ function DetailVentePlusV4({ r, g, Icon, Generer }) {
   const place = !route ? textePlace(r.place) : '';
   const an = r.annonce || '', a = r.achat || null;
   const achatL = !a ? null : a.relie === true
-    ? <LigneListe icone={ic('relier')} titre={tr('vl.achat')} valeur={a.prix || tr('vl.reliee')} fin={a.voir || a.ouvrir ? 'chevron' : null} onClick={a.voir || a.ouvrir || null} attrs={{ 'data-vl-ligne': 'achat', 'data-vl-achat': 'relie' }}/>
+    ? <LigneListe icone={ic('relier')} titre={tr('vl.achat')} valeur={a.kops ? a.kops.texte : (a.prix || tr('vl.reliee'))} sous={a.kops && a.kops.raisonTexte ? a.kops.raisonTexte : null} fin={a.voir || a.ouvrir ? 'chevron' : null} onClick={a.voir || a.ouvrir || null} attrs={{ 'data-vl-ligne': 'achat', 'data-vl-achat': 'relie', 'data-vak-achat': a.kops ? (a.kops.raison || 'lu') : undefined }}/>
     : a.ouvrir ? <LigneListe icone={ic('relier')} titre={tr('vl.relierAchat')} fin="chevron" onClick={a.ouvrir} attrs={{ 'data-vl-ligne': 'achat', 'data-vl-achat': 'arelier' }} attrsCorps={{ 'data-vl-relier-achat': '', 'aria-label': tr('vl.relierAria', { titre: String(a.titre || r.titre || '').slice(0, 80) }) }}/>
     : <LigneListe icone={ic('relier')} titre={tr('vl.achat')} valeur={tr('vl.aRelier')} attrs={{ 'data-vl-ligne': 'achat', 'data-vl-achat': 'arelier' }}/>;
   const gestes = [
@@ -617,8 +617,8 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
         {/* (12 déc., lot relier-simple — « relier c'est assez compliqué ») L'ACHAT, en tête des faits : « Relier un achat » ouvre LA feuille
             unique d'un toucher (avant : « ⋯ » puis la rangée) ; relié ⇒ son prix, le toucher le montre. Le même geste que la rangée de « ⋯ ». */}
         {r.achat && (r.achat.relie === true ? (r.achat.voir || r.achat.ouvrir) : r.achat.ouvrir)
-          ? <LigneListe titre={tr(r.achat.relie === true ? 'vl.achat' : 'vl.relierAchat')} valeur={r.achat.relie === true ? (r.achat.prix || tr('vl.reliee')) : null} fin="chevron"
-              onClick={r.achat.relie === true ? (r.achat.voir || r.achat.ouvrir) : r.achat.ouvrir} attrs={{ 'data-vn-v4-achat': r.achat.relie === true ? 'relie' : 'arelier' }}/> : null}
+          ? <LigneListe titre={tr(r.achat.relie === true ? 'vl.achat' : 'vl.relierAchat')} valeur={r.achat.relie === true ? (r.achat.kops ? r.achat.kops.texte : (r.achat.prix || tr('vl.reliee'))) : null} sous={r.achat.relie === true && r.achat.kops && r.achat.kops.raisonTexte ? r.achat.kops.raisonTexte : null} fin="chevron"
+              onClick={r.achat.relie === true ? (r.achat.voir || r.achat.ouvrir) : r.achat.ouvrir} attrs={{ 'data-vn-v4-achat': r.achat.relie === true ? 'relie' : 'arelier', 'data-vak-achat': r.achat.relie === true && r.achat.kops ? (r.achat.kops.raison || 'lu') : undefined }}/> : null}
         {r.achat && r.achat.remb ? <RembAchat remb={r.achat.remb}/> : null}
         {/* (11 déc., revue de la fiche Vestiaire) Aucune date limite lue ni estimée : la rangée se tait (jamais « — » seul). */}
         {!route && r.echeance ? <LigneListe titre={tr('v4v.envoyerAvant')} valeur={!r.echeance ? '—' : r.echeance.sorte === 'estimee' ? tr('v2v.versLe', { date: r.echeance.texte }) : r.echeance.texte} fin="chevron" onClick={ouvrirPlus} attrs={{ 'data-vn-v4-echeance': r.echeance ? r.echeance.sorte : '' }}/> : null}

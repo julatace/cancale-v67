@@ -40,7 +40,7 @@ export function dateDite(el) {
 function Rangee({ el, Photo, Plaque, raison = '', meilleure = false, sugg = false, children }) {
   const meta = [el.site || '', dateDite(el), el.deja || ''].filter(Boolean).join(' · ');
   return (
-    <div className={["n-fr-rangee", raison ? "n-fr-a-raison" : "", sugg ? "n-fr-sugg" : ""].filter(Boolean).join(" ")} data-fr-cle={el.cle} data-fr-meilleure={meilleure ? '1' : undefined}>
+    <div className={["n-fr-rangee", raison ? "n-fr-a-raison" : "", sugg ? "n-fr-sugg" : ""].filter(Boolean).join(" ")} data-fr-cle={el.cle} data-fr-meilleure={meilleure ? '1' : undefined} data-fr-kops={el.kops || undefined} data-fr-prix={el.prix == null ? 'pas-su' : String(el.prix)}>
       <Vignette src={el.photo} Photo={Photo}/>
       <span className="n-fr-txt">
         <span className="n-fr-titre">{el.num && Plaque ? <Plaque numero={el.num}/> : null}{el.titre || '—'}</span>
@@ -60,7 +60,7 @@ function Rangee({ el, Photo, Plaque, raison = '', meilleure = false, sugg = fals
 // cibleLue : { titre, marque, taille, couleur, photo, avantMs, apresMs } · lecture : { marqueDe, couleursDe, modeleDe } — les articles
 // PROCHES de la cible (src/relier/prochesRelier.js) complètent les suggestions ; « Voir tout » ouvre la liste et sa recherche.
 export default function FeuilleRelier({ titre, cible, elements, certains = [], propositions = null, onRelier, onDelier = null, onEcarter = null,
-  onFermer, Photo = null, Plaque = null, serie = null, sens = 'achat', plus = null, couleurDe = (c) => c, cibleLue = null, lecture = null }) {
+  onFermer, Photo = null, Plaque = null, serie = null, sens = 'achat', plus = null, couleurDe = (c) => c, cibleLue = null, lecture = null, note = null }) {
   const [q, setQ] = React.useState('');
   const [toutVu, setToutVu] = React.useState(false);
   const champ = React.useRef(null);
@@ -99,6 +99,8 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
           <span className="n-fr-prix">{cible.prix != null ? prixCourt(cible.prix) : ''}</span>
         </div>
       ) : null}
+      {/* (21 déc., lot vente-achat-kops) Ce que la liste ne montre pas, et pourquoi (achats Kops hors offre, offre pas lue). */}
+      {note && note.texte ? <div className="n-fr-note n-fr-note-tete" data-fr-note={note.cle || ''}>{note.texte}</div> : null}
       {serie ? (
         <div className="n-fr-serie" data-la-serie={`${serie.i + 1}/${serie.n}`}>
           <span>{tr('rsf.serie', { i: String(serie.i + 1), n: String(serie.n) })}</span>
