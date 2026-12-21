@@ -49,7 +49,9 @@ export default function VisiteRobot({ onFin, z = 20000 }) {
       else if (ev.key === 'ArrowRight') { ev.preventDefault(); avancer(); }
       else if (ev.key === 'ArrowLeft' && i > 0) { ev.preventDefault(); setI(i - 1); }
     };
-    window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f);
+    // En CAPTURE : le robot passe AVANT l'Échap global de la coque (App.jsx, « ferme la feuille du dessus ») ; son
+    // `preventDefault` le fait taire — un Échap ferme la visite seule, jamais aussi la page ou la feuille dessous.
+    window.addEventListener('keydown', f, true); return () => window.removeEventListener('keydown', f, true);
   }, [avancer, fermer, i]);
   if (!etapes.length || !e || typeof document === 'undefined') return null;
   const dernier = i === etapes.length - 1;
