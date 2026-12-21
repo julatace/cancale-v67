@@ -199,7 +199,8 @@ import { PlantagesTerrain } from "../composants/PlantagesTerrain.jsx";
 import { TableauProprietaire } from "../composants/TableauProprietaire.jsx";
 import { usageAutorise } from '../usage/collecte.js';   // (18 déc.) « Aider à améliorer VRM » (src/usage/)
 import { CLE_CHOIX_USAGE, CLE_LOT_USAGE } from '../usage/regle.js';
-const PilotageUsage = lazySur(() => import('../composants/PilotageUsage.jsx'));   // (18 déc.) « Pilotage » : propriétaire seul
+const PilotageUsage = lazySur(() => import('../composants/PilotageUsage.jsx'));
+const VueEnsemble = lazySur(() => import('../admin/VueEnsemble.jsx'));   // (20 déc.) « Vue d'ensemble » en tête de Pilotage : propriétaire seul   // (18 déc.) « Pilotage » : propriétaire seul
 import { SimulationCompte } from "../SimulationCompte.jsx";
 import { OuvrirPaiements } from "../composants/OuvrirPaiements.jsx";   // (12 nov.) propriétaire seul
 import { GroupeIos, RangeeIos } from '../composants/Ios.jsx';
@@ -263,6 +264,7 @@ import { STYLES as STYLES_CHOIX, styleLu, choisirStyle } from '../natif/styleCho
 import { prefixeLike } from '../motifLike.js';
 import CoherencePanneau from '../coherence/CoherencePanneau.jsx';   // (11 déc., lot coherence-donnees) la liste des invariants
 import { useFeuilleEtat } from '../reprise/useReprise.js';   // (15 déc., reprise-partout)
+import { IDS_DEMOS as IDS_DEMOS_R } from '../demos/regle.js';   // (20 déc., demos-anim) Réglages → Aide : les démos
 // (21 nov., ux-reglages) « Comme l'iPhone » sur un iPhone, « Comme l'appareil » ailleurs (le même mode `auto`).
 const surIphone = () => { try { return /iP(hone|od)/.test(navigator.userAgent); } catch (_) { return false; } };
 const libelleApparence = (m) => (m === 'auto' ? tr(surIphone() ? 'uxr.apparence.autoIphone' : 'uxr.apparence.auto') : tr('uxr.apparence.' + m));
@@ -3013,6 +3015,17 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'quoi-de-neuf', type:'panneau', nu:true, ic:'vitrine', lib:tr('reglages.quoi-de-neuf.lib'), desc:tr('reglages.quoi-de-neuf.desc'), data:{ 'data-reglage-quoi-de-neuf':'' }, el:<QuoiDeNeufParametres onNav={setTab}/> },
       // (8 nov.) Le centre d'aide (vrm.center/aide, public/aide/) : des articles courts, une recherche.
       { id:'telephone-ordinateur', type:'panneau', ic:'telOrdi', lib:tr('reglages.telephone-ordinateur.lib'), desc:tr('reglages.telephone-ordinateur.desc'), data:{ 'data-reglage-telephone-ordinateur':'' }, el:<TelephoneOuOrdinateur/> },
+      // (20 déc., premiers-pas-sites) Revoir la bienvenue du robot (les 4 sites) et sa visite des onglets.
+      { id:'premiers-pas-anim', type:'panneau', nu:true, ic:'robot', lib:tr('pps.revoir.lib'), desc:tr('pps.revoir.desc'), data:{ 'data-reglage-premiers-pas-anim':'' },
+        el:<div style={{display:'flex',flexWrap:'wrap',gap:8,padding:'8px 16px 12px'}}>
+          <Bouton variante="secondaire" onClick={()=>{ try { window.dispatchEvent(new CustomEvent('vrm:parcours-nouveau', { detail: 'accueil' })); } catch (_) {} }} data-pps-revoir="accueil">{tr('pps.revoir.accueil')}</Bouton>
+          <Bouton variante="secondaire" onClick={()=>{ setTab('journee'); setTimeout(()=>{ try { window.dispatchEvent(new Event('vrm:visite-robot')); } catch (_) {} }, 400); }} data-pps-revoir="visite">{tr('pps.revoir.visite')}</Bouton>
+        </div> },
+      // (20 déc., demos-anim) Les démos « Voir comment ça marche » : chacune rejouable ici (src/demos/), sur SON toucher.
+      { id:'demos', type:'panneau', nu:true, ic:'film', lib:tr('demo.reglages.lib'), desc:tr('demo.reglages.desc'), data:{ 'data-reglage-demos':'' },
+        el:<div style={{display:'flex',flexWrap:'wrap',gap:8,padding:'8px 16px 12px'}}>
+          {IDS_DEMOS_R.map((id)=><Bouton key={id} variante="secondaire" onClick={()=>{ try { window.dispatchEvent(new CustomEvent('vrm:demo', { detail: id })); } catch (_) {} }} data-demo-revoir={id}>{tr('demo.titre.'+id)}</Bouton>)}
+        </div> },
       // (20 déc., Julien) « Un ordinateur toujours allumé » : les cinq étapes pour que l'extension travaille quand il est loin.
       { id:'ordinateur-allume', type:'panneau', ic:'ordiAllume', lib:tr('reglages.ordinateur-allume.lib'), desc:tr('reglages.ordinateur-allume.desc'), data:{ 'data-reglage-ordinateur-allume':'' }, el:<OrdinateurAllume/> },
       { id:'centre-aide', type:'action', ic:'search', lib:tr('reglages.centre-aide.lib'), desc:tr('reglages.centre-aide.desc'), onClick:()=>{ try { window.open('/aide', '_blank', 'noopener'); } catch (_) {} }, data:{ 'data-reglage-centre-aide':'' } },
@@ -3034,7 +3047,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // voit l'entrée, et la route refuse tout autre compte (403).
       proprioInst && { id:'pilotage', type:'panneau', nu:true, ic:'euro', lib:tr('reglages.pilotage.lib'), desc:tr('reglages.pilotage.desc'), data:{ 'data-reglage-pilotage':'' }, el:<TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne}/> },
       // (18 déc.) « Pilotage » : comment VRM est utilisé (src/composants/PilotageUsage.jsx) — la route refuse tout autre compte (403).
-      proprioInst && { id:'pilotage-usage', type:'panneau', nu:true, ic:'usage', lib:tr('reglages.pilotageUsage.lib'), desc:tr('reglages.pilotageUsage.desc'), data:{ 'data-reglage-pilotage-usage':'' }, el:<React.Suspense fallback={null}><PilotageUsage entetes={enTeteSession}/></React.Suspense> },
+      proprioInst && { id:'pilotage-usage', type:'panneau', nu:true, ic:'usage', lib:tr('reglages.pilotageUsage.lib'), desc:tr('reglages.pilotageUsage.desc'), data:{ 'data-reglage-pilotage-usage':'' }, el:<React.Suspense fallback={null}><VueEnsemble entetes={enTeteSession}/><PilotageUsage entetes={enTeteSession}/></React.Suspense> },
       // (12 nov.) « Ouvrir les paiements » : chaque prérequis LU (src/ouverturePaiements.js), propriétaire seul.
       proprioInst && { id:'paiements', type:'panneau', nu:true, ic:'cart', lib:tr('reglages.paiements.lib'), desc:tr('reglages.paiements.desc'), data:{ 'data-reglage-paiements':'' }, el:<OuvrirPaiements entetes={enTeteSession}/> },
       // (18 déc., idée 3) « Bandeau d'incident » : une phrase vue par TOUS, posée par le propriétaire seul (403 sinon).

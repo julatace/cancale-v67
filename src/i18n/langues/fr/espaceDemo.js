@@ -49,5 +49,22 @@ export default {
   "version.desc": "{date} · {code}",
   "version.inconnue": "Version non vérifiée",
   "version.phrase": "Compare ce code avec celui de ton autre appareil : différent, recharge.",
-  "version.recharger": "Recharger la dernière version"
+  "version.recharger": "Recharger la dernière version",
+  "demo.galerie.groupe.nouveau": "Accompagner un nouveau",
+  "demo.galerie.groupe.films": "Les films « Voir comment ça marche »",
+  "demo.galerie.groupe.arrivees": "Les arrivées dans l’île",
+  "demo.galerie.pps-accueil.lib": "La bienvenue du robot",
+  "demo.galerie.pps-accueil.desc": "Le robot présente les 4 sites, la première fois.",
+  "demo.galerie.pps-visite.lib": "La visite des onglets",
+  "demo.galerie.pps-visite.desc": "Le robot passe d’un onglet à l’autre.",
+  "demo.galerie.pps-brancher.lib": "« Ajouter Leboncoin »",
+  "demo.galerie.pps-brancher.desc": "La feuille d’un site pas encore branché.",
+  "demo.galerie.film.desc": "Le film, rejoué sans rien enregistrer.",
+  "demo.galerie.arrivee.desc": "Une île, rien d’autre.",
+  "demo.galerie.arrivee.vente.lib": "Vente arrivée",
+  "demo.galerie.arrivee.bordereau.lib": "Bordereau prêt",
+  "demo.galerie.arrivee.achats.lib": "Achats captés",
+  "demo.galerie.arrivee.envoye.lib": "Message envoyé",
+  "demo.galerie.voir": "Voir",
+  "demo.galerie.prenom": "Camille"
 };

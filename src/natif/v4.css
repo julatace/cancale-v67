@@ -753,6 +753,8 @@
 :root:root body .n-v4-pil .n-v4-ind-col-zone > i > b { display: none !important; }
 :root:root body .n-v4-pil .n-v4-ind-col.on .n-v4-ind-col-zone > i, :root:root body .n-v4-pil .n-v4-ind-batons.is-touche .n-v4-ind-col.touche .n-v4-ind-col-zone > i { background: var(--n-v3-encre) !important; opacity: 1 !important; }
 :root:root body .n-v4-pil .n-v4-ind-col-l { overflow: visible !important; }
+/* Le dernier jour (aujourd'hui) : son libellé, plus large que sa colonne, déborde vers la GAUCHE, jamais hors du graphique. */
+:root:root body .n-v4-pil .n-v4-ind-col:last-child .n-v4-ind-col-l { direction: rtl !important; }
 :root:root body .n-v4-pil .n-v4-rep { margin: 0 0 30px !important; }
 :root:root body .n-v4-pil-chaleur { display: grid !important; grid-template-columns: 16px repeat(24, minmax(0, 1fr)) !important; gap: 2px !important; align-items: center !important; }
 :root:root body .n-v4-pil-chaleur > i { display: block !important; aspect-ratio: 1 !important; min-width: 0 !important; border-radius: 3px !important; background: var(--n-v3-barre-trace) !important; opacity: .45 !important; }

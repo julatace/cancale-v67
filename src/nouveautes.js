@@ -67,6 +67,12 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'etiquetage-sku', date: '2026-12-20', titre: 'Étiquetage : ta référence sur le bordereau', phrase: 'N° VRM, ta référence, le titre : à toi de choisir.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-etiq-section]' },
   // (20 déc., emails-sans-reclamer) Julien : « le "c'est à moi", c'est plus possible » — l'adresse de transfert attribuée décide.
   { id: 'emails-sans-reclamer', date: '2026-12-20', titre: 'E-mails : ton adresse de transfert décide', phrase: 'Plus de « C’est à moi » : chaque adresse a son vendeur.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (20 déc., admin-animations) Pilotage : la vue d'ensemble (routes déjà réservées au propriétaire) ; Espace démo : la galerie.
+  { id: 'pilotage-ensemble-galerie', date: '2026-12-20', titre: 'Pilotage : vue d’ensemble et galerie', phrase: 'Utilisateurs, usage, revenus ; chaque animation rejouable.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
+  // (20 déc., premiers-pas-sites) Julien : « la personne ne saura peut-être même pas que VRM propose ces 4 sites ».
+  { id: 'robot-quatre-sites', date: '2026-12-20', titre: 'Le robot présente tes 4 sites', phrase: 'Et « Ajouter Leboncoin » dans Mes comptes, en un toucher.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-pps-ajouter]' },
+  // (20 déc., demos-anim) Julien : « une souris qui va cliquer, le robot qui va parler, se déplacer ». Huit démos, sur des exemples.
+  { id: 'demos-animees', date: '2026-12-20', titre: 'Voir comment ça marche, en 20 s', phrase: 'Une démo animée pour chaque geste, sur des exemples.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-demos]' },
   // (20 déc., equipe-bientot) Julien : « mets-le arrive bientôt, on le fera plus tard ». Le mode équipe est mis de côté.
   { id: 'equipe-bientot', date: '2026-12-20', titre: 'Mode équipe : bientôt', phrase: 'Inviter un aide arrive plus tard.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., groupe-unique) Julien : « créer un groupe dans Carte alors qu'on a un onglet Groupe exprès ». Créer et gérer : l'onglet Groupes seul.
