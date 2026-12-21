@@ -292,7 +292,9 @@ async function passeArticle(nav, { largeur, hauteur, tactile, theme }) {
   await toucher(p2, tactile, '[data-atv-continuer="photos"]');
   await enregistrerDossier(p2, tactile);
   await p2.waitForSelector('[data-atv-ecran="marquees"]', { timeout: 20000 }).catch(() => {});
-  await toucher(p2, tactile, '[data-atv-publier-vrm]');
+  // (17 déc., studio-suite) après le filigrane, UNE suite : « Préparer l'annonce » (la fiche de CET article).
+  await p2.waitForSelector('[data-stu-preparer]:not([disabled])', { timeout: 8000 }).catch(() => {});
+  await toucher(p2, tactile, '[data-stu-preparer]');
   await p2.waitForSelector('[data-atv-ecran="fiche"]', { timeout: 6000 }).catch(() => {});
   await p2.waitForTimeout(350);
   await shot2('A7-fiche');
