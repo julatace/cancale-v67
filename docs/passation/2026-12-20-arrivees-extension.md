@@ -41,3 +41,39 @@ un onglet neuf.
   `data-vn-rang`) ; seul Achats réordonne (en tête).
 - Une réouverture dans les 3 min sert les listes du cache de session : les nouveautés y sont
   annoncées, et surlignées dès que la liste relue les montre.
+
+## 21 déc. — le mouvement, et les arrivées de Kops
+### Le mouvement (`src/arrivees/mouvement.js`)
+- Des ressorts, jamais `linear` ni le `ease` par défaut : l’oscillateur amorti de l’île
+  (`src/natif/ile.js` `ressort`) rendu en CSS `linear()` (repli `cubic-bezier(0.23,1,0.32,1)`), tous
+  posés en moins de 600 ms — vol (z 0,9 · w 14), entrée (z 0,8 · w 18), bosse (z 0,5 · w 24).
+- Les cartes et les rangées « Nouveau » arrivent l’une après l’autre (40 ms) ; le nombre d’un onglet
+  défile (l’ancien chiffre monte, le nouveau arrive d’en dessous, au plus 5 valeurs intermédiaires) ;
+  la carte qui atterrit fait une petite bosse sur l’icône de son onglet ; « Nouveau » apparaît en fondu
+  d’en dessous puis se pose.
+- Transform et opacité seulement (propriétés `translate` / `scale` séparées : elles se composent avec
+  le `transform` de la feuille de style). Chaque mouvement d’un élément remplace le précédent du même nom.
+  Mouvement réduit : fondus seuls, aucun déplacement.
+- « Nouveau » ne couvre jamais un texte : en bas à droite, sinon en haut à droite, sinon la diode seule
+  dans la marge gauche (le mot reste lu par les lecteurs d’écran). Une rangée qui est elle-même une carte
+  (les conversations Kops) garde sa forme : le voile ne déborde pas.
+
+### Kops (captation seule : ni robot, ni fête — sa demande du 21 déc.)
+- Kops n’écrit rien dans le journal de l’extension : l’app compare les identités des lignes qu’elle lit
+  DÉJÀ à celles vues sur CET appareil (`vrm_arrivees_kops`, localStorage) — `diffKops` / `noterKops`
+  dans `src/arrivees/arrivees.js`. Lignes `_t3` seulement (V-Tools ne compte pas).
+  - achats (`harvest_*_achats_tiers_t3` → `achats`, clé `tx:N` / `item:N`) ⇒ Achats : clé jamais vue,
+    ou achat connu dont `disponible` vient d’apparaître (arrivé au point) ;
+  - comptes (même ligne → `comptes[*].id`, chiffres) ⇒ Mes comptes (`vintedaccounts`) ;
+  - conversations (`harvest_*_messages_tiers_t3` → `conversations`, clé = n° de conversation) ⇒
+    Messages : jamais vue, ou `maj` plus récent que celui vu ici.
+- Accrochée aux lectures existantes (`lireLignesTiers` dans App.jsx, la lecture de `MessagesKops`) :
+  aucune lecture de plus, rien écrit en base. Première lecture d’une sorte = mémoire posée en silence ;
+  relecture identique = rien.
+- La couche d’un lot Kops dit « Kops : N nouveautés rangées. », sans robot. Les 20 premières secondes
+  après l’ouverture valent « au retour » (le vol), ensuite « en direct » (nombres et bosse seuls).
+- Formats convenus avec l’agent de la captation Kops (`claude/kops-tout-21dec`) : ne pas renommer
+  `disponible`, `maj`, ni sortir les points relais des enregistrements d’achat sans adapter `diffKops`.
+- Limite : les conversations Kops ne sont lues qu’à l’ouverture de Messages ; une nouvelle conversation
+  s’y voit « Nouveau », mais ne vole pas à l’ouverture de VRM (il faudrait une lecture de plus).
+- Banc `scripts/bancs/arrivees-kops.cjs` (390, 1512, mouvement réduit).
