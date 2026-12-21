@@ -4,7 +4,7 @@
 // Le curseur vise `data-demo-cible` ; le lecteur pose `data-demo-appui` sur la cible enfoncée.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, date as dateLocale } from '../i18n/index.js';
 import { MarqueSite } from '../plateformes/MarqueSite.jsx';
 import { ARTICLES, MEMBRES, CODE_RETRAIT, SITES, NOMS, DOMAINES, ARGENT, eur } from './donnees.js';
 
@@ -157,7 +157,7 @@ function VenteFiche({ etat }) {
 }
 function Achats({ etat }) {
   const a = ARTICLES[2];
-  const limite = new Date(Date.now() + 6 * 864e5).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  const limite = dateLocale(new Date(Date.now() + 6 * 864e5), { weekday: 'short', day: 'numeric', month: 'short' });
   return (<>
     <Tete cle="demo.s.achats"/>
     <Ligne a={a} cible="achat-0" sous={etat.etat === 'relais' ? tr('demo.s.limite', { date: limite }) : tr('demo.s.relais')}
