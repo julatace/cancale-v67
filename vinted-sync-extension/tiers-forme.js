@@ -672,7 +672,7 @@
       try { walkD(d, 0); } catch (_) {}
     }
     // 21 déc. (`kopsretours`) LE DÉTAIL d'une conversation (un objet qui porte SON n° ET sa liste `messages`) : l'état de la
-    // transaction, les événements datés, les messages, et le RETOUR à faire (date limite LUE, transporteur, point, bordereau).
+    // transaction, les événements datés, le nombre de messages, et le RETOUR à faire (date limite LUE, transporteur, point, bordereau).
     const details = [];
     if (RE_CTX_CONV.test(cheminApi) || RE_CTX_CONV.test(page)) {
       let n4 = 0;
@@ -690,8 +690,8 @@
   }
   // ── 21 déc. (`kopsretours`, Julien : captures de la messagerie de Kops) LE DÉTAIL D'UNE CONVERSATION ──────────────────────
   // Identité : le n° de la conversation (chiffres) et, s'il est dit, le n° de transaction — jamais un titre. Les événements
-  // (messages de statut / d'action de Vinted que l'outil relaie) : titre et sous-titre courts, datés. Les messages : le texte
-  // (1000 caractères au plus, une adresse e-mail masquée), la date, « de moi » s'il est DIT. Le retour : la date limite d'un nom
+  // (messages de statut / d'action de Vinted que l'outil relaie) : titre et sous-titre courts, datés. Les messages d'une
+  // personne : JAMAIS leur texte (seulement leur nombre ; l'aperçu de la liste reste la seule phrase sortie). Le retour : la date limite d'un nom
   // qui la dit (`return_deadline`…), sinon la phrase « Retourne la commande avant le 28 déc. » d'un événement daté (l'année de
   // l'événement, jamais devinée autrement) ; le bordereau : un lien https sous un nom de bordereau de retour, ou l'action
   // « télécharger » d'un événement de retour. Rien n'est envoyé à Kops ni à Vinted.
@@ -711,7 +711,6 @@
   }
   const RE_NOM_TRANSP = /mondial\s*relay|chronopost|relais\s*colis|vinted\s*go|colissimo|la\s*poste|\bdpd\b|inpost|\bups\b|\bgls\b|shop2shop/i;
   const RE_LITIGE = /litige|probl[eè]me apr[eè]s|probleme apres|dispute|reclamation|réclamation|claim|issue after/i;
-  const masquerMail = (t) => t.replace(/[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+/g, '[e-mail]');
   const lienHttps = (v) => { const t = txt(v, 600); return /^https:\/\/[^\s"'<>]{4,600}$/i.test(t) ? t : ''; };
   function detailDe(x) {
     const km = Object.keys(x).find((y) => /^(?:messages|conversationmessages|thread)$/.test(NK(y)) && Array.isArray(x[y]));
@@ -723,7 +722,8 @@
     { const ktx = Object.keys(x).find((y) => K_TX.has(NK(y))); const t = ktx ? chiffres(x[ktx]) : tro ? chiffres(tro.id) : ''; if (t && t !== conv) r.tx = t; }
     { const src = tro || x; const k = Object.keys(src).find((y) => /^(?:statustitle|statustext|statuslabel|transactionstatustitle|status)$/.test(NK(y)) && typeof src[y] === 'string'); if (k) { const t = txt(src[k], 80); if (t && !/@/.test(t)) r.statut = t; } }
     { const kc = Object.keys(x).find((y) => /^(?:accountusername|accountlogin|accountpseudo|accountname)$/.test(NK(y))); if (kc) { const c = pseudoDe(x[kc]); if (c) r.compte = c; } }
-    const evenements = [], messages = [];
+    const evenements = [];
+    let nbMsg = 0;
     let lien = '', transporteur = '', point = '', limite = '';
     const lirePrim = (o, prof) => {   // les noms du RETOUR (à plat ou dans une branche « return… »), hors messages
       if (!objet(o) || prof > 3) return;
@@ -762,23 +762,19 @@
         if (RE_LITIGE.test(phrase)) r.litige = true;
         continue;
       }
-      const corps = typeof e.body === 'string' ? e.body : typeof e.text === 'string' ? e.text : typeof m.body === 'string' ? m.body : '';
-      const t = masquerMail(txt(corps, 1000));
-      if (!t) continue;
-      const msg = { texte: t }; if (at) msg.at = at;
-      const kid = chiffres(m.id, 1, 20) || chiffres(e.id, 1, 20); if (kid) msg.id = kid;
-      const moi = [m.is_own, m.own, m.from_me, m.mine, e.is_own, e.own].find((b) => typeof b === 'boolean'); if (moi !== undefined) msg.deMoi = moi;
-      messages.push(msg);
+      // Un message d'une personne : JAMAIS sorti de la page (règle des messages de l'outil, audit-kops-capte « un secret
+      // posté par la page ») — seul l'aperçu de la LISTE (`texte`, 300 caractères) l'est déjà. Compté, rien d'autre.
+      nbMsg++;
     }
     if (r.statut && RE_LITIGE.test(r.statut)) r.litige = true;
     if (evenements.length) r.evenements = evenements.slice(-30);
-    if (messages.length) r.messages = messages.slice(-40);
+    if (nbMsg) r.nbMessages = Math.min(nbMsg, 999);
     if (limite || lien) {
       r.retour = {}; if (limite) r.retour.limite = limite; if (lien) r.retour.lien = lien; if (transporteur) r.retour.transporteur = transporteur; if (point) r.retour.point = point;
       if (lien) liensRetour.set(lien, { tx: r.tx || '', conv });
     }
     try { const u = new URL(location.href); if (memeOutil(u.hostname)) r.page = u.origin + u.pathname; } catch (_) {}
-    return r.evenements || r.messages || r.statut || r.retour ? r : null;
+    return r.evenements || r.statut || r.retour ? r : null;
   }
   const liensRetour = new Map();   // lien du bordereau de retour LU ⇒ { tx, conv } (identité pour son PDF, si la PAGE le télécharge)
   const K_APERCU = N(['description', 'lastmessage', 'lastmessagebody', 'lastmessagetext', 'preview', 'snippet', 'excerpt']);

@@ -69868,9 +69868,9 @@ async function tiersRangerDiscussions(code, l) {
 }
 // ══ 21 déc. (`kopsretours`, Julien : captures de la messagerie de Kops) — LITIGES, RETOURS ET BORDEREAUX DE RETOUR ══════════
 // tiers-forme.js tire des réponses de la PAGE le détail d'une conversation : son n°, SA transaction, l'état (« Livrée »,
-// « Problème après la livraison »), les événements datés, les messages, et le RETOUR à faire (date limite LUE, transporteur,
+// « Problème après la livraison »), les événements datés, le NOMBRE de messages (jamais leur texte), et le RETOUR à faire (date limite LUE, transporteur,
 // point, lien du bordereau). ICI tout est revérifié puis rangé :
-//   · `harvest_{compte VRM}_convtiers_{t2|t3}_{n° conv}` : le détail (événements et messages FUSIONNÉS, jamais retirés ;
+//   · `harvest_{compte VRM}_convtiers_{t2|t3}_{n° conv}` : le détail (événements FUSIONNÉS, jamais retirés ;
 //     la ligne RELUE d'abord, lecture ratée ⇒ rien écrit) ;
 //   · `harvest_{compte VRM}_retours_tiers_{t2|t3}` = { retours: { [tx]: … }, convs: { [conv]: { tx, statut, litige } } } —
 //     petit, lu par l'app sans `data` entier ; une case vide ne vide rien ;
@@ -69887,7 +69887,7 @@ function tiersDetailNet(x) {
   const c = String(x.compte || ''); if (RE_TIERS_PSEUDO.test(c)) o.compte = c;
   if (x.litige === true) o.litige = true;
   if (Array.isArray(x.evenements)) { const l = x.evenements.slice(-30).map((e) => { if (!e || typeof e !== 'object') return null; const r = {}; const a = tiersDateIso(e.at); if (a) r.at = a; const t = tiersTexte(e.titre, 160); if (t && !/@/.test(t)) r.titre = t; const s2 = tiersTexte(e.sous, 160); if (s2 && !/@/.test(s2)) r.sous = s2; return r.titre || r.sous ? r : null; }).filter(Boolean); if (l.length) o.evenements = l; }
-  if (Array.isArray(x.messages)) { const l = x.messages.slice(-40).map((m) => { if (!m || typeof m !== 'object') return null; const t = tiersTexte(m.texte, 1000); if (!t || /[\w.+-]+@[\w-]+\.[\w.-]+/.test(t)) return null; const r = { texte: t }; const a = tiersDateIso(m.at); if (a) r.at = a; if (/^\d{1,20}$/.test(String(m.id || ''))) r.id = String(m.id); if (typeof m.deMoi === 'boolean') r.deMoi = m.deMoi; return r; }).filter(Boolean); if (l.length) o.messages = l; }
+  const nbm = Number(x.nbMessages); if (Number.isInteger(nbm) && nbm > 0 && nbm < 1000) o.nbMessages = nbm;   // le NOMBRE de messages, jamais leur texte
   if (x.retour && typeof x.retour === 'object') {
     const r = {};
     if (/^\d{4}-\d{2}-\d{2}$/.test(String(x.retour.limite || '')) && Number.isFinite(Date.parse(x.retour.limite + 'T12:00:00Z'))) r.limite = String(x.retour.limite);
@@ -69897,9 +69897,9 @@ function tiersDetailNet(x) {
     if (r.limite || r.lien) o.retour = r;
   }
   if (RE_TIERS_HTTPS.test(String(x.page || ''))) o.page = String(x.page);
-  return o.evenements || o.messages || o.statut || o.retour ? o : null;
+  return o.evenements || o.statut || o.retour ? o : null;
 }
-// Événements et messages : l'union (même date et même texte = le même), dans l'ordre des dates ; rien n'est retiré.
+// Événements : l'union (même date et même texte = le même), dans l'ordre des dates ; rien n'est retiré.
 function tiersUnion(a, n, cle, max) {
   const m = new Map();
   for (const x of [...(Array.isArray(a) ? a : []), ...(Array.isArray(n) ? n : [])]) { if (!x || typeof x !== 'object') continue; const k = cle(x); if (!m.has(k)) m.set(k, x); else m.set(k, { ...m.get(k), ...x }); }
@@ -69909,8 +69909,9 @@ function tiersDetailFusion(a, n) {
   const out = { ...(a || {}) };
   for (const [k, v] of Object.entries(n)) { if (v === '' || v == null || k === 'evenements' || k === 'messages' || k === 'retour') continue; out[k] = v; }
   out.evenements = tiersUnion(a && a.evenements, n.evenements, (e) => `${e.at || ''}|${e.titre || ''}|${e.sous || ''}`, 60);
-  out.messages = tiersUnion(a && a.messages, n.messages, (m) => m.id ? 'i' + m.id : `${m.at || ''}|${m.texte}`, 200);
-  if (!out.evenements.length) delete out.evenements; if (!out.messages.length) delete out.messages;
+  delete out.messages;   // jamais le texte d'un message (règle des messages de l'outil)
+  if (a && a.nbMessages > (n.nbMessages || 0)) out.nbMessages = a.nbMessages;   // une relecture partielle ne baisse pas le compte
+  if (!out.evenements.length) delete out.evenements;
   if (n.retour || (a && a.retour)) { const r = { ...((a && a.retour) || {}) }; for (const [k, v] of Object.entries(n.retour || {})) if (v) r[k] = v; out.retour = r; }
   return out;
 }

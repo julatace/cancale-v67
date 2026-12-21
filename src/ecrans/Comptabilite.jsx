@@ -285,8 +285,8 @@ import {etatColisDepuisTexte,normaliserSuivi} from '../../api/_lib/etat-colis-em
 import { sorteRetrait } from "../retraitSorte.js";
 import { transporteurDAchat, pointsDesAchats, rangerAchats, categorieAchat } from '../achatsColis.js';
 import { destinationAchat, gesteDestination } from '../destinationAchat.js';
-import { ArriveAFiche } from '../natif/ArriveAFiche.jsx';
-import { litigesParTx } from '../kopsRetours.js';   // (21 déc., ext. `kopsretours`)   // (19 déc.) « Arrive à » dans la fiche d'un achat
+import { ArriveAFiche } from '../natif/ArriveAFiche.jsx';   // (19 déc.) « Arrive à » dans la fiche d'un achat
+import { litigesParTx } from '../kopsRetours.js';   // (21 déc., ext. `kopsretours`)
 import { ongletAchat } from '../achatsKops.js';   // (2 déc.) Achats comme Kops : onglets de statut   // (1er déc.) Achats : point exact, transporteur, ordre
 import { filtrerArticles, optionsFiltre, nombreChoisis, lireChoixFiltres, ecrireChoixFiltres, FILTRES_ARTICLES, TRANCHES_PRIX, VIDE as VIDE_FILTRE } from '../filtresArticles.js';   // (19 nov., retraits parfaits) consigne ou comptoir
 import { comparerRetraits, texteAnnonce, CLE_RETRAITS_VUS } from "../retraitsNouveaux.js";   // (19 nov.) « nouveau code de retrait » en direct
@@ -17933,6 +17933,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       return ouvrirPdfLot(pret, { geste: !(estIOS() || estAndroid()), titre }) === 'bouton' ? 'bouton' : 'ok';
     })();
   };
+  // (21 déc., `kopsretours`) Le bouton de la carte « Retour à faire » sur la fiche d'un achat : une RÉFÉRENCE stable (dans la clé
+  // des lignes), jamais la fonction elle-même (elle lirait tout l'écran dans le calcul des lignes).
+  const ouvrirRetourRef = useRef(null);
+  ouvrirRetourRef.current = imprimerRetourAchat;
   // (10 nov., lot N) Les achats proposés à l'Atelier (Organisation), publiés par CET écran
   // (src/operations/atelier.js) : lus EN ENTIER seulement, sinon rien (la publication d'avant reste).
   // (24 nov., vitesse-ecran-montre) Publiée UNE fois par écran, par Achats (sa liste, pas ses outils de retrait) et par
@@ -24195,7 +24199,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Même calcul, même résultat (le code est celui d'avant, déplacé tel quel) : seulement moins souvent refait.
   const cleLignesAchats = useRef(null);
   const lignesAchats = () => {
-    const cle = /* ⟦cle-achats⟧ */ [retourParTx, litigeOutilParTx, achEmails, buyNumByTxn, buys, buysBase, colisParTx, colisRelais, detailsAchats, filtreAchatsT, imgMortes, indexRecusAchat, indexSuivisAchats, photosTxAchats, pickupUnion, recusAchat, tracking, transpMap, txRetourAchat, C, boiteRecus.boite, boiteRecus.emails, JSON.stringify(choixAchatsSC.comptes), versionMemoire(), langueCourante(), Math.floor(Date.now() / 10000)] /* ⟦/cle-achats⟧ */;
+    const cle = /* ⟦cle-achats⟧ */ [retourParTx, litigeOutilParTx, ouvrirRetourRef, achEmails, buyNumByTxn, buys, buysBase, colisParTx, colisRelais, detailsAchats, filtreAchatsT, imgMortes, indexRecusAchat, indexSuivisAchats, photosTxAchats, pickupUnion, recusAchat, tracking, transpMap, txRetourAchat, C, boiteRecus.boite, boiteRecus.emails, JSON.stringify(choixAchatsSC.comptes), versionMemoire(), langueCourante(), Math.floor(Date.now() / 10000)] /* ⟦/cle-achats⟧ */;
     const m = cleLignesAchats.current;
     if (m && m.cle.length === cle.length && m.cle.every((x, i) => Object.is(x, cle[i])) && stockageInchange(m.lu)) return m.r;
     const { r, lu } = suivreStockage(lignesAchatsCalc);
@@ -24272,7 +24276,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 conv: lienConv(o) || '', vendeur: (d && d.vendeur) || o._vendeur || '', importe: !!o._importe, via: o._via || '',
                 // (21 déc., ext. `kopstout`) ce que l'outil d'achat dit en plus de CET achat (même enregistrement, par SON n°) — « Détails » d'« Arrive à ».
                 outilInfos: o._via && (o._vendeur || o._etapeSuivi || o._prevueLe || o._outilAutres) ? { vendeur: o._vendeur || '', etapeSuivi: o._etapeSuivi || '', prevueLe: o._prevueLe || '', autres: o._outilAutres || null } : null,
-                retourAF: retourParTx.get(String(o.transaction_id)) || null, litigeOutil: litigeOutilParTx.get(String(o.transaction_id)) || null, ouvrirRetour: imprimerRetourAchat,
+                retourAF: retourParTx.get(String(o.transaction_id)) || null, litigeOutil: litigeOutilParTx.get(String(o.transaction_id)) || null, ouvrirRetour: ouvrirRetourRef,
                 suivi: ls && ls.su ? { n: ls.su, lien: ls.lien || null } : null,
                 _lieu: lieuL && (lieuL.lieuNom || lieuL.lieuAdresse) ? { nom: lieuL.lieuNom || '', adresse: lieuL.lieuAdresse || '', conflit: !!lieuL.lieuConflit, pointId: (trLigne && trLigne.pointId) || '', horaires: horairesL,
                   sorte: sorteRetrait({ lieu: lieuBrut, nom: lieuL.lieuNom, consigne: tk && tk.consigne, libelleTransp: (trLigne && trLigne.libelle) || '' }) } : null,

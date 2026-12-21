@@ -17,7 +17,7 @@ export function ArriveAFiche({ lignes, Icon = null }) {
     return lignes.find((x) => x && x.cle && cleDe(x) === l.cle) || null;
   }, [l, lignes]);
   if (!ligne || !('destination' in ligne)) return null;
-  const retour = ligne.retourAF || ligne.litigeOutil ? <RetourAFaire c={ligne.retourAF || null} litige={ligne.litigeOutil || null} onOuvrir={ligne.ouvrirRetour || null} Icon={Icon} attrs={{ 'data-fd-retour-af': String(ligne.cle) }}/> : null;
+  const retour = ligne.retourAF || ligne.litigeOutil ? <RetourAFaire c={ligne.retourAF || null} litige={ligne.litigeOutil || null} onOuvrir={ligne.ouvrirRetour && ligne.ouvrirRetour.current ? (c) => ligne.ouvrirRetour.current(c) : null} Icon={Icon} attrs={{ 'data-fd-retour-af': String(ligne.cle) }}/> : null;
   const t = ligne.transporteur && !ligne.transporteur.raison ? ligne.transporteur : null;
   return (
     <DansFiche cle={cleDe(ligne)} place="contexte" seulementFiche>

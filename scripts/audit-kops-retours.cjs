@@ -10,7 +10,7 @@
 // appliquée), puis les VRAIES règles de l'app. Toutes les valeurs sont INVENTÉES (dépôt public).
 //   L  la liste : catégorie (`stage`), non lu, compte, et la conversation MASQUÉE (booléen dit) gardée à part
 //   T  le détail : n° de conversation ET de transaction, l'état (« Problème après la livraison » ⇒ litige), les événements
-//      datés, les messages (une adresse e-mail MASQUÉE), « de moi » s'il est dit
+//      datés, le NOMBRE de messages — jamais leur texte (règle des messages de l'outil, audit-kops-capte)
 //   R  le retour : la date limite LUE dans la phrase (l'année de l'événement ; hors fenêtre ⇒ rien), le transporteur,
 //      le lien « Télécharger » ; une conversation SANS n° de transaction ne fait aucun retour
 //   P  le PDF : rangé seulement quand la page télécharge l'adresse EXACTE lue dans SA conversation (une autre adresse ⇒ rien),
@@ -44,9 +44,9 @@ const EV_LIVREE = { entity_type: 'status_message', created_at: '2026-12-14T09:00
 const MSG_MAIL = { entity_type: 'message', id: 555001, created_at: '2026-12-15T10:00:00Z', is_own: true, entity: { body: `Bonjour, écris-moi à ${SECRET_MAIL} merci` } };
 const EV_RETOUR = { entity_type: 'action_message', created_at: '2026-12-21T08:00:00Z',
   entity: { title: 'Retourne la commande avant le 28 déc.', subtitle: 'Dépose le colis dans un point Mondial Relay', actions: [{ action: 'download_label', title: 'Télécharger', url: LIEN1 }] } };
-const DETAIL1 = { id: Number(CV1), transaction_id: Number(TX1), account_username: 'acheteur_banc_un', transaction: { id: Number(TX1), status_title: 'Problème après la livraison' }, messages: [EV_LIVREE, MSG_MAIL, EV_RETOUR] };
+const DETAIL1 = { id: Number(CV1), transaction_id: Number(TX1), account_username: 'acheteur_banc_un', transaction: { id: Number(TX1), status_title: 'Problème après la livraison' }, messages: [EV_LIVREE, MSG_MAIL, { entity_type: 'message', id: 555003, created_at: '2026-12-16T10:00:00Z', entity: { body: 'Il est arrivé abîmé' } }, EV_RETOUR] };
 // Relecture PARTIELLE : seulement le dernier message.
-const DETAIL1_PARTIEL = { id: Number(CV1), transaction_id: Number(TX1), messages: [{ entity_type: 'message', id: 555002, created_at: '2026-12-21T09:00:00Z', entity: { body: 'Je renvoie demain' } }] };
+const DETAIL1_PARTIEL = { id: Number(CV1), transaction_id: Number(TX1), messages: [{ entity_type: 'status_message', created_at: '2026-12-21T09:00:00Z', entity: { title: 'Retour enregistré' } }, { entity_type: 'message', id: 555002, created_at: '2026-12-21T09:30:00Z', entity: { body: 'Je renvoie demain' } }] };
 // Une conversation SANS transaction : son lien de retour n'est relié à aucun achat.
 const DETAIL2 = { id: Number(CV2), messages: [{ entity_type: 'action_message', created_at: '2026-12-21T08:00:00Z', entity: { title: 'Retourne la commande avant le 28 déc.', actions: [{ action: 'download_label', title: 'Télécharger', url: LIEN2 }] } }] };
 // Une date HORS fenêtre (« avant le 28 juin » écrit le 21 déc. ⇒ juin 2027, plus de 90 j) : jamais une date limite.
@@ -126,10 +126,10 @@ async function juger(ext, src) {
   ok(D1.statut === 'Problème après la livraison' && D1.litige === true, 'T · l’état « Problème après la livraison » n’est pas un litige : ' + JSON.stringify([D1.statut, D1.litige]));
   const ev = D1.evenements || [];
   ok(ev.length === 2 && /^2026-12-14/.test(ev[0].at || '') && ev[0].titre === 'Commande livrée' && /^Retourne la commande/.test(ev[1].titre || ''), 'T · les événements datés perdus : ' + JSON.stringify(ev));
-  const ms = D1.messages || [];
-  ok(ms.length === 1 && /\[e-mail\]/.test(ms[0].texte) && ms[0].deMoi === true && ms[0].id === '555001', 'T · le message perdu, ou son adresse e-mail pas masquée, ou « de moi » perdu : ' + JSON.stringify(ms));
+  ok(!D1.messages && D1.nbMessages === 2, 'T · le texte d’un message rangé (jamais : règle des messages de l’outil), ou leur nombre perdu : ' + JSON.stringify([D1.messages, D1.nbMessages]));
   const tout = JSON.stringify(F.lignes);
-  ok(!tout.includes(SECRET_MAIL), 'T · une adresse e-mail rangée');
+  ok(!tout.includes(SECRET_MAIL) && !tout.includes('écris-moi') && !tout.includes('Je renvoie demain'), 'T · le texte d’un message (ou une adresse e-mail) rangé');
+  ok(!JSON.stringify(P.posts).includes('écris-moi') && !JSON.stringify(P.envoisRelais).includes('écris-moi'), 'T · le texte d’un message sorti de la page');
   // R — le retour
   const RET = F.lignes[L_RET] || {};
   const r1 = (RET.retours || {})[TX1] || {};
@@ -151,7 +151,7 @@ async function juger(ext, src) {
   await P.win.fetch(U_D(CV1)); await attendre(60);
   n = await transmettre(F, P, n);
   const D1b = F.lignes[L_CONV(CV1)] || {};
-  ok((D1b.evenements || []).length === 2 && (D1b.messages || []).length === 2 && D1b.statut === 'Problème après la livraison' && D1b.retour && D1b.retour.limite === '2026-12-28', 'F · une relecture partielle efface des événements / messages / le retour : ' + JSON.stringify([(D1b.evenements || []).length, (D1b.messages || []).length, D1b.statut, D1b.retour]));
+  ok((D1b.evenements || []).length === 3 && D1b.nbMessages === 2 && !D1b.messages && D1b.statut === 'Problème après la livraison' && D1b.retour && D1b.retour.limite === '2026-12-28', 'F · une relecture partielle efface des événements / messages / le retour : ' + JSON.stringify([(D1b.evenements || []).length, D1b.nbMessages, D1b.statut, D1b.retour]));
   const r1b = ((F.lignes[L_RET] || {}).retours || {})[TX1] || {};
   ok(r1b.limite === '2026-12-28' && r1b.lien === LIEN1, 'F · le résumé des retours perd la date limite après une relecture partielle : ' + JSON.stringify(r1b));
   // F — lectures ratées ⇒ rien écrit
@@ -197,7 +197,8 @@ async function juger(ext, src) {
 
 const MUTATIONS = [
   ['forme : le détail jamais lu', 'ext', 'tiers-forme.js', 'if (!km) return null;\n    const conv', 'return null;\n    const conv'],
-  ['forme : adresse e-mail pas masquée', 'ext', 'tiers-forme.js', 'const t = masquerMail(txt(corps, 1000));', 'const t = txt(corps, 1000);'],
+  ['forme : le texte d’un message sort de la page', 'ext', 'tiers-forme.js', '      nbMsg++;\n', "      nbMsg++; (r.messages = r.messages || []).push({ texte: String(e.body || '') });\n"],
+  ['fond : relecture partielle baisse le nombre de messages', 'ext', 'background.js', 'if (a && a.nbMessages > (n.nbMessages || 0)) out.nbMessages = a.nbMessages;', ''],
   ['forme : date hors fenêtre acceptée', 'ext', 'tiers-forme.js', "if (Number.isFinite(at) && (ms < at - 86400000 || ms > at + 90 * 86400000)) return '';", ''],
   ['forme : PDF d’une autre adresse rangé', 'ext', 'tiers-forme.js', 'if (!cle || !cle.tx) return;', 'if (!cle) cle = [...liensRetour.values()].find((x) => x.tx); if (!cle || !cle.tx) return;'],
   ['forme : litige de l’état oublié', 'ext', 'tiers-forme.js', 'if (r.statut && RE_LITIGE.test(r.statut)) r.litige = true;', ''],

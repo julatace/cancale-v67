@@ -82,10 +82,10 @@
     if (x.litige === true) o.litige = true;
     const date = (v) => (typeof v === 'string' && v.length <= 40 && Number.isFinite(Date.parse(v)) ? v : '');
     if (Array.isArray(x.evenements)) { const l = x.evenements.slice(-30).map((e) => { if (!e || typeof e !== 'object') return null; const r = {}; const a = date(e.at); if (a) r.at = a; const t = court(e.titre, 160); if (t && !/@/.test(t)) r.titre = t; const s2 = court(e.sous, 160); if (s2 && !/@/.test(s2)) r.sous = s2; return r.titre || r.sous ? r : null; }).filter(Boolean); if (l.length) o.evenements = l; }
-    if (Array.isArray(x.messages)) { const l = x.messages.slice(-40).map((m) => { if (!m || typeof m !== 'object') return null; const t = court(m.texte, 1000); if (!t || /[\w.+-]+@[\w-]+\.[\w.-]+/.test(t)) return null; const r = { texte: t }; const a = date(m.at); if (a) r.at = a; if (/^\d{1,20}$/.test(String(m.id || ''))) r.id = String(m.id); if (typeof m.deMoi === 'boolean') r.deMoi = m.deMoi; return r; }).filter(Boolean); if (l.length) o.messages = l; }
+    const nbm = Number(x.nbMessages); if (Number.isInteger(nbm) && nbm > 0 && nbm < 1000) o.nbMessages = nbm;   // le NOMBRE de messages, jamais leur texte
     if (x.retour && typeof x.retour === 'object') { const r = {}; if (/^\d{4}-\d{2}-\d{2}$/.test(String(x.retour.limite || ''))) r.limite = x.retour.limite; if (RE_HTTPS.test(String(x.retour.lien || ''))) r.lien = x.retour.lien; const t = court(x.retour.transporteur, 40); if (t) r.transporteur = t; const p2 = court(x.retour.point, 80); if (p2 && !/@/.test(p2)) r.point = p2; if (r.limite || r.lien) o.retour = r; }
     if (RE_HTTPS.test(String(x.page || ''))) o.page = String(x.page);
-    return o.evenements || o.messages || o.statut || o.retour ? o : null;
+    return o.evenements || o.statut || o.retour ? o : null;
   };
   let na = 0;
   window.addEventListener('message', (ev) => {

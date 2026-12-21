@@ -74,7 +74,7 @@ export function FenetreSuivi({ ligne: l, lireFrise = null, onFermer, onCode = nu
         {/* (19 déc.) « Arrive à » : le point de CET achat, lu avec SON n° de suivi (src/destinationAchat.js) — « — » si la ligne ne le porte pas.
             À retirer, le code et le QR restent dans la carte du code (un même chiffre n'est jamais écrit deux fois), le point dans la case. */}
         {/* (21 déc., ext. `kopsretours`) « Retour à faire avant le … » et le litige de CET achat (par SON n°). */}
-        {l.retourAF || l.litigeOutil ? <RetourAFaire c={l.retourAF || null} litige={l.litigeOutil || null} onOuvrir={l.ouvrirRetour || null} Icon={Icon} attrs={{ 'data-ak-retour-af': l.cle }}/> : null}
+        {l.retourAF || l.litigeOutil ? <RetourAFaire c={l.retourAF || null} litige={l.litigeOutil || null} onOuvrir={l.ouvrirRetour && l.ouvrirRetour.current ? (c) => l.ouvrirRetour.current(c) : null} Icon={Icon} attrs={{ 'data-ak-retour-af': l.cle }}/> : null}
         <ArriveA d={!('destination' in l) ? null : l.destination && l.destination.connu && l.statut === 'retirer' ? { ...l.destination, code: '', qr: '' } : l.destination} geste={l.gesteDest || null}
           sansTransporteur={!!l.suivi} Icon={Icon} logo={!l.suivi && l.transporteur && l.transporteur.logo && !l.transporteur.raison ? l.transporteur.logo : null} nomTransporteur={!l.suivi && l.transporteur && !l.transporteur.raison ? (l.transporteur.nom || '') : ''} attrs={{ 'data-ak-arrive-a': l.cle }} via={l.via || ''} infos={l.outilInfos || null}/>
 
