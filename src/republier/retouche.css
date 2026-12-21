@@ -110,4 +110,8 @@
 .vrm-rr > .vrm-rt-ligne { margin-left: var(--n-marge, 16px); margin-right: var(--n-marge, 16px); }
 .vrm-rr-bloc:disabled { opacity: .45; }
 .vrm-rr-libelle { padding: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--n-encre-2, #6e6e76); }
+/* (capture du 20 déc. : « Prix », « En ligne après » rognés par la rangée de pilules) une légende de fieldset ignore l'écart du
+   flex : posée en bloc pleine largeur, la rangée commence SOUS elle. */
+.vrm-rr-bloc > .vrm-rr-libelle { float: left; width: 100%; margin: 0 0 2px; }
+.vrm-rr-bloc > .vrm-rr-libelle + * { clear: both; }
 .vrm-rr-apercu { margin: 0; font-size: 13px; line-height: 18px; color: var(--n-encre-2, #6e6e76); overflow-wrap: anywhere; }

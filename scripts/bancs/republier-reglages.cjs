@@ -14,7 +14,9 @@ const { decouvrirGestes } = require('./_gestes-rangee.cjs');
 //    G6 ordinateur en 5.705 : photos et réglages éteints AVEC le geste (mettre à jour), la commande part sans eux ;
 //    G7 rien ne déborde, cibles 44 px, un plein au plus, aucune erreur de page.
 //  Captures (SHOTS) : republier-reglages-{390|1512}-{clair|sombre}-{1-confirmer,2-retirer,3-reglages,4-vite,5-ancienne}.png.
-//  §6.1 : sur le code d'avant (21b35d2fc1), G1 est rouge (aucun `data-rr`) ; avec la porte jugée par `extSait`, G1 aussi (éteints).
+//  §6.1 : vu rouge pendant sa mise au point (20 déc.) — le titre « Comme neuvesNike » (G2), « + 5 % »/« + 10 % » hors de l'écran
+//  et les libellés rognés (G7) ; sur 21b35d2fc1 aucun `data-rr` n'existe (G1). La porte jugée par `extSait` (code de 8f9c9da244)
+//  éteindrait G1 ici : aucune extension dans ce navigateur — non rejoué (une construction de plus), à rejouer si on y touche.
 // ════════════════════════════════════════════════════════════════════════════
 require('../_source-app.cjs').brancher();
 const path = require('path'), fs = require('fs'), http = require('http'), os = require('os'), zlib = require('zlib');
@@ -251,6 +253,10 @@ const saisir = async (pg, sel, v) => { const l = pg.locator(`input${sel}, ${sel}
               return { t: (x.textContent || x.getAttribute('aria-label') || x.tagName).trim().slice(0, 14), g: Math.round(r.left - fr.left), d: Math.round(fr.right - r.right), coupe }; })
               .filter((o) => o.g < 12 || o.d < 12 || o.coupe); });
           dit(!bords.length, `G7 ${T} réglages : chaque choix dans la feuille, à 12 px au moins de ses bords, aucun caché`, bords.slice(0, 6));
+          // chaque libellé (« Titre », « Prix », « En ligne après ») entièrement AU-DESSUS de sa rangée de choix (jamais rogné)
+          const rognes = await pg.evaluate(() => [...document.querySelectorAll('[data-rr] .vrm-rr-libelle')].map((l) => { const r = l.getBoundingClientRect(); const s = l.nextElementSibling; const q = s ? s.getBoundingClientRect() : null;
+            return { t: l.textContent.trim(), bas: Math.round(r.bottom), haut: q ? Math.round(q.top) : null }; }).filter((o) => o.haut != null && o.bas > o.haut + 0.5));
+          dit(!rognes.length, `G7 ${T} réglages : chaque libellé au-dessus de sa rangée, jamais rogné`, rognes);
           const petits = await cibles44(pg, '[data-rr]');
           dit(!petits.length, `G7 ${T} cibles ≥ 44 px (réglages)`, petits);
           const pleins = await pleinsVus(pg, R);
@@ -264,7 +270,7 @@ const saisir = async (pg, sel, v) => { const l = pg.locator(`input${sel}, ${sel}
           const plOk = !!pl && Array.isArray(pl.vues) && pl.vues.length === 6 && Array.isArray(pl.photos) && pl.photos.length === 5
             && !pl.photos.some((x) => x && x.k === pl.vues[2]) && pl.photos.map((x) => x && x.k).join() === [0, 1, 3, 4, 5].map((i) => pl.vues[i]).join();
           dit(p.length === 1 && etat.posts.length === 1 && String(a.id) === '9210' && String(p[0].compte) === '111' && !a.mode && p[0].confirme === true
-            && o.titre && o.titre.mode === 'prefixe' && o.titre.valeur === 'Comme neuves' && !o.titre.chercher && o.prix && o.prix.pct === -10 && o.delai === 30 && Object.keys(o).sort().join() === 'delai,prix,titre' && plOk,
+            && o.titre && o.titre.mode === 'prefixe' && o.titre.valeur === 'Comme neuves ' && !o.titre.chercher && o.prix && o.prix.pct === -10 && o.delai === 30 && Object.keys(o).sort().join() === 'delai,prix,titre' && plOk,
             `G3 ${T} SON « oui » : UNE commande pour CET article, sans mode, SON plan (photo retirée) ET ses options exactes`, { n: p.length, args: a });
           await clic(pg, '[data-rs-fermer]'); await pg.waitForTimeout(400);
           // « tout de suite » : pas de délai ; + 5 % seul
