@@ -242,8 +242,16 @@ function RangeeTableau({ t, Photo, onToucher, plusieursComptes = false }) {
   const mention = l ? mentionRecu(l.recuEtat) : null;
   const trOk = l && l.transporteur && !l.transporteur.raison && l.transporteur.nom ? l.transporteur : null;
   const ou = ouVaAchat(t);   // (20 déc. soir) le point d'arrivée, sinon la destination de SA commande ; rien de lu ⇒ « — » et la raison
+  // (16 déc., Julien : « on doit avoir toutes les bonnes informations ») Le transporteur « pas encore dit » et le point « pas encore
+  // connu » s'ÉCRIVENT (gris, la raison au survol) au lieu d'une case vide qui ne disait rien ; un achat fini ou annulé n'en parle pas.
+  const trPasDit = l && l.transporteur && l.transporteur.raison && l.transporteur.nom ? String(l.transporteur.raison) : '';
   const point = ou.point;
+  const pointSource = l && l.point && l.point.nom ? 'colis' : 'vinted';
+  // L'adresse du point (LUE : le colis arrivé, sinon l'expédition de SA commande) et ses horaires s'ils sont lus — jamais devinés.
   const pointLieu = ou.lieu;
+  const pointHoraires = l && l.point && l.point.nom && l.point.horaires ? String(l.point.horaires) : '';
+  // (train 5) « — · détail pas encore lu » (ouVaAchat) et « À domicile » passent avant « point pas encore connu ».
+  const pointInconnu = !point && !!l && (t.cat === 'route' || t.cat === 'confirmer') && !ou.rienLu && ou.sorte !== 'domicile';
   const suivi = l && l.suivi && l.suivi.n ? String(l.suivi.n) : '';
   const qui = plusieursComptes ? (t.compte || '') : '';
   const autreSite = t.site === 'hors' ? '' : t.site && t.site !== 'vinted' ? nomPlateforme(t.site) : '';
@@ -256,10 +264,14 @@ function RangeeTableau({ t, Photo, onToucher, plusieursComptes = false }) {
           : <span className="av3-tt-sous av3-tt-meta" data-tt-meta="">{t.prix ? <b className="n-tt-article-prix" data-tt-prix-article="">{t.prix}</b> : null}{qui ? <span className="n-tt-article-qui" data-tt-compte-article={qui} title={qui}><IconeCompte/><span className="n-tt-article-qui-nom">{qui}</span></span> : null}{autreSite ? <span>{autreSite}</span> : null}{t.site === 'hors' ? <span className="av3-hors" data-av-hors="">{tr('ahp.marque')}</span> : null}</span>}
         {mention && !(l && l.lot) ? <span className="av3-tt-sous av3-mention" data-mentor-mention={l.recuEtat} data-av-mention-ligne="" style={{ whiteSpace: 'nowrap' }}>{mention}</span> : null}</span>
     </span>
-    <span role="cell" className="av3-tt-c av3-tt-transp" data-av-transport={trOk ? (trOk.cle || '') : ''}>{trOk ? <>{trOk.cle ? <LogoTransporteur cle={trOk.cle} taille={20}/> : null}<span className="av3-tt-texte"><span className="av3-tt-fort">{trOk.nom}</span>{suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span></> : suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span>
-    <span role="cell" className="av3-tt-c av3-tt-point" data-av-relais={point ? '' : undefined} data-av-dest-sorte={ou.cle}>{point ? <><PointRelaisIc/><span className="av3-tt-texte"><span className="n-v4-relais-nom av3-tt-fort">{point}</span>{pointLieu || ou.sorteTexte ? <span className="av3-tt-sous">{[ou.sorteTexte, pointLieu].filter(Boolean).join(' · ')}</span> : null}</span></>
-      : ou.sorte === 'domicile' ? <><PointRelaisIc/><span className="av3-tt-texte"><span className="n-v4-relais-nom av3-tt-fort" data-av-domicile="">{ou.sorteTexte}</span></span></>
-      : ou.rienLu ? <span className="av3-tt-texte"><span className="av3-tt-fort">—</span><span className="av3-tt-sous" data-av-pas-lu="" title={ou.raison}>{ou.raisonCourte}</span></span> : null}</span>
+    <span role="cell" className="av3-tt-c av3-tt-transp" data-av-transport={trOk ? (trOk.cle || trOk.ambigu || '') : trPasDit ? 'pas-dit' : ''} data-av-transport-raison={trPasDit || undefined}
+      title={trPasDit ? tr('asc.raison.' + trPasDit) : trOk && trOk.ambigu ? tr('transp.pickupPourquoi') : undefined}>{trOk ? <>{trOk.cle ? <LogoTransporteur cle={trOk.cle} taille={20}/> : null}<span className="av3-tt-texte"><span className="av3-tt-fort">{trOk.nom}</span>{suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span></>
+        : <span className="av3-tt-texte">{trPasDit ? <span className="av3-tt-pas-dit">{tr('asc.pasDitCourt')}</span> : null}{suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span>}</span>
+    <span role="cell" className="av3-tt-c av3-tt-point" data-av-relais={point ? pointSource : pointInconnu ? 'inconnu' : undefined} data-av-dest-sorte={ou.cle} title={point ? [point, pointLieu, pointHoraires].filter(Boolean).join(' · ') : pointInconnu ? tr('av.pointPasConnu') : undefined}>
+      {point ? <><PointRelaisIc/><span className="av3-tt-texte"><span className="n-v4-relais-nom av3-tt-fort">{point}</span>{pointLieu || ou.sorteTexte ? <span className="av3-tt-sous" data-av-relais-adresse="">{[ou.sorteTexte, pointLieu].filter(Boolean).join(' · ')}</span> : null}</span></>
+        : ou.sorte === 'domicile' ? <><PointRelaisIc/><span className="av3-tt-texte"><span className="n-v4-relais-nom av3-tt-fort" data-av-domicile="">{ou.sorteTexte}</span></span></>
+        : ou.rienLu ? <span className="av3-tt-texte"><span className="av3-tt-fort">—</span><span className="av3-tt-sous" data-av-pas-lu="" title={ou.raison}>{ou.raisonCourte}</span></span>
+        : pointInconnu ? <span className="av3-tt-pas-dit" data-av-relais-inconnu="">{tr('av.pointPasConnuCourt')}</span> : null}</span>
     <span role="cell" className="av3-tt-c av3-tt-etat">{t.etat ? <span className="n-tt-etiquette av3-tt-etiquette" data-tt-ton="neutre" data-av-etat-pastille={t.cat || ''}>{t.etat}</span> : null}</span>
     <span role="cell" className="av3-tt-c av3-tt-date">{quand ? <time className="n-tt-quand" dateTime={new Date(Number(t.t)).toISOString()} title={jourMs(t.t)} data-tt-quand={String(Math.round(Number(t.t)))}>{quand}</time> : null}</span>
   </>;

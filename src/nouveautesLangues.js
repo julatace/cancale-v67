@@ -12,6 +12,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Modalità squadra: presto', 'Invitare un aiutante arriverà più tardi.'],
     de: ['Team-Modus: bald', 'Einen Helfer einladen kommt später.'],
   },
+  'points-relais-stats': {
+    en: ['Your pickup points as a pie chart', 'Parcels per point, trend, returns, last parcel.'],
+    es: ['Tus puntos de recogida en un gráfico circular', 'Paquetes por punto, tendencia, devoluciones, último paquete.'],
+    it: ['I tuoi punti di ritiro a torta', 'Pacchi per punto, tendenza, resi, ultimo pacco.'],
+    de: ['Deine Abholpunkte als Kreisdiagramm', 'Pakete pro Punkt, Trend, Rücksendungen, letztes Paket.'],
+  },
+  'achats-point-relais': {
+    en: ['The pickup point of every purchase', 'Name and address read; otherwise “not known yet”.'],
+    es: ['El punto de recogida de cada compra', 'Nombre y dirección leídos; si no, «aún no conocido».'],
+    it: ['Il punto di ritiro di ogni acquisto', 'Nome e indirizzo letti; altrimenti «non ancora noto».'],
+    de: ['Der Abholpunkt jedes Kaufs', 'Name und Adresse gelesen; sonst „noch nicht bekannt“.'],
+  },
   'sante-accueil': {
     en: ['Restricted account: shown on Home', 'Until when, and what VRM does meanwhile.'],
     es: ['Cuenta restringida: dicho en Inicio', 'Hasta cuándo, y qué hace VRM mientras.'],

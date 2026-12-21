@@ -1412,7 +1412,7 @@ import './styles-retraits-clairs.css'; // (8 nov.) style de ./CarteRelais.jsx, g
 import { placeDesColis, ecranDeCible, ID_SECTION_COLIS } from "./colisPlace.js";
 // ⟦→ ecrans/Comptabilite.jsx #71⟧
 import PastilleTransporteur, { LogoTransporteur, LogoInconnu, BadgeTransporteur } from "./PastilleTransporteur.jsx";
-import { transporteurDuColis, cleStatTransporteur, cleTransporteur } from "./transporteursVisuels.js";
+import { transporteurDuColis, cleStatTransporteur, cleTransporteur, estPickupAmbigu, nomDuTransporteur as nomTransporteurCle, CLE_PICKUP } from "./transporteursVisuels.js";
 // ⟦→ ecrans/VentesToutes.jsx #4⟧
 import { ordreRecent, nbSansDate, debutSansDate, PHRASE_SANS_DATE, quandCommandeVinted, quandLeboncoin, quandEbay, quandVestiaire, quandColisAEnvoyer, quandARetirer, ordreRecentPoints } from "./ordreRecent.js";
 // ⟦→ ecrans/Comptabilite.jsx #72⟧
@@ -10166,11 +10166,13 @@ const carrierKey = (raw) => {
   if (/\bgls\b/.test(s)) return 'gls';
   if (/\bfedex\b/.test(s)) return 'fedex';
   if (/amazon/.test(s)) return 'amazon';
+  // (16 déc.) « Pickup » seul est le réseau de Chronopost ET de DPD : aucune clé (la règle commune `cleTransporteur`,
+  // src/transporteursVisuels.js) ; `carrierName` le dit « Pickup (Chronopost ou DPD) ».
   if (/autre|generic/.test(s)) return 'autre';
   return null;
 };
 // Nom lisible d'un transporteur (repli « Transporteur » si inconnu).
-const carrierName = (raw) => { const c = CARRIERS[carrierKey(raw)]; return c ? c.name : 'Transporteur'; };
+const carrierName = (raw) => { const c = CARRIERS[carrierKey(raw)]; return c ? c.name : estPickupAmbigu(raw) ? nomTransporteurCle(CLE_PICKUP) : 'Transporteur'; };
 // ⟦→ ecrans/Comptabilite.jsx #149⟧
 
 // (16 nov., lot ecrans-restes) `OsmMap` et son fond `FondMiniCarte` ne servaient qu'à la recherche manuelle de point

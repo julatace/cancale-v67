@@ -35,6 +35,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import { transporteurDeForme, colisInternational } from '../api/_lib/suivi-colis.js';
 import { normaliserSuivi } from '../api/_lib/etat-colis-email.js';
+import { tr } from './i18n/index.js';
 
 // ⚠️⚠️ (10 nov.) LES VRAIS LOGOS. Julien, sur captures iPhone : « Je veux que ce soit le logo
 // Mondial Relay et Chronopost, lorsque c'est des colis Chronopost / Mondial Relay ». Les marques
@@ -155,8 +156,8 @@ export function cleTransporteur(raw) {
   // Relay). Le logo montré est celui du bordereau : Mondial Relay. Une clé `inpost` rangée avant est relue ici.
   if (/mondial|inpost/.test(s)) return 'mondialrelay';
   if (/shop ?2 ?shop/.test(s)) return 'shop2shop';
-  // (19 déc., transporteur-juste) « Pickup » seul ne nomme Chronopost qu'en DERNIER (plus bas) : « DPD Pickup » est DPD,
-  // « UPS Access Point / Pickup » est UPS — avant, `chrono|pickup` les rangeait sous Chronopost.
+  // (19 déc., transporteur-juste) « DPD Pickup » est DPD, « UPS Access Point / Pickup » est UPS — avant, `chrono|pickup` les
+  // rangeait sous Chronopost. « Pickup » seul ne nomme personne (16 déc., plus bas : `estPickupAmbigu`).
   if (/chrono/.test(s)) return 'chronopost';
   if (/relais ?colis/.test(s)) return 'relaiscolis';
   if (/colis ?prive/.test(s)) return 'colisprive';
@@ -172,15 +173,21 @@ export function cleTransporteur(raw) {
   if (/\bgls\b/.test(s)) return 'gls';
   if (/fedex/.test(s)) return 'fedex';
   if (/amazon/.test(s)) return 'amazon';
-  // « Pickup » (le réseau de points de Chronopost) quand rien d'autre n'est nommé.
-  if (/pickup/.test(s)) return 'chronopost';
   // (1er déc., achats-suivi-complet) Les codes de trajet Vinted d'un achat venu d'ailleurs (mesurés : « BRT-SHOP-IT », « SEUR-SHOP-ES »).
   if (/^brt\b/.test(s)) return 'brt';
   if (/^seur\b/.test(s)) return 'seur';
+  // (16 déc., Julien : « Les DPD pickup, souvent, c'est Chronopost. Donc fais-le bien. ») « Pickup » est le réseau de relais de
+  // Geopost, PARTAGÉ par Chronopost et DPD : le mot ne prouve AUCUN des deux (« Chronopost Pickup » nomme Chronopost, « DPD Pickup »
+  // nomme DPD, plus haut). Seul ⇒ aucune clé ; `transporteurDuColis` cherche la preuve (forme propre du n°, e-mail du transporteur,
+  // réponse de SA page de suivi) et dit sinon « Pickup (Chronopost ou DPD) » (`estPickupAmbigu`, `NOM_PICKUP`).
   return null;
 }
+// « Pickup » sans marque nommée : le réseau commun, jamais un transporteur deviné.
+export const estPickupAmbigu = (raw) => /pickup/.test(sansAccents(raw)) && !cleTransporteur(raw);
+export const CLE_PICKUP = 'pickup';
+export const NOM_PICKUP = () => tr('transp.pickupAmbigu');
 
-export const nomDuTransporteur = (cle) => (cle && TRANSPORTEURS[cle] ? TRANSPORTEURS[cle].nom : '');
+export const nomDuTransporteur = (cle) => (cle === CLE_PICKUP ? NOM_PICKUP() : cle && TRANSPORTEURS[cle] ? TRANSPORTEURS[cle].nom : '');
 export const logosDuTransporteur = (cle) => (cle && TRANSPORTEURS[cle] ? TRANSPORTEURS[cle].logos.slice() : []);
 export const marqueDuTransporteur = (cle) => (cle && TRANSPORTEURS[cle] ? { ...TRANSPORTEURS[cle].marque, ...(DESSINS_TRANSPORTEURS[cle] || {}) } : null);
 // La même tuile en SVG texte, pour un élément créé hors de React (l'épingle de la carte des relais).
@@ -258,13 +265,25 @@ export function transporteurDuColis({ declare = '', suivi = '', transp = null, s
   let cD = cleTransporteur(declare);
   // Le « vinted » par défaut d'un e-mail ne vaut rien face à un n° Chronopost strict.
   if (cD === 'vinted' && CHRONO_STRICT.test(n)) cD = null;
-  prendre(cD, 'plateforme');
+  // (16 déc.) Sur le réseau Pickup (Chronopost et DPD), la plateforme ne vient qu'APRÈS les identités : la forme PROPRE du n°,
+  // puis l'e-mail du transporteur (son domaine, son lien de suivi — api/email-inbound.js `detecterTransporteur`) ; la réponse de
+  // SA page de suivi est la ligne `transp_` lue, plus haut.
+  const reseauPickup = /pickup/.test(sansAccents(declare));
+  if (!reseauPickup) prendre(cD, 'plateforme');
   if (n && Array.isArray(suivisEmail)) {
     for (const l of emailsDuSuivi(suivisEmail, n)) {
       let c = cleTransporteur(l.carrier);
       if (c === 'vinted' && CHRONO_STRICT.test(n)) c = null;
       prendre(c, 'email');
     }
+  }
+  if (reseauPickup) {
+    const cF = n ? transporteurDeForme(n) : null;
+    if (cF) return { cle: cF, nom: nomDuTransporteur(cF), source: 'forme' };
+    if (cle && rang(cle) === 2) return { cle, nom: nomDuTransporteur(cle), source };
+    if (cD) return { cle: cD, nom: nomDuTransporteur(cD), source: 'plateforme' };
+    // Ni la forme, ni un e-mail du transporteur, ni sa page, ni une marque écrite : le réseau, jamais un transporteur deviné.
+    return { cle: null, nom: NOM_PICKUP(), source: 'plateforme', ambigu: CLE_PICKUP };
   }
   if (cle && rang(cle) === 2) return { cle, nom: nomDuTransporteur(cle), source };
   const cF = n ? transporteurDeForme(n) : null;
@@ -282,4 +301,4 @@ export function transporteurDuColis({ declare = '', suivi = '', transp = null, s
 
 // La clé pour les STATISTIQUES par transporteur (une seule source, celle de la
 // carte) : la clé connue, « autre » pour un nom lu mais inconnu, « pas-lu ».
-export const cleStatTransporteur = (t) => (t && t.cle ? t.cle : (t && t.nom ? 'autre' : 'pas-lu'));
+export const cleStatTransporteur = (t) => (t && t.cle ? t.cle : t && t.ambigu === CLE_PICKUP ? CLE_PICKUP : (t && t.nom ? 'autre' : 'pas-lu'));

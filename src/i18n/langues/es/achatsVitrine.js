@@ -24,6 +24,8 @@ export default {
   "av.codeRetrait": "Código de recogida",
   "av.codePasLu": "Código aún no leído",
   "av.pointRelais": "Punto de recogida",
+  "av.pointPasConnu": "Ni Vinted ni el transportista han indicado aún el punto de este paquete: aparece en cuanto se lee, nunca se adivina.",
+  "av.pointPasConnuCourt": "Aún no conocido",
   "av.aVerifier": {"one": "{n} paquete por comprobar", "other": "{n} paquetes por comprobar"},
   "av.aVerifier.art": {"one": "{n} paquete por comprobar", "other": "{n} paquetes por comprobar"},
   "av.rienIci": "Nada aquí por ahora.",
