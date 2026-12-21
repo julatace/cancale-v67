@@ -1,9 +1,22 @@
-# 20–21 déc. 2026 — Suite des trains : les PR de l'extension fusionnées en ordre (5.724 → 5.741)
+# 20–21 déc. 2026 — Suite des trains : train 4 (5.724), puis trains 5 (5.733) et 6 (5.742)
 
 Session « steward de fusion » : fusionner les PR de la passation **dans l'ordre**, versions strictement croissantes, chaque rouge
 corrigé à sa cause (jamais un contrôle affaibli), zips livrés, prod vérifiée.
 
-## L'ordre et les numéros
+## Changement de méthode (21 déc.) : deux trains au lieu de 19 fusions
+
+La CI met 2 à 3 h par fusion (60 exécutions en file) : à la demande du coordinateur, la chaîne est regroupée en **deux trains**,
+chacun livrant UNE version, la plus haute (comme la 5.705, les versions jamais servies n'ont pas besoin d'exister) :
+- **Train 5** (`claude/train5-21dec`, PR #2367, **5.733.0**) : #2331, #2333, #2335, #2336, #2325, #2322, #2334, #2138, #2139, #2131, #2318.
+- **Train 6** (`claude/train6-21dec`, **5.742.0**, bâti SUR le train 5) : #2353, #2362, #2339, #2356, #2346, #2357, #2343, #2358,
+  #2341 (offres, app et serveur), #2365 (`permisgeste`, la partie extension de #2341).
+Vraies fusions dans l'ordre, puis build, gardes `--verifie`, zips, audits ciblés en local ; une exécution de CI par train.
+Conflits faits à la main : `AchatsV3.jsx` (#2331 + #2333 + #2131 : prix toujours affiché, « — » s'il n'est pas lu, mention du reçu
+sur sa ligne ; « — · détail pas encore lu » et « À domicile » avant « point pas encore connu »), lots de `verifier.yml` (union),
+`EXT_CAPACITES` / `FONCTIONS` (+ `permisgeste`), Quoi de neuf (union, du plus récent au plus ancien ; `offres-20-25` retirée
+comme le fait #2341). La table ci-dessous garde les numéros de la chaîne d'origine (aucun n'a été servi sauf 5.724).
+
+## L'ordre et les numéros (chaîne d'origine)
 
 | ordre | PR | branche | version | capacité (fonction vérifiée par audit-coherence) |
 |---|---|---|---|---|
@@ -25,6 +38,8 @@ corrigé à sa cause (jamais un contrôle affaibli), zips livrés, prod vérifi�
 | 16 | #2357 | `claude/orion-connecte-21dec` | 5.739.0 | — |
 | 17 | #2343 | `claude/repub-photos-20dec` | 5.740.0 | `repubretouches`, `repubreglages` |
 | 18 | #2358 | `claude/lbc-transactions-fond-20dec` | 5.741.0 | — (l'app ne promet rien de neuf) |
+| 19 | #2362 | `claude/repub-ebay-supprimer-21dec` | — (app seule, sur #2353) | |
+| 20 | #2341 + #2365 | `claude/offres-15-20-20dec` + `claude/ext-permis-21dec` | 5.742.0 | `permisgeste` → `permisGeste` |
 
 Chaque branche a fusionné la précédente (chaîne) : à la fusion, seul `main` est à amener. #2343 a attendu sa correction des
 capsules (G8) et a pris le premier numéro libre après la chaîne ; #2358 (bâtie sur #2335) aussi, car un numéro ne redescend jamais.
@@ -41,6 +56,8 @@ capsules (G8) et a pris le premier numéro libre après la chaîne ; #2358 (bât
   revérifie la session au geste qui revient et `noterVerification` réécrivait le drapeau à CHAQUE fois. Corrigé dans l'APP
   (décision du coordinateur, pas d'exemption) : réécrit seulement s'il change (compte, session) ou s'il a plus d'une heure.
   `audit-porte-ecriture` : 10 vérifications ⇒ 1 écriture ; `--prouve` (la règle d'avant) ⇒ rouge. Exemption retirée du banc.
+- **audit-politique-hotes et actions-app P6 (#2353)** : les liens « Ouvrir l'annonce » de `supprimerAncienne.js` (4 sites, ouverts
+  sur SON toucher) déclarés ; la recherche de marques apprise (`marquesVintedChercher`, #2325) déclarée lecture GET dans le budget.
 - **audit-politique-hotes (#2325)** : une base `https://www.vinted.fr` de `new URL` (catalogueVinted.js), jamais appelée par l'app
   ⇒ déclarée dans la liste fermée avec sa raison.
 - **« Pickup » (#2131 contre train 4)** : train 4 rangeait « Pickup » seul chez Chronopost, #2131 (16 déc., Julien : « les DPD
@@ -67,5 +84,5 @@ capsules (G8) et a pris le premier numéro libre après la chaîne ; #2358 (bât
 - La ligne « Extension servie » grossit à chaque version : déplacer son détail ancien tel quel dans historique-divers.
 
 ## Gestes de Julien
-Installer la dernière extension (5.741.0 à la fin de la chaîne ; remplacer le dossier, ⟳ dans chaque Chrome ; Orion :
+Installer la dernière extension (5.742.0, train 6 ; remplacer le dossier, ⟳ dans chaque Chrome ; Orion :
 `VRM-Orion-dossier.zip`). Rien d'autre de neuf.
