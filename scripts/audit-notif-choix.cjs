@@ -224,8 +224,13 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
       const changes = familles.filter((f) => { const k = choix.clesApercu(f.id), a = choix.apercuChoix(f.id, l); return !a || a.title !== D[k.t] || a.body !== D[k.c]; }).map((f) => f.id);
       dit(!manque.length && !changes.length, `${l} : chaque aperçu traduit et tenu dans sa forme`, JSON.stringify({ manque, changes }));
     }
-    { const ecart = familles.filter((f) => { const a = choix.apercuChoix(f.id, 'fr'), b = choix.apercuFabrique(f.id); return !a || !b || a.title !== b.title || a.body !== b.body; }).map((f) => f.id);
-      dit(!ecart.length, 'le français de chaque aperçu = le texte de la vraie fabrique (notif-apercus.js)', ecart.map((id) => JSON.stringify([id, choix.apercuFabrique(id)]).replace(/[^\x20-\x7e]/g, (c) => '\\u' + c.charCodeAt(0).toString(16))).join(' ')); }
+    // (21 déc.) L'aperçu est un TEXTE de l'app (src/i18n) : aucun exemple de basket hors « Sneakers »
+    // (audit-vendeur-generaliste S3). Le modèle d'exemple de la fabrique devient un article neutre ;
+    // tout le RESTE du texte (montant, N°, date, ponctuation) reste mot pour mot celui de la fabrique.
+    const NEUTRE_FR = [['Nike Air Max 90 taille 42', 'Veste en jean taille M'], ['Nike Air Max 90 T42', 'Veste en jean T. M'], ['Adidas Samba OG 42', 'Veste en jean M'], ['Adidas Samba OG', 'Veste en jean'], ['Samba 42', 'Veste en jean M'], ['Air Max 90', 'Veste en jean']];
+    const neutre = (x) => NEUTRE_FR.reduce((a, [o, n]) => a.split(o).join(n), String(x || ''));
+    { const ecart = familles.filter((f) => { const a = choix.apercuChoix(f.id, 'fr'), b = choix.apercuFabrique(f.id); return !a || !b || a.title !== neutre(b.title) || a.body !== neutre(b.body); }).map((f) => f.id);
+      dit(!ecart.length, 'le français de chaque aperçu = le texte de la vraie fabrique (notif-apercus.js), l’article d’exemple neutre', ecart.map((id) => JSON.stringify([id, choix.apercuFabrique(id)]).replace(/[^\x20-\x7e]/g, (c) => '\\u' + c.charCodeAt(0).toString(16))).join(' ')); }
     const horsListe = (textes.FAMILLES || []).filter((f) => !ids.includes(f.id)).map((f) => f.id);
     dit(horsListe.every((id) => choix.FAMILLES_HORS_CHOIX.has(id)), 'un type absent de l’écran est un type retiré, nommé', horsListe.join(','));
   });

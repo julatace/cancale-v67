@@ -2792,7 +2792,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     { id:'notifications', titre:tr('reglages.groupe.notifications'), items:[
       // (20 déc., Julien : « qu'on voit les messages qu'on va recevoir ») L'écran « Tes notifications » : chaque type, son aperçu
       // d'écran verrouillé, son interrupteur, « Tester » (src/notifications/ChoixNotifs.jsx).
-      { id:'choix-notifs', type:'nav', ic:'bell2', lib:tr('notifChoix.reglage.lib'), desc:tr('notifChoix.reglage.desc'), onClick:()=>ouvrirChoixNotifs('reglages'), data:{ 'data-reglage-choix-notifs':'' } },
+      { id:'choix-notifs', type:'nav', ic:'apercuNotif', lib:tr('notifChoix.reglage.lib'), desc:tr('notifChoix.reglage.desc'), onClick:()=>ouvrirChoixNotifs('reglages'), data:{ 'data-reglage-choix-notifs':'' } },
       { id:'push', type:'panneau', ic:'bell2', lib:tr('reglages.push.lib'), titreInterne:true,
         desc: nMuetsPush > 0 ? <span style={{color:C.warn,fontWeight:600}}>{tr('reglages.push.muets', { n: nMuetsPush })}</span> : tr('reglages.push.desc'),
         el:<><PushSetting/><div style={{height:12}}/><PushPrefsSetting comptes={comptes} onMuets={setNMuetsPush}/>
