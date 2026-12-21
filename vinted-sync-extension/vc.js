@@ -101,7 +101,7 @@
       favEnAttente.set(jeton, (r) => { clearTimeout(t); sendResponse(r); });
       const o = msg.offre && typeof msg.offre === 'object' ? { prixCents: Number(msg.offre.prixCents), voulueCents: Number(msg.offre.voulueCents), plancherCents: msg.offre.plancherCents == null ? null : Number(msg.offre.plancherCents), avant: msg.offre.avant === true } : null;
       window.postMessage(msg.quoi === 'lire'
-        ? { __tag: 'CANCALE_VC_ORDRE', kind: 'vcfav', quoi: 'lire', jeton, compte: String(msg.compte), pages: Number(msg.pages) || 5 }
+        ? { __tag: 'CANCALE_VC_ORDRE', kind: 'vcfav', quoi: 'lire', jeton, compte: String(msg.compte), pages: Number(msg.pages) || 5, adresse: typeof msg.adresse === 'string' ? msg.adresse.slice(0, 400) : '' }
         : { __tag: 'CANCALE_VC_ORDRE', kind: 'vcfav', quoi: 'envoi', jeton, compte: String(msg.compte), produit: String(msg.produit || ''), acheteur: String(msg.acheteur || ''), texte: String(msg.texte || '').slice(0, 2000), offre: o, delaiMessageMs: Number(msg.delaiMessageMs) || 0, delaiOffreMs: Number(msg.delaiOffreMs) || 0 }, location.origin);
       return true;
     });
@@ -287,7 +287,10 @@
         const aimes = (Array.isArray(d.aimes) ? d.aimes : []).slice(0, 200).map((x) => (x && /^\d{3,15}$/.test(String(x.produit || '')) && /^\d{3,15}$/.test(String(x.acheteur || ''))
           ? { produit: String(x.produit), acheteur: String(x.acheteur), at: /^\d{4}-\d{2}-\d{2}T[\w:.+-]{0,24}$/.test(String(x.at || '')) ? String(x.at) : '',
             pseudo: /^[\p{L}\p{N}][\p{L}\p{N}._' -]{0,39}$/u.test(String(x.pseudo || '')) ? String(x.pseudo) : '' } : null)).filter(Boolean);   // 5.621 : le pseudo (libellé, gardé dans CE navigateur)
-        if (aimes.length) chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcAimes', aimes, moi: moiDe(d) }, () => { void chrome.runtime.lastError; });
+        // 20 déc. : une adresse de cloche que VRM ne connaît pas encore (Vestiaire l'a changée) part avec son MODÈLE (hôte Vestiaire,
+        //   `{offset}` seul variable) ; le fond ne l'apprend que si une carte porte sur un article de CE compte.
+        const adresse = d.connue === false && typeof d.adresse === 'string' && d.adresse.length <= 400 && /^https:\/\/([a-z0-9-]+\.)*vestiairecollective\.com\/[\w/.-]{0,160}(\?[^\s{}<>"']*(\{offset\}[^\s{}<>"']*)?)?$/i.test(d.adresse) ? d.adresse : '';
+        if (aimes.length) chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcAimes', aimes, moi: moiDe(d), connue: d.connue !== false, adresse }, () => { void chrome.runtime.lastError; });
         return;
       }
       if (d.kind === 'vcoffreappris') {

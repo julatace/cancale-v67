@@ -567,6 +567,15 @@ function vrmVerifVisible(sel) {
   .carte, .question { background-color: var(--vu-coque-uni); background-image: var(--vu-coque); color: var(--vu-sur); border: 1px solid rgb(255 255 255/.14);
     border-radius: 22px; padding: 12px; width: min(380px, calc(100vw - 24px)); box-shadow: 0 1px 2px rgb(0 0 0/.2), 0 30px 60px -24px rgb(0 0 0/.75); }
   .carte:has(.q4), .carte:has(.listes), .carte:has(.apercu) { width: min(380px, calc(100vw - 24px)); }
+  /* 5.729 (21 déc.) LA FEUILLE D'ACCORD (« Partager ta session Vinted avec VRM ? », 5.706) et « c'est bien un de tes comptes ? » :
+     la coque suit les jetons --vu-* (sombre par défaut, claire avec l'app en « Clair »), mais le texte et les deux boutons
+     suivaient encore les --vb-* du système — titre noir sur noir (1,04:1), « Refuser » blanc sur gris clair (1,24:1). Tout suit
+     maintenant la même coque (banc carte-orion-sans-onglet, contrastes ≥ 4,5:1). */
+  .question .tete b, .question .q, .question > .val { color: var(--vu-sur); }
+  .question > .val.gris { color: var(--vu-sur-2); }
+  .question .fermer { color: var(--vu-sur-2); }
+  .question > .b:not(.sec) { background: var(--vu-plein); color: var(--vu-plein-encre); }
+  .question > .b.sec { background: var(--vu-teinte-appui, var(--vu-socle)); color: var(--vu-sur); border: 1px solid var(--vu-filet); box-shadow: none; }
   .contenu > :not(.tete):not(.fermer):not(.b):not(style), .carte > .connexion, .question > .err {
     background: var(--vu-plaque); color: var(--vu-encre); border: 0; border-radius: 18px; box-shadow: var(--vu-ombre); -webkit-backdrop-filter: none; backdrop-filter: none; margin: 8px 0 0; }
   .contenu > .t5, .contenu > .vu-sous, .contenu > .maj5, .contenu > .fermer { background: transparent !important; box-shadow: none !important; padding: 0; border-radius: 0; color: var(--vu-sur) !important; }
@@ -7785,7 +7794,7 @@ function vrmVerifVisible(sel) {
   //    republication, gestes en masse) sont laissées à l'ordinateur et dites (VRM_UI.telephone : la preuve est le paquet).
   const tel10 = () => { try { return !!(globalThis.VRM_UI && globalThis.VRM_UI.telephone && globalThis.VRM_UI.telephone()); } catch (_) { return false; } };
   const PAGES_TEL10 = { annonces: 'v6t_articles', ventes: 'v6t_commandes', messages: 'v6t_messagerie' };
-  const nomPage6 = (k) => TU((tel10() && PAGES_TEL10[k]) || PAGES6[k]);
+  const nomPage6 = (k) => (k === 'favoris' && siteIci6() === 'vestiaire' ? TU('p_interesses') : TU((tel10() && PAGES_TEL10[k]) || PAGES6[k]));   // 20 déc. : sur Vestiaire, les « personnes intéressées » (son mot)
   // La ligne « depuis l'ordinateur » : jamais un bouton d'envoi ici ; `lien` = la page de VRM qui met l'envoi en file pour
   //    l'ordinateur (le relais `cmd_dist_*`, geste `favoris`) — seulement là où ce relais existe.
   const ordiHtml10 = (lien) => `<div class="tel10-ordi" data-tel10-ordi><span>${esc(TU('t10_ordi'))}</span>${lien ? `<a class="vu-btn vu-sec tel10-b" href="${esc(lien)}" target="_blank" rel="noopener" data-tel10-vrm>${esc(TU('t10_ordi_b'))}</a>` : ''}</div>`;
@@ -7882,6 +7891,20 @@ function vrmVerifVisible(sel) {
     if (!l.length) return '';
     const hh = (t) => { try { return new Date(Number(t)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
     return `<section class="sec6" data-prog-verif="${l.length}">${l.map((v) => `<div class="conf5" role="status" data-prog-verif-etat="${v.aToi ? 'a-toi' : 'attente'}"><p>${esc(TU(v.aToi ? 'rv_24h' : 'rv_pause', { t: v.titre || v.nouvelId }))}</p>${v.aToi ? `<div class="outils"><button type="button" class="vu-btn vu-plein" data-prog-verif-reprendre="${esc(v.id)}">${esc(TU('rv_reprendre'))}</button></div>` : `<p class="note5">${esc(TU('rv_relu', { h: hh(v.prochaine) }))}</p>`}</div>`).join('')}</section>`;
+  }
+  // 5.671 (16 déc.) : la page « Santé » est retirée depuis le 12 déc. (MIGRE_ONGLET6) — un compte que Vinted a RESTREINT,
+  //    SUSPENDU ou BLOQUÉ (la même règle `santeCompte` du fond, `santeCarte`) se dit EN CLAIR sur l'Accueil, en tête, avec ce
+  //    que ça fait et quoi faire ; le détail reste sous « Pourquoi ? ». Rien d'écrit tant que la santé n'est pas lue (« pas su »).
+  function restrictionsAccueilHtml() {
+    lireSante(false);
+    const cs = santeV && santeV.ok && Array.isArray(santeV.comptes) ? santeV.comptes : [];
+    const l = cs.filter((c) => c && c.sante && ['restreint', 'suspendu', 'bloque'].includes(c.sante.raison));
+    if (!l.length) return '';
+    const jjmm = (d) => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '');
+    return `<section class="sec6" data-accueil-restreint="${l.length}">${l.map((c) => { const v = c.sante;
+      const raison = TU('sa_r_' + (v.raison === 'restreint' && !v.date ? 'restreint_sans' : v.raison), { d: jjmm(v.date) });
+      const geste = v.geste ? TU('sa_g_' + v.geste, {}) : '';
+      return `<div class="conf5" role="status" data-sante-compte="${esc(c.uid)}" data-sante-etat="${esc(v.etat)}" data-sante-raison="${esc(v.raison)}"><p><b>${esc(c.nom || c.uid)}</b> · ${esc(raison)}</p>${geste ? `<p class="note5" data-sante-geste="${esc(v.geste)}">${esc(geste)}</p>` : ''}</div>`; }).join('')}</section>`;
   }
   function noteAccueilHtml() {
     const c = santeDuCompte6();
@@ -8142,7 +8165,7 @@ function vrmVerifVisible(sel) {
     void tuile; void ventesJour; void aExpedier; void nonLus; void enVente;
     const prets6 = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter(imprimable) : [];
     const geste6 = prets6.length ? `<section class="sec6 acc6-geste" data-accueil-geste="imprimer"><button type="button" class="vu-btn vu-plein" data-imprimer-n="${esc(prets6.slice(0, 10).map((x) => x.tx).join(','))}"${impEnVol ? ' aria-busy="true"' : ''}>${esc(TU(prets6.length === 1 ? 'imp_un' : 'v9_imp', { n: Math.min(10, prets6.length) }))}</button></section>` : '';
-    return `<div class="acc6" data-accueil-page>${aussiIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}
+    return `<div class="acc6" data-accueil-page>${restrictionsAccueilHtml()}${aussiIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}
       ${geste6}
       ${accueilEtatHtml(e)}
       ${e && e.plateforme === 'vinted' ? `<section class="sec6" data-accueil-sante>${noteAccueilHtml()}${j ? `<p class="note5" data-accueil-jauge>${esc(TU(j.complet ? 'c_heure' : 'c_heure_min', { n: nbFr(j.h), max: nbFr(j.maxH) }))} · ${esc(TU('c_jour', { n: nbFr(j.j), max: j.maxJ ? nbFr(j.maxJ) : '—' }))}</p>` : ''}</section>` : ''}
@@ -9231,7 +9254,13 @@ function vrmVerifVisible(sel) {
   //    `modeCx` : 'mdp' · 'code' · 'creer' (créer un compte, par code) · 'saisie' (les cases du code).
   // 12 déc. : la surface de connexion s'ouvre sur le CHOIX (phrase, état, « Se connecter avec VRM », lien e-mail) ; le formulaire
   //    e-mail est derrière le lien. `cxAttente6` : la liaison par vrm.center est demandée (« En attente de VRM… »).
-  let cxVue6 = 'choix', cxAttente6 = false;
+  // 5.729 (20 déc., `orioncode`) : sur ORION (iPhone), la carte s'ouvre sur le CODE PAR E-MAIL, pas sur « Se connecter avec
+  //    VRM » (12 déc.), qui part sur vrm.center : Julien, 8 nov., sur Orion : « que ça n'ouvre AUCUN autre onglet ». La liaison
+  //    par vrm.center reste en lien sous le formulaire. Ailleurs (Chrome, Edge, Firefox) : le choix, inchangé.
+  const ORION_CODE = (() => { try { return globalThis.__vrmOrionCompat === true; } catch (_) { return false; } })();
+  let cxVue6 = ORION_CODE ? 'formulaire' : 'choix', cxAttente6 = false;
+  // 5.729 : le verrou du champ de code (dit par le fond, `<code-verrou-ext>`) — l'heure où il se rouvre.
+  let verrouJusqua = 0, verrouMinut = null;
   let modeCx = MDP_PERMIS ? 'mdp' : 'code', mailSaisi = '', codeEnvoi = null, codeEtatDemande = false, minuteurRenvoi = null, erreurAuRetour = '';
   const MODE_DEPART = MDP_PERMIS ? 'mdp' : 'code';
   const LONG_CODE = 6;
@@ -9494,6 +9523,7 @@ function vrmVerifVisible(sel) {
           if (err || !r || !r.enCours || !formulaireEl || (modeCx !== 'code' && modeCx !== 'mdp')) return;
           codeEnvoi = { email: r.email, at: r.at }; mailSaisi = r.email; modeCx = 'saisie';
           poserFormulaire(true, true);
+          if (Number(r.verrouReste) > 0) poserVerrou(r.verrouReste);   // 5.729 : la page rechargée reprend le verrou
         });
       } catch (_) {}
     }
@@ -9514,7 +9544,7 @@ function vrmVerifVisible(sel) {
       while (cases.length > n) { cases[cases.length - 1].remove(); cases = boite.querySelectorAll('.case'); }
       const actif = c.matches(':focus');
       cases.forEach((s, i) => { s.textContent = v[i] || ''; s.classList.toggle('cur', actif && i === Math.min(v.length, n - 1)); });
-      if (valider) valider.disabled = envoiEnVol || !/^\d{6,10}$/.test(v);
+      if (valider) valider.disabled = envoiEnVol || verrouJusqua > Date.now() || !/^\d{6,10}$/.test(v);
     };
     // Appelée par le bouclier (sur `window`, en capture) ; l'écouteur posé sur le
     // champ ne sert que si le bouclier n'a pas pu être posé. Une fois par événement.
@@ -9528,7 +9558,7 @@ function vrmVerifVisible(sel) {
       peindre();
       // Un code COMPLET arrivé d'un coup (collé, ou proposé par l'iPhone) part tout seul.
       const enBloc = ev && (ev.inputType === 'insertFromPaste' || ev.inputType === 'insertReplacementText' || (typeof ev.data === 'string' && ev.data.length > 1) || ev.inputType === undefined || ev.inputType === '');
-      if (enBloc && /^\d{6,10}$/.test(v)) validerCode();
+      if (enBloc && /^\d{6,10}$/.test(v) && !(verrouJusqua > Date.now())) validerCode();
     };
     c.addEventListener('input', surSaisieCode);
     c.addEventListener('focus', peindre); c.addEventListener('blur', peindre);
@@ -9580,6 +9610,7 @@ function vrmVerifVisible(sel) {
         envoiEnVol = false;
         if (r && r.ok) {
           codeEnvoi = { email: r.email || email.toLowerCase(), at: Number(r.at) || Date.now(), creer: pourCreer };
+          leverVerrou();   // 5.729 : un nouveau code rouvre le champ
           modeCx = 'saisie'; poserFormulaire(true, true);
           if (renvoi) direEtat(TU('cx_nouveau_code'));
           focaliser(); return;
@@ -9616,9 +9647,25 @@ function vrmVerifVisible(sel) {
       focaliser();
     });
   }
+  // 5.729 : le compte à rebours du verrou (« Trop d'essais. Réessaie dans 0:30… ») ; « Valider » éteint jusque-là.
+  function poserVerrou(reste) {
+    clearInterval(verrouMinut);
+    verrouJusqua = Date.now() + Math.max(1, Number(reste) || 0) * 1000;
+    const tic = () => {
+      const s = Math.ceil((verrouJusqua - Date.now()) / 1000);
+      const b = formulaireEl && formulaireEl.querySelector('[data-code-valider]');
+      if (s <= 0) { clearInterval(verrouMinut); verrouJusqua = 0; direErreur(''); if (formulaireEl) formulaireEl.removeAttribute('data-code-verrou'); const c = champ('vrm-cx-code'); if (b) b.disabled = !(c && /^\d{6,10}$/.test(String(c.value || ''))); return; }
+      if (b) b.disabled = true;
+      if (formulaireEl) formulaireEl.setAttribute('data-code-verrou', String(s));
+      direErreur(TU('cx_verrou', { t: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }));
+    };
+    tic(); verrouMinut = setInterval(tic, 1000);
+  }
+  function leverVerrou() { clearInterval(verrouMinut); verrouJusqua = 0; if (formulaireEl) formulaireEl.removeAttribute('data-code-verrou'); }
   function validerCode() {
     if (modeCx === 'mfa') { validerMfa(); return; }
     if (envoiEnVol || !formulaireEl || !codeEnvoi) return;
+    if (verrouJusqua > Date.now()) return;   // 5.729 : verrouillé — rien ne part
     const c = champ('vrm-cx-code'), b = formulaireEl.querySelector('[data-code-valider]');
     const code = String((c && c.value) || '').replace(/\D+/g, '');
     if (!/^\d{6,10}$/.test(code)) { direErreur(TU('cx_e_code6')); return; }
@@ -9632,6 +9679,8 @@ function vrmVerifVisible(sel) {
       if (r && r.ok) { justeConnecte = true; changerCompte = false; formulaireDemande = false; modeCx = MODE_DEPART; codeEnvoi = null; rafraichir(); return; }
       if (reponseMfa(r)) { if (r.mfa) codeEnvoi = null; return; }
       if (r && r.expire) { modeCx = codeEnvoi && codeEnvoi.creer ? 'creer' : 'code'; poserFormulaire(true, true); }
+      if (r && r.verrou) { poserVerrou(r.reste); return; }
+      if (r && r.faux) { direErreur(TU('cx_code_faux') + (Number.isInteger(r.restants) && r.restants <= 2 ? ' ' + TU('cx_restants', { n: r.restants }) : '')); focaliser(); return; }
       direErreur(muet ? TU('cx_e_muet') : ((r && r.error) || TU('cx_e_refus')));
       focaliser();
     });

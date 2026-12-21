@@ -6,6 +6,42 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'points-relais-stats': {
+    en: ['Your pickup points as a pie chart', 'Parcels per point, trend, returns, last parcel.'],
+    es: ['Tus puntos de recogida en un gráfico circular', 'Paquetes por punto, tendencia, devoluciones, último paquete.'],
+    it: ['I tuoi punti di ritiro a torta', 'Pacchi per punto, tendenza, resi, ultimo pacco.'],
+    de: ['Deine Abholpunkte als Kreisdiagramm', 'Pakete pro Punkt, Trend, Rücksendungen, letztes Paket.'],
+  },
+  'achats-point-relais': {
+    en: ['The pickup point of every purchase', 'Name and address read; otherwise “not known yet”.'],
+    es: ['El punto de recogida de cada compra', 'Nombre y dirección leídos; si no, «aún no conocido».'],
+    it: ['Il punto di ritiro di ogni acquisto', 'Nome e indirizzo letti; altrimenti «non ancora noto».'],
+    de: ['Der Abholpunkt jedes Kaufs', 'Name und Adresse gelesen; sonst „noch nicht bekannt“.'],
+  },
+  'sante-accueil': {
+    en: ['Restricted account: shown on Home', 'Until when, and what VRM does meanwhile.'],
+    es: ['Cuenta restringida: dicho en Inicio', 'Hasta cuándo, y qué hace VRM mientras.'],
+    it: ['Account limitato: detto nella Home', 'Fino a quando, e cosa fa VRM nel frattempo.'],
+    de: ['Eingeschränktes Konto: auf der Startseite', 'Bis wann, und was VRM in der Zeit tut.'],
+  },
+  'vestiaire-expediee': {
+    en: ['Vestiaire: shipped sale now marked sent', 'Chronopost tracking, label or Vestiaire e-mail: the sale turns sent.'],
+    es: ['Vestiaire: venta enviada, por fin marcada', 'Seguimiento Chronopost, etiqueta o e-mail de Vestiaire: la venta pasa a enviada.'],
+    it: ['Vestiaire: vendita spedita, finalmente inviata', 'Tracciamento Chronopost, etichetta o e-mail di Vestiaire: la vendita risulta inviata.'],
+    de: ['Vestiaire: versandter Verkauf endlich verschickt', 'Chronopost-Sendung, Etikett oder Vestiaire-E-Mail: der Verkauf gilt als verschickt.'],
+  },
+  'catalogue-vinted': {
+    en: ['Vinted’s real lists', 'Brand, size, condition: Vinted’s choices.'],
+    es: ['Las listas reales de Vinted', 'Marca, talla, estado: las opciones de Vinted.'],
+    it: ['Le vere liste di Vinted', 'Marca, taglia, condizioni: le scelte di Vinted.'],
+    de: ['Die echten Listen von Vinted', 'Marke, Größe, Zustand: die Auswahl von Vinted.'],
+  },
+  'vc-interesses-cloche': {
+    en: ['Vestiaire: interested people', 'Read from the bell, even if Vestiaire changes.'],
+    es: ['Vestiaire: personas interesadas', 'Leídas en la campana, aunque Vestiaire cambie.'],
+    it: ['Vestiaire: persone interessate', 'Lette dalla campanella, anche se Vestiaire cambia.'],
+    de: ['Vestiaire: interessierte Personen', 'Aus der Glocke gelesen, auch wenn Vestiaire sich ändert.'],
+  },
   'stock-copier-ordi': {
     en: ['Where in stock, Copy the code', 'The spot on “To send”, Copy at the counter.'],
     es: ['Dónde en el stock, Copiar el código', 'El sitio en «Por enviar», Copiar en el mostrador.'],
@@ -36,11 +72,35 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Studio: una vera fotocamera', 'Ciò che vedi = la foto, in piena qualità.'],
     de: ['Studio: eine echte Kamera', 'Was du siehst = das Foto, in voller Qualität.'],
   },
+  'lbc-ventes-justes': {
+    en: ['Leboncoin: only your real sales', 'Purchases apart, paused ads offline, messages reread.'],
+    es: ['Leboncoin: solo tus ventas reales', 'Compras aparte, anuncios en pausa fuera, mensajes releídos.'],
+    it: ['Leboncoin: solo le tue vere vendite', 'Acquisti a parte, annunci in pausa offline, messaggi riletti.'],
+    de: ['Leboncoin: nur deine echten Verkäufe', 'Käufe getrennt, pausierte Anzeigen offline, Nachrichten neu gelesen.'],
+  },
   'filigrane-v3': {
     en: ['Safer, invisible watermark', 'Recognised even on the small photo in sale e-mails.'],
     es: ['Marca de agua más segura e invisible', 'Reconocida incluso en la foto pequeña de los correos de venta.'],
     it: ['Filigrana più sicura e invisibile', 'Riconosciuta anche sulla foto piccola delle e-mail di vendita.'],
     de: ['Sichereres, unsichtbares Wasserzeichen', 'Erkannt sogar auf dem kleinen Foto der Verkaufs-E-Mails.'],
+  },
+  'repub-reconnu-seul': {
+    en: ['Republished: recognised without browsing', 'Watermark read, its number kept, the old one flagged.'],
+    es: ['Republicado: reconocido sin navegar', 'Marca leída, su número recuperado, el antiguo señalado.'],
+    it: ['Ripubblicato: riconosciuto senza navigare', 'Filigrana letta, il suo numero ripreso, il vecchio segnalato.'],
+    de: ['Neu eingestellt: erkannt ohne Surfen', 'Wasserzeichen gelesen, Nummer übernommen, alte gemeldet.'],
+  },
+  'orion-code-mail': {
+    en: ['iPhone: the extension signs in by code', 'Your e-mail, the code you get: no other tab.'],
+    es: ['iPhone: la extensión se conecta con código', 'Tu correo, el código recibido: ninguna otra pestaña.'],
+    it: ['iPhone: l’estensione accede con un codice', 'La tua e-mail, il codice ricevuto: nessun’altra scheda.'],
+    de: ['iPhone: die Erweiterung meldet sich per Code an', 'Deine E-Mail, der erhaltene Code: kein anderer Tab.'],
+  },
+  'relu-sans-naviguer': {
+    en: ['Your listings re-read without browsing', 'One open tab is enough: Vinted, Vestiaire, Leboncoin.'],
+    es: ['Tus anuncios releídos sin navegar', 'Basta una pestaña abierta: Vinted, Vestiaire, Leboncoin.'],
+    it: ['I tuoi annunci riletti senza navigare', 'Basta una scheda aperta: Vinted, Vestiaire, Leboncoin.'],
+    de: ['Deine Anzeigen neu gelesen, ohne zu surfen', 'Ein offener Tab genügt: Vinted, Vestiaire, Leboncoin.'],
   },
   'compte-ajoute-anim': {
     en: ['An account added, its photo shown big', 'VRM, the extension, Kops or V-Tools: an animation announces it.'],
@@ -353,6 +413,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Tus artículos en filas claras', 'Precio y cuenta bajo el título, «hace 4 h».'],
     it: ['I tuoi articoli in righe pulite', 'Prezzo e account sotto il titolo, «4 h fa».'],
     de: ['Deine Artikel in klaren Zeilen', 'Preis und Konto unter dem Titel, „vor 4 Std.“.'],
+  },
+  'repub-description': {
+    en: ['Repost by hand: your description', 'One button copies it; unknown, VRM says so.'],
+    es: ['Republicar a mano: tu descripción', 'Un botón la copia; si falta, VRM lo dice.'],
+    it: ['Ripubblicare a mano: la tua descrizione', 'Un pulsante la copia; se manca, VRM lo dice.'],
+    de: ['Von Hand neu einstellen: deine Beschreibung', 'Ein Knopf kopiert sie; fehlt sie, sagt VRM es.'],
   },
   'republier-main-propre': {
     en: ['Repost by hand, in three steps', 'VRM finds the new listing by itself.'],
