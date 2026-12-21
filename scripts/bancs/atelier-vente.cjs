@@ -43,7 +43,7 @@ const dit = (ok, quoi, d) => { if (ok) { verts++; if (!PROUVE) console.log('  �
 
 const MUTATIONS = {
   'cree-au-tri': ["setPaquets(pq); setEtape('paquets'); }", "setPaquets(pq); setEtape('paquets'); M.creerArticleEnAttente({ photos: [], marquer: false }); }"],
-  'faux-progres': ['surMarque: (fait, total, _img, numero) => setMarque({ fait, total, numero })', 'surMarque: (fait, total, _img, numero) => setMarque({ fait: total, total, numero })'],
+  'faux-progres': ['surMarque: (fait, total, img, numero) => { if (seance.current !== s0) return; setMarque({ fait, total, numero });', 'surMarque: (fait, total, img, numero) => { if (seance.current !== s0) return; setMarque({ fait: total, total, numero });'],
   'appareil-multiple': ['capture="environment" className="atv-fichier" onChange={choisir}', 'capture="environment" multiple className="atv-fichier" onChange={choisir}'],
   'ia-iphone': ["const iaLa = ordinateur && ia.etat !== 'absente'", "const iaLa = ia.etat !== 'absente'"],
   'deplacer-rien': ['onClick={() => { setPaquets((l) => deplacerPhoto(l, deplacer, p.id)); setDeplacer(null); }}', 'onClick={() => { setDeplacer(null); }}'],
@@ -157,6 +157,14 @@ async function viseurPrendre(page, tactile, liste) {
   await page.waitForFunction(() => !document.querySelector('[data-stu-viseur]'), null, { timeout: 4000 }).catch(() => {});
   return r;
 }
+// (20 déc.) « Continuer » ouvre la feuille « Enregistrer le dossier » (11 déc. : rien n'est créé avant SON « Enregistrer ») ;
+// « VRM numérote » (le choix par défaut) puis « Enregistrer ». Rend le nombre de fiches créées AVANT ce toucher.
+async function enregistrerDossier(page, tactile) {
+  await page.waitForSelector('[data-stu-enregistrer] [data-stu-go]', { timeout: 6000 }).catch(() => {});
+  const avant = await page.evaluate(() => window.__creations.length);
+  await toucher(page, tactile, '[data-stu-enregistrer] [data-stu-go]').catch(() => {});
+  return avant;
+}
 async function viseurFermer(page, tactile) {
   await page.waitForSelector('[data-stu-viseur]', { timeout: 8000 }).catch(() => {});
   await toucher(page, tactile, '[data-stu-viseur] [data-stu-fermer]').catch(() => {});
@@ -230,6 +238,8 @@ async function passeArticle(nav, { largeur, hauteur, tactile, theme }) {
   // M · marquage TENU
   await page.evaluate(() => { window.__portesM = []; window.__tenirMarque = () => new Promise((ok) => window.__portesM.push(ok)); });
   await toucher(page, tactile, '[data-atv-continuer="photos"]');
+  const avantEnr = await enregistrerDossier(page, tactile);
+  dit(avantEnr === 0, `${nom} M. la feuille « Enregistrer le dossier » : aucune fiche créée avant SON « Enregistrer »`, avantEnr);
   await page.waitForSelector('[data-atv-ecran="marquage"]', { timeout: 6000 }).catch(() => {});
   await page.waitForFunction(() => window.__portesM.length > 0, null, { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(150);
@@ -239,12 +249,16 @@ async function passeArticle(nav, { largeur, hauteur, tactile, theme }) {
     await page.evaluate(() => { const p = window.__portesM.shift(); if (p) p(); });
     await page.waitForFunction((k) => { const e = document.querySelector('[data-atv-marque]'); return e && Number(e.getAttribute('data-atv-marque').split('/')[0]) >= k; }, k, { timeout: 8000 }).catch(() => {});
     if (k < 5) await page.waitForFunction(() => window.__portesM.length > 0, null, { timeout: 8000 }).catch(() => {});
-    suite.push(await page.evaluate(() => { const e = document.querySelector('[data-atv-marque]'); return e ? e.getAttribute('data-atv-marque') + ':' + document.querySelectorAll('[data-atv-case="fait"]').length : '?'; }));
+    suite.push(await page.evaluate(() => { const e = document.querySelector('[data-atv-marque]'); return e ? e.getAttribute('data-atv-marque') : '?'; }));
   }
   await page.evaluate(() => { window.__tenirMarque = null; });
-  dit(suite.join(' ') === '0/5 1/5:1 2/5:2 3/5:3 4/5:4 5/5:5', `${nom} M. « Marquage · n sur N » suit EXACTEMENT les marques posées (0/5 … 5/5), une case cochée par fin`, suite);
-  await page.waitForSelector('[data-atv-ecran="marquees"]', { timeout: 6000 }).catch(() => {});
+  // (20 déc.) Depuis le studio (11 déc.) l'écran du marquage est la GRAVURE (une animation par vraie pose, jugée par atelier-studio) ;
+  // les cases cochées sont sur l'écran d'après : 5, une par photo marquée.
+  dit(suite.join(' ') === '0/5 1/5 2/5 3/5 4/5 5/5', `${nom} M. « Marquage · n sur N » suit EXACTEMENT les marques posées (0/5 … 5/5)`, suite);
+  await page.waitForSelector('[data-atv-ecran="marquees"]', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(400);
+  const cases = await page.evaluate(() => ({ m: (document.querySelector('[data-atv-ecran="marquees"]') || { getAttribute: () => '' }).getAttribute('data-atv-marque'), n: document.querySelectorAll('[data-atv-case="fait"]').length }));
+  dit(cases.m === '5/5' && cases.n === 5, `${nom} M. marquées : 5/5, une case cochée par photo`, cases);
   const cr = await page.evaluate(() => window.__creations.slice());
   dit(cr.length === 1 && cr[0].n === 5 && cr[0].numero === '231' && cr[0].atelier === 'article', `${nom} M. UNE fiche, 5 photos, N° 231 (le plus haut servi + 1, jamais un trou)`, cr);
   await shot('M3-marquees');
@@ -276,7 +290,8 @@ async function passeArticle(nav, { largeur, hauteur, tactile, theme }) {
   await p2.evaluate(`(${POSER})('[data-atv-imp="galerie"] input', ${JSON.stringify(liste.slice(1, 3))})`);
   await p2.waitForFunction(() => document.querySelectorAll('[data-atv-photo][data-etat="pret"]').length === 3, null, { timeout: 15000 }).catch(() => {});
   await toucher(p2, tactile, '[data-atv-continuer="photos"]');
-  await p2.waitForSelector('[data-atv-ecran="marquees"]', { timeout: 15000 }).catch(() => {});
+  await enregistrerDossier(p2, tactile);
+  await p2.waitForSelector('[data-atv-ecran="marquees"]', { timeout: 20000 }).catch(() => {});
   await toucher(p2, tactile, '[data-atv-publier-vrm]');
   await p2.waitForSelector('[data-atv-ecran="fiche"]', { timeout: 6000 }).catch(() => {});
   await p2.waitForTimeout(350);

@@ -43,7 +43,7 @@ const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().
 
 const MUTATIONS = {   // [fichier, [[avant, après], …]] — chaque remplacement doit s'appliquer
   'plus-tard-refuse': ['src/atelier/publier.js', [["if (!v || v.ok || site === 'ebay' || !SITES_PUB.includes(site)) return false;", 'return false;']]],
-  'toucher-muet': ['src/atelier/Publier.jsx', [["setDit(pt && pt === choisis.filter((x) => !av[x]).length ? tr('atvp.ditEnregistre') : pt ? tr('atvp.ditEnvoyePlusTard', { n: pt }) : tr('atvp.ditEnvoye'));", '']]],
+  'toucher-muet': ['src/atelier/Publier.jsx', [["setDit(pt && pt === choisis.filter((x) => !av[x]).length ? tr(TEL('atvp.ditEnregistre')) : pt ? tr(TEL('atvp.ditEnvoyePlusTard'), { n: pt }) : tr('atvp.ditEnvoye'));", '']]],
   'plus-tard-dit-envoye': ['src/atelier/publier.js', [["if (t.etat === 'attente' && t.attendre === true) return { etat: 'file', code: Number(t.confirme) > 0 ? 'accord' : 'plustard' };", '']]],
   // (20 déc.) LE FOND : une tâche « pour plus tard » prise sans SON accord au robot ⇒ « rien ne part seul » doit rougir.
   'part-seule': ['vinted-sync-extension/background.js', [["j.etat === 'attente' && !(j.attendre === true && !(Number(j.confirme) > 0))).sort(", "j.etat === 'attente').sort("]]],
@@ -305,7 +305,7 @@ async function passe(nav, L) {
     const j1 = await fond.api.lire();
     dit(await ditLa(page), `${nom} B. le toucher dit « Enregistré »`);
     dit(fond.S.demandes.length === 1 && j1['vinted:214'] && j1['vinted:214'].etat === 'attente' && j1['vinted:214'].compte === '111', `${nom} B. UNE tâche en base (la file synchronisée), en attente, SON compte`, j1);
-    dit(s1.vinted && s1.vinted.etat === 'file' && s1.vinted.code === 'plustard' && s1.vinted.annuler, `${nom} B. « Enregistré · part dès que l'extension s'allume », et « Annuler »`, s1.vinted);
+    dit(s1.vinted && s1.vinted.etat === 'file' && s1.vinted.code === 'plustard' && s1.vinted.annuler, `${nom} B. « Enregistré » (il attend SON « Publier »), et « Annuler »`, s1.vinted);
     await shot('B2-enregistre');
     await visuels(page, nom, 'B2 enregistré');
     // L'extension s'allume (ce compte ouvert sur vinted.fr). (15 déc., publier-prepare-robot) Une tâche « pour plus tard » attend
@@ -325,6 +325,7 @@ async function passe(nav, L) {
     await signal(page);
     const s3 = await suivi(page);
     dit(s3.vinted && s3.vinted.etat === 'enligne' && /\/items\/7000000214$/.test(s3.vinted.voir), `${nom} B. ⇒ « En ligne » + « Voir »`, s3.vinted);
+    await shot('B3-en-ligne-apres-robot');
     await fond.api.tick();
     const oui2 = await fond.api.robotOui(['vinted:214']);
     await fond.api.tick();
