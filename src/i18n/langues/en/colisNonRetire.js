@@ -8,4 +8,5 @@ export default {
   "tableau.achat.retourne": "Returned",
   "colisnr.puce.retourne": "Refund pending",
   "retours.finis": { "one": "{n} refunded or older", "other": "{n} refunded or older" },
+  "achats.etape.aVerifier": "To check",
 };

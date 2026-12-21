@@ -67,9 +67,9 @@ restent à `null`.**
   texte — « d'Exemple » — casse le fichier si on met des apostrophes autour), puis
   « Commit » sur une branche et une PR (règle du dépôt : on ne pousse pas sur `main`).
 
-**Relecture CGV et rétractation.** `public/legal/cgv.html` dit (19 déc.) : Solo 20,00 € par mois, Pro 25,00 € par mois,
-sans engagement, essai gratuit de 7 jours une fois par adresse e-mail et par compte
-Vinted ; `public/legal/retractation.html` porte le formulaire de rétractation. Les
+**Relecture CGV et rétractation.** `public/legal/cgv.html` dit (20 déc.) : Gratuit (quotas), Extension 10,00 €, une plateforme
+15,00 €, toutes 20,00 € par mois, sans engagement, essai gratuit de 3 jours sans carte une fois par
+compte, offre de lancement, parrainage ; `public/legal/retractation.html` porte le formulaire de rétractation. Les
 faire relire par quelqu'un dont c'est le métier (avocat, juriste de la CCI, service
 juridique de ta banque pro) **avant** l'étape 6. Points à leur montrer : le droit
 de rétractation gardé au prorata (article 5), la demande d'accès immédiat cochée
@@ -225,12 +225,11 @@ projet est dans l'équipe Pro, `https://vrm.center` répond toujours,
 
 ---
 
-## 4. Stripe — encaisser Solo 20,00 € et Pro 25,00 € par mois (19 déc.)
+## 4. Stripe — encaisser Extension 10,00 €, une plateforme 15,00 €, toutes 20,00 € par mois (20 déc.)
 
 Ce que le code attend (lu dans `api/compte.js` et `api/_lib/stripe.js`) :
-- le prix est trouvé par sa **clé de recherche** (lookup key) `vrm_mensuel`
-  (`STRIPE_PRICE_LOOKUP` peut la changer, inutile) — jamais par son identifiant ;
-- il doit valoir **exactement 20,00 €, en euros, par mois** (`PRIX_CGV`) : sinon
+- chaque prix est trouvé par sa **clé de recherche** (lookup key, tableau 4a) — jamais par son identifiant ;
+- il doit valoir **exactement le montant des CGV, en euros, au bon rythme** : sinon
   le paiement reste fermé (« prix ≠ CGV ») et ta carte « Mon compte » montre les
   deux prix ;
 - la clé secrète est lue dans `STRIPE_SECRET_KEY` (`sk_test_…` ou `sk_live_…`) ;
@@ -240,20 +239,24 @@ Ce que le code attend (lu dans `api/compte.js` et `api/_lib/stripe.js`) :
 - version d'API figée dans le code : `2026-08-26.dahlia`.
 
 ### 4a. Les quatre prix (15 min) — d'abord en mode **Test**
-(19 déc., offres 20/25 — pas à pas détaillé : `docs/passation/2026-12-19-offres-20-25.md`.)
+(20 déc., offres 10/15/20 — pas à pas détaillé : `docs/passation/2026-12-20-offres-10-15-20.md`.)
 Stripe → **Catalogue de produits** → un prix par ligne, chacun avec **Options avancées** →
 **Clé de recherche** exactement comme ci-dessous, et **« Transférer la clé de recherche »** coché :
 
 | produit | montant | rythme | clé de recherche |
 |---|---|---|---|
-| VRM Solo | **20,00 €** | Récurrent, **Mensuel** | `vrm_mensuel` |
-| VRM Pro | **25,00 €** | Récurrent, **Mensuel** | `vrm_pro_mensuel` |
-| VRM Solo | **200,00 €** | Récurrent, **Annuel** | `vrm_solo_annuel` |
-| VRM Pro | **250,00 €** | Récurrent, **Annuel** | `vrm_pro_annuel` |
+| VRM Extension | **10,00 €** | Récurrent, **Mensuel** | `vrm_extension_mensuel` |
+| VRM Extension | **100,00 €** | Récurrent, **Annuel** | `vrm_extension_annuel` |
+| VRM Une plateforme | **15,00 €** | Récurrent, **Mensuel** | `vrm_solo_mensuel` |
+| VRM Une plateforme | **150,00 €** | Récurrent, **Annuel** | `vrm_solo_annuel` |
+| VRM Toutes les plateformes | **20,00 €** | Récurrent, **Mensuel** | `vrm_toutes_mensuel` |
+| VRM Toutes les plateformes | **200,00 €** | Récurrent, **Annuel** | `vrm_toutes_annuel` |
 
-Puis **archiver** les anciens prix (16,99 €, 19,99 €, 169,90 €, 199,90 €, et le compte de plus
-`vrm_compte_sup` s'il existe). Un prix Stripe ne se modifie pas, il se recrée : c'est normal.
-`STRIPE_PRIX_PRO` n'est plus nécessaire (Pro se trouve par sa clé).
+Plus deux **coupons** (ID saisi à la main) : `vrm_lancement_vie` (10 %, pour toujours) et
+`vrm_bienvenue_mois` (10 %, une fois). Puis **archiver** les anciens prix (16,99 €, 19,99 €, 169,90 €,
+199,90 €, `vrm_compte_sup`, et ceux du 19 déc. : `vrm_mensuel`, `vrm_pro_mensuel`, `vrm_pro_annuel`,
+l'ancien `vrm_solo_annuel` à 200,00 €). Un prix Stripe ne se modifie pas, il se recrée : c'est normal.
+Avant d'ouvrir : appliquer la migration 063 (quotas du Gratuit, essai sans carte, offre de lancement).
 
 ### 4b. Les réglages Stripe utilisés par VRM (10 min)
 - **Paramètres** → **Détails publics** (Public details) → *Conditions d'utilisation* :
@@ -308,19 +311,14 @@ envois en **200**.
 3. Vercel : remplacer `STRIPE_SECRET_KEY` par la `sk_live_…` et
    `STRIPE_WEBHOOK_SECRET` par le secret du webhook **réel** → Redeploy.
 
-### 4f. L'essai avec une vraie carte, puis le remboursement (20 min)
-L'abonnement commence par **7 jours gratuits** (une fois par e-mail et par compte
-Vinted) : le premier passage ne prélève rien. Pour voir un vrai prélèvement :
-1. Avec un compte VRM d'essai et **ta carte réelle** : s'abonner. L'app dit « en
-   essai ».
-2. Stripe (mode réel) → **Clients** → ce client → l'abonnement → **Mettre fin à
-   l'essai maintenant** (ou « Actions » → mettre à jour l'abonnement) : Stripe
-   facture 20,00 € (Solo) ou 25,00 € (Pro) tout de suite.
-3. Vérifier : la facture « payée » dans Stripe, l'abonnement « actif » dans VRM
-   (Paramètres → Abonnement), la facture listée dans VRM.
-4. **Rembourser** : Stripe → **Paiements** → ce paiement → **Rembourser** (total).
-   Puis **annuler** l'abonnement (immédiatement). Vérifier dans VRM qu'il n'est
-   plus actif.
+### 4f. L'essai, puis un vrai prélèvement et son remboursement (20 min)
+L'essai de 3 jours (une plateforme ou toutes) se fait **sans carte** : rien n'est prélevé, il revient
+au Gratuit à la fin. S'abonner prélève tout de suite (−10 % de lancement) :
+1. Avec un compte VRM d'essai et **ta carte réelle** : s'abonner.
+2. Vérifier : la facture « payée » dans Stripe, l'abonnement « actif » dans VRM (Paramètres →
+   Abonnement), la facture listée dans VRM.
+3. **Rembourser** : Stripe → **Paiements** → ce paiement → **Rembourser** (total). Puis **annuler**
+   l'abonnement (immédiatement). Vérifier dans VRM qu'il n'est plus actif.
 
 **Durée de l'étape 4 :** 1 h 30 (hors délai de validation du compte Stripe).
 

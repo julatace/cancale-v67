@@ -16,13 +16,19 @@
 // jetons `--n-*` seulement, aucune animation).
 import { LIEN_RELIER_EBAY } from './liensEcrans.js';   // (13 déc.) « Relier eBay » : un seul endroit
 import React from 'react';
+import { lazySur } from './chargementSur.js';
 import { tr } from './i18n/index.js';
 import { Groupe, Rangee, Glyphe, Feuille, Pourquoi, LogoSite } from './natif/index.js';
 import { useFaitsAgir, agirMaintenant, envoyerSerie, republierDansApp } from './agir/porte.js';
 import { texteRaison, issueTexte, pauseLbcAgir } from './agir/Agir.jsx';
 import { ouvrirPanneau, DOMAINES_PANNEAU } from './ouvrirPanneau.js';
 import { GESTES_PARTOUT, SITES_PARTOUT, gesteDe, celluleGeste, porteDe, bandeauxPartout } from './gestesSites.js';
-import { askConfirm, askChoix, toast, appelEbay, corpsCompteEbay } from './App.jsx';
+import { askConfirm, askChoix, toast, appelEbay, corpsCompteEbay, SUPABASE_URL, sbAuth, withOwner, AUTH, chargerPhotoBoite } from './App.jsx';
+import { lirePhotosArticleLbc, garderPlanLbc } from './republier/photosLbc.js';   // (21 déc., repub-lbc-photos) SES retouches, aussi sur Leboncoin
+import { cleArticle } from './republier/photosRepub.js';
+// (21 déc., repub-lbc-photos, ext. `repubretoucheslbc`) « Republier » d'une annonce Leboncoin : la feuille « Republier » de l'app (SES
+// photos, retouchables), puis le panneau de l'extension où C'EST LUI qui confirme. Chargée à la demande.
+const ChoixRepublierLazy = lazySur(() => import('./agir/ChoixRepublier.jsx'));   // (21 déc.) lazySur, jamais React.lazy nu (audit-ouverture)
 import './natif/fiche.css';
 import './natif/ile.css';   // la feuille d'un geste est une île noire (style de l'île dynamique)   // la grille « Partout » vit avec les autres sections de la fiche
 
@@ -93,7 +99,7 @@ function GesteBandeau({ b }) {
 }
 
 // LA FEUILLE D'UN GESTE : une rangée par site de l'article — le geste, ou éteinte (raison courte) ; « pas sur » au pied.
-function FeuilleGeste({ geste, l, sites, num, onFermer, onPrix }) {
+function FeuilleGeste({ geste, l, sites, num, onFermer, onPrix, onRepublierLbc = null }) {
   useFaitsAgir();
   const lignes = l.filter((a) => gesteDe(a.site, geste)).map((a) => ({ a, c: { ...celluleGeste(a.site, geste, a, verdictDe(a, geste, l)) } }));
   for (const x of lignes) if (x.c.porte) x.c.geste = (verdictDe(x.a, geste, l) || {}).geste || 'autre';
@@ -108,7 +114,7 @@ function FeuilleGeste({ geste, l, sites, num, onFermer, onPrix }) {
           const valeur = geste === 'prix' ? eur(a.prixC) : null;
           if (c.sorte === 'eteint') return <Rangee key={a.site + a.id} icone={<LogoSite site={a.site} taille={22} nom={NOM[a.site]}/>} titre={titre} valeur={valeur} indisponible raison={courtDe(c, a.site)} attrs={attrs}/>;
           return <Rangee key={a.site + a.id} icone={<LogoSite site={a.site} taille={22} nom={NOM[a.site]}/>} titre={titre} valeur={valeur} fin="chevron" attrs={attrs}
-            onClick={() => { onFermer(); faireGeste(geste, a, { num, onPrix }).catch(() => toast(tr('gp.ebay.pasDeReponse'), 'err')); }}/>;
+            onClick={() => { onFermer(); if (geste === 'republier' && a.site === 'leboncoin' && onRepublierLbc) { onRepublierLbc(a); return; } faireGeste(geste, a, { num, onPrix }).catch(() => toast(tr('gp.ebay.pasDeReponse'), 'err')); }}/>;
         })}
       </Groupe>
       {longs.length ? <div className="gp-pourquoi"><Pourquoi attrs={{ 'data-gp-pourquoi': geste }}>{longs.map((x) => <p key={x.cle}>{x.t}</p>)}</Pourquoi></div> : null}
@@ -116,9 +122,30 @@ function FeuilleGeste({ geste, l, sites, num, onFermer, onPrix }) {
   );
 }
 
-export default function GestesPartout({ annonces = [], pasLus = [], enCours = false, num = '', onPrix = null, lecture = false }) {
+// LA FEUILLE « Republier » d'une annonce Leboncoin : SES photos (celles que la remise publiera : la fiche Vinted si l'article a UNE
+// annonce Vinted en ligne, sinon l'annonce Leboncoin), SON plan rangé, puis le panneau (`faireGeste`, inchangé) — rien lancé d'ici.
+export function RepublierLbc({ a, l = [], num = '', titre = '', photo = '', onFermer, M = null }) {
+  const vs = (Array.isArray(l) ? l : []).filter((x) => x && x.site === 'vinted' && x.etat === 'en-ligne');
+  const vinted = vs.length === 1 ? { compte: String(vs[0].compte || ''), id: String(vs[0].id) } : null;
+  const art = { compte: String(a.compte || ''), id: String(a.id), titre, photo, numero: num };
+  const deps = M || { SUPABASE_URL, sbAuth, withOwner, AUTH };
+  const photos = React.useMemo(() => ({ lire: (x) => (deps.lirePhotos ? deps.lirePhotos(x, vinted) : lirePhotosArticleLbc(x, { url: SUPABASE_URL, entetes: sbAuth, vinted })), lirePixels: deps.lirePixels || ((u) => chargerPhotoBoite(u)) }), []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const onLbc = async (plans) => {
+    const r = await garderPlanLbc(deps, { id: art.id, compte: art.compte, plan: (plans && plans[cleArticle(art)]) || null });
+    if (!r || !r.ok) return { ok: false };
+    await faireGeste('republier', { ...a, site: 'leboncoin' }, { num });   // le panneau, inchangé : C'EST LUI qui y confirme
+    return { ok: true };
+  };
+  return (
+    <React.Suspense fallback={null}>
+      <ChoixRepublierLazy site="leboncoin" n={1} cibles={[{ site: 'leboncoin', compte: art.compte }]} articles={[art]} photos={photos} onLbc={onLbc} onFermer={onFermer}/>
+    </React.Suspense>);
+}
+
+export default function GestesPartout({ annonces = [], pasLus = [], enCours = false, num = '', onPrix = null, lecture = false, titre = '', photo = '' }) {
   useFaitsAgir();
   const [ouvert, setOuvert] = React.useState('');
+  const [repLbc, setRepLbc] = React.useState(null);   // l'annonce Leboncoin à republier (la feuille « Republier » ouverte)
   const l = (Array.isArray(annonces) ? annonces : []).filter((a) => a && SITES_PARTOUT.includes(a.site) && a.id);
   const sites = [...new Set(l.map((a) => a.site))];
   const pasLu = enCours ? [] : (Array.isArray(pasLus) ? pasLus : []).filter((s) => !sites.includes(s));
@@ -181,7 +208,8 @@ export default function GestesPartout({ annonces = [], pasLus = [], enCours = fa
         <p className="gp-legende" aria-hidden="true">{tr('gp.legende')}</p>
       </>}
       {pasLu.length ? <p className="nf-vide" data-gp-pas-lu={pasLu.join(',')}>{tr('gp.pasLus', { sites: pasLu.map((s) => NOM[s]).join(', ') })}</p> : null}
-      {ouvert ? <FeuilleGeste geste={ouvert} l={l} sites={sites} num={num} onPrix={onPrix} onFermer={() => setOuvert('')}/> : null}
+      {ouvert ? <FeuilleGeste geste={ouvert} l={l} sites={sites} num={num} onPrix={onPrix} onFermer={() => setOuvert('')} onRepublierLbc={setRepLbc}/> : null}
+      {repLbc ? <RepublierLbc a={repLbc} l={l} num={num} titre={titre} photo={photo} onFermer={() => setRepLbc(null)}/> : null}
     </section>
   );
 }

@@ -31,4 +31,7 @@ export default {
   "emk.remise.aucune": "Tous passeraient sous leur prix plancher : rien n'est parti.",
   "emk.remise.ecartes": "Écartés ({n}) — sous leur prix plancher, ou plancher pas lu : {liste}",
   "emk.remise.ecartes.court": "Écartés : {n} (prix plancher)",
+  "plu.titre": "Pas lu chez eBay",
+  "plu.reessayer": "Réessayer",
+  "plu.voir": "Voir plus haut",
 };

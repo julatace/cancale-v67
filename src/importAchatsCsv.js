@@ -427,11 +427,50 @@ export function suiviDeRec(rec) {
     lieu: [rec.point, rec.adressePoint].filter(Boolean).join(', '),
     limite: aRetirer && rec.limite ? rec.limite.slice(0, 10) : '',
     code: aRetirer && rec.codeRetrait ? rec.codeRetrait : '',
+    // (21 déc., ext. `kopstout`) le QR que l'outil donne (lien https ; l'écran ne le montre que s'il désigne CE colis, qrImage).
+    ...(aRetirer && rec.qrRetrait ? { qrUrl: rec.qrRetrait } : {}),
+    ...(rec.typePoint === 'consigne' ? { consigne: true } : {}),
     status: aRetirer ? 'available' : '',
     emailAt: aRetirer ? (rec.disponible || '') : '',
     importe: true,
   };
   return t.suivi || t.carrier || t.lieu || t.status ? t : null;
+}
+// ⚠️ (21 déc., Julien : un achat que Kops dit « prêt à retirer », sans e-mail du transporteur ⇒ « À retirer », pas « À vérifier »)
+// L'état « au point » LU par l'outil sur CET achat (son `_suiviImporte`, relié par SON n° de transaction) est une preuve
+// d'arrivée (§5). Rend le retrait dans la forme de `panel_colis_relais` ({ code, lieu, qr, transporteur, arriveLe }) + la
+// date limite LUE par l'outil (`limiteOutil`, jamais estimée), ou null (pas « au point » chez l'outil).
+export function relaisOutilDeAchat(o) {
+  const t = o && o._suiviImporte;
+  if (!t || !t.importe || t.status !== 'available') return null;
+  const r = { source: 'outil' };
+  if (t.code) r.code = String(t.code);
+  if (t.lieu) r.lieu = String(t.lieu);
+  if (t.qrUrl && /^https:\/\//i.test(String(t.qrUrl))) r.qr = String(t.qrUrl);
+  if (t.carrier) r.transporteur = String(t.carrier);
+  if (t.consigne) r.consigne = true;
+  if (t.emailAt && !Number.isNaN(Date.parse(t.emailAt))) r.arriveLe = String(t.emailAt);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(t.limite || ''))) r.limiteOutil = String(t.limite);
+  return r;
+}
+// Le retrait lu dans la conversation Vinted (par SON n° de transaction) GAGNE champ par champ ; l'outil ne comble que le vide.
+export function relaisAvecOutil(conv, outil) {
+  if (!outil) return conv || null;
+  if (!conv) return outil;
+  const out = { ...outil };
+  for (const [k, v] of Object.entries(conv)) if (v != null && v !== '') out[k] = v;
+  if (conv.code) delete out.source;
+  return out;
+}
+// (21 déc.) Le point d'UN enregistrement, dans la forme que `destinationAchat` lit (`outil`) ; rien sans nom ni adresse.
+export function pointOutilDeRec(rec) {
+  if (!rec || !(rec.point || rec.adressePoint || rec.ruePoint)) return null;
+  if (rec.livraison === 'domicile' && !rec.point) return null;
+  const o = { nom: rec.point || '', adresse: rec.adressePoint || '', source: 'outil' };
+  if (rec.ruePoint) o.rue = rec.ruePoint; if (rec.cpPoint) o.cp = rec.cpPoint; if (rec.villePoint) o.ville = rec.villePoint;
+  if (rec.typePoint) o.sorte = rec.typePoint; if (rec.idPoint) o.pointId = rec.idPoint; if (rec.horairesPoint) o.horaires = rec.horairesPoint;
+  const tr = rec.transporteurPoint || rec.transporteur; if (tr) o.transporteur = tr;
+  return o;
 }
 export function commandeDeRec(rec) {
   const tx = rec.tx || ('item-' + (rec.items || [])[0]);
@@ -455,6 +494,15 @@ export function commandeDeRec(rec) {
   if (rec.via) { o._via = rec.via; o._acc.via = rec.via; }
   if (ek && ek.etat) { o._etatKops = ek.etat; o._etatSource = ek.source; if (ek.etat === 'inconnu') o._etatBrut = ek.brut; if (rec.etatLuLe) o._etatLuLe = rec.etatLuLe; }
   if (rec.depasse) o._depasse = true;
+  // (21 déc., ext. `kopstout` — Julien : « on capte également les points relais ») LE POINT que l'outil donne pour CETTE
+  // commande (par SON n° de transaction, jamais par ressemblance), en morceaux — la destination de l'achat (src/destinationAchat.js
+  // `outil`) ; le mode de livraison, le vendeur (pseudo), et tout le reste que l'outil montre (`autres`, pour la fiche).
+  const pt = pointOutilDeRec(rec); if (pt) o._pointOutil = pt;
+  if (rec.livraison) o._livraison = rec.livraison;
+  if (rec.vendeur) o._vendeur = rec.vendeur;
+  if (rec.autres) o._outilAutres = rec.autres;
+  if (rec.etapeSuivi) o._etapeSuivi = rec.etapeSuivi;
+  if (rec.prevueLe) o._prevueLe = rec.prevueLe;
   // (7 déc., ext. 5.578) Les e-mails reliés par identité (src/achatsTiersEmails.js) : leurs lignes, le reçu de Vinted, le remboursement.
   if (Array.isArray(rec.emails) && rec.emails.length) o._emails = rec.emails.slice(0, 12);
   if (rec.recuVinted) o._recuVinted = rec.recuVinted;
@@ -492,6 +540,8 @@ export function fusionAchatsImportes(captes, importes, { exclus = null } = {}) {
     if (i != null) {
       const su = suiviDeRec(rec);
       if (su && !out[i]._suiviImporte) out[i] = { ...out[i], _suiviImporte: su, _completeParImport: true };
+      // (21 déc.) Le point de l'outil pour la MÊME transaction complète (jamais ne remplace) la commande captée.
+      const pt = pointOutilDeRec(rec); if (pt && !out[i]._pointOutil) out[i] = { ...out[i], _pointOutil: pt };
       continue;
     }
     if (rec.tx && exclus && exclus.has(String(rec.tx))) continue;

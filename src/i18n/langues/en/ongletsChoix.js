@@ -2,6 +2,7 @@
 export default {
   "onglets.plus": "More",
   "onglets.plus.groupe": "Other screens",
+  "onglets.sites.groupe": "Sites",
   "onglets.modifier": "Edit",
   "onglets.modifier.titre": "Tab bar",
   "onglets.termine": "Done",

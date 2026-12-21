@@ -31,7 +31,7 @@ const BOUTONS = [
   ['BoutonAgir : la ligne courte', 'agir/Agir.jsx', "raison={v.ok || decrit ? '' : <PasConnectee verdict={v}/>}", "raison={''}"],
   ['BoutonCibles (une sélection)', 'agir/Agir.jsx', "onClick={j.ok ? onClick : undefined} attrs={{ ...attrsPorte(j.verdict, site, geste)", 'onClick={onClick} attrs={{ ...attrsPorte({ ok: true }, site, geste)'],
   ['Composer « Répondre »', 'agir/Agir.jsx', "if (!v.ok) return (\n    <div className=\"vrm-agir-composer vrm-mp-compose vrm-mp-compose-ro\"", "if (false) return (\n    <div className=\"vrm-agir-composer vrm-mp-compose vrm-mp-compose-ro\""],
-  ['Publier sur Leboncoin (bouton)', 'agir/Agir.jsx', "onClick={v.ok ? onClick : undefined}>{children}</button>{v.ok ? null : <PasConnectee verdict={v}/>}", 'onClick={onClick}>{children}</button>{null}'],
+  ['Publier sur Leboncoin (bouton)', 'agir/Agir.jsx', "onClick={v.ok ? onClick : undefined}>{children}</button>{v.ok || sansRaison ? null : <PasConnectee verdict={v}/>}", 'onClick={onClick}>{children}</button>{null}'],
   ['« … dans l\'extension » (BoutonExtension)', 'BoutonExtension.jsx', "const ouvrir = (e) => { if (e && e.stopPropagation) e.stopPropagation(); if (!v.ok) return;", 'const ouvrir = (e) => { if (e && e.stopPropagation) e.stopPropagation();'],
   ['RangeeExtension', 'BoutonExtension.jsx', "indisponible={!v.ok} raison={phrase}", "indisponible={false} raison={phrase}"],
   ['Annonces : actions Vinted de la sélection', 'ecrans/AnnoncesEgalite.jsx', "if (comptes.length && !j.ok) return refusPorte(j.verdict);", ''],

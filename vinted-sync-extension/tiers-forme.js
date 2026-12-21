@@ -234,7 +234,9 @@
   const RE_ACH = /^(?:buyer|buy|bought|purchase|purchases|purchased|acheteur|acheteuse|achat|achats)$/i;
   // 5.578 (`vtoolscapte`) : un outil en français (VTools) dit « commandes » pour ses achats — ces scripts ne tournent QUE sur les
   // outils de ses comptes d'ACHAT ; un rôle vendeur dit l'écarte toujours (RE_VEND).
-  const RE_CTX_ACHAT = /purchas|achat|bought|commande/i;
+  // 21 déc. (`kopstout`, mesuré : l'API d'achats de Kops vit sous `/api/buying/…` — `orders/scroll`, `inbox`, `accounts` —
+  // et 100 commandes y étaient « pas un achat » faute du mot) : « buying » dit l'achat (un outil de vente dirait « selling »).
+  const RE_CTX_ACHAT = /purchas|achat|bought|buying|commande/i;
   const RE_CTX_CMD = /order|purchas|achat|commande/i;
   const RE_CTX_COMPTES = /accounts|comptes|vinted_?accounts|(?:^|\/)account\/list/i;
   const RE_CTX_CONV = /conversation|inbox|message|thread|chat/i;
@@ -335,18 +337,194 @@
     const a = prendre(o, N(['pickuppointaddress', 'relaypointaddress', 'pickupaddress']), 2);
     return n || a ? { nom: n ? txt(n.v, 120) : '', adr: a ? txt(a.v, 200) : '' } : null;
   }
+  // ══ 21 déc. (`kopstout` — Julien : « on capte également les points relais, enfin, on capte absolument tout de Kops ») ═════
+  // Mesuré dans SA ligne (19 déc., ext. 5.693) : sur 95 achats lus, AUCUN point relais, aucun code de retrait, aucun prix,
+  // aucun id d'article — la commande de Kops a 55 champs dont les NOMS ne tombaient pas dans les listes exactes ci-dessus.
+  // On lit donc ces informations par MOTIF DE NOM (jamais par valeur), sur la commande et ses branches permises :
+  //   · le POINT (relais ou consigne) : une branche « point » (K_POINT + pudo, locker, deliverypoint…) OU des champs à plat
+  //     `pickup_point_name`, `relay_city`, `pudo_zip`… ⇒ nom, rue, code postal, ville, sorte, identifiant, horaires, transporteur ;
+  //   · le mode de livraison (`delivery_type`, `shipping_method`…) ⇒ relais / consigne / domicile (le MOT, jamais l'adresse) ;
+  //   · le QR de retrait (lien https seulement), le lien et l'étape du suivi, la date prévue, la date de mise à jour ;
+  //   · le VENDEUR : son pseudo et son identifiant Vinted seuls (`seller_login`, `seller.login`) — jamais son nom ni son adresse ;
+  //   · les montants sous des noms voisins (`item_price_eur`, `total_paid_cents`…) : les MÊMES règles de devise et d'incertitude ;
+  //   · l'id d'article : `items[].item_id`, `product.item_id`, ou un lien vinted.xx/items/{id} (une identité, jamais un id interne) ;
+  //   · `autres` : TOUT autre champ simple de la commande (nombre, oui/non, texte court sans « @ » ni lien), sous son nom réduit,
+  //     sauf ce qui touche une personne (nom, adresse, téléphone, e-mail, carte, jeton, coordonnées, message) — 40 au plus.
+  const PREF_POINT = '(?:pickuppoint|relaypoint|pointrelais|pointderetrait|dropoffpoint|deliverypoint|collectionpoint|parcelshop|servicepoint|pickuplocation|pickupplace|pudo|locker|relay|relais|point)';
+  const SUF_POINT = { nom: '(?:name|title|label|nom)', rue: '(?:street|street1|addressline1|line1|address1|rue|address|fulladdress|formattedaddress|adresse)', cp: '(?:zip|zipcode|postalcode|postcode|codepostal|cp)', ville: '(?:city|town|ville|locality)', sorte: '(?:type|kind|category|sorte)', id: '(?:id|code|externalid|number|ref)', horaires: '(?:hours|openinghours|openinghour|schedule|horaires)', transporteur: '(?:carrier|carriername|provider|network|transporteur)' };
+  const RE_PT_PLAT = Object.fromEntries(Object.entries(SUF_POINT).map(([k, s]) => [k, new RegExp(`^${PREF_POINT}${s}$`)]));
+  const K_POINT2 = N(['pudo', 'locker', 'deliverypoint', 'collectionpoint', 'pointderetrait', 'pickuppointdetails', 'relaypointdetails', 'pickupspot', 'dropoff', 'destinationpoint']);
+  const sorteMot = (v) => { const s = txt(v, 40).toLowerCase(); if (!s) return ''; if (/locker|consigne|casier|automat|box/.test(s)) return 'consigne'; if (/home|domicile|door|address|adresse/.test(s)) return 'domicile'; if (/relay|relais|pickup|pudo|shop|point|store|commerce/.test(s)) return 'relais'; return ''; };
+  const horairesDe = (v) => { if (typeof v === 'string') return txt(v, 300); if (Array.isArray(v)) return v.slice(0, 7).map((x) => (typeof x === 'string' ? txt(x, 60) : objet(x) ? Object.values(x).filter((y) => typeof y === 'string' || typeof y === 'number').map((y) => txt(y, 30)).join(' ') : '')).filter(Boolean).join(' · ').slice(0, 300); return ''; };
+  const cpDe = (v) => { const t = txt(v, 12).replace(/\s+/g, ''); return /^[0-9A-Z-]{4,10}$/i.test(t) ? t : ''; };
+  function pointTout(o) {
+    const p = { nom: '', rue: '', cp: '', ville: '', sorte: '', id: '', horaires: '', transporteur: '' };
+    const lireBranche = (v) => {
+      for (const k of Object.keys(v)) {
+        const nk = NK(k), x = v[k];
+        if (!p.nom && K_PNOM.has(nk)) p.nom = txt(x, 120);
+        else if (!p.rue && /^(?:street|street1|addressline1|line1|address1|rue)$/.test(nk)) p.rue = txt(x, 120);
+        else if (!p.rue && K_PADR.has(nk)) { if (typeof x === 'string') p.rue = txt(x, 200); else if (objet(x)) lireBranche(x); }
+        else if (!p.cp && /^(?:zip|zipcode|postalcode|postcode|codepostal)$/.test(nk)) p.cp = cpDe(x);
+        else if (!p.ville && /^(?:city|town|ville|locality)$/.test(nk)) p.ville = txt(x, 60);
+        else if (!p.sorte && /^(?:type|kind|category|pointtype|sorte)$/.test(nk)) p.sorte = sorteMot(x);
+        else if (!p.id && /^(?:id|pointid|code|externalid|ref|number)$/.test(nk) && (typeof x === 'string' || typeof x === 'number')) { const t = txt(x, 30); if (/^[A-Za-z0-9_-]{1,30}$/.test(t)) p.id = t; }
+        else if (!p.horaires && /^(?:hours|openinghours|schedule|horaires)$/.test(nk)) p.horaires = horairesDe(x);
+        else if (!p.transporteur && /^(?:carrier|carriername|provider|network|transporteur)$/.test(nk)) p.transporteur = texteDe(x, 60);
+      }
+    };
+    // (1) une branche « point » (profondeur 3, jamais sous une branche interdite)
+    let file = [o];
+    for (let d = 0; d <= 3 && file.length && !p.nom && !p.rue; d++) {
+      const suite = [];
+      for (const x of file) for (const k of Object.keys(x)) {
+        const nk = NK(k), v = x[k];
+        if ((K_POINT.has(nk) || K_POINT2.has(nk)) && objet(v)) { lireBranche(v); if (p.nom || p.rue) break; continue; }
+        if ((K_POINT.has(nk) || K_POINT2.has(nk)) && typeof v === 'string' && !p.nom) { p.nom = txt(v, 120); continue; }
+        if (INTERDIT.test(nk) || K_COMPTE.has(nk)) continue;
+        if (objet(v)) suite.push(v);
+      }
+      file = suite;
+    }
+    // (2) des champs À PLAT (`pickup_point_city`…) sur la commande et ses branches permises (livraison, envoi…)
+    file = [o];
+    for (let d = 0; d <= 2 && file.length; d++) {
+      const suite = [];
+      for (const x of file) for (const k of Object.keys(x)) {
+        const nk = NK(k), v = x[k];
+        if (INTERDIT.test(nk) || K_COMPTE.has(nk) || K_POINT.has(nk) || K_POINT2.has(nk)) continue;
+        if (objet(v)) { suite.push(v); continue; }
+        if (K_CODE.has(nk)) continue;                                         // `pickup_code` : le code de retrait, pas le point
+        for (const [cle, re] of Object.entries(RE_PT_PLAT)) {
+          if (p[cle] || !re.test(nk)) continue;
+          if (cle === 'nom' || cle === 'rue' || cle === 'ville') p[cle] = txt(v, cle === 'nom' ? 120 : cle === 'rue' ? 200 : 60);
+          else if (cle === 'cp') p.cp = cpDe(v);
+          else if (cle === 'sorte') p.sorte = sorteMot(v);
+          else if (cle === 'id') { const t = txt(v, 30); if (/^[A-Za-z0-9_-]{1,30}$/.test(t)) p.id = t; }
+          else if (cle === 'horaires') p.horaires = horairesDe(v);
+          else if (cle === 'transporteur') p.transporteur = texteDe(v, 60);
+          break;
+        }
+      }
+      file = suite;
+    }
+    // Une adresse d'une seule ligne « RUE, 75000 VILLE » : les morceaux seulement s'ils manquent (rien n'est inventé).
+    if (p.rue && !p.cp && !p.ville) { const m = /^(.*?)[,\s]+(\d{5})[,\s]+(.+)$/.exec(p.rue); if (m) { p.rue = m[1].replace(/[,\s]+$/, ''); p.cp = m[2]; p.ville = m[3].trim(); } }
+    return p.nom || p.rue || p.id ? p : null;
+  }
+  const K_LIVRAISON = N(['deliverytype', 'shippingtype', 'shipmenttype', 'deliverymethod', 'shippingmethod', 'shippingoption', 'deliveryoption', 'deliverymode', 'shippingmode', 'packagetype']);
+  const K_QR = N(['qr', 'qrcode', 'qrcodeurl', 'qrurl', 'pickupqr', 'pickupqrcode', 'pickupqrurl', 'qrimage', 'qrimageurl', 'barcodeurl', 'pickupbarcodeurl']);
+  const K_LIEN_SUIVI = N(['trackingurl', 'trackinglink', 'trackurl', 'trackingpage', 'trackingpageurl', 'carriertrackingurl']);
+  const K_ETAPE_SUIVI = N(['trackingstatus', 'trackingstate', 'trackingstatuslabel', 'shipmentstatuslabel', 'parcelstatus', 'lasttrackingevent', 'lastevent', 'trackingevent', 'carrierstatus']);
+  const K_PREVUE = N(['estimateddelivery', 'estimateddeliveryat', 'estimateddeliverydate', 'eta', 'expecteddeliveryat', 'expectedat', 'deliveryestimate']);
+  const K_MAJ_CMD = N(['updatedat', 'lastupdatedat', 'modifiedat', 'syncedat', 'lastsyncedat', 'fetchedat']);
+  const K_ANNULEE = N(['cancelledat', 'canceledat', 'refundedat']);
+  const RE_PRIX_M = /^(?:item|product|article|buyer|unit)?(?:price|prix)(?:amount|value|eur|euros|numeric|paid|ttc)?$/;
+  const RE_PRIX_MC = /^(?:item|product|article|buyer|unit)?(?:price|prix)(?:amount)?(?:cents|incents|centimes)$/;
+  const RE_TOTAL_M = /^(?:total|grandtotal|totalpaid|amountpaid|paidamount|paid|buyertotal|ordertotal|orderamount|totalamount|totalprice|amounttotal|totalcharged|chargedamount|totalwithfees|totalttc)(?:eur|euros|amount|value|numeric)?$/;
+  const RE_TOTAL_MC = /^(?:total|grandtotal|totalpaid|amountpaid|paidamount|buyertotal|ordertotal|orderamount|totalamount|totalprice|amounttotal|totalcharged|chargedamount)(?:cents|incents|centimes)$/;
+  // Une valeur sous un nom qui suit un MOTIF (même parcours que `prendre`).
+  function prendreMotif(o, re, prof = 2) {
+    let file = [o];
+    for (let p = 0; p <= prof && file.length; p++) {
+      const suite = [];
+      for (const x of file) for (const k of Object.keys(x)) {
+        const nk = NK(k), v = x[k];
+        if (re.test(nk) && v != null && v !== '') return { v, ou: x };
+        if (INTERDIT.test(nk) || K_POINT.has(nk) || K_COMPTE.has(nk)) continue;
+        if (objet(v)) suite.push(v);
+        else if (Array.isArray(v) && v.length && objet(v[0]) && /^(?:items?|products?|parcels?|shipments?)$/.test(nk)) suite.push(v[0]);
+      }
+      file = suite;
+    }
+    return null;
+  }
+  function montantMotif(o, re, reC) {
+    const lire = (r, enC) => {
+      if (!r) return null;
+      let v = r.v, devise = '';
+      if (objet(v)) { const d = Object.keys(v).find((k) => K_DEVISE.has(NK(k))); devise = d ? deviseDe(v[d]) : ''; const a = Object.keys(v).find((k) => K_MONTANT.has(NK(k))); v = a ? v[a] : undefined; }
+      if (!devise && r.ou) { const d = Object.keys(r.ou).find((k) => K_DEVISE.has(NK(k))); devise = d ? deviseDe(r.ou[d]) : ''; }
+      if (!devise && typeof v === 'string' && /€/.test(v)) devise = 'EUR';
+      // Un nom qui DIT l'euro (`…_eur`) vaut une devise dite.
+      if (!devise && r.ou) { const kk = Object.keys(r.ou).find((k) => r.ou[k] === r.v); if (kk && /(?:eur|euros)$/.test(NK(kk))) devise = 'EUR'; }
+      const c = centimesDe(v, enC);
+      return c == null ? null : { c: c.c, devise, entier: c.entier };
+    };
+    return lire(prendreMotif(o, re, 2), false) || lire(prendreMotif(o, reC, 2), true);
+  }
+  // L'id d'article de la commande : `item_id` sous items[] / products[] / product, ou un lien vinted.xx/items/{id}.
+  const RE_LIEN_ARTICLE = /^https:\/\/(?:www\.)?vinted\.[a-z.]{2,6}\/items\/(\d{4,20})(?:[-/?#]|$)/i;
+  // ⚠️ La liste `items[]` ne vaut les articles d'UN achat que si l'objet porte SON n° de transaction : sans lui, c'est
+  // l'enveloppe d'une page (`{ items: [commandes…], has_more }`) — un achat n'est jamais fait de la liste des commandes.
+  function articlesDe(o, avecTx) {
+    const out = [];
+    const poser = (v) => { const i = chiffres(v, 4, 20); if (i && !out.includes(i)) out.push(i); };
+    const lien = (v) => { const m = typeof v === 'string' ? RE_LIEN_ARTICLE.exec(v.trim()) : null; if (m) poser(m[1]); };
+    const dans = (x) => { if (!objet(x)) return; for (const k of Object.keys(x)) { const nk = NK(k); if (K_ITEM.has(nk)) poser(x[k]); else if (/^(?:url|itemurl|link|href|vintedurl)$/.test(nk)) lien(x[k]); } };
+    for (const k of Object.keys(o)) {
+      const nk = NK(k), v = o[k];
+      if (/^(?:itemurl|vinteditemurl|itemlink|vintedurl)$/.test(nk)) lien(v);
+      if (avecTx && /^(?:items|products|articles|itemlist|orderitems)$/.test(nk) && Array.isArray(v)) for (const x of v.slice(0, 20)) dans(x);
+      if (/^(?:product|article)$/.test(nk)) dans(v);
+    }
+    return out;
+  }
+  // Le vendeur : pseudo et identifiant Vinted SEULS (à plat, ou dans SA branche, sans rien y lire d'autre).
+  function vendeurDe(o) {
+    let login = '', id = '';
+    for (const k of Object.keys(o)) {
+      const nk = NK(k), v = o[k];
+      if (!login && /^(?:sellerlogin|sellerusername|sellerpseudo|vendeur)$/.test(nk)) login = pseudoDe(v);
+      else if (!id && /^(?:sellerid|sellervinteduserid|sellervintedid)$/.test(nk)) id = chiffres(v, 1, 20);
+      else if (/^(?:seller|vendeur)$/.test(nk) && objet(v)) {
+        for (const j of Object.keys(v)) { const nj = NK(j); if (!login && /^(?:login|username|pseudo)$/.test(nj)) login = pseudoDe(v[j]); else if (!id && /^(?:id|vinteduserid|userid)$/.test(nj)) id = chiffres(v[j], 1, 20); }
+      }
+    }
+    return { login, id };
+  }
+  // `autres` : les champs simples qui restent, sous leur nom réduit ; jamais ce qui touche une personne ni un secret.
+  const RE_PERSO = /(?:^|\.)(?:[a-z0-9]*(?:name|address|street|phone|mail|card|iban|token|secret|password|passwd|session|cookie|latitude|longitude|coord|birth|message|comment|firstname|lastname|postal|postcode|zip|city|town|recipient|customer)[a-z0-9]*|line\d|bic|auth[a-z0-9]*|lat|lng|lon|ip|ipaddress|dob|description|body|note|notes|text)(?:$|\.)/;
+  const CONNUS = new Set([...K_TX, ...K_ITEM, ...K_ITEMS, ...K_PRIX, ...K_PRIX_C, ...K_TOTAL, ...K_TOTAL_C, ...K_PROT, ...K_PORT, ...K_DEVISE, ...K_TITRE, ...K_TAILLE, ...K_PHOTO, ...K_NB, ...K_FORMULATION, ...K_STATUT, ...K_GROUPE, ...K_CODE_STATUT, ...K_CODE_VINTED, ...K_COMMANDEE, ...K_EXPEDIEE, ...K_DISPO, ...K_LIVREE, ...K_LIMITE, ...K_TRANSP, ...K_SUIVI, ...K_CODE, ...K_CONV, ...K_ROLE, ...K_LIVRAISON, ...K_QR, ...K_LIEN_SUIVI, ...K_ETAPE_SUIVI, ...K_PREVUE, ...K_MAJ_CMD, ...K_ANNULEE]);
+  const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  function autresDe(o) {
+    const out = {}; let n = 0;
+    const walk = (x, pre, prof) => {
+      for (const k of Object.keys(x)) {
+        if (n >= 40) return;
+        const nk = NK(k), v = x[k];
+        if (!nk || nk.length > 40) continue;
+        const chemin = pre ? `${pre}.${nk}` : nk;
+        if (INTERDIT.test(nk) || K_COMPTE.has(nk) || K_POINT.has(nk) || K_POINT2.has(nk) || /^seller|^vendeur/.test(nk) || RE_PERSO.test(chemin)) continue;
+        if (objet(v)) { if (prof < 1) walk(v, chemin, prof + 1); continue; }
+        if (Array.isArray(v) || CONNUS.has(nk) || new RegExp(`^${PREF_POINT}`).test(nk) || RE_PRIX_M.test(nk) || RE_PRIX_MC.test(nk) || RE_TOTAL_M.test(nk) || RE_TOTAL_MC.test(nk)) continue;
+        let val;
+        if (typeof v === 'boolean') val = v;
+        else if (typeof v === 'number' && Number.isFinite(v)) val = v;
+        else if (typeof v === 'string') { const t = txt(v, 80); if (!t || /@|https?:|www\./i.test(t) || RE_UUID.test(t) || t.length > 80) continue; val = t; }
+        else continue;
+        out[chemin.slice(0, 60)] = val; n++;
+      }
+    };
+    try { walk(o, '', 0); } catch (_) {}
+    return n ? out : null;
+  }
   // Un compte (le sien, dans l'outil) : pseudo, identifiant VINTED, état — rien d'autre n'est lu.
   function compteObjet(v) {
     if (!objet(v)) return null;
-    let pseudo = '', id = '', etat = '', email = '';
+    let pseudo = '', id = '', etat = '', email = ''; const x = {};
     for (const k of Object.keys(v)) {
       const nk = NK(k);
       if (!pseudo && K_LOGIN.has(nk)) pseudo = pseudoDe(v[k]);
       else if (!id && K_UID.has(nk)) id = chiffres(v[k], 1, 20);
       else if (!email && K_EMAIL.has(nk)) email = emailDe(v[k]);
       else if (!etat && (nk === 'status' || nk === 'state' || nk === 'statut') && typeof v[k] === 'string') etat = txt(v[k], 30);
+      // 21 déc. (`kopstout`) : le pays du compte (2 lettres), actif ou non, son nombre de commandes chez l'outil.
+      else if (nk === 'countrycode' && typeof v[k] === 'string' && /^[A-Za-z]{2}$/.test(v[k].trim())) x.pays = v[k].trim().toUpperCase();
+      else if ((nk === 'isactive' || nk === 'active') && typeof v[k] === 'boolean') x.actif = v[k];
+      else if ((nk === 'ordercount' || nk === 'orderscount' || nk === 'purchasecount') && Number.isSafeInteger(v[k]) && v[k] >= 0 && v[k] < 1e6) x.nbCommandes = v[k];
     }
-    return pseudo || id ? { pseudo, id, etat, email } : null;
+    return pseudo || id ? { pseudo, id, etat, email, ...x } : null;
   }
   // Le compte d'ACHAT d'un achat : seulement sa branche `account` (ou `account_login`…), au premier niveau.
   function compteDe(o) {
@@ -372,6 +550,7 @@
     const items = [];
     for (const k of Object.keys(o)) if (K_ITEM.has(NK(k))) { const i = chiffres(o[k], 4, 20); if (i && !items.includes(i)) items.push(i); }
     if (objet(o.item)) { const i = chiffres(o.item.id, 4, 20); if (i && !items.includes(i)) items.push(i); }
+    for (const i of articlesDe(o, !!tx)) if (!items.includes(i)) items.push(i);   // 21 déc. (`kopstout`)
     for (const k of Object.keys(o)) if (K_ITEMS.has(NK(k)) && Array.isArray(o[k])) for (const x of o[k].slice(0, 20)) { const i = chiffres(x, 4, 20); if (i && !items.includes(i)) items.push(i); }
     if (!tx && !items.length) return null;
     let role = '';
@@ -382,7 +561,7 @@
     // une page « Achats » charge aussi des listes d'articles à vendre).
     const achatDit = RE_ACH.test(role) || RE_CTX_ACHAT.test(ctxApi) || (tx && RE_CTX_ACHAT.test(ctxPage));
     if (!achatDit) return { ecarte: 'pas-un-achat', tx, items };
-    const prix = montant(o, K_PRIX, K_PRIX_C), total = montant(o, K_TOTAL, K_TOTAL_C);
+    const prix = montant(o, K_PRIX, K_PRIX_C) || montantMotif(o, RE_PRIX_M, RE_PRIX_MC), total = montant(o, K_TOTAL, K_TOTAL_C) || montantMotif(o, RE_TOTAL_M, RE_TOTAL_MC);
     const dv = prendre(o, K_DEVISE, 0);
     const deviseAchat = dv ? deviseDe(dv.v) : '';
     const devises = [prix, total].filter(Boolean).map((m) => m.devise || deviseAchat);
@@ -394,7 +573,8 @@
     const g = (noms, f, prof = 3, s = true) => { const r = prendre(o, noms, prof, s); return r ? f(r.v) : ''; };
     let nb = 0; { const r = prendre(o, K_NB, 2); if (r && Number.isInteger(Number(r.v)) && Number(r.v) > 0 && Number(r.v) < 1000) nb = Number(r.v); }
     if (!nb && Array.isArray(o.items) && o.items.length > 1) nb = o.items.length;
-    const pt = pointDe(o) || {};
+    const pt = (() => { const t = pointTout(o); if (t) return t; const a = pointDe(o); return a ? { nom: a.nom, rue: a.adr } : {}; })();
+    const vd = vendeurDe(o);
     const cpt = compteDe(o);
     const rec = {
       cle: tx ? 'tx:' + tx : 'item:' + items[0], tx, items,
@@ -412,7 +592,16 @@
       commandee: g(K_COMMANDEE, dateDe, 1), expediee: g(K_EXPEDIEE, dateDe), disponible: g(K_DISPO, dateDe), livree: g(K_LIVREE, dateDe), limite: g(K_LIMITE, dateDe),
       transporteur: g(K_TRANSP, (v) => texteDe(v, 60), 3, false),
       suivi: g(K_SUIVI, (v) => { const t = txt(v, 40).replace(/\s+/g, '').toUpperCase(); return /^[A-Z0-9-]{6,40}$/.test(t) ? t : ''; }),
-      point: pt.nom || '', adressePoint: pt.adr || '',
+      point: pt.nom || '', adressePoint: [pt.rue, [pt.cp, pt.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '),
+      // 21 déc. (`kopstout`) le point EN MORCEAUX, sa sorte, son identifiant, ses horaires, son transporteur ; le mode de livraison.
+      ruePoint: pt.rue || '', cpPoint: pt.cp || '', villePoint: pt.ville || '', typePoint: pt.sorte === 'domicile' ? '' : pt.sorte || '', idPoint: pt.id || '', horairesPoint: pt.horaires || '', transporteurPoint: pt.transporteur || '',
+      livraison: g(K_LIVRAISON, sorteMot, 2),
+      qrRetrait: g(K_QR, (v) => { const t = typeof v === 'string' ? v.trim() : objet(v) && typeof v.url === 'string' ? v.url.trim() : ''; return /^https:\/\/[^\s"'<>]{4,600}$/i.test(t) ? t : ''; }, 3, false),
+      lienSuivi: g(K_LIEN_SUIVI, (v) => { const t = typeof v === 'string' ? v.trim() : ''; return /^https:\/\/[^\s"'<>]{4,600}$/i.test(t) ? t : ''; }),
+      etapeSuivi: g(K_ETAPE_SUIVI, (v) => (typeof v === 'string' && !/@/.test(v) ? txt(v, 120) : objet(v) ? texteDe(v, 120) : ''), 3, false),
+      prevueLe: g(K_PREVUE, dateDe), majLe: g(K_MAJ_CMD, dateDe, 1), annuleeLe: g(K_ANNULEE, dateDe),
+      vendeur: vd.login, vendeurId: vd.id,
+      autres: autresDe(o),
       codeRetrait: g(K_CODE, (v) => { const t = txt(objet(v) ? v.code : v, 30); return /^[A-Za-z0-9]{3,24}$/.test(t) ? t : ''; }, 3, false),
       conv: g(K_CONV, (v) => chiffres(v, 5, 20), 2),
     };

@@ -448,7 +448,7 @@ async function sectionC(src, dit, app) {
   const iReg = hook.indexOf('dessinerPhotoReglee(ctx'), iMar = hook.indexOf('marquerOctets(dm'), iBlob = hook.indexOf("cv.toBlob(ok, 'image/jpeg', QUALITE_JPEG)"), iLu = hook.indexOf('let lu = await relireMarque(blob, marque.cle);');
   dit(iReg >= 0 && iMar > iReg && iBlob > iMar && iLu > iBlob && /lu !== Number\(marque\.id\)\) \{ echecs\+\+/.test(hook), 'C7c la marque est posée APRÈS le réglage, puis RELUE sur le JPEG produit ; une relecture ratée ⇒ photo signalée', JSON.stringify({ iReg, iMar, iBlob, iLu }));
   dit(/marque: mode === 'republier' \? \(filigrane \|\| 'manque'\) : null/.test(main) && /if \(marque === 'manque'\)/.test(hook) && /!\(marqueOk && ph\.echecs > 0\)\)/.test(hook), 'C7d la marque est OBLIGATOIRE pour republier ; un échec de relecture bloque l’enregistrement');
-  dit(/React\.useRef\(false\)/.test(hook) && /const annuler = \(\) => \{ arret\.current = true;/.test(hook) && /new Worker\(new URL\('\.\.?\/republierMainTravail\.js'/.test(app), 'C7e la préparation est annulable et le travail lourd part dans un Web Worker');
+  dit(/React\.useRef\(false\)/.test(hook) && /const annuler = \(\) => \{ arret\.current = true;/.test(hook) && (/new Worker\(new URL\('\.\.?\/republierMainTravail\.js'/.test(app) || (/from '\.\.\/travailPool\.js'/.test(fs.readFileSync(path.join(RAC, 'src', 'ecrans', 'Republier.jsx'), 'utf8')) && /demanderTravail\(\{ op: 'marquer'/.test(app) && /new Worker\(new URL\('\.\/republierMainTravail\.js'/.test(fs.readFileSync(path.join(RAC, 'src', 'travailPool.js'), 'utf8')))), 'C7e la préparation est annulable et le travail lourd part dans des Web Workers (src/travailPool.js)');
 }
 
 

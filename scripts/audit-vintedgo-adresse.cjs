@@ -160,7 +160,9 @@ const ban = (feats) => ({ type: 'FeatureCollection', features: feats.map((f) => 
     // (16 nov.) Depuis le 15 nov., le lieu de base peut être le point de l'ACHAT relié quand l'e-mail dit « chez le transporteur »
     // (`base`) ; la complétion reste celle de la ligne `transp_` du MÊME n° (`k = suiviDeLigne(t)`).
     dit(/const lieuDeLigne = \(t(?:, a)?\) => \{ const k = suiviDeLigne\(t\);[^}]*lieuCompleteParTransporteur\(lieuDe\((?:t && t\.lieu|base)\), \(t && t\.transp\) \|\| \(tpmC && k \? tpmC\.get\(k\)/.test(A) || /const lieuDeLigne = \(t(?:, a)?\) => \{[^}]*lieuCompleteParTransporteur\(lieuDe\(t && t\.lieu\), \(t && t\.transp\) \|\| \(tpmC && k \? tpmC\.get\(k\)/.test(A), 'les cartes « À retirer » complètent le lieu par la ligne `transp_` du MÊME n° (`suiviDeLigne`)', '');
-    dit(/for \(const t of \(pickupUnion\.emailList \|\| \[\]\)\) \{\s*const a = achatDuColis\(t, buysBase, indexSuivisAchats\); const lu = lieuDeLigne\(t(?:, a)?\);/.test(A), '… pour les e-mails « à retirer »', '');
+    dit(/for \(const t of \(pickupUnion\.emailList \|\| \[\]\)\) \{\s*const a = achatDuColis\(t, buysBase, indexSuivisAchats\); const lu = lieuDeLigne\(t(?:, a)?\);/.test(A)
+      // (train 7, #2333) la ligne réacheminée est d'abord nettoyée (`t0` ⇒ `t`), puis la MÊME complétion par ligne
+      || /for \(const t0 of \(pickupUnion\.emailList \|\| \[\]\)\) \{(?:(?!for \()[\s\S]){0,2500}?const t = [^;]*\bt0\b[^;]*;\s*const a = achatDuColis\(t, buysBase, indexSuivisAchats\); const lu = lieuDeLigne\(t(?:, a)?\);/.test(A), '… pour les e-mails « à retirer »', '');
     dit(/const lu = x\.kind === 'email' \? lieuDeLigne\(x\.t(?:, o)?\)/.test(A), '… et pour les « à vérifier »', '');
     const C = fs.readFileSync(path.join(R, 'src', 'CarteRelais.jsx'), 'utf8');
     dit(/if \(p\.sansCarte\) return p\.sansCarteCode \|\| 'adresse';/.test(C), 'le code de la raison (`data-raison`) suit la règle (`deux-adresses`, `vintedgo-pas-lu`)', '');

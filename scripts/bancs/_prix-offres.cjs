@@ -17,6 +17,7 @@ const constante = (texte, nom, f) => {
 
 const offres = lire('api/_lib/plan-offres.js');
 const regle = lire('api/_lib/plan-regle.js');
+const EXTENSION_CENTIMES = constante(offres, 'PRIX_EXTENSION_CENTIMES', 'api/_lib/plan-offres.js');   // (21 déc.) l'offre Extension
 const SOLO_CENTIMES = constante(offres, 'PRIX_SOLO_CENTIMES', 'api/_lib/plan-offres.js');
 const PRO_CENTIMES = constante(offres, 'PRIX_PRO_CENTIMES', 'api/_lib/plan-offres.js');
 const MOIS_PAYES_ANNUEL = constante(regle, 'MOIS_PAYES_ANNUEL', 'api/_lib/plan-regle.js');
@@ -38,10 +39,11 @@ const fabrique = (centimes, intervalle) => ({
   prix: { montant: centimes / 100, devise: 'eur', intervalle },
 });
 
+const EXTENSION = fabrique(EXTENSION_CENTIMES, 'month');
 const SOLO = fabrique(SOLO_CENTIMES, 'month');
 const PRO = fabrique(PRO_CENTIMES, 'month');
 const SOLO_AN = fabrique(SOLO_CENTIMES * MOIS_PAYES_ANNUEL, 'year');
 const PRO_AN = fabrique(PRO_CENTIMES * MOIS_PAYES_ANNUEL, 'year');
 const MOIS_OFFERTS = 12 - MOIS_PAYES_ANNUEL;
 
-module.exports = { SOLO, PRO, SOLO_AN, PRO_AN, MOIS_OFFERTS, MOIS_PAYES_ANNUEL, virgule, motif, anglais };
+module.exports = { EXTENSION, SOLO, PRO, SOLO_AN, PRO_AN, MOIS_OFFERTS, MOIS_PAYES_ANNUEL, virgule, motif, anglais };

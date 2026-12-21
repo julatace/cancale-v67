@@ -58,6 +58,11 @@
     rel_pasRelie: { fr: "N° pas encore relié", en: "No. not linked yet", es: "N.º aún no vinculado", it: "N. non ancora collegato", de: "Nr. noch nicht verknüpft" },
     rel_recharger: { fr: "Recharge la page pour confirmer", en: "Reload the page to confirm", es: "Recarga la página para confirmar", it: "Ricarica la pagina per confermare", de: "Lade die Seite neu, um zu bestätigen" },
     rel_maj: { fr: "Mets l'extension à jour", en: "Update the extension", es: "Actualiza la extensión", it: "Aggiorna l'estensione", de: "Aktualisiere die Erweiterung" },
+    // 21 déc. (<lbc-tx-fond-regle> du fond) : une transaction Leboncoin relue seule, nommée (le titre reste dans ce navigateur).
+    txlbc_vente: { fr: '1 nouvelle vente Leboncoin : {titre}, {e} €', en: '1 new Leboncoin sale: {titre}, €{e}', es: '1 venta nueva en Leboncoin: {titre}, {e} €', it: '1 nuova vendita Leboncoin: {titre}, {e} €', de: '1 neuer Leboncoin-Verkauf: {titre}, {e} €' },
+    txlbc_vente_0: { fr: '1 nouvelle vente Leboncoin : {titre}', en: '1 new Leboncoin sale: {titre}', es: '1 venta nueva en Leboncoin: {titre}', it: '1 nuova vendita Leboncoin: {titre}', de: '1 neuer Leboncoin-Verkauf: {titre}' },
+    txlbc_bordereau: { fr: 'Bordereau prêt : {titre}', en: 'Label ready: {titre}', es: 'Etiqueta lista: {titre}', it: 'Etichetta pronta: {titre}', de: 'Etikett bereit: {titre}' },
+    txlbc_achat: { fr: 'Nouvel achat Leboncoin : {titre}', en: 'New Leboncoin purchase: {titre}', es: 'Compra nueva en Leboncoin: {titre}', it: 'Nuovo acquisto Leboncoin: {titre}', de: 'Neuer Leboncoin-Kauf: {titre}' },
     recharger_b: { fr: 'Recharger', en: 'Reload', es: 'Recargar', it: 'Ricarica', de: 'Neu laden' },
     ancienne_b: { fr: 'Voir l’ancienne', en: 'See the old one', es: 'Ver el antiguo', it: 'Vedi il vecchio', de: 'Alte ansehen' },
     bord_garde: { fr: 'Bordereau pas encore envoyé · je réessaie seul', en: 'Label not sent yet · retrying on my own', es: 'Etiqueta aún no enviada · reintento solo', it: 'Etichetta non ancora inviata · riprovo da solo', de: 'Etikett noch nicht gesendet · ich versuche es selbst' },
@@ -101,13 +106,18 @@
     versements: { fr: ['{n} versement daté', '{n} versements datés'], en: ['{n} payout dated', '{n} payouts dated'], es: ['{n} pago fechado', '{n} pagos fechados'], it: ['{n} pagamento datato', '{n} pagamenti datati'], de: ['{n} Auszahlung datiert', '{n} Auszahlungen datiert'] },
     numerotes: { fr: ['{n} numéro donné', '{n} numéros donnés'], en: ['{n} number given', '{n} numbers given'], es: ['{n} número asignado', '{n} números asignados'], it: ['{n} numero assegnato', '{n} numeri assegnati'], de: ['{n} Nummer vergeben', '{n} Nummern vergeben'] },
     // 5.621 (`robotlu`) : CE QUE CHAQUE LECTURE A ÉCRIT dans VRM (les nombres de l'écriture ; « (+—) » = nouveaux pas sus).
+    // 20 déc. (`robotdiff`) : rien n'a changé — dit au plus une fois par visite du compte (le fond en décide).
+    a_jour: { fr: 'Tout est à jour', en: 'Everything is up to date', es: 'Todo está al día', it: 'Tutto è aggiornato', de: 'Alles ist aktuell' },
     lu: { fr: 'Lu, dans VRM : {x}', en: 'Read, in VRM: {x}', es: 'Leído, en VRM: {x}', it: 'Letto, in VRM: {x}', de: 'Gelesen, in VRM: {x}' },
     lu_ventes: { fr: ['{n} vente', '{n} ventes'], en: ['{n} sale', '{n} sales'], es: ['{n} venta', '{n} ventas'], it: ['{n} vendita', '{n} vendite'], de: ['{n} Verkauf', '{n} Verkäufe'] },
     lu_achats: { fr: ['{n} achat', '{n} achats'], en: ['{n} purchase', '{n} purchases'], es: ['{n} compra', '{n} compras'], it: ['{n} acquisto', '{n} acquisti'], de: ['{n} Kauf', '{n} Käufe'] },
     lu_annonces: { fr: ['{n} annonce', '{n} annonces'], en: ['{n} listing', '{n} listings'], es: ['{n} anuncio', '{n} anuncios'], it: ['{n} annuncio', '{n} annunci'], de: ['{n} Anzeige', '{n} Anzeigen'] },
     lu_messages: { fr: ['{n} message', '{n} messages'], en: ['{n} message', '{n} messages'], es: ['{n} mensaje', '{n} mensajes'], it: ['{n} messaggio', '{n} messaggi'], de: ['{n} Nachricht', '{n} Nachrichten'] },
     lu_offres: { fr: ['{n} offre', '{n} offres'], en: ['{n} offer', '{n} offers'], es: ['{n} oferta', '{n} ofertas'], it: ['{n} offerta', '{n} offerte'], de: ['{n} Angebot', '{n} Angebote'] },
-    lu_aimes: { fr: ['{n} j’aime', '{n} j’aime'], en: ['{n} like', '{n} likes'], es: ['{n} me gusta', '{n} me gusta'], it: ['{n} mi piace', '{n} mi piace'], de: ['{n} Like', '{n} Likes'] },
+    // 20 déc. (Julien : « ça s'appelle pas des favoris, c'est des personnes intéressées ») : le mot de Vestiaire.
+    lu_aimes: { fr: ['{n} personne intéressée', '{n} personnes intéressées'], en: ['{n} interested person', '{n} interested people'], es: ['{n} persona interesada', '{n} personas interesadas'], it: ['{n} persona interessata', '{n} persone interessate'], de: ['{n} interessierte Person', '{n} interessierte Personen'] },
+    avis_cloche_reapprise: { fr: 'Vestiaire a changé sa cloche : adresse réapprise.', en: 'Vestiaire changed its notifications: address relearned.', es: 'Vestiaire cambió sus notificaciones: dirección reaprendida.', it: 'Vestiaire ha cambiato le notifiche: indirizzo riappreso.', de: 'Vestiaire hat die Mitteilungen geändert: Adresse neu gelernt.' },
+    avis_cloche_illisible: { fr: 'Cloche Vestiaire illisible : ouvre-la une fois.', en: 'Vestiaire notifications unreadable: open them once.', es: 'Notificaciones de Vestiaire ilegibles: ábrelas una vez.', it: 'Notifiche Vestiaire illeggibili: aprile una volta.', de: 'Vestiaire-Mitteilungen unlesbar: einmal öffnen.' },
     lu_bordereaux: { fr: ['{n} bordereau', '{n} bordereaux'], en: ['{n} label', '{n} labels'], es: ['{n} etiqueta', '{n} etiquetas'], it: ['{n} etichetta', '{n} etichette'], de: ['{n} Etikett', '{n} Etiketten'] },
     lu_codes: { fr: ['{n} code de retrait', '{n} codes de retrait'], en: ['{n} pickup code', '{n} pickup codes'], es: ['{n} código de recogida', '{n} códigos de recogida'], it: ['{n} codice di ritiro', '{n} codici di ritiro'], de: ['{n} Abholcode', '{n} Abholcodes'] },
     lu_versements: { fr: ['{n} versement', '{n} versements'], en: ['{n} payout', '{n} payouts'], es: ['{n} pago', '{n} pagos'], it: ['{n} pagamento', '{n} pagamenti'], de: ['{n} Auszahlung', '{n} Auszahlungen'] },
@@ -455,6 +465,8 @@
     lotDit = l.lot;
     envoyer('capteVu', { lot: l.lot });
     const n = Object.assign({}, l.n || {});
+    // 20 déc. (`robotdiff`) : ce que le lot NOMME (`ph`) est dit par les phrases du fond (`vrmRobotLus`, ci-dessus) — pas deux fois en nombres.
+    for (const ph of Array.isArray(l.ph) ? l.ph : []) if (ph && ph.s) delete n[ph.s];
     if (reglage === 'ventes') for (const s of Object.keys(n)) { if (s !== 'ventes' && s !== 'bordereaux') delete n[s]; }
     if (reglage === 'essentiel') for (const s of Object.keys(n)) { if (!ESSENTIEL.has(s)) delete n[s]; }
     const fiches = Array.isArray(l.details) ? l.details : [];
@@ -585,12 +597,24 @@
   function lireDits(liste) {
     const faire = (l) => {
       if (document.visibilityState !== 'visible' || !Array.isArray(l) || !ici || !ici.site || reglage === 'non') return;
-      for (const d of [...l.filter((x) => x && x.quoi !== 'reconnu').slice(-3), ...l.filter((x) => x && x.quoi === 'reconnu' && x.issue === 'ancienne').slice(-5), ...l.filter((x) => x && x.quoi === 'reconnu' && x.issue !== 'ancienne').slice(-3)]) {
+      for (const d of [...l.filter((x) => x && x.quoi !== 'reconnu' && x.quoi !== 'txlbc').slice(-3), ...l.filter((x) => x && x.quoi === 'txlbc').slice(-3), ...l.filter((x) => x && x.quoi === 'reconnu' && x.issue === 'ancienne').slice(-5), ...l.filter((x) => x && x.quoi === 'reconnu' && x.issue !== 'ancienne').slice(-3)]) {
         // 5.667 (`reconnurepub`) : « N° 12 reconnu » et « l'ancienne est encore en ligne » vivent 30 min (le fond les borne aussi).
         const reconnu = !!(d && d.quoi === 'reconnu' && d.p === 'vinted');
-        if (!d || !d.id || DITS_VUS.has(d.id) || !(d.quoi === 'bordereau' || reconnu) || d.p !== ici.site || !(Date.now() - Number(d.at || 0) < (reconnu ? 30 * 60000 : 120000))) continue;
-        if (d.p !== 'ebay' && String(d.compte || '') !== String(ici.compte || '')) continue;
+        const txlbc = !!(d && d.quoi === 'txlbc' && d.p === 'leboncoin');
+        if (!d || !d.id || DITS_VUS.has(d.id) || !(d.quoi === 'bordereau' || reconnu || txlbc) || d.p !== ici.site || !(Date.now() - Number(d.at || 0) < (reconnu || txlbc ? 30 * 60000 : 120000))) continue;
+        if (d.p !== 'ebay' && (txlbc ? cleCompteLu(d.compte) !== cleCompteLu(ici.compte) : String(d.compte || '') !== String(ici.compte || ''))) continue;
         DITS_VUS.add(d.id);
+        if (txlbc) {
+          // Dite ici : retirée de la file (aucun autre onglet ne la redit). « Seulement les ventes » ⇒ ventes et bordereaux.
+          if (reglage === 'ventes' && d.issue === 'achat') continue;
+          try { chrome.storage.local.get('vrmRobotDits', (g) => { void chrome.runtime.lastError; const x = g && Array.isArray(g.vrmRobotDits) ? g.vrmRobotDits : []; chrome.storage.local.set({ vrmRobotDits: x.filter((y) => !(y && y.id === d.id)) }, () => { void chrome.runtime.lastError; }); }); } catch (_) {}
+          const titre = String(d.titre || '').slice(0, 60) || '—';
+          const ct = Number(d.ct), e = Number.isSafeInteger(ct) && ct > 0 ? (ct % 100 ? (ct / 100).toFixed(2) : String(ct / 100)) : '';
+          const cle = d.issue === 'vente' ? (e ? 'txlbc_vente' : 'txlbc_vente_0') : d.issue === 'bordereau' ? 'txlbc_bordereau' : 'txlbc_achat';
+          coin.setAttribute('data-txlbc', d.issue + ':' + String(d.tx || ''));
+          dire([{ texte: T(cle, { titre, e: langue() === 'en' ? e : e.replace('.', ',') }), coche: d.issue !== 'achat', humeur: 'content', ms: 4200 }]);
+          continue;
+        }
         const num = /^[A-Za-z]{0,3}\d{1,7}$/.test(String(d.num || '')) ? String(d.num) : '';
         if (reconnu) {
           if (!num) continue;
@@ -621,15 +645,48 @@
   const LUS_ORDRE = ['ventes', 'achats', 'bordereaux', 'messages', 'offres', 'aimes', 'annonces', 'codes', 'versements', 'numerotes'];
   const cleCompteLu = (c) => String(c == null ? '' : c).replace(/^lbc-account:/i, '');
   let lusAttente = null;
+  // 20 déc. (`robotdiff`, <robot-changements-regle> du fond) : une entrée qui NOMME ses changements (`tx` : les phrases du fond,
+  //   dans les cinq langues — « 1 nouvelle vente : Nike Air Max 90, 45 € ») est dite telle quelle, une phrase par bulle ; une
+  //   entrée `calme` (rien n'a changé, la 1re fois de la visite) dit « Tout est à jour », court. Les nombres restent pour une
+  //   lecture qui ne dit pas qui sont ses lignes (bordereaux, codes, Leboncoin et Vestiaire tant que leur capture ne les donne pas).
+  let txAttente = null;
+  function direChangements() {
+    if (direChangements.t) return;
+    direChangements.t = setTimeout(() => {
+      direChangements.t = null;
+      const a = txAttente; txAttente = null;
+      if (!a) return;
+      const textes = a.textes.slice(0, 6);
+      if (textes.length) {
+        coin.setAttribute('data-lu-change', a.sortes.join(','));
+        coin.setAttribute('data-lu-change-n', String(textes.length));
+        dire(textes.map((texte, i) => ({ texte, coche: i === 0, humeur: 'content', ms: Math.min(5200, 1800 + texte.length * 35) })));
+      } else if (a.calme) {
+        coin.setAttribute('data-lu-calme', '1');
+        dire([{ texte: T('a_jour'), coche: true, humeur: 'content', ms: 1400 }]);
+      }
+    }, 1200);
+  }
   function lireLus(liste) {
     if (!Array.isArray(liste)) { try { chrome.storage.local.get('vrmRobotLus', (g) => { void chrome.runtime.lastError; lireLus(g && Array.isArray(g.vrmRobotLus) ? g.vrmRobotLus : []); }); } catch (_) {} return; }
     if (document.visibilityState !== 'visible' || !ici || !ici.site || ici.outil || reglage === 'non') return;
     for (const x of liste.slice(-20)) {
       if (!x || !x.id || LUS_VUS.has(x.id) || x.p !== ici.site || cleCompteLu(x.c) !== cleCompteLu(ici.compte) || !(Date.now() - Number(x.at || 0) < 120000)) continue;
       LUS_VUS.add(x.id);
+      // 20 déc. : un AVIS (adresse réapprise / illisible) — une ligne, dite une fois, même site, même compte.
+      if (x.s === 'avis') { if (/^cloche_(reapprise|illisible)$/.test(String(x.a || ''))) { coin.setAttribute('data-avis', String(x.a)); dire([{ texte: T('avis_' + x.a), humeur: x.a === 'cloche_reapprise' ? 'content' : 'souci', ms: 4000 }]); } continue; }
       if (!(Number.isSafeInteger(x.lus) && x.lus > 0) || !LUS_ORDRE.includes(x.s)) continue;
       if (reglage === 'ventes' && x.s !== 'ventes' && x.s !== 'bordereaux') continue;
       if (reglage === 'essentiel' && !ESSENTIEL.has(x.s)) continue;
+      if ((x.tx && typeof x.tx === 'object') || x.calme === true) {
+        const l = x.tx && typeof x.tx === 'object' ? (Array.isArray(x.tx[langue()]) ? x.tx[langue()] : Array.isArray(x.tx.fr) ? x.tx.fr : []) : [];
+        txAttente = txAttente || { textes: [], sortes: [], calme: false };
+        for (const t of l) if (typeof t === 'string' && t && t.length <= 400 && !txAttente.textes.includes(t)) txAttente.textes.push(t);
+        if (l.length && !txAttente.sortes.includes(x.s)) txAttente.sortes.push(x.s);
+        if (x.calme === true) txAttente.calme = true;
+        direChangements();
+        continue;
+      }
       const k = x.s + '|' + x.lus, avant = LUS_REDIT.get(x.s);
       if (!(x.nv > 0) && avant && avant.k === k && Date.now() - avant.t < 600000) continue;   // la même lecture, rien de neuf : déjà dite
       LUS_REDIT.set(x.s, { k, t: Date.now() });

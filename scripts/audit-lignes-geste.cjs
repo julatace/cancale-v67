@@ -1,0 +1,185 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  audit-lignes-geste — la route `POST /api/compte?mode=lignes-geste` (api/_lib/lignes-geste.js) EXÉCUTÉE, avec un
+//  faux serveur en mémoire (aucune base, aucune clé réelle), et la liste de l'extension comparée à celle du serveur.
+//   G1 abonnement pas obligatoire, offre complète, propriétaire, « pas su » : rien n'est écrit (409 / 503) ;
+//   G2 Gratuit et Extension : seules les lignes de travail d'un geste (coffre, brouillon, trace, catégorie, ce que
+//      relit la file des favoris, présence) et les VENTES Vinted sont rangées ; achats, `main` refusés ;
+//   G7 (21 déc., décision de Julien, « 1 oui » : un compte Gratuit GARDE l'enregistrement de ses nouvelles ventes Vinted)
+//      la liste des ventes et le détail d'une transaction VENDEUR (même n°) sont rangés ; un détail acheteur, sans côté,
+//      d'un autre n°, la liste des achats : refusés — ROUGE sur le code d'avant (qui refusait toute vente) ;
+//   G3 le propriétaire de la ligne est TOUJOURS le vendeur de la session (jamais un champ du corps) ;
+//   G4 bornes : sans session 401, trop de lignes 400, trop gros 413, écriture ratée 503 (jamais 200) ;
+//   G5 l'extension (`LIGNES_GESTE_RE`, background.js) n'envoie que ce que le serveur accepterait ;
+//   G6 le VRAI background.js (vm) : refus de la base (403) ⇒ un coffre, la liste des ventes, un détail vendeur passent par
+//      la route ; un détail acheteur, la liste des achats non ; 409 retenu.
+//  Preuve : `--prouve` rejoue 9 mutations (dans une copie) qui doivent toutes rendre ROUGE.
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+const fs = require('fs'), os = require('os'), path = require('path');
+const { execFileSync } = require('child_process');
+const RACINE_DEPOT = path.join(__dirname, '..');
+const RACINE = process.env.AUDIT_RACINE || RACINE_DEPOT;
+
+const MUTATIONS = [
+  ['écrit sans abonnement obligatoire', 'api/_lib/lignes-geste.js', "  if (!acc || acc.obligatoire !== true) return { ok: false, status: 409, raison: 'ecriture-directe' };", ''],
+  ['écrit pour une offre complète', 'api/_lib/lignes-geste.js', "  if (!PLANS_LIGNES_GESTE.includes(plan)) return { ok: false, status: 409, raison: 'ecriture-directe' };", ''],
+  ['tout passe (main, achats)', 'api/_lib/lignes-geste.js', "{ nom: 'presence', re: new RegExp(`^presence_${NAV}$`) },", "{ nom: 'presence', re: new RegExp(`^presence_${NAV}$`) }, { nom: 'tout', re: /^(main|harvest_.*)$/ },"],
+  ['extension : pas de route', 'vinted-sync-extension/background.js', "if (table === 'app_data' && res.status === 403 && await lignesGesteParServeur(list)) {", "if (false) {"],
+  ['extension : tout part', 'vinted-sync-extension/background.js', "  const lignes = list.filter((r) => r && (LIGNES_GESTE_RE.test(String(r.id || '')) || detailVenteGeste(r))).map(", "  const lignes = list.filter((r) => r).map("],
+  // (21 déc.) Le code d'avant : aucune vente ne passait.
+  ['serveur : ventes refusées (avant le 21 déc.)', 'api/_lib/lignes-geste.js', "  { nom: 'ventes', re: new RegExp(`^harvest_${UID}_orders_sold$`) },", ''],
+  ['serveur : un achat passe pour une vente', 'api/_lib/lignes-geste.js', "t.user_side === 'seller' && String(t.id) === m[1]);\n};", "t.user_side);\n};"],
+  ['extension : le détail d’une vente ne part pas', 'vinted-sync-extension/background.js', "LIGNES_GESTE_RE.test(String(r.id || '')) || detailVenteGeste(r))", "LIGNES_GESTE_RE.test(String(r.id || '')))"],
+  ['propriétaire lu du corps', 'api/_lib/lignes-geste.js', "map((l) => ({ owner: u.id, id: String(l.id), data: l.data }))", "map((l) => ({ owner: l.owner || u.id, id: String(l.id), data: l.data }))"],
+];
+if (process.argv.includes('--prouve')) {
+  let attrapees = 0;
+  for (const [nom, f, avant, apres] of MUTATIONS) {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'lignes-geste-'));
+    for (const x of ['api', 'scripts', 'src', 'vinted-sync-extension']) fs.cpSync(path.join(RACINE_DEPOT, x), path.join(d, x), { recursive: true });
+    fs.copyFileSync(path.join(RACINE_DEPOT, 'package.json'), path.join(d, 'package.json'));
+    const p = path.join(d, f), s = fs.readFileSync(p, 'utf8');
+    if (!s.includes(avant)) { console.log(`❌ mutation « ${nom} » : texte introuvable`); continue; }
+    fs.writeFileSync(p, s.replace(avant, apres));
+    let rouge = false;
+    try { execFileSync(process.execPath, [path.join(RACINE_DEPOT, 'scripts', 'audit-lignes-geste.cjs')], { env: { ...process.env, AUDIT_RACINE: d }, stdio: 'pipe', timeout: 120000 }); } catch (_) { rouge = true; }
+    console.log(`${rouge ? '✅' : '❌'} mutation « ${nom} » ⇒ ${rouge ? 'ROUGE (attendu)' : 'vert'}`);
+    if (rouge) attrapees++;
+  }
+  console.log(`\n${attrapees}/${MUTATIONS.length} mutations attrapées.`);
+  process.exit(attrapees === MUTATIONS.length ? 0 : 1);
+}
+
+let ok = 0, ko = 0;
+const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (d ? ' — ' + d : '')); };
+
+const MOI = '11111111-2222-4333-8444-555555555555';
+const AUTRE = '99999999-2222-4333-8444-555555555555';
+const GESTE = ['coffre_123_456', 'vinted_brouillon_789', 'repub_trace_123_nav-1', 'vinted_champs_1231', 'vinted_tailles_77',
+  'harvest_123_notifications', 'harvest_123_favoris_archive', 'harvest_123_wreq_api_v2_conversations', 'harvest_123_inbox',
+  'harvest_123_listings', 'harvest_123_conv_9876', 'vrm_favoris_reglages_123', 'presence_abc-DEF_1'];
+const DONNEES = ['main', 'harvest_123_sales', 'harvest_123_orders', 'harvest_123_purchases', 'harvest_123_txn_55', 'vinted_accounts', 'harvest_123_orders_purchased', 'harvest_123_orders_sold_x',
+  'coffre_123', 'coffre_abc_456', 'harvest_x_listings', 'vrm_urssaf_declare', 'vrm_operations_v1', 'harvest_123_listings_extra', 'presence_', 'import_vinted_123'];
+
+(async () => {
+  const L = await import('file://' + path.join(RACINE, 'api', '_lib', 'lignes-geste.js'));
+  process.env.SUPABASE_SERVICE_KEY = 'cle-de-banc';
+  const appel = async ({ u = { id: MOI }, acc = { obligatoire: true, proprietaire: false }, plan = 'gratuit', corps, ecrire } = {}) => {
+    const ecrits = [];
+    let code = 0, rendu = null;
+    const res = { status(c) { code = c; return this; }, json(j) { rendu = j; return this; }, setHeader() {} };
+    await L.routeLignesGeste({ headers: {} }, res, corps, {
+      utilisateurDe: async () => u, accesDe: async () => (acc === 'PAS_SU' ? undefined : acc), planDe: async () => (plan === 'PAS_SU' ? { plan: undefined } : { plan }),
+      ecrire: ecrire || (async (l) => { ecrits.push(...l); return true; }),
+    });
+    return { code, rendu, ecrits };
+  };
+  const tout = [...GESTE, ...DONNEES].map((id) => ({ id, data: { v: 1 }, owner: AUTRE }));
+
+  // G1
+  for (const [nom, o] of [['pas obligatoire', { acc: { obligatoire: false } }], ['offre Une plateforme', { plan: 'solo' }], ['offre Toutes', { plan: 'pro' }],
+    ['plan pas su (null)', { plan: null }]]) {
+    const r = await appel({ ...o, corps: { lignes: tout.slice(0, 5) } });
+    dit(r.code === 409 && r.ecrits.length === 0, `G1 ${nom} : 409, rien d’écrit`, `${r.code} ${r.ecrits.length}`);
+  }
+  { const r = await appel({ acc: 'PAS_SU', corps: { lignes: tout.slice(0, 2) } }); dit(r.code === 503 && !r.ecrits.length, 'G1 accès pas su : 503, rien d’écrit'); }
+  { const r = await appel({ plan: 'PAS_SU', corps: { lignes: tout.slice(0, 2) } }); dit(r.code === 503 && !r.ecrits.length, 'G1 plan illisible : 503, rien d’écrit'); }
+
+  // G2 + G3 (par lots de 40 au plus)
+  for (const plan of ['gratuit', 'extension']) {
+    const r1 = await appel({ plan, corps: { lignes: tout.slice(0, 40) } });
+    const ids = new Set(r1.ecrits.map((x) => x.id));
+    const geste = GESTE.every((id) => ids.has(id)), aucune = DONNEES.every((id) => !ids.has(id));
+    dit(r1.code === 200 && geste && aucune, `G2 ${plan} : les ${GESTE.length} lignes de geste rangées, aucune donnée de VRM`, JSON.stringify([...ids].filter((i) => !GESTE.includes(i))));
+    dit(r1.rendu && DONNEES.every((id) => r1.rendu.refusees.includes(id)), `G2 ${plan} : chaque ligne refusée est NOMMÉE dans la réponse`);
+    dit(r1.ecrits.length > 0 && r1.ecrits.every((x) => x.owner === MOI), `G3 ${plan} : le propriétaire est le vendeur de la session, jamais celui du corps`);
+  }
+  { const r = await appel({ corps: { lignes: [{ id: 'coffre_1_2', data: [1, 2] }, { id: 'coffre_1_3', data: null }] } }); dit(r.code === 200 && !r.ecrits.length, 'G2 une donnée qui n’est pas un objet : refusée'); }
+
+  // G7 (21 déc., « 1 oui ») : les ventes Vinted du Gratuit (et de l'Extension) se rangent ; les achats non.
+  const tx = (id, side, n = id.split('_').pop()) => ({ id, data: { capturedAt: 1, payload: { transaction: side === undefined ? { id: Number(n) } : { id: Number(n), user_side: side } } } });
+  for (const plan of ['gratuit', 'extension']) {
+    const lignes = [{ id: 'harvest_123_orders_sold', data: { payload: { my_orders: [] } } }, tx('harvest_123_txn_55', 'seller'),
+      tx('harvest_123_txn_56', 'buyer'), tx('harvest_123_txn_57', undefined), tx('harvest_123_txn_58', 'seller', '59'),
+      { id: 'harvest_123_txn_60', data: { v: 1 } }, { id: 'harvest_123_orders_purchased', data: { payload: {} } }];
+    const r = await appel({ plan, corps: { lignes } });
+    const ids = r.ecrits.map((x) => x.id).sort();
+    dit(r.code === 200 && JSON.stringify(ids) === JSON.stringify(['harvest_123_orders_sold', 'harvest_123_txn_55']) && r.ecrits.every((x) => x.owner === MOI),
+      `G7 ${plan} : la liste des ventes et le détail VENDEUR rangés ; acheteur, sans côté, autre n°, achats refusés`, JSON.stringify(ids));
+  }
+  { const r = await appel({ plan: 'pro', corps: { lignes: [tx('harvest_123_txn_55', 'seller')] } }); dit(r.code === 409 && !r.ecrits.length, 'G7 offre complète : elle écrit elle-même (409), rien par la route'); }
+
+  // G4
+  { const r = await appel({ u: null, corps: { lignes: tout.slice(0, 1) } }); dit(r.code === 401 && !r.ecrits.length, 'G4 sans session : 401'); }
+  { const r = await appel({ corps: { lignes: Array.from({ length: 41 }, (_, i) => ({ id: `coffre_1_${i + 1}`, data: {} })) } }); dit(r.code === 400 && !r.ecrits.length, 'G4 41 lignes : 400'); }
+  { const r = await appel({ corps: { lignes: [{ id: 'harvest_1_listings', data: { x: 'a'.repeat(L.OCTETS_MAX + 10) } }] } }); dit(r.code === 413 && !r.ecrits.length, 'G4 plus de 4 Mo : 413'); }
+  { const r = await appel({ corps: { lignes: [{ id: 'coffre_1_2', data: {} }] }, ecrire: async () => false }); dit(r.code === 503 && r.rendu && r.rendu.ok === false, 'G4 écriture ratée : 503, jamais 200'); }
+
+  // G5 : l'extension n'envoie que ce que le serveur accepte.
+  const bg = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'background.js'), 'utf8');
+  const m = /const LIGNES_GESTE_RE = (\/.+\/);\n/.exec(bg);
+  dit(!!m, 'G5 la liste de l’extension est là');
+  if (m) {
+    const re = eval(m[1]);   // eslint-disable-line no-eval — un littéral d'expression régulière du dépôt
+    const echant = [...GESTE, ...DONNEES, 'coffre_0_1', 'harvest_123_conv_', 'repub_trace_1_' + 'x'.repeat(65), 'vinted_champs_12345678901'];
+    const ecarts = echant.filter((id) => re.test(id) !== !!L.familleGeste(id));
+    dit(ecarts.length === 0, 'G5 extension = serveur sur chaque identifiant essayé', ecarts.join(', '));
+  }
+  // G6 : le VRAI background.js (vm) — la base refuse (403) ⇒ les lignes de geste passent par la route ; le reste non.
+  const { faireFond } = require(path.join(RACINE, 'scripts', '_fond-vm.cjs'));
+  const fondRefus = (reponse) => {
+    const f = faireFond({ src: path.join(RACINE, 'vinted-sync-extension', 'background.js'), vrm: async (e) => (e.mode === 'lignes-geste' ? reponse(e) : null) });
+    const fetch0 = f.ctx.fetch;
+    f.ctx.fetch = async (url, opts = {}) => {
+      if (/\/rest\/v1\/app_data\?on_conflict=/.test(String(url)) && String(opts.method || '').toUpperCase() === 'POST')
+        return { ok: false, status: 403, headers: { get: () => 'application/json' }, json: async () => ({ code: '42501' }), text: async () => '{"code":"42501"}' };
+      return fetch0(url, opts);
+    };
+    f.routes = () => f.j.vrmApi.filter((e) => e.mode === 'lignes-geste');
+    return f;
+  };
+  const OUI = (e) => ({ status: 200, body: { ok: true, acceptees: (e.corps.lignes || []).map((l) => l.id), refusees: [] } });
+  {
+    const f = fondRefus(OUI);
+    const r = await f.ctx.supabaseUpsert('app_data', [{ id: 'coffre_111_222', data: { title: 'inventé' } }], 'id');
+    const rt = f.routes();
+    dit(r === true && rt.length === 1 && rt[0].corps.lignes[0].id === 'coffre_111_222' && /^Bearer /.test(String(rt[0].headers.Authorization || '')),
+      'G6 extension : coffre refusé par la base ⇒ rangé par la route (session du vendeur), l’écriture réussit', JSON.stringify({ r, n: rt.length }));
+  }
+  {
+    const f = fondRefus(OUI);
+    const r = await f.ctx.supabaseUpsert('app_data', [{ id: 'harvest_111_sales', data: {} }], 'id');
+    dit(r === false && f.routes().length === 0, 'G6 extension : une ligne inconnue (« harvest_…_sales ») refusée ne part pas vers la route', JSON.stringify({ r, n: f.routes().length }));
+  }
+  // (21 déc., « 1 oui ») Les ventes Vinted captées, refusées par la base (Gratuit, abonnement exigé) ⇒ rangées par la route.
+  for (const [id, data, attendu, nom] of [
+    ['harvest_111_orders_sold', { payload: { my_orders: [{ transaction_id: 9 }] } }, true, 'la liste des ventes'],
+    ['harvest_111_txn_9', { payload: { transaction: { id: 9, user_side: 'seller', status: 230 } } }, true, 'le détail d’une vente (côté vendeur)'],
+    ['harvest_111_txn_8', { payload: { transaction: { id: 8, user_side: 'buyer', status: 230 } } }, false, 'le détail d’un achat'],
+    ['harvest_111_orders_purchased', { payload: { my_orders: [] } }, false, 'la liste des achats'],
+  ]) {
+    const f = fondRefus(OUI);
+    const r = await f.ctx.supabaseUpsert('app_data', [{ id, data }], 'id');
+    const n = f.routes().length;
+    dit(attendu ? (r === true && n === 1 && f.routes()[0].corps.lignes[0].id === id) : (r === false && n === 0),
+      `G6 extension : ${nom} refusé par la base ⇒ ${attendu ? 'rangé par la route' : 'ne part pas vers la route'}`, JSON.stringify({ r, n }));
+  }
+  {
+    const f = fondRefus(OUI);
+    const r = await f.ctx.supabaseUpsert('app_data', [{ id: 'coffre_111_222', data: {} }, { id: 'main', data: {} }], 'id');
+    dit(r === false && f.routes().length === 0, 'G6 extension : un envoi mêlé (geste + main) ne part pas', JSON.stringify({ r, n: f.routes().length }));
+  }
+  {
+    const f = fondRefus(() => ({ status: 409, body: { ok: false, raison: 'ecriture-directe' } }));
+    const r1 = await f.ctx.supabaseUpsert('app_data', [{ id: 'coffre_111_222', data: {} }], 'id');
+    const r2 = await f.ctx.supabaseUpsert('app_data', [{ id: 'coffre_111_333', data: {} }], 'id');
+    dit(r1 === false && r2 === false && f.routes().length === 1, 'G6 extension : « écris toi-même » (409) retenu, la route n’est pas rappelée aussitôt', JSON.stringify({ r1, r2, n: f.routes().length }));
+  }
+  {
+    const f = fondRefus((e) => ({ status: 200, body: { ok: true, acceptees: [], refusees: (e.corps.lignes || []).map((l) => l.id) } }));
+    const r = await f.ctx.supabaseUpsert('app_data', [{ id: 'coffre_111_222', data: {} }], 'id');
+    dit(r === false, 'G6 extension : le serveur refuse la ligne ⇒ l’écriture est un échec (le coffre manquant arrête la republication)', JSON.stringify({ r }));
+  }
+  console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
+  process.exit(ko ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

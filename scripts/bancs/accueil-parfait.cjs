@@ -11,6 +11,9 @@ require('./_porte-banc.cjs');
 // BANC_DIST=<autre dist/> et VRM_RECUPERATION_ROOT=<autre public/> rejouent le banc sur un autre arbre.
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert/strict');
 const { chromium } = require('playwright');
+// (21 déc., train 7) Les prix des offres, LUS de la source unique (api/_lib/plan-offres.js) — jamais recopiés ici : le banc
+// exigeait « 20 € et 25 € » (19 déc.) alors que Julien a fixé le 20 déc. Une plateforme 15 € / Toutes les plateformes 20 €.
+const PX = require('./_prix-offres.cjs');
 const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PUBLIC = process.env.VRM_RECUPERATION_ROOT || path.join(__dirname, '..', '..', 'public');
 const CAPTURES = process.env.BANC_CAPTURES || path.join(__dirname, 'captures', 'accueil-parfait');
@@ -87,12 +90,17 @@ const ecouter = async (s) => { await new Promise((r) => s.listen(0, '127.0.0.1',
         }
       }
       const texte = document.body.innerText.replace(/\s+/g, ' ');
-      return { verts: [...new Set(verts)].slice(0, 8), orphelines, deborde: document.documentElement.scrollWidth - innerWidth, solo: /20(,00)?\s?€/.test(texte), pro: /25(,00)?\s?€/.test(texte) };
+      return { verts: [...new Set(verts)].slice(0, 8), orphelines, deborde: document.documentElement.scrollWidth - innerWidth, offres: [...document.querySelectorAll('.av [data-offre][data-prix-offre]')].map((e) => [e.getAttribute('data-offre'), e.getAttribute('data-prix-offre'), (e.innerText || '').replace(/\s+/g, ' ')]),
+        texte };
     });
+    // Les cartes des offres : Une plateforme (`solo`) et Toutes les plateformes (`pro`), chacune AU prix de la source, écrit sur la carte.
+    const carte = (cle, P) => { const c = m.offres.find(([k]) => k === cle); return !!c && c[1] === P.virgule && new RegExp(`${P.motif}\\s?€`).test(c[2]); };
+    m.solo = carte('solo', PX.SOLO) && new RegExp(`${PX.SOLO.motif}\\s?€`).test(m.texte);
+    m.pro = carte('pro', PX.PRO) && new RegExp(`${PX.PRO.motif}\\s?€`).test(m.texte);
     assert.deepEqual(m.verts, [], 'du vert peint sur l’accueil (5 déc. : ardoise, vert = hausse seule)');
     assert.deepEqual(m.orphelines, [], 'ponctuation seule en début de ligne : ' + JSON.stringify(m.orphelines));
     assert.ok(m.deborde <= 0, `la page déborde de ${m.deborde} px`);
-    assert.ok(m.solo && m.pro, 'les deux prix exacts (20 € et 25 €)');
+    assert.ok(m.solo && m.pro, `les deux prix exacts (${PX.SOLO.virgule} € et ${PX.PRO.virgule} €, api/_lib/plan-offres.js) — cartes lues : ${JSON.stringify(m.offres.map(([k, p]) => [k, p]))}`);
     assert.deepEqual(erreurs, []);
     await ctx.close();
   });

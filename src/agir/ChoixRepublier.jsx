@@ -37,6 +37,15 @@
 //   « horsligne » demandent la 5.705 (geste `republierChoix`) : une extension plus ancienne ignorerait le mode — éteintes avec
 //   « Mets l'extension à jour ». L'ancienne voie « en ligne → brouillon, tu valides » (l'ancienne restait en ligne) n'est plus
 //   proposée ici ; les brouillons qui l'attendent se valident toujours (`BrouillonsAValider`, mode `valider`).
+// (20 déc., repub-photos, ext. 5.740 `repubretouches` — Julien, son choix : « retoucher moi-même », « avec les paramètres
+// qu'on veut ») LA CONFIRMATION MONTRE LES PHOTOS de chaque article (src/republier/PhotosArticles.jsx) : il peut les retoucher une
+// à une (tourner, recadrer, zoomer, déplacer, couleurs), changer l'ordre, en retirer — rien n'est modifié sans qu'il le voie. SON
+// plan voyage avec la commande de CET article (`envoyer(mode, plans)` → `republierDansApp`) ; sans geste de sa part, rien ne voyage
+// et les photos partent telles que lues. `photos` : { lire(article) → [{k,u}] | null, lirePixels(u), retoucheOk }.
+// (20 déc., repub-photos, ext. 5.740 `repubreglages` — Julien : « le panneau complet, comme l'extension ») SOUS LES PHOTOS, SES RÉGLAGES
+// (src/republier/ReglagesRepub.jsx) : titre (au début · à la fin · remplacer), prix (− / + %, jamais sous son plancher), délai avant la
+// mise en ligne (« brouillon puis en ligne »). Rien par défaut ; ce qu'il change voyage avec CHAQUE commande (`envoyer(mode, plans,
+// options)`). `reglages` : { ok } (l'extension sait les envoyer) — absent ⇒ la section n'est pas montrée.
 // Le dernier chemin pris est RETENU pour CE lecteur (`vrm_republier_mode`, localStorage, lu sous try) : la rangée porte la coche ;
 // la feuille s'ouvre quand même à chaque fois (jamais un choix fait à sa place).
 // Audits : scripts/audit-republier-choix.cjs, scripts/audit-republier-modes.cjs, scripts/audit-republier-simple.cjs.
@@ -45,6 +54,10 @@ import { tr, heure } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Glyphe, Pourquoi, Bouton, Vignette, Plaque } from '../natif/index.js';
 import { useJugerCibles, useSuiviCommande } from './porte.js';
 import { PasConnectee, texteRaison } from './Agir.jsx';   // (agir.css porte aussi les styles .vrm-crp-* et .vrm-rs-*)
+import { PhotosArticles } from '../republier/PhotosArticles.jsx';
+import { cleArticle, planDe, lireRetouches, garderRetouches } from '../republier/photosRepub.js';
+import { ReglagesRepub } from '../republier/ReglagesRepub.jsx';   // (20 déc., 5.740 `repubreglages`) le panneau complet : titre, prix, délai
+import { REGLAGES_DEF, optionsDe } from '../republier/reglagesRepub.js';
 
 // Le plan d'une feuille de confirmation (App.jsx `Z_CONFIRMATION`) : au-dessus de toute autre feuille.
 export const Z_CHOIX_REPUBLIER = 20000;
@@ -99,8 +112,10 @@ function TeteArticles({ articles, n }) {
 
 // L'ordre des quatre gestes, dessiné : quatre ronds reliés, le nom court dessous.
 // « Laisser en brouillon » : les trois premiers gestes seulement (rien en ligne).
-function OrdreRepublier({ horsLigne = false }) {
-  const pas = horsLigne ? ORDRE_REPUBLIER.filter((k) => k !== 'enligne') : ORDRE_REPUBLIER;
+// Leboncoin (`lbc`) : la copie gardée (sauvegarde), la suppression, la remise en ligne — il n'y a pas de brouillon.
+export const ORDRE_REPUBLIER_LBC = Object.freeze(['coffre', 'suppression', 'enligne']);
+function OrdreRepublier({ horsLigne = false, lbc = false }) {
+  const pas = lbc ? ORDRE_REPUBLIER_LBC : horsLigne ? ORDRE_REPUBLIER.filter((k) => k !== 'enligne') : ORDRE_REPUBLIER;
   return (
     <ol className="vrm-rs-ordre" data-rs-ordre={pas.join(',')} aria-label={tr('rs.ordre.aria')}>
       {pas.map((k, i) => (
@@ -161,11 +176,40 @@ function Suivi({ articles, envoi, mode }) {
 // `articles` : [{ compte, id, photo, titre, numero }] — la tête et le suivi (l'identité : compte + id, jamais un titre).
 // `envoyer(mode)` : dépose les commandes par la porte, rend { ok, n, parArticle, annule?, verdict? } (mode '' | 'vite' | 'horsligne').
 // `onExtension(mode)` : l'ancien chemin, quand `envoyer` n'est pas donné.
-export function ChoixRepublier({ ouverte = true, n = 1, cibles = [], articles = [], ext = null, main = null, envoyer = null, onExtension = null, onMain = null, onRefus = null, onFermer }) {
+// (21 déc., repub-lbc-photos, ext. `repubretoucheslbc`) `site="leboncoin"` : la MÊME feuille pour un article Leboncoin — un seul écran
+// (`lbc`) : l'ordre Leboncoin dessiné (copie → suppression → en ligne), SES photos (retouchables), « Continuer sur Leboncoin ».
+// `onLbc(plans)` range SON plan (ou l'absence de plan) puis ouvre le panneau, où C'EST LUI qui confirme « sans retour » (§3) ;
+// rend { ok } | { ok: false }. Rien n'est lancé d'ici.
+export function ChoixRepublier({ ouverte = true, n = 1, cibles = [], articles = [], ext = null, main = null, envoyer = null, onExtension = null, onMain = null, onRefus = null, onFermer, photos = null, reglages = null, site = 'vinted', onLbc = null }) {
+  const lbc = site === 'leboncoin';
+  // (20 déc., repub-photos) Les photos de chaque article (lues une fois), SES retouches en cours (brouillon de ce lecteur).
+  const [listes, setListes] = React.useState({});
+  const [etats, setEtats] = React.useState(() => (photos ? lireRetouches() : {}));
+  const lireP = photos && typeof photos.lire === 'function' ? photos.lire : null;
+  const cleArts = (Array.isArray(articles) ? articles : []).map(cleArticle).join(',');
+  React.useEffect(() => {
+    if (!lireP) return undefined;
+    let vivant = true;
+    for (const a of (Array.isArray(articles) ? articles : [])) {
+      const c = cleArticle(a);
+      Promise.resolve().then(() => lireP(a)).then((l) => { if (vivant) setListes((p) => ({ ...p, [c]: Array.isArray(l) ? l : null })); }, () => { if (vivant) setListes((p) => ({ ...p, [c]: null })); });
+    }
+    return () => { vivant = false; };
+  }, [cleArts, lireP]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const poserEtat = (c, e) => setEtats((p) => { const n2 = { ...p }; if (e) n2[c] = { ...e, at: Date.now() }; else delete n2[c]; garderRetouches(n2); return n2; });
+  // (20 déc.) « sait-elle ? » se juge par LA PORTE de ses comptes (ce Chrome OU son ordinateur allumé, à la bonne version),
+  // comme les voies automatiques — jamais par la seule extension de CE navigateur (sur l'iPhone il n'y en a pas).
+  const jP = useJugerCibles(cibles, 'republierPhotos', lbc ? ['panneau'] : ['file']), jR = useJugerCibles(cibles, 'republierReglages', ['file']);   // la voie de `republierDansApp`
+  const retoucheOk = !!photos && photos.retoucheOk !== false && !!(jP && jP.ok);
+  const [regl, setRegl] = React.useState(REGLAGES_DEF);
+  const reglOk = !!reglages && reglages.ok !== false && !!(jR && jR.ok);
+  // Le plan de chaque article : seulement s'il a été vu ET changé, et si l'extension sait l'envoyer (sinon rien ne voyage).
+  const plans = () => { if (!retoucheOk) return {}; const o = {}; for (const a of (Array.isArray(articles) ? articles : [])) { const c = cleArticle(a); const p = Array.isArray(listes[c]) ? planDe(etats[c], listes[c]) : null; if (p) o[c] = p; } return o; };
   const j = useJugerCibles(cibles, 'republier');
   const jC = useJugerCibles(cibles, 'republierChoix');   // 5.705 : « tout de suite » et « laisser en brouillon »
   const [dernier] = React.useState(lireModeRepublier);
-  const [ecran, setEcran] = React.useState('choix');   // choix · confirmer · suivi
+  const [ecran, setEcran] = React.useState(lbc ? 'lbc' : 'choix');   // choix · confirmer · suivi · lbc (Leboncoin : un écran)
+  const [erreurLbc, setErreurLbc] = React.useState(false);
   const [envoi, setEnvoi] = React.useState(null);      // { mode, r }
   const [modeConf, setModeConf] = React.useState('');  // la voie à confirmer : '' (brouillon puis en ligne) · 'vite' · 'horsligne'
   const [enCours, setEnCours] = React.useState(false);
@@ -177,7 +221,7 @@ export function ChoixRepublier({ ouverte = true, n = 1, cibles = [], articles = 
   const choixOk = autoOk && jC.ok;
   const mainOk = !!(main && main.ok && typeof onMain === 'function');
   const raisonAuto = !ext ? tr('choixRepub.ext.pasIci') : regleExt ? regleExt : !j.ok ? null : '';
-  const titre = ecran === 'suivi' ? tr('rs.suivi.titre') : n > 1 ? tr('choixRepub.titreN', { n }) : tr('choixRepub.titre');
+  const titre = ecran === 'lbc' ? tr('rlbc.titre') : ecran === 'suivi' ? tr('rs.suivi.titre') : n > 1 ? tr('choixRepub.titreN', { n }) : tr('choixRepub.titre');
   const fin = (mode, ok) => (ok ? (dernier === mode ? 'coche' : 'chevron') : null);
   const lecture = (ok, v) => (ok ? {} : { 'data-agir': 'lecture', 'data-agir-raison': (v && v.raison) || 'regle' });
   // L'envoi : par `envoyer` (la feuille suit chaque article), sinon l'ancien chemin.
@@ -185,16 +229,34 @@ export function ChoixRepublier({ ouverte = true, n = 1, cibles = [], articles = 
     if (typeof envoyer !== 'function') { onExtension(mode); return; }
     if (enCours) return;
     setEnCours(true);
-    let r = null; try { r = await envoyer(mode); } catch (_) { r = null; }
+    const pl = plans();
+    const op = reglOk ? optionsDe(regl, mode) : null;
+    let r = null; try { r = await envoyer(mode, pl, op); } catch (_) { r = null; }
     setEnCours(false);
+    // Les retouches déposées avec SA commande : le brouillon de CES articles est effacé (rouvrir repart des photos de l'annonce).
+    if (r && r.ok && Array.isArray(r.parArticle)) { const faits = new Set(r.parArticle.filter((x) => x && x.ok).map(cleArticle)); setEtats((p) => { const n2 = { ...p }; for (const c of faits) delete n2[c]; garderRetouches(n2); return n2; }); }
     if (r && r.ok && Array.isArray(r.parArticle)) { setEnvoi({ mode, r }); setEcran('suivi'); return; }
     if (r && r.annule) return;
     if (typeof onRefus === 'function') onRefus(r); else onFermer();
   };
+  // Leboncoin : SON plan rangé (ou effacé : un plan d'avant ne vaut plus), puis le panneau ; jamais le panneau sur une écriture ratée.
+  const partirLbc = async () => {
+    if (enCours || typeof onLbc !== 'function') return;
+    setEnCours(true); setErreurLbc(false);
+    const pl = plans();
+    let r = null; try { r = await onLbc(pl); } catch (_) { r = null; }
+    setEnCours(false);
+    if (!r || !r.ok) { setErreurLbc(true); return; }
+    const faits = new Set((Array.isArray(articles) ? articles : []).map(cleArticle));
+    setEtats((p) => { const n2 = { ...p }; for (const c of faits) delete n2[c]; garderRetouches(n2); return n2; });
+    onFermer();
+  };
   const prendre = (mode, fn) => () => { retenirModeRepublier(mode); fn(); };
   // Les trois voies suppriment l'ancienne : l'écran de confirmation d'abord (l'envoi seul, sinon l'ancien chemin).
   const confirmer = (mode) => () => { if (typeof envoyer === 'function') { setModeConf(mode); setEcran('confirmer'); } else partir(mode); };
-  const pied = ecran === 'confirmer'
+  const pied = ecran === 'lbc'
+    ? <Bouton variante="plein" large chargement={enCours} onClick={partirLbc} attrs={{ 'data-rs-lbc-continuer': '' }}>{tr('rlbc.continuer')}</Bouton>
+    : ecran === 'confirmer'
     ? <div className="vrm-rs-pied">
         <Bouton variante="plein" large chargement={enCours} onClick={() => partir(modeConf)} attrs={{ 'data-rs-confirmer-ok': modeConf || 'enligne' }}>{tr(modeConf === 'horsligne' ? 'rs.confirmer.ok.horsligne' : 'agir.republier.oui')}</Bouton>
         <Bouton variante="texte" large onClick={() => setEcran('choix')} attrs={{ 'data-rs-retour': '' }}>{tr('rs.retour')}</Bouton>
@@ -204,7 +266,7 @@ export function ChoixRepublier({ ouverte = true, n = 1, cibles = [], articles = 
       : null;
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={titre} z={Z_CHOIX_REPUBLIER} pied={pied}
-      attrs={{ 'data-choix-republier': String(n), 'data-choix-ext': autoOk ? 'ok' : 'non', 'data-choix-main': mainOk ? 'ok' : 'non', 'data-choix-dernier': dernier || '', 'data-rs-ecran': ecran }}>
+      attrs={{ 'data-choix-republier': String(n), 'data-choix-site': lbc ? 'leboncoin' : 'vinted', 'data-choix-ext': autoOk ? 'ok' : 'non', 'data-choix-main': mainOk ? 'ok' : 'non', 'data-choix-dernier': dernier || '', 'data-rs-ecran': ecran }}>
       {ecran === 'choix' ? <>
         <TeteArticles articles={articles} n={n}/>
         <Groupe attrs={{ 'data-choix-groupe': 'main' }}>
@@ -249,8 +311,19 @@ export function ChoixRepublier({ ouverte = true, n = 1, cibles = [], articles = 
           <TeteArticles articles={articles} n={n}/>
           <OrdreRepublier horsLigne={modeConf === 'horsligne'}/>
           <p className="vrm-rs-phrase" data-rs-phrase="">{n > 1 ? tr('rs.confirmer.phrase', { n }) : tr('rs.confirmer.une')}</p>
+          {photos ? <PhotosArticles articles={articles} listes={listes} etats={etats} onEtat={poserEtat} lirePixels={photos.lirePixels || null} retoucheOk={retoucheOk}/> : null}
+          {reglages ? <ReglagesRepub valeur={regl} onChange={setRegl} mode={modeConf} ok={reglOk} titreExemple={n === 1 && articles[0] ? String(articles[0].titre || '') : ''}/> : null}
           {modeConf ? <p className="vrm-rs-phrase" data-rs-phrase-mode={modeConf}>{tr(modeConf === 'horsligne' ? 'choixRepub.auto.horsligne.sous' : 'choixRepub.auto.vite.sous')}</p> : null}
           <div className="vrm-crp-pourquoi"><Pourquoi attrs={{ 'data-rs-confirmer-pourquoi': '' }}>{modeConf === 'horsligne' ? <p>{tr('choixRepub.pourquoi.horsligne')}</p> : <><p>{tr(modeConf === 'vite' ? 'choixRepub.pourquoi.vite' : 'choixRepub.pourquoi.enligne')}</p><p>{tr('rs.confirmer.pourquoi')}</p></>}</Pourquoi></div>
+        </div>) : null}
+      {ecran === 'lbc' ? (
+        <div className="vrm-rs-confirmer" data-rs-lbc="">
+          <TeteArticles articles={articles} n={n}/>
+          <OrdreRepublier lbc/>
+          <p className="vrm-rs-phrase" data-rs-phrase-lbc="">{tr('rlbc.phrase')}</p>
+          {photos ? <PhotosArticles articles={articles} listes={listes} etats={etats} onEtat={poserEtat} lirePixels={photos.lirePixels || null} retoucheOk={retoucheOk}/> : null}
+          {erreurLbc ? <p className="vrm-rs-phrase" role="alert" data-rs-lbc-erreur="">{tr('rlbc.erreur')}</p> : null}
+          <div className="vrm-crp-pourquoi"><Pourquoi attrs={{ 'data-rs-lbc-pourquoi': '' }}><p>{tr('rlbc.pourquoi')}</p></Pourquoi></div>
         </div>) : null}
       {ecran === 'suivi' && envoi ? <Suivi articles={articles} envoi={envoi.r} mode={envoi.mode}/> : null}
     </Feuille>

@@ -77,7 +77,7 @@ const enVol = new Set();
 // un geste décidé sur un état de plusieurs minutes. Sans fonction posée (bancs purs) : rien ne change.
 let reverif = null;
 export function poserReverifAgir(fn) { reverif = typeof fn === 'function' ? fn : null; }
-export async function envoyerGeste({ site, compte, geste, distGeste, args, confirme = false, num = '', avant = null }) {
+export async function envoyerGeste({ site, compte, geste, distGeste, args, confirme = false, num = '', avant = null, lot = '' }) {
   if (reverif && site !== 'ebay') { try { await Promise.race([reverif(), new Promise((r) => setTimeout(r, 3000))]); } catch (_) {} }
   const v = agirMaintenant(site, compte, geste, 'file');
   if (!v.ok) return { ok: false, raison: v.raison, verdict: v };
@@ -86,7 +86,7 @@ export async function envoyerGeste({ site, compte, geste, distGeste, args, confi
   if (enVol.has(cle)) return { ok: false, raison: 'deja' };
   enVol.add(cle);
   try {
-    const r = await depsEnvoi.deposer({ geste: distGeste, site, compte: String(compte), args, confirme, num, avant });
+    const r = await depsEnvoi.deposer({ geste: distGeste, site, compte: String(compte), args, confirme, num, avant, ...(lot ? { lot } : {}) });
     if (r && r.deja) return { ok: false, raison: 'deja', id: r.deja };
     return r && r.id ? { ok: true, id: r.id, voie: v.voie } : { ok: false, raison: 'base' };
   } catch (_) { return { ok: false, raison: 'base' }; }
@@ -150,19 +150,31 @@ export function useSuiviCommande(id) {
 // ne se défait ⇒ pas de confirmation, SON toucher dans la feuille suffit, §2.10) · 'valider' (SON « Valider » : l'ancienne retirée
 // PUIS le brouillon en ligne — une suppression ⇒ SA confirmation). « brouillon » et « valider » passent par la porte du geste
 // `republierBrouillon` (5.657 : une extension plus ancienne ignorerait le mode et supprimerait l'ancienne — jamais promis).
-export async function republierDansApp(annonces, confirmer, mode = '') {
+// (20 déc., repub-photos, 5.740 `repubretouches`) `plans` : { 'compte:id': plan } — SES photos vues, gardées, ordonnées, retouchées
+//    (src/republier/retouchePhoto.js). Un article avec un plan passe la porte `republierPhotos` (l'extension qui l'exécutera sait
+//    l'envoyer ; une plus ancienne enverrait les photos d'origine en silence : jamais promis) ; le plan voyage dans SES arguments.
+// (20 déc., repub-photos, 5.740 `repubreglages`) `options` : SES réglages (src/republier/reglagesRepub.js `optionsDe` : titre, prix,
+//    délai), les mêmes pour chaque article ; ils passent la porte `republierReglages` en plus (jamais promis à une extension plus ancienne).
+export async function republierDansApp(annonces, confirmer, mode = '', plans = null, options = null) {
   const l0 = (Array.isArray(annonces) ? annonces : []).filter((a) => a && a.id != null);
   // 5.705 (`repubchoix`, 18 déc.) : « vite » (en ligne après 45–75 s au hasard) et « horsligne » (rien en ligne) — SA porte.
   const avecMode = mode === 'brouillon' || mode === 'valider' || mode === 'vite' || mode === 'horsligne';
-  const geste = mode === 'brouillon' || mode === 'valider' ? 'republierBrouillon' : mode === 'vite' || mode === 'horsligne' ? 'republierChoix' : 'republier';
-  const ok = l0.filter((a) => agirMaintenant('vinted', a.compte, geste, 'file').ok);
-  if (!ok.length) return { ok: false, n: 0, refusees: l0.length, verdict: agirMaintenant('vinted', l0[0] && l0[0].compte, geste, 'file') };
+  const geste0 = mode === 'brouillon' || mode === 'valider' ? 'republierBrouillon' : mode === 'vite' || mode === 'horsligne' ? 'republierChoix' : 'republier';
+  const planDe = (a) => (plans && mode !== 'valider' && plans[`${String(a.compte)}:${String(a.id)}`]) || null;
+  const opts = options && typeof options === 'object' && mode !== 'valider' && Object.keys(options).length ? options : null;
+  const gesteDe = (a) => (planDe(a) ? 'republierPhotos' : opts ? 'republierReglages' : geste0);
+  const geste = geste0;
+  // Chaque porte que CET article demande : celle de la voie, celle des photos (son plan), celle des réglages (ses options).
+  const portes = (a) => [geste0, ...(planDe(a) ? ['republierPhotos'] : []), ...(opts ? ['republierReglages'] : [])];
+  const ok = l0.filter((a) => portes(a).every((g) => agirMaintenant('vinted', a.compte, g, 'file').ok));
+  if (!ok.length) { const a0 = l0[0]; const vs = a0 ? portes(a0).map((g) => agirMaintenant('vinted', a0.compte, g, 'file')) : []; return { ok: false, n: 0, refusees: l0.length, verdict: vs.find((v) => v && !v.ok) || agirMaintenant('vinted', a0 && a0.compte, geste, 'file') }; }
   const confirmerSi = mode === 'brouillon' ? null : confirmer;
   if (typeof confirmerSi === 'function') { let oui = false; try { oui = await confirmerSi(ok.length); } catch (_) { oui = false; } if (!oui) return { ok: false, n: 0, refusees: 0, annule: true }; }
   let n = 0;
   const parArticle = [];   // (17 déc., republier-simple) l'issue de CHAQUE annonce et SA commande : la feuille suit chacune
   for (const a of ok) {
-    const r = await envoyerGeste({ site: 'vinted', compte: String(a.compte), geste, distGeste: 'republier', args: { id: String(a.id), ...(avecMode ? { mode } : {}) }, confirme: true, num: a.num || '' });
+    const pl = planDe(a);
+    const r = await envoyerGeste({ site: 'vinted', compte: String(a.compte), geste: gesteDe(a), distGeste: 'republier', args: { id: String(a.id), ...(avecMode ? { mode } : {}), ...(pl ? { photos: pl } : {}), ...(opts ? { options: opts } : {}) }, confirme: true, num: a.num || '' });
     if (r.ok) n++;
     parArticle.push({ compte: String(a.compte), id: String(a.id), ok: !!r.ok, cmd: r.id || '', raison: r.raison || '' });
   }
@@ -182,8 +194,10 @@ export async function envoyerSerie(geste, distGeste, liste) {
   // §3 : une suppression ne part JAMAIS en série (son clic, une annonce à la fois) — rien n'est déposé (la même liste que
   // `GESTES_JAMAIS_EN_SERIE`, src/agir/issueSerie.js, gardée ici en clair : porte.js est au démarrage).
   if (geste === 'supprimer' || distGeste === 'supprimer') return { n: 0, refusees: (Array.isArray(liste) ? liste : []).length, deja: 0, verdict: null, parArticle: (Array.isArray(liste) ? liste : []).map((a) => ({ cle: cleArticleSerie(a), ok: false, raison: 'jamais-en-serie' })) };
+  // (19 déc.) Une série de plusieurs : UN lot, UNE notification à la fin (« 8 articles republiés, 1 refusé ») — api/_lib/distance-notif.js.
+  const lot = (Array.isArray(liste) ? liste : []).length > 1 ? (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).replace(/[^a-z0-9]/g, '').slice(0, 20) : '';
   for (const a of Array.isArray(liste) ? liste : []) {
-    const r = await envoyerGeste({ site: a.site || 'vinted', compte: String(a.compte || ''), geste, distGeste, args: a.args, num: a.num || '', avant: a.avant == null ? null : a.avant });
+    const r = await envoyerGeste({ site: a.site || 'vinted', compte: String(a.compte || ''), geste, distGeste, args: a.args, num: a.num || '', avant: a.avant == null ? null : a.avant, lot });
     parArticle.push({ cle: cleArticleSerie(a), ...r });
     if (r.ok) n++; else if (r.raison === 'deja') deja++; else { refusees++; if (!verdict && r.verdict) verdict = r.verdict; }
   }

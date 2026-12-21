@@ -70,14 +70,15 @@ export async function lireWebhooksStripe(stripeApi) {
 //   modeTest    : true · false · null (pas de clé)
 //   secret      : STRIPE_WEBHOOK_SECRET posé (whsec_…)
 //   webhook     : résultat de lireWebhooksStripe, ou null (pas de clé ⇒ pas lu)
-//   soloConforme: true · false · null (prixConforme du prix `vrm_mensuel`)
+//   soloConforme: true · false · null (prixConforme du prix `vrm_solo_mensuel`)
 //   soloTexte   : le prix tel que Stripe le dit (s'il diffère)
 //   pro         : { ouvert, raison, texteStripe } (offrePro)
+//   extension   : { ouvert, raison, texteStripe } (offreExtension, 20 déc. : 10,00 € / mois, `vrm_extension_mensuel`)
 //   manque      : mentionsManquantes (null = pas su)
 //   contact     : contactEmail() de src/contact.js ('' = vide)
 //   editeurEmail: le champ `email` d'editeur.js (null = pas su)
 //   cleSolo     : la clé de recherche du prix Solo (STRIPE_PRICE_LOOKUP)
-export function etatOuverture({ cle, modeTest, secret, webhook, soloConforme, soloTexte = null, pro, manque, contact, editeurEmail, cleSolo = 'vrm_mensuel' }) {
+export function etatOuverture({ cle, modeTest, secret, webhook, soloConforme, soloTexte = null, pro, extension = null, manque, contact, editeurEmail, cleSolo = 'vrm_solo_mensuel' }) {
   const e = (ok, pasSu = false) => (pasSu ? 'pas-su' : ok ? 'ok' : 'manque');
   const contactOk = !!contact && typeof editeurEmail === 'string' && editeurEmail.trim().toLowerCase() === String(contact).trim().toLowerCase();
   const etapes = {
@@ -86,6 +87,7 @@ export function etatOuverture({ cle, modeTest, secret, webhook, soloConforme, so
     cle: { etat: e(!!cle), mode: cle ? (modeTest ? 'test' : 'reel') : null },
     prixSolo: { etat: !cle ? 'manque' : soloConforme === null || soloConforme === undefined ? 'pas-su' : e(soloConforme === true), texteStripe: soloConforme === false ? soloTexte : null, cle: cleSolo },
     prixPro: { etat: !cle ? 'manque' : pro && pro.ouvert ? 'ok' : pro && pro.raison === 'prix-illisible' ? 'manque' : pro ? 'manque' : 'pas-su', raison: pro ? pro.raison || null : null, texteStripe: pro && pro.texteStripe ? pro.texteStripe : null },
+    prixExtension: { etat: !cle ? 'manque' : extension && extension.ouvert ? 'ok' : extension ? 'manque' : 'pas-su', raison: extension ? extension.raison || null : null, texteStripe: extension && extension.texteStripe ? extension.texteStripe : null },
     secret: { etat: e(!!secret) },
     webhook: { etat: !cle ? 'manque' : webhook ? webhook.etat : 'pas-su', manquants: webhook ? webhook.manquants : null, desactive: !!(webhook && webhook.desactive), absent: !!(webhook && webhook.absent), url: URL_WEBHOOK, evenements: EVENEMENTS_WEBHOOK },
     modeReel: { etat: !cle ? 'manque' : e(modeTest === false) },

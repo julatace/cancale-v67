@@ -48,9 +48,9 @@ let vintedIds, essaiConsomme, essaisEcrits, panneEssais;
 // « 1 compte Vinted = 1 compte VRM » (mode vinted-pris) : qui possède quel
 // compte Vinted (vinted_user_id → [owners]), et une panne de lecture.
 let vintedParId, panneVintedPris;
-// Le prix rangé chez Stripe sous `vrm_mensuel`, tel que Stripe le rend (centimes
+// Le prix rangé chez Stripe sous `vrm_solo_mensuel`, tel que Stripe le rend (centimes
 // entiers). Par défaut : celui des CGV (12,99 € par mois).
-const PRIX_STRIPE_CGV = { id: 'price_banc', unit_amount: 2000, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } };
+const PRIX_STRIPE_CGV = { id: 'price_banc', unit_amount: 1500, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } };
 const reset = () => {
   base = {}; ecritures = []; appelsStripe = []; listesStripe = []; listesFaux = {}; panneEcriture = false; fkInconnue = false; prixStripe = PRIX_STRIPE_CGV;
   subsStripe = {}; facturesStripe = []; panneFactures = false;
@@ -230,7 +230,7 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
   ]) {
     await essaie(nom, async () => {
       reset();
-      const c = evenement('customer.subscription.created', SUB(B), 2000);
+      const c = evenement('customer.subscription.created', SUB(B), 1500);
       let e = entete, corps = c;
       if (e === null) e = signer(c, undefined, 'whsec_pirate');
       if (e === 'vieux') e = signer(c, Math.floor(Date.now() / 1000) - 600);
@@ -285,7 +285,7 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
     dit(/client_reference_id=11111111-1111-4111-8111-111111111111/.test(corps) && /subscription_data\[metadata\]\[owner\]=11111111/.test(corps) && !/22222222/.test(corps),
       'l’abonnement est rattaché au vendeur PROUVÉ par sa session — jamais à un identifiant envoyé par le navigateur', corps.slice(0, 160));
     dit(/success_url=https:\/\/vrm\.center\//.test(corps) && !/site-pirate/.test(corps), 'l’adresse de retour est fixe (jamais l’origine de la requête)');
-    dit(/price\]=price_banc/.test(corps) && /mode=subscription/.test(corps), 'abonnement au prix de la clé vrm_mensuel (12,99 €/mois, celui des CGV)');
+    dit(/price\]=price_banc/.test(corps) && /mode=subscription/.test(corps), 'abonnement au prix de la clé vrm_solo_mensuel (12,99 €/mois, celui des CGV)');
   });
   await essaie('checkout sans session', async () => {
     reset(); const r = faireRes();
@@ -305,7 +305,7 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
   });
 
   // ⚠️⚠️ 11 OCTOBRE : 12,99 € (décision de Julien). Les CGV le disent ; le prix
-  //    PRÉLEVÉ est celui rangé chez Stripe sous `vrm_mensuel`, que seul Julien
+  //    PRÉLEVÉ est celui rangé chez Stripe sous `vrm_solo_mensuel`, que seul Julien
   //    recrée dans son tableau de bord. Tant qu'il ne l'a pas fait, Stripe
   //    facturerait 9,99 € à quelqu'un qui vient d'accepter des CGV à 12,99 €.
   //    La donnée déclenche (le montant que Stripe RENVOIE), jamais une phrase.
@@ -337,7 +337,7 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
     //    disait « le prix réglé chez Stripe (9,99 € / mois)… » sous le bouton.
     dit(!/\d+,\d{2}/.test(m) && /rien n'a été prélevé/i.test(m) && /pas encore ouvert/i.test(m),
       '  le vendeur lit « pas encore ouvert, rien n’a été prélevé » — sans le montant réglé chez Stripe (ni aucun montant)', m);
-    dit(/9,99 € \/ mois/.test(warn) && warn.includes('≠ CGV ' + PRIX_CGV_APP) && /vrm_mensuel/.test(warn),
+    dit(/9,99 € \/ mois/.test(warn) && warn.includes('≠ CGV ' + PRIX_CGV_APP) && /vrm_solo_mensuel/.test(warn),
       '  le détail (les deux prix, le geste) reste dans les journaux du serveur', warn.slice(0, 200));
   });
   for (const [nom, prix] of [
@@ -345,18 +345,18 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
     ['par an', { ...PRIX_STRIPE_CGV, recurring: { interval: 'year', interval_count: 1 } }],
     ['tous les 3 mois', { ...PRIX_STRIPE_CGV, recurring: { interval: 'month', interval_count: 3 } }],
     ['sans montant unitaire (prix par paliers)', { ...PRIX_STRIPE_CGV, unit_amount: null, billing_scheme: 'tiered' }],
-    ['ponctuel (pas un abonnement)', { id: 'price_banc', unit_amount: 2000, currency: 'eur', type: 'one_time' }],
+    ['ponctuel (pas un abonnement)', { id: 'price_banc', unit_amount: 1500, currency: 'eur', type: 'one_time' }],
   ]) {
     await essaie('prix ' + nom, async () => {
       reset(); prixStripe = prix;
       const { r, session } = await payer();
-      dit(r.code === 503 && r.corps && r.corps.erreur === 'prix-cgv' && !session, `20,00 ${nom} : pas le prix des CGV → paiement fermé`, `HTTP ${r.code} · session ${session}`);
+      dit(r.code === 503 && r.corps && r.corps.erreur === 'prix-cgv' && !session, `15,00 ${nom} : pas le prix des CGV → paiement fermé`, `HTTP ${r.code} · session ${session}`);
     });
   }
   await essaie('prix conforme', async () => {
     reset();
     const { r, session } = await payer();
-    dit(r.code === 200 && session && /checkout\.stripe\.com/.test((r.corps && r.corps.url) || ''), 'l’autre sens : 20,00 € par mois en euros → le paiement s’ouvre', `HTTP ${r.code}`);
+    dit(r.code === 200 && session && /checkout\.stripe\.com/.test((r.corps && r.corps.url) || ''), 'l’autre sens : 15,00 € par mois en euros → le paiement s’ouvre', `HTTP ${r.code}`);
   });
 
   // ── Essai gratuit : 3 jours (15 déc., décision de Julien ; 7 avant), UNE seule fois par e-mail ET par compte Vinted ─
@@ -369,11 +369,14 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
     const s = appelsStripe.find((x) => x.chemin === 'checkout/sessions');
     return { r, corps: decodeURIComponent((s && s.corps) || '') };
   };
-  await essaie('éligible : 3 jours d’essai demandés à Stripe', async () => {
+  // (20 déc., offres 10/15/20) L'essai est SANS CARTE (Julien : « sans engagement et sans carte bancaire ») : il ne
+  // passe plus par Stripe (route `essai-sans-carte`, audit-offres-serveur). Le paiement, lui, ne demande JAMAIS
+  // d'essai à Stripe — même à un vendeur éligible : sinon il aurait 3 jours de plus en payant, et un 2e essai.
+  await essaie('éligible : le paiement ne demande AUCUN essai à Stripe', async () => {
     reset(); vintedIds = ['V1', 'V2'];
     const { r, corps } = await checkoutDeA();
-    dit(r.code === 200 && /subscription_data\[trial_period_days\]=3(&|$)/.test(corps), 'aucune clé consommée ⇒ la session Stripe demande 3 jours d’essai', (corps.match(/trial_period_days\]=\d+/) || ['absent'])[0]);
-    dit(/subscription_data\[metadata\]\[essai\]=3j/.test(corps), '… et l’essai est marqué dans les métadonnées (le webhook le consommera)');
+    dit(r.code === 200 && /checkout|mode=subscription/.test(corps) && !/trial_period_days/.test(corps), 'aucune clé consommée ⇒ la session Stripe ne demande AUCUN essai (l’essai est sans carte, hors Stripe)', (corps.match(/trial_period_days\]=\d+/) || ['aucun (ok)'])[0]);
+    dit(r.code === 200 && !/subscription_data\[metadata\]\[essai\]/.test(corps), '… et aucun essai n’est marqué dans les métadonnées Stripe');
   });
   await essaie('même e-mail déjà essayé ⇒ pas de 2e essai', async () => {
     reset(); vintedIds = ['V9']; essaiConsomme = ['email:a@exemple.test'];
@@ -449,8 +452,8 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
       '  le propriétaire, lui, reçoit le montant réglé chez Stripe (c’est lui qui le corrige)', JSON.stringify(rp.corps.prixStripe));
     reset();
     const rb = faireRes(); await compte(req({ mode: 'abonnement', headers: { authorization: 'Bearer aa.bb.A' } }), rb);
-    dit(rb.code === 200 && rb.corps.prix && rb.corps.prix.montant === 20 && rb.corps.prixConforme === true && rb.corps.prixStripe === null,
-      '  Stripe à 20,00 € : le prix est relayé, « conforme »', JSON.stringify({ prix: rb.corps.prix, prixConforme: rb.corps.prixConforme }));
+    dit(rb.code === 200 && rb.corps.prix && rb.corps.prix.montant === 15 && rb.corps.prixConforme === true && rb.corps.prixStripe === null,
+      '  Stripe à 15,00 € : le prix est relayé, « conforme »', JSON.stringify({ prix: rb.corps.prix, prixConforme: rb.corps.prixConforme }));
     reset(); prixStripe = 'panne';
     const rn = faireRes(); await compte(req({ mode: 'abonnement', headers: { authorization: 'Bearer aa.bb.P' } }), rn);
     dit(rn.code === 200 && rn.corps.prix === null && rn.corps.prixConforme === null && rn.corps.prixStripe === null,
@@ -501,8 +504,8 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
     reset(); base[A] = { owner: A, statut: 'active', client_stripe: 'cus_A', abonnement_stripe: 'sub_A' };
     subsStripe.sub_A = SUB_A({ id: 'price_ancien', unit_amount: 999, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } });
     const r = await aboDe('aa.bb.A');
-    dit(r.code === 200 && r.corps.prixAbonnement && r.corps.prixAbonnement.texte === '9,99 € / mois' && r.corps.prix && r.corps.prix.montant === 20,
-      'abonné à 9,99 € quand l’offre est à 20,00 € : `prixAbonnement` dit 9,99 € (le prix qu’il paie), `prix` reste celui de l’offre', JSON.stringify({ prixAbonnement: r.corps.prixAbonnement, prix: r.corps.prix }));
+    dit(r.code === 200 && r.corps.prixAbonnement && r.corps.prixAbonnement.texte === '9,99 € / mois' && r.corps.prix && r.corps.prix.montant === 15,
+      'abonné à 9,99 € quand l’offre est à 15,00 € : `prixAbonnement` dit 9,99 € (le prix qu’il paie), `prix` reste celui de l’offre', JSON.stringify({ prixAbonnement: r.corps.prixAbonnement, prix: r.corps.prix }));
     reset(); base[A] = { owner: A, statut: 'active', client_stripe: 'cus_A', abonnement_stripe: 'sub_A' };
     subsStripe.sub_A = SUB_A({ id: 'price_ancien', unit_amount: 999, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } });
     prixStripe = { ...PRIX_STRIPE_CGV, unit_amount: 999 };

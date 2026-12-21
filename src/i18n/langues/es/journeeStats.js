@@ -32,6 +32,8 @@ export default {
   "v2.pt.passu.achats": "abre Compras en este dispositivo para contarlas",
   "v2.pt.total": "de {n} paquetes del periodo",
   "v2.pt.inconnu": "Transportista desconocido",
+  "v2.pt.sansBordereau": "Etiqueta aún no generada",
+  "v2.pt.aIdentifier": "Transportista por identificar",
   "v2.pt.autre": "Otro transportista",
   "v2.pt.aucun": "Ningún paquete en el periodo",
   "v2.pt.transporteur": "Transportista",

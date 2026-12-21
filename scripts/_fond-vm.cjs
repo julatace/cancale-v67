@@ -153,6 +153,10 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
     j.vrmApi.push(entree);
     let r = vrm ? await vrm(entree) : null;
     if (r && r.reseau) throw new TypeError('Failed to fetch');
+    // (20 déc., offres 10/15/20) Le permis des gestes (`mode=permis`) : sans réponse de l'audit, le serveur dit « permis,
+    // rien de limité » — comme le vrai tant que l'abonnement n'est pas exigé (un faux VRM qui ne connaît pas cette route,
+    // `null` ou 404, compte comme sans réponse). Un audit des offres répond lui-même (200, 403, 429, 502…).
+    if (entree.mode === 'permis' && (!r || r.status === 404)) r = { status: 200, body: { ok: true, plan: null, quota: null } };
     r = r || { status: 404, body: { error: 'introuvable' } };
     return repH(r.status, r.body, { 'content-type': 'application/json' });
   };
@@ -189,7 +193,7 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
   const ctx = {
     console: { log() {}, warn() {}, error() {} },
     setTimeout: (fn, ms) => setTimeout(fn, Math.min(ms || 0, 2)), clearTimeout, setInterval: (fn, ms) => { j.minuteries.push(ms); return 0; }, clearInterval,
-    URL, TextDecoder, TextEncoder, Buffer, AbortController, AbortSignal, FormData, Blob, Intl, crypto: require('crypto').webcrypto,
+    URL, URLSearchParams, TextDecoder, TextEncoder, Buffer, AbortController, AbortSignal, FormData, Blob, Intl, crypto: require('crypto').webcrypto,
     btoa: (s) => Buffer.from(s, 'binary').toString('base64'), atob: (s) => Buffer.from(s, 'base64').toString('binary'),
     chrome: {
       runtime: { onInstalled: { addListener() {} }, onStartup: { addListener() {} }, onMessage: { addListener(fn) { ecouteur = fn; } },

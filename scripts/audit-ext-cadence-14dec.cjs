@@ -84,7 +84,8 @@ function registre(ctx, deja = 0) {
 }
 // Les voisins de la porte, neutres (compte de l'onglet = UID, aucune pause, aucun arrêt, un seul navigateur).
 function voisins(c) {
-  c.abonnementCoupeExt = async () => false; c.secuRobotDit = async () => null; c.pauseCompteBloqueDit = async () => null;
+  c.abonnementCoupeExt = async () => false; c.permisGeste = async () => ({ ok: true, plan: null, quota: null });   // (20 déc.) le permis du serveur, neutre ici
+  c.secuRobotDit = async () => null; c.pauseCompteBloqueDit = async () => null;
   c.pauseVinted = async () => null; c.compteConnecte = async () => UID; c.restrictionCompteDit = async () => null;
   c.noterPartage = async () => null; c.prendreTourPartage = async () => null; c.lirePartage = async () => ({});
   c.actionsAutresNavigateurs = async () => ({ so: {}, toutes: [], n: 0, nJour: 0 });

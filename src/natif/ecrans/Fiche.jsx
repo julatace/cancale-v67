@@ -233,6 +233,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
                   <span className="n-i29-pilule">{x.lib}</span></Puce>)}
               </div>
             </div> : null}
+            {/* (20 déc.) « Accepter seul les offres » : l'interrupteur et ce qu'il fait pour CE prix mini (rangé par FichePaire.jsx). */}
+            {blocs.miniAuto && edition !== 'mini' && (ordi || !blocs.miniAutoV4) ? blocs.miniAuto : null}
           </section> : null}
   </>;
   // (10 déc.) Le détail d'une LIGNE (la place « contexte » et ses gestes, src/DansFiche.jsx) : à l'écran de la fiche v4
@@ -389,10 +391,13 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               : sansNumero ? <span className="n-v4f-plaque" data-fiche-grand-num="" data-fiche-sans-num="">{sansNumero}</span> : null}
           </div>
           {blocs.alerte || null}
-          <DuoCases attrs={{ 'data-fd-v4-cases': '' }} cases={[
+          {/* (20 déc., revue logique n° 59) Un ACHAT sans article (une ligne « Sans N° » d'Achats) n'a pas de prix de vente : la case
+              « Prix » disait « — » (« pas su ») à côté de « Achat 30,00 € ». Elle n'est plus posée ; « Achat » prend toute la largeur. */}
+          {(() => { const achatSeul = !A && !!sans && sans.contexte === 'achat' && !prixF; const cases = [
             { cle: 'prix', libelle: T.casePrix, valeur: prixF ? (suDe(prixF, prixV) ? prixV : null) : prixLigne, onClick: prixF && prixPorte ? () => toucherFait(prixF) : null, attrs: prixF ? attrsFait(prixF, suDe(prixF, prixV), prixPorte) : null },
             { cle: 'achat', libelle: T.caseAchat, valeur: achatF ? (suDe(achatF, achatV) ? achatV : null) : (achatLigne || (achatVente ? achatVente.prix : null)), ...(achatVente && achatVente.sous !== undefined ? { sous: achatVente.sous } : {}), onClick: achatF && relierAchatVide && !suDe(achatF, achatV) ? relierAchatVide : achatF && porteDe(achatF) ? () => { if (porteDe(achatF) === 'achat') setEdition('achat'); ouvrirV4('infos'); } : null, attrs: achatF ? { ...attrsFait(achatF, suDe(achatF, achatV), porteDe(achatF)), ...(relierAchatVide && !suDe(achatF, achatV) ? { 'data-fd-achat-relier': '' } : {}) } : null },
-          ]}/>
+          ].filter((c) => !(achatSeul && c.cle === 'prix'));
+            return <DuoCases attrs={{ 'data-fd-v4-cases': '', ...(cases.length === 1 ? { 'data-v4-un': '' } : {}) }} cases={cases}/>; })()}
           {blocCarteAchat}
           {/* (17 déc., lot lots-achetes ; maquette) L'achat relié est un LOT (par identité, src/lotsAchetes.js `lotDeLArticle`) : « Lot de 4 · Nike —
               Case 3 › » ouvre le suivi du lot dans Achats ; « Prix d'achat — compté dans le lot » (le prix du lot n'est jamais divisé). Textes
@@ -412,6 +417,11 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
                 onClick={publier ? () => publierSur(s.site) : s.lien ? () => { try { window.open(s.lien, '_blank', 'noopener'); } catch (_) { /* rien */ } } : null}
                 attrs={{ 'data-fiche-site': s.site, 'data-fiche-site-etat': s.etat, ...(publier ? { 'data-fiche-publier-sur': s.site } : {}), ...(s.lien ? { 'data-fiche-site-lien': '' } : {}) }}/>;
             })}
+          </GroupeV4> : null}
+          {/* (20 déc.) « Accepter seul les offres » sur la page même de la fiche (pas derrière « ⋯ ») : SON prix mini, l'interrupteur. */}
+          {blocs.miniAutoV4 ? <GroupeV4 attrs={{ 'data-fd-mini-auto': blocs.miniAutoV4.actif ? 'on' : 'off', 'data-fd-mini-auto-mini': blocs.miniAutoV4.mini }}>
+            <RangV4 t={<span className="n-v4f-site-t"><span>{blocs.miniAutoV4.titre}</span><small>{blocs.miniAutoV4.sous}</small></span>} sw={blocs.miniAutoV4.actif}
+              onClick={() => blocs.miniAutoV4.onChange(!blocs.miniAutoV4.actif)} attrs={{ 'data-fd-mini-auto-interrupteur': '', 'aria-label': blocs.miniAutoV4.aria }}/>
           </GroupeV4> : null}
           {blocLigne}
         </div>

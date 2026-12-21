@@ -72,6 +72,12 @@ export const GESTES_AGIR = Object.freeze({
     //    la commande `republier` avec le mode « vite » (mise en ligne après 45–75 s au hasard) ou « horsligne » (coffre →
     //    brouillon → suppression, rien en ligne) ; une extension plus ancienne ignorerait le mode : jamais promis avant la 5.705.
     republierChoix: { cap: 'repubchoix', dist: 'republier', distCap: 'repubchoix' },
+    // 5.740 (`repubretouches`, 20 déc. — Julien : « retoucher moi-même ») : la commande `republier` avec SON plan des photos (vues,
+    //    gardées, ordre, retouches) ; une extension plus ancienne l'ignorerait et enverrait les photos d'origine : jamais promis.
+    republierPhotos: { cap: 'repubretouches', dist: 'republier', distCap: 'repubretouches' },
+    // 5.740 (`repubreglages`, 20 déc. — le panneau complet) : la commande `republier` avec SES réglages (titre, prix − / + %, délai) ;
+    //    une extension plus ancienne les ignorerait (titre et prix d'origine, en silence) : jamais promis.
+    republierReglages: { cap: 'repubreglages', dist: 'republier', distCap: 'repubreglages' },
     supprimer: { cap: 'supprimervinted', dist: 'supprimer', distCap: 'repubmain' },   // 5.483 : l'ancienne d'une republication à la main, SON clic « sans retour »
     baisser: { cap: 'baisseprix', dist: 'prix' },
     prix: { cap: 'baisseprix', dist: null },               // changer / remettre un prix (une hausse ne part jamais par la file)
@@ -101,6 +107,9 @@ export const GESTES_AGIR = Object.freeze({
     supprimer: { cap: 'lbcsupprime', dist: 'supprimer', distCap: 'agirtout' },
     republier: { cap: 'lbcrepublier', dist: null },   // 5.539 (4 déc.) : par le panneau seulement — copie gardée avant la suppression, même N°
     republierseul: { cap: 'lbcrepubseul', dist: null },   // 5.640 (12 déc.) : même geste, article SANS annonce Vinted — copie prise sur l'annonce Leboncoin relue
+    // `repubretoucheslbc` (21 déc. — Julien : les retouches de « Republier » aussi sur Leboncoin) : SON plan des photos, rangé dans VRM,
+    //    relu et posé sur la copie par le panneau ; une extension plus ancienne l'ignorerait (photos d'origine, en silence) : jamais promis.
+    republierPhotos: { cap: 'repubretoucheslbc', dist: null },
     publier: { cap: 'publication', dist: 'publier', distCap: 'agirtout' },
     favoris: { cap: 'lbcecrireinteresses', dist: null },
     automatisations: { cap: 'panneaucomplet', dist: null },

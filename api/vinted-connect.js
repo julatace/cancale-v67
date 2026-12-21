@@ -21,6 +21,8 @@ import { vendeurExige } from './_lib/session.js';
 import { repondreSansCleService } from './_lib/cle-service.js';
 import { corsExtension } from './_lib/cors-extension.js';
 import { accesVendeur } from './_lib/abonnement.js';
+import { planServeur } from './_lib/offres-serveur.js';
+import { PLANS_LIGNES_GESTE } from './_lib/lignes-geste.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 // ⚠️⚠️ (9 nov., défaut #5, décision de Julien) C'EST ICI, ET SEULEMENT ICI,
 //    QU'UN COMPTE VINTED NEUF SE RELIE. La migration 029 interdit à l'API de la
@@ -212,7 +214,9 @@ export default async function handler(req, res) {
   if (repondreSansCleService(res)) return;
   // La base refuse toute écriture à qui n'a plus accès (027) : la clé de service
   // ne doit pas la contourner. « Pas su » (null) ne coupe pas (abonnement.js).
-  if ((await accesVendeur(u.id)) === false) { res.status(402).json({ ok: false, raison: 'abonnement', error: "Ton abonnement VRM n'est plus actif." }); return; }
+  // (21 déc.) Le Gratuit et l'offre Extension n'ont pas VRM, mais leurs gestes de l'extension ont besoin du compte Vinted
+  // RELIÉ (la file des favoris vérifie qu'il est à lui) : la liaison leur reste ouverte (`PLANS_LIGNES_GESTE`).
+  if ((await accesVendeur(u.id)) === false && !PLANS_LIGNES_GESTE.includes((await planServeur(u.id, { obligatoire: true })).plan)) { res.status(402).json({ ok: false, raison: 'abonnement', error: "Ton abonnement VRM n'est plus actif." }); return; }
 
   let { refreshToken, accessToken, anonId, csrfToken, domain, source } = req.body || {};
   const str = (v) => (typeof v === 'string' ? v.trim() : '');

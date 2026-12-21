@@ -63,6 +63,7 @@ import { arriveeColisEmail } from './arrivee-colis.js';
 import { relireLigneMeta, SELECT_SUIVI_META, txDuColis, liensDesLignes, suiviDeLigne } from './suivi-colis.js';
 import * as T from './transporteurs.js';
 import * as D from './depart-colis.js';
+import { aExpedierVc as aExpedierVcRegle } from './vestiaire-regle.js';   // (16 déc.) la vente « à envoyer », par LA règle
 import { REQ_RELUS, avecRelus, ligneRelueDe } from './transporteur-anciens.js';   // (16 nov.) le transporteur relu sur l'étiquette des anciens bordereaux
 import { envoyerNotifTransp, notifEncoreValable } from './transporteurs-notif.js';
 import { PROPRIETAIRE_NEUTRE } from './proprietaire-email.js';
@@ -552,6 +553,59 @@ export async function passageTransporteurs({ max = MAX_APP, budgetMs = BUDGET_AP
 export const REQ_LABELS_DEPART = 'app_data?id=like.harvest_*_label_*&meta->>tx=not.is.null&select=id,tx:meta->>tx,cap:meta->>capturedAt';
 export const MAX_DEPARTS_APP = 3;
 export const MAX_DEPARTS_CRON = 6;
+// ── (16 déc., vestiaire-suivi) LE N° DE SUIVI D'UNE VENTE VESTIAIRE LU SUR SON BORDEREAU ──
+// Julien : « le bordereau a bien été capté […] mais ça n'a pas dû prendre en compte le numéro de suivi ». Le n° vient de
+// la frise (`shipmentDetails.trackingNumber`) ; quand elle ne l'a pas donné, le PDF rangé de CETTE vente
+// (`vc_label_{productId}`, relié par l'identifiant de l'article, §5) le porte. La règle des étiquettes Vinted
+// (`transporteurDuPdf` : UN transporteur nommé, UN n° de SA forme propre ; sinon rien). Une vente « à envoyer »
+// (`aExpedierVc`), avec bordereau, sans n° ; UNE par passage ; la décision est notée (`vc_etiquette_lue_{pid}`, liée à
+// l'heure du bordereau) : un même PDF n'est jamais relu. Le n° n'est écrit que s'il manque encore (comparer-échanger) ;
+// un n° rangé n'est jamais remplacé. Lecture ratée ⇒ rien d'écrit, relu au passage suivant.
+export const PREFIXE_ETIQUETTE_VC_LUE = 'vc_etiquette_lue_';
+async function lireEtiquetteVc(pid) {
+  const rows = await lireTout(`app_data?id=eq.vc_label_${pid}&select=pdf:data->>b64`);
+  if (!Array.isArray(rows)) return null;
+  return rows[0] && typeof rows[0].pdf === 'string' ? rows[0].pdf : '';
+}
+export async function completerSuiviVcParEtiquette(vcVentes) {
+  const ventes = vcVentes && typeof vcVentes === 'object' ? vcVentes : {};
+  const cands = Object.entries(ventes).filter(([id, v]) => v && typeof v === 'object' && /^\d{3,15}$/.test(id) && !normaliserSuivi(v.suivi)
+    && v.bordereau && v.bordereau.id === 'vc_label_' + id && aExpedierVcRegle(v));
+  if (!cands.length) return ventes;
+  const notes = await lireTout(`app_data?id=in.(${cands.slice(0, 50).map(([id]) => PREFIXE_ETIQUETTE_VC_LUE + id).join(',')})&select=id,bord:data->>bord`);
+  if (!Array.isArray(notes)) return ventes;
+  const dejaLu = new Map(notes.map((n) => [String(n.id).slice(PREFIXE_ETIQUETTE_VC_LUE.length), String(n.bord || '')]));
+  const c = cands.find(([id, v]) => dejaLu.get(id) !== String(v.bordereau.at || ''));
+  if (!c) return ventes;
+  const [pid, v] = c;
+  const b64 = _lirePdfBanc && _lirePdfBanc.lire ? await _lirePdfBanc.lire('vc_label_' + pid) : await lireEtiquetteVc(pid);
+  if (b64 == null) return ventes;
+  let dec = { etat: 'illisible', t: '', s: '' };
+  if (b64) {
+    try {
+      const P = await import('./transporteur-pdf.js');
+      dec = _lirePdfBanc && _lirePdfBanc.texte ? P.decisionTexteBordereau(await _lirePdfBanc.texte(b64)) : await P.transporteurDuPdf(b64);
+    } catch (_) { dec = { etat: 'illisible', t: '', s: '' }; }
+  }
+  const s = dec.etat === 'ok' && dec.s ? normaliserSuivi(dec.s) : '';
+  let ecrit = null;
+  if (s) {
+    const nom = { chronopost: 'Chronopost', shop2shop: 'Chronopost', colissimo: 'Colissimo', mondialrelay: 'Mondial Relay', vinted: 'Vinted Go' }[dec.t] || '';
+    let apres = null;
+    ecrit = await modifierCas('vc_ventes', (d) => {
+      const vv = d && d.ventes && typeof d.ventes === 'object' ? d.ventes : null;
+      const x = vv && vv[pid];
+      if (!x || typeof x !== 'object' || normaliserSuivi(x.suivi)) return undefined;
+      apres = { ...x, suivi: s, suiviDe: 'etiquette', ...(x.transporteur ? {} : nom ? { transporteur: nom } : {}) };
+      const { rev: _r, ...reste } = d;
+      return { ...reste, ventes: { ...vv, [pid]: apres } };
+    });
+    if (ecrit === null) return ventes;   // base injoignable : rien noté, relu au passage suivant
+    if (ecrit === true && apres) ventes[pid] = apres;
+  }
+  await modifierCas(PREFIXE_ETIQUETTE_VC_LUE + pid, () => ({ v: 1, bord: String(v.bordereau.at || ''), etat: dec.etat, t: dec.t || '', s, at: new Date().toISOString() }));
+  return { ...ventes };
+}
 async function lireBaseDeparts() {
   // (15 nov., lot retours-suivi) + les bordereaux de RETOUR de ses achats (le colis qu'il renvoie).
   const [rows, vc, bordsLus, retours, relus] = await Promise.all([
@@ -573,7 +627,9 @@ async function lireBaseDeparts() {
   // Un bordereau de RETOUR n'est pas un bordereau de vente : il reste lu (une fois) par `retours`.
   const bords = avecRelus(bordsLus.filter((b) => !String((b && b.id) || '').startsWith('email_bordretour_')), relus);
   const departs = D.departsParSuivi(rows) || new Map();
-  const vcVentes = vc[0] && vc[0].ventes && typeof vc[0].ventes === 'object' ? vc[0].ventes : {};
+  let vcVentes = vc[0] && vc[0].ventes && typeof vc[0].ventes === 'object' ? vc[0].ventes : {};
+  // (16 déc., vestiaire-suivi) le n° d'une vente à envoyer lu sur SON bordereau quand la frise ne l'a pas donné.
+  try { vcVentes = await completerSuiviVcParEtiquette(vcVentes); } catch (_) {}
   const relue = ligneRelueDe(relus);
   return { departs, sortants: D.sortantsDuVendeur({ vcVentes, bords, retours, etiquettes: relue ? relue.pdf : null, labels }) };
 }
