@@ -77,9 +77,15 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
       await cap(o, theme, 'ventes-toutes');
       // B1
       await aller(o, 'messages');
-      await o.pg.waitForSelector('.vg-ms-liste .vg-fil b.vrm-sensible', { timeout: 20000 }).catch(() => {});
-      const noms = await o.pg.evaluate(() => [...document.querySelectorAll('.vg-ms-liste .vg-fil-1 > b')].filter((b) => !(b.nextElementSibling && b.nextElementSibling.matches('.vg-fil-v4-ti')))
-        .map((b) => ({ t: b.textContent, coupe: b.scrollWidth > b.clientWidth + 1 })));
+      // (21 déc., emails-signaler) La rangée est devenue « façon Kops » le 18 déc. (`.vrm-kr-nom`, src/ecrans/FilsTous.jsx) : les
+      // anciens sélecteurs (`.vg-fil-1 > b`) ne trouvaient plus rien (0 fil ⇒ rouge sans rien juger). Même règle : le pseudo
+      // entier — ni débordement caché (scrollWidth), ni points de suspension, ni coupé par sa rangée (sa boîte DANS le milieu).
+      await o.pg.waitForSelector('.vg-ms-liste .vg-fil .vrm-kr-nom', { timeout: 20000 }).catch(() => {});
+      await att(o.pg, 600);
+      const noms = await o.pg.evaluate(() => [...document.querySelectorAll('.vg-ms-liste .vg-fil .vrm-kr-nom')].map((b) => {
+        const cs = getComputedStyle(b); const r = b.getBoundingClientRect(); const m = b.closest('.vrm-kr-mid'); const rm = m ? m.getBoundingClientRect() : r;
+        return { t: b.textContent, coupe: b.scrollWidth > b.clientWidth + 1 || (cs.textOverflow === 'ellipsis' && cs.overflowX !== 'visible' && b.scrollWidth > b.clientWidth) || r.right > rm.right + 1 || r.width < 1 };
+      }));
       dire(noms.length > 0 && !noms.some((n) => n.coupe), `${v} · B1 Messages · pseudo seul entier (${noms.length} fils, ${noms.filter((n) => n.coupe).length} coupés)`);
       await cap(o, theme, 'messages');
       // B4 — Aujourd'hui publie « À régler », puis Argent
