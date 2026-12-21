@@ -479,6 +479,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **20 déc. · « Où dans le stock » revient sur « À envoyer » (rangée, colonne), « Copier » au comptoir, aide « Un ordinateur toujours allumé »** · `2026-12-20-remettre-stock-copier.md` · geste : aucun.
 - **20 déc. · « Scanner une photo » (Plus › Outils, colonne › Outils)** : filigrane lu dans le navigateur (marque à clé puis ancienne, Worker, sans clé ni serveur) ⇒ trouvé · N° + article / introuvable + code / aucun lu / pas su · `2026-12-20-scanner-filigrane.md` · banc `scanner-filigrane` · geste : aucun.
 - **20 déc. · Arrivées de l’extension** : à la réouverture, les nouveautés captées (journal `capte_journal_*`, par identité) volent vers leur onglet avec la phrase du robot ; nombre sur l’onglet ; « Nouveau » surligné dans l’écran jusqu’à vu (appareil seul, rien en base) · `2026-12-20-arrivees-extension.md` · banc `arrivees-extension` · geste : aucun.
 - **19 déc. · Offres 20 € / 25 €** : Solo = UNE plateforme choisie par lui (tous ses comptes, changement tous les 30 j), Pro = toutes ; annuel 200/250 € ; supplément par compte retiré ; règle `api/_lib/plan-regle.js`, CGV 2026-12-19 · `docs/passation/2026-12-19-offres-20-25.md` · geste : créer les 4 prix Stripe (pas à pas en fin de fichier).

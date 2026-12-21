@@ -41,6 +41,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (20 déc., remettre-stock-copier) Julien : la place du Stock revient sur « À envoyer », « Copier » au comptoir, et l'aide
+  // « Un ordinateur toujours allumé » (Paramètres → Aide).
+  { id: 'stock-copier-ordi', date: '2026-12-20', titre: 'Où dans le stock, Copier le code', phrase: 'La place sur « À envoyer », Copier au comptoir.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'aide-ordinateur-allume', date: '2026-12-20', titre: 'Aide : un ordinateur toujours allumé', phrase: 'Cinq étapes, puis ton iPhone pilote le reste.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-ordinateur-allume]' },
   // (20 déc., arrivées) Julien : « je veux une animation des achats qui sont arrivés […] avec le petit commentaire du robot ».
   { id: 'arrivees-extension', date: '2026-12-20', titre: 'Ce que l’extension a rangé, en direct', phrase: 'Les nouveautés volent vers leur onglet, surlignées dedans.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (20 déc., scanner-filigrane) Julien : « un endroit où on peut scanner une photo et VRM te dit s'il y a un filigrane avec un numéro ».
