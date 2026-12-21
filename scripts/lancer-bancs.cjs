@@ -130,6 +130,8 @@ Object.assign(DUREES_CI, {
   'liens-ecrans': 240,   // (13 déc., fix-liens-13dec) 4 combinaisons × 13 liens + Quoi de neuf (~3 min ici)
   'ligne-transport': 240,   // (13 déc., ligne-transport) Ventes + Achats, 390 clair et sombre
   'rangees-articles': 200,   // (18 déc., rangees-articles) Achats, Ventes, Annonces à 1512 (sombre, clair) + 390 sombre
+  'publier-article': 330,   // (21 déc., bancs-publier) 4 scènes × 390 sombre/clair + 1512, le vrai fond dans une VM (~5 min ici, machine chargée)
+  'atelier-vente': 420,   // (21 déc., bancs-publier) 6 passes (article, vrac, IA) à 390 et 1512 (~7 min ici, machine chargée)
   'parcours-iphone': 420,   // (18 déc., B5) la journée au doigt, 390, un thème (~7 min ici, machine chargée)
   'sans-feuille-seule': 486, 'accessibilite': 909, 'accessibilite-clavier': 437, 'imprimer-compte-exact': 433, 'navigation-tache': 429,
   'aujourdhui-portes-27nov': 348, 'argent-pas-calcule': 150, 'onglets-v3': 303, 'vrai-benefice': 287, 'iphone-reprise': 268, 'charge-navigateur': 431,
