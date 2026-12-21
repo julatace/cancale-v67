@@ -135,8 +135,9 @@ const root=createRoot(document.getElementById('root'));window.afficher=()=>root.
       await p.evaluate(() =>
         window.dispatchEvent(new Event("vrm:ouvrir-adresses")),
       );
+      // (20 déc.) on ATTEND le rendu (le CI est plus lent que l'ordinateur) : invisible après 5 s = rouge.
       check(
-        await p.locator("[data-reglage-adresses]").isVisible(),
+        await p.locator("[data-reglage-adresses]").waitFor({ state: "visible", timeout: 5000 }).then(() => true, () => false),
         "le raccourci existant ouvre toujours les adresses",
       );
       check(
