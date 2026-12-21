@@ -15,7 +15,7 @@
   color: var(--n-v3-encre, var(--n-encre, currentColor)) !important; font-variant-numeric: tabular-nums !important;
 }
 :root:root body .n-delai.is-grand .n-delai-n { font-size: 13px !important; font-weight: 800 !important; letter-spacing: -0.03em !important; }
-:root:root body .n-delai.is-grand .n-delai-u { margin-left: 1px !important; font-weight: 600 !important; opacity: 0.72 !important; }
+:root:root body .n-delai.is-grand .n-delai-u { margin-left: 2px !important; font-weight: 600 !important; opacity: 0.72 !important; }
 :root:root body .n-delai.is-grand .n-delai-env { margin-right: 1px !important; font-weight: 600 !important; opacity: 0.72 !important; }
 :root:root body .n-delai.is-grand.is-estime .n-delai-n { font-size: 12px !important; }
 :root:root body .n-delai.is-grand.is-presse { color: var(--n-accent) !important; }

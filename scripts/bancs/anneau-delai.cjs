@@ -76,10 +76,11 @@ const mesureAnneaux = (pg, sel) => pg.evaluate((sel) => {
     const reste = a.querySelector('.n-delai-reste'), piste = a.querySelector('.n-delai-piste');
     const rr2 = a.querySelector('.n-delai-remplit'); const R = rr2 ? Number(rr2.getAttribute('r')) : NaN; const off = rr2 ? parseFloat(getComputedStyle(rr2).strokeDashoffset) : NaN;
     // (21 déc., achats-design — « comme dans Kops ») l'anneau GRAND : sa boîte, et le temps restant DEDANS (la boîte du texte dans celle de l'anneau).
-    const tb = (a.querySelector('.n-delai-texte') || a).getBoundingClientRect();
-    const dedans = tb.left >= r.left - 0.5 && tb.right <= r.right + 0.5 && tb.top >= r.top - 0.5 && tb.bottom <= r.bottom + 0.5;
+    // (le DESSIN, pas le span qui porte l'anneau ET son texte : un « 3 j » écrit à côté du petit rond est dans le span, pas dans le cercle)
+    const tb = (a.querySelector('.n-delai-texte') || a).getBoundingClientRect(), sv = (a.querySelector('svg') || a).getBoundingClientRect();
+    const dedans = tb.left >= sv.left - 0.5 && tb.right <= sv.right + 0.5 && tb.top >= sv.top - 0.5 && tb.bottom <= sv.bottom + 0.5;
     const rogne = [...a.querySelectorAll('.n-delai-texte, .n-delai-texte *')].some((t) => t.scrollWidth > t.clientWidth + 1 && getComputedStyle(t).overflowX !== 'visible');
-    return { taille: a.getAttribute('data-anneau-taille') || '', dedans, rogne, part: Number(a.getAttribute('data-anneau-part')), dessin: Number.isFinite(off) && R > 0 ? 1 - off / (2 * Math.PI * R) : null, heures: a.getAttribute('data-anneau-heures'), fin: a.getAttribute('data-anneau-fin') === '1', teinteAttr: a.getAttribute('data-anneau-teinte'), debut: a.getAttribute('data-anneau-debut'), jours: a.getAttribute('data-anneau-jours'), source: a.getAttribute('data-anneau-source'), sorte: a.getAttribute('data-anneau-sorte'), presse: a.classList.contains('is-presse'),
+    return { taille: a.getAttribute('data-anneau-taille') || '', dedans, rogne, sw: Math.round(sv.width), sh: Math.round(sv.height), part: Number(a.getAttribute('data-anneau-part')), dessin: Number.isFinite(off) && R > 0 ? 1 - off / (2 * Math.PI * R) : null, heures: a.getAttribute('data-anneau-heures'), fin: a.getAttribute('data-anneau-fin') === '1', teinteAttr: a.getAttribute('data-anneau-teinte'), debut: a.getAttribute('data-anneau-debut'), jours: a.getAttribute('data-anneau-jours'), source: a.getAttribute('data-anneau-source'), sorte: a.getAttribute('data-anneau-sorte'), presse: a.classList.contains('is-presse'),
       texte, nom, couleur: getComputedStyle(a).color, gras: Number(getComputedStyle(a.querySelector('.n-delai-texte') || a).fontWeight), teinte: teinte(getComputedStyle(a).color),
       pointilles: !!(piste && piste.getAttribute('stroke-dasharray') && reste && reste.getAttribute('stroke-dasharray') === piste.getAttribute('stroke-dasharray')),
       coupe: clip.slice(0, 3), dansEcran: r.left >= -0.5 && r.right <= innerWidth + 0.5, dansRangee: r.left >= rr.left - 0.5 && r.right <= rr.right + 0.5,
@@ -126,7 +127,7 @@ let LE;
         dit(verif.every((r) => !r.anneau) && !A.some((x) => /XA100000004FR/.test(x.cle)), `${T} A5 le colis à la date dépassée : aucun anneau`, JSON.stringify(verif));
         dit(!m.deborde && A.every((x) => x.dansEcran && x.dansRangee && !x.coupe.length && x.w >= 15), `${T} G Achats : rien ne déborde, l'anneau n'est pas coupé`, JSON.stringify(A.map((x) => [x.texte, x.w, x.dansEcran, x.dansRangee, x.coupe])));
         // K (21 déc., achats-design) « comme dans Kops » : l'anneau de 32 à 40 px, le temps restant écrit DEDANS, jamais rogné.
-        dit(A.length > 0 && A.every((x) => x.taille === 'grand' && x.w >= 32 && x.w <= 40 && x.h >= 32 && x.dedans && !x.rogne), `${T} K Achats : l'anneau grand (32–40 px), le temps restant dedans`, JSON.stringify(A.map((x) => [x.texte, x.taille, x.w, x.h, x.dedans, x.rogne])));
+        dit(A.length > 0 && A.every((x) => x.taille === 'grand' && x.sw >= 32 && x.sw <= 40 && x.sh >= 32 && x.dedans && !x.rogne), `${T} K Achats : l'anneau grand (32–40 px), le temps restant dedans`, JSON.stringify(A.map((x) => [x.texte, x.taille, x.sw, x.sh, x.dedans, x.rogne])));
       });
       await essaie(`${T} Ventes`, async () => {
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=cat_ventes' })));
@@ -144,7 +145,7 @@ let LE;
         // V2 : vendue il y a 2 j, limite ESTIMÉE (fin du jour vente + 7, Paris) : pointillés, « ≈ », jamais pleine, jamais l'accent.
         dit(!!est && est.pointilles && /^≈/.test(est.texte.trim()) && est.part > 0.15 && est.part <= 0.85 && !est.fin && !est.presse, `${T} V2 la limite estimée : pointillés, « ≈ », jamais pleine ni l'accent`, JSON.stringify(est));
         dit(!m.deborde && A.every((x) => x.dansEcran && !x.coupe.length && !x.dateDeux), `${T} G Ventes : rien ne déborde, l'anneau n'est pas coupé, la date pas deux fois`, JSON.stringify(A.map((x) => [x.jours, x.coupe, x.dateDeux])));
-        dit(A.length > 0 && A.every((x) => x.taille === 'grand' && x.w >= 32 && x.w <= 40 && x.h >= 32 && x.dedans && !x.rogne), `${T} K Ventes « À envoyer » : l'anneau grand (32–40 px), le temps restant dedans`, JSON.stringify(A.map((x) => [x.texte, x.taille, x.w, x.h, x.dedans, x.rogne])));
+        dit(A.length > 0 && A.every((x) => x.taille === 'grand' && x.sw >= 32 && x.sw <= 40 && x.sh >= 32 && x.dedans && !x.rogne), `${T} K Ventes « À envoyer » : l'anneau grand (32–40 px), le temps restant dedans`, JSON.stringify(A.map((x) => [x.texte, x.taille, x.sw, x.sh, x.dedans, x.rogne])));
       });
       dit(!journal.erreurs.length, `${T} aucune erreur de page`, journal.erreurs.join(' | '));
       await o.ctx.close();

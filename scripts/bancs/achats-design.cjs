@@ -1,6 +1,6 @@
 // ═════════════════════════════════════════════════════════════════════════════
 //  BANC « ACHATS, LA CARTE DE RETRAIT » (21 déc., achats-design — Julien : « tu peux faire beaucoup mieux », l'anneau « comme dans
-//  Kops »). Achats → À retirer, 390 tactile sombre, 1512 sombre, 390 clair.
+//  Kops »). Achats → À retirer, 390 tactile sombre, 1512 sombre, 390 clair, 1512 clair.
 //  Base INVENTÉE (dépôt public) : CINQUANTE achats au MÊME titre (« Baskets banc identiques – Taille 42 »), chacun SA photo (une image
 //  inventée en data:, une couleur et son n°). Trois colis au point :
 //    · C1 (code 410001) : le n° de suivi de l'achat 9820017, lu sur SA commande, et l'e-mail du transporteur au même n° (limite J+3) ;
@@ -11,7 +11,8 @@
 //    P2 la carte de C3 (même titre, aucune identité) ne montre AUCUNE photo : la case calme ;
 //    P3 aucune carte ne montre la photo d'un autre achat (50 titres identiques : seule l'identité choisit) ;
 //    P4 la photo est GRANDE : ≥ 64 px (72 au téléphone, 64 à l'ordinateur) ;
-//    A1 l'anneau est GRAND (32 à 40 px) sur chaque carte à la limite LUE, le temps restant (« 3 j », « 1 j ») écrit DEDANS ;
+//    A1 l'anneau est GRAND (32 à 40 px) sur chaque carte à la limite LUE, le temps restant (« 3 j », « 1 j ») écrit DEDANS (la boîte
+//       du texte dans celle du DESSIN, le cercle — pas dans le span qui le porte) ;
 //    A2 il est à droite, à côté du code (même rangée, au plus 28 px entre eux), le code en chasse fixe ≥ 20 px ;
 //    A3 rien n'est coupé sur une carte (aucun texte rogné, ni « … ») ; « Date limite pas sue » s'écrit en entier ;
 //    T1 la tête ne redit pas le nombre en grand (aucun chiffre ≥ 28 px) ; T2 au plus un bouton plein ; aucune erreur de page.
@@ -69,11 +70,11 @@ const lire = (pg) => pg.evaluate(() => {
     const pl = li.querySelector('[data-av-code]');
     // Rogné : un texte dont la boîte coupe le contenu (débordement caché) ou qui finit par des points de suspension.
     const coupes = [...li.querySelectorAll('*')].filter(vis).filter((e) => { const s = getComputedStyle(e); const t = (e.textContent || '').trim(); if (!t || e.classList.contains('vrm-sr')) return false;
-      const rogne = (s.overflowX !== 'visible' || s.textOverflow === 'ellipsis') && e.scrollWidth > e.clientWidth + 1 && e.children.length === 0;
+      const rogne = (s.overflowX !== 'visible' || s.textOverflow === 'ellipsis') && e.scrollWidth > e.clientWidth + 1 && (e.children.length === 0 || s.textOverflow === 'ellipsis');
       const lignes = s.webkitLineClamp && s.webkitLineClamp !== 'none' && e.scrollHeight > e.clientHeight + 2;
       return rogne || lignes || /…$/.test(t); }).map((e) => (e.textContent || '').trim().slice(0, 40));
-    return { code: li.getAttribute('data-av-rangee-code') || '', photoAttr: li.getAttribute('data-av-photo') || '', imgs, vig: vig ? boite(vig) : null,
-      anneau: an ? { taille: an.getAttribute('data-anneau-taille') || '', texte: anT ? anT.textContent.trim() : '', b: boite(an), tb: anT ? boite(anT) : null, source: an.getAttribute('data-anneau-source') } : null,
+    return { carte: boite(li), code: li.getAttribute('data-av-rangee-code') || '', photoAttr: li.getAttribute('data-av-photo') || '', imgs, vig: vig ? boite(vig) : null,
+      anneau: an ? { taille: an.getAttribute('data-anneau-taille') || '', texte: anT ? anT.textContent.trim() : '', b: boite(an.querySelector('svg') || an), tb: anT ? boite(anT) : null, source: an.getAttribute('data-anneau-source') } : null,
       plaque: pl ? { ...boite(pl), police: getComputedStyle(pl).fontFamily, taille: parseFloat(getComputedStyle(pl).fontSize) } : null,
       texte: (li.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 240), coupes };
   });
@@ -88,7 +89,7 @@ const lire = (pg) => pg.evaluate(() => {
   const Jn = B.journal('achats-design');
   const P = Object.fromEntries(Array.from({ length: 50 }, (_, k) => [photoDe(k + 1), k + 1]));
   try {
-    for (const vue of (process.env.VUES ? process.env.VUES.split(',') : ['tel-sombre', 'ordi-sombre', 'tel'])) {
+    for (const vue of (process.env.VUES ? process.env.VUES.split(',') : ['tel-sombre', 'ordi-sombre', 'tel', 'ordi'])) {
       const { pg, ctx, J: Jp } = await B.ouvrir(nav, vue, base());
       try {
         await B.demarrer(pg, ICI, 'achats');
@@ -115,7 +116,7 @@ const lire = (pg) => pg.evaluate(() => {
         Jn.dit(vue, 'A1 l’anneau est grand (32–40 px), le temps restant écrit dedans (« 3 j », « 1 j »)',
           an.every((a) => a && a.taille === 'grand' && a.b.w >= 32 && a.b.w <= 40 && a.b.h >= 32 && a.tb && a.tb.l >= a.b.l && a.tb.r <= a.b.r && a.tb.t >= a.b.t && a.tb.b <= a.b.b && /^\d+\s?[a-zA-Z.]+$/.test(a.texte))
             && /^3\s?j$/.test(an[0] && an[0].texte) && /^1\s?j$/.test(an[1] && an[1].texte), JSON.stringify(an.map((a) => a && { t: a.taille, w: Math.round(a.b.w), texte: a.texte, dedans: !!a.tb && a.tb.l >= a.b.l && a.tb.r <= a.b.r })));
-        const cote = [c1, c2].map((x) => (x && x.anneau && x.plaque ? { ecart: Math.round(x.plaque.l - x.anneau.b.r), dy: Math.round(Math.abs(x.plaque.cy - x.anneau.b.cy)), droite: x.anneau.b.l > (x.vig ? x.vig.r : 0) + 80, police: x.plaque.police, taille: x.plaque.taille } : null));
+        const cote = [c1, c2].map((x) => (x && x.anneau && x.plaque ? { ecart: Math.round(x.plaque.l - x.anneau.b.r), dy: Math.round(Math.abs(x.plaque.cy - x.anneau.b.cy)), droite: x.anneau.b.l >= (x.vig ? x.vig.r : x.carte.l) && x.plaque.r <= x.carte.r, police: x.plaque.police, taille: x.plaque.taille } : null));
         Jn.dit(vue, 'A2 l’anneau est à droite, à côté du code (même rangée, ≤ 28 px), le code en chasse fixe ≥ 20 px',
           cote.every((c) => c && c.ecart >= 0 && c.ecart <= 28 && c.dy <= 8 && c.droite && /mono|menlo/i.test(c.police) && c.taille >= 20), JSON.stringify(cote));
         Jn.dit(vue, 'A3 rien n’est coupé sur une carte ; « Date limite pas sue » s’écrit en entier', m.cartes.every((x) => !x.coupes.length) && !!c3 && /Date limite pas sue/.test(c3.texte) && !m.deborde,
