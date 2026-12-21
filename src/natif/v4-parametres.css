@@ -10,6 +10,10 @@
 
 @layer vrm-v3 {
 
+/* (21 déc., parametres-clairs — conseils design : « en sombre, jamais de blanc pur ») Le texte principal de Paramètres, la nuit :
+   un blanc à peine adouci (#F2F2F4, 17,6:1 sur la carte #17171A) — le blanc que Julien a choisi le 17 déc., sans l'éblouissement. */
+:root[data-theme="dark"] body .vrm-set { --n-v3-encre: #F2F2F4; }
+
 /* ═══ Le conteneur, au téléphone : la colonne de la maquette (22 de chaque côté) ═══ */
 :root:root body .vrm-set.vrm-pm[data-reglages-disposition="telephone"] { padding: 0 22px 34px !important; margin: 0 !important; background: none !important; }
 /* La tête de la page (le titre est dans la barre v3) : plus de « ? », plus de second titre ; le statut de l'enregistrement reste

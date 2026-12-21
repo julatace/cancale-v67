@@ -1,5 +1,8 @@
 // fr · Paramètres et Menu au dessin v4 (9 déc., maquettes 23 et 25–45 validées) — src/ecrans/Reglages.jsx, src/App.jsx
 export default {
+  "pmc.champ.email": "Nouvelle adresse e-mail",
+  "pmc.champ.mdp": "Nouveau mot de passe",
+  "pmc.err.email": "Il manque la fin de l’adresse",
   "pmc.g.extension": "Extension",
   "pmc.d.automatismes-ecran": "Ce qui part seul, compte par compte",
   "pmc.l.automatismes-ecran": "Mes automatismes",

@@ -2461,14 +2461,25 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
              : M==='pw'  ? <span data-mdp-aide={MDP_MIN}>{tr('reglages.mdp.aide', { n: MDP_MIN })}</span>
              : <>Tes données restent dans ton compte. Seul <b style={{color:C.text}}>ce navigateur</b> est vidé.</>}
         </span>}>
+          {/* (21 déc., parametres-clairs — conseils design « formulaires ») Le NOM du champ au-dessus (jamais une invite seule),
+              et ce qui ne va pas dit PENDANT la frappe, en gris (jamais en rouge) ; l'erreur du serveur reste dite au toucher. */}
+          {M!=='out' && <label htmlFor="vrm-acct-champ" className="pmc-champ-nom" data-pmc-champ-nom={M} style={{display:'block',marginTop:14,fontSize:13,lineHeight:'17px',fontWeight:500,color:C.text}}>{tr(M==='pw'?'pmc.champ.mdp':'pmc.champ.email')}</label>}
           {M!=='out' && (
-            <input autoFocus type={M==='pw'?'password':'email'} inputMode={M==='email'?'email':undefined}
-              autoComplete={M==='pw'?'new-password':'email'} autoCapitalize="none" aria-label={M==='pw'?'Nouveau mot de passe':'Nouvelle adresse e-mail'}
-              placeholder={M==='email'?'nouvelle@adresse.com':'Nouveau mot de passe'}
+            <input id="vrm-acct-champ" autoFocus type={M==='pw'?'password':'email'} inputMode={M==='email'?'email':undefined}
+              autoComplete={M==='pw'?'new-password':'email'} autoCapitalize="none"
+              aria-describedby="vrm-acct-vive"
+              placeholder={M==='email'?'nouvelle@adresse.com':undefined}
               value={acct.val} onChange={e=>setAcct(a=>({...a,val:e.target.value,err:''}))}
               onKeyDown={e=>{ if(e.key==='Enter') valider(); }} className="vrm-fs-champ"
-              style={{width:'100%',boxSizing:'border-box',marginTop:12,padding:'13px 14px',fontSize:17,minHeight:44,color:C.text,fontFamily:'inherit'}}/>
+              style={{width:'100%',boxSizing:'border-box',marginTop:6,padding:'13px 14px',fontSize:17,minHeight:44,color:C.text,fontFamily:'inherit'}}/>
           )}
+          {M!=='out' && !acct.err && (() => {
+            const v = String(acct.val || '').trim();
+            let vive = '';
+            if (M === 'email' && v.length >= 3 && v.includes('@') && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)) vive = tr('pmc.err.email');
+            if (M === 'pw' && acct.val) { const r = raisonMotDePasse(acct.val, (AUTH.user && AUTH.user.email) || ''); if (r) vive = tr(CLE_RAISON[r], { n: MDP_MIN }); }
+            return <div id="vrm-acct-vive" role="status" aria-live="polite" data-pmc-vive={vive ? '1' : '0'} data-texte-net="" style={{minHeight:17,fontSize:13,lineHeight:'17px',color:C.muted,marginTop:6,fontVariantNumeric:'normal'}}>{vive}</div>;
+          })()}
           {M==='pw' && acct.codeEnvoye && (
             <div data-mdp-code="">
               <div role="status" data-texte-net="" style={{fontSize:13,color:C.text,marginTop:10,lineHeight:1.4,fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>{tr('reglages.mdp.codeEnvoye')}</div>
