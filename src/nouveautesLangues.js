@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'arrivees-kops': {
+    en: ['What Kops brought in', 'New Kops purchases and messages marked “New”.'],
+    es: ['Lo que trajo Kops', 'Compras y mensajes nuevos de Kops marcados «Nuevo».'],
+    it: ['Ciò che ha portato Kops', 'Nuovi acquisti e messaggi Kops segnati «Nuovo».'],
+    de: ['Was Kops gebracht hat', 'Neue Kops-Käufe und -Nachrichten als „Neu“ markiert.'],
+  },
   'arrivees-extension': {
     en: ['What the extension filed, live', 'New items fly to their tab, highlighted inside.'],
     es: ['Lo que la extensión guardó, en directo', 'Las novedades vuelan a su pestaña, resaltadas dentro.'],
