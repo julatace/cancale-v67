@@ -76,7 +76,14 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
         const d0 = [0, 1, 2, 3, 4, 5].map((k) => annonce(k));
         await m.f.ctx.storeHarvest('www.vinted.fr', 'listings', PID, dressing(d0));
         await m.f.ctx.storeHarvest('www.vinted.fr', 'orders_sold', '', ventes([vente(93001, 'Puma Suede', 40, new Date(Date.now() - 3 * 864e5).toISOString())]));
-        await ecouter(t.pg, 3500);   // le point de départ (dit une fois)
+        // le point de départ (dit une fois) : attendu jusqu'à ce qu'il soit dit puis fini — la page peut parler encore de « Allumé »
+        const depart = en ? /^Read, in VRM/ : /^Lu, dans VRM/;
+        let vuDepart = false; const finD = Date.now() + 15000;
+        while (Date.now() < finD) { const e = await t.pg.evaluate(LIRE).catch(() => null); if (e && e.parle && depart.test(e.dit)) { vuDepart = true; break; } await t.pg.waitForTimeout(70); }
+        dit(vuDepart, `D0 ${V.nom} : la 1re lecture (point de départ) est dite`);
+        const finS = Date.now() + 12000;
+        while (Date.now() < finS) { const e = await t.pg.evaluate(LIRE).catch(() => null); if (!e || !e.parle) break; await t.pg.waitForTimeout(70); }
+        await t.pg.waitForTimeout(400);
         for (let i = 0; i < 5; i++) await m.f.ctx.storeHarvest('www.vinted.fr', 'listings', PID, dressing(d0));
         const redit = await ecouter(t.pg, 3000);
         dit(redit.length === 0, `D1 ${V.nom} : la même lecture relue 5 fois ⇒ rien n'est redit`, JSON.stringify(redit));
