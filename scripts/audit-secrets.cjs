@@ -59,6 +59,10 @@ const REGLES = [
     "une URL `/exec` suffit à invoquer le script : c'est une capacité, pas un lien"],
 ];
 
+const FICHIER_EDITEUR = path.join(R, 'public', 'legal', 'editeur.js');
+const EDITEUR_PERMIS = (f, nom, l) => f === FICHIER_EDITEUR
+  && ((nom === 'aucun SIRET en dur' && /^\s*siret:\s*'\d{14}',/.test(l)) || (nom === 'aucune adresse postale en dur' && /^\s*adresse:\s*'[^'\n]+',/.test(l)));
+
 for (const [nom, motif, pourquoi] of REGLES) {
   const trouves = [];
   for (const f of CIBLES) {
@@ -71,10 +75,32 @@ for (const [nom, motif, pourquoi] of REGLES) {
       if (/^\s*(\/\/|\*|#)/.test(l)) continue;
       // (5 nov.) Une donnée INVENTÉE pour une démonstration se signale par le mot
       // « Exemple » (ou « -Test ») dans la valeur même : jamais une vraie adresse.
+      // (20 déc., décision de Julien) Seule exception, comme l'adresse de contact : l'ÉDITEUR du site (LCEN art. 6-III,
+      // C. conso L111-1) — son SIRET et son adresse sont publics par la loi — dans public/legal/editeur.js SEULEMENT, champs
+      // `siret:` et `adresse:` de l'objet VRM_EDITEUR. Les contrôles ci-dessous vérifient qu'ils n'en sortent pas.
+      if (EDITEUR_PERMIS(f, nom, l)) continue;
       if (motif.test(l) && !/Exemple|Ville-Test|exemple\.test/.test((l.match(motif) || [''])[0])) trouves.push(path.relative(R, f) + ':' + (i + 1));
     }
   }
   trouves.length ? nok(nom, pourquoi + ' → ' + trouves.slice(0, 4).join(', ')) : ok(nom);
+}
+
+// (20 déc.) L'identité de l'éditeur ne sort pas de public/legal/editeur.js : ni son SIRET ni son adresse ailleurs dans le
+// code livré, et aucun code de facture ne lit VRM_EDITEUR (sinon un nouveau vendeur trouverait l'éditeur sur SES factures).
+{
+  delete globalThis.VRM_EDITEUR;
+  try { require(FICHIER_EDITEUR); } catch (_) {}
+  const E = globalThis.VRM_EDITEUR || {};
+  const valeurs = [E.siret, E.adresse].filter((v) => typeof v === 'string' && v.trim().length >= 9).map((v) => v.trim());
+  const sorties = [], factures = [];
+  for (const f of CIBLES) {
+    if (f === FICHIER_EDITEUR) continue;
+    const txt = fs.readFileSync(f, 'utf8');
+    if (valeurs.some((v) => txt.includes(v))) sorties.push(path.relative(R, f));
+    if (/factur/i.test(path.relative(R, f)) && /VRM_EDITEUR/.test(txt)) factures.push(path.relative(R, f));
+  }
+  sorties.length ? nok("l'identité de l'éditeur ne vit que dans public/legal/editeur.js", sorties.slice(0, 4).join(', ')) : ok("l'identité de l'éditeur ne vit que dans public/legal/editeur.js");
+  factures.length ? nok("aucun code de facture ne lit l'éditeur (pas de valeur par défaut sur les factures des vendeurs)", factures.join(', ')) : ok("aucun code de facture ne lit l'éditeur (pas de valeur par défaut sur les factures des vendeurs)");
 }
 
 // Le fichier d'exemple existe et ne porte AUCUNE valeur
