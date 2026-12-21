@@ -202,6 +202,13 @@
   @media (max-height: 900px) and (hover: hover) and (pointer: fine) { html:root:root:root:root body nav.n-laterale[data-n-laterale] { --lat-h: 40px; --lat-groupe: 16px; } }
   @media (max-height: 820px) and (hover: hover) and (pointer: fine) { html:root:root:root:root body nav.n-laterale[data-n-laterale] { --lat-h: 36px; --lat-groupe: 14px; --lat-titre: 4px; --lat-tete: 12px; --lat-pied: 8px; padding-block: 12px 8px !important; } }
   @media (max-height: 720px) and (hover: hover) and (pointer: fine) { html:root:root:root:root body nav.n-laterale[data-n-laterale] { --lat-h: 32px; --lat-entre: 1px; --lat-groupe: 10px; --lat-titre: 2px; --lat-tete: 8px; --lat-pied: 6px; padding-block: 8px 6px !important; } }
+  /* (21 déc., train app 3) Les MÊMES paliers quand la densité (« 125 % », `vrm_zoom`) rend la page plus basse que la fenêtre : une @media
+     ne voit pas `zoom`, App.jsx `poserHautZoom` pose le palier de la hauteur rendue sur la racine (banc iphone-reprise O, zoom 1.25). */
+  @media (hover: hover) and (pointer: fine) {
+    html[data-vrm-haut-zoom="900"]:root:root:root:root body nav.n-laterale[data-n-laterale] { --lat-h: 40px; --lat-groupe: 16px; }
+    html[data-vrm-haut-zoom="820"]:root:root:root:root body nav.n-laterale[data-n-laterale] { --lat-h: 36px; --lat-groupe: 14px; --lat-titre: 4px; --lat-tete: 12px; --lat-pied: 8px; padding-block: 12px 8px !important; }
+    html[data-vrm-haut-zoom="720"]:root:root:root:root body nav.n-laterale[data-n-laterale] { --lat-h: 32px; --lat-entre: 1px; --lat-groupe: 10px; --lat-titre: 2px; --lat-tete: 8px; --lat-pied: 6px; padding-block: 8px 6px !important; }
+  }
 
   /* ── La tête : « VRM. » à gauche, « Réduire » à droite ; dessous, « Nouveau » sur toute la largeur — à la forme de la famille des
      boutons (pilule 44, libellé 15/600) ; son disque d'encre dit « action » sans faire un second plein à l'écran. ── */

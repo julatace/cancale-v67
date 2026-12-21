@@ -31288,6 +31288,21 @@ const readZoom = () => { try { return localStorage.getItem(ZOOM_KEY) || '1'; } c
 // page, et il reste une bande vide sur la droite. Il faut lui rendre la largeur
 // perdue — et en PIXELS, pas en `vw` : à l'intérieur d'un élément zoomé, `vw`
 // est zoomé lui aussi, donc il s'annule tout seul.
+// (21 déc., train app 3) Une @media (max-height) ne voit pas la densité : à 1512 × 950 en « 125 % », la page n'a que 760 px de haut
+// mais la colonne de l'ordinateur gardait ses paliers de 950 — « Scanner colis » et « Scanner photo » (Outils) passaient sous la carte
+// du compte (banc iphone-reprise O). Le palier de la hauteur RENDUE (hauteur ÷ densité) est posé sur la racine ; ses valeurs sont
+// celles des @media de src/natif/v4-ordinateur.css §7, rien d'autre. Un attribut seulement, et seulement s'il change.
+const PALIERS_HAUT = [720, 820, 900];
+const poserHautZoom = () => {
+  try {
+    const d = document.documentElement;
+    const f = parseFloat(d.style.zoom) || 1;
+    const h = (window.innerHeight || 0) / f;
+    const p = f > 1 && h > 0 ? PALIERS_HAUT.find((x) => h <= x) : undefined;
+    const v = p ? String(p) : null;
+    if (d.getAttribute('data-vrm-haut-zoom') !== v) { if (v) d.setAttribute('data-vrm-haut-zoom', v); else d.removeAttribute('data-vrm-haut-zoom'); }
+  } catch (_) {}
+};
 const applyZoom = (z) => {
   try {
     const d = document.documentElement;
@@ -31317,6 +31332,7 @@ const applyZoom = (z) => {
       d.style.setProperty('--vrm-dezoom', String(Math.round(1000 / f) / 1000));
     }
   } catch (_) {}
+  poserHautZoom();
 };
 // ⟦→ ecrans/Reglages.jsx #38⟧
 const enTeteSession = () => (AUTH.session && AUTH.session.access_token ? { Authorization: `Bearer ${AUTH.session.access_token}` } : {});
@@ -33699,7 +33715,7 @@ function AppCoeur() {
     // document en plein défilement. Même largeur, même réglage ⇒ rien à refaire. Une rotation (`orientationchange`) refait
     // toujours tout, comme avant.
     let derniere=null;
-    const onResize=(e)=>{ const cle=(window.innerWidth||0)+'|'+readZoom()+'|'+lireTailleTexte()+'|'+(window.devicePixelRatio||1); if(e && e.type==='resize' && cle===derniere) return; derniere=cle; applyZoom(readZoom()); };
+    const onResize=(e)=>{ const cle=(window.innerWidth||0)+'|'+readZoom()+'|'+lireTailleTexte()+'|'+(window.devicePixelRatio||1); if(e && e.type==='resize' && cle===derniere) { poserHautZoom(); return; } derniere=cle; applyZoom(readZoom()); };
     onResize();
     window.addEventListener('resize',onResize);
     window.addEventListener('orientationchange',onResize);
