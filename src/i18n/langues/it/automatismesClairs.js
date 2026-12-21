@@ -325,4 +325,11 @@ export default {
   "acr.ex.article": "Air Max 90",
   "acr.pq": "Ogni impostazione vale per l’account scelto e si salva subito. L’estensione la rilegge prima di ogni invio. Attivare chiede sempre la tua conferma.",
   "acr.pq.offre": "«Cosa partirà» viene da conversazioni già lette; l’estensione ricontrolla tutto (vendita, pagamento, valutazione) prima di scrivere.",
+  "acr.colissimo": "Colissimo: consegna",
+  "acr.colissimo.relais": "Punto di ritiro",
+  "acr.colissimo.boite": "Cassetta postale",
+  "acr.bord.passuSous": "Apri Vendite una volta per rileggerle.",
+  "acr.bord.aucune": "Nessuna vendita senza etichetta",
+  "acr.bord.avant": "spedire prima di {jour}",
+  "acr.pq.bord": "«Cosa partirà»: le vendite Vinted di questo account da spedire di cui VRM non ha ancora ricevuto l’etichetta. L’estensione, aperta su Vinted, la genera appena letta la vendita, una volta per vendita.",
 };

@@ -125,7 +125,7 @@ export default function FeuilleGuide({ a, allumer = false, etat, load, save = nu
             attrs={{ 'data-auto-trace-ligne': trace.cle }}/>
         </Groupe>
       ) : null}
-      <Pourquoi attrs={{ 'data-auto-feuille-pourquoi': '' }}>{serveur && etat && etat.actif === null ? <p data-auto-serveur-passu="">{tr('ac.f.serveur.passu')}</p> : null}<p>{tr('ac.a.' + a.cle + '.pq')}</p></Pourquoi>
+      <Pourquoi attrs={{ 'data-auto-feuille-pourquoi': '' }}>{serveur && etat && etat.actif === null ? <p data-auto-serveur-passu="">{tr('ac.f.serveur.passu')}</p> : null}<p>{tr('ac.a.' + a.cle + '.pq')}</p>{EDITION[a.cle] ? <p>{tr('acr.pq')}</p> : null}{a.cle === 'offreAcceptee' ? <p>{tr('acr.pq.offre')}</p> : null}{a.cle === 'bordereau' ? <p>{tr('acr.pq.bord')}</p> : null}</Pourquoi>
     </Feuille>
   );
 }

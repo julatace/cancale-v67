@@ -277,6 +277,9 @@ export function journalAutomatismes(presences, maintenant = Date.now(), max = 20
 //   note / precieux                                    — SES conditions (l'offre acceptée)
 //   contre    { section, champ }                      — la contre-offre en plus (une autre section du même compte)
 export const EDITION = Object.freeze({
+  // (21 déc., Julien : « générer le bordereau automatiquement dès qu'il y a une vente ») le bordereau tout seul : son interrupteur par
+  // compte (la feuille), le dépôt Colissimo (point relais ou boîte), les ventes qui attendent encore leur bordereau.
+  bordereau: { colissimo: { champ: 'colissimo', choix: ['relais', 'boite'] } },
   offreAcceptee: { delai: { motif: 'offre', unite: 'h', choix: [12, 24, 48, 72, 168] }, messages: { motif: 'offre', vars: ['pseudo', 'prix', 'article'], max: 5 },
     note: { champ: 'offreNoteMin', choix: [0, 30, 40, 45] }, precieux: { champ: 'offrePrecieux' }, contre: { section: 'relanceOffres', champ: 'acceptee' } },
   relanceOffres: { delai: { champ: 'jours', unite: 'j', choix: [1, 2, 3, 7, 14] }, messages: { champ: 'messages', vars: ['pseudo', 'prix', 'article'], max: 5 },
@@ -303,6 +306,7 @@ export function sectionAvec(ed, sec, quoi, valeur) {
   } else if (quoi === 'taux') s[ed.taux.champ] = valeur;
   else if (quoi === 'note') s[ed.note.champ] = valeur;
   else if (quoi === 'precieux') s[ed.precieux.champ] = valeur;
+  else if (quoi === 'colissimo') s[ed.colissimo.champ] = valeur;
   return s;
 }
 // L'écriture d'UNE section d'UN compte : '' (fait) ou le code du refus. Une lecture ratée n'écrit RIEN.
@@ -354,4 +358,13 @@ export function apercuOffreAcceptee({ lu, uid, reglage, maintenant = Date.now() 
   const rang = { pret: 0, attente: 1, ecarte: 2 };
   lignes.sort((a, b) => (rang[a.etat] - rang[b.etat]) || (a.quand - b.quand));
   return { lignes, parties, pasSu };
+}
+// LES VENTES QUI ATTENDENT LEUR BORDEREAU (le bordereau tout seul) : la publication de Ventes (`vrm_colis_aposter`, son propriétaire),
+// les ventes Vinted de CE compte à expédier sans bordereau reçu (`bord === false`). Publication absente, de plus de 12 h, ou d'avant
+// ces champs (`bord`/`uid` absents) ⇒ `null` (« pas su », jamais une liste vide inventée).
+export function ventesSansBordereau(load, uid, maintenant = Date.now()) {
+  let p; try { p = load('vrm_colis_aposter', null); } catch (_) { return null; }
+  if (!p || typeof p !== 'object' || !Array.isArray(p.liste) || !(Number(p.at) > 0) || maintenant - Number(p.at) > 12 * 3600000) return null;
+  if (p.liste.some((x) => !x || typeof x.bord !== 'boolean' || typeof x.uid !== 'string')) return null;
+  return p.liste.filter((x) => x.uid === String(uid) && x.bord === false);
 }

@@ -18358,13 +18358,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (partiParPreuve(partisVinted.get(String(o.transaction_id)))) continue;
       // (8 déc.) Limite passée et Vinted pas relu depuis : « à vérifier », jamais « à envoyer » (`doutesEnvoi`).
       if (doutesEnvoi.has(String(o.transaction_id))) continue;
-      out.push({ o, ...limiteExpedition(o, b) });
+      out.push({ o, aBord: !!b, ...limiteExpedition(o, b) });   // (21 déc.) `aBord` : son bordereau est-il arrivé (le bordereau tout seul)
     }
     // (8 nov.) La vente vue par e-mail dont le bordereau est là : la MÊME règle que Colis
     // (`colisVentesEmail`, src/bordereauVenteEmail.js) — Ma journée, la cloche et Colis disent un nombre.
     for (const x of colisVentesEmail({ ventesEmail: colisEmailSources, bordsParTx: bordParTxn, connues: (tx) => !!soldByTxn[tx], cachee: (tx) => hiddenSales.has(tx), partie: venteEmailPartie })) {
       if (isShipDone(x.o) || doutesEnvoi.has(x.txn)) continue;
-      out.push({ o: x.o, ...limiteExpedition(x.o, x.b) });
+      out.push({ o: x.o, aBord: !!x.b, ...limiteExpedition(x.o, x.b) });
     }
     out.sort((a, b) => (a.daysLeft ?? 999) - (b.daysLeft ?? 999));
     return out;
@@ -18452,9 +18452,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // Ni acheteur, ni adresse, ni n° de suivi : le titre court, le N°, le jour.
       try {
         v.liste = toShip.slice(0, 100).map((t) => { const o = t.o || {}; const l = lotDeVente(o); const e = effEntry(o) || {};
-          return { nom: String(o.title || '').slice(0, 60), num: tamponVente(o), jour: t.jour || '', heure: t.heure || '', estimee: t.limite === 'estimee', retard: !!t.retard }; });
+          return { nom: String(o.title || '').slice(0, 60), num: tamponVente(o), jour: t.jour || '', heure: t.heure || '', estimee: t.limite === 'estimee', retard: !!t.retard,
+            // (21 déc., le bordereau tout seul) son compte (identité de la vente) et « bordereau reçu ? » — l'écran Automatismes les lit.
+            uid: String(((o._acc || {}).vinted_user_id) || ''), bord: t.aBord === true }; });
       } catch (_) { v.liste = null; }
-      v.sigListe = Array.isArray(v.liste) ? v.liste.map((x) => `${x.num}|${x.jour}|${x.heure}|${x.nom}`).join(';') : '';
+      v.sigListe = Array.isArray(v.liste) ? v.liste.map((x) => `${x.num}|${x.jour}|${x.heure}|${x.nom}|${x.bord ? 1 : 0}`).join(';') : '';
       // (22 nov., à distance) Combien par compte Vinted (par IDENTITÉ : le compte de la vente) — « Mes comptes » le montre.
       try { const pc = {}; for (const t of toShip) { const u = String(((t.o || {})._acc || {}).vinted_user_id || ''); if (/^\d{1,20}$/.test(u)) pc[u] = (pc[u] || 0) + 1; } v.parCompte = pc; } catch (_) { v.parCompte = null; }
       const avant = load('vrm_colis_aposter', null);

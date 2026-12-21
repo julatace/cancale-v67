@@ -14,7 +14,8 @@
    les variables à insérer (contrôles au contour fin, rayon 8 — jamais une pilule), l'aperçu en direct (un encadré calme). */
 .n-acr-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px var(--n-marge, 16px); }
 .n-acr-libelle { flex: 1 1 100%; font-size: 13px; color: var(--n-encre-2); }
-.n-acr-version { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding: 8px var(--n-marge, 16px) 0; }
+.n-acr-version { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 8px var(--n-marge, 16px) 0; }
+.n-acr-version > :last-child { align-self: flex-end; }
 .n-acr-texte { box-sizing: border-box; width: 100%; min-height: 72px; resize: vertical; padding: 10px 12px; border: 1px solid var(--n-bord-controle, var(--n-bord)); border-radius: 8px;
   background: var(--n-fond); color: var(--n-encre); font: inherit; font-size: 15px; line-height: 1.4; }
 .n-acr-texte:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 1px; }

@@ -325,4 +325,11 @@ export default {
   "acr.ex.article": "Air Max 90",
   "acr.pq": "Each setting applies to the chosen account and is saved at once. The extension reads it again before each send. Turning on always asks for your confirmation.",
   "acr.pq.offre": "“What will be sent” comes from conversations already read; the extension checks everything again (sale, payment, rating) before writing.",
+  "acr.colissimo": "Colissimo: drop-off",
+  "acr.colissimo.relais": "Pickup point",
+  "acr.colissimo.boite": "Letterbox",
+  "acr.bord.passuSous": "Open Sales once to read them again.",
+  "acr.bord.aucune": "No sale without a label",
+  "acr.bord.avant": "ship before {jour}",
+  "acr.pq.bord": "“What will be sent”: this account’s Vinted sales to ship whose label VRM has not received yet. The extension, open on Vinted, generates it as soon as the sale is read, once per sale.",
 };

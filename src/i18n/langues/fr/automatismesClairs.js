@@ -325,4 +325,11 @@ export default {
   "acr.ex.article": "Air Max 90",
   "acr.pq": "Chaque réglage vaut pour le compte choisi et s’écrit tout de suite. L’extension le relit avant chaque envoi. Allumer demande toujours ta confirmation.",
   "acr.pq.offre": "« Ce qui partira » vient des conversations déjà lues ; l’extension revérifie tout (vente, paiement, note) avant d’écrire.",
+  "acr.colissimo": "Colissimo : dépôt",
+  "acr.colissimo.relais": "Point relais",
+  "acr.colissimo.boite": "Boîte aux lettres",
+  "acr.bord.passuSous": "Ouvre Ventes une fois pour les relire.",
+  "acr.bord.aucune": "Aucune vente sans bordereau",
+  "acr.bord.avant": "à envoyer avant {jour}",
+  "acr.pq.bord": "« Ce qui partira » : les ventes Vinted de ce compte à expédier dont VRM n’a pas encore reçu le bordereau. L’extension, ouverte sur Vinted, le génère dès la vente lue, une fois par vente.",
 };

@@ -9,11 +9,11 @@
 // Chaque écriture = UNE section d'UN compte par `ecrireSection` (la règle du panneau, mêmes bornes) ; allumer reste la feuille
 // guidée (SA confirmation) — rien ici n'allume un automatisme.
 import React from 'react';
-import { Groupe, Rangee, Segmente, Bouton, Pourquoi } from '../natif/index.js';
+import { Groupe, Rangee, Segmente, Bouton } from '../natif/index.js';
 import { tr, nombre, localeCourante, langueCourante } from '../i18n/index.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
 import { rlVersions, RL_LANGUES } from '../relancesAcheteurs.js';
-import { EDITION, delaiDe, sectionAvec, ecrireSection, apercuMessage, apercuOffreAcceptee } from './regle.js';
+import { EDITION, delaiDe, sectionAvec, ecrireSection, apercuMessage, apercuOffreAcceptee, ventesSansBordereau } from './regle.js';
 
 const libelleDelai = (v, unite) => (unite === 'j' ? tr('acr.delai.j', { n: v }) : v % 24 === 0 && v >= 48 ? tr('acr.delai.j', { n: v / 24 }) : tr('acr.delai.h', { n: v }));
 const euros = (n) => (Number.isFinite(Number(n)) && Number(n) > 0 ? `${nombre(Number(n), { maximumFractionDigits: 2 })} €` : '');
@@ -48,6 +48,20 @@ function CeQuiPartira({ uid, sec, lireOffresAcceptees }) {
   );
 }
 
+// « Ce qui partira » du bordereau tout seul : les ventes Vinted de CE compte à expédier dont VRM n'a pas encore reçu le bordereau,
+// lues dans la publication de Ventes (`vrm_colis_aposter.liste`, §11 : un propriétaire) — fraîche de moins de 12 h, sinon « pas su ».
+function SansBordereau({ uid, load }) {
+  const r = ventesSansBordereau(load, uid);
+  if (!r) return <Groupe titre={tr('acr.partira')} attrs={{ 'data-acr-bord': 'passu' }}><Rangee titre={tr('acr.partira.passu')} sousTitre={tr('acr.bord.passuSous')} lignes={2}/></Groupe>;
+  return (
+    <Groupe titre={tr('acr.partira')} attrs={{ 'data-acr-bord': String(r.length) }}>
+      {!r.length ? <Rangee titre={tr('acr.bord.aucune')}/> : null}
+      {r.slice(0, 5).map((x, i) => <Rangee key={i} titre={x.nom || tr('acr.partira.article')} sousTitre={[x.num ? 'N°' + x.num : '', x.jour ? tr('acr.bord.avant', { jour: x.jour }) : ''].filter(Boolean).join(' · ')} lignes={2} attrs={{ 'data-acr-bord-ligne': String(i) }}/>)}
+      {r.length > 5 ? <Rangee titre={tr('acr.partira.autres', { n: r.length - 5, nb: nombre(r.length - 5) })}/> : null}
+    </Groupe>
+  );
+}
+
 // SES versions : une zone de texte par version, les variables à insérer (au curseur), l'aperçu en direct sous la version active.
 function Messages({ ed, sec, ecrire, exemple }) {
   const parLangue = !!ed.messages.motif;
@@ -67,8 +81,10 @@ function Messages({ ed, sec, ecrire, exemple }) {
     const i = Math.min(active, brouillon.length - 1); if (i < 0) return;
     const el = refs.current[i]; const t = brouillon[i] || '';
     const a = el && Number.isInteger(el.selectionStart) ? el.selectionStart : t.length, b = el && Number.isInteger(el.selectionEnd) ? el.selectionEnd : t.length;
-    const n = brouillon.slice(); n[i] = t.slice(0, a) + '{' + v + '}' + t.slice(b); setBrouillon(n); enregistrer(n);
-    requestAnimationFrame(() => { try { el.focus(); el.setSelectionRange(a + v.length + 2, a + v.length + 2); } catch (_) {} });
+    const esp = a > 0 && !/\s/.test(t[a - 1]) ? ' ' : '';   // jamais collé au mot d'avant
+    const n = brouillon.slice(); n[i] = t.slice(0, a) + esp + '{' + v + '}' + t.slice(b); setBrouillon(n); enregistrer(n);
+    const fin = a + esp.length + v.length + 2;
+    requestAnimationFrame(() => { try { el.focus(); el.setSelectionRange(fin, fin); } catch (_) {} });
   };
   const apercu = brouillon[Math.min(active, brouillon.length - 1)] || '';
   return (
@@ -154,14 +170,20 @@ export default function ReglagesRegle({ a, load, save, uids = [], nomDe = (u) =>
                 options={ed.note.choix.map((v) => ({ cle: String(v), libelle: v ? nombre(v / 10, { maximumFractionDigits: 1 }) + ' ★' : tr('acr.note.aucune'), attrs: { 'data-acr-note-choix': String(v) } }))}/>
             </div>
           ) : null}
-          {ed.precieux ? <Rangee titre={tr('acr.precieux')} interrupteur={{ actif: sec[ed.precieux.champ] !== false, onChange: (v) => ecrire('precieux', v === true), libelle: tr('acr.precieux'), attrs: { 'data-acr-precieux': '' } }}/> : null}
-          {ed.contre && contre ? <Rangee titre={tr('acr.contre')} sousTitre={tr('acr.contre.sous')} lignes={2}
+          {ed.precieux ? <Rangee titre={tr('acr.precieux')} attrs={{ 'data-acr-precieux-r': '' }} interrupteur={{ actif: sec[ed.precieux.champ] !== false, onChange: (v) => ecrire('precieux', v === true), libelle: tr('acr.precieux'), attrs: { 'data-acr-precieux': '' } }}/> : null}
+          {ed.contre && contre ? <Rangee attrs={{ 'data-acr-contre-r': '' }} titre={tr('acr.contre')} sousTitre={tr('acr.contre.sous')} lignes={2}
             interrupteur={{ actif: contre[ed.contre.champ] === true, onChange: (v) => ecrire('brut', { ...contre, [ed.contre.champ]: v === true }, ed.contre.section, contre), libelle: tr('acr.contre'), attrs: { 'data-acr-contre': '' } }}/> : null}
         </Groupe>
       ) : null}
+      {ed.colissimo ? (
+        <Groupe titre={tr('acr.colissimo')} nu attrs={{ 'data-acr-bloc': 'colissimo', 'data-acr-colissimo': String(sec[ed.colissimo.champ] || '') }}>
+          <Segmente libelle={tr('acr.colissimo')} valeur={String(sec[ed.colissimo.champ] || 'relais')} onChange={(v) => ecrire('colissimo', v)}
+            options={ed.colissimo.choix.map((v) => ({ cle: v, libelle: tr('acr.colissimo.' + v), attrs: { 'data-acr-colissimo-choix': v } }))}/>
+        </Groupe>
+      ) : null}
       {a.cle === 'offreAcceptee' ? <CeQuiPartira uid={uid} sec={sec} lireOffresAcceptees={lireOffresAcceptees}/> : null}
+      {a.cle === 'bordereau' ? <SansBordereau uid={uid} load={load}/> : null}
       {refus ? <p className="n-auto-refus" role="status" data-acr-refus={refus}>{tr('ac.refus.' + (['confirmation', 'forme', 'bornes', 'lecture'].includes(refus) ? refus : 'autre'))}</p> : null}
-      <Pourquoi attrs={{ 'data-acr-pourquoi': '' }}><p>{tr('acr.pq')}</p>{a.cle === 'offreAcceptee' ? <p>{tr('acr.pq.offre')}</p> : null}</Pourquoi>
     </div>
   );
 }

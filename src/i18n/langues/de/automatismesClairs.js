@@ -325,4 +325,11 @@ export default {
   "acr.ex.article": "Air Max 90",
   "acr.pq": "Jede Einstellung gilt für das gewählte Konto und wird sofort gespeichert. Die Erweiterung liest sie vor jedem Versand erneut. Einschalten fragt immer nach deiner Bestätigung.",
   "acr.pq.offre": "„Was gesendet wird“ stammt aus bereits gelesenen Unterhaltungen; die Erweiterung prüft vor dem Schreiben alles erneut (Verkauf, Zahlung, Bewertung).",
+  "acr.colissimo": "Colissimo: Abgabe",
+  "acr.colissimo.relais": "Paketshop",
+  "acr.colissimo.boite": "Briefkasten",
+  "acr.bord.passuSous": "Öffne Verkäufe einmal, um sie neu zu lesen.",
+  "acr.bord.aucune": "Kein Verkauf ohne Etikett",
+  "acr.bord.avant": "versenden vor {jour}",
+  "acr.pq.bord": "„Was gesendet wird“: die zu versendenden Vinted-Verkäufe dieses Kontos, deren Etikett VRM noch nicht erhalten hat. Die Erweiterung, auf Vinted geöffnet, erstellt es, sobald der Verkauf gelesen ist, einmal pro Verkauf.",
 };
