@@ -150,7 +150,10 @@ async function proprietaire(nav, W, b, demos) {
   const AMBIANT = /^(POST|PATCH) restore_\d+$|^API POST \/api\/compte\?mode=mesures$|^(POST|PATCH) vrm_fiabilite$/;
   const pendant = o.ecrits.slice(avant).filter((x) => !temoin.has(x) && !AMBIANT.test(x));
   dit(!pendant.length, `${T} D4 aucune écriture en base ni appel d'API (hors synchronisation sans la démo : ${[...temoin].join(', ') || 'rien'})`, pendant.join(' ¦ '));
-  const ls = (await pg.evaluate(() => window.__ecrituresLS.slice())).filter((k) => !lsTemoin.has(k) && !/^-?vrm_mesures_(envoi_at|lot)$/.test(k));
+  // (21 déc., train 4) + le laissez-passer de la porte (`vrm_porte_ok_{uid}`, src/porteHorsLigne.js `noterVerification`) : la porte
+  // (src/PorteConfidentialite.jsx) revérifie la session chaque minute d'usage ET au geste qui revient — un « Rejouer » en est un —
+  // et réécrit son horodatage. Ambiant, nommé : la porte de la session, aucune donnée de la démo (rouge en CI le 21 déc. sur ce seul nom).
+  const ls = (await pg.evaluate(() => window.__ecrituresLS.slice())).filter((k) => !lsTemoin.has(k) && !/^-?vrm_mesures_(envoi_at|lot)$/.test(k) && !/^-?vrm_porte_ok_[0-9a-f-]{36}$/.test(k));
   dit(!ls.length, `${T} D4 aucune clé du localStorage créée ou changée par la démo (hors témoin : ${[...lsTemoin].length})`, [...new Set(ls)].join(', '));
   const posts = await pg.evaluate(() => window.__posts);
   dit(posts <= postsTemoin, `${T} D4 aucun message vers l'extension (${posts} pendant la démo, ${postsTemoin} sans elle)`);
