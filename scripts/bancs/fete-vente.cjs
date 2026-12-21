@@ -156,10 +156,12 @@ async function cas1(NV, nav, W, cas) {
     if (vu) {
       const d = await pg.evaluate(() => { const c = document.querySelector('[data-fete-vente]'); if (!c) return null; const r = c.querySelector('.vrm-fete__robot'); const e = c.querySelector('.vrm-fete__etiquette');
         return { mode: c.getAttribute('data-fete-vente'), n: c.getAttribute('data-fete-n'), cles: c.getAttribute('data-fete-cles'), pe: getComputedStyle(c).pointerEvents, toile: !!c.querySelector('canvas'),
-          attitude: (c.querySelector('[data-robot-attitude]') || {}).getAttribute ? c.querySelector('[data-robot-attitude]').getAttribute('data-robot-attitude') : null, etiquette: e ? e.textContent : '', anims: [...c.querySelectorAll('*')].map((x) => getComputedStyle(x).animationName).filter((a) => a && a !== 'none') }; });
+          attitude: (c.querySelector('[data-robot-attitude]') || {}).getAttribute ? c.querySelector('[data-robot-attitude]').getAttribute('data-robot-attitude') : null, etiquette: e ? e.textContent : '', tuile: e ? (() => { const cs = getComputedStyle(e); const m = (cs.backgroundColor.match(/[\d.]+/g) || []).map(Number); return { rayon: parseFloat(cs.borderTopLeftRadius) || 0, fond: cs.backgroundColor, clair: m.length >= 3 ? (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255 : 1, anneau: /(^|,)\s*(rgba?\([^)]*\)\s*)?0px 0px 0px [1-9]/.test(cs.boxShadow) }; })() : null, anims: [...c.querySelectorAll('*')].map((x) => getComputedStyle(x).animationName).filter((a) => a && a !== 'none') }; });
       dit(d && d.pe === 'none', `${T} · la couche ne prend aucun toucher`, JSON.stringify(d));
       dit(d && d.n === '2' && /vinted:52001/.test(d.cles) && /vinted:52002/.test(d.cles), `${T} · deux ventes ⇒ UNE fête, par identité d’annonce`, JSON.stringify(d));
       dit(d && /\+\s?2/.test(d.etiquette), `${T} · l’étiquette « +2 ventes »`, d && d.etiquette);
+      // Une tuile, jamais une capsule blanche (21 déc.) : rayon ≤ 12 px, fond sombre en mode sombre, aucun anneau.
+      dit(d && d.tuile && d.tuile.rayon <= 12 && d.tuile.clair < 0.35 && !d.tuile.anneau, `${T} · l’étiquette est une tuile (rayon ≤ 12, fond de surface en sombre, sans anneau)`, d && JSON.stringify(d.tuile));
       if (cas === 'N') {
         dit(d && d.mode === 'joue' && d.toile, `${T} · animée (tour + confettis sur canvas)`, JSON.stringify(d));
         // Le robot fait le tour : sa position relevée pendant ~1,3 s touche les quatre bords.

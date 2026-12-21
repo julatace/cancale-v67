@@ -16,7 +16,7 @@ autour de l'écran. Et après exploser tu vois en confetti. » C'est son « oui 
   porcelaine de 64 px (80 à l'ordinateur) fait un tour le long du bord (ressort critique ω = 3,2, 1,25 s, penché et un peu
   écrasé-étiré dans les virages, sous l'encoche), un petit saut (0,24 s), puis éclate en 130 à 160 confettis sur un canvas
   (carrés, bandes, points ; encre, ardoise, gris — AUCUN vert, réservé à une hausse ; gravité, air, rotation et bascule) qui
-  couvrent la moitié haute, avec la tuile « +N ventes » sous le point d'éclat ; fini vers 2,2 s. `pointer-events: none` ; toucher,
+  couvrent la moitié haute, avec la tuile « +N ventes » sous le point d'éclat (surface #17171A la nuit, rayon 12, sans anneau, texte blanc ; banc : rayon ≤ 12, fond non blanc) ; fini vers 2,2 s. `pointer-events: none` ; toucher,
   molette, touche, navigation ⇒ fondu immédiat (140 ms). Mouvement réduit : le robot « bien » immobile + la tuile, 1,5 s.
 - La feuille « Nouvelle vente » (Vestiaire) attend que la fête ait décidé (`__vrmFeteDecidee`, ~10 s au plus) et qu'elle soit
   finie (`[data-fete-vente]`) : la fête, puis la feuille ; une vente déjà montrée par la feuille n'est pas fêtée.
