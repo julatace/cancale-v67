@@ -651,6 +651,8 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
 // (10 déc., budget de vitesse) Le TABLEAU DE TRAVAIL de l'ordinateur (À envoyer · En route) vit dans ./VentesBureau.jsx, chargé à
 // la demande : le téléphone (et Aujourd'hui, qui monte Ventes) ne charge plus ses octets ni ceux de TableauTravail.
 
+// (21 déc., niveau Revolut — moment « vente lue », validé par Julien) chargé à la demande : le robot n'alourdit pas l'ouverture.
+const VenteLue = React.lazy(() => import('../../robot/VenteLue.jsx'));
 export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Generer = null, plateforme = null, avantRoute = null, apresListe = null, avant = null, relances = null, nRetoursAvant = 0, retoursBloc = null, children = null, emailSites = null }) {
   // (10 déc., ventes-email-plateformes) `emailSites` : { n, noeud } — les ventes Leboncoin / eBay / Vestiaire connues par e-mail
   // seulement (src/ventes/VentesEmailSites.jsx), dites EN TÊTE d'« À envoyer » ; présentes, « rien à envoyer » ne se dit pas.
@@ -687,6 +689,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const nRegler = React.useMemo(() => { try { return pubRegler && pubRegler.groupes ? groupesDe('ventes', pubRegler.groupes, { completer: atelierCompleter() }).length : 0; } catch (_) { return 0; } }, [pubRegler]);
   const presseRegler = React.useMemo(() => { try { return !!(pubRegler && pubRegler.groupes && groupesDe('ventes', pubRegler.groupes, { completer: atelierCompleter() }).some((x) => x.ambre)); } catch (_) { return false; } }, [pubRegler]);
   const E = m.envoyer, R = m.route;
+  // Les ventes connues de l'écran (À envoyer + En route) ; tant qu'aucune n'est lue, rien (le moment attend une vraie lecture).
+  const rangsLus = (E && Array.isArray(E.rangs)) || (R && Array.isArray(R.rangs)) ? [...((E && E.rangs) || []), ...((R && R.rangs) || [])] : null;
+  const momentVente = rangsLus ? <React.Suspense fallback={null}><VenteLue rangs={rangsLus}/></React.Suspense> : null;
   const fg = (f) => () => { setFeuilleGestes(false); if (f) f(); };
   const surEnvoyer = m.onglet === 'envoyer', surRoute = m.onglet === 'envoyes';
   const surListe = ['toutes', 'annulees', 'terminees', 'retours'].includes(m.onglet);   // (5 déc.) la liste de VentesToutes (Toutes, Annulées) · (10 déc.) + Terminées, Retours et litiges
@@ -971,7 +976,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
         ...(formeL === 'b' ? [] : [{ cle: 'toutes', libelle: tr('vq.toutes'), n: comptesPrets && nToutesV != null && !auMoinsV ? nToutesV : undefined, attrs: { 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined } }])]}/>
     {formeL === 'b' ? toutesLigneV : null}
   </> : tuilesCases;
-  if (surListe) return <><div className="vv-tete">{fusionL ? null : barreHaut}<div className={ordinateur ? 'n-vt-segment n-vt-segment-seul' : 'n-vt-segment n-vt-segment-tel vq-cases-tel'} data-vn="ventes" data-vn-onglet={m.onglet}>{ordinateur ? segment : segListeTel}{ordinateur ? filtre : null}{ordinateur ? <BoutonIcone libelle={tr('vn.plus')} icone={<Icon name="more" size={22}/>} onClick={() => setFeuilleGestes(true)} attrs={{ 'data-vn-plus': '' }}/> : null}</div></div>{m.onglet === 'retours' && retoursBloc ? <div className="vq-retours-bloc" data-vq-retours-bloc="">{retoursBloc}</div> : null}<DonneesDu flux={['ventes', 'commandes']}/>{children}{feuilles}</>;
+  if (surListe) return <><div className="vv-tete">{fusionL ? null : barreHaut}<div className={ordinateur ? 'n-vt-segment n-vt-segment-seul' : 'n-vt-segment n-vt-segment-tel vq-cases-tel'} data-vn="ventes" data-vn-onglet={m.onglet}>{ordinateur ? segment : segListeTel}{ordinateur ? filtre : null}{ordinateur ? <BoutonIcone libelle={tr('vn.plus')} icone={<Icon name="more" size={22}/>} onClick={() => setFeuilleGestes(true)} attrs={{ 'data-vn-plus': '' }}/> : null}</div></div>{m.onglet === 'retours' && retoursBloc ? <div className="vq-retours-bloc" data-vq-retours-bloc="">{retoursBloc}</div> : null}<DonneesDu flux={['ventes', 'commandes']}/>{momentVente}{children}{feuilles}</>;
   // ── AU TÉLÉPHONE : LE DESSIN v3 VALIDÉ (8 déc.) ─────────────────────────────────────────────────────────────────────────────
   // « Pas relues… › » (la feuille dit tout), les pilules À envoyer · En route · Toutes · Annulées (+ « ⋯ » au bout de la rangée),
   // la carte « N avant demain » avec « Imprimer N bordereaux », la liste groupée, « À régler et retours › ». Ce que la v3 ne dessine
@@ -1152,7 +1157,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
         recherche={!surListe ? <ChampRecherche valeur={q} onChange={setQ} placeholder={tr('v2v.rechercher')} libelle={tr('v2v.rechercher')} onScanner={g.retrouver} attrs={{ 'data-vn-champ': '' }}/> : null}>
         {/* (20 nov.) Le segmenté reste collé sous la barre de titre, sur un fond opaque : jamais caché, rien ne passe dessus. */}
         <div className="n-vn-colle" data-vn-colle="">{segment}</div>
-        <DonneesDu flux={['ventes', 'commandes']}/>
+        <DonneesDu flux={['ventes', 'commandes']}/>{momentVente}
         <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/><NoteAnnuleesParToi lieu="ventes"/>
         {/* (21 nov., capture iPhone de Julien : « À RÉGLER · 2 », « RETOURS ET LITIGES · 10 », « RETOURS À IMPRIMER » en titres empilés)
             Au téléphone : UNE ligne d'accès discrète, qui ouvre une feuille avec « À régler » et « Retours et litiges » (les mêmes blocs,

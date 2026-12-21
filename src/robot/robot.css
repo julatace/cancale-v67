@@ -41,3 +41,22 @@
     .vrm-robot .yeux, .vrm-robot .joie, .vrm-robot .antenne { transition: opacity 160ms ease; }
   }
 }
+
+/* ── Le moment « vente lue » (src/robot/VenteLue.jsx, 21 déc.) : dans la ligne du titre, à droite de « Ventes » — jamais sur une
+   rangée. Transform seul ; la sortie est 20 % plus courte que l'entrée ; mouvement réduit ⇒ immobile. L'accent de VRM (l'encre). */
+.vrm-vl-place { position: absolute; z-index: 3; transform: translateY(-50%); pointer-events: none; white-space: nowrap; }
+.vrm-vl { display: inline-flex; align-items: center; gap: 8px; }
+.vrm-vl-bulle { display: inline-flex; align-items: baseline; gap: 8px; min-height: 32px; box-sizing: border-box; align-items: center; padding: 0 12px; border-radius: 10px;
+  background: var(--n-v3-surface, #17171A); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-v3-encre, #fff) 14%, transparent), 0 6px 18px -8px rgb(0 0 0 / .35);
+  color: var(--n-v3-encre, #fff); font: 600 13px/18px var(--n-police, system-ui); letter-spacing: -.005em; }
+.vrm-vl-m { font-variant-numeric: tabular-nums; font-weight: 700; }
+@media (max-width: 600px) { .vrm-vl-bulle { max-width: calc(100vw - 190px); white-space: normal; } }
+@media (prefers-reduced-motion: no-preference) {
+  .vrm-vl { animation: vrm-vl-entre 240ms cubic-bezier(.23,1,.32,1) both; }
+  .vrm-vl[data-vl-sortie] { animation: vrm-vl-sort 190ms ease-in both; }
+  .vrm-vl-t { display: inline-block; animation: vrm-vl-mot 220ms cubic-bezier(.23,1,.32,1) both; }
+}
+@media (prefers-reduced-motion: reduce) { .vrm-vl[data-vl-sortie] { visibility: hidden; } }
+@keyframes vrm-vl-entre { from { transform: translateX(-10px) scale(.95); } }
+@keyframes vrm-vl-sort { to { transform: translateX(-6px) scale(.95); visibility: hidden; } }
+@keyframes vrm-vl-mot { from { transform: translateY(40%); } }
