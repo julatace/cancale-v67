@@ -149,6 +149,11 @@ async function proprietaire(nav, W, b, demos) {
   // au premier geste après le calme (jamais en plein repos) — le premier « Rejouer » en est un. Des verdicts de l'app, aucune donnée de la démo.
   const AMBIANT = /^(POST|PATCH) restore_\d+$|^API POST \/api\/compte\?mode=mesures$|^(POST|PATCH) vrm_fiabilite$/;
   const pendant = o.ecrits.slice(avant).filter((x) => !temoin.has(x) && !AMBIANT.test(x));
+  // (21 déc., accord du coordinateur) Le compte rendu de fiabilité n'est ambiant qu'à cette condition : il part après un geste (ici les
+  // touchers qui ouvrent la page Démo, ou le premier « Rejouer ») et AU PLUS UNE FOIS sur toute la page — le second passage de « Rejouer »
+  // (dix touchers de plus) ne le réécrit pas (mutation « à chaque geste » : 23 écritures, rouge).
+  const fiab = o.ecrits.filter((x) => /^(POST|PATCH) vrm_fiabilite$/.test(x));
+  dit(fiab.length <= 1, `${T} D4 le compte rendu de fiabilité : au plus une fois (Rejouer répétés compris ; ${fiab.length} écriture(s))`, `${fiab.length} écriture(s)`);
   dit(!pendant.length, `${T} D4 aucune écriture en base ni appel d'API (hors synchronisation sans la démo : ${[...temoin].join(', ') || 'rien'})`, pendant.join(' ¦ '));
   const ls = (await pg.evaluate(() => window.__ecrituresLS.slice())).filter((k) => !lsTemoin.has(k) && !/^-?vrm_mesures_(envoi_at|lot)$/.test(k));
   dit(!ls.length, `${T} D4 aucune clé du localStorage créée ou changée par la démo (hors témoin : ${[...lsTemoin].length})`, [...new Set(ls)].join(', '));

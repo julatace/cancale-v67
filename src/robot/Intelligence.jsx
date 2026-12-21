@@ -116,8 +116,8 @@ function useRapport(faits) {
     const envoyer = () => { if (parti) return; parti = true; oter(); envoyerRapport(jourParis(Date.now()), photoRef.current).catch(() => {}); };
     const surGeste = () => { if (arme) envoyer(); else geste = true; };
     const surCache = () => { if (arme && document.visibilityState === 'hidden') envoyer(); };
-    const oter = () => { window.removeEventListener('pointerdown', surGeste, true); window.removeEventListener('keydown', surGeste, true); document.removeEventListener('visibilitychange', surCache); };
-    window.addEventListener('pointerdown', surGeste, true); window.addEventListener('keydown', surGeste, true); document.addEventListener('visibilitychange', surCache);
+    const oter = () => { for (const ev of ['pointerdown', 'keydown', 'click']) window.removeEventListener(ev, surGeste, true); document.removeEventListener('visibilitychange', surCache); };
+    for (const ev of ['pointerdown', 'keydown', 'click']) window.addEventListener(ev, surGeste, true); document.addEventListener('visibilitychange', surCache);
     const t = setTimeout(() => { arme = true; if (geste) envoyer(); }, Math.max(20000, DEPART_MS - (Date.now() - T0)));
     return () => { clearTimeout(t); oter(); };
   }, [cle, pret]);
