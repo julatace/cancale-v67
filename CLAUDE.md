@@ -481,6 +481,7 @@ sans la fonction.
 ## 9. État actuel et décisions récentes
 - **21 déc. · Statistiques : Ventes | Achats** (montants, panier, marques, provenance ; une période par bloc ; tuiles à diode) · `2026-12-20-argent-stats.md` · banc `argent-stats-comparees` · geste : aucun.
 - **21 déc. · Codes de retrait hors ligne « dans tous les cas »** : dès la panne courte (avant : rien 1 h), à froid ; liste hors ligne 805 → 777, sous la borne 800 gardée ; banc `codes-hors-ligne` en CI · geste : aucun.
+- **20 déc. · « Tes notifications »** : chaque type envoyé, son aperçu, son interrupteur, « Tester » ; s'ouvre dès les notifications acceptées · `2026-12-20-notifications-reglages.md` · geste : aucun.
 - **20 déc. · Mode équipe « Bientôt »** (« on le fera plus tard ») : rangée Équipe + badge, inerte ; porte de l'aide fermée ; code gardé, rouvrir = `MODE_EQUIPE_OUVERT` (`src/modeEquipe.js`) ; 016 retirée des gestes · `audit-equipe-bientot`, banc `equipe-bientot` · geste : aucun.
 - **20 déc. · Communauté : « Créer un groupe » / « Entrer » seulement dans l'onglet Groupes** (la carte garde les puces du groupe affiché + « Gérer mes groupes › » et ses demandes à confirmer) · `src/communaute/Communaute.jsx`, banc `communaute` partie 020 · geste : aucun.
 - **20 déc. · « Où dans le stock » revient sur « À envoyer » (rangée, colonne), « Copier » au comptoir, aide « Un ordinateur toujours allumé »** · `2026-12-20-remettre-stock-copier.md` · geste : aucun.
