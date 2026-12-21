@@ -54,6 +54,7 @@ export function BarreOnglets({ onglets = [], actif = '', onChoisir, libelle = ''
           <span className={o.central ? 'n-onglet-icone n-onglet-disque' : 'n-onglet-icone'} aria-hidden="true">
             {o.icone}
             {o.pastille === true ? <span className="n-onglet-point"/> : o.pastille ? <Pastille ton="ambre-plein" className="n-onglet-pastille">{o.pastille}</Pastille> : null}
+            {o.pastille ? null : (o.nouveaux || null)}
           </span>
           <span className="n-onglet-libelle">{o.libelle}</span>
           {o.pastille && o.libellePastille ? <span className="n-lu-seul">{o.libellePastille}</span> : null}
