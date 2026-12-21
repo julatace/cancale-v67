@@ -567,6 +567,15 @@ function vrmVerifVisible(sel) {
   .carte, .question { background-color: var(--vu-coque-uni); background-image: var(--vu-coque); color: var(--vu-sur); border: 1px solid rgb(255 255 255/.14);
     border-radius: 22px; padding: 12px; width: min(380px, calc(100vw - 24px)); box-shadow: 0 1px 2px rgb(0 0 0/.2), 0 30px 60px -24px rgb(0 0 0/.75); }
   .carte:has(.q4), .carte:has(.listes), .carte:has(.apercu) { width: min(380px, calc(100vw - 24px)); }
+  /* 5.729 (21 déc.) LA FEUILLE D'ACCORD (« Partager ta session Vinted avec VRM ? », 5.706) et « c'est bien un de tes comptes ? » :
+     la coque suit les jetons --vu-* (sombre par défaut, claire avec l'app en « Clair »), mais le texte et les deux boutons
+     suivaient encore les --vb-* du système — titre noir sur noir (1,04:1), « Refuser » blanc sur gris clair (1,24:1). Tout suit
+     maintenant la même coque (banc carte-orion-sans-onglet, contrastes ≥ 4,5:1). */
+  .question .tete b, .question .q, .question > .val { color: var(--vu-sur); }
+  .question > .val.gris { color: var(--vu-sur-2); }
+  .question .fermer { color: var(--vu-sur-2); }
+  .question > .b:not(.sec) { background: var(--vu-plein); color: var(--vu-plein-encre); }
+  .question > .b.sec { background: var(--vu-teinte-appui, var(--vu-socle)); color: var(--vu-sur); border: 1px solid var(--vu-filet); box-shadow: none; }
   .contenu > :not(.tete):not(.fermer):not(.b):not(style), .carte > .connexion, .question > .err {
     background: var(--vu-plaque); color: var(--vu-encre); border: 0; border-radius: 18px; box-shadow: var(--vu-ombre); -webkit-backdrop-filter: none; backdrop-filter: none; margin: 8px 0 0; }
   .contenu > .t5, .contenu > .vu-sous, .contenu > .maj5, .contenu > .fermer { background: transparent !important; box-shadow: none !important; padding: 0; border-radius: 0; color: var(--vu-sur) !important; }

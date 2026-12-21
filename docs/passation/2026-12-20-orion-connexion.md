@@ -37,3 +37,20 @@ worktree) : construit depuis la description.
 Sur l'iPhone, installer `VRM-Orion-dossier.zip` 5.729.0, puis ouvrir vinted.fr dans Orion et toucher le logo VRM.
 Taper son e-mail, puis le code reçu. Ce n'est pas encore une recette sur un vrai iPhone : le dire si le cadre
 anti-robot ne se coche pas.
+
+## Suite du 21 déc. (même 5.729.0, jamais servie) : la feuille d'accord lisible, le banc remis à jour et en CI
+
+- **La feuille « Partager ta session Vinted avec VRM ? »** (5.706, `accordjetons`) était illisible : sa coque suit les jetons
+  `--vu-*` (sombre par défaut), mais le titre, la question et les deux boutons suivaient encore les `--vb-*` du système. Sur un
+  appareil en clair : titre et question noir sur noir (1,04:1), phrase 3,76:1, « Refuser » blanc sur gris clair (1,24:1).
+  Correction dans `vrm-badge.js` (après la règle « .carte, .question » de la 5.406) : tout suit la même coque. Mesuré : ≥ 4,5:1
+  partout, en clair, en sombre, avec l'app en « Clair », sur Orion, Chrome ordinateur et Chrome Android.
+- **Banc `carte-orion-sans-onglet`** : il lisait la carte CACHÉE. Depuis la 5.655 (`minitel`), un iPhone connecté voit le tout
+  petit panneau, et depuis la 5.706 la question d'accord prend la place de la carte tant qu'il n'a pas répondu. Le banc juge
+  maintenant ce qui est VISIBLE (`lireVisible`) : plus de formulaire, le tout petit panneau, la question. Le reste remis au
+  design d'aujourd'hui sans rien affaiblir : LE plein de la v4 (`--n-plein`, le seul), le panneau hors ligne plein écran au
+  téléphone (≤ 390 px), le choix du 12 déc. avant le formulaire e-mail, Google / Discord dans le même onglet (5.460.1, plus de
+  petite fenêtre). Nouveau : `contrastesAccord` (couleurs calculées, fond composé) — **rouge sur le code d'avant** (4 rouges) et
+  par mutation (retirer la règle de « Refuser » ⇒ 3 rouges). 83 verts, 0 rouge. Il tourne maintenant en CI (part 3).
+- Reste à décider (pas fait) : sur iPhone, après la connexion, rien ne dit plus « Connecté à VRM : x — C'est fait » (le tout
+  petit panneau et la question d'accord le remplacent depuis la 5.655).
