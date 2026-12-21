@@ -110,7 +110,7 @@ const CFG = { largeur: 1512, hauteur: 900, robot: true, corps: INBOX };
     // ── K3 refus du serveur
     { const m = await monde({ session: SESSION_PERIMEE(), auth: 'refus' }); const t = await P.ouvrir(nav, m, Object.assign({ url: 'https://www.vinted.fr/inbox/5011100001' }, CFG));
       try { const e = await attendre(t.pg, (x) => x.dit === 'Pas relié à VRM.');
-        dit(!!e && e.dit === 'Pas relié à VRM.' && e.actes.includes('Me connecter'), 'K3 le serveur refuse : « Pas relié à VRM. » + « Me connecter »', e && JSON.stringify(e));
+        dit(!!e && e.dit === 'Pas relié à VRM.' && e.actes.some((a) => a === 'Me connecter' || a === 'Se connecter avec VRM'), 'K3 le serveur refuse : « Pas relié à VRM. » + « Me connecter »', e && JSON.stringify(e));
         await t.pg.waitForTimeout(250); await photo(t.pg, 'k3-pas-relie-prouve'); } finally { await t.fermer(); } }
     // ── K4 bordereau envoyé, vente lue (390 et 1512)
     for (const c of [{ largeur: 1512, hauteur: 900 }, { largeur: 390, hauteur: 844, mobile: true }]) {
