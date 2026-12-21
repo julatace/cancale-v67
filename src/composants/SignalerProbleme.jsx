@@ -24,6 +24,7 @@ import { normaliserSignalement, lignesApercu, posterSignalement, phraseRefus, TE
 import { contactEmail } from '../contact.js';
 import { nomEcranLisible } from '../App.jsx';
 import { tr, date as dateI18n, localeCourante } from '../i18n/index.js';   // (15 nov.) « Reçu · on te répond ici », la réponse
+import { captureEcran } from '../signalementCapture.js';   // (21 déc., emails-signaler) la vraie capture, prise dans SON navigateur   // (15 nov.) « Reçu · on te répond ici », la réponse
 
 const S = {
   muet: { color: 'var(--vrm-muted)', fontSize: 13, lineHeight: 1.45 },
@@ -31,7 +32,11 @@ const S = {
 };
 
 // Le contexte de l'appareil, lu À L'OUVERTURE (jamais une donnée de vendeur).
-const contexteVide = () => ({ ecran: '', ecranAvant: '', version: '', extension: null, navigateur: 'inconnu', ecranTaille: null, plantages: [], lectures: [], plan: null });
+const contexteVide = () => ({ ecran: '', ecranAvant: '', version: '', extension: null, navigateur: 'inconnu', ecranTaille: null, plantages: [], lectures: [], plan: null, offre: null, extEtat: null });
+// (21 déc.) L'aperçu JSON ne recopie pas l'image (400 Ko de base64 illisibles) : il dit sa taille.
+const sansImage = (a) => (a && a.capture ? { ...a, capture: tr('sgc.imageJointe', { ko: Math.round(a.capture.length * 0.75 / 1024) }) } : a);
+// (21 déc.) Les nouvelles lignes de l'aperçu, en mots de SA langue (les valeurs restent des mots fermés).
+const LIGNES_TR = { 'Offre': ['sgc.offre', 'sgc.o.'], 'État de l’extension': ['sgc.extEtat', 'sgc.e.'] };
 
 // (8 nov.) LA CAPTURE SCHÉMATIQUE (src/signalementContexte.js) : des rectangles,
 // à leur place, sans un mot ni une image. Ce que la personne voit ici est ce qui part.
@@ -89,15 +94,21 @@ export function DetailsTechniques({ s }) {
   );
 }
 
-export function SignalerProblemeFeuille({ onClose, contexte, entetes, masque, Feuille = SheetShellBase, Bouton = BoutonBase, envoyer = posterSignalement, z = 10500 }) {
+export function SignalerProblemeFeuille({ onClose, contexte, entetes, masque, Feuille = SheetShellBase, Bouton = BoutonBase, envoyer = posterSignalement, z = 10500, capturer = captureEcran }) {
   const ctx = React.useMemo(() => { try { return { ...contexteVide(), ...(contexte ? contexte() : {}) }; } catch (_) { return contexteVide(); } }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const [texte, setTexte] = React.useState('');
   // (12 nov., « J'ai un problème ») Une réponse par e-mail : seulement s'il le coche.
   const [repondreA, setRepondreA] = React.useState(false);
   const contact = contactEmail();
   const [etat, setEtat] = React.useState({ phase: 'ecrire' });      // ecrire · envoi · envoye · refus
+  // (21 déc., emails-signaler) LA CAPTURE : prise à l'ouverture (la feuille n'est pas dans l'image), montrée, retirable.
+  // undefined = en cours · null = pas prise · image (data URL). `joindre` : sa case, cochée par défaut.
+  const [capture, setCapture] = React.useState(undefined);
+  const [joindre, setJoindre] = React.useState(true);
+  React.useEffect(() => { let vivantC = true; Promise.resolve().then(() => capturer()).then((u) => { if (vivantC) setCapture(u || null); }, () => { if (vivantC) setCapture(null); }); return () => { vivantC = false; }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const opts = masque ? { masque } : {};
-  const apercu = normaliserSignalement({ ...ctx, texte }, opts);
+  const ctxEnvoi = { ...ctx, capture: joindre && capture ? capture : null };
+  const apercu = normaliserSignalement({ ...ctxEnvoi, texte }, opts);
   const pret = !!apercu;
   const vivant = React.useRef(true);
   React.useEffect(() => () => { vivant.current = false; }, []);
@@ -107,11 +118,11 @@ export function SignalerProblemeFeuille({ onClose, contexte, entetes, masque, Fe
     let r;
     try { r = await envoyer(apercu, { entetes: entetes ? entetes() : {}, repondreA }); } catch (_) { r = { envoye: false, raison: 'reseau' }; }
     if (!vivant.current) return;
-    if (r && r.envoye === true) setEtat({ phase: 'envoye', id: r.id });
+    if (r && r.envoye === true) setEtat({ phase: 'envoye', id: r.id, copie: r.copie === true });
     else setEtat({ phase: 'refus', phrase: phraseRefus(r) });
   };
   // Sans texte, l'aperçu montre déjà le reste (le message est dit « à écrire »).
-  const montre = apercu || normaliserSignalement({ ...ctx, texte: 'à écrire' }, opts);
+  const montre = apercu || normaliserSignalement({ ...ctxEnvoi, texte: 'à écrire' }, opts);
   const lignes = lignesApercu(montre);
   return (
     <Feuille onClose={onClose} titre={tr('reglages.signaler.lib')} z={z} data-feuille-signaler="" maxWidth={560}>
@@ -119,6 +130,7 @@ export function SignalerProblemeFeuille({ onClose, contexte, entetes, masque, Fe
         <div data-signalement-etat="envoye" role="status">
           <p style={{ fontSize: 17, fontWeight: 600, margin: '4px 0 6px', color: 'var(--vrm-ink)' }}>Envoyé. Merci.</p>
           <p style={{ ...S.muet, margin: '0 0 6px' }}>Signalement reçu, avec l’écran, la version et les plantages.{repondreA ? ' Réponse par e-mail.' : ''}</p>
+          {etat.copie ? <p data-signalement-copie="" style={{ ...S.muet, margin: '0 0 6px' }}>{tr('sgc.copie')}</p> : null}
           <p data-signalement-recu="" style={{ fontSize: 15, fontWeight: 600, margin: '0 0 16px', color: 'var(--vrm-ink)' }}>{tr('sg.suivi.recu')} — {tr('sg.suivi.titre')}</p>
           <Bouton variante="primaire" plein onClick={onClose}>Fermer</Bouton>
         </div>
@@ -140,22 +152,37 @@ export function SignalerProblemeFeuille({ onClose, contexte, entetes, masque, Fe
             <dl style={{ ...S.carte, margin: 0, padding: '4px 14px' }}>
               {lignes.map(([k, v], i) => (
                 <div key={k} data-apercu-ligne={k} style={{ display: 'flex', gap: 12, justifyContent: 'space-between', alignItems: 'baseline', padding: '9px 0', borderTop: i ? '1px solid var(--vrm-line)' : 0 }}>
-                  <dt style={{ fontSize: 13, color: 'var(--vrm-muted)', flex: '0 0 auto' }}>{k}</dt>
-                  <dd style={{ margin: 0, fontSize: 15, color: 'var(--vrm-ink)', textAlign: 'right', minWidth: 0, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', fontVariantNumeric: 'tabular-nums' }}>{k === 'Ton message' && !apercu ? <span style={{ color: 'var(--vrm-muted)' }}>(à écrire)</span> : /^Écran/.test(k) ? <span data-apercu-ecran={v}>{nomEcranLisible(v)}</span> : v}</dd>
+                  <dt style={{ fontSize: 13, color: 'var(--vrm-muted)', flex: '0 0 auto' }}>{LIGNES_TR[k] ? tr(LIGNES_TR[k][0]) : k}</dt>
+                  <dd style={{ margin: 0, fontSize: 15, color: 'var(--vrm-ink)', textAlign: 'right', minWidth: 0, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', fontVariantNumeric: 'tabular-nums' }}>{k === 'Ton message' && !apercu ? <span style={{ color: 'var(--vrm-muted)' }}>(à écrire)</span> : /^Écran/.test(k) ? <span data-apercu-ecran={v}>{nomEcranLisible(v)}</span> : LIGNES_TR[k] && v !== '—' ? <span data-apercu-mot={v}>{tr(LIGNES_TR[k][1] + v)}</span> : v}</dd>
                 </div>
               ))}
             </dl>
-            <PlanEcran plan={montre && montre.plan}/>
+            <div data-signaler-capture={capture === undefined ? 'encours' : capture ? (joindre ? 'jointe' : 'retiree') : 'pas-prise'} style={{ marginTop: 12 }}>
+              {capture === undefined ? <p style={{ ...S.muet, margin: 0 }} aria-live="polite">{tr('sgc.captureEnCours')}</p>
+                : capture === null ? <p style={{ ...S.muet, margin: 0 }}>{tr('sgc.capturePasPrise')}</p>
+                : <>
+                  <label data-signaler-joindre={joindre ? 'oui' : 'non'} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, fontSize: 15, color: 'var(--vrm-ink)', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={joindre} onChange={(e) => setJoindre(e.target.checked)} style={{ width: 22, height: 22, accentColor: 'var(--vrm-accent)', flex: '0 0 auto' }}/>
+                    <span>{tr('sgc.capture')}</span>
+                  </label>
+                  {joindre ? <figure style={{ margin: '4px 0 0' }}>
+                    <img src={capture} alt={tr('sgc.captureAlt')} data-signaler-image="" style={{ display: 'block', maxWidth: '100%', maxHeight: 260, margin: '0 auto', borderRadius: 10, border: '1px solid var(--vrm-line)' }}/>
+                    <figcaption style={{ ...S.muet, fontSize: 12, textAlign: 'center', marginTop: 6 }}>{tr('sgc.captureNote')}</figcaption>
+                  </figure> : null}
+                </>}
+            </div>
+            {!(joindre && capture) ? <PlanEcran plan={montre && montre.plan}/> : null}
             <DetailsTechniques s={montre}/>
             {apercu && (
               <details style={{ marginTop: 4 }}>
                 <summary style={{ fontSize: 15, color: 'var(--vrm-ink)', minHeight: 44, display: 'flex', alignItems: 'center', cursor: 'pointer' }}>Le texte exact envoyé</summary>
-                <pre data-apercu-json="" style={{ ...S.carte, margin: '4px 0 0', padding: 12, fontSize: 12, lineHeight: 1.45, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', color: 'var(--vrm-ink)', fontFamily: 'ui-monospace,SFMono-Regular,Menlo,monospace' }}>{JSON.stringify(apercu, null, 2)}</pre>
+                <pre data-apercu-json="" style={{ ...S.carte, margin: '4px 0 0', padding: 12, fontSize: 12, lineHeight: 1.45, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', color: 'var(--vrm-ink)', fontFamily: 'ui-monospace,SFMono-Regular,Menlo,monospace' }}>{JSON.stringify(sansImage(apercu), null, 2)}</pre>
               </details>
             )}
-            <p style={{ ...S.muet, margin: '10px 2px 0' }} data-signaler-ajouts={repondreA ? 'email' : 'id'}>{repondreA
+            {apercu && apercu.capture ? <p style={{ ...S.muet, margin: '10px 2px 0' }} data-signaler-ajouts-capture="">{tr('sgc.ajoutsCapture')}</p> : null}
+            <p style={{ ...S.muet, margin: '10px 2px 0' }} data-signaler-ajouts={repondreA ? 'email' : 'id'}>{(repondreA
               ? 'S’y ajoutent l’identifiant de ton compte VRM, l’heure, et ton e-mail de connexion pour te répondre. Rien d’autre : ni ventes, ni pseudos, ni montant, ni le contenu de l’écran.'
-              : 'S’y ajoutent l’identifiant de ton compte VRM (pour savoir à qui répondre) et l’heure. Rien d’autre : ni ventes, ni pseudos, ni adresse e-mail, ni montant, ni le contenu de l’écran.'}</p>
+              : 'S’y ajoutent l’identifiant de ton compte VRM (pour savoir à qui répondre) et l’heure. Rien d’autre : ni ventes, ni pseudos, ni adresse e-mail, ni montant, ni le contenu de l’écran.').replace(apercu && apercu.capture ? ', ni le contenu de l’écran' : '\u0000', '')}</p>
           </section>
           {contact ? <p style={{ ...S.muet, margin: '12px 2px 0' }} data-signaler-contact="">Ou écris à <a href={'mailto:' + contact} style={{ color: 'var(--d-accent-texte)' }}>{contact}</a>.</p> : null}
 
@@ -250,7 +277,7 @@ export function SignalementsRecus({ entetes, Bouton = BoutonBase, fetcher = (typ
                 App {s.version || '—'} · extension {s.extension || 'pas connue'} · {s.navigateur} · {s.ecranTaille ? `${s.ecranTaille.largeur} × ${s.ecranTaille.hauteur}` : 'taille —'} · compte {s.de ? s.de.slice(0, 8) : '—'}
               </p>
               {s.resume ? <p style={{ ...S.muet, margin: '2px 0 0' }} data-signalement-resume="">{[s.resume.gardeFou ? 'écran tombé' : '', `${s.resume.plantages} erreur${s.resume.plantages > 1 ? 's' : ''}`, `${s.resume.lectures} requête${s.resume.lectures > 1 ? 's' : ''}${s.resume.echecs ? ` dont ${s.resume.echecs} en échec` : ''}`, s.resume.plan ? 'schéma de l’écran' : 'sans schéma'].filter(Boolean).join(' · ')}</p> : null}
-              {detail[s.id] && typeof detail[s.id] === 'object' ? <div data-signalement-detail={s.id}><PlanEcran plan={detail[s.id].plan}/><DetailsTechniques s={detail[s.id]}/></div> : null}
+              {detail[s.id] && typeof detail[s.id] === 'object' ? <div data-signalement-detail={s.id}>{detail[s.id].capture ? <img src={detail[s.id].capture} alt={tr('sgc.captureAlt')} data-signalement-image={s.id} style={{ display: 'block', maxWidth: '100%', maxHeight: 360, marginTop: 10, borderRadius: 10, border: '1px solid var(--vrm-line)' }}/> : <PlanEcran plan={detail[s.id].plan}/>}<DetailsTechniques s={detail[s.id]}/></div> : null}
               {detail[s.id] === 'ko' ? <p role="alert" style={{ ...S.muet, color: 'var(--vrm-warn)' }}>Le détail n’a pas pu être lu. Réessaie.</p> : null}
               <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {!detail[s.id] || detail[s.id] === 'ko' ? <Bouton variante="discret" taille="petit" onClick={() => ouvrirDetail(s)} data-signalement-ouvrir={s.id}>Voir le détail</Bouton> : null}

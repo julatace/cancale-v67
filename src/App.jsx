@@ -5331,6 +5331,10 @@ const contexteSignalement = (ecran) => {
     ecranTaille: taille,
     plantages: (() => { try { const e = erreursRecentes(); return e.length ? e : derniersPlantages(); } catch (_) { return derniersPlantages(); } })(),
     lectures: (() => { try { return lecturesRecentes(); } catch (_) { return []; } })(),
+    // (21 déc., emails-signaler) SON offre (la règle du plan que l'app tient, `null` = pas su) et l'état de l'extension ICI
+    // en mots fermés : absente · muette (pas de version) · retard (avant EXT_ATTENDUE) · ok — comme `extSait`.
+    offre: (() => { try { const p = reglePlanCourante().plan; return p || null; } catch (_) { return null; } })(),
+    extEtat: (() => { try { if (!vmrExtPresent()) return 'absente'; const v = vmrExtVersion(); if (!v) return 'muette'; return cmpVersion(v, EXT_ATTENDUE) < 0 ? 'retard' : 'ok'; } catch (_) { return null; } })(),
     ...ecranIci,
   };
 };

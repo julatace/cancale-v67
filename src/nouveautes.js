@@ -41,6 +41,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (21 déc., emails-signaler) « Signaler un problème » : la vraie capture de l'écran (vue, retirable), l'offre, l'extension ;
+  // un e-mail à l'éditeur, une copie dans SES données. Messages : le pseudo de l'acheteur n'est plus coupé.
+  { id: 'signaler-capture', date: '2026-12-21', titre: 'Signaler : la capture de ton écran', phrase: 'Tu la vois, tu peux la retirer.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'messages-pseudo-entier', date: '2026-12-21', titre: 'Messages : le pseudo en entier', phrase: 'L’heure passe sous le pseudo.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '.vrm-kr-nom' },
   // (21 déc., offres-finales) Julien : « l'offre gratuite… 10 € l'extension avec absolument tout… 20 € absolument tout ».
   { id: 'offres-finales', date: '2026-12-21', titre: 'Trois offres : Gratuit, Extension, Tout VRM', phrase: 'Gratuit, 10 € l’extension, 20 € tout VRM avec Kops.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
   // (21 déc., kops-tout) Julien : « on capte également les points relais, enfin, on capte absolument tout de Kops ».
