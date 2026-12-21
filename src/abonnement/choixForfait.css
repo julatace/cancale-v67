@@ -117,3 +117,7 @@
   [data-offres-vtools] .vf-tuile-nom { font-size: 13px; white-space: normal; line-height: 1.2; overflow: visible; padding-right: 8px; }
   [data-offres-vtools] .vf-tuile-prix b { font-size: 15px; }
 }
+
+/* (21 déc., premier lancement) « Ton offre actuelle » : une marque de texte (pas une capsule), le vert d'eau de la zone. */
+[data-offres-vtools] .vf-actuelle { display: flex; align-items: center; gap: 6px; margin: 2px 0 6px; font-size: 13px; font-weight: 600; color: #5EEAD4; }
+[data-offres-vtools] .vf-actuelle::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--vf-vert); }

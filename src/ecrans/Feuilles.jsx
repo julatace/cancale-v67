@@ -453,7 +453,7 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
   return <><FermeAuRetour fermer={() => { if (ici) setIci(null); else fermerPlusTard(); }}/>
     <Suspense fallback={null}><Demarrage etape={ici} etats={etatsVus} ext={ext} navExt={navExt} inst={installationIci({ liens: LIENS_BOUTIQUES })} pageExt={NAV.pageExt || ''}
       captes={captes} sites={sites} telephone={!!sansSouris} prenom={prenom}
-      email={String((AUTH.user && AUTH.user.email) || '')} donnees={donneesArrivees(arrivee)}
+      email={String((AUTH.user && AUTH.user.email) || '')} abo={offreServeur} donnees={donneesArrivees(arrivee)}
       onChoisirOffre={(o) => ecrire(CLE_PARCOURS_NOUVEAU, positionParcoursNouveau(load(CLE_PARCOURS_NOUVEAU, null), 'offre', { offre: o }))}
       onPayer={(o) => {
         // Le paiement (CGV, rétractation) se fait sur l'écran Abonnement, l'offre présélectionnée ; le parcours se ferme SANS être

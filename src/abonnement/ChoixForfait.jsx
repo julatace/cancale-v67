@@ -41,7 +41,9 @@ function Titre() {
 
 // `x` : la réponse du serveur ; `choix` / `onChoix` : l'offre montrée ; `formule` ('mensuel' | 'annuel') et `formuleEl` (la
 // bascule, rendue par l'appelant) ; `geste(cle, choisie)` : le pied de chaque carte ; `avant` / `apres` : lignes de l'appelant.
-export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl = null, geste, avant = null, apres = null }) {
+// (21 déc., premier lancement) `actuelle` : l'offre que le SERVEUR montre aujourd'hui (jamais devinée ; null = pas su) — une
+// marque discrète « Ton offre actuelle » sur sa carte et sa tuile, au lieu d'une ligne à part qui redisait le nom.
+export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl = null, geste, avant = null, apres = null, actuelle = null }) {
   const piste = React.useRef(null);
   const depuisDefil = React.useRef(false);
   const ouverte = (cle) => cle === 'gratuit' || !!(x && x.offres && x.offres[cle] && x.offres[cle].ouvert);
@@ -76,7 +78,7 @@ export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl
   const tuile = (cle) => {
     const choisie = choix === cle; const px = prixDe(cle);
     return (
-      <button key={cle} type="button" role="radio" aria-checked={choisie} className="vf-tuile" data-tuile={cle} data-choisie={choisie ? '' : undefined} onClick={() => onChoix && onChoix(cle)}
+      <button key={cle} type="button" role="radio" aria-checked={choisie} className="vf-tuile" data-tuile={cle} data-choisie={choisie ? '' : undefined} data-actuelle={actuelle === cle ? '' : undefined} onClick={() => onChoix && onChoix(cle)}
         aria-label={tr('plans20.choisirOffre', { nom: tr(cleNomOffre(cle)) })}>
         <span className="vf-diode" aria-hidden="true"/>
         <span className="vf-tuile-nom">{tr(cleNomOffre(cle))}</span>
@@ -92,6 +94,7 @@ export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl
         {reco ? <span className="vf-reco" data-plus-choisi="">{tr('forfait.recommande')}</span> : null}
         <span className={`vf-ic vf-ic-${cle}`} aria-hidden="true">{ICONES[cle]}</span>
         <h3 className="vf-nom">{tr(cleNomOffre(cle))}</h3>
+        {actuelle === cle ? <p className="vf-actuelle" data-offre-actuelle="">{tr('forfait.actuelle')}</p> : null}
         <p className="vf-prix" data-prix={cle} data-prix-centimes={px.centimes} data-prix-formule={px.formule}><b className="vrm-plan-montant">{px.texte}</b><span>{px.par}</span></p>
         <p className="vf-tag" data-forfait-tag={cle}>{tr('forfait.tag.' + cle)}</p>
         <ul className="vf-inclus" data-inclus={cle}>

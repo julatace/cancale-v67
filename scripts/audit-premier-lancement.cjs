@@ -40,6 +40,8 @@ const MUTATIONS = [
   ['écran : pas su ⇒ liste vide (boutons)', 'src/abonnement/places.js', "if (!Array.isArray(c.places) || !Array.isArray(c.gelees)) return null;", "if (!Array.isArray(c.places) || !Array.isArray(c.gelees)) return { places: [], gelees: [] };"],
   ['gel ignoré pour les autres comptes', 'supabase/migrations/065-places-liberer.sql', "and l.rang = s.r and l.jusqua > pg_catalog.now() and l.compte <> p_compte)", "and l.rang = s.r and false)"],
   ['route au nom du corps', 'api/compte.js', "const r = reponseLiberation(await libererPlace(u.id, compte));", "const r = reponseLiberation(await libererPlace(corps.owner || u.id, compte));"],
+  ['l’étape offre redessine sa propre liste', 'src/parcoursNouveau/Demarrage.jsx', "      <ChoixForfait x={abo && typeof abo === 'object' ? abo : null} choix={choix} onChoix={setChoix} actuelle={actuelle} geste={geste}", "      <Groupe>{['gratuit', 'extension', 'pro'].map((o) => <Rangee key={o} titre={o} onClick={() => setChoix(o)}/>)}</Groupe><ChoixForfait x={null} choix={choix} onChoix={setChoix} actuelle={actuelle} geste={geste}"],
+  ['« pas su » marqué comme offre actuelle', 'src/parcoursNouveau/Demarrage.jsx', "const actuelle = offre.etat === 'fait' || offre.etat === 'afaire' || offre.etat === 'attente' ? (offre.actuelle || null) : null;", "const actuelle = offre.actuelle || 'gratuit';"],
   ['libérer sans confirmation', 'src/abonnement/PlacesComptes.jsx', "    if (!ok) return;\n    setOccupe(p.compte);", "    setOccupe(p.compte);"],
 ];
 if (process.argv.includes('--prouve')) {
@@ -147,6 +149,13 @@ const charger = async (f) => { try { return await import(pathToFileURL(path.join
   console.log('B · Le branchement');
   const dem = sansCommentaires(lire('src/parcoursNouveau/Demarrage.jsx'));
   dit(/etape === 'offre' \? <PageOffre /.test(dem), 'la page « offre » est montée');
+  // (21 déc., décision de Julien) UN dessin, UNE source : l'étape reprend le composant de Paramètres → Abonnement.
+  const pageOffre = (dem.split('function PageOffre(')[1] || '').split('\nfunction ')[0];
+  dit(/^import \{ ChoixForfait \} from '\.\.\/abonnement\/ChoixForfait\.jsx'/m.test(lire('src/parcoursNouveau/Demarrage.jsx')) && /<ChoixForfait /.test(pageOffre), 'l’étape offre REND le composant des offres (ChoixForfait), le même que l’Abonnement');
+  dit(!/OFFRES_PARCOURS\.map|OFFRES_VENDUES\.map|<Rangee|<Groupe|PRIX_OFFRES_CENTIMES/.test(pageOffre), 'aucune liste d’offres à elle (ni rangées, ni prix recopiés)');
+  dit(/actuelle=\{actuelle\}/.test(pageOffre) && /offre\.etat === 'fait' \|\| offre\.etat === 'afaire' \|\| offre\.etat === 'attente' \? \(offre\.actuelle/.test(pageOffre), 'l’offre lue par le serveur est une MARQUE sur sa carte, jamais sur « pas su »');
+  const cf = sansCommentaires(lire('src/abonnement/ChoixForfait.jsx'));
+  dit(/\{actuelle === cle \? <p className="vf-actuelle" data-offre-actuelle="">\{tr\('forfait\.actuelle'\)\}<\/p> : null\}/.test(cf), '« Ton offre actuelle » est rendue par le composant');
   dit(/data-pl-donnees/.test(dem) && /DonneesEnDirect d=\{donnees\}/.test(dem), 'les données qui arrivent sont montrées sur l’étape Vinted');
   dit(/onPayer\(offreChoix\)/.test(dem) && !/checkout/.test(dem), 'une offre payante se paie sur l’écran Abonnement (CGV), jamais dans le parcours');
   dit((dem.match(/<Bouton variante="plein"/g) || []).length === 1 && (dem.match(/data-n-variante="plein"/g) || []).length === 1 && /\{plein\.href\s*\n?\s*\?/.test(dem), 'un seul plein par page (le lien OU le bouton)');
@@ -171,7 +180,6 @@ const charger = async (f) => { try { return await import(pathToFileURL(path.join
   const utilisees = new Set([...(dem + pc + reg).matchAll(/tr\('(pl\.[\w.]+)'/g)].map((m) => m[1]));
   const manquent = [...utilisees].filter((k) => !ref.includes(k) && !k.endsWith('.'));
   dit(manquent.length === 0, 'chaque tr(\'pl.…\') utilisé existe', manquent.join(', '));
-  dit(['gratuit', 'extension', 'pro'].every((o) => ref.includes('pl.offre.sous.' + o)), 'une ligne par offre vendue');
   dit(!Object.values(cles.fr || {}).some((v) => /\bpaires?\b/i.test(v)), '« article », jamais « paire »');
   for (const l of langues) { const s = lire(`src/i18n/langues/${l}.js`); dit(/\.\.\.ecran_premier_lancement,/.test(s), `${l}.js charge les textes`); }
   const css = lire('src/parcoursNouveau/demarrage.css');

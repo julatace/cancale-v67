@@ -15,8 +15,9 @@ import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Groupe, Rangee, Bouton, Pastille, Progression } from '../natif/index.js';
 import { MarqueSite } from '../plateformes/MarqueSite.jsx';   // (15 déc.) la marque unique
-import { SITES_PARCOURS, LIENS_EXTENSION, OFFRES_PARCOURS, etapesMontrees, etapesPourSites, suivanteMontree } from './regle.js';
-import { PRIX_OFFRES_CENTIMES, LIMITES_OFFRES, cleNomOffre } from '../abonnement/offresInclus.js';   // (21 déc.) la source des offres
+import { SITES_PARCOURS, LIENS_EXTENSION, etapesMontrees, etapesPourSites, suivanteMontree } from './regle.js';
+import { cleNomOffre } from '../abonnement/offresInclus.js';   // (21 déc.) la source des offres
+import { ChoixForfait } from '../abonnement/ChoixForfait.jsx';   // (21 déc.) le MÊME composant que Paramètres → Abonnement
 import './demarrage.css';
 
 // Des noms propres, jamais traduits.
@@ -88,34 +89,24 @@ function PagePlateformes({ choix, setChoix, erreur, email = '' }) {
 // ── (21 déc., premier lancement) 2. L'offre ───────────────────────────────────────────────────────────────
 // Gratuit par défaut, sans carte. Ce que VRM VOIT (le serveur) est dit en tête ; une offre payante se paie sur l'écran
 // Abonnement (CGV, rétractation), jamais ici : l'étape n'est « faite » que quand le serveur la montre.
-const prixOffre = (plan) => {
-  const c = PRIX_OFFRES_CENTIMES[plan];
-  if (!c) return tr('offres.prixGratuit');
-  let p = `${c / 100} €`;
-  try { p = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'EUR', minimumFractionDigits: c % 100 ? 2 : 0 }).format(c / 100); } catch (_) {}
-  return tr('offres.prixMois', { prix: p });
-};
-function valeurOffre(o) {
-  if (o.etat === 'encours') return tr('dm.etat.encours');
-  if (o.etat === 'passu') return tr('dm.etat.passu');
-  return o.actuelle ? tr(cleNomOffre(o.actuelle)) : '—';
-}
-function PageOffre({ offre, choix, setChoix }) {
+// (21 déc., décision de Julien) L'étape « offre » REPREND le composant de Paramètres → Abonnement (ChoixForfait : tuiles,
+// une carte par offre, « Recommandé » sur Tout VRM) — un seul dessin, une seule source (offresInclus.js). Ce que le serveur
+// montre aujourd'hui est la marque « Ton offre actuelle » sur SA carte (jamais une ligne qui redit le nom) ; serveur muet ⇒
+// une ligne « pas pu vérifier », aucune marque, jamais « fait ». Le geste de la page reste le plein du bas (un seul).
+function PageOffre({ offre, choix, setChoix, abo }) {
+  const actuelle = offre.etat === 'fait' || offre.etat === 'afaire' || offre.etat === 'attente' ? (offre.actuelle || null) : null;
+  const geste = (cle, choisie) => {
+    if (actuelle === cle) return <button type="button" className="vf-btn" disabled data-pl-actuelle={cle}>{tr('forfait.actuelle')}</button>;
+    if (!choisie) return <button type="button" className="vf-btn" data-pl-choisir={cle} onClick={() => setChoix(cle)}>{tr('plans20.choisirOffre', { nom: tr(cleNomOffre(cle)) })}</button>;
+    return null;
+  };
+  const note = offre.etat === 'passu' ? tr('pl.offre.passu')
+    : offre.etat === 'attente' && offre.voulue ? tr('pl.offre.attente', { nom: tr(cleNomOffre(offre.voulue)) }) : '';
   return (
-    <>
-      <Groupe titre={tr('pl.offre.vu')} attrs={{ 'data-pl-offre-etat': offre.etat, 'data-pl-offre-actuelle': offre.actuelle || '' }}>
-        <Rangee titre={tr('pl.offre.aujourdhui')} valeur={valeurOffre(offre)} valeurForte={offre.etat === 'fait'} attrs={{ role: 'status' }}/>
-        {offre.etat === 'attente' ? <Rangee titre={tr('pl.offre.attente', { nom: tr(cleNomOffre(offre.voulue)) })} attrs={{ 'data-pl-offre-attente': offre.voulue }}/> : null}
-      </Groupe>
-      <Groupe titre={tr('pl.offre.choix')} attrs={{ 'aria-label': tr('pl.offre.titre') }}>
-        {OFFRES_PARCOURS.map((o) => (
-          <Rangee key={o} titre={tr(cleNomOffre(o))} sousTitre={tr('pl.offre.sous.' + o, { n: LIMITES_OFFRES[o].comptesVinted || 0 })} sousLignes={2}
-            valeur={prixOffre(o)}
-            fin={<span className="dm-coche" data-dm-coche={choix === o ? '1' : '0'} aria-hidden="true">{choix === o ? <svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/></svg> : null}</span>}
-            onClick={() => setChoix(o)} attrs={{ 'data-pl-offre': o, 'data-pl-choisie': choix === o ? '1' : '0', 'aria-pressed': choix === o ? 'true' : 'false' }}/>
-        ))}
-      </Groupe>
-    </>
+    <div className="pl-offre" data-pl-offre-etat={offre.etat} data-pl-offre-actuelle={actuelle || ''}>
+      <ChoixForfait x={abo && typeof abo === 'object' ? abo : null} choix={choix} onChoix={setChoix} actuelle={actuelle} geste={geste}
+        avant={note ? <p className="vf-note" role="status" data-pl-offre-note={offre.etat} data-pl-offre-attente={offre.etat === 'attente' ? offre.voulue : undefined}>{note}</p> : null}/>
+    </div>
   );
 }
 
@@ -272,7 +263,7 @@ function PagePret({ etats, aFaire, onAller, onImporter }) {
 // installationIci ; `captes` : comptesCaptes ; `etiquetage` : le réglage (EtiquetageReglage) déjà branché.
 export default function Demarrage({
   etape = null, etats, ext, navExt = null, inst, pageExt = '', captes = {}, sites = ['vinted'], telephone = false,
-  plateformesDepart = [], etiquetage = null, prenom = '', email = '', donnees = null,
+  plateformesDepart = [], etiquetage = null, prenom = '', email = '', donnees = null, abo = null,
   onAller, onPlusTard, onFin, onChoisirPlateformes, onChoisirOffre = null, onPayer = null, onBrancher, onExemple, onEbay, onDetailsExtension, onImporter = null,
 }) {
   useLangue();
@@ -348,7 +339,7 @@ export default function Demarrage({
     : etape === 'pret' ? tr(A_FAIRE.every((e) => fait(etats[e])) ? 'dm.pret.titre' : 'dm.pret.titrePresque')
       : etape === 'comptes' && ebaySeul ? tr('dm.comptes.titreEbay') : etape === 'offre' ? tr('pl.offre.titre') : tr('dm.' + etape + '.titre');
   const phrase = !etape ? tr('dm.phrase', { n: A_FAIRE.length }) : etape === 'pret' ? ''
-    : etape === 'comptes' && ebaySeul ? tr('dm.comptes.phraseEbay') : etape === 'offre' ? tr('pl.offre.phrase') : tr('dm.' + etape + '.phrase');
+    : etape === 'comptes' && ebaySeul ? tr('dm.comptes.phraseEbay') : etape === 'offre' ? '' : tr('dm.' + etape + '.phrase');
   // « Passer » : toujours là sur une étape (jamais bloquant), sauf quand le plein fait déjà la même chose (« Continuer »).
   const passer = etape && etape !== 'pret' && (plein.href || plein.geste || (etape === 'extension' && navExt && navExt.geste === 'brancher') || (etape === 'plateformes'))
     ? <Bouton variante="texte" onClick={() => aller(suivante)} attrs={{ 'data-pn-continuer': '', 'data-dm-passer': '' }}>{etape === 'plateformes' ? tr('dm.passer') : fait(etats[etape]) || (etape === 'extension' && fait(ext)) ? tr('dm.continuer') : etape === 'extension' && sites.some((x) => x === 'leboncoin' || x === 'vestiaire') ? tr('dm.plusTard') : tr('dm.passer')}</Bouton>
@@ -372,11 +363,11 @@ export default function Demarrage({
       </div> : null}
       <div className="dm-corps" ref={corpsRef} key={etape || 'sommaire'}>
         <div className="dm-colonne">
-          <h1 id="dm-titre" className="dm-titre" tabIndex={-1} ref={titreRef}>{titre}</h1>
+          <h1 id="dm-titre" className={etape === 'offre' ? 'dm-titre vrm-sr-seul' : 'dm-titre'} tabIndex={-1} ref={titreRef}>{titre}</h1>
           {phrase ? <p className="dm-phrase">{phrase}</p> : null}
           {!etape ? <Sommaire etats={etats} aFaire={A_FAIRE} ebaySeul={ebaySeul} onAller={aller} onExemple={onExemple}/> : null}
           {etape === 'plateformes' ? <PagePlateformes choix={choix} setChoix={setChoix} erreur={erreur} email={email}/> : null}
-          {etape === 'offre' ? <PageOffre offre={offreEtat} choix={offreChoix} setChoix={setOffreChoix}/> : null}
+          {etape === 'offre' ? <PageOffre offre={offreEtat} choix={offreChoix} setChoix={setOffreChoix} abo={abo}/> : null}
           {etape === 'offre' && erreur ? <p className="dm-erreur" role="alert">{erreur}</p> : null}
           {etape === 'extension' ? <PageExtension sites={sites} ext={ext} navExt={navExt} inst={inst} pageExt={pageExt} onBrancher={onBrancher} onDetails={onDetailsExtension} onEbay={onEbay} onImporter={onImporter}/> : null}
           {etape === 'comptes' ? <PageComptes sites={sites} captes={captes} ouOuvrir={ouOuvrir} onEbay={onEbay} donnees={donnees}/> : null}
