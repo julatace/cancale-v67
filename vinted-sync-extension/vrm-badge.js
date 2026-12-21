@@ -8708,7 +8708,7 @@ function vrmVerifVisible(sel) {
   // </mini-iphone-regle>
   const mini10El = ombre.querySelector('[data-mini10]');
   let mini10Etat, mini10Lu = 0, mini10Replie = false, mini10EnVol = false;
-  // (21 déc., `miniconnecte`) Connecté depuis l'iPhone : le tout petit panneau le dit UNE fois — « Connecté à VRM ✓ » et l'adresse
+  // 5.739 (21 déc., `miniconnecte`) Connecté depuis l'iPhone : le tout petit panneau le dit UNE fois — « Connecté à VRM ✓ » et l'adresse
   //    du compte — puis reprend comme avant (6 s). Ni carte en plus, ni toucher (décision du 21 déc.).
   let mini10Connecte = null, mini10ConnecteMinut = null, mini10ConnecteDit = false;
   function direConnecteMini10(email) {

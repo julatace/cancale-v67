@@ -4187,3 +4187,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, #2346 5.738, taille < 60 Ko)
 - **20 déc. · Visite du robot dans la fenêtre de l'extension** (`vinted-sync-extension/vrm-visite.js`, 5 pas : ce qu'elle lit, l'onglet, 50/15 par heure, le captcha, relier ; 3 ouvertures au plus, reprise au pas atteint, « Revoir » dans le diagnostic ; mouvement réduit = fondus) · banc `extension-visite` · ext. 5.736 `visiteext` · geste : installer la 5.736.0.
+
+## Déplacé de CLAUDE.md §9 le 21 déc. 2026 (tel quel, orion-connecte 5.739, taille < 60 Ko)
+- **20 déc. · Republiée reconnue (ext. 5.735 `marquesrelevees`)** : filigrane lu sans naviguer, N° repris, « Supprimer » l'ancienne si connectée · `2026-12-20-repub-reconnu.md`

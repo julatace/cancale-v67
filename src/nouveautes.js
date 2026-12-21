@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (21 déc., orion-connecte, ext. 5.739) Sur iPhone, le tout petit panneau dit « Connecté à VRM ✓ » et l’adresse, une fois.
+  { id: 'orion-connecte', date: '2026-12-21', titre: 'iPhone : « Connecté à VRM ✓ »', phrase: 'Dit une fois, avec ton adresse e-mail.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (20 déc., robot-pourquoi) Julien : « le petit robot dise : je viens d'accepter une offre … parce que tu avais mis un prix plancher ».
   { id: 'robot-pourquoi', date: '2026-12-20', titre: 'Le robot dit pourquoi il agit', phrase: 'Offre, baisse, masquée : ce qu’il a fait, et pourquoi.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (20 déc., offres-auto-message) Julien : « un prix minimum à accepter ; l'extension accepte toute seule, puis “Bonjour, je viens d'accepter votre offre” ».

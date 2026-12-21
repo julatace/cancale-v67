@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'orion-connecte': {
+    en: ['iPhone: “Connected to VRM ✓”', 'Said once, with your e-mail address.'],
+    es: ['iPhone: «Conectado a VRM ✓»', 'Dicho una vez, con tu correo.'],
+    it: ['iPhone: «Connesso a VRM ✓»', 'Detto una volta, con la tua e-mail.'],
+    de: ['iPhone: „Mit VRM verbunden ✓“', 'Einmal gesagt, mit deiner E-Mail-Adresse.'],
+  },
   'robot-pourquoi': {
     en: ['The robot says why it acts', 'Offer, price cut, hidden: what it did, and why.'],
     es: ['El robot dice por qué actúa', 'Oferta, bajada, oculto: lo que hizo y por qué.'],
