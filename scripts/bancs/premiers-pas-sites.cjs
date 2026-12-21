@@ -104,6 +104,10 @@ async function partieA(nav, { W, sombre }) {
   const pl = await pg.waitForSelector('[data-parcours-nouveau][data-pn-etape="plateformes"]', { timeout: 8000 }).then(() => true).catch(() => false);
   dit(pl, `${T} « Choisir mes sites » mène à « Tu vends où ? »`);
   dit(await pg.locator('[data-pps-plateformes-robot]').count() === 1, `${T} le robot accompagne « Tu vends où ? »`);
+  // Le robot ET sa bulle tiennent dans la gouttière de 16 px (capture du coordinateur : 4 px à gauche, bulle hors de l'écran).
+  const gout = await pg.evaluate(() => { const r = document.querySelector('[data-pps-plateformes-robot]'); if (!r) return null; const W = document.documentElement.clientWidth;
+    return [...r.querySelectorAll('.pps-tete, .pps-bulle')].map((e) => { const b = e.getBoundingClientRect(); return { g: Math.round(b.left), d: Math.round(W - b.right) }; }); });
+  dit(gout && gout.length === 2 && gout.every((x) => x.g >= 16 && x.d >= 16), `${T} « Tu vends où ? » : le robot et sa bulle restent dans la gouttière de 16 px`, JSON.stringify(gout));
   await pg.click('[data-pn-site="ebay"]').catch(() => {});
   await pg.waitForTimeout(500);
   const sous = await pg.$$eval('[data-pn-site]', (l) => Object.fromEntries(l.map((e) => [e.getAttribute('data-pn-site'), (e.querySelector('.n-rangee-sous') || {}).textContent || ''])));
