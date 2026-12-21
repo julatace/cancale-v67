@@ -188,13 +188,15 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   // ÉTAPE 3 · la description proposée : Accepter (le plein) ou Modifier
   await toucher('[data-na-continuer="analyse"]').catch(() => {}); await page.waitForTimeout(350);
   e = await page.evaluate(ETAT);
-  dit(e.n === 3 && e.etape === 'description' && e.prop && e.prop.cle === 'description' && e.prop.etat === 'propose' && e.prop.texte.length > 10 && e.accepter && e.pleins === 1,
-    `${nom} P. « Étape 3 sur 8 · La description » : VRM la PROPOSE, « Accepter » (le seul plein) ou « Modifier »`, e);
-  dit(tactile ? e.prop && e.prop.par === 'regles' : ia ? e.prop && e.prop.par === 'ia' : e.prop && e.prop.par === 'regles', `${nom} P. qui propose est dit (${tactile ? 'iPhone : jamais l’IA' : ia ? 'l’IA de Chrome' : 'VRM, par règle'})`, e.prop);
+  dit(e.n === 3 && e.etape === 'description' && e.prop && e.prop.cle === 'description' && (e.prop.etat === 'propose' ? e.prop.texte.length > 10 && e.accepter : !ia && e.prop.etat === 'vide') && e.pleins === 1,
+    `${nom} P. « Étape 3 sur 8 · La description » : VRM la PROPOSE (« Accepter », le seul plein, ou « Modifier ») ; par règle sans marque connue ⇒ la saisie directe, rien d'inventé`, e);
+  dit(tactile ? e.prop && (e.prop.etat === 'vide' ? !e.prop.par : e.prop.par === 'regles') : ia ? e.prop && e.prop.par === 'ia' : e.prop && e.prop.par === 'regles', `${nom} P. qui propose est dit (${tactile ? 'iPhone : jamais l’IA' : ia ? 'l’IA de Chrome' : 'VRM, par règle'})`, e.prop);
   if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `3a-description-${nom}.png`) });
-  await toucher('[data-na-prop-modifier="description"]').catch(() => {}); await page.waitForTimeout(250);
-  e = await page.evaluate(ETAT);
-  dit(e.prop && e.prop.etat === 'modifie' && !e.accepter, `${nom} P. « Modifier » ⇒ la saisie, la proposition dedans (rien perdu)`, e.prop);
+  if (e.prop && e.prop.etat === 'propose') {
+    await toucher('[data-na-prop-modifier="description"]').catch(() => {}); await page.waitForTimeout(250);
+    e = await page.evaluate(ETAT);
+    dit(e.prop && e.prop.etat === 'modifie' && !e.accepter, `${nom} P. « Modifier » ⇒ la saisie, la proposition dedans (rien perdu)`, e.prop);
+  } else dit(!!(await page.$('[data-na-saisie="description"]')), `${nom} P. rien de proposé ⇒ la saisie est là tout de suite`);
   await page.fill('[data-na-saisie="description"]', 'Portée deux fois, semelle propre. Envoi soigné.').catch(() => {});
   await toucher('[data-na-continuer="description"]').catch(() => {}); await page.waitForTimeout(350);
   // ÉTAPE 4 · le titre proposé : Accepter
