@@ -127,7 +127,7 @@
   .pb-haut { display: flex; align-items: center; gap: 10px; padding: 6px 10px 10px; }
   .pb-haut .pb-ph { width: 56px; height: 56px; border-radius: 12px; }
   i.pb-ph { background: var(--vu-plaque-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 16c2-.3 4-1.6 5.3-3.6.6-1 1.9-1.3 2.9-.7l1.5 1c1.3.8 3 1.3 5 1.3 1 0 1.8.7 1.8 1.6V17H3z'/%3E%3Cpath d='M3 17v1.5h18V17'/%3E%3C/svg%3E") center / 55% no-repeat; }
-  .pb .vu-btn, .pb-fiche .vu-btn, .carte[data-grand].carte .pb .vu-btn:not(.vu-plein) { border-radius: 12px !important; }   /* 5.750 : aucune pilule dans le panneau « À publier » */
+  .pb .vu-btn, .pb-fiche .vu-btn, .carte[data-grand].carte .tete6 .pb-fiche .vu-btn:not(.vu-plein), .carte[data-grand].carte .ext6 .pb-fiche .vu-btn:not(.vu-plein), .carte[data-grand].carte .tete6 .pb .vu-btn:not(.vu-plein), .carte[data-grand].carte .ext6 .pb .vu-btn:not(.vu-plein) { border-radius: 12px !important; }   /* 5.750 : aucune pilule dans le panneau « À publier » */
   .pb-retour { min-width: 44px; min-height: 44px; border: 0; border-radius: 12px; background: var(--vu-teinte); color: var(--vu-encre); font: inherit; font-weight: 600; padding: 0 14px; cursor: pointer; }
   .pb-champ { display: grid; grid-template-columns: 104px 1fr; align-items: center; gap: 10px; min-height: 52px; padding: 6px 14px; border-top: .5px solid var(--vu-filet); }
   .pb-champ > span { color: var(--vu-muet); font-size: 13px; }

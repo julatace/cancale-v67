@@ -52,5 +52,9 @@ export default {
   "pg.ph.verifierChoisirN": "{n} sites need a choice",
   "pg.ph.finGestes": "{n} sites need your action",
   "pg.ph.finRobot": "The robot will finish when you’re back",
+  "pg.anneau": "{n} of {total} steps confirmed",
+  "pg.enLigneSur": "Live on {site}",
+  "pg.voirAnnonce": "View listing",
+  "pg.publierSur": "Publish on {site}",
   "pg.ph.suivi": "Follow the listing, site by site"
 };

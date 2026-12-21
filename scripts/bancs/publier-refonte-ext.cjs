@@ -164,7 +164,7 @@ async function panneau(nav, L) {
     const vis = (el) => !!(el && el.getClientRects().length && getComputedStyle(el).display !== 'none');
     const f = q('[data-pret-fiche]');
     const ctl = f ? [...f.querySelectorAll('button, input, select, textarea')].filter(vis).filter((b) => !b.closest('.pb-fil') && !b.closest('summary') && b.type !== 'checkbox') : [];
-    const pil = f ? [...f.querySelectorAll('button, .pb-champ, .pb-frise, .pb-bilan')].filter(vis).filter((b) => { const rr = b.getBoundingClientRect(); const rad = parseFloat(getComputedStyle(b).borderTopLeftRadius) || 0; return rad > 12.5 && Math.abs(rr.width - rr.height) > 2; }).map((b) => (b.className || b.tagName) + ':' + getComputedStyle(b).borderTopLeftRadius) : [];
+    const pil = f ? [...f.querySelectorAll('button, .pb-champ, .pb-frise, .pb-bilan')].filter(vis).filter((b) => { const rr = b.getBoundingClientRect(); const rad = parseFloat(getComputedStyle(b).borderTopLeftRadius) || 0; return rad > 12.5 && Math.abs(rr.width - rr.height) > 2; }).map((b) => (b.className || b.tagName) + ':' + getComputedStyle(b).borderTopLeftRadius + ':' + b.textContent.trim().slice(0, 20)) : [];
     return { fiche: f ? f.getAttribute('data-pret-fiche') : null, liste: !!q('[data-pret-ouvrir]'),
       marques: Object.fromEntries([...r.querySelectorAll('[data-pret-marque]')].map((x) => [x.getAttribute('data-pret-ligne'), x.getAttribute('data-pret-marque')])),
       textes: [...r.querySelectorAll('[data-pret-marque-txt]')].map((x) => x.textContent.trim()),

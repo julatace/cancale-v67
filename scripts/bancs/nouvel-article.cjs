@@ -105,6 +105,14 @@ const ETAT = () => {
     analyse: box.querySelector('[data-na-analyse]') ? { etat: box.querySelector('[data-na-analyse]').getAttribute('data-na-analyse'), mode: box.querySelector('[data-na-analyse]').getAttribute('data-na-mode'),
       remplis: box.querySelector('[data-na-analyse]').getAttribute('data-na-remplis'), verifier: box.querySelector('[data-na-analyse]').getAttribute('data-na-averifier'),
       balayage: !!box.querySelector('.na-balayage'), trouves: [...box.querySelectorAll('[data-na-trouve]')].map((x) => x.getAttribute('data-na-trouve')), sansIa: vis(box.querySelector('[data-na-sans-ia]')) } : null,
+    badge: box.querySelector('[data-na-badge]') ? { k: box.querySelector('[data-na-badge]').getAttribute('data-na-badge'), t: box.querySelector('[data-na-badge]').textContent.trim() } : null,
+    bulle: ((box.querySelector('.na-robot-bulle') || {}).textContent || '').trim(), robotTete: !!box.querySelector('.na-robot .vrm-robot'),
+    tags: [...box.querySelectorAll('[data-na-trouve-verifier]')].map((x) => x.closest('[data-na-trouve]').getAttribute('data-na-trouve')),
+    ecrits: [...box.querySelectorAll('[data-na-ecrit]')].map((x) => x.getAttribute('data-na-ecrit')), allume: !!box.querySelector('[data-na-allume="1"]'),
+    tampon: !!box.querySelector('[data-na-tampon]'),
+    clesBrutes: (texte.match(/\b(?:na|pg|atvp|atv|fs)\.[a-z]+(?:\.[a-zA-Z]+)?\b/g) || []).slice(0, 4), robot: box.querySelector('[data-na-robot]') ? box.querySelector('[data-na-robot]').getAttribute('data-na-robot') : null,
+    etiquette: box.querySelector('[data-na-etiquette]') ? box.querySelector('[data-na-etiquette]').getAttribute('data-na-etiquette') : null,
+    taillesBoutons: box.querySelectorAll('.na-choix-grille [data-na-choix="taille"]').length, tailleMenu: !!box.querySelector('select[data-na-saisie="taille"]'),
     ia: /(^|[^\p{L}])(IA|AI)([^\p{L}]|$)/u.test(texte),
     sites: [...box.querySelectorAll('[data-fs-site]')].map((e) => e.getAttribute('data-fs-site')),
     achat: box.querySelector('[data-na-achat]') ? box.querySelector('[data-na-achat]').getAttribute('data-na-achat') : null,
@@ -125,12 +133,13 @@ const CIBLES = () => {
 
 async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit = false }) {
   const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: tactile ? 2 : 1, colorScheme: theme,
-    reducedMotion: reduit ? 'reduce' : 'no-preference', ...(tactile ? { userAgent: UA_IPHONE } : {}) });
+    reducedMotion: reduit ? 'reduce' : 'no-preference', ...(tactile ? { userAgent: UA_IPHONE } : {}),
+    ...(process.env.VIDEO ? { recordVideo: { dir: process.env.VIDEO, size: { width: largeur, height: hauteur } } } : {}) });   // VIDEO=dossier : le parcours filmé
   const page = await ctx.newPage();
   const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
   const nom = `${largeur}-${theme}${ia ? '-ia' : ''}${reduit ? '-reduit' : ''}`;
   const toucher = (sel) => (tactile ? page.tap(sel) : page.click(sel));
-  await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}&habitudes=1${ia ? '&ia=1&iams=2200' : ''}`);
+  await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}&habitudes=1${ia ? '&ia=1&iams=2200&plan=pro' : ''}`);
   await page.waitForSelector('nav[data-n-onglets] [data-nav-plus]', { timeout: 15000 });
   await toucher('[data-nav-plus]'); await page.waitForSelector('[data-nv-action="preparer"]', { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(350);
   await toucher('[data-nv-action="preparer"]'); await page.waitForSelector('[data-ea-creer][data-ea-global="1"]', { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(450);
@@ -143,6 +152,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   e = await page.evaluate(ETAT);
   dit(e.annonce, `${nom} I. l'analyse est annoncée AVANT (« VRM remplit la fiche depuis tes photos »)`, e.annonce);
   dit(e.filigrane === 'auto' || e.filigrane === 'offre', `${nom} P. le filigrane dès les photos : seul avec Tout VRM, sinon la ligne de l'offre`, e.filigrane);
+  const filig1 = e.filigrane;
   dit(e.pleins === 1 && e.debord <= 0, `${nom} E. un seul plein, rien ne déborde`, { pleins: e.pleins, debord: e.debord });
   if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `1-photos-${nom}.png`) });
   // ÉTAPE 2 · l'analyse puis les détails
@@ -153,6 +163,11 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   dit(e.n === 2 && e.etape === 'analyse' && e.retour, `${nom} E. « Étape 2 sur 8 · L'analyse », Retour`, { n: e.n, retour: e.retour });
   dit(e.continuerOff || (e.analyse && e.analyse.etat === 'fini'), `${nom} P. pendant l'analyse, « Continuer » attend (rien n'est sauté)`, e);
   dit(e.analyse && (reduit ? !e.analyse.balayage : e.analyse.etat === 'encours' && e.analyse.balayage), `${nom} I. pendant l'analyse : la photo ${reduit ? 'SANS balayage (mouvement réduit)' : 'balayée'}`, e.analyse);
+  dit(e.robot === 'analyse' && e.robotTete && (!ia ? /je remplis ce que je sais/i.test(e.bulle) : /je regarde la photo/i.test(e.bulle)), `${nom} M3. le robot (celui de l'extension) dit ${!ia ? '« Je remplis ce que je sais » (iPhone : jamais l\'IA)' : '« Je regarde la photo… »'}`, { r: e.robot, b: e.bulle });
+  dit(e.badge && (e.badge.k === 'nom' || (!ia ? !/IA/.test(e.badge.t) : /IA/.test(e.badge.t))), `${nom} M3. le badge dit l'analyse en cours${!ia ? ' (sans « IA »)' : ' (« Analyse IA en cours… »)'} puis le modèle`, e.badge);
+  dit(filig1 !== 'auto' || e.tampon, `${nom} M3. avec Tout VRM : le filigrane VRM se pose sur la photo d'abord`, { f: filig1, t: e.tampon });
+  if (!reduit) { let et = null; for (let i = 0; i < 30 && !et; i++) { await page.waitForTimeout(100); et = await page.evaluate(() => { const x = document.querySelector('[data-na-etiquette]'); return x ? x.getAttribute('data-na-etiquette') : null; }); }
+    dit(!!et, `${nom} M3. chaque trouvaille se pose sur la photo puis file vers sa ligne`, et); }
   if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `2-analyse-milieu-${nom}.png`) });
   await page.waitForSelector('[data-na-analyse="fini"]', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(500);
@@ -163,6 +178,12 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   dit(an.etat === 'fini' && Number(an.remplis) > 0 && Number(an.remplis) === (an.trouves || []).length, `${nom} I. l'analyse finit sur un bilan (${an.remplis} remplis · ${an.verifier} à vérifier)`, an);
   dit(tactile ? !e.ia && an.mode === 'regles' : ia ? an.mode === 'ia' && !an.sansIa : an.mode === 'regles' && an.sansIa,
     `${nom} I. ${tactile ? 'iPhone : jamais « IA »' : ia ? 'Chrome avec modèle : l’IA lit la photo' : 'Chrome sans modèle : une ligne le dit'}`, { mode: an.mode, ia: e.ia, sansIa: an.sansIa });
+  dit(e.robot === 'reconnu', `${nom} M3. à la fin, le robot dit « Article reconnu »`, e.robot);
+  dit(e.badge && e.badge.k === 'nom' && (!ia || /Dunk Low Retro/.test(e.badge.t)), `${nom} M3. le badge passe au nom du modèle`, e.badge);
+  dit((an.trouves || []).length && e.tags.length === Number(an.verifier || 0), `${nom} M3. chaque champ incertain porte « À vérifier » (${e.tags.join(', ')})`, { tags: e.tags, v: an.verifier });
+  dit(e.ecrits.every((x) => x === 'fini'), `${nom} M3. le titre et la description se sont écrits jusqu'au bout`, e.ecrits);
+  dit(!e.clesBrutes.length, `${nom} M3. aucune clé de traduction brute à l'écran`, e.clesBrutes);
+  dit(e.allume, `${nom} M3. le bouton principal s'allume à la fin de l'analyse`, e.allume);
   if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `2b-analyse-fin-${nom}.png`) });
   // ÉTAPE 3 · la description proposée : Accepter (le plein) ou Modifier
   await toucher('[data-na-continuer="analyse"]').catch(() => {}); await page.waitForTimeout(350);
@@ -186,6 +207,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   e = await page.evaluate(ETAT);
   const st0 = await page.evaluate(() => ({ t: (document.querySelector('[data-na-saisie="titre"]') || {}).value, d: (document.querySelector('[data-na-saisie="description"]') || {}).value }));
   dit(e.n === 5 && e.etape === 'details' && (!titreProp || st0.t === titreProp) && st0.d === 'Portée deux fois, semelle propre. Envoi soigné.', `${nom} P. « Étape 5 sur 8 · Les champs » : le titre accepté et la description modifiée sont sur la fiche`, { e: e.etape, st0, titreProp });
+  dit(e.taillesBoutons >= 8 && !e.tailleMenu, `${nom} D. la taille se choisit en BOUTONS d'un toucher (pas un menu déroulant)`, { n: e.taillesBoutons, menu: e.tailleMenu });
   marques2 = { remplis: e.remplis.filter((k) => k !== 'titre' && k !== 'description'), verifier: e.verifier.filter((k) => k !== 'titre' && k !== 'description') };
   dit(e.remplis.includes('couleur') && e.remplis.includes('categorie'), `${nom} I. la couleur lue sur la photo et SA catégorie habituelle sont posées`, e.remplis);
   if (ia) dit(e.remplis.includes('marque') && (an.trouves || []).includes('titre') && e.verifier.includes('taille') && !e.verifier.includes('marque'), `${nom} I. l'IA : marque sûre, taille « à vérifier », titre bâti`, e);

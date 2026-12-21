@@ -769,7 +769,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const boutonSuite = etape === 'ou'
     ? <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={reserver} attrs={{ 'data-ea-reserver': '', 'data-na-continuer': 'reserver' }}>{tr('na.creer')}</Bouton>
     : prop ? <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={continuer} attrs={{ 'data-na-continuer': etape, 'data-na-accepter': etape }}>{tr('na.prop.accepter')}</Bouton>
-      : <Bouton variante="plein" large onClick={continuer} indisponible={etape === 'analyse' && an.etat === 'encours'} raison={etape === 'analyse' && an.etat === 'encours' ? tr('na.phrase.detailsLecture') : ''} attrs={{ 'data-na-continuer': etape }}>{tr('na.continuer')}</Bouton>;
+      : <Bouton variante="plein" large onClick={continuer} indisponible={etape === 'analyse' && an.etat === 'encours'} raison={etape === 'analyse' && an.etat === 'encours' ? tr('na.phrase.detailsLecture') : ''} attrs={{ 'data-na-continuer': etape, 'data-na-allume': etape === 'analyse' && an.etat === 'fini' ? '1' : undefined }}>{tr('na.continuer')}</Bouton>;
   return (
     <>
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined, 'data-na-etape-courante': etape }}
@@ -794,7 +794,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           : <div className="na-filigrane-offre" data-na-filigrane-offre=""><LigneFiligraneOffre raison={filigraneIci().raison}/></div>}
         {total ? <p className="na-annonce" data-na-annonce=""><Glyphe nom="spark" taille={14}/><span>{tr('na.annonce')}</span></p> : null}
       </>) : null}
-      {etape === 'analyse' ? (an.etat !== 'avant' ? <Analyse grand filigrane={marquer} photo={nCouv ? (nCouv.img || nCouv.apercu) : null} etat={an.etat} mode={an.mode} trouves={an.trouves} montres={an.montres} bilan={an.bilan} dit={an.dit}/>
+      {etape === 'analyse' ? (an.etat !== 'avant' ? <Analyse grand filigrane={marquer} numero={fait && fait.numero ? fait.numero : ''} photo={nCouv ? (nCouv.img || nCouv.apercu) : null} etat={an.etat} mode={an.mode} trouves={an.trouves} montres={an.montres} bilan={an.bilan} dit={an.dit}/>
         : <p className="na-annonce" data-na-annonce="sans-photo"><Glyphe nom="info" taille={14}/><span>{tr('na.an.sansPhoto')}</span></p>) : null}
       {etape === 'description' || etape === 'titre' ? <Proposition cle={etape} long={etape === 'description'} propose={proposeDe(etape)} par={parDe(etape)} valeur={v[etape] || ''} edite={!!edite[etape]}
         onEditer={() => { const x = proposeDe(etape); setEdite((o) => ({ ...o, [etape]: true })); if (x && !String(v[etape] || '').trim()) setV((o) => ({ ...o, [etape]: x })); }}

@@ -52,6 +52,9 @@ const MUTATIONS = {   // [fichier, [[avant, après], …]] — chaque remplaceme
   'en-ligne-sans-relecture': ['src/atelier/publier.js', [["if (t.etat === 'fait') { jusqua('enligne', 'cours'); return out; }", "if (t.etat === 'fait') { for (const p of PAS_FRISE) out[p] = 'fait'; return out; }"]]],
   'site-verrouille-publie': ['src/atelier/Publier.jsx', [['const verrou = (site, uid) => verrouOffre(plateformeDansOffre, plan, site, uid, venteHorsPlanUid);', "const verrou = (site, uid) => '';"]]],
   'compte-hors-offre': ['src/atelier/publier.js', [["if (site === 'vinted' && typeof horsPlan === 'function' && horsPlan(uid) === true) return 'compte';", '']]],
+  'carte-sans-relecture': ['src/atelier/Publier.jsx', [["{e.etat === 'enligne' ? <CarteEnLigne", "{e.etat !== 'attente' ? <CarteEnLigne"]]],
+  'prix-roule-faux': ['src/atelier/PublierGuide.jsx', [['setV(k >= 1 ? valeur : x);', 'setV(x * 0.9);']]],
+  'bouton-sans-objet': ['src/atelier/Publier.jsx', [["n === 1 ? tr('pg.publierSur', { site: NOMS[choisis[0]] || '' })", "n === 1 ? tr('pg.continuer')"]]],
   'fin-impasse': ['src/atelier/Publier.jsx', [['{!ordinateur ? <div className="atv-pied">{finBouton}</div> : null}', 'null'], ['{ordinateur ? <div className="atvp-pied-ordi pg-pied-ordi">{finBouton}</div> : null}', 'null']]],
   'categorie-la-plus-proche': ['src/publier/categorieIA.js', [['if (l.length !== 1) return null;', 'if (!l.length) return null;'], ["  const l = feuilles.filter((f) => norm(f.noms[f.noms.length - 1]) === dernier && mots.every((w) => norm(f.noms.join(' ')).includes(w)));", "  const l = feuilles.filter((f) => norm(f.noms[f.noms.length - 1]) === dernier || mots.some((w) => norm(f.noms.join(' ')).includes(w)));"]]],
   'ia-categorie-brute': ['src/enAttente/remplirFiche.js', [["  if (arbre && ia && ia.categorie && s(ia.categorie.valeur)) versNoeud(ia.categorie.valeur, 'ia', true);", "  if (ia && ia.categorie && s(ia.categorie.valeur)) out.categorie = { valeur: s(ia.categorie.valeur), sur: true, par: 'ia', catalogId: '999999' };"]]],
@@ -202,7 +205,8 @@ async function monterFond({ valider = 'ok', aFinir = [] } = {}) {
 const COMPTES = { vinted: [{ uid: '111', login: 'julien.kicks' }, { uid: '222', login: 'julien.deux' }], leboncoin: [{ uid: 'lbc-1', login: 'Julien S.' }], ebay: [{ uid: 'principal', login: 'julkicks75' }], vestiaire: [{ uid: 'vc-1', login: 'julien_vc' }] };
 
 async function contexte(nav, L, fondOpts = {}, init = {}) {
-  const ctx = await nav.newContext({ viewport: { width: L.largeur, height: L.hauteur }, hasTouch: L.tactile, isMobile: L.tactile, deviceScaleFactor: 2, colorScheme: L.theme });
+  const ctx = await nav.newContext({ viewport: { width: L.largeur, height: L.hauteur }, hasTouch: L.tactile, isMobile: L.tactile, deviceScaleFactor: 2, colorScheme: L.theme,
+    ...(process.env.VIDEO ? { recordVideo: { dir: process.env.VIDEO, size: { width: L.largeur, height: L.hauteur } } } : {}) });   // VIDEO=dossier : le parcours filmé
   const fond = await monterFond(fondOpts);
   let pageRef = null;
   await ctx.exposeFunction('__nodeMettre', async (d) => { const st = await pageRef.evaluate(() => window.__store.vrm_fiches_neuves); return fond.api.mettre(d, st); });
@@ -237,6 +241,9 @@ async function passe(nav, L) {
   const frise = (page, s) => page.evaluate((x) => Object.fromEntries([...document.querySelectorAll(`[data-pg-frise="${x}"] [data-pg-pas]`)].map((e) => [e.getAttribute('data-pg-pas'), e.getAttribute('data-pg-pas-etat')])), s);
   const suivi = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-atvp-site]')].map((e) => [e.getAttribute('data-atvp-site'), { etat: e.getAttribute('data-atvp-etat'), suite: e.getAttribute('data-pg-suite'), voir: (e.querySelector('[data-atvp-voir]') || {}).href || '', precis: !!e.querySelector('[data-atvp-precis]'), faire: !!e.querySelector('[data-atvp-faire]') }])));
   const fin = (page) => page.evaluate(() => { const b = document.querySelector('[data-pg-fin]'); const r = b && b.getBoundingClientRect(); return b ? { k: b.getAttribute('data-pg-fin'), vu: !!(r && r.width > 1), off: b.disabled } : null; });
+  const m6 = (page) => page.evaluate(() => { const a = document.querySelector('[data-pg-anneau]'); const c = [...document.querySelectorAll('[data-pg-carte-enligne]')].map((x) => ({ s: x.getAttribute('data-pg-carte-enligne'), href: x.href || '' }));
+    const p = document.querySelector('[data-atvp-publier]'); const r = document.querySelector('[data-pg-roule]');
+    return { anneau: a ? a.getAttribute('data-pg-anneau') : null, cartes: c, publier: p ? p.textContent.trim() : null, roule: r ? r.getAttribute('data-pg-roule') : null, rouleTxt: r ? r.querySelector('.pg-roule-v').textContent.trim() : null }; });
   const signal = async (page) => { await page.evaluate(() => window.__signal()); await page.waitForTimeout(450); };
   const jusqua = async (f, max = 6000) => { const t = Date.now() + max; while (Date.now() < t) { if (await f()) return true; await new Promise((ok) => setTimeout(ok, 60)); } return false; };
 
@@ -298,6 +305,10 @@ async function passe(nav, L) {
     dit(e4 && e4.k === 'verifier' && !!(await page.$('[data-pg-recap-site="vinted"]')), `${nom} G. ⇒ « Étape 4 sur 4 · Vérifier », chaque site et son état`, e4);
     await shot('4-verifier');
     await visuels(page, nom, 'S1 vérifier');
+    await page.waitForTimeout(700);
+    const mv = await m6(page);
+    dit(mv.publier && /Vinted/.test(mv.publier) && !/^Publier$/.test(mv.publier), `${nom} M6. le bouton dit verbe + objet (« Publier sur Vinted »)`, mv.publier);
+    dit(mv.roule && Number(mv.roule) > 0 && mv.rouleTxt && mv.rouleTxt.replace(/[^\d]/g, '') === String(Math.round(Number(mv.roule) * 100)), `${nom} M6. le prix défile et S'ARRÊTE sur SA valeur`, mv);
     // Retour : une étape en arrière, rien de perdu.
     await toucher(page, tactile, '[data-atv-fermer]'); await page.waitForTimeout(200);
     const eR = await etape(page);
@@ -307,6 +318,8 @@ async function passe(nav, L) {
     await page.waitForSelector('[data-atv-ecran="publication"]', { timeout: 6000 }).catch(() => {});
     await page.waitForTimeout(400);
     const fr0 = await frise(page, 'vinted');
+    const mA = await m6(page);
+    dit(mA.anneau && /^\d+\/\d+$/.test(mA.anneau) && !mA.cartes.length, `${nom} M6. l'anneau gradué suit les étapes prouvées ; aucune carte « en ligne » avant la relecture`, mA);
     dit(fond.S.demandes.some((d) => d.site === 'vinted' && d.compte === '111') && fr0.envoi === 'cours' && fr0.enligne === 'attente', `${nom} P. publié ⇒ la frise Vinted : « Envoi » en cours`, { d: fond.S.demandes, fr0 });
     const pTick = fond.api.tick();
     const tenu = await jusqua(async () => fond.S.photosPosees === true);
@@ -321,6 +334,8 @@ async function passe(nav, L) {
     fond.S.lacher(); await pTick;
     await signal(page);
     const fr2 = await frise(page, 'vinted'); const s2 = await suivi(page);
+    const mB = await m6(page);
+    dit(!mB.cartes.length && mB.anneau !== 'fini', `${nom} M6. publiée mais pas relue : ni carte « en ligne » ni anneau coché`, mB);
     const j2 = await fond.api.lire();
     dit(j2['vinted:214'] && j2['vinted:214'].etat === 'fait' && fr2.brouillon === 'fait' && fr2.enligne === 'cours' && s2.vinted && s2.vinted.etat !== 'enligne', `${nom} P. publiée par le fond mais PAS encore relue ⇒ « En ligne » reste en cours (jamais dit sans relecture)`, { j: j2['vinted:214'] && j2['vinted:214'].etat, fr2, s: s2.vinted });
     const act2 = fond.S.actions.filter((a) => a.sorte === 'deposer' && a.depot).pop();
@@ -329,6 +344,9 @@ async function passe(nav, L) {
     await signal(page);
     const fr3 = await frise(page, 'vinted'); const s3 = await suivi(page);
     dit(Object.values(fr3).every((x) => x === 'fait') && s3.vinted.etat === 'enligne' && /\/items\/7000000214$/.test(s3.vinted.voir), `${nom} P. relue dans le dressing ⇒ « En ligne » fait + « Voir » (le lien de CETTE annonce)`, { fr3, s: s3.vinted });
+    await page.waitForTimeout(700);
+    const mC = await m6(page);
+    dit(mC.cartes.length === 1 && mC.cartes[0].s === 'vinted' && /\/items\/7000000214$/.test(mC.cartes[0].href), `${nom} M6. relue ⇒ la carte de CETTE annonce se retourne, avec son lien`, mC);
     const fn = await fin(page);
     dit(fn && fn.vu && !fn.off && Object.values(s3).every((x) => x.suite), `${nom} P. jamais une impasse : chaque site dit sa suite, un bouton plein ferme`, { fn, s3 });
     await shot('6-fin');

@@ -27,13 +27,58 @@ export function EnteteEtape({ pas, phrase }) {
     </div>);
 }
 
-// L'article publié : la couverture, le titre, le N°.
-export function BandeArticle({ photo, titre, numero }) {
+// L'article publié : la couverture, le titre, le N°, et (à « Vérifier ») SON prix qui défile jusqu'à sa valeur.
+export function BandeArticle({ photo, titre, numero, prix = null }) {
   return (
     <div className="pg-article" data-pg-article={numero || ''}>
       <span className="pg-article-ph">{photo ? <img src={photo} alt=""/> : <Glyphe nom="photo" taille={18}/>}</span>
       <span className="pg-article-txt"><b>{titre}</b>{numero ? <small>{tr('pg.numero', { n: numero })}</small> : null}</span>
+      {Number.isFinite(prix) && prix > 0 ? <span className="pg-article-prix"><ChiffreRoule valeur={prix}/></span> : null}
     </div>);
+}
+
+// (21 déc., le « moment 6 » validé par Julien) UN CHIFFRE QUI DÉFILE jusqu'à sa valeur (500 ms, ease-out, chiffres tabulaires,
+// largeur réservée : rien ne bouge autour). Mouvement réduit : la valeur tout de suite. La valeur finale est TOUJOURS celle donnée.
+export function ChiffreRoule({ valeur, duree = 520 }) {
+  const fmt = (v) => (Math.round(v * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const [v, setV] = React.useState(() => (mouvementReduit() ? valeur : 0));
+  const de = React.useRef(mouvementReduit() ? valeur : 0);
+  React.useEffect(() => {
+    if (mouvementReduit()) { setV(valeur); de.current = valeur; return undefined; }
+    const v0 = de.current, t0 = performance.now(); let id = 0;
+    const pas = (t) => { const k = Math.min(1, (t - t0) / duree); const e = 1 - Math.pow(1 - k, 3); const x = v0 + (valeur - v0) * e; setV(k >= 1 ? valeur : x); de.current = k >= 1 ? valeur : x; if (k < 1) id = requestAnimationFrame(pas); };
+    id = requestAnimationFrame(pas);
+    return () => cancelAnimationFrame(id);
+  }, [valeur, duree]);
+  return <b className="pg-roule" data-pg-roule={String(valeur)} aria-label={fmt(valeur)}><span aria-hidden="true" className="pg-roule-fond">{fmt(valeur)}</span><span aria-hidden="true" className="pg-roule-v">{fmt(v)}</span></b>;
+}
+
+// L'ANNEAU DE LA PUBLICATION : il se remplit sur les étapes PROUVÉES de chaque site (Envoi, Photos, Brouillon, En ligne = relue),
+// une graduation par étape ; la coche seulement quand l'article est reconnu en ligne partout (jamais sur une promesse).
+export function AnneauPublication({ frises, fini }) {
+  const total = Math.max(1, frises.length * PAS_FRISE.length);
+  const faits = frises.reduce((n, f) => n + PAS_FRISE.filter((p) => f[p] === 'fait').length, 0);
+  const cours = frises.some((f) => PAS_FRISE.some((p) => f[p] === 'cours'));
+  const R = 26, C = 2 * Math.PI * R, k = fini ? 1 : Math.min(faits / total, 0.999);
+  return (
+    <div className={'pg-anneau' + (fini ? ' is-fini' : cours ? ' is-cours' : '')} data-pg-anneau={fini ? 'fini' : String(faits) + '/' + String(total)} role="img" aria-label={tr('pg.anneau', { n: faits, total })}>
+      <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+        <circle cx="32" cy="32" r={R} className="pg-anneau-fond"/>
+        <circle cx="32" cy="32" r={R} className="pg-anneau-plein" strokeDasharray={C} strokeDashoffset={C * (1 - k)}/>
+        {Array.from({ length: total }, (_, i) => { const a = (i / total) * 2 * Math.PI - Math.PI / 2;
+          return <line key={i} className={'pg-anneau-cran' + (i < faits ? ' is-fait' : '')} x1={32 + Math.cos(a) * 21} y1={32 + Math.sin(a) * 21} x2={32 + Math.cos(a) * 18} y2={32 + Math.sin(a) * 18}/>; })}
+      </svg>
+      <span className="pg-anneau-coeur">{fini ? <Glyphe nom="check" taille={20}/> : <small>{Math.round((faits / total) * 100)}%</small>}</span>
+    </div>);
+}
+
+// LA CARTE DE L'ANNONCE EN LIGNE : elle se retourne quand le site est RELU en ligne (jamais avant), avec SON lien.
+export function CarteEnLigne({ site, nomSite, photo, titre, prix, lien }) {
+  return (
+    <a className="pg-carte-enligne" href={lien || undefined} target="_blank" rel="noopener noreferrer" data-pg-carte-enligne={site}>
+      <span className="pg-carte-ph">{photo ? <img src={photo} alt=""/> : <Glyphe nom="photo" taille={20}/>}<span className="pg-carte-badge"><i aria-hidden="true"/>{tr('pg.enLigneSur', { site: nomSite })}</span></span>
+      <span className="pg-carte-txt"><b>{titre}</b>{Number.isFinite(prix) && prix > 0 ? <ChiffreRoule valeur={prix}/> : null}<small>{tr('pg.voirAnnonce')}</small></span>
+    </a>);
 }
 
 // La marque d'un champ : 'vrm' (Rempli par VRM, sûr) · 'verifier' (Rempli par VRM, à vérifier) · 'fiche' (de ta fiche) ·

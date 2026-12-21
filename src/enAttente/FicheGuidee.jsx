@@ -16,6 +16,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Glyphe } from '../natif/icones.jsx';
 import { mouvementReduit } from '../natif/outils.js';
+import Robot from '../robot/Robot.jsx';
 import { ETATS_DEPOT, COLIS_DEPOT } from '../depot/regles.js';
 import { COULEURS_FICHE, MATIERES_FICHE, titreRegle, descriptionRegle } from './remplirFiche.js';
 import { FeuilleArbre } from '../publier/ChoixArbre.jsx';
@@ -53,7 +54,20 @@ export function Etapes({ etape, phrase = '', onRetour = null }) {
 // le robot de VRM présent (« Analyse de la photo » puis « Article reconnu »), chaque étiquette trouvée posée sur la photo puis qui
 // file vers sa ligne. Transform et opacité seuls, aucune place qui change (la photo a sa taille d'avance) ; mouvement réduit : rien ne vole.
 const POSES_ETIQ = [[14, 30], [52, 18], [24, 62], [58, 52], [36, 40], [18, 46], [56, 30], [40, 70]];
-export function Analyse({ photo, etat, mode, trouves = [], montres = 0, bilan = null, dit = '', grand = false, filigrane = false }) {
+// Le texte qui S'ÉCRIT (titre, description) quand sa ligne arrive : au rythme de la vraie arrivée (la ligne n'est montrée qu'une
+// fois la valeur LUE), ~12 ms par lettre, 700 ms au plus ; mouvement réduit : tout de suite. La valeur finale est toujours entière.
+function SEcrit({ texte }) {
+  const t = String(texte || '');
+  const [n, setN] = React.useState(() => (mouvementReduit() ? t.length : 0));
+  React.useEffect(() => {
+    if (mouvementReduit() || !t) { setN(t.length); return undefined; }
+    const pas = Math.max(1, Math.ceil(t.length / 58)); let k = 0;
+    const id = setInterval(() => { k = Math.min(t.length, k + pas); setN(k); if (k >= t.length) clearInterval(id); }, 12);
+    return () => clearInterval(id);
+  }, [t]);
+  return <span data-na-ecrit={n >= t.length ? 'fini' : 'encours'}>{t.slice(0, n)}{n < t.length ? <i className="na-curseur" aria-hidden="true"/> : null}</span>;
+}
+export function Analyse({ photo, etat, mode, trouves = [], montres = 0, bilan = null, dit = '', grand = false, filigrane = false, numero = '' }) {
   const calme = mouvementReduit();
   const enCours = etat === 'encours';
   const libelle = enCours ? tr(mode === 'ia' ? 'na.an.lecture.ia' : 'na.an.lecture') : bilan && bilan.remplis
@@ -65,10 +79,12 @@ export function Analyse({ photo, etat, mode, trouves = [], montres = 0, bilan = 
         {photo ? <img src={photo} alt="" decoding="async"/> : <Glyphe nom="image" taille={32}/>}
         {enCours && !calme ? <span className="na-balayage" aria-hidden="true"/> : null}
         <span className="na-coins" aria-hidden="true"/>
-        {grand && filigrane && photo ? <span className="na-tampon" aria-hidden="true" data-na-tampon="">VRM</span> : null}
+        {grand && filigrane && photo ? <span className="na-tampon" aria-hidden="true" data-na-tampon="">VRM{numero ? <small> · N° {numero}</small> : null}</span> : null}
+        {grand ? (() => { const mq = trouves.slice(0, montres); const nom = [((mq.find((x) => x.cle === 'marque') || {}).valeur), ((mq.find((x) => x.cle === 'modele') || {}).valeur)].filter(Boolean).join(' ');
+          return <span className={'na-badge' + (enCours ? ' is-encours' : '')} data-na-badge={enCours && !nom ? 'encours' : 'nom'}>{enCours && !nom ? tr(mode === 'ia' ? 'na.an.badgeIa' : 'na.an.badge') : nom || tr('na.an.robotReconnu')}</span>; })() : null}
         {grand && !calme && montres > 0 && trouves[montres - 1] ? (() => { const x = trouves[montres - 1]; const [l, t] = POSES_ETIQ[(montres - 1) % POSES_ETIQ.length];
           return <span key={'e' + x.cle} className="na-etiquette" aria-hidden="true" data-na-etiquette={x.cle} style={{ left: l + '%', top: t + '%' }}>{x.cle === 'colis' ? tr('atvp.colis.' + x.valeur) : x.cle === 'categorie' ? String(x.valeur).split(/\s*[>›]\s*/).pop() : String(x.valeur).slice(0, 28)}</span>; })() : null}
-        {grand ? <span className="na-robot" data-na-robot={enCours ? 'analyse' : 'reconnu'}><Glyphe nom="robot" taille={14}/><span>{enCours ? tr('na.an.robotAnalyse') : tr('na.an.robotReconnu')}</span></span> : null}
+        {grand ? <span className="na-robot" data-na-robot={enCours ? 'analyse' : 'reconnu'}><Robot attitude={enCours ? 'lit' : 'bien'} taille={24}/><span className="na-robot-bulle" key={enCours ? 'a' : 'b'}>{enCours ? tr(mode === 'ia' ? 'na.an.robotRegarde' : 'na.an.robotSais') : tr('na.an.robotReconnu')}</span></span> : null}
         {!enCours ? <span className="na-analyse-fait" aria-hidden="true"><Glyphe nom="check" taille={14}/></span> : null}
       </div>
       <div className="na-analyse-corps">
@@ -79,7 +95,8 @@ export function Analyse({ photo, etat, mode, trouves = [], montres = 0, bilan = 
             <li key={x.cle} className={'na-trouve' + (k < montres ? ' is-la' : '') + (x.sur ? '' : ' is-verifier')} data-na-trouve={x.cle} data-na-montre={k < montres ? '1' : '0'}
               style={calme ? undefined : { transitionDelay: '0ms' }}>
               <span className="na-trouve-lib">{tr('na.champ.' + x.cle)}</span>
-              <span className="na-trouve-val">{k < montres ? (x.cle === 'colis' ? tr('atvp.colis.' + x.valeur) : x.cle === 'categorie' ? String(x.valeur).split(/\s*[>›]\s*/).pop() : x.valeur) : ''}</span>
+              <span className="na-trouve-val">{k < montres ? (x.cle === 'colis' ? tr('atvp.colis.' + x.valeur) : x.cle === 'categorie' ? String(x.valeur).split(/\s*[>›]\s*/).pop() : grand && (x.cle === 'titre' || x.cle === 'description') ? <SEcrit texte={x.valeur}/> : x.valeur) : ''}</span>
+              {grand && k < montres && !x.sur ? <span className="na-trouve-tag" data-na-trouve-verifier="">{tr('na.aVerifier')}</span> : null}
             </li>))}
           {enCours && !trouves.length ? [64, 48, 72].map((l) => (
             <li key={'os' + l} className="na-trouve na-trouve-attente" aria-hidden="true"><span className="na-os" style={{ width: 56 }}/><span className="na-os" style={{ width: l + '%' }}/></li>)) : null}
@@ -94,6 +111,14 @@ export function Analyse({ photo, etat, mode, trouves = [], montres = 0, bilan = 
 }
 
 // ── UNE LIGNE DE CHAMP (libellé, saisie, marques « Rempli par VRM » / « À vérifier ») ─────────────────────────────────
+// Les pointures proposées d'un toucher (EU, la demi incluse) ; une saisie brouillonne se range (« 42.5 », « EU 42 1/2 » ⇒ « 42,5 »).
+export const POINTURES = ['36', '37', '38', '39', '40', '40,5', '41', '42', '42,5', '43', '44', '44,5', '45', '46', '47'];
+export function pointurePropre(x) {
+  const s = String(x || '').trim();
+  const m = /^(?:eu\s*)?(\d{2})(?:\s*(?:[.,]\s*5|1\/2|½))?\s*$/i.exec(s);
+  if (!m) return s;
+  return /[.,]\s*5|1\/2|½/.test(s) ? m[1] + ',5' : m[1];
+}
 function Ligne({ cle, libelle, marque, onVu, children, facultatif = false }) {
   const verifier = marque === 'verifier';
   return (
@@ -116,10 +141,10 @@ function Saisie({ cle, valeur, onChange, placeholder = '', inputMode, long = fal
 }
 // Des choix d'un toucher (radio) : une case par valeur, rayon 10, jamais une pilule ; toucher la choisie (facultatif) l'enlève ;
 // toucher la choisie d'un champ requis la CONFIRME (« à vérifier » s'éteint, la valeur reste).
-function Choix({ cle, valeur, options, onChange, facultatif = false, libelleDe = null }) {
+function Choix({ cle, valeur, options, onChange, facultatif = false, libelleDe = null, grille = false }) {
   const l = valeur && !options.some((o) => normCategorie(o) === normCategorie(valeur)) ? [valeur, ...options] : options;
   return (
-    <div className="na-choix" role="radiogroup" aria-labelledby={'na-lib-' + cle}>
+    <div className={'na-choix' + (grille ? ' na-choix-grille' : '')} role="radiogroup" aria-labelledby={'na-lib-' + cle}>
       {l.map((o) => { const oui = normCategorie(o) === normCategorie(valeur); return (
         <button key={o} type="button" role="radio" aria-checked={oui} className={'na-case' + (oui ? ' is-choisie' : '')} onClick={() => { if (oui && !facultatif) return; onChange(oui ? '' : o); }} data-na-choix={cle} data-na-valeur={o}>
           {oui ? <Glyphe nom="check" taille={14}/> : null}<span>{libelleDe ? libelleDe(o) : o}</span></button>); })}
@@ -157,8 +182,14 @@ export function ChampsDetails({ M, v, poser, poserPlusieurs, marques, vu, actif 
         <Ligne cle="taille" libelle={tr('na.champ.taille')} marque={m('taille')} onVu={() => vu('taille')}>
           {grille && grille.sansTaille ? <p className="na-note" data-na-taille="sans">{tr('atv.taille.sans')}</p>
             : grille && Array.isArray(grille.options) && grille.options.length
-              ? <Choix cle="taille" valeur={v.taille} options={grille.options.map((o) => o.t)} onChange={(x) => poser('taille', x)}/>
-              : <Saisie cle="taille" valeur={v.taille} onChange={(x) => poser('taille', x)} inputMode={chaussure ? 'decimal' : undefined} placeholder={tr('na.ph.taille')}/>}
+              ? <Choix grille cle="taille" valeur={v.taille} options={grille.options.map((o) => o.t)} onChange={(x) => poser('taille', x)}/>
+              : chaussure ? <>
+                {/* (21 déc., conseils design : « les tailles en boutons, pas en menu ») les pointures d'un toucher ; une autre se tape,
+                    « 42.5 », « EU 42,5 », « 42 1/2 » se rangent en « 42,5 ». */}
+                <Choix grille cle="taille" valeur={v.taille} options={POINTURES} onChange={(x) => poser('taille', x)}/>
+                <Saisie cle="taille-autre" valeur={POINTURES.includes(v.taille) ? '' : v.taille || ''} onChange={(x) => poser('taille', pointurePropre(x))} inputMode="decimal" placeholder={tr('na.ph.tailleAutre')}/>
+              </>
+              : <Saisie cle="taille" valeur={v.taille} onChange={(x) => poser('taille', x)} placeholder={tr('na.ph.taille')}/>}
         </Ligne>
       </div>
       <div className="na-carte" data-na-groupe="etat">

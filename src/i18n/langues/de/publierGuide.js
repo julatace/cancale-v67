@@ -52,5 +52,9 @@ export default {
   "pg.ph.verifierChoisirN": "{n} Seiten warten auf eine Auswahl",
   "pg.ph.finGestes": "{n} Seiten warten auf dich",
   "pg.ph.finRobot": "Der Roboter macht weiter, wenn du zurück bist",
+  "pg.anneau": "{n} von {total} Schritten bestätigt",
+  "pg.enLigneSur": "Online auf {site}",
+  "pg.voirAnnonce": "Anzeige ansehen",
+  "pg.publierSur": "Auf {site} veröffentlichen",
   "pg.ph.suivi": "Verfolge die Veröffentlichung, Seite für Seite"
 };

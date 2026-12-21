@@ -41,7 +41,7 @@ import { SITES_PUB, CLE_SITES_ATV, lignesComptes, choixParDefaut, basculer, memo
   plusTardPossible, modeCompte, libellePublier, annulable, lienAnnonce, ETAPES_PUBLIER, verrouOffre, choixPermis, friseSite, suitePublication } from './publier.js';
 // (21 déc., publier-refonte) Le parcours guidé : les étapes, les marques, le suivi en frise (src/atelier/PublierGuide.jsx) ; la porte
 // de l'offre (api/_lib/plan-regle.js, la même au serveur et dans l'extension) ; les VRAIS arbres des sites (src/publier/FicheSites.jsx).
-import { EnteteEtape, BandeArticle, RangeeChamp, AnnonceVRM, FriseSite, PiedGuide } from './PublierGuide.jsx';
+import { EnteteEtape, BandeArticle, RangeeChamp, AnnonceVRM, FriseSite, PiedGuide, AnneauPublication, CarteEnLigne } from './PublierGuide.jsx';
 import { plateformeDansOffre } from '../../api/_lib/plan-regle.js';
 import { reglePlanCourante, venteHorsPlanUid } from '../abonnement/planVentes.js';
 import { useArbreSite, FeuilleSite } from '../publier/FicheSites.jsx';
@@ -520,7 +520,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
   const repondreFiche = (site, champ, valeur, sorte) => { setChoisir(null); if (sorte === 'fiche') poserFiche(champ === 'couleurs' ? { couleurs: [valeur] } : { [champ]: valeur }); };
   const feuille = choisir ? <FeuilleChoisir choisir={choisir} fiche={fiche} ebayCats={ebayCats} onFermer={() => setChoisir(null)} onRepondre={vue === 'publication' ? repondre : repondreFiche}/> : null;
   const grilleV = ouvre === 'taille' ? CV.grilleDe(fiche.categorie) : null;
-  const feuilleTaille = grilleV && Array.isArray(grilleV.options) ? <FeuilleValeurs quoi="vinted:taille" titre={tr('pg.c.taille')} sous="Vinted" valeurs={grilleV.options.map((o) => o.t)} choisie={fiche.taille || ''}
+  const feuilleTaille = grilleV && Array.isArray(grilleV.options) ? <FeuilleValeurs quoi="vinted:taille" titre={tr('pg.c.taille')} sous="Vinted" valeurs={grilleV.options.map((o) => o.t)} choisie={fiche.taille || ''} grille
     onChoisir={(t) => { if (t) poserFiche({ taille: t }); setOuvre(''); }} onFermer={() => setOuvre('')}/> : null;
   const feuilleArbre = ouvre === 'arbre-vinted' ? <FeuilleArbre site="vinted" etat={arbreV} choisi={catV.choix} onFermer={() => setOuvre('')} onReessayer={relireArbreV}
     onChoisir={(id) => { const c = arbreVLu ? choixFeuille(arbreVLu, id, arbreV.at) : null; const vd = vintedDepuisChoix(c); if (vd) poserFiche({ categorie: vd.categorie, catalogId: vd.catalogId }); setOuvre(''); }}/> : null;
@@ -532,7 +532,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
     const modes = Object.fromEntries(choisis.map((x) => [x, modeDe(x, choix[x])]));
     const lb = libellePublier(choisis, modes);
     const etape = ETAPES_PUBLIER[pas];
-    const libelle = g && g.aConfirmer && confirmeC === prixC && Number.isInteger(prixC) ? tr('atvp.confirmer', { p: eur(prixC) }) : lb.cle === 'plustard' ? tr('atvp.enregistrerPlusTard') : n === 1 ? tr('atvp.publierUn') : tr('atvp.publier', { n });
+    const libelle = g && g.aConfirmer && confirmeC === prixC && Number.isInteger(prixC) ? tr('atvp.confirmer', { p: eur(prixC) }) : lb.cle === 'plustard' ? tr('atvp.enregistrerPlusTard') : n === 1 ? tr('pg.publierSur', { site: NOMS[choisis[0]] || '' }) : tr('atvp.publier', { n });
     // Le prix se vérifie AVANT d'aller plus loin (jamais une surprise à la dernière étape).
     const erreurPrix = () => (!Number.isInteger(prixC) ? tr('atvp.prixIllisible') : mini.trim() && !Number.isInteger(miniC) ? tr('atvp.miniIllisible') : Number.isInteger(miniC) && miniC > prixC ? tr('atvp.miniAuDessus') : g && g.bloque ? tr('atvp.prixBloque') : '');
     const continuer = () => {
@@ -545,7 +545,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
       : etape === 'prix' ? tr('pg.ph.prix') : (() => { const nC = choisis.filter((x) => { const a = avantDe(x); return a && a.code === 'choisir'; }).length;
         return nC ? tr(nC > 1 ? 'pg.ph.verifierChoisirN' : 'pg.ph.verifierChoisir', { n: nC }) : lb.cle === 'plustard' ? tr('pg.ph.verifierPlusTard') : tr('pg.ph.verifier'); })();
     const bouton = etape === 'verifier'
-      ? <Pilule plein onClick={publier} desactive={!n || envoi || !A} icone={<Glyphe nom={lb.cle === 'plustard' ? 'save' : 'send'} taille={16}/>} attrs={{ 'data-atvp-publier': String(n), 'data-atvp-bouton': lb.cle }}>{envoi ? tr('atvp.envoi') : libelle}</Pilule>
+      ? <Pilule plein onClick={publier} desactive={!n || envoi || !A} icone={envoi ? <span className="pg-bouton-anneau" aria-hidden="true"/> : <Glyphe nom={lb.cle === 'plustard' ? 'save' : 'send'} taille={16}/>} attrs={{ 'data-atvp-publier': String(n), 'data-atvp-bouton': lb.cle, 'data-pg-envoi': envoi ? '1' : undefined }}>{envoi ? tr('atvp.envoi') : libelle}</Pilule>
       : <Pilule plein onClick={continuer} desactive={!A || comptes === undefined} attrs={{ 'data-pg-continuer': etape }}>{tr('pg.continuer')}</Pilule>;
     // (14 déc.) L'extension n'est pas connectée pour au moins un site choisi : on le DIT, avec SON geste, et ce qui va se passer —
     // rien n'est envoyé à un site : la tâche attend SON « Publier » au robot (jamais un bouton mort).
@@ -565,16 +565,16 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
             {ordinateur && photo ? <div className="atv-fiche-photo"><img src={photo} alt=""/></div> : null}
             <div key={etape} className="pg-corps">
               <EnteteEtape pas={pas} phrase={phrase}/>
-              {!(ordinateur && photo) ? <BandeArticle photo={photo} titre={titreArticle} numero={numero || fiche.numero}/> : null}
+              {!(ordinateur && photo) ? <BandeArticle photo={photo} titre={titreArticle} numero={numero || fiche.numero} prix={etape === 'verifier' && Number.isInteger(prixC) ? prixC / 100 : null}/> : null}
               {etape === 'sites' ? <>{listeChoix}{eteinte}</> : null}
               {etape === 'details' ? blocSites : null}
               {etape === 'prix' ? tuiles : null}
               {etape === 'verifier' ? <>{recap}{eteinte}{onGalerie ? <button type="button" className="atvp-lien" onClick={onGalerie} data-atv-enregistrer="">{tr('atv.enregistrerGalerie')}</button> : null}</> : null}
-              {ordinateur ? <div className="atvp-pied-ordi pg-pied-ordi"><PiedGuide ligne={dit}>{bouton}</PiedGuide></div> : null}
+              {ordinateur ? <div className="atvp-pied-ordi pg-pied-ordi"><PiedGuide ligne={dit || (etape === 'prix' && prix.trim() ? erreurPrix() : '')}>{bouton}</PiedGuide></div> : null}
             </div>
           </div>
         </div>
-        {!ordinateur ? <div className="atv-pied"><PiedGuide ligne={dit}>{bouton}</PiedGuide></div> : null}
+        {!ordinateur ? <div className="atv-pied"><PiedGuide ligne={dit || (etape === 'prix' && prix.trim() ? erreurPrix() : '')}>{bouton}</PiedGuide></div> : null}
         {dit ? <span hidden data-atvp-dit="">{dit}</span> : null}
         {feuille}{feuilleArbre}{feuilleSite}{feuilleTaille}
       </div>);
@@ -603,6 +603,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
                 : <Rond etat={e.etat}/>}
             </div>
             <FriseSite site={s} frise={fr}/>
+            {e.etat === 'enligne' ? <CarteEnLigne site={s} nomSite={NOMS[s]} photo={photo} titre={titreArticle} prix={Number.isInteger(prixC) ? prixC / 100 : null} lien={e.lien}/> : null}
             {sous && e.lien ? <a className="pg-site-sous atvp-raison" href={e.lien} target="_blank" rel="noopener noreferrer" data-atvp-phrase="" data-atvp-relire={s}>{sous}</a>
               : <p className="pg-site-sous atvp-raison" data-atvp-phrase="">{sous}</p>}
             {precis ? <p className="pg-site-sous atvp-precis" data-atvp-precis="">{precis}</p> : null}
@@ -623,6 +624,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
               <p className="pg-phrase" data-pg-phrase="">{fini ? tr('atvp.reconnuePartout') : suite.fini ? (() => { const nG = suite.suite.filter((x) => x.action === 'geste').length; return nG > 1 ? tr('pg.ph.finGestes', { n: nG }) : nG ? tr('pg.ph.finGeste') : tr('pg.ph.finRobot'); })() : tr('pg.ph.suivi')}</p>
             </div>
             {!(ordinateur && photo) ? <BandeArticle photo={photo} titre={titreArticle} numero={numero || fiche.numero}/> : null}
+            <AnneauPublication frises={choisis.map((s) => friseSite(s, { etat: etats[s], tache: tacheDe(s), ebay, enLigne: etats[s].etat === 'enligne' }))} fini={fini}/>
             {fini ? <div className="atv-carte atv-ligne pg-partout" data-atvp-reconnue=""><span className="atv-ligne-ic"><Glyphe nom="check" taille={14}/></span><span className="atv-ligne-txt"><b>{tr('atvp.reconnuePartout')}</b><small>{tr('atvp.reconnueSous', { n: fiche.numero })}</small></span></div> : null}
             {dit ? <p className="atv-dit atvp-dit-haut" role="status" data-atvp-dit="">{dit}</p> : null}
             {listeSuivi}

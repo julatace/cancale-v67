@@ -52,5 +52,9 @@ export default {
   "pg.ph.verifierChoisirN": "{n} siti attendono una scelta",
   "pg.ph.finGestes": "{n} siti attendono un tuo gesto",
   "pg.ph.finRobot": "Il robot finirà al tuo ritorno",
+  "pg.anneau": "{n} passaggi su {total} verificati",
+  "pg.enLigneSur": "Online su {site}",
+  "pg.voirAnnonce": "Vedi l'annuncio",
+  "pg.publierSur": "Pubblica su {site}",
   "pg.ph.suivi": "Segui la pubblicazione, sito per sito"
 };

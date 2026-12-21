@@ -98,7 +98,8 @@ export function FeuilleArbre({ site, etat, choisi, onChoisir, onFermer, onReessa
 }
 
 // Les valeurs d'un champ : { titre, site, valeurs: [libellé] | [{ v, t }], choisie, libre (le site accepte un texte), facultatif, onChoisir }.
-export function FeuilleValeurs({ quoi, titre, sous = '', valeurs, choisie, libre = false, facultatif = false, onChoisir, onFermer }) {
+// `grille` (21 déc., conseils design) : des valeurs courtes (les tailles) en GRILLE de boutons d'un toucher, pas une longue liste.
+export function FeuilleValeurs({ quoi, titre, sous = '', valeurs, choisie, libre = false, facultatif = false, grille = false, onChoisir, onFermer }) {
   const [q, setQ] = React.useState('');
   const l = (valeurs || []).map((x) => (typeof x === 'string' ? { v: x, t: x } : x)).filter((x) => x && x.v);
   const c = normArbre(q);
@@ -107,6 +108,12 @@ export function FeuilleValeurs({ quoi, titre, sous = '', valeurs, choisie, libre
   return (
     <Couche quoi={'valeurs:' + quoi} titre={titre} sous={sous} onFermer={onFermer}>
       {l.length > 8 || libre ? <Cherche valeur={q} onChange={setQ} etiquette={libre ? tr('fs.chercherOuEcrire') : tr('fs.chercher')}/> : null}
+      {grille && !libre && !facultatif ? (
+        <div className="fs-grille" role="radiogroup" aria-label={titre} data-fs-valeurs={quoi} data-fs-n={String(vus.length)} data-fs-grille="">
+          {vus.slice(0, 300).map((x) => { const oui = normArbre(choisie) === normArbre(x.v); return (
+            <button key={x.v} type="button" role="radio" aria-checked={oui} className={'fs-case' + (oui ? ' is-choisie' : '')} onClick={() => onChoisir(x.v)} data-fs-valeur={x.v} aria-pressed={oui}>{x.t}</button>); })}
+          {!vus.length ? <p className="atv-note">{tr('fs.aucune', { q: q.trim() })}</p> : null}
+        </div>) : (
       <div className="atv-liste fs-liste" data-fs-valeurs={quoi} data-fs-n={String(vus.length)}>
         {facultatif ? <button type="button" className="atv-ligne atv-ligne-bouton fs-ligne" onClick={() => onChoisir('')} data-fs-valeur="" aria-pressed={!choisie}><span className="atv-ligne-txt"><b>{tr('fs.aucune2')}</b></span>{!choisie ? <Glyphe nom="check" taille={16}/> : null}</button> : null}
         {libre && c && !exacte ? <button type="button" className="atv-ligne atv-ligne-bouton fs-ligne" onClick={() => onChoisir(q.trim())} data-fs-libre=""><span className="atv-ligne-txt"><b>{tr('fs.utiliser', { v: q.trim() })}</b><small>{tr('fs.libreOk')}</small></span><Glyphe nom="plus" taille={16}/></button> : null}
@@ -115,6 +122,6 @@ export function FeuilleValeurs({ quoi, titre, sous = '', valeurs, choisie, libre
             <span className="atv-ligne-txt"><b>{x.t}</b></span>{oui ? <Glyphe nom="check" taille={16}/> : null}
           </button>); })}
         {!vus.length && !(libre && c) ? <p className="atv-note">{tr('fs.aucune', { q: q.trim() })}</p> : null}
-      </div>
+      </div>)}
     </Couche>);
 }
