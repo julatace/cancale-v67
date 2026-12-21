@@ -16,7 +16,8 @@ require('./_porte-banc.cjs');
 //       Photo · Ce que c'est · Prix payé · Date · Où · Reçu ; un achat saisi est dans la liste avec la marque « Hors plateforme » ;
 //    B6 les favoris eBay ne sont plus dans Achats ;
 //    B7 « À retirer » : la case choisie et le geste « Codes » sont des tuiles (jamais une capsule blanche) ;
-//    B8 « En route », « Terminés » : le nombre de l'onglet = la somme des groupes ; aucun groupe ne reprend son nom avec un autre nombre.
+//    B8 « En route », « Terminés » : le nombre de l'onglet = la somme des groupes ; aucun groupe ne reprend son nom avec un autre nombre ;
+//    B9 le statut du reçu (« Pas de reçu ») a sa ligne, entier — jamais « Pas … » au bout de la ligne prix · compte.
 //  `SHOTS=` les captures. `VUES=1512` ou `VUES=390` pour une seule largeur.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -121,6 +122,10 @@ const clair = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return fals
       if (tel) dit(vue.rangees.length > 0 && vue.rangees.every(([w, h]) => w >= W * 0.75 && h <= 130), `B2 téléphone : des rangées pleine largeur (${vue.rangees.length}), malgré « tableau » retenu`, vue.rangees.slice(0, 6));
       else dit(vue.table && vue.attr.length > 0 && vue.attr.every((a) => a === 'liste'), `B2 ordinateur : le tableau, malgré « photos » retenu (${vue.attr.join(',')})`, vue);
       await pg.screenshot({ path: path.join(SHOTS, `achats-${W}.png`) });
+      // B9 le statut du reçu (« Pas de reçu »…) a SA ligne, jamais coupé, jamais au bout de la ligne prix · compte (20 déc., revue).
+      const men = await pg.evaluate(() => [...document.querySelectorAll('[data-av-mention-ligne]')].filter((e) => e.getClientRects().length).map((e) => ({ coupe: e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > (e.closest('[data-av-tuile]') || document.body).getBoundingClientRect().right + 1, dansMeta: !!e.closest('[data-tt-meta]') })));
+      const metaCoupe = await pg.evaluate(() => [...document.querySelectorAll('[data-av-tuile] [data-tt-meta]')].filter((e) => e.getClientRects().length && e.querySelector('[data-mentor-mention]')).length);
+      dit(men.length > 0 && men.every((m) => !m.coupe && !m.dansMeta) && metaCoupe === 0, `B9 statut du reçu sur sa ligne, entier (${men.length} rangées)`, { men: men.slice(0, 4), metaCoupe });
       if (tel) { await ouvrirPlus(); await pg.screenshot({ path: path.join(SHOTS, `achats-plus-${W}.png`) });
         const ligneVue = await pg.evaluate(() => !!document.querySelector('[data-ach-plus-feuille] [data-av-vue-choix], [data-ach-plus-feuille] [data-ach-geste="liste"]'));
         dit(!ligneVue, 'B1 la feuille du ⋯ n’a plus de rangée « Liste »'); }
