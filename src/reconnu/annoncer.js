@@ -103,7 +103,7 @@ export function montrerReconnus(evts, M = null) {
         // « Voir l'ancienne » seul (il la supprime lui-même sur Vinted) — rien ne part.
         ...(e.sorte === 'ancienne' && e.voie === 'agir' && lienAnnonce(e.ancien, e.siteAncien) ? [{ forme: 'touche', libelle: tr('rec.supprimer'), faire: () => { noter('supprimer');
           appM(M).then((A) => supprimerAncienne({ ancien: e.ancien, uid: e.compteAncien || e.vers, numero: e.numero, titre: e.titre, nomCompte: e.versNom, site: e.siteAncien || 'vinted' },
-            { agir: agirMaintenant, envoyer: envoyerGeste, confirmer: A.askConfirm, load: A.load, save: A.save, dire: (x) => { try { A.toast(x); } catch (_) {} } })).then((r) => noter(r && r.fait ? 'supprime' : 'pas-supprime'), () => noter('pas-supprime')); },
+            { agir: agirMaintenant, envoyer: envoyerGeste, confirmer: A.askConfirm, load: A.load, save: A.save, dire: (x) => { try { A.toast(x); } catch (_) {} }, appelEbay: A.appelEbay, corpsEbay: A.corpsCompteEbay })).then((r) => noter(r && r.fait ? 'supprime' : 'pas-supprime'), () => noter('pas-supprime')); },
           attrs: { 'data-reconnu-supprimer': e.ancien } }] : []),
         ...(e.sorte === 'ancienne' && e.voie !== 'agir' && lienAnnonce(e.ancien, e.siteAncien) ? [{ forme: 'touche', libelle: tr('rec.voirAncienne'), faire: () => { try { window.open(lienAnnonce(e.ancien, e.siteAncien), '_blank', 'noopener'); } catch (_) {} noter('ancienne'); }, attrs: { 'data-reconnu-ancienne': e.ancien, 'data-reconnu-toi': '' } }] : []),
         ...(i === l.length - 1 ? [{ forme: 'plein', libelle: tr('rec.compris'), faire: () => noter('compris'), attrs: { 'data-reconnu-compris': '' } }] : []),

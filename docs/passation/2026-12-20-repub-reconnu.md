@@ -57,3 +57,17 @@ logo pendant ces 20 s, il faut réserver une largeur fixe au N° sur toutes les 
 ## Geste de Julien
 Installer l'extension de ce train quand elle est servie, puis republier une annonce et regarder la rangée : elle dit ce qu'elle
 attend, puis le N°, puis « Supprimer » l'ancienne (extension connectée) ou « supprime-la toi-même ».
+
+## 21 déc. — eBay : « Supprimer » termine l'ancienne par la route de toujours (décision n° 3 de Julien, branche `claude/repub-ebay-supprimer-21dec`)
+- `src/reconnu/supprimerAncienne.js` : le site eBay a la voie `api` ; la carte montre « Supprimer » (la route serveur n'attend pas
+  l'extension) et, sur SON toucher, appelle `terminerSurEbay` (src/ebayParite.js) : SA confirmation « sans retour » d'abord, puis UN
+  appel `terminerannonce` (l'annonce de l'ANCIENNE, son compte, `confirme`). Son « Non » ⇒ aucun appel. Route absente ⇒ « Termine-la
+  toi-même sur eBay » et le lien, comme avant. Jamais automatique : l'appel ne vit que dans le geste `faire` du bouton
+  (`src/reconnu/annoncer.js`, qui passe `appelEbay` et `corpsCompteEbay` de l'app).
+- Preuve : `node scripts/audit-repub-carte-ancienne.cjs` bloc E (E1–E6), 31 verts. Rouge sur l'arbre d'avant (6 rouges) et sous
+  mutation « appel avant la confirmation » (4 rouges : E1 ×2, E2, E4).
+- ⚠️ Comme avant, la carte ne naît aujourd'hui que d'une annonce Vinted (la marque est lue sur Vinted) : la voie eBay est prête et
+  prouvée, pas encore alimentée. Aucun texte visible nouveau (« Supprimer », les textes `ebpar.terminer.*` existent) ⇒ pas de
+  ligne « Quoi de neuf » tant que la carte ne s'ouvre pas pour eBay.
+- Rouges hérités de la branche de base, identiques sans ce lot : `audit-politique-hotes` (liens de `SITES_CARTE`, catalogue
+  Vinted) et `audit-actions-app` P6 (`marquesVintedChercher` pas classée).
