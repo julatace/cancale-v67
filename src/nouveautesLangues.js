@@ -36,6 +36,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Aiuto: un computer sempre acceso', 'Cinque passi, poi il tuo iPhone gestisce il resto.'],
     de: ['Hilfe: ein Computer, der immer läuft', 'Fünf Schritte, dann steuert dein iPhone den Rest.'],
   },
+  'logo-voyant-extension': {
+    en: ['The real logo, and the extension light', 'Next to the logo: on, and in how many browsers.'],
+    es: ['El logo de verdad y el piloto de la extensión', 'Junto al logo: activa, en cuántos navegadores.'],
+    it: ['Il vero logo e la spia dell’estensione', 'Accanto al logo: attiva, su quanti browser.'],
+    de: ['Das echte Logo und das Licht der Erweiterung', 'Neben dem Logo: aktiv, in wie vielen Browsern.'],
+  },
   'histoire-sans-identifiants': {
     en: ['History: the source in words', '“Your listing”, “your order”; the numbers stay in the tooltip.'],
     es: ['Historial: el origen en palabras', '«Tu anuncio», «tu pedido»; los números quedan en la burbuja.'],
