@@ -2747,3 +2747,7 @@ Julien ; S8b/S10b (plus rien reçu ⇒ sonne) ; mutation `rien-ne-manque` ajout�
 Non traité : la cause du double envoi (deux e-mails identiques à 19:00) n'est pas mesurée.
 
 - **16 déc. · Connexion : mot de passe 10 signes, déconnexion fermée chez Supabase, lien muet** · `2026-12-16-securite-connexion.md` · geste : réglages Supabase §4.
+
+
+### Déplacé de CLAUDE.md §9 le 20 déc. (tel quel)
+- **19 déc. · Mot de passe : « Renvoyer le code » (grisé 60 s ou le temps imposé, jamais seul) et banc `reauth-mdp` (feuille rendue, en CI)** · `2026-12-16-securite-connexion.md` § O1 · geste : aucun.
