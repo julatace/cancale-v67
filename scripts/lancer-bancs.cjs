@@ -132,7 +132,7 @@ Object.assign(DUREES_CI, {
   'rangees-articles': 200,   // (18 déc., rangees-articles) Achats, Ventes, Annonces à 1512 (sombre, clair) + 390 sombre
   'parcours-iphone': 420,   // (18 déc., B5) la journée au doigt, 390, un thème (~7 min ici, machine chargée)
   'sans-feuille-seule': 486, 'accessibilite': 909, 'accessibilite-clavier': 437, 'imprimer-compte-exact': 433, 'navigation-tache': 429,
-  'aujourdhui-portes-27nov': 348, 'onglets-v3': 303, 'vrai-benefice': 287, 'iphone-reprise': 268, 'charge-navigateur': 431,
+  'aujourdhui-portes-27nov': 348, 'argent-pas-calcule': 150, 'onglets-v3': 303, 'vrai-benefice': 287, 'iphone-reprise': 268, 'charge-navigateur': 431,
   'statut-fiscal': 221, 'barre-achats': 218, 'declare-urssaf': 217, 'budget-vitesse': 414, 'nouveau-vendeur': 200, 'defilement-navigation': 162,
   'choix-compte': 161, 'ventes-e2': 391, 'annonces-actions': 150, 'apercu-net': 140, 'prix-mini-en-ligne': 134, 'espace-demo': 131,
   'statut-colis': 130, 'compta-finitions': 128, 'suivi-urssaf': 125, 'retraits-suivi': 124, 'chiffres-coherents': 123, 'achats-export': 121,

@@ -8,7 +8,7 @@ require('./_porte-banc.cjs');
 //  jamais montée : rien ne publie le bénéfice) :
 //   A  les deux comptes lus ⇒ le héros ne dit AUCUN « compte pas lu » ; il dit « Pas encore calculé » et c'est une porte
 //      (`data-arg-calculer`) ; la toucher ouvre Ma journée (l'écran affiché `journee`) ;
-//   B  la lecture des ventes du 2ᵉ compte échoue (503) ⇒ l'ancien message reste : « 1 compte pas lu » (`data-arg-raison="comptes"`,
+//   B  les ventes du 2ᵉ compte ne se lisent pas (sa ligne absente, le relais ne rend rien) ⇒ l'ancien message reste : « 1 compte pas lu » (`data-arg-raison="comptes"`,
 //      `data-arg-pas-lus="1"`), sans porte « calculer ».
 //  Jugé sur les data-* (jamais un libellé seul). 1512 clair et 390 sombre. `BANC_DIST` (l'AVANT : A rouge attendu), `SHOTS`.
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -34,7 +34,7 @@ function base() {
   const v = sold && sold.data.payload.my_orders.find((o) => o.status === 'Commande finalisée' && Date.parse(o.date) >= debut.getTime() && Date.parse(o.date) <= Date.now());
   if (v) v.price = { amount: '', currency_code: 'EUR' };
   b.illisible = !!v;
-  b.uid2 = String(b.accounts[1].vinted_user_id);
+  b.uid1 = uid1; b.uid2 = String(b.accounts[1].vinted_user_id);
   return b;
 }
 
@@ -57,19 +57,18 @@ const HEROS = () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await P.chromium.launch({ executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
-    for (const [W, sombre] of [[1512, false], [390, true]]) for (const cas of ['A', 'B']) {
+    for (const [W, sombre] of [[1512, false], [390, true]].filter(([w]) => !process.env.LARG || String(w) === process.env.LARG)) for (const cas of (process.env.CAS || 'AB').split('')) {
       const nom = `${cas} ${W}-${sombre ? 'sombre' : 'clair'}`;
       console.log(`\n▶ ${nom}`);
       const b = base();
+      // B : la ligne des ventes du 2ᵉ compte n'existe pas — sa lecture passe par le relais, qui ne rend rien de lisible : un VRAI
+      // compte pas lu (`ventesKO` de la coque, le `pasLus` du vendu).
+      if (cas === 'B') b.rows = b.rows.filter((r) => r.id !== `harvest_${b.uid2}_orders_sold`);
       dit(b.illisible, `${nom} : la base porte une vente finalisée du mois au prix illisible (précondition)`);
-      const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre, b, url: '/?tab=compta' });
-      if (cas === 'B') {
-        // La lecture des ventes du 2ᵉ compte échoue (la base répond 503) : un VRAI compte pas lu.
-        const re = new RegExp(`harvest_${b.uid2}_orders`);
-        await pg.route('**/rest/v1/**', (r) => (re.test(decodeURIComponent(r.request().url())) ? r.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"indisponible"}' }) : r.fallback()));
-        await pg.route('**/api/compte?mode=commandes-lire*', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
-        await pg.reload({ waitUntil: 'domcontentloaded' });
-      }
+      const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre, b, url: '/?tab=compta', ls: { vrm_design_v2: '1' } });   // le design de l'app (aujourdhui-moins-texte le pose aussi)
+      if (process.env.SONDE) pg.on('response', (r) => { const u = decodeURIComponent(r.url()); if (u.includes(b.uid2) || /commandes|orders/.test(u)) console.log('  SONDE', r.status(), u.slice(0, 220)); });
+      // Rechargée une fois, le design de l'app posé (comme aujourdhui-moins-texte) : la vue v4 d'Argent.
+      await pg.reload({ waitUntil: 'domcontentloaded' });
       // Le héros posé avec sa raison (jamais « lecture… ») : l'état, 40 s au plus.
       await pg.waitForFunction(() => { const h = document.querySelector('[data-arg-heros]'); return !!(h && h.querySelector('[data-arg-raison]')); }, null, { timeout: 40000 }).catch(() => {});
       const e = await pg.evaluate(HEROS);
